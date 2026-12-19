@@ -13,7 +13,9 @@ import {resolveCraftTask} from '../rules/exploration/craft';
 import {knowsFormula} from './formulas';
 import {stackModifiers} from '../rules/resolution/modifiers';
 import {explorationSkillModifier} from '../rules/exploration/untrainedImprovisation';
-import type {DieRoller} from '../rules/resolution/checks';
+import {checkedDie,resolveCheck,type DieRoller} from '../rules/resolution/checks';
+import {earnIncomeDailyGp} from '../rules/exploration/earnIncome';
+import {ownsLowLevelSource} from '../rules/exploration/lowLevelSkillFeats';
 
 // Ordinary mundane equipment plus reviewed consumable stock. Kits/bundles,
 // scrolls, snares, and special crafting requirements retain separate contracts.
@@ -139,7 +141,15 @@ export function craftProjectStatistic(pc:CharacterSheet,item:EquipmentRecord):{s
 export function craftProjectModifier(pc:CharacterSheet,item:EquipmentRecord){return craftProjectStatistic(pc,item).modifier;}
 /** Consumables are crafted in batches of up to four identical doses. Mundane gear retains its published lot. */
 export function craftBatchLimit(item:EquipmentRecord):number{return reviewedCraftConsumable(item,'craft-preview')?4:1;}
-export interface CraftingPlan {quantity?:number;campaignId:string;sessionNumber:number;actorId:string;sourceId:string;requestedDays:number;expectedUsed:number;natural:number;timestamp:string}
+const communalSource='feats:lUXVmSFJbaPos5pY';
+const ownsCommunal=(pc:CharacterSheet)=>(pc.skills?.crafting?.profRank??0)>=4&&ownsLowLevelSource(pc,communalSource,2,'Skill');
+/** Ordinary Crafting is always relevant. Other GM-selected skills remain manual. */
+export function communalCraftingHelpers(c:CampaignState,leader:CharacterSheet,days:number){
+ return c.roster.filter(p=>p.id!==leader.id&&c.activePartyIds.includes(p.id)&&canParticipate(p)&&
+  (ownsCommunal(leader)||ownsCommunal(p))&&[2,4,6,8].includes(p.skills?.crafting?.profRank??0)&&getDowntimeBudget(c,p).remaining>=days);
+}
+type CraftHelper={actorId:string;expectedUsed:number;natural:number};
+export interface CraftingPlan {helpers?:CraftHelper[];quantity?:number;campaignId:string;sessionNumber:number;actorId:string;sourceId:string;requestedDays:number;expectedUsed:number;natural:number;timestamp:string}
 function context(c:CampaignState,pcId:string,sourceId:string,days:number,quantity=1){
  const pc=c.roster.find(p=>p.id===pcId),item=lookupEquipment(sourceId);
  if(c.activeSessionId||!c.activePartyIds.includes(pcId)||!pc||!canParticipate(pc)||!craftable(item,pc)||!Number.isSafeInteger(days)||days<craftSetupDays(pc,item))return;
@@ -155,18 +165,34 @@ function context(c:CampaignState,pcId:string,sourceId:string,days:number,quantit
  if(!Number.isSafeInteger(task.modifier))return;
  return {pc,item,budget,task,balance,statistic};
 }
-export function prepareCraftingProject(c:CampaignState,pcId:string,sourceId:string,days:number,roll:DieRoller,timestamp:string,quantity=1):CraftingPlan|undefined{
+export function prepareCraftingProject(c:CampaignState,pcId:string,sourceId:string,days:number,roll:DieRoller,timestamp:string,quantity=1,helperIds:readonly string[]=[]):CraftingPlan|undefined{
  const found=context(c,pcId,sourceId,days,quantity);
  if(!found)return;
+ const choices=communalCraftingHelpers(c,found.pc,days);
+ if(new Set(helperIds).size!==helperIds.length||helperIds.some(id=>!choices.some(p=>p.id===id)))return;
  const result=resolveCraftTask(found.task,roll);
- return {campaignId:c.id,sessionNumber:found.budget.sessionNumber,actorId:pcId,sourceId,requestedDays:days,expectedUsed:found.budget.used,natural:result.natural,timestamp,quantity};
+ const helpers=helperIds.map(id=>({actorId:id,expectedUsed:getDowntimeBudget(c,choices.find(p=>p.id===id)!).used,natural:checkedDie(roll,20)}));
+ return {helpers,campaignId:c.id,sessionNumber:found.budget.sessionNumber,actorId:pcId,sourceId,requestedDays:days,expectedUsed:found.budget.used,natural:result.natural,timestamp,quantity};
 }
 export function settleCraftingProject(c:CampaignState,plan:CraftingPlan):CampaignState{
  if(plan.campaignId!==c.id||!Number.isSafeInteger(plan.natural)||plan.natural<1||plan.natural>20)return c;
  const found=context(c,plan.actorId,plan.sourceId,plan.requestedDays,plan.quantity??1);
  if(!found||found.budget.used!==plan.expectedUsed||found.budget.sessionNumber!==plan.sessionNumber)return c;
  const {pc,item,budget,balance}=found;
- const result=resolveCraftTask(found.task,()=>plan.natural);
+ const helpers=plan.helpers??[],choices=communalCraftingHelpers(c,pc,plan.requestedDays);
+ if(new Set(helpers.map(h=>h.actorId)).size!==helpers.length)return c;
+ let helperDailyCopper=0;
+ const participants: {actor:CharacterSheet;expectedUsed:number;total:number;degree:string}[]=[];
+ for(const h of helpers){
+  const actor=choices.find(p=>p.id===h.actorId);
+  if(!actor||getDowntimeBudget(c,actor).used!==h.expectedUsed||!Number.isSafeInteger(h.natural)||h.natural<1||h.natural>20)return c;
+  const rank=actor.skills.crafting.profRank,modifier=toolkitCheckModifier(actor,'crafting',ownedToolkit([actor],'craft'));
+  if(!Number.isSafeInteger(modifier)||!Number.isSafeInteger(actor.level)||actor.level<1||actor.level>20)return c;
+  const check=resolveCheck({baseModifier:modifier,dc:found.task.dc},()=>h.natural);
+  helperDailyCopper+=Math.round(100*earnIncomeDailyGp(actor.level-1,rank,check.degree));
+  participants.push({actor,expectedUsed:h.expectedUsed,total:check.total,degree:check.degree});
+ }
+ const result=resolveCraftTask({...found.task,helperDailyCopper},()=>plan.natural);
  const id='craft-'+budget.sessionNumber+'-'+pc.id+'-'+budget.used;
  if(c.vaultItems?.some(v=>v.id===id)||c.downtimeLog?.some(r=>r.id===id))return c;
  const quantity=item.pricePer*(plan.quantity??1);
@@ -174,8 +200,18 @@ export function settleCraftingProject(c:CampaignState,plan:CraftingPlan):Campaig
  const summary=pc.name+' crafted '+lotName+(found.statistic.skill==='medicine'?' (Medicine)':'')+': '+result.total+' vs DC '+result.dc+' ('+result.degree+'). '+(result.completed?'Completed for '+result.costCopper/100+' gp; item assigned in the vault.':'No item completed; '+result.costCopper/100+' gp materials lost.');
  const entry:DowntimeActivityRecord={id,timestamp:plan.timestamp,afterSessionNumber:budget.sessionNumber,characterId:pc.id,characterName:pc.name,
   activityType:'downtime_project',projectKind:'Crafting',daysSpent:result.daysSpent,summary};
- const settled=settleDowntimeActivity(c,entry,budget.used);
+ let settled=settleDowntimeActivity(c,entry,budget.used);
  if(settled===c)return c;
+ // All helpers spend the entire actual project duration. No partial debits
+ // survive a stale reservation or a failed transaction.
+ for(const h of participants){
+  const helpEntry:DowntimeActivityRecord={id:id+'-helper-'+h.actor.id,timestamp:plan.timestamp,afterSessionNumber:budget.sessionNumber,
+   characterId:h.actor.id,characterName:h.actor.name,activityType:'downtime_project',projectKind:'Crafting',daysSpent:result.daysSpent,
+   summary:h.actor.name+' helped '+pc.name+' craft '+lotName+': '+h.total+' vs DC '+result.dc+' ('+h.degree+').'};
+  const next=settleDowntimeActivity(settled,helpEntry,h.expectedUsed);
+  if(next===settled)return c;
+  settled=next;
+ }
  return {...settled,treasuryGp:(balance-result.costCopper)/100,
   vaultItems:result.completed?[...(c.vaultItems??[]),{id,name:lotName,gpValue:found.task.priceCopper/100,description:item.d,originSession:budget.sessionNumber,
    assignedToPcId:pc.id,equipmentSourceId:item.id,quantity,isConsumable:!!reviewedCraftConsumable(item,'craft-preview')}]:c.vaultItems,

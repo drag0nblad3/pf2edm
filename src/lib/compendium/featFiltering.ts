@@ -1,3 +1,4 @@
+import {permanentPcSwimSpeed} from '../rules/combat/waterMovement';
 import {adoptedFeatAccess} from '../generalAncestryAccess';
 import type {ImportedFeat} from '../../types/pf2e';
 import {deceptiveTacticsPermanentRank,deceptiveTacticsPrerequisiteSources} from '../rules/combat/classFeatPassives';
@@ -62,6 +63,9 @@ export interface CharacterFilterContext {
   hasFocusPool: boolean;
   hasSpellSlots: boolean;
   hasSpellcasting?: boolean;
+  hasFamiliar?: boolean;
+  hasAnimalCompanion?: boolean;
+  hasSwimSpeed?: boolean;
   knownSpells?: Set<string>;
   perceptionRank?: ProficiencyRank;
   armorRanks?: Partial<Record<'unarmored'|'light'|'medium'|'heavy',ProficiencyRank>>;
@@ -99,6 +103,9 @@ export function contextFromCharacter(pc: CharacterSheet, extraOwned: string[] = 
     hasFocusPool: (pc.focusPointsMax ?? 0) > 0,
     hasSpellSlots: (pc.spellcasters ?? []).some((sc) => Object.values(sc.slotsMax ?? {}).some((n) => n > 0)),
     hasSpellcasting: (pc.spellcasters ?? []).length > 0 || (pc.focusPointsMax ?? 0) > 0,
+    hasFamiliar: (pc.companions ?? []).some((c) => c.kind === 'familiar'),
+    hasAnimalCompanion: (pc.companions ?? []).some((c) => c.kind === 'animal_companion'),
+    hasSwimSpeed: Boolean(permanentPcSwimSpeed({ side: 'pc', level: pc.level, feats: pc.feats, sourceCharacterId: pc.id, playerAncestry: pc.ancestry, playerHeritage: pc.heritage })),
     knownSpells,
     ...(perceptionRank !== undefined ? { perceptionRank } : {}),
   };
@@ -143,7 +150,7 @@ export function canonicalFeatName(name: string): string {
 }
 
 export function isRepeatableFeat(f: CompendiumFeat): boolean {
-  return /(?:can|may) (?:select|take) this feat (?:more than once|multiple times|again|any number of times|up to \w+ times|twice)/i.test(f.d);
+  return /(?:can|may) (?:select|take|choose) this feat (?:more than once|multiple times|again|any number of times|up to \w+ times|twice|a second time)/i.test(f.d);
 }
 
 export type EligibilityStatus = 'ok' | 'check' | 'blocked';
@@ -220,10 +227,13 @@ function prereqClauseStatus(clause: string, ctx: CharacterFilterContext): { met:
     return { met: hp !== undefined ? hp <= Number(hpCap[1]) : null, label: c };
   }
   if (lower.startsWith('student of perfection dedication, or ')&&ctx.owned.has('student of perfection dedication'))return {met:true,label:c};
-  if (lower === 'focus pool') return { met: ctx.hasFocusPool, label: c };
+  if (lower === 'focus pool' || lower === 'ability to cast focus spells') return { met: ctx.hasFocusPool, label: c };
   if (lower === 'ability to cast spells from spell slots') return { met: ctx.hasSpellSlots, label: c };
-  if (lower === 'able to cast spells') return { met: ctx.hasSpellSlots || ctx.hasFocusPool || ctx.hasSpellcasting === true, label: c };
-  const castSpell = /^ability to cast (.+)$/i.exec(c);
+  if (lower === 'able to cast spells' || lower === "you're able to cast spells" || lower === 'ability to cast spells') return { met: ctx.hasSpellSlots || ctx.hasFocusPool || ctx.hasSpellcasting === true, label: c };
+  if (lower === 'familiar' || lower === 'you have a familiar') return { met: ctx.hasFamiliar !== undefined ? ctx.hasFamiliar : null, label: c };
+  if (lower === 'animal companion') return { met: ctx.hasAnimalCompanion !== undefined ? ctx.hasAnimalCompanion : null, label: c };
+  if (lower === 'you have a swim speed') return { met: ctx.hasSwimSpeed !== undefined ? ctx.hasSwimSpeed : null, label: c };
+  const castSpell = /^(?:ability to cast|you can cast) (?:the )?(.+?)(?: (?:cantrip|spell))?$/i.exec(c);
   if (castSpell && !/\bspells\b/i.test(castSpell[1])) {
     const target = normalizeRulesName(castSpell[1]);
     return { met: ctx.knownSpells ? ctx.knownSpells.has(target) : null, label: c };
@@ -246,6 +256,11 @@ function prereqClauseStatus(clause: string, ctx: CharacterFilterContext): { met:
   const known = lookupCompendiumFeat(c);
   if (known && [...ctx.owned].some(o => canonicalFeatName(o) === canonicalFeatName(known.n))) return { met: true, label: c };
   if (/ dedication$/i.test(c) || known) return { met: false, label: c };
+  const archRef = /^(.+) archetype$/i.exec(c);
+  if (archRef) {
+    const ded = lookupCompendiumFeat(archRef[1] + ' Dedication');
+    if (ded) return { met: ctx.owned.has(normalizeRulesName(ded.n)), label: c };
+  }
 
   // "leaf order", "dragonscaled kobold heritage", "deity with ..." etc.: we can only check a few by keyword
   if (/ heritage$/i.test(c)) {

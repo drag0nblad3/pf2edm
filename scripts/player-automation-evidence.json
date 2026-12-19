@@ -1,6 +1,17 @@
 [
   {
     "kind": "feat",
+    "name": "Communal Crafting",
+    "source": "Pathfinder Player Core",
+    "status": "partial",
+    "path": "src/lib/campaigns/crafting.ts",
+    "marker": "communalCraftingHelpers",
+    "note": "Native downtime project accepts trained Crafting helpers when leader or helper owns feat; reserves each actual duration and discounts only the leader's successful project using Earn Income. Alternate GM-approved skills are not yet automated.",
+    "test": "tests/campaign-crafting.cases.ts",
+    "testMarker": "Communal Crafting: the actual project initiator or helper owns the feat"
+  },
+  {
+    "kind": "feat",
     "name": "Feather Step",
     "source": "Pathfinder Player Core",
     "status": "engine",

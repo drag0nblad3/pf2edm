@@ -443,3 +443,31 @@ import './runic-crafter-purchases.cases';
 }
 
 import {searchEquipment} from '../src/lib/equipmentCompendium';
+
+// Communal Crafting: the actual project initiator or helper owns the feat;
+// both spend the project duration, and only the leader determines completion.
+const communalFeat=classifyImportedFeat('Communal Crafting','Skill',2);
+assert.equal(communalFeat.publishedFeatSourceId,'feats:lUXVmSFJbaPos5pY');
+const communalLead={...crafter,level:2,skills:{...crafter.skills,crafting:{profRank:4 as const,modifier:6}},feats:[communalFeat]};
+const communalHelper={...communalLead,id:'helper',name:'Helper',feats:[]};
+const communalCampaign={...craftCampaign,roster:[communalLead,communalHelper],activePartyIds:[communalLead.id,communalHelper.id]};
+const soloPlan=prepareCraftingProject(communalCampaign,communalLead.id,chain.id,3,()=>12,'2026-12-19')!;
+const helpDice=[12,20];
+const helpPlan=prepareCraftingProject(communalCampaign,communalLead.id,chain.id,3,()=>helpDice.shift()!,'2026-12-19',1,[communalHelper.id])!;
+assert.ok(helpPlan);
+const helpDone=settleCraftingProject(communalCampaign,helpPlan);
+assert.equal(helpDone.vaultItems?.length,1);
+assert.ok(helpDone.treasuryGp!>settleCraftingProject(communalCampaign,soloPlan).treasuryGp!);
+assert.equal(getDowntimeBudget(helpDone,helpDone.roster[0]).used,3);
+assert.equal(getDowntimeBudget(helpDone,helpDone.roster[1]).used,3);
+assert.equal(settleCraftingProject(helpDone,helpPlan),helpDone);
+const staleHelp={...communalCampaign,roster:[communalLead,{...communalHelper,downtimeUsage:{sessionNumber:4,days:1}}]};
+assert.equal(settleCraftingProject(staleHelp,helpPlan),staleHelp);
+const noFeat={...communalCampaign,roster:[{...communalLead,feats:[]},communalHelper]};
+assert.equal(prepareCraftingProject(noFeat,communalLead.id,chain.id,3,()=>{throw Error('unowned helper rolled');},'2026-12-19',1,[communalHelper.id]),undefined);
+const helperOwns={...communalCampaign,roster:[{...communalLead,feats:[]},{...communalHelper,feats:[communalFeat]}]};
+assert.ok(prepareCraftingProject(helperOwns,communalLead.id,chain.id,3,()=>12,'2026-12-19',1,[communalHelper.id]));
+const failDice=[1,20];
+const failedHelp=settleCraftingProject(communalCampaign,prepareCraftingProject(communalCampaign,communalLead.id,chain.id,3,()=>failDice.shift()!,'2026-12-19',1,[communalHelper.id])!);
+assert.equal(failedHelp.vaultItems?.length,0);
+assert.equal(getDowntimeBudget(failedHelp,failedHelp.roster[1]).used,2);

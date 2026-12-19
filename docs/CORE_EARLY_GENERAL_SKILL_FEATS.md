@@ -2,11 +2,12 @@
 
 Scope: pinned archive feats in the `general` or `skill` category, level 4 or lower, publication exactly Pathfinder Player Core or Pathfinder Player Core 2. Includes the skill-category archetype feats; these still require their actual dedications. This is not a claim of complete automation.
 
-- Baseline main: `3976b1a`; branch `rules/core-early-skill-feats`.
+- Baseline main: `3976b1a`; reconciled with `1034447`; branch `rules/core-early-skill-feats`.
 - Pinned source inventory: 143 records (91 Player Core, 52 Player Core 2); 22 general and 121 skill; levels 1/2/3/4: 83/40/8/12. All 143 have compact source links.
 - DNI: 18 exact source records after this batch (2 already excluded, 16 newly excluded). The other 125 are **not** a count of implemented feats.
 - New native behavior: Feather Step shares movement reachability and execution; a normal Step can enter ordinary difficult terrain, while ordinary Stride still pays the terrain cost.
 - New partial behavior: Pilgrim's Token grants one exact free physical symbol at native builder creation or staged acquisition. The startup initiative ordering checks possession and awards the existing tie priority only against adversaries; a removed/dropped symbol does not grant the benefit. Replacement attunement and importing an externally attuned symbol remain unavailable. No substitute grants.
+- New partial behavior: Communal Crafting uses the existing downtime project selector, real lead and helper checks, the level-minus-one Earn Income table, shared material cost floor, and atomic reservation of every participant’s actual downtime. A leader or an individual helper must own the feat with expert Crafting. Helpers currently use trained Crafting only; other GM-approved relevant skills and limits imposed by a particular workshop are not automated.
 - Campaign relevance exclusions are recorded with individual reasons in `src/data/compendium/content-dni.json`.
 
 ## Remaining work queue
@@ -18,9 +19,9 @@ A first pass searched for exact source ID and then display name in production ow
 | Equipment and preparation | Improvised Repair (temporary shoddy but usable broken item), Prescient Planner (deferred gear selection), Sanctify Water (temporary transformation of physical water), Root Magic (daily designated ally, first spell/haunt save consumes ward). |
 | Spellcasting | Arcane Sense (fixed-rank Detect Magic, innate acquisition and activity access), Recognize Spell (casting reaction identify/check and scoped defense), Pilgrim's Token replacement/reattunement. |
 | Movement and scouting | Rapid Mantel, Rolling Landing, Terrain Stalker, Battle Planner, Lead Climber (shared edge/fall reactions, terrain evidence, scouting and linked exploration checks). |
-| Inventory and downtime | Pickpocket, Subtle Theft, Reverse Engineering, Communal Crafting (actual item transfer/observer detection and existing crafting transaction extensions). |
+| Inventory and downtime | Pickpocket, Subtle Theft, Reverse Engineering (actual item transfer/observer detection and reverse-engineering transaction); Communal Crafting (remaining alternate helper skills only). |
 | Creature and disguise state | Pet, Train Animal, Bonded Animal, Backup Disguise (actual pet-specific capability, persistent training and binding, prepared disguise). |
 
 Recheck exact source coverage for the other linked records as part of the relevant shared provider, particularly feats with acquisition-only, choice-only, or prose-only markers. Do not convert catalog presence or an exact ID hit into a completion count.
 
-Verification: focused native ground movement and campaign exploration suites pass under Node with the TypeScript and asset loaders (Bun not installed in this environment); integrability scan tests pass. Final typecheck is the repository's `tsc --noEmit` command. No CI claim or merge claim. The initial push was blocked by the environment's external-publication review; work is recoverable from the local branch and commits until explicit authorization permits publication.
+Verification: focused native ground movement and campaign exploration suites pass under Node with the TypeScript and asset loaders (Bun not installed in this environment); integrability scan tests pass. Final typecheck is the repository's `tsc --noEmit` command. No CI claim or merge claim. The initial slice is PR #1122. The second slice reconciles the DNI entries from main, retains both sets of exclusions, and adds Communal Crafting. Focused campaign crafting cases, integrability scan and repository typecheck passed; npm was installed locally with legacy peer resolution because Bun was unavailable. Full CI remains pending.

@@ -270,7 +270,19 @@ export function characterAncestryResistances(pc:Pick<CharacterSheet,'ancestry'|'
  const choice=ownedArchetypeGrant(owner,'dragonDisciple')?.feat.extra?.match(/^Dragon: ([A-Za-z]+)$/)?.[1];
  const type=choice&&Object.hasOwn(DRAGON_RESISTANCES,choice)?DRAGON_RESISTANCES[choice]:undefined;
  const value=Math.floor(pc.level/2)+(ownedArchetypeGrant(owner,'scales')?3:0);
- return [...ancestryHeritageResistances(pc),...blastResistance(pc),...preparedAncestryResistances(pc),...(dragon?[dragon]:[]),...(type?[{type,value}]:[])];
+ const mortType=ownedArchetypeGrant(owner,'mortification')?.feat.extra?.match(/^(bludgeoning|piercing|slashing)$/)?.[1];
+ const hellknightCount=mortType?Math.max(2,pc.feats.filter(f=>f.category==='Archetype'&&f.level<=pc.level&&f.traits?.some(t=>t.toLowerCase()==='hellknight')).length):0;
+ const wormType=ownedArchetypeGrant(owner,'wormskin')?.feat.extra?.match(/^(bludgeoning|cold|fire)$/)?.[1];
+ const wormValue=wormType?Math.floor(pc.level/2):0;
+ return [
+  ...ancestryHeritageResistances(pc),
+  ...blastResistance(pc),
+  ...preparedAncestryResistances(pc),
+  ...(dragon?[dragon]:[]),
+  ...(type?[{type,value}]:[]),
+  ...(mortType?[{type:mortType,value:hellknightCount}]:[]),
+  ...(wormType&&wormValue>0?[{type:wormType,value:wormValue}]:[]),
+ ];
 }
 
 export {heritageNaturalStrikeBindings} from './ancestryNaturalWeapons';
