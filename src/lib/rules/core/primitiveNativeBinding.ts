@@ -129,10 +129,29 @@ export class PrimitiveNativeRegistry<S,A>{
    if(!byOutcome){byOutcome=new Map();byProducer.set(gate.effectId,byOutcome);}
    for(const outcome of new Set(gate.outcomes))byOutcome.set(outcome,(byOutcome.get(outcome)??0)+1);
   }
+  // Nested branches: two leaves whose gates test one producer with disjoint
+  // outcomes can never both fire, even when their innermost producers differ.
+  const gatesByKey=new Map<string,EffectOutcomeGate[]>();
+  for(const raw of plan.operations as unknown[])if(validOperation(raw)&&validEffectOutcomeGate(raw.when)){const k=countKey(raw);gatesByKey.set(k,[...(gatesByKey.get(k)??[]),raw.when as EffectOutcomeGate]);}
+  // A gate also inherits its producers' gates: a leaf under a nested branch runs only when every enclosing branch did.
+  const gateOf=new Map<string,EffectOutcomeGate>();
+  for(const raw of plan.operations as unknown[])if(validOperation(raw)&&validEffectOutcomeGate(raw.when))gateOf.set(raw.id,raw.when as EffectOutcomeGate);
+  const enclosing=(gate:EffectOutcomeGate,seen=new Set<string>()):ReturnType<typeof effectOutcomeTests>=>effectOutcomeTests(gate).flatMap(t=>{const up=gateOf.get(t.effectId);if(!up||seen.has(t.effectId))return [t];seen.add(t.effectId);return [t,...enclosing(up,seen)];});
+  const exclusive=(a:EffectOutcomeGate,b:EffectOutcomeGate)=>enclosing(a).some(x=>enclosing(b).some(y=>y.effectId===x.effectId&&!y.outcomes.some(o=>x.outcomes.includes(o))));
+  const compatibleMaximum=(gates:readonly EffectOutcomeGate[])=>{
+   if(gates.length>12)return gates.length;
+   let best=0;
+   for(let mask=1;mask<1<<gates.length;mask++){
+    const chosen=gates.filter((_,i)=>mask&1<<i);
+    if(chosen.length>best&&chosen.every((a,i)=>chosen.every((b,j)=>j<=i||!exclusive(a,b))))best=chosen.length;
+   }
+   return best;
+  };
   for(const [type,byProducer] of gatedCounts){
-   let maximum=operationCounts.get(type)??0;
+   const base=operationCounts.get(type)??0;
+   let maximum=base;
    for(const byOutcome of byProducer.values())maximum+=Math.max(0,...byOutcome.values());
-   operationCounts.set(type,maximum);
+   operationCounts.set(type,Math.min(maximum,base+compatibleMaximum(gatesByKey.get(type)??[])));
   }
   for(const raw of plan.operations as unknown[]){
    if(!validOperation(raw)){fail(review.action.id,'invalid-operation','Malformed normalized operation');continue;}

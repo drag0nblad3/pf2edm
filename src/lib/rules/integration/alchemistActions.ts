@@ -89,11 +89,11 @@ export type QuickAlchemyChoice = { mode: 'quick-vial'; damageType?: string; addi
  * Quick Alchemy creates the item, only into the listed item category. */
 export const SMOKE_BOMB_ADDITIVE='feats:ODnXQHvFoK7tIVpu';
 export const PERNICIOUS_POISON_ADDITIVE='feats:cZED3aBrjCgO0dPC';
-type AdditiveKind='bomb'|'poison';
-const ADDITIVES:readonly {sourceId:string;feat:string;category:AdditiveKind}[]=[{sourceId:SMOKE_BOMB_ADDITIVE,feat:'Smoke Bomb',category:'bomb'},{sourceId:PERNICIOUS_POISON_ADDITIVE,feat:'Pernicious Poison',category:'poison'}];
+type AdditiveKind='bomb'|'poison'|'healing-elixir';
+const ADDITIVES:readonly {sourceId:string;feat:string;category:AdditiveKind}[]=[{sourceId:SMOKE_BOMB_ADDITIVE,feat:'Smoke Bomb',category:'bomb'},{sourceId:PERNICIOUS_POISON_ADDITIVE,feat:'Pernicious Poison',category:'poison'},{sourceId:'feats:AhrF360kZt0QJIub',feat:'Invigorating Elixir',category:'healing-elixir'}];
 /** The additive slot an alchemical item offers: bombs, or poisons. */
 export function additiveKind(item:Pick<ConsumableItem,'category'|'traits'>|undefined):AdditiveKind|undefined{
-  return item?.category==='bomb'?'bomb':item?.traits?.includes('poison')?'poison':undefined;
+  return item?.category==='bomb'?'bomb':item?.traits?.includes('poison')?'poison':item?.category==='elixir'&&item.traits?.includes('healing')?'healing-elixir':undefined;
 }
 /** Additives this alchemist can mix into a Quick Alchemy item of this kind. */
 export function availableAdditives(a:Pick<Combatant,'feats'>,category:string|undefined){

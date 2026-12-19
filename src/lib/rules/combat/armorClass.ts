@@ -25,11 +25,12 @@ import {avowedInsightDefenseModifiers} from '../integration/ancestryRecallReward
 import {monsterHunterCandidates} from '../integration/monsterHunter';
 import {duelingParryBonus,twinParryBonus,extravagantParryBonus,outwitAgainst,raisedShieldACBonus,shieldTakeCoverAC} from '../../playerRules';
 import {checkCreatureLine} from './visibility';
+import {spiritShieldProtection} from './spiritShields';
 import {liveCompiledModifiers} from '../integration/liveCompiledEffects';
 import {stackModifiers,type NumericModifierAdjustment,type NumericModifier} from '../resolution/modifiers';
 import {combatConditionCandidates} from '../integration/combatConditionModifiers';
 import {ownedCombatFlatModifiers} from '../imports/runtimeModifiers';
-import {hasCondition,getConditionValue,conditionWithinSourceReach} from './conditionState';
+import {hasCondition,conditionWithinSourceReach} from './conditionState';
 import {monsterOriginDefenseModifiers} from '../integration/lowLevelMonsterPassives';
 import {trapFinderModifiers} from './trapFinderModifiers';
 import {publishedTerrainAdvantageOffGuard} from '../integration/publishedTerrainAdvantage';
@@ -58,8 +59,7 @@ export function getEffectiveAC(
     ...(!opts?.area?monsterHunterCandidates(target,'Monster Warden',attacker?.id):[]),
     ...(!opts?.area&&attacker?avowedInsightDefenseModifiers(target,attacker):[]),
     ...trapFinderModifiers(target,opts?.trapAttack&&!opts?.area),
-    {source:'Lay on Hands penalty',type:'status',value:-getConditionValue(target,'Lay on Hands Penalty')},
-    {source:'Lay on Hands AC',type:'status',value:getConditionValue(target,'Lay on Hands AC')},
+    {source:'Shields of the Spirit',type:'status',value:spiritShieldProtection(target,allCombatants,tileMap)?1:0},
     {source:'Reinforced',type:'status',value:hasCondition(target,'Reinforced')?1:0},
     {source:'Magic Hide',type:'status',value:hasCondition(target,'Magic Hide')?1:0},
     {source:'Familiar of Balanced Luck',type:'status',value:hasCondition(target,'Familiar Luck Bonus')?1:0},

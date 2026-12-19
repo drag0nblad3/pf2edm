@@ -7996,6 +7996,30 @@
       "manualFollowups": [
         "Resolve the initial Reflex saves manually: apply the printed speed penalty and off-guard on failure, ending when the creature leaves or its next turn ends. Rank 3+ area and range heightening are not automated."
       ]
+    },
+    {
+      "sourceId": "spells:zNN9212H2FGfM7VS",
+      "sourceFingerprint": "87252984ff50c0e9a5816f5d67a22e27ed49b4bd1d5ac1d3e01bb1b3d28a716e",
+      "target": "physiology",
+      "devotionTouch": {
+        "energy": "vitality",
+        "healRider": {
+          "selector": "AC",
+          "recipient": "other"
+        }
+      }
+    },
+    {
+      "sourceId": "spells:jFmWSIpJGGebim6y",
+      "sourceFingerprint": "c45b34eb08df59957df6479c1a0cd4660c43c5ed95fc207111283b8e91da7cf7",
+      "target": "physiology",
+      "devotionTouch": {
+        "energy": "void",
+        "healRider": {
+          "selector": "damage rolls",
+          "recipient": "self"
+        }
+      }
     }
   ]
 }

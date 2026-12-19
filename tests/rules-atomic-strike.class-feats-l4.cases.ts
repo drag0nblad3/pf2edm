@@ -75,6 +75,30 @@ const feat=(name:string,level=4)=>classifyImportedFeat(name,'Class',level);
  console.log("Swaggering Initiative and Scout's Warning: start choices, circumstance bonuses and first-to-act panache");
 }
 
+// Favored Prey: a targeted initiative free action (Hunt Prey on a chosen visible enemy of the category).
+{
+ const {instantiateCreature}=await import('../src/lib/bestiary');
+ const {advancementParameterOptions}=await import('../src/lib/advancementFeatParameters');
+ const {lookupCompendiumFeat}=await import('../src/lib/pf2eRulesCompendium');
+ const wolf=instantiateCreature({compendiumId:'pathfinder-monster-core:AFWmiIBJ7ypgydQD',id:'fp-wolf',spawnX:5,spawnY:1});
+ const enc:CombatEncounterData={id:'fp-l4',title:'Prey',subtitle:'',description:'',severity:'Low',xpReward:0,gridWidth:10,gridHeight:10,ambientLight:'bright',terrainTiles:[],pcSpawns:[{x:1,y:1}],enemies:[wolf]};
+ const base={...buildCharacterSheetFromDraft({...createRecommendedDraft('Ranger',4),selectedFeats:[]}),id:'fpr'} as CharacterSheet;
+ const compendium=lookupCompendiumFeat('Favored Prey')!;
+ assert.deepEqual(advancementParameterOptions(base,compendium)?.options,['Animals','Beasts','Dragons','Fungi and Plants'],'category chosen when the feat is taken');
+ const withPrey=(extra:string)=>({...base,feats:[...base.feats,{...feat('Favored Prey'),category:'Class' as const,extra}]}) as CharacterSheet;
+ const animals=withPrey('Animals');
+ const [entry]=initiativeActionsFor([animals]);
+ assert.ok(entry?.profile.target?.(animals,wolf.traits),'wolves are animals');
+ assert.ok(!entry.profile.target!(withPrey('Dragons'),wolf.traits));
+ const init=(actions:string[],pc=animals)=>initializeEncounterWithExploration([pc],enc,[],'none',[],new SeededRandom(7),[],undefined,actions);
+ const ranger=(r:ReturnType<typeof init>)=>r.combatants.find(c=>c.id==='comb-pc-fpr')!;
+ const preyId=init([]).combatants.find(c=>c.side==='enemy')!.id;
+ assert.equal(ranger(init([])).huntedPreyId,undefined);
+ assert.equal(ranger(init([initiativeActionEntry('favored-prey','fpr',0)])).huntedPreyId,preyId,'free Hunt Prey on the chosen wolf');
+ assert.equal(ranger(init([initiativeActionEntry('favored-prey','fpr',0)],withPrey('Dragons'))).huntedPreyId,undefined,'wrong category: no prey');
+ console.log('Favored Prey: category choice, chosen visible enemy designated as prey at initiative');
+}
+
 // Strike variants (strikeVariants.ts): Head Stomp, Dual-Handed Assault, Twirling Throw.
 {
  const {HEAD_STOMP,DUAL_HANDED_ASSAULT,TWIRLING_THROW,strikeVariant,strikeVariantRequest}=await import('../src/lib/rules/integration/strikeVariants');

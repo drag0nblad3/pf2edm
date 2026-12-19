@@ -10,7 +10,7 @@ const supported=new Set(['Spinner of Threads','The Inscribed One','The Resentmen
 const negativeTimed=new Set<ConditionName>([
  'Off-Guard','Frightened','Prone','Grabbed','Restrained','Sickened','Slowed','Stunned','Clumsy','Enfeebled','Dazzled',
  'Disarmed','Blinded','Confused','Controlled','Deafened','Doomed','Drained','Fascinated','Fatigued','Fleeing',
- 'Immobilized','Paralyzed','Petrified','Stupefied','Unconscious','Encumbered','Lay on Hands Penalty','Frostbite Weakness','Chilling Spray','Baned',
+ 'Immobilized','Paralyzed','Petrified','Stupefied','Unconscious','Encumbered','Frostbite Weakness','Chilling Spray','Baned',
 ]);
 function livePatron(state:readonly Combatant[],casterId:string){
  const caster=state.find(c=>c.id===casterId);
