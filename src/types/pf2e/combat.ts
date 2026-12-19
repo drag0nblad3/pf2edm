@@ -63,6 +63,7 @@ export type ConditionName =
   | 'Extravagant Parry'
   | 'Antagonized'
   | 'Meddling Futures'
+  | 'Mutagenist Temporary HP'
   | 'Person of Interest'
   | 'Movement Speed Bonus'
   | 'One for All'

@@ -4013,5 +4013,17 @@
     "integrationEvidence": [
       "src/lib/rules/integration/revivifyingMutagen.ts: Regurgitate Mutagen Sickened recovers against the class DC (recoveryDC class-dc)"
     ]
+  },
+  {
+    "id": "consumable.mutagenist-temporary-hp",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/integration/healingConsumableAdmission.ts",
+      "symbol": "mutagenistTempHp"
+    },
+    "testCandidate": "tests/rules-native-mutagen-bestial.cases.ts",
+    "integrationEvidence": [
+      "Mutagenist field benefit: drinking a mutagen grants Int + half level temporary HP bound to the mutagen and 1 minute, once per minute (marker condition)"
+    ]
   }
 ]

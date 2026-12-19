@@ -25,7 +25,6 @@ import {applyCombatHealing} from './combatHealing';
 import {applyCombatDamage} from './combatDamage';
 import {grantCombatTemporaryHp} from './combatTemporaryHp';
 import {lookupEquipment} from '../../equipmentCompendium';
-import {alchemistResearchField} from '../../alchemistClass';
 import {combatActionRestrictions,projectCombatConditions} from './combatConditionProjection';
 import {createManipulateReactionDriver,manipulateThreats} from './manipulateReactionDriver';
 import {actionDisruption} from '../effects/conditionChecks';
@@ -50,7 +49,7 @@ const definition:ActionDefinition={id:source.id,source,automation:'automated',tr
 const registry=new RuleRegistry();
 registry.registerAction(definition);
 
-import {isOrdinaryHealingConsumable,isNativeDrinkConsumable,chirurgeonDiscoveryTempHp,healingDoseReadiness,publishedHealingActivationBound,itemFor,isVoidHealingOilSource,drinkPersistentRecovery} from './healingConsumableAdmission';
+import {isOrdinaryHealingConsumable,isNativeDrinkConsumable,chirurgeonDiscoveryTempHp,mutagenistTempHp,mutagenistTempHpMarker,MUTAGENIST_TEMP_HP,healingDoseReadiness,publishedHealingActivationBound,itemFor,isVoidHealingOilSource,drinkPersistentRecovery} from './healingConsumableAdmission';
 export {isOrdinaryHealingConsumable,isNativeDrinkConsumable,chirurgeonDiscoveryTempHp,healingDoseReadiness,publishedHealingActivationBound} from './healingConsumableAdmission';
 
 export function routeNativeHealingConsumable(snapshot:RuleSnapshot<Combatant[]>,id:string,actorId:string,itemId:string,g:StrikeGeometry,random:RandomSource,decision?:ReactionDecision,recipientId=actorId,mutagenSkill?:string){
@@ -86,11 +85,9 @@ export function routeNativeHealingConsumable(snapshot:RuleSnapshot<Combatant[]>,
   if(reviewedMutagen(item.equipmentSourceId)?.family==='drakeheart'&&(!Number.isSafeInteger(g.nowSeconds)||g.nowSeconds!<0||!actorVerifiedArmorClassBasis(recipient)))return 'Drakeheart requires verified worn AC and elapsed clock';
   if(reviewedMutagen(item.equipmentSourceId)?.family==='deadweight'&&(!Number.isSafeInteger(g.nowSeconds)||g.nowSeconds!<0||!recipient.sourceCharacterId||recipient.companionKind||recipient.masterCombatantId))return 'Deadweight requires trusted elapsed clock and independent player';
   if(reviewedMutagen(item.equipmentSourceId)?.family==='energy'&&(!Number.isSafeInteger(g.nowSeconds)||g.nowSeconds!<0||!storedEnergyChoice(item)||!recipient.sourceCharacterId||recipient.companionKind||recipient.masterCombatantId))return 'Energy mutagen requires an immutable creation choice, trusted clock and independent player';
-  // Other polymorph owners and the Mutagenist field's temporary HP need their own independent authority;
-  // other alchemists drink mutagens like anyone else.
   if(reviewedMutagen(item.equipmentSourceId)?.family==='quicksilver'&&(!Number.isSafeInteger(g.nowSeconds)||g.nowSeconds!<0||sharedHpPartner(state,recipient)||!Number.isSafeInteger(recipient.level)||recipient.level!<1||recipient.level!>20||recipient.currentHp<=0||hasCondition(recipient,'Confused')))return 'Quicksilver requires a trusted clock, living recipient and independent HP pool';
   if(reviewedMutagen(item.equipmentSourceId)?.family==='juggernaut'&&(!Number.isSafeInteger(g.nowSeconds)||g.nowSeconds!<0||sharedHpPartner(state,recipient)))return 'Juggernaut requires a trusted elapsed clock and independent HP pool';
-  if(reviewedMutagen(item.equipmentSourceId)&&(recipient.compiledEffects?.groups.length||recipient.conditions.some(c=>c.sizeChange)||hasUnreviewedEquipmentPolymorph(recipient.conditions)||activeReviewedMutagens(recipient.conditions).length>1||recipient.className==='Alchemist'&&alchemistResearchField(recipient.playerSubclass,...(recipient.playerSpecials??[]))==='Mutagenist'))return 'Mutagen recipient requires reviewed polymorph authority';
+  if(reviewedMutagen(item.equipmentSourceId)&&(recipient.compiledEffects?.groups.length||recipient.conditions.some(c=>c.sizeChange)||hasUnreviewedEquipmentPolymorph(recipient.conditions)||activeReviewedMutagens(recipient.conditions).length>1))return 'Mutagen recipient requires reviewed polymorph authority';
   if(item.healFormula&&recipient.immunities?.includes('healing'))return 'Recipient is immune to healing';
   if(item.healFormula&&(oil?recipient.voidHealing!==true:recipient.voidHealing===true))return 'Invalid healing recipient for this dose';
   if(!healingDoseReadiness(a,item).held)return 'Draw the owned healing consumable before drinking it';
@@ -151,8 +148,14 @@ export function routeNativeHealingConsumable(snapshot:RuleSnapshot<Combatant[]>,
   const recovered=persistentRecovery?.success?withDrawback.map(c=>c.id===recipientId?{...c,conditions:removePersistentDamageType(c.conditions,persistentRecovery.type)}:c):withDrawback;
   const effected=ownedGrant?settleCombatConditionGrants(recovered,recipientId,[ownedGrant]):recovered;
   const withMutagen=grant?effected.map(c=>c.id===recipientId?activateFullHealthTemporaryHp(grantRecurringConsumableTemporaryHp(c,grant.sourceId),grant.sourceId,g.nowSeconds):c):effected;
+  const mutagenist=grant&&mutagen?mutagenistTempHp(recipient,g.nowSeconds):0;
+  const withField=mutagenist>0?withMutagen.map(c=>{
+   if(c.id!==recipientId||c.defeated||mutagenist<=c.tempHp)return c;
+   const pooled=grantCombatTemporaryHp(c,mutagenist,id+':mutagenist',true,{name:grant!.name,sourceId:grant!.sourceId,applicationId:grant!.applicationId},undefined,{kind:'turns',actorId:recipientId,boundary:'start',remaining:10});
+   return {...pooled,conditions:[...pooled.conditions.filter(x=>x.name!==MUTAGENIST_TEMP_HP),mutagenistTempHpMarker(recipientId,id+':mutagenist',g.nowSeconds)]};
+  }):withMutagen;
   const temporary=chirurgeonDiscoveryTempHp(state,item);
-  const withTemporary=temporary>0?withMutagen.map(c=>c.id===recipientId&&!c.defeated?grantCombatTemporaryHp(c,temporary,id+':chirurgeon',temporary>c.tempHp,undefined,undefined,{kind:'turns',actorId:recipientId,boundary:'start',remaining:10}):c):withMutagen;
+  const withTemporary=temporary>0?withField.map(c=>c.id===recipientId&&!c.defeated?grantCombatTemporaryHp(c,temporary,id+':chirurgeon',temporary>c.tempHp,undefined,undefined,{kind:'turns',actorId:recipientId,boundary:'start',remaining:10}):c):withField;
   const treated=remedy?withTemporary.map(c=>c.id===recipientId?settleExternalRemedy(item,actor,c,g.nowSeconds,remedyRoll):c):counteractPlan?withTemporary.map(c=>c.id===recipientId?settleConditionCounteractDose(item,c,counteractDice):c):withTemporary;
   const next=reconcileCombatMutation(state,treated.map(c=>c.id===recipientId&&timed?.waterBreathing?reconcileAquaticBreath(c,g.tileMap):c));
   assertRegenerationMutation(state,next,undefined,g.regeneration);
