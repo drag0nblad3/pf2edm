@@ -301,6 +301,7 @@ export function rescaleCompanionToLevel(
           isMature: mature,
           isMount: comp.isMount,
         });
+  if(comp.companionGrantSourceId)rebuilt.companionGrantSourceId=comp.companionGrantSourceId;
   const projected=comp.kind==='familiar'
     ? applyFamiliarStats({...rebuilt,subtype:comp.subtype,specialAbilities:comp.specialAbilities??rebuilt.specialAbilities,dailyAbilities:comp.dailyAbilities,familiarGrantSourceId:comp.familiarGrantSourceId},newMasterLevel)
     : rebuilt;
@@ -443,6 +444,17 @@ export function createSummonedMinionCombatant(
 }
 
 const sharedFamiliarSource='feats:bcxIg7wi8ZAhvhOD';
+/** Faithful Steed (Player Core 2 champion 1): a young animal companion as a mount. */
+export const FAITHFUL_STEED_SOURCE='feats:9umJBQEcV1Fax4bd';
+export function ownsFaithfulSteed(className:string,level:number,feats:readonly ImportedFeat[]):boolean{
+ return className.trim().toLowerCase()==='champion'&&feats.some(f=>f.name.trim().toLowerCase()==='faithful steed'&&f.level>=1&&f.level<=level&&!!f.slot&&f.category==='Class'&&
+  (!f.publishedFeatSourceId||f.publishedFeatSourceId===FAITHFUL_STEED_SOURCE)&&(!f.sourceLink||f.sourceLink.documentId===FAITHFUL_STEED_SOURCE));
+}
+/** The steed shares its champion's holy or unholy trait, as do its Strikes. */
+export function faithfulSteedTrait(owner:{className:string;level:number;feats:readonly ImportedFeat[];sanctification?:string},comp:CompanionProfile):'holy'|'unholy'|undefined{
+ if(comp.kind!=='animal_companion'||comp.companionGrantSourceId!==FAITHFUL_STEED_SOURCE||!ownsFaithfulSteed(owner.className,owner.level,owner.feats))return undefined;
+ return owner.sanctification==='Holy'?'holy':owner.sanctification==='Unholy'?'unholy':undefined;
+}
 export function ownsClassFamiliarGrant(className:string,level:number,feats:readonly ImportedFeat[]):boolean{
  return !!specializedFamiliarGrant({className,level,feats:[...feats]})||ownsShamanPractice(className,level,feats)||['wizard','magus','sorcerer','thaumaturge'].includes(className.trim().toLowerCase())&&!isDniFeat('Familiar',sharedFamiliarSource)&&
  feats.some(f=>f.name.trim().toLowerCase()==='familiar'&&f.level>=1&&f.level<=level&&!!f.slot&&
