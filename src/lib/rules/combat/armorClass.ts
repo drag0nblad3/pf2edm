@@ -34,7 +34,7 @@ import {hasCondition,conditionWithinSourceReach} from './conditionState';
 import {monsterOriginDefenseModifiers} from '../integration/lowLevelMonsterPassives';
 import {trapFinderModifiers} from './trapFinderModifiers';
 import {publishedTerrainAdvantageOffGuard} from '../integration/publishedTerrainAdvantage';
-import {coveringStanceAcBonusLeaf as coveringStanceAcBonus,spellParryBonusLeaf as spellParryBonus,esotericWardenBonusLeaf as esotericWardenBonus} from '../integration/priorityClassDefenses';
+import {coveringStanceAcBonusLeaf as coveringStanceAcBonus,spellParryBonusLeaf as spellParryBonus,esotericWardenBonusLeaf as esotericWardenBonus,defendSummonerAcBonusLeaf as defendSummonerAcBonus} from '../integration/priorityClassDefenses';
 
 export function getEffectiveAC(
   target: Combatant,
@@ -74,6 +74,7 @@ export function getEffectiveAC(
     {source:'Extravagant Parry',type:'circumstance',value:extravagantParryBonus(target)},
     {source:'Spell Parry',type:'circumstance',value:spellParryBonus(target)},
     {source:'Esoteric Warden',type:'status',value:esotericWardenBonus(target,attacker?.id,'ac')},
+    {source:'Defend Summoner',type:'circumstance',value:defendSummonerAcBonus(allCombatants,target)},
     ...target.conditions.filter(c=>c.name==='Devoted Guardian'&&conditionWithinSourceReach(target,c,allCombatants)).map(c=>({source:'Devoted Guardian',type:'circumstance' as const,value:c.value===2?2:1})),
     {source:'Calculate Threats',type:'circumstance',value:hasCondition(target,'Calculate Threats')?2:0},
     {source:'Outwit',type:'circumstance',value:!opts?.area&&outwitAgainst(target,attacker?.id)?1:0},
