@@ -8,7 +8,7 @@ import {phaseFamiliarReactionChange,applyPhaseFamiliarReactionChange} from './wi
 import {consumeMagicShieldBlock,magicShieldHardnessFor} from './magicShieldBlock';
 import {reduceDamagePackets} from '../../damagePackets';
 import {orcFerocityEligible} from '../../ancestryReactions';
-import {RAPID_RESPONSE,RAPID_RESPONSE_WINDOW,reducedAllyToZero,rapidResponsePlan,applyRapidResponse} from './rapidResponse';
+import {RAPID_RESPONSE_WINDOW,reducedAllyToZero,rapidResponsePlans,rapidResponseActionId,rapidResponseSquare,applyRapidResponse} from './rapidResponse';
 
 export type DamageDecision=Pick<ReactionDecision,'windowId'|'choiceId'>;
 export class NativeDamageWindow {
@@ -120,8 +120,11 @@ export function createDamageWindows(request:ActionRequest,decisions:readonly Dam
    }
    // Rapid Response: an ally of a creature reduced to 0 HP Strides toward it.
    if(reducedAllyToZero(before.find(c=>c.id===targetId),after.find(c=>c.id===targetId)))for(const owner of after){
-    if(!rapidResponsePlan(after,owner.id,targetId,g))continue;
-    if(offer('damage',owner.id,RAPID_RESPONSE,targetId,'creature.defeated',{window:RAPID_RESPONSE_WINDOW}))return applyRapidResponse(after,owner.id,targetId,g);
+    const squares=rapidResponsePlans(after,owner.id,targetId,g);
+    if(!squares.length)continue;
+    const chosen=offerMany('damage',owner.id,squares.map(rapidResponseActionId),targetId,'creature.defeated',{window:RAPID_RESPONSE_WINDOW});
+    const square=chosen?rapidResponseSquare(chosen):undefined;
+    if(square)return applyRapidResponse(after,owner.id,targetId,g,square);
    }
    return after;
   },
@@ -152,7 +155,7 @@ export function damagePhase(kind:string,random:RandomSource,run:(rng:RandomSourc
 export function resumeDamagePhase(kind:string,random:RandomSource,value:Json,decision:ReactionDecision,history:Readonly<ResolutionOutput>|undefined,run:(rng:RandomSource,decisions:readonly DamageDecision[])=>ResolutionOutput,attachTape=true){
  const saved=value as unknown as {kind:string;tape:number[];decisions:DamageDecision[]};
  if(saved?.kind!==kind||!Array.isArray(saved.tape)||!Array.isArray(saved.decisions))throw Error('Invalid damage continuation');
- const windows=history?.events.filter(e=>((e.type==='damage.before'||e.type==='creature.defeated'&&(e.data.window==='death-placement'&&e.data.death===true||e.data.window==='rapid-response')||e.type==='check.degree'&&e.data.window==='emotional-push')&&e.id.startsWith(decision.transactionId+':damage-window:'))||(((e.type==='check.after'&&e.data.window==='hero')||(e.type==='check.before'&&e.data.window==='ancestry-save'))&&e.data.kind==='save'&&e.id.startsWith(decision.transactionId+':save-window:')))??[];
+ const windows=history?.events.filter(e=>((e.type==='damage.before'||e.type==='creature.defeated'&&(e.data.window==='death-placement'&&e.data.death===true||e.data.window==='rapid-response')||e.type==='check.degree'&&e.data.window==='emotional-push'||e.type==='movement.leave'&&e.data.window==='blade-brake')&&e.id.startsWith(decision.transactionId+':damage-window:'))||(((e.type==='check.after'&&e.data.window==='hero')||(e.type==='check.before'&&e.data.window==='ancestry-save'))&&e.data.kind==='save'&&e.id.startsWith(decision.transactionId+':save-window:')))??[];
  if(windows.length!==saved.decisions.length+1||windows.at(-1)?.id!==decision.windowId||saved.decisions.some((d,i)=>d.windowId!==windows[i].id))throw Error('Damage window history mismatch');
  return damagePhase(kind,random,run,saved.tape,[...saved.decisions,{windowId:decision.windowId,choiceId:decision.choiceId}],attachTape);
 }

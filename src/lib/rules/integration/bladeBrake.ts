@@ -9,8 +9,10 @@ import {getTileElevationFt,occupiedSquareKeys} from '../combat/gridGeometry';
  * would be moved by a forced movement effect. Requirements: wielding a melee
  * weapon and within reach of a hard surface (standing on solid ground). Moved
  * 20 feet or more becomes 5 feet; anything less becomes no movement.
- * The forced-movement settlement spends it automatically against a hostile
- * origin, and only when the manipulate action provokes no Reactive Strike. */
+ * Offered only where the caller owns a reaction window (the player decides);
+ * settleRadialForcedMovement applies it when the caller passes bladeBrake.
+ * Not offered when the manipulate action would provoke a Reactive Strike. */
+export const BLADE_BRAKE='reaction:blade-brake';
 export const BLADE_BRAKE_SOURCE='feats:7BuL6JqHAqRQ0dQJ';
 const action={id:'reaction:blade-brake',traits:['fighter','manipulate']};
 export function bladeBrakeEligible(state:readonly Combatant[],origin:Combatant,target:Combatant,tiles:Map<string,GridTile>):boolean{

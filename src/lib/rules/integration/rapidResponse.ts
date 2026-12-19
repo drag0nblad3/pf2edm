@@ -26,12 +26,13 @@ function eligible(a:Combatant|undefined,ally:Combatant|undefined):a is Combatant
  return !!a&&!!ally&&a.id!==ally.id&&a.side===ally.side&&a.side==='pc'&&!a.defeated&&a.currentHp>0&&!a.mountedOnId&&!a.mountedRiderId&&
   ownsLowLevelSource(a,RAPID_RESPONSE_SOURCE,2,'Class')&&combatReactionEligible(a,action);
 }
-/** The safe Stride subset used by triggered movement: no terrain entry, no
- * reactions provoked (the planner without Strike authority refuses those),
- * and the end square must be closer to the ally. Nearest square wins. */
-export function rapidResponsePlan(state:readonly Combatant[],reactorId:string,allyId:string,g:Geometry){
+/** Every square the reaction's safe Stride can end on: no terrain entry, no
+ * path that provokes reactions (the planner without Strike authority refuses
+ * those), closer to the ally, and not another creature's space. The player
+ * picks one; nearest first. */
+export function rapidResponsePlans(state:readonly Combatant[],reactorId:string,allyId:string,g:Geometry){
  const a=state.find(c=>c.id===reactorId),ally=state.find(c=>c.id===allyId);
- if(!eligible(a,ally)||!ally||hasMovementTerrain(state))return;
+ if(!eligible(a,ally)||!ally||hasMovementTerrain(state))return [];
  const boosted=state.map(c=>c.id===a.id?{...c,conditions:[...c.conditions,{name:'Movement Speed Bonus' as const,value:10,sourceId:RAPID_RESPONSE_SOURCE}]}:c);
  const mover=boosted.find(c=>c.id===a.id)!;
  // The planner reads only the encounter id and grid size.
@@ -40,24 +41,30 @@ export function rapidResponsePlan(state:readonly Combatant[],reactorId:string,al
  const cells=[...computeReachableCells(mover,encounter,g.tileMap,boosted,'stride',undefined,false,undefined,5,g.nowSeconds).values()]
   .map(c=>{const [x,y]=c.path.at(-1)!.split(',').map(Number);return {x,y,cost:c.cost,d:creatureDistanceFt({...a,x,y},ally)};})
   // A dying ally still occupies its space; only a dead enemy's body does not block.
-  .filter(c=>c.d<start&&!state.some(o=>o.id!==a.id&&!(o.side==='enemy'&&o.defeated)&&footprintsOverlap({...a,x:c.x,y:c.y},o))).sort((p,q)=>p.d-q.d||p.cost-q.cost||p.y-q.y||p.x-q.x);
- for(const c of cells){
+  .filter(c=>c.d<start&&!state.some(o=>o.id!==a.id&&!(o.side==='enemy'&&o.defeated)&&footprintsOverlap({...a,x:c.x,y:c.y},o)))
+  .sort((p,q)=>p.d-q.d||p.cost-q.cost||p.y-q.y||p.x-q.x);
+ return cells.flatMap(c=>{
   const p=planGroundMovement(boosted,a.id,'stride',c.x,c.y,{encounter,tileMap:g.tileMap,nowSeconds:g.nowSeconds},undefined,false,true);
-  if(p.route==='resolver'&&p.path.length>1)return {x:p.x,y:p.y,zFt:p.zFt,path:p.path};
- }
+  return p.route==='resolver'&&p.path.length>1?[{x:p.x,y:p.y,zFt:p.zFt}]:[];
+ });
+}
+export const rapidResponseActionId=(p:{x:number;y:number})=>RAPID_RESPONSE+':'+p.x+','+p.y;
+export function rapidResponseSquare(actionId:string):{x:number;y:number}|undefined{
+ const m=/^reaction:rapid-response:(\d+),(\d+)$/.exec(actionId);
+ return m?{x:Number(m[1]),y:Number(m[2])}:undefined;
 }
 export function rapidResponseCandidates(state:readonly Combatant[],e:RuleEvent,g:Geometry):ReactionChoice[]{
  if(e.data.window!==RAPID_RESPONSE_WINDOW||e.targetIds.length!==1)return [];
- return state.flatMap(a=>{const p=rapidResponsePlan(state,a.id,e.targetIds[0],g);return p?[{id:JSON.stringify([e.id,a.id,RAPID_RESPONSE,p.x,p.y]),eventId:e.id,reactorId:a.id,actionId:RAPID_RESPONSE}]:[];});
+ return state.flatMap(a=>rapidResponsePlans(state,a.id,e.targetIds[0],g).map(p=>({id:JSON.stringify([e.id,a.id,RAPID_RESPONSE,p.x,p.y]),eventId:e.id,reactorId:a.id,actionId:RAPID_RESPONSE})));
 }
 export function rapidResponseChange(choice:ReactionChoice,e:RuleEvent):StateChange{
  return {id:choice.id+':stride',type:RAPID_RESPONSE_CHANGE,entityId:choice.reactorId,source,data:{eventId:e.id,allyId:e.targetIds[0]}};
 }
-/** Pays the reaction and moves along the replanned safe Stride. Replay
- * replans from the same state, so the recorded square must still match. */
-export function applyRapidResponse(state:readonly Combatant[],reactorId:string,allyId:string,g:Geometry,expected?:{x:number;y:number}):Combatant[]{
- const p=rapidResponsePlan(state,reactorId,allyId,g);
- if(!p||expected&&(p.x!==expected.x||p.y!==expected.y))throw Error('Rapid Response no longer available');
+/** Pays the reaction and Strides to the chosen square, which must still be
+ * one of the replanned safe destinations. */
+export function applyRapidResponse(state:readonly Combatant[],reactorId:string,allyId:string,g:Geometry,square:{x:number;y:number}):Combatant[]{
+ const p=rapidResponsePlans(state,reactorId,allyId,g).find(p=>p.x===square.x&&p.y===square.y);
+ if(!p)throw Error('Rapid Response no longer available');
  return state.map(c=>c.id===reactorId?{...spendCombatReaction(c,action),x:p.x,y:p.y,zFt:p.zFt}:c);
 }
 export function applyRapidResponseChange(state:readonly Combatant[],change:StateChange,g:Geometry):Combatant[]{

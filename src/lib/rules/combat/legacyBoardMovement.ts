@@ -57,6 +57,8 @@ export interface ForcedMovementOptions {
  forceCheck?:ForceCheck;
  /** Internal: the target was just separated from its mount by this movement. */
  riderDismounted?:boolean;
+ /** The target's player chose Blade Brake in the caller's reaction window. */
+ bladeBrake?:boolean;
 }
 /** Only an explicitly identified physical holding grant can be settled here.
  * Other sources of immobilization require their own movement policy. */
@@ -176,7 +178,7 @@ export function settleRadialForcedMovement(
  if(Math.abs(target.zFt-ground)>0.001||occupiedSquareKeys(target).some(k=>(tiles.get(k)?.elevationFt??0)!==ground))
   return unchanged('manual','Resolve elevation or unsupported footprint');
  // Blade Brake: the fighter anchors before the movement is measured.
- const brake=!options.riderDismounted&&bladeBrakeEligible(state,origin,target,tiles)?applyBladeBrake(state,target.id,movement.feet):undefined;
+ const brake=options.bladeBrake&&!options.riderDismounted&&bladeBrakeEligible(state,origin,target,tiles)?applyBladeBrake(state,target.id,movement.feet):undefined;
  if(brake&&!brake.feet)return {state:brake.state,status:'blocked',distanceFt:0,reason:'Blade Brake'};
  const budget=Math.min(heritageForcedMovementDistance(target,movement.feet),brake?.feet??Infinity),sign=movement.direction==='away'?1:-1;
  for(let step=1;step<=Math.ceil(budget/5);step++){

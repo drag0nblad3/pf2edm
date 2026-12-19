@@ -192,7 +192,8 @@ console.log('Charmed Life: +2 save reaction, panache only on success, replay pas
  assert.equal(offered.status,'pending',JSON.stringify(offered));
  const prompt=pendingCombatPrompt(offered.snapshot)!;
  assert.equal(prompt.reactorId,cleric.id);
- assert.deepEqual(prompt.choices.map(c=>c.actionId),['reaction:rapid-response']);
+ assert.ok(prompt.choices.length>1&&prompt.choices.every(c=>c.actionId.startsWith('reaction:rapid-response:')));
+ assert.match(prompt.choices[0].label,/Rapid Response .* to square/);
  const done=resumeDirectSaveSpell(offered.snapshot,request,combatPromptDecision(prompt,prompt.choices[0].id),geom,{next:()=>.5});
  assert.equal(done.status,'completed',JSON.stringify(done));
  const moved=done.snapshot.state.find(c=>c.id===cleric.id)!;

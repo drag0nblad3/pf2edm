@@ -1,4 +1,5 @@
 import {settleRadialForcedMovement} from '../combat/legacyBoardMovement';
+import {BLADE_BRAKE,bladeBrakeEligible} from './bladeBrake';
 import {EXTRACT_ELEMENT,settleExtractElement} from './kineticistExtractElement';
 import {avoidsSaveDamage} from '../resolution/damage';
 import type {Combatant,DamagePacket,DegreeOfSuccess} from '../../../types/pf2e';
@@ -40,6 +41,13 @@ export function settleReviewedSaveAbilityOutcome(state:readonly Combatant[],d:Sa
    next=result.state;affliction={natural,degree:check.degree,dc:check.dc,sourceItemId,hits:result.hits};
   }
  }
- if(outcome.forcedMovement){const movement=settleRadialForcedMovement(next,r.actorId,targetId,outcome.forcedMovement,g.encounter,g.tileMap);next=movement.state;}
+ if(outcome.forcedMovement){
+  // Blade Brake is the target's choice, asked before the movement is measured.
+  const forced=outcome.forcedMovement,trial=settleRadialForcedMovement(next,r.actorId,targetId,forced,g.encounter,g.tileMap);
+  const origin=next.find(c=>c.id===r.actorId),target=next.find(c=>c.id===targetId);
+  const brake=!!windows&&trial.status==='moved'&&!!origin&&!!target&&bladeBrakeEligible(next,origin,target,g.tileMap)&&
+   windows.offerReaction(targetId,BLADE_BRAKE,targetId,'movement.leave',{window:'blade-brake',feet:forced.feet});
+  next=(brake?settleRadialForcedMovement(next,r.actorId,targetId,forced,g.encounter,g.tileMap,{bladeBrake:true}):trial).state;
+ }
  return {...transition,state:next,outcome,affliction};
 }

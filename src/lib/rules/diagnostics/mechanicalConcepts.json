@@ -3511,7 +3511,7 @@
     "stage": "integrated",
     "implementation": {
       "path": "src/lib/rules/integration/rapidResponse.ts",
-      "symbol": "rapidResponsePlan"
+      "symbol": "rapidResponsePlans"
     },
     "testCandidate": "tests/rules-atomic-strike.test.ts",
     "integrationEvidence": [
