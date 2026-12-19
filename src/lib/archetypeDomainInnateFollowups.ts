@@ -3,7 +3,7 @@ import featLinks from '../data/compendium/feats-source-links.json';
 import type { RuleElement } from './rules/core/contracts';
 import type { FeatOwner } from './rules/imports/runtimeModifiers';
 import { isDniCompendiumFeat, isDniCompendiumSpell, isDniFeat } from './compendium/contentDni';
-import { listCompendiumFeats, listCompendiumSpells, lookupCompendiumFeat, lookupCompendiumSpell, normalizeRulesName, type CompendiumFeat } from './pf2eRulesCompendium';
+import { listCompendiumFeats, listCompendiumSpells, lookupCompendiumSpell, normalizeRulesName, type CompendiumFeat } from './pf2eRulesCompendium';
 import { classifyImportedFeat, resolveSpellEntry } from './pf2eCompendium';
 import { canonicalFeatName, checkFeatEligibility, contextFromCharacter } from './rulesFilter';
 import { advanceVerifiedCasterRank } from './characterSheetPresentation';
@@ -711,7 +711,7 @@ export function domainInnateFollowupOptions(pc: CharacterSheet, feat: Compendium
   }
 
   if (feat.sourceId === CHOICE_FOLLOWUP_IDS.piratesPet) {
-    if (!ownsRoot(pc, 'feats:h2zJ3vY84zZ7t2uY', 'Pirate Dedication')) return { options: [], allowNewLore: false };
+    if (!ownsRoot(pc, 'feats:l1eCHNahsBb7rUkT', 'Pirate Dedication')) return { options: [], allowNewLore: false };
     if (pc.feats.some((f) => f.publishedFeatSourceId === feat.sourceId)) return { options: [], allowNewLore: false };
     const options = ['Phase Familiar', 'Thoughtful Gift', "Familiar's Resurrection", 'Voice on the Breeze']
       .filter((n) => {
