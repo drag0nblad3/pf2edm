@@ -40,3 +40,18 @@ export function breachedDefenseForTargetLeaf(actor: Combatant, targetId: string)
   const mark = exclusiveScopedEffect(actor.sourceScopedEffects ?? [], actor.id, BREACHED_DEFENSE_SOURCE);
   return mark?.targetId === targetId ? mark.option : undefined;
 }
+
+const DEFEND_SUMMONER_SOURCE = 'feats:xlparPCGhkgjdhx2';
+
+/** +2 circumstance AC for a Summoner while within reach of their Defend Summoner eidolon. */
+export function defendSummonerAcBonusLeaf(state: readonly Combatant[], summoner: Combatant): number {
+  if (!ownsReviewedClassFeat(summoner, { source: DEFEND_SUMMONER_SOURCE, name: 'Defend Summoner', className: 'summoner', level: 4 }, true)) return 0;
+  for (const eidolon of state) {
+    if (eidolon.defeated || eidolon.side !== summoner.side || eidolon.masterCombatantId !== summoner.id) continue;
+    const mark = exclusiveScopedEffect(eidolon.sourceScopedEffects ?? [], eidolon.id, DEFEND_SUMMONER_SOURCE);
+    if (mark?.targetId !== summoner.id) continue;
+    const reachFt = Math.max(5, ...(eidolon.weapons ?? []).filter((w) => !w.isRanged).map((w) => w.reachFt ?? 5));
+    if (creatureDistanceFt(eidolon, summoner) <= reachFt) return 2;
+  }
+  return 0;
+}

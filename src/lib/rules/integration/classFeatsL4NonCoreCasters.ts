@@ -1,6 +1,9 @@
 import type { Combatant } from '../../../types/pf2e';
 import { isDniFeat } from '../../compendium/contentDni';
 import { grantCombatTemporaryHp } from './combatTemporaryHp';
+import { replaceExclusiveScopedEffect } from '../effects/sourceScopedEffects';
+import { planCombatActionDebit, applyCombatActionDebit } from './combatActionDebit';
+import { creatureDistanceFt } from '../combat/gridGeometry';
 
 interface ClassFeatSpec {
   id: string;
@@ -108,6 +111,36 @@ export function channelersStanceActiveSpellDamageBonus(
 // --- Summoner ---
 export function defendSummonerAcBonus(actor: Combatant): number {
   return ownsNonCoreCasterFeat(actor, 'defendSummoner') ? 2 : 0;
+}
+
+/** Eidolon spends 1 action to give its Summoner +2 circumstance AC until the Summoner's next turn start while within reach. */
+export function resolveDefendSummoner(state: readonly Combatant[], eidolonId: string): Combatant[] | undefined {
+  const eidolon = state.find((c) => c.id === eidolonId);
+  if (!eidolon || eidolon.defeated || !eidolon.masterCombatantId) return undefined;
+  const summoner = state.find((c) => c.id === eidolon.masterCombatantId);
+  if (!summoner || summoner.defeated || summoner.side !== eidolon.side) return undefined;
+  if (!ownsNonCoreCasterFeat(summoner, 'defendSummoner')) return undefined;
+  const reachFt = Math.max(5, ...(eidolon.weapons ?? []).filter((w) => !w.isRanged).map((w) => w.reachFt ?? 5));
+  if (creatureDistanceFt(eidolon, summoner) > reachFt) return undefined;
+  const debit = planCombatActionDebit(state, eidolonId, 1);
+  if (!debit) return undefined;
+  return applyCombatActionDebit(state, debit).map((c) =>
+    c.id === eidolonId
+      ? {
+          ...c,
+          sourceScopedEffects: replaceExclusiveScopedEffect(
+            c.sourceScopedEffects ?? [],
+            c.id,
+            NONCORE_CASTER_FEAT_SPECS.defendSummoner.id,
+            {
+              targetId: summoner.id,
+              option: 'active',
+              duration: { kind: 'turns', actorId: summoner.id, boundary: 'start', remaining: 1 },
+            },
+          ),
+        }
+      : c,
+  );
 }
 
 export function reactiveDismissalReduction(actor: Combatant): number {
