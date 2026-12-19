@@ -46,6 +46,8 @@ const makeFeat = (spec: { id: string; name: string; level: number }): ImportedFe
   category: 'Class',
   level: spec.level,
   publishedFeatSourceId: spec.id,
+  summary: '',
+  ruleStatus: 'resolved',
 });
 
 const actor = (overrides: Partial<Combatant>): Combatant =>
