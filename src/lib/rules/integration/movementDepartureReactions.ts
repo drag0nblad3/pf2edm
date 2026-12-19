@@ -2,13 +2,15 @@ import type {Combatant} from '../../../types/pf2e';
 import type {Json,RuleEvent,ReactionChoice} from '../core/contracts';
 import type {MovementWindowPorts} from './movementWindows';
 import type {GroundGeometry} from './groundMovement';
-import {actorFor} from './basicCombatPayment';
 import {cannotAct} from '../combat/conditionState';
 import {checkCreatureLine} from '../combat/visibility';
 import {reactiveStrikeCandidates,reactionStrikeDisrupts} from './legacyReactiveStrike';
 import {markDisruptingReaction} from './manipulateReactionDriver';
 import {strikePilotIssues,STRIKE} from './atomicStrike';
 import {beginStrikePhase,resumeStrikePhase,defensiveCandidates,applyDefensiveReaction} from './strikeWindows';
+// Local lookup: importing basicCombatPayment here closes an import cycle
+// through basicCombatRegistry (desperatePrayerDefinition before initialization).
+const actorFor=(state:readonly Combatant[],id:string)=>state.find(c=>c.id===id);
 
 /** Shared departure/defensive responses for square and grid-layer movement. */
 export function departureReactionPorts(geometry?:GroundGeometry):Pick<MovementWindowPorts<Combatant[]>,'candidates'|'beginReaction'|'resumeReaction'>{
