@@ -117,7 +117,8 @@ import {
   viciousSwingAvailable,
   HUNTERS_AIM,
   huntersAimAvailable,
-  exactingStrikeAvailable
+  exactingStrikeAvailable,
+  shoveSizeAllowance
 } from './strikeFeatEligibility';
 export {
   STRIKE,
@@ -552,7 +553,7 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
  // Failure effects are not contingent on target size; successful effects
   // require a target no larger than the attacker. Never apply on crit failure.
   if((instance.actionId===BRUTISH_SHOVE||instance.actionId===DRAGGING_STRIKE||instance.actionId===SLEEK_REPOSITION)&&
-     (check.degree==='failure'||(hit&&creatureSizeRank(target.size)<=creatureSizeRank(attacker.size)))){
+     (check.degree==='failure'||(hit&&creatureSizeRank(target.size)<=creatureSizeRank(attacker.size)+(instance.actionId===BRUTISH_SHOVE?shoveSizeAllowance(attacker):0)))){
     const condition:ConditionInstance={name:'Off-Guard',sourceId:attacker.id,fighterPressOffGuard:true,durationRounds:1,expiresOnId:attacker.id,expiresAt:'end'};
     if(!explicitConditionImmunity(target,condition)){
       const rider:StateChange={id:instance.id+':press-off-guard',type:'strike.condition',entityId:targetId,source:{id:instance.actionId,kind:'feat',name:instance.actionId===BRUTISH_SHOVE?'Brutish Shove':instance.actionId===SLEEK_REPOSITION?'Sleek Reposition':'Dragging Strike'},data:{condition:json(condition)}};

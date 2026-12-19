@@ -124,6 +124,11 @@ import { exactFeat, exactEnemy } from './rules-atomic-strike.monster-and-press-a
   assert.deepEqual(at(run(shove,foe(),'brutish',20,{feet:5}),'enemy'),[2,0],'chosen shorter distance');
   assert.deepEqual(at(run(shove,foe(),'brutish',10,{feet:10}),'enemy'),[2,0],'never more than the degree allows');
   assert.deepEqual(at(run(shove,foe({size:'Large'}),'brutish',10),'enemy'),[1,0],'larger target is not moved');
+  const powerful={...shove,level:4,feats:[...shove.feats!,{...exactFeat,name:'Powerful Shove',level:4}]} as typeof hero;
+  const big=run(powerful,foe({size:'Large'}),'brutish',10);
+  assert.deepEqual(at(big,'enemy'),[2,0],'Powerful Shove: a larger target is shoved');
+  assert.ok(big.snapshot.state[1].conditions.some(c=>c.fighterPressOffGuard),'Powerful Shove: and off-guard');
+  assert.deepEqual(at(run(powerful,foe({size:'Gargantuan'}),'brutish',10),'enemy'),[1,0],'Powerful Shove: at most two sizes larger');
   assert.deepEqual(at(run(shove,foe(),'brutish',3),'enemy'),[1,0],'no movement on a failure');
   const drag=press('Dragging Strike',{x:3}),far=foe({x:4});
   const dragged=run(drag,far,'dragging',10);

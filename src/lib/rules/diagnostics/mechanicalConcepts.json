@@ -3951,5 +3951,18 @@
     "integrationEvidence": [
       "src/lib/rules/integration/basicCombatResolver.ts: Parting Shot Step + off-guard ranged Strike"
     ]
+  },
+  {
+    "id": "strike.shove-size-allowance",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/strikeFeatEligibility.ts",
+      "symbol": "shoveSizeAllowance"
+    },
+    "testCandidate": "tests/rules-atomic-strike.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/strikePressMovement.ts: Brutish Shove size gate",
+      "src/lib/rules/integration/aggressiveBlock.ts: Aggressive Block size gate"
+    ]
   }
 ]
