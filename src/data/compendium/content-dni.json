@@ -10,7 +10,7 @@
       "likely-not-integrable": 913,
       "suspect": 8294
     },
-    "method": "Existing whole-archive heuristic screen plus conservative exact-source exclusions; unlisted sources are not certified suitable. Remaining flagged rows require individual review. Second pass consulted full pinned spell and creature descriptions; bounded movement, language access and local sensing were not categorically excluded. Third pass (2026-12-10, user asked for a less conservative review weighted to high-level content): reviewed every flagged spell and ritual plus flagged feats; added exclusions for outsider bargains and long-lived servants, settlement/army-scale rituals, rituals tied to specific published adventure locations, seasonal festival rites, and wide-area or permanent world changes. Spells used as authored campaign bypasses were kept.",
+    "method": "Existing whole-archive heuristic screen plus conservative exact-source exclusions; unlisted sources are not certified suitable. Remaining flagged rows require individual review. Second pass consulted full pinned spell and creature descriptions; bounded movement, language access and local sensing were not categorically excluded. Third pass (2026-12-10, user asked for a less conservative review weighted to high-level content): reviewed every flagged spell and ritual plus flagged feats; added exclusions for outsider bargains and long-lived servants, settlement/army-scale rituals, rituals tied to specific published adventure locations, seasonal festival rites, and wide-area or permanent world changes. Spells used as authored campaign bypasses were kept. Fourth pass (user-directed 2026-12-19): use practical gameplay relevance in authored campaigns as a DNI criterion, including deterministic abilities unlikely to have any trigger or outcome in the modeled game; preserve alternate authored routes and meaningful gameplay clauses.",
     "reviewedNotDni": [
       {
         "name": "Migration",
@@ -2258,6 +2258,130 @@
       "note": "Answers questions or reveals arbitrary facts, futures or histories that the campaign does not encode."
     },
     {
+      "id": "spells:vh1RpbWfqdNC4L3P",
+      "name": "One with Stone",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "User-directed 2026-12-19: exclude stationary stone transformation and merging. Neither form supports ordinary combat or a unique authored exploration route. The optional Session 11 shortcut retains its other spells and skill route. No replacement."
+    },
+    {
+      "id": "pathfinder-monster-core:4n0nhynklrs2iHUJ#xJBTWx6wKEaZLLJf",
+      "root": "pathfinder-monster-core:4n0nhynklrs2iHUJ",
+      "ability": "One with Stone",
+      "name": "Earth Scamp: One with Stone",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "Exact embedded occurrence of the excluded spell spells:vh1RpbWfqdNC4L3P. The placed scamp instead retains its ordinary published attacks, Burrow, tremorsense and Enlarge; no new substitute."
+    },
+    {
+      "id": "pathfinder-monster-core-2:5YmEdbkqk1IYWL7B#76J36F6Gemx7Ces5",
+      "root": "pathfinder-monster-core-2:5YmEdbkqk1IYWL7B",
+      "ability": "Accord Essence",
+      "name": "Earth Wisp: Accord Essence",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "The only authored Earth Wisp fights with humanoid Guard and Dockhand allies; none has elemental-earth traits or an earth action, so its ally-only Resonance benefit history has no expected eligible recipient. Preserve Resonance and In Concert. No replacement."
+    },
+    {
+      "id": "pathfinder-monster-core:AFWmiIBJ7ypgydQD#xswRs14UWcUn7b5S",
+      "root": "pathfinder-monster-core:AFWmiIBJ7ypgydQD",
+      "ability": "Buck",
+      "name": "Dire Wolf: Buck",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "Both placed hostile Dire Wolf encounters are unmounted, and the Mount action permits only an owned allied animal companion. No ordinary rider trigger. Purchased mounts and existing mounted companion functionality are unchanged."
+    },
+    {
+      "id": "pathfinder-monster-core-2:AfubOmkdmPRctnLX#rPkkj7MZKXSV6Evz",
+      "root": "pathfinder-monster-core-2:AfubOmkdmPRctnLX",
+      "ability": "Rejuvenation",
+      "name": "Graveknight Captain: Rejuvenation",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "The placed captain is a one-time combat, not a persistent roaming adversary. Rebuilding a body in armor days after defeat and destroying the armor at a distant forge or volcano have no authored campaign consequence. No replacement."
+    },
+    {
+      "id": "pathfinder-monster-core-2:AfubOmkdmPRctnLX#6pFQqUIZorBLTqFh",
+      "root": "pathfinder-monster-core-2:AfubOmkdmPRctnLX",
+      "ability": "Graveknight's Curse",
+      "name": "Graveknight Captain: Graveknight's Curse",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "The armor is not an authored loot drop or available host item in the caravan encounter, so wearing it for an hour and transforming into the captain days later cannot occur in ordinary play. Preserve combat defenses and shield."
+    },
+    {
+      "id": "pathfinder-monster-core-2:zfy0YOxEAMaeHAWI#fts4AdQANVel1VuJ",
+      "root": "pathfinder-monster-core-2:zfy0YOxEAMaeHAWI",
+      "ability": "Demonic Pact",
+      "name": "Abrikandilu: Demonic Pact",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Exact embedded ritual occurrence of the already-DNI spell spells:tsKnoBuBbKMXkiz5. Off-combat demon bargains and favors are outside the authored encounter; ordinary Fear and combat actions are unchanged."
+    },
+    {
+      "id": "pathfinder-monster-core:UuQHd4v6gG8ONdCt#ighJX8r2pw1fE61k",
+      "root": "pathfinder-monster-core:UuQHd4v6gG8ONdCt",
+      "ability": "Prestidigitation",
+      "name": "Draxie: Prestidigitation",
+      "status": "DNI",
+      "reason": "free-form-creation",
+      "note": "Exact embedded cantrip of the already-DNI spell spells:Qw3fnUlaUbnn7ipC. No replacement."
+    },
+    {
+      "id": "pathfinder-monster-core:UuQHd4v6gG8ONdCt#ie3DpnWqfx0kEgtQ",
+      "root": "pathfinder-monster-core:UuQHd4v6gG8ONdCt",
+      "ability": "Illusory Disguise",
+      "name": "Draxie: Illusory Disguise",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "This placed fey is already a known hostile enemy when the fight begins. Identity impersonation is not an enemy action in the authored encounter; preserve other tactical illusions and spell effects. Player spell is not globally excluded."
+    },
+    {
+      "id": "pathfinder-npc-core:GPRL88DEmTVn0jkY#WvEDneUNZbnLdVLj",
+      "root": "pathfinder-npc-core:GPRL88DEmTVn0jkY",
+      "ability": "Grease Some Palms",
+      "name": "Halfling Smuggler: Grease Some Palms",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "The enemy does not make requests or impressions with local bureaucrats in the campaign combat/exploration runtime. Social ability does not change its combat; preserve gear and escape abilities."
+    },
+    {
+      "id": "pathfinder-npc-core:SK7BA4K7ALWtfNBe#gcs26pIHID48TUdP",
+      "root": "pathfinder-npc-core:SK7BA4K7ALWtfNBe",
+      "ability": "Arcane Watch",
+      "name": "Watchmage: Arcane Watch",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "Placed Watchmage is not an exploration party member and has no NPC Investigate/Search/Detect Magic exploration activity sequence; no combat effect."
+    },
+    {
+      "id": "pathfinder-npc-core:SK7BA4K7ALWtfNBe#Z3G89kbEiyEFAt81",
+      "root": "pathfinder-npc-core:SK7BA4K7ALWtfNBe",
+      "ability": "Read Aura",
+      "name": "Watchmage: Read Aura",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "One-minute object identification and advice has no role in the authored boss fight; retain player spell and NPC offensive/counteract capabilities."
+    },
+    {
+      "id": "pathfinder-npc-core:SK7BA4K7ALWtfNBe#aiuPhWT0qND0NtnV",
+      "root": "pathfinder-npc-core:SK7BA4K7ALWtfNBe",
+      "ability": "Detect Magic",
+      "name": "Watchmage: Detect Magic",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "This low-level enemy cantrip reports magic presence, not target location, and NPC exploration detection is not simulated. It has no expected combat outcome; retain player spell and See the Unseen."
+    },
+    {
+      "id": "pathfinder-npc-core:liMzj39g48s8ZtIf#XunhCsr1zHfDRomY",
+      "root": "pathfinder-npc-core:liMzj39g48s8ZtIf",
+      "ability": "Silencer",
+      "name": "Sniper: Silencer",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "Muffling the report of the first shot has no current firearm-noise propagation or precombat alert consequence in the placed fight. Preserve all firearms, their reload and attack rules, and player equipment."
+    },
+    {
       "id": "feats:yUuU9xyotrpwpTyC",
       "name": "Read Lips",
       "status": "DNI",
@@ -2397,6 +2521,15 @@
       "status": "DNI",
       "reason": "narrative-social",
       "note": "User-directed 2026-12-18: exclude further Mitflit implementation, retain already working combat behavior. No replacement."
+    },
+    {
+      "id": "pathfinder-monster-core-2:AfubOmkdmPRctnLX#3mR4mcAmBwYG0tNv",
+      "root": "pathfinder-monster-core-2:AfubOmkdmPRctnLX",
+      "ability": "Graveknight's Shield",
+      "clause": "post-encounter-rejuvenation",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "Shield rebuilding and destruction with the captain’s armor are part of the excluded cross-encounter Rejuvenation behavior. Retain the automatic Shield Block, printed durability, and ordinary Raise Shield."
     }
   ]
 }

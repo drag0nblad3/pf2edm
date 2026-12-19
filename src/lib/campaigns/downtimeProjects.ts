@@ -47,11 +47,11 @@ export function planDowntimeProject(campaign:CampaignState,pcId:string,kind:Down
   return plan?current=>settleInvention(current,plan):undefined;
  }
  if(kind==='Crafting'){
-  let sourceId=description,quantity=1;
+  let sourceId=description,quantity=1,helperIds:string[]=[];
   if(description.startsWith('[')){
-   try{const payload:unknown=JSON.parse(description);if(!Array.isArray(payload)||payload.length!==2||typeof payload[0]!=='string'||!Number.isSafeInteger(payload[1]))return;[sourceId,quantity]=payload;}catch{return;}
+   try{const payload:unknown=JSON.parse(description);if(!Array.isArray(payload)||![2,3].includes(payload.length)||typeof payload[0]!=='string'||!Number.isSafeInteger(payload[1])||payload.length===3&&(!Array.isArray(payload[2])||payload[2].some((id:unknown)=>typeof id!=='string')))return;[sourceId,quantity]=payload;helperIds=payload[2]??[];}catch{return;}
   }
-  const plan=prepareCraftingProject(campaign,pcId,sourceId,days,roll,timestamp,quantity);
+  const plan=prepareCraftingProject(campaign,pcId,sourceId,days,roll,timestamp,quantity,helperIds);
   return plan?current=>settleCraftingProject(current,plan):undefined;
  }
  if(kind==='Retraining'){
