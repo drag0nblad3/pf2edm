@@ -746,3 +746,47 @@ import {publishedPreparedSpellFacts} from '../src/lib/monsterSpells';
  assert.equal(routePublishedMonsterSave(initialCombatantSnapshot(state),slowReq,{...geo,turnOwnerId:watch.id},{next:()=>{throw Error('spent stock rolled')}}).kind,'unsupported');
  console.log('Placed Watchmage: shared cast-trigger counteract uses Haste then Slow; exhausted actual Slow rejected.');
 }
+
+import {ownedWeaponDelivery,weaponDeliveredSaveRequest} from '../src/lib/rules/integration/weaponDeliveredSave';
+{
+ const watch={...initializeCombatants([],captainEncounter,[]).find(c=>c.sourceEnemyId==='s5-boss-tide-arcanist')!,x:4,y:4,zFt:0,conditions:[],actionsRemaining:3,attacksThisTurn:0};
+ const hero={...target,id:'spellbound-target',x:7,y:4,zFt:0,level:5,ac:20};
+ const geometry={...g,encounter:captainEncounter,tileMap:buildTileMap([]),turnOwnerId:watch.id,defensiveWindows:false,outcomeWindows:false};
+ const delivery=ownedWeaponDelivery(watch,geometry)!;assert.ok(delivery);
+ const spell=watch.abilities!.find(a=>a.name==='Slow')!;
+ const key=enemySaveSpellId(watch.sourceEnemyId!,spell);
+ const request=reviewedSaveAbilityRequest('watch-spellbound',watch.id,key,{kind:'direct',targetId:hero.id});
+ const req=weaponDeliveredSaveRequest(request,delivery.weaponId);
+ const before=initialCombatantSnapshot([watch,hero]);
+ assert.ok([...publishedMonsterSaveCandidates(before,watch.id,'spellbound-ai',geometry)].some(r=>r.choices?.deliveryWeaponId===delivery.weaponId&&r.actionId===key));
+ for(const hit of [true,false]){
+  const victim=hit?hero:{...hero,ac:99};
+  const result=routePublishedMonsterSave(initialCombatantSnapshot([watch,victim]),req,geometry,{next:()=>hit?.5:.05});
+  assert.ok(result.kind==='native'&&result.result.status==='completed',JSON.stringify(result));
+  const [caster,after]=result.result.snapshot.state;
+  assert.equal(caster.actionsRemaining,0);assert.equal(caster.attacksThisTurn,2);
+  assert.equal(after.currentHp<hero.currentHp,hit);
+  assert.equal(after.conditions.some(c=>c.name==='Slowed'),hit);
+  assert.equal(routePublishedMonsterSave(initialCombatantSnapshot([{...caster,actionsRemaining:3},hero]),request,geometry,{next:()=>{throw Error('spent preparation rolled')}}).kind,'unsupported');
+ }
+ assert.equal(routePublishedMonsterSave(before,weaponDeliveredSaveRequest(request,'forged-weapon'),geometry,{next:()=>{throw Error('invalid weapon rolled')}}).kind,'unsupported');
+ assert.equal(routePublishedMonsterSave(initialCombatantSnapshot([{...watch,abilities:watch.abilities!.filter(a=>a.name!=='Spellbound Strike')},hero]),req,geometry,{next:()=>{throw Error('missing owner rolled')}}).kind,'unsupported');
+
+ const frost=watch.abilities!.find(a=>a.name==='Frostbite')!;
+ assert.ok(frost,'placed Frostbite');
+ const frostReq=weaponDeliveredSaveRequest(reviewedSaveAbilityRequest('watch-spellbound-frost',watch.id,enemySaveSpellId(watch.sourceEnemyId!,frost),{kind:'direct',targetId:hero.id}),delivery.weaponId);
+ const fr=routePublishedMonsterSave(before,frostReq,geometry,{next:()=>.5});
+ assert.ok(fr.kind==='native'&&fr.result.status==='completed',JSON.stringify(fr));
+ assert.ok(fr.result.snapshot.receipts.at(-1)?.changes.some(c=>c.type==='ability.save-outcome'));
+ // A failed save can pause for the victim's ordinary hero-point response.
+ const pendingGeo={...geometry,defensiveWindows:true,outcomeWindows:true};
+ const pending=routePublishedMonsterSave(initialCombatantSnapshot([watch,{...hero,heroPoints:1}]),req,pendingGeo,{next:()=>.5});
+ assert.ok(pending.kind==='native'&&pending.result.status==='pending',JSON.stringify(pending));
+ const ps=pending.result.snapshot;
+ const resumed=routePublishedMonsterSave(ps,req,pendingGeo,{next:()=>.5},{id:'spellbound-decline',transactionId:req.id,windowId:ps.pending!.windowId,choiceId:null});
+ assert.ok(resumed.kind==='native'&&resumed.result.status==='completed',JSON.stringify(resumed));
+ assert.equal(resumed.result.snapshot.state[0].attacksThisTurn,2);
+ assert.equal(resumed.result.snapshot.state[0].actionsRemaining,0);
+ assert.match(abilityGreenlightIssues(watch,watch.abilities!.find(a=>a.name==='Spellbound Strike')!,captainEncounter)?.join(' ')??'',/Native single-target save spell delivery verified/);
+ console.log('Actual Watchmage Spellbound Strike: native hit delivers Slow, miss still consumes stock, paid three actions and two MAP.');
+}

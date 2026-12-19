@@ -1,3 +1,4 @@
+import {ownedWeaponDelivery,weaponDeliveredSaveRequest} from './weaponDeliveredSave';
 import {areaAllyRiskAcceptable,ordinaryEnemyHostileTarget} from '../combat/enemyAbilityLimits';
 import {publishedAffliction} from '../imports/publishedAfflictions';
 import {bindPublishedPenaltySave,FILTH_WAVE_ACTION} from './publishedPenaltySave';
@@ -203,6 +204,16 @@ export function* publishedMonsterSaveCandidates(snapshot:RuleSnapshot<Combatant[
  const placed=g.encounter.enemies.find(e=>e.id===actor.sourceEnemyId);
  const authored=placed&&!placed.compendiumId?placed.abilities.map((_,i)=>authoredMonsterSaveId(placed.id,i)):[];
  const spells=placed?.compendiumId?placed.abilities.filter(a=>a.type==='spell'&&(a.spell?.isInnate||isPreparedEnemySave(a))).map(a=>enemySaveSpellId(placed.id,a)):[];
+ const delivery=actor.attacksThisTurn===0&&actor.actionsRemaining>=3?ownedWeaponDelivery(actor,g):undefined;
+ if(delivery)for(const key of spells){
+  const d=bindPublishedMonsterSave(actor,key,g);
+  if(!d||d.target.kind!=='single-hostile')continue;
+  for(const target of targets){
+   if(d.outcomes.failure.conditions.length&&d.outcomes.failure.conditions.every(c=>target.conditions.some(k=>k.name===c.name)))continue;
+   const request=weaponDeliveredSaveRequest(reviewedSaveAbilityRequest(id,actor.id,key,{kind:'direct',targetId:target.id}),delivery.weaponId);
+   if(!planIssue(snapshot,d,request,g)&&previewReviewedSaveAbility(snapshot,d,request,g).allowed)yield request;
+  }
+ }
  const risky:ActionRequest[]=[];
  for(const key of [...new Set([...(recharged?[recharged]:[]),...(actor.attacksThisTurn===0?[...byAction.keys(),...swarmRows.map(r=>swarmAction(r.root)),FILTH_WAVE_ACTION]:[]),...authored,...spells])]){
   const d=bindPublishedMonsterSave(actor,key,g);
