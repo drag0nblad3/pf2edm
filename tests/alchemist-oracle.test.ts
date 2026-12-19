@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import {checkSplashRecipients} from './alchemist-splash.cases';
 import { readFileSync, readdirSync } from 'node:fs';
-import type { CharacterSheet, Combatant, CombatEncounterData } from '../src/types/pf2e';
+import type { CharacterSheet, Combatant, CombatEncounterData, ConditionInstance } from '../src/types/pf2e';
 import { buildCharacterSheetFromDraft, createRecommendedDraft, alchemistFormulaBook } from '../src/lib/pf2eBuilderData';
 import { initializeCombatants, initializeEncounterWithExploration } from '../src/lib/rules/combat/encounterInitialization';
 import { ALCHEMIST_RESEARCH_FIELDS, advancedAlchemyConsumables, alchemicalItemByName, defaultAdvancedAlchemy, formulaBookBudget, settleAdvancedAlchemy, versatileVialTier } from '../src/lib/alchemistClass';
@@ -166,6 +166,35 @@ assert.ok(vial.ok);
 const heal = planVialHeal(vial.state, doc.id, doc.id, 'hurt', vial.item.id, rng(0.99));
 assert.ok(heal.ok && heal.restored === 6, !heal.ok ? heal.reason : String(heal.ok && heal.restored));
 assert.equal(planVialHeal(vial.state.map(c => c.id === 'hurt' ? { ...c, traits: ['undead'] } : c), doc.id, doc.id, 'hurt', vial.item.id, rng(0.5)).ok, false);
+
+// Soothing Vials (PC2 alchemist 1): the healed creature attempts a new Will
+// save (+1 item) against the mental effect it chose, using that effect's DC.
+{
+  const {withMentalEffectSave}=await import('../src/lib/rules/effects/effectSaveOrigin');
+  const {mentalEffects,ownsSoothingVials}=await import('../src/lib/rules/integration/soothingVials');
+  const {resolveSpellSaveOutcome}=await import('../src/lib/rules/integration/spellSaveOutcomes');
+  const {resolveSpellEntry}=await import('../src/lib/pf2eCompendium');
+  const fear=resolveSpellEntry('Fear',1,'arcane',3,false);
+  const feared=resolveSpellSaveOutcome(fear,'failure',[],{casterId:'enemy',casterLevel:3,targetId:'hurt',spellDC:18});
+  assert.ok(feared.conditions.some(c=>c.name==='Frightened'&&c.effectSave?.dc===18&&c.effectSave.save==='will'),'mental spell conditions carry their save');
+  assert.equal(withMentalEffectSave([{name:'Prone'}],18,'reflex',['fire'])[0].effectSave,undefined,'only mental effects are stamped');
+  const soothingDoc={...doc,feats:[...doc.feats,{name:'Soothing Vials',category:'Class',level:1,sourceBook:'Player Core 2'}]} as Combatant;
+  assert.ok(ownsSoothingVials(soothingDoc));assert.ok(!ownsSoothingVials(doc));
+  const scared=(state:Combatant[])=>state.map(c=>c.id==='hurt'?{...c,saves:{...c.saves,will:5},conditions:[{name:'Frightened',value:2,sourceId:'enemy',applicationId:'fear-1',effectSave:{dc:18,save:'will',traits:['emotion','fear','mental']}} as ConditionInstance]}:c.id===doc.id?{...c,feats:soothingDoc.feats}:c);
+  const base=scared(vial.state);
+  const effects=mentalEffects(base.find(c=>c.id==='hurt')!);
+  assert.equal(effects.length,1);
+  // Heal die 0.99 -> 6; Will natural 0.75 -> 16 + 5 + 1 item - 2 frightened = 20 vs 18.
+  const soothed=planVialHeal(base,doc.id,doc.id,'hurt',vial.item.id,rng(0.99,0.75),effects[0].key);
+  assert.ok(soothed.ok&&!soothed.state.find(c=>c.id==='hurt')!.conditions.some(c=>c.name==='Frightened'),soothed.ok?soothed.detail:soothed.reason);
+  const failed=planVialHeal(base,doc.id,doc.id,'hurt',vial.item.id,rng(0.99,0.5),effects[0].key);
+  assert.ok(failed.ok&&failed.state.find(c=>c.id==='hurt')!.conditions.some(c=>c.name==='Frightened'),'a failed save leaves the effect');
+  const declined=planVialHeal(base,doc.id,doc.id,'hurt',vial.item.id,rng(0.99,0.99));
+  assert.ok(declined.ok&&declined.state.find(c=>c.id==='hurt')!.conditions.some(c=>c.name==='Frightened'),'no save unless the player chose one');
+  const noFeat=planVialHeal(base.map(c=>c.id===doc.id?{...c,feats:doc.feats}:c),doc.id,doc.id,'hurt',vial.item.id,rng(0.99,0.99),effects[0].key);
+  assert.ok(noFeat.ok&&noFeat.state.find(c=>c.id==='hurt')!.conditions.some(c=>c.name==='Frightened'),'needs the feat');
+  console.log('Soothing Vials: mental effects carry their save DC; chosen new Will save ends one.');
+}
 
 // ---------------------------------------------------------------- oracle in play
 const life = prepared(oracleSheet(2, 'Life'));

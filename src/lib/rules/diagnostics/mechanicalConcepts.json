@@ -3583,5 +3583,31 @@
       "src/components/TacticalInitiativeChoices.tsx: investigators choose their lead enemy (or none) before initiative",
       "src/lib/rules/core/transactionSupport.ts: EncounterStartEvidence.leads replays the pick"
     ]
+  },
+  {
+    "id": "condition.effect-save-origin",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/effects/effectSaveOrigin.ts",
+      "symbol": "withMentalEffectSave"
+    },
+    "testCandidate": "tests/alchemist-oracle.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/spellSaveOutcomes.ts: mental spell save conditions carry their DC, save and traits",
+      "src/lib/rules/integration/reviewedSaveAbilitySettlement.ts: mental creature save abilities stamp the same origin"
+    ]
+  },
+  {
+    "id": "healing.vial-new-mental-save",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/soothingVials.ts",
+      "symbol": "settleSoothingVials"
+    },
+    "testCandidate": "tests/alchemist-oracle.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/alchemistActions.ts: planVialHeal rolls the chosen effect's new Will save (+1 item) after HP is regained",
+      "src/components/TacticalCombatBoard.tsx: the board asks which mental effect to save against"
+    ]
   }
 ]
