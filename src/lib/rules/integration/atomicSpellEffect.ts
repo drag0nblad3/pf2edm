@@ -7,6 +7,7 @@ import {isBardComposition,clearBardComposition} from './bardComposition';
 import {witchHex} from './witchPatrons';
 import {openWitchPatronTrigger} from './witchPatronEffects';
 import {primitiveSpellRow,primitiveSpellIssue,bindPrimitiveSpellAction,primitiveEmanationTargets,supportsNativeSpellAttackWard} from './primitiveSpellBinding';
+import {withDirectedChannel} from './primitiveSpellRecipients';
 import {applyAttackWardSave,attackWardTurnId,planAttackWardSave} from './attackWard';
 import {planMidTurnStunSettlement,applyMidTurnStunSettlement} from './combatTurnSettlement';
 import {combatLightsForState} from './wispAbilities';
@@ -69,7 +70,9 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
  const shapedProfile=rawProfile&&shaped&&shape?shapePrimitiveProfile(rawProfile,shaped,shape):rawProfile;
  // Divine Castigation: the cleric adds their holy/unholy trait to Heal/Harm.
  const castigation=request.choices?.castigation===true&&owner&&shapedProfile?.vitality?castigationKind(owner):undefined;
- const profile=shapedProfile&&castigation?withCastigation(shapedProfile,castigation):shapedProfile;
+ const castigated=shapedProfile&&castigation?withCastigation(shapedProfile,castigation):shapedProfile;
+ // Directed Channel: an invalid aim leaves no profile, so the cast is refused.
+ const profile=castigated&&owner&&request.choices?.directedChannel!==undefined?withDirectedChannel(castigated,owner,request.choices.directedChannel):castigated;
  const castSpell=shaped??spell;
  const bloodMagic=typeof request.choices?.bloodMagic==='string'?request.choices.bloodMagic:undefined;
  const deliveryId=request.choices?.deliveryId;

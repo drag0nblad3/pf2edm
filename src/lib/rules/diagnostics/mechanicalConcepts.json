@@ -4060,5 +4060,17 @@
     "integrationEvidence": [
       "classFeatOptionTable: class feats with a fixed published option list recorded as ImportedFeat.extra (Favored Prey)"
     ]
+  },
+  {
+    "id": "spell.directed-channel",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/primitiveSpellRecipients.ts",
+      "symbol": "withDirectedChannel"
+    },
+    "testCandidate": "tests/rules-atomic-strike.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/atomicSpellEffect.ts: choices.directedChannel turns area Heal/Harm recipients into a 60-ft cone; board asks for the direction"
+    ]
   }
 ]
