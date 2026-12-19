@@ -312,7 +312,20 @@ export function versatileVialItem(level: number, field: ResearchFieldName | unde
 
 // ---------------------------------------------------------------- Advanced Alchemy
 
-type AlchemistLike = { companions?:readonly CompanionProfile[]; id?:string; level: number; attributes?: Partial<Record<AttributeKey, number>>; feats?: { name: string }[]; formulaBook?: string[]; knownFormulas?: string[]; grantedFormulas?: Record<string, string[]>; daily?: DailyResources; className?: string };
+type AlchemistLike = { companions?:readonly CompanionProfile[]; id?:string; level: number; attributes?: Partial<Record<AttributeKey, number>>; feats?: { name: string; publishedFeatSourceId?: string; category?: string; slot?: string; level?: number }[]; formulaBook?: string[]; knownFormulas?: string[]; grantedFormulas?: Record<string, string[]>; daily?: DailyResources; className?: string };
+
+/** Advanced Alchemy (feats:NlEZ0piDxg9buXCL) from Alchemist Dedication (feats:CJMkxlxHiHZQYDCz)
+ * grants 4 daily alchemical consumables (no +Int bonus or versatile vials). */
+export function hasArchetypeAdvancedAlchemy(pc: Pick<AlchemistLike, 'className' | 'level' | 'feats'>): boolean {
+  if (norm(pc.className) === 'alchemist') return false;
+  const feats = pc.feats ?? [];
+  const ded = feats.filter(f => f.publishedFeatSourceId === 'feats:CJMkxlxHiHZQYDCz' && f.category === 'Archetype' && !!f.slot);
+  const adv = feats.filter(f => f.publishedFeatSourceId === 'feats:NlEZ0piDxg9buXCL' && f.category === 'Archetype' && !!f.slot);
+  if (ded.length !== 1 || adv.length !== 1) return false;
+  const d = ded[0], a = adv[0];
+  return Number.isSafeInteger(d.level) && Number.isSafeInteger(a.level) &&
+    d.level! >= 2 && a.level! >= 4 && d.level! < a.level! && a.level! <= pc.level && d.slot !== a.slot;
+}
 
 /** Formulas in the book that Advanced Alchemy can make into automated items. */
 export function advancedAlchemyOptions(pc: AlchemistLike): string[] {
@@ -320,16 +333,18 @@ export function advancedAlchemyOptions(pc: AlchemistLike): string[] {
 }
 
 export function advancedAlchemyCapacity(pc:AlchemistLike):number {
-  if(norm(pc.className)!=='alchemist')return 0;
-  const helper=pc.companions?.find(c=>c.kind==='familiar');
-  const extra=helper&&(helper.currentHp??helper.maxHp)>0&&helper.dailyAbilities?.some(a=>norm(a)==='extra alchemy');
-  return advancedAlchemyLimit(pc.attributes?.int??0,(pc.feats??[]).map(f=>f.name))+(extra?1:0);
+  if(norm(pc.className)==='alchemist'){
+    const helper=pc.companions?.find(c=>c.kind==='familiar');
+    const extra=helper&&(helper.currentHp??helper.maxHp)>0&&helper.dailyAbilities?.some(a=>norm(a)==='extra alchemy');
+    return advancedAlchemyLimit(pc.attributes?.int??0,(pc.feats??[]).map(f=>f.name))+(extra?1:0);
+  }
+  return hasArchetypeAdvancedAlchemy(pc)?4:0;
 }
 
 /** Clamp picks to the formula book and the prepared daily allowance. */
 export function advancedAlchemyPicks(pc: AlchemistLike, picks: readonly { formula: string; count: number }[]): { formula: string; count: number }[] {
-  if (norm(pc.className) !== 'alchemist') return [];
   let left = advancedAlchemyCapacity(pc);
+  if (left <= 0) return [];
   const allowed = new Set(advancedAlchemyOptions(pc).map(f => norm(family(f))));
   const out: { formula: string; count: number }[] = [];
   for (const p of picks) {
