@@ -4036,5 +4036,29 @@
     "integrationEvidence": [
       "Mutagenist field benefit: drinking a mutagen grants Int + half level temporary HP bound to the mutagen and 1 minute, once per minute (marker condition)"
     ]
+  },
+  {
+    "id": "initiative.targeted-free-action",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/initiativeFreeActions.ts",
+      "symbol": "applyFavoredPrey"
+    },
+    "testCandidate": "tests/rules-atomic-strike.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/combat/encounterInitialization.ts: Favored Prey designates the chosen visible enemy (entry key:characterId@enemyIndex) as Hunt Prey at initiative"
+    ]
+  },
+  {
+    "id": "feat.class-option-choice",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/advancementFeatParameters.ts",
+      "symbol": "advancementParameterOptions"
+    },
+    "testCandidate": "tests/rules-atomic-strike.test.ts",
+    "integrationEvidence": [
+      "classFeatOptionTable: class feats with a fixed published option list recorded as ImportedFeat.extra (Favored Prey)"
+    ]
   }
 ]
