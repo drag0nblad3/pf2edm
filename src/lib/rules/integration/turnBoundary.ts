@@ -121,7 +121,7 @@ export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,rou
         // Start of nextActor's turn
         if (idx === nextIdx) {
           updated=expireQuickAlchemy(updated,'start',wrapped?round+1:round);
-          const conds = [...removeCondition(removeCondition(updated.conditions, 'Shield Raised'), 'Sure Strike').filter(k=>k.name!==TURN_START_TRIGGER),...turnStartTriggerConditions(updated,wrapped?round+1:round)];
+          const conds = [...removeCondition(removeCondition(updated.conditions, 'Shield Raised'), 'Sure Strike').filter(k=>k.name!==TURN_START_TRIGGER),...turnStartTriggerConditions(updated,wrapped?round+1:round,prev)];
           return {
             ...updated,
             actionsRemaining: 0,

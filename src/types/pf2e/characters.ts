@@ -67,6 +67,8 @@ export interface ImportedFeat {
     | 'anoint_ally'
     | 'person_of_interest'
     | 'desperate_prayer'
+    | 'even_the_odds'
+    | 'raise_symbol'
     | 'bleed_out'
     | 'everstand_stance'
     | 'agile_shield_grip'

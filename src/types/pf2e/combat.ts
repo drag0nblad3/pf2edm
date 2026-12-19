@@ -57,6 +57,7 @@ export type ConditionName =
   | 'Repel Ambient Magic'
   | 'Dueling Parry'
   | 'Twin Parry'
+  | 'Raise Symbol'
   | 'Extravagant Parry'
   | 'Antagonized'
   | 'Meddling Futures'

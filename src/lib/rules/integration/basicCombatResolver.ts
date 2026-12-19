@@ -75,6 +75,7 @@ import { SUDDEN_CHARGE, createSuddenChargeHandler } from './suddenCharge';
 import { RUNNING_RELOAD, createRunningReloadHandler } from './runningReload';
 import { QUICK_DRAW, createQuickDrawHandler } from './quickDraw';
 import { RESTRICTED_FOCUS_GRANT, createRestrictedFocusHandler, applyRestrictedFocusGrant } from './desperatePrayer';
+import { EVEN_THE_ODDS_CHANGE, createEvenTheOddsHandler, applyEvenTheOdds } from './evenTheOdds';
 import { RELOADING_STRIKE,createReloadingStrikeHandler } from './reloadingStrike';
 import {THRALL_EFFECT,createNativeThrallHandler,applyNativeThrallChange} from './thrallCommands';
 import {SHIFT_IMMANENCE,NO_SCAR,MOMENT_UNENDING,CAPTIVATING_CHARM,CRASH_AGAINST_ME,exemplarSparkIssue,createExemplarSparkHandler} from './exemplarSpark';
@@ -170,6 +171,7 @@ export function createResolver(geometry?:GroundGeometry){
    id=>registry.action(id)
  )
   :c.type===RESTRICTED_FOCUS_GRANT?applyRestrictedFocusGrant(s,c)
+  :c.type===EVEN_THE_ODDS_CHANGE?applyEvenTheOdds(s,c)
   :c.type===APPLY_POISON_CHANGE?applyPoisonChange(s,c,geometry?.strike?.turnOwnerId)
   :c.type===MEDDLING_FUTURES_CHANGE?applyMeddlingFutures(s,c,geometry?.strike?.turnOwnerId)
   :c.type===TERRAIN_SUSTAIN_CHANGE?applyTerrainSustain(s,c,geometry)
@@ -191,6 +193,7 @@ localEffects.register(mountHandler(geometry?.strike));
 localEffects.register(createMaskTransformHandler(geometry?.strike));
 localEffects.register(createFocusGrantHandler(geometry?.strike?.turnOwnerId));
 localEffects.register(createRestrictedFocusHandler(geometry?.strike?.turnOwnerId));
+localEffects.register(createEvenTheOddsHandler(geometry?.strike?.turnOwnerId));
 localEffects.register(createApplyPoisonHandler(geometry?.strike?.turnOwnerId));
 localEffects.register(createMeddlingFuturesHandler(geometry?.strike?.turnOwnerId));
 localEffects.register(createMinionCommandHandler(geometry?.strike?.turnOwnerId));

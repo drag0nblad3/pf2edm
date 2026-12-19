@@ -1,6 +1,8 @@
 import {spellshapeName,spellshapeAction} from './spellshapes';
 import {personOfInterestReady,personOfInterestRequest,personOfInterestMarked} from './personOfInterest';
 import {desperatePrayerReady,desperatePrayerRequest} from './desperatePrayer';
+import {evenTheOddsReady,evenTheOddsRequest} from './evenTheOdds';
+import {raiseSymbolIssue,raiseSymbolRequest} from './raiseSymbol';
 import {isTimberSentinelFeat} from './nativeTimberSentinel';
 import {isFreshProduceFeat} from './nativeFreshProduce';
 import {isOceansBalmFeat} from './nativeOceansBalm';
@@ -221,6 +223,16 @@ export function createBoardClassActions({ activeCombatant, blastChoice, tryNativ
     if(key==='desperate_prayer'){
       if(desperatePrayerReady(activeCombatant,boardStrikeGeometry().strike?.turnOwnerId))
         dispatchBoardTransaction(desperatePrayerRequest('board:desperate-prayer:'+(++pilotSequence.current),activeCombatant.id),boardStrikeGeometry());
+      return;
+    }
+    if(key==='raise_symbol'){
+      if(!raiseSymbolIssue(activeCombatant)&&canPay(activeCombatant,1))
+        dispatchBoardTransaction(raiseSymbolRequest('board:raise-symbol:'+(++pilotSequence.current),activeCombatant.id),boardStrikeGeometry());
+      return;
+    }
+    if(key==='even_the_odds'){
+      if(evenTheOddsReady(activeCombatant,boardStrikeGeometry().strike?.turnOwnerId))
+        dispatchBoardTransaction(evenTheOddsRequest('board:even-the-odds:'+(++pilotSequence.current),activeCombatant.id),boardStrikeGeometry());
       return;
     }
     if(key==='person_of_interest'){
