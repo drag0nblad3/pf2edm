@@ -23,7 +23,7 @@ import {
 } from '../src/lib/rules/integration/classFeatsL4NonCoreCasters';
 import type { CombatEncounterData, Combatant, ImportedFeat, SpellEntry } from '../src/types/pf2e';
 
-const wolf = searchCreatures('wolf').find((c) => c.name.toLowerCase() === 'wolf') ?? searchCreatures('wolf')[0];
+const wolf = searchCreatures({ query: 'wolf' }).find((c) => c.name.toLowerCase() === 'wolf') ?? searchCreatures({ query: 'wolf' })[0];
 assert.ok(wolf, 'wolf creature required');
 
 function featFromCompendium(name: string): ImportedFeat {
@@ -163,7 +163,7 @@ function makeEncounter(): CombatEncounterData {
     level: 4,
     feats: [{ id: spec.id, publishedFeatSourceId: spec.id, name: spec.name, category: 'Class', level: 1, summary: '', ruleStatus: 'resolved' }],
     stanceState: { active: { id: spec.id, effectIds: [spec.id] }, lastEnteredTurn: 1 },
-  } as Combatant;
+  } as unknown as Combatant;
   assert.equal(channelersStanceActiveSpellDamageBonus(animist, ['apparition', 'spirit'], 2), 2);
   assert.equal(channelersStanceActiveSpellDamageBonus(animist, ['vessel', 'fire'], 3), 3);
   assert.equal(channelersStanceActiveSpellDamageBonus(animist, ['arcane', 'fire'], 2), 0, 'non-apparition/vessel spell must not gain bonus');
