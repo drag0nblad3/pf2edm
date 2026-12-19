@@ -151,6 +151,8 @@ export const sourceContracts={
 
 export function recipientPredicateShape(raw){
  if(exact(raw,['not']))raw=raw.not;
+ // Recipient identity: the recipient is the origin (a spell's "if the target is yourself").
+ if(exact(raw,['recipient'])&&exact(raw.recipient,['self'])&&raw.recipient.self===true)return true;
  return exact(raw,['recipient'],['negated'])&&exact(raw.recipient,['trait'],['willing'])&&
   ['living','undead','construct','undead-trait','breathes'].includes(raw.recipient.trait)&&
   (!Object.hasOwn(raw.recipient,'willing')||raw.recipient.willing===true)&&

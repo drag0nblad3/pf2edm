@@ -1,4 +1,4 @@
-import {areaVitalSteps,vitalSteps} from './primitive-spell-vitality.mjs';
+import {areaVitalSteps,vitalSteps,devotionTouchRow} from './primitive-spell-vitality.mjs';
 
 /** Reviewed shared-target, vitality and allocated action spell modes. */
 export function specialSpellProgramRow(s,review,{cantrip,focus,traits,cost,rangeFt,attack,baseRank},requireThat,checkProgram,formulaParts,sharedSaveSteps){
@@ -34,6 +34,7 @@ export function specialSpellProgramRow(s,review,{cantrip,focus,traits,cost,range
    }
    return {sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank:cantrip?0:baseRank,cost,rangeFt,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles,sharedTargets:max};
   }
+  if(review.devotionTouch)return devotionTouchRow(s,review,checkProgram,requireThat);
   if(review.vitality){
    const v=review.vitality,ps=Object.entries(sys.damage??{}),[id,p]=ps[0]??[],overlays=Object.values(sys.overlays??{}).map(o=>o.system);
    requireThat(review.target==='physiology'&&sys.time.value==='1 to 3'&&sys.range.value==='varies'&&baseRank===1&&!attack&&!cantrip&&!focus&&ps.length===1&&p.formula==='1d8'&&p.type===v.energy&&['vitality','void'].includes(v.energy)&&p.kinds.includes('damage')&&p.kinds.includes('healing')&&sys.defense?.save?.basic===true&&sys.defense.save.statistic==='fortitude'&&sys.heightening?.interval===1&&sys.heightening.damage[id]==='1d8'&&v.rangedBonus===8,'Unsupported vitality profile');
