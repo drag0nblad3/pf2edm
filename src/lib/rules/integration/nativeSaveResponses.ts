@@ -1,3 +1,4 @@
+import {canRecognizeSpell,resolveSpellRecognition,RECOGNIZE_SPELL,type SpellRecognitionContext} from './spellRecognition';
 import {rootMagicSaveBonus,spendRootMagicWard} from '../exploration/rootMagic';
 import {BIT_OF_LUCK_SOURCE,compiledBitOfLuckAvailable,removeCompiledEffect} from '../effects/compiledEffects';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
@@ -10,13 +11,14 @@ import type {DieRoller} from '../resolution/checks';
 import {ancestryLuckOptions,ancestryMagicSaveReactions,applyAncestryMagicSaveReaction,selectAncestryLuckRoll,spendAncestryDailyUse,type AncestryLuckName,type AncestryMagicSaveReaction} from '../../ancestryReactions';
 import {createDamageWindows,paySaveHeroPoint} from './nativeDamageWindows';
 
-export interface SaveResponseContext {save:SaveKey;traits:readonly string[];magical:boolean;sourceKind?:'spell'|'haunt'}
+export interface SaveResponseContext {save:SaveKey;traits:readonly string[];magical:boolean;sourceKind?:'spell'|'haunt';recognition?:SpellRecognitionContext}
 type Check={natural:number;rollTotal:number;dc:number;degree:DegreeOfSuccess};
 export interface SaveResponseReceipt {
  heroPointSpent:boolean;
  rootMagicSpent?:true;
  bitOfLuckSpent?:true;
  stalwartSong?:true;
+ recognizeSpellSpent?:true;
  ancestrySaveReaction?:AncestryMagicSaveReaction;
  ancestrySaveLuck?:AncestryLuckName;
  ancestryFirstDegree?:DegreeOfSuccess;
@@ -28,13 +30,13 @@ const degrees=['criticalSuccess','success','failure','criticalFailure'] as const
 const reactionOptions=(a:Combatant,c:SaveResponseContext)=>ancestryMagicSaveReactions(a,c.traits,c.magical);
 const luckOptions=(a:Combatant,c:SaveResponseContext,d:DegreeOfSuccess)=>ancestryLuckOptions(a,{kind:'save',save:c.save},d);
 const canHero=(a:Combatant)=>a.side==='pc'&&!a.defeated&&Number.isSafeInteger(a.heroPoints)&&a.heroPoints>0;
-const SONG='reaction:stalwart-song';
+const SONG='reaction:stalwart-song',RECOGNITION='reaction:recognize-spell';
 function canSing(a:Combatant,c:SaveResponseContext){
  return c.traits.some(t=>t.toLowerCase()==='fear')&&tenaciousActive(a)&&
   !!ownedArchetypeGrant(a,'stalwartSong')&&combatReactionEligible(a);
 }
 export function saveResponsePossible(a:Combatant,c:SaveResponseContext){
- return compiledBitOfLuckAvailable(a)||canSing(a,c)||canHero(a)||reactionOptions(a,c).length>0||luckOptions(a,c,'failure').length>0;
+ return compiledBitOfLuckAvailable(a)||canSing(a,c)||canRecognizeSpell(a,c.recognition)||canHero(a)||reactionOptions(a,c).length>0||luckOptions(a,c,'failure').length>0;
 }
 /** One native pre-check reaction window and one mutually exclusive fortune
  * window. The original save owner still computes modifiers, degree changes,
@@ -48,7 +50,12 @@ export function resolveNativeSaveResponses<C extends Check>(target:Combatant,con
  if(ward){extra.push({source:'feats:22P7IFyhrF7Fbw8B',type:'circumstance',value:ward});receipt.rootMagicSpent=true;}
  if(enabled&&windows){
   const options=reactionOptions(actor,context);
-  const selected=windows.chooseSaveBeforeRoll(actor,[...options.map(reactionId),...(canSing(actor,context)?[SONG]:[])]);
+  const selected=windows.chooseSaveBeforeRoll(actor,[...options.map(reactionId),...(canSing(actor,context)?[SONG]:[]),...(canRecognizeSpell(actor,context.recognition)?[RECOGNITION]:[])]);
+  if(selected===RECOGNITION&&context.recognition){
+   const degree=resolveSpellRecognition(actor,context.recognition,roll);
+   actor=spendCombatReaction(actor);receipt.recognizeSpellSpent=true;
+   if(degree==='criticalSuccess')extra.push({source:RECOGNIZE_SPELL,type:'circumstance',value:1});
+  }
   if(selected===SONG){
    actor=spendCombatReaction(actor);
    extra.push({source:SONG,type:'circumstance',value:2});
@@ -78,7 +85,7 @@ export function resolveNativeSaveResponses<C extends Check>(target:Combatant,con
  return {...(kept===first.natural?first:second),...receipt,ancestrySaveLuck:selectedLuck,ancestryFirstDegree:first.degree};
 }
 export function saveResponseData(receipt:SaveResponseReceipt):Record<string,Json>{
- return {...(receipt.rootMagicSpent?{rootMagicSpent:true}:{}),...(receipt.bitOfLuckSpent?{bitOfLuckSpent:true}:{}),...(receipt.stalwartSong?{stalwartSong:true}:{}),...(receipt.heroPointSpent?{heroPointSpent:true}:{}),
+ return {...(receipt.rootMagicSpent?{rootMagicSpent:true}:{}),...(receipt.bitOfLuckSpent?{bitOfLuckSpent:true}:{}),...(receipt.recognizeSpellSpent?{recognizeSpellSpent:true}:{}),...(receipt.stalwartSong?{stalwartSong:true}:{}),...(receipt.heroPointSpent?{heroPointSpent:true}:{}),
   ...(receipt.ancestrySaveReaction?{ancestrySaveReaction:receipt.ancestrySaveReaction}:{}),
   ...(receipt.ancestrySaveLuck?{ancestrySaveLuck:receipt.ancestrySaveLuck,ancestryFirstDegree:receipt.ancestryFirstDegree!}:{})};
 }
@@ -94,10 +101,14 @@ export function applyNativeSaveResponses(state:readonly Combatant[],targetId:str
   if(root!==true||!target||!rootMagicSaveBonus(target,context.sourceKind))throw Error('Invalid Root Magic receipt');
   state=state.map(a=>a.id===targetId?spendRootMagicWard(a):a);
  }
- if(bit===undefined&&data.stalwartSong===undefined&&hero===undefined&&reaction===undefined&&luck===undefined&&first===undefined)return state;
+ if(bit===undefined&&data.recognizeSpellSpent===undefined&&data.stalwartSong===undefined&&hero===undefined&&reaction===undefined&&luck===undefined&&first===undefined)return state;
  if(!enabled||bit!==undefined&&(bit!==true||hero!==undefined||luck!==undefined)||hero!==undefined&&hero!==true||hero===true&&luck!==undefined||(luck===undefined)!==(first===undefined))throw Error('Invalid save response receipt');
  let actor=state.find(a=>a.id===targetId);
  if(!actor||actor.side!=='pc'||actor.defeated)throw Error('Save response owner unavailable');
+ if(data.recognizeSpellSpent!==undefined){
+  if(data.recognizeSpellSpent!==true||data.stalwartSong!==undefined||reaction!==undefined||!canRecognizeSpell(actor,context.recognition))throw Error('Invalid Recognize Spell reaction');
+  actor=spendCombatReaction(actor);
+ }
  if(data.stalwartSong!==undefined){
   if(data.stalwartSong!==true||reaction!==undefined||!canSing(actor,context))throw Error('Invalid Stalwart Song reaction');
   actor=spendCombatReaction(actor);

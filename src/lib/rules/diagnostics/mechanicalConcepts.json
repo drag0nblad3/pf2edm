@@ -200,7 +200,15 @@
   },
   {
     "id": "action.reaction-window",
-    "stage": "defined"
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/nativeDamageWindows.ts",
+      "symbol": "createDamageWindows"
+    },
+    "testCandidate": "tests/monster-rules.innate-save-spells.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/nativeSaveResponses.ts: source-owned spell recognition joins existing mutually exclusive pre-save reaction window and typed save modifier"
+    ]
   },
   {
     "id": "action.ready",
