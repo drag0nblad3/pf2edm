@@ -302,7 +302,7 @@ export function resolvePilotStrike(
   weaponId:string,
   geometry:StrikeGeometry,
   random:RandomSource,
-  options:{combination?:boolean;dodge?:boolean;fanBlock?:boolean;flashyDodge?:boolean;deflectProjectile?:boolean;retreatStep?:{x:number;y:number};sharedAllyId?:string;pressMove?:unknown;movementReaction?:boolean;individualDamageWindow?:boolean;nonlethal?:boolean;damageTypeChoice?:string;criticalChoice?:unknown;deferDamage?:boolean;reactionPaid?:boolean;deferCheck?:boolean;mapOverride?:number;attackBonusMod?:number;deferMap?:boolean;activityOffGuard?:boolean;beforeRoll?:StrikeBeforeRollInput;checkContributions?:StrikeCheckContributions;damageContributions?:StrikeDamageContributions;ephemeral?:{context:RuleContext;occurrences:readonly EphemeralModifierOccurrence[]};defensiveEphemeral?:{context:RuleContext;occurrences:readonly EphemeralModifierOccurrence[]}}={}
+  options:{combination?:boolean;dodge?:boolean;fanBlock?:boolean;flashyDodge?:boolean;deflectProjectile?:boolean;retreatStep?:{x:number;y:number};sharedAllyId?:string;pressMove?:unknown;movementReaction?:boolean;individualDamageWindow?:boolean;nonlethal?:boolean;damageTypeChoice?:string;criticalChoice?:unknown;deferDamage?:boolean;reactionPaid?:boolean;deferCheck?:boolean;mapOverride?:number;attackBonusMod?:number;deferMap?:boolean;activityOffGuard?:boolean;presetNatural?:number;beforeRoll?:StrikeBeforeRollInput;checkContributions?:StrikeCheckContributions;damageContributions?:StrikeDamageContributions;ephemeral?:{context:RuleContext;occurrences:readonly EphemeralModifierOccurrence[]};defensiveEphemeral?:{context:RuleContext;occurrences:readonly EphemeralModifierOccurrence[]}}={}
 ){
 
  const mode=instance.mode;
@@ -429,7 +429,10 @@ export function resolvePilotStrike(
  const ac=acInfo.ac;
  events.push(event(instance,'check.before',targetId,{kind:'attack',weaponId,map,bonus,ac,ephemeralModifierIds:json(projected.appliedIds),defensiveEphemeralModifierIds:json(defensiveProjected.appliedIds)}));
  const {fortune,misfortune,substitution,degreeAdjustments}=options.checkContributions??{};
- const check=rollStrikeCheck(attacker,targetId,weapon,bonus,ac,roll,{fortune,misfortune,substitution,degreeAdjustments});
+ // One attack roll compared against several ACs (Swipe): the first d20 is the shared result.
+ let preset=mode==='subordinate'?options.presetNatural:undefined;
+ const checkRoll:typeof roll=preset===undefined?roll:(sides:number)=>{if(sides===20&&preset!==undefined){const v=preset;preset=undefined;return v;}return roll(sides);};
+ const check=rollStrikeCheck(attacker,targetId,weapon,bonus,ac,checkRoll,{fortune,misfortune,substitution,degreeAdjustments});
  if(lizard)append('strike.consume-draft-assist',lizard.id,{});
  if(defended)append('strike.consume-defense',targetId,{});
   if(assistance.length)append('strike.assisting-shot-consume',targetId,{actorId:attacker.id});

@@ -377,3 +377,24 @@ const feat=(name:string,level=4)=>classifyImportedFeat(name,'Class',level);
  assert.equal(check!.data.dc,13,'AC 15 off-guard -2');
  console.log('Parting Shot: Step then ranged Strike, target off-guard');
 }
+
+// Swipe: one melee attack roll compared to two adjacent enemies in reach; counts as two attacks.
+{
+ const {twoTargetStrikesRequest}=await import('../src/lib/rules/integration/basicCombatActions');
+ const sword=hero.weapons[0];
+ const fighter={...hero,className:'Fighter',level:4,x:2,y:2,feats:[feat('Swipe')],weapons:[sword]} as Combatant;
+ const e1={...enemy,id:'e1',x:3,y:2},e2={...enemy,id:'e2',x:3,y:3},far={...enemy,id:'e3',x:3,y:4};
+ const apart=previewBasicAction(initialCombatantSnapshot([fighter,e1,{...e2,x:1,y:2}]),twoTargetStrikesRequest('sw-0','swipe','hero',['e1','e2'],sword.id),geometry);
+ assert.ok(apart.route==='resolver'&&!apart.result.allowed,'targets must be adjacent to each other');
+ const reach=previewBasicAction(initialCombatantSnapshot([fighter,e1,far]),twoTargetStrikesRequest('sw-1','swipe','hero',['e1','e3'],sword.id),geometry);
+ assert.ok(reach.route==='resolver'&&!reach.result.allowed,'both in reach');
+ const sw=dispatchCombatAction(initialCombatantSnapshot([fighter,e1,e2]),twoTargetStrikesRequest('sw','swipe','hero',['e1','e2'],sword.id),0,geometry,new SeededRandom(42));
+ assert.ok(sw.route.route==='resolver'&&sw.route.result.status==='completed',JSON.stringify(sw.route).slice(0,600));
+ const me=sw.snapshot.state.find(c=>c.id==='hero')!;
+ assert.deepEqual([me.actionsRemaining,me.attacksThisTurn,me.flourishUsed],[1,2,true],'two actions, two attacks for MAP, flourish');
+ const checks=sw.route.result.receipt.events.filter(e=>e.type==='check.after'&&e.data.kind==='attack');
+ assert.equal(checks.length,2);
+ assert.equal(checks[0].data.natural,checks[1].data.natural,'one shared attack roll');
+ assert.equal(checks[0].data.total,checks[1].data.total,'same result against both ACs');
+ console.log('Swipe: one attack roll against two adjacent foes, two MAP steps');
+}
