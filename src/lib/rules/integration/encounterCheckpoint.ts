@@ -1,3 +1,6 @@
+import {registry} from './basicCombatRegistry';
+import {validateUnattendedItemHistory,withoutUnattendedItemLinks} from './unattendedItems';
+import {linkedCombatantCheckpoint} from './linkedCombatants';
 import {validateTimberTreeHistory} from './timberSentinelStock';
 import {projectEnemyTemplate} from '../../pf2eRules';
 import {deathPlacementPendingIssue} from './ownedDeathReaction';
@@ -80,10 +83,13 @@ export function decodeEncounterCheckpoint(raw:string,identity:string,expectedMon
  if(value.startEvidence!==undefined&&!validEncounterStartEvidence(value.startEvidence))throw Error('Malformed encounter start evidence');
  const s=value.snapshot;
  if(!object(s))throw Error('Missing rules snapshot');
- validateRevision(s.revision);checkState(s.state,expectedMonsterRoots,expectedWornAcquisitions,expectedWornSkills,expectedEidolonWeapons,expectedArmor,expectedRestrictedSpells,expectedAncestries,!!expectedAuras);
+ validateRevision(s.revision);
+ if(Array.isArray(s.state)&&Array.isArray(s.receipts)){const linked=linkedCombatantCheckpoint(s,expectedBattlefield,expectedMonsterRoots);expectedBattlefield=linked.encounter;expectedMonsterRoots=linked.roots;}
+ checkState(s.state,expectedMonsterRoots,expectedWornAcquisitions,expectedWornSkills,expectedEidolonWeapons,expectedArmor,expectedRestrictedSpells,expectedAncestries,!!expectedAuras);
  const thrallIssue=liveThrallCheckpointIssue(s.state,expectedBattlefield,expectedBattlefield?projectBattlefieldTiles(expectedBattlefield,s.receipts,s.state):undefined);if(thrallIssue)throw Error(thrallIssue);
  if(!expectedCarried&&s.state.some(c=>stagedEquipmentProfile(c.conditions)))throw Error('Equipment AC cap requires authoritative encounter inventory');
- if(expectedCarried){const issue=carriedItemCheckpointIssue(s.state,expectedCarried);if(issue)throw Error(issue);}
+ validateUnattendedItemHistory(s,expectedBattlefield,id=>registry.action(id));
+ if(expectedCarried){const issue=carriedItemCheckpointIssue(withoutUnattendedItemLinks(s.state,expectedBattlefield),expectedCarried);if(issue)throw Error(issue);}
  if(s.state.some(c=>c.orcFerocityChoice!==undefined))throw Error('Unexpected committed Ferocity choice');
  if(!string(value.ownerId)||!s.state.some(c=>c.id===value.ownerId)||!integer(value.round,1)||!integer(value.sequence)||!integer(value.presentedReceipts)||
     !Array.isArray(s.receipts)||value.presentedReceipts>s.receipts.length||!Array.isArray(value.lightSources)||!Array.isArray(value.darknessZones)||
@@ -127,7 +133,7 @@ export function decodeEncounterCheckpoint(raw:string,identity:string,expectedMon
    validateCombatTerrainHistory(s.state,s.receipts,expectedBattlefield,p.workingState);
    validateTimberTreeHistory(p.workingState,s.receipts);
    if(!expectedCarried&&p.workingState.some(c=>stagedEquipmentProfile(c.conditions)))throw Error('Pending equipment AC cap requires authoritative encounter inventory');
-   if(expectedCarried){const issue=carriedItemCheckpointIssue(p.workingState,expectedCarried);if(issue)throw Error(issue);}
+   if(expectedCarried){const issue=carriedItemCheckpointIssue(withoutUnattendedItemLinks(p.workingState,expectedBattlefield),expectedCarried);if(issue)throw Error(issue);}
    const regenIssue=regenerationCheckpointIssue(p.workingState,expectedBattlefield?.id,regenerationAuthority,true);if(regenIssue)throw Error(regenIssue);
    const ownedIssue=ownedResourceCheckpointIssue(p.workingState,expectedOwnedResources,true);if(ownedIssue)throw Error(ownedIssue);
    if(p.workingState.some(c=>c.orcFerocityChoice!==undefined))throw Error('Unexpected pending Ferocity choice');

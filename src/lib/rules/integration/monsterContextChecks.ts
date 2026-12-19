@@ -5,9 +5,10 @@ import creatures from '../../../data/compendium/creatures.json';
 
 /** Exact reviewed contextual checks, bound to a placed creature rather than
  * its name. Keep passive DCs and ordinary checks outside these scopes. */
-type Context='trap'|'initiative'|'fortitude-defense'|'escape';
+type Context='concealed-object'|'trap'|'initiative'|'fortitude-defense'|'escape';
 type Row={root:string;id:string;name:string;slug:string|null;text:string;traits:readonly string[];context:Context;type:NumericModifier['type'];value:number;rules:unknown};
 const rows:readonly Row[]=[
+ {"root":"pathfinder-npc-core:Aktz95gNNzfAiTzk","id":"pathfinder-npc-core:Aktz95gNNzfAiTzk/item:hHccWzh003xSa6dA","name":"+1 Bonus on Perception to Find Concealed Objects","slug":null,"text":"","traits":[],"context":"concealed-object","type":"untyped","value":1,"rules":[{"key":"FlatModifier","predicate":["target:condition:concealed","item:tag:object"],"selector":"perception","value":1}]},
  {"root":"pathfinder-npc-core:nDVrJFeatah7dtvy","id":"pathfinder-npc-core:nDVrJFeatah7dtvy/item:ynDXbpcd9knevm4H","name":"+2 to Seek for Traps","slug":null,"text":"","traits":[],"context":"trap","type":"untyped","value":2,"rules":[{"key":"FlatModifier","predicate":["action:seek","seek-traps"],"selector":"perception","value":2}]},
  {"root":"pathfinder-npc-core:qQzry7keeMVUzfpt","id":"pathfinder-npc-core:qQzry7keeMVUzfpt/item:KRLpKVZ3AZwkE4cj","name":"Perception +10 to Find Traps","slug":"perception-10-to-find-traps","text":"","traits":[],"context":"trap","type":"untyped","value":2,"rules":[{"key":"FlatModifier","label":"To Find Traps","predicate":[{"or":["action:seek","target:trait:trap"]}],"selector":"perception","value":2}]},
  {"root":"pathfinder-npc-core:sSa18Ra6zGc4Mp71","id":"pathfinder-npc-core:sSa18Ra6zGc4Mp71/item:pdXfhk4J4QR9Rhw5","name":"+1 Bonus on Perception to Find Traps","slug":null,"text":"","traits":[],"context":"trap","type":"untyped","value":1,"rules":[{"key":"FlatModifier","predicate":["origin:trait:trap"],"selector":"perception","value":1}]},

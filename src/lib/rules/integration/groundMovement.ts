@@ -1,3 +1,4 @@
+import {ownsAstralPounce} from './astralBlink';
 import {clingingFollowers} from './clingingAttachment';
 import {independentActionActive} from './minionCommand';
 import {classFeatAthleteSpeedFraction,classFeatSwimEqualsLand} from '../combat/classFeatPassives';
@@ -24,14 +25,14 @@ import { computeReachableCells, getTileElevationFt, tileKey, hasCondition } from
 import {springTrapActive} from './gunslingerInitiativeDeeds';
 import { reactiveStrikeCandidates, movementSuppressesReactions } from './legacyReactiveStrike';
 import {canUseSwim} from '../combat/waterMovement';
-import { reviewedHorizontalFlightCells,reviewedFlySpeed,movementAllowanceFt } from '../combat/reachability';
+import { reviewedHorizontalFlightCells,reviewedFlySpeed,movementAllowanceFt,usesFlightForSneak } from '../combat/reachability';
 export type GroundMoveMode='step'|'stride'|'crawl';
 export type BoardMoveMode=GroundMoveMode|'fly'|'swim'|'tumble'|'climb'|'sneak'|'leap'|'quick_jump'|'long_jump';
 /** Only ordinary ground modes may use the transitional board fallback. */
 export function allowsLegacyGroundMovement(mode:BoardMoveMode):mode is GroundMoveMode{
  return mode==='step'||mode==='stride'||mode==='crawl';
 }
-export interface GroundGeometry { /** Internal delegated Swim child authority; never a request choice. */ delegatedSwimActorId?:string; encounter:CombatEncounterData; tileMap:Map<string,GridTile>; nowSeconds?:number; strike?:StrikeGeometry; movementConsequences?:MovementConsequenceAuthority; physicalGroundCopies?:readonly import('./physicalGroundInventory').ExpendedPhysicalCopy[] }
+export interface GroundGeometry { /** Internal activity planning exception, never supplied by an action request. */ preserveHiddenMovementActorId?:string; /** AI planning only: source-bound abilities already offered by native action selection. */ nativeSaveAbilityIndices?:readonly number[]; /** Internal delegated Swim child authority; never a request choice. */ delegatedSwimActorId?:string; encounter:CombatEncounterData; tileMap:Map<string,GridTile>; nowSeconds?:number; strike?:StrikeGeometry; movementConsequences?:MovementConsequenceAuthority; unattendedItemLocations?:readonly import('./unattendedItems').LooseItemLocation[]; physicalGroundCopies?:readonly import('./physicalGroundInventory').ExpendedPhysicalCopy[] }
 // Admission and each resumed step use the same live turn authority.
 export function movementTurnAllowed(state:readonly Combatant[],actor:Combatant,geometry:GroundGeometry,mode:'fly'|'swim'|'leap'){
   const turn=geometry.strike?.turnOwnerId;
@@ -76,15 +77,16 @@ function classifyGroundMovement(state:readonly Combatant[],actorId:string,mode:B
   const constructClimb=mode==='climb'&&constructClimbSpeed(actor)!==undefined;
   const nativeClimb=mode==='climb'&&(reviewedClimbSpeed(actor)!==undefined||classFeatAthleteSpeedFraction(actor)!==undefined);
   if(nativeClimb&&(constructClimb&&!ownedConstructClimb(state,actor,geometry.strike?.turnOwnerId)||assured))return {route:'rejected',reason:'Climb Speed requires its valid source and does not use Assurance'};
+  const flightSneak=mode==='sneak'&&usesFlightForSneak(actor);
   const special=mode==='tumble'||mode==='climb'||mode==='sneak'||jumping;
-  if(special&&!geometry.movementConsequences)return {route:'rejected',reason:'Special movement requires encounter authority'};
+  if(special&&!flightSneak&&!geometry.movementConsequences)return {route:'rejected',reason:'Special movement requires encounter authority'};
   if(mode==='sneak'&&!geometry.strike)return {route:'rejected',reason:'Sneak requires visibility geometry'};
   if(assured){const skill=mode==='tumble'?'acrobatics':mode==='sneak'?'stealth':'athletics';if((mode!=='climb'&&mode!=='tumble'&&mode!=='quick_jump'&&mode!=='long_jump'&&mode!=='sneak')||assuranceResult(actor,skill,actor.level,actor.skillRanks?.[skill]??0)===undefined)return {route:'rejected',reason:'Assurance unavailable'};}
   const rider=actor.mountedRiderId?state.find(c=>c.id===actor.mountedRiderId):undefined;
   if(actor.mountedRiderId&&(!rider||rider.mountedOnId!==actor.id||rider.defeated||rider.x!==actor.x||rider.y!==actor.y||rider.zFt!==actor.zFt||special||(!actor.isMount&&(mode==='fly'||actor.supportBenefitActive))))return {route:'rejected',reason:'Unsupported mounted movement'};
   if(mode==='leap'&&actor.companionKind==='familiar'&&!movementTurnAllowed(state,actor,geometry,'leap'))return {route:'rejected',reason:'Familiar must be acting on its master’s turn'};
   if(mode==='swim'&&(!movementTurnAllowed(state,actor,geometry,'swim')||actor.mountedRiderId&&!actor.isMount||hasCondition(actor,'Flying')))return {route:'rejected',reason:'Swim requires an acting unmounted swimmer and encounter authority'};
-  if(mode==='fly'&&!movementTurnAllowed(state,actor,geometry,'fly'))return {route:'rejected',reason:'Reviewed flight requires authoritative acting turn'};
+  if((mode==='fly'||flightSneak)&&!movementTurnAllowed(state,actor,geometry,'fly'))return {route:'rejected',reason:'Reviewed flight requires authoritative acting turn'};
   const cells=jumping?jumpCells(actor,mode,encounter,tileMap,state,assured,nowSeconds):mode==='fly'?reviewedHorizontalFlightCells(actor,encounter,tileMap,state,exactPath,nowSeconds):computeReachableCells(actor,encounter,tileMap,[...state],mode,undefined,false,exactPath,stepDistanceFt,nowSeconds);
   const cell=cells.get(tileKey(x,y));
   if(!cell||(exactPath&&(exactPath.at(-1)!==tileKey(x,y)||cell.path.join(';')!==exactPath.join(';'))))return {route:'rejected',reason:'Destination or selected route is not reachable'};
@@ -103,7 +105,8 @@ function classifyGroundMovement(state:readonly Combatant[],actorId:string,mode:B
   const fallback=(reason:string):GroundPlan=>({route:attached||groundConsequences||terrainCost||!allowsLegacyGroundMovement(mode)?'rejected':'legacy',reason});
   // Step preserves observer state and provokes no movement reactions; other
   // hidden movement still needs the explicit detection transition.
-  if(mode!=='step'&&mode!=='sneak'&&(hasCondition(actor,'Hidden')||hasCondition(actor,'Undetected'))&&!geometry.movementConsequences)return fallback('Stealth movement requires detection handling');
+  const preserveHidden=mode==='stride'&&geometry.preserveHiddenMovementActorId===actor.id&&ownsAstralPounce(actor);
+  if(!preserveHidden&&mode!=='step'&&mode!=='sneak'&&(hasCondition(actor,'Hidden')||hasCondition(actor,'Undetected'))&&!geometry.movementConsequences)return fallback('Stealth movement requires detection handling');
   if(rider&&!geometry.movementConsequences)return fallback('Mounted movement requires encounter authority');
   if(hasCondition(actor,'Fleeing')||hasCondition(actor,'Confused')||hasCondition(actor,'Flying')&&mode!=='fly')return fallback('Special movement requires legacy handling');
   if(groundConsequences){
@@ -124,7 +127,7 @@ function classifyGroundMovement(state:readonly Combatant[],actorId:string,mode:B
       const candidates=reactiveStrikeCandidates(actor,p,state,'departure',(r,point)=>!checkCreatureLine(r,{...actor,...point},tileMap).blocked,geometry.strike);
       if(candidates.length){
         if(!geometry.strike)return {route:attached||mode==='fly'||mode==='swim'||groundConsequences||terrainCost||special||!!rider?'rejected':'legacy',reason:'Path requires reaction handling'};
-        const atDeparture=state.map(c=>c.id===actor.id?{...c,...p,conditions:mode==='sneak'||mode==='step'?c.conditions:c.conditions.filter(k=>k.name!=='Hidden'&&k.name!=='Undetected')}:c.id===rider?.id?{...c,...p}:c);
+        const atDeparture=state.map(c=>c.id===actor.id?{...c,...p,conditions:preserveHidden||mode==='sneak'||mode==='step'?c.conditions:c.conditions.filter(k=>k.name!=='Hidden'&&k.name!=='Undetected')}:c.id===rider?.id?{...c,...p}:c);
         if(candidates.some(({reactor,weapon})=>strikePilotIssues(atDeparture,reactor.id,actor.id,weapon.id,geometry.strike!,'reaction',0).length))
           return {route:attached||mode==='fly'||mode==='swim'||groundConsequences||terrainCost||special||!!rider?'rejected':'legacy',reason:'Path requires unsupported reaction handling'};
       }

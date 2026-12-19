@@ -1,11 +1,13 @@
+import {permanentPcSwimSpeed} from '../rules/combat/waterMovement';
 import {adoptedFeatAccess} from '../generalAncestryAccess';
 import type {ImportedFeat} from '../../types/pf2e';
 import {deceptiveTacticsPermanentRank,deceptiveTacticsPrerequisiteSources} from '../rules/combat/classFeatPassives';
 import {ADVANCED_CONSTRUCT_COMPANION,INCREDIBLE_CONSTRUCT_COMPANION,PARAGON_CONSTRUCT_COMPANION,selectedConstructChoice,acquiredConstructStage,type ConstructStage} from '../rules/integration/constructCompanion';
-import { matchesAncestryFeat } from '../ancestryFeatSlots';
+import { matchesAncestrySelection } from '../ancestryFeatSlots';
 import type { AttributeKey, CharacterSheet, ProficiencyRank, SkillKey } from '../../types/pf2e';
 import { type CompendiumFeat, listCompendiumFeats, lookupCompendiumFeat, normalizeRulesName } from '../pf2eRulesCompendium';
 import { CLASS_NAMES, actionCostKey, matchesSource, tokenizeSearch, searchScore, type ActionCostKey, type SourceFilter } from './searchVocabulary';
+import { classSourceFacts, classProficiencyFloor } from '../characterSourceFacts';
 
 const CLASS_SET = new Set<string>(CLASS_NAMES);
 
@@ -60,9 +62,33 @@ export interface CharacterFilterContext {
   vision?: string;
   hasFocusPool: boolean;
   hasSpellSlots: boolean;
+  hasSpellcasting?: boolean;
+  hasFamiliar?: boolean;
+  hasAnimalCompanion?: boolean;
+  hasSwimSpeed?: boolean;
+  hasPermanentClawOrTalon?: boolean;
+  hasTailOrPrehensileTongue?: boolean;
+  hasPermanentWings?: boolean;
+  hasElementalSlotSpell?: boolean;
+  hasSummonUndeadSlot?: boolean;
+  knownSpells?: Set<string>;
+  perceptionRank?: ProficiencyRank;
   armorRanks?: Partial<Record<'unarmored'|'light'|'medium'|'heavy',ProficiencyRank>>;
   weaponRanks?: Partial<Record<'simple'|'martial'|'advanced'|'unarmed',ProficiencyRank>>;
 }
+
+const WING_ANCESTRIES = new Set(['strix', 'dragonet']);
+const WING_FEAT_IDS = new Set([
+  'feats:ER19TNTiYbNvkhw8',
+  'feats:1MqvE1FL2mZRCnzo',
+  'feats:ryRpqixE7cN8svwB',
+  'feats:ZOlwVqWa4hfv44xX',
+  'feats:OWL6ZNVWMU0AFqvZ',
+  'feats:8ZWMJYNgyH5zh1yH',
+  'feats:vtCrMziYxNyj8kP7',
+  'feats:FUOUyhHufNH4ri7H',
+]);
+const ELEMENTAL_TRAITS = new Set(['air', 'cold', 'earth', 'fire', 'plant', 'water']);
 
 export function contextFromCharacter(pc: CharacterSheet, extraOwned: string[] = []): CharacterFilterContext {
   const owned = new Set<string>();
@@ -72,6 +98,49 @@ export function contextFromCharacter(pc: CharacterSheet, extraOwned: string[] = 
   if (pc.subclass) owned.add(normalizeRulesName(pc.subclass));
   const skills: Partial<Record<SkillKey, ProficiencyRank>> = {};
   for (const [k, v] of Object.entries(pc.skills ?? {})) skills[k as SkillKey] = v.profRank;
+  const knownSpells = new Set<string>();
+  let hasElementalSlotSpell = false;
+  let hasSummonUndeadSlot = false;
+  for (const sc of pc.spellcasters ?? []) {
+    const hasCasterSlots = sc.castingSource !== 'focus' && sc.castingSource !== 'innate' && Object.values(sc.slotsMax ?? {}).some((n) => n > 0);
+    for (const sp of sc.spells ?? []) {
+      const spNorm = normalizeRulesName(sp.name);
+      knownSpells.add(spNorm);
+      if (hasCasterSlots && !sp.isFocus && !sp.isInnate) {
+        if ((sp.traits ?? []).some((t) => ELEMENTAL_TRAITS.has(t.toLowerCase()))) hasElementalSlotSpell = true;
+        if (spNorm === 'summon undead' || spNorm === 'animate dead') hasSummonUndeadSlot = true;
+      }
+    }
+  }
+  for (const sp of pc.focusSpells ?? []) knownSpells.add(normalizeRulesName(sp.name));
+  const floor = classProficiencyFloor(pc.className, pc.level, pc.subclass);
+  const perceptionRank = (pc.sheetDetails?.proficiencies?.perception ?? floor?.perception) as ProficiencyRank | undefined;
+  const armorRanks = pc.sheetDetails?.proficiencies?.armor ?? (floor ? {
+    unarmored: floor.unarmored as ProficiencyRank,
+    light: floor.light as ProficiencyRank,
+    medium: floor.medium as ProficiencyRank,
+    heavy: floor.heavy as ProficiencyRank,
+  } : undefined);
+  const weaponRanks = floor ? {
+    simple: floor.simple as ProficiencyRank,
+    martial: Math.max(
+      floor.martial ?? 0,
+      (pc.feats ?? []).some((f) => ['fighter dedication', 'weapon proficiency'].includes(canonicalFeatName(f.name))) ? 2 : 0,
+    ) as ProficiencyRank,
+    advanced: floor.advanced as ProficiencyRank,
+    unarmed: floor.unarmed as ProficiencyRank,
+  } : undefined;
+  const hasPermanentClawOrTalon = (pc.weapons ?? []).some(
+    (w) => w.weaponCategory === 'unarmed' && !w.requiresStance && !w.requiresBeastkinHybrid && /\b(?:claw|claws|talon|talons)\b/i.test(w.name),
+  );
+  const hasTailOrPrehensileTongue =
+    /\b(?:vanara|tripkee|catfolk|kobold|lizardfolk|ratfolk|kitsune|nagaji|dragonet|tanuki)\b/i.test(pc.ancestry ?? '') ||
+    /\b(?:tailed goblin|snaptongue|venomtail|shimmertongue)\b/i.test(pc.heritage ?? '') ||
+    (pc.feats ?? []).some((f) => /\b(?:tail toxin|hard tail|whip tail|tail spin|strong tail|barb tail)\b/i.test(f.name));
+  const hasPermanentWings =
+    WING_ANCESTRIES.has((pc.ancestry ?? '').trim().toLowerCase()) ||
+    /\bwinged\b/i.test(pc.heritage ?? '') ||
+    (pc.feats ?? []).some((f) => f.level <= pc.level && !!f.publishedFeatSourceId && WING_FEAT_IDS.has(f.publishedFeatSourceId));
   return {
     level: pc.level,
     constructProgression:{innovation:!!selectedConstructChoice(pc),stage:acquiredConstructStage(pc)},
@@ -87,6 +156,19 @@ export function contextFromCharacter(pc: CharacterSheet, extraOwned: string[] = 
     vision: pc.vision,
     hasFocusPool: (pc.focusPointsMax ?? 0) > 0,
     hasSpellSlots: (pc.spellcasters ?? []).some((sc) => Object.values(sc.slotsMax ?? {}).some((n) => n > 0)),
+    hasSpellcasting: (pc.spellcasters ?? []).length > 0 || (pc.focusPointsMax ?? 0) > 0,
+    hasFamiliar: (pc.companions ?? []).some((c) => c.kind === 'familiar'),
+    hasAnimalCompanion: (pc.companions ?? []).some((c) => c.kind === 'animal_companion'),
+    hasSwimSpeed: Boolean(permanentPcSwimSpeed({ side: 'pc', level: pc.level, feats: pc.feats, sourceCharacterId: pc.id, playerAncestry: pc.ancestry, playerHeritage: pc.heritage })),
+    hasPermanentClawOrTalon,
+    hasTailOrPrehensileTongue,
+    hasPermanentWings,
+    hasElementalSlotSpell,
+    hasSummonUndeadSlot,
+    knownSpells,
+    ...(perceptionRank !== undefined ? { perceptionRank } : {}),
+    ...(armorRanks ? { armorRanks } : {}),
+    ...(weaponRanks ? { weaponRanks } : {}),
   };
 }
 
@@ -129,7 +211,7 @@ export function canonicalFeatName(name: string): string {
 }
 
 export function isRepeatableFeat(f: CompendiumFeat): boolean {
-  return /(?:can|may) (?:select|take) this feat (?:more than once|multiple times|again|any number of times|up to \w+ times|twice)/i.test(f.d);
+  return /(?:can|may) (?:select|take|choose) this feat (?:more than once|multiple times|again|any number of times|up to \w+ times|twice|a second time)/i.test(f.d);
 }
 
 export type EligibilityStatus = 'ok' | 'check' | 'blocked';
@@ -141,15 +223,22 @@ export interface FeatEligibility {
   owned: boolean;
 }
 
-function prereqClauseStatus(clause: string, ctx: CharacterFilterContext): { met: boolean | null; label: string } {
+export function prereqClauseStatus(clause: string, ctx: CharacterFilterContext): { met: boolean | null; label: string } {
   const c = clause.trim();
   const lower = c.toLowerCase();
+
+  if (lower === 'member of the pathfinder society') {
+    return { met: ctx.owned.has('pathfinder agent dedication') ? true : null, label: c };
+  }
 
   // "trained in Athletics", "expert in Arcana, Nature, Occultism, or Religion", "trained in Sailing Lore"
   const mixed=/^trained in (all martial weapons|martial weapons|simple weapons) and either (\w+) or (\w+)$/i.exec(c);
   if(mixed){const weapon=prereqClauseStatus('trained in '+mixed[1],ctx).met;const skill=prereqClauseStatus('trained in '+mixed[2]+' or '+mixed[3],ctx).met;return {met:weapon===false||skill===false?false:weapon===true&&skill===true?true:null,label:c};}
   if (/^trained in at least one skill to decipher writing$/i.test(c))
     return {...prereqClauseStatus('trained in Arcana, Occultism, Religion, or Society',ctx),label:c};
+  if (lower === 'trained in at least one type of weapon in the bow or firearm groups') {
+    return { met: ctx.weaponRanks ? (ctx.weaponRanks.martial ?? 0) >= 2 : null, label: c };
+  }
   const rank = /^(trained|expert|master|legendary) in (.+)$/i.exec(c);
   if (rank) {
     const need = RANK_VALUES[rank[1].toLowerCase()];
@@ -171,6 +260,7 @@ function prereqClauseStatus(clause: string, ctx: CharacterFilterContext): { met:
       if(weapon)return ctx.weaponRanks ? (ctx.weaponRanks[weapon[1] as 'simple'|'martial'|'advanced']??0)>=need : null;
       if(p==='unarmed attacks')return ctx.weaponRanks ? (ctx.weaponRanks.unarmed??0)>=need : null;
       if(p==='unarmored defense')return ctx.armorRanks ? (ctx.armorRanks.unarmored??0)>=need : null;
+      if(p==='perception')return ctx.perceptionRank !== undefined ? ctx.perceptionRank >= need : null;
       if (p.endsWith(' lore')) {
         const name = p.replace(/ lore$/, '');
         return ctx.lores.some(l => l.name.replace(/ lore$/, '') === name && l.rank >= need);
@@ -199,9 +289,47 @@ function prereqClauseStatus(clause: string, ctx: CharacterFilterContext): { met:
     return { met: (ctx.attributes[key] ?? 0) >= need, label: c };
   }
 
+  const hpCap = /^class granting no more hit points per level than (\d+) \+ your constitution modifier$/i.exec(c);
+  if (hpCap) {
+    const hp = classSourceFacts(ctx.className)?.hp;
+    return { met: hp !== undefined ? hp <= Number(hpCap[1]) : null, label: c };
+  }
   if (lower.startsWith('student of perfection dedication, or ')&&ctx.owned.has('student of perfection dedication'))return {met:true,label:c};
-  if (lower === 'focus pool') return { met: ctx.hasFocusPool, label: c };
+  if (lower === 'focus pool' || lower === 'ability to cast focus spells') return { met: ctx.hasFocusPool, label: c };
   if (lower === 'ability to cast spells from spell slots') return { met: ctx.hasSpellSlots, label: c };
+  if (lower === 'able to cast spells' || lower === "you're able to cast spells" || lower === 'ability to cast spells') return { met: ctx.hasSpellSlots || ctx.hasFocusPool || ctx.hasSpellcasting === true, label: c };
+  if (lower === 'at least one spell with the air, cold, earth, fire, plant, or water trait') {
+    return { met: ctx.hasElementalSlotSpell !== undefined ? ctx.hasElementalSlotSpell : null, label: c };
+  }
+  if (lower === 'able to cast animate dead with a spell slot') {
+    return { met: ctx.hasSummonUndeadSlot !== undefined ? ctx.hasSummonUndeadSlot : null, label: c };
+  }
+  if (lower === 'familiar' || lower === 'you have a familiar') return { met: ctx.hasFamiliar !== undefined ? ctx.hasFamiliar : null, label: c };
+  if (lower === 'animal companion') return { met: ctx.hasAnimalCompanion !== undefined ? ctx.hasAnimalCompanion : null, label: c };
+  if (lower === 'you have a swim speed') return { met: ctx.hasSwimSpeed !== undefined ? ctx.hasSwimSpeed : null, label: c };
+  if (lower.startsWith('permanent unarmed claw or talon attack')) {
+    return { met: ctx.hasPermanentClawOrTalon !== undefined ? ctx.hasPermanentClawOrTalon : null, label: c };
+  }
+  if (/^you have a long prehensile tongue or a tail\b/i.test(c)) {
+    return { met: ctx.hasTailOrPrehensileTongue !== undefined ? ctx.hasTailOrPrehensileTongue : null, label: c };
+  }
+  if (/^you have permanent wings\b/i.test(c)) {
+    return { met: ctx.hasPermanentWings !== undefined ? ctx.hasPermanentWings : null, label: c };
+  }
+  const castSpell = /^(?:ability to cast|you can cast) (?:the )?(.+?)(?: (?:cantrip|spell))?$/i.exec(c);
+  if (castSpell && !/\bspells\b/i.test(castSpell[1])) {
+    const target = normalizeRulesName(castSpell[1]);
+    const aliases: Record<string, readonly string[]> = {
+      'mage hand': ['telekinetic hand'],
+      'dancing lights': ['light'],
+      'animate dead': ['summon undead'],
+    };
+    return {
+      met: ctx.knownSpells ? (ctx.knownSpells.has(target) || (aliases[target]?.some((a) => ctx.knownSpells!.has(a)) ?? false)) : null,
+      label: c,
+    };
+  }
+  if (lower === "you can't already use the rage action") return { met: ctx.className.trim().toLowerCase() !== 'barbarian' && !ctx.owned.has('rage'), label: c };
   if (lower === 'low-light vision') return { met: ctx.vision === 'low-light' || ctx.vision === 'darkvision', label: c };
   if (lower === 'darkvision') return { met: ctx.vision === 'darkvision', label: c };
 
@@ -219,6 +347,11 @@ function prereqClauseStatus(clause: string, ctx: CharacterFilterContext): { met:
   const known = lookupCompendiumFeat(c);
   if (known && [...ctx.owned].some(o => canonicalFeatName(o) === canonicalFeatName(known.n))) return { met: true, label: c };
   if (/ dedication$/i.test(c) || known) return { met: false, label: c };
+  const archRef = /^(.+) archetype$/i.exec(c);
+  if (archRef) {
+    const ded = lookupCompendiumFeat(archRef[1] + ' Dedication');
+    if (ded) return { met: ctx.owned.has(normalizeRulesName(ded.n)), label: c };
+  }
 
   // "leaf order", "dragonscaled kobold heritage", "deity with ..." etc.: we can only check a few by keyword
   if (/ heritage$/i.test(c)) {
@@ -235,9 +368,15 @@ function dedicationLock(ctx: CharacterFilterContext, archetypeFeats: CompendiumF
     if(ded===exception)continue;
     const arche = ded.replace(/ dedication$/, '');
     // Class archetype dedications for your own class don't count (they can't be taken anyway).
-    const count = archetypeFeats.filter(
-      (f) => ctx.owned.has(normalizeRulesName(f.n)) && !/ dedication$/i.test(f.n) && (featArchetype(f) ?? '').toLowerCase() === arche
-    ).length;
+    const count = archetypeFeats.filter((f) => {
+      if (!ctx.owned.has(normalizeRulesName(f.n)) || / dedication$/i.test(f.n) || (featArchetype(f) ?? '').toLowerCase() !== arche) return false;
+      if (arche === 'spell trickster' && ctx.acquiredFeats?.some(
+        (af) => canonicalFeatName(af.name) === canonicalFeatName(f.n) && af.slot === 'Granted by Spell Trickster Dedication',
+      )) {
+        return false;
+      }
+      return true;
+    }).length;
     if (count < 2) return `Needs ${2-count} more ${titleCase(arche)} feat(s) before another dedication (${count}/2)`;
   }
   return null;
@@ -279,7 +418,7 @@ export function checkFeatEligibility(
     special = `Special feat (${f.t.filter((t) => !['magical', 'attack'].includes(t)).join(', ') || 'no class'}) — GM approval`;
   }
   if (kind === 'ancestry') {
-    const ok = matchesAncestryFeat(f.t,ctx.ancestry,ctx.heritage)||adoptedFeatAccess(ctx.acquiredFeats??[],ctx.level,f.sourceId,f.t);
+    const ok = matchesAncestrySelection(f,ctx.ancestry,ctx.heritage)||adoptedFeatAccess(ctx.acquiredFeats??[],ctx.level,f.sourceId,f.t);
     if (!ok) reasons.push(`${titleCase(f.t.filter((t) => !['lineage', 'uncommon', 'rare'].includes(t))[0] ?? 'other')} ancestry`);
   }
   if (kind === 'archetype' && /dedication$/i.test(f.n)) {

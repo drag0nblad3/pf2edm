@@ -1,3 +1,8 @@
+import {packSeekRequest} from '../lib/rules/integration/packAnimalSeek';
+import {looseItemGeometry} from '../lib/rules/integration/basicCombatActions';
+import {PICKUP_ITEM,RELEASE_ITEM} from '../lib/rules/integration/unattendedItems';
+import {containedById} from '../lib/rules/effects/internalContainment';
+import {projectLinkedCombatantEncounter} from '../lib/rules/integration/linkedCombatants';
 import type {GustingChoice} from '../lib/rules/integration/directGustingSpell';
 import {planCombatLightActivation} from '../lib/rules/integration/combatLightActivation';
 import {consumableLightProfile} from '../lib/rules/integration/consumableLightDefinitions';
@@ -176,6 +181,7 @@ function useTacticalBoardController({
     adjudicationNotes, setAdjudicationNotes, showAdjudicate, setShowAdjudicate, adjNote, setAdjNote,
     adjHpDelta, setAdjHpDelta, adjCondition, setAdjCondition, controlledUnitId, setControlledUnitId,
     recallSelection, setRecallSelection, recallModalTargetId, setRecallModalTargetId, battleOutcome, setBattleOutcome,
+    enemyBattleMemory, setEnemyBattleMemory, enemyBattleMemoryRef, recordEnemyObservation, enemyBarks, emitEnemyBark,
   }=presentationState;
 
   const turnOwner = (pilotOwnerRef.current?combatants.find(c=>c.id===pilotOwnerRef.current):undefined)??combatants[turnIndex];
@@ -225,10 +231,11 @@ function useTacticalBoardController({
 
   const {reviewedAuras,setReviewedAuras}=useBoardReviewedAuras(encounter,combatantSnapshot,setCombatantSnapshot,encounterRoundSeconds(trustedStartSeconds,round),!nativeRegeneration,setPilotError,encounterState.restoredAuras);
   const boardStrikeGeometry=(allowDynamicStrike=false):GroundGeometry=>{
-    const base:GroundGeometry={encounter,tileMap,movementConsequences:turnOwner?{encounterLevel,hazardsDisabled:nativeRegeneration?false:hazardsDisabled,turnOwnerId:pilotOwnerRef.current??turnOwner.id}:undefined};
+    const liveEncounter=projectLinkedCombatantEncounter(encounter,storedCombatants);
+    const base:GroundGeometry={encounter:liveEncounter,tileMap,movementConsequences:turnOwner?{encounterLevel,hazardsDisabled:nativeRegeneration?false:hazardsDisabled,turnOwnerId:pilotOwnerRef.current??turnOwner.id}:undefined};
     const dynamic=hasLegacyDynamicEffects(storedCombatants);
     if(!turnOwner||(dynamic&&!allowDynamicStrike&&!nativeRegeneration))return base;
-    return {...base,strike:{encounter,tileMap,lightSources,darknessZones,round,nowSeconds:encounterRoundSeconds(trustedStartSeconds,round),turnOwnerId:pilotOwnerRef.current??turnOwner.id,defensiveWindows:true,outcomeWindows:true,regeneration,...(reviewedAuras.applications.length?{reviewedAuras}:{}),...(dynamic?{legacyDynamicStrike:true}:{})}};
+    return {...base,strike:{encounter:liveEncounter,tileMap,lightSources,darknessZones,round,nowSeconds:encounterRoundSeconds(trustedStartSeconds,round),turnOwnerId:pilotOwnerRef.current??turnOwner.id,defensiveWindows:true,outcomeWindows:true,regeneration,...(reviewedAuras.applications.length?{reviewedAuras}:{}),...(dynamic?{legacyDynamicStrike:true}:{})}};
   };
   const {canRaiseShield,raiseShield,canStand,standFree,stand}=useBoardConditionActions({activeCombatant,pendingReaction,pendingHeroReroll,battleOutcome,combatantSnapshot,setCombatantSnapshot,pilotSequence,setSpellshapeActive,nativeRegeneration,boardStrikeGeometry});
   const dispatchBoardTransaction=(request:ActionRequest,geometry:GroundGeometry)=>{
@@ -333,7 +340,9 @@ function useTacticalBoardController({
     setSpellHoverTile(null);
     if (turnOwner && !turnOwner.defeated) {
       centerCameraOn(turnOwner.x, turnOwner.y);
-      if (turnOwner.side === 'pc' && (!selectedTarget || selectedTarget.defeated)) {
+      const interior=containedById(turnOwner);
+      if(turnOwner.side==='pc'&&interior&&combatants.some(c=>c.id===interior&&!c.defeated))setSelectedTargetId(interior);
+      else if (turnOwner.side === 'pc' && (!selectedTarget || selectedTarget.defeated)) {
         const nearestEnemy = combatants
           .filter((c) => c.side === 'enemy' && !c.defeated)
           .sort(
@@ -392,6 +401,7 @@ function useTacticalBoardController({
     const reactors=reactiveStrikeCandidates(actor,from,combatants,phase,(r,p)=>!checkCreatureLine(r,p,tileMap).blocked,{turnOwnerId:turnOwner?.id,round});
     for(const {reactor:r,weapon:melee} of reactors){
       setCombatants((prev) => prev.map((c) => (c.id === r.id ? { ...c, reactionAvailable: false } : c)));
+      recordEnemyObservation({ kind: 'reaction_triggered', actorId: r.id, reactionType: 'reactive_strike', reachFt: meleeReachFt(r, melee) });
       pushLog({ actorName: r.name, side: r.side, action: 'Reactive Strike ↺', detail: `Triggered by ${actor.name}’s ${reason}!` });
       executeStrike({ ...r, reactionAvailable: false }, strikeTarget, melee, {
         actionCost: 0,
@@ -622,8 +632,18 @@ function useTacticalBoardController({
     cost: 1 | 2 | 3,
     chosenTarget?: Combatant | null,
     chosenTile?: { x: number; y: number } | null,
-    selection?: {areaExcludedIds?:readonly string[];areaAims?:readonly {x:number;y:number}[];deliveryId?:string;weaponId?:string;targetIds?:readonly string[];sizeMode?:'Large'|'Huge';lingering?:boolean;gustingAfter?:{x:number;y:number};gusting?:GustingChoice}
-  ): void => executeLegacyBoardSpell({ reviewedAuras, setReviewedAuras, setConsumablesUsedByPc, encounter, restored, combatantSnapshot, setCombatantSnapshot, tileMap, setCombatants, pilotSequence, pilotBusyRef, pilotOwnerRef, setPilotError, resolverPending, combatants, round, spellshapeActive, reachSpellActive, widenSpellActive, setReachSpellActive, setRunicTargetId, multiSpellTargetIds, setMultiSpellTargetIds, setLightSources, lightSources, darknessZones, setDarknessZones, focusActionAndReturn, overtureSkill, setPendingSpellCast, bloodMagicSelection, castChoiceRef, setSpellHoverTile, pendingReaction, pendingHeroReroll, setShowAdjudicate, setAdjNote, setControlledUnitId, battleOutcome, turnOwner, checkpointBlocked, activeCombatant, canPay, pushLog, boardStrikeGeometry, spawnFloat, spawnVfx, spawnSaveOverlay, spawnImmunityOverlay, showResultBanner, recordEnemyAcDeduction, forcedMoveAway, applyDamageToCombatant, healCombatant, spendActions, runChecksWithHeroPoints, triggerReactiveStrikes, rollBaneSaves },spell, cost, chosenTarget, chosenTile, selection);
+    selection?: {counteractGroupId?:string;areaExcludedIds?:readonly string[];areaAims?:readonly {x:number;y:number}[];deliveryId?:string;weaponId?:string;targetIds?:readonly string[];sizeMode?:'Large'|'Huge';lingering?:boolean;gustingAfter?:{x:number;y:number};gusting?:GustingChoice}
+  ): void => {
+    if (activeCombatant && (activeCombatant.side === 'pc' || activeCombatant.side === 'ally')) {
+      const isHealing = Boolean(spell.healFormula || spell.traits?.some((t) => t.toLowerCase() === 'healing'));
+      if (spell.areaRadiusFt && spell.areaRadiusFt > 0) {
+        recordEnemyObservation({ kind: 'area_effect', actorId: activeCombatant.id, radiusFt: spell.areaRadiusFt, damageType: spell.damageType });
+      } else {
+        recordEnemyObservation({ kind: 'spell_seen', actorId: activeCombatant.id, damageType: spell.damageType, isHealing });
+      }
+    }
+    executeLegacyBoardSpell({ reviewedAuras, setReviewedAuras, setConsumablesUsedByPc, encounter, restored, combatantSnapshot, setCombatantSnapshot, tileMap, setCombatants, pilotSequence, pilotBusyRef, pilotOwnerRef, setPilotError, resolverPending, combatants, round, spellshapeActive, reachSpellActive, widenSpellActive, setReachSpellActive, setRunicTargetId, multiSpellTargetIds, setMultiSpellTargetIds, setLightSources, lightSources, darknessZones, setDarknessZones, focusActionAndReturn, overtureSkill, setPendingSpellCast, bloodMagicSelection, castChoiceRef, setSpellHoverTile, pendingReaction, pendingHeroReroll, setShowAdjudicate, setAdjNote, setControlledUnitId, battleOutcome, turnOwner, checkpointBlocked, activeCombatant, canPay, pushLog, boardStrikeGeometry, spawnFloat, spawnVfx, spawnSaveOverlay, spawnImmunityOverlay, showResultBanner, recordEnemyAcDeduction, forcedMoveAway, applyDamageToCombatant, healCombatant, spendActions, runChecksWithHeroPoints, triggerReactiveStrikes, rollBaneSaves },spell, cost, chosenTarget, chosenTile, selection);
+  };
 
   /**
    * Class Feats Execution (Sudden Charge, Vicious Swing, Double Slice, Slam Down,
@@ -631,7 +651,8 @@ function useTacticalBoardController({
    * Spellstrike, Elemental Blast, Exploit Vulnerability, Devise a Stratagem, Reach Spell, Custom Resolved!)
    */
   const dispatchEquipment=(actor:Combatant,id:EquipmentActionId,selection:EquipmentSelection)=>{
-    const geometry=boardStrikeGeometry();
+    const base=boardStrikeGeometry();
+    const geometry=id===PICKUP_ITEM||id===RELEASE_ITEM?looseItemGeometry(combatantSnapshot,base):base;
     const plan=planEquipmentAction(combatantSnapshot.state,actor.id,id,selection,geometry);
     if(plan.route==='legacy')return false;
     if(plan.route==='rejected'){pushLog({actorName:actor.name,side:actor.side,action:'Equipment unavailable',detail:plan.reason});return true;}
@@ -746,8 +767,17 @@ function useTacticalBoardController({
   };
   const retchSight=(source:Combatant,target:Combatant)=>!checkCreatureLine(source,target,tileMap).blocked&&['observed','concealed'].includes(getTargetVisibilityState(source,target,encounter,tileMap,lightSources,darknessZones,false,false,encounterRoundSeconds(trustedStartSeconds,round)).state);
   const inspectionNowSeconds=encounterRoundSeconds(trustedStartSeconds,round);
-  const { handleConfirmRecallKnowledge, handleSecretCombatCheck } = createBoardSecretChecks({ preciseSight:(a,t)=>preciseSightPossible(a,t,encounter,tileMap,lightSources,darknessZones,inspectionNowSeconds),canSeeTarget:retchSight,activeCombatant, activeActionsRemaining, encounterClock:{encounterId:encounter.id,round,nowSeconds:inspectionNowSeconds},turnOwnerId:turnOwner?.id,recallModalTargetId, huntRecallActorId:recallSelection?.hunterId, combatants, tileMap, setRecallModalTargetId, spendActions, setCombatants, showResultBanner, pushLog, pendingHeroReroll, selectedTarget,
+  const { handleConfirmRecallKnowledge, handleSecretCombatCheck:legacySecretCombatCheck } = createBoardSecretChecks({ preciseSight:(a,t)=>preciseSightPossible(a,t,encounter,tileMap,lightSources,darknessZones,inspectionNowSeconds),canSeeTarget:retchSight,activeCombatant, activeActionsRemaining, encounterClock:{encounterId:encounter.id,round,nowSeconds:inspectionNowSeconds},turnOwnerId:turnOwner?.id,recallModalTargetId, huntRecallActorId:recallSelection?.hunterId, combatants, tileMap, setRecallModalTargetId, spendActions, setCombatants, showResultBanner, pushLog, pendingHeroReroll, selectedTarget,
     stealthShelterFrom });
+  const handleSecretCombatCheck:typeof legacySecretCombatCheck=(kind,useAssurance,inspection,clueHelperId)=>{
+    // Authored concealed loose objects use the common receipt-backed Seek.
+    // Keep the existing special inspection/Clue In routes until migrated.
+    if(kind==='seek'&&!useAssurance&&!inspection&&!clueHelperId&&activeCombatant?.side==='pc'&&encounter.unattendedItems?.some(i=>i.concealmentDC!==undefined)){
+      dispatchBoardTransaction(packSeekRequest('board:seek:'+(++pilotSequence.current),activeCombatant.id),boardStrikeGeometry());
+      return;
+    }
+    legacySecretCombatCheck(kind,useAssurance,inspection,clueHelperId);
+  };
 
   /**
    * PF2e Remastered Tactical Maneuvers & Skill Actions:
@@ -850,7 +880,7 @@ function useTacticalBoardController({
   /**
    * Automated Enemy AI Turn Step
    */
-  useEffect(() => executeLegacyEnemyTurn({ tryNativeMonsterAbility, combatantSnapshot, encounter, restored, storedCombatants, tileMap, setCombatants, pilotSequence, pilotBusyRef, resolverPending, combatants, round, moveMode, lightSources, darknessZones, focusActionAndReturn, enemyStepDelayRef, pendingReaction, pendingHeroReroll, setShowAdjudicate, setAdjNote, battleOutcome, checkpointBlocked, activeCombatant, pushLog, canStand, stand, boardStrikeGeometry, dispatchBoardTransaction, dispatchGroundMove, spawnFloat, spawnVfx, spawnSaveOverlay, spawnImmunityOverlay, showResultBanner, triggerUnitSlide, applyDamageToCombatant, healCombatant, spendActions, triggerReactiveStrikes, runCounterSaveBatch, executeStrike, retch, handleEndTurn }), [activeCombatant, combatants, battleOutcome, pendingReaction, pendingHeroReroll,resolverPending]);
+  useEffect(() => executeLegacyEnemyTurn({ reviewedAuras,setReviewedAuras,setCombatantSnapshot,tryNativeMonsterAbility, combatantSnapshot, encounter, restored, storedCombatants, tileMap, setCombatants, pilotSequence, pilotBusyRef, resolverPending, combatants, round, moveMode, lightSources, darknessZones, focusActionAndReturn, enemyStepDelayRef, pendingReaction, pendingHeroReroll, setShowAdjudicate, setAdjNote, battleOutcome, checkpointBlocked, activeCombatant, pushLog, canStand, stand, boardStrikeGeometry, dispatchBoardTransaction, dispatchGroundMove, spawnFloat, spawnVfx, spawnSaveOverlay, spawnImmunityOverlay, showResultBanner, triggerUnitSlide, applyDamageToCombatant, healCombatant, spendActions, triggerReactiveStrikes, runCounterSaveBatch, executeStrike, retch, handleEndTurn, enemyBattleMemoryRef, setEnemyBattleMemory, emitEnemyBark }), [activeCombatant, combatants, battleOutcome, pendingReaction, pendingHeroReroll,resolverPending]);
 
   /**
    * Inline GM Adjudication Drawer Apply
@@ -932,7 +962,7 @@ function useTacticalBoardController({
   };
   const {movementActions,tacticalSkillInfos}=tacticalActionDescriptions(activeCombatant);
 
-  return { inspectionNowSeconds,canSeeTarget:retchSight,tryNativeAbility,reviewedAuras,setReviewedAuras,onDefeat,regenerationIssue,nativeRegeneration,mapFocus, mapPresentation, encounter, checkpointKey, inspect, longPressProps, dmMode, setRestoration, restored, checkpointWarning, setCheckpointWarning, storedCombatants, tileMap, visibleTileMap, setCombatants, pilotSequence, pilotBusyRef, pilotError, resolverPending, combatants, turnIndex, round, selectedTargetId, setSelectedTargetId, scoundrelStepDraft, setScoundrelStepDraft, repositionDraft, setRepositionDraft, repositionAim, repositionChoices, repositionPreview, selectRepositionAim, forcedDraft, moveMode, setMoveModeRaw, nonlethalStrikes, setNonlethalStrikes, moveAssurance, setMoveAssurance, setMoveMode, chargeDraft, setChargeDraft, setReloadMoveChoice, actionTab, setActionTab, reachSpellActive, rageChoice, setRageChoice, blastChoice, setBlastChoice, medicineChoice, setMedicineChoice, runicTargetId, setRunicTargetId, multiSpellTargetIds, setMultiSpellTargetIds, spellstrikeTarget, setSpellstrikeTarget, lightSources, darknessZones, objectiveProgress, completedObjectiveIds, hazardsDisabled, viewportRef, tilePx, pan, tabletop, setTabletop, camera, centerCameraOn, applyZoomAtPoint, handleFitFullMat, onPointerDown, onPointerMove, onPointerUp, mapLayerMode, inspectedTile, setInspectedTile, logs, floatingTexts, movingUnits, vfxEvents, resultBanner, setResultBanner, overtureSkill, setOvertureSkill, pendingSpellCast, setPendingSpellCast, bloodMagicSelection, setBloodMagicSelection, castRankChoice, setCastRankChoice, castChoiceRef, actionQuery, setActionQuery, setSpellHoverTile, pendingReaction, pendingHeroReroll, setPendingHeroReroll, showAdjudicate, setShowAdjudicate, adjNote, setAdjNote, adjHpDelta, setAdjHpDelta, adjCondition, setAdjCondition, setControlledUnitId, recallSelection, recallModalTargetId, setRecallModalTargetId, battleOutcome, turnOwner, checkpointBlocked, linkedCompanions, activeCombatant, getEffectiveActions, activeActionsRemaining, canPay, ownerActionsRemaining, selectedTarget, pushLog, canRaiseShield, raiseShield, canStand, standFree, stand, boardStrikeGeometry, dispatchBoardTransaction, respondToPilot, triggerUnitSlide, spellTargetingInfo, spellDraft, castResourcesReady, spellAimTargetId, selectSpellTargetId, firstChargePreview, movementDraft, abilityDraft, routeDetails, clearMovementPreview, abilityAimDraft, setAbilityAimDraft, selectAbilityAim, abilityAimPreview, abilityAimReady, confirmAbilityAim, boardAim, selectSpellAim, spellAimReady, confirmSpellAim, multiAreaProgress, undoMultiArea, finishMultiArea, areaExcludedIds, areaExclusionLimit, areaExclusionCandidates, toggleAreaExclusion, movementAim, movementPreview, drawnPath, canDrawMovement, previewDrawnMovement, previewMovementAim, confirmMovementAim, handleAttemptObjective, reachableCells, lightGrid, spendActions, triggerReactiveStrikes, executeStrike, handleTileClick, selectPendingTarget, initiateSpellCast, sustainAura, canSustainAura, cackleAura, executeSpellCast, dispatchEquipment, changeHeldEquipment, handleDragonbloodBreath, handlePsiBurst, handlePsycheAction, handleQuickAlchemy, handleQuickBomber, handleVialHeal, handleImproviseAdmixture, handleNudgeTheScales, handleWhispersOfWeakness, castElementalBlast, startRage, handleClassFeat, handleConfirmRecallKnowledge, handleSecretCombatCheck, handleTacticalSkill, handleUseConsumable, handleCommandOrSustainMinion, handleCompanionSupport, handleActTogether, canRetch, retch, handleEndTurn, handleDyingRecovery, handleResolveReaction, handleApplyAdjudication, handleFinishEncounter, castOptions, activeFeats, pinnedSet, togglePin, visibleFeats, spellRanksPresent, visibleCasts, cycleMapLayerMode, inspectTileDetail, movementActions, tacticalSkillInfos, pilotOwnerRef, focusActionAndReturn, setPendingReaction, spawnFloat, spawnVfx, showResultBanner, recordEnemyAcDeduction, recordEnemySaveOrPercDeduction, isWallTile, forcedMoveAway, applyDamageToCombatant, resolvePreparedAid, combatantSnapshot, setCombatantSnapshot, setPilotError, spellshapeActive, widenSpellActive, setReachSpellActive, setLightSources, setDarknessZones, spawnSaveOverlay, spawnImmunityOverlay, healCombatant, runChecksWithHeroPoints, rollBaneSaves, encounterLevel, enemyStepDelayRef, dispatchGroundMove, runCounterSaveBatch };
+  return { inspectionNowSeconds,canSeeTarget:retchSight,tryNativeAbility,reviewedAuras,setReviewedAuras,onDefeat,regenerationIssue,nativeRegeneration,mapFocus, mapPresentation, encounter, checkpointKey, inspect, longPressProps, dmMode, setRestoration, restored, checkpointWarning, setCheckpointWarning, storedCombatants, tileMap, visibleTileMap, setCombatants, pilotSequence, pilotBusyRef, pilotError, resolverPending, combatants, turnIndex, round, selectedTargetId, setSelectedTargetId, scoundrelStepDraft, setScoundrelStepDraft, repositionDraft, setRepositionDraft, repositionAim, repositionChoices, repositionPreview, selectRepositionAim, forcedDraft, moveMode, setMoveModeRaw, nonlethalStrikes, setNonlethalStrikes, moveAssurance, setMoveAssurance, setMoveMode, chargeDraft, setChargeDraft, setReloadMoveChoice, actionTab, setActionTab, reachSpellActive, rageChoice, setRageChoice, blastChoice, setBlastChoice, medicineChoice, setMedicineChoice, runicTargetId, setRunicTargetId, multiSpellTargetIds, setMultiSpellTargetIds, spellstrikeTarget, setSpellstrikeTarget, lightSources, darknessZones, objectiveProgress, completedObjectiveIds, hazardsDisabled, viewportRef, tilePx, pan, tabletop, setTabletop, camera, centerCameraOn, applyZoomAtPoint, handleFitFullMat, onPointerDown, onPointerMove, onPointerUp, mapLayerMode, inspectedTile, setInspectedTile, logs, floatingTexts, movingUnits, vfxEvents, resultBanner, setResultBanner, overtureSkill, setOvertureSkill, pendingSpellCast, setPendingSpellCast, bloodMagicSelection, setBloodMagicSelection, castRankChoice, setCastRankChoice, castChoiceRef, actionQuery, setActionQuery, setSpellHoverTile, pendingReaction, pendingHeroReroll, setPendingHeroReroll, showAdjudicate, setShowAdjudicate, adjNote, setAdjNote, adjHpDelta, setAdjHpDelta, adjCondition, setAdjCondition, setControlledUnitId, recallSelection, recallModalTargetId, setRecallModalTargetId, battleOutcome, turnOwner, checkpointBlocked, linkedCompanions, activeCombatant, getEffectiveActions, activeActionsRemaining, canPay, ownerActionsRemaining, selectedTarget, pushLog, canRaiseShield, raiseShield, canStand, standFree, stand, boardStrikeGeometry, dispatchBoardTransaction, respondToPilot, triggerUnitSlide, spellTargetingInfo, spellDraft, castResourcesReady, spellAimTargetId, selectSpellTargetId, firstChargePreview, movementDraft, abilityDraft, routeDetails, clearMovementPreview, abilityAimDraft, setAbilityAimDraft, selectAbilityAim, abilityAimPreview, abilityAimReady, confirmAbilityAim, boardAim, selectSpellAim, spellAimReady, confirmSpellAim, multiAreaProgress, undoMultiArea, finishMultiArea, areaExcludedIds, areaExclusionLimit, areaExclusionCandidates, toggleAreaExclusion, movementAim, movementPreview, drawnPath, canDrawMovement, previewDrawnMovement, previewMovementAim, confirmMovementAim, handleAttemptObjective, reachableCells, lightGrid, spendActions, triggerReactiveStrikes, executeStrike, handleTileClick, selectPendingTarget, initiateSpellCast, sustainAura, canSustainAura, cackleAura, executeSpellCast, dispatchEquipment, changeHeldEquipment, handleDragonbloodBreath, handlePsiBurst, handlePsycheAction, handleQuickAlchemy, handleQuickBomber, handleVialHeal, handleImproviseAdmixture, handleNudgeTheScales, handleWhispersOfWeakness, castElementalBlast, startRage, handleClassFeat, handleConfirmRecallKnowledge, handleSecretCombatCheck, handleTacticalSkill, handleUseConsumable, handleCommandOrSustainMinion, handleCompanionSupport, handleActTogether, canRetch, retch, handleEndTurn, handleDyingRecovery, handleResolveReaction, handleApplyAdjudication, handleFinishEncounter, castOptions, activeFeats, pinnedSet, togglePin, visibleFeats, spellRanksPresent, visibleCasts, cycleMapLayerMode, inspectTileDetail, movementActions, tacticalSkillInfos, pilotOwnerRef, focusActionAndReturn, setPendingReaction, spawnFloat, spawnVfx, showResultBanner, recordEnemyAcDeduction, recordEnemySaveOrPercDeduction, isWallTile, forcedMoveAway, applyDamageToCombatant, resolvePreparedAid, combatantSnapshot, setCombatantSnapshot, setPilotError, spellshapeActive, widenSpellActive, setReachSpellActive, setLightSources, setDarknessZones, spawnSaveOverlay, spawnImmunityOverlay, healCombatant, runChecksWithHeroPoints, rollBaneSaves, encounterLevel, enemyStepDelayRef, dispatchGroundMove, runCounterSaveBatch, enemyBattleMemory, setEnemyBattleMemory, enemyBattleMemoryRef, enemyBarks, emitEnemyBark };
 }
 
 export type TacticalBoardViewContext = ReturnType<typeof useTacticalBoardController>;

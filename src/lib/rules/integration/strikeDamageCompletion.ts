@@ -1,3 +1,6 @@
+import {settleContainmentDamageRupture} from './internalContainment';
+import {corrosiveCriticalShieldDamage} from './propertyRuneRiders';
+import {prepareAutomaticShieldBlock} from './automaticShieldBlock';
 import {strikeDamageInput} from './strikeDamageInput';
 import {settleInnerFireStrike} from './innerFireContact';
 import {settleTigerPush} from './tigerSlashPush';
@@ -26,19 +29,20 @@ const json=(value:unknown)=>JSON.parse(JSON.stringify(value)) as Json;
 function event(instance:ActionInstance,phase:RuleEvent['type'],targetId:string,data:RuleEvent['data']):RuleEvent{
  return {id:instance.id+':'+phase,type:phase,transactionId:instance.rootId,actorId:instance.actorId,actionId:STRIKE,targetIds:[targetId],instance,data};
 }
-export interface PendingStrikeDamage { tigerPushWeaponId?:string; aquaticResistance?:boolean; lifelinkOwnerId?:string; saveRider?:StrikeSaveRiderPlan; crashStrike?:{weaponId:string;targetId:string}; targetId:string; damageType:string; packets:DamagePacket[]; persistent:DamageComponent[]; critical:boolean; attackerId:string; turnOwnerId:string; blockHardness?:number; magicShieldHardness?:number; phaseFamiliarResistance?:number; criticalAttack?:boolean; nonlethal?:boolean; orcFerocity?:boolean; damageSource?:DamageSourceContext; boneArmor?:BoneArmorPlan; splashFollowup?:StrikeSplashFollowup; criticalFollowup?:CriticalFollowup; affliction?:StrikeAfflictionPlan; sacrifice?:{casterId:string;amount:number} }
+export interface PendingStrikeDamage { criticalEquipmentWeaponId?:string; tigerPushWeaponId?:string; aquaticResistance?:boolean; lifelinkOwnerId?:string; saveRider?:StrikeSaveRiderPlan; crashStrike?:{weaponId:string;targetId:string}; targetId:string; damageType:string; packets:DamagePacket[]; persistent:DamageComponent[]; critical:boolean; attackerId:string; turnOwnerId:string; blockHardness?:number; magicShieldHardness?:number; phaseFamiliarResistance?:number; criticalAttack?:boolean; nonlethal?:boolean; orcFerocity?:boolean; damageSource?:DamageSourceContext; boneArmor?:BoneArmorPlan; splashFollowup?:StrikeSplashFollowup; criticalFollowup?:CriticalFollowup; affliction?:StrikeAfflictionPlan; sacrifice?:{casterId:string;amount:number} }
 export function finishStrikeDamage(state:readonly Combatant[],instance:ActionInstance,plan:PendingStrikeDamage,random:RandomSource,regeneration?:RegenerationDamageAuthority,geometry?:StrikeGeometry){
  const amount=plan.packets.reduce((n,p)=>n+p.amount,0),recoveryDice:number[]=[];
  const roll=dieRollerFromRandom(random);
  const input=strikeDamageInput(plan,geometry?.nowSeconds,geometry?.tileMap);
  const authority=directRegenerationDamageAuthority(regeneration,plan.targetId,!!plan.boneArmor);
- const settledDamage=applyCombatDamage([...state],input,plan.turnOwnerId,sides=>{const n=roll(sides);recoveryDice.push(n);return n;},authority);
+ const interception=prepareAutomaticShieldBlock(state,input,geometry);
+ const settledDamage=applyCombatDamage(interception.state,interception.input,plan.turnOwnerId,sides=>{const n=roll(sides);recoveryDice.push(n);return n;},authority);
  const metalWeapon=geometry&&instance.mode==='ordinary'&&instance.actionId===STRIKE&&!plan.lifelinkOwnerId&&!plan.sacrifice&&!plan.splashFollowup&&plan.crashStrike?.targetId===plan.targetId?plan.crashStrike.weaponId:undefined;
  const metalDice:number[]=[];
  const metal=metalWeapon&&geometry?settleMetalContact(state,settledDamage,instance.id,plan.attackerId,plan.targetId,metalWeapon,geometry,sides=>{const n=roll(sides);metalDice.push(n);return n;}):undefined;
- const afterContact=metal?.result.state??settledDamage.state;
+ const afterContact=settleContainmentDamageRupture(state,metal?.result.state??settledDamage.state,plan.attackerId,plan.targetId,settledDamage,geometry);
  const preview={...settledDamage,state:(plan.criticalAttack??plan.critical)&&plan.aquaticResistance===true?afterContact.map(a=>a.id===plan.targetId?applySubmergedAirLoss(a,true,instance.id+':strike.damage','critical-hit'):a):afterContact};
- const change:StateChange={id:instance.id+':strike.damage',type:'strike.damage',entityId:plan.targetId,source:strikeSource,data:{...(plan.lifelinkOwnerId?{lifelinkOwnerId:plan.lifelinkOwnerId}:{}),amount,damageType:plan.damageType,critical:plan.critical,criticalAttack:plan.criticalAttack??plan.critical,packets:json(plan.packets),persistent:json(plan.persistent),attackerId:plan.attackerId,turnOwnerId:plan.turnOwnerId,recoveryDice,...(metal?{metalContactWeaponId:metalWeapon!,metalDice}:{}),...(plan.aquaticResistance===true?{aquaticResistance:true}:{}),...(authority?{regenerationBound:true}:{}),...(plan.boneArmor===undefined?{}:{boneArmor:json(plan.boneArmor)}),...(plan.nonlethal===true?{nonlethal:true}:{}),...(plan.orcFerocity===true?{orcFerocity:true}:{}),...(plan.damageSource===undefined?{}:{damageSource:json(plan.damageSource)}),...(plan.blockHardness===undefined?{}:{blockHardness:plan.blockHardness}),...(plan.magicShieldHardness===undefined?{}:{magicShieldHardness:plan.magicShieldHardness}),...(plan.phaseFamiliarResistance===undefined?{}:{phaseFamiliarResistance:plan.phaseFamiliarResistance}),...(plan.sacrifice?{sacrifice:json(plan.sacrifice)}:{})}};
+ const change:StateChange={id:instance.id+':strike.damage',type:'strike.damage',entityId:plan.targetId,source:strikeSource,data:{...(plan.lifelinkOwnerId?{lifelinkOwnerId:plan.lifelinkOwnerId}:{}),amount,...(interception.applied?{automaticShieldBlock:true}:{}),damageType:plan.damageType,critical:plan.critical,criticalAttack:plan.criticalAttack??plan.critical,packets:json(plan.packets),persistent:json(plan.persistent),attackerId:plan.attackerId,turnOwnerId:plan.turnOwnerId,recoveryDice,...(metal?{metalContactWeaponId:metalWeapon!,metalDice}:{}),...(plan.aquaticResistance===true?{aquaticResistance:true}:{}),...(authority?{regenerationBound:true}:{}),...(plan.boneArmor===undefined?{}:{boneArmor:json(plan.boneArmor)}),...(plan.nonlethal===true?{nonlethal:true}:{}),...(plan.orcFerocity===true?{orcFerocity:true}:{}),...(plan.damageSource===undefined?{}:{damageSource:json(plan.damageSource)}),...(plan.blockHardness===undefined?{}:{blockHardness:plan.blockHardness}),...(plan.magicShieldHardness===undefined?{}:{magicShieldHardness:plan.magicShieldHardness}),...(plan.phaseFamiliarResistance===undefined?{}:{phaseFamiliarResistance:plan.phaseFamiliarResistance}),...(plan.sacrifice?{sacrifice:json(plan.sacrifice)}:{})}};
  const recipient=plan.lifelinkOwnerId??plan.targetId;
  const before=state.find(c=>c.id===recipient)?.currentHp??0,after=preview.state.find(c=>c.id===recipient)?.currentHp??0;
  const events=[event(instance,'damage.after',recipient,{amount:preview.damage,hpLost:Math.max(0,before-after),...mitigationEventFields(preview.mitigation)})];
@@ -53,6 +57,16 @@ export function finishStrikeDamage(state:readonly Combatant[],instance:ActionIns
  }
  // Only a direct, ordinary Strike carries the hit-history authority used by this port.
  const complete=(changes:StateChange[],events:RuleEvent[],settled:Combatant[])=>{
+   if(plan.critical&&plan.criticalEquipmentWeaponId){
+     const attacker=state.find(c=>c.id===plan.attackerId),w=attacker?.weapons.find(w=>w.id===plan.criticalEquipmentWeaponId);
+     const before=state.find(c=>c.id===plan.targetId),after=settled.find(c=>c.id===plan.targetId);
+     const damage=attacker&&w&&before&&after?corrosiveCriticalShieldDamage(attacker,w,before,after,roll):undefined;
+     if(damage){
+       const delta:StateChange={id:instance.id+':corrosive:shield',type:'strike.shield',entityId:plan.targetId,source:strikeSource,data:{...damage,attackerId:plan.attackerId,weaponId:plan.criticalEquipmentWeaponId}};
+       settled=applyStrikeChange(settled,delta,undefined,undefined,geometry);
+       changes=[...changes,delta];
+     }
+   }
    if(plan.tigerPushWeaponId&&geometry){const pushed=settleTigerPush(settled,instance,plan.targetId,plan.tigerPushWeaponId,geometry);changes=[...changes,...pushed.changes];events=[...events,...pushed.events];settled=pushed.state;}
    if(plan.criticalFollowup&&geometry){const follow=settleCriticalFollowup(settled,instance,plan.targetId,plan.criticalFollowup,geometry,random);changes=[...changes,...follow.changes];events=[...events,...follow.events];settled=follow.state;}
    if(instance.mode==='ordinary'&&instance.actionId===STRIKE&&plan.crashStrike?.targetId===plan.targetId&&geometry){
@@ -66,7 +80,7 @@ export function finishStrikeDamage(state:readonly Combatant[],instance:ActionIns
  const defender=preview.state.find(c=>c.id===plan.targetId);
  if(instance.actionId===INTIMIDATING_STRIKE&&preview.damage>0&&defender&&!defender.defeated){
    const condition:ConditionInstance={name:'Frightened',value:plan.critical?2:1};
-   if(!explicitEffectTraitImmunities(defender,['fear','emotion','mental']).length&&!defender.immunities?.some(i=>i.trim().toLowerCase()==='emotion')&&!explicitConditionImmunity(defender,condition)){
+   if(!explicitEffectTraitImmunities(defender,['fear','emotion','mental'],'limited').length&&!defender.immunities?.some(i=>i.trim().toLowerCase()==='emotion')&&!explicitConditionImmunity(defender,condition)){
      const rider:StateChange={id:instance.id+':intimidating-strike:fear',type:'strike.condition',entityId:plan.targetId,source:{id:'feats:lkcM4V3VDAtjlR9P',kind:'feat',name:'Intimidating Strike'},data:{condition:json(condition)}};
      const settled=applyStrikeChange(preview.state,rider,undefined,undefined,geometry);
      events.push({...event(instance,'condition.apply',plan.targetId,{condition:'Frightened',value:condition.value??1}),id:rider.id,actionId:INTIMIDATING_STRIKE});

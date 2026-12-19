@@ -91,7 +91,7 @@ const profiles: Record<string,Profile> = {
     strikes:[['Shortsword','sword',6,6,-1,'piercing',['Agile','Finesse','Versatile S']],bow(6)],
     gear:['Padded Armor','Flute','Shortbow','Arrows (×20)','Shortsword','Thieves’ Toolkit'],supplies:[['Lesser Dread Ampoule',1]],
     languages:['Common','Diabolic','Halfling'],specials:['Courageous Anthem','Maestro Muse','Keen Eyes'],
-    spells:[['Daze','Figment','Light','Prestidigitation','Telekinetic Projectile'],['Charm','Fear','Soothe'],2],focus:[['Counter Performance','Courageous Anthem','Lingering Composition'],2],
+    spells:[['Daze','Figment','Light','Telekinetic Projectile'],['Charm','Fear','Soothe'],2],focus:[['Counter Performance','Courageous Anthem','Lingering Composition'],2],
   },
   lini: {
     attr:[-1,2,2,0,4,2],defenses:[18,16,7,5,5,9],heritage:'Sensate Gnome',background:'Herbalist',

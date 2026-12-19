@@ -63,3 +63,12 @@ assert.deepEqual(fixedPsychic.spellcasters[caster].signatureSpells, [spells[0]])
 assert.equal(partyDniIssue([fixedPsychic, fixedDruid]), undefined);
 
 console.log('DNI rechoice and default suitability passed.');
+
+// A DNI exclusion does not require a replacement, even when options exist.
+const setAsideDruid=applyDniReplacement(legacyDruid,empathy,undefined,'t')!;
+assert.ok(!setAsideDruid.feats.some(f=>f.name==='Animal Empathy'));
+assert.deepEqual(setAsideDruid.dniReplacements,[{kind:'feat',from:'Animal Empathy',recordedAt:'t'}]);
+const setAsidePsychic=applyDniReplacement(legacyPsychic,mind,undefined,'t')!;
+assert.ok(!setAsidePsychic.spellcasters[caster].spells.some(s=>s.name==='Mindlink'));
+assert.deepEqual(setAsidePsychic.spellcasters[caster].signatureSpells,[]);
+assert.equal(partyDniIssue([setAsideDruid,setAsidePsychic]),undefined);

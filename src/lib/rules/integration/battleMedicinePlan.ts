@@ -12,12 +12,12 @@ const blocked=(reason:string)=>({ok:false as const,reason});
 /** Preview and post-movement execution share current target, toolkit and
  * immunity authority. No roll, action debit, UI state or mutation here. */
 export function previewBattleMedicine(actor:Combatant,target:Combatant,tileMap:Map<string,GridTile>,round:number,nowSeconds?:number){
- if(actor.side!=='pc'||actor.defeated||target.side!=='pc'||target.defeated)return blocked('Battle Medicine requires a living party member.');
+ if(actor.defeated||target.defeated||(actor.side==='pc'?target.side!=='pc':actor.side==='enemy'?target.side!=='enemy':true))return blocked('Battle Medicine requires a living ally.');
  if(!Number.isSafeInteger(round)||round<1)return blocked('Invalid encounter round.');
  if(!actor.feats?.some(f=>f.combatActionKey==='battle_medicine'&&f.level<=actor.level))return blocked('Battle Medicine requires the owned action.');
  const kit=battleMedicineToolkit(actor);
  if(!kit||combatActionRestrictions(actor,{id:'battle-medicine',traits:['manipulate','healing']}).length)return blocked('Battle Medicine requires an accessible healer’s toolkit and permission to act.');
- const rank=actor.skillRanks?.medicine??0,tiers=medicineChoices(rank);
+ const rank=actor.skillRanks?.medicine??(actor.side==='enemy'&&Number.isFinite(actor.skills?.medicine)?(actor.level>=7&&(actor.skills.medicine??0)>=16?3:actor.level>=3&&(actor.skills.medicine??0)>=10?2:1):0),tiers=medicineChoices(rank);
  if(!tiers.length)return blocked('Battle Medicine requires trained Medicine.');
  if(target.id!==actor.id&&(!withinCreatureReach(actor,target,5)||checkCreatureLine(actor,target,tileMap,5,true).blocked))return blocked(target.name+' must be adjacent (or yourself).');
  const immune=battleMedicineImmune(actor,target.id,round);

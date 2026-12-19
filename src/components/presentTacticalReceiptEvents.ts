@@ -31,6 +31,29 @@ export function presentTacticalReceiptEvents(receipt:RuleSnapshot<Combatant[]>['
         const a=combatantSnapshot.state.find(c=>c.id===event.actorId),t=combatantSnapshot.state.find(c=>c.id===event.targetIds[0]);
         presentDamageActivityEvent(event,a,t,pushLog,spawnFloat);
         if(event.actionId==='basic:aid'&&event.data.kind==='aid'&&a){pushLog({actorName:a.name,side:a.side,action:String(event.data.label),detail:String(event.data.detail),degree:event.data.degree as DegreeOfSuccess});}
+        if(event.actionId==='basic:aid'&&event.data.kind==='prepare-aid'&&a){pushLog({actorName:a.name,side:a.side,action:'Aid',detail:'Prepares to Aid '+String(event.data.allyName??t?.name??'ally')+'.'});}
+        if(event.actionId==='basic:demoralize'&&event.data.kind==='demoralize'&&a&&t){
+          const degree=event.data.degree as DegreeOfSuccess;
+          const f=Number(event.data.frightened??0);
+          if(f>0)spawnFloat(t.x,t.y,'FRIGHTENED '+f,'condition');
+          pushLog({actorName:a.name,side:a.side,action:'Demoralize',detail:t.name+': '+String(event.data.total)+' vs Will DC '+String(event.data.dc)+' — '+degreeLabel(degree)+(f>0?` (Frightened ${f})`:''),degree});
+        }
+        if(event.actionId==='basic:feint'&&event.data.kind==='feint'&&a&&t){
+          const degree=event.data.degree as DegreeOfSuccess;
+          if(degree==='success'||degree==='criticalSuccess')spawnFloat(t.x,t.y,'OFF-GUARD','condition');
+          pushLog({actorName:a.name,side:a.side,action:'Feint',detail:t.name+': '+String(event.data.total)+' vs Perception DC '+String(event.data.dc)+' — '+degreeLabel(degree),degree});
+        }
+        if(event.actionId==='basic:take-cover'&&event.data.kind==='take-cover'&&a){
+          spawnFloat(a.x,a.y,'COVER','condition');
+          pushLog({actorName:a.name,side:a.side,action:'Take Cover',detail:'Takes cover for heightened AC and Reflex protection.'});
+        }
+        if(event.actionId==='basic:hide'&&event.data.kind==='hide'&&a){
+          pushLog({actorName:a.name,side:a.side,action:'Hide (Secret)',detail:'Attempts to conceal position from observers.',isSecret:true});
+        }
+        if(event.actionId==='basic:recall-knowledge'&&event.data.kind==='recall-knowledge'&&a&&t){
+          const degree=event.data.degree as DegreeOfSuccess;
+          pushLog({actorName:a.name,side:a.side,action:'Recall Knowledge (Secret)',detail:'Studies '+t.name+' ('+String(event.data.skill)+').',isSecret:true,degree});
+        }
         if(event.data.kind==='movement-skill'&&a){const degree=event.data.degree as DegreeOfSuccess;pushLog({actorName:a.name,side:a.side,action:String(event.data.label),detail:String(event.data.total)+' vs DC '+String(event.data.dc)+' — '+degreeLabel(degree),degree});}
         if(event.data.kind==='movement-secret'&&a){pushLog({actorName:a.name,side:a.side,action:'Sneak (Secret)',detail:'Moves carefully, hoping to stay unseen.',isSecret:true,gmDetail:JSON.stringify(event.data.rows)});}
         if(event.actionId==='movement:entry-consequence'&&a){

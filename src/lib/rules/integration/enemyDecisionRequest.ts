@@ -1,3 +1,7 @@
+import {objectStrikeActivityRequest} from './battlefieldObjectStrike';
+import {authoredChargeRequest} from './suddenCharge';
+import {innateSelfSizeRequest} from './reviewedInnateSizeSpell';
+import {hideRequest} from './combatHide';
 import {poisonToothRequest} from './poisonTooth';
 import {swimTogetherRequest} from './swimTogether';
 import {bloodNourishmentRequest} from './bloodNourishment';
@@ -12,8 +16,9 @@ import {weaponParryRequest} from './weaponParryAction';
 import {wieldedParryWeapon} from '../traits/weaponParry';
 import type {Combatant} from '../../../types/pf2e';
 import type {ActionRequest} from '../core/contracts';
-import {strikeRequest,standRequest} from './basicCombatActions';
+import {strikeRequest,standRequest,shieldRequest} from './basicCombatActions';
 import type {EnemyDecision} from '../combat/enemyAI';
+import type {EnemyThirdActionKind} from '../combat/enemyTurnPlanner';
 import {equipmentRequest} from './basicCombatActions';
 import {enemyReloadRequest,ENEMY_REGRIP,enemyRegripWeapon} from './enemyEquipmentRecovery';
 import {enemyEscapeRequest} from './enemyEscape';
@@ -21,19 +26,80 @@ import {enemyRetchRequest} from './enemyRetch';
 import {PICKUP_PHYSICAL} from './physicalGroundInventory';
 import {dockhandSwigRequest} from './dockhandSwig';
 import {dockhandBottleDrawRequest} from './dockhandBottle';
+import {burrowRequest} from './burrowMovement';
+import {containmentRequest} from './internalContainmentActions';
 import {monsterGrabRequest,improvedGrabRequest} from './monsterGrab';
 import {bloodDrainRequest,mistConstrictRequest,wolfWorryRequest} from './monsterConstrict';
 import {morayJawsRequest} from './morayJaws';
 import {wispFeedRequest,wispGoDarkRequest} from './wispAbilities';
 import {astralPounceRequest} from './astralPounce';
 import {jetRequest} from './grindylowJet';
-import {astralBlinkRequest} from './astralBlink';
+import {astralBlinkRequest,innateTeleportRequest} from './astralBlink';
 import {clockworkDefenseRequest} from './clockworkSoldier';
 import {packSeekRequest} from './packAnimalSeek';
 import {heftCrateRequest} from './dockhandHeftCrate';
 import {bosunCommandRequest} from './bosunCommand';
 import {pairedActivityRequest} from './basicCombatActions';
 import {reviewedWolfJaws,wolfKnockdownRequest} from './packAnimals';
+import {
+  demoralizeRequest,
+  feintRequest,
+  takeCoverRequest,
+  prepareAidRequest,
+  recallKnowledgeRequest,
+} from './ordinaryTacticalActions';
+import {ordinaryAthleticsRequest} from './ordinaryAthleticsActions';
+import {battleMedicineRequest} from './nativeBattleMedicine';
+
+export type NativeEnemyThirdActionRequestBuilder = (
+  id: string,
+  actor: Combatant,
+  decision: EnemyDecision,
+) => ActionRequest | undefined;
+
+const thirdActionRequestBuilders = new Map<EnemyThirdActionKind, NativeEnemyThirdActionRequestBuilder>([
+  ['raise-shield', (id, actor) => shieldRequest(id, actor.id)],
+  ['demoralize', (id, actor, d) => (d.targetId ? demoralizeRequest(id, actor.id, d.targetId) : undefined)],
+  ['feint', (id, actor, d) => (d.targetId ? feintRequest(id, actor.id, d.targetId) : undefined)],
+  ['take-cover', (id, actor) => takeCoverRequest(id, actor.id)],
+  ['hide', (id, actor) => hideRequest(id, actor.id)],
+  ['seek', (id, actor) => packSeekRequest(id, actor.id)],
+  ['aid', (id, actor, d) => (d.targetId ? prepareAidRequest(id, actor.id, d.targetId) : undefined)],
+  ['trip', (id, actor, d) => (d.targetId ? ordinaryAthleticsRequest(id, actor.id, d.targetId, 'trip') : undefined)],
+  ['shove', (id, actor, d) => (d.targetId ? ordinaryAthleticsRequest(id, actor.id, d.targetId, 'shove') : undefined)],
+  ['grapple', (id, actor, d) => (d.targetId ? ordinaryAthleticsRequest(id, actor.id, d.targetId, 'grapple') : undefined)],
+  ['disarm', (id, actor, d) => (d.targetId ? ordinaryAthleticsRequest(id, actor.id, d.targetId, 'disarm') : undefined)],
+  ['recall-knowledge', (id, actor, d) => (d.targetId ? recallKnowledgeRequest(id, actor.id, d.targetId) : undefined)],
+  [
+    'battle-medicine',
+    (id, actor, d) => {
+      if (!d.targetId) return undefined;
+      const dc = typeof d.thirdAction?.params?.dc === 'number' ? d.thirdAction.params.dc : 15;
+      return battleMedicineRequest(id, actor.id, d.targetId, dc, false);
+    },
+  ],
+]);
+
+/**
+ * Register a universal native ActionRequest builder for an enemy third-action
+ * hook kind (e.g. 'demoralize', 'feint', 'take-cover', 'hide', 'trip').
+ * Returns an unregister callback restoring any prior builder.
+ */
+export function registerNativeEnemyThirdActionRequest(
+  kind: EnemyThirdActionKind,
+  builder: NativeEnemyThirdActionRequestBuilder,
+): () => void {
+  const previous = thirdActionRequestBuilders.get(kind);
+  thirdActionRequestBuilders.set(kind, builder);
+  return () => {
+    if (previous) thirdActionRequestBuilders.set(kind, previous);
+    else thirdActionRequestBuilders.delete(kind);
+  };
+}
+
+export function hasNativeEnemyThirdActionRequest(kind: EnemyThirdActionKind): boolean {
+  return thirdActionRequestBuilders.has(kind);
+}
 
 /** Shared request construction for live enemy turns and executable census.
  * Unsupported decisions remain undefined; the caller owns geometry, native
@@ -43,6 +109,8 @@ export function nativeEnemyDecisionRequest(id:string,actor:Combatant,d:EnemyDeci
  switch(d.type){
   case 'strike':{if(!t||!d.weapon)return;const request=strikeRequest(id,actor.id,t,d.weapon.id);return d.groundLanding?{...request,choices:{...request.choices,groundLanding:{...d.groundLanding}}}:request;}
   case 'parry':return d.weapon&&wieldedParryWeapon(actor,d.weapon.id)?weaponParryRequest(id,actor.id,d.weapon.id):undefined;
+  case 'raise-shield':return shieldRequest(id,actor.id);
+  case 'third-action':return d.thirdAction?thirdActionRequestBuilders.get(d.thirdAction.kind)?.(id,actor,d):undefined;
   case 'scamper':return d.destX!==undefined&&d.destY!==undefined?monsterScamperRequest(id,actor.id,d.destX,d.destY):undefined;
   case 'stand':return standRequest(id,actor.id);
   case 'escape':return enemyEscapeRequest(id,actor.id,d.escapeStride===true);
@@ -56,7 +124,9 @@ export function nativeEnemyDecisionRequest(id:string,actor:Combatant,d:EnemyDeci
   case 'swim-together':return d.swimTogether?swimTogetherRequest(id,actor.id,d.swimTogether):undefined;
   case 'poison-tooth':return t?poisonToothRequest(id,actor.id,t):undefined;
   case 'clockwork-defense':return clockworkDefenseRequest(id,actor.id,t);
+  case 'hide':return hideRequest(id,actor.id);
   case 'pack-seek':return packSeekRequest(id,actor.id);
+  case 'object-strike-series':return d.destX!==undefined&&d.destY!==undefined?objectStrikeActivityRequest(id,actor.id,d.destX,d.destY):undefined;
   case 'heft-crate':return d.crateThrow?heftCrateRequest(id,actor.id,d.crateThrow):undefined;
   case 'command':return t&&d.commandMode?bosunCommandRequest(id,actor.id,t,d.commandMode):undefined;
   case 'pike':return t&&d.weapon?pairedActivityRequest(id,'pike-and-strike',actor.id,t,[d.weapon.id,...(d.followupWeaponId?[d.followupWeaponId]:[])]):undefined;
@@ -64,11 +134,13 @@ export function nativeEnemyDecisionRequest(id:string,actor:Combatant,d:EnemyDeci
    const w=actor.weapons.find(w=>w.id===actor.lastStrikeHit?.weaponId);
    return t&&d.followup==='knockdown'&&w&&reviewedWolfJaws(actor,w)?wolfKnockdownRequest(id,actor.id,t):undefined;
   }
-  case 'swig':return dockhandSwigRequest(id,actor.id);
+  case 'swig':return dockhandSwigRequest(id,actor.id,d.groundItemId);
   case 'draw-bottle':return dockhandBottleDrawRequest(id,actor.id);
   case 'strike-series':return d.strikeSeries?publishedStrikeSeriesRequest(id,actor.id,d.strikeSeries):undefined;
   case 'radial-followup':return t&&d.radialDirection?radialFollowupRequest(id,actor.id,t,d.radialDirection):undefined;
   case 'steal-shadow':return t?stealShadowRequest(id,actor.id,t):undefined;
+  case 'burrow':return d.destX!==undefined&&d.destY!==undefined&&d.burrowSurface!==undefined?burrowRequest(id,actor.id,d.destX,d.destY,d.burrowSurface):undefined;
+  case 'swallow-whole':return t?containmentRequest(id,actor.id,t):undefined;
   case 'monster-grab':return t?monsterGrabRequest(id,actor.id,t):undefined;
   case 'improved-grab':return t?improvedGrabRequest(id,actor.id,t):undefined;
   case 'blood-drain':return t?bloodDrainRequest(id,actor.id,t):undefined;
@@ -81,6 +153,9 @@ export function nativeEnemyDecisionRequest(id:string,actor:Combatant,d:EnemyDeci
   case 'astral-pounce':return d.pounce?astralPounceRequest(id,d.pounce):undefined;
   case 'wriggling-rush':return d.rush?wrigglingRushRequest(id,actor.id,d.rush):undefined;
   case 'jet':return d.destX!==undefined&&d.destY!==undefined?jetRequest(id,actor.id,d.destX,d.destY):undefined;
+  case 'authored-charge':return d.charge?authoredChargeRequest(id,d.charge):undefined;
+  case 'innate-self-size':return innateSelfSizeRequest(id,actor.id);
+  case 'innate-teleport':return d.destX!==undefined&&d.destY!==undefined?innateTeleportRequest(id,actor.id,d.destX,d.destY):undefined;
   case 'astral-blink':return d.destX!==undefined&&d.destY!==undefined?astralBlinkRequest(id,actor.id,d.destX,d.destY):undefined;
   default:return undefined;
  }

@@ -35,12 +35,13 @@ import { panacheSpeed } from '../integration/dedicationCombatEffects';
 import { hasCondition, getConditionValue } from './conditionState';
 import { tileKey, getTileElevationFt, occupiedSquareKeys, footprintStepFits, canTransitCreature, canShareFootprint, diagonalSteps } from './gridGeometry';
 
+import {ownedMonsterFlySpeed,ownedFlyOnlySpeed} from '../integration/publishedMonsterSpeeds';
 import { hasReviewedWispImmunity } from '../integration/wispSpellImmunity';
 
 /** Exact pinned Monster Core actor KgJq51AeYrENo3Db has land Speed 0
  * and fly Speed 50. Only acquired, source-verified actors receive it. */
 export function reviewedFlySpeed(actor:Combatant,nowSeconds?:number):number|undefined{
-  const base=hasReviewedWispImmunity(actor)?50:actor.alternateSpeeds?.fly??constructFlySpeed(actor)??ancestryFlight(actor)?.speed;
+  const base=ownedMonsterFlySpeed(actor)??(hasReviewedWispImmunity(actor)?50:actor.alternateSpeeds?.fly??constructFlySpeed(actor)??ancestryFlight(actor)?.speed);
   const granted=liveCompiledModifiers(actor,'base-fly-speed',undefined,{nowSeconds}).filter(m=>m.applicable!==false&&m.value>0).map(m=>m.value);
   const best=Math.max(base??0,timedConsumableFlySpeed(actor.conditions,actor.speedFt)??0,...granted);
   return best>0?best:undefined;
@@ -58,6 +59,22 @@ export function reviewedHorizontalFlightCells(actor:Combatant,encounter:CombatEn
     if(occupiedSquareKeys({...actor,x,y}).some(k=>tileMap.get(k)?.terrain==='water'))cells.delete(key);
   }
   return cells;
+}
+
+/** The bounded native alternate-Speed Sneak: a permanently fly-only
+ * creature uses its acquired Fly Speed, not a fabricated land Speed.
+ * Dual-mode, temporary/limited flight and altitude selection remain separate.
+ */
+export const usesFlightForSneak=(actor:Combatant)=>ownedFlyOnlySpeed(actor)!==undefined;
+export function horizontalFlightStepFits(actor:Combatant,x:number,y:number,tiles:Map<string,GridTile>){
+ return getTileElevationFt(x,y,tiles)===actor.zFt&&occupiedSquareKeys({...actor,x,y}).every(k=>{
+  const tile=tiles.get(k);
+  return (tile?.elevationFt??0)===actor.zFt&&tile?.terrain!=='hazard';
+ });
+}
+export function flightSneakAllowed(actor:Combatant,tiles:Map<string,GridTile>){
+ return usesFlightForSneak(actor)&&horizontalFlightStepFits(actor,actor.x,actor.y,tiles)&&!actor.mountedOnId&&!actor.mountedRiderId&&
+ !actor.conditions.some(c=>['Flying','Blinded','Confused','Fleeing','Controlled','Prone'].includes(c.name));
 }
 
 /** Crawl keeps the normal Prone requirement and uses the same adjusted land
@@ -100,6 +117,10 @@ export function nativeClassLandSpeedBonus(actor:Combatant):number{
 export type ReachableMovementMode='stride'|'step'|'tumble'|'climb'|'fly'|'swim'|'crawl'|'sneak';
 /** Shared effective movement allowance; legality is checked separately. */
 export function movementAllowanceFt(actor:Combatant,allCombatants:readonly Combatant[],mode:ReachableMovementMode,customSpeedFt?:number,stepDistanceFt=5,nowSeconds?:number):number{
+  if(mode==='sneak'&&usesFlightForSneak(actor)){
+    const speed=movementAllowanceFt(actor,allCombatants,'fly',reviewedFlySpeed(actor,nowSeconds),stepDistanceFt,nowSeconds);
+    return skillMovementAllowance(actor,'sneak',speed,verySneakyMaxDistance(actor,speed));
+  }
   const isFlying=mode!=='crawl'&&(mode==='fly'||hasCondition(actor,'Flying'));
   // Encumbered: -10 ft Speed (minimum 5 ft).
   const effects=projectCombatConditions(actor);
@@ -159,10 +180,12 @@ export function computeReachableCells(
   // Use the same inherited movement permission as the transactional planner.
   if(actor.mountedOnId||combatActionRestrictions(actor,{id:mode,traits:['move']}).length)return new Map();
 
-  if(hasReviewedWispImmunity(actor)&&mode!=='fly')return new Map();
+  const flightSneak=mode==='sneak'&&usesFlightForSneak(actor);
+  if(hasReviewedWispImmunity(actor)&&mode!=='fly'&&!flightSneak)return new Map();
+  if(flightSneak&&!flightSneakAllowed(actor,tileMap))return new Map();
   if(mode==='swim'&&(!waterFootprint(actor,tileMap)||actor.mountedOnId||actor.mountedRiderId&&!actor.isMount||hasCondition(actor,'Flying')))return new Map();
   if(mode==='crawl'&&!hasCondition(actor,'Prone'))return new Map();
-  const profile=movementTraversalProfile(actor,mode,allCombatants,encounter,tileMap);
+  const profile=movementTraversalProfile(actor,flightSneak?'fly':mode,allCombatants,encounter,tileMap);
   const optimisticTumble=mode==='tumble'&&!!ownedArchetypeGrant(actor,'acrobat');
   const maxCost=movementAllowanceFt(actor,allCombatants,mode,customSpeedFt,stepDistanceFt,nowSeconds);
   if(maxCost===0)return new Map();
@@ -170,7 +193,7 @@ export function computeReachableCells(
   const occupiedByEnemy = new Map<string, Set<string>>();
 
   const followerIds=new Set(clingingFollowers(actor,allCombatants).map(a=>a.id));
-  if(followerIds.size&&!['stride','step','crawl','sneak'].includes(mode))return new Map();
+  if(followerIds.size&&(flightSneak||!['stride','step','crawl','sneak'].includes(mode)))return new Map();
   const occupants=[...allCombatants,...thrallOccupants(allCombatants).filter(t=>!allCombatants.some(c=>c.id===t.id))].filter(c=>!followerIds.has(c.id));
   for (const c of occupants) {
     if (c.id === actor.id || c.defeated || c.mountedOnId) continue;
@@ -221,7 +244,7 @@ export function computeReachableCells(
       const enemyIdAtNext=enemyIds[0];
       const nextElev=getTileElevationFt(nx,ny,tileMap);
       if(followerIds.size&&!clingingStepFits(actor,{x:curr.x,y:curr.y,zFt:getTileElevationFt(curr.x,curr.y,tileMap)},{x:nx,y:ny,zFt:nextElev},allCombatants,encounter,tileMap))continue;
-      if(horizontalFlightOnly&&(mode!=='fly'||nextElev!==actor.zFt||keys.some(k=>{const t=tileMap.get(k);return (t?.elevationFt??0)!==actor.zFt||t?.terrain==='hazard';})))continue;
+      if((horizontalFlightOnly||flightSneak)&&((mode!=='fly'&&!flightSneak)||!horizontalFlightStepFits(actor,nx,ny,tileMap)))continue;
       const sprintSurface=sprintRank>=6&&(sprintRank===8||!!exactPath)&&waterSprintSurfaceStep(actor,tileMap,exactPath??[...curr.path,nk],curr.path.length,maxCost,initialDiagonalCount);
       const step=movementTraversalStep(actor,curr,next,tileMap,sprintSurface?{...profile,waterSprintSurface:true}:profile,curr.diagCount,curr.ruggedUsed,!!enemyIdAtNext&&!optimisticTumble&&!scamperUnderfoot(actor));
       if(!step)continue;

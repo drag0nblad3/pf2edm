@@ -22,7 +22,7 @@ import {tacticalSkillAction,combatActionRestrictions as tacticalRestrictions} fr
 import {settleCombatConditionGrants,applyCombatConditionGrants} from '../lib/rules/integration/combatConditionGrants';
 import {reconcileReachBoundConditions} from '../lib/rules/combat/conditionState';
 import {maneuverDefenseDC,resolveTargetedCombatSkillCheck,resolveWillDefenseDC} from '../lib/rules/combat/statistics';
-import {escapeChoices,settleEscapeConditions,escapeRolledStatistic,settleEscapeRollRewards} from '../lib/rules/integration/conditionRecoveryActions';
+import {escapeChoices,settleEscapeState,escapeRolledStatistic,settleEscapeRollRewards} from '../lib/rules/integration/conditionRecoveryActions';
 import { repositionOptions, repositionResult, settleRepositionPath } from '../lib/rules/combat/reposition';
 import { tacticalSkillTrainingAllows } from '../lib/rules/exploration/skillTrainingFeats';
 import { meleeReachFt } from '../lib/rules/combat/sizeEffects';
@@ -209,7 +209,7 @@ export function executeLegacyBoardSkill(ports:Ports,
       const succeeded = deg === 'success' || deg === 'criticalSuccess';
       playSfx(succeeded ? 'heal' : 'miss');
 
-      setCombatants(prev=>reconcileReachBoundConditions(prev.map(c=>c.id===activeCombatant.id?settleEscapeRollRewards(settleEscapeConditions(c,choice.condition,deg,{skill:escapeSkill,creatureId:prev.find(t=>t.id===choice.condition.sourceId&&!t.defeated)?.id}),choice.condition,prev,escapeSkill,!!fixed):c)));
+      setCombatants(prev=>reconcileReachBoundConditions(settleEscapeState(prev,activeCombatant.id,choice.condition,deg,{encounter,tileMap},{skill:escapeSkill,creatureId:prev.find(t=>t.id===choice.condition.sourceId&&!t.defeated)?.id}).map(c=>c.id===activeCombatant.id?settleEscapeRollRewards(c,choice.condition,prev,escapeSkill,!!fixed):c)));
       spawnFloat(activeCombatant.x,activeCombatant.y,succeeded?(deg==='criticalSuccess'?'ESCAPED!':'BROKE FREE'):deg==='criticalFailure'?'PINNED!':'STILL HELD',succeeded?'heal':'miss');
 
       showResultBanner({

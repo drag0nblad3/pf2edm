@@ -1,3 +1,4 @@
+import {publishedMonsterCriticalDC} from './publishedWeaponSpecialization';
 import {brawlingFocusCritical} from '../combat/monkFeatRules';
 import {ownsPeerless} from '../imports/exemplarEpithet';
 import { blessedArmamentCritical } from '../progression/champion';
@@ -13,6 +14,7 @@ import { evaluateCheckDegree,checkedDie,type DieRoller } from '../resolution/che
 
 export function criticalSpecializationActive(actor:Combatant,weapon:WeaponAttack,target?:Combatant,offGuard?:boolean){
  if(ancestryStrikeSuppressesSpecialization(actor,weapon))return false;
+ if(publishedMonsterCriticalDC(actor,weapon)!==undefined)return true;
  if(brawlingFocusCritical(actor,weapon)||blessedArmamentCritical(actor,weapon.id)||ownsPeerless(actor)||archetypeWeaponCritical(actor,weapon)||fixedAncestryWeaponCritical(actor,weapon))return true;
  if(actor.criticalSpecializationFromClass)return classCriticalEligibility(actor,weapon,target,offGuard)===true;
  // Old saves lack the acquisition projection; preserve their historical behavior.
@@ -26,7 +28,7 @@ export function criticalSpecializationSupported(actor:Combatant,weapon:WeaponAtt
  if(actor.criticalSpecializationFromClass&&!brawlingFocusCritical(actor,weapon)&&!ownsPeerless(actor)&&!blessedArmamentCritical(actor,weapon.id)&&!archetypeWeaponCritical(actor,weapon)&&!fixedAncestryWeaponCritical(actor,weapon)&&classCriticalEligibility(actor,weapon,target,offGuard)===undefined)return false;
  if(!criticalSpecializationActive(actor,weapon,target,offGuard))return true;
  const spec=getCritSpecDescription(weapon.group);
- return !!spec.label&&!spec.needsAdjacentSurface&&(!spec.saveType||Number.isSafeInteger(actor.classDC));
+ return !!spec.label&&!spec.needsAdjacentSurface&&(!spec.saveType||Number.isSafeInteger(publishedMonsterCriticalDC(actor,weapon)??actor.classDC));
 }
 /** A source that adds the weapon's critical specialization regardless of the
  * actor's own access (Hand of the Apprentice) still needs a supported effect. */
@@ -42,7 +44,7 @@ export function planCriticalSpecialization(actor:Combatant,target:Combatant,weap
  const spec=getCritSpecDescription(weapon.group);
  let save:{type:'fortitude'|'reflex';natural:number;total:number;dc:number;degree:ReturnType<typeof evaluateCheckDegree>}|undefined;
  if(spec.saveType){
-   const natural=checkedDie(roll,20),total=natural+getEffectiveSave(target,spec.saveType),dc=actor.classDC!;
+   const natural=checkedDie(roll,20),total=natural+getEffectiveSave(target,spec.saveType),dc=(publishedMonsterCriticalDC(actor,weapon)??actor.classDC)!;
    save={type:spec.saveType,natural,total,dc,degree:evaluateCheckDegree(natural,total,dc)};
  }
  if(spec.condition&&(!save||save.degree==='failure'||save.degree==='criticalFailure')){

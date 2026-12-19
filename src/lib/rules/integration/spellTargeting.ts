@@ -1,9 +1,10 @@
+import {containedById,type ContainmentCarrier} from '../effects/internalContainment';
 import type {Combatant,CombatEncounterData,GridTile,SpellEntry} from '../../../types/pf2e';
 import {getBurstCells,getConeCells,getLineCells,getEmanationCells,getTileElevationFt,occupiedSquareKeys} from '../../combatEngine';
 
 import {creatureDistanceFt,footprintFits,footprintWidth} from '../combat/gridGeometry';
 import {checkCreatureLine} from '../combat/visibility';
-type Point={x:number;y:number;zFt?:number;size?:string;spaceSquares?:number};
+type Point={x:number;y:number;zFt?:number;size?:string;spaceSquares?:number}&ContainmentCarrier;
 type Shape='burst'|'cone'|'line'|'emanation';
 type GeometrySpell=Pick<SpellEntry,'targetType'|'rangeFt'|'areaRadiusFt'>;
 export interface SpellArea {shape:Shape;sizeFt:number;origin:Point;aim:Point;cells:Set<string>}
@@ -30,7 +31,7 @@ export function validateSpellPoint(caster:Point,point:Point,rangeFt:number,encou
  * Creatures are hit if any square of their space is in the area. No 3D volumes. */
 export function resolveSpellArea(spell:GeometrySpell,caster:Point,aim:Point|undefined,rangeFt:number,encounter:CombatEncounterData,tileMap:Map<string,GridTile>,includeEmanationOrigin=false):SpellArea|undefined{
  const shape=spellAreaShape(spell);
- if(!shape||!inBounds(caster,encounter))return;
+ if(!shape||!inBounds(caster,encounter)||containedById(caster))return;
  const sizeFt=shape==='burst'?spell.areaRadiusFt??15:shape==='cone'?spell.areaRadiusFt??rangeFt:rangeFt;
  if(!Number.isFinite(sizeFt)||sizeFt<=0)return;
  if(shape==='emanation')return {shape,sizeFt,origin:caster,aim:caster,cells:getEmanationCells(caster.x,caster.y,sizeFt,encounter,tileMap,includeEmanationOrigin,caster.size,caster.spaceSquares)};

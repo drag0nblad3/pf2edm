@@ -1,3 +1,8 @@
+import {looseItemGeometry} from '../lib/rules/integration/basicCombatActions';
+import {chooseInnateAuraAction} from '../lib/rules/integration/reviewedInnateAuraAI';
+import {executeReviewedPaidAuraCast} from '../lib/rules/integration/reviewedAuraCast';
+import {executeReviewedAuraLifecycle} from '../lib/rules/integration/reviewedAuraTransactions';
+import {nativeSaveAbilityIndices} from '../lib/rules/integration/publishedMonsterSaveAbilities';
 import {immediateNativeFollowupHit} from '../lib/rules/integration/basicCombatActions';
 import {cavalryMount} from '../lib/rules/combat/enemyCavalry';
 import {conditionInteractChoices,conditionInteractRequest} from '../lib/rules/integration/conditionInteractRecovery';
@@ -10,7 +15,7 @@ import {enemyRegripWeapon} from '../lib/rules/integration/enemyEquipmentRecovery
 import {settleCombatConditionGrants,applyCombatConditionGrants} from '../lib/rules/integration/combatConditionGrants';
 import {reconcileReachBoundConditions} from '../lib/rules/combat/conditionState';
 import {heldImplementBonus} from '../lib/rules/integration/thaumaturge';
-import {escapeChoices,settleEscapeConditions} from '../lib/rules/integration/conditionRecoveryActions';
+import {escapeChoices,settleEscapeState} from '../lib/rules/integration/conditionRecoveryActions';
 import { meleeReachFt } from '../lib/rules/combat/sizeEffects';
 import { type HeroCheckTask } from '../lib/rules/integration/boardCheckActions';
 import { applyLegacyMovementPlacement, settleRadialForcedMovement } from '../lib/rules/combat/legacyBoardMovement';
@@ -78,11 +83,14 @@ import {planMonsterSpellTargets} from '../lib/rules/integration/monsterSpellTarg
 import {
   vfxColorForDamageType,
 } from './CombatVfxLayer';
+import { enemyAIProfile } from '../lib/rules/combat/enemyCognition';
+import { refreshEnemyCommandState } from '../lib/rules/combat/enemyBattleMemory';
+import { selectEnemyCombatBark, selectLeaderDownBark } from '../lib/rules/combat/enemyCombatBarks';
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
-type Ports = Pick<TacticalBoardViewContext,"combatantSnapshot"|"encounter"|"restored"|"storedCombatants"|"tileMap"|"setCombatants"|"pilotSequence"|"pilotBusyRef"|"resolverPending"|"combatants"|"round"|"moveMode"|"lightSources"|"darknessZones"|"focusActionAndReturn"|"enemyStepDelayRef"|"pendingReaction"|"pendingHeroReroll"|"setShowAdjudicate"|"setAdjNote"|"battleOutcome"|"checkpointBlocked"|"activeCombatant"|"pushLog"|"canStand"|"stand"|"boardStrikeGeometry"|"dispatchBoardTransaction"|"dispatchGroundMove"|"spawnFloat"|"spawnVfx"|"spawnSaveOverlay"|"spawnImmunityOverlay"|"showResultBanner"|"triggerUnitSlide"|"applyDamageToCombatant"|"healCombatant"|"spendActions"|"triggerReactiveStrikes"|"runCounterSaveBatch"|"executeStrike"|"retch"|"handleEndTurn">&{tryNativeMonsterAbility:()=>boolean};
+type Ports = Pick<TacticalBoardViewContext,"reviewedAuras"|"setReviewedAuras"|"setCombatantSnapshot"|"combatantSnapshot"|"encounter"|"restored"|"storedCombatants"|"tileMap"|"setCombatants"|"pilotSequence"|"pilotBusyRef"|"resolverPending"|"combatants"|"round"|"moveMode"|"lightSources"|"darknessZones"|"focusActionAndReturn"|"enemyStepDelayRef"|"pendingReaction"|"pendingHeroReroll"|"setShowAdjudicate"|"setAdjNote"|"battleOutcome"|"checkpointBlocked"|"activeCombatant"|"pushLog"|"canStand"|"stand"|"boardStrikeGeometry"|"dispatchBoardTransaction"|"dispatchGroundMove"|"spawnFloat"|"spawnVfx"|"spawnSaveOverlay"|"spawnImmunityOverlay"|"showResultBanner"|"triggerUnitSlide"|"applyDamageToCombatant"|"healCombatant"|"spendActions"|"triggerReactiveStrikes"|"runCounterSaveBatch"|"executeStrike"|"retch"|"handleEndTurn"|"enemyBattleMemoryRef"|"setEnemyBattleMemory"|"emitEnemyBark">&{tryNativeMonsterAbility:()=>boolean};
 export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
-  const { combatantSnapshot, encounter, restored, storedCombatants, tileMap, setCombatants, pilotSequence, pilotBusyRef, resolverPending, combatants, round, moveMode, lightSources, darknessZones, focusActionAndReturn, enemyStepDelayRef, pendingReaction, pendingHeroReroll, setShowAdjudicate, setAdjNote, battleOutcome, checkpointBlocked, activeCombatant, pushLog, canStand, stand, boardStrikeGeometry, dispatchBoardTransaction, dispatchGroundMove, spawnFloat, spawnVfx, spawnSaveOverlay, spawnImmunityOverlay, showResultBanner, triggerUnitSlide, applyDamageToCombatant, healCombatant, spendActions, triggerReactiveStrikes, runCounterSaveBatch, executeStrike, retch, handleEndTurn } = ports;
+  const { combatantSnapshot, encounter, restored, storedCombatants, tileMap, setCombatants, pilotSequence, pilotBusyRef, resolverPending, combatants, round, moveMode, lightSources, darknessZones, focusActionAndReturn, enemyStepDelayRef, pendingReaction, pendingHeroReroll, setShowAdjudicate, setAdjNote, battleOutcome, checkpointBlocked, activeCombatant, pushLog, canStand, stand, boardStrikeGeometry, dispatchBoardTransaction, dispatchGroundMove, spawnFloat, spawnVfx, spawnSaveOverlay, spawnImmunityOverlay, showResultBanner, triggerUnitSlide, applyDamageToCombatant, healCombatant, spendActions, triggerReactiveStrikes, runCounterSaveBatch, executeStrike, retch, handleEndTurn, enemyBattleMemoryRef, setEnemyBattleMemory, emitEnemyBark } = ports;
     if (checkpointBlocked || battleOutcome !== 'active' || pendingReaction || pendingHeroReroll || resolverPending || pilotBusyRef.current) return;
     if (!activeCombatant || activeCombatant.side !== 'enemy' || activeCombatant.defeated) return;
 
@@ -102,16 +110,71 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
     if(activeCombatant.conditions.some(c=>c.name==='Sickened'&&c.spellDC)&&retch(activeCombatant))return;
     const wipe=conditionInteractChoices(activeCombatant).find(c=>c.name==='Lodged Projectile'&&c.lodgedProjectile!.remainingInteracts<=activeCombatant.actionsRemaining)??conditionInteractChoices(activeCombatant).find(c=>c.name==='Blinded')??conditionInteractChoices(activeCombatant).find(c=>c.name!=='Lodged Projectile'&&(c.durationRounds===undefined||c.durationRounds>1));
     if(wipe&&dispatchBoardTransaction(conditionInteractRequest('board:enemy-wipe:'+(++pilotSequence.current),activeCombatant.id,wipe.applicationId!),freeGeometry))return;
+    if(ports.reviewedAuras&&!freeGeometry.strike?.regeneration){
+      const value={snapshot:combatantSnapshot,authority:ports.reviewedAuras};
+      try{
+        const choice=chooseInnateAuraAction(activeCombatant,value,freeGeometry);
+        if(choice){
+          const id='board:enemy-aura:'+(pilotSequence.current+1),random={next:Math.random};
+          const result=choice.kind==='cast'?executeReviewedPaidAuraCast(value,combatantSnapshot.revision,id,choice.selection,choice.review,freeGeometry,random,choice.counteractGroupId):executeReviewedAuraLifecycle(value,combatantSnapshot.revision,id,activeCombatant.id,choice.groupId,'sustain',freeGeometry,random);
+          if(result.status==='completed'||result.status==='disrupted'){
+            ++pilotSequence.current;
+            ports.setReviewedAuras(result.value.authority);
+            ports.setCombatantSnapshot(result.value.snapshot);
+            const label=choice.kind==='cast'?choice.review.spell.name:(value.authority.applications.find(a=>a.application.groupId===choice.groupId)?.application.definition.occurrence.source.name??'aura');
+            pushLog({actorName:activeCombatant.name,side:'enemy',action:choice.kind==='cast'?'Cast '+label:'Sustain '+label,detail:result.status==='disrupted'?'Casting disrupted.':choice.kind==='cast'&&choice.counteractGroupId?(result.value.authority.groups.some(g=>g.id===choice.counteractGroupId)?'Counteract failed.':'Opposing aura counteracted.'):'Aura updated; eligible enemies resolve their saves.'});
+            return;
+          }
+        }
+      }catch{/* Invalid authority cannot activate a reviewed aura. Ordinary AI may still act. */}
+    }
     if(ports.tryNativeMonsterAbility())return;
-    const enemyGeometry=enemyPickupGeometry(combatantSnapshot,activeCombatant,boardStrikeGeometry());
-    const decision = decideEnemyAction(activeCombatant, combatants, encounter, tileMap,round,lightSources,darknessZones,{...enemyGeometry,strike:enemyGeometry.strike&&{...enemyGeometry.strike,immediateFollowupHit:immediateNativeFollowupHit(combatantSnapshot)}});
+    const baseEnemyGeometry=boardStrikeGeometry();
+    const enemyGeometry=enemyPickupGeometry(combatantSnapshot,activeCombatant,baseEnemyGeometry.encounter.unattendedItems?.length?looseItemGeometry(combatantSnapshot,baseEnemyGeometry):baseEnemyGeometry);
+    const refreshedMemory = refreshEnemyCommandState(enemyBattleMemoryRef.current, combatants, round);
+    if (refreshedMemory !== enemyBattleMemoryRef.current) {
+      enemyBattleMemoryRef.current = refreshedMemory;
+      setEnemyBattleMemory(refreshedMemory);
+    }
+    const decision = decideEnemyAction(activeCombatant, combatants, enemyGeometry.encounter, tileMap,round,lightSources,darknessZones,{...enemyGeometry,nativeSaveAbilityIndices:enemyGeometry.strike?nativeSaveAbilityIndices(activeCombatant,enemyGeometry.strike):[],strike:enemyGeometry.strike&&{...enemyGeometry.strike,immediateFollowupHit:immediateNativeFollowupHit(combatantSnapshot)}},Math.random,enemyBattleMemoryRef.current);
+    const activeProfile = enemyAIProfile(activeCombatant, encounter.enemyDifficulty);
+    const leaderDownBark = selectLeaderDownBark({
+      speaker: activeCombatant,
+      profile: activeProfile,
+      combatants,
+      tileMap,
+      memory: enemyBattleMemoryRef.current,
+      round,
+    });
+    if (leaderDownBark) {
+      enemyBattleMemoryRef.current = leaderDownBark.updatedMemory;
+      setEnemyBattleMemory(leaderDownBark.updatedMemory);
+      emitEnemyBark(leaderDownBark.bubble);
+      pushLog(leaderDownBark.logEntry);
+    } else if (decision.type !== 'end' && decision.tacticalInsight) {
+      const bark = selectEnemyCombatBark({
+        speaker: activeCombatant,
+        profile: activeProfile,
+        insight: decision.tacticalInsight,
+        combatants,
+        tileMap,
+        memory: enemyBattleMemoryRef.current,
+        round,
+      });
+      if (bark) {
+        enemyBattleMemoryRef.current = bark.updatedMemory;
+        setEnemyBattleMemory(bark.updatedMemory);
+        emitEnemyBark(bark.bubble);
+        pushLog(bark.logEntry);
+      }
+    }
     const dispatchDecision=(label:string,geometry=boardStrikeGeometry())=>{
       const request=nativeEnemyDecisionRequest('board:'+label+':'+(++pilotSequence.current),activeCombatant,decision);
       return !!request&&dispatchBoardTransaction(request,geometry);
     };
     const strict=!!boardStrikeGeometry().strike?.regeneration?.grants.length;
-     if(decision.type==='scamper'||decision.type==='radial-followup'||decision.type==='strike-series'||decision.type==='jet'||decision.type==='steal-shadow'||decision.type==='wriggling-rush'){if(!dispatchDecision(decision.type))handleEndTurn();return;}
-    if(strict&&!['end','stand','move','fly','strike','parry','heft-crate','moray-jaws','wolf-worry','blood-drain','blood-nourishment','mist-constrict','monster-grab','improved-grab','followup','feed','swig','pike','go-dark','clockwork-defense','poison-tooth','swim-together','animal-shield','drench','pack-seek','astral-pounce','astral-blink','draw-bottle','reload','command','stow','draw','retch','escape','regrip','pickup'].includes(decision.type)){handleEndTurn();return;}
+     if(decision.type==='burrow'||decision.type==='innate-self-size'||decision.type==='authored-charge'||decision.type==='hide'||decision.type==='scamper'||decision.type==='radial-followup'||decision.type==='strike-series'||decision.type==='jet'||decision.type==='steal-shadow'||decision.type==='wriggling-rush'){if(!dispatchDecision(decision.type))handleEndTurn();return;}
+    if(strict&&!['end','stand','move','fly','strike','parry','raise-shield','third-action','heft-crate','moray-jaws','wolf-worry','blood-drain','blood-nourishment','mist-constrict','swallow-whole','monster-grab','improved-grab','followup','feed','swig','pike','go-dark','clockwork-defense','poison-tooth','swim-together','animal-shield','drench','pack-seek','astral-pounce','astral-blink','innate-teleport','draw-bottle','reload','command','stow','draw','retch','escape','regrip','pickup'].includes(decision.type)){handleEndTurn();return;}
     if(decision.type==='retch'||decision.type==='pickup'){if(!dispatchDecision(decision.type))handleEndTurn();return;}
     if (decision.type === 'end') {
       handleEndTurn();
@@ -123,6 +186,8 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
       return;
     }
     if(decision.type==='parry'){if(!dispatchDecision('parry'))handleEndTurn();return;}
+    if(decision.type==='raise-shield'){if(!dispatchDecision('raise-shield'))handleEndTurn();return;}
+    if(decision.type==='third-action'){if(!dispatchDecision(decision.thirdAction?.kind??'third-action'))handleEndTurn();return;}
     if(decision.type==='regrip'){
       if(enemyRegripWeapon(activeCombatant)){if(!dispatchDecision('regrip'))handleEndTurn();return;}
       if(strict){handleEndTurn();return;}
@@ -145,7 +210,7 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
       spendActions(activeCombatant.id,1,1);
       const nat=rollD20(),total=nat+bestMod,deg=evaluateDegreeOfSuccess(nat,total,escapeDc),freed=deg==='success'||deg==='criticalSuccess';
       playSfx(freed?'hit':'miss');
-      setCombatants(prev=>reconcileReachBoundConditions(prev.map(c=>c.id===activeCombatant.id?settleEscapeConditions(c,choice.condition,deg):c)));
+      setCombatants(prev=>reconcileReachBoundConditions(settleEscapeState(prev,activeCombatant.id,choice.condition,deg,{encounter,tileMap})));
       spawnFloat(activeCombatant.x,activeCombatant.y,freed?'ESCAPED':'STILL HELD',freed?'condition':'miss');
       pushLog({actorName:activeCombatant.name,side:'enemy',action:'Escape (1◆)',detail:`Rolled ${total} vs Athletics DC ${escapeDc} → ${degreeLabel(deg)}.`,degree:deg});return;
     }
@@ -169,7 +234,7 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
     }
     if (decision.type === 'move' && decision.destX !== undefined && decision.destY !== undefined) {
       if(dispatchGroundMove(cavalryMount(activeCombatant,combatants)??activeCombatant,decision.moveMode??'stride',decision.destX,decision.destY))return;
-      if(decision.moveMode==='swim'){handleEndTurn();return;}
+      if(decision.moveMode==='swim'||decision.moveMode==='sneak'){handleEndTurn();return;}
       const route=computeReachableCells(activeCombatant,encounter,tileMap,combatants,decision.moveMode??'stride').get(tileKey(decision.destX,decision.destY));
       if(!route){handleEndTurn();return;}
       const nz = getTileElevationFt(decision.destX, decision.destY, tileMap);
@@ -191,7 +256,9 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
       );
       enemyStepDelayRef.current = slideMs + 260;
       spendActions(activeCombatant.id, 1);
-      triggerReactiveStrikes(activeCombatant, activeCombatant, 'movement','departure');
+      if (decision.moveMode !== 'step') {
+        triggerReactiveStrikes(activeCombatant, activeCombatant, 'movement','departure');
+      }
       setCombatants((prev) => {
         const moved = applyLegacyMovementPlacement(prev,activeCombatant,decision.destX!,decision.destY!,nz,route.path);
         if (movedDistFt <= 0) return moved;
@@ -204,7 +271,7 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
       pushLog({
         actorName: activeCombatant.name,
         side: 'enemy',
-        action: decision.moveMode==='crawl'?'Crawl':'Stride',
+        action: decision.moveMode==='step'?'Step':decision.moveMode==='crawl'?'Crawl':'Stride',
         detail: `Moved ${movedDistFt} ft to (${decision.destX}, ${decision.destY}) at ${nz >= 0 ? `+${nz}` : nz} ft.`,
       });
       return;
@@ -227,6 +294,7 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
     if(decision.type==='improved-grab'&&decision.targetId){
       if(!dispatchDecision('improved-grab'))handleEndTurn();return;
     }
+    if(decision.type==='swallow-whole'&&decision.targetId){if(!dispatchDecision('swallow-whole'))handleEndTurn();return;}
     if(decision.type==='monster-grab'&&decision.targetId){
       if(!dispatchDecision('monster-grab'))handleEndTurn();return;
     }
@@ -273,8 +341,8 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
     if(decision.type==='astral-pounce'&&decision.pounce){
       if(!dispatchDecision('astral-pounce'))handleEndTurn();return;
     }
-    if(decision.type==='astral-blink'&&decision.destX!==undefined&&decision.destY!==undefined){
-      if(!dispatchDecision('astral-blink'))handleEndTurn();return;
+    if((decision.type==='astral-blink'||decision.type==='innate-teleport')&&decision.destX!==undefined&&decision.destY!==undefined){
+      if(!dispatchDecision(decision.type))handleEndTurn();return;
     }
     if(decision.type==='heft-crate'&&decision.crateThrow){
       if(!dispatchDecision('heft-crate'))handleEndTurn();return;
@@ -313,6 +381,7 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
     if (decision.type === 'ability' && decision.abilityIndex !== undefined) {
       const ab = activeCombatant.abilities?.[decision.abilityIndex];
       if (ab) {
+        if(ab.type==='spell'&&ab.spell?.isInnate&&!ab.spell.isCantrip&&ab.spell.publishedSpellSourceId){handleEndTurn();return;}
         const cost = typeof ab.actions === 'number' ? ab.actions : 2;
         const monsterSpellPlan=ab.type==='spell'&&ab.spell?planMonsterSpellTargets(activeCombatant,ab.spell,combatants,encounter,tileMap):undefined;
         if(ab.type==='spell'&&ab.spell&&!monsterSpellPlan){handleEndTurn();return;}

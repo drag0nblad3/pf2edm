@@ -1,3 +1,4 @@
+import {undergroundFastHealing} from './burrowMovement';
 import {timedConsumableRecurringGrants} from './timedConsumableEffects';
 import data from '../../../data/compendium/condition-recurring-healing.json';
 import type {Combatant} from '../../../types/pf2e';
@@ -41,6 +42,8 @@ export function projectConditionRecurringHealing(state:readonly Combatant[],star
  const grants:RecurringHealingGrant[]=[];
  for(const actor of state){
   if(actor.defeated||!starting.has(actor.id))continue;
+  const underground=actor.burrowDepthFt===5&&undergroundFastHealing(actor);
+  if(underground&&phase==='before-duration'&&(familyId===undefined||familyId==='fast-healing'))grants.push({recipientId:actor.id,sourceId:actor.monsterSaveRoot!.parentId,familyId:'fast-healing',amount:underground});
   if(phase==='after-duration'&&(familyId===undefined||familyId==='fast-healing'))for(const g of timedConsumableRecurringGrants(actor.conditions,'fastHealing'))
    grants.push({recipientId:actor.id,sourceId:g.condition.sourceId!,familyId:'fast-healing',amount:g.amount});
   for(const c of actor.conditions){

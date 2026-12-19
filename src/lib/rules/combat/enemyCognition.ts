@@ -108,6 +108,8 @@ export interface TargetFactors {
   attackedThisTurn: boolean;
   /** A reviewed ability (such as Pack Attack) adds damage against this target. */
   abilityBonus?: boolean;
+  /** Optional public-info tactical bonus from enemyTacticalAppraisal. */
+  tacticalBonus?: number;
 }
 
 /** Target score from public tactical facts only. Never HP, AC or saves. */
@@ -117,7 +119,8 @@ export function scoreEnemyTarget(profile: EnemyAIProfile, f: TargetFactors): num
     + (f.flanked ? 5 * profile.tactics : 0)
     + (f.abilityBonus ? 4 + 4 * profile.tactics : 0)
     - profile.coordination * Math.min(3, f.alliesNear) * 2
-    - f.flatCheckDC * 0.35;
+    - f.flatCheckDC * 0.35
+    + (f.tacticalBonus ?? 0);
 }
 
 /** Movement bonus for a square that sets up a flank, scaled by tactics (35 at full). */
@@ -127,7 +130,7 @@ export function flankSeekingBonus(profile: EnemyAIProfile): number {
 
 /** Score reachable squares using public tactical facts and retain the existing
  * minimum improvement threshold. Locomotion mode remains the caller's choice. */
-export function chooseEnemyMovementDestination(enemy:Combatant,nearestPc:Combatant,allCombatants:Combatant[],tileMap:Map<string,GridTile>,reachable:ReadonlyMap<string,unknown>,meleeWeapon:WeaponAttack|undefined,rangedWeapon:WeaponAttack|undefined,preferredSpacingFt:number,distToNearest:number,profile:EnemyAIProfile):{x:number;y:number}|undefined{
+export function chooseEnemyMovementDestination(enemy:Combatant,nearestPc:Combatant,allCombatants:Combatant[],tileMap:Map<string,GridTile>,reachable:ReadonlyMap<string,unknown>,meleeWeapon:WeaponAttack|undefined,rangedWeapon:WeaponAttack|undefined,preferredSpacingFt:number,distToNearest:number,profile:EnemyAIProfile,destinationEvaluator?:(cx:number,cy:number,cz:number)=>number):{x:number;y:number}|undefined{
   if (reachable.size > 0) {
     let bestCell: { x: number; y: number; score: number } | null = null;
     const reach = meleeReachFt(enemy,meleeWeapon);
@@ -153,6 +156,10 @@ export function chooseEnemyMovementDestination(enemy:Combatant,nearestPc:Combata
         }
       }
 
+      if (destinationEvaluator) {
+        score += destinationEvaluator(cx, cy, cz);
+      }
+
       if (!bestCell || score > bestCell.score) {
         bestCell = { x: cx, y: cy, score };
       }
@@ -160,10 +167,11 @@ export function chooseEnemyMovementDestination(enemy:Combatant,nearestPc:Combata
 
     if (bestCell) {
       const currentHasLos = !checkCreatureLine(enemy,nearestPc,tileMap).blocked;
-      const currentScore =
+      const currentBase =
         enemy.tactics === 'ranged_skirmisher' && rangedWeapon
           ? (currentHasLos ? 40 : -30) + enemy.zFt * 2 - Math.abs(distToNearest - preferredSpacingFt)
           : -distToNearest + (!swarm&&withinCreatureReach(enemy,nearestPc,reach) ? 50 : 0);
+      const currentScore = currentBase + (destinationEvaluator ? destinationEvaluator(enemy.x, enemy.y, enemy.zFt) : 0);
       if (bestCell.score > currentScore + 2) {
         return {x:bestCell.x,y:bestCell.y};
       }
