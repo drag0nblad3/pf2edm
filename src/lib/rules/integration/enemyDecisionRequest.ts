@@ -134,7 +134,7 @@ export function nativeEnemyDecisionRequest(id:string,actor:Combatant,d:EnemyDeci
    const w=actor.weapons.find(w=>w.id===actor.lastStrikeHit?.weaponId);
    return t&&d.followup==='knockdown'&&w&&reviewedWolfJaws(actor,w)?wolfKnockdownRequest(id,actor.id,t):undefined;
   }
-  case 'swig':return dockhandSwigRequest(id,actor.id);
+  case 'swig':return dockhandSwigRequest(id,actor.id,d.groundItemId);
   case 'draw-bottle':return dockhandBottleDrawRequest(id,actor.id);
   case 'strike-series':return d.strikeSeries?publishedStrikeSeriesRequest(id,actor.id,d.strikeSeries):undefined;
   case 'radial-followup':return t&&d.radialDirection?radialFollowupRequest(id,actor.id,t,d.radialDirection):undefined;
