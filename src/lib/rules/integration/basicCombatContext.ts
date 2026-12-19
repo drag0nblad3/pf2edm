@@ -225,6 +225,7 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
        facts['trait.inEncounter']=true;
      }
      if(equipmentActionIds.some(id=>id===d.id)){
+      if(r.choices?.kind==='ground-item'&&typeof r.choices.groundItemId==='string'){facts['equipment.kind']='ground-item';facts['equipment.groundItemId']=r.choices.groundItemId;}
       if(r.choices?.kind==='item'&&typeof r.choices.itemId==='string'){facts['equipment.kind']='item';facts['equipment.itemId']=r.choices.itemId;}
        if(r.choices?.kind==='shield')facts['equipment.kind']='shield';
       if(r.choices?.kind==='implement')facts['equipment.kind']='implement';

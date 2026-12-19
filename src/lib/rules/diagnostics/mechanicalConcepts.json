@@ -2089,6 +2089,20 @@
     "testCandidate": "tests/additional-class-construction.test.ts"
   },
   {
+    "id": "equipment.unattended-item-transfer",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/unattendedItems.ts",
+      "symbol": "planLooseItem"
+    },
+    "testCandidate": "tests/rules-atomic-strike.sequential-and-equipment-actions.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/equipmentActionPlan.ts: shared equipment action pickup and release",
+      "src/lib/rules/integration/encounterCheckpoint.ts: receipt-derived item ownership",
+      "src/components/StrikeEquipmentControls.tsx: player access to reachable loose items"
+    ]
+  },
+  {
     "id": "resource.daily-owned-pools",
     "stage": "implemented",
     "implementation": {

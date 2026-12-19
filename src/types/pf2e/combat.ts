@@ -588,6 +588,8 @@ export interface CombatEncounterData {
   darknessZones?: DarknessZone[];
   backgroundMapUrl?: string;
   terrainTiles: GridTile[];
+  /** Individually placed ordinary objects, scoped to this encounter. */
+  unattendedItems?: import('../../lib/rules/integration/unattendedItems').UnattendedItemPlacement[];
   pcSpawns: Array<{ x: number; y: number }>;
   enemies: EnemyStatblock[];
   lootDrops?: Array<{ name: string; gpValue: number; description: string; equipmentSourceId?: string }>;

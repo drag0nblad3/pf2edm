@@ -1,3 +1,5 @@
+import {decodeEncounterCheckpoint} from '../src/lib/rules/integration/encounterCheckpoint';
+import {PICKUP_ITEM,RELEASE_ITEM,projectUnattendedItems,validateUnattendedItemHistory} from '../src/lib/rules/integration/unattendedItems';
 import { suddenChargeRequest } from '../src/lib/rules/integration/basicCombatActions';
 import {planGroundMovement,projectGroundMove} from '../src/lib/rules/integration/groundMovement';
 import { planSuddenCharge, suddenChargeStrikeChoices } from '../src/lib/rules/integration/suddenCharge';
@@ -287,3 +289,49 @@ assert.ok(inheritedFlurry.route.route==='resolver'&&inheritedFlurry.route.result
 assert.equal(inheritedFlurry.snapshot.state[0].actionsRemaining,2);
 assert.equal(inheritedFlurry.snapshot.state[0].attacksThisTurn,2);
 console.log('Class-granted Flurry executes without a duplicate imported feat.');
+
+// Generic loose items use the same Interact resolver, hands and reaction path
+// as ordinary equipment. Neither the actor nor the item type owns a pickup rule.
+{
+ const encounter={...equipmentGeometry.encounter,id:'loose-item-fixture',enemies:[],terrainTiles:[],unattendedItems:[
+  {id:'bottle',name:'Bottle of alcohol',hands:1 as const,x:0,y:0,zFt:0},
+  {id:'box',name:'Heavy box',hands:2 as const,x:0,y:1,zFt:0}
+ ]};
+ const g={...equipmentGeometry,encounter,strike:{...equipmentGeometry.strike,encounter}};
+ const holder={...drawingHero,carriedItems:[],heldItemHands:{}};
+ const other={...enemy,heldWeaponHands:{},freeHands:2,shieldHeld:false,reactionAvailable:false};
+ const state=initialCombatantSnapshot([holder,other]);
+ const select=(id:string)=>({kind:'ground-item' as const,groundItemId:id});
+ const pick=equipmentRequest('pickup-loose','hero',PICKUP_ITEM,select('bottle'));
+ const result=dispatchCombatAction(state,pick,0,g,new SeededRandom(15)).snapshot;
+ assert.equal(result.receipts[0]?.status,'completed');
+ assert.equal(result.state[0].actionsRemaining,2);
+ assert.equal(result.state[0].heldItemHands?.['battlefield-item:bottle'],1);
+ assert.equal(result.state[0].freeHands,1);
+ assert.equal(projectUnattendedItems(result,encounter)[0].holderId,'hero');
+ assert.equal(projectUnattendedItems(result,encounter)[0].cell,null);
+ const box=equipmentRequest('pickup-heavy','hero',PICKUP_ITEM,select('box'));
+ assert.equal(dispatchCombatAction(result,box,result.revision,g,new SeededRandom(1)).snapshot.revision,result.revision);
+ const enemyGeo={...g,strike:{...g.strike,turnOwnerId:'enemy'}};
+ const duplicate=equipmentRequest('duplicate','enemy',PICKUP_ITEM,select('bottle'));
+ assert.equal(dispatchCombatAction(result,duplicate,result.revision,enemyGeo,new SeededRandom(1)).snapshot.revision,result.revision);
+ const release=equipmentRequest('release-loose','hero',RELEASE_ITEM,select('bottle'));
+ const released=dispatchCombatAction(result,release,result.revision,g,new SeededRandom(1)).snapshot;
+ assert.equal(released.receipts.at(-1)?.request.id,'release-loose');
+ assert.equal(released.receipts.at(-1)?.status,'completed');
+ assert.equal(released.state[0].actionsRemaining,2);
+ assert.equal(released.state[0].freeHands,2,JSON.stringify({held:released.state[0].heldItemHands,carried:released.state[0].carriedItems,weapon:released.state[0].heldWeaponHands,changes:released.receipts.at(-1)?.changes}));
+ assert.deepEqual(projectUnattendedItems(released,encounter)[0].cell,{x:0,y:0,zFt:0});
+ const taken=dispatchCombatAction(released,duplicate,released.revision,enemyGeo,new SeededRandom(1)).snapshot;
+ assert.equal(taken.receipts.at(-1)?.status,'completed');
+ assert.equal(taken.state[1].heldItemHands?.['battlefield-item:bottle'],1);
+ assert.equal(projectUnattendedItems(taken,encounter)[0].holderId,'enemy');
+ validateUnattendedItemHistory(JSON.parse(JSON.stringify(taken)),encounter);
+ const checkpoint={version:1,identity:'unattended-fixture',snapshot:taken,ownerId:'enemy',round:1,sequence:3,presentedReceipts:0,lightSources:[],darknessZones:[],logs:[],consumablesUsedByPc:{},adjudicationNotes:[],outcome:'active'};
+ const decoded=decodeEncounterCheckpoint(JSON.stringify(checkpoint),'unattended-fixture',undefined,undefined,undefined,undefined,undefined,undefined,encounter);
+ assert.deepEqual(projectUnattendedItems(decoded.snapshot,encounter),projectUnattendedItems(taken,encounter));
+ const forged=structuredClone(taken);
+ delete forged.state[1].heldItemHands!['battlefield-item:bottle'];
+ assert.throws(()=>validateUnattendedItemHistory(forged,encounter),/holder differs/);
+ console.log('Unattended item: paid common pickup, hand capacity, free release, cross-owner recovery and receipt restoration passed.');
+}

@@ -1,3 +1,4 @@
+import {PICKUP_ITEM,RELEASE_ITEM,looseItemGeometry} from '../lib/rules/integration/unattendedItems';
 import {containedById} from '../lib/rules/effects/internalContainment';
 import {projectLinkedCombatantEncounter} from '../lib/rules/integration/linkedCombatants';
 import type {GustingChoice} from '../lib/rules/integration/directGustingSpell';
@@ -648,7 +649,8 @@ function useTacticalBoardController({
    * Spellstrike, Elemental Blast, Exploit Vulnerability, Devise a Stratagem, Reach Spell, Custom Resolved!)
    */
   const dispatchEquipment=(actor:Combatant,id:EquipmentActionId,selection:EquipmentSelection)=>{
-    const geometry=boardStrikeGeometry();
+    const base=boardStrikeGeometry();
+    const geometry=id===PICKUP_ITEM||id===RELEASE_ITEM?looseItemGeometry(combatantSnapshot,base):base;
     const plan=planEquipmentAction(combatantSnapshot.state,actor.id,id,selection,geometry);
     if(plan.route==='legacy')return false;
     if(plan.route==='rejected'){pushLog({actorName:actor.name,side:actor.side,action:'Equipment unavailable',detail:plan.reason});return true;}
