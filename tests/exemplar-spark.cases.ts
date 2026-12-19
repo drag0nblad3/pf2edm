@@ -285,6 +285,8 @@ import {feintAttackOffGuard,consumeFeintAttackEffects} from '../src/lib/rules/in
  assert.equal(feintAttackOffGuard(result.state[1],consumeFeintAttackEffects(result.state[0],target.id,true),true),false);
  assert.equal(dispatchCombatAction(initialCombatantSnapshot([owner,{...target,x:4}]),request,0,geometry,{next:()=>0.5}).snapshot.revision,0);
  assert.equal(dispatchCombatAction(initialCombatantSnapshot([owner,{...target,immunities:['mental']}]),request,0,geometry,{next:()=>0.5}).snapshot.revision,0);
+ assert.equal(exemplarEpithetTargets([owner,{...target,immunities:['swarm-mind']}],owner,strike,'feint').length,0);
+ assert.equal(dispatchCombatAction(initialCombatantSnapshot([owner,{...target,immunities:['swarm-mind']}]),request,0,geometry,{next:()=>{throw Error('Immune Feint recipient');}}).snapshot.revision,0);
 }
 
 import './exemplar-proud.cases';
