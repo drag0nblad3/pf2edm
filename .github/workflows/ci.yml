@@ -2058,8 +2058,6 @@ jobs:
       if: ${{ steps.ci_deps.outcome == 'success' && !cancelled() && needs.changes.outputs.run_compiler_runtime_baseline == 'true' && steps.compiler_runtime_baseline_1.outcome != 'failure' && steps.compiler_runtime_baseline_2.outcome != 'failure' && steps.compiler_runtime_baseline_5.outcome != 'failure' && steps.compiler_runtime_baseline_6.outcome != 'failure' && steps.compiler_runtime_baseline_7.outcome != 'failure' && steps.compiler_runtime_baseline_8.outcome != 'failure' && (!(github.event_name == 'pull_request' && github.event.pull_request.draft)) }}
       run: |
         # Campaign pack isolation typechecks every full-tier PR and main push.
-        if [[ "$GITHUB_EVENT_NAME" != pull_request && ( "$GITHUB_EVENT_NAME" != push || "$GITHUB_REF" != refs/heads/main ) ]]; then
-        fi
         bun run build
       env:
         GROUP_TEMP: ${{ runner.temp }}/compiler-runtime-baseline
@@ -2251,8 +2249,6 @@ jobs:
         bun tests/rules-source-scoped-effects.test.ts
         bun tests/rules-strike-planning.test.ts
         bun tests/rules-strike-riders.test.ts
-        if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
-        fi
         bun tests/rules-movement-windows.test.ts
       env:
         GROUP_TEMP: ${{ runner.temp }}/rules_integrated
@@ -2502,7 +2498,8 @@ jobs:
         GROUP_TEMP: ${{ runner.temp }}/weapon-parry
       timeout-minutes: 5
   standalone-tests:
-    # Rules and Foundry-compat tests no path-filtered group owned.
+    # Rules tests no path-filtered group owned, plus the fast generated-data
+    # and DNI checks from the nightly census workflows (2026-12-19).
     name: Standalone rules tests
     if: ${{ !(github.event_name == 'pull_request' && github.event.pull_request.draft) }}
     runs-on: ubuntu-latest
@@ -2542,3 +2539,9 @@ jobs:
         bun tests/rules-token-mark.test.ts
         bun test tests/scroll-casting.test.ts
         bun tests/enemy-ai-tactics-and-barks.test.ts
+        bun tests/dni-rechoice.test.ts
+        node --test tests/integrability-scan.test.mjs tests/session-enemy-inventory.test.mjs
+        node scripts/integrability-scan.mjs --check
+        node scripts/primitive-spell-programs.mjs --check
+        node scripts/build-published-maneuver-sources.mjs --check
+        bun scripts/primitive-reviewed-save-wiring.ts --check
