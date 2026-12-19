@@ -3,7 +3,7 @@ import type {CharacterSheet,SpellcasterProfile,SpellEntry} from '../../types/pf2
 import {listCompendiumSpells,lookupCompendiumSpell,normalizeRulesName} from '../pf2eRulesCompendium';
 import {resolveSpellEntry} from '../pf2eCompendium';
 import giftSchedules from '../../data/compendium/sorcerer-gift-schedules.json';
-import {withDniGrantSubstitutes} from '../compendium/contentDni';
+import {withoutDniGrants} from '../compendium/contentDni';
 import {sorcererBloodline} from '../rules/spellcasting/sorcererAcquisition';
 import {oracleMysteryName,ORACLE_MYSTERIES} from '../oracleClass';
 import {psychicAcquisitionSchedule,psychicPsiNames,resolvePsiAcquisition,psychicFocusCapacity} from '../rules/spellcasting/psychicAcquisition';
@@ -29,7 +29,7 @@ export function repertoireSlotCapacity(className:string,level:number):Record<num
  return Object.fromEntries(Object.entries(ordinary).map(([rank,n])=>[rank,Number(rank)===10?n:n+delta]));
 }
 type Tradition='arcane'|'divine'|'occult'|'primal';
-type Schedule={tradition:Tradition;gifts:Partial<Record<number,string>>;included:boolean;maxLevel:number};
+type Schedule={tradition:Tradition;gifts:Partial<Record<number,string>>;included:boolean;maxLevel:number;excludedGiftRanks?:number[]};
 const schedules=giftSchedules as Record<string,{sourceId:string;gifts:Record<number,string>}>;
 export function repertoireGrantSchedule(pc:Pick<CharacterSheet,'className'|'subclass'>):Schedule|undefined{
  if(pc.className==='Bard'){
@@ -41,8 +41,9 @@ export function repertoireGrantSchedule(pc:Pick<CharacterSheet,'className'|'subc
   const schedule=bloodline&&schedules[bloodline.label];
   if(!bloodline||!schedule)return;
   // Form gifts constrained by exemplar/element need independent cast-option authority.
+  const gifts=withoutDniGrants(schedule.gifts);
   const maxLevel=bloodline.label.startsWith('Elemental')?8:bloodline.label.startsWith('Draconic')?10:20;
-  return {tradition:bloodline.tradition,gifts:withDniGrantSubstitutes(bloodline.label,schedule.gifts),included:true,maxLevel};
+  return {tradition:bloodline.tradition,gifts,included:true,maxLevel,excludedGiftRanks:Object.keys(schedule.gifts).map(Number).filter(r=>!gifts[r])};
  }
  if(pc.className==='Psychic'){
   const mind=psychicAcquisitionSchedule(pc.subclass??'');
@@ -77,6 +78,7 @@ export function repertoireRequirements(pc:CharacterSheet,toLevel=pc.level+1,acce
  const schedule=repertoireGrantSchedule(pc);
  if(!schedule||pc.source!=='builder'||toLevel!==pc.level+1||toLevel<2||toLevel>schedule.maxLevel||pc.spellcasters.length!==1)return;
  const sc=pc.spellcasters[0],{tradition,gifts,included}=schedule;
+ const excludedGift=(rank:number)=>included&&!!schedule.excludedGiftRanks?.includes(rank);
  const oracle=pc.className==='Oracle';
  const newAccess=oracle&&toLevel===11?validateOracleAccess(pc,accessChoice,true):undefined;
  const priorAccess=oracle&&pc.level>=11?ownedOracleAccess(pc,sc.oracleDivineAccess):undefined;
@@ -123,7 +125,7 @@ export function repertoireRequirements(pc:CharacterSheet,toLevel=pc.level+1,acce
   }
  }
  for(const rank of ranks.map(Number)){
-  if(sc.slotsMax[rank]!==before[rank]||owned.filter(s=>s.rank===rank).length!==(rank===10?2:before[rank]+Number(!included&&!!gifts[rank])+priorAccessGrants.filter(g=>g.rank===rank).length))return;
+  if(sc.slotsMax[rank]!==before[rank]||owned.filter(s=>s.rank===rank).length!==(rank===10?2:before[rank]-Number(!!excludedGift(rank))+Number(!included&&!!gifts[rank])+priorAccessGrants.filter(g=>g.rank===rank).length))return;
   if(gifts[rank]&&!owned.some(s=>s.rank===rank&&norm(s.name)===norm(gifts[rank]!)))return;
   if(priorAccessGrants.filter(g=>g.rank===rank).some(g=>!owned.some(s=>s.rank===rank&&s.publishedSpellSourceId===g.sourceId)))return;
  }
@@ -143,7 +145,7 @@ export function repertoireRequirements(pc:CharacterSheet,toLevel=pc.level+1,acce
   if(!entry||entry.publishedSpellSourceId!==gift.sourceId||names.includes(norm(entry.name))||granted.some(s=>norm(s.name)===norm(entry.name)))return;
   granted.push(entry);
  }
- const learnCount=rank===10?(toLevel===19?2:0):after[rank]-(before[rank]??0)-Number(included&&granted.length>0);
+ const learnCount=rank===10?(toLevel===19?2:0):after[rank]-(before[rank]??0)-Number(included&&(granted.length>0||!before[rank]&&excludedGift(rank)));
  const giftNames=[...Object.values(gifts).map(n=>norm(n!)),...accessGrants.map(g=>norm(g.name))];
  const candidates=listCompendiumSpells(s=>!!s.sourceId&&s.r>0&&(rank===10?s.r===10:s.r<=rank)&&!s.fo&&!s.t.includes('ritual')&&(s.tr.includes(tradition)||dragonArcanaAccess(pc,sc,s))&&(!s.ra||s.ra==='common')&&!names.includes(norm(s.n))&&!giftNames.includes(norm(s.n)))
  .map(s=>({sourceId:s.sourceId!,name:s.n,baseRank:s.r})).sort((a,b)=>b.baseRank-a.baseRank||a.name.localeCompare(b.name)||a.sourceId.localeCompare(b.sourceId));

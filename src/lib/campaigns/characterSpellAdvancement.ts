@@ -131,7 +131,7 @@ export function advanceCharacterSpellcasting(pc:CharacterSheet,toLevel:number,pr
         heightenedSpells.push(resolveSpellEntry(gift, rank, nativeBloodline.tradition, toLevel));
         highlights.push(`Bloodline gift: ${gift}`);
       }
-      const missing = Math.max(0, (nextSlotsMax[rank] ?? 0) - heightenedSpells.filter(s => s.rank === rank && !s.isFocus && !s.isInnate).length);
+      const missing = Math.max(0, (nextSlotsMax[rank] ?? 0) - Number(!gift) - heightenedSpells.filter(s => s.rank === rank && !s.isFocus && !s.isInnate).length);
       if (missing && iconicPlan) {
         const added = iconicRankSpells(pc, sc.tradition, rank, toLevel, missing, heightenedSpells);
         heightenedSpells.push(...added);
