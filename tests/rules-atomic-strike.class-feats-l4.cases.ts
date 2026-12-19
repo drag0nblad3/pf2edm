@@ -193,3 +193,32 @@ const feat=(name:string,level=4)=>classifyImportedFeat(name,'Class',level);
  assert.deepEqual(next.turnSourceUses,[],'record clears when the witch\'s turn starts');
  console.log('Sympathetic Strike: armament Strike, hex save penalty scoped to the witch, once per round');
 }
+
+// Stand Still and Disrupt Prey: reaction Strikes from the shared profile table; a critical hit disrupts.
+{
+ const {moveRequest,resumeCombatAction}=await import('../src/lib/rules/integration/basicCombatActions');
+ const fist={id:'fist',name:'Fist',attackBonus:10,damageDice:1,damageDie:6,damageBonus:0,damageType:'bludgeoning',isRanged:false,reachFt:5,reload:0,traits:['Agile','Unarmed'],propertyRunes:[]} as unknown as Combatant['weapons'][number];
+ const monk={...hero,id:'monk',className:'Monk',level:4,weapons:[fist],feats:[feat('Stand Still')],saves:{fortitude:0,reflex:0,will:0}} as Combatant;
+ const foe={...enemy,id:'foe',x:1,y:0,saves:{fortitude:0,reflex:0,will:0},ac:30} as Combatant;
+ const g={...geometry,strike:{...geometry.strike,turnOwnerId:'foe',defensiveWindows:true,outcomeWindows:true}};
+ const req=moveRequest('ss-move','foe','stride',4,0,['1,0','2,0','3,0','4,0']);
+ const run=(m:Combatant,r:number)=>dispatchCombatAction(initialCombatantSnapshot([m,foe]),req,0,g,{next:()=>r}).snapshot;
+ const accept=(m:Combatant,actionId:string,r:number)=>{
+  const pending=run(m,r);
+  const choice=pending.pending?.choices.find(c=>c.actionId===actionId);
+  assert.ok(choice&&pending.pending,actionId+' offered: '+JSON.stringify(pending.pending?.choices.map(c=>c.actionId)));
+  return resumeCombatAction(pending,{id:'accept',transactionId:req.id,windowId:pending.pending!.windowId,choiceId:choice!.id},pending.revision,g,{next:()=>r}).snapshot;
+ };
+ // Natural 20 against AC 30 with +10 is a critical hit (20+10=30 hits, crit by natural 20 step).
+ const crit=accept(monk,'reaction:stand-still',.999);
+ assert.equal(crit.state.find(c=>c.id==='foe')!.x,1,'a critical hit disrupts the move');
+ assert.equal(crit.state.find(c=>c.id==='monk')!.reactionAvailable,false);
+ const miss=accept(monk,'reaction:stand-still',.3);
+ assert.equal(miss.state.find(c=>c.id==='foe')!.x,4,'a miss lets the move finish');
+ assert.ok(!run({...monk,feats:[]},.5).pending,'no feat, no reaction');
+ const ranger={...monk,className:'Ranger',feats:[feat('Disrupt Prey')]} as Combatant;
+ assert.ok(!run(ranger,.5).pending,'only against hunted prey');
+ const prey=accept({...ranger,huntedPreyId:'foe'},'reaction:disrupt-prey',.999);
+ assert.equal(prey.state.find(c=>c.id==='foe')!.x,1,'Disrupt Prey critical hit disrupts');
+ console.log('Stand Still and Disrupt Prey: reaction Strike on movement, critical hit disrupts the move');
+}
