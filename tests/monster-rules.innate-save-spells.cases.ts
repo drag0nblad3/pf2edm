@@ -604,3 +604,69 @@ import {bindPublishedStrikeSeries,choosePublishedStrikeSeries,publishedStrikeSer
  assert.deepEqual(abilityGreenlightIssues(captain,captain.abilities!.find(a=>a.name==='Dual Disarm')!,captainEncounter),[]);
  console.log('Actual Session 5 Captain Dual Disarm: two Strikes, conditional paid-child Disarm and deferred MAP.');
 }
+
+import {publishedEnemyPreparedSaveSpell,publishedPreparedSaveFact} from '../src/lib/monsterSpells';
+{
+ const watch={...initializeCombatants([],captainEncounter,[]).find(c=>c.sourceEnemyId==='s5-boss-tide-arcanist')!,x:4,y:4,zFt:0,conditions:[],actionsRemaining:3,attacksThisTurn:0};
+ const hero={...target,id:'watch-slow-target',x:5,y:4,zFt:0,level:5,saves:{fortitude:0,reflex:0,will:0}};
+ const geometry={...g,encounter:captainEncounter,tileMap:buildTileMap([]),turnOwnerId:watch.id,defensiveWindows:false,outcomeWindows:false};
+ const ab=watch.abilities!.find(a=>a.name==='Slow')!;
+ assert.equal(publishedPreparedSaveFact(watch.recallCreatureId!,'Slow')?.dailyUses,1);
+ assert.ok(publishedEnemyPreparedSaveSpell(watch.recallCreatureId!,'Slow',5));
+ assert.equal(ab.spell?.isInnate,false);
+ const key=enemySaveSpellId(watch.sourceEnemyId!,ab);
+ const d=bindPublishedMonsterSave(watch,key,geometry)!;assert.ok(d);
+ assert.deepEqual(d.frequency,{kind:'scope',scope:'day',limit:1});
+ const req=reviewedSaveAbilityRequest('watch-prepared-slow',watch.id,key,{kind:'direct',targetId:hero.id});
+ const result=routePublishedMonsterSave(initialCombatantSnapshot([watch,hero]),req,geometry,{next:()=>.5});
+ assert.ok(result.kind==='native'&&result.result.status==='completed');
+ assert.equal(result.result.snapshot.state[0].actionsRemaining,1);
+ assert.ok(result.result.snapshot.state[1].conditions.some(c=>c.name==='Slowed'));
+ const next=result.result.snapshot.state.map(c=>c.id===watch.id?{...c,actionsRemaining:3}:c);
+ assert.equal(routePublishedMonsterSave(initialCombatantSnapshot(next),req,geometry,{next:()=>{throw Error('spent preparation rolled')}}).kind,'unsupported');
+ console.log('Placed Watchmage: prepared Slow native save, one use paid, recast rejected.');
+}
+
+import {S5_WHARF_SHAKEDOWN_ENCOUNTER as dustEncounter} from '../src/data/sessionFive';
+import {attackWardIssue} from '../src/lib/rules/integration/attackWard';
+{
+ const draxie={...initializeCombatants([],dustEncounter,[]).find(c=>c.sourceEnemyId==='s5-wharf-draxie-1')!,x:4,y:4,zFt:0,conditions:[],actionsRemaining:3,attacksThisTurn:0};
+ const a={...target,id:'dust-a',x:5,y:4,zFt:0,level:3,saves:{fortitude:0,reflex:0,will:0}},b={...a,id:'dust-b',x:6,y:4};
+ const geometry={...g,encounter:dustEncounter,tileMap:buildTileMap([]),turnOwnerId:draxie.id,defensiveWindows:false,outcomeWindows:false};
+ const key='monster-save:pathfinder-monster-core:UuQHd4v6gG8ONdCt/draxie-dust';
+ const profile=bindPublishedMonsterSave(draxie,key,geometry);assert.equal(profile?.randomOutcomes?.length,4);
+ const run=(branch:number)=>{
+  const req=reviewedSaveAbilityRequest('dust-'+branch,draxie.id,key,{kind:'area',aim:{x:6,y:4}});
+  // Recharge rolled at start; choose one shared branch, then both fail their Will saves.
+  const tape=[.25,(branch-.5)/4,.3,.3];
+  const result=routePublishedMonsterSave(initialCombatantSnapshot([draxie,a,b]),req,geometry,{next:()=>tape.shift()??.3});
+  assert.ok(result.kind==='native'&&result.result.status==='completed',JSON.stringify(result));
+  const state=result.result.snapshot.state;
+  assert.equal(state[0].actionsRemaining,1);
+  return state;
+ };
+ const charmed=run(1);for(const v of charmed.slice(1))assert.ok(v.conditions.some(c=>c.name==='Charmed'&&c.sourceId===draxie.id));
+ assert.match(attackWardIssue(charmed,a.id,draxie.id,'1',true)??'',/Charmed/);
+ assert.ok(run(2).slice(1).every(v=>!v.conditions.length),'DNI memory branch retains probability');
+ assert.ok(run(3).slice(1).every(v=>v.conditions.some(c=>c.name==='Unconscious'&&c.magicalSleep)));
+ assert.ok(run(4).slice(1).every(v=>v.conditions.some(c=>c.name==='Stupefied'&&c.value===2)&&v.conditions.some(c=>c.name==='Slowed')));
+ console.log('Actual Draxie Dust: four shared rolled branches, cone recipients, and paid recharge.');
+}
+
+import {S5_COVE_PICKET_ENCOUNTER as picketEncounter} from '../src/data/sessionFive';
+{
+ const sniper={...initializeCombatants([],picketEncounter,[]).find(c=>c.sourceEnemyId==='s5-picket-sniper-1')!,x:4,y:4,zFt:0,conditions:[],actionsRemaining:3,attacksThisTurn:0};
+ const a={...target,id:'bore-a',x:5,y:4,zFt:0,level:5,ac:20},b={...a,id:'bore-b',x:6,y:4};
+ const geometry={encounter:picketEncounter,tileMap:buildTileMap([]),strike:{...g,encounter:picketEncounter,tileMap:buildTileMap([]),turnOwnerId:sniper.id,defensiveWindows:false,outcomeWindows:false}};
+ assert.equal(bindPublishedStrikeSeries(sniper,geometry.strike)?.sharedShot,true);
+ const choice=choosePublishedStrikeSeries(sniper,[sniper,a,b],geometry.strike);assert.ok(choice);
+ const result=dispatchCombatAction(initialCombatantSnapshot([sniper,a,b]),publishedStrikeSeriesRequest('full-bore',sniper.id,choice),0,geometry,{next:()=>.5});
+ assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route));
+ const after=result.snapshot.state;
+ assert.equal(after[0].actionsRemaining,1);assert.equal(after[0].attacksThisTurn,2);
+ assert.equal(after[0].weapons.find(w=>w.name==='Arquebus')?.loaded,false);
+ assert.ok(after[1].currentHp<a.currentHp);assert.equal(after[1].currentHp,after[2].currentHp);
+ assert.equal(choosePublishedStrikeSeries(sniper,[sniper,a,{...b,x:8}],geometry.strike),undefined);
+ assert.match(abilityGreenlightIssues(sniper,sniper.abilities!.find(a=>a.name==='Full Bore')!,picketEncounter)?.join(' ')??'',/Native ordinary shared attack/);
+ console.log('Placed Sniper Full Bore: one shared attack and damage roll, adjacent targets, two MAP and unloaded weapon.');
+}

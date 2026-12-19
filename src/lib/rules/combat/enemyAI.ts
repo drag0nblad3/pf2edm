@@ -19,6 +19,7 @@ import {chooseRefill} from '../integration/enemyEquipmentRecovery';
 import {elbowGripCondition,enemyRegripWeapon} from '../integration/enemyEquipmentRecovery';
 import {scamperReachableCells,planScamperMove} from '../integration/ancestryActions';
 import {ownsMonsterScamper} from '../integration/publishedScamper';
+import {isPreparedEnemySave} from '../integration/publishedEnemySaveSpells';
 import {choosePublishedStrikeSeries,type StrikeSeriesSelection} from '../integration/publishedStrikeSeries';
 import {chooseRadialFollowup} from '../integration/radialStrikeFollowup';
 import {chooseEnemyWeaponParry} from '../integration/weaponParryAction';
@@ -365,7 +366,7 @@ export function decideEnemyAction(
       if(nativeGeometry?.nativeSaveAbilityIndices?.includes(i))continue;
       if (typeof ab.actions === 'number' && ab.actions <= enemy.actionsRemaining) {
         if(ab.type==='spell'&&ab.spell){
-          if(ab.spell.isInnate&&!ab.spell.isCantrip&&ab.spell.publishedSpellSourceId)continue;
+          if((ab.spell.isInnate&&!ab.spell.isCantrip&&ab.spell.publishedSpellSourceId)||isPreparedEnemySave(ab))continue;
           const plan=planMonsterSpellTargets(enemy,ab.spell,allCombatants,encounter,tileMap);
           const targetId=plan?.aimTargetId??plan?.targets[0]?.id;
           if(plan&&!enemyAbilityIssue(enemy,ab,i,encounter.id,round??1,targetId)){

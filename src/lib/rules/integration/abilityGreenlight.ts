@@ -54,7 +54,7 @@ import {initialCombatantSnapshot,strikeRequest,dispatchCombatAction} from './bas
 import {strikeGreenlightIssues} from './strikeGreenlight';
 import {publishedPhysicalWeaponIssue} from './publishedReloadStock';
 import {monsterAbilityRuleKey,monsterStrikeRiders,publishedMonsterStrikeRider,monsterStrikeRiderApplies} from '../../monsterRules';
-import {enemySaveSpellId} from './publishedEnemySaveSpells';
+import {enemySaveSpellId,isPreparedEnemySave} from './publishedEnemySaveSpells';
 import {bindPublishedMonsterSave,publishedMonsterSaveCandidates,PUBLISHED_MONSTER_SAVE_PREFIX,authoredMonsterSaveId} from './publishedMonsterSaveAbilities';
 import {routeNativeDamageRequest} from './nativeDamageRequest';
 import {authoredEnemyHealingIssues} from './authoredEnemyHealing';
@@ -163,6 +163,7 @@ function saveIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncount
  const d=bindPublishedMonsterSave(origin,id,g);
  if(!d)return ['Save ability not bound to the spawned actor'];
  const issues:string[]=[];
+ if(d.randomOutcomes)return ['Native shared rolled outcome and recharge bound; Charm attitude and Sleep perception/noise recovery remain partial'];
  if(Object.values(d.outcomes).some(o=>o.conditions.some(c=>c.compelledApproach)))issues.push('Native initial save and approach grant bound; compulsory action and form-dependent mounting not complete');
  const baseExposure=d.occupiedAffliction&&publishedAfflictionByItem(d.occupiedAffliction.sourceItemId);
  const exposure=baseExposure&&effectiveAfflictionSource(baseExposure,origin.effectiveCreatureTemplate??'none');
@@ -505,9 +506,23 @@ function magicalLightDefenseIssues(actor:Combatant,ability:EnemyAbility,encounte
 }
 export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncounterData):string[]|undefined{
  if(isDniMonsterAbility(actor.monsterSaveRoot?.parentId??actor.recallCreatureId,ability))return ['DNI: excluded from gameplay; no replacement required'];
- const seriesGeometry=ability.name==='Dual Disarm'?arena(encounter):undefined;
+ const seriesGeometry=(ability.name==='Dual Disarm'||ability.name==='Full Bore')?arena(encounter):undefined;
  if(seriesGeometry)seriesGeometry.strike.turnOwnerId=actor.id;
  const series=seriesGeometry&&bindPublishedStrikeSeries(actor,seriesGeometry.strike);
+ if(seriesGeometry&&series?.sharedShot&&series.name===ability.name){
+  const a={...actor,x:4,y:4,zFt:0,actionsRemaining:3,attacksThisTurn:0,conditions:[]};
+  const t={...probeTarget(a,5,false),y:4,zFt:0,ac:20};
+  const u={...t,id:t.id+'-second',x:6};
+  seriesGeometry.strike.defensiveWindows=false;seriesGeometry.strike.outcomeWindows=false;
+  try{
+   const choice=choosePublishedStrikeSeries(a,[a,t,u],seriesGeometry.strike);
+   if(!choice)return ['No legal shared-shot targets'];
+   const result=dispatchCombatAction(initialCombatantSnapshot([a,t,u]),publishedStrikeSeriesRequest('shared-shot-probe',a.id,choice),0,seriesGeometry,{next:()=>.5});
+   const after=result.snapshot.state;
+   if(result.route.route!=='resolver'||result.route.result.status!=='completed'||after[0].actionsRemaining!==1||after[0].attacksThisTurn!==2||after[1].currentHp>=t.currentHp||after[1].currentHp!==after[2].currentHp||after[0].weapons.find(w=>w.id===series.weaponIds[0])?.loaded!==false)return ['Shared-shot payment or damage probe failed'];
+   return ['Native ordinary shared attack and damage verified; shared-shot reaction and fortune permutations remain partial'];
+  }catch(e){return ['Shared shot probe: '+String(e)];}
+ }
  if(seriesGeometry&&series?.followup==='disarm'&&series.name===ability.name){
   const a={...actor,x:4,y:4,zFt:0,actionsRemaining:3,attacksThisTurn:0,conditions:[]};
   const t={...probeTarget(a,5,false),y:4,zFt:0,ac:10,saves:{fortitude:0,reflex:0,will:0},weapons:[a.weapons[0]]};
@@ -757,7 +772,7 @@ export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,enc
    }
   }
   const index=actor.abilities?.indexOf(ability)??-1;
-  const id=placed.compendiumId?(ability.type==='spell'&&ability.spell?.isInnate?enemySaveSpellId(placed.id,ability):PUBLISHED_MONSTER_SAVE_PREFIX+placed.compendiumId+'/'+ability.ruleSlug):index>=0?authoredMonsterSaveId(placed.id,index):undefined;
+  const id=placed.compendiumId?(ability.type==='spell'&&(ability.spell?.isInnate||isPreparedEnemySave(ability))?enemySaveSpellId(placed.id,ability):PUBLISHED_MONSTER_SAVE_PREFIX+placed.compendiumId+'/'+ability.ruleSlug):index>=0?authoredMonsterSaveId(placed.id,index):undefined;
   if(id&&bindPublishedMonsterSave(actor,id,arena(encounter).strike))return saveIssues(actor,ability,encounter,id);
  }
  return undefined;

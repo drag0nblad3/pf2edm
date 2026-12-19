@@ -94,6 +94,7 @@ export type ConditionName =
   | 'Paralyzed'
   | 'Petrified'
   | 'Stupefied'
+  | 'Charmed'
   | 'Unconscious'
   | 'Undetected'
   | 'Unnoticed'
@@ -186,6 +187,8 @@ export type ConditionName =
 export interface ConditionInstance {
   name: ConditionName;
   /** Spell ward that makes attackers attempt a save before attacking its holder (Sanctuary). */
+  /** Timed magical sleep wakes on damage without altering other unconscious grants. */
+  magicalSleep?:true;
   attackWard?: import('../../lib/rules/integration/attackWard').AttackWard;
   illumination?: import('../../lib/rules/integration/illumination').IlluminationGrant;
   /** Persistent affliction occurrence; only the carrier owns the lifecycle. */

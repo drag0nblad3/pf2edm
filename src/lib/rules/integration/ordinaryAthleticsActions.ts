@@ -75,6 +75,7 @@ function readManeuver(state:readonly Combatant[],actorId:string,targetId:string,
  actor.mountedOnId||actor.mountedRiderId||target.mountedOnId||target.mountedRiderId||actor.zFt!==target.zFt||actor.companionKind&&!construct||target.companionKind||
  state.some(c=>c.masterCombatantId===actor.id&&c.companionKind==='eidolon')||
  combatActionRestrictions(actor,tacticalSkillAction(kind)).length)return;
+ if(actor.conditions.some(c=>c.name==='Charmed'&&c.sourceId===target.id))return;
  if(kind!=='disarm'&&!athleticsTargetSizeAllowed(actor,target,kind))return;
  if(kind==='disarm'&&!targetHasDisarmableWeapon(target))return;
  if(kind==='shove'&&settleRadialForcedMovement(state,actor.id,target.id,{direction:'away',feet:10},g.encounter,g.tileMap,{stopAtGroundConsequence:true}).status==='manual')return;

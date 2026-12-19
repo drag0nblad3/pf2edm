@@ -40,7 +40,7 @@ export function getEffectiveAC(
   attacker: Combatant | null,
   allCombatants: Combatant[],
   tileMap: Map<string, GridTile>,
-  opts?: { spell?:boolean; ranged?: boolean; area?: boolean; extraCircumstanceAC?:number; activityOffGuard?:boolean; trapAttack?:boolean; ignoreLesserCover?:boolean; shootingStar?:boolean; bombSourceId?:string; effectClock?:CompiledEffectClockContext; extraModifiers?:readonly NumericModifier[]; modifierAdjustments?:readonly NumericModifierAdjustment[] }
+  opts?: { spell?:boolean; ranged?: boolean; area?: boolean; extraCircumstanceAC?:number; activityOffGuard?:boolean; trapAttack?:boolean; ignoreLesserCover?:boolean; ignoreLesserCoverActorId?:string; shootingStar?:boolean; bombSourceId?:string; effectClock?:CompiledEffectClockContext; extraModifiers?:readonly NumericModifier[]; modifierAdjustments?:readonly NumericModifierAdjustment[] }
 ) {
   const {offGuard,flanked}=isOffGuardAgainst(target,attacker,allCombatants,opts?.ranged===false&&!opts?.area);
   const isOffGuard=offGuard||opts?.activityOffGuard===true||aquaticOffGuard(target,tileMap)||
@@ -97,7 +97,7 @@ export function getEffectiveAC(
   if (attacker) {
     const los = checkCreatureLine(attacker,target,tileMap);
     coverBonus = Math.max(coverBonus,los.coverBonus);
-    coverBonus=Math.max(coverBonus,creatureCoverBonus(attacker,target,allCombatants,opts?.ranged===true&&ownsStarlitSpan(attacker)&&activeClassStance(attacker)==='Arcane Cascade'),studentWaterCover(target,attacker,tileMap));
+    coverBonus=Math.max(coverBonus,creatureCoverBonus(attacker,target,allCombatants,opts?.ranged===true&&ownsStarlitSpan(attacker)&&activeClassStance(attacker)==='Arcane Cascade',opts?.ignoreLesserCoverActorId),studentWaterCover(target,attacker,tileMap));
   }
   if(attacker && !opts?.area && legchairCover(allCombatants,target.id)){
     coverBonus=Math.max(coverBonus,1);

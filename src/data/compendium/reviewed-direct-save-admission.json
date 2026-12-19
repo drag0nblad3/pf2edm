@@ -330,6 +330,11 @@
           "max": 5
         }
       }
+    },
+    {
+      "id": "spells:WsUwpfmhKrKwoIe3",
+      "ranks": [3],
+      "kind": "legacy-reviewed-profile"
     }
   ]
 }
