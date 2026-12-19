@@ -71,12 +71,19 @@ function baseActor(overrides: Partial<Combatant>): Combatant {
 }
 
 const tileMap = makeTileMap();
-const encounter = {
+const encounter: CombatEncounterData = {
   id: 'l4-resolver-test',
-  name: 'L4 Test',
+  title: 'L4 Test',
+  subtitle: 'ActionResolver verification',
+  description: 'L1-L4 class feat action tests',
+  severity: 'Low',
+  xpReward: 0,
   gridWidth: 12,
   gridHeight: 12,
-} as CombatEncounterData;
+  terrainTiles: [],
+  pcSpawns: [{ x: 2, y: 2 }],
+  enemies: [],
+};
 
 function makeGeometry(turnOwnerId: string): GroundGeometry {
   return {
@@ -221,7 +228,7 @@ const ally = baseActor({
   const s1 = runAction(thaum, [foe], THAUMATURGE_FEAT_IDS.divineDisharmony, [foe.id]);
   assert.ok(s1.find((c) => c.id === foe.id)!.conditions.some((c) => c.name === 'Off-Guard'), 'Divine Disharmony should apply Off-Guard on high roll');
 
-  const dyingAlly = { ...ally, currentHp: 0, conditions: [{ name: 'Dying', value: 1 }] };
+  const dyingAlly: Combatant = { ...ally, currentHp: 0, conditions: [{ name: 'Dying', value: 1 }] };
   const s2 = runAction(thaum, [dyingAlly], THAUMATURGE_FEAT_IDS.rootToLife, [dyingAlly.id]);
   assert.ok(!s2.find((c) => c.id === dyingAlly.id)!.conditions.some((c) => c.name === 'Dying'), 'Root to Life should remove Dying');
 }
@@ -258,7 +265,7 @@ const ally = baseActor({
   const activePsychic = {
     ...inactivePsychic,
     psychicPsyche: { castThisTurn: false, window: false, activeTurns: 2, recoveryTurns: 0 },
-    spellcasters: [{ name: 'Psychic', tradition: 'occult', castingType: 'spontaneous', spellDC: 20, spellAttack: 10, spells: [] }],
+    spellcasters: [{ name: 'Psychic', tradition: 'occult', castingType: 'spontaneous', ability: 'int', attackBonus: 10, spellDC: 20, slotsMax: {}, slotsUsed: {}, spells: [] }],
   } as Combatant;
   const s2 = runAction(activePsychic, [foe], CORE_FINISH_FEAT_SPECS.violentUnleash.id, [], { next: () => 0.1 });
   assert.ok(s2.find((c) => c.id === foe.id)!.currentHp < foe.currentHp, 'Violent Unleash should deal damage to nearby foe');
