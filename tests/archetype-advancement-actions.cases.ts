@@ -1302,7 +1302,7 @@ export function runArchetypeAdvancementActions(fighter:CharacterSheet,wizard:Cha
    skills:{...stBase.skills,nature:{...stBase.skills.nature,profRank:2 as const}},
    spellcasters:[{
     ...stBase.spellcasters[0],
-    slotsMax:{1:2},slotsRemaining:{1:2},
+    slotsMax:{1:2},slotsUsed:{},
     spells:[
      ...stBase.spellcasters[0].spells,
      {id:'sp-fb',name:'Breathe Fire',rank:1,tradition:'arcane',isFocus:false,isCantrip:false,isInnate:false,actions:2,targetType:'aoeCone',rangeFt:0,description:'Fire',traits:['fire'],ruleStatus:'resolved'},
