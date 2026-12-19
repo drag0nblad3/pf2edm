@@ -1,7 +1,5 @@
 name: Automatic context regression
 on:
-  push:
-    branches: ['integration/automatic-context']
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
     paths:
@@ -70,9 +68,6 @@ jobs:
       - run: bun tests/rules-reviewed-grants.test.ts
       - run: bun tests/rules-reviewed-effect-aura.test.ts
       - run: bun tests/rules-worn-save-ownership.test.ts
-      # Campaign pack isolation covers these shared checks on PRs and main.
-      - run: bun tests/bestiary-runtime.test.ts
-        if: ${{ github.event_name == 'push' }}
       - run: node --test tests/foundry-content-automation.test.mjs
       - uses: actions/checkout@v4
         with:
