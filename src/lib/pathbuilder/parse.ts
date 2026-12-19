@@ -305,7 +305,7 @@ export function parsePathbuilderJson(
     for(const name of mind.psi)spells.push({...resolveSpellEntry(name,0,'occult',level),manualOnly:true});
     for(let rank=1;rank<=Math.min(2,Math.ceil(level/2));rank++){
       const name=mind.ranked[rank-1];
-      if(!spells.some(s=>s.rank===rank&&s.name.toLowerCase()===name.toLowerCase()))spells.push(resolveSpellEntry(name,rank,'occult',level));
+      if(name&&!spells.some(s=>s.rank===rank&&s.name.toLowerCase()===name.toLowerCase()))spells.push(resolveSpellEntry(name,rank,'occult',level));
     }
     const reviewed=spells.map(s=>confirmedMind==='The Oscillating Wave'&&mind.ranked.some(n=>n.toLowerCase()===s.name.toLowerCase())?{...s,manualOnly:true}:s);
     spellcasters=spellcasters.map(c=>c===sc?{...c,spells:reviewed,...(level<3?{signatureSpells:undefined}:{})}:c);

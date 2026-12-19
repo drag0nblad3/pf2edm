@@ -137,8 +137,8 @@ execFileSync(process.execPath,['scripts/build-oracle-divine-access.mjs','--check
 for(const bloodline of SORCERER_BLOODLINES){
  const schedule=repertoireGrantSchedule({className:'Sorcerer',subclass:bloodline.label});
  assert.ok(schedule,bloodline.label);
- assert.equal(Object.keys(schedule.gifts).length,10);
- for(let r=0;r<=2;r++)assert.equal(schedule.gifts[r],bloodline.gifts[r],bloodline.label);
+ assert.equal(Object.keys(schedule.gifts).length+(schedule.excludedGiftRanks?.length??0),10);
+ for(let r=0;r<=2;r++)assert.equal(schedule.gifts[r]??'',bloodline.gifts[r],bloodline.label);
 }
 assert.equal(oracleFreeChoiceLimit(1,1),3);
 assert.equal(oracleFreeChoiceLimit(2,1),4);
@@ -172,7 +172,7 @@ for(const [className,subclass,stop] of [['Sorcerer','Imperial (Arcane)',20],['Or
   if(className==='Oracle'&&level>=11)assert.ok(accessGrants);
   const unlocked=(accessGrants??[]).filter(g=>g.rank<=Math.ceil(level/2));
   for(const g of unlocked)assert.ok(settled.pool.spells.some(s=>s.rank===g.rank&&s.publishedSpellSourceId===g.sourceId));
-  assert.equal(settled.pool.spells.filter(s=>s.rank>0).length,capacity+bonus+unlocked.length+Number(level>=19));
+  assert.equal(settled.pool.spells.filter(s=>s.rank>0).length,capacity+bonus+unlocked.length+Number(level>=19)-(schedule.excludedGiftRanks??[]).filter(r=>r>0&&r<=Math.ceil(level/2)).length);
   assert.equal(settled.pool.signatureSpells?.length,level>=3?Math.min(9,Math.ceil(level/2)):0);
   actor={...actor,level,spellcasters:[settled.pool]};
  }
@@ -198,8 +198,8 @@ execFileSync(process.execPath,['scripts/build-psychic-mind-schedules.mjs','--che
 for(const [subclass,mind] of Object.entries(PSYCHIC_MINDS)){
  const schedule=psychicAcquisitionSchedule(subclass);
  assert.ok(schedule,subclass);
- assert.equal(Object.keys(schedule.gifts).length,9);
- assert.deepEqual([schedule.gifts[1],schedule.gifts[2]], [...mind.ranked]);
+ assert.ok(Object.keys(schedule.gifts).length<=9);
+ assert.deepEqual([schedule.gifts[1]??'',schedule.gifts[2]??''], [...mind.ranked]);
  assert.deepEqual(psychicPsiNames(subclass,1),[...mind.psi]);
  assert.equal(psychicPsiNames(subclass,6).length,4);
  assert.equal(psychicPsiNames(subclass,10).length,5);
@@ -208,10 +208,10 @@ for(const [subclass,mind] of Object.entries(PSYCHIC_MINDS)){
  const subclass='The Silent Whisper',className='Psychic';
  let actor=buildCharacterSheetFromDraft({...createRecommendedDraft(className,1),subclassName:subclass});
  const schedule=repertoireGrantSchedule(actor)!;
- const pool=actor.spellcasters[0],gift=resolveRepertoireGift(schedule.gifts[1]!,1,'occult',1);
- assert.ok(gift);
+ const pool=actor.spellcasters[0];
+ assert.equal(schedule.gifts[1],undefined);
  const ordinary=listCompendiumSpells(s=>!!s.sourceId&&s.r===1&&!s.fo&&s.tr.includes('occult')&&(!s.ra||s.ra==='common')&&!Object.values(schedule.gifts).includes(s.n)).find(s=>resolveSpellEntry(s.n,1,'occult',1).publishedSpellSourceId===s.sourceId)!;
- actor={...actor,focusPointsCurrent:1,spellcasters:[{...pool,spells:[...pool.spells.filter(s=>s.rank===0||s.isCantrip),gift,resolveSpellEntry(ordinary.n,1,'occult',1)],slotsUsed:{1:1}}]};
+ actor={...actor,focusPointsCurrent:1,spellcasters:[{...pool,spells:[...pool.spells.filter(s=>s.rank===0||s.isCantrip),resolveSpellEntry(ordinary.n,1,'occult',1)],slotsUsed:{1:1}}]};
  for(let level=2;level<=20;level++){
   const req=repertoireRequirements(actor,level);
   assert.ok(req,'Psychic '+level);
@@ -220,7 +220,7 @@ for(const [subclass,mind] of Object.entries(PSYCHIC_MINDS)){
   const settled=settleRepertoire(req,{...req.pool,slotsMax:req.capacity},level,choices);
   assert.ok(settled.ok,'Psychic '+level);
   assert.equal(settled.pool.slotsUsed[1],1);
-  assert.equal(settled.pool.spells.filter(s=>s.rank>0&&!s.isCantrip).length,Object.values(req.capacity).reduce((a,b)=>a+b,0)+Math.min(9,Math.ceil(level/2))+Number(level>=19));
+  assert.equal(settled.pool.spells.filter(s=>s.rank>0&&!s.isCantrip).length,Object.values(req.capacity).reduce((a,b)=>a+b,0)+Object.keys(schedule.gifts).filter(r=>Number(r)<=Math.ceil(level/2)).length+Number(level>=19));
   for(const entry of req.psiGranted){
    assert.ok(entry.manualOnly);
    assert.ok(ownsPsiCantrip({...actor,level},settled.pool,entry));

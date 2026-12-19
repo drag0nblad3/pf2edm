@@ -25,7 +25,7 @@ for(const [subclassName,mind] of Object.entries(PSYCHIC_MINDS)){
   const sheet=buildCharacterSheetFromDraft({...draft,subclassName,selectedFeats:[]});
   const spells=sheet.spellcasters[0].spells;
   for(const name of mind.psi)assert.ok(spells.some(s=>s.name.toLowerCase()===name.toLowerCase()&&s.manualOnly));
-  for(const name of mind.ranked)assert.ok(spells.some(s=>s.name.toLowerCase()===name.toLowerCase()));
+  for(const name of mind.ranked.filter(Boolean))assert.ok(spells.some(s=>s.name.toLowerCase()===name.toLowerCase()));
 }
 assert.equal(getClassWeaponRank('Psychic',1,'simple','club'),2);
 assert.equal(getClassWeaponRank('Psychic',1,'martial','sword'),0);

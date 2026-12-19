@@ -72,3 +72,20 @@ const setAsidePsychic=applyDniReplacement(legacyPsychic,mind,undefined,'t')!;
 assert.ok(!setAsidePsychic.spellcasters[caster].spells.some(s=>s.name==='Mindlink'));
 assert.deepEqual(setAsidePsychic.spellcasters[caster].signatureSpells,[]);
 assert.equal(partyDniIssue([setAsideDruid,setAsidePsychic]),undefined);
+
+// Every historical fixed substitute is removed from automatic grants. Ordinary
+// choices of the same spell or feat remain legal when independently acquired.
+const expectedPsychicExclusions: Record<string,number[]>={'The Infinite Eye':[2,5],'The Silent Whisper':[1,6,9],'The Tangible Dream':[9]};
+for(const [subclass,ranks] of Object.entries(expectedPsychicExclusions))for(const rank of ranks)
+ assert.equal(psychicAcquisitionSchedule(subclass)?.gifts[rank],undefined);
+const expectedSorcererExclusions: Record<string,number[]>={'Diabolic (Divine)':[4],'Draconic (Arcane)':[5],'Draconic (Divine)':[2],'Fey (Primal)':[4],'Imperial (Arcane)':[5,7],'Undead (Divine)':[4]};
+for(const [label,ranks] of Object.entries(expectedSorcererExclusions))for(const rank of ranks)
+ assert.equal(sorcererGiftName(SORCERER_BLOODLINES.find(b=>b.label===label)!,rank),undefined);
+assert.equal(ORACLE_MYSTERIES.Lore.granted[1],undefined);
+assert.deepEqual(subclassFeatGrants('Investigator','Empiricism'),['Empiricism Methodology','Expeditious Inspection']);
+assert.deepEqual(subclassFeatGrants('Investigator','Interrogation'),['Interrogation Methodology','No Cause for Alarm']);
+assert.ok(!druid.feats.some(f=>f.slot==='Voice of Nature grant'));
+const divineDragon=buildCharacterSheetFromDraft({...createRecommendedDraft('Sorcerer',3),subclassName:'Draconic (Divine)',selectedRank2Spells:['Heal','Dispel Magic','Spiritual Armament']});
+assert.equal(divineDragon.spellcasters[0].slotsMax[2],3);
+assert.equal(divineDragon.spellcasters[0].spells.filter(s=>s.rank===2&&!s.isCantrip).length,2);
+assert.ok(!divineDragon.spellcasters[0].spells.some(s=>s.name==='See the Unseen'));
