@@ -40,6 +40,7 @@ const encounter: CombatEncounterData = {
   gridHeight: 10,
   terrainTiles: [],
   pcSpawns: [{ x: 2, y: 2 }],
+  ambientLight: 'bright',
   enemies: [],
 };
 
@@ -114,7 +115,7 @@ function makeActor(overrides: Partial<Combatant>): Combatant {
     weapons: [meleeWeapon],
     sourceScopedEffects: [],
     ...overrides,
-  } as Combatant;
+  } as unknown as Combatant;
 }
 
 const foe = makeActor({
