@@ -72,6 +72,8 @@ export interface ImportedFeat {
     | 'head_stomp'
     | 'dual_handed_assault'
     | 'twirling_throw'
+    | 'double_shot'
+    | 'quick_reversal'
     | 'bleed_out'
     | 'everstand_stance'
     | 'agile_shield_grip'
