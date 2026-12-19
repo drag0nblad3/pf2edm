@@ -166,6 +166,10 @@ function prereqClauseStatus(clause: string, ctx: CharacterFilterContext): { met:
   const c = clause.trim();
   const lower = c.toLowerCase();
 
+  if (lower === 'member of the pathfinder society') {
+    return { met: ctx.owned.has('pathfinder agent dedication') ? true : null, label: c };
+  }
+
   // "trained in Athletics", "expert in Arcana, Nature, Occultism, or Religion", "trained in Sailing Lore"
   const mixed=/^trained in (all martial weapons|martial weapons|simple weapons) and either (\w+) or (\w+)$/i.exec(c);
   if(mixed){const weapon=prereqClauseStatus('trained in '+mixed[1],ctx).met;const skill=prereqClauseStatus('trained in '+mixed[2]+' or '+mixed[3],ctx).met;return {met:weapon===false||skill===false?false:weapon===true&&skill===true?true:null,label:c};}
