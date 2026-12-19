@@ -50,17 +50,63 @@ const basicClassFeatRoots: Readonly<Record<string, BasicClassFeatRow>> = {
   'feats:DBsqWivnSaEo8jz5': { name: 'Basic Arcana', rootId: 'feats:oQ6EZRFXbHWCx08C', rootName: 'Wizard Dedication', classTrait: 'wizard' },
 };
 
-function rowFor(feat: CompendiumFeat): BasicClassFeatRow | undefined {
-  if (!feat.sourceId || feat.l !== 4 || !feat.t.includes('archetype') || isDniCompendiumFeat(feat)) return;
-  const row = basicClassFeatRoots[feat.sourceId];
-  return row && row.name === feat.n ? row : undefined;
+const advancedClassFeatRoots: Readonly<Record<string, { readonly name: string; readonly basicId: string }>> = {
+  'feats:HtH8MONAzx4eYuJY': { name: 'Advanced Concoction', basicId: 'feats:h5ZT9i79BFVJ0VfE' },
+  'feats:1OK4gFxX0eyzuHvC': { name: "Animist's Power", basicId: 'feats:7sJ7DzulbMjGWABJ' },
+  'feats:lt9bQDI7ZXPA7wPw': { name: 'Advanced Fury', basicId: 'feats:Sr6CcCXceV8ALAmB' },
+  'feats:eTqWgfojpvuigdvx': { name: "Advanced Muse's Whispers", basicId: 'feats:JM0umAUx30mAkuTz' },
+  'feats:7JjNWSuutkjrMrd0': { name: 'Advanced Devotion', basicId: 'feats:uKBT0D9gxdwMcwNl' },
+  'feats:tkMEdh0gM07teWkx': { name: 'Advanced Dogma', basicId: 'feats:7Pb1WL8abrPBTPrH' },
+  'feats:mFk9QMPrubJ1xfIU': { name: 'Advanced Field Training', basicId: 'feats:pYG2LqJ644pzwtIG' },
+  'feats:l9K62T7qMCvJXUoY': { name: 'Advanced Wilding', basicId: 'feats:kUa8PBjKmBk04zmc' },
+  'feats:cNYfClpqqGDC4j7A': { name: 'Advanced Glory', basicId: 'feats:MzlfDSCx4fLJEVS2' },
+  'feats:euWpgjPNcDjeXAWQ': { name: 'Advanced Maneuver', basicId: 'feats:baD02AcIpU7xUBlD' },
+  'feats:sabbfPz4YuVzRX1j': { name: 'Advanced Defender', basicId: 'feats:FQEV0unwDlvPkyGo' },
+  'feats:XkemuXgSQtxFAhZ8': { name: 'Advanced Shooting', basicId: 'feats:1VrV24hhPSEvuKgT' },
+  'feats:CmA8t7MRMOzLTeUj': { name: 'Advanced Breakthrough', basicId: 'feats:asPQEfYCcsbYxx6K' },
+  'feats:L1rCuwsCKWd9zlS3': { name: 'Advanced Deduction', basicId: 'feats:X0NFLIn1bqj6bnd0' },
+  'feats:ztRfsRDE7hdGbgG0': { name: 'Advanced Element Control', basicId: 'feats:6tDIVv2gafdO6GV4' },
+  'feats:fSNgVtt8y5uTCYvf': { name: 'Advanced Martial Magic', basicId: 'feats:TltRTR1e5KGly64k' },
+  'feats:TYP0Ee4o3p9LDodd': { name: 'Advanced Kata', basicId: 'feats:BridkNEysTuSOOLM' },
+  'feats:IDXCr8LjtIKs2ETJ': { name: 'Advanced Death Dealing', basicId: 'feats:xX9qEsxYh01N3rdX' },
+  'feats:PxTRE0mFEO3tyt8h': { name: 'Advanced Mysteries', basicId: 'feats:NdgMxlz5I1ddT0Zi' },
+  'feats:BxO5l9tH9y1xNzzi': { name: 'Advanced Thoughtform', basicId: 'feats:sHS5LQfBHdCsv6vZ' },
+  'feats:f754txt1ZyhVWXHk': { name: "Advanced Hunter's Trick", basicId: 'feats:mV911W6MTGMvHPbE' },
+  'feats:rXY2fhyteYhaQnMl': { name: 'Advanced Trickery', basicId: 'feats:xMTC8UOerwGyCtaN' },
+  'feats:VHay3f9GQoIeAo3r': { name: 'Advanced Rune Magic', basicId: 'feats:jIDyfWxYArbqWH9O' },
+  'feats:S25iRw2X9hmGRMyO': { name: 'Advanced Blood Potency', basicId: 'feats:nT9Z4OPDTOg2AGYc' },
+  'feats:lqs4MIlO1N1YglOi': { name: 'Advanced Synergy', basicId: 'feats:TC6zELq2BOqVfgMh' },
+  'feats:SHhiLn0OSILEXNOj': { name: 'Advanced Flair', basicId: 'feats:sE7x3QAel4VGdkgn' },
+  'feats:FIVuc2TRaLXiCGkn': { name: 'Advanced Thaumaturgy', basicId: 'feats:YehcIyxY5KnhPlx5' },
+  'feats:pIG5hWjZtzZJ3VOZ': { name: 'Advanced Witchcraft', basicId: 'feats:geESDWQVvwScyPph' },
+  'feats:Tg3Iyq55xW9PTSW9': { name: 'Advanced Arcana', basicId: 'feats:DBsqWivnSaEo8jz5' },
+};
+
+type ResolvedClassFeatRow = BasicClassFeatRow & {
+  readonly minLevel: 4 | 6;
+  readonly basicId?: string;
+  readonly basicName?: string;
+};
+
+function rowFor(feat: CompendiumFeat): ResolvedClassFeatRow | undefined {
+  if (!feat.sourceId || !feat.t.includes('archetype') || isDniCompendiumFeat(feat)) return;
+  if (feat.l === 4) {
+    const row = basicClassFeatRoots[feat.sourceId];
+    return row && row.name === feat.n ? { ...row, minLevel: 4 } : undefined;
+  }
+  if (feat.l === 6) {
+    const adv = advancedClassFeatRoots[feat.sourceId];
+    const basic = adv && adv.name === feat.n ? basicClassFeatRoots[adv.basicId] : undefined;
+    return basic ? { ...basic, name: adv.name, minLevel: 6, basicId: adv.basicId, basicName: basic.name } : undefined;
+  }
+  return;
 }
 
 export function isBasicClassFeatGrant(feat: CompendiumFeat): boolean {
   return !!rowFor(feat);
 }
 
-function ownsDedicationRoot(pc: CharacterSheet, row: BasicClassFeatRow): boolean {
+function ownsDedicationRoot(pc: CharacterSheet, row: ResolvedClassFeatRow): boolean {
   const matches = pc.feats.filter((f) =>
     f.name === row.rootName && f.category === 'Archetype' &&
     Number.isSafeInteger(f.level) && f.level >= 2 && f.level <= pc.level &&
@@ -69,7 +115,9 @@ function ownsDedicationRoot(pc: CharacterSheet, row: BasicClassFeatRow): boolean
       : f.publishedFeatSourceId === row.rootId) &&
     !isDniFeat(f.name, row.rootId),
   );
-  return matches.length === 1;
+  if (matches.length !== 1) return false;
+  if (!row.basicId || !row.basicName) return true;
+  return pc.feats.some((f) => f.publishedFeatSourceId === row.basicId || canonicalFeatName(f.name) === canonicalFeatName(row.basicName!));
 }
 
 function childNeedsSubChoice(feat: CompendiumFeat): boolean {
@@ -80,9 +128,10 @@ function childNeedsSubChoice(feat: CompendiumFeat): boolean {
 
 export function basicClassFeatOptions(pc: CharacterSheet, feat: CompendiumFeat): string[] {
   const row = rowFor(feat);
-  if (!row || pc.source !== 'builder' || pc.level < 4 || !ownsDedicationRoot(pc, row)) return [];
-  if (pc.feats.some((f) => f.publishedFeatSourceId === feat.sourceId || canonicalFeatName(f.name) === canonicalFeatName(feat.n))) return [];
+  if (!row || pc.source !== 'builder' || pc.level < row.minLevel || !ownsDedicationRoot(pc, row)) return [];
+  if (row.minLevel === 4 && pc.feats.some((f) => f.publishedFeatSourceId === feat.sourceId || canonicalFeatName(f.name) === canonicalFeatName(feat.n))) return [];
 
+  const maxChildLevel = row.minLevel === 6 ? Math.floor(pc.level / 2) : 2;
   const pool = listCompendiumFeats();
   const nameCounts = new Map<string, number>();
   for (const f of pool) {
@@ -95,7 +144,7 @@ export function basicClassFeatOptions(pc: CharacterSheet, feat: CompendiumFeat):
 
   return pool
     .filter((f) => {
-      if (!f.sourceId || f.c !== 'class' || f.l < 1 || f.l > 2 || !f.t.includes(row.classTrait)) return false;
+      if (!f.sourceId || f.c !== 'class' || f.l < 1 || f.l > maxChildLevel || !f.t.includes(row.classTrait)) return false;
       if (f.ra && f.ra !== 'common' || isDniCompendiumFeat(f)) return false;
       if (nameCounts.get(normalizeRulesName(f.n)) !== 1 || owned.has(canonicalFeatName(f.n))) return false;
       if (childNeedsSubChoice(f)) return false;
@@ -103,7 +152,7 @@ export function basicClassFeatOptions(pc: CharacterSheet, feat: CompendiumFeat):
         const elems = Object.keys(blastElements).filter((e) => f.t.includes(e));
         if (!kineticElements.length || elems.some((e) => !kineticElements.includes(e as typeof kineticElements[number]))) return false;
       }
-      return checkFeatEligibility(f, ctx, { slotLevel: 2 }).status === 'ok';
+      return checkFeatEligibility(f, ctx, { slotLevel: maxChildLevel }).status === 'ok';
     })
     .map((f) => f.n)
     .sort((a, b) => a.localeCompare(b));
