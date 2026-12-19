@@ -79,12 +79,6 @@ export function applyFinisherAftermath(state:readonly Combatant[],change:StateCh
  * Step on success or critical failure, or when no destination was chosen. */
 export const RETREAT_STEP='strike.retreating-step';
 export type RetreatStep={x:number;y:number};
-/** Board default for Retreating Finisher's failure Step: the legal safe Step
- * square farthest from the target (undefined when no Step is legal). */
-export function defaultRetreatStep(state:readonly Combatant[],actor:Combatant,target:Combatant,g:GroundGeometry):RetreatStep|undefined{
- const best=reactionStepPlans(state,actor,g).map(p=>({x:p.x,y:p.y,d:creatureDistanceFt({...actor,x:p.x,y:p.y},target)})).sort((a,b)=>b.d-a.d)[0];
- return best&&{x:best.x,y:best.y};
-}
 export function retreatStepChoice(v:unknown):RetreatStep|undefined{
  if(!v||typeof v!=='object'||Array.isArray(v))return;
  const {x,y}=v as Record<string,unknown>;
