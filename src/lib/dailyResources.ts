@@ -322,7 +322,7 @@ export function refreshDailyResources(pc: CharacterSheet, daily: DailyResources 
   if (isAlchemist(pc)) d.advancedAlchemy = advancedAlchemyPicks(pc, d.advancedAlchemyPlan ?? defaultAdvancedAlchemy(pc));
   delete d.actionReadyAt;
   if(d.investigationCases){
-    if(Array.isArray(d.investigationCases.active)&&d.investigationCases.active.length<=2&&d.investigationCases.active.every(id=>typeof id==='string'&&id.trim()===id&&id.length>0&&id.length<=160)&&new Set(d.investigationCases.active).size===d.investigationCases.active.length)d.investigationCases={active:[...d.investigationCases.active],dismissedToday:[]};
+    if(Array.isArray(d.investigationCases.active)&&d.investigationCases.active.length<=2&&d.investigationCases.active.every(id=>typeof id==='string'&&id.trim()===id&&id.length>0&&id.length<=160)&&new Set(d.investigationCases.active).size===d.investigationCases.active.length)d.investigationCases={active:[...d.investigationCases.active],dismissedToday:[],...(typeof d.investigationCases.solidLead==='string'?{solidLead:d.investigationCases.solidLead}:{})};
     else delete d.investigationCases;
   }
   delete d.quickStudyLore;

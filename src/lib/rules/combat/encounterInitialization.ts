@@ -84,7 +84,9 @@ export function initializeEncounterWithExploration(
   reviewedInitiativeAuthority: readonly ReviewedInitiativeAuthority[] = [],
   random?:RandomSource,
   /** Characters who chose After You as initiative was about to be rolled. */
-  afterYouIds:readonly string[]=[]
+  afterYouIds:readonly string[]=[],
+  /** Investigators' chosen leads (character id -> authored enemy index, -1 none). */
+  leadPicks?:Readonly<Record<string,number>>
 ): EncounterInitResult {
   const d20=random?()=>dieRollerFromRandom(random)(20):rollD20;
   const diehardAcquisitions=expectedDiehardAcquisitions(party);
@@ -509,7 +511,7 @@ export function initializeEncounterWithExploration(
   combatants=applyRepeatSpellPartyBuffs(combatants,repeatSpellPartyBuffs);
 
   spawnEncounterEnemies(combatants, encounter, worldFlags, flagSet, tileMap, subtierTemplate, enemiesOffGuard, removeConstructRes,d20);
-  combatants = assignDefaultInvestigation(restoreMonsterHunterRewards(combatants).map(reconcileMutagenWeapons),encounter.isAmbush===true);
+  combatants = assignDefaultInvestigation(restoreMonsterHunterRewards(combatants).map(reconcileMutagenWeapons),encounter.isAmbush===true,leadPicks);
   combatants = applyPostSpawnExploration(combatants, mobileParty, encounter, avoidNoticeRolls, explorationLogs,random,tileMap,[...(encounter.lightSources??[]),...extraLightSources]);
 
   // The enemy's detection state is known only after spawn and exploration.

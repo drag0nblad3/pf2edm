@@ -228,7 +228,8 @@ export interface DailyResources {
   reportedCreatureIds?:string[];
   actionReadyAt?: Record<string,number>;
   /** Active authored investigation topics persist; dismissed topics unlock at daily preparation. */
-  investigationCases?: {active:string[];dismissedToday:string[]};
+  /** solidLead: Solid Lead's designated topic (kept through daily preparations); solidLeadDesignated: used today. */
+  investigationCases?: {active:string[];dismissedToday:string[];solidLead?:string;solidLeadDesignated?:boolean};
   quickStudyLore?: string;
   /** One daily Rivethun bond; target identity is never inferred from its name. */
   rivethunSpiritBond?: {ownerId:string;kind:'creature'|'terrain';targetId:string;day:number;boundAtSeconds:number};

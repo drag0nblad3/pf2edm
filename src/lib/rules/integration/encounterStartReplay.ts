@@ -15,7 +15,7 @@ import {projectRegenerationReceiptClock} from './regenerationReceiptClock';
 
 export function reconstructEncounterStart(party:CharacterSheet[],encounter:CombatEncounterData,flags:string[],template:'none'|'weak'|'elite',evidence:EncounterStartEvidence,reviewedInitiative:readonly ReviewedInitiativeAuthority[]=[]){
  if(!validEncounterStartEvidence(evidence))throw Error('Invalid encounter start entropy');
- const init=initializeEncounterWithExploration(party,encounter,flags,template,reviewedInitiative,new SeededRandom(evidence.seed),evidence.afterYou??[]);
+ const init=initializeEncounterWithExploration(party,encounter,flags,template,reviewedInitiative,new SeededRandom(evidence.seed),evidence.afterYou??[],evidence.leads);
  const snapshot=initialCombatantSnapshot(init.combatants);
  const binding=bindEncounterRegeneration(encounter.enemies,flags,snapshot.state);
  const primary=snapshot.state.filter(a=>!a.masterCombatantId);
