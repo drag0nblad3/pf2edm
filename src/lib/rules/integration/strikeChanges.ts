@@ -19,6 +19,7 @@ import {TRICKSTERBANE_COUNTERACT,applyTricksterbaneChange} from './tricksterbane
 import {FAN_BLOCK_PAYMENT,applySweepingFanBlockPayment} from './sweepingFanBlock';
 import {EXPLOIT_BLUNDER_STEP,applyExploitBlunderStep} from './exploitBlunder';
 import {FINISHER_SPENT,FINISHER_AFTERMATH,RETREAT_STEP,applyFinisherSpent,applyFinisherAftermath,applyRetreatStep} from './swashbucklerFinishers';
+import {GUARDIANS_DEFLECTION_PAYMENT,applyGuardiansDeflectionPayment} from './guardiansDeflection';
 import {SCARS_OF_STEEL_PAYMENT,applyScarsOfSteelPayment} from './scarsOfSteel';
 import {DEFLECT_PROJECTILE_PAYMENT,applyDeflectProjectilePayment} from './deflectProjectile';
 import {FLASHY_DODGE_PAYMENT,FLASHY_DODGE_PANACHE,EXTRAVAGANT_PARRY_PANACHE,applyFlashyDodgePayment,applyFlashyDodgePanache,applyExtravagantParryPanache} from './swashbucklerReactions';
@@ -103,6 +104,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
  if(change.type===FINISHER_AFTERMATH)return applyFinisherAftermath(state,change);
  if(change.type===RETREAT_STEP){if(!geometry)throw Error('Missing Retreating Finisher geometry');return applyRetreatStep(state,change,{encounter:geometry.encounter,tileMap:geometry.tileMap,strike:geometry});}
  if(change.type===FLASHY_DODGE_PAYMENT)return applyFlashyDodgePayment(state,change);
+ if(change.type===GUARDIANS_DEFLECTION_PAYMENT)return applyGuardiansDeflectionPayment(state,change);
  if(change.type===SCARS_OF_STEEL_PAYMENT)return applyScarsOfSteelPayment(state,change);
  if(change.type===DEFLECT_PROJECTILE_PAYMENT)return applyDeflectProjectilePayment(state,change);
  if(change.type===FLASHY_DODGE_PANACHE)return applyFlashyDodgePanache(state,change);

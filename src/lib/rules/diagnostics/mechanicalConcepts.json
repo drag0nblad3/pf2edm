@@ -3902,5 +3902,18 @@
     "integrationEvidence": [
       "src/lib/rules/integration/boardMovementHandler.ts: movement completion window offers No Escape and Reactive Pursuit"
     ]
+  },
+  {
+    "id": "reaction.ally-outcome-deflection",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/guardiansDeflection.ts",
+      "symbol": "guardiansDeflectionEligible"
+    },
+    "testCandidate": "tests/rules-atomic-strike.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/strikeWindows.ts: outcome window plusTwoCircumstanceChanges and +2 AC settlement",
+      "src/lib/rules/integration/strikeDefensiveReactions.ts: ally reactors in the outcome window"
+    ]
   }
 ]
