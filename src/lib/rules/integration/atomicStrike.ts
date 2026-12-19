@@ -418,7 +418,7 @@ export function resolvePilotStrike(
    effectClock,
    ranged:weapon.isRanged,
    ignoreLesserCover:aim,ignoreLesserCoverActorId:options.ignoreLesserCoverActorId,
-   activityOffGuard:mode==='subordinate'&&options.activityOffGuard===true||stumblingSwingOffGuard(attacker,targetId,weapon),
+   activityOffGuard:(mode==='subordinate'||mode==='reaction')&&options.activityOffGuard===true||stumblingSwingOffGuard(attacker,targetId,weapon),
    extraCircumstanceAC:options.deflectProjectile?DEFLECT_PROJECTILE_AC:options.fanBlock||options.flashyDodge?2:options.dodge?scopedModifierValue(target,'nimble-dodge'):0,
    extraModifiers:[...defensiveProjected.modifiers,...(defended?armedBonuses:[]),...classFeatMovementReactionDefense(target,mode==='reaction'&&options.movementReaction===true),...blessedSwiftnessReactionDefense(
      target,
