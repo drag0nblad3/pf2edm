@@ -74,3 +74,51 @@ const feat=(name:string,level=4)=>classifyImportedFeat(name,'Class',level);
  assert.equal(swashActor.conditions.some(k=>k.name==='Panache'),first.id===swashActor.id,'panache only when first to act');
  console.log("Swaggering Initiative and Scout's Warning: start choices, circumstance bonuses and first-to-act panache");
 }
+
+// Strike variants (strikeVariants.ts): Head Stomp, Dual-Handed Assault, Twirling Throw.
+{
+ const {HEAD_STOMP,DUAL_HANDED_ASSAULT,TWIRLING_THROW,strikeVariant,strikeVariantRequest}=await import('../src/lib/rules/integration/strikeVariants');
+ const fist={id:'fist',name:'Fist',attackBonus:20,damageDice:1,damageDie:4,damageBonus:0,damageType:'bludgeoning',isRanged:false,reachFt:5,reload:0,traits:['Agile','Finesse','Nonlethal','Unarmed'],propertyRunes:[]} as unknown as Combatant['weapons'][number];
+ const rogue={...hero,className:'Rogue',level:4,feats:[feat('Head Stomp')],weapons:[fist]} as Combatant;
+ const prone={...enemy,conditions:[{name:'Prone'}]} as Combatant;
+ const standing=previewBasicAction(initialCombatantSnapshot([rogue,enemy]),strikeVariantRequest('stomp-0','hero',HEAD_STOMP,'enemy','fist'),geometry);
+ assert.ok(standing.route==='resolver'&&!standing.result.allowed,'target must be prone');
+ const stomp=dispatchCombatAction(initialCombatantSnapshot([rogue,prone]),strikeVariantRequest('stomp','hero',HEAD_STOMP,'enemy','fist'),0,geometry,new SeededRandom(42));
+ assert.ok(stomp.route.route==='resolver'&&stomp.route.result.status==='completed',JSON.stringify(stomp.route));
+ const stomped=stomp.snapshot.state.find(c=>c.id==='enemy')!;
+ assert.ok(stomped.currentHp<prone.currentHp,'the Strike hits');
+ const stupefied=stomped.conditions.find(c=>c.name==='Stupefied');
+ assert.ok(stupefied&&stupefied.value!>=1&&stupefied.durationRounds===2&&stupefied.expiresOnId==='hero','stupefied until the end of your next turn');
+ assert.ok(stomped.conditions.some(c=>c.name==='Off-Guard'&&c.sourceId==='hero'&&c.durationRounds===2));
+ assert.equal(stomp.snapshot.state.find(c=>c.id==='hero')!.attacksThisTurn,1,'counts for MAP');
+ console.log('Head Stomp: prone target, stupefied and off-guard on a hit');
+
+ const sword=hero.weapons[0];
+ const fighter={...hero,className:'Fighter',level:4,feats:[feat('Dual-Handed Assault')],heldWeaponHands:{sword:1},freeHands:1} as Combatant;
+ assert.deepEqual(strikeVariant(DUAL_HANDED_ASSAULT)!.damage!(fighter,sword),{diceOverrides:[{id:'dual-handed-assault/die-step',priority:0,mode:'upgrade'}]},'die step without two-hand');
+ const bastard={...sword,id:'bastard',traits:['Two-Hand d12']} as typeof sword;
+ assert.deepEqual(strikeVariant(DUAL_HANDED_ASSAULT)!.damage!(fighter,bastard),{diceOverrides:[{id:'dual-handed-assault/two-hand',priority:0,mode:'faces',value:12}],baseDamageAdjustment:1},'two-hand die plus dice-count bonus');
+ const noHand=previewBasicAction(initialCombatantSnapshot([{...fighter,freeHands:0},enemy]),strikeVariantRequest('dha-0','hero',DUAL_HANDED_ASSAULT,'enemy','sword'),geometry);
+ assert.ok(noHand.route==='resolver'&&!noHand.result.allowed,'needs a free hand');
+ const dha=dispatchCombatAction(initialCombatantSnapshot([fighter,enemy]),strikeVariantRequest('dha','hero',DUAL_HANDED_ASSAULT,'enemy','sword'),0,geometry,new SeededRandom(42));
+ assert.ok(dha.route.route==='resolver'&&dha.route.result.status==='completed',JSON.stringify(dha.route));
+ const after=dha.snapshot.state.find(c=>c.id==='hero')!;
+ assert.ok(after.flourishUsed,'flourish spent');
+ const again=previewBasicAction(dha.snapshot,strikeVariantRequest('dha-2','hero',DUAL_HANDED_ASSAULT,'enemy','sword'),geometry);
+ assert.ok(again.route==='resolver'&&!again.result.allowed,'one flourish per turn');
+ console.log('Dual-Handed Assault: free hand, flourish, die step or two-hand die');
+
+ const dagger={id:'dagger',name:'Dagger',attackBonus:20,damageDice:1,damageDie:4,damageBonus:0,damageType:'piercing',isRanged:true,rangeIncrementFt:10,reachFt:5,reload:0,traits:['Agile','Finesse','Thrown 10'],propertyRunes:[]} as unknown as typeof sword;
+ const swash={...hero,className:'Swashbuckler',level:4,feats:[feat('Flying Blade',1),feat('Twirling Throw')],weapons:[dagger],conditions:[{name:'Panache'}]} as Combatant;
+ const far={...enemy,x:5,y:0};
+ const mods=strikeVariant(TWIRLING_THROW)!.attackModifiers!(swash,far,dagger);
+ assert.ok(mods.length===1&&mods[0].value>0,'offsets the 2nd and 3rd increment penalty: '+JSON.stringify(mods));
+ assert.deepEqual(strikeVariant(TWIRLING_THROW)!.attackModifiers!(swash,{...enemy,x:2},dagger),[],'first increment: nothing to offset');
+ const noPanache=previewBasicAction(initialCombatantSnapshot([{...swash,conditions:[]},far]),strikeVariantRequest('tt-0','hero',TWIRLING_THROW,'enemy','dagger'),geometry);
+ assert.ok(noPanache.route==='resolver'&&!noPanache.result.allowed,'finisher needs panache');
+ const tt=dispatchCombatAction(initialCombatantSnapshot([swash,far]),strikeVariantRequest('tt','hero',TWIRLING_THROW,'enemy','dagger'),0,geometry,new SeededRandom(42));
+ assert.ok(tt.route.route==='resolver'&&tt.route.result.status==='completed',JSON.stringify(tt.route));
+ const thrower=tt.snapshot.state.find(c=>c.id==='hero')!;
+ assert.ok(thrower.finisherUsed&&!thrower.conditions.some(c=>c.name==='Panache'),'finisher spends panache');
+ console.log('Twirling Throw: finisher thrown Strike out to the third range increment');
+}
