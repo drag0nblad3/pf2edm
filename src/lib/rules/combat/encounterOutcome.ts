@@ -1,0 +1,19 @@
+import type {Combatant,CombatEncounterData} from '../../../types/pf2e';
+import {hasCondition} from './conditionState';
+import {containedById} from '../effects/internalContainment';
+
+type Objectives=Pick<CombatEncounterData,'objectives'>;
+export type EncounterOutcome='active'|'victory'|'defeat';
+
+export function completedVictoryObjective(encounter:Objectives,completed:readonly string[]):boolean{
+ return !!encounter.objectives?.some(o=>o.endsCombatOnComplete&&completed.includes(o.id));
+}
+
+/** Independent actors, including newly created and released hostile actors,
+ * count towards elimination just like the original encounter roster. */
+export function encounterOutcome(state:readonly Combatant[],encounter:Objectives,completed:readonly string[]):EncounterOutcome{
+ const rescuePending=state.some(c=>c.side==='pc'&&!c.defeated&&containedById(c));
+ if(!rescuePending&&(!state.some(c=>c.side==='enemy'&&!c.defeated)||completedVictoryObjective(encounter,completed)))return 'victory';
+ if(!state.some(c=>c.side==='pc'&&!c.masterCombatantId&&!c.defeated&&!hasCondition(c,'Dying')&&!(c.currentHp===0&&hasCondition(c,'Unconscious'))))return 'defeat';
+ return 'active';
+}
