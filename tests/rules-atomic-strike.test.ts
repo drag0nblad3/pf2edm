@@ -106,3 +106,4 @@ import './rules-atomic-strike.kobold-scamper.cases';
 import './rules-atomic-strike.inevitable-return.cases';
 
 import './rules-retaliation-potions.cases';
+import './rules-atomic-strike.class-feats-l4.cases';

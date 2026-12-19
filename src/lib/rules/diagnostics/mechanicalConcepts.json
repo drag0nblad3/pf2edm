@@ -3787,5 +3787,30 @@
       "src/lib/rules/integration/strikeDamageWindows.ts: clever-gambit window after a damaging critical Strike",
       "src/lib/rules/integration/strikeChanges.ts: strike.clever-gambit replays the chosen Step or Stride"
     ]
+  },
+  {
+    "id": "trigger.initiative-free-action",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/initiativeFreeActions.ts",
+      "symbol": "INITIATIVE_FREE_ACTIONS"
+    },
+    "testCandidate": "tests/rules-atomic-strike.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/combat/encounterInitialization.ts: chosen initiative circumstance and first-to-act panache",
+      "src/components/TacticalInitiativeChoices.tsx: start-of-combat prompt records initiativeActions in start evidence"
+    ]
+  },
+  {
+    "id": "condition.self-marker-check-modifiers",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/conditionTransitions.ts",
+      "symbol": "applyConditionTransition"
+    },
+    "testCandidate": "tests/rules-atomic-strike.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/raiseSymbol.ts: Raise Symbol save bonus marker"
+    ]
   }
 ]

@@ -54,6 +54,8 @@ import { suddenChargeDefinition, beastChargeDefinition, authoredChargeDefinition
 import { runningReloadDefinition } from './runningReload';
 import { quickDrawDefinition,quickShotDefinition,brandishingDrawDefinition } from './quickDraw';
 import { desperatePrayerDefinition } from './desperatePrayer';
+import { evenTheOddsDefinition } from './evenTheOdds';
+import { raiseSymbolDefinition } from './raiseSymbol';
 import {reloadingStrikeDefinition} from './reloadingStrike';
 import {openingMoveDefinitions,openingMoveProfile} from './gunslingerOpeningMove';
 import {TAP_INTO_BLOOD,tapIntoBloodDefinition} from './sorcererTapIntoBlood';
@@ -269,6 +271,8 @@ registry.registerAction(quickDrawDefinition);
 registry.registerAction(quickShotDefinition);
 registry.registerAction(brandishingDrawDefinition);
 registry.registerAction(desperatePrayerDefinition);
+registry.registerAction(evenTheOddsDefinition);
+registry.registerAction(raiseSymbolDefinition);
 registry.registerAction(reloadingStrikeDefinition);
 registry.registerAction(circleOfSpiritsDefinition);
 registry.registerAction(overdriveDefinition);

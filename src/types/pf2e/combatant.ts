@@ -133,6 +133,9 @@ export interface Combatant {
   battleMedicineUsedOn: string[];
   /** Medic Dedication's immunity override was used in this encounter. */
   medicOverrideUsedThisEncounter?: boolean;
+  /** Source ids of abilities with a 10-minute (or longer, non-daily) frequency
+   * already used in this encounter. Encounters are shorter than 10 minutes. */
+  encounterSourceUses?: string[];
   /** One-hour immunity by patient combat id, separate from daily immunity. */
   battleMedicineUntilRound?: Record<string, number>;
   sneakAttackDice: number;

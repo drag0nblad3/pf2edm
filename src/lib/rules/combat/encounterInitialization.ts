@@ -1,4 +1,5 @@
 import {applyAfterYou} from '../integration/swashbucklerReactions';
+import {chosenInitiativeCircumstance,applySwaggeringPanache} from '../integration/initiativeFreeActions';
 import {championArmorSpecializationResistances} from '../progression/armorSpecialization';
 import {projectOwnedAncestrySize} from '../../ancestryMovement';
 import {warfareExpertiseInitiativeStatistic} from '../integration/commanderWarfareLore';
@@ -86,7 +87,9 @@ export function initializeEncounterWithExploration(
   /** Characters who chose After You as initiative was about to be rolled. */
   afterYouIds:readonly string[]=[],
   /** Investigators' chosen leads (character id -> authored enemy index, -1 none). */
-  leadPicks?:Readonly<Record<string,number>>
+  leadPicks?:Readonly<Record<string,number>>,
+  /** Initiative-trigger free actions chosen before rolling ("key:characterId"). */
+  initiativeActions:readonly string[]=[]
 ): EncounterInitResult {
   const d20=random?()=>dieRollerFromRandom(random)(20):rollD20;
   const diehardAcquisitions=expectedDiehardAcquisitions(party);
@@ -139,6 +142,7 @@ export function initializeEncounterWithExploration(
     // Scout, flag and Follow the Expert don't stack.
     let initCircBonus = partyScoutBonus(pc.id);
     if (bonusInit) initCircBonus = Math.max(initCircBonus, 2);
+    if(!downed)initCircBonus=Math.max(initCircBonus,chosenInitiativeCircumstance(mobileParty,initiativeActions,pc));
 
     const armorCheck=nativeArmorCheckProfile(pc);
     let initiativeStatistic:Combatant['initiativeStatistic']='perception';
@@ -542,6 +546,7 @@ export function initializeEncounterWithExploration(
   combatants=applyAfterYou(combatants,mobileParty.filter(pc=>afterYouIds.includes(pc.id)).map(pc=>'comb-pc-'+pc.id),explorationLogs);
   combatants=settleOpeningDemoralize(combatants,tileMap,d20,explorationLogs);
   combatants=settleClassInitiative(finalizeEncounterInitiative(deployCavalry(combatants,encounter,tileMap)),{encounter,tileMap},explorationLogs).map(c=>c.firstTurnStarted&&!c.masterCombatantId?grantGrindylowTurnReaction(c,encounter.id):c);
+  combatants=applySwaggeringPanache(combatants,mobileParty,initiativeActions,explorationLogs);
   return { combatants:projectEncounterAquaticPhysiology(refreshEidolonWeaponLinks(mountedDeployment(combatants,party,encounter,tileMap)),party,tileMap), explorationLogs, extraLightSources, initiativeObservations, initiativeSettlements };
 }
 

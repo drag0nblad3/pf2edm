@@ -2,6 +2,7 @@ import {monkDefenseActionIds,monkDefenseIssues} from './monkDefenseActions';
 import {TUNNEL_WALL,tunnelWallAvailable} from './fighterStances';
 import {tranceActions,tranceAvailable} from './spiritTrance';
 import {repelSource} from './armedDefense';
+import {RAISE_SYMBOL,raiseSymbolIssue} from './raiseSymbol';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import type {Combatant} from '../../../types/pf2e';
 import type {RuleIssue} from '../core/contracts';
@@ -86,6 +87,10 @@ export function actionIssues(state:readonly Combatant[],actionId:string,id:strin
     if(!actor||!ownedArchetypeGrant(actor,'ostilli')||hasCondition(actor,repelSource.name)||hasCondition(actor,'Fleeing')||hasCondition(actor,'Confused')||
       combatActionRestrictions(actor,{id:actionId,traits:['concentrate']}).length)
       return [{code:'repel-unavailable',ruleId:actionId,source:repelSource,message:'Requires an Ostilli Host able to concentrate without an active ward.'}];
+  }
+  if(actionId===RAISE_SYMBOL){
+    const message=raiseSymbolIssue(actorFor(state,id));
+    return message?[{code:'raise-symbol-unavailable',ruleId:actionId,message}]:[];
   }
   if(actionId===KIP_UP){
     const actor=actorFor(state,id);

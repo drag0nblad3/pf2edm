@@ -245,6 +245,8 @@ function classifyFeatDisplay(
     'widen spell': { actions: 1, summary: 'Spellshape: Increase the area of your next instantaneous burst, cone or line.', combatActionKey: 'widen_spell' },
     'bleed out': { actions: 1, summary: 'Requirement: your most recent action cast a non-cantrip spell that granted you blood magic. Ranged spell attack within 60 feet; persistent bleed equal to that spell\'s rank.', combatActionKey: 'bleed_out' },
     'desperate prayer': { actions: 'free', summary: 'Once per day, when you begin your turn with no Focus Points: gain 1 Focus Point for a devotion spell, lost at the end of this turn.', combatActionKey: 'desperate_prayer' },
+    'even the odds': { actions: 'free', summary: 'Once per 10 minutes, when your turn begins while you are flanked: gain panache until the end of your turn.', combatActionKey: 'even_the_odds' },
+    'raise symbol': { actions: 1, summary: 'Wielding a religious symbol: +2 circumstance bonus to saves until your next turn; a success against vitality or void becomes a critical success.', combatActionKey: 'raise_symbol' },
     'person of interest': { actions: 1, summary: 'Mark a creature you can see outside your investigation; for 1 minute you can Devise a Stratagem against it as a free action.', combatActionKey: 'person_of_interest' },
     'anoint ally': { actions: 1, summary: 'Place a blood rune on an adjacent ally for 1 minute. You can grant your blood magic self effects to that ally instead.', combatActionKey: 'anoint_ally' },
     'nonlethal spell': { actions: 1, summary: 'Spellshape: Your next damaging spell (not death or void) gains the nonlethal trait.', combatActionKey: 'nonlethal_spell' },

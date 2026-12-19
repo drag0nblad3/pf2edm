@@ -5,6 +5,7 @@ import {equalJson,isJson,isNonemptyString} from '../core/predicates';
 import {applyCombatConditionGrants,settleCombatConditionGrants,settleCombatConditionList} from './combatConditionGrants';
 
 import {CONDITION_TRANSITION} from './conditionTransitionDefinitions';
+import type {EffectCheckModifier} from '../effects/conditions';
 export {CONDITION_TRANSITION} from './conditionTransitionDefinitions';
 
 type Lookup=(id:string)=>ActionDefinition|undefined;
@@ -12,12 +13,19 @@ type Admission=(state:readonly Combatant[],actionId:string,actorId:string,target
 type TargetAdmission=(state:readonly Combatant[],actionId:string,actorId:string,targetId:string)=>boolean;
 type ValueBinding=(actor:Combatant,binding:string)=>number|undefined;
 type WeaponBinding=(actor:Combatant,actionId:string)=>string|undefined;
+const MOD_KEYS=['kind','selector','attribute','type','value','anyEffectTraits'];
+function validCheckModifiers(v:unknown):boolean{
+ return Array.isArray(v)&&v.length>0&&v.length<=8&&v.every(m=>!!m&&typeof m==='object'&&!Array.isArray(m)&&Object.keys(m).every(k=>MOD_KEYS.includes(k))&&
+  ['check','dc','damage'].includes((m as {kind:string}).kind)&&typeof (m as {selector:unknown}).selector==='string'&&['status','circumstance','item'].includes((m as {type:string}).type)&&Number.isSafeInteger((m as {value:number}).value));
+}
 function policyOf(effect:EffectDefinition){
  const d=effect.data;
  if(effect.scope==='target')throw Error('Only reviewed self-condition transitions supported');
  if(d.operation==='apply'&&isNonemptyString(d.name)&&typeof d.rounds==='number'&&Number.isSafeInteger(d.rounds)&&d.rounds>0&&d.rounds<=100&&
-  (d.weapon===undefined||d.weapon==='selected-melee')&&Object.keys(d).length===(d.weapon===undefined?3:4))
-  return {operation:'apply' as const,name:d.name as ConditionName,rounds:d.rounds,weapon:d.weapon};
+  (d.weapon===undefined||d.weapon==='selected-melee')&&(d.checkModifiers===undefined||validCheckModifiers(d.checkModifiers))&&
+  Object.keys(d).length===3+(d.weapon===undefined?0:1)+(d.checkModifiers===undefined?0:1))
+  return {operation:'apply' as const,name:d.name as ConditionName,rounds:d.rounds,weapon:d.weapon,
+   ...(d.checkModifiers===undefined?{}:{checkModifiers:d.checkModifiers as unknown as EffectCheckModifier[]})};
  if(d.operation==='remove'&&Object.keys(d).length===2&&Array.isArray(d.names)&&d.names.length&&d.names.length<=16&&
   d.names.every(isNonemptyString)&&new Set(d.names).size===d.names.length)
   return {operation:'remove' as const,names:d.names as ConditionName[]};
@@ -72,7 +80,7 @@ export function applyConditionTransition(actor:Combatant,change:StateChange,look
  const weaponId=p.operation==='apply'&&p.weapon?weaponFor(actor,d.actionId):undefined;
  if(p.operation==='apply'&&p.weapon&&!weaponId||d.weaponId!==weaponId||Object.keys(d).length!==(weaponId?4:3))
   throw Error('Invalid condition transition weapon binding');
- if(p.operation==='apply')return applyCombatConditionGrants(actor,[{name:p.name,durationRounds:p.rounds,expiresOnId:actor.id,expiresAt:'start',...(weaponId?{weaponId}:{})}]);
+ if(p.operation==='apply')return applyCombatConditionGrants(actor,[{name:p.name,durationRounds:p.rounds,expiresOnId:actor.id,expiresAt:'start',...(weaponId?{weaponId}:{}),...(p.checkModifiers?{checkModifiers:p.checkModifiers}:{})}]);
  return settleCombatConditionList(actor,actor.conditions.filter(c=>!p.names.includes(c.name)));
 }
 

@@ -24,7 +24,8 @@ import { projectCombatReadState } from '../lib/rules/integration/combatReadProje
 import type { RestrictedSpellAuthority } from '../lib/rules/integration/restrictedSpellAuthority';
 import type { TacticalCombatBoardProps } from './TacticalCombatBoard';
 import {afterYouEvidence} from '../lib/rules/integration/swashbucklerReactions';
-export function useTacticalEncounterState({encounter,party,worldFlags,subtierTemplate='none',checkpointKey,encounterStartSeconds,reviewedInitiativeAuthority=[],restrictedSpellAuthority,nativeRegeneration=false,afterYou=[],investigationLeads}: Omit<TacticalCombatBoardProps,'onComplete'>) {
+import {initiativeActionsEvidence} from '../lib/rules/integration/initiativeFreeActions';
+export function useTacticalEncounterState({encounter,party,worldFlags,subtierTemplate='none',checkpointKey,encounterStartSeconds,reviewedInitiativeAuthority=[],restrictedSpellAuthority,nativeRegeneration=false,afterYou=[],investigationLeads,initiativeActions=[]}: Omit<TacticalCombatBoardProps,'onComplete'>) {
   const trustedAncestries=useMemo(()=>expectedAncestryAuthority(party),[party]);
   const trustedWornAcquisitions=useMemo(()=>expectedWornSaveAcquisitions(party),[party]);
   const trustedWornSkills=useMemo(()=>expectedEncounterWornSkills(party),[party]);
@@ -50,9 +51,9 @@ export function useTacticalEncounterState({encounter,party,worldFlags,subtierTem
   const [restoredAuras]=useState(()=>{try{return restored?.auraGroups?.length&&!nativeRegeneration?restoredBoardPaidAuras(restored.snapshot,encounter,restored.round,encounterRoundSeconds(trustedStartSeconds,restored.round)!):undefined;}catch{return undefined;}});
   const [checkpointWarning,setCheckpointWarning]=useState(restoration.status==='invalid'?restoration.reason:'');
   // Old checkpoints have no reconstructible start; never attach a fresh seed to them.
-  const [startEvidence]=useState<EncounterStartEvidence|undefined>(()=>restored?restored.startEvidence:restoration.status==='empty'?{algorithm:'mulberry32-v1',seed:Math.floor(Math.random()*0x100000000),...afterYouEvidence(afterYou),...(investigationLeads&&Object.keys(investigationLeads).length?{leads:investigationLeads}:{})}:undefined);
+  const [startEvidence]=useState<EncounterStartEvidence|undefined>(()=>restored?restored.startEvidence:restoration.status==='empty'?{algorithm:'mulberry32-v1',seed:Math.floor(Math.random()*0x100000000),...afterYouEvidence(afterYou),...initiativeActionsEvidence(initiativeActions),...(investigationLeads&&Object.keys(investigationLeads).length?{leads:investigationLeads}:{})}:undefined);
   const [initBundle] = useState(() =>
-    initializeEncounterWithExploration(party, encounter, worldFlags, subtierTemplate, reviewedInitiativeAuthority,startEvidence?new SeededRandom(startEvidence.seed):undefined,startEvidence?startEvidence.afterYou??[]:afterYou,startEvidence?startEvidence.leads:investigationLeads)
+    initializeEncounterWithExploration(party, encounter, worldFlags, subtierTemplate, reviewedInitiativeAuthority,startEvidence?new SeededRandom(startEvidence.seed):undefined,startEvidence?startEvidence.afterYou??[]:afterYou,startEvidence?startEvidence.leads:investigationLeads,startEvidence?startEvidence.initiativeActions??[]:initiativeActions)
   );
   const [combatantSnapshot, publishSnapshot] = useState(() => restored?.snapshot??initialCombatantSnapshot(initBundle.combatants));
   const [nativeStart]=useState(()=>{
