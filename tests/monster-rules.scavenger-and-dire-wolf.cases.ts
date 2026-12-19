@@ -1,3 +1,4 @@
+import {RAW_RAIDER_CAMP_ENCOUNTER} from '../src/data/campaigns/starstone/sessionFourEncounterPart01';
 import {createStarterRoster} from '../src/lib/pathbuilderParser';
 import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
 import {buildCastOptions} from '../src/lib/rules/spellcasting/castOptions';
@@ -89,6 +90,27 @@ const armorStrike=finishStrikeDamage(armorState,actionInstance,{targetId:armorAc
 assert.deepEqual(applyStrikeChange(armorState,JSON.parse(JSON.stringify(armorStrike.changes[0]))),armorStrike.state);
 assert.equal(armorStrike.events.filter(e=>e.actionId==='creature:bone-armor'&&e.type==='damage.after').length,2);
 console.log('Bone Armor source, adjacency, friendly fire, reaction debit, damage trigger and native Strike replay passed.');
+
+// Actual Session 4 Bonekeep placement, on a common raised surface.
+// Merged familiars do not occupy a separately damageable position.
+{
+ const camp=initializeCombatants([],RAW_RAIDER_CAMP_ENCOUNTER,[]);
+ const scav={...camp.find(c=>c.sourceEnemyId==='s4-camp-raider-1')!,x:10,y:10,zFt:5,currentHp:16,reactionAvailable:true};
+ const pc={...armorPc,x:11,y:10,zFt:5};
+ const merged={...pc,id:'merged-familiar',mergedFamiliar:true};
+ const enemy={...armorEnemy,x:10,y:11,zFt:5};
+ const raised=[scav,pc,merged,enemy];
+ const plan=planBoneArmor(scav,raised,buildTileMap([]))!;
+ assert.deepEqual(plan.targets.map(c=>c.id),[pc.id,enemy.id]);
+ assert.equal(plan.zFt,5);
+ const result=applyCombatDamage(raised,{targetId:scav.id,rawDamage:2,damageType:'bludgeoning',extra:{boneArmor:plan}},pc.id,()=>1);
+ assert.equal(result.state[0].reactionAvailable,false);
+ assert.equal(result.state[1].currentHp,26);
+ assert.equal(result.state[2].currentHp,30);
+ assert.equal(result.state[3].currentHp,26);
+ assert.equal(planBoneArmor(scav,[scav,merged],buildTileMap([])),undefined);
+}
+console.log('Actual Session 4 Bonekeep Bone Armor: raised surface and merged familiar isolation passed.');
 
 const armorSpellContext={originId:armorPc.id,targetId:armorActor.id,turnOwnerId:armorPc.id,fallbackDamageType:'bludgeoning',criticalDamage:false,magical:true,tileMap:buildTileMap([])};
 const armorSpellOutcome={packets:one('bludgeoning',2),conditions:[],persistent:[]};

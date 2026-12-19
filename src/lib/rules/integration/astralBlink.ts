@@ -12,8 +12,11 @@ import {applyNonTraversalPlacement} from '../combat/legacyBoardMovement';
 import {equalJson,isJson} from '../core/predicates';
 import {ownedEnemyPlacement} from '../../bestiary';
 import {publishedInnateSpellFact,publishedEnemyInnateTeleport} from '../../monsterSpells';
-import {spellCastingIssue,spellDisruptionRequirement} from './spellDisruption';
+import {spellCastingIssue} from './spellDisruption';
 import {combatLightsForState} from './wispAbilities';
+import {rootManipulateReactionIssue} from './manipulateReactionDriver';
+import type {PreparedAction} from '../core/actionResolver';
+import type {InnateCastBinding,InnateCastStock} from './rootInnateCastStart';
 
 export const ASTRAL_POUNCE='creature:stalker-astral-pounce';
 export const ASTRAL_BLINK='creature:stalker-astral-blink';
@@ -63,7 +66,7 @@ function teleportActorIssue(actor:Combatant,clock:AbilityClock,innate:boolean,pr
  if(!innate)return astralBlinkActorIssue(actor,clock,preserveHidden);
  const owned=ownedInnateTeleport(actor);
  if(!owned)return 'Exact rank-four innate spell source unavailable';
- if(actor.defeated||actor.currentHp<=0||actor.mountedOnId||actor.mountedRiderId||actor.conditions.some(c=>['Blinded','Grabbed','Restrained','Confused','Fleeing','Controlled','Hidden','Undetected','Invisible'].includes(c.name))||spellCastingIssue(actor,teleportSpell)||spellDisruptionRequirement(actor,teleportSpell))return 'Unsupported teleport casting state';
+ if(actor.defeated||actor.currentHp<=0||actor.mountedOnId||actor.mountedRiderId||actor.conditions.some(c=>['Blinded','Grabbed','Restrained','Confused','Fleeing','Controlled','Hidden','Undetected','Invisible'].includes(c.name))||spellCastingIssue(actor,teleportSpell))return 'Unsupported teleport casting state';
  return abilityResourceIssue(actor.abilityResources,actor.id,owned.key,owned.frequency,clock);
 }
 function destinationClear(actor:Combatant,state:readonly Combatant[],x:number,y:number){
@@ -88,7 +91,22 @@ function teleportIssue(actor:Combatant,state:readonly Combatant[],g:BlinkGeometr
  if(checkLineAndCover(actor.x,actor.y,x,y,tileMap,true).blocked)return 'Destination cannot be seen';
  const illumination=computeSquareLightLevel(x,y,encounter,tileMap,combatLightsForState(g.lightSources,state),[...g.darknessZones]);
  if(illumination==='dark'&&actor.vision!=='darkvision')return 'Destination is not visible in darkness';
+ if(innate&&'turnOwnerId' in g){
+  return rootManipulateReactionIssue(state,actor,{encounter,tileMap,strike:g as StrikeGeometry});
+ }
  if(npcRangedThreat(actor,state,tileMap))return 'Manipulate reaction window not migrated';
+}
+export function innateTeleportStock(actor:Combatant):InnateCastStock|undefined{
+ const owned=ownedInnateTeleport(actor);
+ return owned&&{source:innateSource,key:owned.key,frequency:owned.frequency};
+}
+export function innateTeleportCast(state:readonly Combatant[],action:PreparedAction,g:StrikeGeometry):InnateCastBinding|undefined{
+ const c=action.context,actor=state.find(a=>a.id===c.actorId),stock=actor&&innateTeleportStock(actor);
+ if(c.actionId!==INNATE_TRANSLOCATE||!stock)return;
+ return {spell:teleportSpell,stock,ready:(working,prepared)=>{
+  const context=prepared.context,a=working.find(p=>p.id===context.actorId),x=context.facts['blink.x'],y=context.facts['blink.y'];
+  return !!a&&typeof x==='number'&&typeof y==='number'&&!teleportIssue(a,working,g,x,y,true);
+ }};
 }
 export function astralBlinkIssue(actor:Combatant,state:readonly Combatant[],g:BlinkGeometry,x:number,y:number,preserveHidden=false){return teleportIssue(actor,state,g,x,y,false,preserveHidden);}
 export function chooseInnateTeleport(actor:Combatant,state:readonly Combatant[],g:BlinkGeometry,target:Combatant){
