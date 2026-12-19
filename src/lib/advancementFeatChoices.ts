@@ -26,6 +26,7 @@ import {reviewedSpecialistChoiceDedication,reviewedDirectSpecialistDedication,ap
 import {reviewedDomainInnateChoiceDedication,reviewedDomainInnateDirectDedication,applyDomainInnateDirectDedication,applyDomainInnateDirectFollowup,EYES_OF_NIGHT_MIDNIGHT_ID} from './archetypeDomainInnateFollowups';
 import {reviewedExpandedChoiceDedication,reviewedExpandedDirectDedication,applyExpandedDirectDedication} from './archetypeExpandedDedications';
 import {reviewedLevelFourFollowup,SPOT_TRANSLATE_ID} from './archetypeLevelFourFollowups';
+import {reviewedCombatUtilityDirectDedication,isCombatUtilityBatchChoice,applyCombatUtilityDirectDedication} from './archetypeCombatUtilityBatch';
 import type { CharacterSheet, ImportedFeat, ProficiencyRank } from '../types/pf2e';
 import { classAdvancementEntitlements, type ClassAdvancementEntitlements } from './characterSourceFacts';
 import { fitsRestrictedSkill, isSkillSlotFeat, skillFeatSlots } from './generalFeatSlots';
@@ -77,7 +78,7 @@ export function featNeedsSelection(feat:CompendiumFeat):boolean {
 }
 
 function supportedArchetypeFeat(feat:CompendiumFeat):boolean {
- return (!/ dedication$/i.test(feat.n)||!!fixedSkillDedication(feat)||reviewedActionDedication(feat)||reviewedWeaponDedication(feat)||reviewedWrestlerDedication(feat)||reviewedScoutDedication(feat)||reviewedLoreDedication(feat)||reviewedMartialArtist(feat)||reviewedSentinelDedication(feat)||reviewedFocusDedication(feat)||reviewedCastingDedication(feat)||reviewedCompanionDedication(feat)||reviewedSocialDedication(feat)||reviewedPirateDedication(feat)||!!reviewedLoreLanguageDedication(feat)||reviewedMarineMarauderDedication(feat)||reviewedMartialDedication(feat)||reviewedBountyHunterDedication(feat)||reviewedUtilityChoiceDedication(feat)||reviewedDirectUtilityDedication(feat)||reviewedSpecialistChoiceDedication(feat)||reviewedDirectSpecialistDedication(feat)||reviewedExpandedChoiceDedication(feat)||reviewedExpandedDirectDedication(feat)||reviewedDomainInnateChoiceDedication(feat)||reviewedDomainInnateDirectDedication(feat)||reviewedLevelFourFollowup(feat));
+ return (!/ dedication$/i.test(feat.n)||!!fixedSkillDedication(feat)||reviewedActionDedication(feat)||reviewedWeaponDedication(feat)||reviewedWrestlerDedication(feat)||reviewedScoutDedication(feat)||reviewedLoreDedication(feat)||reviewedMartialArtist(feat)||reviewedSentinelDedication(feat)||reviewedFocusDedication(feat)||reviewedCastingDedication(feat)||reviewedCompanionDedication(feat)||reviewedSocialDedication(feat)||reviewedPirateDedication(feat)||!!reviewedLoreLanguageDedication(feat)||reviewedMarineMarauderDedication(feat)||reviewedMartialDedication(feat)||reviewedBountyHunterDedication(feat)||reviewedUtilityChoiceDedication(feat)||reviewedDirectUtilityDedication(feat)||reviewedSpecialistChoiceDedication(feat)||reviewedDirectSpecialistDedication(feat)||reviewedExpandedChoiceDedication(feat)||reviewedExpandedDirectDedication(feat)||reviewedDomainInnateChoiceDedication(feat)||reviewedDomainInnateDirectDedication(feat)||reviewedLevelFourFollowup(feat)||reviewedCombatUtilityDirectDedication(feat)||isCombatUtilityBatchChoice(feat));
 }
 
 function fitsSlot(pc:CharacterSheet,slot:AdvancementFeatEntitlement,feat:CompendiumFeat,extra?:string):boolean {
@@ -272,7 +273,8 @@ export function acquireAdvancementFeat(character:CharacterSheet,pick:Advancement
     const expandedProjected=specialistProjected&&applyExpandedDirectDedication(character,specialistProjected,feat);
     const domainDedicationProjected=expandedProjected&&applyDomainInnateDirectDedication(character,expandedProjected,feat);
     const domainFollowupProjected=domainDedicationProjected&&applyDomainInnateDirectFollowup(character,domainDedicationProjected,feat);
-    const weaponProjected=domainFollowupProjected&&applyArchetypeWeaponAcquisition(character,domainFollowupProjected,feat);
+    const batchProjected=domainFollowupProjected&&applyCombatUtilityDirectDedication(character,domainFollowupProjected,feat);
+    const weaponProjected=batchProjected&&applyArchetypeWeaponAcquisition(character,batchProjected,feat);
     const fistProjected=weaponProjected&&applyMartialArtistAcquisition(character,weaponProjected,feat);
     const nextArmor=feat.sourceId===generalRankSources.armor?(['light','medium','heavy'] as const).find(k=>character.sheetDetails?.proficiencies?.armor?.[k]===0):undefined;
     const armorProjected=fistProjected&&(feat.sourceId===generalRankSources.armor?(nextArmor?reprojectVerifiedArmorRanks(fistProjected,{[nextArmor]:character.level>=13?4:2}):undefined):applyArchetypeArmorAcquisition(character,fistProjected,feat));

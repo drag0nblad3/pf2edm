@@ -20,6 +20,7 @@ import {reviewedSpecialistChoiceDedication,specialistChoiceDedicationOptions,acq
 import {reviewedDomainInnateChoice,domainInnateFollowupOptions,applyDomainInnateChoice} from './archetypeDomainInnateFollowups';
 import {reviewedExpandedChoiceDedication,expandedChoiceDedicationOptions,acquireExpandedChoiceDedication} from './archetypeExpandedDedications';
 import {reviewedLevelFourFollowup,levelFourFollowupOptions,acquireLevelFourFollowup} from './archetypeLevelFourFollowups';
+import {isCombatUtilityBatchChoice,combatUtilityBatchOptions,acquireCombatUtilityBatchChoice} from './archetypeCombatUtilityBatch';
 import {reviewedExpandedFollowupChoice,expandedFollowupOptions,acquireExpandedFollowup} from './archetypeExpandedFollowups';
 import type {CharacterSheet,ImportedFeat} from '../types/pf2e';
 import {ALL_SKILLS} from './pf2eRules';
@@ -147,7 +148,7 @@ function gladiatorExtraLore(pc:CharacterSheet,extra:string){
  const id=additionalLoreChoice('Additional Lore',extra);
  return id&&gladiatorHasLore(pc)&&!['gladiatorial','loremaster','gossip','bardic','esoteric','wild mimic'].includes(id)&&!pc.lores.some(l=>loreIdentity(l.name)===id)&&!pc.feats.some(f=>additionalLoreChoice(f.name,f.extra)===id)?id:undefined;
 }
-type ParameterKind='warden-spell'|'evolution-skill'|'past-life'|'ancestral-paragon'|'adopted-ancestry'|'canny-acumen'|'pirate-training'|'ancestry-resistance'|'spirit-companion'|'hybrid-focus'|'casting-dedication'|'martial-class-dedication'|'utility-choice-dedication'|'specialist-choice-dedication'|'expanded-choice-dedication'|'expanded-followup'|'basic-class-feat'|'domain-innate-archetype'|'level4-archetype-followup'|'assurance'|'additional-lore'|'skill-training'|'automatic-knowledge'|'specialty-crafting'|'terrain-expertise'|'terrain-stalker'|'wilderness-spotter'|'virtuosic-performer'|'know-the-beat'|'ancestry-skill'|'gladiator-lore'|'undead-lore'|'linguist-languages'|'pirate-lore'|'settlement-scholastics'|'animal-dedication'|'marshal-skill';
+type ParameterKind='warden-spell'|'evolution-skill'|'past-life'|'ancestral-paragon'|'adopted-ancestry'|'canny-acumen'|'pirate-training'|'ancestry-resistance'|'spirit-companion'|'hybrid-focus'|'casting-dedication'|'martial-class-dedication'|'utility-choice-dedication'|'specialist-choice-dedication'|'expanded-choice-dedication'|'expanded-followup'|'basic-class-feat'|'domain-innate-archetype'|'level4-archetype-followup'|'combat-utility-batch'|'assurance'|'additional-lore'|'skill-training'|'automatic-knowledge'|'specialty-crafting'|'terrain-expertise'|'terrain-stalker'|'wilderness-spotter'|'virtuosic-performer'|'know-the-beat'|'ancestry-skill'|'gladiator-lore'|'undead-lore'|'linguist-languages'|'pirate-lore'|'settlement-scholastics'|'animal-dedication'|'marshal-skill';
 /** Exact pinned published identities; a same-name legacy record is not
  * sufficient to grant training. Other ChoiceSets remain unresolved. */
 const supported:Readonly<Record<string,ParameterKind>>={
@@ -262,6 +263,7 @@ export function advancementParameterKind(feat:CompendiumFeat):ParameterKind|unde
  if(isBasicClassFeatGrant(feat))return 'basic-class-feat';
  if(reviewedDomainInnateChoice(feat))return 'domain-innate-archetype';
  if(reviewedLevelFourFollowup(feat))return 'level4-archetype-followup';
+ if(isCombatUtilityBatchChoice(feat))return 'combat-utility-batch';
  if(reviewedExpandedFollowupChoice(feat))return 'expanded-followup';
  const kind=feat.sourceId&&Object.hasOwn(supported,feat.sourceId)?supported[feat.sourceId]:undefined;
  return (feat.rm||kind==='know-the-beat'||kind==='wilderness-spotter')&&kind&&feat.n.toLowerCase()===kind.replace(/-/g,' ')&&!isDniFeat(feat.n,feat.sourceId)?kind:undefined;
@@ -317,6 +319,7 @@ export function advancementParameterOptions(pc:CharacterSheet,feat:CompendiumFea
  if(kind==='basic-class-feat')return {options:basicClassFeatOptions(pc,feat),allowNewLore:false};
  if(kind==='domain-innate-archetype')return domainInnateFollowupOptions(pc,feat);
  if(kind==='level4-archetype-followup')return {options:levelFourFollowupOptions(pc,feat),allowNewLore:false};
+ if(kind==='combat-utility-batch')return {options:combatUtilityBatchOptions(pc,feat),allowNewLore:false};
  if(kind==='expanded-followup')return {options:expandedFollowupOptions(pc,feat),allowNewLore:false};
  if(kind==='virtuosic-performer'||kind==='know-the-beat'){
   const existing=pc.feats.some(f=>f.publishedFeatSourceId===feat.sourceId||f.sourceLink?.documentId===feat.sourceId||!!chosenIdentity(kind,f.name,f.extra));
@@ -382,6 +385,7 @@ export function validateAdvancementParameter(pc:CharacterSheet,feat:CompendiumFe
   return valid?{ok:true,extra,identity:feat.sourceId!+':'+extra}:{ok:false,reason:'Choose a valid archetype feat option'};
  }
  if(kind==='level4-archetype-followup')return levelFourFollowupOptions(pc,feat).includes(extra)?{ok:true,extra,identity:feat.sourceId!}:{ok:false,reason:'Choose an eligible archetype follow-up option'};
+ if(kind==='combat-utility-batch')return combatUtilityBatchOptions(pc,feat).includes(extra)?{ok:true,extra,identity:feat.sourceId!}:{ok:false,reason:'Choose an eligible archetype option'};
  if(kind==='expanded-followup')return expandedFollowupOptions(pc,feat).includes(extra)?{ok:true,extra,identity:feat.sourceId==='feats:a7sCZ2ehfsLQutvO'?feat.sourceId!+':'+extra:feat.sourceId!}:{ok:false,reason:'Choose an eligible archetype option'};
  const identity=chosenIdentity(kind,feat.n,extra);
  if(!identity)return {ok:false,reason:'Invalid feat choice'};
@@ -449,6 +453,7 @@ export function applyAdvancementParameter(pc:CharacterSheet,feat:CompendiumFeat,
  if(kind==='basic-class-feat')return acquireBasicClassFeat(pc,feat,record);
  if(kind==='domain-innate-archetype')return applyDomainInnateChoice(pc,feat,record);
  if(kind==='level4-archetype-followup')return acquireLevelFourFollowup(pc,feat,record);
+ if(kind==='combat-utility-batch')return acquireCombatUtilityBatchChoice(pc,feat,record);
  if(kind==='expanded-followup')return acquireExpandedFollowup(pc,feat,record);
  if(kind==='virtuosic-performer'||kind==='know-the-beat'){
   if(record.publishedFeatSourceId!==feat.sourceId||!record.slot)return;
