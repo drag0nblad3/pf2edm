@@ -16,6 +16,7 @@ import {reviewedCastingDedication,castingDedicationOptions,acquireCastingDedicat
 import {reviewedMartialDedication,martialDedicationOptions,acquireMartialDedication} from './archetypeMartialDedications';
 import {reviewedUtilityChoiceDedication,utilityChoiceDedicationOptions,acquireUtilityChoiceDedication} from './archetypeUtilityDedications';
 import {reviewedSpecialistChoiceDedication,specialistChoiceDedicationOptions,acquireSpecialistChoiceDedication} from './archetypeSpecialistDedications';
+import {reviewedExpandedChoiceDedication,expandedChoiceDedicationOptions,acquireExpandedChoiceDedication} from './archetypeExpandedDedications';
 import type {CharacterSheet,ImportedFeat} from '../types/pf2e';
 import {ALL_SKILLS} from './pf2eRules';
 import {additionalLoreRank,projectNamedLoreRankFloor,additionalLoreChoice,builderAdditionalLores,loreAssuranceChoice,loreIdentity,skillTrainingChoice,automaticKnowledgeChoice,RECALL_KNOWLEDGE_SKILLS,specialtyCraftingChoice,CRAFT_SPECIALTIES,terrainExpertiseChoice,TERRAIN_SPECIALTIES} from './rules/exploration/skillTrainingFeats';
@@ -142,7 +143,7 @@ function gladiatorExtraLore(pc:CharacterSheet,extra:string){
  const id=additionalLoreChoice('Additional Lore',extra);
  return id&&gladiatorHasLore(pc)&&!['gladiatorial','loremaster','gossip','bardic','esoteric','wild mimic'].includes(id)&&!pc.lores.some(l=>loreIdentity(l.name)===id)&&!pc.feats.some(f=>additionalLoreChoice(f.name,f.extra)===id)?id:undefined;
 }
-type ParameterKind='warden-spell'|'evolution-skill'|'past-life'|'ancestral-paragon'|'adopted-ancestry'|'canny-acumen'|'pirate-training'|'ancestry-resistance'|'spirit-companion'|'hybrid-focus'|'casting-dedication'|'martial-class-dedication'|'utility-choice-dedication'|'specialist-choice-dedication'|'assurance'|'additional-lore'|'skill-training'|'automatic-knowledge'|'specialty-crafting'|'terrain-expertise'|'wilderness-spotter'|'virtuosic-performer'|'know-the-beat'|'ancestry-skill'|'gladiator-lore'|'undead-lore'|'linguist-languages'|'pirate-lore'|'settlement-scholastics'|'animal-dedication'|'marshal-skill';
+type ParameterKind='warden-spell'|'evolution-skill'|'past-life'|'ancestral-paragon'|'adopted-ancestry'|'canny-acumen'|'pirate-training'|'ancestry-resistance'|'spirit-companion'|'hybrid-focus'|'casting-dedication'|'martial-class-dedication'|'utility-choice-dedication'|'specialist-choice-dedication'|'expanded-choice-dedication'|'assurance'|'additional-lore'|'skill-training'|'automatic-knowledge'|'specialty-crafting'|'terrain-expertise'|'wilderness-spotter'|'virtuosic-performer'|'know-the-beat'|'ancestry-skill'|'gladiator-lore'|'undead-lore'|'linguist-languages'|'pirate-lore'|'settlement-scholastics'|'animal-dedication'|'marshal-skill';
 /** Exact pinned published identities; a same-name legacy record is not
  * sufficient to grant training. Other ChoiceSets remain unresolved. */
 const supported:Readonly<Record<string,ParameterKind>>={
@@ -252,6 +253,7 @@ export function advancementParameterKind(feat:CompendiumFeat):ParameterKind|unde
  if(reviewedMartialDedication(feat))return 'martial-class-dedication';
  if(reviewedUtilityChoiceDedication(feat))return 'utility-choice-dedication';
  if(reviewedSpecialistChoiceDedication(feat))return 'specialist-choice-dedication';
+ if(reviewedExpandedChoiceDedication(feat))return 'expanded-choice-dedication';
  const kind=feat.sourceId&&Object.hasOwn(supported,feat.sourceId)?supported[feat.sourceId]:undefined;
  return (feat.rm||kind==='know-the-beat'||kind==='wilderness-spotter')&&kind&&feat.n.toLowerCase()===kind.replace(/-/g,' ')&&!isDniFeat(feat.n,feat.sourceId)?kind:undefined;
 }
@@ -301,6 +303,7 @@ export function advancementParameterOptions(pc:CharacterSheet,feat:CompendiumFea
  if(kind==='martial-class-dedication')return {options:martialDedicationOptions(pc,feat),allowNewLore:false};
  if(kind==='utility-choice-dedication')return {options:utilityChoiceDedicationOptions(pc,feat),allowNewLore:false};
  if(kind==='specialist-choice-dedication')return {options:specialistChoiceDedicationOptions(pc,feat),allowNewLore:false};
+ if(kind==='expanded-choice-dedication')return {options:expandedChoiceDedicationOptions(pc,feat),allowNewLore:false};
  if(kind==='virtuosic-performer'||kind==='know-the-beat'){
   const existing=pc.feats.some(f=>f.publishedFeatSourceId===feat.sourceId||f.sourceLink?.documentId===feat.sourceId||!!chosenIdentity(kind,f.name,f.extra));
   if(existing)return {options:[],allowNewLore:false};
@@ -356,6 +359,7 @@ export function validateAdvancementParameter(pc:CharacterSheet,feat:CompendiumFe
  if(kind==='martial-class-dedication')return martialDedicationOptions(pc,feat).includes(extra)?{ok:true,extra,identity:feat.sourceId!}:{ok:false,reason:'Choose a valid dedication option and skill selection'};
  if(kind==='utility-choice-dedication')return utilityChoiceDedicationOptions(pc,feat).includes(extra)?{ok:true,extra,identity:feat.sourceId!}:{ok:false,reason:'Choose a valid dedication option and skill selection'};
  if(kind==='specialist-choice-dedication')return specialistChoiceDedicationOptions(pc,feat).includes(extra)?{ok:true,extra,identity:feat.sourceId!}:{ok:false,reason:'Choose a valid dedication option'};
+ if(kind==='expanded-choice-dedication')return expandedChoiceDedicationOptions(pc,feat).includes(extra)?{ok:true,extra,identity:feat.sourceId!}:{ok:false,reason:'Choose a valid dedication option and skill selection'};
  const identity=chosenIdentity(kind,feat.n,extra);
  if(!identity)return {ok:false,reason:'Invalid feat choice'};
  if(pc.feats.some(f=>chosenIdentity(kind,f.name,f.extra)===identity))return {ok:false,reason:'Feat choice already acquired'};
@@ -418,6 +422,7 @@ export function applyAdvancementParameter(pc:CharacterSheet,feat:CompendiumFeat,
  if(kind==='martial-class-dedication')return acquireMartialDedication(pc,feat,record);
  if(kind==='utility-choice-dedication')return acquireUtilityChoiceDedication(pc,feat,record);
  if(kind==='specialist-choice-dedication')return acquireSpecialistChoiceDedication(pc,feat,record);
+ if(kind==='expanded-choice-dedication')return acquireExpandedChoiceDedication(pc,feat,record);
  if(kind==='virtuosic-performer'||kind==='know-the-beat'){
   if(record.publishedFeatSourceId!==feat.sourceId||!record.slot)return;
   const before={...pc,feats:pc.feats.filter(f=>f.id!==record.id)};
