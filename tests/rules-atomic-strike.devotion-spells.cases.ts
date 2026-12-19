@@ -82,6 +82,25 @@ const feat=(name:string,extra?:string)=>({id:'feat-'+name+(extra??''),name,categ
  const base=compiledEffectSpellRequest('mercy-body',{actorId:caster.id,optionKey:option.key,rank:2,actionCost:1},ally.id);
  assert.equal(previewCompiledEffectSpell(initial,{...base,choices:{...base.choices,devotionFeat:{kind:'mercy',condition:'Sickened'}}},spellGeometry).allowed,false);
 }
+// Mercy against creature abilities: a creature effect's level and DC, and a creature's hold (its Escape DC).
+{
+ const caster={...champion('Lay on Hands',4),feats:[feat('Mercy','Mercy of the Body'),feat('Mercy','Mercy of Grace')]};
+ const holder={...saveEnemy,id:'mercy-holder',level:2,skills:{athletics:6},x:caster.x+2,y:caster.y,currentHp:30,maxHp:30,tempHp:0,conditions:[],resistances:[],weaknesses:[],immunities:[]};
+ const blinded={...saveEnemy,id:'mercy-blind',side:'pc' as const,x:caster.x+1,y:caster.y,currentHp:20,maxHp:30,tempHp:0,traits:['humanoid'],
+  conditions:[{name:'Blinded' as const,sourceId:holder.id,applicationId:'gaze-1',counteractTarget:{kind:'nonspell' as const,level:2,dc:18}}]};
+ const seen=cast(caster,blinded.id,[blinded,holder],()=>.95,'mercy-blind',{kind:'mercy',condition:'Blinded'}).find(c=>c.id===blinded.id)!;
+ assert.equal(seen.conditions.some(c=>c.name==='Blinded'),false);
+ const grabbed={...blinded,id:'mercy-grab',conditions:[{name:'Grabbed' as const,sourceId:holder.id,combatGrabHold:true,endsOutsideSourceHandReach:true,durationRounds:2,expiresOnId:holder.id,expiresAt:'end' as const}]};
+ const freed=cast(caster,grabbed.id,[grabbed,holder],()=>.95,'mercy-grab',{kind:'mercy',condition:'Grabbed'}).find(c=>c.id===grabbed.id)!;
+ assert.equal(freed.conditions.some(c=>c.name==='Grabbed'),false);
+ // A critical failure against the hold's Escape DC leaves it in place.
+ const held=cast(caster,grabbed.id,[grabbed,holder],()=>0,'mercy-grab-fail',{kind:'mercy',condition:'Grabbed'}).find(c=>c.id===grabbed.id)!;
+ assert.equal(held.conditions.some(c=>c.name==='Grabbed'),true);
+ // Without a live holder there is no effect to counteract.
+ const initial=initialCombatantSnapshot([caster,grabbed]),option=buildCastOptions(caster).find(o=>o.spell.isFocus)!;
+ const base=compiledEffectSpellRequest('mercy-no-holder',{actorId:caster.id,optionKey:option.key,rank:2,actionCost:1},grabbed.id);
+ assert.equal(previewCompiledEffectSpell(initial,{...base,choices:{...base.choices,devotionFeat:{kind:'mercy',condition:'Grabbed'}}},spellGeometry).allowed,false);
+}
 // Shields of the Spirit: raises the shield; allies in the aura get +1 status AC and their attackers take spirit damage.
 {
  const {dispatchCombatAction,strikeRequest}=await import('../src/lib/rules/integration/basicCombatActions');
@@ -104,6 +123,30 @@ const feat=(name:string,extra?:string)=>({id:'feat-'+name+(extra??''),name,categ
  const swingResult=(swing as {route?:{result?:{status:string;snapshot:{state:Combatant[]};issues?:unknown}}}).route?.result;
  assert.equal(swingResult?.status,'completed',JSON.stringify(swingResult?.issues));
  if(swingResult?.status==='completed'){const hurt=swingResult.snapshot.state.find(c=>c.id===foe.id)!;assert.ok(hurt.currentHp<40&&hurt.currentHp>=36,'spirit damage on a miss: '+hurt.currentHp);}
+ // Spell attacks and other attack rolls (bombs, blasts) trigger the shield too.
+ {
+  const ignition=resolveSpellEntry('Ignition',0,'arcane',1);
+  // Native primitive spells are PC-cast, so the champion's party is the enemy side here.
+  const mage:Combatant={...spellHero,id:'sots-mage',side:'pc',x:ally.x+1,y:ally.y,currentHp:40,maxHp:40,tempHp:0,conditions:[],resistances:[],weaknesses:[],immunities:[],spellcasters:[{...spellHero.spellcasters![0],attackBonus:-20,spells:[ignition]}],reactionAvailable:false} as Combatant;
+  const board:Combatant[]=[...state.filter(c=>c.id!==foe.id).map((c):Combatant=>({...c,side:'enemy' as const,...(c.id===caster.id?{reactionAvailable:false}:{})})),mage];
+  const option=buildCastOptions(mage).find(o=>o.usable&&o.spell.name==='Ignition')!;
+  const request=compiledEffectSpellRequest('sots-ignition',{actorId:mage.id,optionKey:option.key,rank:option.defaultRank??option.spell.rank,actionCost:2,programChoice:'melee'},ally.id);
+  const spellGeom={...spellGeometry,turnOwnerId:mage.id};
+  const done=executeCompiledEffectSpell(initialCombatantSnapshot(board),request,0,spellGeom as never,new SeededRandom(5));
+  assert.equal(done.status,'completed',JSON.stringify((done as {issues?:unknown}).issues??done).slice(0,900));
+  const hp=done.snapshot.state.find(c=>c.id===mage.id)!.currentHp;assert.ok(hp<40&&hp>=36,'spirit damage on a spell attack: '+hp);
+  // Without the spell's marker the attacker is unharmed.
+  const unshielded=executeCompiledEffectSpell(initialCombatantSnapshot(board.map(c=>c.id===caster.id?{...c,conditions:c.conditions.filter(x=>x.name!=='Shields of the Spirit')}:c)),request,0,spellGeom as never,new SeededRandom(5));
+  assert.equal(unshielded.status,'completed');assert.equal(unshielded.snapshot.state.find(c=>c.id===mage.id)!.currentHp,40);
+  const {routeNativePlannedAttack}=await import('../src/lib/rules/integration/nativePlannedAttack');
+  const bomber={...foe,id:'sots-bomber'};
+  const bombBoard=state.filter(c=>c.id!==foe.id).map(c=>c.id===caster.id?{...c,reactionAvailable:false}:c).concat(bomber);
+  const binding={source:{id:'fixture:bomb',kind:'basic' as const,name:'Fixture bomb'},cost:1 as const,traits:['attack'],issue:()=>undefined,
+   plan:(actors:readonly Combatant[])=>({state:[...actors],label:'Fixture bomb',check:{natural:2,total:2,ac:20,degree:'criticalFailure' as const},damage:[]})};
+  const thrown=routeNativePlannedAttack(initialCombatantSnapshot(bombBoard),{id:'sots-bomb',actorId:bomber.id,targetIds:[ally.id],actionId:'fixture:bomb'},{...geometry.strike,turnOwnerId:bomber.id} as never,binding,new SeededRandom(7));
+  assert.ok(thrown.kind==='native'&&thrown.result.status==='completed',JSON.stringify(thrown).slice(0,400));
+  if(thrown.kind==='native'&&thrown.result.status==='completed'){const b=thrown.result.snapshot.state.find(c=>c.id===bomber.id)!.currentHp;assert.ok(b<40&&b>=36,'spirit damage on a planned attack: '+b);}
+ }
  // Security: a 2-action cast gives an ally a companion shield that works outside the aura.
  const two=cast(caster,caster.id,[ally,far,foe],()=>{throw Error('Marker cast rolled');},'security',{kind:'security',allyId:ally.id});
  assert.equal(two.find(c=>c.id===caster.id)!.actionsRemaining,1);

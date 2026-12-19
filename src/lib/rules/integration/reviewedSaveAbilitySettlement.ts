@@ -1,4 +1,4 @@
-import {withMentalEffectSave} from '../effects/effectSaveOrigin';
+import {withMentalEffectSave,withCounteractOrigin} from '../effects/effectSaveOrigin';
 import {settleRadialForcedMovement} from '../combat/legacyBoardMovement';
 import {BLADE_BRAKE,bladeBrakeEligible} from './bladeBrake';
 import {EXTRACT_ELEMENT,settleExtractElement} from './kineticistExtractElement';
@@ -23,9 +23,12 @@ export function settleReviewedSaveAbilityOutcome(state:readonly Combatant[],d:Sa
  const hasFloor=Object.values(d.outcomes).some(o=>o.conditions.some(c=>c.conditionFloor));
  if(hasFloor)outcome.conditions=outcome.conditions.map(c=>({...c,sourceId:r.actorId,applicationId:r.id,...(c.name==='Sickened'?{spellDC:d.dc}:{})}));
  outcome.conditions=withMentalEffectSave(outcome.conditions,d.dc,d.save,d.traits);
+ // A creature ability's effect counteracts at its creature's level and its own DC.
+ const level=state.find(c=>c.id===r.actorId)?.level;
+ if(Number.isSafeInteger(level))outcome.conditions=withCounteractOrigin(outcome.conditions,{kind:'nonspell',level:level!,dc:d.dc});
  if(avoidsSaveDamage(state.find(c=>c.id===targetId),d.save,degree))outcome.packets=[];
  const consumed=state.map(c=>c.id===targetId?{...c,conditions:consumeMonsterHunterReward(c.conditions,'Monster Warden',r.actorId)}:c);
- const transition=settleSaveOutcome(consumed,outcome,{originId:r.actorId,targetId,turnOwnerId:g.turnOwnerId,fallbackDamageType:d.damage[0]?.type??'untyped',criticalDamage:degree==='criticalFailure',criticalDamagingSave:degree==='criticalFailure',damagingSaveEventId:r.id,nonlethal:d.traits.includes('nonlethal'),magical:d.magical,spell:false,regeneration:g.regeneration,...(windows?{protectDamage:(s,packets,die,mitigated,lethality)=>windows.protect(s,targetId,d.magical,packets,d.source.name,die,mitigated,lethality)}:{}),damageSource:{magical:d.magical,ghostTouch:false,directEffectTraits:d.traits},tileMap:g.tileMap},roll);
+ const transition=settleSaveOutcome(consumed,outcome,{originId:r.actorId,applicationId:r.id,targetId,turnOwnerId:g.turnOwnerId,fallbackDamageType:d.damage[0]?.type??'untyped',criticalDamage:degree==='criticalFailure',criticalDamagingSave:degree==='criticalFailure',damagingSaveEventId:r.id,nonlethal:d.traits.includes('nonlethal'),magical:d.magical,spell:false,regeneration:g.regeneration,...(windows?{protectDamage:(s,packets,die,mitigated,lethality)=>windows.protect(s,targetId,d.magical,packets,d.source.name,die,mitigated,lethality)}:{}),damageSource:{magical:d.magical,ghostTouch:false,directEffectTraits:d.traits},tileMap:g.tileMap},roll);
  const p=d.timedPenalty;
  const recipient=transition.state.find(a=>a.id===targetId);
  let next=p&&p.degrees.includes(degree)&&recipient&&!recipient.defeated?applyLiveCompiledEffect(transition.state,p.definition,{

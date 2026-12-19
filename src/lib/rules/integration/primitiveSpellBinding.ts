@@ -34,6 +34,7 @@ import {itemActivationTraits,itemActivationDC} from '../spellcasting/itemSpellAc
 import {hasPrimitiveRecurringHealing,isPrimitiveGroupedAttack} from '../../compendium/primitiveSpellDisplay';
 import {resolveSpellDC,spellAttackAC} from './spellChecks';
 import {nativePrimitiveConditionCounteract,CONDITION_COUNTERACT_CHANGE,type NativeConditionCounteractReview} from './nativePrimitiveConditionCounteract';
+import {settleSpiritShieldDamage,applySpiritShieldDamage,SPIRIT_SHIELD_DAMAGE} from './spiritShieldRetaliation';
 import {championDevotionStatistic} from '../progression/champion';
 import {nativePrimitiveSpellAttack,type NativeSpellAttackReview} from './nativePrimitiveSpellAttack';
 import {nativePrimitiveDamage,type NativeDamageReview} from './nativePrimitiveDamage';
@@ -289,6 +290,17 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
    return {status:'continue',changes:[change],trace:[],events:[{id:change.id+':event',type:'damage.after',transactionId:instance.rootId,actorId:before.id,actionId:change.source.id,instance,targetIds:[before.id],data:{label:change.source.name,amount:preview.damage,hpLost:Math.max(0,before.currentHp-after.currentHp),damageType:'mental'}}]};
   }
  });
+ // Shields of the Spirit: every completed spell attack roll against a shielded creature, hit or miss.
+ const spiritTail:EffectDefinition|undefined=attackProducers.length===1?
+  {id:'spirit-shield-damage',type:'damage.spirit-shield',scope:'target',data:{},when:{effectId:attackProducers[0].id,outcomes:['criticalFailure','failure','success','criticalSuccess']}}:undefined;
+ if(spiritTail)native.effects.register({type:spiritTail.type,targetScoped:true,
+  validate(_state,v){return v.action.definition.source.kind==='spell'&&v.targetId&&v.effect.id===spiritTail.id?[]:[{code:'spirit-shield-source',ruleId:v.effect.id,message:'Exact completed spell attack required'}];},
+  begin(state,v,random){
+   const instance=v.action.context.instance!;
+   const shield=settleSpiritShieldDamage(state,{id:v.occurrenceId,rootId:instance.rootId},instance.actorId,v.targetId!,g,random);
+   return {status:'continue',changes:shield.changes,events:shield.events,trace:[]};
+  }
+ });
  const attackTail:EffectDefinition|undefined=g.defensiveWindows&&profile.maxTargets===1&&attackProducers.length===1?
   {id:'attack-response',type:'reaction.after-attack',scope:'target',data:{},when:{effectId:attackProducers[0].id,outcomes:['criticalFailure','failure','success','criticalSuccess']}}:undefined;
  if(attackTail){
@@ -300,11 +312,12 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
   });
  }
  const added=(gustingTail?1:0)+extraActions;
- const definition:ActionDefinition={...result.definition,...(added?{costs:result.definition.costs.map(c=>c.resource==='actions'?{...c,amount:c.amount+added}:c)}:{}),effects:[...(profile.terrainOnly?effects:[gate,...effects]),...(heldItemTail?[heldItemTail]:[]),...(attackTail?[attackTail]:[]),...(gustingTail?[gustingTail]:[])]};
+ const definition:ActionDefinition={...result.definition,...(added?{costs:result.definition.costs.map(c=>c.resource==='actions'?{...c,amount:c.amount+added}:c)}:{}),effects:[...(profile.terrainOnly?effects:[gate,...effects]),...(heldItemTail?[heldItemTail]:[]),...(spiritTail?[spiritTail]:[]),...(attackTail?[attackTail]:[]),...(gustingTail?[gustingTail]:[])]};
  rules.registerAction(definition);
  return {effects:native.effects,mutate(state:readonly Combatant[],change:StateChange){
   switch(change.type){
    case HELD_ITEM_VULNERABILITY_DAMAGE:return applyHeldItemAttackChange(state,change,g).state;
+   case SPIRIT_SHIELD_DAMAGE:return applySpiritShieldDamage(state,change,g);
    case 'primitive.shared-amount-roll':return sharedRoll.mutate(state,change);
    case 'primitive.native-spell-attack':return attack.mutate(state,change);
    case 'primitive.native-damage':return damage.mutate(state,change);
