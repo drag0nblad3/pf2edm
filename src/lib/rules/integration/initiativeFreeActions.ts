@@ -1,16 +1,22 @@
-import type {Combatant} from '../../../types/pf2e';
+import type {Combatant,CombatEncounterData,GridTile,MapLightSource} from '../../../types/pf2e';
+import {designateRangerPrey} from '../../playerRules';
+import {FAVORED_PREY_OPTIONS} from '../../favoredPreyOptions';
+import {getTargetVisibilityState} from '../combat/visibility';
 
 /** Free actions whose trigger is "you are about to roll initiative". The
  * player chooses them in the start-of-combat prompt; the choices are recorded
  * in the encounter-start evidence as sorted "key:characterId" entries and
  * replayed with the seed. Add a new initiative trigger as a profile here. */
-type SheetLike={id:string;name?:string;className?:string;level:number;explorationActivity?:string;feats?:readonly {category?:string;level:number;name:string}[]};
+type SheetLike={id:string;name?:string;className?:string;level:number;explorationActivity?:string;feats?:readonly {category?:string;level:number;name:string;extra?:string}[]};
 export interface InitiativeFreeActionProfile {
  key:string;
  label:string;
  /** One-line rules summary shown in the prompt. */
  summary:(pc:SheetLike)=>string;
  owns:(pc:SheetLike)=>boolean;
+ /** Targeted actions designate one enemy the player picks (by authored enemy
+  * index); the entry is then "key:characterId@index". */
+ target?:(pc:SheetLike,enemyTraits:readonly string[])=>boolean;
 }
 const ownsFeat=(pc:SheetLike,name:string,level:number,classes?:readonly string[])=>pc.level>=level&&
  (!classes||classes.includes(pc.className?.trim().toLowerCase()??''))&&
@@ -24,7 +30,15 @@ export const SWAGGERING_INITIATIVE='swaggering-initiative';
  * Survival for initiative, each ally gains a +1 circumstance bonus to
  * initiative, +2 if you are using the Scout exploration activity. */
 export const SCOUTS_WARNING='scouts-warning';
+/** Favored Prey (PC1 ranger L4, feats:oGu9AtUAx0SpRXy8): when you roll
+ * initiative and can see an enemy of your chosen category (the feat's choice,
+ * recorded on the feat), Hunt Prey as a free action designating it. */
+export const FAVORED_PREY='favored-prey';
+const favoredPreyTraits=(pc:SheetLike)=>{const extra=pc.feats?.find(f=>f.category==='Class'&&f.name.trim().toLowerCase()==='favored prey')?.extra;return extra&&Object.hasOwn(FAVORED_PREY_OPTIONS,extra)?FAVORED_PREY_OPTIONS[extra]:undefined;};
 export const INITIATIVE_FREE_ACTIONS:readonly InitiativeFreeActionProfile[]=[
+ {key:FAVORED_PREY,label:'Favored Prey',owns:pc=>ownsFeat(pc,'favored prey',4,['ranger'])&&!!favoredPreyTraits(pc),
+  target:(pc,traits)=>!!favoredPreyTraits(pc)?.some(t=>traits.some(x=>x.trim().toLowerCase()===t)),
+  summary:pc=>'Hunt Prey as a free action against a visible '+(pc.feats?.find(f=>f.name.trim().toLowerCase()==='favored prey')?.extra??'').toLowerCase()+' enemy.'},
  {key:SWAGGERING_INITIATIVE,label:'Swaggering Initiative',owns:pc=>ownsFeat(pc,'swaggering initiative',4,['swashbuckler']),
   summary:()=>'+2 circumstance bonus to your initiative; panache if you act first.'},
  {key:SCOUTS_WARNING,label:"Scout's Warning",owns:pc=>ownsFeat(pc,"scout's warning",4)&&scoutsWarningStatistic(pc),
@@ -34,7 +48,30 @@ export const INITIATIVE_FREE_ACTIONS:readonly InitiativeFreeActionProfile[]=[
 function scoutsWarningStatistic(pc:SheetLike){
  return pc.explorationActivity!=='Deception Initiative (GM)'&&pc.explorationActivity!=='Solo Dancer Initiative'&&pc.explorationActivity!=='Gladiator Performance Initiative';
 }
-export const initiativeActionEntry=(key:string,characterId:string)=>key+':'+characterId;
+export const initiativeActionEntry=(key:string,characterId:string,targetIndex?:number)=>key+':'+characterId+(targetIndex===undefined?'':'@'+targetIndex);
+/** The authored enemy index a targeted initiative action designated, if chosen. */
+export function chosenInitiativeTarget(entries:readonly string[]|undefined,key:string,pc:SheetLike):number|undefined{
+ const prefix=key+':'+pc.id+'@',entry=entries?.find(e=>e.startsWith(prefix));
+ const idx=entry?Number(entry.slice(prefix.length)):NaN;
+ return Number.isSafeInteger(idx)&&idx>=0&&INITIATIVE_FREE_ACTIONS.find(p=>p.key===key)?.owns(pc)?idx:undefined;
+}
+/** After placement: Favored Prey designates the chosen enemy if it is of the
+ * chosen category and the ranger can see it (not hidden or undetected). */
+export function applyFavoredPrey(combatants:Combatant[],party:readonly SheetLike[],entries:readonly string[]|undefined,encounter:CombatEncounterData,tileMap:Map<string,GridTile>,lightSources:readonly MapLightSource[],logs:{actorName:string;summary:string;detail:string}[]):Combatant[]{
+ const profile=INITIATIVE_FREE_ACTIONS.find(p=>p.key===FAVORED_PREY)!;
+ let next=combatants;
+ for(const pc of party){
+  const idx=chosenInitiativeTarget(entries,FAVORED_PREY,pc);
+  if(idx===undefined)continue;
+  const ranger=next.find(c=>c.id==='comb-pc-'+pc.id),prey=next.find(c=>c.side==='enemy'&&c.id.startsWith('comb-en-')&&c.id.endsWith('-'+idx)&&!c.defeated);
+  if(!ranger||ranger.defeated||!prey||!profile.target!(pc,prey.traits??[]))continue;
+  const seen=getTargetVisibilityState(ranger,prey,encounter,tileMap,[...lightSources],[]).state;
+  if(seen==='hidden'){logs.push({actorName:ranger.name,summary:'Favored Prey',detail:prey.name+' is not visible: no free Hunt Prey.'});continue;}
+  next=designateRangerPrey(next,ranger.id,prey.id);
+  logs.push({actorName:ranger.name,summary:'Favored Prey',detail:'Hunt Prey (free): '+prey.name+'.'});
+ }
+ return next;
+}
 export function initiativeActionsFor(party:readonly SheetLike[]):{pc:SheetLike;profile:InitiativeFreeActionProfile}[]{
  return party.flatMap(pc=>INITIATIVE_FREE_ACTIONS.filter(p=>p.owns(pc)).map(profile=>({pc,profile})));
 }
