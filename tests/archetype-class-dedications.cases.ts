@@ -144,11 +144,11 @@ export function runClassDedicationCases(build:Build,weapon:(sheet:CharacterSheet
   };
   assert.equal(acquireAdvancementFeat(sumNoEidolon, { slotIndex: slot4(sumNoEidolon), sourceId: INITIAL_EIDOLON_ABILITY_ID }, true).ok, false);
   const rawEidolon = createEidolon('Dragon Eidolon', 4, 40);
-  const strippedEidolon = { ...rawEidolon, id: 'eid-1', specialAbilities: rawEidolon.specialAbilities.filter((a) => !a.includes('Breath Weapon')) };
+  const strippedEidolon = { ...rawEidolon, id: 'eid-1', specialAbilities: (rawEidolon.specialAbilities ?? []).filter((a) => !a.includes('Breath Weapon')) };
   const sumWithEidolon: CharacterSheet = { ...sumNoEidolon, companions: [strippedEidolon] };
   const eidRes = acquireAdvancementFeat(sumWithEidolon, { slotIndex: slot4(sumWithEidolon), sourceId: INITIAL_EIDOLON_ABILITY_ID }, true);
   assert.ok(eidRes.ok, JSON.stringify(eidRes));
-  assert.ok(eidRes.character.companions?.find((c) => c.id === 'eid-1')?.specialAbilities.includes('Breath Weapon (Draconic Frenzy)'));
+  assert.ok(eidRes.character.companions?.find((c) => c.id === 'eid-1')?.specialAbilities?.includes('Breath Weapon (Draconic Frenzy)'));
 
   // 3. Sacred Spells (Hallowed Necromancer Dedication): prepared Refocus swap AND spontaneous signature pair
   const sacredFeat = lookupCompendiumFeat('Sacred Spells')!;
