@@ -86,7 +86,7 @@ export function settleCompletedSession(
       pendingLevelUp: milestone ? pc.level < milestoneLevel(prev,record.sessionNumber) : pc.level < ICONIC_LEVEL_CAP && (pc.pendingLevelUp || reachedLevelUp),
       currentHp: Math.max(0,Math.min(pc.maxHp,survivingHp[pc.id] ?? pc.currentHp)),
       persistentConditions: extras?.partyConditions?.[pc.id] ?? pc.persistentConditions,
-      shield: pc.shield && {...pc.shield,currentHp:Math.max(0,Math.min(pc.shield.maxHp,extras?.partyShieldHp?.[pc.id]??pc.shield.currentHp))},
+      shield: pc.shield && {...pc.shield,currentHp:Math.max(0,Math.min(pc.shield.maxHp,extras?.partyShieldHp?.[pc.id]??pc.shield.currentHp)),temporaryPatch:(extras?.partyShieldPatches?.[pc.id]??pc.shield.temporaryPatch)?true as const:undefined},
       daily: extras?.partyDaily?.[pc.id] ?? pc.daily,
       focusPointsCurrent: Math.max(0,Math.min(pc.focusPointsMax,extras?.partyFocus?.[pc.id]??pc.focusPointsCurrent)),
       spellcasters:extras?.partyCasters?.[pc.id]??pc.spellcasters,

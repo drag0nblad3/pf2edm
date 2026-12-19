@@ -226,7 +226,7 @@ export function runFrontierWeeklyOrder(
       ...pc,
       currentHp: pc.maxHp,
       focusPointsCurrent: pc.focusPointsMax ?? pc.focusPointsCurrent,
-      shield: pc.shield ? { ...pc.shield, currentHp: pc.shield.maxHp } : pc.shield,
+      shield: pc.shield ? { ...pc.shield, currentHp: pc.shield.maxHp,temporaryPatch:undefined } : pc.shield,
     }));
     note = 'Charter squad rested at Fort Wayfarer (Full HP, Focus, and Shields restored).';
   }

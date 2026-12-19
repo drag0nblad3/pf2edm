@@ -197,6 +197,8 @@ export interface ShieldProfile {
   currentHp: number;
   /** Broken Threshold (defaults to half max HP). A broken shield gives no AC bonus. */
   brokenThreshold?: number;
+  /** Temporary functional patch, without restoring HP. */
+  temporaryPatch?: true;
   /** Explicit permanent reinforcing rune, when its physical tier is known. */
   reinforcingRuneTier?: 'minor'|'lesser'|'moderate'|'greater'|'major'|'supreme';
   /** Projection basis for the temporary Champion blessing; never an owned rune. */

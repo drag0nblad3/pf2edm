@@ -1,3 +1,4 @@
+import {ownsImprovisedRepair} from '../lib/rules/integration/combatRepair';
 import {SessionRecoveryClock} from './SessionRecoveryClock';
 import {SessionRecoveredLoot} from './SessionRecoveredLoot';
 import {useState} from 'react';
@@ -23,7 +24,7 @@ import { buildCharacterInspect } from './InspectOverlay';
 import type { SessionRunnerViewContext } from './SessionRunner';
 
 export function SessionRecoveryView({context}: {context:SessionRunnerViewContext}) {
-  const { party, liveParty, consumablesUsedByPc, purchasedConsumablesByPc, longPressProps, lootFound, setLootFound, partyHp, partyCompanionHp, partyFocus, partyCasters, partyDaily, partyConditions, partyShieldHp, restClock, dailyPrep, confirmDailyRest, setConfirmDailyRest, showRecoveryBar, setShowRecoveryBar, recoveryLog, currentNode, currentRestRules, shortRestCheck, dailyRestCheck, handleTreatWounds, handleRepairShield, handleRepairConstruct, handleShortRest, handleRestorativeFamiliar, handleFamiliarFocus, handleDailyRest, handleWizardSubstitution, handleAnimistRefocus,handleCommanderDrill } = context;
+  const { party, liveParty, consumablesUsedByPc, purchasedConsumablesByPc, longPressProps, lootFound, setLootFound, partyHp, partyCompanionHp, partyFocus, partyCasters, partyDaily, partyConditions, partyShieldHp,partyShieldPatches, restClock, dailyPrep, confirmDailyRest, setConfirmDailyRest, showRecoveryBar, setShowRecoveryBar, recoveryLog, currentNode, currentRestRules, shortRestCheck, dailyRestCheck, handleTreatWounds, handleRepairShield,handlePatchShield, handleRepairConstruct, handleShortRest, handleRestorativeFamiliar, handleFamiliarFocus, handleDailyRest, handleWizardSubstitution, handleAnimistRefocus,handleCommanderDrill } = context;
   const eligible=liveParty.filter(canParticipate);
   const [armoredSleepIds,setArmoredSleepIds]=useState<string[]>([]);
   const sleepOptions=eligible.flatMap(pc=>{const option=nightlyArmorOption(pc);return option?[{id:pc.id,pcName:pc.name,...option}]:[];});
@@ -204,9 +205,10 @@ export function SessionRecoveryView({context}: {context:SessionRunnerViewContext
                   {pc.shield && (
                     <div className="text-[10px] text-[#9CA3AF]">
                       {pc.shield.name}: {shieldHp}/{pc.shield.maxHp} HP
-                      {shieldHp <= (pc.shield.brokenThreshold ?? Math.floor(pc.shield.maxHp / 2)) ? ' (broken)' : ''}
+                      {shieldHp <= (pc.shield.brokenThreshold ?? Math.floor(pc.shield.maxHp / 2)) ? (partyShieldPatches[pc.id]?' (patched, shoddy)':' (broken)') : ''}
                     </div>
                   )}
+                  {pc.shield && shieldHp>0 && shieldHp<=(pc.shield.brokenThreshold??Math.floor(pc.shield.maxHp/2))&&!partyShieldPatches[pc.id]&&eligible.some(ownsImprovisedRepair)&&<button type="button" disabled={!shortRestCheck.allowed} onClick={()=>handlePatchShield(eligible.find(ownsImprovisedRepair)!,pc)} className="w-full py-1.5 rounded bg-[#8A96A8]/20 text-[#C7D2E0] disabled:opacity-45">Improvised Repair (patch shield)</button>}
                   {pc.shield && shieldHp>0 && shieldHp < pc.shield.maxHp && bestCrafter && (
                     <button
                       type="button"

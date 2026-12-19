@@ -1,3 +1,4 @@
+import {equipmentUsable,equipmentPatched,type EquipmentDurability} from '../resolution/equipmentDurability';
 import {animalShieldCover} from '../integration/animalShield';
 import {legchairCover} from './mountSupport';
 import {ridingFeat} from '../integration/mountedCombat';
@@ -84,7 +85,8 @@ export function getEffectiveAC(
     candidates.push({source:'Mounted Shield',type:'circumstance',value:raisedShieldACBonus(rider)});
   const shield=target.shield;
   if(hasCondition(target,'Shield Raised')&&shield&&target.shieldHeld!==false&&!isShieldBroken(shield))
-    candidates.push({source:'Raised shield',type:'circumstance',value:Math.max(raisedShieldACBonus(target),shieldTakeCoverAC(target))});
+    {candidates.push({source:'Raised shield',type:'circumstance',value:Math.max(raisedShieldACBonus(target),shieldTakeCoverAC(target))});
+    if(equipmentPatched(shield))candidates.push({source:'Shoddy shield',type:'item',value:-2});}
   else if(hasCondition(target,'Shield Raised')&&!shield)
     candidates.push({source:'Legacy shield spell',type:'circumstance',value:1});
   if(hasCondition(target,'Magic Shield'))candidates.push({source:'Magic Shield',type:'circumstance',value:1});
@@ -137,8 +139,7 @@ export function getAreaCoverBonus(
   return cover;
 }
 
-export function isShieldBroken(shield: { currentHp: number; maxHp: number; brokenThreshold?: number }): boolean {
-  const bt = shield.brokenThreshold ?? Math.floor(shield.maxHp / 2);
-  return shield.currentHp <= bt;
+export function isShieldBroken(shield: EquipmentDurability): boolean {
+  return !equipmentUsable(shield);
 }
 

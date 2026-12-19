@@ -220,7 +220,7 @@ export function performDowntimeRecovery(
         ...pc,
         currentHp: pc.maxHp,
         focusPointsCurrent: pc.focusPointsMax ?? pc.focusPointsCurrent,
-        shield: pc.shield ? { ...pc.shield, currentHp: pc.shield.maxHp } : pc.shield,
+        shield: pc.shield ? { ...pc.shield, currentHp: pc.shield.maxHp,temporaryPatch:undefined } : pc.shield,
       };
     }
     const missing = Math.max(0, pc.maxHp - pc.currentHp);
@@ -519,7 +519,7 @@ export function runCitySignatureHook(
         ...member,
         currentHp: member.maxHp,
         focusPointsCurrent: member.focusPointsMax ?? member.focusPointsCurrent,
-        shield: member.shield ? { ...member.shield, currentHp: member.shield.maxHp } : member.shield,
+        shield: member.shield ? { ...member.shield, currentHp: member.shield.maxHp,temporaryPatch:undefined } : member.shield,
       }));
     } else if (hook.rewardKind === 'scout-intel') {
       const region = regionsRaw.find((r) => r.id === state.activeRegionId);

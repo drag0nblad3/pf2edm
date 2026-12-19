@@ -1,3 +1,4 @@
+import {settleEquipmentHp} from '../resolution/equipmentDurability';
 import {HELD_ITEM_VULNERABILITY_DAMAGE,applyHeldItemAttackChange} from './heldItemVulnerability';
 import {settleContainmentDamageRupture,syncContainmentPositions} from './internalContainment';
 import {corrosiveShieldResult,ownsRuinousCorrosive} from './propertyRuneRiders';
@@ -280,7 +281,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
      const result=corrosiveShieldResult(t,d.dice as number[]);
      if(hp!==result.hp||d.broken!==result.broken)throw Error('Invalid corrosive shield durability result');
    }
-   return state.map(c=>c.id===t.id?{...c,shield:{...t.shield!,currentHp:hp}}:c);
+   return state.map(c=>c.id===t.id?{...c,shield:settleEquipmentHp(t.shield!,hp)}:c);
  }
  if(change.type==='strike.assessment'){
     const target=state.find(c=>c.id===d.targetId),actor=state.find(c=>c.id===change.entityId);

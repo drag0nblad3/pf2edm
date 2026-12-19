@@ -1,3 +1,4 @@
+import {equipmentUsable} from '../resolution/equipmentDurability';
 import type {Combatant} from '../../../types/pf2e';
 import {activeClassStance,MAGUS_HYBRID_STUDIES} from '../../earlyClassFeatures';
 import {raisedShieldACBonus} from '../../playerRules';
@@ -12,7 +13,7 @@ export function sparklingTargeSaveModifiers(actor:Combatant,magical:boolean|unde
   actor.playerSubclass!=='Sparkling Targe'||MAGUS_HYBRID_STUDIES[actor.playerSubclass]?.sourceId!=='class-features:maGzhKLmgubAdUlN'||
   activeClassStance(actor)!=='Arcane Cascade')return [];
  const shield=actor.shield;
- const physical=shield&&actor.shieldHeld===true&&shield.currentHp>(shield.brokenThreshold??Math.floor(shield.maxHp/2))&&hasCondition(actor,'Shield Raised')?raisedShieldACBonus(actor):0;
+ const physical=shield&&actor.shieldHeld===true&&equipmentUsable(shield)&&hasCondition(actor,'Shield Raised')?raisedShieldACBonus(actor):0;
  const magic=hasCondition(actor,'Magic Shield')||!shield&&hasCondition(actor,'Shield Raised')?1:0;
  const value=Math.max(physical,magic);
  return value>0?[{source:'class-features:maGzhKLmgubAdUlN',type:'circumstance',value}]:[];

@@ -1,3 +1,4 @@
+import {equipmentUsable} from '../resolution/equipmentDurability';
 import {embeddedTooth,embeddedBleedLocked} from '../integration/embeddedInjury';
 import {animalShieldReach} from '../integration/animalShield';
 import {expireStumblingOpenings} from '../integration/stumblingStance';
@@ -92,7 +93,7 @@ export function conditionWithinSourceReach(owner:Combatant,condition:ConditionIn
  if(condition.name==='Animal Shield')return animalShieldReach(owner,condition,state);
  if(condition.name==='Devoted Guardian'){
    const source=state.find(c=>c.id===condition.sourceId),shield=source?.shield;
-   return !!source&&!cannotAct(source)&&!owner.defeated&&source.shieldHeld===true&&!!shield&&shield.currentHp>(shield.brokenThreshold??Math.floor(shield.maxHp/2))&&hasCondition(source,'Shield Raised')&&creatureDistanceFt(source,owner)<=5;
+   return !!source&&!cannotAct(source)&&!owner.defeated&&source.shieldHeld===true&&!!shield&&equipmentUsable(shield)&&hasCondition(source,'Shield Raised')&&creatureDistanceFt(source,owner)<=5;
  }
  if(!condition.endsOutsideSourceHandReach&&condition.holdingReachFt===undefined)return true;
  const source=state.find(c=>c.id===condition.sourceId);

@@ -156,7 +156,7 @@ export interface ShieldBlockInput {
   otherDamage?: number;
   hardness: number;
   /** Omit for a spell shield or another non-HP barrier. */
-  shield?: { hp: number; brokenThreshold: number };
+  shield?: { hp: number; brokenThreshold: number; temporaryPatch?: true };
   /** Explicit feature adjustments, not an automatic rune progression. */
   extraPrevention?: number;
   shieldDamageOverride?: number;
@@ -172,7 +172,7 @@ export function resolveShieldBlock(input: ShieldBlockInput) {
     ...(input.shieldDamageOverride === undefined ? [] : [input.shieldDamageOverride])];
   if (!values.every(n => Number.isSafeInteger(n) && n >= 0)) throw new RangeError('Invalid shield block input');
   if (input.blockableDamage === 0) throw new Error('No blockable damage');
-  if (input.shield && input.shield.hp <= input.shield.brokenThreshold) throw new Error('Shield is already broken or destroyed');
+  if (input.shield && (input.shield.hp===0||input.shield.hp <= input.shield.brokenThreshold&&!input.shield.temporaryPatch)) throw new Error('Shield is already broken or destroyed');
   const prevented = Math.min(input.blockableDamage, input.hardness + extra);
   const remaining = input.blockableDamage - prevented;
   const shieldDamage = input.shield ? input.shieldDamageOverride ?? remaining : 0;
@@ -180,7 +180,7 @@ export function resolveShieldBlock(input: ShieldBlockInput) {
   const shieldHP=settled?.object.hp??null;
   return { prevented, creatureDamage: otherDamage + remaining, shieldDamage, shieldHP,
     shieldHPLost: settled?.hpLost??0,
-    broken: settled?.broken??false,
+    broken: (settled?.broken??false)&&!(input.shield?.temporaryPatch&&settled?.hpLost===0),
     destroyed: settled?.destroyed??false };
 }
 

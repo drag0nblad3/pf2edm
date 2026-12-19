@@ -1,3 +1,4 @@
+import {settleEquipmentHp} from '../rules/resolution/equipmentDurability';
 import type {CharacterSheet,Combatant,SessionModule} from '../../types/pf2e';
 import type {SavedSessionProgress} from './sessionProgress';
 import {loadSessionProgress,saveSessionProgress} from './sessionProgress';
@@ -73,7 +74,7 @@ export function projectHazardCheckpoint(progress:SavedSessionProgress,hazard:Set
  const from=before.state.combatants,to=settlement.snapshot.state.combatants;
  if(from.length!==to.length||new Set(from.map(c=>c.id)).size!==from.length||targetIds.some(pcId=>from.filter(c=>hazardActorPartyId(c)===pcId).length!==1)||new Set(from.map(hazardActorPartyId)).size!==from.length)return;
  if(receipt.events.some(e=>['check.degree','damage.after'].includes(e.type)&&(e.targetIds.length!==1||!targetSet.has(e.targetIds[0]))))return;
- const hp={...progress.partyHp},conditions={...progress.partyConditions},temporaryHp={...progress.partyTemporaryHp},shieldHp={...progress.partyShieldHp};
+ const hp={...progress.partyHp},conditions={...progress.partyConditions},temporaryHp={...progress.partyTemporaryHp},shieldHp={...progress.partyShieldHp},shieldPatches={...progress.partyShieldPatches};
  for(const old of from){
   const updated=to.find(c=>c.id===old.id),partyId=hazardActorPartyId(old);
   if(!partyId||!updated||hazardActorPartyId(updated)!==partyId||old.side!=='pc'||!Object.hasOwn(hp,partyId)||hp[partyId]!==old.currentHp||
@@ -115,8 +116,8 @@ export function projectHazardCheckpoint(progress:SavedSessionProgress,hazard:Set
     if(!block||data.actionId!=='reaction:shield-block'||data.hardness!==block.hardness||data.shieldHpBefore!==old.shield.currentHp||
        data.shieldHpAfter!==block.shieldHP||data.creatureDamage!==amount||block.creatureDamage!==amount||
        updated.shield.currentHp!==block.shieldHP||updated.reactionAvailable!==false)return;
-    expectedActorRest={...oldRest,reactionAvailable:false,shield:{...old.shield,currentHp:block.shieldHP!}};
-    shieldHp[partyId]=block.shieldHP!;
+    expectedActorRest={...oldRest,reactionAvailable:false,shield:settleEquipmentHp(old.shield,block.shieldHP!)};
+    shieldHp[partyId]=block.shieldHP!;shieldPatches[partyId]=!!updated.shield.temporaryPatch;
    }
    const expectedHp=isMassiveDamage(amount,combatVitality(old).maxHp)?0:absorbTemporaryHP(amount,old.currentHp,old.tempHp).hp;
    if(updated.currentHp!==expectedHp)return;
@@ -133,7 +134,7 @@ export function projectHazardCheckpoint(progress:SavedSessionProgress,hazard:Set
   hp[partyId]=updated.currentHp;
   conditions[partyId]=structuredClone(projectedConditions);
  }
- return {status:'applied',progress:{...progress,partyHp:hp,partyConditions:conditions,...(progress.partyTemporaryHp?{partyTemporaryHp:temporaryHp}:{}),...(progress.partyShieldHp?{partyShieldHp:shieldHp}:{}),
+ return {status:'applied',progress:{...progress,partyHp:hp,partyConditions:conditions,...(progress.partyTemporaryHp?{partyTemporaryHp:temporaryHp}:{}),...(progress.partyShieldHp?{partyShieldHp:shieldHp,...(progress.partyShieldPatches?{partyShieldPatches:shieldPatches}:{})}:{}),
   simpleHazardStates:{...progress.simpleHazardStates,[id]:next},
   simpleHazardReceipts:{...progress.simpleHazardReceipts,[id]:structuredClone(receipt)}}};
 }

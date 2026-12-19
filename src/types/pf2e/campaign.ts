@@ -148,6 +148,7 @@ export interface SessionValidationReport {
 export interface SessionCompletionExtras {
   /** Session-owned physical state, before any subsequent recovery. */
   partyConditions?: Record<string,NonNullable<CharacterSheet['persistentConditions']>>;
+  partyShieldPatches?: Record<string, boolean>;
   partyShieldHp?: Record<string,number>;
   partyDaily?: Record<string,NonNullable<CharacterSheet['daily']>>;
   partyFocus?: Record<string,number>;
