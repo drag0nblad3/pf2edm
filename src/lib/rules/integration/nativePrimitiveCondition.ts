@@ -41,7 +41,6 @@ export interface NativeConditionReview {
 // such as Off-Guard, Clumsy or Slowed may instead inherit the owning effect's
 // lifetime; absent that authority, do not assume they last indefinitely.
 // Drained and Doomed are reduced by the shared full-night-rest vitality policy.
-const medicineConditions=new Set(['Clumsy','Enfeebled','Sickened','Frightened','Stupefied','Stunned']);
 const intrinsicRecovery=new Set(['Frightened','Stunned','Prone','Sickened','Fatigued','Drained','Doomed']);
 type LinkedLifetime={effectId:string;damageType:string}|{effectId:string;conditionName:ConditionInstance['name'];effective?:true};
 const linkedLifetime=(v:unknown):v is LinkedLifetime=>exact(v,['effectId','damageType'])&&isNonemptyString(v.effectId)&&isNonemptyString(v.damageType)||(exact(v,['effectId','conditionName'])||exact(v,['effectId','conditionName','effective'])&&v.effective===true)&&isNonemptyString(v.effectId)&&isNonemptyString(v.conditionName)&&v.conditionName!=='Persistent Damage';
@@ -68,7 +67,7 @@ function policy(v:unknown){
   Object.hasOwn(v,'duration')&&!turnTemplate(v.duration)||!['origin','recipient'].includes(String(v.recipient))||
   !isNonemptyString(v.conditionId)||!isNonemptyString(v.name)||
   (v.name==='Sickened'||v.interactRecovery==='self-athletics'?!validDC(v.recoveryDC):Object.hasOwn(v,'recoveryDC'))||
-  Object.hasOwn(v,'counteractTarget')&&(!validCounteractTarget(v.counteractTarget)||!medicineConditions.has(String(v.name))||!nonnegative(v.value)||v.value===0||v.name==='Sickened'&&v.recoveryDC!==v.counteractTarget.dc)||
+  Object.hasOwn(v,'counteractTarget')&&(!validCounteractTarget(v.counteractTarget)||v.value!==null&&(!nonnegative(v.value)||v.value===0)||v.name==='Sickened'&&v.recoveryDC!==v.counteractTarget.dc)||
   !(v.value===null||typeof v.value==='number'&&Number.isSafeInteger(v.value)&&v.value>0))return;
  const condition={name:v.name,...(v.value===null?{}:{value:v.value}),...(v.conditionSpeedPenaltyFt===-10?{conditionSpeedPenaltyFt:-10}:{}),...(v.automaticRetch===true?{automaticRetch:true as const}:{})} as ConditionInstance;
  // Reuse the existing explicit-outcome condition validation, including
@@ -126,7 +125,7 @@ export function bindReviewedConditionOperation(op:PrimitiveOperation,authority:N
    if(d.name==='Sickened'&&!validDC(authority.recoveryDC))
     return {ok:false,reason:'Sickened requires original save DC'};
    if(authority.counteractTarget!==undefined&&!validCounteractTarget(authority.counteractTarget))return {ok:false,reason:'Malformed original counteract authority'};
-   const treatmentOrigin:Record<string,Json>=authority.counteractTarget&&medicineConditions.has(d.name)&&typeof d.value==='number'&&d.value>0&&!lifetime?{counteractTarget:json(authority.counteractTarget)}:{};
+   const treatmentOrigin:Record<string,Json>=authority.counteractTarget&&(d.value===null||typeof d.value==='number'&&d.value>0)&&!lifetime?{counteractTarget:json(authority.counteractTarget)}:{};
    const hostileExpiry=authority.hostilityExpiry?.[op.id];
    const data={recipient:d.recipient,conditionId:d.conditionId,name:d.name,value:d.value,...(d.conditionSpeedPenaltyFt!==undefined?{conditionSpeedPenaltyFt:d.conditionSpeedPenaltyFt}:{}),...(d.automaticRetch!==undefined?{automaticRetch:d.automaticRetch}:{}),...(interact?{interactRecovery:d.interactRecovery}:{}),...(checked?{conditionValueMode:'additive'}:{}),...treatmentOrigin,...(hostileExpiry?{hostileExpiry}:{}),...(duration?{duration:json(duration)}:{}),...(lifetime?{lifetime}:{}),...(carry?{carryHpLoss:true}:{}),...(d.name==='Sickened'||checked?{recoveryDC:authority.recoveryDC!}:{})};
    if(!policy(data))return {ok:false,reason:'Unsupported native condition or value'};

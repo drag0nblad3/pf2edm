@@ -100,4 +100,4 @@ Geological survey cutaway (`#0D1118` deep stone canvas, three distinct stratum b
 
 - All standalone side-campaign visual components live inside `src/components/sideCampaigns/` (plus the standalone `src/components/SideCampaignsWorkspace.tsx` wrapper).
 - Main campaign files (`src/App.tsx`, `src/components/TopBar.tsx`, `src/data/campaigns/definitions.ts`, and Starstone session/save modules) contain **zero imports or references** to any side-campaign UI component.
-- Automated verification in `tests/side-campaigns-ui-isolation.test.mjs` enforces both isolation and 100% topology/layout coverage against the real JSON data.
+- Automated verification (formerly `tests/side-campaigns-ui-isolation.test.mjs`, removed 2026-12-19 as a never-run test) enforced both isolation and 100% topology/layout coverage against the real JSON data.

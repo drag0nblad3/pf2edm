@@ -43,6 +43,8 @@ for(const [degree,will,sickened,slowed] of [['criticalSuccess',22,0,0],['success
  assert.equal(getConditionValue(state.find(c=>c.id===deaf.id)!,'Sickened'),0);
  assert.equal(getConditionValue(state.find(c=>c.id===distant.id)!,'Sickened'),0);
  if(sickened)assert.equal(target.conditions.find(c=>c.name==='Sickened')?.spellDC,23);
+ // The creature ability's effect counteracts at the creature's level and the ability's DC.
+ if(sickened)assert.deepEqual(target.conditions.find(c=>c.name==='Sickened')?.counteractTarget,{kind:'nonspell',level:actor.level,dc:23});
  if(slowed){
   const reduced=reduceLiveCondition(target.conditions,'Slowed',1);
   assert.equal(getConditionValue({...target,conditions:reduced},'Slowed'),1);
