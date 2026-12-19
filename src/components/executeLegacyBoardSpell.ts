@@ -41,7 +41,7 @@ import {validateSpellImmunity,isImmuneToSpell,applySpellSaveImmunity} from '../l
 import {resolveSpellArea,spellAreaShape,spellAreaTargets,validateSpellPoint} from '../lib/rules/integration/spellTargeting';
 import {spellActionTraits,rollSpellDisruption,spellEffectImmunity,spellCastingIssue} from '../lib/rules/integration/spellDisruption';
 import { beginHymn } from '../lib/rules/integration/bardHymn';
-import { OVERTURE_COMBAT_SKILLS, isBardComposition, clearBardComposition, applyBardCompositionCondition, supportsLingeringComposition } from '../lib/rules/integration/bardComposition';
+import { directedAudienceConeFt, directedAudienceAims, OVERTURE_COMBAT_SKILLS, isBardComposition, clearBardComposition, applyBardCompositionCondition, supportsLingeringComposition } from '../lib/rules/integration/bardComposition';
 import {explicitConditionImmunity} from '../lib/rules/integration/creatureImmunity';
 import {spellTargetCount,validateSpellTargetCount,resolveSpellTargetSelection} from '../lib/rules/integration/spellTargetSelection';
 import { forceBarrageProjectiles, planProjectileAllocation } from '../lib/rules/integration/spellAllocation';
@@ -58,7 +58,7 @@ import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
 type Ports = Pick<TacticalBoardViewContext,"encounter"|"restored"|"combatantSnapshot"|"setCombatantSnapshot"|"tileMap"|"setCombatants"|"pilotSequence"|"pilotBusyRef"|"pilotOwnerRef"|"setPilotError"|"resolverPending"|"combatants"|"round"|"spellshapeActive"|"reachSpellActive"|"widenSpellActive"|"setReachSpellActive"|"setRunicTargetId"|"multiSpellTargetIds"|"setMultiSpellTargetIds"|"setLightSources"|"lightSources"|"darknessZones"|"setDarknessZones"|"focusActionAndReturn"|"overtureSkill"|"setPendingSpellCast"|"bloodMagicSelection"|"castChoiceRef"|"setSpellHoverTile"|"pendingReaction"|"pendingHeroReroll"|"setShowAdjudicate"|"setAdjNote"|"setControlledUnitId"|"battleOutcome"|"turnOwner"|"checkpointBlocked"|"activeCombatant"|"canPay"|"pushLog"|"boardStrikeGeometry"|"spawnFloat"|"spawnVfx"|"spawnSaveOverlay"|"spawnImmunityOverlay"|"showResultBanner"|"recordEnemyAcDeduction"|"forcedMoveAway"|"applyDamageToCombatant"|"healCombatant"|"spendActions"|"runChecksWithHeroPoints"|"triggerReactiveStrikes"|"rollBaneSaves"|"reviewedAuras"|"setReviewedAuras"|"setBoardChoice"> & {setConsumablesUsedByPc: React.Dispatch<React.SetStateAction<Record<string,string[]>>>;recastSpell:(spell:SpellEntry,cost:1|2|3,target?:Combatant|null,tile?:{x:number;y:number}|null,selection?:CastPicksSelection)=>void};
 /** Player picks gathered before the cast is dispatched (asked one at a time). */
-export type CastPicks={bloodMove?:BloodMove|null;communalHealingId?:string|null;castigation?:boolean};
+export type CastPicks={bloodMove?:BloodMove|null;communalHealingId?:string|null;castigation?:boolean;directedAim?:{x:number;y:number}|null};
 type CastPicksSelection=Parameters<typeof executeLegacyBoardSpell>[5];
 export function executeLegacyBoardSpell(ports:Ports,
     spell: SpellEntry,
@@ -196,6 +196,10 @@ export function executeLegacyBoardSpell(ports:Ports,
     if(['sure strike','true strike'].includes(lowerSpellName)&&hasCondition(activeCombatant,'Sure Strike Immunity')){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Temporarily immune to Sure Strike.'});return;}
     if(!spell.manualOnly&&lowerSpellName==='guidance'&&(!chosenTarget||hasCondition(chosenTarget,'Guidance Immunity'))){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Choose a creature not temporarily immune to Guidance.'});return;}
     const effectiveRange=spellshapeRange(spell,cost,!composition&&reachSpellActive);
+    // Directed Audience: the bard chooses the emanation or a cone direction.
+    const directedConeFt=directedAudienceConeFt(activeCombatant,spell,effectiveRange);
+    if(directedConeFt&&picks.directedAim===undefined){ask('Directed Audience',[{label:'Keep the '+effectiveRange+'-ft emanation',value:null as {x:number;y:number}|null},...directedAudienceAims(activeCombatant).map(a=>({label:directedConeFt+'-ft cone toward the '+a.label,value:a.aim}))],directedAim=>({directedAim}));return;}
+    const directedCone=directedConeFt&&picks.directedAim?{aim:picks.directedAim,lengthFt:directedConeFt}:undefined;
 
     // Directional aim is not a ranged target. For ordinary area spells,
     // validate the actual geometry before spending slots/focus/actions.
@@ -472,7 +476,7 @@ export function executeLegacyBoardSpell(ports:Ports,
 
     if(resolveLegacySpellDamageAndHealing(ports,activeCombatant,spell,cost,chosenTarget,chosenTile,{lowerSpellName,potency,damagePotency,spellDC,castOrigin,projectileRule,projectileAllocations,nowSeconds:boardStrikeGeometry().strike?.nowSeconds}))return;
 
-    if(resolveLegacySpellBuff(ports,activeCombatant,spell,cost,chosenTarget,chosenTile,{lowerSpellName,effectiveRange,composition,lingeringReady}))return;
+    if(resolveLegacySpellBuff(ports,activeCombatant,spell,cost,chosenTarget,chosenTile,{lowerSpellName,effectiveRange,composition,lingeringReady,directedCone}))return;
 
     // Offensive spells use the same validated area as preview.
     const primaryTarget = chosenTarget && chosenTarget.side==='enemy'&&!chosenTarget.defeated

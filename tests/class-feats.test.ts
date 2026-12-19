@@ -422,6 +422,27 @@ assert.equal(unownedRangerCompanion.companions?.length??0,0);
   assert.ok(!plain.traits?.includes('holy')&&plain.weapons.every(w=>!w.traits.includes('holy')));
   console.log('Faithful Steed: mount companion grant and shared sanctification.');
 }
+// Directed Audience (PC1 bard 2): a composition emanation may become a cone
+// 10 feet larger, aimed where the player chooses.
+{
+  const {directedAudienceConeFt,directedAudienceAims}=await import('../src/lib/rules/integration/bardComposition');
+  const {getConeCells}=await import('../src/lib/rules/combat/areaGeometry');
+  const bard=buildCharacterSheetFromDraft({...createRecommendedDraft('Bard',2),selectedFeats:['Directed Audience']});
+  const owner={side:'pc',className:'Bard',level:2,feats:bard.feats,x:5,y:5,size:'Medium'};
+  const anthem={name:'Courageous Anthem',traits:['composition','cantrip'],targetType:'emanation' as const};
+  assert.ok(bard.feats.some(f=>f.name==='Directed Audience'),'feat acquired');
+  assert.equal(directedAudienceConeFt(owner,anthem,60),70,'60-ft emanation becomes a 70-ft cone');
+  assert.equal(directedAudienceConeFt(owner,anthem,5),15);
+  assert.equal(directedAudienceConeFt({...owner,feats:[]},anthem,60),undefined,'needs the feat');
+  assert.equal(directedAudienceConeFt(owner,{...anthem,targetType:'singleAlly'},60),undefined,'emanations only');
+  assert.equal(directedAudienceConeFt(owner,{name:'Fear',traits:['mental'],targetType:'emanation'},60),undefined,'compositions only');
+  const aims=directedAudienceAims(owner);
+  assert.equal(aims.length,8,'the player picks one of eight directions');
+  const east=aims.find(a=>a.label==='east')!;
+  const cells=getConeCells(5,5,east.aim.x,east.aim.y,15,{gridWidth:20,gridHeight:20} as never);
+  assert.ok(cells.has('8,5')&&!cells.has('3,5')&&!cells.has('5,5'),'the cone reaches 15 ft east, not west or the caster');
+  console.log('Directed Audience: composition emanation becomes a chosen 10-ft-larger cone.');
+}
 const favoredRanger=buildCharacterSheetFromDraft({...ranger,selectedFeats:['Favored Terrain'],rangerFavoredTerrain:'forest'});
 assert.equal(favoredRanger.rangerFavoredTerrain,'forest');
 assert.equal(buildCharacterSheetFromDraft({...ranger,selectedFeats:[],rangerFavoredTerrain:'forest'}).rangerFavoredTerrain,undefined);
