@@ -37,6 +37,7 @@ import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit'
 import {combatActionRestrictions} from './combatConditionProjection';
 import {applyDegreeAdjustments,dieRollerFromRandom,resolveFlatCheck} from '../resolution/checks';
 import {spellEffectImmunity,spellCastingIssue} from './spellDisruption';
+import {explicitEffectTraitImmunities} from './creatureImmunity';
 import {resolveNativeSaveResponses,saveResponsePossible,saveResponseData,applyNativeSaveResponses,type SaveResponseReceipt} from './nativeSaveResponses';
 import {ancestryRecallSaveModifiers} from './ancestryRecallRewards';
 import {monsterHunterCandidates} from './monsterHunter';
@@ -241,7 +242,11 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
           const visibility=getTargetVisibilityState(origin,target,g.encounter,g.tileMap,g.lightSources,g.darknessZones);
           if(visibility.flatCheckDC&&!resolveFlatCheck(visibility.flatCheckDC,roll).success)return {kind:'skipped',detail:'target-flat'};
         }
-        if(isOwnedSaveAbility(d)&&d.traits.includes('mental')&&target.immunities?.some(i=>i.toLowerCase()==='mental'))return {kind:'skipped',detail:'immune'};
+        // The reviewed target plan determines whether the effect selects a
+        // limited number of creatures or affects an area; a swarm is immune
+        // to the former's mental effects, not the latter's. Applies to
+        // authored, owned and published nonspell abilities alike.
+        if(explicitEffectTraitImmunities(target,d.traits,d.target.kind==='area'?'area':'limited').length)return {kind:'skipped',detail:'immune'};
         return {kind:'resolved',check:resolveNativeSaveResponses(target,responseContext(d,state,origin,target,g),(subject,natural,extra)=>{
           if(isEnemySaveSpell(d))return resolveSpellSave(origin,subject,d.nativeAbility.spell,d.save,natural,d.dc,[{source:'area:cover',type:'circumstance',value:recipient.coverBonus},...commanderBannerFearModifiers(state,subject,d.save,d.traits,g),...classFeatSpatialSaveModifiers(state,subject,d.save,d.traits,false,(a,b)=>!checkCreatureLine(a,b,g.tileMap).blocked),...extra],{effectClock});
           const check=resolveRolledEffectSave(subject,d.save,natural,d.dc,d.traits,[{source:'area:cover',type:'circumstance',value:recipient.coverBonus},...monsterHunterCandidates(subject,'Monster Warden',origin.id),...(isOwnedSaveAbility(d)&&d.traits.includes('impulse')?extractedImpulseDefense(origin,subject):[]),...ancestryRecallSaveModifiers(subject,origin),...commanderBannerFearModifiers(state,subject,d.save,d.traits,g),...classFeatSpatialSaveModifiers(state,subject,d.save,d.traits,d.target.kind==='area',(a,b)=>!checkCreatureLine(a,b,g.tileMap).blocked),...extra],origin.traits,{effectClock,damaging:d.damage.length>0||Object.values(d.outcomes).some(o=>!!o.persistent?.length),magical:d.magical,movement:movementSaveContext(d.outcomes),inflictsPersistentPoison:outcomeInflictsPersistentPoison(d.outcomes)});

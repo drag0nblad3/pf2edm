@@ -1,3 +1,4 @@
+import {encounterOutcome} from '../../src/lib/rules/combat/encounterOutcome';
 import {defaultHeadlessDecision} from '../../src/lib/rules/core/actionDecision';
 import {applyObjectiveAttempt,applyObjectiveReward,objectiveAttemptIssue,objectiveRequiredSuccesses,rollObjective} from '../../src/lib/combatObjectives';
 import {dieRollerFromRandom} from '../../src/lib/rules/resolution/checks';
@@ -85,14 +86,14 @@ export function simulateEncounter(campaign:CampaignState,party:CharacterSheet[],
    return result.ok?{...report(outcome),settlement:result.payload}:report('blocked','Encounter settlement: '+result.reason);
   };
   while(round<=maxRounds&&sequence<maxRounds* Math.max(1,snapshot.state.length)*12){
-   if(!snapshot.state.some(a=>a.side==='enemy'&&!a.defeated))return settle('victory');
+   const outcome=encounterOutcome(snapshot.state,encounter,completedObjectiveIds);
+   if(outcome!=='active')return settle(outcome);
    // Secondary objectives, with the battle board's own gates and rewards.
    for(const obj of encounter.objectives??[])if(obj.kind==='survive_rounds'&&!completedObjectiveIds.includes(obj.id)&&round>=objectiveRequiredSuccesses(obj)){
     completedObjectiveIds.push(obj.id);
     if(obj.tacticalReward==='pc_blessed')snapshot=updateLegacyCombatants(snapshot,state=>state.map(c=>c.side==='pc'?applyObjectiveReward(c,obj):c));
-    if(obj.endsCombatOnComplete)return settle('victory');
+    if(encounterOutcome(snapshot.state,encounter,completedObjectiveIds)==='victory')return settle('victory');
    }
-   if(!snapshot.state.some(a=>player(a)&&live(a)))return settle('defeat');
    const actor=snapshot.state.find(a=>a.id===ownerId);
    if(!actor)return report('blocked','Turn owner disappeared');
    // Mirror the live board: encounter movement carries hazard, fall and
@@ -168,7 +169,7 @@ export function simulateEncounter(campaign:CampaignState,party:CharacterSheet[],
       const attempt=rollObjective(obj,actor,objectiveProgress[obj.id]??0,dieRollerFromRandom(rng)(20));
       objectiveProgress[obj.id]=attempt.progress;
       snapshot=updateLegacyCombatants(snapshot,state=>applyObjectiveAttempt(state,obj,actor.id,attempt.complete));actions++;
-      if(attempt.complete){completedObjectiveIds.push(obj.id);if(obj.endsCombatOnComplete)return settle('victory');}
+      if(attempt.complete){completedObjectiveIds.push(obj.id);if(encounterOutcome(snapshot.state,encounter,completedObjectiveIds)==='victory')return settle('victory');}
       continue;
      }
      const cast=request?undefined:chooseOffensiveSpell(snapshot,actor,geometry.strike!,id());
