@@ -3988,5 +3988,18 @@
     "integrationEvidence": [
       "src/lib/rules/integration/pairedActivities.ts: Swipe compares one attack roll (activity.presetNatural) to two ACs"
     ]
+  },
+  {
+    "id": "check.class-luck-reroll",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/ancestryReactions.ts",
+      "symbol": "payAncestryLuck"
+    },
+    "testCandidate": "tests/rules-atomic-strike.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/nativeSocialChecks.ts: Spiritual Guides reaction reroll in the social fortune window",
+      "src/lib/rules/integration/boardCheckActions.ts: board check reroll payment"
+    ]
   }
 ]

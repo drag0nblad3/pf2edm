@@ -52,6 +52,7 @@ const labels:Record<string,string>={
  "fortune:ancestry-save:Cat's Luck":"Cat's Luck — roll again and keep better result",
  'fortune:ancestry-skill:Halfling Luck':'Halfling Luck — reroll',
  "fortune:ancestry-skill:Cat's Luck":"Cat's Luck — roll again and keep better result",
+ 'fortune:ancestry-skill:Spiritual Guides':'Spiritual Guides (reaction) — reroll',
 };
 /** Decode only the server-created Intercept choice for display. The
  * authoritative reaction window still validates the opaque ID on resume. */
