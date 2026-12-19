@@ -1746,7 +1746,8 @@ for(const [encounter,placement,range] of [
  assert.ok(actual,placement);
  const owner={...actual,x:1,y:1,zFt:0,conditions:[]};
  assert.equal(publishedTelepathyRange(owner),range);
- assert.deepEqual(abilityGreenlightIssues(owner,owner.abilities!.find(a=>a.ruleSlug==='telepathy')!,encounter),['Native tactical communication verified; general noncombat dialogue not modeled']);
+ // Both placements DNI the noncombat-dialogue clause (content-dni.json); tactical telepathy stays native.
+ assert.deepEqual(abilityGreenlightIssues(owner,owner.abilities!.find(a=>a.ruleSlug==='telepathy')!,encounter),[]);
  const language=owner.languages![0];
  assert.ok(language,placement+' explicitly published language');
  const listener=makeActor('deaf-ally',1+range/5,1,'enemy',{languages:[language],conditions:[{name:'Deafened'}]});
@@ -1794,5 +1795,5 @@ import {publishedTelepathyProfile} from '../src/lib/rules/integration/publishedS
  assert.equal(findTelepathicAllies(owner,[owner,{...listener,zFt:5}],tiles).length,0);
  assert.equal(findTelepathicAllies(owner,[owner,{...listener,languages:[]}],tiles).length,0);
  assert.equal(findTelepathicAllies({...owner,abilities:[]},[owner,listener],tiles).length,0);
- assert.deepEqual(abilityGreenlightIssues(owner,owner.abilities!.find(a=>a.ruleSlug==='telepathy')!,RAW_WHARF_SHAKEDOWN_ENCOUNTER),['Native tactical communication verified; general noncombat dialogue not modeled']);
+ assert.deepEqual(abilityGreenlightIssues(owner,owner.abilities!.find(a=>a.ruleSlug==='telepathy')!,RAW_WHARF_SHAKEDOWN_ENCOUNTER),[]); // Draxie's dialogue clause is DNI
 }
