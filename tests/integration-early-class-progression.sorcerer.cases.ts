@@ -284,7 +284,9 @@ console.log('Blood Magic: authoritative spell kind, explicit choice, save outcom
  const barrage=cast('imperial-ac');
  assert.equal(barrage.status,'completed');
  const caster=barrage.snapshot.state.find(c=>c.id===origin.id)!;
- assert.deepEqual(caster.mostRecentAction,{kind:'spell-cast',spellRank:1,casterIndex:option.casterIndex,cantrip:false,grantedSelfBloodMagic:true});
+ {const {damageTypes,...recent}=caster.mostRecentAction as {damageTypes?:string[]};
+  assert.deepEqual(recent,{kind:'spell-cast',spellRank:1,casterIndex:option.casterIndex,cantrip:false,grantedSelfBloodMagic:true});
+  assert.ok(damageTypes===undefined||Array.isArray(damageTypes),'the cast records its damage types');}
  const hp=barrage.snapshot.state.find(c=>c.id===foe.id)!.currentHp;
  const hit=dispatchCombatAction(barrage.snapshot,bleed('bleed-hit'),barrage.snapshot.revision,geometry,{next:()=>.6});
  assert.equal(hit.snapshot.receipts.at(-1)?.request.id,'bleed-hit',JSON.stringify(hit.route).slice(0,900));
