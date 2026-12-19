@@ -4,7 +4,7 @@ import type {CastExecutionSelection} from './spellCastResources';
 import type {StrikeGeometry} from './atomicStrike';
 import {primitiveSpellRow} from './primitiveSpellBinding';
 import {resolveSpellArea} from './spellTargeting';
-import {primitiveEmanationTargets} from './primitiveSpellRecipients';
+import {primitiveEmanationTargets,withDirectedChannel} from './primitiveSpellRecipients';
 import {planAtomicSaveTargets,planReviewedMultiAreaCast} from './atomicSpellTargetPlan';
 import {shapeSpell,spellshapeKind,type SpellshapeChoice} from './spellshapes';
 export const costs=[1,2,3] as const;
@@ -43,17 +43,19 @@ export function compiledMultiAreaSpellRequest(id:string,selection:CastExecutionS
  return {...request,choices:{...request.choices,areaAims:aims.map(a=>({x:a.x,y:a.y}))}};
 }
 /** Rebuild the affected roster from geometry and an optional owned exclusion policy. */
-export function compiledEmanationSpellRequest(id:string,selection:CastExecutionSelection,state:readonly Combatant[],spell:SpellEntry,g:StrikeGeometry,excluded?:readonly string[]):ActionRequest|undefined{
- const caster=state.find(a=>a.id===selection.actorId),profile=caster&&primitiveSpellRow(spell,caster,selection.actionCost,selection.programChoice);
+export function compiledEmanationSpellRequest(id:string,selection:CastExecutionSelection,state:readonly Combatant[],spell:SpellEntry,g:StrikeGeometry,excluded?:readonly string[],directedChannel?:{x:number;y:number}):ActionRequest|undefined{
+ const caster=state.find(a=>a.id===selection.actorId),raw=caster&&primitiveSpellRow(spell,caster,selection.actionCost,selection.programChoice);
+ const profile=raw&&caster&&directedChannel?withDirectedChannel(raw,caster,directedChannel):raw;
  if(!caster||!profile?.emanation)return;
  const ids=primitiveEmanationTargets(state,caster,profile,g,excluded);
  if(!ids?.length)return;
- const request=compiledEffectSpellRequest(id,selection,ids);
+ const base=compiledEffectSpellRequest(id,selection,ids);
+ const request=directedChannel?{...base,choices:{...base.choices,directedChannel:{x:directedChannel.x,y:directedChannel.y}}}:base;
  return excluded===undefined?request:{...request,choices:{...request.choices,areaExcludedIds:[...excluded]}};
 }
 export function selectionFor(request:ActionRequest):CastExecutionSelection|undefined{
  const cost=costs.find(c=>actionId(c)===request.actionId),key=request.choices?.optionKey,rank=request.choices?.rank,programChoice=request.choices?.programChoice;
- if(!cost||typeof key!=='string'||typeof rank!=='number'||Object.keys(request.choices??{}).some(k=>k!=='optionKey'&&k!=='rank'&&k!=='projectileTargets'&&k!=='areaAim'&&k!=='areaAims'&&k!=='areaExcludedIds'&&k!=='deliveryId'&&k!=='programChoice'&&k!=='gustingAfter'&&k!=='spellshape'&&k!=='bloodMagic'&&k!=='bloodMove'&&k!=='communalHealingId'&&k!=='castigation')||programChoice!==undefined&&typeof programChoice!=='string')return;
+ if(!cost||typeof key!=='string'||typeof rank!=='number'||Object.keys(request.choices??{}).some(k=>k!=='optionKey'&&k!=='rank'&&k!=='projectileTargets'&&k!=='areaAim'&&k!=='areaAims'&&k!=='areaExcludedIds'&&k!=='deliveryId'&&k!=='programChoice'&&k!=='gustingAfter'&&k!=='spellshape'&&k!=='bloodMagic'&&k!=='bloodMove'&&k!=='communalHealingId'&&k!=='castigation'&&k!=='directedChannel')||programChoice!==undefined&&typeof programChoice!=='string')return;
  return {actorId:request.actorId,optionKey:key,rank,actionCost:cost,...(typeof programChoice==='string'?{programChoice}:{})};
 }
 /** Compose a spellshape with a compiled cast. Area recipients are planned
