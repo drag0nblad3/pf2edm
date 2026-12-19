@@ -2954,3 +2954,86 @@ jobs:
       env:
         GROUP_TEMP: ${{ runner.temp }}/reviewed_initiative_campaign_authority_campaign
       timeout-minutes: 20
+  standalone-tests:
+    # Feature tests no path-filtered group owned (tournament, side campaigns,
+    # art atlases, Foundry compat and others). About 70 seconds in all.
+    name: Standalone feature tests
+    if: ${{ !(github.event_name == 'pull_request' && github.event.pull_request.draft) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+    - uses: actions/checkout@v4
+    - uses: actions/setup-node@v4
+      with:
+        node-version: '22'
+    - uses: oven-sh/setup-bun@v2
+    - run: bun install --frozen-lockfile
+    - name: Run standalone feature tests
+      env:
+        NODE_OPTIONS: --max-old-space-size=6144
+      run: |
+        set -e
+        node tests/act-two-balance.test.mjs
+        node tests/agent-e-activity-plans.test.mjs
+        node tests/agent-e-fixtures.test.mjs
+        node tests/agent-e-reactions.test.mjs
+        node tests/agent-e-schedulers.test.mjs
+        bun test tests/attack-vfx.test.ts
+        node tests/closure-gap-priority.test.mjs
+        bun test tests/companion-sprite-atlas.test.ts
+        bun test tests/early-enemies-rules-connection.test.ts
+        bun tests/enemy-ai-tactics-and-barks.test.ts
+        node tests/foundry-capability-inventory.test.mjs
+        node tests/foundry-choice-root-review.test.mjs
+        bun tests/foundry-compat-acquisition.test.ts
+        bun tests/foundry-compat-ancestry-advancement.test.ts
+        bun tests/foundry-compat-combined-manifest.test.ts
+        bun tests/foundry-compat-context.test.ts
+        bun tests/foundry-compat-grant-deletions.test.ts
+        bun tests/foundry-compat-grant-manifest.test.ts
+        bun tests/foundry-compat-heritage-defense.test.ts
+        bun tests/foundry-compat-heritage-poison.test.ts
+        bun tests/foundry-compat-intrinsic-choices.test.ts
+        node tests/foundry-compat-mutation-acquisition.test.mjs
+        bun tests/foundry-compat-owned-choices.test.ts
+        bun tests/foundry-compat-owned-root-manifest.test.ts
+        bun tests/foundry-compat-progression.test.ts
+        bun tests/foundry-compat-suppression.test.ts
+        node tests/foundry-damage-review.test.mjs
+        node tests/foundry-rules-priority.test.mjs
+        node tests/foundry-runtime-catalog.test.mjs
+        bun tests/integration-campaign-authority-candidate.test.mjs
+        bun tests/integration-dying-threshold-baseline.test.mjs
+        bun tests/integration-import-progression.test.ts
+        bun tests/integration-import-weapon-progression.test.ts
+        bun tests/integration-restricted-checkpoint.test.ts
+        bun test tests/pc-sprite-atlas.test.ts
+        node tests/roster-integration.test.mjs
+        bun tests/rules-direct-hp-loss.test.ts
+        bun tests/rules-owned-resource-lifecycle.test.ts
+        bun tests/rules-regeneration.test.ts
+        bun tests/rules-token-mark.test.ts
+        bun test tests/scroll-casting.test.ts
+        bun test tests/side-campaign-art-atlas.test.ts
+        bun test tests/side-campaigns-polish-runtime.test.ts
+        node tests/side-campaigns-ui-isolation.test.mjs
+        node tests/tournament-career-route.test.mjs
+        node tests/tournament-competition.test.mjs
+        node tests/tournament-content.test.mjs
+        node tests/tournament-contracts.test.mjs
+        node tests/tournament-custom-martial.test.mjs
+        node tests/tournament-exhibition-mid-late.test.mjs
+        node tests/tournament-later-content.test.mjs
+        node tests/tournament-objectives.test.mjs
+        node tests/tournament-opening-profiles.test.mjs
+        bun test tests/tournament-playable-runtime.test.ts
+        node tests/tournament-rewards.test.mjs
+        node tests/tournament-rival-arcs-media.test.mjs
+        bun test tests/tournament-rival-sprite-atlas.test.ts
+        node tests/tournament-roster-candidates.test.mjs
+        node tests/tournament-scouting-sponsors.test.mjs
+        node tests/tournament-season-bracket-twists.test.mjs
+        node tests/tournament-season.test.mjs
+        node tests/tournament-supplemental-profiles.test.mjs
+        node tests/tournament-tour-chronicles.test.mjs
+        bun test tests/visual-vfx-and-atmosphere.test.ts
