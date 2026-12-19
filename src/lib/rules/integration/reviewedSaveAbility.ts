@@ -1,3 +1,4 @@
+import {temporaryImmunityActivity} from '../effects/temporaryImmunity';
 import {castingTraditionSkills,spellRecognitionDC,eligibleSpellRecognizer} from './spellRecognition';
 import {lookupCompendiumSpell} from '../../pf2eRulesCompendium';
 import {settleRadialForcedMovement} from '../combat/legacyBoardMovement';
@@ -212,9 +213,11 @@ function capabilityIssue(state:readonly Combatant[],d:SaveAbility,r:ActionReques
  if(saveAbilityReactionIssue(state,actor,d,g))return 'Unresolved reaction window';
  const targets=planReviewedSaveAbilityTargets(state,actor,d,r,g);
  if(!targets||d.occupiedAffliction&&!targets.length)return 'Illegal target plan';
+ if(d.immunity&&(!Number.isSafeInteger(g.nowSeconds)||g.nowSeconds!<0||!Number.isSafeInteger(g.nowSeconds!+d.immunity.seconds)))return 'Missing save immunity clock';
  if(d.occupiedAffliction&&(!Number.isSafeInteger(g.nowSeconds)||g.nowSeconds!<0))return 'Missing affliction clock';
  for(const {id,coverBonus} of targets){
    const target=state.find(a=>a.id===id)!;
+   if(d.immunity&&d.target.kind!=='area'&&temporaryImmunityActivity(target.sourceScopedEffects??[],{sourceId:d.id,scope:d.immunity.scope},id,actor.id,{encounterId:g.encounter.id,nowSeconds:g.nowSeconds})!==false)return 'Target temporarily immune';
    if(saveResponsePossible(target,responseContext(d,state,actor,target,g))&&!g.outcomeWindows)return 'Save response window not migrated';
    const familiar=isOwnedSaveAbility(d)&&g.defensiveWindows&&target.companionKind==='familiar'&&!!target.masterCombatantId&&!target.mountedOnId&&!target.mountedRiderId&&!state.some(x=>x.masterCombatantId===target.id);
    if(linked(state,target)&&!familiar&&!(!isOwnedSaveAbility(d)&&independentEnemySaveRecipient(state,target,g.defensiveWindows===true))||![0,2,4].includes(coverBonus)||!Number.isFinite(target.saves?.[d.save])||hasCondition(target,'Confused')||d.damage.length>0&&unresolvedDamageReaction(state,target.id,d.magical,g.defensiveWindows===true))return 'Unsupported recipient or reaction window';
@@ -265,6 +268,7 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
     }
     const batch=composeSaveBatch(live,actor.id,targets,{
       check:(_snapshot,origin,target,recipient,roll):SaveBatchCheck<{degree:DegreeOfSuccess}&SaveResponseReceipt,string>=>{
+        if(d.immunity&&temporaryImmunityActivity(target.sourceScopedEffects??[],{sourceId:d.id,scope:d.immunity.scope},target.id,origin.id,{encounterId:g.encounter.id,nowSeconds:g.nowSeconds})!==false)return {kind:'skipped',detail:'immune'};
         if(!(isOwnedSaveAbility(d))&&spellEffectImmunity(target,isEnemySaveSpell(d)?d.nativeAbility.spell!:{id:d.id,traits:d.traits}).length)return {kind:'skipped',detail:'immune'};
         if(d.target.kind!=='area'){
           const visibility=getTargetVisibilityState(origin,target,g.encounter,g.tileMap,g.lightSources,g.darknessZones);

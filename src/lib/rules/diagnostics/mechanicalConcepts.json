@@ -1,15 +1,27 @@
 [
   {
+    "id": "activity.diversion-then-sneak",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/diversionThenSneak.ts",
+      "symbol": "createDiversionThenSneakHandler"
+    },
+    "testCandidate": "tests/monster-rules.innate-save-spells.cases.ts",
+    "integrationEvidence": [
+      "Native paid skill defense and optional movement child use the common sequential activity driver and shared round ledger; actual Pip ownership, two outcomes and movement verified. Spoken branch only."
+    ]
+  },
+  {
     "id": "movement.compelled-approach",
     "stage": "integrated",
     "implementation": {
       "path": "src/lib/rules/combat/reachability.ts",
       "symbol": "computeReachableCells"
     },
-    "testCandidate": "tests/rules-ground-movement-consequences.cases.ts",
+    "testCandidate": "tests/monster-rules.innate-save-spells.cases.ts",
     "integrationEvidence": [
       "src/lib/rules/integration/groundMovement.ts: normal destination and exact path validation use constrained reachability",
-      "Source-owned condition contract permits the closest affordable safe destination; no published ability is bound yet."
+      "src/lib/rules/integration/publishedMonsterSaveAbilities.ts: pinned Kelpie initial save grants source-directed movement; approachCompulsionLifecycle.ts reconciles source defeat and repeat saves; compulsory expenditure/mount remains partial."
     ]
   },
   {

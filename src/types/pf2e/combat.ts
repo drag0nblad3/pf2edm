@@ -201,7 +201,7 @@ export interface ConditionInstance {
   /** Source-owned allowlist; absence means no additional action restriction. */
   allowedActionIds?: readonly string[];
   /** Source-directed voluntary movement; the granting effect owns expiry and action permissions. */
-  compelledApproach?: { avoidWater: boolean };
+  compelledApproach?: { avoidWater: boolean; retryPending?:true };
   /** An effect due on the recipient's next turn, lasting only its first paid action. */
   firstActionWindow?: {phase:'pending'|'active';condition:ConditionName};
   /** Reviewed effects whose duration continues after encounter exit. */
@@ -236,7 +236,7 @@ export interface ConditionInstance {
   /** Source-reviewed increase to Clumsy, independent of ordinary maximum-value grants. */
   conditionValueMode?: 'additive';
   /** Reviewed source-owned expiry when the source uses a hostile action against this recipient (optionally its allies). */
-  sourceHostilityExpiry?: 'recipient'|'recipient-or-allies'|'recipient-at-origin-end';
+  sourceHostilityExpiry?: 'recipient'|'recipient-or-allies'|'recipient-at-origin-end'|'recipient-next-start-save';
   /** Exact same-recipient condition occurrence that owns this grant's lifetime.
    * Both source and application IDs are required; unrelated grants never keep it alive. */
   expiresWithCondition?: {name:ConditionName;sourceId:string;applicationId:string;damageType?:string};

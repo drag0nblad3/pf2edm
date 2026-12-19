@@ -1,3 +1,4 @@
+import {DIVERSION_THEN_SNEAK} from './diversionThenSneak';
 import {looseConsumableTag} from './unattendedItems';
 import {OBJECT_STRIKE_ACTIVITY} from './battlefieldObjectStrike';
 import {isBalanceFailureChoice} from './terrainBalance';
@@ -212,7 +213,7 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
       for(const key of ['x','y'] as const){const v=r.choices?.[key];if(typeof v==='number')facts['activity.'+key]=v;}
       if(r.choices?.timing==='before'||r.choices?.timing==='after'||r.choices?.timing==='none')facts['activity.timing']=r.choices.timing;
     }
-    if(d.id===UNDERHANDED_ASSAULT){
+    if(d.id===UNDERHANDED_ASSAULT||d.id===DIVERSION_THEN_SNEAK){
       for(const key of ['x','y'] as const){const v=r.choices?.[key];if(typeof v==='number')facts['activity.'+key]=v;}
       if(typeof r.choices?.weaponId==='string')facts['activity.weaponId']=r.choices.weaponId;
       facts['trait.inEncounter']=true;

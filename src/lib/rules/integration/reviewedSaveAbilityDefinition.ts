@@ -33,6 +33,8 @@ export interface ReviewedSaveAbility {
  target:TargetSpec;
  damage:{formula:string;type:string}[];
  outcomes:SpellSaveOutcomes;
+ /** Recipient-owned temporary immunity on specified resolved degrees. */
+ immunity?:{seconds:number;scope:'all-casters'|'same-caster';degrees:readonly DegreeOfSuccess[]};
  /** Trusted linked effect applied only at the specified save degrees. */
  timedPenalty?:{definition:CompiledEffectDefinition;degrees:readonly DegreeOfSuccess[]};
  /** Exact secondary exposure after a failed primary save in the origin footprint. */
@@ -66,7 +68,7 @@ const json=(v:unknown)=>JSON.parse(JSON.stringify(v)) as Json;
 export function reviewedSaveAbilityIssue(d:SaveAbility):string|undefined{
  const raw:unknown=d;
  if(!record(raw))return 'Incomplete or unknown ability fields';
- const common=['id','source','frequency','actions','traits','save','dc','magical','target','damage','outcomes',...(Object.hasOwn(raw,'timedPenalty')?['timedPenalty']:[]),...(Object.hasOwn(raw,'occupiedAffliction')?['occupiedAffliction']:[]),...(Object.hasOwn(raw,'excludeSourceRoot')?['excludeSourceRoot']:[]),...(Object.hasOwn(raw,'requiresVisualOrigin')?['requiresVisualOrigin']:[]),...(Object.hasOwn(raw,'excludeRecipientTrait')?['excludeRecipientTrait']:[])];
+ const common=['id','source','frequency','actions','traits','save','dc','magical','target','damage','outcomes',...(Object.hasOwn(raw,'immunity')?['immunity']:[]),...(Object.hasOwn(raw,'timedPenalty')?['timedPenalty']:[]),...(Object.hasOwn(raw,'occupiedAffliction')?['occupiedAffliction']:[]),...(Object.hasOwn(raw,'excludeSourceRoot')?['excludeSourceRoot']:[]),...(Object.hasOwn(raw,'requiresVisualOrigin')?['requiresVisualOrigin']:[]),...(Object.hasOwn(raw,'excludeRecipientTrait')?['excludeRecipientTrait']:[])];
  if(!exact(raw,isOwnedSaveAbility(d)?[...common,'owner',...(Object.hasOwn(raw,'consumeDose')?['consumeDose']:[]),...(Object.hasOwn(raw,'impulseJunction')?['impulseJunction']:[]),...(Object.hasOwn(raw,'metalJunctionType')?['metalJunctionType']:[])]:[...common,'revision','fingerprint','creatureId','nativeAbility','review',...(Object.hasOwn(d,'authoredIndex')?['authoredIndex']:[])]))return 'Incomplete or unknown ability fields';
  if(!str(d.id)||!d.source||!str(d.source.id)||!str(d.source.name)||d.id!==d.source.id)return 'Missing source provenance';
  if(isOwnedSaveAbility(d)?d.owner!=='player'||(d.consumeDose?d.source.kind!=='item':d.source.kind!=='feat'):!str(d.revision)||!str(d.fingerprint)||!str(d.creatureId)||d.source.kind!=='creature'||!str(d.source.origin)||d.review!=='complete')return 'Missing source provenance';
@@ -92,6 +94,10 @@ export function reviewedSaveAbilityIssue(d:SaveAbility):string|undefined{
    if(!exact(d.target,['kind','shape','rangeFt','sizeFt','includeOrigin'])||!['burst','cone','line','emanation'].includes(d.target.shape)||!positive(d.target.sizeFt)||typeof d.target.includeOrigin!=='boolean'||d.target.shape!=='burst'&&d.target.rangeFt!==d.target.sizeFt||['cone','line'].includes(d.target.shape)&&d.target.includeOrigin)return 'Unsupported area geometry';
  }else return 'Unsupported target kind';
  if(!Array.isArray(d.damage)||d.damage.length>8||d.damage.some(x=>!record(x)||!exact(x,['formula','type'])||!formula(x.formula)||!(types.has(x.type)||isOwnedSaveAbility(d)&&d.id===EXTRACT_ELEMENT&&x.type==='untyped'))||new Set(d.damage.map(x=>x.type)).size!==d.damage.length)return 'Unsupported damage component';
+ if(Object.hasOwn(raw,'immunity')){
+  const p=d.immunity;
+  if(!p||!record(p)||!exact(p,['seconds','scope','degrees'])||!positive(p.seconds)||!['all-casters','same-caster'].includes(p.scope)||!Array.isArray(p.degrees)||!p.degrees.length||new Set(p.degrees).size!==p.degrees.length||p.degrees.some(x=>!['criticalSuccess','success','failure','criticalFailure'].includes(x)))return 'Invalid save immunity policy';
+ }
  if(Object.hasOwn(raw,'timedPenalty')){
    const p=d.timedPenalty;
    if(isOwnedSaveAbility(d)||!p||!record(p)||!exact(p,['definition','degrees'])||!Array.isArray(p.degrees)||!p.degrees.length||

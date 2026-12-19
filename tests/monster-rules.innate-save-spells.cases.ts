@@ -525,3 +525,59 @@ import {defenseActor} from './monster-rules.traits-defenses-and-source-facts.cas
  assert.ok(cantrip&&isDniMonsterAbility(mitflit.monsterSaveRoot!.parentId,cantrip));
  assert.equal(isDniMonsterAbility(mitflit.monsterSaveRoot!.parentId,mitflit.abilities!.find(a=>a.name==='Bane')!),false);
 }
+
+import {S5_WHARF_SHAKEDOWN_ENCOUNTER as lureEncounter} from '../src/data/sessionFive';
+import {temporaryImmunityActivity} from '../src/lib/rules/effects/temporaryImmunity';
+import {combatActionRestrictions} from '../src/lib/rules/integration/combatConditionProjection';
+import {reconcileApproachGrants,recoverApproachGrants} from '../src/lib/rules/integration/approachCompulsionLifecycle';
+{
+ const kelpie={...initializeCombatants([],lureEncounter,[]).find(c=>c.sourceEnemyId==='s5-wharf-kelpie-1')!,x:4,y:1,zFt:0,conditions:[],actionsRemaining:3,attacksThisTurn:0};
+ const hero={...target,id:'lured',x:1,y:1,zFt:0,level:4,saves:{fortitude:7,reflex:7,will:7}};
+ const geometry={...g,encounter:lureEncounter,turnOwnerId:kelpie.id,tileMap:buildTileMap([]),nowSeconds:60};
+ const key='monster-save:pathfinder-monster-core-2:QAa0xdLT9cBxw2zh/captivating-lure';
+ const profile=bindPublishedMonsterSave(kelpie,key,geometry);assert.ok(profile,'exact placed Kelpie source');
+ const run=(random:number,subject=hero)=>{
+  const request=reviewedSaveAbilityRequest('lure-'+random,kelpie.id,key,{kind:'direct',targetId:subject.id});
+  const out=routePublishedMonsterSave(initialCombatantSnapshot([kelpie,subject]),request,geometry,{next:()=>random});
+  assert.ok(out.kind==='native'&&out.result.status==='completed',JSON.stringify(out.kind==='unsupported'?out.reason:out.result.status));
+  assert.equal(out.result.snapshot.state[0].actionsRemaining,1);
+  return out.result.snapshot.state;
+ };
+ const failed=run(.5),grant=failed[1].conditions.find(c=>c.compelledApproach)!;
+ assert.equal(grant.compelledApproach?.avoidWater,true);assert.equal(grant.sourceId,kelpie.id);
+ assert.ok(combatActionRestrictions(failed[1],{id:'basic:strike',traits:['attack']}).length);
+ assert.equal(reconcileApproachGrants([{...failed[0],defeated:true},failed[1]])[1].conditions.some(c=>c.compelledApproach),false);
+ const successful=run(.8);
+ assert.equal(successful[1].conditions.find(c=>c.name==='Stupefied')?.value,1);
+ assert.equal(temporaryImmunityActivity(successful[1].sourceScopedEffects??[],{sourceId:key,scope:'all-casters'},hero.id,kelpie.id,{nowSeconds:60}),true);
+ assert.equal(temporaryImmunityActivity(successful[1].sourceScopedEffects??[],{sourceId:key,scope:'all-casters'},hero.id,kelpie.id,{nowSeconds:86460}),false);
+ const repeat=reviewedSaveAbilityRequest('lure-repeat',kelpie.id,key,{kind:'direct',targetId:hero.id});
+ assert.equal(routePublishedMonsterSave(initialCombatantSnapshot([kelpie,successful[1]]),repeat,geometry,{next:()=>{throw Error('Immune save must not roll');}}).kind,'unsupported');
+ const critical=run(.05),criticalGrant=critical[1].conditions.find(c=>c.compelledApproach)!;
+ assert.equal(criticalGrant.compelledApproach?.avoidWater,false);
+ const pending={...critical[1],conditions:[{...criticalGrant,compelledApproach:{avoidWater:false,retryPending:true as const}}]};
+ const released=recoverApproachGrants([critical[0],pending],hero.id,()=>20,()=>{});
+ assert.equal(released[1].conditions.some(c=>c.compelledApproach),false);
+}
+
+import {S5_CUSTOMS_LOCKUP_ENCOUNTER as pipEncounter} from '../src/data/sessionFive';
+import {chooseDiversionThenSneak,diversionThenSneakRequest,ownsDiversionThenSneak} from '../src/lib/rules/integration/diversionThenSneak';
+{
+ const pip={...initializeCombatants([],pipEncounter,[]).find(c=>c.sourceEnemyId==='s5-customs-smuggler-1')!,x:4,y:4,zFt:0,conditions:[],actionsRemaining:3,attacksThisTurn:1};
+ const hero={...target,id:'diversion-observer',x:5,y:4,zFt:0,perception:0,languages:pip.languages,level:4};
+ const geometry={encounter:pipEncounter,tileMap:buildTileMap([]),strike:{...g,encounter:pipEncounter,tileMap:buildTileMap([]),turnOwnerId:pip.id},movementConsequences:{encounterLevel:4,hazardsDisabled:false,turnOwnerId:pip.id}};
+ assert.ok(ownsDiversionThenSneak(pip),'actual Pip owns Distracting Escape');
+ const selection=chooseDiversionThenSneak(pip,[pip,hero],geometry);assert.ok(selection,'legal diversion and Sneak');
+ const start=initialCombatantSnapshot([pip,hero]);
+ const request=diversionThenSneakRequest('pip-escape',pip.id,selection);
+ const result=dispatchCombatAction(start,request,start.revision,geometry,{next:()=>.95});
+ assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route));
+ const after=result.snapshot.state[0];
+ assert.equal(after.actionsRemaining,2);
+ assert.equal(after.x,selection.x);assert.equal(after.y,selection.y);
+ assert.equal(chooseDiversionThenSneak(after,result.snapshot.state,geometry),undefined,'once per round');
+ const difficult={...hero,perception:99};
+ const missed=dispatchCombatAction(initialCombatantSnapshot([pip,difficult]),request,0,geometry,{next:()=>.05});
+ assert.ok(missed.route.route==='resolver'&&missed.route.result.status==='completed');
+ assert.equal(missed.snapshot.state[0].actionsRemaining,2);assert.equal(missed.snapshot.state[0].x,pip.x);
+}

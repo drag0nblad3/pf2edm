@@ -19,6 +19,7 @@ import {innovationArmorModifiers} from '../integration/inventorArmorInnovation';
 import {hasSuccessfulOverdrive} from '../integration/inventorOverdriveState';
 import {liveCompiledModifiers} from '../integration/liveCompiledEffects';
 import {stackModifiers} from '../resolution/modifiers';
+import {timedConsumableWaterBreathing} from '../integration/timedConsumableEffects';
 import {reviewedSwimSpeed,waterFootprint,canUseSwim} from './waterMovement';
 export {reviewedSwimSpeed} from './waterMovement';
 import {movementTraversalProfile,movementTraversalStep,reviewedClimbSpeed} from './movementTraversal';
@@ -264,7 +265,7 @@ export function computeReachableCells(
       if(approach&&(step.dropFt>0||keys.some(k=>{
         const tile=tileMap.get(k);
         return (tile?.terrain==='hazard'&&tile.hazardKind!=='trap')||
-          (approach.compelledApproach!.avoidWater&&tile?.terrain==='water');
+          (approach.compelledApproach!.avoidWater&&tile?.terrain==='water'&&!['none','amphibious','water'].includes(actor.aquaticBreathing??'air')&&!timedConsumableWaterBreathing(actor.conditions));
       })))continue;
       const {cost:moveCost,diagonalCount:nextDiagCount,ruggedUsed}=step;
       const nextCost = curr.cost + moveCost;

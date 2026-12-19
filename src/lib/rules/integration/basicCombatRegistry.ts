@@ -1,3 +1,4 @@
+import {diversionThenSneakDefinition} from './diversionThenSneak';
 import {objectStrikeActivityDefinition} from './battlefieldObjectStrike';
 import {innateSelfSizeDefinition} from './reviewedInnateSizeSpell';
 import {clearDebrisDefinition} from './clearDebris';
@@ -297,6 +298,7 @@ registry.registerAction(defensiveAdvanceDefinition);
 registry.registerAction(beastChargeDefinition);
 registry.registerAction(scoutsChargeDefinition);
 registry.registerAction(underhandedAssaultDefinition);
+registry.registerAction(diversionThenSneakDefinition);
 registry.registerAction(fanFeintDefinition);
 registry.registerAction(wingBounceDefinition);
 registry.registerAction(suplexDefinition);
