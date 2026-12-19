@@ -1,3 +1,4 @@
+import {effectCheckModifiers} from '../effects/conditions';
 import {wornIgnoresMinorSkillCondition} from './wornResistanceEquipment';
 import {isValidScopedEffect} from '../effects/sourceScopedEffects';
 import {PROUD,PROUD_EFFECT,ownedTranscendenceEpithet} from '../imports/exemplarEpithet';
@@ -90,6 +91,15 @@ export function applyTargetScopedDamageModifiers(packets:readonly DamagePacket[]
  if(change>0){const first=result.find(p=>p.amount>0);if(first)first.amount+=change;}
  else for(const p of result){if(change===0)break;const take=Math.min(p.amount,-change);p.amount-=take;change+=take;}
  return result;
+}
+/** Effect check modifiers that apply only against one origin (condition
+ * vsId, e.g. Sympathetic Strike's "saves against your hexes"). Ordinary save
+ * resolution has no origin, so the spell and primitive save paths add these. */
+export function originScopedCheckModifiers(actor:Owner,tag:CombatPenaltyTag,originId:string|undefined,effectTraits?:readonly string[]):NumericModifier[]{
+ if(!originId)return [];
+ const effects=projectCombatConditions(actor).filter(e=>e.againstActorId===originId);
+ const profile:ConditionCheck={...profiles[tag],againstActorId:originId,effectTraits};
+ return effectCheckModifiers(effects,profile).map(m=>({source:m.source,type:m.type,value:m.value}));
 }
 export function combatConditionCandidates(actor:Owner,tag:CombatPenaltyTag,attribute?:ConditionCheck['attribute'],againstActorId?:string,effectTraits?:readonly string[]):NumericModifier[]{
  const effects=projectCombatConditions(actor);

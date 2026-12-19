@@ -72,6 +72,7 @@ export interface ImportedFeat {
     | 'head_stomp'
     | 'dual_handed_assault'
     | 'twirling_throw'
+    | 'sympathetic_strike'
     | 'double_shot'
     | 'quick_reversal'
     | 'bleed_out'

@@ -136,6 +136,8 @@ export interface Combatant {
   /** Source ids of abilities with a 10-minute (or longer, non-daily) frequency
    * already used in this encounter. Encounters are shorter than 10 minutes. */
   encounterSourceUses?: string[];
+  /** Source ids used under a "once per turn/round" frequency; cleared when this creature's turn starts. */
+  turnSourceUses?: string[];
   /** One-hour immunity by patient combat id, separate from daily immunity. */
   battleMedicineUntilRound?: Record<string, number>;
   sneakAttackDice: number;
