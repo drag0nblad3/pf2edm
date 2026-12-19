@@ -346,6 +346,15 @@ for(const [cls,name,level,expected] of [
  assert.deepEqual(classFeatSkillGrantRecords('Fighter',level,owned,grantSkills),[]);
  assert.deepEqual(classFeatSkillGrantRecords(cls,level,[{...owned[0],publishedFeatSourceId:'feats:forged'}],grantSkills),[]);
 }
+{
+ const acquired={...classifyImportedFeat('Bardic Lore','Class',1),publishedFeatSourceId:'feats:uVXEZblPRuCyPRua'};
+ const trained=projectClassFeatLores([],[acquired],1,3,'Bard');
+ assert.deepEqual(trained,[{name:'Bardic Lore',profRank:2,modifier:6}]);
+ const muse={...acquired,category:'Feature' as const};
+ assert.deepEqual(projectClassFeatLores(trained,[muse],1,3,'Bard'),trained);
+ assert.deepEqual(projectClassFeatLores([],[muse],15,4,'Bard',8),[{name:'Bardic Lore',profRank:4,modifier:23}]);
+ assert.deepEqual(projectClassFeatLores([],[{...acquired,publishedFeatSourceId:'feats:wrong'}],1,3,'Bard'),[]);
+}
 // Underworld Investigator is a trained Lore grant, not Additional Lore.
 const underworldDraft=createRecommendedDraft('Investigator',1);
 const underworldSheet=buildCharacterSheetFromDraft({...underworldDraft,selectedFeats:['Underworld Investigator']});
@@ -410,6 +419,14 @@ assert.deepEqual(projectClassFeatLores([expertUnderworld],[underworldFeat],3,0,'
 assert.deepEqual(projectClassFeatLores([],[],1,0,'Investigator'),[]);
 assert.deepEqual(projectClassFeatLores([],[underworldFeat],1,0,'Fighter'),[]);
 assert.deepEqual(projectClassFeatLores([],[{...underworldFeat,publishedFeatSourceId:'feats:forged'}],1,0,'Investigator'),[]);
+{
+ const parent={...classifyImportedFeat('Raging Intimidation','Class',1),slot:'Class Feat 1'};
+ const earlier=classFeatSkillGrantRecords('Barbarian',15,[parent],{intimidation:{profRank:6}});
+ assert.deepEqual(earlier.map(f=>f.name),['Intimidating Glare']);
+ const later=classFeatSkillGrantRecords('Barbarian',15,[parent,...earlier],{intimidation:{profRank:8}});
+ assert.deepEqual(later.map(f=>[f.publishedFeatSourceId,f.level]),[['feats:mZttsiWl1ql5NvrH',15]]);
+ assert.deepEqual(classFeatSkillGrantRecords('Barbarian',15,[parent,...earlier,...later],{intimidation:{profRank:8}}),[]);
+}
 const waterStudent=[{...classifyImportedFeat('Student of Water','Class',2),slot:'Class Feat 2'}];
 assert.deepEqual(classFeatSkillGrantRecords('Monk',2,waterStudent,{}),[]);
 assert.deepEqual(classFeatSkillGrantRecords('Monk',7,waterStudent,{athletics:{profRank:6}}).map(f=>f.name),['Underwater Marauder','Water Sprint']);

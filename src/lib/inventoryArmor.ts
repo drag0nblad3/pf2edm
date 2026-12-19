@@ -6,6 +6,7 @@ import { reviewedClassArmorRanks,archetypeArmorRanks } from './reviewedArmorRank
 import { classArmorCategories } from './archetypeDedications';
 import { getClassProgressionProfile } from './pf2eClassProgression';
 import {acquiredClassChoiceRanks,sourceClassRankFloor} from './sourceClassProgression';
+import {classProficiencyFloor} from './characterSourceFacts';
 import type { CharacterSheet, InventoryItemEntry, ProficiencyRank } from '../types/pf2e';
 import { ARMOR_CATALOG } from '../data/characterBuilder/equipment';
 import { normItemName, stripItemRunes, ensureCharacterInventory } from './inventorySynthesis';
@@ -29,8 +30,18 @@ function defensiveProfile(pc:CharacterSheet,armor:ReturnType<typeof catalogArmor
 function knownArmorAC(pc:CharacterSheet, item:InventoryItemEntry|undefined):number|undefined {
   const armor=defensiveProfile(pc,catalogArmor(item));
   if (!armor) return;
-  const rank=pc.sheetDetails?.proficiencies?.armor?.[armor.category];
+  let rank=pc.sheetDetails?.proficiencies?.armor?.[armor.category];
   if (rank===undefined || ![0,2,4,6,8].includes(rank)) return;
+  if (item?.equipmentSourceId && pc.feats?.some(f=>f.publishedFeatSourceId==='feats:h1TgAE6YeoiJnmex'&&f.level<=pc.level)) {
+    const src=item.equipmentSourceId;
+    const trainedBreastplate=src==='equipment:LF7HSNnlGxLJyDZS';
+    const trainedHeavy=(src==='equipment:U6XqhSFUUowHnnkk'||src==='equipment:lCgXeV52eYYl5cUX')&&pc.specials?.some(s=>s==="Armiger's Protection: Hellknight Half Plate"||s==="Armiger's Protection: Hellknight Plate");
+    if (trainedBreastplate||trainedHeavy) {
+      const floor=classProficiencyFloor(pc.className,pc.level,pc.subclass);
+      const armiger=Math.max(2,floor?.light??0,floor?.medium??0,floor?.heavy??0,pc.level>=13&&(floor?.unarmored??0)>=4?4:0) as ProficiencyRank;
+      rank=Math.max(rank,armiger) as ProficiencyRank;
+    }
+  }
   return composeArmorClass({ownerId:pc.id,level:pc.level,rank,dexterity:pc.attributes.dex,armorSource:item?.equipmentSourceId??'armor:ordinary',armorItemBonus:armor.acBonus,potency:0,dexterityCap:armor.dexCap})?.ac;
 }
 
