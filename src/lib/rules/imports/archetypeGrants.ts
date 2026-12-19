@@ -22,6 +22,13 @@ const beastmaster={id:'feats:wdmUH6hdat7jpEWt',name:'Beastmaster Dedication',lev
 const cavalier={id:'feats:5Q69PI8jdQVkb1ZT',name:'Cavalier Dedication',level:2};
 const dandy={id:'feats:4M5zIlJ8EvjQDtg9',name:'Dandy Dedication',level:2};
 const grants={
+ assassin:{feat:assassin},
+ captivator:{feat:{id:'feats:IrxtH1BFlUOS0DnQ',name:'Captivator Dedication',level:2}},
+ guerrilla:{feat:{id:'feats:EVgqBU9BsEdPlRxD',name:'Guerrilla Dedication',level:2}},
+ horizonWalker:{feat:{id:'feats:pZMBq7gn66SEEA0n',name:'Horizon Walker Dedication',level:2}},
+ celebrity:{feat:{id:'feats:MNArjo5Z5LUYITQm',name:'Celebrity Dedication',level:2}},
+ weaponImproviser:{feat:{id:'feats:MndcBMz6I7e6SRqx',name:'Weapon Improviser Dedication',level:2}},
+ veilDancer:{feat:{id:'feats:gYr2hmM4fprfK8td',name:'Veil Dancer Dedication',level:2}},
  pirate:{feat:pirate},
  undeadSlayer:{feat:undeadSlayer},
  linguist:{feat:{id:'feats:u6SDVWbzHnBBPNMo',name:'Linguist Dedication',level:2}},
