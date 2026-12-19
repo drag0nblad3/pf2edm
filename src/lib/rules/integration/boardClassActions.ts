@@ -1,3 +1,4 @@
+import {isFlankedBy} from '../combat/defensiveGeometry';
 import {strikeVariantByKey,strikeVariantIssue,strikeVariantRequest} from './strikeVariants';
 import {spellshapeName,spellshapeAction} from './spellshapes';
 import {personOfInterestReady,personOfInterestRequest,personOfInterestMarked} from './personOfInterest';
@@ -48,7 +49,7 @@ import {rageInstinctText,hasDedicationBlast} from './dedicationCombatEffects';
 import {heldMeleePair,heldSlicePair} from './pairedHandOwnership';
 import {pairedActivityIssues,type PairedActivityId} from './pairedActivities';
 import {extravagantParryRequest} from './basicCombatRegistry';
-import {finisherRequest,reboundingTossRequest} from './basicCombatActions';
+import {finisherRequest,reboundingTossRequest,twoTargetStrikesRequest} from './basicCombatActions';
 import {sleekRepositionAvailable} from './strikeFeatEligibility';
 import {CONFIDENT_FINISHER,UNBALANCING_FINISHER,RETREATING_FINISHER} from './swashbucklerFinishers';
 import {BLEED_OUT,featSpellProgramReady,featSpellProgramRequest} from './featSpellProgram';
@@ -419,6 +420,23 @@ export function createBoardClassActions({ setBoardChoice, activeCombatant, blast
        const weapon=target&&activeCombatant.weapons.find(w=>!w.isRanged&&validateStrike(activeCombatant,target,w,combatants,tileMap,1,false).allowed);
        if(target&&weapon&&canPay(activeCombatant,1))
          dispatchBoardTransaction(combatAssessmentRequest('board:assessment:'+(++pilotSequence.current),activeCombatant.id,target.id,weapon.id),boardStrikeGeometry());
+       return;
+     }
+     if(key==='double_shot'||key==='quick_reversal'){
+       const activity=key==='double_shot'?'double-shot' as const:'quick-reversal' as const,cost=activity==='double-shot'?2:1;
+       const fits=(w:WeaponAttack)=>activity==='double-shot'?w.isRanged&&w.reload===0:!w.isRanged;
+       const reachable=(w:WeaponAttack,t:Combatant)=>!t.defeated&&t.side!==activeCombatant.side&&validateStrike(activeCombatant,t,w,combatants,tileMap,cost,false).allowed&&(activity==='double-shot'||isFlankedBy(activeCombatant,t,combatants));
+       const weapons=target?activeCombatant.weapons.filter(w=>fits(w)&&reachable(w,target)):[];
+       if(!target||!weapons.length||!canPay(activeCombatant,cost)||activeCombatant.flourishUsed){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:activity==='double-shot'?'Requires a reload 0 ranged weapon, a target in range, two actions and an unused flourish.':'Requires a prior attack this turn, two enemies flanking you, a melee weapon and an unused flourish.'});return;}
+       const second=(w:WeaponAttack)=>{
+         const others=combatants.filter(c=>c.id!==target.id&&reachable(w,c));
+         const go=(other:Combatant)=>dispatchBoardTransaction(twoTargetStrikesRequest('board:'+activity+':'+(++pilotSequence.current),activity,activeCombatant.id,[target.id,other.id],w.id),boardStrikeGeometry());
+         if(!others.length){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'No second enemy can be targeted.'});return;}
+         if(others.length===1||!setBoardChoice)go(others[0]);
+         else setBoardChoice({title:feat.name,text:'Choose the second target.',options:others.map(o=>({label:o.name})),onPick:i=>go(others[i])});
+       };
+       if(weapons.length===1||!setBoardChoice)second(weapons[0]);
+       else setBoardChoice({title:feat.name,text:'Choose the weapon for both Strikes.',options:weapons.map(w=>({label:w.name})),onPick:i=>second(weapons[i])});
        return;
      }
      if(key==='rebounding_toss'){

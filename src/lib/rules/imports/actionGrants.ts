@@ -20,6 +20,8 @@ const bindings=[
  {id:'activity:hunted-shot',names:['Hunted Shot']},
  {id:'activity:twin-takedown',names:['Twin Takedown']},
  {id:'activity:rebounding-toss',names:['Rebounding Toss']},
+ {id:'activity:double-shot',names:['Double Shot']},
+ {id:'activity:quick-reversal',names:['Quick Reversal']},
  {id:'activity:twin-feint',names:['Twin Feint']},
  {id:'reaction:reactive-strike',names:['Reactive Strike','Attack of Opportunity'],flag:'hasReactiveStrike'},
  {id:'reaction:nimble-dodge',names:['Nimble Dodge'],flag:'hasNimbleDodge'},

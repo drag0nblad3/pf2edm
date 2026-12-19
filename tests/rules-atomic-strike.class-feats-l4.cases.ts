@@ -122,3 +122,42 @@ const feat=(name:string,level=4)=>classifyImportedFeat(name,'Class',level);
  assert.ok(thrower.finisherUsed&&!thrower.conditions.some(c=>c.name==='Panache'),'finisher spends panache');
  console.log('Twirling Throw: finisher thrown Strike out to the third range increment');
 }
+
+// Double Shot and Quick Reversal: two Strikes, two different enemies, one weapon.
+{
+ const {twoTargetStrikesRequest}=await import('../src/lib/rules/integration/basicCombatActions');
+ const bow={id:'bow',name:'Shortbow',attackBonus:20,damageDice:1,damageDie:6,damageBonus:0,damageType:'piercing',isRanged:true,rangeIncrementFt:60,reachFt:5,reload:0,traits:['Deadly d10'],propertyRunes:[]} as unknown as Combatant['weapons'][number];
+ const archer={...hero,className:'Fighter',level:4,feats:[feat('Double Shot')],weapons:[bow]} as Combatant;
+ const e1={...enemy,id:'e1',x:4,y:0},e2={...enemy,id:'e2',x:4,y:3};
+ const same=previewBasicAction(initialCombatantSnapshot([archer,e1,e2]),{...twoTargetStrikesRequest('ds-0','double-shot','hero',['e1','e1'],'bow')},geometry);
+ assert.ok(same.route==='resolver'&&!same.result.allowed,'two different targets');
+ const ds=dispatchCombatAction(initialCombatantSnapshot([archer,e1,e2]),twoTargetStrikesRequest('ds','double-shot','hero',['e1','e2'],'bow'),0,geometry,new SeededRandom(42));
+ assert.ok(ds.route.route==='resolver'&&ds.route.result.status==='completed',JSON.stringify(ds.route).slice(0,600));
+ const shooter=ds.snapshot.state.find(c=>c.id==='hero')!;
+ assert.equal(shooter.actionsRemaining,1);
+ assert.equal(shooter.attacksThisTurn,2,'both count toward MAP');
+ assert.ok(shooter.flourishUsed);
+ const checks=ds.route.result.receipt.events.filter(e=>e.type==='check.after'&&e.data.kind==='attack');
+ assert.equal(checks.length,2,'two attack rolls');
+ assert.deepEqual(checks.map(e=>Number(e.data.total)-Number(e.data.natural)),[18,18],'-2 on each and no MAP between them');
+ console.log('Double Shot: two targets, -2 each, MAP after both');
+
+ const sword=hero.weapons[0];
+ const fighter={...hero,className:'Fighter',level:4,x:2,y:2,feats:[feat('Quick Reversal')],attacksThisTurn:1} as Combatant;
+ const f1={...enemy,id:'f1',x:1,y:2},f2={...enemy,id:'f2',x:3,y:2};
+ const fresh=previewBasicAction(initialCombatantSnapshot([{...fighter,attacksThisTurn:0},f1,f2]),twoTargetStrikesRequest('qr-0','quick-reversal','hero',['f1','f2'],'sword'),geometry);
+ assert.ok(fresh.route==='resolver'&&!fresh.result.allowed,'press: needs a prior attack');
+ const unflanked=previewBasicAction(initialCombatantSnapshot([fighter,f1,{...f2,x:2,y:3}]),twoTargetStrikesRequest('qr-1','quick-reversal','hero',['f1','f2'],'sword'),geometry);
+ assert.ok(unflanked.route==='resolver'&&!unflanked.result.allowed,'both targets must flank you');
+ const qr=dispatchCombatAction(initialCombatantSnapshot([fighter,f1,f2]),twoTargetStrikesRequest('qr','quick-reversal','hero',['f1','f2'],'sword'),0,geometry,new SeededRandom(42));
+ assert.ok(qr.route.route==='resolver'&&qr.route.result.status==='completed',JSON.stringify(qr.route).slice(0,600));
+ const after=qr.snapshot.state.find(c=>c.id==='hero')!;
+ assert.equal(after.actionsRemaining,2);
+ assert.equal(after.attacksThisTurn,2,'only the first Strike counts toward MAP');
+ const qrChecks=qr.route.result.receipt.events.filter(e=>e.type==='check.after'&&e.data.kind==='attack');
+ assert.equal(qrChecks.length,2);
+ const mods=qrChecks.map(e=>Number(e.data.total)-Number(e.data.natural));
+ assert.equal(mods[0],mods[1],'same MAP on both Strikes');
+ assert.equal(mods[0],16,'agile second-attack MAP (-4)');
+ console.log('Quick Reversal: press, flanking enemies, second Strike at the same MAP');
+}
