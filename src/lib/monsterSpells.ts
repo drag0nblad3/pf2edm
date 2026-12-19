@@ -31,8 +31,8 @@ export function isDniMonsterAbility(root:string|undefined,ability:EnemyAbility):
  if(!root)return false;
  if(isDniEmbeddedAbility(root,ability.name))return true;
  const fact=publishedInnateSpellFact(root,ability.name);
- const declared=ability.spell?.publishedSpellSourceId;
- return !!fact&&(!declared||declared===fact.spellSourceId)&&isDniSpell(undefined,fact.spellSourceId);
+ const declared=[ability.publishedSpellSourceId,ability.spell?.publishedSpellSourceId].filter(id=>id!==undefined);
+ return !!fact&&declared.every(id=>id===fact.spellSourceId)&&isDniSpell(undefined,fact.spellSourceId);
 }
 export function publishedEnemyInnateSaveSpell(root:string,name:string,level:number):EnemyAbility|undefined{
  const fact=publishedInnateSpellFact(root,name);
