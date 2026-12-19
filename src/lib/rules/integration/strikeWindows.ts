@@ -37,7 +37,7 @@ import { STRIKE,HUNTERS_AIM,strikeSource,resolvePilotStrike,settlePendingStrikeR
 export type StrikeInput={decisionWindows?:true;instance:ActionInstance;targetId:string;weaponId:string;nonlethal?:boolean;damageTypeChoice?:string;criticalChoice?:import('../core/contracts').Json;parentEventId?:string;movementReaction?:boolean;activity?:{combination?:boolean;map:number;deferMap:boolean;penalty:number;circumstanceAttackBonus?:number;collectDamage:boolean;combinedDamageWindow?:boolean;offGuard?:boolean;damageContributions?:import('./strikeContributions').StrikeDamageContributions}};
 type SplashPhase={input:StrikeInput;followup:StrikeSplashFollowup;reactorId:string};
 type Phase={kind:'critical-choice';input:StrikeInput;plan:PendingStrikeCheck}|{kind:'affixed-weapon-activation';input:StrikeInput;dodge:boolean;reactionPaid:boolean;fanBlock?:boolean}|{kind:'death-placement';input:StrikeInput}|{kind:'dutiful-retaliation';input:StrikeInput}|(SplashPhase&{kind:'splash-familiar'})|(SplashPhase&{kind:'splash-ferocity'})|{kind:'targeting';input:StrikeInput;reactionPaid:boolean;defender?:string}|{kind:'intercept'|'redirect'|'cringe'|'protectors-sacrifice';input:StrikeInput;plan:PendingStrikeDamage}|{kind:'phase-familiar';input:StrikeInput;plan:PendingStrikeDamage;reactorId:string}|{kind:'damage';input:StrikeInput;plan:PendingStrikeDamage;blockHardness?:number;magicShieldHardness?:number}|{kind:'hero'|'reactive-shield';input:StrikeInput;plan:PendingStrikeCheck};
-export type PhaseResult={status:'finished';changes:readonly StateChange[];events:readonly RuleEvent[];trace:readonly [];collected?:PendingStrikeDamage}|{status:'window';event:RuleEvent;continuation:Json;changes:readonly StateChange[];events:readonly RuleEvent[];trace:readonly []};
+export type PhaseResult={status:'finished';changes:readonly StateChange[];events:readonly RuleEvent[];trace:readonly [];collected?:PendingStrikeDamage}|{status:'window';event:RuleEvent;continuation:Json;changes:readonly StateChange[];events:readonly RuleEvent[];trace:readonly [];collected?:PendingStrikeDamage};
 import {target,json,event} from './strikeWindowEvents';
 const mutateStrike=(s:readonly Combatant[],c:StateChange,geometry?:StrikeGeometry)=>{
  if(c.type===INTERCEPT_CHANGE||c.type===INTERCEPT_CLEAR){if(!geometry)throw Error('Missing intercept geometry');return applyInterceptChange(s,c,geometry);}
@@ -94,7 +94,7 @@ function settleCheck(state:readonly Combatant[],input:StrikeInput,check:PendingS
    if(defensiveCandidates(result.state,cringeTrigger,geometry).length)
      return {status:'window',event:cringeTrigger,continuation:json({kind:'cringe',input,plan}),changes:result.changes,events:events.filter(e=>e.type!=='damage.before'),trace:[]};
  }
- if(input.activity?.collectDamage)return {status:'finished',changes:result.changes,events:events.filter(e=>e.type!=='damage.before'),trace:[],collected:plan};
+ if(input.activity?.collectDamage)return finishAllyAttackResponse(result.state,input,geometry,result.changes,events.filter(e=>e.type!=='damage.before'),plan);
  return settleDamageWindows(result.state,input,plan,geometry,random,result.changes,events);
 }
 export function beginStrikePhase(state:readonly Combatant[],input:StrikeInput,geometry:StrikeGeometry,random:RandomSource,alreadyPaidReaction=false):PhaseResult{
@@ -222,7 +222,7 @@ export function resumeStrikePhase(state:readonly Combatant[],saved:Json,trigger:
    const clear=penalty>0?[change(phase.input.instance.id+':cringe-clear','strike.cringe-clear',t.id,{})]:[];
    const working=clear.length?apply(state,clear,geometry):state;
    const nextPlan=penalty>0?{...phase.plan,packets:applyCringePenalty(phase.plan.packets,penalty)}:phase.plan;
-   if(phase.input.activity?.collectDamage)return {status:'finished',changes:clear,events:[],trace:[],collected:nextPlan};
+   if(phase.input.activity?.collectDamage)return finishAllyAttackResponse(working,phase.input,geometry,clear,[],nextPlan);
    return settleDamageWindows(working,phase.input,nextPlan,geometry,random,clear,[]);
  }
  if(phase.kind==='intercept'&&trigger.data.window==='intercept'){
@@ -271,13 +271,14 @@ export function createStrikeWindows(geometry:StrikeGeometry){
   resumeReaction:()=>{throw Error('Defensive response has no nested effects');},
   mutate:(s:Combatant[],c:StateChange)=>mutateStrike(s,c,geometry),
  });
- function run(state:readonly Combatant[],action:PreparedAction,random:RandomSource,phase:PhaseResult,prior?:ReturnType<typeof driver.open>['schedule']):StrikeWindowResult{
+ function run(state:readonly Combatant[],action:PreparedAction,random:RandomSource,phase:PhaseResult,prior?:ReturnType<typeof driver.open>['schedule'],collected?:PendingStrikeDamage):StrikeWindowResult{
    let working=[...state],schedule=prior,current=phase;
    const changes:StateChange[]=[],events:RuleEvent[]=[],trace:import('../core/contracts').RuleTrace[]=[];
    const append=(r:{changes?:readonly StateChange[];events?:readonly RuleEvent[];trace?:readonly import('../core/contracts').RuleTrace[]})=>{working=apply(working,r.changes??[],geometry);changes.push(...r.changes??[]);events.push(...r.events??[]);trace.push(...r.trace??[]);};
    for(let n=0;n<8;n++){
      append(current);
-     if(current.status==='finished')return {status:'continue',changes,events,trace,...(current.collected?{collected:current.collected}:{})};
+     if(current.collected){if(collected)throw Error('Duplicate collected Strike damage');collected=current.collected;}
+     if(current.status==='finished')return {status:'continue',changes,events,trace,...(collected?{collected}:{})};
      events.push(current.event);
      if(current.event.data.window==='critical-choice'){
        const phase=current.continuation as unknown as Extract<Phase,{kind:'critical-choice'}>;
@@ -288,7 +289,7 @@ export function createStrikeWindows(geometry:StrikeGeometry){
      const opened=driver.open(working,action,current.event,random,schedule);
      schedule=opened.schedule;
      const r=opened.resolution as EventResolution;append(r);
-     if(r.status==='pending')return {...r,changes,events,trace,continuation:json({kind:'strike-window-v1',phase:current.continuation,event:current.event,driver:r.continuation,...(regenerationKey?{regenerationKey}:{})})};
+     if(r.status==='pending')return {...r,changes,events,trace,continuation:json({kind:'strike-window-v1',phase:current.continuation,event:current.event,driver:r.continuation,...(collected?{collected}:{}),...(regenerationKey?{regenerationKey}:{})})};
      if(r.status==='disrupted')return {status:'disrupted',changes,events,trace};
      current=resumeStrikePhase(working,json(current.continuation),current.event,geometry,random,r.changes);
    }
@@ -299,13 +300,24 @@ export function createStrikeWindows(geometry:StrikeGeometry){
      const interactive=geometry.outcomeWindows&&input.instance.mode==='ordinary'&&!input.activity&&input.instance.actionId===STRIKE;
      return run(state,action,random,beginStrikePhase(state,interactive?{...input,decisionWindows:true}:input,geometry,random,alreadyPaidReaction));
    },
+   /** A completed native spell attack is an attack, even on a miss. The
+    * compiler's outcome-gated tail calls this after all dependent damage
+    * and conditions have settled; no fake weapon or spell reroll. */
+   afterSpellAttack(state:readonly Combatant[],action:PreparedAction,targetId:string,occurrenceId:string,random:RandomSource){
+     const instance=action.context.instance;
+     if(!instance||instance.mode!=='ordinary'||action.definition.source.kind!=='spell'||!action.context.targetIds.includes(targetId))throw Error('Invalid spell attack response owner');
+     const input:StrikeInput={instance,targetId,weaponId:''};
+     const trigger:RuleEvent={id:occurrenceId+':ally-attacked',transactionId:instance.rootId,type:'check.after',actorId:instance.actorId,actionId:instance.actionId,targetIds:[targetId],instance,data:{window:'ally-attacked',kind:'spell-attack',responsePolicy:'first-accepted'}};
+     const available=geometry.defensiveWindows&&!geometry.legacyDynamicStrike&&!geometry.reviewedAuras&&!geometry.reviewedStrikeRiders&&!geometry.regeneration?.grants.length&&defensiveCandidates(state,trigger,geometry).length;
+     return available?run(state,action,random,{status:'window',event:trigger,continuation:json({kind:'dutiful-retaliation',input}),changes:[],events:[],trace:[]}):{status:'continue' as const,changes:[],events:[],trace:[]};
+   },
    /** Parent-owned combined damage: never re-enter attack checks or payment. */
    combinedDamage(state:readonly Combatant[],action:PreparedAction,instance:ActionInstance,plan:PendingStrikeDamage,random:RandomSource){
      if(instance.mode!=='ordinary'||instance.actorId!==plan.attackerId||instance.id!==action.context.instance?.id)throw Error('Invalid combined Strike damage owner');
      return run(state,action,random,settleDamageWindows(state,{instance,targetId:plan.targetId,weaponId:''},plan,geometry,random,[],[]));
    },
    resume(state:readonly Combatant[],action:PreparedAction,value:Json,decision:ReactionDecision,random:RandomSource):StrikeWindowResult{
-     const saved=value as unknown as {kind:string;phase:Phase;event:RuleEvent;driver:Json;offer?:Json;regenerationKey?:string};
+     const saved=value as unknown as {kind:string;phase:Phase;event:RuleEvent;driver:Json;offer?:Json;regenerationKey?:string;collected?:PendingStrikeDamage};
      if(saved?.kind==='strike-action-choice-v1'){
        if(saved.regenerationKey!==regenerationKey||saved.phase?.kind!=='critical-choice'||saved.event?.data.window!=='critical-choice'||saved.offer===undefined||saved.phase.input.instance.id!==action.context.instance?.id)throw Error('Invalid critical choice continuation');
        const {input,plan}=saved.phase;
@@ -324,7 +336,7 @@ export function createStrikeWindows(geometry:StrikeGeometry){
      if(r.status==='pending')return {...r,continuation:json({...saved,driver:r.continuation})};
      if(r.status==='disrupted')return r;
      const working=apply(state,r.changes??[],geometry);
-     const next=run(working,action,random,resumeStrikePhase(working,json(saved.phase),saved.event,geometry,random,r.changes),resumed.schedule);
+     const next=run(working,action,random,resumeStrikePhase(working,json(saved.phase),saved.event,geometry,random,r.changes),resumed.schedule,saved.collected);
      return {...next,changes:[...(r.changes??[]),...(next.changes??[])],events:[...(r.events??[]),...(next.events??[])],trace:[...(r.trace??[]),...(next.trace??[])]};
    },
  };

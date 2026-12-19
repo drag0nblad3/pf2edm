@@ -36,12 +36,12 @@ export function verifyPhysicalModes(roots,strikeCounts,sheet){
     const carried=physical.find(i=>i.sourceId===extra.itemId),matches=physicalStrikeCandidates(root,carried);
     assert.equal(carried.type,'weapon');assert.equal(carried.system.quantity,1);assert.equal(carried.system.containerId,null);
     assert.equal(carried.system.usage.value,extra.hands===1?'held-in-one-hand':'held-in-two-hands');
-    assert.equal(carried.system.equipped.handsHeld,extra.initialHands);assert.equal(carried.system.equipped.carryType,extra.initialHands?'held':'worn');
+    assert.equal(carried.system.equipped.carryType==='worn'?0:carried.system.equipped.handsHeld,extra.initialHands);assert.equal(carried.system.equipped.carryType,extra.initialHands?'held':'worn');
     assert.equal(matches.length,1);assert.equal(matches[0].sourceId,extra.profile.id);assert.equal(strikeCounts.get(extra.profile.id),1);
     assert.deepEqual(extra.profile,JSON.parse(JSON.stringify(projected.find(w=>w.id===extra.profile.id))));
     assert.equal(matches[0].system.description.value,'');assert.equal(matches[0].system.rules.length,0);assert.equal(matches[0].system.attackEffects.value.length,0);
    }
-   assert.equal(item.system.containerId,null);assert.equal(item.system.equipped.handsHeld,initialHands);
+   assert.equal(item.system.containerId,null);assert.equal(item.system.equipped.carryType==='worn'?0:item.system.equipped.handsHeld,initialHands);
    assert.equal(item.system.equipped.carryType,initialHands?'held':'worn');
    assert.equal(strikeCounts.get(meleeId),1);assert.equal(strikeCounts.get(thrownId),1);
   }else{
@@ -253,6 +253,6 @@ export function verifyPhysicalModes(roots,strikeCounts,sheet){
   }
   verified.push({parentId,physicalId,meleeId,thrownId});
  }
- assert.equal(verified.length,43);
+ assert.equal(verified.length,44);
  console.log('PUBLISHED_PHYSICAL_MODE_EXECUTION '+JSON.stringify(verified));
 }

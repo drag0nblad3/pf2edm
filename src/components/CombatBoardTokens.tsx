@@ -181,7 +181,7 @@ export const CombatantStandeeToken: React.FC<CombatantStandeeTokenProps> = ({
       type="button"
       ref={tokenRef}
       data-combatant-id={c.id}
-      title={tokenTitle+(airborne?' · Airborne':'')}
+      title={tokenTitle+(airborne?' · Airborne':'')+(c.burrowDepthFt?' · Underground':'')}
       onPointerDown={(e) => {
         tokenLongPress.onPointerDown(e);
       }}
@@ -262,6 +262,7 @@ export const CombatantStandeeToken: React.FC<CombatantStandeeTokenProps> = ({
         />
       )}
 
+      {c.burrowDepthFt&&<span title="Underground — no exterior space" className="absolute right-0 bottom-[14%] z-20 rounded-full bg-[#473725] border border-[#CBA273] px-1 text-[9px] font-bold text-white pointer-events-none">↓</span>}
       {airborne&&<span title="Airborne — not touching the ground" className="absolute right-0 bottom-[14%] z-20 rounded-full bg-[#102B3A] border border-[#67E8F9] px-1 text-[9px] font-bold text-[#CFFAFE] pointer-events-none">↑</span>}
 
       {/* Compact Stat Debuff & Persistent Damage Icon Strip Above Token */}

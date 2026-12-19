@@ -1,3 +1,4 @@
+import {isDniEmbeddedAbility,isDniSpell} from './compendium/contentDni';
 import type { EnemyAbility } from '../types/pf2e';
 import {lookupCompendiumSpell,spellFromCompendium} from './pf2eRulesCompendium';
 const supported=new Set(['daze','electric arc','telekinetic projectile','void warp','frostbite','needle darts']);
@@ -12,4 +13,67 @@ export function publishedEnemyCantrip(name:string,level:number,notes:readonly st
  const spell=spellFromCompendium(hit,{id:'innate-0-'+name.trim().toLowerCase().replace(/[^a-z0-9]/g,'_'),name:hit.n,rank:0,tradition:'innate',isFocus:false,isCantrip:true,isInnate:true},Math.max(1,Math.ceil(level/2)));
  if(spell.manualOnly||spell.actions!==2||!spell.damageFormula)return;
  return {name,actions:2,type:'spell',description:spell.description,rangeFt:spell.rangeFt,dc:Number(match[1]),spellAttackBonus:Number(match[2]),spell};
+}
+
+/** Owner entry and embedded spell occurrence, rather than the display name
+ * of the creature's spellcasting entry, determine rank and daily stock. */
+import innate from '../data/compendium/creature-innate-spells.json';
+import {reviewedAtomicDirectSaveSource} from './pf2eRulesCompendium';
+type InnateSpellFact={name:string;itemId:string;entryId:string;spellSourceId:string;rank:number;dc:number;attack:number;dailyUses:number|null};
+const innateRecords:Readonly<Record<string,readonly InnateSpellFact[]>>=innate.records;
+export function publishedInnateSpellFact(root:string,name:string):InnateSpellFact|undefined{
+ const matches=innateRecords[root]?.filter(s=>s.name===name);
+ return matches?.length===1?matches[0]:undefined;
+}
+/** Exclusions apply only to an exact owned embedded ability or innate spell
+ * occurrence. Preserve the published statblock for reference and census. */
+export function isDniMonsterAbility(root:string|undefined,ability:EnemyAbility):boolean{
+ if(!root)return false;
+ if(isDniEmbeddedAbility(root,ability.name))return true;
+ const fact=publishedInnateSpellFact(root,ability.name);
+ const declared=[ability.publishedSpellSourceId,ability.spell?.publishedSpellSourceId].filter(id=>id!==undefined);
+ return !!fact&&declared.every(id=>id===fact.spellSourceId)&&isDniSpell(undefined,fact.spellSourceId);
+}
+export function publishedEnemyInnateSaveSpell(root:string,name:string,level:number):EnemyAbility|undefined{
+ const fact=publishedInnateSpellFact(root,name);
+ const spellName=fact?.dailyUses===null?name.replace(/ \(At Will\)$/i,''):name;
+ const hit=lookupCompendiumSpell(spellName);
+ if(!fact||!hit||hit.n!==spellName||hit.sourceId!==fact.spellSourceId||hit.t.includes('cantrip')||hit.fo)return;
+ const tradition=(['arcane','divine','occult','primal'] as const).find(t=>hit.tr.includes(t));
+ if(!tradition)return;
+ const canonical=spellFromCompendium(hit,{id:'innate-'+fact.itemId,name:hit.n,rank:fact.rank,tradition,isFocus:false,isCantrip:false,isInnate:false},fact.rank);
+ if(!reviewedAtomicDirectSaveSource(canonical,level)||!['singleEnemy','multiEnemy','aoeCone','aoeLine','aoeBurst','emanation'].includes(canonical.targetType)||canonical.actions!==2||canonical.saveModifiers||canonical.saveImmunity||canonical.healFormula||canonical.persistentDamage||canonical.conditionApplied||canonical.castVariants||canonical.lightEffect||canonical.summonSubtype||canonical.damageComponents?.some(p=>p.category&&p.category!=='normal'))return;
+ const spell={...canonical,isInnate:true,tradition:'innate' as const,...(fact.dailyUses!==null?{innateUsesPerDay:fact.dailyUses}:{})};
+ return {name,actions:2,type:'spell',description:spell.description,rangeFt:spell.rangeFt,dc:fact.dc,spellAttackBonus:fact.attack,spell};
+}
+
+/** Rank-four self teleport has a different action shape than an offensive
+ * innate save spell. Embedded occurrence, not the creature name, grants it. */
+export function publishedEnemyInnateTeleport(root:string,name:string):EnemyAbility|undefined{
+ const fact=publishedInnateSpellFact(root,name);
+ if(!fact||fact.rank!==4||fact.spellSourceId!=='spells:VlNcjmYyu95vOUe8'||fact.dailyUses!==null&&(!Number.isSafeInteger(fact.dailyUses)||fact.dailyUses<1))return;
+ const hit=lookupCompendiumSpell('Translocate');
+ if(!hit||hit.sourceId!==fact.spellSourceId)return;
+ return {name,actions:2,type:'manual',traits:['concentrate','manipulate','teleportation'],rangeFt:120,description:'Rank 4 innate spell: teleport to a visible unoccupied space within 120 feet. '+(fact.dailyUses===null?'At will.':fact.dailyUses+' per day.')};
+}
+export function isPublishedInnateTeleportRoot(root:string):boolean{
+ return !!innateRecords[root]?.some(row=>publishedEnemyInnateTeleport(root,row.name));
+}
+
+/** Project the reviewed spoken-description aura with the embedded innate
+ * occurrence's rank and DC. The shared paid aura owner executes it. */
+export function publishedEnemyInnateAura(root:string,name:string):EnemyAbility|undefined{
+ const fact=publishedInnateSpellFact(root,name);
+ if(!fact||fact.rank!==1||fact.spellSourceId!=='spells:7ZinJNzxq0XF0oMx'||fact.dailyUses!==1)return;
+ return {name,actions:2,type:'manual',traits:['aura','concentrate','manipulate','mental'],rangeFt:0,dc:fact.dc,description:'Rank 1 innate spell: 10-foot emanation, Will save, status penalty to attacks; Sustain to expand and retry unaffected enemies.'};
+}
+
+/** Reviewed rank-two Enlarge explicitly limited to its innate caster. */
+export function publishedEnemyInnateSizeSpell(root:string,name:string):EnemyAbility|undefined{
+ const fact=publishedInnateSpellFact(root,name);
+ if(name!=='Enlarge (Self Only)'||!fact||fact.rank!==2||fact.spellSourceId!=='spells:wzctak6BxOW8xvFV'||fact.dailyUses!==1)return;
+ return {name,actions:2,type:'manual',traits:['concentrate','manipulate','polymorph'],rangeFt:0,dc:fact.dc,description:'Rank 2 innate spell: become Large for 5 minutes, clumsy 1, increase reach by 5 feet and melee damage by 2. Once per day.'};
+}
+export function isPublishedInnateSizeRoot(root:string):boolean{
+ return !!innateRecords[root]?.some(row=>publishedEnemyInnateSizeSpell(root,row.name));
 }

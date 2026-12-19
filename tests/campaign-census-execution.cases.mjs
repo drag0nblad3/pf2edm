@@ -62,3 +62,31 @@ test('direct puzzle mechanisms and special exploration approaches remain separat
  assert.deepEqual(report.counts,{total:4,automated:0,partial:3,manual:1});
  assert.equal(report.entries.find(e=>e.kind==='puzzle-bypass').status,'manual');
 });
+
+test('DNI ability exclusion needs no replacement and cannot block an otherwise complete enemy',()=>{
+ const a={name:'Howl',type:'manual',actions:2,description:'Pinned howl.'};
+ const enemy={id:'wolf',name:'Wolf',abilities:[a],compendiumId:'npc:wolf'};
+ const sessions=[{sessionNumber:1,nodes:{fight:{type:'combat',encounter:{id:'fight',enemies:[enemy]}}}}];
+ const requirement={domain:'ability',occurrence:'ability:0',name:a.name,status:'manual',detail:{...a}};
+ const rule={domain:'archive-rule',occurrence:'archive:item:howl:rule:0',name:'Unknown',status:'review',detail:{itemId:'npc:wolf/item:howl'}};
+ const input={sessions,parties:[],playerReport:{rows:[]},enemyAudit:{roots:[{id:'root',requirements:[requirement,rule]}],placements:[{placement:JSON.stringify([1,'fight','wolf']),rootId:'root'}],findings:[]},revision:'rev',enemyTurns:[{session:1,nodeId:'fight',enemyId:'wolf',statblock:[],ai:[],persistence:[]}],contentDni:{entries:[{id:'npc:wolf#howl',root:'npc:wolf',ability:'Howl',status:'DNI',reason:'Test'}]}};
+ const census=buildCampaignCensus(input);
+ assert.equal(census.entries.find(e=>e.kind==='enemy').status,'automated');
+ assert.deepEqual(census.entries.find(e=>e.kind==='enemy').excludedDniAbilities,[{name:'Howl',id:'npc:wolf#howl'}]);
+ assert.equal(census.dniOccurrences.length,1);
+ assert.notEqual(census.dniOccurrences[0].status,'automated');
+ assert.equal(census.probeCoverage.bySessionAndKind[1].ability['dni-excluded'],1);
+ const ordinary=buildCampaignCensus({...input,contentDni:{entries:[]}});
+ assert.notEqual(ordinary.entries.find(e=>e.kind==='enemy').status,'automated');
+});
+
+test('decorated Mitflit innate spell DNI follows exact owner and requires no replacement',()=>{
+ const a={name:'Speak with Animals (Arthropods Only, At Will)',type:'manual',actions:'free',description:'Published spell reference.'};
+ const root='pathfinder-monster-core:kkAllKGsVCZVGFpf';
+ const enemy={id:'mitflit',name:'Mitflit',abilities:[a],compendiumId:root};
+ const sessions=[{sessionNumber:2,nodes:{fight:{type:'combat',encounter:{id:'fight',enemies:[enemy]}}}}];
+ const input={sessions,parties:[],playerReport:{rows:[]},enemyAudit:{roots:[{id:'root',requirements:[{domain:'spell',occurrence:'ability:0',name:a.name,status:'manual',detail:{...a}}]}],placements:[{placement:JSON.stringify([2,'fight','mitflit']),rootId:'root'}],findings:[]},revision:'rev',enemyTurns:[{session:2,nodeId:'fight',enemyId:'mitflit',statblock:[],ai:[],persistence:[]}],contentDni:{entries:[{id:'spells:BBvV7qoXGdw09q1C',status:'DNI',reason:'Test'}]}};
+ const census=buildCampaignCensus(input);
+ assert.equal(census.dniOccurrences[0].sourceId,'spells:BBvV7qoXGdw09q1C');
+ assert.equal(census.entries.find(e=>e.kind==='enemy').status,'automated');
+});

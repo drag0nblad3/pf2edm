@@ -61,6 +61,7 @@ try{
       const actors=initializeCombatants(characters,spellProbeArena,[]).filter(c=>c.side==='pc'&&c.sourceCharacterId);
       return {weaponProbes:Object.fromEntries(actors.map(c=>[c.sourceCharacterId,probePartyWeapons(c,spellProbeArena)])),defenseProbes:Object.fromEntries(actors.map(c=>[c.sourceCharacterId,{...probePartyDefense(c,spellProbeArena),actions:[...probePartyActions(c,spellProbeArena),...probeMovementReaction(c,spellProbeArena),...probePassiveFeats(characters.find(pc=>pc.id===c.sourceCharacterId),c)],consumables:withTorchProbe(probePartyConsumables(c,spellProbeArena),characters.find(pc=>pc.id===c.sourceCharacterId),characters,c),activations:probePartyItemActivations(characters.find(pc=>pc.id===c.sourceCharacterId),spellProbeArena),armor:probePartyArmor(characters.find(pc=>pc.id===c.sourceCharacterId),c,spellProbeArena)}]))};
     };
+    import {isDniMonsterAbility} from './src/lib/monsterSpells';
     import {abilityGreenlightIssues} from './src/lib/rules/integration/abilityGreenlight';
     // Automatic greenlight: each placed weapon from the real enemy spawn
     // projection (both conditional-flag states) must pass the static native
@@ -89,6 +90,7 @@ try{
         if(enemyLevel!==undefined&&e.level!==enemyLevel)return [];
         const actor=spawned.find(c=>c.id==='comb-en-'+e.id+'-'+idx);
         return (e.abilities??[]).flatMap((a,index)=>{
+          if(isDniMonsterAbility(e.compendiumId,a))return [];
           const owned=actor?.abilities?.filter(x=>x.name===a.name&&x.ruleSlug===a.ruleSlug&&x.description===a.description);
           const issues=!actor?['Enemy not spawned']:owned?.length!==1?['Ability not projected exactly once']:abilityGreenlightIssues(actor,owned[0],enc);
           return issues?[{session:s.sessionNumber,nodeId,enemyId:e.id,index,issues}]:[];
@@ -97,6 +99,7 @@ try{
     }));
     import {enemyTurnIssues,enemyEncounterTurnIssues,statblockIssues,archiveStatistics} from './src/lib/rules/integration/enemyGreenlight';
     import {authoredDefenseGreenlight} from './src/lib/rules/integration/enemyDefenseGreenlight';
+    import {publishedEnemyGreenlight} from './src/lib/rules/integration/enemyPublishedGreenlight';
     import {buildTileMap} from './src/lib/rules/combat/gridGeometry';
     export {statblockIssues,archiveStatistics};
     // Whole-enemy greenlight: the production-spawned actor's statistics, its
@@ -116,7 +119,7 @@ try{
         const isolated=actor?enemyTurnIssues(actor,enc,tiles):{ai:['Enemy not spawned'],persistence:[]};
         const turn={ai:[...new Set([...isolated.ai,...contexts.flatMap(v=>v.group.get(id)?.ai??['Missing group probe'])])],
           persistence:[...new Set([...isolated.persistence,...contexts.flatMap(v=>v.group.get(id)?.persistence??[])])]};
-        return [{session:s.sessionNumber,nodeId,enemyId:e.id,authored:e,actor,defenseEvidence:authoredDefenseGreenlight(e,actor),...turn}];
+        return [{session:s.sessionNumber,nodeId,enemyId:e.id,authored:e,actor,defenseEvidence:authoredDefenseGreenlight(e,actor),publishedEvidence:publishedEnemyGreenlight(e,actor,enc),...turn}];
       });
     }));
     `:''}
@@ -238,7 +241,7 @@ const {sessions,allSessionNumbers,creatures,saves,parties,partyProjectionFailure
   }
   const dest=args[1]??(openingMode?'opening-census.json':'campaign-census.json');
   writeFileSync(dest,JSON.stringify(census,null,2)+'\n');
-  const enemyCompletionBySession=Object.fromEntries(sessions.map(s=>{const rows=census.entries.filter(e=>e.session===s.sessionNumber&&e.kind==='enemy');return [s.sessionNumber,{total:rows.length,automated:rows.filter(e=>e.status==='automated').length,remaining:rows.filter(e=>e.status!=='automated').map(e=>({name:e.name,ownerId:e.ownerId,nodeId:e.nodeId,status:e.status,blockers:e.blockers,requirements:e.requirements,abilities:census.entries.filter(a=>a.kind==='ability'&&a.session===e.session&&a.nodeId===e.nodeId&&a.ownerId===e.ownerId&&a.status!=='automated').map(a=>({name:a.name,status:a.status,blockers:a.blockers,probe:a.abilityProbe}))}))}];}));
+  const enemyCompletionBySession=Object.fromEntries(sessions.map(s=>{const rows=census.entries.filter(e=>e.session===s.sessionNumber&&e.kind==='enemy');return [s.sessionNumber,{total:rows.length,eligible:rows.filter(e=>e.suitability?.status!=='DNI').length,excludedDni:rows.filter(e=>e.suitability?.status==='DNI').length,automated:rows.filter(e=>e.status==='automated').length,remaining:rows.filter(e=>e.status!=='automated'&&e.suitability?.status!=='DNI').map(e=>({name:e.name,ownerId:e.ownerId,nodeId:e.nodeId,status:e.status,blockers:e.blockers,requirements:e.requirements,abilities:census.entries.filter(a=>a.kind==='ability'&&a.session===e.session&&a.nodeId===e.nodeId&&a.ownerId===e.ownerId&&a.status!=='automated'&&a.suitability?.status!=='DNI').map(a=>({name:a.name,status:a.status,blockers:a.blockers,probe:a.abilityProbe}))}))}];}));
   console.log(JSON.stringify({revision,counts:census.counts,byKind:census.byKind,bySession:census.bySession,enemyCompletionBySession,...(census.implementation?{implementation:{total:census.implementation.total,byKind:census.implementation.byKind,bySession:census.implementation.bySession,prioritySources:census.implementation.worklist.slice(0,20)}}:{}),probeCoverage:census.probeCoverage.bySessionAndKind,sceneInventorySummary:census.sceneInventory.summary,...(openingMode?{scopeComplete:census.scopeComplete,partyProjectionFailures,openingSceneProbeSummary:census.openingSceneProbeSummary}:{}),priorities:census.priorities,registryAdmission:census.registryAdmission,integrabilityCounts:census.integrabilityCounts,dniOccurrences:census.dniOccurrences,implicitClassFeatures:census.implicitClassFeatures,registryRootWorklist:census.registryRootWorklist,sourceReviewByKind:census.sourceReviewByKind,sourceReviewWorklist:census.sourceReviewWorklist,findings:census.findings},null,2));
   if(report.findings.length)process.exitCode=1;
  }else{

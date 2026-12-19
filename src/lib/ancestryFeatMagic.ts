@@ -90,8 +90,10 @@ export function ancestryFeatInnateCasters(feats:readonly ImportedFeat[],ancestry
    const heritageKey=ancestryIdentity(heritage);
    const names=['Figment','Light',...(heritageKey==='kirakor sprite'?['Detect Magic']:heritageKey==='draxie sprite'?['Prestidigitation']:[])];
    const spells=names.map(name=>lookupCompendiumSpell(name));
-   if(spells.every(s=>s&&!isDniCompendiumSpell(s)&&!s.fo&&(s.r===0||s.t.includes('cantrip'))))
-     fixed.push(profile(fey.feat,names,heritageKey==='gandharva'?'divine':'primal'));
+   if(spells.every(s=>s&&!s.fo&&(s.r===0||s.t.includes('cantrip')))){
+     const eligible=spells.flatMap(s=>s&&!isDniCompendiumSpell(s)?[s.n]:[]);
+     if(eligible.length)fixed.push(profile(fey.feat,eligible,heritageKey==='gandharva'?'divine':'primal'));
+   }
  }
  return [...fixed,...rankedAncestryInnateCasters(feats,level,cha,rank),...ancestryMagicFeats.flatMap(feat=>{
    const row=chosenAncestryCantrips.find(r=>r.feat===feat)??multiTraditionAncestryCantrips.find(r=>r.feat===feat);

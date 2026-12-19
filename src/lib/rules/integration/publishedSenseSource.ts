@@ -57,3 +57,27 @@ export function publishedBloodScentAcuity(actor:Combatant,target:Combatant):'pre
  const traits=(target.traits??[]).map(t=>t.toLowerCase());
  return traits.includes('demon')||traits.includes('fey')||target.side==='pc'&&target.className?.trim().toLowerCase()==='sorcerer'?'precise':'imprecise';
 }
+
+// Source glossary Telepathy: ordinary range and the exact Touch variant.
+function telepathyRow(source:SenseSource|undefined){
+ const rows=source?.abilities?.filter(a=>a.slug==='telepathy')??[];
+ const a=rows[0];
+ if(rows.length!==1||a.action!=='passive'||a.actions!==null||a.text!=='[Reference: Telepathy]'||
+    [...a.traits].sort().join(',')!=='aura,magical,mental')return;
+ const touch=a.name==='Telepathy (Touch)';
+ const range=touch?5:Number(/^Telepathy (\d+) feet$/.exec(a.name)?.[1]);
+ if(!Number.isSafeInteger(range)||range<=0)return;
+ return {a,range,touch};
+}
+export const isPublishedTelepathyRoot=(id:string)=>!!telepathyRow(publishedSenseSource(id));
+export function publishedTelepathyProfile(actor:Combatant):{range:number;touch:boolean}|undefined{
+ const row=telepathyRow(ownedSenseSource(actor));
+ if(!row)return;
+ const owned=actor.abilities?.filter(a=>a.ruleSlug==='telepathy')??[];
+ const a=owned[0];
+ if(owned.length===1&&a.name===row.a.name&&a.type==='passive'&&a.actions==='free'&&
+    a.description==='Published rule (manual unless separately automated): '+row.a.text&&
+    [...(a.traits??[])].sort().join(',')==='aura,magical,mental')return {range:row.range,touch:row.touch};
+}
+
+export const publishedTelepathyRange=(actor:Combatant)=>publishedTelepathyProfile(actor)?.range;

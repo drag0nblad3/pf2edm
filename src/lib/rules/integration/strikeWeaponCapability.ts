@@ -25,7 +25,7 @@ import {isReviewedThrownWeaponId,reviewedCarriedThrow} from './dockhandBottle';
 import {lookupCreature,ruinousAcidStrike} from '../../bestiary';
 import {publishedAffliction} from '../imports/publishedAfflictions';
 import {monsterSaveOwnershipIssue} from '../imports/monsterSaveModifiers';
-import {ancestryWeaponAdmissionTraits,supportedStrikeTraits,publishedRangedTraitAuthority,ownedPublishedRangedAuthority,strikeDamageTypes,samePublishedRangedWeapon} from './strikeTraitAdmission';
+import {ancestryWeaponAdmissionTraits,supportedStrikeTraits,publishedRangedTraitAuthority,ownedPublishedRangedAuthority,strikeDamageTypes,samePublishedRangedWeapon,publishedRangedDamageContext} from './strikeTraitAdmission';
 import {meleeDamageContextSupported,hasMeleeDamageContextTrait} from './strikeDamageSource';
 import {criticalSpecializationSupported} from './criticalSpecialization';
 import {fixedStrikeRange} from '../combat/weaponRange';
@@ -113,10 +113,11 @@ export function strikeWeaponTraitIssue(a:Combatant,w:WeaponAttack,encounter:Stri
   }
  }
  if(isReviewedThrownWeaponId(w.id)&&reviewedCarriedThrow(a)?.id!==w.id)return 'Unsupported weapon trait';
+ const rangedContext=publishedRangedDamageContext(a,w,encounter);
  const fixed=fixedStrikeRange(w);
  if(fixed&&'issue' in fixed)return fixed.issue;
- if(!reviewedSedacthyTrident(a,w)&&!reviewedClockworkHalberd(a,w)&&!isReviewedWispShock(a,w)&&!(w.id===GUARD_CROSSBOW_ID&&reviewedGuardCrossbow(a))&&!publishedReloadBinding(a,w.id)&&!isPublishedPhysicalThrowId(w.id)&&!supportedStrikeTraits(admitted,meleeDamageContextSupported(w),publishedRangedTraitAuthority(a,w,encounter)||ownedPublishedRangedAuthority(a,w),strikeDamageTypes(w),w.reload))return 'Unsupported weapon trait';
- if(hasMeleeDamageContextTrait(w.traits)&&!meleeDamageContextSupported(w)&&!foxfire&&!magicalRanged&&!naturalMagic)return 'Mixed or conflicting melee damage source traits require packet ownership';
+ if(!reviewedSedacthyTrident(a,w)&&!reviewedClockworkHalberd(a,w)&&!isReviewedWispShock(a,w)&&!(w.id===GUARD_CROSSBOW_ID&&reviewedGuardCrossbow(a))&&!publishedReloadBinding(a,w.id)&&!isPublishedPhysicalThrowId(w.id)&&!supportedStrikeTraits(admitted,meleeDamageContextSupported(w)||rangedContext,publishedRangedTraitAuthority(a,w,encounter)||ownedPublishedRangedAuthority(a,w),strikeDamageTypes(w),w.reload))return 'Unsupported weapon trait';
+ if(hasMeleeDamageContextTrait(w.traits)&&!meleeDamageContextSupported(w)&&!foxfire&&!magicalRanged&&!naturalMagic&&!rangedContext)return 'Mixed or conflicting melee damage source traits require packet ownership';
  return undefined;
 }
 /** Static native capability of one placed Strike in an ordinary context.

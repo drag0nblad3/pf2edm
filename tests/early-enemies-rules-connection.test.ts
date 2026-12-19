@@ -3,7 +3,11 @@ import { expect } from './expectShim';
 import { SPARRING_YARD_ENCOUNTER, PUDDLES_DOCKS_ENCOUNTER, VAULT_CLIMAX_ENCOUNTER } from '../src/data/campaigns/starstone/sessionOneEncounters';
 import { SUNKEN_LANTERN_CLIMAX_ENCOUNTER, LANTERN_ALLEY_AMBUSH_ENCOUNTER } from '../src/data/campaigns/starstone/sessionTwoEncounters';
 import { BONDED_YARD_ENCOUNTER, FOUNDRY_RAID_ENCOUNTER, PIER_AMBUSH_ENCOUNTER, WAREHOUSE_BREACH_ENCOUNTER } from '../src/data/campaigns/starstone/sessionThreeEncounters';
-import { RAIDER_CAMP_ENCOUNTER } from '../src/data/campaigns/starstone/sessionFourEncounters';
+import { CARAVAN_AMBUSH_ENCOUNTER, RAIDER_CAMP_ENCOUNTER, WOLF_GULLY_ENCOUNTER } from '../src/data/campaigns/starstone/sessionFourEncounters';
+import { isDniMonsterAbility } from '../src/lib/monsterSpells';
+import { enemyAbilityIssue } from '../src/lib/rules/combat/enemyAbilityLimits';
+import { listCompendiumSpells } from '../src/lib/pf2eRulesCompendium';
+import { createInitialCampaignState } from '../src/data/campaigns/starstone/initialState';
 import { S5_WHARF_SHAKEDOWN_ENCOUNTER } from '../src/data/campaigns/starstone/sessionFiveEncounters';
 import { S6_SEA_DEVIL_CLAIM_ENCOUNTER } from '../src/data/campaigns/starstone/sessionSixEncounters';
 import { initializeCombatants } from '../src/lib/rules/combat/encounterInitialization';
@@ -133,6 +137,38 @@ describe('early enemies connected natively to the rules engine', () => {
       expect(ab).toBeDefined();
       expect(abilityGreenlightIssues(wisp, ab!, BONDED_YARD_ENCOUNTER)).toEqual([]);
     }
+  });
+
+  test('campaign-irrelevant DNI leaves source occurrences intact, excludes gameplay, and retains combat mechanics', () => {
+    const cases = [
+      [FOUNDRY_RAID_ENCOUNTER, 's3-foundry-earth-scamp', 'One with Stone', 'Enlarge (Self Only)'],
+      [BONDED_YARD_ENCOUNTER, 's3-bonded-crew-1', 'Accord Essence', 'Resonance'],
+      [WOLF_GULLY_ENCOUNTER, 's4-gully-dire-1', 'Buck', 'Pack Attack'],
+      [CARAVAN_AMBUSH_ENCOUNTER, 's4-caravan-graveknight-boss', 'Rejuvenation', "Graveknight's Shield"],
+    ] as const;
+    for (const [encounter, id, excluded, retained] of cases) {
+      const raw = encounter.enemies.find(e => e.id === id)!;
+      const original = raw.abilities!.find(a => a.name === excluded)!;
+      expect(original).toBeDefined();
+      expect(isDniMonsterAbility(raw.compendiumId, original)).toBe(true);
+      const actor = spawnEnemy(encounter, id);
+      const index = actor.abilities!.findIndex(a => a.name === excluded);
+      // Inactive source references remain inspectable; the execution gate rejects them.
+      expect(index >= 0).toBe(true);
+      expect(enemyAbilityIssue(actor, actor.abilities![index], index, encounter.id, 1)).toBe('DNI: excluded from gameplay');
+      expect(actor.abilities?.some(a => a.name === retained)).toBe(true);
+      expect(abilityGreenlightIssues(actor, original, encounter)).toEqual(['DNI: excluded from gameplay; no replacement required']);
+    }
+    const captain = spawnEnemy(CARAVAN_AMBUSH_ENCOUNTER, 's4-caravan-graveknight-boss');
+    const shield = captain.abilities!.find(a => a.name === "Graveknight's Shield")!;
+    expect(abilityGreenlightIssues(captain, shield, CARAVAN_AMBUSH_ENCOUNTER)).toEqual([]);
+    expect(listCompendiumSpells(s => s.n === 'One with Stone').length).toBe(0);
+    expect(listCompendiumSpells(s => s.n === 'One with Stone', { includeDni: true }).length).toBe(1);
+    const s11 = createInitialCampaignState().sessions.find(s => s.sessionNumber === 11)!;
+    const scene = Object.values(s11.nodes).find(n => n.type === 'exploration' && n.hotspots.some(h => h.id === 'hs-s11-sinkhole-strata-magic'));
+    if (!scene || scene.type !== 'exploration') throw new Error('Missing Session 11 shortcut');
+    expect(scene.hotspots.find(h => h.id === 'hs-s11-sinkhole-strata-magic')?.utilitySpell?.names).toEqual(['Shape Stone', 'Speak with Stones']);
+    expect(scene.hotspots.some(h => h.id === 'hs-s11-sinkhole-strata' && h.skill === 'survival')).toBe(true);
   });
 
   test('Session 4 Bandit and Session 5 Pirate connect physical weapons, Dread Striker, and Bravery natively', { timeout: 60000 }, () => {

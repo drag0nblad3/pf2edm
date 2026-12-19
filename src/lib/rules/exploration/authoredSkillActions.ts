@@ -1,7 +1,7 @@
 import {heritageAthleticsDegree} from '../../ancestryHeritageRules';
 import {practicedBrawn,strixDefenderCheckModifiers} from '../../ancestryCombatPassives';
 import {ownedFixedAncestrySource} from '../../ancestryAcquisition';
-import {matchesAncestryFeat} from '../../ancestryFeatSlots';
+import {matchesAncestryFeat,matchesAncestrySelection} from '../../ancestryFeatSlots';
 import {ancestrySocialModifiers,ownsEmpathyIncarnate} from '../../ancestrySocialPassives';
 import {contextualLowLevelSkillModifiers,exhortFaithfulEligible,concealThieveryAllowed} from './lowLevelSkillFeats';
 import {authoredCreatureModifiers} from '../combat/creatureContextClassFeats';
@@ -221,6 +221,8 @@ function ancestrySubjectModifiers(h:ExplorationHotspot,actor:CharacterSheet,skil
  const tags=new Set(h.targetTraits?.map(t=>t.trim().toLowerCase())??[]);
  const action=baseAuthoredSkillAction(h.checkAction);
  const rows=[
+  {feat:'Wilderness Born',sourceId:'feats:uUPc3k9a6gExLOnN',value:1,
+   applies:naturalEnvironment(h)&&action==='sense-direction'&&(skill==='survival'||skill==='nature')},
   {feat:'Eye for Masonry',sourceId:'feats:ULa46pgES3yWw3NJ',trait:'minotaur',value:1,
    applies:skill==='athletics'&&action==='force-open-pry'&&tags.has('stone-door')||skill==='thievery'&&action==='disable-a-device'&&tags.has('stone-device')},
   {feat:'Traditional Ways',sourceId:'feats:XMPUFhCUC9OILIJH',trait:'elf',value:2,
@@ -228,7 +230,7 @@ function ancestrySubjectModifiers(h:ExplorationHotspot,actor:CharacterSheet,skil
   {feat:'Warren Friend',sourceId:'feats:jmW8aZ5JGH3m6dL6',trait:'ratfolk',value:1,
    applies:skill==='diplomacy'&&action==='gather-information'&&h.inSettlement===true&&h.socialContext?.ratfolkEnclaveContactActorIds?.includes(actor.id)===true},
  ] as const;
- return rows.filter(row=>row.applies&&matchesAncestryFeat([row.trait],actor.ancestry,actor.heritage)&&
+ return rows.filter(row=>row.applies&&matchesAncestrySelection({sourceId:row.sourceId,t:'trait' in row?[row.trait]:[]},actor.ancestry,actor.heritage)&&
  !!ownedFixedAncestrySource(actor.feats,actor.level,row,links.revision)).map(row=>({source:row.sourceId,type:'circumstance',value:row.value}));
 }
 function baseAuthoredSkillModifiers(h:ExplorationHotspot,actor:CharacterSheet,skill:SkillKey):NumericModifier[]{

@@ -1,3 +1,6 @@
+import {PACK_SEEK} from './unattendedItemIdentity';
+import {PICKUP_ITEM,RELEASE_ITEM,projectUnattendedItems,looseConsumableTag,looseItemGeometry as projectLooseGeometry} from './unattendedItems';
+import {projectLinkedCombatantEncounter} from './linkedCombatants';
 import {POISON_TOOTH} from './poisonTooth';
 import {STEAL_SHADOW} from './stealShadow';
 import {previousMovementEvidence} from './previousActionEvidence';
@@ -79,10 +82,14 @@ function previousAttackEvidence(snapshot:CombatantSnapshot){
  });
  return {actorId:actor.id,strikes};
 }
+export function looseItemGeometry(snapshot:CombatantSnapshot,g:GroundGeometry):GroundGeometry{
+ return projectLooseGeometry(snapshot,g,id=>registry.action(id));
+}
 function geometryForSnapshot(snapshot:CombatantSnapshot,g:GroundGeometry,actionId?:string):GroundGeometry{
- const tileMap=projectBattlefieldTiles(g.encounter,snapshot.receipts,snapshot.state,g.tileMap);
+ const encounter=projectLinkedCombatantEncounter(g.encounter,snapshot.state);
+ const tileMap=projectBattlefieldTiles(encounter,snapshot.receipts,snapshot.state,g.tileMap);
  const physicalGroundCopies=actionId===PICKUP_PHYSICAL&&g.strike?projectExpendedPhysicalCopies(snapshot,g.encounter,g.strike.round):undefined;
- return {...g,tileMap,physicalGroundCopies,...(g.strike?{strike:{...g.strike,tileMap,previousAttackEvidence:previousAttackEvidence(snapshot),previousMovementEvidence:previousMovementEvidence(snapshot),immediateFollowupHit:actionId===IMPROVED_GRAB||actionId===STEAL_SHADOW||actionId===POISON_TOOTH?immediateNativeFollowupHit(snapshot):undefined}}:{})};
+ return {...g,encounter,tileMap,physicalGroundCopies,unattendedItemLocations:actionId===PICKUP_ITEM||actionId===RELEASE_ITEM||actionId===PACK_SEEK||actionId&&looseConsumableTag(registry.action(actionId))?projectUnattendedItems(snapshot,g.encounter,id=>registry.action(id)):undefined,...(g.strike?{strike:{...g.strike,encounter,tileMap,previousAttackEvidence:previousAttackEvidence(snapshot),previousMovementEvidence:previousMovementEvidence(snapshot),immediateFollowupHit:actionId===IMPROVED_GRAB||actionId===STEAL_SHADOW||actionId===POISON_TOOTH?immediateNativeFollowupHit(snapshot):undefined}}:{})};
 }
 export function previewBasicAction(snapshot: CombatantSnapshot, request: ActionRequest,geometry?:GroundGeometry) {
   return createLegacyAdapter(new MemoryRuleSnapshotStore(snapshot), geometry?createResolver(geometryForSnapshot(snapshot,geometry,request.actionId)):resolver, ownership).preview(request);
