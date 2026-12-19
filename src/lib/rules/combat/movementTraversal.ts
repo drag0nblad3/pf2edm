@@ -12,6 +12,7 @@ import {constructClimbSpeed} from '../integration/constructCompanion';
 import {timedConsumableClimbSpeed,timedConsumableStepIntoDifficult} from '../integration/timedConsumableEffects';
 import {ancestryClimbSpeed,smokeThroughBamboo} from '../../ancestryMovement';
 import {ignoresMonsterTerrain,waterAuraDifficultKeys} from '../integration/monsterTerrain';
+import {hamperingStanceDifficultKeys} from './hamperingStanceTerrain';
 import type {Combatant,GridTile,CombatEncounterData} from '../../../types/pf2e';
 import {occupiedSquareKeys,getTileElevationFt} from './gridGeometry';
 import {hasCondition} from './conditionState';
@@ -39,7 +40,9 @@ export interface MovementTraversalProfile {
 export function movementTraversalProfile(actor:Combatant,mode:ReachableMovementMode,state?:readonly Combatant[],encounter?:CombatEncounterData,tiles?:Map<string,GridTile>):MovementTraversalProfile{
  const flying=mode!=='crawl'&&(mode==='fly'||hasCondition(actor,'Flying'));
  const blind=conditionTerrain(projectCombatConditions(actor),true)==='difficult';
- const temporaryDifficult=!flying&&state&&encounter&&tiles?(mode==='swim'?waterAuraDifficultKeys(actor,state,tiles):temporaryTerrainMovementKeys(state,encounter,tiles)):undefined;
+ const baseDifficult=!flying&&state&&encounter&&tiles?(mode==='swim'?waterAuraDifficultKeys(actor,state,tiles):temporaryTerrainMovementKeys(state,encounter,tiles)):undefined;
+ const hampering=!flying&&state&&tiles?hamperingStanceDifficultKeys(actor,state,tiles):undefined;
+ const temporaryDifficult=hampering?.size?new Set([...(baseDifficult??[]),...hampering]):baseDifficult;
  return {mode,flying,blind,temporaryDifficult,earthAuraState:!flying?state:undefined,rugged:!flying&&!blind&&(mode==='step'||mode==='stride'||mode==='sneak')&&occupiedSquareKeys(actor).length===1&&(hasReviewedRuggedTravel(actor)||mode==='stride'&&activeClassStance(actor)==='Dragon Stance')};
 }
 type Point={x:number;y:number};

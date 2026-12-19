@@ -13,6 +13,7 @@ import { weaponReady, devisedForStrike, strikeRangeIncrement } from '../../playe
 import {occupiedReviewedGrabLimb} from './monsterGrab';
 import {publishedPhysicalWeaponIssue} from './publishedReloadStock';
 import {fixedStrikeRange,rangedStrikeLimit} from '../combat/weaponRange';
+import {thrownIncrementWithHurlAtTheHorizon} from './classFeatsL4NonCoreMartial';
 import { resolveCheck, type CheckInput, type DieRoller } from '../resolution/checks';
 export type StrikePreflight={allowed:false;reason:string;message?:string}|{allowed:true;distance:number};
 export function validateStrike(attacker:Combatant,target:Combatant,weapon:WeaponAttack,state:readonly Combatant[],
@@ -36,8 +37,9 @@ export function validateStrike(attacker:Combatant,target:Combatant,weapon:Weapon
  const unarmed=weapon.traits.some(t=>t.toLowerCase()==='unarmed')||weapon.group==='brawling';
  if(!unarmed&&attacker.conditions.some(c=>c.name==='Disarmed'&&(c.value??1)>=2))return reject('disarmed',weapon.name+' was knocked to the ground. Pick it up (Interact 1◆) first.');
  const distance=creatureDistanceFt(attacker,target);
- if(basic&&attacker.chargeStrike&&(target.side!=='enemy'||weapon.isRanged&&distance>(strikeRangeIncrement(attacker,weapon)??0)))return reject('charge-range','Charge requires an enemy within reach or the first range increment.');
- const range=weapon.isRanged?rangedStrikeLimit(weapon,aquaticRangeIncrement(attacker,target,strikeRangeIncrement(attacker,weapon),tileMap)):fixedStrikeRange(weapon);
+ const effectiveIncrement=thrownIncrementWithHurlAtTheHorizon(attacker,weapon.traits,strikeRangeIncrement(attacker,weapon));
+ if(basic&&attacker.chargeStrike&&(target.side!=='enemy'||weapon.isRanged&&distance>(effectiveIncrement??0)))return reject('charge-range','Charge requires an enemy within reach or the first range increment.');
+ const range=weapon.isRanged?rangedStrikeLimit(weapon,aquaticRangeIncrement(attacker,target,effectiveIncrement,tileMap)):fixedStrikeRange(weapon);
  if(range&&'issue' in range)return reject('range-profile',range.issue);
  const max=fixedMeleeRangeFt??range?.limitFt??meleeReachFt(attacker,weapon)+meleeReachBonusFt;
  if(weapon.isRanged||fixedMeleeRangeFt!==undefined?distance>max:!withinCreatureReach(attacker,target,max))return reject('range',target.name+' is out of reach/range ('+distance+' ft vs '+max+' ft).');
