@@ -1,6 +1,17 @@
 [
   {
     "kind": "feat",
+    "name": "Recognize Spell",
+    "source": "Pathfinder Player Core",
+    "status": "partial",
+    "path": "src/lib/rules/integration/spellRecognition.ts",
+    "marker": "resolveSpellRecognition",
+    "note": "Visible, single-entry published enemy spell receivers use the actual casting tradition, secret rank DC check, common-spell identification floor and reaction debit; critical success gives +1 circumstance on the triggering native save. Attack AC, non-target observers, traps, multi-entry casters and recognition/misinformation display remain unsupported.",
+    "test": "tests/monster-rules.innate-save-spells.cases.ts",
+    "testMarker": "Recognize Spell: a visible divine rank-two Fear"
+  },
+  {
+    "kind": "feat",
     "name": "Arcane Sense",
     "source": "Pathfinder Player Core",
     "status": "partial",
