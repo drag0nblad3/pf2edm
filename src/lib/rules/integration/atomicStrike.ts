@@ -1,4 +1,5 @@
 import {ownsSharedStratagem,sharedStratagemAlly} from './sharedStratagem';
+import {planStrategicAssessment} from './strategicAssessment';
 import {publishedRangedDamageContext} from './strikeTraitAdmission';
 import {propertyRuneCriticalConditions,ownsRuinousCorrosive} from './propertyRuneRiders';
 import {DEFLECT_PROJECTILE_AC} from './deflectProjectile';
@@ -513,6 +514,8 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
    const allyId=sharedStratagemAlly(working,attacker,target,plan.sharedAllyId);
    if(allyId)append('strike.shared-stratagem',allyId,{targetId,investigatorId:attacker.id});
  }
+ // Strategic Assessment: the first stratagem hit on a creature reveals one fact.
+ if(hit&&devisedForStrike(attacker,targetId,original)!==undefined){const c=planStrategicAssessment(instance.id+':strategic-assessment',attacker,target,roll);if(c){working=applyStrikeChange(working,c,undefined,undefined,geometry);changes.push(c);}}
  if(instance.actionId===EXACTING_STRIKE&&check.degree!=='failure')append('strike.debit',attacker.id,{cost:0,map:1,kind:'ordinary'});
  const historyTurn=weaponTurnId(attacker,geometry.turnOwnerId,geometry.round);
  if(historyTurn)append('strike.attempt',attacker.id,{turnId:historyTurn,weaponId,targetId,outcome:check.degree});

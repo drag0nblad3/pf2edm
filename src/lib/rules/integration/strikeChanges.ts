@@ -1,6 +1,7 @@
 import {settleEquipmentHp} from '../resolution/equipmentDurability';
 import {CHAMPION_REACTION_CHANGE,applyChampionReactionChange} from './championStrikeReaction';
 import {recordSharedStratagem} from './feintAttackEffects';
+import {STRATEGIC_ASSESSMENT_CHANGE,applyStrategicAssessment} from './strategicAssessment';
 import {HELD_ITEM_VULNERABILITY_DAMAGE,applyHeldItemAttackChange} from './heldItemVulnerability';
 import {settleContainmentDamageRupture,syncContainmentPositions} from './internalContainment';
 import {corrosiveShieldResult,ownsRuinousCorrosive} from './propertyRuneRiders';
@@ -249,6 +250,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
   if(change.type===ELBOW_BREAKER_SETTLE)return applyElbowBreakerSettlement(state,change);
   if(change.type===SUPLEX_SETTLE)return applySuplexSettlement(state,change);
   if(change.type===CHAMPION_REACTION_CHANGE)return applyChampionReactionChange(state,change,geometry);
+  if(change.type===STRATEGIC_ASSESSMENT_CHANGE)return applyStrategicAssessment([...state],change);
   if(change.type==='strike.shared-stratagem'){
     const targetId=d.targetId,investigatorId=d.investigatorId;
     if(typeof targetId!=='string'||typeof investigatorId!=='string')throw Error('Invalid Shared Stratagem receipt');
