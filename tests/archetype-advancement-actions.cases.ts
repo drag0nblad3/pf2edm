@@ -491,14 +491,14 @@ export function runArchetypeAdvancementActions(fighter:CharacterSheet,wizard:Cha
   assert.ok(rPick.ok,JSON.stringify(rPick));
   assert.equal(rPick.character.skills.survival.profRank,2);
   assert.equal(hasHuntPrey(rPick.character),true);
-  const rFallback=acquireAdvancementFeat({...versatile,skills:{...versatile.skills,survival:{profRank:2,modifier:6}}},{slotIndex:wizFree,sourceId:rangerDed.sourceId!,extra:'Skills: stealth'},true);
+  const rFallback=acquireAdvancementFeat({...versatile,skills:{...versatile.skills,survival:{profRank:2 as const,modifier:6}}},{slotIndex:wizFree,sourceId:rangerDed.sourceId!,extra:'Skills: stealth'},true);
   assert.ok(rFallback.ok,JSON.stringify(rFallback));
   assert.equal(rFallback.character.skills.stealth.profRank,2);
 
   // Bounty Hunter Dedication: Hunt Prey, or Monster Hunter if already has Hunt Prey.
   const bountyDed=lookupCompendiumFeat('Bounty Hunter Dedication')!;
   assert.equal(candidate(versatile,wizFree,'Bounty Hunter Dedication'),undefined);
-  const tracker={...versatile,skills:{...versatile.skills,survival:{profRank:2,modifier:6}}};
+  const tracker:CharacterSheet={...versatile,skills:{...versatile.skills,survival:{profRank:2 as const,modifier:6}}};
   const bPick=acquireAdvancementFeat(tracker,{slotIndex:wizFree,sourceId:bountyDed.sourceId!},true);
   assert.ok(bPick.ok,JSON.stringify(bPick));
   assert.equal(hasHuntPrey(bPick.character),true);
@@ -514,7 +514,7 @@ export function runArchetypeAdvancementActions(fighter:CharacterSheet,wizard:Cha
   assert.equal(iPick.character.skills.stealth.profRank,2);
   assert.ok(ownedArchetypeGrant({...iPick.character,side:'pc'},'investigator'));
   assert.ok(iPick.character.feats.some(f=>f.name==='Pursue a Lead'&&f.slot==='Granted by Investigator Dedication'));
-  const iFallback=acquireAdvancementFeat({...versatile,skills:{...versatile.skills,society:{profRank:2,modifier:6}}},{slotIndex:wizFree,sourceId:invDed.sourceId!,extra:'Skills: acrobatics, stealth'},true);
+  const iFallback=acquireAdvancementFeat({...versatile,skills:{...versatile.skills,society:{profRank:2 as const,modifier:6}}},{slotIndex:wizFree,sourceId:invDed.sourceId!,extra:'Skills: acrobatics, stealth'},true);
   assert.ok(iFallback.ok,JSON.stringify(iFallback));
   assert.equal(iFallback.character.skills.acrobatics.profRank,2);
   assert.equal(iFallback.character.skills.stealth.profRank,2);
