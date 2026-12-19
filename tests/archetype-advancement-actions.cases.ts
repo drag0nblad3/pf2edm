@@ -30,6 +30,8 @@ import {characterAncestryResistances} from '../src/lib/ancestryHeritageRules';
 import {archetypeSpellChoices,acquireArchetypeSpell} from '../src/lib/rules/spellcasting/archetypeSlots';
 import {expandedChoiceDedicationOptions,acquireExpandedChoiceDedication,applyExpandedDirectDedication} from '../src/lib/archetypeExpandedDedications';
 import {levelFourFollowupOptions,acquireLevelFourFollowup} from '../src/lib/archetypeLevelFourFollowups';
+import {buildCharacterSheetFromDraft,createRecommendedDraft} from '../src/lib/pf2eBuilderData';
+import {SPELL_TRICKSTER_ID} from '../src/lib/archetypeCombatUtilityBatch';
 
 export function runArchetypeAdvancementActions(fighter:CharacterSheet,wizard:CharacterSheet){
  const classIndex=advancementFeatSlots('Fighter',2,true)!.findIndex(s=>s.kind==='class');
@@ -1170,10 +1172,157 @@ export function runArchetypeAdvancementActions(fighter:CharacterSheet,wizard:Cha
   const jhMonkPc=acquireLevelFourFollowup({...monkQiBase,feats:[...monkQiBase.feats,jhWithQiRec2]},jhFeat,jhWithQiRec2)!;
   assert.ok(jhMonkPc.feats.some(f=>f.name===monkOpt!.split(' | ')[1]&&f.slot==='Granted by Jalmeri Heavenseeker Dedication'));
 
-  // Batch 6: Tactical Excellence, Basic Rivethun Spellcasting, Basic Summoner Spellcasting,
-  // Wayfinder Resonance Tinkerer & Pathfinder Agent L4 follow-ups.
+  // Batch 5: Armiger's Protection, Wandering Chef, Mind Smith, Spell Trickster, Artillerist,
+  // Clawdancer, Thlipit Contestant, Winged Warrior, Geomancer, Reanimator, Sniping Duo & L4 follow-ups.
   const f4Free=advancementFeatSlots('Fighter',4,true)!.findIndex(s=>s.kind==='free-archetype');
   const f4Skill=advancementFeatSlots('Fighter',4,true)!.findIndex(s=>s.kind==='skill');
+  const w4Skill=advancementFeatSlots('Wizard',4,true)!.findIndex(s=>s.kind==='skill');
+  const realW4=buildCharacterSheetFromDraft({...createRecommendedDraft('Wizard',4),selectedFeats:[],freeArchetypeFeats:[]});
+  const realF4=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',4),selectedFeats:[],freeArchetypeFeats:[]});
+
+  // 1. Armiger's Protection: Wizard gets Breastplate + light training; Fighter gets Half Plate / Plate choices
+  const armigerFeat=lookupCompendiumFeat("Armiger's Protection")!;
+  const wizArmigerBase:CharacterSheet={...realW4,feats:[...realW4.feats,hkRoot]};
+  const wizArmigerCand=candidate(wizArmigerBase,w4Free,"Armiger's Protection");
+  assert.equal(wizArmigerCand?.status,'choice-required');
+  assert.deepEqual(wizArmigerCand?.parameterChoices?.options,['Hellknight Breastplate']);
+  const wizArmiger=acquireAdvancementFeat(wizArmigerBase,{slotIndex:w4Free,sourceId:armigerFeat.sourceId!,extra:'Hellknight Breastplate'},true);
+  assert.ok(wizArmiger.ok,JSON.stringify(wizArmiger));
+  assert.ok((wizArmiger.character.sheetDetails?.proficiencies?.armor?.light??0)>=2);
+  assert.ok(wizArmiger.character.inventory?.some(i=>i.equipmentSourceId==='equipment:LF7HSNnlGxLJyDZS'&&i.carryState==='stowed'));
+  const ftrL4Base:CharacterSheet={...realF4,feats:[...realF4.feats,hkRoot]};
+  const ftrArmigerCand=candidate(ftrL4Base,f4Free,"Armiger's Protection");
+  assert.deepEqual(ftrArmigerCand?.parameterChoices?.options,['Hellknight Half Plate','Hellknight Plate']);
+  assert.equal(acquireAdvancementFeat(ftrL4Base,{slotIndex:f4Free,sourceId:armigerFeat.sourceId!,extra:'Hellknight Breastplate'},true).ok,false);
+  const ftrArmiger=acquireAdvancementFeat(ftrL4Base,{slotIndex:f4Free,sourceId:armigerFeat.sourceId!,extra:'Hellknight Plate'},true);
+  assert.ok(ftrArmiger.ok,JSON.stringify(ftrArmiger));
+  assert.ok(ftrArmiger.character.inventory?.some(i=>i.equipmentSourceId==='equipment:lCgXeV52eYYl5cUX'&&i.carryState==='stowed'));
+
+  // 2. Wandering Chef Dedication: trains Crafting (or other skill if already trained) + Alchemical Crafting
+  const chefFeat=lookupCompendiumFeat('Wandering Chef Dedication')!;
+  const chefNoCraft={...fighter,skills:{...fighter.skills,crafting:{...fighter.skills.crafting,profRank:0 as const,modifier:fighter.attributes.int}}};
+  const chefPick1=acquireAdvancementFeat(chefNoCraft,{slotIndex:freeIndex,sourceId:chefFeat.sourceId!,extra:'crafting'},true);
+  assert.ok(chefPick1.ok,JSON.stringify(chefPick1));
+  assert.equal(chefPick1.character.skills.crafting.profRank,2);
+  assert.ok(chefPick1.character.feats.some(f=>f.name==='Alchemical Crafting'&&f.slot==='Granted by Wandering Chef Dedication'));
+  assert.ok(chefPick1.character.specials.includes('Versatile Vials (4)'));
+  const chefWithCraft={...fighter,skills:{...fighter.skills,crafting:{...fighter.skills.crafting,profRank:2 as const},diplomacy:{...fighter.skills.diplomacy,profRank:0 as const}}};
+  assert.equal(acquireAdvancementFeat(chefWithCraft,{slotIndex:freeIndex,sourceId:chefFeat.sourceId!,extra:'crafting'},true).ok,false);
+  const chefPick2=acquireAdvancementFeat(chefWithCraft,{slotIndex:freeIndex,sourceId:chefFeat.sourceId!,extra:'diplomacy'},true);
+  assert.ok(chefPick2.ok,JSON.stringify(chefPick2));
+  assert.equal(chefPick2.character.skills.diplomacy.profRank,2);
+
+  // 3. Mind Smith Dedication + Mental Forge + Ghost Blade + Just the Tool
+  const msFeat=lookupCompendiumFeat('Mind Smith Dedication')!;
+  const msPick=acquireAdvancementFeat(fighter,{slotIndex:freeIndex,sourceId:msFeat.sourceId!,extra:'1d8 | slashing'},true);
+  assert.ok(msPick.ok,JSON.stringify(msPick));
+  const mindWpn=msPick.character.weapons.find(w=>w.id==='wpn-mind-weapon');
+  assert.ok(mindWpn&&mindWpn.damageDie===8&&mindWpn.damageType==='slashing'&&mindWpn.group==='sword');
+  const msL4:CharacterSheet={...msPick.character,level:4};
+  const mfFeat=lookupCompendiumFeat('Mental Forge')!;
+  assert.equal(candidate(ftrL4Base,f4Free,'Mental Forge'),undefined);
+  const mfPick=acquireAdvancementFeat(msL4,{slotIndex:f4Free,sourceId:mfFeat.sourceId!,extra:'grapple | trip'},true);
+  assert.ok(mfPick.ok,JSON.stringify(mfPick));
+  const forgedWpn=mfPick.character.weapons.find(w=>w.id==='wpn-mind-weapon');
+  assert.ok(forgedWpn?.traits.includes('grapple')&&forgedWpn?.traits.includes('trip'));
+  assert.ok(acquireAdvancementFeat(msL4,{slotIndex:f4Free,sourceId:lookupCompendiumFeat('Ghost Blade')!.sourceId!},true).ok);
+  assert.ok(acquireAdvancementFeat(msL4,{slotIndex:f4Free,sourceId:lookupCompendiumFeat('Just the Tool')!.sourceId!},true).ok);
+
+  // 4. Spell Trickster Dedication + Remaster cantrip aliases + dedication lock exception + L4 feats
+  const stBase:CharacterSheet={
+   ...l4LingBase,
+   level:2,
+   skills:{...l4LingBase.skills,arcana:{...l4LingBase.skills.arcana,profRank:2 as const}},
+   spellcasters:[{
+    ...l4LingBase.spellcasters[0],
+    spells:[
+     ...l4LingBase.spellcasters[0].spells.filter(s=>!['Telekinetic Hand','Shield','Light'].includes(s.name)),
+     {id:'c-th',name:'Telekinetic Hand',rank:0,tradition:'arcane',isFocus:false,isCantrip:true,isInnate:false,actions:2,targetType:'utility',rangeFt:30,description:'Telekinetic Hand',traits:['cantrip'],ruleStatus:'resolved'},
+     {id:'c-sh',name:'Shield',rank:0,tradition:'arcane',isFocus:false,isCantrip:true,isInnate:false,actions:1,targetType:'self',rangeFt:0,description:'Shield',traits:['cantrip'],ruleStatus:'resolved'},
+     {id:'c-lt',name:'Light',rank:0,tradition:'arcane',isFocus:false,isCantrip:true,isInnate:false,actions:2,targetType:'utility',rangeFt:120,description:'Light',traits:['cantrip'],ruleStatus:'resolved'},
+    ],
+   }],
+  };
+  const stPick=acquireAdvancementFeat(stBase,{slotIndex:advancementFeatSlots('Wizard',2,true)!.findIndex(s=>s.kind==='free-archetype'),sourceId:SPELL_TRICKSTER_ID,extra:'Agile Hand | Barrier Shield'},true);
+  assert.ok(stPick.ok,JSON.stringify(stPick));
+  assert.ok(stPick.character.feats.some(f=>f.name==='Agile Hand'&&f.slot==='Granted by Spell Trickster Dedication'));
+  assert.ok(stPick.character.feats.some(f=>f.name==='Barrier Shield'&&f.slot==='Granted by Spell Trickster Dedication'));
+  const stL4:CharacterSheet={...stPick.character,level:4};
+  // Dedication-granted Spell Trickster feats must NOT unlock a new dedication early
+  assert.equal(candidate(stL4,w4Free,'Mind Smith Dedication'),undefined);
+  assert.equal(candidate(stL4,w4Free,'Summon Ensemble'),undefined);
+  const fpPick=acquireAdvancementFeat(stL4,{slotIndex:w4Free,sourceId:lookupCompendiumFeat('Forceful Push')!.sourceId!},true);
+  assert.ok(fpPick.ok,JSON.stringify(fpPick));
+  const wlPick=acquireAdvancementFeat(fpPick.character,{slotIndex:w4Free,sourceId:lookupCompendiumFeat('Wild Lights')!.sourceId!},true);
+  assert.ok(wlPick.ok,JSON.stringify(wlPick));
+  // After 2 real Spell Trickster feats (L4 Forceful Push + L4 Wild Lights), another dedication is unlocked
+  assert.equal(candidate(wlPick.character,w4Free,'Mind Smith Dedication')?.status,'choice-required');
+
+  // 5. Artillerist + Shorthanded + Named Artillery; Sniping Duo
+  const artFeat=lookupCompendiumFeat('Artillerist Dedication')!;
+  assert.equal(candidate(wizard,advancementFeatSlots('Wizard',2,true)!.findIndex(s=>s.kind==='free-archetype'),artFeat.n),undefined);
+  const artPick=acquireAdvancementFeat(fighter,{slotIndex:freeIndex,sourceId:artFeat.sourceId!},true);
+  assert.ok(artPick.ok,JSON.stringify(artPick));
+  const artL4:CharacterSheet={...artPick.character,level:4,skills:{...artPick.character.skills,crafting:{...artPick.character.skills.crafting,profRank:2 as const}}};
+  assert.ok(acquireAdvancementFeat(artL4,{slotIndex:f4Free,sourceId:lookupCompendiumFeat('Shorthanded')!.sourceId!},true).ok);
+  assert.ok(acquireAdvancementFeat(artL4,{slotIndex:f4Skill,sourceId:lookupCompendiumFeat('Named Artillery')!.sourceId!},true).ok);
+  const sdSheet={...fighter,skills:{...fighter.skills,stealth:{...fighter.skills.stealth,profRank:2 as const}}};
+  assert.ok(acquireAdvancementFeat(sdSheet,{slotIndex:freeIndex,sourceId:lookupCompendiumFeat('Sniping Duo Dedication')!.sourceId!},true).ok);
+
+  // 6. Clawdancer, Thlipit Contestant, Winged Warrior
+  const humanFtr=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',2),ancestryName:'Human',heritageName:'Versatile Human',selectedFeats:[],freeArchetypeFeats:[]});
+  assert.equal(candidate(humanFtr,freeIndex,'Clawdancer Dedication'),undefined);
+  assert.equal(candidate(humanFtr,freeIndex,'Thlipit Contestant Dedication'),undefined);
+  assert.equal(candidate(humanFtr,freeIndex,'Winged Warrior Dedication'),undefined);
+  const catfolkFtr=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',2),ancestryName:'Catfolk',heritageName:'Clawed Catfolk',selectedFeats:[],freeArchetypeFeats:[]});
+  const clawPick=acquireAdvancementFeat(catfolkFtr,{slotIndex:freeIndex,sourceId:lookupCompendiumFeat('Clawdancer Dedication')!.sourceId!},true);
+  assert.ok(clawPick.ok,JSON.stringify(clawPick));
+  assert.ok(clawPick.character.specials.includes('Claw Stance')&&clawPick.character.specials.includes('Talon Stance'));
+  const clawL4:CharacterSheet={...clawPick.character,level:4};
+  assert.ok(acquireAdvancementFeat(clawL4,{slotIndex:f4Free,sourceId:lookupCompendiumFeat('Claw Snag')!.sourceId!},true).ok);
+  assert.ok(acquireAdvancementFeat(clawL4,{slotIndex:f4Free,sourceId:lookupCompendiumFeat('Dashing Pounce')!.sourceId!},true).ok);
+  assert.ok(acquireAdvancementFeat(clawL4,{slotIndex:f4Free,sourceId:lookupCompendiumFeat('Talon Sweep')!.sourceId!},true).ok);
+
+  const lizardFtr=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',2),ancestryName:'Lizardfolk',heritageName:'Frilled Lizardfolk',selectedFeats:[],freeArchetypeFeats:[]});
+  const thlipPick=acquireAdvancementFeat(lizardFtr,{slotIndex:freeIndex,sourceId:lookupCompendiumFeat('Thlipit Contestant Dedication')!.sourceId!},true);
+  assert.ok(thlipPick.ok,JSON.stringify(thlipPick));
+  assert.ok(thlipPick.character.weapons.some(w=>w.name==='Lash'&&w.damageDie===4&&w.reachFt===10&&w.traits.includes('grapple')));
+  assert.ok(acquireAdvancementFeat({...thlipPick.character,level:4},{slotIndex:f4Free,sourceId:lookupCompendiumFeat('Fly Swat')!.sourceId!},true).ok);
+
+  const strixFtr=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',2),ancestryName:'Strix',selectedFeats:[],freeArchetypeFeats:[]});
+  const wingPick=acquireAdvancementFeat(strixFtr,{slotIndex:freeIndex,sourceId:lookupCompendiumFeat('Winged Warrior Dedication')!.sourceId!},true);
+  assert.ok(wingPick.ok,JSON.stringify(wingPick));
+  const bwPick=acquireAdvancementFeat({...wingPick.character,level:4},{slotIndex:f4Free,sourceId:lookupCompendiumFeat('Battering Wings')!.sourceId!},true);
+  assert.ok(bwPick.ok,JSON.stringify(bwPick));
+  assert.ok(bwPick.character.weapons.some(w=>w.name==='Wing'));
+
+  // 7. Geomancer, Reanimator, and non-choice L4 follow-ups
+  const geoReanimBase:CharacterSheet={
+   ...stBase,
+   skills:{...stBase.skills,nature:{...stBase.skills.nature,profRank:2 as const}},
+   spellcasters:[{
+    ...stBase.spellcasters[0],
+    slotsMax:{1:2},slotsUsed:{},
+    spells:[
+     ...stBase.spellcasters[0].spells,
+     {id:'sp-fb',name:'Breathe Fire',rank:1,tradition:'arcane',isFocus:false,isCantrip:false,isInnate:false,actions:2,targetType:'aoeCone',rangeFt:0,description:'Fire',traits:['fire'],ruleStatus:'resolved'},
+     {id:'sp-su',name:'Summon Undead',rank:1,tradition:'arcane',isFocus:false,isCantrip:false,isInnate:false,actions:3,targetType:'utility',rangeFt:30,description:'Undead',traits:['summon'],ruleStatus:'resolved'},
+    ],
+   }],
+  };
+  const geoPick=acquireAdvancementFeat(geoReanimBase,{slotIndex:advancementFeatSlots('Wizard',2,true)!.findIndex(s=>s.kind==='free-archetype'),sourceId:lookupCompendiumFeat('Geomancer Dedication')!.sourceId!},true);
+  assert.ok(geoPick.ok,JSON.stringify(geoPick));
+  assert.ok(acquireAdvancementFeat({...geoPick.character,level:4},{slotIndex:w4Free,sourceId:lookupCompendiumFeat('Attunement Shift')!.sourceId!},true).ok);
+  const reanimPick=acquireAdvancementFeat(geoReanimBase,{slotIndex:advancementFeatSlots('Wizard',2,true)!.findIndex(s=>s.kind==='free-archetype'),sourceId:lookupCompendiumFeat('Reanimator Dedication')!.sourceId!},true);
+  assert.ok(reanimPick.ok,JSON.stringify(reanimPick));
+
+  const l4Marshal={...ftrL4Base,feats:[...fighter.feats,{...classifyImportedFeat('Marshal Dedication','Archetype',2,'diplomacy'),slot:'Free Archetype 2'}],skills:{...fighter.skills,diplomacy:{...fighter.skills.diplomacy,profRank:2 as const}}};
+  assert.ok(acquireAdvancementFeat(l4Marshal,{slotIndex:f4Free,sourceId:lookupCompendiumFeat('Inspiring Marshal Stance')!.sourceId!},true).ok);
+  const l4Lore={...l4LingBase,feats:[...l4LingBase.feats,{...classifyImportedFeat('Loremaster Dedication','Archetype',2),slot:'Free Archetype 2'}]};
+  assert.ok(acquireAdvancementFeat(l4Lore,{slotIndex:w4Skill,sourceId:lookupCompendiumFeat('Orthographic Mastery')!.sourceId!},true).ok);
+
+  // Batch 6: Tactical Excellence, Basic Rivethun Spellcasting, Basic Summoner Spellcasting,
+  // Wayfinder Resonance Tinkerer & Pathfinder Agent L4 follow-ups.
   const f8Free=advancementFeatSlots('Fighter',8,true)!.findIndex(s=>s.kind==='free-archetype');
 
   // 1. Tactical Excellence (Commander L4, repeatable a second time at L8+ with expert tactics)
