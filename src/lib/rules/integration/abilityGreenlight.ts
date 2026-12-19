@@ -549,7 +549,7 @@ export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,enc
     const first=prepareAutomaticShieldBlock([after,attacker],input,g.strike);
     if(!first.applied||first.state[0].shield?.currentHp!==after.shield!.currentHp-12||first.state[0].reactionAvailable!==after.reactionAvailable||
        first.input.extra?.blockHardness!==8||prepareAutomaticShieldBlock(first.state,input,g.strike).applied)return ['Automatic physical Shield Block probe failed'];
-    return ['Native Raise Shield and automatic physical Strike and single-target spell-attack Shield Block verified; post-encounter shield rejuvenation not modeled'];
+    return isDniAbilityClause(actor.monsterSaveRoot?.parentId??'',ability.name,'post-encounter-rejuvenation')?[]:['Native Raise Shield and automatic physical Strike and single-target spell-attack Shield Block verified; post-encounter shield rejuvenation not modeled'];
    }catch(e){return ['Native shield probe: '+String(e)];}
  }
  if(ability.name==='Wreck'&&bindPublishedObjectStrikeActivity(actor,encounter))return ['Native unattended durable-object Strikes and combined Hardness wired; held mirror inventory durability remains unsupported'];

@@ -26,6 +26,7 @@ import {reviewedRecoveryDedication,ownsBattleMedicinePrerequisite} from './rules
 import {reviewedBountyHunterDedication} from './archetypeMartialDedications';
 import {reviewedDirectUtilityDedication,canAcquireDirectUtilityDedication} from './archetypeUtilityDedications';
 import {reviewedDirectSpecialistDedication,isWeaponImproviserDedication} from './archetypeSpecialistDedications';
+import {reviewedExpandedDirectDedication,canAcquireExpandedDirectDedication} from './archetypeExpandedDedications';
 
 /** Only for the complete, source-bound action-grant roots. Use explicit
  * recorded ranks first, and native class floors for otherwise missing ranks.
@@ -122,6 +123,7 @@ export function actionDedicationContext(pc:CharacterSheet,feat:CompendiumFeat,ct
  }
  if(reviewedLoreDedication(feat)&&!canAcquireLoreDedication(pc,feat))return;
  if(reviewedDirectUtilityDedication(feat)&&!canAcquireDirectUtilityDedication(pc,feat))return;
+ if(reviewedExpandedDirectDedication(feat)&&!canAcquireExpandedDirectDedication(pc,feat))return;
  if((socialDedication(feat)||reviewedBountyHunterDedication(feat)||reviewedDirectSpecialistDedication(feat))&&pc.source!=='builder')return;
  if(feat.sourceId==='feats:7jqBwXq9jVsghCva'&&(!ownedArchetypeGrant({...pc,side:'pc'},'dandy')||pc.source!=='builder'||pc.lores.some(l=>loreIdentity(l.name)==='gossip')))return;
  if(reviewedScoutDedication(feat)&&((pc.skills.stealth?.profRank??0)<2||(pc.skills.survival?.profRank??0)<2))return;
@@ -135,7 +137,7 @@ export function actionDedicationContext(pc:CharacterSheet,feat:CompendiumFeat,ct
    const martial=(pc.sheetDetails?.proficiencies?.weapons?.martial??classProficiencyFloor(pc.className,pc.level,pc.subclass)?.martial) as ProficiencyRank|undefined;
    return martial===undefined?ctx:{...ctx,weaponRanks:{...ctx.weaponRanks,martial}};
  }
- if(!reviewedActionDedication(feat))return ctx;
+ if(!reviewedActionDedication(feat)&&feat.sourceId!=='feats:6pDM5AjDpoXFwzXH'&&feat.sourceId!=='feats:eHjqNXgylSuvA887')return ctx;
  const prof=pc.sheetDetails?.proficiencies;
  const floor=pc.source==='builder'?classProficiencyFloor(pc.className,pc.level,pc.subclass):undefined;
  const rank=(explicit:ProficiencyRank|undefined,key:string)=>explicit??(floor?.[key] as ProficiencyRank|undefined);
@@ -147,8 +149,8 @@ export function actionDedicationContext(pc:CharacterSheet,feat:CompendiumFeat,ct
    if(!acquired&&!classGrantsShieldBlock(pc.className,pc.level))return;
    owned.add('shield block');
  }
- const light=rank(prof?.armor?.light,'light'),simple=rank(prof?.weapons?.simple,'simple');
- return {...ctx,owned,...(light!==undefined?{armorRanks:{...ctx.armorRanks,light}}:{}),...(simple!==undefined?{weaponRanks:{...ctx.weaponRanks,simple}}:{})};
+ const light=rank(prof?.armor?.light,'light'),simple=rank(prof?.weapons?.simple,'simple'),unarmed=rank(prof?.weapons?.unarmed,'unarmed');
+ return {...ctx,owned,...(light!==undefined?{armorRanks:{...ctx.armorRanks,light}}:{}),...(simple!==undefined||unarmed!==undefined?{weaponRanks:{...ctx.weaponRanks,...(simple!==undefined?{simple}:{}),...(unarmed!==undefined?{unarmed}:{})}}:{})};
 }
 
 function weaponDedicationGrant(feat:CompendiumFeat){
