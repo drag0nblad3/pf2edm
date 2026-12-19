@@ -3915,5 +3915,29 @@
       "src/lib/rules/integration/strikeWindows.ts: outcome window plusTwoCircumstanceChanges and +2 AC settlement",
       "src/lib/rules/integration/strikeDefensiveReactions.ts: ally reactors in the outcome window"
     ]
+  },
+  {
+    "id": "action.most-recent-spell-cast",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/spellCastDebit.ts",
+      "symbol": "planSpellCastDebit"
+    },
+    "testCandidate": "tests/rules-atomic-strike.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/bespellStrikes.ts: Bespell Strikes requirement and damage type choice"
+    ]
+  },
+  {
+    "id": "action.declared-free-actions",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/declaredFreeActions.ts",
+      "symbol": "isDeclaredFreeAction"
+    },
+    "testCandidate": "tests/rules-atomic-strike.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/basicCombatPayment.ts: free actions admitted without a debit"
+    ]
   }
 ]

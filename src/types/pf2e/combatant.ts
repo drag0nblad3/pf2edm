@@ -363,7 +363,7 @@ export interface Combatant {
   /** Facts about this creature's most recent action, for "your most recent
    * action was..." requirements. Set by the action's settlement; cleared when
    * the next paid action starts and at turn boundaries. */
-  mostRecentAction?: {readonly kind:'spell-cast';readonly spellRank:number;readonly casterIndex:number;readonly cantrip:boolean;readonly grantedSelfBloodMagic:boolean};
+  mostRecentAction?: {readonly kind:'spell-cast';readonly spellRank:number;readonly casterIndex:number;readonly cantrip:boolean;readonly grantedSelfBloodMagic:boolean;readonly damageTypes?:readonly string[]};
   innateSlow?: boolean;
   monsterSneakFormula?: string;
   packAttackFormula?: string;
