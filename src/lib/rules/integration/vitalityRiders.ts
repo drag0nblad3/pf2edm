@@ -37,10 +37,9 @@ export function applyVitalityRider(state:readonly Combatant[],change:StateChange
  if(typeof recipientId!=='string'||typeof amount!=='number')throw Error('Invalid vitality rider');
  return applyCombatHealing([...state],recipientId,amount,{magical:true,healingPolarity:'vitality',nowSeconds}).state;
 }
-/** Board default: the most wounded eligible second recipient (possibly the cleric). */
-export function defaultCommunalRecipient(state:readonly Combatant[],casterId:string,spellSourceId:string|undefined,targetIds:readonly string[],rangeFt:number):string|undefined{
- return state.filter(a=>a.currentHp<a.maxHp&&!communalHealingIssue(state,casterId,spellSourceId,targetIds,a.id,rangeFt,true))
-  .sort((a,b)=>(b.maxHp-b.currentHp)-(a.maxHp-a.currentHp))[0]?.id;
+/** Every creature Communal Healing may heal; the player picks. */
+export function communalHealingOptions(state:readonly Combatant[],casterId:string,spellSourceId:string|undefined,targetIds:readonly string[],rangeFt:number):Combatant[]{
+ return state.filter(a=>!communalHealingIssue(state,casterId,spellSourceId,targetIds,a.id,rangeFt,true));
 }
 /** Divine Castigation (cleric L1): Heal/Harm may gain the caster's holy or
  * unholy trait; creatures with the opposing trait then take its damage, as

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+export type BoardChoice={title:string;text?:string;options:readonly {label:string}[];onPick:(index:number)=>void};
 import type { CombatEncounterData, CombatLogEntry, SkillKey, ConditionName, DarknessZone, FloatingText, ImportedFeat, MapLightSource, PendingHeroReroll, PendingReaction, SpellEntry } from '../types/pf2e';
 import { partyTriggeredTrapKeys, projectVisibleTiles } from '../lib/rules/integration/mapHazardKnowledge';
 import { readMapPreference, writeMapPreference, isMapLayerPreference } from '../lib/battleMapPreferences';
@@ -27,6 +28,8 @@ export function useTacticalBoardPresentationState(encounter: CombatEncounterData
   const [round, setRound] = useState(restored?.round??1);
   const [selectedTargetId, setSelectedTargetId] = useState<string | null>(null);
   const [scoundrelStepDraft,setScoundrelStepDraft]=useState<{actorId:string;round:number;x:number;y:number}|null>(null);
+  /** A player decision the board needs before dispatching an action. */
+  const [boardChoice,setBoardChoice]=useState<BoardChoice|null>(null);
   const [repositionDraft,setRepositionDraft]=useState<{actorId:string;targetId:string;assuranceSkill?:SkillKey}|null>(null);
   const [repositionAim,setRepositionAim]=useState<string|null>(null);
   useEffect(()=>setRepositionAim(null),[repositionDraft]);
@@ -163,7 +166,7 @@ export function useTacticalBoardPresentationState(encounter: CombatEncounterData
   const [battleOutcome, setBattleOutcome] = useState<'active' | 'victory' | 'defeat'>(restored?.outcome??'active');
 
   return {
-    round, setRound, selectedTargetId, setSelectedTargetId, scoundrelStepDraft, setScoundrelStepDraft,
+    round, setRound, selectedTargetId, setSelectedTargetId, scoundrelStepDraft, setScoundrelStepDraft, boardChoice, setBoardChoice,
     repositionDraft, setRepositionDraft, repositionAim, setRepositionAim, moveMode, setMoveModeRaw,
     nonlethalStrikes, setNonlethalStrikes, moveAssurance, setMoveAssurance, setMoveMode, chargeDraft,
     setChargeDraft, reloadMoveChoice, setReloadMoveChoice, actionTab, setActionTab, spellshapeActive,

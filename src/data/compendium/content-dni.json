@@ -2240,6 +2240,20 @@
       "status": "DNI",
       "reason": "open-ended-information",
       "note": "Answers questions or reveals arbitrary facts, futures or histories that the campaign does not encode."
+    },
+    {
+      "id": "feats:gKoNWXem1ikEqE2d",
+      "name": "Familiar's Language",
+      "status": "DNI",
+      "reason": "narrative-communication",
+      "note": "Requires free-form speech with non-authored animals; Tyler accepted DNI 2026-12-19."
+    },
+    {
+      "id": "feats:eww9tuiXPnZFZ3DU",
+      "name": "Plant Evidence",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Planting items to frame or incriminate needs unscripted investigation and social consequences; Tyler accepted DNI 2026-12-19."
     }
   ]
 }

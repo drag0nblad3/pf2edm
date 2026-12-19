@@ -3229,7 +3229,7 @@
     "testCandidate": "tests/integration-early-class-progression.test.ts",
     "integrationEvidence": [
       "src/lib/rules/integration/sorcererBloodMagic.ts: Propelling Sorcery blood magic as a free safe Step to a chosen square (request choices.bloodMove {x,y}) or the target moved 5 feet in a chosen grid direction (choices.bloodMove {vector})",
-      "src/components/executeLegacyBoardSpell.ts: board defaults via defaultBloodMove"
+      "src/components/executeLegacyBoardSpell.ts: board choice via bloodMoveOptions"
     ]
   },
   {
