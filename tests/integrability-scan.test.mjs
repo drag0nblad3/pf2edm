@@ -36,7 +36,7 @@ test('census blocks automation of strongly marked sources and records the mark',
 });
 
 
-test('confirmed DNI is a replacement disposition, not an implementation task',async()=>{
+test('confirmed DNI is an exclusion disposition, not an implementation task',async()=>{
  const {buildWorklist}=await import('../scripts/worklist.mjs');
  const pc={id:'pc',name:'Hero',level:1,feats:[{name:'Odd Feat',publishedFeatSourceId:'feats:odd'}],spellcasters:[{spells:[{name:'Other Spell',rank:1,publishedSpellSourceId:'spells:other'}]}]};
  const contentDni={entries:[{id:'feats:odd',name:'Odd Feat',status:'DNI',reason:'open-ended-information'}]};
