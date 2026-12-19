@@ -2,6 +2,7 @@ import type {RuleElement} from '../core/contracts';
 import {sourceRecords,type FeatOwner,type FeatRuleCatalog} from './runtimeModifiers';
 import {classSourceFacts} from '../../characterSourceFacts';
 import {isDniCompendiumFeat} from '../../compendium/contentDni';
+import {domainInnateVitalityDeltaElements} from '../../archetypeDomainInnateFollowups';
 import inventory from '../../../data/compendium/owned-rule-inventory.json';
 
 export type VitalityOwner=FeatOwner&{className?:string};
@@ -52,5 +53,5 @@ export function archetypeVitalityElements(owner:VitalityOwner):RuleElement[]{
   if(count<2)continue;
   out.push({id:JSON.stringify([owner.id,bonusId,'archetype-hp']),source:{id:bonusId,name:source.name,kind:'feat',edition:source.publication.remaster?'remaster':'legacy',origin:'foundryvtt/pf2e@'+catalog.revision+':'+source.file},type:'FlatModifier',data:{selector:'maximum-hp',type:'untyped',value:3*count}});
  }
- return out;
+ return [...out,...domainInnateVitalityDeltaElements(owner)];
 }
