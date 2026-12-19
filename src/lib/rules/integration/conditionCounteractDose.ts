@@ -31,7 +31,7 @@ const INVIGORATING_CONDITIONS=['Clumsy','Enfeebled','Sickened','Stupefied'] as c
 export function invigoratingElixir(item:ConsumableItem|undefined):boolean{
  return item?.additive===INVIGORATING_ELIXIR&&item.category==='elixir'&&!!item.traits?.includes('healing')&&!!item.healFormula&&!!item.alchemicalCreatorId;
 }
-type DoseRow={rank:number;modifier:number;conditions:readonly string[];chosen?:true};
+export type DoseRow={rank:number;modifier:number;conditions:readonly string[];chosen?:true};
 export function conditionCounteractDose(item:ConsumableItem|undefined,state?:readonly Combatant[]):DoseRow|undefined{
  if(invigoratingElixir(item)){
   const owners=state?.filter(c=>c.side==='pc'&&c.sourceCharacterId===item!.alchemicalCreatorId&&!c.masterCombatantId)??[];
@@ -53,13 +53,16 @@ type Plan={groups:Group[];issue?:undefined}|{issue:string;groups?:undefined};
 const sameGroup=(c:ConditionInstance,g:Group)=>c.sourceId===g.sourceId&&c.applicationId===g.applicationId;
 // Only condition-list-owned groups are admitted. Never fabricate a source DC
 // or remove a whole compiled, affliction, polymorph or resource effect.
-const ordinary=new Set(['Clumsy','Enfeebled','Frightened','Sickened','Stupefied','Stunned','Dazzled','Blinded','Deafened','Slowed','Off-Guard','Fatigued','Immobilized','Fleeing','Confused']);
+const ordinary=new Set(['Clumsy','Enfeebled','Frightened','Sickened','Stupefied','Stunned','Dazzled','Blinded','Deafened','Slowed','Off-Guard','Fatigued','Immobilized','Fleeing','Confused','Grabbed','Paralyzed']);
 export function planConditionCounteractDose(item:ConsumableItem,recipient:Combatant,state?:readonly Combatant[],chosen?:string):Plan{
  const base=conditionCounteractDose(item,state);
- if(!base)return {issue:'Unbound counteract dose'};
+ return base?planConditionCounteract(base,recipient,chosen):{issue:'Unbound counteract dose'};
+}
+/** One shared counteract-a-condition plan: elixirs, Invigorating Elixir and Mercy. */
+export function planConditionCounteract(base:DoseRow,recipient:Combatant,chosen?:string):Plan{
  if(chosen!==undefined&&(!base.chosen||!base.conditions.includes(chosen)))return {issue:'Invalid condition choice'};
  const row=base.chosen?{...base,conditions:chosen===undefined?[]:[chosen]}:base;
- if(recipient.compiledEffects?.groups.length||recipient.conditions.some(c=>c.sizeChange||c.affliction||c.afflictionGrant))return {issue:'Counteract requires ordinary condition-list effect ownership'};
+ if(recipient.conditions.some(c=>c.sizeChange||c.affliction||c.afflictionGrant))return {issue:'Counteract requires ordinary condition-list effect ownership'};
  const groups:Group[]=[];
  for(const condition of recipient.conditions){
   if(!row.conditions.some(name=>name===condition.name)||(condition.value??1)<=0)continue;
@@ -68,6 +71,8 @@ export function planConditionCounteractDose(item:ConsumableItem,recipient:Combat
   const group={sourceId,applicationId,target:counteractTarget};
   const prior=groups.find(g=>sameGroup(condition,g));
   if(prior){if(JSON.stringify(prior.target)!==JSON.stringify(group.target))return {issue:'Conflicting original counteract authority'};continue;}
+  // A compiled effect from the same source owns more than the condition list; never split it.
+  if(recipient.compiledEffects?.groups.some(g=>g.sourceId===sourceId))return {issue:'Counteract requires ordinary condition-list effect ownership'};
   const members=recipient.conditions.filter(c=>sameGroup(c,group));
   if(members.some(c=>!ordinary.has(c.name)||c.sustainClock||c.conditionFloor||c.expiresWhileCondition||c.expiresWithCondition||c.conditionValueMode||c.holdModifiers||c.sizeChange||c.counteractTarget&&JSON.stringify(c.counteractTarget)!==JSON.stringify(group.target)))return {issue:'Counteract group has unsupported effect ownership'};
   groups.push(group);
@@ -77,8 +82,13 @@ export function planConditionCounteractDose(item:ConsumableItem,recipient:Combat
  return {groups};
 }
 export function settleConditionCounteractDose(item:ConsumableItem,recipient:Combatant,dice:readonly number[],state?:readonly Combatant[],chosen?:string):Combatant{
- const plan=planConditionCounteractDose(item,recipient,state,chosen),row=conditionCounteractDose(item,state);
- if(!row||!plan.groups||dice.length!==plan.groups.length)throw Error(plan.issue??'Invalid counteract dose dice');
+ const row=conditionCounteractDose(item,state);
+ if(!row)throw Error('Unbound counteract dose');
+ return settleConditionCounteract(row,recipient,dice,chosen);
+}
+export function settleConditionCounteract(row:DoseRow,recipient:Combatant,dice:readonly number[],chosen?:string):Combatant{
+ const plan=planConditionCounteract(row,recipient,chosen);
+ if(!plan.groups||dice.length!==plan.groups.length)throw Error(plan.issue??'Invalid counteract dose dice');
  const removed=plan.groups.filter((g,i)=>{
   const natural=dice[i];
   if(!Number.isSafeInteger(natural)||natural<1||natural>20)throw Error('Invalid counteract die');

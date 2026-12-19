@@ -43,6 +43,7 @@ import {costs,actionId,selectionFor} from './compiledSpellRequests';
 import {effectiveSpellRank as castRank} from './spellChecks';
 import {castigationKind,withCastigation,communalHealingIssue,planVitalityRiders,applyVitalityRider,VITALITY_RIDER} from './vitalityRiders';
 import {bloodMagicChoice,bloodMoveIssue,settleBloodMagicModifier} from './sorcererBloodMagic';
+import {devotionFeatChoice,devotionFeatIssue,withDevotionFeat,DEVOTION_FEAT_DEBIT} from './devotionFeats';
 import {shapeSpell,shapePrimitiveProfile,spellshapeIssue,spellshapeKind,payForSpellshape,spellshapeSource,SPELLSHAPE_DEBIT} from './spellshapes';
 export {compiledEffectSpellRequest,compiledAllocatedSpellRequest,compiledAreaSpellRequest,compiledMultiAreaSpellRequest,compiledEmanationSpellRequest} from './compiledSpellRequests';
 const source:RuleSource={id:'spell:compiled-effect',kind:'spell',name:'Cast a reviewed effect'};
@@ -52,7 +53,10 @@ const applyEffectId='apply';
 for(const cost of costs)compiledRegistry.registerAction({id:actionId(cost),source,automation:'automated',traits:{},
  costs:[{id:actionId(cost)+':actions',resource:'actions',amount:cost}],target:{min:1,max:1,kind:'creature'},
  effects:buildRecipientEffectPlan({applyId:applyEffectId})});
-for(const cost of costs)conditionRegistry.registerAction({id:actionId(cost),source,automation:'automated',traits:{},costs:[{id:actionId(cost)+':actions',resource:'actions',amount:cost}],target:{min:1,max:1,kind:'creature'},effects:buildRecipientEffectPlan({applyId:applyEffectId}).map((effect,index)=>index===1?{...effect,type:SELF_CONDITION_GRANT,data:{}}:effect)});
+const conditionAction=(cost:number,amount:number)=>({id:actionId(cost),source,automation:'automated' as const,traits:{},costs:[{id:actionId(cost)+':actions',resource:'actions',amount}],target:{min:1,max:1,kind:'creature' as const},effects:buildRecipientEffectPlan({applyId:applyEffectId}).map((effect,index)=>index===1?{...effect,type:SELF_CONDITION_GRANT,data:{}}:effect)});
+for(const cost of costs)conditionRegistry.registerAction(conditionAction(cost,cost));
+/** Security: the self-condition cast paid with one extra action. */
+function devotionConditionRegistry(cost:number){const r=new RuleRegistry();r.registerAction(conditionAction(cost,cost+1));return r;}
 function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:StrikeGeometry,expectedSpell?:SpellEntry){
  const selection=selectionFor(request);
  const plan=selection?planSpellCastDebit(snapshot.state,selection,expectedSpell):undefined;
@@ -61,7 +65,9 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
  const owner=snapshot.state.find(c=>c.id===request.actorId);
  const gustingRequested=request.choices?.gustingAfter!==undefined;
  const gusting=gustingPoint(request.choices?.gustingAfter);
- const marker=spell&&owner?selfConditionSpellBinding(spell,owner):undefined;
+ // Cruelty/Mercy/Security: a 2-action devotion cast chosen by the player.
+ const devotion=devotionFeatChoice(request.choices?.devotionFeat);
+ const marker=spell&&owner&&(request.choices?.devotionFeat===undefined||devotion)?selfConditionSpellBinding(spell,owner,devotion?.kind==='security'?devotion.allyId:undefined):undefined;
  const rawProfile=spell&&owner&&selection?primitiveSpellRow(spell,owner,selection.actionCost,selection.programChoice):undefined;
  // A composed spellshape: the shaped spell drives range, area and traits;
  // the unshaped published spell remains the source being cast.
@@ -72,7 +78,9 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
  const castigation=request.choices?.castigation===true&&owner&&shapedProfile?.vitality?castigationKind(owner):undefined;
  const castigated=shapedProfile&&castigation?withCastigation(shapedProfile,castigation):shapedProfile;
  // Directed Channel: an invalid aim leaves no profile, so the cast is refused.
- const profile=castigated&&owner&&request.choices?.directedChannel!==undefined?withDirectedChannel(castigated,owner,request.choices.directedChannel):castigated;
+ const directed=castigated&&owner&&request.choices?.directedChannel!==undefined?withDirectedChannel(castigated,owner,request.choices.directedChannel):castigated;
+ // Cruelty/Mercy lower the feat's leaves into the devotion program.
+ const profile=request.choices?.devotionFeat===undefined?directed:devotion&&directed?withDevotionFeat(directed,devotion):undefined;
  const castSpell=shaped??spell;
  const bloodMagic=typeof request.choices?.bloodMagic==='string'?request.choices.bloodMagic:undefined;
  const deliveryId=request.choices?.deliveryId;
@@ -111,8 +119,8 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
  const areaPlan=areaPlanFor(snapshot.state);
  const areaCover=areaPlan&&new Map(areaPlan.targets.map(t=>[t.id,t.coverBonus]));
  const areaCells=profile?.areaTerrain?(state:readonly Combatant[])=>{const caster=state.find(a=>a.id===request.actorId&&!a.defeated);const area=caster&&spell&&isRecord(aim)&&Number.isSafeInteger(aim.x)&&Number.isSafeInteger(aim.y)?resolveSpellArea(spell,caster,{x:Number(aim.x),y:Number(aim.y)},profile.rangeFt,g.encounter,g.tileMap):undefined;return area&&[...area.cells].filter(k=>g.tileMap.get(k)?.terrain!=='wall').map(k=>{const [x,y]=k.split(',').map(Number);return {x,y};});}:undefined;
- const registry=profile?new RuleRegistry():marker?conditionRegistry:compiledRegistry;
- const primitive=profile&&plan?.ok&&owner?bindPrimitiveSpellAction(registry,request.actionId,profile,plan,owner,g,allocatedCounts,areaCover,areaCells,courier?.id,gustingRequested&&selection&&selection.actionCost<=2?gustingFlightEffect:undefined,areaGroupCover,shape?1:0):undefined;
+ const registry=profile?new RuleRegistry():marker?(devotion&&selection?devotionConditionRegistry(selection.actionCost):conditionRegistry):compiledRegistry;
+ const primitive=profile&&plan?.ok&&owner?bindPrimitiveSpellAction(registry,request.actionId,profile,plan,owner,g,allocatedCounts,areaCover,areaCells,courier?.id,gustingRequested&&selection&&selection.actionCost<=2?gustingFlightEffect:undefined,areaGroupCover,(shape?1:0)+(devotion?1:0)):undefined;
  const actualSource:RuleSource=primitive?registry.action(request.actionId)!.source:spell?{id:spell.id,kind:'spell',name:spell.name,...(spell.sourceBook?{origin:spell.sourceBook}:{})}:source;
  const application={id:request.id+':effect',originId:request.actorId,recipientId:profile?.areaTerrain?request.actorId:request.targetIds[0],encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId,nowSeconds:g.nowSeconds};
  const ground={encounter:g.encounter,tileMap:g.tileMap,strike:g};
@@ -129,6 +137,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
    if(issue)return issue;
   }
   if(request.choices?.castigation!==undefined&&(request.choices.castigation!==true||!castigation||!primitive))return 'Divine Castigation unavailable';
+  {const issue=devotionFeatIssue(state,request.actorId,spell.publishedSpellSourceId,request.targetIds,request.choices?.devotionFeat,selection.actionCost)??(devotion&&!planCombatActionDebit(state,request.actorId,selection.actionCost+1)?'Not enough actions for the 2-action devotion cast':undefined);if(issue)return issue;}
   {const issue=communalHealingIssue(state,request.actorId,spell.publishedSpellSourceId,request.targetIds,request.choices?.communalHealingId,profile?.rangeFt??0,!!primitive&&!profile?.area&&!profile?.emanation);if(issue)return issue;}
   if(bloodMagic!==undefined){
    // Blood magic follows the bloodline spell's outcome on one target (or the caster).
@@ -247,8 +256,8 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
   context:(_state,d,r)=>({actorId:r.actorId,targetIds:r.targetIds,...(multiAreaPlan&&profile?.multiArea?{recipientGroups:{...Object.fromEntries(profile.multiArea.keys.map(k=>[k,[] as string[]])),...multiAreaPlan.recipientGroups}}:{}),source:d.source,actionId:d.id,traits:castingSpell?{action:spellActionTraits(castingSpell).map(id=>({id}))}:{},options:[],facts:{}}),
   validate,
   pay:(_state,action)=>{
-   if(!selection||action.costs.length!==1||action.costs[0].amount!==selection.actionCost+(gustingRequested||shape?1:0))throw Error('Invalid effect cast payment');
-   return [...(gustingRequested?[{id:request.id+':gusting-debit',entityId:request.actorId,type:GUSTING_PAYMENT,source:gustingSource,data:{}}]:[]),...(shape?[{id:request.id+':spellshape-debit',entityId:request.actorId,type:SPELLSHAPE_DEBIT,source:spellshapeSource(shape),data:{spellshape:request.choices!.spellshape!} as Record<string,Json>} as StateChange]:[]),{id:request.id+':debit',entityId:request.actorId,type:'spell.debit',source:actualSource,data:{optionKey:selection.optionKey,rank:selection.rank,cost:selection.actionCost,...(selection.programChoice!==undefined?{programChoice:selection.programChoice}:{})}}];
+   if(!selection||action.costs.length!==1||action.costs[0].amount!==selection.actionCost+(gustingRequested||shape?1:0)+(devotion?1:0))throw Error('Invalid effect cast payment');
+   return [...(gustingRequested?[{id:request.id+':gusting-debit',entityId:request.actorId,type:GUSTING_PAYMENT,source:gustingSource,data:{}}]:[]),...(shape?[{id:request.id+':spellshape-debit',entityId:request.actorId,type:SPELLSHAPE_DEBIT,source:spellshapeSource(shape),data:{spellshape:request.choices!.spellshape!} as Record<string,Json>} as StateChange]:[]),...(devotion?[{id:request.id+':devotion-debit',entityId:request.actorId,type:DEVOTION_FEAT_DEBIT,source:actualSource,data:{kind:devotion.kind}} as StateChange]:[]),{id:request.id+':debit',entityId:request.actorId,type:'spell.debit',source:actualSource,data:{optionKey:selection.optionKey,rank:selection.rank,cost:selection.actionCost,...(selection.programChoice!==undefined?{programChoice:selection.programChoice}:{})}}];
   },
   finalize:(initial,state,request,action,status)=>{
    const changes=planMidTurnStunSettlement(initial,state,g.turnOwnerId,request,action.definition.source);
@@ -285,6 +294,11 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
     if(!bloodMagic||!plan?.ok||change.id!==request.id+':blood-magic'||change.entityId!==request.actorId)throw Error('Unbound Blood Magic receipt');
     const kind=change.data.kind==='save'||change.data.kind==='attack'?change.data.kind:'no-check';
     return settleBloodMagicModifier(state,request.actorId,request.targetIds[0]??request.actorId,plan,bloodMagic,{kind,degree:change.data.degree as import('../../../types/pf2e').DegreeOfSuccess|undefined,completed:true},{encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId,applicationId:request.id+':blood-magic'},{encounter:g.encounter,tileMap:g.tileMap,move:request.choices?.bloodMove});
+   }
+   if(change.type===DEVOTION_FEAT_DEBIT){
+    const debit=devotion&&change.entityId===request.actorId?planCombatActionDebit(state,request.actorId,1):undefined;
+    if(!debit)throw Error('Invalid devotion feat debit');
+    return applyCombatActionDebit(state,debit);
    }
    if(change.type===SPELLSHAPE_DEBIT){
     if(!shape||change.entityId!==request.actorId||change.data.spellshape!==request.choices?.spellshape)throw Error('Unbound spellshape payment');

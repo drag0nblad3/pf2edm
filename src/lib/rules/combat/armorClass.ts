@@ -25,6 +25,7 @@ import {avowedInsightDefenseModifiers} from '../integration/ancestryRecallReward
 import {monsterHunterCandidates} from '../integration/monsterHunter';
 import {duelingParryBonus,twinParryBonus,extravagantParryBonus,outwitAgainst,raisedShieldACBonus,shieldTakeCoverAC} from '../../playerRules';
 import {checkCreatureLine} from './visibility';
+import {spiritShieldProtection} from './spiritShields';
 import {liveCompiledModifiers} from '../integration/liveCompiledEffects';
 import {stackModifiers,type NumericModifierAdjustment,type NumericModifier} from '../resolution/modifiers';
 import {combatConditionCandidates} from '../integration/combatConditionModifiers';
@@ -58,6 +59,7 @@ export function getEffectiveAC(
     ...(!opts?.area?monsterHunterCandidates(target,'Monster Warden',attacker?.id):[]),
     ...(!opts?.area&&attacker?avowedInsightDefenseModifiers(target,attacker):[]),
     ...trapFinderModifiers(target,opts?.trapAttack&&!opts?.area),
+    {source:'Shields of the Spirit',type:'status',value:spiritShieldProtection(target,allCombatants,tileMap)?1:0},
     {source:'Reinforced',type:'status',value:hasCondition(target,'Reinforced')?1:0},
     {source:'Magic Hide',type:'status',value:hasCondition(target,'Magic Hide')?1:0},
     {source:'Familiar of Balanced Luck',type:'status',value:hasCondition(target,'Familiar Luck Bonus')?1:0},
