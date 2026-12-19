@@ -19,7 +19,7 @@ import {investigationCheckModifier} from './investigatorLead';
 import {getTargetVisibilityState} from '../combat/visibility';
 import {administerRequest} from './recoveryActions';
 import {repelRequest} from './armedDefense';
-import {revivifyingMutagenRequest} from './revivifyingMutagen';
+import {revivifyingMutagenRequest,regurgitateMutagenRequest,regurgitateMutagenIssue} from './revivifyingMutagen';
 import {handleAdditionalClassAction} from './boardAdditionalClassActions';
 import {ownsSpellshape,type SpellshapeMode} from '../spellcasting/wizardSpellshape';
 import {battleMedicineRequest,ownsNativeBattleMedicine} from './nativeBattleMedicine';
@@ -308,6 +308,13 @@ export function createBoardClassActions({ setBoardChoice, activeCombatant, blast
     }
     if(key==='administer_ambient_magic'){
       if(canPay(activeCombatant,1))dispatchBoardTransaction(administerRequest('board:pulse:'+(++pilotSequence.current),activeCombatant.id),boardStrikeGeometry());
+      return;
+    }
+    if(key==='regurgitate_mutagen'){
+      const g=boardStrikeGeometry(),spitAt=selectedTarget&&!selectedTarget.defeated?selectedTarget:undefined;
+      const issue=spitAt?g.strike?regurgitateMutagenIssue(storedCombatants,activeCombatant.id,[spitAt.id],g.strike):'Requires encounter geometry':'Select a creature within 30 feet';
+      if(issue||!spitAt){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:issue??''});return;}
+      if(canPay(activeCombatant,1))dispatchBoardTransaction(regurgitateMutagenRequest('board:regurgitate:'+(++pilotSequence.current),activeCombatant.id,spitAt.id),g);
       return;
     }
     if(key==='revivifying_mutagen'){

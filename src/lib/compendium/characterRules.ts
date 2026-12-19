@@ -237,6 +237,7 @@ function classifyFeatDisplay(
     'elemental blast': { actions: 1, summary: 'Kineticist impulse attack (1◆ or 2◆ adding CON modifier to damage).', combatActionKey: 'elemental_blast' },
     'exploit vulnerability': { actions: 1, summary: 'Esoteric Lore vs target DC: trigger target’s highest weakness or personal antithesis.', combatActionKey: 'exploit_vulnerability' },
     'devise a stratagem': { actions: 1, summary: 'Pre-roll d20 for your next Strike against the chosen target this turn.', combatActionKey: 'devise_stratagem' },
+    'regurgitate mutagen': { actions: 1, summary: 'Requires an active mutagen: a creature within 30 feet takes 1d6 acid per 2 levels (basic Reflex vs class DC; sickened 1, or 2 on a critical failure), then the mutagen ends.', combatActionKey: 'regurgitate_mutagen' },
     'revivifying mutagen': { actions: 1, summary: 'Requires an active mutagen: regain 1d6 HP per 2 levels, then the mutagen ends.', combatActionKey: 'revivifying_mutagen' },
     'battle medicine': { actions: 1, summary: 'Medicine DC 15/20 to heal an adjacent ally 2d8 / 2d8+10 HP once per day.', combatActionKey: 'battle_medicine' },
     'lay on hands': { actions: 1, summary: 'Focus spell healing 6 HP per rank and granting +2 status AC for 1 round.', combatActionKey: 'lay_on_hands' },

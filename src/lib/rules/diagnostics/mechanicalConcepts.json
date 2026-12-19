@@ -4001,5 +4001,17 @@
       "src/lib/rules/integration/nativeSocialChecks.ts: Spiritual Guides reaction reroll in the social fortune window",
       "src/lib/rules/integration/boardCheckActions.ts: board check reroll payment"
     ]
+  },
+  {
+    "id": "condition.class-dc-recovery",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/nativePrimitiveCondition.ts",
+      "symbol": "nativePrimitiveCondition"
+    },
+    "testCandidate": "tests/rules-atomic-strike.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/revivifyingMutagen.ts: Regurgitate Mutagen Sickened recovers against the class DC (recoveryDC class-dc)"
+    ]
   }
 ]
