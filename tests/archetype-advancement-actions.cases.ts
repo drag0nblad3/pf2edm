@@ -22,6 +22,8 @@ import {collectActionGrants} from '../src/lib/rules/imports/actionGrants';
 import {ownsGuardianTaunt} from '../src/lib/rules/integration/guardianTaunt';
 import {hasHuntPrey,hasPanache,stylishCombatantBonus,dedicationRageAcModifier,hasDedicationBlast} from '../src/lib/rules/integration/dedicationCombatEffects';
 import {knownKineticElements} from '../src/lib/playerRules';
+import {characterAncestryResistances} from '../src/lib/ancestryHeritageRules';
+import {levelFourFollowupOptions,acquireLevelFourFollowup} from '../src/lib/archetypeLevelFourFollowups';
 
 export function runArchetypeAdvancementActions(fighter:CharacterSheet,wizard:CharacterSheet){
  const classIndex=advancementFeatSlots('Fighter',2,true)!.findIndex(s=>s.kind==='class');
@@ -745,5 +747,99 @@ export function runArchetypeAdvancementActions(fighter:CharacterSheet,wizard:Cha
   assert.equal(gateCandidate?.status,'choice-required');
   assert.ok(gateCandidate?.parameterChoices?.options.includes('Flying Flame'));
   assert.equal(gateCandidate?.parameterChoices?.options.includes('Ocean\'s Balm'),false);
+ }
+
+ // Level-4 archetype follow-ups and Magic Warrior / Jalmeri Heavenseeker.
+ {
+  const actor:CharacterSheet={
+   ...fighter,
+   source:'builder',
+   attributes:{str:2,dex:2,con:2,int:2,wis:2,cha:2},
+   skills:{
+    ...fighter.skills,
+    deception:{profRank:2 as const,modifier:6},
+    diplomacy:{profRank:0 as const,modifier:2},
+   },
+  };
+  const captDed=lookupCompendiumFeat('Captivator Dedication')!;
+  const captPick=acquireAdvancementFeat(actor,{slotIndex:freeIndex,sourceId:captDed.sourceId!,extra:'deception | Daze | Figment'},true);
+  assert.ok(captPick.ok,JSON.stringify(captPick));
+  const l4Capt:CharacterSheet={...captPick.character,level:4};
+  const l4Free=advancementFeatSlots(l4Capt.className,4,true)!.findIndex(s=>s.kind==='free-archetype');
+  const basicCapt=lookupCompendiumFeat('Basic Captivator Spellcasting')!;
+  const captCand=candidate(l4Capt,l4Free,'Basic Captivator Spellcasting');
+  assert.equal(captCand?.status,'choice-required');
+  assert.ok(captCand?.parameterChoices?.options.includes('Charm'));
+  const basicPick=acquireAdvancementFeat(l4Capt,{slotIndex:l4Free,sourceId:basicCapt.sourceId!,extra:'Charm'},true);
+  assert.ok(basicPick.ok,JSON.stringify(basicPick));
+  const captPool=basicPick.character.spellcasters.find(s=>s.name==='Captivator Dedication (Innate)');
+  assert.ok(captPool&&captPool.spells.some(s=>s.name==='Charm'&&s.rank===1&&s.isInnate));
+  assert.equal(acquireAdvancementFeat(l4Capt,{slotIndex:l4Free,sourceId:basicCapt.sourceId!,extra:'Heal'},true).ok,false);
+
+  const l4LingBase:CharacterSheet={
+   ...wizard,
+   source:'builder',
+   level:4,
+   attributes:{str:2,dex:2,con:2,int:4,wis:2,cha:2},
+   languages:['Common','Draconic','Elven'],
+   spellcasters:wizard.spellcasters.map(sc=>({...sc,attackBonus:sc.attackBonus+2,spellDC:sc.spellDC+2})),
+  };
+  const lingDed=lookupCompendiumFeat('Linguist Dedication')!;
+  const lingRoot={...classifyImportedFeat(lingDed.n,'Archetype',2,'Sylvan | Gnome | Halfling | Goblin'),slot:'Free Archetype 2'};
+  const l4Ling={...l4LingBase,feats:[...l4LingBase.feats,lingRoot]};
+  const w4Free=advancementFeatSlots('Wizard',4,true)!.findIndex(s=>s.kind==='free-archetype');
+  const spotFeat=lookupCompendiumFeat('Spot Translate')!;
+  assert.equal(candidate(l4Ling,w4Free,'Spot Translate')?.status,'eligible');
+  const spotPick=acquireAdvancementFeat(l4Ling,{slotIndex:w4Free,sourceId:spotFeat.sourceId!},true);
+  assert.ok(spotPick.ok,JSON.stringify(spotPick));
+
+  const ostRoot={...classifyImportedFeat('Ostilli Host Dedication','Archetype',2),slot:'Free Archetype 2'};
+  const withOst:CharacterSheet={...l4LingBase,feats:[...l4LingBase.feats,ostRoot]};
+  const versFeat=lookupCompendiumFeat('Versatile Mutation')!;
+  const versPick=acquireAdvancementFeat(withOst,{slotIndex:w4Free,sourceId:versFeat.sourceId!,extra:'fire'},true);
+  assert.ok(versPick.ok,JSON.stringify(versPick));
+  assert.ok(versPick.character.specials.includes('Versatile Mutation: fire'));
+
+  // Uncommon/rare L4 follow-up mechanics: Mortification, Wormskin, Magic Warrior, Jalmeri Heavenseeker.
+  const hkRoot={...classifyImportedFeat('Hellknight Dedication','Archetype',2),slot:'Free Archetype 2'};
+  const mortFeat=lookupCompendiumFeat('Mortification')!;
+  const mortRec:ImportedFeat={...classifyImportedFeat(mortFeat.n,'Archetype',4,'slashing'),slot:'Free Archetype 4'};
+  const withMortBase:CharacterSheet={...l4LingBase,feats:[...l4LingBase.feats,hkRoot,mortRec]};
+  assert.ok(levelFourFollowupOptions({...l4LingBase,feats:[...l4LingBase.feats,hkRoot]},mortFeat).includes('slashing'));
+  const mortPc=acquireLevelFourFollowup(withMortBase,mortFeat,mortRec)!;
+  assert.ok(characterAncestryResistances(mortPc).some(r=>r.type==='slashing'&&r.value===2));
+
+  const wormRoot={...classifyImportedFeat('Worm Caller Dedication','Archetype',2),slot:'Free Archetype 2'};
+  const wormFeat=lookupCompendiumFeat('Wormskin')!;
+  const wormRec:ImportedFeat={...classifyImportedFeat(wormFeat.n,'Archetype',4,'cold'),slot:'Free Archetype 4'};
+  const wormPc=acquireLevelFourFollowup({...l4LingBase,feats:[...l4LingBase.feats,wormRoot,wormRec]},wormFeat,wormRec)!;
+  assert.ok(characterAncestryResistances(wormPc).some(r=>r.type==='cold'&&r.value===2));
+
+  const mwDed=lookupCompendiumFeat('Magic Warrior Dedication')!;
+  const mwRec:ImportedFeat={...classifyImportedFeat(mwDed.n,'Archetype',2,'arcana'),slot:'Free Archetype 2'};
+  const mwPc=acquireLevelFourFollowup({...l4LingBase,level:2,feats:[...l4LingBase.feats,mwRec]},mwDed,mwRec)!;
+  assert.equal(mwPc.skills.arcana.profRank,4);
+  assert.equal(mwPc.lores.find(l=>loreIdentity(l.name)==='magic warrior')?.profRank,2);
+
+  const mwAspect=lookupCompendiumFeat('Magic Warrior Aspect')!;
+  const mwaRec:ImportedFeat={...classifyImportedFeat(mwAspect.n,'Archetype',4,'arcane'),slot:'Free Archetype 4'};
+  const mwL4:CharacterSheet={...mwPc,level:4};
+  const mwaPc=acquireLevelFourFollowup({...mwL4,feats:[...mwL4.feats,mwaRec]},mwAspect,mwaRec)!;
+  assert.ok(mwaPc.focusSpells.some(s=>s.name==='Magic Warrior Aspect'&&s.id==='arcane-2-magic_warrior_aspect'&&s.isFocus));
+  assert.equal(mwaPc.focusPointsMax,(mwL4.focusPointsMax??0)+1);
+
+  const jhFeat=lookupCompendiumFeat('Jalmeri Heavenseeker Dedication')!;
+  const jhRec:ImportedFeat={...classifyImportedFeat(jhFeat.n,'Archetype',4,'occultism | Qi Rush'),slot:'Free Archetype 4'};
+  const jhPc=acquireLevelFourFollowup({...l4LingBase,feats:[...l4LingBase.feats,jhRec]},jhFeat,jhRec)!;
+  assert.equal(jhPc.skills.occultism.profRank,2);
+  assert.ok(jhPc.focusSpells.some(s=>s.name==='Qi Rush'));
+  assert.ok(jhPc.feats.some(f=>f.name==='Qi Spells'&&f.slot==='Granted by Jalmeri Heavenseeker Dedication'));
+  const monkQiBase:CharacterSheet={...l4LingBase,feats:[...l4LingBase.feats,{...classifyImportedFeat('Qi Spells','Feature',2),slot:'Granted by Student of Perfection Dedication'}]};
+  const jhOpts=levelFourFollowupOptions(monkQiBase,jhFeat);
+  const monkOpt=jhOpts.find(o=>o.startsWith('acrobatics | '));
+  assert.ok(monkOpt);
+  const jhWithQiRec2:ImportedFeat={...classifyImportedFeat(jhFeat.n,'Archetype',4,monkOpt!),slot:'Free Archetype 4'};
+  const jhMonkPc=acquireLevelFourFollowup({...monkQiBase,feats:[...monkQiBase.feats,jhWithQiRec2]},jhFeat,jhWithQiRec2)!;
+  assert.ok(jhMonkPc.feats.some(f=>f.name===monkOpt!.split(' | ')[1]&&f.slot==='Granted by Jalmeri Heavenseeker Dedication'));
  }
 }
