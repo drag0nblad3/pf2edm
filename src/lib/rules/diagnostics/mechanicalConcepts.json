@@ -3851,5 +3851,18 @@
       "src/lib/rules/integration/spellChecks.ts: spell saves against the caster",
       "src/lib/rules/integration/nativePrimitiveSave.ts: primitive saves against the origin"
     ]
+  },
+  {
+    "id": "reaction.strike-profile-table",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/legacyReactiveStrike.ts",
+      "symbol": "REACTION_STRIKE_PROFILES"
+    },
+    "testCandidate": "tests/rules-atomic-strike.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/boardMovementHandler.ts: movement reaction Strikes with critical disruption",
+      "src/lib/rules/integration/manipulateReactionDriver.ts: manipulate reaction Strikes, markDisruptingReaction"
+    ]
   }
 ]

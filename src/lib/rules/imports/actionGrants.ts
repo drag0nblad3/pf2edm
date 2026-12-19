@@ -24,6 +24,8 @@ const bindings=[
  {id:'activity:quick-reversal',names:['Quick Reversal']},
  {id:'activity:twin-feint',names:['Twin Feint']},
  {id:'reaction:reactive-strike',names:['Reactive Strike','Attack of Opportunity'],flag:'hasReactiveStrike'},
+ {id:'reaction:stand-still',names:['Stand Still']},
+ {id:'reaction:disrupt-prey',names:['Disrupt Prey']},
  {id:'reaction:nimble-dodge',names:['Nimble Dodge'],flag:'hasNimbleDodge'},
  {id:'reaction:shield-block',names:['Shield Block'],flag:'hasShieldBlock'},
  {id:'reaction:reactive-shield',names:['Reactive Shield']},

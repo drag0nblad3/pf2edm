@@ -10,6 +10,8 @@ const labels:Record<string,string>={
  'reaction:intercept-attack':'Intercept Attack — take damage for ally',
  'reaction:defend-mount':'Defend Mount — take the attack instead',
  'reaction:reactive-strike':'Reactive Strike',
+ 'reaction:stand-still':'Stand Still (Strike; a critical hit disrupts the move)',
+ 'reaction:disrupt-prey':'Disrupt Prey (Strike; a critical hit disrupts the action)',
  'reaction:champions-reaction':"Champion's Reaction",
  'reaction:nimble-dodge':'Nimble Dodge',
  'reaction:exploit-blunder':'Exploit Blunder (Step)',
