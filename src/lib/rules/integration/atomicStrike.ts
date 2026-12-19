@@ -14,6 +14,7 @@ import {heldItemAttackChange,applyHeldItemAttackChange} from './heldItemVulnerab
 import {internalStrikeIssue} from './internalContainment';
 import {GORILLA_POUND,settleMonkPrelude} from './monkSkillPrelude';
 import {monkStrikeIds,monkStrikeAvailable,monkStrikeExtraDice,monkStrikeDamageWeapon,WOLF_DRAG,TIGER_SLASH_PUSH} from './monkStrikeActions';
+import {projectL4ClassWeapon,proudNailStrikeExtraDice,PROUD_NAIL_ACTION} from './l4WeaponProjections';
 import {stumblingSwingOffGuard} from './stumblingStance';
 import {DUTIFUL_RETALIATION,dutifulRetaliationEligible} from './dutifulRetaliation';
 import {getStrikeVisibilityState} from '../combat/visibility';
@@ -575,7 +576,7 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
    const damage=planStrikeDamage(
      attacker,
      target,
-     monkStrikeDamageWeapon(attacker,weapon,instance.actionId),
+     projectL4ClassWeapon(attacker,monkStrikeDamageWeapon(attacker,weapon,instance.actionId)),
      state,
      geometry.round,
      critical,
@@ -592,7 +593,7 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
        unitedAssault:instance.actionId===UNITED_ASSAULT,
        gorillaPound:instance.actionId===GORILLA_POUND,
        ...(finisherIds.includes(instance.actionId)&&preciseStrikeWeaponEligible(attacker,weapon,creatureDistanceFt(attacker,target))?{bonusPrecisionDice:finisherPrecisionDice(attacker)}:{}),
-       ...(instance.actionId===VICIOUS_SWING?{extraDice:attacker.level>=18?3:attacker.level>=10?2:1}:monkStrikeIds.includes(instance.actionId)?{extraDice:monkStrikeExtraDice(attacker,instance.actionId)}:{})
+       ...(instance.actionId===VICIOUS_SWING?{extraDice:attacker.level>=18?3:attacker.level>=10?2:1}:instance.actionId===PROUD_NAIL_ACTION?{extraDice:proudNailStrikeExtraDice(attacker,target,instance.actionId)}:monkStrikeIds.includes(instance.actionId)?{extraDice:monkStrikeExtraDice(attacker,instance.actionId)}:{})
      },
      roll
    );
