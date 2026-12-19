@@ -93,7 +93,7 @@ const definitions: TraitDefinition[] = [
   m('plant',all,2,[['trait-context','A']]),
   m('spirit',all,2,[['trait-context','A']]),
   ...['acid','air','cold','earth','electricity','fire','force','metal','sonic','water','wood','void','vitality','holy','unholy','sanctified','light','darkness','shadow','magical','alchemical'].map(id => m(id,all,2,[['trait-context','A']])),
-  ...['healing','polymorph','morph','curse','death','aura','teleportation','extradimensional','summon','summoned','incarnate','possession','sleep','olfactory','virulent','injury','ingested','inhaled','contact','poison','disease'].filter(id=>!['poison','disease'].includes(id))
+  ...['healing','polymorph','morph','curse','death','aura','teleportation','extradimensional','summon','summoned','incarnate','possession','sleep','olfactory','virulent','injury','ingested','inhaled','contact','poison','disease','mindshift'].filter(id=>!['poison','disease'].includes(id))
     .map(id => m(id,all,2,[['effect-trait-context','D']])),
   ...['esoterica','focus','cantrip','hex','composition','detection','prediction','scrying','mythic','evolution','exploration','downtime','consumable','wand','elixir','talisman','potion','spellheart','catalyst','gadget','tattoo','oil','artifact','grimoire','snare','trap','fulu','clockwork','mechanical','graft','whetstone','coda','staff','bomb','runesmith','necromancer','apparition','thrall'].map(id=>classification(id,all)),
   m('spellshape',action,2,[['spellshape-sequence','E']]),
