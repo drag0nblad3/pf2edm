@@ -150,7 +150,7 @@ export function canonicalFeatName(name: string): string {
 }
 
 export function isRepeatableFeat(f: CompendiumFeat): boolean {
-  return /(?:can|may) (?:select|take) this feat (?:more than once|multiple times|again|any number of times|up to \w+ times|twice)/i.test(f.d);
+  return /(?:can|may) (?:select|take|choose) this feat (?:more than once|multiple times|again|any number of times|up to \w+ times|twice|a second time)/i.test(f.d);
 }
 
 export type EligibilityStatus = 'ok' | 'check' | 'blocked';
@@ -229,8 +229,8 @@ function prereqClauseStatus(clause: string, ctx: CharacterFilterContext): { met:
   if (lower.startsWith('student of perfection dedication, or ')&&ctx.owned.has('student of perfection dedication'))return {met:true,label:c};
   if (lower === 'focus pool' || lower === 'ability to cast focus spells') return { met: ctx.hasFocusPool, label: c };
   if (lower === 'ability to cast spells from spell slots') return { met: ctx.hasSpellSlots, label: c };
-  if (lower === 'able to cast spells') return { met: ctx.hasSpellSlots || ctx.hasFocusPool || ctx.hasSpellcasting === true, label: c };
-  if (lower === 'familiar') return { met: ctx.hasFamiliar !== undefined ? ctx.hasFamiliar : null, label: c };
+  if (lower === 'able to cast spells' || lower === "you're able to cast spells" || lower === 'ability to cast spells') return { met: ctx.hasSpellSlots || ctx.hasFocusPool || ctx.hasSpellcasting === true, label: c };
+  if (lower === 'familiar' || lower === 'you have a familiar') return { met: ctx.hasFamiliar !== undefined ? ctx.hasFamiliar : null, label: c };
   if (lower === 'animal companion') return { met: ctx.hasAnimalCompanion !== undefined ? ctx.hasAnimalCompanion : null, label: c };
   if (lower === 'you have a swim speed') return { met: ctx.hasSwimSpeed !== undefined ? ctx.hasSwimSpeed : null, label: c };
   const castSpell = /^(?:ability to cast|you can cast) (?:the )?(.+?)(?: (?:cantrip|spell))?$/i.exec(c);
