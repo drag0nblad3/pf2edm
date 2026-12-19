@@ -4,29 +4,36 @@ import type { EffectHandler, EffectInvocation } from '../core/effectRegistry';
 import { dieRollerFromRandom } from '../resolution/checks';
 import type { StrikeGeometry } from './atomicStrike';
 import { getEffectiveSkill } from '../combat/statistics';
+import { creatureDistanceFt } from '../combat/gridGeometry';
+import { activeClassStance } from '../../earlyClassFeatures';
 import {
   GUARDIAN_FEAT_IDS,
+  setBodyguardCharge,
   enterCoveringStance,
   enterHamperingStance,
   resolveShieldingTaunt,
   resolveArmoredCourage,
+  resolveShieldedAttrition,
 } from './guardianFollowups';
 import {
   MAGUS_FEAT_IDS,
   resolveSpellParry,
   resolveRunningRecharge,
   resolveMagusAnalysis,
+  settleBurningCascade,
 } from './magusFollowups';
 import {
   THAUMATURGE_FEAT_IDS,
   resolveDivineDisharmony,
   resolveRootToLife,
+  resolveCallImplement,
 } from './thaumaturgeFollowups';
 import {
   CORE_FINISH_FEAT_SPECS,
   placeSpellProtectionArray,
   resolveViolentUnleash,
   resolveLeadingDance,
+  resolveScatterSwarm,
 } from './classFeatsL4CoreFinish';
 import {
   CORE_REST_FEAT_SPECS,
@@ -213,6 +220,46 @@ function executeL4Action(
         );
       if (!owns) return undefined;
       return enterThermalNimbus(state, actorId, mode === 'cold' ? 'cold' : 'fire');
+    }
+    case GUARDIAN_FEAT_IDS.bodyguard: {
+      if (!targetId) return undefined;
+      return runPaid(state, actorId, (s) => {
+        const actor = s.find((c) => c.id === actorId);
+        const ally = s.find((c) => c.id === targetId);
+        if (!actor || !ally || ally.id === actorId || ally.side !== actor.side) return undefined;
+        const next = setBodyguardCharge(s, actorId, targetId);
+        const nextActor = next.find((c) => c.id === actorId);
+        return nextActor?.sourceScopedEffects !== actor.sourceScopedEffects ? next : undefined;
+      });
+    }
+    case GUARDIAN_FEAT_IDS.shieldedAttrition:
+      return runPaid(state, actorId, (s) => {
+        const guardian = s.find((c) => c.id === actorId);
+        if (!guardian) return undefined;
+        const threateningEnemyIds = s
+          .filter((e) => !e.defeated && e.side !== guardian.side && creatureDistanceFt(guardian, e) <= 5)
+          .map((e) => e.id);
+        return resolveShieldedAttrition(s, actorId, threateningEnemyIds);
+      });
+    case THAUMATURGE_FEAT_IDS.callImplement:
+      return runPaid(state, actorId, (s) => resolveCallImplement(s, actorId)?.state);
+    case CORE_FINISH_FEAT_SPECS.scatterSwarm.id:
+      return targetId
+        ? runPaid(state, actorId, (s) => {
+            const swarm = s.find((c) => c.id === targetId);
+            if (!swarm || swarm.defeated) return undefined;
+            const familiarSharesSpace = s.some(
+              (f) => f.masterCombatantId === actorId && !f.defeated && f.x === swarm.x && f.y === swarm.y,
+            );
+            return resolveScatterSwarm(s, actorId, targetId, familiarSharesSpace, roll);
+          })
+        : undefined;
+    case MAGUS_FEAT_IDS.burningCascade: {
+      const actor = state.find((c) => c.id === actorId);
+      if (!actor || activeClassStance(actor) !== 'Arcane Cascade') return undefined;
+      const damageType = mode?.trim() ? mode.trim().toLowerCase() : 'force';
+      const settled = settleBurningCascade(state, actorId, damageType, roll);
+      return settled.damagePerTarget > 0 ? settled.state : undefined;
     }
     default:
       return undefined;

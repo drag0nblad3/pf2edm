@@ -42,4 +42,10 @@ export const L4_CLASS_FEAT_ACTION_SPECS: readonly L4ActionSpec[] = [
   { id: 'feats:L2mQO4q8nPdUDVjO', name: "Banner's Inspiration", target: 'self', traits: ['auditory', 'commander', 'concentrate', 'emotion', 'mental'] },
   // Kineticist (#1140)
   { id: 'feats:XJCsa3UbQtsKcqve', name: 'Thermal Nimbus', target: 'self', traits: ['fire', 'impulse', 'kineticist', 'primal', 'stance'] },
+  // Batch 3 (#1136/#1137)
+  { id: 'feats:hLchognQOno3KWr1', name: 'Bodyguard', target: 'creature', traits: ['guardian'] },
+  { id: 'feats:IQGx2nSNsyPGtzYt', name: 'Shielded Attrition', target: 'self', traits: ['guardian'] },
+  { id: 'feats:bPMYOiiqhrb098s6', name: 'Call Implement', target: 'self', traits: ['concentrate', 'esoterica', 'manipulate', 'thaumaturge'] },
+  { id: 'feats:uWGpR5hfYS9znnxr', name: 'Scatter Swarm', target: 'creature', traits: ['manipulate', 'witch'] },
+  { id: 'feats:WtZ5I3ZSERE3hiW0', name: 'Burning Cascade', target: 'self', traits: ['arcane', 'magus'] },
 ];
