@@ -366,6 +366,19 @@ import {strikeWeaponNativeIssues} from '../src/lib/rules/integration/strikeWeapo
  console.log('Campaign Watchmage Eldritch Arms: selected magical bow, force packet, source loss, native Strike.');
 }
 
+// The actual Session 5 boss has a Parry-trait offhand weapon. Ordinary
+// Strike must not require the separate Parry action or grant passive AC.
+{
+ const placement=S5_GILDED_BARNACLE_ENCOUNTER.enemies.find(e=>e.id==='s5-boss-captain-varnish')!;
+ const encounter={...S5_GILDED_BARNACLE_ENCOUNTER,enemies:[placement]};
+ const captain=initializeCombatants([],encounter,[]).find(a=>a.side==='enemy')!;
+ const w=captain.weapons.find(w=>w.name==='Main-Gauche')!;
+ assert.ok(w.traits.includes('parry'));
+ assert.deepEqual(strikeWeaponNativeIssues(captain,w,encounter),[]);
+ assert.deepEqual(strikeGreenlightIssues(captain,w.id,encounter),[]);
+ console.log('Actual Session 5 captain Main-Gauche ordinary native Strike passed.');
+}
+
 import {S5_WHARF_SHAKEDOWN_ENCOUNTER,S5_CUSTOMS_LOCKUP_ENCOUNTER} from '../src/data/sessionFive';
 import {abilityGreenlightIssues} from '../src/lib/rules/integration/abilityGreenlight';
 import {ownedNaturalMagicStrike} from '../src/lib/rules/integration/publishedNaturalMagic';
