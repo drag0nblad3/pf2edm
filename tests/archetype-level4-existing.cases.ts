@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import type { CharacterSheet } from '../src/types/pf2e';
+import type { CharacterSheet, SkillKey } from '../src/types/pf2e';
 import type { CharacterBuilderDraft } from '../src/lib/pf2eBuilderData';
 import { acquireAdvancementFeat, advancementFeatSlots } from '../src/lib/advancementFeatChoices';
 import { advancementParameterKind, advancementParameterOptions, applyAdvancementParameter } from '../src/lib/advancementFeatParameters';
@@ -60,7 +60,7 @@ function grantGated(pc: CharacterSheet, featName: string, slotLabel: string, ext
 }
 
 export function runArchetypeLevelFourExistingCases(build: BuildFn): void {
-  const allSkills = [
+  const allSkills: SkillKey[] = [
     'arcana', 'crafting', 'occultism', 'religion', 'nature', 'stealth', 'survival',
     'athletics', 'intimidation', 'deception', 'diplomacy', 'medicine', 'society',
   ];
@@ -116,12 +116,15 @@ export function runArchetypeLevelFourExistingCases(build: BuildFn): void {
         potency: 0,
         striking: 0,
         damageDie: 1,
-        damageDiceCount: 1,
+        damageDice: 1,
         damageBonus: 0,
         damageType: 'piercing',
         traits: ['Agile', 'Nonlethal'],
         isRanged: true,
-        rangeFt: 20,
+        rangeIncrementFt: 20,
+        reachFt: 5,
+        reload: 0,
+        propertyRunes: [],
       },
     ],
   };
@@ -213,7 +216,7 @@ export function runArchetypeLevelFourExistingCases(build: BuildFn): void {
   assert.ok(whOpts?.options.includes('Wolf'));
   const whRes4 = grantGated(toLevel4(whL2), 'Demon-Hunting Companion', 'Free Archetype 4', 'Wolf');
   const dhAnimal = whRes4.companions?.find((c) => c.kind === 'animal_companion' && c.subtype === 'Wolf');
-  assert.ok(dhAnimal?.specialAbilities.includes('Scent (imprecise) 30 ft (fiends only)'));
+  assert.ok(dhAnimal?.specialAbilities?.includes('Scent (imprecise) 30 ft (fiends only)'));
 
   // 11. Soul Warden Dedication -> Psychopomp Familiar (upgrades existing familiar)
   const swBase = grantGated(wizL2, 'Soul Warden Dedication', 'Free Archetype 2');
@@ -228,7 +231,7 @@ export function runArchetypeLevelFourExistingCases(build: BuildFn): void {
   const swRes4 = acquireCommon(swWithFam, 'Psychopomp Familiar', 'free-archetype', 'Soul Sight');
   assert.ok(swRes4.ok, JSON.stringify(swRes4));
   const fam = swRes4.character.companions?.find((c) => c.kind === 'familiar');
-  assert.ok(fam?.specialAbilities.includes('Speech'));
-  assert.ok(fam?.specialAbilities.includes('Psychopomp'));
-  assert.ok(fam?.specialAbilities.some((a) => a.startsWith('Soul Sight:')));
+  assert.ok(fam?.specialAbilities?.includes('Speech'));
+  assert.ok(fam?.specialAbilities?.includes('Psychopomp'));
+  assert.ok(fam?.specialAbilities?.some((a) => a.startsWith('Soul Sight:')));
 }

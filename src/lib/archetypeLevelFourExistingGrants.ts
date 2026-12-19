@@ -50,7 +50,11 @@ const GRANTED_ACTION_NOTES: Readonly<Record<string, { actions: 1 | 2 | 3 | 'reac
   'Invoke Infernal Flames': { actions: 'free', summary: 'Trigger: Critically hit with Fiendish Arms while doomed. Deal an extra die of fire damage.' },
 };
 
-function ownsRootRecord(feats: readonly ImportedFeat[], level: number, rootId: string, minLevel = 2): ImportedFeat | undefined {
+/** Owned feat rows: full sheet feats, or combatant FeatOwner rows (which carry
+ * the sheet's slot at runtime, though FeatOwner's type leaves it optional). */
+type RootFeat = Pick<ImportedFeat, 'publishedFeatSourceId' | 'level'> & Partial<Pick<ImportedFeat, 'category' | 'slot'>>;
+
+function ownsRootRecord<T extends RootFeat>(feats: readonly T[], level: number, rootId: string, minLevel = 2): T | undefined {
   const matches = feats.filter((f) => f.publishedFeatSourceId === rootId && f.category === 'Archetype' && !!f.slot);
   if (matches.length !== 1) return;
   const row = matches[0];
@@ -174,7 +178,7 @@ const DIRECT_IDS = new Set<string>([
 ]);
 
 export function reviewedExistingLevelFourDirect(feat: CompendiumFeat): boolean {
-  return !isDniCompendiumFeat(feat) && feat.l === 4 && DIRECT_IDS.has(feat.sourceId);
+  return !isDniCompendiumFeat(feat) && feat.l === 4 && !!feat.sourceId && DIRECT_IDS.has(feat.sourceId);
 }
 
 export function applyExistingLevelFourDirectGrant(before: CharacterSheet, after: CharacterSheet, feat: CompendiumFeat): CharacterSheet | undefined {
@@ -325,7 +329,7 @@ export function applyExistingLevelFourChoice(before: CharacterSheet, pc: Charact
         {
           ...animal,
           id,
-          specialAbilities: [...animal.specialAbilities, 'Scent (imprecise) 30 ft (fiends only)'],
+          specialAbilities: [...(animal.specialAbilities ?? []), 'Scent (imprecise) 30 ft (fiends only)'],
         },
       ],
     };
@@ -339,7 +343,7 @@ export function applyExistingLevelFourChoice(before: CharacterSheet, pc: Charact
     const abilityText = record.extra === 'Soul Sight'
       ? 'Soul Sight: Lifesense (imprecise) 30 ft'
       : 'Spirit Touch: Touch incorporeal creatures & Ghost Touch spell delivery';
-    const updatedAbilities = [...new Set([...familiar.specialAbilities, 'Speech', 'Monitor', 'Psychopomp', abilityText])];
+    const updatedAbilities = [...new Set([...(familiar.specialAbilities ?? []), 'Speech', 'Monitor', 'Psychopomp', abilityText])];
     return {
       ...pc,
       companions: (pc.companions ?? []).map((c) => c.id === familiar.id ? { ...c, specialAbilities: updatedAbilities } : c),
@@ -352,7 +356,7 @@ export function applyExistingLevelFourChoice(before: CharacterSheet, pc: Charact
 export function existingLevelFourDefenseElements(owner: FeatOwner): RuleElement[] {
   if (!owner.id || owner.side !== 'pc' || !Number.isSafeInteger(owner.level) || owner.level! < 4 || owner.level! > 20) return [];
   const level = owner.level!;
-  const feats = owner.feats ?? [];
+  const feats: readonly RootFeat[] = owner.feats ?? [];
   const out: RuleElement[] = [];
 
   const norgorberRoot = ownsRootRecord(feats, level, IDS.starstoneDed, 2);
