@@ -262,6 +262,9 @@ console.log('Published enemy ephemeral Off-Guard: fear, opening and bleeding sha
 
 import {dispatchCombatAction,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
 import {radialFollowupRequest,reviewedRadialFollowupWeapon,chooseRadialFollowup} from '../src/lib/rules/integration/radialStrikeFollowup';
+import {resumeCombatAction} from '../src/lib/rules/integration/basicCombatActions';
+import {pendingCombatPrompt,combatPromptDecision} from '../src/lib/rules/integration/combatPrompt';
+import {classifyImportedFeat as classifyBrake} from '../src/lib/pf2eCompendium';
 import {footprintWidth} from '../src/lib/rules/combat/gridGeometry';
 {
  const placed=instantiateCreature({compendiumId:'pathfinder-monster-core:1AZoRkLec47xrTqY',id:'waterfall-followup',spawnX:1,spawnY:1});
@@ -286,8 +289,25 @@ import {footprintWidth} from '../src/lib/rules/combat/gridGeometry';
   assert.equal(after.attacksThisTurn,owner.attacksThisTurn);
   assert.equal(after.lastStrikeHit,undefined);
  }
+ // Blade Brake: the fighter's player is asked before the push; no auto-spend.
+ const brake={...classifyBrake('Blade Brake','Class',2),slot:'Level 2 Class'};
+ // The hit itself is the earlier fixture; the fighter then has a reaction and the feat.
+ const hitF={snapshot:{...hit.snapshot,state:hit.snapshot.state.map(c=>c.id===t.id?{...c,className:'Fighter',level:2,reactionAvailable:true,feats:[brake]}:c)}};
+ const req=radialFollowupRequest('wave-brake',a.id,t.id,'away');
+ const offered=dispatchCombatAction(hitF.snapshot,req,hitF.snapshot.revision,g,{next:()=>0.5});
+ const prompt=pendingCombatPrompt(offered.snapshot)!;
+ assert.ok(prompt,JSON.stringify(offered.route));
+ assert.deepEqual([prompt.reactorId,prompt.choices.map(c=>c.actionId)],[t.id,['reaction:blade-brake']]);
+ const used=resumeCombatAction(JSON.parse(JSON.stringify(offered.snapshot)),combatPromptDecision(prompt,prompt.choices[0].id),offered.snapshot.revision,g,{next:()=>{throw Error('no reroll');}}).snapshot;
+ assert.equal(used.receipts.at(-1)?.status,'completed');
+ const anchored=used.state.find(c=>c.id===t.id)!;
+ assert.deepEqual([anchored.x,anchored.reactionAvailable],[t.x,false]);
+ const declined=resumeCombatAction(offered.snapshot,combatPromptDecision(prompt,null),offered.snapshot.revision,g,{next:()=>0.5}).snapshot;
+ const pushed=declined.state.find(c=>c.id===t.id)!;
+ assert.ok(pushed.x>t.x&&pushed.reactionAvailable);
 }
 console.log('Living Waterfall Wave -> shared native Push/Pull, displacement and no MAP passed');
+console.log('Blade Brake: asked before an enemy push; accept anchors, decline is pushed.');
 
 import './rules-atomic-strike.dragon-maneuvers.cases';
 

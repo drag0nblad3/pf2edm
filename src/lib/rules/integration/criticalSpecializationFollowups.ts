@@ -72,6 +72,30 @@ function attempt(state:readonly Combatant[],change:StateChange,targetId:string){
  if(!a||!w||typeof d.instanceId!=='string'||!spell&&!a.weaponAttemptsThisTurn?.some(h=>h.id===d.instanceId+':strike.attempt'&&h.weaponId===w.id&&h.targetId===targetId&&h.outcome==='criticalSuccess'))throw Error('Invalid critical specialization receipt');
  return {a,w};
 }
+/** Shared Strike-rider push (critical specialization, Brutish Shove, Aggressive
+ * Block): radial forced movement plus temporary terrain contacts on the path. */
+export function strikePush(state:readonly Combatant[],actorId:string,targetId:string,p:NonNullable<CriticalFollowup['push']>,g:StrikeGeometry,roll:DieRoller){
+ return push(state,actorId,targetId,p,g,roll);
+}
+/** Roll a push and keep its terrain evidence for the receipt. */
+export function rollStrikePush(state:readonly Combatant[],actorId:string,targetId:string,p:NonNullable<CriticalFollowup['push']>,g:StrikeGeometry,random:RandomSource){
+ const dice:{sides:number;value:number}[]=[],roll=dieRollerFromRandom(random);
+ const result=push(state,actorId,targetId,p,g,sides=>{const value=checkedDie(roll,sides);dice.push({sides,value});return value;});
+ return {...result,...(result.hits.length?{terrain:json({path:result.path,dice,hits:result.hits})}:{})};
+}
+/** Replay a recorded push against its terrain evidence. */
+export function replayStrikePush(state:readonly Combatant[],actorId:string,targetId:string,p:NonNullable<CriticalFollowup['push']>,g:StrikeGeometry,evidence:unknown){
+ if(evidence!==undefined&&(!isRecord(evidence)||!Array.isArray(evidence.dice)))throw Error('Invalid push terrain evidence');
+ const dice=isRecord(evidence)&&Array.isArray(evidence.dice)?evidence.dice:[];
+ let index=0;
+ const result=push(state,actorId,targetId,p,g,sides=>{
+  const die=dice[index++];
+  if(!isRecord(die)||die.sides!==sides||typeof die.value!=='number')throw Error('Invalid push terrain die');
+  return checkedDie(()=>Number(die.value),sides);
+ });
+ if(index!==dice.length||(result.hits.length>0)!==(evidence!==undefined)||evidence!==undefined&&!equalJson(json({path:result.path,dice,hits:result.hits}),json(evidence)))throw Error('Push terrain receipt mismatch');
+ return result;
+}
 function push(state:readonly Combatant[],actorId:string,targetId:string,p:NonNullable<CriticalFollowup['push']>,g:StrikeGeometry,roll:DieRoller){
  const result=settleRadialForcedMovement(state,actorId,targetId,{direction:'away',feet:p.feet},g.encounter,g.tileMap,{...(p.vector?{vector:p.vector}:{}),hazardsDisabled:false});
  const path=result.path??[];
@@ -88,16 +112,7 @@ export function applyCriticalFollowupChange(state:readonly Combatant[],change:St
   const {a,w}=attempt(state,change,change.entityId),spec=getCritSpecDescription(w.group);
   const vector=Array.isArray(d.vector)?[Number(d.vector[0]),Number(d.vector[1])] as const:undefined;
   if(!spec.pushFt||typeof d.feet!=='number'||d.feet>spec.pushFt||vector&&w.group!=='polearm')throw Error('Invalid critical push receipt');
-  const evidence=d.terrain;
-  if(evidence!==undefined&&(!isRecord(evidence)||!Array.isArray(evidence.dice)))throw Error('Invalid critical push terrain evidence');
-  const dice=isRecord(evidence)&&Array.isArray(evidence.dice)?evidence.dice:[];
-  let index=0;
-  const result=push(state,a.id,change.entityId,{feet:d.feet,...(vector?{vector}:{})},g,sides=>{
-   const die=dice[index++];
-   if(!isRecord(die)||die.sides!==sides||typeof die.value!=='number')throw Error('Invalid critical push terrain die');
-   return checkedDie(()=>Number(die.value),sides);
-  });
-  if(index!==dice.length||(result.hits.length>0)!==(evidence!==undefined)||evidence!==undefined&&!equalJson(json({path:result.path,dice,hits:result.hits}),evidence))throw Error('Critical push terrain receipt mismatch');
+  const result=replayStrikePush(state,a.id,change.entityId,{feet:d.feet,...(vector?{vector}:{})},g,d.terrain);
   const t=result.state.find(c=>c.id===change.entityId);
   if(result.distanceFt!==d.distanceFt||t?.x!==d.x||t?.y!==d.y)throw Error('Critical push receipt mismatch');
   return result.state;

@@ -25,13 +25,16 @@ export const MONK_FIRST_LEVEL_FEATS = [
   'Gorilla Stance', 'Reflective Ripple Stance', 'Flood Stance', 'Rain of Embers Stance', 'Rushing Goat Stance', 'Twisting Petal Stance', 'Stoked Flame Stance',
 ] as const;
 
-export type MonkStanceName = 'Mountain Stance' | 'Tiger Stance' | 'Crane Stance' | 'Dragon Stance' | 'Wolf Stance' | 'Cobra Stance' | 'Stoked Flame Stance' | 'Gorilla Stance' | 'Reflective Ripple Stance' | 'Flood Stance' | 'Stumbling Stance' | 'Rain of Embers Stance' | 'Rushing Goat Stance' | 'Twisting Petal Stance' | 'Jellyfish Stance';
+export type MonkStanceName = 'Mountain Stance' | 'Tiger Stance' | 'Crane Stance' | 'Dragon Stance' | 'Wolf Stance' | 'Cobra Stance' | 'Stoked Flame Stance' | 'Gorilla Stance' | 'Reflective Ripple Stance' | 'Flood Stance' | 'Stumbling Stance' | 'Rain of Embers Stance' | 'Rushing Goat Stance' | 'Twisting Petal Stance' | 'Jellyfish Stance' | 'Shooting Stars Stance';
 export type ClassStanceName = MonkStanceName | 'Arcane Cascade';
 
 export interface MonkStanceDefinition {
   /** feats:<id> in the pinned archive. */
   sourceId: string;
-  attack: { name: string; die: 4 | 6 | 8 | 10; damageType: 'bludgeoning' | 'slashing' | 'piercing' | 'fire'; traits: string[] };
+  /** Absent for stances that grant no attack (Shooting Stars Stance). */
+  attack?: { name: string; die: 4 | 6 | 8 | 10; damageType: 'bludgeoning' | 'slashing' | 'piercing' | 'fire'; traits: string[] };
+  /** Shooting Stars Stance: shuriken count as unarmed for monk feats and abilities. */
+  shurikenAsUnarmed?: boolean;
   /** "The only Strikes you can make are ..." */
   exclusiveAttack?: boolean;
   /** Mountain Stance: +4 item bonus to AC with a Dex cap of +0. */
@@ -120,6 +123,10 @@ export const MONK_STANCES: Record<MonkStanceName, MonkStanceDefinition> = {
     attack: { name: 'Cobra Fang', die: 4, damageType: 'piercing', traits: ['Agile', 'Deadly d10', 'Finesse', 'Unarmed', 'Venomous'] },
     exclusiveAttack: true, fortitudeCircumstance: 1, poisonResistanceHalfLevel: true,
   },
+  'Shooting Stars Stance': {
+    sourceId: 'feats:6cQSPqXoAO6oJl0i',
+    shurikenAsUnarmed: true,
+  },
 };
 
 export const CLASS_STANCES: readonly ClassStanceName[] = [...Object.keys(MONK_STANCES) as MonkStanceName[], 'Arcane Cascade'];
@@ -136,22 +143,24 @@ export function isClassStance(name: string): name is ClassStanceName {
  * removes the lethal-attack penalty, so monks strike lethally by default. */
 export function monkStanceAttack(stance: MonkStanceName, unarmed: WeaponAttack, mods: { str: number; dex: number }): WeaponAttack {
   const def = MONK_STANCES[stance];
-  const finesse = def.attack.traits.includes('Finesse');
+  if (!def.attack) throw Error(stance+' grants no attack');
+  const attack = def.attack;
+  const finesse = attack.traits.includes('Finesse');
   const unarmedFinesse = unarmed.traits.some(t => t.toLowerCase() === 'finesse');
   const usedAttr = unarmedFinesse ? Math.max(mods.str, mods.dex) : mods.str;
   const stanceAttr = finesse ? Math.max(mods.str, mods.dex) : mods.str;
   return {
     ...unarmed,
     id: `stance-${stance.toLowerCase().replace(/[^a-z]+/g, '-')}`,
-    name: unarmed.name.replace(/Unarmed Strike|Fist/i, def.attack.name),
+    name: unarmed.name.replace(/Unarmed Strike|Fist/i, attack.name),
     attackBonus: unarmed.attackBonus - usedAttr + stanceAttr,
     attackAttribute: finesse && mods.dex > mods.str ? 'dex' : 'str',
-    damageDie: def.attack.die,
-    damageType: def.attack.damageType,
+    damageDie: attack.die,
+    damageType: attack.damageType,
     group: 'brawling',
-    traits: def.attack.traits.filter(t => t !== 'Nonlethal'),
+    traits: attack.traits.filter(t => t !== 'Nonlethal'),
     requiresStance: stance,
-    ...(def.attack.traits.includes('Reach')?{reachFt:(unarmed.reachFt??5)+5}:{}),
+    ...(attack.traits.includes('Reach')?{reachFt:(unarmed.reachFt??5)+5}:{}),
     ...(def.critPersistentBleed ? { critPersistentDamage: { formula: def.critPersistentBleed, type: 'bleed' } } : {}),
   };
 }
@@ -304,13 +313,19 @@ export function stancePoisonResistance(actor: HasStance & Pick<Combatant, 'level
 }
 
 /** Strikes allowed while in a stance; returns a reason when the Strike is barred. */
+/** Shooting Stars Stance (PC2 monk L2): shuriken can be used with monk feats
+ * and abilities that normally require unarmed attacks. */
+export function shurikenCountsAsUnarmed(actor: HasStance, weapon: Pick<WeaponAttack,'name'>&Partial<Pick<WeaponAttack,'equipmentSourceId'>>): boolean {
+  const stance = activeClassStance(actor);
+  return !!stance && isMonkStance(stance) && MONK_STANCES[stance].shurikenAsUnarmed === true && /\bshuriken\b/i.test(weapon.name);
+}
 export function stanceStrikeProblem(actor: HasStance & Partial<Pick<Combatant, 'weapons'>>, weapon: WeaponAttack): string | undefined {
   const stance = activeClassStance(actor);
   if (weapon.requiresStance && weapon.requiresStance !== stance) return `${weapon.name} requires ${weapon.requiresStance}.`;
   // Imported characters without a recorded stance attack keep their own attacks.
   const hasStanceAttack = !!actor.weapons?.some(w => w.requiresStance === stance);
   if (stance && hasStanceAttack && isMonkStance(stance) && MONK_STANCES[stance].exclusiveAttack && weapon.requiresStance !== stance)
-    return `In ${stance} the only Strikes you can make are ${MONK_STANCES[stance].attack.name.toLowerCase()} attacks.`;
+    return `In ${stance} the only Strikes you can make are ${MONK_STANCES[stance].attack?.name.toLowerCase()} attacks.`;
   return undefined;
 }
 

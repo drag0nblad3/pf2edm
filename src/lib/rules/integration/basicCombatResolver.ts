@@ -1,3 +1,4 @@
+import { createPartingShotHandler } from './partingShot';
 import {createBattlefieldObjectStrikeHandler} from './battlefieldObjectStrike';
 import {createInnateSelfSizeHandler} from './reviewedInnateSizeSpell';
 import {clearDebrisReady,createClearDebrisHandler} from './clearDebris';
@@ -21,6 +22,7 @@ import {createMaskTransformHandler} from './maskFamiliarAction';
 import {createUtilityHandler,utilityEligible,EXTRA_VIAL} from './minionCommand';
 import {REFILL_RESERVOIR,reservoirRefillIssue} from './strikeAffliction';
 import {recoveryHandler,RECOVERY_CHECK,USE_INTERVAL} from './recoveryActions';
+import {mutagenEndHandler} from './revivifyingMutagen';
 import {createConsecutiveStrideHandler} from './consecutiveStrideActivity';
 import {finalSurgeBinding} from './ownedDoseActivity';
 import {basicCombatContext} from './basicCombatContext';
@@ -69,9 +71,13 @@ import {createSustainTerrainHandler,applyTerrainSustain,TERRAIN_SUSTAIN_CHANGE} 
 import { GOBLIN_SONG, SCAMPER, createSkillDefenseHandler, createScamperHandler } from './ancestryActions';
 import {createFanFeintHandler} from './fanDancerFeint';
 import {createScoutsChargeHandler} from './scoutsCharge';
+import {createUnderhandedAssaultHandler} from './underhandedAssault';
 import { SUDDEN_CHARGE, createSuddenChargeHandler } from './suddenCharge';
 import { RUNNING_RELOAD, createRunningReloadHandler } from './runningReload';
 import { QUICK_DRAW, createQuickDrawHandler } from './quickDraw';
+import { RESTRICTED_FOCUS_GRANT, createRestrictedFocusHandler, applyRestrictedFocusGrant } from './desperatePrayer';
+import { EVEN_THE_ODDS_CHANGE, createEvenTheOddsHandler, applyEvenTheOdds } from './evenTheOdds';
+import { BESPELL_STRIKES_CHANGE, createBespellStrikesHandler, applyBespellStrikes } from './bespellStrikes';
 import { RELOADING_STRIKE,createReloadingStrikeHandler } from './reloadingStrike';
 import {THRALL_EFFECT,createNativeThrallHandler,applyNativeThrallChange} from './thrallCommands';
 import {SHIFT_IMMANENCE,NO_SCAR,MOMENT_UNENDING,CAPTIVATING_CHARM,CRASH_AGAINST_ME,exemplarSparkIssue,createExemplarSparkHandler} from './exemplarSpark';
@@ -100,12 +106,16 @@ import { DOCKHAND_DRAW_BOTTLE, bottleDrawIssue } from './dockhandBottle';
 import { DOCKHAND_SWIG,DOCKHAND_SWIG_LOOSE,ownsSwig,dockhandSwigIssue } from './dockhandSwig';
 import {wornDailyActionIds,wornDailyHealingEligible} from './wornDailyActivations';
 import {createManipulateSequenceHandler} from './manipulateSequence';
+import {PERSON_OF_INTEREST,personOfInterestReady} from './personOfInterest';
+import {MEDDLING_FUTURES_CHANGE,applyMeddlingFutures,createMeddlingFuturesHandler} from './meddlingFutures';
+import {APPLY_POISON,APPLY_POISON_CHANGE,applyPoisonChange,applyPoisonIssue,createApplyPoisonHandler} from './injuryPoison';
 import { WISP_FEED, wispFeedIssue, createWispGoDarkHandler } from './wispAbilities';
 import { WISP_DARK } from './wispVisibility';
 import { pairedActivityIds, pairedActionId, createPairedActivityHandler } from './pairedActivities';
 import { COMBAT_RULESET_VERSION } from './encounterCheckpoint';
 import {createRangedStrikeStart} from './rangedStrikeTrigger';
 import { createStrikeWindows } from './strikeWindows';
+import {retreatStepChoice} from './swashbucklerFinishers';
 import {
   STRIKE,
   EXACTING_STRIKE,
@@ -137,7 +147,7 @@ import type { StateChange } from '../core/contracts';
 import { EffectRegistry } from '../core/effectRegistry';
 import { contributeActionTraits } from '../traits/coreContributions';
 import { combatActionRestrictions } from './combatConditionProjection';
-import { DEVOTED_GUARDIAN, devotedGuardianReady, STEP, STRIDE, LEAP, FLY, SWIM, movementActionIds, movementMode, registry } from './basicCombatRegistry';
+import { DEVOTED_GUARDIAN, devotedGuardianReady, ANOINT_ALLY, anointAllyReady, STEP, STRIDE, SNEAK, LEAP, FLY, SWIM, movementActionIds, movementMode, registry } from './basicCombatRegistry';
 import { createAbilitySpendHandler } from './abilityResources';
 import {createConditionTransitionHandler} from './conditionTransitions';
 import {createWeaponReadyHandler} from './weaponReadiness';
@@ -162,6 +172,11 @@ export function createResolver(geometry?:GroundGeometry){
    geometry?.strike,
    id=>registry.action(id)
  )
+  :c.type===RESTRICTED_FOCUS_GRANT?applyRestrictedFocusGrant(s,c)
+  :c.type===EVEN_THE_ODDS_CHANGE?applyEvenTheOdds(s,c)
+  :c.type===BESPELL_STRIKES_CHANGE?applyBespellStrikes(s,c)
+  :c.type===APPLY_POISON_CHANGE?applyPoisonChange(s,c,geometry?.strike?.turnOwnerId)
+  :c.type===MEDDLING_FUTURES_CHANGE?applyMeddlingFutures(s,c,geometry?.strike?.turnOwnerId)
   :c.type===TERRAIN_SUSTAIN_CHANGE?applyTerrainSustain(s,c,geometry)
   :c.type===UNSTABLE_EFFECT?applyUnstableChange(s,c,geometry?.strike)
   :c.type===composedClass.sharedRoll.contract.handler.type?composedClass.sharedRoll.mutate([...s],c)
@@ -180,6 +195,11 @@ localEffects.register(createBurrowHandler(geometry));
 localEffects.register(mountHandler(geometry?.strike));
 localEffects.register(createMaskTransformHandler(geometry?.strike));
 localEffects.register(createFocusGrantHandler(geometry?.strike?.turnOwnerId));
+localEffects.register(createRestrictedFocusHandler(geometry?.strike?.turnOwnerId));
+localEffects.register(createEvenTheOddsHandler(geometry?.strike?.turnOwnerId));
+localEffects.register(createBespellStrikesHandler(geometry?.strike?.turnOwnerId));
+localEffects.register(createApplyPoisonHandler(geometry?.strike?.turnOwnerId));
+localEffects.register(createMeddlingFuturesHandler(geometry?.strike?.turnOwnerId));
 localEffects.register(createMinionCommandHandler(geometry?.strike?.turnOwnerId));
 localEffects.register(createSpiritCompanionHandler(geometry?.strike?.turnOwnerId));
 localEffects.register(createEntreatHandler(geometry?.strike));
@@ -205,6 +225,7 @@ localEffects.register(createManipulateSequenceHandler(geometry,mutate,id=>regist
  if(i.action.definition.id===RECOVER_CONDITION_INTERACT)return conditionInteractEligible(state,i,g);
  if(i.action.definition.id===BATTLE_MEDICINE)return nativeBattleMedicineEligible(state,i,g);
  if(combatRepairIds.includes(i.action.definition.id))return combatRepairEligible(state,i.action.context.actorId,i.action.context.targetIds[0],i.action.definition.id,i.action.context.facts['repair.assured']===true,g);
+ if(i.action.definition.id===APPLY_POISON)return !applyPoisonIssue(actor,i.action.context.facts['poison.itemId'],i.action.context.facts['poison.weaponId'],g?.turnOwnerId);
  const id=i.action.definition.id,groundId=i.action.context.facts['looseConsumable.id'];
  return (id===DOCKHAND_SWIG||id===DOCKHAND_SWIG_LOOSE&&typeof groundId==='string')&&!!actor&&!!g&&!dockhandSwigIssue(actor,state,{encounterId:g.encounter.id,round:g.round},g.tileMap,geometry,id===DOCKHAND_SWIG_LOOSE?groundId as string:undefined);
 }));
@@ -214,6 +235,7 @@ localEffects.register(createConditionTreatmentHandler(geometry));
 localEffects.register(createFirstAidHandler(geometry));
  localEffects.register(recoveryHandler(USE_INTERVAL,geometry?.strike));
  localEffects.register(recoveryHandler(RECOVERY_CHECK,geometry?.strike));
+ localEffects.register(mutagenEndHandler(geometry?.strike));
 localEffects.register(createPoisonTreatmentHandler(geometry));
 localEffects.register(createResuscitateHandler(geometry));
 localEffects.register(createPenaltyRecoveryHandler(geometry));
@@ -245,6 +267,14 @@ localEffects.register(createConditionTransitionHandler(id=>registry.action(id),(
    return g?.turnOwnerId===actorId&&guardianTauntReady(actor,target,g.tileMap)?[]:[{code:'taunt-unavailable',ruleId:actionId,message:'Owned Taunt and enemy within 30 feet required'}];
   }
   if(actionId===ANIMAL_SHIELD){const g=geometry?.strike;return g&&targetId&&animalShieldRecipient(state,actorId,targetId,g)?[]:[{code:'animal-shield-unavailable',ruleId:actionId,message:'Adjacent Large or larger animal ally required'}];}
+  if(actionId===PERSON_OF_INTEREST){
+   const g=geometry?.strike,target=targetId?actorFor(state,targetId):undefined;
+   return g?.turnOwnerId===actorId&&personOfInterestReady(state,actor,target,g.tileMap)?[]:[{code:'condition-target-unavailable',ruleId:actionId,message:'Owned Person of Interest, a creature you can see outside your investigation, and no other mark'}];
+  }
+  if(actionId===ANOINT_ALLY){
+   const g=geometry?.strike,target=targetId?actorFor(state,targetId):undefined;
+   return g?.turnOwnerId===actorId&&anointAllyReady(actor,target)?[]:[{code:'condition-target-unavailable',ruleId:actionId,message:'Owned Anoint Ally and an adjacent ally required'}];
+  }
   if(actionId===DEVOTED_GUARDIAN||actionId===ACTIVATE_DEFENSES){
    const g=geometry?.strike,target=targetId&&actorFor(state,targetId);
    const valid=!!g&&!!actor&&g.turnOwnerId===actorId&&!!target&&
@@ -335,7 +365,10 @@ localEffects.register({
      weaponId:String(a.facts['strike.weaponId']),
      ...(typeof a.facts['strike.nonlethal']==='boolean'?{nonlethal:a.facts['strike.nonlethal']}:{}) ,
      ...(typeof a.facts['strike.damageTypeChoice']==='string'?{damageTypeChoice:a.facts['strike.damageTypeChoice']}:{}),
-     ...(a.facts['strike.criticalChoice']!==undefined?{criticalChoice:a.facts['strike.criticalChoice']}:{})
+     ...(a.facts['strike.criticalChoice']!==undefined?{criticalChoice:a.facts['strike.criticalChoice']}:{}),
+     ...(retreatStepChoice(a.facts['strike.retreatStep'])?{retreatStep:retreatStepChoice(a.facts['strike.retreatStep'])}:{}),
+     ...(a.facts['strike.pressMove']!==undefined?{pressMove:a.facts['strike.pressMove']}:{}),
+     ...(typeof a.facts['strike.sharedAllyId']==='string'?{sharedAllyId:a.facts['strike.sharedAllyId']}:{})
    },random);
  },
  resume:(state,invocation,continuation,decision,random)=>{
@@ -350,11 +383,14 @@ localEffects.register(createStanceEnterHandler(geometry?.strike?.turnOwnerId));
 localEffects.register(movementHandler);
 localEffects.register(createSwimTogetherHandler(geometry,mutate,registry.action('basic:swim')!,createBoardMovementHandler));
 if(geometry?.strike)localEffects.register(createEnemyEscapeActivity(geometry,mutate,movementHandler,registry.action(STRIDE)!));
+localEffects.register(createPartingShotHandler(geometry,mutate,movementHandler,registry.action(STEP)!));
 localEffects.register(createRunningReloadHandler(geometry,mutate,movementHandler,{step:registry.action(STEP)!,stride:registry.action(STRIDE)!}));
 localEffects.register(createSuddenChargeHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!));
 localEffects.register(createSuddenChargeHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!,true));
 localEffects.register(createSuddenChargeHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!,'authored'));
+localEffects.register(createSuddenChargeHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!,'defensive'));
 localEffects.register(createScoutsChargeHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!));
+localEffects.register(createUnderhandedAssaultHandler(geometry,mutate,movementHandler,registry.action(SNEAK)!));
 localEffects.register(createFanFeintHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!));
 localEffects.register(createWingBounceHandler(geometry,mutate,movementHandler,{leap:registry.action(LEAP)!,fly:registry.action(FLY)!}));
 localEffects.register(createConsecutiveStrideHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!,finalSurgeBinding));

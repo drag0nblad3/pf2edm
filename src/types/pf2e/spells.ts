@@ -167,6 +167,8 @@ export interface PreparedSlot {
   font?: boolean;
   /** Extra school curriculum slot, never an ordinary preparation. */
   curriculum?: boolean;
+  /** Font slot holding the other font spell through Versatile Font. */
+  versatileFont?: boolean;
 }
 
 export interface SpellcasterProfile {
@@ -233,7 +235,8 @@ export interface DailyResources {
   reportedCreatureIds?:string[];
   actionReadyAt?: Record<string,number>;
   /** Active authored investigation topics persist; dismissed topics unlock at daily preparation. */
-  investigationCases?: {active:string[];dismissedToday:string[]};
+  /** solidLead: Solid Lead's designated topic (kept through daily preparations); solidLeadDesignated: used today. */
+  investigationCases?: {active:string[];dismissedToday:string[];solidLead?:string;solidLeadDesignated?:boolean};
   quickStudyLore?: string;
   /** One daily Rivethun bond; target identity is never inferred from its name. */
   rivethunSpiritBond?: {ownerId:string;kind:'creature'|'terrain';targetId:string;day:number;boundAtSeconds:number};
@@ -241,10 +244,14 @@ export interface DailyResources {
   classFeatureDailyUses?: string[];
   /** One currently unspent Focus Point from Consume Thrall; only grave spells can spend it. */
   graveFocusRestricted?: true;
+  /** One Focus Point only spells with this trait can spend (e.g. Desperate Prayer: devotion spells). */
+  restrictedFocus?: {spellTrait:string;sourceId:string;expiresAtTurnEnd:true};
   /** The exact innovation item requiring ten minutes of retuning. */
   unstableInnovationItemId?:string;
   /** One actual melee weapon chosen for armor innovation Offensive Boost. */
   inventorBoostWeaponId?:string;
+  /** Emblazon Armament: 'weapon:<id>' or 'shield:<name>'; persists across days. */
+  emblazonedItemId?:string;
   /** Skin Hard as Horn attunement selected during daily preparation. */
   exemplarSkinDamageType?: 'bludgeoning'|'piercing'|'slashing';
   /** Exact acquisition-owned persistent pools; never refreshed on encounter entry. */

@@ -23,7 +23,7 @@ import {activeClassStance,stanceAcModifiers,stanceStatusAC} from '../../earlyCla
 import {clockworkDefenseAC} from '../integration/clockworkSoldier';
 import {avowedInsightDefenseModifiers} from '../integration/ancestryRecallRewards';
 import {monsterHunterCandidates} from '../integration/monsterHunter';
-import {duelingParryBonus,twinParryBonus,outwitAgainst,raisedShieldACBonus,shieldTakeCoverAC} from '../../playerRules';
+import {duelingParryBonus,twinParryBonus,extravagantParryBonus,outwitAgainst,raisedShieldACBonus,shieldTakeCoverAC} from '../../playerRules';
 import {checkCreatureLine} from './visibility';
 import {liveCompiledModifiers} from '../integration/liveCompiledEffects';
 import {stackModifiers,type NumericModifierAdjustment,type NumericModifier} from '../resolution/modifiers';
@@ -70,6 +70,7 @@ export function getEffectiveAC(
     ...weaponParryAC(target),
     {source:'Dueling Parry',type:'circumstance',value:duelingParryBonus(target)},
     {source:'Twin Parry',type:'circumstance',value:twinParryBonus(target)},
+    {source:'Extravagant Parry',type:'circumstance',value:extravagantParryBonus(target)},
     ...target.conditions.filter(c=>c.name==='Devoted Guardian'&&conditionWithinSourceReach(target,c,allCombatants)).map(c=>({source:'Devoted Guardian',type:'circumstance' as const,value:c.value===2?2:1})),
     {source:'Calculate Threats',type:'circumstance',value:hasCondition(target,'Calculate Threats')?2:0},
     {source:'Outwit',type:'circumstance',value:!opts?.area&&outwitAgainst(target,attacker?.id)?1:0},

@@ -1,5 +1,6 @@
 import {equipmentUsable} from '../resolution/equipmentDurability';
 import {creatureDistanceFt} from './gridGeometry';
+import {raiseSymbolSaveDegree} from '../integration/raiseSymbol';
 import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
 import {forebearModifiers} from './creatureContextClassFeats';
 import type {Combatant,GridTile,DegreeOfSuccess,WeaponAttack,ProficiencyRank} from '../../../types/pf2e';
@@ -123,6 +124,7 @@ export function classFeatSaveDegree(actor:Combatant,degree:DegreeOfSuccess,trait
  const tags=new Set(traits?.map(norm)??[]);
  if(divineHealthApplies(actor,tags)&&degree==='success')return 'criticalSuccess';
  if(shieldEyesApplies(actor,tags)&&degree==='criticalFailure')return 'failure';
+ if(raiseSymbolSaveDegree(actor,degree,tags))return 'criticalSuccess';
  return degree;
 }
 export function classFeatPersistentRecoveryBonus(actor:Combatant|undefined,damageType:string):number{

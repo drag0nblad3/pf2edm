@@ -1,6 +1,6 @@
 import {chapterEntryCompiledEffects} from '../lib/campaigns/chapterCompiledEffects';
 import {projectPortableExplorationEffects} from '../lib/rules/integration/portableCompiledEffects';
-import {planAuthoredInvestigation} from '../lib/rules/exploration/investigationCases';
+import {planAuthoredInvestigation,investigationReplacementChoices,solidLeadDesignationAvailable} from '../lib/rules/exploration/investigationCases';
 import {explorationInspectionAvailable,spendExplorationInspection} from '../lib/rules/integration/investigatorInspection';
 import {createSessionSpiritActions} from './sessionSpiritActions';
 import {campaignElapsedSeconds} from '../lib/campaigns/campaignElapsedTime';
@@ -604,10 +604,19 @@ function useSessionRunnerController({
   const settleAuthoredLead=(actor:CharacterSheet,context:Pick<ExplorationScene['hotspots'][number],'investigationTopicId'|'opensInvestigation'|'checkAction'>,minutes:number,interrogation=false)=>{
     const now=inspectionNow();
     if(now===undefined)return 0;
-    const plan=planAuthoredInvestigation(actor,context,now,minutes,interrogation);
+    // Both lead slots full: the player decides whether to pursue the new
+    // lead, which current lead ends, and whether it becomes the Solid Lead.
+    const full=investigationReplacementChoices(actor);
+    let choice:{replace?:string;solid?:boolean}|undefined;
+    if(full.length===2&&planAuthoredInvestigation(actor,context,now,minutes,interrogation,{replace:full[0]})){
+      if(!window.confirm(actor.name+': Pursue a Lead on "'+context.investigationTopicId+'"? This ends one of your two current leads.'))return 0;
+      const replace=window.confirm('Stop pursuing "'+full[0]+'"?\nOK ends "'+full[0]+'". Cancel ends "'+full[1]+'".')?full[0]:full[1];
+      choice={replace,solid:solidLeadDesignationAvailable(actor)&&window.confirm('Make "'+replace+'" your solid lead for the day? You can switch back to it with a single action.')};
+    }
+    const plan=planAuthoredInvestigation(actor,context,now,minutes,interrogation,choice);
     if(!plan)return 0;
     setPartyDaily(prev=>({...prev,[actor.id]:{...(prev[actor.id]??actor.daily),investigationCases:plan.daily.investigationCases,actionReadyAt:{...(prev[actor.id]??actor.daily)?.actionReadyAt,[plan.cooldownKey]:plan.readyAt}}}));
-    setRecoveryLog(prev=>[actor.name+' · Pursue a Lead: '+context.investigationTopicId+(plan.replaced?' (replaced '+plan.replaced+')':''),...prev.slice(0,12)]);
+    setRecoveryLog(prev=>[actor.name+' · Pursue a Lead: '+context.investigationTopicId+(plan.replaced?' (replaced '+plan.replaced+(plan.solid?', now the solid lead':'')+')':''),...prev.slice(0,12)]);
     return plan.extraMinutes;
   };
   const advanceExplorationTime=(minutes:number,label:string)=>{

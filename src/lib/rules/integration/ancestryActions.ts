@@ -279,7 +279,7 @@ export function applyAncestryActionChange(state: readonly Combatant[], change: S
     if(!helped||target.id===helped.id||natural!==null&&(typeof natural!=='number'||!Number.isSafeInteger(natural)||natural<1||natural>20))throw Error('Invalid prepared skill Aid evidence');
     const plan=planPreparedAid(state,helped,()=>{if(typeof natural!=='number')throw Error('Missing Aid die');return natural;},skill);
     if(!plan||plan.aider.id!==actor.id||plan.natural!==natural||plan.degree!==d.degree)throw Error('Invalid prepared skill Aid source');
-    const next=settlePreparedAid(state,helped.id,actor.id,skill,{task:{targetId:target.id,action:d.action},degree:plan.degree});
+    const next=settlePreparedAid(state,helped.id,actor.id,skill,{task:{targetId:target.id,action:d.action},degree:plan.degree},plan.bravado?plan.degree:undefined);
     if(!next)throw Error('Prepared skill Aid unavailable');
     return next;
   }

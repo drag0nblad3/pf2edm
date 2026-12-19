@@ -116,9 +116,23 @@ export class RecordedRandom implements RandomSource {
 export interface EncounterStartEvidence {
  readonly algorithm:'mulberry32-v1';
  readonly seed:number;
+ /** Character ids that chose After You when initiative was about to be
+  * rolled (sorted, unique). A start-of-combat choice, so it is replayed
+  * with the seed. */
+ readonly afterYou?:readonly string[];
+ /** Investigators' chosen lead before combat: character id -> authored
+  * enemy index, or -1 for no lead. Replayed with the seed. */
+ readonly leads?:Readonly<Record<string,number>>;
+ /** Initiative-trigger free actions chosen before rolling, as sorted unique
+  * "key:characterId" entries (Swaggering Initiative, Scout's Warning). */
+ readonly initiativeActions?:readonly string[];
 }
 export function validEncounterStartEvidence(value:unknown):value is EncounterStartEvidence{
  if(!value||typeof value!=='object')return false;
  const row=value as Partial<EncounterStartEvidence>;
- return Object.keys(row).length===2&&row.algorithm==='mulberry32-v1'&&typeof row.seed==='number'&&Number.isSafeInteger(row.seed)&&row.seed>=0&&row.seed<=0xffffffff;
+ if(!Object.keys(row).every(k=>['algorithm','seed','afterYou','leads','initiativeActions'].includes(k)))return false;
+ if('afterYou' in row&&!(Array.isArray(row.afterYou)&&row.afterYou.length>0&&row.afterYou.every((id,i,a)=>typeof id==='string'&&id.length>0&&(i===0||a[i-1]<id))))return false;
+ if('initiativeActions' in row&&!(Array.isArray(row.initiativeActions)&&row.initiativeActions.length>0&&row.initiativeActions.every((id,i,a)=>typeof id==='string'&&/^[a-z-]+:.+/.test(id)&&(i===0||a[i-1]<id))))return false;
+ if('leads' in row&&!(row.leads&&typeof row.leads==='object'&&!Array.isArray(row.leads)&&Object.keys(row.leads).length>0&&Object.entries(row.leads).every(([id,idx])=>id.length>0&&Number.isSafeInteger(idx)&&idx>=-1)))return false;
+ return row.algorithm==='mulberry32-v1'&&typeof row.seed==='number'&&Number.isSafeInteger(row.seed)&&row.seed>=0&&row.seed<=0xffffffff;
 }

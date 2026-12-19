@@ -133,6 +133,11 @@ export interface Combatant {
   battleMedicineUsedOn: string[];
   /** Medic Dedication's immunity override was used in this encounter. */
   medicOverrideUsedThisEncounter?: boolean;
+  /** Source ids of abilities with a 10-minute (or longer, non-daily) frequency
+   * already used in this encounter. Encounters are shorter than 10 minutes. */
+  encounterSourceUses?: string[];
+  /** Source ids used under a "once per turn/round" frequency; cleared when this creature's turn starts. */
+  turnSourceUses?: string[];
   /** One-hour immunity by patient combat id, separate from daily immunity. */
   battleMedicineUntilRound?: Record<string, number>;
   sneakAttackDice: number;
@@ -150,6 +155,8 @@ export interface Combatant {
   devisedTargetId?: string;
   devisedThisTurn?: boolean;
   devisedRound?: number;
+  /** Creature you Devised a Stratagem against on your most recent turn (kept after the roll is used; cleared when your next turn starts). */
+  stratagemTargetId?: string;
   stratagemMode?: 'pending'|'attack'|'skill';
   stratagemUseInt?: boolean;
   playerAttributes?: Record<AttributeKey,number>;
@@ -353,6 +360,10 @@ export interface Combatant {
   witchPatronTriggerRound?: number;
   witchPatronUsedRound?: number;
   lastStrikeHit?: {targetId:string;weaponId:string};
+  /** Facts about this creature's most recent action, for "your most recent
+   * action was..." requirements. Set by the action's settlement; cleared when
+   * the next paid action starts and at turn boundaries. */
+  mostRecentAction?: {readonly kind:'spell-cast';readonly spellRank:number;readonly casterIndex:number;readonly cantrip:boolean;readonly grantedSelfBloodMagic:boolean;readonly damageTypes?:readonly string[]};
   innateSlow?: boolean;
   monsterSneakFormula?: string;
   packAttackFormula?: string;

@@ -42,13 +42,18 @@ export function useSessionHazardInteraction(campaignId:string,session:SessionMod
    }catch(error){setHazardMessage(String(error));}
    finally{hazardLock.current=false;setHazardBusy(false);}
   };
+  // Hazard-save reactions are the player's call, asked just before the save.
+  const askHazardReaction=(actorId:string)=>{
+   const pc=party.find(p=>p.id===actorId||'comb-pc-'+p.id===actorId);
+   return window.confirm((pc?.name??'Your cleric')+' is about to roll a save against the hazard. Use Premonition of Avoidance (reaction, +2 circumstance to this save)?');
+  };
   const handleAreaApproach=async(action:AreaApproach)=>{
    if(hazardLock.current||pendingHazard||activePit||frozen||complex||!areaChoices.some(c=>JSON.stringify(c.action)===JSON.stringify(action)))return;
    hazardLock.current=true;flushSync(()=>{setHazardBusy(true);setHazardMessage('');});
    try{
     const progress=loadSessionProgress(campaignId,session);
     if(!progress||!effectsCurrent(progress)||progress.currentNodeId!==currentNode?.id||JSON.stringify(progress.partyHp)!==JSON.stringify(partyHp)||JSON.stringify(progress.partyConditions??{})!==JSON.stringify(partyConditions??{})||JSON.stringify(progress.simpleHazardStates??{})!==JSON.stringify(simpleHazardStates??{})||JSON.stringify(progress.sessionFlags)!==JSON.stringify(sessionFlags))throw Error('Area hazard checkpoint not current');
-    const result=await commitAreaApproach(campaignId,session,progress,party,action,crypto.randomUUID(),{next:Math.random});
+    const result=await commitAreaApproach(campaignId,session,progress,party,action,crypto.randomUUID(),{next:Math.random},askHazardReaction);
     adoptHazard(result.progress);
     setHazardMessage(result.receipt.request.actionId==='hazard:disable'?(result.receipt.events[0]?.data.degree==='success'||result.receipt.events[0]?.data.degree==='criticalSuccess'?'The hazard is disabled.':'Disable attempt failed; the hazard remains armed.'):'The hazard is spent. '+result.receipt.request.targetIds.length+' agent(s) were in the affected area.');
    }catch(error){setHazardMessage(String(error));}
@@ -105,7 +110,7 @@ export function useSessionHazardInteraction(campaignId:string,session:SessionMod
          JSON.stringify(progress.sessionFlags)!==JSON.stringify(sessionFlags)||
          JSON.stringify(progress.partyCasters??{})!==JSON.stringify(autosavePayload.partyCasters??{}))throw Error('Expedition checkpoint not current; try again.');
       const random={next:Math.random};
-      const projector=sideOfficeProjection((damage,hardness)=>window.confirm('Shield Block: incoming physical damage '+damage+', Hardness '+hardness+'. Use the reaction?'));
+      const projector=sideOfficeProjection((damage,hardness)=>window.confirm('Shield Block: incoming physical damage '+damage+', Hardness '+hardness+'. Use the reaction?'),askHazardReaction);
       if(kind==='resume'){
         const result=await resolvePendingCampaignHazard(campaignId,session,progress,party,projector,random);
         adoptHazard(result.progress);setHazardMessage('The hazard is spent.');

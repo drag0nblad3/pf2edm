@@ -112,6 +112,16 @@ export function rangerAnimalCompanionGranted(draft:CharacterBuilderDraft):boolea
  const assigned=auditClassFeatSlots(draft).assigned;
  return draft.selectedFeats.some((name,i)=>assigned.has(i)&&/^animal companion(?: \(ranger\))?$/i.test(name.trim()));
 }
+/** Faithful Steed (champion class feat) grants a young animal companion as a mount. */
+export function championFaithfulSteedGranted(draft:CharacterBuilderDraft):boolean{
+ if(draft.className!=='Champion')return false;
+ const assigned=auditClassFeatSlots(draft).assigned;
+ return draft.selectedFeats.some((name,i)=>assigned.has(i)&&canonicalFeatName(name)==='faithful steed');
+}
+/** A class feat (Ranger Animal Companion, Champion Faithful Steed) grants the animal companion. */
+export function classAnimalCompanionGranted(draft:CharacterBuilderDraft):boolean{
+ return rangerAnimalCompanionGranted(draft)||championFaithfulSteedGranted(draft);
+}
 export function rangerFavoredTerrainGranted(draft:CharacterBuilderDraft):boolean{
  if(draft.className!=='Ranger'||draft.level<2)return false;
  const assigned=auditClassFeatSlots(draft).assigned;

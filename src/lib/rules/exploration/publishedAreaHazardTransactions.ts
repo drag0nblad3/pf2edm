@@ -2,7 +2,7 @@ import type {ActionRequest,RandomSource,RuleEvent,RuleSource,StateChange} from '
 import {commitResolution,findReceipt,validateRevision,type RuleSnapshot} from '../core/transactions';
 import {dieRollerFromRandom} from '../resolution/checks';
 import {reserveSimpleHazardTrigger,restoreSimpleHazardState} from './hazardState';
-import {resolveHazardSaveEffect} from './hazardSaveEffects';
+import {resolveHazardSaveEffect,type HazardArea} from './hazardSaveEffects';
 import type {HazardSettlementState} from './hazardSettlement';
 import type {HazardBoard} from './hazardBoardGeometry';
 import {bindPublishedAreaHazard,publishedAreaEntry,publishedAreaRecipients,type AreaHazardPlacement} from './publishedAreaHazard';
@@ -24,7 +24,7 @@ export function reservePublishedAreaEntry(snapshot:RuleSnapshot<HazardSettlement
 /** Resolve only a previously reserved source-backed entry. One shared
  * damage roll per type, independent saves, native damage/condition grants.
  * Receipt uses board actor IDs, not campaign roster aliases. */
-export function settlePublishedAreaEntry(snapshot:RuleSnapshot<HazardSettlementState>,placement:AreaHazardPlacement,board:HazardBoard,expectedRevision:number,random:RandomSource){
+export function settlePublishedAreaEntry(snapshot:RuleSnapshot<HazardSettlementState>,placement:AreaHazardPlacement,board:HazardBoard,expectedRevision:number,random:RandomSource,chooseReaction?:HazardArea['chooseReaction']){
  const bound=bindPublishedAreaHazard(placement,board),state=restoreSimpleHazardState(placement,snapshot.state.hazard);
  if(!bound||!state||state.phase!=='spent'&&state.phase!=='trigger-pending')return;
  const choices={sourceId:placement.sourceId,triggerCell:placement.triggerCell,effectCell:placement.effectCell,boardId:board.encounter.id};
@@ -42,7 +42,7 @@ export function settlePublishedAreaEntry(snapshot:RuleSnapshot<HazardSettlementS
  const draws:number[]=[];
  // The pending transition records a critical Thievery disable failure.
  // Pass only that actor into the shared immediate hazard defense owner.
- const result=resolveHazardSaveEffect(bound.profile,actors,area,request.id,dieRollerFromRandom({next:()=>{const n=random.next();draws.push(n);return n;}}),state.failedThieveryDisable===true?state.targetId:undefined);
+ const result=resolveHazardSaveEffect(bound.profile,actors,chooseReaction?{...area,chooseReaction}:area,request.id,dieRollerFromRandom({next:()=>{const n=random.next();draws.push(n);return n;}}),state.failedThieveryDisable===true?state.targetId:undefined);
  if(!result)return;
  const base={transactionId:request.id,actorId:request.actorId,actionId:request.actionId};
  const source:RuleSource={id:bound.triggerId,kind:'hazard',name:'Published area hazard',origin:placement.sourceId};

@@ -4,12 +4,13 @@ import {createPrototypeConstruct,selectedConstructChoice,acquiredConstructStage,
 import { applyBuilderCompanionArt } from './builderCompanionArt';
 import { CompanionProfile, ImportedFeat } from '../types/pf2e';
 import { witchPatron } from './rules/integration/witchPatrons';
-import { createAnimalCompanion, acquireNativeEidolon, createFamiliar, hasMatureCompanionFeat, ownsClassFamiliarGrant, projectClassFamiliarProfile } from './pf2eCompanions';
+import { FAITHFUL_STEED_SOURCE, ownsFaithfulSteed, createAnimalCompanion, acquireNativeEidolon, createFamiliar, hasMatureCompanionFeat, ownsClassFamiliarGrant, projectClassFamiliarProfile } from './pf2eCompanions';
 import { druidOrder, druidExploration } from './classFeatSlots';
 import { type DedicationResult } from './archetypeDedications';
 import { BUILDER_CLASSES } from '../data/characterBuilder/classes';
 import type { CharacterBuilderDraft } from './characterBuilderDraft';
 import { rangerAnimalCompanionGranted } from './characterBuilderChoices';
+import { ANIMAL_COMPANION_PRESETS } from './companionPresets';
 
 interface BuilderCompanionInput {
  draft:CharacterBuilderDraft;cls:typeof BUILDER_CLASSES[number];lvl:number;feats:ImportedFeat[];order:ReturnType<typeof druidOrder>;
@@ -32,6 +33,10 @@ export function buildNativeCompanions({draft,cls,lvl,feats,order,exploration,ac,
   }else if(cls.name==='Witch'){
     const familiar=createFamiliar(lvl,ac,draft.companionName||'Pip');
     companions.push({...familiar,specialAbilities:[...(familiar.specialAbilities??[]),...(patron?[patron.familiarAbility]:[])]});
+  }else if(ownsFaithfulSteed(cls.name,lvl,feats)){
+    // The steed is a mount; the player picks one of the mount-capable presets.
+    const subtype=ANIMAL_COMPANION_PRESETS.some(p=>p.isMount&&p.subtype===draft.companionSubtype&&(p.minLevel??1)<=lvl)?draft.companionSubtype:ANIMAL_COMPANION_PRESETS.find(p=>p.isMount)!.subtype;
+    companions.push({...createAnimalCompanion(subtype,lvl,{name:draft.companionName,isMature:matureCompanion,isMount:true}),companionGrantSourceId:FAITHFUL_STEED_SOURCE});
   }else if(rangerCompanion){
     companions.push(createAnimalCompanion(draft.companionSubtype,lvl,{
       name:draft.companionName,

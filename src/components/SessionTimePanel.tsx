@@ -1,5 +1,6 @@
 import {useState} from 'react';
 import {SessionSpiritBondPanel} from './SessionSpiritBondPanel';
+import {SessionInvestigationPanel} from './SessionInvestigationPanel';
 import {Clock, ChevronDown, ChevronRight, Hourglass} from 'lucide-react';
 import type {SessionRunnerViewContext} from './SessionRunner';
 import {formatDuration,FATIGUE_WARNING_MINUTES,FATIGUE_THRESHOLD_MINUTES} from '../lib/restTracking';
@@ -38,6 +39,7 @@ export function SessionTimePanel({context}:{context:SessionRunnerViewContext}){
    </div>}
    {!canWait&&<p className="text-[#9CA3AF]">Time advances through the current scene. Waiting is unavailable here.</p>}
    <SessionSpiritBondPanel context={context}/>
+   <SessionInvestigationPanel context={context}/>
    <div><strong>Recent game time</strong><div className="mt-1 max-h-48 overflow-auto space-y-1">
     {restClock.log.length===0?<p className="text-[#9CA3AF]">No elapsed activities yet.</p>:restClock.log.map((entry,i)=><div key={i} className="flex gap-2 border-b border-white/5 py-1"><span className="shrink-0 text-[#E5B85C] font-mono">{formatDuration(entry.at)}</span><span>{entry.text}</span></div>)}
    </div></div>

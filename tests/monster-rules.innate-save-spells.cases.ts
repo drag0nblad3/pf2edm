@@ -224,6 +224,89 @@ import {WOLF_GULLY_ENCOUNTER} from '../src/data/campaigns/starstone/sessionFourE
  console.log('Actual Cairnlands Warg: Avenging Bite reacts to a missed attack on its ally, preserves MAP and spends one reaction.');
 }
 
+
+// Blood Rising (PC2 sorcerer reaction): an enemy targets the sorcerer with a
+// spell of the bloodline's tradition (the abrikandilu's divine innate Fear).
+// The generated blood magic +1 to saves applies to that save and lasts until
+// the start of the sorcerer's next turn.
+{
+ const {createRecommendedDraft,buildCharacterSheetFromDraft}=await import('../src/lib/pf2eBuilderData');
+ const {pendingCombatPrompt,combatPromptDecision}=await import('../src/lib/rules/integration/combatPrompt');
+ const {liveCompiledModifiers}=await import('../src/lib/rules/integration/liveCompiledEffects');
+ const {publishedEnemySpellTradition}=await import('../src/lib/monsterSpells');
+ assert.equal(publishedEnemySpellTradition(root,'Fear',false,[]),'divine','the casting entry tradition is recorded');
+ const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Sorcerer',1),subclassName:'Angelic (Divine)',selectedFeats:[]});
+ const base=initializeCombatants([sheet],enc,[]).find(c=>c.side==='pc')!;
+ const feat={id:'blood-rising',name:'Blood Rising',level:1,category:'Class'} as unknown as NonNullable<Combatant['feats']>[number];
+ const sorcerer:Combatant={...base,saves:{...base.saves,will:8},id:'rising-sorcerer',x:2,y:1,zFt:0,heroPoints:0,reactionAvailable:true,conditions:[],feats:[...(base.feats??[]),feat]};
+ const run=(accept:boolean,who:Combatant=sorcerer)=>{
+  const initial=initialCombatantSnapshot([actor,who]);
+  const req=reviewedSaveAbilityRequest('rising-'+accept,actor.id,id,{kind:'direct',targetId:who.id});
+  const offered=routePublishedMonsterSave(initial,req,g,{next:()=>0.5});
+  assert.ok(offered.kind==='native',JSON.stringify(offered));
+  if(offered.result.status!=='pending')return {offered:false as const,state:offered.result.snapshot.state};
+  const prompt=pendingCombatPrompt(offered.result.snapshot)!;
+  const rising=prompt.choices.find(c=>c.actionId==='reaction:blood-rising:angelic-self');
+  assert.ok(rising,JSON.stringify(prompt.choices.map(c=>c.actionId)));
+  const done=routePublishedMonsterSave(offered.result.snapshot,req,g,{next:()=>0.5},combatPromptDecision(prompt,accept?rising.id:null));
+  assert.ok(done.kind==='native'&&done.result.status==='completed',JSON.stringify(done.kind==='native'?(done.result as {issues?:unknown}).issues??done.result.status:done).slice(0,800));
+  const check=done.result.snapshot.receipts.at(-1)!.events.find(e=>e.type==='check.degree'&&e.data.subjectId===who.id)!.data;
+  return {offered:true as const,state:done.result.snapshot.state,degree:check.degree as string};
+ };
+ const yes=run(true),no=run(false);
+ assert.ok(yes.offered&&no.offered);
+ assert.deepEqual([yes.degree,no.degree],['success','failure'],'+1 status bonus to the triggering Will save (11 + 8 vs DC 20)');
+ const after=yes.state.find(c=>c.id===sorcerer.id)!;
+ assert.equal(after.reactionAvailable,false);
+ assert.equal(liveCompiledModifiers(after,'reflex')[0]?.value,1,'the blood magic effect lasts');
+ assert.equal(run(true,{...sorcerer,feats:base.feats}).offered,false,'requires the feat');
+ const occult=initializeCombatants([buildCharacterSheetFromDraft({...createRecommendedDraft('Sorcerer',1),subclassName:'Aberrant (Occult)',selectedFeats:[]})],enc,[]).find(c=>c.side==='pc')!;
+ assert.equal(run(true,{...occult,id:'rising-occult',x:2,y:1,zFt:0,heroPoints:0,reactionAvailable:true,conditions:[],feats:[...(occult.feats??[]),feat]}).offered,false,'only spells of the bloodline tradition');
+ console.log('Blood Rising: tradition-matched targeting spell, save bonus and lasting blood magic.');
+}
+
+// Counterspell (Prepared): the abrikandilu casts Fear, which the wizard has
+// prepared; the wizard expends that slot and counteracts the casting.
+{
+ const {createRecommendedDraft,buildCharacterSheetFromDraft}=await import('../src/lib/pf2eBuilderData');
+ const {pendingCombatPrompt,combatPromptDecision}=await import('../src/lib/rules/integration/combatPrompt');
+ const {resolveSpellEntry}=await import('../src/lib/pf2eCompendium');
+ const {COUNTERSPELL_REACTION}=await import('../src/lib/rules/integration/counterspell');
+ const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Wizard',3),selectedFeats:[]});
+ const base=initializeCombatants([sheet],enc,[]).find(c=>c.side==='pc')!;
+ const fear=resolveSpellEntry('Fear',1,'arcane',3,false);
+ const sc=base.spellcasters![0];
+ const caster={...sc,spells:[...sc.spells.filter(s=>s.name!=='Fear'),fear],preparedSlots:{...sc.preparedSlots,2:[{spellName:'Fear',expended:false},...(sc.preparedSlots?.[2]??[]).slice(1)]}};
+ const feat={id:'counterspell',name:'Counterspell (Prepared)',level:1,category:'Class'} as unknown as NonNullable<Combatant['feats']>[number];
+ const wizard:Combatant={...base,id:'counter-wizard',x:2,y:2,zFt:0,heroPoints:0,reactionAvailable:true,conditions:[],spellcasters:[caster,...base.spellcasters!.slice(1)],feats:[...(base.feats??[]),feat]};
+ const run=(accept:boolean,die:number,who:Combatant=wizard)=>{
+  const req=reviewedSaveAbilityRequest('counter-'+accept+die,actor.id,id,{kind:'direct',targetId:target.id});
+  const offered=routePublishedMonsterSave(initialCombatantSnapshot([actor,target,who]),req,g,{next:()=>die});
+  assert.ok(offered.kind==='native',JSON.stringify(offered));
+  if(offered.result.status!=='pending')return {offered:false as const};
+  const prompt=pendingCombatPrompt(offered.result.snapshot)!;
+  const choice=prompt.choices.find(c=>c.actionId===COUNTERSPELL_REACTION);
+  assert.ok(choice,JSON.stringify(prompt.choices.map(c=>c.actionId)));
+  const done=routePublishedMonsterSave(offered.result.snapshot,req,g,{next:()=>die},combatPromptDecision(prompt,accept?choice.id:null));
+  assert.ok(done.kind==='native'&&done.result.status==='completed',JSON.stringify(done.kind==='native'?done.result.status:done));
+  const s=done.result.snapshot.state;
+  return {offered:true as const,wizard:s.find(c=>c.id===wizard.id)!,target:s.find(c=>c.id===target.id)!,caster:s.find(c=>c.id===actor.id)!};
+ };
+ const countered=run(true,0.99);
+ assert.ok(countered.offered);
+ assert.equal(countered.target.conditions.some(c=>c.name==='Frightened'),false,'the countered Fear has no effect');
+ assert.equal(countered.caster.actionsRemaining,1,'the caster still spent the actions');
+ assert.equal(countered.wizard.reactionAvailable,false);
+ assert.equal(countered.wizard.spellcasters![0].preparedSlots![2][0].expended,true,'the prepared Fear is expended');
+ const failed=run(true,0.3);
+ assert.ok(failed.offered&&failed.wizard.spellcasters![0].preparedSlots![2][0].expended&&failed.target.conditions.some(c=>c.name==='Frightened'),'a failed counteract still expends the slot; Fear resolves');
+ const declined=run(false,0.99);
+ assert.ok(declined.offered&&declined.wizard.reactionAvailable&&!declined.wizard.spellcasters![0].preparedSlots![2][0].expended);
+ assert.equal(run(true,0.99,{...wizard,feats:base.feats}).offered,false,'requires the feat');
+ const unprepared={...caster,preparedSlots:Object.fromEntries(Object.entries(caster.preparedSlots).map(([k,v])=>[k,(v??[]).map(x=>x.spellName==='Fear'?{...x,spellName:null}:x)]))};
+ assert.equal(run(true,0.99,{...wizard,spellcasters:[unprepared]}).offered,false,'requires the same spell prepared');
+ console.log('Counterspell (Prepared): expends the matching preparation and counteracts an enemy save spell.');
+}
 import { RAW_CARAVAN_AMBUSH_ENCOUNTER } from '../src/data/campaigns/starstone/sessionFourEncounterPart01';
 import { shieldRequest,strikeRequest } from '../src/lib/rules/integration/basicCombatActions';
 import { canEnemyRaiseShield } from '../src/lib/rules/combat/enemyTurnPlanner';

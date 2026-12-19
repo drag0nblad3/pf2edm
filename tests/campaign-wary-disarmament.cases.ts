@@ -8,7 +8,7 @@ import {campaignHazardArea} from '../src/lib/campaigns/hazardSearch';
 import {initialSimpleHazardState,disableSimpleHazard,reserveSimpleHazardTrigger,restoreSimpleHazardState,type SimpleHazardState} from '../src/lib/rules/exploration/hazardState';
 import {settleReservedHazardStrike,hazardActorPartyId,type HazardSettlementState} from '../src/lib/rules/exploration/hazardSettlement';
 import {settleReservedBasicSaveHazard} from '../src/lib/rules/exploration/hazardBasicSave';
-import {waryDisarmamentModifiers,waryDisarmamentSource} from '../src/lib/rules/exploration/hazardDefenseFeats';
+import {waryDisarmamentModifiers,waryDisarmamentSource,premonitionOfAvoidanceSource} from '../src/lib/rules/exploration/hazardDefenseFeats';
 import type {RuleSnapshot} from '../src/lib/rules/core/transactions';
 import {stackModifiers} from '../src/lib/rules/resolution/modifiers';
 
@@ -84,3 +84,26 @@ assert.equal(save(latchStates.pending,{...actor,feats:[]}).receipt.events.find(e
 assert.ok(protectedSave.snapshot.state.combatants[0].currentHp>unprotectedSave.snapshot.state.combatants[0].currentHp);
 assert.equal('failedThieveryDisable' in protectedSave.snapshot.state.hazard,false);
 assert.deepEqual(settleReservedBasicSaveHazard(protectedSave.snapshot,latch,protectedSave.snapshot.revision,area,{next:()=>{throw Error('replay rolled');}})?.receipt,protectedSave.receipt);
+
+// Premonition of Avoidance: the player is asked just before the hazard save;
+// yes spends the reaction for +2 circumstance, no (or no prompt) changes nothing.
+{
+ const premonition=classifyImportedFeat('Premonition of Avoidance','Class',1);
+ assert.equal(premonition.publishedFeatSourceId,premonitionOfAvoidanceSource);
+ const cleric={...actor,feats:[premonition],reactionAvailable:true};
+ const asked:string[]=[];
+ const run=(recipient:Combatant,answer?:boolean)=>settleReservedBasicSaveHazard(snapshot(latchStates.entry,[recipient]),latch,0,{...area,triggeringActorId:recipient.id,recipients:[{actorId:recipient.id,coverBonus:0}],
+  ...(answer===undefined?{}:{chooseReaction:(id:string,r:string)=>{asked.push(id+':'+r);return answer;}})},random)!;
+ const used=run(cleric,true);
+ assert.deepEqual(asked,[cleric.id+':premonition-of-avoidance']);
+ assert.equal(used.receipt.events.find(e=>e.type==='check.degree')?.data.degree,'success');
+ assert.equal(used.snapshot.state.combatants[0].reactionAvailable,false);
+ assert.equal(used.receipt.changes.find(c=>c.type==='hazard.basic-save.settlement')?.data.reaction,'premonition-of-avoidance');
+ for(const r of [run(cleric,false),run(cleric)]){
+  assert.equal(r.receipt.events.find(e=>e.type==='check.degree')?.data.degree,'failure');
+  assert.equal(r.snapshot.state.combatants[0].reactionAvailable,true);
+ }
+ asked.length=0;
+ assert.equal(run({...cleric,reactionAvailable:false},true).receipt.events.find(e=>e.type==='check.degree')?.data.degree,'failure');
+ assert.deepEqual(asked,[],'not asked without a reaction');
+}

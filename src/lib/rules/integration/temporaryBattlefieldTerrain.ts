@@ -1,4 +1,4 @@
-import type {Combatant,CombatEncounterData,GridTile,SaveKey} from '../../../types/pf2e';
+import type {Combatant,CombatEncounterData,DarknessZone,GridTile,SaveKey} from '../../../types/pf2e';
 import {footprintCells,getTileElevationFt,tileKey,type Footprint} from '../combat/gridGeometry';
 import {bindDurationTemplate,type DurationBindingContext} from '../effects/durationBinding';
 import {advanceDuration,isValidDurationEvent,isValidEffectDuration,type DurationEvent,type EffectDuration} from '../effects/durations';
@@ -22,6 +22,8 @@ export interface TemporaryTerrainPolicy {
  readonly damage?:TerrainDamagePolicy;
  /** Moving onto the surface with a move action (not Step or Crawl) requires Balance (Grease). */
  readonly balance?:TerrainBalancePolicy;
+ /** A cloud (smoke): creatures inside are concealed and everything is concealed to them. */
+ readonly concealment?:true;
  readonly duration:{readonly boundary:'start'|'end';readonly owner:'origin'|'recipient';readonly turn:'next'}|{readonly value:number;readonly unit:'round'};
  /** Sustained cast area: the round value is the spell's cap and the zone also needs Sustain. */
  readonly sustained?:true;
@@ -40,6 +42,7 @@ export interface TemporaryTerrainGrant {
  readonly difficult:boolean;
  readonly damage?:TerrainDamagePolicy;
  readonly balance?:TerrainBalancePolicy;
+ readonly concealment?:true;
  readonly saveDC?:number;
  readonly sourceTraits?:readonly string[];
  readonly duration:TurnDuration;
@@ -77,7 +80,7 @@ export function bindTemporaryTerrain(policy:TemporaryTerrainPolicy,owner:{id:str
  board:Board,tiles:Map<string,GridTile>,cells:readonly {x:number;y:number}[],context:DurationBindingContext):TemporaryTerrainGrant{
  if(!validId(owner.id)||!validId(owner.sourceId)||!validTraits(owner.sourceTraits)||!validId(board.id)||!int(board.gridWidth)||!int(board.gridHeight)||board.gridWidth<1||board.gridHeight<1||
   context.clock.kind!=='combat'||context.clock.encounterId!==board.id||!validId(context.originId)||!['target-space','target-and-adjacent','cast-area'].includes(policy.anchor)||typeof policy.difficult!=='boolean'||
-  !policy.difficult&&!policy.damage&&!policy.balance||!validDamage(policy.damage)||!validBalance(policy.balance)||(needsDC(policy)?!validDC(owner.saveDC):owner.saveDC!==undefined)||
+  !policy.difficult&&!policy.damage&&!policy.balance&&policy.concealment!==true||policy.concealment!==undefined&&policy.concealment!==true||!validDamage(policy.damage)||!validBalance(policy.balance)||(needsDC(policy)?!validDC(owner.saveDC):owner.saveDC!==undefined)||
   !cells.length||cells.length>512||cells.some(c=>!inside(c,board)||tiles.get(tileKey(c.x,c.y))?.terrain==='wall')||
   new Set(cells.map(c=>tileKey(c.x,c.y))).size!==cells.length)throw Error('Invalid temporary terrain authority or geometry');
  if(policy.anchor==='cast-area'&&'owner' in policy.duration&&policy.duration.owner!=='origin')throw Error('Area clock requires origin or separately reviewed recipient');
@@ -91,11 +94,11 @@ export function bindTemporaryTerrain(policy:TemporaryTerrainPolicy,owner:{id:str
  const ground=cells.map(c=>({x:c.x,y:c.y,elevationFt:getTileElevationFt(c.x,c.y,tiles)})).sort((a,b)=>a.y-b.y||a.x-b.x);
  if(ground.some(c=>!Number.isFinite(c.elevationFt)))throw Error('Unknown terrain floor');
  return {id:owner.id,sourceId:owner.sourceId,originId:context.originId,encounterId:board.id,cells:ground,difficult:policy.difficult,
-  ...(policy.damage?{damage:policy.damage}:{}),...(policy.balance?{balance:{...policy.balance}}:{}),...(owner.saveDC!==undefined?{saveDC:owner.saveDC}:{}),...(owner.sourceTraits?.length?{sourceTraits:[...owner.sourceTraits]}:{}),duration,...(sustain?{sustain}:{})};
+  ...(policy.damage?{damage:policy.damage}:{}),...(policy.balance?{balance:{...policy.balance}}:{}),...(policy.concealment?{concealment:true as const}:{}),...(owner.saveDC!==undefined?{saveDC:owner.saveDC}:{}),...(owner.sourceTraits?.length?{sourceTraits:[...owner.sourceTraits]}:{}),duration,...(sustain?{sustain}:{})};
 }
 function validateRoster(grants:readonly TemporaryTerrainGrant[],board:Board){
  if(new Set(grants.map(g=>g.id)).size!==grants.length||grants.some(g=>!validId(g.id)||!validId(g.sourceId)||!validId(g.originId)||g.encounterId!==board.id||
-   !isValidEffectDuration(g.duration)||g.duration.kind!=='turns'||g.duration.remaining>600||typeof g.difficult!=='boolean'||!g.difficult&&!g.damage&&!g.balance||
+   !isValidEffectDuration(g.duration)||g.duration.kind!=='turns'||g.duration.remaining>600||typeof g.difficult!=='boolean'||!g.difficult&&!g.damage&&!g.balance&&g.concealment!==true||g.concealment!==undefined&&g.concealment!==true||
    !validDamage(g.damage)||!validBalance(g.balance)||!validSustain(g)||g.heightFt!==undefined&&(g.sourceId!=='kineticist:scorching-column'||g.heightFt!==30)||g.snow!==undefined&&(g.snow!==true||g.sourceId!=='kineticist:winters-clutch'||!g.difficult||!!g.damage)||!validTraits(g.sourceTraits)||(needsDC(g)?!validDC(g.saveDC):g.saveDC!==undefined)||!g.cells.length||g.cells.length>512||
    g.cells.some(c=>!inside(c,board)||!Number.isFinite(c.elevationFt))||new Set(g.cells.map(c=>tileKey(c.x,c.y))).size!==g.cells.length))
   throw Error('Invalid temporary terrain roster');
@@ -194,6 +197,16 @@ export function renewTerrainSustain(grant:TemporaryTerrainGrant):TemporaryTerrai
  return {...grant,sustain:{remainingEnds:2,spent:true}};
 }
 
+/** Terrain that changes movement (difficult, damaging or Balance surfaces).
+ * Concealment-only clouds leave movement alone, so movement planners that
+ * cannot yet settle terrain contacts need not refuse them. */
+export function hasMovementTerrain(state:readonly Combatant[]){
+ return state.some(c=>c.temporaryTerrain?.some(g=>g.difficult||!!g.damage||!!g.balance));
+}
+/** Concealing clouds as derived visibility zones (never stored with map darkness). */
+export function terrainConcealmentZones(state:readonly Combatant[]):DarknessZone[]{
+ return state.flatMap(c=>(c.temporaryTerrain??[]).filter(g=>g.concealment&&g.cells.length).map(g=>({id:'terrain:'+g.id,x:g.cells[0].x,y:g.cells[0].y,radiusFt:0,level:'dim' as const,concealCells:g.cells.map(cell=>tileKey(cell.x,cell.y))})));
+}
 /** A cast-owned roster lives in the actor snapshot, not a mutable tile map.
  * The zone stays at its original cells as its owner moves or is defeated. */
 export function combatTerrainRoster(state:readonly Combatant[],board:Board):TemporaryTerrainGrant[]{
@@ -248,6 +261,14 @@ export function validateCombatTerrainHistory(state:readonly Combatant[],receipts
     change.entityId!==receipt.request.actorId||change.id!==receipt.request.id+':impulse-terrain'||!isRecord(grant)||grant.id!==JSON.stringify([receipt.request.id,snow?'snow-terrain':column?'column-terrain':'tremor-terrain'])||
     grant.sourceId!==change.source.id||grant.originId!==change.entityId||grant.difficult===column||grant.balance!==undefined||grant.saveDC!==undefined||(!column&&(grant.damage!==undefined||grant.sustain!==undefined||grant.heightFt!==undefined))||column&&(grant.damage?.trigger!=='enter-square'||grant.damage.type!=='fire'||grant.heightFt!==30||grant.sustain?.remainingEnds!==2||!grant.sustain.spent)||snow!==(grant.snow===true)||
     grant.duration.kind!=='turns'||grant.duration.actorId!==grant.originId||grant.duration.boundary!==(column?'end':'start')||grant.duration.remaining!==(column?10:snow?600:1))throw Error('Invalid impulse terrain history');
+   active=[...active,grant];validateRoster(active,board);
+  }else if(change.type==='attack.planned'&&Object.hasOwn(change.data,'terrainGrant')){
+   // Smoke Bomb cloud: a fixed concealment cloud owned by the thrower.
+   const grant=change.data.terrainGrant as unknown as TemporaryTerrainGrant;
+   if(receipt.status!=='completed'||!['basic:throw-bomb','feats:xbg1scOIT7RI9Fij'].includes(receipt.request.actionId)||change.source.id!==receipt.request.actionId||
+    change.entityId!==receipt.request.actorId||change.id!==receipt.request.id+':attack'||!isRecord(grant)||grant.id!==JSON.stringify([receipt.request.id,'smoke-cloud'])||
+    grant.sourceId!=='feats:ODnXQHvFoK7tIVpu'||grant.originId!==change.entityId||grant.concealment!==true||grant.difficult||grant.damage!==undefined||grant.balance!==undefined||grant.saveDC!==undefined||
+    grant.sustain!==undefined||grant.heightFt!==undefined||grant.snow!==undefined||grant.sourceTraits!==undefined||grant.duration.kind!=='turns'||grant.duration.actorId!==grant.originId||grant.duration.remaining!==10)throw Error('Invalid smoke cloud history');
    active=[...active,grant];validateRoster(active,board);
   }else if(Object.hasOwn(change.data,'terrainGrant')){
    const d=change.data,grant=d.terrainGrant as unknown as TemporaryTerrainGrant,choice=receipt.request.choices?.thrall;

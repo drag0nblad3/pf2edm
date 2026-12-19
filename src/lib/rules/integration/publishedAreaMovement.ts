@@ -1,3 +1,4 @@
+import type {HazardArea} from '../exploration/hazardSaveEffects';
 import type {RandomSource} from '../core/contracts';
 import {findReceipt,type RuleSnapshot} from '../core/transactions';
 import {buildTileMap,tileKey,footprintsOverlap} from '../combat/gridGeometry';
@@ -15,7 +16,7 @@ export interface AreaMovementRequest {transactionId:string;actorId:string;x:numb
  * full phased board integration, not a second movement/damage implementation.
  * The owner commits only the returned whole envelope (including both receipts).
  * It must never publish the intermediate movement-only or reservation state. */
-export function moveThroughPublishedAreaHazard(snapshot:RuleSnapshot<HazardSettlementState>,placement:AreaHazardPlacement,board:HazardBoard,expectedRevision:number,turnOwnerId:string,move:AreaMovementRequest,random:RandomSource){
+export function moveThroughPublishedAreaHazard(snapshot:RuleSnapshot<HazardSettlementState>,placement:AreaHazardPlacement,board:HazardBoard,expectedRevision:number,turnOwnerId:string,move:AreaMovementRequest,random:RandomSource,chooseReaction?:HazardArea['chooseReaction']){
  const state=restoreSimpleHazardState(placement,snapshot.state.hazard),bound=bindPublishedAreaHazard(placement,board),actors=snapshot.state.combatants;
  if(!state||!bound||state.phase==='trigger-pending'||state.phase==='cooldown'||snapshot.pending||!move.transactionId||move.transactionId.length>240||
     move.actorId!==turnOwnerId||!['step','stride','crawl'].includes(move.mode)||!Number.isSafeInteger(move.x)||!Number.isSafeInteger(move.y)||
@@ -52,7 +53,7 @@ export function moveThroughPublishedAreaHazard(snapshot:RuleSnapshot<HazardSettl
  if(!crosses)return {snapshot:movedSnapshot,receipt,triggered:false,replayed:false as const};
  const reserved=reservePublishedAreaEntry(movedSnapshot,placement,board,movedSnapshot.revision,{actorId:actor.id,from,transactionId:move.transactionId+':hazard',stepAuthorized:true});
  if(!reserved)return;
- const settlement=settlePublishedAreaEntry(reserved,placement,board,reserved.revision,random);
+ const settlement=settlePublishedAreaEntry(reserved,placement,board,reserved.revision,random,chooseReaction);
  if(!settlement)return;
  return {...settlement,triggered:true,replayed:false as const};
 }
