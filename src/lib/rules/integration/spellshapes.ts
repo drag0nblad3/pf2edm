@@ -13,17 +13,24 @@ import {refreshScopedEffect,isValidScopedEffect} from '../effects/sourceScopedEf
  * shape action and the cast are one native transaction, so "if your next
  * action is to Cast a Spell" holds by construction: the shape's action is
  * debited first, then the shaped spell is cast. */
-export const SPELLSHAPE_KINDS=['reach','widen','conceal','nonlethal','energy-ablation','melodious'] as const;
+export const SPELLSHAPE_KINDS=['reach','widen','conceal','nonlethal','energy-ablation','melodious','elemental-defense','vampiric-spell'] as const;
 export type SpellshapeKind=typeof SPELLSHAPE_KINDS[number];
 export const SPELLSHAPE_DEBIT='spell.spellshape-debit';
-const names:Record<SpellshapeKind,SpellshapeFeatName>={reach:'Reach Spell',widen:'Widen Spell',conceal:'Conceal Spell',nonlethal:'Nonlethal Spell','energy-ablation':'Energy Ablation',melodious:'Melodious Spell'};
+export const VAMPIRIC_SPELL_TEMP_HP='spell.vampiric-temp-hp';
+const names:Record<SpellshapeKind,SpellshapeFeatName>={reach:'Reach Spell',widen:'Widen Spell',conceal:'Conceal Spell',nonlethal:'Nonlethal Spell','energy-ablation':'Energy Ablation',melodious:'Melodious Spell','elemental-defense':'Elemental Defense','vampiric-spell':'Vampiric Spell'};
 /** Energy Ablation's energy types (Player Core). */
 export const ABLATION_ENERGY=['acid','cold','electricity','fire','force','sonic','vitality','void'] as const;
 export type AblationEnergy=typeof ABLATION_ENERGY[number];
+/** Elemental Defense's element traits (Pathfinder Impossible Magic). */
+export const ELEMENT_TRAITS=['air','earth','fire','metal','water','wood'] as const;
+export type ElementTrait=typeof ELEMENT_TRAITS[number];
 /** A request's spellshape: the kind, plus Energy Ablation's chosen resistance
  * ("energy-ablation:fire"); bare "energy-ablation" picks the spell's own energy. */
 export type SpellshapeChoice=SpellshapeKind|`energy-ablation:${AblationEnergy}`;
 const spellEnergies=(spell:SpellEntry)=>[...new Set([spell.damageType,...(spell.damageComponents??[]).map(c=>c.type)].filter((t):t is string=>!!t).map(t=>t.toLowerCase()))].filter((t):t is AblationEnergy=>(ABLATION_ENERGY as readonly string[]).includes(t));
+export function spellElementTraits(spell:SpellEntry):ElementTrait[]{
+ return [...new Set((spell.traits??[]).map(t=>t.trim().toLowerCase()))].filter((t):t is ElementTrait=>(ELEMENT_TRAITS as readonly string[]).includes(t));
+}
 export function ablationEnergy(choice:unknown,spell:SpellEntry):AblationEnergy|undefined{
  if(choice==='energy-ablation')return spellEnergies(spell)[0];
  if(typeof choice!=='string'||!choice.startsWith('energy-ablation:'))return;
@@ -51,6 +58,10 @@ const traitSet=(spell:SpellEntry)=>new Set((spell.traits??[]).map(t=>t.trim().to
 export function shapeSpell(spell:SpellEntry,kind:SpellshapeKind,cost:number):SpellEntry|undefined{
  // Energy Ablation leaves the spell unchanged; it needs energy damage.
  if(kind==='energy-ablation')return spellEnergies(spell).length?spell:undefined;
+ // Elemental Defense leaves the spell unchanged; it needs at least one element trait.
+ if(kind==='elemental-defense')return spellElementTraits(spell).length?spell:undefined;
+ // Vampiric Spell leaves the spell unchanged; it needs a spell that deals damage.
+ if(kind==='vampiric-spell')return hasDamage(spell)?spell:undefined;
  if(kind==='reach'){
   const range=spellshapeRange(spell,cost,true);
   return range>spellshapeRange(spell,cost,false)?{...spell,rangeFt:range}:undefined;
@@ -77,14 +88,25 @@ export function spellshapeIssue(state:readonly Combatant[],caster:Combatant,kind
  if(!planCombatActionDebit(state,caster.id,1))return 'No action left for '+names[kind];
 }
 export const ENERGY_ABLATION_SOURCE='energy-ablation';
-/** The shape's action; Energy Ablation also grants its resistance now
- * ("regardless of whether or not your spell dealt damage"), equal to the
- * spell's rank until the end of the caster's next turn. */
+export const ELEMENTAL_DEFENSE_SOURCE='elemental-defense';
+/** The shape's action; Energy Ablation and Elemental Defense also grant their
+ * scoped resistances immediately until the applicable turn boundary. */
 export function payForSpellshape(state:readonly Combatant[],actorId:string,choice?:unknown,spell?:SpellEntry,rank?:number):Combatant[]{
  const debit=planCombatActionDebit(state,actorId,1);
  if(!debit)throw Error('Invalid spellshape debit');
  const paid=applyCombatActionDebit(state,debit);
- if(spellshapeKind(choice)!=='energy-ablation')return paid;
+ const kind=spellshapeKind(choice);
+ if(kind==='elemental-defense'){
+  const elements=spell?spellElementTraits(spell):[];
+  if(!elements.length||!Number.isSafeInteger(rank)||rank!<1)throw Error('Invalid Elemental Defense receipt');
+  const value=rank!*2;
+  return paid.map(a=>a.id!==actorId?a:{...a,sourceScopedEffects:refreshScopedEffect(
+   (a.sourceScopedEffects??[]).filter(e=>e.sourceId!==ELEMENTAL_DEFENSE_SOURCE),
+   {ownerId:a.id,targetId:a.id,sourceId:ELEMENTAL_DEFENSE_SOURCE,option:elements.join(',')+':'+value},
+   {kind:'turns',actorId:a.id,boundary:'start',remaining:1},
+  )});
+ }
+ if(kind!=='energy-ablation')return paid;
  const energy=spell&&ablationEnergy(choice,spell);
  if(!energy||!Number.isSafeInteger(rank)||rank!<1)throw Error('Invalid Energy Ablation receipt');
  return paid.map(a=>a.id!==actorId?a:{...a,sourceScopedEffects:refreshScopedEffect((a.sourceScopedEffects??[]).filter(e=>e.sourceId!==ENERGY_ABLATION_SOURCE),
@@ -98,9 +120,21 @@ export function energyAblationResistances(actor:Combatant):{type:string;value:nu
   return (ABLATION_ENERGY as readonly string[]).includes(type)&&Number(value)>0?[{type,value:Number(value)}]:[];
  });
 }
+/** Elemental Defense's current trait resistances (air/earth/fire/metal/water/wood) on its owner. */
+export function elementalDefenseResistances(actor:Combatant):{type:string;value:number}[]{
+ return (actor.sourceScopedEffects??[]).flatMap(e=>{
+  if(e.sourceId!==ELEMENTAL_DEFENSE_SOURCE||e.ownerId!==actor.id||e.targetId!==actor.id||!isValidScopedEffect(e))return [];
+  const sep=e.option.lastIndexOf(':');
+  if(sep<=0)return [];
+  const types=e.option.slice(0,sep).split(',').filter((t):t is ElementTrait=>(ELEMENT_TRAITS as readonly string[]).includes(t));
+  const value=Number(e.option.slice(sep+1));
+  return value>0?types.map(type=>({type,value})):[];
+ });
+}
 /** A bound primitive spell program as the shape changes it: range (Reach),
  * area (Widen) or the cast's traits (Conceal's subtle, Nonlethal). */
 export function shapePrimitiveProfile<P extends {rangeFt:number;row:{rangeFt:number;traits:readonly string[]};area?:{type:string;value:number}|undefined}>(profile:P,shaped:SpellEntry,kind:SpellshapeKind):P{
+ if(kind==='energy-ablation'||kind==='elemental-defense'||kind==='vampiric-spell')return profile;
  if(kind==='reach')return {...profile,rangeFt:shaped.rangeFt,row:{...profile.row,rangeFt:shaped.rangeFt}};
  if(kind==='widen'){
   if(!profile.area)return profile;

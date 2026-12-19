@@ -47,7 +47,9 @@ import {bloodMagicChoice,bloodMoveIssue,settleBloodMagicModifier} from './sorcer
 
 import {costs,actionId,isAreaRequest,targetPlan,selectionFor,gustingActionId,gustingChoiceFor,shapedActionId,spellshapeFor} from './atomicSpellSaveRequest';
 import {effectiveSpellRank as castRank} from './spellChecks';
-import {shapeSpell,spellshapeIssue,payForSpellshape,spellshapeSource,SPELLSHAPE_DEBIT,spellshapeKind,type SpellshapeChoice} from './spellshapes';
+import {shapeSpell,spellshapeIssue,payForSpellshape,spellshapeSource,SPELLSHAPE_DEBIT,VAMPIRIC_SPELL_TEMP_HP,spellshapeKind,type SpellshapeChoice} from './spellshapes';
+import {channelersStanceActiveSpellDamageBonus} from './classFeatsL4NonCoreCasters';
+import {grantCombatTemporaryHp} from './combatTemporaryHp';
 const source:RuleSource={id:'spell:direct-save',kind:'spell',name:'Cast a Spell (direct save pilot)'};
 const registry=new RuleRegistry();
 for(const cost of costs)for(const area of [false,true])registry.registerAction({id:actionId(cost,area),source,automation:'automated',traits:{},
@@ -180,7 +182,7 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
          }
          return {kind:'resolved',check:resolveNativeSaveResponses(recipient,{save,traits:(cast??spell).traits??[],magical:true,spell:true,turnOwnerId:g.turnOwnerId},(subject,natural,extra)=>resolveSpellSave(origin,subject,spell,save,natural,dc,[...(area?[]:armedDefenseModifiers(subject,'targeted-spell')),...(_plan.coverBonus?[{source:'area:cover',type:'circumstance' as const,value:_plan.coverBonus}]:[]),...extra,...commanderBannerFearModifiers(preEffect,subject,save,spell.traits,g),...classFeatSpatialSaveModifiers(preEffect,subject,save,spell.traits,area,(a,b)=>!classFeatAuraLine(a,b,g.tileMap).blocked)],{effectClock}),die,windows,fortuneEnabled)};
        },
-       rollDamage:die=>addSpellStatusDamage(rollSpellDamagePackets(spell,f=>rollFormula(f,die).total,caster),Math.max(sorcerousPotency(caster,plan.castKind,spell.rank),witchConditionValue(caster,'Stoke the Heart'),psycheDamageBonus(caster,spell,plan.castKind,sc)),caster,spell.rank),
+       rollDamage:die=>addSpellStatusDamage(rollSpellDamagePackets(spell,f=>rollFormula(f,die).total,caster),Math.max(sorcerousPotency(caster,plan.castKind,spell.rank),witchConditionValue(caster,'Stoke the Heart'),psycheDamageBonus(caster,spell,plan.castKind,sc),channelersStanceActiveSpellDamageBonus(caster,(cast??spell).traits,spell.rank)),caster,spell.rank),
        settle:(working,recipient,result,base,die)=>{
          const run=()=>settle(applyNativeSaveResponses(working,recipient.id,{save,traits:(cast??spell).traits??[],magical:true,spell:true,turnOwnerId:g.turnOwnerId},saveResponseData(result),fortuneEnabled),cast??spell,caster.id,recipient.id,result.degree,base,g,die,dc,request.id,defensiveEnabled?windows:undefined);
          return windows?windows.record(recipient.id,run):run();
@@ -188,11 +190,13 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
      },roll);
      windows?.finish();
      let bloodDegree:DegreeOfSuccess|undefined;
+     let maxVampiricHp=0;
      for(const entry of batch.entries){
        if(entry.kind!=='resolved')continue;
        const target=actorFor(state,entry.recipient.id)!;
        const {check:result,basePackets:base,recoveryDice,settlement:preview}=entry;
        bloodDegree=result.degree;
+       if(preview.damage>maxVampiricHp)maxVampiricHp=preview.damage;
        changes.push({id:request.id+':'+suffix('outcome',target.id),type:'spell.save-outcome',entityId:target.id,source:actualSource,data:{degree:result.degree,rawDegree:result.rawDegree,dc,saveDelta:result.total-target.saves[save],basePackets:json(base),recoveryDice,...saveResponseData(result),...windows?.receipt(target.id)}});
        events.push(perTarget(target.id,'save','check.degree',{subjectId:target.id,degree:result.degree}));
        if(preview.outcome.packets.length||preview.outcome.persistent.length)events.push({...perTarget(target.id,'damage','damage.after',{amount:preview.damage,hpLost:preview.hpDamage,damageType:spell.damageType??'force',...mitigationEventFields('mitigation' in preview?preview.mitigation:undefined)}),targetIds:[preview.damageRecipientId]});
@@ -202,7 +206,9 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
        }
        for(const [i,condition] of preview.outcome.conditions.entries())events.push(perTarget(target.id,'condition:'+i,'condition.apply',{condition:condition.name,...(condition.value===undefined?{}:{value:condition.value})}));
      }
-     return {changes:[...changes,...bloodChange(bloodDegree)],events,trace};
+     const vampiricTempHp=shape==='vampiric-spell'?Math.floor(maxVampiricHp/2):0;
+     const vampiricChange:StateChange[]=vampiricTempHp>0?[{id:request.id+':vampiric-temp-hp',type:VAMPIRIC_SPELL_TEMP_HP,entityId:request.actorId,source:spellshapeSource('vampiric-spell'),data:{amount:vampiricTempHp}}]:[];
+     return {changes:[...changes,...vampiricChange,...bloodChange(bloodDegree)],events,trace};
    };
  const ports:ResolverPorts<Combatant[]>={
    context:(_state,d,r)=>({actorId:r.actorId,targetIds:r.targetIds,source:d.source,actionId:d.id,traits:spell?{action:spellActionTraits(cast??spell).map(id=>({id}))}:{},options:[],facts:{}}),
@@ -239,6 +245,11 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
      if(change.type==='spell.blood-magic'){
        if(!plan?.ok||!bloodMagic)throw Error('Blood Magic unavailable');
        return settleBloodMagicModifier(state,request.actorId,request.targetIds[0],plan,bloodMagic,{kind:'save',degree:change.data.degree as DegreeOfSuccess|undefined,completed:true},{encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId,applicationId:request.id+':blood-magic'},{encounter:g.encounter,tileMap:g.tileMap,move:request.choices?.bloodMove});
+     }
+     if(change.type===VAMPIRIC_SPELL_TEMP_HP){
+       const amount=Number(change.data.amount);
+       if(change.entityId!==request.actorId||!Number.isSafeInteger(amount)||amount<=0)throw Error('Invalid Vampiric Spell temp HP receipt');
+       return state.map(c=>c.id===request.actorId?grantCombatTemporaryHp(c,amount,'Vampiric Spell',true):c);
      }
      if(change.type==='spell.save-outcome'){
        const result=replaySaveBatchRecipient(state,request,change,{save:spell.saveType!,traits:(cast??spell).traits??[],magical:true,spell:true,turnOwnerId:g.turnOwnerId},g.outcomeWindows===true&&!g.reviewedAuras,g.nowSeconds,(paid,roll,windows)=>
