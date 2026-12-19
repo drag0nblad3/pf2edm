@@ -2,14 +2,15 @@ import {monkDefenseActionIds,monkDefenseIssues} from './monkDefenseActions';
 import {TUNNEL_WALL,tunnelWallAvailable} from './fighterStances';
 import {tranceActions,tranceAvailable} from './spiritTrance';
 import {repelSource} from './armedDefense';
+import {RAISE_SYMBOL,raiseSymbolIssue} from './raiseSymbol';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import type {Combatant} from '../../../types/pf2e';
 import type {RuleIssue} from '../core/contracts';
 import {canStandInFootprint,hasCondition,isShieldBroken} from '../../combatEngine';
-import {duelingParryWeapon,twinParryWeapons} from '../../playerRules';
+import {duelingParryWeapon,twinParryWeapons,extravagantParryWeapons} from '../../playerRules';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {skillFreeActionAvailable} from '../combat/skillActionContributions';
-import {KIP_UP,kipUpSource,RAISE_SHIELD,STAND,source,DUELING_PARRY,parrySource,TWIN_PARRY,twinParrySource,standSource} from './basicCombatRegistry';
+import {KIP_UP,kipUpSource,RAISE_SHIELD,STAND,source,DUELING_PARRY,parrySource,TWIN_PARRY,twinParrySource,EXTRAVAGANT_PARRY,extravagantParrySource,standSource} from './basicCombatRegistry';
 const issue=(code:string,message:string):RuleIssue=>({code,ruleId:RAISE_SHIELD,message,source});
 const actorFor=(state:readonly Combatant[],id:string)=>state.find(c=>c.id===id);
 export function shieldIssues(state: readonly Combatant[], id: string): RuleIssue[] {
@@ -55,6 +56,15 @@ export function twinParryIssues(state:readonly Combatant[],id:string):RuleIssue[
  if(hasCondition(actor,'Twin Parry'))return reject('Already parrying');
  return [];
 }
+export function extravagantParryIssues(state:readonly Combatant[],id:string):RuleIssue[]{
+ const actor=actorFor(state,id);
+ const reject=(message:string):RuleIssue[]=>[{code:'extravagant-parry-unavailable',ruleId:EXTRAVAGANT_PARRY,source:extravagantParrySource,message}];
+ if(!actor||actor.side!=='pc'||!actor.feats?.some(f=>f.name.trim().toLowerCase()==='extravagant parry'&&f.level<=actor.level))return reject('Acquired Extravagant Parry required');
+ if(combatActionRestrictions(actor,{id:EXTRAVAGANT_PARRY,traits:['swashbuckler']}).length||hasCondition(actor,'Confused')||hasCondition(actor,'Fleeing'))return reject('Cannot voluntarily parry');
+ if(!extravagantParryWeapons(actor))return reject('Wield one or more one-handed weapons');
+ if(hasCondition(actor,'Extravagant Parry'))return reject('Already parrying');
+ return [];
+}
 export function conditionTransitionWeapon(actor:Combatant,actionId:string){
  return actionId===DUELING_PARRY?duelingParryWeapon(actor)?.id:undefined;
 }
@@ -78,10 +88,14 @@ export function actionIssues(state:readonly Combatant[],actionId:string,id:strin
       combatActionRestrictions(actor,{id:actionId,traits:['concentrate']}).length)
       return [{code:'repel-unavailable',ruleId:actionId,source:repelSource,message:'Requires an Ostilli Host able to concentrate without an active ward.'}];
   }
+  if(actionId===RAISE_SYMBOL){
+    const message=raiseSymbolIssue(actorFor(state,id));
+    return message?[{code:'raise-symbol-unavailable',ruleId:actionId,message}]:[];
+  }
   if(actionId===KIP_UP){
     const actor=actorFor(state,id);
     if(!actor||actor.side!=='pc'||!skillFreeActionAvailable(actor,actionId))return [{code:'skill-free-action-unavailable',ruleId:actionId,source:kipUpSource,message:'Owned Kip Up and master Acrobatics required'}];
     return standIssues(state,id);
   }
-  return actionId===STAND?standIssues(state,id):actionId===RAISE_SHIELD?shieldIssues(state,id):actionId===DUELING_PARRY?parryIssues(state,id):actionId===TWIN_PARRY?twinParryIssues(state,id):[];
+  return actionId===STAND?standIssues(state,id):actionId===RAISE_SHIELD?shieldIssues(state,id):actionId===DUELING_PARRY?parryIssues(state,id):actionId===TWIN_PARRY?twinParryIssues(state,id):actionId===EXTRAVAGANT_PARRY?extravagantParryIssues(state,id):[];
 }

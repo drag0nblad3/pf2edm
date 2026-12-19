@@ -514,3 +514,20 @@ assert.equal(fleetCombined.landSpeedObservation?.total,(fleetCombined.landSpeedO
 assert.equal(collectStampedFeatSources(fleetCombined.character,fleetCombined.generalApprovals).sources.length,2);
 assert.ok(validateRestrictedSpellCampaign(fleetCombined.state).ok);
 assert.equal(stageCombinedRestrictedRosterMember(campaign,fleetCombinedDraft,pickJournal,a=>a,codeSources.filter(s=>s.documentId!==FLEET_PILOT_SOURCE.documentId)).ok,false);
+// Versatile Font: a Divine Font slot may hold Heal or Harm only with the feat.
+{
+ const pc=buildCharacterSheetFromDraft(createRecommendedDraft('Cleric',2));
+ const sc=pc.spellcasters[0],rank=1;
+ const index=sc.preparedSlots![rank].findIndex(s=>s.font);
+ assert.ok(index>=0&&sc.fontSpell==='heal');
+ const owner={level:2,className:'Cleric',feats:[{id:'vf',name:'Versatile Font',level:2,category:'Class' as const,summary:'',ruleStatus:'resolved' as const,actions:'passive'}]} as unknown as {level:number;className:string;feats:import('../src/types/pf2e').ImportedFeat[]};
+ assert.equal(editPreparedSlot(sc,rank,index,'Harm',{...owner,feats:[]}),sc,'refused without the feat');
+ const swapped=editPreparedSlot(sc,rank,index,'Harm',owner);
+ assert.equal(swapped.preparedSlots![rank][index].spellName,'Harm');
+ assert.equal(editPreparedSlot(sc,rank,index,'Fear',owner),sc,'only Heal or Harm');
+ assert.equal(ensurePreparedSlots(swapped).preparedSlots![rank][index].spellName,'Harm','kept through slot normalization');
+ const actor=(feats:typeof owner.feats)=>({id:pc.id,level:2,className:'Cleric',feats,spellcasters:[swapped]});
+ assert.ok(buildCastOptions(actor(owner.feats)).some(o=>o.preparedPool==='divine-font'&&o.spell.name==='Harm'));
+ assert.ok(!buildCastOptions(actor([])).some(o=>o.preparedPool==='divine-font'&&o.spell.name==='Harm'),'unowned slot is not castable');
+}
+console.log('Versatile Font: Heal or Harm in font slots with the feat only');

@@ -1,10 +1,14 @@
 import {FanDancerFeintControls} from './FanDancerFeintControls';
+import {meddlingFuturesRequest} from '../lib/rules/integration/meddlingFutures';
 import {WingBounceControls} from './WingBounceControls';
 import {investigationCheckModifier} from '../lib/rules/integration/investigatorLead';
 import {EXTRACT_ELEMENT,ownsExtractElement,canExtractElement} from '../lib/rules/integration/kineticistExtractElement';
 import {DualThrowerControls} from './DualThrowerControls';
 import {BeastChargeControls} from './BeastChargeControls';
+import {DefensiveAdvanceControls} from './DefensiveAdvanceControls';
+import {PartingShotControls} from './PartingShotControls';
 import {ScoutsChargeControls} from './ScoutsChargeControls';
+import {UnderhandedAssaultControls} from './UnderhandedAssaultControls';
 import {RevivalControls} from './RevivalControls';
 import {MedicVisitControls} from './MedicVisitControls';
 import {ExemplarSparkActions} from './ExemplarSparkActions';
@@ -33,7 +37,10 @@ export function CombatBoardFeatTab({context}: {context:TacticalBoardViewContext}
                             <RevivalControls key={'revival:'+activeCombatant.id} context={context}/>
                             <ExemplarSparkActions context={context}/>
                             <BeastChargeControls key={'beast:'+activeCombatant.id+':'+(selectedTarget?.id??'')} context={context}/>
+                            <DefensiveAdvanceControls key={'defensive-advance:'+activeCombatant.id} context={context}/>
+                            <PartingShotControls key={'parting-shot:'+activeCombatant.id} context={context}/>
                             <ScoutsChargeControls key={activeCombatant.id+':'+(selectedTarget?.id??'')} context={context}/>
+                            <UnderhandedAssaultControls key={'ua:'+activeCombatant.id+':'+(selectedTarget?.id??'')} context={context}/>
                             <FanDancerFeintControls key={'fan-feint:'+activeCombatant.id+':'+(selectedTarget?.id??'')} context={context}/>
                             <WingBounceControls key={'wing-bounce:'+activeCombatant.id+':'+(selectedTarget?.id??'')} context={context}/>
                             <DualThrowerControls context={context}/>
@@ -59,6 +66,7 @@ export function CombatBoardFeatTab({context}: {context:TacticalBoardViewContext}
                               onImproviseAdmixture={handleImproviseAdmixture}
                               onNudgeTheScales={handleNudgeTheScales}
                               onWhispersOfWeakness={handleWhispersOfWeakness}
+                              onMeddlingFutures={()=>dispatchBoardTransaction(meddlingFuturesRequest('board:meddling-futures:'+(++pilotSequence.current),activeCombatant.id),boardStrikeGeometry())}
                             />
                             <ArchetypeItemCounters
                               daily={activeCombatant.daily}

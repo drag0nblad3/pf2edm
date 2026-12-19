@@ -14,7 +14,7 @@ type PresentationState=ReturnType<typeof useTacticalBoardPresentationState>;
  * Pending legacy callbacks have no serializable decision: retain last save. */
 export function useTacticalCheckpointPersistence(encounter:CombatEncounterData,checkpointKey:string|undefined,checkpointBlocked:boolean,turnOwner:Combatant|undefined,s:EncounterState,p:PresentationState,auras:ReviewedAuraAuthority){
  const {checkpointIdentity,startEvidence,trustedAncestries,trustedMonsterRoots,trustedWornAcquisitions,trustedWornSkills,trustedEidolonWeapons,trustedEidolonArmor,initialRestrictedAuthority,trustedDiehard,trustedCarried,combatantSnapshot,pilotOwnerRef,pilotSequence,presentedPilotReceipts,restoreRegeneration,setCheckpointWarning}=s;
- const {round,lightSources,storedLightSources,darknessZones,logs,consumablesUsedByPc,adjudicationNotes,battleOutcome,completedObjectiveIds,objectiveProgress,pendingReaction,pendingHeroReroll}=p;
+ const {round,lightSources,storedLightSources,storedDarknessZones:darknessZones,logs,consumablesUsedByPc,adjudicationNotes,battleOutcome,completedObjectiveIds,objectiveProgress,pendingReaction,pendingHeroReroll}=p;
   useEffect(()=>{
     if(!checkpointKey||checkpointBlocked||!turnOwner||pendingReaction||pendingHeroReroll)return;
     const value:EncounterCheckpoint={version:1,identity:checkpointIdentity,snapshot:combatantSnapshot,startEvidence,...(restoreRegeneration?{nativeRegeneration:true as const}:{}),

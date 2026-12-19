@@ -1,4 +1,5 @@
 import {aquaticPredatorDamage} from './publishedDamagePassives';
+import {emblazonedWeaponDamage} from './emblazonArmament';
 import {propertyRunePersistent} from './propertyRuneRiders';
 import {rushingGoatDamage,type PreviousMovementEvidence} from './previousActionEvidence';
 import {volatileSparkSpellDefense} from './magusVolatileSpark';
@@ -69,7 +70,7 @@ export interface StrikeDamageOptions {
  furiousFinish?:boolean;
  baseDamageAdjustment?:number; extraDice?:number; gorillaPound?:boolean; statusDamageBonus?:number; unitedAssault?:boolean; mapOverride?:number; bonusPrecisionDice?:number; weaponHistoryTurnId?:string;
  firearmSpellstrike?:boolean;
- extraSpellDamage?:{formula:string;type:string;persistent?:DamageComponent};
+ extraSpellDamage?:{formula:string;type:string;persistent?:DamageComponent;label?:string};
  /** Actual action-local lethality; default is the weapon's published trait. */
  nonlethal?:boolean;
 }
@@ -138,6 +139,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
       {source:'damage:status-bonus',type:'status',value:dmgStatusBonus},
        ...(options?.statusDamageBonus?[{source:'activity:damage-status-bonus',type:'status' as const,value:options.statusDamageBonus}]:[]),
       {source:'Gravity Weapon',type:'status',value:gravityWeaponDamage(attacker,weapon,round)},
+      {source:'feats:7RFjTTzznsdPcaYB',type:'status',value:emblazonedWeaponDamage(attacker,weapon)},
       {source:'feat:Burn It! (alchemical fire)',type:'status',value:burnItAlchemicalFireBonus(attacker,weapon,weapon.sourceItemLevel)},
       {source:'damage:status-penalty',type:'status',value:-dmgStatusPen},
       {source:'feat:furious-finish',type:'circumstance',value:options?.furiousFinish?furiousFinishBonus(attacker):0},
@@ -339,7 +341,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
       const alternative=options.firearmSpellstrike?volatileSparkSpellDefense(attacker,target,weapon,options.tileMap):undefined;
       extraPackets.push({amount:spellExtra,type:options.extraSpellDamage.type,...(alternative?{defenseAlternative:alternative}:{})});
       if(isCrit&&options.extraSpellDamage.persistent)persistentOnHit.push({...options.extraSpellDamage.persistent,formula:sereneSpellDamageFormula(attacker.conditions,options.extraSpellDamage.persistent.formula)});
-      runeNotes.push(`+${spellExtra} ${options.extraSpellDamage.type} (Spellstrike)`);
+      runeNotes.push(`+${spellExtra} ${options.extraSpellDamage.type} (${options.extraSpellDamage.label??'Spellstrike'})`);
     }
 
     const rolledDiceCount = Math.max(1, baseDiceCount * immediateMultiplier + critExtraDiceCount);

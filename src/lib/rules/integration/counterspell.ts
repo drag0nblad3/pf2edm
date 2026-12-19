@@ -1,0 +1,60 @@
+import type {Combatant,SpellEntry} from '../../../types/pf2e';
+import type {Json} from '../core/contracts';
+import {buildCastOptions} from '../spellcasting/castOptions';
+import {planCastResources} from './spellCastResources';
+import {combatReactionEligible,spendCombatReaction} from './combatReactionDebit';
+import {combatConditionCandidates} from './combatConditionModifiers';
+import {stackModifiers} from '../resolution/modifiers';
+import {checkedDie,evaluateCheckDegree,type DieRoller} from '../resolution/checks';
+import {counteract} from '../effects/counteract';
+import {acquiredClassFeat} from '../../playerClassFeatOwnership';
+import {getTargetVisibilityState} from '../combat/visibility';
+import type {StrikeGeometry} from './atomicStrike';
+
+/** Counterspell (Prepared), Player Core witch/wizard 1 (feats:EpBG4CFMNSZQx7vI).
+ * Trigger: a foe Casts a Spell you have prepared and you can see its
+ * manifestations. Expend that preparation (lose the slot as if you cast it),
+ * then counteract the triggering spell with your spell attack modifier. */
+export const COUNTERSPELL='feats:EpBG4CFMNSZQx7vI';
+export const COUNTERSPELL_REACTION='reaction:counterspell';
+export const COUNTERSPELL_CHANGE='spell.counterspell';
+export const COUNTERSPELL_SOURCE={kind:'feat' as const,id:COUNTERSPELL,name:'Counterspell (Prepared)'};
+const norm=(s:string)=>s.trim().toLowerCase();
+const owns=(a:Combatant)=>['wizard','witch'].some(c=>acquiredClassFeat(a,c,'counterspell (prepared)',1)||acquiredClassFeat(a,c,'counterspell',1));
+
+export interface CounterspellOption {reactorId:string;optionKey:string;rank:number}
+/** The highest free prepared slot of the same spell; cantrips and bonded recall are not slots. */
+function preparedOption(a:Combatant,spell:Pick<SpellEntry,'name'>){
+ const options=buildCastOptions(a).filter(o=>o.kind==='prepared'&&o.usable&&!o.bondedRecall&&norm(o.spell.name)===norm(spell.name));
+ const ranked=options.flatMap(o=>o.ranks.filter(r=>r.free>0).map(r=>({optionKey:o.key,rank:r.rank})));
+ return ranked.sort((x,y)=>y.rank-x.rank)[0];
+}
+/** Reactors who could counter this casting, in board order. */
+export function counterspellOptions(state:readonly Combatant[],casterId:string,spell:Pick<SpellEntry,'name'>,g:Pick<StrikeGeometry,'encounter'|'tileMap'|'lightSources'|'darknessZones'>):CounterspellOption[]{
+ const caster=state.find(c=>c.id===casterId);
+ if(!caster)return [];
+ return state.flatMap(a=>{
+  if(a.id===casterId||a.side==='enemy'===(caster.side==='enemy')||a.defeated||a.masterCombatantId||!owns(a)||!combatReactionEligible(a))return [];
+  if(getTargetVisibilityState(a,caster,g.encounter,g.tileMap,g.lightSources,g.darknessZones).state==='hidden')return [];
+  const slot=preparedOption(a,spell);
+  return slot?[{reactorId:a.id,...slot}]:[];
+ });
+}
+export interface CounterspellOutcome {reactorId:string;optionKey:string;rank:number;natural:number;total:number;degree:string;counteracted:boolean}
+/** Expend the slot, pay the reaction and roll the counteract check. */
+export function settleCounterspell(state:readonly Combatant[],option:CounterspellOption,spell:Pick<SpellEntry,'name'|'rank'>,dc:number,roll:DieRoller):{state:Combatant[];outcome:CounterspellOutcome}{
+ const a=state.find(c=>c.id===option.reactorId);
+ if(!a||!owns(a))throw Error('Counterspell reactor unavailable');
+ const slot=preparedOption(a,spell);
+ if(!slot||slot.optionKey!==option.optionKey||slot.rank!==option.rank)throw Error('Counterspell preparation changed');
+ const plan=planCastResources(a,{actorId:a.id,optionKey:option.optionKey,rank:option.rank});
+ if(!plan.ok||!plan.resources.spellcasters)throw Error('Counterspell slot unavailable');
+ const sc=plan.resources.spellcasters[plan.option.casterIndex];
+ if(!sc||!Number.isSafeInteger(sc.attackBonus)||!Number.isSafeInteger(dc)||!Number.isSafeInteger(spell.rank))throw Error('Counterspell statistic unavailable');
+ const modifier=sc.attackBonus+stackModifiers(combatConditionCandidates(a,'attack-spell',sc.ability).filter(m=>m.source!=='baned')).total;
+ const natural=checkedDie(roll,20),total=natural+modifier,degree=evaluateCheckDegree(natural,total,dc);
+ const result=counteract(option.rank,{kind:'spell',rank:spell.rank,dc},degree);
+ const paid=spendCombatReaction({...a,spellcasters:plan.resources.spellcasters});
+ return {state:state.map(c=>c.id===a.id?paid:c),outcome:{...option,natural,total,degree,counteracted:result.counteracted}};
+}
+export function counterspellJson(o:CounterspellOutcome):Json{return JSON.parse(JSON.stringify(o));}

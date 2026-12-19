@@ -12,6 +12,7 @@ import {getTargetVisibilityState,checkCreatureLine} from '../combat/visibility';
 import {withinCreatureReach,creatureSizeRank} from '../combat/gridGeometry';
 import {meleeReachFt} from '../combat/sizeEffects';
 import {settleRadialForcedMovement,forcedMovementPermission} from '../combat/legacyBoardMovement';
+import {BLADE_BRAKE,bladeBrakeEligible} from './bladeBrake';
 import {dieRollerFromRandom,evaluateCheckDegree,resolveFlatCheck} from '../resolution/checks';
 
 const revision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
@@ -64,14 +65,14 @@ const degrees=new Set(['criticalSuccess','success','failure','criticalFailure','
  * actual geometry on mutation; never accept caller-supplied coordinates. */
 export function applyRadialFollowup(state:readonly Combatant[],change:StateChange,g:StrikeGeometry|undefined):Combatant[]{
  const d=findDefinition(change.source.id),v=change.data;
- if(!g||!d||change.type!==RADIAL_FOLLOWUP||!equal(change.source,d.source)||Object.keys(v).length!==3||typeof v.targetId!=='string'||!degrees.has(String(v.degree)))throw Error('Invalid radial followup');
+ if(!g||!d||change.type!==RADIAL_FOLLOWUP||!equal(change.source,d.source)||Object.keys(v).length!==(v.bladeBrake===true?4:3)||typeof v.targetId!=='string'||!degrees.has(String(v.degree)))throw Error('Invalid radial followup');
  const p=read(state,change.entityId,v.targetId,d.id,g);
  if(!p||p.w.id!==v.weaponId)throw Error('Stale radial followup');
  const feet=v.degree==='criticalSuccess'?10:v.degree==='success'?5:0;
- const result=feet?settleRadialForcedMovement(state,p.a.id,p.t.id,{direction:p.direction,feet},g.encounter,g.tileMap):undefined;
+ const result=feet?settleRadialForcedMovement(state,p.a.id,p.t.id,{direction:p.direction,feet},g.encounter,g.tileMap,v.bladeBrake===true?{bladeBrake:true}:{}):undefined;
  // On a critical success, if the extra square crosses an unsupported
  // hazard boundary, use the already validated shorter legal displacement.
- const moved=result?.status==='manual'&&feet===10?p.trial:result;
+ const moved=result?.status==='manual'&&feet===10?(v.bladeBrake===true?settleRadialForcedMovement(state,p.a.id,p.t.id,{direction:p.direction,feet:5},g.encounter,g.tileMap,{bladeBrake:true}):p.trial):result;
  return (moved?.state??[...state]).map(c=>c.id===p.a.id?{...(v.degree==='criticalFailure'&&p.direction==='away'?applyCombatConditionGrants(c,[{name:'Prone'}]):c),lastStrikeHit:undefined}:c);
 }
 export function createRadialFollowupHandler(g:StrikeGeometry):EffectHandler<Combatant[]>{
@@ -86,6 +87,19 @@ export function createRadialFollowupHandler(g:StrikeGeometry):EffectHandler<Comb
   const natural=flat&&!flat.success?0:roll(20),dc=10+getEffectiveSave(p.t,'fortitude'),total=natural+getEffectiveSkill(p.a,'athletics');
   const degree=natural?evaluateCheckDegree(natural,total,dc):'flatFailure';
   const event:RuleEvent={id:i.occurrenceId+':check',transactionId:i.action.context.instance!.rootId,actorId:p.a.id,targetIds:[p.t.id],actionId:i.action.definition.id,type:natural?'check.degree':'check.after',data:natural?{natural,total,dc,degree}:{kind:'flat',natural:flat!.natural,dc:flat!.dc,success:false}};
-  return {status:'continue',events:[event],changes:[{id:i.occurrenceId+':movement',type:RADIAL_FOLLOWUP,source:i.action.definition.source,entityId:p.a.id,data:{targetId:p.t.id,weaponId:p.w.id,degree}}],trace:[]};
+  const change=(brake?:boolean):StateChange=>({id:i.occurrenceId+':movement',type:RADIAL_FOLLOWUP,source:i.action.definition.source,entityId:p.a.id,data:{targetId:p.t.id,weaponId:p.w.id,degree,...(brake?{bladeBrake:true}:{})}});
+  // Blade Brake: the pushed or pulled fighter's player decides before the move.
+  if((degree==='success'||degree==='criticalSuccess')&&p.trial.status==='moved'&&bladeBrakeEligible(s,p.a,p.t,g.tileMap)){
+   const windowId=i.occurrenceId+':blade-brake';
+   const window:RuleEvent={id:windowId,transactionId:event.transactionId,actorId:p.a.id,targetIds:[p.t.id],actionId:i.action.definition.id,type:'movement.leave',data:{window:'blade-brake',feet:degree==='criticalSuccess'?10:5}};
+   return {status:'pending',windowId,choices:[{id:JSON.stringify([windowId,p.t.id,BLADE_BRAKE]),eventId:windowId,reactorId:p.t.id,actionId:BLADE_BRAKE}],continuation:{degree},events:[event,window]};
+  }
+  return {status:'continue',events:[event],changes:[change()],trace:[]};
+ },resume(s,i,continuation,decision){
+  const p=plan(s,i),saved=continuation as {degree?:unknown};
+  if(!p||!saved||typeof saved!=='object'||!degrees.has(String(saved.degree))||decision.windowId!==i.occurrenceId+':blade-brake')throw Error('Invalid Blade Brake continuation');
+  const brake=decision.choiceId!==null;
+  if(brake&&decision.choiceId!==JSON.stringify([decision.windowId,p.t.id,BLADE_BRAKE]))throw Error('Invalid Blade Brake choice');
+  return {status:'continue',events:[],changes:[{id:i.occurrenceId+':movement',type:RADIAL_FOLLOWUP,source:i.action.definition.source,entityId:p.a.id,data:{targetId:p.t.id,weaponId:p.w.id,degree:String(saved.degree),...(brake?{bladeBrake:true}:{})}}],trace:[]};
  }};
 }

@@ -145,3 +145,85 @@ for(const [id,target,reactor,nonlethal] of [
  assert.equal(decline.snapshot.state[2].reactionAvailable,true);
  assert.equal(decline.snapshot.state[2].thralls?.length??0,0);
  }
+
+// You're Next (rogue/swashbuckler L1): after the striker reduces an enemy to
+// 0 HP, a +2 Demoralize against another creature within 60 feet.
+import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
+import {YOURE_NEXT} from '../src/lib/rules/integration/youreNext';
+import {resolveDemoralizeCheck} from '../src/lib/rules/integration/combatDemoralize';
+{
+ const rogue:Combatant={...hero,id:'rogue-next',name:'Rogue',className:'Rogue',level:1,x:0,y:0,skills:{...(hero.skills??{}),intimidation:5},skillRanks:{intimidation:2},languages:['common'],
+  feats:[{...classifyImportedFeat("You're Next",'Class',1),slot:'Level 1 Class'}]};
+ const doomed:Combatant={...enemy,id:'next-victim',x:1,y:0,currentHp:1,maxHp:20,languages:['common']};
+ const watcher:Combatant={...enemy,id:'next-watcher',name:'Watcher',x:6,y:0,currentHp:20,maxHp:20,saves:{fortitude:0,reflex:0,will:0},languages:['common']};
+ const enc={...geometry.encounter,id:'youre-next'};
+ const gg={...geometry,encounter:enc,strike:{...geometry.strike,encounter:enc,turnOwnerId:rogue.id,defensiveWindows:true}};
+ const init=initialCombatantSnapshot([rogue,doomed,watcher]);
+ const req=strikeRequest('next-strike',rogue.id,doomed.id,'sword');
+ const pending=dispatchCombatAction(init,req,0,gg,{next:()=>.95}).snapshot;
+ assert.ok(pending.pending,JSON.stringify(pending.receipts.at(-1)));
+ const prompt=pendingCombatPrompt(pending)!;
+ assert.deepEqual(prompt.choices.map(c=>[c.actionId,c.label]),[[YOURE_NEXT,"You're Next — Demoralize Watcher (+2)"]]);
+ const accept=combatPromptDecision(prompt,prompt.choices[0].id);
+ const done=resumeCombatAction(JSON.parse(JSON.stringify(pending)),accept,pending.revision,gg,{next:()=>.5}).snapshot;
+ assert.equal(done.receipts.at(-1)?.status,'completed',JSON.stringify(done.receipts.at(-1)));
+ const after=(id:string)=>done.state.find(c=>c.id===id)!;
+ assert.equal(after(doomed.id).currentHp,0);
+ assert.equal(after(rogue.id).reactionAvailable,false);
+ assert.ok(after(rogue.id).demoralizedTargetIds?.includes(watcher.id));
+ assert.equal(resolveDemoralizeCheck(init.state,rogue,watcher,()=>10,2).total,resolveDemoralizeCheck(init.state,rogue,watcher,()=>10).total+2);
+ assert.ok((after(watcher.id).conditions.find(c=>c.name==='Frightened')?.value??0)>=1);
+ assert.deepEqual(resumeCombatAction(done,accept,done.revision,gg,{next:()=>{throw Error('no reroll');}}).snapshot,done);
+ const declined=resumeCombatAction(pending,combatPromptDecision(prompt,null),pending.revision,gg,{next:()=>.5}).snapshot;
+ assert.equal(declined.state.find(c=>c.id===rogue.id)!.reactionAvailable,true);
+ assert.ok(!declined.state.find(c=>c.id===watcher.id)!.conditions.some(c=>c.name==='Frightened'));
+ // No window without the feat, without a reaction, or when the target survives.
+ for(const actor of [{...rogue,feats:[]},{...rogue,reactionAvailable:false}]){
+  const s=dispatchCombatAction(initialCombatantSnapshot([actor,doomed,watcher]),req,0,gg,{next:()=>.95}).snapshot;
+  assert.equal(s.pending,undefined);
+ }
+ const tough=dispatchCombatAction(initialCombatantSnapshot([rogue,{...doomed,currentHp:200,maxHp:200},watcher]),req,0,gg,{next:()=>.95}).snapshot;
+ assert.equal(tough.pending,undefined);
+ // Legendary Intimidation: free action, reaction kept.
+ const legend=dispatchCombatAction(initialCombatantSnapshot([{...rogue,skillRanks:{intimidation:8}},doomed,watcher]),req,0,gg,{next:()=>.95}).snapshot;
+ const lp=pendingCombatPrompt(legend)!;
+ const free=resumeCombatAction(legend,combatPromptDecision(lp,lp.choices[0].id),legend.revision,gg,{next:()=>.5}).snapshot;
+ assert.equal(free.state.find(c=>c.id===rogue.id)!.reactionAvailable,true);
+ console.log("You're Next: kill-triggered +2 Demoralize, reaction debit, legendary free action and replay passed.");
+}
+// Rapid Response: an enemy Strike drops a PC; the cleric ally Strides toward
+// them (Speed +10 for this movement) as a reaction.
+import {RAPID_RESPONSE} from '../src/lib/rules/integration/rapidResponse';
+{
+ const brute:Combatant={...enemy,id:'rr-brute',x:1,y:0,currentHp:30,maxHp:30};
+ const fallen:Combatant={...hero,id:'rr-fallen',name:'Fallen',x:2,y:0,currentHp:1,maxHp:20};
+ const cleric:Combatant={...hero,id:'rr-cleric',name:'Cleric',className:'Cleric',level:2,x:2,y:7,speedFt:25,feats:[{...classifyImportedFeat('Rapid Response','Class',2),slot:'Level 2 Class'}]};
+ const enc={...geometry.encounter,id:'rapid-response'};
+ const gg={...geometry,encounter:enc,strike:{...geometry.strike,encounter:enc,turnOwnerId:brute.id,defensiveWindows:true}};
+ const req=strikeRequest('rr-strike',brute.id,fallen.id,'sword');
+ const pending=dispatchCombatAction(initialCombatantSnapshot([brute,fallen,cleric]),req,0,gg,{next:()=>.95}).snapshot;
+ assert.ok(pending.pending,JSON.stringify(pending.receipts.at(-1)));
+ const prompt=pendingCombatPrompt(pending)!;
+ // One choice per legal square, nearest first; the player picks.
+ assert.ok(prompt.choices.length>1&&prompt.choices.every(c=>c.actionId===RAPID_RESPONSE));
+ assert.match(prompt.choices[0].label,/to square/);
+ const done=resumeCombatAction(JSON.parse(JSON.stringify(pending)),combatPromptDecision(prompt,prompt.choices[0].id),pending.revision,gg,{next:()=>{throw Error('no reroll');}}).snapshot;
+ assert.equal(done.receipts.at(-1)?.status,'completed',JSON.stringify(done.receipts.at(-1)));
+ const moved=done.state.find(c=>c.id===cleric.id)!;
+ assert.equal(moved.reactionAvailable,false);
+ // 30 of 35 feet (25 + 10): row 7 to row 1, adjacent to the fallen ally (25 ft alone stops at row 2).
+ assert.equal(moved.y,1);
+ assert.ok(Math.abs(moved.x-2)<=1);
+ // A farther choice is honored too.
+ const far=prompt.choices.at(-1)!,[, ,,fx,fy]=JSON.parse(far.id) as [string,string,string,number,number];
+ const farDone=resumeCombatAction(JSON.parse(JSON.stringify(pending)),combatPromptDecision(prompt,far.id),pending.revision,gg,{next:()=>.5}).snapshot;
+ assert.deepEqual([farDone.state.find(c=>c.id===cleric.id)!.x,farDone.state.find(c=>c.id===cleric.id)!.y],[fx,fy]);
+ assert.ok(!moved.conditions.some(c=>c.name==='Movement Speed Bonus'));
+ const declined=resumeCombatAction(pending,combatPromptDecision(prompt,null),pending.revision,gg,{next:()=>.5}).snapshot;
+ assert.deepEqual([declined.state.find(c=>c.id===cleric.id)!.y,declined.state.find(c=>c.id===cleric.id)!.reactionAvailable],[7,true]);
+ // Without the feat, the reaction, or a drop: no window.
+ for(const c of [{...cleric,feats:[]},{...cleric,reactionAvailable:false}])
+  assert.equal(dispatchCombatAction(initialCombatantSnapshot([brute,fallen,c]),req,0,gg,{next:()=>.95}).snapshot.pending,undefined);
+ assert.equal(dispatchCombatAction(initialCombatantSnapshot([brute,{...fallen,currentHp:200,maxHp:200},cleric]),req,0,gg,{next:()=>.95}).snapshot.pending,undefined);
+ console.log('Rapid Response: ally-drop Stride window with +10 ft Speed, reaction debit, decline and replay passed.');
+}

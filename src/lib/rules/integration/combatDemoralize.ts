@@ -12,6 +12,7 @@ import {settleCombatConditionGrants} from './combatConditionGrants';
 import {canDemoralizeWhileRaging,demoralizeHasIntimidatingGlare} from '../../playerRules';
 import {temporaryMutagenRolledDegree} from './temporaryMutagenSkills';
 import {threatDisplay} from './familiarSupport';
+import {applyAntagonize} from './antagonize';
 
 /** Shared ordinary Demoralize mechanics. A parent action or initiative
  * trigger supplies its own acquisition and cost; no class/enemy-specific
@@ -32,18 +33,18 @@ export function ordinaryDemoralizeTarget(actor:Combatant,target:Combatant|undefi
  return !!target&&ordinaryDemoralizeEligible(actor,target)&&unseenStateFor(target,actor)!=='undetected'&&
   creatureDistanceFt(actor,target)<=30&&!checkCreatureLine(actor,target,tiles,30).blocked;
 }
-export function resolveDemoralizeCheck(state:readonly Combatant[],actor:Combatant,target:Combatant,roll:DieRoller){
+export function resolveDemoralizeCheck(state:readonly Combatant[],actor:Combatant,target:Combatant,roll:DieRoller,circumstanceBonus=0){
  const shared=!!actor.languages?.some(l=>target.languages?.some(t=>t.toLowerCase()===l.toLowerCase()));
  const languagePenalty=demoralizeHasIntimidatingGlare(actor)||shared||threatDisplay(state,actor,target)?0:-4;
- const check=resolveCheck({baseModifier:resolveCombatSkillCheck(actor,'intimidation',[{source:'No shared language',type:'circumstance',value:languagePenalty}],'rolled-skill').total,dc:resolveWillDefenseDC(target,'demoralize')},roll);
+ const check=resolveCheck({baseModifier:resolveCombatSkillCheck(actor,'intimidation',[{source:'No shared language',type:'circumstance',value:languagePenalty},...(circumstanceBonus?[{source:'Demoralize bonus',type:'circumstance' as const,value:circumstanceBonus}]:[])],'rolled-skill').total,dc:resolveWillDefenseDC(target,'demoralize')},roll);
  return {...check,degree:temporaryMutagenRolledDegree(actor.conditions,'intimidation','demoralize',check.degree)};
 }
-export function settleDemoralize(state:readonly Combatant[],actorId:string,targetId:string,natural:number,applicationId:string){
+export function settleDemoralize(state:readonly Combatant[],actorId:string,targetId:string,natural:number,applicationId:string,circumstanceBonus=0){
  const actor=state.find(c=>c.id===actorId),target=state.find(c=>c.id===targetId);
  if(!actor||!target||!ordinaryDemoralizeEligible(actor,target))throw Error('Invalid Demoralize receipt');
- const check=resolveDemoralizeCheck(state,actor,target,()=>checkedDie(()=>natural,20));
+ const check=resolveDemoralizeCheck(state,actor,target,()=>checkedDie(()=>natural,20),circumstanceBonus);
  const value=check.degree==='criticalSuccess'?2:check.degree==='success'?1:0;
  const next=state.map(c=>c.id===actor.id?{...c,demoralizedTargetIds:[...new Set([...(c.demoralizedTargetIds??[]),target.id])]}:c);
  const condition={name:'Frightened' as const,value};
- return {check,state:value&&!explicitConditionImmunity(target,condition)?settleCombatConditionGrants(next,target.id,[condition],{sourceId:actor.id,applicationId}):next};
+ return {check,state:value&&!explicitConditionImmunity(target,condition)?applyAntagonize(settleCombatConditionGrants(next,target.id,[condition],{sourceId:actor.id,applicationId}),actor.id,target.id):next};
 }

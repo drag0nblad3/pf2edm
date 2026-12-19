@@ -37,6 +37,7 @@ export function settleActionStart(actor:Combatant,paid:boolean,preserveStrikeHit
  let next=expireGunslingerOpeningMove(actor);
  if(next.lastRaiseShieldAction||next.combatAssessmentOffer)next={...next,lastRaiseShieldAction:false,combatAssessmentOffer:undefined};
  if(next.quickTemperAvailable)next={...next,quickTemperAvailable:false};
+ if(paid&&next.mostRecentAction)next={...next,mostRecentAction:undefined};
  if(paid){
   next=closePsychicWindow(next);
   if(next.witchPatronTriggerRound!==undefined)next={...next,witchPatronTriggerRound:undefined};

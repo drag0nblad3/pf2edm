@@ -1,5 +1,6 @@
 import {reviewedPreventiveTincture,reviewedLightTincture} from './rules/integration/tinctureStock';
 import {isDniFeat} from './compendium/contentDni';
+import {isPlayerInjuryPoison} from './rules/imports/playerInjuryPoisons';
 /**
  * Alchemist (Player Core 2, classes:alchemist) levels 1–4: research fields,
  * versatile vials, alchemical bomb proficiency, the formula book, Advanced
@@ -82,7 +83,7 @@ export function tinctureFormulaEligible(r:EquipmentRecord,maxLevel:number):boole
 export function bestTinctureForFormula(formula:string,level:number):AlchemicalItem|undefined{
  const fam=norm(family(formula));
  return searchEquipment({maxLevel:level,commonOnly:true}).filter(r=>tinctureFormulaEligible(r,level)&&norm(family(r.n))===fam)
-  .sort((a,b)=>b.l-a.l).map(r=>reviewedLightTincture(r)??reviewedPreventiveTincture(r)??alchemicalItemFromRecord(r)).find((i):i is AlchemicalItem=>!!i&&(i.category==='elixir'||i.category==='other'));
+  .sort((a,b)=>b.l-a.l).map(r=>reviewedLightTincture(r)??reviewedPreventiveTincture(r)??alchemicalItemFromRecord(r)).find((i):i is AlchemicalItem=>!!i&&(i.category==='elixir'||i.category==='other')&&!i.traits?.includes('poison'));
 }
 
 // ---------------------------------------------------------------- Versatile vials
@@ -172,6 +173,10 @@ export function alchemicalItemFromRecord(r: EquipmentRecord): AlchemicalItem | u
       ...(publishedBombExtraMechanics(r.id)?.persistentOnly?{appliesConditionToTarget:{name:'Enfeebled' as const,value:r.l>=11?2:1,durationRounds:1},riderUntilThrowerTurn:true}:{}),
       effectNote: `${formula} ${dmg.damageType}${persistent ? ` + ${persistent.formula} persistent ${persistent.type}` : ''}${s.splashDamage?.value ? ` + ${s.splashDamage.value} splash` : ''} (Strike).`,
     };
+  }
+  // Reviewed injury poisons: applied to a weapon, delivered by its next Strike.
+  if (r.t.includes('injury') && isPlayerInjuryPoison(r.id)) {
+    return { equipmentSourceId:r.id, name: r.n, category: 'other', itemLevel: r.l, traits: r.t, effectNote: 'Injury poison: Apply Poison (2◆) to a held weapon; its next Strike that deals piercing or slashing damage exposes the target.' };
   }
   if (r.t.includes('elixir') && r.t.includes('healing') && s.damage?.kind === 'healing' && s.damage.formula) {
     return { equipmentSourceId:r.id, name: r.n, category: 'elixir', itemLevel: r.l, healFormula: s.damage.formula, traits: r.t, effectNote: `Restores ${s.damage.formula} HP (1◆ drink).` };

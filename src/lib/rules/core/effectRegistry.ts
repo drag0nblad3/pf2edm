@@ -38,6 +38,10 @@ export interface EffectHandler<S> {
   /** Pure preflight: schema, supported variants and required dependencies.
    * Must not roll, consume resources or evaluate future check outcomes. */
   validate(state: Readonly<S>, invocation: EffectInvocation): readonly RuleIssue[];
+  /** Pure preflight, optional: the outcomes this producer can still return
+   * for this state (a subset of `outcomes`). Effects gated only on outcomes it
+   * cannot return are dormant: not preflighted, and never run. */
+  possibleOutcomes?(state: Readonly<S>, invocation: EffectInvocation): readonly string[];
   begin(state: Readonly<S>, invocation: EffectInvocation, random: RandomSource): RegisteredEffectResolution;
   resume?(state: Readonly<S>, invocation: EffectInvocation, continuation: Json,
     decision: ReactionDecision, random: RandomSource): RegisteredEffectResolution;
@@ -214,10 +218,27 @@ export class EffectRegistry<S> {
   support(state: Readonly<S>, action: PreparedAction): RuleIssue[] {
     const issues: RuleIssue[] = this.compositionIssues(action);
     if(issues.length)return issues;
+    // Producer outcomes still possible at preflight; dormant occurrences map to [].
+    const possible=new Map<string,readonly string[]>();
+    const key=(effectId:string,targetId?:string)=>JSON.stringify([effectId,targetId??null]);
     for (const invocation of this.schedule(action)) {
       const {effect}=invocation,handler=this.handlers.get(effect.type);
+      const dormant=!!effect.when&&effectOutcomeTests(effect.when).some(test=>{
+        const dependency=action.definition.effects.find(e=>e.id===test.effectId);
+        const known=possible.get(key(test.effectId,dependency?.scope==='target'?invocation.targetId:undefined));
+        return known!==undefined&&!known.some(o=>test.outcomes.includes(o));
+      });
+      const own=key(effect.id,effect.scope==='target'?invocation.targetId:undefined);
+      if(dormant){possible.set(own,[]);continue;}
       if (!handler) issues.push({ code: 'unsupported-effect', ruleId: effect.id, source: action.definition.source, message: 'No effect handler for ' + effect.type });
-      else issues.push(...handler.validate(state, invocation));
+      else {
+        issues.push(...handler.validate(state, invocation));
+        if(handler.possibleOutcomes){
+          const domain=this.domains.get(effect.type)??[],out=handler.possibleOutcomes(state,invocation);
+          if(!out.every(o=>domain.includes(o)))throw Error('Possible outcomes outside the domain: '+effect.type);
+          possible.set(own,[...out]);
+        }
+      }
     }
     return issues;
   }

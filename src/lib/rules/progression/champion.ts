@@ -1,3 +1,4 @@
+import {DOMAIN_INITIAL_SPELLS} from './domainSpells';
 import {SHIELD_CATALOG} from '../../../data/characterBuilder/equipment';
 import {applyCombatConditionGrants} from '../integration/combatConditionGrants';
 import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
@@ -48,7 +49,7 @@ export function supportedAllyChampionReaction(cause: string | undefined): boolea
 export function championDevotionStatistic(className: string | undefined, spellName: string,
   isFocus: boolean, level: number, charisma: number | undefined) {
   if (className?.toLowerCase() !== 'champion' || !isFocus ||
-      !['lay on hands','shields of the spirit','touch of the void'].includes(normalize(spellName)) ||
+      !['lay on hands','shields of the spirit','touch of the void',...Object.values(DOMAIN_INITIAL_SPELLS).map(d=>normalize(d.name))].includes(normalize(spellName)) ||
       !Number.isSafeInteger(level) || level < 1 || level > 20 || charisma === undefined || !Number.isFinite(charisma)) return undefined;
   const rank = level >= 17 ? 6 : level >= 9 ? 4 : 2;
   return {ability:'cha' as const, attackBonus:level+rank+charisma, spellDC:10+level+rank+charisma};

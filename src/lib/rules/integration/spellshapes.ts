@@ -1,0 +1,112 @@
+import type {Combatant,SpellEntry} from '../../../types/pf2e';
+import type {RuleSource} from '../core/contracts';
+import {lookupCompendiumFeat} from '../../pf2eRulesCompendium';
+import {ownsSpellshape,spellshapeRange,applyWidenSpell,applyConcealSpell,type SpellshapeFeatName} from '../spellcasting/wizardSpellshape';
+import {combatActionRestrictions,projectCombatConditions} from './combatConditionProjection';
+import {actionDisruption} from '../effects/conditionChecks';
+import {manipulateThreats} from './manipulateReactionDriver';
+import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
+import type {StrikeGeometry} from './atomicStrike';
+import {refreshScopedEffect,isValidScopedEffect} from '../effects/sourceScopedEffects';
+
+/** Spellshapes composed with the Cast a Spell that follows them. The
+ * shape action and the cast are one native transaction, so "if your next
+ * action is to Cast a Spell" holds by construction: the shape's action is
+ * debited first, then the shaped spell is cast. */
+export const SPELLSHAPE_KINDS=['reach','widen','conceal','nonlethal','energy-ablation','melodious'] as const;
+export type SpellshapeKind=typeof SPELLSHAPE_KINDS[number];
+export const SPELLSHAPE_DEBIT='spell.spellshape-debit';
+const names:Record<SpellshapeKind,SpellshapeFeatName>={reach:'Reach Spell',widen:'Widen Spell',conceal:'Conceal Spell',nonlethal:'Nonlethal Spell','energy-ablation':'Energy Ablation',melodious:'Melodious Spell'};
+/** Energy Ablation's energy types (Player Core). */
+export const ABLATION_ENERGY=['acid','cold','electricity','fire','force','sonic','vitality','void'] as const;
+export type AblationEnergy=typeof ABLATION_ENERGY[number];
+/** A request's spellshape: the kind, plus Energy Ablation's chosen resistance
+ * ("energy-ablation:fire"); bare "energy-ablation" picks the spell's own energy. */
+export type SpellshapeChoice=SpellshapeKind|`energy-ablation:${AblationEnergy}`;
+const spellEnergies=(spell:SpellEntry)=>[...new Set([spell.damageType,...(spell.damageComponents??[]).map(c=>c.type)].filter((t):t is string=>!!t).map(t=>t.toLowerCase()))].filter((t):t is AblationEnergy=>(ABLATION_ENERGY as readonly string[]).includes(t));
+export function ablationEnergy(choice:unknown,spell:SpellEntry):AblationEnergy|undefined{
+ if(choice==='energy-ablation')return spellEnergies(spell)[0];
+ if(typeof choice!=='string'||!choice.startsWith('energy-ablation:'))return;
+ const type=choice.slice('energy-ablation:'.length);
+ return (ABLATION_ENERGY as readonly string[]).includes(type)?type as AblationEnergy:undefined;
+}
+export const spellshapeName=(kind:SpellshapeKind)=>names[kind];
+export function spellshapeKind(value:unknown):SpellshapeKind|undefined{
+ if(typeof value==='string'&&value.startsWith('energy-ablation:'))return (ABLATION_ENERGY as readonly string[]).includes(value.slice(16))?'energy-ablation':undefined;
+ return SPELLSHAPE_KINDS.find(k=>k===value);
+}
+export function spellshapeSource(kind:SpellshapeKind):RuleSource{
+ const feat=lookupCompendiumFeat(names[kind]);
+ return {id:feat?.sourceId??'spellshape:'+kind,kind:'feat',name:names[kind]};
+}
+/** The shape action's own published traits (manipulate or concentrate). */
+export function spellshapeAction(kind:SpellshapeKind){
+ const feat=lookupCompendiumFeat(names[kind]);
+ return {id:spellshapeSource(kind).id,traits:(feat?.t??['spellshape']).filter(t=>['manipulate','concentrate','spellshape'].includes(t))};
+}
+const hasDamage=(spell:SpellEntry)=>!!(spell.damageFormula||spell.damageComponents?.length);
+const traitSet=(spell:SpellEntry)=>new Set((spell.traits??[]).map(t=>t.trim().toLowerCase()));
+/** The spell as the shape changes it; undefined when the shape has no effect
+ * on this spell (casting it shaped would only waste the action). */
+export function shapeSpell(spell:SpellEntry,kind:SpellshapeKind,cost:number):SpellEntry|undefined{
+ // Energy Ablation leaves the spell unchanged; it needs energy damage.
+ if(kind==='energy-ablation')return spellEnergies(spell).length?spell:undefined;
+ if(kind==='reach'){
+  const range=spellshapeRange(spell,cost,true);
+  return range>spellshapeRange(spell,cost,false)?{...spell,rangeFt:range}:undefined;
+ }
+ if(kind==='widen'){const wide=applyWidenSpell(spell);return wide===spell?undefined:wide;}
+ // Melodious Spell (PC1 bard L4): the spell gains subtle, like Conceal Spell.
+ // Its optional Create a Diversion with Performance is not modeled.
+ if(kind==='conceal'||kind==='melodious'){const hidden=applyConcealSpell(spell);return hidden===spell||traitSet(spell).has('subtle')?undefined:hidden;}
+ const traits=traitSet(spell);
+ if(!hasDamage(spell)||traits.has('death')||traits.has('void')||traits.has('nonlethal'))return;
+ return {...spell,traits:[...(spell.traits??[]),'nonlethal']};
+}
+/** Why the caster cannot use this spellshape before this cast now. */
+export function spellshapeIssue(state:readonly Combatant[],caster:Combatant,kind:SpellshapeKind,spell:SpellEntry,cost:number,g:StrikeGeometry,choice:unknown=kind):string|undefined{
+ if(!ownsSpellshape(caster,names[kind]))return names[kind]+' is not owned';
+ if(caster.masterCombatantId||caster.companionKind||caster.defeated||caster.currentHp<=0||g.turnOwnerId!==caster.id)return 'Spellshapes are used on the caster\'s own turn';
+ if(!shapeSpell(spell,kind,cost))return names[kind]+' does not apply to this spell';
+ if(kind==='energy-ablation'&&!ablationEnergy(choice,spell))return 'Choose an energy type for Energy Ablation';
+ const action=spellshapeAction(kind);
+ if(combatActionRestrictions(caster,action).length)return names[kind]+' is restricted by a condition';
+ // The shape is its own action: its Manipulate trigger and flat check need their own windows.
+ if(action.traits.includes('manipulate')&&manipulateThreats(state,caster,{encounter:g.encounter,tileMap:g.tileMap,strike:g}).length)return names[kind]+' would provoke a reaction that has no window yet';
+ if(actionDisruption(projectCombatConditions(caster),action))return names[kind]+' would need a flat check that has no window yet';
+ if(!planCombatActionDebit(state,caster.id,1))return 'No action left for '+names[kind];
+}
+export const ENERGY_ABLATION_SOURCE='energy-ablation';
+/** The shape's action; Energy Ablation also grants its resistance now
+ * ("regardless of whether or not your spell dealt damage"), equal to the
+ * spell's rank until the end of the caster's next turn. */
+export function payForSpellshape(state:readonly Combatant[],actorId:string,choice?:unknown,spell?:SpellEntry,rank?:number):Combatant[]{
+ const debit=planCombatActionDebit(state,actorId,1);
+ if(!debit)throw Error('Invalid spellshape debit');
+ const paid=applyCombatActionDebit(state,debit);
+ if(spellshapeKind(choice)!=='energy-ablation')return paid;
+ const energy=spell&&ablationEnergy(choice,spell);
+ if(!energy||!Number.isSafeInteger(rank)||rank!<1)throw Error('Invalid Energy Ablation receipt');
+ return paid.map(a=>a.id!==actorId?a:{...a,sourceScopedEffects:refreshScopedEffect((a.sourceScopedEffects??[]).filter(e=>e.sourceId!==ENERGY_ABLATION_SOURCE),
+  {ownerId:a.id,targetId:a.id,sourceId:ENERGY_ABLATION_SOURCE,option:energy+':'+rank},{kind:'turns',actorId:a.id,boundary:'end',remaining:2})});
+}
+/** Energy Ablation's current resistance on its owner. */
+export function energyAblationResistances(actor:Combatant):{type:string;value:number}[]{
+ return (actor.sourceScopedEffects??[]).flatMap(e=>{
+  if(e.sourceId!==ENERGY_ABLATION_SOURCE||e.ownerId!==actor.id||e.targetId!==actor.id||!isValidScopedEffect(e))return [];
+  const [type,value]=e.option.split(':');
+  return (ABLATION_ENERGY as readonly string[]).includes(type)&&Number(value)>0?[{type,value:Number(value)}]:[];
+ });
+}
+/** A bound primitive spell program as the shape changes it: range (Reach),
+ * area (Widen) or the cast's traits (Conceal's subtle, Nonlethal). */
+export function shapePrimitiveProfile<P extends {rangeFt:number;row:{rangeFt:number;traits:readonly string[]};area?:{type:string;value:number}|undefined}>(profile:P,shaped:SpellEntry,kind:SpellshapeKind):P{
+ if(kind==='reach')return {...profile,rangeFt:shaped.rangeFt,row:{...profile.row,rangeFt:shaped.rangeFt}};
+ if(kind==='widen'){
+  if(!profile.area)return profile;
+  const value=shaped.targetType==='aoeLine'?shaped.rangeFt:shaped.areaRadiusFt;
+  return typeof value==='number'?{...profile,area:{...profile.area,value}}:profile;
+ }
+ const added=kind==='conceal'||kind==='melodious'?'subtle':'nonlethal';
+ return {...profile,row:{...profile.row,traits:[...profile.row.traits,added]}};
+}

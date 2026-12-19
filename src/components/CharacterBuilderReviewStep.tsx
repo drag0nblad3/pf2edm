@@ -10,6 +10,8 @@ import {
 import { formatMod } from '../lib/pf2eRules';
 import {
   rangerAnimalCompanionGranted,
+  classAnimalCompanionGranted,
+  championFaithfulSteedGranted,
 } from '../lib/pf2eBuilderData';
 import { ANIMAL_COMPANION_PRESETS, EIDOLON_PRESETS } from '../lib/pf2eCompanions';
 import type { CharacterBuilderViewContext } from './CharacterBuilder';
@@ -29,18 +31,18 @@ export function CharacterBuilderReviewStep({context}: {context:CharacterBuilderV
                 <label className="inline-flex items-center gap-2.5 text-sm font-medium text-[#F3F4F6] cursor-pointer">
                   <input
                     type="checkbox"
-                    checked={selectedClass.name==='Witch'||rangerAnimalCompanionGranted(draft)||(order&&draft.level<=3?Boolean(druidCompanionKind):draft.attachCompanion)}
-                    disabled={selectedClass.name==='Witch'||rangerAnimalCompanionGranted(draft)||Boolean(order&&draft.level<=3)}
+                    checked={selectedClass.name==='Witch'||classAnimalCompanionGranted(draft)||(order&&draft.level<=3?Boolean(druidCompanionKind):draft.attachCompanion)}
+                    disabled={selectedClass.name==='Witch'||classAnimalCompanionGranted(draft)||Boolean(order&&draft.level<=3)}
                     onChange={(e) => setDraft({ ...draft, attachCompanion: e.target.checked })}
                   />
                   <span>Include Animal Companion, Summoner Eidolon, or Familiar</span>
                 </label>
 
-                {(selectedClass.name==='Witch'||rangerAnimalCompanionGranted(draft)||(order&&draft.level<=3?Boolean(druidCompanionKind):draft.attachCompanion)) && (
+                {(selectedClass.name==='Witch'||classAnimalCompanionGranted(draft)||(order&&draft.level<=3?Boolean(druidCompanionKind):draft.attachCompanion)) && (
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
                     <select
-                      value={selectedClass.name==='Witch'?'familiar':rangerAnimalCompanionGranted(draft)?'animal_companion':companionKind}
-                      disabled={selectedClass.name==='Witch'||rangerAnimalCompanionGranted(draft)||Boolean(druidCompanionKind)}
+                      value={selectedClass.name==='Witch'?'familiar':classAnimalCompanionGranted(draft)?'animal_companion':companionKind}
+                      disabled={selectedClass.name==='Witch'||classAnimalCompanionGranted(draft)||Boolean(druidCompanionKind)}
                       onChange={(e) => {
                         const k = e.target.value as CompanionKind;
                         setDraft((prev) => ({
@@ -61,7 +63,7 @@ export function CharacterBuilderReviewStep({context}: {context:CharacterBuilderV
                       <option value="familiar">Familiar (Tiny Minion)</option>
                     </select>
 
-                    {(rangerAnimalCompanionGranted(draft)||companionKind !== 'familiar'||secondCompanion) && (
+                    {(classAnimalCompanionGranted(draft)||companionKind !== 'familiar'||secondCompanion) && (
                       <select
                         value={companionKind === 'eidolon' ? draft.subclassName : draft.companionSubtype}
                         disabled={companionKind === 'eidolon'}
@@ -76,7 +78,7 @@ export function CharacterBuilderReviewStep({context}: {context:CharacterBuilderV
                         }}
                         className="px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-xs text-[#F3F4F6]"
                       >
-                        {(companionKind === 'eidolon' ? EIDOLON_PRESETS : ANIMAL_COMPANION_PRESETS.filter(p=>(p.minLevel??1)<=draft.level)).map((p) => (
+                        {(companionKind === 'eidolon' ? EIDOLON_PRESETS : ANIMAL_COMPANION_PRESETS.filter(p=>(p.minLevel??1)<=draft.level&&(!championFaithfulSteedGranted(draft)||p.isMount))).map((p) => (
                           <option key={p.subtype} value={p.subtype}>{companionOptionLabel(p)}</option>
                         ))}
                       </select>
@@ -91,7 +93,7 @@ export function CharacterBuilderReviewStep({context}: {context:CharacterBuilderV
                     />
 
                     {secondCompanion&&<input type="text" value={draft.druidSecondCompanionName??''} onChange={e=>setDraft({...draft,druidSecondCompanionName:e.target.value})} placeholder="Second companion name" className="px-3 py-2 rounded-md bg-[#11141B] border border-white/15 text-xs text-[#F3F4F6]"/>}
-                    {(rangerAnimalCompanionGranted(draft)||companionKind === 'animal_companion'||secondCompanion) && (
+                    {(classAnimalCompanionGranted(draft)||companionKind === 'animal_companion'||secondCompanion) && (
                       <div className="sm:col-span-3 flex flex-wrap gap-4 text-xs text-[#B4BAC6] pt-1">
                         <label className="inline-flex items-center gap-2 cursor-pointer">
                           <input
@@ -105,8 +107,8 @@ export function CharacterBuilderReviewStep({context}: {context:CharacterBuilderV
                         <label className="inline-flex items-center gap-2 cursor-pointer">
                           <input
                             type="checkbox"
-                            checked={rangerAnimalCompanionGranted(draft)?(ANIMAL_COMPANION_PRESETS.find(p=>p.subtype===draft.companionSubtype)?.isMount??false):draft.companionMount}
-                            disabled={rangerAnimalCompanionGranted(draft)}
+                            checked={championFaithfulSteedGranted(draft)||(rangerAnimalCompanionGranted(draft)?(ANIMAL_COMPANION_PRESETS.find(p=>p.subtype===draft.companionSubtype)?.isMount??false):draft.companionMount)}
+                            disabled={classAnimalCompanionGranted(draft)}
                             onChange={(e) => setDraft({ ...draft, companionMount: e.target.checked })}
                           />
                           <span>Mount Trait (Rideable in Combat)</span>

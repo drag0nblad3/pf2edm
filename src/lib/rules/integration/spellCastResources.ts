@@ -1,4 +1,5 @@
 import {MAGUS_CONFLUX_SPELLS} from '../../earlyClassFeatures';
+import {restrictedFocusExcluded} from './desperatePrayer';
 import {witchHex} from './witchPatrons';
 import {focusPointsAvailableForSpell} from '../spellcasting/castOptions';
 import {isGraveSpell} from '../../necromancerGraveSpells';
@@ -63,6 +64,7 @@ export function planCastResources(actor:Actor,selection:CastSelection):CastResou
     const daily={...actor.daily};delete daily.graveFocusRestricted;resources.daily=daily;
    }
    // Casting a conflux spell recharges Spellstrike (actions:QDW9H8XLIjuW2fE4).
+   if(actor.daily?.restrictedFocus&&option.kind==='focus'&&!restrictedFocusExcluded(actor.daily,spell)){const daily={...(resources.daily??actor.daily)};delete daily.restrictedFocus;resources.daily=daily;}
    if(MAGUS_CONFLUX_SPELLS.has(spell.name.toLowerCase()))resources.spellstrikeSpent=false;
    if(actor.className?.toLowerCase()==='psychic'&&!option.psiAmp)resources.daily={...actor.daily,psychicNonClassFocusSpent:true};
  }else if(option.kind==='innate'&&spell.innateUsesPerDay!==undefined){

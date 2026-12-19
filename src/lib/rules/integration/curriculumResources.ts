@@ -4,6 +4,7 @@ import type {PreparedSlot,SpellcasterProfile} from '../../../types/pf2e';
 import catalog from '../../../data/compendium/reviewed-restricted-spell-sources.json';
 import {lookupCompendiumSpell} from '../../pf2eRulesCompendium';
 import {approvedClericPreparation} from './clericDomains';
+import {fontSlotSpellAllowed} from './fontChoice';
 
 type CurriculumRow=readonly [string,string];
 type School={id:string;name:string;curriculum:Record<string,readonly CurriculumRow[]>|null};
@@ -73,10 +74,15 @@ export function prepareCurriculumSpell(sc:SpellcasterProfile,rank:number,name:st
 
 /** Bulk prep controls must preserve spent slots and tags. A curriculum choice
  * never draws from the ordinary list and is never silently filled. */
-export function editPreparedSlot(sc:SpellcasterProfile,rank:number,index:number,name:string|null,owner?:{level:number;feats?:readonly ImportedFeat[]}):SpellcasterProfile{
+export function editPreparedSlot(sc:SpellcasterProfile,rank:number,index:number,name:string|null,owner?:{level:number;className?:string;feats?:readonly ImportedFeat[]}):SpellcasterProfile{
  if(!curriculumShapeValid(sc))return sc;
  const slot=sc.preparedSlots?.[rank]?.[index];
- if(!slot||slot.font||slot.expended)return sc;
+ if(!slot||slot.expended)return sc;
+ if(slot.font){
+  if(!fontSlotSpellAllowed(sc,name,owner))return sc;
+  const other=name!==(sc.fontSpell==='harm'?'Harm':'Heal');
+  return {...sc,preparedSlots:{...sc.preparedSlots,[rank]:sc.preparedSlots![rank].map((s,i)=>i!==index?s:other?{...s,spellName:name,versatileFont:true}:{spellName:name,expended:s.expended,font:true})}};
+ }
  if(slot.curriculum)return prepareCurriculumSpell(sc,rank,name);
  if(sc.fontAcquisition&&name!==null&&!approvedClericPreparation(sc,name,rank)&&!(owner&&dragonArcanaPreparation(owner,sc,name,rank)))return sc;
  return {...sc,preparedSlots:{...sc.preparedSlots,[rank]:sc.preparedSlots![rank].map((s,i)=>i===index?{...s,spellName:name}:s)}};

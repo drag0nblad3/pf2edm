@@ -1,3 +1,5 @@
+import {CHAMPION_REACTION_CHANGE,applyChampionReactionChange} from './championStrikeReaction';
+import {recordSharedStratagem} from './feintAttackEffects';
 import {HELD_ITEM_VULNERABILITY_DAMAGE,applyHeldItemAttackChange} from './heldItemVulnerability';
 import {settleContainmentDamageRupture,syncContainmentPositions} from './internalContainment';
 import {corrosiveShieldResult,ownsRuinousCorrosive} from './propertyRuneRiders';
@@ -9,10 +11,18 @@ import {AFFIXED_WEAPON_ACTIVATION,applyAffixedWeaponActivation} from './affixedW
 import {INNER_FIRE_CONTACT,applyInnerFireStrike} from './innerFireContact';
 import {TIGER_PUSH,applyTigerPush} from './tigerSlashPush';
 import {CRITICAL_PUSH,CRITICAL_AXE,applyCriticalFollowupChange} from './criticalSpecializationFollowups';
+import {PRESS_MOVE,applyPressMoveChange} from './strikePressMovement';
+import {AGGRESSIVE_BLOCK,applyAggressiveBlock} from './aggressiveBlock';
 import {MONK_SKILL_PRELUDE,applyMonkPrelude} from './monkSkillPrelude';
 import {grantStumblingOpening,consumeStumblingOpening} from './stumblingStance';
 import {TRICKSTERBANE_COUNTERACT,applyTricksterbaneChange} from './tricksterbaneCounteract';
 import {FAN_BLOCK_PAYMENT,applySweepingFanBlockPayment} from './sweepingFanBlock';
+import {EXPLOIT_BLUNDER_STEP,applyExploitBlunderStep} from './exploitBlunder';
+import {FINISHER_SPENT,FINISHER_AFTERMATH,RETREAT_STEP,applyFinisherSpent,applyFinisherAftermath,applyRetreatStep} from './swashbucklerFinishers';
+import {GUARDIANS_DEFLECTION_PAYMENT,applyGuardiansDeflectionPayment} from './guardiansDeflection';
+import {SCARS_OF_STEEL_PAYMENT,applyScarsOfSteelPayment} from './scarsOfSteel';
+import {DEFLECT_PROJECTILE_PAYMENT,applyDeflectProjectilePayment} from './deflectProjectile';
+import {FLASHY_DODGE_PAYMENT,FLASHY_DODGE_PANACHE,EXTRAVAGANT_PARRY_PANACHE,applyFlashyDodgePayment,applyFlashyDodgePanache,applyExtravagantParryPanache} from './swashbucklerReactions';
 import {consumeCriticalCooperation} from '../imports/archetypeGrants';
 import {spendGrindylowExtraReaction} from './grindylowReaction';
 import {settleMetalContact} from './metalJunctionContact';
@@ -22,6 +32,9 @@ import {payLifelink} from './damageReactionEligibility';
 import {ELBOW_BREAKER_SETTLE,applyElbowBreakerSettlement} from './wrestlerElbowBreaker';
 import {SUPLEX_SETTLE,applySuplexSettlement} from './wrestlerSuplex';
 import {DEATH_PLACEMENT_CHANGE,applyDeathPlacementChange} from './ownedDeathReaction';
+import {YOURE_NEXT_CHANGE,applyYoureNextChange} from './youreNext';
+import {RAPID_RESPONSE_CHANGE,applyRapidResponseChange} from './rapidResponse';
+import {CLEVER_GAMBIT_CHANGE,applyCleverGambitChange} from './cleverGambit';
 import {consumeArmedDefense} from './armedDefense';
 import {PLAYER_AMMUNITION_CHANGE,applyPlayerAmmunitionChange} from './playerAmmunition';
 import {STRIKE_CRITICAL_RECHARGE,applyPublishedCriticalRecharge} from './publishedCriticalRecharge';
@@ -32,9 +45,11 @@ import {applyAttackWardSave,ATTACK_WARD_SAVE} from './attackWard';
 import type {StrikeGeometry} from './atomicStrike';
 import {settleTauntedHostileAction,applyGuardianRedirectChange} from './guardianActions';
 import {consumeSuccessfulStrikeRiders} from '../imports/strikeDamageRiders';
+import {POISON_SPENT,spendAppliedPoison} from './injuryPoison';
 import {STRIKE_AFFLICTION,applyStrikeAfflictionChange,RESERVOIR_SPEND,applyReservoirSpend} from './strikeAffliction';
 import {STRIKE_SAVE_RIDER,applyStrikeSaveRiderChange} from './strikeSaveRider';
 import {SPINNING_STAFF_DEBIT,applySpinningStaffDebit} from './magusSpinningStaff';
+import {INNER_UPHEAVAL_DEBIT,applyInnerUpheavalDebit} from './monkInnerUpheaval';
 import {PAIRED_RECHARGE,applyPairedRecharge} from './pairedActivityRecharge';
 import {planPreparedAid,settlePreparedAid} from './preparedAid';
 import {applyPhaseFamiliarReactionChange} from './witchHexEffects';
@@ -84,17 +99,34 @@ export function applyStrikeChange(state:readonly Combatant[],change:StateChange,
 function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChange,regeneration?:RegenerationDamageAuthority,encounterId?:string,geometry?:StrikeGeometry):Combatant[]{
  if(change.type===HELD_ITEM_VULNERABILITY_DAMAGE){if(!geometry)throw Error('Missing held-item vulnerability geometry');return applyHeldItemAttackChange(state,change,geometry).state;}
  if(change.type===FAN_BLOCK_PAYMENT)return applySweepingFanBlockPayment(state,change);
+ if(change.type===EXPLOIT_BLUNDER_STEP){if(!geometry)throw Error('Missing Exploit Blunder geometry');return applyExploitBlunderStep(state,change,geometry);}
+ if(change.type===FINISHER_SPENT)return applyFinisherSpent(state,change);
+ if(change.type===FINISHER_AFTERMATH)return applyFinisherAftermath(state,change);
+ if(change.type===RETREAT_STEP){if(!geometry)throw Error('Missing Retreating Finisher geometry');return applyRetreatStep(state,change,{encounter:geometry.encounter,tileMap:geometry.tileMap,strike:geometry});}
+ if(change.type===FLASHY_DODGE_PAYMENT)return applyFlashyDodgePayment(state,change);
+ if(change.type===GUARDIANS_DEFLECTION_PAYMENT)return applyGuardiansDeflectionPayment(state,change);
+ if(change.type===SCARS_OF_STEEL_PAYMENT)return applyScarsOfSteelPayment(state,change);
+ if(change.type===DEFLECT_PROJECTILE_PAYMENT)return applyDeflectProjectilePayment(state,change);
+ if(change.type===FLASHY_DODGE_PANACHE)return applyFlashyDodgePanache(state,change);
+ if(change.type===EXTRAVAGANT_PARRY_PANACHE)return applyExtravagantParryPanache(state,change);
  if(change.type===AFFIXED_WEAPON_ACTIVATION){if(!geometry)throw Error('Missing affixed activation geometry');return applyAffixedWeaponActivation(state,change,geometry);}
  if(change.type===TIGER_PUSH){if(!geometry)throw Error('Missing Tiger Slash geometry');return applyTigerPush(state,change,geometry);}
+ if(change.type===AGGRESSIVE_BLOCK){if(!geometry)throw Error('Missing Aggressive Block geometry');return applyAggressiveBlock(state,change,geometry);}
+ if(change.type===PRESS_MOVE){if(!geometry)throw Error('Missing press movement geometry');return applyPressMoveChange(state,change,geometry);}
  if(change.type===CRITICAL_PUSH||change.type===CRITICAL_AXE){if(!geometry)throw Error('Missing critical specialization geometry');return applyCriticalFollowupChange(state,change,geometry);}
  if(change.type===MONK_SKILL_PRELUDE)return applyMonkPrelude(state,change);
  if(change.type===INNER_FIRE_CONTACT){if(!geometry)throw Error('Missing Inner Fire geometry');return applyInnerFireStrike(state,change,geometry);}
  if(change.type===STRIKE_CONTACT_RETALIATION){if(!geometry)throw Error('Missing contact retaliation geometry');return applyStrikeContactRetaliation(state,change,geometry);}
  if(change.type===DEATH_PLACEMENT_CHANGE)return applyDeathPlacementChange(state,change,geometry);
+ if(change.type===CLEVER_GAMBIT_CHANGE){if(!geometry)throw Error('Missing Clever Gambit geometry');return applyCleverGambitChange(state,change,geometry);}
+ if(change.type===RAPID_RESPONSE_CHANGE){if(!geometry)throw Error('Missing Rapid Response geometry');return applyRapidResponseChange(state,change,geometry);}
+ if(change.type===YOURE_NEXT_CHANGE){if(!geometry)throw Error("Missing You're Next geometry");return applyYoureNextChange(state,change,geometry.tileMap);}
  if(change.type===RESERVOIR_SPEND)return applyReservoirSpend(state,change);
+ if(change.type===POISON_SPENT)return spendAppliedPoison(state,change);
  if(change.type===STRIKE_AFFLICTION)return applyStrikeAfflictionChange(state,change);
  if(change.type===STRIKE_SAVE_RIDER)return applyStrikeSaveRiderChange(state,change);
  if(change.type===SPINNING_STAFF_DEBIT)return applySpinningStaffDebit(state,change);
+ if(change.type===INNER_UPHEAVAL_DEBIT)return applyInnerUpheavalDebit(state,change);
  if(change.type===PAIRED_RECHARGE)return applyPairedRecharge(state,change);
  if(change.type===STRIKE_CRITICAL_RECHARGE)return applyPublishedCriticalRecharge(state,change);
  const d=change.data;
@@ -153,6 +185,11 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
    }
    return state.map(c=>c.id===a.id?spendCombatReaction(c,{id:'strike',traits:['attack']}):c);
  }
+ if(change.type==='strike.turn-source-use'){
+   const a=state.find(c=>c.id===change.entityId);
+   if(!a||a.turnSourceUses?.includes(change.source.id))throw Error('Already used this turn');
+   return state.map(c=>c.id===a.id?{...c,turnSourceUses:[...c.turnSourceUses??[],change.source.id]}:c);
+ }
  if(change.type==='strike.flourish'){
    const a=state.find(c=>c.id===change.entityId);
    if(!a||a.flourishUsed)throw Error('Flourish already used');
@@ -210,6 +247,12 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
   }
   if(change.type===ELBOW_BREAKER_SETTLE)return applyElbowBreakerSettlement(state,change);
   if(change.type===SUPLEX_SETTLE)return applySuplexSettlement(state,change);
+  if(change.type===CHAMPION_REACTION_CHANGE)return applyChampionReactionChange(state,change,geometry);
+  if(change.type==='strike.shared-stratagem'){
+    const targetId=d.targetId,investigatorId=d.investigatorId;
+    if(typeof targetId!=='string'||typeof investigatorId!=='string')throw Error('Invalid Shared Stratagem receipt');
+    return state.map(c=>c.id===change.entityId?recordSharedStratagem(c,targetId,investigatorId):c);
+  }
   if(change.type==='strike.consume'){
    return state.map(c=>c.id===change.entityId?{...consumeStumblingOpening(consumeFeintAttackEffects(c,String(d.targetId),d.ranged===false),String(d.targetId),c.weapons.find(w=>w.id===d.weaponId)),...(c.chargeStrike?{chargeStrike:undefined}:{}),...(c.lastRideFt?{lastRideFt:0}:{}),
      conditions:consumeWhispersOfWeakness((c.weapons.some(w=>w.id===d.weaponId&&isReviewedWispShock(c,w))?revealWispShock(c,removeCondition(removeCondition(c.conditions,'Sure Strike'),'Aided').filter(k=>k.name!=='Hidden'&&k.name!=='Undetected')):removeCondition(removeCondition(c.conditions,'Sure Strike'),'Aided').filter(k=>k.name!=='Hidden'&&k.name!=='Undetected')),String(d.targetId)),
@@ -250,7 +293,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
  }
  if(change.type==='strike.prepared-aid'){
    if(typeof d.helpedId!=='string')throw Error('Invalid Aid recipient');
-   let outcome;
+   let outcome,bravado;
    if(d.targetId!==undefined){
      const helped=state.find(c=>c.id===d.helpedId),target=state.find(c=>c.id===d.targetId);
      const natural=d.natural;
@@ -258,8 +301,9 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
      const plan=planPreparedAid(state,helped,()=>natural);
      if(!plan||plan.aider.id!==change.entityId)throw Error('Invalid Aid source');
      outcome={degree:plan.degree,task:{targetId:target.id,action:'strike'}};
+     bravado=plan.bravado?plan.degree:undefined;
    }
-   const next=settlePreparedAid(state,d.helpedId,change.entityId,undefined,outcome);
+   const next=settlePreparedAid(state,d.helpedId,change.entityId,undefined,outcome,bravado);
    if(!next)throw Error('Prepared Aid unavailable');
    return next;
  }
@@ -305,7 +349,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
    if((d.regenerationBound===true)!==!!authority)throw Error('Strike regeneration receipt authority mismatch');
    const tape=[...(d.recoveryDice as readonly number[])];
    const input=strikeDamageInput({targetId:change.entityId,damageType:String(d.damageType),critical:d.critical===true,
-     aquaticResistance:d.aquaticResistance===true,lifelinkOwnerId:typeof d.lifelinkOwnerId==='string'?d.lifelinkOwnerId:undefined,packets:d.packets as unknown as DamagePacket[],persistent:d.persistent as unknown as DamageComponent[],attackerId:String(d.attackerId),turnOwnerId:String(d.turnOwnerId),criticalAttack:d.criticalAttack===true,nonlethal:d.nonlethal===true,orcFerocity:d.orcFerocity===true,boneArmor:d.boneArmor as unknown as BoneArmorPlan|undefined,damageSource:d.damageSource as unknown as DamageSourceContext|undefined,blockHardness:typeof d.blockHardness==='number'?d.blockHardness:undefined,magicShieldHardness:typeof d.magicShieldHardness==='number'?d.magicShieldHardness:undefined,phaseFamiliarResistance:typeof d.phaseFamiliarResistance==='number'?d.phaseFamiliarResistance:undefined,sacrifice:d.sacrifice as unknown as {casterId:string;amount:number}|undefined},geometry?.nowSeconds,geometry?.tileMap);
+     aquaticResistance:d.aquaticResistance===true,lifelinkOwnerId:typeof d.lifelinkOwnerId==='string'?d.lifelinkOwnerId:undefined,packets:d.packets as unknown as DamagePacket[],persistent:d.persistent as unknown as DamageComponent[],attackerId:String(d.attackerId),turnOwnerId:String(d.turnOwnerId),criticalAttack:d.criticalAttack===true,nonlethal:d.nonlethal===true,orcFerocity:d.orcFerocity===true,boneArmor:d.boneArmor as unknown as BoneArmorPlan|undefined,damageSource:d.damageSource as unknown as DamageSourceContext|undefined,blockHardness:typeof d.blockHardness==='number'?d.blockHardness:undefined,magicShieldHardness:typeof d.magicShieldHardness==='number'?d.magicShieldHardness:undefined,phaseFamiliarResistance:typeof d.phaseFamiliarResistance==='number'?d.phaseFamiliarResistance:undefined,reactionResistance:typeof d.reactionResistance==='number'?d.reactionResistance:undefined,reactionDamageIncrease:typeof d.reactionDamageIncrease==='number'?d.reactionDamageIncrease:undefined,sacrifice:d.sacrifice as unknown as {casterId:string;amount:number}|undefined},geometry?.nowSeconds,geometry?.tileMap);
    if(input.rawDamage!==Number(d.amount))throw Error('Strike damage receipt amount differs from its packets');
    const interception=prepareAutomaticShieldBlock(state,input,geometry);
    if((d.automaticShieldBlock===true)!==interception.applied)throw Error('Automatic Shield Block receipt authority mismatch');

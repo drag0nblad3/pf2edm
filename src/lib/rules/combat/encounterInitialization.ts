@@ -1,3 +1,5 @@
+import {applyAfterYou} from '../integration/swashbucklerReactions';
+import {chosenInitiativeCircumstance,applySwaggeringPanache} from '../integration/initiativeFreeActions';
 import {championArmorSpecializationResistances} from '../progression/armorSpecialization';
 import {projectOwnedAncestrySize} from '../../ancestryMovement';
 import {warfareExpertiseInitiativeStatistic} from '../integration/commanderWarfareLore';
@@ -10,7 +12,7 @@ import {projectEncounterAquaticPhysiology} from './aquaticPhysiology';
 import {highestSlotRank} from '../../dailyResources';
 import {encounterFamiliarFacts} from './encounterFamiliarFacts';
 import { encounterFlagEffects } from './encounterFlagEffects';
-import {nativeEidolonEvolutionStats} from '../../pf2eCompanions';
+import {nativeEidolonEvolutionStats,faithfulSteedTrait} from '../../pf2eCompanions';
 import {applyAurochsOpeningInitiative,followExpertItemModifiers,followExpertStealth,encounterScoutFacts,applyRepeatSpellPartyBuffs,applyEncounterOracularWarning} from './encounterExplorationSetup';
 import {ownedArchetypeGrant,soloDancerAvailable} from '../imports/archetypeGrants';
 import {grantCombatTemporaryHp} from '../integration/combatTemporaryHp';
@@ -81,7 +83,13 @@ export function initializeEncounterWithExploration(
   worldFlags: string[],
   subtierTemplate: 'none' | 'weak' | 'elite' = 'none',
   reviewedInitiativeAuthority: readonly ReviewedInitiativeAuthority[] = [],
-  random?:RandomSource
+  random?:RandomSource,
+  /** Characters who chose After You as initiative was about to be rolled. */
+  afterYouIds:readonly string[]=[],
+  /** Investigators' chosen leads (character id -> authored enemy index, -1 none). */
+  leadPicks?:Readonly<Record<string,number>>,
+  /** Initiative-trigger free actions chosen before rolling ("key:characterId"). */
+  initiativeActions:readonly string[]=[]
 ): EncounterInitResult {
   const d20=random?()=>dieRollerFromRandom(random)(20):rollD20;
   const diehardAcquisitions=expectedDiehardAcquisitions(party);
@@ -134,6 +142,7 @@ export function initializeEncounterWithExploration(
     // Scout, flag and Follow the Expert don't stack.
     let initCircBonus = partyScoutBonus(pc.id);
     if (bonusInit) initCircBonus = Math.max(initCircBonus, 2);
+    if(!downed)initCircBonus=Math.max(initCircBonus,chosenInitiativeCircumstance(mobileParty,initiativeActions,pc));
 
     const armorCheck=nativeArmorCheckProfile(pc);
     let initiativeStatistic:Combatant['initiativeStatistic']='perception';
@@ -308,7 +317,8 @@ export function initializeEncounterWithExploration(
       ...(pc.encounterScopedEffects?{sourceScopedEffects:structuredClone(pc.encounterScopedEffects)}:{}),
       playerAncestry: pc.ancestry,
       playerHeritage: pc.heritage,
-      traits:versatileActorTraits(pc.ancestry,pc.heritage,pc.ancestryTraits??ancestrySourceFacts(pc.ancestry)?.traits??[]),
+      // A sanctified character gains the holy or unholy trait (Player Core).
+      traits:[...versatileActorTraits(pc.ancestry,pc.heritage,pc.ancestryTraits??ancestrySourceFacts(pc.ancestry)?.traits??[]),...(pc.sanctification==='Holy'?['holy']:pc.sanctification==='Unholy'?['unholy']:[])],
       voidHealing:versatileHeritage(pc.heritage)?.voidHealing===true&&versatileHeritageAllowed(pc.ancestry,pc.heritage),
       ...(pc.ancestryManualReview?.length?{manualReview:[...pc.ancestryManualReview]}:{}),
       versatileChoices:resolveVersatileChoices(pc.heritage,pc.feats,pc.versatileChoices).choices,
@@ -437,6 +447,7 @@ export function initializeEncounterWithExploration(
         const sharedSaveProof=wornSaveAcquisitions.get(`comb-comp-${comp.id}`);
         const sharedResilient=sharedSaveProof?.resilient??0;
         const sharedSkills=sharedSkillStates.get(`comb-comp-${comp.id}`);
+        const steedTrait=faithfulSteedTrait(pc,comp);
         combatants.push({
           id: `comb-comp-${comp.id}`,
           ...(pc.encounterCompanionCompiledEffects?.[comp.id]?{compiledEffects:structuredClone(pc.encounterCompanionCompiledEffects[comp.id])}:{}),
@@ -463,7 +474,8 @@ export function initializeEncounterWithExploration(
           wornSaveState:sharedSaveProof?{resilient:sharedResilient,sourceIds:[]}:undefined,
           wornSaveAcquisition:sharedSaveProof,
           skills: familiarStats?.skills ?? Object.fromEntries(Object.entries(comp.skills).map(([key,value])=>[key,value+(sharedSkills?.included[key as SkillKey]??0)])),
-          weapons: comp.weapons.map((w) => ({ ...w, loaded: true })),
+          weapons: comp.weapons.map((w) => ({ ...w, loaded: true, ...(steedTrait&&!w.traits.includes(steedTrait)?{traits:[...w.traits,steedTrait]}:{}) })),
+          ...(steedTrait?{traits:[steedTrait]}:{}),
           hasReactiveStrike: false,
           hasShieldBlock: false,
           hasNimbleDodge: false,
@@ -503,7 +515,7 @@ export function initializeEncounterWithExploration(
   combatants=applyRepeatSpellPartyBuffs(combatants,repeatSpellPartyBuffs);
 
   spawnEncounterEnemies(combatants, encounter, worldFlags, flagSet, tileMap, subtierTemplate, enemiesOffGuard, removeConstructRes,d20);
-  combatants = assignDefaultInvestigation(restoreMonsterHunterRewards(combatants).map(reconcileMutagenWeapons),encounter.isAmbush===true);
+  combatants = assignDefaultInvestigation(restoreMonsterHunterRewards(combatants).map(reconcileMutagenWeapons),encounter.isAmbush===true,leadPicks);
   combatants = applyPostSpawnExploration(combatants, mobileParty, encounter, avoidNoticeRolls, explorationLogs,random,tileMap,[...(encounter.lightSources??[]),...extraLightSources]);
 
   // The enemy's detection state is known only after spawn and exploration.
@@ -531,8 +543,10 @@ export function initializeEncounterWithExploration(
   combatants=applyEncounterOracularWarning(combatants,party,explorationLogs);
   combatants=applyAurochsOpeningInitiative(combatants,encounter,tileMap,[...(encounter.lightSources??[]),...extraLightSources],explorationLogs);
 
+  combatants=applyAfterYou(combatants,mobileParty.filter(pc=>afterYouIds.includes(pc.id)).map(pc=>'comb-pc-'+pc.id),explorationLogs);
   combatants=settleOpeningDemoralize(combatants,tileMap,d20,explorationLogs);
   combatants=settleClassInitiative(finalizeEncounterInitiative(deployCavalry(combatants,encounter,tileMap)),{encounter,tileMap},explorationLogs).map(c=>c.firstTurnStarted&&!c.masterCombatantId?grantGrindylowTurnReaction(c,encounter.id):c);
+  combatants=applySwaggeringPanache(combatants,mobileParty,initiativeActions,explorationLogs);
   return { combatants:projectEncounterAquaticPhysiology(refreshEidolonWeaponLinks(mountedDeployment(combatants,party,encounter,tileMap)),party,tileMap), explorationLogs, extraLightSources, initiativeObservations, initiativeSettlements };
 }
 

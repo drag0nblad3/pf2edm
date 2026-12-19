@@ -1,4 +1,5 @@
 import {dragonArcanaAccess} from './dragonArcana';
+import {restrictedFocusExcluded} from '../integration/desperatePrayer';
 import {archetypeGraveCasterIndex,refreshOwnedArchetypeGraveSpell} from './archetypeGraveGrants';
 import {archetypeRankOneGrants} from './archetypeRankOneGrants';
 import {apparitionAccessSpells,bondedApparition} from './archetypeAnimist';
@@ -10,7 +11,7 @@ import {isGraveSpell,refreshGraveSpell} from '../../necromancerGraveSpells';
 import { arcaneBondAvailable } from './wizardArcaneBond';
 import {witchHex} from '../integration/witchPatrons';
 import { isPsychicMainCaster,ownsPsiCantrip, psiBaseSpell, psiAmpSpell } from './psychicCantrips';
-import { fontChoiceShapeValid } from '../integration/fontChoice';
+import { fontChoiceShapeValid,fontSlotSpellAllowed } from '../integration/fontChoice';
 import { curriculumShapeValid, curriculumProgressionValid, isCurriculumChoice } from '../integration/curriculumResources';
 import { projectPolymathSpell } from './bardPolymath';
 import type { CharacterSheet, DailyResources, SpellEntry, SpellcasterProfile, ImportedFeat } from '../../../types/pf2e';
@@ -86,7 +87,7 @@ export interface CasterLike extends ScrollHands {
 export function focusPointsAvailableForSpell(pc:CasterLike,spell:SpellEntry):number{
  const total=pc.focusPointsCurrent??0;
  if(!Number.isSafeInteger(total)||total<0)return 0;
- return Math.max(0,total-(pc.daily?.graveFocusRestricted&&!(pc.className==='Necromancer'&&isGraveSpell(spell)&&pc.focusSpells?.some(s=>s.isFocus&&!s.isCantrip&&s.publishedSpellSourceId===spell.publishedSpellSourceId))?1:0));
+ return Math.max(0,total-(pc.daily?.graveFocusRestricted&&!(pc.className==='Necromancer'&&isGraveSpell(spell)&&pc.focusSpells?.some(s=>s.isFocus&&!s.isCantrip&&s.publishedSpellSourceId===spell.publishedSpellSourceId))?1:0)-(restrictedFocusExcluded(pc.daily,spell)?1:0));
 }
 /** Shared identity of the existing caster-local daily expenditure counter. */
 export function innateResourceKey(casterIndex:number,spellId:string):string {
@@ -148,7 +149,7 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
       });
       // Psychic Dedication does not permit amps until Psi Development (level 6).
       if(psi&&isPsychicMainCaster(pc,sc)){
-        const fp=Math.max(0,(pc.focusPointsCurrent??0)-(pc.daily?.graveFocusRestricted?1:0));
+        const fp=Math.max(0,(pc.focusPointsCurrent??0)-(pc.daily?.graveFocusRestricted?1:0)-(pc.daily?.restrictedFocus?1:0));
         out.push({key:`c${ci}-${sp.id}:amp`,kind:'cantrip',casterIndex:ci,spell:psiAmpSpell(refreshed,pc.level),ranks:[],defaultRank:null,remaining:fp,usable:fp>0,psiAmp:true});
       }
     }
@@ -170,6 +171,7 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
         for (const slot of sc.preparedSlots?.[r] ?? []) {
           if (!slot.spellName||animistArchetype&&!allowedAnimist(slot.spellName,r)||!rankedAccess(slot.spellName,r)) continue;
           if(slot.curriculum&&!isCurriculumChoice(sc,r,slot.spellName))continue;
+          if(slot.font&&!fontSlotSpellAllowed(sc,slot.spellName,pc))continue;
           const pool = slot.curriculum ? 'curriculum' : slot.font ? 'divine-font' : 'ordinary';
           const k = `${normalizeRulesName(slot.spellName)}@${r}@${pool}`;
           const g = groups.get(k) ?? { name: slot.spellName, rank: r, total: 0, free: 0, pool };

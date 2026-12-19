@@ -2609,6 +2609,323 @@
     ]
   },
   {
+    "id": "reaction.reduced-to-zero-demoralize",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/youreNext.ts",
+      "symbol": "youreNextCandidates"
+    },
+    "testCandidate": "tests/rules-atomic-strike.inevitable-return.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/strikeDamageWindows.ts: striker's own enemy-to-0-HP transition publishes an optional reaction window after death placement",
+      "src/lib/rules/integration/strikeDefensiveReactions.ts: existing reaction driver offers one choice per legal Demoralize target and records the die",
+      "src/lib/rules/integration/strikeChanges.ts: reaction debit (free action at legendary Intimidation) and shared settleDemoralize with +2 circumstance"
+    ]
+  },
+  {
+    "id": "reaction.failed-save-next-attack-off-guard",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/feintAttackEffects.ts",
+      "symbol": "settleEmotionalPushResponses"
+    },
+    "testCandidate": "tests/rules-atomic-strike.published-spell-fortune.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/saveOutcomeSettlement.ts: shared spell save settlement (player and enemy spells) offers the reaction after a failed save against an emotion spell",
+      "src/lib/rules/integration/nativeDamageWindows.ts: offerReaction on the ordered decision tape; resume history admits the window",
+      "src/lib/rules/integration/feintAttackEffects.ts: next-attack scoped off-guard read by isOffGuardAgainst and consumed by consumeFeintAttackEffects"
+    ]
+  },
+  {
+    "id": "action.end-mutagen-for-healing",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/revivifyingMutagen.ts",
+      "symbol": "revivifyingMutagenDefinition"
+    },
+    "testCandidate": "tests/rules-native-mutagen-bestial.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/basicCombatState.ts: shared primitive.native-healing leaf with level-scaled formula, then mutagen.end-duration removes active reviewed mutagens",
+      "src/lib/rules/integration/boardClassActions.ts: board action revivifying_mutagen dispatches the native request"
+    ]
+  },
+  {
+    "id": "reaction.targeted-ac-bonus-panache-on-miss",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/swashbucklerReactions.ts",
+      "symbol": "flashyDodgeEligible"
+    },
+    "testCandidate": "tests/rules-atomic-strike.swashbuckler-reactions.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/strikeDefensiveReactions.ts: offered in the Strike targeting window beside Nimble Dodge; payment spends the reaction",
+      "src/lib/rules/integration/atomicStrike.ts: +2 circumstance AC on the triggering attack; a miss settles temporary panache in finishStrikeCheck"
+    ]
+  },
+  {
+    "id": "reaction.pre-save-bonus-panache-on-success",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/nativeSaveResponses.ts",
+      "symbol": "CHARMED_LIFE"
+    },
+    "testCandidate": "tests/rules-atomic-strike.published-spell-fortune.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/nativeSaveResponses.ts: shared pre-roll save window; +2 circumstance; receipt records success for panache",
+      "src/lib/rules/integration/swashbucklerReactions.ts: grantTemporaryPanache times 'until the end of your next turn' from the turn owner"
+    ]
+  },
+  {
+    "id": "preparation.font-slot-alternate-spell",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/fontChoice.ts",
+      "symbol": "fontSlotSpellAllowed"
+    },
+    "testCandidate": "tests/rules-restricted-spell-pools.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/curriculumResources.ts: editPreparedSlot lets a Versatile Font owner put Heal or Harm in a Divine Font slot (PreparedSlot.versatileFont); ensurePreparedSlots keeps it and buildCastOptions only offers it to an owner"
+    ]
+  },
+  {
+    "id": "check.athletics-stratagem-substitution",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/ordinaryAthleticsActions.ts",
+      "symbol": "athleticStrategistRoll"
+    },
+    "testCandidate": "tests/rules-athletics-maneuvers.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/ordinaryAthleticsActions.ts: native Trip/Grapple/Shove/Disarm use the Devise a Stratagem roll (fortune, Int for Str) against the stratagem target and consume it"
+    ]
+  },
+  {
+    "id": "strike.devised-hit-ally-next-attack-off-guard",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/feintAttackEffects.ts",
+      "symbol": "recordSharedStratagem"
+    },
+    "testCandidate": "tests/rules-atomic-strike.swashbuckler-reactions.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/atomicStrike.ts: finishStrikeCheck appends strike.shared-stratagem when a Devise a Stratagem roll hits; the designated ally (request choice sharedAllyId, default nearest to the target) gets a next-attack scoped off-guard until the investigator's next turn"
+    ]
+  },
+  {
+    "id": "reaction.pre-save-bonus-vs-nondivine-magic",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/nativeSaveResponses.ts",
+      "symbol": "DIVINE_AEGIS"
+    },
+    "testCandidate": "tests/rules-atomic-strike.published-spell-fortune.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/nativeSaveResponses.ts: shared pre-roll save window offers Divine Aegis against magical, nondivine effects; +1 circumstance to the triggering save (the lasting bonus/penalty is not modeled)"
+    ]
+  },
+  {
+    "id": "action.parry-ac-panache-on-strike-miss",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/playerRules.ts",
+      "symbol": "extravagantParryBonus"
+    },
+    "testCandidate": "tests/rules-atomic-strike.swashbuckler-reactions.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/basicCombatRegistry.ts: resolver action applies the Extravagant Parry condition until the start of the next turn",
+      "src/lib/rules/combat/armorClass.ts: circumstance AC from the held-weapon requirement; withoutLapsedParries drops it when the requirement lapses",
+      "src/lib/rules/integration/atomicStrike.ts: a missed Strike against the parrying target settles temporary panache"
+    ]
+  },
+  {
+    "id": "strike.finisher-variant",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/swashbucklerFinishers.ts",
+      "symbol": "finisherIssue"
+    },
+    "testCandidate": "tests/rules-atomic-strike.swashbuckler-reactions.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/atomicStrike.ts: finisher Strike variants (panache + Precise Strike weapon), Precise Strike dice, Confident Finisher half-dice failure damage beside Certain Stratagem, panache spent and attack lock",
+      "src/lib/rules/integration/strikeDamageWindows.ts: post-damage finisher aftermath (Unbalancing off-guard, Finishing Follow-Through panache); You're Next also follows finisher kills",
+      "src/lib/rules/integration/boardClassActions.ts: board finisher buttons dispatch native requests instead of the legacy board Strike",
+      "src/lib/rules/integration/swashbucklerFinishers.ts: Retreating Finisher failure Step to a request-chosen square through the shared safe Step planner (reactionStepPlans)"
+    ]
+  },
+  {
+    "id": "reaction.step-after-stratagem-target-miss",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/exploitBlunder.ts",
+      "symbol": "exploitBlunderCandidates"
+    },
+    "testCandidate": "tests/rules-atomic-strike.swashbuckler-reactions.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/strikeWindows.ts: check.after exploit-blunder window after a failed or critically failed Strike with no damage",
+      "src/lib/rules/integration/exploitBlunder.ts: one choice per safe Step square (reactionStepPlans); stratagemTargetId records the most recent turn's stratagem target"
+    ]
+  },
+  {
+    "id": "check.social-feint-demoralize",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/nativeSocialChecks.ts",
+      "symbol": "planSocialCheck"
+    },
+    "testCandidate": "tests/rules-atomic-strike.swashbuckler-reactions.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/ordinaryTacticalActions.ts: basic:feint and basic:demoralize plan, fortune window (Hero Point, ancestry luck) and settle through planSocialCheck/settleSocialCheck for players and enemies",
+      "src/components/executeLegacyBoardSkill.ts: the board dispatches player Feint/Demoralize natively; only a prepared Aid reaction stays on the old path"
+    ]
+  },
+  {
+    "id": "aid.designated-ally-alternate-skill-bravado",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/preparedAid.ts",
+      "symbol": "oneForAllFor"
+    },
+    "testCandidate": "tests/rules-atomic-strike.swashbuckler-reactions.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/ordinaryTacticalActions.ts: feat:one-for-all prepares Aid and marks the ally",
+      "src/lib/rules/integration/preparedAid.ts: planPreparedAid rolls Diplomacy when better; settlePreparedAid applies bravado panache"
+    ]
+  },
+  {
+    "id": "activity.draw-then-strike-or-finisher",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/quickDraw.ts",
+      "symbol": "brandishingDrawDefinition"
+    },
+    "testCandidate": "tests/rules-atomic-strike.swashbuckler-reactions.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/quickDraw.ts: the Quick Draw activity runner's subordinate Strike may be a finisher variant (activity.finisher)",
+      "src/components/CombatBoardStrikeTab.tsx: Brandishing Draw buttons per legal Strike/finisher"
+    ]
+  },
+  {
+    "id": "roll.target-relative-attack-modifier",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/combatConditionModifiers.ts",
+      "symbol": "targetScopedRollModifiers"
+    },
+    "testCandidate": "tests/rules-atomic-strike.swashbuckler-reactions.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/nativeSocialChecks.ts: Enjoy the Show records an owner-end scoped effect whose reference creature is the performer"
+    ]
+  },
+  {
+    "id": "reaction.shield-block-shove-or-off-guard",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/aggressiveBlock.ts",
+      "symbol": "aggressiveBlockChange"
+    },
+    "testCandidate": "tests/rules-atomic-strike.fighter-activities.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/strikeDefensiveReactions.ts: Aggressive Block rides on the native Shield Block payment; strikeChanges replays strike.aggressive-block"
+    ]
+  },
+  {
+    "id": "activity.thrown-rebound-second-target",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/pairedActivities.ts",
+      "symbol": "createPairedActivityHandler"
+    },
+    "testCandidate": "tests/rules-atomic-strike.fighter-activities.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/pairedActivities.ts: Rebounding Toss uses the paired Strike runner with deferred MAP and an optional second Strike on a hit"
+    ]
+  },
+  {
+    "id": "stance.weapon-counts-as-unarmed",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/earlyClassFeatures.ts",
+      "symbol": "shurikenCountsAsUnarmed"
+    },
+    "testCandidate": "tests/monk-followup-feats.cases.ts",
+    "integrationEvidence": [
+      "src/lib/playerRules.ts: monkFlurryWeaponEligible admits shuriken in Shooting Stars Stance; the stance is a registered class stance action"
+    ]
+  },
+  {
+    "id": "activity.raise-shield-stride-optional-strike",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/suddenCharge.ts",
+      "symbol": "defensiveAdvanceDefinition"
+    },
+    "testCandidate": "tests/rules-atomic-strike.sequential-and-equipment-actions.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/basicCombatResolver.ts: Defensive Advance runs the shared stride-strike sequential plan (optional Strike) after raising the held shield and spending the flourish"
+    ]
+  },
+  {
+    "id": "reaction.follow-departing-enemy-stride",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/noEscape.ts",
+      "symbol": "noEscapeChoices"
+    },
+    "testCandidate": "tests/rules-ground-movement-consequences.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/boardMovementHandler.ts: the movement completion window freezes raging No Escape owners the enemy's move left; each offered Stride destination keeps the enemy in reach, avoids provoking routes and debits the reaction (movement.no-escape-stride)"
+    ]
+  },
+  {
+    "id": "activity.sneak-as-hidden-then-strike",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/underhandedAssault.ts",
+      "symbol": "createUnderhandedAssaultHandler"
+    },
+    "testCandidate": "tests/rules-atomic-strike.swashbuckler-reactions.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/specialMovementChecks.ts: the native Sneak child rolls against the named foe as though hidden at -2 (movement.underhanded); the Strike runs only when that foe ends undetecting the rogue"
+    ]
+  },
+  {
+    "id": "strike.press-forced-movement",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/strikePressMovement.ts",
+      "symbol": "settlePressMove"
+    },
+    "testCandidate": "tests/rules-atomic-strike.fighter-activities.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/strikeDamageCompletion.ts: Brutish Shove shove/follow, Dragging Strike pull and Sleek Reposition settle after Strike damage; strikeChanges replays strike.press-move receipts"
+    ]
+  },
+  {
+    "id": "initiative.go-last-with-panache",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/swashbucklerReactions.ts",
+      "symbol": "applyAfterYou"
+    },
+    "testCandidate": "tests/rules-atomic-strike.swashbuckler-reactions.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/combat/encounterInitialization.ts: characters chosen at combat start (TacticalInitiativeChoices) go last before turn ordering; the choice is recorded in EncounterStartEvidence.afterYou and replayed"
+    ]
+  },
+  {
+    "id": "condition.frightened-floor-until-hostile",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/antagonize.ts",
+      "symbol": "antagonizeEndOfTurn"
+    },
+    "testCandidate": "tests/rules-atomic-strike.swashbuckler-reactions.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/turnBoundary.ts: end-of-turn Frightened reduction uses the Antagonize floor",
+      "src/lib/rules/integration/hostileConditionExpiry.ts: the marker ends when its holder acts hostile against the source"
+    ]
+  },
+  {
     "id": "defense.limited-target-effect-immunity",
     "stage": "integrated",
     "implementation": {
@@ -2954,5 +3271,759 @@
       "symbol": "nativeTargetSelection"
     },
     "testCandidate": "tests/rules-effect-composition.test.ts"
+  },
+  {
+    "id": "reaction.champion-damage-window",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/championStrikeReaction.ts",
+      "symbol": "championStrikeCandidates"
+    },
+    "testCandidate": "tests/rules-atomic-strike.swashbuckler-reactions.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/strikeDamageWindows.ts: native Strike damage window offers the champion's cause reaction when an enemy damages an ally in range; resistance/prevention/damage increase ride the damage receipt, Retributive Strike resolves as a native reaction Strike, Glimpse/Iron Command/Grandeur outcomes apply to the foe (Liberating Step's free Escape/Step is not modeled)"
+    ]
+  },
+  {
+    "id": "reaction.champion-reprisal-step-or-ranged",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/championStrikeReaction.ts",
+      "symbol": "ownsNimbleReprisal"
+    },
+    "testCandidate": "tests/rules-atomic-strike.swashbuckler-reactions.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/championStrikeReaction.ts: Nimble Reprisal offers a safe Step (reactionStepPlans) that puts a foe within 5 ft beyond reach into reach before the melee Retributive Strike, or a ranged Retributive Strike when the foe is out of reach; atomicStrike refuses ranged reaction Strikes only when an opposing Reactive Strike could answer"
+    ]
+  },
+  {
+    "id": "reaction.champion-redemption-alternate-condition",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/championStrikeReaction.ts",
+      "symbol": "ownsWeightOfGuilt"
+    },
+    "testCandidate": "tests/rules-atomic-strike.swashbuckler-reactions.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/championStrikeReaction.ts: Weight of Guilt is a bound choice variant; a refused Glimpse of Redemption applies Stupefied 2 instead of Enfeebled 2 for the same duration"
+    ]
+  },
+  {
+    "id": "reaction.champion-obedience-persistent-reprisal",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/championStrikeReaction.ts",
+      "symbol": "ownsIronRepercussions"
+    },
+    "testCandidate": "tests/rules-atomic-strike.swashbuckler-reactions.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/championStrikeReaction.ts: Iron Repercussions is chosen with the reaction (before the foe decides); a refusal grants Persistent Damage mental with the same dice instead of immediate mental damage"
+    ]
+  },
+  {
+    "id": "spell.spellshape-composed-cast",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/spellshapes.ts",
+      "symbol": "shapeSpell"
+    },
+    "testCandidate": "tests/integration-published-area-spells.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/atomicSpellSave.ts: shaped direct/area save spell actions debit the shape action with the cast and settle with the shaped spell (Widen area, Nonlethal trait, Conceal subtle, Reach range)",
+      "src/lib/rules/integration/atomicSpellEffect.ts: primitive spell programs take choices.spellshape (shapePrimitiveProfile) with the extra action in the bound definition; tests/rules-atomic-strike.touch-immunity-persistent.cases.ts covers Reach on a touch spell",
+      "src/lib/rules/integration/boardClassActions.ts: the board's spellshape toggle is paid with the spell it shapes"
+    ]
+  },
+  {
+    "id": "spell.spellshape-energy-resistance",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/spellshapes.ts",
+      "symbol": "energyAblationResistances"
+    },
+    "testCandidate": "tests/integration-published-area-spells.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/combatDamageMitigation.ts: Energy Ablation's source-scoped resistance (spell rank, chosen energy) until the end of the caster's next turn"
+    ]
+  },
+  {
+    "id": "spell.blood-magic-primitive-cast",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/sorcererBloodMagic.ts",
+      "symbol": "bloodMagicChoice"
+    },
+    "testCandidate": "tests/integration-early-class-progression.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/atomicSpellEffect.ts: native primitive casts carry a chosen blood magic effect (self or target) settled after the spell's check in the same transaction",
+      "src/components/executeLegacyBoardSpell.ts: board blood magic selection rides the native primitive request via withBloodMagic"
+    ]
+  },
+  {
+    "id": "class.sorcerer-anoint-ally-rune",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/basicCombatRegistry.ts",
+      "symbol": "anointAllyReady"
+    },
+    "testCandidate": "tests/integration-early-class-progression.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/basicCombatRegistry.ts: feat:anoint-ally grants a 1-minute origin-sourced 'Anointed' rune to an adjacent ally, replacing the caster's previous rune",
+      "src/lib/rules/integration/sorcererBloodMagic.ts: self blood magic choices gain an '@anointed' variant that grants the effect to the rune holder instead of the caster"
+    ]
+  },
+  {
+    "id": "class.sorcerer-blood-magic-movement",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/sorcererBloodMagic.ts",
+      "symbol": "bloodMoveIssue"
+    },
+    "testCandidate": "tests/integration-early-class-progression.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/sorcererBloodMagic.ts: Propelling Sorcery blood magic as a free safe Step to a chosen square (request choices.bloodMove {x,y}) or the target moved 5 feet in a chosen grid direction (choices.bloodMove {vector})",
+      "src/components/executeLegacyBoardSpell.ts: board choice via bloodMoveOptions"
+    ]
+  },
+  {
+    "id": "class.sorcerer-tap-into-blood",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/sorcererTapIntoBlood.ts",
+      "symbol": "tapIntoBloodTradition"
+    },
+    "testCandidate": "tests/integration-early-class-progression.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/basicCombatContext.ts: feat:tap-into-blood is a 1-action concentrate Step (occult 10 ft, divine 5 ft) while a blood magic effect is on the sorcerer",
+      "src/lib/rules/integration/nativeSocialChecks.ts: primal Tap into Blood Demoralizes using Nature (choices.social.tapIntoBlood)",
+      "src/components/TapIntoBloodControls.tsx: board controls"
+    ]
+  },
+  {
+    "id": "action.feat-primitive-program",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/featSpellProgram.ts",
+      "symbol": "executeFeatSpellProgram"
+    },
+    "testCandidate": "tests/integration-early-class-progression.test.ts",
+    "integrationEvidence": [
+      "src/data/compendium/primitive-feat-actions.json: declarative programs for class feat actions using the owner's spell statistic (no cast)",
+      "src/lib/rules/integration/basicCombatActions.ts: dispatch/preview/resume route feat programs to their resolver",
+      "src/lib/rules/integration/nativePrimitiveSpellAttack.ts: featSpellAttack authority admits feat-sourced spell attacks"
+    ]
+  },
+  {
+    "id": "action.most-recent-action-record",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/combatActionDebit.ts",
+      "symbol": "settleActionStart"
+    },
+    "testCandidate": "tests/integration-early-class-progression.test.ts",
+    "integrationEvidence": [
+      "src/types/pf2e/combatant.ts: Combatant.mostRecentAction, cleared when the next paid action starts and at turn boundaries",
+      "src/lib/rules/integration/sorcererBloodMagic.ts: blood magic casts record spell rank, pool and whether the caster gained the effect"
+    ]
+  },
+  {
+    "id": "reaction.sorcerer-blood-rising",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/nativeSaveResponses.ts",
+      "symbol": "risingOptions"
+    },
+    "testCandidate": "tests/monster-rules.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/reviewedSaveAbility.ts: enemy spell save windows carry the spell's casting tradition, targeting and caster",
+      "src/lib/monsterSpells.ts: publishedEnemySpellTradition reads the spellcasting entry tradition (creature-innate-spells.json tradition, cantrip notes)",
+      "src/lib/rules/integration/sorcererBloodMagic.ts: settleBloodRising applies the chosen blood magic effect until the start of the sorcerer's next turn"
+    ]
+  },
+  {
+    "id": "spell.cleric-vitality-riders",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/vitalityRiders.ts",
+      "symbol": "planVitalityRiders"
+    },
+    "testCandidate": "tests/rules-atomic-strike.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/atomicSpellEffect.ts: Communal Healing (choices.communalHealingId) and Sap Life settle after the native Heal/Harm outcome",
+      "src/components/executeLegacyBoardSpell.ts: board picks the most wounded eligible Communal Healing recipient"
+    ]
+  },
+  {
+    "id": "spell.vitality-castigation",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/vitalityRiders.ts",
+      "symbol": "withCastigation"
+    },
+    "testCandidate": "tests/rules-atomic-strike.test.ts",
+    "integrationEvidence": [
+      "src/lib/spellEffects.ts: vitalityEffectMode castigation makes opposing-trait creatures take Heal/Harm damage",
+      "src/lib/rules/integration/atomicSpellEffect.ts: choices.castigation adds the cleric's holy/unholy trait and spirit damage to the program",
+      "src/lib/rules/combat/encounterInitialization.ts: sanctified PCs carry the holy/unholy trait"
+    ]
+  },
+  {
+    "id": "movement.unimpeded",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/combat/movementTraversal.ts",
+      "symbol": "movementTraversalStep"
+    },
+    "testCandidate": "tests/champion-level3.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/combat/movementTraversal.ts: an 'Unimpeded' mover ignores difficult and greater difficult terrain (also for Step)",
+      "src/lib/rules/integration/liberatingStep.ts: Unimpeded Step marks the ally only while the Liberating Step Step is planned and settled"
+    ]
+  },
+  {
+    "id": "spell.strike-activity",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/monkInnerUpheaval.ts",
+      "symbol": "innerUpheavalContributions"
+    },
+    "testCandidate": "tests/early-class-features.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/pairedActivities.ts: Inner Upheaval debits its focus cast, then runs one unarmed Strike or a Flurry of Blows with typed attack and spell damage contributions",
+      "src/lib/rules/integration/strikeWindows.ts: activity.attackModifiers and damageContributions.extraSpellDamage reach the native Strike",
+      "src/components/CombatBoardSpellTab.tsx: Inner Upheaval mode and damage type choices (Elemental Fist adds elements)"
+    ]
+  },
+  {
+    "id": "resource.restricted-focus-point",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/desperatePrayer.ts",
+      "symbol": "applyRestrictedFocusGrant"
+    },
+    "testCandidate": "tests/champion-level3.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/turnBoundary.ts: end-of-turn loss of a turn-limited restricted Focus Point",
+      "src/lib/rules/spellcasting/castOptions.ts: a restricted point counts only for spells with its trait",
+      "src/lib/rules/integration/spellCastResources.ts: spending it on a matching focus spell clears the restriction"
+    ]
+  },
+  {
+    "id": "trigger.turn-start",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/turnStartTriggers.ts",
+      "symbol": "turnStartTriggerConditions"
+    },
+    "testCandidate": "tests/champion-level3.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/turnBoundary.ts: registered 'you begin your turn' triggers grant a source-scoped first-action-window marker at turn start",
+      "src/lib/rules/integration/basicCombatPayment.ts: registered turn-start free actions pay no action",
+      "src/lib/rules/integration/desperatePrayer.ts: Desperate Prayer is the first registered profile"
+    ]
+  },
+  {
+    "id": "class.cleric-emblazon-armament",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/emblazonArmament.ts",
+      "symbol": "emblazonedWeaponDamage"
+    },
+    "testCandidate": "tests/class-feats.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/strikeDamage.ts: emblazoned weapon +1 status damage",
+      "src/lib/playerEquipmentRules.ts: emblazoned shield +1 status Hardness (Shield Block)",
+      "src/components/DailyPreparationResources.tsx: persistent emblazon choice (daily.emblazonedItemId)"
+    ]
+  },
+  {
+    "id": "alchemy.additive",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/alchemistActions.ts",
+      "symbol": "availableAdditives"
+    },
+    "testCandidate": "tests/alchemist-oracle.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/alchemistActions.ts: Quick Alchemy choice.additive mixes one owned additive feat into a bomb it creates (ConsumableItem.additive)",
+      "src/components/AlchemistOracleActions.tsx: additive select for Quick Vial, Quick Bomber and created bombs",
+      "src/lib/rules/integration/strikeAffliction.ts: Pernicious Poison (poison additive) deals poison damage equal to the poison's level when the target succeeds at its initial save"
+    ]
+  },
+  {
+    "id": "terrain.concealing-cloud",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/temporaryBattlefieldTerrain.ts",
+      "symbol": "terrainConcealmentZones"
+    },
+    "testCandidate": "tests/alchemist-oracle.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/nativeBomb.ts: a Smoke Bomb additive leaves a 10-ft burst concealment grant on a chosen corner of the target space for 1 minute",
+      "src/lib/rules/combat/visibility.ts: creatures in a cloud are concealed and everything is concealed to them",
+      "src/components/useTacticalBoardPresentationState.ts: clouds are derived into visibility zones each render, never stored with map darkness"
+    ]
+  },
+  {
+    "id": "reaction.counterspell",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/counterspell.ts",
+      "symbol": "settleCounterspell"
+    },
+    "testCandidate": "tests/monster-rules.innate-save-spells.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/reviewedSaveAbility.ts: before any save, a foe who sees the caster and has the same spell prepared is offered Counterspell; the slot is expended and a counteract check (spell attack modifier vs the spell DC, slot rank vs spell rank) can cancel the casting",
+      "src/lib/rules/integration/combatPrompt.ts: prompt label"
+    ]
+  },
+  {
+    "id": "progression.champion-deity-domain",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/progression/championDeity.ts",
+      "symbol": "championDomainSpell"
+    },
+    "testCandidate": "tests/champion-deity-devotion.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/progression/domainSpells.ts: initial domain spell per domain by pinned spell id",
+      "src/lib/buildNativeSpellcasting.ts: Deity's Domain adds the chosen domain's initial spell as a devotion focus spell (focus pool +1)",
+      "src/lib/rules/progression/champion.ts: domain devotion spells use the champion Charisma statistic",
+      "src/components/ChampionChoiceFields.tsx: domain select from the deity's primary domains"
+    ]
+  },
+  {
+    "id": "equipment.injury-poison",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/injuryPoison.ts",
+      "symbol": "applyPoisonDefinition"
+    },
+    "testCandidate": "tests/alchemist-oracle.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/injuryPoison.ts: Apply Poison (2 actions, manipulate) puts a held reviewed injury poison dose on a wielded weapon (WeaponAttack.appliedPoison)",
+      "src/lib/rules/imports/publishedAfflictions.ts: playerInjuryPoison binds reviewed player injury poisons by equipment id; persistent carriers rebind through publishedAfflictionByItem",
+      "src/lib/rules/integration/strikeAffliction.ts: the next hit with piercing or slashing damage exposes the target; a failure keeps the poison, a critical failure or a non-piercing/slashing hit spends it; Blowgun Poisoner worsens the save after a critical blowgun hit and delivers through resistance"
+    ]
+  },
+  {
+    "id": "effect.next-action-guidance",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/meddlingFutures.ts",
+      "symbol": "applyMeddlingFutures"
+    },
+    "testCandidate": "tests/alchemist-oracle.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/meddlingFutures.ts: a free cursebound action rolls 1d4 and grants a marker that ends after the next paid action (firstActionWindow), raising cursebound first",
+      "src/lib/rules/integration/combatConditionModifiers.ts: Warrior status damage; marker checkModifiers carry attack, skill and Perception bonuses",
+      "src/lib/rules/integration/primitiveSpellBinding.ts: Sage spell damage status bonus equal to the rank",
+      "src/lib/rules/combat/reachability.ts: Wanderer status Speed bonus"
+    ]
+  },
+  {
+    "id": "progression.daily-temporary-skill",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/ancestryPreparedChoices.ts",
+      "symbol": "preparedSkillProjection"
+    },
+    "testCandidate": "tests/campaign-exploration.test.ts",
+    "integrationEvidence": [
+      "src/lib/ancestryPreparedChoices.ts: Ancestral Longevity, Ageless Spirit, Ancient Memories and Flexible Studies pick a skill at daily preparations; it is projected as trained for exploration and combat checks without changing the permanent rank"
+    ]
+  },
+  {
+    "id": "investigator.person-of-interest",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/personOfInterest.ts",
+      "symbol": "personOfInterestDefinition"
+    },
+    "testCandidate": "tests/rules-atomic-strike.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/personOfInterest.ts: 1-action mark on a visible creature outside the investigation for 1 minute through the shared condition transition",
+      "src/lib/rules/integration/boardClassActions.ts: Devise a Stratagem is free against the marked creature"
+    ]
+  },
+  {
+    "id": "hazard.save-reaction",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/exploration/hazardDefenseFeats.ts",
+      "symbol": "premonitionOfAvoidance"
+    },
+    "testCandidate": "tests/campaign-pack-modularity.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/exploration/hazardSaveEffects.ts: Premonition of Avoidance spends the reaction for +2 circumstance before each recipient's hazard save; recipients can decline",
+      "src/lib/rules/exploration/hazardBasicSave.ts: the settlement receipt records the reaction"
+    ]
+  },
+  {
+    "id": "reaction.ally-drop-stride",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/rapidResponse.ts",
+      "symbol": "rapidResponsePlans"
+    },
+    "testCandidate": "tests/rules-atomic-strike.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/strikeDamageWindows.ts: an ordinary Strike that drops a PC opens the Rapid Response window",
+      "src/lib/rules/integration/nativeDamageWindows.ts: afterDeath offers it on shared spell and ability damage",
+      "src/lib/rules/combat/reachability.ts: 'Movement Speed Bonus' circumstance Speed marker for the planned Stride"
+    ]
+  },
+  {
+    "id": "movement.forced-brake",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/bladeBrake.ts",
+      "symbol": "bladeBrakeEligible"
+    },
+    "testCandidate": "tests/rules-atomic-strike.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/combat/legacyBoardMovement.ts: settleRadialForcedMovement applies Blade Brake only when the caller passes bladeBrake (player accepted the prompt); 20+ ft becomes 5 ft, else none"
+    ]
+  },
+  {
+    "id": "companion.class-feat-mount-grant",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/pf2eCompanions.ts",
+      "symbol": "faithfulSteedTrait"
+    },
+    "testCandidate": "tests/class-feats.test.ts",
+    "integrationEvidence": [
+      "src/lib/buildNativeCompanions.ts: Faithful Steed grants a young mount animal companion (companionGrantSourceId)",
+      "src/lib/rules/combat/encounterInitialization.ts: the steed and its Strikes gain the champion's holy or unholy trait"
+    ]
+  },
+  {
+    "id": "spell.composition-cone-shape",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/bardComposition.ts",
+      "symbol": "directedAudienceConeFt"
+    },
+    "testCandidate": "tests/class-feats.test.ts",
+    "integrationEvidence": [
+      "src/components/executeLegacyBoardSpell.ts: Directed Audience asks emanation or cone direction before costs",
+      "src/components/resolveLegacySpellBuff.ts: composition recipients come from the chosen cone"
+    ]
+  },
+  {
+    "id": "investigation.solid-lead",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/exploration/investigationCases.ts",
+      "symbol": "planReturnToSolidLead"
+    },
+    "testCandidate": "tests/integration-early-class-progression.test.ts",
+    "integrationEvidence": [
+      "src/components/SessionRunner.tsx: with both lead slots full the player picks the lead to end and may designate it the solid lead",
+      "src/components/SessionInvestigationPanel.tsx: single-action return to the solid lead, naming the lead it ends"
+    ]
+  },
+  {
+    "id": "investigation.combat-lead-choice",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/investigatorLead.ts",
+      "symbol": "assignDefaultInvestigation"
+    },
+    "testCandidate": "tests/integration-early-class-progression.test.ts",
+    "integrationEvidence": [
+      "src/components/TacticalInitiativeChoices.tsx: investigators choose their lead enemy (or none) before initiative",
+      "src/lib/rules/core/transactionSupport.ts: EncounterStartEvidence.leads replays the pick"
+    ]
+  },
+  {
+    "id": "condition.effect-save-origin",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/effects/effectSaveOrigin.ts",
+      "symbol": "withMentalEffectSave"
+    },
+    "testCandidate": "tests/alchemist-oracle.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/spellSaveOutcomes.ts: mental spell save conditions carry their DC, save and traits",
+      "src/lib/rules/integration/reviewedSaveAbilitySettlement.ts: mental creature save abilities stamp the same origin"
+    ]
+  },
+  {
+    "id": "healing.vial-new-mental-save",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/soothingVials.ts",
+      "symbol": "settleSoothingVials"
+    },
+    "testCandidate": "tests/alchemist-oracle.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/alchemistActions.ts: planVialHeal rolls the chosen effect's new Will save (+1 item) after HP is regained",
+      "src/components/TacticalCombatBoard.tsx: the board asks which mental effect to save against"
+    ]
+  },
+  {
+    "id": "knowledge.recall-identification",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/combat/recallKnowledge.ts",
+      "symbol": "identifiedByRecall"
+    },
+    "testCandidate": "tests/rules-atomic-strike.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/combat/recallKnowledge.ts: applyRecallResult records the character on EnemyKnowledge.identifiedByIds for that kind of creature on any success"
+    ]
+  },
+  {
+    "id": "reaction.critical-strike-reposition",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/cleverGambit.ts",
+      "symbol": "cleverGambitMoves"
+    },
+    "testCandidate": "tests/rules-atomic-strike.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/strikeDamageWindows.ts: clever-gambit window after a damaging critical Strike",
+      "src/lib/rules/integration/strikeChanges.ts: strike.clever-gambit replays the chosen Step or Stride"
+    ]
+  },
+  {
+    "id": "trigger.initiative-free-action",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/initiativeFreeActions.ts",
+      "symbol": "INITIATIVE_FREE_ACTIONS"
+    },
+    "testCandidate": "tests/rules-atomic-strike.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/combat/encounterInitialization.ts: chosen initiative circumstance and first-to-act panache",
+      "src/components/TacticalInitiativeChoices.tsx: start-of-combat prompt records initiativeActions in start evidence"
+    ]
+  },
+  {
+    "id": "condition.self-marker-check-modifiers",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/conditionTransitions.ts",
+      "symbol": "applyConditionTransition"
+    },
+    "testCandidate": "tests/rules-atomic-strike.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/raiseSymbol.ts: Raise Symbol save bonus marker"
+    ]
+  },
+  {
+    "id": "strike.declarative-variant",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/strikeVariants.ts",
+      "symbol": "STRIKE_VARIANTS"
+    },
+    "testCandidate": "tests/rules-atomic-strike.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/atomicStrike.ts: variant issue, flourish, attack modifiers, damage contributions and on-hit conditions",
+      "src/lib/rules/integration/boardClassActions.ts: board keys with a weapon choice dialog"
+    ]
+  },
+  {
+    "id": "frequency.once-per-turn-record",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/strikeChanges.ts",
+      "symbol": "applyStrikeChange"
+    },
+    "testCandidate": "tests/rules-atomic-strike.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/turnBoundary.ts: Combatant.turnSourceUses clears at turn start",
+      "src/lib/rules/integration/strikeVariants.ts: oncePerTurn variants record strike.turn-source-use"
+    ]
+  },
+  {
+    "id": "save.origin-scoped-check-modifiers",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/combatConditionModifiers.ts",
+      "symbol": "originScopedCheckModifiers"
+    },
+    "testCandidate": "tests/rules-atomic-strike.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/spellChecks.ts: spell saves against the caster",
+      "src/lib/rules/integration/nativePrimitiveSave.ts: primitive saves against the origin"
+    ]
+  },
+  {
+    "id": "reaction.strike-profile-table",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/legacyReactiveStrike.ts",
+      "symbol": "REACTION_STRIKE_PROFILES"
+    },
+    "testCandidate": "tests/rules-atomic-strike.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/boardMovementHandler.ts: movement reaction Strikes with critical disruption",
+      "src/lib/rules/integration/manipulateReactionDriver.ts: manipulate reaction Strikes, markDisruptingReaction"
+    ]
+  },
+  {
+    "id": "reaction.targeting-ac-deflect-projectile",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/deflectProjectile.ts",
+      "symbol": "deflectProjectileEligible"
+    },
+    "testCandidate": "tests/rules-atomic-strike.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/strikeDefensiveReactions.ts: targeting window offer",
+      "src/lib/rules/integration/strikeWindows.ts: +4 circumstance AC for the triggering attack"
+    ]
+  },
+  {
+    "id": "reaction.damage-window-resistance",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/scarsOfSteel.ts",
+      "symbol": "scarsOfSteelEligible"
+    },
+    "testCandidate": "tests/rules-atomic-strike.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/strikeDefensiveReactions.ts: Strike damage window offer",
+      "src/lib/rules/integration/strikeWindows.ts: reactionResistance on the damage receipt"
+    ]
+  },
+  {
+    "id": "reaction.pursuit-profile-table",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/noEscape.ts",
+      "symbol": "PURSUIT_PROFILES"
+    },
+    "testCandidate": "tests/rules-atomic-strike.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/boardMovementHandler.ts: movement completion window offers No Escape and Reactive Pursuit"
+    ]
+  },
+  {
+    "id": "reaction.ally-outcome-deflection",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/guardiansDeflection.ts",
+      "symbol": "guardiansDeflectionEligible"
+    },
+    "testCandidate": "tests/rules-atomic-strike.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/strikeWindows.ts: outcome window plusTwoCircumstanceChanges and +2 AC settlement",
+      "src/lib/rules/integration/strikeDefensiveReactions.ts: ally reactors in the outcome window"
+    ]
+  },
+  {
+    "id": "action.most-recent-spell-cast",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/spellCastDebit.ts",
+      "symbol": "planSpellCastDebit"
+    },
+    "testCandidate": "tests/rules-atomic-strike.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/bespellStrikes.ts: Bespell Strikes requirement and damage type choice"
+    ]
+  },
+  {
+    "id": "action.declared-free-actions",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/declaredFreeActions.ts",
+      "symbol": "isDeclaredFreeAction"
+    },
+    "testCandidate": "tests/rules-atomic-strike.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/basicCombatPayment.ts: free actions admitted without a debit"
+    ]
+  },
+  {
+    "id": "activity.step-then-ranged-strike",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/partingShot.ts",
+      "symbol": "createPartingShotHandler"
+    },
+    "testCandidate": "tests/rules-atomic-strike.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/basicCombatResolver.ts: Parting Shot Step + off-guard ranged Strike"
+    ]
+  },
+  {
+    "id": "strike.shove-size-allowance",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/strikeFeatEligibility.ts",
+      "symbol": "shoveSizeAllowance"
+    },
+    "testCandidate": "tests/rules-atomic-strike.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/strikePressMovement.ts: Brutish Shove size gate",
+      "src/lib/rules/integration/aggressiveBlock.ts: Aggressive Block size gate"
+    ]
+  },
+  {
+    "id": "activity.paired-save-rider",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/pairedSaveRiders.ts",
+      "symbol": "PAIRED_SAVE_RIDERS"
+    },
+    "testCandidate": "tests/rules-atomic-strike.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/pairedActivities.ts: Stunning Blows and Twin Distraction as the shared class-DC native-save and native-condition leaves, gated by the activity outcome; dormant via EffectHandler.possibleOutcomes"
+    ]
+  },
+  {
+    "id": "strike.shared-attack-roll",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/atomicStrike.ts",
+      "symbol": "resolvePilotStrike"
+    },
+    "testCandidate": "tests/rules-atomic-strike.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/pairedActivities.ts: Swipe compares one attack roll (activity.presetNatural) to two ACs"
+    ]
+  },
+  {
+    "id": "check.class-luck-reroll",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/ancestryReactions.ts",
+      "symbol": "payAncestryLuck"
+    },
+    "testCandidate": "tests/rules-atomic-strike.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/nativeSocialChecks.ts: Spiritual Guides reaction reroll in the social fortune window",
+      "src/lib/rules/integration/boardCheckActions.ts: board check reroll payment"
+    ]
+  },
+  {
+    "id": "condition.class-dc-recovery",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/nativePrimitiveCondition.ts",
+      "symbol": "nativePrimitiveCondition"
+    },
+    "testCandidate": "tests/rules-atomic-strike.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/revivifyingMutagen.ts: Regurgitate Mutagen Sickened recovers against the class DC (recoveryDC class-dc)"
+    ]
+  },
+  {
+    "id": "consumable.mutagenist-temporary-hp",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/integration/healingConsumableAdmission.ts",
+      "symbol": "mutagenistTempHp"
+    },
+    "testCandidate": "tests/rules-native-mutagen-bestial.cases.ts",
+    "integrationEvidence": [
+      "Mutagenist field benefit: drinking a mutagen grants Int + half level temporary HP bound to the mutagen and 1 minute, once per minute (marker condition)"
+    ]
   }
 ]
