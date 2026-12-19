@@ -2483,6 +2483,86 @@
           }
         }
       ]
+    },
+    {
+      "parentId": "pathfinder-npc-core:XrXTfNGxEWLE9Qqb",
+      "itemId": "ioBhBqoLt4XX6CZA",
+      "quantity": 1,
+      "initialHands": 0,
+      "melee": {
+        "id": "FXduVQD4iGJxgXX2",
+        "name": "Naval Pike",
+        "attackBonus": 11,
+        "damageDice": 1,
+        "damageDie": 6,
+        "damageBonus": 5,
+        "damageType": "piercing",
+        "isRanged": false,
+        "reachFt": 5,
+        "reload": 0,
+        "traits": [],
+        "damageComponents": [
+          {
+            "formula": "1d6+5",
+            "type": "piercing"
+          }
+        ],
+        "attackEffects": []
+      },
+      "thrown": {
+        "id": "S0MOf3jyFwTZYtAP",
+        "name": "Naval Pike",
+        "attackBonus": 13,
+        "damageDice": 1,
+        "damageDie": 6,
+        "damageBonus": 5,
+        "damageType": "piercing",
+        "isRanged": true,
+        "rangeIncrementFt": 20,
+        "reachFt": 5,
+        "reload": 0,
+        "traits": [
+          "thrown-20"
+        ],
+        "damageComponents": [
+          {
+            "formula": "1d6+5",
+            "type": "piercing"
+          }
+        ],
+        "attackEffects": []
+      },
+      "extraItems": [
+        {
+          "itemId": "NxjUE1b3gXulaYXI",
+          "hands": 1,
+          "initialHands": 0,
+          "profile": {
+            "id": "O4GUtfCmOYOhNgf2",
+            "name": "Dagger",
+            "attackBonus": 13,
+            "damageDice": 1,
+            "damageDie": 4,
+            "damageBonus": 5,
+            "damageType": "piercing",
+            "isRanged": false,
+            "reachFt": 5,
+            "reload": 0,
+            "traits": [
+              "agile",
+              "finesse",
+              "versatile-s"
+            ],
+            "damageComponents": [
+              {
+                "formula": "1d4+5",
+                "type": "piercing"
+              }
+            ],
+            "attackEffects": []
+          }
+        }
+      ]
     }
   ]
 }

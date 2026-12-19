@@ -149,7 +149,7 @@ export function sharedPhysicalWeaponModes(root,item,matches,projected,{allowStac
  const [m]=melee,[t]=ranged;
  const ordinary=s=>{
   const x=s.system??{},p=Object.values(x.damageRolls??{});
-  return owned(root,s)&&s.name===item.name&&s.type==='melee'&&x.range===null&&
+  return owned(root,s)&&physicalStrikeCandidates(root,item).some(v=>v.sourceId===s.sourceId&&v.name===s.name)&&s.type==='melee'&&x.range===null&&
    Number.isFinite(x.bonus?.value)&&x.description?.value===''&&!x.rules?.length&&
    !x.attackEffects?.value?.length&&!x.attackEffects?.custom&&p.length===1&&!p[0].category&&
    p[0].damageType===v.damage?.damageType&&

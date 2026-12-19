@@ -1,3 +1,4 @@
+import {withoutUnattendedItemLinks} from './unattendedItems';
 import {collectPortableCompiledEffects,type PartyCompiledEffects} from './portableCompiledEffects';
 import {encounterRoundSeconds} from './encounterTime';
 import {apparitionAuthority,apparitionStateIssue} from './animistAttunementAuthority';
@@ -86,7 +87,9 @@ export function settleEncounter({ party, combatants, initialRestrictedAuthority,
     try{compiledEffectsByPc=collectPortableCompiledEffects(party,combatants,encounter.id,encounterRoundSeconds(encounterStartSeconds,round+1));}catch(e){return {ok:false,reason:String(e)};}
     const companion=collectCompanionVitality(party,combatants,encounterRoundSeconds(encounterStartSeconds,round+1));if(!companion.ok)return companion;
     const carryByPc:Record<string,CombatCarrySettlement>={},animistPrimaryByPc:Record<string,string>={};
-    if(combatants.some(c=>c.carriedItems!==undefined)){const issue=carriedItemCheckpointIssue(combatants,expectedCarriedItems(party));if(issue)return {ok:false,reason:issue};}
+    let ordinaryCombatants:Combatant[];
+    try{ordinaryCombatants=withoutUnattendedItemLinks(combatants,encounter);}catch(e){return {ok:false,reason:String(e)};}
+    if(ordinaryCombatants.some(c=>c.carriedItems!==undefined)){const issue=carriedItemCheckpointIssue(ordinaryCombatants,expectedCarriedItems(party));if(issue)return {ok:false,reason:issue};}
     const restrictedSettlement=mergeRestrictedSpellSettlement(party,combatants,initialRestrictedAuthority);
     if(!restrictedSettlement.ok)return restrictedSettlement;
     const settledParty=new Map(restrictedSettlement.party.map(p=>[p.id,p]));
@@ -105,7 +108,7 @@ export function settleEncounter({ party, combatants, initialRestrictedAuthority,
         const pc=party.find(p=>p.id===c.sourceCharacterId);
         const apparitionIssue=apparitionStateIssue(c,pc&&apparitionAuthority(pc));if(apparitionIssue)return {ok:false,reason:apparitionIssue};
         if(c.animistApparitions&&c.animistApparitions[0]!==pc?.animistApparitions?.[0])animistPrimaryByPc[c.sourceCharacterId]=c.animistApparitions[0];
-        const carry=combatCarrySettlement(c);if(carry)carryByPc[c.sourceCharacterId]=carry;
+        const carry=combatCarrySettlement(ordinaryCombatants.find(a=>a.id===c.id)!);if(carry)carryByPc[c.sourceCharacterId]=carry;
         const afflictionIssue=persistentAfflictionIssue(c.conditions,c.id);if(afflictionIssue)return {ok:false,reason:afflictionIssue};
         const vitality=settledEncounterVitality(c);
         survivingHp[c.sourceCharacterId]=vitality.hp;

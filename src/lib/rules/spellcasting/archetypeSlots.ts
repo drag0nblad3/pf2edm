@@ -98,7 +98,7 @@ export function archetypeSpellChoices(sc:SpellcasterProfile,feats:readonly Impor
  const root=feats.find(f=>f.publishedFeatSourceId===sc.archetypeDedicationSourceId);
  const source=root&&lookupCompendiumFeat(root.name),def=root&&findDedication(root.name);
  const knownCantrips=sc.spells.filter(s=>(s.rank===0||s.isCantrip)&&!s.isFocus&&!s.isInnate).length;
- const limit=sc.archetypeCantripAcquisition&&source&&reviewedCastingDedication(source)?def?.spellcasting?.cantripsKnown??0:0;
+ const limit=sc.archetypeCantripAcquisition&&source&&(reviewedCastingDedication(source)||source.sourceId==='feats:uiX2xS6vTBRBjxdA')?def?.spellcasting?.cantripsKnown??0:0;
  const cantripChoices=limit>knownCantrips?[{rank:0,remaining:limit-knownCantrips}]:[];
  if(entitlement.fullList)return cantripChoices;
  return [...cantripChoices,...Object.entries(entitlement.slotsMax).flatMap(([key,slots])=>{
@@ -156,8 +156,9 @@ const basicLevelFourSources:Readonly<Record<string,string>>={
  Animist:'feats:l64p70oQ6a3AtMq9',Bard:'feats:NSyzjkDdQU2A75mX',
  Cleric:'feats:gc24C5CyWgqn1Lbl',Druid:'feats:PNG7e39mEhq1MorG',
  Necromancer:'feats:EwXyc7vjIDpIDtc2',Oracle:'feats:7ycF0fgSw1ovUPit',
- Psychic:'feats:ePKe13FzKWaQqLo6',Sorcerer:'feats:AvfswILmh3BwNbyR',
- Witch:'feats:nU5Pow4HMzoDHa8Z',Wizard:'feats:SHUfHzElHZPXJFiP',
+ Psychic:'feats:ePKe13FzKWaQqLo6',Rivethun:'feats:vqSLlUdEvkAPJIQM',
+ Sorcerer:'feats:AvfswILmh3BwNbyR',Witch:'feats:nU5Pow4HMzoDHa8Z',
+ Wizard:'feats:SHUfHzElHZPXJFiP',
 };
 export function isBasicLevelFourSpellcasting(feat:CompendiumFeat){
  return Object.entries(basicLevelFourSources).some(([name,id])=>feat.n==='Basic '+name+' Spellcasting'||feat.sourceId===id);
@@ -172,10 +173,11 @@ function exactSlotRow(row:ImportedFeat,id:string){
 export function applyBasicLevelFourSpellcasting(before:CharacterSheet,after:CharacterSheet,feat:CompendiumFeat):CharacterSheet|undefined{
  if(!isBasicLevelFourSpellcasting(feat))return after;
  const name=Object.keys(basicLevelFourSources).find(n=>feat.n==='Basic '+n+' Spellcasting');
- if(!name||feat.sourceId!==basicLevelFourSources[name]||feat.l!==4||isDniCompendiumFeat(feat)||
+ const dedicationName=name==='Rivethun'?'Rivethun Involutionist':name;
+ if(!name||!dedicationName||feat.sourceId!==basicLevelFourSources[name]||feat.l!==4||isDniCompendiumFeat(feat)||
   before.source!=='builder'||after.source!=='builder'||before.level!==after.level||before.level<4||
-  before.className.trim().toLowerCase()===name.toLowerCase())return;
- const def=findDedication(name+' Dedication');
+  before.className.trim().toLowerCase()===dedicationName.toLowerCase())return;
+ const def=findDedication(dedicationName+' Dedication');
  if(!def?.spellcasting)return;
  const rootId='feats:'+def.foundryId;
  const roots=before.feats.filter(f=>f.publishedFeatSourceId===rootId);

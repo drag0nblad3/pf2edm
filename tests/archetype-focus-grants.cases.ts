@@ -94,4 +94,36 @@ export function runArchetypeFocusGrantCases(levelTwo:CharacterSheet,levelFour:Ch
  assert.equal(existingEmissary?.focusPointsCurrent,0);
  assert.equal(applyFixedArchetypeFocusGrant({...trained,skills:{...trained.skills,religion:{...trained.skills.religion,profRank:0}}},{...trained,feats:[...trained.feats,emissaryRecord]},emissary),undefined);
 
+ const cultivator=lookupCompendiumFeat('Cultivator Dedication')!;
+ const occTrained={...base,skills:{...base.skills,occultism:{...base.skills.occultism,profRank:2 as const}}};
+ const cultRecord={...classifyImportedFeat(cultivator.n,'Archetype',2),slot:'Free Archetype 2'};
+ const acquiredCult=applyFixedArchetypeFocusGrant(occTrained,{...occTrained,feats:[...occTrained.feats,cultRecord]},cultivator);
+ assert.ok(acquiredCult);
+ assert.equal(acquiredCult.skills.occultism.profRank,4);
+ assert.equal(acquiredCult.focusPointsMax,1);
+ assert.equal(acquiredCult.focusSpells[0].publishedSpellSourceId,'spells:GUnw9YXaW3YyaCAU');
+ assert.equal(acquiredCult.spellcasters[0].tradition,'occult');
+ assert.equal(acquiredCult.spellcasters[0].ability,'wis');
+ assert.equal(archetypeFocusCasterIndex(acquiredCult,acquiredCult.focusSpells[0]),0);
+ assert.equal(applyFixedArchetypeFocusGrant({...occTrained,skills:{...occTrained.skills,occultism:{...occTrained.skills.occultism,profRank:0 as const}}},{...occTrained,feats:[...occTrained.feats,cultRecord]},cultivator),undefined);
+
+ const lightness=lookupCompendiumFeat('Immortal Lightness')!;
+ const cultL4={...acquiredCult,level:4,spellcasters:acquiredCult.spellcasters.map(sc=>({...sc,attackBonus:sc.attackBonus+2,spellDC:sc.spellDC+2}))};
+ const lightPick=acquireAdvancementFeat(cultL4,{slotIndex:slot(cultL4,'free-archetype'),sourceId:lightness.sourceId!},true);
+ assert.ok(lightPick.ok,JSON.stringify(lightPick));
+ assert.equal(lightPick.character.focusPointsMax,2);
+ assert.ok(lightPick.character.focusSpells.some(s=>s.publishedSpellSourceId==='spells:UGJzJRJDoonfWqqI'));
+ assert.equal(archetypeFocusCasterIndex(lightPick.character,lightPick.character.focusSpells[1]),0);
+
+ const stellarRoot={...classifyImportedFeat('Stellar Dancer Dedication','Archetype',2),slot:'Free Archetype 2'};
+ const stellarOwner={...levelFour,feats:[...levelFour.feats,stellarRoot]};
+ const guiding=lookupCompendiumFeat('Dance of the Guiding Lights')!;
+ const guidingPick=acquireAdvancementFeat(stellarOwner,{slotIndex:slot(stellarOwner,'free-archetype'),sourceId:guiding.sourceId!},true);
+ assert.ok(guidingPick.ok,JSON.stringify(guidingPick));
+ assert.equal(guidingPick.character.focusPointsMax,1);
+ assert.equal(guidingPick.character.focusSpells[0].publishedSpellSourceId,'spells:Yrek2Yd4k3DPC2zV');
+ assert.equal(guidingPick.character.spellcasters[0].tradition,'primal');
+ assert.equal(guidingPick.character.spellcasters[0].ability,'cha');
+ assert.equal(archetypeFocusCasterIndex(guidingPick.character,guidingPick.character.focusSpells[0]),0);
+ assert.equal(advancementFeatCandidates(levelFour,slot(levelFour,'free-archetype'),[guiding],true).length,0);
 }

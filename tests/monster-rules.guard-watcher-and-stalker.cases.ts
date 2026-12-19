@@ -203,7 +203,61 @@ for(const firstMode of ['blink','stride'] as const){
  assert.ok(astralPounceIssue(restored.state,selection,pounceG),'shared Blink cooldown');
  assert.deepEqual(dispatchCombatAction(result.snapshot,request,0,pounceG,{next:()=>0}).snapshot,result.snapshot);
 }
-assert.ok(astralPounceIssue([{...pounceActor,conditions:[{name:'Hidden'}]},pounceTarget],{...pounceBase,firstMode:'blink'},pounceG));
+for(const firstMode of ['blink','stride'] as const){
+ const selection={...pounceBase,firstMode};
+ const ordinary=dispatchCombatAction(initialCombatantSnapshot(pounceState),astralPounceRequest('visible-'+firstMode,selection),0,pounceG,{next:()=>0.99});
+ const hiddenActor:Combatant={...pounceActor,conditions:[{name:'Hidden',vsId:pounceTarget.id}]};
+ const hiddenState=[hiddenActor,pounceTarget];
+ assert.equal(astralPounceIssue(hiddenState,selection,pounceG),undefined);
+ assert.ok(astralBlinkIssue(hiddenActor,hiddenState,pounceG.strike,4,1),'standalone Blink does not gain activity exception');
+ const hidden=dispatchCombatAction(initialCombatantSnapshot(hiddenState),astralPounceRequest('hidden-'+firstMode,selection),0,pounceG,{next:()=>0.99});
+ assert.ok(hidden.route.route==='resolver'&&hidden.route.result.status==='completed',JSON.stringify(hidden.route));
+ const ac=(result:typeof hidden)=>Number(result.snapshot.receipts.at(-1)!.changes.find(c=>c.type==='strike.check')!.data.ac);
+ assert.equal(ac(hidden),ac(ordinary)-2,'Hidden target receives off-guard AC for the subordinate Strike');
+ assert.ok(!hidden.snapshot.state[0].conditions.some(c=>c.name==='Hidden'),'Strike reveals the actor');
+ assert.equal(hidden.snapshot.state[0].actionsRemaining,1);
+ assert.equal(hidden.snapshot.state[0].x,3);
+ assert.ok(chooseAstralPounce(hiddenActor,hiddenState,pounceTarget,pounceG));
+}
+assert.ok(astralPounceIssue([{...pounceActor,conditions:[{name:'Undetected'}]},pounceTarget],{...pounceBase,firstMode:'blink'},pounceG));
 assert.ok(astralPounceIssue(pounceState,{...pounceBase,firstMode:'blink',second:{x:5,y:1}},pounceG));
 assert.ok(chooseAstralPounce(pounceActor,pounceState,pounceTarget,pounceG));
 console.log('Stalker Astral Pounce both movement orders, action/MAP debit, shared Blink cooldown and target validation passed.');
+
+// The same movement effect resolves rank-four innate spells, with their
+// independent embedded-item resource keys and two-action cost.
+import {ownedInnateTeleport,innateTeleportRequest,chooseInnateTeleport} from '../src/lib/rules/integration/astralBlink';
+for(const name of ['Stalker Automaton','Brimorak']){
+ const caster={...defenseActor(name),x:1,y:1,zFt:0,actionsRemaining:3,attacksThisTurn:0,abilityResources:undefined,conditions:[]};
+ const owned=ownedInnateTeleport(caster);
+ assert.ok(owned,name+' owns a reviewed rank-four innate teleport');
+ const arena={...defenseEncounter(name),id:'innate-teleport-'+name,gridWidth:40,gridHeight:10,ambientLight:'bright' as const,terrainTiles:[]};
+ const tileMap=buildTileMap(arena.terrainTiles);
+ const g={encounter:arena,tileMap,strike:{...blinkG.strike,encounter:arena,tileMap,turnOwnerId:caster.id,nowSeconds:120}};
+ const target={...blinkTarget,x:25,y:1};
+ const start=initialCombatantSnapshot([caster,target]);
+ const req=(id:string,x:number,y:number)=>innateTeleportRequest(id,caster.id,x,y);
+ const run=(snap:typeof start,r:ReturnType<typeof req>)=>dispatchCombatAction(snap,r,snap.revision,g,{next:()=>{throw Error('Unexpected teleport roll');}});
+ for(const [x,y] of [[25,1],[26,1],[1,1]])assert.equal(run(start,req('illegal-'+x,x,y)).snapshot.revision,start.revision);
+ const unowned=initialCombatantSnapshot([{...caster,monsterSaveRoot:undefined},target]);
+ assert.equal(run(unowned,req('unowned',20,1)).snapshot.revision,unowned.revision);
+ assert.ok(chooseInnateTeleport(caster,[caster,target],g.strike,target));
+ const moved=run(start,req('cast',20,1));
+ assert.ok(moved.route.route==='resolver'&&moved.route.result.status==='completed',JSON.stringify(moved.route));
+ const after=moved.snapshot.state[0];
+ assert.equal(after.x,20);assert.equal(after.actionsRemaining,1);assert.equal(after.attacksThisTurn,0);
+ assert.ok(moved.snapshot.receipts.at(-1)?.changes.some(c=>c.type===TELEPORT_EFFECT));
+ assert.ok(!moved.snapshot.receipts.at(-1)?.events.some(e=>e.type==='movement.leave'));
+ const refreshed=initialCombatantSnapshot([{...after,actionsRemaining:3},target]);
+ const again=run(refreshed,req('repeat',18,1));
+ if(owned.frequency==='unlimited'){assert.equal(again.snapshot.state[0].x,18);assert.equal(after.abilityResources,undefined);}
+ else {assert.equal(after.abilityResources?.entries.find(e=>e.key===owned.key)?.uses.length,1);assert.equal(again.snapshot.revision,refreshed.revision);}
+}
+console.log('Rank-four innate teleport native placement, ownership, action cost, unlimited and daily stock passed.');
+import {RAW_FOUNDRY_RAID_ENCOUNTER} from '../src/data/campaigns/starstone/sessionThreeEncounterPart01';
+import {innateTeleportGreenlightIssues} from '../src/lib/rules/integration/limitedActionGreenlight';
+const campaignStalker=initializeCombatants([],RAW_FOUNDRY_RAID_ENCOUNTER,[]).find(c=>c.name.includes('Stalker Automaton'))!;
+const campaignTeleport=ownedInnateTeleport(campaignStalker);
+assert.ok(campaignTeleport,'Actual session-three weak Stalker owns the same innate spell');
+assert.match(innateTeleportGreenlightIssues(campaignStalker,campaignTeleport.row,RAW_FOUNDRY_RAID_ENCOUNTER)?.[0]??'',/ordinary teleport verified/);
+console.log('Actual session-three weak Stalker native rank-four teleport probe passed.');

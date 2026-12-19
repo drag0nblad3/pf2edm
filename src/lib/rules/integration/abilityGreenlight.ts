@@ -1,3 +1,36 @@
+import {isDniMonsterAbility} from '../../monsterSpells';
+import {packSeekRequest} from './packAnimalSeek';
+import {monsterContextCheckModifiers} from './monsterContextChecks';
+import {looseItemGeometry} from './basicCombatActions';
+import {resolveCombatPerceptionCheck} from '../combat/statistics';
+import {bindPublishedObjectStrikeActivity} from './publishedObjectStrikeActivity';
+import {heldItemVulnerability} from './heldItemVulnerability';
+import {burrowRequest,undergroundFastHealing} from './burrowMovement';
+import {projectConditionRecurringHealing} from './conditionRecurringHealing';
+import {publishedSwallowWhole} from './publishedSwallowWhole';
+import {monsterGrabRequest} from './monsterGrab';
+import {containmentRequest} from './internalContainmentActions';
+import {containedById} from '../effects/internalContainment';
+import {publishedMonsterCriticalDC} from './publishedWeaponSpecialization';
+import {ownedEnemyPlacement,ruinousAcidStrike} from '../../bestiary';
+import {ownsAutomaticShield,prepareAutomaticShieldBlock} from './automaticShieldBlock';
+import {shieldRequest} from './basicCombatActions';
+import {publishedTelepathyRange} from './publishedSenseSource';
+import {findTelepathicAllies} from '../combat/enemyCombatBarks';
+import {avengingBiteWeapon,AVENGING_BITE} from './retaliatoryStrike';
+import {chooseAuthoredCharge,authoredChargeRequest} from './suddenCharge';
+import {resumeCombatAction} from './basicCombatActions';
+import {ownedInnateSelfSize,innateSelfSizeRequest} from './reviewedInnateSizeSpell';
+import {meleeReachFt,sizeMeleeDamageBonus} from '../combat/sizeEffects';
+import {ownedInnateAura} from './reviewedInnateAura';
+import {chooseInnateAuraAction} from './reviewedInnateAuraAI';
+import {executeReviewedPaidAuraCast} from './reviewedAuraCast';
+import {reviewedAuraCheckClock} from './reviewedAuraBoundary';
+import {liveCompiledModifiers} from './liveCompiledEffects';
+import {innateTeleportGreenlightIssues} from './limitedActionGreenlight';
+import {isDniAbilityClause} from '../../compendium/contentDni';
+import {shadowStrikeLight,strikeDamageSource} from './strikeDamageSource';
+import {resolveCombatDamageMitigation} from './combatDamageMitigation';
 import {ownsSedacthyExploitWeakness,sedacthyExploitWeakness,sedacthySpeakerRoot} from './sedacthy';
 import {ALLY_REACTION_STRIKE_PREFIX,bindAllyReactionStrike,chooseAllyReactionStrike} from './allyReactionStrike';
 import {initializeCombatants} from '../combat/encounterInitialization';
@@ -18,7 +51,7 @@ import {initialCombatantSnapshot,strikeRequest,dispatchCombatAction} from './bas
 import {strikeGreenlightIssues} from './strikeGreenlight';
 import {publishedPhysicalWeaponIssue} from './publishedReloadStock';
 import {monsterAbilityRuleKey,monsterStrikeRiders,publishedMonsterStrikeRider,monsterStrikeRiderApplies} from '../../monsterRules';
-import {enemySaveCantripId} from './publishedEnemySaveSpells';
+import {enemySaveSpellId} from './publishedEnemySaveSpells';
 import {bindPublishedMonsterSave,publishedMonsterSaveCandidates,PUBLISHED_MONSTER_SAVE_PREFIX,authoredMonsterSaveId} from './publishedMonsterSaveAbilities';
 import {routeNativeDamageRequest} from './nativeDamageRequest';
 import {authoredEnemyHealingIssues} from './authoredEnemyHealing';
@@ -37,7 +70,7 @@ import {dockhandActionGreenlightIssues} from './dockhandActionGreenlight';
 import {enemyAbilityIssue} from '../combat/enemyAbilityLimits';
 import {effectiveAfflictionSource} from './afflictionConditions';
 import {publishedAfflictionByItem} from '../imports/publishedAfflictions';
-import {senseSeekGreenlightIssues,clingingSuckersGreenlightIssues,pikeAndStrikeGreenlightIssues,strikeAfflictionGreenlightIssues,elementalWispPassiveGreenlightIssues} from './earlyEnemyAbilityGreenlight';
+import {castShadowStealthGreenlightIssues,senseSeekGreenlightIssues,clingingSuckersGreenlightIssues,pikeAndStrikeGreenlightIssues,strikeAfflictionGreenlightIssues,elementalWispPassiveGreenlightIssues,earlyOrdinaryAbilityIssues} from './earlyEnemyAbilityGreenlight';
 import type {DegreeOfSuccess} from '../../../types/pf2e';
 
 /** Automatic greenlight by execution for placed enemy abilities, grouped by
@@ -134,6 +167,12 @@ function saveIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncount
   const save=d.dc+DEGREE_SHIFT[degree];
   // Adjacent first, then one square out, level with the footprint's middle.
   const fp=footprint(origin),spots=d.occupiedAffliction?[[origin.x,origin.y],[origin.x+fp-1,origin.y+fp-1]]:[[1+fp,6],[1+fp,6+Math.floor(fp/2)],[2+fp,6],[2+fp,6+Math.floor(fp/2)]];
+  // Bursts can hit their own caster. Probe at a safe distance if possible,
+  // rather than requiring the AI to accept friendly fire against one foe.
+  if(d.target.kind==='area'&&d.target.shape==='burst'){
+   const x=origin.x+fp+Math.ceil(d.target.sizeFt/5)+1;
+   if(x<g.encounter.gridWidth)spots.unshift([x,6]);
+  }
   let target:Combatant|undefined,snapshot,request;
   for(const [x,y] of spots){
    target={...probeTarget(origin,x,false),y,saves:{fortitude:exposure?exposure.dc+DEGREE_SHIFT.failure:save,reflex:save,will:save},immunities:[],resistances:[],weaknesses:[]} as unknown as Combatant;
@@ -298,7 +337,7 @@ function willDefenseIssues(actor:Combatant,ability:EnemyAbility):string[]{
  }catch(e){issues.push('Will defense probe failed: '+String(e).slice(0,120));}
  // Coerce, Impression and Request DC readers are checked above, but the
  // campaign social scene ownership and settlement are not proved here.
- issues.push('Noncombat social action settlement not verified');
+ if(!isDniAbilityClause(a.monsterSaveRoot?.parentId??'',ability.name,'noncombat-social-settlement'))issues.push('Noncombat social action settlement not verified');
  return issues;
 }
 /** Positive attributed damage must actually establish the history; only
@@ -321,19 +360,38 @@ function damageHistoryIssues(actor:Combatant,ability:EnemyAbility,encounter:Comb
      !monsterDamageHistoryModifiers(restored,t).some(m=>m.type==='status'&&m.value===2))return ['Damage history predicate or ownership differs'];
   const normal=strikeDamage(a,w,[],t,encounter),active=strikeDamage(restored,w,[],t,encounter);
   if(typeof normal!=='number'||typeof active!=='number'||active-normal!==4)return ['Native critical Strike damage-history contribution differs'];
-  return ['Combat damage trigger verified; narrative torment trigger remains unsupported'];
+  return isDniAbilityClause(a.monsterSaveRoot?.parentId??'',ability.name,'narrative-torment-trigger')?[]:['Combat damage trigger verified; narrative torment trigger remains unsupported'];
  }catch(e){return ['Damage history probe failed: '+String(e).slice(0,120)];}
 }
 /** Verify the existing command transaction on an actual co-placed ally.
- * The ordinary auditory route is bounded by established line of effect. */
+ * The ordinary auditory route uses the shared open-air path. */
 function commandIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncounterData):string[]{
  if(actor.abilities?.filter(v=>v.name===ability.name&&v.description===ability.description&&v.actions===ability.actions).length!==1)return ['Exact command occurrence unavailable'];
  const g=arena(encounter);g.strike.turnOwnerId=actor.id;
  const a:Combatant={...actor,x:1,y:1,zFt:0,conditions:[],actionsRemaining:3,attacksThisTurn:0,abilityResources:undefined};
  const clock={encounterId:encounter.id,round:1};
  try{
-  const ally=initializeCombatants([],encounter,[]).filter(c=>c.id!==a.id&&c.side===a.side).map(c=>({...c,x:2,y:1,zFt:0,conditions:[],attacksThisTurn:0})).find(c=>c.weapons.some(w=>!w.isRanged)&&!bosunCommandIssue(a,c,'attack',clock,g.tileMap));
-  if(!ally)return ['No eligible co-placed command recipient'];
+  const flags=[...new Set(encounter.enemies.flatMap(e=>e.conditionalFlag?[e.conditionalFlag]:[]))];
+  const candidates=[...initializeCombatants([],encounter,[]),...(flags.length?initializeCombatants([],encounter,flags):[])]
+   .filter(c=>c.id!==a.id&&c.side===a.side).map(c=>({...c,x:2,y:1,zFt:0,conditions:[],attacksThisTurn:0}));
+  const ally=candidates.find(c=>c.weapons.some(w=>!w.isRanged)&&!bosunCommandIssue(a,c,'attack',clock,g.tileMap,g.encounter));
+  if(!ally){
+   // A command that cannot legally target anyone in this particular
+   // encounter must be rejected, not treated as a missing combat route.
+   // Only accept explicit language mismatch (including all conditional
+   // spawns); absent language source facts or acoustic uncertainty remain gaps.
+   if(!a.languages?.length||!candidates.length||candidates.some(c=>!c.languages?.length||a.languages!.some(l=>c.languages!.includes(l))))return ['No eligible co-placed command recipient'];
+   if(bosunCommandIssue(a,a,'attack',clock,g.tileMap,g.encounter)!=='No eligible hearing, language-sharing ally')return ['Exact command owner unavailable'];
+   for(const c of candidates){
+    if(chooseBosunCommand(a,[a,c],clock,g.tileMap,g.encounter))return ['AI selected an ineligible command recipient'];
+    for(const mode of ['attack','speed'] as const){
+     const start=initialCombatantSnapshot([a,c]);
+     const attempt=dispatchCombatAction(start,bosunCommandRequest('command-greenlight:ineligible:'+mode,a.id,c.id,mode),0,g,midRandom);
+     if(attempt.snapshot.revision!==start.revision)return ['Ineligible command spent a resource or granted an effect'];
+    }
+   }
+   return [];
+  }
   const w=ally.weapons.find(w=>!w.isRanged)!;
   const attack=(c:Combatant)=>getEffectiveAttackBonus(c,w,null,0).bonus;
   const speed=(c:Combatant)=>movementAllowanceFt(c,[a,c],'stride');
@@ -351,7 +409,7 @@ function commandIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEnco
       effect?.durationRounds!==1||effect.expiresOnId!==ally.id||effect.expiresAt!=='end')issues.add(mode+': cost, ledger or duration differs');
    if(attack(received)-attack(ally)!==(mode==='attack'?2:0)||speed(received)-speed(ally)!==(mode==='speed'?10:0))issues.add(mode+': shared statistic contribution differs');
    if(effect?.sourceId!==a.id||effect.applicationId!==BOSUN_COMMAND)issues.add(mode+': source ownership differs');
-   if(!bosunCommandIssue(owner,received,mode,clock,g.tileMap)||bosunCommandIssue(owner,received,mode,{...clock,round:2},g.tileMap))issues.add(mode+': frequency boundary differs');
+   if(!bosunCommandIssue(owner,received,mode,clock,g.tileMap,g.encounter)||bosunCommandIssue(owner,received,mode,{...clock,round:2},g.tileMap,g.encounter))issues.add(mode+': frequency boundary differs');
    // A still-active status bonus is not a RAW prohibition on reissuing the
    // command. The AI can skip it, but the native action must accept a legal
    // next-round refresh and retain a single same-source condition slot.
@@ -363,16 +421,28 @@ function commandIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEnco
       refreshedOwner.abilityResources?.entries.find(e=>e.key===BOSUN_COMMAND)?.lastRound!==2||
       refreshed?.conditions.filter(c=>c.name===name&&c.sourceId===a.id).length!==1||
       !refreshed||attack(refreshed)-attack(ally)!==(mode==='attack'?2:0)||speed(refreshed)-speed(ally)!==(mode==='speed'?10:0))issues.add(mode+': legal reissue or nonstacking refresh differs');
-   if(chooseBosunCommand(owner,mode==='attack'?[owner,received,target]:[owner,received],{...clock,round:2},g.tileMap))issues.add(mode+': AI repeated an already-active bonus');
+   if(chooseBosunCommand(owner,mode==='attack'?[owner,received,target]:[owner,received],{...clock,round:2},g.tileMap,g.encounter))issues.add(mode+': AI repeated an already-active bonus');
    const tick=(state:Combatant[],ids:string[])=>tickConditionDurations(state,ids,'end').combatants;
    const afterOrigin=tick(run.snapshot.state,[a.id]);
    if(!afterOrigin.find(c=>c.id===ally.id)?.conditions.some(c=>c.name===name)||tick(afterOrigin,[ally.id]).find(c=>c.id===ally.id)?.conditions.some(c=>c.name===name))issues.add(mode+': recipient turn expiration differs');
   }
-  if(chooseBosunCommand(a,[a,ally,target],clock,g.tileMap)?.mode!=='attack'||chooseBosunCommand(a,[a,ally],clock,g.tileMap)?.mode!=='speed')issues.add('Tactical attack/speed selection differs');
-  for(const invalid of [{...ally,languages:[]},{...ally,side:'pc' as const},{...ally,conditions:[{name:'Deafened' as const}]}])if(!bosunCommandIssue(a,invalid,'attack',clock,g.tileMap))issues.add('Invalid command recipient admitted');
-  if(!bosunCommandIssue({...a,abilities:[]},ally,'attack',clock,g.tileMap))issues.add('Unowned command admitted');
-  // Obstructed sound propagation is not currently modeled.
-  issues.add('Audibility across obstruction remains unsupported');
+  if(chooseBosunCommand(a,[a,ally,target],clock,g.tileMap,g.encounter)?.mode!=='attack'||chooseBosunCommand(a,[a,ally],clock,g.tileMap,g.encounter)?.mode!=='speed')issues.add('Tactical attack/speed selection differs');
+  for(const invalid of [{...ally,languages:[]},{...ally,side:'pc' as const},{...ally,conditions:[{name:'Deafened' as const}]}])if(!bosunCommandIssue(a,invalid,'attack',clock,g.tileMap,g.encounter))issues.add('Invalid command recipient admitted');
+  if(!bosunCommandIssue({...a,abilities:[]},ally,'attack',clock,g.tileMap,g.encounter))issues.add('Unowned command admitted');
+  // A wall between the participants blocks a straight ray, but a route
+  // around one end of the wall carries ordinary speech. A sealed partition
+  // does not. Use the production transaction in both cases.
+  const remote={...ally,x:3,y:1};
+  const partition=new Map<string,import('../../../types/pf2e').GridTile>();
+  for(let y=0;y<g.encounter.gridHeight;y++)partition.set('2,'+y,{x:2,y,terrain:'wall'});
+  const gap=new Map(partition);gap.delete('2,0');
+  for(const [tiles,allowed] of [[gap,true],[partition,false]] as const){
+   const geometry={...g,tileMap:tiles,strike:{...g.strike,tileMap:tiles}};
+   const start=initialCombatantSnapshot([a,remote]);
+   const attempt=dispatchCombatAction(start,bosunCommandRequest('command-sound:'+allowed,a.id,remote.id,'attack'),0,geometry,midRandom);
+   if((attempt.snapshot.revision!==start.revision)!==allowed)issues.add('Open-air command path differs');
+   if(!!chooseBosunCommand(a,[a,remote],clock,tiles,g.encounter)!==allowed)issues.add('Tactical sound path differs');
+  }
   return [...issues];
  }catch(e){return ['Command probe failed: '+String(e).slice(0,120)];}
 }
@@ -408,7 +478,97 @@ function conditionRiderIssues(actor:Combatant,ability:EnemyAbility,encounter:Com
  }
  return [...issues];
 }
+/** The light-dependent damage-source owner is already used by native
+ * Strikes. Compare its ordinary dark and magical-light cases on this actor. */
+function magicalLightDefenseIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncounterData):string[]{
+ if(actor.abilities?.filter(a=>a.name===ability.name&&a.description===ability.description).length!==1)return ['Exact light vulnerability unavailable'];
+ const target={...actor,x:3,y:1,zFt:0,conditions:[]};
+ const attacker={...probeTarget(actor,2,false),x:2,y:1,zFt:0,conditions:[]};
+ const enc={...arena(encounter).encounter,ambientLight:'dark' as const};
+ const tiles=new Map();
+ const lamp={id:'magic-light-probe',label:'Magical light',x:2,y:1,brightRadiusFt:10,dimRadiusFt:20,magical:true as const};
+ const weapon:WeaponAttack={id:'light-probe-weapon',name:'Steel sword',group:'other',attackBonus:5,damageDice:1,damageDie:6,damageBonus:0,damageType:'slashing',isRanged:false,reachFt:5,reload:0,traits:[],propertyRunes:[],potency:0,striking:0,damageSourceInventory:{materials:[],propertyRunesKnown:true}};
+ const fact=(lights:typeof lamp[])=>shadowStrikeLight(attacker,target,[attacker,target],enc,tiles,lights,[]);
+ const dark=fact([]),lit=fact([lamp]);
+ if(dark!==false||lit!==true)return ['Magical illumination source not established'];
+ const hit=(magicalLight:boolean)=>resolveCombatDamageMitigation([target,attacker],target,{targetId:target.id,rawDamage:20,damageType:'slashing',extra:{attackerId:attacker.id,damageSource:strikeDamageSource(attacker,weapon,{magicalLight,targetId:target.id})}});
+ try{
+  const plain=hit(dark),magical=hit(lit);
+  if(plain.total!==10||magical.total!==15||!plain.resistances.some(r=>r.type==='all-damage'&&r.value===10)||!magical.resistances.some(r=>r.type==='all-damage'&&r.value===5))return ['Magical light did not change native damage mitigation'];
+  return [];
+ }catch(e){return ['Light vulnerability probe failed: '+String(e).slice(0,120)];}
+}
 export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncounterData):string[]|undefined{
+ if(isDniMonsterAbility(actor.monsterSaveRoot?.parentId??actor.recallCreatureId,ability))return ['DNI: excluded from gameplay; no replacement required'];
+ if(ability.name==='+1 Bonus on Perception to Find Concealed Objects'){
+  const a={...actor,x:1,y:1,zFt:0,conditions:[],actionsRemaining:3};
+  if(!monsterContextCheckModifiers(a,'concealed-object').some(m=>m.value===1))return ['Exact source of concealed-object modifier unavailable'];
+  const control={...a,abilities:a.abilities?.filter(v=>v.name!==ability.name)};
+  const dc=10+resolveCombatPerceptionCheck(control,{action:'seek',findingConcealedObject:true}).total+1;
+  const fixture={...encounter,terrainTiles:[],unattendedItems:[{id:'concealed-object-probe',name:'Concealed object',hands:1 as const,x:2,y:1,zFt:0,concealmentDC:dc}]};
+  const g=arena(fixture);g.strike.turnOwnerId=a.id;
+  try{
+   const found=(owner:Combatant)=>{
+    const run=dispatchCombatAction(initialCombatantSnapshot([owner]),packSeekRequest('concealed-object-probe',owner.id),0,g,{next:()=>.45});
+    return run.snapshot.state[0].actionsRemaining===2&&looseItemGeometry(run.snapshot,g).unattendedItemLocations?.[0].knownTo?.includes(owner.id)===true;
+   };
+   if(!found(a)||found(control)||resolveCombatPerceptionCheck(a,{action:'seek'}).total!==resolveCombatPerceptionCheck(control,{action:'seek'}).total)return ['Scoped native concealed-object Seek outcome differs'];
+   return [];
+  }catch(e){return ['Concealed-object Seek probe failed: '+String(e)];}
+ }
+ if(ability.ruleSlug==='graveknight-weapon-master'&&actor.abilities?.includes(ability)){
+   const w=actor.weapons.find(w=>publishedMonsterCriticalDC(actor,w)!==undefined);
+   if(w){
+    const a={...actor,x:1,y:1,zFt:0,conditions:[],actionsRemaining:3,attacksThisTurn:0};
+    const t={...probeTarget(a,2,false),ac:1,saves:{fortitude:-20,reflex:0,will:0}};
+    const g=arena(encounter);g.strike.turnOwnerId=a.id;g.strike.defensiveWindows=false;g.strike.outcomeWindows=false;
+    try{
+     const hit=dispatchCombatAction(initialCombatantSnapshot([a,t]),strikeRequest('weapon-master:probe',a.id,t.id,w.id),0,g,{next:()=>0.5});
+     if(hit.route.route!=='resolver'||hit.route.result.status!=='completed'||!hit.snapshot.state[1].conditions.some(c=>c.name==='Prone')||
+       !hit.snapshot.receipts.at(-1)?.events.some(e=>e.actionId==='critical-specialization'&&e.type==='check.after'&&e.data.dc===publishedMonsterCriticalDC(actor,w)))return ['Native weapon critical specialization probe failed'];
+     return [];
+    }catch(e){return ['Weapon Master probe: '+String(e)];}
+   }
+ }
+ if(ability.ruleSlug==='graveknight-ruinous-weapons'&&actor.abilities?.includes(ability)){
+   const placed=ownedEnemyPlacement(actor,encounter);
+   if(placed?.compendiumId&&placed.abilities.some(a=>a.ruleSlug===ability.ruleSlug&&a.description===ability.description)){
+    const weapons=actor.weapons.filter(w=>ruinousAcidStrike(placed.compendiumId,w.id));
+    if(weapons.length===2&&weapons.every(w=>w.damageDice===2&&w.damageComponents?.some(p=>p.type==='acid'&&p.formula==='1d6')&&!strikeGreenlightIssues(actor,w.id,encounter).length))
+     return ['Native printed striking dice, magical accuracy and separate acid damage verified; corrosive critical shield damage supported; worn armor durability remains unsupported'];
+   }
+ }
+ if(ability.ruleSlug==='graveknight-graveknights-shield'&&actor.abilities?.includes(ability)&&ownsAutomaticShield(actor,{encounter})){
+   const a={...actor,x:2,y:2,zFt:0,conditions:[],actionsRemaining:3};
+   const g=arena(encounter);g.strike.turnOwnerId=a.id;
+   try{
+    const raise=dispatchCombatAction(initialCombatantSnapshot([a]),shieldRequest('shield:probe',a.id),0,g,maxRandom);
+    if(raise.route.route!=='resolver'||raise.route.result.status!=='completed'||raise.snapshot.state[0].actionsRemaining!==2)return ['Native Raise Shield probe failed'];
+    const after=raise.snapshot.state[0],attacker={...probeTarget(a,1,false),y:2};
+    const input={targetId:a.id,damageType:'slashing',rawDamage:20,extra:{attackerId:attacker.id,strike:true,physicalAttack:true}};
+    const first=prepareAutomaticShieldBlock([after,attacker],input,g.strike);
+    if(!first.applied||first.state[0].shield?.currentHp!==after.shield!.currentHp-12||first.state[0].reactionAvailable!==after.reactionAvailable||
+       first.input.extra?.blockHardness!==8||prepareAutomaticShieldBlock(first.state,input,g.strike).applied)return ['Automatic physical Shield Block probe failed'];
+    return isDniAbilityClause(actor.monsterSaveRoot?.parentId??'',ability.name,'post-encounter-rejuvenation')?[]:['Native Raise Shield and automatic physical Strike and single-target spell-attack Shield Block verified; post-encounter shield rejuvenation not modeled'];
+   }catch(e){return ['Native shield probe: '+String(e)];}
+ }
+ if(ability.name==='Wreck'&&bindPublishedObjectStrikeActivity(actor,encounter))return ['Native unattended durable-object Strikes and combined Hardness wired; held mirror inventory durability remains unsupported'];
+ if(ability.name==='Hatred of Mirrors'){
+  const holder={...probeTarget(actor,2,false),carriedItems:[{id:'probe-mirror',name:'Mirror',equipmentSourceId:'equipment:6cyw0yK91cNsbvSK',hands:1 as const,drawAllowed:true}],heldItemHands:{'probe-mirror':1}};
+  if(heldItemVulnerability(actor,[actor,holder],{kind:'attack',attackerId:holder.id}))return ['Held-mirror Strike and single-target spell attack damage, adjacent end-turn damage, and visible paid mirror Interact penalty wired; unattended mirror objects remain unsupported'];
+ }
+ if(ability.ruleSlug==='telepathy'&&actor.abilities?.includes(ability)){
+   const range=publishedTelepathyRange(actor);
+   if(range){
+     const source={...actor,x:1,y:1,zFt:0,conditions:[]};
+     const ally={...probeTarget(source,2,false),id:'telepathy-probe',side:source.side,x:2,y:1,zFt:0,
+       languages:source.languages,conditions:[{name:'Deafened' as const}]};
+     const matched=findTelepathicAllies(source,[source,ally],new Map());
+     if(matched.length!==1||findTelepathicAllies(source,[source,{...ally,x:range/5+3}],new Map()).length||
+       findTelepathicAllies(source,[source,{...ally,languages:[]}],new Map()).length)return ['Native telepathy coordination probe failed'];
+     return ['Native tactical communication verified; general noncombat dialogue not modeled'];
+   }
+ }
  const modifier=enemyModifierGreenlightIssues(actor,ability,encounter);
  if(modifier!==undefined)return modifier;
  const ephemeral=enemyEphemeralAbilityFamily(actor,ability);
@@ -418,12 +578,103 @@ export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,enc
  const allyActivity=alliedStrikeActivityIssues(actor,ability,encounter);
  if(allyActivity!==undefined)return allyActivity;
  const key=monsterAbilityRuleKey(ability);
+ if(ability.name==='Bane'&&ownedInnateAura(actor,encounter)){
+   const a={...actor,x:1,y:1,zFt:0,conditions:[],actionsRemaining:3,abilityResources:undefined};
+   const target={...probeTarget(a,2,false),traits:['humanoid'],saves:{fortitude:0,reflex:0,will:0}};
+   const g=arena({...encounter,terrainTiles:[]});g.strike.turnOwnerId=a.id;
+   const value={snapshot:initialCombatantSnapshot([a,target]),authority:{groups:[],applications:[],nowSeconds:0}};
+   try{
+    const choice=chooseInnateAuraAction(a,value,g);
+    if(choice?.kind!=='cast')return ['Native innate aura AI did not choose a legal cast'];
+    const result=executeReviewedPaidAuraCast(value,0,'bane-probe',choice.selection,choice.review,g,{next:()=>0});
+    if(result.status!=='completed')return ['Native innate aura cast failed: '+('reason' in result?result.reason:result.status)];
+    const after=result.value.snapshot.state[0],recipient=result.value.snapshot.state[1];
+    const clock=reviewedAuraCheckClock(result.value.snapshot.state,g.encounter,g.tileMap,result.value.authority);
+    if(after.actionsRemaining!==1||after.abilityResources?.entries[0]?.uses.length!==1||result.value.authority.groups.length!==1||
+     !liveCompiledModifiers(recipient,'attack',undefined,clock).some(m=>m.type==='status'&&m.value===-1))return ['Native aura debit or save-gated modifier missing'];
+    // The shared aura regression covers sustain, counteraction in both directions and checkpoint restoration.
+    return [];
+   }catch(e){return ['Native innate aura probe: '+String(e)];}
+ }
+ if(ability.name==='Enlarge (Self Only)'&&ownedInnateSelfSize(actor,encounter)){
+   const a={...actor,x:1,y:1,zFt:0,conditions:[],actionsRemaining:3,attacksThisTurn:0,abilityResources:undefined};
+   const g=arena(encounter);g.strike.turnOwnerId=a.id;
+   const initial=initialCombatantSnapshot([a]);
+   try{
+    const cast=dispatchCombatAction(initial,innateSelfSizeRequest('size-probe',a.id),initial.revision,g,{next:()=>{throw Error('Unexpected size spell roll');}});
+    const after=cast.snapshot.state[0];
+    if(cast.route.route!=='resolver'||cast.route.result.status!=='completed'||after.size!=='Large'||after.actionsRemaining!==1||after.attacksThisTurn!==0||sizeMeleeDamageBonus(after)!==2||meleeReachFt(after)!==meleeReachFt(a)+5||after.conditions.find(c=>c.name==='Enlarged')?.durationRounds!==50||after.abilityResources?.entries[0]?.uses.length!==1)return ['Native self-Enlarge probe failed'];
+    return ['Native self-Enlarge verified; spell disruption and Manipulate reaction casting windows remain unsupported'];
+   }catch(e){return ['Native self-Enlarge probe: '+String(e)];}
+ }
+ if(ability.name==='Overclocked Mauling Charge'){
+   const a={...actor,x:1,y:1,zFt:0,conditions:[],actionsRemaining:3,attacksThisTurn:0};
+   const t={...probeTarget(a,6,false),ac:22,currentHp:100,maxHp:100};
+   const g=arena(encounter);g.strike.turnOwnerId=a.id;
+   try{
+    const choice=chooseAuthoredCharge(a,[a,t],t,g);
+    if(!choice)return ['No native charge selection'];
+    const initial=initialCombatantSnapshot([a,t]),run=dispatchCombatAction(initial,authoredChargeRequest('charge-probe',choice),initial.revision,g,{next:()=>0.5});
+    const after=run.snapshot.state[0],victim=run.snapshot.state[1];
+    return run.route.route==='resolver'&&run.route.result.status==='completed'&&after.actionsRemaining===1&&after.attacksThisTurn===1&&victim.currentHp===82&&victim.conditions.some(c=>c.name==='Off-Guard'&&c.sourceId===a.id)?[]:['Native stride/Strike or hit condition did not settle'];
+   }catch(e){return ['Native charge probe: '+String(e)];}
+ }
+ if(ability.ruleSlug==='fast-healing'&&undergroundFastHealing(actor)){
+  const a:Combatant={...actor,x:2,y:2,zFt:0,actionsRemaining:1,currentHp:Math.max(1,actor.maxHp-3),conditions:[]};
+  const g=arena(encounter);g.strike.turnOwnerId=a.id;
+  try{
+   const t={...probeTarget(a,6,false),reactionAvailable:false};
+   const r=dispatchCombatAction(initialCombatantSnapshot([a,t]),burrowRequest('underground-healing-probe',a.id,2,2,false),0,g,maxRandom);
+   if(r.route.route!=='resolver'||r.route.result.status!=='completed'||r.snapshot.state[0].actionsRemaining!==0||r.snapshot.state[0].burrowDepthFt!==5)return ['Native burrow did not settle'];
+   const grant=projectConditionRecurringHealing(r.snapshot.state,[a.id],'before-duration','fast-healing');
+   return grant.some(g=>g.amount===undergroundFastHealing(a))?['Native shallow soil burrow, underground-only healing and surfacing supported; other substrates, movement reaction transitions and subterranean interactions remain partial']:['Underground healing grant unavailable'];
+  }catch(e){return ['Underground healing probe: '+String(e)];}
+ }
+ if(ability.name==='Swallow Whole'&&publishedSwallowWhole(actor)){
+  const a:Combatant={...actor,x:2,y:2,zFt:0,actionsRemaining:3,attacksThisTurn:0,conditions:[]};
+  const t:Combatant={...probeTarget(a,3,false),size:'Small',ac:10,saves:{fortitude:0,reflex:0,will:0},aquaticBreathing:'air'};
+  const jaw=a.weapons.find(w=>w.name==='Jaws'),g=arena(encounter);g.strike.turnOwnerId=a.id;
+  if(!jaw)return ['No owned jaw attack'];
+  try{
+   let snapshot=initialCombatantSnapshot([a,t]);
+   for(const request of [strikeRequest('swallow-probe-strike',a.id,t.id,jaw.id),monsterGrabRequest('swallow-probe-hold',a.id,t.id),containmentRequest('swallow-probe',a.id,t.id)]){
+    const result=dispatchCombatAction(snapshot,request,snapshot.revision,g,maxRandom);
+    if(result.route.route!=='resolver'||result.route.result.status!=='completed')return ['Native Swallow Whole sequence rejected at '+request.actionId];
+    snapshot=result.snapshot;
+   }
+   if(containedById(snapshot.state[1])!==a.id||snapshot.state[0].actionsRemaining!==0||snapshot.state[1].currentHp>=t.currentHp)return ['Native containment did not settle'];
+   return ['Ordinary native swallow, Strike and single-settlement spell rupture, Escape, turn damage and paid corpse rescue implemented; multi-effect spell damage pooling and smaller-prey multiple capacity remain unsupported'];
+  }catch(e){return ['Swallow Whole execution probe: '+String(e)];}
+ }
+ if(ability.name==='Avenging Bite'&&avengingBiteWeapon(actor)){
+   const warg={...actor,x:1,y:1,zFt:0,conditions:[],reactionAvailable:true,actionsRemaining:0,attacksThisTurn:2};
+   const ally={...probeTarget(warg,2,false),id:'avenging-ally',name:'Ally',side:'enemy' as const,y:2,ac:100};
+   const weapon:WeaponAttack={id:'probe-fist',name:'Fist',group:'brawling',attackBonus:0,damageDice:1,damageDie:4,damageBonus:0,damageType:'bludgeoning',propertyRunes:[],isRanged:false,reachFt:5,reload:0,loaded:true,traits:['unarmed']};
+   const attacker={...probeTarget(warg,2,false),ac:10,weapons:[weapon],saves:{fortitude:0,reflex:0,will:0}};
+   const g=arena(encounter);g.strike.turnOwnerId=attacker.id;
+   try{
+    const start=initialCombatantSnapshot([warg,ally,attacker]),request=strikeRequest('avenging-probe',attacker.id,ally.id,weapon.id);
+    const miss=dispatchCombatAction(start,request,start.revision,g,{next:()=>0.5}).snapshot;
+    const p=miss.pending,choice=p?.choices.find(c=>c.actionId===AVENGING_BITE&&c.reactorId===warg.id);
+    if(!p||!choice)return ['Native ally-attack reaction did not open on miss'];
+    const result=resumeCombatAction(miss,{id:'accept-bite',transactionId:p.request.id,windowId:p.windowId,choiceId:choice.id},miss.revision,g,maxRandom);
+    const after=result.snapshot.state[0],hit=result.snapshot.state[2];
+    if(result.route.route!=='resolver'||result.route.result.status!=='completed'||after.reactionAvailable||after.actionsRemaining!==0||after.attacksThisTurn!==2||hit.currentHp>=attacker.currentHp)return ['Native Avenging Bite reaction did not settle'];
+    return ['Ordinary root Strike reaction verified; paired/sequential Strikes and completed single-target native spell attacks regression-covered; reaction attacks, splash and unsupported attack routes remain'];
+   }catch(e){return ['Native Avenging Bite probe: '+String(e)];}
+ }
+ const teleport=innateTeleportGreenlightIssues(actor,ability,encounter);
+ if(teleport!==undefined)return teleport;
+ const ordinary=earlyOrdinaryAbilityIssues(actor,ability,encounter);
+ if(ordinary!==undefined)return ordinary;
  if(key==="bandit's-ambush")return openingDemoralizeIssues(actor,encounter);
  if(key==='reactive-strike')return enemyReactiveStrikeIssues(actor,ability,encounter);
  if(key==='swig'||key==='heft-crate')return dockhandActionGreenlightIssues(actor,ability,encounter);
  if(key==='void-healing')return passiveVitalityGreenlightIssues(actor,ability,encounter);
  if(key==='bravery')return braveryGreenlightIssues(actor,ability,encounter);
  if(ability.name==="Bosun's Command")return commandIssues(actor,ability,encounter);
+ if(key==='slink-in-shadows')return castShadowStealthGreenlightIssues(actor,ability,encounter);
+ if(key==='light-vulnerability')return magicalLightDefenseIssues(actor,ability,encounter);
  if(key==='self-loathing')return willDefenseIssues(actor,ability);
  if(key==='vengeful-anger')return damageHistoryIssues(actor,ability,encounter);
  if(key==='exploit-weakness'&&actor.monsterSaveRoot?.parentId===sedacthySpeakerRoot)return conditionRiderIssues(actor,ability,encounter);
@@ -472,7 +723,7 @@ export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,enc
    }
   }
   const index=actor.abilities?.indexOf(ability)??-1;
-  const id=placed.compendiumId?(ability.type==='spell'&&ability.spell?.isCantrip?enemySaveCantripId(placed.id,ability.name):PUBLISHED_MONSTER_SAVE_PREFIX+placed.compendiumId+'/'+ability.ruleSlug):index>=0?authoredMonsterSaveId(placed.id,index):undefined;
+  const id=placed.compendiumId?(ability.type==='spell'&&ability.spell?.isInnate?enemySaveSpellId(placed.id,ability):PUBLISHED_MONSTER_SAVE_PREFIX+placed.compendiumId+'/'+ability.ruleSlug):index>=0?authoredMonsterSaveId(placed.id,index):undefined;
   if(id&&bindPublishedMonsterSave(actor,id,arena(encounter).strike))return saveIssues(actor,ability,encounter,id);
  }
  return undefined;

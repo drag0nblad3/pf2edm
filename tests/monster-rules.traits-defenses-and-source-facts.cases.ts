@@ -427,3 +427,23 @@ import {activateCompiledEffect as activatePacketDefense,emptyCompiledEffects as 
  }
 
 }
+
+import {hasCriticalHitImmunity} from '../src/lib/damagePackets';
+{
+ const ooze=defenseActor('Sewer Ooze');
+ assert.ok(hasCriticalHitImmunity(ooze));
+ assert.deepEqual(explicitEffectTraitImmunities(ooze,['visual']),['visual']);
+ assert.deepEqual(explicitEffectTraitImmunities(ooze,['auditory']),[]);
+ assert.equal(hasCriticalHitImmunity(defenseActor('Guard')),false);
+}
+
+// Guard source predicate is object-only, not a general Seek or initiative bonus.
+{
+ const guard=defenseActor('Guard');
+ const base=resolveCombatPerceptionCheck(guard,{action:'seek'}).total;
+ assert.equal(resolveCombatPerceptionCheck(guard,{action:'seek',findingConcealedObject:true}).total,base+1);
+ assert.equal(resolveCombatPerceptionCheck(guard,{initiative:true,findingConcealedObject:true}).total,resolveCombatPerceptionCheck(guard,{initiative:true}).total);
+ assert.equal(monsterContextCheckModifiers({...guard,monsterSaveRoot:undefined},'concealed-object').length,0);
+ const mitflit=defenseActor('Mitflit');
+ assert.equal(mitflit.abilities?.find(a=>a.name==='Speak with Animals (Arthropods Only, At Will)')?.publishedSpellSourceId,'spells:BBvV7qoXGdw09q1C');
+}

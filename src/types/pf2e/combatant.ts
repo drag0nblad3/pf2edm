@@ -51,6 +51,7 @@ export interface Combatant {
   recallCreatureId?:string;
   priorCreatureReports?:string[];
   sourceEnemyId?: string;
+  linkedCombatant?: import('../../lib/rules/integration/linkedCombatants').LinkedCombatant;
   /** Immutable effective template chosen at encounter spawn (including session subtier). */
   effectiveCreatureTemplate?: import('../../lib/rules/core/creatureTemplate').CreatureTemplate;
   /** Stable encounter instance or explicitly authored campaign creature identity. */
@@ -247,6 +248,8 @@ export interface Combatant {
   restorativeFamiliarDice?:number;
   independentFamiliar?: boolean;
   damageAvoidance?: SaveKey;
+  /** Shallow subterranean layer, distinct from terrain elevation. */
+  burrowDepthFt?:5;
   alternateSpeeds?: Partial<Record<'fly' | 'climb' | 'swim', number>>;
   companionKind?: CompanionKind;
   constructPrototype?: ConstructPrototypeChoice;
