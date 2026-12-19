@@ -1,5 +1,9 @@
 import {CHAMPION_REACTION_CHANGE,applyChampionReactionChange} from './championStrikeReaction';
 import {recordSharedStratagem} from './feintAttackEffects';
+import {HELD_ITEM_VULNERABILITY_DAMAGE,applyHeldItemAttackChange} from './heldItemVulnerability';
+import {settleContainmentDamageRupture,syncContainmentPositions} from './internalContainment';
+import {corrosiveShieldResult,ownsRuinousCorrosive} from './propertyRuneRiders';
+import {prepareAutomaticShieldBlock} from './automaticShieldBlock';
 import {strikeDamageInput} from './strikeDamageInput';
 import {payResilientChassis} from './ancestryDamageReactions';
 import {SPEAKERS_PRIVILEGE,applySpeakerPrivilegeChange} from './speakerPrivilege';
@@ -85,11 +89,12 @@ import {reconcileReachBoundConditions} from '../combat/conditionState';
 import {tauntOffGuard} from './guardianTaunt';
 
 export function applyStrikeChange(state:readonly Combatant[],change:StateChange,regeneration?:RegenerationDamageAuthority,encounterId?:string,geometry?:StrikeGeometry):Combatant[]{
- const next=reconcileReachBoundConditions(applyStrikeChangeUnchecked(state,change,regeneration,encounterId,geometry));
+ const next=reconcileReachBoundConditions(syncContainmentPositions(applyStrikeChangeUnchecked(state,change,regeneration,encounterId,geometry)));
  assertRegenerationMutation(state,next,change,regeneration);
  return next;
 }
 function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChange,regeneration?:RegenerationDamageAuthority,encounterId?:string,geometry?:StrikeGeometry):Combatant[]{
+ if(change.type===HELD_ITEM_VULNERABILITY_DAMAGE){if(!geometry)throw Error('Missing held-item vulnerability geometry');return applyHeldItemAttackChange(state,change,geometry).state;}
  if(change.type===FAN_BLOCK_PAYMENT)return applySweepingFanBlockPayment(state,change);
  if(change.type===EXPLOIT_BLUNDER_STEP){if(!geometry)throw Error('Missing Exploit Blunder geometry');return applyExploitBlunderStep(state,change,geometry);}
  if(change.type===FINISHER_SPENT)return applyFinisherSpent(state,change);
@@ -302,6 +307,12 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
  if(change.type==='strike.shield'){
    const t=state.find(c=>c.id===change.entityId),hp=Number(d.hp);
    if(!t?.shield||!Number.isSafeInteger(hp)||hp<0||hp>t.shield.currentHp)throw Error('Invalid shield delta');
+   if(change.id.endsWith(':corrosive:shield')||d.dice!==undefined){
+     const attacker=state.find(c=>c.id===d.attackerId),weapon=attacker?.weapons.find(w=>w.id===d.weaponId);
+     if(!attacker||!weapon||!ownsRuinousCorrosive(attacker,weapon)||!Array.isArray(d.dice)||t.shieldHeld===false)throw Error('Invalid corrosive shield source');
+     const result=corrosiveShieldResult(t,d.dice as number[]);
+     if(hp!==result.hp||d.broken!==result.broken)throw Error('Invalid corrosive shield durability result');
+   }
    return state.map(c=>c.id===t.id?{...c,shield:{...t.shield!,currentHp:hp}}:c);
  }
  if(change.type==='strike.assessment'){
@@ -329,7 +340,9 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
    const input=strikeDamageInput({targetId:change.entityId,damageType:String(d.damageType),critical:d.critical===true,
      aquaticResistance:d.aquaticResistance===true,lifelinkOwnerId:typeof d.lifelinkOwnerId==='string'?d.lifelinkOwnerId:undefined,packets:d.packets as unknown as DamagePacket[],persistent:d.persistent as unknown as DamageComponent[],attackerId:String(d.attackerId),turnOwnerId:String(d.turnOwnerId),criticalAttack:d.criticalAttack===true,nonlethal:d.nonlethal===true,orcFerocity:d.orcFerocity===true,boneArmor:d.boneArmor as unknown as BoneArmorPlan|undefined,damageSource:d.damageSource as unknown as DamageSourceContext|undefined,blockHardness:typeof d.blockHardness==='number'?d.blockHardness:undefined,magicShieldHardness:typeof d.magicShieldHardness==='number'?d.magicShieldHardness:undefined,phaseFamiliarResistance:typeof d.phaseFamiliarResistance==='number'?d.phaseFamiliarResistance:undefined,reactionResistance:typeof d.reactionResistance==='number'?d.reactionResistance:undefined,reactionDamageIncrease:typeof d.reactionDamageIncrease==='number'?d.reactionDamageIncrease:undefined,sacrifice:d.sacrifice as unknown as {casterId:string;amount:number}|undefined},geometry?.nowSeconds,geometry?.tileMap);
    if(input.rawDamage!==Number(d.amount))throw Error('Strike damage receipt amount differs from its packets');
-   const result=applyCombatDamage([...state],input,
+   const interception=prepareAutomaticShieldBlock(state,input,geometry);
+   if((d.automaticShieldBlock===true)!==interception.applied)throw Error('Automatic Shield Block receipt authority mismatch');
+   const result=applyCombatDamage(interception.state,interception.input,
      String(d.turnOwnerId),sides=>{const n=tape.shift();if(n===undefined||n<1||n>sides)throw Error('Invalid recovery die');return n;},authority);
    if(tape.length)throw Error('Unused recovery die');
    let settled=result.state;
@@ -340,6 +353,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
     if(!metal||dice.length)throw Error('Unbound Metal contact receipt');
     settled=metal.result.state;
    }
+   settled=settleContainmentDamageRupture(state,settled,String(d.attackerId),change.entityId,result,geometry);
    return d.criticalAttack===true&&d.aquaticResistance===true?settled.map(a=>a.id===change.entityId?applySubmergedAirLoss(a,true,change.id,'critical-hit'):a):settled;
  }
  throw Error('Unknown Strike change '+change.type);

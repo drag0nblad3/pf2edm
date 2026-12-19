@@ -18,7 +18,7 @@
  *    player sees the language tag, hierarchical tone, and an untranslated
  *    behavioral cue.
  */
-import type { Combatant, CombatLogEntry, SaveKey } from '../../../types/pf2e';
+import type { Combatant, CombatLogEntry, SaveKey, GridTile } from '../../../types/pf2e';
 import { cannotAct, hasCondition } from './conditionState';
 import {
   getPendingLeaderDownAlert,
@@ -31,6 +31,10 @@ import {
 } from './enemyBattleMemory';
 import type { EnemyAIProfile } from './enemyCognition';
 import { creatureDistanceFt } from './gridGeometry';
+import { checkCreatureLine } from './visibility';
+import { publishedTelepathyProfile } from '../integration/publishedSenseSource';
+import { explicitEffectTraitImmunities } from '../integration/creatureImmunity';
+import { compiledSoundSuppressed } from '../effects/compiledEffects';
 import type { TacticalInsight, TacticalInsightKind } from './enemyTacticalAppraisal';
 
 export interface EnemySpeechBubble {
@@ -167,6 +171,7 @@ export function findSharedLanguageAllies(
   maxHearingFt = 60,
 ): Array<{ ally: Combatant; languages: string[] }> {
   const results: Array<{ ally: Combatant; languages: string[] }> = [];
+  if(compiledSoundSuppressed(speaker)) return results;
   for (const c of combatants) {
     if (
       c.id === speaker.id ||
@@ -185,6 +190,29 @@ export function findSharedLanguageAllies(
     }
   }
   return results;
+}
+
+/** Private, source-owned mental communication; no hearing requirement or
+ * invented shared language. Aura range and unobstructed line of effect apply. */
+export function findTelepathicAllies(
+  speaker: Combatant,
+  combatants: readonly Combatant[],
+  tileMap?: Map<string, GridTile>,
+): Array<{ ally: Combatant; languages: string[] }> {
+  const profile=publishedTelepathyProfile(speaker);
+  if(!profile||!tileMap)return [];
+  const {range,touch}=profile;
+  return combatants.flatMap(ally=>{
+    if(ally.id===speaker.id||ally.side!==speaker.side||ally.defeated||ally.currentHp<=0||cannotAct(ally)||
+       ally.traits?.some(t=>t.toLowerCase()==='mindless')||
+       explicitEffectTraitImmunities(ally,['mental']).length||
+       // Touch communication is voluntary contact with a willing adjacent ally.
+       // Unlike an aura, it cannot reach an ally on another terrain level.
+       touch&&(speaker.zFt??0)!==(ally.zFt??0)||
+       creatureDistanceFt(speaker,ally)>range||checkCreatureLine(speaker,ally,tileMap,range,touch).blocked)return [];
+    const languages=sharedLanguages(speaker,ally);
+    return languages.length?[{ally,languages}]:[];
+  });
 }
 
 /**
@@ -532,6 +560,7 @@ export interface SelectEnemyBarkParams {
   round: number;
   nowMs?: number;
   durationMs?: number;
+  tileMap?: Map<string, GridTile>;
   random?: () => number;
 }
 
@@ -551,6 +580,7 @@ export function selectEnemyCombatBark(params: SelectEnemyBarkParams): EnemyBarkR
     round,
     nowMs = Date.now(),
     durationMs = 2800,
+    tileMap,
     random = Math.random,
   } = params;
 
@@ -575,8 +605,10 @@ export function selectEnemyCombatBark(params: SelectEnemyBarkParams): EnemyBarkR
     return undefined;
   }
 
-  const allyMatches = findSharedLanguageAllies(speaker, combatants);
-  const chosen = choosePrimaryCoordinationLanguage(allyMatches);
+  const spoken = choosePrimaryCoordinationLanguage(findSharedLanguageAllies(speaker, combatants));
+  const mental = choosePrimaryCoordinationLanguage(findTelepathicAllies(speaker, combatants, tileMap));
+  const telepathic = !!mental && (!spoken || mental.listeners.length >= spoken.listeners.length);
+  const chosen = telepathic ? mental : spoken;
   if (!chosen || chosen.listeners.length === 0) return undefined;
 
   const stance = choosePrimarySpokenStance(speaker, chosen.listeners, insight.allyId);
@@ -590,9 +622,10 @@ export function selectEnemyCombatBark(params: SelectEnemyBarkParams): EnemyBarkR
   const allyName = primaryAlly?.name ?? 'squad';
 
   const script = barkScriptForInsight(insight, stance, targetName, allyName);
-  const languageLabel = formatLanguageLabel(chosen.language);
-  const understoodByParty = partyUnderstandsLanguage(chosen.language, combatants);
-  const displayText = understoodByParty ? script.spokenText : script.obscuredText;
+  const languageLabel = telepathic ? 'Telepathy' : formatLanguageLabel(chosen.language);
+  const understoodByParty = !telepathic && partyUnderstandsLanguage(chosen.language, combatants);
+  const obscuredText = telepathic ? 'Coordinates silently.' : script.obscuredText;
+  const displayText = understoodByParty ? script.spokenText : obscuredText;
   const listenerIds = chosen.listeners.map((a) => a.id);
 
   // Evaluate per-listener hierarchical compliance & record directives
@@ -664,9 +697,9 @@ export function selectEnemyCombatBark(params: SelectEnemyBarkParams): EnemyBarkR
     y: speaker.y,
     language: languageLabel,
     stance,
-    tone: script.tone,
+    tone: telepathic ? 'Silent' : script.tone,
     spokenText: script.spokenText,
-    obscuredText: script.obscuredText,
+    obscuredText,
     displayText,
     understoodByParty,
     insightKind: insight.kind,
@@ -682,12 +715,12 @@ export function selectEnemyCombatBark(params: SelectEnemyBarkParams): EnemyBarkR
     action:
       understoodByParty && !showToneOnUnderstood
         ? `${languageLabel}`
-        : `${languageLabel} · ${script.tone}`,
-    detail: understoodByParty ? `"${script.spokenText}"` : script.obscuredText,
+        : telepathic ? languageLabel : `${languageLabel} · ${script.tone}`,
+    detail: understoodByParty ? `"${script.spokenText}"` : obscuredText,
     gmDetail: understoodByParty ? undefined : `${languageLabel} (${script.tone}): "${script.spokenText}"`,
     isBark: true,
     barkLanguage: languageLabel,
-    barkTone: script.tone,
+    barkTone: telepathic ? 'Silent' : script.tone,
     barkUnderstood: understoodByParty,
   };
 

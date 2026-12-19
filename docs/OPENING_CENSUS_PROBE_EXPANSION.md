@@ -7,7 +7,7 @@ All existing spell/weapon/defense/consumable/owned-action and enemy execution
 probes are reused. No duplicated enemy placements. The diagnostic scene inventory
 identifies exploration hazards, hotspots, dialogue options, combat loot and route
 alternatives without claiming execution. Per-session probe coverage and exact
-root worklist separate missing identity, execution evidence and DNI replacement.
+root worklist separate missing identity, execution evidence and DNI exclusion.
 The expanded report is not comparable to the default-party denominator.
 
 First slices: Battle Medicine self-treatment from actual owned source, toolkit,

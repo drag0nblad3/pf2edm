@@ -7,7 +7,7 @@ import { listCompendiumFeats, listCompendiumSpells, lookupCompendiumFeat, normal
 import { ownedMaximumHpDelta } from './rules/imports/ownedVitalityRuntime';
 
 /** One Do Not Implement selection on a saved character sheet. The player must
- * rechoose it before the next expedition launches (AGENTS.md "Content
+ * rechoose or set it aside before the next expedition launches (AGENTS.md "Content
  * suitability gate"). Nothing is removed until the player picks. */
 export type DniSelection =
   | { kind: 'feat'; key: string; name: string; level: number; category: ImportedFeat['category']; featIndex: number }
@@ -17,7 +17,7 @@ export type DniSelection =
 export interface DniReplacementRecord {
   kind: DniSelection['kind'];
   from: string;
-  /** Absent when the player set aside a focus spell that has no replacement. */
+  /** Absent when the player set aside the unavailable selection. */
   to?: string;
   recordedAt: string;
 }
@@ -50,7 +50,7 @@ export function partyDniIssue(party: readonly CharacterSheet[]): string | undefi
     return picks.length ? [pc.name + ' (' + picks.map((p) => p.name).join(', ') + ')'] : [];
   });
   return pending.length
-    ? 'Rechoose options that are not implemented in this game before adventuring. Open the Roster and replace: ' + pending.join('; ') + '.'
+    ? 'Set aside or rechoose options that are not implemented in this game before adventuring. Open the Roster: ' + pending.join('; ') + '.'
     : undefined;
 }
 
@@ -101,24 +101,24 @@ export function applyDniReplacement(pc: CharacterSheet, sel: DniSelection, repla
     const focusSpells = pc.focusSpells.filter((_, i) => i !== current.focusIndex);
     return { ...pc, focusSpells, ...(focusSpells.length ? {} : { focusPointsMax: 0, focusPointsCurrent: 0 }), dniReplacements: record() };
   }
-  if (!replacement || !options.includes(replacement)) return undefined;
+  if (replacement !== undefined && !options.includes(replacement)) return undefined;
   if (current.kind === 'feat') {
     const old = pc.feats[current.featIndex];
-    const fresh = classifyImportedFeat(replacement, old.category, old.level);
-    const feat: ImportedFeat = { ...fresh, ...(old.slot ? { slot: old.slot } : {}), ...(old.isFreeArchetype ? { isFreeArchetype: true } : {}) };
-    const next = { ...pc, feats: pc.feats.map((f, i) => (i === current.featIndex ? feat : f)), dniReplacements: record(replacement) };
+    const fresh = replacement === undefined ? undefined : classifyImportedFeat(replacement, old.category, old.level);
+    const feat: ImportedFeat | undefined = fresh && { ...fresh, ...(old.slot ? { slot: old.slot } : {}), ...(old.isFreeArchetype ? { isFreeArchetype: true } : {}) };
+    const next = { ...pc, feats: pc.feats.flatMap((f, i) => i !== current.featIndex ? [f] : feat ? [feat] : []), dniReplacements: record(replacement) };
     const hp = ownedMaximumHpDelta(pc, next, true);
     return { ...next, maxHp: next.maxHp + hp, currentHp: next.currentHp <= 0 ? 0 : Math.min(next.maxHp + hp, next.currentHp + hp) };
   }
   const caster = pc.spellcasters[current.casterIndex];
   const old = caster.spells[current.spellIndex];
-  const spell = { ...resolveSpellEntry(replacement, current.rank, current.tradition, pc.level, false, !!old.isInnate),
+  const spell = replacement === undefined ? undefined : { ...resolveSpellEntry(replacement, current.rank, current.tradition, pc.level, false, !!old.isInnate),
     ...(old.isInnate ? { isInnate: true, ...(old.innateUsesPerDay ? { innateUsesPerDay: old.innateUsesPerDay } : {}) } : {}) };
-  const rename = (n: string | null) => (n !== null && normalizeRulesName(n) === normalizeRulesName(old.name) ? spell.name : n);
+  const rename = (n: string | null) => (n !== null && normalizeRulesName(n) === normalizeRulesName(old.name) ? spell?.name ?? null : n);
   const preparedSlots = caster.preparedSlots && Object.fromEntries(Object.entries(caster.preparedSlots).map(([rank, slots]) => [rank, slots.map((s) => ({ ...s, spellName: rename(s.spellName) }))]));
-  const signatureSpells = caster.signatureSpells?.map((n) => rename(n) ?? n);
+  const signatureSpells = caster.signatureSpells?.flatMap(n => { const renamed=rename(n); return renamed===null?[]:[renamed]; });
   const spellcasters = pc.spellcasters.map((sc, i) => (i === current.casterIndex ? {
-    ...sc, spells: sc.spells.map((s, j) => (j === current.spellIndex ? spell : s)),
+    ...sc, spells: sc.spells.flatMap((s, j) => j !== current.spellIndex ? [s] : spell ? [spell] : []),
     ...(preparedSlots ? { preparedSlots } : {}), ...(signatureSpells ? { signatureSpells } : {}),
   } : sc));
   return { ...pc, spellcasters, dniReplacements: record(replacement) };

@@ -1,3 +1,7 @@
+import {RELEASE_ITEM} from './unattendedItemIdentity';
+import {BURROW} from './burrowMovement';
+import {interiorLine} from '../effects/internalContainment';
+import {CUT_FREE} from './internalContainmentActions';
 import {compiledActionRestrictions} from './combatConditionProjection';
 import {isTurnStartFreeAction} from './turnStartTriggers';
 import {MEDDLING_FUTURES_ACTION} from './meddlingFutures';
@@ -37,6 +41,9 @@ export function validateBasicAction(state:Readonly<Combatant[]>,action:PreparedA
     const actor = actorFor(state, action.context.actorId);
     const errors = actionIssues(state, action.definition.id, action.context.actorId);
     const id=action.definition.id;
+    if(actor?.burrowDepthFt&&id!==BURROW)errors.push({code:'underground',ruleId:id,message:'Surface before taking other actions'});
+    if(actor&&action.context.targetIds.some(t=>t!==actor.id&&actorFor(state,t)?.burrowDepthFt))errors.push({code:'underground-target',ruleId:id,message:'Target is underground'});
+    if(actor&&id!==CUT_FREE&&action.context.targetIds.some(t=>{const target=actorFor(state,t);return target&&target.id!==actor.id&&interiorLine(actor,target)===false;}))errors.push({code:'interior-target',ruleId:id,message:'Target is in a separate physical interior'});
     if(actor)for(const restriction of compiledActionRestrictions(actor,{id,traits:[...(action.context.traits.action??[]),...(action.context.traits.spell??[])].map(t=>t.id),reaction:action.context.instance?.mode==='reaction'},geometry?.strike?.nowSeconds??geometry?.nowSeconds))errors.push({code:'compiled-action-restricted',ruleId:id,source:action.definition.source,message:restriction.reason});
     if(wornDailyActionIds.includes(id)){const issue=wornDailyIssue(state,action.context.actorId,action.context.targetIds[0],action.definition.source.id,geometry?.strike);if(issue)errors.push({code:'worn-daily-unavailable',ruleId:id,message:issue});}
     if((id===TUNNEL_WALL||id===repelSource.id||monkDefenseActionIds.includes(id)||tranceActions.some(d=>d.id===id))&&geometry?.strike?.turnOwnerId!==action.context.actorId)
@@ -66,11 +73,11 @@ export function validateBasicAction(state:Readonly<Combatant[]>,action:PreparedA
     if(action.definition.id===KIP_UP&&(geometry?.strike?.turnOwnerId??geometry?.movementConsequences?.turnOwnerId)!==action.context.actorId)errors.push({code:'not-turn-owner',ruleId:KIP_UP,source:kipUpSource,message:'Kip Up requires your turn'});
     if(openingMoveProfile(action.definition.id)&&(!actor||!openingMoveReady(actor,action.definition.id,geometry?.strike)||action.context.facts['movement.route']!=='resolver'))errors.push({code:'opening-move-unavailable',ruleId:action.definition.id,message:'Requires legal first-action movement from your initiative deed'});
     if(id===TWISTING_TREE_REGRIP&&(!actor||!twistingTreeRegripOwner(actor)||action.costs.length!==0))errors.push({code:'twisting-tree-regrip-unavailable',ruleId:id,message:'Requires an owned free regrip in Arcane Cascade'});
-    if (actor && !(id===TWISTING_TREE_REGRIP&&action.costs.length===0) && !familiarFree.includes(id) && !openingMoveProfile(action.definition.id)&&action.definition.id!==KIP_UP && action.definition.id!==AUTONOMOUS_CONSTRUCT && action.definition.id!==INDEPENDENT_FAMILIAR && action.definition.id!==CONSUME_THRALL && !isTurnStartFreeAction(action.definition.id) && action.definition.id!==MEDDLING_FUTURES_ACTION && action.definition.id!=='basic:release-grip' && !isFreeStrikeFollowup(action.definition.id) && !payment(state, actor,action.definition.id,action.costs[0]?.amount)) errors.push({code:'no-actions',ruleId:action.definition.id,source:action.definition.source,message:'Insufficient eligible actions'});
+    if (actor && !(id===TWISTING_TREE_REGRIP&&action.costs.length===0) && !familiarFree.includes(id) && !openingMoveProfile(action.definition.id)&&action.definition.id!==KIP_UP && action.definition.id!==AUTONOMOUS_CONSTRUCT && action.definition.id!==INDEPENDENT_FAMILIAR && action.definition.id!==CONSUME_THRALL && !isTurnStartFreeAction(action.definition.id) && action.definition.id!==MEDDLING_FUTURES_ACTION && action.definition.id!=='basic:release-grip' && action.definition.id!==RELEASE_ITEM && !isFreeStrikeFollowup(action.definition.id) && !payment(state, actor,action.definition.id,action.costs[0]?.amount)) errors.push({code:'no-actions',ruleId:action.definition.id,source:action.definition.source,message:'Insufficient eligible actions'});
     return errors;
 }
 export function payBasicAction(state:Readonly<Combatant[]>,action:PreparedAction):readonly StateChange[]{
-    if((familiarFree.includes(action.definition.id)||openingMoveProfile(action.definition.id)||action.definition.id===AUTONOMOUS_CONSTRUCT||action.definition.id===INDEPENDENT_FAMILIAR||action.definition.id===CONSUME_THRALL||isTurnStartFreeAction(action.definition.id)||action.definition.id===MEDDLING_FUTURES_ACTION||action.definition.id==='basic:release-grip'||isFreeStrikeFollowup(action.definition.id))&&action.costs.length===0)return [];
+    if((familiarFree.includes(action.definition.id)||openingMoveProfile(action.definition.id)||action.definition.id===AUTONOMOUS_CONSTRUCT||action.definition.id===INDEPENDENT_FAMILIAR||action.definition.id===CONSUME_THRALL||isTurnStartFreeAction(action.definition.id)||action.definition.id===MEDDLING_FUTURES_ACTION||action.definition.id==='basic:release-grip'||action.definition.id===RELEASE_ITEM||isFreeStrikeFollowup(action.definition.id))&&action.costs.length===0)return [];
     const actor = actorFor(state, action.context.actorId);
     if(action.definition.id===TWISTING_TREE_REGRIP&&action.costs.length===0&&actor&&twistingTreeRegripOwner(actor))return [];
     if(action.definition.id===KIP_UP&&action.costs.length===0&&actor&&skillFreeActionAvailable(actor,KIP_UP)){

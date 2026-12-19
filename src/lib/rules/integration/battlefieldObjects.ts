@@ -1,3 +1,4 @@
+import {OBJECT_STRIKE_ACTIVITY,OBJECT_STRIKE_CHANGE,projectBattlefieldObjectStrike} from './battlefieldObjectStrike';
 import type {Combatant,CombatEncounterData,GridTile} from '../../../types/pf2e';
 import type {StateChange} from '../core/contracts';
 import type {TransactionReceipt,PendingTransaction} from '../core/transactions';
@@ -59,7 +60,7 @@ export function clearDebrisTerrain(tiles:Map<string,GridTile>,x:number,y:number)
  const {clearableDebris,label,spriteId,...rest}=tile;
  const next=new Map(tiles);next.set(key,{...rest,...base});return next;
 }
-export const battlefieldTerrainReceipt=(r:TransactionReceipt)=>r.request.actionId===CLEAR_DEBRIS||r.changes.some(c=>c.type===DEBRIS_CLEAR_CHANGE)||r.request.actionId===HEFT_CRATE||r.changes.some(c=>c.type===CRATE_TERRAIN_CHANGE)||isObjectItemReceipt(r);
+export const battlefieldTerrainReceipt=(r:TransactionReceipt)=>r.request.actionId===OBJECT_STRIKE_ACTIVITY||r.changes.some(c=>c.type===OBJECT_STRIKE_CHANGE)||r.request.actionId===CLEAR_DEBRIS||r.changes.some(c=>c.type===DEBRIS_CLEAR_CHANGE)||r.request.actionId===HEFT_CRATE||r.changes.some(c=>c.type===CRATE_TERRAIN_CHANGE)||isObjectItemReceipt(r);
 /** Receipts are the single persistent terrain journal. Replay only committed,
  * source-owned changes against the authored map, not pending state or UI. */
 export function projectBattlefieldTiles(encounter:CombatEncounterData,receipts:readonly TransactionReceipt[],actors:readonly Combatant[],base?:Map<string,GridTile>):Map<string,GridTile>{
@@ -67,6 +68,7 @@ export function projectBattlefieldTiles(encounter:CombatEncounterData,receipts:r
  if(!hasChanges)return base??buildTileMap(encounter.terrainTiles);
  let tiles=buildTileMap(encounter.terrainTiles);
  for(const r of receipts){
+  if(r.request.actionId===OBJECT_STRIKE_ACTIVITY||r.changes.some(c=>c.type===OBJECT_STRIKE_CHANGE)){tiles=projectBattlefieldObjectStrike(encounter,tiles,r,actors);continue;}
   const changes=r.changes.filter(c=>c.type===CRATE_TERRAIN_CHANGE);
   const clears=r.changes.filter(c=>c.type===DEBRIS_CLEAR_CHANGE);
   if(r.request.actionId===CLEAR_DEBRIS){
@@ -103,7 +105,7 @@ export function projectBattlefieldTiles(encounter:CombatEncounterData,receipts:r
 /** Only the pre-effect paid root reaction may suspend a crate throw.
  * Terrain and direct crate damage remain atomic at final commitment. */
 export function pendingCrateTerrainIssue(p:PendingTransaction<Combatant[]>):string|undefined{
- if(p.changes?.some(c=>c.type===CRATE_TERRAIN_CHANGE||c.type==='dockhand.crate-damage'||c.type===DEBRIS_CLEAR_CHANGE))return 'Unsupported pending crate terrain';
+ if(p.changes?.some(c=>c.type===CRATE_TERRAIN_CHANGE||c.type==='dockhand.crate-damage'||c.type===DEBRIS_CLEAR_CHANGE||c.type===OBJECT_STRIKE_CHANGE))return 'Unsupported pending crate terrain';
  if(p.request?.actionId!==HEFT_CRATE&&p.request?.actionId!==CLEAR_DEBRIS)return;
  const continuation=p.continuation as {kind?:string;actionId?:string}|undefined;
  if(p.phase!=='start'||continuation?.kind!=='root-manipulate-v1'||continuation.actionId!==p.request.actionId)return 'Unsupported pending crate terrain';

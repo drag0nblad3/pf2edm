@@ -8,6 +8,7 @@ import type { ImportedFeat, SkillKey, ProficiencyRank, WeaponAttack, WeaponGroup
 import type { NumericModifier } from './rules/resolution/modifiers';
 import { normalizeRulesName, listCompendiumFeats, lookupCompendiumFeat } from './pf2eRulesCompendium';
 import {archetypeWeaponCategory} from './rules/imports/archetypeWeaponRules';
+import {ownedArchetypeGrant} from './rules/imports/archetypeGrants';
 import {hasNativeAncestryFeat,ancestryLoreGrants,ownedFixedAncestrySource,ownedFixedAncestrySkillGrants,ownedFixedAncestryBonusGrants} from './ancestryAcquisition';
 import {ancestryTrainingRows,chosenAncestrySkillGrants,ancestrySkillGrantOptions} from './ancestryAcquisition';
 import {fixedAncestryWeaponTraining} from './ancestryWeaponFamiliarity';
@@ -77,7 +78,7 @@ export function nativeAncestryWeaponRank(className:string,level:number,weapon:Fa
  const archetype=archetypeWeaponCategory({level,feats},weapon);
  const archetypeRank=archetype?getClassWeaponRank(className,level,archetype,weapon.group,selectedGroup,subclass):0;
  const choice=acquiredClassChoiceRanks(className,level,feats);
- const martial=weapon.category==='martial'&&feats.some(f=>ownsGeneralRankFeat(f,level,generalRankSources.weapon))?(level>=11?4:2):0;
+ const martial=weapon.category==='martial'?Math.max(feats.some(f=>ownsGeneralRankFeat(f,level,generalRankSources.weapon))?(level>=11?4:2):0,ownedArchetypeGrant({side:'pc',level,feats},'fighter')?2:0):0;
  return Math.max(base,familiar,rankFloor,archetypeRank,martial,choice[weapon.category]??0,choice[category]??0) as ProficiencyRank;
 }
 

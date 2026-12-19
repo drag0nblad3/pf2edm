@@ -1,9 +1,11 @@
 import {ownsSharedStratagem,sharedStratagemAlly} from './sharedStratagem';
 import {publishedRangedDamageContext} from './strikeTraitAdmission';
-import {propertyRuneCriticalConditions} from './propertyRuneRiders';
+import {propertyRuneCriticalConditions,ownsRuinousCorrosive} from './propertyRuneRiders';
 import {flashyDodgePanacheChange,extravagantParryPanacheChange} from './swashbucklerReactions';
 import {finisherIds,finisherIssue,finisherPrecisionDice,confidentFailureDice,finisherSpentChange,planRetreatStep} from './swashbucklerFinishers';
 import {extravagantParryBonus} from '../../playerRules';
+import {heldItemAttackChange,applyHeldItemAttackChange} from './heldItemVulnerability';
+import {internalStrikeIssue} from './internalContainment';
 import {GORILLA_POUND,settleMonkPrelude} from './monkSkillPrelude';
 import {monkStrikeIds,monkStrikeAvailable,monkStrikeExtraDice,monkStrikeDamageWeapon,WOLF_DRAG,TIGER_SLASH_PUSH} from './monkStrikeActions';
 import {stumblingSwingOffGuard} from './stumblingStance';
@@ -190,6 +192,7 @@ export function strikePilotIssues(state:readonly Combatant[],actorId:string,targ
  state=geometry.legacyDynamicStrike?projectCombatReadState(state,geometry.tileMap):projectAffixedWeaponRunes(state);
  const a=state.find(c=>c.id===actorId),t=state.find(c=>c.id===targetId),w=a?.weapons.find(w=>w.id===weaponId);
  if(!a||!t||!w||a.mergedFamiliar||t.mergedFamiliar||a.id===t.id||t.defeated||(a.side==='enemy')===(t.side==='enemy'))return ['Invalid hostile target or weapon'];
+ {const interior=internalStrikeIssue(a,t,w);if(interior)return [interior];}
  {const ward=attackWardIssue(state,a.id,t.id,attackWardTurnId(geometry.round,geometry.turnOwnerId),true);if(ward)return [ward];}
  if(!verifiedMutagenWeapon(a,w))return ['Exact temporary mutagen Strike unavailable'];
  if(isReviewedThrownWeaponId(w.id)&&(mode!=='ordinary'||reviewedCarriedThrow(a)?.id!==w.id||reviewedCarriedThrow(a)?.loaded!==true||carriedThrowStockIssue(a,{encounterId:geometry.encounter.id,round:geometry.round},w.id)))return ['Held thrown weapon or carried stock unavailable'];
@@ -502,6 +505,18 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
  if(historyTurn)append('strike.attempt',attacker.id,{turnId:historyTurn,weaponId,targetId,outcome:check.degree});
  append('strike.check',attacker.id,{targetId,weaponId,weaponName:weapon.name,nat:check.nat,total:check.total,degree:check.degree,ac,hit,ranged:weapon.isRanged,ordinary:mode!=='reaction',...(splash?{splashRecipients:splash.recipients}: {})});
  events.push(event(instance,'check.after',targetId,{kind:'attack',weaponId,natural:check.nat,total:check.total,dc:ac,degree:check.degree}));
+ // The attack has actually been rolled, including a miss. Independent
+ // vulnerability damage is not multiplied on a critical weapon hit.
+ const itemDamage=heldItemAttackChange(working,targetId,attacker.id,instance.id,roll);
+ if(itemDamage){
+  const before=working.find(c=>c.id===targetId)!;
+  const preview=applyHeldItemAttackChange(working,itemDamage,geometry);
+  working=applyStrikeChange(working,itemDamage,geometry.regeneration,geometry.encounter.id,geometry);changes.push(itemDamage);
+  const after=working.find(c=>c.id===targetId)!;
+  events.push({...event(instance,'damage.after',targetId,{label:itemDamage.source.name,amount:preview.damage,hpLost:Math.max(0,before.currentHp-after.currentHp),damageType:'mental'}),id:itemDamage.id+':event',actorId:targetId,actionId:itemDamage.source.id});
+  if(after.defeated)return {status:'continue' as const,changes,events,trace:[],state:working};
+ }
+
  if(instance.actionId===STAGGERING_FIRE&&hit){
    const condition=staggeringFireCondition(attacker.id,targetId,check.degree==='criticalSuccess');
    if(!explicitConditionImmunity(target,condition)){
@@ -632,6 +647,7 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
      ...(splashFollowup?{splashFollowup}:{}),
      ...(criticalFollowup?{criticalFollowup}:{}),
      ...(()=>{const press=planPressMove(instance.actionId,attacker,target,weaponId,check.degree,plan.pressMove);return press?{pressMove:press}:{};})(),
+     ...(critical&&ownsRuinousCorrosive(attacker,weapon)?{criticalEquipmentWeaponId:weaponId}:{}),
      boneArmor:packets.some(p=>p.type==='bludgeoning')?planBoneArmor(target,working,geometry.tileMap):undefined,
      nonlethal:strikeLethality(weapon,plan.nonlethal,attacker).nonlethal&&(!damage.extraPackets.length||damage.hallowedOnly||damage.cascadeOnly)&&damage.runeBonus===0&&damage.persistentOnHit.length===0&&!(specialization?.persistent?.length),
      damageSource:instance.actionId===FORCE_FLING?{magical:true}:bindStrikePhysicalDefense(attacker,weapon,packets,strikeDamageSource(attacker,weapon,{requireCompleteContext:true,verifiedPublishedRangedContext:publishedRangedDamageContext(attacker,weapon,geometry.encounter),targetId:target.id,mixed:(suplexExtra.length>0&&primaryType!=='bludgeoning')||(damage.extraPackets.length>damage.weaponComponentPackets&&!damage.hallowedOnly&&!damage.enemyRiderOnly&&!(damage.extraPackets.length===1&&damage.extraPackets[0].type==='spirit'&&spiritRageGhostTouch(attacker,weapon)))||damage.runeBonus>0||damage.supportConditionsToApply.length>0,magicalLight:shadowStrikeLight(

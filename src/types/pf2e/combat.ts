@@ -43,6 +43,7 @@ export type ConditionName =
   | 'Flying'
   | 'Hunted Prey'
   | 'Exploited Vulnerability'
+  | 'Item Provocation'
   | 'Dying'
   /** Terminal lifecycle marker, not a removable PF2e condition. */
   | 'Dead'
@@ -236,6 +237,8 @@ export interface ConditionInstance {
   endsOutsideSourceHandReach?: boolean;
   /** Physical holding grant: range of the specific hand/weapon application. */
   holdingReachFt?: number;
+  /** Source-owned internal hold (e.g. Swallow Whole); not a jaw or hand grip. */
+  internalContainment?: import('../../lib/rules/effects/internalContainment').InternalContainment;
   /** Acquired non-immobilizing physical attachment; lifetime is the parent Grab. */
   attachment?: 'clinging-suckers';
   /** Exact source-owned physical attack occurrence for a separately allocated hold. */
@@ -326,6 +329,8 @@ export interface GridTile {
   movementTerrainCause?: 'mud' | 'quicksand';
   /** Explicit single-square liftable battlefield object; never inferred from a label. */
   objectKind?: 'crate' | 'ladder';
+  /** Explicit targetable unattended cover; HP is projected from committed battlefield receipts. */
+  durableObject?: {sourceId:string;ac:number;hp:number;maxHp:number;hardness:number;brokenThreshold:number};
   /** Runtime terrain overlay; replay restores the previous floor, not arbitrary open ground. */
   clearableDebris?: {terrain:'open'|'difficult';label?:string;spriteId?:import('../../data/battleMapSpriteAtlas').BattleMapSpriteId};
   elevationFt?: number; // Multiples of 2.5 ft (e.g., -5, -2.5, 0, 2.5, 5, 7.5, 10)
@@ -377,6 +382,8 @@ export interface EnemyAbility {
   ruleSlug?: string;
   /** Exact archived passive save-rule source, only on verified compendium abilities. */
   publishedSaveSourceId?: string;
+  /** Exact spell identity even when no executable spell entry is available. */
+  publishedSpellSourceId?: string;
   /** Traits of this ability, not the creature or its damage. Undefined means unknown. */
   traits?: string[];
   actions: 1 | 2 | 3 | 'reaction' | 'free';
@@ -603,6 +610,8 @@ export interface CombatEncounterData {
   darknessZones?: DarknessZone[];
   backgroundMapUrl?: string;
   terrainTiles: GridTile[];
+  /** Individually placed ordinary objects, scoped to this encounter. */
+  unattendedItems?: import('../../lib/rules/integration/unattendedItems').UnattendedItemPlacement[];
   pcSpawns: Array<{ x: number; y: number }>;
   enemies: EnemyStatblock[];
   lootDrops?: Array<{ name: string; gpValue: number; description: string; equipmentSourceId?: string }>;

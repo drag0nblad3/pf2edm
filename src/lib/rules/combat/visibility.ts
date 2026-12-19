@@ -1,3 +1,4 @@
+import {interiorLine} from '../effects/internalContainment';
 import {preciseWavesenseReaches} from '../integration/impreciseWaterSense';
 import {preciseTremorsenseReaches} from '../integration/impreciseGroundSense';
 import {ancestryScentRange} from '../../ancestryCombatPassives';
@@ -199,6 +200,9 @@ export function getTargetVisibilityState(
     return timedConsumableTargetingDC(attacker.conditions,creatureDistanceFt(attacker,target),keenEyesTargetDC(attacker,(check?.dc??0) as 0|5|11),detection==='hidden');
   };
   const hiddenDC=dc('hidden',false),concealedDC=dc('observed',true);
+  if(attacker.id!==target.id&&(attacker.burrowDepthFt||target.burrowDepthFt))return {state:'hidden',flatCheckDC:hiddenDC,reason:'Underground'};
+  const internal=interiorLine(attacker,target);
+  if(attacker.id!==target.id&&internal!==undefined)return internal?{state:'observed',flatCheckDC:0}:{state:'hidden',flatCheckDC:hiddenDC,reason:'Separate physical interior'};
   const vision=effectiveRageVision(attacker);
   const motionRange=publishedMotionSenseRange(attacker);
   const motionReaches=motionRange!==undefined&&!checkCreatureLine(attacker,target,tileMap,motionRange).blocked;
@@ -267,6 +271,9 @@ export function getTargetVisibilityState(
 
 /** Trace occupied squares instead of treating a large creature as a point. */
 export function checkCreatureLine(a:Footprint,b:Footprint,tileMap:Map<string,GridTile>,maxRangeFt=Infinity,melee=false):{blocked:boolean;coverBonus:number} {
+  if(a.burrowDepthFt||b.burrowDepthFt)return {blocked:true,coverBonus:0};
+  const internal=interiorLine(a,b);
+  if(internal!==undefined)return {blocked:!internal,coverBonus:0};
   let best=Infinity;
   for(const p of footprintCells(a))for(const q of footprintCells(b)){
     if((melee?!withinCreatureReach({...p,zFt:a.zFt},{...q,zFt:b.zFt},maxRangeFt):getPf2eDistanceFt3D(p.x,p.y,a.zFt??0,q.x,q.y,b.zFt??0)>maxRangeFt)||isWall(p.x,p.y,tileMap)||isWall(q.x,q.y,tileMap))continue;
@@ -274,6 +281,30 @@ export function checkCreatureLine(a:Footprint,b:Footprint,tileMap:Map<string,Gri
     if(!result.blocked){best=Math.min(best,result.coverBonus);if(best===0)return {blocked:false,coverBonus:0};}
   }
   return Number.isFinite(best)?{blocked:false,coverBonus:best}:{blocked:true,coverBonus:0};
+}
+
+/** Ordinary onboard speech can travel around corners through connected air.
+ * The grid models walls, not sound attenuation or wall materials: no invented
+ * hearing range, transmission through solid walls, or off-board shortcuts.
+ * Keep underground and containment boundaries separate from open-air sound. */
+export function hasOpenAirSoundPath(a:Footprint,b:Footprint,tiles:Map<string,GridTile>,board:Pick<CombatEncounterData,'gridWidth'|'gridHeight'>):boolean{
+ if(a.burrowDepthFt||b.burrowDepthFt)return false;
+ const internal=interiorLine(a,b);
+ if(internal!==undefined)return internal;
+ const passable=(x:number,y:number)=>x>=0&&y>=0&&x<board.gridWidth&&y<board.gridHeight&&!isWall(x,y,tiles);
+ const starts=footprintCells(a).filter(p=>passable(p.x,p.y));
+ const targets=new Set(footprintCells(b).filter(p=>passable(p.x,p.y)).map(p=>tileKey(p.x,p.y)));
+ if(!starts.length||!targets.size)return false;
+ const seen=new Set(starts.map(p=>tileKey(p.x,p.y))),queue=[...starts];
+ for(let i=0;i<queue.length;i++){
+  const p=queue[i];
+  if(targets.has(tileKey(p.x,p.y)))return true;
+  for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+   const x=p.x+dx,y=p.y+dy,key=tileKey(x,y);
+   if(passable(x,y)&&!seen.has(key)){seen.add(key);queue.push({x,y});}
+  }
+ }
+ return false;
 }
 
 /** Strike-only projection. Other targeting and stealth consumers keep the

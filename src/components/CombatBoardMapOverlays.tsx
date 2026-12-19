@@ -1,3 +1,6 @@
+import {paidAuraReview} from '../lib/rules/integration/paidAuraGreenlight';
+import {opposingPolicyForReview,opposingAuraTarget} from '../lib/rules/integration/reviewedOpposingAura';
+import {projectBattlefieldTiles} from '../lib/rules/integration/battlefieldObjects';
 import type {BoardEffectArea} from '../lib/rules/integration/boardEffectPreview';
 import {CombatBoardObjectives} from './CombatBoardObjectives';
 import {BoardActionConfirm} from './BoardActionConfirm';
@@ -151,6 +154,16 @@ export function CombatBoardMapOverlays({context,effectAreas}: {context:TacticalB
                     </div>;})()}
                   {spellDraft&&(runicTargetId||forceBarrageProjectiles(pendingSpellCast.spell,activeCombatant.level,pendingSpellCast.actionCost)||(!pendingSpellCast.spell.manualOnly&&spellTargetCount(pendingSpellCast.spell)))&&<span className="text-[11px] text-[#D1D5DB]">{spellDraft.resource??'No additional resource'}{spellDraft.issue&&' · '+spellDraft.issue}</span>}
                   {spellDraft&&!runicTargetId&&!forceBarrageProjectiles(pendingSpellCast.spell,activeCombatant.level,pendingSpellCast.actionCost)&&(pendingSpellCast.spell.manualOnly||!spellTargetCount(pendingSpellCast.spell))&&<BoardActionConfirm draft={spellDraft} onConfirm={confirmSpellAim} verb={context.multiAreaProgress&&context.multiAreaProgress.confirmed+1<context.multiAreaProgress.total?'Confirm area':'Confirm cast'}/>}
+                  {(()=>{const review=paidAuraReview(pendingSpellCast.spell),policy=review&&opposingPolicyForReview(review);
+                    if(!review||!policy||!castChoiceRef.current||spellshapeActive||context.reachSpellActive||context.widenSpellActive||bloodMagicSelection)return null;
+                    const value={snapshot:context.combatantSnapshot,authority:context.reviewedAuras};
+                    const tiles=projectBattlefieldTiles(encounter,value.snapshot.receipts,value.snapshot.state,tileMap);
+                    const targets=value.authority.applications.flatMap(e=>{
+                      const target=opposingAuraTarget(value,activeCombatant,e.application.groupId,review.definition.radiusFt,tiles,policy),origin=target&&combatants.find(a=>a.id===target.originId);
+                      return target&&origin&&context.canSeeTarget(activeCombatant,origin)?[{target,origin}]:[];
+                    });
+                    return targets.length?<div className="flex flex-wrap gap-1 text-xs text-[#F5C563]">{targets.map(({target,origin})=><button type="button" key={target.groupId} disabled={!castResourcesReady} className="rounded border border-[#E5B85C] px-2 py-1 disabled:opacity-40" onClick={()=>executeSpellCast(pendingSpellCast.spell,pendingSpellCast.actionCost,null,null,{counteractGroupId:target.groupId})}>Counteract Bane · {origin.name}</button>)}</div>:null;
+                  })()}
                   {context.areaExclusionLimit>0&&<div className="flex flex-wrap gap-1 items-center text-xs text-[#F5C563]"><span>Selective Energy · Exclude up to {context.areaExclusionLimit} ({context.areaExcludedIds.length} selected). Tap a creature to toggle.</span>{context.areaExclusionCandidates.map(c=><button type="button" key={c.id} aria-pressed={context.areaExcludedIds.includes(c.id)} disabled={!context.castResourcesReady||!context.areaExcludedIds.includes(c.id)&&context.areaExcludedIds.length>=context.areaExclusionLimit} className="rounded border border-[#E5B85C] px-2 py-1 aria-pressed:bg-[#E5B85C] aria-pressed:text-black disabled:opacity-40" onClick={()=>context.toggleAreaExclusion(c.id)}>{c.name}{context.areaExcludedIds.includes(c.id)?' (excluded)':''}</button>)}</div>}
                   {context.multiAreaProgress&&<div className="flex items-center gap-2 text-xs text-[#F5C563]"><span>Area {context.multiAreaProgress.confirmed+1} of {context.multiAreaProgress.total} · {context.multiAreaProgress.group} · Tap or drag to aim.</span>{context.multiAreaProgress.confirmed>0&&<button type="button" className="px-2 py-1 rounded border border-[#E5B85C]" onClick={context.undoMultiArea}>Undo area</button>}{context.multiAreaProgress.canFinish&&<button type="button" disabled={!castResourcesReady} className="px-2 py-1 rounded border border-[#E5B85C]" onClick={context.finishMultiArea}>Cast confirmed areas</button>}</div>}
                   {spellTargetingInfo.validTargets.length > 0 ? (

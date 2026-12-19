@@ -1,3 +1,6 @@
+import {heldItemAttackChange,applyHeldItemAttackChange,HELD_ITEM_VULNERABILITY_DAMAGE} from './heldItemVulnerability';
+import {dieRollerFromRandom} from '../resolution/checks';
+import {createStrikeWindows} from './strikeWindows';
 import {elementalResonanceModifiers} from './lowLevelMonsterPassives';
 import {meddlingSpellDamage} from './meddlingFutures';
 import {nativePrimitiveAttackWard,type NativeAttackWardReview} from './nativePrimitiveAttackWard';
@@ -167,8 +170,8 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
   const resonance=stackModifiers(elementalResonanceModifiers(origin,state,traits,g.tileMap)).total;
   const amount=Math.max(sorcerousPotency(origin,plan.castKind,rank),witchConditionValue(origin,'Stoke the Heart'),psycheDamageBonus(origin,spell,plan.castKind,origin.spellcasters?.[plan.casterIndex]),resonance,meddlingSpellDamage(origin,rank));
   const damageHealingMark=reviewedDamageHealingMark(row.sourceId,row.sourceFingerprint,rank);
-  return {ordinarySettlementAuthorized:true,responseWindows:g.defensiveWindows===true,...(g.regeneration?.grants.length?{regeneration:g.regeneration}:{}),...(damageHealingMark?{damageHealingMark}:{}),saveType:profile.vitality?'fortitude':spell.saveType,turnOwnerId:g.turnOwnerId,nowSeconds:g.nowSeconds,spellDamageBonus:{amount,rank},...(castDC!==undefined?{persistentSource:{kind:'spell' as const,rank,dc:castDC}}:{}),...(sharedFormula?{sharedFormula:profile.vitality&&sharedFormula===rank+'d8'?vitalSpellDice(origin,row.name,rank):sharedFormula}:{}),...(profile.emanation||profile.area?{finishSharedArea:true as const}:{}),...(profile.vitality?{formulaOverride:{from:rank+'d8',to:vitalSpellDice(origin,row.name,rank)}}:{}),...(allocatedCounts?{allocatedCount:allocatedCounts.get(target.id)}:{})};
- },undefined,g.defensiveWindows?g:undefined);
+  return {ordinarySettlementAuthorized:true,responseWindows:g.defensiveWindows===true,...(supportsNativeSpellAttackWard(profile,deliveryId)&&!spell.saveType?{automaticShieldAttack:g}:{}),...(g.regeneration?.grants.length?{regeneration:g.regeneration}:{}),...(damageHealingMark?{damageHealingMark}:{}),saveType:profile.vitality?'fortitude':spell.saveType,turnOwnerId:g.turnOwnerId,nowSeconds:g.nowSeconds,spellDamageBonus:{amount,rank},...(castDC!==undefined?{persistentSource:{kind:'spell' as const,rank,dc:castDC}}:{}),...(sharedFormula?{sharedFormula:profile.vitality&&sharedFormula===rank+'d8'?vitalSpellDice(origin,row.name,rank):sharedFormula}:{}),...(profile.emanation||profile.area?{finishSharedArea:true as const}:{}),...(profile.vitality?{formulaOverride:{from:rank+'d8',to:vitalSpellDice(origin,row.name,rank)}}:{}),...(allocatedCounts?{allocatedCount:allocatedCounts.get(target.id)}:{})};
+ },undefined,g.defensiveWindows?g:undefined,g);
  const healing=nativePrimitiveHealing(lookup,eligible,undefined,(state,originId,recipientId,source)=>{
   const target=state.find(a=>a.id===recipientId);
   // Heal's reviewed native program settles one instantaneous healing leaf per
@@ -264,11 +267,41 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
  // Creature leaves retain the existing eligibility dependency.
  const gate:EffectDefinition={id:'recipient',type:'recipient.eligibility',scope:'target',data:{}};
  const effects=result.definition.effects.map(e=>e.scope!=='target'?e:({...e,when:e.when?{...e.when,and:[...(e.when.and??[]),{effectId:gate.id,outcomes:['eligible']}]}:{effectId:gate.id,outcomes:['eligible']}}));
+ // Append one generic response after an actual, completed single-target
+ // spell attack, gated on the exact native producer (including misses).
+ // Never treat a save, flat-check failure, disrupted spell or damage leaf
+ // as an attack. Multi-recipient attack programs need per-recipient timing.
+ const attackProducers=effects.filter(e=>e.type==='primitive.native-spell-attack'&&e.scope==='target');
+ const heldItemTail:EffectDefinition|undefined=profile.maxTargets===1&&attackProducers.length===1?
+  {id:'held-item-vulnerability',type:'damage.held-item-vulnerability',scope:'target',data:{},when:{effectId:attackProducers[0].id,outcomes:['criticalFailure','failure','success','criticalSuccess']}}:undefined;
+ if(heldItemTail)native.effects.register({type:heldItemTail.type,targetScoped:true,
+  validate(_state,v){return v.action.definition.source.kind==='spell'&&v.targetId&&v.effect.id===heldItemTail.id&&v.effect.when?.effectId===attackProducers[0].id?[]:[{code:'held-item-attack-source',ruleId:v.effect.id,message:'Exact completed spell attack required'}];},
+  begin(state,v,random){
+   const instance=v.action.context.instance!;
+   const change=heldItemAttackChange(state,v.targetId!,instance.actorId,v.occurrenceId,dieRollerFromRandom(random));
+   if(!change)return {status:'continue',changes:[],events:[],trace:[]};
+   const before=state.find(c=>c.id===v.targetId)!;
+   const preview=applyHeldItemAttackChange(state,change,g);
+   const after=preview.state.find(c=>c.id===v.targetId)!;
+   return {status:'continue',changes:[change],trace:[],events:[{id:change.id+':event',type:'damage.after',transactionId:instance.rootId,actorId:before.id,actionId:change.source.id,instance,targetIds:[before.id],data:{label:change.source.name,amount:preview.damage,hpLost:Math.max(0,before.currentHp-after.currentHp),damageType:'mental'}}]};
+  }
+ });
+ const attackTail:EffectDefinition|undefined=g.defensiveWindows&&profile.maxTargets===1&&attackProducers.length===1?
+  {id:'attack-response',type:'reaction.after-attack',scope:'target',data:{},when:{effectId:attackProducers[0].id,outcomes:['criticalFailure','failure','success','criticalSuccess']}}:undefined;
+ if(attackTail){
+  const windows=createStrikeWindows(g);
+  native.effects.register({type:attackTail.type,targetScoped:true,
+   validate(_state,v){return v.action.definition.source.kind==='spell'&&v.targetId&&v.effect.id===attackTail.id&&v.effect.when?.effectId===attackProducers[0].id?[]:[{code:'attack-response-source',ruleId:v.effect.id,message:'Exact completed spell attack required'}];},
+   begin(state,v,random){return windows.afterSpellAttack(state,v.action,v.targetId!,v.occurrenceId,random);},
+   resume(state,v,continuation,decision,random){return windows.resume(state,v.action,continuation,decision,random);}
+  });
+ }
  const added=(gustingTail?1:0)+extraActions;
- const definition:ActionDefinition={...result.definition,...(added?{costs:result.definition.costs.map(c=>c.resource==='actions'?{...c,amount:c.amount+added}:c)}:{}),effects:[...(profile.terrainOnly?effects:[gate,...effects]),...(gustingTail?[gustingTail]:[])]};
+ const definition:ActionDefinition={...result.definition,...(added?{costs:result.definition.costs.map(c=>c.resource==='actions'?{...c,amount:c.amount+added}:c)}:{}),effects:[...(profile.terrainOnly?effects:[gate,...effects]),...(heldItemTail?[heldItemTail]:[]),...(attackTail?[attackTail]:[]),...(gustingTail?[gustingTail]:[])]};
  rules.registerAction(definition);
  return {effects:native.effects,mutate(state:readonly Combatant[],change:StateChange){
   switch(change.type){
+   case HELD_ITEM_VULNERABILITY_DAMAGE:return applyHeldItemAttackChange(state,change,g).state;
    case 'primitive.shared-amount-roll':return sharedRoll.mutate(state,change);
    case 'primitive.native-spell-attack':return attack.mutate(state,change);
    case 'primitive.native-damage':return damage.mutate(state,change);

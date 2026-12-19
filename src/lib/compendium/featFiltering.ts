@@ -6,6 +6,7 @@ import { matchesAncestrySelection } from '../ancestryFeatSlots';
 import type { AttributeKey, CharacterSheet, ProficiencyRank, SkillKey } from '../../types/pf2e';
 import { type CompendiumFeat, listCompendiumFeats, lookupCompendiumFeat, normalizeRulesName } from '../pf2eRulesCompendium';
 import { CLASS_NAMES, actionCostKey, matchesSource, tokenizeSearch, searchScore, type ActionCostKey, type SourceFilter } from './searchVocabulary';
+import { classSourceFacts, classProficiencyFloor } from '../characterSourceFacts';
 
 const CLASS_SET = new Set<string>(CLASS_NAMES);
 
@@ -60,6 +61,9 @@ export interface CharacterFilterContext {
   vision?: string;
   hasFocusPool: boolean;
   hasSpellSlots: boolean;
+  hasSpellcasting?: boolean;
+  knownSpells?: Set<string>;
+  perceptionRank?: ProficiencyRank;
   armorRanks?: Partial<Record<'unarmored'|'light'|'medium'|'heavy',ProficiencyRank>>;
   weaponRanks?: Partial<Record<'simple'|'martial'|'advanced'|'unarmed',ProficiencyRank>>;
 }
@@ -72,6 +76,13 @@ export function contextFromCharacter(pc: CharacterSheet, extraOwned: string[] = 
   if (pc.subclass) owned.add(normalizeRulesName(pc.subclass));
   const skills: Partial<Record<SkillKey, ProficiencyRank>> = {};
   for (const [k, v] of Object.entries(pc.skills ?? {})) skills[k as SkillKey] = v.profRank;
+  const knownSpells = new Set<string>();
+  for (const sc of pc.spellcasters ?? []) {
+    for (const sp of sc.spells ?? []) knownSpells.add(normalizeRulesName(sp.name));
+  }
+  for (const sp of pc.focusSpells ?? []) knownSpells.add(normalizeRulesName(sp.name));
+  const perceptionRank = (pc.sheetDetails?.proficiencies?.perception ??
+    classProficiencyFloor(pc.className, pc.level, pc.subclass)?.perception) as ProficiencyRank | undefined;
   return {
     level: pc.level,
     constructProgression:{innovation:!!selectedConstructChoice(pc),stage:acquiredConstructStage(pc)},
@@ -87,6 +98,9 @@ export function contextFromCharacter(pc: CharacterSheet, extraOwned: string[] = 
     vision: pc.vision,
     hasFocusPool: (pc.focusPointsMax ?? 0) > 0,
     hasSpellSlots: (pc.spellcasters ?? []).some((sc) => Object.values(sc.slotsMax ?? {}).some((n) => n > 0)),
+    hasSpellcasting: (pc.spellcasters ?? []).length > 0 || (pc.focusPointsMax ?? 0) > 0,
+    knownSpells,
+    ...(perceptionRank !== undefined ? { perceptionRank } : {}),
   };
 }
 
@@ -171,6 +185,7 @@ function prereqClauseStatus(clause: string, ctx: CharacterFilterContext): { met:
       if(weapon)return ctx.weaponRanks ? (ctx.weaponRanks[weapon[1] as 'simple'|'martial'|'advanced']??0)>=need : null;
       if(p==='unarmed attacks')return ctx.weaponRanks ? (ctx.weaponRanks.unarmed??0)>=need : null;
       if(p==='unarmored defense')return ctx.armorRanks ? (ctx.armorRanks.unarmored??0)>=need : null;
+      if(p==='perception')return ctx.perceptionRank !== undefined ? ctx.perceptionRank >= need : null;
       if (p.endsWith(' lore')) {
         const name = p.replace(/ lore$/, '');
         return ctx.lores.some(l => l.name.replace(/ lore$/, '') === name && l.rank >= need);
@@ -199,9 +214,21 @@ function prereqClauseStatus(clause: string, ctx: CharacterFilterContext): { met:
     return { met: (ctx.attributes[key] ?? 0) >= need, label: c };
   }
 
+  const hpCap = /^class granting no more hit points per level than (\d+) \+ your constitution modifier$/i.exec(c);
+  if (hpCap) {
+    const hp = classSourceFacts(ctx.className)?.hp;
+    return { met: hp !== undefined ? hp <= Number(hpCap[1]) : null, label: c };
+  }
   if (lower.startsWith('student of perfection dedication, or ')&&ctx.owned.has('student of perfection dedication'))return {met:true,label:c};
   if (lower === 'focus pool') return { met: ctx.hasFocusPool, label: c };
   if (lower === 'ability to cast spells from spell slots') return { met: ctx.hasSpellSlots, label: c };
+  if (lower === 'able to cast spells') return { met: ctx.hasSpellSlots || ctx.hasFocusPool || ctx.hasSpellcasting === true, label: c };
+  const castSpell = /^ability to cast (.+)$/i.exec(c);
+  if (castSpell && !/\bspells\b/i.test(castSpell[1])) {
+    const target = normalizeRulesName(castSpell[1]);
+    return { met: ctx.knownSpells ? ctx.knownSpells.has(target) : null, label: c };
+  }
+  if (lower === "you can't already use the rage action") return { met: ctx.className.trim().toLowerCase() !== 'barbarian' && !ctx.owned.has('rage'), label: c };
   if (lower === 'low-light vision') return { met: ctx.vision === 'low-light' || ctx.vision === 'darkvision', label: c };
   if (lower === 'darkvision') return { met: ctx.vision === 'darkvision', label: c };
 

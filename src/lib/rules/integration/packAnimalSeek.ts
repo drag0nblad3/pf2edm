@@ -1,3 +1,6 @@
+import {PACK_SEEK,DISCOVER_LOOSE_ITEM} from './unattendedItemIdentity';
+import {looseItemKnownTo,looseObjectSearchRange} from './unattendedItems';
+import type {GroundGeometry} from './groundMovement';
 import {independentActionActive} from './minionCommand';
 import {actsOnOwnerTurn} from './constructCompanion';
 import {publishedTremorsenseRange,groundSenseReaches,constructTremorsenseRange,preciseTremorsenseReaches} from './impreciseGroundSense';
@@ -16,7 +19,7 @@ import {getEffectiveSkill,resolveRolledPerceptionCheck} from '../combat/statisti
 import {dieRollerFromRandom} from '../resolution/checks';
 import {combatLightsForState} from './wispAbilities';
 
-export const PACK_SEEK='creature:pack-animal-seek';
+export {PACK_SEEK} from './unattendedItemIdentity';
 const source={id:PACK_SEEK,kind:'basic' as const,name:'Seek'};
 export const packSeekDefinition:ActionDefinition={id:PACK_SEEK,source,automation:'automated',traits:{action:[{id:'concentrate'}]},costs:[{id:PACK_SEEK+':cost',resource:'actions',amount:1}],target:{min:0,max:0,kind:'self'},effects:[{id:PACK_SEEK+':effect',type:PACK_SEEK,data:{}}]};
 export function packSeekRequest(id:string,actorId:string):ActionRequest{return {id,actorId,actionId:PACK_SEEK,targetIds:[]};}
@@ -26,9 +29,9 @@ export const hasReviewedEnemySeek=(a:Combatant)=>a.side==='enemy'&&Number.isFini
 const familiarObserver=(actor:Combatant,state:readonly Combatant[])=>actor.side==='pc'&&actor.companionKind==='familiar'&&
  state.some(owner=>owner.id===actor.masterCombatantId&&owner.side===actor.side&&!owner.defeated&&owner.currentHp>0);
 export const eidolonSenseObserver=(actor:Combatant,state:readonly Combatant[])=>actor.side==='pc'&&actor.companionKind==='eidolon'&&!!(actor.senseRanges?.scent||actor.senseRanges?.tremorsense||actor.senseRanges?.wavesense)&&state.some(owner=>owner.id===actor.masterCombatantId&&owner.side==='pc'&&!owner.defeated&&owner.currentHp>0);
-const reviewedSeekActor=(actor:Combatant,state:readonly Combatant[])=>hasReviewedEnemySeek(actor)||Number.isFinite(actor.perception)&&(familiarObserver(actor,state)||eidolonSenseObserver(actor,state)||constructTremorsenseRange(actor,state)!==undefined);
+const reviewedSeekActor=(actor:Combatant,state:readonly Combatant[])=>hasReviewedEnemySeek(actor)||Number.isFinite(actor.perception)&&(actor.side==='pc'&&!actor.masterCombatantId||familiarObserver(actor,state)||eidolonSenseObserver(actor,state)||constructTremorsenseRange(actor,state)!==undefined);
 export function packSeekIssue(actor:Combatant,g:StrikeGeometry,state:readonly Combatant[]=[actor]):string|undefined{
- if(actor.mergedFamiliar||!reviewedSeekActor(actor,state)||!(familiarObserver(actor,state)?actor.masterCombatantId===g.turnOwnerId:actsOnOwnerTurn(actor,g.turnOwnerId))||actor.side==='pc'&&!eidolonSenseObserver(actor,state)&&!actor.commandedThisTurn&&!independentActionActive(actor)||cannotAct(actor)||combatActionRestrictions(actor,{id:PACK_SEEK,traits:['concentrate']}).length||actor.conditions.some(c=>['Raging','Confused','Fleeing','Controlled'].includes(c.name)))return 'Actor cannot Seek';
+ if(actor.mergedFamiliar||!reviewedSeekActor(actor,state)||!(familiarObserver(actor,state)?actor.masterCombatantId===g.turnOwnerId:actsOnOwnerTurn(actor,g.turnOwnerId))||actor.side==='pc'&&!!actor.masterCombatantId&&!eidolonSenseObserver(actor,state)&&!actor.commandedThisTurn&&!independentActionActive(actor)||cannotAct(actor)||combatActionRestrictions(actor,{id:PACK_SEEK,traits:['concentrate']}).length||actor.conditions.some(c=>['Raging','Confused','Fleeing','Controlled'].includes(c.name)))return 'Actor cannot Seek';
 }
 type Detection='undetected'|'hidden';
 type Candidate={target:Combatant;previous:Detection;precise:boolean;nonvisual:boolean;hearingOnly:boolean};
@@ -76,7 +79,13 @@ export function applyPackSeekChange(state:readonly Combatant[],change:StateChang
  const conditions=t.conditions.filter(c=>c!==rows[0]);
  return state.map(c=>c.id===t.id?{...c,conditions:d.next==='hidden'?[...conditions,{name:'Hidden',vsId:a.id}]:conditions}:c);
 }
-export function createPackSeekHandler(g:StrikeGeometry):EffectHandler<Combatant[]>{
+export function concealedObjectSeekCandidates(actor:Combatant,state:readonly Combatant[],geometry:GroundGeometry){
+ const g=geometry.strike;
+ if(!g||packSeekIssue(actor,g,state)||hasCondition(actor,'Blinded'))return [];
+ const lights=combatLightsForState(g.lightSources,state);
+ return (geometry.unattendedItemLocations??[]).filter(l=>l.cell&&!l.holderId&&!l.consumed&&!looseItemKnownTo(l,actor.id)&&looseObjectSearchRange(actor,l.cell,g.tileMap)&&(actor.vision==='darkvision'||computeSquareLightLevel(l.cell.x,l.cell.y,g.encounter,g.tileMap,lights,g.darknessZones)!=='dark'));
+}
+export function createPackSeekHandler(g:StrikeGeometry,ground?:GroundGeometry):EffectHandler<Combatant[]>{
  const read=(state:readonly Combatant[],actorId:string)=>{const a=state.find(c=>c.id===actorId);return a&&!packSeekIssue(a,g,state)?a:undefined;};
  return {type:PACK_SEEK,validate(state,i){return read(state,i.action.context.actorId)?[]:[{code:'pack-seek-unavailable',ruleId:PACK_SEEK,message:'Reviewed seeker and acting turn required',source}];},
  begin(state,i,random){
@@ -88,6 +97,12 @@ export function createPackSeekHandler(g:StrikeGeometry):EffectHandler<Combatant[
    const next=check.degree==='criticalSuccess'&&c.precise||check.degree==='success'&&c.previous==='hidden'&&c.precise?'observed':(check.degree==='criticalSuccess'||check.degree==='success')&&c.previous==='undetected'?'hidden':undefined;
    if(next)changes.push({id:i.occurrenceId+':detect:'+c.target.id,type:'pack.seek',entityId:c.target.id,source,data:{observerId:a.id,previous:c.previous,next}});
    events.push({id:i.occurrenceId+':check:'+c.target.id,type:'check.degree',transactionId:i.action.context.instance!.rootId,actorId:a.id,actionId:PACK_SEEK,targetIds:[c.target.id],data:{degree:check.degree,secret:true}});
+  }
+  if(ground)for(const l of concealedObjectSeekCandidates(a,state,ground)){
+   const dc=l.item.concealmentDC!;
+   const check=resolveRolledPerceptionCheck(a,natural,dc,{action:'seek',findingConcealedObject:true,requiresVision:true,visionOnlyPrecise:true});
+   if(check.degree==='success'||check.degree==='criticalSuccess')changes.push({id:i.occurrenceId+':object:'+l.item.id,type:DISCOVER_LOOSE_ITEM,entityId:a.id,source,data:{groundItemId:l.item.id,name:l.item.name,position:l.cell!,dc,natural,total:check.rollTotal,degree:check.degree,origin:{x:a.x,y:a.y,zFt:a.zFt??0}}});
+   events.push({id:i.occurrenceId+':object-check:'+l.item.id,type:'check.degree',transactionId:i.action.context.instance!.rootId,actorId:a.id,actionId:PACK_SEEK,targetIds:[],data:{degree:check.degree,secret:true,kind:'concealed-object',groundItemId:l.item.id}});
   }
   return {status:'continue',changes,events,trace:[{phase:'effect',ruleId:PACK_SEEK,outcome:'applied',detail:'Secret Perception search; only this observer may gain detection',source}]};
  }};

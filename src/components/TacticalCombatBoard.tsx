@@ -1,3 +1,7 @@
+import {packSeekRequest} from '../lib/rules/integration/packAnimalSeek';
+import {looseItemGeometry} from '../lib/rules/integration/basicCombatActions';
+import {PICKUP_ITEM,RELEASE_ITEM} from '../lib/rules/integration/unattendedItems';
+import {containedById} from '../lib/rules/effects/internalContainment';
 import {projectLinkedCombatantEncounter} from '../lib/rules/integration/linkedCombatants';
 import {applyPoisonIssue,applyPoisonRequest,poisonableWeapons} from '../lib/rules/integration/injuryPoison';
 import type {GustingChoice} from '../lib/rules/integration/directGustingSpell';
@@ -344,7 +348,9 @@ function useTacticalBoardController({
     setSpellHoverTile(null);
     if (turnOwner && !turnOwner.defeated) {
       centerCameraOn(turnOwner.x, turnOwner.y);
-      if (turnOwner.side === 'pc' && (!selectedTarget || selectedTarget.defeated)) {
+      const interior=containedById(turnOwner);
+      if(turnOwner.side==='pc'&&interior&&combatants.some(c=>c.id===interior&&!c.defeated))setSelectedTargetId(interior);
+      else if (turnOwner.side === 'pc' && (!selectedTarget || selectedTarget.defeated)) {
         const nearestEnemy = combatants
           .filter((c) => c.side === 'enemy' && !c.defeated)
           .sort(
@@ -634,7 +640,7 @@ function useTacticalBoardController({
     cost: 1 | 2 | 3,
     chosenTarget?: Combatant | null,
     chosenTile?: { x: number; y: number } | null,
-    selection?: {areaExcludedIds?:readonly string[];areaAims?:readonly {x:number;y:number}[];deliveryId?:string;weaponId?:string;targetIds?:readonly string[];sizeMode?:'Large'|'Huge';lingering?:boolean;gustingAfter?:{x:number;y:number};gusting?:GustingChoice}
+    selection?: {counteractGroupId?:string;areaExcludedIds?:readonly string[];areaAims?:readonly {x:number;y:number}[];deliveryId?:string;weaponId?:string;targetIds?:readonly string[];sizeMode?:'Large'|'Huge';lingering?:boolean;gustingAfter?:{x:number;y:number};gusting?:GustingChoice}
   ): void => {
     if (activeCombatant && (activeCombatant.side === 'pc' || activeCombatant.side === 'ally')) {
       const isHealing = Boolean(spell.healFormula || spell.traits?.some((t) => t.toLowerCase() === 'healing'));
@@ -653,7 +659,8 @@ function useTacticalBoardController({
    * Spellstrike, Elemental Blast, Exploit Vulnerability, Devise a Stratagem, Reach Spell, Custom Resolved!)
    */
   const dispatchEquipment=(actor:Combatant,id:EquipmentActionId,selection:EquipmentSelection)=>{
-    const geometry=boardStrikeGeometry();
+    const base=boardStrikeGeometry();
+    const geometry=id===PICKUP_ITEM||id===RELEASE_ITEM?looseItemGeometry(combatantSnapshot,base):base;
     const plan=planEquipmentAction(combatantSnapshot.state,actor.id,id,selection,geometry);
     if(plan.route==='legacy')return false;
     if(plan.route==='rejected'){pushLog({actorName:actor.name,side:actor.side,action:'Equipment unavailable',detail:plan.reason});return true;}
@@ -774,8 +781,17 @@ function useTacticalBoardController({
   };
   const retchSight=(source:Combatant,target:Combatant)=>!checkCreatureLine(source,target,tileMap).blocked&&['observed','concealed'].includes(getTargetVisibilityState(source,target,encounter,tileMap,lightSources,darknessZones,false,false,encounterRoundSeconds(trustedStartSeconds,round)).state);
   const inspectionNowSeconds=encounterRoundSeconds(trustedStartSeconds,round);
-  const { handleConfirmRecallKnowledge, handleSecretCombatCheck } = createBoardSecretChecks({ preciseSight:(a,t)=>preciseSightPossible(a,t,encounter,tileMap,lightSources,darknessZones,inspectionNowSeconds),canSeeTarget:retchSight,activeCombatant, activeActionsRemaining, encounterClock:{encounterId:encounter.id,round,nowSeconds:inspectionNowSeconds},turnOwnerId:turnOwner?.id,recallModalTargetId, huntRecallActorId:recallSelection?.hunterId, combatants, tileMap, setRecallModalTargetId, spendActions, setCombatants, showResultBanner, pushLog, pendingHeroReroll, selectedTarget,
+  const { handleConfirmRecallKnowledge, handleSecretCombatCheck:legacySecretCombatCheck } = createBoardSecretChecks({ preciseSight:(a,t)=>preciseSightPossible(a,t,encounter,tileMap,lightSources,darknessZones,inspectionNowSeconds),canSeeTarget:retchSight,activeCombatant, activeActionsRemaining, encounterClock:{encounterId:encounter.id,round,nowSeconds:inspectionNowSeconds},turnOwnerId:turnOwner?.id,recallModalTargetId, huntRecallActorId:recallSelection?.hunterId, combatants, tileMap, setRecallModalTargetId, spendActions, setCombatants, showResultBanner, pushLog, pendingHeroReroll, selectedTarget,
     stealthShelterFrom });
+  const handleSecretCombatCheck:typeof legacySecretCombatCheck=(kind,useAssurance,inspection,clueHelperId)=>{
+    // Authored concealed loose objects use the common receipt-backed Seek.
+    // Keep the existing special inspection/Clue In routes until migrated.
+    if(kind==='seek'&&!useAssurance&&!inspection&&!clueHelperId&&activeCombatant?.side==='pc'&&encounter.unattendedItems?.some(i=>i.concealmentDC!==undefined)){
+      dispatchBoardTransaction(packSeekRequest('board:seek:'+(++pilotSequence.current),activeCombatant.id),boardStrikeGeometry());
+      return;
+    }
+    legacySecretCombatCheck(kind,useAssurance,inspection,clueHelperId);
+  };
 
   /**
    * PF2e Remastered Tactical Maneuvers & Skill Actions:

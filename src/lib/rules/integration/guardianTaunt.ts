@@ -4,6 +4,7 @@ import {creatureDistanceFt} from '../combat/gridGeometry';
 import {checkCreatureLine} from '../combat/visibility';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {conditionTransition} from './conditionTransitionDefinitions';
+import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 
 export const GUARDIAN_TAUNT='class:guardian-taunt';
 const source={id:'actions:4DYFJ4TUsNkgFBDb',kind:'basic',name:'Taunt'} as const;
@@ -14,7 +15,7 @@ export const guardianTauntDefinition:ActionDefinition={
  operation:'grant-target',name:'Taunted',rounds:1,recipient:'selected',sourceTag:'origin',exclusive:'replace',value:1})],
 };
 export function ownsGuardianTaunt(actor:Combatant){
- return actor.side==='pc'&&actor.className==='Guardian'&&actor.level>=1&&actor.feats?.some(f=>f.publishedFeatSourceId==='class-features:e6PhXRpuyZkVoCQb'&&f.category==='Feature'&&f.level===1)===true;
+ return actor.side==='pc'&&(actor.className==='Guardian'&&actor.level>=1&&actor.feats?.some(f=>f.publishedFeatSourceId==='class-features:e6PhXRpuyZkVoCQb'&&f.category==='Feature'&&f.level===1)===true||!!ownedArchetypeGrant(actor,'guardian'));
 }
 export function guardianTauntReady(actor:Combatant|undefined,target:Combatant|undefined,tileMap?:Map<string,GridTile>){
  return !!actor&&!!target&&ownsGuardianTaunt(actor)&&target.side==='enemy'&&!target.defeated&&creatureDistanceFt(actor,target)<=30&&

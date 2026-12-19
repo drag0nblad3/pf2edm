@@ -1,3 +1,4 @@
+import {preservesActivityHidden} from './astralBlink';
 import {encounterHideShelter} from './combatHide';
 import type {CompiledEffectClockContext} from '../effects/compiledEffects';
 import {combatEffectClock} from './reviewedAuraBoundary';
@@ -48,7 +49,7 @@ export function blockingMovementEnemies(actor:Combatant,to:MovementPoint,state:r
 /** An ordinary open move reveals the mover before its first reaction window. */
 export function startSpecialMovement(state:readonly Combatant[],i:EffectInvocation){
  const mode=movementMode(i.action.definition.id),actor=state.find(c=>c.id===i.action.context.actorId);
- return actor&&mode!=='step'&&mode!=='sneak'&&actor.conditions.some(c=>c.name==='Hidden'||c.name==='Undetected')?result([mutation(i,'reveal','movement.reveal',{})]):result();
+ return actor&&!preservesActivityHidden(actor,i)&&mode!=='step'&&mode!=='sneak'&&actor.conditions.some(c=>c.name==='Hidden'||c.name==='Undetected')?result([mutation(i,'reveal','movement.reveal',{})]):result();
 }
 /** Checks occur at the exact attempted entry, after departure reactions. */
 /** climbDc: a reviewed surface's sample-task DC (e.g. a ladder), else the trained default. */
