@@ -18,6 +18,23 @@ import {archetypeArmorRanks,sentinelArmorRanks} from '../src/lib/reviewedArmorRa
 import {settleNightlyVitality} from '../src/lib/rules/integration/sessionVitality';
 import {nightlyArmorOption,advanceVerifiedArmor} from '../src/lib/inventoryArmor';
 import {acquireAdvancementFeat,advancementFeatSlots} from '../src/lib/advancementFeatChoices';
+import {
+  resolveMarshalStance,
+  marshalAuraRadiusFt,
+  resolveSteelYourself,
+  resolveSnapOutOfItMarshal,
+  resolvePushBackTheDead,
+  marshalUndeadStrikeResistance,
+  applyDreadMarshalCritFrightened,
+  INSPIRING_MARSHAL_STANCE_ID,
+  DREAD_MARSHAL_STANCE_ID,
+  STRATEGIST_STANCE_ID,
+  STEEL_YOURSELF_ID,
+  SNAP_OUT_OF_IT_MARSHAL_ID,
+  PUSH_BACK_THE_DEAD_ID,
+  MARSHAL_DEDICATION_ID,
+} from '../src/lib/rules/integration/marshalFollowups';
+import { resolveRolledEffectSave } from '../src/lib/rules/combat/statistics';
 export function runArchetypeRuntimeCases(build:(cls:string,level:number,patch:Partial<CharacterBuilderDraft>,boostsFor?:string[])=>ReturnType<typeof buildCharacterSheetFromDraft>){
 // Source-scoped archetype check contributions: shared authored checks and
 // save candidates, not global changes to the stored character statistics.
@@ -155,6 +172,104 @@ export function runArchetypeRuntimeCases(build:(cls:string,level:number,patch:Pa
   assert.deepEqual(knownKineticElements(kin.specials ?? []), ['fire']);
   const swash = build('Fighter', 2, { selectedFeats: ['Swashbuckler Dedication'], dedicationChoices: { 'Swashbuckler Dedication': { option: 'Fencer' } } });
   assert.ok((swash.specials ?? []).includes('Style: Fencer'));
+
+  // Marshal Level-4 follow-ups: Inspiring/Dread/Strategist stances, Steel Yourself!, Snap Out of It!, Push Back the Dead!
+  const makeMarshal = (extraFeats: Array<{ name: string; publishedFeatSourceId: string }>): Combatant => ({
+    id: 'm1', name: 'Marshal', side: 'pc', defeated: false, level: 4, x: 0, y: 0,
+    hp: 40, maxHp: 40, ac: 20, speed: 25,
+    saves: { fortitude: 10, reflex: 8, will: 9 },
+    playerAttributes: { str: 3, dex: 2, con: 2, int: 1, wis: 1, cha: 3 },
+    skillRanks: { diplomacy: 2, intimidation: 2, society: 2 },
+    skills: { diplomacy: 9, intimidation: 9, society: 7 },
+    conditions: [],
+    weapons: [{
+      id: 'w1', name: 'Longsword', group: 'sword', weaponCategory: 'martial',
+      attackBonus: 12, potency: 1, striking: 1, damageDie: 8, damageDice: 2,
+      damageBonus: 3, damageType: 'slashing', isRanged: false, traits: [],
+    }],
+    feats: [
+      { id: 'f-ded', name: 'Marshal Dedication', category: 'Archetype', level: 2, slot: 'Free Archetype 2', publishedFeatSourceId: MARSHAL_DEDICATION_ID },
+      ...extraFeats.map((ef, i) => ({
+        id: 'f-' + i, name: ef.name, category: 'Archetype' as const, level: 4, slot: 'Free Archetype 4', publishedFeatSourceId: ef.publishedFeatSourceId,
+      })),
+    ],
+  } as unknown as Combatant);
+
+  const allyAt = (x: number, y: number, extra: Partial<Combatant> = {}): Combatant => ({
+    id: 'a1', name: 'Ally', side: 'pc', defeated: false, level: 4, x, y,
+    hp: 35, maxHp: 35, tempHp: 0, ac: 19, speed: 25,
+    saves: { fortitude: 9, reflex: 8, will: 8 },
+    conditions: [], weapons: [], feats: [],
+    ...extra,
+  } as unknown as Combatant);
+
+  // Inspiring Marshal Stance: crit failure locks out for 10 rounds; success gives +1 status attack & mental save
+  const inspiringBase = makeMarshal([{ name: 'Inspiring Marshal Stance', publishedFeatSourceId: INSPIRING_MARSHAL_STANCE_ID }]);
+  const critFailInsp = resolveMarshalStance(inspiringBase, 'inspiring', true, () => 1);
+  assert.ok(critFailInsp.ok && critFailInsp.degree === 'criticalFailure');
+  assert.equal(resolveMarshalStance(critFailInsp.actor, 'inspiring', true, () => 20).ok, false);
+  const okInsp = resolveMarshalStance(inspiringBase, 'inspiring', true, () => 10);
+  assert.ok(okInsp.ok && okInsp.degree === 'success');
+  const nearAlly = withMarshalAura(allyAt(2, 0), [okInsp.actor], (src, r) => Math.abs(src.x - 2) * 5 <= r);
+  const farAlly = withMarshalAura(allyAt(4, 0), [okInsp.actor], (src, r) => Math.abs(src.x - 4) * 5 <= r);
+  assert.equal(combatStatusBonus(nearAlly, 'attack'), 1);
+  assert.equal(combatStatusBonus(farAlly, 'attack'), 0);
+  const baseMentalSave = resolveRolledEffectSave(allyAt(2, 0), 'will', 10, 20, ['mental']);
+  const inspMentalSave = resolveRolledEffectSave(nearAlly, 'will', 10, 20, ['mental']);
+  assert.equal(inspMentalSave.rollTotal, baseMentalSave.rollTotal + 1);
+
+  // Dread Marshal Stance: +weapon dice damage for Marshal, +1 for ally, Frightened 1 on crit
+  const dreadBase = makeMarshal([{ name: 'Dread Marshal Stance', publishedFeatSourceId: DREAD_MARSHAL_STANCE_ID }]);
+  const okDread = resolveMarshalStance(dreadBase, 'dread', true, () => 10);
+  assert.ok(okDread.ok && okDread.degree === 'success');
+  const dreadSelf = withMarshalAura(okDread.actor, [okDread.actor], () => true);
+  const dreadAlly = withMarshalAura(allyAt(1, 0), [okDread.actor], () => true);
+  assert.equal(combatStatusBonus(dreadSelf, 'damage'), 2);
+  assert.equal(combatStatusBonus(dreadAlly, 'damage'), 1);
+  const marshalFoe = { id: 'e1', name: 'Goblin', side: 'enemy', defeated: false, level: 4, conditions: [] } as unknown as Combatant;
+  assert.equal(applyDreadMarshalCritFrightened(dreadAlly, marshalFoe).conditions.find((c) => c.name === 'Frightened')?.value, 1);
+
+  // Strategist Stance: crit success expands aura to 20 ft and grants +1 status to Reflex saves
+  const stratBase = makeMarshal([{ name: 'Strategist Stance', publishedFeatSourceId: STRATEGIST_STANCE_ID }]);
+  const critStrat = resolveMarshalStance(stratBase, 'strategist', true, () => 20, 10);
+  assert.ok(critStrat.ok && critStrat.degree === 'criticalSuccess');
+  assert.equal(marshalAuraRadiusFt(critStrat.actor), 20);
+  const stratAlly20 = withMarshalAura(allyAt(4, 0), [critStrat.actor], (src, r) => Math.abs(src.x - 4) * 5 <= r);
+  const baseRef = resolveRolledEffectSave(allyAt(4, 0), 'reflex', 10, 20, []);
+  const stratRef = resolveRolledEffectSave(stratAlly20, 'reflex', 10, 20, []);
+  assert.equal(stratRef.rollTotal, baseRef.rollTotal + 1);
+
+  // Steel Yourself!: ally in aura gets Cha temp HP (3) and +2 circ Fortitude; rejects self
+  const syBase = makeMarshal([{ name: 'Steel Yourself!', publishedFeatSourceId: STEEL_YOURSELF_ID }]);
+  assert.equal(resolveSteelYourself(syBase, syBase).ok, false);
+  const syRes = resolveSteelYourself(syBase, allyAt(1, 0));
+  assert.ok(syRes.ok && syRes.tempHp === 3);
+  assert.equal(syRes.ally.tempHp, 3);
+  assert.equal(resolveRolledEffectSave(syRes.ally, 'fortitude', 10, 20, []).rollTotal, resolveRolledEffectSave(allyAt(1, 0), 'fortitude', 10, 20, []).rollTotal + 2);
+
+  // Snap Out of It! (Marshal): immediate Will save (+1 circ) to end mental effect + 10-min immunity
+  const snBase = makeMarshal([{ name: 'Snap Out of It! (Marshal)', publishedFeatSourceId: SNAP_OUT_OF_IT_MARSHAL_ID }]);
+  const frightenedAlly = allyAt(1, 0, {
+    conditions: [{
+      name: 'Frightened', value: 2, sourceId: 'e1', durationRounds: 3,
+      effectSave: { save: 'will', dc: 18, traits: ['mental', 'emotion', 'fear'] },
+    }],
+  });
+  const snRes = resolveSnapOutOfItMarshal(snBase, frightenedAlly, undefined, () => 15);
+  assert.ok(snRes.ok && snRes.ended);
+  assert.ok(!snRes.ally.conditions.some((c) => c.name === 'Frightened'));
+  assert.equal(resolveSnapOutOfItMarshal(snBase, snRes.ally, undefined, () => 15).ok, false);
+
+  // Push Back the Dead!: +2 circ vs undead effects and floor(Cha/2) = 1 resistance to undead Strikes
+  const pbdBase = makeMarshal([{ name: 'Push Back the Dead!', publishedFeatSourceId: PUSH_BACK_THE_DEAD_ID }]);
+  const pbdRes = resolvePushBackTheDead(pbdBase, allyAt(1, 0));
+  assert.ok(pbdRes.ok && pbdRes.resistance === 1);
+  assert.equal(marshalUndeadStrikeResistance(pbdRes.ally, ['undead']), 1);
+  assert.equal(marshalUndeadStrikeResistance(pbdRes.ally, ['beast']), 0);
+  assert.equal(
+    resolveRolledEffectSave(pbdRes.ally, 'fortitude', 10, 20, [], [], ['undead']).rollTotal,
+    resolveRolledEffectSave(allyAt(1, 0), 'fortitude', 10, 20, [], [], ['undead']).rollTotal + 2,
+  );
 }
 
 }
