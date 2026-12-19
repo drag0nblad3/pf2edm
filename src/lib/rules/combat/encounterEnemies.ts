@@ -1,3 +1,4 @@
+import {detectMagicExplorationRank} from '../exploration/utilitySpellAccess';
 import {isDniMonsterAbility} from '../../monsterSpells';
 import {publishedAutomaticShield} from '../integration/automaticShieldBlock';
 import {stackModifiers} from '../resolution/modifiers';
@@ -322,6 +323,8 @@ export function applyPostSpawnExploration(
   // 4. Detect Magic: Sense magical auras on magical creatures/constructs & reveal magical traits!
   const magicTraitKeys = ['arcane', 'divine', 'primal', 'occult', 'construct', 'fey', 'fiend', 'undead', 'magical'];
   for (const pc of party.filter((p) => p.explorationActivity === 'Detect Magic')) {
+    const rank=detectMagicExplorationRank(pc);
+    if(!rank)continue;
     const magicalEnemies = combatants.filter(
       (c) =>
         c.side === 'enemy' &&
@@ -329,6 +332,10 @@ export function applyPostSpawnExploration(
           (c.abilities ?? []).some((a) => a.type === 'aoe' || a.type === 'debuff'))
     );
     if (magicalEnemies.length > 0) {
+      if(rank<3){
+        explorationLogs.push({actorName:pc.name,summary:'Exploration · Detect Magic (Magic Sensed)',detail:pc.name+' senses magic nearby, without learning its location or identity.'});
+        continue;
+      }
       for (const me of magicalEnemies) {
         const magTraits = (me.traits ?? []).filter((t) => magicTraitKeys.includes(t.toLowerCase()));
         combatants = updateCombatantsWithEnemyIntel(combatants, me.id, (intel) => ({

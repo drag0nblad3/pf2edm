@@ -1,3 +1,4 @@
+import {rootMagicSaveBonus,spendRootMagicWard} from '../exploration/rootMagic';
 import {BIT_OF_LUCK_SOURCE,compiledBitOfLuckAvailable,removeCompiledEffect} from '../effects/compiledEffects';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {tenaciousActive} from './fighterStances';
@@ -9,10 +10,11 @@ import type {DieRoller} from '../resolution/checks';
 import {ancestryLuckOptions,ancestryMagicSaveReactions,applyAncestryMagicSaveReaction,selectAncestryLuckRoll,spendAncestryDailyUse,type AncestryLuckName,type AncestryMagicSaveReaction} from '../../ancestryReactions';
 import {createDamageWindows,paySaveHeroPoint} from './nativeDamageWindows';
 
-export interface SaveResponseContext {save:SaveKey;traits:readonly string[];magical:boolean}
+export interface SaveResponseContext {save:SaveKey;traits:readonly string[];magical:boolean;sourceKind?:'spell'|'haunt'}
 type Check={natural:number;rollTotal:number;dc:number;degree:DegreeOfSuccess};
 export interface SaveResponseReceipt {
  heroPointSpent:boolean;
+ rootMagicSpent?:true;
  bitOfLuckSpent?:true;
  stalwartSong?:true;
  ancestrySaveReaction?:AncestryMagicSaveReaction;
@@ -42,6 +44,8 @@ export function resolveNativeSaveResponses<C extends Check>(target:Combatant,con
  windows:ReturnType<typeof createDamageWindows>|undefined,enabled:boolean):C&SaveResponseReceipt{
  let actor=target;
  const extra:NumericModifier[]=[],receipt:SaveResponseReceipt={heroPointSpent:false};
+ const ward=rootMagicSaveBonus(actor,context.sourceKind);
+ if(ward){extra.push({source:'feats:22P7IFyhrF7Fbw8B',type:'circumstance',value:ward});receipt.rootMagicSpent=true;}
  if(enabled&&windows){
   const options=reactionOptions(actor,context);
   const selected=windows.chooseSaveBeforeRoll(actor,[...options.map(reactionId),...(canSing(actor,context)?[SONG]:[])]);
@@ -74,7 +78,7 @@ export function resolveNativeSaveResponses<C extends Check>(target:Combatant,con
  return {...(kept===first.natural?first:second),...receipt,ancestrySaveLuck:selectedLuck,ancestryFirstDegree:first.degree};
 }
 export function saveResponseData(receipt:SaveResponseReceipt):Record<string,Json>{
- return {...(receipt.bitOfLuckSpent?{bitOfLuckSpent:true}:{}),...(receipt.stalwartSong?{stalwartSong:true}:{}),...(receipt.heroPointSpent?{heroPointSpent:true}:{}),
+ return {...(receipt.rootMagicSpent?{rootMagicSpent:true}:{}),...(receipt.bitOfLuckSpent?{bitOfLuckSpent:true}:{}),...(receipt.stalwartSong?{stalwartSong:true}:{}),...(receipt.heroPointSpent?{heroPointSpent:true}:{}),
   ...(receipt.ancestrySaveReaction?{ancestrySaveReaction:receipt.ancestrySaveReaction}:{}),
   ...(receipt.ancestrySaveLuck?{ancestrySaveLuck:receipt.ancestrySaveLuck,ancestryFirstDegree:receipt.ancestryFirstDegree!}:{})};
 }
@@ -84,6 +88,12 @@ export function saveResponseData(receipt:SaveResponseReceipt):Record<string,Json
 export function applyNativeSaveResponses(state:readonly Combatant[],targetId:string,context:SaveResponseContext,
  data:Readonly<Record<string,Json>>,enabled:boolean):readonly Combatant[]{
  const bit=data.bitOfLuckSpent,hero=data.heroPointSpent,reaction=data.ancestrySaveReaction,luck=data.ancestrySaveLuck,first=data.ancestryFirstDegree;
+ const root=data.rootMagicSpent;
+ if(root!==undefined){
+  const target=state.find(a=>a.id===targetId);
+  if(root!==true||!target||!rootMagicSaveBonus(target,context.sourceKind))throw Error('Invalid Root Magic receipt');
+  state=state.map(a=>a.id===targetId?spendRootMagicWard(a):a);
+ }
  if(bit===undefined&&data.stalwartSong===undefined&&hero===undefined&&reaction===undefined&&luck===undefined&&first===undefined)return state;
  if(!enabled||bit!==undefined&&(bit!==true||hero!==undefined||luck!==undefined)||hero!==undefined&&hero!==true||hero===true&&luck!==undefined||(luck===undefined)!==(first===undefined))throw Error('Invalid save response receipt');
  let actor=state.find(a=>a.id===targetId);

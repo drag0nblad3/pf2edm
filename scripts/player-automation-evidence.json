@@ -1,6 +1,28 @@
 [
   {
     "kind": "feat",
+    "name": "Arcane Sense",
+    "source": "Pathfinder Player Core",
+    "status": "partial",
+    "path": "src/lib/rules/spellcasting/arcaneSense.ts",
+    "marker": "arcaneSenseSpell",
+    "note": "Builder and staged advancement grant fixed-rank at-will Detect Magic (rank 1, 3 at master, 4 at legendary Arcana), usable for authored utility tasks and repeated exploration without slots. Tactical aura localization and legacy imported pool reconciliation remain incomplete.",
+    "test": "tests/campaign-exploration.test.ts",
+    "testMarker": "Arcane Sense: fixed-rank at-will Detect Magic"
+  },
+  {
+    "kind": "feat",
+    "name": "Root Magic",
+    "source": "Pathfinder Player Core",
+    "status": "partial",
+    "path": "src/lib/rules/exploration/rootMagic.ts",
+    "marker": "prepareRootMagicGifts",
+    "note": "Daily preparation can give another party PC a one-save ward. Shared automatic native save response applies circumstance bonus and consumes it on actual spell/haunt contexts; normal native enemy and player spell paths bound. Non-native haunt routes and first-day/imported preparation remain incomplete.",
+    "test": "tests/campaign-exploration.test.ts",
+    "testMarker": "Root Magic: daily ally gift"
+  },
+  {
+    "kind": "feat",
     "name": "Communal Crafting",
     "source": "Pathfinder Player Core",
     "status": "partial",

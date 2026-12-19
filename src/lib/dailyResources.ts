@@ -324,6 +324,8 @@ export function refreshDailyResources(pc: CharacterSheet, daily: DailyResources 
     else delete d.investigationCases;
   }
   delete d.quickStudyLore;
+  delete d.rootMagicGifted;
+  delete d.rootMagicWards;
   delete d.rivethunSpiritBond;
   delete d.improviseAdmixtureUsed;
   if (d.staff) d.staff = prepareStaff(pc, d.staff.name);

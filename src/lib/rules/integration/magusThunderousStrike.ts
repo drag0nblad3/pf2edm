@@ -27,7 +27,7 @@ import {COMBAT_RULESET_VERSION} from './encounterCheckpoint';
 export const THUNDEROUS_STRIKE='spells:r82rqcm0MmGaBFkM';
 const source={id:THUNDEROUS_STRIKE,kind:'spell' as const,name:'Thunderous Strike'};
 const traits=['concentrate','focus','magus','sonic'];
-const saveContext={save:'fortitude' as const,traits,magical:true};
+const saveContext={save:'fortitude' as const,traits,magical:true,sourceKind:'spell' as const};
 const WAVE='activity.thunderous-wave',SWING='activity.thunderous-swing',phase='thunderous-wave-v1';
 const actorFor=(s:readonly Combatant[],id:string)=>s.find(c=>c.id===id);
 export const isThunderousStrike=(s:SpellEntry)=>s.publishedSpellSourceId===THUNDEROUS_STRIKE&&s.isFocus===true&&!s.isCantrip;
