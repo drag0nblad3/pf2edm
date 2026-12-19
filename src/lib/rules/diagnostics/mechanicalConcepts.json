@@ -3492,5 +3492,44 @@
       "src/lib/rules/integration/personOfInterest.ts: 1-action mark on a visible creature outside the investigation for 1 minute through the shared condition transition",
       "src/lib/rules/integration/boardClassActions.ts: Devise a Stratagem is free against the marked creature"
     ]
+  },
+  {
+    "id": "hazard.save-reaction",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/exploration/hazardDefenseFeats.ts",
+      "symbol": "premonitionOfAvoidance"
+    },
+    "testCandidate": "tests/campaign-pack-modularity.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/exploration/hazardSaveEffects.ts: Premonition of Avoidance spends the reaction for +2 circumstance before each recipient's hazard save; recipients can decline",
+      "src/lib/rules/exploration/hazardBasicSave.ts: the settlement receipt records the reaction"
+    ]
+  },
+  {
+    "id": "reaction.ally-drop-stride",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/rapidResponse.ts",
+      "symbol": "rapidResponsePlan"
+    },
+    "testCandidate": "tests/rules-atomic-strike.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/strikeDamageWindows.ts: an ordinary Strike that drops a PC opens the Rapid Response window",
+      "src/lib/rules/integration/nativeDamageWindows.ts: afterDeath offers it on shared spell and ability damage",
+      "src/lib/rules/combat/reachability.ts: 'Movement Speed Bonus' circumstance Speed marker for the planned Stride"
+    ]
+  },
+  {
+    "id": "movement.forced-brake",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/bladeBrake.ts",
+      "symbol": "bladeBrakeEligible"
+    },
+    "testCandidate": "tests/rules-atomic-strike.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/combat/legacyBoardMovement.ts: settleRadialForcedMovement spends Blade Brake against a hostile origin before measuring the push (20+ ft to 5 ft, else none)"
+    ]
   }
 ]
