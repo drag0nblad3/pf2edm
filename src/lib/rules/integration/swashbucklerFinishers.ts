@@ -15,11 +15,14 @@ import {projectGroundMove,type GroundGeometry} from './groundMovement';
 export const CONFIDENT_FINISHER='class:confident-finisher';
 export const UNBALANCING_FINISHER='feat:unbalancing-finisher';
 export const RETREATING_FINISHER='feat:retreating-finisher';
-export const finisherIds:readonly string[]=[CONFIDENT_FINISHER,UNBALANCING_FINISHER,RETREATING_FINISHER];
+/** Twirling Throw (strikeVariants row) is a finisher Strike too. */
+export const TWIRLING_THROW='feat:twirling-throw';
+export const finisherIds:readonly string[]=[CONFIDENT_FINISHER,UNBALANCING_FINISHER,RETREATING_FINISHER,TWIRLING_THROW];
 export const confidentFinisherSource={id:'actions:K878asDgf1EF0B9S',kind:'class' as const,name:'Confident Finisher'};
 export const unbalancingFinisherSource={id:'feats:VXA50vhIRCBt4vvP',kind:'feat' as const,name:'Unbalancing Finisher'};
 export const retreatingFinisherSource={id:'feats:HxMkvkxd8QMXcQ67',kind:'feat' as const,name:'Retreating Finisher'};
-const finisherSource=(id:string)=>id===CONFIDENT_FINISHER?confidentFinisherSource:id===UNBALANCING_FINISHER?unbalancingFinisherSource:retreatingFinisherSource;
+const twirlingThrowSource={id:'feats:WGGLlrhV8cKFn1v0',kind:'feat' as const,name:'Twirling Throw'};
+const finisherSource=(id:string)=>id===CONFIDENT_FINISHER?confidentFinisherSource:id===UNBALANCING_FINISHER?unbalancingFinisherSource:id===TWIRLING_THROW?twirlingThrowSource:retreatingFinisherSource;
 export const FINISHER_SPENT='strike.finisher-spent';
 export const FINISHER_AFTERMATH='strike.finisher-aftermath';
 const isSwashbuckler=(a:Combatant)=>a.side==='pc'&&a.className?.trim().toLowerCase()==='swashbuckler';
@@ -29,7 +32,9 @@ export function finisherIssue(a:Combatant,t:Combatant,w:WeaponAttack,actionId:st
  // A subordinate finisher only arises from Brandishing Draw (draw, then a finisher).
  if(mode!=='ordinary'&&mode!=='subordinate'||turnOwnerId!==a.id)return 'Finishers are your own actions on your turn';
  if(!isSwashbuckler(a)||!hasCondition(a,'Panache'))return 'Finishers require panache';
- if(!preciseStrikeWeaponEligible(a,w,creatureDistanceFt(a,t)))return 'Finishers need a weapon that deals Precise Strike damage';
+ // Twirling Throw reaches the third range increment; Precise Strike dice then
+ // apply only where Flying Blade allows them (atomicStrike checks the distance).
+ if(!preciseStrikeWeaponEligible(a,w,actionId===TWIRLING_THROW?0:creatureDistanceFt(a,t)))return 'Finishers need a weapon that deals Precise Strike damage';
  if(actionId===UNBALANCING_FINISHER&&(w.isRanged||!acquiredClassFeat(a,'swashbuckler','unbalancing finisher',2)))return 'Unbalancing Finisher requires the feat and a melee Strike';
  if(actionId===RETREATING_FINISHER&&(w.isRanged||!acquiredClassFeat(a,'swashbuckler','retreating finisher',2)))return 'Retreating Finisher requires the feat and a melee Strike';
  return;

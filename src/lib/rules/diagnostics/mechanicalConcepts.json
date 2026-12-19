@@ -3812,5 +3812,18 @@
     "integrationEvidence": [
       "src/lib/rules/integration/raiseSymbol.ts: Raise Symbol save bonus marker"
     ]
+  },
+  {
+    "id": "strike.declarative-variant",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/strikeVariants.ts",
+      "symbol": "STRIKE_VARIANTS"
+    },
+    "testCandidate": "tests/rules-atomic-strike.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/atomicStrike.ts: variant issue, flourish, attack modifiers, damage contributions and on-hit conditions",
+      "src/lib/rules/integration/boardClassActions.ts: board keys with a weapon choice dialog"
+    ]
   }
 ]
