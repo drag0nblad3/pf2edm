@@ -1,7 +1,7 @@
 import type {Combatant,SpellEntry} from '../../../types/pf2e';
 import type {RuleSource} from '../core/contracts';
 import {lookupCompendiumFeat} from '../../pf2eRulesCompendium';
-import {ownsSpellshape,spellshapeRange,applyWidenSpell,applyConcealSpell} from '../spellcasting/wizardSpellshape';
+import {ownsSpellshape,spellshapeRange,applyWidenSpell,applyConcealSpell,type SpellshapeFeatName} from '../spellcasting/wizardSpellshape';
 import {combatActionRestrictions,projectCombatConditions} from './combatConditionProjection';
 import {actionDisruption} from '../effects/conditionChecks';
 import {manipulateThreats} from './manipulateReactionDriver';
@@ -13,10 +13,10 @@ import {refreshScopedEffect,isValidScopedEffect} from '../effects/sourceScopedEf
  * shape action and the cast are one native transaction, so "if your next
  * action is to Cast a Spell" holds by construction: the shape's action is
  * debited first, then the shaped spell is cast. */
-export const SPELLSHAPE_KINDS=['reach','widen','conceal','nonlethal','energy-ablation'] as const;
+export const SPELLSHAPE_KINDS=['reach','widen','conceal','nonlethal','energy-ablation','melodious'] as const;
 export type SpellshapeKind=typeof SPELLSHAPE_KINDS[number];
 export const SPELLSHAPE_DEBIT='spell.spellshape-debit';
-const names:Record<SpellshapeKind,'Reach Spell'|'Widen Spell'|'Conceal Spell'|'Nonlethal Spell'|'Energy Ablation'>={reach:'Reach Spell',widen:'Widen Spell',conceal:'Conceal Spell',nonlethal:'Nonlethal Spell','energy-ablation':'Energy Ablation'};
+const names:Record<SpellshapeKind,SpellshapeFeatName>={reach:'Reach Spell',widen:'Widen Spell',conceal:'Conceal Spell',nonlethal:'Nonlethal Spell','energy-ablation':'Energy Ablation',melodious:'Melodious Spell'};
 /** Energy Ablation's energy types (Player Core). */
 export const ABLATION_ENERGY=['acid','cold','electricity','fire','force','sonic','vitality','void'] as const;
 export type AblationEnergy=typeof ABLATION_ENERGY[number];
@@ -56,7 +56,9 @@ export function shapeSpell(spell:SpellEntry,kind:SpellshapeKind,cost:number):Spe
   return range>spellshapeRange(spell,cost,false)?{...spell,rangeFt:range}:undefined;
  }
  if(kind==='widen'){const wide=applyWidenSpell(spell);return wide===spell?undefined:wide;}
- if(kind==='conceal'){const hidden=applyConcealSpell(spell);return hidden===spell||traitSet(spell).has('subtle')?undefined:hidden;}
+ // Melodious Spell (PC1 bard L4): the spell gains subtle, like Conceal Spell.
+ // Its optional Create a Diversion with Performance is not modeled.
+ if(kind==='conceal'||kind==='melodious'){const hidden=applyConcealSpell(spell);return hidden===spell||traitSet(spell).has('subtle')?undefined:hidden;}
  const traits=traitSet(spell);
  if(!hasDamage(spell)||traits.has('death')||traits.has('void')||traits.has('nonlethal'))return;
  return {...spell,traits:[...(spell.traits??[]),'nonlethal']};
@@ -105,6 +107,6 @@ export function shapePrimitiveProfile<P extends {rangeFt:number;row:{rangeFt:num
   const value=shaped.targetType==='aoeLine'?shaped.rangeFt:shaped.areaRadiusFt;
   return typeof value==='number'?{...profile,area:{...profile.area,value}}:profile;
  }
- const added=kind==='conceal'?'subtle':'nonlethal';
+ const added=kind==='conceal'||kind==='melodious'?'subtle':'nonlethal';
  return {...profile,row:{...profile.row,traits:[...profile.row.traits,added]}};
 }

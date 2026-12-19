@@ -150,9 +150,9 @@ export function executeLegacyBoardSpell(ports:Ports,
       return;
     }
     if(widenSpellActive)spell=applyWidenSpell(spell);
-    if(spellshapeActive==='conceal'){
+    if(spellshapeActive==='conceal'||spellshapeActive==='melodious'){
       spell=applyConcealSpell(spell);
-      if(spellCastingObservable(spell)){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Conceal Spell requires a reviewed casting definition.'});return;}
+      if(spellCastingObservable(spell)){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:(spellshapeActive==='melodious'?'Melodious Spell':'Conceal Spell')+' requires a reviewed casting definition.'});return;}
     }
     if(witchHex(spell)&&activeCombatant.hexCastThisTurn){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Only one hex can be cast per turn.'});return;}
     const outcomeIssue=validateSpellSaveOutcomes(spell,activeCombatant.level)??validateSpellImmunity(spell);

@@ -246,6 +246,15 @@ export function checkPublishedAreaSpells(source:ReturnType<typeof readSourcePack
  const ablator=ablated.snapshot.state.find(a=>a.id===ablate.caster.id)!;
  assert.deepEqual(energyAblationResistances(ablator),[{type:'fire',value:1}]);
  assert.ok(shapedSaveSpellRequest('g-ablate-cold',ablate.selection,'energy-ablation:cold',{aim:{x:4,y:1},state:ablate.actors,spell:ablate.option.spell,g:ablate.g}));
+ // Melodious Spell (bard): the cast gains subtle like Conceal Spell, and pays the shape action.
+ const melody0=setup(['Melodious Spell']),melody={...melody0,actors:melody0.actors.map(a=>a.side==='pc'?{...a,level:4}:a)};
+ const sung=shapedSaveSpellRequest('g-melody',melody.selection,'melodious',{aim:{x:4,y:1},state:melody.actors,spell:melody.option.spell,g:melody.g})!;
+ assert.ok(sung,'Melodious Spell shapes the cast');
+ const sungDone=executeDirectSaveSpell(initialCombatantSnapshot(melody.actors),sung,0,melody.g,tape());
+ assert.equal(sungDone.status,'completed',JSON.stringify((sungDone as {issues?:unknown}).issues));
+ assert.ok(sungDone.snapshot.receipts[0].changes.some(c=>c.type==='spell.spellshape-debit'));
+ assert.equal(sungDone.snapshot.state.find(a=>a.id===melody.caster.id)!.actionsRemaining,0);
+ assert.equal(shapedSaveSpellRequest('g-melody-none',none.selection,'melodious',{aim:{x:4,y:1},state:none.actors,spell:none.option.spell,g:none.g})&&previewDirectSaveSpell(initialCombatantSnapshot(none.actors),shapedSaveSpellRequest('g-melody-none',none.selection,'melodious',{aim:{x:4,y:1},state:none.actors,spell:none.option.spell,g:none.g})!,none.g).allowed,false);
  console.log('Native spellshapes: Widen Spell area, Nonlethal Spell knockout, Energy Ablation resistance, shape action debit, refusal without the feat or when the shape changes nothing.');
 }
 
