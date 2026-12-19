@@ -14,7 +14,7 @@ import type {Combatant} from '../src/types/pf2e';
 import {decideEnemyAction,buildTileMap,getEffectiveAC,resolveEffectSave} from '../src/lib/combatEngine';
 import {initializeCombatants} from '../src/lib/combatEngine';
 import {applyCombatDamage} from '../src/lib/rules/integration/combatDamage';
-import {initialCombatantSnapshot,dispatchCombatAction,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
+import {initialCombatantSnapshot,dispatchCombatAction,strikeRequest,resumeCombatAction} from '../src/lib/rules/integration/basicCombatActions';
 import {avengingBiteWeapon,retaliationEligible,AVENGING_BITE} from '../src/lib/rules/integration/retaliatoryStrike';
 import type {RuleEvent} from '../src/lib/rules/core/contracts';
 import {ownsOpeningDemoralize,settleOpeningDemoralize} from '../src/lib/rules/integration/openingDemoralize';
@@ -520,12 +520,14 @@ console.log('Warg and Moray source-owned internal containment check, immediate d
 
 // A source-owned shallow soil layer, not an assumed healing-on-damage passive.
 import {checkState} from '../src/lib/rules/integration/encounterCheckpointState';
+import {RAW_FOUNDRY_RAID_ENCOUNTER} from '../src/data/campaigns/starstone/sessionThreeEncounterPart01';
 import {burrowRequest,burrowDestinations,undergroundFastHealing} from '../src/lib/rules/integration/burrowMovement';
 import {ownedMonsterBurrowSpeed} from '../src/lib/rules/integration/publishedMonsterSpeeds';
 import {projectConditionRecurringHealing} from '../src/lib/rules/integration/conditionRecurringHealing';
 {
- const enc={...defenseEncounter('Earth Scamp'),gridWidth:8,gridHeight:8,terrainTiles:[]};
- const a:Combatant={...defenseActor('Earth Scamp'),x:3,y:3,zFt:0,actionsRemaining:1,currentHp:10,maxHp:20};
+ const enc={...RAW_FOUNDRY_RAID_ENCOUNTER,gridWidth:8,gridHeight:8,terrainTiles:[],ambientLight:'bright' as const};
+ const scamp=initializeCombatants([],RAW_FOUNDRY_RAID_ENCOUNTER,[]).find(c=>c.sourceEnemyId==='s3-foundry-earth-scamp')!;
+ const a:Combatant={...scamp,x:3,y:3,zFt:0,actionsRemaining:1,currentHp:10,maxHp:20};
  const t:Combatant={...guardTarget,x:7,y:7,zFt:0,conditions:[],reactionAvailable:false};
  const tileMap=buildTileMap([{x:4,y:3,terrain:'open',floorMaterial:'stone'}]);
  const g={...pounceG,encounter:enc,tileMap,strike:{...pounceG.strike,encounter:enc,tileMap,turnOwnerId:a.id}};
@@ -540,8 +542,27 @@ import {projectConditionRecurringHealing} from '../src/lib/rules/integration/con
  const nearStart=initialCombatantSnapshot([a,nearby]);
  const nearCast=dispatchCombatAction(nearStart,burrowRequest('earth-burrow-nearby',a.id,3,3,false),0,g,{next:()=>.99});
  assert.equal(nearCast.snapshot.state[0].burrowDepthFt,5);
- const threat={...nearby,hasReactiveStrike:true};
- assert.equal(burrowDestinations([a,threat],a,g).length,0);
+ const sword={id:'reactive-sword',name:'Sword',group:'sword',attackBonus:40,damageDice:1,damageDie:6,damageBonus:0,damageType:'slashing',isRanged:false,reachFt:5,reload:0,traits:[],propertyRunes:[]} as Combatant['weapons'][number];
+ const threat={...nearby,weapons:[sword],hasReactiveStrike:true,sourceCharacterId:undefined};
+ const windowGeometry={...g,strike:{...g.strike,defensiveWindows:true,outcomeWindows:true}};
+ for(const [accept,hp] of [[false,18],[true,18],[true,1]] as const){
+  const mover={...a,currentHp:hp};
+  assert.ok(burrowDestinations([mover,threat],mover,windowGeometry).length);
+  const req=burrowRequest('scamp-departure-'+accept+'-'+hp,mover.id,3,3,false);
+  let result=dispatchCombatAction(initialCombatantSnapshot([mover,threat]),req,0,windowGeometry,{next:()=>.99});
+  let offered=false;
+  for(let n=0;result.snapshot.pending&&n<8;n++){
+   const pending=result.snapshot.pending,choice=pending.choices.find(c=>c.reactorId===threat.id&&c.actionId==='reaction:reactive-strike');
+   if(choice)offered=true;
+   result=resumeCombatAction(JSON.parse(JSON.stringify(result.snapshot)),{id:req.id+':decision:'+n,transactionId:req.id,windowId:pending.windowId,choiceId:accept&&choice?choice.id:null},result.snapshot.revision,windowGeometry,{next:()=>.99});
+  }
+  assert.ok(offered);
+  assert.ok(result.route.route==='resolver'&&result.route.result.status===(hp===1?'disrupted':'completed'),JSON.stringify(result.route).slice(0,500));
+  assert.equal(result.snapshot.state[0].actionsRemaining,0);
+  assert.equal(result.snapshot.state[0].burrowDepthFt,hp===1?undefined:5);
+  assert.equal(result.snapshot.state[1].reactionAvailable,!accept);
+  assert.equal(result.snapshot.state[0].currentHp,hp===1?0:hp-(accept?12:0));
+ }
  const decision=decideEnemyAction(a,[a,t],enc,tileMap,1,[],[],g,()=>.5);
  assert.equal(decision.type,'burrow');
  const start=initialCombatantSnapshot([a,t]);

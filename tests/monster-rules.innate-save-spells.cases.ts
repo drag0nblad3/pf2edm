@@ -152,7 +152,7 @@ console.log('Ranked innate save spell cohort: '+reviewed+' source-owned occurren
 
 import {RAW_FOUNDRY_RAID_ENCOUNTER} from '../src/data/campaigns/starstone/sessionThreeEncounterPart01';
 import {chooseInnateSelfSize,innateSelfSizeRequest} from '../src/lib/rules/integration/reviewedInnateSizeSpell';
-import {dispatchCombatAction} from '../src/lib/rules/integration/basicCombatActions';
+import {dispatchCombatAction,resumeCombatAction} from '../src/lib/rules/integration/basicCombatActions';
 import {meleeReachFt,sizeMeleeDamageBonus,restoreExpiredSize} from '../src/lib/rules/combat/sizeEffects';
 import {decideEnemyAction} from '../src/lib/combatEngine';
 import {nativeEnemyDecisionRequest} from '../src/lib/rules/integration/enemyDecisionRequest';
@@ -183,6 +183,38 @@ import {nativeEnemyDecisionRequest} from '../src/lib/rules/integration/enemyDeci
  assert.equal(chooseInnateSelfSize(ready,[ready,victim],strike),false,'daily stock consumed');
  assert.equal(chooseInnateSelfSize(ready,[ready,victim],{...strike,nowSeconds:86406}),true,'daily stock restored');
  console.log('Earth Scamp: native self-Enlarge, AI, footprint, melee reach and damage, duration and daily ledger passed.');
+ // A failed daily cast spends both actions and its exact innate use; the
+ // same ordinary start also opens the Reactive Strike window on this owner.
+ const geometry={...geom,strike:{...strike,defensiveWindows:true,outcomeWindows:true}};
+ for(const success of [false,true]){
+  const a:Combatant={...owner,conditions:[{name:'Stupefied',value:1}]};
+  const r=innateSelfSizeRequest('enlarge-flat-'+success,a.id);
+  const settled=dispatchCombatAction(initialCombatantSnapshot([a,victim]),r,0,geometry,{next:()=>success?0.99:0});
+  assert.ok(settled.route.route==='resolver'&&settled.route.result.status===(success?'completed':'disrupted'),JSON.stringify(settled.route).slice(0,400));
+  const after=settled.snapshot.state[0];
+  assert.equal(after.actionsRemaining,1);
+  assert.equal(after.size,success?'Large':owner.size);
+  assert.equal(after.abilityResources?.entries[0].uses.length,1);
+  assert.equal(chooseInnateSelfSize({...after,actionsRemaining:3},[{...after,actionsRemaining:3},victim],geometry.strike),false);
+ }
+ const weapon={id:'size-reactive-sword',name:'Sword',group:'sword',attackBonus:40,damageDice:1,damageDie:4,damageBonus:0,damageType:'slashing',isRanged:false,reachFt:5,reload:0,traits:[],propertyRunes:[]} as Combatant['weapons'][number];
+ const reactor:Combatant={...victim,x:2,y:1,weapons:[weapon],hasReactiveStrike:true,reactionAvailable:true,heldWeaponHands:undefined,sourceCharacterId:undefined};
+ const r=innateSelfSizeRequest('enlarge-reactive',owner.id);
+ let pending=dispatchCombatAction(initialCombatantSnapshot([owner,reactor]),r,0,geometry,{next:()=>0.99});
+ let offered=false;
+ for(let n=0;pending.snapshot.pending&&n<8;n++){
+  const p=pending.snapshot.pending,choice=p.choices.find(c=>c.reactorId===reactor.id&&c.actionId==='reaction:reactive-strike');
+  if(choice)offered=true;
+  pending=resumeCombatAction(JSON.parse(JSON.stringify(pending.snapshot)),{id:r.id+':decision:'+n,transactionId:r.id,windowId:p.windowId,choiceId:choice?.id??null},pending.snapshot.revision,geometry,{next:()=>0.99});
+ }
+ assert.ok(offered,'daily innate spell offers Reactive Strike');
+ assert.ok(pending.route.route==='resolver'&&pending.route.result.status==='disrupted',JSON.stringify(pending.route).slice(0,400));
+ assert.equal(pending.snapshot.state[0].actionsRemaining,1);
+ assert.equal(pending.snapshot.state[0].size,owner.size);
+ assert.equal(pending.snapshot.state[0].abilityResources?.entries[0].uses.length,1);
+ assert.equal(pending.snapshot.state[1].reactionAvailable,false);
+ console.log('Earth Scamp: interrupted daily cast pays actions and exact stock once.');
+
 }
 
 import {STAKE_CLIMAX_ENCOUNTER} from '../src/data/campaigns/starstone/sessionFourEncounterPart03';

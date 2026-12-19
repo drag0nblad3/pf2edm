@@ -1,9 +1,6 @@
-import {reactiveStrikeCandidates} from './legacyReactiveStrike';
-import {checkCreatureLine} from '../combat/visibility';
 import type {Combatant} from '../../../types/pf2e';
 import type {GroundGeometry} from './groundMovement';
 import type {ActionDefinition,ActionRequest,StateChange} from '../core/contracts';
-import type {EffectHandler,EffectInvocation} from '../core/effectRegistry';
 import {ownedMonsterBurrowSpeed} from './publishedMonsterSpeeds';
 import {ownedSenseSource} from './publishedSenseSource';
 import {cannotAct,hasCondition} from '../combat/conditionState';
@@ -32,10 +29,6 @@ type Destination={x:number;y:number;surface:boolean;cost:number};
 export function burrowDestinations(state:readonly Combatant[],a:Combatant,g:GroundGeometry|undefined):Destination[]{
  const speed=ownedMonsterBurrowSpeed(a),under=a.burrowDepthFt===5;
  if(!g?.strike||g.strike.turnOwnerId!==a.id||!speed||cannotAct(a)||a.currentHp<=0||a.mountedOnId||a.mountedRiderId||a.masterCombatantId||a.companionKind||containedById(a)||state.some(c=>containedById(c)===a.id)||hasCondition(a,'Flying')||hasCondition(a,'Prone')||hasCondition(a,'Confused')||hasCondition(a,'Fleeing')||combatActionRestrictions(a,{id:BURROW,traits:['move']}).length||g.strike.regeneration?.grants.length)return [];
- // Until the native vertical departure window is available, reject only a
- // real eligible Reactive Strike threat, not every adjacent creature that
- // happens to have an unused reaction (e.g. Shield Block).
- if(!under&&reactiveStrikeCandidates(a,a,state,'departure',(r,p)=>!checkCreatureLine(r,{...a,...p},g.tileMap).blocked,g.strike).length)return [];
  const budget=movementAllowanceFt(a,state,'stride',speed,5,g.strike.nowSeconds),floor=a.zFt??0;
  const soil=(x:number,y:number)=>footprintCells({...a,x,y,burrowDepthFt:undefined}).every(p=>{
   const t=g.tileMap.get(tileKey(p.x,p.y));
@@ -55,18 +48,12 @@ export function burrowDestinations(state:readonly Combatant[],a:Combatant,g:Grou
  // Never enter a layer that has no currently legal surface exit.
  return under?out:out.filter(p=>canPlaceFootprint({...a,x:p.x,y:p.y,burrowDepthFt:undefined},g.encounter,g.tileMap,state));
 }
-function plan(state:readonly Combatant[],actorId:string,x:unknown,y:unknown,surface:unknown,g?:GroundGeometry){
+export function planBurrowDestination(state:readonly Combatant[],actorId:string,x:unknown,y:unknown,surface:unknown,g?:GroundGeometry){
  const a=state.find(c=>c.id===actorId);
  return a&&typeof surface==='boolean'&&burrowDestinations(state,a,g).find(d=>d.x===x&&d.y===y&&d.surface===surface);
 }
-export function createBurrowHandler(g:GroundGeometry|undefined):EffectHandler<Combatant[]>{
- const read=(state:readonly Combatant[],i:EffectInvocation)=>{const c=i.action.context;return c.instance?.mode==='ordinary'&&plan(state,c.actorId,c.facts['burrow.x'],c.facts['burrow.y'],c.facts['burrow.surface'],g);};
- return {type:BURROW,validate(state,i){return read(state,i)?[]:[{code:'burrow-unavailable',ruleId:BURROW,message:'Requires legal source-owned soil movement',source}];},
- begin(state,i){const p=read(state,i);if(!p)throw Error('Burrow destination no longer legal');const c=i.action.context;
- return {status:'continue',events:[],changes:[{id:i.occurrenceId,type:BURROW,entityId:c.actorId,source,data:{...p}}],trace:[{phase:'effect',ruleId:BURROW,outcome:'applied',detail:p.surface?'Surface':'Burrow',source}]};}};
-}
 export function applyBurrowChange(state:readonly Combatant[],change:StateChange,g:GroundGeometry|undefined):Combatant[]{
- const d=change.data,p=plan(state,change.entityId,d.x,d.y,d.surface,g);
+ const d=change.data,p=planBurrowDestination(state,change.entityId,d.x,d.y,d.surface,g);
  if(change.type!==BURROW||change.source.id!==BURROW||!p||p.cost!==d.cost||Object.keys(d).length!==4)throw Error('Invalid burrow receipt');
  return state.map(c=>c.id===change.entityId?{...c,x:p.x,y:p.y,burrowDepthFt:p.surface?undefined:5}:c);
 }

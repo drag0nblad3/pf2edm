@@ -1486,7 +1486,12 @@
       "path": "src/lib/rules/integration/spellDisruption.ts",
       "symbol": "spellDisruptionRequirement"
     },
-    "testCandidate": "tests/rules-effects-checks.test.ts"
+    "testCandidate": "tests/rules-effects-checks.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/rootInnateCastStart.ts: withInnateCastStart uses the existing cast reaction and disruption lifecycle for native root innate casts",
+      "tests/monster-rules.guard-watcher-and-stalker.cases.ts: actual Session 3 Stalker Translocate",
+      "tests/monster-rules.innate-save-spells.cases.ts: Earth Scamp daily Enlarge interruption and stock"
+    ]
   },
   {
     "id": "spell.incapacitation",
@@ -2946,7 +2951,8 @@
       "src/lib/rules/integration/skillDefenseEffects.ts: createSkillDefenseHandler supplies bounded creature target limits",
       "src/lib/rules/integration/reviewedSaveAbility.ts: native save batches supply direct versus area target shape for owned and enemy abilities",
       "src/lib/rules/integration/classPrimitivePorts.ts and exemplarSpark.ts: limited-target mental class actions supply scope at source admission",
-      "src/lib/rules/integration/nativePrimitiveSave.ts, nativePrimitiveDamage.ts and nativePrimitiveCondition.ts: derive immunity scope from registered target shape; primitiveSpellBinding.ts distinguishes areas"
+      "src/lib/rules/integration/nativePrimitiveSave.ts, nativePrimitiveDamage.ts and nativePrimitiveCondition.ts: derive immunity scope from registered target shape; primitiveSpellBinding.ts distinguishes areas",
+      "src/lib/rules/integration/combatDamage.ts and nativeSocialChecks.ts: single-target Strike fear riders and Demoralize settlement supply limited scope"
     ],
     "testCandidate": "tests/rules-effects-venom-damage.cases.ts"
   },

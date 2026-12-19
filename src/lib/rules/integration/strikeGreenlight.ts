@@ -1,3 +1,5 @@
+import {footprintWidth} from '../combat/gridGeometry';
+import {meleeReachFt} from '../combat/sizeEffects';
 import type {Combatant,CombatEncounterData} from '../../../types/pf2e';
 import {SeededRandom} from '../core/transactionSupport';
 import {isPublishedPhysicalThrowId,publishedPhysicalThrowBinding,physicalGripKey,physicalModeKey} from './physicalWeaponModes';
@@ -35,7 +37,7 @@ export function strikeGreenlightIssues(actor:Combatant,weaponId:string,encounter
  if(staticIssues.length)return staticIssues;
  // Adjacent for melee; one square further for ranged (within first increment).
  const attacker={...actor,x:0,y:0,actionsRemaining:3,attacksThisTurn:0,conditions:[],...(actor.side==='pc'?{heroPoints:0}: {})} as Combatant;
- const target=probeTarget(attacker,weapon.isRanged?2:1);
+ const target=probeTarget(attacker,weapon.isRanged?Math.max(2,footprintWidth(attacker)):meleeReachFt(attacker,weapon)===0?0:footprintWidth(attacker));
  const arena={...encounter,gridWidth:Math.max(encounter.gridWidth??0,8),gridHeight:Math.max(encounter.gridHeight??0,8),ambientLight:'bright'} as CombatEncounterData;
  const tileMap=new Map();
  const geometry={encounter:arena,tileMap,strike:{encounter:arena,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:attacker.id,defensiveWindows:true,outcomeWindows:true,nowSeconds:0}};
