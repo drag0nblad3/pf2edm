@@ -153,6 +153,17 @@ export function hurlAtTheHorizonRangeFt(actor: Combatant, baseRangeFt: number): 
   return baseRangeFt > 0 ? baseRangeFt + 10 : 20;
 }
 
+/** Adjust a ranged weapon's effective increment when the weapon has the thrown trait. */
+export function thrownIncrementWithHurlAtTheHorizon(
+  actor: Combatant,
+  traits: readonly string[],
+  baseIncrementFt: number | undefined,
+): number | undefined {
+  if (!baseIncrementFt || baseIncrementFt <= 0) return baseIncrementFt;
+  if (!traits.some((t) => t.trim().toLowerCase().startsWith('thrown'))) return baseIncrementFt;
+  return hurlAtTheHorizonRangeFt(actor, baseIncrementFt);
+}
+
 // --- Gunslinger ---
 export function hitTheDirtAcBonus(actor: Combatant): number {
   return ownsNonCoreMartialFeat(actor, 'hitTheDirt') && actor.reactionAvailable ? 2 : 0;
