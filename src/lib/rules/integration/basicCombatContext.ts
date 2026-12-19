@@ -1,3 +1,4 @@
+import {looseConsumableTag} from './unattendedItems';
 import {OBJECT_STRIKE_ACTIVITY} from './battlefieldObjectStrike';
 import {isBalanceFailureChoice} from './terrainBalance';
 import {criticalChoice} from './criticalSpecializationFollowups';
@@ -75,6 +76,7 @@ import type {GroundGeometry} from './groundMovement';
 /** Derive native action facts without paying or mutating the encounter. */
 export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinition,r:ActionRequest,geometry:GroundGeometry|undefined,phase?:'validation'|'resolution'):RuleContext{
     const facts:Record<string,import('../core/contracts').Json>={};
+    if(looseConsumableTag(d)&&r.choices?.kind==='ground-item'&&typeof r.choices.groundItemId==='string')facts['looseConsumable.id']=r.choices.groundItemId;
     if(d.id===BURROW&&typeof r.choices?.x==='number'&&typeof r.choices.y==='number'&&typeof r.choices.surface==='boolean'){facts['burrow.x']=r.choices.x;facts['burrow.y']=r.choices.y;facts['burrow.surface']=r.choices.surface;}
     if(familiarItemIds.includes(d.id)&&typeof r.choices?.itemKey==='string')facts.itemKey=r.choices.itemKey;
     if(d.id===MOUNT&&typeof r.choices?.down==='boolean')facts.down=r.choices.down;
@@ -225,6 +227,7 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
        facts['trait.inEncounter']=true;
      }
      if(equipmentActionIds.some(id=>id===d.id)){
+      if(r.choices?.kind==='ground-item'&&typeof r.choices.groundItemId==='string'){facts['equipment.kind']='ground-item';facts['equipment.groundItemId']=r.choices.groundItemId;}
       if(r.choices?.kind==='item'&&typeof r.choices.itemId==='string'){facts['equipment.kind']='item';facts['equipment.itemId']=r.choices.itemId;}
        if(r.choices?.kind==='shield')facts['equipment.kind']='shield';
       if(r.choices?.kind==='implement')facts['equipment.kind']='implement';

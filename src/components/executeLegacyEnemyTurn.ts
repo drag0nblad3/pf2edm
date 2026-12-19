@@ -1,3 +1,4 @@
+import {looseItemGeometry} from '../lib/rules/integration/basicCombatActions';
 import {chooseInnateAuraAction} from '../lib/rules/integration/reviewedInnateAuraAI';
 import {executeReviewedPaidAuraCast} from '../lib/rules/integration/reviewedAuraCast';
 import {executeReviewedAuraLifecycle} from '../lib/rules/integration/reviewedAuraTransactions';
@@ -128,7 +129,8 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
       }catch{/* Invalid authority cannot activate a reviewed aura. Ordinary AI may still act. */}
     }
     if(ports.tryNativeMonsterAbility())return;
-    const enemyGeometry=enemyPickupGeometry(combatantSnapshot,activeCombatant,boardStrikeGeometry());
+    const baseEnemyGeometry=boardStrikeGeometry();
+    const enemyGeometry=enemyPickupGeometry(combatantSnapshot,activeCombatant,baseEnemyGeometry.encounter.unattendedItems?.length?looseItemGeometry(combatantSnapshot,baseEnemyGeometry):baseEnemyGeometry);
     const refreshedMemory = refreshEnemyCommandState(enemyBattleMemoryRef.current, combatants, round);
     if (refreshedMemory !== enemyBattleMemoryRef.current) {
       enemyBattleMemoryRef.current = refreshedMemory;
