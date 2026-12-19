@@ -1,4 +1,5 @@
 import {adeptWandElement,wandDamageTypes,wandRangeFt,type WandElement} from './implementAdept';
+import {grantEsotericWarden} from './thaumaturgeFollowups';
 import {settleCombatConditionGrants,applyCombatConditionGrants} from './combatConditionGrants';
 import {roundUseIssue,spendRoundUse} from './abilityResources';
 import {implementForActivity,applyImplementActivitySwap} from './implementActivitySwap';
@@ -65,6 +66,7 @@ export function applyExploitChange(state:readonly Combatant[],change:StateChange
   next={...next,exploitedVulnerability:undefined,diverseLorePending:diverseLoreQualified(actor,degree,Number(change.data.total),target.recallKnowledgeDC??getLevelDC(target.level))?{targetId:target.id,occurrenceId:change.id}:undefined,exploitPending:choices.length?{targetId:target.id,creatureKey:exploitCreatureKey(target),choices}:undefined,
     conditions:consumeGuidance(actor.conditions)};
   if(degree==='criticalFailure')next=applyCombatConditionGrants(next,[{name:'Off-Guard',durationRounds:1,expiresAt:'start',expiresOnId:actor.id}]);
+  if(degree==='success'||degree==='criticalSuccess')next=grantEsotericWarden(next,target,degree);
   if(choices.length===1)next=chooseExploit(next,choices[0]);
  }
  let mapped=state.map(c=>c.id===actor.id?next:c);
