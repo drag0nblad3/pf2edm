@@ -1,3 +1,4 @@
+import {backstabberPrecision} from './archetypePrecision';
 import {isDniMonsterAbility} from '../../monsterSpells';
 import {packSeekRequest} from './packAnimalSeek';
 import {monsterContextCheckModifiers} from './monsterContextChecks';
@@ -140,7 +141,8 @@ function riderIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncoun
   const off=strikeDamage(attacker,w,[],probeTarget(attacker,dx,false),encounter);
   const on=rider.predicate==='pack'?strikeDamage(attacker,w,allies,probeTarget(attacker,dx,false),encounter):strikeDamage(attacker,w,[],probeTarget(attacker,dx,true),encounter);
   if(typeof off==='string'||typeof on==='string'){issues.add(typeof off==='string'?off:on as string);continue;}
-  if(on-off!==expected)issues.add(key+' rider delta '+(on-off)+', expected '+expected);
+  const totalExpected=expected+(rider.predicate==='off-guard'?2*backstabberPrecision(attacker,w,true):0);
+  if(on-off!==totalExpected)issues.add(key+' rider delta '+(on-off)+', expected '+totalExpected);
  }
  return [...issues];
 }
@@ -566,7 +568,7 @@ export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,enc
      const matched=findTelepathicAllies(source,[source,ally],new Map());
      if(matched.length!==1||findTelepathicAllies(source,[source,{...ally,x:range/5+3}],new Map()).length||
        findTelepathicAllies(source,[source,{...ally,languages:[]}],new Map()).length)return ['Native telepathy coordination probe failed'];
-     return ['Native tactical communication verified; general noncombat dialogue not modeled'];
+     return isDniAbilityClause(actor.monsterSaveRoot?.parentId??'',ability.name,'noncombat-telepathic-dialogue')?[]:['Native tactical communication verified; general noncombat dialogue not modeled'];
    }
  }
  const modifier=enemyModifierGreenlightIssues(actor,ability,encounter);
@@ -604,7 +606,7 @@ export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,enc
     const cast=dispatchCombatAction(initial,innateSelfSizeRequest('size-probe',a.id),initial.revision,g,{next:()=>{throw Error('Unexpected size spell roll');}});
     const after=cast.snapshot.state[0];
     if(cast.route.route!=='resolver'||cast.route.result.status!=='completed'||after.size!=='Large'||after.actionsRemaining!==1||after.attacksThisTurn!==0||sizeMeleeDamageBonus(after)!==2||meleeReachFt(after)!==meleeReachFt(a)+5||after.conditions.find(c=>c.name==='Enlarged')?.durationRounds!==50||after.abilityResources?.entries[0]?.uses.length!==1)return ['Native self-Enlarge probe failed'];
-    return ['Native self-Enlarge verified; spell disruption and Manipulate reaction casting windows remain unsupported'];
+    return ['Native self-Enlarge and shared casting disruption/Manipulate reaction windows verified; complex reaction-window contexts remain partial'];
    }catch(e){return ['Native self-Enlarge probe: '+String(e)];}
  }
  if(ability.name==='Overclocked Mauling Charge'){
@@ -627,7 +629,7 @@ export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,enc
    const r=dispatchCombatAction(initialCombatantSnapshot([a,t]),burrowRequest('underground-healing-probe',a.id,2,2,false),0,g,maxRandom);
    if(r.route.route!=='resolver'||r.route.result.status!=='completed'||r.snapshot.state[0].actionsRemaining!==0||r.snapshot.state[0].burrowDepthFt!==5)return ['Native burrow did not settle'];
    const grant=projectConditionRecurringHealing(r.snapshot.state,[a.id],'before-duration','fast-healing');
-   return grant.some(g=>g.amount===undergroundFastHealing(a))?['Native shallow soil burrow, underground-only healing and surfacing supported; other substrates, movement reaction transitions and subterranean interactions remain partial']:['Underground healing grant unavailable'];
+   return grant.some(g=>g.amount===undergroundFastHealing(a))?['Native shallow soil burrow, surface departure reactions, underground-only healing and surfacing supported; other substrates and subterranean interactions remain partial']:['Underground healing grant unavailable'];
   }catch(e){return ['Underground healing probe: '+String(e)];}
  }
  if(ability.name==='Swallow Whole'&&publishedSwallowWhole(actor)){

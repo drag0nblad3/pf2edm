@@ -10,6 +10,10 @@ import {meleeDamageContextTraits,plainStrikeDamageContextSupported} from './stri
 /** Capability allowlist, not a second spelling parser. Restrict expansion to
  * traits already consumed by the native Strike path. Geometry traits retain
  * their existing narrower admission until their projections are reconciled. */
+// Parry grants a separate action, not a modifier to a Strike. Its action
+// owner independently validates wielding; a valid ordinary attack must not
+// require that the actor also has a migrated Parry action.
+const strikeActionOnlyTraits=new Set(['parry']);
 const strikeProfileTraits=new Set(['deadly','fatal','fatal-aim','two-hand','volley','versatile']);
 /** Descriptor traits with no Strike rule of their own. Tradition traits imply
  * a magical source, but the damage source context only records positive
@@ -32,7 +36,7 @@ export function supportedStrikeTraits(raw:readonly string[],allowMeleeDamageCont
  const set=normalizeTraits(raw,'weapon');
  if(set.conflicts.length)return false;
  return set.inputs.every(t=>t.id==='range'?t.status==='recognized'&&t.parameter?.kind==='feet':
-  t.status==='recognized'&&strikeDescriptorTraits.has(t.id)||
+  t.status==='recognized'&&(strikeDescriptorTraits.has(t.id)||strikeActionOnlyTraits.has(t.id))||
   t.status==='recognized'&&strikeDamageTypeTraits.has(t.id)&&damageTypes?.length===1&&damageTypes[0]===t.id||
   allowPublishedRanged&&['brutal','propulsive','reload'].includes(t.id)?t.status==='recognized'&&(t.id!=='reload'||t.parameter?.kind==='count'&&t.parameter.value===verifiedReload):allowMeleeDamageContext&&(meleeDamageContextTraits as readonly string[]).includes(t.id)?t.status==='recognized':strikeProfileTraits.has(t.id)?t.status==='recognized':
  /^(agile|finesse|unarmed|monk|nonlethal|forceful|sweep|backswing|backstabber|reach(?:[- ]\d+)?|range(?: increment)? \d+|thrown \d+|trip|shove|disarm|grapple)$/i.test(t.raw.trim()));

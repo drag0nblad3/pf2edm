@@ -366,7 +366,21 @@ import {strikeWeaponNativeIssues} from '../src/lib/rules/integration/strikeWeapo
  console.log('Campaign Watchmage Eldritch Arms: selected magical bow, force packet, source loss, native Strike.');
 }
 
-import {S5_WHARF_SHAKEDOWN_ENCOUNTER} from '../src/data/sessionFive';
+// The actual Session 5 boss has a Parry-trait offhand weapon. Ordinary
+// Strike must not require the separate Parry action or grant passive AC.
+{
+ const placement=S5_GILDED_BARNACLE_ENCOUNTER.enemies.find(e=>e.id==='s5-boss-captain-varnish')!;
+ const encounter={...S5_GILDED_BARNACLE_ENCOUNTER,enemies:[placement]};
+ const captain=initializeCombatants([],encounter,[]).find(a=>a.side==='enemy')!;
+ const w=captain.weapons.find(w=>w.name==='Main-Gauche')!;
+ assert.ok(w.traits.includes('parry'));
+ assert.deepEqual(strikeWeaponNativeIssues(captain,w,encounter),[]);
+ assert.deepEqual(strikeGreenlightIssues(captain,w.id,encounter),[]);
+ console.log('Actual Session 5 captain Main-Gauche ordinary native Strike passed.');
+}
+
+import {S5_WHARF_SHAKEDOWN_ENCOUNTER,S5_CUSTOMS_LOCKUP_ENCOUNTER} from '../src/data/sessionFive';
+import {abilityGreenlightIssues} from '../src/lib/rules/integration/abilityGreenlight';
 import {ownedNaturalMagicStrike} from '../src/lib/rules/integration/publishedNaturalMagic';
 import {fixedStrikeRange,rangedStrikeLimitFt} from '../src/lib/rules/combat/weaponRange';
 {
@@ -387,8 +401,21 @@ import {fixedStrikeRange,rangedStrikeLimitFt} from '../src/lib/rules/combat/weap
  assert.ok(strikeWeaponNativeIssues(noRoot,spark,encounter).length);
  assert.equal(ownedNaturalMagicStrike(draxie,{...spark,rangeIncrementFt:40}),false);
  assert.equal(ownedNaturalMagicStrike(draxie,{...spark,damageBonus:99}),false);
- assert.equal(ownedNaturalMagicStrike(draxie,draxie.weapons.find(w=>w.name==='Jaws')!),false);
- console.log('Pearl-Lure Draxie: exact magical ranged source, native Strike and 20-foot maximum.');
+ const jaws=draxie.weapons.find(w=>w.name==='Jaws')!;
+ assert.equal(ownedNaturalMagicStrike(draxie,jaws),false);
+ assert.equal(jaws.reachFt,0);
+ assert.deepEqual(strikeGreenlightIssues(draxie,jaws.id,encounter),[]);
+ console.log('Pearl-Lure Draxie: exact magical ranged source, native Strike and 20-foot maximum; zero-reach Jaws native in shared square.');
+}
+
+// Actual Session 5 Pip uses Backstabber and Sneak Attack on the same Strike.
+{
+ const encounter=S5_CUSTOMS_LOCKUP_ENCOUNTER;
+ const pip=initializeCombatants([],encounter,[]).find(a=>a.sourceEnemyId==='s5-customs-smuggler-1')!;
+ const sneak=pip.abilities!.find(a=>a.ruleSlug==='sneak-attack')!;
+ assert.ok(pip.weapons.some(w=>w.traits.some(t=>t.toLowerCase()==='backstabber')));
+ assert.deepEqual(abilityGreenlightIssues(pip,sneak,encounter),[]);
+ console.log('Session 5 Pip: native Sneak Attack and Backstabber are independently accounted in the Strike probe.');
 }
 
 import {activateCompiledEffect as activatePacketDefense,emptyCompiledEffects as emptyPacketDefense,type CompiledEffectDefinition as PacketDefenseDefinition} from '../src/lib/rules/effects/compiledEffects';
