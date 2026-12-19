@@ -26,7 +26,7 @@ export function classPrimitivePorts(lookup:(id:string)=>ActionDefinition|undefin
    origin.defeated||target.defeated||!Number.isSafeInteger(origin.classDC)||empoweredBodyIkon(origin)!==eyeId||
    !ownsBodyTranscendence(origin,CAPTIVATING_CHARM,eyeId,2)||creatureDistanceFt(origin,target)>30||checkCreatureLine(origin,target,g.tileMap,30).blocked||
    target.traits?.some(t=>t.toLowerCase()==='mindless')||target.immunities?.some(t=>['visual','emotion'].includes(t.toLowerCase()))||
-   explicitEffectTraitImmunities(target,['mental','emotion']).length)return false;
+   explicitEffectTraitImmunities(target,['mental','emotion'],'limited').length)return false;
   return getTargetVisibilityState(target,origin,g.encounter,g.tileMap,g.lightSources,g.darknessZones).state!=='hidden';
  }
  // Regurgitate Mutagen: the mutagen ends in the last effect, so every leaf

@@ -2934,7 +2934,9 @@
     },
     "integrationEvidence": [
       "src/lib/rules/integration/spellDisruption.ts: spellEffectImmunity supplies explicit single/multiple versus area target shape",
-      "src/lib/rules/integration/skillDefenseEffects.ts: createSkillDefenseHandler supplies fixed single-target action limit"
+      "src/lib/rules/integration/skillDefenseEffects.ts: createSkillDefenseHandler supplies bounded creature target limits",
+      "src/lib/rules/integration/reviewedSaveAbility.ts: native save batches supply direct versus area target shape for owned and enemy abilities",
+      "src/lib/rules/integration/classPrimitivePorts.ts and exemplarSpark.ts: limited-target mental class actions supply scope at source admission"
     ],
     "testCandidate": "tests/rules-effects-venom-damage.cases.ts"
   },

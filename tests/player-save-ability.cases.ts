@@ -5,6 +5,8 @@ import {routePlayerSaveAbility,type PlayerSaveChoice} from '../src/lib/rules/int
 import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
 import {pendingCombatPrompt,combatPromptDecision} from '../src/lib/rules/integration/combatPrompt';
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatState';
+import {initializeCombatants} from '../src/lib/rules/combat/encounterInitialization';
+import {RAW_WAREHOUSE_BREACH_ENCOUNTER} from '../src/data/campaigns/starstone/sessionThreeEncounterPart02';
 export function checkBreathMigration(breathState:Combatant[],breath:NonNullable<ReturnType<typeof planDragonbloodBreath>>,encounter:CombatEncounterData){
  const [breathActor,breathAlly,breathEnemy]=breathState;
  const afterBreath=spendDragonbloodBreath(breathState,breath,1,3)[0];assert.equal(afterBreath.actionsRemaining,1);assert.equal(afterBreath.abilityResources?.entries[0].readyRound,4);
@@ -83,6 +85,18 @@ export function checkNativePsiBurst(actor:Combatant,foe:Combatant,encounter:Comb
  const choice:PlayerSaveChoice={kind:'psi',mode:'mental',targetId:foe.id};
  const g={encounter,tileMap:new Map(),lightSources:[],darknessZones:[],round:1,turnOwnerId:actor.id};
  const noRoll={next:()=>{throw Error('No randomness before native preflight');}};
+ const rat=initializeCombatants([],RAW_WAREHOUSE_BREACH_ENCOUNTER,[]).find(a=>a.sourceEnemyId==='s3-warehouse-rat-swarm')!;
+ assert.ok(rat.immunities?.includes('swarm-mind'));
+ const swarm={...victim,immunities:rat.immunities};
+ const immuneStart=initialCombatantSnapshot([actor,swarm]);
+ const immune=routePlayerSaveAbility(immuneStart,'native-psi-swarm-immune',actor.id,choice,g,noRoll);
+ assert.ok(immune.kind==='native'&&immune.result.status==='completed');
+ assert.equal(immune.result.snapshot.state[0].actionsRemaining,2);
+ assert.equal(immune.result.snapshot.state[1].currentHp,30);
+ assert.equal(immune.result.snapshot.receipts.at(-1)?.events.some(e=>e.data.reason==='immune'),true);
+ const physical=routePlayerSaveAbility(immuneStart,'native-psi-swarm-physical',actor.id,{...choice,mode:'bludgeoning'},g,{next:()=>0.5});
+ assert.ok(physical.kind==='native'&&physical.result.status==='completed');
+ assert.ok(physical.result.snapshot.state[1].currentHp<30);
  const blocked=initialCombatantSnapshot([actor,{...victim,reactionAvailable:true,conditions:[{name:'Magic Shield'}]}]);
  assert.equal(routePlayerSaveAbility(blocked,'shield-window',actor.id,choice,g,noRoll).kind,'unsupported');
  const knownBarrier=initialCombatantSnapshot([actor,{...victim,reactionAvailable:true,conditions:[{name:'Magic Shield',value:5}]}]);

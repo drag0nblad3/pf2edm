@@ -180,7 +180,7 @@ export function createSkillDefenseHandler(geometry:StrikeGeometry,bindings:Reado
           actorId:actor.id,actionId:definition.id,targetIds:[tid],instance:c.instance,data});
         events.push(event(policy.shared?'check:'+tid:'check','check.after',
           {kind:'skill',skill:policy.skill,natural,total,dc,degree,...(policy.auditory?{auditoryBlocked:Boolean(auditoryBlocked)}:{})}));
-        if(auditoryBlocked||explicitEffectTraitImmunities(target,definition.traits.action?.map(t=>t.id),definition.target.max===1?'limited':undefined).length)continue;
+        if(auditoryBlocked||explicitEffectTraitImmunities(target,definition.traits.action?.map(t=>t.id),definition.target.max>0&&definition.target.max<Number.MAX_SAFE_INTEGER?'limited':undefined).length)continue;
         if(policy.immunityOnExposure)changes.push(sourceImmunityChange(i.occurrenceId+':exposure-immunity:'+tid,source,actor.id,tid,combatImmunityClock(geometry)));
         const reduction=policy.conditionReduction;
         const amount=degree==='criticalSuccess'?reduction?.criticalSuccess:degree==='success'?reduction?.success:undefined;

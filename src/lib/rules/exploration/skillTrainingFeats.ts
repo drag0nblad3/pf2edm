@@ -1,5 +1,5 @@
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
-import {ownsBamboozlingPerformance} from '../integration/bardFeatures';
+import {ownsBardicLore,ownsBamboozlingPerformance} from '../integration/bardFeatures';
 import {deceptiveTacticsPermanentRank} from '../combat/classFeatPassives';
 import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
 import {effectiveCombatSkillRank} from '../integration/temporaryMutagenSkills';
@@ -126,7 +126,9 @@ export function projectKnowTheBeatLore(lores:readonly Lore[],feats:readonly Impo
  return projectNamedLoreRankFloor(result,id[0].toUpperCase()+id.slice(1)+' Lore',2,level,intelligence);
 }
 /** Fixed trained Lore, rather than the scaling Additional Lore feat. */
-export function projectClassFeatLores(lores:readonly Lore[],feats:readonly ImportedFeat[],level:number,intelligence:number,className?:string):Lore[]{
+export function projectClassFeatLores(lores:readonly Lore[],feats:readonly ImportedFeat[],level:number,intelligence:number,className?:string,occultismRank=0):Lore[]{
+ if(ownsBardicLore({side:'pc',className,level,feats}))
+  return projectNamedLoreRankFloor(lores,'Bardic Lore',occultismRank===8?4:2,level,intelligence);
  if(!ownsReviewedClassFeat({side:'pc',className,level,feats},{source:'feats:pgIrr8xrlCXbRAeo',name:'Underworld Investigator',className:'investigator',level:1},true))return [...lores];
  return projectNamedLoreRankFloor(lores,'Underworld Lore',2,level,intelligence);
 }
@@ -161,7 +163,7 @@ export function advanceAdditionalLores(pc:CharacterSheet,toLevel:number,intellig
  // Older native sheets can have an unparameterized grant or missing row.
  // Reconcile the exact granted identities at the new level, not imported
  // sheets and not unrelated Lore choices.
- return pc.source==='builder'?projectClassFeatLores(projectKnowTheBeatLore(projectFixedAdditionalLores(advanced,pc.feats.filter(f=>f.level<=pc.level),toLevel,pc.attributes.int+intelligenceDelta),pc.feats.filter(f=>f.level<=pc.level),toLevel,pc.attributes.int+intelligenceDelta),pc.feats.filter(f=>f.level<=pc.level),toLevel,pc.attributes.int+intelligenceDelta,pc.className):advanced;
+ return pc.source==='builder'?projectClassFeatLores(projectKnowTheBeatLore(projectFixedAdditionalLores(advanced,pc.feats.filter(f=>f.level<=pc.level),toLevel,pc.attributes.int+intelligenceDelta),pc.feats.filter(f=>f.level<=pc.level),toLevel,pc.attributes.int+intelligenceDelta),pc.feats.filter(f=>f.level<=pc.level),toLevel,pc.attributes.int+intelligenceDelta,pc.className,pc.skills.occultism?.profRank):advanced;
 }
 
 /** Lore-specific Assurance never applies to a different Lore or a normal skill. */

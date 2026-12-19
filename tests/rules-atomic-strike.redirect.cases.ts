@@ -149,6 +149,8 @@ import {CAPTIVATING_CHARM,exemplarSparkRequest} from '../src/lib/rules/integrati
  assert.equal(fascinated?.vsId,active.id);
  assert.equal(cast.snapshot.receipts[0].events.find(e=>e.type==='check.degree')?.data.dc,20);
  assert.equal(dispatchCombatAction(initialCombatantSnapshot([exemplar,target]),req,0,g,rng).snapshot.revision,0);
+ const swarm=initialCombatantSnapshot([active,{...target,immunities:['swarm-mind']}]);
+ assert.equal(dispatchCombatAction(swarm,req,0,g,{next:()=>{throw Error('Immune Charm recipient');}}).snapshot.revision,0);
 }
 
 import {projectCommanderBanner,COMMANDER_BANNER_ITEM} from '../src/lib/rules/integration/commanderBanner';
