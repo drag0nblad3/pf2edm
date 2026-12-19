@@ -4,7 +4,7 @@ const sorted=v=>[...new Set(v)].sort();
 export function campaignProbeCoverage(entries){
  const groups={};
  const classify=e=>{
-  if(e.suitability?.status==='DNI')return 'replacement-required';
+  if(e.suitability?.status==='DNI')return 'dni-excluded';
   if(e.status==='automated')return 'automated';
   if(e.actionProbe||e.abilityProbe||e.equipmentProbe||e.hazardProbe||e.sceneProbe?.length||e.spellModes?.length||
      e.blockers.some(b=>b.startsWith('probe:')||b.startsWith('enemy-greenlight:')||b.startsWith('strike:')))return 'probe-with-blockers';
