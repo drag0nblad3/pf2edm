@@ -430,6 +430,15 @@
       "note": "Only supplies free-form conversation or language access."
     },
     {
+      "id": "pathfinder-monster-core:kkAllKGsVCZVGFpf#0suXqXfWAtizJ87F",
+      "root": "pathfinder-monster-core:kkAllKGsVCZVGFpf",
+      "ability": "Prestidigitation",
+      "name": "Mitflit: Prestidigitation",
+      "status": "DNI",
+      "reason": "free-form-creation",
+      "note": "Exact embedded cantrip occurrence of DNI spell spells:Qw3fnUlaUbnn7ipC; ranked innate facts do not include this cantrip. No replacement."
+    },
+    {
       "id": "pathfinder-npc-core:MKwLXGzr48qU0hZR#H8PMiZFsy2MQfLN2",
       "root": "pathfinder-npc-core:MKwLXGzr48qU0hZR",
       "ability": "Gather Converts",
@@ -576,6 +585,13 @@
       "status": "DNI",
       "reason": "narrative-communication",
       "note": "Unscripted conversation with creatures, objects or remote contacts is not represented."
+    },
+    {
+      "id": "spells:Qw3fnUlaUbnn7ipC",
+      "name": "Prestidigitation",
+      "status": "DNI",
+      "reason": "free-form-creation",
+      "note": "User-directed 2026-12-18: cosmetic manipulation and temporary creation excluded; no replacement."
     },
     {
       "id": "spells:bqx1tJeOZq1Ufhcc",
@@ -2240,6 +2256,35 @@
       "status": "DNI",
       "reason": "open-ended-information",
       "note": "Answers questions or reveals arbitrary facts, futures or histories that the campaign does not encode."
+    }
+  ],
+  "clauseExclusions": [
+    {
+      "id": "pathfinder-monster-core:VotlWUsFKdOrHWF6#0Qt9ULbGzJV8ZG3W",
+      "root": "pathfinder-monster-core:VotlWUsFKdOrHWF6",
+      "ability": "Shadow Spawn",
+      "clause": "cross-encounter-persistence",
+      "status": "DNI",
+      "reason": "unbounded-world-change",
+      "note": "User-directed 2026-12-18: no persistent linked shadow spawn across encounters; retain native in-encounter creation, actions, recovery and death conversion."
+    },
+    {
+      "id": "pathfinder-monster-core:kkAllKGsVCZVGFpf#3TfIMe12rJpDf9LZ",
+      "root": "pathfinder-monster-core:kkAllKGsVCZVGFpf",
+      "ability": "Self-Loathing",
+      "clause": "noncombat-social-settlement",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "User-directed 2026-12-18: exclude further Mitflit implementation, retain already working combat behavior. No replacement."
+    },
+    {
+      "id": "pathfinder-monster-core:kkAllKGsVCZVGFpf#CiirPvlIj0ZtuHce",
+      "root": "pathfinder-monster-core:kkAllKGsVCZVGFpf",
+      "ability": "Vengeful Anger",
+      "clause": "narrative-torment-trigger",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "User-directed 2026-12-18: exclude further Mitflit implementation, retain already working combat behavior. No replacement."
     }
   ]
 }

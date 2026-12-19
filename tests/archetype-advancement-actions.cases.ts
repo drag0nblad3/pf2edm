@@ -639,6 +639,71 @@ export function runArchetypeAdvancementActions(fighter:CharacterSheet,wizard:Cha
   assert.equal(wmPick.character.lores.find(l=>loreIdentity(l.name)==='wild mimic')?.profRank,2);
  }
 
+ // Level-2 specialist dedications (Batch 3).
+ {
+  const actor:CharacterSheet={
+   ...fighter,
+   source:'builder',
+   attributes:{str:2,dex:2,con:2,int:2,wis:2,cha:2},
+   skills:{
+    ...fighter.skills,
+    deception:{profRank:2 as const,modifier:6},
+    diplomacy:{profRank:0 as const,modifier:2},
+    stealth:{profRank:2 as const,modifier:6},
+    survival:{profRank:2 as const,modifier:6},
+    thievery:{profRank:0 as const,modifier:2},
+   },
+  };
+
+  const assassinDed=lookupCompendiumFeat('Assassin Dedication')!;
+  const aPick=acquireAdvancementFeat(actor,{slotIndex:freeIndex,sourceId:assassinDed.sourceId!},true);
+  assert.ok(aPick.ok,JSON.stringify(aPick));
+  assert.ok(aPick.character.feats.some(f=>f.name==='Mark for Death'&&f.slot==='Granted by Assassin Dedication'));
+  const l4Assassin:CharacterSheet={...aPick.character,level:4};
+  const l4Free=advancementFeatSlots(l4Assassin.className,4,true)!.findIndex(s=>s.kind==='free-archetype');
+  assert.equal(candidate(l4Assassin,l4Free,'Expert Backstabber')?.status,'eligible');
+
+  const captDed=lookupCompendiumFeat('Captivator Dedication')!;
+  const cPick=acquireAdvancementFeat(actor,{slotIndex:freeIndex,sourceId:captDed.sourceId!,extra:'deception | Daze | Figment'},true);
+  assert.ok(cPick.ok,JSON.stringify(cPick));
+  assert.equal(cPick.character.skills.deception.profRank,4);
+  const captPool=cPick.character.spellcasters.find(s=>s.name==='Captivator Dedication (Innate)');
+  assert.ok(captPool&&captPool.tradition==='occult'&&captPool.castingSource==='innate');
+  assert.deepEqual(captPool.spells.map(s=>s.name),['Daze','Figment']);
+  assert.equal(acquireAdvancementFeat(actor,{slotIndex:freeIndex,sourceId:captDed.sourceId!,extra:'deception | Daze | Guidance'},true).ok,false);
+
+  const guerDed=lookupCompendiumFeat('Guerrilla Dedication')!;
+  const gPick=acquireAdvancementFeat(actor,{slotIndex:freeIndex,sourceId:guerDed.sourceId!,extra:'thievery'},true);
+  assert.ok(gPick.ok,JSON.stringify(gPick));
+  assert.equal(gPick.character.skills.thievery.profRank,2);
+  assert.equal(acquireAdvancementFeat(actor,{slotIndex:freeIndex,sourceId:guerDed.sourceId!,extra:'deception'},true).ok,false);
+  const bothTrained:CharacterSheet={...actor,skills:{...actor.skills,thievery:{profRank:2 as const,modifier:6}}};
+  const gExp=acquireAdvancementFeat(bothTrained,{slotIndex:freeIndex,sourceId:guerDed.sourceId!,extra:'deception'},true);
+  assert.ok(gExp.ok,JSON.stringify(gExp));
+  assert.equal(gExp.character.skills.deception.profRank,4);
+
+  const hwDed=lookupCompendiumFeat('Horizon Walker Dedication')!;
+  const hwPick=acquireAdvancementFeat(actor,{slotIndex:freeIndex,sourceId:hwDed.sourceId!,extra:'forest'},true);
+  assert.ok(hwPick.ok,JSON.stringify(hwPick));
+  assert.equal(hwPick.character.rangerFavoredTerrain,'forest');
+  assert.ok(hwPick.character.feats.some(f=>f.name==='Favored Terrain'&&f.publishedFeatSourceId==='feats:sgo7J9BVofBqwlsF'&&f.slot==='Granted by Horizon Walker Dedication'));
+
+  const celebDed=lookupCompendiumFeat('Celebrity Dedication')!;
+  const celPick=acquireAdvancementFeat(actor,{slotIndex:freeIndex,sourceId:celebDed.sourceId!},true);
+  assert.ok(celPick.ok,JSON.stringify(celPick));
+  assert.ok(celPick.character.feats.some(f=>f.name==='Upstage'&&f.slot==='Granted by Celebrity Dedication'));
+
+  const impDed=lookupCompendiumFeat('Weapon Improviser Dedication')!;
+  const impPick=acquireAdvancementFeat(actor,{slotIndex:freeIndex,sourceId:impDed.sourceId!},true);
+  assert.ok(impPick.ok,JSON.stringify(impPick));
+  assert.equal(candidate(wizard,wizardClassIndex,'Weapon Improviser Dedication'),undefined);
+
+  const veilDed=lookupCompendiumFeat('Veil Dancer Dedication')!;
+  const vPick=acquireAdvancementFeat(actor,{slotIndex:freeIndex,sourceId:veilDed.sourceId!},true);
+  assert.ok(vPick.ok,JSON.stringify(vPick));
+  assert.ok(vPick.character.feats.some(f=>f.name==='Part the Veil'&&f.slot==='Granted by Veil Dancer Dedication'));
+ }
+
  // Level-4 Basic multiclass archetype feat grants (1st- or 2nd-level class feat).
  {
   const l4Wizard:CharacterSheet={

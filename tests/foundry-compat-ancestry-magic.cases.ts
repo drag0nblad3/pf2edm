@@ -26,7 +26,7 @@ assert.equal(feyCantrips.publishedFeatSourceId,'feats:gozOYxLVx7PQvOSj');
 const feyCaster=(heritage:string)=>ancestryFeatInnateCasters([feyCantrips,feyCantrips],'Sprite',heritage,undefined,undefined,1,2,2);
 assert.deepEqual(feyCaster('Pixie Sprite')[0].spells.map(s=>s.name),['Figment','Light']);
 assert.deepEqual(feyCaster('Kirakor Sprite')[0].spells.map(s=>s.name),['Figment','Light','Detect Magic']);
-assert.deepEqual(feyCaster('Draxie Sprite')[0].spells.map(s=>s.name),['Figment','Light','Prestidigitation']);
+assert.deepEqual(feyCaster('Draxie Sprite')[0].spells.map(s=>s.name),['Figment','Light']);
 assert.equal(feyCaster('Gandharva')[0].tradition,'divine');
 assert.equal(feyCaster('Pixie Sprite').length,1);
 assert.deepEqual(heritageInnateCaster('Fetchling','Bright Fetchling',undefined,1,2,2)?.spells.map(s=>s.name),['Light','Shield']);

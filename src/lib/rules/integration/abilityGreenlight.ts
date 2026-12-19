@@ -1,5 +1,4 @@
-import {isDniSpell} from '../../compendium/contentDni';
-import {publishedInnateSpellFact} from '../../monsterSpells';
+import {isDniMonsterAbility} from '../../monsterSpells';
 import {packSeekRequest} from './packAnimalSeek';
 import {monsterContextCheckModifiers} from './monsterContextChecks';
 import {looseItemGeometry} from './basicCombatActions';
@@ -29,6 +28,7 @@ import {executeReviewedPaidAuraCast} from './reviewedAuraCast';
 import {reviewedAuraCheckClock} from './reviewedAuraBoundary';
 import {liveCompiledModifiers} from './liveCompiledEffects';
 import {innateTeleportGreenlightIssues} from './limitedActionGreenlight';
+import {isDniAbilityClause} from '../../compendium/contentDni';
 import {shadowStrikeLight,strikeDamageSource} from './strikeDamageSource';
 import {resolveCombatDamageMitigation} from './combatDamageMitigation';
 import {ownsSedacthyExploitWeakness,sedacthyExploitWeakness,sedacthySpeakerRoot} from './sedacthy';
@@ -337,7 +337,7 @@ function willDefenseIssues(actor:Combatant,ability:EnemyAbility):string[]{
  }catch(e){issues.push('Will defense probe failed: '+String(e).slice(0,120));}
  // Coerce, Impression and Request DC readers are checked above, but the
  // campaign social scene ownership and settlement are not proved here.
- issues.push('Noncombat social action settlement not verified');
+ if(!isDniAbilityClause(a.monsterSaveRoot?.parentId??'',ability.name,'noncombat-social-settlement'))issues.push('Noncombat social action settlement not verified');
  return issues;
 }
 /** Positive attributed damage must actually establish the history; only
@@ -360,11 +360,11 @@ function damageHistoryIssues(actor:Combatant,ability:EnemyAbility,encounter:Comb
      !monsterDamageHistoryModifiers(restored,t).some(m=>m.type==='status'&&m.value===2))return ['Damage history predicate or ownership differs'];
   const normal=strikeDamage(a,w,[],t,encounter),active=strikeDamage(restored,w,[],t,encounter);
   if(typeof normal!=='number'||typeof active!=='number'||active-normal!==4)return ['Native critical Strike damage-history contribution differs'];
-  return ['Combat damage trigger verified; narrative torment trigger remains unsupported'];
+  return isDniAbilityClause(a.monsterSaveRoot?.parentId??'',ability.name,'narrative-torment-trigger')?[]:['Combat damage trigger verified; narrative torment trigger remains unsupported'];
  }catch(e){return ['Damage history probe failed: '+String(e).slice(0,120)];}
 }
 /** Verify the existing command transaction on an actual co-placed ally.
- * The ordinary auditory route is bounded by established line of effect. */
+ * The ordinary auditory route uses the shared open-air path. */
 function commandIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncounterData):string[]{
  if(actor.abilities?.filter(v=>v.name===ability.name&&v.description===ability.description&&v.actions===ability.actions).length!==1)return ['Exact command occurrence unavailable'];
  const g=arena(encounter);g.strike.turnOwnerId=actor.id;
@@ -374,16 +374,16 @@ function commandIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEnco
   const flags=[...new Set(encounter.enemies.flatMap(e=>e.conditionalFlag?[e.conditionalFlag]:[]))];
   const candidates=[...initializeCombatants([],encounter,[]),...(flags.length?initializeCombatants([],encounter,flags):[])]
    .filter(c=>c.id!==a.id&&c.side===a.side).map(c=>({...c,x:2,y:1,zFt:0,conditions:[],attacksThisTurn:0}));
-  const ally=candidates.find(c=>c.weapons.some(w=>!w.isRanged)&&!bosunCommandIssue(a,c,'attack',clock,g.tileMap));
+  const ally=candidates.find(c=>c.weapons.some(w=>!w.isRanged)&&!bosunCommandIssue(a,c,'attack',clock,g.tileMap,g.encounter));
   if(!ally){
    // A command that cannot legally target anyone in this particular
    // encounter must be rejected, not treated as a missing combat route.
    // Only accept explicit language mismatch (including all conditional
    // spawns); absent language source facts or acoustic uncertainty remain gaps.
    if(!a.languages?.length||!candidates.length||candidates.some(c=>!c.languages?.length||a.languages!.some(l=>c.languages!.includes(l))))return ['No eligible co-placed command recipient'];
-   if(bosunCommandIssue(a,a,'attack',clock,g.tileMap)!=='No eligible hearing, language-sharing ally')return ['Exact command owner unavailable'];
+   if(bosunCommandIssue(a,a,'attack',clock,g.tileMap,g.encounter)!=='No eligible hearing, language-sharing ally')return ['Exact command owner unavailable'];
    for(const c of candidates){
-    if(chooseBosunCommand(a,[a,c],clock,g.tileMap))return ['AI selected an ineligible command recipient'];
+    if(chooseBosunCommand(a,[a,c],clock,g.tileMap,g.encounter))return ['AI selected an ineligible command recipient'];
     for(const mode of ['attack','speed'] as const){
      const start=initialCombatantSnapshot([a,c]);
      const attempt=dispatchCombatAction(start,bosunCommandRequest('command-greenlight:ineligible:'+mode,a.id,c.id,mode),0,g,midRandom);
@@ -409,7 +409,7 @@ function commandIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEnco
       effect?.durationRounds!==1||effect.expiresOnId!==ally.id||effect.expiresAt!=='end')issues.add(mode+': cost, ledger or duration differs');
    if(attack(received)-attack(ally)!==(mode==='attack'?2:0)||speed(received)-speed(ally)!==(mode==='speed'?10:0))issues.add(mode+': shared statistic contribution differs');
    if(effect?.sourceId!==a.id||effect.applicationId!==BOSUN_COMMAND)issues.add(mode+': source ownership differs');
-   if(!bosunCommandIssue(owner,received,mode,clock,g.tileMap)||bosunCommandIssue(owner,received,mode,{...clock,round:2},g.tileMap))issues.add(mode+': frequency boundary differs');
+   if(!bosunCommandIssue(owner,received,mode,clock,g.tileMap,g.encounter)||bosunCommandIssue(owner,received,mode,{...clock,round:2},g.tileMap,g.encounter))issues.add(mode+': frequency boundary differs');
    // A still-active status bonus is not a RAW prohibition on reissuing the
    // command. The AI can skip it, but the native action must accept a legal
    // next-round refresh and retain a single same-source condition slot.
@@ -421,16 +421,28 @@ function commandIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEnco
       refreshedOwner.abilityResources?.entries.find(e=>e.key===BOSUN_COMMAND)?.lastRound!==2||
       refreshed?.conditions.filter(c=>c.name===name&&c.sourceId===a.id).length!==1||
       !refreshed||attack(refreshed)-attack(ally)!==(mode==='attack'?2:0)||speed(refreshed)-speed(ally)!==(mode==='speed'?10:0))issues.add(mode+': legal reissue or nonstacking refresh differs');
-   if(chooseBosunCommand(owner,mode==='attack'?[owner,received,target]:[owner,received],{...clock,round:2},g.tileMap))issues.add(mode+': AI repeated an already-active bonus');
+   if(chooseBosunCommand(owner,mode==='attack'?[owner,received,target]:[owner,received],{...clock,round:2},g.tileMap,g.encounter))issues.add(mode+': AI repeated an already-active bonus');
    const tick=(state:Combatant[],ids:string[])=>tickConditionDurations(state,ids,'end').combatants;
    const afterOrigin=tick(run.snapshot.state,[a.id]);
    if(!afterOrigin.find(c=>c.id===ally.id)?.conditions.some(c=>c.name===name)||tick(afterOrigin,[ally.id]).find(c=>c.id===ally.id)?.conditions.some(c=>c.name===name))issues.add(mode+': recipient turn expiration differs');
   }
-  if(chooseBosunCommand(a,[a,ally,target],clock,g.tileMap)?.mode!=='attack'||chooseBosunCommand(a,[a,ally],clock,g.tileMap)?.mode!=='speed')issues.add('Tactical attack/speed selection differs');
-  for(const invalid of [{...ally,languages:[]},{...ally,side:'pc' as const},{...ally,conditions:[{name:'Deafened' as const}]}])if(!bosunCommandIssue(a,invalid,'attack',clock,g.tileMap))issues.add('Invalid command recipient admitted');
-  if(!bosunCommandIssue({...a,abilities:[]},ally,'attack',clock,g.tileMap))issues.add('Unowned command admitted');
-  // Obstructed sound propagation is not currently modeled.
-  issues.add('Audibility across obstruction remains unsupported');
+  if(chooseBosunCommand(a,[a,ally,target],clock,g.tileMap,g.encounter)?.mode!=='attack'||chooseBosunCommand(a,[a,ally],clock,g.tileMap,g.encounter)?.mode!=='speed')issues.add('Tactical attack/speed selection differs');
+  for(const invalid of [{...ally,languages:[]},{...ally,side:'pc' as const},{...ally,conditions:[{name:'Deafened' as const}]}])if(!bosunCommandIssue(a,invalid,'attack',clock,g.tileMap,g.encounter))issues.add('Invalid command recipient admitted');
+  if(!bosunCommandIssue({...a,abilities:[]},ally,'attack',clock,g.tileMap,g.encounter))issues.add('Unowned command admitted');
+  // A wall between the participants blocks a straight ray, but a route
+  // around one end of the wall carries ordinary speech. A sealed partition
+  // does not. Use the production transaction in both cases.
+  const remote={...ally,x:3,y:1};
+  const partition=new Map<string,import('../../../types/pf2e').GridTile>();
+  for(let y=0;y<g.encounter.gridHeight;y++)partition.set('2,'+y,{x:2,y,terrain:'wall'});
+  const gap=new Map(partition);gap.delete('2,0');
+  for(const [tiles,allowed] of [[gap,true],[partition,false]] as const){
+   const geometry={...g,tileMap:tiles,strike:{...g.strike,tileMap:tiles}};
+   const start=initialCombatantSnapshot([a,remote]);
+   const attempt=dispatchCombatAction(start,bosunCommandRequest('command-sound:'+allowed,a.id,remote.id,'attack'),0,geometry,midRandom);
+   if((attempt.snapshot.revision!==start.revision)!==allowed)issues.add('Open-air command path differs');
+   if(!!chooseBosunCommand(a,[a,remote],clock,tiles,g.encounter)!==allowed)issues.add('Tactical sound path differs');
+  }
   return [...issues];
  }catch(e){return ['Command probe failed: '+String(e).slice(0,120)];}
 }
@@ -487,8 +499,7 @@ function magicalLightDefenseIssues(actor:Combatant,ability:EnemyAbility,encounte
  }catch(e){return ['Light vulnerability probe failed: '+String(e).slice(0,120)];}
 }
 export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncounterData):string[]|undefined{
- const innate=actor.monsterSaveRoot&&publishedInnateSpellFact(actor.monsterSaveRoot.parentId,ability.name);
- if(innate&&ability.publishedSpellSourceId===innate.spellSourceId&&isDniSpell(undefined,innate.spellSourceId))return ['DNI: exact innate spell requires an explicit suitable replacement'];
+ if(isDniMonsterAbility(actor.monsterSaveRoot?.parentId??actor.recallCreatureId,ability))return ['DNI: excluded from gameplay; no replacement required'];
  if(ability.name==='+1 Bonus on Perception to Find Concealed Objects'){
   const a={...actor,x:1,y:1,zFt:0,conditions:[],actionsRemaining:3};
   if(!monsterContextCheckModifiers(a,'concealed-object').some(m=>m.value===1))return ['Exact source of concealed-object modifier unavailable'];
