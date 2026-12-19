@@ -272,8 +272,9 @@ export function applySaveFeatures(
 ): DegreeOfSuccess {
   const serene=sereneSaveDegree(c.conditions,save,degree,opts?.traits);if(serene!==degree)return serene;
   if(save==='fortitude'){const upgraded=timedConsumableFortitudeDegree(c.conditions,degree);if(upgraded!==degree)return upgraded;}
-  if(degree==='success'&&(opts?.fear||opts?.traits?.some(t=>t.trim().toLowerCase()==='fear'))&&timedConsumableFearSuccessUpgrade(c.conditions))return 'criticalSuccess';
-  if (save === 'will' && opts?.fear && c.hasBravery && degree === 'success') return 'criticalSuccess';
+  const fear=opts?.fear||opts?.traits?.some(t=>t.trim().toLowerCase()==='fear');
+  if(degree==='success'&&fear&&timedConsumableFearSuccessUpgrade(c.conditions))return 'criticalSuccess';
+  if (save === 'will' && fear && c.hasBravery && degree === 'success') return 'criticalSuccess';
   const inherited=inheritedEffectSaveDegree(c,save,degree,opts?.traits,opts?.originTraits).degree;
   // Degree upgrades never cascade.
   if(inherited!==degree)return inherited;
