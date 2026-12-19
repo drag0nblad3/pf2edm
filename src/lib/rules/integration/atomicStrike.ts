@@ -609,7 +609,9 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
      const save=specialization.save;
      events.push({...event(instance,'check.after',attacker.id,{kind:'save',saveType:save.type,natural:save.natural,total:save.total,dc:save.dc,degree:save.degree}),id:instance.id+':crit-spec:save',actorId:target.id,actionId:'critical-specialization'});
    }
-   for(const [index,condition] of [...(specialization?.conditions??[]),...propertyRuneCriticalConditions(attacker,weapon,target,critical,geometry.turnOwnerId)].entries()){
+   const dreadMarshalCond:ConditionInstance[]=critical&&hasCondition(attacker,'Dread Marshal Aura')&&(target.conditions.find(c=>c.name==='Frightened')?.value??0)<1&&!explicitConditionImmunity(target,{name:'Frightened',value:1})
+     ?[{name:'Frightened',value:1,sourceId:'dread-marshal-stance'}]:[];
+   for(const [index,condition] of [...(specialization?.conditions??[]),...propertyRuneCriticalConditions(attacker,weapon,target,critical,geometry.turnOwnerId),...dreadMarshalCond].entries()){
      const delta:StateChange={id:instance.id+':crit-spec:condition:'+index,type:'strike.condition',entityId:targetId,source:strikeSource,data:{condition:json(condition)}};
      working=applyStrikeChange(working,delta,undefined,undefined,geometry);changes.push(delta);
      events.push({...event(instance,'condition.apply',targetId,{condition:condition.name}),id:instance.id+':crit-spec:condition:'+index,actionId:'critical-specialization'});
