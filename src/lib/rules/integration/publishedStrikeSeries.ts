@@ -10,6 +10,7 @@ import {unseenStateFor} from '../combat/conditionState';
 /** Exact reviewed declarations from the pinned creature/action occurrences.
  * One activity plan for all rows; no content-specific execution or MAP math. */
 const profiles=[
+ {root:'pathfinder-npc-core:bMKM6SKTBN8M4I8K',item:'5iTqDt4fDSnYuJIg',name:'Dual Disarm',text:'The captain makes two Strikes, one with their rapier and one with their main-gauche (in either order). If both Strikes hit, the ship captain can attempt to [[/act disarm]] the target. Their multiple attack penalty increases only after all the attacks are made.',weapons:['Rapier','Main-Gauche'],min:2,penalty:0,count:'each',timing:'deferred',followup:'disarm'},
  {root:'pathfinder-monster-core:vRAdYovWcy2euwuL',item:'oB9Lh7ZFScaG3Z04',name:'Hungry Flurry',text:"The flytrap makes two leaf Strikes at a -2 penalty, each against a different target. These attacks count toward the flytrap's multiple attack penalty, but the multiple attack penalty doesn't increase until after it makes all its attacks.",weapons:['Leaf','Leaf'],min:2,penalty:-2,count:'each',timing:'deferred'},
  {root:'pathfinder-monster-core-2:RcUtyItT8AAKVpXM',item:'EJbqbj8fZI2J3zPR',name:'Barbed Cirri',text:"The aqudel makes up to four cirrus Strikes, each against a diferent target. These attacks count toward the aqudel's multiple attack penalty, but the multiple attack penalty doesn't increase until after they makes all of their attacks.",weapons:['Cirrus','Cirrus','Cirrus','Cirrus'],min:1,penalty:0,count:'each',timing:'deferred'},
  {root:'pathfinder-monster-core:bVn0EUj4xrOWjtna',item:'pEpgPRttHusG3elF',name:'Three-Headed Strike',text:"The chimera makes a Strike with its dragon jaws, lion jaws, and goat horns, each at a -2 penalty and targeting a different creature. These Strikes count as only one attack for the chimera's multiple attack penalty, and the penalty doesn't increase until after it has made all three attacks.",weapons:['Dragon Jaws','Lion Jaws','Goat Horns'],min:3,penalty:-2,count:'one',timing:'deferred'},
@@ -55,11 +56,12 @@ export function bindPublishedStrikeSeries(actor:Combatant,g:StrikeGeometry){
   if(live.length!==1||authored.length!==1||!samePublishedRangedWeapon(templateStrike(w,projection.template),live[0])||!samePublishedRangedWeapon(templateStrike(w,placed.appliedTemplate??'none'),authored[0]))return;
   weaponIds.push(w.id);
  }
- return {sourceId:p.root+'/item:'+p.item,name:p.name,weaponIds,min:p.min,penalty:p.penalty,mapCount:p.count,mapTiming:p.timing};
+ return {sourceId:p.root+'/item:'+p.item,name:p.name,weaponIds,min:p.min,penalty:p.penalty,mapCount:p.count,mapTiming:p.timing,...('followup' in p?{followup:p.followup}: {})};
 }
 type SeriesBinding=NonNullable<ReturnType<typeof bindPublishedStrikeSeries>>;
 export function publishedSeriesTargets(b:SeriesBinding,targets:readonly string[],weapons:readonly string[],stepTargetIds?:unknown):string[]|undefined{
  if(weapons.length<b.min||weapons.length>b.weaponIds.length||new Set(targets).size!==targets.length)return;
+ if(b.followup==='disarm')return stepTargetIds===undefined&&targets.length===1&&weapons.length===b.weaponIds.length&&[...weapons].sort().join('|')===[...b.weaponIds].sort().join('|')?weapons.map(()=>targets[0]):undefined;
  if(b.mapTiming==='deferred')return stepTargetIds===undefined&&targets.length===weapons.length&&weapons.every((w,i)=>w===b.weaponIds[i])?[...targets]:undefined;
  if(weapons.length!==b.weaponIds.length||[...weapons].sort().join('|')!==[...b.weaponIds].sort().join('|'))return;
  // Keep the root target contract unique. A separate ordered allocation
@@ -83,6 +85,10 @@ export function choosePublishedStrikeSeries(actor:Combatant,state:readonly Comba
  if(actor.actionsRemaining<2||actor.attacksThisTurn!==0)return;
  const b=bindPublishedStrikeSeries(actor,g);if(!b)return;
  const targets=state.filter(t=>t.side==='pc'&&!t.defeated&&unseenStateFor(t,actor)!=='undetected');
+ if(b.followup==='disarm'){
+  for(const t of targets)if(!publishedStrikeSeriesIssues(state,actor.id,[t.id],b.weaponIds,g).length)return {targetIds:[t.id],weaponIds:[...b.weaponIds]};
+  return;
+ }
  if(b.mapTiming==='sequential'){
   for(const t of targets)if(!publishedStrikeSeriesIssues(state,actor.id,[t.id],b.weaponIds,g).length)return {targetIds:[t.id],weaponIds:[...b.weaponIds]};
   // Each child may select a different known target, including a repeat.

@@ -1,3 +1,4 @@
+import {bindPublishedStrikeSeries,choosePublishedStrikeSeries,publishedStrikeSeriesRequest} from './publishedStrikeSeries';
 import {chooseDiversionThenSneak,diversionThenSneakRequest,ownsDiversionThenSneak} from './diversionThenSneak';
 import {backstabberPrecision} from './archetypePrecision';
 import {isDniMonsterAbility} from '../../monsterSpells';
@@ -504,6 +505,21 @@ function magicalLightDefenseIssues(actor:Combatant,ability:EnemyAbility,encounte
 }
 export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncounterData):string[]|undefined{
  if(isDniMonsterAbility(actor.monsterSaveRoot?.parentId??actor.recallCreatureId,ability))return ['DNI: excluded from gameplay; no replacement required'];
+ const seriesGeometry=ability.name==='Dual Disarm'?arena(encounter):undefined;
+ if(seriesGeometry)seriesGeometry.strike.turnOwnerId=actor.id;
+ const series=seriesGeometry&&bindPublishedStrikeSeries(actor,seriesGeometry.strike);
+ if(seriesGeometry&&series?.followup==='disarm'&&series.name===ability.name){
+  const a={...actor,x:4,y:4,zFt:0,actionsRemaining:3,attacksThisTurn:0,conditions:[]};
+  const t={...probeTarget(a,5,false),y:4,zFt:0,ac:10,saves:{fortitude:0,reflex:0,will:0},weapons:[a.weapons[0]]};
+  seriesGeometry.strike.defensiveWindows=false;seriesGeometry.strike.outcomeWindows=false;
+  try{
+   const choice=choosePublishedStrikeSeries(a,[a,t],seriesGeometry.strike);
+   if(!choice)return ['No legal paired Strike targets'];
+   const result=dispatchCombatAction(initialCombatantSnapshot([a,t]),publishedStrikeSeriesRequest('disarm-series-probe',a.id,choice),0,seriesGeometry,maxRandom);
+   const after=result.snapshot.state;
+   return result.route.route==='resolver'&&result.route.result.status==='completed'&&after[0].actionsRemaining===1&&after[0].attacksThisTurn===3&&after[1].conditions.some(c=>c.name==='Disarmed')?[]:['Strike series with conditional native Disarm failed'];
+  }catch(e){return ['Strike series with conditional Disarm: '+String(e)];}
+ }
  if(ability.name==='Distracting Escape'&&ownsDiversionThenSneak(actor)){
   const a={...actor,x:4,y:4,zFt:0,conditions:[],actionsRemaining:3,attacksThisTurn:1,abilityResources:undefined};
   const t={...probeTarget(a,5,false),y:4,zFt:0,perception:0,languages:a.languages};
