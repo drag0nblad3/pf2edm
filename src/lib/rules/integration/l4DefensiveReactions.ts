@@ -105,3 +105,63 @@ export function useEmergencyTarge(actor: Combatant, triggered: boolean): { actor
   if (!triggered || actor.playerSubclass !== 'Sparkling Targe' || !canReact(actor, 'emergencyTarge')) return undefined;
   return { actor: spend(actor, 'emergencyTarge'), raised: true };
 }
+
+export const L4_DEFENSIVE_REACTION_PAYMENT = 'strike.l4-defensive-reaction';
+
+export const L4_DEFENSIVE_REACTION_ACTIONS = {
+  farabellusFlip: 'reaction:farabellus-flip',
+  hitTheDirt: 'reaction:hit-the-dirt',
+  deflectingWave: 'reaction:deflecting-wave',
+  voidSiphon: 'reaction:void-siphon',
+  emergencyTarge: 'reaction:emergency-targe',
+} as const;
+
+export type L4StrikeReactionKey = keyof typeof L4_DEFENSIVE_REACTION_ACTIONS;
+
+/** Highest applicable resistance from a packet list for Deflecting Wave or Void Siphon. */
+export function l4DamageReactionResistance(
+  actor: Combatant,
+  key: 'deflectingWave' | 'voidSiphon',
+  packets: readonly { type: string; amount: number }[],
+): number {
+  let best = 0;
+  for (const p of packets) {
+    if (p.amount <= 0) continue;
+    const res = key === 'deflectingWave' ? useDeflectingWave(actor, p.type)?.resistance : useVoidSiphon(actor, p.type)?.resistance;
+    if (res && res > best) best = res;
+  }
+  return best;
+}
+
+export function l4DefensiveReactionPayment(
+  id: string,
+  reactorId: string,
+  key: L4StrikeReactionKey,
+  eventId: string,
+  value?: number,
+) {
+  const spec = L4_DEFENSIVE_REACTION_SPECS[key];
+  return {
+    id,
+    type: L4_DEFENSIVE_REACTION_PAYMENT,
+    entityId: reactorId,
+    source: { id: spec.id, kind: 'feat' as const, name: spec.name },
+    data: { key, eventId, ...(value !== undefined ? { value } : {}) },
+  };
+}
+
+export function applyL4DefensiveReactionPayment(
+  state: readonly Combatant[],
+  change: { type: string; entityId: string; data: Record<string, unknown> },
+): Combatant[] {
+  const key = change.data.key as L4StrikeReactionKey;
+  if (change.type !== L4_DEFENSIVE_REACTION_PAYMENT || !(key in L4_DEFENSIVE_REACTION_ACTIONS)) {
+    throw Error('Invalid L4 defensive reaction receipt');
+  }
+  const actor = state.find((c) => c.id === change.entityId);
+  if (!actor || !canReact(actor, key)) {
+    throw Error('L4 defensive reaction unavailable');
+  }
+  const paid = spend(actor, key);
+  return state.map((c) => (c.id === paid.id ? paid : c));
+}
