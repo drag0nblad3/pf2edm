@@ -8,6 +8,9 @@ import { classifyImportedFeat, resolveSpellEntry } from '../src/lib/pf2eCompendi
 import { createFamiliar } from '../src/lib/pf2eCompanions';
 import { lookupCompendiumFeat } from '../src/lib/pf2eRulesCompendium';
 import { ownedDamageDefenses } from '../src/lib/rules/imports/ownedDamageDefenses';
+import { advancedAlchemyCapacity } from '../src/lib/alchemistClass';
+import { refreshDailyResources } from '../src/lib/dailyResources';
+import { isArchetypeSpellstrikeOnly } from '../src/lib/rules/integration/spellCastResources';
 
 type BuildFn = (cls: string, level: number, patch: Partial<CharacterBuilderDraft>) => CharacterSheet;
 
@@ -234,4 +237,93 @@ export function runArchetypeLevelFourExistingCases(build: BuildFn): void {
   assert.ok(fam?.specialAbilities?.includes('Speech'));
   assert.ok(fam?.specialAbilities?.includes('Psychopomp'));
   assert.ok(fam?.specialAbilities?.some((a) => a.startsWith('Soul Sight:')));
+
+  // 12. Champion Dedication -> Devout Magic (choice of devotion focus spell)
+  const chL2Res = acquireCommon(ftrL2, 'Champion Dedication', 'free-archetype', 'Justice · Skills: acrobatics, performance');
+  assert.ok(chL2Res.ok, JSON.stringify(chL2Res));
+  const chL2 = chL2Res.character;
+  const dmFeat = lookupCompendiumFeat('Devout Magic')!;
+  const dmOpts = advancementParameterOptions(toLevel4(chL2), dmFeat);
+  assert.ok(dmOpts?.options.includes('Lay on Hands'));
+  assert.ok(dmOpts?.options.includes('Shields of the Spirit'));
+  assert.equal(acquireCommon(toLevel4(ftrL2), 'Devout Magic', 'free-archetype', 'Lay on Hands').ok, false);
+  const dmRes4 = acquireCommon(toLevel4(chL2), 'Devout Magic', 'free-archetype', 'Lay on Hands');
+  assert.ok(dmRes4.ok, JSON.stringify(dmRes4));
+  assert.ok(dmRes4.character.focusSpells.some((s) => s.name === 'Lay on Hands' && s.isFocus && s.rank === 2));
+  assert.equal(dmRes4.character.focusPointsMax, 1);
+
+  // 13. Beastmaster Dedication -> Additional Companion (repeatable up to 4 companions)
+  const bmL2Res = acquireCommon(ftrL2, 'Beastmaster Dedication', 'free-archetype', 'Bear');
+  assert.ok(bmL2Res.ok, JSON.stringify(bmL2Res));
+  const bmL2 = bmL2Res.character;
+  const acFeat = lookupCompendiumFeat('Additional Companion')!;
+  assert.ok(advancementParameterOptions(toLevel4(bmL2), acFeat)?.options.includes('Wolf'));
+  const bmRes4 = acquireCommon(toLevel4(bmL2), 'Additional Companion', 'free-archetype', 'Wolf');
+  assert.ok(bmRes4.ok, JSON.stringify(bmRes4));
+  assert.equal((bmRes4.character.companions ?? []).filter((c) => c.kind === 'animal_companion').length, 2);
+  const bmRes4b = acquireCommon(bmRes4.character, 'Additional Companion', 'class', 'Cat');
+  assert.ok(bmRes4b.ok, JSON.stringify(bmRes4b));
+  assert.equal((bmRes4b.character.companions ?? []).filter((c) => c.kind === 'animal_companion').length, 3);
+  const atCap: CharacterSheet = {
+    ...bmRes4b.character,
+    companions: [
+      ...(bmRes4b.character.companions ?? []),
+      { ...(bmRes4b.character.companions ?? [])[0], id: 'cap-4' },
+    ],
+  };
+  assert.deepEqual(advancementParameterOptions(atCap, acFeat)?.options, []);
+
+  // 14. Vampire Dedication -> Nocturnal Kindred (1/day divine innate Animal Allies, heightened from L5)
+  const vpL2 = grantGated(ftrL2, 'Vampire Dedication', 'Free Archetype 2');
+  const nkRes4 = acquireCommon(toLevel4(vpL2), 'Nocturnal Kindred', 'free-archetype');
+  assert.ok(nkRes4.ok, JSON.stringify(nkRes4));
+  const nkPool = nkRes4.character.spellcasters.find((sc) => sc.name === 'Nocturnal Kindred (Innate)');
+  assert.ok(nkPool?.spells.some((s) => s.name === 'Animal Allies' && s.rank === 1 && s.innateUsesPerDay === 1));
+  const ftrNoNature: CharacterSheet = {
+    ...toLevel4(vpL2),
+    skills: { ...vpL2.skills, nature: { ...vpL2.skills.nature, profRank: 0, modifier: 2 } },
+  };
+  assert.equal(acquireCommon(ftrNoNature, 'Nocturnal Kindred', 'free-archetype').ok, false);
+
+  // 15. Infernal Pactbreaker Dedication -> Contract Blade (simple sword 1d6 S, Finesse, Magical, Parry)
+  const cbRes4 = acquireCommon(toLevel4(pbL2), 'Contract Blade', 'class');
+  assert.ok(cbRes4.ok, JSON.stringify(cbRes4));
+  const blade = cbRes4.character.weapons.find((w) => w.name === 'Contract Blade');
+  assert.ok(blade);
+  assert.equal(blade.weaponCategory, 'simple');
+  assert.equal(blade.group, 'sword');
+  assert.equal(blade.damageDie, 6);
+  assert.equal(blade.damageType, 'slashing');
+  assert.ok(blade.traits.includes('Finesse') && blade.traits.includes('Magical') && blade.traits.includes('Parry'));
+
+  // 16. Investigator Dedication -> Investigator's Stratagem (Devise a Stratagem, no Int substitution note)
+  const invL2Res = acquireCommon(ftrL2, 'Investigator Dedication', 'free-archetype', 'Skills: acrobatics, performance');
+  assert.ok(invL2Res.ok, JSON.stringify(invL2Res));
+  const invRes4 = acquireCommon(toLevel4(invL2Res.character), "Investigator's Stratagem", 'free-archetype');
+  assert.ok(invRes4.ok, JSON.stringify(invRes4));
+  assert.ok(invRes4.character.feats.some((f) => f.name === 'Devise a Stratagem' && f.slot === "Granted by Investigator's Stratagem"));
+  assert.ok(invRes4.character.specials.some((s) => /cannot substitute Intelligence/i.test(s)));
+
+  // 17. Magus Dedication -> Spellstriker (Spellstrike + 1-minute recharge restriction)
+  const magL2Res = acquireCommon(ftrL2, 'Magus Dedication', 'free-archetype', 'Arcane spellbook · Skills: acrobatics');
+  assert.ok(magL2Res.ok, JSON.stringify(magL2Res));
+  const stRes4 = acquireCommon(toLevel4(magL2Res.character), 'Spellstriker', 'free-archetype');
+  assert.ok(stRes4.ok, JSON.stringify(stRes4));
+  assert.ok(stRes4.character.feats.some((f) => f.name === 'Spellstrike' && f.slot === 'Granted by Spellstriker'));
+  assert.equal(isArchetypeSpellstrikeOnly(stRes4.character), true);
+  assert.equal(isArchetypeSpellstrikeOnly({ ...stRes4.character, className: 'Magus' }), false);
+
+  // 18. Alchemist Dedication -> Advanced Alchemy (4 daily consumables, no +Int or versatile vials)
+  const alcL2Res = acquireCommon(ftrL2, 'Alchemist Dedication', 'free-archetype', 'Skills: acrobatics');
+  assert.ok(alcL2Res.ok, JSON.stringify(alcL2Res));
+  const alcL2 = alcL2Res.character;
+  assert.equal(advancedAlchemyCapacity(toLevel4(alcL2)), 0);
+  const alcRes4 = acquireCommon({ ...toLevel4(alcL2), formulaBook: ["Alchemist's Fire", 'Elixir of Life'] }, 'Advanced Alchemy', 'free-archetype');
+  assert.ok(alcRes4.ok, JSON.stringify(alcRes4));
+  assert.equal(advancedAlchemyCapacity(alcRes4.character), 4);
+  const refreshedDaily = refreshDailyResources(alcRes4.character, undefined);
+  const totalPrepared = (refreshedDaily.advancedAlchemy ?? []).reduce((s, p) => s + p.count, 0);
+  // Alchemist Dedication owns 4 versatile vials; Advanced Alchemy adds 4 daily consumables (not 4 + Int).
+  assert.equal(refreshedDaily.vials?.max, 4);
+  assert.equal(totalPrepared, 4);
 }

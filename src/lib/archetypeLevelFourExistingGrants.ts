@@ -11,6 +11,7 @@ import { ANIMAL_COMPANION_PRESETS, createAnimalCompanion } from './pf2eCompanion
 import { getClassWeaponRank } from './pf2eClassProgression';
 import { mundaneWeaponProfile } from './inventoryWeapon';
 import { rogueRacketName } from './rules/integration/sneakAttack';
+import { CHAMPION_DEVOTION_SOURCES } from './rules/progression/championDeity';
 
 type Tradition = 'arcane' | 'divine' | 'occult' | 'primal';
 
@@ -19,6 +20,7 @@ const IDS = {
   basicHedgeMage: 'feats:Ps2uQGJbRhAVu2Zx',
   pactbreakerDed: 'feats:GChkYVGsDVimNB40',
   basicPactbreaker: 'feats:aUQg6y0Q1sbpreoZ',
+  contractBlade: 'feats:7hIAI7oObcWvg0hf',
   stoneboundDed: 'feats:jp7nDEmyRUtR5KFG',
   stoneGuardian: 'feats:AGEr2Zby6Nc5g0bR',
   guerrillaDed: 'feats:EVgqBU9BsEdPlRxD',
@@ -42,6 +44,18 @@ const IDS = {
   demonHuntingCompanion: 'feats:cTTOH6yJibgvRlLX',
   soulWardenDed: 'feats:yWawboNWFoJMVl0g',
   psychopompFamiliar: 'feats:GkPbsX5RZWyI0qFj',
+  championDed: 'feats:0YjetnLVIUz9zQt5',
+  devoutMagic: 'feats:jlLWz8e7PpLFt0Ed',
+  beastmasterDed: 'feats:wdmUH6hdat7jpEWt',
+  additionalCompanion: 'feats:zBLrZE5aCkpaTK2N',
+  vampireDed: 'feats:I5hzE0XT2BsjatS3',
+  nocturnalKindred: 'feats:8bDwJieEVCjrceM7',
+  investigatorDed: 'feats:CZXhJS55rG5H6PpB',
+  investigatorsStratagem: 'feats:7XcQ8Ygz5cubGxdC',
+  magusDed: 'feats:TxKWgxor49xntDlU',
+  spellstriker: 'feats:16QBDinolgG2M66d',
+  alchemistDed: 'feats:CJMkxlxHiHZQYDCz',
+  advancedAlchemy: 'feats:NlEZ0piDxg9buXCL',
 } as const;
 
 const GRANTED_ACTION_NOTES: Readonly<Record<string, { actions: 1 | 2 | 3 | 'reaction' | 'free' | 'passive'; summary: string }>> = {
@@ -164,9 +178,56 @@ function upgradeBasicSpellcastingPool(pc: CharacterSheet, dedicationId: string):
   return { ...pc, spellcasters: pools };
 }
 
+function appendFocusSpell(
+  pc: CharacterSheet,
+  poolName: string,
+  rootId: string,
+  tradition: Tradition,
+  ability: AttributeKey,
+  spellName: string,
+  expectedSpellId: string,
+): CharacterSheet | undefined {
+  if (pc.focusSpells.some((s) => s.publishedSpellSourceId === expectedSpellId || normalizeRulesName(s.name) === normalizeRulesName(spellName))) return;
+  const entry = resolveSpellEntry(spellName, Math.ceil(pc.level / 2), tradition, pc.level, true);
+  if (!entry.isFocus || entry.publishedSpellSourceId !== expectedSpellId || entry.ruleStatus === 'custom' || isDniCompendiumSpell({ n: entry.name, sourceId: entry.publishedSpellSourceId })) return;
+  const max = pc.focusPointsMax;
+  const current = pc.focusPointsCurrent;
+  if (typeof max !== 'number' || typeof current !== 'number' || !Number.isSafeInteger(max) || max < 0 || max > 3 || !Number.isSafeInteger(current) || current < 0 || current > max) return;
+  const rank = sharedCasterRank(pc);
+  if (!rank) return;
+  const pools = syncCasterStats(pc, rank);
+  if (!pools.some((sc) => sc.archetypeDedicationSourceId === rootId && sc.castingSource === 'focus')) {
+    pools.push({
+      name: poolName,
+      castingSource: 'focus',
+      archetypeDedicationSourceId: rootId,
+      tradition,
+      castingType: 'prepared',
+      ability,
+      proficiencyRank: rank,
+      attackBonus: pc.attributes[ability] + pc.level + rank,
+      spellDC: 10 + pc.attributes[ability] + pc.level + rank,
+      slotsMax: {},
+      slotsUsed: {},
+      spells: [],
+      preparedCantrips: [],
+      preparationAccess: 'known',
+    });
+  }
+  const nextMax = Math.min(3, max + 1);
+  return {
+    ...pc,
+    spellcasters: pools,
+    focusSpells: [...pc.focusSpells, entry],
+    focusPointsMax: nextMax,
+    focusPointsCurrent: Math.min(nextMax, current + (nextMax - max)),
+  };
+}
+
 const DIRECT_IDS = new Set<string>([
   IDS.basicHedgeMage,
   IDS.basicPactbreaker,
+  IDS.contractBlade,
   IDS.stoneGuardian,
   IDS.snareExpert,
   IDS.quickFix,
@@ -175,6 +236,10 @@ const DIRECT_IDS = new Set<string>([
   IDS.norgorbersSecret,
   IDS.guerrillaWeaponry,
   IDS.fiendishArms,
+  IDS.nocturnalKindred,
+  IDS.investigatorsStratagem,
+  IDS.spellstriker,
+  IDS.advancedAlchemy,
 ]);
 
 export function reviewedExistingLevelFourDirect(feat: CompendiumFeat): boolean {
@@ -282,18 +347,93 @@ export function applyExistingLevelFourDirectGrant(before: CharacterSheet, after:
     return { ...withWeapons, feats: appendActionNote(withWeapons, feat.n, 'Invoke Infernal Flames') };
   }
 
+  if (feat.sourceId === IDS.contractBlade) {
+    if (!ownsEarlierRoot(before, after, IDS.pactbreakerDed, feat.sourceId)) return;
+    const base = WEAPON_CATALOG.find((w) => w.id === 'dagger');
+    if (!base) return;
+    const rank = getClassWeaponRank(after.className, after.level, 'simple', 'sword', after.fighterWeaponGroup, after.subclass);
+    const thief = after.className === 'Rogue' && rogueRacketName(after.subclass ?? '') === 'thief';
+    const bladeId = 'wpn-b-' + feat.sourceId;
+    const nextWeapons = [...after.weapons];
+    if (!nextWeapons.some((w) => w.id === bladeId)) {
+      nextWeapons.push(mundaneWeaponProfile(
+        {
+          ...base,
+          id: 'contract-blade',
+          sourceId: undefined,
+          name: 'Contract Blade',
+          category: 'simple',
+          group: 'sword',
+          die: 6,
+          damageType: 'slashing',
+          isRanged: false,
+          hands: 1,
+          traits: ['Finesse', 'Magical', 'Parry'],
+        },
+        bladeId,
+        after.className,
+        after.level,
+        after.attributes,
+        rank,
+        thief,
+      ));
+    }
+    return { ...after, weapons: nextWeapons };
+  }
+
+  if (feat.sourceId === IDS.nocturnalKindred) {
+    if (!ownsEarlierRoot(before, after, IDS.vampireDed, feat.sourceId) || (before.skills.nature?.profRank ?? 0) < 2) return;
+    // Heightens at 5th level and every 2 levels thereafter, up to 9th rank at level 19.
+    const rank = Math.min(9, Math.max(1, Math.floor((after.level + 1) / 2) - 1));
+    const entry = resolveSpellEntry('Animal Allies', rank, 'divine', after.level, false, true);
+    if (entry.publishedSpellSourceId !== 'spells:Aap7nGpC7neTWm78' || entry.ruleStatus === 'custom') return;
+    const withPool = appendOrUpdateInnatePool(after, 'Nocturnal Kindred (Innate)', 'divine', 'cha', [{ ...entry, innateUsesPerDay: 1 }]);
+    if (!withPool) return;
+    const note = 'Nocturnal Kindred: Diplomacy with bats, rats, and wolves (+1 circumstance to Make an Impression)';
+    return { ...withPool, specials: [...new Set([...withPool.specials, note])] };
+  }
+
+  if (feat.sourceId === IDS.investigatorsStratagem) {
+    if (!ownsEarlierRoot(before, after, IDS.investigatorDed, feat.sourceId)) return;
+    const note = "Devise a Stratagem (archetype): cannot substitute Intelligence";
+    return {
+      ...after,
+      feats: appendActionNote(after, feat.n, 'Devise a Stratagem'),
+      specials: [...new Set([...after.specials, note])],
+    };
+  }
+
+  if (feat.sourceId === IDS.spellstriker) {
+    if (!ownsEarlierRoot(before, after, IDS.magusDed, feat.sourceId)) return;
+    const note = 'Spellstrike recharge: 1 minute activity (archetype)';
+    return {
+      ...after,
+      feats: appendActionNote(after, feat.n, 'Spellstrike'),
+      specials: [...new Set([...after.specials, note])],
+    };
+  }
+
+  if (feat.sourceId === IDS.advancedAlchemy) {
+    if (!ownsEarlierRoot(before, after, IDS.alchemistDed, feat.sourceId)) return;
+    const note = 'Advanced Alchemy: 4 daily alchemical consumables';
+    return { ...after, specials: [...new Set([...after.specials, note])] };
+  }
+
   return after;
 }
 
 export function reviewedExistingLevelFourChoice(feat: CompendiumFeat): boolean {
   if (isDniCompendiumFeat(feat) || feat.l !== 4) return false;
   return (feat.sourceId === IDS.demonHuntingCompanion && feat.n === 'Demon-Hunting Companion') ||
-    (feat.sourceId === IDS.psychopompFamiliar && feat.n === 'Psychopomp Familiar');
+    (feat.sourceId === IDS.psychopompFamiliar && feat.n === 'Psychopomp Familiar') ||
+    (feat.sourceId === IDS.devoutMagic && feat.n === 'Devout Magic') ||
+    (feat.sourceId === IDS.additionalCompanion && feat.n === 'Additional Companion');
 }
 
 export function existingLevelFourChoiceOptions(pc: CharacterSheet, feat: CompendiumFeat): { options: string[]; allowNewLore: boolean } | undefined {
   if (!reviewedExistingLevelFourChoice(feat) || pc.source !== 'builder' || pc.level < 4) return;
-  if (pc.feats.some((f) => f.publishedFeatSourceId === feat.sourceId || f.name === feat.n)) return { options: [], allowNewLore: false };
+  const repeatable = feat.sourceId === IDS.additionalCompanion;
+  if (!repeatable && pc.feats.some((f) => f.publishedFeatSourceId === feat.sourceId || f.name === feat.n)) return { options: [], allowNewLore: false };
 
   if (feat.sourceId === IDS.demonHuntingCompanion) {
     if (!ownsRootRecord(pc.feats, pc.level, IDS.wylderheartDed, 2)) return { options: [], allowNewLore: false };
@@ -304,10 +444,30 @@ export function existingLevelFourChoiceOptions(pc: CharacterSheet, feat: Compend
     return { options, allowNewLore: false };
   }
 
+  if (feat.sourceId === IDS.additionalCompanion) {
+    if (!ownsRootRecord(pc.feats, pc.level, IDS.beastmasterDed, 2)) return { options: [], allowNewLore: false };
+    const animalCount = (pc.companions ?? []).filter((c) => c.kind === 'animal_companion').length;
+    if (animalCount >= 4) return { options: [], allowNewLore: false };
+    const options = ANIMAL_COMPANION_PRESETS
+      .filter((p) => (p.minLevel ?? 1) <= pc.level && !p.note?.includes('access') && !p.note?.includes('Access'))
+      .map((p) => p.subtype);
+    return { options, allowNewLore: false };
+  }
+
   if (feat.sourceId === IDS.psychopompFamiliar) {
     if (!ownsRootRecord(pc.feats, pc.level, IDS.soulWardenDed, 2)) return { options: [], allowNewLore: false };
     if (!(pc.companions ?? []).some((c) => c.kind === 'familiar')) return { options: [], allowNewLore: false };
     return { options: ['Soul Sight', 'Spirit Touch'], allowNewLore: false };
+  }
+
+  if (feat.sourceId === IDS.devoutMagic) {
+    if (!ownsRootRecord(pc.feats, pc.level, IDS.championDed, 2)) return { options: [], allowNewLore: false };
+    const options = (Object.entries(CHAMPION_DEVOTION_SOURCES) as [keyof typeof CHAMPION_DEVOTION_SOURCES, string][])
+      .filter(([name, spellId]) =>
+        !isDniCompendiumSpell({ n: name, sourceId: spellId }) &&
+        !pc.focusSpells.some((fs) => fs.publishedSpellSourceId === spellId || normalizeRulesName(fs.name) === normalizeRulesName(name)))
+      .map(([name]) => name);
+    return { options, allowNewLore: false };
   }
 
   return;
@@ -335,6 +495,19 @@ export function applyExistingLevelFourChoice(before: CharacterSheet, pc: Charact
     };
   }
 
+  if (feat.sourceId === IDS.additionalCompanion) {
+    const root = ownsRootRecord(before.feats, before.level, IDS.beastmasterDed, 2);
+    if (!root || root.slot === record.slot || root.level >= record.level) return;
+    const animalCount = (before.companions ?? []).filter((c) => c.kind === 'animal_companion').length;
+    if (animalCount >= 4) return;
+    const id = `${pc.id}:${feat.sourceId}:${record.extra}:${animalCount}`;
+    const animal = createAnimalCompanion(record.extra, pc.level, { isMature: false });
+    return {
+      ...pc,
+      companions: [...(pc.companions ?? []), { ...animal, id }],
+    };
+  }
+
   if (feat.sourceId === IDS.psychopompFamiliar) {
     const root = ownsRootRecord(before.feats, before.level, IDS.soulWardenDed, 2);
     if (!root || root.slot === record.slot || root.level >= record.level) return;
@@ -348,6 +521,14 @@ export function applyExistingLevelFourChoice(before: CharacterSheet, pc: Charact
       ...pc,
       companions: (pc.companions ?? []).map((c) => c.id === familiar.id ? { ...c, specialAbilities: updatedAbilities } : c),
     };
+  }
+
+  if (feat.sourceId === IDS.devoutMagic) {
+    const root = ownsRootRecord(before.feats, before.level, IDS.championDed, 2);
+    if (!root || root.slot === record.slot || root.level >= record.level) return;
+    const spellId = CHAMPION_DEVOTION_SOURCES[record.extra as keyof typeof CHAMPION_DEVOTION_SOURCES];
+    if (!spellId) return;
+    return appendFocusSpell(pc, 'Champion Dedication (Focus)', IDS.championDed, 'divine', 'cha', record.extra, spellId);
   }
 
   return;

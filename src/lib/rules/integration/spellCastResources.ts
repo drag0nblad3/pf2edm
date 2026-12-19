@@ -13,6 +13,19 @@ import {spendScrollDose} from '../spellcasting/scrollCasting';
 import {primitiveCastChoices,requiresPrimitiveCastChoice,requiresPrimitiveSecondaryRecipient,requiresPrimitiveWeaponChoice,requiresPrimitiveCasterWeaponChoice} from '../../compendium/primitiveSpellDisplay';
 import {resolveCastVariant} from './spellCastVariants';
 
+/** Magus archetype Spellstriker (feats:16QBDinolgG2M66d) can only recharge
+ * Spellstrike via a 1-minute activity, even with conflux spells. */
+export function isArchetypeSpellstrikeOnly(actor: { className?: string; level: number; feats?: readonly { publishedFeatSourceId?: string; category?: string; slot?: string; level?: number }[] }): boolean {
+  if (actor.className?.toLowerCase() === 'magus') return false;
+  const feats = actor.feats ?? [];
+  const ded = feats.filter(f => f.publishedFeatSourceId === 'feats:TxKWgxor49xntDlU' && f.category === 'Archetype' && !!f.slot);
+  const st = feats.filter(f => f.publishedFeatSourceId === 'feats:16QBDinolgG2M66d' && f.category === 'Archetype' && !!f.slot);
+  if (ded.length !== 1 || st.length !== 1) return false;
+  const d = ded[0], s = st[0];
+  return Number.isSafeInteger(d.level) && Number.isSafeInteger(s.level) &&
+    d.level! >= 2 && s.level! >= 4 && d.level! < s.level! && s.level! <= actor.level && d.slot !== s.slot;
+}
+
 export interface CastSelection {actorId:string;optionKey:string;rank:number;programChoice?:string}
 type Actor=CasterLike&{id:string};
 type Resources=Pick<CasterLike,'spellcasters'|'focusPointsCurrent'|'daily'|'hexCastThisTurn'|'consumables'|'heldItemHands'|'freeHands'|'unpackedItemIds'>&{spellstrikeSpent?:boolean};
@@ -65,7 +78,7 @@ export function planCastResources(actor:Actor,selection:CastSelection):CastResou
    }
    // Casting a conflux spell recharges Spellstrike (actions:QDW9H8XLIjuW2fE4).
    if(actor.daily?.restrictedFocus&&option.kind==='focus'&&!restrictedFocusExcluded(actor.daily,spell)){const daily={...(resources.daily??actor.daily)};delete daily.restrictedFocus;resources.daily=daily;}
-   if(MAGUS_CONFLUX_SPELLS.has(spell.name.toLowerCase()))resources.spellstrikeSpent=false;
+   if(MAGUS_CONFLUX_SPELLS.has(spell.name.toLowerCase())&&!isArchetypeSpellstrikeOnly(actor))resources.spellstrikeSpent=false;
    if(actor.className?.toLowerCase()==='psychic'&&!option.psiAmp)resources.daily={...actor.daily,psychicNonClassFocusSpent:true};
  }else if(option.kind==='innate'&&spell.innateUsesPerDay!==undefined){
    const used=actor.daily?.innateUsed?.[option.key]??0,limit=spell.innateUsesPerDay;
