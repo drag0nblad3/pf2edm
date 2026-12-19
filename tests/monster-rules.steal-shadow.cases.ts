@@ -59,6 +59,10 @@ import {decideEnemyAction} from '../src/lib/combatEngine';
 console.log('Shadow native preceding Strike receipt, AI and follow-up debit passed.');
 
 
+import {encounterOutcome} from '../src/lib/rules/combat/encounterOutcome';
+import {settleEncounter} from '../src/lib/rules/integration/encounterSettlement';
+import {settledEncounterVitality} from '../src/lib/rules/integration/sessionVitality';
+import {earlyOrdinaryAbilityIssues} from '../src/lib/rules/integration/earlyEnemyAbilityGreenlight';
 import {reconcileLinkedCombatants,projectLinkedCombatantEncounter} from '../src/lib/rules/integration/linkedCombatants';
 import {decodeEncounterCheckpoint,type EncounterCheckpoint} from '../src/lib/rules/integration/encounterCheckpoint';
 import {expectedMonsterSaveRoots} from '../src/lib/rules/imports/monsterSaveModifiers';
@@ -103,6 +107,24 @@ import {ownedMonsterFlySpeed} from '../src/lib/rules/integration/publishedMonste
  assert.equal(autonomous.name,'Shadow');assert.equal(getConditionValue(autonomous,'Clumsy'),0);
  assert.equal(autonomous.abilities?.some(a=>a.name==='Steal Shadow'),true);
  assert.equal(decode({...restored,snapshot:{...restored.snapshot,state:released}}).snapshot.state.find(a=>a.id===spawn.id)?.name,'Shadow');
+ // Real Session 2 encounter cannot settle a victory while an independent
+ // hostile spawn remains. The party's source-owned timer survives thereafter.
+ assert.ok(!enc.objectives?.some(o=>o.endsCombatOnComplete));
+ const creatorDefeated=result.snapshot.state.map(a=>a.id===attacker.id?{...a,defeated:true,currentHp:0}:a);
+ assert.equal(encounterOutcome(creatorDefeated,enc,[]),'active');
+ const settlementContext={party:[],initialRestrictedAuthority:new Map(),encounter:enc,completedObjectiveIds:[],battleOutcome:'victory' as const,round:2,consumablesUsedByPc:{},adjudicationNotes:[]};
+ assert.deepEqual(settleEncounter({...settlementContext,combatants:creatorDefeated}),{ok:false,reason:'Living linked enemy prevents elimination victory'});
+ const allDefeated=creatorDefeated.map(a=>a.id===spawn.id?{...a,defeated:true,currentHp:0}:a);
+ assert.equal(encounterOutcome(allDefeated,enc,[]),'victory');
+ assert.equal(settleEncounter({...settlementContext,combatants:allDefeated}).ok,true);
+ const victimConditions=settledEncounterVitality(allDefeated.find(a=>a.id===victim.id)!).conditions;
+ assert.equal(advanceElapsedConditions(victimConditions,3660)[0].value,2);
+ assert.equal(encounterOutcome(creatorDefeated.map(a=>a.id===victim.id?{...a,defeated:true,currentHp:0}:a),enc,[]),'defeat');
+ const ability=source.abilities!.find(a=>a.name==='Shadow Spawn')!;
+ assert.deepEqual(earlyOrdinaryAbilityIssues(source,ability,actual.encounter),[]);
+ const escape={...enc,objectives:[{id:'escape',kind:'survive_rounds' as const,title:'Escape',description:'Escape',completionText:'Released',endsCombatOnComplete:true}]};
+ assert.equal(encounterOutcome(creatorDefeated,escape,['escape']),'victory');
+ assert.ok(earlyOrdinaryAbilityIssues(source,ability,escape)?.some(i=>i.includes('cross-encounter')));
  const boundary=settleTurnBoundary(result.snapshot.state,victim.id,1,new Set([victim.id]),{encounterStartSeconds:60,encounterId:enc.id});
  assert.equal(boundary.state[boundary.nextIdx].id,spawn.id);
  assert.equal(boundary.state[boundary.nextIdx].actionsRemaining,3);
