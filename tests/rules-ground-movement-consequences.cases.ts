@@ -414,3 +414,26 @@ import {planTemporaryTerrainDamage as planTimedTerrainDamage} from '../src/lib/r
   assert.equal(forced.state[0].currentHp,expected==='success'?38:36);
  }
 }
+
+
+// Feather Step uses the same reachability and paid native Step as Sure-Step,
+// but neither makes ordinary Stride cheaper nor grants greater-difficult Step.
+{
+ const owner:Combatant={...mover,level:1,currentHp:20,maxHp:20,tempHp:0,actionsRemaining:3,attacksThisTurn:0,defeated:false,weapons:[],saves:{fortitude:0,reflex:0,will:0},x:0,y:0,zFt:0,size:'Medium',speedFt:25,conditions:[],feats:[{
+  id:'feather-step',name:'Feather Step',category:'General',level:1,summary:'',ruleStatus:'resolved',publishedFeatSourceId:'feats:c9fHUSI5lRdXu1Ic'
+ }]};
+ const encounter={...geometry.encounter,gridWidth:8,gridHeight:8};
+ const tiles=new Map([['1,0',{x:1,y:0,terrain:'difficult' as const}]]);
+ const g={encounter,tileMap:tiles,movementConsequences:{encounterLevel:1,hazardsDisabled:false,turnOwnerId:owner.id}};
+ assert.equal(computeReachableCells(owner,encounter,tiles,[owner],'step').get('1,0')?.cost,5);
+ assert.equal(computeReachableCells(owner,encounter,tiles,[owner],'stride').get('1,0')?.cost,10);
+ const moved=dispatchCombatAction(initialCombatantSnapshot([owner]),moveRequest('feather-step:move',owner.id,'step',1,0),0,g,{next:()=>{throw Error('Feather Step rolled');}});
+ assert.equal(moved.route.route,'resolver');
+ assert.equal(moved.snapshot.state[0].x,1);
+ assert.equal(moved.snapshot.state[0].actionsRemaining,owner.actionsRemaining-1);
+ const unowned={...owner,feats:[]};
+ assert.ok(!computeReachableCells(unowned,encounter,tiles,[unowned],'step').has('1,0'));
+ const conflicting={...owner,feats:owner.feats!.map(f=>({...f,publishedFeatSourceId:'feats:wrong'}))};
+ assert.ok(!computeReachableCells(conflicting,encounter,tiles,[conflicting],'step').has('1,0'));
+ assert.ok(!computeReachableCells(owner,encounter,new Map([['1,0',{x:1,y:0,terrain:'greater_difficult' as const}]]),[owner],'step').has('1,0'));
+}
