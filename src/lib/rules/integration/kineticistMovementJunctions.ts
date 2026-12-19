@@ -8,12 +8,13 @@ import {heritageForcedMovementDistance} from '../../ancestryHeritageRules';
 import {occupiedSquareKeys,getTileElevationFt,getPf2eDistanceFt} from '../combat/gridGeometry';
 import {reactiveStrikeCandidates} from './legacyReactiveStrike';
 import {checkCreatureLine} from '../combat/visibility';
+import {hasMovementTerrain} from './temporaryBattlefieldTerrain';
 export type JunctionDestination={x:number;y:number};
 export type MovementJunctionChoice={kind:'air';timing:'before'|'after';mode:'step'|'stride';destination:JunctionDestination}|{kind:'water';destination:JunctionDestination};
 const key=(p:JunctionDestination)=>p.x+','+p.y;
 const valid=(p:JunctionDestination)=>!!p&&Number.isSafeInteger(p.x)&&Number.isSafeInteger(p.y);
 const simple=(a:Combatant,state:readonly Combatant[],g:StrikeGeometry)=>!a.defeated&&!a.mergedFamiliar&&!a.mountedOnId&&!a.mountedRiderId&&a.zFt===getTileElevationFt(a.x,a.y,g.tileMap)&&
- !g.regeneration?.grants.length&&!state.some(c=>c.temporaryTerrain?.length||c.regenerationState);
+ !g.regeneration?.grants.length&&!hasMovementTerrain(state)&&!state.some(c=>c.regenerationState);
 export function airJunctionPlan(state:readonly Combatant[],a:Combatant,choice:Extract<MovementJunctionChoice,{kind:'air'}>,g:StrikeGeometry){
  if(!valid(choice.destination)||!['before','after'].includes(choice.timing)||!['step','stride'].includes(choice.mode)||!simple(a,state,g)||
  a.conditions.some(c=>['Hidden','Undetected','Flying','Climbing','Grabbed','Restrained','Immobilized'].includes(c.name))||state.some(c=>c.conditions.some(k=>k.sourceId===a.id&&['Grabbed','Restrained'].includes(k.name))))return;

@@ -49,6 +49,13 @@ const nonnegative=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInt
 const validDC=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&&v>0;
 type ClockProvider=(state:readonly Combatant[],originId:string,recipientId:string,source:RuleSource)=>DurationBindingContext['clock']|undefined;
 const turnTemplate=(v:unknown):v is DurationTemplate=>isRecord(v)&&['origin-start-or-elapsed','actor-boundary','next-turn-boundary'].includes(String(v.kind))&&!durationTemplateIssue(v);
+/** A condition whose recovery DC is the origin's class DC ("recoveryDC":"class-dc",
+ * e.g. a feat action's Sickened) reads that DC from the acting creature. */
+function withOriginClassDC(v:unknown,state:readonly Combatant[],originId:string):unknown{
+ if(!isRecord(v)||v.recoveryDC!=='class-dc')return v;
+ const dc=state.find(a=>a.id===originId)?.classDC;
+ return validDC(dc)?{...v,recoveryDC:dc}:undefined;
+}
 function policy(v:unknown){
  if(!isRecord(v)||!exact(v,['recipient','conditionId','name','value',...(Object.hasOwn(v,'recoveryDC')?['recoveryDC']:[]),...(Object.hasOwn(v,'counteractTarget')?['counteractTarget']:[]),...(Object.hasOwn(v,'duration')?['duration']:[]),...(Object.hasOwn(v,'lifetime')?['lifetime']:[]),...(Object.hasOwn(v,'carryHpLoss')?['carryHpLoss']:[]),...(Object.hasOwn(v,'hostileExpiry')?['hostileExpiry']:[]),...(Object.hasOwn(v,'interactRecovery')?['interactRecovery']:[]),...(Object.hasOwn(v,'conditionValueMode')?['conditionValueMode']:[]),...(Object.hasOwn(v,'conditionSpeedPenaltyFt')?['conditionSpeedPenaltyFt']:[]),...(Object.hasOwn(v,'automaticRetch')?['automaticRetch']:[])])||
   Object.hasOwn(v,'conditionSpeedPenaltyFt')&&(v.name!=='Sickened'||v.recipient!=='recipient'||v.conditionSpeedPenaltyFt!==-10||v.value!==1&&v.value!==2||Object.hasOwn(v,'duration')||Object.hasOwn(v,'lifetime'))||
@@ -144,7 +151,7 @@ export function nativePrimitiveCondition(lookup:(actionId:string)=>ActionDefinit
   return {...data.condition,...(data.condition.name==='Fascinated'?{vsId:originId}:{}),durationRounds:duration.remaining,expiresOnId:duration.actorId,expiresAt:duration.boundary};
  }
  function invoke(state:readonly Combatant[],v:EffectInvocation,settling=false){
-  const data=policy(v.effect.data),context=v.action.context,instance=context.instance;
+  const context=v.action.context,instance=context.instance,data=policy(withOriginClassDC(v.effect.data,state,context.actorId));
   const registered=lookup(v.action.definition.id);
   if(!data||data.carryHpLoss!==!!v.effect.read||data.carryHpLoss&&v.effect.read?.output!=='hp-lost'||!instance||instance.mode!=='ordinary'||!registered||!equalJson(json(registered),json(v.action.definition))||
    data.recipient==='recipient'&&(v.effect.scope!=='target'||!v.targetId||!context.targetIds.includes(v.targetId))||data.recipient==='origin'&&(v.effect.scope==='target'||v.targetId!==undefined))throw Error('Invalid condition invocation');
@@ -212,7 +219,7 @@ export function nativePrimitiveCondition(lookup:(actionId:string)=>ActionDefinit
   const d=change.data;
   if(change.type!==type||!exact(d,['actionId','effectId','transactionId','originId','applied',...(isRecord(d)&&Object.hasOwn(d,'priorHpLost')?['priorHpLost','hpLost','totalHpLost']:[])])||
    ![d.actionId,d.effectId,d.transactionId,d.originId].every(isNonemptyString)||typeof d.applied!=='boolean')throw Error('Invalid native condition change');
-  const action=lookup(d.actionId as string),effect=action?.effects.find(e=>e.id===d.effectId&&e.type===type),data=policy(effect?.data);
+  const action=lookup(d.actionId as string),effect=action?.effects.find(e=>e.id===d.effectId&&e.type===type),data=policy(withOriginClassDC(effect?.data,state,String(d.originId)));
   const applicationId=JSON.stringify(effect?.scope==='target'?[d.transactionId,d.effectId,change.entityId]:[d.transactionId,d.effectId]);
   if(!action||!effect||!data||!equalJson(json(action.source),json(change.source))||change.id!==applicationId+':condition'||
    data.recipient==='origin'&&d.originId!==change.entityId)throw Error('Unbound condition change identity');

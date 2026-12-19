@@ -1,4 +1,4 @@
-import {waryDisarmamentModifiers} from './hazardDefenseFeats';
+import {waryDisarmamentModifiers,premonitionOfAvoidance} from './hazardDefenseFeats';
 import type {NumericModifier} from '../resolution/modifiers';
 import archive from '../../../data/compendium/source-databases/hazards-001.json';
 import type {Combatant,ConditionInstance,DegreeOfSuccess,SaveKey,SceneHazardPlacement} from '../../../types/pf2e';
@@ -31,9 +31,13 @@ export interface SaveEffectRow{multiplier:0|0.5|1|2;persistent?:{formula:string;
 export interface HazardSaveEffect{
  sourceId:string;spellSourceId?:string;save:SaveKey;dc:number;formula:string;damageType:string;traits:readonly string[];magical:boolean;extraPackets?:readonly {formula:string;type:string}[];rows:Readonly<Record<DegreeOfSuccess,SaveEffectRow>>;
 }
+export type HazardSaveReaction='premonition-of-avoidance';
 export interface HazardArea{
  recipients:readonly {actorId:string;coverBonus:0|2|4}[];
  allRecipientsAndResponsesAuthorized:true;
+ /** Asks the recipient's player, just before their save, whether to spend a
+  * hazard-save reaction. Absent: the reaction is never used. */
+ chooseReaction?:(actorId:string,reaction:HazardSaveReaction)=>boolean;
  /** Authoritative game clock for elapsed grants and active save defenses. */
  nowSeconds?:number;
 }
@@ -65,7 +69,7 @@ export function resolveHazardSaveEffect(review:HazardSaveEffect,state:readonly C
  const rolled=[{formula:d.formula,type:d.damageType},...(d.extraPackets??[])].map(p=>({type:p.type,amount:area.recipients.length?rollReviewedFormula(p.formula,roll):0}));
  const base=rolled.reduce((sum,p)=>sum+p.amount,0);
  let actors=structuredClone([...state]);
- const outcomes:{actorId:string;degree:DegreeOfSuccess|'immune';amount:number;hpLost:number}[]=[];
+ const outcomes:{actorId:string;degree:DegreeOfSuccess|'immune';amount:number;hpLost:number;reaction?:'premonition-of-avoidance'}[]=[];
  for(const row of area.recipients){
   const target=actors.find(a=>a.id===row.actorId)!;
   if(spellEffectImmunity(target,{id:d.spellSourceId??d.sourceId,publishedSpellSourceId:d.spellSourceId,traits:[...d.traits],isSpellAttack:false}).length){outcomes.push({actorId:target.id,degree:'immune',amount:0,hpLost:0});continue;}
@@ -73,6 +77,10 @@ export function resolveHazardSaveEffect(review:HazardSaveEffect,state:readonly C
   // Wary Disarmament: only the actual failed disabler, on this immediate
   // hazard response. Ordinary entry and later routine effects omit the ID.
   modifiers.push(...waryDisarmamentModifiers(target,failedDisableActorId));
+  // Premonition of Avoidance spends the reaction before the die is rolled.
+  const offered=premonitionOfAvoidance(target);
+  const premonition=offered&&area.chooseReaction?.(target.id,'premonition-of-avoidance')===true?offered:undefined;
+  if(premonition){modifiers.push(premonition);target.reactionAvailable=false;}
   const check=resolveRolledEffectSave(target,d.save,checkedDie(roll,20),d.dc,[...new Set([...d.traits,...(originTraits?.includes('trap')?['trap']:[])])],modifiers,originTraits,{damaging,magical:d.magical,movement,effectClock:{nowSeconds:area.nowSeconds}});
   const rule=d.rows[check.degree],packets=avoidsSaveDamage(target,d.save,check.degree)?[]:rolled.map(p=>({...p,amount:scaleDamage(p.amount,rule.multiplier)})).filter(p=>p.amount>0);
   const conditions:ConditionInstance[]=rule.persistent?[{name:'Persistent Damage',damageFormula:rule.persistent.formula,damageType:rule.persistent.type}]:[];
@@ -91,7 +99,7 @@ export function resolveHazardSaveEffect(review:HazardSaveEffect,state:readonly C
     fallbackDamageType:d.damageType,criticalDamage:check.degree==='criticalFailure',magical:d.magical,spell:!!d.spellSourceId,
     damageSource:{magical:d.magical,ghostTouch:false,directEffectTraits:d.traits}},roll);
   actors=result.state;
-  outcomes.push({actorId:target.id,degree:check.degree,amount:result.damage,hpLost:Math.max(0,target.currentHp-actors.find(a=>a.id===target.id)!.currentHp)});
+  outcomes.push({actorId:target.id,degree:check.degree,amount:result.damage,hpLost:Math.max(0,target.currentHp-actors.find(a=>a.id===target.id)!.currentHp),...(premonition?{reaction:'premonition-of-avoidance' as const}:{})});
  }
  return {state:actors,base,outcomes};
 }

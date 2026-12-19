@@ -35,6 +35,7 @@ import { getEffectiveAttackBonus, getEffectiveAC } from '../combat/statistics';
 import { combatActionRestrictions } from './combatConditionProjection';
 import { planCombatActionDebit, applyCombatActionDebit } from './combatActionDebit';
 import { applyCombatHealing } from './combatHealing';
+import { settleSoothingVials } from './soothingVials';
 import {getClassWeaponRank} from '../../pf2eClassProgression';
 import { availableHands } from '../../playerRules';
 import {attachQuickHealingDose,quickHealingDoseLink,removeExpiredQuickHealingLinks,heldConsumableLink,releaseHeldConsumable} from '../../combatCarriedItems';
@@ -82,7 +83,26 @@ export function quickAlchemyProblem(a: Combatant | undefined, turnOwnerId: strin
   return undefined;
 }
 
-export type QuickAlchemyChoice = { mode: 'quick-vial'; damageType?: string } | { mode: 'consumable'; formula: string } | {mode:'tincture';formula:string;mutagenSkill?:string;energy?:string};
+export type QuickAlchemyChoice = { mode: 'quick-vial'; damageType?: string; additive?: string } | { mode: 'consumable'; formula: string; additive?: string } | {mode:'tincture';formula:string;mutagenSkill?:string;energy?:string};
+
+/** Additive feats (Player Core 2 additive trait): one additive, mixed in as
+ * Quick Alchemy creates the item, only into the listed item category. */
+export const SMOKE_BOMB_ADDITIVE='feats:ODnXQHvFoK7tIVpu';
+export const PERNICIOUS_POISON_ADDITIVE='feats:cZED3aBrjCgO0dPC';
+type AdditiveKind='bomb'|'poison';
+const ADDITIVES:readonly {sourceId:string;feat:string;category:AdditiveKind}[]=[{sourceId:SMOKE_BOMB_ADDITIVE,feat:'Smoke Bomb',category:'bomb'},{sourceId:PERNICIOUS_POISON_ADDITIVE,feat:'Pernicious Poison',category:'poison'}];
+/** The additive slot an alchemical item offers: bombs, or poisons. */
+export function additiveKind(item:Pick<ConsumableItem,'category'|'traits'>|undefined):AdditiveKind|undefined{
+  return item?.category==='bomb'?'bomb':item?.traits?.includes('poison')?'poison':undefined;
+}
+/** Additives this alchemist can mix into a Quick Alchemy item of this kind. */
+export function availableAdditives(a:Pick<Combatant,'feats'>,category:string|undefined){
+  return ADDITIVES.filter(x=>x.category===category&&hasFeat(a,x.feat)).map(x=>({sourceId:x.sourceId,name:x.feat}));
+}
+function withAdditive(a:Combatant,item:ConsumableItem,additive:string|undefined):ConsumableItem|undefined{
+  if(additive===undefined)return item;
+  return availableAdditives(a,additiveKind(item)).some(x=>x.sourceId===additive)&&item.traits?.includes('alchemical')?{...item,additive}:undefined;
+}
 
 /** The item Quick Alchemy would make, or why it can't. */
 export function quickAlchemyItem(a: Combatant, choice: QuickAlchemyChoice, round: number, stableId?:string): { item: ConsumableItem; spendsVial: boolean } | { reason: string } {
@@ -91,7 +111,9 @@ export function quickAlchemyItem(a: Combatant, choice: QuickAlchemyChoice, round
   if(tincture?!hasAlchemicalSciences(a):!hasQuickAlchemy(a))return {reason:'Alchemy action unavailable'};
   if (choice.mode === 'quick-vial') {
     const vial = versatileVialItem(a.level, field, choice.damageType, true);
-    return { item: { ...vial, id: stableId??newId('quick-vial'), quantity: 1, usedThisSession: 0, quickAlchemyExpiry: 'end-turn', quickAlchemyRound: round }, spendsVial: false };
+    const item=withAdditive(a,{ ...vial, id: stableId??newId('quick-vial'), quantity: 1, usedThisSession: 0, quickAlchemyExpiry: 'end-turn', quickAlchemyRound: round },choice.additive);
+    if(!item)return {reason:'That additive cannot go into this item'};
+    return { item, spendsVial: false };
   }
   const book = (a.formulaBook ?? []).map(f => norm(formulaFamily(f)));
   if (!book.includes(norm(formulaFamily(choice.formula)))) return { reason: `${choice.formula} isn't in your formula book` };
@@ -105,7 +127,9 @@ export function quickAlchemyItem(a: Combatant, choice: QuickAlchemyChoice, round
     if(!bound)return {reason:'Choose a valid creation skill or energy type for this formula'};
     return {item:bound,spendsVial:true};
   }
-  return {item,spendsVial:true};
+  const mixed=withAdditive(a,item,choice.additive);
+  if(!mixed)return {reason:'That additive cannot go into this item'};
+  return {item:mixed,spendsVial:true};
 }
 
 function addItem(state: Combatant[], actorId: string, item: ConsumableItem, spendsVial: boolean): Combatant[] {
@@ -305,7 +329,7 @@ export function planQuickBomber(state: Combatant[], actorId: string, turnOwnerId
 
 /** Heal with a versatile vial: drink it (target = you) or Interact to throw it at a
  * willing creature within 20 feet. Heals the vial's damage dice; living creatures only. */
-export function planVialHeal(state: Combatant[], actorId: string, turnOwnerId: string, targetId: string, itemId: string, random: RandomSource): AlchemyResult<{ restored: number }> {
+export function planVialHeal(state: Combatant[], actorId: string, turnOwnerId: string, targetId: string, itemId: string, random: RandomSource, soothingEffect?: string): AlchemyResult<{ restored: number }> {
   const a = state.find(c => c.id === actorId), t = state.find(c => c.id === targetId);
   if (!a || a.id !== turnOwnerId || cannotAct(a)) return { ok: false, reason: 'Not your turn' };
   if (combatResearchField(a) !== 'Chirurgeon') return { ok: false, reason: 'Only chirurgeon field vials heal' };
@@ -319,7 +343,9 @@ export function planVialHeal(state: Combatant[], actorId: string, turnOwnerId: s
   const amount = rollFormula(`${dice}d6`, dieRollerFromRandom(random)).total;
   const spent = applyCombatActionDebit(state, debit).map(c => c.id !== actorId ? c : { ...c, consumables: c.consumables?.map(i => i.id === itemId ? { ...i, usedThisSession: i.usedThisSession + 1 } : i) });
   const healed = applyCombatHealing(spent, targetId, amount);
-  return { ok: true, state: healed.state, restored: healed.restored, detail: `${t.name} regains ${healed.restored} HP from a healing vial.` };
+  // Soothing Vials: the healed creature's chosen mental effect gets a new Will save.
+  const soothed = settleSoothingVials(healed.state, actorId, targetId, soothingEffect, healed.restored, dieRollerFromRandom(random));
+  return { ok: true, state: soothed.state, restored: healed.restored, detail: `${t.name} regains ${healed.restored} HP from a healing vial.${soothed.detail ? ' ' + soothed.detail : ''}` };
 }
 
 // ---------------------------------------------------------------- Improvise Admixture

@@ -59,7 +59,9 @@ export function movementTraversalStep(actor:Combatant,from:Point,to:Point,tileMa
  const {mode,flying,blind,rugged}=profile;
  // Permission to Step into difficult ground does not lift blindness, elevation,
  // occupancy, water traversal or action restrictions.
- const difficultStep=mode==='step'&&!blind&&timedConsumableStepIntoDifficult(actor.conditions)&&!tiles.some(t=>t?.terrain==='water');
+ // An 'Unimpeded' movement is unaffected by difficult and greater difficult terrain.
+ const unimpeded=!blind&&hasCondition(actor,'Unimpeded')&&!tiles.some(t=>t?.terrain==='water');
+ const difficultStep=unimpeded||mode==='step'&&!blind&&timedConsumableStepIntoDifficult(actor.conditions)&&!tiles.some(t=>t?.terrain==='water');
  const featherStep=mode==='step'&&!blind&&ownsFeatherStep(actor)&&!tiles.some(t=>t?.terrain==='water'||t?.terrain==='greater_difficult');
  const paidDifficultStep=mode==='step'&&!blind&&smokeThroughBamboo(actor)&&!tiles.some(t=>t?.terrain==='water');
  const wades=!!ownedArchetypeGrant(actor,'viking')&&['stride','step','sneak','tumble','crawl'].includes(mode);
@@ -76,7 +78,7 @@ export function movementTraversalStep(actor:Combatant,from:Point,to:Point,tileMa
      if(mode==='step'&&!difficultStep&&!paidDifficultStep)return;
      if(!difficultStep)cost+=10;
    }else if(earthDifficult||entered.some(k=>profile.temporaryDifficult?.has(k))||tiles.some(t=>(t?.terrain==='difficult'&&!ignoresRangerTerrain(actor,t)&&!ignoresAncestryTerrain(actor,t)&&!ignoresMonsterTerrain(actor,t)&&!ignoresClassFeatTerrain(actor,t))||t?.terrain==='water'&&mode!=='swim'&&!profile.waterSprintSurface&&!(wades&&t.shallowWater===true)&&!ignoresClassFeatTerrain(actor,t))||blind){
-     if(rugged&&!ruggedUsed&&!earthDifficult&&!entered.some(k=>profile.temporaryDifficult?.has(k))&&tiles.length===1&&tiles[0]?.terrain==='difficult'&&up===0&&down===0)ruggedUsed=true;
+     if(rugged&&!ruggedUsed&&!unimpeded&&!earthDifficult&&!entered.some(k=>profile.temporaryDifficult?.has(k))&&tiles.length===1&&tiles[0]?.terrain==='difficult'&&up===0&&down===0)ruggedUsed=true;
      else if(mode==='step'&&!difficultStep&&!paidDifficultStep&&!featherStep)return;
      else if(!difficultStep&&!featherStep)cost+=5;
    }else if(enemyAtNext&&mode==='tumble')cost+=5;

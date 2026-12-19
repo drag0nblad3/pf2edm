@@ -31,6 +31,7 @@ import './rules-native-authored-feat-damage.cases';
 import './rules-atomic-strike.published-monster-save.cases';
 import './rules-atomic-strike.save-fortune-window.cases';
 import './rules-atomic-strike.published-spell-fortune.cases';
+import './rules-atomic-strike.swashbuckler-reactions.cases';
 import './rules-atomic-strike.hp-cost.cases';
 import './rules-atomic-strike.native-ancestry-save.cases';
 import './rules-atomic-strike.weapon-capability.cases';
@@ -105,3 +106,4 @@ import './rules-atomic-strike.kobold-scamper.cases';
 import './rules-atomic-strike.inevitable-return.cases';
 
 import './rules-retaliation-potions.cases';
+import './rules-atomic-strike.class-feats-l4.cases';

@@ -21,9 +21,10 @@ assert.equal(restrictedSpellSelectionOptions({...wizard,subclassName:'School of 
 assert.equal(restrictedSpellSelectionOptions({...wizard,level:6}).length,0);
 assert.equal(restrictedSpellSelectionOptions(createRecommendedDraft('Fighter',1)).length,0);
 const font=restrictedSpellSelectionOptions(cleric);
-assert.equal(font.length,4);
-assert.equal(new Set(font.map(o=>o.key)).size,4);
-assert.deepEqual(font.map(o=>o.label).sort(),['Asmodeus — Harm','Nethys — Harm','Nethys — Heal','Sarenrae — Heal']);
+assert.equal(font.length,29,'23 pinned deities, 6 with both fonts');
+assert.equal(new Set(font.map(o=>o.key)).size,29);
+for(const label of ['Asmodeus — Harm','Nethys — Harm','Nethys — Heal','Sarenrae — Heal','Iomedae — Heal','Pharasma — Heal','Urgathoa — Harm'])assert.ok(font.some(o=>o.label===label),label);
+assert.equal(font.some(o=>o.label==='Iomedae — Harm'),false,'only the deity font');
 const blank=renderToStaticMarkup(<RestrictedSpellSelectionPanel draft={wizard} onChange={()=>{}}/>);
 assert.match(blank,/No reviewed selection/);
 assert.match(blank,/value="" selected=""/);
@@ -56,6 +57,39 @@ assert.equal(chosenDomain.character.focusPointsCurrent,1);
 assert.equal(createRestrictedSpellRosterMember(campaign,{...cleric,selectedFeats:[],clericDomain:domain},sarenrae,a=>a).ok,false);
 assert.equal(createRestrictedSpellRosterMember(campaign,{...cloistered,clericDomain:{...domain,domain:'magic'}},sarenrae,a=>a).ok,false);
 assert.equal(createRestrictedSpellRosterMember(campaign,{...cloistered,clericDomain:{...domain,deityId:'forged'}},sarenrae,a=>a).ok,false);
+
+// A newly supported deity: Iomedae (domains, deity spells, skill, weapon, Holy).
+{
+ const {clericDeitySpells,clericDeityBenefits}=await import('../src/lib/rules/integration/clericDomains');
+ const iomedae=restrictedSpellSelectionOptions(cloistered).find(o=>o.label==='Iomedae — Heal')!.selection;
+ if(iomedae.kind!=='font')throw Error('Expected Font');
+ assert.deepEqual(clericDomainOptions(iomedae.deityId).map(o=>o.domain),['confidence','might','truth','zeal']);
+ assert.deepEqual(clericDeitySpells(iomedae.deityId).map(s=>s.name),['Sure Strike','Enlarge']);
+ assert.deepEqual(clericDeityBenefits(iomedae.deityId),{name:'Iomedae',skill:'intimidation',skills:['intimidation'],weaponId:'longsword',sanctification:['Holy'],required:true});
+ const made=createRestrictedSpellRosterMember(campaign,{...cloistered,clericDomain:{deityId:iomedae.deityId,domain:'might'}},iomedae,a=>a);
+ assert.ok(made.ok,JSON.stringify(made));
+ if(made.ok){
+  assert.equal(made.character.focusSpells[0].name,'Athletic Rush');
+  assert.equal(made.character.sanctification,'Holy');
+  assert.equal(made.character.skills.intimidation.profRank>=2,true);
+  assert.ok(made.character.spellcasters[0].spells.some(s=>s.name==='Sure Strike'));
+ }
+ // Shelyn: choose Crafting or Performance; Zon-Kuthon: favored spiked chain.
+ const shelyn=restrictedSpellSelectionOptions(cloistered).find(o=>o.label==='Shelyn — Heal')!.selection;
+ if(shelyn.kind!=='font')throw Error('Expected Font');
+ assert.deepEqual(clericDeityBenefits(shelyn.deityId)?.skills,['crafting','performance']);
+ const noSkill=createRestrictedSpellRosterMember(campaign,{...cloistered,clericDomain:undefined},shelyn,a=>a);
+ assert.equal(noSkill.ok,false,'a two-skill deity needs the skill choice');
+ const performer=createRestrictedSpellRosterMember(campaign,{...cloistered,clericSanctification:{deityId:shelyn.deityId,choice:'None',skill:'performance'}},shelyn,a=>a);
+ assert.ok(performer.ok&&performer.character.skills.performance.profRank>=2);
+ assert.equal(createRestrictedSpellRosterMember(campaign,{...cloistered,clericSanctification:{deityId:shelyn.deityId,choice:'None',skill:'athletics'}},shelyn,a=>a).ok,false);
+ const zon=restrictedSpellSelectionOptions(cloistered).find(o=>o.label==='Zon-Kuthon — Harm')!.selection;
+ if(zon.kind!=='font')throw Error('Expected Font');
+ assert.equal(clericDeityBenefits(zon.deityId)?.weaponId,'spiked_chain');
+ const zonCleric=createRestrictedSpellRosterMember(campaign,{...cloistered,clericSanctification:{deityId:zon.deityId,choice:'Unholy'}},zon,a=>a);
+ assert.ok(zonCleric.ok&&zonCleric.character.sanctification==='Unholy'&&zonCleric.character.specials.includes('Favored Weapon: Spiked Chain'),JSON.stringify(zonCleric.ok||zonCleric));
+ console.log('Cleric deities: all pinned Divine Mysteries deities with fonts, domains, deity spells and benefits.');
+}
 
 import {approvedClericPreparation} from '../src/lib/rules/integration/clericDomains';
 import {editPreparedSlot} from '../src/lib/rules/integration/curriculumResources';

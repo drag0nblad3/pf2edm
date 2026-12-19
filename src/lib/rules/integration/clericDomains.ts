@@ -5,23 +5,16 @@ import {resolveSpellEntry,classifyImportedFeat} from '../../pf2eCompendium';
 import {WEAPON_CATALOG} from '../../../data/characterBuilder/equipment';
 import {getClassWeaponRank} from '../../pf2eClassProgression';
 import {ALL_SKILLS} from '../../pf2eRules';
+import {CHAMPION_DEITIES} from '../progression/championDeity';
+import {DOMAIN_INITIAL_SPELLS} from '../progression/domainSpells';
 
-/** Primary domains of the three pinned, independently approved Font providers.
- * Source: deities-001.jsonl, revision 7d3884d3ef447afbb4434ec4d0802cceaa615ac7.
+/** Pinned Divine Mysteries deities (deities-001.jsonl, revision
+ * 7d3884d3ef447afbb4434ec4d0802cceaa615ac7): primary domains, font, skill,
+ * favored weapon and sanctification are shared with the champion table.
  * Alternate domains and repeated Domain Initiate selections are separate. */
-const primary:Readonly<Record<string,readonly string[]>>={
- 'deities:BNycwu3I21dTh4D9':['fire','healing','sun','truth'],
- 'deities:QRkcFciCOmFoxF1B':['confidence','fire','trickery','tyranny'],
- 'deities:9EKyWmjLUu42evxC':['destruction','knowledge','magic','protection'],
-};
-const initial:Readonly<Record<string,string>>={
- confidence:'Veil of Confidence',destruction:'Cry of Destruction',fire:'Fire Ray',
- healing:"Healer's Blessing",knowledge:'Scholarly Recollection',magic:"Magic's Vessel",
- protection:"Protector's Sacrifice",sun:'Dazzling Flash',trickery:'Sudden Shift',
- truth:'Word of Truth',tyranny:'Touch of Obedience',
-};
+const deity=(id:string)=>CHAMPION_DEITIES.find(d=>d.id===id);
 export function clericDomainOptions(deityId:string):{domain:string;spell:string}[]{
- return (primary[deityId]??[]).map(domain=>({domain,spell:initial[domain]}));
+ return (deity(deityId)?.domains??[]).filter(d=>DOMAIN_INITIAL_SPELLS[d]).map(domain=>({domain,spell:DOMAIN_INITIAL_SPELLS[domain].name}));
 }
 export function hasNativeDomainInitiate(sheet:CharacterSheet):boolean{
  return sheet.source==='builder'&&sheet.className==='Cleric'&&sheet.feats.some(f=>
@@ -46,9 +39,27 @@ export function bindNativeClericDomain(sheet:CharacterSheet,deityId:string,choic
  * A future-rank grant is listed now, but cannot be prepared or cast without
  * the ordinary slots of that rank. It does not create slots or Font uses. */
 const deitySpells:Readonly<Record<string,readonly {name:string;rank:number}[]>>={
- 'deities:BNycwu3I21dTh4D9':[{name:'Breathe Fire',rank:1}],
+ 'deities:eErEiVmBqltYXFJ6':[{name:'Sure Strike',rank:1},{name:'Enlarge',rank:2}],
  'deities:QRkcFciCOmFoxF1B':[{name:'Charm',rank:1}],
+ 'deities:AlL9GtlTldbqNoVm':[{name:'Charm',rank:1}],
+ 'deities:v67fHklTZ6LoU54q':[{name:'Fleet Step',rank:1},{name:'Stupefy',rank:2}],
+ 'deities:JgqH3BhuEuA4Zyqs':[{name:'Sleep',rank:1}],
+ 'deities:mm1j6UbHqFCI8fwB':[{name:'Sure Strike',rank:1}],
+ 'deities:swwwP7eVmlNuWTb7':[{name:'Gust of Wind',rank:1}],
+ 'deities:qqqrbq4uCrelQvgH':[{name:'Jump',rank:1}],
+ 'deities:aipkJQxP4GBsTaGq':[{name:'Spider Sting',rank:1},{name:'Animal Form',rank:2}],
  'deities:9EKyWmjLUu42evxC':[{name:'Force Barrage',rank:1},{name:'Embed Message',rank:2}],
+ 'deities:GX6PF9ifR47Xyjg9':[{name:'Illusory Disguise',rank:1},{name:'Invisibility',rank:2}],
+ 'deities:Bhxji0kxIbMKqdkw':[{name:'Breathe Fire',rank:1},{name:'Enlarge',rank:2}],
+ 'deities:BNycwu3I21dTh4D9':[{name:'Breathe Fire',rank:1}],
+ 'deities:gxwmzxUWBOhdgFSN':[{name:'Dizzying Colors',rank:1}],
+ 'deities:22n3N47sqbqbDxbp':[{name:'Goblin Pox',rank:1},{name:'False Vitality',rank:2}],
+ 'deities:ZfN7jkK6boU1FuiS':[{name:'Phantom Pain',rank:1}],
+ 'deities:HtRxo4J3elFteIqu':[{name:'Endure',rank:1},{name:'Animus Mine',rank:2}],
+ 'deities:jL1qiVOZBKXETtVD':[{name:'Penumbral Shroud',rank:1}],
+ 'deities:s9opv94lGDRKnw6W':[{name:'Sure Strike',rank:1}],
+ 'deities:r5vooG7NfvA9prJK':[{name:'Ant Haul',rank:1},{name:'Enlarge',rank:2}],
+ // Abadar (Illusory Object), Pharasma and Torag (Mindlink): DNI rank-1 grants are omitted.
 };
 export function clericDeitySpells(deityId:string):readonly {name:string;rank:number}[]{
  return deitySpells[deityId]??[];
@@ -84,13 +95,17 @@ export function approvedClericPreparation(sc:SpellcasterProfile,name:string,rank
 }
 
 type Sanctification=NonNullable<CharacterSheet['sanctification']>;
-type DeityBenefits={name:string;skill:SkillKey;weaponId:string;sanctification:readonly Sanctification[];required:boolean};
-const benefits:Readonly<Record<string,DeityBenefits>>={
- 'deities:BNycwu3I21dTh4D9':{name:'Sarenrae',skill:'medicine',weaponId:'scimitar',sanctification:['None','Holy'],required:false},
- 'deities:QRkcFciCOmFoxF1B':{name:'Asmodeus',skill:'deception',weaponId:'mace',sanctification:['Unholy'],required:true},
- 'deities:9EKyWmjLUu42evxC':{name:'Nethys',skill:'arcana',weaponId:'staff',sanctification:['None','Holy','Unholy'],required:false},
-};
-export function clericDeityBenefits(deityId:string):DeityBenefits|undefined{return benefits[deityId];}
+type DeityBenefits={name:string;skill:SkillKey;skills:readonly SkillKey[];weaponId:string;sanctification:readonly Sanctification[];required:boolean};
+/** The favored weapon must be in the catalog (Foundry slugs use hyphens,
+ * catalog ids underscores). A deity with two skills offers a choice; skill
+ * is the default shown before the choice is made. */
+function benefitsFor(id:string):DeityBenefits|undefined{
+ const d=deity(id),slug=d?.weapons[0];
+ const weaponId=slug&&[slug,slug.replace(/-/g,'_')].find(w=>WEAPON_CATALOG.some(x=>x.id===w));
+ if(!d||!d.skills.length||!weaponId)return;
+ return {name:d.name,skill:d.skills[0],skills:d.skills,weaponId,sanctification:d.sanctification,required:!d.sanctification.includes('None')};
+}
+export function clericDeityBenefits(deityId:string):DeityBenefits|undefined{return benefitsFor(deityId);}
 /** Deity (Cleric), class-features:DutW12WMFPHBoLTH; First Doctrine
  * (Warpriest), class-features:xxkszluN9icAiTO4. Only native equipped
  * catalog IDs are adjusted, never a guessed imported weapon name. */
@@ -99,12 +114,14 @@ export function bindNativeClericDeityBenefits(sheet:CharacterSheet,deityId:strin
  if(!deity||!sc||sheet.source!=='builder'||sheet.className!=='Cleric'||sheet.level<1||sheet.level>5)return;
  if(choice&&choice.deityId!==deityId)return;
  const sanctification=choice?.choice??(deity.required?deity.sanctification[0]:'None');
+ const chosenSkill=choice?.skill??(deity.skills.length===1?deity.skill:undefined);
+ if(!chosenSkill||!deity.skills.includes(chosenSkill))return;
  if(!deity.sanctification.includes(sanctification))return;
  const item=WEAPON_CATALOG.find(w=>w.id===deity.weaponId);
  if(!item)return;
- const skill=sheet.skills[deity.skill],ability=ALL_SKILLS.find(s=>s.key===deity.skill)?.ability;
+ const skill=sheet.skills[chosenSkill],ability=ALL_SKILLS.find(s=>s.key===chosenSkill)?.ability;
  if(!ability||!skill)return;
- const skills={...sheet.skills,[deity.skill]:skill.profRank>=2?skill:{profRank:2 as const,modifier:sheet.attributes[ability]+sheet.level+2}};
+ const skills={...sheet.skills,[chosenSkill]:skill.profRank>=2?skill:{profRank:2 as const,modifier:sheet.attributes[ability]+sheet.level+2}};
  const deadly=sheet.subclass==='Warpriest'&&(item.category==='simple'||item.category==='unarmed');
  const feats=[...sheet.feats];
  if(deadly&&!feats.some(f=>normalizeRulesName(f.name)==='deadly simplicity')){

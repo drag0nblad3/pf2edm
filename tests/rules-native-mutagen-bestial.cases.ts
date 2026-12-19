@@ -59,3 +59,84 @@ for(const [id,level,bonus,seconds,dice,clawDie,jawsDie] of [
  assert.equal(canApplyBestialMutagen({...owner,weapons:[{...fist,potency:undefined}]}),false);
 }
 console.log('Bestial: four source tiers, fixed claw/jaws, typed unarmed bonus, specialization, drawbacks, expiry and unverified-source rejection');
+import {geometry as turnGeometry} from './rules-atomic-strike.core-reactions-checkpoints.cases';
+import {revivifyingMutagenRequest} from '../src/lib/rules/integration/revivifyingMutagen';
+import {activeReviewedMutagens} from '../src/lib/rules/integration/reviewedMutagenLifecycle';
+{
+ const source=lookupEquipment('equipment:IQK9N2mEOyAj3iWU')!;
+ const item:ConsumableItem={id:'bestial-dose',name:source.n,equipmentSourceId:source.id,category:'elixir',quantity:1,usedThisSession:0};
+ const rank=getClassWeaponRank('Fighter',5,'unarmed','brawling',undefined),str=3;
+ const fist:WeaponAttack={id:'ordinary-unarmed',name:'Ordinary fist',group:'brawling',weaponCategory:'unarmed',attackAttribute:'str',attackBonus:str+5+rank+2,potency:2,striking:3,damageDice:4,damageDie:4,damageBonus:str+getWeaponSpecializationBonus('Fighter',5,rank),damageType:'bludgeoning',propertyRunes:[],isRanged:false,reachFt:5,reload:0,traits:['unarmed','agile','finesse']};
+ const feat={id:'feats:2rJP5TqvfazNeNmY',name:'Revivifying Mutagen',level:2,category:'Class'} as unknown as NonNullable<Combatant['feats']>[number];
+ const owner:Combatant={...hero,level:5,className:'Fighter',size:'Medium',playerAttributes:{str,dex:2,con:1,int:0,wis:0,cha:0},skills:{athletics:6,acrobatics:6,stealth:6},saves:{fortitude:5,reflex:5,will:5},currentHp:10,maxHp:60,feats:[feat],conditions:[],weapons:[fist],consumables:[item],heldWeaponHands:{},heldItemHands:{dose:1},carriedItems:[{id:'dose',name:item.name,hands:1,drawAllowed:true,consumableId:item.id}],freeHands:1};
+ const g={...defensiveGeometry.strike!,turnOwnerId:owner.id,nowSeconds:120};
+ const applied=routeNativeHealingConsumable(initialCombatantSnapshot([owner]),'bestial:revivify',owner.id,item.id,g,{next:()=>{throw Error('Uncontested mutagen rolled');}});
+ if(applied.kind!=='native'||applied.result.status!=='completed')throw Error('Mutagen activation failed '+JSON.stringify(applied).slice(0,600));
+ const mutated=applied.result.snapshot.state[0];
+ assert.equal(activeReviewedMutagens(mutated.conditions).length,1);
+ const fixture={...turnGeometry,strike:{...turnGeometry.strike!,turnOwnerId:owner.id,nowSeconds:120}};
+ const rolls=[0.99,0.0];let k=0;
+ const revived=dispatchCombatAction(initialCombatantSnapshot([mutated]),revivifyingMutagenRequest('revivify',owner.id),0,fixture,{next:()=>rolls[k++%rolls.length]});
+ assert.ok(revived.route.route==='resolver'&&revived.route.result.status==='completed',JSON.stringify(revived.route));
+ const after=revived.snapshot.state[0];
+ assert.equal(after.currentHp,10+6+1,'level 5 = 2d6 healing, rolled 6 and 1');
+ assert.equal(after.actionsRemaining,mutated.actionsRemaining-1);
+ assert.equal(activeReviewedMutagens(after.conditions).length,0,'the mutagen duration ends');
+ const again=dispatchCombatAction(initialCombatantSnapshot([after]),revivifyingMutagenRequest('revivify-2',owner.id),0,fixture,{next:()=>0.5});
+ assert.equal(again.snapshot.revision,0,'no active mutagen: refused');
+ const noFeat=dispatchCombatAction(initialCombatantSnapshot([{...mutated,feats:[]}]),revivifyingMutagenRequest('revivify-3',owner.id),0,fixture,{next:()=>0.5});
+ assert.equal(noFeat.snapshot.revision,0,'without the feat: refused');
+}
+console.log('Revivifying Mutagen: heals 1d6 per 2 levels, ends the mutagen, refused without a mutagen or the feat');
+// Regurgitate Mutagen: 1d6 acid per 2 levels, basic Reflex vs class DC, Sickened on failure, the mutagen ends.
+import {regurgitateMutagenRequest} from '../src/lib/rules/integration/revivifyingMutagen';
+import {enemy as plainEnemy} from './rules-atomic-strike.core-reactions-checkpoints.cases';
+{
+ const source=lookupEquipment('equipment:IQK9N2mEOyAj3iWU')!;
+ const item:ConsumableItem={id:'bestial-dose',name:source.n,equipmentSourceId:source.id,category:'elixir',quantity:1,usedThisSession:0};
+ const rank=getClassWeaponRank('Alchemist',6,'unarmed','brawling',undefined);
+ const regFist:WeaponAttack={id:'ordinary-unarmed',name:'Ordinary fist',group:'brawling',weaponCategory:'unarmed',attackAttribute:'str',attackBonus:2+6+rank,potency:0,striking:0,damageDice:1,damageDie:4,damageBonus:2,damageType:'bludgeoning',propertyRunes:[],isRanged:false,reachFt:5,reload:0,traits:['unarmed','agile','finesse']} as WeaponAttack;
+ const feat={id:'feats:0M7kfn0ifdwWioOQ',name:'Regurgitate Mutagen',level:4,category:'Class'} as unknown as NonNullable<Combatant['feats']>[number];
+ const owner:Combatant={...hero,level:6,className:'Alchemist',size:'Medium',classDC:30,playerAttributes:{str:2,dex:2,con:1,int:4,wis:0,cha:0},saves:{fortitude:5,reflex:5,will:5},currentHp:60,maxHp:60,feats:[feat],conditions:[],consumables:[item],weapons:[regFist],heldWeaponHands:{},heldItemHands:{dose:1},carriedItems:[{id:'dose',name:item.name,hands:1,drawAllowed:true,consumableId:item.id}],freeHands:1} as Combatant;
+ const g={...defensiveGeometry.strike!,turnOwnerId:owner.id,nowSeconds:120};
+ const applied=routeNativeHealingConsumable(initialCombatantSnapshot([owner]),'bestial:regurgitate',owner.id,item.id,g,{next:()=>{throw Error('Uncontested mutagen rolled');}});
+ if(applied.kind!=='native'||applied.result.status!=='completed')throw Error('Mutagen activation failed '+JSON.stringify(applied).slice(0,600));
+ const mutated=applied.result.snapshot.state[0];
+ const foe={...plainEnemy,id:'foe',x:3,y:0,currentHp:200,maxHp:200,saves:{fortitude:0,reflex:0,will:0},conditions:[]} as Combatant;
+ const fixture={...turnGeometry,strike:{...turnGeometry.strike!,turnOwnerId:owner.id,nowSeconds:120}};
+ // Three d6 then a d20 of 1 (critical failure: 2 + 0 vs DC 30).
+ const rolls=[0.99,0.99,0.99,0.0];let k=0;
+ const spat=dispatchCombatAction(initialCombatantSnapshot([mutated,foe]),regurgitateMutagenRequest('regurgitate',owner.id,'foe'),0,fixture,{next:()=>rolls[k++%rolls.length]});
+ assert.ok(spat.route.route==='resolver'&&spat.route.result.status==='completed',JSON.stringify(spat.route).slice(0,900));
+ const [me,target]=[spat.snapshot.state.find(c=>c.id===owner.id)!,spat.snapshot.state.find(c=>c.id==='foe')!];
+ assert.equal(activeReviewedMutagens(me.conditions).length,0,'the mutagen ends');
+ assert.equal(me.actionsRemaining,mutated.actionsRemaining-1);
+ const sick=target.conditions.find(c=>c.name==='Sickened');
+ assert.ok(target.currentHp<200,'acid damage dealt');
+ assert.ok(sick&&(sick.value===1||sick.value===2),'Sickened after a failed save '+JSON.stringify(target.conditions));
+ assert.equal(sick!.spellDC,30,'recovery DC is the class DC');
+ const far=dispatchCombatAction(initialCombatantSnapshot([mutated,{...foe,x:7}]),regurgitateMutagenRequest('regurgitate-far',owner.id,'foe'),0,fixture,{next:()=>0.5});
+ assert.equal(far.snapshot.revision,0,'beyond 30 feet: refused');
+ const plain=dispatchCombatAction(initialCombatantSnapshot([owner,foe]),regurgitateMutagenRequest('regurgitate-none',owner.id,'foe'),0,fixture,{next:()=>0.5});
+ assert.equal(plain.snapshot.revision,0,'no mutagen: refused');
+}
+console.log('Regurgitate Mutagen: class-DC basic Reflex acid, Sickened with class-DC recovery, ends the mutagen');
+{
+ // Mutagenist field benefit: the field never blocks drinking; it adds temp HP once per minute.
+ const {mutagenistTempHp,MUTAGENIST_TEMP_HP}=await import('../src/lib/rules/integration/healingConsumableAdmission');
+ const source=lookupEquipment('equipment:IQK9N2mEOyAj3iWU')!;
+ const item:ConsumableItem={id:'field-dose',name:source.n,equipmentSourceId:source.id,category:'elixir',quantity:1,usedThisSession:0};
+ const fist:WeaponAttack={id:'ordinary-unarmed',name:'Ordinary fist',group:'brawling',weaponCategory:'unarmed',attackAttribute:'str',attackBonus:7,potency:0,striking:0,damageDice:1,damageDie:4,damageBonus:1,damageType:'bludgeoning',propertyRunes:[],isRanged:false,reachFt:5,reload:0,traits:['unarmed','agile','finesse']};
+ const owner:Combatant={...hero,level:4,className:'Alchemist',playerSubclass:'Mutagenist',size:'Medium',tempHp:0,playerAttributes:{str:1,dex:2,con:1,int:4,wis:0,cha:0},skills:{athletics:6,acrobatics:6,stealth:6},saves:{fortitude:5,reflex:5,will:5},feats:[],conditions:[],weapons:[fist],consumables:[item],heldWeaponHands:{},heldItemHands:{dose:1},carriedItems:[{id:'dose',name:item.name,hands:1,drawAllowed:true,consumableId:item.id}],freeHands:1};
+ const g={...defensiveGeometry.strike!,turnOwnerId:owner.id,nowSeconds:120};
+ const result=routeNativeHealingConsumable(initialCombatantSnapshot([owner]),'mutagenist-drink',owner.id,item.id,g,{next:()=>{throw Error('Uncontested mutagen rolled');}});
+ if(result.kind!=='native'||result.result.status!=='completed')throw Error('Mutagenist drink refused: '+JSON.stringify(result));
+ const after=result.result.snapshot.state[0];
+ assert.equal(after.weapons.length,3,'the mutagen itself applies');
+ assert.equal(after.tempHp,6,'Int 4 + half level 2');
+ assert.ok(after.conditions.some(c=>c.name===MUTAGENIST_TEMP_HP&&c.expiresAtSeconds===180));
+ assert.equal(mutagenistTempHp(after,150),0,'no second grant within 1 minute');
+ assert.equal(mutagenistTempHp(after,180),6,'available again after 1 minute');
+ assert.equal(mutagenistTempHp({...owner,playerSubclass:'Bomber'},120),0,'other fields gain nothing');
+ console.log('Mutagenist: drinks mutagens normally and gains Int + half level temporary HP once per minute');
+}

@@ -114,6 +114,7 @@ export function computeSquareLightLevel(
 
   // Magical darkness zones suppress light down to dim or dark
   for (const dz of darknessZones) {
+    if (dz.concealCells) continue;
     const dist = getPf2eDistanceFt(dz.x, dz.y, x, y);
     if (dist <= dz.radiusFt) {
       level = dz.level;
@@ -241,6 +242,13 @@ export function getTargetVisibilityState(
   if(seeWisp)return {state:'concealed',flatCheckDC:concealedDC,reason:'See the Unseen reveals invisible creature as concealed'};
   if ((!revealed&&(hasCondition(target, 'Concealed')||hasCondition(target,'Fade Into Daydreams')))||rangedAttack&&elementalRageConceals(target)) {
     return { state: 'concealed', flatCheckDC: concealedDC, reason: `Target is Concealed (DC ${concealedDC} flat check)` };
+  }
+  // Concealing clouds (Smoke Bomb): a creature inside is concealed, and
+  // everything is concealed to a creature inside.
+  if(!nonvisualPrecise){
+    const inCloud=(c:Footprint)=>darknessZones.some(z=>z.concealCells&&footprintCells(c).some(p=>z.concealCells!.includes(tileKey(p.x,p.y))));
+    if(inCloud(target))return {state:'concealed',flatCheckDC:concealedDC,reason:`Target is in smoke (DC ${concealedDC} flat check)`};
+    if(inCloud(attacker))return {state:'concealed',flatCheckDC:concealedDC,reason:`Attacker is in smoke (DC ${concealedDC} flat check)`};
   }
   if (!nonvisualPrecise&&hasCondition(attacker, 'Dazzled')) {
     return { state: 'concealed', flatCheckDC: concealedDC, reason: `Attacker is Dazzled (everything is concealed; DC ${concealedDC} flat check)` };

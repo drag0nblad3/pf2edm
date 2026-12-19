@@ -6,6 +6,7 @@ import type { Combatant, CombatEncounterData, GridTile } from '../../../types/pf
 import { tileKey, getTileElevationFt, canPlaceFootprint, footprintCenter, footprintWidth, footprintStepFits, countPathDiagonals, diagonalSteps, occupiedSquareKeys, footprintsOverlap, getPf2eDistanceFt3D } from './gridGeometry';
 import { removeCondition,reconcileReachBoundConditions,conditionWithinSourceReach } from './conditionState';
 import { heritageForcedMovementDistance } from '../../ancestryHeritageRules';
+import { bladeBrakeEligible,applyBladeBrake } from '../integration/bladeBrake';
 import type { SpellForcedMovement } from '../../../types/pf2e';
 
 export function isBoardWallTile(x: number, y: number, encounter: Pick<CombatEncounterData, 'gridWidth' | 'gridHeight'>, tileMap: Map<string, GridTile>): boolean {
@@ -54,6 +55,10 @@ export interface ForcedMovementOptions {
  hazardsDisabled?:boolean;
  /** Explicit check evidence supplied by an action that applies the force. */
  forceCheck?:ForceCheck;
+ /** Internal: the target was just separated from its mount by this movement. */
+ riderDismounted?:boolean;
+ /** The target's player chose Blade Brake in the caller's reaction window. */
+ bladeBrake?:boolean;
 }
 /** Only an explicitly identified physical holding grant can be settled here.
  * Other sources of immobilization require their own movement policy. */
@@ -155,7 +160,8 @@ export function settleRadialForcedMovement(
    if(value>score){score=value;best=q;}
   }
   const freed=state.map(a=>a.id===target.id?best!:a.id===mount.id?{...mount,mountedRiderId:undefined,...(mount.side==='enemy'?{masterCombatantId:undefined}:{})}:a);
-  const result=settleRadialForcedMovement(freed,originId,targetId,movement,encounter,tiles,options);
+  // A mounted rider has no hard surface in reach for Blade Brake.
+  const result=settleRadialForcedMovement(freed,originId,targetId,movement,encounter,tiles,{...options,riderDismounted:true});
   return result.status==='moved'?{...result,startState:freed}:unchanged(result.status,result.reason);
  }
  if(!['away','toward'].includes(movement.direction)||!Number.isSafeInteger(movement.feet)||movement.feet<=0||movement.feet>60||movement.feet%5!==0)return unchanged('manual','Unsupported displacement');
@@ -166,12 +172,15 @@ export function settleRadialForcedMovement(
  if(v&&(movement.direction!=='away'||![-1,0,1].includes(v[0])||![-1,0,1].includes(v[1])||!v[0]&&!v[1]))return unchanged('manual','Unsupported displacement direction');
  const dx=v?v[0]:start.x-from.x,dy=v?v[1]:start.y-from.y,dominant=Math.max(Math.abs(dx),Math.abs(dy));
  if(!dominant)return unchanged('manual','Overlapping origin requires a direction ruling');
- const budget=heritageForcedMovementDistance(target,movement.feet),sign=movement.direction==='away'?1:-1;
  let current=target,cost=0,diagonals=0;
  const path:ForcedMovementPoint[]=[];
  const ground=getTileElevationFt(target.x,target.y,tiles);
  if(Math.abs(target.zFt-ground)>0.001||occupiedSquareKeys(target).some(k=>(tiles.get(k)?.elevationFt??0)!==ground))
   return unchanged('manual','Resolve elevation or unsupported footprint');
+ // Blade Brake: the fighter anchors before the movement is measured.
+ const brake=options.bladeBrake&&!options.riderDismounted&&bladeBrakeEligible(state,origin,target,tiles)?applyBladeBrake(state,target.id,movement.feet):undefined;
+ if(brake&&!brake.feet)return {state:brake.state,status:'blocked',distanceFt:0,reason:'Blade Brake'};
+ const budget=Math.min(heritageForcedMovementDistance(target,movement.feet),brake?.feet??Infinity),sign=movement.direction==='away'?1:-1;
  for(let step=1;step<=Math.ceil(budget/5);step++){
   const x=target.x+sign*Math.sign(dx)*Math.round(Math.abs(dx)*step/dominant);
   const y=target.y+sign*Math.sign(dy)*Math.round(Math.abs(dy)*step/dominant);
@@ -199,6 +208,6 @@ export function settleRadialForcedMovement(
   current=next;cost+=stepCost;if(diagonal)diagonals++;
   path.push({x,y,zFt:current.zFt,cost});
  }
- if(!cost)return unchanged('blocked','No legal displacement within distance');
- return {state:settleForcedMovementPath(state,targetId,path,encounter,tiles),status:'moved',distanceFt:cost,path};
+ if(!cost)return brake?{state:brake.state,status:'blocked',distanceFt:0,reason:'Blade Brake'}:unchanged('blocked','No legal displacement within distance');
+ return {state:settleForcedMovementPath(brake?.state??state,targetId,path,encounter,tiles),status:'moved',distanceFt:cost,path};
 }

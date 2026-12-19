@@ -1,3 +1,4 @@
+import {championChoiceVariant} from './championStrikeReaction';
 import type { Combatant } from '../../../types/pf2e';
 import type { RuleSnapshot } from '../core/transactions';
 import type { ReactionDecision } from '../core/contracts';
@@ -9,7 +10,20 @@ const labels:Record<string,string>={
  'reaction:intercept-attack':'Intercept Attack — take damage for ally',
  'reaction:defend-mount':'Defend Mount — take the attack instead',
  'reaction:reactive-strike':'Reactive Strike',
+ 'reaction:stand-still':'Stand Still (Strike; a critical hit disrupts the move)',
+ 'reaction:disrupt-prey':'Disrupt Prey (Strike; a critical hit disrupts the action)',
+ 'reaction:champions-reaction':"Champion's Reaction",
  'reaction:nimble-dodge':'Nimble Dodge',
+ 'reaction:exploit-blunder':'Exploit Blunder (Step)',
+ 'reaction:no-escape':'No Escape (Stride)',
+ 'reaction:reactive-pursuit':'Reactive Pursuit (Stride)',
+ 'reaction:flashy-dodge':'Flashy Dodge (+2 AC)',
+ 'reaction:deflect-projectile':'Deflect Projectile (+4 AC)',
+ 'reaction:guardians-deflection':"Guardian's Deflection (+2 AC for your ally)",
+ 'reaction:scars-of-steel':'Scars of Steel (resist the critical hit, once per day)',
+ 'reaction:charmed-life':'Charmed Life (+2 save)',
+ 'reaction:divine-aegis':'Divine Aegis (+1 save vs nondivine magic)',
+ 'reaction:counterspell':'Counterspell (expend your prepared copy to counteract)',
  'reaction:sweeping-fan-block':'Sweeping Fan Block (+2 circumstance AC)',
  'reaction:shield-block':'Shield Block',
  'reaction:magic-shield-block':'Shield spell — Block',
@@ -26,16 +40,42 @@ const labels:Record<string,string>={
  'spells:GQopUYTuhmtb7WMG':'Perfect Strike — spend 1 Focus Point and reaction to reroll',
  'reaction:recognize-spell':'Recognize Spell — secret check',
  'reaction:stalwart-song':'Stalwart Song',
+ 'reaction:youre-next':"You're Next — Demoralize",
+ 'reaction:blade-brake':'Blade Brake — anchor your weapon (20+ ft becomes 5 ft, less becomes none)',
+ 'reaction:rapid-response':'Rapid Response — Stride toward your ally (+10 ft)',
+ 'reaction:clever-gambit':'Clever Gambit',
+ 'reaction:emotional-push':'Emotional Push — target is off-guard to your next attack',
+ 'reaction:divine-grace':'Divine Grace (+2 circumstance to the save)',
  'reaction:ancestry-save:Call on Ancient Blood':'Call on Ancient Blood',
  'reaction:ancestry-save:Orc Superstition':'Orc Superstition',
  'reaction:ancestry-save:Leshy Superstition':'Leshy Superstition',
  'fortune:ancestry-save:Halfling Luck':'Halfling Luck — reroll',
  "fortune:ancestry-save:Cat's Luck":"Cat's Luck — roll again and keep better result",
+ 'fortune:ancestry-skill:Halfling Luck':'Halfling Luck — reroll',
+ "fortune:ancestry-skill:Cat's Luck":"Cat's Luck — roll again and keep better result",
+ 'fortune:ancestry-skill:Spiritual Guides':'Spiritual Guides (reaction) — reroll',
 };
 /** Decode only the server-created Intercept choice for display. The
  * authoritative reaction window still validates the opaque ID on resume. */
 function reactionLabel(choice:{id:string;actionId:string;reactorId:string},state:readonly Combatant[]){
  const base=labels[choice.actionId]??choice.actionId;
+ if(choice.actionId==='reaction:no-escape'||choice.actionId==='reaction:reactive-pursuit'){
+  try{const [, ,x,y]=JSON.parse(choice.id) as unknown[];if(typeof x==='number'&&typeof y==='number')return base+' to square '+(x+1)+', '+(y+1);}catch{}
+ }
+ if(choice.actionId==='reaction:rapid-response'){
+  try{const [, ,,x,y]=JSON.parse(choice.id) as unknown[];if(typeof x==='number'&&typeof y==='number')return base+' to square '+(x+1)+', '+(y+1);}catch{}
+ }
+ const rapid=/^reaction:rapid-response:(\d+),(\d+)$/.exec(choice.actionId);
+ if(rapid)return labels['reaction:rapid-response']+' to square '+(Number(rapid[1])+1)+', '+(Number(rapid[2])+1);
+ if(choice.actionId==='reaction:clever-gambit'){
+  try{const [, ,,mode,x,y]=JSON.parse(choice.id) as unknown[];if(typeof x==='number'&&typeof y==='number')return base+' — '+(mode==='step'?'Step':'Stride')+' to square '+(x+1)+', '+(y+1);}catch{}
+ }
+ if(choice.actionId==='reaction:exploit-blunder'){
+  try{const [, ,,x,y]=JSON.parse(choice.id) as unknown[];if(typeof x==='number'&&typeof y==='number')return base+' to square '+(x+1)+', '+(y+1);}catch{}
+ }
+ if(choice.actionId==='reaction:youre-next'){
+  try{const t=state.find(a=>a.id===JSON.parse(choice.id)[3]);if(t)return base+' '+t.name+' (+2)';}catch{}
+ }
  if(choice.actionId==='actions:KyKXp599tK9BgodC'){
   try{const parts=JSON.parse(choice.id);const w=state.find(a=>a.id===choice.reactorId)?.weapons.find(w=>w.id===parts[3]);if(w)return base+' — '+w.name;}catch{}
  }
@@ -45,6 +85,13 @@ function reactionLabel(choice:{id:string;actionId:string;reactorId:string},state
    const target=Array.isArray(parts)&&parts.length===4&&state.find(c=>c.id===parts[3]);
    if(target)return base+' — '+target.name;
   }catch{}
+ }
+ if(choice.actionId==='reaction:champions-reaction'){
+  const c=state.find(a=>a.id===choice.reactorId),cause=c?.championCause;
+  const names:Record<string,string>={justice:'Retributive Strike',redemption:'Glimpse of Redemption',liberation:'Liberating Step',grandeur:'Flash of Grandeur',obedience:'Iron Command',desecration:'Selfish Shield',iniquity:'Destructive Vengeance'};
+  const v=championChoiceVariant(choice);
+  const extra=v.kind==='stupefied'?' (Weight of Guilt: Stupefied 2)':v.kind==='persistent'?' (Iron Repercussions: persistent mental)':v.kind==='retreat'?' (ally Escapes and Steps away)':v.kind==='step'?` (Nimble Reprisal: Step to ${v.x},${v.y})`:'';
+  return (c?.name??'Champion')+' — '+(cause&&names[cause]?names[cause]:base)+extra;
  }
  if(choice.actionId!=='actions:vhO1f7oTD2s3Ncg9')return base;
  const name=state.find(a=>a.id===choice.reactorId)?.name??'Guardian';

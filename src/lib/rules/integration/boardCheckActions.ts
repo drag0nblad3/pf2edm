@@ -1,7 +1,7 @@
 import {planPreparedAid,settlePreparedAid,type AidTask} from './preparedAid';
 export {AID_ASSURANCE_SKILLS,preparedAidAssurance} from './preparedAid';
 import type { Combatant, CombatLogEntry, DegreeOfSuccess, PendingHeroReroll, SkillKey } from '../../../types/pf2e';
-import {ancestryLuckOptions,selectAncestryLuckRoll,spendAncestryDailyUse,type LuckContext,type AncestryLuckName} from '../../ancestryReactions';
+import {ancestryLuckOptions,selectAncestryLuckRoll,payAncestryLuck,type LuckContext,type AncestryLuckName} from '../../ancestryReactions';
 import { rollD20, degreeLabel } from '../../pf2eRules';
 
 type CombatantUpdater = (update: (prev: Combatant[]) => Combatant[]) => void;
@@ -54,7 +54,7 @@ export function createBoardCheckActions({ combatants, setCombatants, setPendingH
               if(decided)return;
               decided=true;
               const seen=usedLuck.get(actor.id)??new Set<AncestryLuckName>();seen.add(name);usedLuck.set(actor.id,seen);
-              setCombatants(prev=>prev.map(c=>c.id===actor.id?{...c,daily:spendAncestryDailyUse(c.daily,name)}:c));
+              setCombatants(prev=>prev.map(c=>c.id===actor.id?payAncestryLuck(c,name):c));
               const second=rollD20(),chosen=selectAncestryLuckRoll(name,t.nat,second,t.degreeOf);
               pushLog({actorName:actor.name,side:'pc',action:name,detail:t.label+': '+t.nat+' → '+second+' (used '+chosen+') vs DC '+t.dc,degree:t.degreeOf(chosen)});
               t.apply(chosen);step(i+1);
@@ -96,9 +96,9 @@ export function createBoardCheckActions({ combatants, setCombatants, setPendingH
   const resolvePreparedAid = (helped: Combatant, skill?: SkillKey,task?:AidTask): { value: number; aiderName?: string } => {
     const plan=planPreparedAid(combatants,helped,rollD20,skill,aidSpent);
     if(!plan)return {value:0};
-    const {aider,value,degree,detail,label}=plan;
+    const {aider,value,degree,detail,label,bravado}=plan;
     aidSpent.add(aider.id);
-    setCombatants(prev=>settlePreparedAid(prev,helped.id,aider.id,skill,task?{task,degree}:undefined)??prev);
+    setCombatants(prev=>settlePreparedAid(prev,helped.id,aider.id,skill,task?{task,degree}:undefined,bravado?degree:undefined)??prev);
     pushLog({actorName:aider.name,side:aider.side,action:label,detail,degree});
     return {value,aiderName:aider.name};
   };

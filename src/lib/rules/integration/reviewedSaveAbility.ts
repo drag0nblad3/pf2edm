@@ -1,7 +1,5 @@
 import {castingTraditionSkills,spellRecognitionDC,eligibleSpellRecognizer} from './spellRecognition';
-import {lookupCreature,ownedEnemyPlacement} from '../../bestiary';
 import {lookupCompendiumSpell} from '../../pf2eRulesCompendium';
-import type {SaveResponseContext} from './nativeSaveResponses';
 import {settleRadialForcedMovement} from '../combat/legacyBoardMovement';
 import {grantCombatTerrain,type TemporaryTerrainGrant} from './temporaryBattlefieldTerrain';
 import {getTileElevationFt,occupiedSquareKeys,footprintWidth} from '../combat/gridGeometry';
@@ -37,8 +35,9 @@ import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit'
 import {combatActionRestrictions} from './combatConditionProjection';
 import {applyDegreeAdjustments,dieRollerFromRandom,resolveFlatCheck} from '../resolution/checks';
 import {spellEffectImmunity,spellCastingIssue} from './spellDisruption';
+import {counterspellOptions,settleCounterspell,counterspellJson,COUNTERSPELL_CHANGE,COUNTERSPELL_REACTION,COUNTERSPELL_SOURCE,type CounterspellOutcome} from './counterspell';
+import {resolveNativeSaveResponses,saveResponsePossible,saveResponseData,applyNativeSaveResponses,type SaveResponseReceipt,type SaveResponseContext} from './nativeSaveResponses';
 import {explicitEffectTraitImmunities} from './creatureImmunity';
-import {resolveNativeSaveResponses,saveResponsePossible,saveResponseData,applyNativeSaveResponses,type SaveResponseReceipt} from './nativeSaveResponses';
 import {ancestryRecallSaveModifiers} from './ancestryRecallRewards';
 import {monsterHunterCandidates} from './monsterHunter';
 import {resolveSpellSave} from './spellChecks';
@@ -55,6 +54,8 @@ import {mutate as combatMutate} from './basicCombatState';
 import {unseenStateFor} from '../combat/conditionState';
 import {rollFormula} from '../../pf2eRules';
 import type {StrikeGeometry} from './atomicStrike';
+import {ownedEnemyPlacement,lookupCreature} from '../../bestiary';
+import {publishedEnemySpellTradition} from '../../monsterSpells';
 import {enemyAbilityIssue,spendEnemyAbility} from '../combat/enemyAbilityLimits';
 import {abilityResourceIssue,rollAbilityRecharge,spendAbilityResource,spendRoundUse,roundUseIssue,type AbilityClock} from './abilityResources';
 /** actorTurnIndex is trusted encounter orchestration, not a round number or player choice. */
@@ -64,6 +65,18 @@ const clockFor=(g:SaveAbilityGeometry):AbilityClock=>({encounterId:g.encounter.i
 export {reviewedSaveAbilityIssue,type ReviewedSaveAbility,type OwnedSaveAbility,type PlayerAbilityBinder} from './reviewedSaveAbilityDefinition';
 import {reviewedSaveAbilityIssue,isOwnedSaveAbility,isEnemySaveSpell,type SaveAbility,type PlayerAbilityBinder} from './reviewedSaveAbilityDefinition';
 const json=(v:unknown)=>JSON.parse(JSON.stringify(v)) as Json;
+
+/** The save window's view of the triggering effect: for an enemy spell, its
+ * casting tradition, whether it targets (not an area) and who cast it. */
+function saveResponseContext(d:SaveAbility,g:StrikeGeometry,state:readonly Combatant[],originId:string):SaveResponseContext{
+ const base={save:d.save,traits:d.traits,magical:d.magical,spell:isEnemySaveSpell(d),turnOwnerId:g.turnOwnerId};
+ if(!isEnemySaveSpell(d))return base;
+ const spell=d.nativeAbility.spell,origin=state.find(a=>a.id===originId);
+ const root=origin&&ownedEnemyPlacement(origin,g.encounter)?.compendiumId,creature=root?lookupCreature(root):undefined;
+ const tradition=spell.tradition==='arcane'||spell.tradition==='divine'||spell.tradition==='occult'||spell.tradition==='primal'?spell.tradition:
+  root&&creature?publishedEnemySpellTradition(root,d.nativeAbility.name,!!spell.isCantrip,creature.notes??[]):undefined;
+ return {...base,...(tradition?{spellTradition:tradition}:{}),targeted:spell.targetType==='singleEnemy'||spell.targetType==='multiEnemy',originId,encounterId:g.encounter.id};
+}
 export function reviewedSaveAbilityRequest(id:string,actorId:string,actionId:string,choice:{kind:'direct';targetId:string;damageMode?:string}|{kind:'area';aim?:{x:number;y:number};aim2?:{x:number;y:number};path?:{x:number;y:number}[]}):ActionRequest{
  return {id,actorId,actionId,targetIds:choice.kind==='direct'?[choice.targetId]:[],...(choice.kind==='area'&&choice.aim?{choices:{aimX:choice.aim.x,aimY:choice.aim.y,...(choice.aim2?{aim2X:choice.aim2.x,aim2Y:choice.aim2.y}:{}),...(choice.path?{path:choice.path.map(p=>({x:p.x,y:p.y}))}:{})}}:choice.kind==='direct'&&choice.damageMode?{choices:{damageMode:choice.damageMode}}:{})};
 }
@@ -152,10 +165,10 @@ function independentEnemySaveRecipient(state:readonly Combatant[],target:Combata
 /** A single published casting entry establishes the actual tradition; a
  * multi-entry creature needs separately bound tradition evidence. Never use
  * the first tradition in a spell's list as the caster's tradition. */
+/** The shared save context plus Recognize Spell facts for this recipient. */
 function responseContext(d:SaveAbility,state:readonly Combatant[],origin:Combatant,target:Combatant,g:SaveAbilityGeometry):SaveResponseContext{
- const context:SaveResponseContext={save:d.save,traits:d.traits,magical:d.magical};
+ const context:SaveResponseContext=saveResponseContext(d,g,state,origin.id);
  if(!isEnemySaveSpell(d))return context;
- context.sourceKind='spell';
  if(!eligibleSpellRecognizer(target)||!visualOriginVisible(target,origin,state,g)||d.traits.includes('subtle'))return context;
  const placed=ownedEnemyPlacement(origin,g.encounter),root=placed?.compendiumId&&lookupCreature(placed.compendiumId);
  if(!root)return context;
@@ -175,6 +188,7 @@ function capabilityIssue(state:readonly Combatant[],d:SaveAbility,r:ActionReques
  if(r.actionId!==d.id||new Set(state.map(a=>a.id)).size!==state.length)return 'Invalid action or actor identities';
  const actor=state.find(a=>a.id===r.actorId);
  if(!actor)return 'Missing ability owner';
+ if(isEnemySaveSpell(d)&&!g.defensiveWindows&&!g.outcomeWindows&&counterspellOptions(state,actor.id,d.nativeAbility.spell!,g).length)return 'Counterspell window not migrated';
  if(isOwnedSaveAbility(d)){const bound=binder?.(actor,state);if(actor.side!=='pc'||!bound||!equalJson(json(d),json(bound)))return 'Player ability not owned or definition changed';}
  else if(actor.side!=='enemy'||actor.sourceEnemyId!==d.creatureId||actor.abilities?.filter(a=>equalJson(json(a),json(d.nativeAbility))).length!==1)return 'Ability not uniquely owned by acting creature';
  const linkedBreath=isOwnedSaveAbility(d)&&d.id===DRAGON_BREATH&&dragonBreathMaster(state,actor)?.id===g.turnOwnerId;
@@ -235,7 +249,21 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
     const events:RuleEvent[]=[],changes:StateChange[]=[];
     const fortuneEnabled=g.outcomeWindows===true;
     const windows=g.defensiveWindows||fortuneEnabled?createDamageWindows(r,decisions,0,g.nowSeconds):undefined;
-    const batch=composeSaveBatch(state,actor.id,targets,{
+    // Counterspell: a foe who has this spell prepared may counter the casting before any save.
+    let live=state;
+    if(isEnemySaveSpell(d)&&windows){
+      const spell=d.nativeAbility.spell!;
+      for(const option of counterspellOptions(state,r.actorId,spell,g)){
+        if(!windows.offerReaction(option.reactorId,COUNTERSPELL_REACTION,r.actorId,'damage.before',{window:'counterspell',spell:spell.name}))continue;
+        const countered=settleCounterspell(state,option,spell,d.dc,dieRollerFromRandom(random));
+        live=countered.state;
+        changes.push({id:r.id+':counterspell',entityId:option.reactorId,type:COUNTERSPELL_CHANGE,source:COUNTERSPELL_SOURCE,data:{outcome:counterspellJson(countered.outcome)}});
+        events.push(event('counterspell','check.degree',{kind:'counteract',natural:countered.outcome.natural,total:countered.outcome.total,dc:d.dc,degree:countered.outcome.degree,counteracted:countered.outcome.counteracted},option.reactorId));
+        if(countered.outcome.counteracted){windows.finish();return {changes,events,trace:[]};}
+        break;
+      }
+    }
+    const batch=composeSaveBatch(live,actor.id,targets,{
       check:(_snapshot,origin,target,recipient,roll):SaveBatchCheck<{degree:DegreeOfSuccess}&SaveResponseReceipt,string>=>{
         if(!(isOwnedSaveAbility(d))&&spellEffectImmunity(target,isEnemySaveSpell(d)?d.nativeAbility.spell!:{id:d.id,traits:d.traits}).length)return {kind:'skipped',detail:'immune'};
         if(d.target.kind!=='area'){
@@ -350,6 +378,13 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
       return state.map(a=>a.id===actor.id?{...a,abilityResources:ledger}:a);
     }
     // Reactive Strike changes from the casting window use the shared combat mutation.
+    if(change.type===COUNTERSPELL_CHANGE){
+      const o=change.data.outcome as unknown as CounterspellOutcome;
+      if(!isEnemySaveSpell(d)||change.id!==r.id+':counterspell'||!o||o.reactorId!==change.entityId||typeof o.natural!=='number')throw Error('Invalid counterspell receipt');
+      const replay=settleCounterspell(state,{reactorId:o.reactorId,optionKey:o.optionKey,rank:o.rank},d.nativeAbility.spell!,d.dc,()=>o.natural);
+      if(!equalJson(counterspellJson(replay.outcome),change.data.outcome!))throw Error('Counterspell evidence mismatch');
+      return replay.state;
+    }
     if(!change.type.startsWith('ability.'))return combatMutate(state,change,g.regeneration,g);
     if(change.type!=='ability.save-outcome')throw Error('Unknown ability state change');
     return replaySaveBatchRecipient(state,r,change,responseContext(d,state,state.find(a=>a.id===r.actorId)!,state.find(a=>a.id===change.entityId)!,g),g.outcomeWindows===true,g.nowSeconds,(paid,roll,windows)=>

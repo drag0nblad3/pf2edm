@@ -66,7 +66,7 @@ function issue(state:readonly Combatant[],g:GroundGeometry|undefined,actorId:str
  // when the board grants them; without that authority, refuse rather than skip them.
  for(const hit of sustainContacts(state,g,grant)){
   const target=state.find(a=>a.id===hit.recipientId)!;
-  if(!g.strike?.defensiveWindows&&damageReactionCandidate(state,target.id,true)||!g.strike?.outcomeWindows&&hit.save&&saveResponsePossible(target,{save:hit.save.statistic,traits:hit.sourceTraits??[],magical:true}))
+  if(!g.strike?.defensiveWindows&&damageReactionCandidate(state,target.id,true)||!g.strike?.outcomeWindows&&hit.save&&saveResponsePossible(target,{save:hit.save.statistic,traits:hit.sourceTraits??[],magical:true,spell:!(hit.sourceTraits??[]).includes('impulse')}))
    return target.name+' has a reaction or save response that needs reaction windows';
  }
 }
@@ -93,7 +93,7 @@ function settle(state:readonly Combatant[],g:GroundGeometry,request:ActionReques
  for(const hit of hits){
   const target=working.find(a=>a.id===hit.recipientId);
   if(!target||target.defeated||terrainContactImmune(target,hit))continue;
-  const {statistic,dc}=hit.save!,traits=hit.sourceTraits??[],context={save:statistic,traits,magical:true};
+  const {statistic,dc}=hit.save!,traits=hit.sourceTraits??[],context={save:statistic,traits,magical:true,spell:!traits.includes('impulse')};
   const check=resolveNativeSaveResponses(target,context,(subject,natural,extra)=>({...resolveRolledEffectSave(subject,statistic,natural,dc,traits,extra,undefined,{damaging:true,magical:true,effectClock:{nowSeconds}}),natural,dc}),roll,windows,strike.outcomeWindows===true);
   working=[...applyNativeSaveResponses(working,target.id,context,saveResponseData(check),strike.outcomeWindows===true)];
   emit('check.degree',target.id,{label,natural:check.natural,total:check.rollTotal,dc,saveType:statistic,degree:check.degree,grantId:grant.id});

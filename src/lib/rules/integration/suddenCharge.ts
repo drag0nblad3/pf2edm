@@ -2,9 +2,11 @@ import {isDniFeat} from '../../compendium/contentDni';
 import {computeReachableCells} from '../combat/reachability';
 import {projectEnemyTemplate} from '../../pf2eRules';
 import {creatureDistanceFt} from '../combat/gridGeometry';
+import {acquiredClassFeat} from '../../playerClassFeatOwnership';
+import {isShieldBroken} from '../../combatEngine';
 import { runSequentialActivity } from './sequentialActivity';
 import type { Combatant } from '../../../types/pf2e';
-import type { ActionDefinition,ActionInstance,ActionRequest,EventResolution,Json,RandomSource,ReactionDecision } from '../core/contracts';
+import type { StateChange,ActionDefinition,ActionInstance,ActionRequest,EventResolution,Json,RandomSource,ReactionDecision } from '../core/contracts';
 import type { EffectHandler,EffectInvocation } from '../core/effectRegistry';
 import type { MutationPort } from '../core/transactions';
 import { hasActionGrant } from '../imports/actionGrants';
@@ -27,6 +29,12 @@ export const suddenChargeDefinition:ActionDefinition={
  effects:[{id:SUDDEN_CHARGE+':resolve',type:'activity.sudden-charge',data:{}}]
 };
 export const beastChargeDefinition:ActionDefinition={...suddenChargeDefinition,id:BEAST_CHARGE,source:{id:BEAST_CHARGE,kind:'class',name:"Beast's Charge"},traits:{action:[]},costs:[{id:BEAST_CHARGE+':cost',resource:'actions',amount:2}],target:{min:1,max:1,kind:'creature'},effects:[{id:BEAST_CHARGE+':resolve',type:'activity.beast-charge',data:{}}]};
+/** Defensive Advance (champion 1, feats:117d4Me9nAn1GMry): Raise a Shield,
+ * Stride, then an optional melee Strike if an enemy is in reach. Shares the
+ * Stride-then-Strike activity plan; the shield is raised before moving. */
+export const DEFENSIVE_ADVANCE='activity:defensive-advance';
+export const ownsDefensiveAdvance=(a:Combatant)=>acquiredClassFeat(a,'champion','defensive advance',1);
+export const defensiveAdvanceDefinition:ActionDefinition={...suddenChargeDefinition,id:DEFENSIVE_ADVANCE,source:{id:'feats:117d4Me9nAn1GMry',kind:'feat',name:'Defensive Advance'},costs:[{id:DEFENSIVE_ADVANCE+':cost',resource:'actions',amount:2}],effects:[{id:DEFENSIVE_ADVANCE+':resolve',type:'activity.defensive-advance',data:{}}]};
 export const AUTHORED_CHARGE='activity:authored-stride-strike';
 export const authoredChargeDefinition:ActionDefinition={...suddenChargeDefinition,id:AUTHORED_CHARGE,source:{id:AUTHORED_CHARGE,kind:'creature',name:'Stride and Strike'},traits:{action:[]},costs:[{id:AUTHORED_CHARGE+':cost',resource:'actions',amount:2}],target:{min:1,max:1,kind:'creature'},effects:[{id:AUTHORED_CHARGE+':resolve',type:'activity.stride-strike',data:{}}]};
 // Placement-owned authored activity data, not a separate executor. The
@@ -63,8 +71,18 @@ function strikeIssues(state:readonly Combatant[],s:ChargeSelection,geometry:Grou
  if(!a||a.finisherUsed||!w||w.isRanged||!geometry.strike)return ['Melee Strike unavailable'];
  return strikePilotIssues(state,s.actorId,s.strike.targetId,w.id,geometry.strike,'subordinate',0,false,STRIKE,true);
 }
-export function planSuddenCharge(state:readonly Combatant[],s:ChargeSelection,geometry?:GroundGeometry,beast:boolean|'authored'=false):Plan{
+export function planSuddenCharge(state:readonly Combatant[],s:ChargeSelection,geometry?:GroundGeometry,beast:boolean|'authored'|'defensive'=false):Plan{
  const a=state.find(c=>c.id===s.actorId);
+ if(beast==='defensive'){
+  if(!a||!ownsDefensiveAdvance(a)||a.flourishUsed)return {ok:false,reason:'Defensive Advance feat and unused Flourish required'};
+  if(!a.shield||a.shieldHeld===false||isShieldBroken(a.shield))return {ok:false,reason:'A held, unbroken shield is required'};
+  if(!geometry?.strike||geometry.strike.turnOwnerId!==a.id)return {ok:false,reason:'Requires supported encounter geometry and acting turn'};
+  const movement=planConsecutiveStrides(state,a.id,[s.first],geometry);
+  if(!movement.ok)return movement;
+  const issues=strikeIssues(movement.projected,s,geometry);
+  if(issues.length)return {ok:false,reason:issues.join('; ')};
+  return {ok:true,first:movement.moves[0],second:movement.moves[0],projected:movement.projected};
+ }
  if(beast==='authored'){
   if(!a||!geometry?.strike||geometry.strike.turnOwnerId!==a.id||a.defeated||a.currentHp<=0||a.conditions.some(c=>['Confused','Fleeing','Controlled'].includes(c.name)))return {ok:false,reason:'Requires acting enemy'};
   const row=authoredCharge(a,geometry);
@@ -85,16 +103,16 @@ export function planSuddenCharge(state:readonly Combatant[],s:ChargeSelection,ge
  return {ok:true,first,second,projected};
 }
 /** Explicit choices, no automatic target or weapon substitution. */
-export function suddenChargeStrikeChoices(state:readonly Combatant[],s:Omit<ChargeSelection,'strike'>,geometry?:GroundGeometry,beast=false){
+export function suddenChargeStrikeChoices(state:readonly Combatant[],s:Omit<ChargeSelection,'strike'>,geometry?:GroundGeometry,beast:boolean|'defensive'=false){
  const p=planSuddenCharge(state,s,geometry,beast);
  if(!p.ok||!geometry)return [];
  const actor=p.projected.find(c=>c.id===s.actorId)!;
  return p.projected.filter(t=>t.side==='enemy'&&!t.defeated).flatMap(t=>actor.weapons.filter(w=>!w.isRanged&&!strikeIssues(p.projected,{...s,strike:{targetId:t.id,weaponId:w.id}},geometry).length).map(w=>({targetId:t.id,weaponId:w.id,targetName:t.name,weaponName:w.name})));
 }
 type Saved={kind:'sudden-charge-v1';activity:ReturnType<typeof createActivity>;selection:ChargeSelection;paths?:string[][];move?:Move;child?:{id:string;continuation:Json}};
-export function createSuddenChargeHandler(geometry:GroundGeometry|undefined,mutate:MutationPort<Combatant[]>,movement:EffectHandler<Combatant[]>,stride:ActionDefinition,beast:boolean|'authored'=false):EffectHandler<Combatant[]>{
- const authored=beast==='authored',strikeIndex=authored?1:2;
- const definition=authored?authoredChargeDefinition:beast?beastChargeDefinition:suddenChargeDefinition;
+export function createSuddenChargeHandler(geometry:GroundGeometry|undefined,mutate:MutationPort<Combatant[]>,movement:EffectHandler<Combatant[]>,stride:ActionDefinition,beast:boolean|'authored'|'defensive'=false):EffectHandler<Combatant[]>{
+ const authored=beast==='authored',defensive=beast==='defensive',single=authored||defensive,strikeIndex=single?1:2;
+ const definition=authored?authoredChargeDefinition:defensive?defensiveAdvanceDefinition:beast?beastChargeDefinition:suddenChargeDefinition;
  const windows=geometry?.strike?createStrikeWindows(geometry.strike):undefined;
  const select=(i:EffectInvocation):ChargeSelection=>{
    const f=i.action.context.facts;
@@ -102,12 +120,12 @@ export function createSuddenChargeHandler(geometry:GroundGeometry|undefined,muta
  };
  const validate=(state:readonly Combatant[],i:EffectInvocation)=>{
    const selection=select(i);
-   const p=beast&&!selection.strike?{ok:false as const,reason:"Beast's Charge requires a Strike target"}:planSuddenCharge(state,selection,geometry,beast);
+   const p=beast&&!defensive&&!selection.strike?{ok:false as const,reason:"Beast's Charge requires a Strike target"}:planSuddenCharge(state,selection,geometry,beast);
    return p.ok?[]:[{code:'unsupported-sudden-charge',ruleId:SUDDEN_CHARGE,message:p.reason,source:definition.source}];
  };
  function run(state:readonly Combatant[],i:EffectInvocation,saved:Saved,random:RandomSource,response?:ReactionDecision):EventResolution{
    const parent=i.action.context.instance,s=select(i);
-   if(!parent||parent.actionId!==definition.id||!geometry?.strike||!windows||saved.activity.instanceId!==parent.id||saved.activity.plan.id!==(authored?'stride-strike':'sudden-charge')||JSON.stringify(s)!==JSON.stringify(saved.selection))throw Error('Invalid Sudden Charge continuation');
+   if(!parent||parent.actionId!==definition.id||!geometry?.strike||!windows||saved.activity.instanceId!==parent.id||saved.activity.plan.id!==(single?'stride-strike':'sudden-charge')||JSON.stringify(s)!==JSON.stringify(saved.selection))throw Error('Invalid Sudden Charge continuation');
    const childInvocation=(id:string)=>activityChildInvocation(parent,id,stride,movementChildFacts(saved.move!));
    const withRider=(working:readonly Combatant[],id:string,result:EventResolution):EventResolution=>{
     if(!authored)return result;
@@ -120,7 +138,14 @@ export function createSuddenChargeHandler(geometry:GroundGeometry|undefined,muta
    };
    return runSequentialActivity(state,saved,{
      mutate,
-     initialize(){return beast?{changes:[]}:{changes:[{id:parent.id+':flourish',entityId:s.actorId,type:'strike.flourish',source:suddenChargeDefinition.source,data:{}}]};},
+     initialize(working){
+       if(defensive){
+        const raised=working.find(c=>c.id===s.actorId)?.conditions.some(c=>c.name==='Shield Raised');
+        const changes:StateChange[]=[{id:parent.id+':flourish',entityId:s.actorId,type:'strike.flourish',source:definition.source,data:{}},
+         ...(raised?[]:[{id:parent.id+':raise-shield',entityId:s.actorId,type:'strike.condition',source:definition.source,data:{condition:{name:'Shield Raised',durationRounds:1,expiresOnId:s.actorId,expiresAt:'start'}}}])];
+        return {changes};
+       }
+       return beast?{changes:[]}:{changes:[{id:parent.id+':flourish',entityId:s.actorId,type:'strike.flourish',source:suddenChargeDefinition.source,data:{}}]};},
      prepare(working,_saved,index){
        if(index===strikeIndex)return !s.strike||strikeIssues(working,s,geometry).length?'skip':'ready';
        const point=index===0?s.first:s.second;
@@ -142,10 +167,10 @@ export function createSuddenChargeHandler(geometry:GroundGeometry|undefined,muta
      finished(){delete saved.move;}
    },random,response);
  }
- return {type:authored?'activity.stride-strike':beast?'activity.beast-charge':'activity.sudden-charge',validate,
+ return {type:authored?'activity.stride-strike':defensive?'activity.defensive-advance':beast?'activity.beast-charge':'activity.sudden-charge',validate,
    begin(state,i,random){
      if(validate(state,i).length)throw Error('Sudden Charge unavailable');
-     const plan=buildBaselineActivityPlan(authored?'stride-strike':'sudden-charge',(action:string)=>action==='stride'?stride.id:STRIKE);
+     const plan=buildBaselineActivityPlan(single?'stride-strike':'sudden-charge',(action:string)=>action==='stride'?stride.id:STRIKE,defensive?{optionalStrike:true}:{});
      return run(state,i,{kind:'sudden-charge-v1',activity:createActivity(plan,i.action.context.instance!.id),selection:select(i)},random);
    },
    resume(state,i,value,decision,random){

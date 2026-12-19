@@ -1,4 +1,4 @@
-import {championDevotionSpell} from './rules/progression/championDeity';
+import {championDevotionSpell,championDomainSpell} from './rules/progression/championDeity';
 import {filterDragonArcanaDraftChoices} from './rules/spellcasting/dragonArcana';
 import {fixedArchetypeFocusRootId} from './rules/spellcasting/archetypeFocusGrants';
 import {wizardSchoolSpells} from './rules/spellcasting/wizardSchoolFocus';
@@ -196,6 +196,8 @@ export function buildNativeSpellcasting({draft,cls,anc,heritage,lvl,prog,rankAt,
   ];
   const devotion=championDevotionSpell(draft,lvl);
   if(devotion)focusSpells.push(devotion);
+  const domainSpell=championDomainSpell(draft,feats,lvl);
+  if(domainSpell&&!focusSpells.some(s=>s.name===domainSpell.name))focusSpells.push(domainSpell);
   for (const fs of classFocusSpells) {
     focusSpells.push(resolveSpellEntry(fs, Math.ceil(lvl / 2), tradition ?? 'focus', lvl, true));
   }

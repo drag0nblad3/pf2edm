@@ -45,6 +45,8 @@ export interface CharacterBuilderDraft {
   monkQiSpell?:'Qi Rush'|'Inner Upheaval';
   championDeity?:{deityId:string;sanctification:NonNullable<CharacterSheet['sanctification']>;skill?:SkillKey};
   championDevotion?:import('./rules/progression/championDeity').ChampionDevotion;
+  /** Deity's Domain: one of the champion deity's primary domains. */
+  championDomain?:string;
   backgroundTraining?:'acrobatics'|'athletics';
   trainedLores?:string[];
   backgroundFixedBoost: AttributeKey;
@@ -105,7 +107,7 @@ export interface CharacterBuilderDraft {
   druidSecondCompanionName?: string;
   /** A chosen primary deity domain, bound only during approved Font creation. */
   clericDomain?: {deityId:string;domain:string};
-  clericSanctification?: {deityId:string;choice:NonNullable<CharacterSheet['sanctification']>};
+  clericSanctification?: {deityId:string;choice:NonNullable<CharacterSheet['sanctification']>;skill?:SkillKey};
   /** Choices made for archetype dedications (option, skills, cantrips), keyed by dedication name. */
   dedicationChoices?: DedicationChoices;
   /** Opt into level-one personal gear purchasing; default gear stays supplied. */

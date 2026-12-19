@@ -408,6 +408,151 @@
         "harm",
         "heal"
       ]
+    },
+    {
+      "id": "deities:22n3N47sqbqbDxbp",
+      "name": "Urgathoa",
+      "font": [
+        "harm"
+      ]
+    },
+    {
+      "id": "deities:AlL9GtlTldbqNoVm",
+      "name": "Calistria",
+      "font": [
+        "harm",
+        "heal"
+      ]
+    },
+    {
+      "id": "deities:Bhxji0kxIbMKqdkw",
+      "name": "Rovagug",
+      "font": [
+        "harm"
+      ]
+    },
+    {
+      "id": "deities:GX6PF9ifR47Xyjg9",
+      "name": "Norgorber",
+      "font": [
+        "harm"
+      ]
+    },
+    {
+      "id": "deities:HtRxo4J3elFteIqu",
+      "name": "Arazni",
+      "font": [
+        "harm",
+        "heal"
+      ]
+    },
+    {
+      "id": "deities:JgqH3BhuEuA4Zyqs",
+      "name": "Desna",
+      "font": [
+        "heal"
+      ]
+    },
+    {
+      "id": "deities:QZD0u1jxwz0kj8uI",
+      "name": "Pharasma",
+      "font": [
+        "heal"
+      ]
+    },
+    {
+      "id": "deities:ZfN7jkK6boU1FuiS",
+      "name": "Zon-Kuthon",
+      "font": [
+        "harm"
+      ]
+    },
+    {
+      "id": "deities:aipkJQxP4GBsTaGq",
+      "name": "Lamashtu",
+      "font": [
+        "harm",
+        "heal"
+      ]
+    },
+    {
+      "id": "deities:d56paSkcwvll2OhR",
+      "name": "Abadar",
+      "font": [
+        "harm",
+        "heal"
+      ]
+    },
+    {
+      "id": "deities:eErEiVmBqltYXFJ6",
+      "name": "Iomedae",
+      "font": [
+        "heal"
+      ]
+    },
+    {
+      "id": "deities:gxwmzxUWBOhdgFSN",
+      "name": "Shelyn",
+      "font": [
+        "heal"
+      ]
+    },
+    {
+      "id": "deities:jL1qiVOZBKXETtVD",
+      "name": "Nocticula",
+      "font": [
+        "heal"
+      ]
+    },
+    {
+      "id": "deities:mm1j6UbHqFCI8fwB",
+      "name": "Erastil",
+      "font": [
+        "heal"
+      ]
+    },
+    {
+      "id": "deities:qqqrbq4uCrelQvgH",
+      "name": "Irori",
+      "font": [
+        "harm",
+        "heal"
+      ]
+    },
+    {
+      "id": "deities:r5vooG7NfvA9prJK",
+      "name": "Kurgess",
+      "font": [
+        "heal"
+      ]
+    },
+    {
+      "id": "deities:s9opv94lGDRKnw6W",
+      "name": "Shizuru",
+      "font": [
+        "heal"
+      ]
+    },
+    {
+      "id": "deities:sZrdzh0ANQnZGXJb",
+      "name": "Torag",
+      "font": [
+        "heal"
+      ]
+    },
+    {
+      "id": "deities:swwwP7eVmlNuWTb7",
+      "name": "Gozreh",
+      "font": [
+        "heal"
+      ]
+    },
+    {
+      "id": "deities:v67fHklTZ6LoU54q",
+      "name": "Cayden Cailean",
+      "font": [
+        "heal"
+      ]
     }
   ]
 }

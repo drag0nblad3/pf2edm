@@ -3,7 +3,7 @@ import {energyProfile,ENERGY_TYPES} from '../lib/rules/integration/energyMutagen
 import React, { useState } from 'react';
 import type { Combatant } from '../types/pf2e';
 import { ALCHEMIST_RESEARCH_FIELDS, bestItemForFormula,bestTinctureForFormula,hasAlchemicalSciences } from '../lib/alchemistClass';
-import { canAssistAlchemy, combatResearchField, hasQuickAlchemy, type QuickAlchemyChoice } from '../lib/rules/integration/alchemistActions';
+import { additiveKind, availableAdditives, canAssistAlchemy, combatResearchField, hasQuickAlchemy, type QuickAlchemyChoice } from '../lib/rules/integration/alchemistActions';
 import { curseboundValue, maxCursebound, oracleCurseMystery } from '../lib/oracleClass';
 
 const norm = (s: string) => s.trim().toLowerCase();
@@ -17,13 +17,15 @@ export interface AlchemistOracleHandlers {
   onVialHeal: (itemId: string) => void;
   onImproviseAdmixture: () => void;
   onNudgeTheScales: () => void;
+  /** Meddling Futures (free): roll the spirit guiding your next action. */
+  onMeddlingFutures?: () => void;
   onWhispersOfWeakness: () => void;
 }
 
 /** Combat controls for alchemist Quick Alchemy and oracle cursebound feats. Every
  * button dispatches a rules-engine plan; nothing here resolves effects itself. */
 export const AlchemistOracleActions: React.FC<{ actor: Combatant; assistant?:Combatant; actionsRemaining: number; hasTarget: boolean } & AlchemistOracleHandlers> = ({
-  actor, assistant, actionsRemaining, hasTarget, onQuickAlchemy, onQuickBomber, onVialHeal, onImproviseAdmixture, onNudgeTheScales, onWhispersOfWeakness,
+  actor, assistant, actionsRemaining, hasTarget, onQuickAlchemy, onQuickBomber, onVialHeal, onImproviseAdmixture, onNudgeTheScales, onWhispersOfWeakness, onMeddlingFutures,
 }) => {
   const field = combatResearchField(actor);
   const types = field ? ALCHEMIST_RESEARCH_FIELDS[field].vialDamageTypes : ['acid'];
@@ -42,6 +44,12 @@ export const AlchemistOracleActions: React.FC<{ actor: Combatant; assistant?:Com
   const cbMax = maxCursebound(actor.level);
   const helper=assistant&&canAssistAlchemy(actor,assistant)&&assistant.actionsRemaining>0?assistant:undefined;
   const none = actionsRemaining < 1;
+  const additives=availableAdditives(actor,'bomb');
+  const [additiveChoice,setAdditive]=useState('');
+  const additive=additives.some(x=>x.sourceId===additiveChoice)?{additive:additiveChoice}:{};
+  const formulaKind=chosen?additiveKind(bestItemForFormula(chosen,actor.level)):undefined;
+  const poisonAdditives=availableAdditives(actor,'poison');
+  const formulaAdditive=formulaKind==='bomb'?additive:formulaKind==='poison'&&poisonAdditives.some(x=>x.sourceId===additiveChoice)?{additive:additiveChoice}:{};
   if (!quick && !mystery && !tincture) return null;
   return (
     <div className="space-y-1.5">
@@ -56,10 +64,16 @@ export const AlchemistOracleActions: React.FC<{ actor: Combatant; assistant?:Com
                 {types.map(t => <option key={t} value={t}>{t}</option>)}
               </select>
             )}
-            <button type="button" className={btn} disabled={none} onClick={() => onQuickAlchemy({ mode: 'quick-vial', damageType })}>Quick Vial</button>
-            {helper&&<button type="button" className={btn} onClick={()=>onQuickAlchemy({mode:'quick-vial',damageType},helper.id)}>Lab Assistant · Quick Vial (1◆)</button>}
+            {additives.length+poisonAdditives.length>0&&(
+              <select aria-label="Bomb additive" className={sel} value={additiveChoice} onChange={e=>setAdditive(e.target.value)}>
+                <option value="">No additive</option>
+                {[...additives,...poisonAdditives].map(x=><option key={x.sourceId} value={x.sourceId}>{x.name}</option>)}
+              </select>
+            )}
+            <button type="button" className={btn} disabled={none} onClick={() => onQuickAlchemy({ mode: 'quick-vial', damageType, ...additive })}>Quick Vial</button>
+            {helper&&<button type="button" className={btn} onClick={()=>onQuickAlchemy({mode:'quick-vial',damageType,...additive},helper.id)}>Lab Assistant · Quick Vial (1◆)</button>}
             {owns(actor, 'Quick Bomber') && (
-              <button type="button" className={btn} disabled={none || !hasTarget} onClick={() => onQuickBomber({ mode: 'quick-vial', damageType })}>Quick Bomber</button>
+              <button type="button" className={btn} disabled={none || !hasTarget} onClick={() => onQuickBomber({ mode: 'quick-vial', damageType, ...additive })}>Quick Bomber</button>
             )}
           </div>
           {formulas.length > 0 && (
@@ -67,8 +81,8 @@ export const AlchemistOracleActions: React.FC<{ actor: Combatant; assistant?:Com
               <select aria-label="Formula" className={sel + ' flex-1 min-w-0'} value={chosen} onChange={e => setFormula(e.target.value)}>
                 {formulas.map(f => <option key={f} value={f}>{f}</option>)}
               </select>
-              <button type="button" className={btn} disabled={none || !vials || vials.current < 1} onClick={() => chosen && onQuickAlchemy({ mode: 'consumable', formula: chosen })}>Create (1 vial)</button>
-              {helper&&<button type="button" className={btn} disabled={!vials?.current} onClick={()=>chosen&&onQuickAlchemy({mode:'consumable',formula:chosen},helper.id)}>Lab Assistant · Create (1◆, 1 vial)</button>}
+              <button type="button" className={btn} disabled={none || !vials || vials.current < 1} onClick={() => chosen && onQuickAlchemy({ mode: 'consumable', formula: chosen, ...formulaAdditive })}>Create (1 vial)</button>
+              {helper&&<button type="button" className={btn} disabled={!vials?.current} onClick={()=>chosen&&onQuickAlchemy({mode:'consumable',formula:chosen,...formulaAdditive},helper.id)}>Lab Assistant · Create (1◆, 1 vial)</button>}
             </div>
           )}
           {owns(actor, 'Improvise Admixture') && vials && (
@@ -105,6 +119,7 @@ export const AlchemistOracleActions: React.FC<{ actor: Combatant; assistant?:Com
             {mystery} curse · cursebound <span className="font-mono text-[#9DB4FF]">{cb}/{cbMax}</span>
           </div>
           <div className="flex flex-wrap gap-1.5">
+            {onMeddlingFutures && owns(actor, 'Meddling Futures') && <button type="button" className={btn} disabled={cb >= cbMax || actor.conditions.some(c => c.name === 'Meddling Futures')} onClick={onMeddlingFutures}>Meddling Futures{(() => { const s = actor.conditions.find(c => c.name === 'Meddling Futures')?.value; return s ? ` (${['Warrior', 'Adept', 'Sage', 'Wanderer'][s - 1]} guides you)` : ''; })()}</button>}
             {owns(actor, 'Nudge the Scales') && <button type="button" className={btn} disabled={none || cb >= cbMax} onClick={onNudgeTheScales}>Nudge the Scales</button>}
             {owns(actor, 'Whispers of Weakness') && <button type="button" className={btn} disabled={none || cb >= cbMax || !hasTarget} onClick={onWhispersOfWeakness}>Whispers of Weakness</button>}
           </div>

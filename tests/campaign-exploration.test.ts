@@ -342,6 +342,22 @@ import {initializeEncounterWithExploration} from '../src/lib/rules/combat/encoun
  assert.equal(groupTotal(follower),groupTotal(stowed.sheet)+1);
  console.log('Lazybones Pendant: physical investment, scoped Follow the Expert initiative and no-expert fallback.');
 }
+{
+ // After You is a start-of-combat choice: the chosen swashbuckler goes last
+ // with panache, recorded in the start evidence and replayed from it.
+ const base=buildCharacterSheetFromDraft(createRecommendedDraft('Swashbuckler',2));
+ const swash={...base,id:'after-you-swash',feats:[...base.feats,classifyImportedFeat('After You','Class',2)]};
+ const other={...buildCharacterSheetFromDraft(createRecommendedDraft('Fighter',2)),id:'after-you-fighter'};
+ const arena={id:'after-you-arena',gridWidth:12,gridHeight:12,enemies:[],terrainTiles:[],ambientLight:'bright',pcSpawns:[{x:0,y:0},{x:1,y:0}]} as never;
+ const start=(ids:string[])=>initializeEncounterWithExploration([swash,other],arena,[],'none',[],{next:()=>.99},ids).combatants;
+ const chosen=start([swash.id]),plain=start([]);
+ const me=chosen.find(c=>c.id==='comb-pc-'+swash.id)!,them=chosen.find(c=>c.id==='comb-pc-'+other.id)!;
+ assert.ok(me.initiative<them.initiative,'After You goes last');
+ assert.ok(me.conditions.some(c=>c.name==='Panache'));
+ assert.ok(plain.find(c=>c.id==='comb-pc-'+swash.id)!.initiative>=them.initiative,'without the choice it rolls normally');
+ assert.ok(!start([other.id]).find(c=>c.id==='comb-pc-'+other.id)!.conditions.some(c=>c.name==='Panache'),'only owners can choose it');
+ console.log('After You: start-of-combat choice goes last with panache.');
+}
 
  
 // Action-scoped worn Perception bonuses must reach the actual secret
@@ -511,7 +527,7 @@ import {refreshDailyResources} from '../src/lib/dailyResources';
  assert.equal(prepareRootMagicGifts([{...root,daily:prepared[root.id]},{...ally,daily:prepared[ally.id]}],{[root.id]:{rootMagicRecipientId:ally.id}}),undefined);
  const target={id:'target',sourceCharacterId:ally.id,side:'pc',defeated:false,daily:prepared[ally.id]} as Combatant;
  const ordinary={save:'will' as const,traits:['magical'],magical:true};
- const spell={...ordinary,sourceKind:'spell' as const};
+ const spell={...ordinary,spell:true};
  const resolve:Parameters<typeof resolveNativeSaveResponses>[2]=(_subject,natural,extra)=>({natural,rollTotal:natural+extra.reduce((a,m)=>a+m.value,0),dc:12,degree:natural+extra.reduce((a,m)=>a+m.value,0)>=12?'success':'failure'});
  const nonSpell=resolveNativeSaveResponses(target,ordinary,resolve,()=>10,undefined,false);
  assert.equal(nonSpell.degree,'failure');

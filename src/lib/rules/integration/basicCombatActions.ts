@@ -9,9 +9,9 @@ export {finalSurgeRequest} from './ownedDoseActivity';
 import {strikeSplashHistoryIssue} from './strikeSplashHistory';
 export {weaponParryRequest} from './weaponParryAction';
 import {GOBLIN_SONG, CATFOLK_DANCE, GRASPING_REACH, SCAMPER, goblinSongRequest, catfolkDanceRequest, graspingReachRequest, scamperRequest} from './ancestryActions';
-import { SUDDEN_CHARGE, BEAST_CHARGE,type ChargeSelection } from './suddenCharge';
+import { SUDDEN_CHARGE, BEAST_CHARGE, DEFENSIVE_ADVANCE,type ChargeSelection } from './suddenCharge';
 import { RUNNING_RELOAD } from './runningReload';
-import { QUICK_DRAW,QUICK_SHOT } from './quickDraw';
+import { QUICK_DRAW,QUICK_SHOT,BRANDISHING_DRAW } from './quickDraw';
 import {type EquipmentActionId, type EquipmentSelection} from './equipmentActions';
 import { IMPROVED_GRAB } from './strikeFollowupDefinitions';
 export {resuscitateRequest} from './nativeResuscitate';
@@ -23,14 +23,16 @@ export {battleMedicineRequest} from './nativeBattleMedicine';
 import {projectBattlefieldTiles} from './battlefieldObjects';
 import {PICKUP_PHYSICAL,projectExpendedPhysicalCopies} from './physicalGroundInventory';
 import {pairedActionId, type PairedActivityId} from './pairedActivities';
-import { STRIKE, EXACTING_STRIKE, HUNTERS_AIM, UNITED_ASSAULT, COMBAT_ASSESSMENT, BRUTISH_SHOVE, DRAGGING_STRIKE, COMBAT_GRAB, ASSISTING_SHOT, VICIOUS_SWING, INTIMIDATING_STRIKE, SNAGGING_STRIKE, LUNGE_STRIKE } from './atomicStrike';
+import { STRIKE, EXACTING_STRIKE, HUNTERS_AIM, UNITED_ASSAULT, COMBAT_ASSESSMENT, BRUTISH_SHOVE, DRAGGING_STRIKE, SLEEK_REPOSITION, COMBAT_GRAB, ASSISTING_SHOT, VICIOUS_SWING, INTIMIDATING_STRIKE, SNAGGING_STRIKE, LUNGE_STRIKE } from './atomicStrike';
+import {CONFIDENT_FINISHER,UNBALANCING_FINISHER,RETREATING_FINISHER} from './swashbucklerFinishers';
 import type { RandomSource, ReactionDecision } from '../core/contracts';
 import {LONG_JUMP} from './runUpJump';
 import { type GroundGeometry, type GroundMoveMode, type BoardMoveMode } from './groundMovement';
 import type { ActionRequest } from '../core/contracts';
 import { MemoryRuleSnapshotStore } from '../core/transactionSupport';
 import { createLegacyAdapter } from './legacyAdapter';
-import { DEVOTED_GUARDIAN, RAISE_SHIELD, STAND, KIP_UP, STEP, STRIDE, FLY, SWIM, CRAWL, TUMBLE, CLIMB, SNEAK, LEAP, QUICK_JUMP, DUELING_PARRY, TWIN_PARRY, registry } from './basicCombatRegistry';
+import {isFeatSpellProgramAction,previewFeatSpellProgram,executeFeatSpellProgram,resumeFeatSpellProgram} from './featSpellProgram';
+import { DEVOTED_GUARDIAN, ANOINT_ALLY, RAISE_SHIELD, STAND, KIP_UP, STEP, STRIDE, FLY, SWIM, CRAWL, TUMBLE, CLIMB, SNEAK, LEAP, QUICK_JUMP, DUELING_PARRY, TWIN_PARRY, registry } from './basicCombatRegistry';
 import type { CombatantSnapshot } from './basicCombatState';
 import { createResolver } from './basicCombatResolver';
 export type { CombatantSnapshot } from './basicCombatState';
@@ -44,6 +46,9 @@ const resolver=createResolver();
 // conflict hotspot when it was a hand-maintained one-line list).
 const ownership = new Map(registry.actionIds().map(id=>[id,'resolver' as const] as const));
 const random = { next: (): number => { throw Error('Synchronous basic actions must not roll'); } };
+export function anointAllyRequest(id:string,actorId:string,targetId:string):ActionRequest{
+ return {id,actorId,actionId:ANOINT_ALLY,targetIds:[targetId]};
+}
 export function devotedGuardianRequest(id:string,actorId:string,targetId:string):ActionRequest{
  return {id,actorId,actionId:DEVOTED_GUARDIAN,targetIds:[targetId]};
 }
@@ -92,6 +97,7 @@ function geometryForSnapshot(snapshot:CombatantSnapshot,g:GroundGeometry,actionI
  return {...g,encounter,tileMap,physicalGroundCopies,unattendedItemLocations:actionId===PICKUP_ITEM||actionId===RELEASE_ITEM||actionId===PACK_SEEK||actionId&&looseConsumableTag(registry.action(actionId))?projectUnattendedItems(snapshot,g.encounter,id=>registry.action(id)):undefined,...(g.strike?{strike:{...g.strike,encounter,tileMap,previousAttackEvidence:previousAttackEvidence(snapshot),previousMovementEvidence:previousMovementEvidence(snapshot),immediateFollowupHit:actionId===IMPROVED_GRAB||actionId===STEAL_SHADOW||actionId===POISON_TOOTH?immediateNativeFollowupHit(snapshot):undefined}}:{})};
 }
 export function previewBasicAction(snapshot: CombatantSnapshot, request: ActionRequest,geometry?:GroundGeometry) {
+  if(isFeatSpellProgramAction(request.actionId)&&geometry?.strike)return {route:'resolver' as const,result:previewFeatSpellProgram(snapshot,request,geometry.strike)};
   return createLegacyAdapter(new MemoryRuleSnapshotStore(snapshot), geometry?createResolver(geometryForSnapshot(snapshot,geometry,request.actionId)):resolver, ownership).preview(request);
 }
 export function executeBasicAction(snapshot: CombatantSnapshot, request: ActionRequest, expectedRevision: number,geometry?:GroundGeometry): CombatantSnapshot {
@@ -108,8 +114,8 @@ export function unitedAssaultRequest(id:string,actorId:string,targetId:string,we
 export function combatAssessmentRequest(id:string,actorId:string,targetId:string,weaponId:string):ActionRequest{
  return {id,actorId,actionId:COMBAT_ASSESSMENT,targetIds:[targetId],choices:{weaponId}};
 }
-export function fighterManeuverStrikeRequest(id:string,actorId:string,targetId:string,weaponId:string,mode:'brutish'|'dragging'):ActionRequest{
- return {id,actorId,actionId:mode==='brutish'?BRUTISH_SHOVE:DRAGGING_STRIKE,targetIds:[targetId],choices:{weaponId}};
+export function fighterManeuverStrikeRequest(id:string,actorId:string,targetId:string,weaponId:string,mode:'brutish'|'dragging'|'sleek',pressMove?:{feet?:number;follow?:boolean;square?:{x:number;y:number}}):ActionRequest{
+ return {id,actorId,actionId:mode==='brutish'?BRUTISH_SHOVE:mode==='sleek'?SLEEK_REPOSITION:DRAGGING_STRIKE,targetIds:[targetId],choices:{weaponId,...(pressMove?{pressMove}:{})}};
 }
 export function combatGrabRequest(id:string,actorId:string,targetId:string,weaponId:string):ActionRequest{
  return {id,actorId,actionId:COMBAT_GRAB,targetIds:[targetId],choices:{weaponId}};
@@ -129,6 +135,9 @@ export function intimidatingStrikeRequest(id:string,actorId:string,targetId:stri
 export function lungeStrikeRequest(id:string,actorId:string,targetId:string,weaponId:string):ActionRequest{
  return {id,actorId,actionId:LUNGE_STRIKE,targetIds:[targetId],choices:{weaponId}};
 }
+export function finisherRequest(id:string,actorId:string,actionId:typeof CONFIDENT_FINISHER|typeof UNBALANCING_FINISHER|typeof RETREATING_FINISHER,targetId:string,weaponId:string,retreatStep?:{x:number;y:number}):ActionRequest{
+ return {id,actorId,actionId,targetIds:[targetId],choices:{weaponId,...(retreatStep?{retreatStep}:{})}};
+}
 export function snaggingStrikeRequest(id:string,actorId:string,targetId:string,weaponId:string):ActionRequest{
  return {id,actorId,actionId:SNAGGING_STRIKE,targetIds:[targetId],choices:{weaponId}};
 }
@@ -139,6 +148,11 @@ export function strikeRequest(id:string,actorId:string,targetId:string,weaponId:
  return {id,actorId,actionId:STRIKE,targetIds:[targetId],choices:{weaponId,...(nonlethal===undefined?{}:{nonlethal}),...(damageType===undefined?{}:{damageType})}};
 }
 export function dispatchCombatAction(snapshot:CombatantSnapshot,request:ActionRequest,expectedRevision:number,geometry:GroundGeometry,random:RandomSource){
+ // Feat actions on declarative primitive programs (Bleed Out) own their resolver.
+ if(isFeatSpellProgramAction(request.actionId)&&geometry.strike){
+  const result=executeFeatSpellProgram(snapshot,request,expectedRevision,geometry.strike,random);
+  return {route:{route:'resolver' as const,result},snapshot:result.status==='rejected'?snapshot:result.snapshot};
+ }
  const store=new MemoryRuleSnapshotStore(snapshot);
  const route=createLegacyAdapter(store,createResolver(geometryForSnapshot(snapshot,geometry,request.actionId)),ownership).dispatch(request,expectedRevision,random);
  return {route,snapshot:store.read()};
@@ -149,6 +163,10 @@ export function resumeCombatAction(snapshot:CombatantSnapshot,decision:ReactionD
   const issue=deathPlacementPendingIssue(snapshot)??strikeSplashHistoryIssue(snapshot,geometry.encounter,geometry.strike?.round??0,true);
   if(issue)return {route:{route:'resolver' as const,result:{status:'rejected' as const,snapshot,issues:[{code:'invalid-splash-continuation',ruleId:STRIKE,message:issue}],trace:[]}},snapshot};
  }
+ if(snapshot.pending&&isFeatSpellProgramAction(snapshot.pending.request.actionId)&&geometry.strike){
+  const result=resumeFeatSpellProgram(snapshot,decision,expectedRevision,geometry.strike,random);
+  return {route:{route:'resolver' as const,result},snapshot:result.status==='rejected'?snapshot:result.snapshot};
+ }
  const store=new MemoryRuleSnapshotStore(snapshot);
  const route=createLegacyAdapter(store,createResolver(geometryForSnapshot(snapshot,geometry,snapshot.pending?.request.actionId)),ownership).resume(decision,expectedRevision,random);
  return {route,snapshot:store.read()};
@@ -158,12 +176,25 @@ export function pairedActivityRequest(id:string,activity:PairedActivityId,actorI
  return {id,actorId,actionId:pairedActionId(activity),targetIds:[targetId],choices:{weaponIds:[...weaponIds],...(stunningBlows?{stunningBlows:true}:{}),...(stumblingFeint?{stumblingFeint:true}:{})}};
 }
 
+/** Rebounding Toss: one thrown weapon, the first target, then an optional rebound target. */
+export function reboundingTossRequest(id:string,actorId:string,targetId:string,weaponId:string,reboundId?:string):ActionRequest{
+ const targets=reboundId?[targetId,reboundId]:[targetId];
+ return {id,actorId,actionId:pairedActionId('rebounding-toss'),targetIds:targets,choices:{weaponIds:targets.map(()=>weaponId)}};
+}
+/** Double Shot / Quick Reversal: one weapon, two different enemies in order. */
+export function twoTargetStrikesRequest(id:string,activity:'double-shot'|'quick-reversal'|'swipe',actorId:string,targetIds:readonly [string,string],weaponId:string):ActionRequest{
+ return {id,actorId,actionId:pairedActionId(activity),targetIds:[...targetIds],choices:{weaponIds:[weaponId,weaponId]}};
+}
 export function equipmentRequest(id:string,actorId:string,actionId:EquipmentActionId,selection:EquipmentSelection):ActionRequest{
  return {id,actorId,actionId,targetIds:[],choices:{...selection}};
 }
 
 export function quickDrawRequest(id:string,actorId:string,targetId:string,weaponId:string):ActionRequest{
  return {id,actorId,actionId:QUICK_DRAW,targetIds:[targetId],choices:{weaponId}};
+}
+
+export function brandishingDrawRequest(id:string,actorId:string,targetId:string,weaponId:string,finisher?:string,retreatStep?:{x:number;y:number}):ActionRequest{
+ return {id,actorId,actionId:BRANDISHING_DRAW,targetIds:[targetId],choices:{weaponId,...(finisher?{finisher}:{}),...(retreatStep?{retreatStep}:{})}};
 }
 
 export function quickShotRequest(id:string,actorId:string,targetId:string,weaponId:string):ActionRequest{
@@ -174,6 +205,9 @@ export function runningReloadRequest(id:string,actorId:string,weaponId:string,mo
  return {id,actorId,actionId:RUNNING_RELOAD,targetIds:[],choices:{weaponId,mode,x,y}};
 }
 
+export function defensiveAdvanceRequest(id:string,s:Omit<ChargeSelection,'second'>):ActionRequest{
+ return {id,actorId:s.actorId,actionId:DEFENSIVE_ADVANCE,targetIds:s.strike?[s.strike.targetId]:[],choices:{firstX:s.first.x,firstY:s.first.y,secondX:s.first.x,secondY:s.first.y,...(s.strike?{weaponId:s.strike.weaponId}:{})}};
+}
 export function suddenChargeRequest(id:string,s:ChargeSelection,beast=false):ActionRequest{
  return {id,actorId:s.actorId,actionId:beast?BEAST_CHARGE:SUDDEN_CHARGE,targetIds:s.strike?[s.strike.targetId]:[],choices:{firstX:s.first.x,firstY:s.first.y,secondX:s.second.x,secondY:s.second.y,...(s.strike?{weaponId:s.strike.weaponId}:{})}};
 }

@@ -6,7 +6,7 @@ import {createReactionDriver} from '../resolution/reactions.mjs';
 import {beginStrikePhase,resumeStrikePhase,defensiveCandidates,applyDefensiveReaction} from './strikeWindows';
 import {STRIKE,strikePilotIssues} from './atomicStrike';
 import {combatActionRestrictions} from './combatConditionProjection';
-import {reactiveStrikeCandidates} from './legacyReactiveStrike';
+import {reactiveStrikeCandidates,reactionStrikeDisrupts} from './legacyReactiveStrike';
 import {checkCreatureLine} from '../combat/visibility';
 import type {GroundGeometry} from './groundMovement';
 
@@ -35,7 +35,7 @@ const attackWindow=(e:RuleEvent)=>e.data.window==='equipment-manipulate'||e.data
 const json=(value:unknown)=>JSON.parse(JSON.stringify(value)) as Json;
 type ReactionPhase=ReturnType<typeof beginStrikePhase>;
 /** Preserve critical disruption across nested Shield Block windows. */
-function markManipulateReaction(result:ReactionPhase,alreadyCritical=false,disrupts=true){
+export function markDisruptingReaction(result:ReactionPhase,alreadyCritical=false,disrupts=true){
  const critical=disrupts&&(alreadyCritical||result.changes.some(c=>c.type==='strike.check'&&c.data.degree==='criticalSuccess'));
  return result.status==='window'?{...result,continuation:json({kind:'manipulate-strike-v1',critical,inner:result.continuation,...(!disrupts?{ranged:true}:{})})}:
    {...result,disruptsTrigger:critical};
@@ -45,7 +45,7 @@ export function createManipulateReactionDriver(geometry:GroundGeometry|undefined
  /** Recovery belongs to the individual disrupting reaction, before the
   * scheduler marks its root trigger disrupted. Independent later reactions
   * remain eligible, and all Strike damage and reaction costs remain paid. */
- const recoverTrigger=(state:Combatant[],action:PreparedAction,choice:ReactionChoice,result:ReturnType<typeof markManipulateReaction>,random:RandomSource)=>{
+ const recoverTrigger=(state:Combatant[],action:PreparedAction,choice:ReactionChoice,result:ReturnType<typeof markDisruptingReaction>,random:RandomSource)=>{
    if(!recover||result.status!=='finished'||!('disruptsTrigger' in result)||!result.disruptsTrigger)return result;
    const working=result.changes.reduce((s,c)=>mutate(s,c),state);
    const actor=working.find(c=>c.id===action.context.actorId),instance=action.context.instance;
@@ -61,7 +61,7 @@ export function createManipulateReactionDriver(geometry:GroundGeometry|undefined
    const actor=state.find(c=>c.id===event.actorId);
    if(!geometry?.strike||!actor||event.data.window==='equipment-manipulate'&&combatActionRestrictions(actor,{id:'interact',traits:['manipulate']}).length)return [];
    return (event.data.window==='ranged-attack'?rangedAttackThreats(state,actor,geometry):manipulateThreats(state,actor,geometry)).filter(({reactor,weapon})=>!strikePilotIssues(state,reactor.id,actor.id,weapon.id,geometry.strike!,'reaction',0).length)
-     .map(({reactor,weapon})=>({weapon,choice:{id:JSON.stringify([event.id,reactor.id,weapon.id]),eventId:event.id,reactorId:reactor.id,actionId:'reaction:reactive-strike'} as ReactionChoice}));
+     .map(({reactor,weapon,actionId})=>({weapon,choice:{id:JSON.stringify(actionId==='reaction:reactive-strike'?[event.id,reactor.id,weapon.id]:[event.id,reactor.id,weapon.id,actor.id,actionId]),eventId:event.id,reactorId:reactor.id,actionId} as ReactionChoice}));
  };
  const driver=createReactionDriver({
    candidates:(state:Combatant[],_action:PreparedAction,event:RuleEvent)=>attackWindow(event)?choices(state,event).map(x=>x.choice):geometry?.strike?defensiveCandidates(state,event,geometry.strike):[],
@@ -71,13 +71,13 @@ export function createManipulateReactionDriver(geometry:GroundGeometry|undefined
      const selected=choices(state,event).find(x=>x.choice.id===choice.id);
      if(!selected||!event.instance)throw Error('Invalid Manipulate reaction choice');
      const instance={id:choice.id,rootId:event.instance.rootId,parentId:event.instance.id,actionId:STRIKE,actorId:choice.reactorId,mode:'reaction' as const};
-     return recoverTrigger(state,_action,choice,markManipulateReaction(beginStrikePhase(state,{instance,targetId:event.actorId,weaponId:selected.weapon.id,parentEventId:event.id},geometry.strike,random),false,event.data.window!=='ranged-attack'),random);
+     return recoverTrigger(state,_action,choice,markDisruptingReaction(beginStrikePhase(state,{instance,targetId:event.actorId,weaponId:selected.weapon.id,parentEventId:event.id},geometry.strike,random),false,event.data.window!=='ranged-attack'&&reactionStrikeDisrupts(choice.actionId,'manipulate')),random);
    },
    resumeReaction:(state:Combatant[],_action:PreparedAction,_choice:ReactionChoice,value:Json,outcome:{event:RuleEvent;disrupted:boolean},random:RandomSource)=>{
      const saved=value as unknown as {kind:string;critical:boolean;inner:Json;ranged?:true};
      if(saved?.kind!=='manipulate-strike-v1'||typeof saved.critical!=='boolean'||!geometry?.strike)throw Error('Invalid Manipulate continuation');
      if(outcome.disrupted)return recoverTrigger(state,_action,_choice,{status:'finished',disruptsTrigger:saved.critical,changes:[],events:[],trace:[]},random);
-     return recoverTrigger(state,_action,_choice,markManipulateReaction(resumeStrikePhase(state,saved.inner,outcome.event,geometry.strike,random),saved.critical,!saved.ranged),random);
+     return recoverTrigger(state,_action,_choice,markDisruptingReaction(resumeStrikePhase(state,saved.inner,outcome.event,geometry.strike,random),saved.critical,!saved.ranged),random);
    },
    mutate,
  });

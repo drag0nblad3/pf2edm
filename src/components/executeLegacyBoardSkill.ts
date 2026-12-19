@@ -15,6 +15,8 @@ import {isPrototypeConstruct} from '../lib/rules/integration/constructCompanion'
 import {commanderBannerFearModifiers} from '../lib/rules/integration/commanderBannerAura';
 import {executeBoardShove} from './executeBoardShove';
 import {ordinaryAthleticsAvailable,ordinaryAthleticsRequest} from '../lib/rules/integration/ordinaryAthleticsActions';
+import {demoralizeRequest,feintRequest,ordinaryDemoralizeAvailable,ordinaryFeintAvailable,ordinaryPrepareAidAvailable,prepareAidRequest} from '../lib/rules/integration/ordinaryTacticalActions';
+import {planSocialCheck} from '../lib/rules/integration/nativeSocialChecks';
 import {athleticsTargetSizeAllowed,heldByGrappler,tripOutcome,settleOrdinaryGrapple} from '../lib/rules/combat/athleticsManeuvers';
 import {skillActionContributions} from '../lib/rules/combat/skillActionContributions';
 import {explicitEffectTraitImmunities} from '../lib/rules/integration/creatureImmunity';
@@ -252,6 +254,15 @@ export function executeLegacyBoardSkill(ports:Ports,
         pushLog({ actorName: activeCombatant.name, side: 'pc', action: 'Aid', detail: 'No standing ally available to Aid.' });
         return;
       }
+      // Preparing to Aid settles through the native action (30-foot ally,
+      // reaction available, optional Assurance skill).
+      {
+        const geometry=boardStrikeGeometry();
+        if(ordinaryPrepareAidAvailable(storedCombatants,activeCombatant.id,chosenAlly.id,geometry.strike)){
+          dispatchBoardTransaction(prepareAidRequest('board:aid:'+(++pilotSequence.current),activeCombatant.id,chosenAlly.id,assuranceSkill),geometry);
+          return;
+        }
+      }
       spendActions(activeCombatant.id, 1);
       setCombatants((prev) => prev.map((c) => (c.id === activeCombatant.id ? { ...c, preparedAidForId: chosenAlly.id, preparedAidAssuranceSkill:assuranceSkill } : c)));
       spawnFloat(chosenAlly.x, chosenAlly.y, 'AID READY', 'condition');
@@ -274,6 +285,24 @@ export function executeLegacyBoardSkill(ports:Ports,
         return;
       }
       if(isPrototypeConstruct(activeCombatant))return;
+    }
+
+    // Feint and Demoralize settle through the shared native action (modifiers,
+    // prepared Aid, Hero Point/luck window, outcomes).
+    if(kind==='feint'||kind==='demoralize'){
+      const geometry=boardStrikeGeometry();
+      const choice={...(choosePerformance?{performance:true as const}:{}),...(assuranceSkill?{assured:true as const}:{}),...(overextend?{overextend:true as const}:{})};
+      const actor=storedCombatants.find(c=>c.id===activeCombatant.id),foe=storedCombatants.find(c=>c.id===target.id);
+      const available=kind==='feint'?ordinaryFeintAvailable(storedCombatants,activeCombatant.id,target.id,geometry.strike):ordinaryDemoralizeAvailable(storedCombatants,activeCombatant.id,target.id,geometry.strike);
+      if(actor&&foe&&geometry.strike&&available&&planSocialCheck(storedCombatants,actor,foe,kind,choice,geometry.strike)){
+        const id='board:'+kind+':'+(++pilotSequence.current);
+        const sent=dispatchBoardTransaction(kind==='feint'?feintRequest(id,actor.id,foe.id,choice):demoralizeRequest(id,actor.id,foe.id,choice),geometry);
+        if(sent&&kind==='feint'&&!overextend&&scoundrelCanStepAfterFeint(actor)&&turnOwner?.id===actor.id&&scoundrelStepOptions(storedCombatants,actor.id,geometry).length){
+          setMoveMode('none');
+          setScoundrelStepDraft({actorId:actor.id,round,x:actor.x,y:actor.y});
+        }
+        return;
+      }
     }
 
     if(kind==='demoralize'&&!canDemoralizeWhileRaging(activeCombatant)){

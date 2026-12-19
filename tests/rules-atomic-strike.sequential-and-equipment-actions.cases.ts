@@ -1,6 +1,6 @@
+import { suddenChargeRequest,defensiveAdvanceRequest } from '../src/lib/rules/integration/basicCombatActions';
 import {decodeEncounterCheckpoint} from '../src/lib/rules/integration/encounterCheckpoint';
 import {PICKUP_ITEM,RELEASE_ITEM,projectUnattendedItems,validateUnattendedItemHistory} from '../src/lib/rules/integration/unattendedItems';
-import { suddenChargeRequest } from '../src/lib/rules/integration/basicCombatActions';
 import {planGroundMovement,projectGroundMove} from '../src/lib/rules/integration/groundMovement';
 import { planSuddenCharge, suddenChargeStrikeChoices } from '../src/lib/rules/integration/suddenCharge';
 import { runningReloadRequest } from '../src/lib/rules/integration/basicCombatActions';
@@ -187,6 +187,23 @@ assert.equal(stoppedCharger.flourishUsed,true);
 assert.equal(stoppedCharger.attacksThisTurn,1);
 assert.equal(stoppedCharger.currentHp,0);
 console.log('Sudden Charge distinct Strides, optional Strike, Flourish and interruption passed.');
+{
+ // Defensive Advance: Raise a Shield, Stride, then an optional melee Strike.
+ const champion={...hero,className:'Champion',level:1,attacksThisTurn:0,shieldHeld:true,shield:{name:'Steel Shield',acBonus:2,hardness:5,maxHp:20,currentHp:20},feats:[classifyImportedFeat('Defensive Advance','Class',1)]} as Combatant;
+ const foe={...enemy,x:5,currentHp:100,maxHp:100};
+ const sel={actorId:'hero',first:{x:4,y:0},strike:{targetId:'enemy',weaponId:'sword'}};
+ const done=dispatchCombatAction(initialCombatantSnapshot([champion,foe]),defensiveAdvanceRequest('defensive-advance',sel),0,equipmentGeometry,new SeededRandom(42)).snapshot;
+ assert.equal(done.receipts[0].status,'completed');
+ const c=done.state.find(a=>a.id==='hero')!;
+ assert.deepEqual([c.x,c.actionsRemaining,c.flourishUsed,c.attacksThisTurn],[4,1,true,1]);
+ assert.ok(c.conditions.some(k=>k.name==='Shield Raised'));
+ const walk=dispatchCombatAction(initialCombatantSnapshot([champion,foe]),defensiveAdvanceRequest('defensive-walk',{actorId:'hero',first:{x:2,y:0}}),0,equipmentGeometry,new SeededRandom(42)).snapshot;
+ assert.equal(walk.state[0].x,2);assert.equal(walk.state[0].attacksThisTurn,0);
+ assert.ok(!planSuddenCharge([{...champion,shieldHeld:false},foe],{...sel,second:sel.first},equipmentGeometry,'defensive').ok);
+ assert.ok(!planSuddenCharge([{...champion,feats:[]},foe],{...sel,second:sel.first},equipmentGeometry,'defensive').ok);
+ assert.ok(!planSuddenCharge([champion,foe],{...sel,first:{x:2,y:0},second:{x:2,y:0}},equipmentGeometry,'defensive').ok);
+ console.log('Defensive Advance: shield raised, Stride, optional Strike in reach.');
+}
 
 const repeatThreat={...manipulator,id:'repeat-threat',x:1,y:1};
 const shortCharge={actorId:'hero',first:{x:1,y:0},second:{x:2,y:0}};
