@@ -61,7 +61,7 @@ function targetHasDisarmableWeapon(target:Combatant):boolean{
  * Stratagem roll replaces the Athletics d20 against the stratagem target, using
  * Intelligence instead of Strength. A substituted roll is a fortune effect, so
  * Hero Point and ancestry luck rerolls don't apply to it. */
-function athleticStrategistRoll(actor:Combatant,targetId:string,assured:boolean){
+export function athleticStrategistRoll(actor:Combatant,targetId:string,assured:boolean){
  if(assured||actor.stratagemMode==='pending'||actor.stratagemMode==='skill'||!acquiredClassFeat(actor,'investigator','athletic strategist',2))return;
  return devisedForTarget(actor,targetId);
 }

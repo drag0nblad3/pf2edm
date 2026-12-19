@@ -60,7 +60,7 @@ function canAegis(a:Combatant,c:SaveResponseContext){
  return (c.magical||c.spell===true)&&!c.traits.some(t=>t.toLowerCase()==='divine')&&!a.masterCombatantId&&!a.defeated&&acquiredClassFeat(a,'oracle','divine aegis',2)&&combatReactionEligible(a);
 }
 const RISING='reaction:blood-rising:';
-function risingOptions(a:Combatant,c:SaveResponseContext){
+export function risingOptions(a:Combatant,c:SaveResponseContext){
  if(c.spell!==true||c.targeted!==true||!c.originId||!c.encounterId||!c.turnOwnerId||a.masterCombatantId||a.defeated||!combatReactionEligible(a))return [];
  return bloodRisingChoices(a,c.spellTradition).filter(o=>o.recipient==='self'||c.originId!==a.id);
 }
