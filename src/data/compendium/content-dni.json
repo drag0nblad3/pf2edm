@@ -2293,6 +2293,15 @@
       "note": "User-directed 2026-12-19: exclude stationary stone transformation and merging. Neither form supports ordinary combat or a unique authored exploration route. The optional Session 11 shortcut retains its other spells and skill route. No replacement."
     },
     {
+      "id": "pathfinder-monster-core:H7z7VHzlHlEFev1r#Fc10tuSKXi4OAWw6",
+      "root": "pathfinder-monster-core:H7z7VHzlHlEFev1r",
+      "ability": "Deep Plunge",
+      "name": "Brine Shark: Deep Plunge",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "The authored cove uses horizontal water cells without underwater vertical depth or submerged routes. A straight vertical plunge has no legal tactical destination in the campaign as built; retain ordinary Swim, Jaws and grabbing. No substitute."
+    },
+    {
       "id": "pathfinder-monster-core:4n0nhynklrs2iHUJ#xJBTWx6wKEaZLLJf",
       "root": "pathfinder-monster-core:4n0nhynklrs2iHUJ",
       "ability": "One with Stone",
@@ -2550,6 +2559,33 @@
     }
   ],
   "clauseExclusions": [
+    {
+      "id": "pathfinder-monster-core-2:DPPATAIrZ7rJJtJG#j3XAPh2z5qNEdrB2",
+      "root": "pathfinder-monster-core-2:DPPATAIrZ7rJJtJG",
+      "ability": "Telepathy 60 feet",
+      "clause": "noncombat-telepathic-dialogue",
+      "status": "DNI",
+      "reason": "narrative-communication",
+      "note": "The placed Stalker is hostile in the foundry raid; no authored telepathic dialogue branch. Retain native tactical coordination. No replacement."
+    },
+    {
+      "id": "pathfinder-monster-core-2:zfy0YOxEAMaeHAWI#qS1org7dYlUL1ThV",
+      "root": "pathfinder-monster-core-2:zfy0YOxEAMaeHAWI",
+      "ability": "Telepathy 100 feet",
+      "clause": "noncombat-telepathic-dialogue",
+      "status": "DNI",
+      "reason": "narrative-communication",
+      "note": "The placed Abrikandilu is a hostile combatant; no authored telepathic dialogue branch. Retain native tactical coordination. No replacement."
+    },
+    {
+      "id": "pathfinder-monster-core:UuQHd4v6gG8ONdCt#jTvAXL1UqsQrbQhO",
+      "root": "pathfinder-monster-core:UuQHd4v6gG8ONdCt",
+      "ability": "Telepathy (Touch)",
+      "clause": "noncombat-telepathic-dialogue",
+      "status": "DNI",
+      "reason": "narrative-communication",
+      "note": "The placed Draxie is a hostile combatant; no authored telepathic dialogue branch. Retain native tactical coordination. No replacement."
+    },
     {
       "id": "pathfinder-monster-core:VotlWUsFKdOrHWF6#0Qt9ULbGzJV8ZG3W",
       "root": "pathfinder-monster-core:VotlWUsFKdOrHWF6",

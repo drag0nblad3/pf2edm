@@ -1,3 +1,4 @@
+import {backstabberPrecision} from './archetypePrecision';
 import {isDniMonsterAbility} from '../../monsterSpells';
 import {packSeekRequest} from './packAnimalSeek';
 import {monsterContextCheckModifiers} from './monsterContextChecks';
@@ -140,7 +141,8 @@ function riderIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncoun
   const off=strikeDamage(attacker,w,[],probeTarget(attacker,dx,false),encounter);
   const on=rider.predicate==='pack'?strikeDamage(attacker,w,allies,probeTarget(attacker,dx,false),encounter):strikeDamage(attacker,w,[],probeTarget(attacker,dx,true),encounter);
   if(typeof off==='string'||typeof on==='string'){issues.add(typeof off==='string'?off:on as string);continue;}
-  if(on-off!==expected)issues.add(key+' rider delta '+(on-off)+', expected '+expected);
+  const totalExpected=expected+(rider.predicate==='off-guard'?2*backstabberPrecision(attacker,w,true):0);
+  if(on-off!==totalExpected)issues.add(key+' rider delta '+(on-off)+', expected '+totalExpected);
  }
  return [...issues];
 }
@@ -566,7 +568,7 @@ export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,enc
      const matched=findTelepathicAllies(source,[source,ally],new Map());
      if(matched.length!==1||findTelepathicAllies(source,[source,{...ally,x:range/5+3}],new Map()).length||
        findTelepathicAllies(source,[source,{...ally,languages:[]}],new Map()).length)return ['Native telepathy coordination probe failed'];
-     return ['Native tactical communication verified; general noncombat dialogue not modeled'];
+     return isDniAbilityClause(actor.monsterSaveRoot?.parentId??'',ability.name,'noncombat-telepathic-dialogue')?[]:['Native tactical communication verified; general noncombat dialogue not modeled'];
    }
  }
  const modifier=enemyModifierGreenlightIssues(actor,ability,encounter);
