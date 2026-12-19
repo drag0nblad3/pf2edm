@@ -400,9 +400,8 @@ export function createBoardClassActions({ activeCombatant, blastChoice, tryNativ
      if(key==='rebounding_toss'){
        const weapon=target&&activeCombatant.weapons.find(w=>w.isRanged&&w.traits.some(t=>/^thrown\b/i.test(t.trim()))&&validateStrike(activeCombatant,target,w,combatants,tileMap,1,false).allowed);
        if(!target||!weapon||!canPay(activeCombatant,2)||activeCombatant.flourishUsed){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'Requires a held thrown weapon, a target in range, two actions and an unused flourish.'});return;}
-       // Board default rebound: the nearest other enemy within 10 feet of the first target.
-       const rebound=combatants.filter(c=>c.side!=='pc'&&!c.defeated&&c.id!==target.id&&creatureDistanceFt(c,target)<=10&&validateStrike(activeCombatant,c,weapon,combatants,tileMap,1,false).allowed).sort((a,b)=>creatureDistanceFt(a,target)-creatureDistanceFt(b,target))[0];
-       dispatchBoardTransaction(reboundingTossRequest('board:rebounding-toss:'+(++pilotSequence.current),activeCombatant.id,target.id,weapon.id,rebound?.id),boardStrikeGeometry());
+       // The rebound enemy is asked after the first Strike hits.
+       dispatchBoardTransaction(reboundingTossRequest('board:rebounding-toss:'+(++pilotSequence.current),activeCombatant.id,target.id,weapon.id),boardStrikeGeometry());
        return;
      }
      if(key==='sleek_reposition'){

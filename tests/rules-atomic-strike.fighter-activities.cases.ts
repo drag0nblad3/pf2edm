@@ -207,8 +207,17 @@ import { exactFeat, exactEnemy } from './rules-atomic-strike.monster-and-press-a
   assert.ok(melee.route.route==='resolver'&&melee.route.result.status==='rejected','requires a thrown weapon');
   const plain=toss({...tosser,feats:[]} as typeof hero,first,second);
   assert.ok(plain.route.route==='resolver'&&plain.route.result.status==='rejected','requires the feat');
+  // Without a declared rebound, the player picks the second enemy after the hit.
+  const third={...exactEnemy,id:'enemy-3',name:'Enemy 3',x:3,y:2};
+  const ask=[1,2,3,4,5,6,7,8].map(n=>dispatchCombatAction(initialCombatantSnapshot([tosser,first,second,third]),reboundingTossRequest('toss-ask-'+n,'hero',first.id,'javelin'),0,geometry,new SeededRandom(n))).find(r=>r.snapshot.pending)!;
+  const prompt=pressPrompt(ask.snapshot)!;
+  assert.deepEqual(prompt.choices.map(c=>c.label),['Rebound to Enemy 2','Rebound to Enemy 3']);
+  const chose=resumeCombatAction(ask.snapshot,pressDecision(prompt,prompt.choices[1].id),ask.snapshot.revision,geometry,new SeededRandom(1)).snapshot;
+  assert.equal(chose.receipts.at(-1)?.status,'completed');
+  assert.equal(chose.state.find(c=>c.id==='enemy-2')!.currentHp,100,'the other enemy is not struck');
+  assert.equal(chose.state.find(c=>c.id==='hero')!.attacksThisTurn,2);
  }
- console.log('Rebounding Toss: rebound on a hit, deferred MAP, range and weapon gates.');
+ console.log('Rebounding Toss: rebound on a hit, deferred MAP, range and weapon gates; rebound enemy chosen after the hit.');
 
  // Combat Assessment offers one immediate free secret check and tracks
  // immunity for the encounter; only the board consumes the offer.
