@@ -56,7 +56,7 @@ export function searchCreatures(o:{query?:string;minLevel?:number;maxLevel?:numb
  const q=o.query?.trim().toLowerCase();
  return creatures.filter(c=>(o.minLevel===undefined||c.level>=o.minLevel)&&(o.maxLevel===undefined||c.level<=o.maxLevel)&&(!o.trait||c.traits.includes(o.trait.toLowerCase()))&&(!q||[c.name,c.source,...c.traits].some(v=>v.toLowerCase().includes(q)))).slice(0,o.limit??creatures.length);
 }
-export interface CreatureReference {compendiumId:string;id:string;spawnX:number;spawnY:number;name?:string;size?:EnemyStatblock['size'];spawnElevationFt?:number;portraitUrl?:string;tokenColor?:string;conditionalFlag?:string;spawnOnlyIfFlag?:boolean;falseRecallFact?:string;template?:'none'|'weak'|'elite';intelligenceMod?:number;sentience?:EnemyStatblock['sentience']}
+export interface CreatureReference {compendiumId:string;id:string;spawnX:number;spawnY:number;name?:string;size?:EnemyStatblock['size'];spawnElevationFt?:number;startsAmbush?:boolean;portraitUrl?:string;tokenColor?:string;conditionalFlag?:string;spawnOnlyIfFlag?:boolean;falseRecallFact?:string;template?:'none'|'weak'|'elite';intelligenceMod?:number;sentience?:EnemyStatblock['sentience']}
 function knowledgeSkills(traits:string[]):SkillKey[]{
  const s=new Set<SkillKey>();
  for(const t of traits){
@@ -113,7 +113,7 @@ export function instantiateCreature(ref:CreatureReference):EnemyStatblock{
   hasReactiveStrike:c.abilities.some(a=>c.id===kroothRoot&&a.name==='Reactive Strike (Tail Only)'&&a.action==='reaction'&&a.text==='[Reference: ReactiveStrike]'||a.action==='reaction'&&['reactive-strike','attack-of-opportunity'].includes(a.slug??a.name.trim().toLowerCase().replace(/\s+/g,'-'))),
   recallKnowledgeDC:getLevelDC(c.level)+rarity,recallKnowledgeSkills:knowledgeSkills(c.traits),recallLoreSubjects:{specific:[c.name]},tactics:weapons.every(w=>w.isRanged)?'ranged_skirmisher':'melee_flanker',intelligenceMod:ref.intelligenceMod??c.intelligenceMod,sentience:ref.sentience,
   attributes:c.attributes?{...c.attributes}:undefined,alternateSpeeds:c.alternateSpeeds?.map(s=>({...s})),languages:c.languages?[...c.languages]:undefined,
-  spawnX:ref.spawnX,spawnY:ref.spawnY,spawnElevationFt:ref.spawnElevationFt,tokenColor:ref.tokenColor??'#a05252',portraitUrl:ref.portraitUrl,conditionalFlag:ref.conditionalFlag,spawnOnlyIfFlag:ref.spawnOnlyIfFlag,falseRecallFact:ref.falseRecallFact};
+  spawnX:ref.spawnX,spawnY:ref.spawnY,spawnElevationFt:ref.spawnElevationFt,...(ref.startsAmbush?{startsAmbush:true}:{}),tokenColor:ref.tokenColor??'#a05252',portraitUrl:ref.portraitUrl,conditionalFlag:ref.conditionalFlag,spawnOnlyIfFlag:ref.spawnOnlyIfFlag,falseRecallFact:ref.falseRecallFact};
  return applySubtierTemplate(enemy,ref.template??'none');
 }
 export function creatureHandoff(level:number,context=''):string[]{

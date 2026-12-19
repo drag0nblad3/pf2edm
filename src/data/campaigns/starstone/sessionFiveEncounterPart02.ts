@@ -236,6 +236,7 @@ const RAW_COVE_PICKET_ENCOUNTER: CombatEncounterData = {
     instantiateCreature({
       compendiumId: 'pathfinder-monster-core:WamGnH8v0QHz8NFr',
       id: 's5-picket-eel-1',
+      startsAmbush: true,
       name: 'Chum-Fed Giant Moray Eel',
       spawnX: 6,
       spawnY: 19,

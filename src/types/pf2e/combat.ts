@@ -423,6 +423,8 @@ export interface EnemyAbility {
 }
 
 export interface EnemyStatblock {
+  /** This placement begins with Stealth initiative and opposed detection, without making the entire encounter an ambush. */
+  startsAmbush?:boolean;
   /** Encounter placement ID of an explicitly assigned enemy mount. */
   mountEnemyId?:string;
   /** Optional stable identity of the same individual across encounters; not a creature type or compendium id. */

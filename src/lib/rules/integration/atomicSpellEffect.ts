@@ -1,3 +1,4 @@
+import {applyPreparedCounteractChange,PREPARED_COUNTERACT_CHANGE,type Countercast} from './preparedCounteractReaction';
 import {gustingPoint,gustingCastDebit,planGustingFlight,gustingFlightEffect,createGustingFlightHandler,GUSTING_PAYMENT,gustingSource} from './gustingSpell';
 import {applyCombatActionDebit,planCombatActionDebit} from './combatActionDebit';
 import {deliveryFamiliar,deliveryRoute,settleDelivery} from './spellDelivery';
@@ -40,7 +41,7 @@ import {dieRollerFromRandom,resolveFlatCheck} from '../resolution/checks';
 import {selfConditionSpellBinding,registerSelfConditionSpellGrant,applySelfConditionSpellGrant,SELF_CONDITION_CHANGE,SELF_CONDITION_GRANT} from './selfConditionSpell';
 
 import {costs,actionId,selectionFor} from './compiledSpellRequests';
-import {effectiveSpellRank as castRank} from './spellChecks';
+import {effectiveSpellRank as castRank,resolveSpellDC} from './spellChecks';
 import {castigationKind,withCastigation,communalHealingIssue,planVitalityRiders,applyVitalityRider,VITALITY_RIDER} from './vitalityRiders';
 import {bloodMagicChoice,bloodMoveIssue,settleBloodMagicModifier} from './sorcererBloodMagic';
 import {devotionFeatChoice,devotionFeatIssue,withDevotionFeat,DEVOTION_FEAT_DEBIT} from './devotionFeats';
@@ -251,7 +252,9 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
     }
     return {status:interruption.success?'continue':'disrupted',changes:interruption.success&&primitive&&isBardComposition(spell)?[{id:request.id+':composition-replace',type:'spell.composition-replace',entityId:request.actorId,source:actualSource,data:{}}]:[],events:castingEvents,trace:[]};
  };
- const castStart=primitive&&castingSpell?createCastReactionStart(ground,request,castingSpell,rangedAttackCast,(state,change)=>ports.mutate(state,change),disruptionStart):undefined;
+ const counterstat=owner&&plan?.ok?owner.spellcasters?.[plan.casterIndex]:undefined;
+ const countercast:Countercast|undefined=primitive&&castingSpell&&selection&&counterstat&&owner?{rank:selection.rank,dc:resolveSpellDC(owner,counterstat.spellDC,counterstat.ability).total,traits:castingSpell.traits??[],actions:castingSpell.actions}:undefined;
+ const castStart=primitive&&castingSpell?createCastReactionStart(ground,request,castingSpell,rangedAttackCast,(state,change)=>ports.mutate(state,change),disruptionStart,countercast):undefined;
  const ports:ResolverPorts<Combatant[]>={
   context:(_state,d,r)=>({actorId:r.actorId,targetIds:r.targetIds,...(multiAreaPlan&&profile?.multiArea?{recipientGroups:{...Object.fromEntries(profile.multiArea.keys.map(k=>[k,[] as string[]])),...multiAreaPlan.recipientGroups}}:{}),source:d.source,actionId:d.id,traits:castingSpell?{action:spellActionTraits(castingSpell).map(id=>({id}))}:{},options:[],facts:{}}),
   validate,
@@ -272,6 +275,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
    return changes;
   },
   mutate:(state,change)=>{
+    if(change.type===PREPARED_COUNTERACT_CHANGE){if(!countercast)throw Error('Missing cast counteract authority');return applyPreparedCounteractChange(state,change,request,countercast,g);}
     if(change.type===CONSUME_SPELL_DEFENSE)return consumeSpellDefense(state,change,request,actualSource);
     if(change.type==='combat.midturn-stun')return applyMidTurnStunSettlement(state,change);
     if(change.type==='spell.composition-replace'){

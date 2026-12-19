@@ -1,3 +1,4 @@
+import {ownedApproachStrikeReaction} from './movementApproachStrikeReaction';
 import {bindPublishedStrikeSeries,choosePublishedStrikeSeries,publishedStrikeSeriesRequest} from './publishedStrikeSeries';
 import {chooseDiversionThenSneak,diversionThenSneakRequest,ownsDiversionThenSneak} from './diversionThenSneak';
 import {backstabberPrecision} from './archetypePrecision';
@@ -506,6 +507,7 @@ function magicalLightDefenseIssues(actor:Combatant,ability:EnemyAbility,encounte
 }
 export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncounterData):string[]|undefined{
  if(isDniMonsterAbility(actor.monsterSaveRoot?.parentId??actor.recallCreatureId,ability))return ['DNI: excluded from gameplay; no replacement required'];
+ if(ownedApproachStrikeReaction(actor)?.name===ability.name)return ['Native detection-gated passing reaction and paid Swim/Strike bound; nested movement reactions remain partial'];
  const seriesGeometry=(ability.name==='Dual Disarm'||ability.name==='Full Bore')?arena(encounter):undefined;
  if(seriesGeometry)seriesGeometry.strike.turnOwnerId=actor.id;
  const series=seriesGeometry&&bindPublishedStrikeSeries(actor,seriesGeometry.strike);

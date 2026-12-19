@@ -670,3 +670,79 @@ import {S5_COVE_PICKET_ENCOUNTER as picketEncounter} from '../src/data/sessionFi
  assert.match(abilityGreenlightIssues(sniper,sniper.abilities!.find(a=>a.name==='Full Bore')!,picketEncounter)?.join(' ')??'',/Native ordinary shared attack/);
  console.log('Placed Sniper Full Bore: one shared attack and damage roll, adjacent targets, two MAP and unloaded weapon.');
 }
+
+import {initializeEncounterWithExploration} from '../src/lib/rules/combat/encounterInitialization';
+import {moveRequest} from '../src/lib/rules/integration/basicCombatActions';
+import {approachStrikeReactionCandidates} from '../src/lib/rules/integration/movementApproachStrikeReaction';
+{
+ const hero={...target,id:'ambush-target',x:11,y:23,zFt:0,level:5,ac:20};
+ const eel:Combatant={...initializeCombatants([],picketEncounter,[]).find(c=>c.sourceEnemyId==='s5-picket-eel-1')!,conditions:[{name:'Undetected',vsId:hero.id}],reactionAvailable:true,attacksThisTurn:2,actionsRemaining:3};
+ assert.equal(eel.initiativeStatistic,'stealth');
+ assert.match(abilityGreenlightIssues(eel,eel.abilities!.find(a=>a.name==='Ambush')!,picketEncounter)?.join(' ')??'',/Native detection-gated/);
+ const actualSetup=initializeEncounterWithExploration(createStarterRoster(2).filter(p=>p.id==='iconic-ezren'),picketEncounter,[],'none',[],{next:()=>.95});
+ const actualEel=actualSetup.combatants.find(c=>c.sourceEnemyId==='s5-picket-eel-1')!;
+ assert.equal(actualEel.initiativeStatistic,'stealth');
+ assert.ok(actualEel.conditions.some(c=>c.name==='Undetected'));
+ assert.equal(actualSetup.combatants.find(c=>c.sourceEnemyId==='s5-picket-sniper-1')?.initiativeStatistic,'perception');
+ const tiles=buildTileMap(picketEncounter.terrainTiles??[]);
+ const geometry={encounter:picketEncounter,tileMap:tiles,strike:{...g,encounter:picketEncounter,tileMap:tiles,turnOwnerId:hero.id,defensiveWindows:false,outcomeWindows:false},movementConsequences:{encounterLevel:5,hazardsDisabled:false,turnOwnerId:hero.id}};
+ const req=moveRequest('moray-ambush',hero.id,'stride',10,23);
+ const arrived={...hero,x:10};
+ const event={id:'ambush-probe',transactionId:req.id,actorId:hero.id,actionId:req.actionId,targetIds:[],type:'movement.completed' as const,data:{movementCompleted:true}};
+ assert.equal(approachStrikeReactionCandidates([{...eel,conditions:[]},arrived],event,geometry).length,0);
+ assert.equal(approachStrikeReactionCandidates([{...eel,reactionAvailable:false},arrived],event,geometry).length,0);
+ assert.equal(approachStrikeReactionCandidates([eel,arrived],event,geometry).length,1,JSON.stringify({eel:{x:eel.x,y:eel.y,z:eel.zFt,abilities:eel.abilities},hero:arrived}));
+ let result=dispatchCombatAction(initialCombatantSnapshot([eel,hero]),req,0,geometry,{next:()=>.5});
+ assert.ok(result.snapshot.pending,JSON.stringify(result.route));
+ const choice=result.snapshot.pending!.choices.find(c=>c.actionId==='reaction:approach-strike:moray');
+ assert.ok(choice);
+ result=resumeCombatAction(result.snapshot,{id:'accept-moray-ambush',transactionId:req.id,windowId:result.snapshot.pending!.windowId,choiceId:choice.id},result.snapshot.revision,geometry,{next:()=>.5});
+ assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route));
+ const after=result.snapshot.state;
+ assert.notDeepEqual([after[0].x,after[0].y],[eel.x,eel.y]);
+ assert.equal(after[0].reactionAvailable,false);assert.equal(after[0].actionsRemaining,3);assert.equal(after[0].attacksThisTurn,2);
+ assert.ok(after[1].currentHp<hero.currentHp);assert.equal(after[1].actionsRemaining,2);
+ console.log('Actual placed Eel: detection-gated passing reaction, native Swim + jaws Strike, no off-turn attack or action debit.');
+}
+
+import {createCastReactionStart} from '../src/lib/rules/integration/spellCastReaction';
+import {applyPreparedCounteractChange,preparedCounteractChoices,PREPARED_COUNTERACT,PREPARED_COUNTERACT_CHANGE} from '../src/lib/rules/integration/preparedCounteractReaction';
+import type {PreparedAction} from '../src/lib/rules/core/actionResolver';
+import {publishedPreparedSpellFacts} from '../src/lib/monsterSpells';
+{
+ const watch:Combatant={...initializeCombatants([],captainEncounter,[]).find(c=>c.sourceEnemyId==='s5-boss-tide-arcanist')!,x:4,y:4,zFt:0,conditions:[],reactionAvailable:true};
+ const hero:Combatant={...target,id:'counter-escape-caster',x:5,y:4,zFt:0,level:5};
+ const geo={...g,encounter:captainEncounter,tileMap:buildTileMap([]),turnOwnerId:hero.id,defensiveWindows:true};
+ const spell=resolveSpellEntry('Disruptive Transfer',3,'arcane',5);
+ assert.ok(spell.traits?.includes('teleportation'));
+ const cast={rank:3,dc:20,traits:spell.traits??[],actions:spell.actions};
+ assert.equal(publishedPreparedSpellFacts(watch.recallCreatureId!).length,7);
+ let state=[watch,hero];
+ for(let n=0;n<2;n++){
+  const request={id:'prepared-counteract-'+n,actorId:hero.id,actionId:'spell:cast',targetIds:[hero.id]};
+  const source={id:'spell:cast',kind:'spell' as const,name:spell.name};
+  const definition={id:request.actionId,source,automation:'automated' as const,traits:{action:[]},costs:[],target:{kind:'self',min:1,max:1},effects:[]};
+  const instance={id:request.id,rootId:request.id,actorId:hero.id,actionId:request.actionId,mode:'ordinary' as const};
+  const prepared:PreparedAction={definition,context:{actorId:hero.id,actionId:request.actionId,source,targetIds:request.targetIds,traits:{},instance,options:[],facts:{}},costs:[],modifiers:[],exceptions:[]};
+  const event={id:request.id+':cast-trigger',transactionId:request.id,actorId:hero.id,actionId:request.actionId,targetIds:[hero.id],type:'action.started' as const,instance,data:{window:'cast-counteract'}};
+  assert.deepEqual(preparedCounteractChoices(state,event,{...cast,traits:[],actions:2},geo),[]);
+  assert.deepEqual(preparedCounteractChoices(state,event,{...cast,rank:4},geo),[]);
+  const mutate=(s:Readonly<Combatant[]>,c:import('../src/lib/rules/core/contracts').StateChange)=>{
+   assert.equal(c.type,PREPARED_COUNTERACT_CHANGE);
+   return applyPreparedCounteractChange(s,c,request,cast,geo);
+  };
+  const driver=createCastReactionStart({encounter:geo.encounter,tileMap:geo.tileMap,strike:geo},request,spell,false,mutate,()=>({status:'continue',changes:[],events:[],trace:[]}),cast);
+  const start=driver.open(state,prepared,{next:()=>.95});
+  assert.equal(start.status,'pending');if(start.status!=='pending')throw Error('missing counteract');
+  const choice=start.choices.find(c=>c.actionId===PREPARED_COUNTERACT)!;assert.ok(choice);
+  const result=driver.resume(state,prepared,start.continuation,{id:request.id+':accept',transactionId:request.id,windowId:start.windowId!,choiceId:choice.id},{next:()=>.95});
+  assert.equal(result.status,'disrupted');
+  for(const change of result.changes??[])state=mutate(state,change);
+  assert.equal(state[0].reactionAvailable,false);
+  state=state.map(a=>a.id===watch.id?{...a,reactionAvailable:true}:a);
+ }
+ const slow=state[0].abilities!.find(a=>a.name==='Slow')!;
+ const slowReq=reviewedSaveAbilityRequest('counteract-spent-slow',watch.id,enemySaveSpellId(watch.sourceEnemyId!,slow),{kind:'direct',targetId:hero.id});
+ assert.equal(routePublishedMonsterSave(initialCombatantSnapshot(state),slowReq,{...geo,turnOwnerId:watch.id},{next:()=>{throw Error('spent stock rolled')}}).kind,'unsupported');
+ console.log('Placed Watchmage: shared cast-trigger counteract uses Haste then Slow; exhausted actual Slow rejected.');
+}

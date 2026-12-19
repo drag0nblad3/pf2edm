@@ -88,7 +88,7 @@ export function spawnEncounterEnemies(
       perception: enemy.perception,
       // Resolve the one initiative die against the live actor statistics below.
       initiative: d20(),
-      initiativeStatistic:encounter.isAmbush&&typeof enemy.skills?.stealth==='number'?'stealth':'perception',
+      initiativeStatistic:(encounter.isAmbush||enemy.startsAmbush)&&typeof enemy.skills?.stealth==='number'?'stealth':'perception',
       saves: { ...enemy.saves },
       skills: { ...enemy.skills },
       weapons: enemy.weapons.map((w) => ({ ...w, loaded: w.id===thrown?.weaponId?thrown.initiallyReady:w.id!==DOCKHAND_BOTTLE_ID })),
@@ -137,7 +137,7 @@ export function spawnEncounterEnemies(
     };
     // Both initiative statistics use the shared modifier owners. Perception
     // initiative-only bonuses must not spill over to Stealth initiative.
-    actor.initiative += encounter.isAmbush&&typeof enemy.skills?.stealth==='number'
+    actor.initiative += (encounter.isAmbush||enemy.startsAmbush)&&typeof enemy.skills?.stealth==='number'
       ?resolveCombatSkillCheck(actor,'stealth',[],'rolled-skill','initiative').total
       :resolveCombatPerceptionCheck(actor,{initiative:true}).total;
     const grip=projectPublishedReloadGrip(actor,encounter);
@@ -157,10 +157,11 @@ export function applyPostSpawnExploration(
   const spawnedEnemies = combatants.filter((c) => c.side === 'enemy');
 
   // 0. Ambush: each ambusher starts undetected by PCs whose Perception DC its Stealth initiative meets.
-  if (encounter.isAmbush) {
+  const startingAmbushers=new Set(encounter.enemies.filter(e=>encounter.isAmbush||e.startsAmbush).map(e=>e.id));
+  if (startingAmbushers.size) {
     const pcs = combatants.filter((c) => c.side === 'pc' && !c.masterCombatantId);
     combatants = combatants.map((c) => {
-      if (c.side !== 'enemy' || typeof c.skills?.stealth !== 'number') return c;
+      if (c.side !== 'enemy' || !c.sourceEnemyId || !startingAmbushers.has(c.sourceEnemyId) || typeof c.skills?.stealth !== 'number') return c;
       const unaware = pcs.filter((p) => c.initiative >= resolveStealthPerceptionDC(p,c).dc);
       if (unaware.length === 0) return c;
       return { ...c, conditions: [...c.conditions, ...unaware.map((p) => ({ name: 'Undetected' as ConditionName, vsId: p.id }))] };
@@ -169,7 +170,7 @@ export function applyPostSpawnExploration(
 
   // A single secret check per eligible observer against nearby ambushers.
   // Use the existing 15-foot Seek area. Search has its own encounter pass.
-  if(encounter.isAmbush){
+  if(startingAmbushers.size){
     const observers=combatants.filter(a=>a.side==='pc'&&!a.masterCombatantId&&!a.defeated);
     for(const a of observers){
       if(!ownedArchetypeGrant(a,'observantExplorer')||party.some(pc=>pc.id===a.sourceCharacterId&&pc.explorationActivity==='Search'))continue;

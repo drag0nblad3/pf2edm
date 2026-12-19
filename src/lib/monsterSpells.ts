@@ -32,9 +32,15 @@ export function publishedInnateSpellFact(root:string,name:string):InnateSpellFac
 const preparedSaveFacts:Readonly<Record<string,readonly InnateSpellFact[]>>={
  'pathfinder-npc-core:SK7BA4K7ALWtfNBe':[
   {name:'Slow',itemId:'C1gFOddSKcNP3KJT',entryId:'29shlbNACAjnJLD9',spellSourceId:'spells:WsUwpfmhKrKwoIe3',rank:3,dc:20,attack:12,dailyUses:1,tradition:'arcane'},
-  {name:'Command',itemId:'WrXH7Upj6kFyvs4G',entryId:'29shlbNACAjnJLD9',spellSourceId:'spells:aIHY2DArKFweIrpf',rank:1,dc:20,attack:12,dailyUses:1,tradition:'arcane'}
+  {name:'Command',itemId:'WrXH7Upj6kFyvs4G',entryId:'29shlbNACAjnJLD9',spellSourceId:'spells:aIHY2DArKFweIrpf',rank:1,dc:20,attack:12,dailyUses:1,tradition:'arcane'},
+  {name:'Force Barrage',itemId:'iv7tk7yyoeyni5vj',entryId:'29shlbNACAjnJLD9',spellSourceId:'spells:gKKqvLohtrSJj3BM',rank:1,dc:20,attack:12,dailyUses:1,tradition:'arcane'},
+  {name:'Sure Strike',itemId:'mPcd3CkCyxGyH7Kl',entryId:'29shlbNACAjnJLD9',spellSourceId:'spells:Gb7SeieEvd0pL2Eh',rank:1,dc:20,attack:12,dailyUses:1,tradition:'arcane'},
+  {name:'Dispel Magic',itemId:'xPkHCIIX1yoOqt3D',entryId:'29shlbNACAjnJLD9',spellSourceId:'spells:9HpwDN4MYQJnW0LG',rank:2,dc:20,attack:12,dailyUses:1,tradition:'arcane'},
+  {name:'See the Unseen',itemId:'hp1orl8mGWI5abqE',entryId:'29shlbNACAjnJLD9',spellSourceId:'spells:jwK43yKsHTkJQvQ9',rank:2,dc:20,attack:12,dailyUses:1,tradition:'arcane'},
+  {name:'Haste',itemId:'c9AuAbimxx6aVpdR',entryId:'29shlbNACAjnJLD9',spellSourceId:'spells:o6YCGx4lycsYpww4',rank:3,dc:20,attack:12,dailyUses:1,tradition:'arcane'}
  ]
 };
+export const publishedPreparedSpellFacts=(root:string)=>preparedSaveFacts[root]??[];
 export function publishedPreparedSaveFact(root:string,name:string):InnateSpellFact|undefined{
  const rows=preparedSaveFacts[root]?.filter(s=>s.name===name);return rows?.length===1?rows[0]:undefined;
 }
