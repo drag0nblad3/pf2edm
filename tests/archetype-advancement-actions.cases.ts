@@ -20,9 +20,11 @@ import {actionDedicationContext} from '../src/lib/archetypeAdvancement';
 import {contextFromCharacter} from '../src/lib/rulesFilter';
 import {collectActionGrants} from '../src/lib/rules/imports/actionGrants';
 import {ownsGuardianTaunt} from '../src/lib/rules/integration/guardianTaunt';
-import {hasHuntPrey,hasPanache,stylishCombatantBonus,dedicationRageAcModifier,hasDedicationBlast} from '../src/lib/rules/integration/dedicationCombatEffects';
+import {hasHuntPrey,hasPanache,stylishCombatantBonus,dedicationRageAcModifier,hasDedicationBlast,hasSurpriseAttack} from '../src/lib/rules/integration/dedicationCombatEffects';
 import {knownKineticElements} from '../src/lib/playerRules';
 import {characterAncestryResistances} from '../src/lib/ancestryHeritageRules';
+import {archetypeSpellChoices,acquireArchetypeSpell} from '../src/lib/rules/spellcasting/archetypeSlots';
+import {expandedChoiceDedicationOptions,acquireExpandedChoiceDedication,applyExpandedDirectDedication} from '../src/lib/archetypeExpandedDedications';
 import {levelFourFollowupOptions,acquireLevelFourFollowup} from '../src/lib/archetypeLevelFourFollowups';
 
 export function runArchetypeAdvancementActions(fighter:CharacterSheet,wizard:CharacterSheet){
@@ -747,6 +749,135 @@ export function runArchetypeAdvancementActions(fighter:CharacterSheet,wizard:Cha
   assert.equal(gateCandidate?.status,'choice-required');
   assert.ok(gateCandidate?.parameterChoices?.options.includes('Flying Flame'));
   assert.equal(gateCandidate?.parameterChoices?.options.includes('Ocean\'s Balm'),false);
+ }
+
+ // Level-2 expanded dedications (Batch 4).
+ {
+  const wizReady:CharacterSheet={
+   ...wizard,
+   source:'builder',
+   ac:wizard.ac+(2-wizard.attributes.dex),
+   attributes:{str:2,dex:2,con:2,int:4,wis:2,cha:2},
+   skills:{
+    ...wizard.skills,
+    athletics:{profRank:2 as const,modifier:6},
+    crafting:{profRank:0 as const,modifier:4},
+    nature:{profRank:2 as const,modifier:6},
+    religion:{profRank:2 as const,modifier:6},
+    stealth:{profRank:0 as const,modifier:2},
+    thievery:{profRank:0 as const,modifier:2},
+   },
+  };
+  const wizFree=advancementFeatSlots('Wizard',2,true)!.findIndex(s=>s.kind==='free-archetype');
+  assert.ok(wizFree>=0);
+
+  const rogueDed=lookupCompendiumFeat('Rogue Dedication')!;
+  const rogueCandidate=candidate(wizReady,wizFree,'Rogue Dedication');
+  assert.equal(rogueCandidate?.status,'choice-required');
+  const rogueOpt=rogueCandidate?.parameterChoices?.options.find(o=>o.startsWith('Skills: stealth,')&&o.includes('Skill feat: Acrobatic Performer'));
+  assert.ok(rogueOpt);
+  const rogPick=acquireAdvancementFeat(wizReady,{slotIndex:wizFree,sourceId:rogueDed.sourceId!,extra:rogueOpt},true);
+  assert.ok(rogPick.ok,JSON.stringify(rogPick));
+  assert.equal(rogPick.character.skills.stealth.profRank,2);
+  assert.equal(rogPick.character.sheetDetails?.proficiencies?.armor?.light,2);
+  assert.equal(hasSurpriseAttack(rogPick.character),true);
+  assert.ok(rogPick.character.feats.some(f=>f.name==='Acrobatic Performer'&&f.category==='Skill'&&f.slot==='Granted by Rogue Dedication'));
+  assert.equal(acquireAdvancementFeat(wizReady,{slotIndex:wizFree,sourceId:rogueDed.sourceId!,extra:'Skills: stealth, diplomacy · Skill feat: Dubious Knowledge'},true).ok,false);
+
+  const cmdDed=lookupCompendiumFeat('Commander Dedication')!;
+  const cmdPick=acquireAdvancementFeat(wizReady,{slotIndex:wizFree,sourceId:cmdDed.sourceId!},true);
+  assert.ok(cmdPick.ok,JSON.stringify(cmdPick));
+  assert.equal(cmdPick.character.lores.find(l=>loreIdentity(l.name)==='warfare')?.profRank,2);
+  assert.ok(cmdPick.character.feats.some(f=>f.name==='Tactics'&&f.slot==='Granted by Commander Dedication'));
+
+  const thaumDed=lookupCompendiumFeat('Thaumaturge Dedication')!;
+  const thaumPick=acquireAdvancementFeat(wizReady,{slotIndex:wizFree,sourceId:thaumDed.sourceId!,extra:'Implement: Bell · Trained: occultism'},true);
+  assert.ok(thaumPick.ok,JSON.stringify(thaumPick));
+  assert.equal(thaumPick.character.skills.occultism.profRank,2);
+  assert.ok(thaumPick.character.specials.includes('Implement: Bell'));
+  assert.ok(thaumPick.character.feats.some(f=>f.name==='Glimpse Vulnerability'&&f.slot==='Granted by Thaumaturge Dedication'));
+
+  const runeDed=lookupCompendiumFeat('Runesmith Dedication')!;
+  const runePick=acquireAdvancementFeat(wizReady,{slotIndex:wizFree,sourceId:runeDed.sourceId!,extra:'Trained: crafting'},true);
+  assert.ok(runePick.ok,JSON.stringify(runePick));
+  assert.equal(runePick.character.skills.crafting.profRank,2);
+  assert.ok(runePick.character.feats.some(f=>f.name==='Solitary Invocation'&&f.slot==='Granted by Runesmith Dedication'));
+
+  const sumDed=lookupCompendiumFeat('Summoner Dedication')!;
+  const sumPick=acquireAdvancementFeat(wizReady,{slotIndex:wizFree,sourceId:sumDed.sourceId!,extra:'Skills: deception, diplomacy'},true);
+  assert.ok(sumPick.ok,JSON.stringify(sumPick));
+  assert.equal(sumPick.character.skills.deception.profRank,2);
+  assert.equal(sumPick.character.skills.diplomacy.profRank,2);
+  assert.ok(sumPick.character.feats.some(f=>f.name==='Manifest Eidolon'&&f.slot==='Granted by Summoner Dedication'));
+
+  // Prerequisite / access / runtime mechanics checks for uncommon and rare dedications.
+  assert.equal(candidate(wizReady,wizFree,'Stalwart Defender Dedication'),undefined);
+  assert.equal(candidate(fighter,freeIndex,'Stalwart Defender Dedication')?.status,'access-required');
+  assert.equal(candidate(fighter,freeIndex,'Rivethun Invoker Dedication'),undefined);
+  assert.equal(candidate(wizReady,wizFree,'Rivethun Invoker Dedication')?.status,'access-required');
+  assert.equal(candidate(wizReady,wizFree,'Rivethun Involutionist Dedication')?.status,'access-required');
+
+  const settleChoice=(pc:CharacterSheet,name:string,extra:string)=>{
+   const feat=lookupCompendiumFeat(name)!;
+   assert.ok(expandedChoiceDedicationOptions(pc,feat).includes(extra),name+' missing option: '+extra);
+   const record:ImportedFeat={...classifyImportedFeat(feat.n,'Archetype',pc.level,extra),slot:'Free Archetype 2'};
+   const next=acquireExpandedChoiceDedication({...pc,feats:[...pc.feats,record]},feat,record);
+   assert.ok(next,name);
+   return next;
+  };
+  const ddPc=settleChoice(wizReady,'Dragon Disciple Dedication','Dragon: Red');
+  assert.ok(characterAncestryResistances(ddPc).some(r=>r.type==='fire'&&r.value===1));
+
+  const magPc=settleChoice(wizReady,'Magaambyan Attendant Dedication','Branch: Cascade Bearers · arcane · Electric Arc · Skills: arcana');
+  assert.equal(magPc.skills.arcana.profRank,4);
+  const magPool=magPc.spellcasters.find(s=>s.name==='Magaambyan Attendant Dedication (Arcane)');
+  assert.ok(magPool&&magPool.spells.some(s=>s.name==='Electric Arc'));
+
+  const sopPc=settleChoice(wizReady,'Student of Perfection Dedication','Skills: athletics');
+  assert.equal(sopPc.skills.athletics.profRank,4);
+  assert.equal(sopPc.focusPointsMax,(wizReady.focusPointsMax??0)+1);
+  assert.ok(sopPc.focusSpells.some(s=>s.name==='Inner Upheaval'));
+  assert.ok(sopPc.lores.some(l=>loreIdentity(l.name)==='warfare'));
+
+  const gunPc=settleChoice(wizReady,'Gunslinger Dedication','Way: Way of the Sniper · Trained: stealth');
+  assert.equal(gunPc.skills.stealth.profRank,2);
+  const duelingPistol=lookupEquipmentByName('Dueling Pistol')!;
+  assert.equal(archetypeWeaponCategory({level:2,feats:gunPc.feats},{name:duelingPistol.n,category:duelingPistol.category??'martial',group:duelingPistol.group??'firearm',equipmentSourceId:duelingPistol.id}),'simple');
+
+  const invPc=settleChoice(wizReady,'Inventor Dedication','Innovation: Weapon Innovation · Trained: crafting');
+  assert.equal(invPc.skills.crafting.profRank,2);
+  assert.ok(invPc.feats.some(f=>f.name==='Inventor'&&f.category==='Skill'&&f.slot==='Granted by Inventor Dedication'));
+
+  const exPc=settleChoice(wizReady,'Exemplar Dedication','Class DC: str');
+  assert.equal(nativeAncestryWeaponRank('Wizard',2,{name:'Longsword',category:'martial',group:'sword',traits:[]},exPc.feats),2);
+  assert.ok(exPc.feats.some(f=>f.name==='Shift Immanence'&&f.slot==='Granted by Exemplar Dedication'));
+
+  const ostFeat=lookupCompendiumFeat('Ostilli Host Dedication')!;
+  const ostRec:ImportedFeat={...classifyImportedFeat(ostFeat.n,'Archetype',2),slot:'Free Archetype 2'};
+  const ostPc=applyExpandedDirectDedication(wizReady,{...wizReady,feats:[...wizReady.feats,ostRec]},ostFeat);
+  assert.ok(ostPc&&ostPc.lores.some(l=>loreIdentity(l.name)==='ostilli')&&ostPc.feats.some(f=>f.name==='Spit Ambient Magic'));
+
+  const invlFeat=lookupCompendiumFeat('Rivethun Involutionist Dedication')!;
+  const invlRec:ImportedFeat={...classifyImportedFeat(invlFeat.n,'Archetype',2),slot:'Free Archetype 2'};
+  const invlBase=applyOwnedDedicationSkillFloors({...wizReady,feats:[...wizReady.feats,invlRec]});
+  assert.equal(invlBase.skills.nature.profRank,4);
+  assert.equal(invlBase.skills.religion.profRank,4);
+  const invlPc=applyExpandedDirectDedication(wizReady,invlBase,invlFeat)!;
+  const invlPool=invlPc.spellcasters.find(s=>s.name==='Rivethun Involutionist Dedication (Divine)')!;
+  assert.ok(invlPool);
+  const invlChoices=archetypeSpellChoices(invlPool,invlPc.feats,invlPc.level,{nature:invlPc.skills.nature.profRank,religion:invlPc.skills.religion.profRank});
+  assert.deepEqual(invlChoices,[{rank:0,remaining:2}]);
+  const withGuidance=acquireArchetypeSpell(invlPool,invlPc.feats,invlPc.level,{nature:invlPc.skills.nature.profRank,religion:invlPc.skills.religion.profRank},0,'Guidance');
+  assert.ok(withGuidance.spells.some(s=>s.name==='Guidance'));
+
+  const fistItem=WEAPON_CATALOG.find(w=>w.id==='fist')!;
+  const withFist:CharacterSheet={...wizReady,weapons:[...wizReady.weapons,mundaneWeaponProfile(fistItem,'wpn-b-fist','Wizard',2,wizReady.attributes,2,false)]};
+  const swFeat=lookupCompendiumFeat('Spirit Warrior Dedication')!;
+  const swRec:ImportedFeat={...classifyImportedFeat(swFeat.n,'Archetype',2),slot:'Free Archetype 2'};
+  const swPc=applyExpandedDirectDedication(withFist,{...withFist,feats:[...withFist.feats,swRec]},swFeat);
+  assert.ok(swPc);
+  assert.equal(swPc.weapons.find(w=>w.id==='wpn-b-fist')?.damageDie,6);
+  assert.ok(swPc.feats.some(f=>f.name==='Overwhelming Combination'&&f.slot==='Granted by Spirit Warrior Dedication'));
  }
 
  // Level-4 archetype follow-ups and Magic Warrior / Jalmeri Heavenseeker.
