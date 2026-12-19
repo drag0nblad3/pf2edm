@@ -73,6 +73,12 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
     }
     const dni=(details.integrabilityRoot?dniById.get(details.integrabilityRoot):undefined)??(sourceId?dniById.get(sourceId):undefined)??(details.integrabilityRoot?dniByAbility.get(key(details.integrabilityRoot,String(name).toLowerCase())):undefined);
     const mark=details.integrabilityRoot?integrabilityByAbility.get(key(details.integrabilityRoot,String(name).toLowerCase())):sourceId?integrabilityById.get(sourceId):undefined;
+    // Retain the eligible portion of a mixed ability and report the exact
+    // user-excluded clause separately, never as a whole-ability DNI.
+    if(kind==='ability'&&details.integrabilityRoot){
+      const clauses=(contentDni?.clauseExclusions??[]).filter(r=>r.status==='DNI'&&r.root===details.integrabilityRoot&&String(r.ability).toLowerCase()===String(name).toLowerCase());
+      if(clauses.length)details={...details,excludedClauses:clauses.map(({id,clause,status,reason})=>({id,clause,status,reason}))};
+    }
     delete details.integrabilityRoot;
     if (mark) {
       details={...details,integrability:{status:mark.status,codes:mark.codes??mark.flags.map(f=>f.code)}};

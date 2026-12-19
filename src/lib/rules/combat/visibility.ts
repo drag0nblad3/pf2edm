@@ -275,6 +275,30 @@ export function checkCreatureLine(a:Footprint,b:Footprint,tileMap:Map<string,Gri
   return Number.isFinite(best)?{blocked:false,coverBonus:best}:{blocked:true,coverBonus:0};
 }
 
+/** Ordinary onboard speech can travel around corners through connected air.
+ * The grid models walls, not sound attenuation or wall materials: no invented
+ * hearing range, transmission through solid walls, or off-board shortcuts.
+ * Keep underground and containment boundaries separate from open-air sound. */
+export function hasOpenAirSoundPath(a:Footprint,b:Footprint,tiles:Map<string,GridTile>,board:Pick<CombatEncounterData,'gridWidth'|'gridHeight'>):boolean{
+ if(a.burrowDepthFt||b.burrowDepthFt)return false;
+ const internal=interiorLine(a,b);
+ if(internal!==undefined)return internal;
+ const passable=(x:number,y:number)=>x>=0&&y>=0&&x<board.gridWidth&&y<board.gridHeight&&!isWall(x,y,tiles);
+ const starts=footprintCells(a).filter(p=>passable(p.x,p.y));
+ const targets=new Set(footprintCells(b).filter(p=>passable(p.x,p.y)).map(p=>tileKey(p.x,p.y)));
+ if(!starts.length||!targets.size)return false;
+ const seen=new Set(starts.map(p=>tileKey(p.x,p.y))),queue=[...starts];
+ for(let i=0;i<queue.length;i++){
+  const p=queue[i];
+  if(targets.has(tileKey(p.x,p.y)))return true;
+  for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+   const x=p.x+dx,y=p.y+dy,key=tileKey(x,y);
+   if(passable(x,y)&&!seen.has(key)){seen.add(key);queue.push({x,y});}
+  }
+ }
+ return false;
+}
+
 /** Strike-only projection. Other targeting and stealth consumers keep the
  * ordinary visibility contract, even for ranged spell attacks. */
 export function getStrikeVisibilityState(...args:Parameters<typeof getTargetVisibilityState>){

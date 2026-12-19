@@ -3,7 +3,7 @@ import {createRecommendedDraft, buildCharacterSheetFromDraft} from '../src/lib/p
 import {initializeCombatants} from '../src/lib/combatEngine';
 import {buildCastOptions} from '../src/lib/spellcasting';
 import {SPELL_POOL_BY_TRADITION} from '../src/lib/pf2eBuilderData';
-import { SORCERER_BLOODLINES, sorcererBloodline, sorcererGiftChoiceLimit } from '../src/lib/rules/spellcasting/sorcererAcquisition';
+import { SORCERER_BLOODLINES, sorcererBloodline, sorcererGiftName, sorcererGiftChoiceLimit } from '../src/lib/rules/spellcasting/sorcererAcquisition';
 import { applyPf2eLevelUp } from '../src/lib/campaigns/characterAdvancement';
 import { createSeoni } from '../src/data/characterBuilder/iconics/roster/seoni';
 import { planCastExecution as planElementalToss } from '../src/lib/rules/integration/spellCastResources';
@@ -27,8 +27,12 @@ for(const b of SORCERER_BLOODLINES) for(const level of [1,2,3]){
  for(const rank of [0,1,2]){
   const entries=sc.spells.filter(sp=>sp.rank===rank);
   if(rank>Math.ceil(level/2)){assert.equal(entries.length,0);continue;}
-  assert.equal(entries.length,sorcererGiftChoiceLimit(level,rank)+1);
-  assert.equal(entries.filter(sp=>sp.name.toLowerCase()===b.gifts[rank].toLowerCase()).length,1);
+  const gift=sorcererGiftName(b,rank);
+  // A DNI gift leaves its source rank empty; it neither grants a replacement
+  // nor increases the ordinary elective choice limit.
+  assert.equal(entries.length,sorcererGiftChoiceLimit(level,rank)+Number(!!gift));
+  if(gift)assert.equal(entries.filter(sp=>sp.name.toLowerCase()===gift.toLowerCase()).length,1);
+  else if(b.gifts[rank])assert.equal(entries.filter(sp=>sp.name.toLowerCase()===b.gifts[rank].toLowerCase()).length,0);
  }
  assert.equal(sheet.focusPointsMax,1);
  assert.equal(sheet.focusPointsCurrent,1);
