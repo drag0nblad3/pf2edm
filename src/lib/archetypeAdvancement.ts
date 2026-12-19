@@ -23,6 +23,7 @@ import {isDniFeat} from './compendium/contentDni';
 import {classifyImportedFeat} from './pf2eCompendium';
 import {createFamiliar,createAnimalCompanion,ANIMAL_COMPANION_PRESETS,rescaleCompanionToLevel} from './pf2eCompanions';
 import {reviewedRecoveryDedication,ownsBattleMedicinePrerequisite} from './rules/imports/archetypeRecovery';
+import {reviewedDirectUtilityDedication,canAcquireDirectUtilityDedication} from './archetypeUtilityDedications';
 
 /** Only for the complete, source-bound action-grant roots. Use explicit
  * recorded ranks first, and native class floors for otherwise missing ranks.
@@ -118,6 +119,7 @@ export function actionDedicationContext(pc:CharacterSheet,feat:CompendiumFeat,ct
    if(followup==='scales'?!applyArchetypeArmorAcquisition(pc,projected,feat):!applyArchetypeWeaponAcquisition(pc,projected,feat))return;
  }
  if(reviewedLoreDedication(feat)&&!canAcquireLoreDedication(pc,feat))return;
+ if(reviewedDirectUtilityDedication(feat)&&!canAcquireDirectUtilityDedication(pc,feat))return;
  if(socialDedication(feat)&&pc.source!=='builder')return;
  if(feat.sourceId==='feats:7jqBwXq9jVsghCva'&&(!ownedArchetypeGrant({...pc,side:'pc'},'dandy')||pc.source!=='builder'||pc.lores.some(l=>loreIdentity(l.name)==='gossip')))return;
  if(reviewedScoutDedication(feat)&&((pc.skills.stealth?.profRank??0)<2||(pc.skills.survival?.profRank??0)<2))return;
