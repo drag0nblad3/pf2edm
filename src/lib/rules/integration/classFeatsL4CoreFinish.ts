@@ -219,7 +219,7 @@ export function resolveViolentUnleash(
   const damageDice = Math.ceil(actor.level / 2);
   let next = applyCombatActionDebit(state, debit);
   const hitTargetIds: string[] = [];
-  const dc = actor.spellDC ?? actor.classDC ?? 10 + actor.level;
+  const dc = actor.spellcasters?.[0]?.spellDC ?? actor.classDC ?? 10 + actor.level;
   for (const foe of state) {
     if (foe.id === psychicId || foe.defeated || creatureDistanceFt(actor, foe) > 20) continue;
     const raw = Array.from({ length: damageDice }, () => roll(6)).reduce((a, b) => a + b, 0);
