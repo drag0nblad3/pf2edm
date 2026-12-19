@@ -4,6 +4,7 @@ import {propertyRuneCriticalConditions,ownsRuinousCorrosive} from './propertyRun
 import {DEFLECT_PROJECTILE_AC} from './deflectProjectile';
 import {flashyDodgePanacheChange,extravagantParryPanacheChange} from './swashbucklerReactions';
 import {strikeVariant,strikeVariantIssue,withVariantDamage} from './strikeVariants';
+import {bespellStrikeDamage} from './bespellStrikes';
 import {preciseStrikeWeaponEligible} from '../../playerRules';
 import {finisherIds,finisherIssue,finisherPrecisionDice,confidentFailureDice,finisherSpentChange,planRetreatStep} from './swashbucklerFinishers';
 import {extravagantParryBonus} from '../../playerRules';
@@ -456,7 +457,7 @@ export function resolvePilotStrike(
    ...(options.damageTypeChoice===undefined?{}:{damageTypeChoice:options.damageTypeChoice}),
    ...(chosenCritical?{criticalChoice:chosenCritical}:{}),
    degreeAdjustments:degreeAdjustments?.map(d=>({...d})),
-   damageContributions:withVariantDamage(damageContributions,variant?.damage?.(attacker,weapon)),
+   damageContributions:withVariantDamage(withVariantDamage(damageContributions,variant?.damage?.(attacker,weapon)),bespellStrikeDamage(attacker,weapon)),
    ...(mode==='ordinary'&&instance.actionId===STRIKE&&geometry.turnOwnerId===attacker.id&&geometry.previousMovementEvidence?.actorId===attacker.id?{previousMovementEvidence:{...geometry.previousMovementEvidence}}:{})
  };
  if(options.deferCheck)return {status:'continue' as const,changes,events,trace:[],state:working,checkPlan:plan};

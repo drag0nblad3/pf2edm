@@ -137,7 +137,7 @@ export function bloodMoveOptions(state:readonly Combatant[],originId:string,choi
 
 function recordBloodMagicCast(state:readonly Combatant[],origin:Combatant,cast:BloodMagicCast,self:boolean):Combatant[]{
  const spellRank=Math.max(1,Math.min(cast.spell.rank,Math.ceil(origin.level/2)));
- return state.map(c=>c.id===origin.id?{...c,mostRecentAction:{kind:'spell-cast',spellRank,casterIndex:cast.casterIndex,cantrip:!!cast.spell.isCantrip,grantedSelfBloodMagic:self}}:c);
+ return state.map(c=>c.id===origin.id?{...c,mostRecentAction:{kind:'spell-cast',spellRank,casterIndex:cast.casterIndex,cantrip:!!cast.spell.isCantrip,grantedSelfBloodMagic:self,...(c.mostRecentAction?.damageTypes?{damageTypes:c.mostRecentAction.damageTypes}:{})}}:c);
 }
 /** Blood Rising (PC2 sorcerer L1 reaction): when a creature targets you with a
  * spell of your bloodline's tradition, generate a numeric blood magic effect

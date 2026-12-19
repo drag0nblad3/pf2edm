@@ -326,3 +326,31 @@ const feat=(name:string,level=4)=>classifyImportedFeat(name,'Class',level);
  assert.ok(!far.pending?.choices.some(c=>c.actionId==='reaction:guardians-deflection'),'ally must be within reach');
  console.log("Guardian's Deflection: +2 AC for an adjacent ally when it changes the outcome, panache");
 }
+
+// Bespell Strikes: free, once per turn, after a non-cantrip cast; +1d6 of the spell's type until turn end.
+{
+ const {bespellStrikesRequest}=await import('../src/lib/rules/integration/bespellStrikes');
+ const {strikeRequest}=await import('../src/lib/rules/integration/basicCombatActions');
+ const wizard={...hero,className:'Wizard',level:4,feats:[feat('Bespell Strikes')],mostRecentAction:{kind:'spell-cast',spellRank:2,casterIndex:0,cantrip:false,grantedSelfBloodMagic:false,damageTypes:['fire']}} as Combatant;
+ const cantrip=previewBasicAction(initialCombatantSnapshot([{...wizard,mostRecentAction:{...wizard.mostRecentAction!,cantrip:true}},enemy]),bespellStrikesRequest('b0','hero','sword','fire'),geometry);
+ assert.ok(cantrip.route==='resolver'&&!cantrip.result.allowed,'not after a cantrip');
+ const wrongType=previewBasicAction(initialCombatantSnapshot([wizard,enemy]),bespellStrikesRequest('b1','hero','sword','cold'),geometry);
+ assert.ok(wrongType.route==='resolver'&&!wrongType.result.allowed,"only the spell's damage type");
+ const done=dispatchCombatAction(initialCombatantSnapshot([wizard,enemy]),bespellStrikesRequest('b','hero','sword','fire'),0,geometry,new SeededRandom(1));
+ assert.ok(done.route.route==='resolver'&&done.route.result.status==='completed',JSON.stringify(done.route).slice(0,400));
+ const w=done.snapshot.state.find(c=>c.id==='hero')!;
+ assert.equal(w.actionsRemaining,3,'free action');
+ assert.ok(w.conditions.some(c=>c.name==='Bespelled Strikes'&&c.weaponId==='sword'&&c.damageType==='fire'));
+ const again=previewBasicAction(done.snapshot,bespellStrikesRequest('b2','hero','sword','fire'),geometry);
+ assert.ok(again.route==='resolver'&&!again.result.allowed,'once per turn');
+ const struck=dispatchCombatAction(done.snapshot,strikeRequest('bs','hero','enemy','sword'),done.snapshot.revision,geometry,new SeededRandom(42));
+ assert.ok(struck.route.route==='resolver'&&struck.route.result.status==='completed');
+ const dmg=struck.snapshot.receipts.at(-1)!.changes.find(c=>c.type==='strike.damage');
+ assert.ok(JSON.stringify(dmg?.data.packets).includes('"fire"'),'the Strike deals extra fire damage: '+JSON.stringify(dmg?.data.packets));
+ {const {spellHero,spellSelection,directSpell,saveEnemy}=await import('./rules-atomic-strike.spell-transactions.cases');
+  const {planSpellCastDebit}=await import('../src/lib/rules/integration/spellCastDebit');
+  const cast=planSpellCastDebit([spellHero,saveEnemy],spellSelection,directSpell);
+  assert.ok(cast.ok);
+  if(cast.ok){const r=cast.state[0].mostRecentAction;assert.ok(r?.kind==='spell-cast'&&r.spellRank===1&&!r.cantrip,'a native cast is the most recent action: '+JSON.stringify(r));}}
+ console.log('Bespell Strikes: free after a non-cantrip cast, extra damage of the spell\'s type, once per turn');
+}

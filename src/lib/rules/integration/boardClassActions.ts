@@ -1,4 +1,5 @@
 import {isFlankedBy} from '../combat/defensiveGeometry';
+import {bespellDamageTypes,bespellIssue,bespellStrikesRequest} from './bespellStrikes';
 import {strikeVariantByKey,strikeVariantIssue,strikeVariantRequest} from './strikeVariants';
 import {spellshapeName,spellshapeAction} from './spellshapes';
 import {personOfInterestReady,personOfInterestRequest,personOfInterestMarked} from './personOfInterest';
@@ -238,6 +239,16 @@ export function createBoardClassActions({ setBoardChoice, activeCombatant, blast
       else setBoardChoice({title:variant.source.name,text:'Choose the weapon for this Strike.',options:weapons.map(w=>({label:w.name})),onPick:i=>strike(weapons[i])});
       return;
     }}
+    if(key==='bespell_strikes'){
+      const turnOwnerId=boardStrikeGeometry().strike?.turnOwnerId,types=bespellDamageTypes(activeCombatant);
+      const weapons=activeCombatant.weapons.filter(w=>!bespellIssue(activeCombatant,w.id,types[0],turnOwnerId));
+      if(!weapons.length){setAdjNote('Bespell Strikes: '+(bespellIssue(activeCombatant,activeCombatant.weapons[0]?.id,types[0],turnOwnerId)??'no weapon available')+'.');setShowAdjudicate(true);return;}
+      const go=(w:WeaponAttack,type:string)=>dispatchBoardTransaction(bespellStrikesRequest('board:bespell:'+(++pilotSequence.current),activeCombatant.id,w.id,type),boardStrikeGeometry());
+      const pickType=(w:WeaponAttack)=>types.length===1||!setBoardChoice?go(w,types[0]):setBoardChoice({title:'Bespell Strikes',text:'Choose the damage type.',options:types.map(t=>({label:t})),onPick:i=>go(w,types[i])});
+      if(weapons.length===1||!setBoardChoice)pickType(weapons[0]);
+      else setBoardChoice({title:'Bespell Strikes',text:'Choose the weapon or unarmed attack.',options:weapons.map(w=>({label:w.name})),onPick:i=>pickType(weapons[i])});
+      return;
+    }
     if(key==='raise_symbol'){
       if(!raiseSymbolIssue(activeCombatant)&&canPay(activeCombatant,1))
         dispatchBoardTransaction(raiseSymbolRequest('board:raise-symbol:'+(++pilotSequence.current),activeCombatant.id),boardStrikeGeometry());
