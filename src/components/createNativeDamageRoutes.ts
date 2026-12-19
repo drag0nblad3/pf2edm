@@ -21,6 +21,8 @@ import {isCompiledEffectSpellAction,resumeCompiledEffectSpell} from '../lib/rule
 import {routeNativeBomb,type BombChoice} from '../lib/rules/integration/nativeBomb';
 import {routePlayerSaveAbility,type PlayerSaveChoice} from '../lib/rules/integration/playerSaveAbilities';
 import {isAlchemistInfusion} from '../lib/rules/integration/boardConsumableActions';
+import {counteractDoseChoices} from '../lib/rules/integration/conditionCounteractDose';
+import type {BoardChoice} from './useTacticalBoardPresentationState';
 interface Ports {
  activeCombatant:Combatant|null|undefined;turnOwner:Combatant|undefined;
  combatantSnapshot:RuleSnapshot<Combatant[]>;boardStrikeGeometry:()=>GroundGeometry;
@@ -28,8 +30,9 @@ interface Ports {
  setPilotError:(s:string)=>void;setSpellshapeActive:(v:null)=>void;
  setCombatantSnapshot:(fn:(prev:RuleSnapshot<Combatant[]>)=>RuleSnapshot<Combatant[]>)=>void;
  setConsumablesUsedByPc:(fn:(prev:Record<string,string[]>)=>Record<string,string[]>)=>void;
+ setBoardChoice?:(choice:BoardChoice)=>void;
 }
-export function createNativeDamageRoutes({activeCombatant,turnOwner,combatantSnapshot,boardStrikeGeometry,blocked,pilotSequence,pilotBusyRef,pilotOwnerRef,setPilotError,setSpellshapeActive,setCombatantSnapshot,setConsumablesUsedByPc}:Ports){
+export function createNativeDamageRoutes({activeCombatant,turnOwner,combatantSnapshot,boardStrikeGeometry,blocked,pilotSequence,pilotBusyRef,pilotOwnerRef,setPilotError,setSpellshapeActive,setCombatantSnapshot,setConsumablesUsedByPc,setBoardChoice}:Ports){
   const publishNativeActivity=(result:import('../lib/rules/core/resolverContracts').ExecutionResult<Combatant[]>)=>{
     if(result.status!=='completed'&&result.status!=='disrupted'&&result.status!=='pending'){setPilotError('Native activity was not committed.');return false;}
     pilotBusyRef.current=true;pilotOwnerRef.current=turnOwner?.id;setPilotError('');setSpellshapeActive(null);
@@ -100,12 +103,16 @@ export function createNativeDamageRoutes({activeCombatant,turnOwner,combatantSna
     }
     return true;
  };
- const tryNativeHealingItem=(itemId:string,recipientId?:string,mutagenSkill?:string)=>{
+ const tryNativeHealingItem=(itemId:string,recipientId?:string,mutagenSkill?:string,counteractCondition?:string|null)=>{
     const item=activeCombatant?.consumables?.find(i=>i.id===itemId);
     if(!item||!isNativeDrinkConsumable(item))return false;
     const g=boardStrikeGeometry().strike;
     if(!g||!activeCombatant||blocked())return true;
-    const route=routeNativeHealingConsumable(combatantSnapshot,'board:healing-item:'+(++pilotSequence.current),activeCombatant.id,itemId,g,new SeededRandom(Math.floor(Math.random()*0x100000000)),undefined,recipientId,mutagenSkill)
+    // Invigorating Elixir: the imbiber chooses which condition's effect to counteract.
+    const recipient=combatantSnapshot.state.find(c=>c.id===(recipientId??activeCombatant.id));
+    const choices=counteractCondition===undefined&&recipient&&setBoardChoice?counteractDoseChoices(item,recipient,combatantSnapshot.state):[];
+    if(choices.length){setBoardChoice!({title:'Invigorating Elixir',text:'Choose a condition to counteract.',options:[...choices.map(c=>({label:'Counteract '+c})),{label:'No counteract'}],onPick:i=>tryNativeHealingItem(itemId,recipientId,mutagenSkill,choices[i]??null)});return true;}
+    const route=routeNativeHealingConsumable(combatantSnapshot,'board:healing-item:'+(++pilotSequence.current),activeCombatant.id,itemId,g,new SeededRandom(Math.floor(Math.random()*0x100000000)),undefined,recipientId,mutagenSkill,counteractCondition??undefined)
     if(route.kind==='unsupported'){setPilotError(route.reason);return true;}
     const result=route.result,pc=activeCombatant.sourceCharacterId;
     if(publishNativeActivity(result)&&result.status==='completed'&&pc&&!isAlchemistInfusion(item))

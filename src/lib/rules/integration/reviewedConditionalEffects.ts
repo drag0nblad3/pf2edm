@@ -44,11 +44,13 @@ export function bindPriorDamageAmount(reference:PriorDamageReference,events:read
  * willingness is a selected decision, not a faction or disposition guess.
  * No arbitrary user-provided fact paths or executable predicate DSL. */
 const recipientFacts={living:'composition:recipient-living',undead:'composition:recipient-undead',construct:'composition:recipient-construct','undead-trait':'composition:recipient-undead-trait',breathes:'composition:recipient-breathes'} as const;
-const willingFact='composition:recipient-willing';
+const willingFact='composition:recipient-willing',selfFact='composition:recipient-self';
 const exact=(v:unknown,required:readonly string[],optional:readonly string[]=[]):v is Record<string,unknown>=>isRecord(v)&&required.every(k=>Object.hasOwn(v,k))&&Object.keys(v).every(k=>required.includes(k)||optional.includes(k));
 export function lowerReviewedRecipientPredicate(raw:unknown):Predicate|undefined{
  let unless=false;
  if(exact(raw,['not'])){unless=true;raw=raw.not;}
+ // Recipient identity ("if the target is yourself") is an explicit boolean fact.
+ if(exact(raw,['recipient'])&&exact(raw.recipient,['self'])&&raw.recipient.self===true)return unless?{not:{fact:selfFact,equals:true}}:{fact:selfFact,equals:true};
  if(!exact(raw,['recipient'],['negated'])||!exact(raw.recipient,['trait'],['willing'])||
   typeof raw.recipient.trait!=='string'||!Object.hasOwn(recipientFacts,raw.recipient.trait)||
   raw.recipient.willing!==undefined&&raw.recipient.willing!==true||raw.negated!==undefined&&raw.negated!==true||

@@ -119,9 +119,9 @@ assert.equal(getEffectiveAttackBonus(stacked,weapon,target,0,{includeGuidance:tr
 assert.equal(typed.modifierTrace.filter(t=>t.applied&&t.modifier.type==='status'&&t.modifier.value>0).length,1);
 console.log('Typed Strike modifiers, Guidance, Aid, Sweep and attribute override passed.');
 
-const defense={...actor,ac:18,saves:{fortitude:7,reflex:6,will:5},shieldHeld:true,shield:{name:'Steel shield',acBonus:2,hardness:5,maxHp:20,currentHp:20},conditions:[
- {name:'Shield Raised' as const},{name:'Taking Cover' as const},{name:'Grabbed' as const},{name:'Frightened' as const,value:2},{name:'Lay on Hands AC' as const,value:2},{name:'Reinforced' as const}
-]};
+const defense=withStatusAC({...actor,ac:18,saves:{fortitude:7,reflex:6,will:5},shieldHeld:true,shield:{name:'Steel shield',acBonus:2,hardness:5,maxHp:20,currentHp:20},conditions:[
+ {name:'Shield Raised' as const},{name:'Taking Cover' as const},{name:'Grabbed' as const},{name:'Frightened' as const,value:2},{name:'Reinforced' as const}
+]});
 const acInfo=getEffectiveAC(defense,null,[defense],tiles,{extraCircumstanceAC:3});
 assert.equal(acInfo.ac,19); // 18 -2 status +2 status -2 off guard +3 circumstance
 assert.equal(acInfo.circumstanceBonus,3);
@@ -325,7 +325,7 @@ console.log('Ranger companion Hunt Prey, independent Precision, Flurry and Outwi
 
 const magicHide={...actor,ac:18,conditions:[{name:'Magic Hide' as const,durationRounds:10}]};
 assert.equal(getEffectiveAC(magicHide,null,[magicHide],tiles).ac,19);
-const stackedHide={...magicHide,conditions:[...magicHide.conditions,{name:'Lay on Hands AC' as const,value:2}]};
+const stackedHide=withStatusAC(magicHide);
 assert.equal(getEffectiveAC(stackedHide,null,[stackedHide],tiles).ac,20);
 
 const grav={...actor,conditions:[{name:'Gravity Weapon' as const,durationRounds:10},{name:'Courageous' as const}]};
@@ -378,6 +378,11 @@ const forestEncounter={gridWidth:2,gridHeight:1} as CombatEncounterData;
 assert.equal(computeReachableCells(forestRanger,forestEncounter,forestMap,[forestRanger],'stride').get('1,0')?.cost,5);
 assert.equal(computeReachableCells({...forestRanger,rangerFavoredTerrain:'desert'},forestEncounter,forestMap,[forestRanger],'stride').has('1,0'),false);
 
+import {applyLiveCompiledEffect} from '../src/lib/rules/integration/liveCompiledEffects';
+// A +2 status AC effect (the native Lay on Hands rider shape).
+function withStatusAC<T extends {id:string}>(c:T):T{
+ return applyLiveCompiledEffect([c as never],{source:{id:'test:status-ac',kind:'spell',name:'Test status AC',origin:'Test'},duration:{kind:'origin-start-or-elapsed',rounds:1,seconds:6},members:[{id:'test:status-ac/rule:ac',kind:'modifier',selectors:['ac'],value:2,type:'status',predicate:{all:[]},requiresEffectTraits:false}]},{id:'test-ac',originId:c.id,recipientId:c.id,encounterId:'test',turnOwnerId:c.id})[0] as unknown as T;
+}
 import {restoreMonsterHunterRewards,settleMonsterHunterDaily,alreadyGrantedMonsterHunter,canTellMonsterHunter} from '../src/lib/rules/integration/monsterHunter';
 const recurringTarget={...target,monsterHunterCreatureKey:'creature:recurring'};
 const persistentRoster=grantMonsterHunterRewards([identifying,ally,recurringTarget],identifying.id,target.id,'criticalSuccess',[ally.id]);

@@ -446,6 +446,28 @@ console.log('Underhanded Assault: Sneak as though hidden, Strike on a success on
  assert.ok(!marked(after.snapshot.state,'ally-near'));
 }
 console.log('Shared Stratagem: stratagem hit marks the designated ally, consumed by its next attack');
+// Strategic Assessment (investigator L4): the first stratagem hit on a creature reveals one fact.
+{
+ const {getEnemyKnowledge}=await import('../src/lib/rules/combat/enemyDeduction');
+ const {assessmentFacts}=await import('../src/lib/rules/integration/strategicAssessment');
+ const investigator={...hero,className:'Investigator',level:4,devisedTargetId:'enemy',devisedRoll:19,stratagemTargetId:'enemy',feats:[{...classifyImportedFeat('Strategic Assessment','Class',4),category:'Class'}]} as Combatant;
+ const foe={...lowAttack,x:1,y:0,currentHp:200,maxHp:200,weaknesses:[{type:'fire',value:5},{type:'cold',value:2}],resistances:[],immunities:[],saves:{fortitude:8,reflex:5,will:6}} as Combatant;
+ assert.deepEqual(assessmentFacts(foe).map(f=>f.kind),['weakness','lowest-save']);
+ const g={...defensiveGeometry,strike:{...defensiveGeometry.strike,turnOwnerId:'hero'}};
+ const run=(inv:Combatant,state:Combatant[]=[inv,foe],id='assess')=>{
+  const r=dispatchCombatAction({...initialCombatantSnapshot(state),state},{...strikeRequest(id,'hero','enemy','sword'),choices:{weaponId:'sword'}},0,g,new SeededRandom(3));
+  assert.ok(r.route.route==='resolver'&&r.route.result.status==='completed',JSON.stringify(r.route).slice(0,400));
+  return r.snapshot.state;
+ };
+ const after=run(investigator),intel=getEnemyKnowledge(after.find(c=>c.id==='enemy')!);
+ assert.ok(intel.knownWeaknesses.some(k=>k.type==='fire'&&k.value===5)||intel.knownLowestSave!==undefined,'one fact revealed');
+ assert.deepEqual(intel.strategicAssessmentByIds,['hero']);
+ const plain=getEnemyKnowledge(run({...investigator,feats:[]}).find(c=>c.id==='enemy')!);
+ assert.ok(!plain.knownWeaknesses.length&&plain.knownLowestSave===undefined,'needs the feat');
+ const again=run({...after.find(c=>c.id==='hero')!,devisedTargetId:'enemy',devisedRoll:19} as Combatant,[{...after.find(c=>c.id==='hero')!,devisedTargetId:'enemy',devisedRoll:19,attacksThisTurn:0,actionsRemaining:3} as Combatant,after.find(c=>c.id==='enemy')!],'assess-2');
+ assert.deepEqual(getEnemyKnowledge(again.find(c=>c.id==='enemy')!).strategicAssessmentByIds,['hero'],'only the first hit');
+}
+console.log('Strategic Assessment: first stratagem hit reveals one applicable fact');
 
 // Person of Interest (investigator L2): mark a creature outside the
 // investigation for 1 minute; one mark at a time.

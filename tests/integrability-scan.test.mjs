@@ -55,4 +55,7 @@ test('DNI registry is unique and preserves reasons and embedded identities',asyn
  assert.equal(new Set(catalog.entries.map(e=>e.id)).size,catalog.entries.length);
  for(const e of catalog.clauseExclusions){assert.equal(e.status,'DNI');assert.ok(e.id.startsWith(e.root+'#')&&e.ability&&e.clause&&e.note);assert.ok(!catalog.entries.some(row=>row.id===e.id));}
  for(const e of catalog.entries){assert.equal(e.status,'DNI');assert.ok(e.id&&e.name&&e.reason&&e.note);if(e.root)assert.ok(e.id.startsWith(e.root+'#')&&e.ability);}
+ const rareAllowed=catalog.rareAllowed??[];
+ assert.equal(new Set(rareAllowed.map(e=>e.id)).size,rareAllowed.length);
+ for(const e of rareAllowed){assert.ok(e.id&&e.name&&e.note);assert.ok(!catalog.entries.some(row=>row.id===e.id));}
 });

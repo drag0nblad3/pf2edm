@@ -6,14 +6,30 @@ import {vitalityRecipientMode} from '../../spellEffects';
 import {selectRecipientGroup} from '../core/recipientGroups';
 import {isDniFeat} from '../../compendium/contentDni';
 
-type BoundPlan=NonNullable<ReturnType<typeof primitiveSpellRow>>;
+type BoundPlan=NonNullable<ReturnType<typeof primitiveSpellRow>>&{directedCone?:{x:number;y:number}};
+/** Directed Channel (PC1 cleric L4, feats:iojlXjVdbzi1fZGt): an area Heal or
+ * Harm may be a 60-foot cone instead of the 30-foot emanation. The aim is the
+ * player's cast choice (choices.directedChannel); recipients follow the cone. */
+export const DIRECTED_CHANNEL='feats:iojlXjVdbzi1fZGt';
+export function directedChannelAvailable(caster:Combatant,profile:BoundPlan):boolean{
+ return !!profile.emanation&&!!profile.vitality&&['spells:rfZpqmj0AIIdkVIs','spells:wdA52JJnsuQWeyqz'].includes(profile.row.sourceId)&&caster.side==='pc'&&caster.level>=4&&
+  !isDniFeat('Directed Channel',DIRECTED_CHANNEL)&&!!caster.feats?.some(f=>(f.publishedFeatSourceId===DIRECTED_CHANNEL||f.name.trim().toLowerCase()==='directed channel')&&f.level<=caster.level&&['Class','Archetype'].includes(f.category));
+}
+/** The profile with the chosen cone, or undefined when the choice is invalid. */
+export function withDirectedChannel<P extends BoundPlan>(profile:P,caster:Combatant,aim:unknown):P|undefined{
+ if(aim===undefined)return profile;
+ const point=aim&&typeof aim==='object'&&!Array.isArray(aim)&&Object.keys(aim).length===2?aim as {x:unknown;y:unknown}:undefined;
+ if(!point||!Number.isSafeInteger(point.x)||!Number.isSafeInteger(point.y)||!directedChannelAvailable(caster,profile))return;
+ return {...profile,directedCone:{x:point.x as number,y:point.y as number}};
+}
 /** Geometry owns recipients, not request choices. Include the origin by
  * default, consistent with the board's ordinary Heal/Harm emanation mode.
  * Resolve the origin last within each effect group. Simultaneous settlement
  * can finish other groups even if self-damage defeats the origin. */
 export function emanationCandidates(state:readonly Combatant[],caster:Combatant,profile:BoundPlan,g:Pick<StrikeGeometry,'encounter'|'tileMap'>):Combatant[]|undefined{
  if(!profile.emanation||!profile.vitality||new Set(state.map(c=>c.id)).size!==state.length)return;
- const area=resolveSpellArea({targetType:'emanation',rangeFt:profile.rangeFt,areaRadiusFt:profile.rangeFt},caster,undefined,profile.rangeFt,g.encounter,g.tileMap,true);
+ const area=profile.directedCone?resolveSpellArea({targetType:'aoeCone',rangeFt:60,areaRadiusFt:60},caster,profile.directedCone,60,g.encounter,g.tileMap):
+  resolveSpellArea({targetType:'emanation',rangeFt:profile.rangeFt,areaRadiusFt:profile.rangeFt},caster,undefined,profile.rangeFt,g.encounter,g.tileMap,true);
  if(!area)return;
  return spellAreaTargets(area,state,caster.id,true).filter(t=>!t.mergedFamiliar);
 }
