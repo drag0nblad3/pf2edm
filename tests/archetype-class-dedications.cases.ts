@@ -2,6 +2,25 @@ import assert from 'node:assert/strict';
 import {dedicationCantripChoices} from '../src/lib/archetypeDedications';
 import {SPELL_POOL_BY_TRADITION,auditDraftArchetypes,createRecommendedDraft,type CharacterBuilderDraft} from '../src/lib/pf2eBuilderData';
 import type {CharacterSheet,WeaponAttack} from '../src/types/pf2e';
+import { acquireAdvancementFeat, advancementFeatSlots } from '../src/lib/advancementFeatChoices';
+import { advancementParameterOptions, applyAdvancementParameter } from '../src/lib/advancementFeatParameters';
+import { applyDomainInnateDirectFollowup } from '../src/lib/archetypeDomainInnateFollowups';
+import {
+  archetypeBaseKinesisProfile,
+  seneschalSpellReady,
+  spendSeneschalSpell,
+  KINETICIST_DED_ID,
+  BASE_KINESIS_ID,
+  SUMMONER_DED_ID,
+  INITIAL_EIDOLON_ABILITY_ID,
+  HALLOWED_NECROMANCER_DED_ID,
+  SACRED_SPELLS_ID,
+  SENESCHAL_WITCH_DED_ID,
+  SENESCHAL_SPELL_ID,
+} from '../src/lib/archetypeClassDedicationL4';
+import { classifyImportedFeat } from '../src/lib/pf2eCompendium';
+import { lookupCompendiumFeat } from '../src/lib/pf2eRulesCompendium';
+import { createEidolon } from '../src/lib/pf2eCompanions';
 type Build=(cls:string,level:number,patch:Partial<CharacterBuilderDraft>,boostsFor?:string[])=>CharacterSheet;
 export function runClassDedicationCases(build:Build,weapon:(sheet:CharacterSheet,id:string)=>WeaponAttack){
 // Fighter Dedication in a class feat slot: a wizard becomes trained in martial weapons.
@@ -90,6 +109,102 @@ export function runClassDedicationCases(build:Build,weapon:(sheet:CharacterSheet
   assert.ok(sc.spells.some(s=>s.name===additional));
   const attack=dedicationCantripChoices('arcane',true);
   assert.ok(attack.length>0&&attack.every(n=>available.includes(n)));
+}
+
+// Level-4 class-dedication follow-ups: Base Kinesis, Initial Eidolon Ability, Sacred Spells, Seneschal Spell.
+{
+  const slot4 = (pc: CharacterSheet) => (advancementFeatSlots(pc.className, 4, true) ?? []).findIndex((s) => s.kind === 'free-archetype');
+  const ftrL2 = build('Fighter', 2, { selectedFeats: [], freeArchetypeFeats: [] });
+
+  // 1. Base Kinesis (Kineticist Dedication): effective level = half character level, Level (+4) -> +15 ft, +1 Bulk
+  assert.deepEqual(archetypeBaseKinesisProfile(4), { effectiveLevel: 2, rangeFt: 30, maxBulk: 'L' });
+  assert.deepEqual(archetypeBaseKinesisProfile(10), { effectiveLevel: 5, rangeFt: 45, maxBulk: '1' });
+  const kinBase: CharacterSheet = {
+    ...ftrL2,
+    level: 4,
+    feats: [
+      ...ftrL2.feats,
+      { ...classifyImportedFeat('Kineticist Dedication', 'Archetype', 2), publishedFeatSourceId: KINETICIST_DED_ID, slot: 'Free Archetype 2' },
+    ],
+  };
+  assert.equal(acquireAdvancementFeat({ ...ftrL2, level: 4 }, { slotIndex: slot4(ftrL2), sourceId: BASE_KINESIS_ID }, true).ok, false);
+  const bkRes = acquireAdvancementFeat(kinBase, { slotIndex: slot4(kinBase), sourceId: BASE_KINESIS_ID }, true);
+  assert.ok(bkRes.ok, JSON.stringify(bkRes));
+  assert.ok(bkRes.character.specials.some((s) => s.includes('Base Kinesis (effective kineticist level 2: 30 ft, max L Bulk)')));
+
+  // 2. Initial Eidolon Ability (Summoner Dedication): grants preset initial ability; fails without eidolon
+  const sumNoEidolon: CharacterSheet = {
+    ...ftrL2,
+    level: 4,
+    companions: [],
+    feats: [
+      ...ftrL2.feats,
+      { ...classifyImportedFeat('Summoner Dedication', 'Archetype', 2), publishedFeatSourceId: SUMMONER_DED_ID, slot: 'Free Archetype 2' },
+    ],
+  };
+  assert.equal(acquireAdvancementFeat(sumNoEidolon, { slotIndex: slot4(sumNoEidolon), sourceId: INITIAL_EIDOLON_ABILITY_ID }, true).ok, false);
+  const rawEidolon = createEidolon('Dragon Eidolon', 4, 40);
+  const strippedEidolon = { ...rawEidolon, id: 'eid-1', specialAbilities: rawEidolon.specialAbilities.filter((a) => !a.includes('Breath Weapon')) };
+  const sumWithEidolon: CharacterSheet = { ...sumNoEidolon, companions: [strippedEidolon] };
+  const eidRes = acquireAdvancementFeat(sumWithEidolon, { slotIndex: slot4(sumWithEidolon), sourceId: INITIAL_EIDOLON_ABILITY_ID }, true);
+  assert.ok(eidRes.ok, JSON.stringify(eidRes));
+  assert.ok(eidRes.character.companions?.find((c) => c.id === 'eid-1')?.specialAbilities.includes('Breath Weapon (Draconic Frenzy)'));
+
+  // 3. Sacred Spells (Hallowed Necromancer Dedication): prepared Refocus swap AND spontaneous signature pair
+  const sacredFeat = lookupCompendiumFeat('Sacred Spells')!;
+  const wizL4 = build('Wizard', 4, { selectedFeats: [], freeArchetypeFeats: [] });
+  const hnPrep: CharacterSheet = {
+    ...wizL4,
+    feats: [
+      ...wizL4.feats,
+      { ...classifyImportedFeat('Hallowed Necromancer Dedication', 'Archetype', 2), publishedFeatSourceId: HALLOWED_NECROMANCER_DED_ID, slot: 'Free Archetype 2' },
+    ],
+  };
+  assert.equal(advancementParameterOptions(wizL4, sacredFeat)?.options.length, 0);
+  assert.ok(advancementParameterOptions(hnPrep, sacredFeat)?.options.includes('Prepared: Refocus swap'));
+  const hnPrepRes = acquireAdvancementFeat(hnPrep, { slotIndex: slot4(hnPrep), sourceId: SACRED_SPELLS_ID, extra: 'Prepared: Refocus swap' }, true);
+  assert.ok(hnPrepRes.ok, JSON.stringify(hnPrepRes));
+  assert.ok(hnPrepRes.character.specials.some((s) => s.startsWith('Sacred Spells:') && s.includes('(Refocus swap)')));
+
+  const sorcL4 = build('Sorcerer', 4, { selectedFeats: [], freeArchetypeFeats: [] });
+  const hnSpon: CharacterSheet = {
+    ...sorcL4,
+    feats: [
+      ...sorcL4.feats,
+      { ...classifyImportedFeat('Hallowed Necromancer Dedication', 'Archetype', 2), publishedFeatSourceId: HALLOWED_NECROMANCER_DED_ID, slot: 'Free Archetype 2' },
+    ],
+  };
+  const sponOpt = 'Spontaneous: Infuse Vitality | Magic Stone';
+  assert.ok(advancementParameterOptions(hnSpon, sacredFeat)?.options.includes(sponOpt));
+  const sponRec = { ...classifyImportedFeat(sacredFeat.n, 'Archetype', 4, sponOpt), publishedFeatSourceId: SACRED_SPELLS_ID, slot: 'Free Archetype 4' };
+  const hnSponRes = applyAdvancementParameter({ ...hnSpon, feats: [...hnSpon.feats, sponRec] }, sacredFeat, sponRec);
+  assert.ok(hnSponRes);
+  assert.ok(hnSponRes.spellcasters[0].spells.some((s) => s.name === 'Infuse Vitality'));
+  assert.ok(hnSponRes.spellcasters[0].spells.some((s) => s.name === 'Magic Stone'));
+
+  // 4. Seneschal Spell (Seneschal Witch Dedication): 1/hour frequency enforcement
+  const senFeat = lookupCompendiumFeat('Seneschal Spell')!;
+  const senBefore: CharacterSheet = {
+    ...wizL4,
+    feats: [
+      ...wizL4.feats,
+      { ...classifyImportedFeat('Seneschal Witch Dedication', 'Archetype', 2), publishedFeatSourceId: SENESCHAL_WITCH_DED_ID, slot: 'Free Archetype 2' },
+    ],
+  };
+  const senAfter: CharacterSheet = {
+    ...senBefore,
+    feats: [
+      ...senBefore.feats,
+      { ...classifyImportedFeat('Seneschal Spell', 'Archetype', 4), publishedFeatSourceId: SENESCHAL_SPELL_ID, slot: 'Free Archetype 4' },
+    ],
+  };
+  const senApplied = applyDomainInnateDirectFollowup(senBefore, senAfter, senFeat);
+  assert.ok(senApplied);
+  assert.ok(senApplied.specials.some((s) => s.includes('Seneschal Spell (1 action, 1/hour)')));
+  assert.equal(seneschalSpellReady(senApplied, 1000), true);
+  const senSpent = spendSeneschalSpell(senApplied, 1000);
+  assert.equal(seneschalSpellReady(senSpent, 2000), false);
+  assert.equal(seneschalSpellReady(senSpent, 4600), true);
 }
 
 }
