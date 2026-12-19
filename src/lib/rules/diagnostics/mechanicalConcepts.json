@@ -3609,5 +3609,30 @@
       "src/lib/rules/integration/alchemistActions.ts: planVialHeal rolls the chosen effect's new Will save (+1 item) after HP is regained",
       "src/components/TacticalCombatBoard.tsx: the board asks which mental effect to save against"
     ]
+  },
+  {
+    "id": "knowledge.recall-identification",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/combat/recallKnowledge.ts",
+      "symbol": "identifiedByRecall"
+    },
+    "testCandidate": "tests/rules-atomic-strike.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/combat/recallKnowledge.ts: applyRecallResult records the character on EnemyKnowledge.identifiedByIds for that kind of creature on any success"
+    ]
+  },
+  {
+    "id": "reaction.critical-strike-reposition",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/cleverGambit.ts",
+      "symbol": "cleverGambitMoves"
+    },
+    "testCandidate": "tests/rules-atomic-strike.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/strikeDamageWindows.ts: clever-gambit window after a damaging critical Strike",
+      "src/lib/rules/integration/strikeChanges.ts: strike.clever-gambit replays the chosen Step or Stride"
+    ]
   }
 ]

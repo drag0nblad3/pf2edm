@@ -3,6 +3,7 @@ import {strikeDamageInput} from './strikeDamageInput';
 import {ordinaryDeathEvent} from './ownedDeathReaction';
 import {YOURE_NEXT_WINDOW,reducedEnemyToZero} from './youreNext';
 import {RAPID_RESPONSE_WINDOW,reducedAllyToZero} from './rapidResponse';
+import {CLEVER_GAMBIT_WINDOW} from './cleverGambit';
 import type {Combatant} from '../../../types/pf2e';
 import type {RandomSource,RuleEvent,StateChange} from '../core/contracts';
 import type {StrikeInput,PhaseResult} from './strikeWindows';
@@ -53,7 +54,19 @@ export function finishDamageAndSplash(state:readonly Combatant[],input:StrikeInp
   const trigger=rapidResponseWindow(done.state,input,geometry);
   if(trigger)return {status:'window',event:trigger,continuation:json({kind:'rapid-response',input}),changes,events,trace:[]};
  }
+ // Clever Gambit: the striker's reaction after a damaging critical hit on an identified creature.
+ if(!plan.splashFollowup&&plan.critical&&input.targetId===plan.targetId){
+  const gambit=cleverGambitWindow(done.state,input,geometry,done.events);
+  if(gambit)return {status:'window',event:gambit,continuation:json({kind:'clever-gambit',input}),changes,events,trace:[]};
+ }
  return plan.splashFollowup?settleSplashQueue(done.state,input,plan.splashFollowup,geometry,random,changes,events):finishAllyAttackResponse(done.state,input,geometry,changes,events);
+}
+export function cleverGambitWindow(state:readonly Combatant[],input:StrikeInput,geometry:StrikeGeometry,settled:readonly RuleEvent[]):RuleEvent|undefined{
+ if(!geometry.defensiveWindows||geometry.regeneration?.grants.length||geometry.reviewedAuras||geometry.reviewedStrikeRiders||geometry.legacyDynamicStrike||geometry.ownedEntityStrikeActorId||input.instance.mode!=='ordinary')return;
+ const receipt=settled.find(e=>e.type==='damage.after'&&e.actorId===input.instance.actorId&&e.targetIds[0]===input.targetId&&Number(e.data.amount)>0);
+ if(!receipt)return;
+ const trigger=event(input,'damage.after',{window:CLEVER_GAMBIT_WINDOW,responsePolicy:'first-accepted',amount:receipt.data.amount});
+ return defensiveCandidates(state,trigger,geometry).length?trigger:undefined;
 }
 export function rapidResponseWindow(state:readonly Combatant[],input:StrikeInput,geometry:StrikeGeometry):RuleEvent|undefined{
  if(!geometry.defensiveWindows||geometry.regeneration?.grants.length||geometry.reviewedAuras||geometry.reviewedStrikeRiders||geometry.legacyDynamicStrike||input.instance.actionId!==STRIKE)return;
