@@ -400,6 +400,28 @@ assert.equal(ownedRangerCompanion.companions?.[0].isMount,false);
 const unownedRangerCompanion=buildCharacterSheetFromDraft({...ranger,selectedFeats:[],attachCompanion:true,companionKind:'animal_companion'});
 assert.equal(unownedRangerCompanion.companions?.length??0,0);
 
+// Faithful Steed (PC2 champion 1): a young animal companion as a mount; it
+// and its Strikes share the champion's holy or unholy trait.
+{
+  const {initializeCombatants}=await import('../src/lib/rules/combat/encounterInitialization');
+  const {FAITHFUL_STEED_SOURCE}=await import('../src/lib/pf2eCompanions');
+  const championDraft=createRecommendedDraft('Champion',1);
+  const steedPc=buildCharacterSheetFromDraft({...championDraft,selectedFeats:['Faithful Steed'],attachCompanion:false,companionSubtype:'Riding Drake',companionMount:false});
+  assert.equal(steedPc.companions?.length,1,'Faithful Steed grants a companion');
+  const steed=steedPc.companions![0];
+  assert.equal(steed.kind,'animal_companion');
+  assert.equal(steed.isMount,true,'the steed is a mount');
+  assert.equal(steed.companionGrantSourceId,FAITHFUL_STEED_SOURCE);
+  assert.equal(buildCharacterSheetFromDraft({...championDraft,selectedFeats:['Faithful Steed'],companionSubtype:'Wolf'}).companions?.[0].subtype,'Horse','only mount-capable companions');
+  assert.equal(buildCharacterSheetFromDraft({...championDraft,selectedFeats:[],attachCompanion:false}).companions?.length??0,0);
+  const encounter={id:'steed',title:'Steed',subtitle:'Fixture',description:'Faithful Steed',severity:'Low',xpReward:0,gridWidth:10,gridHeight:10,ambientLight:'bright',terrainTiles:[],pcSpawns:[{x:1,y:1}],enemies:[]} as never;
+  const holy=initializeCombatants([{...steedPc,sanctification:'Holy'}],encounter,[]).find(c=>c.companionKind==='animal_companion')!;
+  assert.ok(holy.traits?.includes('holy'),'the steed gains holy');
+  assert.ok(holy.weapons.every(w=>w.traits.includes('holy')),'its Strikes gain holy');
+  const plain=initializeCombatants([{...steedPc,sanctification:undefined}],encounter,[]).find(c=>c.companionKind==='animal_companion')!;
+  assert.ok(!plain.traits?.includes('holy')&&plain.weapons.every(w=>!w.traits.includes('holy')));
+  console.log('Faithful Steed: mount companion grant and shared sanctification.');
+}
 const favoredRanger=buildCharacterSheetFromDraft({...ranger,selectedFeats:['Favored Terrain'],rangerFavoredTerrain:'forest'});
 assert.equal(favoredRanger.rangerFavoredTerrain,'forest');
 assert.equal(buildCharacterSheetFromDraft({...ranger,selectedFeats:[],rangerFavoredTerrain:'forest'}).rangerFavoredTerrain,undefined);

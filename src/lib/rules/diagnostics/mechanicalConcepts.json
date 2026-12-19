@@ -3529,7 +3529,20 @@
     },
     "testCandidate": "tests/rules-atomic-strike.test.ts",
     "integrationEvidence": [
-      "src/lib/rules/combat/legacyBoardMovement.ts: settleRadialForcedMovement spends Blade Brake against a hostile origin before measuring the push (20+ ft to 5 ft, else none)"
+      "src/lib/rules/combat/legacyBoardMovement.ts: settleRadialForcedMovement applies Blade Brake only when the caller passes bladeBrake (player accepted the prompt); 20+ ft becomes 5 ft, else none"
+    ]
+  },
+  {
+    "id": "companion.class-feat-mount-grant",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/pf2eCompanions.ts",
+      "symbol": "faithfulSteedTrait"
+    },
+    "testCandidate": "tests/class-feats.test.ts",
+    "integrationEvidence": [
+      "src/lib/buildNativeCompanions.ts: Faithful Steed grants a young mount animal companion (companionGrantSourceId)",
+      "src/lib/rules/combat/encounterInitialization.ts: the steed and its Strikes gain the champion's holy or unholy trait"
     ]
   }
 ]

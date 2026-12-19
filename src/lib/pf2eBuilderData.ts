@@ -85,7 +85,7 @@ import { resolveDruidVoiceOfNature } from './druidVoiceOfNature';
 
 export type { AncestryOption, BackgroundOption, ClassOption, WeaponCatalogItem, ArmorCatalogItem, ShieldCatalogItem } from '../data/characterBuilder/types';
 export type { CharacterBuilderDraft } from './characterBuilderDraft';
-export { alchemistFormulaBook, ROGUE_MASTERMIND_SKILLS, rogueKeyAbilities, builderLockedSkills, builderFreeSkillBudget, rogueSkillRanksThrough, rangerAnimalCompanionGranted, rangerFavoredTerrainGranted, INITIAL_WARDEN_SPELLS, ADVANCED_WARDEN_SPELLS, rangerWardenChoiceCount, selectedRangerWardenSpells, rangerAdvancedWardenChoiceCount, selectedRangerAdvancedWardenSpells, resolveClassTradition, recommendedWitchBook, computeDraftAttributes, investigatorMethodologySkill } from './characterBuilderChoices';
+export { alchemistFormulaBook, ROGUE_MASTERMIND_SKILLS, rogueKeyAbilities, builderLockedSkills, builderFreeSkillBudget, rogueSkillRanksThrough, rangerAnimalCompanionGranted, classAnimalCompanionGranted, championFaithfulSteedGranted, rangerFavoredTerrainGranted, INITIAL_WARDEN_SPELLS, ADVANCED_WARDEN_SPELLS, rangerWardenChoiceCount, selectedRangerWardenSpells, rangerAdvancedWardenChoiceCount, selectedRangerAdvancedWardenSpells, resolveClassTradition, recommendedWitchBook, computeDraftAttributes, investigatorMethodologySkill } from './characterBuilderChoices';
 export { auditDraftArchetypes, createRecommendedDraft, freshBuilderRankBase } from './characterBuilderDefaults';
 export { BUILDER_ANCESTRIES } from '../data/characterBuilder/ancestries';
 export { BUILDER_BACKGROUNDS } from '../data/characterBuilder/backgrounds';

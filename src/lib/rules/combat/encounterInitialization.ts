@@ -11,7 +11,7 @@ import {projectEncounterAquaticPhysiology} from './aquaticPhysiology';
 import {highestSlotRank} from '../../dailyResources';
 import {encounterFamiliarFacts} from './encounterFamiliarFacts';
 import { encounterFlagEffects } from './encounterFlagEffects';
-import {nativeEidolonEvolutionStats} from '../../pf2eCompanions';
+import {nativeEidolonEvolutionStats,faithfulSteedTrait} from '../../pf2eCompanions';
 import {applyAurochsOpeningInitiative,followExpertItemModifiers,followExpertStealth,encounterScoutFacts,applyRepeatSpellPartyBuffs,applyEncounterOracularWarning} from './encounterExplorationSetup';
 import {ownedArchetypeGrant,soloDancerAvailable} from '../imports/archetypeGrants';
 import {grantCombatTemporaryHp} from '../integration/combatTemporaryHp';
@@ -441,6 +441,7 @@ export function initializeEncounterWithExploration(
         const sharedSaveProof=wornSaveAcquisitions.get(`comb-comp-${comp.id}`);
         const sharedResilient=sharedSaveProof?.resilient??0;
         const sharedSkills=sharedSkillStates.get(`comb-comp-${comp.id}`);
+        const steedTrait=faithfulSteedTrait(pc,comp);
         combatants.push({
           id: `comb-comp-${comp.id}`,
           ...(pc.encounterCompanionCompiledEffects?.[comp.id]?{compiledEffects:structuredClone(pc.encounterCompanionCompiledEffects[comp.id])}:{}),
@@ -467,7 +468,8 @@ export function initializeEncounterWithExploration(
           wornSaveState:sharedSaveProof?{resilient:sharedResilient,sourceIds:[]}:undefined,
           wornSaveAcquisition:sharedSaveProof,
           skills: familiarStats?.skills ?? Object.fromEntries(Object.entries(comp.skills).map(([key,value])=>[key,value+(sharedSkills?.included[key as SkillKey]??0)])),
-          weapons: comp.weapons.map((w) => ({ ...w, loaded: true })),
+          weapons: comp.weapons.map((w) => ({ ...w, loaded: true, ...(steedTrait&&!w.traits.includes(steedTrait)?{traits:[...w.traits,steedTrait]}:{}) })),
+          ...(steedTrait?{traits:[steedTrait]}:{}),
           hasReactiveStrike: false,
           hasShieldBlock: false,
           hasNimbleDodge: false,
