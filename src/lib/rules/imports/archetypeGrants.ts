@@ -22,6 +22,13 @@ const beastmaster={id:'feats:wdmUH6hdat7jpEWt',name:'Beastmaster Dedication',lev
 const cavalier={id:'feats:5Q69PI8jdQVkb1ZT',name:'Cavalier Dedication',level:2};
 const dandy={id:'feats:4M5zIlJ8EvjQDtg9',name:'Dandy Dedication',level:2};
 const grants={
+ fighter:{feat:{id:'feats:mvNa9KfQooHYEXoA',name:'Fighter Dedication',level:2}},
+ monk:{feat:{id:'feats:renUpSO6MJXPSXow',name:'Monk Dedication',level:2}},
+ ranger:{feat:{id:'feats:R00qiDE5pBctgtyU',name:'Ranger Dedication',level:2}},
+ bountyHunter:{feat:bountyHunter},
+ guardian:{feat:{id:'feats:zNInvTqZrDdNJAS7',name:'Guardian Dedication',level:2}},
+ barbarian:{feat:{id:'feats:WVU0c8rgcpGSRqSi',name:'Barbarian Dedication',level:2}},
+ swashbuckler:{feat:{id:'feats:eAlrvPVb8qt8Lruw',name:'Swashbuckler Dedication',level:2}},
  assassin:{feat:assassin},
  captivator:{feat:{id:'feats:IrxtH1BFlUOS0DnQ',name:'Captivator Dedication',level:2}},
  guerrilla:{feat:{id:'feats:EVgqBU9BsEdPlRxD',name:'Guerrilla Dedication',level:2}},

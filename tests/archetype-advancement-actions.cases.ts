@@ -15,10 +15,12 @@ import {ownsUnderwaterMarauder,permanentPcSwimSpeed} from '../src/lib/rules/comb
 import {authoredLoreSubstitution,authoredSkillModifiers} from '../src/lib/rules/exploration/authoredSkillActions';
 import type {ExplorationHotspot} from '../src/types/pf2e';
 import {skillOutcomeContributions} from '../src/lib/rules/exploration/skillOutcomeRules';
-import {lowLevelArchetypeFollowupKey,archetypeGrantBindings} from '../src/lib/rules/imports/archetypeGrants';
+import {lowLevelArchetypeFollowupKey,archetypeGrantBindings,ownedArchetypeGrant} from '../src/lib/rules/imports/archetypeGrants';
 import {actionDedicationContext} from '../src/lib/archetypeAdvancement';
 import {contextFromCharacter} from '../src/lib/rulesFilter';
 import {collectActionGrants} from '../src/lib/rules/imports/actionGrants';
+import {ownsGuardianTaunt} from '../src/lib/rules/integration/guardianTaunt';
+import {hasHuntPrey,hasPanache,stylishCombatantBonus,dedicationRageAcModifier} from '../src/lib/rules/integration/dedicationCombatEffects';
 
 export function runArchetypeAdvancementActions(fighter:CharacterSheet,wizard:CharacterSheet){
  const classIndex=advancementFeatSlots('Fighter',2,true)!.findIndex(s=>s.kind==='class');
@@ -439,6 +441,113 @@ export function runArchetypeAdvancementActions(fighter:CharacterSheet,wizard:Cha
  const forged={...lookupCompendiumFeat('Dual-Weapon Warrior Dedication')!,sourceId:'feats:forged'};
  assert.equal(advancementFeatCandidates(fighter,classIndex,[forged],true).length,0);
 
+ // Level-2 martial/class dedications and Bounty Hunter Dedication.
+ {
+  const versatile:CharacterSheet={
+   ...wizard,
+   source:'builder',
+   attributes:{str:2,dex:2,con:2,int:2,wis:2,cha:2},
+   ac:wizard.ac+(2-wizard.attributes.dex),
+   skills:{
+    ...wizard.skills,
+    acrobatics:{profRank:0,modifier:2},
+    athletics:{profRank:0,modifier:2},
+    survival:{profRank:0,modifier:2},
+    society:{profRank:0,modifier:2},
+    deception:{profRank:0,modifier:2},
+    stealth:{profRank:0,modifier:2},
+   },
+   weapons:[
+    mundaneWeaponProfile(WEAPON_CATALOG.find(w=>w.id==='longsword')!,'wpn-b-longsword','Wizard',2,{str:2,dex:2,con:2,int:2,wis:2,cha:2},0,false),
+    mundaneWeaponProfile(fistItem,'wpn-b-fist','Wizard',2,{str:2,dex:2,con:2,int:2,wis:2,cha:2},2,false),
+   ],
+  };
+  const wizFree=advancementFeatSlots('Wizard',2,true)!.findIndex(s=>s.kind==='free-archetype');
+  assert.ok(wizFree>=0);
+
+  // Fighter Dedication: martial weapons training + Acrobatics/Athletics; blocked on Fighter.
+  const fighterDed=lookupCompendiumFeat('Fighter Dedication')!;
+  assert.equal(candidate(fighter,freeIndex,'Fighter Dedication'),undefined);
+  const fPick=acquireAdvancementFeat(versatile,{slotIndex:wizFree,sourceId:fighterDed.sourceId!,extra:'Skills: athletics'},true);
+  assert.ok(fPick.ok,JSON.stringify(fPick));
+  assert.equal(fPick.character.skills.athletics.profRank,2);
+  assert.equal(fPick.character.weapons[0].attackBonus,versatile.weapons[0].attackBonus+4);
+  assert.equal(nativeAncestryWeaponRank('Wizard',2,{name:'Longsword',category:'martial',group:'sword',traits:[]},fPick.character.feats),2);
+  assert.equal(acquireAdvancementFeat(versatile,{slotIndex:wizFree,sourceId:fighterDed.sourceId!,extra:'Skills: stealth'},true).ok,false);
+
+  // Monk Dedication: Powerful Fist (d6 + lethal unarmed penalty waived) + skill.
+  const monkDed=lookupCompendiumFeat('Monk Dedication')!;
+  const mPick=acquireAdvancementFeat(versatile,{slotIndex:wizFree,sourceId:monkDed.sourceId!,extra:'Skills: acrobatics'},true);
+  assert.ok(mPick.ok,JSON.stringify(mPick));
+  assert.equal(mPick.character.skills.acrobatics.profRank,2);
+  assert.equal(mPick.character.weapons[1].damageDie,6);
+  assert.ok(mPick.character.feats.some(f=>f.name==='Powerful Fist'&&f.slot==='Granted by Monk Dedication'));
+  assert.equal(strikeLethality(mPick.character.weapons[1],false,{side:'pc',level:2,feats:mPick.character.feats}).penalty,0);
+  assert.equal(candidate({...versatile,className:'Monk'},wizFree,'Monk Dedication'),undefined);
+
+  // Ranger Dedication: Survival (or fallback skill) + Hunt Prey.
+  const rangerDed=lookupCompendiumFeat('Ranger Dedication')!;
+  const rPick=acquireAdvancementFeat(versatile,{slotIndex:wizFree,sourceId:rangerDed.sourceId!,extra:'Trained: survival'},true);
+  assert.ok(rPick.ok,JSON.stringify(rPick));
+  assert.equal(rPick.character.skills.survival.profRank,2);
+  assert.equal(hasHuntPrey(rPick.character),true);
+  const rFallback=acquireAdvancementFeat({...versatile,skills:{...versatile.skills,survival:{profRank:2 as const,modifier:6}}},{slotIndex:wizFree,sourceId:rangerDed.sourceId!,extra:'Skills: stealth'},true);
+  assert.ok(rFallback.ok,JSON.stringify(rFallback));
+  assert.equal(rFallback.character.skills.stealth.profRank,2);
+
+  // Bounty Hunter Dedication: Hunt Prey, or Monster Hunter if already has Hunt Prey.
+  const bountyDed=lookupCompendiumFeat('Bounty Hunter Dedication')!;
+  assert.equal(candidate(versatile,wizFree,'Bounty Hunter Dedication'),undefined);
+  const tracker:CharacterSheet={...versatile,skills:{...versatile.skills,survival:{profRank:2 as const,modifier:6}}};
+  const bPick=acquireAdvancementFeat(tracker,{slotIndex:wizFree,sourceId:bountyDed.sourceId!},true);
+  assert.ok(bPick.ok,JSON.stringify(bPick));
+  assert.equal(hasHuntPrey(bPick.character),true);
+  const rangerHunter=acquireAdvancementFeat({...tracker,className:'Ranger'},{slotIndex:advancementFeatSlots('Ranger',2,true)!.findIndex(s=>s.kind==='free-archetype'),sourceId:bountyDed.sourceId!},true);
+  assert.ok(rangerHunter.ok,JSON.stringify(rangerHunter));
+  assert.ok(rangerHunter.character.feats.some(f=>f.name==='Monster Hunter'&&f.slot==='Granted by Bounty Hunter Dedication'));
+
+  // Investigator Dedication: Society + 1 skill (or 2 if Society already trained) + On the Case.
+  const invDed=lookupCompendiumFeat('Investigator Dedication')!;
+  const iPick=acquireAdvancementFeat(versatile,{slotIndex:wizFree,sourceId:invDed.sourceId!,extra:'Skills: stealth'},true);
+  assert.ok(iPick.ok,JSON.stringify(iPick));
+  assert.equal(iPick.character.skills.society.profRank,2);
+  assert.equal(iPick.character.skills.stealth.profRank,2);
+  assert.ok(ownedArchetypeGrant({...iPick.character,side:'pc'},'investigator'));
+  assert.ok(iPick.character.feats.some(f=>f.name==='Pursue a Lead'&&f.slot==='Granted by Investigator Dedication'));
+  const iFallback=acquireAdvancementFeat({...versatile,skills:{...versatile.skills,society:{profRank:2 as const,modifier:6}}},{slotIndex:wizFree,sourceId:invDed.sourceId!,extra:'Skills: acrobatics, stealth'},true);
+  assert.ok(iFallback.ok,JSON.stringify(iFallback));
+  assert.equal(iFallback.character.skills.acrobatics.profRank,2);
+  assert.equal(iFallback.character.skills.stealth.profRank,2);
+
+  // Guardian Dedication: Sentinel-style armor + Athletics + Taunt.
+  const guardDed=lookupCompendiumFeat('Guardian Dedication')!;
+  const gPick=acquireAdvancementFeat(versatile,{slotIndex:wizFree,sourceId:guardDed.sourceId!,extra:'Trained: athletics'},true);
+  assert.ok(gPick.ok,JSON.stringify(gPick));
+  assert.equal(gPick.character.skills.athletics.profRank,2);
+  assert.equal(gPick.character.sheetDetails?.proficiencies?.armor?.light,2);
+  assert.equal(gPick.character.sheetDetails?.proficiencies?.armor?.medium,2);
+  assert.equal(ownsGuardianTaunt({...gPick.character,side:'pc'} as unknown as Combatant),true);
+  assert.equal(candidate({...versatile,className:'Guardian'},wizFree,'Guardian Dedication'),undefined);
+
+  // Barbarian Dedication: Instinct + Athletics + Rage (-1 AC while raging).
+  const barbDed=lookupCompendiumFeat('Barbarian Dedication')!;
+  const barbPick=acquireAdvancementFeat(versatile,{slotIndex:wizFree,sourceId:barbDed.sourceId!,extra:'Fury Instinct'},true);
+  assert.ok(barbPick.ok,JSON.stringify(barbPick));
+  assert.equal(barbPick.character.skills.athletics.profRank,2);
+  assert.ok(barbPick.character.specials.includes('Instinct: Fury Instinct'));
+  assert.ok(barbPick.character.feats.some(f=>f.name==='Rage'&&f.slot==='Granted by Barbarian Dedication'));
+  assert.equal(dedicationRageAcModifier({conditions:[{name:'Raging'}],className:barbPick.character.className,feats:barbPick.character.feats}).value,-1);
+
+  // Swashbuckler Dedication: Style + Acrobatics/style skill + Panache & Stylish Combatant.
+  const swashDed=lookupCompendiumFeat('Swashbuckler Dedication')!;
+  const swashPick=acquireAdvancementFeat(versatile,{slotIndex:wizFree,sourceId:swashDed.sourceId!,extra:'Fencer · Skills: deception'},true);
+  assert.ok(swashPick.ok,JSON.stringify(swashPick));
+  assert.equal(swashPick.character.skills.deception.profRank,2);
+  assert.ok(swashPick.character.specials.includes('Style: Fencer'));
+  assert.equal(hasPanache(swashPick.character),true);
+  assert.equal(stylishCombatantBonus(swashPick.character,()=>2),1);
+ }
+
  // Level-2 specialist dedications (Batch 3).
  {
   const actor:CharacterSheet={
@@ -455,7 +564,6 @@ export function runArchetypeAdvancementActions(fighter:CharacterSheet,wizard:Cha
    },
   };
 
-  // Assassin Dedication: grants Mark for Death and unlocks level-4 follow-up.
   const assassinDed=lookupCompendiumFeat('Assassin Dedication')!;
   const aPick=acquireAdvancementFeat(actor,{slotIndex:freeIndex,sourceId:assassinDed.sourceId!},true);
   assert.ok(aPick.ok,JSON.stringify(aPick));
@@ -464,7 +572,6 @@ export function runArchetypeAdvancementActions(fighter:CharacterSheet,wizard:Cha
   const l4Free=advancementFeatSlots(l4Assassin.className,4,true)!.findIndex(s=>s.kind==='free-archetype');
   assert.equal(candidate(l4Assassin,l4Free,'Expert Backstabber')?.status,'eligible');
 
-  // Captivator Dedication: Deception/Diplomacy train-or-expert + 2 innate occult illusion/mental cantrips.
   const captDed=lookupCompendiumFeat('Captivator Dedication')!;
   const cPick=acquireAdvancementFeat(actor,{slotIndex:freeIndex,sourceId:captDed.sourceId!,extra:'deception | Daze | Figment'},true);
   assert.ok(cPick.ok,JSON.stringify(cPick));
@@ -474,7 +581,6 @@ export function runArchetypeAdvancementActions(fighter:CharacterSheet,wizard:Cha
   assert.deepEqual(captPool.spells.map(s=>s.name),['Daze','Figment']);
   assert.equal(acquireAdvancementFeat(actor,{slotIndex:freeIndex,sourceId:captDed.sourceId!,extra:'deception | Daze | Guidance'},true).ok,false);
 
-  // Guerrilla Dedication: trains untrained Deception/Thievery, or experts one if both trained.
   const guerDed=lookupCompendiumFeat('Guerrilla Dedication')!;
   const gPick=acquireAdvancementFeat(actor,{slotIndex:freeIndex,sourceId:guerDed.sourceId!,extra:'thievery'},true);
   assert.ok(gPick.ok,JSON.stringify(gPick));
@@ -485,14 +591,12 @@ export function runArchetypeAdvancementActions(fighter:CharacterSheet,wizard:Cha
   assert.ok(gExp.ok,JSON.stringify(gExp));
   assert.equal(gExp.character.skills.deception.profRank,4);
 
-  // Horizon Walker Dedication: grants Favored Terrain with chosen terrain.
   const hwDed=lookupCompendiumFeat('Horizon Walker Dedication')!;
   const hwPick=acquireAdvancementFeat(actor,{slotIndex:freeIndex,sourceId:hwDed.sourceId!,extra:'forest'},true);
   assert.ok(hwPick.ok,JSON.stringify(hwPick));
   assert.equal(hwPick.character.rangerFavoredTerrain,'forest');
   assert.ok(hwPick.character.feats.some(f=>f.name==='Favored Terrain'&&f.publishedFeatSourceId==='feats:sgo7J9BVofBqwlsF'&&f.slot==='Granted by Horizon Walker Dedication'));
 
-  // Celebrity, Weapon Improviser, and Veil Dancer Dedications.
   const celebDed=lookupCompendiumFeat('Celebrity Dedication')!;
   const celPick=acquireAdvancementFeat(actor,{slotIndex:freeIndex,sourceId:celebDed.sourceId!},true);
   assert.ok(celPick.ok,JSON.stringify(celPick));
