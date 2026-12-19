@@ -77,7 +77,7 @@ function cunningFeintEligible(state:readonly Combatant[],actor:Combatant,target:
  return target.side==='enemy'&&!target.defeated&&target.id!==actor.id&&Number.isFinite(actor.skills?.deception)&&Number.isFinite(target.perception)&&
   withinCreatureReach(actor,target,meleeReachFt(actor))&&!checkCreatureLine(actor,target,g.tileMap).blocked&&
   getTargetVisibilityState(target,actor,g.encounter,g.tileMap,combatLightsForState(g.lightSources,state),g.darknessZones).state!=='hidden'&&
-  !target.traits?.some(t=>t.toLowerCase()==='mindless')&&!explicitEffectTraitImmunities(target,feintTraits).length&&
+  !target.traits?.some(t=>t.toLowerCase()==='mindless')&&!explicitEffectTraitImmunities(target,feintTraits,'limited').length&&
   !combatActionRestrictions(actor,{id:feintId,traits:feintTraits}).length;
 }
 // The paid root owns the optional child. The shared opposed-check primitive
@@ -101,7 +101,7 @@ export function exemplarEpithetTargets(state:readonly Combatant[],actor:Combatan
   if(combatActionRestrictions(actor,action).length||actionDisruption(projectCombatConditions(actor),action))return [];
   return state.filter(t=>t.side==='enemy'&&!t.defeated&&creatureDistanceFt(actor,t)<=30&&!checkCreatureLine(actor,t,g.tileMap,30).blocked&&
    !t.conditions.some(c=>c.name==='Deafened'||c.name==='Unconscious')&&!t.traits?.some(v=>v.toLowerCase()==='mindless')&&
-   !explicitEffectTraitImmunities(t,traits).length&&
+   !explicitEffectTraitImmunities(t,traits,'limited').length&&
    !!actor.languages?.some(v=>t.languages?.some(w=>w.trim().toLowerCase()===v.trim().toLowerCase())));
  }
  const lights=combatLightsForState(g.lightSources,state);
@@ -112,7 +112,7 @@ export function exemplarEpithetTargets(state:readonly Combatant[],actor:Combatan
   getTargetVisibilityState(actor,t,g.encounter,g.tileMap,lights,g.darknessZones).state==='observed'&&
   (source===RADIANT||getTargetVisibilityState(t,actor,g.encounter,g.tileMap,lights,g.darknessZones).state!=='hidden')&&
   !t.traits?.some(x=>x.toLowerCase()==='mindless')&&!t.immunities?.some(x=>x.toLowerCase()==='emotion')&&
-  !explicitEffectTraitImmunities(t,['emotion','mental']).length&&
+  !explicitEffectTraitImmunities(t,['emotion','mental'],'limited').length&&
   (source===RADIANT||!explicitConditionImmunity(t,{name:'Dazzled'}))&&
   temporaryImmunityActivity(t.sourceScopedEffects??[],{sourceId:source,scope:'same-caster'},t.id,actor.id,clock)===false);
 }
