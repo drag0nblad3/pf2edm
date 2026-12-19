@@ -841,7 +841,7 @@ export function runArchetypeAdvancementActions(fighter:CharacterSheet,wizard:Cha
   const gunPc=settleChoice(wizReady,'Gunslinger Dedication','Way: Way of the Sniper · Trained: stealth');
   assert.equal(gunPc.skills.stealth.profRank,2);
   const duelingPistol=lookupEquipmentByName('Dueling Pistol')!;
-  assert.equal(archetypeWeaponCategory({level:2,feats:gunPc.feats},{name:duelingPistol.n,category:duelingPistol.category??'martial',group:duelingPistol.group??'firearm',equipmentSourceId:duelingPistol.sourceId}),'simple');
+  assert.equal(archetypeWeaponCategory({level:2,feats:gunPc.feats},{name:duelingPistol.n,category:duelingPistol.category??'martial',group:duelingPistol.group??'firearm',equipmentSourceId:duelingPistol.id}),'simple');
 
   const invPc=settleChoice(wizReady,'Inventor Dedication','Innovation: Weapon Innovation · Trained: crafting');
   assert.equal(invPc.skills.crafting.profRank,2);
