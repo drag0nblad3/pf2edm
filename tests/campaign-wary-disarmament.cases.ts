@@ -8,7 +8,7 @@ import {campaignHazardArea} from '../src/lib/campaigns/hazardSearch';
 import {initialSimpleHazardState,disableSimpleHazard,reserveSimpleHazardTrigger,restoreSimpleHazardState,type SimpleHazardState} from '../src/lib/rules/exploration/hazardState';
 import {settleReservedHazardStrike,hazardActorPartyId,type HazardSettlementState} from '../src/lib/rules/exploration/hazardSettlement';
 import {settleReservedBasicSaveHazard} from '../src/lib/rules/exploration/hazardBasicSave';
-import {waryDisarmamentModifiers,waryDisarmamentSource} from '../src/lib/rules/exploration/hazardDefenseFeats';
+import {waryDisarmamentModifiers,waryDisarmamentSource,premonitionOfAvoidanceSource} from '../src/lib/rules/exploration/hazardDefenseFeats';
 import type {RuleSnapshot} from '../src/lib/rules/core/transactions';
 import {stackModifiers} from '../src/lib/rules/resolution/modifiers';
 
@@ -84,3 +84,20 @@ assert.equal(save(latchStates.pending,{...actor,feats:[]}).receipt.events.find(e
 assert.ok(protectedSave.snapshot.state.combatants[0].currentHp>unprotectedSave.snapshot.state.combatants[0].currentHp);
 assert.equal('failedThieveryDisable' in protectedSave.snapshot.state.hazard,false);
 assert.deepEqual(settleReservedBasicSaveHazard(protectedSave.snapshot,latch,protectedSave.snapshot.revision,area,{next:()=>{throw Error('replay rolled');}})?.receipt,protectedSave.receipt);
+
+// Premonition of Avoidance: the cleric spends the reaction before the hazard
+// save, gaining +2 circumstance; declining or a spent reaction gives nothing.
+{
+ const premonition=classifyImportedFeat('Premonition of Avoidance','Class',1);
+ assert.equal(premonition.publishedFeatSourceId,premonitionOfAvoidanceSource);
+ const cleric={...actor,feats:[premonition],reactionAvailable:true};
+ const run=(recipient:Combatant,declineReaction?:boolean)=>settleReservedBasicSaveHazard(snapshot(latchStates.entry,[recipient]),latch,0,{...area,triggeringActorId:recipient.id,recipients:[{actorId:recipient.id,coverBonus:0,...(declineReaction?{declineReaction}:{})}]},random)!;
+ const used=run(cleric);
+ assert.equal(used.receipt.events.find(e=>e.type==='check.degree')?.data.degree,'success');
+ assert.equal(used.snapshot.state.combatants[0].reactionAvailable,false);
+ assert.equal(used.receipt.changes.find(c=>c.type==='hazard.basic-save.settlement')?.data.reaction,'premonition-of-avoidance');
+ const declined=run(cleric,true);
+ assert.equal(declined.receipt.events.find(e=>e.type==='check.degree')?.data.degree,'failure');
+ assert.equal(declined.snapshot.state.combatants[0].reactionAvailable,true);
+ assert.equal(run({...cleric,reactionAvailable:false}).receipt.events.find(e=>e.type==='check.degree')?.data.degree,'failure');
+}

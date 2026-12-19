@@ -2,6 +2,7 @@ import {championTriggerData} from './championStrikeReaction';
 import {strikeDamageInput} from './strikeDamageInput';
 import {ordinaryDeathEvent} from './ownedDeathReaction';
 import {YOURE_NEXT_WINDOW,reducedEnemyToZero} from './youreNext';
+import {RAPID_RESPONSE_WINDOW,reducedAllyToZero} from './rapidResponse';
 import type {Combatant} from '../../../types/pf2e';
 import type {RandomSource,RuleEvent,StateChange} from '../core/contracts';
 import type {StrikeInput,PhaseResult} from './strikeWindows';
@@ -47,7 +48,17 @@ export function finishDamageAndSplash(state:readonly Combatant[],input:StrikeInp
    if(defensiveCandidates(done.state,trigger,geometry).length)return {status:'window',event:trigger,continuation:json({kind:'dutiful-retaliation',input}),changes,events,trace:[]};
   }
  }
+ // Rapid Response: an ally of the target Strides toward them after they drop.
+ if(!plan.splashFollowup&&input.targetId===plan.targetId&&reducedAllyToZero(target(state,plan.targetId),target(done.state,plan.targetId))){
+  const trigger=rapidResponseWindow(done.state,input,geometry);
+  if(trigger)return {status:'window',event:trigger,continuation:json({kind:'rapid-response',input}),changes,events,trace:[]};
+ }
  return plan.splashFollowup?settleSplashQueue(done.state,input,plan.splashFollowup,geometry,random,changes,events):finishAllyAttackResponse(done.state,input,geometry,changes,events);
+}
+export function rapidResponseWindow(state:readonly Combatant[],input:StrikeInput,geometry:StrikeGeometry):RuleEvent|undefined{
+ if(!geometry.defensiveWindows||geometry.regeneration?.grants.length||geometry.reviewedAuras||geometry.reviewedStrikeRiders||geometry.legacyDynamicStrike||input.instance.actionId!==STRIKE)return;
+ const trigger=event(input,'creature.defeated',{window:RAPID_RESPONSE_WINDOW,responsePolicy:'first-accepted'});
+ return defensiveCandidates(state,trigger,geometry).length?trigger:undefined;
 }
 /** You're Next: the striker's own reaction after reducing an enemy to 0 HP.
  * Ordinary root Strikes only, like the corpse-space window above. */

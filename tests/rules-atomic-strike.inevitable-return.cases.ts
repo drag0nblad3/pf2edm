@@ -191,3 +191,34 @@ import {resolveDemoralizeCheck} from '../src/lib/rules/integration/combatDemoral
  assert.equal(free.state.find(c=>c.id===rogue.id)!.reactionAvailable,true);
  console.log("You're Next: kill-triggered +2 Demoralize, reaction debit, legendary free action and replay passed.");
 }
+// Rapid Response: an enemy Strike drops a PC; the cleric ally Strides toward
+// them (Speed +10 for this movement) as a reaction.
+import {RAPID_RESPONSE} from '../src/lib/rules/integration/rapidResponse';
+{
+ const brute:Combatant={...enemy,id:'rr-brute',x:1,y:0,currentHp:30,maxHp:30};
+ const fallen:Combatant={...hero,id:'rr-fallen',name:'Fallen',x:2,y:0,currentHp:1,maxHp:20};
+ const cleric:Combatant={...hero,id:'rr-cleric',name:'Cleric',className:'Cleric',level:2,x:2,y:7,speedFt:25,feats:[{...classifyImportedFeat('Rapid Response','Class',2),slot:'Level 2 Class'}]};
+ const enc={...geometry.encounter,id:'rapid-response'};
+ const gg={...geometry,encounter:enc,strike:{...geometry.strike,encounter:enc,turnOwnerId:brute.id,defensiveWindows:true}};
+ const req=strikeRequest('rr-strike',brute.id,fallen.id,'sword');
+ const pending=dispatchCombatAction(initialCombatantSnapshot([brute,fallen,cleric]),req,0,gg,{next:()=>.95}).snapshot;
+ assert.ok(pending.pending,JSON.stringify(pending.receipts.at(-1)));
+ const prompt=pendingCombatPrompt(pending)!;
+ assert.equal(prompt.choices.length,1);
+ assert.equal(prompt.choices[0].actionId,RAPID_RESPONSE);
+ const done=resumeCombatAction(JSON.parse(JSON.stringify(pending)),combatPromptDecision(prompt,prompt.choices[0].id),pending.revision,gg,{next:()=>{throw Error('no reroll');}}).snapshot;
+ assert.equal(done.receipts.at(-1)?.status,'completed',JSON.stringify(done.receipts.at(-1)));
+ const moved=done.state.find(c=>c.id===cleric.id)!;
+ assert.equal(moved.reactionAvailable,false);
+ // 30 of 35 feet (25 + 10): row 7 to row 1, adjacent to the fallen ally (25 ft alone stops at row 2).
+ assert.equal(moved.y,1);
+ assert.ok(Math.abs(moved.x-2)<=1);
+ assert.ok(!moved.conditions.some(c=>c.name==='Movement Speed Bonus'));
+ const declined=resumeCombatAction(pending,combatPromptDecision(prompt,null),pending.revision,gg,{next:()=>.5}).snapshot;
+ assert.deepEqual([declined.state.find(c=>c.id===cleric.id)!.y,declined.state.find(c=>c.id===cleric.id)!.reactionAvailable],[7,true]);
+ // Without the feat, the reaction, or a drop: no window.
+ for(const c of [{...cleric,feats:[]},{...cleric,reactionAvailable:false}])
+  assert.equal(dispatchCombatAction(initialCombatantSnapshot([brute,fallen,c]),req,0,gg,{next:()=>.95}).snapshot.pending,undefined);
+ assert.equal(dispatchCombatAction(initialCombatantSnapshot([brute,{...fallen,currentHp:200,maxHp:200},cleric]),req,0,gg,{next:()=>.95}).snapshot.pending,undefined);
+ console.log('Rapid Response: ally-drop Stride window with +10 ft Speed, reaction debit, decline and replay passed.');
+}
