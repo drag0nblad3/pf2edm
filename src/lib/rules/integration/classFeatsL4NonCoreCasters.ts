@@ -93,6 +93,18 @@ export function channelersStanceStatusBonus(actor: Combatant, spellRank: number)
   return spellRank;
 }
 
+/** Active Channeler's Stance bonus on apparition/vessel spells with energy damage. */
+export function channelersStanceActiveSpellDamageBonus(
+  actor: Combatant,
+  traits: readonly string[] | undefined,
+  spellRank: number,
+): number {
+  if (actor.stanceState?.active?.id !== NONCORE_CASTER_FEAT_SPECS.channelersStance.id) return 0;
+  const norm = (traits ?? []).map((t) => t.trim().toLowerCase());
+  if (!norm.includes('apparition') && !norm.includes('vessel')) return 0;
+  return channelersStanceStatusBonus(actor, spellRank);
+}
+
 // --- Summoner ---
 export function defendSummonerAcBonus(actor: Combatant): number {
   return ownsNonCoreCasterFeat(actor, 'defendSummoner') ? 2 : 0;
