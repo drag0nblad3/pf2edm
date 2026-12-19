@@ -4072,5 +4072,17 @@
     "integrationEvidence": [
       "src/lib/rules/integration/atomicSpellEffect.ts: choices.directedChannel turns area Heal/Harm recipients into a 60-ft cone; board asks for the direction"
     ]
+  },
+  {
+    "id": "consumable.invigorating-elixir",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/conditionCounteractDose.ts",
+      "symbol": "counteractDoseChoices"
+    },
+    "testCandidate": "tests/rules-atomic-strike.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/nativeHealingConsumable.ts: Invigorating Elixir additive (healing-elixir kind) drinks while sickened and counteracts the chosen condition (choices.counteractCondition) at half creator level, class DC - 10"
+    ]
   }
 ]

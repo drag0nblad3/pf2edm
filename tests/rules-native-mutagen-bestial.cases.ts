@@ -140,3 +140,32 @@ console.log('Regurgitate Mutagen: class-DC basic Reflex acid, Sickened with clas
  assert.equal(mutagenistTempHp({...owner,playerSubclass:'Bomber'},120),0,'other fields gain nothing');
  console.log('Mutagenist: drinks mutagens normally and gains Int + half level temporary HP once per minute');
 }
+{
+ // Invigorating Elixir: additive on a healing elixir; drinkable while sickened;
+ // counteracts one effect imposing the imbiber's chosen condition.
+ const {INVIGORATING_ELIXIR,counteractDoseChoices}=await import('../src/lib/rules/integration/conditionCounteractDose');
+ const {availableAdditives,additiveKind}=await import('../src/lib/rules/integration/alchemistActions');
+ const {alchemicalItemByName}=await import('../src/lib/alchemistClass');
+ const medicine=alchemicalItemByName('Elixir of Life (Minor)')!;
+ const dose:ConsumableItem={...medicine,id:'invig-dose',quantity:1,usedThisSession:0,infused:true,alchemicalCreatorId:'alch',additive:INVIGORATING_ELIXIR};
+ assert.equal(additiveKind(dose),'healing-elixir');
+ const feat={id:'invig',name:'Invigorating Elixir',category:'Class' as const,level:4,actions:'passive' as const,summary:'',ruleStatus:'resolved' as const};
+ const alchemist:Combatant={...hero,sourceCharacterId:'alch',className:'Alchemist',level:4,classDC:21,currentHp:5,maxHp:40,feats:[feat],
+  consumables:[dose],heldItemHands:{'invig-held':1},carriedItems:[{id:'invig-held',name:dose.name,hands:1,drawAllowed:true,consumableId:dose.id,preparedDoseQuantity:1}],
+  conditions:[{name:'Sickened',value:1,sourceId:'poison-cloud',applicationId:'a1',counteractTarget:{kind:'nonspell',level:1,dc:12}},
+   {name:'Enfeebled',value:1,sourceId:'curse',applicationId:'a2',counteractTarget:{kind:'nonspell',level:1,dc:12}}]};
+ assert.deepEqual(availableAdditives(alchemist,'healing-elixir').map(x=>x.sourceId),[INVIGORATING_ELIXIR]);
+ assert.deepEqual(counteractDoseChoices(dose,alchemist,[alchemist]).sort(),['Enfeebled','Sickened']);
+ const g={...defensiveGeometry.strike!,turnOwnerId:alchemist.id,nowSeconds:120};
+ const drink=(choice?:string)=>routeNativeHealingConsumable(initialCombatantSnapshot([alchemist]),'invig-'+(choice??'none'),alchemist.id,dose.id,g,{next:()=>0.9},undefined,alchemist.id,undefined,choice);
+ const r=drink('Enfeebled');
+ if(r.kind!=='native'||r.result.status!=='completed')throw Error('Invigorating drink refused while sickened: '+JSON.stringify(r));
+ const after=r.result.snapshot.state[0];
+ assert.ok(after.currentHp>5,'healed');
+ assert.ok(!after.conditions.some(c=>c.name==='Enfeebled'),'chosen condition counteracted (rank 2, +11 vs DC 12)');
+ assert.ok(after.conditions.some(c=>c.name==='Sickened'),'only the chosen condition');
+ assert.equal(drink('Frightened').kind,'unsupported','not one of the listed conditions');
+ const plain=routeNativeHealingConsumable(initialCombatantSnapshot([{...alchemist,consumables:[{...dose,additive:undefined}]}]),'plain-sick',alchemist.id,dose.id,g,{next:()=>0.9});
+ assert.equal(plain.kind,'unsupported','a plain elixir cannot be drunk while sickened');
+ console.log('Invigorating Elixir: drink while sickened, counteract the chosen condition');
+}
