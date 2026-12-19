@@ -27,7 +27,7 @@ import {resolveSkillAssurance} from '../exploration/medicineFeats';
 import {tacticalSkillTrainingAllows} from '../exploration/skillTrainingFeats';
 import {planPreparedAid,settlePreparedAid} from './preparedAid';
 import {stylishCombatantBonus} from './dedicationCombatEffects';
-import {ancestryLuckOptions,type AncestryLuckName} from '../../ancestryReactions';
+import {ancestryLuckOptions,payAncestryLuck,type AncestryLuckName} from '../../ancestryReactions';
 import {
  activeSkillStratagem,consumeGuidance,demoralizeHasIntimidatingGlare,guidanceBonus,outwitSkillBonus,
  panacheAfterBravado,recordScoundrelFeint,applyDistractingFeint,stylishBonus,swashbucklerBravado,
@@ -150,7 +150,7 @@ function settleSocialOutcome(state:readonly Combatant[],plan:SocialPlan,degree:D
   if(bravado)conditions=panacheAfterBravado(conditions,degree,c.id);
   return {...c,conditions,
    ...(stratagem?{devisedRoll:null}:{}),
-   ...(fortune==='hero-point'?{heroPoints:c.heroPoints-1}:fortune?{daily:spendAncestryDailyUse(c.daily,fortune)}:{}),
+   ...(fortune==='hero-point'?{heroPoints:c.heroPoints-1}:fortune?(({daily,reactionAvailable})=>({daily,reactionAvailable}))(payAncestryLuck(c,fortune)):{}),
    ...(kind==='demoralize'?{demoralizedTargetIds:[...new Set([...(c.demoralizedTargetIds??[]),target.id])]}:{})};
  });
  const succeeded=degree==='success'||degree==='criticalSuccess';

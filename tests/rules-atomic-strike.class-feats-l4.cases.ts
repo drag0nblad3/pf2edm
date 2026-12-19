@@ -398,3 +398,35 @@ const feat=(name:string,level=4)=>classifyImportedFeat(name,'Class',level);
  assert.equal(checks[0].data.total,checks[1].data.total,'same result against both ACs');
  console.log('Swipe: one attack roll against two adjacent foes, two MAP steps');
 }
+
+// Spiritual Guides: spirit-instinct barbarian rerolls a failed (not critically failed) skill check once per day, as a reaction.
+{
+ const {resumeCombatAction}=await import('../src/lib/rules/integration/basicCombatActions');
+ const {demoralizeRequest}=await import('../src/lib/rules/integration/ordinaryTacticalActions');
+ const {ancestryLuckOptions}=await import('../src/lib/ancestryReactions');
+ const skills={...hero.skills,intimidation:0} as Combatant['skills'];
+ const barb={...hero,className:'Barbarian',level:4,playerSubclass:'Spirit Instinct',skills,skillRanks:{intimidation:2},languages:['Common'],heroPoints:0,feats:[feat('Spiritual Guides')]} as Combatant;
+ const foe={...enemy,id:'e1',x:1,y:0,perception:2,saves:{fortitude:2,reflex:2,will:8},languages:['Common']} as Combatant;
+ const ctx={kind:'skill' as const,skill:'intimidation' as const};
+ assert.deepEqual(ancestryLuckOptions(barb,ctx,'failure'),['Spiritual Guides']);
+ assert.deepEqual(ancestryLuckOptions(barb,ctx,'criticalFailure'),[],'not on a critical failure');
+ assert.deepEqual(ancestryLuckOptions({...barb,playerSubclass:'Fury Instinct'},ctx,'failure'),[],'spirit instinct only');
+ assert.deepEqual(ancestryLuckOptions({...barb,reactionAvailable:false},ctx,'failure'),[],'needs a reaction');
+ assert.deepEqual(ancestryLuckOptions({...barb,conditions:[{name:'Raging'}]},ctx,'failure'),[],'not while raging');
+ const g={...geometry,strike:{...geometry.strike,outcomeWindows:true}};
+ let found=false;
+ for(let seed=1;seed<400&&!found;seed++){
+  const out=dispatchCombatAction(initialCombatantSnapshot([barb,foe]),demoralizeRequest('sg-'+seed,'hero','e1'),0,g,new SeededRandom(seed));
+  const choice=out.snapshot.pending?.choices.find(c=>c.actionId==='fortune:ancestry-skill:Spiritual Guides');
+  if(!choice)continue;
+  found=true;
+  const done=resumeCombatAction(JSON.parse(JSON.stringify(out.snapshot)),{id:'sg-r',transactionId:'sg-'+seed,windowId:out.snapshot.pending!.windowId,choiceId:choice.id},out.snapshot.revision,g,new SeededRandom(seed+1));
+  assert.ok(done.route.route==='resolver'&&done.route.result.status==='completed',JSON.stringify((done.route as {result?:{issues?:unknown;receipt?:unknown}}).result?.issues??done.route).slice(0,800));
+  const after=done.snapshot.state.find(c=>c.id==='hero')!;
+  assert.equal(after.reactionAvailable,false,'reaction spent');
+  assert.ok(after.daily?.classFeatureDailyUses?.includes('feats:cEu8BUS41dlPyPGW'),'once per day');
+  assert.deepEqual(ancestryLuckOptions(after,ctx,'failure'),[]);
+ }
+ assert.ok(found,'a failed Demoralize offers Spiritual Guides');
+ console.log('Spiritual Guides: reaction reroll of a failed skill check, once per day');
+}

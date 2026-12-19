@@ -507,7 +507,7 @@ export function applyOrdinaryTacticalChange(
 }
 
 function validFortune(v: unknown): boolean {
-  return v === 'hero-point' || v === 'Halfling Luck' || v === "Cat's Luck";
+  return v === 'hero-point' || v === 'Halfling Luck' || v === "Cat's Luck" || v === 'Spiritual Guides';
 }
 function socialPlanFor(state: readonly Combatant[], c: EffectInvocation['action']['context'], kind: SocialKind, actor: Combatant, target: Combatant, g: StrikeGeometry, aidRoll?: () => number) {
   const choice = readSocialChoice(c.facts['social.choice']);
