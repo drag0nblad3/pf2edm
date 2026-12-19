@@ -3,6 +3,7 @@ import {lookupEquipment} from '../../equipmentCompendium';
 import {counteract,validCounteractTarget,type CounteractTarget} from '../effects/counteract';
 import {evaluateDegreeOfSuccess} from '../../pf2eRules';
 import {settleCombatConditionList} from './combatConditionGrants';
+import {acquiredClassFeat} from '../../playerClassFeatOwnership';
 
 const rows:Readonly<Record<string,{rank:number;modifier:number}>>={
  'equipment:yE7PPagK0wsHMA8l':{rank:1,modifier:6},
@@ -21,9 +22,31 @@ export function conditionCounteractDoseSource(id:string|undefined){
   !source.d.includes('1d20+'+row.modifier+' #Counteract'))return;
  return {...row,conditions:['Clumsy','Enfeebled'] as const};
 }
-export function conditionCounteractDose(item:ConsumableItem|undefined){
+/** Invigorating Elixir (PC2 alchemist L4 additive, feats:AhrF360kZt0QJIub):
+ * a healing elixir made with it counteracts one effect imposing a condition of
+ * the imbiber's choice, at half the creator's level (rounded up) with class
+ * DC - 10, and can be drunk while sickened. The creator must be present. */
+export const INVIGORATING_ELIXIR='feats:AhrF360kZt0QJIub';
+const INVIGORATING_CONDITIONS=['Clumsy','Enfeebled','Sickened','Stupefied'] as const;
+export function invigoratingElixir(item:ConsumableItem|undefined):boolean{
+ return item?.additive===INVIGORATING_ELIXIR&&item.category==='elixir'&&!!item.traits?.includes('healing')&&!!item.healFormula&&!!item.alchemicalCreatorId;
+}
+type DoseRow={rank:number;modifier:number;conditions:readonly string[];chosen?:true};
+export function conditionCounteractDose(item:ConsumableItem|undefined,state?:readonly Combatant[]):DoseRow|undefined{
+ if(invigoratingElixir(item)){
+  const owners=state?.filter(c=>c.side==='pc'&&c.sourceCharacterId===item!.alchemicalCreatorId&&!c.masterCombatantId)??[];
+  const creator=owners.length===1?owners[0]:undefined;
+  if(!creator||!acquiredClassFeat(creator,'alchemist','invigorating elixir',4)||!Number.isSafeInteger(creator.classDC))return;
+  return {rank:Math.ceil(creator.level/2),modifier:creator.classDC!-10,conditions:INVIGORATING_CONDITIONS,chosen:true};
+ }
  const row=conditionCounteractDoseSource(item?.equipmentSourceId),source=item?.equipmentSourceId?lookupEquipment(item.equipmentSourceId):undefined;
  return row&&item&&source&&item.name===source.n&&item.category===source.category&&!item.infused&&!item.quickAlchemyExpiry&&!item.healFormula?row:undefined;
+}
+/** Conditions the imbiber may choose for a choice-based dose (with an eligible effect). */
+export function counteractDoseChoices(item:ConsumableItem,recipient:Combatant,state:readonly Combatant[]):string[]{
+ const row=conditionCounteractDose(item,state);
+ if(!row?.chosen)return [];
+ return row.conditions.filter(name=>(planConditionCounteractDose(item,recipient,state,name).groups?.length??0)>0);
 }
 type Group={sourceId:string;applicationId:string;target:CounteractTarget};
 type Plan={groups:Group[];issue?:undefined}|{issue:string;groups?:undefined};
@@ -31,9 +54,11 @@ const sameGroup=(c:ConditionInstance,g:Group)=>c.sourceId===g.sourceId&&c.applic
 // Only condition-list-owned groups are admitted. Never fabricate a source DC
 // or remove a whole compiled, affliction, polymorph or resource effect.
 const ordinary=new Set(['Clumsy','Enfeebled','Frightened','Sickened','Stupefied','Stunned','Dazzled','Blinded','Deafened','Slowed','Off-Guard','Fatigued','Immobilized','Fleeing','Confused']);
-export function planConditionCounteractDose(item:ConsumableItem,recipient:Combatant):Plan{
- const row=conditionCounteractDose(item);
- if(!row)return {issue:'Unbound counteract dose'};
+export function planConditionCounteractDose(item:ConsumableItem,recipient:Combatant,state?:readonly Combatant[],chosen?:string):Plan{
+ const base=conditionCounteractDose(item,state);
+ if(!base)return {issue:'Unbound counteract dose'};
+ if(chosen!==undefined&&(!base.chosen||!base.conditions.includes(chosen)))return {issue:'Invalid condition choice'};
+ const row=base.chosen?{...base,conditions:chosen===undefined?[]:[chosen]}:base;
  if(recipient.compiledEffects?.groups.length||recipient.conditions.some(c=>c.sizeChange||c.affliction||c.afflictionGrant))return {issue:'Counteract requires ordinary condition-list effect ownership'};
  const groups:Group[]=[];
  for(const condition of recipient.conditions){
@@ -47,10 +72,12 @@ export function planConditionCounteractDose(item:ConsumableItem,recipient:Combat
   if(members.some(c=>!ordinary.has(c.name)||c.sustainClock||c.conditionFloor||c.expiresWhileCondition||c.expiresWithCondition||c.conditionValueMode||c.holdModifiers||c.sizeChange||c.counteractTarget&&JSON.stringify(c.counteractTarget)!==JSON.stringify(group.target)))return {issue:'Counteract group has unsupported effect ownership'};
   groups.push(group);
  }
+ // A choice-based dose counteracts one effect; several effects imposing the chosen condition stay unresolved.
+ if(base.chosen&&groups.length>1)return {issue:'Several effects impose that condition'};
  return {groups};
 }
-export function settleConditionCounteractDose(item:ConsumableItem,recipient:Combatant,dice:readonly number[]):Combatant{
- const plan=planConditionCounteractDose(item,recipient),row=conditionCounteractDose(item);
+export function settleConditionCounteractDose(item:ConsumableItem,recipient:Combatant,dice:readonly number[],state?:readonly Combatant[],chosen?:string):Combatant{
+ const plan=planConditionCounteractDose(item,recipient,state,chosen),row=conditionCounteractDose(item,state);
  if(!row||!plan.groups||dice.length!==plan.groups.length)throw Error(plan.issue??'Invalid counteract dose dice');
  const removed=plan.groups.filter((g,i)=>{
   const natural=dice[i];
