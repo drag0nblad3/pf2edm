@@ -124,7 +124,7 @@ export function ordinaryCombatItems(pc:CharacterSheet):CombatCarriedItem[]{
 export function changeOrdinaryHeldItem(actor:Combatant,itemId:string,draw:boolean){
  if(actor.side!=='pc'||actor.masterCombatantId||!actor.heldWeaponHands)return null;
  const item=actor.carriedItems?.find(i=>i.id===itemId),held=actor.heldItemHands??{};
- if(!item||item.freshProduce||item.affixedToWeaponId||item.wornDailySourceId||item.wornPassiveSourceId||item.wornLoreSourceId||item.toolkit?.worn||item.spellActivation||draw===Object.prototype.hasOwnProperty.call(held,itemId)||draw&&(!item.drawAllowed||availableHands(actor)<item.hands))return null;
+ if(!item||item.id.startsWith('battlefield-item:')||item.freshProduce||item.affixedToWeaponId||item.wornDailySourceId||item.wornPassiveSourceId||item.wornLoreSourceId||item.toolkit?.worn||item.spellActivation||draw===Object.prototype.hasOwnProperty.call(held,itemId)||draw&&(!item.drawAllowed||availableHands(actor)<item.hands))return null;
  if(draw&&(actor.reservedDose==='gear:'+itemId||actor.gearLoans?.some(l=>l.item===itemId)))return null;
  if(draw&&item.consumableId){
   if(actor.reservedDose===item.consumableId)return null;

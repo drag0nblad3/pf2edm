@@ -20,7 +20,8 @@ import {actionDedicationContext} from '../src/lib/archetypeAdvancement';
 import {contextFromCharacter} from '../src/lib/rulesFilter';
 import {collectActionGrants} from '../src/lib/rules/imports/actionGrants';
 import {ownsGuardianTaunt} from '../src/lib/rules/integration/guardianTaunt';
-import {hasHuntPrey,hasPanache,stylishCombatantBonus,dedicationRageAcModifier} from '../src/lib/rules/integration/dedicationCombatEffects';
+import {hasHuntPrey,hasPanache,stylishCombatantBonus,dedicationRageAcModifier,hasDedicationBlast} from '../src/lib/rules/integration/dedicationCombatEffects';
+import {knownKineticElements} from '../src/lib/playerRules';
 
 export function runArchetypeAdvancementActions(fighter:CharacterSheet,wizard:CharacterSheet){
  const classIndex=advancementFeatSlots('Fighter',2,true)!.findIndex(s=>s.kind==='class');
@@ -546,6 +547,96 @@ export function runArchetypeAdvancementActions(fighter:CharacterSheet,wizard:Cha
   assert.ok(swashPick.character.specials.includes('Style: Fencer'));
   assert.equal(hasPanache(swashPick.character),true);
   assert.equal(stylishCombatantBonus(swashPick.character,()=>2),1);
+ }
+
+ // Level-2 crafting, utility, and class dedications (Batch 2).
+ {
+  const actor:CharacterSheet={
+   ...wizard,
+   source:'builder',
+   attributes:{str:2,dex:2,con:2,int:2,wis:2,cha:2},
+   ac:wizard.ac+(2-wizard.attributes.dex),
+   lores:[],
+   skills:{
+    ...wizard.skills,
+    crafting:{profRank:0 as const,modifier:2},
+    nature:{profRank:0 as const,modifier:2},
+    religion:{profRank:0 as const,modifier:2},
+    stealth:{profRank:0 as const,modifier:2},
+    diplomacy:{profRank:0 as const,modifier:2},
+   },
+  };
+  const wizFree=advancementFeatSlots('Wizard',2,true)!.findIndex(s=>s.kind==='free-archetype');
+  assert.ok(wizFree>=0);
+
+  const alchDed=lookupCompendiumFeat('Alchemist Dedication')!;
+  const aPick=acquireAdvancementFeat(actor,{slotIndex:wizFree,sourceId:alchDed.sourceId!,extra:'Trained: crafting'},true);
+  assert.ok(aPick.ok,JSON.stringify(aPick));
+  assert.equal(aPick.character.skills.crafting.profRank,2);
+  assert.ok(aPick.character.feats.some(f=>f.name==='Alchemical Crafting'&&f.slot==='Granted by Alchemist Dedication'));
+  assert.ok(aPick.character.feats.some(f=>f.name==='Quick Alchemy'&&f.slot==='Granted by Alchemist Dedication'));
+  assert.equal(aPick.character.daily?.vials?.max,4);
+  assert.equal(candidate({...actor,className:'Alchemist'},wizFree,'Alchemist Dedication'),undefined);
+
+  const kinDed=lookupCompendiumFeat('Kineticist Dedication')!;
+  const kPick=acquireAdvancementFeat(actor,{slotIndex:wizFree,sourceId:kinDed.sourceId!,extra:'Fire'},true);
+  assert.ok(kPick.ok,JSON.stringify(kPick));
+  assert.equal(kPick.character.skills.nature.profRank,2);
+  assert.deepEqual(knownKineticElements(kPick.character.specials),['fire']);
+  assert.equal(hasDedicationBlast(kPick.character),true);
+  assert.equal(candidate({...actor,className:'Kineticist'},wizFree,'Kineticist Dedication'),undefined);
+
+  const champDed=lookupCompendiumFeat('Champion Dedication')!;
+  const cPick=acquireAdvancementFeat(actor,{slotIndex:wizFree,sourceId:champDed.sourceId!,extra:'Justice · Skills: diplomacy'},true);
+  assert.ok(cPick.ok,JSON.stringify(cPick));
+  assert.equal(cPick.character.skills.religion.profRank,2);
+  assert.equal(cPick.character.skills.diplomacy.profRank,2);
+  assert.equal(cPick.character.sheetDetails?.proficiencies?.armor?.light,2);
+  assert.equal(cPick.character.sheetDetails?.proficiencies?.armor?.medium,2);
+  assert.ok(cPick.character.specials.includes('Cause: Justice'));
+  assert.ok(cPick.character.feats.some(f=>f.name==="Champion's Aura"&&f.slot==='Granted by Champion Dedication'));
+  assert.equal(candidate({...actor,className:'Champion'},wizFree,'Champion Dedication'),undefined);
+
+  const herbDed=lookupCompendiumFeat('Herbalist Dedication')!;
+  assert.equal(candidate(actor,wizFree,'Herbalist Dedication'),undefined);
+  const natMed=classifyImportedFeat('Natural Medicine','Skill',1);
+  const herbalistReady:CharacterSheet={...actor,skills:{...actor.skills,nature:{profRank:2 as const,modifier:6}},feats:[...actor.feats,{...natMed,slot:'Skill 1'}]};
+  const hPick=acquireAdvancementFeat(herbalistReady,{slotIndex:wizFree,sourceId:herbDed.sourceId!},true);
+  assert.ok(hPick.ok,JSON.stringify(hPick));
+  assert.equal(hPick.character.skills.nature.profRank,4);
+  assert.equal(hPick.character.daily?.archetypeItems?.find(i=>i.key==='herbal-items')?.max,4);
+
+  const poisDed=lookupCompendiumFeat('Poisoner Dedication')!;
+  assert.equal(candidate(actor,wizFree,'Poisoner Dedication'),undefined);
+  const crafter:CharacterSheet={...actor,skills:{...actor.skills,crafting:{profRank:2 as const,modifier:6}}};
+  const pPick=acquireAdvancementFeat(crafter,{slotIndex:wizFree,sourceId:poisDed.sourceId!},true);
+  assert.ok(pPick.ok,JSON.stringify(pPick));
+  assert.equal(pPick.character.daily?.archetypeItems?.find(i=>i.key==='poisons')?.max,4);
+
+  const talDed=lookupCompendiumFeat('Talisman Dabbler Dedication')!;
+  const tPick=acquireAdvancementFeat(actor,{slotIndex:wizFree,sourceId:talDed.sourceId!},true);
+  assert.ok(tPick.ok,JSON.stringify(tPick));
+  assert.equal(tPick.character.daily?.archetypeItems?.find(i=>i.key==='talismans')?.max,2);
+
+  const snareDed=lookupCompendiumFeat('Snarecrafter Dedication')!;
+  assert.equal(candidate(crafter,wizFree,'Snarecrafter Dedication'),undefined);
+  const snareFeat=classifyImportedFeat('Snare Crafting','Skill',1);
+  const snareReady:CharacterSheet={...crafter,feats:[...crafter.feats,{...snareFeat,slot:'Skill 1'}]};
+  const sPick=acquireAdvancementFeat(snareReady,{slotIndex:wizFree,sourceId:snareDed.sourceId!},true);
+  assert.ok(sPick.ok,JSON.stringify(sPick));
+  assert.equal(sPick.character.daily?.archetypeItems?.find(i=>i.key==='snares')?.max,4);
+
+  const scrollDed=lookupCompendiumFeat('Scroll Trickster Dedication')!;
+  const scPick=acquireAdvancementFeat(actor,{slotIndex:wizFree,sourceId:scrollDed.sourceId!},true);
+  assert.ok(scPick.ok,JSON.stringify(scPick));
+  assert.ok(scPick.character.feats.some(f=>f.name==='Trick Magic Item'&&f.publishedFeatSourceId==='feats:uR62fVC9FyQAMCO1'&&f.slot==='Granted by Scroll Trickster Dedication'));
+
+  const mimicDed=lookupCompendiumFeat('Wild Mimic Dedication')!;
+  assert.equal(candidate(actor,wizFree,'Wild Mimic Dedication'),undefined);
+  const natureTrained:CharacterSheet={...actor,skills:{...actor.skills,nature:{profRank:2 as const,modifier:6}}};
+  const wmPick=acquireAdvancementFeat(natureTrained,{slotIndex:wizFree,sourceId:mimicDed.sourceId!},true);
+  assert.ok(wmPick.ok,JSON.stringify(wmPick));
+  assert.equal(wmPick.character.lores.find(l=>loreIdentity(l.name)==='wild mimic')?.profRank,2);
  }
 
  // Level-4 Basic multiclass archetype feat grants (1st- or 2nd-level class feat).

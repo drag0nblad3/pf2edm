@@ -1,3 +1,5 @@
+import {PICKUP_ITEM,RELEASE_ITEM} from './unattendedItemIdentity';
+import {planLooseItem,type LooseItemSelection} from './unattendedItems';
 import {settleCombatConditionGrants} from './combatConditionGrants';
 import {RELOADING_CASCADE,reloadingCascadeSource,volatileSparkFirearm} from './magusVolatileSpark';
 import {activeClassStance} from '../../earlyClassFeatures';
@@ -43,7 +45,7 @@ const isCrossbowAce=(id:string)=>id===CROSSBOW_ACE_COVER||id===CROSSBOW_ACE_DIVE
 export const isCoverReload=(id:string)=>id===CROSSBOW_ACE_COVER||id===COVERED_RELOAD;
 const isReloadAction=(id:string)=>id===RELOADING_CASCADE||id==='basic:reload'||id===ENEMY_RELOAD_TWO||isCrossbowAce(id)||id===COVERED_RELOAD||id===RACONTEUR_DEMORALIZE||id===THOUGHTFUL_RELOAD||id===CLEAR_PATH;
 const reloadCost=(id:string)=>id===ENEMY_RELOAD_TWO?2:1;
-export const equipmentActionIds=[RELOADING_CASCADE,CLEAR_PATH,THOUGHTFUL_RELOAD,RACONTEUR_DEMORALIZE,COVERED_RELOAD,CROSSBOW_ACE_COVER,CROSSBOW_ACE_DIVERSION,'basic:draw','basic:stow','basic:reload',ENEMY_RELOAD_TWO,ENEMY_REGRIP,'basic:grip-two','basic:grip-one','basic:release-grip',TWISTING_TREE_REGRIP,PICKUP_PHYSICAL] as const;
+export const equipmentActionIds=[RELOADING_CASCADE,CLEAR_PATH,THOUGHTFUL_RELOAD,RACONTEUR_DEMORALIZE,COVERED_RELOAD,CROSSBOW_ACE_COVER,CROSSBOW_ACE_DIVERSION,'basic:draw','basic:stow','basic:reload',ENEMY_RELOAD_TWO,ENEMY_REGRIP,'basic:grip-two','basic:grip-one','basic:release-grip',TWISTING_TREE_REGRIP,PICKUP_PHYSICAL,PICKUP_ITEM,RELEASE_ITEM] as const;
 export type EquipmentActionId=typeof equipmentActionIds[number];
 /** AI planning shares the native admission gate, rather than repeatedly
  * proposing an unloaded weapon that cannot be legally readied. */
@@ -54,15 +56,15 @@ export function canEnemyReload(state:readonly Combatant[],actor:Combatant,w:Comb
  return !!request&&(request.actionId==='basic:reload'||request.actionId===ENEMY_RELOAD_TWO)&&
   planEquipmentAction(state,actor.id,request.actionId,{kind:'weapon',weaponId:w.id},geometry).route==='resolver';
 }
-export type EquipmentSelection={kind:'shield'}|{kind:'implement'}|{kind:'item';itemId:string}|{kind:'weapon';weaponId:string;diversionTargetId?:string;diversionTargetIds?:string[];diversionMode?:'demoralize'|'diversion';coverMode?:'cover'|'hide';recall?:ThoughtfulRecallSelection;shoveTargetId?:string;groundItemId?:string;pickup?:PickupEvidence};
+export type EquipmentSelection=LooseItemSelection|{kind:'shield'}|{kind:'implement'}|{kind:'item';itemId:string}|{kind:'weapon';weaponId:string;diversionTargetId?:string;diversionTargetIds?:string[];diversionMode?:'demoralize'|'diversion';coverMode?:'cover'|'hide';recall?:ThoughtfulRecallSelection;shoveTargetId?:string;groundItemId?:string;pickup?:PickupEvidence};
 /** The previous single-observer request remains valid; ambiguous mixed forms do not. */
 export function raconteurObservers(selection:Extract<EquipmentSelection,{kind:'weapon'}>):string[]{
  if(selection.diversionTargetIds!==undefined)return selection.diversionTargetId===undefined&&Array.isArray(selection.diversionTargetIds)&&selection.diversionTargetIds.every(id=>typeof id==='string'&&id.length>0)?selection.diversionTargetIds:[];
  return selection.diversionTargetId?[selection.diversionTargetId]:[];
 }
-const label=(id:EquipmentActionId)=>id===TWISTING_TREE_REGRIP?'Twisting Tree: Regrip':id===RELOADING_CASCADE?'Reloading Cascade':id===CLEAR_PATH?'Clear a Path':id===THOUGHTFUL_RELOAD?'Thoughtful Reload':id===RACONTEUR_DEMORALIZE?"Raconteur's Reload":id===COVERED_RELOAD?'Covered Reload':id===CROSSBOW_ACE_DIVERSION?'Crossbow Ace (Spoken Diversion)':id===CROSSBOW_ACE_COVER?'Crossbow Ace (Take Cover)':id===PICKUP_PHYSICAL||id===ENEMY_REGRIP?'Pick Up':id==='basic:draw'?'Draw':id==='basic:stow'?'Stow':isReloadAction(id)?'Reload':id==='basic:grip-two'?'Grip with two hands':id==='basic:grip-one'?'Grip with one hand':'Release one hand';
+const label=(id:EquipmentActionId)=>id===PICKUP_ITEM?'Pick Up Item':id===RELEASE_ITEM?'Release Item':id===TWISTING_TREE_REGRIP?'Twisting Tree: Regrip':id===RELOADING_CASCADE?'Reloading Cascade':id===CLEAR_PATH?'Clear a Path':id===THOUGHTFUL_RELOAD?'Thoughtful Reload':id===RACONTEUR_DEMORALIZE?"Raconteur's Reload":id===COVERED_RELOAD?'Covered Reload':id===CROSSBOW_ACE_DIVERSION?'Crossbow Ace (Spoken Diversion)':id===CROSSBOW_ACE_COVER?'Crossbow Ace (Take Cover)':id===PICKUP_PHYSICAL||id===ENEMY_REGRIP?'Pick Up':id==='basic:draw'?'Draw':id==='basic:stow'?'Stow':isReloadAction(id)?'Reload':id==='basic:grip-two'?'Grip with two hands':id==='basic:grip-one'?'Grip with one hand':'Release one hand';
 export const isGripAction=(id:EquipmentActionId)=>id===TWISTING_TREE_REGRIP||id==='basic:grip-two'||id==='basic:grip-one'||id==='basic:release-grip';
-export const isRelease=(id:EquipmentActionId)=>id==='basic:release-grip';
+export const isRelease=(id:EquipmentActionId)=>id==='basic:release-grip'||id===RELEASE_ITEM;
 function gripChange(actor:Combatant,weapon:Combatant['weapons'][number]|undefined,id:EquipmentActionId){
  if(!weapon)return null;
  if(id===TWISTING_TREE_REGRIP)return twistingTreeRegripOwner(actor)&&twistingTreeGrip(actor,weapon)===1?changeWeaponGrip(actor,weapon,2):null;
@@ -104,6 +106,13 @@ export function planEquipmentAction(state:readonly Combatant[],actorId:string,id
  if(!actor||!equipmentActionIds.includes(id))return {route:'rejected',reason:'Equipment owner unavailable'};
  if(combatActionRestrictions(actor,{id:'interact',traits:['manipulate']}).length||hasCondition(actor,'Confused')||hasCondition(actor,'Fleeing'))
    return {route:'rejected',reason:'Actor cannot voluntarily Interact'};
+ if(id===PICKUP_ITEM||id===RELEASE_ITEM){
+  const loose=requested.kind==='ground-item'&&planLooseItem(actor,id,requested,geometry);
+  if(!loose||!geometry)return {route:'rejected',reason:'Unattended item unavailable or hands full'};
+  if(id===PICKUP_ITEM&&manipulateThreats(state,actor,geometry).some(({reactor,weapon})=>!geometry.strike||strikePilotIssues(state,reactor.id,actor.id,weapon.id,geometry.strike,'reaction',0).length))return {route:'rejected',reason:'Unsupported Manipulate reaction'};
+  return {route:'resolver',...loose};
+ }
+ if(requested.kind==='ground-item')return {route:'rejected',reason:'Unattended item requires Pick Up or Release'};
  const selection=id===PICKUP_PHYSICAL?requested.kind==='weapon'&&planPhysicalPickup(actor,requested.weaponId,requested.groundItemId,geometry):requested;
  if(!selection)return {route:'rejected',reason:'Physical pickup unavailable'};
  const weapon=selection.kind==='weapon'?actor.weapons.find(w=>w.id===selection.weaponId):undefined;
