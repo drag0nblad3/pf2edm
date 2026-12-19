@@ -150,7 +150,7 @@ export function canonicalFeatName(name: string): string {
 }
 
 export function isRepeatableFeat(f: CompendiumFeat): boolean {
-  return /(?:can|may) (?:select|take) this feat (?:more than once|multiple times|again|any number of times|up to \w+ times|twice)/i.test(f.d);
+  return /(?:can|may) (?:select|take) this feat (?:more than once|multiple times|again|any number of times|up to \w+ times|twice|a second time)/i.test(f.d);
 }
 
 export type EligibilityStatus = 'ok' | 'check' | 'blocked';
@@ -165,6 +165,10 @@ export interface FeatEligibility {
 function prereqClauseStatus(clause: string, ctx: CharacterFilterContext): { met: boolean | null; label: string } {
   const c = clause.trim();
   const lower = c.toLowerCase();
+
+  if (lower === 'member of the pathfinder society') {
+    return { met: ctx.owned.has('pathfinder agent dedication') ? true : null, label: c };
+  }
 
   // "trained in Athletics", "expert in Arcana, Nature, Occultism, or Religion", "trained in Sailing Lore"
   const mixed=/^trained in (all martial weapons|martial weapons|simple weapons) and either (\w+) or (\w+)$/i.exec(c);

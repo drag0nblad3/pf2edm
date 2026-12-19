@@ -972,5 +972,82 @@ export function runArchetypeAdvancementActions(fighter:CharacterSheet,wizard:Cha
   const jhWithQiRec2:ImportedFeat={...classifyImportedFeat(jhFeat.n,'Archetype',4,monkOpt!),slot:'Free Archetype 4'};
   const jhMonkPc=acquireLevelFourFollowup({...monkQiBase,feats:[...monkQiBase.feats,jhWithQiRec2]},jhFeat,jhWithQiRec2)!;
   assert.ok(jhMonkPc.feats.some(f=>f.name===monkOpt!.split(' | ')[1]&&f.slot==='Granted by Jalmeri Heavenseeker Dedication'));
+
+  // Batch 6: Tactical Excellence, Basic Rivethun Spellcasting, Basic Summoner Spellcasting,
+  // Wayfinder Resonance Tinkerer, Venture-Gossip Dedication & Pathfinder Agent L4 follow-ups.
+  const f4Free=advancementFeatSlots('Fighter',4,true)!.findIndex(s=>s.kind==='free-archetype');
+  const f4Skill=advancementFeatSlots('Fighter',4,true)!.findIndex(s=>s.kind==='skill');
+  const f8Free=advancementFeatSlots('Fighter',8,true)!.findIndex(s=>s.kind==='free-archetype');
+
+  // 1. Tactical Excellence (Commander L4, repeatable a second time at L8+ with expert tactics)
+  const cmdReady:CharacterSheet={...fighter,level:4,attributes:{...fighter.attributes,int:2},feats:[...fighter.feats,{...classifyImportedFeat('Commander Dedication','Archetype',2),slot:'Free Archetype 2'}]};
+  const teFeat=lookupCompendiumFeat('Tactical Excellence')!;
+  const teCand=candidate(cmdReady,f4Free,'Tactical Excellence');
+  assert.equal(teCand?.status,'choice-required');
+  assert.ok(teCand?.parameterChoices?.options.includes('Shields Up! | Strike Hard!'));
+  assert.equal(teCand?.parameterChoices?.options.some(o=>o.includes('Alley-Oop')),false);
+  const te1=acquireAdvancementFeat(cmdReady,{slotIndex:f4Free,sourceId:teFeat.sourceId!,extra:'Shields Up! | Strike Hard!'},true);
+  assert.ok(te1.ok,JSON.stringify(te1));
+  assert.ok(te1.character.feats.some(f=>f.name==='Shields Up!'&&f.slot==='Granted by Tactical Excellence'));
+  assert.ok(te1.character.feats.some(f=>f.name==='Strike Hard!'&&f.slot==='Granted by Tactical Excellence'));
+  assert.ok(te1.character.specials.includes('Tactical Excellence (+1 prepared tactic)'));
+  // Blocked from a second Tactical Excellence below level 8
+  assert.equal(candidate(te1.character,f4Free,'Tactical Excellence'),undefined);
+  // Repeatable once at level 8+ including expert tactics
+  const cmdL8:CharacterSheet={...te1.character,level:8};
+  const te2Cand=candidate(cmdL8,f8Free,'Tactical Excellence');
+  assert.equal(te2Cand?.status,'choice-required');
+  assert.ok(te2Cand?.parameterChoices?.options.includes('Alley-Oop | Buckle-Cut Blitz'));
+  const te2=acquireAdvancementFeat(cmdL8,{slotIndex:f8Free,sourceId:teFeat.sourceId!,extra:'Alley-Oop | Buckle-Cut Blitz'},true);
+  assert.ok(te2.ok,JSON.stringify(te2));
+  assert.ok(te2.character.feats.some(f=>f.name==='Alley-Oop'&&f.slot==='Granted by Tactical Excellence'));
+
+  // 2. Basic Rivethun Spellcasting (reuses applyBasicLevelFourSpellcasting)
+  const rivFeat=lookupCompendiumFeat('Rivethun Involutionist Dedication')!;
+  const rivRec:ImportedFeat={...classifyImportedFeat(rivFeat.n,'Archetype',2),slot:'Free Archetype 2'};
+  const rivBase:CharacterSheet={...fighter,level:2,skills:{...fighter.skills,nature:{...fighter.skills.nature,profRank:2 as const},religion:{...fighter.skills.religion,profRank:2 as const}}};
+  const rivL2=applyExpandedDirectDedication(rivBase,{...rivBase,feats:[...rivBase.feats,rivRec]},rivFeat)!;
+  assert.ok(rivL2.spellcasters.some(sc=>sc.archetypeDedicationSourceId===rivFeat.sourceId));
+  const rivL4:CharacterSheet={...rivL2,level:4,spellcasters:rivL2.spellcasters.map(sc=>({...sc,attackBonus:sc.attackBonus+2,spellDC:sc.spellDC+2}))};
+  const basicRivFeat=lookupCompendiumFeat('Basic Rivethun Spellcasting')!;
+  const basicRiv=acquireAdvancementFeat(rivL4,{slotIndex:f4Free,sourceId:basicRivFeat.sourceId!},true);
+  assert.ok(basicRiv.ok,JSON.stringify(basicRiv));
+  assert.equal(basicRiv.character.spellcasters.find(sc=>sc.archetypeDedicationSourceId===rivFeat.sourceId)?.slotsMax[1],1);
+
+  // 3. Basic Summoner Spellcasting
+  const sumBase:CharacterSheet={...fighter,level:4,attributes:{...fighter.attributes,cha:2},feats:[...fighter.feats,{...classifyImportedFeat('Summoner Dedication','Archetype',2,'Skills: arcana, intimidation'),slot:'Free Archetype 2'}]};
+  const basicSumFeat=lookupCompendiumFeat('Basic Summoner Spellcasting')!;
+  const basicSumCand=candidate(sumBase,f4Free,'Basic Summoner Spellcasting');
+  assert.equal(basicSumCand?.status,'choice-required');
+  assert.deepEqual(basicSumCand?.parameterChoices?.options,['arcane','divine','occult','primal']);
+  const basicSum=acquireAdvancementFeat(sumBase,{slotIndex:f4Free,sourceId:basicSumFeat.sourceId!,extra:'occult'},true);
+  assert.ok(basicSum.ok,JSON.stringify(basicSum));
+  const sumPool=basicSum.character.spellcasters.find(sc=>sc.name==='Summoner Dedication (Occult)');
+  assert.ok(sumPool&&sumPool.ability==='cha'&&sumPool.slotsMax[1]===1&&sumPool.tradition==='occult');
+  assert.equal(acquireAdvancementFeat(basicSum.character,{slotIndex:f4Free,sourceId:basicSumFeat.sourceId!,extra:'arcane'},true).ok,false);
+
+  // 4. Wayfinder Resonance Tinkerer, Pathfinder Agent L4s & Venture-Gossip Dedication
+  const paBase:CharacterSheet={
+   ...fighter,
+   level:4,
+   skills:{...fighter.skills,diplomacy:{...fighter.skills.diplomacy,profRank:2 as const},survival:{...fighter.skills.survival,profRank:2 as const}},
+   feats:[...fighter.feats,{...classifyImportedFeat('Pathfinder Agent Dedication','Archetype',2,'diplomacy'),slot:'Free Archetype 2'}],
+  };
+  const wrtFeat=lookupCompendiumFeat('Wayfinder Resonance Tinkerer')!;
+  const wrtPick=acquireAdvancementFeat(paBase,{slotIndex:f4Free,sourceId:wrtFeat.sourceId!,extra:'arcane | Telekinetic Projectile'},true);
+  assert.ok(wrtPick.ok,JSON.stringify(wrtPick));
+  const wrtPool=wrtPick.character.spellcasters.find(sc=>sc.name==='Wayfinder Resonance Tinkerer (Innate)');
+  assert.ok(wrtPool&&wrtPool.spells.some(s=>s.name==='Telekinetic Projectile'&&s.isInnate&&s.isCantrip));
+  const dcPick=acquireAdvancementFeat(wrtPick.character,{slotIndex:f4Free,sourceId:lookupCompendiumFeat('Deft Cooperation')!.sourceId!},true);
+  assert.ok(dcPick.ok,JSON.stringify(dcPick));
+  assert.ok(acquireAdvancementFeat(dcPick.character,{slotIndex:f4Skill,sourceId:lookupCompendiumFeat('Thorough Reports')!.sourceId!},true).ok);
+  assert.ok(acquireAdvancementFeat(dcPick.character,{slotIndex:f4Skill,sourceId:lookupCompendiumFeat('Dead Reckoning')!.sourceId!},true).ok);
+  // With 2 Pathfinder Agent L4 feats (Wayfinder Resonance Tinkerer + Deft Cooperation), Venture-Gossip Dedication unlocks!
+  const vgFeat=lookupCompendiumFeat('Venture-Gossip Dedication')!;
+  assert.equal(candidate(wrtPick.character,f4Free,'Venture-Gossip Dedication'),undefined);
+  assert.equal(candidate(dcPick.character,f4Free,'Venture-Gossip Dedication')?.status,'choice-required');
+  const vgPick=acquireAdvancementFeat(dcPick.character,{slotIndex:f4Free,sourceId:vgFeat.sourceId!,extra:'diplomacy'},true);
+  assert.ok(vgPick.ok,JSON.stringify(vgPick));
+  assert.ok(vgPick.character.specials.includes('Venture-Gossip: diplomacy')&&vgPick.character.specials.includes('Tell Me More'));
  }
 }

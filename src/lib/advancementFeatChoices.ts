@@ -23,6 +23,7 @@ import {reviewedUtilityChoiceDedication,reviewedDirectUtilityDedication,applyDir
 import {reviewedSpecialistChoiceDedication,reviewedDirectSpecialistDedication,applyDirectSpecialistDedication} from './archetypeSpecialistDedications';
 import {reviewedExpandedChoiceDedication,reviewedExpandedDirectDedication,applyExpandedDirectDedication} from './archetypeExpandedDedications';
 import {reviewedLevelFourFollowup,SPOT_TRANSLATE_ID} from './archetypeLevelFourFollowups';
+import {reviewedExpandedFollowupChoice} from './archetypeExpandedFollowups';
 import type { CharacterSheet, ImportedFeat, ProficiencyRank } from '../types/pf2e';
 import { classAdvancementEntitlements, type ClassAdvancementEntitlements } from './characterSourceFacts';
 import { fitsRestrictedSkill, isSkillSlotFeat, skillFeatSlots } from './generalFeatSlots';
@@ -74,7 +75,7 @@ export function featNeedsSelection(feat:CompendiumFeat):boolean {
 }
 
 function supportedArchetypeFeat(feat:CompendiumFeat):boolean {
- return (!/ dedication$/i.test(feat.n)||!!fixedSkillDedication(feat)||reviewedActionDedication(feat)||reviewedWeaponDedication(feat)||reviewedWrestlerDedication(feat)||reviewedScoutDedication(feat)||reviewedLoreDedication(feat)||reviewedMartialArtist(feat)||reviewedSentinelDedication(feat)||reviewedFocusDedication(feat)||reviewedCastingDedication(feat)||reviewedCompanionDedication(feat)||reviewedSocialDedication(feat)||reviewedPirateDedication(feat)||!!reviewedLoreLanguageDedication(feat)||reviewedMarineMarauderDedication(feat)||reviewedMartialDedication(feat)||reviewedBountyHunterDedication(feat)||reviewedUtilityChoiceDedication(feat)||reviewedDirectUtilityDedication(feat)||reviewedSpecialistChoiceDedication(feat)||reviewedDirectSpecialistDedication(feat)||reviewedExpandedChoiceDedication(feat)||reviewedExpandedDirectDedication(feat)||reviewedLevelFourFollowup(feat));
+ return (!/ dedication$/i.test(feat.n)||!!fixedSkillDedication(feat)||reviewedActionDedication(feat)||reviewedWeaponDedication(feat)||reviewedWrestlerDedication(feat)||reviewedScoutDedication(feat)||reviewedLoreDedication(feat)||reviewedMartialArtist(feat)||reviewedSentinelDedication(feat)||reviewedFocusDedication(feat)||reviewedCastingDedication(feat)||reviewedCompanionDedication(feat)||reviewedSocialDedication(feat)||reviewedPirateDedication(feat)||!!reviewedLoreLanguageDedication(feat)||reviewedMarineMarauderDedication(feat)||reviewedMartialDedication(feat)||reviewedBountyHunterDedication(feat)||reviewedUtilityChoiceDedication(feat)||reviewedDirectUtilityDedication(feat)||reviewedSpecialistChoiceDedication(feat)||reviewedDirectSpecialistDedication(feat)||reviewedExpandedChoiceDedication(feat)||reviewedExpandedDirectDedication(feat)||reviewedLevelFourFollowup(feat)||reviewedExpandedFollowupChoice(feat));
 }
 
 function fitsSlot(pc:CharacterSheet,slot:AdvancementFeatEntitlement,feat:CompendiumFeat,extra?:string):boolean {
