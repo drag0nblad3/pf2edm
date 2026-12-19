@@ -99,7 +99,7 @@ export function resolveImplementWeapon(weapons:readonly WeaponAttack[],explicitI
 }
 
 export function heldImplementBonus(actor:Partial<Combatant>,kind:ImplementKind):number{return actor.thaumaturgeImplement===kind&&implementHeld(actor)?1:0;}
-export function ammunitionThaumaturgy(actor:Partial<Combatant>):boolean{return isThaumaturge(actor)&&implementHeld(actor)&&!!actor.feats?.some(f=>f.category==='Class'&&f.name.trim().toLowerCase()==='ammunition thaumaturgy'&&f.level<=(actor.level??0));}
+export function ammunitionThaumaturgy(actor:Partial<Combatant>):boolean{return isThaumaturge(actor)&&implementHeld(actor)&&!!actor.feats?.some(f=>f.category==='Class'&&f.name.trim().toLowerCase()==='ammunition thaumaturgy'&&f.level<=(actor.level??0)&&(!f.publishedFeatSourceId||f.publishedFeatSourceId==='feats:tn1PajS2DrHeBlGg'));}
 
 /** Choice is derived from the saved check, never a caller-provided amount. */
 export function chooseExploit(actor:Combatant,requested:Pick<VulnerabilitySelection,'mode'|'type'>):Combatant {
