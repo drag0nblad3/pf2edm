@@ -139,8 +139,8 @@ const DIRECT_FOLLOWUP_IDS = {
 
 export const EYES_OF_NIGHT_MIDNIGHT_ID = DIRECT_FOLLOWUP_IDS.eyesOfNight;
 
-function ownsRoot(pc: Pick<CharacterSheet, 'level' | 'feats'>, rootId: string, rootName: string, minLevel = 2): ImportedFeat | undefined {
-  const matches = pc.feats.filter((f) =>
+function ownsRoot(pc: { level: number; feats?: FeatOwner['feats'] }, rootId: string, rootName: string, minLevel = 2) {
+  const matches = (pc.feats ?? []).filter((f) =>
     f.publishedFeatSourceId === rootId &&
     f.name === rootName &&
     Number.isSafeInteger(f.level) &&
