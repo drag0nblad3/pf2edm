@@ -30,7 +30,7 @@ const mkFeat = (name: string, id: string, level: number): ImportedFeat => ({
 
 const tileMap = new Map<string, GridTile>();
 for (let x = 0; x < 6; x++) {
-  for (let y = 0; y < 6; y++) tileMap.set(`${x},${y}`, { x, y, type: 'floor', elevationFt: 0 });
+  for (let y = 0; y < 6; y++) tileMap.set(`${x},${y}`, { x, y, terrain: 'open', elevationFt: 0 });
 }
 
 const base = (o: Partial<Combatant>): Combatant =>
