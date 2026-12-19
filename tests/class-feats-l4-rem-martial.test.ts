@@ -23,6 +23,8 @@ const mkFeat = (s: { id: string; name: string; level: number }): ImportedFeat =>
   category: 'Class',
   level: s.level,
   publishedFeatSourceId: s.id,
+  summary: '',
+  ruleStatus: 'resolved',
 });
 
 const mkActor = (overrides: Partial<Combatant>): Combatant =>
