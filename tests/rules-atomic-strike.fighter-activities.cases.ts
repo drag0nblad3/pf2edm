@@ -80,7 +80,7 @@ import { exactFeat, exactEnemy } from './rules-atomic-strike.monster-and-press-a
  // Brutish Shove and Dragging Strike: the common Press check and distinct
  // failure rider; optional reposition is not part of this native slice.
  import {fighterManeuverStrikeRequest} from '../src/lib/rules/integration/basicCombatActions';
- import {defaultSleekSquare} from '../src/lib/rules/integration/strikePressMovement';
+ import {pendingCombatPrompt as pressPrompt,combatPromptDecision as pressDecision} from '../src/lib/rules/integration/combatPrompt';
  import {reboundingTossRequest} from '../src/lib/rules/integration/basicCombatActions';
  for(const mode of ['brutish','dragging'] as const){
    const name=mode==='brutish'?'Brutish Shove':'Dragging Strike';
@@ -135,9 +135,25 @@ import { exactFeat, exactEnemy } from './rules-atomic-strike.monster-and-press-a
   assert.deepEqual(at(run(sleek,foe(),'sleek',10,{square:{x:2,y:1}}),'enemy'),[1,0],'a square outside reach is not taken');
   assert.deepEqual(at(run(sleek,foe(),'sleek',10),'enemy'),[1,0],'no square, no Reposition');
   assert.ok(run(sleek,foe(),'sleek',3).snapshot.state[1].conditions.some(c=>c.fighterPressOffGuard),'failure: off-guard');
-  const ally={...hero,id:'ally',x:2,y:2};
-  assert.deepEqual(defaultSleekSquare([sleek,foe(),ally],sleek,foe(),'sword',geometry),{x:1,y:1},'board default moves the foe next to an ally');
-  assert.equal(defaultSleekSquare([sleek,foe()],sleek,foe(),'sword',geometry),undefined,'no helpful square, no default move');
+  // Interactive play: the player picks the movement after the hit.
+  const live={...geometry,strike:{...geometry.strike,outcomeWindows:true}};
+  const ask=(actor:typeof hero,mode:'brutish'|'dragging'|'sleek',nat:number,label:string,target=foe())=>{
+   const r=dispatchCombatAction(initialCombatantSnapshot([actor,target]),fighterManeuverStrikeRequest('press-ask-'+mode+nat+label,'hero','enemy','sword',mode),0,live,hit(nat));
+   const prompt=pressPrompt(r.snapshot)!;
+   assert.ok(prompt,JSON.stringify(r.route));
+   const pick=prompt.choices.find(c=>c.label===label);
+   assert.ok(pick,label+' in '+prompt.choices.map(c=>c.label).join(' | '));
+   const done=resumeCombatAction(r.snapshot,pressDecision(prompt,pick.id),r.snapshot.revision,live,hit(nat)).snapshot;
+   assert.equal(done.receipts.at(-1)?.status,'completed');
+   return {prompt,done:{snapshot:done} as ReturnType<typeof dispatchCombatAction>};
+  };
+  const asked=ask(shove,'brutish',20,'Shove 10 ft and follow');
+  assert.deepEqual(asked.prompt.choices.map(c=>c.label),['Do not Shove','Shove 5 ft','Shove 5 ft and follow','Shove 10 ft','Shove 10 ft and follow']);
+  assert.deepEqual([at(asked.done,'enemy'),at(asked.done,'hero')],[[3,0],[2,0]]);
+  assert.deepEqual(at(ask(shove,'brutish',10,'Do not Shove').done,'enemy'),[1,0]);
+  assert.deepEqual(at(ask(drag,'dragging',10,'Pull 5 ft and move with it',far).done,'enemy'),[3,0]);
+  assert.deepEqual(at(ask(sleek,'sleek',10,'Reposition the target to square 2, 2').done,'enemy'),[1,1]);
+  assert.deepEqual(at(ask(sleek,'sleek',10,'Leave the target in place').done,'enemy'),[1,0]);
   for(const patch of [{weapons:[{...sword,attackBonus:15,traits:[]}]},{attacksThisTurn:0},{feats:[]}]){
    const preview=previewBasicAction(initialCombatantSnapshot([{...sleek,...patch} as typeof hero,foe()]),fighterManeuverStrikeRequest('sleek-invalid','hero','enemy','sword','sleek'),geometry);
    assert.ok(preview.route==='resolver'&&!preview.result.allowed,JSON.stringify(patch));

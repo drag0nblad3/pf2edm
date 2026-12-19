@@ -47,8 +47,7 @@ import {pairedActivityIssues,type PairedActivityId} from './pairedActivities';
 import {extravagantParryRequest} from './basicCombatRegistry';
 import {finisherRequest,reboundingTossRequest} from './basicCombatActions';
 import {sleekRepositionAvailable} from './strikeFeatEligibility';
-import {defaultSleekSquare} from './strikePressMovement';
-import {CONFIDENT_FINISHER,UNBALANCING_FINISHER,RETREATING_FINISHER,defaultRetreatStep} from './swashbucklerFinishers';
+import {CONFIDENT_FINISHER,UNBALANCING_FINISHER,RETREATING_FINISHER} from './swashbucklerFinishers';
 import {BLEED_OUT,featSpellProgramReady,featSpellProgramRequest} from './featSpellProgram';
 import {pairedActivityRequest,duelingParryRequest,twinParryRequest,exactingStrikeRequest,fighterShieldGripRequest,devotedGuardianRequest,anointAllyRequest,unitedAssaultRequest,combatAssessmentRequest,fighterManeuverStrikeRequest,combatGrabRequest,assistingShotRequest,viciousSwingRequest,intimidatingStrikeRequest,snaggingStrikeRequest,lungeStrikeRequest,pointBlankStanceRequest,huntersAimRequest,goblinSongRequest,catfolkDanceRequest,graspingReachRequest,scamperRequest} from './basicCombatActions';
 import {bonMotRequest,fascinatingPerformanceRequest,dirtyTrickRequest,noCauseForAlarmRequest,noCauseForAlarmTargets} from './socialSkillActions';
@@ -409,8 +408,8 @@ export function createBoardClassActions({ activeCombatant, blastChoice, tryNativ
      if(key==='sleek_reposition'){
        const weapon=target&&activeCombatant.weapons.find(w=>sleekRepositionAvailable(activeCombatant,w)&&validateStrike(activeCombatant,target,w,combatants,tileMap,1,false).allowed);
        if(target&&weapon&&canPay(activeCombatant,1)){
-         const square=defaultSleekSquare(combatants,activeCombatant,target,weapon.id,boardStrikeGeometry());
-         dispatchBoardTransaction(fighterManeuverStrikeRequest('board:fighter-maneuver:'+(++pilotSequence.current),activeCombatant.id,target.id,weapon.id,'sleek',square&&{square}),boardStrikeGeometry());
+         // The Reposition square is asked after the hit.
+         dispatchBoardTransaction(fighterManeuverStrikeRequest('board:fighter-maneuver:'+(++pilotSequence.current),activeCombatant.id,target.id,weapon.id,'sleek'),boardStrikeGeometry());
        }
        return;
      }
@@ -596,9 +595,8 @@ export function createBoardClassActions({ activeCombatant, blastChoice, tryNativ
       const distance=creatureDistanceFt(activeCombatant,target);
       const finisherWeapon=activeCombatant.weapons.find(w=>preciseStrikeWeaponEligible(activeCombatant,w,distance)&&(key==='confident_finisher'||!w.isRanged)&&validateStrike(activeCombatant,target,w,combatants,tileMap,1,false).allowed);
       if(!hasCondition(activeCombatant,'Panache')||!finisherWeapon){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'Requires Panache and a ready agile or finesse melee attack, or eligible Flying Blade attack within its first increment.'});return;}
-      // Retreating Finisher pre-selects its failure Step: the legal safe Step square farthest from the target.
-      const retreat=key==='retreating_finisher'?defaultRetreatStep(combatants,activeCombatant,target,boardStrikeGeometry()):undefined;
-      dispatchBoardTransaction(finisherRequest('board:finisher:'+(++pilotSequence.current),activeCombatant.id,key==='confident_finisher'?CONFIDENT_FINISHER:key==='unbalancing_finisher'?UNBALANCING_FINISHER:RETREATING_FINISHER,target.id,finisherWeapon.id,retreat&&{x:retreat.x,y:retreat.y}),boardStrikeGeometry());
+      // Retreating Finisher asks for its Step square after a failure.
+      dispatchBoardTransaction(finisherRequest('board:finisher:'+(++pilotSequence.current),activeCombatant.id,key==='confident_finisher'?CONFIDENT_FINISHER:key==='unbalancing_finisher'?UNBALANCING_FINISHER:RETREATING_FINISHER,target.id,finisherWeapon.id),boardStrikeGeometry());
     } else if (key === 'spellstrike' && activeActionsRemaining >= 2) {
       if(!buildCastOptions(activeCombatant).some(eligibleSpellstrike)){pushLog({actorName:activeCombatant.name,side:'pc',action:'Spellstrike',detail:'No eligible spell attack available.'});return;}
       const eligible=(w:WeaponAttack)=>validateStrike(activeCombatant,target,w,combatants,tileMap,2,false).allowed;

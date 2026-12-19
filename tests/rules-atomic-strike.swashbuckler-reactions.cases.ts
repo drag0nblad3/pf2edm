@@ -152,7 +152,8 @@ console.log('Swashbuckler finishers: Confident (precision dice, half on failure)
 
 // Retreating Finisher: on a failure (not a critical failure) you Step, as a
 // free action, to the destination chosen with the request.
-import {RETREATING_FINISHER,defaultRetreatStep} from '../src/lib/rules/integration/swashbucklerFinishers';
+import {RETREATING_FINISHER} from '../src/lib/rules/integration/swashbucklerFinishers';
+import {pendingCombatPrompt as retreatPrompt,combatPromptDecision as retreatDecision} from '../src/lib/rules/integration/combatPrompt';
 {
  const rapier={id:'rapier',name:'Rapier',attackBonus:7,damageDice:1,damageDie:6,damageBonus:2,damageType:'piercing',isRanged:false,reachFt:5,reload:0,traits:['Finesse'],propertyRunes:[],handsRequired:1} as unknown as Combatant['weapons'][number];
  const swash={...hero,x:2,y:2,className:'Swashbuckler',level:2,weapons:[rapier],heldWeaponHands:{rapier:1},conditions:[{name:'Panache'}],feats:[classifyImportedFeat('Retreating Finisher','Class',2)]} as Combatant;
@@ -374,8 +375,23 @@ import {applyAfterYou,sheetOwnsAfterYou,afterYouEvidence} from '../src/lib/rules
  assert.equal(failed.hero.actionsRemaining,2,'one action, the Step is free');
  const hit=find('success',{x:1,y:2});
  assert.deepEqual([hit.hero.x,hit.hero.y],[2,2],'no Step on a hit');
- const auto=defaultRetreatStep([swash,foe],swash,foe,heroTurn as never);
- assert.ok(auto&&auto.x===1,'board default: a legal Step square farthest from the target');
+ // Interactive play: after the failure the player picks the Step square.
+ const live={...heroTurn,strike:{...heroTurn.strike,outcomeWindows:true}};
+ let asked=false;
+ for(let seed=1;seed<400;seed++){
+  const req=finisherRequest('retreat-ask-'+seed,'hero',RETREATING_FINISHER,'enemy','rapier');
+  const r=dispatchCombatAction(initialCombatantSnapshot([{...swash,heldWeaponHands:{rapier:1}} as Combatant,foe]),req,0,live,new SeededRandom(seed));
+  const prompt=retreatPrompt(r.snapshot);
+  if(!prompt?.choices.some(c=>/^Step to square/.test(c.label)))continue;
+  assert.ok(prompt.choices.length>1&&prompt.choices.every(c=>/^Step to square/.test(c.label)));
+  const pick=prompt.choices.find(c=>c.label==='Step to square 2, 2')??prompt.choices[0];
+  const done=resumeCombatAction(r.snapshot,retreatDecision(prompt,pick.id),r.snapshot.revision,live,new SeededRandom(seed)).snapshot;
+  const [x,y]=pick.label.replace('Step to square ','').split(', ').map(n=>Number(n)-1);
+  const h=done.state.find(c=>c.id==='hero')!;
+  assert.deepEqual([h.x,h.y],[x,y],'the chosen square');
+  asked=true;break;
+ }
+ assert.ok(asked,'a failure asks for the Step square');
 }
 console.log('One for All Aid, Enjoy the Show, After You, Brandishing Draw (Strike and finisher)');
 

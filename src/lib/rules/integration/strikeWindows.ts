@@ -2,6 +2,11 @@ import {CHAMPION_WINDOW,CHAMPION_REACTION_CHANGE,championDamageAdjustment,retrib
 import {strikeDamageInput} from './strikeDamageInput';
 import {EXPLOIT_BLUNDER_WINDOW} from './exploitBlunder';
 import {FLASHY_DODGE_PAYMENT} from './swashbucklerReactions';
+import {RETREATING_FINISHER} from './swashbucklerFinishers';
+import {reactionStepPlans} from './publishedScuttle';
+import {planPressMove,type PressMoveChoice} from './strikePressMovement';
+import {repositionOptions} from '../combat/reposition';
+import {meleeReachFt} from '../combat/sizeEffects';
 import {FAN_BLOCK_PAYMENT,sweepingFanBlockEligible} from './sweepingFanBlock';
 import {retaliationAction,retaliationEligible,retaliationStrikeAction} from './retaliatoryStrike';
 import {WORN_REACTION_SPEND} from './wornDailyActivations';
@@ -39,7 +44,7 @@ import { STRIKE,HUNTERS_AIM,strikeSource,resolvePilotStrike,settlePendingStrikeR
 
 export type StrikeInput={decisionWindows?:true;instance:ActionInstance;targetId:string;weaponId:string;sharedAllyId?:string;retreatStep?:{x:number;y:number};pressMove?:import('../core/contracts').Json;nonlethal?:boolean;damageTypeChoice?:string;criticalChoice?:import('../core/contracts').Json;parentEventId?:string;movementReaction?:boolean;activity?:{combination?:boolean;map:number;deferMap:boolean;penalty:number;circumstanceAttackBonus?:number;attackModifiers?:import('../resolution/modifiers').NumericModifier[];collectDamage:boolean;combinedDamageWindow?:boolean;offGuard?:boolean;damageContributions?:import('./strikeContributions').StrikeDamageContributions}};
 type SplashPhase={input:StrikeInput;followup:StrikeSplashFollowup;reactorId:string};
-type Phase={kind:'critical-choice';input:StrikeInput;plan:PendingStrikeCheck}|{kind:'affixed-weapon-activation';input:StrikeInput;dodge:boolean;reactionPaid:boolean;fanBlock?:boolean;flashyDodge?:boolean}|{kind:'death-placement';input:StrikeInput}|{kind:'youre-next';input:StrikeInput}|{kind:'rapid-response';input:StrikeInput}|{kind:'exploit-blunder';input:StrikeInput}|{kind:'dutiful-retaliation';input:StrikeInput}|(SplashPhase&{kind:'splash-familiar'})|(SplashPhase&{kind:'splash-ferocity'})|{kind:'targeting';input:StrikeInput;reactionPaid:boolean;defender?:string}|{kind:'intercept'|'redirect'|'cringe'|'protectors-sacrifice';input:StrikeInput;plan:PendingStrikeDamage}|{kind:'phase-familiar';input:StrikeInput;plan:PendingStrikeDamage;reactorId:string}|{kind:'champion';input:StrikeInput;plan:PendingStrikeDamage}|{kind:'damage';input:StrikeInput;plan:PendingStrikeDamage;blockHardness?:number;magicShieldHardness?:number}|{kind:'hero'|'reactive-shield';input:StrikeInput;plan:PendingStrikeCheck};
+type Phase={kind:'critical-choice'|'retreat-step'|'press-move';input:StrikeInput;plan:PendingStrikeCheck}|{kind:'affixed-weapon-activation';input:StrikeInput;dodge:boolean;reactionPaid:boolean;fanBlock?:boolean;flashyDodge?:boolean}|{kind:'death-placement';input:StrikeInput}|{kind:'youre-next';input:StrikeInput}|{kind:'rapid-response';input:StrikeInput}|{kind:'exploit-blunder';input:StrikeInput}|{kind:'dutiful-retaliation';input:StrikeInput}|(SplashPhase&{kind:'splash-familiar'})|(SplashPhase&{kind:'splash-ferocity'})|{kind:'targeting';input:StrikeInput;reactionPaid:boolean;defender?:string}|{kind:'intercept'|'redirect'|'cringe'|'protectors-sacrifice';input:StrikeInput;plan:PendingStrikeDamage}|{kind:'phase-familiar';input:StrikeInput;plan:PendingStrikeDamage;reactorId:string}|{kind:'champion';input:StrikeInput;plan:PendingStrikeDamage}|{kind:'damage';input:StrikeInput;plan:PendingStrikeDamage;blockHardness?:number;magicShieldHardness?:number}|{kind:'hero'|'reactive-shield';input:StrikeInput;plan:PendingStrikeCheck};
 export type PhaseResult={status:'finished';changes:readonly StateChange[];events:readonly RuleEvent[];trace:readonly [];collected?:PendingStrikeDamage}|{status:'window';event:RuleEvent;continuation:Json;changes:readonly StateChange[];events:readonly RuleEvent[];trace:readonly []};
 import {target,json,event} from './strikeWindowEvents';
 const mutateStrike=(s:readonly Combatant[],c:StateChange,geometry?:StrikeGeometry)=>{
@@ -82,9 +87,39 @@ function criticalOptions(state:readonly Combatant[],input:StrikeInput,check:Pend
  if(weapon.group==='axe')return criticalAxeOptions(state,actor,recipient,weapon,check.natural+check.bonus,geometry);
  return [];
 }
+/** Retreating Finisher's failure Step: the player picks the square after the
+ * failure is known (any legal safe Step). Pre-declared requests keep theirs. */
+const choicePurpose={'critical-choice':'choice:critical-specialization','retreat-step':'choice:retreating-finisher-step','press-move':'choice:press-movement'} as const;
+function retreatOptions(state:readonly Combatant[],input:StrikeInput,check:PendingStrikeCheck,geometry:StrikeGeometry):ActionOption[]{
+ if(!geometry.outcomeWindows||input.instance.actionId!==RETREATING_FINISHER||check.retreatStep||settlePendingStrikeRoll(check).degree!=='failure')return [];
+ const actor=target(state,input.instance.actorId);
+ if(!actor||actor.side!=='pc')return [];
+ return reactionStepPlans(state,actor,{encounter:geometry.encounter,tileMap:geometry.tileMap,strike:geometry}).map(p=>({key:p.x+','+p.y,label:'Step to square '+(p.x+1)+', '+(p.y+1),value:{x:p.x,y:p.y}}));
+}
+/** Fighter press movement after a hit (Brutish Shove, Dragging Strike, Sleek
+ * Reposition): the player chooses distance, following and square once the
+ * hit is known. A request that declared pressMove keeps its choice. */
+function pressOptions(state:readonly Combatant[],input:StrikeInput,check:PendingStrikeCheck,geometry:StrikeGeometry):ActionOption[]{
+ if(!geometry.outcomeWindows||input.pressMove!==undefined||check.pressMove)return [];
+ const degree=settlePendingStrikeRoll(check).degree;
+ const plan=planPressMove(input.instance.actionId,check.attacker,check.target,input.weaponId,degree,undefined);
+ if(!plan||check.attacker.side!=='pc')return [];
+ const o=(key:string,label:string,value:PressMoveChoice):ActionOption=>({key,label,value:value as unknown as Json});
+ if(plan.kind==='reposition'){
+  const a=target(state,check.attacker.id),t=target(state,check.target.id),w=a?.weapons.find(x=>x.id===input.weaponId);
+  if(!a||!t||!w)return [];
+  const squares=repositionOptions(a,t,meleeReachFt(a,w),plan.critical?10:5,state,geometry.encounter,geometry.tileMap);
+  return [o('none','Leave the target in place',{}),...squares.map(q=>o(q.x+','+q.y,'Reposition the target to square '+(q.x+1)+', '+(q.y+1),{square:{x:q.x,y:q.y}}))];
+ }
+ if(plan.kind==='pull')return [o('none','Do not pull',{feet:0}),o('pull','Pull 5 ft',{feet:5,follow:false}),o('pull-follow','Pull 5 ft and move with it',{feet:5,follow:true})];
+ const feet=plan.critical?[5,10]:[5];
+ return [o('none','Do not Shove',{feet:0}),...feet.flatMap(f=>[o('shove-'+f,'Shove '+f+' ft',{feet:f,follow:false}),o('shove-follow-'+f,'Shove '+f+' ft and follow',{feet:f,follow:true})])];
+}
 function settleCheck(state:readonly Combatant[],input:StrikeInput,check:PendingStrikeCheck,geometry:StrikeGeometry,random:RandomSource):PhaseResult{
  const options=criticalOptions(state,input,check,geometry);
  if(options.length)return {status:'window',event:event(input,'check.degree',{window:'critical-choice',degree:'criticalSuccess'}),continuation:json({kind:'critical-choice',input,plan:check}),changes:[],events:[],trace:[]};
+ if(pressOptions(state,input,check,geometry).length)return {status:'window',event:event(input,'check.degree',{window:'press-move',degree:settlePendingStrikeRoll(check).degree}),continuation:json({kind:'press-move',input,plan:check}),changes:[],events:[],trace:[]};
+ if(retreatOptions(state,input,check,geometry).length)return {status:'window',event:event(input,'check.degree',{window:'retreat-step',degree:'failure'}),continuation:json({kind:'retreat-step',input,plan:check}),changes:[],events:[],trace:[]};
  const result=finishStrikeCheck(state,input.instance,check,geometry,random,true);
  const plan=result.damagePlan;
  const events=result.events.map(e=>input.parentEventId?{...e,parentEventId:input.parentEventId}:e);
@@ -325,10 +360,10 @@ export function createStrikeWindows(geometry:StrikeGeometry){
      append(current);
      if(current.status==='finished')return {status:'continue',changes,events,trace,...(current.collected?{collected:current.collected}:{})};
      events.push(current.event);
-     if(current.event.data.window==='critical-choice'){
-       const phase=current.continuation as unknown as Extract<Phase,{kind:'critical-choice'}>;
-       const options=criticalOptions(working,phase.input,phase.plan,geometry);
-       const decision=openActionDecision({event:current.event,actorId:phase.input.instance.actorId,purpose:'choice:critical-specialization',options});
+     if(current.event.data.window==='critical-choice'||current.event.data.window==='retreat-step'||current.event.data.window==='press-move'){
+       const phase=current.continuation as unknown as Extract<Phase,{kind:'critical-choice'|'retreat-step'|'press-move'}>;
+       const options=phase.kind==='retreat-step'?retreatOptions(working,phase.input,phase.plan,geometry):phase.kind==='press-move'?pressOptions(working,phase.input,phase.plan,geometry):criticalOptions(working,phase.input,phase.plan,geometry);
+       const decision=openActionDecision({event:current.event,actorId:phase.input.instance.actorId,purpose:choicePurpose[phase.kind],options});
        return {...decision,changes,events,trace,continuation:json({kind:'strike-action-choice-v1',phase,event:current.event,offer:decision.continuation,...(regenerationKey?{regenerationKey}:{})})};
      }
      const opened=driver.open(working,action,current.event,random,schedule);
@@ -352,6 +387,18 @@ export function createStrikeWindows(geometry:StrikeGeometry){
    },
    resume(state:readonly Combatant[],action:PreparedAction,value:Json,decision:ReactionDecision,random:RandomSource):StrikeWindowResult{
      const saved=value as unknown as {kind:string;phase:Phase;event:RuleEvent;driver:Json;offer?:Json;regenerationKey?:string};
+     if(saved?.kind==='strike-action-choice-v1'&&saved.phase?.kind==='press-move'){
+       if(saved.regenerationKey!==regenerationKey||saved.event?.data.window!=='press-move'||saved.offer===undefined||saved.phase.input.instance.id!==action.context.instance?.id)throw Error('Invalid press movement continuation');
+       const {input,plan}=saved.phase;
+       const choice=resolveActionDecision({event:saved.event,actorId:input.instance.actorId,purpose:choicePurpose['press-move'],options:pressOptions(state,input,plan,geometry)},saved.offer,decision) as unknown as PressMoveChoice;
+       return run(state,action,random,settleCheck(state,{...input,pressMove:choice as unknown as Json},{...plan,pressMove:choice},geometry,random));
+     }
+     if(saved?.kind==='strike-action-choice-v1'&&saved.phase?.kind==='retreat-step'){
+       if(saved.regenerationKey!==regenerationKey||saved.event?.data.window!=='retreat-step'||saved.offer===undefined||saved.phase.input.instance.id!==action.context.instance?.id)throw Error('Invalid Retreating Finisher continuation');
+       const {input,plan}=saved.phase;
+       const step=resolveActionDecision({event:saved.event,actorId:input.instance.actorId,purpose:choicePurpose['retreat-step'],options:retreatOptions(state,input,plan,geometry)},saved.offer,decision) as {x:number;y:number};
+       return run(state,action,random,settleCheck(state,input,{...plan,retreatStep:{x:step.x,y:step.y}},geometry,random));
+     }
      if(saved?.kind==='strike-action-choice-v1'){
        if(saved.regenerationKey!==regenerationKey||saved.phase?.kind!=='critical-choice'||saved.event?.data.window!=='critical-choice'||saved.offer===undefined||saved.phase.input.instance.id!==action.context.instance?.id)throw Error('Invalid critical choice continuation');
        const {input,plan}=saved.phase;

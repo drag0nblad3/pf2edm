@@ -19,9 +19,10 @@ import {isRecord} from '../core/predicates';
  *   you; you may move the same distance in the same direction (no reactions).
  * - Sleek Reposition (feats:Bm8votckjbge54bl): an automatic Reposition, 5 feet
  *   or up to 10 on a critical hit, within the weapon's reach.
- * The choice is declared with the Strike (choices.pressMove). Without one,
- * a Shove pushes the full distance without following, a Dragging Strike pulls
- * and follows, and a Reposition does not move the target.
+ * Interactive Strikes ask the player after the hit (strikeWindows press-move
+ * decision); a request may also declare choices.pressMove. Headless callers
+ * without either: a Shove pushes the full distance without following, a
+ * Dragging Strike pulls and follows, and a Reposition does not move the target.
  */
 export const PRESS_MOVE='strike.press-move';
 export type PressMoveKind='shove'|'pull'|'reposition';
@@ -129,16 +130,5 @@ export function applyPressMoveChange(state:readonly Combatant[],change:StateChan
  const moved=out?.state.find(c=>c.id===t.id),me=out?.state.find(c=>c.id===a.id);
  if(!out||moved?.x!==d.x||moved.y!==d.y||kind!=='reposition'&&(me?.x!==d.ax||me.y!==d.ay))throw Error('Press movement receipt mismatch');
  return out.state;
-}
-/** Board default for Sleek Reposition: the legal square that puts the target
- * next to the most of the attacker's allies (flanking setups); none if no
- * square helps. A player can still declare any legal square in the request. */
-export function defaultSleekSquare(state:readonly Combatant[],a:Combatant,t:Combatant,weaponId:string,g:Pick<StrikeGeometry,'encounter'|'tileMap'>):{x:number;y:number}|undefined{
- const w=a.weapons.find(x=>x.id===weaponId);
- if(!w)return;
- const allies=state.filter(c=>c.side===a.side&&c.id!==a.id&&!c.defeated);
- const score=(x:number,y:number)=>allies.filter(c=>creatureDistanceFt(c,{...t,x,y})<=5).length;
- const best=repositionOptions(a,t,meleeReachFt(a,w),5,state,g.encounter,g.tileMap).map(o=>({x:o.x,y:o.y,s:score(o.x,o.y)})).sort((p,q)=>q.s-p.s)[0];
- return best&&best.s>score(t.x,t.y)?{x:best.x,y:best.y}:undefined;
 }
 export type {ForcedMovementPoint};
