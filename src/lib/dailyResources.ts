@@ -28,7 +28,7 @@ import { ensureFamiliarArcaneBond } from './rules/spellcasting/wizardArcaneBond'
 import type { ArchetypeDailyItem, CharacterSheet, CompanionProfile, DailyResources, SpellcasterProfile } from '../types/pf2e';
 import { listTactics, lookupStaff, lookupTactic, listStaves, normalizeRulesName, type CompendiumStaff } from './pf2eRulesCompendium';
 import { ensurePreparedSlots, isPreparedCaster, slotRanks } from './spellcasting';
-import { advancedAlchemyPicks, defaultAdvancedAlchemy, hasAlchemicalSciences } from './alchemistClass';
+import { advancedAlchemyPicks, defaultAdvancedAlchemy, hasAlchemicalSciences, hasArchetypeAdvancedAlchemy } from './alchemistClass';
 
 // ---------------------------------------------------------------------------
 // Familiar abilities
@@ -288,7 +288,7 @@ export function ensureDailyResources(pc: CharacterSheet): DailyResources {
   const vmax = vialMax(pc);
   if (vmax > 0) d.vials = d.vials ? { current: Math.min(d.vials.current, vmax), max: vmax } : { current: vmax, max: vmax };
   else delete d.vials;
-  if (isAlchemist(pc) && !d.advancedAlchemy) d.advancedAlchemy = advancedAlchemyPicks(pc, d.advancedAlchemyPlan ?? defaultAdvancedAlchemy(pc));
+  if ((isAlchemist(pc) || hasArchetypeAdvancedAlchemy(pc)) && !d.advancedAlchemy) d.advancedAlchemy = advancedAlchemyPicks(pc, d.advancedAlchemyPlan ?? defaultAdvancedAlchemy(pc));
   if (isCommander(pc)) {
     const native = nativeCommanderFolio(pc);
     if (native) {
@@ -319,7 +319,7 @@ export function refreshDailyResources(pc: CharacterSheet, daily: DailyResources 
   d.investmentsUsed = activeInvestmentCount(pc);
   if (d.vials) d.vials = { ...d.vials, current: d.vials.max };
   // Advanced Alchemy: yesterday's infused items are gone; make today's batch.
-  if (isAlchemist(pc)) d.advancedAlchemy = advancedAlchemyPicks(pc, d.advancedAlchemyPlan ?? defaultAdvancedAlchemy(pc));
+  if (isAlchemist(pc) || hasArchetypeAdvancedAlchemy(pc)) d.advancedAlchemy = advancedAlchemyPicks(pc, d.advancedAlchemyPlan ?? defaultAdvancedAlchemy(pc));
   delete d.actionReadyAt;
   if(d.investigationCases){
     if(Array.isArray(d.investigationCases.active)&&d.investigationCases.active.length<=2&&d.investigationCases.active.every(id=>typeof id==='string'&&id.trim()===id&&id.length>0&&id.length<=160)&&new Set(d.investigationCases.active).size===d.investigationCases.active.length)d.investigationCases={active:[...d.investigationCases.active],dismissedToday:[],...(typeof d.investigationCases.solidLead==='string'?{solidLead:d.investigationCases.solidLead}:{})};

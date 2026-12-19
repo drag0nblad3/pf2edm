@@ -33,6 +33,7 @@ import {consumeFeintAttackEffects} from './feintAttackEffects';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {meleeReachFt} from '../combat/sizeEffects';
 import {rangedSpellstrikeEligible} from './magusVolatileSpark';
+import {isArchetypeSpellstrikeOnly} from './spellCastResources';
 import {creatureDistanceFt,withinCreatureReach} from '../combat/gridGeometry';
 import {checkCreatureLine} from '../combat/visibility';
 import type {Combatant,CombatEncounterData,CombatLogEntry,DamagePacket,DamageComponent,DarknessZone,GridTile,ImportedFeat,MapLightSource,PendingHeroReroll,SpellEntry,TurnWeaponAttempt,WeaponAttack} from '../../../types/pf2e';
@@ -362,7 +363,7 @@ export function createBoardClassActions({ setBoardChoice, activeCombatant, blast
       const target=selectedTarget?.side==='enemy'&&!selectedTarget.defeated?selectedTarget:null;
       setBlastChoice({actorId:activeCombatant.id,channel:!activeCombatant.kineticAuraActive,targetId:target?.id??null});return;
     }
-    if(key==='spellstrike'&&activeCombatant.spellstrikeSpent){if(activeActionsRemaining<1)return;spendActions(activeCombatant.id,1);setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,spellstrikeSpent:false}:c));pushLog({actorName:activeCombatant.name,side:'pc',action:'Recharge Spellstrike',detail:'Spellstrike is ready again.'});return;}
+    if(key==='spellstrike'&&activeCombatant.spellstrikeSpent){if(isArchetypeSpellstrikeOnly(activeCombatant)){pushLog({actorName:activeCombatant.name,side:'pc',action:'Recharge Spellstrike',detail:'Archetype Spellstrike can only be recharged as a 1-minute activity.'});return;}if(activeActionsRemaining<1)return;spendActions(activeCombatant.id,1);setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,spellstrikeSpent:false}:c));pushLog({actorName:activeCombatant.name,side:'pc',action:'Recharge Spellstrike',detail:'Spellstrike is ready again.'});return;}
     const target = selectedTarget && selectedTarget.side === 'enemy' && !selectedTarget.defeated ? selectedTarget : null;
     const meleeWpn = activeCombatant.weapons.find((w) => !w.isRanged&&weaponReady(activeCombatant,w));
     const rangedWpn = activeCombatant.weapons.find((w) => w.isRanged && w.reload === 0&&weaponReady(activeCombatant,w));
