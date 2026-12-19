@@ -190,7 +190,7 @@ function settleDamage(prev:Combatant[],input:CombatDamageInput,turnOwnerId:strin
       (companionFear(prev,source.id,c)||isCrit&&extra.criticalAttack===true&&brutalBeatingAvailable(source))){
       const fear={name:'Frightened' as const,value:1};
       const emotionImmune=c.immunities?.some(i=>i.trim().toLowerCase()==='emotion');
-      if(!emotionImmune&&!explicitEffectTraitImmunities(c,['mental','fear']).length)grant(fear);
+      if(!emotionImmune&&!explicitEffectTraitImmunities(c,['mental','fear'],'limited').length)grant(fear);
     }
     if(c.id===targetId) for(const p of extra?.persistent ?? []) {
       grant({name:'Persistent Damage',damageFormula:p.formula,damageType:p.type,...(p.persistentMultiplier!==undefined?{persistentMultiplier:p.persistentMultiplier}:{}),...(p.speedPenaltyFt!==undefined&&origin?{conditionSpeedPenaltyFt:p.speedPenaltyFt}:{}),...(p.expiresWithCondition?{expiresWithCondition:p.expiresWithCondition}:{}),...(p.counteractTarget?{counteractTarget:structuredClone(p.counteractTarget)}:{}),...origin});

@@ -12,7 +12,6 @@ import {constructClimbSpeed,ownedConstructClimb} from './constructCompanion';
 import {staticRegenerationAuthorityKey,nativeRegenerationIssue} from './nativeRegenerationAuthority';
 import {jumpCells} from '../combat/jumping';
 import type {Combatant} from '../../../types/pf2e';
-import type {Json,RuleEvent,ReactionChoice} from '../core/contracts';
 import {noEscapeChoices,noEscapeChange,noEscapeCompletionFacts,isNoEscapeChoice} from './noEscape';
 import {scuttleChoices,scuttleChange,isScuttleCompletion,teamworkChoices,teamworkCompletionFacts} from './publishedScuttle';
 import {createMovementWindowHandler,type MovementPoint} from './movementWindows';
@@ -23,37 +22,16 @@ import {movementTraversalProfile,movementTraversalStep} from '../combat/movement
 import {diagonalSteps} from '../combat/gridGeometry';
 import {scamperUnderfoot} from '../../ancestryMovement';
 import {reviewedFlySpeed,movementAllowanceFt,usesFlightForSneak,flightSneakAllowed,horizontalFlightStepFits} from '../combat/reachability';
-import {getTileElevationFt,tileKey,checkCreatureLine,occupiedSquareKeys,canShareFootprint,footprintStepFits,cannotAct,hasCondition} from '../../combatEngine';
+import {getTileElevationFt,tileKey,occupiedSquareKeys,canShareFootprint,footprintStepFits,hasCondition} from '../../combatEngine';
 import {combatActionRestrictions} from './combatConditionProjection';
-import {reactiveStrikeCandidates,reactionStrikeDisrupts} from './legacyReactiveStrike';
-import {markDisruptingReaction} from './manipulateReactionDriver';
-import {strikePilotIssues,STRIKE} from './atomicStrike';
-import {beginStrikePhase,resumeStrikePhase,defensiveCandidates,applyDefensiveReaction} from './strikeWindows';
+import {departureReactionPorts} from './movementDepartureReactions';
 import {resolveMovementEntry} from './movementEntryConsequences';
 import {ladderClimbDc} from './transformedObjectItems';
 import {beforeTerrainBalance,balanceDifficultCells} from './terrainBalance';
 import {blockingMovementEnemies,startSpecialMovement,beforeSpecialMovementStep,finishSpecialMovement,resolveJumpStep} from './specialMovementChecks';
 
 export function createBoardMovementHandler(geometry?:GroundGeometry){
-const candidatesFor=(state:readonly Combatant[],actorId:string,event:RuleEvent)=>{
-  const actor=actorFor(state,actorId);
-  if(!actor||!geometry||cannotAct(actor))return [];
-  const candidates=reactiveStrikeCandidates(actor,actor,state,'departure',(r,p)=>!checkCreatureLine(r,{...actor,...p},geometry.tileMap).blocked,geometry.strike);
-  if(candidates.length&&!geometry.strike)throw Error('Reactive Strike execution not migrated');
-  const rider=state.find(c=>c.id===actor.mountedRiderId&&c.mountedOnId===actor.id&&!c.defeated);
-  return candidates.flatMap(({reactor,weapon,actionId})=>{
-    if(strikePilotIssues(state,reactor.id,actor.id,weapon.id,geometry.strike!,'reaction',0).length)throw Error('Unsupported Reactive Strike');
-    // Other reaction Strike profiles (Stand Still, Disrupt Prey) name the profile in the id.
-    if(actionId!=='reaction:reactive-strike')return [{choice:{id:JSON.stringify([event.id,reactor.id,weapon.id,actor.id,actionId]),eventId:event.id,reactorId:reactor.id,actionId} as ReactionChoice,weapon,targetId:actor.id}];
-    const choice:ReactionChoice={id:JSON.stringify([event.id,reactor.id,weapon.id]),eventId:event.id,reactorId:reactor.id,actionId:'reaction:reactive-strike'};
-    if(!rider)return [{choice,weapon,targetId:actor.id}];
-    const option=(targetId:string)=>({choice:{...choice,id:JSON.stringify([event.id,reactor.id,weapon.id,targetId])},weapon,targetId});
-    const choices=[option(actor.id)];
-    if(!strikePilotIssues(state,reactor.id,rider.id,weapon.id,geometry.strike!,'reaction',0).length&&
-       !checkCreatureLine(reactor,rider,geometry.tileMap).blocked)choices.push(option(rider.id));
-    return choices;
-  });
-};
+const departure=departureReactionPorts(geometry);
 return createMovementWindowHandler<Combatant[]>({
   completionWindow:!!geometry?.strike,
   completionFacts:(state,i,path,events)=>geometry?{...teamworkCompletionFacts(state,i,path,events,geometry),...noEscapeCompletionFacts(state,i,path,geometry)}:{},
@@ -162,31 +140,14 @@ return createMovementWindowHandler<Combatant[]>({
     return {...outcome,changes:[...outcome.changes,{id:invocation.occurrenceId+':extinguish-fire',type:'movement.reconcile-breath',entityId:actor.id,source:invocation.action.definition.source,data:{}}]};
   },
   enter:(state,invocation,from,to,index,_path,random)=>geometry?.movementConsequences&&invocation.action.definition.id!==FLY?resolveMovementEntry(state,invocation,from,to,index,geometry.tileMap,geometry.movementConsequences,random,geometry.strike?.regeneration,geometry.encounter,geometry.strike?.nowSeconds):{status:'continue',changes:[],events:[],trace:[]},
-  candidates:(state,action,event)=>isScuttleCompletion(event)?geometry?[...scuttleChoices(state,event,geometry),...teamworkChoices(state,event,geometry),...noEscapeChoices(state,event,geometry)]:[]:event.type==='movement.leave'?candidatesFor(state,action.context.actorId,event).map(x=>x.choice):
-    geometry?.strike?defensiveCandidates(state,event,geometry.strike):[],
+  ...departure,
+  candidates:(state,action,event)=>isScuttleCompletion(event)?geometry?[...scuttleChoices(state,event,geometry),...teamworkChoices(state,event,geometry),...noEscapeChoices(state,event,geometry)]:[]:departure.candidates(state,action,event),
   beginReaction:(state,action,choice,event,random)=>{
     if(isScuttleCompletion(event)){
       if(!geometry)throw Error('Missing Scuttle geometry');
       return {status:'finished',changes:[isNoEscapeChoice(choice)?noEscapeChange(state,choice,event,geometry):scuttleChange(state,choice,event,geometry)],events:[],trace:[]};
     }
-    if(event.type!=='movement.leave'){
-      if(!geometry?.strike)throw Error('Defensive geometry unavailable');
-      return applyDefensiveReaction(state,choice,event,geometry.strike,random);
-    }
-    const selected=candidatesFor(state,action.context.actorId,event).find(x=>x.choice.id===choice.id);
-    const parent=action.context.instance;
-    if(!selected||!parent||!geometry?.strike)throw Error('Invalid reaction choice');
-    const child={id:choice.id,rootId:parent.rootId,parentId:parent.id,actionId:STRIKE,actorId:choice.reactorId,mode:'reaction' as const};
-    const phase=beginStrikePhase(state,{instance:child,targetId:selected.targetId,weaponId:selected.weapon.id,parentEventId:event.id,movementReaction:event.type==='movement.leave'},geometry.strike,random);
-    return reactionStrikeDisrupts(choice.actionId,'move')?markDisruptingReaction(phase,false,true):phase;
-  },
-  resumeReaction:(state,_action,choice,continuation,outcome,random)=>{
-    if(!geometry?.strike)throw Error('Nested Strike geometry unavailable');
-    const disrupting=reactionStrikeDisrupts(choice.actionId,'move');
-    const saved=disrupting?continuation as unknown as {kind:string;critical:boolean;inner:Json}:undefined;
-    if(saved&&(saved.kind!=='manipulate-strike-v1'||typeof saved.critical!=='boolean'))throw Error('Invalid disrupting reaction continuation');
-    if(outcome.disrupted)return {status:'finished',changes:[],events:[],trace:[],...(saved?.critical?{disruptsTrigger:true}:{})};
-    return saved?markDisruptingReaction(resumeStrikePhase(state,saved.inner,outcome.event,geometry.strike,random),saved.critical,true):resumeStrikePhase(state,continuation,outcome.event,geometry.strike,random);
+    return departure.beginReaction(state,action,choice,event,random);
   },
   mutate:(state,change)=>mutate(state,change,geometry?.strike?.regeneration,geometry?.strike,geometry?.tileMap,geometry?.encounter),
 });

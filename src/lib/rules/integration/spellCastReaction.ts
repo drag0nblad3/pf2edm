@@ -12,7 +12,7 @@ import {dieRollerFromRandom} from '../resolution/checks';
  * Interact and ordinary ranged Strikes). A critical hit disrupts a Manipulate
  * cast; a ranged-attack trigger never disrupts. The caster's disruption flat
  * check (`disruptionStart`) runs after the window settles. */
-export function createCastReactionStart(ground:GroundGeometry,request:ActionRequest,castingSpell:SpellEntry|true,rangedAttack:boolean,
+export function createCastReactionStart(ground:GroundGeometry,request:ActionRequest,castingSpell:Pick<SpellEntry,'id'|'traits'|'isSpellAttack'>|true,rangedAttack:boolean,
  mutate:MutationPort<Combatant[]>,disruptionStart:(state:readonly Combatant[],random:RandomSource)=>EventResolution){
  const driver=createManipulateReactionDriver(ground,mutate,(actor,random)=>reactionSpellRecovery(actor,dieRollerFromRandom(random)));
  const finish=(state:readonly Combatant[],resolution:EventResolution,random:RandomSource):EventResolution=>{

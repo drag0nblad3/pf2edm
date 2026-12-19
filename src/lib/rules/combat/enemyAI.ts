@@ -1,5 +1,6 @@
 import {chooseBattlefieldObjectStrike} from '../integration/battlefieldObjectStrike';
 import {chooseBurrow} from '../integration/burrowMovement';
+import {burrowDepartureIssue} from '../integration/burrowMovementHandler';
 import {containedById,interiorLine} from '../effects/internalContainment';
 import {chooseAuthoredCharge,type ChargeSelection} from '../integration/suddenCharge';
 import {chooseInnateSelfSize} from '../integration/reviewedInnateSizeSpell';
@@ -136,7 +137,7 @@ export function decideEnemyAction(
       combatActionRestrictions(enemy,{id:'enemy-turn',traits:[]}).length) return { type: 'end' };
 
   const burrow=chooseBurrow(enemy,allCombatants,nativeGeometry);
-  if(burrow)return {type:'burrow',destX:burrow.x,destY:burrow.y,burrowSurface:burrow.surface};
+  if(burrow&&!burrowDepartureIssue(allCombatants,enemy.id,nativeGeometry))return {type:'burrow',destX:burrow.x,destY:burrow.y,burrowSurface:burrow.surface};
   if(enemy.burrowDepthFt)return {type:'end'};
   if(containedById(enemy))return enemy.escapeLockedThisTurn?{type:'end'}:{type:'escape'};
   if(canNativeEnemyRetch(enemy,nativeGeometry?.strike,allCombatants))return {type:'retch'};

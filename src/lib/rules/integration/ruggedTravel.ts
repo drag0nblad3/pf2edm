@@ -23,20 +23,20 @@ export function boneArmorTemplate(actor:Combatant):number|undefined{
 }
 type ArmorRecipient={id:string;x:number;y:number;zFt:number;cover:number;footprint:number};
 export type BoneArmorPlan={originId:string;x:number;y:number;zFt:number;delta:number;targets:ArmorRecipient[]};
-function armorAdjacent(a:Combatant,c:Combatant){return c.id!==a.id&&!c.defeated&&c.currentHp>0&&creatureDistanceFt(a,c)<=5;}
+function armorAdjacent(a:Combatant,c:Combatant){return c.id!==a.id&&!c.defeated&&!c.mergedFamiliar&&c.currentHp>0&&creatureDistanceFt(a,c)<=5;}
 function unsupportedRecipient(c:Combatant,state:readonly Combatant[]){return !!(c.mountedOnId||c.mountedRiderId||c.companionKind==='eidolon'||state.some(p=>p.masterCombatantId===c.id&&p.companionKind==='eidolon'));}
 export function planBoneArmor(a:Combatant,state:readonly Combatant[],tiles:Map<string,GridTile>):BoneArmorPlan|undefined{
  const delta=boneArmorTemplate(a);
- if(delta===undefined||footprintWidth(a)!==1||a.zFt!==0||unsupportedRecipient(a,state))return;
+ if(delta===undefined||footprintWidth(a)!==1||a.mergedFamiliar||!Number.isFinite(a.zFt??0)||unsupportedRecipient(a,state))return;
  const near=state.filter(c=>armorAdjacent(a,c)&&!checkCreatureLine(a,c,tiles,5).blocked);
- if(near.some(c=>c.zFt!==a.zFt||unsupportedRecipient(c,state))||!near.some(c=>c.side!=='enemy'))return;
- return {originId:a.id,x:a.x,y:a.y,zFt:a.zFt,delta,targets:near.map(c=>({id:c.id,x:c.x,y:c.y,zFt:c.zFt,cover:getAreaCoverBonus(c,a.x,a.y,tiles),footprint:footprintWidth(c)}))};
+ if(near.some(c=>(c.zFt??0)!==(a.zFt??0)||unsupportedRecipient(c,state))||!near.some(c=>c.side!=='enemy'))return;
+ return {originId:a.id,x:a.x,y:a.y,zFt:a.zFt??0,delta,targets:near.map(c=>({id:c.id,x:c.x,y:c.y,zFt:c.zFt??0,cover:getAreaCoverBonus(c,a.x,a.y,tiles),footprint:footprintWidth(c)}))};
 }
 export function boneArmorPlanCurrent(a:Combatant,state:readonly Combatant[],p:BoneArmorPlan):boolean{
- if(!p||p.originId!==a.id||p.x!==a.x||p.y!==a.y||p.zFt!==a.zFt||p.delta!==boneArmorTemplate(a)||!Array.isArray(p.targets)||p.targets.length===0||new Set(p.targets.map(c=>c.id)).size!==p.targets.length||unsupportedRecipient(a,state))return false;
+ if(!p||a.mergedFamiliar||p.originId!==a.id||p.x!==a.x||p.y!==a.y||p.zFt!==(a.zFt??0)||p.delta!==boneArmorTemplate(a)||!Array.isArray(p.targets)||p.targets.length===0||new Set(p.targets.map(c=>c.id)).size!==p.targets.length||unsupportedRecipient(a,state))return false;
  return p.targets.every(row=>{
   const c=state.find(v=>v.id===row.id);
-  return !!c&&armorAdjacent(a,c)&&c.x===row.x&&c.y===row.y&&c.zFt===row.zFt&&c.zFt===a.zFt&&footprintWidth(c)===row.footprint&&[0,1,2,4].includes(row.cover)&&!unsupportedRecipient(c,state);
+  return !!c&&armorAdjacent(a,c)&&c.x===row.x&&c.y===row.y&&(c.zFt??0)===row.zFt&&(c.zFt??0)===(a.zFt??0)&&footprintWidth(c)===row.footprint&&[0,1,2,4].includes(row.cover)&&!unsupportedRecipient(c,state);
  })&&p.targets.some(row=>state.find(c=>c.id===row.id)?.side!=='enemy');
 }
 

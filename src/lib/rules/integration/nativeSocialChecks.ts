@@ -162,7 +162,7 @@ function settleSocialOutcome(state:readonly Combatant[],plan:SocialPlan,degree:D
    {ownerId:target.id,targetId:actor.id,sourceId:ENJOY_THE_SHOW_SOURCE,option:degree},{kind:'turns',actorId:target.id,boundary:'end',remaining})});
  }
  if(kind==='demoralize'){
-  if(!succeeded||explicitEffectTraitImmunities(target,['mental','emotion','fear']).length)return next;
+  if(!succeeded||explicitEffectTraitImmunities(target,['mental','emotion','fear'],'limited').length)return next;
   const frightened:ConditionInstance={name:'Frightened',value:degree==='criticalSuccess'?2:1};
   if(explicitConditionImmunity(target,frightened))return next;
   const grants=skillActionContributions(actor,{action:'demoralize',skill,physicalMenace:plan.physicalMenace,targetLevel:target.level,degree}).grants.map(k=>({...k,expiresOnId:target.id}));

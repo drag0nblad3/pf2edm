@@ -6,10 +6,12 @@ import {publishedEnemyInnateSizeSpell,publishedInnateSpellFact} from '../../mons
 import {projectEnemyTemplate} from '../../pf2eRules';
 import {validCreatureTemplate,creatureTemplateModifier} from '../core/creatureTemplate';
 import {abilityResourceIssue,spendAbilityResource,type AbilityFrequency} from './abilityResources';
-import {spellCastingIssue,spellDisruptionRequirement} from './spellDisruption';
-import {manipulateThreats} from './manipulateReactionDriver';
+import {spellCastingIssue} from './spellDisruption';
+import {rootManipulateReactionIssue} from './manipulateReactionDriver';
 import {applySizeSpellPlan,planSizeSpell} from '../combat/sizeEffects';
 import {equalJson,isJson} from '../core/predicates';
+import type {PreparedAction} from '../core/actionResolver';
+import type {InnateCastBinding,InnateCastStock} from './rootInnateCastStart';
 
 export const INNATE_SELF_SIZE='spell:innate-self-size';
 export const CREATURE_RESIZE='creature.resize';
@@ -32,7 +34,7 @@ export function ownedInnateSelfSize(actor:Combatant,encounter:CombatEncounterDat
 }
 function plan(state:readonly Combatant[],actorId:string,g:StrikeGeometry|undefined){
  const actor=state.find(c=>c.id===actorId);
- if(!g||!actor||g.turnOwnerId!==actorId||actor.defeated||actor.currentHp<=0||actor.conditions.some(c=>['Confused','Fleeing','Controlled'].includes(c.name))||spellCastingIssue(actor,spell,g.tileMap)||spellDisruptionRequirement(actor,spell)||manipulateThreats(state,actor,{encounter:g.encounter,tileMap:g.tileMap,strike:g}).length)return;
+ if(!g||!actor||g.turnOwnerId!==actorId||actor.defeated||actor.currentHp<=0||actor.conditions.some(c=>['Confused','Fleeing','Controlled'].includes(c.name))||spellCastingIssue(actor,spell,g.tileMap)||rootManipulateReactionIssue(state,actor,{encounter:g.encounter,tileMap:g.tileMap,strike:g}))return;
  const owned=ownedInnateSelfSize(actor,g.encounter);
  const clock={encounterId:g.encounter.id,round:g.round,nowSeconds:g.nowSeconds};
  if(!owned||abilityResourceIssue(actor.abilityResources,actor.id,owned.key,owned.frequency,clock))return;
@@ -41,6 +43,15 @@ function plan(state:readonly Combatant[],actorId:string,g:StrikeGeometry|undefin
  const change=size.changes.get(actor.id)!;
  const data={key:owned.key,encounterId:clock.encounterId,round:clock.round,nowSeconds:clock.nowSeconds??null,x:change.x,y:change.y,zFt:change.zFt,size:change.size};
  return {actor,owned,clock,size,data};
+}
+export function innateSizeStock(actor:Combatant,g:StrikeGeometry):InnateCastStock|undefined{
+ const owned=ownedInnateSelfSize(actor,g.encounter);
+ return owned&&{source,key:owned.key,frequency:owned.frequency};
+}
+export function innateSizeCast(state:readonly Combatant[],action:PreparedAction,g:StrikeGeometry):InnateCastBinding|undefined{
+ const c=action.context,a=state.find(p=>p.id===c.actorId),stock=a&&innateSizeStock(a,g);
+ if(c.actionId!==INNATE_SELF_SIZE||!stock)return;
+ return {spell,stock,ready:(working,prepared)=>!!plan(working,prepared.context.actorId,g)};
 }
 export function chooseInnateSelfSize(actor:Combatant,state:readonly Combatant[],g:StrikeGeometry){
  return actor.actionsRemaining>=2&&!!plan(state,actor.id,g);
