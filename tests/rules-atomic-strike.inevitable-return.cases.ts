@@ -204,8 +204,9 @@ import {RAPID_RESPONSE} from '../src/lib/rules/integration/rapidResponse';
  const pending=dispatchCombatAction(initialCombatantSnapshot([brute,fallen,cleric]),req,0,gg,{next:()=>.95}).snapshot;
  assert.ok(pending.pending,JSON.stringify(pending.receipts.at(-1)));
  const prompt=pendingCombatPrompt(pending)!;
- assert.equal(prompt.choices.length,1);
- assert.equal(prompt.choices[0].actionId,RAPID_RESPONSE);
+ // One choice per legal square, nearest first; the player picks.
+ assert.ok(prompt.choices.length>1&&prompt.choices.every(c=>c.actionId===RAPID_RESPONSE));
+ assert.match(prompt.choices[0].label,/to square/);
  const done=resumeCombatAction(JSON.parse(JSON.stringify(pending)),combatPromptDecision(prompt,prompt.choices[0].id),pending.revision,gg,{next:()=>{throw Error('no reroll');}}).snapshot;
  assert.equal(done.receipts.at(-1)?.status,'completed',JSON.stringify(done.receipts.at(-1)));
  const moved=done.state.find(c=>c.id===cleric.id)!;
@@ -213,6 +214,10 @@ import {RAPID_RESPONSE} from '../src/lib/rules/integration/rapidResponse';
  // 30 of 35 feet (25 + 10): row 7 to row 1, adjacent to the fallen ally (25 ft alone stops at row 2).
  assert.equal(moved.y,1);
  assert.ok(Math.abs(moved.x-2)<=1);
+ // A farther choice is honored too.
+ const far=prompt.choices.at(-1)!,[, ,,fx,fy]=JSON.parse(far.id) as [string,string,string,number,number];
+ const farDone=resumeCombatAction(JSON.parse(JSON.stringify(pending)),combatPromptDecision(prompt,far.id),pending.revision,gg,{next:()=>.5}).snapshot;
+ assert.deepEqual([farDone.state.find(c=>c.id===cleric.id)!.x,farDone.state.find(c=>c.id===cleric.id)!.y],[fx,fy]);
  assert.ok(!moved.conditions.some(c=>c.name==='Movement Speed Bonus'));
  const declined=resumeCombatAction(pending,combatPromptDecision(prompt,null),pending.revision,gg,{next:()=>.5}).snapshot;
  assert.deepEqual([declined.state.find(c=>c.id===cleric.id)!.y,declined.state.find(c=>c.id===cleric.id)!.reactionAvailable],[7,true]);

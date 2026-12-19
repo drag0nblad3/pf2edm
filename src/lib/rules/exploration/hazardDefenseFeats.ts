@@ -13,10 +13,9 @@ export function waryDisarmamentModifiers(actor:Combatant,failedDisableActorId:st
 
 export const premonitionOfAvoidanceSource='feats:KYl1rWFOHe0e6VqJ';
 /** Premonition of Avoidance: the cleric's reaction triggers as they are about
- * to roll a save against a hazard. Spent automatically when it is available
- * unless the recipient declined hazard reactions. */
-export function premonitionOfAvoidance(actor:Combatant,declined?:boolean):NumericModifier|undefined{
- return !declined&&actor.side==='pc'&&actor.reactionAvailable&&actor.currentHp>0&&!actor.defeated&&
+ * to roll a save against a hazard. Only the player decides to use it. */
+export function premonitionOfAvoidance(actor:Combatant):NumericModifier|undefined{
+ return actor.side==='pc'&&actor.reactionAvailable&&actor.currentHp>0&&!actor.defeated&&
   !actor.conditions.some(c=>c.name==='Unconscious'||c.name==='Paralyzed'||c.name==='Stunned')&&ownsLowLevelSource(actor,premonitionOfAvoidanceSource,1,'Class')?
   {source:premonitionOfAvoidanceSource,type:'circumstance',value:2}:undefined;
 }

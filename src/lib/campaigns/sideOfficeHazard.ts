@@ -2,6 +2,7 @@ import {hazardEffectClock,projectHazardDefenses} from './hazardEffectProjection'
 import type {CharacterSheet,Combatant,ExplorationScene} from '../../types/pf2e';
 import type {SavedSessionProgress} from './sessionProgress';
 import type {HazardActorProjector} from './hazardInteraction';
+import type {HazardArea} from '../rules/exploration/hazardSaveEffects';
 import {campaignHazardArea,prepareHazardDisable} from './hazardSearch';
 import {getEffectiveAC} from '../combatEngine';
 import {characterAncestryResistances} from '../ancestryHeritageRules';
@@ -91,7 +92,7 @@ function projectHazardActor(progress:SavedSessionProgress,pc:CharacterSheet,hp:n
  };
  return {actor,held,shield,conditions};
 }
-export const sideOfficeProjection=(choose?:(damage:number,hardness:number)=>boolean):HazardActorProjector=>(progress,hazard,pc)=>{
+export const sideOfficeProjection=(choose?:(damage:number,hardness:number)=>boolean,chooseReaction?:HazardArea['chooseReaction']):HazardActorProjector=>(progress,hazard,pc)=>{
  if(hazard.placementId!==soloHazardPlacement(progress.currentNodeId))return;
  const nowSeconds=hazardEffectClock(pc,progress.restClock);
  const projection=ordinaryHazardActor(progress,pc,nowSeconds);
@@ -113,7 +114,7 @@ export const sideOfficeProjection=(choose?:(damage:number,hardness:number)=>bool
  if(basicSave&&hazard.triggerKind!=='touch-latch'&&(actor.traits?.some(t=>['undead','construct'].includes(t.toLowerCase()))||actor.voidHealing))return;
  const blockReady=!basicSave&&raised&&!!choose&&progress.partyShieldHp?.[pc.id]===shield?.currentHp;
  return {nowSeconds,actor:blockReady?{...actor,reactionAvailable:true}:actor,authority:{targetId:actor.id,turnOwnerId:actor.id,nowSeconds,effectiveAc,circumstanceBonus:defense.circumstanceBonus,ordinarySettlementAuthorized:true,
-  ...(blockReady?{shieldBlock:{raised:true,choose}}:{})},...(basicSave?{basicArea:{recipients:[{actorId:actor.id,coverBonus:0 as const}],triggeringActorId:actor.id,nowSeconds,allRecipientsAndResponsesAuthorized:true as const}}:{})};
+  ...(blockReady?{shieldBlock:{raised:true,choose}}:{})},...(basicSave?{basicArea:{recipients:[{actorId:actor.id,coverBonus:0 as const}],triggeringActorId:actor.id,nowSeconds,allRecipientsAndResponsesAuthorized:true as const,...(chooseReaction?{chooseReaction}:{})}}:{})};
 };
 export const ordinarySideOfficeProjection=sideOfficeProjection();
 export function sideOfficeChoices(scene:ExplorationScene,progress:SavedSessionProgress,party:readonly CharacterSheet[]){

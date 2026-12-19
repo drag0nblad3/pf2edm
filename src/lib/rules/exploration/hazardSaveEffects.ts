@@ -31,10 +31,13 @@ export interface SaveEffectRow{multiplier:0|0.5|1|2;persistent?:{formula:string;
 export interface HazardSaveEffect{
  sourceId:string;spellSourceId?:string;save:SaveKey;dc:number;formula:string;damageType:string;traits:readonly string[];magical:boolean;extraPackets?:readonly {formula:string;type:string}[];rows:Readonly<Record<DegreeOfSuccess,SaveEffectRow>>;
 }
+export type HazardSaveReaction='premonition-of-avoidance';
 export interface HazardArea{
- /** declineReaction: the recipient keeps its reaction (no Premonition of Avoidance). */
- recipients:readonly {actorId:string;coverBonus:0|2|4;declineReaction?:boolean}[];
+ recipients:readonly {actorId:string;coverBonus:0|2|4}[];
  allRecipientsAndResponsesAuthorized:true;
+ /** Asks the recipient's player, just before their save, whether to spend a
+  * hazard-save reaction. Absent: the reaction is never used. */
+ chooseReaction?:(actorId:string,reaction:HazardSaveReaction)=>boolean;
  /** Authoritative game clock for elapsed grants and active save defenses. */
  nowSeconds?:number;
 }
@@ -75,7 +78,8 @@ export function resolveHazardSaveEffect(review:HazardSaveEffect,state:readonly C
   // hazard response. Ordinary entry and later routine effects omit the ID.
   modifiers.push(...waryDisarmamentModifiers(target,failedDisableActorId));
   // Premonition of Avoidance spends the reaction before the die is rolled.
-  const premonition=premonitionOfAvoidance(target,row.declineReaction);
+  const offered=premonitionOfAvoidance(target);
+  const premonition=offered&&area.chooseReaction?.(target.id,'premonition-of-avoidance')===true?offered:undefined;
   if(premonition){modifiers.push(premonition);target.reactionAvailable=false;}
   const check=resolveRolledEffectSave(target,d.save,checkedDie(roll,20),d.dc,[...new Set([...d.traits,...(originTraits?.includes('trap')?['trap']:[])])],modifiers,originTraits,{damaging,magical:d.magical,movement,effectClock:{nowSeconds:area.nowSeconds}});
   const rule=d.rows[check.degree],packets=avoidsSaveDamage(target,d.save,check.degree)?[]:rolled.map(p=>({...p,amount:scaleDamage(p.amount,rule.multiplier)})).filter(p=>p.amount>0);

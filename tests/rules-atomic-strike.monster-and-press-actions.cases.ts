@@ -268,13 +268,13 @@ import {hero as brakeHero,enemy as brakeEnemy,encounter as brakeEncounter,tileMa
 {
  const fighter:Combatant={...brakeHero,id:'brake-fighter',className:'Fighter',level:2,x:3,y:3,feats:[{...classifyImportedFeat('Blade Brake','Class',2),slot:'Level 2 Class'}]};
  const pusher:Combatant={...brakeEnemy,id:'brake-pusher',x:2,y:3};
- const push=(feet:number,f:Combatant=fighter,origin:Combatant=pusher)=>settleRadialForcedMovement([origin,f],origin.id,f.id,{direction:'away',feet},brakeEncounter,brakeTiles);
+ const push=(feet:number,f:Combatant=fighter,origin:Combatant=pusher,bladeBrake=true)=>settleRadialForcedMovement([origin,f],origin.id,f.id,{direction:'away',feet},brakeEncounter,brakeTiles,{bladeBrake});
  const short=push(10),after=(r:ReturnType<typeof push>)=>r.state.find(c=>c.id===fighter.id)!;
  assert.deepEqual([short.status,short.distanceFt,after(short).x,after(short).reactionAvailable],['blocked',0,3,false]);
  const long=push(20);
  assert.deepEqual([long.status,long.distanceFt,after(long).x,after(long).reactionAvailable],['moved',5,4,false]);
- // No feat, no reaction, no melee weapon, an ally's push, or a Reactive Strike threat: full movement.
- for(const r of [push(10,{...fighter,feats:[]}),push(10,{...fighter,reactionAvailable:false}),push(10,{...fighter,weapons:fighter.weapons.map(w=>({...w,isRanged:true}))}),push(10,fighter,{...brakeHero,id:'brake-ally',x:2,y:3}),push(10,fighter,{...pusher,hasReactiveStrike:true} as Combatant)])
+ // Not chosen, no feat, no reaction, no melee weapon, an ally's push, or a Reactive Strike threat: full movement.
+ for(const r of [push(10,fighter,pusher,false),push(10,{...fighter,feats:[]}),push(10,{...fighter,reactionAvailable:false}),push(10,{...fighter,weapons:fighter.weapons.map(w=>({...w,isRanged:true}))}),push(10,fighter,{...brakeHero,id:'brake-ally',x:2,y:3}),push(10,fighter,{...pusher,hasReactiveStrike:true} as Combatant)])
   assert.deepEqual([r.status,r.distanceFt],['moved',10]);
 }
-console.log('Blade Brake: forced movement anchored (20+ ft to 5 ft, less to none), reaction debit, requirements passed.');
+console.log('Blade Brake: chosen forced-movement anchor (20+ ft to 5 ft, less to none), reaction debit, requirements passed.');

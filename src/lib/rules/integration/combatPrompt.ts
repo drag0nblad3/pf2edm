@@ -34,6 +34,7 @@ const labels:Record<string,string>={
  'spells:GQopUYTuhmtb7WMG':'Perfect Strike — spend 1 Focus Point and reaction to reroll',
  'reaction:stalwart-song':'Stalwart Song',
  'reaction:youre-next':"You're Next — Demoralize",
+ 'reaction:blade-brake':'Blade Brake — anchor your weapon (20+ ft becomes 5 ft, less becomes none)',
  'reaction:rapid-response':'Rapid Response — Stride toward your ally (+10 ft)',
  'reaction:emotional-push':'Emotional Push — target is off-guard to your next attack',
  'reaction:divine-grace':'Divine Grace (+2 circumstance to the save)',
@@ -55,6 +56,8 @@ function reactionLabel(choice:{id:string;actionId:string;reactorId:string},state
  if(choice.actionId==='reaction:rapid-response'){
   try{const [, ,,x,y]=JSON.parse(choice.id) as unknown[];if(typeof x==='number'&&typeof y==='number')return base+' to square '+(x+1)+', '+(y+1);}catch{}
  }
+ const rapid=/^reaction:rapid-response:(\d+),(\d+)$/.exec(choice.actionId);
+ if(rapid)return labels['reaction:rapid-response']+' to square '+(Number(rapid[1])+1)+', '+(Number(rapid[2])+1);
  if(choice.actionId==='reaction:exploit-blunder'){
   try{const [, ,,x,y]=JSON.parse(choice.id) as unknown[];if(typeof x==='number'&&typeof y==='number')return base+' to square '+(x+1)+', '+(y+1);}catch{}
  }

@@ -1,7 +1,7 @@
 import type {Combatant,SceneHazardPlacement} from '../../../types/pf2e';
 import {readHazardCheckEvidence} from './hazardChecks';
 import {isReviewedAmountFormula} from '../integration/reviewedPrimitiveValues';
-import {resolveHazardSaveEffect} from './hazardSaveEffects';
+import {resolveHazardSaveEffect,type HazardArea} from './hazardSaveEffects';
 import {compilePublishedSimpleHazard} from '../integration/publishedSimpleHazardCompilation';
 import {dieRollerFromRandom,type DieRoller} from '../resolution/checks';
 import type {ActionRequest,RandomSource,RuleEvent,RuleSource,StateChange} from '../core/contracts';
@@ -54,7 +54,8 @@ export function bindBasicSaveHazard(placement:SceneHazardPlacement,record:unknow
 export interface BasicHazardAreaAuthority{
  /** Actual spatial owner supplies all recipients and cover and resolves
   * applicable response windows. Never a freely chosen target list. */
- recipients:readonly {actorId:string;coverBonus:0|2|4;declineReaction?:boolean}[];
+ recipients:readonly {actorId:string;coverBonus:0|2|4}[];
+ chooseReaction?:HazardArea['chooseReaction'];
  triggeringActorId:string;allRecipientsAndResponsesAuthorized:true;
  nowSeconds?:number;
 }
