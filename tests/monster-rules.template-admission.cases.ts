@@ -380,7 +380,7 @@ for(const template of ['none','weak','elite'] as const){
  const actor=initializeCombatants([],enc,[]).find(c=>c.sourceEnemyId==='command-bosun')!;
  const ability=actor.abilities!.find(a=>a.name==="Bosun's Command")!;
  assert.ok(ability);
- assert.deepEqual(abilityGreenlightIssues(actor,ability,enc),['Audibility across obstruction remains unsupported']);
+ assert.deepEqual(abilityGreenlightIssues(actor,ability,enc),[]);
 }
 
 import {ownsSedacthyExploitWeakness} from '../src/lib/rules/integration/sedacthy';

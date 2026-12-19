@@ -233,8 +233,8 @@ import {bosunCommandIssue,chooseBosunCommand} from '../src/lib/rules/integration
  assert.deepEqual(actor.languages,['thalassic']);
  assert.deepEqual(bosun.languages,['common']);
  const clock={encounterId:enc.id,round:1};
- assert.match(bosunCommandIssue(bosun,actor,'attack',clock,new Map())??'',/language-sharing/);
- assert.equal(chooseBosunCommand(bosun,[bosun,actor],clock,new Map()),undefined);
+ assert.match(bosunCommandIssue(bosun,actor,'attack',clock,new Map(),enc)??'',/language-sharing/);
+ assert.equal(chooseBosunCommand(bosun,[bosun,actor],clock,new Map(),enc),undefined);
  assert.deepEqual(abilityGreenlightIssues(bosun,bosun.abilities!.find(a=>a.name==="Bosun's Command")!,enc),[]);
  const pike=publishedPhysicalThrowBinding(bosun);
  assert.ok(pike?.meleeId);
