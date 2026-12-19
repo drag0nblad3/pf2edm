@@ -629,7 +629,7 @@ export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,enc
    const r=dispatchCombatAction(initialCombatantSnapshot([a,t]),burrowRequest('underground-healing-probe',a.id,2,2,false),0,g,maxRandom);
    if(r.route.route!=='resolver'||r.route.result.status!=='completed'||r.snapshot.state[0].actionsRemaining!==0||r.snapshot.state[0].burrowDepthFt!==5)return ['Native burrow did not settle'];
    const grant=projectConditionRecurringHealing(r.snapshot.state,[a.id],'before-duration','fast-healing');
-   return grant.some(g=>g.amount===undergroundFastHealing(a))?['Native shallow soil burrow, underground-only healing and surfacing supported; other substrates, movement reaction transitions and subterranean interactions remain partial']:['Underground healing grant unavailable'];
+   return grant.some(g=>g.amount===undergroundFastHealing(a))?['Native shallow soil burrow, surface departure reactions, underground-only healing and surfacing supported; other substrates and subterranean interactions remain partial']:['Underground healing grant unavailable'];
   }catch(e){return ['Underground healing probe: '+String(e)];}
  }
  if(ability.name==='Swallow Whole'&&publishedSwallowWhole(actor)){

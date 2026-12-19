@@ -5,8 +5,8 @@ import type { MutationPort } from '../core/transactions';
 import { applyChanges } from '../core/transactions';
 import { createReactionDriver } from '../resolution/reactions.mjs';
 
-export interface MovementPoint { x:number; y:number; zFt:number }
-export interface MovementPath { points:readonly MovementPoint[]; cost:number; suppressReactions:boolean; kind?:'jump' }
+export interface MovementPoint { x:number; y:number; zFt:number; layer?:'underground' }
+export interface MovementPath { points:readonly MovementPoint[]; cost:number; suppressReactions:boolean; kind?:'jump'|'layered' }
 export interface MovementProgress {spentFt:number;ruggedUsed:boolean;budgetFt?:number;tumbleTerrainWaived?:boolean;balanceDegree?:'success'|'criticalSuccess'}
 type ReactionResult={status:'finished';disruptsTrigger?:boolean;changes?:readonly StateChange[];events?:readonly RuleEvent[];trace?:readonly RuleTrace[]}
  |{status:'window';event:RuleEvent;moveInstanceId?:string;continuation:Json;changes?:readonly StateChange[];events?:readonly RuleEvent[];trace?:readonly RuleTrace[]};
@@ -33,10 +33,10 @@ export interface MovementWindowPorts<S>{
   resumeReaction(state:Readonly<S>,action:PreparedAction,choice:ReactionChoice,continuation:Json,outcome:{event:RuleEvent;disrupted:boolean},random:RandomSource):ReactionResult;
   mutate:MutationPort<S>;
 }
-const same=(a:MovementPoint|undefined,b:MovementPoint)=>!!a&&a.x===b.x&&a.y===b.y&&a.zFt===b.zFt;
-const validPoint=(p:MovementPoint)=>Number.isSafeInteger(p.x)&&Number.isSafeInteger(p.y)&&Number.isFinite(p.zFt);
+const same=(a:MovementPoint|undefined,b:MovementPoint)=>!!a&&a.x===b.x&&a.y===b.y&&a.zFt===b.zFt&&a.layer===b.layer;
+const validPoint=(p:MovementPoint)=>Number.isSafeInteger(p.x)&&Number.isSafeInteger(p.y)&&Number.isFinite(p.zFt)&&(p.layer===undefined||p.layer==='underground');
 function validPath(path:MovementPath|null):path is MovementPath{
- return !!path&&Array.isArray(path.points)&&path.points.length>=2&&path.points.length<=1024&&Number.isFinite(path.cost)&&path.cost>0&&typeof path.suppressReactions==='boolean'&&path.points.every(validPoint)&&(path.kind==='jump'?path.points.length===2&&Math.max(Math.abs(path.points[1].x-path.points[0].x),Math.abs(path.points[1].y-path.points[0].y))>0:path.kind===undefined&&path.points.slice(1).every((p,i)=>Math.max(Math.abs(p.x-path.points[i].x),Math.abs(p.y-path.points[i].y))===1));
+ return !!path&&Array.isArray(path.points)&&path.points.length>=2&&path.points.length<=1024&&Number.isFinite(path.cost)&&path.cost>0&&typeof path.suppressReactions==='boolean'&&path.points.every(validPoint)&&(path.kind==='jump'?path.points.length===2&&path.points.every(p=>p.layer===undefined)&&Math.max(Math.abs(path.points[1].x-path.points[0].x),Math.abs(path.points[1].y-path.points[0].y))>0:path.kind==='layered'?path.points.length===2&&path.points.some(p=>p.layer==='underground')&&path.points[0].zFt===path.points[1].zFt&&path.suppressReactions===(path.points[0].layer==='underground')&&!same(path.points[0],path.points[1]):path.kind===undefined&&path.points.every(p=>p.layer===undefined)&&path.points.slice(1).every((p,i)=>Math.max(Math.abs(p.x-path.points[i].x),Math.abs(p.y-path.points[i].y))===1));
 }
 type Saved={kind:'movement-windows-v1';occurrenceId:string;index:number;path:MovementPath;reaction:Json;progress?:MovementProgress;authorityKey?:string;phase?:'completion'};
 function readSaved(value:Json,invocation:EffectInvocation):Saved{
@@ -90,7 +90,7 @@ export function createMovementWindowHandler<S>(ports:MovementWindowPorts<S>):Eff
    if(!response&&start===1){const r=ports.start?.(working,invocation,random);if(r){append(r);if(r.status==='disrupted')return finish('disrupted');}}
    const event=(index:number,type:'movement.leave'|'movement.enter',point:MovementPoint):RuleEvent=>({
      id:occurrenceId+':'+index+':'+type,type,transactionId:instance.rootId,actorId:instance.actorId,actionId:instance.actionId,
-     targetIds:[],instance,data:{square:point.x+','+point.y,x:point.x,y:point.y,zFt:point.zFt},
+     targetIds:[],instance,data:{square:point.x+','+point.y,x:point.x,y:point.y,zFt:point.zFt,...(point.layer?{layer:point.layer}:{})},
    });
    for(let index=start;index<path.points.length;index++){
      const from=path.points[index-1];let to=path.points[index];
