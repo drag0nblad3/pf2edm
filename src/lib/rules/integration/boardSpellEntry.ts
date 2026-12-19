@@ -1,4 +1,6 @@
 import {FORCE_FLING,isForceFling,forceFlingChoices} from './magusForceFling';
+import {settleDevastatingSpellstrikeSplash} from './magusFollowups';
+import {dieRollerFromRandom} from '../resolution/checks';
 import {THUNDEROUS_STRIKE,isThunderousStrike,thunderousStrikeChoices} from './magusThunderousStrike';
 import {isSpinningStaff,spinningStaffChoices,spinningStaffRequest} from './magusSpinningStaff';
 import {isInnerUpheaval,innerUpheavalChoiceRequest} from './monkInnerUpheaval';
@@ -179,7 +181,11 @@ export function initiateBoardSpellCast({ activeCombatant, selectedTarget, strike
       if(option.ranks.length&&!option.ranks.some(r=>r.rank===rankUsed&&r.free>0))return;
       const immune=spellEffectImmunity(target,spell).length>0;
       if(!executeStrike(activeCombatant,target,weapon,{actionCost:2,mapIncrement:2,...(weapon.isRanged?volatileSparkSpellstrike(activeCombatant,target,weapon,tileMap)?{firearmSpellstrike:true}:{rangedSpellstrike:true}:{}),extraSpellDamage:immune?undefined:{formula:!weapon.isRanged&&spell.name.toLowerCase()==='ignition'?spell.damageFormula!.replace(/d4/g,'d6'):spell.damageFormula!,type:spell.damageType??'force',persistent:spell.persistentDamage?{...spell.persistentDamage,formula:!weapon.isRanged&&spell.name.toLowerCase()==='ignition'?spell.persistentDamage.formula.replace(/d4/g,'d6'):spell.persistentDamage.formula}:undefined},labelOverride:'Spellstrike ('+spell.name+')'}))return;
-      setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,...(plan?.ok?plan.resources:{}),spellstrikeSpent:true}:c));
+      setCombatants(prev=>{
+        const updated=prev.map(c=>c.id===activeCombatant.id?{...c,...(plan?.ok?plan.resources:{}),spellstrikeSpent:true}:c);
+        if(!immune&&spell.damageFormula)return settleDevastatingSpellstrikeSplash(updated,activeCombatant.id,target.id,spell.damageType??'force',dieRollerFromRandom({next:Math.random}));
+        return updated;
+      });
       if(immune)pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:target.name+' is immune to the spell component; weapon Strike resolves normally.'});
       setSpellstrikeTarget(null);return;
     }
