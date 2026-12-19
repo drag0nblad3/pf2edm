@@ -3939,5 +3939,17 @@
     "integrationEvidence": [
       "src/lib/rules/integration/basicCombatPayment.ts: free actions admitted without a debit"
     ]
+  },
+  {
+    "id": "activity.step-then-ranged-strike",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/partingShot.ts",
+      "symbol": "createPartingShotHandler"
+    },
+    "testCandidate": "tests/rules-atomic-strike.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/basicCombatResolver.ts: Parting Shot Step + off-guard ranged Strike"
+    ]
   }
 ]

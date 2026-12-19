@@ -52,6 +52,7 @@ import {scoutsChargeDefinition} from './scoutsCharge';
 import {underhandedAssaultDefinition} from './underhandedAssault';
 import { suddenChargeDefinition, beastChargeDefinition, authoredChargeDefinition, defensiveAdvanceDefinition } from './suddenCharge';
 import { runningReloadDefinition } from './runningReload';
+import { partingShotDefinition } from './partingShot';
 import { quickDrawDefinition,quickShotDefinition,brandishingDrawDefinition } from './quickDraw';
 import { desperatePrayerDefinition } from './desperatePrayer';
 import { evenTheOddsDefinition } from './evenTheOdds';
@@ -288,6 +289,7 @@ for(const definition of thrallActionDefinitions)registry.registerAction(definiti
 for(const definition of exemplarSparkDefinitions)registry.registerAction(definition);
 for(const definition of commanderTacticDefinitions)registry.registerAction(definition);
 registry.registerAction(runningReloadDefinition);
+registry.registerAction(partingShotDefinition);
 registry.registerAction(suddenChargeDefinition);
 registry.registerAction(authoredChargeDefinition);
 registry.registerAction(defensiveAdvanceDefinition);
