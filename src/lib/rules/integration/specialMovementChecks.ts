@@ -1,3 +1,4 @@
+import {terrainStalkerSneak} from '../combat/terrainStalker';
 import {preservesActivityHidden} from './astralBlink';
 import {encounterHideShelter} from './combatHide';
 import type {CompiledEffectClockContext} from '../effects/compiledEffects';
@@ -120,6 +121,7 @@ export function finishSpecialMovement(state:readonly Combatant[],i:EffectInvocat
  const underhanded=i.action.context.facts['movement.underhanded'];
  const unseen=foes.filter(c=>detectionFor(actor.conditions,c.id)!=='observed'||c.id===underhanded);
  if(!unseen.length)return result();
+ if(terrainStalkerSneak(actor,foes,state,path,geometry.encounter,geometry.tileMap))return result([], [checkEvent(i,'sneak:terrain-stalker',{kind:'movement-secret',label:'Terrain Stalker',automatic:true})]);
  const assured=i.action.context.facts['movement.assured']===true;
  const fixed=assured?resolveSkillAssurance(actor,'stealth',10)?.total:undefined;
  if(assured&&fixed===undefined)return result([],[],true);

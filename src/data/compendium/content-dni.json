@@ -2410,6 +2410,118 @@
       "note": "Muffling the report of the first shot has no current firearm-noise propagation or precombat alert consequence in the placed fight. Preserve all firearms, their reload and attack rules, and player equipment."
     },
     {
+      "id": "feats:yUuU9xyotrpwpTyC",
+      "name": "Read Lips",
+      "status": "DNI",
+      "reason": "narrative-communication",
+      "note": "No independent NPC lip-reading or silent dialogue simulation in current authored campaigns."
+    },
+    {
+      "id": "feats:aAoFc10cOpxGypOY",
+      "name": "Sign Language",
+      "status": "DNI",
+      "reason": "narrative-communication",
+      "note": "No modeled signed conversations or separate hand-sign language interaction."
+    },
+    {
+      "id": "feats:Wsrw68pklQyaScMX",
+      "name": "Phonetic Training",
+      "status": "DNI",
+      "reason": "narrative-communication",
+      "note": "Requires free-form speech, phonetic transcription and reproduction of arbitrary utterances."
+    },
+    {
+      "id": "feats:sLEawQueTV1wGn0B",
+      "name": "Sow Rumor",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Requires an ongoing rumor network, propagation and conflicting rumors outside authored checks."
+    },
+    {
+      "id": "feats:6vnbC90UQ3I57RrQ",
+      "name": "Lasting Coercion",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Current authored coercion resolves a specific challenge rather than persistent week-long NPC compliance."
+    },
+    {
+      "id": "feats:jzflcD1XnBp2bSZI",
+      "name": "Distracting Flattery",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "No ongoing NPC attitude deterioration from arbitrary party conversation or social blunders."
+    },
+    {
+      "id": "feats:rAbfuZ1mc3lUYH41",
+      "name": "Minion Guise",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Depends on vigilante social identities, disguise exposure and free-form social appearances for minions."
+    },
+    {
+      "id": "feats:uF0ATN2Zw1Q67ew2",
+      "name": "Discreet Inquiry",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Requires NPCs independently investigating the subject of a character’s previous inquiries."
+    },
+    {
+      "id": "feats:gArdEleFCvUHtdGk",
+      "name": "Express Rider",
+      "status": "DNI",
+      "reason": "off-map-travel",
+      "note": "No daily overland mounted travel speed simulation in the current campaigns; does not affect encounter movement."
+    },
+    {
+      "id": "feats:B6HbYsLBWb1RR6Fx",
+      "name": "Charming Liar",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Requires meaningful freely chosen lies and persistent per-conversation NPC attitude changes."
+    },
+    {
+      "id": "feats:Dvz54d6aPhjsmUux",
+      "name": "Lie to Me",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Requires NPC-originated Lie checks during dynamic back-and-forth dialogue, not current authored player checks."
+    },
+    {
+      "id": "feats:K3Au5071pfvNwGob",
+      "name": "Hidden Magic",
+      "status": "DNI",
+      "reason": "no-modeled-effect",
+      "note": "Campaign enemies do not investigate the party equipment’s auras with Detect Magic or Read Aura."
+    },
+    {
+      "id": "feats:KpFetnUqTiweypZk",
+      "name": "Group Impression",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Authored Make an Impression challenges have a single resolved target, not simultaneous NPC attitude tracks."
+    },
+    {
+      "id": "feats:gUqvezs2zzoTXFAI",
+      "name": "Group Coercion",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Authored Coerce challenges have one resolved target, not groups with individual compliance and attitudes."
+    },
+    {
+      "id": "feats:Lc4dJZivRwU3QEmT",
+      "name": "Armor Assist",
+      "status": "DNI",
+      "reason": "no-modeled-effect",
+      "note": "Current campaign inventory changes have no armor-donning time or party-assisted donning action to halve."
+    },
+    {
+      "id": "feats:N7IsnLDFt73r7x56",
+      "name": "Shadow Mark",
+      "status": "DNI",
+      "reason": "off-map-sensing",
+      "note": "No actor-specific tailing activity that persists into a subsequent encounter; ordinary Avoid Notice remains modeled."
+    },
+    {
       "id": "pathfinder-monster-core-2:zfy0YOxEAMaeHAWI#4cx1d9efogHuWe26",
       "root": "pathfinder-monster-core-2:zfy0YOxEAMaeHAWI",
       "ability": "Wreck",

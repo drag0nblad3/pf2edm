@@ -200,7 +200,15 @@
   },
   {
     "id": "action.reaction-window",
-    "stage": "defined"
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/nativeDamageWindows.ts",
+      "symbol": "createDamageWindows"
+    },
+    "testCandidate": "tests/monster-rules.innate-save-spells.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/nativeSaveResponses.ts: source-owned spell recognition joins existing mutually exclusive pre-save reaction window and typed save modifier"
+    ]
   },
   {
     "id": "action.ready",
@@ -864,7 +872,8 @@
     "testCandidate": "tests/monster-rules.test.ts",
     "integrationEvidence": [
       "src/lib/rules/combat/reachability.ts: shared Sneak distance uses acquired permanent fly-only movement Speed",
-      "src/lib/rules/integration/boardMovementHandler.ts: live traversal and finishSpecialMovement preserve observer detection"
+      "src/lib/rules/integration/boardMovementHandler.ts: live traversal and finishSpecialMovement preserve observer detection",
+      "src/lib/rules/combat/terrainStalker.ts: explicit terrain and limited movement bypass the secret check without waiving movement cost"
     ]
   },
   {

@@ -90,7 +90,7 @@ export function buildCairnlandsWatchroadFlipMatTiles(): GridTile[] {
       add({ x, y, terrain: 'wall', blocksLight: true, label: 'Crumbled Cairnlands Wall' });
     }
     if (y >= 7 && y <= 12) {
-      add({ x: 3, y, terrain: 'difficult', elevationFt: 0, label: 'Fallen Masonry Rubble' });
+      add({ x: 3, y, terrain: 'difficult', elevationFt: 0, movementTerrainCause: 'rubble', label: 'Fallen Masonry Rubble' });
     }
   }
   for (let y = 20; y <= 30; y++) {
@@ -98,7 +98,7 @@ export function buildCairnlandsWatchroadFlipMatTiles(): GridTile[] {
       add({ x, y, terrain: 'wall', blocksLight: true, label: 'Crumbled Cairnlands Wall' });
     }
     if (y >= 21 && y <= 26) {
-      add({ x: 3, y, terrain: 'difficult', elevationFt: 0, label: 'Fallen Masonry Rubble' });
+      add({ x: 3, y, terrain: 'difficult', elevationFt: 0, movementTerrainCause: 'rubble', label: 'Fallen Masonry Rubble' });
     }
   }
 

@@ -1,3 +1,4 @@
+import {reconcileArcaneSense,classAdvancementPools} from '../rules/spellcasting/arcaneSense';
 import {cannyRankDelta,type CannyStatistic} from '../generalProficiencyFeats';
 import {sourceClassRankFloor} from '../sourceClassProgression';
 import {archetypeNaturalWeaponId} from '../archetypeNaturalWeapons';
@@ -88,7 +89,7 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
     draft={...draft,oracleAccessChoice};
   }
   const explicitRepertoire=draft?repertoireRequirements(pc,toLevel,draft.oracleAccessChoice):undefined;
-  if(draft&&pc.spellcasters.length&&!explicitPrepared&&!explicitBook&&!explicitRepertoire&&!animistIds)return blocked('Explicit spell advancement choices or resource provenance are unresolved');
+  if(draft&&classAdvancementPools(pc).length&&!explicitPrepared&&!explicitBook&&!explicitRepertoire&&!animistIds)return blocked('Explicit spell advancement choices or resource provenance are unresolved');
   if(draft?.preparedBookChoices&&!explicitBook)return blocked('No supported prepared book choices for this level');
   if(draft?.oracleAccessChoice&&(pc.className!=='Oracle'||toLevel!==11||!explicitRepertoire))return blocked('Invalid Divine Access choice');
   if(draft?.repertoireChoices&&!explicitRepertoire)return blocked('No supported repertoire choices for this level');
@@ -275,9 +276,10 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
   if(animistIds&&!animist)return blocked('Unresolved Animist spell pools');
   const {updatedSpellcasters,nativeSorcererPool,highestUnlockedRank}=advanceCharacterSpellcasting(pc,toLevel,profile,iconicPlan,baseAttrs,attrDeltas,spellProfBump,highlights,!!(explicitPrepared||explicitBook||explicitRepertoire),explicitRepertoire?.capacity??explicitBook?.capacity);
   if(explicitPrepared){
-    const settled=settleFullListPreparedAdvance(explicitPrepared,updatedSpellcasters[0],toLevel);
+    const index=pc.spellcasters.indexOf(explicitPrepared);
+    const settled=settleFullListPreparedAdvance(explicitPrepared,updatedSpellcasters[index],toLevel);
     if(!settled)return blocked('Prepared spell capacity or restricted resources could not be reconciled');
-    updatedSpellcasters[0]=settled;
+    updatedSpellcasters[index]=settled;
     highlights.push('New ordinary spell slots remain empty until preparation');
   }
 
@@ -287,9 +289,10 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
       if(!choices)return blocked('No complete validated book choices');
       draft={...draft,preparedBookChoices:choices};
     }
-    const settled=settlePreparedBook(explicitBook,updatedSpellcasters[0],toLevel,draft.preparedBookChoices);
+    const index=pc.spellcasters.indexOf(explicitBook.pool);
+    const settled=settlePreparedBook(explicitBook,updatedSpellcasters[index],toLevel,draft.preparedBookChoices);
     if(!settled.ok)return blocked(settled.reason);
-    updatedSpellcasters[0]=settled.pool;
+    updatedSpellcasters[index]=settled.pool;
     highlights.push(...settled.highlights);
   }
   if(explicitRepertoire&&draft){
@@ -298,9 +301,10 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
       if(!choices)return blocked('No complete validated repertoire choices');
       draft={...draft,repertoireChoices:choices};
     }
-    const settled=settleRepertoire(explicitRepertoire,updatedSpellcasters[0],toLevel,draft.repertoireChoices);
+    const index=pc.spellcasters.indexOf(classAdvancementPools(pc)[0]);
+    const settled=settleRepertoire(explicitRepertoire,updatedSpellcasters[index],toLevel,draft.repertoireChoices);
     if(!settled.ok)return blocked(settled.reason);
-    updatedSpellcasters[0]=settled.pool;
+    updatedSpellcasters[index]=settled.pool;
     highlights.push(...settled.highlights);
   }
 
@@ -380,7 +384,7 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
     planned.character={...planned.character,companions:planned.character.companions.map(c=>ownedPrototype(planned.character,c)&&(projectedConstructStage(c)!==stage||c.constructBreakthrough!==breakthrough||!!c.constructRevolutionary!==revolutionary||c.constructRevolution!==revolution)?rescaleCompanionToLevel(c,toLevel,planned.character.maxHp,newAc,false,stage,breakthrough,revolutionary,revolution):c)};
   }
   highlights.push(...planned.highlights);
-  const projected = applyFamiliarAbilities(applyClassSpellRules(reconcileClassFeatFocusGrants(reconcileClassFamiliarGrant(reconcileClassFeatSkillGrants(reconcileAnimistFeatRepertoire(planned.character))))));
+  const projected = reconcileArcaneSense(applyFamiliarAbilities(applyClassSpellRules(reconcileClassFeatFocusGrants(reconcileClassFamiliarGrant(reconcileClassFeatSkillGrants(reconcileAnimistFeatRepertoire(planned.character)))))));
   // Reconcile newly acquired pools only after all mandatory grants settle.
   // Existing current balances are preserved; this is not daily preparation.
   if(projected.daily?.ownedPools||dailyOwnedResourceDefinitions(projected).length)

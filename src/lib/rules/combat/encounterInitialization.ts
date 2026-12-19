@@ -1,3 +1,4 @@
+import {pilgrimTokenInitiativePriority} from '../exploration/pilgrimToken';
 import {applyAfterYou} from '../integration/swashbucklerReactions';
 import {chosenInitiativeCircumstance,applySwaggeringPanache} from '../integration/initiativeFreeActions';
 import {championArmorSpecializationResistances} from '../progression/armorSpecialization';
@@ -545,7 +546,7 @@ export function initializeEncounterWithExploration(
 
   combatants=applyAfterYou(combatants,mobileParty.filter(pc=>afterYouIds.includes(pc.id)).map(pc=>'comb-pc-'+pc.id),explorationLogs);
   combatants=settleOpeningDemoralize(combatants,tileMap,d20,explorationLogs);
-  combatants=settleClassInitiative(finalizeEncounterInitiative(deployCavalry(combatants,encounter,tileMap)),{encounter,tileMap},explorationLogs).map(c=>c.firstTurnStarted&&!c.masterCombatantId?grantGrindylowTurnReaction(c,encounter.id):c);
+  combatants=settleClassInitiative(finalizeEncounterInitiative(deployCavalry(combatants,encounter,tileMap),new Set(party.filter(pilgrimTokenInitiativePriority).map(pc=>pc.id))),{encounter,tileMap},explorationLogs).map(c=>c.firstTurnStarted&&!c.masterCombatantId?grantGrindylowTurnReaction(c,encounter.id):c);
   combatants=applySwaggeringPanache(combatants,mobileParty,initiativeActions,explorationLogs);
   return { combatants:projectEncounterAquaticPhysiology(refreshEidolonWeaponLinks(mountedDeployment(combatants,party,encounter,tileMap)),party,tileMap), explorationLogs, extraLightSources, initiativeObservations, initiativeSettlements };
 }

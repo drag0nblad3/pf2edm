@@ -84,6 +84,7 @@ export interface SavedSessionProgress {
   /** patient id → medic ids whose Battle Medicine they're immune to until the next daily preparations. */
   battleMedicineImmunity?: Record<string, string[]>;
   /** Current shield HP per PC (shields stay damaged until Repaired). */
+  partyShieldPatches?: Record<string, boolean>;
   partyShieldHp?: Record<string, number>;
   /** GM's per-creature Weak/Elite choices, by combat node and enemy id. */
   creatureTemplatesByNode?: Record<string, Record<string, 'none' | 'weak' | 'elite'>>;

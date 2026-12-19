@@ -41,7 +41,7 @@ function buildCairnlandsWatchfortBreachFlipMatTiles(): GridTile[] {
   // Shattered masonry rubble choking the southern breach (Difficult Terrain)
   for (let x = 9; x <= 15; x++) {
     for (let y = 23; y <= 26; y++) {
-      add({ x, y, terrain: 'difficult', elevationFt: 0, label: 'South Breach Masonry Rubble' });
+      add({ x, y, terrain: 'difficult', elevationFt: 0, movementTerrainCause: 'rubble', label: 'South Breach Masonry Rubble' });
     }
   }
   // Timber demolitionist barricades & banded powder kegs (Low Cover +2 AC)

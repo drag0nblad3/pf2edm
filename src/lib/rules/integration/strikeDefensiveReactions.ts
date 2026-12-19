@@ -209,7 +209,7 @@ export function applyDefensiveReaction(state:readonly Combatant[],choice:Reactio
    const origin=target(state,trigger.actorId);
    const weapon=origin?.weapons.find(w=>w.id===trigger.data.weaponId);
    const shieldDamageOverride=origin?razingShieldDamage(origin,weapon,physical,hardness):undefined;
-   const block=resolveShieldBlock({blockableDamage:physical,hardness,shieldDamageOverride,shield:{hp:shield.currentHp,brokenThreshold:shield.brokenThreshold??Math.floor(shield.maxHp/2)}});
+   const block=resolveShieldBlock({blockableDamage:physical,hardness,shieldDamageOverride,shield:{hp:shield.currentHp,temporaryPatch:shield.temporaryPatch,brokenThreshold:shield.brokenThreshold??Math.floor(shield.maxHp/2)}});
    changes.push(change(choice.id+':shield','strike.shield',t.id,{hp:block.shieldHP!,broken:block.broken}));
    const aggressive=aggressiveBlockChange(state,choice.id+':aggressive-block',t.id,trigger.actorId,geometry);
    if(aggressive)changes.push(aggressive);

@@ -1,3 +1,4 @@
+import {rootMagicGiftBonus} from '../lib/rules/exploration/rootMagic';
 import {ownsVersatileFont} from '../lib/rules/integration/fontChoice';
 import {dragonArcanaChoices,dragonArcanaPreparation} from '../lib/rules/spellcasting/dragonArcana';
 import {archetypeRankOneGrants} from '../lib/rules/spellcasting/archetypeRankOneGrants';
@@ -43,6 +44,7 @@ export interface DailyPrepPatch {
   daily?: DailyResources;
   animistPrimaryId?: string;
   championArmamentChoice?:string;
+  rootMagicRecipientId?:string;
 }
 
 const FAMILIAR_ABILITIES = listFamiliarAbilities();
@@ -215,7 +217,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
       return mode === 'daily' ? { ...d, advancedAlchemyPlan: plan, advancedAlchemy: plan } : { ...d, advancedAlchemyPlan: plan };
     });
   const hasAnything =
-    !!quickStudy || opts.preparedCasters.length + opts.spontaneousCasters.length + opts.featChoices.length > 0 ||
+    (mode==='daily'&&rootMagicGiftBonus(pc)>0)||!!quickStudy || opts.preparedCasters.length + opts.spontaneousCasters.length + opts.featChoices.length > 0 ||
     opts.familiarIndex >= 0 ||
     staffCharges > 0 ||
     owned.length > 0 ||
@@ -646,6 +648,12 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
       {quickStudy && <label className="block text-sm">Quick Study · Choose a subject encountered yesterday or prepared before.
         <input className="block w-full rounded bg-black/30 p-2" maxLength={70} placeholder="Subject, e.g. Sailing"
           value={daily.quickStudyLore??''} onChange={event=>{const subject=event.target.value; updateDaily(d=>({...d,quickStudyLore:subject}));}}/>
+      </label>}
+      {mode==='daily'&&rootMagicGiftBonus(pc)>0&&!daily.rootMagicGifted&&<label className="block text-xs text-[#B4BAC6] space-y-1">
+        Root Magic · give a talisman to an ally (+{rootMagicGiftBonus(pc)} circumstance on their first spell or haunt save today)
+        <select className="block w-full rounded bg-[#11141B] border border-white/15 px-2 py-1" value={draft.rootMagicRecipientId??''} onChange={e=>setDrafts(prev=>({...prev,[pc.id]:{...prev[pc.id],rootMagicRecipientId:e.target.value||undefined}}))}>
+          <option value="">No gift</option>{characters.filter(p=>p.id!==pc.id).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}
+        </select>
       </label>}
       <DailyPreparationResources {...{opts,draft,pc,characters,famSearch,setFamSearch,toggleFamiliarAbility,staffCharges,owned,daily,staffSearch,setStaffSearch,chooseStaff,mode,alchemyUsed,alchemyLimit,alchemyPc,alchemyBatch,setAlchemyCount,hasOracularWarning,updateDaily,commander,tacticSearch,setTacticSearch,togglePrepared,toggleFolio,toggleSquadmate:(id:string)=>updateDaily(d=>toggleCommanderSquadmate(pc,characters,d,id))}} onAnimistPrimary={id=>setDrafts(prev=>({...prev,[pc.id]:{...prev[pc.id],animistPrimaryId:id}}))} onChampionArmament={value=>setDrafts(prev=>({...prev,[pc.id]:{...prev[pc.id],championArmamentChoice:value}}))}/>
 

@@ -22,7 +22,7 @@ import {ENEMY_DIFFICULTIES,type EnemyDifficulty} from '../lib/rules/combat/enemy
 import type { SessionRunnerViewContext } from './SessionRunner';
 
 export function SessionCombatView({context}: {context:SessionRunnerViewContext}) {
-  const { campaign, session, party, onUpdateCharacter, sessionFlags, adjudicationNotes, setAdjudicationNotes, consumablesUsedByPc, setConsumablesUsedByPc, lootFound, setLootFound, partyHp, setPartyHp, partyCompanionHp, setPartyCompanionHp, partyFocus, setPartyFocus, partyCasters, setPartyCasters, restrictedAuthority, partyDaily, setPartyDaily, partyHeroPoints, setPartyHeroPoints, partyConditions, setPartyConditions, partyCompiledEffects,setPartyCompiledEffects,battleMedicineImmunity, setBattleMedicineImmunity, creatureTemplatesByNode, setCreatureTemplatesByNode, enemyDifficulty, setEnemyDifficulty, partyShieldHp, setPartyShieldHp, restClock, setRestClock, showRecoveryBar, setShowRecoveryBar, setGoldPurseGp, purchasedConsumablesByPc, xpLedger, awardXp, currentNode, avgLevel, subtierTemplate, navigateToNode, addFlagsAndSeeds, claimCombatVictory, onRestoreRest, advanceClockWithFatigue } = context;
+  const { campaign, session, party, onUpdateCharacter, sessionFlags, adjudicationNotes, setAdjudicationNotes, consumablesUsedByPc, setConsumablesUsedByPc, lootFound, setLootFound, partyHp, setPartyHp, partyCompanionHp, setPartyCompanionHp, partyFocus, setPartyFocus, partyCasters, setPartyCasters, restrictedAuthority, partyDaily, setPartyDaily, partyHeroPoints, setPartyHeroPoints, partyConditions, setPartyConditions, partyCompiledEffects,setPartyCompiledEffects,battleMedicineImmunity, setBattleMedicineImmunity, creatureTemplatesByNode, setCreatureTemplatesByNode, enemyDifficulty, setEnemyDifficulty, partyShieldHp, setPartyShieldHp,partyShieldPatches,setPartyShieldPatches, restClock, setRestClock, showRecoveryBar, setShowRecoveryBar, setGoldPurseGp, purchasedConsumablesByPc, xpLedger, awardXp, currentNode, avgLevel, subtierTemplate, navigateToNode, addFlagsAndSeeds, claimCombatVictory, onRestoreRest, advanceClockWithFatigue } = context;
   if(currentNode.type==='combat'&&!showRecoveryBar&&combatVictoryRecorded(session.id,currentNode.id,sessionFlags,xpLedger))return <section className="rounded-xl bg-[#1A1F2B] border border-white/10 p-4 space-y-2"><h2 className="font-semibold">{currentNode.title}</h2><p className="text-sm text-[#9CA3AF]">This encounter has already been cleared.</p><button type="button" onClick={()=>{navigateToNode(currentNode.nextNodeId);const next=session.nodes[currentNode.nextNodeId];if(currentNode.allowPostCombatRecovery&&next&&next.type!=='debrief'&&resolveNodeRestRules(next).availability!=='none')setShowRecoveryBar(true);}} className="px-4 py-2 rounded bg-[#D4A24C] text-[#11141B]">Continue</button></section>;
   return (<>
       {/* ==================== NODE TYPE: 24x30 FLIP-MAT COMBAT ==================== */}
@@ -107,7 +107,7 @@ export function SessionCombatView({context}: {context:SessionRunnerViewContext})
                 persistentConditions: advanceElapsedConditions(partyConditions[p.id] ?? [],campaignElapsedSeconds(campaign,{sessionId:session.id,clock:restClock})),
                 battleMedicineImmuneFrom: (battleMedicineImmunity[p.id] ?? []).filter(medic=>battleMedicineActive(restClock,p.id,medic)),
                 battleMedicineImmuneUntilRound: battleMedicineEncounterRounds(restClock,p.id),
-                shield: p.shield ? { ...p.shield, currentHp: partyShieldHp[p.id] ?? p.shield.currentHp } : undefined,
+                shield: p.shield ? { ...p.shield, currentHp: partyShieldHp[p.id] ?? p.shield.currentHp,temporaryPatch:partyShieldPatches[p.id]?true:undefined } : undefined,
               };
             })}
             worldFlags={sessionFlags}
@@ -131,6 +131,7 @@ export function SessionCombatView({context}: {context:SessionRunnerViewContext})
               if(payload.compiledEffectsByPc)setPartyCompiledEffects(prev=>mergeEncounterPortableInventory(prev,payload.compiledEffectsByPc!,party,encounterRoundSeconds(campaignElapsedSeconds(campaign,{sessionId:session.id,clock:restClock}),payload.rounds+1)));
               if (payload.conditionsByPc) setPartyConditions((prev) => ({ ...prev, ...payload.conditionsByPc }));
               if (payload.battleMedicineImmunity) setBattleMedicineImmunity((prev) => ({ ...prev, ...payload.battleMedicineImmunity }));
+              if(payload.shieldPatchesByPc)setPartyShieldPatches(prev=>({...prev,...payload.shieldPatchesByPc}));
               if (payload.shieldHpByPc) setPartyShieldHp((prev) => ({ ...prev, ...payload.shieldHpByPc }));
               if (payload.adjudicationNotes.length > 0) {
                 setAdjudicationNotes((prev) => [...prev, ...payload.adjudicationNotes]);

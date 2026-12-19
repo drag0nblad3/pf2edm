@@ -1,3 +1,4 @@
+import {equipmentUsable} from '../resolution/equipmentDurability';
 import type {Combatant,WeaponAttack,ImportedFeat} from '../../../types/pf2e';
 import type {NumericModifier} from '../resolution/modifiers';
 import {isDniFeat} from '../../compendium/contentDni';
@@ -29,7 +30,7 @@ export function farThrowPenalty(a:Owner,w:WeaponAttack,increments:number):number
 export function levelSixSaveModifiers(a:Combatant,save:string,inflicts?:readonly string[]):NumericModifier[]{
  const out:NumericModifier[]=[];
  const shield=a.shield;
- if(save==='reflex'&&owns(a,bindings.shield)&&shield&&a.shieldHeld!==false&&shield.currentHp>(shield.brokenThreshold??Math.floor(shield.maxHp/2))&&a.conditions.some(c=>c.name==='Shield Raised'))
+ if(save==='reflex'&&owns(a,bindings.shield)&&shield&&a.shieldHeld!==false&&equipmentUsable(shield)&&a.conditions.some(c=>c.name==='Shield Raised'))
   out.push({source:bindings.shield.id,type:'circumstance',value:shield.acBonus});
  if(owns(a,bindings.pain)&&inflicts?.some(c=>['clumsy','drained','enfeebled'].includes(c.trim().toLowerCase())))out.push({source:bindings.pain.id,type:'circumstance',value:1});
  return out;

@@ -1,3 +1,5 @@
+import {reconcileArcaneSense} from './rules/spellcasting/arcaneSense';
+import {grantPilgrimToken,PILGRIM_TOKEN_SOURCE} from './rules/exploration/pilgrimToken';
 import {applyStrongTailAcquisition,projectOwnedAncestrySize} from './ancestryMovement';
 import {generalRankSources} from './generalProficiencyFeats';
 import {canAcquireGeneralMartialTraining} from './archetypeAdvancement';
@@ -289,7 +291,7 @@ export function acquireAdvancementFeat(character:CharacterSheet,pick:Advancement
     if(!next)return {ok:false,reason:'Feat acquisition effect unresolved'};
     const hp=ownedMaximumHpDelta(character,next,true);
     const projected={...next,...(record.category==='Ancestry'?{size:projectOwnedAncestrySize(next.ancestry,next.feats,next.level,next.size),vision:projectOwnedAncestryVision(next.ancestry,next.heritage,next.feats,next.level,next.vision??'normal'),weapons:next.weapons.map(w=>projectDraconicNaturalUpgrade(projectAncestryNaturalUpgrade(w,next.ancestry,[record],next.level),next.heritage,next.feats,next.level,next.versatileChoices?.draconicAspect))}:{}),maxHp:next.maxHp+hp,currentHp:next.currentHp<=0?0:Math.min(next.maxHp+hp,next.currentHp+hp)};
-    return {ok:true,character:projected,record,highlight:slot.kind+' feat: '+record.name};
+    return {ok:true,character:reconcileArcaneSense(record.publishedFeatSourceId===PILGRIM_TOKEN_SOURCE?grantPilgrimToken(projected):projected),record,highlight:slot.kind+' feat: '+record.name};
 }
 
 /** Deterministic bounded search. Each later choice sees earlier validated

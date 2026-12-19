@@ -1,3 +1,4 @@
+import {classAdvancementPools} from '../rules/spellcasting/arcaneSense';
 import {dragonArcanaAccess} from '../rules/spellcasting/dragonArcana';
 import type {CharacterSheet,SpellEntry,SpellcasterProfile,PreparedSlot} from '../../types/pf2e';
 import {listCompendiumSpells,lookupCompendiumSpell,normalizeRulesName} from '../pf2eRulesCompendium';
@@ -21,8 +22,8 @@ const norm=normalizeRulesName;
  * An approved curriculum gains one separate book spell at rank unlock.
  * No generic rank-wide learning and no refilling prepared slots. */
 export function preparedBookRequirements(pc:CharacterSheet,toLevel=pc.level+1):Requirement|undefined{
- if(pc.source!=='builder'||toLevel!==pc.level+1||toLevel<2||toLevel>20||pc.spellcasters.length!==1)return;
- const sc=pc.spellcasters[0],wizard=pc.className==='Wizard',magus=pc.className==='Magus',necromancer=pc.className==='Necromancer',patron=pc.className==='Witch'?witchPatron(pc.subclass):undefined;
+ if(pc.source!=='builder'||toLevel!==pc.level+1||toLevel<2||toLevel>20||classAdvancementPools(pc).length!==1)return;
+ const sc=classAdvancementPools(pc)[0],wizard=pc.className==='Wizard',magus=pc.className==='Magus',necromancer=pc.className==='Necromancer',patron=pc.className==='Witch'?witchPatron(pc.subclass):undefined;
  if(!wizard&&!magus&&!necromancer&&!patron||sc.castingSource!=='class'||sc.castingType!=='prepared'||sc.ability!=='int'||sc.preparationAccess!=='known'||
  sc.tradition!==((wizard||magus)?'arcane':necromancer?'occult':patron!.tradition)||sc.archetypeDedicationSourceId||sc.batterySlotRank||sc.fontSlots||sc.fontAcquisition||
  !sc.preparedSlots||!Array.isArray(sc.preparedCantrips))return;

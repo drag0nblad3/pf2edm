@@ -38,6 +38,7 @@ const labels:Record<string,string>={
  'fortune:hero-point':'Spend Hero Point — reroll',
  'fortune:bit-of-luck':'Bit of Luck — roll twice, keep higher',
  'spells:GQopUYTuhmtb7WMG':'Perfect Strike — spend 1 Focus Point and reaction to reroll',
+ 'reaction:recognize-spell':'Recognize Spell — secret check',
  'reaction:stalwart-song':'Stalwart Song',
  'reaction:youre-next':"You're Next — Demoralize",
  'reaction:blade-brake':'Blade Brake — anchor your weapon (20+ ft becomes 5 ft, less becomes none)',
