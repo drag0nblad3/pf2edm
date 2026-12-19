@@ -1,7 +1,7 @@
 import type {Combatant} from '../../../types/pf2e';
 import type {ActionInstance,Json,RandomSource,RuleEvent,RuleSource,StateChange} from '../core/contracts';
 import type {StrikeGeometry} from './atomicStrike';
-import {BRUTISH_SHOVE,DRAGGING_STRIKE,SLEEK_REPOSITION} from './strikeFeatEligibility';
+import {BRUTISH_SHOVE,DRAGGING_STRIKE,SLEEK_REPOSITION,shoveSizeAllowance} from './strikeFeatEligibility';
 import {rollStrikePush,replayStrikePush} from './criticalSpecializationFollowups';
 import {applyNonTraversalPlacement,forcedMovementPermission,settleForcedMovementPath,type ForcedMovementPoint,type ForcedMovementResult} from '../combat/legacyBoardMovement';
 import {repositionOptions} from '../combat/reposition';
@@ -43,7 +43,7 @@ export function pressMoveKind(actionId:string):PressMoveKind|undefined{
 /** The success rider needs a hit against a creature no larger than the attacker. */
 export function planPressMove(actionId:string,attacker:Combatant,target:Combatant,weaponId:string,degree:string,choice:PressMoveChoice|undefined):PressMovePlan|undefined{
  const kind=pressMoveKind(actionId);
- if(!kind||degree!=='success'&&degree!=='criticalSuccess'||creatureSizeRank(target.size)>creatureSizeRank(attacker.size))return;
+ if(!kind||degree!=='success'&&degree!=='criticalSuccess'||creatureSizeRank(target.size)>creatureSizeRank(attacker.size)+(kind==='shove'?shoveSizeAllowance(attacker):0))return;
  return {kind,weaponId,critical:degree==='criticalSuccess',...(choice?{choice}:{})};
 }
 const sources:Record<PressMoveKind,RuleSource>={
@@ -124,7 +124,7 @@ export function applyPressMoveChange(state:readonly Combatant[],change:StateChan
  const attempt=a?.weaponAttemptsThisTurn?.find(h=>h.id===d.instanceId+':strike.attempt'&&h.weaponId===d.weaponId&&h.targetId===change.entityId);
  const choice=d.choice===undefined?undefined:pressMoveChoice(d.choice);
  if(change.type!==PRESS_MOVE||!a||!t||!(kind in sources)||change.source.id!==sources[kind].id||typeof d.weaponId!=='string'||typeof d.instanceId!=='string'||change.id!==d.instanceId+':press-move'||
-  !attempt||!['success','criticalSuccess'].includes(attempt.outcome)||d.choice!==undefined&&!choice||creatureSizeRank(t.size)>creatureSizeRank(a.size))throw Error('Invalid press movement receipt');
+  !attempt||!['success','criticalSuccess'].includes(attempt.outcome)||d.choice!==undefined&&!choice||creatureSizeRank(t.size)>creatureSizeRank(a.size)+(kind==='shove'?shoveSizeAllowance(a):0))throw Error('Invalid press movement receipt');
  const plan:PressMovePlan={kind,weaponId:d.weaponId,critical:attempt.outcome==='criticalSuccess',...(choice?{choice}:{})};
  const out=run(state,a,t,plan,g,(s,q)=>replayStrikePush(s,a.id,t.id,q,g,d.terrain),kind==='reposition'?undefined:d.followed===true);
  const moved=out?.state.find(c=>c.id===t.id),me=out?.state.find(c=>c.id===a.id);
