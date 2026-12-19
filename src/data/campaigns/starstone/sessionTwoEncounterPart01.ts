@@ -50,7 +50,7 @@ function buildPrecipiceAlleyFlipMatTiles(): GridTile[] {
   }
   for (let x = 16; x <= 17; x++) {
     for (let y = 1; y <= 4; y++) {
-      add({ x, y, terrain: 'difficult', elevationFt: 0, label: 'Quake Rubble' });
+      add({ x, y, terrain: 'difficult', elevationFt: 0, movementTerrainCause: 'rubble', label: 'Quake Rubble' });
     }
   }
 
@@ -102,7 +102,7 @@ function buildPrecipiceAlleyFlipMatTiles(): GridTile[] {
     [13, 23], [14, 23], [15, 23], [13, 24], [14, 24], [15, 24], [13, 25], [14, 25],
     [19, 24], [20, 24], [21, 24], [22, 24], [19, 25], [20, 25], [21, 25], [22, 25], [20, 26], [21, 26],
   ] as Array<[number, number]>) {
-    add({ x: rx, y: ry, terrain: 'difficult', elevationFt: 0, label: 'Collapsed Courtyard Rubble' });
+    add({ x: rx, y: ry, terrain: 'difficult', elevationFt: 0, movementTerrainCause: 'rubble', label: 'Collapsed Courtyard Rubble' });
   }
 
   // Abandoned wooden handcarts & crate stacks (Low Cover +2 AC).
@@ -308,7 +308,7 @@ export function buildPrecipiceTownhouseFlipMatTiles(): GridTile[] {
     [3, 22], [4, 22], [3, 23], [4, 23], [4, 24],
     [14, 26], [15, 26], [14, 27], [15, 27],
   ] as Array<[number, number]>) {
-    add({ x: rx, y: ry, terrain: 'difficult', elevationFt: 0, label: 'Collapsed Masonry Rubble' });
+    add({ x: rx, y: ry, terrain: 'difficult', elevationFt: 0, movementTerrainCause: 'rubble', label: 'Collapsed Masonry Rubble' });
   }
 
   // Upper floor elevated sagging timber floorboards (+2.5 ft)

@@ -199,7 +199,7 @@ export function buildBreakwaterPicketGrandMatTiles(): GridTile[] {
     [10, 22], [11, 22], [18, 22], [19, 22],
     [12, 16], [17, 16],
   ] as Array<[number, number]>) {
-    add({ x: dx, y: dy, terrain: 'difficult', label: 'Barnacle-Crusted Marble Rubble' });
+    add({ x: dx, y: dy, terrain: 'difficult', movementTerrainCause: 'rubble', label: 'Barnacle-Crusted Marble Rubble' });
   }
 
   // Open marble breakwater causeway (30×40)
