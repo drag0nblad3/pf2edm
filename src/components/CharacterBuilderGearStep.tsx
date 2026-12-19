@@ -126,13 +126,19 @@ export function CharacterBuilderGearStep({context}: {context:CharacterBuilderVie
 
               {onCreateRestricted&&<RestrictedSpellSelectionPanel draft={draft} value={restrictedSelection} onChange={value=>{setRestrictedSelection(value);setDraft(d=>({...d,clericDomain:undefined,clericSanctification:undefined}));}} disabled={restrictedCreationPending}/>}
               {chosenDeity&&deityBenefits&&<label className="block text-xs text-[#B4BAC6]">
-                {deityBenefits.name} · Trained {deityBenefits.skill} · Favored weapon: {deityBenefits.weaponId}
+                {deityBenefits.name} · Trained {deityBenefits.skills.join(' or ')} · Favored weapon: {deityBenefits.weaponId}
                 <select className="w-full rounded-md border border-white/15 bg-[#11141B] p-2 text-sm text-[#F3F4F6]"
                   disabled={restrictedCreationPending||deityBenefits.required}
                   value={draft.clericSanctification?.deityId===chosenDeity?draft.clericSanctification.choice:deityBenefits.sanctification[0]}
-                  onChange={e=>{const choice=deityBenefits.sanctification.find(c=>c===e.target.value);if(choice)setDraft(d=>({...d,clericSanctification:{deityId:chosenDeity,choice}}));}}>
+                  onChange={e=>{const choice=deityBenefits.sanctification.find(c=>c===e.target.value);if(choice)setDraft(d=>({...d,clericSanctification:{deityId:chosenDeity,choice,...(d.clericSanctification?.deityId===chosenDeity&&d.clericSanctification.skill?{skill:d.clericSanctification.skill}:{})}}));}}>
                   {deityBenefits.sanctification.map(c=><option key={c} value={c}>Sanctification: {c}</option>)}
                 </select>
+                {deityBenefits.skills.length>1&&<select aria-label="Deity skill" className="mt-1 w-full rounded-md border border-white/15 bg-[#11141B] p-2 text-sm text-[#F3F4F6]" disabled={restrictedCreationPending}
+                  value={draft.clericSanctification?.deityId===chosenDeity?draft.clericSanctification.skill??'':''}
+                  onChange={e=>{const skill=deityBenefits.skills.find(k=>k===e.target.value);if(skill)setDraft(d=>({...d,clericSanctification:{deityId:chosenDeity,choice:d.clericSanctification?.deityId===chosenDeity?d.clericSanctification.choice:deityBenefits.sanctification[0],skill}}));}}>
+                  <option value="" disabled>Choose the deity skill</option>
+                  {deityBenefits.skills.map(k=><option key={k} value={k}>Trained: {k}</option>)}
+                </select>}
               </label>}
               {domainDeity&&domainOptions.length>0&&<label className="block text-xs text-[#B4BAC6]">
                 Domain Initiate — primary domain

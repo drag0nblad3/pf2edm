@@ -1,3 +1,4 @@
+import {withMentalEffectSave} from '../effects/effectSaveOrigin';
 import {applyCombatConditionGrants,type ConditionGrantOrigin} from './combatConditionGrants';
 import {settleLinkedVitality} from './dyingState';
 import type {Combatant,ConditionInstance,PersistentDamageComponent,DamagePacket,DegreeOfSuccess,SpellEntry,SpellSaveOutcome,SpellSaveOutcomeCondition,SpellForcedMovement} from '../../../types/pf2e';
@@ -126,10 +127,11 @@ export function resolveSpellSaveOutcome(spell:SpellEntry,degree:DegreeOfSuccess,
    const outcome=resolveExplicitSaveOutcome(spell.saveOutcomes,degree,basePackets,{originId:context.casterId,targetId:context.targetId,rank},true);
    outcome.conditions=withRecoveryDC(outcome.conditions,context.spellDC,rank).map(c=>c.sustainClock?{...c,sustainSourceKind:'spell',...(spell.traits?.some(t=>t.toLowerCase()==='hex')?{sustainPatronTrigger:true}:{})}:c);
    outcome.persistent=withPersistentOrigin(outcome.persistent,context.spellDC,rank);
+   outcome.conditions=withMentalEffectSave(outcome.conditions,context.spellDC,spell.saveType,spell.traits);
    return outcome;
  }
  return {explicit:false,packets:scaleBasicPackets(basePackets,degree),
-   conditions:withRecoveryDC(legacyConditions(spell,degree,rank,context),context.spellDC,rank),
+   conditions:withMentalEffectSave(withRecoveryDC(legacyConditions(spell,degree,rank,context),context.spellDC,rank),context.spellDC,spell.saveType,spell.traits),
    persistent:withPersistentOrigin(degree==='criticalFailure'&&spell.persistentDamage?[{...spell.persistentDamage}]:[],context.spellDC,rank)};
 }
 /** Spell-specific compatibility mapping belongs here; generic grants own

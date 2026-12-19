@@ -1,6 +1,9 @@
 import {grantKineticAuraTurnStart} from './kineticistAuraJunctions';
+import {expireRestrictedFocus} from './desperatePrayer';
+import {turnStartTriggerConditions,TURN_START_TRIGGER} from './turnStartTriggers';
 import {reconcileWaterbound} from './monsterWaterbound';
 import {courageAuraReaches,despairAuraReaches} from '../combat/classFeatPassives';
+import {antagonizeEndOfTurn} from './antagonize';
 import {applyPyrophobiaTurnStart} from './monsterPyrophobia';
 import {grantGrindylowTurnReaction} from './grindylowReaction';
 import {applyMonsterTurnStartTerrain} from './monsterTerrain';
@@ -101,10 +104,13 @@ export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,rou
         // Frightened decreases by 1 at end of turn
         if (endingUnitIds.has(c.id)) {
           updated=expireQuickAlchemy(updated,'end',round);
-          updated={...updated,diagonalStepsThisTurn:0,combatAssessmentOffer:undefined,lastRaiseShieldAction:false,damageSourceIdsSinceTurnEnd:[],witchPatronTriggerRound:undefined,witchPuppetWindow:false};
+          updated=expireRestrictedFocus(updated);
+          updated={...updated,diagonalStepsThisTurn:0,combatAssessmentOffer:undefined,lastRaiseShieldAction:false,mostRecentAction:undefined,damageSourceIdsSinceTurnEnd:[],witchPatronTriggerRound:undefined,witchPuppetWindow:false};
+          const antagonized=antagonizeEndOfTurn(updated,prev);
+          if(antagonized.conditions.length!==updated.conditions.length||antagonized.floor)updated={...updated,conditions:antagonized.conditions};
           const fr = getConditionValue(updated, 'Frightened');
           if (fr > 0) {
-            const fearFloor=sizeGeometry&&prev.some(owner=>despairAuraReaches(owner,updated,(a,b)=>!checkCreatureLine(a,b,sizeGeometry.tileMap).blocked))?1:0;
+            const fearFloor=Math.max(antagonized.floor,sizeGeometry&&prev.some(owner=>despairAuraReaches(owner,updated,(a,b)=>!checkCreatureLine(a,b,sizeGeometry.tileMap).blocked))?1:0);
             const reduction=Math.min(ancestryFrightenedReduction(updated),Math.max(0,fr-fearFloor));
             const nextCond=reduction>0?reduceLiveCondition(updated.conditions,'Frightened',reduction):updated.conditions;
             updated = { ...updated, conditions: updated.purchasedMount&&!nextCond.some(k=>k.name==='Frightened')?
@@ -115,7 +121,7 @@ export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,rou
         // Start of nextActor's turn
         if (idx === nextIdx) {
           updated=expireQuickAlchemy(updated,'start',wrapped?round+1:round);
-          const conds = removeCondition(removeCondition(updated.conditions, 'Shield Raised'), 'Sure Strike');
+          const conds = [...removeCondition(removeCondition(updated.conditions, 'Shield Raised'), 'Sure Strike').filter(k=>k.name!==TURN_START_TRIGGER),...turnStartTriggerConditions(updated,wrapped?round+1:round,prev)];
           return {
             ...updated,
             actionsRemaining: 0,
@@ -128,9 +134,10 @@ export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,rou
             flourishUsed:false,
             compositionUsedThisTurn:false,
             finisherUsed:false,
+            turnSourceUses:[],
             hexCastThisTurn:false,
             witchPuppetWindow:!!updated.focusSpells?.some(s=>s.name.replace(/[’']/g,'').toLowerCase()==='patrons puppet'),
-            devisedRoll:null,devisedTargetId:undefined,devisedThisTurn:false,stratagemMode:undefined,
+            devisedRoll:null,devisedTargetId:undefined,stratagemTargetId:undefined,devisedThisTurn:false,stratagemMode:undefined,
             lastStrikeHit:undefined,
             targetsAttackedThisTurn: [],
             // A prepared Aid that wasn't used lapses when your next turn starts.

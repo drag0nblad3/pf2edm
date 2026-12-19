@@ -1,3 +1,4 @@
+import type {HazardArea} from '../rules/exploration/hazardSaveEffects';
 import {hazardEffectClock} from './hazardEffectProjection';
 import {effectiveExplorationSkillRank} from '../rules/integration/temporaryMutagenSkills';
 import {classFeatTrapDisableRank} from '../rules/combat/classFeatPassives';
@@ -91,7 +92,7 @@ function approachActors(p:SavedSessionProgress,party:readonly CharacterSheet[],c
   return {x:position[0],y:position[1],zFt:0};
  },choice.formation==='scout'?'wait-outside':undefined,bound.board.nowSeconds);
 }
-export function planAreaApproach(session:SessionModule,progress:SavedSessionProgress,party:readonly CharacterSheet[],choice:AreaApproach,tx:string,random:RandomSource){
+export function planAreaApproach(session:SessionModule,progress:SavedSessionProgress,party:readonly CharacterSheet[],choice:AreaApproach,tx:string,random:RandomSource,chooseReaction?:HazardArea['chooseReaction']){
  const scene=session.nodes[progress.currentNodeId];
  if(scene?.type!=='exploration'||typeof tx!=='string'||!tx||tx.length>200||!areaApproachChoices(scene,progress,party).some(c=>equal(c.action,choice)))return;
  const ready=available(scene,progress,party);
@@ -120,9 +121,9 @@ export function planAreaApproach(session:SessionModule,progress:SavedSessionProg
    if(!rewarded)return;
    return {progress:rewarded,receipt:checked.receipt,receipts:checked.snapshot.receipts};
   }
-  result=settlePublishedAreaEntry(checked.snapshot,bound.binding,bound.board,checked.snapshot.revision,random);
+  result=settlePublishedAreaEntry(checked.snapshot,bound.binding,bound.board,checked.snapshot.revision,random,chooseReaction);
  }else{
-  const moved=moveThroughPublishedAreaHazard(snapshot,bound.binding,bound.board,0,targetId,{transactionId:tx,actorId:targetId,x:3,y:3,mode:'step'},random);
+  const moved=moveThroughPublishedAreaHazard(snapshot,bound.binding,bound.board,0,targetId,{transactionId:tx,actorId:targetId,x:3,y:3,mode:'step'},random,chooseReaction);
   if(!moved?.triggered)return;
   result=moved;
  }
@@ -158,12 +159,12 @@ export function planAreaApproach(session:SessionModule,progress:SavedSessionProg
  if(!rewarded)return;
  return {progress:rewarded,receipt:result.receipt,receipts:native.receipts};
 }
-export async function commitAreaApproach(campaignId:string,session:SessionModule,expected:SavedSessionProgress,party:readonly CharacterSheet[],choice:AreaApproach,tx:string,random:RandomSource){
+export async function commitAreaApproach(campaignId:string,session:SessionModule,expected:SavedSessionProgress,party:readonly CharacterSheet[],choice:AreaApproach,tx:string,random:RandomSource,chooseReaction?:HazardArea['chooseReaction']){
  let result:ReturnType<typeof planAreaApproach>;
  await replaceCampaignStorage(draft=>{
   const live=loadSessionProgress(campaignId,session,draft);
   if(!live||!equal(live,expected))throw Error('Stale area hazard checkpoint');
-  result=planAreaApproach(session,live,party,choice,tx,random);
+  result=planAreaApproach(session,live,party,choice,tx,random,chooseReaction);
   if(!result)throw Error('Area approach unavailable');
   saveSessionProgress(campaignId,session,result.progress,draft);
  });

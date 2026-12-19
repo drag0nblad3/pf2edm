@@ -1,7 +1,7 @@
 import {applyCombatConditionGrants} from '../lib/rules/integration/combatConditionGrants';
 import {accompanist} from '../lib/rules/integration/familiarSupport';
 import { Combatant, SpellEntry } from '../types/pf2e';
-import { resolveCombatSkillCheck, getEmanationCells, getTargetVisibilityState, occupiedSquareKeys, creatureDistanceFt, checkCreatureLine } from '../lib/combatEngine';
+import { resolveCombatSkillCheck, getConeCells, getEmanationCells, getTargetVisibilityState, occupiedSquareKeys, creatureDistanceFt, checkCreatureLine } from '../lib/combatEngine';
 import { degreeLabel, rollD20 } from '../lib/pf2eRules';
 import { playSfx } from '../lib/sfx';
 import { spellEffectImmunity } from '../lib/rules/integration/spellDisruption';
@@ -10,9 +10,10 @@ import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
 type Ports=Pick<TacticalBoardViewContext,"encounter"|"tileMap"|"lightSources"|"darknessZones"|"pushLog"|"setCombatants"|"combatants"|"turnOwner"|"spawnVfx"|"spawnFloat"|"showResultBanner">;
 /** Called only after the parent cast commits costs and disruption checks. True means handled. */
-export function resolveLegacySpellBuff(ports:Ports,activeCombatant:Combatant,spell:SpellEntry,cost:1|2|3,chosenTarget:Combatant|null|undefined,chosenTile:{x:number;y:number}|null|undefined,details:{lowerSpellName:string;effectiveRange:number;composition:boolean;lingeringReady:boolean}):boolean {
+export function resolveLegacySpellBuff(ports:Ports,activeCombatant:Combatant,spell:SpellEntry,cost:1|2|3,chosenTarget:Combatant|null|undefined,chosenTile:{x:number;y:number}|null|undefined,details:{lowerSpellName:string;effectiveRange:number;composition:boolean;lingeringReady:boolean;directedCone?:{aim:{x:number;y:number};lengthFt:number}}):boolean {
   const {encounter,tileMap,lightSources,darknessZones,pushLog,setCombatants,combatants,turnOwner,spawnVfx,spawnFloat,showResultBanner}=ports;
-  const {lowerSpellName,effectiveRange,composition,lingeringReady}=details;
+  const {lowerSpellName,composition,lingeringReady,directedCone}=details;
+  const effectiveRange=directedCone?.lengthFt??details.effectiveRange;
     // Self / Ally / Friendly Emanation Buff Spells
     if (
       spell.targetType === 'self' ||
@@ -33,7 +34,7 @@ export function resolveLegacySpellBuff(ports:Ports,activeCombatant:Combatant,spe
           : undefined;
         const emanationCells =
           spell.targetType === 'emanation'
-            ? getEmanationCells(activeCombatant.x, activeCombatant.y, effectiveRange, encounter, tileMap, true, activeCombatant.size,activeCombatant.spaceSquares)
+            ? directedCone?getConeCells(activeCombatant.x,activeCombatant.y,directedCone.aim.x,directedCone.aim.y,directedCone.lengthFt,encounter,tileMap,activeCombatant.size,activeCombatant.spaceSquares):getEmanationCells(activeCombatant.x, activeCombatant.y, effectiveRange, encounter, tileMap, true, activeCombatant.size,activeCombatant.spaceSquares)
             : null;
         const candidateTargets = linkedEidolon
           ? [linkedEidolon]

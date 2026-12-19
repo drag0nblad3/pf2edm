@@ -1,8 +1,10 @@
+import {effectCheckModifiers} from '../effects/conditions';
 import {wornIgnoresMinorSkillCondition} from './wornResistanceEquipment';
 import {isValidScopedEffect} from '../effects/sourceScopedEffects';
 import {PROUD,PROUD_EFFECT,ownedTranscendenceEpithet} from '../imports/exemplarEpithet';
 import {timedConsumableAttackRollModifiers} from './timedConsumableEffects';
 import {painFrenzyActive} from './krooth';
+import {meddlingStrikeDamage} from './meddlingFutures';
 import {liveCompiledModifiers} from './liveCompiledEffects';
 import type { Combatant, WeaponAttack, DamagePacket, SkillKey } from '../../../types/pf2e';
 import { conditionModifiers, conditionValue, effectiveConditions, type ConditionCheck } from '../effects/conditions';
@@ -40,8 +42,15 @@ export function skillPenaltyTag(skill: SkillKey): CombatPenaltyTag {
 }
 type Owner=Pick<Combatant,'conditions'>&Partial<Pick<Combatant,'id'|'compiledEffects'|'sourceScopedEffects'|'side'|'masterCombatantId'|'carriedItems'|'heldItemHands'>>;
 type TargetRoll='attack'|'damage'|'skill';
-const targetRollBindings:readonly {sourceId:string;option:string;selectors:readonly TargetRoll[];type:NumericModifier['type'];matching:number;other:number}[]=[
+export const ENJOY_THE_SHOW_SOURCE='feats:Igt8Ml5YIdxueMlF';
+/** clock 'reference-start': lasts to the reference creature's next turn start
+ * (Proud). 'owner-end': lasts to the end of the roller's own next turn. */
+const targetRollBindings:readonly {sourceId:string;option:string;selectors:readonly TargetRoll[];type:NumericModifier['type'];matching:number;other:number;clock?:'owner-end'}[]=[
  {sourceId:PROUD_EFFECT,option:'target-relative-status',selectors:['attack','damage','skill'],type:'status',matching:1,other:-1},
+ // Enjoy the Show (PC2 swashbuckler L2): the reference creature is the performer.
+ {sourceId:ENJOY_THE_SHOW_SOURCE,option:'criticalSuccess',selectors:['attack'],type:'circumstance',matching:0,other:-2,clock:'owner-end'},
+ {sourceId:ENJOY_THE_SHOW_SOURCE,option:'success',selectors:['attack'],type:'circumstance',matching:0,other:-1,clock:'owner-end'},
+ {sourceId:ENJOY_THE_SHOW_SOURCE,option:'criticalFailure',selectors:['attack'],type:'circumstance',matching:1,other:0,clock:'owner-end'},
 ];
 /** A timed source on the roller supplies its reference creature; an actual roll target is required for either sign. */
 export function targetScopedRollModifiers(actor:Owner,selector:TargetRoll,targetId?:string):NumericModifier[]{
@@ -50,8 +59,11 @@ export function targetScopedRollModifiers(actor:Owner,selector:TargetRoll,target
  return [...relative,...(actor.sourceScopedEffects??[]).flatMap(effect=>{
   if(effect.ownerId!==actor.id||!isValidScopedEffect(effect))return [];
   const rule=targetRollBindings.find(b=>b.sourceId===effect.sourceId&&b.option===effect.option&&b.selectors.includes(selector));
-  if(!rule||effect.duration.kind!=='turns'||effect.duration.actorId!==effect.targetId||effect.duration.boundary!=='start'||effect.duration.remaining!==1)return [];
-  return [{source:effect.sourceId+':'+effect.targetId,type:rule.type,value:effect.targetId===targetId?rule.matching:rule.other}];
+  if(!rule||effect.duration.kind!=='turns')return [];
+  if(rule.clock==='owner-end'?effect.duration.actorId!==actor.id||effect.duration.boundary!=='end'||effect.duration.remaining<1||effect.duration.remaining>2:
+   effect.duration.actorId!==effect.targetId||effect.duration.boundary!=='start'||effect.duration.remaining!==1)return [];
+  const value=effect.targetId===targetId?rule.matching:rule.other;
+  return value?[{source:effect.sourceId+':'+effect.targetId,type:rule.type,value}]:[];
  })];
 }
 /** Checkpoint validation uses the actual roster, not a saved effect label as
@@ -80,6 +92,15 @@ export function applyTargetScopedDamageModifiers(packets:readonly DamagePacket[]
  else for(const p of result){if(change===0)break;const take=Math.min(p.amount,-change);p.amount-=take;change+=take;}
  return result;
 }
+/** Effect check modifiers that apply only against one origin (condition
+ * vsId, e.g. Sympathetic Strike's "saves against your hexes"). Ordinary save
+ * resolution has no origin, so the spell and primitive save paths add these. */
+export function originScopedCheckModifiers(actor:Owner,tag:CombatPenaltyTag,originId:string|undefined,effectTraits?:readonly string[]):NumericModifier[]{
+ if(!originId)return [];
+ const effects=projectCombatConditions(actor).filter(e=>e.againstActorId===originId);
+ const profile:ConditionCheck={...profiles[tag],againstActorId:originId,effectTraits};
+ return effectCheckModifiers(effects,profile).map(m=>({source:m.source,type:m.type,value:m.value}));
+}
 export function combatConditionCandidates(actor:Owner,tag:CombatPenaltyTag,attribute?:ConditionCheck['attribute'],againstActorId?:string,effectTraits?:readonly string[]):NumericModifier[]{
  const effects=projectCombatConditions(actor);
  const profile:ConditionCheck={...profiles[tag],...(attribute?{attribute}:{}),againstActorId,effectTraits};
@@ -105,6 +126,7 @@ export function combatStatusCandidates(actor:Owner,tag:'attack'|'damage'|'save-f
  if(tag==='attack'&&(names.has('blessed')||names.has('bless-aura')))result.push({source:'bless',type:'status',value:1});
  if(tag==='damage'&&names.has('stoke-the-heart'))result.push({source:'stoke-the-heart',type:'status',value:conditionValue(projectCombatConditions(actor),'stoke-the-heart')});
  if(names.has('courageous'))result.push({source:'courageous',type:'status',value:1});
+ if(tag==='damage')result.push(...meddlingStrikeDamage(actor as Pick<Combatant,'conditions'|'level'>));
  if(tag==='save-fear'&&names.has('marshal-aura'))result.push({source:'marshal-aura',type:'status',value:1});
  return result;
 }

@@ -20,7 +20,8 @@ import type {GridTile} from '../../../types/pf2e';
 import {applyCombatDamage,resolveCombatDamageMitigation,type RegenerationDamageAuthority} from './combatDamage';
 import {directRegenerationDamageAuthority,assertRegenerationMutation,settleRegenerationConditionOutcome} from './nativeRegenerationAuthority';
 import {settleSpellOutcomeConditions,partitionSpellOutcomeConditions,resolveSpellSaveOutcome} from './spellSaveOutcomes';
-import {getConditionValue} from '../combat/conditionState';
+import {getConditionValue,unseenStateFor} from '../combat/conditionState';
+import {settleEmotionalPushResponses} from './feintAttackEffects';
 import type {DieRoller} from '../resolution/checks';
 
 export interface SaveOutcomePayload {
@@ -129,6 +130,8 @@ export function settleSpellSaveOutcome(state:readonly Combatant[],spell:SpellEnt
   // actual final critical failure then ends Veil of Confidence.
   return degree==='criticalFailure'&&spell.traits?.some(t=>t.toLowerCase()==='fear')?consumeOwnedCompiledSpell(immune,VEIL_OF_CONFIDENCE_SOURCE):immune;
  });
- const final=windows&&g.defensiveWindows&&result.hpDamage>0&&!nonlethal?windows.afterDeath(state,after,targetId,g):after;
+ const died=windows&&g.defensiveWindows&&result.hpDamage>0&&!nonlethal?windows.afterDeath(state,after,targetId,g):after;
+ const final=windows&&g.defensiveWindows?settleEmotionalPushResponses(died,targetId,degree,spell.traits,g.turnOwnerId,
+  (reactorId,actionId,id)=>windows.offerReaction(reactorId,actionId,id,'check.degree',{window:'emotional-push',degree}),unseenStateFor):died;
  return {...result,outcome,state:final};
 }

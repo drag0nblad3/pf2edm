@@ -85,7 +85,7 @@ export function planThrallSave(state:readonly Combatant[],actorId:string,actionI
  for(const row of targets){
   const t=state.find(c=>c.id===row.id)!;
   if(t.masterCombatantId||t.companionKind||t.mountedOnId||t.mountedRiderId||state.some(c=>c.masterCombatantId===t.id)||!Number.isSafeInteger(t.saves[recipe.save])||
-   saveResponsePossible(t,{save:recipe.save,traits:spell.traits??[],magical:true})||recipe.dice>0&&unresolvedDamageReaction(state,t.id,true,false))return;
+   saveResponsePossible(t,{save:recipe.save,traits:spell.traits??[],magical:true,spell:true})||recipe.dice>0&&unresolvedDamageReaction(state,t.id,true,false))return;
  }
  const debit=planCastResources(owner,{actorId,optionKey:'f-'+spell.id,rank:Math.ceil(owner.level/2)});
  if(!debit.ok||debit.option.kind!=='focus'||debit.spell.publishedSpellSourceId!==actionId)return;

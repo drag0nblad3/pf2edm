@@ -34,3 +34,19 @@ assert(builderLockedSkillGrants(duplicate).includes('intimidation'));
 console.log('Champion deity and devotion acquisition passed');
 
 import './champion-equipment-features.cases';
+
+// Deity's Domain: one of the deity's primary domains; its initial domain
+// spell is a Charisma devotion spell and adds a Focus Point.
+{
+ const {championDomainOptions,championDomainSpell}=await import('../src/lib/rules/progression/championDeity');
+ const {championDevotionStatistic}=await import('../src/lib/rules/progression/champion');
+ const base={...createRecommendedDraft('Champion',1),championDeity:{deityId:'deities:eErEiVmBqltYXFJ6',sanctification:'Holy' as const}};
+ assert.deepEqual(championDomainOptions(base).map(o=>o.domain),['confidence','might','truth','zeal']);
+ const sheet=buildCharacterSheetFromDraft({...base,selectedFeats:["Deity's Domain"],championDomain:'might'});
+ assert.deepEqual(sheet.focusSpells.map(s=>s.name),['Lay on Hands','Athletic Rush']);
+ assert.equal(sheet.focusPointsMax,2);
+ assert.equal(championDevotionStatistic('Champion','Athletic Rush',true,1,sheet.attributes.cha)?.ability,'cha');
+ assert.equal(buildCharacterSheetFromDraft({...base,championDomain:'might'}).focusSpells.length,1,'requires the feat');
+ assert.equal(championDomainSpell({...base,championDomain:'fire'},[{name:"Deity's Domain",category:'Class',level:1}],1),undefined,"only the deity's domains");
+ console.log("Deity's Domain: deity domain choice grants a Charisma devotion spell and a Focus Point.");
+}

@@ -1,3 +1,6 @@
+import {isInnerUpheaval,innerUpheavalRequest,innerUpheavalDamageChoices} from '../src/lib/rules/integration/monkInnerUpheaval';
+import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
+import {buildCastOptions} from '../src/lib/spellcasting';
 import {INNER_FIRE_CONTACT,planInnerFireContact,applyInnerFireStrike} from '../src/lib/rules/integration/innerFireContact';
 import {strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
 import {GORILLA_POUND,monkPreludeCheck,settleMonkPrelude,applyMonkPrelude,stumblingFeintAvailable} from '../src/lib/rules/integration/monkSkillPrelude';
@@ -6,7 +9,6 @@ import {tigerPushDestination} from '../src/lib/rules/integration/tigerSlashPush'
 import {monkStanceAttack,stanceEntryProblem} from '../src/lib/earlyClassFeatures';
 import {classStanceRequest} from '../src/lib/rules/integration/classStanceActions';
 import {resolveTargetedCombatSkillCheck} from '../src/lib/rules/combat/statistics';
-import {stunningBlowsSave,stunningBlowsRider} from '../src/lib/rules/integration/stunningBlows';
 import {pairedActivityRequest} from '../src/lib/rules/integration/basicCombatActions';
 import type {ActionInstance,RuleEvent} from '../src/lib/rules/core/contracts';
 import {WOLF_DRAG,TIGER_SLASH,ONE_INCH_PUNCH,ONE_INCH_PUNCH_THREE,monkStrikeRequest,monkStrikeAvailable,monkStrikeExtraDice,monkStrikeDamageWeapon} from '../src/lib/rules/integration/monkStrikeActions';
@@ -105,15 +107,21 @@ export function runMonkFollowupCases(f:{base:Combatant;target:Combatant;weapon:W
  // Stunning Blows is a single optional save after both Strikes are attempted.
  const stunning={...punch,feats:[feat('Stunning Blows',2),feat('Flurry of Blows',1)]};
  const stunTarget={...durable,level:6,saves:{fortitude:8,reflex:8,will:8}};
- assert.equal(stunningBlowsSave(stunning,stunTarget,1).value,3);
- assert.equal(stunningBlowsSave(stunning,{...stunTarget,level:7},1).value,1,'higher level target benefits from incapacitation');
- assert.equal(stunningBlowsSave(stunning,stunTarget,20).value,0);
- const parent:ActionInstance={id:'stun-test',rootId:'stun-test',actorId:stunning.id,actionId:'activity:flurry-of-blows',mode:'ordinary'};
- const damage:RuleEvent={id:parent.id+':damage.after',type:'damage.after',transactionId:parent.rootId,actorId:stunning.id,actionId:'basic:strike',targetIds:[stunTarget.id],instance:parent,data:{amount:5}};
- assert.equal(stunningBlowsRider([stunning,stunTarget],parent,stunTarget.id,[damage],{next:()=>0}).changes.length,1);
- assert.equal(stunningBlowsRider([stunning,stunTarget],parent,stunTarget.id,[{...damage,data:{amount:0}}],{next:()=>0}).changes.length,0);
- assert.equal(stunningBlowsRider([stunning,stunTarget],parent,stunTarget.id,[{...damage,targetIds:['other']}],{next:()=>0}).changes.length,0);
- assert.equal(stunningBlowsRider([stunning,{...stunTarget,immunities:['Stunned']}],parent,stunTarget.id,[damage],{next:()=>0}).changes.length,0);
+ // The rider is the activity's shared class-DC save and condition leaves.
+ const stunFlurry=(id:string,target:Combatant)=>dispatchCombatAction(initialCombatantSnapshot([stunning,target]),pairedActivityRequest(id,'flurry-of-blows',stunning.id,target.id,[fist.id,fist.id],true),0,g,{next:()=>0.5});
+ const stunnedValue=(r:ReturnType<typeof stunFlurry>)=>{assert.ok(r.route.route==='resolver'&&r.route.result.status==='completed',JSON.stringify(r.route));return r.snapshot.state[1].conditions.find(k=>k.name==='Stunned')?.value;};
+ const stunSaves=(r:ReturnType<typeof stunFlurry>)=>r.route.route==='resolver'&&r.route.result.status==='completed'?r.route.result.receipt.events.filter(e=>e.type==='effect.outcome'&&e.data.effectId==='activity:flurry-of-blows:rider-save'&&e.data.status==='completed').length:-1;
+ const critFail=stunFlurry('stun-crit',{...stunTarget,saves:{...stunTarget.saves,fortitude:-30}});
+ assert.equal(stunSaves(critFail),1,'one class-DC save');
+ assert.equal(stunnedValue(critFail),3,'critical failure: stunned 3');
+ assert.equal(stunnedValue(stunFlurry('stun-incap',{...stunTarget,level:2*(stunning.level??1)+1})),undefined,'higher level target benefits from incapacitation');
+ assert.equal(stunnedValue(stunFlurry('stun-pass',{...stunTarget,saves:{...stunTarget.saves,fortitude:60}})),undefined);
+ const whiff=stunFlurry('stun-miss',{...stunTarget,ac:99});
+ assert.equal(stunnedValue(whiff),undefined,'no damage: no save');assert.equal(stunSaves(whiff),0);
+ assert.equal(stunnedValue(stunFlurry('stun-immune',{...stunTarget,immunities:['Stunned']})),undefined);
+ // Without a class DC the rider leaves are dormant: the Flurry itself still runs.
+ const noDc=dispatchCombatAction(initialCombatantSnapshot([{...stunning,classDC:undefined},stunTarget]),pairedActivityRequest('stun-no-dc','flurry-of-blows',stunning.id,stunTarget.id,[fist.id,fist.id]),0,g,{next:()=>0.5});
+ assert.equal(stunnedValue(noDc),undefined);assert.equal(stunSaves(noDc),0);
  const flurry=pairedActivityRequest('stunning-flurry','flurry-of-blows',stunning.id,stunTarget.id,[fist.id,fist.id],true);
  const flurryResult=dispatchCombatAction(initialCombatantSnapshot([stunning,stunTarget]),flurry,0,g,{next:()=>0.5});
  assert.ok(flurryResult.route.route==='resolver'&&flurryResult.route.result.status==='completed');
@@ -256,4 +264,60 @@ export function runMonkFollowupCases(f:{base:Combatant;target:Combatant;weapon:W
  assert.ok(fail.route.route==='resolver'&&fail.route.result.status==='completed');
  assert.equal(fail.snapshot.state[0].actionsRemaining,1);
  assert.ok(fail.snapshot.state[0].conditions.some(k=>k.name==='Persistent Damage'&&k.damageType==='poison'));
+ // Shooting Stars Stance: shuriken Flurry of Blows, only in the stance.
+ {
+  const shuriken:WeaponAttack={...weapon,id:'shuriken',name:'Shuriken',group:'dart',traits:['Agile','Monk','Thrown 20'],damageDie:4,damageType:'piercing',isRanged:true,rangeIncrementFt:20,reload:0};
+  const star={...a,feats:[feat('Flurry of Blows',1),feat('Shooting Stars Stance',2)],weapons:[shuriken],heldWeaponHands:{shuriken:1},freeHands:1};
+  const entered=dispatchCombatAction(initialCombatantSnapshot([star,{...enemy,x:3}]),classStanceRequest('stars-enter',star.id,'Shooting Stars Stance'),0,g,{next:()=>0.5});
+  assert.ok(entered.route.route==='resolver'&&entered.route.result.status==='completed',JSON.stringify(entered.route));
+  const flurry=pairedActivityRequest('stars-flurry','flurry-of-blows',star.id,enemy.id,['shuriken','shuriken']);
+  const thrown=dispatchCombatAction(entered.snapshot,flurry,entered.snapshot.revision,g,{next:()=>0.5});
+  assert.ok(thrown.route.route==='resolver'&&thrown.route.result.status==='completed',JSON.stringify(thrown.route));
+  assert.equal(thrown.snapshot.state[0].attacksThisTurn,2);
+  const outside=previewBasicAction(initialCombatantSnapshot([star,{...enemy,x:3}]),flurry,g);
+  assert.ok(outside.route==='resolver'&&!outside.result.allowed,'no shuriken Flurry outside the stance');
+ }
+
+ {
+  // Inner Upheaval: a focus cast that makes one unarmed Strike or a Flurry,
+  // with +1 status to hit and 1d6 extra damage of the chosen type.
+  const focus=resolveSpellEntry('Inner Upheaval',1,'divine',1,true);
+  assert.ok(isInnerUpheaval(focus));
+  const fist:WeaponAttack={...brawling,id:'upheaval-fist'};
+  const monk:Combatant={...a,level:2,focusSpells:[focus],focusPointsCurrent:1,focusPointsMax:1,weapons:[fist],feats:[feat('Flurry of Blows',1)]};
+  const foe={...enemy,ac:5,currentHp:200,maxHp:200,weaknesses:[],resistances:[],immunities:[]};
+  const option=buildCastOptions(monk).find(o=>isInnerUpheaval(o.spell));
+  assert.ok(option);
+  const selection={actorId:monk.id,optionKey:option.key,rank:option.defaultRank??option.spell.rank};
+  const one=dispatchCombatAction(initialCombatantSnapshot([monk,foe]),innerUpheavalRequest('upheaval-strike',selection,foe.id,[fist.id],'force'),0,g,{next:()=>0.5});
+  assert.ok(one.route.route==='resolver'&&one.route.result.status==='completed',JSON.stringify(one.route));
+  const after=one.snapshot.state[0];
+  assert.equal(after.actionsRemaining,2);
+  assert.equal(after.focusPointsCurrent,0);
+  assert.equal(after.attacksThisTurn,1);
+  const attack=one.snapshot.receipts[0].events.find(e=>e.type==='check.before'&&e.data.kind==='attack');
+  assert.ok(attack);
+  const before=one.snapshot.receipts[0].events.find(e=>e.type==='damage.before');
+  assert.ok((before?.data.packets as {type:string;amount:number}[]).some(p=>p.type==='force'&&p.amount>0),'extra force damage packet');
+  const flurry=dispatchCombatAction(initialCombatantSnapshot([monk,foe]),innerUpheavalRequest('upheaval-flurry',selection,foe.id,[fist.id,fist.id],'spirit'),0,g,{next:()=>0.5});
+  assert.ok(flurry.route.route==='resolver'&&flurry.route.result.status==='completed',JSON.stringify(flurry.route));
+  assert.equal(flurry.snapshot.state[0].actionsRemaining,2);
+  assert.equal(flurry.snapshot.state[0].attacksThisTurn,2);
+  assert.equal(flurry.snapshot.state[0].focusPointsCurrent,0);
+  assert.equal(flurry.snapshot.state[0].flourishUsed,true);
+  // Refused without a Focus Point, with a weapon, or with an element choice and no Elemental Fist.
+  const sword:WeaponAttack={...fist,id:'upheaval-sword',traits:[]};
+  for(const [actor,request] of [[{...monk,focusPointsCurrent:0},innerUpheavalRequest('no-fp',selection,foe.id,[fist.id],'force')],
+   [{...monk,weapons:[fist,sword]},innerUpheavalRequest('weapon',selection,foe.id,[sword.id],'force')],
+   [monk,innerUpheavalRequest('element',selection,foe.id,[fist.id],'fire')]] as [Combatant,ReturnType<typeof innerUpheavalRequest>][]){
+   const preview=previewBasicAction(initialCombatantSnapshot([actor,foe]),request,g);
+   assert.ok(preview.route==='resolver'&&!preview.result.allowed,request.id);
+  }
+  // Elemental Fist adds the element choices.
+  const elemental={...monk,feats:[...monk.feats!,feat('Elemental Fist',2)]};
+  assert.ok(innerUpheavalDamageChoices(elemental).includes('fire'));
+  const fire=dispatchCombatAction(initialCombatantSnapshot([elemental,foe]),innerUpheavalRequest('element-ok',selection,foe.id,[fist.id],'water'),0,g,{next:()=>0.5});
+  assert.ok(fire.route.route==='resolver'&&fire.route.result.status==='completed',JSON.stringify(fire.route));
+  assert.ok(JSON.stringify(fire.snapshot.receipts[0]).includes('cold'),'water element deals cold damage');
+ }
 }

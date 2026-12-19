@@ -89,11 +89,11 @@ export function projectTemporarySkill(conditions:readonly ConditionInstance[],ba
  const delta=temporarySkillProficiency(basis.level,effective)-old;
  return {rank:effective,base:basis.base+delta,sourceId:g.sourceId,proficiencyDelta:delta};
 }
-export function projectCombatTemporarySkill(actor:Pick<Combatant,'id'|'level'|'conditions'|'skills'|'playerAttributes'|'sourceCharacterId'>&{skillRanks?:Partial<Record<SkillKey,number>>}&Partial<Pick<Combatant,'masterCombatantId'|'playerAncestry'|'playerHeritage'|'daily'>> & {side?:string;feats?:readonly import('../../../types/pf2e').ImportedFeat[]},skill:SkillKey,base=actor.skills?.[skill]??0){
+export function projectCombatTemporarySkill(actor:Pick<Combatant,'id'|'level'|'conditions'|'skills'|'playerAttributes'|'sourceCharacterId'>&{skillRanks?:Partial<Record<SkillKey,number>>}&Partial<Pick<Combatant,'masterCombatantId'|'playerAncestry'|'playerHeritage'|'daily'|'className'>> & {side?:string;feats?:readonly import('../../../types/pf2e').ImportedFeat[]},skill:SkillKey,base=actor.skills?.[skill]??0){
  const row=skillRow(skill);
  if(!row)return;
  const attribute=actor.playerAttributes?.[row.ability],original=actor.skillRanks?.[skill];
- return projectTemporarySkill(actor.conditions??[],{recipientId:actor.sourceCharacterId??actor.id,level:actor.level,skill,rank:original,base,attribute})??(actor.side==='pc'&&!actor.masterCombatantId&&actor.sourceCharacterId?preparedSkillProjection({ancestry:actor.playerAncestry,heritage:actor.playerHeritage,feats:actor.feats,level:actor.level,daily:actor.daily},skill,original,base,attribute):undefined);
+ return projectTemporarySkill(actor.conditions??[],{recipientId:actor.sourceCharacterId??actor.id,level:actor.level,skill,rank:original,base,attribute})??(actor.side==='pc'&&!actor.masterCombatantId&&actor.sourceCharacterId?preparedSkillProjection({ancestry:actor.playerAncestry,heritage:actor.playerHeritage,feats:actor.feats,level:actor.level,daily:actor.daily,className:actor.className},skill,original,base,attribute):undefined);
 }
 export function projectExplorationTemporarySkill(actor:CharacterSheet,skill:SkillKey){
  const row=skillRow(skill),stat=actor.skills?.[skill];
@@ -187,7 +187,7 @@ export function effectiveExplorationSkillRank(actor:ExplorationRankOwner,skill:S
  if(!stat||!row||!actor.id||!Number.isSafeInteger(actor.level)||!actor.attributes)return stat?.profRank;
  return projectTemporarySkill(actor.persistentConditions??[],{recipientId:actor.id,level:actor.level!,skill,rank:stat.profRank,base:stat.modifier,attribute:actor.attributes[row.ability]})?.rank??preparedSkillProjection({...actor,daily:actor.daily},skill,stat.profRank,stat.modifier,actor.attributes[row.ability])?.rank??stat.profRank;
 }
-type CombatRankOwner={skillRanks?:Partial<Record<string,number>>}&Partial<Pick<Combatant,'id'|'level'|'conditions'|'skills'|'playerAttributes'|'sourceCharacterId'|'masterCombatantId'|'playerAncestry'|'playerHeritage'|'daily'>> & {side?:string;feats?:readonly import('../../../types/pf2e').ImportedFeat[]};
+type CombatRankOwner={skillRanks?:Partial<Record<string,number>>}&Partial<Pick<Combatant,'id'|'level'|'conditions'|'skills'|'playerAttributes'|'sourceCharacterId'|'masterCombatantId'|'playerAncestry'|'playerHeritage'|'daily'|'className'>> & {side?:string;feats?:readonly import('../../../types/pf2e').ImportedFeat[]};
 export function effectiveCombatSkillRank(actor:CombatRankOwner,skill:SkillKey){
  const original=actor.skillRanks?.[skill];
  if(!actor.id||!actor.skills||!Number.isSafeInteger(actor.level)||!actor.playerAttributes)return original;

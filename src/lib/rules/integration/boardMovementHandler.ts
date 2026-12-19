@@ -6,12 +6,14 @@ import {extinguishSubmergedFire} from './persistentDamage';
 import {waterSprintLiveStep} from '../combat/waterSprint';
 import {thrallOccupants} from './thrallLifecycle';
 import {openingMoveProfile} from './gunslingerOpeningMove';
+import {TAP_INTO_BLOOD,tapIntoBloodStepFt} from './sorcererTapIntoBlood';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {constructClimbSpeed,ownedConstructClimb} from './constructCompanion';
 import {staticRegenerationAuthorityKey,nativeRegenerationIssue} from './nativeRegenerationAuthority';
 import {jumpCells} from '../combat/jumping';
 import type {Combatant} from '../../../types/pf2e';
-import type {RuleEvent,ReactionChoice} from '../core/contracts';
+import type {Json,RuleEvent,ReactionChoice} from '../core/contracts';
+import {noEscapeChoices,noEscapeChange,noEscapeCompletionFacts,isNoEscapeChoice} from './noEscape';
 import {scuttleChoices,scuttleChange,isScuttleCompletion,teamworkChoices,teamworkCompletionFacts} from './publishedScuttle';
 import {createMovementWindowHandler,type MovementPoint} from './movementWindows';
 import {movementTurnAllowed,type GroundGeometry} from './groundMovement';
@@ -23,7 +25,8 @@ import {scamperUnderfoot} from '../../ancestryMovement';
 import {reviewedFlySpeed,movementAllowanceFt,usesFlightForSneak,flightSneakAllowed,horizontalFlightStepFits} from '../combat/reachability';
 import {getTileElevationFt,tileKey,checkCreatureLine,occupiedSquareKeys,canShareFootprint,footprintStepFits,cannotAct,hasCondition} from '../../combatEngine';
 import {combatActionRestrictions} from './combatConditionProjection';
-import {reactiveStrikeCandidates} from './legacyReactiveStrike';
+import {reactiveStrikeCandidates,reactionStrikeDisrupts} from './legacyReactiveStrike';
+import {markDisruptingReaction} from './manipulateReactionDriver';
 import {strikePilotIssues,STRIKE} from './atomicStrike';
 import {beginStrikePhase,resumeStrikePhase,defensiveCandidates,applyDefensiveReaction} from './strikeWindows';
 import {resolveMovementEntry} from './movementEntryConsequences';
@@ -38,8 +41,10 @@ const candidatesFor=(state:readonly Combatant[],actorId:string,event:RuleEvent)=
   const candidates=reactiveStrikeCandidates(actor,actor,state,'departure',(r,p)=>!checkCreatureLine(r,{...actor,...p},geometry.tileMap).blocked,geometry.strike);
   if(candidates.length&&!geometry.strike)throw Error('Reactive Strike execution not migrated');
   const rider=state.find(c=>c.id===actor.mountedRiderId&&c.mountedOnId===actor.id&&!c.defeated);
-  return candidates.flatMap(({reactor,weapon})=>{
+  return candidates.flatMap(({reactor,weapon,actionId})=>{
     if(strikePilotIssues(state,reactor.id,actor.id,weapon.id,geometry.strike!,'reaction',0).length)throw Error('Unsupported Reactive Strike');
+    // Other reaction Strike profiles (Stand Still, Disrupt Prey) name the profile in the id.
+    if(actionId!=='reaction:reactive-strike')return [{choice:{id:JSON.stringify([event.id,reactor.id,weapon.id,actor.id,actionId]),eventId:event.id,reactorId:reactor.id,actionId} as ReactionChoice,weapon,targetId:actor.id}];
     const choice:ReactionChoice={id:JSON.stringify([event.id,reactor.id,weapon.id]),eventId:event.id,reactorId:reactor.id,actionId:'reaction:reactive-strike'};
     if(!rider)return [{choice,weapon,targetId:actor.id}];
     const option=(targetId:string)=>({choice:{...choice,id:JSON.stringify([event.id,reactor.id,weapon.id,targetId])},weapon,targetId});
@@ -51,7 +56,7 @@ const candidatesFor=(state:readonly Combatant[],actorId:string,event:RuleEvent)=
 };
 return createMovementWindowHandler<Combatant[]>({
   completionWindow:!!geometry?.strike,
-  completionFacts:(state,i,path,events)=>geometry?teamworkCompletionFacts(state,i,path,events,geometry):{},
+  completionFacts:(state,i,path,events)=>geometry?{...teamworkCompletionFacts(state,i,path,events,geometry),...noEscapeCompletionFacts(state,i,path,geometry)}:{},
   authorityKey:staticRegenerationAuthorityKey(geometry?.strike?.regeneration),
   validateResume:state=>{const issue=nativeRegenerationIssue(state,geometry?.encounter.id,geometry?.strike?.regeneration);if(issue)throw Error(issue);},
   path:(_state,invocation)=>{
@@ -110,7 +115,7 @@ return createMovementWindowHandler<Combatant[]>({
     const followerIds=new Set(clingingFollowers(actor,state).map(a=>a.id));
     const foes=blockingMovementEnemies(actor,to,state).filter(c=>!followerIds.has(c.id));
     const gusting=mode==='fly'&&gustingFlightChild(actor,invocation);
-    const ordinaryAllowance=movementAllowanceFt(actor,state,mode,mode==='fly'?(gusting?10:reviewedFlySpeed(actor,geometry.strike?.nowSeconds??geometry.nowSeconds)):undefined,openingMoveProfile(invocation.action.definition.id)?.stepDistance,geometry.strike?.nowSeconds??geometry.nowSeconds);
+    const ordinaryAllowance=movementAllowanceFt(actor,state,mode,mode==='fly'?(gusting?10:reviewedFlySpeed(actor,geometry.strike?.nowSeconds??geometry.nowSeconds)):undefined,openingMoveProfile(invocation.action.definition.id)?.stepDistance??(invocation.action.definition.id===TAP_INTO_BLOOD?tapIntoBloodStepFt(actor):undefined),geometry.strike?.nowSeconds??geometry.nowSeconds);
     const allowance=gusting||mode==='stride'&&invocation.action.context.instance?.mode==='subordinate'&&invocation.action.context.parentActionId==='activity:fan-dancer-feint'?Math.min(10,ordinaryAllowance):ordinaryAllowance;
     const waived=mode==='tumble'&&(scamperUnderfoot(actor)||!!ownedArchetypeGrant(actor,'acrobat')&&progress.tumbleTerrainWaived!==false);
     const rawRoute=invocation.action.context.facts['movement.path'];
@@ -157,12 +162,12 @@ return createMovementWindowHandler<Combatant[]>({
     return {...outcome,changes:[...outcome.changes,{id:invocation.occurrenceId+':extinguish-fire',type:'movement.reconcile-breath',entityId:actor.id,source:invocation.action.definition.source,data:{}}]};
   },
   enter:(state,invocation,from,to,index,_path,random)=>geometry?.movementConsequences&&invocation.action.definition.id!==FLY?resolveMovementEntry(state,invocation,from,to,index,geometry.tileMap,geometry.movementConsequences,random,geometry.strike?.regeneration,geometry.encounter,geometry.strike?.nowSeconds):{status:'continue',changes:[],events:[],trace:[]},
-  candidates:(state,action,event)=>isScuttleCompletion(event)?geometry?[...scuttleChoices(state,event,geometry),...teamworkChoices(state,event,geometry)]:[]:event.type==='movement.leave'?candidatesFor(state,action.context.actorId,event).map(x=>x.choice):
+  candidates:(state,action,event)=>isScuttleCompletion(event)?geometry?[...scuttleChoices(state,event,geometry),...teamworkChoices(state,event,geometry),...noEscapeChoices(state,event,geometry)]:[]:event.type==='movement.leave'?candidatesFor(state,action.context.actorId,event).map(x=>x.choice):
     geometry?.strike?defensiveCandidates(state,event,geometry.strike):[],
   beginReaction:(state,action,choice,event,random)=>{
     if(isScuttleCompletion(event)){
       if(!geometry)throw Error('Missing Scuttle geometry');
-      return {status:'finished',changes:[scuttleChange(state,choice,event,geometry)],events:[],trace:[]};
+      return {status:'finished',changes:[isNoEscapeChoice(choice)?noEscapeChange(state,choice,event,geometry):scuttleChange(state,choice,event,geometry)],events:[],trace:[]};
     }
     if(event.type!=='movement.leave'){
       if(!geometry?.strike)throw Error('Defensive geometry unavailable');
@@ -172,12 +177,16 @@ return createMovementWindowHandler<Combatant[]>({
     const parent=action.context.instance;
     if(!selected||!parent||!geometry?.strike)throw Error('Invalid reaction choice');
     const child={id:choice.id,rootId:parent.rootId,parentId:parent.id,actionId:STRIKE,actorId:choice.reactorId,mode:'reaction' as const};
-    return beginStrikePhase(state,{instance:child,targetId:selected.targetId,weaponId:selected.weapon.id,parentEventId:event.id,movementReaction:event.type==='movement.leave'},geometry.strike,random);
+    const phase=beginStrikePhase(state,{instance:child,targetId:selected.targetId,weaponId:selected.weapon.id,parentEventId:event.id,movementReaction:event.type==='movement.leave'},geometry.strike,random);
+    return reactionStrikeDisrupts(choice.actionId,'move')?markDisruptingReaction(phase,false,true):phase;
   },
-  resumeReaction:(state,_action,_choice,continuation,outcome,random)=>{
+  resumeReaction:(state,_action,choice,continuation,outcome,random)=>{
     if(!geometry?.strike)throw Error('Nested Strike geometry unavailable');
-    if(outcome.disrupted)return {status:'finished',changes:[],events:[],trace:[]};
-    return resumeStrikePhase(state,continuation,outcome.event,geometry.strike,random);
+    const disrupting=reactionStrikeDisrupts(choice.actionId,'move');
+    const saved=disrupting?continuation as unknown as {kind:string;critical:boolean;inner:Json}:undefined;
+    if(saved&&(saved.kind!=='manipulate-strike-v1'||typeof saved.critical!=='boolean'))throw Error('Invalid disrupting reaction continuation');
+    if(outcome.disrupted)return {status:'finished',changes:[],events:[],trace:[],...(saved?.critical?{disruptsTrigger:true}:{})};
+    return saved?markDisruptingReaction(resumeStrikePhase(state,saved.inner,outcome.event,geometry.strike,random),saved.critical,true):resumeStrikePhase(state,continuation,outcome.event,geometry.strike,random);
   },
   mutate:(state,change)=>mutate(state,change,geometry?.strike?.regeneration,geometry?.strike,geometry?.tileMap,geometry?.encounter),
 });

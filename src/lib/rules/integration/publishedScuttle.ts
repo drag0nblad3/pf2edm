@@ -12,6 +12,7 @@ import {lookupCreature} from '../../bestiary';
 import {projectEnemyTemplate} from '../../pf2eRules';
 
 import dni from '../../../data/compendium/content-dni.json';
+import {hasMovementTerrain} from './temporaryBattlefieldTerrain';
 
 /** Exact pinned Goblin Scuttle occurrences; all share the same trigger and
  * Step effect. The occurrence belongs to the reactor, not the mover. */
@@ -48,10 +49,10 @@ function options(state:readonly Combatant[],moverId:string,reactorId:string,g:Gr
  return reactionStepPlans(state,a,g);
 }
 /** Shared safe Step planner for triggered movement. */
-function reactionStepPlans(state:readonly Combatant[],a:Combatant,g:GroundGeometry){
+export function reactionStepPlans(state:readonly Combatant[],a:Combatant,g:GroundGeometry){
  // Hazard, fall and special terrain entry require the general subordinate entry
  // transaction; do not offer those destinations through the safe Step subset.
- if(state.some(c=>c.temporaryTerrain?.length))return [];
+ if(hasMovementTerrain(state))return [];
  return [-1,0,1].flatMap(dx=>[-1,0,1].flatMap(dy=>{
   if(!dx&&!dy)return [];
   const p=planGroundMovement(state,a.id,'step',a.x+dx,a.y+dy,{...g,movementConsequences:undefined},undefined,false,true);

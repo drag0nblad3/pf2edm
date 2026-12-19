@@ -18,6 +18,13 @@ export function unitedAssaultAvailable(actor:Combatant):boolean{
  return actor.side==='pc'&&actor.level>=2&&!actor.flourishUsed&&!actor.finisherUsed&&!!actor.feats?.some(f=>f.name.trim().toLowerCase()==='united assault'&&f.level<=actor.level);
 }
 export const BRUTISH_SHOVE='feat:brutish-shove';
+/** Powerful Shove (PC1 fighter L4, feats:oIE88rIDEFNm83Mr): Aggressive Block
+ * and Brutish Shove work on creatures up to two sizes larger. Returns how many
+ * sizes larger than the actor such a shove may reach. The obstacle damage
+ * clause is not modeled (no object collision stop in forced movement). */
+export function shoveSizeAllowance(actor:Combatant):number{
+ return actor.side==='pc'&&actor.feats?.some(f=>f.name.trim().toLowerCase()==='powerful shove'&&f.level<=actor.level)?2:0;
+}
 export const DRAGGING_STRIKE='feat:dragging-strike';
 export function fighterManeuverStrikeAvailable(actor:Combatant,weapon:WeaponAttack|undefined,id:string):boolean{
  if(id!==BRUTISH_SHOVE&&id!==DRAGGING_STRIKE)return false;
@@ -25,6 +32,13 @@ export function fighterManeuverStrikeAvailable(actor:Combatant,weapon:WeaponAtta
  return actor.side==='pc'&&actor.level>=2&&actor.attacksThisTurn>0&&!actor.finisherUsed&&!!weapon&&!weapon.isRanged&&
   (id!==BRUTISH_SHOVE||actor.heldWeaponHands?.[weapon.id]===2)&&
   !!actor.feats?.some(f=>f.name.trim().toLowerCase()===name&&f.level<=actor.level);
+}
+/** Sleek Reposition (PC2 fighter L2, feats:Bm8votckjbge54bl): press Strike with a finesse weapon or polearm. */
+export const SLEEK_REPOSITION='feat:sleek-reposition';
+export function sleekRepositionAvailable(actor:Combatant,weapon:WeaponAttack|undefined):boolean{
+ return actor.side==='pc'&&actor.level>=2&&actor.attacksThisTurn>0&&!actor.finisherUsed&&!!weapon&&!weapon.isRanged&&
+  (weapon.traits.some(t=>t.trim().toLowerCase()==='finesse')||weapon.group==='polearm')&&
+  !!actor.feats?.some(f=>f.name.trim().toLowerCase()==='sleek reposition'&&f.level<=actor.level);
 }
 export const COMBAT_GRAB='feat:combat-grab';
 export function combatGrabAvailable(actor:Combatant,target:Combatant|undefined,weapon:WeaponAttack|undefined):boolean{

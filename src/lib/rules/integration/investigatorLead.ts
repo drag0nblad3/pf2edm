@@ -21,10 +21,13 @@ function ownsInvestigation(actor:Combatant):boolean{
 /** Interim campaign policy, not the full RAW mystery system. Resolve once from
  * actual spawned enemies, never a campaign encounter list or display name.
  * Stable ID breaks equal-level ties. No lead in an ambush. */
-export function assignDefaultInvestigation(state:Combatant[],ambush:boolean):Combatant[]{
- const target=ambush?undefined:state.filter(c=>c.side==='enemy'&&!c.defeated&&c.currentHp>0&&Number.isFinite(c.level))
-  .sort((a,b)=>b.level-a.level||(a.id<b.id?-1:a.id>b.id?1:0))[0];
- return state.map(c=>ownsInvestigation(c)?{...c,investigationTargetId:target?.id}:c.investigationTargetId?{...c,investigationTargetId:undefined}:c);
+export function assignDefaultInvestigation(state:Combatant[],ambush:boolean,leads?:Readonly<Record<string,number>>):Combatant[]{
+ const live=state.filter(c=>c.side==='enemy'&&!c.defeated&&c.currentHp>0&&Number.isFinite(c.level));
+ const target=ambush?undefined:[...live].sort((a,b)=>b.level-a.level||(a.id<b.id?-1:a.id>b.id?1:0))[0];
+ // The player's pre-combat pick (authored enemy index, -1 = none) wins; the
+ // highest-level fallback is only for callers that never asked (headless).
+ const picked=(c:Combatant)=>{const idx=leads?.[c.id.replace(/^comb-pc-/,'')];return idx===undefined?target:idx<0||ambush?undefined:live.find(e=>e.id.startsWith('comb-en-')&&e.id.endsWith('-'+idx));};
+ return state.map(c=>ownsInvestigation(c)?{...c,investigationTargetId:picked(c)?.id}:c.investigationTargetId?{...c,investigationTargetId:undefined}:c);
 }
 /** Only callers that establish a relevant investigative check use this bonus. */
 export function investigationCheckModifier(actor:Combatant,targetId:string):number{

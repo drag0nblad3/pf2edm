@@ -10,6 +10,7 @@ import {effectiveRageVision} from '../../playerRules';
 import {applyNonTraversalPlacement,forcedMovementPermission} from '../combat/legacyBoardMovement';
 import {validateStrike} from './strikeCheck';
 import type {StrikeGeometry} from './atomicStrike';
+import {hasMovementTerrain} from './temporaryBattlefieldTerrain';
 
 export const DIMENSIONAL_ASSAULT='spells:5p9Y4ACrtRM4gTpN';
 export const isDimensionalAssault=(s:SpellEntry)=>s.publishedSpellSourceId===DIMENSIONAL_ASSAULT&&s.isFocus===true&&!s.isCantrip;
@@ -21,7 +22,7 @@ export function dimensionalAssaultRange(actor:Combatant,state:readonly Combatant
 function canTeleport(actor:Combatant,target:Combatant,state:readonly Combatant[],g:StrikeGeometry){
  return actor.side==='pc'&&actor.className==='Magus'&&!actor.defeated&&!actor.masterCombatantId&&!actor.mountedOnId&&!actor.mountedRiderId&&
  !isDniFeat('Dimensional Assault',DIMENSIONAL_ASSAULT)&&!target.defeated&&!target.mergedFamiliar&&target.side!==actor.side&&target.id!==actor.id&&
- !g.regeneration?.grants.length&&!g.reviewedAuras&&!state.some(c=>c.temporaryTerrain?.length||c.masterCombatantId===actor.id&&(c.mergedFamiliar||c.companionKind==='eidolon'))&&
+ !g.regeneration?.grants.length&&!g.reviewedAuras&&!hasMovementTerrain(state)&&!state.some(c=>c.masterCombatantId===actor.id&&(c.mergedFamiliar||c.companionKind==='eidolon'))&&
  forcedMovementPermission(state,actor).status==='allowed'&&!actor.conditions.some(c=>['Blinded','Hidden','Undetected','Petrified'].includes(c.name))&&
  actor.zFt===getTileElevationFt(actor.x,actor.y,g.tileMap);
 }

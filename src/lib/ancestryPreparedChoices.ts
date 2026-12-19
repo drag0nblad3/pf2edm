@@ -20,25 +20,34 @@ export const ancestralLongevity={feat:'Ancestral Longevity',sourceId:'feats:WoLh
 export const agelessSpirit={feat:'Ageless Spirit',sourceId:'feats:wylnETwIz32Au46y'};
 export const ancientMemories={feat:'Ancient Memories',sourceId:'feats:ptEOt3lqjxUnAW62'};
 const skillChoices=[{...ancestralLongevity,trait:'elf'},{...agelessSpirit,trait:'leshy'},{...ancientMemories,trait:'ghoran'}] as const;
-export function ancestryPreparedSkillSources(pc:Partial<Owner>){
- if(!pc.ancestry||!pc.heritage||!pc.feats||!Number.isSafeInteger(pc.level)||pc.level!<1||pc.level!>20)return [];
- return skillChoices.filter(row=>matchesAncestryFeat([row.trait],pc.ancestry!,pc.heritage!)&&
-  (ownedFixedAncestrySource(pc.feats!,pc.level!,row,revision)?.level??0)>=1);
+/** Flexible Studies (PC1 investigator L1): cram one skill during daily
+ * preparations to be temporarily trained until you prepare again. */
+export const flexibleStudies={feat:'Flexible Studies',sourceId:'feats:9bgl6qYWKHzqWZj0'};
+function classPreparedSkillSources(pc:Partial<Owner>&{className?:string}){
+ return pc.className?.trim().toLowerCase()==='investigator'&&Number.isSafeInteger(pc.level)&&
+  pc.feats?.some(f=>f.category==='Class'&&f.name.trim().toLowerCase()==='flexible studies'&&f.level<=pc.level!)?[flexibleStudies]:[];
 }
-export function ancestryPreparedSkillOptions(pc:Owner&Partial<Pick<CharacterSheet,'skills'>>){
+/** Daily temporary-trained skill sources: ancestry feats and Flexible Studies. */
+export function ancestryPreparedSkillSources(pc:Partial<Owner>&{className?:string}):{feat:string;sourceId:string}[]{
+ const classSources=classPreparedSkillSources(pc);
+ if(!pc.ancestry||!pc.heritage||!pc.feats||!Number.isSafeInteger(pc.level)||pc.level!<1||pc.level!>20)return classSources;
+ return [...skillChoices.filter(row=>matchesAncestryFeat([row.trait],pc.ancestry!,pc.heritage!)&&
+  (ownedFixedAncestrySource(pc.feats!,pc.level!,row,revision)?.level??0)>=1),...classSources];
+}
+export function ancestryPreparedSkillOptions(pc:Owner&Partial<Pick<CharacterSheet,'skills'|'className'>>){
  return ancestryPreparedSkillSources(pc).length?ALL_SKILLS.filter(s=>pc.skills?.[s.key]?.profRank===0):[];
 }
 /** Project a temporary trained rank on a verified untrained basis. The
  * character's stored proficiency never changes; builder prerequisites continue
  * reading their ordinary permanent rank. */
-export function preparedSkillProjection(pc:Partial<Owner>&Pick<CharacterSheet,'daily'>,skill:SkillKey,rank:number|undefined,base:number,attribute:number|undefined){
+export function preparedSkillProjection(pc:Partial<Owner>&Pick<CharacterSheet,'daily'>&{className?:string},skill:SkillKey,rank:number|undefined,base:number,attribute:number|undefined){
  if(rank!==0||!Number.isSafeInteger(attribute)||base!==attribute||!ALL_SKILLS.some(s=>s.key===skill))return;
  const source=ancestryPreparedSkillSources(pc).find(row=>pc.daily?.ancestryPreparationChoices?.[row.sourceId]===skill);
  if(!source)return;
  const proficiencyDelta=pc.level!+2;
  return {rank:2 as const,base:base+proficiencyDelta,sourceId:source.sourceId,proficiencyDelta};
 }
-export function validAncestryPreparationChoices(pc:Owner&Partial<Pick<CharacterSheet,'skills'>>,choices:DailyResources['ancestryPreparationChoices']):Record<string,string>{
+export function validAncestryPreparationChoices(pc:Owner&Partial<Pick<CharacterSheet,'skills'|'className'>>,choices:DailyResources['ancestryPreparationChoices']):Record<string,string>{
  const result=Object.fromEntries(ancestryPreparedResistanceOptions(pc).flatMap(row=>{
   const selected=choices?.[row.sourceId];
   return selected&&row.options.includes(selected)?[[row.sourceId,selected] as const]:[];
@@ -52,7 +61,7 @@ export function validAncestryPreparationChoices(pc:Owner&Partial<Pick<CharacterS
 }
 /** Resolve random daily choices only at the actual daily refresh boundary.
  * Repeated sheet normalization and modal rendering must never reroll. */
-export function refreshAncestryPreparationChoices(pc:Owner&Partial<Pick<CharacterSheet,'skills'>>,choices:DailyResources['ancestryPreparationChoices'],random:()=>number=Math.random):Record<string,string>{
+export function refreshAncestryPreparationChoices(pc:Owner&Partial<Pick<CharacterSheet,'skills'|'className'>>,choices:DailyResources['ancestryPreparationChoices'],random:()=>number=Math.random):Record<string,string>{
  const next=validAncestryPreparationChoices(pc,choices);
  for(const row of ancestryPreparedResistanceOptions(pc)){
   if(!row.randomDaily)continue;
