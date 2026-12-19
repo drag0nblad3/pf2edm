@@ -4084,5 +4084,17 @@
     "integrationEvidence": [
       "src/lib/rules/integration/nativeHealingConsumable.ts: Invigorating Elixir additive (healing-elixir kind) drinks while sickened and counteracts the chosen condition (choices.counteractCondition) at half creator level, class DC - 10"
     ]
+  },
+  {
+    "id": "strike.strategic-assessment",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/strategicAssessment.ts",
+      "symbol": "planStrategicAssessment"
+    },
+    "testCandidate": "tests/rules-atomic-strike.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/atomicStrike.ts: first stratagem hit per creature reveals one applicable fact into enemy intel (die-picked, replayed from the receipt)"
+    ]
   }
 ]
