@@ -161,3 +161,35 @@ const feat=(name:string,level=4)=>classifyImportedFeat(name,'Class',level);
  assert.equal(mods[0],16,'agile second-attack MAP (-4)');
  console.log('Quick Reversal: press, flanking enemies, second Strike at the same MAP');
 }
+
+// Sympathetic Strike: once per round, witch's armament, saves vs this witch's hexes.
+{
+ const {SYMPATHETIC_STRIKE,strikeVariantRequest}=await import('../src/lib/rules/integration/strikeVariants');
+ const {originScopedCheckModifiers}=await import('../src/lib/rules/integration/combatConditionModifiers');
+ const nails={...hero.weapons[0],id:'witch-armament-nails',name:'Nails',traits:['Agile','Unarmed']} as Combatant['weapons'][number];
+ const witch={...hero,className:'Witch',level:4,feats:[feat('Sympathetic Strike')],weapons:[nails,hero.weapons[0]]} as Combatant;
+ const sword=previewBasicAction(initialCombatantSnapshot([witch,enemy]),strikeVariantRequest('ss-0','hero',SYMPATHETIC_STRIKE,'enemy','sword'),geometry);
+ assert.ok(sword.route==='resolver'&&!sword.result.allowed,"requires a witch's armament");
+ const ss=dispatchCombatAction(initialCombatantSnapshot([witch,enemy]),strikeVariantRequest('ss','hero',SYMPATHETIC_STRIKE,'enemy','witch-armament-nails'),0,geometry,new SeededRandom(42));
+ assert.ok(ss.route.route==='resolver'&&ss.route.result.status==='completed',JSON.stringify(ss.route).slice(0,500));
+ const linked=ss.snapshot.state.find(c=>c.id==='enemy')!;
+ const link=linked.conditions.find(c=>c.name==='Sympathetic Strike');
+ assert.ok(link&&link.vsId==='hero'&&link.expiresAt==='start','link until the witch next starts a turn');
+ const v=-(link!.value??1);
+ assert.deepEqual(originScopedCheckModifiers(linked,'will','hero',['hex','mental']).map(m=>m.value),[v],'penalty vs this witch\'s hex');
+ assert.deepEqual(originScopedCheckModifiers(linked,'reflex','hero',['hex']).map(m=>m.value),[v]);
+ assert.deepEqual(originScopedCheckModifiers(linked,'will','other-witch',['hex']),[],'not vs another caster');
+ assert.deepEqual(originScopedCheckModifiers(linked,'will','hero',['fire']),[],'not vs non-hex effects');
+ {const saves={fortitude:5,reflex:5,will:5};assert.equal(resolveRolledEffectSave({...linked,saves},'will',10,20,['hex']).total,resolveRolledEffectSave({...enemy,saves},'will',10,20,['hex']).total,'origin-less saves unaffected');}
+ {const {resolveSpellSave}=await import('../src/lib/rules/integration/spellChecks');
+  const {resolveSpellEntry}=await import('../src/lib/pf2eCompendium');
+  const eye=resolveSpellEntry('Evil Eye',0,'occult',4,true),saves={fortitude:5,reflex:5,will:5};
+  const roll=(t:Combatant,casterId:string)=>resolveSpellSave({...witch,id:casterId},{...t,saves},eye,'will',10,20).total;
+  assert.equal(roll(linked,'hero')-roll(enemy,'hero'),v,'Evil Eye (hex) save takes the link penalty');
+  assert.equal(roll(linked,'other'),roll(enemy,'other'),'another caster\'s hex is unaffected');}
+ const again=previewBasicAction(ss.snapshot,strikeVariantRequest('ss-2','hero',SYMPATHETIC_STRIKE,'enemy','witch-armament-nails'),geometry);
+ assert.ok(again.route==='resolver'&&!again.result.allowed,'once per round');
+ const next=settleTurnBoundary(ss.snapshot.state,'enemy',1,new Set(['enemy']),{sizeGeometry:{encounter,tileMap:new Map()}}).state.find(c=>c.id==='hero')!;
+ assert.deepEqual(next.turnSourceUses,[],'record clears when the witch\'s turn starts');
+ console.log('Sympathetic Strike: armament Strike, hex save penalty scoped to the witch, once per round');
+}

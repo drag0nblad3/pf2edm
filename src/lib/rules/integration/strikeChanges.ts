@@ -179,6 +179,11 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
    }
    return state.map(c=>c.id===a.id?spendCombatReaction(c,{id:'strike',traits:['attack']}):c);
  }
+ if(change.type==='strike.turn-source-use'){
+   const a=state.find(c=>c.id===change.entityId);
+   if(!a||a.turnSourceUses?.includes(change.source.id))throw Error('Already used this turn');
+   return state.map(c=>c.id===a.id?{...c,turnSourceUses:[...c.turnSourceUses??[],change.source.id]}:c);
+ }
  if(change.type==='strike.flourish'){
    const a=state.find(c=>c.id===change.entityId);
    if(!a||a.flourishUsed)throw Error('Flourish already used');

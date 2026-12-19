@@ -58,6 +58,7 @@ export type ConditionName =
   | 'Dueling Parry'
   | 'Twin Parry'
   | 'Raise Symbol'
+  | 'Sympathetic Strike'
   | 'Extravagant Parry'
   | 'Antagonized'
   | 'Meddling Futures'

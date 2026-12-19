@@ -3825,5 +3825,31 @@
       "src/lib/rules/integration/atomicStrike.ts: variant issue, flourish, attack modifiers, damage contributions and on-hit conditions",
       "src/lib/rules/integration/boardClassActions.ts: board keys with a weapon choice dialog"
     ]
+  },
+  {
+    "id": "frequency.once-per-turn-record",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/strikeChanges.ts",
+      "symbol": "applyStrikeChange"
+    },
+    "testCandidate": "tests/rules-atomic-strike.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/turnBoundary.ts: Combatant.turnSourceUses clears at turn start",
+      "src/lib/rules/integration/strikeVariants.ts: oncePerTurn variants record strike.turn-source-use"
+    ]
+  },
+  {
+    "id": "save.origin-scoped-check-modifiers",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/combatConditionModifiers.ts",
+      "symbol": "originScopedCheckModifiers"
+    },
+    "testCandidate": "tests/rules-atomic-strike.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/spellChecks.ts: spell saves against the caster",
+      "src/lib/rules/integration/nativePrimitiveSave.ts: primitive saves against the origin"
+    ]
   }
 ]

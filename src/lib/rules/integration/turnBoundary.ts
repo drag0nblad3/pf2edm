@@ -134,6 +134,7 @@ export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,rou
             flourishUsed:false,
             compositionUsedThisTurn:false,
             finisherUsed:false,
+            turnSourceUses:[],
             hexCastThisTurn:false,
             witchPuppetWindow:!!updated.focusSpells?.some(s=>s.name.replace(/[’']/g,'').toLowerCase()==='patrons puppet'),
             devisedRoll:null,devisedTargetId:undefined,stratagemTargetId:undefined,devisedThisTurn:false,stratagemMode:undefined,
