@@ -1320,5 +1320,139 @@ export function runArchetypeAdvancementActions(fighter:CharacterSheet,wizard:Cha
   assert.ok(acquireAdvancementFeat(l4Marshal,{slotIndex:f4Free,sourceId:lookupCompendiumFeat('Inspiring Marshal Stance')!.sourceId!},true).ok);
   const l4Lore={...l4LingBase,feats:[...l4LingBase.feats,{...classifyImportedFeat('Loremaster Dedication','Archetype',2),slot:'Free Archetype 2'}]};
   assert.ok(acquireAdvancementFeat(l4Lore,{slotIndex:w4Skill,sourceId:lookupCompendiumFeat('Orthographic Mastery')!.sourceId!},true).ok);
+
+  // Batch 6: Tactical Excellence, Basic Rivethun Spellcasting, Basic Summoner Spellcasting,
+  // Wayfinder Resonance Tinkerer & Pathfinder Agent L4 follow-ups.
+  const f8Free=advancementFeatSlots('Fighter',8,true)!.findIndex(s=>s.kind==='free-archetype');
+
+  // 1. Tactical Excellence (Commander L4, repeatable a second time at L8+ with expert tactics)
+  const cmdReady:CharacterSheet={...fighter,level:4,attributes:{...fighter.attributes,int:2},feats:[...fighter.feats,{...classifyImportedFeat('Commander Dedication','Archetype',2),slot:'Free Archetype 2'}]};
+  const teFeat=lookupCompendiumFeat('Tactical Excellence')!;
+  const teCand=candidate(cmdReady,f4Free,'Tactical Excellence');
+  assert.equal(teCand?.status,'choice-required');
+  assert.ok(teCand?.parameterChoices?.options.includes('Shields Up! | Strike Hard!'));
+  assert.equal(teCand?.parameterChoices?.options.some(o=>o.includes('Alley-Oop')),false);
+  const te1=acquireAdvancementFeat(cmdReady,{slotIndex:f4Free,sourceId:teFeat.sourceId!,extra:'Shields Up! | Strike Hard!'},true);
+  assert.ok(te1.ok,JSON.stringify(te1));
+  assert.ok(te1.character.feats.some(f=>f.name==='Shields Up!'&&f.slot==='Granted by Tactical Excellence'));
+  assert.ok(te1.character.feats.some(f=>f.name==='Strike Hard!'&&f.slot==='Granted by Tactical Excellence'));
+  assert.ok(te1.character.specials.includes('Tactical Excellence (+1 prepared tactic)'));
+  // Blocked from a second Tactical Excellence below level 8
+  assert.equal(candidate(te1.character,f4Free,'Tactical Excellence'),undefined);
+  // Repeatable once at level 8+ including expert tactics
+  const cmdL8:CharacterSheet={...te1.character,level:8};
+  const te2Cand=candidate(cmdL8,f8Free,'Tactical Excellence');
+  assert.equal(te2Cand?.status,'choice-required');
+  assert.ok(te2Cand?.parameterChoices?.options.includes('Alley-Oop | Buckle-Cut Blitz'));
+  const te2=acquireAdvancementFeat(cmdL8,{slotIndex:f8Free,sourceId:teFeat.sourceId!,extra:'Alley-Oop | Buckle-Cut Blitz'},true);
+  assert.ok(te2.ok,JSON.stringify(te2));
+  assert.ok(te2.character.feats.some(f=>f.name==='Alley-Oop'&&f.slot==='Granted by Tactical Excellence'));
+
+  // 2. Basic Rivethun Spellcasting (reuses applyBasicLevelFourSpellcasting)
+  const rivFeat=lookupCompendiumFeat('Rivethun Involutionist Dedication')!;
+  const rivRec:ImportedFeat={...classifyImportedFeat(rivFeat.n,'Archetype',2),slot:'Free Archetype 2'};
+  const rivBase:CharacterSheet={...fighter,level:2,skills:{...fighter.skills,nature:{...fighter.skills.nature,profRank:2 as const},religion:{...fighter.skills.religion,profRank:2 as const}}};
+  const rivL2=applyExpandedDirectDedication(rivBase,{...rivBase,feats:[...rivBase.feats,rivRec]},rivFeat)!;
+  assert.ok(rivL2.spellcasters.some(sc=>sc.archetypeDedicationSourceId===rivFeat.sourceId));
+  const rivL4:CharacterSheet={...rivL2,level:4,spellcasters:rivL2.spellcasters.map(sc=>({...sc,attackBonus:sc.attackBonus+2,spellDC:sc.spellDC+2}))};
+  const basicRivFeat=lookupCompendiumFeat('Basic Rivethun Spellcasting')!;
+  const basicRiv=acquireAdvancementFeat(rivL4,{slotIndex:f4Free,sourceId:basicRivFeat.sourceId!},true);
+  assert.ok(basicRiv.ok,JSON.stringify(basicRiv));
+  assert.equal(basicRiv.character.spellcasters.find(sc=>sc.archetypeDedicationSourceId===rivFeat.sourceId)?.slotsMax[1],1);
+
+  // 3. Basic Summoner Spellcasting
+  const sumBase:CharacterSheet={...fighter,level:4,attributes:{...fighter.attributes,cha:2},feats:[...fighter.feats,{...classifyImportedFeat('Summoner Dedication','Archetype',2,'Skills: arcana, intimidation'),slot:'Free Archetype 2'}]};
+  const basicSumFeat=lookupCompendiumFeat('Basic Summoner Spellcasting')!;
+  const basicSumCand=candidate(sumBase,f4Free,'Basic Summoner Spellcasting');
+  assert.equal(basicSumCand?.status,'choice-required');
+  assert.deepEqual(basicSumCand?.parameterChoices?.options,['arcane','divine','occult','primal']);
+  const basicSum=acquireAdvancementFeat(sumBase,{slotIndex:f4Free,sourceId:basicSumFeat.sourceId!,extra:'occult'},true);
+  assert.ok(basicSum.ok,JSON.stringify(basicSum));
+  const sumPool=basicSum.character.spellcasters.find(sc=>sc.name==='Summoner Dedication (Occult)');
+  assert.ok(sumPool&&sumPool.ability==='cha'&&sumPool.slotsMax[1]===1&&sumPool.tradition==='occult');
+  assert.equal(acquireAdvancementFeat(basicSum.character,{slotIndex:f4Free,sourceId:basicSumFeat.sourceId!,extra:'arcane'},true).ok,false);
+
+  // 4. Wayfinder Resonance Tinkerer & Pathfinder Agent L4s
+  const paBase:CharacterSheet={
+   ...fighter,
+   level:4,
+   skills:{...fighter.skills,diplomacy:{...fighter.skills.diplomacy,profRank:2 as const},survival:{...fighter.skills.survival,profRank:2 as const}},
+   feats:[...fighter.feats,{...classifyImportedFeat('Pathfinder Agent Dedication','Archetype',2,'diplomacy'),slot:'Free Archetype 2'}],
+  };
+  const wrtFeat=lookupCompendiumFeat('Wayfinder Resonance Tinkerer')!;
+  const wrtPick=acquireAdvancementFeat(paBase,{slotIndex:f4Free,sourceId:wrtFeat.sourceId!,extra:'arcane | Telekinetic Projectile'},true);
+  assert.ok(wrtPick.ok,JSON.stringify(wrtPick));
+  const wrtPool=wrtPick.character.spellcasters.find(sc=>sc.name==='Wayfinder Resonance Tinkerer (Innate)');
+  assert.ok(wrtPool&&wrtPool.spells.some(s=>s.name==='Telekinetic Projectile'&&s.isInnate&&s.isCantrip));
+  const dcPick=acquireAdvancementFeat(wrtPick.character,{slotIndex:f4Free,sourceId:lookupCompendiumFeat('Deft Cooperation')!.sourceId!},true);
+  assert.ok(dcPick.ok,JSON.stringify(dcPick));
+  assert.ok(acquireAdvancementFeat(dcPick.character,{slotIndex:f4Skill,sourceId:lookupCompendiumFeat('Thorough Reports')!.sourceId!},true).ok);
+  assert.ok(acquireAdvancementFeat(dcPick.character,{slotIndex:f4Skill,sourceId:lookupCompendiumFeat('Dead Reckoning')!.sourceId!},true).ok);
+
+  // 5. Level-6 Advanced Class Feats (half-level class feat grants, repeatable)
+  const wizBase6:CharacterSheet={
+   ...wizard,
+   level:6,
+   attributes:{...wizard.attributes,str:2,dex:2},
+   feats:[
+    ...wizard.feats,
+    {...classifyImportedFeat('Fighter Dedication','Archetype',2,'acrobatics'),slot:'Free Archetype 2'},
+    {...classifyImportedFeat('Basic Maneuver','Archetype',4,'Sudden Charge'),slot:'Free Archetype 4'},
+    {...classifyImportedFeat('Sudden Charge','Class',4),slot:'Granted by Basic Maneuver'},
+   ],
+  };
+  const w6Free=advancementFeatSlots('Wizard',6,true)!.findIndex(s=>s.kind==='free-archetype');
+  const w8Free=advancementFeatSlots('Wizard',8,true)!.findIndex(s=>s.kind==='free-archetype');
+  const advManFeat=lookupCompendiumFeat('Advanced Maneuver')!;
+  const advManCand=candidate(wizBase6,w6Free,'Advanced Maneuver');
+  assert.equal(advManCand?.status,'choice-required');
+  assert.equal(advManCand?.parameterChoices?.options.includes('Sudden Charge'),false);
+  assert.ok(advManCand?.parameterChoices?.options.includes('Double Slice'));
+  assert.equal(advManCand?.parameterChoices?.options.includes('Swipe'),false);
+  const advMan6=acquireAdvancementFeat(wizBase6,{slotIndex:w6Free,sourceId:advManFeat.sourceId!,extra:'Double Slice'},true);
+  assert.ok(advMan6.ok,JSON.stringify(advMan6));
+  assert.ok(advMan6.character.feats.some(f=>f.name==='Double Slice'&&f.slot==='Granted by Advanced Maneuver'));
+  // Repeatable at L8, now unlocking level 4 fighter feats (level <= floor(8/2))!
+  const wizBase8:CharacterSheet={...advMan6.character,level:8};
+  const advManCand8=candidate(wizBase8,w8Free,'Advanced Maneuver');
+  assert.ok(advManCand8?.parameterChoices?.options.includes('Swipe'));
+  const advMan8=acquireAdvancementFeat(wizBase8,{slotIndex:w8Free,sourceId:advManFeat.sourceId!,extra:'Swipe'},true);
+  assert.ok(advMan8.ok,JSON.stringify(advMan8));
+  assert.ok(advMan8.character.feats.some(f=>f.name==='Swipe'&&f.slot==='Granted by Advanced Maneuver'));
+
+  // Advanced Field Training (Commander) and Advanced Arcana (Wizard)
+  const advFt=acquireAdvancementFeat({...te1.character,level:6,feats:[...te1.character.feats,{...classifyImportedFeat('Basic Field Training','Archetype',4,'Combat Assessment'),slot:'Free Archetype 4'}]},{slotIndex:advancementFeatSlots('Fighter',6,true)!.findIndex(s=>s.kind==='free-archetype'),sourceId:lookupCompendiumFeat('Advanced Field Training')!.sourceId!,extra:'Rapid Assessment'},true);
+  assert.ok(advFt.ok,JSON.stringify(advFt));
+  const f6Wiz:CharacterSheet={
+   ...fighter,
+   level:6,
+   attributes:{...fighter.attributes,int:2},
+   feats:[
+    ...fighter.feats,
+    {...classifyImportedFeat('Wizard Dedication','Archetype',2),slot:'Free Archetype 2'},
+    {...classifyImportedFeat('Basic Arcana','Archetype',4,'Counterspell'),slot:'Free Archetype 4'},
+   ],
+  };
+  const advArc=acquireAdvancementFeat(f6Wiz,{slotIndex:advancementFeatSlots('Fighter',6,true)!.findIndex(s=>s.kind==='free-archetype'),sourceId:lookupCompendiumFeat('Advanced Arcana')!.sourceId!,extra:'Reach Spell'},true);
+  assert.ok(advArc.ok,JSON.stringify(advArc));
+
+  // 6. Basic Skysage Divination & Terrain Scout (Level 4)
+  const skyFeat=lookupCompendiumFeat('Oatia Skysage Dedication')!;
+  const skyOpt='Astronomy Lore | Guidance | Read Aura';
+  const skyRec:ImportedFeat={...classifyImportedFeat(skyFeat.n,'Archetype',2,skyOpt),slot:'Free Archetype 2'};
+  const skyBase:CharacterSheet={...fighter,level:2,attributes:{...fighter.attributes,int:2},skills:{...fighter.skills,occultism:{...fighter.skills.occultism,profRank:2 as const}}};
+  const skyDed=applyAdvancementParameter({...skyBase,feats:[...skyBase.feats,skyRec]},skyFeat,skyRec)!;
+  assert.ok(skyDed);
+  const skyL4:CharacterSheet={...skyDed,level:4,spellcasters:skyDed.spellcasters.map(sc=>({...sc,attackBonus:sc.attackBonus+2,spellDC:sc.spellDC+2}))};
+  const skyDiv=acquireAdvancementFeat(skyL4,{slotIndex:f4Free,sourceId:lookupCompendiumFeat('Basic Skysage Divination')!.sourceId!,extra:'Sure Strike'},true);
+  assert.ok(skyDiv.ok,JSON.stringify(skyDiv));
+  const skyPool=skyDiv.character.spellcasters.find(sc=>sc.name==='Oatia Skysage Dedication (Occult)');
+  assert.ok(skyPool&&skyPool.slotsMax[1]===1&&skyPool.spells.some(s=>s.name==='Sure Strike'&&s.rank===1));
+
+  const scoutL4:CharacterSheet={...fighter,level:4,feats:[...fighter.feats,{...classifyImportedFeat('Scout Dedication','Archetype',2),slot:'Free Archetype 2'}]};
+  const tsPick=acquireAdvancementFeat(scoutL4,{slotIndex:f4Free,sourceId:lookupCompendiumFeat('Terrain Scout')!.sourceId!,extra:'rubble | snow'},true);
+  assert.ok(tsPick.ok,JSON.stringify(tsPick));
+  assert.ok(tsPick.character.feats.some(f=>f.name==='Terrain Stalker'&&f.extra==='rubble'&&f.slot==='Granted by Terrain Scout'));
+  assert.ok(tsPick.character.feats.some(f=>f.name==='Terrain Stalker'&&f.extra==='snow'&&f.slot==='Granted by Terrain Scout'));
  }
 }
