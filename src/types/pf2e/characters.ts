@@ -75,6 +75,7 @@ export interface ImportedFeat {
     | 'bespell_strikes'
     | 'sympathetic_strike'
     | 'double_shot'
+    | 'swipe'
     | 'quick_reversal'
     | 'bleed_out'
     | 'everstand_stance'

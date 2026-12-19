@@ -3976,5 +3976,17 @@
     "integrationEvidence": [
       "src/lib/rules/integration/pairedActivities.ts: Twin Distraction after a damaging Twin Feint"
     ]
+  },
+  {
+    "id": "strike.shared-attack-roll",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/atomicStrike.ts",
+      "symbol": "resolvePilotStrike"
+    },
+    "testCandidate": "tests/rules-atomic-strike.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/pairedActivities.ts: Swipe compares one attack roll (activity.presetNatural) to two ACs"
+    ]
   }
 ]
