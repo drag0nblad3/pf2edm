@@ -11,6 +11,7 @@ import {acquireAdvancementFeat,advancementFeatCandidates,advancementFeatSlots} f
 import {classifyImportedFeat,resolveSpellEntry} from '../src/lib/pf2eCompendium';
 import {lookupCompendiumFeat} from '../src/lib/pf2eRulesCompendium';
 import {checkFeatEligibility,contextFromCharacter} from '../src/lib/rulesFilter';
+import {createFamiliar} from '../src/lib/pf2eCompanions';
 import type {CharacterSheet,Combatant,CombatEncounterData} from '../src/types/pf2e';
 
 const draft=createRecommendedDraft('Fighter',3);
@@ -121,5 +122,25 @@ assert.equal(receipt.events.find(e=>e.type==='turn.recover')?.data.dc,11);
  const guardRoot={...classifyImportedFeat('Ulfen Guard Dedication','Archetype',2),slot:'Free Archetype 2'};
  assert.equal(checkFeatEligibility(guardsFury,contextFromCharacter({...base,level:4,feats:[...base.feats,guardRoot]}),{slotLevel:4}).status,'ok');
  assert.equal(checkFeatEligibility(guardsFury,contextFromCharacter({...base,className:'Barbarian',level:4,feats:[...base.feats,guardRoot]}),{slotLevel:4}).status,'blocked');
+
+ const shieldReinforce=lookupCompendiumFeat('Shield Spell Reinforcement')!;
+ const warMageRoot={...classifyImportedFeat('War Mage Dedication','Archetype',2),slot:'Free Archetype 2'};
+ assert.equal(checkFeatEligibility(shieldReinforce,contextFromCharacter({...withShield,feats:[...withShield.feats,warMageRoot]}),{slotLevel:4}).status,'ok');
+ assert.equal(checkFeatEligibility(shieldReinforce,contextFromCharacter({...base,level:4,feats:[...base.feats,warMageRoot]}),{slotLevel:4}).status,'blocked');
+
+ const elemFam=lookupCompendiumFeat('Elemental Familiar')!;
+ const elemRoot={...classifyImportedFeat('Elementalist Dedication','Archetype',2),slot:'Free Archetype 2'};
+ assert.equal(checkFeatEligibility(elemFam,contextFromCharacter({...wizBase,feats:[...wizBase.feats,elemRoot],companions:[]}),{slotLevel:4}).status,'blocked');
+ assert.equal(checkFeatEligibility(elemFam,contextFromCharacter({...wizBase,feats:[...wizBase.feats,elemRoot],companions:[createFamiliar(4,wizBase.ac)]}),{slotLevel:4}).status,'ok');
+
+ const embar=lookupCompendiumFeat("You're an Embarrassment!")!;
+ const celebRoot={...classifyImportedFeat('Celebrity Dedication','Archetype',2),slot:'Free Archetype 2'};
+ assert.equal(checkFeatEligibility(embar,contextFromCharacter({...wizBase,feats:[...wizBase.feats,celebRoot]}),{slotLevel:4}).status,'ok');
+ assert.equal(checkFeatEligibility(embar,contextFromCharacter(wizBase),{slotLevel:4}).status,'blocked');
+
+ const fastSwim=lookupCompendiumFeat('Fast Swimmer')!;
+ const privRoot={...classifyImportedFeat('Undersea Privateer Dedication','Archetype',2),slot:'Free Archetype 2'};
+ assert.equal(checkFeatEligibility(fastSwim,contextFromCharacter({...wizBase,feats:[...wizBase.feats,privRoot]}),{slotLevel:4}).status,'blocked');
+ assert.equal(checkFeatEligibility(fastSwim,contextFromCharacter({...wizBase,ancestry:'Azarketi',feats:[...wizBase.feats,privRoot]}),{slotLevel:4}).status,'ok');
 }
 console.log('Owned vitality: builder, source acquisition, level deltas, Pathbuilder slicing, authored roster and actual native recovery passed');
