@@ -11,6 +11,13 @@ import { createFamiliar } from './pf2eCompanions';
 import { projectNamedLoreRankFloor, loreIdentity } from './rules/exploration/skillTrainingFeats';
 import { COMMON_LANGUAGES } from '../data/characterBuilder/languages';
 import { applyOwnedDedicationSkillFloors } from './ownedDedicationSkillFloors';
+import {
+  applyExistingLevelFourChoice,
+  applyExistingLevelFourDirectGrant,
+  existingLevelFourChoiceOptions,
+  existingLevelFourDefenseElements,
+  reviewedExistingLevelFourChoice,
+} from './archetypeLevelFourExistingGrants';
 
 type Tradition = 'arcane' | 'divine' | 'occult' | 'primal';
 
@@ -570,6 +577,7 @@ export function reviewedDomainInnateChoice(feat: CompendiumFeat): boolean {
   if (isDniCompendiumFeat(feat)) return false;
   if (reviewedDomainInnateChoiceDedication(feat)) return true;
   if (feat.l !== 4) return false;
+  if (reviewedExistingLevelFourChoice(feat)) return true;
   return DOMAIN_FEAT_SPECS.some((s) => s.id === feat.sourceId && s.name === feat.n) ||
     CHOSEN_FOCUS_PAIR_SPECS.some((s) => s.id === feat.sourceId && s.name === feat.n) ||
     Object.values(CHOICE_FOLLOWUP_IDS).includes(feat.sourceId as typeof CHOICE_FOLLOWUP_IDS[keyof typeof CHOICE_FOLLOWUP_IDS]);
@@ -610,6 +618,7 @@ function oreadLevelOneOptions(pc: CharacterSheet): CompendiumFeat[] {
 
 export function domainInnateFollowupOptions(pc: CharacterSheet, feat: CompendiumFeat): { options: string[]; allowNewLore: boolean } | undefined {
   if (!reviewedDomainInnateChoice(feat) || pc.source !== 'builder' || pc.level < feat.l) return;
+  if (reviewedExistingLevelFourChoice(feat)) return existingLevelFourChoiceOptions(pc, feat);
 
   if (reviewedDomainInnateChoiceDedication(feat)) {
     if (pc.feats.some((f) => f.publishedFeatSourceId === feat.sourceId || f.name === feat.n)) return { options: [], allowNewLore: false };
@@ -733,6 +742,7 @@ export function applyDomainInnateChoice(pc: CharacterSheet, feat: CompendiumFeat
   if (!valid) return;
 
   if (reviewedDomainInnateChoiceDedication(feat)) return applyChoiceDedication(pc, feat, record);
+  if (reviewedExistingLevelFourChoice(feat)) return applyExistingLevelFourChoice(before, pc, feat, record);
 
   const domainSpec = DOMAIN_FEAT_SPECS.find((s) => s.id === feat.sourceId);
   if (domainSpec) {
@@ -884,7 +894,7 @@ export function reviewedDomainInnateDirectFollowup(feat: CompendiumFeat): boolea
 }
 
 export function applyDomainInnateDirectFollowup(before: CharacterSheet, after: CharacterSheet, feat: CompendiumFeat): CharacterSheet | undefined {
-  if (!reviewedDomainInnateDirectFollowup(feat)) return after;
+  if (!reviewedDomainInnateDirectFollowup(feat)) return applyExistingLevelFourDirectGrant(before, after, feat);
   if (before.source !== 'builder' || after.source !== 'builder' || before.level < 4) return;
 
   if (feat.sourceId === DIRECT_FOLLOWUP_IDS.crystalWardSpells) {
@@ -1070,5 +1080,6 @@ export function domainInnateDefenseElements(owner: FeatOwner): RuleElement[] {
     }
   }
 
+  out.push(...existingLevelFourDefenseElements(owner));
   return out;
 }
