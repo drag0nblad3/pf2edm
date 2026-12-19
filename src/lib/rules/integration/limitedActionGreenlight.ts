@@ -168,6 +168,6 @@ export function innateTeleportGreenlightIssues(actor:Combatant,ability:EnemyAbil
  try{
   const valid=run('innate-teleport-probe',20),after=valid.snapshot.state[0];
   if(valid.route.route!=='resolver'||valid.route.result.status!=='completed'||after.x!==20||after.actionsRemaining!==1||after.attacksThisTurn!==0||run('innate-teleport-too-far',26).snapshot.revision!==start.revision)return ['Native rank-four teleport probe failed'];
-  return ['Rank-four native ordinary teleport verified; casting disruption, manipulate reactions and linked or elevated relocation need lifecycle verification'];
+  return ['Rank-four native ordinary teleport verified, including shared casting disruption and Manipulate reactions; complex reaction contexts and linked or elevated relocation need lifecycle verification'];
  }catch(e){return ['Native rank-four teleport probe: '+String(e)];}
 }

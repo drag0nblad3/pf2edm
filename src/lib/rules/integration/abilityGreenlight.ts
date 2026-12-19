@@ -604,7 +604,7 @@ export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,enc
     const cast=dispatchCombatAction(initial,innateSelfSizeRequest('size-probe',a.id),initial.revision,g,{next:()=>{throw Error('Unexpected size spell roll');}});
     const after=cast.snapshot.state[0];
     if(cast.route.route!=='resolver'||cast.route.result.status!=='completed'||after.size!=='Large'||after.actionsRemaining!==1||after.attacksThisTurn!==0||sizeMeleeDamageBonus(after)!==2||meleeReachFt(after)!==meleeReachFt(a)+5||after.conditions.find(c=>c.name==='Enlarged')?.durationRounds!==50||after.abilityResources?.entries[0]?.uses.length!==1)return ['Native self-Enlarge probe failed'];
-    return ['Native self-Enlarge verified; spell disruption and Manipulate reaction casting windows remain unsupported'];
+    return ['Native self-Enlarge and shared casting disruption/Manipulate reaction windows verified; complex reaction-window contexts remain partial'];
    }catch(e){return ['Native self-Enlarge probe: '+String(e)];}
  }
  if(ability.name==='Overclocked Mauling Charge'){

@@ -5,7 +5,7 @@ import {decideEnemyAction,buildTileMap} from '../src/lib/combatEngine';
 import {initializeCombatants} from '../src/lib/combatEngine';
 import {expectedMonsterSaveRoots} from '../src/lib/rules/imports/monsterSaveModifiers';
 import {computeReachableCells} from '../src/lib/rules/combat/reachability';
-import {initialCombatantSnapshot,dispatchCombatAction,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
+import {initialCombatantSnapshot,dispatchCombatAction,resumeCombatAction,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
 import {strikePilotIssues} from '../src/lib/rules/integration/atomicStrike';
 import {planHeftCrate,chooseHeftCrate} from '../src/lib/rules/integration/dockhandHeftCrate';
 import {projectBattlefieldTiles} from '../src/lib/rules/integration/battlefieldObjects';
@@ -261,3 +261,39 @@ const campaignTeleport=ownedInnateTeleport(campaignStalker);
 assert.ok(campaignTeleport,'Actual session-three weak Stalker owns the same innate spell');
 assert.match(innateTeleportGreenlightIssues(campaignStalker,campaignTeleport.row,RAW_FOUNDRY_RAID_ENCOUNTER)?.[0]??'',/ordinary teleport verified/);
 console.log('Actual session-three weak Stalker native rank-four teleport probe passed.');
+// The real weak campaign placement may attempt the at-will cast while
+// threatened or stupefied. Both share the ordinary paid spell start.
+{
+ const caster:Combatant={...campaignStalker,x:1,y:1,zFt:0,actionsRemaining:3,attacksThisTurn:0,conditions:[]};
+ const arena={...RAW_FOUNDRY_RAID_ENCOUNTER,gridWidth:30,gridHeight:8,terrainTiles:[],ambientLight:'bright' as const};
+ const tileMap=buildTileMap([]);
+ const g={encounter:arena,tileMap,strike:{...blinkG.strike,encounter:arena,tileMap,turnOwnerId:caster.id,defensiveWindows:true,outcomeWindows:true,nowSeconds:120}};
+ const weapon={id:'reactive-sword',name:'Sword',group:'sword',attackBonus:40,damageDice:1,damageDie:6,damageBonus:0,damageType:'slashing',isRanged:false,reachFt:5,reload:0,traits:[],propertyRunes:[]} as Combatant['weapons'][number];
+ const pc:Combatant={...blinkTarget,x:2,y:1,weapons:[weapon],hasReactiveStrike:true,reactionAvailable:true,heldWeaponHands:undefined,sourceCharacterId:undefined};
+ const run=(accept:boolean)=>{
+  const request=innateTeleportRequest('stalker-reactive-'+accept,caster.id,20,1);
+  let result=dispatchCombatAction(initialCombatantSnapshot([caster,pc]),request,0,g,{next:()=>0.99});
+  let offered=false;
+  for(let n=0;result.snapshot.pending&&n<8;n++){
+   const pending=result.snapshot.pending,choice=pending.choices.find(c=>c.reactorId===pc.id&&c.actionId==='reaction:reactive-strike');
+   if(choice)offered=true;
+   result=resumeCombatAction(JSON.parse(JSON.stringify(result.snapshot)),{id:request.id+':decision:'+n,transactionId:request.id,windowId:pending.windowId,choiceId:accept&&choice?choice.id:null},result.snapshot.revision,g,{next:()=>0.99});
+  }
+  assert.ok(offered,'cast offers a real Reactive Strike');
+  assert.ok(result.route.route==='resolver'&&result.route.result.status===(accept?'disrupted':'completed'),JSON.stringify(result.route).slice(0,400));
+  assert.equal(result.snapshot.state[0].actionsRemaining,1);
+  assert.equal(result.snapshot.state[0].x,accept?1:20);
+  assert.equal(result.snapshot.state[1].reactionAvailable,!accept);
+ };
+ run(false);run(true);
+ for(const success of [false,true]){
+  const a={...caster,conditions:[{name:'Stupefied' as const,value:1}]};
+  const request=innateTeleportRequest('stalker-flat-'+success,a.id,20,1);
+  const result=dispatchCombatAction(initialCombatantSnapshot([a]),request,0,g,{next:()=>success?0.99:0});
+  assert.ok(result.route.route==='resolver'&&result.route.result.status===(success?'completed':'disrupted'),JSON.stringify(result.route).slice(0,400));
+  assert.equal(result.snapshot.state[0].actionsRemaining,1);
+  assert.equal(result.snapshot.state[0].x,success?20:1);
+  assert.equal(result.snapshot.receipts[0].events.find(e=>e.id===request.id+':disruption')?.data.dc,6);
+ }
+ console.log('Session-three at-will cast: shared Reactive Strike and Stupefied disruption, paid actions and saved continuation passed.');
+}
