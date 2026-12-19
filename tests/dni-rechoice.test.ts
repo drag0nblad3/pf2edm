@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { buildCharacterSheetFromDraft, createRecommendedDraft, SPELL_POOL_BY_TRADITION } from '../src/lib/pf2eBuilderData';
-import { listCompendiumFeats, listCompendiumSpells, listFamiliarAbilities, lookupCompendiumFeat } from '../src/lib/pf2eRulesCompendium';
-import { isDniFeat, isDniSpell, isDniCompendiumFeat, isDniCompendiumSpell } from '../src/lib/compendium/contentDni';
+import { listCompendiumFeats, listCompendiumSpells, listFamiliarAbilities, listStaves, lookupCompendiumFeat, lookupCompendiumSpell, lookupStaff } from '../src/lib/pf2eRulesCompendium';
+import { dniReason, isDniFeat, isDniSpell, isDniCompendiumFeat, isDniCompendiumSpell, isDniCompendiumStaff } from '../src/lib/compendium/contentDni';
 import { applyDniReplacement, characterDniSelections, dniReplacementOptions, partyDniIssue } from '../src/lib/dniRechoice';
 import { BUILDER_CLASSES, PSYCHIC_MINDS } from '../src/data/characterBuilder/classes';
 import { ORACLE_MYSTERIES } from '../src/lib/oracleClass';
@@ -89,3 +89,35 @@ const divineDragon=buildCharacterSheetFromDraft({...createRecommendedDraft('Sorc
 assert.equal(divineDragon.spellcasters[0].slotsMax[2],3);
 assert.equal(divineDragon.spellcasters[0].spells.filter(s=>s.rank===2&&!s.isCantrip).length,2);
 assert.ok(!divineDragon.spellcasters[0].spells.some(s=>s.name==='See the Unseen'));
+
+// Rare content defaults to DNI unless explicitly allowlisted by exact source ID.
+const rareFeat = lookupCompendiumFeat('Cannibalize Magic')!;
+const rareSpell = lookupCompendiumSpell("Achaekek's Clutch")!;
+assert.equal(rareFeat.ra, 'rare');
+assert.equal(rareSpell.ra, 'rare');
+assert.equal(isDniCompendiumFeat(rareFeat), true);
+assert.equal(isDniCompendiumSpell(rareSpell), true);
+assert.equal(isDniFeat(rareFeat.n, rareFeat.sourceId), true);
+assert.equal(isDniSpell(rareSpell.n, rareSpell.sourceId), true);
+assert.equal(isDniFeat(rareFeat.n), true);
+assert.equal(isDniSpell(rareSpell.n), true);
+assert.equal(dniReason('feat', rareFeat.n, rareFeat.sourceId), 'rare-default-dni');
+assert.equal(dniReason('spell', rareSpell.n, rareSpell.sourceId), 'rare-default-dni');
+assert.ok(!listCompendiumFeats().some((f) => f.n === rareFeat.n));
+assert.ok(listCompendiumFeats(undefined, { includeDni: true }).some((f) => f.n === rareFeat.n));
+assert.ok(!listCompendiumSpells().some((s) => s.n === rareSpell.n));
+assert.ok(listCompendiumSpells(undefined, { includeDni: true }).some((s) => s.n === rareSpell.n));
+// Explicitly allowlisted rare entries remain selectable, while a different pinned printing is blocked.
+const allowedRareFeat = lookupCompendiumFeat('Exemplar Dedication')!;
+const allowedRareSpell = lookupCompendiumSpell('Pocket Library')!;
+assert.equal(isDniCompendiumFeat(allowedRareFeat), false);
+assert.equal(isDniCompendiumSpell(allowedRareSpell), false);
+assert.ok(listCompendiumFeats().some((f) => f.n === allowedRareFeat.n));
+assert.ok(listCompendiumSpells().some((s) => s.n === allowedRareSpell.n));
+assert.equal(isDniCompendiumFeat({ n: allowedRareFeat.n, sourceId: 'feats:otherPrinting', ra: 'rare' }), true);
+assert.equal(isDniCompendiumSpell({ n: allowedRareSpell.n, sourceId: 'spells:otherPrinting', ra: 'rare' }), true);
+// Rare staves are excluded from listStaves unless includeDni is passed; lookupStaff still resolves them.
+assert.ok(!listStaves().some(isDniCompendiumStaff));
+assert.ok(listStaves({ includeDni: true }).some((s) => s.n === 'Staff of Power'));
+assert.ok(lookupStaff('Staff of Power'));
+console.log('Rare-default DNI checks passed.');

@@ -2945,7 +2945,8 @@
       "src/lib/rules/integration/spellDisruption.ts: spellEffectImmunity supplies explicit single/multiple versus area target shape",
       "src/lib/rules/integration/skillDefenseEffects.ts: createSkillDefenseHandler supplies bounded creature target limits",
       "src/lib/rules/integration/reviewedSaveAbility.ts: native save batches supply direct versus area target shape for owned and enemy abilities",
-      "src/lib/rules/integration/classPrimitivePorts.ts and exemplarSpark.ts: limited-target mental class actions supply scope at source admission"
+      "src/lib/rules/integration/classPrimitivePorts.ts and exemplarSpark.ts: limited-target mental class actions supply scope at source admission",
+      "src/lib/rules/integration/nativePrimitiveSave.ts, nativePrimitiveDamage.ts and nativePrimitiveCondition.ts: derive immunity scope from registered target shape; primitiveSpellBinding.ts distinguishes areas"
     ],
     "testCandidate": "tests/rules-effects-venom-damage.cases.ts"
   },
@@ -4035,6 +4036,118 @@
     "testCandidate": "tests/rules-native-mutagen-bestial.cases.ts",
     "integrationEvidence": [
       "Mutagenist field benefit: drinking a mutagen grants Int + half level temporary HP bound to the mutagen and 1 minute, once per minute (marker condition)"
+    ]
+  },
+  {
+    "id": "initiative.targeted-free-action",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/initiativeFreeActions.ts",
+      "symbol": "applyFavoredPrey"
+    },
+    "testCandidate": "tests/rules-atomic-strike.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/combat/encounterInitialization.ts: Favored Prey designates the chosen visible enemy (entry key:characterId@enemyIndex) as Hunt Prey at initiative"
+    ]
+  },
+  {
+    "id": "feat.class-option-choice",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/advancementFeatParameters.ts",
+      "symbol": "advancementParameterOptions"
+    },
+    "testCandidate": "tests/rules-atomic-strike.test.ts",
+    "integrationEvidence": [
+      "classFeatOptionTable: class feats with a fixed published option list recorded as ImportedFeat.extra (Favored Prey)"
+    ]
+  },
+  {
+    "id": "spell.directed-channel",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/primitiveSpellRecipients.ts",
+      "symbol": "withDirectedChannel"
+    },
+    "testCandidate": "tests/rules-atomic-strike.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/atomicSpellEffect.ts: choices.directedChannel turns area Heal/Harm recipients into a 60-ft cone; board asks for the direction"
+    ]
+  },
+  {
+    "id": "consumable.invigorating-elixir",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/conditionCounteractDose.ts",
+      "symbol": "counteractDoseChoices"
+    },
+    "testCandidate": "tests/rules-atomic-strike.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/nativeHealingConsumable.ts: Invigorating Elixir additive (healing-elixir kind) drinks while sickened and counteracts the chosen condition (choices.counteractCondition) at half creator level, class DC - 10"
+    ]
+  },
+  {
+    "id": "strike.strategic-assessment",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/strategicAssessment.ts",
+      "symbol": "planStrategicAssessment"
+    },
+    "testCandidate": "tests/rules-atomic-strike.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/atomicStrike.ts: first stratagem hit per creature reveals one applicable fact into enemy intel (die-picked, replayed from the receipt)"
+    ]
+  },
+  {
+    "id": "spell.devotion-touch",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/reviewedConditionalEffects.ts",
+      "symbol": "lowerReviewedRecipientPredicate"
+    },
+    "testCandidate": "tests/rules-atomic-strike.test.ts",
+    "integrationEvidence": [
+      "scripts/primitive-spell-vitality.mjs: devotionTouchRow generates Lay on Hands / Touch of the Void physiology programs with {recipient:{self:true}} riders",
+      "src/lib/rules/integration/primitiveSpellProfile.ts: touch vitality rows are native-only fixed 1-action touch casts"
+    ]
+  },
+  {
+    "id": "spell.condition-counteract",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/nativePrimitiveConditionCounteract.ts",
+      "symbol": "nativePrimitiveConditionCounteract"
+    },
+    "testCandidate": "tests/rules-atomic-strike.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/conditionCounteractDose.ts: planConditionCounteract shared with counteracting elixirs"
+    ]
+  },
+  {
+    "id": "spell.devotion-feat",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/devotionFeats.ts",
+      "symbol": "withDevotionFeat"
+    },
+    "testCandidate": "tests/rules-atomic-strike.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/atomicSpellEffect.ts: choices.devotionFeat (Cruelty/Mercy) adds a paid action and lowers the feat leaves",
+      "src/components/executeLegacyBoardSpell.ts: board asks for the 2-action cast"
+    ]
+  },
+  {
+    "id": "spell.shields-of-the-spirit",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/combat/spiritShields.ts",
+      "symbol": "spiritShieldProtection"
+    },
+    "testCandidate": "tests/rules-atomic-strike.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/selfConditionSpell.ts: cast raises the shield and marks the spirit shields; Security companion shield (choices.devotionFeat security)",
+      "src/lib/rules/combat/armorClass.ts: +1 status AC for allies in the aura",
+      "src/lib/rules/integration/spiritShieldRetaliation.ts: Strike attackers take spirit damage hit or miss (finishStrikeCheck)"
     ]
   }
 ]

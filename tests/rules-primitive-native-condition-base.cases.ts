@@ -43,6 +43,16 @@ for(const immunity of ['fear','frightened']){
  const skipped=conditionResolver.execute(immune,fearReq,0,noDie);
  assert.equal(skipped.status,'completed');assert.equal(skipped.snapshot.state[1].conditions.length,0);
 }
+// Swarm Mind uses the registered target shape, not the number hit.
+for(const kind of ['single','area'] as const){
+ const reviewed={...conditionReview,action:{...conditionReview.action,id:'mental-condition-'+kind,traits:{spell:[{id:'mental'}]},target:{kind,min:1,max:1}}};
+ const binding=conditionRegistry.bind(conditionCandidate,reviewed,conditionAuthority);
+ assert.ok(binding.ok,JSON.stringify(binding));conditionRules.registerAction(binding.definition);
+ const swarm={...initial,state:initial.state.map(a=>a.id==='target'?{...a,immunities:['swarm-mind']}:a)};
+ const settled=conditionResolver.execute(swarm,{...fearReq,id:'mental-'+kind,actionId:reviewed.action.id},0,noDie);
+ assert.equal(settled.status,'completed');
+ assert.equal(settled.snapshot.state[1].conditions.length,kind==='single'?0:1);
+}
 assert.equal(conditionResolver.execute(fear.snapshot,fearReq,0,noDie).status,'replayed');
 assert.throws(()=>nativeCondition.mutate(initial.state,{...fear.receipt.changes[0],data:{...fear.receipt.changes[0].data,applied:false}}));
 assert.equal(conditionRegistry.bind(conditionCandidate,conditionReview,{...conditionAuthority,identities:{}}).ok,false);

@@ -10,7 +10,7 @@ import { shieldIssues } from './basicCombatActionIssues';
 import { planCombatActionDebit, applyCombatActionDebit } from './combatActionDebit';
 import { settlePaidTaunt, tauntedEnemy, type tauntIssue } from './guardianActions';
 
-type Geometry = Parameters<typeof tauntIssue>[4];
+type Geometry = NonNullable<Parameters<typeof tauntIssue>[4]>;
 
 export const GUARDIAN_FEAT_IDS = {
   bodyguard: 'feats:hLchognQOno3KWr1',

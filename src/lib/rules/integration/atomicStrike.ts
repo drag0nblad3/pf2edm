@@ -1,4 +1,6 @@
 import {ownsSharedStratagem,sharedStratagemAlly} from './sharedStratagem';
+import {settleSpiritShieldDamage} from './spiritShieldRetaliation';
+import {planStrategicAssessment} from './strategicAssessment';
 import {publishedRangedDamageContext} from './strikeTraitAdmission';
 import {propertyRuneCriticalConditions,ownsRuinousCorrosive} from './propertyRuneRiders';
 import {DEFLECT_PROJECTILE_AC} from './deflectProjectile';
@@ -513,6 +515,10 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
    const allyId=sharedStratagemAlly(working,attacker,target,plan.sharedAllyId);
    if(allyId)append('strike.shared-stratagem',allyId,{targetId,investigatorId:attacker.id});
  }
+ // Strategic Assessment: the first stratagem hit on a creature reveals one fact.
+ if(hit&&devisedForStrike(attacker,targetId,original)!==undefined){const c=planStrategicAssessment(instance.id+':strategic-assessment',attacker,target,roll);if(c){working=applyStrikeChange(working,c,undefined,undefined,geometry);changes.push(c);}}
+ // Shields of the Spirit: an enemy attacking a shielded ally takes spirit damage, even on a miss.
+ {const shield=settleSpiritShieldDamage(working,instance,attacker.id,targetId,geometry,random);working=shield.state;changes.push(...shield.changes);events.push(...shield.events);}
  if(instance.actionId===EXACTING_STRIKE&&check.degree!=='failure')append('strike.debit',attacker.id,{cost:0,map:1,kind:'ordinary'});
  const historyTurn=weaponTurnId(attacker,geometry.turnOwnerId,geometry.round);
  if(historyTurn)append('strike.attempt',attacker.id,{turnId:historyTurn,weaponId,targetId,outcome:check.degree});
@@ -603,7 +609,9 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
      const save=specialization.save;
      events.push({...event(instance,'check.after',attacker.id,{kind:'save',saveType:save.type,natural:save.natural,total:save.total,dc:save.dc,degree:save.degree}),id:instance.id+':crit-spec:save',actorId:target.id,actionId:'critical-specialization'});
    }
-   for(const [index,condition] of [...(specialization?.conditions??[]),...propertyRuneCriticalConditions(attacker,weapon,target,critical,geometry.turnOwnerId)].entries()){
+   const dreadMarshalCond:ConditionInstance[]=critical&&hasCondition(attacker,'Dread Marshal Aura')&&(target.conditions.find(c=>c.name==='Frightened')?.value??0)<1&&!explicitConditionImmunity(target,{name:'Frightened',value:1})
+     ?[{name:'Frightened',value:1,sourceId:'dread-marshal-stance'}]:[];
+   for(const [index,condition] of [...(specialization?.conditions??[]),...propertyRuneCriticalConditions(attacker,weapon,target,critical,geometry.turnOwnerId),...dreadMarshalCond].entries()){
      const delta:StateChange={id:instance.id+':crit-spec:condition:'+index,type:'strike.condition',entityId:targetId,source:strikeSource,data:{condition:json(condition)}};
      working=applyStrikeChange(working,delta,undefined,undefined,geometry);changes.push(delta);
      events.push({...event(instance,'condition.apply',targetId,{condition:condition.name}),id:instance.id+':crit-spec:condition:'+index,actionId:'critical-specialization'});
