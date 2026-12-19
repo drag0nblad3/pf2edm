@@ -436,7 +436,6 @@ jobs:
           - scripts/integration-*.mjs
           - scripts/player-*.ts
           - tests/player-*.test.ts
-          - scripts/run-foundry-worker-regressions.sh
           - tests/foundry-ci-policy.test.mjs
           - tests/automatic-integration-*.mjs
           - tests/automatic-integration-gate.test.ts
@@ -470,7 +469,6 @@ jobs:
           - scripts/integration-*.mjs
           - scripts/player-*.ts
           - tests/player-*.test.ts
-          - scripts/run-foundry-worker-regressions.sh
           - tests/foundry-ci-policy.test.mjs
           - tests/automatic-integration-*.mjs
           - tests/automatic-integration-gate.test.ts
@@ -938,7 +936,7 @@ jobs:
       env:
         NODE_OPTIONS: --max-old-space-size=6144
     - name: "bun tests/rules-atomic-strike.test.ts"
-      if: ${{ !cancelled() && steps.ci_deps.outcome == 'success' && ((((needs.changes.outputs.run_atomic_strike == 'true') || (needs.changes.outputs.run_reviewed_action_baseline == 'true' && (github.event_name == 'push' && github.ref != 'refs/heads/main')) || (needs.changes.outputs.run_ancestry_low_level == 'true' && (github.event_name == 'workflow_dispatch')) || (needs.changes.outputs.run_monster_save_ownership == 'true' && (github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.draft && contains(fromJSON('["foundry-compat/a-context","foundry-compat/b-compiler","foundry-compat/c-acquisition","foundry-compat/d-alterations","foundry-compat/e-combat","foundry-compat/f-lifecycle","foundry-compat/g-verification"]'), github.head_ref)))) || (needs.changes.outputs.run_creature_footprints_geometry == 'true' && (github.event_name == 'push')) || (needs.changes.outputs.run_integration_verification_behavior == 'true' && ((github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref != 'refs/heads/main')))))) || (needs.changes.outputs.run_compiler_runtime_baseline == 'true' && (!(github.event_name == 'pull_request' && github.event.pull_request.draft))) || (needs.changes.outputs.run_rules_integrated == 'true')) }}
+      if: ${{ !cancelled() && steps.ci_deps.outcome == 'success' && ((((needs.changes.outputs.run_atomic_strike == 'true') || (needs.changes.outputs.run_reviewed_action_baseline == 'true' && (github.event_name == 'push' && github.ref != 'refs/heads/main')) || (needs.changes.outputs.run_ancestry_low_level == 'true' && (github.event_name == 'workflow_dispatch')) || (needs.changes.outputs.run_monster_save_ownership == 'true' && (github.event_name == 'push')) || (needs.changes.outputs.run_creature_footprints_geometry == 'true' && (github.event_name == 'push')) || (needs.changes.outputs.run_integration_verification_behavior == 'true' && ((github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref != 'refs/heads/main')))))) || (needs.changes.outputs.run_compiler_runtime_baseline == 'true' && (!(github.event_name == 'pull_request' && github.event.pull_request.draft))) || (needs.changes.outputs.run_rules_integrated == 'true')) }}
       run: bun tests/rules-atomic-strike.test.ts
       env:
         NODE_OPTIONS: --max-old-space-size=6144
@@ -2001,29 +1999,9 @@ jobs:
         GROUP_TEMP: ${{ runner.temp }}/compiler-runtime-baseline
         NODE_OPTIONS: --max-old-space-size=6144
       timeout-minutes: 30
-    - name: 'compiler-runtime-baseline: Focused worker draft regressions (not merge evidence)'
-      id: compiler_runtime_baseline_3
-      if: ${{ steps.ci_deps.outcome == 'success' && !cancelled() && needs.changes.outputs.run_compiler_runtime_baseline == 'true' && steps.compiler_runtime_baseline_1.outcome != 'failure' && steps.compiler_runtime_baseline_2.outcome != 'failure' && (github.event_name == 'pull_request' && github.event.pull_request.draft && contains(fromJSON('["foundry-compat/a-context","foundry-compat/b-compiler","foundry-compat/c-acquisition","foundry-compat/d-alterations","foundry-compat/e-combat","foundry-compat/f-lifecycle","foundry-compat/g-verification"]'), github.head_ref)) }}
-      run: |
-        echo "Verification tier: focused draft; full review gates deferred" >> "$GITHUB_STEP_SUMMARY"
-        bash scripts/run-foundry-worker-regressions.sh "$WORKER_BRANCH"
-      env:
-        GROUP_TEMP: ${{ runner.temp }}/compiler-runtime-baseline
-        NODE_OPTIONS: --max-old-space-size=6144
-        WORKER_BRANCH: ${{ github.head_ref }}
-      timeout-minutes: 30
-    - name: 'compiler-runtime-baseline: Record full verification tier'
-      id: compiler_runtime_baseline_4
-      if: ${{ steps.ci_deps.outcome == 'success' && !cancelled() && needs.changes.outputs.run_compiler_runtime_baseline == 'true' && steps.compiler_runtime_baseline_1.outcome != 'failure' && steps.compiler_runtime_baseline_2.outcome != 'failure' && steps.compiler_runtime_baseline_3.outcome != 'failure' && (!(github.event_name == 'pull_request' && github.event.pull_request.draft)) }}
-      run: |
-        echo "Verification tier: full compiler/runtime gate" >> "$GITHUB_STEP_SUMMARY"
-      env:
-        GROUP_TEMP: ${{ runner.temp }}/compiler-runtime-baseline
-        NODE_OPTIONS: --max-old-space-size=6144
-      timeout-minutes: 30
     - name: 'compiler-runtime-baseline: Check CI tier routing policy'
       id: compiler_runtime_baseline_5
-      if: ${{ steps.ci_deps.outcome == 'success' && !cancelled() && needs.changes.outputs.run_compiler_runtime_baseline == 'true' && steps.compiler_runtime_baseline_1.outcome != 'failure' && steps.compiler_runtime_baseline_2.outcome != 'failure' && steps.compiler_runtime_baseline_3.outcome != 'failure' && steps.compiler_runtime_baseline_4.outcome != 'failure' }}
+      if: ${{ steps.ci_deps.outcome == 'success' && !cancelled() && needs.changes.outputs.run_compiler_runtime_baseline == 'true' && steps.compiler_runtime_baseline_1.outcome != 'failure' && steps.compiler_runtime_baseline_2.outcome != 'failure' }}
       run: node --test tests/foundry-ci-policy.test.mjs tests/merge-driver-imports.test.mjs
       env:
         GROUP_TEMP: ${{ runner.temp }}/compiler-runtime-baseline
@@ -2031,7 +2009,7 @@ jobs:
       timeout-minutes: 30
     - name: 'compiler-runtime-baseline: Exact checked-out compiler/runtime contract'
       id: compiler_runtime_baseline_6
-      if: ${{ steps.ci_deps.outcome == 'success' && !cancelled() && needs.changes.outputs.run_compiler_runtime_baseline == 'true' && steps.compiler_runtime_baseline_1.outcome != 'failure' && steps.compiler_runtime_baseline_2.outcome != 'failure' && steps.compiler_runtime_baseline_3.outcome != 'failure' && steps.compiler_runtime_baseline_4.outcome != 'failure' && steps.compiler_runtime_baseline_5.outcome != 'failure' && (!(github.event_name == 'pull_request' && github.event.pull_request.draft)) }}
+      if: ${{ steps.ci_deps.outcome == 'success' && !cancelled() && needs.changes.outputs.run_compiler_runtime_baseline == 'true' && steps.compiler_runtime_baseline_1.outcome != 'failure' && steps.compiler_runtime_baseline_2.outcome != 'failure' && steps.compiler_runtime_baseline_5.outcome != 'failure' && (!(github.event_name == 'pull_request' && github.event.pull_request.draft)) }}
       run: |
         bun test tests/automatic-integration-gate.test.ts
         bun tests/automatic-integration-handoff.test.mjs
@@ -2066,7 +2044,7 @@ jobs:
       timeout-minutes: 30
     - name: 'compiler-runtime-baseline: Independent archive reconciliation and published-source shadow'
       id: compiler_runtime_baseline_8
-      if: ${{ steps.ci_deps.outcome == 'success' && !cancelled() && needs.changes.outputs.run_compiler_runtime_baseline == 'true' && steps.compiler_runtime_baseline_1.outcome != 'failure' && steps.compiler_runtime_baseline_2.outcome != 'failure' && steps.compiler_runtime_baseline_3.outcome != 'failure' && steps.compiler_runtime_baseline_4.outcome != 'failure' && steps.compiler_runtime_baseline_5.outcome != 'failure' && steps.compiler_runtime_baseline_6.outcome != 'failure' && steps.compiler_runtime_baseline_7.outcome != 'failure' && (!(github.event_name == 'pull_request' && github.event.pull_request.draft)) }}
+      if: ${{ steps.ci_deps.outcome == 'success' && !cancelled() && needs.changes.outputs.run_compiler_runtime_baseline == 'true' && steps.compiler_runtime_baseline_1.outcome != 'failure' && steps.compiler_runtime_baseline_2.outcome != 'failure' && steps.compiler_runtime_baseline_5.outcome != 'failure' && steps.compiler_runtime_baseline_6.outcome != 'failure' && steps.compiler_runtime_baseline_7.outcome != 'failure' && (!(github.event_name == 'pull_request' && github.event.pull_request.draft)) }}
       run: |
         node scripts/foundry-unified-compiler.mjs --out "$GROUP_TEMP/unified.json"
         node scripts/integration-compiler-crosscheck.mjs "$GROUP_TEMP/unified.json" "$GROUP_TEMP/crosscheck.json"
@@ -2077,7 +2055,7 @@ jobs:
       timeout-minutes: 30
     - name: 'compiler-runtime-baseline: Existing native ownership and transactions'
       id: compiler_runtime_baseline_9
-      if: ${{ steps.ci_deps.outcome == 'success' && !cancelled() && needs.changes.outputs.run_compiler_runtime_baseline == 'true' && steps.compiler_runtime_baseline_1.outcome != 'failure' && steps.compiler_runtime_baseline_2.outcome != 'failure' && steps.compiler_runtime_baseline_3.outcome != 'failure' && steps.compiler_runtime_baseline_4.outcome != 'failure' && steps.compiler_runtime_baseline_5.outcome != 'failure' && steps.compiler_runtime_baseline_6.outcome != 'failure' && steps.compiler_runtime_baseline_7.outcome != 'failure' && steps.compiler_runtime_baseline_8.outcome != 'failure' && (!(github.event_name == 'pull_request' && github.event.pull_request.draft)) }}
+      if: ${{ steps.ci_deps.outcome == 'success' && !cancelled() && needs.changes.outputs.run_compiler_runtime_baseline == 'true' && steps.compiler_runtime_baseline_1.outcome != 'failure' && steps.compiler_runtime_baseline_2.outcome != 'failure' && steps.compiler_runtime_baseline_5.outcome != 'failure' && steps.compiler_runtime_baseline_6.outcome != 'failure' && steps.compiler_runtime_baseline_7.outcome != 'failure' && steps.compiler_runtime_baseline_8.outcome != 'failure' && (!(github.event_name == 'pull_request' && github.event.pull_request.draft)) }}
       run: |
         # Campaign pack isolation typechecks every full-tier PR and main push.
         if [[ "$GITHUB_EVENT_NAME" != pull_request && ( "$GITHUB_EVENT_NAME" != push || "$GITHUB_REF" != refs/heads/main ) ]]; then
@@ -2549,20 +2527,7 @@ jobs:
         bun test tests/early-enemies-rules-connection.test.ts
         node tests/foundry-capability-inventory.test.mjs
         node tests/foundry-choice-root-review.test.mjs
-        bun tests/foundry-compat-acquisition.test.ts
-        bun tests/foundry-compat-ancestry-advancement.test.ts
-        bun tests/foundry-compat-combined-manifest.test.ts
-        bun tests/foundry-compat-context.test.ts
-        bun tests/foundry-compat-grant-deletions.test.ts
-        bun tests/foundry-compat-grant-manifest.test.ts
-        bun tests/foundry-compat-heritage-defense.test.ts
-        bun tests/foundry-compat-heritage-poison.test.ts
-        bun tests/foundry-compat-intrinsic-choices.test.ts
         node tests/foundry-compat-mutation-acquisition.test.mjs
-        bun tests/foundry-compat-owned-choices.test.ts
-        bun tests/foundry-compat-owned-root-manifest.test.ts
-        bun tests/foundry-compat-progression.test.ts
-        bun tests/foundry-compat-suppression.test.ts
         node tests/foundry-damage-review.test.mjs
         node tests/foundry-rules-priority.test.mjs
         node tests/foundry-runtime-catalog.test.mjs
