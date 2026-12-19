@@ -18,6 +18,7 @@ const labels:Record<string,string>={
  'reaction:no-escape':'No Escape (Stride)',
  'reaction:flashy-dodge':'Flashy Dodge (+2 AC)',
  'reaction:deflect-projectile':'Deflect Projectile (+4 AC)',
+ 'reaction:scars-of-steel':'Scars of Steel (resist the critical hit, once per day)',
  'reaction:charmed-life':'Charmed Life (+2 save)',
  'reaction:divine-aegis':'Divine Aegis (+1 save vs nondivine magic)',
  'reaction:counterspell':'Counterspell (expend your prepared copy to counteract)',

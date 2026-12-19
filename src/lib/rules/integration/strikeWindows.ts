@@ -2,6 +2,7 @@ import {CHAMPION_WINDOW,CHAMPION_REACTION_CHANGE,championDamageAdjustment,retrib
 import {strikeDamageInput} from './strikeDamageInput';
 import {EXPLOIT_BLUNDER_WINDOW} from './exploitBlunder';
 import {FLASHY_DODGE_PAYMENT} from './swashbucklerReactions';
+import {SCARS_OF_STEEL_PAYMENT} from './scarsOfSteel';
 import {DEFLECT_PROJECTILE_PAYMENT,DEFLECT_PROJECTILE_AC} from './deflectProjectile';
 import {RETREATING_FINISHER} from './swashbucklerFinishers';
 import {reactionStepPlans} from './publishedScuttle';
@@ -328,7 +329,10 @@ export function resumeStrikePhase(state:readonly Combatant[],saved:Json,trigger:
    return finishDamageAndSplash(state,phase.input,{...phase.plan,orcFerocity:t.orcFerocityChoice===true},geometry,random);
  }
  if(phase.kind!=='damage'||trigger.data.window!=='damage')throw Error('Invalid damage continuation');
- const plan=phase.plan;
+ const scars=reactionChanges.filter(c=>c.type===SCARS_OF_STEEL_PAYMENT);
+ if(scars.length>1||scars.length&&(scars[0].entityId!==t.id||scars[0].data.eventId!==trigger.id||trigger.data.critical!==true))throw Error('Invalid Scars of Steel receipt');
+ // Scars of Steel: resistance to the triggering attack, on the damage receipt.
+ const plan=scars.length?{...phase.plan,reactionResistance:Math.max(phase.plan.reactionResistance??0,Number(scars[0].data.resistance))}:phase.plan;
  const link=reactionChanges.find(c=>c.type==='strike.lifelink'&&c.data.targetId===plan.targetId);
  if(link)return finishDamageAndSplash(state,phase.input,{...plan,lifelinkOwnerId:link.entityId},geometry,random);
  // An already-spent ordinary reaction is not proof of accepting a new shield window.
