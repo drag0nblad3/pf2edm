@@ -4,15 +4,9 @@ import { evaluateDegreeOfSuccess } from '../../pf2eRules';
 import { enterStance } from '../effects/stances';
 import { hasCondition } from '../combat/conditionState';
 import { resolveCombatSkillCheck, resolveRolledEffectSave } from '../combat/statistics';
+import { levelBasedDC } from '../resolution/levelBasedDC';
 
-// PF2e Remastered Level-Based DCs (Table 10-5, Levels 0..20)
-const PF2E_LEVEL_DC: Readonly<Record<number, number>> = {
-  0: 14, 1: 15, 2: 16, 3: 18, 4: 19, 5: 20,
-  6: 22, 7: 23, 8: 24, 9: 26, 10: 27, 11: 28,
-  12: 30, 13: 31, 14: 32, 15: 34, 16: 35, 17: 36,
-  18: 38, 19: 39, 20: 40,
-};
-const levelDc = (level: number): number => PF2E_LEVEL_DC[Math.max(0, Math.min(20, Math.round(level)))] ?? 16;
+const levelDc = (level: number): number => levelBasedDC(Math.max(0, Math.min(20, Math.round(level))));
 import { mentalEffects } from './soothingVials';
 import { grantCombatTemporaryHp } from './combatTemporaryHp';
 import { settleCombatConditionList } from './combatConditionGrants';
