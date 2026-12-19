@@ -83,6 +83,7 @@ import {tauntAttackModifiers} from '../integration/guardianTaunt';
 import { circumstancePenaltyAdjustments, stackModifiers, type NumericModifierAdjustment, type NumericModifier } from '../resolution/modifiers';
 import { skillPenaltyTag, combatStatusPenalty, combatStatusBonus, combatStatusCandidates, combatConditionCandidates, targetScopedRollModifiers, dockhandSwigModifiers, marshalSaveModifiers, weaponConditionAttribute, type CombatPenaltyTag } from '../integration/combatConditionModifiers';
 import { spellParryBonusLeaf as spellParryBonus, esotericWardenBonusLeaf as esotericWardenBonus } from '../integration/priorityClassDefenses';
+import { spellProtectionArraySaveBonus, undyingConvictionSaveBonus } from '../integration/l4ClassAuraReaders';
 import { projectCombatConditions } from '../integration/combatConditionProjection';
 import { conditionModifiers } from '../effects/conditions';
 import { sensoryConsequences } from '../effects/conditionChecks';
@@ -461,7 +462,7 @@ export function resolveRolledEffectSave(
   traits?:readonly string[],
   extra:readonly NumericModifier[]=[],
   originTraits?:readonly string[],
-  contributions: {modifierAdjustments?:readonly NumericModifierAdjustment[];degreeAdjustments?:readonly DegreeAdjustment[];effectClock?:CompiledEffectClockContext;damaging?:boolean;affliction?:AfflictionSaveContext;movement?:MovementSaveContext;inflictsPersistentPoison?:boolean;magical?:boolean;hostileEffect?:boolean;spellOrigin?:WornDefenseContext['spellOrigin'];originId?:string}={}
+  contributions: {modifierAdjustments?:readonly NumericModifierAdjustment[];degreeAdjustments?:readonly DegreeAdjustment[];effectClock?:CompiledEffectClockContext;damaging?:boolean;affliction?:AfflictionSaveContext;movement?:MovementSaveContext;inflictsPersistentPoison?:boolean;magical?:boolean;hostileEffect?:boolean;spellOrigin?:WornDefenseContext['spellOrigin'];originId?:string;allCombatants?:readonly Combatant[]}={}
 ){
  const normalized=traits?.map(t=>t.trim().toLowerCase());
  const fear=normalized?.includes('fear')??false;
@@ -480,6 +481,8 @@ export function resolveRolledEffectSave(
    {source:'effect:soothe',type:'status',value:mental?getConditionValue(c,'Soothe'):0},
    {source:'Spell Parry',type:'circumstance',value:contributions.magical===true||!!contributions.spellOrigin?spellParryBonus(c):0},
    {source:'Esoteric Warden',type:'status',value:esotericWardenBonus(c,contributions.originId,'save')},
+   {source:'Spell Protection Array',type:'status',value:spellProtectionArraySaveBonus(c,contributions.allCombatants,contributions.magical===true||!!contributions.spellOrigin)},
+   {source:'Undying Conviction',type:'status',value:undyingConvictionSaveBonus(c,contributions.allCombatants,save,normalized)},
    ...marshalSaveModifiers(c,save,mental,originTraits),
  ],originTraits,contributions.modifierAdjustments,contributions.effectClock,contributions.affliction,{...contributions.movement,magical:contributions.magical,spellOrigin:contributions.spellOrigin});
  const rollTotal=natural+result.total;
