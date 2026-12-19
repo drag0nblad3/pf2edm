@@ -45,11 +45,38 @@ for(const [natural,degree,hp,draws] of [[2,'criticalFailure',24,2],[10,'failure'
 const multiReview={...review,targetFanout:'independent' as const,action:{...action,target:{kind:'multi',min:1,max:2}}};
 assert.equal(registry.bind(candidate,{...multiReview,targetFanout:undefined},authority).ok,false);
 assert.equal(registry.bind(candidate,multiReview,authority).ok,true);
+// Native save and damage leaves recognize selected creatures versus areas.
+// A one-creature area remains an area even when only one creature is hit.
+for(const kind of ['single','area'] as const){
+ const reviewed={...review,action:{...action,id:'mental-save-'+kind,traits:{spell:[{id:'mental'}]},target:{kind,min:1,max:1}}};
+ const binding=registry.bind(candidate,reviewed,authority);
+ assert.ok(binding.ok,JSON.stringify(binding));rules.registerAction(binding.definition);
+ const swarm={...initial,state:initial.state.map(a=>a.id==='target'?{...a,immunities:['swarm-mind']}:a)};
+ let rolls=0;
+ const settled=resolver.execute(swarm,{...req,id:'mental-save-'+kind,actionId:reviewed.action.id},0,{next:()=>{rolls++;return rolls===1?0.05:0.99;}});
+ if(kind==='single'){
+  assert.equal(settled.status,'rejected');assert.equal(rolls,0);assert.equal(settled.snapshot.revision,0);
+ }else{
+  assert.equal(settled.status,'completed');assert.ok(rolls>0);
+  assert.ok(settled.snapshot.state[1].currentHp<30);
+ }
+}
 const duplicate=[...steps,steps[1]];
 assert.ok(isJson(duplicate));assert.equal(registry.bind({...candidate,steps:duplicate},{...review,steps:duplicate},authority).ok,false);
 const direct=translateProse('The target takes 1d6 fire damage.',ctx)[0]?.steps;
 assert.ok(isJson(direct));assert.equal(compilePrimitiveSteps(direct).status,'compiled-unbound');
 assert.equal(registry.bind({...candidate,steps:direct},{...review,steps:direct},authority).ok,true);
+for(const kind of ['single','area'] as const){
+ const reviewed={...review,steps:direct,action:{...action,id:'mental-damage-'+kind,traits:{spell:[{id:'mental'}]},target:{kind,min:1,max:1}}};
+ const binding=registry.bind({...candidate,steps:direct},reviewed,authority);
+ assert.ok(binding.ok,JSON.stringify(binding));rules.registerAction(binding.definition);
+ const swarm={...initial,state:initial.state.map(a=>a.id==='target'?{...a,immunities:['swarm-mind']}:a)};
+ let rolls=0;
+ const settled=resolver.execute(swarm,{...req,id:'mental-damage-'+kind,actionId:reviewed.action.id},0,{next:()=>{rolls++;return 0.99;}});
+ assert.equal(settled.status,'completed');
+ assert.equal(rolls,kind==='single'?0:1);
+ assert.equal(settled.snapshot.state[1].currentHp,kind==='single'?30:26);
+}
 console.log('Native single-packet basic-save degree binding, IWR, temp HP, replay, source and shared-damage guards passed');
 
  // Four explicitly different outcomes are a composition of the existing save

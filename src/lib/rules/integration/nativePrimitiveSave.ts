@@ -11,7 +11,7 @@ import {applyIncapacitation,checkedDie,dieRollerFromRandom,evaluateCheckDegree} 
 import {getEffectiveSkill} from '../combat/statistics';
 import {resolveSpellSave,type ScopedSpellCheckAdjustments} from './spellChecks';
 import type {NumericModifier} from '../resolution/modifiers';
-import {explicitEffectTraitImmunities} from './creatureImmunity';
+import {actionEffectTargeting,explicitEffectTraitImmunities} from './creatureImmunity';
 import {resolveRolledEffectSave} from '../combat/statistics';
 import {monsterHunterCandidates} from './monsterHunter';
 import type {CompiledEffectClockContext} from '../effects/compiledEffects';
@@ -82,8 +82,8 @@ function nativeSaveContract(lookup:(actionId:string)=>ActionDefinition|undefined
   if(!data||!instance||instance.mode!=='ordinary'||!registered||!equalJson(json(registered),json(v.action.definition))||
    new Set(state.map(a=>a.id)).size!==state.length||v.effect.scope!=='target'||!v.targetId||!context.targetIds.includes(v.targetId)||
    !recipient||recipient.defeated||!Number.isSafeInteger(recipient.saves?.[data.statistic])||
-   (environmental?(!!origin||registered.source.kind!=='hazard'||!!explicitEffectTraitImmunities(recipient,data.traits).length):
-     (!origin||origin.defeated||!Number.isSafeInteger(origin.level)||!Number.isSafeInteger(recipient.level)||(!v.effect.when||!registered.effects.some(e=>e.type==='recipient.eligibility'))&&!!explicitEffectTraitImmunities(recipient,data.traits).length)))
+   (environmental?(!!origin||registered.source.kind!=='hazard'||!!explicitEffectTraitImmunities(recipient,data.traits,actionEffectTargeting(v.action.definition)).length):
+     (!origin||origin.defeated||!Number.isSafeInteger(origin.level)||!Number.isSafeInteger(recipient.level)||(!v.effect.when||!registered.effects.some(e=>e.type==='recipient.eligibility'))&&!!explicitEffectTraitImmunities(recipient,data.traits,actionEffectTargeting(v.action.definition)).length)))
    throw Error('Unbound or unsupported native save scope');
   if(sourceAuthority.kind==='environment'){
    const authority=sourceAuthority.authorize(state,context.actorId,recipient,registered.source,data.statistic);
@@ -100,7 +100,7 @@ function nativeSaveContract(lookup:(actionId:string)=>ActionDefinition|undefined
  }
  function run(state:readonly Combatant[],v:EffectInvocation,rng:RandomSource,decisions:readonly DamageDecision[]):{resolution:{status:'continue';outcome:typeof degrees[number];changes:StateChange[];trace:[];events:RuleEvent[]}}{
    const {data,origin,recipient,instance,authority,originId}=invoke(state,v);
-   if(explicitEffectTraitImmunities(recipient,data.traits).length)throw Error('Immune recipient reached native save');
+   if(explicitEffectTraitImmunities(recipient,data.traits,actionEffectTargeting(v.action.definition)).length)throw Error('Immune recipient reached native save');
    const baseExtra=[...(authority.extra??[]),...(sourceAuthority.kind==='actor'?commanderBannerFearModifiers(state,recipient,data.statistic,data.traits,sourceAuthority.bannerGeometry):[])];
    const roll=dieRollerFromRandom(rng),enabled=authority.responseWindows===true;
    const windows=enabled?createDamageWindows({id:instance.rootId,actorId:originId,actionId:instance.actionId,targetIds:[recipient.id]},decisions,0,undefined,v.occurrenceId):undefined;

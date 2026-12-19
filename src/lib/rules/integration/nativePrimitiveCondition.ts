@@ -5,7 +5,7 @@ import type {MutationPort} from '../core/transactions';
 import type {PrimitiveNativeContract,PrimitiveOperation} from '../core/primitiveNativeBinding';
 import {equalJson,isJson,isRecord,isNonemptyString} from '../core/predicates';
 import {settleCombatConditionGrants} from './combatConditionGrants';
-import {explicitConditionImmunity,explicitEffectTraitImmunities} from './creatureImmunity';
+import {actionEffectTargeting,explicitConditionImmunity,explicitEffectTraitImmunities} from './creatureImmunity';
 import {validSpellOutcomeCondition} from './spellSaveOutcomes';
 import {bindDurationTemplate,durationTemplateIssue,type DurationTemplate,type DurationBindingContext} from '../effects/durationBinding';
 import {validCounteractTarget,type CounteractTarget} from '../effects/counteract';
@@ -166,7 +166,7 @@ export function nativePrimitiveCondition(lookup:(actionId:string)=>ActionDefinit
   // If its preceding damage defeats one, skip that rider, not the cast.
   if(recipient.defeated)return {state:[...state],applied:false};
   const traits=[...(action.traits.action??[]),...(action.traits.spell??[]),...(action.traits.effect??[])].map(t=>t.id);
-  if(explicitEffectTraitImmunities(recipient,traits).length||explicitConditionImmunity(recipient,data.condition))
+  if(explicitEffectTraitImmunities(recipient,traits,actionEffectTargeting(action)).length||explicitConditionImmunity(recipient,data.condition))
    return {state:[...state],applied:false};
   let condition=materialize(state,originId,recipientId,action.source,data);
   if(data.lifetime){
