@@ -222,3 +222,34 @@ const feat=(name:string,level=4)=>classifyImportedFeat(name,'Class',level);
  assert.equal(prey.state.find(c=>c.id==='foe')!.x,1,'Disrupt Prey critical hit disrupts');
  console.log('Stand Still and Disrupt Prey: reaction Strike on movement, critical hit disrupts the move');
 }
+
+// Deflect Projectile: +4 circumstance AC against a physical ranged attack, free hand, not off-guard.
+{
+ const {defensiveGeometry}=await import('./rules-atomic-strike.core-reactions-checkpoints.cases');
+ const {strikeRequest,resumeCombatAction}=await import('../src/lib/rules/integration/basicCombatActions');
+ const bow={id:'bow',name:'Shortbow',attackBonus:5,damageDice:1,damageDie:6,damageBonus:0,damageType:'piercing',isRanged:true,rangeIncrementFt:60,reachFt:5,reload:0,traits:[],propertyRunes:[]} as unknown as Combatant['weapons'][number];
+ const archer={...enemy,x:4,weapons:[bow]} as Combatant;
+ const monk={...hero,className:'Monk',level:4,ac:15,freeHands:2,feats:[feat('Deflect Projectile')]} as Combatant;
+ const offer=(m:Combatant,a:Combatant=archer,weapon='bow')=>dispatchCombatAction(initialCombatantSnapshot([a,m]),strikeRequest('dp','enemy','hero',weapon),0,defensiveGeometry,new SeededRandom(42)).snapshot;
+ assert.ok(offer(monk).pending?.choices.some(c=>c.actionId==='reaction:deflect-projectile'),'offered vs a ranged physical attack');
+ assert.ok(!offer({...monk,freeHands:0}).pending?.choices.some(c=>c.actionId==='reaction:deflect-projectile'),'needs a free hand');
+ assert.ok(!offer(monk,{...archer,x:1,weapons:[{...hero.weapons[0]}]},'sword').pending?.choices.some(c=>c.actionId==='reaction:deflect-projectile'),'not vs melee');
+ assert.ok(!offer({...monk,conditions:[{name:'Off-Guard'}]}).pending?.choices.some(c=>c.actionId==='reaction:deflect-projectile'),'not while off-guard');
+ // Find a roll that hits AC 15 but misses AC 19.
+ let checked=false;
+ for(let seed=1;seed<300&&!checked;seed++){
+  const pending=dispatchCombatAction(initialCombatantSnapshot([archer,monk]),strikeRequest('dp-'+seed,'enemy','hero','bow'),0,defensiveGeometry,new SeededRandom(seed)).snapshot;
+  const choice=pending.pending?.choices.find(c=>c.actionId==='reaction:deflect-projectile');
+  if(!choice||!pending.pending)continue;
+  const resume=(accept:boolean)=>resumeCombatAction(JSON.parse(JSON.stringify(pending)),{id:'r',transactionId:'dp-'+seed,windowId:pending.pending!.windowId,choiceId:accept?choice.id:null},pending.revision,defensiveGeometry,new SeededRandom(seed)).snapshot.state.find(c=>c.id==='hero')!;
+  const declined=resume(false);
+  if(declined.currentHp===20)continue;
+  const deflected=resume(true);
+  const total=deflected.currentHp===20;
+  if(!total)continue;
+  assert.equal(deflected.reactionAvailable,false,'reaction spent');
+  checked=true;
+ }
+ assert.ok(checked,'found a hit that +4 AC turns into a miss');
+ console.log('Deflect Projectile: +4 AC vs physical ranged attacks, free hand, not off-guard');
+}
