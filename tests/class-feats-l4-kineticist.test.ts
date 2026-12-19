@@ -15,6 +15,8 @@ const mkFeat = (s: { id: string; name: string; level: number }): ImportedFeat =>
   category: 'Class',
   level: s.level,
   publishedFeatSourceId: s.id,
+  summary: '',
+  ruleStatus: 'resolved',
 });
 const kin = (o: Partial<Combatant>): Combatant =>
   ({ id: 'k1', name: 'Kael', side: 'pc', className: 'Kineticist', level: 4, x: 1, y: 1, zFt: 0, maxHp: 40, currentHp: 40, tempHp: 0, ac: 20, speedFt: 25, saves: { fortitude: 8, reflex: 8, will: 8 }, perception: 8, actionsRemaining: 3, reactionAvailable: true, conditions: [], weapons: [], feats: [], traits: [], ...o }) as Combatant;
