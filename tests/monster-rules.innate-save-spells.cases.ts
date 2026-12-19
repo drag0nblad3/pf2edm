@@ -581,3 +581,26 @@ import {chooseDiversionThenSneak,diversionThenSneakRequest,ownsDiversionThenSnea
  assert.ok(missed.route.route==='resolver'&&missed.route.result.status==='completed');
  assert.equal(missed.snapshot.state[0].actionsRemaining,2);assert.equal(missed.snapshot.state[0].x,pip.x);
 }
+
+import {S5_GILDED_BARNACLE_ENCOUNTER as captainEncounter} from '../src/data/sessionFive';
+import {bindPublishedStrikeSeries,choosePublishedStrikeSeries,publishedStrikeSeriesRequest} from '../src/lib/rules/integration/publishedStrikeSeries';
+{
+ const captain={...initializeCombatants([],captainEncounter,[]).find(c=>c.sourceEnemyId==='s5-boss-captain-varnish')!,x:4,y:4,zFt:0,conditions:[],actionsRemaining:3,attacksThisTurn:0};
+ const hero={...target,id:'dual-disarm-target',x:5,y:4,zFt:0,level:6,ac:10,currentHp:500,maxHp:500,weapons:[{...captain.weapons[0]}]};
+ const geometry={encounter:captainEncounter,tileMap:buildTileMap([]),strike:{...g,encounter:captainEncounter,tileMap:buildTileMap([]),turnOwnerId:captain.id,defensiveWindows:false,outcomeWindows:false}};
+ assert.equal(bindPublishedStrikeSeries(captain,geometry.strike)?.followup,'disarm');
+ const choice=choosePublishedStrikeSeries(captain,[captain,hero],geometry.strike);assert.ok(choice);
+ const request=publishedStrikeSeriesRequest('dual-disarm',captain.id,choice);
+ const run=(victim:Combatant,n:number)=>dispatchCombatAction(initialCombatantSnapshot([captain,victim]),request,0,geometry,{next:()=>n});
+ const result=run(hero,.95);
+ assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route));
+ assert.equal(result.snapshot.state[0].actionsRemaining,1);
+ assert.equal(result.snapshot.state[0].attacksThisTurn,3);
+ assert.equal(result.snapshot.state[1].conditions.find(c=>c.name==='Disarmed')?.value,2);
+ const miss=run({...hero,ac:99},.05);
+ assert.ok(miss.route.route==='resolver'&&miss.route.result.status==='completed');
+ assert.equal(miss.snapshot.state[0].attacksThisTurn,2);
+ assert.equal(miss.snapshot.state[1].conditions.some(c=>c.name==='Disarmed'),false);
+ assert.deepEqual(abilityGreenlightIssues(captain,captain.abilities!.find(a=>a.name==='Dual Disarm')!,captainEncounter),[]);
+ console.log('Actual Session 5 Captain Dual Disarm: two Strikes, conditional paid-child Disarm and deferred MAP.');
+}
