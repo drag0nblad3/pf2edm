@@ -1,3 +1,4 @@
+import type {ActionDefinition} from '../core/contracts';
 import type {Combatant,ConditionInstance} from '../../../types/pf2e';
 import type {CompiledEffectClockContext} from '../effects/compiledEffects';
 import {damageTypeImmunity} from '../../damagePackets';
@@ -5,6 +6,15 @@ import {damageTypeImmunity} from '../../damagePackets';
 type ImmuneTarget=Pick<Combatant,'immunities'>;
 const normalize=(v:string)=>v.trim().toLowerCase().replace(/\s+/g,'-');
 const immunitySet=(target:ImmuneTarget)=>new Set((target.immunities??[]).map(normalize));
+
+/** The registered action shape, never the number of creatures actually hit,
+ * distinguishes a bounded target list from a geometric area. */
+export function actionEffectTargeting(action:Pick<ActionDefinition,'target'>):'limited'|'area'|undefined{
+ const target=action.target;
+ if(target.kind==='area')return 'area';
+ if(['single','single-hostile','multi','creature'].includes(target.kind)&&Number.isSafeInteger(target.max)&&target.max>0&&target.max<Number.MAX_SAFE_INTEGER)return 'limited';
+ return undefined;
+}
 
 /** Definite whole-effect immunities only, based on actual incoming traits.
  * Damage type is not evidence of a trait. Do not infer condition, spell or
