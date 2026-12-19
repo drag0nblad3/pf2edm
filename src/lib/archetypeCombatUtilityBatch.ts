@@ -169,7 +169,7 @@ function thlipitLashAttack(pc: CharacterSheet): WeaponAttack | undefined {
       name: 'Lash',
       category: 'unarmed',
       group: 'flail',
-      hands: 0,
+      hands: 1,
       die: 4,
       damageType: 'bludgeoning',
       isRanged: false,
@@ -260,7 +260,7 @@ export function acquireCombatUtilityBatchChoice(
     const armorSpec = HELLKNIGHT_ARMOR_BY_NAME[extra];
     if (!armorSpec) return undefined;
     const invId = 'inv-armiger-' + normalizeRulesName(extra).replace(/\s+/g, '-');
-    const existingInv = next.inventoryItems ?? [];
+    const existingInv = next.inventory ?? [];
     const newItem: InventoryItemEntry = {
       id: invId,
       name: extra,
@@ -271,10 +271,10 @@ export function acquireCombatUtilityBatchChoice(
       equipmentSourceId: armorSpec.sourceId,
       armorRunes: { potency: 0, resilient: 0 },
     };
-    const inventoryItems = existingInv.some((i) => i.id === invId) ? existingInv : [...existingInv, newItem];
+    const inventory = existingInv.some((i: InventoryItemEntry) => i.id === invId) ? existingInv : [...existingInv, newItem];
     const label = `Armiger's Protection: ${extra}`;
     const specials = next.specials.includes(label) ? next.specials : [...next.specials, label];
-    return { ...next, inventoryItems, specials };
+    return { ...next, inventory, specials };
   }
 
   if (feat.sourceId === WANDERING_CHEF_ID) {

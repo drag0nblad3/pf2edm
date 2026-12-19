@@ -102,7 +102,7 @@ export function contextFromCharacter(pc: CharacterSheet, extraOwned: string[] = 
   let hasElementalSlotSpell = false;
   let hasSummonUndeadSlot = false;
   for (const sc of pc.spellcasters ?? []) {
-    const hasCasterSlots = sc.casterType !== 'focus' && Object.values(sc.slotsMax ?? {}).some((n) => n > 0);
+    const hasCasterSlots = sc.castingSource !== 'focus' && sc.castingSource !== 'innate' && Object.values(sc.slotsMax ?? {}).some((n) => n > 0);
     for (const sp of sc.spells ?? []) {
       const spNorm = normalizeRulesName(sp.name);
       knownSpells.add(spNorm);
@@ -211,7 +211,7 @@ export function canonicalFeatName(name: string): string {
 }
 
 export function isRepeatableFeat(f: CompendiumFeat): boolean {
-  return /(?:can|may) (?:select|take) this feat (?:more than once|multiple times|again|any number of times|up to \w+ times|twice)/i.test(f.d);
+  return /(?:can|may) (?:select|take|choose) this feat (?:more than once|multiple times|again|any number of times|up to \w+ times|twice|a second time)/i.test(f.d);
 }
 
 export type EligibilityStatus = 'ok' | 'check' | 'blocked';
@@ -293,14 +293,14 @@ export function prereqClauseStatus(clause: string, ctx: CharacterFilterContext):
   if (lower.startsWith('student of perfection dedication, or ')&&ctx.owned.has('student of perfection dedication'))return {met:true,label:c};
   if (lower === 'focus pool' || lower === 'ability to cast focus spells') return { met: ctx.hasFocusPool, label: c };
   if (lower === 'ability to cast spells from spell slots') return { met: ctx.hasSpellSlots, label: c };
-  if (lower === 'able to cast spells') return { met: ctx.hasSpellSlots || ctx.hasFocusPool || ctx.hasSpellcasting === true, label: c };
+  if (lower === 'able to cast spells' || lower === "you're able to cast spells" || lower === 'ability to cast spells') return { met: ctx.hasSpellSlots || ctx.hasFocusPool || ctx.hasSpellcasting === true, label: c };
   if (lower === 'at least one spell with the air, cold, earth, fire, plant, or water trait') {
     return { met: ctx.hasElementalSlotSpell !== undefined ? ctx.hasElementalSlotSpell : null, label: c };
   }
   if (lower === 'able to cast animate dead with a spell slot') {
     return { met: ctx.hasSummonUndeadSlot !== undefined ? ctx.hasSummonUndeadSlot : null, label: c };
   }
-  if (lower === 'familiar') return { met: ctx.hasFamiliar !== undefined ? ctx.hasFamiliar : null, label: c };
+  if (lower === 'familiar' || lower === 'you have a familiar') return { met: ctx.hasFamiliar !== undefined ? ctx.hasFamiliar : null, label: c };
   if (lower === 'animal companion') return { met: ctx.hasAnimalCompanion !== undefined ? ctx.hasAnimalCompanion : null, label: c };
   if (lower === 'you have a swim speed') return { met: ctx.hasSwimSpeed !== undefined ? ctx.hasSwimSpeed : null, label: c };
   if (lower.startsWith('permanent unarmed claw or talon attack')) {
