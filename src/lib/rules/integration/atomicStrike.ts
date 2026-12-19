@@ -1,6 +1,7 @@
 import {ownsSharedStratagem,sharedStratagemAlly} from './sharedStratagem';
 import {publishedRangedDamageContext} from './strikeTraitAdmission';
 import {propertyRuneCriticalConditions,ownsRuinousCorrosive} from './propertyRuneRiders';
+import {DEFLECT_PROJECTILE_AC} from './deflectProjectile';
 import {flashyDodgePanacheChange,extravagantParryPanacheChange} from './swashbucklerReactions';
 import {strikeVariant,strikeVariantIssue,withVariantDamage} from './strikeVariants';
 import {preciseStrikeWeaponEligible} from '../../playerRules';
@@ -281,7 +282,7 @@ export {snapshotStrikeDamageContributions,projectStrikeBeforeRoll} from './strik
 export type {StrikeDamageContributions,StrikeBeforeRollInput} from './strikeContributions';
 export interface PendingStrikeCheck {
  circumstanceAC?:number;
- attacker:Combatant;target:Combatant;weaponId:string;map:number;bonus:number;ac:number;natural:number;useInt:boolean;offGuard:boolean;dodge:boolean;fanBlock?:boolean;flashyDodge?:boolean;retreatStep?:{x:number;y:number};sharedAllyId?:string;pressMove?:PressMoveChoice;fortune:boolean;heroPoints:number;
+ attacker:Combatant;target:Combatant;weaponId:string;map:number;bonus:number;ac:number;natural:number;useInt:boolean;offGuard:boolean;dodge:boolean;fanBlock?:boolean;flashyDodge?:boolean;deflectProjectile?:boolean;retreatStep?:{x:number;y:number};sharedAllyId?:string;pressMove?:PressMoveChoice;fortune:boolean;heroPoints:number;
  /** Serializable action-local degree directives, reused after AC changes or rerolls. */
  degreeAdjustments?:readonly DegreeAdjustment[];
  combination?:boolean;
@@ -299,7 +300,7 @@ export function resolvePilotStrike(
   weaponId:string,
   geometry:StrikeGeometry,
   random:RandomSource,
-  options:{combination?:boolean;dodge?:boolean;fanBlock?:boolean;flashyDodge?:boolean;retreatStep?:{x:number;y:number};sharedAllyId?:string;pressMove?:unknown;movementReaction?:boolean;individualDamageWindow?:boolean;nonlethal?:boolean;damageTypeChoice?:string;criticalChoice?:unknown;deferDamage?:boolean;reactionPaid?:boolean;deferCheck?:boolean;mapOverride?:number;attackBonusMod?:number;deferMap?:boolean;activityOffGuard?:boolean;beforeRoll?:StrikeBeforeRollInput;checkContributions?:StrikeCheckContributions;damageContributions?:StrikeDamageContributions;ephemeral?:{context:RuleContext;occurrences:readonly EphemeralModifierOccurrence[]};defensiveEphemeral?:{context:RuleContext;occurrences:readonly EphemeralModifierOccurrence[]}}={}
+  options:{combination?:boolean;dodge?:boolean;fanBlock?:boolean;flashyDodge?:boolean;deflectProjectile?:boolean;retreatStep?:{x:number;y:number};sharedAllyId?:string;pressMove?:unknown;movementReaction?:boolean;individualDamageWindow?:boolean;nonlethal?:boolean;damageTypeChoice?:string;criticalChoice?:unknown;deferDamage?:boolean;reactionPaid?:boolean;deferCheck?:boolean;mapOverride?:number;attackBonusMod?:number;deferMap?:boolean;activityOffGuard?:boolean;beforeRoll?:StrikeBeforeRollInput;checkContributions?:StrikeCheckContributions;damageContributions?:StrikeDamageContributions;ephemeral?:{context:RuleContext;occurrences:readonly EphemeralModifierOccurrence[]};defensiveEphemeral?:{context:RuleContext;occurrences:readonly EphemeralModifierOccurrence[]}}={}
 ){
 
  const mode=instance.mode;
@@ -413,7 +414,7 @@ export function resolvePilotStrike(
    ranged:weapon.isRanged,
    ignoreLesserCover:aim,
    activityOffGuard:mode==='subordinate'&&options.activityOffGuard===true||stumblingSwingOffGuard(attacker,targetId,weapon),
-   extraCircumstanceAC:options.fanBlock||options.flashyDodge?2:options.dodge?scopedModifierValue(target,'nimble-dodge'):0,
+   extraCircumstanceAC:options.deflectProjectile?DEFLECT_PROJECTILE_AC:options.fanBlock||options.flashyDodge?2:options.dodge?scopedModifierValue(target,'nimble-dodge'):0,
    extraModifiers:[...defensiveProjected.modifiers,...(defended?armedBonuses:[]),...classFeatMovementReactionDefense(target,mode==='reaction'&&options.movementReaction===true),...blessedSwiftnessReactionDefense(
      target,
      attacker,
@@ -445,6 +446,7 @@ export function resolvePilotStrike(
    dodge:!!options.dodge,
    ...(options.fanBlock?{fanBlock:true}:{}),
    ...(options.flashyDodge?{flashyDodge:true}:{}),
+   ...(options.deflectProjectile?{deflectProjectile:true}:{}),
    ...(options.retreatStep?{retreatStep:{...options.retreatStep}}:{}),
    ...(options.sharedAllyId?{sharedAllyId:options.sharedAllyId}:{}),
    ...(chosenPress?{pressMove:chosenPress}:{}),

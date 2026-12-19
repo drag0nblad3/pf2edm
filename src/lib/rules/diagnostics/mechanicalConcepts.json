@@ -3864,5 +3864,18 @@
       "src/lib/rules/integration/boardMovementHandler.ts: movement reaction Strikes with critical disruption",
       "src/lib/rules/integration/manipulateReactionDriver.ts: manipulate reaction Strikes, markDisruptingReaction"
     ]
+  },
+  {
+    "id": "reaction.targeting-ac-deflect-projectile",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/deflectProjectile.ts",
+      "symbol": "deflectProjectileEligible"
+    },
+    "testCandidate": "tests/rules-atomic-strike.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/strikeDefensiveReactions.ts: targeting window offer",
+      "src/lib/rules/integration/strikeWindows.ts: +4 circumstance AC for the triggering attack"
+    ]
   }
 ]
