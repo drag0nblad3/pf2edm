@@ -509,6 +509,9 @@ export interface EnemyKnowledge {
   rkSecretFailedPcIds: string[];
   rkAskedQuestions: RecallQuestionKey[];
   recalledFacts: RecalledFactEntry[];
+  /** Characters (combatant ids) who identified this kind of creature with a
+   * successful Recall Knowledge (success or critical success). */
+  identifiedByIds?: string[];
 }
 
 export interface WornSaveState { resilient:0|1|2|3; sourceIds:string[] }

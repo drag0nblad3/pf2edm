@@ -2254,6 +2254,20 @@
       "status": "DNI",
       "reason": "narrative-social",
       "note": "Planting items to frame or incriminate needs unscripted investigation and social consequences; Tyler accepted DNI 2026-12-19."
+    },
+    {
+      "id": "feats:A4sV0cRU9I8ztbHY",
+      "name": "Bashing Charge",
+      "status": "DNI",
+      "reason": "unbounded-world-change",
+      "note": "Forcing open arbitrary doors, walls and fences mid-charge needs breakable battlefield obstacles the maps don't model; Tyler chose DNI 2026-12-19."
+    },
+    {
+      "id": "feats:ypir96PNY6LBSIWT",
+      "name": "Alchemical Assessment",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "Identify Alchemy needs an item identification system the game doesn't have; Tyler chose DNI 2026-12-19."
     }
   ]
 }

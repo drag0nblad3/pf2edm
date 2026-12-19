@@ -87,12 +87,19 @@ function priorReport(actor:Combatant,target:Combatant){
 function reportModifiers(actor:Combatant,target:Combatant,rank:number|undefined){
  return priorReport(actor,target)?[{source:'Thorough Reports',type:'circumstance' as const,value:rank!==undefined&&rank>=4&&ownedArchetypeGrant(actor,'scrollmaster')?4:2}]:[];
 }
+/** The character identified this creature with a successful Recall Knowledge. */
+export function identifiedByRecall(target:Combatant|undefined,actorId:string):boolean{
+ return target?.side==='enemy'&&getEnemyKnowledge(target).identifiedByIds?.includes(actorId)===true;
+}
 export function applyRecallResult(state:Combatant[],actorId:string,target:Combatant,result:RecallResolutionResult){
  const updated=updateCombatantsWithEnemyIntel(state,target.id,result.applyToIntel);
  const next=result.guidanceUsed?updated.map(a=>a.id===actorId?{...a,conditions:consumeGuidance(a.conditions)}:a):updated;
+ if(!['success','criticalSuccess'].includes(result.settledDegree??''))return next;
+ // Any successful Recall Knowledge identifies the creature (and its kind).
+ const identified=updateCombatantsWithEnemyIntel(next,target.id,intel=>intel.identifiedByIds?.includes(actorId)?intel:{...intel,identifiedByIds:[...intel.identifiedByIds??[],actorId]});
  const key=target.recallCreatureId;
- if(!key||!['success','criticalSuccess'].includes(result.settledDegree??''))return next;
- return next.map(a=>a.id===actorId&&ownedArchetypeGrant(a,'reports')&&!a.daily?.reportedCreatureIds?.includes(key)
+ if(!key)return identified;
+ return identified.map(a=>a.id===actorId&&ownedArchetypeGrant(a,'reports')&&!a.daily?.reportedCreatureIds?.includes(key)
    ?{...a,daily:{...a.daily,reportedCreatureIds:[...a.daily?.reportedCreatureIds??[],key]}}:a);
 }
 

@@ -539,3 +539,37 @@ console.log('Person of Interest: marks one creature for 1 minute');
  assert.ok(!r.snapshot.pending?.choices.some(x=>x.actionId==='reaction:champions-reaction'));
 }
 console.log("Champion's reaction: native damage window, resistance, Retributive Strike, Glimpse of Redemption, Weight of Guilt, Iron Repercussions, Nimble Reprisal, Liberating Step follow-up");
+
+// Clever Gambit (rogue L2 Mastermind reaction): a damaging critical Strike on
+// a creature you identified with Recall Knowledge; Step or Stride, ignoring
+// the triggering creature's reactions. The player picks the square.
+{
+ const {applyRecallResult,identifiedByRecall}=await import('../src/lib/rules/combat/recallKnowledge');
+ const {geometry:baseGeometry}=await import('./rules-atomic-strike.core-reactions-checkpoints.cases');
+ const g={...baseGeometry,strike:{...baseGeometry.strike,turnOwnerId:'hero',defensiveWindows:true}};
+ const rogue={...hero,x:2,y:2,className:'Rogue',playerSubclass:'Mastermind',level:2,weapons:[{...hero.weapons[0],attackBonus:30}],feats:[classifyImportedFeat('Clever Gambit','Class',2)]} as Combatant;
+ const foe={...lowAttack,x:3,y:2,currentHp:200,maxHp:200,hasReactiveStrike:true} as Combatant;
+ const success={settledDegree:'success',applyToIntel:(i:unknown)=>i} as never;
+ const identified=applyRecallResult([rogue,foe],rogue.id,foe,success);
+ assert.ok(identifiedByRecall(identified.find(c=>c.id==='enemy'),rogue.id),'a successful Recall Knowledge identifies the creature');
+ assert.ok(!identifiedByRecall(applyRecallResult([rogue,foe],rogue.id,foe,{settledDegree:'failure',applyToIntel:(i:unknown)=>i} as never).find(c=>c.id==='enemy'),rogue.id),'a failure does not');
+ const strike=(state:Combatant[],seed:number)=>dispatchCombatAction(initialCombatantSnapshot(state),strikeRequest('cg-'+seed,'hero','enemy','sword'),0,g,new SeededRandom(seed));
+ let critSeed=-1;
+ for(let s=1;s<300&&critSeed<0;s++){const r=strike(identified,s);if(r.snapshot.pending?.choices.some(c=>c.actionId==='reaction:clever-gambit'))critSeed=s;}
+ assert.ok(critSeed>0,'offered after a damaging critical hit');
+ const pending=strike(identified,critSeed);
+ const choices=pending.snapshot.pending!.choices.filter(c=>c.actionId==='reaction:clever-gambit');
+ assert.ok(choices.some(c=>JSON.parse(c.id)[3]==='step')&&choices.some(c=>JSON.parse(c.id)[3]==='stride'),'Step and Stride squares are offered');
+ // Moving away from the foe would normally provoke its Reactive Strike; the triggering creature can't react.
+ const far=choices.find(c=>JSON.parse(c.id)[3]==='stride'&&JSON.parse(c.id)[4]===0&&JSON.parse(c.id)[5]===2)!;
+ assert.ok(far,'a Stride away is offered');
+ const moved=resumeCombatAction(JSON.parse(JSON.stringify(pending.snapshot)),{id:'cg-r',transactionId:'cg-'+critSeed,windowId:pending.snapshot.pending!.windowId,choiceId:far.id},pending.snapshot.revision,g,new SeededRandom(1));
+ assert.ok(moved.route.route==='resolver'&&moved.route.result.status==='completed',JSON.stringify(moved.route));
+ const after=moved.snapshot.state.find(c=>c.id==='hero')!;
+ assert.deepEqual([after.x,after.y,after.reactionAvailable],[0,2,false]);
+ const declined=resumeCombatAction(JSON.parse(JSON.stringify(pending.snapshot)),{id:'cg-d',transactionId:'cg-'+critSeed,windowId:pending.snapshot.pending!.windowId,choiceId:null},pending.snapshot.revision,g,new SeededRandom(1));
+ assert.deepEqual([declined.snapshot.state.find(c=>c.id==='hero')!.x,declined.snapshot.state.find(c=>c.id==='hero')!.reactionAvailable],[2,true]);
+ for(const other of [[rogue,foe],[{...rogue,feats:[]},identified[1]],[{...rogue,playerSubclass:'Thief'},identified[1]],[{...rogue,reactionAvailable:false},identified[1]]] as Combatant[][])
+  assert.ok(!strike(other,critSeed).snapshot.pending?.choices.some(c=>c.actionId==='reaction:clever-gambit'),'needs identification, the feat, the Mastermind racket and a reaction');
+}
+console.log('Clever Gambit: identified by Recall Knowledge, critical damaging Strike, chosen Step or Stride free of the target\'s reactions');
