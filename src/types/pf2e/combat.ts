@@ -99,8 +99,6 @@ export type ConditionName =
   | 'Unnoticed'
   | 'Encumbered'
   | 'Climbing'
-  | 'Lay on Hands AC'
-  | 'Lay on Hands Penalty'
   | 'Soothe'
   | 'Loathsome Bite'
   | 'Frostbite Weakness'
