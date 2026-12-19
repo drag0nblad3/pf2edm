@@ -212,7 +212,7 @@ export function SessionDebriefView({context}: {context:SessionRunnerViewContext}
                 // Parent commits the campaign and removes checkpoints in one transaction.
                 return {
                   partyConditions:context.partyConditions,
-                  partyShieldHp:context.partyShieldHp,
+                  partyShieldHp:context.partyShieldHp,partyShieldPatches:context.partyShieldPatches,
                   partyDaily:context.partyDaily,
                   partyFocus:context.partyFocus,
                   partyCasters:context.partyCasters,

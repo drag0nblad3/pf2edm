@@ -1,3 +1,4 @@
+import {equipmentUsable} from '../resolution/equipmentDurability';
 import {hasActionGrant} from '../imports/actionGrants';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {expireCombatTemporaryHp} from './combatTemporaryHp';
@@ -21,7 +22,7 @@ export function pointBlankPlan(actor:Combatant,inEncounter:boolean){
 export {EVERSTAND_STANCE};
 export const everstandSource={id:EVERSTAND_STANCE,kind:'feat',name:'Everstand Stance'} as const;
 export const AGILE_SHIELD_GRIP='feat:agile-shield-grip';
-const shieldUsable=(actor:Combatant)=>!incapacitated(actor)&&actor.shieldHeld===true&&!!actor.shield&&actor.shield.currentHp>(actor.shield.brokenThreshold??Math.floor(actor.shield.maxHp/2));
+const shieldUsable=(actor:Combatant)=>!incapacitated(actor)&&actor.shieldHeld===true&&!!actor.shield&&equipmentUsable(actor.shield);
 export function everstandRequirements(actor:Combatant):boolean{
  return shieldUsable(actor)&&!!actor.heldWeaponHands&&Object.values(actor.heldWeaponHands).every(n=>n===0)&&!(actor.combatGrabHands??0);
 }

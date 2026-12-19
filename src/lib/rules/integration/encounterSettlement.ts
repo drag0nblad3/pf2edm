@@ -40,6 +40,7 @@ export interface CombatCompletionPayload {
   /** Patient sheet id → medic sheet id → local encounter expiry round. */
   battleMedicineTimedExpiryRounds?: Record<string, Record<string, number>>;
   /** Shield HP after the fight (damaged shields stay damaged until Repaired). */
+  shieldPatchesByPc?:Record<string,boolean>;
   shieldHpByPc?: Record<string, number>;
   carryByPc?:Record<string,CombatCarrySettlement>;
   animistPrimaryByPc?:Record<string,string>;
@@ -106,6 +107,7 @@ export function settleEncounter({ party, combatants, initialRestrictedAuthority,
     const conditionsByPc: Record<string, ConditionInstance[]> = {};
     const battleMedicineImmunity: Record<string, string[]> = {};
     const battleMedicineTimedExpiryRounds: Record<string, Record<string, number>> = {};
+    const shieldPatchesByPc:Record<string,boolean>={};
     const shieldHpByPc: Record<string, number> = {};
     // Cursebound lasts until the oracle Refocuses (Oracular Curse, class-features:ibX2EhKkyUtbOHLj).
     for (const c of combatants) {
@@ -129,7 +131,7 @@ export function settleEncounter({ party, combatants, initialRestrictedAuthority,
         conditionsByPc[c.sourceCharacterId]=vitality.conditions;
         battleMedicineImmunity[c.sourceCharacterId] = [];
         battleMedicineTimedExpiryRounds[c.sourceCharacterId] = {};
-        if (c.shield) shieldHpByPc[c.sourceCharacterId] = c.shield.currentHp;
+        if (c.shield){shieldHpByPc[c.sourceCharacterId] = c.shield.currentHp;shieldPatchesByPc[c.sourceCharacterId]=!!c.shield.temporaryPatch;}
       }
     }
     // Battle Medicine immunity is tracked on the medic by combat id; map it back to sheet ids per patient.
@@ -157,7 +159,7 @@ export function settleEncounter({ party, combatants, initialRestrictedAuthority,
       conditionsByPc,compiledEffectsByPc,
       battleMedicineImmunity,
       battleMedicineTimedExpiryRounds,
-      shieldHpByPc,
+      shieldHpByPc,shieldPatchesByPc,
       spellcastersByPc,
       focusByPc,
       dailyByPc,

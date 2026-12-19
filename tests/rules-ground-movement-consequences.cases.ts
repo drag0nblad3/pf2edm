@@ -443,3 +443,46 @@ import {planTemporaryTerrainDamage as planTimedTerrainDamage} from '../src/lib/r
   assert.equal(forced.state[0].currentHp,expected==='success'?38:36);
  }
 }
+
+
+// Feather Step uses the same reachability and paid native Step as Sure-Step,
+// but neither makes ordinary Stride cheaper nor grants greater-difficult Step.
+{
+ const owner:Combatant={...mover,level:1,currentHp:20,maxHp:20,tempHp:0,actionsRemaining:3,attacksThisTurn:0,defeated:false,weapons:[],saves:{fortitude:0,reflex:0,will:0},x:0,y:0,zFt:0,size:'Medium',speedFt:25,conditions:[],feats:[{
+  id:'feather-step',name:'Feather Step',category:'General',level:1,summary:'',ruleStatus:'resolved',publishedFeatSourceId:'feats:c9fHUSI5lRdXu1Ic'
+ }]};
+ const encounter={...geometry.encounter,gridWidth:8,gridHeight:8};
+ const tiles=new Map([['1,0',{x:1,y:0,terrain:'difficult' as const}]]);
+ const g={encounter,tileMap:tiles,movementConsequences:{encounterLevel:1,hazardsDisabled:false,turnOwnerId:owner.id}};
+ assert.equal(computeReachableCells(owner,encounter,tiles,[owner],'step').get('1,0')?.cost,5);
+ assert.equal(computeReachableCells(owner,encounter,tiles,[owner],'stride').get('1,0')?.cost,10);
+ const moved=dispatchCombatAction(initialCombatantSnapshot([owner]),moveRequest('feather-step:move',owner.id,'step',1,0),0,g,{next:()=>{throw Error('Feather Step rolled');}});
+ assert.equal(moved.route.route,'resolver');
+ assert.equal(moved.snapshot.state[0].x,1);
+ assert.equal(moved.snapshot.state[0].actionsRemaining,owner.actionsRemaining-1);
+ const unowned={...owner,feats:[]};
+ assert.ok(!computeReachableCells(unowned,encounter,tiles,[unowned],'step').has('1,0'));
+ const conflicting={...owner,feats:owner.feats!.map(f=>({...f,publishedFeatSourceId:'feats:wrong'}))};
+ assert.ok(!computeReachableCells(conflicting,encounter,tiles,[conflicting],'step').has('1,0'));
+ assert.ok(!computeReachableCells(owner,encounter,new Map([['1,0',{x:1,y:0,terrain:'greater_difficult' as const}]]),[owner],'step').has('1,0'));
+}
+
+// Terrain Stalker uses an actual paid one-square Sneak and authored terrain.
+// No die is rolled only when all non-allies are unaware and remain >10 ft away.
+{
+ const feat=classifyImportedFeat('Terrain Stalker','Skill',1,'rubble');
+ const actor:Combatant={...mover,level:2,initiative:15,currentHp:20,maxHp:20,tempHp:0,actionsRemaining:3,conditions:[{name:'Undetected'}],weapons:[],skills:{stealth:5},skillRanks:{stealth:2},saves:{fortitude:0,reflex:0,will:0},attacksThisTurn:0,defeated:false,feats:[feat],vision:'normal'};
+ const foe:Combatant={...actor,id:'stalker-observer',side:'enemy',x:5,conditions:[],perception:10,feats:[],reactionAvailable:false};
+ const tileMap=buildTileMap([{x:0,y:0,terrain:'difficult',movementTerrainCause:'rubble'},{x:1,y:0,terrain:'difficult',movementTerrainCause:'rubble'},{x:2,y:0,terrain:'difficult',movementTerrainCause:'rubble'}]);
+ const encounter={...geometry.encounter,id:'stalker-arena',ambientLight:'bright' as const};
+ const g={encounter,tileMap,movementConsequences:{encounterLevel:2,hazardsDisabled:false,turnOwnerId:actor.id},strike:{encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:actor.id,defensiveWindows:true,outcomeWindows:true}};
+ const move=(a:Combatant,f:Combatant,roll:()=>number)=>dispatchCombatAction(initialCombatantSnapshot([a,f]),moveRequest('terrain-stalker',a.id,'sneak',1,0,['0,0','1,0']),0,g,{next:roll}).snapshot;
+ const success=move(actor,foe,()=>{throw Error('Terrain Stalker should not roll');});
+ assert.equal(success.state[0].x,1);assert.equal(success.state[0].actionsRemaining,2);
+ assert.ok(success.state[0].conditions.some(c=>c.name==='Undetected'));
+ assert.ok(success.receipts[0].events.some(e=>e.data.automatic===true&&e.data.label==='Terrain Stalker'));
+ const normal=move({...actor,feats:[]},foe,()=>0);
+ assert.ok(normal.receipts[0].events.some(e=>e.data.kind==='movement-secret'&&e.data.natural===1));
+ const close=move(actor,{...foe,x:3},()=>0);
+ assert.ok(close.receipts[0].events.some(e=>e.data.kind==='movement-secret'&&e.data.natural===1));
+}

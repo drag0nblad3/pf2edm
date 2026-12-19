@@ -1,3 +1,4 @@
+import {ownsFeatherStep} from '../exploration/lowLevelSkillFeats';
 import {ownedMonsterClimbSpeed} from '../integration/publishedMonsterSpeeds';
 import {earthAuraDifficultStep} from '../integration/kineticistAuraJunctions';
 import {activeClassStance} from '../../earlyClassFeatures';
@@ -61,6 +62,7 @@ export function movementTraversalStep(actor:Combatant,from:Point,to:Point,tileMa
  // An 'Unimpeded' movement is unaffected by difficult and greater difficult terrain.
  const unimpeded=!blind&&hasCondition(actor,'Unimpeded')&&!tiles.some(t=>t?.terrain==='water');
  const difficultStep=unimpeded||mode==='step'&&!blind&&timedConsumableStepIntoDifficult(actor.conditions)&&!tiles.some(t=>t?.terrain==='water');
+ const featherStep=mode==='step'&&!blind&&ownsFeatherStep(actor)&&!tiles.some(t=>t?.terrain==='water'||t?.terrain==='greater_difficult');
  const paidDifficultStep=mode==='step'&&!blind&&smokeThroughBamboo(actor)&&!tiles.some(t=>t?.terrain==='water');
  const wades=!!ownedArchetypeGrant(actor,'viking')&&['stride','step','sneak','tumble','crawl'].includes(mode);
  if(mode==='swim'&&(!canUseSwim(actor)||flying||up!==0||down!==0||!waterFootprint({...actor,...from},tileMap)||!waterFootprint({...actor,...to},tileMap)))return;
@@ -77,8 +79,8 @@ export function movementTraversalStep(actor:Combatant,from:Point,to:Point,tileMa
      if(!difficultStep)cost+=10;
    }else if(earthDifficult||entered.some(k=>profile.temporaryDifficult?.has(k))||tiles.some(t=>(t?.terrain==='difficult'&&!ignoresRangerTerrain(actor,t)&&!ignoresAncestryTerrain(actor,t)&&!ignoresMonsterTerrain(actor,t)&&!ignoresClassFeatTerrain(actor,t))||t?.terrain==='water'&&mode!=='swim'&&!profile.waterSprintSurface&&!(wades&&t.shallowWater===true)&&!ignoresClassFeatTerrain(actor,t))||blind){
      if(rugged&&!ruggedUsed&&!unimpeded&&!earthDifficult&&!entered.some(k=>profile.temporaryDifficult?.has(k))&&tiles.length===1&&tiles[0]?.terrain==='difficult'&&up===0&&down===0)ruggedUsed=true;
-     else if(mode==='step'&&!difficultStep&&!paidDifficultStep)return;
-     else if(!difficultStep)cost+=5;
+     else if(mode==='step'&&!difficultStep&&!paidDifficultStep&&!featherStep)return;
+     else if(!difficultStep&&!featherStep)cost+=5;
    }else if(enemyAtNext&&mode==='tumble')cost+=5;
    if(nativeClimb)cost=Math.max(cost,Math.ceil(Math.max(up,-down)/5)*5);
    else if(up>2.5&&up<=5)cost+=10;

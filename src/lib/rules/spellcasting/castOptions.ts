@@ -1,3 +1,4 @@
+import {arcaneSensePool,arcaneSenseSpell} from './arcaneSense';
 import {dragonArcanaAccess} from './dragonArcana';
 import {restrictedFocusExcluded} from '../integration/desperatePrayer';
 import {archetypeGraveCasterIndex,refreshOwnedArchetypeGraveSpell} from './archetypeGraveGrants';
@@ -98,6 +99,12 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
   const out: CastOption[] = [];
   (pc.spellcasters ?? []).forEach((rawSc, ci) => {
     const owner=pc.sourceCharacterId??pc.id;
+    if(arcaneSensePool(rawSc)){
+      const spell=arcaneSenseSpell(pc);
+      if(spell&&rawSc.castingType==='innate'&&rawSc.tradition==='arcane'&&rawSc.ability==='cha')
+        out.push({key:innateResourceKey(ci,spell.id),kind:'innate',casterIndex:ci,spell,ranks:[],defaultRank:null,remaining:Infinity,usable:true});
+      return;
+    }
     if (!curriculumShapeValid(rawSc) || !fontChoiceShapeValid(rawSc) ||
         (rawSc.curriculum && (rawSc.curriculum.ownerId!==owner || !curriculumProgressionValid(rawSc,pc.level))) ||
         (rawSc.fontAcquisition && rawSc.fontAcquisition.ownerId!==owner)) return;

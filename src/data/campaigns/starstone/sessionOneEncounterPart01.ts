@@ -152,7 +152,7 @@ export function buildVaultFlipMatTiles(): GridTile[] {
   // Four Corner Collapsed Rubble Piles (Difficult Terrain strictly matching corner debris)
   const addRubble = (coords: Array<[number, number]>) => {
     for (const [rx, ry] of coords) {
-      add({ x: rx, y: ry, terrain: 'difficult', elevationFt: 0, label: 'Collapsed Rubble' });
+      add({ x: rx, y: ry, terrain: 'difficult', elevationFt: 0, movementTerrainCause: 'rubble', label: 'Collapsed Rubble' });
     }
   };
   // NW corner rubble

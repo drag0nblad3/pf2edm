@@ -1,3 +1,4 @@
+import {detectMagicExplorationRank} from '../exploration/utilitySpellAccess';
 import {isDniMonsterAbility} from '../../monsterSpells';
 import {publishedAutomaticShield} from '../integration/automaticShieldBlock';
 import {stackModifiers} from '../resolution/modifiers';
@@ -322,6 +323,8 @@ export function applyPostSpawnExploration(
   // 4. Detect Magic: Sense magical auras on magical creatures/constructs & reveal magical traits!
   const magicTraitKeys = ['arcane', 'divine', 'primal', 'occult', 'construct', 'fey', 'fiend', 'undead', 'magical'];
   for (const pc of party.filter((p) => p.explorationActivity === 'Detect Magic')) {
+    const rank=detectMagicExplorationRank(pc);
+    if(!rank)continue;
     const magicalEnemies = combatants.filter(
       (c) =>
         c.side === 'enemy' &&
@@ -329,6 +332,10 @@ export function applyPostSpawnExploration(
           (c.abilities ?? []).some((a) => a.type === 'aoe' || a.type === 'debuff'))
     );
     if (magicalEnemies.length > 0) {
+      if(rank<3){
+        explorationLogs.push({actorName:pc.name,summary:'Exploration · Detect Magic (Magic Sensed)',detail:pc.name+' senses magic nearby, without learning its location or identity.'});
+        continue;
+      }
       for (const me of magicalEnemies) {
         const magTraits = (me.traits ?? []).filter((t) => magicTraitKeys.includes(t.toLowerCase()));
         combatants = updateCombatantsWithEnemyIntel(combatants, me.id, (intel) => ({
@@ -353,7 +360,7 @@ export function applyPostSpawnExploration(
 }
 
 /** Finish the existing startup initiative order and first-turn flags. */
-export function finalizeEncounterInitiative(combatants:Combatant[]):Combatant[]{
+export function finalizeEncounterInitiative(combatants:Combatant[],pilgrimPriority:ReadonlySet<string>=new Set()):Combatant[]{
   combatants.sort((a, b) => {
     if (b.initiative !== a.initiative) return b.initiative - a.initiative;
     if (Boolean(a.masterCombatantId) !== Boolean(b.masterCombatantId)) {
@@ -361,7 +368,7 @@ export function finalizeEncounterInitiative(combatants:Combatant[]):Combatant[]{
     }
     // Rank tied groups consistently; stable order within a group avoids
     // comparator cycles with a third tied combatant.
-    const priority=(c:Combatant)=>ancestryInitiativeTiePriority(c)?0:c.side==='enemy'?1:2;
+    const priority=(c:Combatant)=>ancestryInitiativeTiePriority(c)||c.side==='pc'&&!c.masterCombatantId&&!!c.sourceCharacterId&&pilgrimPriority.has(c.sourceCharacterId)?0:c.side==='enemy'?1:2;
     return priority(a)-priority(b);
   });
 

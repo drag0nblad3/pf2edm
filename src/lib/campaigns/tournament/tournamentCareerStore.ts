@@ -215,7 +215,7 @@ export function recordTournamentMatchSettlement(
       heroPoints: combatPayload?.heroPointsByPc?.[pc.id] ?? pc.heroPoints,
       shield:
         pc.shield && typeof combatPayload?.shieldHpByPc?.[pc.id] === 'number'
-          ? { ...pc.shield, currentHp: combatPayload.shieldHpByPc[pc.id] }
+          ? { ...pc.shield, currentHp: combatPayload.shieldHpByPc[pc.id],temporaryPatch:combatPayload.shieldPatchesByPc?.[pc.id]?true as const:undefined }
           : pc.shield,
       spellcasters: combatPayload?.spellcastersByPc?.[pc.id] ?? pc.spellcasters,
     };
@@ -298,7 +298,7 @@ export function applyBetweenBoutRecovery(
         ...pc,
         currentHp: pc.maxHp,
         focusPointsCurrent: pc.focusPointsMax ?? pc.focusPointsCurrent,
-        shield: pc.shield ? { ...pc.shield, currentHp: pc.shield.maxHp } : pc.shield,
+        shield: pc.shield ? { ...pc.shield, currentHp: pc.shield.maxHp,temporaryPatch:undefined } : pc.shield,
       };
     }
     const missing = Math.max(0, pc.maxHp - pc.currentHp);

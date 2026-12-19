@@ -47,7 +47,7 @@ import { fixedHeritageSkills, replaceableHeritageSkills, heritageMagicSpec, heri
 import { auditAncestryFeatSlots, validAncestryBoosts, ancestryLanguagePlan, multilingualAllowance } from '../lib/ancestryFeatSlots';
 import { auditGeneralFeatSlots, generalSkillFeatIdentity } from '../lib/generalFeatSlots';
 import {assuranceSkill} from '../lib/rules/exploration/medicineFeats';
-import {additionalLoreChoice,skillTrainingChoice,loreAssuranceChoice,loreIdentity,specialtyCraftingChoice} from '../lib/rules/exploration/skillTrainingFeats';
+import {additionalLoreChoice,skillTrainingChoice,loreAssuranceChoice,loreIdentity,specialtyCraftingChoice,terrainStalkerChoice} from '../lib/rules/exploration/skillTrainingFeats';
 
 const isArchetypeFeat = (f: CompendiumFeat) => f.t.includes('archetype');
 const isDedicationFeat = (f: CompendiumFeat) => f.t.includes('archetype') && /dedication$/i.test(f.n);
@@ -282,6 +282,12 @@ function useCharacterBuilderController({ startingLevel = 1, onCreate, onCreateRe
       const lore=additionalLoreChoice(name);
       if(!lore)return 'Enter Additional Lore (specific field) using the custom feat field.';
       if(lore===loreIdentity(selectedBackground.loreName)||draft.selectedFeats.some(f=>additionalLoreChoice(f)===lore))return 'Choose a new Lore field.';
+    }
+    if(canonicalFeatName(name)==='terrain stalker'){
+      const terrain=terrainStalkerChoice(name);
+      if(!terrain)return 'Choose rubble, snow, or underbrush in the Terrain Stalker selector.';
+      if((builderCtx.skills.stealth??0)<2)return 'Terrain Stalker requires trained Stealth.';
+      if(draft.selectedFeats.some(f=>terrainStalkerChoice(f)===terrain))return 'That terrain is already selected.';
     }
     if(canonicalFeatName(name)==='specialty crafting'){
       const specialty=specialtyCraftingChoice(name);

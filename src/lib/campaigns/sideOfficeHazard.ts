@@ -1,3 +1,4 @@
+import {equipmentUsable} from '../rules/resolution/equipmentDurability';
 import {hazardEffectClock,projectHazardDefenses} from './hazardEffectProjection';
 import type {CharacterSheet,Combatant,ExplorationScene} from '../../types/pf2e';
 import type {SavedSessionProgress} from './sessionProgress';
@@ -70,7 +71,7 @@ export function ongoingPitSaveActor(progress:SavedSessionProgress,pc:CharacterSh
 function projectHazardActor(progress:SavedSessionProgress,pc:CharacterSheet,hp:number,conditions:Combatant['conditions']){
  const weapons=availableEncounterWeapons(pc),held=initialHeldEquipmentFromSheet(pc,weapons);
  const armor=wornArmorCategories(pc);
- const shield=availableEncounterShield(pc)&&pc.shield?{...pc.shield,currentHp:progress.partyShieldHp?.[pc.id]??pc.shield.currentHp}:undefined;
+ const shield=availableEncounterShield(pc)&&pc.shield?{...pc.shield,currentHp:progress.partyShieldHp?.[pc.id]??pc.shield.currentHp,temporaryPatch:(progress.partyShieldPatches?.[pc.id]??pc.shield.temporaryPatch)?true as const:undefined}:undefined;
  const actor:Combatant={
   id:'comb-pc-'+pc.id,sourceCharacterId:pc.id,name:pc.name,side:'pc',level:pc.level,vision:pc.vision,x:0,y:0,zFt:0,
   maxHp:pc.maxHp,currentHp:hp,tempHp:0,ac:pc.ac,speedFt:pc.speedFt,perception:pc.perception,initiative:0,
@@ -100,7 +101,7 @@ export const sideOfficeProjection=(choose?:(damage:number,hardness:number)=>bool
  const {actor,held,shield,conditions}=projection;
  // No cover at the authored pressure tile/socket; use the native trap AC
  // calculation including condition and owned trap-specific modifiers.
- const raised=pc.explorationActivity==='Defend'&&held.shieldHeld&&!!shield&&shield.currentHp>(shield.brokenThreshold??Math.floor(shield.maxHp/2));
+ const raised=pc.explorationActivity==='Defend'&&held.shieldHeld&&!!shield&&equipmentUsable(shield);
  const defenseActor:Combatant=raised?{...actor,conditions:[...conditions,{name:'Shield Raised'}]}:actor;
  const defense=getEffectiveAC(defenseActor,null,[defenseActor],new Map(),{ranged:true,trapAttack:true,effectClock:{nowSeconds}});
  const effectiveAc=defense.ac;

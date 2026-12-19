@@ -1,3 +1,4 @@
+import {detectMagicExplorationRank} from '../lib/rules/exploration/utilitySpellAccess';
 import React, { useMemo, useState } from 'react';
 import { Compass, RotateCcw, Swords } from 'lucide-react';
 import { CharacterSheet, ExplorationActivity } from '../types/pf2e';
@@ -121,7 +122,7 @@ export const StandaloneArena: React.FC<StandaloneArenaProps> = ({ party }) => {
                 className="px-1.5 py-0.5 rounded bg-[#1A1F2B] border border-white/15 text-[11px] text-[#E5B85C]"
               >
                 {ARENA_EXPLORATION_ACTIVITIES.map((act) => (
-                  <option key={act} value={act}>
+                  <option key={act} value={act} disabled={act==='Detect Magic'&&!detectMagicExplorationRank(pc)}>
                     {act}
                   </option>
                 ))}

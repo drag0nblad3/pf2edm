@@ -12,7 +12,7 @@ export function revivalResourceIssue(actor:Combatant,state:readonly Combatant[])
   actor.spellcasters?.some(hasRestrictedSpellCandidate)||
   actor.daily?.advancedAlchemy?.some(r=>r.count>0)||actor.daily?.advancedAlchemyPlan?.length)
    return 'Revival resource settlement is not yet bound for this patient';
- if(actor.spellcasters?.some(sc=>sc.castingType==='innate'&&sc.spells.some(s=>s.rank>0&&s.innateUsesPerDay===undefined)))return 'Unknown innate daily spell limit';
+ if(actor.spellcasters?.some(sc=>sc.castingType==='innate'&&sc.spells.some(s=>s.rank>0&&s.innateUsesPerDay===undefined&&s.innateAtWill!==true)))return 'Unknown innate daily spell limit';
 }
 function exhaustProfile(sc:SpellcasterProfile):SpellcasterProfile{
  return {...sc,slotsUsed:{...sc.slotsMax},

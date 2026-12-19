@@ -330,7 +330,7 @@ export interface GridTile {
   /** Authored cause of ordinary nonmagical difficult terrain, not map biome. */
   ancestryTerrainCause?: 'stone' | 'foliage';
   /** Explicit ordinary difficult terrain cause, never inferred from labels. */
-  movementTerrainCause?: 'mud' | 'quicksand';
+  movementTerrainCause?: 'mud' | 'quicksand' | 'rubble' | 'snow' | 'underbrush';
   /** Explicit single-square liftable battlefield object; never inferred from a label. */
   objectKind?: 'crate' | 'ladder';
   /** Explicit targetable unattended cover; HP is projected from committed battlefield receipts. */

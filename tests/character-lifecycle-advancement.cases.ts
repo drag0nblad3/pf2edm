@@ -305,3 +305,19 @@ import {resolveDamagePackets} from '../src/lib/damagePackets';
  assert.equal(resolveDamagePackets({...owner,kineticAuraActive:false},[{type:'fire',amount:12}]).total,12);
  assert.equal(resolveDamagePackets({...owner,feats:[junction]},[{type:'fire',amount:12}]).total,12);
 }
+
+// Terrain Stalker retains distinct terrain choices and requires trained Stealth.
+{
+ const base=buildCharacterSheetFromDraft(createRecommendedDraft('Fighter',2));
+ const feat=lookupCompendiumFeat('Terrain Stalker')!;
+ const actor={...base,feats:[],skills:{...base.skills,stealth:{...base.skills.stealth,profRank:2 as const}}};
+ assert.deepEqual(advancementParameterOptions(actor,feat)?.options,['rubble','snow','underbrush']);
+ const skillSlot=advancementFeatSlots(actor.className,2)!.findIndex(s=>s.kind==='skill');
+ const classSlot=advancementFeatSlots(actor.className,2)!.findIndex(s=>s.kind==='class');
+ const selected=settleAdvancementFeatChoices(actor,[{slotIndex:classSlot,sourceId:lookupCompendiumFeat('Sudden Charge')!.sourceId!},{slotIndex:skillSlot,sourceId:feat.sourceId!,extra:'rubble'}]);
+ assert.ok(selected.ok);
+ assert.equal(selected.acquired.find(f=>f.publishedFeatSourceId===feat.sourceId)?.extra,'rubble');
+ const chosen={...actor,feats:[acquireKnowledgeFeat('Terrain Stalker','Skill',1,'rubble')]};
+ assert.deepEqual(advancementParameterOptions(chosen,feat)?.options,['snow','underbrush']);
+ assert.equal(validateAdvancementParameter(chosen,feat,'rubble').ok,false);
+}
