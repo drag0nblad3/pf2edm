@@ -25,6 +25,7 @@ import {createFamiliar,createAnimalCompanion,ANIMAL_COMPANION_PRESETS,rescaleCom
 import {reviewedRecoveryDedication,ownsBattleMedicinePrerequisite} from './rules/imports/archetypeRecovery';
 import {reviewedBountyHunterDedication} from './archetypeMartialDedications';
 import {reviewedDirectUtilityDedication,canAcquireDirectUtilityDedication} from './archetypeUtilityDedications';
+import {reviewedDirectSpecialistDedication,isWeaponImproviserDedication} from './archetypeSpecialistDedications';
 
 /** Only for the complete, source-bound action-grant roots. Use explicit
  * recorded ranks first, and native class floors for otherwise missing ranks.
@@ -121,7 +122,7 @@ export function actionDedicationContext(pc:CharacterSheet,feat:CompendiumFeat,ct
  }
  if(reviewedLoreDedication(feat)&&!canAcquireLoreDedication(pc,feat))return;
  if(reviewedDirectUtilityDedication(feat)&&!canAcquireDirectUtilityDedication(pc,feat))return;
- if((socialDedication(feat)||reviewedBountyHunterDedication(feat))&&pc.source!=='builder')return;
+ if((socialDedication(feat)||reviewedBountyHunterDedication(feat)||reviewedDirectSpecialistDedication(feat))&&pc.source!=='builder')return;
  if(feat.sourceId==='feats:7jqBwXq9jVsghCva'&&(!ownedArchetypeGrant({...pc,side:'pc'},'dandy')||pc.source!=='builder'||pc.lores.some(l=>loreIdentity(l.name)==='gossip')))return;
  if(reviewedScoutDedication(feat)&&((pc.skills.stealth?.profRank??0)<2||(pc.skills.survival?.profRank??0)<2))return;
  if(reviewedRecoveryDedication(feat)){
@@ -129,7 +130,7 @@ export function actionDedicationContext(pc:CharacterSheet,feat:CompendiumFeat,ct
    if((pc.skills.medicine?.profRank??0)<2||!ownsBattleMedicinePrerequisite(pc))return;
    return {...ctx,owned:new Set([...ctx.owned,'battle medicine'])};
  }
- if(socialDedication(feat)==='marshal'){
+ if(socialDedication(feat)==='marshal'||isWeaponImproviserDedication(feat)){
    // Martial weapon training comes from the sheet or the class's published floor.
    const martial=(pc.sheetDetails?.proficiencies?.weapons?.martial??classProficiencyFloor(pc.className,pc.level,pc.subclass)?.martial) as ProficiencyRank|undefined;
    return martial===undefined?ctx:{...ctx,weaponRanks:{...ctx.weaponRanks,martial}};
