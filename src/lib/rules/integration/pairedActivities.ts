@@ -1,3 +1,4 @@
+import {pairedSaveRider,pairedSaveRiderFor,strikeDealtDamage} from './pairedSaveRiders';
 import {creatureDistanceFt} from '../combat/gridGeometry';
 import {openActionDecision,resolveActionDecision,type ActionDecision} from '../core/actionDecision';
 import {stumblingFeintAvailable,settleMonkPrelude} from './monkSkillPrelude';
@@ -128,7 +129,7 @@ function spinningIssues(state:readonly Combatant[],s:{actorId:string;targetIds:s
  return targets.flatMap(t=>strikePilotIssues(state,a.id,t!.id,w.id,g,'subordinate',0,false,STRIKE,true));
 }
 type ActivityState=ReturnType<typeof createActivity>;
-type Saved={reboundOffer?:Json;reboundEvent?:RuleEvent;kind:'paired-activity-v1';activity:ActivityState;id:PairedActivityId;actorId:string;targetId:string;targetIds?:string[];stepTargets?:Json;optionKey?:string;rank?:number;weapons:string[];initialMap:number;hits:PendingStrikeDamage[];stunningBlows?:boolean;stumblingFeint?:boolean;upheaval?:InnerUpheavalChoice;feintOffGuard?:boolean;regenerationKey?:string;pikeHit?:boolean;child?:{id:string;continuation:Json};combined?:Json};
+type Saved={damagedStrikes?:number;reboundOffer?:Json;reboundEvent?:RuleEvent;kind:'paired-activity-v1';activity:ActivityState;id:PairedActivityId;actorId:string;targetId:string;targetIds?:string[];stepTargets?:Json;optionKey?:string;rank?:number;weapons:string[];initialMap:number;hits:PendingStrikeDamage[];stunningBlows?:boolean;stumblingFeint?:boolean;upheaval?:InnerUpheavalChoice;feintOffGuard?:boolean;regenerationKey?:string;pikeHit?:boolean;child?:{id:string;continuation:Json};combined?:Json};
 export function createPairedActivityHandler(geometry:StrikeGeometry):EffectHandler<Combatant[]>{
  const windows=createStrikeWindows(geometry);
  const regenerationKey=staticRegenerationAuthorityKey(geometry.regeneration);
@@ -168,6 +169,7 @@ export function createPairedActivityHandler(geometry:StrikeGeometry):EffectHandl
    const map=(n:number)=>{if(n)delta(parent.id+':activity-map:'+saved.activity.revision,'strike.debit',{cost:0,map:n,kind:'ordinary'});};
    const settleChild=(r:StrikeWindowResult,childId:string):EventResolution|undefined=>{
      append(r);
+     if(pairedSaveRiderFor(saved.id,find(working,saved.actorId))&&strikeDealtDamage(r.events??[],childId,saved.targetId))saved.damagedStrikes=(saved.damagedStrikes??0)+1;
      if(saved.id==='pike-and-strike'||saved.id==='rebounding-toss'&&saved.activity.index===0){
        const check=r.changes?.find(c=>c.type==='strike.check'&&c.entityId===saved.actorId&&c.data.targetId===saved.targetId&&c.data.weaponId===saved.weapons[0]);
        if(check)saved.pikeHit=check.data.hit===true;
@@ -287,6 +289,7 @@ export function createPairedActivityHandler(geometry:StrikeGeometry):EffectHandl
      return finishCombined(windows.combinedDamage(working,invocation.action,parent,plan,random));
    }
    settleOath();
+   if(saved.activity.status==='completed')append({...pairedSaveRider(working,parent,saved.id,saved.targetId,saved.damagedStrikes??0,random),trace:[]});
    return {status:saved.activity.status==='disrupted'?'disrupted':'continue',changes,events,trace};
  }
  return {type:'activity.paired-strikes',validate,
