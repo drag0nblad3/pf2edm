@@ -1,17 +1,10 @@
 import type { EnemyStatblock, GridTile } from '../../types/pf2e';
 import { resolveGeneratedTokenUrl } from '../../data/tokenAssets';
+import { levelBasedDC } from '../rules/resolution/levelBasedDC';
 
-// PF2e Remastered Level-Based DCs (Levels 0..20)
-const PF2E_LEVEL_DC: Record<number, number> = {
-  0: 14, 1: 15, 2: 16, 3: 18, 4: 19, 5: 20,
-  6: 22, 7: 23, 8: 24, 9: 26, 10: 27, 11: 28,
-  12: 30, 13: 31, 14: 32, 15: 34, 16: 35, 17: 36,
-  18: 38, 19: 39, 20: 40,
-};
-
+// PF2e Remastered level-based DCs, levels 0..20 for generated encounters.
 export function levelDc(level: number): number {
-  const clamped = Math.max(0, Math.min(20, Math.round(level)));
-  return PF2E_LEVEL_DC[clamped] ?? 16;
+  return levelBasedDC(Math.max(0, Math.min(20, Math.round(level))));
 }
 
 // PF2e Remastered Creature Building baseline stats scaled smoothly across Levels 1..22

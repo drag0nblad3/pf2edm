@@ -84,7 +84,7 @@ const feat=(name:string,extra?:string)=>({id:'feat-'+name+(extra??''),name,categ
 }
 // Mercy against creature abilities: a creature effect's level and DC, and a creature's hold (its Escape DC).
 {
- const caster={...champion('Lay on Hands',4),feats:[feat('Mercy','Mercy of the Body'),feat('Mercy','Mercy of Grace')]};
+ const caster={...champion('Lay on Hands',4),feats:[feat('Mercy','Mercy of the Body'),feat('Mercy','Mercy of Grace'),feat('Mercy','Mercy of the Mind')]};
  const holder={...saveEnemy,id:'mercy-holder',level:2,skills:{athletics:6},x:caster.x+2,y:caster.y,currentHp:30,maxHp:30,tempHp:0,conditions:[],resistances:[],weaknesses:[],immunities:[]};
  const blinded={...saveEnemy,id:'mercy-blind',side:'pc' as const,x:caster.x+1,y:caster.y,currentHp:20,maxHp:30,tempHp:0,traits:['humanoid'],
   conditions:[{name:'Blinded' as const,sourceId:holder.id,applicationId:'gaze-1',counteractTarget:{kind:'nonspell' as const,level:2,dc:18}}]};
@@ -96,6 +96,15 @@ const feat=(name:string,extra?:string)=>({id:'feat-'+name+(extra??''),name,categ
  // A critical failure against the hold's Escape DC leaves it in place.
  const held=cast(caster,grabbed.id,[grabbed,holder],()=>0,'mercy-grab-fail',{kind:'mercy',condition:'Grabbed'}).find(c=>c.id===grabbed.id)!;
  assert.equal(held.conditions.some(c=>c.name==='Grabbed'),true);
+ // A Strike rider records no DC: the creature's level and the level-based DC (16 at level 2).
+ const scared={...blinded,id:'mercy-scared',conditions:[{name:'Frightened' as const,value:1,sourceId:holder.id},{name:'Off-Guard' as const,sourceId:holder.id,durationRounds:1}]};
+ const calm=cast(caster,scared.id,[scared,holder],()=>.95,'mercy-rider',{kind:'mercy',condition:'Frightened'}).find(c=>c.id===scared.id)!;
+ assert.equal(calm.conditions.some(c=>c.name==='Frightened'),false);assert.equal(calm.conditions.some(c=>c.name==='Off-Guard'),true);
+ const {planConditionCounteract}=await import('../src/lib/rules/integration/conditionCounteractDose');
+ const mind={rank:2,modifier:0,conditions:['Frightened'] as const,chosen:true as const} as unknown as import('../src/lib/rules/integration/conditionCounteractDose').DoseRow;
+ assert.deepEqual(planConditionCounteract(mind,scared,'Frightened',[scared,holder]).groups?.[0].target,{kind:'nonspell',level:2,dc:16});
+ // A self-inflicted condition is not another creature's effect.
+ assert.ok(planConditionCounteract(mind,{...scared,conditions:[{name:'Frightened',value:1,sourceId:scared.id}]},'Frightened',[scared,holder]).issue);
  // Without a live holder there is no effect to counteract.
  const initial=initialCombatantSnapshot([caster,grabbed]),option=buildCastOptions(caster).find(o=>o.spell.isFocus)!;
  const base=compiledEffectSpellRequest('mercy-no-holder',{actorId:caster.id,optionKey:option.key,rank:2,actionCost:1},grabbed.id);

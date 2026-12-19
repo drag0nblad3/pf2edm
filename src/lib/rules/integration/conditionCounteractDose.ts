@@ -7,6 +7,7 @@ import {acquiredClassFeat} from '../../playerClassFeatOwnership';
 import {escapeChoices} from './conditionRecoveryActions';
 import {heldStatisticCandidates} from './monsterGrab';
 import {resolveCombatSkillCheck} from '../combat/statistics';
+import {levelBasedDC} from '../resolution/levelBasedDC';
 
 const rows:Readonly<Record<string,{rank:number;modifier:number}>>={
  'equipment:yE7PPagK0wsHMA8l':{rank:1,modifier:6},
@@ -51,17 +52,25 @@ export function counteractDoseChoices(item:ConsumableItem,recipient:Combatant,st
  if(!row?.chosen)return [];
  return row.conditions.filter(name=>(planConditionCounteractDose(item,recipient,state,name).groups?.length??0)>0);
 }
-type Group={sourceId:string;applicationId?:string;target:CounteractTarget;hold?:true};
+type Group={sourceId:string;applicationId?:string;target:CounteractTarget;name?:string};
 type Plan={groups:Group[];issue?:undefined}|{issue:string;groups?:undefined};
 const HOLDS=['Grabbed','Restrained'];
-const sameGroup=(c:ConditionInstance,g:Group)=>c.sourceId===g.sourceId&&(g.hold?!c.applicationId&&HOLDS.includes(c.name):c.applicationId===g.applicationId);
-/** A live creature's hold (Grab, Grapple) is its own effect: its counteract
- * level is the holder's level and its DC is the hold's Escape DC. */
-function holdTarget(condition:ConditionInstance,recipient:Combatant,state:readonly Combatant[]|undefined):CounteractTarget|undefined{
- if(!state||!HOLDS.includes(condition.name)||condition.applicationId||condition.counteractTarget||condition.environmentalRestraint||condition.internalContainment)return;
- const holder=state.find(c=>c.id===condition.sourceId&&!c.defeated);
- const choice=holder&&escapeChoices(recipient,state,source=>10+resolveCombatSkillCheck(source,'athletics',heldStatisticCandidates(source,recipient as Combatant,'escape-dc')).total).find(o=>o.condition===condition);
- return holder&&choice&&Number.isSafeInteger(holder.level)?{kind:'nonspell',level:holder.level,dc:choice.dc}:undefined;
+// An unattributed group (no application id) is one condition name from one source.
+const sameGroup=(c:ConditionInstance,g:Group)=>c.sourceId===g.sourceId&&(g.name?!c.applicationId&&c.name===g.name:c.applicationId===g.applicationId);
+/** The counteract origin of a creature's effect that recorded none (a Strike
+ * rider, a maneuver, a hold). Counteracting rules: an effect from a creature
+ * whose level is unclear uses the creature's level, and an effect with no
+ * listed DC uses the level-based DC. A hold's listed DC is its Escape DC. */
+function creatureEffectTarget(condition:ConditionInstance,recipient:Combatant,state:readonly Combatant[]|undefined):CounteractTarget|undefined{
+ if(!state||condition.counteractTarget||condition.environmentalRestraint||condition.internalContainment||condition.sustainSourceKind||condition.applicationId?.startsWith('legacy:spell:'))return;
+ const source=state.find(c=>c.id===condition.sourceId&&c.id!==recipient.id);
+ if(!source||!Number.isSafeInteger(source.level))return;
+ if(HOLDS.includes(condition.name)&&!condition.applicationId){
+  if(source.defeated)return;
+  const choice=escapeChoices(recipient,state,holder=>10+resolveCombatSkillCheck(holder,'athletics',heldStatisticCandidates(holder,recipient,'escape-dc')).total).find(o=>o.condition===condition);
+  return choice?{kind:'nonspell',level:source.level,dc:choice.dc}:undefined;
+ }
+ return {kind:'nonspell',level:source.level,dc:levelBasedDC(source.level)};
 }
 // Only condition-list-owned groups are admitted. Never fabricate a source DC
 // or remove a whole compiled, affliction, polymorph or resource effect.
@@ -78,15 +87,15 @@ export function planConditionCounteract(base:DoseRow,recipient:Combatant,chosen?
  const groups:Group[]=[];
  for(const condition of recipient.conditions){
   if(!row.conditions.some(name=>name===condition.name)||(condition.value??1)<=0)continue;
-  const {sourceId,applicationId,counteractTarget}=condition,hold=holdTarget(condition,recipient,state);
-  if(!sourceId||!hold&&(!applicationId||!validCounteractTarget(counteractTarget)))return {issue:'Counteract requires the original effect identity, rank and DC'};
-  const group:Group=hold?{sourceId,target:hold,hold:true}:{sourceId,applicationId,target:counteractTarget!};
+  const {sourceId,applicationId}=condition,counteractTarget=condition.counteractTarget??creatureEffectTarget(condition,recipient,state);
+  if(!sourceId||!validCounteractTarget(counteractTarget))return {issue:'Counteract requires the original effect identity, rank and DC'};
+  const group:Group=applicationId?{sourceId,applicationId,target:counteractTarget}:{sourceId,target:counteractTarget,name:condition.name};
   const prior=groups.find(g=>sameGroup(condition,g));
   if(prior){if(JSON.stringify(prior.target)!==JSON.stringify(group.target))return {issue:'Conflicting original counteract authority'};continue;}
   // A compiled effect from the same source owns more than the condition list; never split it.
   if(recipient.compiledEffects?.groups.some(g=>g.sourceId===sourceId))return {issue:'Counteract requires ordinary condition-list effect ownership'};
   const members=recipient.conditions.filter(c=>sameGroup(c,group));
-  if(members.some(c=>!ordinary.has(c.name)&&!(group.hold&&HOLDS.includes(c.name))||c.sustainClock||c.conditionFloor||c.expiresWhileCondition||c.expiresWithCondition||c.conditionValueMode||c.holdModifiers||c.sizeChange||c.counteractTarget&&JSON.stringify(c.counteractTarget)!==JSON.stringify(group.target)))return {issue:'Counteract group has unsupported effect ownership'};
+  if(members.some(c=>!ordinary.has(c.name)&&!HOLDS.includes(c.name)||c.sustainClock||c.conditionFloor||c.expiresWhileCondition||c.expiresWithCondition||c.conditionValueMode||c.holdModifiers||c.sizeChange||c.counteractTarget&&JSON.stringify(c.counteractTarget)!==JSON.stringify(group.target)))return {issue:'Counteract group has unsupported effect ownership'};
   groups.push(group);
  }
  // A choice-based dose counteracts one effect; several effects imposing the chosen condition stay unresolved.
