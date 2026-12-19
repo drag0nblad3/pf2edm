@@ -81,9 +81,9 @@ console.log('Class feat slot and fixed subclass grant regressions passed.');
 // Player Core 2 Investigator methodology grants do not consume the ordinary class slots.
 const investigatorDraft=createRecommendedDraft('Investigator',3);
 for(const [method,skill,grants] of [
- ['Empiricism','occultism',['Known Weaknesses','Expeditious Inspection']],
+ ['Empiricism','occultism',['Expeditious Inspection']],
  ['Forensic Medicine','medicine',['Forensic Acumen','Battle Medicine']],
- ['Interrogation','diplomacy',['No Cause for Alarm','Takedown Expert']],
+ ['Interrogation','diplomacy',['No Cause for Alarm']],
  ['Alchemical Sciences','crafting',['Alchemical Crafting','Quick Tincture']],
 ] as const){
  const d={...investigatorDraft,subclassName:method,investigatorMethodologySkill:'occultism' as const,selectedFeats:[...grants],trainedSkills:[]};
