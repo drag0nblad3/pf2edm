@@ -124,7 +124,9 @@ export function combatStatusCandidates(actor:Owner,tag:'attack'|'damage'|'save-f
  if((tag==='attack'||tag==='damage')&&painFrenzyActive(actor))result.push({source:'krooth-pain-frenzy',type:'status',value:2});
  if(tag==='attack'&&names.has('bosun-command-attack'))result.push({source:'bosun-command',type:'status',value:2});
  if(tag==='attack'&&(names.has('blessed')||names.has('bless-aura')))result.push({source:'bless',type:'status',value:1});
+ if(tag==='attack'&&names.has('inspiring-marshal-aura'))result.push({source:'inspiring-marshal-stance',type:'status',value:1});
  if(tag==='damage'&&names.has('stoke-the-heart'))result.push({source:'stoke-the-heart',type:'status',value:conditionValue(projectCombatConditions(actor),'stoke-the-heart')});
+ if(tag==='damage'&&names.has('dread-marshal-aura'))result.push({source:'dread-marshal-stance',type:'status',value:Math.max(1,conditionValue(projectCombatConditions(actor),'dread-marshal-aura'))});
  if(names.has('courageous'))result.push({source:'courageous',type:'status',value:1});
  if(tag==='damage')result.push(...meddlingStrikeDamage(actor as Pick<Combatant,'conditions'|'level'>));
  if(tag==='save-fear'&&names.has('marshal-aura'))result.push({source:'marshal-aura',type:'status',value:1});
@@ -141,4 +143,21 @@ export function weaponConditionAttribute(weapon:Pick<WeaponAttack,'attackAttribu
 /** The native typed stack owns both benefits; never add them to baked weapon or save totals. */
 export function dockhandSwigModifiers(actor:Owner,selector:'melee-damage'|'fear-save'):NumericModifier[]{
  return effectiveConditions(projectCombatConditions(actor)).has('dockhand-swig')?[{source:'dockhand-swig:'+selector,type:'item',value:2}]:[];
+}
+
+/** Save modifiers from Marshal stances and ally follow-ups (Inspiring Marshal,
+ * Strategist Stance, Steel Yourself!, Push Back the Dead!). */
+export function marshalSaveModifiers(
+ actor:Owner,
+ save:'fortitude'|'reflex'|'will',
+ mental:boolean,
+ originTraits?:readonly string[],
+):NumericModifier[]{
+ const names=effectiveConditions(projectCombatConditions(actor));
+ const out:NumericModifier[]=[];
+ if(mental&&names.has('inspiring-marshal-aura'))out.push({source:'inspiring-marshal-stance',type:'status',value:1});
+ if(save==='reflex'&&names.has('strategist-marshal-aura'))out.push({source:'strategist-stance',type:'status',value:1});
+ if(save==='fortitude'&&names.has('steel-yourself!'))out.push({source:'steel-yourself',type:'circumstance',value:2});
+ if(originTraits?.some(t=>t.trim().toLowerCase()==='undead')&&names.has('push-back-the-dead!'))out.push({source:'push-back-the-dead',type:'circumstance',value:2});
+ return out;
 }

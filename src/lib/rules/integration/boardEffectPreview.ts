@@ -2,7 +2,8 @@ import type {Combatant,CombatEncounterData,GridTile,DarknessZone} from '../../..
 import {creatureDistanceFt,getPf2eDistanceFt,getTileElevationFt,footprintWidth,tileKey} from '../combat/gridGeometry';
 import {checkCreatureLine,isWall} from '../combat/visibility';
 import {withinSpellAura} from '../../playerRules';
-import {isMarshal,MARSHAL_AURA_RADIUS_FT} from './dedicationCombatEffects';
+import {isMarshal} from './dedicationCombatEffects';
+import {marshalAuraRadiusFt} from './marshalFollowups';
 import {championAuraActive} from '../progression/champion';
 
 export interface BoardEffectArea {id:string;label:string;kind:'aura'|'darkness';origin:{x:number;y:number};cells:string[];radiusFt:number;duration?:string;sourceName?:string}
@@ -28,7 +29,7 @@ export function buildBoardEffectAreas(actors:readonly Combatant[],encounter:Comb
    // These auras are derived by the engine, not persisted as recipient conditions.
    // Reuse its owner predicates; never create or renew any rule effect here.
    const derived=[
-    ...(isMarshal(actor)?[{id:'marshal',label:'Marshal Aura',radius:MARSHAL_AURA_RADIUS_FT}]:[]),
+    ...(isMarshal(actor)?[{id:'marshal',label:'Marshal Aura',radius:marshalAuraRadiusFt(actor)}]:[]),
     ...(championAuraActive(actor)?[{id:'champion',label:"Champion's Aura",radius:15}]:[]),
    ];
    for(const aura of derived)result.push({id:actor.id+':derived:'+aura.id,label:aura.label,kind:'aura',origin:actor,cells:auraCells(actor,aura.radius,encounter,tiles),radiusFt:aura.radius,sourceName:actor.name});
