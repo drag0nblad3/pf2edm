@@ -75,7 +75,7 @@ function classFeatureArmorRanks(className:string,subclass:string|undefined,level
  * Mixed prior armor training is admitted only where its existing native
  * projection is reproducible. */
 export function sentinelArmorRanks(className:string,subclass:string|undefined,level:number,feats:readonly ImportedFeat[]):Partial<Ranks>|undefined{
- const grant=ownedArchetypeGrant({side:'pc',level,feats},'sentinel');
+ const grant=ownedArchetypeGrant({side:'pc',level,feats},'sentinel')??ownedArchetypeGrant({side:'pc',level,feats},'guardian');
  if(!grant?.feat.slot)return;
  const acquired=grant.feat.level;
  const prior=feats.filter(f=>f!==grant.feat&&f.level<=acquired);
