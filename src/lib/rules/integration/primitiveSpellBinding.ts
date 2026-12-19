@@ -33,6 +33,7 @@ import {isRecord} from '../core/predicates';
 import {itemActivationTraits,itemActivationDC} from '../spellcasting/itemSpellActivation';
 import {hasPrimitiveRecurringHealing,isPrimitiveGroupedAttack} from '../../compendium/primitiveSpellDisplay';
 import {resolveSpellDC,spellAttackAC} from './spellChecks';
+import {nativePrimitiveConditionCounteract,CONDITION_COUNTERACT_CHANGE,type NativeConditionCounteractReview} from './nativePrimitiveConditionCounteract';
 import {championDevotionStatistic} from '../progression/champion';
 import {nativePrimitiveSpellAttack,type NativeSpellAttackReview} from './nativePrimitiveSpellAttack';
 import {nativePrimitiveDamage,type NativeDamageReview} from './nativePrimitiveDamage';
@@ -68,7 +69,7 @@ import {saveResponsePossible} from './nativeSaveResponses';
 import {reviewedAuraCheckClock,combatEffectClock} from './reviewedAuraBoundary';
 import {nativePrimitiveTerrain,NATIVE_TERRAIN_CHANGE,type NativeTerrainReview,type NativeTerrainArea} from './nativePrimitiveTerrain';
 
-type Review=NativeWeaponStrikeDamageReview&NativeAttackWardReview&NativeLodgedProjectileReview&NativeImpalementReview&NativeSpellAttackReview&NativeDamageReview&NativeHealingReview&NativeConditionReview&NativeSaveReview&NativeTimedModifierReview&NativeTimedDefenseReview&NativeRecurringHealingReview&NativePredicateReview&NativeSharedRollReview&NativeForcedMovementReview&NativeTemporaryHpReview&NativeTerrainReview&NativeStabilizeReview&NativeLightCounteractReview&NativeIlluminationReview&NativeArmedCheckBonusReview&NativeNextAttackFortuneReview&NativeWeaponRuneUpgradeReview&NativeSpellImmunityReview;
+type Review=NativeConditionCounteractReview&NativeWeaponStrikeDamageReview&NativeAttackWardReview&NativeLodgedProjectileReview&NativeImpalementReview&NativeSpellAttackReview&NativeDamageReview&NativeHealingReview&NativeConditionReview&NativeSaveReview&NativeTimedModifierReview&NativeTimedDefenseReview&NativeRecurringHealingReview&NativePredicateReview&NativeSharedRollReview&NativeForcedMovementReview&NativeTemporaryHpReview&NativeTerrainReview&NativeStabilizeReview&NativeLightCounteractReview&NativeIlluminationReview&NativeArmedCheckBonusReview&NativeNextAttackFortuneReview&NativeWeaponRuneUpgradeReview&NativeSpellImmunityReview;
 type BoundPlan=NonNullable<ReturnType<typeof primitiveSpellRow>>;
 type Debit=Extract<SpellCastDebitResult,{ok:true}>;
 /** Focus casts use the primary or class-owned devotion statistic; never fabricate a DC. */
@@ -207,6 +208,7 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
  const fortune=nativePrimitiveNextAttackFortune(lookup,eligible);
  const runes=nativePrimitiveWeaponRuneUpgrade(lookup,eligible);
  const terrain=nativePrimitiveTerrain(lookup,eligible,g,areaCells,castDC);
+ const conditionCounteract=nativePrimitiveConditionCounteract(lookup,eligible,rank,origin=>ownedSpellStatistic(origin,plan)?.attackBonus);
  const lightCounteract=nativePrimitiveLightCounteract(lookup,g,rank,origin=>{const sc=ownedSpellStatistic(origin,plan);return sc?sc.attackBonus+stackModifiers(combatConditionCandidates(origin,'attack-spell',sc.ability).filter(m=>m.source!=='baned')).total:undefined;});
  const immunity=nativePrimitiveSpellImmunity(lookup,eligible,{encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId});
  const modifier=nativePrimitiveTimedModifier(lookup,eligible,{encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId,nowSeconds:g.nowSeconds},!!profile.area||row.groupedTimedModifiers===true);
@@ -256,13 +258,14 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
  native.register('effect.weapon-rune-upgrade',runes.contract);
  native.register('terrain.zone',terrain.contract);
  native.register('counteract.light',lightCounteract.contract);
+ native.register('counteract.condition',conditionCounteract.contract);
  const operations=compilePrimitiveSteps(steps,{namespace:actionId}).operations;
  if(profile.multiArea&&(!areaGroupCover||operations.some(o=>o.scope==='target'&&(!o.recipientGroup||!profile.multiArea!.keys.includes(o.recipientGroup)))||profile.multiArea.keys.some(key=>!operations.some(o=>o.scope==='target'&&o.recipientGroup===key))))return;
  const durations:NonNullable<NativeConditionReview['durations']>=Object.fromEntries(operations.filter(o=>o.type==='condition.apply'&&o.data.duration).map(o=>[o.id,{kind:'explicit',policy:{roundPolicy:'origin-start-or-elapsed'}}]));
  const review:PrimitiveActionReview={sourceId:row.sourceId,sourceFingerprint:row.sourceFingerprint,fullActionReview:'approved',steps,action,...(profile.maxTargets>1?{targetFanout:'independent' as const,...(profile.shared||profile.areaTerrain||profile.multiArea&&operations.some(o=>o.scope==='action')||compilePrimitiveSteps(steps).operations.some(o=>o.type==='choice.select'||o.type==='target.select')?{targetOrder:'effect-major' as const}:{})}:{})};
  const permanentConditions=operations.filter(o=>o.type==='condition.apply'&&o.data.duration===null&&row.allDegreeImmunity).map(o=>o.id);
  const interactRecoveryConditions=operations.filter(o=>o.type==='condition.apply'&&(o.data.interactRecovery==='self'||row.sourceId==='spells:dQ7LrD2HxJoCzi2M'&&o.data.interactRecovery==='self-athletics')).map(o=>o.id);
- const result=native.bind({sourceId:row.sourceId,sourceFingerprint:row.sourceFingerprint,steps},review,{sharedAmountRoll:true,...(profile.shared?{sharedDamage:true as const,sharedHealing:true as const}:{}),recipientPredicates:true,ordinaryForcedMovement:true,ordinaryTemporaryHp:true,ordinaryStabilize:true,ordinaryIllumination:true,ordinaryArmedCheckBonus:true,ordinaryAttackWard:true,ordinaryWeaponStrikeDamage:true,ordinaryNextAttackFortune:true,ordinaryWeaponRuneUpgrade:true,...(profile.chosenWeaponId?{chosenWeaponId:profile.chosenWeaponId}:{}),...(row.lightCounteraction==='ray'?{ordinaryLightCounteract:true as const}:{}),ordinaryTargetTerrain:true,...(profile.areaTerrain?{ordinaryAreaTerrain:true as const}:{}),ordinaryTimedModifier:true,ordinaryTimedDefense:true,ordinaryRecurringHealing:true,...(profile.secondaryRecipientId?{secondaryRecipientId:profile.secondaryRecipientId}:{}),ordinarySpellAttack:true,castRank:rank,ordinaryDamage:true,...(profile.allocation?{allocatedDamage:true as const}:{}),ordinaryHealing:true,normalSpellSave:true,rollPolicy:'individual',magical:true,identities:spellConditionIdentities,durations,permanentConditions,interactRecoveryConditions,...(row.allDegreeImmunity?{ordinarySpellImmunity:true as const}:{}),...(castDC!==undefined?{recoveryDC:castDC,counteractTarget:{kind:'spell' as const,rank,dc:castDC}}:spell.itemActivation&&spell.itemActivation.mode!=='innate-cantrip'?{recoveryDC:itemActivationDC(spell.itemActivation)}:{})});
+ const result=native.bind({sourceId:row.sourceId,sourceFingerprint:row.sourceFingerprint,steps},review,{sharedAmountRoll:true,...(profile.shared?{sharedDamage:true as const,sharedHealing:true as const}:{}),recipientPredicates:true,ordinaryForcedMovement:true,ordinaryTemporaryHp:true,ordinaryStabilize:true,ordinaryIllumination:true,ordinaryArmedCheckBonus:true,ordinaryAttackWard:true,ordinaryWeaponStrikeDamage:true,ordinaryNextAttackFortune:true,ordinaryWeaponRuneUpgrade:true,...(profile.chosenWeaponId?{chosenWeaponId:profile.chosenWeaponId}:{}),...(row.lightCounteraction==='ray'?{ordinaryLightCounteract:true as const}:{}),ordinaryConditionCounteract:true,ordinaryTargetTerrain:true,...(profile.areaTerrain?{ordinaryAreaTerrain:true as const}:{}),ordinaryTimedModifier:true,ordinaryTimedDefense:true,ordinaryRecurringHealing:true,...(profile.secondaryRecipientId?{secondaryRecipientId:profile.secondaryRecipientId}:{}),ordinarySpellAttack:true,castRank:rank,ordinaryDamage:true,...(profile.allocation?{allocatedDamage:true as const}:{}),ordinaryHealing:true,normalSpellSave:true,rollPolicy:'individual',magical:true,identities:spellConditionIdentities,durations,permanentConditions,interactRecoveryConditions,...(row.allDegreeImmunity?{ordinarySpellImmunity:true as const}:{}),...(castDC!==undefined?{recoveryDC:castDC,counteractTarget:{kind:'spell' as const,rank,dc:castDC}}:spell.itemActivation&&spell.itemActivation.mode!=='innate-cantrip'?{recoveryDC:itemActivationDC(spell.itemActivation)}:{})});
  if(!result.ok)return;
  // Creature leaves retain the existing eligibility dependency.
  const gate:EffectDefinition={id:'recipient',type:'recipient.eligibility',scope:'target',data:{}};
@@ -320,6 +323,7 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
    case 'primitive.native-weapon-rune-upgrade':return runes.mutate(state,change);
    case NATIVE_TERRAIN_CHANGE:return terrain.mutate(state,change);
    case LIGHT_COUNTERACT_CHANGE:return lightCounteract.mutate(state,change);
+   case CONDITION_COUNTERACT_CHANGE:return conditionCounteract.mutate(state,change);
    case 'primitive.native-immunity-window':return immunity.mutate(state,change);
    case 'primitive.native-timed-modifier':return modifier.mutate(state,change);
     case 'primitive.native-timed-defense':return defense.mutate(state,change);

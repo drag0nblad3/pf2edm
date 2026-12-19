@@ -114,6 +114,8 @@ export type ConditionName =
   | 'Guidance Armed'
   | 'Runic Weapon'
   | 'Magic Shield'
+  | 'Shields of the Spirit'
+  | 'Spirit Shield'
   | 'Illumination'
   | 'Brightsoul Suppressed'
   | 'Shield Spell Immunity'

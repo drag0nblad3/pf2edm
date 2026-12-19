@@ -21,6 +21,7 @@ import {withSpellshape,withBloodMagic} from '../lib/rules/integration/compiledSp
 import {communalHealingOptions,castigationKind} from '../lib/rules/integration/vitalityRiders';
 import {gustingSpellRequest} from '../lib/rules/integration/gustingSpell';
 import {requiresPrimitiveCastChoice,requiresPrimitiveSecondaryRecipient,requiresPrimitiveActionTargets,requiresPrimitiveWeaponChoice} from '../lib/compendium/primitiveSpellDisplay';
+import {devotionFeatsFor,mercyConditions,securityAllies} from '../lib/rules/integration/devotionFeats';
 import {primitiveSpellRow,primitiveEmanationTargets,primitiveLinkedRecipient} from '../lib/rules/integration/primitiveSpellBinding';
 import {directedChannelAvailable,withDirectedChannel} from '../lib/rules/integration/primitiveSpellRecipients';
 import {compiledEmanationSpellRequest,compiledMultiAreaSpellRequest,compiledAreaSpellRequest,compiledAllocatedSpellRequest,compiledEffectSpellRequest,executeCompiledEffectSpell,previewCompiledEffectSpell} from '../lib/rules/integration/atomicSpellEffect';
@@ -34,7 +35,7 @@ import { degreeLabel, formatMod, rollD20, rollFormula } from '../lib/pf2eRules';
 import { playSfx } from '../lib/sfx';
 import { recordPsychicCast, psycheDamageBonus } from '../lib/rules/integration/psychicPsyche';
 import {sereneSpellDamageFormula} from '../lib/rules/integration/sereneMutagenRules';
-import { vitalSpellMode, rollSpellDamagePackets, scaleSpellAttackPackets, addSpellStatusDamage, sorcerousPotency } from '../lib/spellEffects';
+import { vitalSpellMode, rollSpellDamagePackets, scaleSpellAttackPackets, addSpellStatusDamage, sorcerousPotency, isLiving } from '../lib/spellEffects';
 import {bloodMagicChoices,bloodMagicEligible,bloodMoveOptions,type BloodMove} from '../lib/rules/integration/sorcererBloodMagic';
 import { effectiveSpellRank, resolveSpellAttackRoll, resolveSpellSave, resolveSpellDC } from '../lib/rules/integration/spellChecks';
 import {validateSpellSaveOutcomes,resolveSpellSaveOutcome,settleSpellOutcomeConditions} from '../lib/rules/integration/spellSaveOutcomes';
@@ -59,7 +60,7 @@ import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
 type Ports = Pick<TacticalBoardViewContext,"encounter"|"restored"|"combatantSnapshot"|"setCombatantSnapshot"|"tileMap"|"setCombatants"|"pilotSequence"|"pilotBusyRef"|"pilotOwnerRef"|"setPilotError"|"resolverPending"|"combatants"|"round"|"spellshapeActive"|"reachSpellActive"|"widenSpellActive"|"setReachSpellActive"|"setRunicTargetId"|"multiSpellTargetIds"|"setMultiSpellTargetIds"|"setLightSources"|"lightSources"|"darknessZones"|"setDarknessZones"|"focusActionAndReturn"|"overtureSkill"|"setPendingSpellCast"|"bloodMagicSelection"|"castChoiceRef"|"setSpellHoverTile"|"pendingReaction"|"pendingHeroReroll"|"setShowAdjudicate"|"setAdjNote"|"setControlledUnitId"|"battleOutcome"|"turnOwner"|"checkpointBlocked"|"activeCombatant"|"canPay"|"pushLog"|"boardStrikeGeometry"|"spawnFloat"|"spawnVfx"|"spawnSaveOverlay"|"spawnImmunityOverlay"|"showResultBanner"|"recordEnemyAcDeduction"|"forcedMoveAway"|"applyDamageToCombatant"|"healCombatant"|"spendActions"|"runChecksWithHeroPoints"|"triggerReactiveStrikes"|"rollBaneSaves"|"reviewedAuras"|"setReviewedAuras"|"setBoardChoice"> & {setConsumablesUsedByPc: React.Dispatch<React.SetStateAction<Record<string,string[]>>>;recastSpell:(spell:SpellEntry,cost:1|2|3,target?:Combatant|null,tile?:{x:number;y:number}|null,selection?:CastPicksSelection)=>void};
 /** Player picks gathered before the cast is dispatched (asked one at a time). */
-export type CastPicks={bloodMove?:BloodMove|null;communalHealingId?:string|null;castigation?:boolean;directedAim?:{x:number;y:number}|null;channelAim?:{x:number;y:number}|null};
+export type CastPicks={bloodMove?:BloodMove|null;communalHealingId?:string|null;castigation?:boolean;directedAim?:{x:number;y:number}|null;channelAim?:{x:number;y:number}|null;devotionFeat?:{kind:'cruelty'}|{kind:'mercy';condition:string}|{kind:'security';allyId:string}|null};
 type CastPicksSelection=Parameters<typeof executeLegacyBoardSpell>[5];
 export function executeLegacyBoardSpell(ports:Ports,
     spell: SpellEntry,
@@ -292,7 +293,13 @@ export function executeLegacyBoardSpell(ports:Ports,
         pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Reviewed effect cast requires a supported target and casting selection.'});return;
       }
       if(geometry.regeneration?.grants.length){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Compiled spell replay is not bound to regeneration.'});return;}
-      const request=compiledEffectSpellRequest('board:spell-effect:'+(++pilotSequence.current),{...castChoice,actionCost:cost},recipient.id);
+      // Security: the champion may spend 2 actions to give one ally in the aura a companion shield.
+      if(cost===1&&picks.devotionFeat===undefined&&devotionFeatsFor(activeCombatant,spell.publishedSpellSourceId).includes('security')){
+       const allies=securityAllies(combatantSnapshot.state,activeCombatant);
+       if(allies.length){ask(spell.name,[{label:'Cast with 1 action',value:null as CastPicks['devotionFeat']},...allies.map(a=>({label:'Security (2 actions): companion shield for '+a.name,value:{kind:'security' as const,allyId:a.id}}))],devotionFeat=>({devotionFeat}));return;}
+      }
+      const plain=compiledEffectSpellRequest('board:spell-effect:'+(++pilotSequence.current),{...castChoice,actionCost:cost},recipient.id);
+      const request=picks.devotionFeat?{...plain,choices:{...plain.choices,devotionFeat:picks.devotionFeat}}:plain;
       const expected=combatantSnapshot.revision;
       publishAtomic(executeCompiledEffectSpell(combatantSnapshot,request,expected,geometry,atomicRandom(),spell),expected);return;
     }
@@ -330,7 +337,15 @@ export function executeLegacyBoardSpell(ports:Ports,
       const castigation=communed&&primitiveProfile.vitality?castigationKind(activeCombatant):undefined;
       const opposed=castigation&&communed!.targetIds.some(id=>combatantSnapshot.state.find(c=>c.id===id)?.traits?.some(t=>t.toLowerCase()===(castigation==='holy'?'unholy':'holy')));
       if(opposed&&picks.castigation===undefined){ask('Divine Castigation',[{label:'Add your '+castigation+' trait (damages '+(castigation==='holy'?'unholy':'holy')+' creatures)',value:true},{label:'Cast without it',value:false}],c=>({castigation:c}));return;}
-      const request=communed&&opposed&&picks.castigation?{...communed,choices:{...communed.choices,castigation:true}}:communed;
+      const castigated=communed&&opposed&&picks.castigation?{...communed,choices:{...communed.choices,castigation:true}}:communed;
+      // Cruelty/Mercy: the champion chooses a 2-action devotion cast on a living target.
+      const devotionKinds=castigated&&cost===1&&primitiveTarget&&isLiving(primitiveTarget)?devotionFeatsFor(activeCombatant,spell.publishedSpellSourceId):[];
+      if(devotionKinds.length&&picks.devotionFeat===undefined){
+       const mercy=devotionKinds.includes('mercy')?mercyConditions(activeCombatant).filter(c=>primitiveTarget!.conditions.some(x=>x.name===c)):[];
+       const options=[{label:'Cast with 1 action',value:null as CastPicks['devotionFeat']},...(devotionKinds.includes('cruelty')?[{label:'Cruelty (2 actions): enfeeble on a failed save',value:{kind:'cruelty' as const}}]:[]),...mercy.map(condition=>({label:'Mercy (2 actions): also counteract '+condition,value:{kind:'mercy' as const,condition}}))];
+       if(options.length>1){ask(spell.name,options,devotionFeat=>({devotionFeat}));return;}
+      }
+      const request=castigated&&picks.devotionFeat?{...castigated,choices:{...castigated.choices,devotionFeat:picks.devotionFeat}}:castigated;
       if(request&&geometry&&previewCompiledEffectSpell(combatantSnapshot,request,geometry,spell).allowed){
         ++pilotSequence.current;
         const expected=combatantSnapshot.revision;

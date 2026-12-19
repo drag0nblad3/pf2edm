@@ -31,6 +31,7 @@ import {assuranceSkill,hasSkillAssurance} from './rules/exploration/medicineFeat
 import type {CompendiumFeat} from './pf2eRulesCompendium';
 import {isWardenFeatChoice,wardenFeatOptions,acquireWardenFeatChoice} from './rules/spellcasting/classFeatFocusGrants';
 import {sorcererBloodline} from './rules/spellcasting/sorcererAcquisition';
+import {MERCY_OPTIONS} from './mercyOptions';
 import {FAVORED_PREY_OPTIONS} from './favoredPreyOptions';
 
 function pirateTrainingChoice(feat:CompendiumFeat){return feat.n==='Pirate Combat Training'&&feat.l===4&&feat.sourceId===pirateTrainingId&&!isDniFeat(feat.n,feat.sourceId);}
@@ -210,14 +211,18 @@ function evolutionSkillOptions(pc:CharacterSheet,feat:CompendiumFeat):string[]{
 }
 /** Class feats whose only choice is a fixed published option list read by
  * the runtime from the feat's recorded choice (ImportedFeat.extra). */
-const classFeatOptionTable:readonly {source:string;name:string;level:number;className:string;options:readonly string[]}[]=[
+const classFeatOptionTable:readonly {source:string;name:string;level:number;className:string;options:readonly string[];repeatable?:true}[]=[
  {source:'feats:oGu9AtUAx0SpRXy8',name:'Favored Prey',level:4,className:'ranger',options:Object.keys(FAVORED_PREY_OPTIONS)},
+ // Special: selectable up to three times, a different mercy each time.
+ {source:'feats:zilwynzk8lIujgZo',name:'Mercy',level:4,className:'champion',options:Object.keys(MERCY_OPTIONS),repeatable:true},
 ];
 function classFeatOption(feat:CompendiumFeat){return classFeatOptionTable.find(e=>e.source===feat.sourceId&&e.name===feat.n&&feat.l===e.level&&!isDniFeat(e.name,e.source));}
 function classFeatOptionOptions(pc:CharacterSheet,feat:CompendiumFeat):string[]{
  const e=classFeatOption(feat);
- if(!e||pc.className?.trim().toLowerCase()!==e.className||pc.level<e.level||pc.feats.some(f=>f.publishedFeatSourceId===e.source||f.name===e.name))return [];
- return [...e.options];
+ if(!e||pc.className?.trim().toLowerCase()!==e.className||pc.level<e.level)return [];
+ const owned=pc.feats.filter(f=>f.publishedFeatSourceId===e.source||f.name===e.name);
+ if(!e.repeatable)return owned.length?[]:[...e.options];
+ return e.options.filter(o=>!owned.some(f=>f.extra===o));
 }
 const settlementSource='feats:R7BO8br4BjCmpjit';
 function settlementLanguages(pc:CharacterSheet){

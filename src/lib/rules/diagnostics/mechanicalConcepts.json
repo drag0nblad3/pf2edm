@@ -4096,5 +4096,57 @@
     "integrationEvidence": [
       "src/lib/rules/integration/atomicStrike.ts: first stratagem hit per creature reveals one applicable fact into enemy intel (die-picked, replayed from the receipt)"
     ]
+  },
+  {
+    "id": "spell.devotion-touch",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/reviewedConditionalEffects.ts",
+      "symbol": "lowerReviewedRecipientPredicate"
+    },
+    "testCandidate": "tests/rules-atomic-strike.test.ts",
+    "integrationEvidence": [
+      "scripts/primitive-spell-vitality.mjs: devotionTouchRow generates Lay on Hands / Touch of the Void physiology programs with {recipient:{self:true}} riders",
+      "src/lib/rules/integration/primitiveSpellProfile.ts: touch vitality rows are native-only fixed 1-action touch casts"
+    ]
+  },
+  {
+    "id": "spell.condition-counteract",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/nativePrimitiveConditionCounteract.ts",
+      "symbol": "nativePrimitiveConditionCounteract"
+    },
+    "testCandidate": "tests/rules-atomic-strike.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/conditionCounteractDose.ts: planConditionCounteract shared with counteracting elixirs"
+    ]
+  },
+  {
+    "id": "spell.devotion-feat",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/devotionFeats.ts",
+      "symbol": "withDevotionFeat"
+    },
+    "testCandidate": "tests/rules-atomic-strike.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/atomicSpellEffect.ts: choices.devotionFeat (Cruelty/Mercy) adds a paid action and lowers the feat leaves",
+      "src/components/executeLegacyBoardSpell.ts: board asks for the 2-action cast"
+    ]
+  },
+  {
+    "id": "spell.shields-of-the-spirit",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/combat/spiritShields.ts",
+      "symbol": "spiritShieldProtection"
+    },
+    "testCandidate": "tests/rules-atomic-strike.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/selfConditionSpell.ts: cast raises the shield and marks the spirit shields; Security companion shield (choices.devotionFeat security)",
+      "src/lib/rules/combat/armorClass.ts: +1 status AC for allies in the aura",
+      "src/lib/rules/integration/spiritShieldRetaliation.ts: Strike attackers take spirit damage hit or miss (finishStrikeCheck)"
+    ]
   }
 ]

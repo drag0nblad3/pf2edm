@@ -5,6 +5,8 @@ import {equalJson} from '../core/predicates';
 import {settleCombatConditionGrants} from './combatConditionGrants';
 import {hasCondition,removeCondition} from '../combat/conditionState';
 import {effectiveSpellRank} from './spellChecks';
+import {SHIELDS_OF_THE_SPIRIT,SPIRIT_SHIELDS_MARKER,COMPANION_SPIRIT_SHIELD,spiritShieldDice} from '../combat/spiritShields';
+import {isShieldBroken} from '../combat/armorClass';
 
 /** Finite, source-bound self marker consumed by an existing native mechanic.
  * The owning cast authorizes the spell, rank and costs; the receipt does not
@@ -13,18 +15,24 @@ export interface SelfConditionSpellBinding {
  source:RuleSource;
  condition:ConditionInstance;
  prohibited:readonly ConditionInstance['name'][];
+ /** Further self conditions the same cast grants (Shields of the Spirit raises the shield). */
+ also?:readonly ConditionInstance[];
+ /** Security: one ally's companion shield, replacing any earlier one from this caster. */
+ companion?:{recipientId:string;condition:ConditionInstance};
 }
 export const SELF_CONDITION_GRANT='recipient.self-condition';
 export const SELF_CONDITION_CHANGE='spell.self-condition';
 const shieldSource='spells:TVKNbcgTee19PXZR';
 export function hasSelfConditionSpellSource(spell:SpellEntry):boolean{
- return spell.publishedSpellSourceId===shieldSource;
+ return spell.publishedSpellSourceId===shieldSource||spell.publishedSpellSourceId===SHIELDS_OF_THE_SPIRIT;
 }
 /** Pinned Player Core, archive revision 7d3884d3ef447afbb4434ec4d0802cceaa615ac7.
  * Shield: +1 circumstance AC through the existing Magic Shield marker,
  * Hardness 5 (+5 per two ranks), until the caster's next turn starts.
  * The reaction/cooldown owner is magicShieldBlock.ts. */
-export function selfConditionSpellBinding(spell:SpellEntry,actor:Combatant):SelfConditionSpellBinding|undefined{
+export function selfConditionSpellBinding(spell:SpellEntry,actor:Combatant,companionId?:string):SelfConditionSpellBinding|undefined{
+ if(spell.publishedSpellSourceId===SHIELDS_OF_THE_SPIRIT)return spiritShieldsBinding(spell,actor,companionId);
+ if(companionId!==undefined)return;
  if(!hasSelfConditionSpellSource(spell)||spell.name!=='Shield'||!spell.isCantrip||spell.manualOnly||
    spell.actions!==1||spell.targetType!=='self'||spell.rangeFt!==0||spell.castVariants||spell.compiledEffect||
    spell.saveType||spell.isSpellAttack||spell.damageFormula||spell.damageComponents||spell.healFormula||
@@ -37,6 +45,21 @@ export function selfConditionSpellBinding(spell:SpellEntry,actor:Combatant):Self
  return {source:{id:shieldSource,kind:'spell',name:spell.name},
   condition:{name:'Magic Shield',value:5+5*Math.floor((rank-1)/2),durationRounds:1,expiresOnId:actor.id,expiresAt:'start'},
   prohibited:['Shield Spell Immunity']};
+}
+/** Pinned Player Core 2. Shields of the Spirit raises the champion's shield
+ * and marks the spirit shields until the champion's next turn starts; the
+ * aura AC and attacker damage are read from the marker (combat/spiritShields). */
+function spiritShieldsBinding(spell:SpellEntry,actor:Combatant,companionId?:string):SelfConditionSpellBinding|undefined{
+ if(spell.name!=='Shields of the Spirit'||!spell.isFocus||spell.actions!==1||spell.compiledEffect||spell.saveOutcomes||spell.isSpellAttack)return;
+ const traits=[...new Set((spell.traits??[]).map(t=>t.toLowerCase()))].filter(t=>t!=='holy'&&t!=='unholy').sort();
+ if(traits.join('|')!=='champion|concentrate|focus|sanctified|spirit')return;
+ // Requirements: You are wielding a shield.
+ if(!actor.shield||actor.shieldHeld!==true||isShieldBroken(actor.shield))return;
+ const rank=effectiveSpellRank(spell,actor.level);
+ if(!Number.isSafeInteger(rank)||rank<1||rank>10)return;
+ const dice=spiritShieldDice(rank),clock={durationRounds:1,expiresOnId:actor.id,expiresAt:'start' as const};
+ return {source:{id:SHIELDS_OF_THE_SPIRIT,kind:'spell',name:spell.name},condition:{name:SPIRIT_SHIELDS_MARKER,value:dice,...clock},prohibited:[],also:[{name:'Shield Raised',...clock}],
+  ...(companionId?{companion:{recipientId:companionId,condition:{name:COMPANION_SPIRIT_SHIELD,value:dice,sourceId:actor.id,durationRounds:10,expiresOnId:actor.id,expiresAt:'start'}}}:{})};
 }
 const json=(x:unknown)=>JSON.parse(JSON.stringify(x)) as Json;
 function read(state:readonly Combatant[],v:EffectInvocation,binding:SelfConditionSpellBinding){
@@ -64,6 +87,12 @@ export function applySelfConditionSpellGrant(state:readonly Combatant[],change:S
  const expected=changeFor(state,v,binding);
  if(!equalJson(json(change),json(expected)))throw Error('Invalid self condition receipt');
  // Replace this singleton marker; the spell cannot stack with itself.
- const without=state.map(c=>c.id===change.entityId?{...c,conditions:removeCondition(c.conditions,binding.condition.name)}:c);
- return settleCombatConditionGrants(without,change.entityId,[binding.condition],{sourceId:change.entityId,applicationId:String(change.data.applicationId)});
+ const without=state.map(c=>c.id===change.entityId?{...c,conditions:(binding.also??[]).reduce((list,x)=>removeCondition(list,x.name),removeCondition(c.conditions,binding.condition.name))}:c);
+ const applicationId=String(change.data.applicationId);
+ const granted=settleCombatConditionGrants(without,change.entityId,[binding.condition,...(binding.also??[])],{sourceId:change.entityId,applicationId});
+ const companion=binding.companion;
+ if(!companion)return granted;
+ // A new companion shield ends any previous one from the same caster.
+ const cleared=granted.map(c=>({...c,conditions:c.conditions.filter(x=>!(x.name===companion.condition.name&&x.sourceId===change.entityId))}));
+ return settleCombatConditionGrants(cleared,companion.recipientId,[companion.condition],{sourceId:change.entityId,applicationId:applicationId+':companion'});
 }
