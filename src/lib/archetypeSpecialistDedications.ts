@@ -6,7 +6,7 @@ import { classifyImportedFeat, resolveSpellEntry } from './pf2eCompendium';
 import { canonicalFeatName } from './rulesFilter';
 import { ownedArchetypeGrant } from './rules/imports/archetypeGrants';
 import { advanceVerifiedCasterRank } from './characterSheetPresentation';
-import { TERRAIN_SPECIALTIES } from './rules/exploration/skillTrainingFeats';
+import { RANGER_FAVORED_TERRAINS, validRangerTerrain } from './rules/integration/rangerTerrain';
 
 const CAPTIVATOR_ID = 'feats:IrxtH1BFlUOS0DnQ';
 const GUERRILLA_ID = 'feats:EVgqBU9BsEdPlRxD';
@@ -84,7 +84,7 @@ export function specialistChoiceDedicationOptions(pc: CharacterSheet, feat: Comp
 
   if (feat.sourceId === HORIZON_WALKER_ID) {
     if ((pc.skills.survival?.profRank ?? 0) < 2) return [];
-    return [...TERRAIN_SPECIALTIES];
+    return [...RANGER_FAVORED_TERRAINS];
   }
 
   return [];
@@ -149,6 +149,7 @@ export function acquireSpecialistChoiceDedication(pc: CharacterSheet, feat: Comp
   if (feat.sourceId === HORIZON_WALKER_ID) {
     if (!ownedArchetypeGrant({ ...pc, side: 'pc' }, 'horizonWalker')) return;
     const terrain = record.extra;
+    if (!validRangerTerrain(terrain)) return;
     const child = classifyImportedFeat('Favored Terrain', 'Feature', pc.level, terrain);
     if (child.publishedFeatSourceId !== FAVORED_TERRAIN_ID || isDniFeat(child.name, child.publishedFeatSourceId)) return;
     const alreadyOwned = before.feats.some((f) => f.publishedFeatSourceId === FAVORED_TERRAIN_ID || canonicalFeatName(f.name) === 'favored terrain');
