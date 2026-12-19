@@ -1,3 +1,4 @@
+import {reconcileApproachGrants} from './approachCompulsionLifecycle';
 import {grantKineticAuraTurnStart} from './kineticistAuraJunctions';
 import {expireRestrictedFocus} from './desperatePrayer';
 import {turnStartTriggerConditions,TURN_START_TRIGGER} from './turnStartTriggers';
@@ -44,6 +45,7 @@ export interface TurnBoundaryGeometry {
 /** Shared deterministic turn boundary. Select initiative only after all damage
  * and recovery have settled; no UI writes or random draws. */
 export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,round:number,endingUnitIds:ReadonlySet<string>,{sizeGeometry,auraGeometry,encounterStartSeconds,encounterId}:TurnBoundaryGeometry,beforeStart?:(state:Combatant[],nextId:string,skipped:readonly string[],nowSeconds?:number)=>Combatant[],startContacts?:(state:Combatant[],nextId:string,startIds:readonly string[],nowSeconds?:number)=>Combatant[]){
+ combatants=reconcileApproachGrants(combatants,sizeGeometry?.tileMap);
  const turnIndex=combatants.findIndex(c=>c.id===turnOwnerId),turnOwner=combatants[turnIndex];
  if(!turnOwner||turnOwner.masterCombatantId)throw Error('Invalid turn owner');
  const terrainBoundary=(state:Combatant[],ids:readonly string[],phase:'start'|'end')=>{

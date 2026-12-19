@@ -26,7 +26,15 @@ type CatalogRecord={id:string;parentId:string;name:string;slug:string|null;level
 // Source-reviewed supplemental profile; the generated catalog remains untouched.
 const shriekRoot='pathfinder-monster-core-2:V96EY8vLy7alnun9';
 const shriekRow:CatalogRecord={id:shriekRoot+'/item:w0XMZ6GmkzJcCRyO',parentId:shriekRoot,name:'Piercing Shriek',slug:null,level:4,mechanics:{actions:1,traits:['auditory','mental','primal'],save:'will',dc:23,magical:true,target:{kind:'area',shape:'emanation',rangeFt:30,sizeFt:30,includeOrigin:false},excludeSourceRoot:shriekRoot,damage:[],frequency:{kind:'scope',scope:'day',limit:1},outcomes:{criticalSuccess:{damageMultiplier:0,conditions:[]},success:{damageMultiplier:0,conditions:[{name:'Sickened',value:1}]},failure:{damageMultiplier:0,conditions:[{name:'Sickened',value:2}]},criticalFailure:{damageMultiplier:0,conditions:[{name:'Sickened',value:2},{name:'Slowed',value:1,expiresWhileCondition:'Sickened',conditionFloor:true}]}}}};
-const records=[...(catalog.records as unknown as CatalogRecord[]),shriekRow,...visualSaveProfiles];
+const kelpieRoot='pathfinder-monster-core-2:QAa0xdLT9cBxw2zh';
+const lureRow:CatalogRecord={id:kelpieRoot+'/item:ETNgNhnYD6MkhTVc',parentId:kelpieRoot,name:'Captivating Lure',slug:null,level:4,mechanics:{
+ actions:2,traits:['concentrate','emotion','incapacitation','mental','primal'],save:'will',dc:23,magical:true,
+ target:{kind:'single-hostile',rangeFt:60},damage:[],frequency:'unlimited',
+ immunity:{seconds:86400,scope:'all-casters',degrees:['criticalSuccess','success']},
+ outcomes:{criticalSuccess:{damageMultiplier:0,conditions:[]},success:{damageMultiplier:0,conditions:[{name:'Stupefied',value:1,durationRounds:1,expiresOn:'caster',expiresAt:'start'}]},
+ failure:{damageMultiplier:0,conditions:[{name:'Fascinated',compelledApproach:{avoidWater:true}}]},
+ criticalFailure:{damageMultiplier:0,conditions:[{name:'Fascinated',compelledApproach:{avoidWater:false}}]}}}};
+const records=[...(catalog.records as unknown as CatalogRecord[]),shriekRow,lureRow,...visualSaveProfiles];
 const actionId=(r:CatalogRecord)=>PUBLISHED_MONSTER_SAVE_PREFIX+r.parentId+'/'+slug(r);
 const byAction=new Map(records.map(r=>[actionId(r),r]));
 const swarmRows=[{root:'pathfinder-monster-core:NcYbJS5PWBGdNDqh',level:0,dc:14,formula:'1d4'},{root:'pathfinder-monster-core:6wPW2dvpt86Ou6bL',level:1,dc:17,formula:'1d6'}] as const;
@@ -76,7 +84,7 @@ export function bindPublishedMonsterSave(actor:Combatant,id:string,g:SaveAbility
  const authored=named(effective.abilities),owned=named(actor.abilities);
  if(authored.length!==1||owned.length!==1||!same(authored[0],owned[0]))return;
  const a=owned[0];
- if(m.requiresVisualOrigin||m.excludeRecipientTrait){
+ if(m.requiresVisualOrigin||m.excludeRecipientTrait||m.immunity){
   const expected=root.abilities.filter(v=>v.name===row.name&&slug(v)===key&&v.action==='action'&&v.actions===m.actions);
   if(dni.archiveRevision!==catalog.revision||dni.entries.some(e=>e.status==='DNI'&&(e.id===root.id||('root' in e&&e.root===root.id&&'ability' in e&&e.ability===row.name)))||
      expected.length!==1||a.description!=='Published rule (manual unless separately automated): '+expected[0].text||
@@ -90,7 +98,7 @@ export function bindPublishedMonsterSave(actor:Combatant,id:string,g:SaveAbility
  const {dc,damage}=templateSaveProfile(template,m.dc,m.damage,m.frequency);
  return {id,source:{id,kind:'creature',name:row.name,origin:row.parentId},revision:catalog.revision,fingerprint:JSON.stringify(template!=='none'?[row.id,m,template,dc,damage]:[row.id,m]),creatureId:placed.id,nativeAbility:a,review:'complete',
   actions:m.actions,traits:[...m.traits],save:m.save,dc,magical:m.magical,
-  target:structuredClone(m.target),damage,frequency:structuredClone(m.frequency),outcomes:structuredClone(m.outcomes),...(m.excludeSourceRoot?{excludeSourceRoot:m.excludeSourceRoot}:{}),...(m.requiresVisualOrigin?{requiresVisualOrigin:m.requiresVisualOrigin}:{}),...(m.excludeRecipientTrait?{excludeRecipientTrait:m.excludeRecipientTrait}:{})};
+  target:structuredClone(m.target),damage,frequency:structuredClone(m.frequency),outcomes:structuredClone(m.outcomes),...(m.immunity?{immunity:structuredClone(m.immunity)}:{}),...(m.excludeSourceRoot?{excludeSourceRoot:m.excludeSourceRoot}:{}),...(m.requiresVisualOrigin?{requiresVisualOrigin:m.requiresVisualOrigin}:{}),...(m.excludeRecipientTrait?{excludeRecipientTrait:m.excludeRecipientTrait}:{})};
 }
 
 /** Lower structured campaign ability data to the shared native save profile.
@@ -191,6 +199,7 @@ export function* publishedMonsterSaveCandidates(snapshot:RuleSnapshot<Combatant[
    // Preserve ordinary debuff tactics: don't repeatedly spend actions on an
    // already-present condition. Selection is a policy, not outcome logic.
    if(d.authoredIndex!==undefined&&d.target.kind==='single-hostile'&&d.nativeAbility.conditionApplied&&target.conditions.some(c=>c.name===d.nativeAbility.conditionApplied?.name))continue;
+   if(d.outcomes.failure.conditions.some(c=>c.compelledApproach)&&target.conditions.some(c=>c.compelledApproach))continue;
    const r=reviewedSaveAbilityRequest(id,actor.id,d.id,d.target.kind!=='area'?{kind:'direct',targetId:target.id}:d.target.shape==='emanation'?{kind:'area'}:{kind:'area',aim:{x:target.x,y:target.y}});
    if(d.target.kind==='multi-hostile'){
     let group=r;

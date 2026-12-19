@@ -16,7 +16,7 @@ export function planHostileConditionExpiry(state:readonly Combatant[],occurrence
  if(!occurrenceId||!actorId||!targetIds.length||new Set(targetIds).size!==targetIds.length||new Set(state.map(c=>c.id)).size!==state.length||!state.some(c=>c.id===actorId)||targetIds.some(id=>!state.some(c=>c.id===id)))return [];
  const targets=state.filter(c=>targetIds.includes(c.id));
  return state.flatMap(recipient=>{
-  const keys=recipient.conditions.filter(c=>c.sourceId===actorId&&!!c.applicationId&&((c.sourceHostilityExpiry==='recipient'||c.sourceHostilityExpiry==='recipient-at-origin-end')&&targetIds.includes(recipient.id)||c.sourceHostilityExpiry==='recipient-or-allies'&&targets.some(t=>t.side===recipient.side))||endsWardOnHolderHostility(c,recipient.id,actorId)||antagonizeEndsOnHostility(c,recipient.id,actorId,targetIds)).map(key);
+  const keys=recipient.conditions.filter(c=>c.sourceId===actorId&&!!c.applicationId&&((c.sourceHostilityExpiry==='recipient'||c.sourceHostilityExpiry==='recipient-at-origin-end'||c.sourceHostilityExpiry==='recipient-next-start-save')&&targetIds.includes(recipient.id)||c.sourceHostilityExpiry==='recipient-or-allies'&&targets.some(t=>t.side===recipient.side))||endsWardOnHolderHostility(c,recipient.id,actorId)||antagonizeEndsOnHostility(c,recipient.id,actorId,targetIds)).map(key);
   if(!keys.length)return [];
   return [{id:JSON.stringify([occurrenceId,recipient.id])+':hostile-expiry',type:HOSTILE_CONDITION_EXPIRY,entityId:recipient.id,source,data:{occurrenceId,actorId,targetIds:[...targetIds],keys}}];
  });
@@ -36,5 +36,5 @@ export function applyHostileConditionExpiry(state:readonly Combatant[],change:St
  const expected=planHostileConditionExpiry(state,d.occurrenceId,d.actorId,d.targetIds as string[],change.source).find(c=>c.entityId===change.entityId);
  if(!expected||expected.id!==change.id||!isJson(expected.data)||!equalJson(expected.data,change.data))throw Error('Unbound hostility expiry');
  const keys=new Set(d.keys);
- return settleLinkedVitality(state,change.entityId,(actor,peer)=>settleCombatConditionList(actor,actor.conditions.flatMap(c=>!keys.has(key(c))?[c]:c.sourceHostilityExpiry==='recipient-at-origin-end'?[{...c,durationRounds:1,expiresOnId:c.sourceId,expiresAt:'end' as const}]:[]),peer));
+ return settleLinkedVitality(state,change.entityId,(actor,peer)=>settleCombatConditionList(actor,actor.conditions.flatMap(c=>!keys.has(key(c))?[c]:c.sourceHostilityExpiry==='recipient-at-origin-end'?[{...c,durationRounds:1,expiresOnId:c.sourceId,expiresAt:'end' as const}]:c.sourceHostilityExpiry==='recipient-next-start-save'&&c.compelledApproach?[{...c,compelledApproach:{...c.compelledApproach,retryPending:true as const}}]:[]),peer));
 }

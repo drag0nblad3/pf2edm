@@ -16,8 +16,9 @@ const valuedConditions=new Set(['Drained','Doomed','Frightened','Slowed','Stunne
 const damageTypes=new Set(['acid','bleed','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit','vitality','void']);
 const validFormula=(v:unknown)=>typeof v==='string'&&/^(?:\d{1,3}d(?:4|6|8|10|12|20)|\d{1,4})(?:[+-](?:\d{1,3}d(?:4|6|8|10|12|20)|\d{1,4}))*$/i.test(v.replace(/\s/g,''));
 export function validSpellOutcomeCondition(value:unknown):value is SpellSaveOutcomeCondition{
- if(!record(value)||!keys(value,['name','value','valuePerRank','durationRounds','expiresOn','expiresAt','refreshValue','sustainRounds','dismissibleBy','expiresWithPersistentType','expiresWhileCondition','expiresWithConditionName','conditionFloor'])||
+ if(!record(value)||!keys(value,['name','value','valuePerRank','durationRounds','expiresOn','expiresAt','refreshValue','sustainRounds','dismissibleBy','expiresWithPersistentType','expiresWhileCondition','expiresWithConditionName','conditionFloor','compelledApproach'])||
    typeof value.name!=='string'||!supportedConditions.has(value.name))return false;
+ if(value.compelledApproach!==undefined&&(!record(value.compelledApproach)||!keys(value.compelledApproach,['avoidWater'])||typeof value.compelledApproach.avoidWater!=='boolean'||value.name!=='Fascinated'||value.durationRounds!==undefined))return false;
  if(value.value!==undefined&&!positive(value.value)||value.valuePerRank!==undefined&&!positive(value.valuePerRank))return false;
  if(value.value!==undefined&&value.valuePerRank!==undefined)return false;
  const durationStun=value.name==='Stunned'&&value.value===undefined&&value.valuePerRank===undefined&&positive(value.durationRounds)&&value.expiresOn!==undefined&&value.expiresAt!==undefined;
@@ -64,7 +65,7 @@ export interface OutcomeResult {packets:DamagePacket[];conditions:ConditionInsta
 function materializeCondition(def:SpellSaveOutcomeCondition,rank:number,context:Pick<Context,'casterId'|'targetId'>):ConditionInstance{
  const {valuePerRank,expiresOn,sustainRounds,expiresWithPersistentType,expiresWhileCondition,expiresWithConditionName,...condition}=def;
  if(expiresWithPersistentType!==undefined||expiresWhileCondition!==undefined&&!condition.conditionFloor||expiresWithConditionName!==undefined)throw Error('Linked conditions require native primitive composition');
- return {...condition,...(expiresWhileCondition===undefined?{}:{expiresWhileCondition}),...(sustainRounds!==undefined?{sourceId:context.casterId,sustainClock:startTurnSustainClock(context.casterId,sustainRounds),sustainSourceKind:'ability'}:{}),...(valuePerRank===undefined?{}:{value:valuePerRank*rank}),
+ return {...condition,...(def.compelledApproach?{sourceId:context.casterId,allowedActionIds:['stride','swim','fly','climb','crawl','stand'],sourceHostilityExpiry:def.compelledApproach.avoidWater?'recipient-at-origin-end' as const:'recipient-next-start-save' as const}:{}),...(expiresWhileCondition===undefined?{}:{expiresWhileCondition}),...(sustainRounds!==undefined?{sourceId:context.casterId,sustainClock:startTurnSustainClock(context.casterId,sustainRounds),sustainSourceKind:'ability'}:{}),...(valuePerRank===undefined?{}:{value:valuePerRank*rank}),
    ...(expiresOn===undefined?{}:{expiresOnId:expiresOn==='caster'?context.casterId:context.targetId})};
 }
 /** Shared bounded table contract. A missing scale rank is allowed for

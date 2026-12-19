@@ -1,3 +1,4 @@
+import {chooseDiversionThenSneak,diversionThenSneakRequest,ownsDiversionThenSneak} from './diversionThenSneak';
 import {backstabberPrecision} from './archetypePrecision';
 import {isDniMonsterAbility} from '../../monsterSpells';
 import {packSeekRequest} from './packAnimalSeek';
@@ -161,6 +162,7 @@ function saveIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncount
  const d=bindPublishedMonsterSave(origin,id,g);
  if(!d)return ['Save ability not bound to the spawned actor'];
  const issues:string[]=[];
+ if(Object.values(d.outcomes).some(o=>o.conditions.some(c=>c.compelledApproach)))issues.push('Native initial save and approach grant bound; compulsory action and form-dependent mounting not complete');
  const baseExposure=d.occupiedAffliction&&publishedAfflictionByItem(d.occupiedAffliction.sourceItemId);
  const exposure=baseExposure&&effectiveAfflictionSource(baseExposure,origin.effectiveCreatureTemplate??'none');
  if(d.occupiedAffliction&&!exposure)return ['Occupied-space affliction source unavailable'];
@@ -502,6 +504,20 @@ function magicalLightDefenseIssues(actor:Combatant,ability:EnemyAbility,encounte
 }
 export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncounterData):string[]|undefined{
  if(isDniMonsterAbility(actor.monsterSaveRoot?.parentId??actor.recallCreatureId,ability))return ['DNI: excluded from gameplay; no replacement required'];
+ if(ability.name==='Distracting Escape'&&ownsDiversionThenSneak(actor)){
+  const a={...actor,x:4,y:4,zFt:0,conditions:[],actionsRemaining:3,attacksThisTurn:1,abilityResources:undefined};
+  const t={...probeTarget(a,5,false),y:4,zFt:0,perception:0,languages:a.languages};
+  const base=arena(encounter);base.strike.turnOwnerId=a.id;
+  const g={...base,movementConsequences:{encounterLevel:a.level,hazardsDisabled:false,turnOwnerId:a.id}};
+  try{
+   const selection=chooseDiversionThenSneak(a,[a,t],g);
+   if(!selection)return ['No legal native Diversion/Sneak choice'];
+   const result=dispatchCombatAction(initialCombatantSnapshot([a,t]),diversionThenSneakRequest('diversion-sneak-probe',a.id,selection),0,g,{next:()=>.95});
+   const after=result.snapshot.state[0];
+   if(result.route.route!=='resolver'||result.route.result.status!=='completed'||after.actionsRemaining!==2||after.x!==selection.x||after.y!==selection.y||chooseDiversionThenSneak(after,result.snapshot.state,g))return ['Native escape payment, movement or round limit failed'];
+   return ['Native spoken Diversion and Sneak verified; nonverbal Diversion and optional stationary choice not bound'];
+  }catch(e){return ['Native escape probe: '+String(e)];}
+ }
  if(ability.name==='+1 Bonus on Perception to Find Concealed Objects'){
   const a={...actor,x:1,y:1,zFt:0,conditions:[],actionsRemaining:3};
   if(!monsterContextCheckModifiers(a,'concealed-object').some(m=>m.value===1))return ['Exact source of concealed-object modifier unavailable'];

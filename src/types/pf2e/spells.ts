@@ -7,6 +7,8 @@ import type { ConditionName } from './combat';
  * orientation. Each entry is complete; an empty outcome is intentional. */
 export interface SpellSaveOutcomeCondition {
   name: ConditionName;
+  /** Source-directed approach, using the granting effect as the origin. */
+  compelledApproach?: {avoidWater:boolean};
   value?: number;
   /** Optional rank-scaled value; mutually exclusive with a fixed value. */
   valuePerRank?: number;

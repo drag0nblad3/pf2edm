@@ -1,3 +1,4 @@
+import {diversionThenSneakSource,ownsDiversionThenSneak} from './diversionThenSneak';
 import {PICKUP_ITEM,RELEASE_ITEM,CONSUME_LOOSE_ITEM,DISCOVER_LOOSE_ITEM,applyLooseDiscovery,applyLooseItemChange} from './unattendedItems';
 import {OBJECT_STRIKE_CHANGE,applyBattlefieldObjectStrikeChange} from './battlefieldObjectStrike';
 import {settleItemInteractionVulnerabilities} from './heldItemVulnerability';
@@ -156,7 +157,7 @@ export function reviewedReadinessWeapon(actor:Combatant,id:string){
 }
 import {TWISTING_TREE_REGRIP,twistingTreeRegripOwner} from './magusTwistingTree';
 export function resourceSpendEligible(actor:Combatant,source:RuleSource):boolean{
- return source.id===TWISTING_TREE_REGRIP?twistingTreeRegripOwner(actor):source.id===DOCKHAND_SWIG?ownsSwig(actor):
+ return source.id===diversionThenSneakSource.id?ownsDiversionThenSneak(actor):source.id===TWISTING_TREE_REGRIP?twistingTreeRegripOwner(actor):source.id===DOCKHAND_SWIG?ownsSwig(actor):
    source.id===WISP_FEED&&ownsFeed(actor)&&hasReviewedWispGlow(actor);
 }
 // Reuse the compiler's native healing port, not a second dice/HP implementation.
