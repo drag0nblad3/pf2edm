@@ -87,6 +87,7 @@ export interface ImportedFeat {
     | 'point_blank_stance'
     | 'administer_ambient_magic'
     | 'revivifying_mutagen'
+    | 'regurgitate_mutagen'
     | 'repel_ambient_magic'
     | 'dueling_parry'
     | 'twin_parry'

@@ -88,3 +88,36 @@ import {activeReviewedMutagens} from '../src/lib/rules/integration/reviewedMutag
  assert.equal(noFeat.snapshot.revision,0,'without the feat: refused');
 }
 console.log('Revivifying Mutagen: heals 1d6 per 2 levels, ends the mutagen, refused without a mutagen or the feat');
+// Regurgitate Mutagen: 1d6 acid per 2 levels, basic Reflex vs class DC, Sickened on failure, the mutagen ends.
+import {regurgitateMutagenRequest} from '../src/lib/rules/integration/revivifyingMutagen';
+import {enemy as plainEnemy} from './rules-atomic-strike.core-reactions-checkpoints.cases';
+{
+ const source=lookupEquipment('equipment:IQK9N2mEOyAj3iWU')!;
+ const item:ConsumableItem={id:'bestial-dose',name:source.n,equipmentSourceId:source.id,category:'elixir',quantity:1,usedThisSession:0};
+ const rank=getClassWeaponRank('Alchemist',6,'unarmed','brawling',undefined);
+ const regFist:WeaponAttack={id:'ordinary-unarmed',name:'Ordinary fist',group:'brawling',weaponCategory:'unarmed',attackAttribute:'str',attackBonus:2+6+rank,potency:0,striking:0,damageDice:1,damageDie:4,damageBonus:2,damageType:'bludgeoning',propertyRunes:[],isRanged:false,reachFt:5,reload:0,traits:['unarmed','agile','finesse']} as WeaponAttack;
+ const feat={id:'feats:0M7kfn0ifdwWioOQ',name:'Regurgitate Mutagen',level:4,category:'Class'} as unknown as NonNullable<Combatant['feats']>[number];
+ const owner:Combatant={...hero,level:6,className:'Alchemist',size:'Medium',classDC:30,playerAttributes:{str:2,dex:2,con:1,int:4,wis:0,cha:0},saves:{fortitude:5,reflex:5,will:5},currentHp:60,maxHp:60,feats:[feat],conditions:[],consumables:[item],weapons:[regFist],heldWeaponHands:{},heldItemHands:{dose:1},carriedItems:[{id:'dose',name:item.name,hands:1,drawAllowed:true,consumableId:item.id}],freeHands:1} as Combatant;
+ const g={...defensiveGeometry.strike!,turnOwnerId:owner.id,nowSeconds:120};
+ const applied=routeNativeHealingConsumable(initialCombatantSnapshot([owner]),'bestial:regurgitate',owner.id,item.id,g,{next:()=>{throw Error('Uncontested mutagen rolled');}});
+ if(applied.kind!=='native'||applied.result.status!=='completed')throw Error('Mutagen activation failed '+JSON.stringify(applied).slice(0,600));
+ const mutated=applied.result.snapshot.state[0];
+ const foe={...plainEnemy,id:'foe',x:3,y:0,currentHp:200,maxHp:200,saves:{fortitude:0,reflex:0,will:0},conditions:[]} as Combatant;
+ const fixture={...turnGeometry,strike:{...turnGeometry.strike!,turnOwnerId:owner.id,nowSeconds:120}};
+ // Three d6 then a d20 of 1 (critical failure: 2 + 0 vs DC 30).
+ const rolls=[0.99,0.99,0.99,0.0];let k=0;
+ const spat=dispatchCombatAction(initialCombatantSnapshot([mutated,foe]),regurgitateMutagenRequest('regurgitate',owner.id,'foe'),0,fixture,{next:()=>rolls[k++%rolls.length]});
+ assert.ok(spat.route.route==='resolver'&&spat.route.result.status==='completed',JSON.stringify(spat.route).slice(0,900));
+ const [me,target]=[spat.snapshot.state.find(c=>c.id===owner.id)!,spat.snapshot.state.find(c=>c.id==='foe')!];
+ assert.equal(activeReviewedMutagens(me.conditions).length,0,'the mutagen ends');
+ assert.equal(me.actionsRemaining,mutated.actionsRemaining-1);
+ const sick=target.conditions.find(c=>c.name==='Sickened');
+ assert.ok(target.currentHp<200,'acid damage dealt');
+ assert.ok(sick&&(sick.value===1||sick.value===2),'Sickened after a failed save '+JSON.stringify(target.conditions));
+ assert.equal(sick!.spellDC,30,'recovery DC is the class DC');
+ const far=dispatchCombatAction(initialCombatantSnapshot([mutated,{...foe,x:7}]),regurgitateMutagenRequest('regurgitate-far',owner.id,'foe'),0,fixture,{next:()=>0.5});
+ assert.equal(far.snapshot.revision,0,'beyond 30 feet: refused');
+ const plain=dispatchCombatAction(initialCombatantSnapshot([owner,foe]),regurgitateMutagenRequest('regurgitate-none',owner.id,'foe'),0,fixture,{next:()=>0.5});
+ assert.equal(plain.snapshot.revision,0,'no mutagen: refused');
+}
+console.log('Regurgitate Mutagen: class-DC basic Reflex acid, Sickened with class-DC recovery, ends the mutagen');
