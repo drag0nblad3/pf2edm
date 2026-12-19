@@ -15,7 +15,7 @@ export function TacticalInitiativeChoices({props,render}:{props:TacticalCombatBo
  const flags=new Set(props.worldFlags);
  const enemies=props.encounter.isAmbush?[]:props.encounter.enemies.map((e,idx)=>({e,idx})).filter(({e})=>encounterEnemySpawns(e,flags));
  const investigators=enemies.length?props.party.filter(pc=>sheetPursuesLeads(pc)):[];
- const freeActions=initiativeActionsFor(props.party);
+ const freeActions=initiativeActionsFor(props.party).filter(({pc,profile})=>!profile.target||enemies.some(({e})=>profile.target!(pc,e.traits??[])));
  const [chosen,setChosen]=useState<StartChoices|undefined>(()=>{
   if(props.afterYou)return {afterYou:props.afterYou,leads:props.investigationLeads,initiativeActions:props.initiativeActions};
   try{if(props.checkpointKey&&campaignStorage.getItem(props.checkpointKey)!==null)return {afterYou:[]};}catch{return {afterYou:[]};}
@@ -23,6 +23,9 @@ export function TacticalInitiativeChoices({props,render}:{props:TacticalCombatBo
  });
  const [picks,setPicks]=useState<ReadonlySet<string>>(()=>new Set());
  const [actionPicks,setActionPicks]=useState<ReadonlySet<string>>(()=>new Set());
+ // Targeted free actions (Favored Prey): one chosen enemy per character, or none.
+ const [actionTargets,setActionTargets]=useState<Readonly<Record<string,number>>>({});
+ const targetEntries=Object.entries(actionTargets).filter(([,idx])=>idx>=0).map(([key,idx])=>key+'@'+idx);
  const [leads,setLeads]=useState<Readonly<Record<string,number>>>(()=>Object.fromEntries(investigators.map(pc=>[pc.id,-1])));
  if(chosen!==undefined)return <>{render(chosen.afterYou,chosen.leads,chosen.initiativeActions)}</>;
  return <section className="rounded-xl border border-amber-500/40 bg-[#1A1F2B] p-4 space-y-3">
@@ -31,7 +34,13 @@ export function TacticalInitiativeChoices({props,render}:{props:TacticalCombatBo
    <input type="checkbox" checked={picks.has(pc.id)} onChange={e=>setPicks(prev=>{const next=new Set(prev);if(e.target.checked)next.add(pc.id);else next.delete(pc.id);return next;})}/>
    <span><span className="font-semibold text-white">{pc.name}: After You.</span> Don't roll initiative. Go last and gain panache.</span>
   </label>)}
-  {freeActions.map(({pc,profile})=>{const entry=initiativeActionEntry(profile.key,pc.id);return <label key={entry} className="flex items-start gap-2 text-sm text-slate-200">
+  {freeActions.map(({pc,profile})=>{const entry=initiativeActionEntry(profile.key,pc.id);if(profile.target)return <label key={entry} className="flex flex-col gap-1 text-sm text-slate-200">
+   <span><span className="font-semibold text-white">{pc.name}: {profile.label}.</span> {profile.summary(pc)}</span>
+   <select className="rounded bg-[#11141B] border border-white/15 px-2 py-1.5 text-xs" value={actionTargets[entry]??-1} onChange={e=>setActionTargets(prev=>({...prev,[entry]:Number(e.target.value)}))}>
+    <option value={-1}>Don't use</option>
+    {enemies.filter(({e})=>profile.target!(pc,e.traits??[])).map(({e,idx})=><option key={idx} value={idx}>{e.name}{enemies.filter(x=>x.e.name===e.name).length>1?' #'+(enemies.filter(x=>x.e.name===e.name).findIndex(x=>x.idx===idx)+1):''}</option>)}
+   </select>
+  </label>;return <label key={entry} className="flex items-start gap-2 text-sm text-slate-200">
    <input type="checkbox" checked={actionPicks.has(entry)} onChange={e=>setActionPicks(prev=>{const next=new Set(prev);if(e.target.checked)next.add(entry);else next.delete(entry);return next;})}/>
    <span><span className="font-semibold text-white">{pc.name}: {profile.label}.</span> {profile.summary(pc)}</span>
   </label>;})}
@@ -42,6 +51,6 @@ export function TacticalInitiativeChoices({props,render}:{props:TacticalCombatBo
     {enemies.map(({e,idx})=><option key={idx} value={idx}>{e.name}{enemies.filter(x=>x.e.name===e.name).length>1?' #'+(enemies.filter(x=>x.e.name===e.name).findIndex(x=>x.idx===idx)+1):''}</option>)}
    </select>
   </label>)}
-  <button type="button" className="w-full rounded bg-amber-500 px-3 py-2 text-black font-semibold" onClick={()=>setChosen({afterYou:[...picks],...(investigators.length?{leads}:{}),...(actionPicks.size?{initiativeActions:[...actionPicks].sort()}:{})})}>Start combat</button>
+  <button type="button" className="w-full rounded bg-amber-500 px-3 py-2 text-black font-semibold" onClick={()=>setChosen({afterYou:[...picks],...(investigators.length?{leads}:{}),...(actionPicks.size||targetEntries.length?{initiativeActions:[...actionPicks,...targetEntries].sort()}:{})})}>Start combat</button>
  </section>;
 }

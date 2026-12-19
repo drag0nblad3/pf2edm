@@ -52,8 +52,8 @@ registry.registerAction(definition);
 import {isOrdinaryHealingConsumable,isNativeDrinkConsumable,chirurgeonDiscoveryTempHp,mutagenistTempHp,mutagenistTempHpMarker,MUTAGENIST_TEMP_HP,healingDoseReadiness,publishedHealingActivationBound,itemFor,isVoidHealingOilSource,drinkPersistentRecovery} from './healingConsumableAdmission';
 export {isOrdinaryHealingConsumable,isNativeDrinkConsumable,chirurgeonDiscoveryTempHp,healingDoseReadiness,publishedHealingActivationBound} from './healingConsumableAdmission';
 
-export function routeNativeHealingConsumable(snapshot:RuleSnapshot<Combatant[]>,id:string,actorId:string,itemId:string,g:StrikeGeometry,random:RandomSource,decision?:ReactionDecision,recipientId=actorId,mutagenSkill?:string){
- const request:ActionRequest={id,actorId,actionId:source.id,targetIds:[recipientId],choices:{itemId,...(mutagenSkill!==undefined?{mutagenSkill}:{})}};
+export function routeNativeHealingConsumable(snapshot:RuleSnapshot<Combatant[]>,id:string,actorId:string,itemId:string,g:StrikeGeometry,random:RandomSource,decision?:ReactionDecision,recipientId=actorId,mutagenSkill?:string,counteractCondition?:string){
+ const request:ActionRequest={id,actorId,actionId:source.id,targetIds:[recipientId],choices:{itemId,...(mutagenSkill!==undefined?{mutagenSkill}:{}),...(counteractCondition!==undefined?{counteractCondition}:{})}};
  const geometry={encounter:g.encounter,tileMap:g.tileMap,strike:g};
  const issue=(state:readonly Combatant[],paid=false):string|undefined=>{
   const a=state.find(c=>c.id===actorId);
@@ -69,8 +69,9 @@ export function routeNativeHealingConsumable(snapshot:RuleSnapshot<Combatant[]>,
   if((timed?.retaliation||timed?.waterBreathing||timed?.flySpeed||timed?.stoneFist)&&!timedConsumableGrant(item,g.nowSeconds,recipientId))return 'Timed potion or elixir requires a trusted elapsed clock';
   const oil=isVoidHealingOilSource(item),remedy=externalRemedy(item);
   if(remedy){const reason=externalRemedyIssue(item,a,recipient,g.nowSeconds);if(reason)return reason;}
-  if(conditionCounteractDose(item)){const plan=planConditionCounteractDose(item,recipient);if(plan.issue)return plan.issue;}
-  const permittedDrink=(item.category==='potion'||item.category==='elixir')&&everflowingRevelry(recipient);
+  if(conditionCounteractDose(item,state)){const plan=planConditionCounteractDose(item,recipient,state,counteractCondition);if(plan.issue)return plan.issue;}
+  else if(counteractCondition!==undefined)return 'This item does not counteract a chosen condition';
+  const permittedDrink=(item.category==='potion'||item.category==='elixir')&&everflowingRevelry(recipient)||!!conditionCounteractDose(item,state)?.chosen;
   if(!oil&&!remedy&&!permittedDrink&&hasCondition(recipient,'Sickened'))return 'Recipient cannot willingly ingest a consumable';
   const choiceRule=item.equipmentSourceId&&Object.hasOwn(temporaryMutagenSkillRules,item.equipmentSourceId)?temporaryMutagenSkillRules[item.equipmentSourceId]:undefined;
   if(choiceRule){
@@ -110,7 +111,7 @@ export function routeNativeHealingConsumable(snapshot:RuleSnapshot<Combatant[]>,
   const timed=preventiveDoseEffect(item);
   const mutagen=reviewedMutagen(item.equipmentSourceId),remedy=externalRemedy(item);
   const remedyRoll=remedy?.kind==='recovery-save'?dice[cursor++]:undefined;
-  const counteractPlan=conditionCounteractDose(item)?planConditionCounteractDose(item,recipient):undefined;
+  const counteractPlan=conditionCounteractDose(item,state)?planConditionCounteractDose(item,recipient,state,counteractCondition):undefined;
   if(counteractPlan?.issue)throw Error(counteractPlan.issue);
   const counteractDice=counteractPlan?.groups?.map(()=>dice[cursor++])??[];
   if(remedy?.kind==='recovery-save'&&(!Number.isSafeInteger(remedyRoll)||remedyRoll!<1||remedyRoll!>20))throw Error('Invalid recovery save die');
@@ -156,7 +157,7 @@ export function routeNativeHealingConsumable(snapshot:RuleSnapshot<Combatant[]>,
   }):withMutagen;
   const temporary=chirurgeonDiscoveryTempHp(state,item);
   const withTemporary=temporary>0?withField.map(c=>c.id===recipientId&&!c.defeated?grantCombatTemporaryHp(c,temporary,id+':chirurgeon',temporary>c.tempHp,undefined,undefined,{kind:'turns',actorId:recipientId,boundary:'start',remaining:10}):c):withField;
-  const treated=remedy?withTemporary.map(c=>c.id===recipientId?settleExternalRemedy(item,actor,c,g.nowSeconds,remedyRoll):c):counteractPlan?withTemporary.map(c=>c.id===recipientId?settleConditionCounteractDose(item,c,counteractDice):c):withTemporary;
+  const treated=remedy?withTemporary.map(c=>c.id===recipientId?settleExternalRemedy(item,actor,c,g.nowSeconds,remedyRoll):c):counteractPlan?withTemporary.map(c=>c.id===recipientId?settleConditionCounteractDose(item,c,counteractDice,state,counteractCondition):c):withTemporary;
   const next=reconcileCombatMutation(state,treated.map(c=>c.id===recipientId&&timed?.waterBreathing?reconcileAquaticBreath(c,g.tileMap):c));
   assertRegenerationMutation(state,next,undefined,g.regeneration);
   return {next,amount,restored:healed.restored,counteract:replacement?.outcome,persistentRecovery};
@@ -173,7 +174,7 @@ export function routeNativeHealingConsumable(snapshot:RuleSnapshot<Combatant[]>,
   if(change.type==='consumable.heal'||change.type==='consumable.effect'){
    const item=itemFor(state.find(c=>c.id===actorId)!,itemId);
    if(!item||change.type!==(item.healFormula?'consumable.heal':'consumable.effect'))throw Error('Invalid drink effect type');
-   if(change.id!==id+':heal'||change.entityId!==actorId||change.source.id!==source.id||change.data.itemId!==itemId||change.data.recipientId!==recipientId||change.data.mutagenSkill!==mutagenSkill||!Array.isArray(change.data.dice))throw Error('Invalid healing consumable receipt');
+   if(change.id!==id+':heal'||change.entityId!==actorId||change.source.id!==source.id||change.data.itemId!==itemId||change.data.recipientId!==recipientId||change.data.mutagenSkill!==mutagenSkill||change.data.counteractCondition!==counteractCondition||!Array.isArray(change.data.dice))throw Error('Invalid healing consumable receipt');
    const result=settle(state,change.data.dice as readonly number[]);
    if(change.data.amount!==result.amount||change.data.restored!==result.restored)throw Error('Healing consumable outcome mismatch');
    return result.next;
@@ -213,11 +214,11 @@ export function routeNativeHealingConsumable(snapshot:RuleSnapshot<Combatant[]>,
    const roll=dieRollerFromRandom(rng),dice:number[]=[];
    if(item.healFormula)rollReviewedFormula(item.healFormula,sides=>{const n=roll(sides);dice.push(n);return n;});
    if(externalRemedy(item)?.kind==='recovery-save')dice.push(roll(20));
-   if(conditionCounteractDose(item)){const plan=planConditionCounteractDose(item,state.find(c=>c.id===recipientId)!);if(!plan.groups)throw Error(plan.issue);for(const _ of plan.groups)dice.push(roll(20));}
+   if(conditionCounteractDose(item,state)){const plan=planConditionCounteractDose(item,state.find(c=>c.id===recipientId)!,state,counteractCondition);if(!plan.groups)throw Error(plan.issue);for(const _ of plan.groups)dice.push(roll(20));}
    if(reviewedMutagen(item.equipmentSourceId)&&activeReviewedMutagens(state.find(c=>c.id===recipientId)!.conditions).length)dice.push(roll(20));
    if(drinkPersistentRecovery(state,item,state.find(c=>c.id===recipientId)!))dice.push(roll(20));
    const {amount,restored,counteract,persistentRecovery}=settle(state,dice);
-   const change:StateChange={id:id+':heal',type:item.healFormula?'consumable.heal':'consumable.effect',entityId:actorId,source,data:{itemId,recipientId,...(mutagenSkill!==undefined?{mutagenSkill}:{}),dice,amount,restored}};
+   const change:StateChange={id:id+':heal',type:item.healFormula?'consumable.heal':'consumable.effect',entityId:actorId,source,data:{itemId,recipientId,...(mutagenSkill!==undefined?{mutagenSkill}:{}),...(counteractCondition!==undefined?{counteractCondition}:{}),dice,amount,restored}};
    const event:RuleEvent={id:id+':healed',type:'effect.outcome',transactionId:id,actorId,actionId:source.id,targetIds:[recipientId],data:{kind:item.healFormula?'healing':'consumable-effect',amount,restored,itemName:item.name,recipientId,...(counteract?{counteract}: {}),...(persistentRecovery?{persistentRecovery,...(persistentRecovery.type==='poison'?{poisonRecovery:{natural:persistentRecovery.natural,dc:persistentRecovery.dc,success:persistentRecovery.success}}:{})}: {})}};
    return {changes:[change],events:[event],trace:[]};
   },

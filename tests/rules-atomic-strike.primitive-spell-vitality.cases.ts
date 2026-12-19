@@ -215,6 +215,28 @@ for(const name of ['Heal','Harm']){
  assert.equal(result.snapshot.state.find(c=>c.id===caster.id)!.spellcasters?.[0].slotsUsed[1],1);
 }
 
+// Directed Channel: area Heal as a 60-foot cone instead of the 30-foot emanation.
+{
+ const {DIRECTED_CHANNEL}=await import('../src/lib/rules/integration/primitiveSpellRecipients');
+ const spell=resolvePrimitiveSpell('Heal',1,'divine',4);
+ const feat={...classifyImportedFeat('Directed Channel','Class',4),publishedFeatSourceId:DIRECTED_CHANNEL};
+ const caster={...spellHero,x:0,y:0,level:4,heroPoints:0,actionsRemaining:3,feats:[feat],conditions:[],currentHp:5,maxHp:40,voidHealing:false,saves:{fortitude:0,reflex:0,will:0},traits:['humanoid'],resistances:[],weaknesses:[],immunities:[],spellcasters:[{...directCaster,tradition:'divine' as const,spells:[spell],slots:{1:1},slotsUsed:{}}]};
+ const far={...saveEnemy,id:'cone-ally',side:'pc' as const,x:7,y:0,currentHp:5,maxHp:40,voidHealing:false,conditions:[],traits:[],resistances:[],weaknesses:[],immunities:[]};
+ const near={...far,id:'south-ally',x:0,y:4};
+ const state=[caster,far,near],option=buildCastOptions(caster).find(o=>o.spell.name==='Heal')!;
+ const selection={actorId:caster.id,optionKey:option.key,rank:1,actionCost:3 as const};
+ const plain=compiledEmanationSpellRequest('plain-channel',selection,state,option.spell,spellGeometry)!;
+ assert.ok(!plain.targetIds.includes(far.id)&&plain.targetIds.includes(near.id),'30-ft emanation: '+plain.targetIds);
+ const request=compiledEmanationSpellRequest('directed-channel',selection,state,option.spell,spellGeometry,undefined,{x:1,y:0})!;
+ assert.ok(request.targetIds.includes(far.id)&&!request.targetIds.includes(near.id),'60-ft cone: '+request.targetIds);
+ assert.equal(compiledEmanationSpellRequest('no-feat',selection,[{...caster,feats:[]},far,near],option.spell,spellGeometry,undefined,{x:1,y:0}),undefined,'needs the feat');
+ const result=executeCompiledEffectSpell(initialCombatantSnapshot(state),request,0,spellGeometry,{next:()=>.5});
+ assert.equal(result.status,'completed',result.status==='rejected'?JSON.stringify(result.issues):result.status);
+ assert.ok(result.snapshot.state.find(c=>c.id===far.id)!.currentHp>5,'the far ally in the cone is healed');
+ assert.equal(result.snapshot.state.find(c=>c.id===near.id)!.currentHp,5);
+ console.log('Directed Channel: 60-ft cone Heal recipients, cast through the native spell program');
+}
+
 import {canReceiveVitalDamage,vitalityEffectMode,isLiving,receivesVoidHealing} from '../src/lib/spellEffects';
 import {resolveCombatDamageMitigation} from '../src/lib/rules/integration/combatDamageMitigation';
 import {raiseCursebound,refocusCursebound} from '../src/lib/oracleClass';

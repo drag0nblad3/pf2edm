@@ -50,7 +50,8 @@ export function routeNativeDamageRequest(snapshot:RuleSnapshot<Combatant[]>,requ
    itemId=typeof choices?.itemId==='string'?choices.itemId:undefined;
    if(!itemId||targetIds.length!==1||typeof targetId!=='string')throw Error('Invalid healing consumable request');
    if(choices?.mutagenSkill!==undefined&&typeof choices.mutagenSkill!=='string')throw Error('Invalid mutagen skill choice');
-   route=routeNativeHealingConsumable(snapshot,id,actorId,itemId,g,random,decision,targetId,choices?.mutagenSkill as string|undefined);
+   if(choices?.counteractCondition!==undefined&&typeof choices.counteractCondition!=='string')throw Error('Invalid counteract condition choice');
+   route=routeNativeHealingConsumable(snapshot,id,actorId,itemId,g,random,decision,targetId,choices?.mutagenSkill as string|undefined,choices?.counteractCondition as string|undefined);
  }else if(actionId===USE_AUTHORED_DAMAGE_ITEM){
    itemId=typeof choices?.itemId==='string'?choices.itemId:undefined;
    if(!itemId)throw Error('Invalid pending damage item');

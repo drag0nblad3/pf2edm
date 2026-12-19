@@ -20,7 +20,7 @@ import tacticsData from '../data/compendium/tactics.json';
 import type { ImportedFeat, SpellEntry, SpellRankProfile } from '../types/pf2e';
 import {equalJson} from './rules/core/predicates';
 import {resolveSpellRankProfile} from './rules/integration/spellRankProfiles';
-import {isDniCompendiumFeat,isDniCompendiumSpell,isDniFamiliarAbility} from './compendium/contentDni';
+import {isDniCompendiumFeat,isDniCompendiumSpell,isDniCompendiumStaff,isDniFamiliarAbility} from './compendium/contentDni';
 
 export interface CompendiumFeat {
   sourceId?:string; // explicit or unique exact pinned display projection
@@ -164,8 +164,10 @@ export interface CompendiumStaff {
   rm: number;
 }
 
-export function listStaves(): CompendiumStaff[] {
-  return Object.values(stavesData as unknown as Record<string, CompendiumStaff>).sort((a, b) => a.l - b.l || a.n.localeCompare(b.n));
+export function listStaves(opts: { includeDni?: boolean } = {}): CompendiumStaff[] {
+  return Object.values(stavesData as unknown as Record<string, CompendiumStaff>)
+    .filter((s) => opts.includeDni || !isDniCompendiumStaff(s))
+    .sort((a, b) => a.l - b.l || a.n.localeCompare(b.n));
 }
 
 export function lookupStaff(name: string): CompendiumStaff | undefined {

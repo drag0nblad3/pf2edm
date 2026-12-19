@@ -64,12 +64,14 @@ const feat = (name: string, id: string, level: number, category: ImportedFeat['c
   category,
   level,
   publishedFeatSourceId: id,
+  summary: "",
+  ruleStatus: "custom",
 });
 
 const tileMap = new Map<string, GridTile>();
 for (let x = 0; x < 10; x++) {
   for (let y = 0; y < 10; y++) {
-    tileMap.set(`${x},${y}`, { x, y, type: 'floor', elevationFt: 0 });
+    tileMap.set(`${x},${y}`, { x, y, terrain: 'open', elevationFt: 0 });
   }
 }
 const encounter: CombatEncounterData = {
@@ -302,6 +304,8 @@ const fist: WeaponAttack = {
   damageBonus: 4,
   isRanged: false,
   reachFt: 5,
+  reload: 0,
+  propertyRunes: [],
   traits: ['Unarmed', 'Agile', 'Finesse', 'Nonlethal'],
 };
 const magus = makeActor({
@@ -391,6 +395,8 @@ const ttStaff: WeaponAttack = {
   damageBonus: 4,
   isRanged: false,
   reachFt: 5,
+  reload: 0,
+  propertyRunes: [],
   traits: ['Two-Hand d8'],
 };
 // Confirm non-staff / missing equipmentSourceId is untouched (fail-closed)
