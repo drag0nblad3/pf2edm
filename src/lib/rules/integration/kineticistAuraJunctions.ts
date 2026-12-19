@@ -4,7 +4,7 @@ import {creatureDistanceFt} from '../combat/gridGeometry';
 import {checkCreatureLine} from '../combat/visibility';
 import {ownsFirstThresholdJunction,junctionSuppressed} from './kineticistJunctions';
 import {grantCombatTemporaryHp} from './combatTemporaryHp';
-import {refreshScopedEffect,isValidScopedEffect} from '../effects/sourceScopedEffects';
+import {refreshScopedEffect,isValidScopedEffect,exclusiveScopedEffect,replaceExclusiveScopedEffect} from '../effects/sourceScopedEffects';
 import type {DamageSourceContext} from '../imports/monsterDamageDefenses';
 import {occupiedSquareKeys,getTileElevationFt} from '../combat/gridGeometry';
 import type {NumericModifier} from '../resolution/modifiers';
@@ -44,11 +44,54 @@ export function metalAuraACModifiers(actor:Combatant,state:readonly Combatant[],
 export function metalAuraAttackModifiers(actor:Combatant,weapon:WeaponAttack,state:readonly Combatant[],tiles:Map<string,GridTile>):NumericModifier[]{
  return metalAuraWeapon(weapon)?metalAuraPenalty(actor,state,tiles):[];
 }
+export const THERMAL_NIMBUS_SOURCE='feats:XJCsa3UbQtsKcqve';
+export const SAFE_ELEMENTS_SOURCE='feats:ZBPRABDXeLVwxFC7';
+function auraGeometryContains(owner:Combatant,target:Combatant,tiles:Map<string,GridTile>){
+ return !owner.defeated&&owner.currentHp>0&&owner.kineticAuraActive&&!owner.conditions.some(c=>c.name==='Unconscious')&&!target.defeated&&!target.mergedFamiliar&&
+ (owner.id===target.id||creatureDistanceFt(owner,target)<=10&&!checkCreatureLine(owner,target,tiles).blocked);
+}
+export function activeThermalNimbusMode(owner:Combatant):'fire'|'cold'|undefined{
+ if(owner.defeated||owner.currentHp<=0||!owner.kineticAuraActive||owner.conditions.some(c=>c.name==='Unconscious'))return;
+ const mark=exclusiveScopedEffect(owner.sourceScopedEffects??[],owner.id,THERMAL_NIMBUS_SOURCE);
+ return mark?.option==='fire'||mark?.option==='cold'?mark.option:undefined;
+}
+export function enterThermalNimbus(state:readonly Combatant[],ownerId:string,mode:'fire'|'cold'):Combatant[]{
+ return state.map(c=>c.id!==ownerId?c:{...c,sourceScopedEffects:replaceExclusiveScopedEffect(c.sourceScopedEffects??[],c.id,THERMAL_NIMBUS_SOURCE,{targetId:c.id,option:mode,duration:{kind:'until-removed'}})});
+}
+/** Thermal Nimbus turn-start damage (floor(level/2) chosen fire/cold) for creatures in the aura.
+ * Allies are skipped when the kineticist owns Safe Elements (feats:ZBPRABDXeLVwxFC7). */
+export function thermalNimbusTurnStartDamage(state:readonly Combatant[],startIds:readonly string[],tiles:Map<string,GridTile>):Array<{targetId:string;sourceId:string;amount:number;damageType:'fire'|'cold'}>{
+ const starts=new Set(startIds);
+ const hits:Array<{targetId:string;sourceId:string;amount:number;damageType:'fire'|'cold'}>=[];
+ for(const target of state){
+  if(!starts.has(target.id)||target.defeated||target.currentHp<=0||target.mergedFamiliar)continue;
+  for(const owner of state){
+   if(owner.id===target.id)continue;
+   const mode=activeThermalNimbusMode(owner);
+   if(!mode||!auraGeometryContains(owner,target,tiles))continue;
+   const safe=owner.side===target.side&&(owner.feats??[]).some(f=>f.publishedFeatSourceId===SAFE_ELEMENTS_SOURCE||(!f.publishedFeatSourceId&&f.name.trim().toLowerCase()==='safe elements'));
+   if(safe)continue;
+   const amount=Math.floor(owner.level/2);
+   if(amount>0)hits.push({targetId:target.id,sourceId:owner.id,amount,damageType:mode});
+  }
+ }
+ return hits;
+}
 export function kineticAuraDamageDefenses(state:readonly Combatant[],target:Combatant,source:Combatant|undefined,context:DamageSourceContext|undefined,tiles:Map<string,GridTile>,direct:boolean){
  const traits=new Set(context?.directEffectTraits?.map(t=>t.trim().toLowerCase())??[]);
  const fire=direct&&source&&source.side!==target.side&&traits.has('fire')&&traits.has('impulse')&&kineticAuraContains(source,target,tiles,'fire')?Math.max(1,Math.floor(source.level/2)):0;
  const water=Math.max(0,...state.filter(owner=>kineticAuraContains(owner,target,tiles,'water')).map(owner=>Math.floor(owner.level/2)));
- return {weaknesses:fire?[{type:'fire',value:fire}]:[],resistances:water?[{type:'fire',value:water}]:[]};
+ let nimbusFire=0,nimbusCold=0;
+ for(const owner of state){
+  if(owner.side!==target.side||!auraGeometryContains(owner,target,tiles))continue;
+  const mode=activeThermalNimbusMode(owner);
+  if(mode==='fire')nimbusFire=Math.max(nimbusFire,owner.level);
+  if(mode==='cold')nimbusCold=Math.max(nimbusCold,owner.level);
+ }
+ // Thermal Nimbus resistance explicitly stacks with elemental resistance from a gate junction.
+ const totalFire=water+nimbusFire;
+ const resistances:Array<{type:string;value:number}>=[...(totalFire?[{type:'fire',value:totalFire}]:[]),...(nimbusCold?[{type:'cold',value:nimbusCold}]:[])];
+ return {weaknesses:fire?[{type:'fire',value:fire}]:[],resistances};
 }
 /** Direction-sensitive terrain; evaluate the new footprint squares rather
  * than painting an unconditional difficult-terrain circle. */
