@@ -3974,7 +3974,7 @@
     },
     "testCandidate": "tests/rules-atomic-strike.test.ts",
     "integrationEvidence": [
-      "src/lib/rules/integration/pairedActivities.ts: Twin Distraction after a damaging Twin Feint"
+      "src/lib/rules/integration/pairedActivities.ts: Stunning Blows and Twin Distraction as the shared class-DC native-save and native-condition leaves, gated by the activity outcome; dormant via EffectHandler.possibleOutcomes"
     ]
   },
   {

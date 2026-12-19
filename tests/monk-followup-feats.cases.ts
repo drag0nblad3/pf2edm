@@ -9,7 +9,6 @@ import {tigerPushDestination} from '../src/lib/rules/integration/tigerSlashPush'
 import {monkStanceAttack,stanceEntryProblem} from '../src/lib/earlyClassFeatures';
 import {classStanceRequest} from '../src/lib/rules/integration/classStanceActions';
 import {resolveTargetedCombatSkillCheck} from '../src/lib/rules/combat/statistics';
-import {stunningBlowsSave,stunningBlowsRider} from '../src/lib/rules/integration/stunningBlows';
 import {pairedActivityRequest} from '../src/lib/rules/integration/basicCombatActions';
 import type {ActionInstance,RuleEvent} from '../src/lib/rules/core/contracts';
 import {WOLF_DRAG,TIGER_SLASH,ONE_INCH_PUNCH,ONE_INCH_PUNCH_THREE,monkStrikeRequest,monkStrikeAvailable,monkStrikeExtraDice,monkStrikeDamageWeapon} from '../src/lib/rules/integration/monkStrikeActions';
@@ -108,15 +107,21 @@ export function runMonkFollowupCases(f:{base:Combatant;target:Combatant;weapon:W
  // Stunning Blows is a single optional save after both Strikes are attempted.
  const stunning={...punch,feats:[feat('Stunning Blows',2),feat('Flurry of Blows',1)]};
  const stunTarget={...durable,level:6,saves:{fortitude:8,reflex:8,will:8}};
- assert.equal(stunningBlowsSave(stunning,stunTarget,1).value,3);
- assert.equal(stunningBlowsSave(stunning,{...stunTarget,level:7},1).value,1,'higher level target benefits from incapacitation');
- assert.equal(stunningBlowsSave(stunning,stunTarget,20).value,0);
- const parent:ActionInstance={id:'stun-test',rootId:'stun-test',actorId:stunning.id,actionId:'activity:flurry-of-blows',mode:'ordinary'};
- const damage:RuleEvent={id:parent.id+':damage.after',type:'damage.after',transactionId:parent.rootId,actorId:stunning.id,actionId:'basic:strike',targetIds:[stunTarget.id],instance:parent,data:{amount:5}};
- assert.equal(stunningBlowsRider([stunning,stunTarget],parent,stunTarget.id,[damage],{next:()=>0}).changes.length,1);
- assert.equal(stunningBlowsRider([stunning,stunTarget],parent,stunTarget.id,[{...damage,data:{amount:0}}],{next:()=>0}).changes.length,0);
- assert.equal(stunningBlowsRider([stunning,stunTarget],parent,stunTarget.id,[{...damage,targetIds:['other']}],{next:()=>0}).changes.length,0);
- assert.equal(stunningBlowsRider([stunning,{...stunTarget,immunities:['Stunned']}],parent,stunTarget.id,[damage],{next:()=>0}).changes.length,0);
+ // The rider is the activity's shared class-DC save and condition leaves.
+ const stunFlurry=(id:string,target:Combatant)=>dispatchCombatAction(initialCombatantSnapshot([stunning,target]),pairedActivityRequest(id,'flurry-of-blows',stunning.id,target.id,[fist.id,fist.id],true),0,g,{next:()=>0.5});
+ const stunnedValue=(r:ReturnType<typeof stunFlurry>)=>{assert.ok(r.route.route==='resolver'&&r.route.result.status==='completed',JSON.stringify(r.route));return r.snapshot.state[1].conditions.find(k=>k.name==='Stunned')?.value;};
+ const stunSaves=(r:ReturnType<typeof stunFlurry>)=>r.route.route==='resolver'&&r.route.result.status==='completed'?r.route.result.receipt.events.filter(e=>e.type==='effect.outcome'&&e.data.effectId==='activity:flurry-of-blows:rider-save'&&e.data.status==='completed').length:-1;
+ const critFail=stunFlurry('stun-crit',{...stunTarget,saves:{...stunTarget.saves,fortitude:-30}});
+ assert.equal(stunSaves(critFail),1,'one class-DC save');
+ assert.equal(stunnedValue(critFail),3,'critical failure: stunned 3');
+ assert.equal(stunnedValue(stunFlurry('stun-incap',{...stunTarget,level:2*(stunning.level??1)+1})),undefined,'higher level target benefits from incapacitation');
+ assert.equal(stunnedValue(stunFlurry('stun-pass',{...stunTarget,saves:{...stunTarget.saves,fortitude:60}})),undefined);
+ const whiff=stunFlurry('stun-miss',{...stunTarget,ac:99});
+ assert.equal(stunnedValue(whiff),undefined,'no damage: no save');assert.equal(stunSaves(whiff),0);
+ assert.equal(stunnedValue(stunFlurry('stun-immune',{...stunTarget,immunities:['Stunned']})),undefined);
+ // Without a class DC the rider leaves are dormant: the Flurry itself still runs.
+ const noDc=dispatchCombatAction(initialCombatantSnapshot([{...stunning,classDC:undefined},stunTarget]),pairedActivityRequest('stun-no-dc','flurry-of-blows',stunning.id,stunTarget.id,[fist.id,fist.id]),0,g,{next:()=>0.5});
+ assert.equal(stunnedValue(noDc),undefined);assert.equal(stunSaves(noDc),0);
  const flurry=pairedActivityRequest('stunning-flurry','flurry-of-blows',stunning.id,stunTarget.id,[fist.id,fist.id],true);
  const flurryResult=dispatchCombatAction(initialCombatantSnapshot([stunning,stunTarget]),flurry,0,g,{next:()=>0.5});
  assert.ok(flurryResult.route.route==='resolver'&&flurryResult.route.result.status==='completed');

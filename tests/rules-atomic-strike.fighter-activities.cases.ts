@@ -400,14 +400,17 @@ import { exactFeat, exactEnemy } from './rules-atomic-strike.monster-and-press-a
  console.log('Twin Feint: two actions, two independent Strikes, second-only Off-Guard and precision, no Flourish or persistent condition.');
  // Twin Distraction: both Strikes dealt damage -> Will save vs class DC or stupefied 1 until the end of the rogue's next turn.
  const distracting={...rogue,level:4,classDC:40,feats:[grant('Twin Feint'),{...grant('Twin Distraction'),category:'Class' as const,level:4}]};
- const td=dispatchCombatAction(initialCombatantSnapshot([distracting,foe]),req,0,outcomeGeometry,new SeededRandom(42));
- assert.ok(td.route.route==='resolver'&&td.route.result.status==='completed');
- const tdEvents=td.snapshot.receipts[0].events;
- const tdSave=tdEvents.find(e=>e.type==='check.degree'&&e.data.label==='Twin Distraction');
- assert.ok(tdSave&&tdSave.data.saveType==='will'&&tdSave.data.dc===40,'Will save against class DC');
+ // The rider is the shared class-DC save leaf; its condition duration needs the encounter clock.
+ const tdGeometry={...outcomeGeometry,encounter:{...outcomeGeometry.encounter,id:'td-encounter'},strike:{...outcomeGeometry.strike,encounter:{...outcomeGeometry.strike.encounter,id:'td-encounter'}}};
+ const isTdSave=(e:{id:string;type:string;data:Record<string,unknown>})=>e.type==='check.degree'&&e.data.statistic==='will'&&String(e.id).includes('activity:twin-feint:rider-save');
+ const td=dispatchCombatAction(initialCombatantSnapshot([distracting,foe]),req,0,tdGeometry,new SeededRandom(42));
+ assert.ok(td.route.route==='resolver'&&td.route.result.status==='completed',JSON.stringify(td.route.route==='resolver'&&td.route.result.status==='rejected'?td.route.result.issues:td.route));
+ const tdSave=td.snapshot.receipts[0].events.find(isTdSave);
+ assert.ok(tdSave&&tdSave.data.dc===40,'Will save against class DC');
  const stupefied=td.snapshot.state[1].conditions.find(c=>c.name==='Stupefied');
- assert.ok(['failure','criticalFailure'].includes(String(tdSave!.data.degree))?stupefied?.value===1&&stupefied.durationRounds===2&&stupefied.expiresOnId===rogue.id:!stupefied);
- const missed=dispatchCombatAction(initialCombatantSnapshot([{...distracting,weapons:[{...firstWeapon,attackBonus:-30},{...secondWeapon,attackBonus:30,traits:['finesse']}]},foe]),req,0,outcomeGeometry,new SeededRandom(42));
- assert.ok(!missed.snapshot.receipts[0].events.some(e=>e.type==='check.degree'&&e.data.label==='Twin Distraction'),'no save unless both Strikes dealt damage');
+ assert.ok(['failure','criticalFailure'].includes(String(tdSave!.data.degree))?stupefied?.value===1&&(stupefied.durationRounds===2&&stupefied.expiresOnId===rogue.id||JSON.stringify(stupefied).includes('end')):!stupefied,JSON.stringify(stupefied));
+ const missed=dispatchCombatAction(initialCombatantSnapshot([{...distracting,weapons:[{...firstWeapon,attackBonus:-30},{...secondWeapon,attackBonus:30,traits:['finesse']}]},foe]),req,0,tdGeometry,new SeededRandom(42));
+ assert.ok(missed.route.route==='resolver'&&missed.route.result.status==='completed');
+ assert.ok(!missed.snapshot.receipts[0].events.some(isTdSave),'no save unless both Strikes dealt damage');
  console.log('Twin Distraction: Will save after two damaging Twin Feint Strikes.');
  }

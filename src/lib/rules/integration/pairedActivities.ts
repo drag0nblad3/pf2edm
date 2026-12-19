@@ -1,8 +1,8 @@
-import {pairedSaveRider,pairedSaveRiderFor,strikeDealtDamage} from './pairedSaveRiders';
+import {PAIRED_RIDER_OUTCOMES,pairedSaveRiderEffects,pairedSaveRiderOutcome,pairedSaveRiderPossible,dealtDamageTo} from './pairedSaveRiders';
 import {creatureDistanceFt} from '../combat/gridGeometry';
 import {openActionDecision,resolveActionDecision,type ActionDecision} from '../core/actionDecision';
 import {stumblingFeintAvailable,settleMonkPrelude} from './monkSkillPrelude';
-import {stunningBlowsAvailable,stunningBlowsRider} from './stunningBlows';
+import {stunningBlowsAvailable} from './stunningBlows';
 import {brawlingFocusCritical} from '../combat/monkFeatRules';
 import {TRICKSTERBANE_COUNTERACT,tricksterbanePlan,tricksterbaneOutcome} from './tricksterbaneCounteract';
 import {checkedDie,dieRollerFromRandom} from '../resolution/checks';
@@ -18,7 +18,7 @@ import {reviewedBosunPike,bosunPikeShift,reviewedBosunFist,FORCED_STEP_EFFECT} f
 import {scopedModifierValue} from '../imports/scopedModifiers';
 import type {Combatant} from '../../../types/pf2e';
 import type {ActionDefinition,ActionInstance,EventResolution,Json,RandomSource,ReactionDecision,RuleEvent,RuleIssue,RuleTrace,StateChange} from '../core/contracts';
-import type {EffectHandler,EffectInvocation} from '../core/effectRegistry';
+import type {EffectHandler,EffectInvocation,RegisteredEffectResolution} from '../core/effectRegistry';
 import {applyChanges} from '../core/transactions';
 import {buildBaselineActivityPlan} from '../resolution/activityPlans.mjs';
 import {createActivity,startActivityStep,finishActivityStep,interruptActivity} from '../resolution/activities.mjs';
@@ -41,7 +41,7 @@ export function pairedActivityDefinition(id:PairedActivityId):ActionDefinition{
  const actionId=pairedActionId(id),source=id==='spinning-staff'?spinningStaffSource:id==='inner-upheaval'?innerUpheavalSource:{id:actionId,kind:id==='pike-and-strike'||id==='published-strike-series'?'creature' as const:'feat' as const,name:title(id)};
  return {id:actionId,source,automation:'automated',traits:{action:id==='spinning-staff'?[{id:'concentrate'},{id:'focus'},{id:'magus'}]:id==='inner-upheaval'?[{id:'concentrate'},{id:'focus'},{id:'monk'}]:pairedActivityFlourish(id)?[{id:'flourish'}]:[]},
    costs:[{id:actionId+':cost',resource:'actions',amount:pairedActivityCost(id)}],target:{min:id==='spinning-staff'||id==='double-shot'||id==='quick-reversal'||id==='swipe'?2:1,max:id==='spinning-staff'||id==='rebounding-toss'||id==='double-shot'||id==='quick-reversal'||id==='swipe'?2:id==='published-strike-series'?4:1,kind:'creature'},
-   effects:[{id:actionId+':resolve',type:'activity.paired-strikes',data:{activity:id}}]};
+   effects:[{id:actionId+':resolve',type:'activity.paired-strikes',data:{activity:id}},...pairedSaveRiderEffects(id,actionId,actionId+':resolve')]};
 }
 const find=(state:readonly Combatant[],id:string)=>state.find(c=>c.id===id);
 const json=(value:unknown)=>JSON.parse(JSON.stringify(value)) as Json;
@@ -155,7 +155,7 @@ export function createPairedActivityHandler(geometry:StrikeGeometry):EffectHandl
    }
    return (s.id==='rebounding-toss'?reboundingIssues(state,s,geometry):s.id==='double-shot'||s.id==='quick-reversal'||s.id==='swipe'?twoTargetIssues(state,s.id,s,geometry):s.id==='spinning-staff'?spinningIssues(state,s,geometry):s.id==='published-strike-series'?publishedStrikeSeriesIssues(state,s.actorId,s.targetIds,s.weapons,geometry,s.stepTargets):pairedActivityIssues(state,s.id,s.actorId,s.targetId,s.weapons,geometry)).map(message=>({code:'unsupported-activity',ruleId:invocation.action.definition.id,source:invocation.action.definition.source,message}));
  };
- function run(state:readonly Combatant[],invocation:EffectInvocation,saved:Saved,random:RandomSource,response?:ReactionDecision):EventResolution{
+ function run(state:readonly Combatant[],invocation:EffectInvocation,saved:Saved,random:RandomSource,response?:ReactionDecision):RegisteredEffectResolution{
    const parent=invocation.action.context.instance!;
    const issue=nativeRegenerationIssue(state,geometry.encounter.id,geometry.regeneration);
    if(issue||saved.regenerationKey!==regenerationKey)throw Error(issue??'Paired activity regeneration authority changed');
@@ -173,10 +173,14 @@ export function createPairedActivityHandler(geometry:StrikeGeometry):EffectHandl
    };
    const delta=(id:string,type:string,data:StateChange['data'])=>append({changes:[{id,type,entityId:saved.actorId,source:invocation.action.definition.source,data}],events:[],trace:[]});
    const map=(n:number)=>{if(n)delta(parent.id+':activity-map:'+saved.activity.revision,'strike.debit',{cost:0,map:n,kind:'ordinary'});};
+   // A completed activity reports whether its save rider (if any) triggers;
+   // the rider itself is the definition's shared class-DC save and condition leaves.
+   const finish=(disrupted:boolean):RegisteredEffectResolution=>disrupted?{status:'disrupted',changes,events,trace}:
+     {status:'continue',changes,events,trace,outcome:saved.activity.status==='completed'?pairedSaveRiderOutcome(saved.id,find(working,saved.actorId),find(working,saved.targetId),!!saved.stunningBlows,saved.damagedStrikes??0):'no-rider'};
    const settleChild=(r:StrikeWindowResult,childId:string):EventResolution|undefined=>{
      append(r);
      if(saved.id==='swipe'&&saved.activity.index===0){const attack=(r.events??[]).filter(e=>e.type==='check.after'&&e.data.kind==='attack'&&e.instance?.id===childId).at(-1);if(attack)saved.sharedNatural=Number(attack.data.natural);}
-     if(pairedSaveRiderFor(saved.id,find(working,saved.actorId))&&strikeDealtDamage(r.events??[],childId,saved.targetId))saved.damagedStrikes=(saved.damagedStrikes??0)+1;
+     if(dealtDamageTo(r.events??[],childId,saved.targetId))saved.damagedStrikes=(saved.damagedStrikes??0)+1;
      if(saved.id==='pike-and-strike'||saved.id==='rebounding-toss'&&saved.activity.index===0){
        const check=r.changes?.find(c=>c.type==='strike.check'&&c.entityId===saved.actorId&&c.data.targetId===saved.targetId&&c.data.weaponId===saved.weapons[0]);
        if(check)saved.pikeHit=check.data.hit===true;
@@ -202,15 +206,13 @@ export function createPairedActivityHandler(geometry:StrikeGeometry):EffectHandl
      delta(parent.id+':tricksterbane',TRICKSTERBANE_COUNTERACT,{targetId:saved.targetId,weaponIds:saved.weapons,natural});
      events.push({id:parent.id+':tricksterbane:check',type:'check.after',transactionId:parent.rootId,actorId:saved.actorId,actionId:parent.actionId,targetIds:[saved.targetId],instance:parent,data:{kind:'counteract',sourceId:'feats:VT94b8incDrn91ga',weaponId:plan.weaponId,modifier:plan.modifier,sourceRank:plan.rank,...outcome}});
    };
-   const finishCombined=(r:StrikeWindowResult):EventResolution=>{
+   const finishCombined=(r:StrikeWindowResult):RegisteredEffectResolution=>{
      append(r);
      if(r.status==='pending'){saved.combined=r.continuation;return {...r,changes,events,trace,continuation:json(saved)};}
      delete saved.combined;
      if(r.status!=='disrupted')settleOath();
-     if(saved.stunningBlows&&saved.id==='flurry-of-blows'&&saved.activity.status==='completed'&&saved.activity.index===2&&r.status!=='disrupted'){
-       append(stunningBlowsRider(working,parent,saved.targetId,r.events??[],random));
-     }
-     return {status:r.status==='disrupted'||saved.activity.status==='disrupted'?'disrupted':'continue',changes,events,trace};
+     if(r.status!=='disrupted'&&dealtDamageTo(r.events??[],parent.id,saved.targetId))saved.damagedStrikes=(saved.damagedStrikes??0)+1;
+     return finish(r.status==='disrupted'||saved.activity.status==='disrupted');
    };
    // Rebounding Toss: after a hit the player picks the second enemy.
    const reboundDecision=(event:RuleEvent):ActionDecision=>{
@@ -296,10 +298,13 @@ export function createPairedActivityHandler(geometry:StrikeGeometry):EffectHandl
      return finishCombined(windows.combinedDamage(working,invocation.action,parent,plan,random));
    }
    settleOath();
-   if(saved.activity.status==='completed')append({...pairedSaveRider(working,parent,saved.id,saved.targetId,saved.damagedStrikes??0,random),trace:[]});
-   return {status:saved.activity.status==='disrupted'?'disrupted':'continue',changes,events,trace};
+   return finish(saved.activity.status==='disrupted');
  }
- return {type:'activity.paired-strikes',validate,
+ return {type:'activity.paired-strikes',outcomes:[...PAIRED_RIDER_OUTCOMES],validate,
+   possibleOutcomes(state,invocation){
+     const s=selections(invocation);
+     return pairedSaveRiderPossible(s.id,find(state,s.actorId),find(state,s.targetId),!!s.stunningBlows)?[...PAIRED_RIDER_OUTCOMES]:['no-rider'];
+   },
    begin(state,invocation,random){
      const s=selections(invocation),parent=invocation.action.context.instance!;
      // Parent has paid. No second validation of the ordinary resource cost.

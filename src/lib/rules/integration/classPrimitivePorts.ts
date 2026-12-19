@@ -14,6 +14,7 @@ import {empoweredBodyIkon,ownsBodyTranscendence} from '../imports/scopedClassRul
 import {creatureDistanceFt} from '../combat/gridGeometry';
 import {checkCreatureLine,getTargetVisibilityState} from '../combat/visibility';
 import {explicitEffectTraitImmunities} from './creatureImmunity';
+import {isPairedSaveRiderSource,pairedSaveRiderAuthority,pairedSaveRiderEligible} from './pairedSaveRiders';
 import {REGURGITATE_MUTAGEN,regurgitateMutagenIssue,regurgitateMutagenFormula} from './revivifyingMutagen';
 
 /** Source owners provide the legal target facts; native leaves settle the
@@ -39,10 +40,11 @@ export function classPrimitivePorts(lookup:(id:string)=>ActionDefinition|undefin
    const owner=explodeOwner(state,origin,g);if(!owner)return;
    return {ordinaryRollAuthorized:true,dc:owner.classDC!,...(owner.id!==origin.id?{classDcOwnerId:owner.id}:{}),extra:explodeCover(origin,target,g),adjustments:{effectClock:combatEffectClock(state,g)}};
   }
+  if(isPairedSaveRiderSource(source))return pairedSaveRiderAuthority(state,origin,target,source,statistic,g);
   if(source.id===REGURGITATE_MUTAGEN)return statistic==='reflex'&&g&&regurgitateOk(state,origin.id,target.id)?{ordinaryRollAuthorized:true,dc:origin.classDC!,adjustments:{effectClock:combatEffectClock(state,g)}}:undefined;
   return statistic==='will'&&g&&eligible(state,origin.id,target.id,source)?{ordinaryRollAuthorized:true,dc:origin.classDC!,adjustments:{effectClock:combatEffectClock(state,g)}}:undefined;
  },g);
- const condition=nativePrimitiveCondition(lookup,(state,origin,target,source)=>source.id===REGURGITATE_MUTAGEN?regurgitateOk(state,origin,target):source.id===BLOOD_NOURISHMENT?bloodNourishmentEligible(state,origin,target,g):eligible(state,origin,target,source),(_state,originId)=>g&&g.turnOwnerId===originId&&g.encounter.id?
+ const condition=nativePrimitiveCondition(lookup,(state,origin,target,source)=>isPairedSaveRiderSource(source)?pairedSaveRiderEligible(state,origin,target,source,g):source.id===REGURGITATE_MUTAGEN?regurgitateOk(state,origin,target):source.id===BLOOD_NOURISHMENT?bloodNourishmentEligible(state,origin,target,g):eligible(state,origin,target,source),(_state,originId)=>g&&g.turnOwnerId===originId&&g.encounter.id?
   {kind:'combat',encounterId:g.encounter.id,turnOwnerId:originId,phase:'during-turn',turnCapOnly:true}:undefined);
  const sharedRoll=nativePrimitiveSharedRoll(lookup,(state,originId,source,formula)=>{const a=state.find(c=>c.id===originId);const owner=a&&explodeOwner(state,a,g);if(source.id===REGURGITATE_MUTAGEN&&formula==='1d6'&&a)return regurgitateMutagenFormula(a);return source.id===EXPLODE&&formula==='2d6'&&owner?Math.max(2,owner.level)+'d6':undefined;});
  const damage=nativePrimitiveDamage(lookup,(state,origin,target,source)=>source.id===REGURGITATE_MUTAGEN&&g&&regurgitateOk(state,origin.id,target.id)?{ordinarySettlementAuthorized:true,turnOwnerId:g.turnOwnerId,nowSeconds:g.nowSeconds}:source.id===EXPLODE&&g&&explodeRecipient(state,origin,target,g)?{ordinarySettlementAuthorized:true,turnOwnerId:g.turnOwnerId,nowSeconds:g.nowSeconds,independentConstructLinks:true}:undefined);
