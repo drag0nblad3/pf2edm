@@ -1,6 +1,6 @@
 # Player automation coverage
 
-Generated from input revision [`e621ebf87f`](https://github.com/drag0nblad3/pf2edm/commit/e621ebf87f989498a1b7ad7f7868e9b1e3cdd2d4). Do not edit this report; update the evidence ledger or runtime code.
+Generated from input revision [`103444720c`](https://github.com/drag0nblad3/pf2edm/commit/103444720c168ab65bd2d0f377e4950e93588b4a). Do not edit this report; update the evidence ledger or runtime code.
 
 Scope: playable feat catalog through level 5, spell catalog through rank 3, familiar abilities, and separate archived class/ancestry roots. Includes legacy and expansion sources; availability is not proof of legal acquisition. Archive printings are not added to the playable total.
 
@@ -9,7 +9,7 @@ Engine/legacy require reviewed whole-entry evidence, partial means a reviewed or
 ## Playable catalog by category
 | Group | Total | Engine | Legacy | Partial | Manual | Unimplemented | Unverified |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| All playable | 3557 | 3 | 0 | 316 | 3 | 3 | 3232 |
+| All playable | 3555 | 3 | 0 | 316 | 3 | 3 | 3230 |
 | familiar/familiar | 78 | 0 | 0 | 0 | 0 | 0 | 78 |
 | familiar/master | 6 | 0 | 0 | 0 | 0 | 0 | 6 |
 | feat/ancestry | 973 | 0 | 0 | 99 | 0 | 0 | 874 |
@@ -17,15 +17,15 @@ Engine/legacy require reviewed whole-entry evidence, partial means a reviewed or
 | feat/class | 667 | 3 | 0 | 18 | 0 | 3 | 643 |
 | feat/general | 27 | 0 | 0 | 1 | 0 | 0 | 26 |
 | feat/skill | 156 | 0 | 0 | 0 | 0 | 0 | 156 |
-| spell/cantrip | 117 | 0 | 0 | 12 | 0 | 0 | 105 |
+| spell/cantrip | 116 | 0 | 0 | 12 | 0 | 0 | 104 |
 | spell/focus | 292 | 0 | 0 | 44 | 3 | 0 | 245 |
-| spell/ranked | 577 | 0 | 0 | 67 | 0 | 0 | 510 |
+| spell/ranked | 576 | 0 | 0 | 67 | 0 | 0 | 509 |
 
 ## Production implementation discovery (independent of verification)
 
 Scoped source/route bindings, not complete mechanical clauses or verification. Catalog membership is not runtime execution. Undiscovered is not unimplemented.
 
-DNI excluded from implementation groups: 298 exact source IDs, 0 additional rows and 0 source/route bindings. Runtime catalog inventory below is raw.
+DNI excluded from implementation groups: 314 exact source IDs, 0 additional rows and 1 source/route bindings. Runtime catalog inventory below is raw.
 
 | Group | Total | Integrated slice | Code-linked only | Catalogued only | Undiscovered | Whole reviewed | Prior credited | Any evidence | Newly discovered | Source/route bindings |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -220,7 +220,7 @@ DNI excluded from implementation groups: 298 exact source IDs, 0 additional rows
 | Archive / heritages / group Yaksha | 6 | 2 | 1 | 0 | 3 | 0 | 0 | 3 | 3 | 4 |
 | Archive / heritages / group Yaoguai | 5 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 |
 | Archive / heritages / level unlevelled | 357 | 122 | 24 | 0 | 211 | 0 | 0 | 146 | 146 | 175 |
-| Playable / All | 3557 | 191 | 335 | 311 | 2720 | 3 | 319 | 902 | 583 | 3266 |
+| Playable / All | 3555 | 194 | 351 | 310 | 2700 | 3 | 319 | 918 | 599 | 3312 |
 | Playable / ancestry | 973 | 111 | 89 | 85 | 688 | 0 | 99 | 341 | 242 | 376 |
 | Playable / ancestry / group aiuvarin | 6 | 1 | 3 | 0 | 2 | 0 | 0 | 4 | 4 | 6 |
 | Playable / ancestry / group anadi | 9 | 2 | 0 | 1 | 6 | 0 | 0 | 3 | 3 | 3 |
@@ -296,17 +296,17 @@ DNI excluded from implementation groups: 298 exact source IDs, 0 additional rows
 | Playable / ancestry / group yaoguai | 12 | 0 | 0 | 1 | 11 | 0 | 0 | 1 | 1 | 1 |
 | Playable / ancestry / level 1 | 598 | 87 | 89 | 77 | 345 | 0 | 84 | 295 | 211 | 344 |
 | Playable / ancestry / level 5 | 375 | 24 | 0 | 8 | 343 | 0 | 15 | 46 | 31 | 32 |
-| Playable / archetype | 664 | 27 | 147 | 1 | 489 | 0 | 75 | 177 | 102 | 344 |
-| Playable / archetype / level 2 | 212 | 6 | 69 | 1 | 136 | 0 | 73 | 78 | 5 | 193 |
+| Playable / archetype | 664 | 30 | 163 | 0 | 471 | 0 | 75 | 193 | 118 | 390 |
+| Playable / archetype / level 2 | 212 | 7 | 79 | 0 | 126 | 0 | 73 | 86 | 13 | 230 |
 | Playable / archetype / level 3 | 3 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 |
-| Playable / archetype / level 4 | 448 | 21 | 78 | 0 | 349 | 0 | 2 | 99 | 97 | 151 |
+| Playable / archetype / level 4 | 448 | 23 | 84 | 0 | 341 | 0 | 2 | 107 | 105 | 160 |
 | Playable / archetype / level 5 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
-| Playable / cantrip | 117 | 0 | 2 | 27 | 88 | 0 | 12 | 29 | 17 | 351 |
-| Playable / cantrip / group arcane | 55 | 0 | 0 | 16 | 39 | 0 | 8 | 16 | 8 | 223 |
-| Playable / cantrip / group divine | 31 | 0 | 0 | 9 | 22 | 0 | 4 | 9 | 5 | 116 |
-| Playable / cantrip / group occult | 37 | 0 | 0 | 8 | 29 | 0 | 3 | 8 | 5 | 105 |
-| Playable / cantrip / group primal | 43 | 0 | 0 | 15 | 28 | 0 | 7 | 15 | 8 | 200 |
-| Playable / cantrip / level 0 | 117 | 0 | 2 | 27 | 88 | 0 | 12 | 29 | 17 | 351 |
+| Playable / cantrip | 116 | 0 | 2 | 27 | 87 | 0 | 12 | 29 | 17 | 351 |
+| Playable / cantrip / group arcane | 54 | 0 | 0 | 16 | 38 | 0 | 8 | 16 | 8 | 223 |
+| Playable / cantrip / group divine | 30 | 0 | 0 | 9 | 21 | 0 | 4 | 9 | 5 | 116 |
+| Playable / cantrip / group occult | 36 | 0 | 0 | 8 | 28 | 0 | 3 | 8 | 5 | 105 |
+| Playable / cantrip / group primal | 42 | 0 | 0 | 15 | 27 | 0 | 7 | 15 | 8 | 200 |
+| Playable / cantrip / level 0 | 116 | 0 | 2 | 27 | 87 | 0 | 12 | 29 | 17 | 351 |
 | Playable / class | 667 | 28 | 66 | 11 | 562 | 3 | 21 | 106 | 85 | 162 |
 | Playable / class / group alchemist | 25 | 0 | 1 | 0 | 24 | 0 | 0 | 1 | 1 | 3 |
 | Playable / class / group animist | 13 | 0 | 1 | 0 | 12 | 0 | 0 | 1 | 1 | 2 |
@@ -351,21 +351,21 @@ DNI excluded from implementation groups: 298 exact source IDs, 0 additional rows
 | Playable / general / level 3 | 12 | 0 | 1 | 0 | 11 | 0 | 0 | 1 | 1 | 1 |
 | Playable / master | 6 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 |
 | Playable / master / level unlevelled | 6 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 |
-| Playable / ranked | 577 | 0 | 1 | 112 | 464 | 0 | 67 | 116 | 49 | 1225 |
-| Playable / ranked / group arcane | 402 | 0 | 1 | 82 | 319 | 0 | 54 | 85 | 31 | 944 |
+| Playable / ranked | 576 | 0 | 1 | 112 | 463 | 0 | 67 | 116 | 49 | 1225 |
+| Playable / ranked / group arcane | 401 | 0 | 1 | 82 | 318 | 0 | 54 | 85 | 31 | 944 |
 | Playable / ranked / group divine | 215 | 0 | 0 | 31 | 184 | 0 | 18 | 32 | 14 | 351 |
 | Playable / ranked / group occult | 329 | 0 | 0 | 50 | 279 | 0 | 36 | 53 | 17 | 550 |
-| Playable / ranked / group primal | 340 | 0 | 1 | 70 | 269 | 0 | 39 | 71 | 32 | 761 |
+| Playable / ranked / group primal | 339 | 0 | 1 | 70 | 268 | 0 | 39 | 71 | 32 | 761 |
 | Playable / ranked / level 1 | 185 | 0 | 0 | 43 | 142 | 0 | 20 | 46 | 26 | 516 |
 | Playable / ranked / level 2 | 212 | 0 | 1 | 34 | 177 | 0 | 23 | 35 | 12 | 361 |
-| Playable / ranked / level 3 | 180 | 0 | 0 | 35 | 145 | 0 | 24 | 35 | 11 | 348 |
+| Playable / ranked / level 3 | 179 | 0 | 0 | 35 | 144 | 0 | 24 | 35 | 11 | 348 |
 | Playable / skill | 156 | 22 | 22 | 5 | 107 | 0 | 0 | 49 | 49 | 85 |
 | Playable / skill / level 1 | 87 | 17 | 17 | 2 | 51 | 0 | 0 | 36 | 36 | 63 |
 | Playable / skill / level 2 | 62 | 5 | 5 | 2 | 50 | 0 | 0 | 12 | 12 | 21 |
 | Playable / skill / level 3 | 2 | 0 | 0 | 1 | 1 | 0 | 0 | 1 | 1 | 1 |
 | Playable / skill / level 4 | 5 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 |
 
-Mechanical concept ledger (exclusive stages; not content counts): defined 59, implemented 78, integrated 135, exclusive 0, verified 0.
+Mechanical concept ledger (exclusive stages; not content counts): defined 58, implemented 77, integrated 143, exclusive 0, verified 0.
 
 ### Generated runtime catalogs (overlapping; do not sum)
 | Catalog | Records | Exact source IDs | Parent sources | Rank profiles |
@@ -472,10 +472,10 @@ Mechanical concept ledger (exclusive stages; not content counts): defined 59, im
 | ancestry/wayang | 8 | 0 | 0 | 1 | 0 | 0 | 7 |
 | ancestry/yaksha | 12 | 0 | 0 | 1 | 0 | 0 | 11 |
 | ancestry/yaoguai | 12 | 0 | 0 | 0 | 0 | 0 | 12 |
-| cantrip/arcane | 55 | 0 | 0 | 8 | 0 | 0 | 47 |
-| cantrip/divine | 31 | 0 | 0 | 4 | 0 | 0 | 27 |
-| cantrip/occult | 37 | 0 | 0 | 3 | 0 | 0 | 34 |
-| cantrip/primal | 43 | 0 | 0 | 7 | 0 | 0 | 36 |
+| cantrip/arcane | 54 | 0 | 0 | 8 | 0 | 0 | 46 |
+| cantrip/divine | 30 | 0 | 0 | 4 | 0 | 0 | 26 |
+| cantrip/occult | 36 | 0 | 0 | 3 | 0 | 0 | 33 |
+| cantrip/primal | 42 | 0 | 0 | 7 | 0 | 0 | 35 |
 | class/alchemist | 25 | 0 | 0 | 0 | 0 | 0 | 25 |
 | class/animist | 13 | 0 | 0 | 0 | 0 | 0 | 13 |
 | class/barbarian | 29 | 0 | 0 | 0 | 0 | 3 | 26 |
@@ -505,10 +505,10 @@ Mechanical concept ledger (exclusive stages; not content counts): defined 59, im
 | class/thaumaturge | 16 | 0 | 0 | 0 | 0 | 0 | 16 |
 | class/witch | 18 | 0 | 0 | 0 | 0 | 0 | 18 |
 | class/wizard | 17 | 0 | 0 | 0 | 0 | 0 | 17 |
-| ranked/arcane | 402 | 0 | 0 | 54 | 0 | 0 | 348 |
+| ranked/arcane | 401 | 0 | 0 | 54 | 0 | 0 | 347 |
 | ranked/divine | 215 | 0 | 0 | 18 | 0 | 0 | 197 |
 | ranked/occult | 329 | 0 | 0 | 36 | 0 | 0 | 293 |
-| ranked/primal | 340 | 0 | 0 | 39 | 0 | 0 | 301 |
+| ranked/primal | 339 | 0 | 0 | 39 | 0 | 0 | 300 |
 
 ## Ancestry choice depth — goal: three distinct options at each printed feat tier
 
@@ -720,21 +720,21 @@ The JSON includes candidate source IDs for each tier; start with low scoped dept
 - dedication-reminder: 28
 - import:automated: 46
 - import:resolved: 2441
-- manual-fallback: 1286
+- manual-fallback: 1284
 - mixed-manual-fallback: 2
 - rank-1:automated: 49
-- rank-1:manual-fallback: 327
-- rank-1:resolved: 458
+- rank-1:manual-fallback: 326
+- rank-1:resolved: 457
 - rank-1:reviewed-atomic-direct-save: 4
 - rank-1:save-outcomes: 58
 - rank-2:automated: 57
-- rank-2:manual-fallback: 501
-- rank-2:resolved: 683
+- rank-2:manual-fallback: 500
+- rank-2:resolved: 682
 - rank-2:reviewed-atomic-direct-save: 10
 - rank-2:save-outcomes: 81
 - rank-3:automated: 62
-- rank-3:manual-fallback: 664
-- rank-3:resolved: 924
+- rank-3:manual-fallback: 662
+- rank-3:resolved: 922
 - rank-3:reviewed-atomic-direct-save: 16
 - rank-3:save-outcomes: 120
 - registered-stance: 14
@@ -787,7 +787,7 @@ The CI artifact owned-rule-readiness.json includes exact source IDs and prefligh
 
 ## Mechanical dependency priorities (independent of coverage status)
 
-Explicit requirements: 67 / 4555 source rows. Requirements not declared are review gaps, not proof of absent mechanics. Provisional declarations are incomplete. Counts rank low-level dependency opportunities; do not sum them into coverage totals.
+Explicit requirements: 67 / 4553 source rows. Requirements not declared are review gaps, not proof of absent mechanics. Provisional declarations are incomplete. Counts rank low-level dependency opportunities; do not sum them into coverage totals.
 
 | Concept | Stage | Reviewed sources | Provisional sources | Low-level sources |
 |---|---|---:|---:|---:|
