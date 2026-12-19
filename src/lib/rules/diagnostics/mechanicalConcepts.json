@@ -3557,5 +3557,31 @@
       "src/components/executeLegacyBoardSpell.ts: Directed Audience asks emanation or cone direction before costs",
       "src/components/resolveLegacySpellBuff.ts: composition recipients come from the chosen cone"
     ]
+  },
+  {
+    "id": "investigation.solid-lead",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/exploration/investigationCases.ts",
+      "symbol": "planReturnToSolidLead"
+    },
+    "testCandidate": "tests/integration-early-class-progression.test.ts",
+    "integrationEvidence": [
+      "src/components/SessionRunner.tsx: with both lead slots full the player picks the lead to end and may designate it the solid lead",
+      "src/components/SessionInvestigationPanel.tsx: single-action return to the solid lead, naming the lead it ends"
+    ]
+  },
+  {
+    "id": "investigation.combat-lead-choice",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/investigatorLead.ts",
+      "symbol": "assignDefaultInvestigation"
+    },
+    "testCandidate": "tests/integration-early-class-progression.test.ts",
+    "integrationEvidence": [
+      "src/components/TacticalInitiativeChoices.tsx: investigators choose their lead enemy (or none) before initiative",
+      "src/lib/rules/core/transactionSupport.ts: EncounterStartEvidence.leads replays the pick"
+    ]
   }
 ]

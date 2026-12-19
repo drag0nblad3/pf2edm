@@ -137,6 +137,8 @@ export interface TacticalCombatBoardProps {
   nativeRegeneration?:boolean;
   /** Characters who chose After You when combat began (start-of-combat prompt). */
   afterYou?:readonly string[];
+  /** Investigators' pre-combat lead picks (character id -> authored enemy index, -1 none). */
+  investigationLeads?:Readonly<Record<string,number>>;
 }
 
 function useTacticalBoardController({
@@ -150,13 +152,14 @@ function useTacticalBoardController({
   restrictedSpellAuthority,
   nativeRegeneration=false,
   afterYou=[],
+  investigationLeads,
   onComplete,onDefeat,
 }: TacticalCombatBoardProps) {
   const { inspect, longPressProps } = useInspect();
   const { dmMode } = useDmMode();
   const encounterLevel = Math.round(party.reduce((sum, p) => sum + p.level, 0) / Math.max(1, party.length));
 
-  const encounterState=useTacticalEncounterState({encounter,party,worldFlags,subtierTemplate,checkpointKey,encounterStartSeconds,reviewedInitiativeAuthority,restrictedSpellAuthority,nativeRegeneration,afterYou});
+  const encounterState=useTacticalEncounterState({encounter,party,worldFlags,subtierTemplate,checkpointKey,encounterStartSeconds,reviewedInitiativeAuthority,restrictedSpellAuthority,nativeRegeneration,afterYou,investigationLeads});
   const {regeneration,regenerationIssue,      trustedStartSeconds,   initialRestrictedAuthority, restoration, setRestoration, restored, checkpointWarning, setCheckpointWarning,  initBundle, combatantSnapshot, setCombatantSnapshot, storedCombatants, tileMap, setCombatants, pilotSequence, presentedPilotReceipts, pilotBusyRef, pilotOwnerRef, pilotError, setPilotError, resolverPending, combatants, turnIndex, setTurnIndex, turnIndexRef}=encounterState;
   const presentationState=useTacticalBoardPresentationState(encounter, dmMode, { restored, initBundle, storedCombatants, combatantSnapshot, tileMap });
   const {
@@ -982,5 +985,5 @@ const TacticalCombatBoardSession: React.FC<TacticalCombatBoardProps> = (props) =
   </>);
 };
 
-export const TacticalCombatBoard:React.FC<TacticalCombatBoardProps>=props=><TacticalRegenerationAdmission key={props.checkpointKey??props.encounter.id} props={props} render={mode=><TacticalInitiativeChoices props={props} render={afterYou=><TacticalCombatBoardSession {...props} nativeRegeneration={mode} afterYou={afterYou}/>}/>}/>;
+export const TacticalCombatBoard:React.FC<TacticalCombatBoardProps>=props=><TacticalRegenerationAdmission key={props.checkpointKey??props.encounter.id} props={props} render={mode=><TacticalInitiativeChoices props={props} render={(afterYou,investigationLeads)=><TacticalCombatBoardSession {...props} nativeRegeneration={mode} afterYou={afterYou} investigationLeads={investigationLeads}/>}/>}/>;
 
