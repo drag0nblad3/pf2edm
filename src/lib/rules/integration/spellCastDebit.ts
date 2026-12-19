@@ -34,7 +34,10 @@ export function planSpellCastDebit(state:readonly Combatant[],selection:CastExec
  // charged at the spell attack attempt, not merely starting a spell.
  const next=applyCombatActionDebit(state,debit).map(c=>{
    if(c.id!==actor.id)return c;
-   const cast=recordPsychicCast({...c,...plan.resources,...(composition?{compositionUsedThisTurn:true}:{})});
+   // Every native cast is the caster's most recent action until the next paid action (Bespell Strikes, blood magic programs).
+   const damageTypes=[...new Set([spell.damageType,...(spell.damageComponents??[]).map(d=>d.type)].filter((t):t is string=>typeof t==='string'&&!!t).map(t=>t.toLowerCase()))];
+   const recent={kind:'spell-cast' as const,spellRank:selection.rank,casterIndex:plan.option.casterIndex,cantrip:!!spell.isCantrip,grantedSelfBloodMagic:false,...(damageTypes.length?{damageTypes}:{})};
+   const cast=recordPsychicCast({...c,...plan.resources,...(composition?{compositionUsedThisTurn:true}:{}),mostRecentAction:recent});
    // Subtle spells explicitly require no speech. Ordinary verbal casting
    // ends Flood Stance even on dry ground, and spends submerged air.
    return floodStanceRemaining(cast)>0&&!spell.traits?.some(t=>t.trim().toLowerCase()==='subtle')

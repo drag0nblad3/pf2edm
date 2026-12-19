@@ -22,6 +22,7 @@ import {reservoirRefillDefinition} from './strikeAffliction';
 import {TUNNEL_WALL} from './fighterStances';
 import {tranceActions} from './spiritTrance';
 import {administerDefinition} from './recoveryActions';
+import {revivifyingMutagenDefinition,regurgitateMutagenDefinition} from './revivifyingMutagen';
 import {repelSource} from './armedDefense';
 import {LONG_JUMP_LEAP,longJumpDefinition} from './runUpJump';
 import {constructFirstAidDefinition} from './constructFirstAid';
@@ -48,11 +49,18 @@ import {staggeringFireDefinition} from './staggeringFire';
 import {elbowBreakerDefinition} from './wrestlerElbowBreaker';
 import {suplexDefinition} from './wrestlerSuplex';
 import {scoutsChargeDefinition} from './scoutsCharge';
-import { suddenChargeDefinition,beastChargeDefinition,authoredChargeDefinition } from './suddenCharge';
+import {underhandedAssaultDefinition} from './underhandedAssault';
+import { suddenChargeDefinition, beastChargeDefinition, authoredChargeDefinition, defensiveAdvanceDefinition } from './suddenCharge';
 import { runningReloadDefinition } from './runningReload';
-import { quickDrawDefinition,quickShotDefinition } from './quickDraw';
+import { partingShotDefinition } from './partingShot';
+import { quickDrawDefinition,quickShotDefinition,brandishingDrawDefinition } from './quickDraw';
+import { desperatePrayerDefinition } from './desperatePrayer';
+import { evenTheOddsDefinition } from './evenTheOdds';
+import { bespellStrikesDefinition } from './bespellStrikes';
+import { raiseSymbolDefinition } from './raiseSymbol';
 import {reloadingStrikeDefinition} from './reloadingStrike';
 import {openingMoveDefinitions,openingMoveProfile} from './gunslingerOpeningMove';
+import {TAP_INTO_BLOOD,tapIntoBloodDefinition} from './sorcererTapIntoBlood';
 import {thrallActionDefinitions} from './thrallCommands';
 import {exemplarSparkDefinitions} from './exemplarSpark';
 import { equipmentActionDefinitions } from './equipmentActions';
@@ -87,9 +95,14 @@ import { guardReloadDefinition } from './guardWeapons';
 import { publishedReloadDefinitions } from './publishedReloadStock';
 import { dockhandBottleDrawDefinition } from './dockhandBottle';
 import { dockhandSwigDefinition,dockhandLooseSwigDefinition } from './dockhandSwig';
+import { applyPoisonDefinition } from './injuryPoison';
+import { meddlingFuturesDefinition } from './meddlingFutures';
+import { personOfInterestDefinition } from './personOfInterest';
 import { wispFeedDefinition, wispGoDarkDefinition } from './wispAbilities';
 import { pairedActivityIds, pairedActivityDefinition } from './pairedActivities';
-import { STRIKE, EXACTING_STRIKE, HUNTERS_AIM, UNITED_ASSAULT, COMBAT_ASSESSMENT, BRUTISH_SHOVE, DRAGGING_STRIKE, COMBAT_GRAB, ASSISTING_SHOT, VICIOUS_SWING, INTIMIDATING_STRIKE, SNAGGING_STRIKE, LUNGE_STRIKE, strikeSource } from './atomicStrike';
+import { STRIKE, EXACTING_STRIKE, HUNTERS_AIM, UNITED_ASSAULT, COMBAT_ASSESSMENT, BRUTISH_SHOVE, DRAGGING_STRIKE, SLEEK_REPOSITION, COMBAT_GRAB, ASSISTING_SHOT, VICIOUS_SWING, INTIMIDATING_STRIKE, SNAGGING_STRIKE, LUNGE_STRIKE, strikeSource } from './atomicStrike';
+import {strikeVariantDefinitions} from './strikeVariants';
+import {CONFIDENT_FINISHER,UNBALANCING_FINISHER,RETREATING_FINISHER,confidentFinisherSource,unbalancingFinisherSource,retreatingFinisherSource} from './swashbucklerFinishers';
 import { type BoardMoveMode } from './groundMovement';
 import type { Combatant } from '../../../types/pf2e';
 import { cannotAct, hasCondition, isShieldBroken } from '../../combatEngine';
@@ -97,6 +110,7 @@ import type { ActionDefinition, ActionRequest } from '../core/contracts';
 import { RuleRegistry } from '../core/ruleRegistry';
 import {conditionTransition} from './conditionTransitionDefinitions';
 import { creatureDistanceFt } from '../combat/gridGeometry';
+import { acquiredClassFeat } from '../../playerClassFeatOwnership';
 
 export const DEVOTED_GUARDIAN='feat:devoted-guardian';
 export const devotedSource={id:DEVOTED_GUARDIAN,kind:'feat',name:'Devoted Guardian'} as const;
@@ -105,13 +119,20 @@ export function devotedGuardianReady(actor:Combatant|undefined,target:Combatant|
   (target.side!=='enemy')&&!cannotAct(actor)&&!!actor.shield&&actor.shieldHeld===true&&!isShieldBroken(actor.shield)&&hasCondition(actor,'Shield Raised')&&
   creatureDistanceFt(actor,target)<=5&&actor.level>=2&&!!actor.feats?.some(f=>f.name.trim().toLowerCase()==='devoted guardian'&&f.level<=actor.level);
 }
+export const ANOINT_ALLY='feat:anoint-ally';
+export const anointSource={id:ANOINT_ALLY,kind:'feat',name:'Anoint Ally'} as const;
+/** Anoint Ally (PC2): blood rune on an adjacent ally for 1 minute. */
+export function anointAllyReady(actor:Combatant|undefined,target:Combatant|undefined){
+ return !!actor&&!!target&&actor.id!==target.id&&!target.defeated&&target.side===actor.side&&!cannotAct(actor)&&
+  creatureDistanceFt(actor,target)<=5&&acquiredClassFeat(actor,'sorcerer','anoint ally',2);
+}
 export const RAISE_SHIELD = 'basic:raise-shield';
 export const STAND = 'basic:stand';
 export const KIP_UP = 'feat:kip-up';
 export const kipUpSource={id:'feats:gBSPbQRXdagZTUwY',kind:'feat',name:'Kip Up'} as const;
 export const STEP='basic:step', STRIDE='basic:stride', FLY='basic:fly', SWIM='basic:swim', CRAWL='basic:crawl', TUMBLE='basic:tumble', CLIMB='basic:climb', SNEAK='basic:sneak', LEAP='basic:leap', QUICK_JUMP='activity:quick-jump';
-export const movementMode=(id:string):BoardMoveMode=>openingMoveProfile(id)?.mode??(id===STEP?'step':id===FLY?'fly':id===SWIM?'swim':id===CRAWL?'crawl':id===TUMBLE?'tumble':id===CLIMB?'climb':id===SNEAK?'sneak':id===LEAP?'leap':id===QUICK_JUMP?'quick_jump':id===LONG_JUMP_LEAP?'long_jump':'stride');
-export const movementActionIds=[STEP,STRIDE,FLY,SWIM,CRAWL,TUMBLE,CLIMB,SNEAK,LEAP,QUICK_JUMP,...openingMoveDefinitions.map(d=>d.id)] as readonly string[];
+export const movementMode=(id:string):BoardMoveMode=>openingMoveProfile(id)?.mode??(id===STEP||id===TAP_INTO_BLOOD?'step':id===FLY?'fly':id===SWIM?'swim':id===CRAWL?'crawl':id===TUMBLE?'tumble':id===CLIMB?'climb':id===SNEAK?'sneak':id===LEAP?'leap':id===QUICK_JUMP?'quick_jump':id===LONG_JUMP_LEAP?'long_jump':'stride');
+export const movementActionIds=[STEP,STRIDE,FLY,SWIM,CRAWL,TUMBLE,CLIMB,SNEAK,LEAP,QUICK_JUMP,TAP_INTO_BLOOD,...openingMoveDefinitions.map(d=>d.id)] as readonly string[];
 export const source = { id: RAISE_SHIELD, kind: 'basic', name: 'Raise a Shield' } as const;
 const definition: ActionDefinition = {
   id: RAISE_SHIELD, source, automation: 'automated', traits: { action: [] },
@@ -144,6 +165,8 @@ registry.registerAction(doctorsConditionVisitDefinition);
 registry.registerAction(treatConditionDefinition);
 registry.registerAction(preventativeTreatmentDefinition);
 registry.registerAction(administerDefinition);
+registry.registerAction(revivifyingMutagenDefinition);
+registry.registerAction(regurgitateMutagenDefinition);
 registry.registerAction(firstAidDefinition);
 registry.registerAction(treatPoisonDefinition);
 registry.registerAction(resuscitateDefinition);
@@ -151,6 +174,8 @@ registry.registerAction(doctorsPoisonVisitDefinition);
 registry.registerAction(doctorsFirstAidVisitDefinition);
 registry.registerAction({id:DEVOTED_GUARDIAN,source:devotedSource,automation:'automated',traits:{action:[]},
  costs:[{id:DEVOTED_GUARDIAN+':action',resource:'actions',amount:1}],target:{min:1,max:1,kind:'creature'},effects:[conditionTransition(DEVOTED_GUARDIAN+':ward',{operation:'grant-target',name:'Devoted Guardian',rounds:1,recipient:'selected',sourceTag:'origin',exclusive:'replace',value:'held-shield-protection'})]});
+ registry.registerAction({id:ANOINT_ALLY,source:anointSource,automation:'automated',traits:{action:[{id:'manipulate'},{id:'sorcerer'}]},
+ costs:[{id:ANOINT_ALLY+':action',resource:'actions',amount:1}],target:{min:1,max:1,kind:'creature'},effects:[conditionTransition(ANOINT_ALLY+':rune',{operation:'grant-target',name:'Anointed',rounds:10,recipient:'selected',sourceTag:'origin',exclusive:'replace',value:1})]});
  registry.registerAction({id:EVERSTAND_STANCE,source:everstandSource,automation:'automated',traits:{action:[{id:'stance'}]},
  costs:[{id:EVERSTAND_STANCE+':action',resource:'actions',amount:1}],target:{min:0,max:0,kind:'self'},effects:[{id:EVERSTAND_STANCE+':activate',type:STANCE_ENTER_EFFECT,data:{stanceId:EVERSTAND_STANCE}}]});
  registry.registerAction(equipmentModeAction(AGILE_SHIELD_MODE));
@@ -178,6 +203,14 @@ export const twinParrySource={id:'feats:Y8LHfkzGyOhPlUou',kind:'feat',name:'Twin
 registry.registerAction({id:TWIN_PARRY,source:twinParrySource,automation:'automated',traits:{action:[]},
  costs:[{id:TWIN_PARRY+':action',resource:'actions',amount:1}],target:{min:0,max:0,kind:'self'},
  effects:[conditionTransition(TWIN_PARRY+':benefit',{operation:'apply',name:'Twin Parry',rounds:1})]});
+export const EXTRAVAGANT_PARRY='feat:extravagant-parry';
+export const extravagantParrySource={id:'feats:WcY7H7mRiK2VDquV',kind:'feat',name:'Extravagant Parry'} as const;
+registry.registerAction({id:EXTRAVAGANT_PARRY,source:extravagantParrySource,automation:'automated',traits:{action:[{id:'swashbuckler'}]},
+ costs:[{id:EXTRAVAGANT_PARRY+':action',resource:'actions',amount:1}],target:{min:0,max:0,kind:'self'},
+ effects:[conditionTransition(EXTRAVAGANT_PARRY+':benefit',{operation:'apply',name:'Extravagant Parry',rounds:1})]});
+export function extravagantParryRequest(id:string,actorId:string):ActionRequest{
+ return {id,actorId,actionId:EXTRAVAGANT_PARRY,targetIds:[]};
+}
 export function twinParryRequest(id:string,actorId:string):ActionRequest{
  return {id,actorId,actionId:TWIN_PARRY,targetIds:[]};
 }
@@ -205,7 +238,7 @@ registry.registerAction({id:UNITED_ASSAULT,source:{id:UNITED_ASSAULT,kind:'feat'
  costs:[{id:UNITED_ASSAULT+':action',resource:'actions',amount:1}],target:{min:1,max:1,kind:'creature'},effects:[{id:UNITED_ASSAULT+':resolve',type:'strike.resolve',data:{}}]});
  registry.registerAction({id:COMBAT_ASSESSMENT,source:{id:COMBAT_ASSESSMENT,kind:'feat',name:'Combat Assessment'},automation:'automated',traits:{action:[{id:'attack'}]},
  costs:[{id:COMBAT_ASSESSMENT+':action',resource:'actions',amount:1}],target:{min:1,max:1,kind:'creature'},effects:[{id:COMBAT_ASSESSMENT+':resolve',type:'strike.resolve',data:{}}]});
- for(const [id,name] of [[BRUTISH_SHOVE,'Brutish Shove'],[DRAGGING_STRIKE,'Dragging Strike']] as const)
+ for(const [id,name] of [[BRUTISH_SHOVE,'Brutish Shove'],[DRAGGING_STRIKE,'Dragging Strike'],[SLEEK_REPOSITION,'Sleek Reposition']] as const)
   registry.registerAction({id,source:{id,kind:'feat',name},automation:'automated',traits:{action:[{id:'attack'},{id:'press'}]},
    costs:[{id:id+':action',resource:'actions',amount:1}],target:{min:1,max:1,kind:'creature'},effects:[{id:id+':resolve',type:'strike.resolve',data:{}}]});
  registry.registerAction({id:COMBAT_GRAB,source:{id:COMBAT_GRAB,kind:'feat',name:'Combat Grab'},automation:'automated',traits:{action:[{id:'attack'},{id:'press'}]},
@@ -223,6 +256,11 @@ registry.registerAction({id:INTIMIDATING_STRIKE,source:{id:'feats:lkcM4V3VDAtjlR
 registry.registerAction({id:SNAGGING_STRIKE,source:{id:'feats:mWCiu9Hl1WxajSLa',kind:'feat',name:'Snagging Strike'},automation:'automated',traits:{action:[{id:'attack'}]},
  costs:[{id:SNAGGING_STRIKE+':action',resource:'actions',amount:1}],target:{min:1,max:1,kind:'creature'},
  effects:[{id:SNAGGING_STRIKE+':resolve',type:'strike.resolve',data:{}}]});
+for(const definition of strikeVariantDefinitions)registry.registerAction(definition);
+for(const [id,source] of [[CONFIDENT_FINISHER,confidentFinisherSource],[UNBALANCING_FINISHER,unbalancingFinisherSource],[RETREATING_FINISHER,retreatingFinisherSource]] as const)
+ registry.registerAction({id,source,automation:'automated',traits:{action:[{id:'attack'},{id:'finisher'},{id:'swashbuckler'}]},
+  costs:[{id:id+':action',resource:'actions',amount:1}],target:{min:1,max:1,kind:'creature'},
+  effects:[{id:id+':resolve',type:'strike.resolve',data:{}}]});
 registry.registerAction({id:LUNGE_STRIKE,source:{id:'feats:rTkr1EqpAN6YtnAh',kind:'feat',name:'Lunge (Strike)'},automation:'automated',traits:{action:[{id:'attack'}]},
  costs:[{id:LUNGE_STRIKE+':action',resource:'actions',amount:1}],target:{min:1,max:1,kind:'creature'},
  effects:[{id:LUNGE_STRIKE+':resolve',type:'strike.resolve',data:{}}]});
@@ -236,20 +274,29 @@ registry.registerAction(flingMagicDefinition);
 registry.registerAction(drinkChaliceDefinition);
 registry.registerAction(quickDrawDefinition);
 registry.registerAction(quickShotDefinition);
+registry.registerAction(brandishingDrawDefinition);
+registry.registerAction(desperatePrayerDefinition);
+registry.registerAction(evenTheOddsDefinition);
+registry.registerAction(bespellStrikesDefinition);
+registry.registerAction(raiseSymbolDefinition);
 registry.registerAction(reloadingStrikeDefinition);
 registry.registerAction(circleOfSpiritsDefinition);
 registry.registerAction(overdriveDefinition);
 registry.registerAction(tauntDefinition);
 registry.registerAction(explodeDefinition);
 for(const definition of openingMoveDefinitions)registry.registerAction(definition);
+registry.registerAction(tapIntoBloodDefinition);
 for(const definition of thrallActionDefinitions)registry.registerAction(definition);
 for(const definition of exemplarSparkDefinitions)registry.registerAction(definition);
 for(const definition of commanderTacticDefinitions)registry.registerAction(definition);
 registry.registerAction(runningReloadDefinition);
+registry.registerAction(partingShotDefinition);
 registry.registerAction(suddenChargeDefinition);
 registry.registerAction(authoredChargeDefinition);
+registry.registerAction(defensiveAdvanceDefinition);
 registry.registerAction(beastChargeDefinition);
 registry.registerAction(scoutsChargeDefinition);
+registry.registerAction(underhandedAssaultDefinition);
 registry.registerAction(fanFeintDefinition);
 registry.registerAction(wingBounceDefinition);
 registry.registerAction(suplexDefinition);
@@ -264,6 +311,9 @@ registry.registerAction(bosunCommandDefinition);
 registry.registerAction(clockworkDefenseDefinition);
 registry.registerAction(animalShieldDefinition);
 registry.registerAction(dockhandSwigDefinition);
+registry.registerAction(applyPoisonDefinition);
+registry.registerAction(meddlingFuturesDefinition);
+registry.registerAction(personOfInterestDefinition);
 registry.registerAction(dockhandLooseSwigDefinition);
 registry.registerAction(dockhandBottleDrawDefinition);
 registry.registerAction(guardReloadDefinition);

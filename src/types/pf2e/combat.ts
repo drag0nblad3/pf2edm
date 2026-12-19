@@ -57,6 +57,16 @@ export type ConditionName =
   | 'Repel Ambient Magic'
   | 'Dueling Parry'
   | 'Twin Parry'
+  | 'Raise Symbol'
+  | 'Sympathetic Strike'
+  | 'Bespelled Strikes'
+  | 'Extravagant Parry'
+  | 'Antagonized'
+  | 'Meddling Futures'
+  | 'Mutagenist Temporary HP'
+  | 'Person of Interest'
+  | 'Movement Speed Bonus'
+  | 'One for All'
   | 'Cursebound'
   | 'Whispers of Weakness'
   | 'Whispers of Weakness Immunity'
@@ -68,6 +78,9 @@ export type ConditionName =
   | 'Aided'
   | 'Assisting Shot'
   | 'Devoted Guardian'
+  | 'Anointed'
+  | 'Unimpeded'
+  | 'Turn Start Trigger'
   | 'Blinded'
   | 'Confused'
   | 'Controlled'
@@ -285,6 +298,10 @@ export interface ConditionInstance {
   miseryExtended?: boolean;
   weaponId?: string;
   spellDC?: number;
+  /** The saved-against effect that applied this condition (DC, save, traits), for
+   * rules that grant a new save to end an effect (Soothing Vials). Stamped only on
+   * mental effects today. */
+  effectSave?: import('../../lib/rules/effects/effectSaveOrigin').EffectSaveOrigin;
   /** Original effect rank and DC, carried by the effect owner for counteract checks. */
   counteractTarget?: import('../../lib/rules/effects/counteract').CounteractTarget;
   /** Secret check snapshot, consumed at the next matching condition grant. */
@@ -353,6 +370,10 @@ export interface DarknessZone {
   y: number;
   radiusFt: number;
   level: 'dim' | 'dark';
+  /** Derived each render from concealing terrain grants (smoke), never stored:
+   * these tile keys conceal creatures in them and everything seen from them,
+   * and leave light levels alone. */
+  concealCells?: readonly string[];
 }
 
 export interface EnemyAbility {
@@ -499,6 +520,9 @@ export interface EnemyKnowledge {
   rkSecretFailedPcIds: string[];
   rkAskedQuestions: RecallQuestionKey[];
   recalledFacts: RecalledFactEntry[];
+  /** Characters (combatant ids) who identified this kind of creature with a
+   * successful Recall Knowledge (success or critical success). */
+  identifiedByIds?: string[];
 }
 
 export interface WornSaveState { resilient:0|1|2|3; sourceIds:string[] }

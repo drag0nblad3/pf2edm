@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import {checkSplashRecipients} from './alchemist-splash.cases';
 import { readFileSync, readdirSync } from 'node:fs';
-import type { CharacterSheet, Combatant, CombatEncounterData } from '../src/types/pf2e';
+import type { CharacterSheet, Combatant, CombatEncounterData, ConditionInstance } from '../src/types/pf2e';
 import { buildCharacterSheetFromDraft, createRecommendedDraft, alchemistFormulaBook } from '../src/lib/pf2eBuilderData';
 import { initializeCombatants, initializeEncounterWithExploration } from '../src/lib/rules/combat/encounterInitialization';
 import { ALCHEMIST_RESEARCH_FIELDS, advancedAlchemyConsumables, alchemicalItemByName, defaultAdvancedAlchemy, formulaBookBudget, settleAdvancedAlchemy, versatileVialTier } from '../src/lib/alchemistClass';
@@ -166,6 +166,35 @@ assert.ok(vial.ok);
 const heal = planVialHeal(vial.state, doc.id, doc.id, 'hurt', vial.item.id, rng(0.99));
 assert.ok(heal.ok && heal.restored === 6, !heal.ok ? heal.reason : String(heal.ok && heal.restored));
 assert.equal(planVialHeal(vial.state.map(c => c.id === 'hurt' ? { ...c, traits: ['undead'] } : c), doc.id, doc.id, 'hurt', vial.item.id, rng(0.5)).ok, false);
+
+// Soothing Vials (PC2 alchemist 1): the healed creature attempts a new Will
+// save (+1 item) against the mental effect it chose, using that effect's DC.
+{
+  const {withMentalEffectSave}=await import('../src/lib/rules/effects/effectSaveOrigin');
+  const {mentalEffects,ownsSoothingVials}=await import('../src/lib/rules/integration/soothingVials');
+  const {resolveSpellSaveOutcome}=await import('../src/lib/rules/integration/spellSaveOutcomes');
+  const {resolveSpellEntry}=await import('../src/lib/pf2eCompendium');
+  const fear=resolveSpellEntry('Fear',1,'arcane',3,false);
+  const feared=resolveSpellSaveOutcome(fear,'failure',[],{casterId:'enemy',casterLevel:3,targetId:'hurt',spellDC:18});
+  assert.ok(feared.conditions.some(c=>c.name==='Frightened'&&c.effectSave?.dc===18&&c.effectSave.save==='will'),'mental spell conditions carry their save');
+  assert.equal(withMentalEffectSave([{name:'Prone'}],18,'reflex',['fire'])[0].effectSave,undefined,'only mental effects are stamped');
+  const soothingDoc={...doc,feats:[...(doc.feats??[]),{name:'Soothing Vials',category:'Class',level:1,sourceBook:'Player Core 2'}]} as Combatant;
+  assert.ok(ownsSoothingVials(soothingDoc));assert.ok(!ownsSoothingVials(doc));
+  const scared=(state:Combatant[])=>state.map(c=>c.id==='hurt'?{...c,saves:{...c.saves,will:5},conditions:[{name:'Frightened',value:2,sourceId:'enemy',applicationId:'fear-1',effectSave:{dc:18,save:'will',traits:['emotion','fear','mental']}} as ConditionInstance]}:c.id===doc.id?{...c,feats:soothingDoc.feats}:c);
+  const base=scared(vial.state);
+  const effects=mentalEffects(base.find(c=>c.id==='hurt')!);
+  assert.equal(effects.length,1);
+  // Heal die 0.99 -> 6; Will natural 0.75 -> 16 + 5 + 1 item - 2 frightened = 20 vs 18.
+  const soothed=planVialHeal(base,doc.id,doc.id,'hurt',vial.item.id,rng(0.99,0.75),effects[0].key);
+  assert.ok(soothed.ok&&!soothed.state.find(c=>c.id==='hurt')!.conditions.some(c=>c.name==='Frightened'),soothed.ok?soothed.detail:soothed.reason);
+  const failed=planVialHeal(base,doc.id,doc.id,'hurt',vial.item.id,rng(0.99,0.5),effects[0].key);
+  assert.ok(failed.ok&&failed.state.find(c=>c.id==='hurt')!.conditions.some(c=>c.name==='Frightened'),'a failed save leaves the effect');
+  const declined=planVialHeal(base,doc.id,doc.id,'hurt',vial.item.id,rng(0.99,0.99));
+  assert.ok(declined.ok&&declined.state.find(c=>c.id==='hurt')!.conditions.some(c=>c.name==='Frightened'),'no save unless the player chose one');
+  const noFeat=planVialHeal(base.map(c=>c.id===doc.id?{...c,feats:doc.feats}:c),doc.id,doc.id,'hurt',vial.item.id,rng(0.99,0.99),effects[0].key);
+  assert.ok(noFeat.ok&&noFeat.state.find(c=>c.id==='hurt')!.conditions.some(c=>c.name==='Frightened'),'needs the feat');
+  console.log('Soothing Vials: mental effects carry their save DC; chosen new Will save ends one.');
+}
 
 // ---------------------------------------------------------------- oracle in play
 const life = prepared(oracleSheet(2, 'Life'));
@@ -381,3 +410,149 @@ if(itemAttack.kind==='native'){
  assert.equal(s[0].attacksThisTurn,1);assert.equal(s[0].actionsRemaining,2);assert.equal(s[0].consumables?.[0].usedThisSession,1);
  assert.ok(s[1].currentHp<attackItemSnap.state[1].currentHp);
 }
+
+// Smoke Bomb (additive): Quick Alchemy mixes the additive into a bomb; the
+// throw leaves a 10-ft concealing smoke burst on a corner of the target's space.
+import {SMOKE_BOMB_ADDITIVE,availableAdditives} from '../src/lib/rules/integration/alchemistActions';
+import {combatTerrainRoster,terrainConcealmentZones,validateCombatTerrainHistory,hasMovementTerrain,advanceCombatTerrain} from '../src/lib/rules/integration/temporaryBattlefieldTerrain';
+import {getTargetVisibilityState} from '../src/lib/rules/combat/visibility';
+{
+ const smoky={...fum,feats:[...(fum.feats??[]),{name:'Smoke Bomb',level:2,category:'Class'}]} as Combatant;
+ assert.deepEqual(availableAdditives(fum,'bomb'),[],'additive needs the feat');
+ assert.deepEqual(availableAdditives(smoky,'bomb').map(x=>x.sourceId),[SMOKE_BOMB_ADDITIVE]);
+ assert.equal(planQuickAlchemy([fum,foe()],fum.id,fum.id,{mode:'quick-vial',additive:SMOKE_BOMB_ADDITIVE},1).ok,false,'unowned additive refused');
+ const mixed=planQuickAlchemy([smoky,foe()],fum.id,fum.id,{mode:'quick-vial',damageType:'fire',additive:SMOKE_BOMB_ADDITIVE},1);
+ assert.ok(mixed.ok&&mixed.item.additive===SMOKE_BOMB_ADDITIVE,!mixed.ok?mixed.reason:'');
+ const far=foe({x:6,y:6});
+ const snap=initialCombatantSnapshot(mixed.state.map(c=>c.id==='foe'?far:c));
+ const g={...bombGeometry,encounter:fight()};
+ const bad=routeNativeBomb(snap,'smoke-bad',fum.id,'foe',{kind:'held',itemId:mixed.item.id,smokeCorner:{x:2,y:2}},g,rng(0.99,0.5));
+ assert.equal(bad.kind,'unsupported','corner must touch the target space');
+ const thrown=routeNativeBomb(snap,'smoke-throw',fum.id,'foe',{kind:'held',itemId:mixed.item.id,smokeCorner:{x:7,y:7}},g,rng(0.01,0.5));
+ assert.ok(thrown.kind==='native'&&thrown.result.status==='completed',JSON.stringify(thrown));
+ if(thrown.kind==='native'){
+  const after=thrown.result.snapshot.state;
+  const [cloud]=combatTerrainRoster(after,g.encounter);
+  assert.equal(cloud.concealment,true);assert.equal(cloud.difficult,false);assert.equal(cloud.duration.remaining,10,'1 minute');
+  assert.equal(cloud.cells.length,12,'10-ft burst from a grid corner (4x4 less its far corners)');
+  assert.ok(cloud.cells.some(c=>c.x===6&&c.y===6)&&cloud.cells.some(c=>c.x===8&&c.y===7)&&!cloud.cells.some(c=>c.x===8&&c.y===8));
+  assert.equal(hasMovementTerrain(after),false,'smoke does not change movement');
+  validateCombatTerrainHistory(after,thrown.result.snapshot.receipts,g.encounter);
+  const zones=terrainConcealmentZones(after);
+  const thrower=after.find(c=>c.id===fum.id)!,target=after.find(c=>c.id==='foe')!;
+  assert.equal(getTargetVisibilityState(thrower,target,g.encounter,tiles,[],[]).state,'observed');
+  const seen=getTargetVisibilityState(thrower,target,g.encounter,tiles,[],zones);
+  assert.equal(seen.state,'concealed');assert.equal(seen.flatCheckDC,5);
+  const inside={...thrower,x:7,y:7},outside={...target,x:1,y:10};
+  assert.equal(getTargetVisibilityState(inside,outside,g.encounter,tiles,[],zones).state,'concealed','others are concealed to a creature inside');
+  assert.equal(getTargetVisibilityState({...thrower,x:1,y:9},outside,g.encounter,tiles,[],zones).state,'observed');
+  let s=after;for(let i=0;i<10;i++)s=advanceCombatTerrain(s,g.encounter,[{kind:'turn',actorId:fum.id,boundary:'start'}]);
+  assert.equal(combatTerrainRoster(s,g.encounter).length,0,'smoke disperses after 1 minute');
+  const replay=routeNativeBomb(thrown.result.snapshot,'smoke-throw',fum.id,'foe',{kind:'held',itemId:mixed.item.id,smokeCorner:{x:7,y:7}},g,rng(0.5));
+  assert.ok(replay.kind==='native'&&replay.result.status==='replayed');
+ }
+ const plain=routeNativeBomb(initialCombatantSnapshot([fum,far]),'plain-corner',fum.id,'foe',{kind:'held',itemId:'af',smokeCorner:{x:7,y:7}},g,rng(0.5));
+ assert.equal(plain.kind,'unsupported','no corner without the additive');
+}
+console.log('alchemist-oracle: Smoke Bomb additive ok');
+
+// Injury poisons: Apply Poison (2 actions, manipulate) puts a held dose on a
+// wielded weapon; the next Strike that hits with piercing or slashing damage
+// exposes the target. A failure keeps it; a critical failure wastes it.
+// Pernicious Poison deals the poison's level on a successful save; Blowgun
+// Poisoner worsens the save after a critical blowgun hit.
+import {applyPoisonRequest,POISON_SPENT,BLOWGUN_POISONER} from '../src/lib/rules/integration/injuryPoison';
+import {STRIKE_AFFLICTION} from '../src/lib/rules/integration/strikeAffliction';
+import {dispatchCombatAction,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
+import {PERNICIOUS_POISON_ADDITIVE} from '../src/lib/rules/integration/alchemistActions';
+{
+ const status=(x:{route:unknown})=>(x.route as {result?:{status?:string}}).result?.status;
+ const dagger={...fum.weapons[0],id:'poison-dagger',name:'Dagger',damageType:'piercing',isRanged:false,reachFt:5,reload:0,traits:['agile','finesse'],weaponCategory:'simple' as const,attackEffects:[]};
+ const dose=(over:Record<string,unknown>={})=>({...alchemicalItemByName('Black Adder Venom')!,id:'adder',quantity:1,usedThisSession:0,infused:true,...over});
+ assert.equal(alchemicalItemByName('Black Adder Venom')?.equipmentSourceId,'equipment:ScclzFrjyB0YJlrb');
+ const poisoner=(over:Partial<Combatant>={})=>({...fum,x:1,y:1,weapons:[dagger],heldWeaponHands:{[dagger.id]:1},consumables:[dose()],...over}) as Combatant;
+ const g=(owner:string)=>({encounter:fight(),tileMap:tiles,strike:{encounter:fight(),tileMap:tiles,lightSources:[],darknessZones:[],round:1,turnOwnerId:owner,nowSeconds:0}});
+ const target=foe({x:2,y:1});
+ const applied=dispatchCombatAction(initialCombatantSnapshot([poisoner(),target]),applyPoisonRequest('apply-adder',fum.id,'adder',dagger.id),0,g(fum.id),rng(0.5));
+ assert.equal(status(applied),'completed',JSON.stringify(applied.route));
+ const after={...applied.snapshot.state.find(c=>c.id===fum.id)!,heroPoints:0};
+ assert.deepEqual(after.weapons[0].appliedPoison,{equipmentId:'equipment:ScclzFrjyB0YJlrb'});
+ assert.equal(after.consumables?.[0].usedThisSession,1,'the dose is used');assert.equal(after.actionsRemaining,1,'2 actions');
+ const again=dispatchCombatAction(applied.snapshot,applyPoisonRequest('apply-again',fum.id,'adder',dagger.id),applied.snapshot.revision,g(fum.id),rng(0.5));
+ assert.notEqual(status(again),'completed','no dose left');
+ const poisoned=(t:Combatant,over:Partial<Combatant>={})=>initialCombatantSnapshot([{...after,actionsRemaining:3,...over},t]);
+ // Failure (AC 26 vs a mid roll): the poison stays on the weapon.
+ const miss=dispatchCombatAction(poisoned(foe({x:2,y:1,ac:26})),strikeRequest('adder-miss',fum.id,'foe',dagger.id),0,g(fum.id),rng(0.5));
+ assert.equal(status(miss),'completed',JSON.stringify(miss.route));
+ assert.ok(miss.snapshot.state.find(c=>c.id===fum.id)!.weapons[0].appliedPoison,'a failed Strike keeps the poison');
+ // Critical failure: wasted.
+ const fumble=dispatchCombatAction(poisoned(foe({x:2,y:1,ac:40})),strikeRequest('adder-fumble',fum.id,'foe',dagger.id),0,g(fum.id),rng(0.01));
+ assert.equal(status(fumble),'completed');
+ assert.equal(fumble.snapshot.state.find(c=>c.id===fum.id)!.weapons[0].appliedPoison,undefined,'a critical failure wastes the poison');
+ assert.ok(fumble.snapshot.receipts.some(r=>r.changes.some(c=>c.type===POISON_SPENT)));
+ // Hit with piercing damage; the target fails its Fortitude save (DC 18).
+ const hit=dispatchCombatAction(poisoned(target),strikeRequest('adder-hit',fum.id,'foe',dagger.id),0,g(fum.id),rng(0.7,0.5,0.5,0.05,0.5));
+ assert.equal(status(hit),'completed',JSON.stringify(hit.route));
+ const changes=hit.snapshot.receipts.flatMap(r=>r.changes);
+ const exposure=changes.find(c=>c.type===STRIKE_AFFLICTION);
+ assert.ok(exposure,'the hit exposes the target');assert.equal(exposure!.data.degree,'failure');
+ const struck=hit.snapshot.state.find(c=>c.id==='foe')!;
+ assert.ok(struck.conditions.some(c=>c.affliction?.sourceItemId==='equipment:ScclzFrjyB0YJlrb'),'Black Adder Venom stage 1');
+ assert.equal(hit.snapshot.state.find(c=>c.id===fum.id)!.weapons[0].appliedPoison,undefined,'delivered poison is spent');
+ // A bludgeoning hit spends the poison without effect.
+ const club=dispatchCombatAction(initialCombatantSnapshot([{...after,actionsRemaining:3,weapons:[{...after.weapons[0],damageType:'bludgeoning',traits:['agile']}]},target]),strikeRequest('adder-club',fum.id,'foe',dagger.id),0,g(fum.id),rng(0.7,0.5,0.5,0.05,0.5));
+ assert.equal(status(club),'completed');
+ assert.ok(!club.snapshot.receipts.flatMap(r=>r.changes).some(c=>c.type===STRIKE_AFFLICTION),'no exposure without piercing or slashing');
+ assert.equal(club.snapshot.state.find(c=>c.id===fum.id)!.weapons[0].appliedPoison,undefined);
+ // Pernicious Poison: a successful save still takes the poison's level (2).
+ const pern=initialCombatantSnapshot([{...after,actionsRemaining:3,weapons:[{...dagger,appliedPoison:{equipmentId:'equipment:ScclzFrjyB0YJlrb',additive:PERNICIOUS_POISON_ADDITIVE}}]},foe({x:2,y:1,weaknesses:[]})]);
+ const saved=dispatchCombatAction(pern,strikeRequest('pernicious',fum.id,'foe',dagger.id),0,g(fum.id),rng(0.7,0.75));
+ assert.equal(status(saved),'completed',JSON.stringify(saved.route));
+ const pc=saved.snapshot.receipts.flatMap(r=>r.changes).find(c=>c.type===STRIKE_AFFLICTION)!;
+ assert.equal(pc.data.degree,'success');
+ const plain=dispatchCombatAction(initialCombatantSnapshot([{...after,actionsRemaining:3},foe({x:2,y:1,weaknesses:[]})]),strikeRequest('plain-save',fum.id,'foe',dagger.id),0,g(fum.id),rng(0.7,0.75));
+ const hp=(r:typeof saved)=>r.snapshot.state.find(c=>c.id==='foe')!.currentHp;
+ assert.equal(hp(plain)-hp(saved),2,'Pernicious Poison: poison damage equal to the poison level');
+ // Blowgun Poisoner: a critical blowgun hit worsens the initial save one degree.
+ const blowgun={...dagger,id:'blowgun',name:'Blowgun',damageType:'piercing',isRanged:true,rangeIncrementFt:20,traits:['agile','nonlethal'],appliedPoison:{equipmentId:'equipment:ScclzFrjyB0YJlrb'}};
+ const feat={name:'Blowgun Poisoner',level:1,category:'Class',publishedFeatSourceId:BLOWGUN_POISONER};
+ const crit=(feats:Combatant['feats'])=>dispatchCombatAction(initialCombatantSnapshot([{...after,actionsRemaining:3,feats,weapons:[blowgun],heldWeaponHands:{blowgun:1}},foe({x:2,y:1,weaknesses:[]})]),strikeRequest('blowgun-crit',fum.id,'foe','blowgun'),0,g(fum.id),rng(0.99,0.75));
+ const withFeat=crit([...(after.feats??[]),feat] as Combatant['feats']),without=crit(after.feats);
+ const degree=(r:typeof withFeat)=>r.snapshot.receipts.flatMap(x=>x.changes).find(c=>c.type===STRIKE_AFFLICTION)?.data.degree;
+ assert.equal(degree(without),'success',JSON.stringify(without.route).slice(0,400));assert.equal(degree(withFeat),'failure','one degree worse');
+}
+console.log('alchemist-oracle: injury poisons ok');
+
+// Meddling Futures (oracle L2, free, cursebound): a d4 spirit guides the next
+// action; the marker ends after the next paid action.
+import {meddlingFuturesRequest,MEDDLING_SPIRIT,meddlingSpellDamage} from '../src/lib/rules/integration/meddlingFutures';
+import {combatStatusBonus} from '../src/lib/rules/integration/combatConditionModifiers';
+import {movementAllowanceFt} from '../src/lib/rules/combat/reachability';
+{
+ const status=(x:{route:unknown})=>(x.route as {result?:{status?:string}}).result?.status;
+ const seer={...ora,heroPoints:0,heldWeaponHands:{[ora.weapons[0].id]:ora.weapons[0].traits.some(t=>/two-hand/i.test(t))?2:1},feats:[...(ora.feats??[]),{name:'Meddling Futures',level:2,category:'Class'}]} as Combatant;
+ const g={encounter:fight(),tileMap:tiles,strike:{encounter:fight(),tileMap:tiles,lightSources:[],darknessZones:[],round:1,turnOwnerId:seer.id,nowSeconds:0}};
+ const enemy=foe({x:2,y:1});
+ assert.notEqual(status(dispatchCombatAction(initialCombatantSnapshot([ora,enemy]),meddlingFuturesRequest('mf-unowned',ora.id),0,g,rng(0.1))),'completed','needs the feat');
+ const cast=(r:number)=>dispatchCombatAction(initialCombatantSnapshot([seer,enemy]),meddlingFuturesRequest('mf',seer.id),0,g,rng(r));
+ const warrior=cast(0.1);
+ assert.equal(status(warrior),"completed",JSON.stringify((warrior.route as {result?:{issues?:unknown}}).result?.issues));
+ const guided=warrior.snapshot.state.find(c=>c.id===seer.id)!;
+ assert.equal(guided.conditions.find(c=>c.name===MEDDLING_SPIRIT)?.value,1,'d4 = 1: Warrior');
+ assert.equal(curseboundValue(guided),curseboundValue(seer)+1,'cursebound rises');
+ assert.equal(guided.actionsRemaining,seer.actionsRemaining,'free action');
+ assert.equal(combatStatusBonus(guided,'damage')-combatStatusBonus(seer,'damage'),2,'Warrior +2 status damage');
+ assert.equal(getEffectiveAttackBonus(guided,guided.weapons[0],enemy).bonus-getEffectiveAttackBonus(seer,seer.weapons[0],enemy).bonus,1,'Warrior +1 status attack');
+ assert.notEqual(status(dispatchCombatAction(warrior.snapshot,meddlingFuturesRequest('mf-twice',seer.id),warrior.snapshot.revision,g,rng(0.1))),'completed','one spirit at a time');
+ // The guided Strike consumes the guidance.
+ const strike=dispatchCombatAction(warrior.snapshot,strikeRequest('mf-strike',seer.id,'foe',guided.weapons[0].id),warrior.snapshot.revision,g,rng(0.5));
+ assert.equal(status(strike),"completed",JSON.stringify((strike.route as {result?:{issues?:unknown}}).result?.issues));
+ assert.ok(!strike.snapshot.state.find(c=>c.id===seer.id)!.conditions.some(c=>c.name===MEDDLING_SPIRIT),'ends after the next action');
+ const sage=cast(0.6).snapshot.state.find(c=>c.id===seer.id)!;
+ assert.equal(sage.conditions.find(c=>c.name===MEDDLING_SPIRIT)?.value,3);assert.equal(meddlingSpellDamage(sage,2),2,'Sage: + spell rank');
+ const wanderer=cast(0.9).snapshot.state.find(c=>c.id===seer.id)!;
+ assert.equal(movementAllowanceFt(wanderer,[wanderer,enemy],'stride')-movementAllowanceFt(seer,[seer,enemy],'stride'),10,'Wanderer +10 ft');
+ const adept=cast(0.3).snapshot.state.find(c=>c.id===seer.id)!;
+ assert.equal(adept.conditions.find(c=>c.name===MEDDLING_SPIRIT)?.checkModifiers?.find(m=>m.selector==='skill')?.value,1,'Adept +1 skill');
+}
+console.log('alchemist-oracle: Meddling Futures ok');

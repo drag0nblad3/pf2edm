@@ -253,3 +253,20 @@ import {escapeRolledStatistic,settleEscapeRollRewards} from '../src/lib/rules/in
  const invalid=run({...fireTile,hazardDamage:'not a formula'});
  assert.equal(invalid.state[1].x,2);assert.equal(invalid.adjudications,1);assert.equal(invalid.rolls,0);assert.deepEqual(invalid.packets,[]);
 }
+// Athletic Strategist: the Devise a Stratagem roll replaces the Athletics d20
+// against the stratagem target, with Intelligence for Strength; it is consumed.
+{
+ const investigator={...player,className:'Investigator',level:2,heroPoints:1,playerAttributes:{str:0,dex:2,con:1,int:4,wis:1,cha:0},devisedTargetId:enemy.id,devisedRoll:17,feats:[classifyImportedFeat('Athletic Strategist','Class',2)]} as Combatant;
+ const run=(a:Combatant)=>dispatchCombatAction(initialCombatantSnapshot([a,enemy]),ordinaryAthleticsRequest('strategist-trip',a.id,enemy.id,'trip'),0,geom,{next:()=>.01});
+ const done=run(investigator);
+ assert.equal(done.route.route,'resolver',JSON.stringify(done.route).slice(0,300));
+ const check=done.snapshot.receipts[0].events.find(e=>e.type==='check.after')!.data;
+ const plain=run({...investigator,heroPoints:0,devisedTargetId:undefined,devisedRoll:undefined} as Combatant);
+ const plainCheck=plain.snapshot.receipts[0].events.find(e=>e.type==='check.after')!.data;
+ assert.equal(check.natural,17);
+ assert.equal(Number(check.total)-17,Number(plainCheck.total)-Number(plainCheck.natural)+4,'Intelligence replaces Strength');
+ assert.equal(done.snapshot.state[0].devisedRoll,null);
+ // Without the feat, a PC with a Hero Point still uses the interactive route.
+ assert.equal(run({...investigator,feats:[]}).snapshot.state[0].actionsRemaining,3);
+}
+console.log('Athletic Strategist: stratagem roll substitution for Athletics maneuvers');

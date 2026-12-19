@@ -2,6 +2,7 @@ import {heldItemAttackChange,applyHeldItemAttackChange,HELD_ITEM_VULNERABILITY_D
 import {dieRollerFromRandom} from '../resolution/checks';
 import {createStrikeWindows} from './strikeWindows';
 import {elementalResonanceModifiers} from './lowLevelMonsterPassives';
+import {meddlingSpellDamage} from './meddlingFutures';
 import {nativePrimitiveAttackWard,type NativeAttackWardReview} from './nativePrimitiveAttackWard';
 import {attackWardIssue,attackWardTurnId} from './attackWard';
 import {nativePrimitiveWeaponStrikeDamage,type NativeWeaponStrikeDamageReview} from './nativePrimitiveWeaponStrikeDamage';
@@ -80,6 +81,17 @@ function ownedSpellStatistic(actor:Combatant,plan:Debit){
  return devotion??actor.spellcasters?.[plan.casterIndex>=0?plan.casterIndex:plan.castKind==='focus'||plan.castKind==='cantrip'&&plan.spell.isFocus?0:-1];
 }
 /** Unknown respiration is not equivalent to breathing or not breathing. */
+// A sanctified spell from a holy or unholy caster gains that trait. Only a recipient
+// with a weakness or resistance to the gained trait needs more than that.
+const sanctifiedVsHoly=(traits:readonly string[],caster:Pick<Combatant,'traits'>,target:Pick<Combatant,'weaknesses'|'resistances'>)=>{
+ const kind=sanctifiedTrait(traits,caster);
+ return !!kind&&[...(target.weaknesses??[]),...(target.resistances??[])].some(w=>String(w.type).trim().toLowerCase()===kind);
+};
+export const sanctifiedTrait=(traits:readonly string[],caster:Pick<Combatant,'traits'>):'holy'|'unholy'|undefined=>{
+ if(!traits.includes('sanctified'))return;
+ const t=caster.traits?.map(x=>x.toLowerCase())??[];
+ return t.includes('holy')&&!t.includes('unholy')?'holy':t.includes('unholy')&&!t.includes('holy')?'unholy':undefined;
+};
 export function recipientBreathing(actor:Combatant):boolean|undefined{
  const physiology=actor.aquaticBreathing??creatureAquaticPhysiology(actor);
  return physiology===undefined?undefined:physiology!=='none';
@@ -102,7 +114,7 @@ export function primitiveSpellIssue(state:readonly Combatant[],caster:Combatant,
  if(profile.linkedRecipient&&primitiveLinkedRecipient(state,caster.id,profile)?.id!==target.id)return 'Requires owned linked recipient';
  if(profile.row.target==='self'&&target.id!==caster.id)return 'Requires self recipient';
  if(spell.itemActivation?.recipient==='bearer'&&target.id!==caster.id)return 'The activated item affects only its bearer';
- if(caster.side!=='pc'||(profile.vitality?vitalityRecipientMode(profile.vitality.energy,target,target.side===caster.side,profile.emanation)==='none':profile.area?false:profile.row.target==='enemy'?target.side!=='enemy'||caster.id===target.id:target.side!=='pc')||!profile.linkedRecipient&&!profile.emanation&&!profile.area&&caster.id!==target.id&&!deliveryId&&!validateSpellPoint(caster,target,profile.rangeFt,g.encounter,g.tileMap).ok)return 'Invalid primitive spell target';
+ if(caster.side!=='pc'||(profile.vitality?vitalityRecipientMode(profile.vitality.energy,target,target.side===caster.side,profile.emanation,profile.vitality.castigation)==='none':profile.area?false:profile.row.target==='enemy'?target.side!=='enemy'||caster.id===target.id:target.side!=='pc')||!profile.linkedRecipient&&!profile.emanation&&!profile.area&&caster.id!==target.id&&!deliveryId&&!validateSpellPoint(caster,target,profile.rangeFt,g.encounter,g.tileMap).ok)return 'Invalid primitive spell target';
  if('livingRecipientOnly' in profile.row&&profile.row.livingRecipientOnly===true&&!isLiving(target))return 'Requires living recipient for the implemented spell profile';
  if(profile.row.targetText==='1 creature that is undead or otherwise has void healing'&&!(spell.damageType==='vitality'?canReceiveVitalDamage('vitality',target):receivesVoidHealing(target)))return 'Requires undead or void-healing recipient';
  if(profile.row.targetText==='1 living or undead creature'&&!isLiving(target)&&!target.traits?.some(t=>t.toLowerCase()==='undead'))return 'Requires living or undead recipient';
@@ -116,30 +128,30 @@ export function primitiveSpellIssue(state:readonly Combatant[],caster:Combatant,
  // Regeneration runs through the damage owner when the encounter supplies its grants.
  const regen=nativeRegenerationIssue(state,g.encounter?.id,g.regeneration);if(regen)return regen;
  if(hasLegacyDynamicEffects(state,false))return 'Dynamic encounter authority not migrated';
- const damaging=profile.vitality?vitalityRecipientMode(profile.vitality.energy,target,target.side===caster.side,profile.emanation)==='damage':profile.row.target==='enemy'||!!profile.area;
+ const damaging=profile.vitality?vitalityRecipientMode(profile.vitality.energy,target,target.side===caster.side,profile.emanation,profile.vitality.castigation)==='damage':profile.row.target==='enemy'||!!profile.area;
  if(profile.vitality&&damaging&&caster.feats?.some(f=>f.name.toLowerCase()==='panic the dead')&&profile.vitality.energy==='vitality')return 'Owned damage rider not migrated';
  // Before-damage reactions and Orc Ferocity open the ordinary damage windows when the board offers them.
  // Party spell attacks only target enemies, who are never offered Nimble Dodge.
  if(damaging&&(unresolvedDamageReaction(state,target.id,true,g.defensiveWindows===true)||!g.defensiveWindows&&target.reactionAvailable&&target.feats?.some(f=>f.name.toLowerCase()==='orc ferocity')))return 'Defensive response needs reaction windows';
  if(profile.row.traits.includes('attack')){
   const sc=ownedSpellStatistic(caster,plan);
-  if(!sc||!Number.isSafeInteger(sc.attackBonus)||profile.row.traits.includes('sanctified')&&caster.traits?.some(t=>['holy','unholy'].includes(t)))return 'Attack statistic or sanctification not migrated';
+  if(!sc||!Number.isSafeInteger(sc.attackBonus)||sanctifiedVsHoly(profile.row.traits,caster,target))return 'Attack statistic or sanctification not migrated';
   // Failed targeting must still count as an attack. Retain the existing route
   // until the native gate has that shared attack-attempt transition.
   if(getTargetVisibilityState(caster,target,g.encounter,g.tileMap,combatLightsForState(g.lightSources,state),g.darknessZones).flatCheckDC)return 'Attack targeting flat check not migrated';
  }
  const saveType=profile.vitality?(damaging?'fortitude':undefined):spell.saveType;
  // Save responses open the ordinary save windows when the board offers them.
- if(saveType&&!g.outcomeWindows&&saveResponsePossible(target,{save:saveType,traits:spell.traits??[],magical:true}))return 'Save response needs reaction windows';
+ if(saveType&&!g.outcomeWindows&&saveResponsePossible(target,{save:saveType,traits:spell.traits??[],magical:true,spell:true}))return 'Save response needs reaction windows';
 }
 /** The compiled ActionResolver owns payment and publication. */
-export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,profile:BoundPlan,plan:Debit,owner:Combatant,g:StrikeGeometry,allocatedCounts?:ReadonlyMap<string,number>,areaCover?:ReadonlyMap<string,number>,areaCells?:NativeTerrainArea,deliveryId?:string,gustingTail?:EffectDefinition,areaGroupCover?:ReadonlyMap<string,ReadonlyMap<string,number>>){
+export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,profile:BoundPlan,plan:Debit,owner:Combatant,g:StrikeGeometry,allocatedCounts?:ReadonlyMap<string,number>,areaCover?:ReadonlyMap<string,number>,areaCells?:NativeTerrainArea,deliveryId?:string,gustingTail?:EffectDefinition,areaGroupCover?:ReadonlyMap<string,ReadonlyMap<string,number>>,extraActions=0){
  const {row,rank,steps}=profile,spell=plan.spell;
  const statistic=spell.itemActivation?undefined:ownedSpellStatistic(owner,plan);
  const castDC=statistic?resolveSpellDC(owner,statistic.spellDC,statistic.ability,[],row.target==='enemy'||!!profile.area&&!profile.vitality).total:undefined;
  const sharedStep=steps.find(s=>isRecord(s)&&s.primitive==='check.roll'&&isRecord(s.input)&&s.input.kind==='amount');
  const sharedFormula=sharedStep&&isRecord(sharedStep)&&isRecord(sharedStep.input)&&typeof sharedStep.input.formula==='string'?sharedStep.input.formula:undefined;
- const traits=spell.itemActivation?itemActivationTraits(row.traits,spell.itemActivation):[...new Set([...row.traits,...(row.castTraits??[]),...(profile.vitality&&profile.cost>=2?['concentrate']:[])])];
+ const traits=spell.itemActivation?itemActivationTraits(row.traits,spell.itemActivation):[...new Set([...row.traits,...(row.castTraits??[]),...(profile.vitality&&profile.cost>=2?['concentrate']:[]),...(sanctifiedTrait(row.traits,owner)?[sanctifiedTrait(row.traits,owner)!]:[])])];
  const action:PrimitiveActionReview['action']={id:actionId,source:{id:row.sourceId,kind:'spell',name:row.name,origin:row.publication},traits:{spell:traits.map(id=>({id})),action:traits.map(id=>({id}))},target:{kind:profile.areaTerrain?'area':'creature',min:profile.minTargets,max:profile.maxTargets,...(profile.multiArea?{groups:profile.multiArea.keys.map(key=>({key,min:0,max:128})),groupOverlap:profile.multiArea.overlap}:{})},costs:[{id:actionId+':actions',resource:'actions',amount:profile.cost}]};
  const lookup=(id:string)=>rules.action(id);
  const eligible=(state:readonly Combatant[],originId:string,targetId:string)=>{
@@ -156,7 +168,7 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
  const damage=nativePrimitiveDamage(lookup,(state,origin,target)=>{
   if(!eligible(state,origin.id,target.id))return;
   const resonance=stackModifiers(elementalResonanceModifiers(origin,state,traits,g.tileMap)).total;
-  const amount=Math.max(sorcerousPotency(origin,plan.castKind,rank),witchConditionValue(origin,'Stoke the Heart'),psycheDamageBonus(origin,spell,plan.castKind,origin.spellcasters?.[plan.casterIndex]),resonance);
+  const amount=Math.max(sorcerousPotency(origin,plan.castKind,rank),witchConditionValue(origin,'Stoke the Heart'),psycheDamageBonus(origin,spell,plan.castKind,origin.spellcasters?.[plan.casterIndex]),resonance,meddlingSpellDamage(origin,rank));
   const damageHealingMark=reviewedDamageHealingMark(row.sourceId,row.sourceFingerprint,rank);
   return {ordinarySettlementAuthorized:true,responseWindows:g.defensiveWindows===true,...(supportsNativeSpellAttackWard(profile,deliveryId)&&!spell.saveType?{automaticShieldAttack:g}:{}),...(g.regeneration?.grants.length?{regeneration:g.regeneration}:{}),...(damageHealingMark?{damageHealingMark}:{}),saveType:profile.vitality?'fortitude':spell.saveType,turnOwnerId:g.turnOwnerId,nowSeconds:g.nowSeconds,spellDamageBonus:{amount,rank},...(castDC!==undefined?{persistentSource:{kind:'spell' as const,rank,dc:castDC}}:{}),...(sharedFormula?{sharedFormula:profile.vitality&&sharedFormula===rank+'d8'?vitalSpellDice(origin,row.name,rank):sharedFormula}:{}),...(profile.emanation||profile.area?{finishSharedArea:true as const}:{}),...(profile.vitality?{formulaOverride:{from:rank+'d8',to:vitalSpellDice(origin,row.name,rank)}}:{}),...(allocatedCounts?{allocatedCount:allocatedCounts.get(target.id)}:{})};
  },undefined,g.defensiveWindows?g:undefined,g);
@@ -178,9 +190,11 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
   // For single-recipient Heal/Harm, select exactly one branch using the
   // same polarity admission as targeting. Area and non-vitality facts retain
   // actual physiology; do not turn the Oracle into an undead creature.
-  const mode=profile.vitality&&!profile.emanation?vitalityRecipientMode(profile.vitality.energy,actor,actor.side===caster.side):undefined;
-  const living=mode?mode==='heal'?(profile.vitality!.energy==='vitality'):(profile.vitality!.energy==='void'):isLiving(actor);
-  const undead=mode?mode==='heal'?(profile.vitality!.energy==='void'):(profile.vitality!.energy==='vitality'):receivesVoidHealing(actor);
+  const mode=profile.vitality&&!profile.emanation?vitalityRecipientMode(profile.vitality.energy,actor,actor.side===caster.side,false,profile.vitality.castigation):undefined;
+  // Divine Castigation: an opposing-trait recipient of an area cast takes the damage branch.
+  const castigated=!!profile.vitality?.castigation&&!mode&&vitalityRecipientMode(profile.vitality.energy,actor,false,true,profile.vitality.castigation)==='damage'&&isLiving(actor)===(profile.vitality.energy==='vitality');
+  const living=mode?mode==='heal'?(profile.vitality!.energy==='vitality'):(profile.vitality!.energy==='void'):castigated?profile.vitality!.energy==='void':isLiving(actor);
+  const undead=mode?mode==='heal'?(profile.vitality!.energy==='void'):(profile.vitality!.energy==='vitality'):castigated?profile.vitality!.energy==='vitality':receivesVoidHealing(actor);
    return {context:{actorId:origin,targetIds:[recipient],actionId,source,traits:{},options:[],facts:{'composition:recipient-id':recipient,'composition:recipient-living':living,...(profile.row.areaBreathingOnly===true&&recipientBreathing(actor)!==undefined?{'composition:recipient-breathes':recipientBreathing(actor)!}:{}),'composition:recipient-undead':undead,...(Array.isArray(actor.traits)?{'composition:recipient-undead-trait':actor.traits.some(t=>t.toLowerCase()==='undead')}:{}),'composition:recipient-willing':actor.side===caster.side}},selectors:[],knownOptions:[],completeTraits:[]};
  });
  const movement=nativePrimitiveForcedMovement(lookup,eligible,g,!!profile.area);
@@ -204,7 +218,7 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
  const save=nativePrimitiveSave(lookup,(state,origin,target,_source,_statistic,invocation)=>{
   if(!eligible(state,origin.id,target.id))return;
   if(castDC===undefined)return;
-  const dc=profile.vitality&&statistic?resolveSpellDC(origin,statistic.spellDC,statistic.ability,[],vitalityRecipientMode(profile.vitality.energy,target,target.side===origin.side,profile.emanation)==='damage').total:castDC;
+  const dc=profile.vitality&&statistic?resolveSpellDC(origin,statistic.spellDC,statistic.ability,[],vitalityRecipientMode(profile.vitality.energy,target,target.side===origin.side,profile.emanation,profile.vitality.castigation)==='damage').total:castDC;
   const groupCover=invocation.effect.recipientGroup&&areaGroupCover?.get(invocation.effect.recipientGroup);
   if(profile.multiArea&&(!groupCover||!groupCover.has(target.id)))return;
   const cover=groupCover||areaCover;
@@ -282,7 +296,8 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
    resume(state,v,continuation,decision,random){return windows.resume(state,v.action,continuation,decision,random);}
   });
  }
- const definition:ActionDefinition={...result.definition,...(gustingTail?{costs:result.definition.costs.map(c=>c.resource==='actions'?{...c,amount:c.amount+1}:c)}:{}),effects:[...(profile.terrainOnly?effects:[gate,...effects]),...(heldItemTail?[heldItemTail]:[]),...(attackTail?[attackTail]:[]),...(gustingTail?[gustingTail]:[])]};
+ const added=(gustingTail?1:0)+extraActions;
+ const definition:ActionDefinition={...result.definition,...(added?{costs:result.definition.costs.map(c=>c.resource==='actions'?{...c,amount:c.amount+added}:c)}:{}),effects:[...(profile.terrainOnly?effects:[gate,...effects]),...(heldItemTail?[heldItemTail]:[]),...(attackTail?[attackTail]:[]),...(gustingTail?[gustingTail]:[])]};
  rules.registerAction(definition);
  return {effects:native.effects,mutate(state:readonly Combatant[],change:StateChange){
   switch(change.type){

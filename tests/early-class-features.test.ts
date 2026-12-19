@@ -47,6 +47,7 @@ for (const [name, def] of Object.entries(MONK_STANCES)) {
   assert.equal(rec?.name, name, `${name} archive id`);
   assert.ok(rec.system.traits.value.includes('stance'));
   const text: string = rec.system.description.value;
+  if (!def.attack) continue;
   assert.match(text, new RegExp(`1d${def.attack.die}`), `${name} damage die`);
   assert.match(text.toLowerCase(), new RegExp(def.attack.damageType), `${name} damage type`);
   for (const trait of def.attack.traits) assert.match(text.toLowerCase(), new RegExp(trait.toLowerCase()), `${name} ${trait}`);

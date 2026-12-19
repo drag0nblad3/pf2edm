@@ -19,8 +19,10 @@ export function publishedEnemyCantrip(name:string,level:number,notes:readonly st
  * of the creature's spellcasting entry, determine rank and daily stock. */
 import innate from '../data/compendium/creature-innate-spells.json';
 import {reviewedAtomicDirectSaveSource} from './pf2eRulesCompendium';
-type InnateSpellFact={name:string;itemId:string;entryId:string;spellSourceId:string;rank:number;dc:number;attack:number;dailyUses:number|null};
-const innateRecords:Readonly<Record<string,readonly InnateSpellFact[]>>=innate.records;
+type InnateSpellFact={name:string;itemId:string;entryId:string;spellSourceId:string;rank:number;dc:number;attack:number;dailyUses:number|null;tradition:string|null};
+type CastingTradition='arcane'|'divine'|'occult'|'primal';
+const traditionOf=(t:string|null|undefined):CastingTradition|undefined=>t==='arcane'||t==='divine'||t==='occult'||t==='primal'?t:undefined;
+const innateRecords:Readonly<Record<string,readonly InnateSpellFact[]>>=innate.records as Record<string,readonly InnateSpellFact[]>;
 export function publishedInnateSpellFact(root:string,name:string):InnateSpellFact|undefined{
  const matches=innateRecords[root]?.filter(s=>s.name===name);
  return matches?.length===1?matches[0]:undefined;
@@ -76,4 +78,12 @@ export function publishedEnemyInnateSizeSpell(root:string,name:string):EnemyAbil
 }
 export function isPublishedInnateSizeRoot(root:string):boolean{
  return !!innateRecords[root]?.some(row=>publishedEnemyInnateSizeSpell(root,row.name));
+}
+
+/** Tradition of the creature spellcasting entry behind a published enemy spell
+ * ability: the innate fact's entry, or the single entry named in the notes for cantrips. */
+export function publishedEnemySpellTradition(root:string,abilityName:string,cantrip:boolean,notes:readonly string[]):CastingTradition|undefined{
+ if(!cantrip)return traditionOf(publishedInnateSpellFact(root,abilityName)?.tradition);
+ const entries=notes.filter(n=>n.startsWith('Manual spellcasting:'));
+ return entries.length===1?traditionOf(/^Manual spellcasting: (\w+)/.exec(entries[0])?.[1]?.toLowerCase()):undefined;
 }

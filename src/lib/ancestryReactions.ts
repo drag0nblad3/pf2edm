@@ -10,7 +10,9 @@ import {matchesAncestryFeat} from './ancestryFeatSlots';
 import {ownedFixedAncestrySource} from './ancestryAcquisition';
 import type {NumericModifier} from './rules/resolution/modifiers';
 export const ancestryReactionNames={halflingLuck:'Halfling Luck',catLuck:"Cat's Luck",ferocity:'Orc Ferocity',orcSuperstition:'Orc Superstition',leshySuperstition:'Leshy Superstition'} as const;
-export type AncestryLuckName='Halfling Luck'|"Cat's Luck";
+/** Post-roll fortune rerolls offered after a failed check. Spiritual Guides is
+ * the class entry (barbarian); its once-per-day record is daily.classFeatureDailyUses. */
+export type AncestryLuckName='Halfling Luck'|"Cat's Luck"|'Spiritual Guides';
 export type AncestryDailyUse=AncestryLuckName|'Orc Ferocity'|'Resilient Chassis';
 export type AncestryMagicSaveReaction='Call on Ancient Blood'|'Orc Superstition'|'Leshy Superstition';
 export type LuckContext={kind:'skill';skill:SkillKey}|{kind:'save';save:SaveKey};
@@ -31,13 +33,31 @@ export function ancestryLuckOptions(actor:Combatant,context:LuckContext|undefine
  if(ready(ancestryReactionNames.halflingLuck))out.push('Halfling Luck');
  const luckyBreak=(ownedFixedAncestrySource(actor.feats??[],actor.level,{feat:'Lucky Break',sourceId:'feats:lF5B49zbDG61sxXa'},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')?.level??0)>=5;
  if(ready(ancestryReactionNames.catLuck)&&(context.kind==='save'&&(context.save==='reflex'||luckyBreak)||context.kind==='skill'&&luckyBreak&&['acrobatics','athletics'].includes(context.skill)))out.push("Cat's Luck");
+ if(context.kind==='skill'&&degree==='failure'&&spiritualGuidesReady(actor))out.push('Spiritual Guides');
  return out;
+}
+/** Spiritual Guides (PC1 barbarian L4, feats:cEu8BUS41dlPyPGW): spirit
+ * instinct, once per day, a reaction (concentrate) after failing (not critically)
+ * a skill check; reroll and take the second result. Rage forbids it (no rage trait).
+ * Perception checks aren't offered yet: the luck contexts cover skills and saves. */
+const SPIRITUAL_GUIDES='feats:cEu8BUS41dlPyPGW';
+function spiritualGuidesReady(actor:Combatant):boolean{
+ return actor.side==='pc'&&actor.className?.trim().toLowerCase()==='barbarian'&&/spirit instinct/i.test([actor.playerSubclass,...(actor.playerSpecials??[])].join(' '))&&
+  !!actor.feats?.some(f=>f.category==='Class'&&f.name.trim().toLowerCase()==='spiritual guides'&&f.level<=actor.level)&&actor.level>=4&&
+  !(actor.daily?.classFeatureDailyUses??[]).includes(SPIRITUAL_GUIDES)&&!actor.conditions.some(c=>c.name==='Raging')&&
+  combatReactionEligible(actor,{id:'feat:spiritual-guides',traits:['concentrate','fortune'],reaction:true});
+}
+/** What using a luck reroll costs: the daily record, plus the reaction for Spiritual Guides. */
+export function payAncestryLuck<T extends Combatant>(actor:T,name:AncestryLuckName):T{
+ if(name!=='Spiritual Guides')return {...actor,daily:spendAncestryDailyUse(actor.daily,name)};
+ const paid=spendCombatReaction(actor,{id:'feat:spiritual-guides',traits:['concentrate','fortune'],reaction:true});
+ return {...paid,daily:{...paid.daily,classFeatureDailyUses:[...paid.daily?.classFeatureDailyUses??[],SPIRITUAL_GUIDES]}};
 }
 export function spendAncestryDailyUse(daily:DailyResources|undefined,name:AncestryDailyUse):DailyResources{
  return {...daily,ancestryUses:[...new Set([...(daily?.ancestryUses??[]),name])]};
 }
 export function selectAncestryLuckRoll(name:AncestryLuckName,first:number,second:number,degreeOf:(natural:number)=>DegreeOfSuccess):number{
- if(name==='Halfling Luck')return second;
+ if(name==='Halfling Luck'||name==='Spiritual Guides')return second;
  const a=order[degreeOf(first)],b=order[degreeOf(second)];
  return a>b||a===b&&first>second?first:second;
 }

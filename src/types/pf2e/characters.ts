@@ -60,9 +60,24 @@ export interface ImportedFeat {
     | 'assisting_shot'
     | 'combat_grab'
     | 'brutish_shove'
+    | 'sleek_reposition'
     | 'combat_assessment'
     | 'lightning_swap'
     | 'devoted_guardian'
+    | 'anoint_ally'
+    | 'person_of_interest'
+    | 'desperate_prayer'
+    | 'even_the_odds'
+    | 'raise_symbol'
+    | 'head_stomp'
+    | 'dual_handed_assault'
+    | 'twirling_throw'
+    | 'bespell_strikes'
+    | 'sympathetic_strike'
+    | 'double_shot'
+    | 'swipe'
+    | 'quick_reversal'
+    | 'bleed_out'
     | 'everstand_stance'
     | 'agile_shield_grip'
     | 'united_assault'
@@ -71,9 +86,14 @@ export interface ImportedFeat {
     | 'lunge_strike'
     | 'point_blank_stance'
     | 'administer_ambient_magic'
+    | 'revivifying_mutagen'
+    | 'regurgitate_mutagen'
     | 'repel_ambient_magic'
     | 'dueling_parry'
     | 'twin_parry'
+    | 'extravagant_parry'
+    | 'unbalancing_finisher'
+    | 'retreating_finisher'
     | 'vicious_swing'
     | 'double_slice'
     | 'twin_feint'
@@ -86,6 +106,7 @@ export interface ImportedFeat {
     | 'hunt_prey'
     | 'hunters_aim'
     | 'hunted_shot'
+    | 'rebounding_toss'
     | 'flurry_of_blows'
     | 'confident_finisher'
     | 'spellstrike'
@@ -102,6 +123,9 @@ export interface ImportedFeat {
     | 'reach_spell'
     | 'widen_spell'
     | 'conceal_spell'
+    | 'melodious_spell'
+    | 'nonlethal_spell'
+    | 'energy_ablation'
     | 'monk_strike'
     | 'monk_defense'
     | 'class_stance'
@@ -134,6 +158,8 @@ export interface ConsumableItem {
   scrollSpell?: { sourceId: string; name: string; rank: number };
   /** Stable published equipment identity, independent of display name. */
   equipmentSourceId?: string;
+  /** Additive feat (source id) mixed in when Quick Alchemy made this item. */
+  additive?: string;
   id: string;
   name: string;
   quantity: number;
@@ -292,6 +318,8 @@ export interface CompanionProfile {
   dailyAbilities?: string[];
   /** Native class-familiar grant identity; preserves permanent stat projection on rescale. Owner feat remains the authority in combat. */
   familiarGrantSourceId?: string;
+  /** Class feat that granted this animal companion (e.g. Faithful Steed). Owner feat remains the authority in combat. */
+  companionGrantSourceId?: string;
   /** Speed and vision before today's familiar abilities, and the HP that Tough currently adds. */
   baseStats?: { speedFt: number; vision: VisionType; hpBonus: number };
   portraitColor: string;

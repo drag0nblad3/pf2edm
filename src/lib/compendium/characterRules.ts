@@ -104,7 +104,7 @@ function classifyFeatDisplay(
   // Bind the newer native stance definitions before stale generated metadata.
   const stance=category==='Class'?Object.entries(MONK_STANCES).find(([label])=>label.toLowerCase()===norm&&['gorilla stance','reflective ripple stance','flood stance','rain of embers stance','stumbling stance','rushing goat stance','twisting petal stance','stoked flame stance','jellyfish stance'].includes(norm)):undefined;
   if(stance){
-    const source=lookupCompendiumFeat(name),attack=stance[1].attack;
+    const source=lookupCompendiumFeat(name),attack=stance[1].attack!;
     return {id,name,category,level,extra,actions:1,summary:`Enter stance to use ${attack.name} (1d${attack.die} ${attack.damageType}); see stance rules for additional benefits.`,rulesText:source?.d,traits:source?.t,prerequisites:source?.pre,sourceBook:source?.src,combatActionKey:'class_stance',ruleStatus:'resolved'};
   }
   if(category==='Class'&&['wolf drag','one-inch punch','tiger slash','gorilla pound'].includes(norm)){
@@ -204,8 +204,9 @@ function classifyFeatDisplay(
     'lightning swap': { actions: 1, summary: 'Flourish: switch to a chosen legal weapon/shield loadout with one action (Strikes tab). Uses the native Interact reaction window.', combatActionKey: 'lightning_swap' },
     'united assault': { actions: 1, summary: 'Flourish: Strike with +1 circumstance damage per distinct other creature that dealt attributed damage to the target since its last turn ended (maximum +4). Unattributed damage is manual.', combatActionKey: 'united_assault' },
     'combat assessment': { actions: 1, summary: 'Melee Strike; on hit optionally Recall Knowledge for no extra action, with +2 circumstance on a critical hit. Target immunity is tracked for the current encounter only.', combatActionKey: 'combat_assessment' },
-    'brutish shove': { actions: 1, summary: 'Press: Strike with a two-handed melee grip. Off-Guard through the end of your turn on ordinary failure or a hit against a creature no larger than you. Optional free Shove/follow movement is manual.', combatActionKey: 'brutish_shove' },
-    'dragging strike': { actions: 1, summary: 'Press: melee Strike. Off-Guard through the end of your turn on ordinary failure or a hit against a creature no larger than you. Optional 5-ft pull/follow movement is manual.', combatActionKey: 'dragging_strike' },
+    'brutish shove': { actions: 1, summary: 'Press: Strike with a two-handed melee grip. Off-Guard through the end of your turn on ordinary failure or a hit against a creature no larger than you; on that hit the target is also Shoved 5 feet (up to 10 on a critical hit), and you may follow without triggering reactions.', combatActionKey: 'brutish_shove' },
+    'dragging strike': { actions: 1, summary: 'Press: melee Strike. Off-Guard through the end of your turn on ordinary failure or a hit against a creature no larger than you. On that hit the target is pulled 5 feet toward you while you step back the same distance, without triggering reactions.', combatActionKey: 'dragging_strike' },
+    'sleek reposition': { actions: 1, summary: 'Press: Strike with a finesse weapon or polearm. On a hit against a creature no larger than you, Reposition it 5 feet (10 on a critical hit) within your reach; on a failure it is Off-Guard until the end of your turn.', combatActionKey: 'sleek_reposition' },
     'combat grab': { actions: 1, summary: 'Press: melee Strike with a free hand; on hit, Grabbed until the end of your next turn or Escape. Native holds reserve a hand; overlapping existing holds require manual adjudication.', combatActionKey: 'combat_grab' },
     'assisting shot': { actions: 1, summary: 'Press: ranged Strike; on hit, the next other creature making a native Strike against the target gains +1 circumstance (+2 on a critical hit) before your next turn. Other attacks require manual adjudication.', combatActionKey: 'assisting_shot' },
     'exacting strike': { actions: 1, summary: 'Press: Strike; on an ordinary failure, this attack does not advance MAP.', combatActionKey: 'exacting_strike' },
@@ -219,11 +220,13 @@ function classifyFeatDisplay(
     'intimidating strike': { actions: 2, summary: 'Make a melee Strike that inflicts Frightened 1 on hit (Frightened 2 on crit).', combatActionKey: 'intimidating_strike' },
     'rage': { actions: 1, summary: 'Gain temp HP and bonus melee damage with no AC penalty. Quick-Tempered can activate Rage on initiative.', combatActionKey: 'rage' },
     'hunt prey': { actions: 1, summary: 'Designate a visible foe as your Hunted Prey to activate your Ranger Edge.', combatActionKey: 'hunt_prey' },
+    'rebounding toss': { actions: 2, summary: 'Flourish: ranged Strike with a held thrown weapon; on a hit it rebounds for a second Strike against another enemy within 10 feet of the first target. MAP increases only after both.', combatActionKey: 'rebounding_toss' },
     'hunted shot': { actions: 1, summary: 'Make two Strikes against your Hunted Prey with a reload 0 ranged weapon.', combatActionKey: 'hunted_shot' },
     'twin takedown': { actions: 1, summary: 'Make two melee Strikes against your Hunted Prey.', combatActionKey: 'hunted_shot' },
     'flurry of blows': { actions: 1, summary: 'Make two unarmed Strikes for 1 action (MAP applies normally).', combatActionKey: 'flurry_of_blows' },
-    'confident finisher': { actions: 1, summary: 'Spend Panache for +2d6 precision damage (deals half precision damage even on Failure!).', combatActionKey: 'confident_finisher' },
+    'confident finisher': { actions: 1, summary: 'Finisher: Strike with Precise Strike dice (2d6 at 1st); on a failure, deal half that precision damage. Spends panache.', combatActionKey: 'confident_finisher' },
     'arcane cascade': { actions: 1, summary: 'Stance: melee Strikes deal 1 extra force damage and are magical; resistance 1 to spells (2 at 7th level).', combatActionKey: 'class_stance' },
+    'shooting stars stance': { actions: 1, summary: 'Stance: shuriken can be used with monk feats and abilities that normally require unarmed attacks (Flurry of Blows).', combatActionKey: 'class_stance' },
     'mountain stance': { actions: 1, summary: 'Stance (unarmored): only falling stone Strikes (1d8 B, forceful); +4 item AC, Dex cap +0, −5 ft Speed.', combatActionKey: 'class_stance' },
     'tiger stance': { actions: 1, summary: 'Stance (unarmored): tiger claw Strikes (1d8 S, agile, finesse); crit inflicts 1d4 persistent bleed.', combatActionKey: 'class_stance' },
     'crane stance': { actions: 1, summary: 'Stance (unarmored): +1 circumstance AC; only crane wing Strikes (1d6 B, agile, finesse).', combatActionKey: 'class_stance' },
@@ -234,11 +237,30 @@ function classifyFeatDisplay(
     'elemental blast': { actions: 1, summary: 'Kineticist impulse attack (1◆ or 2◆ adding CON modifier to damage).', combatActionKey: 'elemental_blast' },
     'exploit vulnerability': { actions: 1, summary: 'Esoteric Lore vs target DC: trigger target’s highest weakness or personal antithesis.', combatActionKey: 'exploit_vulnerability' },
     'devise a stratagem': { actions: 1, summary: 'Pre-roll d20 for your next Strike against the chosen target this turn.', combatActionKey: 'devise_stratagem' },
+    'regurgitate mutagen': { actions: 1, summary: 'Requires an active mutagen: a creature within 30 feet takes 1d6 acid per 2 levels (basic Reflex vs class DC; sickened 1, or 2 on a critical failure), then the mutagen ends.', combatActionKey: 'regurgitate_mutagen' },
+    'revivifying mutagen': { actions: 1, summary: 'Requires an active mutagen: regain 1d6 HP per 2 levels, then the mutagen ends.', combatActionKey: 'revivifying_mutagen' },
     'battle medicine': { actions: 1, summary: 'Medicine DC 15/20 to heal an adjacent ally 2d8 / 2d8+10 HP once per day.', combatActionKey: 'battle_medicine' },
     'lay on hands': { actions: 1, summary: 'Focus spell healing 6 HP per rank and granting +2 status AC for 1 round.', combatActionKey: 'lay_on_hands' },
     'reach spell': { actions: 1, summary: 'Spellshape: Increase the range of your next spell this turn by 30 ft.', combatActionKey: 'reach_spell' },
+    'melodious spell': { actions: 1, summary: 'Spellshape: Your next spell gains subtle; its effects can still be noticed.', combatActionKey: 'melodious_spell' },
     'conceal spell': { actions: 1, summary: 'Spellshape: Your next spell gains subtle; its effects can still be noticed.', combatActionKey: 'conceal_spell' },
     'widen spell': { actions: 1, summary: 'Spellshape: Increase the area of your next instantaneous burst, cone or line.', combatActionKey: 'widen_spell' },
+    'bleed out': { actions: 1, summary: 'Requirement: your most recent action cast a non-cantrip spell that granted you blood magic. Ranged spell attack within 60 feet; persistent bleed equal to that spell\'s rank.', combatActionKey: 'bleed_out' },
+    'desperate prayer': { actions: 'free', summary: 'Once per day, when you begin your turn with no Focus Points: gain 1 Focus Point for a devotion spell, lost at the end of this turn.', combatActionKey: 'desperate_prayer' },
+    'even the odds': { actions: 'free', summary: 'Once per 10 minutes, when your turn begins while you are flanked: gain panache until the end of your turn.', combatActionKey: 'even_the_odds' },
+    'head stomp': { actions: 1, summary: 'Unarmed melee Strike against a prone target; a hit makes it stupefied 1 (2 on a critical hit) and off-guard until the end of your next turn.', combatActionKey: 'head_stomp' },
+    'dual-handed assault': { actions: 1, summary: 'Flourish. Strike with a one-handed melee weapon using your free hand too: the damage die increases one step, or with two-hand the two-hand die plus a bonus equal to the number of damage dice.', combatActionKey: 'dual_handed_assault' },
+    'twirling throw': { actions: 1, summary: 'Finisher. Thrown weapon Strike ignoring the penalty for the second and third range increments; Precise Strike dice apply only within the first increment.', combatActionKey: 'twirling_throw' },
+    'swipe': { actions: 2, summary: 'Flourish. One melee attack roll compared to the AC of two adjacent enemies in reach; counts as two attacks for the multiple attack penalty.', combatActionKey: 'swipe' },
+    'double shot': { actions: 2, summary: 'Flourish. Two Strikes with a reload 0 ranged weapon against two different targets, each at -2; the multiple attack penalty increases only after both.', combatActionKey: 'double_shot' },
+    'quick reversal': { actions: 1, summary: 'Flourish, press. While flanked by two enemies: melee Strike one, then Strike the other at the same multiple attack penalty; the second Strike does not count toward it.', combatActionKey: 'quick_reversal' },
+    'sympathetic strike': { actions: 1, summary: "Once per round: unarmed Strike with a witch's armament; on a hit the target takes a -1 circumstance penalty (-2 on a critical hit) to saves against your hexes until your next turn starts.", combatActionKey: 'sympathetic_strike' },
+    'bespell strikes': { actions: 'free', summary: 'Once per turn, right after casting a non-cantrip spell: one weapon or unarmed attack deals an extra 1d6 force damage (or the spell\'s damage type) until the end of your turn.', combatActionKey: 'bespell_strikes' },
+    'raise symbol': { actions: 1, summary: 'Wielding a religious symbol: +2 circumstance bonus to saves until your next turn; a success against vitality or void becomes a critical success.', combatActionKey: 'raise_symbol' },
+    'person of interest': { actions: 1, summary: 'Mark a creature you can see outside your investigation; for 1 minute you can Devise a Stratagem against it as a free action.', combatActionKey: 'person_of_interest' },
+    'anoint ally': { actions: 1, summary: 'Place a blood rune on an adjacent ally for 1 minute. You can grant your blood magic self effects to that ally instead.', combatActionKey: 'anoint_ally' },
+    'nonlethal spell': { actions: 1, summary: 'Spellshape: Your next damaging spell (not death or void) gains the nonlethal trait.', combatActionKey: 'nonlethal_spell' },
+    'energy ablation': { actions: 1, summary: 'Spellshape: If your next spell deals energy damage, gain resistance equal to its rank to that energy until the end of your next turn.', combatActionKey: 'energy_ablation' },
     'toughness': { actions: 'passive', summary: '+1 HP per level and Recovery Check DC reduced to 9 + Dying.' },
     'cat fall': { actions: 'passive', summary: 'Treat falls as 10–50 ft shorter depending on Acrobatics proficiency.' },
     'gang up': { actions: 'passive', summary: 'Target is Off-Guard to your melee attacks whenever any ally threatens it.' },
@@ -248,6 +270,9 @@ function classifyFeatDisplay(
     'harming hands': { actions: 'passive', summary: 'Your Harm spells roll d10s instead of d8s.' },
     'intimidating glare': { actions: 'passive', summary: 'Demoralize does not require sharing a language.' },
     'quick draw': { actions: 1, summary: 'Interact to draw a weapon and immediately Strike with it.' },
+    'retreating finisher': { actions: 1, summary: 'Finisher: melee Strike with Precise Strike dice; on a failure you Step as a free action (away from the target).', combatActionKey: 'retreating_finisher' },
+    'unbalancing finisher': { actions: 1, summary: 'Finisher: melee Strike with Precise Strike dice; if it hits and deals damage, the target is off-guard until the end of your next turn.', combatActionKey: 'unbalancing_finisher' },
+    'extravagant parry': { actions: 1, summary: '+1 circumstance AC until your next turn (+2 with a free hand or a parry weapon) while wielding a one-handed weapon; a Strike that misses you grants panache.', combatActionKey: 'extravagant_parry' },
     'twin parry': { actions: 1, summary: '+1 circumstance AC until your next turn (+2 if either weapon has parry) while wielding two melee weapons, one in each hand.', combatActionKey: 'twin_parry' },
     'far shot': { actions: 'passive', summary: 'Your ranged weapons\' range increments are doubled.' },
     'dread striker': { actions: 'passive', summary: 'Frightened creatures are Off-Guard against your attacks.' },
@@ -277,7 +302,7 @@ function classifyFeatDisplay(
       prerequisites: compendiumHit?.pre,
       sourceBook: compendiumHit?.src,
       combatActionKey: match.combatActionKey,
-      ruleStatus: ['conceal spell','lunge','assisting shot','combat grab','brutish shove','dragging strike','combat assessment','lightning swap','devoted guardian','everstand stance','agile shield grip','united assault'].includes(norm)?'resolved':'automated',
+      ruleStatus: ['conceal spell','lunge','assisting shot','combat grab','brutish shove','dragging strike','sleek reposition','combat assessment','lightning swap','devoted guardian','everstand stance','agile shield grip','united assault'].includes(norm)?'resolved':'automated',
     };
   }
 

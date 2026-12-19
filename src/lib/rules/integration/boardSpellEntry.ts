@@ -1,6 +1,7 @@
 import {FORCE_FLING,isForceFling,forceFlingChoices} from './magusForceFling';
 import {THUNDEROUS_STRIKE,isThunderousStrike,thunderousStrikeChoices} from './magusThunderousStrike';
 import {isSpinningStaff,spinningStaffChoices,spinningStaffRequest} from './magusSpinningStaff';
+import {isInnerUpheaval,innerUpheavalChoiceRequest} from './monkInnerUpheaval';
 import type {ActionRequest} from '../core/contracts';
 import {isDimensionalAssault,planDimensionalAssault} from './magusDimensionalAssault';
 import type {StrikeGeometry} from './atomicStrike';
@@ -104,6 +105,13 @@ export function initiateBoardSpellCast({ activeCombatant, selectedTarget, strike
       const g=strikeGeometry?.(),choice=g&&thunderousStrikeChoices(activeCombatant,selectedTarget,combatants,g).find(c=>c.key===selection.programChoice);
       if(!choice){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Choose a cone containing the selected melee target and wield a weapon in two hands.'});return;}
       tryNativeThunderousStrike({id:nextSpinningStaffId().replace('spinning-staff','thunderous-strike'),actorId:activeCombatant.id,actionId:THUNDEROUS_STRIKE,targetIds:[selectedTarget.id],choices:{optionKey:selection.optionKey,rank:selection.rank,weaponId:choice.weaponId,aimX:choice.x,aimY:choice.y}});
+      return;
+    }
+    if(isInnerUpheaval(spell)){
+      if(spellstrikeTarget||!selection||!selectedTarget||!dispatchSpinningStaff||!nextSpinningStaffId||actionOverride!==undefined&&actionOverride!==1||!canPay(activeCombatant,1))return;
+      const request=innerUpheavalChoiceRequest(nextSpinningStaffId().replace('spinning-staff','inner-upheaval'),selection,selectedTarget.id,selection.programChoice);
+      if(!request){pushLog({actorName:activeCombatant.name,side:'pc',action:'Inner Upheaval',detail:'Choose an unarmed Strike or Flurry and a damage type against the selected foe.'});return;}
+      dispatchSpinningStaff(request);
       return;
     }
     if(isSpinningStaff(spell)){

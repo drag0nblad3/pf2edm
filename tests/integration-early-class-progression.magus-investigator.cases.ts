@@ -866,6 +866,11 @@ import {planAuthoredInvestigation,authoredInvestigationModifiers} from '../src/l
  assert.equal(investigationCheckModifier({...lead,level:9},foe.id),1);
  assert.equal(investigationCheckModifier(lead,weaker.id),0);
  assert.equal(assignDefaultInvestigation([owner,foe],true)[0].investigationTargetId,undefined);
+ // The player's pre-combat pick wins over the highest-level fallback.
+ const pickA={...foe,id:'comb-en-case-0'},pickB={...weaker,id:'comb-en-case-1'};
+ const pickOwner={...owner,id:'comb-pc-arch'};
+ assert.equal(assignDefaultInvestigation([pickOwner,pickA,pickB],false,{arch:1})[0].investigationTargetId,pickB.id,'chosen lead');
+ assert.equal(assignDefaultInvestigation([pickOwner,pickA,pickB],false,{arch:-1})[0].investigationTargetId,undefined,'chose no lead');
  const clock={encounterId:'archetype-clue',round:1,nowSeconds:100};
  const tiles=new Map();
  assert.equal(clueInBonus(lead,ally,foe,clock,tiles),1);
@@ -882,6 +887,36 @@ import {planAuthoredInvestigation,authoredInvestigationModifiers} from '../src/l
   assert.equal(assignDefaultInvestigation([{...owner,feats},foe],false)[0].investigationTargetId,undefined);
   assert.equal(planAuthoredInvestigation({...pc,feats},topic,100,0),undefined);
  }
+}
+
+import {planReturnToSolidLead,removeSolidLead,solidLeadDesignationAvailable,investigationReplacementChoices} from '../src/lib/rules/exploration/investigationCases';
+import {validEncounterStartEvidence} from '../src/lib/rules/core/transactionSupport';
+// Solid Lead (PC2 investigator 2): the player names the replaced lead and may
+// keep it as the solid lead, then switch back to it with a single action.
+{
+ const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Investigator',2),selectedFeats:['Solid Lead']});
+ assert.ok(sheet.feats.some(f=>f.name==='Solid Lead'),'feat acquired');
+ const base={...sheet,daily:{...sheet.daily!,investigationCases:{active:['case:a','case:b'],dismissedToday:[]}},currentHp:sheet.maxHp,persistentConditions:[]};
+ const topic={investigationTopicId:'case:c',opensInvestigation:true as const,checkAction:'make-impression' as const};
+ assert.deepEqual(investigationReplacementChoices(base),['case:a','case:b']);
+ assert.ok(solidLeadDesignationAvailable(base));
+ const plan=planAuthoredInvestigation(base,topic,0,0,true,{replace:'case:b',solid:true})!;
+ assert.equal(plan.replaced,'case:b');assert.equal(plan.solid,true);
+ const after={...base,daily:plan.daily};
+ assert.deepEqual(after.daily.investigationCases,{active:['case:a','case:c'],dismissedToday:['case:b'],solidLead:'case:b',solidLeadDesignated:true});
+ assert.equal(solidLeadDesignationAvailable(after),false,'once per day');
+ assert.equal(planReturnToSolidLead(after),undefined,'must name the lead it ends');
+ const back=planReturnToSolidLead(after,'case:a')!;
+ assert.deepEqual(back.investigationCases,{active:['case:c','case:b'],dismissedToday:['case:a'],solidLead:'case:b',solidLeadDesignated:true});
+ assert.equal(planReturnToSolidLead({...after,daily:back}),undefined,'already pursuing it');
+ assert.equal(removeSolidLead(after)!.investigationCases!.solidLead,undefined);
+ const noFeat={...base,feats:base.feats.filter(f=>f.name!=='Solid Lead')};
+ assert.equal(solidLeadDesignationAvailable(noFeat),false);
+ assert.equal(planAuthoredInvestigation(noFeat,topic,0,0,true,{replace:'case:b',solid:true})!.solid,false);
+ assert.ok(validEncounterStartEvidence({algorithm:'mulberry32-v1',seed:1,leads:{pc:2}}));
+ assert.ok(!validEncounterStartEvidence({algorithm:'mulberry32-v1',seed:1,leads:{pc:-2}}));
+ assert.ok(validEncounterStartEvidence({algorithm:'mulberry32-v1',seed:1,afterYou:['a'],leads:{pc:-1}}));
+ console.log('Solid Lead: player-chosen replacement, designation, single-action return; combat lead picks replay.');
 }
 
 import {classifyImportedFeat as investigatorFeatRecord} from '../src/lib/pf2eCompendium';

@@ -1,0 +1,432 @@
+import assert from 'node:assert/strict';
+import type {Combatant,CharacterSheet,CombatEncounterData} from '../src/types/pf2e';
+import {initialCombatantSnapshot,dispatchCombatAction,previewBasicAction} from '../src/lib/rules/integration/basicCombatActions';
+import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
+import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
+import {settleTurnBoundary} from '../src/lib/rules/integration/turnBoundary';
+import {hero,enemy,geometry} from './rules-atomic-strike.core-reactions-checkpoints.cases';
+import {evenTheOddsReady,evenTheOddsRequest} from '../src/lib/rules/integration/evenTheOdds';
+import {raiseSymbolRequest} from '../src/lib/rules/integration/raiseSymbol';
+import {resolveRolledEffectSave} from '../src/lib/rules/combat/statistics';
+import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
+import {initializeEncounterWithExploration} from '../src/lib/rules/combat/encounterInitialization';
+import {initiativeActionsFor,initiativeActionEntry} from '../src/lib/rules/integration/initiativeFreeActions';
+
+const encounter=geometry.encounter;
+const feat=(name:string,level=4)=>classifyImportedFeat(name,'Class',level);
+
+// Even the Odds: flanked as the turn begins -> free panache until turn end, once per encounter.
+{
+ const swash={...hero,className:'Swashbuckler',level:4,x:2,y:2,feats:[feat('Even the Odds')]} as Combatant;
+ const a={...enemy,id:'a',x:1,y:2},b={...enemy,id:'b',x:3,y:2};
+ const start=(state:Combatant[])=>settleTurnBoundary(state,'b',1,new Set(['b']),{sizeGeometry:{encounter,tileMap:new Map()}}).state;
+ const begun=start([swash,a,b]).find(c=>c.id==='hero')!;
+ assert.ok(evenTheOddsReady(begun,'hero'),'flanked at turn start');
+ assert.ok(!evenTheOddsReady(start([swash,a,{...b,x:2,y:3}]).find(c=>c.id==='hero')!,'hero'),'not flanked');
+ const live={...begun,actionsRemaining:3};
+ const done=dispatchCombatAction(initialCombatantSnapshot([live,a,b]),evenTheOddsRequest('odds','hero'),0,geometry,new SeededRandom(1));
+ assert.ok(done.route.route==='resolver'&&done.route.result.status==='completed',JSON.stringify(done.route));
+ const after=done.snapshot.state.find(c=>c.id==='hero')!;
+ assert.equal(after.actionsRemaining,3,'free action');
+ assert.ok(after.conditions.some(c=>c.name==='Panache'&&c.durationRounds===1&&c.expiresAt==='end'));
+ const ended=settleTurnBoundary(done.snapshot.state,'hero',1,new Set(['hero']),{sizeGeometry:{encounter,tileMap:new Map()}}).state.find(c=>c.id==='hero')!;
+ assert.ok(!ended.conditions.some(c=>c.name==='Panache'),'panache ends with the turn');
+ const again=start([{...ended,conditions:[]},a,b]).find(c=>c.id==='hero')!;
+ assert.ok(!evenTheOddsReady(again,'hero'),'once per 10 minutes');
+ console.log('Even the Odds: flanked turn-start free panache, once per encounter');
+}
+
+// Raise Symbol: held religious symbol, +2 circumstance to saves, success -> critical vs vitality/void.
+{
+ const symbol={id:'symbol',name:'Religious Symbol (Wooden)',equipmentSourceId:'equipment:plplsXJsqrdqNQVI',hands:1} as NonNullable<Combatant['carriedItems']>[number];
+ const cleric={...hero,className:'Cleric',level:4,feats:[feat('Raise Symbol')],carriedItems:[symbol],heldItemHands:{symbol:1},saves:{fortitude:5,reflex:5,will:5}} as Combatant;
+ const refused=previewBasicAction(initialCombatantSnapshot([{...cleric,heldItemHands:{}},enemy]),raiseSymbolRequest('no-symbol','hero'),geometry);
+ assert.ok(refused.route==='resolver'&&!refused.result.allowed,'requires a wielded symbol');
+ const raised=dispatchCombatAction(initialCombatantSnapshot([cleric,enemy]),raiseSymbolRequest('raise','hero'),0,geometry,new SeededRandom(1));
+ assert.ok(raised.route.route==='resolver'&&raised.route.result.status==='completed',JSON.stringify(raised.route));
+ const r=raised.snapshot.state.find(c=>c.id==='hero')!;
+ assert.equal(r.actionsRemaining,2);
+ const plain=resolveRolledEffectSave(cleric,'will',10,20,[]);
+ const bonus=resolveRolledEffectSave(r,'will',10,20,[]);
+ assert.equal(bonus.total-plain.total,2,'+2 circumstance to Will');
+ assert.equal(resolveRolledEffectSave(r,'reflex',10,20,[]).total-resolveRolledEffectSave(cleric,'reflex',10,20,[]).total,2,'+2 to Reflex');
+ assert.equal(resolveRolledEffectSave(r,'fortitude',10,15,['void']).degree,'criticalSuccess','success upgrades vs void');
+ assert.equal(resolveRolledEffectSave(r,'fortitude',10,15,['fire']).degree,'success');
+ console.log('Raise Symbol: held symbol, +2 saves, vitality/void success upgrade');
+}
+
+// Swaggering Initiative and Scout's Warning: chosen before rolling, replayed from start evidence.
+{
+ const enc:CombatEncounterData={id:'init-l4',title:'Init',subtitle:'',description:'',severity:'Low',xpReward:0,gridWidth:10,gridHeight:10,ambientLight:'bright',terrainTiles:[],pcSpawns:[{x:1,y:1},{x:2,y:1}],enemies:[]};
+ const swash={...buildCharacterSheetFromDraft({...createRecommendedDraft('Swashbuckler',4),selectedFeats:[]}),id:'swash'} as CharacterSheet;
+ const ranger={...buildCharacterSheetFromDraft({...createRecommendedDraft('Ranger',4),selectedFeats:[]}),id:'ranger',explorationActivity:'Scout'} as CharacterSheet;
+ const withFeat=(s:CharacterSheet,name:string)=>({...s,feats:[...s.feats,{...feat(name),category:'Class' as const}]}) as CharacterSheet;
+ const party=[withFeat(swash,'Swaggering Initiative'),withFeat(ranger,"Scout's Warning")];
+ assert.deepEqual(initiativeActionsFor(party).map(x=>x.profile.key).sort(),['scouts-warning','swaggering-initiative']);
+ const init=(actions:string[])=>initializeEncounterWithExploration(party,enc,[],'none',[],new SeededRandom(7),[],undefined,actions);
+ const base=init([]),chosen=init([initiativeActionEntry('swaggering-initiative','swash'),initiativeActionEntry('scouts-warning','ranger')].sort());
+ const total=(r:ReturnType<typeof init>,id:string)=>r.combatants.find(c=>c.id==='comb-pc-'+id)!.initiative;
+ // Swashbuckler: Scout (+1 ally Scout bonus) and Scout's Warning (+2) do not stack with Swaggering's +2.
+ assert.equal(total(chosen,'swash')-total(base,'swash'),1,'own +2 circumstance replaces the +1 Scout bonus');
+ assert.equal(total(chosen,'ranger'),total(base,'ranger'),"the warner itself gains nothing");
+ const first=chosen.combatants.find(c=>!c.masterCombatantId)!;
+ const swashActor=chosen.combatants.find(c=>c.id==='comb-pc-swash')!;
+ assert.equal(swashActor.conditions.some(k=>k.name==='Panache'),first.id===swashActor.id,'panache only when first to act');
+ console.log("Swaggering Initiative and Scout's Warning: start choices, circumstance bonuses and first-to-act panache");
+}
+
+// Strike variants (strikeVariants.ts): Head Stomp, Dual-Handed Assault, Twirling Throw.
+{
+ const {HEAD_STOMP,DUAL_HANDED_ASSAULT,TWIRLING_THROW,strikeVariant,strikeVariantRequest}=await import('../src/lib/rules/integration/strikeVariants');
+ const fist={id:'fist',name:'Fist',attackBonus:20,damageDice:1,damageDie:4,damageBonus:0,damageType:'bludgeoning',isRanged:false,reachFt:5,reload:0,traits:['Agile','Finesse','Nonlethal','Unarmed'],propertyRunes:[]} as unknown as Combatant['weapons'][number];
+ const rogue={...hero,className:'Rogue',level:4,feats:[feat('Head Stomp')],weapons:[fist]} as Combatant;
+ const prone={...enemy,conditions:[{name:'Prone'}]} as Combatant;
+ const standing=previewBasicAction(initialCombatantSnapshot([rogue,enemy]),strikeVariantRequest('stomp-0','hero',HEAD_STOMP,'enemy','fist'),geometry);
+ assert.ok(standing.route==='resolver'&&!standing.result.allowed,'target must be prone');
+ const stomp=dispatchCombatAction(initialCombatantSnapshot([rogue,prone]),strikeVariantRequest('stomp','hero',HEAD_STOMP,'enemy','fist'),0,geometry,new SeededRandom(42));
+ assert.ok(stomp.route.route==='resolver'&&stomp.route.result.status==='completed',JSON.stringify(stomp.route));
+ const stomped=stomp.snapshot.state.find(c=>c.id==='enemy')!;
+ assert.ok(stomped.currentHp<prone.currentHp,'the Strike hits');
+ const stupefied=stomped.conditions.find(c=>c.name==='Stupefied');
+ assert.ok(stupefied&&stupefied.value!>=1&&stupefied.durationRounds===2&&stupefied.expiresOnId==='hero','stupefied until the end of your next turn');
+ assert.ok(stomped.conditions.some(c=>c.name==='Off-Guard'&&c.sourceId==='hero'&&c.durationRounds===2));
+ assert.equal(stomp.snapshot.state.find(c=>c.id==='hero')!.attacksThisTurn,1,'counts for MAP');
+ console.log('Head Stomp: prone target, stupefied and off-guard on a hit');
+
+ const sword=hero.weapons[0];
+ const fighter={...hero,className:'Fighter',level:4,feats:[feat('Dual-Handed Assault')],heldWeaponHands:{sword:1},freeHands:1} as Combatant;
+ assert.deepEqual(strikeVariant(DUAL_HANDED_ASSAULT)!.damage!(fighter,sword),{diceOverrides:[{id:'dual-handed-assault/die-step',priority:0,mode:'upgrade'}]},'die step without two-hand');
+ const bastard={...sword,id:'bastard',traits:['Two-Hand d12']} as typeof sword;
+ assert.deepEqual(strikeVariant(DUAL_HANDED_ASSAULT)!.damage!(fighter,bastard),{diceOverrides:[{id:'dual-handed-assault/two-hand',priority:0,mode:'faces',value:12}],baseDamageAdjustment:1},'two-hand die plus dice-count bonus');
+ const noHand=previewBasicAction(initialCombatantSnapshot([{...fighter,freeHands:0},enemy]),strikeVariantRequest('dha-0','hero',DUAL_HANDED_ASSAULT,'enemy','sword'),geometry);
+ assert.ok(noHand.route==='resolver'&&!noHand.result.allowed,'needs a free hand');
+ const dha=dispatchCombatAction(initialCombatantSnapshot([fighter,enemy]),strikeVariantRequest('dha','hero',DUAL_HANDED_ASSAULT,'enemy','sword'),0,geometry,new SeededRandom(42));
+ assert.ok(dha.route.route==='resolver'&&dha.route.result.status==='completed',JSON.stringify(dha.route));
+ const after=dha.snapshot.state.find(c=>c.id==='hero')!;
+ assert.ok(after.flourishUsed,'flourish spent');
+ const again=previewBasicAction(dha.snapshot,strikeVariantRequest('dha-2','hero',DUAL_HANDED_ASSAULT,'enemy','sword'),geometry);
+ assert.ok(again.route==='resolver'&&!again.result.allowed,'one flourish per turn');
+ console.log('Dual-Handed Assault: free hand, flourish, die step or two-hand die');
+
+ const dagger={id:'dagger',name:'Dagger',attackBonus:20,damageDice:1,damageDie:4,damageBonus:0,damageType:'piercing',isRanged:true,rangeIncrementFt:10,reachFt:5,reload:0,traits:['Agile','Finesse','Thrown 10'],propertyRunes:[]} as unknown as typeof sword;
+ const swash={...hero,className:'Swashbuckler',level:4,feats:[feat('Flying Blade',1),feat('Twirling Throw')],weapons:[dagger],conditions:[{name:'Panache'}]} as Combatant;
+ const far={...enemy,x:5,y:0};
+ const mods=strikeVariant(TWIRLING_THROW)!.attackModifiers!(swash,far,dagger);
+ assert.ok(mods.length===1&&mods[0].value>0,'offsets the 2nd and 3rd increment penalty: '+JSON.stringify(mods));
+ assert.deepEqual(strikeVariant(TWIRLING_THROW)!.attackModifiers!(swash,{...enemy,x:2},dagger),[],'first increment: nothing to offset');
+ const noPanache=previewBasicAction(initialCombatantSnapshot([{...swash,conditions:[]},far]),strikeVariantRequest('tt-0','hero',TWIRLING_THROW,'enemy','dagger'),geometry);
+ assert.ok(noPanache.route==='resolver'&&!noPanache.result.allowed,'finisher needs panache');
+ const tt=dispatchCombatAction(initialCombatantSnapshot([swash,far]),strikeVariantRequest('tt','hero',TWIRLING_THROW,'enemy','dagger'),0,geometry,new SeededRandom(42));
+ assert.ok(tt.route.route==='resolver'&&tt.route.result.status==='completed',JSON.stringify(tt.route));
+ const thrower=tt.snapshot.state.find(c=>c.id==='hero')!;
+ assert.ok(thrower.finisherUsed&&!thrower.conditions.some(c=>c.name==='Panache'),'finisher spends panache');
+ console.log('Twirling Throw: finisher thrown Strike out to the third range increment');
+}
+
+// Double Shot and Quick Reversal: two Strikes, two different enemies, one weapon.
+{
+ const {twoTargetStrikesRequest}=await import('../src/lib/rules/integration/basicCombatActions');
+ const bow={id:'bow',name:'Shortbow',attackBonus:20,damageDice:1,damageDie:6,damageBonus:0,damageType:'piercing',isRanged:true,rangeIncrementFt:60,reachFt:5,reload:0,traits:['Deadly d10'],propertyRunes:[]} as unknown as Combatant['weapons'][number];
+ const archer={...hero,className:'Fighter',level:4,feats:[feat('Double Shot')],weapons:[bow]} as Combatant;
+ const e1={...enemy,id:'e1',x:4,y:0},e2={...enemy,id:'e2',x:4,y:3};
+ const same=previewBasicAction(initialCombatantSnapshot([archer,e1,e2]),{...twoTargetStrikesRequest('ds-0','double-shot','hero',['e1','e1'],'bow')},geometry);
+ assert.ok(same.route==='resolver'&&!same.result.allowed,'two different targets');
+ const ds=dispatchCombatAction(initialCombatantSnapshot([archer,e1,e2]),twoTargetStrikesRequest('ds','double-shot','hero',['e1','e2'],'bow'),0,geometry,new SeededRandom(42));
+ assert.ok(ds.route.route==='resolver'&&ds.route.result.status==='completed',JSON.stringify(ds.route).slice(0,600));
+ const shooter=ds.snapshot.state.find(c=>c.id==='hero')!;
+ assert.equal(shooter.actionsRemaining,1);
+ assert.equal(shooter.attacksThisTurn,2,'both count toward MAP');
+ assert.ok(shooter.flourishUsed);
+ const checks=ds.route.result.receipt.events.filter(e=>e.type==='check.after'&&e.data.kind==='attack');
+ assert.equal(checks.length,2,'two attack rolls');
+ assert.deepEqual(checks.map(e=>Number(e.data.total)-Number(e.data.natural)),[18,18],'-2 on each and no MAP between them');
+ console.log('Double Shot: two targets, -2 each, MAP after both');
+
+ const sword=hero.weapons[0];
+ const fighter={...hero,className:'Fighter',level:4,x:2,y:2,feats:[feat('Quick Reversal')],attacksThisTurn:1} as Combatant;
+ const f1={...enemy,id:'f1',x:1,y:2},f2={...enemy,id:'f2',x:3,y:2};
+ const fresh=previewBasicAction(initialCombatantSnapshot([{...fighter,attacksThisTurn:0},f1,f2]),twoTargetStrikesRequest('qr-0','quick-reversal','hero',['f1','f2'],'sword'),geometry);
+ assert.ok(fresh.route==='resolver'&&!fresh.result.allowed,'press: needs a prior attack');
+ const unflanked=previewBasicAction(initialCombatantSnapshot([fighter,f1,{...f2,x:2,y:3}]),twoTargetStrikesRequest('qr-1','quick-reversal','hero',['f1','f2'],'sword'),geometry);
+ assert.ok(unflanked.route==='resolver'&&!unflanked.result.allowed,'both targets must flank you');
+ const qr=dispatchCombatAction(initialCombatantSnapshot([fighter,f1,f2]),twoTargetStrikesRequest('qr','quick-reversal','hero',['f1','f2'],'sword'),0,geometry,new SeededRandom(42));
+ assert.ok(qr.route.route==='resolver'&&qr.route.result.status==='completed',JSON.stringify(qr.route).slice(0,600));
+ const after=qr.snapshot.state.find(c=>c.id==='hero')!;
+ assert.equal(after.actionsRemaining,2);
+ assert.equal(after.attacksThisTurn,2,'only the first Strike counts toward MAP');
+ const qrChecks=qr.route.result.receipt.events.filter(e=>e.type==='check.after'&&e.data.kind==='attack');
+ assert.equal(qrChecks.length,2);
+ const mods=qrChecks.map(e=>Number(e.data.total)-Number(e.data.natural));
+ assert.equal(mods[0],mods[1],'same MAP on both Strikes');
+ assert.equal(mods[0],16,'agile second-attack MAP (-4)');
+ console.log('Quick Reversal: press, flanking enemies, second Strike at the same MAP');
+}
+
+// Sympathetic Strike: once per round, witch's armament, saves vs this witch's hexes.
+{
+ const {SYMPATHETIC_STRIKE,strikeVariantRequest}=await import('../src/lib/rules/integration/strikeVariants');
+ const {originScopedCheckModifiers}=await import('../src/lib/rules/integration/combatConditionModifiers');
+ const nails={...hero.weapons[0],id:'witch-armament-nails',name:'Nails',traits:['Agile','Unarmed']} as Combatant['weapons'][number];
+ const witch={...hero,className:'Witch',level:4,feats:[feat('Sympathetic Strike')],weapons:[nails,hero.weapons[0]]} as Combatant;
+ const sword=previewBasicAction(initialCombatantSnapshot([witch,enemy]),strikeVariantRequest('ss-0','hero',SYMPATHETIC_STRIKE,'enemy','sword'),geometry);
+ assert.ok(sword.route==='resolver'&&!sword.result.allowed,"requires a witch's armament");
+ const ss=dispatchCombatAction(initialCombatantSnapshot([witch,enemy]),strikeVariantRequest('ss','hero',SYMPATHETIC_STRIKE,'enemy','witch-armament-nails'),0,geometry,new SeededRandom(42));
+ assert.ok(ss.route.route==='resolver'&&ss.route.result.status==='completed',JSON.stringify(ss.route).slice(0,500));
+ const linked=ss.snapshot.state.find(c=>c.id==='enemy')!;
+ const link=linked.conditions.find(c=>c.name==='Sympathetic Strike');
+ assert.ok(link&&link.vsId==='hero'&&link.expiresAt==='start','link until the witch next starts a turn');
+ const v=-(link!.value??1);
+ assert.deepEqual(originScopedCheckModifiers(linked,'will','hero',['hex','mental']).map(m=>m.value),[v],'penalty vs this witch\'s hex');
+ assert.deepEqual(originScopedCheckModifiers(linked,'reflex','hero',['hex']).map(m=>m.value),[v]);
+ assert.deepEqual(originScopedCheckModifiers(linked,'will','other-witch',['hex']),[],'not vs another caster');
+ assert.deepEqual(originScopedCheckModifiers(linked,'will','hero',['fire']),[],'not vs non-hex effects');
+ {const saves={fortitude:5,reflex:5,will:5};assert.equal(resolveRolledEffectSave({...linked,saves},'will',10,20,['hex']).total,resolveRolledEffectSave({...enemy,saves},'will',10,20,['hex']).total,'origin-less saves unaffected');}
+ {const {resolveSpellSave}=await import('../src/lib/rules/integration/spellChecks');
+  const {resolveSpellEntry}=await import('../src/lib/pf2eCompendium');
+  const eye=resolveSpellEntry('Evil Eye',0,'occult',4,true),saves={fortitude:5,reflex:5,will:5};
+  const roll=(t:Combatant,casterId:string)=>resolveSpellSave({...witch,id:casterId},{...t,saves},eye,'will',10,20).total;
+  assert.equal(roll(linked,'hero')-roll(enemy,'hero'),v,'Evil Eye (hex) save takes the link penalty');
+  assert.equal(roll(linked,'other'),roll(enemy,'other'),'another caster\'s hex is unaffected');}
+ const again=previewBasicAction(ss.snapshot,strikeVariantRequest('ss-2','hero',SYMPATHETIC_STRIKE,'enemy','witch-armament-nails'),geometry);
+ assert.ok(again.route==='resolver'&&!again.result.allowed,'once per round');
+ const next=settleTurnBoundary(ss.snapshot.state,'enemy',1,new Set(['enemy']),{sizeGeometry:{encounter,tileMap:new Map()}}).state.find(c=>c.id==='hero')!;
+ assert.deepEqual(next.turnSourceUses,[],'record clears when the witch\'s turn starts');
+ console.log('Sympathetic Strike: armament Strike, hex save penalty scoped to the witch, once per round');
+}
+
+// Stand Still and Disrupt Prey: reaction Strikes from the shared profile table; a critical hit disrupts.
+{
+ const {moveRequest,resumeCombatAction}=await import('../src/lib/rules/integration/basicCombatActions');
+ const fist={id:'fist',name:'Fist',attackBonus:10,damageDice:1,damageDie:6,damageBonus:0,damageType:'bludgeoning',isRanged:false,reachFt:5,reload:0,traits:['Agile','Unarmed'],propertyRunes:[]} as unknown as Combatant['weapons'][number];
+ const monk={...hero,id:'monk',className:'Monk',level:4,weapons:[fist],feats:[feat('Stand Still')],saves:{fortitude:0,reflex:0,will:0}} as Combatant;
+ const foe={...enemy,id:'foe',x:1,y:0,saves:{fortitude:0,reflex:0,will:0},ac:30} as Combatant;
+ const g={...geometry,strike:{...geometry.strike,turnOwnerId:'foe',defensiveWindows:true,outcomeWindows:true}};
+ const req=moveRequest('ss-move','foe','stride',4,0,['1,0','2,0','3,0','4,0']);
+ const run=(m:Combatant,r:number)=>dispatchCombatAction(initialCombatantSnapshot([m,foe]),req,0,g,{next:()=>r}).snapshot;
+ const accept=(m:Combatant,actionId:string,r:number)=>{
+  const pending=run(m,r);
+  const choice=pending.pending?.choices.find(c=>c.actionId===actionId);
+  assert.ok(choice&&pending.pending,actionId+' offered: '+JSON.stringify(pending.pending?.choices.map(c=>c.actionId)));
+  return resumeCombatAction(pending,{id:'accept',transactionId:req.id,windowId:pending.pending!.windowId,choiceId:choice!.id},pending.revision,g,{next:()=>r}).snapshot;
+ };
+ // Natural 20 against AC 30 with +10 is a critical hit (20+10=30 hits, crit by natural 20 step).
+ const crit=accept(monk,'reaction:stand-still',.999);
+ assert.equal(crit.state.find(c=>c.id==='foe')!.x,1,'a critical hit disrupts the move');
+ assert.equal(crit.state.find(c=>c.id==='monk')!.reactionAvailable,false);
+ const miss=accept(monk,'reaction:stand-still',.3);
+ assert.equal(miss.state.find(c=>c.id==='foe')!.x,4,'a miss lets the move finish');
+ assert.ok(!run({...monk,feats:[]},.5).pending,'no feat, no reaction');
+ const ranger={...monk,className:'Ranger',feats:[feat('Disrupt Prey')]} as Combatant;
+ assert.ok(!run(ranger,.5).pending,'only against hunted prey');
+ const prey=accept({...ranger,huntedPreyId:'foe'},'reaction:disrupt-prey',.999);
+ assert.equal(prey.state.find(c=>c.id==='foe')!.x,1,'Disrupt Prey critical hit disrupts');
+ console.log('Stand Still and Disrupt Prey: reaction Strike on movement, critical hit disrupts the move');
+}
+
+// Deflect Projectile: +4 circumstance AC against a physical ranged attack, free hand, not off-guard.
+{
+ const {defensiveGeometry}=await import('./rules-atomic-strike.core-reactions-checkpoints.cases');
+ const {strikeRequest,resumeCombatAction}=await import('../src/lib/rules/integration/basicCombatActions');
+ const bow={id:'bow',name:'Shortbow',attackBonus:5,damageDice:1,damageDie:6,damageBonus:0,damageType:'piercing',isRanged:true,rangeIncrementFt:60,reachFt:5,reload:0,traits:[],propertyRunes:[]} as unknown as Combatant['weapons'][number];
+ const archer={...enemy,x:4,weapons:[bow]} as Combatant;
+ const monk={...hero,className:'Monk',level:4,ac:15,freeHands:2,feats:[feat('Deflect Projectile')]} as Combatant;
+ const offer=(m:Combatant,a:Combatant=archer,weapon='bow')=>dispatchCombatAction(initialCombatantSnapshot([a,m]),strikeRequest('dp','enemy','hero',weapon),0,defensiveGeometry,new SeededRandom(42)).snapshot;
+ assert.ok(offer(monk).pending?.choices.some(c=>c.actionId==='reaction:deflect-projectile'),'offered vs a ranged physical attack');
+ assert.ok(!offer({...monk,freeHands:0}).pending?.choices.some(c=>c.actionId==='reaction:deflect-projectile'),'needs a free hand');
+ assert.ok(!offer(monk,{...archer,x:1,weapons:[{...hero.weapons[0]}]},'sword').pending?.choices.some(c=>c.actionId==='reaction:deflect-projectile'),'not vs melee');
+ assert.ok(!offer({...monk,conditions:[{name:'Off-Guard'}]}).pending?.choices.some(c=>c.actionId==='reaction:deflect-projectile'),'not while off-guard');
+ // Find a roll that hits AC 15 but misses AC 19.
+ let checked=false;
+ for(let seed=1;seed<300&&!checked;seed++){
+  const pending=dispatchCombatAction(initialCombatantSnapshot([archer,monk]),strikeRequest('dp-'+seed,'enemy','hero','bow'),0,defensiveGeometry,new SeededRandom(seed)).snapshot;
+  const choice=pending.pending?.choices.find(c=>c.actionId==='reaction:deflect-projectile');
+  if(!choice||!pending.pending)continue;
+  const resume=(accept:boolean)=>resumeCombatAction(JSON.parse(JSON.stringify(pending)),{id:'r',transactionId:'dp-'+seed,windowId:pending.pending!.windowId,choiceId:accept?choice.id:null},pending.revision,defensiveGeometry,new SeededRandom(seed)).snapshot.state.find(c=>c.id==='hero')!;
+  const declined=resume(false);
+  if(declined.currentHp===20)continue;
+  const deflected=resume(true);
+  const total=deflected.currentHp===20;
+  if(!total)continue;
+  assert.equal(deflected.reactionAvailable,false,'reaction spent');
+  checked=true;
+ }
+ assert.ok(checked,'found a hit that +4 AC turns into a miss');
+ console.log('Deflect Projectile: +4 AC vs physical ranged attacks, free hand, not off-guard');
+}
+
+// Scars of Steel: once per day, raging, resistance (Con + half level) to a critical physical hit.
+{
+ const {defensiveGeometry}=await import('./rules-atomic-strike.core-reactions-checkpoints.cases');
+ const {strikeRequest,resumeCombatAction}=await import('../src/lib/rules/integration/basicCombatActions');
+ const brute={...enemy,weapons:[{...hero.weapons[0],attackBonus:30}]} as Combatant;
+ const barb={...hero,className:'Barbarian',level:4,ac:10,conMod:3,currentHp:60,maxHp:60,conditions:[{name:'Raging'}],feats:[feat('Scars of Steel')]} as Combatant;
+ let seed=1;
+ for(;seed<100;seed++){const r=dispatchCombatAction(initialCombatantSnapshot([brute,{...barb,feats:[]}]),strikeRequest('sos','enemy','hero','sword'),0,defensiveGeometry,new SeededRandom(seed)).snapshot;
+  if(r.receipts.at(-1)?.events.some(e=>e.type==='check.after'&&e.data.degree==='criticalSuccess'))break;}
+ const run=(b:Combatant,accept:boolean)=>{
+  const pending=dispatchCombatAction(initialCombatantSnapshot([brute,b]),strikeRequest('sos','enemy','hero','sword'),0,defensiveGeometry,new SeededRandom(seed)).snapshot;
+  const choice=pending.pending?.choices.find(c=>c.actionId==='reaction:scars-of-steel');
+  if(!choice||!pending.pending)return undefined;
+  return resumeCombatAction(JSON.parse(JSON.stringify(pending)),{id:'r',transactionId:'sos',windowId:pending.pending.windowId,choiceId:accept?choice.id:null},pending.revision,defensiveGeometry,new SeededRandom(seed)).snapshot.state.find(c=>c.id==='hero')!;
+ };
+ const taken=run(barb,false),resisted=run(barb,true);
+ assert.ok(taken&&resisted,'offered on a critical hit');
+ assert.equal(resisted!.currentHp-taken!.currentHp,5,'resistance = Con 3 + half level 2');
+ assert.equal(resisted!.reactionAvailable,false);
+ assert.ok(resisted!.daily?.classFeatureDailyUses?.includes('feats:j8ycCi7ghTtpRjEW'),'once per day');
+ assert.equal(run({...barb,daily:resisted!.daily},true),undefined,'not again today');
+ assert.equal(run({...barb,conditions:[]},true),undefined,'requires rage');
+ console.log('Scars of Steel: once per day resistance against a critical physical hit while raging');
+}
+
+// Reactive Pursuit: an adjacent foe moves away; Stride to end adjacent, ignoring that foe's reactions.
+{
+ const {moveRequest,resumeCombatAction}=await import('../src/lib/rules/integration/basicCombatActions');
+ const {buildTileMap}=await import('../src/lib/combatEngine');
+ const base={...hero,level:4,saves:{fortitude:0,reflex:0,will:0},weapons:[]} as Combatant;
+ const rogue={...base,id:'rogue',className:'Rogue',feats:[feat('Reactive Pursuit')]} as Combatant;
+ const foe={...base,id:'foe',side:'enemy',x:1,y:0,feats:[{...feat('Reactive Strike',1)}],weapons:[hero.weapons[0]]} as Combatant;
+ const g={encounter:{gridWidth:10,gridHeight:10} as CombatEncounterData,tileMap:buildTileMap([]),strike:{...geometry.strike,encounter:{gridWidth:10,gridHeight:10} as CombatEncounterData,tileMap:buildTileMap([]),turnOwnerId:'foe',defensiveWindows:true,outcomeWindows:true}};
+ const req=moveRequest('rp','foe','stride',4,0,['1,0','2,0','3,0','4,0']);
+ const pending=dispatchCombatAction(initialCombatantSnapshot([rogue,foe]),req,0,g,{next:()=>.5}).snapshot;
+ const choices=pending.pending?.choices.filter(c=>c.actionId==='reaction:reactive-pursuit')??[];
+ assert.ok(choices.length>0&&pending.pending,'offered when an adjacent foe moves away');
+ assert.ok(choices.every(c=>{const [, ,x,y]=JSON.parse(c.id);return Math.max(Math.abs(x-4),Math.abs(y))===1;}),'every destination is adjacent to the foe');
+ const pick=choices.find(c=>{const [, ,x,y]=JSON.parse(c.id);return x===3&&y===0;})!;
+ const done=resumeCombatAction(pending,{id:'rp-accept',transactionId:req.id,windowId:pending.pending!.windowId,choiceId:pick.id},pending.revision,g,{next:()=>.5}).snapshot;
+ const after=done.state.find(c=>c.id==='rogue')!;
+ assert.deepEqual([after.x,after.y,after.reactionAvailable],[3,0,false]);
+ assert.ok(!dispatchCombatAction(initialCombatantSnapshot([{...rogue,x:0,y:2},foe]),req,0,g,{next:()=>.5}).snapshot.pending,'not when the foe was not adjacent');
+ console.log("Reactive Pursuit: Stride to stay adjacent, ignoring the foe's reactions");
+}
+
+// Guardian's Deflection (Swashbuckler): +2 AC for an ally in reach when it changes the outcome; panache.
+{
+ const {defensiveGeometry}=await import('./rules-atomic-strike.core-reactions-checkpoints.cases');
+ const {strikeRequest,resumeCombatAction}=await import('../src/lib/rules/integration/basicCombatActions');
+ const outcome={...defensiveGeometry,strike:{...defensiveGeometry.strike,outcomeWindows:true}};
+ const ally={...hero,ac:15} as Combatant;
+ const swash={...hero,id:'swash',className:'Swashbuckler',level:4,x:0,y:1,heldWeaponHands:{sword:1},freeHands:1,feats:[feat("Guardian's Deflection (Swashbuckler)")]} as Combatant;
+ const attacker={...enemy,weapons:[{...hero.weapons[0],attackBonus:5}]} as Combatant;
+ let found=false;
+ for(let seed=1;seed<400&&!found;seed++){
+  const pending=dispatchCombatAction(initialCombatantSnapshot([attacker,ally,swash]),strikeRequest('gd-'+seed,'enemy','hero','sword'),0,outcome,new SeededRandom(seed)).snapshot;
+  const choice=pending.pending?.choices.find(c=>c.actionId==='reaction:guardians-deflection');
+  if(!choice||!pending.pending)continue;
+  const done=resumeCombatAction(JSON.parse(JSON.stringify(pending)),{id:'r',transactionId:'gd-'+seed,windowId:pending.pending.windowId,choiceId:choice.id},pending.revision,outcome,new SeededRandom(seed)).snapshot;
+  const target=done.state.find(c=>c.id==='hero')!,me=done.state.find(c=>c.id==='swash')!;
+  assert.equal(me.reactionAvailable,false);
+  assert.ok(me.conditions.some(c=>c.name==='Panache'),'panache until the end of the next turn');
+  const declined=resumeCombatAction(JSON.parse(JSON.stringify(pending)),{id:'r',transactionId:'gd-'+seed,windowId:pending.pending.windowId,choiceId:null},pending.revision,outcome,new SeededRandom(seed)).snapshot.state.find(c=>c.id==='hero')!;
+  assert.ok(target.currentHp>=declined.currentHp,'the deflection lowers the outcome');
+  found=true;
+ }
+ assert.ok(found,"Guardian's Deflection offered on a deflectable hit");
+ const far=dispatchCombatAction(initialCombatantSnapshot([attacker,ally,{...swash,x:3,y:3}]),strikeRequest('gd-far','enemy','hero','sword'),0,outcome,new SeededRandom(3)).snapshot;
+ assert.ok(!far.pending?.choices.some(c=>c.actionId==='reaction:guardians-deflection'),'ally must be within reach');
+ console.log("Guardian's Deflection: +2 AC for an adjacent ally when it changes the outcome, panache");
+}
+
+// Bespell Strikes: free, once per turn, after a non-cantrip cast; +1d6 of the spell's type until turn end.
+{
+ const {bespellStrikesRequest}=await import('../src/lib/rules/integration/bespellStrikes');
+ const {strikeRequest}=await import('../src/lib/rules/integration/basicCombatActions');
+ const wizard={...hero,className:'Wizard',level:4,feats:[feat('Bespell Strikes')],mostRecentAction:{kind:'spell-cast',spellRank:2,casterIndex:0,cantrip:false,grantedSelfBloodMagic:false,damageTypes:['fire']}} as Combatant;
+ const cantrip=previewBasicAction(initialCombatantSnapshot([{...wizard,mostRecentAction:{...wizard.mostRecentAction!,cantrip:true}},enemy]),bespellStrikesRequest('b0','hero','sword','fire'),geometry);
+ assert.ok(cantrip.route==='resolver'&&!cantrip.result.allowed,'not after a cantrip');
+ const wrongType=previewBasicAction(initialCombatantSnapshot([wizard,enemy]),bespellStrikesRequest('b1','hero','sword','cold'),geometry);
+ assert.ok(wrongType.route==='resolver'&&!wrongType.result.allowed,"only the spell's damage type");
+ const done=dispatchCombatAction(initialCombatantSnapshot([wizard,enemy]),bespellStrikesRequest('b','hero','sword','fire'),0,geometry,new SeededRandom(1));
+ assert.ok(done.route.route==='resolver'&&done.route.result.status==='completed',JSON.stringify(done.route).slice(0,400));
+ const w=done.snapshot.state.find(c=>c.id==='hero')!;
+ assert.equal(w.actionsRemaining,3,'free action');
+ assert.ok(w.conditions.some(c=>c.name==='Bespelled Strikes'&&c.weaponId==='sword'&&c.damageType==='fire'));
+ const again=previewBasicAction(done.snapshot,bespellStrikesRequest('b2','hero','sword','fire'),geometry);
+ assert.ok(again.route==='resolver'&&!again.result.allowed,'once per turn');
+ const struck=dispatchCombatAction(done.snapshot,strikeRequest('bs','hero','enemy','sword'),done.snapshot.revision,geometry,new SeededRandom(42));
+ assert.ok(struck.route.route==='resolver'&&struck.route.result.status==='completed');
+ const dmg=struck.snapshot.receipts.at(-1)!.changes.find(c=>c.type==='strike.damage');
+ assert.ok(JSON.stringify(dmg?.data.packets).includes('"fire"'),'the Strike deals extra fire damage: '+JSON.stringify(dmg?.data.packets));
+ {const {spellHero,spellSelection,directSpell,saveEnemy}=await import('./rules-atomic-strike.spell-transactions.cases');
+  const {planSpellCastDebit}=await import('../src/lib/rules/integration/spellCastDebit');
+  const cast=planSpellCastDebit([spellHero,saveEnemy],spellSelection,directSpell);
+  assert.ok(cast.ok);
+  if(cast.ok){const r=cast.state[0].mostRecentAction;assert.ok(r?.kind==='spell-cast'&&r.spellRank===1&&!r.cantrip,'a native cast is the most recent action: '+JSON.stringify(r));}}
+ console.log('Bespell Strikes: free after a non-cantrip cast, extra damage of the spell\'s type, once per turn');
+}
+
+// Parting Shot: Step, then a ranged Strike; the target is off-guard against it.
+{
+ const {partingShotRequest}=await import('../src/lib/rules/integration/partingShot');
+ const bow={id:'bow',name:'Shortbow',attackBonus:20,damageDice:1,damageDie:6,damageBonus:0,damageType:'piercing',isRanged:true,rangeIncrementFt:60,reachFt:5,reload:0,traits:[],propertyRunes:[]} as unknown as Combatant['weapons'][number];
+ const sword=hero.weapons[0];
+ const archer={...hero,className:'Fighter',level:4,x:2,y:2,feats:[feat('Parting Shot')],weapons:[bow,sword]} as Combatant;
+ const foe={...enemy,id:'e1',x:3,y:2};
+ const melee=previewBasicAction(initialCombatantSnapshot([archer,foe]),partingShotRequest('ps-0',{actorId:'hero',targetId:'e1',weaponId:sword.id,x:1,y:2}),geometry);
+ assert.ok(melee.route==='resolver'&&!melee.result.allowed,'ranged weapon required');
+ const far=previewBasicAction(initialCombatantSnapshot([archer,foe]),partingShotRequest('ps-1',{actorId:'hero',targetId:'e1',weaponId:'bow',x:0,y:2}),geometry);
+ assert.ok(far.route==='resolver'&&!far.result.allowed,'Step is 5 feet');
+ const none=previewBasicAction(initialCombatantSnapshot([{...archer,feats:[]},foe]),partingShotRequest('ps-2',{actorId:'hero',targetId:'e1',weaponId:'bow',x:1,y:2}),geometry);
+ assert.ok(none.route==='resolver'&&!none.result.allowed,'feat required');
+ const ps=dispatchCombatAction(initialCombatantSnapshot([archer,foe]),partingShotRequest('ps',{actorId:'hero',targetId:'e1',weaponId:'bow',x:1,y:2}),0,geometry,new SeededRandom(42));
+ assert.ok(ps.route.route==='resolver'&&ps.route.result.status==='completed',JSON.stringify(ps.route).slice(0,800));
+ const shooter=ps.snapshot.state.find(c=>c.id==='hero')!;
+ assert.deepEqual([shooter.x,shooter.y,shooter.actionsRemaining,shooter.attacksThisTurn],[1,2,1,1]);
+ const check=ps.route.result.receipt.events.find(e=>e.type==='check.after'&&e.data.kind==='attack');
+ assert.ok(check,'ranged Strike rolled');
+ assert.equal(check!.data.dc,13,'AC 15 off-guard -2');
+ console.log('Parting Shot: Step then ranged Strike, target off-guard');
+}
+
+// Swipe: one melee attack roll compared to two adjacent enemies in reach; counts as two attacks.
+{
+ const {twoTargetStrikesRequest}=await import('../src/lib/rules/integration/basicCombatActions');
+ const sword=hero.weapons[0];
+ const fighter={...hero,className:'Fighter',level:4,x:2,y:2,feats:[feat('Swipe')],weapons:[sword]} as Combatant;
+ const e1={...enemy,id:'e1',x:3,y:2},e2={...enemy,id:'e2',x:3,y:3},far={...enemy,id:'e3',x:3,y:4};
+ const apart=previewBasicAction(initialCombatantSnapshot([fighter,e1,{...e2,x:1,y:2}]),twoTargetStrikesRequest('sw-0','swipe','hero',['e1','e2'],sword.id),geometry);
+ assert.ok(apart.route==='resolver'&&!apart.result.allowed,'targets must be adjacent to each other');
+ const reach=previewBasicAction(initialCombatantSnapshot([fighter,e1,far]),twoTargetStrikesRequest('sw-1','swipe','hero',['e1','e3'],sword.id),geometry);
+ assert.ok(reach.route==='resolver'&&!reach.result.allowed,'both in reach');
+ const sw=dispatchCombatAction(initialCombatantSnapshot([fighter,e1,e2]),twoTargetStrikesRequest('sw','swipe','hero',['e1','e2'],sword.id),0,geometry,new SeededRandom(42));
+ assert.ok(sw.route.route==='resolver'&&sw.route.result.status==='completed',JSON.stringify(sw.route).slice(0,600));
+ const me=sw.snapshot.state.find(c=>c.id==='hero')!;
+ assert.deepEqual([me.actionsRemaining,me.attacksThisTurn,me.flourishUsed],[1,2,true],'two actions, two attacks for MAP, flourish');
+ const checks=sw.route.result.receipt.events.filter(e=>e.type==='check.after'&&e.data.kind==='attack');
+ assert.equal(checks.length,2);
+ assert.equal(checks[0].data.natural,checks[1].data.natural,'one shared attack roll');
+ assert.equal(checks[0].data.total,checks[1].data.total,'same result against both ACs');
+ console.log('Swipe: one attack roll against two adjacent foes, two MAP steps');
+}
+
+// Spiritual Guides: spirit-instinct barbarian rerolls a failed (not critically failed) skill check once per day, as a reaction.
+{
+ const {resumeCombatAction}=await import('../src/lib/rules/integration/basicCombatActions');
+ const {demoralizeRequest}=await import('../src/lib/rules/integration/ordinaryTacticalActions');
+ const {ancestryLuckOptions}=await import('../src/lib/ancestryReactions');
+ const skills={...hero.skills,intimidation:0} as Combatant['skills'];
+ const barb={...hero,className:'Barbarian',level:4,playerSubclass:'Spirit Instinct',skills,skillRanks:{intimidation:2},languages:['Common'],heroPoints:0,feats:[feat('Spiritual Guides')]} as Combatant;
+ const foe={...enemy,id:'e1',x:1,y:0,perception:2,saves:{fortitude:2,reflex:2,will:8},languages:['Common']} as Combatant;
+ const ctx={kind:'skill' as const,skill:'intimidation' as const};
+ assert.deepEqual(ancestryLuckOptions(barb,ctx,'failure'),['Spiritual Guides']);
+ assert.deepEqual(ancestryLuckOptions(barb,ctx,'criticalFailure'),[],'not on a critical failure');
+ assert.deepEqual(ancestryLuckOptions({...barb,playerSubclass:'Fury Instinct'},ctx,'failure'),[],'spirit instinct only');
+ assert.deepEqual(ancestryLuckOptions({...barb,reactionAvailable:false},ctx,'failure'),[],'needs a reaction');
+ assert.deepEqual(ancestryLuckOptions({...barb,conditions:[{name:'Raging'}]},ctx,'failure'),[],'not while raging');
+ const g={...geometry,strike:{...geometry.strike,outcomeWindows:true}};
+ let found=false;
+ for(let seed=1;seed<400&&!found;seed++){
+  const out=dispatchCombatAction(initialCombatantSnapshot([barb,foe]),demoralizeRequest('sg-'+seed,'hero','e1'),0,g,new SeededRandom(seed));
+  const choice=out.snapshot.pending?.choices.find(c=>c.actionId==='fortune:ancestry-skill:Spiritual Guides');
+  if(!choice)continue;
+  found=true;
+  const done=resumeCombatAction(JSON.parse(JSON.stringify(out.snapshot)),{id:'sg-r',transactionId:'sg-'+seed,windowId:out.snapshot.pending!.windowId,choiceId:choice.id},out.snapshot.revision,g,new SeededRandom(seed+1));
+  assert.ok(done.route.route==='resolver'&&done.route.result.status==='completed',JSON.stringify((done.route as {result?:{issues?:unknown;receipt?:unknown}}).result?.issues??done.route).slice(0,800));
+  const after=done.snapshot.state.find(c=>c.id==='hero')!;
+  assert.equal(after.reactionAvailable,false,'reaction spent');
+  assert.ok(after.daily?.classFeatureDailyUses?.includes('feats:cEu8BUS41dlPyPGW'),'once per day');
+  assert.deepEqual(ancestryLuckOptions(after,ctx,'failure'),[]);
+ }
+ assert.ok(found,'a failed Demoralize offers Spiritual Guides');
+ console.log('Spiritual Guides: reaction reroll of a failed skill check, once per day');
+}

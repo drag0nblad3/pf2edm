@@ -15,6 +15,7 @@ import {settleRadialForcedMovement} from '../combat/legacyBoardMovement';
 import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
 import {settleCombatConditionGrants} from './combatConditionGrants';
 import {dieRollerFromRandom,evaluateCheckDegree} from '../resolution/checks';
+import {hasMovementTerrain} from './temporaryBattlefieldTerrain';
 
 export const CLEAR_PATH='actions:tw1KDRPdBAkg5DlS';
 export const hasClearPath=(actor:Combatant)=>actor.side==='pc'&&!actor.masterCombatantId&&ownsClassChoice(actor,{className:'Gunslinger',level:1,parentId:'class-features:LDqVxLKrwEqSegiu',choiceId:'class-features:vB0yVFxJVZwalt2g',action:{id:CLEAR_PATH,cost:1}});
@@ -28,7 +29,7 @@ function read(state:readonly Combatant[],actorId:string,targetId:string,weaponId
  if(!actor||!target||!weapon||!g||g.turnOwnerId!==actor.id||!hasClearPath(actor)||actor.defeated||target.defeated||target.side!=='enemy'||actor.finisherUsed||
  !weapon.isRanged||!['firearm','crossbow'].includes(weapon.group)||weaponHands(weapon)!==2||actor.heldWeaponHands?.[weapon.id]!==2||!weaponReady(actor,weapon)||weapon.loaded!==false||weapon.reload!==1||
  !athleticsTargetSizeAllowed(actor,target)||!Number.isFinite(actor.skills?.athletics)||combatActionRestrictions(actor,tacticalSkillAction('shove')).length||
- actor.mountedOnId||actor.mountedRiderId||target.mountedOnId||target.mountedRiderId||actor.zFt!==target.zFt||state.some(a=>a.temporaryTerrain?.length)||g.regeneration?.grants.length)return;
+ actor.mountedOnId||actor.mountedRiderId||target.mountedOnId||target.mountedRiderId||actor.zFt!==target.zFt||hasMovementTerrain(state)||g.regeneration?.grants.length)return;
  const reach=meleeReachFt(actor);
  if(!withinCreatureReach(actor,target,reach)||checkCreatureLine(actor,target,g.tileMap,reach,true).blocked||
  getTargetVisibilityState(actor,target,g.encounter,g.tileMap,combatLightsForState(g.lightSources,state),g.darknessZones).state!=='observed')return;

@@ -1,6 +1,7 @@
 import type { Combatant, ConditionInstance, SpellEntry, SkillKey, DegreeOfSuccess } from '../../../types/pf2e';
 import { evaluateDegreeOfSuccess, getLevelDC } from '../../pf2eRules';
 import { ownsBardFeat } from './bardFeatures';
+import { footprintWidth } from '../combat/gridGeometry';
 import {removeCompiledEffect} from '../effects/compiledEffects';
 import {reconcileCompiledSustainTemporaryHp} from './compiledSustainTemporaryHp';
 import {expireCombatTemporaryHp,reconcileCombatTemporaryHp} from './combatTemporaryHp';
@@ -43,6 +44,20 @@ export function lingeringCompositionOutcome(natural:number,modifier:number,level
 export function supportsLingeringComposition(spell:SpellEntry):boolean {
   return spell.isCantrip===true&&isBardComposition(spell)&&!spell.manualOnly&&
     (spell.conditionApplied?.name==='Courageous'||spell.conditionApplied?.name==='Song of Strength')&&spell.conditionApplied.durationRounds===1;
+}
+
+/** Directed Audience (PC1 bard 2): a composition spell whose area is an
+ * emanation can instead be a cone 10 feet larger. The player picks the
+ * direction; returns the cone length when the feat applies. */
+export function directedAudienceConeFt(caster:Parameters<typeof ownsBardFeat>[0],spell:Pick<SpellEntry,'name'|'traits'|'targetType'>,emanationFt:number):number|undefined{
+ if(spell.targetType!=='emanation'||!isBardComposition(spell)||!(emanationFt>0)||!ownsBardFeat(caster,'Directed Audience')||caster.level<2)return;
+ return emanationFt+10;
+}
+const COMPASS_AIMS=[['north',0,-1],['northeast',1,-1],['east',1,0],['southeast',1,1],['south',0,1],['southwest',-1,1],['west',-1,0],['northwest',-1,-1]] as const;
+/** One aim square per compass direction just outside the caster's space. */
+export function directedAudienceAims(caster:Pick<Combatant,'x'|'y'|'size'|'spaceSquares'>):{label:string;aim:{x:number;y:number}}[]{
+ const widthSquares=footprintWidth({x:0,y:0,size:caster.size,spaceSquares:caster.spaceSquares});
+ return COMPASS_AIMS.map(([name,dx,dy])=>({label:name,aim:{x:dx>0?caster.x+widthSquares:dx<0?caster.x-1:caster.x,y:dy>0?caster.y+widthSquares:dy<0?caster.y-1:caster.y}}));
 }
 
 /** Called only by actual Strike damage settlement, after immunity, resistance

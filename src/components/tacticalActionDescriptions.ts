@@ -64,7 +64,7 @@ export function tacticalActionDescriptions(activeCombatant:Combatant|undefined){
   ];
 
   const tacticalSkillInfos: Record<
-    'recall' | 'hide' | 'seek' | 'demoralize' | 'trip' | 'shove' | 'reposition' | 'grapple' | 'disarm' | 'feint' | 'overextending_feint' | 'escape' | 'aid' | 'take_cover' | 'regrip',
+    'recall' | 'hide' | 'seek' | 'demoralize' | 'trip' | 'shove' | 'reposition' | 'grapple' | 'disarm' | 'feint' | 'overextending_feint' | 'escape' | 'aid' | 'one_for_all' | 'enjoy_the_show' | 'take_cover' | 'regrip',
     { title: string; subtitle: string; body: string }
   > = {
     recall: {
@@ -113,8 +113,14 @@ export function tacticalActionDescriptions(activeCombatant:Combatant|undefined){
       subtitle: 'Deception vs Target Perception DC (Melee)',
       body: 'Success: Target is Off-Guard (-2 AC) against your next melee Strike. Crit Success: Off-Guard until end of next turn. Crit Failure: You become Off-Guard!',
     },
+    enjoy_the_show: {
+      title:'Enjoy the Show (1◆)',subtitle:'Perform vs Will DC · one foe within 30 ft · bravado',body:'Critical success: -2 circumstance to its attacks against creatures other than you until the end of its next turn. Success: -1. Critical failure: +1 circumstance to its attacks against you.',
+    },
+    one_for_all: {
+      title:'One for All (1◆)',subtitle:'Designate an ally within 30 ft · prepares Aid',body:'Counts as preparing to Aid that ally. When you Aid it, you can roll Diplomacy instead of the usual check, and the Aid gains bravado (panache on a success or failure).',
+    },
     overextending_feint: {
-      title:'Overextending Feint (1◆)',subtitle:'Deception vs Perception DC · Alternate Feint',body:'Success: target takes -2 circumstance to its next attack against you before the end of its next turn. Critical success: penalty applies to all those attacks. Replaces normal successful Feint effects.'
+      title:'Overextending / Goading Feint (1◆)',subtitle:'Deception vs Perception DC · Alternate Feint',body:'Success: target takes -2 circumstance to its next attack against you before the end of its next turn. Critical success: penalty applies to all those attacks. Replaces normal successful Feint effects.'
     },
     escape: {
       title: 'Escape (1◆)',

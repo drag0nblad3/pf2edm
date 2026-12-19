@@ -2258,6 +2258,34 @@
       "note": "Answers questions or reveals arbitrary facts, futures or histories that the campaign does not encode."
     },
     {
+      "id": "feats:gKoNWXem1ikEqE2d",
+      "name": "Familiar's Language",
+      "status": "DNI",
+      "reason": "narrative-communication",
+      "note": "Requires free-form speech with non-authored animals; Tyler accepted DNI 2026-12-19."
+    },
+    {
+      "id": "feats:eww9tuiXPnZFZ3DU",
+      "name": "Plant Evidence",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Planting items to frame or incriminate needs unscripted investigation and social consequences; Tyler accepted DNI 2026-12-19."
+    },
+    {
+      "id": "feats:A4sV0cRU9I8ztbHY",
+      "name": "Bashing Charge",
+      "status": "DNI",
+      "reason": "unbounded-world-change",
+      "note": "Forcing open arbitrary doors, walls and fences mid-charge needs breakable battlefield obstacles the maps don't model; Tyler chose DNI 2026-12-19."
+    },
+    {
+      "id": "feats:ypir96PNY6LBSIWT",
+      "name": "Alchemical Assessment",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "Identify Alchemy needs an item identification system the game doesn't have; Tyler chose DNI 2026-12-19."
+    },
+    {
       "id": "spells:vh1RpbWfqdNC4L3P",
       "name": "One with Stone",
       "status": "DNI",

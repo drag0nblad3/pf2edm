@@ -337,6 +337,35 @@ import {movementTraversalProfile,movementTraversalStep} from '../src/lib/rules/c
  assert.ok(!run({...actor,skills:{acrobatics:0}},ally,0).pending);
 }
 
+// No Escape: a raging barbarian Strides after an enemy that leaves its reach.
+{
+ const base:Combatant={...mover,level:2,initiative:15,currentHp:20,maxHp:20,tempHp:0,actionsRemaining:3,conditions:[],weapons:[],saves:{fortitude:0,reflex:0,will:0},attacksThisTurn:0,defeated:false,feats:[]};
+ const barbarian:Combatant={...base,id:'no-escape-barbarian',className:'Barbarian',conditions:[{name:'Raging'}],feats:[classifyImportedFeat('No Escape','Class',2)]};
+ const foe:Combatant={...base,id:'no-escape-foe',side:'enemy',x:1};
+ const g={...geometry,strike:{...geometry,lightSources:[],darknessZones:[],round:1,turnOwnerId:foe.id,defensiveWindows:true,outcomeWindows:true}};
+ const req=moveRequest('no-escape',foe.id,'stride',5,0,['1,0','2,0','3,0','4,0','5,0']);
+ const run=(b:Combatant)=>dispatchCombatAction(initialCombatantSnapshot([b,foe]),req,0,g,{next:()=>.5}).snapshot;
+ const pending=run(barbarian);
+ const choices=pending.pending?.choices.filter(c=>c.actionId==='reaction:no-escape')??[];
+ assert.ok(choices.length>0&&pending.pending);console.log("No Escape: "+choices.length+" destinations");
+ assert.ok(choices.every(c=>{const [, ,x,y]=JSON.parse(c.id);return Math.max(Math.abs(x-5),Math.abs(y))<=1;}));
+ const pick=choices.find(c=>{const [, ,x,y]=JSON.parse(c.id);return x===4&&y===0;});
+ assert.ok(pick);
+ if(pick&&pending.pending){
+  const done=resumeCombatAction(pending,{id:'no-escape-accept',transactionId:req.id,windowId:pending.pending.windowId,choiceId:pick.id},pending.revision,g,{next:()=>.5}).snapshot;
+  const b=done.state.find(a=>a.id===barbarian.id)!;
+  assert.deepEqual([b.x,b.y,b.reactionAvailable,b.actionsRemaining],[4,0,false,3]);
+  assert.equal(done.state.find(a=>a.id===foe.id)!.x,5);
+  assert.ok(!done.pending);
+ }
+ assert.ok(!run({...barbarian,conditions:[]}).pending);
+ assert.ok(!run({...barbarian,feats:[]}).pending);
+ assert.ok(!run({...barbarian,reactionAvailable:false}).pending);
+ // A move that stays within reach does not trigger it.
+ const short=dispatchCombatAction(initialCombatantSnapshot([barbarian,foe]),moveRequest('no-escape-short',foe.id,'stride',1,1,['1,0','1,1']),0,g,{next:()=>.5}).snapshot;
+ assert.ok(!short.pending);
+}
+
 // The same damaging Reflex context used by spell saves must reach map traps.
 {
  const armor={sourceId:'fixture:bulwark',strength:4,checkPenalty:-3,speedPenalty:-10,flexible:false,noisy:false,bulwark:true as const};

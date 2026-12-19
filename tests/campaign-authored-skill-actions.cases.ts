@@ -261,7 +261,8 @@ import {buildCharacterSheetFromDraft,createRecommendedDraft} from '../src/lib/pf
  assert.deepEqual(authoredInvestigationModifiers(first,'other'),[]);
  assert.equal(planAuthoredInvestigation(first,{...question,investigationTopicId:'case:second'},599,1,true),undefined);
  const second=planAuthoredInvestigation(first,{...question,investigationTopicId:'case:second'},600,1,true)!;
- const third=planAuthoredInvestigation({...first,daily:second.daily},{...question,investigationTopicId:'case:third'},1200,1,true)!;
+ assert.equal(planAuthoredInvestigation({...first,daily:second.daily},{...question,investigationTopicId:'case:third'},1200,1,true),undefined,'with both slots full the player names the lead to end');
+ const third=planAuthoredInvestigation({...first,daily:second.daily},{...question,investigationTopicId:'case:third'},1200,1,true,{replace:question.investigationTopicId})!;
  assert.equal(third.replaced,question.investigationTopicId);
  assert.equal(planAuthoredInvestigation({...first,daily:third.daily},question,1800,1,true),undefined);
  assert.equal(planAuthoredInvestigation({...pc,subclass:'Empiricism'},question,0,1,true)?.extraMinutes,1);

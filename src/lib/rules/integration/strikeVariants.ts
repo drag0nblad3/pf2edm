@@ -1,0 +1,104 @@
+import type {Combatant,ConditionInstance,WeaponAttack} from '../../../types/pf2e';
+import type {ActionDefinition,ActionRequest,RuleSource} from '../core/contracts';
+import type {NumericModifier} from '../resolution/modifiers';
+import type {StrikeDamageContributions} from './strikeContributions';
+import {acquiredClassFeat} from '../../playerClassFeatOwnership';
+import {hasCondition} from '../combat/conditionState';
+import {creatureDistanceFt} from '../combat/gridGeometry';
+import {strikeRangeIncrement} from '../../playerRules';
+import {farThrowPenalty} from '../combat/levelSixClassFeats';
+import {normalizeTraits} from '../traits/traitRegistry';
+
+/** Single-target Strike variants declared as data: a feat that is "make a
+ * Strike" with an ownership/requirement check, optional attack or damage
+ * contributions and on-hit target conditions. The Strike itself (MAP,
+ * visibility, damage, windows) is the ordinary native atomic Strike. Add a
+ * variant as a row; finishers also list the id in swashbucklerFinishers. */
+export interface StrikeVariant {
+ id:string;
+ source:RuleSource;
+ cost:1|2;
+ traits:readonly string[];
+ /** Uses and requires the turn's flourish. */
+ flourish?:boolean;
+ /** Frequency once per turn/round: recorded in Combatant.turnSourceUses. */
+ oncePerTurn?:boolean;
+ /** Requirement and ownership; undefined when the Strike may proceed. */
+ issue(attacker:Combatant,target:Combatant,weapon:WeaponAttack):string|undefined;
+ attackModifiers?(attacker:Combatant,target:Combatant,weapon:WeaponAttack):NumericModifier[];
+ damage?(attacker:Combatant,weapon:WeaponAttack):StrikeDamageContributions;
+ /** Conditions placed on the target by a hit (critical when the Strike crits). */
+ onHit?(attacker:Combatant,critical:boolean,turnOwnerId:string):ConditionInstance[];
+ /** Board key (characterRules combatActionKey) that dispatches this variant. */
+ boardKey:string;
+}
+const unarmed=(w:WeaponAttack)=>w.traits.some(t=>t.trim().toLowerCase()==='unarmed');
+const thrown=(w:WeaponAttack)=>w.isRanged&&w.traits.some(t=>/^thrown\b/i.test(t.trim()));
+/** "Until the end of your next turn" from your own turn: two turn ends. */
+const untilEndOfNextTurn=(a:Combatant,turnOwnerId:string)=>({durationRounds:turnOwnerId===a.id?2:1,expiresOnId:a.id,expiresAt:'end' as const});
+export const HEAD_STOMP='feat:head-stomp';
+export const SYMPATHETIC_STRIKE='feat:sympathetic-strike';
+export const DUAL_HANDED_ASSAULT='feat:dual-handed-assault';
+import {TWIRLING_THROW} from './swashbucklerFinishers';
+export {TWIRLING_THROW};
+export const STRIKE_VARIANTS:readonly StrikeVariant[]=[
+ // Head Stomp (PC1 rogue L4): unarmed melee Strike against a prone target;
+ // a hit makes it stupefied 1 (2 on a crit) and off-guard until the end of your next turn.
+ {id:HEAD_STOMP,source:{id:'feats:agfosPInBLQXNQfa',kind:'feat',name:'Head Stomp'},cost:1,traits:['attack','rogue'],boardKey:'head_stomp',
+  issue:(a,t,w)=>!acquiredClassFeat(a,'rogue','head stomp',4)?'Acquired Head Stomp required':w.isRanged||!unarmed(w)?'Head Stomp is an unarmed melee Strike':!hasCondition(t,'Prone')?'The target must be prone':undefined,
+  onHit:(a,critical,turn)=>[{name:'Stupefied',value:critical?2:1,sourceId:a.id,...untilEndOfNextTurn(a,turn)},{name:'Off-Guard',sourceId:a.id,...untilEndOfNextTurn(a,turn)}]},
+ // Dual-Handed Assault (PC1 fighter L4, flourish): a one-handed melee weapon
+ // and a free hand; the Strike is made two-handed. Without the two-hand trait
+ // the weapon damage die increases one step; with it, the two-hand die applies
+ // plus a circumstance bonus to damage equal to the number of damage dice.
+ {id:DUAL_HANDED_ASSAULT,source:{id:'feats:HHAGiBYVv8nyUEsd',kind:'feat',name:'Dual-Handed Assault'},cost:1,traits:['attack','fighter','flourish'],flourish:true,boardKey:'dual_handed_assault',
+  issue:(a,_t,w)=>!acquiredClassFeat(a,'fighter','dual-handed assault',4)?'Acquired Dual-Handed Assault required':w.isRanged||unarmed(w)||(a.heldWeaponHands?.[w.id]??0)!==1||(a.freeHands??0)<1||w.handsRequired===2?'Requires a one-handed melee weapon held in one hand and a free hand':undefined,
+  damage:(_a,w)=>{
+   const twoHand=normalizeTraits(w.traits,'weapon').active.find(t=>t.id==='two-hand')?.parameter;
+   const faces=twoHand?.kind==='dice'?twoHand.sides:undefined;
+   return faces?{diceOverrides:[{id:'dual-handed-assault/two-hand',priority:0,mode:'faces',value:faces}],baseDamageAdjustment:w.damageDice}:
+    {diceOverrides:[{id:'dual-handed-assault/die-step',priority:0,mode:'upgrade'}]};
+  }},
+ // Twirling Throw (PC2 swashbuckler L4 finisher, needs Flying Blade): a thrown
+ // weapon Strike ignoring the penalty for the second and third range increments.
+ // The weapon returns to your hand; thrown player weapons already stay in hand.
+ {id:TWIRLING_THROW,source:{id:'feats:WGGLlrhV8cKFn1v0',kind:'feat',name:'Twirling Throw'},cost:1,traits:['attack','finisher','swashbuckler'],boardKey:'twirling_throw',
+  issue:(a,_t,w)=>!acquiredClassFeat(a,'swashbuckler','twirling throw',4)||!acquiredClassFeat(a,'swashbuckler','flying blade',1)?'Twirling Throw requires the feat and Flying Blade':!thrown(w)?'Twirling Throw requires a thrown weapon Strike':undefined,
+  attackModifiers:(a,t,w)=>{
+   const increment=strikeRangeIncrement(a,w);
+   if(!increment)return [];
+   const increments=Math.max(0,Math.ceil(creatureDistanceFt(a,t)/increment)-1);
+   const ignored=Math.min(increments,2);
+   return ignored?[{source:'Twirling Throw (range)',type:'untyped',value:-farThrowPenalty(a,w,ignored)}]:[];
+  }},
+ // Sympathetic Strike (PC1 witch L4, once per round): unarmed Strike with a
+ // witch's armament; a hit gives the target -1 (crit -2) circumstance to saves
+ // against this witch's hexes until the start of the witch's next turn.
+ {id:SYMPATHETIC_STRIKE,source:{id:'feats:VOgAiCqC5kpIpLaf',kind:'feat',name:'Sympathetic Strike'},cost:1,traits:['attack','witch'],oncePerTurn:true,boardKey:'sympathetic_strike',
+  issue:(a,_t,w)=>!acquiredClassFeat(a,'witch','sympathetic strike',4)?'Acquired Sympathetic Strike required':!w.id.startsWith('witch-armament-')?"Sympathetic Strike uses one of your witch's armaments":undefined,
+  onHit:(a,critical)=>{const value=critical?-2:-1;return [{name:'Sympathetic Strike',value:-value,vsId:a.id,sourceId:a.id,durationRounds:1,expiresOnId:a.id,expiresAt:'start',
+   checkModifiers:(['save','reflex'] as const).map(selector=>({kind:'check' as const,selector,type:'circumstance' as const,value,anyEffectTraits:['hex']}))}];}},
+];
+export const strikeVariantIds:readonly string[]=STRIKE_VARIANTS.map(v=>v.id);
+export const strikeVariant=(id:string)=>STRIKE_VARIANTS.find(v=>v.id===id);
+export const strikeVariantByKey=(key:string)=>STRIKE_VARIANTS.find(v=>v.boardKey===key);
+export function strikeVariantIssue(id:string,attacker:Combatant,target:Combatant,weapon:WeaponAttack,mode:string,turnOwnerId:string|undefined):string|undefined{
+ const v=strikeVariant(id);
+ if(!v)return;
+ if(mode!=='ordinary'||turnOwnerId!==attacker.id)return v.source.name+' is an action on your own turn';
+ if(v.flourish&&attacker.flourishUsed)return 'Flourish already used this turn';
+ if(v.oncePerTurn&&attacker.turnSourceUses?.includes(v.source.id))return v.source.name+' was already used this round';
+ return v.issue(attacker,target,weapon);
+}
+export const strikeVariantDefinitions:readonly ActionDefinition[]=STRIKE_VARIANTS.map(v=>({id:v.id,source:v.source,automation:'automated',
+ traits:{action:v.traits.map(id=>({id}))},costs:[{id:v.id+':action',resource:'actions',amount:v.cost}],target:{min:1,max:1,kind:'creature'},
+ effects:[{id:v.id+':resolve',type:'strike.resolve',data:{}}]}));
+export function strikeVariantRequest(id:string,actorId:string,actionId:string,targetId:string,weaponId:string):ActionRequest{
+ return {id,actorId,actionId,targetIds:[targetId],choices:{weaponId}};
+}
+/** Merge a variant's damage contributions into the activity's. */
+export function withVariantDamage(base:StrikeDamageContributions|undefined,extra:StrikeDamageContributions|undefined):StrikeDamageContributions|undefined{
+ if(!extra)return base;
+ return {...base,...extra,diceOverrides:[...base?.diceOverrides??[],...extra.diceOverrides??[]],
+  ...(base?.baseDamageAdjustment!==undefined||extra.baseDamageAdjustment!==undefined?{baseDamageAdjustment:(base?.baseDamageAdjustment??0)+(extra.baseDamageAdjustment??0)}:{})};
+}

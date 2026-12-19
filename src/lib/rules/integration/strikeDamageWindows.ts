@@ -1,5 +1,9 @@
+import {championTriggerData} from './championStrikeReaction';
 import {strikeDamageInput} from './strikeDamageInput';
 import {ordinaryDeathEvent} from './ownedDeathReaction';
+import {YOURE_NEXT_WINDOW,reducedEnemyToZero} from './youreNext';
+import {RAPID_RESPONSE_WINDOW,reducedAllyToZero} from './rapidResponse';
+import {CLEVER_GAMBIT_WINDOW} from './cleverGambit';
 import type {Combatant} from '../../../types/pf2e';
 import type {RandomSource,RuleEvent,StateChange} from '../core/contracts';
 import type {StrikeInput,PhaseResult} from './strikeWindows';
@@ -13,6 +17,8 @@ import {magicShieldHardnessFor} from './magicShieldBlock';
 import {shieldBlockHardness} from '../../playerRules';
 import {resolveCombatDamageMitigation} from './combatDamage';
 import {target,json,event} from './strikeWindowEvents';
+import {finisherIds,planFinisherAftermath} from './swashbucklerFinishers';
+import {applyStrikeChange} from './strikeChanges';
 
 export function finishDamageAndSplash(state:readonly Combatant[],input:StrikeInput,plan:PendingStrikeDamage,geometry:StrikeGeometry,random:RandomSource,priorChanges:readonly StateChange[]=[],priorEvents:readonly RuleEvent[]=[],skipSacrifice=false):PhaseResult{
  if(!skipSacrifice&&geometry.defensiveWindows&&!geometry.regeneration?.grants.length&&!geometry.reviewedAuras&&!geometry.reviewedStrikeRiders&&!geometry.legacyDynamicStrike&&!input.activity&&input.instance.mode==='ordinary'&&input.instance.actionId===STRIKE&&input.targetId===plan.targetId&&!plan.splashFollowup&&!plan.boneArmor&&!plan.affliction&&!plan.saveRider&&!plan.persistent.length&&!plan.orcFerocity&&!plan.nonlethal&&!plan.blockHardness&&!plan.magicShieldHardness&&!plan.phaseFamiliarResistance&&!plan.damageSource?.physicalDefenseAlternative){
@@ -23,7 +29,10 @@ export function finishDamageAndSplash(state:readonly Combatant[],input:StrikeInp
      if(defensiveCandidates(state,trigger,geometry).length)return {status:'window',event:trigger,continuation:json({kind:'protectors-sacrifice',input,plan}),changes:priorChanges,events:priorEvents.filter(e=>e.type!=='damage.before'),trace:[]};
    }
  }
- const done=finishStrikeDamage(state,input.instance,plan,random,geometry.regeneration,geometry);
+ const settled=finishStrikeDamage(state,input.instance,plan,random,geometry.regeneration,geometry);
+ // Finisher riders that depend on the settled damage (off-guard, Finishing Follow-Through).
+ const aftermath=plan.targetId===input.targetId?planFinisherAftermath(input.instance.id+':finisher-aftermath',input.instance.actionId,target(state,plan.targetId),target(settled.state,plan.targetId),target(settled.state,input.instance.actorId),geometry.turnOwnerId):undefined;
+ const done=aftermath?{...settled,changes:[...settled.changes,aftermath],state:applyStrikeChange(settled.state,aftermath,geometry.regeneration,geometry.encounter.id,geometry)}:settled;
  const changes=[...priorChanges,...done.changes],events=[...priorEvents,...done.events.map(e=>input.parentEventId?{...e,parentEventId:input.parentEventId}:e)];
  // A direct ordinary lethal Strike settles first. Then the shared reaction
  // driver offers corpse-space creation; the damage is not replayed.
@@ -32,13 +41,44 @@ export function finishDamageAndSplash(state:readonly Combatant[],input:StrikeInp
   if(defensiveCandidates(done.state,death,geometry).length)return {status:'window',event:death,continuation:json({kind:'death-placement',input}),changes,events,trace:[]};
   events.push(death);
  }
+ const next=reducedEnemyToZero(target(state,plan.targetId),target(done.state,plan.targetId))?youreNextWindow(done.state,input,geometry):undefined;
+ if(next)return {status:'window',event:next,continuation:json({kind:'youre-next',input}),changes,events,trace:[]};
  if(geometry.defensiveWindows&&!geometry.reviewedAuras&&!geometry.reviewedStrikeRiders&&!geometry.legacyDynamicStrike&&!geometry.regeneration?.grants.length&&input.instance.mode==='ordinary'&&input.instance.actionId===STRIKE&&!input.activity&&!plan.splashFollowup&&input.targetId===plan.targetId&&!plan.lifelinkOwnerId){
   const receipt=done.events.find(e=>e.type==='damage.after'&&e.actionId===STRIKE&&e.actorId===input.instance.actorId&&e.targetIds[0]===plan.targetId&&Number(e.data.amount)>0);
   if(receipt){const trigger=event(input,'damage.after',{window:'dutiful-retaliation',responsePolicy:'first-accepted',amount:receipt.data.amount});
    if(defensiveCandidates(done.state,trigger,geometry).length)return {status:'window',event:trigger,continuation:json({kind:'dutiful-retaliation',input}),changes,events,trace:[]};
   }
  }
+ // Rapid Response: an ally of the target Strides toward them after they drop.
+ if(!plan.splashFollowup&&input.targetId===plan.targetId&&reducedAllyToZero(target(state,plan.targetId),target(done.state,plan.targetId))){
+  const trigger=rapidResponseWindow(done.state,input,geometry);
+  if(trigger)return {status:'window',event:trigger,continuation:json({kind:'rapid-response',input}),changes,events,trace:[]};
+ }
+ // Clever Gambit: the striker's reaction after a damaging critical hit on an identified creature.
+ if(!plan.splashFollowup&&plan.critical&&input.targetId===plan.targetId){
+  const gambit=cleverGambitWindow(done.state,input,geometry,done.events);
+  if(gambit)return {status:'window',event:gambit,continuation:json({kind:'clever-gambit',input}),changes,events,trace:[]};
+ }
  return plan.splashFollowup?settleSplashQueue(done.state,input,plan.splashFollowup,geometry,random,changes,events):finishAllyAttackResponse(done.state,input,geometry,changes,events);
+}
+export function cleverGambitWindow(state:readonly Combatant[],input:StrikeInput,geometry:StrikeGeometry,settled:readonly RuleEvent[]):RuleEvent|undefined{
+ if(!geometry.defensiveWindows||geometry.regeneration?.grants.length||geometry.reviewedAuras||geometry.reviewedStrikeRiders||geometry.legacyDynamicStrike||geometry.ownedEntityStrikeActorId||input.instance.mode!=='ordinary')return;
+ const receipt=settled.find(e=>e.type==='damage.after'&&e.actorId===input.instance.actorId&&e.targetIds[0]===input.targetId&&Number(e.data.amount)>0);
+ if(!receipt)return;
+ const trigger=event(input,'damage.after',{window:CLEVER_GAMBIT_WINDOW,responsePolicy:'first-accepted',amount:receipt.data.amount});
+ return defensiveCandidates(state,trigger,geometry).length?trigger:undefined;
+}
+export function rapidResponseWindow(state:readonly Combatant[],input:StrikeInput,geometry:StrikeGeometry):RuleEvent|undefined{
+ if(!geometry.defensiveWindows||geometry.regeneration?.grants.length||geometry.reviewedAuras||geometry.reviewedStrikeRiders||geometry.legacyDynamicStrike||input.instance.actionId!==STRIKE)return;
+ const trigger=event(input,'creature.defeated',{window:RAPID_RESPONSE_WINDOW,responsePolicy:'first-accepted'});
+ return defensiveCandidates(state,trigger,geometry).length?trigger:undefined;
+}
+/** You're Next: the striker's own reaction after reducing an enemy to 0 HP.
+ * Ordinary root Strikes only, like the corpse-space window above. */
+export function youreNextWindow(state:readonly Combatant[],input:StrikeInput,geometry:StrikeGeometry):RuleEvent|undefined{
+ if(!geometry.defensiveWindows||geometry.regeneration?.grants.length||geometry.reviewedAuras||geometry.reviewedStrikeRiders||geometry.legacyDynamicStrike||geometry.ownedEntityStrikeActorId||input.activity||input.instance.mode!=='ordinary'||input.instance.actionId!==STRIKE&&!finisherIds.includes(input.instance.actionId))return;
+ const trigger=event(input,'creature.defeated',{window:YOURE_NEXT_WINDOW,responsePolicy:'first-accepted'});
+ return defensiveCandidates(state,trigger,geometry).length?trigger:undefined;
 }
 /** An attack on an ally can provoke a retaliatory Strike even on a miss.
  * Only an actual native Strike may open this boundary. Paired activities
@@ -52,7 +92,7 @@ export function finishAllyAttackResponse(state:readonly Combatant[],input:Strike
  }
  return {status:'finished',changes,events,trace:[],...carry};
 }
-export function settleDamageWindows(state:readonly Combatant[],input:StrikeInput,plan:PendingStrikeDamage,geometry:StrikeGeometry,random:RandomSource,priorChanges:readonly StateChange[],priorEvents:readonly RuleEvent[],skipFamiliar=false,skipIntercept=false):PhaseResult{
+export function settleDamageWindows(state:readonly Combatant[],input:StrikeInput,plan:PendingStrikeDamage,geometry:StrikeGeometry,random:RandomSource,priorChanges:readonly StateChange[],priorEvents:readonly RuleEvent[],skipFamiliar=false,skipIntercept=false,skipChampion=false):PhaseResult{
  if(!skipIntercept&&geometry.defensiveWindows&&!geometry.regeneration?.grants.length&&!geometry.reviewedAuras&&!geometry.reviewedStrikeRiders&&!geometry.legacyDynamicStrike&&input.instance.mode==='ordinary'&&input.instance.actionId===STRIKE&&!input.activity&&!plan.persistent.length&&!plan.boneArmor&&!plan.splashFollowup&&!plan.damageSource?.physicalDefenseAlternative&&rawGuardianRedirectPackets(plan.packets,true)){
   const original=target(state,plan.targetId)!;
   const damage=resolveCombatDamageMitigation(state,original,strikeDamageInput(plan,geometry.nowSeconds));
@@ -65,6 +105,11 @@ export function settleDamageWindows(state:readonly Combatant[],input:StrikeInput
  if(!skipIntercept&&input.instance.mode==='ordinary'&&input.instance.actionId===STRIKE&&!input.activity&&!plan.splashFollowup&&!plan.persistent.length&&!plan.boneArmor&&!plan.affliction&&!plan.saveRider&&!plan.damageSource?.physicalDefenseAlternative&&rawPhysicalInterceptPackets(plan.packets)){
   const trigger=event(input,'damage.before',{window:'intercept',packets:json(plan.packets),amount:plan.packets.reduce((n,p)=>n+p.amount,0)});
   if(defensiveCandidates(state,trigger,geometry).length)return {status:'window',event:trigger,continuation:json({kind:'intercept',input,plan}),changes:priorChanges,events:priorEvents.filter(e=>e.type!=='damage.before'),trace:[]};
+ }
+ // Champion's reaction: an enemy's Strike would damage the champion's ally (or the champion).
+ if(!skipChampion&&geometry.defensiveWindows&&input.instance.actionId===STRIKE&&!input.activity&&!plan.splashFollowup&&mitigated.total>0){
+  const trigger=event(input,'damage.before',championTriggerData(plan,mitigated.total));
+  if(defensiveCandidates(state,trigger,geometry).length)return {status:'window',event:trigger,continuation:json({kind:'champion',input,plan}),changes:priorChanges,events:priorEvents.filter(e=>e.type!=='damage.before'),trace:[]};
  }
  const fam=skipFamiliar||!geometry.defensiveWindows||input.instance.mode!=='ordinary'&&!(input.instance.mode==='subordinate'&&input.activity&&!input.activity.collectDamage)?undefined:phaseFamiliarCandidate(state,plan.targetId);
  if(fam&&plan.packets.some(p=>p.amount>0)){
