@@ -33,6 +33,8 @@ export interface ReviewedSaveAbility {
  target:TargetSpec;
  damage:{formula:string;type:string}[];
  outcomes:SpellSaveOutcomes;
+ /** One equally weighted outcome table selected for the entire casting. */
+ randomOutcomes?:readonly SpellSaveOutcomes[];
  /** Recipient-owned temporary immunity on specified resolved degrees. */
  immunity?:{seconds:number;scope:'all-casters'|'same-caster';degrees:readonly DegreeOfSuccess[]};
  /** Trusted linked effect applied only at the specified save degrees. */
@@ -68,7 +70,7 @@ const json=(v:unknown)=>JSON.parse(JSON.stringify(v)) as Json;
 export function reviewedSaveAbilityIssue(d:SaveAbility):string|undefined{
  const raw:unknown=d;
  if(!record(raw))return 'Incomplete or unknown ability fields';
- const common=['id','source','frequency','actions','traits','save','dc','magical','target','damage','outcomes',...(Object.hasOwn(raw,'immunity')?['immunity']:[]),...(Object.hasOwn(raw,'timedPenalty')?['timedPenalty']:[]),...(Object.hasOwn(raw,'occupiedAffliction')?['occupiedAffliction']:[]),...(Object.hasOwn(raw,'excludeSourceRoot')?['excludeSourceRoot']:[]),...(Object.hasOwn(raw,'requiresVisualOrigin')?['requiresVisualOrigin']:[]),...(Object.hasOwn(raw,'excludeRecipientTrait')?['excludeRecipientTrait']:[])];
+ const common=['id','source','frequency','actions','traits','save','dc','magical','target','damage','outcomes',...(Object.hasOwn(raw,'randomOutcomes')?['randomOutcomes']:[]),...(Object.hasOwn(raw,'immunity')?['immunity']:[]),...(Object.hasOwn(raw,'timedPenalty')?['timedPenalty']:[]),...(Object.hasOwn(raw,'occupiedAffliction')?['occupiedAffliction']:[]),...(Object.hasOwn(raw,'excludeSourceRoot')?['excludeSourceRoot']:[]),...(Object.hasOwn(raw,'requiresVisualOrigin')?['requiresVisualOrigin']:[]),...(Object.hasOwn(raw,'excludeRecipientTrait')?['excludeRecipientTrait']:[])];
  if(!exact(raw,isOwnedSaveAbility(d)?[...common,'owner',...(Object.hasOwn(raw,'consumeDose')?['consumeDose']:[]),...(Object.hasOwn(raw,'impulseJunction')?['impulseJunction']:[]),...(Object.hasOwn(raw,'metalJunctionType')?['metalJunctionType']:[])]:[...common,'revision','fingerprint','creatureId','nativeAbility','review',...(Object.hasOwn(d,'authoredIndex')?['authoredIndex']:[])]))return 'Incomplete or unknown ability fields';
  if(!str(d.id)||!d.source||!str(d.source.id)||!str(d.source.name)||d.id!==d.source.id)return 'Missing source provenance';
  if(isOwnedSaveAbility(d)?d.owner!=='player'||(d.consumeDose?d.source.kind!=='item':d.source.kind!=='feat'):!str(d.revision)||!str(d.fingerprint)||!str(d.creatureId)||d.source.kind!=='creature'||!str(d.source.origin)||d.review!=='complete')return 'Missing source provenance';
@@ -80,9 +82,9 @@ export function reviewedSaveAbilityIssue(d:SaveAbility):string|undefined{
  if(!Array.isArray(d.traits)||!d.traits.every(t=>traits.has(t)||isEnemySaveSpell(d)&&t==='cantrip')||new Set(d.traits).size!==d.traits.length)return 'Unsupported ability traits';
  if(!(isOwnedSaveAbility(d))&&(!record(d.nativeAbility)||d.nativeAbility.actions!==d.actions||(!isEnemySaveSpell(d)&&(d.nativeAbility.spell!==undefined||d.nativeAbility.type==='spell'))||d.nativeAbility.type==='passive'||d.nativeAbility.saveType!==undefined&&d.nativeAbility.saveType!==d.save||d.nativeAbility.dc!==undefined&&d.nativeAbility.dc!==d.dc))return 'Native ability binding mismatch';
  if(isEnemySaveSpell(d)){
-  const spell=d.nativeAbility.spell,uses=spell.innateUsesPerDay;
-  if(!spell.isInnate||spell.isSpellAttack||spell.saveType!==d.save||!d.magical||
-    (spell.isCantrip?spell.rank!==0||uses!==undefined||!d.id.startsWith('monster-save:cantrip:'):spell.rank<1||!Number.isSafeInteger(spell.rank)||!d.id.startsWith('monster-save:innate:'))||
+  const spell=d.nativeAbility.spell,prepared=d.id.startsWith('monster-save:prepared:'),nativeFrequency=d.nativeAbility.frequency,uses=prepared&&nativeFrequency&&nativeFrequency!=='unlimited'&&nativeFrequency.kind==='scope'&&nativeFrequency.scope==='day'?nativeFrequency.limit:spell.innateUsesPerDay;
+  if((prepared?(spell.isInnate!==false||spell.isCantrip||uses===undefined):!spell.isInnate)||spell.isSpellAttack||spell.saveType!==d.save||!d.magical||
+    (spell.isCantrip?spell.rank!==0||uses!==undefined||!d.id.startsWith('monster-save:cantrip:'):spell.rank<1||!Number.isSafeInteger(spell.rank)||(!prepared&&!d.id.startsWith('monster-save:innate:')))||
     (uses===undefined?d.frequency!=='unlimited':d.frequency==='unlimited'||d.frequency.kind!=='scope'||d.frequency.scope!=='day'||d.frequency.limit!==uses))return 'Unsupported native enemy spell policy';
  }
  if(!(isOwnedSaveAbility(d))&&d.nativeAbility.traits!==undefined&&(!Array.isArray(d.nativeAbility.traits)||!equalJson(json([...d.nativeAbility.traits].sort()),json([...d.traits].sort()))))return 'Native trait binding mismatch';
@@ -113,6 +115,7 @@ export function reviewedSaveAbilityIssue(d:SaveAbility):string|undefined{
  if(Object.hasOwn(raw,'excludeSourceRoot')&&(isOwnedSaveAbility(d)||d.target.kind!=='area'||!str(d.excludeSourceRoot)||d.excludeSourceRoot!==d.source.origin))return 'Unbound species exclusion';
  if(Object.hasOwn(raw,'requiresVisualOrigin')&&(isOwnedSaveAbility(d)||d.requiresVisualOrigin!==true||d.target.kind!=='area'||!d.traits.includes('visual')))return 'Invalid visual recipient requirement';
  if(Object.hasOwn(raw,'excludeRecipientTrait')&&(isOwnedSaveAbility(d)||d.target.kind!=='area'||!str(d.excludeRecipientTrait)||!(/^[a-z][a-z-]*$/).test(d.excludeRecipientTrait)))return 'Invalid recipient trait exclusion';
+ if(d.randomOutcomes!==undefined&&(isEnemySaveSpell(d)||!Array.isArray(d.randomOutcomes)||![2,4,6,8,10,12,20].includes(d.randomOutcomes.length)||d.randomOutcomes.some(t=>validateExplicitSaveOutcomes(t)||Object.values(t as SpellSaveOutcomes).some(o=>o.damageMultiplier!==0||o.persistent?.length))))return 'Invalid random save outcome tables';
  const outcomeIssue=validateExplicitSaveOutcomes(d.outcomes,undefined,isOwnedSaveAbility(d)&&['kineticist:tidal-hands','kineticist:tidal-hands-split'].includes(d.id));
  if(outcomeIssue)return outcomeIssue;
  if(!d.damage.length&&Object.values(d.outcomes).some(o=>o.damageMultiplier!==0))return 'Missing outcome damage';

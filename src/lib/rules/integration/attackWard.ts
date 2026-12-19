@@ -43,6 +43,7 @@ export function attackWardState(target:Pick<Combatant,'id'|'conditions'>,attacke
 }
 /** Paths that cannot roll the ward's save refuse the attack instead. */
 export function attackWardIssue(state:readonly Combatant[],attackerId:string,targetId:string,turnId:string,gated:boolean):string|undefined{
+ if(state.find(c=>c.id===attackerId)?.conditions.some(c=>c.name==='Charmed'&&c.sourceId===targetId))return 'Charmed: hostile action against the source forbidden';
  const target=state.find(c=>c.id===targetId);
  if(!target)return;
  const s=attackWardState(target,attackerId,turnId);

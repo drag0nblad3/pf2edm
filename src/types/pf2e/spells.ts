@@ -9,6 +9,7 @@ export interface SpellSaveOutcomeCondition {
   name: ConditionName;
   /** Source-directed approach, using the granting effect as the origin. */
   compelledApproach?: {avoidWater:boolean};
+  magicalSleep?:true;
   value?: number;
   /** Optional rank-scaled value; mutually exclusive with a fixed value. */
   valuePerRank?: number;

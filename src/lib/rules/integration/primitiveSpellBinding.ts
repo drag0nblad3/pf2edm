@@ -104,6 +104,7 @@ export function supportsNativeSpellAttackWard(profile:BoundPlan,deliveryId?:stri
 export function primitiveSpellIssue(state:readonly Combatant[],caster:Combatant,target:Combatant,spell:SpellEntry,plan:Debit,profile:BoundPlan,g:StrikeGeometry,deliveryId?:string){
  // Single-recipient spell attacks use the same ward save owner as Strikes.
  // Other attack programs still fail closed rather than ignoring the ward.
+ if(caster.side!==target.side&&caster.conditions.some(c=>c.name==='Charmed'&&c.sourceId===target.id))return 'Charmed: hostile action against the source forbidden';
  if(profile.row.traits.includes('attack')){const ward=attackWardIssue(state,caster.id,target.id,attackWardTurnId(g.round,g.turnOwnerId),supportsNativeSpellAttackWard(profile,deliveryId));if(ward)return ward;}
  if(profile.row.areaBreathingOnly===true&&recipientBreathing(target)===undefined)return 'Unknown recipient respiration';
  if(('conditionalDice' in profile.row||profile.row.areaTraitPersistent===true||!!profile.row.areaWorseSaveTraits)&&(!Array.isArray(target.traits)||!target.traits.every(t=>typeof t==='string')))return 'Unknown recipient traits';

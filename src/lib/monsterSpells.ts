@@ -27,12 +27,31 @@ export function publishedInnateSpellFact(root:string,name:string):InnateSpellFac
  const matches=innateRecords[root]?.filter(s=>s.name===name);
  return matches?.length===1?matches[0]:undefined;
 }
+/** Reviewed prepared occurrences; each stock count comes from the entry's
+ * slot array, not the number of spell names or rank. */
+const preparedSaveFacts:Readonly<Record<string,readonly InnateSpellFact[]>>={
+ 'pathfinder-npc-core:SK7BA4K7ALWtfNBe':[
+  {name:'Slow',itemId:'C1gFOddSKcNP3KJT',entryId:'29shlbNACAjnJLD9',spellSourceId:'spells:WsUwpfmhKrKwoIe3',rank:3,dc:20,attack:12,dailyUses:1,tradition:'arcane'},
+  {name:'Command',itemId:'WrXH7Upj6kFyvs4G',entryId:'29shlbNACAjnJLD9',spellSourceId:'spells:aIHY2DArKFweIrpf',rank:1,dc:20,attack:12,dailyUses:1,tradition:'arcane'}
+ ]
+};
+export function publishedPreparedSaveFact(root:string,name:string):InnateSpellFact|undefined{
+ const rows=preparedSaveFacts[root]?.filter(s=>s.name===name);return rows?.length===1?rows[0]:undefined;
+}
+export function publishedEnemyPreparedSaveSpell(root:string,name:string,level:number):EnemyAbility|undefined{
+ const fact=publishedPreparedSaveFact(root,name),hit=lookupCompendiumSpell(name);
+ if(!fact||!hit||hit.sourceId!==fact.spellSourceId||!fact.dailyUses||isDniSpell(undefined,fact.spellSourceId))return;
+ const tradition=traditionOf(fact.tradition);if(!tradition)return;
+ const spell=spellFromCompendium(hit,{id:'prepared-'+fact.itemId,name:hit.n,rank:fact.rank,tradition,isFocus:false,isCantrip:false,isInnate:false},fact.rank);
+ if(!reviewedAtomicDirectSaveSource(spell,level)||spell.actions!==2||spell.saveModifiers||spell.saveImmunity||spell.healFormula||spell.persistentDamage||spell.conditionApplied||spell.castVariants||spell.lightEffect||spell.summonSubtype||spell.damageComponents?.some(p=>p.category&&p.category!=='normal'))return;
+ return {name,actions:2,type:'spell',description:spell.description,rangeFt:spell.rangeFt,dc:fact.dc,spellAttackBonus:fact.attack,spell,frequency:{kind:'scope',scope:'day',limit:fact.dailyUses}};
+}
 /** Exclusions apply only to an exact owned embedded ability or innate spell
  * occurrence. Preserve the published statblock for reference and census. */
 export function isDniMonsterAbility(root:string|undefined,ability:EnemyAbility):boolean{
  if(!root)return false;
  if(isDniEmbeddedAbility(root,ability.name))return true;
- const fact=publishedInnateSpellFact(root,ability.name);
+ const fact=publishedInnateSpellFact(root,ability.name)??publishedPreparedSaveFact(root,ability.name);
  const declared=[ability.publishedSpellSourceId,ability.spell?.publishedSpellSourceId].filter(id=>id!==undefined);
  return !!fact&&declared.every(id=>id===fact.spellSourceId)&&isDniSpell(undefined,fact.spellSourceId);
 }
@@ -83,7 +102,7 @@ export function isPublishedInnateSizeRoot(root:string):boolean{
 /** Tradition of the creature spellcasting entry behind a published enemy spell
  * ability: the innate fact's entry, or the single entry named in the notes for cantrips. */
 export function publishedEnemySpellTradition(root:string,abilityName:string,cantrip:boolean,notes:readonly string[]):CastingTradition|undefined{
- if(!cantrip)return traditionOf(publishedInnateSpellFact(root,abilityName)?.tradition);
+ if(!cantrip)return traditionOf((publishedInnateSpellFact(root,abilityName)??publishedPreparedSaveFact(root,abilityName))?.tradition);
  const entries=notes.filter(n=>n.startsWith('Manual spellcasting:'));
  return entries.length===1?traditionOf(/^Manual spellcasting: (\w+)/.exec(entries[0])?.[1]?.toLowerCase()):undefined;
 }
