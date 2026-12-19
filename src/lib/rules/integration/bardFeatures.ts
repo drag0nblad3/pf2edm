@@ -61,8 +61,8 @@ export function bardAuthoredPerformance(owner:BamboozlingOwner,action:string,ord
  return ((action==='make-an-impression'&&ordinary==='diplomacy')||(action==='impersonate'&&ordinary==='deception'))&&ownsBardMuseFeat(owner,versatile);
 }
 export function bardicLoreModifier(actor:Combatant):number|undefined{
- if(!ownsBardFeat(actor,'Bardic Lore'))return;
+ if(!ownsBardicLore(actor))return;
  const lore=actor.lores?.find(l=>l.name.trim().toLowerCase()==='bardic lore');
  if(!lore||!Number.isFinite(lore.modifier))return;
- return lore.modifier;
+ return lore.modifier+(actor.skillRanks?.occultism===8&&lore.profRank===2?2:0);
 }
