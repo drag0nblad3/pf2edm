@@ -121,3 +121,22 @@ import {enemy as plainEnemy} from './rules-atomic-strike.core-reactions-checkpoi
  assert.equal(plain.snapshot.revision,0,'no mutagen: refused');
 }
 console.log('Regurgitate Mutagen: class-DC basic Reflex acid, Sickened with class-DC recovery, ends the mutagen');
+{
+ // Mutagenist field benefit: the field never blocks drinking; it adds temp HP once per minute.
+ const {mutagenistTempHp,MUTAGENIST_TEMP_HP}=await import('../src/lib/rules/integration/healingConsumableAdmission');
+ const source=lookupEquipment('equipment:IQK9N2mEOyAj3iWU')!;
+ const item:ConsumableItem={id:'field-dose',name:source.n,equipmentSourceId:source.id,category:'elixir',quantity:1,usedThisSession:0};
+ const fist:WeaponAttack={id:'ordinary-unarmed',name:'Ordinary fist',group:'brawling',weaponCategory:'unarmed',attackAttribute:'str',attackBonus:7,potency:0,striking:0,damageDice:1,damageDie:4,damageBonus:1,damageType:'bludgeoning',propertyRunes:[],isRanged:false,reachFt:5,reload:0,traits:['unarmed','agile','finesse']};
+ const owner:Combatant={...hero,level:4,className:'Alchemist',playerSubclass:'Mutagenist',size:'Medium',tempHp:0,playerAttributes:{str:1,dex:2,con:1,int:4,wis:0,cha:0},skills:{athletics:6,acrobatics:6,stealth:6},saves:{fortitude:5,reflex:5,will:5},feats:[],conditions:[],weapons:[fist],consumables:[item],heldWeaponHands:{},heldItemHands:{dose:1},carriedItems:[{id:'dose',name:item.name,hands:1,drawAllowed:true,consumableId:item.id}],freeHands:1};
+ const g={...defensiveGeometry.strike!,turnOwnerId:owner.id,nowSeconds:120};
+ const result=routeNativeHealingConsumable(initialCombatantSnapshot([owner]),'mutagenist-drink',owner.id,item.id,g,{next:()=>{throw Error('Uncontested mutagen rolled');}});
+ if(result.kind!=='native'||result.result.status!=='completed')throw Error('Mutagenist drink refused: '+JSON.stringify(result));
+ const after=result.result.snapshot.state[0];
+ assert.equal(after.weapons.length,3,'the mutagen itself applies');
+ assert.equal(after.tempHp,6,'Int 4 + half level 2');
+ assert.ok(after.conditions.some(c=>c.name===MUTAGENIST_TEMP_HP&&c.expiresAtSeconds===180));
+ assert.equal(mutagenistTempHp(after,150),0,'no second grant within 1 minute');
+ assert.equal(mutagenistTempHp(after,180),6,'available again after 1 minute');
+ assert.equal(mutagenistTempHp({...owner,playerSubclass:'Bomber'},120),0,'other fields gain nothing');
+ console.log('Mutagenist: drinks mutagens normally and gains Int + half level temporary HP once per minute');
+}

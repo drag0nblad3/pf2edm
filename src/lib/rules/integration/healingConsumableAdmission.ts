@@ -2,7 +2,7 @@ import {conditionCounteractDose,conditionCounteractDoseSource} from './condition
 import {externalRemedy,externalRemedySource} from './externalRemedyDefinitions';
 import {isReviewedTemporaryTincture} from './tinctureStock';
 import {hasAlchemicalSciences,formulaFamily} from '../../alchemistClass';
-import type {Combatant,ConsumableItem} from '../../../types/pf2e';
+import type {Combatant,ConsumableItem,ConditionInstance} from '../../../types/pf2e';
 import {isReviewedAmountFormula} from './reviewedPrimitiveValues';
 import {hasReviewedHealingDoseEffectSource,healingDoseEffect,preventiveDoseEffect,isPreventiveDoseSource,reviewedTimedFoodSource} from './timedConsumableEffects';
 import {lookupEquipment,type EquipmentRecord} from '../../equipmentCompendium';
@@ -53,6 +53,24 @@ export function chirurgeonDiscoveryTempHp(state:readonly Combatant[],item:Consum
   !owner.feats?.some(f=>f.category==='Feature'&&f.level===5&&f.publishedFeatSourceId==='class-features:qC0Iz6SlG2i9gv6g'&&f.name==='Field Discovery (Chirurgeon)'))return 0;
  const value=owner.playerAttributes?.int;
  return Number.isSafeInteger(value)?Math.max(0,value!):0;
+}
+/** Mutagenist field benefit (class-features:tvdb1jkjl2bRZjSp): drinking a
+ * mutagen grants Int (min 0) + half level temporary HP for 1 minute or the
+ * mutagen's duration, at most once per minute. The cooldown is a marker
+ * condition on the drinker; it restricts only the temporary HP, never the mutagen. */
+export const MUTAGENIST_TEMP_HP='Mutagenist Temporary HP' as const;
+export const MUTAGENIST_SOURCE='class-features:tvdb1jkjl2bRZjSp';
+const markerLive=(c:ConditionInstance,nowSeconds:number|undefined)=>c.name===MUTAGENIST_TEMP_HP&&
+ (c.expiresAtSeconds!==undefined?Number.isSafeInteger(nowSeconds)&&nowSeconds!<c.expiresAtSeconds:(c.durationRounds??0)>0);
+export function mutagenistTempHp(recipient:Combatant,nowSeconds:number|undefined):number{
+ if(recipient.className!=='Alchemist'||alchemistResearchField(recipient.playerSubclass,...(recipient.playerSpecials??[]))!=='Mutagenist')return 0;
+ if(!Number.isSafeInteger(recipient.level)||recipient.level!<1||recipient.conditions.some(c=>markerLive(c,nowSeconds)))return 0;
+ const int=recipient.playerAttributes?.int;
+ return Math.max(0,Number.isSafeInteger(int)?int!:0)+Math.floor(recipient.level!/2);
+}
+export function mutagenistTempHpMarker(recipientId:string,applicationId:string,nowSeconds:number|undefined):ConditionInstance{
+ const clock=Number.isSafeInteger(nowSeconds)&&nowSeconds!>=0;
+ return {name:MUTAGENIST_TEMP_HP,sourceId:MUTAGENIST_SOURCE,applicationId,...(clock?{expiresAtSeconds:nowSeconds!+60}:{durationRounds:10,expiresAt:'start' as const,expiresOnId:recipientId})};
 }
 /** Immediate recovery checks granted by owned drink effects. The same
  * persistent-damage type and DC drive random allocation and replay. */
