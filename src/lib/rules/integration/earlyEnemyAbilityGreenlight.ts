@@ -1,3 +1,4 @@
+import {isDniAbilityClause} from '../../compendium/contentDni';
 import {reconcileLinkedCombatants} from './linkedCombatants';
 import {incrementCumulativeDecay,shadowEnfeeblementPolicy} from '../effects/cumulativeDecay';
 import type {Combatant,CombatEncounterData,EnemyAbility,GridTile} from '../../../types/pf2e';
@@ -395,7 +396,7 @@ export function earlyOrdinaryAbilityIssues(actor:Combatant,ability:EnemyAbility,
    const recovered=reconcileLinkedCombatants(r.snapshot.state.map(c=>c.id===victim.id?{...c,conditions:[]}:c));
    const dead=reconcileLinkedCombatants(r.snapshot.state.map(c=>c.id===victim.id?{...c,defeated:true,currentHp:0}:c));
    if(!recovered.find(c=>c.id===spawn.id)?.defeated||!dead.find(c=>c.id===spawn.id)?.abilities?.some(a=>a.name==='Steal Shadow'))return ['Linked Shadow Spawn recovery or autonomy did not settle'];
-   return ['Native spawn, independent combat, recovery and death conversion verified; cross-encounter linked creature persistence not modeled'];
+   return isDniAbilityClause(a.monsterSaveRoot?.parentId??'',ability.name,'cross-encounter-persistence')?[]:['Native spawn, independent combat, recovery and death conversion verified; cross-encounter linked creature persistence not modeled'];
   }
   return [];
 
