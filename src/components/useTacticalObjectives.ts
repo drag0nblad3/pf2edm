@@ -1,3 +1,4 @@
+import {containedById} from '../lib/rules/effects/internalContainment';
 import {applyCombatConditionGrants} from '../lib/rules/integration/combatConditionGrants';
 import {useEffect,type Dispatch,type SetStateAction} from 'react';
 import type {Combatant,CombatEncounterData,CombatLogEntry,CombatObjective} from '../types/pf2e';
@@ -21,13 +22,15 @@ export function useTacticalObjectives({encounter,combatants,battleOutcome,setBat
     const livePcs = combatants.filter(
       (c) => c.side === 'pc' && !c.masterCombatantId && !c.defeated && !hasCondition(c, 'Dying') && !(c.currentHp===0&&hasCondition(c,'Unconscious'))
     );
-    if (liveEnemies.length === 0) {
+    const rescuePending=combatants.some(c=>c.side==='pc'&&!c.defeated&&containedById(c));
+    const objectiveWon=encounter.objectives?.some(o=>o.endsCombatOnComplete&&completedObjectiveIds.includes(o.id));
+    if ((liveEnemies.length === 0||objectiveWon) && !rescuePending) {
       setBattleOutcome('victory');
       playSfx('victory');
     } else if (livePcs.length === 0) {
       setBattleOutcome('defeat');
     }
-  }, [combatants, battleOutcome]);
+  }, [combatants, battleOutcome,completedObjectiveIds,encounter.objectives]);
 
   // Survive-rounds secondary objectives auto-complete once the target round is reached
   useEffect(() => {
@@ -52,7 +55,7 @@ export function useTacticalObjectives({encounter,combatants,battleOutcome,setBat
             ),
           );
         }
-        if (obj.endsCombatOnComplete) {
+        if (obj.endsCombatOnComplete && !combatants.some(c=>c.side==='pc'&&!c.defeated&&containedById(c))) {
           setBattleOutcome('victory');
           playSfx('victory');
         }
@@ -79,7 +82,7 @@ export function useTacticalObjectives({encounter,combatants,battleOutcome,setBat
         degree: deg,
         detail: `${chosenSkill.toUpperCase()} ${total} vs DC ${dc} (${degreeLabel(deg)}) — Objective Complete! ${obj.completionText}`,
       });
-      if (obj.endsCombatOnComplete) {
+      if (obj.endsCombatOnComplete && !combatants.some(c=>c.side==='pc'&&!c.defeated&&containedById(c))) {
         setBattleOutcome('victory');
       }
     } else {

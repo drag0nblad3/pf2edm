@@ -203,7 +203,23 @@ for(const firstMode of ['blink','stride'] as const){
  assert.ok(astralPounceIssue(restored.state,selection,pounceG),'shared Blink cooldown');
  assert.deepEqual(dispatchCombatAction(result.snapshot,request,0,pounceG,{next:()=>0}).snapshot,result.snapshot);
 }
-assert.ok(astralPounceIssue([{...pounceActor,conditions:[{name:'Hidden'}]},pounceTarget],{...pounceBase,firstMode:'blink'},pounceG));
+for(const firstMode of ['blink','stride'] as const){
+ const selection={...pounceBase,firstMode};
+ const ordinary=dispatchCombatAction(initialCombatantSnapshot(pounceState),astralPounceRequest('visible-'+firstMode,selection),0,pounceG,{next:()=>0.99});
+ const hiddenActor:Combatant={...pounceActor,conditions:[{name:'Hidden',vsId:pounceTarget.id}]};
+ const hiddenState=[hiddenActor,pounceTarget];
+ assert.equal(astralPounceIssue(hiddenState,selection,pounceG),undefined);
+ assert.ok(astralBlinkIssue(hiddenActor,hiddenState,pounceG.strike,4,1),'standalone Blink does not gain activity exception');
+ const hidden=dispatchCombatAction(initialCombatantSnapshot(hiddenState),astralPounceRequest('hidden-'+firstMode,selection),0,pounceG,{next:()=>0.99});
+ assert.ok(hidden.route.route==='resolver'&&hidden.route.result.status==='completed',JSON.stringify(hidden.route));
+ const ac=(result:typeof hidden)=>Number(result.snapshot.receipts.at(-1)!.changes.find(c=>c.type==='strike.check')!.data.ac);
+ assert.equal(ac(hidden),ac(ordinary)-2,'Hidden target receives off-guard AC for the subordinate Strike');
+ assert.ok(!hidden.snapshot.state[0].conditions.some(c=>c.name==='Hidden'),'Strike reveals the actor');
+ assert.equal(hidden.snapshot.state[0].actionsRemaining,1);
+ assert.equal(hidden.snapshot.state[0].x,3);
+ assert.ok(chooseAstralPounce(hiddenActor,hiddenState,pounceTarget,pounceG));
+}
+assert.ok(astralPounceIssue([{...pounceActor,conditions:[{name:'Undetected'}]},pounceTarget],{...pounceBase,firstMode:'blink'},pounceG));
 assert.ok(astralPounceIssue(pounceState,{...pounceBase,firstMode:'blink',second:{x:5,y:1}},pounceG));
 assert.ok(chooseAstralPounce(pounceActor,pounceState,pounceTarget,pounceG));
 console.log('Stalker Astral Pounce both movement orders, action/MAP debit, shared Blink cooldown and target validation passed.');

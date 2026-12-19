@@ -21,6 +21,8 @@ import {
 } from '../src/lib/rules/combat/enemyTacticalAppraisal';
 import {
   classifyBarkHierarchy,
+  findTelepathicAllies,
+  findSharedLanguageAllies,
   computeDirectiveComplianceProbability,
   partyUnderstandsLanguage,
   selectEnemyCombatBark,
@@ -1727,3 +1729,70 @@ const openEncounter = {
 }
 
 console.log('Enemy intelligence-scaled tactics, 3-action planning, all 12 universal third actions, team hazards, and command morale passed.');
+
+// Ordinary telepathy, from the actual opening-session source-owned placements.
+import { initializeCombatants } from '../src/lib/rules/combat/encounterInitialization';
+import { RAW_FOUNDRY_RAID_ENCOUNTER } from '../src/data/campaigns/starstone/sessionThreeEncounterPart01';
+import { RAW_WATCHFORT_BREACH_ENCOUNTER } from '../src/data/campaigns/starstone/sessionFourEncounterPart02';
+import { publishedTelepathyRange } from '../src/lib/rules/integration/publishedSenseSource';
+import { abilityGreenlightIssues } from '../src/lib/rules/integration/abilityGreenlight';
+import { resolveSpellEntry } from '../src/lib/pf2eCompendium';
+import { activateCompiledEffect,emptyCompiledEffects } from '../src/lib/rules/effects/compiledEffects';
+for(const [encounter,placement,range] of [
+ [RAW_FOUNDRY_RAID_ENCOUNTER,'s3-clockwork-stalker-boss',60],
+ [RAW_WATCHFORT_BREACH_ENCOUNTER,'s4-bastion-abrikandilu',100],
+] as const){
+ const actual=initializeCombatants([],encounter,[]).find(c=>c.sourceEnemyId===placement)!;
+ assert.ok(actual,placement);
+ const owner={...actual,x:1,y:1,zFt:0,conditions:[]};
+ assert.equal(publishedTelepathyRange(owner),range);
+ assert.deepEqual(abilityGreenlightIssues(owner,owner.abilities!.find(a=>a.ruleSlug==='telepathy')!,encounter),['Native tactical communication verified; general noncombat dialogue not modeled']);
+ const language=owner.languages![0];
+ assert.ok(language,placement+' explicitly published language');
+ const listener=makeActor('deaf-ally',1+range/5,1,'enemy',{languages:[language],conditions:[{name:'Deafened'}]});
+ const pc=makeActor('pc-observer',2,2,'pc',{languages:[language]});
+ const group=[owner,listener,pc];
+ const tileMap=new Map<string,GridTile>();
+ assert.deepEqual(findTelepathicAllies(owner,group,tileMap).map(x=>x.ally.id),[listener.id]);
+ assert.equal(findTelepathicAllies(owner,[owner,{...listener,x:listener.x+4}],tileMap).length,0);
+ assert.equal(findTelepathicAllies(owner,[owner,{...listener,languages:[]}],tileMap).length,0);
+ assert.equal(findTelepathicAllies(owner,[owner,{...listener,immunities:['mental']}],tileMap).length,0);
+ assert.equal(findTelepathicAllies({...owner,monsterSaveRoot:undefined},group,tileMap).length,0);
+ const wall=new Map<string,GridTile>([['3,1',{x:3,y:1,terrain:'wall'} as GridTile]]);
+ assert.equal(findTelepathicAllies(owner,group,wall).length,0);
+ const silence=resolveSpellEntry('Silence',2,'occult',3).compiledEffect!;
+ const silent={...owner,compiledEffects:activateCompiledEffect(emptyCompiledEffects(),silence,{id:'telepathy-silence',originId:owner.id,recipientId:owner.id,clock:{kind:'combat',encounterId:encounter.id,turnOwnerId:owner.id,phase:'during-turn',nowSeconds:0}})};
+ const hearing={...listener,x:2,conditions:[]};
+ assert.equal(findSharedLanguageAllies(owner,[owner,hearing]).length,1);
+ assert.equal(findSharedLanguageAllies(silent,[silent,hearing]).length,0);
+ assert.equal(findTelepathicAllies(silent,[silent,hearing],tileMap).length,1);
+ const bark=selectEnemyCombatBark({speaker:owner,profile:enemyAIProfile(owner),insight:{kind:'avoid_resistance',targetId:pc.id,damageType:'fire',priority:10},combatants:group,memory:createEnemyBattleMemory(group),round:1,tileMap,random:()=>0});
+ assert.ok(bark,placement+' uses native tactical telepathy');
+ assert.equal(bark.bubble.language,'Telepathy');
+ assert.equal(bark.bubble.understoodByParty,false);
+ assert.equal(bark.bubble.displayText,'Coordinates silently.');
+ assert.ok(!bark.logEntry.detail?.includes('fire'));
+ assert.equal(bark.listenerOutcomes[0].accepted,true);
+ assert.ok(getActiveDirectivesForEnemy(bark.updatedMemory,listener.id,1).length);
+}
+
+// Touch-only published telepathy: the actual Draxie may coordinate with a
+// willing adjacent ally, but not one at aura distance or another elevation.
+import {RAW_WHARF_SHAKEDOWN_ENCOUNTER} from '../src/data/campaigns/starstone/sessionFiveEncounterPart01';
+import {publishedTelepathyProfile} from '../src/lib/rules/integration/publishedSenseSource';
+{
+ const actual=initializeCombatants([],RAW_WHARF_SHAKEDOWN_ENCOUNTER,[]).find(c=>c.sourceEnemyId==='s5-wharf-draxie-1')!;
+ assert.ok(actual);
+ const owner={...actual,x:1,y:1,zFt:0,conditions:[]};
+ assert.deepEqual(publishedTelepathyProfile(owner),{range:5,touch:true});
+ const language=owner.languages![0];
+ assert.ok(language);
+ const listener=makeActor('touch-listener',2,1,'enemy',{languages:[language],conditions:[{name:'Deafened'}]});
+ const tiles=new Map<string,GridTile>();
+ assert.deepEqual(findTelepathicAllies(owner,[owner,listener],tiles).map(x=>x.ally.id),[listener.id]);
+ assert.equal(findTelepathicAllies(owner,[owner,{...listener,x:3}],tiles).length,0);
+ assert.equal(findTelepathicAllies(owner,[owner,{...listener,zFt:5}],tiles).length,0);
+ assert.equal(findTelepathicAllies(owner,[owner,{...listener,languages:[]}],tiles).length,0);
+ assert.equal(findTelepathicAllies({...owner,abilities:[]},[owner,listener],tiles).length,0);
+ assert.deepEqual(abilityGreenlightIssues(owner,owner.abilities!.find(a=>a.ruleSlug==='telepathy')!,RAW_WHARF_SHAKEDOWN_ENCOUNTER),['Native tactical communication verified; general noncombat dialogue not modeled']);
+}

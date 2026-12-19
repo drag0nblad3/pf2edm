@@ -65,7 +65,7 @@ export function executeLegacyBoardSpell(ports:Ports,
     cost: 1 | 2 | 3,
     chosenTarget?: Combatant | null,
     chosenTile?: { x: number; y: number } | null,
-    selection?: {areaExcludedIds?:readonly string[];areaAims?:readonly {x:number;y:number}[];deliveryId?:string;weaponId?:string;targetIds?:readonly string[];sizeMode?:'Large'|'Huge';lingering?:boolean;gustingAfter?:{x:number;y:number};gusting?:GustingChoice;picks?:CastPicks}
+    selection?: {counteractGroupId?:string;areaExcludedIds?:readonly string[];areaAims?:readonly {x:number;y:number}[];deliveryId?:string;weaponId?:string;targetIds?:readonly string[];sizeMode?:'Large'|'Huge';lingering?:boolean;gustingAfter?:{x:number;y:number};gusting?:GustingChoice;picks?:CastPicks}
   ): void {
   const { encounter, restored, combatantSnapshot, setCombatantSnapshot, tileMap, setCombatants, pilotSequence, pilotBusyRef, pilotOwnerRef, setPilotError, resolverPending, combatants, round, spellshapeActive, reachSpellActive, widenSpellActive, setReachSpellActive, setRunicTargetId, multiSpellTargetIds, setMultiSpellTargetIds, setLightSources, lightSources, darknessZones, setDarknessZones, focusActionAndReturn, overtureSkill, setPendingSpellCast, bloodMagicSelection, castChoiceRef, setSpellHoverTile, pendingReaction, pendingHeroReroll, setShowAdjudicate, setAdjNote, setControlledUnitId, battleOutcome, turnOwner, checkpointBlocked, activeCombatant, canPay, pushLog, boardStrikeGeometry, spawnFloat, spawnVfx, spawnSaveOverlay, spawnImmunityOverlay, showResultBanner, recordEnemyAcDeduction, forcedMoveAway, applyDamageToCombatant, healCombatant, spendActions, runChecksWithHeroPoints, triggerReactiveStrikes, rollBaneSaves, reviewedAuras, setReviewedAuras } = ports;
     // Ask the player for one missing pick, then cast again with it.
@@ -86,6 +86,7 @@ export function executeLegacyBoardSpell(ports:Ports,
       spell=castPlan.spell;
     }
     if(!availableCastCosts(spell,activeCombatant.level).includes(cost))return;
+    if(selection?.counteractGroupId!==undefined&&(!paidAuraReview(spell)||spellshapeActive||reachSpellActive||widenSpellActive||bloodMagicSelection||selection.gusting||selection.gustingAfter||selection.areaAims||selection.areaExcludedIds||selection.deliveryId||selection.weaponId||selection.targetIds||selection.lingering))return;
     if(selection?.gusting){
       const geometry=boardStrikeGeometry().strike;
       if(!castChoice||!castPlan?.ok||!chosenTarget||!geometry||spellshapeActive||reachSpellActive||widenSpellActive||bloodMagicSelection||castPlan.option.psiAmp||castPlan.option.bondedRecall||!canPay(activeCombatant,cost+1))return;
@@ -296,12 +297,13 @@ export function executeLegacyBoardSpell(ports:Ports,
     }
     // Reviewed paid auras (Bless) publish the cast and the board's aura authority together.
     const auraReview=paidAuraReview(spell),auraGround=auraReview?boardStrikeGeometry():undefined;
-    if(auraReview&&castChoice&&castPlan?.ok&&auraGround?.strike&&!auraGround.strike.regeneration?.grants.length&&!spellshapeActive&&!reachSpellActive&&!widenSpellActive&&!bloodMagicSelection&&!selection?.weaponId&&!selection?.targetIds){
-      const result=executeReviewedPaidAuraCast({snapshot:combatantSnapshot,authority:reviewedAuras},combatantSnapshot.revision,'board:paid-aura:'+(pilotSequence.current+1),{...castChoice,actionCost:cost},auraReview,auraGround,atomicRandom());
+    if(auraReview&&castChoice&&castPlan?.ok&&auraGround?.strike&&!auraGround.strike.regeneration?.grants.length&&!spellshapeActive&&!reachSpellActive&&!widenSpellActive&&!bloodMagicSelection&&!selection?.weaponId&&!selection?.targetIds&&!selection?.areaAims&&!selection?.areaExcludedIds&&!selection?.deliveryId&&!selection?.gusting&&!selection?.gustingAfter&&!selection?.lingering){
+      const result=executeReviewedPaidAuraCast({snapshot:combatantSnapshot,authority:reviewedAuras},combatantSnapshot.revision,'board:paid-aura:'+(pilotSequence.current+1),{...castChoice,actionCost:cost},auraReview,auraGround,atomicRandom(),selection?.counteractGroupId);
       if(result.status==='rejected'){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Cast refused: '+result.reason});return;}
-      ++pilotSequence.current;setCombatantSnapshot(result.value.snapshot);setReviewedAuras(result.value.authority);
-      pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:result.status==='disrupted'?'The spell was disrupted.':'15-ft aura: you and allies inside gain +1 status to attack rolls.'});return;
+      ++pilotSequence.current;castChoiceRef.current=null;setPendingSpellCast(null);setSpellHoverTile(null);setRunicTargetId(null);setMultiSpellTargetIds([]);setReachSpellActive(false);setCombatantSnapshot(result.value.snapshot);setReviewedAuras(result.value.authority);
+      pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:result.status==='disrupted'?'The spell was disrupted.':selection?.counteractGroupId?(result.value.authority.groups.some(g=>g.id===selection.counteractGroupId)?'Counteract failed.':'Opposing aura counteracted.'):'15-ft aura: you and allies inside gain +1 status to attack rolls.'});return;
     }
+    if(selection?.counteractGroupId!==undefined){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Counteract selection is no longer available.'});return;}
     // Declarative primitive spells enter the existing compiled cast owner.
     const primitiveProfile=primitiveSpellRow(spell,activeCombatant,cost,castChoice?.programChoice);
     // An attached light emitter with no chosen bearer attaches to the caster.

@@ -46,7 +46,7 @@ function buildCairnlandsWatchfortBreachFlipMatTiles(): GridTile[] {
   }
   // Timber demolitionist barricades & banded powder kegs (Low Cover +2 AC)
   for (let x = 8; x <= 16; x++) {
-    add({ x, y: 19, terrain: 'cover', blocksLight: false, label: 'Demolitionist Timber Barricade' });
+    add({ x, y: 19, terrain: 'cover', blocksLight: false, label: 'Demolitionist Timber Barricade', durableObject:{sourceId:'authored:watchfort-timber-barricade',ac:10,hp:20,maxHp:20,hardness:5,brokenThreshold:10} });
     add({ x, y: 20, terrain: 'cover', blocksLight: false, label: 'Banded Pyrite Kegs & Barricade' });
   }
   return tiles;

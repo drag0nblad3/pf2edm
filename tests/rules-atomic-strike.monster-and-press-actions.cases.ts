@@ -103,7 +103,22 @@ assert.equal(dispatchCombatAction(cmd.snapshot,{...cmdReq,id:'command-repeat'},c
 assert.equal(dispatchCombatAction(cmdSnapshot,{...cmdReq,id:'command-self',targetIds:[commander.id]},0,cmdGeometry,new SeededRandom(42)).snapshot.revision,0);
 assert.equal(dispatchCombatAction(initialCombatantSnapshot([commander,{...recipient,languages:undefined}]),cmdReq,0,cmdGeometry,new SeededRandom(42)).snapshot.revision,0);
 assert.equal(dispatchCombatAction(initialCombatantSnapshot([commander,{...recipient,conditions:[{name:'Deafened'}]}]),cmdReq,0,cmdGeometry,new SeededRandom(42)).snapshot.revision,0);
-assert.equal(chooseBosunCommand(commander,[commander],{encounterId:commandEncounter.id,round:1},tileMap),undefined);
+assert.equal(chooseBosunCommand(commander,[commander],{encounterId:commandEncounter.id,round:1},tileMap,commandEncounter),undefined);
+// Speech must be able to travel around a wall without permitting sound
+// through a fully sealed partition or via an off-board route.
+const soundCommander={...commander,x:1,y:1};
+const soundRecipient={...recipient,x:3,y:1};
+const soundWall=new Map<string,import('../src/types/pf2e').GridTile>();
+for(let y=0;y<commandEncounter.gridHeight;y++)soundWall.set('2,'+y,{x:2,y,terrain:'wall'});
+const soundGap=new Map(soundWall);soundGap.delete('2,0');
+for(const [tiles,legal] of [[soundGap,true],[soundWall,false]] as const){
+ const acousticGeometry={...cmdGeometry,tileMap:tiles,strike:{...cmdGeometry.strike,tileMap:tiles}};
+ const soundStart=initialCombatantSnapshot([soundCommander,soundRecipient]);
+ const soundCommand=dispatchCombatAction(soundStart,cmdReq,0,acousticGeometry,new SeededRandom(42));
+ assert.equal(soundCommand.snapshot.revision!==0,legal);
+ assert.equal(!!chooseBosunCommand(soundCommander,[soundCommander,soundRecipient],{encounterId:commandEncounter.id,round:1},tiles,commandEncounter),legal);
+ if(legal)assert.equal(soundCommand.snapshot.state.find(c=>c.id===recipient.id)?.conditions.some(c=>c.name==='Bosun Command Attack'),true);
+}
 const expiredCommand=tickConditionDurations(cmd.snapshot.state,[recipient.id],'end').combatants;
 assert.equal(expiredCommand.find(c=>c.id===recipient.id)!.conditions.some(c=>c.name==='Bosun Command Attack'),false);
 const nextCmd=dispatchCombatAction(initialCombatantSnapshot(JSON.parse(JSON.stringify(expiredCommand))),bosunCommandRequest('command-next',commander.id,recipient.id,'speed'),0,{...cmdGeometry,strike:{...cmdGeometry.strike,round:2}},new SeededRandom(42));

@@ -1,3 +1,5 @@
+import {looseItemGeometry} from '../lib/rules/integration/basicCombatActions';
+import {PICKUP_ITEM,RELEASE_ITEM} from '../lib/rules/integration/unattendedItems';
 import type {TacticalBoardViewContext} from './TacticalCombatBoard';
 import {Shield} from 'lucide-react';
 import {lightningSwapAcquired,lightningSwapChoices,lightningSwapRequest,planLightningSwap} from '../lib/rules/integration/equipmentActions';
@@ -10,6 +12,8 @@ import {weaponParryAC} from '../lib/rules/traits/weaponParry';
 export function StrikeEquipmentControls({context}:{context:TacticalBoardViewContext}){
  const {activeCombatant,canPay,storedCombatants,boardStrikeGeometry,dispatchBoardTransaction,pilotSequence,dispatchEquipment,nonlethalStrikes,setNonlethalStrikes}=context;
  if(!activeCombatant)return null;
+ const loose=context.encounter.unattendedItems?.length?looseItemGeometry(context.combatantSnapshot,boardStrikeGeometry()):undefined;
+ const looseChoices=loose?.unattendedItemLocations?.filter(l=>l.holderId===activeCombatant.id||l.cell&&planEquipmentAction(storedCombatants,activeCombatant.id,PICKUP_ITEM,{kind:'ground-item',groundItemId:l.item.id},loose).route==='resolver')??[];
  return (<>
                             {lightningSwapAcquired(activeCombatant)&&activeCombatant.heldWeaponHands&&<div className="rounded-lg border border-[#D4A24C]/40 p-2 space-y-1">
                               <p className="text-xs font-semibold text-[#E5B85C]">Lightning Swap (1◆ · Flourish)</p>
@@ -27,7 +31,8 @@ export function StrikeEquipmentControls({context}:{context:TacticalBoardViewCont
                                 disabled={(!release&&!canPay(activeCombatant,1))||planEquipmentAction(storedCombatants,activeCombatant.id,id,selection,boardStrikeGeometry()).route!=='resolver'}
                                 onClick={()=>dispatchEquipment(activeCombatant,id,selection)}>{release?'Release to one hand (free)':'Grip with two hands (1◆)'} · {w.name}</button>;
                             })}
-                            {!!activeCombatant.carriedItems?.length&&<details className="rounded border border-white/15 p-2 text-xs"><summary>Ordinary equipment</summary><div className="flex flex-wrap gap-1 pt-2">{activeCombatant.carriedItems.map(item=>{const held=!!activeCombatant.heldItemHands?.[item.id],id=held?'basic:stow':'basic:draw',selection={kind:'item' as const,itemId:item.id};return <button key={item.id} type="button" className="rounded border border-white/15 p-2 disabled:opacity-40" disabled={!canPay(activeCombatant,1)||planEquipmentAction(storedCombatants,activeCombatant.id,id,selection,boardStrikeGeometry()).route!=='resolver'} onClick={()=>dispatchEquipment(activeCombatant,id,selection)}>{held?'Stow':'Draw'} {item.name} (1◆)</button>;})}</div></details>}
+                            {!!looseChoices.length&&<details open className="rounded border border-white/15 p-2 text-xs"><summary>Battlefield items</summary><div className="flex flex-wrap gap-1 pt-2">{looseChoices.map(l=>{const id=l.holderId?RELEASE_ITEM:PICKUP_ITEM,selection={kind:'ground-item' as const,groundItemId:l.item.id};return <button key={l.item.id} type="button" className="rounded border border-white/15 p-2 disabled:opacity-40" disabled={id===PICKUP_ITEM&&!canPay(activeCombatant,1)||planEquipmentAction(storedCombatants,activeCombatant.id,id,selection,loose).route!=='resolver'} onClick={()=>dispatchEquipment(activeCombatant,id,selection)}>{l.holderId?'Release '+l.item.name+' (free)':'Pick up '+l.item.name+' (1◆)'}</button>;})}</div></details>}
+                            {!!activeCombatant.carriedItems?.some(i=>!i.id.startsWith('battlefield-item:'))&&<details className="rounded border border-white/15 p-2 text-xs"><summary>Ordinary equipment</summary><div className="flex flex-wrap gap-1 pt-2">{activeCombatant.carriedItems.filter(i=>!i.id.startsWith('battlefield-item:')).map(item=>{const held=!!activeCombatant.heldItemHands?.[item.id],id=held?'basic:stow':'basic:draw',selection={kind:'item' as const,itemId:item.id};return <button key={item.id} type="button" className="rounded border border-white/15 p-2 disabled:opacity-40" disabled={!canPay(activeCombatant,1)||planEquipmentAction(storedCombatants,activeCombatant.id,id,selection,boardStrikeGeometry()).route!=='resolver'} onClick={()=>dispatchEquipment(activeCombatant,id,selection)}>{held?'Stow':'Draw'} {item.name} (1◆)</button>;})}</div></details>}
                             <label className="flex items-center gap-2 text-xs text-[#9CA3AF]"><input type="checkbox" checked={nonlethalStrikes} onChange={e=>setNonlethalStrikes(e.target.checked)}/>Nonlethal attacks (−2 with a weapon that lacks the nonlethal trait)</label>
  </>);
 }

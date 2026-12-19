@@ -250,6 +250,8 @@ export interface Combatant {
   restorativeFamiliarDice?:number;
   independentFamiliar?: boolean;
   damageAvoidance?: SaveKey;
+  /** Shallow subterranean layer, distinct from terrain elevation. */
+  burrowDepthFt?:5;
   alternateSpeeds?: Partial<Record<'fly' | 'climb' | 'swim', number>>;
   companionKind?: CompanionKind;
   constructPrototype?: ConstructPrototypeChoice;

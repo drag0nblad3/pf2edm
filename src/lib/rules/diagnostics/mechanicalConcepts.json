@@ -1,5 +1,46 @@
 [
   {
+    "id": "strike.published-weapon-critical-specialization",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/publishedWeaponSpecialization.ts",
+      "symbol": "publishedMonsterCriticalDC"
+    },
+    "testCandidate": "tests/monster-rules.innate-save-spells.cases.ts",
+    "integrationEvidence": [
+      "src/lib/bestiary.ts: exact pinned wielded weapon group's projection",
+      "src/lib/rules/integration/criticalSpecialization.ts: shared critical specialization save and condition planning"
+    ]
+  },
+  {
+    "id": "damage.corrosive-shield-critical",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/propertyRuneRiders.ts",
+      "symbol": "corrosiveCriticalShieldDamage"
+    },
+    "testCandidate": "tests/monster-rules.innate-save-spells.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/atomicStrike.ts: source-owned corrosive weapon's critical hit supplies equipment rider",
+      "src/lib/rules/integration/strikeDamageCompletion.ts: separate shield durability after primary hit and Shield Block",
+      "src/lib/rules/integration/strikeChanges.ts: shield delta validates source, dice and shared object hardness"
+    ]
+  },
+  {
+    "id": "communication.telepathy",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/combat/enemyCombatBarks.ts",
+      "symbol": "findTelepathicAllies"
+    },
+    "testCandidate": "tests/enemy-ai-tactics-and-barks.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/publishedSenseSource.ts: exact source-owned ordinary Telepathy range and voluntary adjacent Touch variant",
+      "src/lib/rules/combat/enemyCombatBarks.ts: native directive and memory relay, shared language and line of effect; private content withheld from party",
+      "src/components/executeLegacyEnemyTurn.ts: ordinary board AI supplies current tile geometry"
+    ]
+  },
+  {
     "id": "strike.critical-specialization-followup",
     "stage": "integrated",
     "implementation": {
@@ -141,6 +182,7 @@
       "src/lib/rules/integration/atomicStrike.ts: strike.reaction mutation",
       "src/lib/ancestryReactions.ts: magic save reactions",
       "src/lib/rules/integration/combatDamage.ts: bone armor reaction",
+      "src/lib/rules/integration/nativePrimitiveDamage.ts: native spell damage supplies geometry, publishes reaction save and damage events",
       "src/lib/rules/integration/wornDailyActivations.ts: physical worn daily reaction spends the common reaction and daily ledger"
     ]
   },
@@ -704,6 +746,35 @@
     ]
   },
   {
+    "id": "attack.object-strike-series",
+    "stage": "integrated",
+    "implementation": {"path":"src/lib/rules/integration/objectStrike.ts","symbol":"resolveObjectStrikeSeries"},
+    "integrationEvidence":["src/lib/rules/integration/publishedObjectStrikeActivity.ts: source-owned object activity binding","src/lib/rules/integration/battlefieldObjectStrike.ts: native paid action, authored durability, committed receipt terrain projection; held-object inventory durability remains pending"],
+    "testCandidate":"tests/monster-rules.innate-save-spells.cases.ts"
+  },
+  {
+    "id": "damage.held-item-vulnerability",
+    "stage": "integrated",
+    "implementation": {"path":"src/lib/rules/integration/heldItemVulnerability.ts","symbol":"heldItemVulnerability"},
+    "integrationEvidence":["src/lib/combatCarriedItems.ts: verified published inventory identity","src/lib/rules/integration/atomicStrike.ts: damage after resolved attack check","src/lib/rules/integration/primitiveSpellBinding.ts: completed native spell attack outcome tail","src/lib/rules/integration/nativeTurnBoundary.ts: adjacent held-item damage at turn end","src/lib/rules/integration/basicCombatState.ts: paid equipment Interact provokes visible source-owned Will defense penalty"],
+    "testCandidate":"tests/monster-rules.innate-save-spells.cases.ts"
+  },
+  {
+    "id": "damage.automatic-shield-block",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/automaticShieldBlock.ts",
+      "symbol": "prepareAutomaticShieldBlock"
+    },
+    "testCandidate": "tests/monster-rules.innate-save-spells.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/combat/encounterEnemies.ts: pinned held shield projected on normal spawn",
+      "src/lib/rules/integration/strikeDamageCompletion.ts: automatic block reuses shield damage and once-per-round ledger before direct Strike damage",
+      "src/lib/rules/integration/strikeChanges.ts: deterministic replay verifies automatic block authority",
+      "src/lib/rules/integration/saveOutcomeSettlement.ts: same block and round ledger for reviewed single-target physical spell attacks"
+    ]
+  },
+  {
     "id": "damage.shield-block",
     "stage": "implemented",
     "implementation": {
@@ -770,7 +841,8 @@
     "testCandidate": "tests/stealth-detection.test.ts",
     "integrationEvidence": [
       "src/lib/rules/combat/conditionState.ts: unseenStateFor delegates to detectionFor",
-      "src/lib/rules/integration/boardMovementActions.ts: observer-specific movement outcome"
+      "src/lib/rules/integration/boardMovementActions.ts: observer-specific movement outcome",
+      "src/lib/rules/integration/specialMovementChecks.ts: source-owned activity exception preserves Hidden through its first movement until native Strike settlement"
     ]
   },
   {
@@ -866,12 +938,17 @@
   },
   {
     "id": "effect.counteract",
-    "stage": "implemented",
+    "stage": "integrated",
     "implementation": {
       "path": "src/lib/rules/effects/counteract.ts",
       "symbol": "counteract"
     },
-    "testCandidate": "tests/rules-effects-lifecycle.test.ts"
+    "testCandidate": "tests/rules-reviewed-effect-aura.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/reviewedAuraCast.ts: paid opposing aura cast",
+      "src/lib/rules/integration/reviewedAuraCounteract.ts: exact parent removal",
+      "src/lib/rules/integration/reviewedOpposingAura.ts: source-bound target and checkpoint receipt"
+    ]
   },
   {
     "id": "effect.dismiss",
@@ -1140,8 +1217,30 @@
     "testCandidate": "tests/rules-numerics.test.ts"
   },
   {
+    "id": "condition.internal-containment",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/internalContainment.ts",
+      "symbol": "enterContainment"
+    },
+    "testCandidate": "tests/monster-rules.pack-animals-and-orc.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/combat/gridGeometry.ts: excludes interior occupants from exterior space",
+      "src/lib/rules/combat/visibility.ts: isolates interior line of effect",
+      "src/lib/rules/integration/combatMutationReconciliation.ts: carrier-relative placement",
+      "src/lib/rules/integration/aquaticBreath.ts: shared air deprivation",
+      "src/lib/rules/integration/publishedSwallowWhole.ts: exact source, paid check, immediate damage",
+      "src/lib/rules/integration/internalContainmentActions.ts: registered native swallow and corpse rescue transactions",
+      "src/lib/rules/integration/saveOutcomeSettlement.ts: single spell damage settlement ruptures interior via shared post-IWR release",
+      "src/lib/rules/combat/enemyAI.ts: legal swallow selection; board supports paid rescue"
+    ]
+  },
+  {
     "id": "movement.burrow",
-    "stage": "defined"
+    "stage": "integrated",
+    "implementation": {"path":"src/lib/rules/integration/burrowMovement.ts","symbol":"burrowDestinations"},
+    "integrationEvidence":["src/lib/rules/integration/basicCombatResolver.ts: paid source-owned Burrow","src/lib/rules/integration/conditionRecurringHealing.ts: underground fast healing","src/lib/rules/combat/enemyAI.ts: burrow and emerge choices"],
+    "testCandidate":"tests/monster-rules.pack-animals-and-orc.cases.ts"
   },
   {
     "id": "movement.climb",
@@ -1990,6 +2089,46 @@
     "testCandidate": "tests/additional-class-construction.test.ts"
   },
   {
+    "id": "equipment.unattended-item-transfer",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/unattendedItems.ts",
+      "symbol": "planLooseItem"
+    },
+    "testCandidate": "tests/rules-atomic-strike.sequential-and-equipment-actions.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/equipmentActionPlan.ts: shared equipment action pickup and release",
+      "src/lib/rules/integration/encounterCheckpoint.ts: receipt-derived item ownership",
+      "src/components/StrikeEquipmentControls.tsx: player access to reachable loose items"
+    ]
+  },
+  {
+    "id": "equipment.concealed-object-discovery",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/packAnimalSeek.ts",
+      "symbol": "concealedObjectSeekCandidates"
+    },
+    "testCandidate": "tests/rules-atomic-strike.sequential-and-equipment-actions.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/unattendedItems.ts: observer-specific discovery through Seek receipts",
+      "src/lib/rules/integration/monsterContextChecks.ts: exact Guard concealed-object check modifier"
+    ]
+  },
+  {
+    "id": "equipment.loose-consumable-sequence",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/unattendedItems.ts",
+      "symbol": "looseConsumableChange"
+    },
+    "testCandidate": "tests/rules-atomic-strike.manipulate-sequence.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/manipulateSequence.ts: pickup and consumption child changes with reaction windows",
+      "src/lib/rules/integration/dockhandSwig.ts: declarative consumption followed by owned ability benefit"
+    ]
+  },
+  {
     "id": "resource.daily-owned-pools",
     "stage": "implemented",
     "implementation": {
@@ -2320,6 +2459,20 @@
     "integrationEvidence": [
       "src/lib/rules/integration/strikeWeaponCapability.ts: player ranged weapons matching their pinned source admit propulsive and reload traits",
       "src/lib/inventoryWeapon.ts: propulsive Strength is projected into the weapon damage bonus"
+    ]
+  },
+  {
+    "id": "reaction.ally-attack-window",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/strikeDamageWindows.ts",
+      "symbol": "finishAllyAttackResponse"
+    },
+    "testCandidate": "tests/rules-atomic-strike.regeneration-retaliation.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/retaliatoryStrike.ts: source-owned reactions distinguish actual ally attacks from damage-only receipts",
+      "src/lib/rules/integration/strikeWindows.ts: ordinary and subordinate Strike response; retains rolled paired damage through nested checkpoint",
+      "src/lib/rules/integration/primitiveSpellBinding.ts: completed single-target native spell attack outcome-gated response after damage"
     ]
   },
   {

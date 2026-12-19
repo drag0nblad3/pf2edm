@@ -1,3 +1,4 @@
+import {objectStrikeActivityRequest} from './battlefieldObjectStrike';
 import {authoredChargeRequest} from './suddenCharge';
 import {innateSelfSizeRequest} from './reviewedInnateSizeSpell';
 import {hideRequest} from './combatHide';
@@ -25,6 +26,8 @@ import {enemyRetchRequest} from './enemyRetch';
 import {PICKUP_PHYSICAL} from './physicalGroundInventory';
 import {dockhandSwigRequest} from './dockhandSwig';
 import {dockhandBottleDrawRequest} from './dockhandBottle';
+import {burrowRequest} from './burrowMovement';
+import {containmentRequest} from './internalContainmentActions';
 import {monsterGrabRequest,improvedGrabRequest} from './monsterGrab';
 import {bloodDrainRequest,mistConstrictRequest,wolfWorryRequest} from './monsterConstrict';
 import {morayJawsRequest} from './morayJaws';
@@ -123,6 +126,7 @@ export function nativeEnemyDecisionRequest(id:string,actor:Combatant,d:EnemyDeci
   case 'clockwork-defense':return clockworkDefenseRequest(id,actor.id,t);
   case 'hide':return hideRequest(id,actor.id);
   case 'pack-seek':return packSeekRequest(id,actor.id);
+  case 'object-strike-series':return d.destX!==undefined&&d.destY!==undefined?objectStrikeActivityRequest(id,actor.id,d.destX,d.destY):undefined;
   case 'heft-crate':return d.crateThrow?heftCrateRequest(id,actor.id,d.crateThrow):undefined;
   case 'command':return t&&d.commandMode?bosunCommandRequest(id,actor.id,t,d.commandMode):undefined;
   case 'pike':return t&&d.weapon?pairedActivityRequest(id,'pike-and-strike',actor.id,t,[d.weapon.id,...(d.followupWeaponId?[d.followupWeaponId]:[])]):undefined;
@@ -130,11 +134,13 @@ export function nativeEnemyDecisionRequest(id:string,actor:Combatant,d:EnemyDeci
    const w=actor.weapons.find(w=>w.id===actor.lastStrikeHit?.weaponId);
    return t&&d.followup==='knockdown'&&w&&reviewedWolfJaws(actor,w)?wolfKnockdownRequest(id,actor.id,t):undefined;
   }
-  case 'swig':return dockhandSwigRequest(id,actor.id);
+  case 'swig':return dockhandSwigRequest(id,actor.id,d.groundItemId);
   case 'draw-bottle':return dockhandBottleDrawRequest(id,actor.id);
   case 'strike-series':return d.strikeSeries?publishedStrikeSeriesRequest(id,actor.id,d.strikeSeries):undefined;
   case 'radial-followup':return t&&d.radialDirection?radialFollowupRequest(id,actor.id,t,d.radialDirection):undefined;
   case 'steal-shadow':return t?stealShadowRequest(id,actor.id,t):undefined;
+  case 'burrow':return d.destX!==undefined&&d.destY!==undefined&&d.burrowSurface!==undefined?burrowRequest(id,actor.id,d.destX,d.destY,d.burrowSurface):undefined;
+  case 'swallow-whole':return t?containmentRequest(id,actor.id,t):undefined;
   case 'monster-grab':return t?monsterGrabRequest(id,actor.id,t):undefined;
   case 'improved-grab':return t?improvedGrabRequest(id,actor.id,t):undefined;
   case 'blood-drain':return t?bloodDrainRequest(id,actor.id,t):undefined;

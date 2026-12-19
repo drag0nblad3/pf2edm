@@ -1,3 +1,4 @@
+import {ownsAstralPounce} from './astralBlink';
 import {clingingFollowers} from './clingingAttachment';
 import {independentActionActive} from './minionCommand';
 import {classFeatAthleteSpeedFraction,classFeatSwimEqualsLand} from '../combat/classFeatPassives';
@@ -31,7 +32,7 @@ export type BoardMoveMode=GroundMoveMode|'fly'|'swim'|'tumble'|'climb'|'sneak'|'
 export function allowsLegacyGroundMovement(mode:BoardMoveMode):mode is GroundMoveMode{
  return mode==='step'||mode==='stride'||mode==='crawl';
 }
-export interface GroundGeometry { /** AI planning only: source-bound abilities already offered by native action selection. */ nativeSaveAbilityIndices?:readonly number[]; /** Internal delegated Swim child authority; never a request choice. */ delegatedSwimActorId?:string; encounter:CombatEncounterData; tileMap:Map<string,GridTile>; nowSeconds?:number; strike?:StrikeGeometry; movementConsequences?:MovementConsequenceAuthority; physicalGroundCopies?:readonly import('./physicalGroundInventory').ExpendedPhysicalCopy[] }
+export interface GroundGeometry { /** Internal activity planning exception, never supplied by an action request. */ preserveHiddenMovementActorId?:string; /** AI planning only: source-bound abilities already offered by native action selection. */ nativeSaveAbilityIndices?:readonly number[]; /** Internal delegated Swim child authority; never a request choice. */ delegatedSwimActorId?:string; encounter:CombatEncounterData; tileMap:Map<string,GridTile>; nowSeconds?:number; strike?:StrikeGeometry; movementConsequences?:MovementConsequenceAuthority; unattendedItemLocations?:readonly import('./unattendedItems').LooseItemLocation[]; physicalGroundCopies?:readonly import('./physicalGroundInventory').ExpendedPhysicalCopy[] }
 // Admission and each resumed step use the same live turn authority.
 export function movementTurnAllowed(state:readonly Combatant[],actor:Combatant,geometry:GroundGeometry,mode:'fly'|'swim'|'leap'){
   const turn=geometry.strike?.turnOwnerId;
@@ -104,7 +105,8 @@ function classifyGroundMovement(state:readonly Combatant[],actorId:string,mode:B
   const fallback=(reason:string):GroundPlan=>({route:attached||groundConsequences||terrainCost||!allowsLegacyGroundMovement(mode)?'rejected':'legacy',reason});
   // Step preserves observer state and provokes no movement reactions; other
   // hidden movement still needs the explicit detection transition.
-  if(mode!=='step'&&mode!=='sneak'&&(hasCondition(actor,'Hidden')||hasCondition(actor,'Undetected'))&&!geometry.movementConsequences)return fallback('Stealth movement requires detection handling');
+  const preserveHidden=mode==='stride'&&geometry.preserveHiddenMovementActorId===actor.id&&ownsAstralPounce(actor);
+  if(!preserveHidden&&mode!=='step'&&mode!=='sneak'&&(hasCondition(actor,'Hidden')||hasCondition(actor,'Undetected'))&&!geometry.movementConsequences)return fallback('Stealth movement requires detection handling');
   if(rider&&!geometry.movementConsequences)return fallback('Mounted movement requires encounter authority');
   if(hasCondition(actor,'Fleeing')||hasCondition(actor,'Confused')||hasCondition(actor,'Flying')&&mode!=='fly')return fallback('Special movement requires legacy handling');
   if(groundConsequences){
@@ -125,7 +127,7 @@ function classifyGroundMovement(state:readonly Combatant[],actorId:string,mode:B
       const candidates=reactiveStrikeCandidates(actor,p,state,'departure',(r,point)=>!checkCreatureLine(r,{...actor,...point},tileMap).blocked,geometry.strike);
       if(candidates.length){
         if(!geometry.strike)return {route:attached||mode==='fly'||mode==='swim'||groundConsequences||terrainCost||special||!!rider?'rejected':'legacy',reason:'Path requires reaction handling'};
-        const atDeparture=state.map(c=>c.id===actor.id?{...c,...p,conditions:mode==='sneak'||mode==='step'?c.conditions:c.conditions.filter(k=>k.name!=='Hidden'&&k.name!=='Undetected')}:c.id===rider?.id?{...c,...p}:c);
+        const atDeparture=state.map(c=>c.id===actor.id?{...c,...p,conditions:preserveHidden||mode==='sneak'||mode==='step'?c.conditions:c.conditions.filter(k=>k.name!=='Hidden'&&k.name!=='Undetected')}:c.id===rider?.id?{...c,...p}:c);
         if(candidates.some(({reactor,weapon})=>strikePilotIssues(atDeparture,reactor.id,actor.id,weapon.id,geometry.strike!,'reaction',0).length))
           return {route:attached||mode==='fly'||mode==='swim'||groundConsequences||terrainCost||special||!!rider?'rejected':'legacy',reason:'Path requires unsupported reaction handling'};
       }

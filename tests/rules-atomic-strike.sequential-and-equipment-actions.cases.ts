@@ -1,4 +1,6 @@
 import { suddenChargeRequest,defensiveAdvanceRequest } from '../src/lib/rules/integration/basicCombatActions';
+import {decodeEncounterCheckpoint} from '../src/lib/rules/integration/encounterCheckpoint';
+import {PICKUP_ITEM,RELEASE_ITEM,projectUnattendedItems,validateUnattendedItemHistory} from '../src/lib/rules/integration/unattendedItems';
 import {planGroundMovement,projectGroundMove} from '../src/lib/rules/integration/groundMovement';
 import { planSuddenCharge, suddenChargeStrikeChoices } from '../src/lib/rules/integration/suddenCharge';
 import { runningReloadRequest } from '../src/lib/rules/integration/basicCombatActions';
@@ -304,3 +306,78 @@ assert.ok(inheritedFlurry.route.route==='resolver'&&inheritedFlurry.route.result
 assert.equal(inheritedFlurry.snapshot.state[0].actionsRemaining,2);
 assert.equal(inheritedFlurry.snapshot.state[0].attacksThisTurn,2);
 console.log('Class-granted Flurry executes without a duplicate imported feat.');
+
+// Generic loose items use the same Interact resolver, hands and reaction path
+// as ordinary equipment. Neither the actor nor the item type owns a pickup rule.
+{
+ const encounter={...equipmentGeometry.encounter,id:'loose-item-fixture',enemies:[],terrainTiles:[],unattendedItems:[
+  {id:'bottle',name:'Bottle of alcohol',hands:1 as const,x:0,y:0,zFt:0},
+  {id:'box',name:'Heavy box',hands:2 as const,x:0,y:1,zFt:0}
+ ]};
+ const g={...equipmentGeometry,encounter,strike:{...equipmentGeometry.strike,encounter}};
+ const holder={...drawingHero,carriedItems:[],heldItemHands:{}};
+ const other={...enemy,heldWeaponHands:{},freeHands:2,shieldHeld:false,reactionAvailable:false};
+ const state=initialCombatantSnapshot([holder,other]);
+ const select=(id:string)=>({kind:'ground-item' as const,groundItemId:id});
+ const pick=equipmentRequest('pickup-loose','hero',PICKUP_ITEM,select('bottle'));
+ const result=dispatchCombatAction(state,pick,0,g,new SeededRandom(15)).snapshot;
+ assert.equal(result.receipts[0]?.status,'completed');
+ assert.equal(result.state[0].actionsRemaining,2);
+ assert.equal(result.state[0].heldItemHands?.['battlefield-item:bottle'],1);
+ assert.equal(result.state[0].freeHands,1);
+ assert.equal(projectUnattendedItems(result,encounter)[0].holderId,'hero');
+ assert.equal(projectUnattendedItems(result,encounter)[0].cell,null);
+ const box=equipmentRequest('pickup-heavy','hero',PICKUP_ITEM,select('box'));
+ assert.equal(dispatchCombatAction(result,box,result.revision,g,new SeededRandom(1)).snapshot.revision,result.revision);
+ const enemyGeo={...g,strike:{...g.strike,turnOwnerId:'enemy'}};
+ const duplicate=equipmentRequest('duplicate','enemy',PICKUP_ITEM,select('bottle'));
+ assert.equal(dispatchCombatAction(result,duplicate,result.revision,enemyGeo,new SeededRandom(1)).snapshot.revision,result.revision);
+ const release=equipmentRequest('release-loose','hero',RELEASE_ITEM,select('bottle'));
+ const released=dispatchCombatAction(result,release,result.revision,g,new SeededRandom(1)).snapshot;
+ assert.equal(released.receipts.at(-1)?.request.id,'release-loose');
+ assert.equal(released.receipts.at(-1)?.status,'completed');
+ assert.equal(released.state[0].actionsRemaining,2);
+ assert.equal(released.state[0].freeHands,2,JSON.stringify({held:released.state[0].heldItemHands,carried:released.state[0].carriedItems,weapon:released.state[0].heldWeaponHands,changes:released.receipts.at(-1)?.changes}));
+ assert.deepEqual(projectUnattendedItems(released,encounter)[0].cell,{x:0,y:0,zFt:0});
+ const taken=dispatchCombatAction(released,duplicate,released.revision,enemyGeo,new SeededRandom(1)).snapshot;
+ assert.equal(taken.receipts.at(-1)?.status,'completed');
+ assert.equal(taken.state[1].heldItemHands?.['battlefield-item:bottle'],1);
+ assert.equal(projectUnattendedItems(taken,encounter)[0].holderId,'enemy');
+ validateUnattendedItemHistory(JSON.parse(JSON.stringify(taken)),encounter);
+ const checkpoint={version:1,identity:'unattended-fixture',snapshot:taken,ownerId:'enemy',round:1,sequence:3,presentedReceipts:0,lightSources:[],darknessZones:[],logs:[],consumablesUsedByPc:{},adjudicationNotes:[],outcome:'active'};
+ const decoded=decodeEncounterCheckpoint(JSON.stringify(checkpoint),'unattended-fixture',undefined,undefined,undefined,undefined,undefined,undefined,encounter);
+ assert.deepEqual(projectUnattendedItems(decoded.snapshot,encounter),projectUnattendedItems(taken,encounter));
+ const forged=structuredClone(taken);
+ delete forged.state[1].heldItemHands!['battlefield-item:bottle'];
+ assert.throws(()=>validateUnattendedItemHistory(forged,encounter),/holder differs/);
+ console.log('Unattended item: paid common pickup, hand capacity, free release, cross-owner recovery and receipt restoration passed.');
+}
+
+import {packSeekRequest} from '../src/lib/rules/integration/packAnimalSeek';
+import {resolveCombatPerceptionCheck} from '../src/lib/rules/combat/statistics';
+{
+ const seeker:Combatant={...hero,x:0,y:0,zFt:0,perception:5,actionsRemaining:3,heldWeaponHands:{},heldItemHands:{},shieldHeld:false,conditions:[]};
+ const other:Combatant={...enemy,x:1,y:0,zFt:0,heldWeaponHands:{},heldItemHands:{},shieldHeld:false,actionsRemaining:3,conditions:[],reactionAvailable:false};
+ const dc=resolveCombatPerceptionCheck(seeker,{action:'seek',findingConcealedObject:true}).total+10;
+ const encounter={...equipmentGeometry.encounter,id:'concealed-item-fixture',enemies:[],terrainTiles:[],ambientLight:'bright' as const,unattendedItems:[
+  {id:'hidden-bottle',name:'Concealed bottle',hands:1 as const,x:0,y:1,zFt:0,concealmentDC:dc},
+  {id:'visible-box',name:'Visible box',hands:1 as const,x:0,y:0,zFt:0}
+ ]};
+ const g={...equipmentGeometry,encounter,tileMap:new Map(),strike:{...equipmentGeometry.strike,encounter,tileMap:new Map(),turnOwnerId:seeker.id,lightSources:[],darknessZones:[]}};
+ const start=initialCombatantSnapshot([seeker,other]);
+ const pick=(id:string,actorId:string)=>equipmentRequest(id,actorId,PICKUP_ITEM,{kind:'ground-item',groundItemId:'hidden-bottle'});
+ assert.equal(dispatchCombatAction(start,pick('blind-pick',seeker.id),0,g,new SeededRandom(1)).snapshot.revision,0);
+ const search=dispatchCombatAction(start,packSeekRequest('seek-objects',seeker.id),0,g,{next:()=>.45});
+ assert.equal(search.snapshot.receipts.at(-1)?.status,'completed',JSON.stringify(search.route));
+ assert.equal(search.snapshot.state[0].actionsRemaining,2);
+ assert.deepEqual(projectUnattendedItems(search.snapshot,encounter)[0].knownTo,[seeker.id]);
+ const checkpoint={version:1,identity:'concealed-fixture',snapshot:search.snapshot,ownerId:seeker.id,round:1,sequence:1,presentedReceipts:0,lightSources:[],darknessZones:[],logs:[],consumablesUsedByPc:{},adjudicationNotes:[],outcome:'active'};
+ const decoded=decodeEncounterCheckpoint(JSON.stringify(checkpoint),'concealed-fixture',undefined,undefined,undefined,undefined,undefined,undefined,encounter);
+ assert.deepEqual(projectUnattendedItems(decoded.snapshot,encounter)[0].knownTo,[seeker.id]);
+ const enemyTurn={...g,strike:{...g.strike,turnOwnerId:other.id}};
+ assert.equal(dispatchCombatAction(decoded.snapshot,pick('unknown-pick',other.id),decoded.snapshot.revision,enemyTurn,new SeededRandom(1)).snapshot.revision,decoded.snapshot.revision);
+ const acquired=dispatchCombatAction(decoded.snapshot,pick('known-pick',seeker.id),decoded.snapshot.revision,g,new SeededRandom(1));
+ assert.equal(acquired.snapshot.receipts.at(-1)?.status,'completed',JSON.stringify(acquired.route));
+ assert.equal(projectUnattendedItems(acquired.snapshot,encounter)[0].holderId,seeker.id);
+ console.log('Concealed object: secret paid Seek, observer-specific pickup, checkpoint and exact copy passed.');
+}
