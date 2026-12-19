@@ -98,7 +98,7 @@ export function archetypeSpellChoices(sc:SpellcasterProfile,feats:readonly Impor
  const root=feats.find(f=>f.publishedFeatSourceId===sc.archetypeDedicationSourceId);
  const source=root&&lookupCompendiumFeat(root.name),def=root&&findDedication(root.name);
  const knownCantrips=sc.spells.filter(s=>(s.rank===0||s.isCantrip)&&!s.isFocus&&!s.isInnate).length;
- const limit=sc.archetypeCantripAcquisition&&source&&reviewedCastingDedication(source)?def?.spellcasting?.cantripsKnown??0:0;
+ const limit=sc.archetypeCantripAcquisition&&source&&(reviewedCastingDedication(source)||source.sourceId==='feats:uiX2xS6vTBRBjxdA')?def?.spellcasting?.cantripsKnown??0:0;
  const cantripChoices=limit>knownCantrips?[{rank:0,remaining:limit-knownCantrips}]:[];
  if(entitlement.fullList)return cantripChoices;
  return [...cantripChoices,...Object.entries(entitlement.slotsMax).flatMap(([key,slots])=>{
