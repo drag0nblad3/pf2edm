@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import type { CombatEncounterData, Combatant, GridTile, ImportedFeat, WeaponAttack } from '../src/types/pf2e';
 import type { RuleEvent } from '../src/lib/rules/core/contracts';
-import { STRIKE, strikeSource, resolvePilotStrike, type StrikeGeometry } from '../src/lib/rules/integration/atomicStrike';
+import { STRIKE, resolvePilotStrike, type StrikeGeometry } from '../src/lib/rules/integration/atomicStrike';
 import { defensiveCandidates, applyDefensiveReaction } from '../src/lib/rules/integration/strikeDefensiveReactions';
 import {
   L4_DEFENSIVE_REACTION_ACTIONS,
@@ -128,7 +128,7 @@ const foe = makeActor({
 });
 
 function trigger(id: string, targetId: string, type: RuleEvent['type'], data: RuleEvent['data']): RuleEvent {
-  return { id, type, actorId: foe.id, actionId: STRIKE, targetIds: [targetId], source: strikeSource, data };
+  return { id, type, transactionId: `${id}:tx`, actorId: foe.id, actionId: STRIKE, targetIds: [targetId], data };
 }
 
 // 1. Farabellus Flip: melee targeting only
