@@ -8,7 +8,7 @@ import {inspectCombatOwnedFeats} from '../src/lib/rules/imports/runtimeModifiers
 import {ownedRecoveryCheckDC} from '../src/lib/rules/integration/dyingState';
 import {endTurnRequest,executeEndTurn} from '../src/lib/rules/integration/nativeTurnBoundary';
 import {acquireAdvancementFeat,advancementFeatCandidates,advancementFeatSlots} from '../src/lib/advancementFeatChoices';
-import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
+import {classifyImportedFeat,resolveSpellEntry} from '../src/lib/pf2eCompendium';
 import {lookupCompendiumFeat} from '../src/lib/pf2eRulesCompendium';
 import {checkFeatEligibility,contextFromCharacter} from '../src/lib/rulesFilter';
 import type {CharacterSheet,Combatant,CombatEncounterData} from '../src/types/pf2e';
@@ -113,7 +113,7 @@ assert.equal(receipt.events.find(e=>e.type==='turn.recover')?.data.dc,11);
  const barrier=lookupCompendiumFeat('Barrier Shield')!;
  const trickRoot={...classifyImportedFeat('Spell Trickster Dedication','Archetype',2),slot:'Free Archetype 2'};
  const shieldSpell=wizBase.spellcasters[0]?.spells.some(s=>s.name.toLowerCase()==='shield');
- const withShield:CharacterSheet=shieldSpell?wizBase:{...wizBase,spellcasters:[{...wizBase.spellcasters[0],spells:[...wizBase.spellcasters[0].spells,{name:'Shield',rank:0,tradition:'arcane',isCantrip:true,isFocus:false,isInnate:false,actions:1,summary:'',traits:[]}]}]};
+ const withShield:CharacterSheet=shieldSpell?wizBase:{...wizBase,spellcasters:[{...wizBase.spellcasters[0],spells:[...wizBase.spellcasters[0].spells,resolveSpellEntry('Shield',0,'arcane',4)]}]};
  assert.equal(checkFeatEligibility(barrier,contextFromCharacter({...withShield,feats:[...withShield.feats,trickRoot]}),{slotLevel:4}).status,'ok');
  assert.equal(checkFeatEligibility(barrier,contextFromCharacter({...base,level:4,feats:[...base.feats,trickRoot]}),{slotLevel:4}).status,'blocked');
 
