@@ -63,7 +63,7 @@ export function ancestryGrantedFeatIdentity(name:string,extra?:string):string{
  return specialty?'specialty crafting:'+specialty:generalSkillFeatIdentity(extra?`${name} (${extra})`:name);
 }
 export function isSkillSlotFeat(feat:NonNullable<ReturnType<typeof lookupCompendiumFeat>>){
-  return featKind(feat)==='skill'||featKind(feat)==='archetype'&&feat.t.includes('skill')&&!feat.t.includes('dedication');
+  return featKind(feat)==='skill'||featKind(feat)==='archetype'&&(feat.t.includes('skill')||feat.c==='skill')&&!feat.t.includes('dedication');
 }
 const skillNames=new Set<string>([...ALL_SKILLS.map(s=>s.key),'lore']);
 const rankMinimum={trained:2,expert:4,master:6,legendary:8} as const;
