@@ -178,7 +178,7 @@ assert.equal(planVialHeal(vial.state.map(c => c.id === 'hurt' ? { ...c, traits: 
   const feared=resolveSpellSaveOutcome(fear,'failure',[],{casterId:'enemy',casterLevel:3,targetId:'hurt',spellDC:18});
   assert.ok(feared.conditions.some(c=>c.name==='Frightened'&&c.effectSave?.dc===18&&c.effectSave.save==='will'),'mental spell conditions carry their save');
   assert.equal(withMentalEffectSave([{name:'Prone'}],18,'reflex',['fire'])[0].effectSave,undefined,'only mental effects are stamped');
-  const soothingDoc={...doc,feats:[...doc.feats,{name:'Soothing Vials',category:'Class',level:1,sourceBook:'Player Core 2'}]} as Combatant;
+  const soothingDoc={...doc,feats:[...(doc.feats??[]),{name:'Soothing Vials',category:'Class',level:1,sourceBook:'Player Core 2'}]} as Combatant;
   assert.ok(ownsSoothingVials(soothingDoc));assert.ok(!ownsSoothingVials(doc));
   const scared=(state:Combatant[])=>state.map(c=>c.id==='hurt'?{...c,saves:{...c.saves,will:5},conditions:[{name:'Frightened',value:2,sourceId:'enemy',applicationId:'fear-1',effectSave:{dc:18,save:'will',traits:['emotion','fear','mental']}} as ConditionInstance]}:c.id===doc.id?{...c,feats:soothingDoc.feats}:c);
   const base=scared(vial.state);
