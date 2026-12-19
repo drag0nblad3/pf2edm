@@ -265,7 +265,7 @@ if(geometry?.strike){
  localEffects.register(reviewedWornTimedModifier(geometry.strike).contract.handler);
  localEffects.register(createAbilitySpendHandler(id=>registry.action(id),resourceSpendEligible,{encounterId:geometry.strike.encounter.id,round:geometry.strike.round},geometry.strike.turnOwnerId));
  for(const d of containmentActionDefinitions)localEffects.register(createContainmentActionHandler(d.id,geometry.strike));
- localEffects.register(createPackSeekHandler(geometry.strike));
+ localEffects.register(createPackSeekHandler(geometry.strike,geometry));
  localEffects.register(createHideHandler(geometry.strike));
  localEffects.register(createOrdinaryAthleticsHandler(geometry.strike));
  localEffects.register(createOrdinaryTacticalHandler(geometry.strike));

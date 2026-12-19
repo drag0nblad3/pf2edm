@@ -1,4 +1,4 @@
-import {PICKUP_ITEM,RELEASE_ITEM,CONSUME_LOOSE_ITEM,applyLooseItemChange} from './unattendedItems';
+import {PICKUP_ITEM,RELEASE_ITEM,CONSUME_LOOSE_ITEM,DISCOVER_LOOSE_ITEM,applyLooseDiscovery,applyLooseItemChange} from './unattendedItems';
 import {OBJECT_STRIKE_CHANGE,applyBattlefieldObjectStrikeChange} from './battlefieldObjectStrike';
 import {settleItemInteractionVulnerabilities} from './heldItemVulnerability';
 import {CREATURE_RESIZE,applyInnateSelfSizeChange} from './reviewedInnateSizeSpell';
@@ -221,6 +221,7 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
   if(change.type===FIRST_ACTION_EXPIRY)return applyFirstActionExpiry(state,change);
   if(change.type===EXPIRE_BOUND_DOSE)return applyBoundDoseExpiration(state,change);
   if(change.type==='stealth.hide')return applyNativeHideChange(state,change,geometry);
+  if(change.type===DISCOVER_LOOSE_ITEM){if(!board||!tiles)throw Error('Discovery requires battlefield authority');return applyLooseDiscovery(state,change,{encounter:board,tileMap:tiles});}
   if(change.type==='pack.seek')return applyPackSeekChange(state,change);
   if(change.type===BURROW)return applyBurrowChange(state,change,geometry&&{encounter:geometry.encounter,tileMap:geometry.tileMap,strike:geometry});
   if(change.type===SWALLOW_WHOLE||change.type===CUT_FREE)return applyContainmentAction(state,change,geometry);

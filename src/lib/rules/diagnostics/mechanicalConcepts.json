@@ -2103,6 +2103,19 @@
     ]
   },
   {
+    "id": "equipment.concealed-object-discovery",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/packAnimalSeek.ts",
+      "symbol": "concealedObjectSeekCandidates"
+    },
+    "testCandidate": "tests/rules-atomic-strike.sequential-and-equipment-actions.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/unattendedItems.ts: observer-specific discovery through Seek receipts",
+      "src/lib/rules/integration/monsterContextChecks.ts: exact Guard concealed-object check modifier"
+    ]
+  },
+  {
     "id": "equipment.loose-consumable-sequence",
     "stage": "integrated",
     "implementation": {

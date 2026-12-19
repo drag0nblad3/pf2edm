@@ -1,3 +1,4 @@
+import {DISCOVER_LOOSE_ITEM} from '../lib/rules/integration/unattendedItemIdentity';
 import {PICKUP_ITEM,RELEASE_ITEM} from '../lib/rules/integration/unattendedItemIdentity';
 import {PLAYER_AMMUNITION_CHANGE} from '../lib/rules/integration/playerAmmunition';
 import {RESUSCITATE} from '../lib/rules/integration/nativeResuscitate';
@@ -159,7 +160,8 @@ export function presentTacticalReceipts({combatantSnapshot, presentedPilotReceip
           detail:(receipt.status==='disrupted'?'Interrupted at (':'Moved to (')+actor.x+', '+actor.y+')'+(actor.zFt?' · terrain '+actor.zFt+' ft':'')+'.'});
       }
       else if(receipt.request.actionId===PACK_SEEK){
-        pushLog({actorName:actor.name,side:actor.side,action:'Seek (1◆)',detail:'Searches the nearby area.',isSecret:true,gmDetail:receipt.changes.filter(c=>c.type==='pack.seek').map(c=>String(c.data.next)+' '+c.entityId).join('; ')||'No new detection.'});
+        const found=receipt.changes.filter(c=>c.type===DISCOVER_LOOSE_ITEM).map(c=>String(c.data.name));
+        pushLog({actorName:actor.name,side:actor.side,action:'Seek (1◆)',detail:actor.side==='pc'&&found.length?'Found '+found.join(', ')+'.':'Searches the nearby area.',isSecret:true,gmDetail:[...receipt.changes.filter(c=>c.type==='pack.seek').map(c=>String(c.data.next)+' '+c.entityId),...found.map(n=>'Found '+n)].join('; ')||'No new detection.'});
       }
       else if(receipt.request.actionId===MONSTER_GRAB){
         const result=receipt.changes.find(c=>c.type===STRIKE_FOLLOWUP);

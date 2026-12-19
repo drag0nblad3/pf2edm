@@ -1,3 +1,4 @@
+import {packSeekRequest} from '../lib/rules/integration/packAnimalSeek';
 import {looseItemGeometry} from '../lib/rules/integration/basicCombatActions';
 import {PICKUP_ITEM,RELEASE_ITEM} from '../lib/rules/integration/unattendedItems';
 import {containedById} from '../lib/rules/effects/internalContainment';
@@ -766,8 +767,17 @@ function useTacticalBoardController({
   };
   const retchSight=(source:Combatant,target:Combatant)=>!checkCreatureLine(source,target,tileMap).blocked&&['observed','concealed'].includes(getTargetVisibilityState(source,target,encounter,tileMap,lightSources,darknessZones,false,false,encounterRoundSeconds(trustedStartSeconds,round)).state);
   const inspectionNowSeconds=encounterRoundSeconds(trustedStartSeconds,round);
-  const { handleConfirmRecallKnowledge, handleSecretCombatCheck } = createBoardSecretChecks({ preciseSight:(a,t)=>preciseSightPossible(a,t,encounter,tileMap,lightSources,darknessZones,inspectionNowSeconds),canSeeTarget:retchSight,activeCombatant, activeActionsRemaining, encounterClock:{encounterId:encounter.id,round,nowSeconds:inspectionNowSeconds},turnOwnerId:turnOwner?.id,recallModalTargetId, huntRecallActorId:recallSelection?.hunterId, combatants, tileMap, setRecallModalTargetId, spendActions, setCombatants, showResultBanner, pushLog, pendingHeroReroll, selectedTarget,
+  const { handleConfirmRecallKnowledge, handleSecretCombatCheck:legacySecretCombatCheck } = createBoardSecretChecks({ preciseSight:(a,t)=>preciseSightPossible(a,t,encounter,tileMap,lightSources,darknessZones,inspectionNowSeconds),canSeeTarget:retchSight,activeCombatant, activeActionsRemaining, encounterClock:{encounterId:encounter.id,round,nowSeconds:inspectionNowSeconds},turnOwnerId:turnOwner?.id,recallModalTargetId, huntRecallActorId:recallSelection?.hunterId, combatants, tileMap, setRecallModalTargetId, spendActions, setCombatants, showResultBanner, pushLog, pendingHeroReroll, selectedTarget,
     stealthShelterFrom });
+  const handleSecretCombatCheck:typeof legacySecretCombatCheck=(kind,useAssurance,inspection,clueHelperId)=>{
+    // Authored concealed loose objects use the common receipt-backed Seek.
+    // Keep the existing special inspection/Clue In routes until migrated.
+    if(kind==='seek'&&!useAssurance&&!inspection&&!clueHelperId&&activeCombatant?.side==='pc'&&encounter.unattendedItems?.some(i=>i.concealmentDC!==undefined)){
+      dispatchBoardTransaction(packSeekRequest('board:seek:'+(++pilotSequence.current),activeCombatant.id),boardStrikeGeometry());
+      return;
+    }
+    legacySecretCombatCheck(kind,useAssurance,inspection,clueHelperId);
+  };
 
   /**
    * PF2e Remastered Tactical Maneuvers & Skill Actions:

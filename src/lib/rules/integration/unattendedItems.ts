@@ -7,12 +7,13 @@ import {physicalGroundCell,type PhysicalGroundCell} from './physicalGroundInvent
 import {footprintCells,getPf2eDistanceFt3D,getTileElevationFt,buildTileMap,tileKey} from '../combat/gridGeometry';
 import {checkLineAndCover} from '../combat/visibility';
 import {availableHands} from '../../playerEquipmentRules';
+import {evaluateDegreeOfSuccess} from '../../pf2eRules';
 import {lookupEquipment} from '../../equipmentCompendium';
 import {MANIPULATE_SEQUENCE} from './manipulateSequenceDefinitions';
 import {lightHandCount} from './illumination';
 
-import {PICKUP_ITEM,RELEASE_ITEM,CONSUME_LOOSE_ITEM} from './unattendedItemIdentity';
-export {PICKUP_ITEM,RELEASE_ITEM,CONSUME_LOOSE_ITEM} from './unattendedItemIdentity';
+import {PICKUP_ITEM,RELEASE_ITEM,CONSUME_LOOSE_ITEM,PACK_SEEK,DISCOVER_LOOSE_ITEM} from './unattendedItemIdentity';
+export {PICKUP_ITEM,RELEASE_ITEM,CONSUME_LOOSE_ITEM,PACK_SEEK,DISCOVER_LOOSE_ITEM} from './unattendedItemIdentity';
 /** Encounter-authored loose ordinary objects, not terrain, weapons or loot.
  * Their instances are encounter-scoped until campaign inventory settlement
  * supports acquisition. A source ID identifies the item, not its copy. */
@@ -20,9 +21,11 @@ export interface UnattendedItemPlacement extends PhysicalGroundCell{
  id:string;name:string;hands:1|2;equipmentSourceId?:string;
  /** Authored tag for a mundane single-use object; does not imply any item effect. */
  consumableTag?:string;
+ /** Authored Perception DC to discover an initially concealed copy. */
+ concealmentDC?:number;
 }
 export type LooseItemSelection={kind:'ground-item';groundItemId:string;position?:PhysicalGroundCell;origin?:PhysicalGroundCell};
-export type LooseItemLocation={item:UnattendedItemPlacement;cell:PhysicalGroundCell|null;holderId?:string;consumed?:true};
+export type LooseItemLocation={item:UnattendedItemPlacement;cell:PhysicalGroundCell|null;holderId?:string;consumed?:true;knownTo?:string[];unconcealed?:true};
 const prefix='battlefield-item:';
 const linkId=(id:string)=>prefix+id;
 const isLooseLink=(i:CombatCarriedItem)=>i.id.startsWith(prefix);
@@ -34,7 +37,7 @@ function placements(encounter:CombatEncounterData,tiles:Map<string,GridTile>){
  const map=new Map<string,LooseItemLocation>();
  for(const item of encounter.unattendedItems??[]){
   const cell=physicalGroundCell({x:item.x,y:item.y,zFt:item.zFt},encounter,tiles);
-  if(!item.id||item.id.trim()!==item.id||!item.name||!cell||![1,2].includes(item.hands)||map.has(item.id)||item.consumableTag!==undefined&&!/^[a-z][a-z0-9-]*$/.test(item.consumableTag)||
+  if(!item.id||item.id.trim()!==item.id||!item.name||!cell||![1,2].includes(item.hands)||map.has(item.id)||item.concealmentDC!==undefined&&(!Number.isSafeInteger(item.concealmentDC)||item.concealmentDC<1)||item.consumableTag!==undefined&&!/^[a-z][a-z0-9-]*$/.test(item.consumableTag)||
    item.equipmentSourceId!==undefined&&(!item.equipmentSourceId.startsWith('equipment:')||!lookupEquipment(item.equipmentSourceId)))throw Error('Invalid authored unattended item');
   map.set(item.id,{item,cell});
  }
@@ -42,6 +45,15 @@ function placements(encounter:CombatEncounterData,tiles:Map<string,GridTile>){
 }
 function reachable(actor:Combatant,cell:PhysicalGroundCell,tiles:Map<string,GridTile>){
  return footprintCells(actor).some(p=>getPf2eDistanceFt3D(p.x,p.y,actor.zFt??0,cell.x,cell.y,cell.zFt)<=5&&!checkLineAndCover(p.x,p.y,cell.x,cell.y,tiles).blocked);
+}
+function validDiscoveryRoll(d:StateChange['data']){
+ return typeof d.natural==='number'&&Number.isInteger(d.natural)&&d.natural>=1&&d.natural<=20&&typeof d.total==='number'&&Number.isFinite(d.total)&&typeof d.dc==='number'&&(d.degree==='success'||d.degree==='criticalSuccess')&&evaluateDegreeOfSuccess(d.natural,d.total,d.dc)===d.degree;
+}
+export function looseItemKnownTo(location:LooseItemLocation,actorId:string){
+ return location.item.concealmentDC===undefined||location.unconcealed===true||location.knownTo?.includes(actorId)===true;
+}
+export function looseObjectSearchRange(actor:Combatant,cell:PhysicalGroundCell,tiles:Map<string,GridTile>){
+ return footprintCells(actor).some(p=>getPf2eDistanceFt3D(p.x,p.y,actor.zFt??0,cell.x,cell.y,cell.zFt)<=15&&!checkLineAndCover(p.x,p.y,cell.x,cell.y,tiles,true).blocked);
 }
 function groundReleaseCell(actor:Combatant,g:GroundGeometry){
  const zFt=getTileElevationFt(actor.x,actor.y,g.tileMap);
@@ -70,7 +82,7 @@ export function planLooseItem(actor:Combatant,id:typeof PICKUP_ITEM|typeof RELEA
  const {item,cell,holderId}=location;
  const origin={x:actor.x,y:actor.y,zFt:actor.zFt??0};
  if(id===PICKUP_ITEM){
-  if(location.consumed||holderId||!cell||!physicalGroundCell(cell,g.encounter,g.tileMap)||!reachable(actor,cell,g.tileMap)||!reachable(actor,cell,buildTileMap(g.encounter.terrainTiles??[]))||looseFreeHands(actor)<item.hands||actor.carriedItems?.some(i=>i.id===linkId(item.id)))return;
+  if(!looseItemKnownTo(location,actor.id)||location.consumed||holderId||!cell||!physicalGroundCell(cell,g.encounter,g.tileMap)||!reachable(actor,cell,g.tileMap)||!reachable(actor,cell,buildTileMap(g.encounter.terrainTiles??[]))||looseFreeHands(actor)<item.hands||actor.carriedItems?.some(i=>i.id===linkId(item.id)))return;
   return {selection:{kind:'ground-item' as const,groundItemId:item.id,position:cell,origin},name:item.name};
  }
  const position=groundReleaseCell(actor,g);
@@ -131,7 +143,14 @@ export function looseConsumableChange(actor:Combatant,definition:ActionDefinitio
 function history(state:readonly Combatant[],receipts:readonly Txn[],encounter:CombatEncounterData,lookup:Lookup){
  const tiles=buildTileMap(encounter.terrainTiles??[]),locations=placements(encounter,tiles);
  for(const r of receipts){
-  const id=r.request.actionId,tag=looseConsumableTag(lookup(id)),activity=!!tag;
+  const id=r.request.actionId;
+  for(const c of r.changes.filter(c=>c.type===DISCOVER_LOOSE_ITEM)){
+   const d=c.data,l=typeof d.groundItemId==='string'&&locations.get(d.groundItemId),actor=state.find(a=>a.id===r.request.actorId);
+   const origin=d.origin as PhysicalGroundCell|undefined;
+   if(id!==PACK_SEEK||c.source.id!==PACK_SEEK||c.entityId!==r.request.actorId||!l||!l.cell||l.holderId||l.consumed||!actor||!origin||!Number.isSafeInteger(origin.x)||!Number.isSafeInteger(origin.y)||!Number.isFinite(origin.zFt)||origin.x<0||origin.y<0||origin.x>=encounter.gridWidth||origin.y>=encounter.gridHeight||looseItemKnownTo(l,actor.id)||d.dc!==l.item.concealmentDC||d.name!==l.item.name||!same(d.position,l.cell)||!validDiscoveryRoll(d)||!r.events.some(e=>e.type==='check.degree'&&e.actorId===actor.id&&e.actionId===PACK_SEEK&&e.data.secret===true&&e.data.kind==='concealed-object'&&e.data.groundItemId===l.item.id&&e.data.degree===d.degree)||!looseObjectSearchRange({...actor,...origin},l.cell,tiles))throw Error('Invalid concealed item discovery receipt');
+   locations.set(l.item.id,{...l,knownTo:[...l.knownTo??[],actor.id]});
+  }
+  const tag=looseConsumableTag(lookup(id)),activity=!!tag;
   const changes=r.changes.filter(c=>c.type==='equipment.change'&&[PICKUP_ITEM,RELEASE_ITEM,CONSUME_LOOSE_ITEM].includes(c.data.actionId as never));
   if(id!==PICKUP_ITEM&&id!==RELEASE_ITEM&&!activity){if(changes.length)throw Error('Foreign unattended item mutation');continue;}
   if(changes.length>(activity?2:1)||'status' in r&&r.status==='completed'&&changes.length!==(activity?2:1))throw Error('Missing or duplicate unattended item receipt');
@@ -142,11 +161,11 @@ function history(state:readonly Combatant[],receipts:readonly Txn[],encounter:Co
    const actor=state.find(a=>a.id===r.request.actorId),origin=d.origin as PhysicalGroundCell|undefined;
    if(!actor||!origin||typeof origin.x!=='number'||typeof origin.y!=='number'||typeof origin.zFt!=='number'||!Number.isSafeInteger(origin.x)||!Number.isSafeInteger(origin.y)||!Number.isFinite(origin.zFt)||origin.x<0||origin.y<0||origin.x>=encounter.gridWidth||origin.y>=encounter.gridHeight)throw Error('Invalid unattended item origin');
    if(op===PICKUP_ITEM){
-    if(!position||!reachable({...actor,...origin},position,tiles)||location.holderId||!same(position,location.cell))throw Error('Unattended item already claimed or moved');
+    if(!position||!looseItemKnownTo(location,actor.id)||!reachable({...actor,...origin},position,tiles)||location.holderId||!same(position,location.cell))throw Error('Unattended item already claimed or moved');
     locations.set(location.item.id,{item:location.item,cell:null,holderId:r.request.actorId});
    }else if(op===RELEASE_ITEM){
     if(!position||location.holderId!==r.request.actorId||!same(origin,position))throw Error('Unattended item release by non-owner');
-    locations.set(location.item.id,{item:location.item,cell:position});
+    locations.set(location.item.id,{item:location.item,cell:position,unconcealed:true});
    }else{
     if(location.holderId!==r.request.actorId)throw Error('Unattended consumable not owned');
     locations.set(location.item.id,{item:location.item,cell:null,consumed:true});
@@ -177,7 +196,7 @@ export function projectUnattendedItems(snapshot:RuleSnapshot<Combatant[]>,encoun
 }
 export function validateUnattendedItemHistory(snapshot:RuleSnapshot<Combatant[]>,encounter?:CombatEncounterData,lookup:Lookup=noActivity){
  if(encounter){projectUnattendedItems(snapshot,encounter,lookup);return;}
- if(snapshot.state.some(a=>a.carriedItems?.some(isLooseLink))||snapshot.pending?.workingState.some(a=>a.carriedItems?.some(isLooseLink))||snapshot.receipts.some(r=>r.request.actionId===PICKUP_ITEM||r.request.actionId===RELEASE_ITEM||looseConsumableTag(lookup(r.request.actionId))))throw Error('Unattended items require encounter authority');
+ if(snapshot.state.some(a=>a.carriedItems?.some(isLooseLink))||snapshot.pending?.workingState.some(a=>a.carriedItems?.some(isLooseLink))||snapshot.receipts.some(r=>r.changes.some(c=>c.type===DISCOVER_LOOSE_ITEM)||r.request.actionId===PICKUP_ITEM||r.request.actionId===RELEASE_ITEM||looseConsumableTag(lookup(r.request.actionId))))throw Error('Unattended items require encounter authority');
 }
 /** Checkpoint/settlement still validates the ordinary character sheet against
  * its independent authority; loose battlefield objects are NOT sheet loot. */
@@ -192,4 +211,11 @@ export function withoutUnattendedItemLinks(state:readonly Combatant[],encounter?
 }
 export function looseItemGeometry(snapshot:RuleSnapshot<Combatant[]>,g:GroundGeometry,lookup:Lookup=noActivity):GroundGeometry{
  return {...g,unattendedItemLocations:projectUnattendedItems(snapshot,g.encounter,lookup)};
+}
+
+export function applyLooseDiscovery(state:readonly Combatant[],change:StateChange,g:Pick<GroundGeometry,'encounter'|'tileMap'>):Combatant[]{
+ const actor=state.find(a=>a.id===change.entityId),d=change.data,entry=(g.encounter.unattendedItems??[]).find(i=>i.id===d.groundItemId);
+ if(change.source.id!==PACK_SEEK||!actor||!entry||entry.concealmentDC===undefined||d.dc!==entry.concealmentDC||d.name!==entry.name||!same(d.position,{x:entry.x,y:entry.y,zFt:entry.zFt})||!validDiscoveryRoll(d)||!same(d.origin,{x:actor.x,y:actor.y,zFt:actor.zFt??0})||!looseObjectSearchRange(actor,entry,g.tileMap))throw Error('Invalid concealed object discovery');
+ // Discovery is observer-specific receipt state, not an item or condition grant.
+ return [...state];
 }

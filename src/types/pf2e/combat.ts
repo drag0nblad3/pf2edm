@@ -365,6 +365,8 @@ export interface EnemyAbility {
   ruleSlug?: string;
   /** Exact archived passive save-rule source, only on verified compendium abilities. */
   publishedSaveSourceId?: string;
+  /** Exact spell identity even when no executable spell entry is available. */
+  publishedSpellSourceId?: string;
   /** Traits of this ability, not the creature or its damage. Undefined means unknown. */
   traits?: string[];
   actions: 1 | 2 | 3 | 'reaction' | 'free';
