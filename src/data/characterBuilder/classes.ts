@@ -9,9 +9,9 @@ import { ORACLE_MYSTERY_NAMES } from '../../lib/oracleClass';
 // Dark Archive Remastered: classes:Inq4gH3P5PYjSQbD. Psi execution is manual until native amp/passive rules are bound.
 export const PSYCHIC_MINDS = {
   'The Distant Grasp': { psi: ['Telekinetic Hand', 'Telekinetic Projectile', 'Telekinetic Rend'], ranked: ['Kinetic Ram', 'Telekinetic Maneuver'] },
-  'The Infinite Eye': { psi: ['Detect Magic', 'Guidance', 'Glimpse Weakness'], ranked: ['Sure Strike', 'See the Unseen'] }, // Augury is DNI (content-dni.json)
+  'The Infinite Eye': { psi: ['Detect Magic', 'Guidance', 'Glimpse Weakness'], ranked: ['Sure Strike', ''] }, // Rank 2 Augury is DNI; no replacement.
   'The Oscillating Wave': { psi: ['Frostbite', 'Ignition', 'Thermal Stasis'], ranked: ['Breathe Fire', 'Blazing Bolt'] },
-  'The Silent Whisper': { psi: ['Daze', 'Message', 'Forbidden Thought'], ranked: ['Soothe', 'Stupefy'] }, // Mindlink is DNI (content-dni.json)
+  'The Silent Whisper': { psi: ['Daze', 'Message', 'Forbidden Thought'], ranked: ['', 'Stupefy'] }, // Rank 1 Mindlink is DNI; no replacement.
   'The Tangible Dream': { psi: ['Figment', 'Shield', 'Imaginary Weapon'], ranked: ['Dizzying Colors', 'Invisibility'] },
   'The Unbound Step': { psi: ['Phase Bolt', 'Warp Step', 'Distortion Lens'], ranked: ['Thoughtful Gift', 'Enlarge'] },
 } as const;
