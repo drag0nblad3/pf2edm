@@ -21,7 +21,7 @@ const geometry=(encounter:CombatEncounterData,actor:Combatant)=>{
 };
 
 /** Execute the ordinary, carried-stock branch on the exact projected actor.
- * Unattended alcohol remains outside the carried-stock branch. */
+ * The loose consumable branch is verified separately by the sequence regression. */
 function swigIssues(actor:Combatant,encounter:CombatEncounterData):string[]{
  const a=fresh(actor);
  if(!ownsSwig(a))return ['Exact carried Swig source unavailable'];
@@ -40,7 +40,7 @@ function swigIssues(actor:Combatant,encounter:CombatEncounterData):string[]{
   if(fear(after)-fear(a)!==2||ordinary(after)!==ordinary(a)||!combatConditionOptions(after).includes('self:condition:off-guard')||
     !dockhandSwigModifiers(after,'melee-damage').some(m=>m.type==='item'&&m.value===2))
    return ['Swig ordinary effect not projected into native statistics'];
-  return ['Basic carried Swig executed; unattended alcohol pickup remains unsupported; reaction sequence covered by integration regression'];
+  return [];
  }catch(e){return ['Swig native execution: '+err(e)];}
 }
 

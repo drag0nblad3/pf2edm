@@ -2089,6 +2089,46 @@
     "testCandidate": "tests/additional-class-construction.test.ts"
   },
   {
+    "id": "equipment.unattended-item-transfer",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/unattendedItems.ts",
+      "symbol": "planLooseItem"
+    },
+    "testCandidate": "tests/rules-atomic-strike.sequential-and-equipment-actions.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/equipmentActionPlan.ts: shared equipment action pickup and release",
+      "src/lib/rules/integration/encounterCheckpoint.ts: receipt-derived item ownership",
+      "src/components/StrikeEquipmentControls.tsx: player access to reachable loose items"
+    ]
+  },
+  {
+    "id": "equipment.concealed-object-discovery",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/packAnimalSeek.ts",
+      "symbol": "concealedObjectSeekCandidates"
+    },
+    "testCandidate": "tests/rules-atomic-strike.sequential-and-equipment-actions.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/unattendedItems.ts: observer-specific discovery through Seek receipts",
+      "src/lib/rules/integration/monsterContextChecks.ts: exact Guard concealed-object check modifier"
+    ]
+  },
+  {
+    "id": "equipment.loose-consumable-sequence",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/unattendedItems.ts",
+      "symbol": "looseConsumableChange"
+    },
+    "testCandidate": "tests/rules-atomic-strike.manipulate-sequence.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/manipulateSequence.ts: pickup and consumption child changes with reaction windows",
+      "src/lib/rules/integration/dockhandSwig.ts: declarative consumption followed by owned ability benefit"
+    ]
+  },
+  {
     "id": "resource.daily-owned-pools",
     "stage": "implemented",
     "implementation": {

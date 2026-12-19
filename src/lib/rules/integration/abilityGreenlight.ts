@@ -1,3 +1,9 @@
+import {isDniSpell} from '../../compendium/contentDni';
+import {publishedInnateSpellFact} from '../../monsterSpells';
+import {packSeekRequest} from './packAnimalSeek';
+import {monsterContextCheckModifiers} from './monsterContextChecks';
+import {looseItemGeometry} from './basicCombatActions';
+import {resolveCombatPerceptionCheck} from '../combat/statistics';
 import {bindPublishedObjectStrikeActivity} from './publishedObjectStrikeActivity';
 import {heldItemVulnerability} from './heldItemVulnerability';
 import {burrowRequest,undergroundFastHealing} from './burrowMovement';
@@ -481,6 +487,24 @@ function magicalLightDefenseIssues(actor:Combatant,ability:EnemyAbility,encounte
  }catch(e){return ['Light vulnerability probe failed: '+String(e).slice(0,120)];}
 }
 export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncounterData):string[]|undefined{
+ const innate=actor.monsterSaveRoot&&publishedInnateSpellFact(actor.monsterSaveRoot.parentId,ability.name);
+ if(innate&&ability.publishedSpellSourceId===innate.spellSourceId&&isDniSpell(undefined,innate.spellSourceId))return ['DNI: exact innate spell requires an explicit suitable replacement'];
+ if(ability.name==='+1 Bonus on Perception to Find Concealed Objects'){
+  const a={...actor,x:1,y:1,zFt:0,conditions:[],actionsRemaining:3};
+  if(!monsterContextCheckModifiers(a,'concealed-object').some(m=>m.value===1))return ['Exact source of concealed-object modifier unavailable'];
+  const control={...a,abilities:a.abilities?.filter(v=>v.name!==ability.name)};
+  const dc=10+resolveCombatPerceptionCheck(control,{action:'seek',findingConcealedObject:true}).total+1;
+  const fixture={...encounter,terrainTiles:[],unattendedItems:[{id:'concealed-object-probe',name:'Concealed object',hands:1 as const,x:2,y:1,zFt:0,concealmentDC:dc}]};
+  const g=arena(fixture);g.strike.turnOwnerId=a.id;
+  try{
+   const found=(owner:Combatant)=>{
+    const run=dispatchCombatAction(initialCombatantSnapshot([owner]),packSeekRequest('concealed-object-probe',owner.id),0,g,{next:()=>.45});
+    return run.snapshot.state[0].actionsRemaining===2&&looseItemGeometry(run.snapshot,g).unattendedItemLocations?.[0].knownTo?.includes(owner.id)===true;
+   };
+   if(!found(a)||found(control)||resolveCombatPerceptionCheck(a,{action:'seek'}).total!==resolveCombatPerceptionCheck(control,{action:'seek'}).total)return ['Scoped native concealed-object Seek outcome differs'];
+   return [];
+  }catch(e){return ['Concealed-object Seek probe failed: '+String(e)];}
+ }
  if(ability.ruleSlug==='graveknight-weapon-master'&&actor.abilities?.includes(ability)){
    const w=actor.weapons.find(w=>publishedMonsterCriticalDC(actor,w)!==undefined);
    if(w){

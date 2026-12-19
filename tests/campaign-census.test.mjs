@@ -46,6 +46,13 @@ test('census preserves exact owners, placements, ranks, conditional hazards and 
  assert.deepEqual(gap.textGaps,['When you become frightened, reduce its value by 1.']);
  assert.equal(diagnosed.counts.total,report.counts.total);
  assert.deepEqual(buildCampaignCensus(inputs),report);
+ const manualSpell=structuredClone(inputs);
+ for(const e of manualSpell.sessions[0].nodes.fight.encounter.enemies)e.abilities[0].publishedSpellSourceId='spells:dni';
+ manualSpell.contentDni={entries:[{id:'spells:dni',name:'Narrative spell',status:'DNI',reason:'narrative-communication'}]};
+ const excluded=buildCampaignCensus(manualSpell).entries.filter(e=>e.kind==='ability'&&e.sourceId==='spells:dni');
+ assert.equal(excluded.length,2);
+ assert.ok(excluded.every(e=>e.status==='manual'&&e.suitability?.status==='DNI'&&e.blockers[0]==='integrability:DNI'));
+
  assert.throws(()=>buildCampaignCensus({...inputs,enemyAudit:{...enemyAudit,placements:[]}}),/missing placement/);
 });
 

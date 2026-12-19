@@ -11,7 +11,7 @@ import reloadCatalog from '../data/compendium/runtime-monster-reload.json';
 import {creatureSourceFacts,type CreatureSourceFacts} from '../data/compendium/creature-facts';
 import {makeDockhandBottle,DOCKHAND_BOTTLE_ID,makeOrcJavelin,ORC_JAVELIN_ID,makeScavengerDagger,SCAVENGER_DAGGER_ID,SCAVENGER_ROOT} from './rules/integration/dockhandBottle';
 import {dockhandRootId} from './rules/integration/dockhandSwig';
-import {publishedEnemyCantrip,publishedEnemyInnateSaveSpell,publishedEnemyInnateTeleport,publishedEnemyInnateAura,publishedEnemyInnateSizeSpell} from './monsterSpells';
+import {publishedEnemyCantrip,publishedEnemyInnateSaveSpell,publishedEnemyInnateTeleport,publishedEnemyInnateAura,publishedEnemyInnateSizeSpell,publishedInnateSpellFact} from './monsterSpells';
 import {publishedMonsterSaveSource,orcScrapperRootId} from './rules/imports/monsterSaveModifiers';
 import type {EnemyStatblock,SkillKey,WeaponAttack,SessionNode,Combatant,CombatEncounterData} from '../types/pf2e';
 import {applySubtierTemplate,creatureXp,getLevelDC} from './pf2eRules';
@@ -72,7 +72,7 @@ function knowledgeSkills(traits:string[]):SkillKey[]{
 export function publishedCreatureAbilities(compendiumId:string):EnemyStatblock['abilities']{
  const c=lookupCreature(compendiumId);
  if(!c)throw Error('Unknown creature compendium ID: '+compendiumId);
- return [...c.abilities.map(a=>({name:a.name,ruleSlug:a.slug??a.name.trim().toLowerCase().replace(/[\s_]+/g,'-'),publishedSaveSourceId:publishedMonsterSaveSource(c.id,a),traits:[...a.traits],actions:(a.actions===1||a.actions===2||a.actions===3?a.actions:a.action==='reaction'?'reaction':'free') as 1|2|3|'reaction'|'free',type:(a.action==='passive'?'passive':'manual') as 'passive'|'manual',description:'Published rule (manual unless separately automated): '+(a.text||a.name)})),...c.spells.map(s=>publishedEnemyInnateSaveSpell(c.id,s.name,c.level)??publishedEnemyInnateTeleport(c.id,s.name)??publishedEnemyInnateAura(c.id,s.name)??publishedEnemyInnateSizeSpell(c.id,s.name)??publishedEnemyCantrip(s.name,c.level,c.notes)??({name:s.name,actions:'free' as const,type:'manual' as const,description:'Published spell, rank '+(s.rank??'unknown')+'. Consult compendium and spellcasting entry; not automatically cast.'}))];
+ return [...c.abilities.map(a=>({name:a.name,ruleSlug:a.slug??a.name.trim().toLowerCase().replace(/[\s_]+/g,'-'),publishedSaveSourceId:publishedMonsterSaveSource(c.id,a),traits:[...a.traits],actions:(a.actions===1||a.actions===2||a.actions===3?a.actions:a.action==='reaction'?'reaction':'free') as 1|2|3|'reaction'|'free',type:(a.action==='passive'?'passive':'manual') as 'passive'|'manual',description:'Published rule (manual unless separately automated): '+(a.text||a.name)})),...c.spells.map(s=>publishedEnemyInnateSaveSpell(c.id,s.name,c.level)??publishedEnemyInnateTeleport(c.id,s.name)??publishedEnemyInnateAura(c.id,s.name)??publishedEnemyInnateSizeSpell(c.id,s.name)??publishedEnemyCantrip(s.name,c.level,c.notes)??({name:s.name,publishedSpellSourceId:publishedInnateSpellFact(c.id,s.name)?.spellSourceId,actions:'free' as const,type:'manual' as const,description:'Published spell, rank '+(s.rank??'unknown')+'. Consult compendium and spellcasting entry; not automatically cast.'}))];
 }
 function hasSupportedCombatAction(c:CreatureRecord):boolean{
  if(c.strikes.length)return true;

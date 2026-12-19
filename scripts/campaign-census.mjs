@@ -263,7 +263,7 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
           // creature, and classify how machine-readable that item is.
           const action=enemyArchive&&enemy.compendiumId?foundryAction(enemyArchive.get(enemy.compendiumId),a.name):undefined;
           const route=action?'foundry-action:'+action.readable+'-not-run':enemyArchive&&enemy.compendiumId?'foundry-action:unmatched':null;
-          add(where,'ability','ability:'+i,a.name,a.publishedSaveSourceId??a.spell?.publishedSpellSourceId,
+          add(where,'ability','ability:'+i,a.name,a.publishedSaveSourceId??a.spell?.publishedSpellSourceId??a.publishedSpellSourceId,
             greenlit?'automated':q&&!variation?'partial':'manual',greenlit?[]:[a.type==='manual'?'manual-ability':'ability-campaign-route-verification-required',...(route?[route]:[]),...(variation?['placement-variation']:[]),...arr(probe).map(x=>'ability:'+slug(x))],
             {abilityType:a.type,ruleSlug:a.ruleSlug??null,...(probe?{abilityProbe:probe}:{}),integrabilityRoot:enemy.compendiumId??null,...(action?{foundryAction:{id:action.id,name:action.name,readable:action.readable}}:{})});
         }
