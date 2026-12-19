@@ -1,3 +1,4 @@
+import {pilgrimTokenInitiativePriority} from '../exploration/pilgrimToken';
 import {championArmorSpecializationResistances} from '../progression/armorSpecialization';
 import {projectOwnedAncestrySize} from '../../ancestryMovement';
 import {warfareExpertiseInitiativeStatistic} from '../integration/commanderWarfareLore';
@@ -532,7 +533,7 @@ export function initializeEncounterWithExploration(
   combatants=applyAurochsOpeningInitiative(combatants,encounter,tileMap,[...(encounter.lightSources??[]),...extraLightSources],explorationLogs);
 
   combatants=settleOpeningDemoralize(combatants,tileMap,d20,explorationLogs);
-  combatants=settleClassInitiative(finalizeEncounterInitiative(deployCavalry(combatants,encounter,tileMap)),{encounter,tileMap},explorationLogs).map(c=>c.firstTurnStarted&&!c.masterCombatantId?grantGrindylowTurnReaction(c,encounter.id):c);
+  combatants=settleClassInitiative(finalizeEncounterInitiative(deployCavalry(combatants,encounter,tileMap),new Set(party.filter(pilgrimTokenInitiativePriority).map(pc=>pc.id))),{encounter,tileMap},explorationLogs).map(c=>c.firstTurnStarted&&!c.masterCombatantId?grantGrindylowTurnReaction(c,encounter.id):c);
   return { combatants:projectEncounterAquaticPhysiology(refreshEidolonWeaponLinks(mountedDeployment(combatants,party,encounter,tileMap)),party,tileMap), explorationLogs, extraLightSources, initiativeObservations, initiativeSettlements };
 }
 

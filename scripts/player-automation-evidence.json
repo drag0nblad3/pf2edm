@@ -1,6 +1,28 @@
 [
   {
     "kind": "feat",
+    "name": "Feather Step",
+    "source": "Pathfinder Player Core",
+    "status": "engine",
+    "path": "src/lib/rules/combat/movementTraversal.ts",
+    "marker": "const featherStep=",
+    "note": "Owned general feat enables the shared native Step into ordinary difficult ground; retains movement restrictions and ordinary Stride cost.",
+    "test": "tests/rules-ground-movement-consequences.cases.ts",
+    "testMarker": "Feather Step"
+  },
+  {
+    "kind": "feat",
+    "name": "Pilgrim's Token",
+    "source": "Pathfinder Player Core 2",
+    "status": "partial",
+    "path": "src/lib/rules/exploration/pilgrimToken.ts",
+    "marker": "pilgrimTokenInitiativePriority",
+    "note": "Free exact wooden symbol granted at creation and advancement; possession changes opposing initiative ties. Replacement attunement and legacy token import not yet implemented.",
+    "test": "tests/campaign-exploration.test.ts",
+    "testMarker": "Pilgrim's Token: free exact symbol"
+  },
+  {
+    "kind": "feat",
     "name": "Twin Parry",
     "source": "Pathfinder Player Core",
     "status": "engine",

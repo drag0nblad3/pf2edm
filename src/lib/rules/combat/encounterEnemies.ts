@@ -353,7 +353,7 @@ export function applyPostSpawnExploration(
 }
 
 /** Finish the existing startup initiative order and first-turn flags. */
-export function finalizeEncounterInitiative(combatants:Combatant[]):Combatant[]{
+export function finalizeEncounterInitiative(combatants:Combatant[],pilgrimPriority:ReadonlySet<string>=new Set()):Combatant[]{
   combatants.sort((a, b) => {
     if (b.initiative !== a.initiative) return b.initiative - a.initiative;
     if (Boolean(a.masterCombatantId) !== Boolean(b.masterCombatantId)) {
@@ -361,7 +361,7 @@ export function finalizeEncounterInitiative(combatants:Combatant[]):Combatant[]{
     }
     // Rank tied groups consistently; stable order within a group avoids
     // comparator cycles with a third tied combatant.
-    const priority=(c:Combatant)=>ancestryInitiativeTiePriority(c)?0:c.side==='enemy'?1:2;
+    const priority=(c:Combatant)=>ancestryInitiativeTiePriority(c)||c.side==='pc'&&!c.masterCombatantId&&!!c.sourceCharacterId&&pilgrimPriority.has(c.sourceCharacterId)?0:c.side==='enemy'?1:2;
     return priority(a)-priority(b);
   });
 

@@ -1,3 +1,4 @@
+import {grantPilgrimToken} from './rules/exploration/pilgrimToken';
 import {cannyAcumenChoice,cannyRankFloor,type CannyStatistic} from './generalProficiencyFeats';
 import {archetypeNaturalWeapons} from './archetypeNaturalWeapons';
 import {linkInvestigatorMethodologyGrant} from './compendium/investigatorMethodologyGrants';
@@ -702,5 +703,5 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   const weaponInnovation=initialWeaponInnovation(initial,'wpn-b-'+draft.primaryWeaponId);
   const bound=weaponInnovation?{...initial,weaponInnovation}:initial;
   const built={...bound,weapons:bound.weapons.map(w=>innovationWeaponTraits(bound,w)),...(cls.name==='Commander'?{daily:ensureDailyResources(bound)}:{})};
-  return draft.startingGearFunding==='personal-15-gp'?withStartingGearWallet(built):built;
+  return grantPilgrimToken(draft.startingGearFunding==='personal-15-gp'?withStartingGearWallet(built):built);
 }

@@ -437,3 +437,32 @@ import {groupHustleMinutes,settleHustleTravel,sceneTravel,PICK_UP_THE_PACE_SOURC
  assert.equal(sceneTravel({...from,hotspots:[]},{...to,hotspots:[]},true,false,[slow,qualified,hardy]).hustleMinutes,undefined);
  assert.equal(sceneTravel({...from,hotspots:[]},{...to,hotspots:[],travelFromMinutes:{departure:60}},false,false,[slow,qualified,hardy]).minutes,60);
 }
+
+
+import {grantPilgrimToken,pilgrimTokenInitiativePriority} from '../src/lib/rules/exploration/pilgrimToken';
+import {finalizeEncounterInitiative} from '../src/lib/rules/combat/encounterEnemies';
+import type {Combatant} from '../src/types/pf2e';
+{
+ const draft=createRecommendedDraft('Fighter',2);
+ const created=buildCharacterSheetFromDraft({...draft,trainedSkills:['religion',...draft.trainedSkills.filter(s=>s!=='religion').slice(0,-1)],selectedFeats:[...draft.selectedFeats,"Pilgrim's Token"]});
+ assert.ok(created.feats.some(f=>f.name==="Pilgrim's Token"));
+ assert.ok(pilgrimTokenInitiativePriority(created),'Builder grants the free symbol on acquisition');
+ const base=buildCharacterSheetFromDraft(createRecommendedDraft('Fighter',1));
+ const pc={...base,skills:{...base.skills,religion:{modifier:4,profRank:2 as const}},
+  feats:[...base.feats,classifyImportedFeat("Pilgrim's Token",'Skill',1)]};
+ const granted=grantPilgrimToken(pc);
+ const token=granted.inventory!.find(i=>i.id==='pilgrim-token:'+pc.id)!;
+ assert.equal(token.equipmentSourceId,'equipment:plplsXJsqrdqNQVI');
+ assert.equal(grantPilgrimToken(granted).inventory!.length,granted.inventory!.length);
+ assert.equal(pilgrimTokenInitiativePriority(granted),true);
+ const dropped={...granted,inventory:granted.inventory!.map(i=>i.id===token.id?{...i,carryState:'dropped' as const}:i)};
+ assert.equal(pilgrimTokenInitiativePriority(dropped),false);
+ assert.equal(pilgrimTokenInitiativePriority({...granted,feats:[]}),false);
+ const actor={id:'pc',sourceCharacterId:pc.id,side:'pc',initiative:15,focusSpells:[]} as unknown as Combatant;
+ const foe={...actor,id:'foe',side:'enemy' as const,sourceCharacterId:undefined};
+ const priority=new Set([granted].filter(pilgrimTokenInitiativePriority).map(p=>p.id));
+ assert.equal(finalizeEncounterInitiative([foe,actor],priority)[0].id,'pc');
+ assert.equal(finalizeEncounterInitiative([foe,actor],new Set([dropped].filter(pilgrimTokenInitiativePriority).map(p=>p.id)))[0].id,'foe');
+ assert.equal(finalizeEncounterInitiative([{...foe,initiative:16},actor],priority)[0].id,'foe');
+ console.log("Pilgrim's Token: free exact symbol, possession and initiative tie priority.");
+}
