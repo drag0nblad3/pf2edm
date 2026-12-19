@@ -10,6 +10,7 @@ import {SWEEPING_FAN_BLOCK,sweepingFanBlockEligible,sweepingFanBlockPayment} fro
 import {lifelinkOwner} from './damageReactionEligibility';
 import {INEVITABLE_RETURN,deathPlacementCandidates,deathPlacementChange} from './ownedDeathReaction';
 import {FLASHY_DODGE,flashyDodgeEligible,flashyDodgePayment} from './swashbucklerReactions';
+import {GUARDIANS_DEFLECTION,guardiansDeflectionEligible,guardiansDeflectionPayment} from './guardiansDeflection';
 import {SCARS_OF_STEEL,scarsOfSteelEligible,scarsOfSteelPayment} from './scarsOfSteel';
 import {DEFLECT_PROJECTILE,deflectProjectileEligible,deflectProjectilePayment} from './deflectProjectile';
 import {EXPLOIT_BLUNDER,EXPLOIT_BLUNDER_WINDOW,exploitBlunderCandidates,exploitBlunderChange} from './exploitBlunder';
@@ -93,9 +94,12 @@ export function defensiveCandidates(state:readonly Combatant[],trigger:RuleEvent
    (trigger.data.packets as unknown as PendingStrikeDamage['packets']).some(p=>p.amount>0&&physicalDamage(p.type)))
    return [{id:JSON.stringify([trigger.id,rider.id,'mounted-shield']),eventId:trigger.id,reactorId:rider.id,actionId:'reaction:shield-block'}];
  }
+ // Guardian's Deflection: an ally of the target deflects a hit the +2 would turn.
+ const allyDeflections:ReactionChoice[]=trigger.data.window==='reactive-shield'&&geometry.outcomeWindows&&trigger.data.plusTwoCircumstanceChanges===true?state.filter(r=>r.id!==t.id&&hasActionGrant(r,GUARDIANS_DEFLECTION)&&!cannotAct(r)).filter(r=>guardiansDeflectionEligible(r,t,a,getTargetVisibilityState(r,a,geometry.encounter,geometry.tileMap,combatLightsForState(geometry.lightSources,state),geometry.darknessZones).state!=='hidden',true))
+  .map(r=>({id:JSON.stringify([trigger.id,r.id,'guardians-deflection']),eventId:trigger.id,reactorId:r.id,actionId:GUARDIANS_DEFLECTION})):[];
  const regular=canOfferReaction(t),restrictedShield=trigger.data.window==='damage'&&guardianRestrictedReactionEligible(t,{id:'reaction:shield-block',traits:[]},geometry.encounter.id);
- if((!regular&&!restrictedShield)||cannotAct(t)||hasCondition(t,'Confused')||t.side!=='pc')return [];
- const choices:ReactionChoice[]=[];
+ if((!regular&&!restrictedShield)||cannotAct(t)||hasCondition(t,'Confused')||t.side!=='pc')return allyDeflections;
+ const choices:ReactionChoice[]=[...allyDeflections];
  if(regular&&trigger.type==='damage.before'&&trigger.data.window==='damage'&&trigger.instance?.mode==='ordinary'&&
     !geometry.regeneration?.grants.length&&resilientChassisEligible(t,Number(trigger.data.amount)))
    choices.push({id:JSON.stringify([trigger.id,t.id,'resilient-chassis']),eventId:trigger.id,reactorId:t.id,actionId:RESILIENT_CHASSIS});
@@ -185,6 +189,7 @@ export function applyDefensiveReaction(state:readonly Combatant[],choice:Reactio
  }
  if(choice.actionId==='fortune:hero-point')return {status:'finished',changes:[change(choice.id+':spend','strike.hero',t.id,{})],events:[],trace:[]};
  if(choice.actionId===FLASHY_DODGE)return {status:'finished',changes:[flashyDodgePayment(choice.id+':spend',t.id,trigger.actorId,trigger.id)],events:[],trace:[]};
+ if(choice.actionId===GUARDIANS_DEFLECTION)return {status:'finished',changes:[guardiansDeflectionPayment(choice.id+':spend',choice.reactorId,trigger.id,geometry.turnOwnerId)],events:[],trace:[]};
  if(choice.actionId===SCARS_OF_STEEL)return {status:'finished',changes:[scarsOfSteelPayment(choice.id+':spend',t,trigger.id)],events:[],trace:[]};
  if(choice.actionId===DEFLECT_PROJECTILE)return {status:'finished',changes:[deflectProjectilePayment(choice.id+':spend',t.id,trigger.actorId,trigger.id)],events:[],trace:[]};
  if(choice.actionId===SWEEPING_FAN_BLOCK)return {status:'finished',changes:[sweepingFanBlockPayment(choice.id+':spend',t.id,trigger.actorId,String(trigger.data.weaponId),trigger.id)],events:[],trace:[]};

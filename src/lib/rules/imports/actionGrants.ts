@@ -32,6 +32,7 @@ const bindings=[
  {id:'reaction:divine-grace',names:['Divine Grace']},
  {id:'reaction:flashy-dodge',names:['Flashy Dodge']},
  {id:'reaction:deflect-projectile',names:['Deflect Projectile']},
+ {id:'reaction:guardians-deflection',names:["Guardian's Deflection (Swashbuckler)"]},
  {id:'reaction:charmed-life',names:['Charmed Life']},
 ] as const;
 export type GrantedActionId=typeof bindings[number]['id'];

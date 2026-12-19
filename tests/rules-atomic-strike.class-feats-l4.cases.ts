@@ -299,3 +299,30 @@ const feat=(name:string,level=4)=>classifyImportedFeat(name,'Class',level);
  assert.ok(!dispatchCombatAction(initialCombatantSnapshot([{...rogue,x:0,y:2},foe]),req,0,g,{next:()=>.5}).snapshot.pending,'not when the foe was not adjacent');
  console.log("Reactive Pursuit: Stride to stay adjacent, ignoring the foe's reactions");
 }
+
+// Guardian's Deflection (Swashbuckler): +2 AC for an ally in reach when it changes the outcome; panache.
+{
+ const {defensiveGeometry}=await import('./rules-atomic-strike.core-reactions-checkpoints.cases');
+ const {strikeRequest,resumeCombatAction}=await import('../src/lib/rules/integration/basicCombatActions');
+ const outcome={...defensiveGeometry,strike:{...defensiveGeometry.strike,outcomeWindows:true}};
+ const ally={...hero,ac:15} as Combatant;
+ const swash={...hero,id:'swash',className:'Swashbuckler',level:4,x:0,y:1,heldWeaponHands:{sword:1},freeHands:1,feats:[feat("Guardian's Deflection (Swashbuckler)")]} as Combatant;
+ const attacker={...enemy,weapons:[{...hero.weapons[0],attackBonus:5}]} as Combatant;
+ let found=false;
+ for(let seed=1;seed<400&&!found;seed++){
+  const pending=dispatchCombatAction(initialCombatantSnapshot([attacker,ally,swash]),strikeRequest('gd-'+seed,'enemy','hero','sword'),0,outcome,new SeededRandom(seed)).snapshot;
+  const choice=pending.pending?.choices.find(c=>c.actionId==='reaction:guardians-deflection');
+  if(!choice||!pending.pending)continue;
+  const done=resumeCombatAction(JSON.parse(JSON.stringify(pending)),{id:'r',transactionId:'gd-'+seed,windowId:pending.pending.windowId,choiceId:choice.id},pending.revision,outcome,new SeededRandom(seed)).snapshot;
+  const target=done.state.find(c=>c.id==='hero')!,me=done.state.find(c=>c.id==='swash')!;
+  assert.equal(me.reactionAvailable,false);
+  assert.ok(me.conditions.some(c=>c.name==='Panache'),'panache until the end of the next turn');
+  const declined=resumeCombatAction(JSON.parse(JSON.stringify(pending)),{id:'r',transactionId:'gd-'+seed,windowId:pending.pending.windowId,choiceId:null},pending.revision,outcome,new SeededRandom(seed)).snapshot.state.find(c=>c.id==='hero')!;
+  assert.ok(target.currentHp>=declined.currentHp,'the deflection lowers the outcome');
+  found=true;
+ }
+ assert.ok(found,"Guardian's Deflection offered on a deflectable hit");
+ const far=dispatchCombatAction(initialCombatantSnapshot([attacker,ally,{...swash,x:3,y:3}]),strikeRequest('gd-far','enemy','hero','sword'),0,outcome,new SeededRandom(3)).snapshot;
+ assert.ok(!far.pending?.choices.some(c=>c.actionId==='reaction:guardians-deflection'),'ally must be within reach');
+ console.log("Guardian's Deflection: +2 AC for an adjacent ally when it changes the outcome, panache");
+}

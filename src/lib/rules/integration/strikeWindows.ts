@@ -3,6 +3,7 @@ import {strikeDamageInput} from './strikeDamageInput';
 import {EXPLOIT_BLUNDER_WINDOW} from './exploitBlunder';
 import {FLASHY_DODGE_PAYMENT} from './swashbucklerReactions';
 import {SCARS_OF_STEEL_PAYMENT} from './scarsOfSteel';
+import {GUARDIANS_DEFLECTION_PAYMENT} from './guardiansDeflection';
 import {DEFLECT_PROJECTILE_PAYMENT,DEFLECT_PROJECTILE_AC} from './deflectProjectile';
 import {RETREATING_FINISHER} from './swashbucklerFinishers';
 import {reactionStepPlans} from './publishedScuttle';
@@ -74,7 +75,9 @@ function outcomePhase(state:readonly Combatant[],input:StrikeInput,plan:PendingS
  }
  if(degree==='success'||degree==='criticalSuccess'){
    const weapon=plan.attacker.weapons.find(w=>w.id===plan.weaponId)!;
-   const trigger=event(input,'check.degree',{window:'reactive-shield',degree:degree==='criticalSuccess'?'critical-success':degree,melee:!weapon.isRanged,rangedWeapon:weapon.isRanged&&!weapon.traits.some(t=>t.toLowerCase()==='unarmed'),offGuard:plan.offGuard});
+   // Whether +2 circumstance AC (not stacking with the current circumstance bonus) changes the degree.
+   const plusTwo=settlePendingStrikeRoll({...plan,ac:plan.ac+Math.max(0,2-(plan.circumstanceAC??0))}).degree!==degree;
+   const trigger=event(input,'check.degree',{window:'reactive-shield',degree:degree==='criticalSuccess'?'critical-success':degree,melee:!weapon.isRanged,rangedWeapon:weapon.isRanged&&!weapon.traits.some(t=>t.toLowerCase()==='unarmed'),offGuard:plan.offGuard,...(plusTwo?{plusTwoCircumstanceChanges:true}:{})});
    if(defensiveCandidates(state,trigger,geometry).length)return {status:'window',event:trigger,continuation:json({kind:'reactive-shield',input,plan}),changes:[],events:[],trace:[]};
  }
  return settleCheck(state,input,plan,geometry,random);
@@ -261,6 +264,11 @@ export function resumeStrikePhase(state:readonly Combatant[],saved:Json,trigger:
  }
  if(phase.kind==='reactive-shield'&&trigger.data.window==='reactive-shield'){
    const plan=phase.plan;
+   const guardian=reactionChanges.filter(c=>c.type===GUARDIANS_DEFLECTION_PAYMENT);
+   if(guardian.length){
+     if(guardian.length!==1||guardian[0].data.eventId!==trigger.id||trigger.data.plusTwoCircumstanceChanges!==true)throw Error("Invalid Guardian's Deflection response");
+     return settleCheck(state,phase.input,{...plan,ac:plan.ac+Math.max(0,2-(plan.circumstanceAC??0))},geometry,random);
+   }
    const deflection=reactionChanges.filter(c=>c.type===WORN_REACTION_SPEND);
    if(deflection.length){
      if(deflection.length!==1||deflection[0].entityId!==t.id||deflection[0].data.eventId!==trigger.id||trigger.data.degree!=='success'||trigger.data.rangedWeapon!==true||plan.offGuard||!Number.isFinite(plan.circumstanceAC))throw Error('Invalid missile deflection response');

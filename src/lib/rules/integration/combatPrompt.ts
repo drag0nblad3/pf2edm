@@ -19,6 +19,7 @@ const labels:Record<string,string>={
  'reaction:reactive-pursuit':'Reactive Pursuit (Stride)',
  'reaction:flashy-dodge':'Flashy Dodge (+2 AC)',
  'reaction:deflect-projectile':'Deflect Projectile (+4 AC)',
+ 'reaction:guardians-deflection':"Guardian's Deflection (+2 AC for your ally)",
  'reaction:scars-of-steel':'Scars of Steel (resist the critical hit, once per day)',
  'reaction:charmed-life':'Charmed Life (+2 save)',
  'reaction:divine-aegis':'Divine Aegis (+1 save vs nondivine magic)',
