@@ -1,6 +1,6 @@
 import { createPartingShotHandler } from './partingShot';
 import {createBattlefieldObjectStrikeHandler} from './battlefieldObjectStrike';
-import {createInnateSelfSizeHandler} from './reviewedInnateSizeSpell';
+import {createInnateSelfSizeHandler,INNATE_SELF_SIZE,innateSizeCast,innateSizeStock} from './reviewedInnateSizeSpell';
 import {clearDebrisReady,createClearDebrisHandler} from './clearDebris';
 import {createHideHandler} from './combatHide';
 import {createPoisonToothHandler} from './poisonTooth';
@@ -96,7 +96,7 @@ import { WOLF_WORRY, createHeldTargetDamageHandler } from './monsterConstrict';
 import {createStrikeFollowupHandler} from './strikeFollowup';
 import { ASTRAL_POUNCE, createAstralPounceHandler } from './astralPounce';
 import {createJetHandler} from './grindylowJet';
-import { ASTRAL_BLINK, createTeleportHandler } from './astralBlink';
+import { ASTRAL_BLINK, INNATE_TRANSLOCATE, createTeleportHandler,innateTeleportCast,innateTeleportStock } from './astralBlink';
 import { HEFT_CRATE,CLEAR_DEBRIS } from './battlefieldObjects';
 import { createHeftCrateHandler,readHeftCratePlan } from './dockhandHeftCrate';
 import { ACTIVATE_OBJECT_ITEM,createObjectItemHandler,objectItemReady,objectItemFacts } from './transformedObjectItems';
@@ -114,6 +114,7 @@ import { WISP_DARK } from './wispVisibility';
 import { pairedActivityIds, pairedActionId, createPairedActivityHandler } from './pairedActivities';
 import { COMBAT_RULESET_VERSION } from './encounterCheckpoint';
 import {createRangedStrikeStart} from './rangedStrikeTrigger';
+import {withInnateCastStart,DISRUPTED_INNATE_USE,applyDisruptedInnateUse} from './rootInnateCastStart';
 import { createStrikeWindows } from './strikeWindows';
 import {retreatStepChoice} from './swashbucklerFinishers';
 import {
@@ -155,7 +156,8 @@ import { actorFor, actionIssues, validateBasicAction, payBasicAction, mutate as 
 
 export function createResolver(geometry?:GroundGeometry){
  const composedClass=classPrimitivePorts(id=>registry.action(id),geometry?.strike);
- const mutate=(s:Readonly<Combatant[]>,c:StateChange)=>c.type===RUSH_USE?applyWrigglingRushUse(
+ const innateStock=(actor:Combatant,id:string)=>id===INNATE_TRANSLOCATE?innateTeleportStock(actor):id===INNATE_SELF_SIZE&&geometry?.strike?innateSizeStock(actor,geometry.strike):undefined;
+ const mutate=(s:Readonly<Combatant[]>,c:StateChange)=>c.type===DISRUPTED_INNATE_USE?applyDisruptedInnateUse(s,c,geometry,innateStock):c.type===RUSH_USE?applyWrigglingRushUse(
    s,
    c,
    geometry
@@ -403,6 +405,7 @@ localEffects.register(createScamperHandler(geometry,mutate,movementHandler,regis
 localEffects.register(createSustainTerrainHandler(geometry));
 localEffects.register(createMoveThenActionHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!,id=>registry.action(id),()=>localEffects.ports(mutate),(actor,definition)=>doctorsVisitIds.includes(definition.id)&&!!ownedArchetypeGrant(actor,'doctorsVisitation')));
 const effectPorts=localEffects.ports(mutate);
+const start=withInnateCastStart(geometry,mutate,(state,action)=>geometry?.strike?(innateTeleportCast(state,action,geometry.strike)??innateSizeCast(state,action,geometry.strike)):undefined,rangedStart);
 const riderOwner=geometry?.strike?.reviewedStrikeRiders;
 const ports: ResolverPorts<Combatant[]> = {
   context: (state,d,r,_instance,phase)=>basicCombatContext(state,d,r,geometry,phase),
@@ -420,8 +423,8 @@ const ports: ResolverPorts<Combatant[]> = {
   effectOutcomeSupport:effectPorts.effectOutcomeSupport,
   resolvePhased:effectPorts.resolvePhased,
   resumeResolution:effectPorts.resumeResolution,
-  onStart:rangedStart.onStart,
-  resumeStart:rangedStart.resumeStart,
+  onStart:start.onStart,
+  resumeStart:start.resumeStart,
   resolve: () => { throw Error('Registered effects are the only pilot executor'); },
 };
 return new ActionResolver(registry, ports, COMBAT_RULESET_VERSION);

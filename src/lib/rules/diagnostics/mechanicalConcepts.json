@@ -1486,7 +1486,12 @@
       "path": "src/lib/rules/integration/spellDisruption.ts",
       "symbol": "spellDisruptionRequirement"
     },
-    "testCandidate": "tests/rules-effects-checks.test.ts"
+    "testCandidate": "tests/rules-effects-checks.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/rootInnateCastStart.ts: withInnateCastStart uses the existing cast reaction and disruption lifecycle for native root innate casts",
+      "tests/monster-rules.guard-watcher-and-stalker.cases.ts: actual Session 3 Stalker Translocate",
+      "tests/monster-rules.innate-save-spells.cases.ts: Earth Scamp daily Enlarge interruption and stock"
+    ]
   },
   {
     "id": "spell.incapacitation",
