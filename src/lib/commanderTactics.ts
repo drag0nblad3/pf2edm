@@ -26,7 +26,7 @@ export function expertTacticEdge(g:Requirement){
  return g.identityResolved&&g.sourceId===EXPERT_TACTICIAN&&g.level===7&&g.choices.length===2&&
  ['firstTactic','secondTactic'].every(flag=>g.choices.some(c=>c.flag===flag)&&g.grants.some(x=>x.uuid==='{item|flags.system.rulesSelections.'+flag+'}'));
 }
-function tacticRecord(entry:readonly [string,string],level:number):ImportedFeat|undefined{
+export function commanderTacticRecord(entry:readonly [string,string],level:number):ImportedFeat|undefined{
  const [name,id]=entry,t=lookupTactic(name);
  const book=['5stdIykWux9WHqce','h3NqgU6MEEF7mgzH'].includes(id)?"Pathfinder #223: Hell's Destiny":'Pathfinder Battlecry!';
  if(!t||t.n!==name||t.src!==book||!t.rm||!['1','2','3'].includes(t.a))return;
@@ -34,6 +34,12 @@ function tacticRecord(entry:readonly [string,string],level:number):ImportedFeat|
   publishedFeatSourceId:'actions:'+id,sourceBook:t.src,traits:t.t,rulesText:t.d,
   summary:'Folio tactic acquired; squad drill and execution require manual adjudication.',ruleStatus:'resolved'};
 }
+export function commanderArchetypeTacticPool(includeExpert:boolean){
+ const pool=includeExpert?all:basic;
+ return pool.flatMap(e=>commanderTacticRecord(e,includeExpert?7:1)?[{entry:e,id:'actions:'+e[1],name:e[0],expert:!basic.some(b=>b[1]===e[1])}]:[])
+  .sort((a,b)=>a.name.localeCompare(b.name));
+}
+const tacticRecord=commanderTacticRecord;
 export function commanderTacticChoices(level:number){
  return (level>=7?all:basic).flatMap(e=>tacticRecord(e,level>=7?7:1)?[{id:'actions:'+e[1],name:e[0],expert:!basic.some(b=>b[1]===e[1])}]:[]);
 }

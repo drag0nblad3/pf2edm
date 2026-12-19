@@ -1,6 +1,17 @@
 [
   {
     "kind": "feat",
+    "name": "Terrain Stalker",
+    "source": "Pathfinder Player Core",
+    "status": "partial",
+    "path": "src/lib/rules/combat/terrainStalker.ts",
+    "marker": "terrainStalkerSneak",
+    "note": "Explicit choice in native creation/advancement; a paid 5-ft Sneak within chosen difficult terrain while undetected by all enemies and outside 10 ft avoids the secret check. Campaign rubble and existing temporary snow supported; exploration approach-distance remains incomplete.",
+    "test": "tests/rules-ground-movement-consequences.cases.ts",
+    "testMarker": "Terrain Stalker uses an actual paid one-square Sneak"
+  },
+  {
+    "kind": "feat",
     "name": "Recognize Spell",
     "source": "Pathfinder Player Core",
     "status": "partial",

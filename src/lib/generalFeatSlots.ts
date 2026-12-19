@@ -5,7 +5,7 @@ import { lookupCompendiumFeat } from './pf2eRulesCompendium';
 import { canonicalFeatName, featKind } from './rulesFilter';
 import catalog from '../data/compendium/runtime-feat-rules.json';
 import {assuranceSkill} from './rules/exploration/medicineFeats';
-import {additionalLoreChoice,skillTrainingChoice,loreAssuranceChoice,loreIdentity,automaticKnowledgeChoice,specialtyCraftingChoice} from './rules/exploration/skillTrainingFeats';
+import {additionalLoreChoice,skillTrainingChoice,loreAssuranceChoice,loreIdentity,automaticKnowledgeChoice,specialtyCraftingChoice,terrainStalkerChoice} from './rules/exploration/skillTrainingFeats';
 
 export interface GeneralFeatSlot { level:number; label:string }
 export interface GeneralFeatSelection {
@@ -55,7 +55,8 @@ export function skillFeatSlots(d:GeneralFeatSelection):SkillFeatSlot[]{
 export function generalSkillFeatIdentity(name:string):string{
  const skill=assuranceSkill(name);
  const lore=loreAssuranceChoice(name),extraLore=additionalLoreChoice(name),training=skillTrainingChoice(name);
- return skill?'assurance:'+skill:lore?'assurance:lore:'+lore:extraLore?'additional lore:'+extraLore:training?'skill training:'+training:canonicalFeatName(name);
+ const stalker=terrainStalkerChoice(name);
+ return stalker?'terrain stalker:'+stalker:skill?'assurance:'+skill:lore?'assurance:lore:'+lore:extraLore?'additional lore:'+extraLore:training?'skill training:'+training:canonicalFeatName(name);
 }
 /** Explicit ancestry grants may confer multiple specialties; ordinary elective slots retain the single-feat identity. */
 export function ancestryGrantedFeatIdentity(name:string,extra?:string):string{
@@ -155,6 +156,7 @@ export function auditGeneralFeatSlots(d:GeneralFeatSelection,alreadyOwned:readon
     const kind=canonicalFeatName(choice.name),baseLores=d.trainedLores?.map(loreIdentity)??[];
     const invalid=kind==='assurance'&&!(chosenSkill&&d.trainedSkills?.includes(chosenSkill)||chosenLore&&baseLores.includes(chosenLore))||
       kind==='additional lore'&&(!additionalLore||baseLores.includes(additionalLore))||
+      kind==='terrain stalker'&&(!terrainStalkerChoice(choice.name)||!d.trainedSkills?.includes('stealth'))||
       kind==='specialty crafting'&&(!specialtyCraftingChoice(choice.name)||!d.trainedSkills?.includes('crafting'))||
       kind==='skill training'&&(!training||(d.intelligence??0)<1||!d.trainedSkills||d.trainedSkills.includes(training));
     if(invalid||seen.has(key)||!place(i,new Set())){skillUnmatched.push(skillChoices[i].name);continue;}

@@ -12,7 +12,7 @@ import { hasNativeAncestryFeat, ancestryFeatCantripOptions } from '../lib/ancest
 import { fixedHeritageFeats } from '../lib/ancestryHeritageRules';
 import { REVIEWED_GENERAL_FEATS } from '../lib/generalFeatSlots';
 import {assuranceSkill} from '../lib/rules/exploration/medicineFeats';
-import {loreAssuranceChoice,loreIdentity,CRAFT_SPECIALTIES} from '../lib/rules/exploration/skillTrainingFeats';
+import {loreAssuranceChoice,loreIdentity,CRAFT_SPECIALTIES,TERRAIN_STALKER_TYPES,terrainStalkerChoice} from '../lib/rules/exploration/skillTrainingFeats';
 import { FeatBrowser } from './RulesBrowser';
 import type { CharacterBuilderViewContext } from './CharacterBuilder';
 
@@ -199,6 +199,11 @@ export function CharacterBuilderSkillsStep({context}: {context:CharacterBuilderV
                     <option value="">Select a specialty</option>{CRAFT_SPECIALTIES.map(s=><option key={s} value={s}>{s[0].toUpperCase()+s.slice(1)}</option>)}
                   </select>
                   <span className="block mt-1">Reviewed mundane gear receives its crafting bonus automatically; other projects remain manual.</span>
+                </label>
+                <label className="block text-xs text-[#B4BAC6]">Terrain Stalker — choose difficult terrain (trained Stealth)
+                  <select value="" disabled={(builderCtx.skills.stealth??0)<2} onChange={e=>{if(e.target.value)handleAddCustomFeat('Terrain Stalker ('+e.target.value+')');}} className="w-full mt-1 px-2 py-2 rounded bg-[#11141B] border border-white/15 text-xs text-[#F3F4F6]">
+                    <option value="">Select terrain</option>{TERRAIN_STALKER_TYPES.filter(t=>!draft.selectedFeats.some(f=>terrainStalkerChoice(f)===t)).map(t=><option key={t} value={t}>{t[0].toUpperCase()+t.slice(1)}</option>)}
+                  </select>
                 </label>
                 <p className="text-[11px] text-[#9CA3AF]">For Additional Lore, enter a specific field using the custom feat field (e.g. Additional Lore (Sailing)).</p>
                 <p className="text-[11px] text-[#9CA3AF]">Skill feat slots: {generalAudit.skillUsed} / {generalAudit.skillSlots.length} assigned (background grant separate).</p>
