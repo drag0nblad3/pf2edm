@@ -82,6 +82,7 @@ const encounter: CombatEncounterData = {
   gridHeight: 12,
   terrainTiles: [],
   pcSpawns: [{ x: 2, y: 2 }],
+  ambientLight: 'bright',
   enemies: [],
 };
 
