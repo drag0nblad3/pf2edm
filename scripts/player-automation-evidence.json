@@ -171,8 +171,8 @@
     "path": "src/lib/compendium/characterRules.ts",
     "marker": "lunge_strike",
     "note": "Native extended-reach Strike; maneuver alternatives manual.",
-    "test": "tests/rules-atomic-strike.fighter-strikes.cases.ts",
-    "testMarker": "Lunge",
+    "test": "tests/rules-atomic-strike.test.ts",
+    "testMarker": "import './rules-atomic-strike.fighter-strikes.cases';",
     "mechanicalRequirements": {
       "rules": [
         "action.strike",

@@ -34,7 +34,7 @@ function ownsReturn(owner:Combatant):boolean{
 }
 export type DeathPlacementGeometry=Pick<StrikeGeometry,'tileMap'|'regeneration'|'reviewedAuras'|'reviewedStrikeRiders'|'legacyDynamicStrike'>&{encounter:Pick<StrikeGeometry['encounter'],'id'|'gridWidth'|'gridHeight'>};
 function plan(state:readonly Combatant[],ownerId:string,targetId:string,eventId:string,g?:DeathPlacementGeometry){
- if(!g?.encounter.id||g.regeneration?.grants.length||g.reviewedAuras||g.reviewedStrikeRiders||g.legacyDynamicStrike||liveThrallCheckpointIssue(state,g.encounter,g.tileMap))return;
+ if(!g?.encounter.id||g.regeneration?.grants.some(grant=>grant.recipientId===targetId)||g.reviewedAuras||g.reviewedStrikeRiders||g.legacyDynamicStrike||liveThrallCheckpointIssue(state,g.encounter,g.tileMap))return;
  const owner=state.find(c=>c.id===ownerId),dead=state.find(c=>c.id===targetId);
  if(!owner||!ownsReturn(owner)||!combatReactionEligible(owner,action)||!corpse(dead))return;
  const snapshot=liveThrallSnapshot(state);

@@ -1,8 +1,7 @@
-import {containedById} from '../lib/rules/effects/internalContainment';
+import {encounterOutcome} from '../lib/rules/combat/encounterOutcome';
 import {applyCombatConditionGrants} from '../lib/rules/integration/combatConditionGrants';
 import {useEffect,type Dispatch,type SetStateAction} from 'react';
 import type {Combatant,CombatEncounterData,CombatLogEntry,CombatObjective} from '../types/pf2e';
-import {hasCondition} from '../lib/combatEngine';
 import {applyObjectiveAttempt,objectiveAttemptIssue,rollObjective} from '../lib/combatObjectives';
 import {degreeLabel,rollD20} from '../lib/pf2eRules';
 import {playSfx} from '../lib/sfx';
@@ -18,17 +17,10 @@ export function useTacticalObjectives({encounter,combatants,battleOutcome,setBat
   // Check victory / defeat (only primary PCs count toward party defeat, not minions/companions)
   useEffect(() => {
     if (battleOutcome !== 'active') return;
-    const liveEnemies = combatants.filter((c) => c.side === 'enemy' && !c.defeated);
-    const livePcs = combatants.filter(
-      (c) => c.side === 'pc' && !c.masterCombatantId && !c.defeated && !hasCondition(c, 'Dying') && !(c.currentHp===0&&hasCondition(c,'Unconscious'))
-    );
-    const rescuePending=combatants.some(c=>c.side==='pc'&&!c.defeated&&containedById(c));
-    const objectiveWon=encounter.objectives?.some(o=>o.endsCombatOnComplete&&completedObjectiveIds.includes(o.id));
-    if ((liveEnemies.length === 0||objectiveWon) && !rescuePending) {
-      setBattleOutcome('victory');
-      playSfx('victory');
-    } else if (livePcs.length === 0) {
-      setBattleOutcome('defeat');
+    const outcome=encounterOutcome(combatants,encounter,completedObjectiveIds);
+    if(outcome!=='active'){
+      setBattleOutcome(outcome);
+      if(outcome==='victory')playSfx('victory');
     }
   }, [combatants, battleOutcome,completedObjectiveIds,encounter.objectives]);
 
@@ -55,10 +47,6 @@ export function useTacticalObjectives({encounter,combatants,battleOutcome,setBat
             ),
           );
         }
-        if (obj.endsCombatOnComplete && !combatants.some(c=>c.side==='pc'&&!c.defeated&&containedById(c))) {
-          setBattleOutcome('victory');
-          playSfx('victory');
-        }
       }
     }
   }, [round, battleOutcome, encounter.objectives, completedObjectiveIds]);
@@ -82,9 +70,6 @@ export function useTacticalObjectives({encounter,combatants,battleOutcome,setBat
         degree: deg,
         detail: `${chosenSkill.toUpperCase()} ${total} vs DC ${dc} (${degreeLabel(deg)}) — Objective Complete! ${obj.completionText}`,
       });
-      if (obj.endsCombatOnComplete && !combatants.some(c=>c.side==='pc'&&!c.defeated&&containedById(c))) {
-        setBattleOutcome('victory');
-      }
     } else {
       if (gain > 0) playSfx('click');
       pushLog({
