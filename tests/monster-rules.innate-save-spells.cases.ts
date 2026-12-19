@@ -53,6 +53,20 @@ assert.equal(routePublishedMonsterSave(snap,request,g,{next:()=>0.5}).kind,'unsu
 assert.ok(![...publishedMonsterSaveCandidates(snap,actor.id,'spent',g)].some(r=>r.actionId===id));
 assert.ok([...publishedMonsterSaveCandidates(snap,actor.id,'reset',{...g,nowSeconds:86400})].some(r=>r.actionId===id));
 console.log('Ranked enemy innate spell ownership, save degrees and daily stock passed.');
+// Root Magic on the actual published enemy spell transaction: the first
+// eligible save spends the ward even without an optional response window.
+{
+ const warded={...target,daily:{rootMagicWards:[{ownerId:'ward-giver',bonus:2}]}};
+ const before=initialCombatantSnapshot([actor,warded]);
+ const req=reviewedSaveAbilityRequest('fear-root-magic',actor.id,id,{kind:'direct',targetId:target.id});
+ const result=routePublishedMonsterSave(before,req,{...g,outcomeWindows:false},{next:()=>.9});
+ assert.ok(result.kind==='native'&&result.result.status==='completed');
+ const after=result.result.snapshot.state.find(c=>c.id===target.id)!;
+ assert.equal(after.conditions.find(c=>c.name==='Frightened')?.value,1);
+ assert.equal(after.daily?.rootMagicWards,undefined);
+ assert.ok(result.result.snapshot.receipts.at(-1)?.changes.some(c=>c.data.rootMagicSpent===true));
+}
+
 
 
 // Probe every projected ranked occurrence against the actual ownership path.

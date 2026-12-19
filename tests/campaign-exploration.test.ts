@@ -466,3 +466,65 @@ import type {Combatant} from '../src/types/pf2e';
  assert.equal(finalizeEncounterInitiative([{...foe,initiative:16},actor],priority)[0].id,'foe');
  console.log("Pilgrim's Token: free exact symbol, possession and initiative tie priority.");
 }
+
+import {arcaneSenseSpell,reconcileArcaneSense} from '../src/lib/rules/spellcasting/arcaneSense';
+import {authoredUtilitySpellOptions,detectMagicExplorationRank} from '../src/lib/rules/exploration/utilitySpellAccess';
+import {planCastResources} from '../src/lib/rules/integration/spellCastResources';
+{
+ const draft=createRecommendedDraft('Fighter',2);
+ const created=buildCharacterSheetFromDraft({...draft,trainedSkills:['arcana',...draft.trainedSkills.filter(s=>s!=='arcana').slice(0,-1)],selectedFeats:[...draft.selectedFeats,'Arcane Sense']});
+ assert.ok(created.feats.some(f=>f.name==='Arcane Sense'));
+ const spec={names:['Detect Magic'],minRank:0,minutes:1};
+ const options=authoredUtilitySpellOptions(created,spec);
+ assert.equal(options.length,1);
+ const {option,rank}=options[0];
+ assert.equal(rank,1);
+ assert.equal(option.kind,'innate');
+ assert.equal(option.spell.innateAtWill,true);
+ assert.equal(detectMagicExplorationRank(created),1);
+ const debit=planCastResources(created,{actorId:created.id,optionKey:option.key,rank});
+ assert.ok(debit.ok);
+ assert.deepEqual(debit.resources,{});
+ assert.equal(authoredUtilitySpellOptions(created,{...spec,minRank:2}).length,0);
+ assert.equal(authoredUtilitySpellOptions({...created,feats:[]},spec).length,0);
+ assert.equal(detectMagicExplorationRank({...created,feats:[]}),0);
+ assert.equal(reconcileArcaneSense(created).spellcasters.length,created.spellcasters.length);
+ const master={...created,level:7,skills:{...created.skills,arcana:{profRank:6 as const,modifier:15}}};
+ assert.equal(arcaneSenseSpell(master)?.rank,3);
+ assert.equal(authoredUtilitySpellOptions(master,{...spec,minRank:3})[0]?.rank,3);
+ assert.equal(arcaneSenseSpell({...master,level:15,skills:{...master.skills,arcana:{profRank:8,modifier:24}}})?.rank,4);
+ console.log('Arcane Sense: fixed-rank at-will Detect Magic in authored utility exploration.');
+}
+
+import {prepareRootMagicGifts,rootMagicSaveBonus} from '../src/lib/rules/exploration/rootMagic';
+import {resolveNativeSaveResponses,applyNativeSaveResponses,saveResponseData} from '../src/lib/rules/integration/nativeSaveResponses';
+import {refreshDailyResources} from '../src/lib/dailyResources';
+{
+ const base=buildCharacterSheetFromDraft(createRecommendedDraft('Fighter',2));
+ const root={...base,skills:{...base.skills,occultism:{modifier:6,profRank:4 as const}},feats:[...base.feats,classifyImportedFeat('Root Magic','Skill',1)]};
+ const ally={...base,id:'root-magic-ally'};
+ assert.equal(prepareRootMagicGifts([root,ally],{[root.id]:{rootMagicRecipientId:root.id}}),undefined);
+ assert.equal(prepareRootMagicGifts([{...root,feats:[]},ally],{[root.id]:{rootMagicRecipientId:ally.id}}),undefined);
+ const prepared=prepareRootMagicGifts([root,ally],{[root.id]:{rootMagicRecipientId:ally.id}})!;
+ assert.equal(prepared[root.id].rootMagicGifted,true);
+ assert.equal(prepared[ally.id].rootMagicWards?.[0].bonus,2);
+ assert.equal(prepareRootMagicGifts([{...root,daily:prepared[root.id]},{...ally,daily:prepared[ally.id]}],{[root.id]:{rootMagicRecipientId:ally.id}}),undefined);
+ const target={id:'target',sourceCharacterId:ally.id,side:'pc',defeated:false,daily:prepared[ally.id]} as Combatant;
+ const ordinary={save:'will' as const,traits:['magical'],magical:true};
+ const spell={...ordinary,sourceKind:'spell' as const};
+ const resolve:Parameters<typeof resolveNativeSaveResponses>[2]=(_subject,natural,extra)=>({natural,rollTotal:natural+extra.reduce((a,m)=>a+m.value,0),dc:12,degree:natural+extra.reduce((a,m)=>a+m.value,0)>=12?'success':'failure'});
+ const nonSpell=resolveNativeSaveResponses(target,ordinary,resolve,()=>10,undefined,false);
+ assert.equal(nonSpell.degree,'failure');
+ assert.equal(nonSpell.rootMagicSpent,undefined);
+ const first=resolveNativeSaveResponses(target,spell,resolve,()=>10,undefined,false);
+ assert.equal(first.degree,'success');
+ assert.equal(first.rootMagicSpent,true);
+ const spent=applyNativeSaveResponses([target],target.id,spell,saveResponseData(first),false)[0];
+ assert.equal(rootMagicSaveBonus(spent,'spell'),0);
+ assert.equal(resolveNativeSaveResponses(spent,spell,resolve,()=>10,undefined,false).degree,'failure');
+ assert.throws(()=>applyNativeSaveResponses([spent],target.id,spell,saveResponseData(first),false),/Invalid Root Magic/);
+ assert.equal(rootMagicSaveBonus(target,'haunt'),2);
+ assert.equal(refreshDailyResources(root,prepared[root.id]).rootMagicGifted,undefined);
+ assert.equal(refreshDailyResources(ally,prepared[ally.id]).rootMagicWards,undefined);
+ console.log('Root Magic: daily ally gift, spell/haunt-only typed defense, single-use settlement and daily expiry.');
+}

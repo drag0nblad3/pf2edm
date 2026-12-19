@@ -55,7 +55,7 @@ import {
   RestClock,
   formatDuration,
 } from '../lib/restTracking';
-import { buildCastOptions } from '../lib/spellcasting';
+import { authoredUtilitySpellOptions } from '../lib/rules/exploration/utilitySpellAccess';
 import { planCastResources } from '../lib/rules/integration/spellCastResources';
 import { resolveSqueeze, squeezeEligibility } from '../lib/rules/exploration/squeeze';
 import {createHazardSearchActions,useSessionHazardProgress} from '../lib/campaigns/hazardSearch';
@@ -712,13 +712,7 @@ function useSessionRunnerController({
   const utilityChoices = (hs: ExplorationScene['hotspots'][number]) => {
     const spec = hs.utilitySpell;
     if (!spec || (spec.maxTargets !== undefined && party.length > spec.maxTargets)) return [];
-    return liveParty.flatMap(pc => buildCastOptions(utilityActor(pc)).flatMap(option => {
-      if (!canParticipate(pc) || !option.usable || !spec.names.some(name => name.toLowerCase() === option.spell.name.toLowerCase()) ||
-        (option.kind === 'innate' && option.spell.innateUsesPerDay === undefined)) return [];
-      const rank = option.defaultRank ?? option.spell.rank;
-      if (rank < spec.minRank) return [];
-      return [{ pc, option, rank }];
-    }));
+    return liveParty.flatMap(pc => canParticipate(pc)?authoredUtilitySpellOptions(utilityActor(pc),spec).map(choice=>({pc,...choice})):[]);
   };
   const handleUtilitySpell = (scene: ExplorationScene, hsId: string, pcId: string, optionKey: string, rank: number) => {
     const hs = scene.hotspots.find(h => h.id === hsId);
