@@ -25,7 +25,7 @@ export function nativePrimitiveConditionCounteract(lookup:(id:string)=>ActionDef
  function plan(state:readonly Combatant[],originId:string,targetId:string,condition:string){
   const target=state.find(a=>a.id===targetId);
   if(!target||!eligible(state,originId,targetId))throw Error('Invalid condition counteract scope');
-  const r=row(state,originId,condition),p=planConditionCounteract(r,target,condition);
+  const r=row(state,originId,condition),p=planConditionCounteract(r,target,condition,state);
   if(!p.groups)throw Error(p.issue);
   return {row:r,target,groups:p.groups.length};
  }
@@ -50,7 +50,7 @@ export function nativePrimitiveConditionCounteract(lookup:(id:string)=>ActionDef
   const action=lookup(String(d.actionId)),effect=action?.effects.find(e=>e.id===d.effectId&&e.type===CONDITION_COUNTERACT_CHANGE);
   if(!action||!effect||!valid(effect.data)||!equalJson(json(action.source),json(change.source))||change.id!==JSON.stringify([d.transactionId,d.effectId,change.entityId])+':counteract')throw Error('Unbound condition counteract receipt');
   const {row:r,target}=plan(state,String(d.originId),change.entityId,effect.data.condition);
-  const after=settleConditionCounteract(r,target,d.dice as number[],effect.data.condition);
+  const after=settleConditionCounteract(r,target,d.dice as number[],effect.data.condition,state);
   return state.map(a=>a.id===after.id?after:a);
  }};
 }

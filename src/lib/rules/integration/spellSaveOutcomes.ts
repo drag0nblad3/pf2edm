@@ -1,4 +1,4 @@
-import {withMentalEffectSave} from '../effects/effectSaveOrigin';
+import {withMentalEffectSave,withCounteractOrigin} from '../effects/effectSaveOrigin';
 import {applyCombatConditionGrants,type ConditionGrantOrigin} from './combatConditionGrants';
 import {settleLinkedVitality} from './dyingState';
 import type {Combatant,ConditionInstance,PersistentDamageComponent,DamagePacket,DegreeOfSuccess,SpellEntry,SpellSaveOutcome,SpellSaveOutcomeCondition,SpellForcedMovement} from '../../../types/pf2e';
@@ -108,14 +108,13 @@ function legacyConditions(spell:SpellEntry,degree:DegreeOfSuccess,rank:number,co
 }
 /** Carry the originating save DC to conditions whose core recovery uses it.
  * Missing DCs remain manual; never substitute a level-based DC. */
-const treatable=new Set(['Clumsy','Enfeebled','Sickened','Frightened','Stupefied','Stunned']);
 function withPersistentOrigin(persistent:PersistentDamageComponent[],dc:number|undefined,rank:number):PersistentDamageComponent[]{
  return positive(dc)&&positive(rank)&&rank<=10?persistent.map(p=>p.type==='bleed'?{...p,counteractTarget:{kind:'spell' as const,rank,dc}}:p):persistent;
 }
 function withRecoveryDC(conditions:ConditionInstance[],dc:number|undefined,rank:number):ConditionInstance[]{
- return positive(dc)?conditions.map(c=>({...c,...(c.name==='Sickened'?{spellDC:dc}:{}),
-   ...(positive(rank)&&rank<=10&&treatable.has(c.name)&&positive(c.value)&&!c.sustainClock?
-     {counteractTarget:{kind:'spell' as const,rank,dc}}:{})})):conditions;
+ if(!positive(dc))return conditions;
+ const recovered=conditions.map(c=>c.name==='Sickened'?{...c,spellDC:dc}:c);
+ return positive(rank)&&rank<=10?withCounteractOrigin(recovered,{kind:'spell',rank,dc}):recovered;
 }
 /** Resolve one creature's already-adjusted save degree. No dice, mutation,
  * action debit, or HP settlement. Damage packets may be shared across targets. */
