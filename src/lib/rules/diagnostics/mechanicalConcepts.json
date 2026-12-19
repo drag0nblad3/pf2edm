@@ -3890,5 +3890,17 @@
       "src/lib/rules/integration/strikeDefensiveReactions.ts: Strike damage window offer",
       "src/lib/rules/integration/strikeWindows.ts: reactionResistance on the damage receipt"
     ]
+  },
+  {
+    "id": "reaction.pursuit-profile-table",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/noEscape.ts",
+      "symbol": "PURSUIT_PROFILES"
+    },
+    "testCandidate": "tests/rules-atomic-strike.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/boardMovementHandler.ts: movement completion window offers No Escape and Reactive Pursuit"
+    ]
   }
 ]

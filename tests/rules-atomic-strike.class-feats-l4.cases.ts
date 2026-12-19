@@ -278,3 +278,24 @@ const feat=(name:string,level=4)=>classifyImportedFeat(name,'Class',level);
  assert.equal(run({...barb,conditions:[]},true),undefined,'requires rage');
  console.log('Scars of Steel: once per day resistance against a critical physical hit while raging');
 }
+
+// Reactive Pursuit: an adjacent foe moves away; Stride to end adjacent, ignoring that foe's reactions.
+{
+ const {moveRequest,resumeCombatAction}=await import('../src/lib/rules/integration/basicCombatActions');
+ const {buildTileMap}=await import('../src/lib/combatEngine');
+ const base={...hero,level:4,saves:{fortitude:0,reflex:0,will:0},weapons:[]} as Combatant;
+ const rogue={...base,id:'rogue',className:'Rogue',feats:[feat('Reactive Pursuit')]} as Combatant;
+ const foe={...base,id:'foe',side:'enemy',x:1,y:0,feats:[{...feat('Reactive Strike',1)}],weapons:[hero.weapons[0]]} as Combatant;
+ const g={encounter:{gridWidth:10,gridHeight:10} as CombatEncounterData,tileMap:buildTileMap([]),strike:{...geometry.strike,encounter:{gridWidth:10,gridHeight:10} as CombatEncounterData,tileMap:buildTileMap([]),turnOwnerId:'foe',defensiveWindows:true,outcomeWindows:true}};
+ const req=moveRequest('rp','foe','stride',4,0,['1,0','2,0','3,0','4,0']);
+ const pending=dispatchCombatAction(initialCombatantSnapshot([rogue,foe]),req,0,g,{next:()=>.5}).snapshot;
+ const choices=pending.pending?.choices.filter(c=>c.actionId==='reaction:reactive-pursuit')??[];
+ assert.ok(choices.length>0&&pending.pending,'offered when an adjacent foe moves away');
+ assert.ok(choices.every(c=>{const [, ,x,y]=JSON.parse(c.id);return Math.max(Math.abs(x-4),Math.abs(y))===1;}),'every destination is adjacent to the foe');
+ const pick=choices.find(c=>{const [, ,x,y]=JSON.parse(c.id);return x===3&&y===0;})!;
+ const done=resumeCombatAction(pending,{id:'rp-accept',transactionId:req.id,windowId:pending.pending!.windowId,choiceId:pick.id},pending.revision,g,{next:()=>.5}).snapshot;
+ const after=done.state.find(c=>c.id==='rogue')!;
+ assert.deepEqual([after.x,after.y,after.reactionAvailable],[3,0,false]);
+ assert.ok(!dispatchCombatAction(initialCombatantSnapshot([{...rogue,x:0,y:2},foe]),req,0,g,{next:()=>.5}).snapshot.pending,'not when the foe was not adjacent');
+ console.log("Reactive Pursuit: Stride to stay adjacent, ignoring the foe's reactions");
+}
