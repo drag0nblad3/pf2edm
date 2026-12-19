@@ -144,6 +144,7 @@ export function getRecallSkillOptions(actor: Combatant, target: Combatant, asses
 
   const subjectModifiers=[{source:'guidance',type:'status' as const,value:guidanceBonus(actor.conditions)},...recallSubjectCheckModifiers(actor,target.id),...archetypeCheckModifiers(actor,'recall-knowledge',{target:target.traits}),...classFeatRecallModifiers(actor,target.traits),{source:'Clue In',type:'circumstance' as const,value:clueBonus}];
   if(tiles&&spellsenseDetects(actor,target,tiles))subjectModifiers.push({source:'Tactile Magic Feedback',type:'circumstance',value:2});
+  if(actor.side==='pc'&&actor.className?.trim().toLowerCase()==='magus'&&actor.level>=1&&actor.conditions.some(c=>c.name==='Shield Raised')&&actor.feats?.some(f=>f.category==='Class'&&f.name.trim().toLowerCase()==='raise a tome'&&(!f.publishedFeatSourceId||f.publishedFeatSourceId==='feats:JoxEspM0kbCop7og')))subjectModifiers.push({source:'Raise a Tome',type:'circumstance',value:1});
   const tomeBonus=heldImplementBonus(actor,'tome');
   const lanternBonus=state.some(c=>c.side===actor.side&&lanternActive(c)&&creatureDistanceFt(c,actor)<=20&&creatureDistanceFt(c,target)<=20)?1:0;
   for (const sk of coreSkills) {
