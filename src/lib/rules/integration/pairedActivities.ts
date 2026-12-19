@@ -1,4 +1,5 @@
 import {creatureDistanceFt} from '../combat/gridGeometry';
+import {openActionDecision,resolveActionDecision,type ActionDecision} from '../core/actionDecision';
 import {stumblingFeintAvailable,settleMonkPrelude} from './monkSkillPrelude';
 import {stunningBlowsAvailable,stunningBlowsRider} from './stunningBlows';
 import {brawlingFocusCritical} from '../combat/monkFeatRules';
@@ -107,7 +108,7 @@ function spinningIssues(state:readonly Combatant[],s:{actorId:string;targetIds:s
  return targets.flatMap(t=>strikePilotIssues(state,a.id,t!.id,w.id,g,'subordinate',0,false,STRIKE,true));
 }
 type ActivityState=ReturnType<typeof createActivity>;
-type Saved={kind:'paired-activity-v1';activity:ActivityState;id:PairedActivityId;actorId:string;targetId:string;targetIds?:string[];stepTargets?:Json;optionKey?:string;rank?:number;weapons:string[];initialMap:number;hits:PendingStrikeDamage[];stunningBlows?:boolean;stumblingFeint?:boolean;upheaval?:InnerUpheavalChoice;feintOffGuard?:boolean;regenerationKey?:string;pikeHit?:boolean;child?:{id:string;continuation:Json};combined?:Json};
+type Saved={reboundOffer?:Json;reboundEvent?:RuleEvent;kind:'paired-activity-v1';activity:ActivityState;id:PairedActivityId;actorId:string;targetId:string;targetIds?:string[];stepTargets?:Json;optionKey?:string;rank?:number;weapons:string[];initialMap:number;hits:PendingStrikeDamage[];stunningBlows?:boolean;stumblingFeint?:boolean;upheaval?:InnerUpheavalChoice;feintOffGuard?:boolean;regenerationKey?:string;pikeHit?:boolean;child?:{id:string;continuation:Json};combined?:Json};
 export function createPairedActivityHandler(geometry:StrikeGeometry):EffectHandler<Combatant[]>{
  const windows=createStrikeWindows(geometry);
  const regenerationKey=staticRegenerationAuthorityKey(geometry.regeneration);
@@ -182,11 +183,24 @@ export function createPairedActivityHandler(geometry:StrikeGeometry):EffectHandl
      }
      return {status:r.status==='disrupted'||saved.activity.status==='disrupted'?'disrupted':'continue',changes,events,trace};
    };
-   if(response&&saved.combined!==undefined){
+   // Rebounding Toss: after a hit the player picks the second enemy.
+   const reboundDecision=(event:RuleEvent):ActionDecision=>{
+     const actor=find(working,saved.actorId),first=find(working,saved.targetIds![0]),weapon=actor?.weapons.find(w=>w.id===saved.weapons[0]);
+     const options=actor&&first&&weapon?working.filter(c=>c.side!=='pc'&&!c.defeated&&!c.mergedFamiliar&&c.id!==first.id&&creatureDistanceFt(c,first)<=10&&
+       !strikePilotIssues(working,actor.id,c.id,weapon.id,geometry,'subordinate',0,false,STRIKE,true).length).map(c=>({key:c.id,label:'Rebound to '+c.name,value:c.id,targetId:c.id})):[];
+     return {event,actorId:saved.actorId,purpose:'choice:rebound-target',options};
+   };
+   const rebounding=!!response&&saved.reboundOffer!==undefined;
+   if(rebounding){
+     const chosen=resolveActionDecision(reboundDecision(saved.reboundEvent!),saved.reboundOffer!,response!) as string;
+     saved.targetIds=[saved.targetIds![0],chosen];saved.weapons=[saved.weapons[0],saved.weapons[0]];
+     delete saved.reboundOffer;delete saved.reboundEvent;
+   }else if(response&&saved.combined!==undefined){
      if(saved.child||saved.activity.status==='running'||!saved.hits.length)throw Error('Invalid combined damage continuation');
      return finishCombined(windows.resume(working,invocation.action,saved.combined,response,random));
    }
-   if(response){
+   if(rebounding){/* continue with the chosen rebound Strike */}
+   else if(response){
      if(!saved.child||!saved.activity.active)throw Error('Missing active child');
      const r=windows.resume(working,invocation.action,saved.child.continuation,response,random);
      const pending=settleChild(r,saved.child.id);
@@ -214,7 +228,16 @@ export function createPairedActivityHandler(geometry:StrikeGeometry):EffectHandl
    }
    while(saved.activity.status==='running'){
      const index=saved.activity.index,actor=find(working,saved.actorId),target=find(working,saved.id==='spinning-staff'||saved.id==='rebounding-toss'?saved.targetIds![index]:series?stepTargets![index]:saved.targetId);
-     if((saved.id==='pike-and-strike'||saved.id==='rebounding-toss')&&index===1&&!saved.pikeHit){
+     if(saved.id==='rebounding-toss'&&index===1&&saved.pikeHit&&saved.targetIds!.length===1){
+       const event:RuleEvent={id:parent.id+':rebound-target',type:'check.after',transactionId:parent.rootId,actorId:saved.actorId,actionId:parent.actionId,targetIds:[saved.targetIds![0]],instance:parent,data:{window:'rebound-target'}};
+       const decision=reboundDecision(event);
+       if(decision.options.length){
+         const offer=openActionDecision(decision);
+         saved.reboundOffer=offer.continuation;saved.reboundEvent=event;
+         return {...offer,changes,events:[...events,event],trace,continuation:json(saved)};
+       }
+     }
+     if((saved.id==='pike-and-strike'||saved.id==='rebounding-toss')&&index===1&&(!saved.pikeHit||saved.id==='rebounding-toss'&&saved.targetIds!.length<2)){
        const skipped=startActivityStep(saved.activity,saved.activity.revision);saved.activity=skipped.activity;
        const done=finishActivityStep(saved.activity,saved.activity.revision,skipped.child.instanceId,'skipped',0);
        saved.activity=done.activity;map(done.applyMapAdvance);break;
@@ -251,7 +274,7 @@ export function createPairedActivityHandler(geometry:StrikeGeometry):EffectHandl
      const s=selections(invocation),parent=invocation.action.context.instance!;
      // Parent has paid. No second validation of the ordinary resource cost.
      if(validate(state,invocation).length)throw Error('Paired activity no longer legal');
-     const plan=s.id==='inner-upheaval'?{id:s.id,mapTiming:'sequential' as const,steps:[{actionId:STRIKE}]}:s.id==='spinning-staff'?{id:s.id,mapTiming:'sequential' as const,steps:s.weapons.map(()=>({actionId:STRIKE}))}:s.id==='rebounding-toss'?{id:s.id,mapTiming:'deferred' as const,steps:s.weapons.map((_,i)=>({actionId:STRIKE,...(i?{optional:true}:{})}))}:s.id==='published-strike-series'?{id:s.id,mapTiming:bindPublishedStrikeSeries(find(state,s.actorId)!,geometry)!.mapTiming,steps:s.weapons.map(()=>({actionId:STRIKE}))}:buildBaselineActivityPlan(s.id,()=>STRIKE,{followup:s.id==='pike-and-strike'&&s.weapons.length===2?'fist':undefined});
+     const plan=s.id==='inner-upheaval'?{id:s.id,mapTiming:'sequential' as const,steps:[{actionId:STRIKE}]}:s.id==='spinning-staff'?{id:s.id,mapTiming:'sequential' as const,steps:s.weapons.map(()=>({actionId:STRIKE}))}:s.id==='rebounding-toss'?{id:s.id,mapTiming:'deferred' as const,steps:[{actionId:STRIKE},{actionId:STRIKE,optional:true}]}:s.id==='published-strike-series'?{id:s.id,mapTiming:bindPublishedStrikeSeries(find(state,s.actorId)!,geometry)!.mapTiming,steps:s.weapons.map(()=>({actionId:STRIKE}))}:buildBaselineActivityPlan(s.id,()=>STRIKE,{followup:s.id==='pike-and-strike'&&s.weapons.length===2?'fist':undefined});
      const saved:Saved={kind:'paired-activity-v1',activity:createActivity(plan,parent.id),...s,initialMap:find(state,s.actorId)!.attacksThisTurn,hits:[],...(regenerationKey?{regenerationKey}:{})};
      return run(state,invocation,saved,random);
    },
