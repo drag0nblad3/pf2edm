@@ -1,3 +1,4 @@
+import {isDniEmbeddedAbility} from '../../compendium/contentDni';
 import type {Combatant,CombatEncounterData} from '../../../types/pf2e';
 import {lookupCreature,ownedEnemyPlacement} from '../../bestiary';
 import {resolveObjectStrikeSeries,type ObjectStrikeTarget} from './objectStrike';
@@ -12,10 +13,10 @@ const profiles=[{
  policy:{cost:1,map:'exempt',combine:true}
 }] as const;
 export type ObjectActivityTarget=ObjectStrikeTarget&{kind:'unattended'|'held'};
-export function bindPublishedObjectStrikeActivity(actor:Combatant,encounter:CombatEncounterData){
+export function bindPublishedObjectStrikeActivity(actor:Combatant,encounter:CombatEncounterData,historical=false){
  const placement=ownedEnemyPlacement(actor,encounter),source=placement?.compendiumId?lookupCreature(placement.compendiumId):undefined;
  const p=profiles.find(p=>p.root===source?.id);
- if(!source||!p)return;
+ if(!source||!p||(!historical&&isDniEmbeddedAbility(p.root,p.name)))return;
  const printed=source.abilities.filter(a=>a.name===p.name&&a.actions===p.policy.cost&&a.action==='action'&&a.text===p.text&&!a.traits.length);
  const live=actor.abilities?.filter(a=>a.name===p.name&&a.actions===p.policy.cost&&a.type==='manual'&&a.description==='Published rule (manual unless separately automated): '+p.text&&!a.traits?.length)??[];
  if(printed.length!==1||live.length!==1)return;

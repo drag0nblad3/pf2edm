@@ -1,9 +1,4 @@
-import {equipmentRequest} from '../src/lib/rules/integration/basicCombatActions';
-import {resolveWillDefenseDC,getEffectiveSave} from '../src/lib/rules/combat/statistics';
-import {addInventoryItem} from '../src/lib/inventoryState';
-import {ordinaryCombatItems} from '../src/lib/combatCarriedItems';
-import {endTurnRequest,executeEndTurn} from '../src/lib/rules/integration/nativeTurnBoundary';
-import {heldItemVulnerability,HELD_ITEM_VULNERABILITY_DAMAGE} from '../src/lib/rules/integration/heldItemVulnerability';
+import {heldItemVulnerability,itemProvocationWillDefenseModifiers} from '../src/lib/rules/integration/heldItemVulnerability';
 import {createStarterRoster} from '../src/lib/pathbuilderParser';
 import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
 import {buildCastOptions} from '../src/lib/rules/spellcasting/castOptions';
@@ -310,122 +305,52 @@ import {criticalSpecializationActive} from '../src/lib/rules/integration/critica
  console.log('Graveknight Weapon Master: owned Hammer specialization, Fortitude success/failure, native action/MAP and ruinous acid damage passed.');
 }
 
-// Source-owned held mirror inventory and ordinary weapon attack/end-turn damage.
-{
- const scene={...enc,terrainTiles:[],ambientLight:'bright' as const};
- const demon:Combatant={...actor,x:2,y:2,zFt:0,conditions:[],currentHp:100,maxHp:100,reactionAvailable:false,ac:50};
- const pc=createStarterRoster(2).find(p=>p.id==='iconic-ezren')!;
- const item=addInventoryItem(pc,{name:'Mirror',equipmentSourceId:'equipment:6cyw0yK91cNsbvSK',carryState:'stowed'});
- assert.ok(item.ok);
- const mirror=ordinaryCombatItems(item.sheet).find(i=>i.equipmentSourceId==='equipment:6cyw0yK91cNsbvSK')!;
- assert.ok(mirror);
- const weapon={id:'mirror-probe-weapon',name:'Probe dagger',attackBonus:0,damageDice:1,damageDie:4,damageBonus:0,damageType:'piercing',reachFt:5,isRanged:false,reload:0,traits:[],group:'knife',propertyRunes:[]} as WeaponAttack;
- const holder:Combatant={...target,id:'mirror-holder',x:3,y:2,zFt:0,carriedItems:[mirror],heldItemHands:{[mirror.id]:1},weapons:[weapon],heldWeaponHands:{[weapon.id]:1},actionsRemaining:3,attacksThisTurn:0};
- const tiles=buildTileMap([]),geometry={...g,encounter:scene,tileMap:tiles,turnOwnerId:holder.id,defensiveWindows:false,outcomeWindows:false};
- const against=(a:Combatant,name:string,random:number)=>{
-  const start=initialCombatantSnapshot([demon,a]);
-  return dispatchCombatAction(start,strikeRequest(name,a.id,demon.id,weapon.id),0,{encounter:scene,tileMap:tiles,strike:geometry},{next:()=>random});
- };
- const miss=against(holder,'mirror-missed-strike',0.25);
- assert.ok(miss.route.route==='resolver'&&miss.route.result.status==='completed',JSON.stringify(miss.route.route==='resolver'&&miss.route.result.status==='rejected'?miss.route.result.issues:miss.route.route));
- const hit=miss.snapshot.state.find(c=>c.id===demon.id)!;
- assert.equal(hit.currentHp,98);
- assert.equal(miss.snapshot.receipts[0].changes.filter(c=>c.type===HELD_ITEM_VULNERABILITY_DAMAGE).length,1);
- assert.equal(miss.snapshot.state.find(c=>c.id===holder.id)?.actionsRemaining,2);
- const critical=against({...holder,weapons:[{...weapon,attackBonus:100}]},'mirror-critical-strike',0.999);
- assert.ok(critical.route.route==='resolver'&&critical.route.result.status==='completed');
- assert.equal(critical.snapshot.state[0].currentHp,86,'six mental damage, not doubled, and eight piercing damage');
- assert.equal(critical.snapshot.receipts[0].changes.filter(c=>c.type===HELD_ITEM_VULNERABILITY_DAMAGE).length,1);
- const mirrorChange=miss.snapshot.receipts[0].changes.find(c=>c.type===HELD_ITEM_VULNERABILITY_DAMAGE)!;
- assert.equal(applyStrikeChange([demon,holder],JSON.parse(JSON.stringify(mirrorChange)),undefined,scene.id,geometry)[0].currentHp,98);
 
- const stowed=against({...holder,heldItemHands:{}},'mirror-stowed',0.25);
- assert.equal(stowed.snapshot.state[0].currentHp,100);
- const spoof=against({...holder,carriedItems:[{...mirror,equipmentSourceId:undefined}]},'mirror-spoofed-label',0.25);
- assert.equal(spoof.snapshot.state[0].currentHp,100);
- const [wizard]=initializeCombatants([item.sheet],scene,[]).filter(c=>c.side==='pc');
- const projectile=resolveSpellEntry('Telekinetic Projectile',0,'arcane',2);
- const caster:Combatant={...wizard,level:2,x:6,y:2,zFt:0,actionsRemaining:3,attacksThisTurn:0,heroPoints:0,carriedItems:[mirror],heldItemHands:{[mirror.id]:1},spellcasters:wizard.spellcasters!.map(sc=>({...sc,spells:[projectile]}))};
- const option=buildCastOptions(caster).find(o=>o.usable&&o.spell.name===projectile.name)!;
- assert.ok(option);
- const selection={actorId:caster.id,optionKey:option.key,rank:option.defaultRank??option.spell.rank,actionCost:2 as const,programChoice:'slashing'};
- for(const held of [true,false]){
-  const a=held?caster:{...caster,heldItemHands:{}};
-  const result=executeCompiledEffectSpell(initialCombatantSnapshot([demon,a]),compiledEffectSpellRequest('mirror-spell-'+held,selection,demon.id),0,{...geometry,turnOwnerId:a.id},{next:()=>0.25});
-  assert.equal(result.status,'completed',JSON.stringify(result.status==='rejected'?result.issues:result.status));
-  assert.equal(result.snapshot.state[0].currentHp,held?98:100);
-  assert.equal(result.snapshot.state[1].actionsRemaining,1);
-  assert.equal(result.snapshot.state[1].attacksThisTurn,1);
-  assert.equal(result.snapshot.receipts[0].changes.filter(c=>c.type===HELD_ITEM_VULNERABILITY_DAMAGE).length,held?1:0);
- }
- // A real paid Draw is an Interact; a visible exact mirror provokes the
- // source-owned conditional Will penalty without altering other Will saves.
- const drawer={...caster,heldItemHands:{},heldWeaponHands:{},freeHands:2,x:3,y:2};
- const drawG={...geometry,turnOwnerId:drawer.id};
- const draw=(foe:Combatant)=>dispatchCombatAction(initialCombatantSnapshot([foe,drawer]),equipmentRequest('mirror-draw-'+foe.conditions.length,drawer.id,'basic:draw',{kind:'item',itemId:mirror.id}),0,{encounter:scene,tileMap:tiles,strike:drawG},{next:()=>0.99});
- const provoked=draw(demon);
- assert.ok(provoked.route.route==='resolver'&&provoked.route.result.status==='completed',JSON.stringify(provoked.route));
- assert.equal(provoked.snapshot.state[1].actionsRemaining,2);
- const threatened=provoked.snapshot.state[0];
- assert.equal(resolveWillDefenseDC(threatened,'demoralize'),resolveWillDefenseDC(demon,'demoralize')-2);
- assert.equal(resolveWillDefenseDC(threatened,'coerce'),resolveWillDefenseDC(demon,'coerce')-2);
- assert.equal(resolveWillDefenseDC(threatened,'request'),resolveWillDefenseDC(demon,'request'));
- assert.equal(getEffectiveSave(threatened,'will'),getEffectiveSave(demon,'will'));
- const blind=draw({...demon,conditions:[{name:'Blinded'}]});
- assert.ok(blind.route.route==='resolver'&&blind.route.result.status==='completed');
- assert.equal(blind.snapshot.state[0].conditions.some(c=>c.name==='Item Provocation'),false);
- const turn=(a:Combatant)=>executeEndTurn(initialCombatantSnapshot([demon,a]),endTurnRequest('mirror-end-turn',demon.id),{turnOwnerId:demon.id,round:1,encounterId:scene.id,sizeGeometry:{encounter:scene,tileMap:tiles}},0,{next:()=>0.99});
- const adjacent=turn(holder);assert.equal(adjacent.status,'completed');assert.equal(adjacent.snapshot.state.find(c=>c.id===demon.id)?.currentHp,94);
- const distant=turn({...holder,x:5});assert.equal(distant.status,'completed');assert.equal(distant.snapshot.state.find(c=>c.id===demon.id)?.currentHp,100);
- assert.equal(heldItemVulnerability({...demon,monsterSaveRoot:undefined},[demon,holder],{kind:'attack',attackerId:holder.id}),undefined);
- console.log('Abrikandilu source-owned held mirror: native paid missed Strike and spell attack, stowed/spoof rejection, adjacent end-turn damage, distance and visible paid Interact Will penalty passed.');
-}
-
+// Explicit user DNI excludes both source-owned mirror abilities but preserves
+// the pinned record, reusable damage kernel and ordinary attacks.
+import {isDniEmbeddedAbility} from '../src/lib/compendium/contentDni';
 import {resolvePublishedObjectStrikeActivity} from '../src/lib/rules/integration/publishedObjectStrikeActivity';
+import {resolveObjectStrikeSeries} from '../src/lib/rules/integration/objectStrike';
 import {resolveObjectDamage} from '../src/lib/rules/resolution/objectDurability';
+import {objectStrikeActivityRequest} from '../src/lib/rules/integration/battlefieldObjectStrike';
 {
- // Actual campaign creature, not a fabricated claw weapon. The object
- // facts are a mechanical fixture; scene/inventory binding is separate.
- const wrecker={...actor,actionsRemaining:3,attacksThisTurn:2,conditions:[]};
- const object={id:'wreck-fixture',sourceId:'fixture:durable-object',kind:'unattended' as const,ac:20,distanceFt:5,lineOfEffect:true,criticalImmune:true,precisionImmune:true};
- const result=resolvePublishedObjectStrikeActivity(wrecker,enc,object,s=>s===20?10:4);
- assert.ok(result);
+ const excluded=['Wreck','Hatred of Mirrors'];
+ const printed=lookupCreature(root)!.abilities.filter(a=>excluded.includes(a.name));
+ assert.equal(printed.length,2);
+ for(const name of excluded){
+  assert.ok(isDniEmbeddedAbility(root,name));
+  assert.equal(isDniEmbeddedAbility('other-root',name),false);
+  assert.ok(actor.abilities!.some(a=>a.name===name));
+  assert.ok(enc.enemies.find(e=>e.id===actor.sourceEnemyId)!.abilities.some(a=>a.name===name));
+ }
+ const stale:Combatant={...actor,x:11,y:18,zFt:0,attacksThisTurn:2,abilities:[...actor.abilities!],conditions:[{name:'Item Provocation',sourceId:root+'/item:983mBG3qwmzQKGS2',applicationId:'old'}]};
+ assert.ok(lookupCreature(root)!.spells.some(s=>s.name==='Demonic Pact'));
+ assert.ok(isDniMonsterAbility(root,actor.abilities!.find(a=>a.name==='Demonic Pact')!));
+ const mitflitRoot='pathfinder-monster-core:kkAllKGsVCZVGFpf';
+ const mitflit=instantiateCreature({compendiumId:mitflitRoot,id:'mitflit-dni',spawnX:0,spawnY:0});
+ assert.ok(lookupCreature(mitflitRoot)!.spells.some(s=>s.name.startsWith('Speak with Animals')));
+ assert.ok(isDniMonsterAbility(mitflitRoot,mitflit.abilities.find(a=>a.name.startsWith('Speak with Animals'))!));
+ assert.ok(mitflit.abilities.some(a=>a.name==='Bane'));
+ const holder:Combatant={...target,x:12,y:18,carriedItems:[{id:'mirror',name:'Mirror',equipmentSourceId:'equipment:6cyw0yK91cNsbvSK',hands:1,drawAllowed:true}],heldItemHands:{mirror:1}};
+ assert.equal(heldItemVulnerability(stale,[stale,holder],{kind:'attack',attackerId:holder.id}),undefined);
+ assert.deepEqual(itemProvocationWillDefenseModifiers(stale,'demoralize'),[]);
+ const tiles=buildTileMap(enc.terrainTiles);
+ const geometry={...g,encounter:enc,tileMap:tiles,turnOwnerId:stale.id,defensiveWindows:false,outcomeWindows:false};
+ const ground={encounter:enc,tileMap:tiles,strike:geometry};
+ const start=initialCombatantSnapshot([stale]);
+ const rejected=dispatchCombatAction(start,objectStrikeActivityRequest('removed-object-action',stale.id,11,19),0,ground,{next:()=>{throw Error('DNI action rolled');}});
+ assert.equal(rejected.snapshot.revision,start.revision);
+ const object={id:'object-fixture',sourceId:'fixture:durable-object',kind:'unattended' as const,ac:20,distanceFt:5,lineOfEffect:true,criticalImmune:true,precisionImmune:true};
+ assert.equal(resolvePublishedObjectStrikeActivity(stale,enc,object,()=>{throw Error('DNI ability rolled');}),undefined);
+ const claw=actor.weapons.find(w=>w.name.toLowerCase()==='claw')!;
+ assert.ok(claw);
+ const result=resolveObjectStrikeSeries(stale,[claw.id,claw.id],object,enc,s=>s===20?10:4,{cost:1,map:'exempt',combine:true})!;
  assert.equal(result.actor.actionsRemaining,2);
  assert.equal(result.actor.attacksThisTurn,2);
  assert.deepEqual(result.strikes.map(s=>s.check.degree),['success','success']);
  assert.equal(result.amount,24);
- const damaged=resolveObjectDamage({hp:30,maxHp:30,hardness:5,brokenThreshold:15},result.amount);
- assert.equal(damaged.hpLost,19);
- assert.equal(damaged.object.hp,11);
- let checks=0;
- const partial=resolvePublishedObjectStrikeActivity(wrecker,enc,object,s=>s===20?++checks===1?1:10:4)!;
- assert.equal(partial.amount,12);
- assert.equal(resolvePublishedObjectStrikeActivity(wrecker,enc,{...object,kind:'held'},()=>{throw Error('Invalid held target rolled');}),undefined);
- console.log('Wreck object attack primitive: independent checks, one action, exempt MAP, combined Hardness passed.');
-}
-
-import {objectStrikeActivityRequest} from '../src/lib/rules/integration/battlefieldObjectStrike';
-import {projectBattlefieldTiles} from '../src/lib/rules/integration/battlefieldObjects';
-{
- const demon={...actor,x:11,y:18,zFt:0,actionsRemaining:3,attacksThisTurn:2,conditions:[]};
- const tiles=buildTileMap(enc.terrainTiles),geometry={...g,encounter:enc,tileMap:tiles,turnOwnerId:demon.id,defensiveWindows:false,outcomeWindows:false};
- const ground={encounter:enc,tileMap:tiles,strike:geometry};
- const start=initialCombatantSnapshot([demon]);
- const first=dispatchCombatAction(start,objectStrikeActivityRequest('wreck-barricade',demon.id,11,19),0,ground,{next:()=>.25});
- assert.ok(first.route.route==='resolver'&&first.route.result.status==='completed',JSON.stringify(first.route));
- assert.equal(first.snapshot.state[0].actionsRemaining,2);
- assert.equal(first.snapshot.state[0].attacksThisTurn,2);
- const damaged=projectBattlefieldTiles(enc,first.snapshot.receipts,first.snapshot.state);
- assert.equal(damaged.get('11,19')?.durableObject?.hp,9);
- assert.equal(damaged.get('12,19')?.durableObject?.hp,20);
- const second=dispatchCombatAction(first.snapshot,objectStrikeActivityRequest('wreck-barricade-2',demon.id,11,19),first.snapshot.revision,ground,{next:()=>.999});
- assert.ok(second.route.route==='resolver'&&second.route.result.status==='completed',JSON.stringify(second.route));
- const destroyed=projectBattlefieldTiles(enc,second.snapshot.receipts,second.snapshot.state);
- assert.equal(destroyed.get('11,19')?.terrain,'open');
- assert.equal(destroyed.get('11,19')?.durableObject,undefined);
- const repeat=dispatchCombatAction(second.snapshot,objectStrikeActivityRequest('wreck-barricade-3',demon.id,11,19),second.snapshot.revision,ground,{next:()=>{throw Error('Destroyed object rolled');}});
- assert.equal(repeat.snapshot.revision,second.snapshot.revision);
- console.log('Actual Wreck resolver: persistent barricade durability, destruction, and replay passed.');
+ assert.equal(resolveObjectDamage({hp:30,maxHp:30,hardness:5,brokenThreshold:15},result.amount).hpLost,19);
+ console.log('Abrikandilu DNI excludes both live and stale-source abilities; generic object Strikes remain available.');
 }
 
 import {isDniMonsterAbility} from '../src/lib/monsterSpells';
