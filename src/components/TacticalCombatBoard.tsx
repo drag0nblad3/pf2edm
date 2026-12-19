@@ -48,6 +48,7 @@ import {createBoardClassActions} from '../lib/rules/integration/boardClassAction
 import {preciseSightPossible} from '../lib/rules/combat/visibility';
 import {createBoardSecretChecks} from '../lib/rules/integration/boardSecretChecks';
 import {executeBoardConsumable,presentBombPlan,replayableRandom} from '../lib/rules/integration/boardConsumableActions';
+import {ownsSoothingVials,mentalEffects} from '../lib/rules/integration/soothingVials';
 import {planQuickAlchemy,planQuickBomber,planVialHeal,planImproviseAdmixture,combatResearchField,type QuickAlchemyChoice} from '../lib/rules/integration/alchemistActions';
 import {planNudgeTheScales,planWhispersOfWeakness} from '../lib/rules/integration/oracleActions';
 
@@ -731,9 +732,15 @@ function useTacticalBoardController({
   const handleVialHeal=(itemId:string)=>{
     if(!activeCombatant||!turnOwner)return;
     const target=selectedTarget&&selectedTarget.side===activeCombatant.side?selectedTarget:activeCombatant;
-    const rnd=replayableRandom();
-    const r=runEnginePlan('Healing vial (1◆)',s=>planVialHeal(s,activeCombatant.id,turnOwner.id,target.id,itemId,rnd()));
-    if(r){spawnFloat(target.x,target.y,'+'+r.restored,'heal');pushLog({actorName:activeCombatant.name,side:activeCombatant.side,action:'Healing vial (1◆)',detail:r.detail});}
+    const heal=(soothing?:string)=>{
+      const rnd=replayableRandom();
+      const r=runEnginePlan('Healing vial (1◆)',s=>planVialHeal(s,activeCombatant.id,turnOwner.id,target.id,itemId,rnd(),soothing));
+      if(r){spawnFloat(target.x,target.y,'+'+r.restored,'heal');pushLog({actorName:activeCombatant.name,side:activeCombatant.side,action:'Healing vial (1◆)',detail:r.detail});}
+    };
+    // Soothing Vials: the healed creature picks which mental effect to save against.
+    const effects=ownsSoothingVials(activeCombatant)?mentalEffects(target):[];
+    if(!effects.length)return heal();
+    setBoardChoice({title:'Soothing Vials',text:target.name+' may attempt a new Will save (+1 item bonus) to end one mental effect if the vial restores HP.',options:[...effects.map(e=>({label:'Save against '+e.label})),{label:'No new save'}],onPick:i=>heal(effects[i]?.key)});
   };
   const handleImproviseAdmixture=()=>{
     if(!activeCombatant||!turnOwner)return;

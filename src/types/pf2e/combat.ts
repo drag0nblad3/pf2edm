@@ -291,6 +291,10 @@ export interface ConditionInstance {
   miseryExtended?: boolean;
   weaponId?: string;
   spellDC?: number;
+  /** The saved-against effect that applied this condition (DC, save, traits), for
+   * rules that grant a new save to end an effect (Soothing Vials). Stamped only on
+   * mental effects today. */
+  effectSave?: import('../../lib/rules/effects/effectSaveOrigin').EffectSaveOrigin;
   /** Original effect rank and DC, carried by the effect owner for counteract checks. */
   counteractTarget?: import('../../lib/rules/effects/counteract').CounteractTarget;
   /** Secret check snapshot, consumed at the next matching condition grant. */

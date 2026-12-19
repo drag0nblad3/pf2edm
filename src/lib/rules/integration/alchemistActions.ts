@@ -35,6 +35,7 @@ import { getEffectiveAttackBonus, getEffectiveAC } from '../combat/statistics';
 import { combatActionRestrictions } from './combatConditionProjection';
 import { planCombatActionDebit, applyCombatActionDebit } from './combatActionDebit';
 import { applyCombatHealing } from './combatHealing';
+import { settleSoothingVials } from './soothingVials';
 import {getClassWeaponRank} from '../../pf2eClassProgression';
 import { availableHands } from '../../playerRules';
 import {attachQuickHealingDose,quickHealingDoseLink,removeExpiredQuickHealingLinks,heldConsumableLink,releaseHeldConsumable} from '../../combatCarriedItems';
@@ -328,7 +329,7 @@ export function planQuickBomber(state: Combatant[], actorId: string, turnOwnerId
 
 /** Heal with a versatile vial: drink it (target = you) or Interact to throw it at a
  * willing creature within 20 feet. Heals the vial's damage dice; living creatures only. */
-export function planVialHeal(state: Combatant[], actorId: string, turnOwnerId: string, targetId: string, itemId: string, random: RandomSource): AlchemyResult<{ restored: number }> {
+export function planVialHeal(state: Combatant[], actorId: string, turnOwnerId: string, targetId: string, itemId: string, random: RandomSource, soothingEffect?: string): AlchemyResult<{ restored: number }> {
   const a = state.find(c => c.id === actorId), t = state.find(c => c.id === targetId);
   if (!a || a.id !== turnOwnerId || cannotAct(a)) return { ok: false, reason: 'Not your turn' };
   if (combatResearchField(a) !== 'Chirurgeon') return { ok: false, reason: 'Only chirurgeon field vials heal' };
@@ -342,7 +343,9 @@ export function planVialHeal(state: Combatant[], actorId: string, turnOwnerId: s
   const amount = rollFormula(`${dice}d6`, dieRollerFromRandom(random)).total;
   const spent = applyCombatActionDebit(state, debit).map(c => c.id !== actorId ? c : { ...c, consumables: c.consumables?.map(i => i.id === itemId ? { ...i, usedThisSession: i.usedThisSession + 1 } : i) });
   const healed = applyCombatHealing(spent, targetId, amount);
-  return { ok: true, state: healed.state, restored: healed.restored, detail: `${t.name} regains ${healed.restored} HP from a healing vial.` };
+  // Soothing Vials: the healed creature's chosen mental effect gets a new Will save.
+  const soothed = settleSoothingVials(healed.state, actorId, targetId, soothingEffect, healed.restored, dieRollerFromRandom(random));
+  return { ok: true, state: soothed.state, restored: healed.restored, detail: `${t.name} regains ${healed.restored} HP from a healing vial.${soothed.detail ? ' ' + soothed.detail : ''}` };
 }
 
 // ---------------------------------------------------------------- Improvise Admixture
