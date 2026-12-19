@@ -1,4 +1,4 @@
-import {removedDniCreatureAbility} from '../../compendium/contentDni';
+import {isDniMonsterAbility} from '../../monsterSpells';
 import {publishedAutomaticShield} from '../integration/automaticShieldBlock';
 import {stackModifiers} from '../resolution/modifiers';
 import {followExpertItemModifiers,followExpertUntrainedProficiency} from './encounterExplorationSetup';
@@ -44,7 +44,8 @@ export function spawnEncounterEnemies(
     if (!encounterEnemySpawns(rawEnemy,flagSet)) return;
 
     const enemy = applySubtierTemplate(rawEnemy, templateForCreature(rawEnemy, encounter.creatureTemplates, subtierTemplate));
-    const features=publishedMonsterFeatures(enemy.abilities??[]);
+    const abilities=enemy.abilities?.filter(a=>!isDniMonsterAbility(rawEnemy.compendiumId,a));
+    const features=publishedMonsterFeatures(abilities??[]);
     const conditions: ConditionInstance[] = features.innateSlow?[{name:'Slowed',value:1}]:[];
     if (enemiesOffGuard) {
       conditions.push({ name: 'Off-Guard', durationRounds: 1 });
@@ -59,7 +60,7 @@ export function spawnEncounterEnemies(
     const pos=nearestLegalAnchor({x:enemy.spawnX,y:enemy.spawnY,size,spaceSquares:enemy.spaceSquares},encounter,tileMap,combatants);
     if(!pos)throw new Error('No legal spawn space for '+enemy.name);
     const thrown=standaloneThrownRecord(rawEnemy.compendiumId??'');
-    const shield=publishedAutomaticShield(rawEnemy.compendiumId,enemy.abilities);
+    const shield=publishedAutomaticShield(rawEnemy.compendiumId,abilities);
     const actor:Combatant={
       size,spaceSquares:enemy.spaceSquares,
       id: `comb-en-${enemy.id}-${idx}`,
@@ -90,7 +91,7 @@ export function spawnEncounterEnemies(
       saves: { ...enemy.saves },
       skills: { ...enemy.skills },
       weapons: enemy.weapons.map((w) => ({ ...w, loaded: w.id===thrown?.weaponId?thrown.initiallyReady:w.id!==DOCKHAND_BOTTLE_ID })),
-      abilities: enemy.abilities.filter(a=>!removedDniCreatureAbility(rawEnemy.compendiumId,a.name)),
+      abilities: enemy.abilities, // Source reference rows are retained; admission excludes DNI.
       ...features,
       // The reviewed Scrapper uses exact acquired source at damage settlement,
       // not the legacy name-only feature flag. Other authored profiles are unchanged.

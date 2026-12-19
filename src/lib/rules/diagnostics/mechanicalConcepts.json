@@ -35,7 +35,7 @@
     },
     "testCandidate": "tests/enemy-ai-tactics-and-barks.test.ts",
     "integrationEvidence": [
-      "src/lib/rules/integration/publishedSenseSource.ts: exact source-owned ordinary Telepathy range",
+      "src/lib/rules/integration/publishedSenseSource.ts: exact source-owned ordinary Telepathy range and voluntary adjacent Touch variant",
       "src/lib/rules/combat/enemyCombatBarks.ts: native directive and memory relay, shared language and line of effect; private content withheld from party",
       "src/components/executeLegacyEnemyTurn.ts: ordinary board AI supplies current tile geometry"
     ]
@@ -938,12 +938,17 @@
   },
   {
     "id": "effect.counteract",
-    "stage": "implemented",
+    "stage": "integrated",
     "implementation": {
       "path": "src/lib/rules/effects/counteract.ts",
       "symbol": "counteract"
     },
-    "testCandidate": "tests/rules-effects-lifecycle.test.ts"
+    "testCandidate": "tests/rules-reviewed-effect-aura.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/reviewedAuraCast.ts: paid opposing aura cast",
+      "src/lib/rules/integration/reviewedAuraCounteract.ts: exact parent removal",
+      "src/lib/rules/integration/reviewedOpposingAura.ts: source-bound target and checkpoint receipt"
+    ]
   },
   {
     "id": "effect.dismiss",
@@ -2082,6 +2087,46 @@
       "symbol": "bindPhysicalWeaponSource"
     },
     "testCandidate": "tests/additional-class-construction.test.ts"
+  },
+  {
+    "id": "equipment.unattended-item-transfer",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/unattendedItems.ts",
+      "symbol": "planLooseItem"
+    },
+    "testCandidate": "tests/rules-atomic-strike.sequential-and-equipment-actions.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/equipmentActionPlan.ts: shared equipment action pickup and release",
+      "src/lib/rules/integration/encounterCheckpoint.ts: receipt-derived item ownership",
+      "src/components/StrikeEquipmentControls.tsx: player access to reachable loose items"
+    ]
+  },
+  {
+    "id": "equipment.concealed-object-discovery",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/packAnimalSeek.ts",
+      "symbol": "concealedObjectSeekCandidates"
+    },
+    "testCandidate": "tests/rules-atomic-strike.sequential-and-equipment-actions.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/unattendedItems.ts: observer-specific discovery through Seek receipts",
+      "src/lib/rules/integration/monsterContextChecks.ts: exact Guard concealed-object check modifier"
+    ]
+  },
+  {
+    "id": "equipment.loose-consumable-sequence",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/unattendedItems.ts",
+      "symbol": "looseConsumableChange"
+    },
+    "testCandidate": "tests/rules-atomic-strike.manipulate-sequence.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/manipulateSequence.ts: pickup and consumption child changes with reaction windows",
+      "src/lib/rules/integration/dockhandSwig.ts: declarative consumption followed by owned ability benefit"
+    ]
   },
   {
     "id": "resource.daily-owned-pools",

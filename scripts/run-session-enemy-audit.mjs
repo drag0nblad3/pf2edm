@@ -61,6 +61,7 @@ try{
       const actors=initializeCombatants(characters,spellProbeArena,[]).filter(c=>c.side==='pc'&&c.sourceCharacterId);
       return {weaponProbes:Object.fromEntries(actors.map(c=>[c.sourceCharacterId,probePartyWeapons(c,spellProbeArena)])),defenseProbes:Object.fromEntries(actors.map(c=>[c.sourceCharacterId,{...probePartyDefense(c,spellProbeArena),actions:[...probePartyActions(c,spellProbeArena),...probeMovementReaction(c,spellProbeArena),...probePassiveFeats(characters.find(pc=>pc.id===c.sourceCharacterId),c)],consumables:withTorchProbe(probePartyConsumables(c,spellProbeArena),characters.find(pc=>pc.id===c.sourceCharacterId),characters,c),activations:probePartyItemActivations(characters.find(pc=>pc.id===c.sourceCharacterId),spellProbeArena),armor:probePartyArmor(characters.find(pc=>pc.id===c.sourceCharacterId),c,spellProbeArena)}]))};
     };
+    import {isDniMonsterAbility} from './src/lib/monsterSpells';
     import {abilityGreenlightIssues} from './src/lib/rules/integration/abilityGreenlight';
     // Automatic greenlight: each placed weapon from the real enemy spawn
     // projection (both conditional-flag states) must pass the static native
@@ -89,6 +90,7 @@ try{
         if(enemyLevel!==undefined&&e.level!==enemyLevel)return [];
         const actor=spawned.find(c=>c.id==='comb-en-'+e.id+'-'+idx);
         return (e.abilities??[]).flatMap((a,index)=>{
+          if(isDniMonsterAbility(e.compendiumId,a))return [];
           const owned=actor?.abilities?.filter(x=>x.name===a.name&&x.ruleSlug===a.ruleSlug&&x.description===a.description);
           const issues=!actor?['Enemy not spawned']:owned?.length!==1?['Ability not projected exactly once']:abilityGreenlightIssues(actor,owned[0],enc);
           return issues?[{session:s.sessionNumber,nodeId,enemyId:e.id,index,issues}]:[];
@@ -203,8 +205,7 @@ const {sessions,allSessionNumbers,creatures,saves,parties,partyProjectionFailure
    if(item.parentId===null&&item.type==='npc'&&used.has(item.id))archiveRoots.push(item);
   }
  }
- const contentDni=JSON.parse(readFileSync(join(root,'src/data/compendium/content-dni.json'),'utf8'));
- const report=auditSessionEnemies(sessions,creatures,saves.records,archiveRoots,contentDni.entries);
+ const report=auditSessionEnemies(sessions,creatures,saves.records,archiveRoots);
  report.revision=execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim();
  const expectedSessions=fullMode?allSessionNumbers:Array.from({length:lastSession+(openingMode?1:0)},(_,i)=>i+(openingMode?0:1));
  if(report.sessionNumbers.length!==expectedSessions.length||!expectedSessions.every(n=>report.sessionNumbers.includes(n)))throw Error('Incomplete requested campaign enemy scope');
@@ -227,6 +228,7 @@ const {sessions,allSessionNumbers,creatures,saves,parties,partyProjectionFailure
   if(integrability.archiveRevision!==manifest.revision)throw Error('Integrability scan archive revision mismatch');
   const archiveById=new Map(archiveRoots.map(r=>[r.id,r]));
   const enemyTurns=rawEnemyTurns.map(({authored,actor,...r})=>({...r,statblock:statblockIssues(authored,actor,authored.compendiumId?(archiveById.has(authored.compendiumId)?archiveStatistics(archiveById.get(authored.compendiumId)):undefined):undefined)}));
+  const contentDni=JSON.parse(readFileSync(join(root,'src/data/compendium/content-dni.json'),'utf8'));
   if(contentDni.archiveRevision!==manifest.revision)throw Error('DNI catalog archive revision mismatch; review identities before refreshing');
   const census=buildCampaignCensus({sessions,parties,playerReport,enemyAudit:report,revision,archiveSources,enemyStrikes,enemyAbilities,enemyTurns,enemyArchive:archiveById,integrability,contentDni,hazardProbes,sceneProbes:openingSceneProbes});
   if(openingMode){
@@ -239,7 +241,7 @@ const {sessions,allSessionNumbers,creatures,saves,parties,partyProjectionFailure
   }
   const dest=args[1]??(openingMode?'opening-census.json':'campaign-census.json');
   writeFileSync(dest,JSON.stringify(census,null,2)+'\n');
-  const enemyCompletionBySession=Object.fromEntries(sessions.map(s=>{const rows=census.entries.filter(e=>e.session===s.sessionNumber&&e.kind==='enemy');return [s.sessionNumber,{total:rows.length,automated:rows.filter(e=>e.status==='automated').length,remaining:rows.filter(e=>e.status!=='automated').map(e=>({name:e.name,ownerId:e.ownerId,nodeId:e.nodeId,status:e.status,blockers:e.blockers,requirements:e.requirements,abilities:census.entries.filter(a=>a.kind==='ability'&&a.session===e.session&&a.nodeId===e.nodeId&&a.ownerId===e.ownerId&&a.status!=='automated').map(a=>({name:a.name,status:a.status,blockers:a.blockers,probe:a.abilityProbe}))}))}];}));
+  const enemyCompletionBySession=Object.fromEntries(sessions.map(s=>{const rows=census.entries.filter(e=>e.session===s.sessionNumber&&e.kind==='enemy');return [s.sessionNumber,{total:rows.length,eligible:rows.filter(e=>e.suitability?.status!=='DNI').length,excludedDni:rows.filter(e=>e.suitability?.status==='DNI').length,automated:rows.filter(e=>e.status==='automated').length,remaining:rows.filter(e=>e.status!=='automated'&&e.suitability?.status!=='DNI').map(e=>({name:e.name,ownerId:e.ownerId,nodeId:e.nodeId,status:e.status,blockers:e.blockers,requirements:e.requirements,abilities:census.entries.filter(a=>a.kind==='ability'&&a.session===e.session&&a.nodeId===e.nodeId&&a.ownerId===e.ownerId&&a.status!=='automated'&&a.suitability?.status!=='DNI').map(a=>({name:a.name,status:a.status,blockers:a.blockers,probe:a.abilityProbe}))}))}];}));
   console.log(JSON.stringify({revision,counts:census.counts,byKind:census.byKind,bySession:census.bySession,enemyCompletionBySession,...(census.implementation?{implementation:{total:census.implementation.total,byKind:census.implementation.byKind,bySession:census.implementation.bySession,prioritySources:census.implementation.worklist.slice(0,20)}}:{}),probeCoverage:census.probeCoverage.bySessionAndKind,sceneInventorySummary:census.sceneInventory.summary,...(openingMode?{scopeComplete:census.scopeComplete,partyProjectionFailures,openingSceneProbeSummary:census.openingSceneProbeSummary}:{}),priorities:census.priorities,registryAdmission:census.registryAdmission,integrabilityCounts:census.integrabilityCounts,dniOccurrences:census.dniOccurrences,implicitClassFeatures:census.implicitClassFeatures,registryRootWorklist:census.registryRootWorklist,sourceReviewByKind:census.sourceReviewByKind,sourceReviewWorklist:census.sourceReviewWorklist,findings:census.findings},null,2));
   if(report.findings.length)process.exitCode=1;
  }else{

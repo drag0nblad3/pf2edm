@@ -13,6 +13,12 @@ const norm=(s:string)=>s.trim().toLowerCase().replace(/[’‘`]/g,"'").replace(
 const ids=new Set<string>();
 const names:Record<Kind,Set<string>>={feat:new Set(),spell:new Set(),familiar:new Set()};
 const reasons=new Map<string,string>();
+/** A reviewed embedded exclusion belongs to its pinned creature root, never
+ * to every creature with a similar ability label. */
+const embedded=new Set((catalog.entries as {root?:string;ability?:string;status:string}[]).filter(e=>e.status==='DNI'&&e.root&&e.ability).map(e=>JSON.stringify([e.root,norm(e.ability!)])));
+export const isDniEmbeddedAbility=(root:string,name:string)=>embedded.has(JSON.stringify([root,norm(name)]));
+/** A clause-level exclusion never disables the entire embedded ability. */
+export const isDniAbilityClause=(root:string,ability:string,clause:string)=>catalog.clauseExclusions.some(e=>e.status==='DNI'&&e.root===root&&norm(e.ability)===norm(ability)&&e.clause===clause);
 for(const e of (catalog as {entries:{id:string;name:string;reason:string;status:string}[]}).entries){
  const kind=kindOf(e.id);
  if(!kind||e.status!=='DNI')continue;
@@ -27,11 +33,6 @@ function isDni(kind:Kind,name:string|undefined,sourceIds:readonly (string|undefi
 export const isDniFeat=(name:string|undefined,...sourceIds:(string|undefined)[])=>isDni('feat',name,sourceIds);
 export const isDniSpell=(name:string|undefined,...sourceIds:(string|undefined)[])=>isDni('spell',name,sourceIds);
 export const isDniFamiliarAbility=(name:string|undefined)=>isDni('familiar',name,[]);
-/** Exact creature-root and ability match; never exclude unrelated same-name abilities. */
-type CreatureDni={root?:string;ability?:string;status:string;disposition?:string};
-const creatureDni=(catalog.entries as readonly CreatureDni[]).filter(e=>e.root&&e.ability&&e.status==='DNI');
-export const isDniCreatureAbility=(root:string|undefined,ability:string)=>!!root&&creatureDni.some(e=>e.root===root&&e.ability===ability);
-export const removedDniCreatureAbility=(root:string|undefined,ability:string)=>!!root&&creatureDni.some(e=>e.root===root&&e.ability===ability&&e.disposition==='remove');
 /** Catalog reason code (e.g. narrative-communication), for player-facing notes. */
 export function dniReason(kind:Kind,name:string,sourceId?:string):string|undefined{
  return (sourceId&&reasons.get(sourceId))||reasons.get(kind+':'+norm(name));

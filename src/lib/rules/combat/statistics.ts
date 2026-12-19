@@ -186,6 +186,8 @@ export interface PerceptionCheckContext {
  seekTarget?:import('../imports/wornItemModifiers').WornCheckTarget;
  findingTrap?:boolean;
  findingSecretDoor?:boolean;
+ /** Actual concealed object as the subject of Seek, not a hidden creature. */
+ findingConcealedObject?:boolean;
  initiative?:boolean;
  hearingBased?:boolean; // mixed-sense check, not a check requiring hearing
  requiresHearing?:boolean;
@@ -216,6 +218,7 @@ export function resolveCombatPerceptionCheck(c:Combatant,context:PerceptionCheck
    ...liveCompiledModifiers(c,'perception',context.effectTraits,context.effectClock),
    ...trapFinderModifiers(c,context.findingTrap&&!context.initiative),
    ...(context.initiative?monsterContextCheckModifiers(c,'initiative'):context.findingTrap?monsterContextCheckModifiers(c,'trap'):[]),
+   ...(!context.initiative&&context.action==='seek'&&context.findingConcealedObject?monsterContextCheckModifiers(c,'concealed-object'):[]),
    ...ancestrySourceCheckModifiers(c,targetTraits),
    ...(!context.initiative?strixDefenderCheckModifiers(c,'perception',targetTraits):[]),
    ...ancestryIllusionModifiers(c,'perception',context.effectTraits),

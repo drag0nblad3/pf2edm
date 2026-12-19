@@ -7,6 +7,7 @@ import {lookupEquipment} from '../../equipmentCompendium';
 import {translateOwnedDamageDefense} from './ownedDefenseTranslation';
 
 import {ownedClassArmorDefenseElements} from './ownedClassArmorDefenses';
+import {domainInnateDefenseElements} from '../../archetypeDomainInnateFollowups';
 type Owner=Partial<Pick<Combatant,'id'|'side'|'level'|'feats'|'className'|'wearingArmor'|'wornArmorCategory'|'armorCheck'>>;
 const registry=new RuleRegistry();
 const selector='damage-mitigation';
@@ -24,7 +25,7 @@ export function ownedDamageDefenses(actor:Owner){
  // The class-specific transitional adapter and automatic source compiler can
  // both describe the same occurrence. Prefer the canonical compiled rule when
  // admitted; never send conflicting copies to the registry.
- const elements:RuleElement[]=ownedClassArmorDefenseElements(actor).filter(e=>!ids.has(e.source.id+'/rule:0'));
+ const elements:RuleElement[]=[...ownedClassArmorDefenseElements(actor).filter(e=>!ids.has(e.source.id+'/rule:0')),...domainInnateDefenseElements(owner)];
  // Pinned Seer practice supplies both resistance types at level 9.
  if(actor.level!>=9&&ownsClassChoice({...actor,id:owner.id},{className:'Animist',level:1,parentId:'class-features:P3rO6yeGY7YbccRG',choiceId:'class-features:NRQOorKeZ310FXuk'})){
   for(const type of ['spirit','void'])elements.push({id:JSON.stringify([owner.id,'class-features:NRQOorKeZ310FXuk',type]),type:'Resistance',source:{id:'class-features:NRQOorKeZ310FXuk',kind:'class',name:'Seer'},data:{type,value:Math.floor(actor.level!/2)}});

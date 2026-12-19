@@ -1,3 +1,4 @@
+import {counteractedAuraGroups} from './reviewedOpposingAura';
 import type {Combatant,CombatEncounterData,GridTile} from '../../../types/pf2e';
 import type {Json,StateChange} from '../core/contracts';
 import {equalJson} from '../core/predicates';
@@ -30,12 +31,14 @@ export function derivePaidAuraCheckpointAuthority(snapshot:RuleSnapshot<Combatan
  if(!safe(input.nowSeconds)||!safe(input.round)||input.round<1||input.round!==checkpointRound||
   input.intrinsic?.nowSeconds!==undefined&&input.intrinsic.nowSeconds!==input.nowSeconds)throw Error('Invalid independent paid aura checkpoint clock');
  if(new Set(input.active.map(a=>a.cast.requestId)).size!==input.active.length)throw Error('Duplicate paid aura application proof');
+ const ended=counteractedAuraGroups(snapshot);
  let groups:EffectGroup[]=[];
  const applications:ReviewedAuraAuthority['applications'][number][]=[];
  for(const {cast,growths} of input.active){
   const issue=reviewedAuraCastReceiptIssue(snapshot,cast);if(issue)throw Error(issue);
   const receipt=snapshot.receipts.find(r=>r.request.id===cast.requestId)!;
   let application=reviewedPaidAuraApplication(cast);
+  if(ended.has(application.groupId))throw Error('Counteracted paid aura proof');
   const owner=snapshot.state.find(a=>a.id===application.originId);
   const expiresAtSeconds=cast.castSeconds+cast.review.durationSeconds;
   if(!owner||owner.defeated||cast.castRound>input.round||cast.castSeconds>input.nowSeconds||expiresAtSeconds<=input.nowSeconds)throw Error('Expired or inactive paid aura proof');

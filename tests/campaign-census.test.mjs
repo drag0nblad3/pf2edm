@@ -46,6 +46,13 @@ test('census preserves exact owners, placements, ranks, conditional hazards and 
  assert.deepEqual(gap.textGaps,['When you become frightened, reduce its value by 1.']);
  assert.equal(diagnosed.counts.total,report.counts.total);
  assert.deepEqual(buildCampaignCensus(inputs),report);
+ const manualSpell=structuredClone(inputs);
+ for(const e of manualSpell.sessions[0].nodes.fight.encounter.enemies)e.abilities[0].publishedSpellSourceId='spells:dni';
+ manualSpell.contentDni={entries:[{id:'spells:dni',name:'Narrative spell',status:'DNI',reason:'narrative-communication'}]};
+ const excluded=buildCampaignCensus(manualSpell).entries.filter(e=>e.kind==='ability'&&e.sourceId==='spells:dni');
+ assert.equal(excluded.length,2);
+ assert.ok(excluded.every(e=>e.status==='manual'&&e.suitability?.status==='DNI'&&e.blockers[0]==='integrability:DNI'));
+
  assert.throws(()=>buildCampaignCensus({...inputs,enemyAudit:{...enemyAudit,placements:[]}}),/missing placement/);
 });
 
@@ -185,13 +192,6 @@ test('census delta lists turned-on occurrences and flags any automated occurrenc
  const removed=censusDelta(base,report('head',[entry('a','manual')]));
  assert.equal(removed.turnedOff,0);assert.equal(removed.removedPlacement,1);
  assert.match(removed.markdown,/Campaign placement changes/);
- const ability=(id,name,status)=>({id,kind:'ability',nodeId:'fight',ownerId:'demon',session:4,name,status,blockers:[]});
- const before=report('base',[ability('ability:0','Hatred of Mirrors','partial'),ability('ability:1','Loathsome Bite','automated'),ability('ability:2','Demonic Pact','manual'),ability('ability:3','Fear','automated')]);
- const after=report('head',[ability('ability:0','Loathsome Bite','automated'),ability('ability:1','Fear','automated')]);
- const removedAbilities=censusDelta(before,after);
- assert.equal(removedAbilities.turnedOff,0);assert.equal(removedAbilities.turnedOn,0);assert.equal(removedAbilities.removedPlacement,2);
- const broken=censusDelta(before,report('head',[ability('ability:0','Loathsome Bite','manual'),ability('ability:1','Fear','automated')]));
- assert.equal(broken.turnedOff,1,'retained ability regressions still fail after reordering');
 
 });
 

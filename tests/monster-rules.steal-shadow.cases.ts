@@ -1,3 +1,4 @@
+import {abilityGreenlightIssues} from '../src/lib/rules/integration/abilityGreenlight';
 import assert from 'node:assert/strict';
 import {defenseActor,defenseEncounter} from './monster-rules.traits-defenses-and-source-facts.cases';
 import {advanceElapsedConditions,persistentElapsedCondition} from '../src/lib/rules/integration/elapsedConditions';
@@ -71,6 +72,7 @@ import {ownedMonsterFlySpeed} from '../src/lib/rules/integration/publishedMonste
  assert.ok(actual?.type==='combat');
  const enc={...actual.encounter,terrainTiles:[],ambientLight:'bright' as const};
  const source=initializeCombatants([],actual.encounter,[]).find(a=>a.monsterSaveRoot?.parentId==='pathfinder-monster-core:VotlWUsFKdOrHWF6')!;
+ assert.deepEqual(abilityGreenlightIssues(source,source.abilities!.find(a=>a.name==='Shadow Spawn')!,actual.encounter),[]);
  const attacker={...source,x:1,y:1,zFt:0,actionsRemaining:3,attacksThisTurn:0};
  const victim={...target,monsterSaveRoot:undefined,effectiveCreatureTemplate:undefined,sourceEnemyId:undefined,x:2,y:1,zFt:0,ac:10,currentHp:100,maxHp:100,conditions:[...second[1].conditions],reactionAvailable:false};
  const tileMap=new Map(),strike={...geometry,encounter:enc,tileMap,turnOwnerId:attacker.id,immediateFollowupHit:undefined,defensiveWindows:false,outcomeWindows:false};

@@ -169,10 +169,10 @@ export const nodes: Record<string, SessionNode> = {
       {
         id: 'hs-s11-sinkhole-strata-magic',
         exclusiveGroup: 's11-sinkhole-bearing',
-        label: 'Commune with the Sandstone Strata via Magic (One with Stone, Shape Stone, or Speak with Stones)',
+        label: 'Commune with the Sandstone Strata via Magic (Shape Stone or Speak with Stones)',
         description:
           'Ask the ancient bedrock directly where the humming brass stakes point and carve clean footing down the rim.',
-        utilitySpell: { names: ['One with Stone', 'Shape Stone', 'Speak with Stones'], minRank: 3, minutes: 1 },
+        utilitySpell: { names: ['Shape Stone', 'Speak with Stones'], minRank: 3, minutes: 1 },
         setFlagOnSuccess: 's11_bearing_sinkhole',
         outcomes: {
           success:

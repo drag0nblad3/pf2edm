@@ -1,3 +1,4 @@
+import {looseItemGeometry} from './basicCombatActions';
 import {nativeSaveAbilityIndices} from './publishedMonsterSaveAbilities';
 import {creatureTemplateAdjustment,templateMaximumHp} from '../core/creatureTemplate';
 import type {Combatant,CombatEncounterData,EnemyStatblock,GridTile,MonsterSaveRoot} from '../../../types/pf2e';
@@ -120,7 +121,8 @@ function probeEnemyTurn(snapshot:CombatantSnapshot,ownerId:string,encounter:Comb
     const actor=snapshot.state.find(c=>c.id===ownerId)!;
     if(actor.defeated)break;
     const strike={encounter,tileMap,lightSources:encounter.lightSources??[],darknessZones:encounter.darknessZones??[],round,turnOwnerId:actor.id,defensiveWindows:true,outcomeWindows:true,nowSeconds:(round-1)*6,immediateFollowupHit:immediateNativeFollowupHit(snapshot)};
-    const geometry=enemyPickupGeometry(snapshot,actor,{encounter,tileMap,strike,nativeSaveAbilityIndices:nativeSaveAbilityIndices(actor,strike),movementConsequences:{encounterLevel:Math.max(1,Math.round(snapshot.state.filter(c=>c.side==='pc').reduce((sum,c)=>sum+c.level,0)/Math.max(1,snapshot.state.filter(c=>c.side==='pc').length))),hazardsDisabled:false,turnOwnerId:actor.id}});
+    const baseGeometry=enemyPickupGeometry(snapshot,actor,{encounter,tileMap,strike,nativeSaveAbilityIndices:nativeSaveAbilityIndices(actor,strike),movementConsequences:{encounterLevel:Math.max(1,Math.round(snapshot.state.filter(c=>c.side==='pc').reduce((sum,c)=>sum+c.level,0)/Math.max(1,snapshot.state.filter(c=>c.side==='pc').length))),hazardsDisabled:false,turnOwnerId:actor.id}});
+    const geometry=encounter.unattendedItems?.length?looseItemGeometry(snapshot,baseGeometry):baseGeometry;
     // Match the board's pre-tactical selection, including free Grab and
     // Retch priority. No unsupported or unexecuted native route earns credit.
     const authored=chooseImprovedGrab(actor,snapshot.state,strike)||canNativeEnemyRetch(actor,strike,snapshot.state)?undefined:
