@@ -1,3 +1,5 @@
+import {applySaveFeatures} from '../src/lib/rules/combat/statistics';
+import {strikeDamageSource} from '../src/lib/rules/integration/strikeDamageSource';
 import assert from 'node:assert/strict';
 import './character-advancement-necromancer.cases';
 import './character-advancement-commander-authority.cases';
@@ -135,6 +137,19 @@ for(const className of names){
   assert.equal(next.id,actor.id);
   assert.equal(next.className,className);
   assert.equal(next.level,target);
+  if(target<=4){
+   // Verify mandatory grants survive campaign commit independently of elective slots.
+   for(const edge of acquiredClassFeatureEdges(className,target).filter(e=>e.level===target)){
+    const matches=next.feats.filter(f=>f.category==='Feature'&&f.publishedFeatSourceId===edge.id&&f.level===target);
+    assert.equal(matches.length,1,className+' L'+target+' '+edge.sourceName+' missing or duplicated');
+   }
+   if(className==='Monk'){
+    const owner={side:'pc' as const,className,level:target,feats:next.feats,conditions:[]};
+    const shot={...next.weapons[0],isRanged:true,traits:['unarmed'],propertyRunes:[]};
+    assert.equal(strikeDamageSource(owner,shot)?.magical===true,target>=3);
+    assert.notEqual(strikeDamageSource(owner,{...shot,traits:[]})?.magical,true);
+   }
+  }
   assert.equal(next.maxHp,review.preview.newMaxHp);
   assert.equal(next.xp,0);
   assert.equal(next.levelAdvancementDraft,undefined);
@@ -256,6 +271,11 @@ console.log(JSON.stringify({kind:'native-advancement-readiness',scope,totalPubli
 {
  const owner=initializeCombatants([buildCharacterSheetFromDraft(createRecommendedDraft('Fighter',1))],
   {id:'class-passives',title:'Passives',subtitle:'Fixture',description:'Fixture',severity:'Low',xpReward:0,gridWidth:12,gridHeight:12,ambientLight:'bright',terrainTiles:[],pcSpawns:[{x:1,y:1}],enemies:[]},[]).find(c=>c.side==='pc')!;
+ const brave={...owner,level:3,hasBravery:true};
+ assert.equal(applySaveFeatures(brave,'will','success',{traits:['Fear']}),'criticalSuccess');
+ assert.equal(applySaveFeatures(brave,'reflex','success',{traits:['fear']}),'success');
+ assert.equal(applySaveFeatures(brave,'will','failure',{traits:['fear']}),'failure');
+ assert.equal(applySaveFeatures({...brave,hasBravery:false},'will','success',{traits:['fear']}),'success');
  const feat=(name:string,id:string,level:number)=>({id,name,publishedFeatSourceId:id,level,category:'Feature' as const,actions:'passive' as const,ruleStatus:'resolved' as const,summary:''});
  const weapon={...owner.weapons[0],id:'simple-test',weaponCategory:'simple' as const,group:'knife' as const,damageType:'piercing',damageDice:1,damageDie:4,damageBonus:0,traits:[],propertyRunes:[],striking:0 as const};
  const target={...owner,id:'class-target',side:'enemy' as const,x:2};
