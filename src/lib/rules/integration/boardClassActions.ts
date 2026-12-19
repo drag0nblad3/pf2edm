@@ -509,10 +509,10 @@ export function createBoardClassActions({ setBoardChoice, activeCombatant, blast
       dispatchBoardTransaction(classStanceRequest('board:class-stance:'+(++pilotSequence.current),activeCombatant.id,stance),boardStrikeGeometry());
       return;
     }
-    if(key==='reach_spell'||key==='widen_spell'||key==='conceal_spell'||key==='nonlethal_spell'||key==='energy_ablation'){
+    if(key==='reach_spell'||key==='widen_spell'||key==='conceal_spell'||key==='nonlethal_spell'||key==='energy_ablation'||key==='melodious_spell'){
       // The shape is chosen here and paid with the spell it shapes, so the
       // next action is that Cast a Spell by construction. Choosing it again cancels.
-      const mode=key==='reach_spell'?'reach':key==='widen_spell'?'widen':key==='conceal_spell'?'conceal':key==='nonlethal_spell'?'nonlethal':'energy-ablation';
+      const mode=key==='reach_spell'?'reach':key==='widen_spell'?'widen':key==='conceal_spell'?'conceal':key==='nonlethal_spell'?'nonlethal':key==='melodious_spell'?'melodious':'energy-ablation';
       const name=spellshapeName(mode);
       if(spellshapeActive===mode){setSpellshapeActive(null);return;}
       if(activeActionsRemaining<2||spellshapeActive||!canPay(activeCombatant,2)||!ownsSpellshape(activeCombatant,name)||combatActionRestrictions(activeCombatant,spellshapeAction(mode)).length)return;

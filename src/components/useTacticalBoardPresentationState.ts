@@ -41,7 +41,7 @@ export function useTacticalBoardPresentationState(encounter: CombatEncounterData
   const [chargeDraft,setChargeDraft]=useState<ChargePreviewDraft|null>(null);
   const [reloadMoveChoice,setReloadMoveChoice]=useState<{actorId:string;weaponId:string}|null>(null);
   const [actionTab, setActionTab] = useState<ActionTab>('strikes');
-  const [spellshapeActive,setSpellshapeActive]=useState<'reach'|'widen'|'conceal'|'nonlethal'|'energy-ablation'|null>(null);
+  const [spellshapeActive,setSpellshapeActive]=useState<import('../lib/rules/spellcasting/wizardSpellshape').SpellshapeMode|null>(null);
   const reachSpellActive=spellshapeActive==='reach',widenSpellActive=spellshapeActive==='widen';
   const setReachSpellActive=(active:boolean)=>setSpellshapeActive(active?'reach':null);
   const setWidenSpellActive=(active:boolean)=>setSpellshapeActive(active?'widen':null);

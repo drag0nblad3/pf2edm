@@ -122,6 +122,7 @@ export interface ImportedFeat {
     | 'reach_spell'
     | 'widen_spell'
     | 'conceal_spell'
+    | 'melodious_spell'
     | 'nonlethal_spell'
     | 'energy_ablation'
     | 'monk_strike'
