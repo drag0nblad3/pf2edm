@@ -24,7 +24,7 @@ for(const [sub,skill,feat,spells,kind] of [
  const pc=buildCharacterSheetFromDraft({...d,subclassName:sub,selectedFeats:[],trainedSkills:[],attachCompanion:false,companionKind:'eidolon',companionMature:true,druidVoiceOfNature:'Widen Spell'});
  assert.ok(pc.skills[skill].profRank>=2,sub+' skill');
  assert.equal(pc.feats.filter(f=>f.name===feat&&f.slot==='Subclass grant').length,1);
- assert.ok(pc.feats.some(f=>f.name==='Widen Spell'&&f.slot==='Voice of Nature grant'));
+ assert.ok(!pc.feats.some(f=>f.slot==='Voice of Nature grant'));
  assert.ok(!pc.feats.some(f=>/^(animal|plant) empathy$/i.test(f.name)),'Voice of Nature never grants a DNI feat');
  assert.ok(pc.languages.includes('Wildsong'));
  assert.deepEqual(pc.focusSpells.map(s=>s.name),[...spells]);

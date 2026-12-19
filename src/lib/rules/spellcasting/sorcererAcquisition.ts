@@ -1,5 +1,5 @@
 import giftSchedules from '../../../data/compendium/sorcerer-gift-schedules.json';
-import { withDniGrantSubstitutes } from '../../compendium/contentDni';
+import { withoutDniGrants } from '../../compendium/contentDni';
 import type { SkillKey, SpellEntry } from '../../../types/pf2e';
 
 type Tradition = 'arcane' | 'divine' | 'occult' | 'primal';
@@ -20,7 +20,7 @@ const fixed = (label: string, tradition: Tradition, skills: readonly SkillKey[],
 
 const dragons: readonly [Tradition, SkillKey, string][] = [
   ['arcane', 'arcana', 'Blazing Bolt'],
-  ['divine', 'religion', 'See the Unseen'], // Augury is DNI (content-dni.json)
+  ['divine', 'religion', ''], // Augury is DNI; no replacement gift.
   ['occult', 'occultism', 'Blood Vendetta'],
   ['primal', 'nature', 'Shatter'],
 ];
@@ -72,7 +72,7 @@ export function sorcererBloodline(className: string, subclass: string): Sorcerer
 /** Full source schedule for the existing selectable bloodline variants. */
 export function sorcererGiftName(bloodline:SorcererBloodline,rank:number):string|undefined{
  const gifts=(giftSchedules as Record<string,{sourceId:string;gifts:Record<number,string>}>)[bloodline.label]?.gifts;
- return gifts&&withDniGrantSubstitutes(bloodline.label,gifts)[rank];
+ return gifts&&withoutDniGrants(gifts)[rank];
 }
 
 /** Number of freely selected spells, excluding the compulsory gift. */

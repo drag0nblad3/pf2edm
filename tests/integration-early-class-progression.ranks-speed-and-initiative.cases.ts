@@ -145,7 +145,9 @@ assert.equal(mysticStrikeIsMagical(monk3.actor,monkWeapon),false);
 const monastic={...monk3.actor,feats:[...(monk3.actor.feats??[]),{id:'monastic-test',name:'Monastic Weaponry',category:'Class' as const,level:1,actions:'passive' as const,summary:'fixture',ruleStatus:'custom' as const}]};
 assert.equal(mysticStrikeIsMagical(monastic,monkWeapon),true);
 assert.equal(strikeDamageSource(monk3.actor,plain,{mixed:true}),undefined);
-assert.equal(strikeDamageSource(monk3.actor,{...plain,isRanged:true}),undefined);
+// Mystic Strikes makes all of the Monk's unarmed attacks magical, ranged ones
+// included (#1092).
+assert.deepEqual(strikeDamageSource(monk3.actor,{...plain,isRanged:true}),{magical:true});
 export const shadow={id:'shadow',side:'enemy' as const,sourceEnemyId:'shadow-placement',monsterSaveRoot:{parentId:'pathfinder-monster-core:VotlWUsFKdOrHWF6',actorId:'shadow',placementId:'shadow-placement',revision:monsterDamageRevision},weaknesses:[],resistances:[],immunities:[],hasPrecisionImmunity:false,voidHealing:false} as unknown as Combatant;
 export const packets=[{type:'bludgeoning',amount:20}];
 assert.equal(resolveReviewedMonsterDamage(shadow,packets,strikeDamageSource(monk2.actor,plain,{magicalLight:false}))?.total,10);
