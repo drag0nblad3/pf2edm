@@ -1,3 +1,4 @@
+import {ownedWeaponDelivery} from './weaponDeliveredSave';
 import {ownedApproachStrikeReaction} from './movementApproachStrikeReaction';
 import {bindPublishedStrikeSeries,choosePublishedStrikeSeries,publishedStrikeSeriesRequest} from './publishedStrikeSeries';
 import {chooseDiversionThenSneak,diversionThenSneakRequest,ownsDiversionThenSneak} from './diversionThenSneak';
@@ -56,7 +57,7 @@ import {strikeGreenlightIssues} from './strikeGreenlight';
 import {publishedPhysicalWeaponIssue} from './publishedReloadStock';
 import {monsterAbilityRuleKey,monsterStrikeRiders,publishedMonsterStrikeRider,monsterStrikeRiderApplies} from '../../monsterRules';
 import {enemySaveSpellId,isPreparedEnemySave} from './publishedEnemySaveSpells';
-import {bindPublishedMonsterSave,publishedMonsterSaveCandidates,PUBLISHED_MONSTER_SAVE_PREFIX,authoredMonsterSaveId} from './publishedMonsterSaveAbilities';
+import {bindPublishedMonsterSave,publishedMonsterSaveCandidates,PUBLISHED_MONSTER_SAVE_PREFIX,authoredMonsterSaveId,routePublishedMonsterSave} from './publishedMonsterSaveAbilities';
 import {routeNativeDamageRequest} from './nativeDamageRequest';
 import {authoredEnemyHealingIssues} from './authoredEnemyHealing';
 import {braveryGreenlightIssues,passiveVitalityGreenlightIssues} from './passiveVitalityGreenlight';
@@ -507,6 +508,22 @@ function magicalLightDefenseIssues(actor:Combatant,ability:EnemyAbility,encounte
 }
 export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncounterData):string[]|undefined{
  if(isDniMonsterAbility(actor.monsterSaveRoot?.parentId??actor.recallCreatureId,ability))return ['DNI: excluded from gameplay; no replacement required'];
+ if(ability.name==='Spellbound Strike'){
+  const geo=arena(encounter).strike;
+  const a={...actor,x:4,y:4,zFt:0,actionsRemaining:3,attacksThisTurn:0,conditions:[]};
+  geo.turnOwnerId=a.id;geo.defensiveWindows=false;geo.outcomeWindows=false;
+  if(ownedWeaponDelivery(a,geo)?.name===ability.name){
+   const t={...probeTarget(a,7,false),saves:{fortitude:0,reflex:0,will:0}};
+   try{
+    const snap=initialCombatantSnapshot([a,t]);
+    const request=[...publishedMonsterSaveCandidates(snap,a.id,'weapon-delivery-probe',geo)].find(r=>r.choices?.deliveryWeaponId);
+    if(!request)return ['Native weapon delivery has no legal spell candidate'];
+    const result=routePublishedMonsterSave(snap,request,geo,{next:()=>.5});
+    if(result.kind!=='native'||result.result.status!=='completed'||result.result.snapshot.state[0].actionsRemaining!==0||result.result.snapshot.state[0].attacksThisTurn!==2||result.result.snapshot.state[1].currentHp>=t.currentHp||!result.result.snapshot.receipts.at(-1)?.changes.some(c=>c.type==='ability.save-outcome'))return ['Native weapon delivery probe failed'];
+    return ['Native single-target save spell delivery verified; area, spell-attack and pre-Strike Counterspell remain partial'];
+   }catch(e){return ['Weapon delivery probe failed: '+String(e).slice(0,120)];}
+  }
+ }
  if(ownedApproachStrikeReaction(actor)?.name===ability.name)return ['Native detection-gated passing reaction and paid Swim/Strike bound; nested movement reactions remain partial'];
  const seriesGeometry=(ability.name==='Dual Disarm'||ability.name==='Full Bore')?arena(encounter):undefined;
  if(seriesGeometry)seriesGeometry.strike.turnOwnerId=actor.id;

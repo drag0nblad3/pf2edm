@@ -1,3 +1,6 @@
+import {bindWeaponDeliveredSave,requestedWeaponDelivery} from './weaponDeliveredSave';
+import {createPaidWeaponEffect} from './paidWeaponEffect';
+import {strikePilotIssues,STRIKE} from './atomicStrike';
 import {temporaryImmunityActivity} from '../effects/temporaryImmunity';
 import {castingTraditionSkills,spellRecognitionDC,eligibleSpellRecognizer} from './spellRecognition';
 import {lookupCompendiumSpell} from '../../pf2eRulesCompendium';
@@ -84,6 +87,10 @@ export function reviewedSaveAbilityRequest(id:string,actorId:string,actionId:str
 export function planReviewedSaveAbilityTargets(state:readonly Combatant[],actor:Combatant,d:SaveAbility,r:ActionRequest,g:SaveAbilityGeometry):SaveBatchRecipient[]|undefined{
  // Imported save spells use the same target planner as player save spells.
  if(isEnemySaveSpell(d)){
+   if(requestedWeaponDelivery(r)){
+    const delivery=bindWeaponDeliveredSave(actor,d,r,g),target=state.find(t=>t.id===r.targetIds[0]);
+    return delivery&&target&&!target.defeated&&!target.mergedFamiliar&&target.side!==actor.side?[{id:target.id,coverBonus:0}]:undefined;
+   }
    const area=d.target.kind==='area',emanation=d.target.kind==='area'&&d.target.shape==='emanation';
    const x=r.choices?.aimX,y=r.choices?.aimY;
    if(area?(r.targetIds.length!==0||(emanation?Object.keys(r.choices??{}).length!==0:Object.keys(r.choices??{}).length!==2||typeof x!=='number'||typeof y!=='number'||!Number.isSafeInteger(x)||!Number.isSafeInteger(y))):Object.keys(r.choices??{}).length!==0)return;
@@ -195,7 +202,9 @@ function capabilityIssue(state:readonly Combatant[],d:SaveAbility,r:ActionReques
  const linkedBreath=isOwnedSaveAbility(d)&&d.id===DRAGON_BREATH&&dragonBreathMaster(state,actor)?.id===g.turnOwnerId;
  if(!linkedBreath&&(g.turnOwnerId!==actor.id||linked(state,actor))||combatActionRestrictions(actor,{id:d.id,traits:d.traits}).length||hasCondition(actor,'Confused')||hasCondition(actor,'Fleeing'))return 'Unsupported actor state or turn';
  if(isEnemySaveSpell(d)&&spellCastingIssue(actor,d.nativeAbility.spell!,g.tileMap))return 'Enemy spell casting restricted';
- if(!planCombatActionDebit(state,actor.id,d.actions,0,isEnemySaveSpell(d)?'cast-a-spell':'ordinary'))return 'Insufficient action resources';
+ const delivery=requestedWeaponDelivery(r)?bindWeaponDeliveredSave(actor,d,r,g):undefined;
+ if(requestedWeaponDelivery(r)&&(!delivery||strikePilotIssues(state,actor.id,r.targetIds[0],delivery.weaponId,g,'subordinate',0,false,STRIKE,true).length||isEnemySaveSpell(d)&&counterspellOptions(state,actor.id,d.nativeAbility.spell!,g).length))return 'Weapon delivery or its cast reaction unavailable';
+ if(!planCombatActionDebit(state,actor.id,delivery?.actions??d.actions,0,delivery?'ordinary':isEnemySaveSpell(d)?'cast-a-spell':'ordinary'))return 'Insufficient action resources';
  if(isOwnedSaveAbility(d)&&d.traits.includes('overflow')&&roundUseIssue(actor,OVERFLOW_USE,clockFor(g)))return 'Overflow already used this round';
  const resourceIssue=d.frequency==='unlimited'&&!actor.abilityResources?undefined:abilityResourceIssue(actor.abilityResources,actor.id,d.id,d.frequency,clockFor(g));
  if(resourceIssue)return resourceIssue;
@@ -235,13 +244,15 @@ function capabilityIssue(state:readonly Combatant[],d:SaveAbility,r:ActionReques
 }
 
 /** Native transaction adapter for trusted reviewed catalog entries. */
-function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveAbilityGeometry,binder?:PlayerAbilityBinder){
+function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveAbilityGeometry,snapshot:RuleSnapshot<Combatant[]>,binder?:PlayerAbilityBinder){
  const phaseKind=regenerationPhaseKind('save-ability-v1',g.regeneration);
  d=structuredClone(d);
  const issue=reviewedSaveAbilityIssue(d);
  if(issue)throw Error(issue);
  const registry=new RuleRegistry();
- const action:ActionDefinition={id:d.id,source:d.source,automation:'automated',traits:{action:d.traits.map(id=>({id})),effect:d.traits.map(id=>({id}))},costs:[{id:d.id+':actions',resource:'actions',amount:d.actions}],target:{min:d.target.kind==='area'?0:d.target.kind==='multi-hostile'?d.target.min:1,max:d.target.kind==='area'?0:d.target.kind==='multi-hostile'?d.target.max:1,kind:d.target.kind},effects:[{id:d.id+':save',type:'ability.save',data:isOwnedSaveAbility(d)?{owner:d.owner}:{revision:d.revision,fingerprint:d.fingerprint}}]};
+ const initialActor=snapshot.state.find(a=>a.id===r.actorId);
+ const rootCost=(initialActor&&bindWeaponDeliveredSave(initialActor,d,r,g)?.actions)??d.actions;
+ const action:ActionDefinition={id:d.id,source:d.source,automation:'automated',traits:{action:d.traits.map(id=>({id})),effect:d.traits.map(id=>({id}))},costs:[{id:d.id+':actions',resource:'actions',amount:rootCost}],target:{min:d.target.kind==='area'?0:d.target.kind==='multi-hostile'?d.target.min:1,max:d.target.kind==='area'?0:d.target.kind==='multi-hostile'?d.target.max:1,kind:d.target.kind},effects:[{id:d.id+':save',type:'ability.save',data:isOwnedSaveAbility(d)?{owner:d.owner}:{revision:d.revision,fingerprint:d.fingerprint}}]};
  registry.registerAction(action);
  const event=(suffix:string,type:RuleEvent['type'],data:RuleEvent['data'],targetId?:string):RuleEvent=>({id:r.id+':'+suffix,type,transactionId:r.id,actorId:r.actorId,actionId:r.actionId,targetIds:targetId?[targetId]:r.targetIds,data});
  const issues=(state:readonly Combatant[])=>{const reason=capabilityIssue(state,d,r,g,binder);return reason?[{code:'save-ability-unavailable',ruleId:d.id,message:reason,source:d.source}]:[];};
@@ -255,7 +266,7 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
     const windows=g.defensiveWindows||fortuneEnabled?createDamageWindows(r,decisions,0,g.nowSeconds):undefined;
     // Counterspell: a foe who has this spell prepared may counter the casting before any save.
     let live=state;
-    if(isEnemySaveSpell(d)&&windows){
+    if(isEnemySaveSpell(d)&&windows&&!requestedWeaponDelivery(r)){
       const spell=d.nativeAbility.spell!;
       for(const option of counterspellOptions(state,r.actorId,spell,g)){
         if(!windows.offerReaction(option.reactorId,COUNTERSPELL_REACTION,r.actorId,'damage.before',{window:'counterspell',spell:spell.name}))continue;
@@ -274,7 +285,7 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
       check:(_snapshot,origin,target,recipient,roll):SaveBatchCheck<{degree:DegreeOfSuccess}&SaveResponseReceipt,string>=>{
         if(d.immunity&&temporaryImmunityActivity(target.sourceScopedEffects??[],{sourceId:d.id,scope:d.immunity.scope},target.id,origin.id,{encounterId:g.encounter.id,nowSeconds:g.nowSeconds})!==false)return {kind:'skipped',detail:'immune'};
         if(!(isOwnedSaveAbility(d))&&spellEffectImmunity(target,isEnemySaveSpell(d)?d.nativeAbility.spell!:{id:d.id,traits:d.traits}).length)return {kind:'skipped',detail:'immune'};
-        if(d.target.kind!=='area'){
+        if(d.target.kind!=='area'&&!requestedWeaponDelivery(r)){
           const visibility=getTargetVisibilityState(origin,target,g.encounter,g.tileMap,g.lightSources,g.darknessZones);
           if(visibility.flatCheckDC&&!resolveFlatCheck(visibility.flatCheckDC,roll).success)return {kind:'skipped',detail:'target-flat'};
         }
@@ -326,16 +337,24 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
   const targets=actor&&planReviewedSaveAbilityTargets(state,actor,d,r,g);
   return targets?planHostileSaveActionExpiry(state,r.id,r.actorId,targets.map(t=>t.id),d.source):[];
  });
+ const effectPhase=(state:readonly Combatant[],random:RandomSource)=>damagePhase(phaseKind,random,(rng,decisions)=>run(state,rng,decisions),[],[],false);
+ const resumeEffect=(state:readonly Combatant[],value:Json,decision:ReactionDecision,random:RandomSource,history:Readonly<import('../core/contracts').ResolutionOutput>)=>resumeDamagePhase(phaseKind,random,value,decision,history,(rng,decisions)=>run(state,rng,decisions),false);
+ const deliveryFor=(state:readonly Combatant[])=>{
+  if(!requestedWeaponDelivery(r))return;
+  const actor=state.find(a=>a.id===r.actorId),delivery=actor&&bindWeaponDeliveredSave(actor,d,r,g);
+  if(!delivery||delivery.actions!==rootCost)throw Error('Weapon delivery source changed');
+  return createPaidWeaponEffect(g,delivery,(s,c)=>ports.mutate(s,c),effectPhase,resumeEffect);
+ };
  const ports:ResolverPorts<Combatant[]>={
   context:(_state,def,request)=>({actorId:request.actorId,targetIds:request.targetIds,source:def.source,actionId:def.id,traits:def.traits,options:[],facts:{}}),
   validate:state=>issues(state),effectSupport:state=>issues(state),
   pay:(_state,prepared)=>{
-    if(prepared.costs.length!==1||prepared.costs[0].amount!==d.actions)throw Error('Unsupported action cost');
-    return [{id:r.id+':debit',entityId:r.actorId,type:'ability.debit',source:d.source,data:{amount:d.actions}}];
+    if(prepared.costs.length!==1||prepared.costs[0].amount!==rootCost)throw Error('Unsupported action cost');
+    return [{id:r.id+':debit',entityId:r.actorId,type:'ability.debit',source:d.source,data:{amount:rootCost}}];
   },
   mutate:(state,change)=>{
     if(change.type==='ability.debit'){
-      const debit=planCombatActionDebit(state,r.actorId,d.actions,0,isEnemySaveSpell(d)?'cast-a-spell':'ordinary');
+      const debit=planCombatActionDebit(state,r.actorId,rootCost,0,requestedWeaponDelivery(r)?'ordinary':isEnemySaveSpell(d)?'cast-a-spell':'ordinary');
       if(!debit)throw Error('Ability debit unavailable');
       return applyCombatActionDebit(state,debit);
     }
@@ -414,9 +433,16 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
   },
   onStart:(state,prepared,_event,random)=>start.onStart(state,prepared,random),
   ...(start.resumeStart?{resumeStart:start.resumeStart}:{}),
-  resolve:(state,_prepared,random)=>run(state,random),
-  resolvePhased:(state,_prepared,random)=>damagePhase(phaseKind,random,(rng,decisions)=>run(state,rng,decisions),[],[],false),
-  resumeResolution:(state,_prepared,value,decision,random,history)=>resumeDamagePhase(phaseKind,random,value,decision,history,(rng,decisions)=>run(state,rng,decisions),false)
+  resolve:(state,_prepared,random)=>{if(requestedWeaponDelivery(r))throw Error('Weapon-delivered effect requires phased execution');return run(state,random);},
+  resolvePhased:(state,prepared,random)=>{
+   const delivery=deliveryFor(state);
+   return delivery?delivery.begin(state,prepared,random):effectPhase(state,random);
+  },
+  resumeResolution:(state,prepared,value,decision,random,history)=>{
+   const delivery=deliveryFor(state);
+   const prior=history??{changes:[],events:[],trace:[]};
+   return delivery?delivery.resume(state,prepared,value,decision,random,prior):resumeEffect(state,value,decision,random,prior);
+  }
 
  };
  return new ActionResolver(registry,ports,COMBAT_RULESET_VERSION);
@@ -424,14 +450,14 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
 export function previewReviewedSaveAbility(snapshot:RuleSnapshot<Combatant[]>,d:SaveAbility,r:ActionRequest,g:SaveAbilityGeometry,binder?:PlayerAbilityBinder){
  const issue=reviewedSaveAbilityIssue(d);
  if(issue)return {allowed:false,issues:[{code:'invalid-ability',ruleId:d?.id??'unknown',message:issue}],trace:[]};
- return createReviewedSaveAbilityResolver(d,r,g,binder).availability(snapshot,r);
+ return createReviewedSaveAbilityResolver(d,r,g,snapshot,binder).availability(snapshot,r);
 }
 export function executeReviewedSaveAbility(snapshot:RuleSnapshot<Combatant[]>,d:SaveAbility,r:ActionRequest,revision:number,g:SaveAbilityGeometry,random:RandomSource,binder?:PlayerAbilityBinder){
  const issue=reviewedSaveAbilityIssue(d);
  if(issue)return {status:'rejected' as const,snapshot,issues:[{code:'invalid-ability',ruleId:d?.id??'unknown',message:issue}],trace:[]};
- return createReviewedSaveAbilityResolver(d,r,g,binder).execute(snapshot,r,revision,random);
+ return createReviewedSaveAbilityResolver(d,r,g,snapshot,binder).execute(snapshot,r,revision,random);
 }
 
 export function resumeReviewedSaveAbility(snapshot:RuleSnapshot<Combatant[]>,d:SaveAbility,r:ActionRequest,decision:ReactionDecision,g:SaveAbilityGeometry,random:RandomSource,binder?:PlayerAbilityBinder){
- return createReviewedSaveAbilityResolver(d,r,g,binder).resume(snapshot,decision,snapshot.revision,random);
+ return createReviewedSaveAbilityResolver(d,r,g,snapshot,binder).resume(snapshot,decision,snapshot.revision,random);
 }
