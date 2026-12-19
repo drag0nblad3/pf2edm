@@ -70,7 +70,12 @@ export function guardianTauntContributions(state:readonly Combatant[],attackerId
  const attacker=state.find(c=>c.id===attackerId);
  if(!hostile||!attacker||attacker.defeated||!targetIds.length||new Set(targetIds).size!==targetIds.length||targetIds.some(id=>!state.some(c=>c.id===id)))return {guardians:[] as string[],modifiers:[] as NumericModifier[]};
  const guardians=state.filter(g=>tauntedEnemy(g)===attackerId&&!targetIds.includes(g.id)&&state.some(t=>targetIds.includes(t.id)&&t.id!==g.id&&(t.side==='enemy')===(g.side==='enemy')));
- return {guardians:guardians.map(g=>g.id),modifiers:guardians.map(g=>({source:'Taunt ('+g.id+')',type:'circumstance' as const,value:-1}))};
+ const penalty=(g:Combatant)=>{
+  if(!ownsReviewedClassFeat(g,{source:'feats:hLchognQOno3KWr1',name:'Bodyguard',className:'guardian',level:1},true))return -1;
+  const charge=exclusiveScopedEffect(g.sourceScopedEffects??[],g.id,'feats:hLchognQOno3KWr1')?.targetId;
+  return charge&&targetIds.includes(charge)?-2:-1;
+ };
+ return {guardians:guardians.map(g=>g.id),modifiers:guardians.map(g=>({source:'Taunt ('+g.id+')',type:'circumstance' as const,value:penalty(g)}))};
 }
 /** Call once at the hostile action owner, not per target or damage packet. */
 export function settleTauntedHostileAction(state:readonly Combatant[],attackerId:string,targetIds:readonly string[],hostile:boolean,occurrenceId:string){
