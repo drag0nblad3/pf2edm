@@ -14,7 +14,7 @@ export const classFeatSkillGrantBindings:readonly Rule[]=[
  {name:"Officer's Medical Training",id:'feats:YgVl3kHqhavaqcEw',classes:['Commander'],level:1,floor:{skill:'medicine',rank:2},children:[{name:'Battle Medicine',id:'feats:wYerMk6F1RZb0Fwt'}]},
  {name:'Munitions Crafter',id:'feats:lFVqejlf52cdYrZy',classes:['Gunslinger'],level:1,floor:{skill:'crafting',rank:2},children:[{name:'Alchemical Crafting',id:'feats:is3Oz9wt11lNq62K'}]},
  {name:'Greenwatch Initiate',id:'feats:rPbh7sOhhL7i3j1z',classes:['Gunslinger','Investigator','Ranger'],level:4,floor:{skill:'survival',rank:4},children:[{name:'Experienced Tracker',id:'feats:urQZwmzg2kS53vd5'},{name:'Survey Wildlife',id:'feats:tGIXuk0XeWmG04CX'}]},
- {name:'Raging Intimidation',id:'feats:XseJI9XhKNtZN8pv',classes:['Barbarian'],level:1,children:[{name:'Intimidating Glare',id:'feats:xQMz6eDgX75WX2ce',skill:'intimidation',rank:2}]},
+ {name:'Raging Intimidation',id:'feats:XseJI9XhKNtZN8pv',classes:['Barbarian'],level:1,children:[{name:'Intimidating Glare',id:'feats:xQMz6eDgX75WX2ce',skill:'intimidation',rank:2},{name:'Scare to Death',id:'feats:mZttsiWl1ql5NvrH',skill:'intimidation',rank:8,minimumLevel:15}]},
 ];
 function owns(className:string,level:number,feats:readonly ImportedFeat[],rule:Rule){
  return rule.classes.includes(className)&&level>=rule.level&&!isDniFeat(rule.name,rule.id)&&feats.find(f=>f.category==='Class'&&!!f.slot&&f.level>=rule.level&&f.level<=level&&f.name.trim().toLowerCase()===rule.name.toLowerCase()&&(!f.publishedFeatSourceId||f.publishedFeatSourceId===rule.id)&&(!f.sourceLink||f.sourceLink.documentId===rule.id));
