@@ -534,6 +534,14 @@ import {projectConditionRecurringHealing} from '../src/lib/rules/integration/con
  assert.equal(undergroundFastHealing({...a,monsterSaveRoot:undefined}),undefined);
  assert.equal(projectConditionRecurringHealing([a,t],[a.id],'before-duration').length,0);
  assert.ok(!burrowDestinations([a,t],a,g).some(d=>d.x===4&&d.y===3));
+ // A normal available reaction is not a Reactive Strike. Adjacent
+ // opponents without that grant must not disable ordinary Burrow.
+ const nearby:Combatant={...t,x:3,y:2,side:'pc',className:undefined,feats:[],hasReactiveStrike:false,reactionAvailable:true,weapons:[a.weapons.find(w=>!w.isRanged)!],heldWeaponHands:undefined};
+ const nearStart=initialCombatantSnapshot([a,nearby]);
+ const nearCast=dispatchCombatAction(nearStart,burrowRequest('earth-burrow-nearby',a.id,3,3,false),0,g,{next:()=>.99});
+ assert.equal(nearCast.snapshot.state[0].burrowDepthFt,5);
+ const threat={...nearby,hasReactiveStrike:true};
+ assert.equal(burrowDestinations([a,threat],a,g).length,0);
  const decision=decideEnemyAction(a,[a,t],enc,tileMap,1,[],[],g,()=>.5);
  assert.equal(decision.type,'burrow');
  const start=initialCombatantSnapshot([a,t]);

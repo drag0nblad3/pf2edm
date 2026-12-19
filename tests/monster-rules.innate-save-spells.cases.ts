@@ -441,5 +441,7 @@ import {defenseActor} from './monster-rules.traits-defenses-and-source-facts.cas
  assert.deepEqual(abilityGreenlightIssues(mitflit,a,enc),['DNI: excluded from gameplay; no replacement required']);
  assert.equal(isDniMonsterAbility(mitflit.monsterSaveRoot!.parentId,{...a,publishedSpellSourceId:'spells:unrelated'}),false);
  assert.equal(isDniMonsterAbility('npc:unrelated',a),false);
+ const cantrip=mitflit.abilities!.find(a=>a.name==='Prestidigitation')!;
+ assert.ok(cantrip&&isDniMonsterAbility(mitflit.monsterSaveRoot!.parentId,cantrip));
  assert.equal(isDniMonsterAbility(mitflit.monsterSaveRoot!.parentId,mitflit.abilities!.find(a=>a.name==='Bane')!),false);
 }

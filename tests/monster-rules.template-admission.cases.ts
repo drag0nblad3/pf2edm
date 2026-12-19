@@ -368,7 +368,7 @@ for(const template of ['none','weak','elite'] as const){
  for(const name of ['Self-Loathing','Vengeful Anger']){
   const ability=mitflit.actor.abilities!.find(a=>a.name===name)!;
   assert.ok(ability);
-  assert.deepEqual(abilityGreenlightIssues(mitflit.actor,ability,mitflit.enc),[name==='Self-Loathing'?'Noncombat social action settlement not verified':'Combat damage trigger verified; narrative torment trigger remains unsupported']);
+  assert.deepEqual(abilityGreenlightIssues(mitflit.actor,ability,mitflit.enc),[]);
  }
 }
 

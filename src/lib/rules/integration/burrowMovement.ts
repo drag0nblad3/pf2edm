@@ -1,3 +1,5 @@
+import {reactiveStrikeCandidates} from './legacyReactiveStrike';
+import {checkCreatureLine} from '../combat/visibility';
 import type {Combatant} from '../../../types/pf2e';
 import type {GroundGeometry} from './groundMovement';
 import type {ActionDefinition,ActionRequest,StateChange} from '../core/contracts';
@@ -5,7 +7,7 @@ import type {EffectHandler,EffectInvocation} from '../core/effectRegistry';
 import {ownedMonsterBurrowSpeed} from './publishedMonsterSpeeds';
 import {ownedSenseSource} from './publishedSenseSource';
 import {cannotAct,hasCondition} from '../combat/conditionState';
-import {canPlaceFootprint,footprintsOverlap,footprintCells,getTileElevationFt,creatureDistanceFt,tileKey} from '../combat/gridGeometry';
+import {canPlaceFootprint,footprintsOverlap,footprintCells,getTileElevationFt,tileKey} from '../combat/gridGeometry';
 import {containedById} from '../effects/internalContainment';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {movementAllowanceFt} from '../combat/reachability';
@@ -30,9 +32,10 @@ type Destination={x:number;y:number;surface:boolean;cost:number};
 export function burrowDestinations(state:readonly Combatant[],a:Combatant,g:GroundGeometry|undefined):Destination[]{
  const speed=ownedMonsterBurrowSpeed(a),under=a.burrowDepthFt===5;
  if(!g?.strike||g.strike.turnOwnerId!==a.id||!speed||cannotAct(a)||a.currentHp<=0||a.mountedOnId||a.mountedRiderId||a.masterCombatantId||a.companionKind||containedById(a)||state.some(c=>containedById(c)===a.id)||hasCondition(a,'Flying')||hasCondition(a,'Prone')||hasCondition(a,'Confused')||hasCondition(a,'Fleeing')||combatActionRestrictions(a,{id:BURROW,traits:['move']}).length||g.strike.regeneration?.grants.length)return [];
- // Surface move reactions are not implemented for this transition. Fail closed
- // near any hostile actor with an available reaction before entering soil.
- if(!under&&state.some(c=>c.side!==a.side&&!c.defeated&&c.reactionAvailable&&creatureDistanceFt(a,c)<=Math.max(5,...c.weapons.map(w=>w.isRanged?0:w.reachFt??5))))return [];
+ // Until the native vertical departure window is available, reject only a
+ // real eligible Reactive Strike threat, not every adjacent creature that
+ // happens to have an unused reaction (e.g. Shield Block).
+ if(!under&&reactiveStrikeCandidates(a,a,state,'departure',(r,p)=>!checkCreatureLine(r,{...a,...p},g.tileMap).blocked,g.strike).length)return [];
  const budget=movementAllowanceFt(a,state,'stride',speed,5,g.strike.nowSeconds),floor=a.zFt??0;
  const soil=(x:number,y:number)=>footprintCells({...a,x,y,burrowDepthFt:undefined}).every(p=>{
   const t=g.tileMap.get(tileKey(p.x,p.y));

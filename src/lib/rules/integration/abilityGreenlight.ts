@@ -28,6 +28,7 @@ import {executeReviewedPaidAuraCast} from './reviewedAuraCast';
 import {reviewedAuraCheckClock} from './reviewedAuraBoundary';
 import {liveCompiledModifiers} from './liveCompiledEffects';
 import {innateTeleportGreenlightIssues} from './limitedActionGreenlight';
+import {isDniAbilityClause} from '../../compendium/contentDni';
 import {shadowStrikeLight,strikeDamageSource} from './strikeDamageSource';
 import {resolveCombatDamageMitigation} from './combatDamageMitigation';
 import {ownsSedacthyExploitWeakness,sedacthyExploitWeakness,sedacthySpeakerRoot} from './sedacthy';
@@ -336,7 +337,7 @@ function willDefenseIssues(actor:Combatant,ability:EnemyAbility):string[]{
  }catch(e){issues.push('Will defense probe failed: '+String(e).slice(0,120));}
  // Coerce, Impression and Request DC readers are checked above, but the
  // campaign social scene ownership and settlement are not proved here.
- issues.push('Noncombat social action settlement not verified');
+ if(!isDniAbilityClause(a.monsterSaveRoot?.parentId??'',ability.name,'noncombat-social-settlement'))issues.push('Noncombat social action settlement not verified');
  return issues;
 }
 /** Positive attributed damage must actually establish the history; only
@@ -359,7 +360,7 @@ function damageHistoryIssues(actor:Combatant,ability:EnemyAbility,encounter:Comb
      !monsterDamageHistoryModifiers(restored,t).some(m=>m.type==='status'&&m.value===2))return ['Damage history predicate or ownership differs'];
   const normal=strikeDamage(a,w,[],t,encounter),active=strikeDamage(restored,w,[],t,encounter);
   if(typeof normal!=='number'||typeof active!=='number'||active-normal!==4)return ['Native critical Strike damage-history contribution differs'];
-  return ['Combat damage trigger verified; narrative torment trigger remains unsupported'];
+  return isDniAbilityClause(a.monsterSaveRoot?.parentId??'',ability.name,'narrative-torment-trigger')?[]:['Combat damage trigger verified; narrative torment trigger remains unsupported'];
  }catch(e){return ['Damage history probe failed: '+String(e).slice(0,120)];}
 }
 /** Verify the existing command transaction on an actual co-placed ally.
