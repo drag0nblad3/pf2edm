@@ -707,6 +707,49 @@ export function runArchetypeAdvancementActions(fighter:CharacterSheet,wizard:Cha
   assert.ok(vPick.character.feats.some(f=>f.name==='Part the Veil'&&f.slot==='Granted by Veil Dancer Dedication'));
  }
 
+ // Level-4 Basic multiclass archetype feat grants (1st- or 2nd-level class feat).
+ {
+  const l4Wizard:CharacterSheet={
+   ...wizard,
+   source:'builder',
+   level:4,
+   attributes:{str:2,dex:2,con:2,int:4,wis:2,cha:2},
+  };
+  const l4Free=advancementFeatSlots('Wizard',4,true)!.findIndex(s=>s.kind==='free-archetype');
+  assert.ok(l4Free>=0);
+
+  const basicManeuver=lookupCompendiumFeat('Basic Maneuver')!;
+  assert.equal(candidate(l4Wizard,l4Free,'Basic Maneuver'),undefined);
+  const fighterRoot={...classifyImportedFeat('Fighter Dedication','Archetype',2),slot:'Free Archetype 2'};
+  const withFighter:CharacterSheet={...l4Wizard,feats:[...l4Wizard.feats,fighterRoot]};
+  const maneuverCandidate=candidate(withFighter,l4Free,'Basic Maneuver');
+  assert.equal(maneuverCandidate?.status,'choice-required');
+  assert.ok(maneuverCandidate?.parameterChoices?.options.includes('Sudden Charge'));
+  const gained=acquireAdvancementFeat(withFighter,{slotIndex:l4Free,sourceId:basicManeuver.sourceId!,extra:'Sudden Charge'},true);
+  assert.ok(gained.ok,JSON.stringify(gained));
+  assert.ok(gained.character.feats.some(f=>f.name==='Sudden Charge'&&f.category==='Class'&&f.slot==='Granted by Basic Maneuver'));
+  assert.equal(acquireAdvancementFeat(withFighter,{slotIndex:l4Free,sourceId:basicManeuver.sourceId!,extra:'Reach Spell'},true).ok,false);
+  assert.equal(acquireAdvancementFeat(gained.character,{slotIndex:l4Free,sourceId:basicManeuver.sourceId!,extra:'Vicious Swing'},true).ok,false);
+  const forgedRoot:CharacterSheet={...l4Wizard,feats:[...l4Wizard.feats,{...fighterRoot,publishedFeatSourceId:'feats:forged',sourceLink:undefined}]};
+  assert.equal(acquireAdvancementFeat(forgedRoot,{slotIndex:l4Free,sourceId:basicManeuver.sourceId!,extra:'Sudden Charge'},true).ok,false);
+
+  const l4Fighter:CharacterSheet={...fighter,source:'builder',level:4,attributes:{str:4,dex:2,con:2,int:2,wis:2,cha:2}};
+  const f4Free=advancementFeatSlots('Fighter',4,true)!.findIndex(s=>s.kind==='free-archetype');
+  const wizRoot={...classifyImportedFeat('Wizard Dedication','Archetype',2),slot:'Free Archetype 2'};
+  const withWiz:CharacterSheet={...l4Fighter,feats:[...l4Fighter.feats,wizRoot]};
+  const basicArcana=lookupCompendiumFeat('Basic Arcana')!;
+  const arcanaPick=acquireAdvancementFeat(withWiz,{slotIndex:f4Free,sourceId:basicArcana.sourceId!,extra:'Reach Spell'},true);
+  assert.ok(arcanaPick.ok,JSON.stringify(arcanaPick));
+  assert.ok(arcanaPick.character.feats.some(f=>f.name==='Reach Spell'&&f.slot==='Granted by Basic Arcana'));
+
+  const kinRoot={...classifyImportedFeat('Kineticist Dedication','Archetype',2),slot:'Free Archetype 2'};
+  const withFireKin:CharacterSheet={...l4Fighter,feats:[...l4Fighter.feats,kinRoot],specials:[...l4Fighter.specials,'Element: Fire']};
+  const gateCandidate=candidate(withFireKin,f4Free,'Through the Gate');
+  assert.equal(gateCandidate?.status,'choice-required');
+  assert.ok(gateCandidate?.parameterChoices?.options.includes('Flying Flame'));
+  assert.equal(gateCandidate?.parameterChoices?.options.includes('Ocean\'s Balm'),false);
+ }
+
  // Level-2 expanded dedications (Batch 4).
  {
   const wizReady:CharacterSheet={
