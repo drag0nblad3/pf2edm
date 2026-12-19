@@ -1,3 +1,4 @@
+import {isDniEmbeddedAbility,isDniSpell} from './compendium/contentDni';
 import type { EnemyAbility } from '../types/pf2e';
 import {lookupCompendiumSpell,spellFromCompendium} from './pf2eRulesCompendium';
 const supported=new Set(['daze','electric arc','telekinetic projectile','void warp','frostbite','needle darts']);
@@ -23,6 +24,15 @@ const innateRecords:Readonly<Record<string,readonly InnateSpellFact[]>>=innate.r
 export function publishedInnateSpellFact(root:string,name:string):InnateSpellFact|undefined{
  const matches=innateRecords[root]?.filter(s=>s.name===name);
  return matches?.length===1?matches[0]:undefined;
+}
+/** Exclusions apply only to an exact owned embedded ability or innate spell
+ * occurrence. Preserve the published statblock for reference and census. */
+export function isDniMonsterAbility(root:string|undefined,ability:EnemyAbility):boolean{
+ if(!root)return false;
+ if(isDniEmbeddedAbility(root,ability.name))return true;
+ const fact=publishedInnateSpellFact(root,ability.name);
+ const declared=ability.spell?.publishedSpellSourceId;
+ return !!fact&&(!declared||declared===fact.spellSourceId)&&isDniSpell(undefined,fact.spellSourceId);
 }
 export function publishedEnemyInnateSaveSpell(root:string,name:string,level:number):EnemyAbility|undefined{
  const fact=publishedInnateSpellFact(root,name);

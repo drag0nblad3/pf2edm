@@ -13,6 +13,10 @@ const norm=(s:string)=>s.trim().toLowerCase().replace(/[’‘`]/g,"'").replace(
 const ids=new Set<string>();
 const names:Record<Kind,Set<string>>={feat:new Set(),spell:new Set(),familiar:new Set()};
 const reasons=new Map<string,string>();
+/** A reviewed embedded exclusion belongs to its pinned creature root, never
+ * to every creature with a similar ability label. */
+const embedded=new Set((catalog.entries as {root?:string;ability?:string;status:string}[]).filter(e=>e.status==='DNI'&&e.root&&e.ability).map(e=>JSON.stringify([e.root,norm(e.ability!)])));
+export const isDniEmbeddedAbility=(root:string,name:string)=>embedded.has(JSON.stringify([root,norm(name)]));
 for(const e of (catalog as {entries:{id:string;name:string;reason:string;status:string}[]}).entries){
  const kind=kindOf(e.id);
  if(!kind||e.status!=='DNI')continue;

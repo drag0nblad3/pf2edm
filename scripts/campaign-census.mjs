@@ -1,4 +1,6 @@
 // Campaign occurrence inventory. This report never authorizes runtime content.
+import {readFileSync} from 'node:fs';
+const innateSpellFacts=JSON.parse(readFileSync(new URL('../src/data/compendium/creature-innate-spells.json',import.meta.url),'utf8')).records;
 import {textCoverage} from './owned-text-coverage.mjs';
 import {campaignImplementationCrosswalk} from './campaign-implementation-crosswalk.mjs';
 import {registryCensusWorklists} from './campaign-census-registry-worklists.mjs';
@@ -9,7 +11,7 @@ const sort = (a,b) => a.localeCompare(b,'en');
 
 import {createCampaignSourceReview,nameKey} from './campaign-census-source-review.mjs';
 export {createCampaignSourceReview};
-import {noteCovered,foundryAction,isAbilityRequirement,abilityRequirementGreen} from './campaign-census-enemy.mjs';
+import {noteCovered,foundryAction,isAbilityRequirement,abilityRequirementSatisfied} from './campaign-census-enemy.mjs';
 import {addPartyEquipment} from './campaign-census-equipment.mjs';
 import {campaignProbeCoverage,inventoryCampaignScenes} from './campaign-census-probe-coverage.mjs';
 import {createLabelIdentity} from './campaign-census-identity.mjs';
@@ -63,6 +65,12 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
     else dniById.set(r.id,r);
   }
   const add = (where,kind,occurrence,name,sourceId,status,blockers,details={}) => {
+    // Exact decorated name within the pinned creature's embedded spell inventory.
+    // The authored identity, when present, remains authoritative.
+    if(kind==='ability'&&!sourceId&&details.integrabilityRoot){
+      const matches=arr(innateSpellFacts[details.integrabilityRoot]).filter(s=>s.name===name);
+      if(matches.length===1)sourceId=matches[0].spellSourceId;
+    }
     const dni=(details.integrabilityRoot?dniById.get(details.integrabilityRoot):undefined)??(sourceId?dniById.get(sourceId):undefined)??(details.integrabilityRoot?dniByAbility.get(key(details.integrabilityRoot,String(name).toLowerCase())):undefined);
     const mark=details.integrabilityRoot?integrabilityByAbility.get(key(details.integrabilityRoot,String(name).toLowerCase())):sourceId?integrabilityById.get(sourceId):undefined;
     delete details.integrabilityRoot;
@@ -73,7 +81,7 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
     if(dni) {
       details={...details,suitability:{status:'DNI',id:dni.id,reason:dni.reason}};
       blockers=['integrability:DNI'];
-      status='manual'; // retained occurrence requires replacement, not implementation
+      status='manual'; // historical inventory status; suitability excludes it from implementation
     }
     const id = key(where.session,where.nodeId??null,where.ownerId??null,where.level??null,kind,occurrence);
     if (seen.has(id)) throw Error('Duplicate campaign occurrence '+id);
@@ -290,7 +298,7 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
           if(q.domain==='senses')return evidence.some(p=>p.domain==='senses'&&p.occurrence===q.occurrence&&p.type===q.name);
           if(q.domain==='movement'||q.domain==='archive-movement'){const sp=q.domain==='movement'?q.detail:q.detail?.speed;return evidence.some(p=>p.domain==='movement'&&p.type===sp?.type&&p.value===sp?.value);}
           if(q.domain==='strike-rider'){const [,i]=q.occurrence.split(':');const s=strikeAt(i);return !!s&&strikeGreen(s)&&arr(arr(enemy.weapons)[Number(i)]?.attackEffects).includes(q.name);}
-          if(q.domain==='archive-rule'){const id=String(q.detail?.itemId??'').replace('/item:','/');return abilityRows.some(r=>r.status==='automated'&&r.foundryAction?.id===id);}
+          if(q.domain==='archive-rule'){const id=String(q.detail?.itemId??'').replace('/item:','/');return abilityRows.some(r=>((r.status==='automated'||r.suitability?.status==='DNI')&&r.foundryAction?.id===id)||(r.suitability?.status==='DNI'&&r.suitability.id.replace('#','/')===id));}
           if(q.domain==='archive-inventory'&&mundane(q.detail)&&evidence.some(p=>p.domain==='carried-throw'&&q.detail?.itemId===enemy.compendiumId+'/item:'+p.itemId&&q.detail.quantity===p.quantity&&weaponGreen(p.thrownId)))return true;
           if(q.domain==='archive-inventory'&&mundane(q.detail)&&arr(q.detail?.quantity===undefined?[1]:[q.detail.quantity]).every(n=>n>=1)){
             if(q.detail.type==='armor')return executed.includes('statblock')&&!arr(turn.statblock).length;
@@ -298,12 +306,12 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
           }
           return false;
         };
-        const unresolved=root.requirements.filter(q=>!executed.includes(q.domain)&&!strikeGreen(q)&&!defenseGreen(q)&&!publishedGreen(q)&&!(q.domain==='source-note'&&noteCovered(q.name,domains))&&(isAbilityRequirement(q)?!abilityRequirementGreen(q,abilityRows,enemy.abilities):q.status!=='scoped-native-evidence'));
+        const unresolved=root.requirements.filter(q=>!executed.includes(q.domain)&&!strikeGreen(q)&&!defenseGreen(q)&&!publishedGreen(q)&&!(q.domain==='source-note'&&noteCovered(q.name,domains))&&(isAbilityRequirement(q)?!abilityRequirementSatisfied(q,abilityRows,enemy.abilities):q.status!=='scoped-native-evidence'));
         const turnBlockers=executed.flatMap(d=>turn[d].map(x=>'enemy-greenlight:'+d+':'+slug(x)));
         const enemyBlockers=[...turnBlockers,...unresolved.map(q=>'enemy:'+q.domain+':'+q.status)];
         add(where,'enemy','statblock',enemy.name,enemy.compendiumId,!enemyBlockers.length&&turn?'automated':scoped?'partial':'manual',
           enemyBlockers.length||!turn?['whole-enemy-verification-required',...enemyBlockers]:[],
-          {conditionalFlag:enemy.conditionalFlag??null,template:enc.creatureTemplates?.[enemy.id]??enemy.appliedTemplate??null,requirements:unresolved});
+          {conditionalFlag:enemy.conditionalFlag??null,template:enc.creatureTemplates?.[enemy.id]??enemy.appliedTemplate??null,requirements:unresolved,excludedDniAbilities:abilityRows.filter(r=>r.suitability?.status==='DNI').map(r=>({name:r.name,id:r.suitability.id}))});
         for (const [i,w] of arr(enemy.weapons).entries()) {
           // Default-on: a placed Strike whose weapon passes every static native
           // gate runs through the native resolver in an ordinary context.
