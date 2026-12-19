@@ -1,3 +1,4 @@
+import {isDniMonsterAbility} from '../../monsterSpells';
 import type { Combatant, EnemyAbility } from '../../../types/pf2e';
 import { abilityResourceIssue, rollAbilityRecharge, spendAbilityResource, type AbilityFrequency } from '../integration/abilityResources';
 import type { DieRoller } from '../resolution/checks';
@@ -22,6 +23,7 @@ function policies(ab: EnemyAbility, index: number, targetId?: string): {key:stri
   return result;
 }
 export function enemyAbilityIssue(actor:Combatant,ab:EnemyAbility,index:number,encounterId:string,round:number,targetId?:string):string|undefined {
+  if(isDniMonsterAbility(actor.monsterSaveRoot?.parentId??actor.recallCreatureId,ab))return 'DNI: excluded from gameplay';
   if(ab.oncePerTargetPerEncounter&&!targetId)return 'Target required';
   // Current board gives each enemy one turn per round. Recharge is ready at the start of the due round.
   const clock={encounterId,round,actorTurnIndex:round};

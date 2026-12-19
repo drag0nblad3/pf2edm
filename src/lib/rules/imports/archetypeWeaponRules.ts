@@ -43,10 +43,11 @@ function familiarWeapon(owner:Owner,source:EquipmentRecord){
 }
 export function archetypeWeaponCategory(owner:Owner,weapon:{name:string;category:string;group:string;equipmentSourceId?:string}){
  const actor={...owner,side:owner.side??'pc'};
- if(!ownedArchetypeGrant(actor,'archerWeapons')&&!ownedArchetypeGrant(actor,'maulerWeapons')&&!weaponRules.some(r=>ownedArchetypeGrant(actor,r.grant))&&!ownedArchetypeGrant(actor,'toolsOfTheTrade'))return;
+ if(!ownedArchetypeGrant(actor,'archerWeapons')&&!ownedArchetypeGrant(actor,'maulerWeapons')&&!ownedArchetypeGrant(actor,'gunslinger')&&!weaponRules.some(r=>ownedArchetypeGrant(actor,r.grant))&&!ownedArchetypeGrant(actor,'toolsOfTheTrade'))return;
  const source=resolveEquipmentReference(weapon.equipmentSourceId,[weapon.name],'weapon');
  if(!source||source.category!==weapon.category||source.group!==weapon.group)return;
- return (familiarWeapon(owner,source)||bountyWeapon(owner,source)?familiarityCategory(source):undefined)??matches(owner,source.baseItem)[0]?.category;
+ const gunslinger=source.category==='martial'&&['crossbow','firearm'].includes(source.group??'')&&!!ownedArchetypeGrant(actor,'gunslinger')?'simple' as const:undefined;
+ return (familiarWeapon(owner,source)||bountyWeapon(owner,source)?familiarityCategory(source):undefined)??gunslinger??matches(owner,source.baseItem)[0]?.category;
 }
 export function archetypeWeaponCritical(actor:Combatant,weapon:WeaponAttack):boolean{
  if(actor.side!=='pc'||!ownedArchetypeGrant(actor,'archerWeapons')&&!ownedArchetypeGrant(actor,'maulerWeapons')&&!weaponRules.some(r=>actor.level>=r.criticalLevel&&ownedArchetypeGrant(actor,r.grant)))return false;

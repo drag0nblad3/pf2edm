@@ -256,3 +256,6 @@ import {verifyPaidAuraCast} from './rules-paid-aura-cast.cases';
 verifyPaidAuraCast(actors,encounter,tileMap,executableAura,bindings,hero,ally,outside);
 
 testTargetRecipientEffects({hero,ally,foe,encounter,source,definition});
+
+import {verifyInnateAura} from './rules-innate-aura.cases';
+verifyInnateAura();

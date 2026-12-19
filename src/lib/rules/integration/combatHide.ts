@@ -1,3 +1,8 @@
+import type {ActionDefinition,ActionRequest,StateChange} from '../core/contracts';
+import type {EffectHandler} from '../core/effectRegistry';
+import {combatActionRestrictions} from './combatConditionProjection';
+import {dieRollerFromRandom} from '../resolution/checks';
+import {combatEffectClock} from './reviewedAuraBoundary';
 import {guidanceBonus,consumeGuidance} from '../../playerRules';
 import {ancestryStealthActionModifiers} from '../../ancestryCombatPassives';
 import {wornPerceptionDefense} from '../imports/wornItemModifiers';
@@ -6,17 +11,25 @@ import type {CompiledEffectClockContext} from '../effects/compiledEffects';
 import type {Combatant} from '../../../types/pf2e';
 import type {StrikeGeometry} from './atomicStrike';
 import {getEffectiveAC} from '../combat/statistics';
-import {checkCreatureLine,getTargetVisibilityState} from '../combat/visibility';
+import {checkCreatureLine,getTargetVisibilityState,footprintInCastShadow} from '../combat/visibility';
 import {combatLightsForState} from './wispAbilities';
 import {resolveCombatSkillCheck,resolveStealthPerceptionDC} from '../combat/statistics';
 import {coverStealthBonus,detectionFor,hideOutcome,setDetectionFor,sheltered,type StealthShelter} from '../combat/stealthDetection';
 import {evaluateDegreeOfSuccess} from '../../pf2eRules';
 
+/** Exact owned passive; no general concealment or cover bonus is granted. */
+export function ownsSlinkInShadows(actor:Combatant):boolean{
+ const root=actor.monsterSaveRoot,rows=actor.abilities?.filter(a=>a.name==='Slink in Shadows'||a.ruleSlug==='slink-in-shadows')??[];
+ return rows.length===1&&actor.side==='enemy'&&(root?.parentId==='pathfinder-monster-core:VotlWUsFKdOrHWF6'||root?.parentId==='pathfinder-monster-core:clzHAfegb9Rn6DOe')&&root.actorId===actor.id&&root.placementId===actor.sourceEnemyId&&
+ root.revision==='7d3884d3ef447afbb4434ec4d0802cceaa615ac7'&&rows.filter(a=>a.name==='Slink in Shadows'&&a.type==='passive'&&a.actions==='free'&&a.ruleSlug==='slink-in-shadows'&&a.description==="Published rule (manual unless separately automated): The shadow can [[/act hide]] or end its [[/act sneak]] in a creature's or object's shadow.").length===1;
+}
 export type ShelterFrom=(observer:Combatant)=>StealthShelter;
-export function encounterHideShelter(state:readonly Combatant[],actor:Combatant,g:StrikeGeometry):ShelterFrom{
+export function encounterHideShelter(state:readonly Combatant[],actor:Combatant,g:StrikeGeometry,mode:'hide'|'sneak'='hide'):ShelterFrom{
  const seen={...actor,conditions:actor.conditions.filter(c=>c.name!=='Hidden'&&c.name!=='Undetected')};
  const lights=combatLightsForState(g.lightSources,state);
- return observer=>checkCreatureLine(observer,seen,g.tileMap).blocked?{cover:0,concealed:false}:{
+ const specialShelter=ownsSlinkInShadows(actor)&&footprintInCastShadow(actor,state,g.encounter,g.tileMap,lights);
+ return observer=>mode==='hide'&&checkCreatureLine(observer,seen,g.tileMap).blocked?{cover:0,concealed:false}:{
+  specialShelter,
   cover:getEffectiveAC(seen,observer,[...state],g.tileMap,{ranged:true}).coverBonus,
   concealed:getTargetVisibilityState(observer,seen,g.encounter,g.tileMap,lights,g.darknessZones,false,true,g.nowSeconds).state!=='observed'
  };
@@ -40,4 +53,34 @@ export function resolveCombatHide(state:readonly Combatant[],actor:Combatant,she
  });
  if(fixed===undefined&&checks.length)conditions=consumeGuidance(conditions);
  return {conditions,checks,hiddenFrom:observers.filter(o=>detectionFor(conditions,o.id)!=='observed').length};
+}
+
+/** Ordinary Hide is content-neutral. The same check resolver is used by
+ * subordinate Hide and the existing player secret-check presentation. */
+export const HIDE='basic:hide';
+const hideSource={id:HIDE,kind:'basic' as const,name:'Hide'};
+export const hideDefinition:ActionDefinition={id:HIDE,source:hideSource,automation:'automated',traits:{action:[{id:'secret'},{id:'skill'}]},costs:[{id:HIDE+':cost',resource:'actions',amount:1}],target:{min:0,max:0,kind:'self'},effects:[{id:HIDE+':check',type:HIDE,data:{}}]};
+export const hideRequest=(id:string,actorId:string):ActionRequest=>({id,actorId,actionId:HIDE,targetIds:[]});
+function hideActor(state:readonly Combatant[],actorId:string,g:StrikeGeometry){
+ const a=state.find(c=>c.id===actorId);
+ if(!a||a.defeated||a.currentHp<=0||a.mergedFamiliar||a.masterCombatantId||g.turnOwnerId!==a.id||!Number.isFinite(a.skills?.stealth)||
+ combatActionRestrictions(a,{id:HIDE,traits:['secret','skill']}).length||a.conditions.some(c=>['Fleeing','Confused','Controlled'].includes(c.name)))return;
+ const shelter=encounterHideShelter(state,a,g);
+ if(!hideObservers(state,a,shelter).length)return;
+ return {a,shelter};
+}
+export function nativeHideAvailable(state:readonly Combatant[],actor:Combatant,g:StrikeGeometry){return actor.actionsRemaining>0&&!!hideActor(state,actor.id,g);}
+export function createHideHandler(g:StrikeGeometry):EffectHandler<Combatant[]>{
+ return {type:HIDE,validate(state,i){return hideActor(state,i.action.context.actorId,g)?[]:[{code:'hide-unavailable',ruleId:HIDE,message:'Hide requires cover, concealment or an owned special shelter',source:hideSource}];},
+ begin(state,i,random){
+  const p=hideActor(state,i.action.context.actorId,g);if(!p)throw Error('Hide unavailable');
+  const natural=dieRollerFromRandom(random)(20),r=resolveCombatHide(state,p.a,p.shelter,natural,undefined,combatEffectClock(state,g));
+  return {status:'continue',changes:[{id:i.occurrenceId,entityId:p.a.id,type:'stealth.hide',source:hideSource,data:{natural}}],events:r.checks.map(c=>({id:i.occurrenceId+':'+c.observer.id,type:'check.degree',transactionId:i.action.context.instance!.rootId,actorId:p.a.id,actionId:HIDE,targetIds:[c.observer.id],data:{degree:c.degree,secret:true}})),trace:[]};
+ }};
+}
+export function applyNativeHideChange(state:readonly Combatant[],change:StateChange,g:StrikeGeometry|undefined):Combatant[]{
+ const natural=change.data.natural,p=g&&hideActor(state,change.entityId,g);
+ if(change.type!=='stealth.hide'||change.source.id!==HIDE||change.source.kind!=='basic'||!p||!g||typeof natural!=='number'||!Number.isSafeInteger(natural)||natural<1||natural>20)throw Error('Invalid Hide receipt');
+ const r=resolveCombatHide(state,p.a,p.shelter,natural,undefined,combatEffectClock(state,g));
+ return state.map(a=>a.id===p.a.id?{...a,conditions:r.conditions}:a);
 }

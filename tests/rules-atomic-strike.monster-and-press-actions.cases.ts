@@ -1,6 +1,6 @@
 import { pairedActivityRequest } from '../src/lib/rules/integration/basicCombatActions';
 import assert from 'node:assert/strict';
-import { initialCombatantSnapshot, previewBasicAction, strikeRequest, dispatchCombatAction, resumeCombatAction } from '../src/lib/rules/integration/basicCombatActions';
+import { initialCombatantSnapshot, previewBasicAction, equipmentRequest, strikeRequest, dispatchCombatAction, resumeCombatAction } from '../src/lib/rules/integration/basicCombatActions';
 import { SeededRandom } from '../src/lib/rules/core/transactionSupport';
 import {directSaveSpellRequest,previewDirectSaveSpell,executeDirectSaveSpell} from '../src/lib/rules/integration/atomicSpellSave';
 import {buildCastOptions} from '../src/lib/spellcasting';
@@ -22,11 +22,16 @@ import { directSpell, directCaster, spellHero, spellGeometry, spellSelection } f
 
 
 const bosunEncounter={...encounter,id:'pike-fixture',terrainTiles:[],pcSpawns:[],enemies:[instantiateCreature({compendiumId:bosunRootId,id:'bosun-fixture',spawnX:2,spawnY:2})]};
-const bosun={...initializeCombatants([],bosunEncounter,[]).find(c=>c.side==='enemy')!,actionsRemaining:3,attacksThisTurn:0};
+let bosun={...initializeCombatants([],bosunEncounter,[]).find(c=>c.side==='enemy')!,actionsRemaining:3,attacksThisTurn:0};
 const pike=reviewedBosunPike(bosun)!;
 assert.ok(pike,'exact published melee pike recognized');
 const pikeVictim={...hero,x:3,y:2,ac:1,maxHp:200,currentHp:200,reactionAvailable:false};
 const pikeGeometry={encounter:bosunEncounter,tileMap,strike:{...geometry.strike,encounter:bosunEncounter,turnOwnerId:bosun.id}};
+const pikeDraw=dispatchCombatAction(initialCombatantSnapshot([bosun,pikeVictim]),equipmentRequest('pike-draw',bosun.id,'basic:draw',{kind:'weapon',weaponId:pike.id}),0,pikeGeometry,new SeededRandom(42));
+assert.equal(pikeDraw.route.route,'resolver');
+assert.equal(pikeDraw.snapshot.state[0].actionsRemaining,2);
+assert.equal(pikeDraw.snapshot.state[0].heldWeaponHands?.[pike.id],1);
+bosun={...pikeDraw.snapshot.state[0],actionsRemaining:3};
 const pikeReq=pairedActivityRequest('pike-reposition','pike-and-strike',bosun.id,pikeVictim.id,[pike.id]);
 assert.ok(bosunPikeShift(bosun,pikeVictim,[bosun,pikeVictim],bosunEncounter,tileMap));
 assert.equal(reviewedBosunPike({...bosun,monsterSaveRoot:undefined}),undefined);
@@ -96,7 +101,22 @@ assert.equal(dispatchCombatAction(cmd.snapshot,{...cmdReq,id:'command-repeat'},c
 assert.equal(dispatchCombatAction(cmdSnapshot,{...cmdReq,id:'command-self',targetIds:[commander.id]},0,cmdGeometry,new SeededRandom(42)).snapshot.revision,0);
 assert.equal(dispatchCombatAction(initialCombatantSnapshot([commander,{...recipient,languages:undefined}]),cmdReq,0,cmdGeometry,new SeededRandom(42)).snapshot.revision,0);
 assert.equal(dispatchCombatAction(initialCombatantSnapshot([commander,{...recipient,conditions:[{name:'Deafened'}]}]),cmdReq,0,cmdGeometry,new SeededRandom(42)).snapshot.revision,0);
-assert.equal(chooseBosunCommand(commander,[commander],{encounterId:commandEncounter.id,round:1},tileMap),undefined);
+assert.equal(chooseBosunCommand(commander,[commander],{encounterId:commandEncounter.id,round:1},tileMap,commandEncounter),undefined);
+// Speech must be able to travel around a wall without permitting sound
+// through a fully sealed partition or via an off-board route.
+const soundCommander={...commander,x:1,y:1};
+const soundRecipient={...recipient,x:3,y:1};
+const soundWall=new Map<string,import('../src/types/pf2e').GridTile>();
+for(let y=0;y<commandEncounter.gridHeight;y++)soundWall.set('2,'+y,{x:2,y,terrain:'wall'});
+const soundGap=new Map(soundWall);soundGap.delete('2,0');
+for(const [tiles,legal] of [[soundGap,true],[soundWall,false]] as const){
+ const acousticGeometry={...cmdGeometry,tileMap:tiles,strike:{...cmdGeometry.strike,tileMap:tiles}};
+ const soundStart=initialCombatantSnapshot([soundCommander,soundRecipient]);
+ const soundCommand=dispatchCombatAction(soundStart,cmdReq,0,acousticGeometry,new SeededRandom(42));
+ assert.equal(soundCommand.snapshot.revision!==0,legal);
+ assert.equal(!!chooseBosunCommand(soundCommander,[soundCommander,soundRecipient],{encounterId:commandEncounter.id,round:1},tiles,commandEncounter),legal);
+ if(legal)assert.equal(soundCommand.snapshot.state.find(c=>c.id===recipient.id)?.conditions.some(c=>c.name==='Bosun Command Attack'),true);
+}
 const expiredCommand=tickConditionDurations(cmd.snapshot.state,[recipient.id],'end').combatants;
 assert.equal(expiredCommand.find(c=>c.id===recipient.id)!.conditions.some(c=>c.name==='Bosun Command Attack'),false);
 const nextCmd=dispatchCombatAction(initialCombatantSnapshot(JSON.parse(JSON.stringify(expiredCommand))),bosunCommandRequest('command-next',commander.id,recipient.id,'speed'),0,{...cmdGeometry,strike:{...cmdGeometry.strike,round:2}},new SeededRandom(42));

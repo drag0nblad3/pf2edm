@@ -26,9 +26,17 @@ export function avengingBiteWeapon(actor:Combatant):WeaponAttack|undefined{
  if(source.length===1&&owned.length===1&&owned[0].ruleSlug==='avenging-bite'&&owned[0].type==='manual'&&owned[0].actions==='reaction'&&owned[0].description===prefix+text&&owned[0].traits?.length===0&&jaws.length===1)return jaws[0];
 }
 export function retaliationAction(trigger:RuleEvent):string|undefined{
- if(trigger.instance?.mode!=='ordinary'||trigger.instance.actionId!=='basic:strike'||trigger.actionId!=='basic:strike')return;
- if(trigger.type==='damage.after'&&trigger.data.window==='dutiful-retaliation'&&Number(trigger.data.amount)>0)return DUTIFUL_RETALIATION;
- if(trigger.type==='check.after'&&trigger.data.window==='ally-attacked')return AVENGING_BITE;
+ const instance=trigger.instance;
+ if(!instance||instance.actorId!==trigger.actorId)return;
+ if(trigger.actionId==='basic:strike'&&instance.mode==='ordinary'&&instance.actionId==='basic:strike'&&trigger.type==='damage.after'&&trigger.data.window==='dutiful-retaliation'&&Number(trigger.data.amount)>0)return DUTIFUL_RETALIATION;
+ // The native Strike window certifies an actual attack, including a child
+ // of an activity or a modified root Strike. Do not treat arbitrary damage
+ // or a combined-damage receipt as another attack.
+ if(trigger.type!=='check.after'||trigger.data.window!=='ally-attacked')return;
+ if(trigger.actionId==='basic:strike'&&(instance.mode==='ordinary'||instance.mode==='subordinate'&&!!instance.parentId))return AVENGING_BITE;
+ // The registered native spell attack's completed-outcome tail owns this
+ // event. A save spell, damage event, or interrupted cast cannot emit it.
+ if(instance.mode==='ordinary'&&trigger.actionId===instance.actionId&&trigger.data.kind==='spell-attack')return AVENGING_BITE;
 }
 export function retaliationStrikeAction(source:string):string{
  return source===DUTIFUL_RETALIATION?DUTIFUL_RETALIATION:'basic:strike';

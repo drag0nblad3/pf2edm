@@ -67,7 +67,7 @@ export interface StrikeDamageOptions {
  /** Trusted action-local base weapon dice overrides; never mutate equipment. */
  diceOverrides?:readonly WeaponDiceOverride[];
  furiousFinish?:boolean;
- extraDice?:number; gorillaPound?:boolean; statusDamageBonus?:number; unitedAssault?:boolean; mapOverride?:number; bonusPrecisionDice?:number; weaponHistoryTurnId?:string;
+ baseDamageAdjustment?:number; extraDice?:number; gorillaPound?:boolean; statusDamageBonus?:number; unitedAssault?:boolean; mapOverride?:number; bonusPrecisionDice?:number; weaponHistoryTurnId?:string;
  firearmSpellstrike?:boolean;
  extraSpellDamage?:{formula:string;type:string;persistent?:DamageComponent};
  /** Actual action-local lethality; default is the weapon's published trait. */
@@ -111,7 +111,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
 
     let diceRolled = 0;
     for (let i = 0; i < baseProfile.count; i++) diceRolled += roll(dieSides);
-    let baseDmg = weapon.damageBonus + diceRolled;
+    let baseDmg = weapon.damageBonus + diceRolled + (options?.baseDamageAdjustment??0);
     for (let i = baseProfile.count; i < totalDice; i++) baseDmg += roll(dieSides);
 
     // Status modifiers: Courageous (+1 status) and Enfeebled (status penalty to Str-based damage).

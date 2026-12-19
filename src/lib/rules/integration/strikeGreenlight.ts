@@ -1,8 +1,8 @@
 import type {Combatant,CombatEncounterData} from '../../../types/pf2e';
 import {SeededRandom} from '../core/transactionSupport';
-import {isPublishedPhysicalThrowId,publishedPhysicalThrowBinding,physicalGripKey} from './physicalWeaponModes';
+import {isPublishedPhysicalThrowId,publishedPhysicalThrowBinding,physicalGripKey,physicalModeKey} from './physicalWeaponModes';
 import {publishedReloadEquipmentOwner,publishedPhysicalWeaponHands,publishedPhysicalWeaponIssue,isPublishedReloadWeaponId} from './publishedReloadStock';
-import {reviewedCarriedThrow,dockhandBottleDrawRequest} from './dockhandBottle';
+import {reviewedCarriedThrow,reviewedCarriedThrowBinding,dockhandBottleDrawRequest} from './dockhandBottle';
 import {weaponHeld} from '../../playerEquipmentRules';
 import {initialCombatantSnapshot,strikeRequest,dispatchCombatAction,equipmentRequest} from './basicCombatActions';
 import {strikeWeaponNativeIssues} from './strikeWeaponCapability';
@@ -23,6 +23,7 @@ const probeTarget=(actor:Combatant,x:number):Combatant=>({
 export function strikeGreenlightIssues(actor:Combatant,weaponId:string,encounter:CombatEncounterData,drawStowedWeapon=false):string[]{
  const weapon=actor.weapons.find(w=>w.id===weaponId);
  if(!weapon)return ['Weapon not projected'];
+ const stock=actor.side==='enemy'?reviewedCarriedThrowBinding(actor):undefined;
  const needsNpcDraw=actor.side==='enemy'&&weapon.loaded===false&&!isPublishedPhysicalThrowId(weaponId)&&reviewedCarriedThrow(actor)?.id===weaponId;
  const physicalPair=actor.side==='enemy'?publishedPhysicalThrowBinding(actor,weaponId):undefined;
  const physicalDrawId=physicalPair?physicalGripKey(physicalPair):weaponId;
@@ -80,6 +81,11 @@ export function strikeGreenlightIssues(actor:Combatant,weaponId:string,encounter
    else if(route.result.status!=='completed')issues.add('Native Strike '+route.result.status+((route.result as {issues?:{message?:string}[]}).issues?.[0]?.message?': '+(route.result as {issues?:{message?:string}[]}).issues![0].message:''));
    else if(snapshot.state.find(c=>c.id===attacker.id)?.actionsRemaining!==2-readinessCost)issues.add('Native Strike did not debit one action');
    else if(requiresDraw&&snapshot.state.find(c=>c.id===attacker.id)?.attacksThisTurn!==1)issues.add('Draw-to-Strike did not record one attack');
+   else if(stock?.thrownId===weaponId){
+    const key=physicalModeKey(stock),prior=initial.state.find(c=>c.id===attacker.id)?.abilityResources?.entries.find(e=>e.key===key)?.uses.length??0;
+    const entry=snapshot.state.find(c=>c.id===attacker.id)?.abilityResources?.entries.find(e=>e.key===key);
+    if(entry?.policy.kind!=='scope'||entry.policy.scope!=='encounter'||entry.policy.limit!==stock.quantity||entry.uses.length!==prior+1)issues.add('Native throw did not debit its exact physical stock');
+   }
   }catch(e){issues.add('Native Strike threw: '+(e instanceof Error?e.message:String(e)).slice(0,120));}
  }
  return [...issues];

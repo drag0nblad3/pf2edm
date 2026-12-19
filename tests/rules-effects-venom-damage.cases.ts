@@ -224,6 +224,25 @@ assert.deepEqual(spellEffectImmunity(campaignRat,{id:'mental-area',traits:['ment
 assert.deepEqual(spellEffectImmunity(campaignRat,{id:'physical-direct',traits:[],targetType:'singleEnemy'}),[]);
 assert.deepEqual(explicitEffectTraitImmunities(campaignRat,['mental']),[],'Unknown geometry is not a limited-target effect');
 
+import {ordinaryDemoralizeEligible} from '../src/lib/rules/integration/combatDemoralize';
+import {ordinaryFeintAvailable,demoralizeRequest,feintRequest} from '../src/lib/rules/integration/ordinaryTacticalActions';
+{
+ const rat={...campaignRat,x:2,y:1,zFt:0,defeated:false,currentHp:100};
+ const hero={...rat,id:'swarm-mind-hero',side:'pc' as const,x:1,y:1,actionsRemaining:3,skills:{intimidation:12,deception:12},immunities:[],conditions:[],monsterSaveRoot:undefined};
+ const encounter={...RAW_WAREHOUSE_BREACH_ENCOUNTER,terrainTiles:[],ambientLight:'bright' as const};
+ const tileMap=buildTileMap([]),strike={encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:hero.id};
+ const g={encounter,tileMap,strike};
+ const control={...rat,immunities:rat.immunities?.filter(i=>i!=='swarm-mind')};
+ assert.equal(ordinaryDemoralizeEligible(hero,rat),false);
+ assert.equal(ordinaryDemoralizeEligible(hero,control),true);
+ assert.equal(ordinaryFeintAvailable([hero,rat],hero.id,rat.id,strike),false);
+ assert.equal(ordinaryFeintAvailable([hero,control],hero.id,control.id,strike),true);
+ const start=initialCombatantSnapshot([hero,rat]);
+ for(const request of [demoralizeRequest('swarm-demoralize',hero.id,rat.id),feintRequest('swarm-feint',hero.id,rat.id)]){
+  const rejected=dispatchCombatAction(start,request,0,g,{next:()=>{throw Error('Immune recipient must not require a roll');}});
+  assert.equal(rejected.snapshot.revision,0);
+ }
+}
 import {creatureTemplateAdjustment,templateDC} from '../src/lib/rules/core/creatureTemplate';
 for(const template of ['weak','elite'] as const){
  const root=fixtures[0][0],base=publishedAffliction(root)!;

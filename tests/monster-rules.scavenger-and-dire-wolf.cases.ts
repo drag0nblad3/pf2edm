@@ -1,3 +1,7 @@
+import {createStarterRoster} from '../src/lib/pathbuilderParser';
+import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
+import {buildCastOptions} from '../src/lib/rules/spellcasting/castOptions';
+import {compiledEffectSpellRequest,executeCompiledEffectSpell} from '../src/lib/rules/integration/atomicSpellEffect';
 import assert from 'node:assert/strict';
 import {followupAbility} from '../src/lib/monsterRules';
 import {instantiateCreature} from '../src/lib/bestiary';
@@ -98,6 +102,29 @@ assert.deepEqual(JSON.parse(JSON.stringify(settleSaveOutcome(JSON.parse(JSON.str
 assert.equal(settleSaveOutcome(armorState,armorSpellOutcome,{...armorSpellContext,tileMap:undefined},()=>1).state[0].reactionAvailable,true);
 assert.equal(settleSaveOutcome(armorState,{...armorSpellOutcome,packets:one('bludgeoning',0)},armorSpellContext,()=>1).state[0].reactionAvailable,true);
 console.log('Shared save damage Bone Armor geometry, zero damage and deterministic replay passed.');
+// The registered compiled spell path must supply real geometry and publish
+// the same reaction receipt and deterministic recipient saves.
+{
+ const [wizard]=initializeCombatants(createStarterRoster(2).filter(p=>p.id==='iconic-ezren'),daggerFight,[]).filter(c=>c.side==='pc');
+ const spell=resolveSpellEntry('Telekinetic Projectile',0,'arcane',2);
+ const caster:Combatant={...wizard,x:4,y:0,zFt:0,level:2,actionsRemaining:3,attacksThisTurn:0,heroPoints:0,spellcasters:wizard.spellcasters!.map(sc=>({...sc,spells:[spell]}))};
+ const option=buildCastOptions(caster).find(o=>o.usable&&o.spell.name===spell.name)!;
+ assert.ok(option);
+ const selection={actorId:caster.id,optionKey:option.key,rank:option.defaultRank??option.spell.rank,actionCost:2 as const,programChoice:'bludgeoning'};
+ const scene={...daggerGeometry.strike,turnOwnerId:caster.id};
+ const castState=initialCombatantSnapshot([{...armorActor,ac:10,currentHp:100,maxHp:100},armorPc,armorEnemy,armorFar,caster]);
+ const request=compiledEffectSpellRequest('bone-armor-spell-attack',selection,armorActor.id);
+ let rolls=0;
+ const cast=executeCompiledEffectSpell(castState,request,0,scene,{next:()=>rolls++===0?.999:0});
+ assert.equal(cast.status,'completed',JSON.stringify(cast.status==='rejected'?cast.issues:cast.status));
+ const after=cast.snapshot.state;
+ assert.equal(after.find(c=>c.id===armorActor.id)?.reactionAvailable,false);
+ assert.equal(after.find(c=>c.id===armorPc.id)?.currentHp,26);
+ assert.equal(after.find(c=>c.id===armorEnemy.id)?.currentHp,26);
+ assert.equal(after.find(c=>c.id===armorFar.id)?.currentHp,30);
+ assert.equal(cast.snapshot.receipts.at(-1)?.events.filter(e=>e.actionId==='creature:bone-armor'&&e.type==='damage.after').length,2);
+}
+
 
 // Native Heft Crate friendly fire can trigger the exact published Bone Armor.
 // defenseActor fixtures reuse placement id 'test'; instantiate a distinct real placement.

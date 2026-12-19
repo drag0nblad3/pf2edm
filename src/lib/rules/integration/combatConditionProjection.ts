@@ -12,7 +12,7 @@ import { conditionRestrictions, effectiveConditions, type ConditionAction, type 
 
 type ProjectedOwner = Pick<Combatant,'conditions'>&Partial<Pick<Combatant,'side'|'className'|'playerSubclass'|'playerSpecials'|'weapons'|'heldWeaponHands'|'constructPrototype'|'constructBreakthrough'|'sourceScopedEffects'|'compiledEffects'|'id'|'level'|'companionKind'|'masterCombatantId'|'isSummoned'|'feats'|'skillRanks'>>;
 type ConditionOwner = ProjectedOwner&Pick<Combatant,'id'>;
-type ActingOwner = ProjectedOwner&Pick<Combatant,'defeated'>&Partial<Pick<Combatant,'currentHp'>>;
+type ActingOwner = ProjectedOwner&Pick<Combatant,'defeated'>&Partial<Pick<Combatant,'currentHp'|'burrowDepthFt'>>;
 
 /** Read-only bridge: the legacy list remains the persistence owner. The
  * synthetic IDs are local to this projection, not durable effect identities.
@@ -54,6 +54,7 @@ export function compiledActionRestrictions(actor:ActingOwner,action:ConditionAct
  return [];
 }
 export function combatActionRestrictions(actor:ActingOwner,action:ConditionAction,nowSeconds?:number):ConditionRestriction[]{
+ if(actor.burrowDepthFt&&action.id!=='basic:burrow'&&action.id!=='enemy-turn')return [{condition:'underground',reason:'Surface before other actions'}];
  if(actor.defeated||isPrototypeConstruct(actor)&&actor.currentHp===0)return [{condition:'defeated',reason:'Cannot act'}];
  if(isPrototypeConstruct(actor)&&action.traits?.some(t=>t.toLowerCase()==='manipulate')&&action.id!=='actions:naKVqd8POxcnGclz'&&!(action.id===TURRET_ACTION&&turretEligible(actor)))return [{condition:'construct-limbs',reason:'Prototype construct lacks manual dexterity'}];
  const compiled=compiledActionRestrictions(actor,action,nowSeconds);if(compiled.length)return compiled;

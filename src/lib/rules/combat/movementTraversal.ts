@@ -1,3 +1,4 @@
+import {ownedMonsterClimbSpeed} from '../integration/publishedMonsterSpeeds';
 import {earthAuraDifficultStep} from '../integration/kineticistAuraJunctions';
 import {activeClassStance} from '../../earlyClassFeatures';
 import {gorillaPoundClimbSpeed} from './monkFeatRules';
@@ -22,7 +23,7 @@ import type {ReachableMovementMode} from './reachability';
 
 /** Shared fixed Climb Speed alternatives used by preview, execution and descent. */
 export function reviewedClimbSpeed(actor:Combatant):number|undefined{
- const speeds=[gorillaPoundClimbSpeed(actor,activeClassStance(actor)),actor.alternateSpeeds?.climb,constructClimbSpeed(actor),commanderTrainingSpeed(actor,MOUNTAINEERING_TRAINING),timedConsumableClimbSpeed(actor.conditions),ancestryClimbSpeed(actor),ownedArchetypeGrant(actor,'clingingClimber')?15:undefined].filter((n):n is number=>n!==undefined);
+ const speeds=[gorillaPoundClimbSpeed(actor,activeClassStance(actor)),actor.alternateSpeeds?.climb,ownedMonsterClimbSpeed(actor),constructClimbSpeed(actor),commanderTrainingSpeed(actor,MOUNTAINEERING_TRAINING),timedConsumableClimbSpeed(actor.conditions),ancestryClimbSpeed(actor),ownedArchetypeGrant(actor,'clingingClimber')?15:undefined].filter((n):n is number=>n!==undefined);
  return speeds.length?Math.max(...speeds):undefined;
 }
 export interface MovementTraversalProfile {

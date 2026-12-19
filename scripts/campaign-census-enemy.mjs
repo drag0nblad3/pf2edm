@@ -28,12 +28,13 @@ export function foundryAction(root,name){
 
 // A scoped source review is not whole-ability execution evidence. Consume the
 // final placement disposition (including integrability and variation gates),
-// not a name-only or shared-root success from another placement.
+// not a name-only or shared-root success from another placement. An exact
+// DNI exclusion satisfies the implementation obligation, not automation.
 export const isAbilityRequirement=q=>q.domain==='ability'||q.domain==='spell';
-export function abilityRequirementGreen(q,rows,abilities){
+export function abilityRequirementSatisfied(q,rows,abilities){
   if(!isAbilityRequirement(q)||!/^ability:\d+$/.test(q.occurrence))return false;
   const a=arr(abilities)[Number(q.occurrence.split(':')[1])],d=q.detail;
   if(!a||!d||q.name!==a.name||d.type!==a.type||d.actions!==a.actions||d.description!==a.description||
      (d.saveSourceId??null)!==(a.publishedSaveSourceId??null))return false;
-  return rows.some(row=>row.occurrence===q.occurrence&&row.name===q.name&&row.status==='automated'&&row.blockers.length===0);
+  return rows.some(row=>row.occurrence===q.occurrence&&row.name===q.name&&(row.suitability?.status==='DNI'||row.status==='automated'&&row.blockers.length===0));
 }

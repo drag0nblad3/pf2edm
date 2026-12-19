@@ -145,6 +145,8 @@ export default defineConfig(() => {
               { name: 'pf2e-feats', test: /src[\\/]data[\\/]compendium[\\/]feats\.json/ },
               { name: 'pf2e-spells', test: /src[\\/]data[\\/]compendium[\\/]spells\.json/ },
               { name: 'pf2e-primitive-spells', test: /src[\\/]data[\\/]compendium[\\/]primitive-spell-actions\.json/ },
+              // Split the opening-session payload before the remaining campaign.
+              { name: 'starstone-opening-sessions', test: /src[\\/]data[\\/]campaigns[\\/]starstone[\\/]session(?:Zero|One|Two|Three|Four|Five|Six)(?=[A-Z.]|$)/ },
               { name: 'starstone-campaign', test: /src[\\/]data[\\/]campaigns[\\/]starstone[\\/]/ },
             ],
           },

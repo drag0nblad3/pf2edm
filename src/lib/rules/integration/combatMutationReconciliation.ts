@@ -1,3 +1,5 @@
+import {syncContainmentPositions} from './internalContainment';
+import {reconcileLinkedCombatants} from './linkedCombatants';
 import {reconcileMounts} from '../combat/mountedPair';
 import {reconcileExtractElement} from './kineticistExtractElement';
 import {syncFamiliarSpace} from './familiarSpace';
@@ -14,6 +16,6 @@ import {reconcileMutagenWeapons} from './mutagenWeapons';
 import {reconcileWeaponParry} from '../traits/weaponParry';
 
 export function reconcileCombatMutation(state:readonly Combatant[],updated:Combatant[],nowSeconds?:number):Combatant[]{
-  updated=syncFamiliarSpace(reconcileMounts(updated,state),state);
-  return reconcileReachBoundConditions(reconcileClockworkPlates(reconcileReviewedMonsterHolds(state,recordOrdinaryCombatDeaths(state,updated,nowSeconds)))).map(reconcileCombatTemporaryHp).map(reconcileFullHealthTemporaryHp).map(reconcileExhaustedHeldItems).map(reconcilePackedEquipment).map(reconcileCombatInventoryBulk).map(reconcileMutagenWeapons).map(reconcileWeaponParry).map(reconcileExtractElement).map(ensureAquaticUnconscious);
+  updated=syncContainmentPositions(syncFamiliarSpace(reconcileMounts(updated,state),state));
+  return reconcileReachBoundConditions(reconcileClockworkPlates(reconcileReviewedMonsterHolds(state,reconcileLinkedCombatants(recordOrdinaryCombatDeaths(state,updated,nowSeconds))))).map(reconcileCombatTemporaryHp).map(reconcileFullHealthTemporaryHp).map(reconcileExhaustedHeldItems).map(reconcilePackedEquipment).map(reconcileCombatInventoryBulk).map(reconcileMutagenWeapons).map(reconcileWeaponParry).map(reconcileExtractElement).map(ensureAquaticUnconscious);
 }

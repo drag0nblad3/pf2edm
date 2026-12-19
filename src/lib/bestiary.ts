@@ -1,3 +1,4 @@
+import {publishedMonsterWeaponGroup} from './rules/integration/publishedWeaponSpecialization';
 import {publishedNaturalMagicTraits} from './rules/integration/publishedNaturalMagic';
 import {isHomunculusReservoir,publishedAffliction} from './rules/imports/publishedAfflictions';
 import {kroothRoot} from './rules/integration/krooth';
@@ -10,7 +11,7 @@ import reloadCatalog from '../data/compendium/runtime-monster-reload.json';
 import {creatureSourceFacts,type CreatureSourceFacts} from '../data/compendium/creature-facts';
 import {makeDockhandBottle,DOCKHAND_BOTTLE_ID,makeOrcJavelin,ORC_JAVELIN_ID,makeScavengerDagger,SCAVENGER_DAGGER_ID,SCAVENGER_ROOT} from './rules/integration/dockhandBottle';
 import {dockhandRootId} from './rules/integration/dockhandSwig';
-import {publishedEnemyCantrip} from './monsterSpells';
+import {publishedEnemyCantrip,publishedEnemyInnateSaveSpell,publishedEnemyInnateTeleport,publishedEnemyInnateAura,publishedEnemyInnateSizeSpell,publishedInnateSpellFact} from './monsterSpells';
 import {publishedMonsterSaveSource,orcScrapperRootId} from './rules/imports/monsterSaveModifiers';
 import type {EnemyStatblock,SkillKey,WeaponAttack,SessionNode,Combatant,CombatEncounterData} from '../types/pf2e';
 import {applySubtierTemplate,creatureXp,getLevelDC} from './pf2eRules';
@@ -27,7 +28,14 @@ const creatures=(raw as unknown as CreatureRecord[]).map(c=>{
  const thrown=standaloneThrownProfile(c.id);
  const strikes=reviewed&&!c.strikes.some(w=>w.id===reviewed.thrown.id)?[...c.strikes,reviewed.thrown as Strike]:[...c.strikes];
  if(thrown&&!strikes.some(w=>w.id===thrown.id))strikes.push(thrown as Strike);
- return {...c,...creatureSourceFacts[c.id],strikes:strikes.map(w=>({...w,traits:publishedNaturalMagicTraits(c.id,w)})),notes:thrown?c.notes.filter(n=>n!=='Unsupported strike: '+thrown.name):c.notes};
+ // The compact importer defers broad defenses. Recover only unconditional
+ // critical-hit immunity from the pinned facts for this exact source.
+ const facts=creatureSourceFacts[c.id];
+ const immune=facts?.sourceDefenses.immunities.some(row=>!!row&&typeof row==='object'&&
+  'type' in row&&row.type==='critical-hits'&&Object.entries(row).every(([key,value])=>
+   key==='type'||(['exceptions','doubleVs'].includes(key)&&Array.isArray(value)&&!value.length)));
+ const immunities=immune?[...new Set([...c.immunities,'critical-hits'])]:c.immunities;
+ return {...c,...facts,immunities,strikes:strikes.map(w=>({...w,traits:publishedNaturalMagicTraits(c.id,w)})),notes:thrown?c.notes.filter(n=>n!=='Unsupported strike: '+thrown.name):c.notes};
 });
 const byId=new Map(creatures.map(c=>[c.id,c]));
 export function lookupCreature(id:string){return byId.get(id);}
@@ -64,7 +72,7 @@ function knowledgeSkills(traits:string[]):SkillKey[]{
 export function publishedCreatureAbilities(compendiumId:string):EnemyStatblock['abilities']{
  const c=lookupCreature(compendiumId);
  if(!c)throw Error('Unknown creature compendium ID: '+compendiumId);
- return [...c.abilities.map(a=>({name:a.name,ruleSlug:a.slug??a.name.trim().toLowerCase().replace(/[\s_]+/g,'-'),publishedSaveSourceId:publishedMonsterSaveSource(c.id,a),traits:[...a.traits],actions:(a.actions===1||a.actions===2||a.actions===3?a.actions:a.action==='reaction'?'reaction':'free') as 1|2|3|'reaction'|'free',type:(a.action==='passive'?'passive':'manual') as 'passive'|'manual',description:'Published rule (manual unless separately automated): '+(a.text||a.name)})),...c.spells.map(s=>publishedEnemyCantrip(s.name,c.level,c.notes)??({name:s.name,actions:'free' as const,type:'manual' as const,description:'Published spell, rank '+(s.rank??'unknown')+'. Consult compendium and spellcasting entry; not automatically cast.'}))];
+ return [...c.abilities.map(a=>({name:a.name,ruleSlug:a.slug??a.name.trim().toLowerCase().replace(/[\s_]+/g,'-'),publishedSaveSourceId:publishedMonsterSaveSource(c.id,a),traits:[...a.traits],actions:(a.actions===1||a.actions===2||a.actions===3?a.actions:a.action==='reaction'?'reaction':'free') as 1|2|3|'reaction'|'free',type:(a.action==='passive'?'passive':'manual') as 'passive'|'manual',description:'Published rule (manual unless separately automated): '+(a.text||a.name)})),...c.spells.map(s=>publishedEnemyInnateSaveSpell(c.id,s.name,c.level)??publishedEnemyInnateTeleport(c.id,s.name)??publishedEnemyInnateAura(c.id,s.name)??publishedEnemyInnateSizeSpell(c.id,s.name)??publishedEnemyCantrip(s.name,c.level,c.notes)??({name:s.name,publishedSpellSourceId:publishedInnateSpellFact(c.id,s.name)?.spellSourceId,actions:'free' as const,type:'manual' as const,description:'Published spell, rank '+(s.rank??'unknown')+'. Consult compendium and spellcasting entry; not automatically cast.'}))];
 }
 function hasSupportedCombatAction(c:CreatureRecord):boolean{
  if(c.strikes.length)return true;
@@ -81,7 +89,7 @@ export function instantiateCreature(ref:CreatureReference):EnemyStatblock{
  if(!hasSupportedCombatAction(c))throw Error(c.name+' has no supported combat action; author a custom statblock.');
  if(!ref.id||!Number.isInteger(ref.spawnX)||!Number.isInteger(ref.spawnY))throw Error('Creature references require ID and integer spawn coordinates.');
  if(ref.template!==undefined&&!['none','elite','weak'].includes(ref.template))throw Error('Invalid creature template.');
- const weapons:WeaponAttack[]=c.strikes.map(({damageComponents,attackEffects,...w})=>({...w,damageComponents:damageComponents.map(d=>({...d})),attackEffects:[...attackEffects],traits:[...w.traits],group:'other',propertyRunes:[],loaded:w.isRanged||isHomunculusReservoir(c.id,w.id)?true:undefined}));
+ const weapons:WeaponAttack[]=c.strikes.map(({damageComponents,attackEffects,...w})=>({...w,damageComponents:damageComponents.map(d=>({...d})),attackEffects:[...attackEffects],traits:[...w.traits],group:publishedMonsterWeaponGroup(c.id,w.id)??'other',propertyRunes:[],loaded:w.isRanged||isHomunculusReservoir(c.id,w.id)?true:undefined}));
  // Ruinous Weapons already contributes the printed attack bonus and
  // striking dice. Project only the missing acid packet into ordinary damage.
  if(c.abilities.some(a=>a.slug==='graveknight-ruinous-weapons')){
