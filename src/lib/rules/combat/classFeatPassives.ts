@@ -1,3 +1,4 @@
+import {equipmentUsable} from '../resolution/equipmentDurability';
 import {creatureDistanceFt} from './gridGeometry';
 import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
 import {forebearModifiers} from './creatureContextClassFeats';
@@ -104,7 +105,7 @@ function divineHealthApplies(actor:Combatant,tags:ReadonlySet<string>):boolean{
 function shieldEyesApplies(actor:FeatOwner&Partial<Pick<Combatant,'shield'|'shieldHeld'|'conditions'>>,tags:ReadonlySet<string>):boolean{
  const shield=actor.shield;
  return owns(actor,rows.shieldEyes)&&(tags.has('visual')||tags.has('light'))&&
-  !!shield&&actor.shieldHeld!==false&&shield.currentHp>(shield.brokenThreshold??Math.floor(shield.maxHp/2))&&
+  !!shield&&actor.shieldHeld!==false&&equipmentUsable(shield)&&
   actor.conditions?.some(c=>c.name==='Shield Raised')===true;
 }
 export function classFeatSpellAttackDefense(actor:Combatant,traits?:readonly string[]):NumericModifier[]{

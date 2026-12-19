@@ -1,3 +1,4 @@
+import {settleEquipmentHp} from '../resolution/equipmentDurability';
 import type {Combatant} from '../../../types/pf2e';
 import {resolveCheck,type DieRoller} from '../resolution/checks';
 import {rollWeaponDamage} from '../resolution/weaponDamage';
@@ -38,7 +39,7 @@ export function settleEnvironmentalStrike(state:readonly Combatant[],profile:Env
  const mitigated=hit?resolveCombatDamageMitigation(state,target,input).total:0;
  const block=blockFor?.(target,mitigated);
  const result=hit?applyCombatDamage(structuredClone([...state]),{...input,extra:{...input.extra,...(block?{blockHardness:block.hardness}:{})}},a.turnOwnerId,roll):undefined;
- if(block&&result)result.state=result.state.map(c=>c.id===target.id?{...c,reactionAvailable:false,shield:{...target.shield!,currentHp:block.shieldHP}}:c);
+ if(block&&result)result.state=result.state.map(c=>c.id===target.id?{...c,reactionAvailable:false,shield:settleEquipmentHp(target.shield!,block.shieldHP)}:c);
  const hpLost=result?target.currentHp-(result.state.find(c=>c.id===target.id)?.currentHp??target.currentHp):0;
  return {check,rolled,amount,mitigated,block,result,hpLost,state:result?.state??[...state]};
 }

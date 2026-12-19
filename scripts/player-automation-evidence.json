@@ -1,6 +1,17 @@
 [
   {
     "kind": "feat",
+    "name": "Improvised Repair",
+    "source": "Pathfinder Player Core 2",
+    "status": "partial",
+    "path": "src/lib/rules/integration/combatRepair.ts",
+    "marker": "IMPROVISED_REPAIR",
+    "note": "Native three-action patch on possessed broken shields, recovery, shoddy AC, Shield Block, damage and normal Repair lifecycle, save state. Non-shield equipment lacks durability and related shoddy checks.",
+    "test": "tests/rules-atomic-strike.manipulate-sequence.cases.ts",
+    "testMarker": "improvised-repair"
+  },
+  {
+    "kind": "feat",
     "name": "Terrain Stalker",
     "source": "Pathfinder Player Core",
     "status": "partial",

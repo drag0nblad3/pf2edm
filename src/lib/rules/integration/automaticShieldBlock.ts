@@ -1,3 +1,4 @@
+import {settleEquipmentHp} from '../resolution/equipmentDurability';
 import type {Combatant,EnemyAbility,ShieldProfile} from '../../../types/pf2e';
 import {ownedEnemyPlacement} from '../../bestiary';
 import {hasCondition} from '../combat/conditionState';
@@ -45,7 +46,7 @@ export function prepareAutomaticShieldBlock(state:readonly Combatant[],input:Com
  const physical=mitigation.mitigatedPackets.filter(p=>physicalDamage(p.type)).reduce((sum,p)=>sum+p.amount,0);
  if(physical<=0)return no;
  const shield=target.shield;
- const blocked=resolveShieldBlock({blockableDamage:physical,hardness:shield.hardness,shield:{hp:shield.currentHp,brokenThreshold:shield.brokenThreshold!}});
- const next=spendRoundUse({...target,shield:{...shield,currentHp:blocked.shieldHP!}},sourceKey,clock);
+ const blocked=resolveShieldBlock({blockableDamage:physical,hardness:shield.hardness,shield:{hp:shield.currentHp,temporaryPatch:shield.temporaryPatch,brokenThreshold:shield.brokenThreshold!}});
+ const next=spendRoundUse({...target,shield:settleEquipmentHp(shield,blocked.shieldHP!)},sourceKey,clock);
  return {state:state.map(a=>a.id===target.id?next:a),input:{...input,extra:{...input.extra,blockHardness:shield.hardness}},applied:true};
 }

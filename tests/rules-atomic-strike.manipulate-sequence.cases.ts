@@ -148,3 +148,25 @@ import {projectUnattendedItems,looseItemGeometry} from '../src/lib/rules/integra
  assert.ok(!stopped.snapshot.state[0].conditions.some(c=>c.name==='Dockhand Swig'));
  console.log('Loose consumable sequence: real pickup, consumption, exact copy, stock independence and interrupted drink passed.');
 }
+
+import {improvisedRepairRequest} from '../src/lib/rules/integration/combatRepair';
+import {equipmentUsable,settleEquipmentHp} from '../src/lib/rules/resolution/equipmentDurability';
+import {resolveShieldBlock} from '../src/lib/rules/resolution/damage';
+{
+ const actor:Combatant={...hero,level:3,feats:[classifyImportedFeat('Improvised Repair','General',3)],shieldHeld:true,shield:{name:'Steel Shield',acBonus:2,hardness:5,maxHp:20,currentHp:8}};
+ const patched=dispatchCombatAction(initialCombatantSnapshot([actor]),improvisedRepairRequest('improvised-repair',actor.id,actor.id),0,geometry,{next:()=>{throw Error('Patch does not roll');}});
+ assert.equal(patched.snapshot.receipts.at(-1)?.status,'completed',JSON.stringify(patched.route));
+ assert.equal(patched.snapshot.state[0].actionsRemaining,0);
+ const shield=patched.snapshot.state[0].shield!;
+ assert.equal(shield.currentHp,8);
+ assert.equal(shield.temporaryPatch,true);
+ assert.equal(equipmentUsable(shield),true);
+ const block=resolveShieldBlock({blockableDamage:7,hardness:5,shield:{hp:8,brokenThreshold:10,temporaryPatch:true}});
+ assert.equal(block.shieldHP,6);
+ assert.equal(equipmentUsable(settleEquipmentHp(shield,block.shieldHP!)),false);
+ assert.equal(settleEquipmentHp(shield,8).temporaryPatch,true);
+ assert.equal(settleEquipmentHp(shield,9).temporaryPatch,true);
+ assert.equal(settleEquipmentHp(shield,11).temporaryPatch,undefined);
+ const denied=dispatchCombatAction(initialCombatantSnapshot([{...actor,feats:[]}]),improvisedRepairRequest('unowned-patch',actor.id,actor.id),0,geometry,{next:()=>0});
+ assert.equal(denied.snapshot.revision,0);
+}

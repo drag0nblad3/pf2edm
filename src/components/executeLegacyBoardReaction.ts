@@ -1,3 +1,4 @@
+import {settleEquipmentHp} from '../lib/rules/resolution/equipmentDurability';
 import {resolveCombatDamageMitigation} from '../lib/rules/integration/combatDamageMitigation';
 import {submergedWaterFootprint} from '../lib/rules/combat/waterMovement';
 import type {Combatant} from '../types/pf2e';
@@ -66,7 +67,7 @@ export function executeLegacyBoardReaction(ports:Ports,accept: boolean,choice?:D
               ? {
                   ...c,
                   reactionAvailable: false,
-                  shield: { ...c.shield, currentHp: Math.max(0, c.shield.currentHp - shieldDmg) },
+                  shield: settleEquipmentHp(c.shield,c.shield.currentHp-shieldDmg),
                 }
               : c
           )
