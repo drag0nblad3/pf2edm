@@ -354,3 +354,26 @@ const feat=(name:string,level=4)=>classifyImportedFeat(name,'Class',level);
   if(cast.ok){const r=cast.state[0].mostRecentAction;assert.ok(r?.kind==='spell-cast'&&r.spellRank===1&&!r.cantrip,'a native cast is the most recent action: '+JSON.stringify(r));}}
  console.log('Bespell Strikes: free after a non-cantrip cast, extra damage of the spell\'s type, once per turn');
 }
+
+// Parting Shot: Step, then a ranged Strike; the target is off-guard against it.
+{
+ const {partingShotRequest}=await import('../src/lib/rules/integration/partingShot');
+ const bow={id:'bow',name:'Shortbow',attackBonus:20,damageDice:1,damageDie:6,damageBonus:0,damageType:'piercing',isRanged:true,rangeIncrementFt:60,reachFt:5,reload:0,traits:[],propertyRunes:[]} as unknown as Combatant['weapons'][number];
+ const sword=hero.weapons[0];
+ const archer={...hero,className:'Fighter',level:4,x:2,y:2,feats:[feat('Parting Shot')],weapons:[bow,sword]} as Combatant;
+ const foe={...enemy,id:'e1',x:3,y:2};
+ const melee=previewBasicAction(initialCombatantSnapshot([archer,foe]),partingShotRequest('ps-0',{actorId:'hero',targetId:'e1',weaponId:sword.id,x:1,y:2}),geometry);
+ assert.ok(melee.route==='resolver'&&!melee.result.allowed,'ranged weapon required');
+ const far=previewBasicAction(initialCombatantSnapshot([archer,foe]),partingShotRequest('ps-1',{actorId:'hero',targetId:'e1',weaponId:'bow',x:0,y:2}),geometry);
+ assert.ok(far.route==='resolver'&&!far.result.allowed,'Step is 5 feet');
+ const none=previewBasicAction(initialCombatantSnapshot([{...archer,feats:[]},foe]),partingShotRequest('ps-2',{actorId:'hero',targetId:'e1',weaponId:'bow',x:1,y:2}),geometry);
+ assert.ok(none.route==='resolver'&&!none.result.allowed,'feat required');
+ const ps=dispatchCombatAction(initialCombatantSnapshot([archer,foe]),partingShotRequest('ps',{actorId:'hero',targetId:'e1',weaponId:'bow',x:1,y:2}),0,geometry,new SeededRandom(42));
+ assert.ok(ps.route.route==='resolver'&&ps.route.result.status==='completed',JSON.stringify(ps.route).slice(0,800));
+ const shooter=ps.snapshot.state.find(c=>c.id==='hero')!;
+ assert.deepEqual([shooter.x,shooter.y,shooter.actionsRemaining,shooter.attacksThisTurn],[1,2,1,1]);
+ const check=ps.route.result.receipt.events.find(e=>e.type==='check.after'&&e.data.kind==='attack');
+ assert.ok(check,'ranged Strike rolled');
+ assert.equal(check!.data.dc,13,'AC 15 off-guard -2');
+ console.log('Parting Shot: Step then ranged Strike, target off-guard');
+}

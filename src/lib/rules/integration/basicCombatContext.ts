@@ -47,6 +47,7 @@ import {SCOUTS_CHARGE} from './scoutsCharge';
 import {UNDERHANDED_ASSAULT} from './underhandedAssault';
 import { SUDDEN_CHARGE, BEAST_CHARGE, AUTHORED_CHARGE, DEFENSIVE_ADVANCE } from './suddenCharge';
 import {RUNNING_RELOAD} from './runningReload';
+import {PARTING_SHOT} from './partingShot';
 import {QUICK_DRAW,QUICK_SHOT,BRANDISHING_DRAW} from './quickDraw';
 import {RELOADING_STRIKE} from './reloadingStrike';
 import {SHIFT_IMMANENCE, NO_SCAR, MOMENT_UNENDING, CAPTIVATING_CHARM, CRASH_AGAINST_ME, exemplarSparkIssue} from './exemplarSpark';
@@ -229,6 +230,10 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
       if(typeof r.choices?.weaponId==='string')facts['activity.weaponId']=r.choices.weaponId;
       facts['trait.flourishAvailable']=!!actorFor(state,r.actorId)&&!actorFor(state,r.actorId)?.flourishUsed;
       facts['trait.inEncounter']=true;
+    }
+    if(d.id===PARTING_SHOT){
+      if(typeof r.choices?.weaponId==='string')facts['activity.weaponId']=r.choices.weaponId;
+      if(typeof r.choices?.x==='number'&&typeof r.choices?.y==='number'){facts['activity.x']=r.choices.x;facts['activity.y']=r.choices.y;}
     }
     if(d.id===RUNNING_RELOAD){
       if(typeof r.choices?.weaponId==='string')facts['activity.weaponId']=r.choices.weaponId;

@@ -15,6 +15,7 @@ const bindings=[
  {id:'activity:quick-shot',names:['Quick Shot']},
  {id:'activity:brandishing-draw',names:['Brandishing Draw']},
  {id:'activity:running-reload',names:['Running Reload']},
+ {id:'activity:parting-shot',names:['Parting Shot']},
  {id:'activity:double-slice',names:['Double Slice']},
  {id:'activity:flurry-of-blows',names:['Flurry of Blows']},
  {id:'activity:hunted-shot',names:['Hunted Shot']},

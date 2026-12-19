@@ -6,6 +6,7 @@ import {EXTRACT_ELEMENT,ownsExtractElement,canExtractElement} from '../lib/rules
 import {DualThrowerControls} from './DualThrowerControls';
 import {BeastChargeControls} from './BeastChargeControls';
 import {DefensiveAdvanceControls} from './DefensiveAdvanceControls';
+import {PartingShotControls} from './PartingShotControls';
 import {ScoutsChargeControls} from './ScoutsChargeControls';
 import {UnderhandedAssaultControls} from './UnderhandedAssaultControls';
 import {RevivalControls} from './RevivalControls';
@@ -37,6 +38,7 @@ export function CombatBoardFeatTab({context}: {context:TacticalBoardViewContext}
                             <ExemplarSparkActions context={context}/>
                             <BeastChargeControls key={'beast:'+activeCombatant.id+':'+(selectedTarget?.id??'')} context={context}/>
                             <DefensiveAdvanceControls key={'defensive-advance:'+activeCombatant.id} context={context}/>
+                            <PartingShotControls key={'parting-shot:'+activeCombatant.id} context={context}/>
                             <ScoutsChargeControls key={activeCombatant.id+':'+(selectedTarget?.id??'')} context={context}/>
                             <UnderhandedAssaultControls key={'ua:'+activeCombatant.id+':'+(selectedTarget?.id??'')} context={context}/>
                             <FanDancerFeintControls key={'fan-feint:'+activeCombatant.id+':'+(selectedTarget?.id??'')} context={context}/>
