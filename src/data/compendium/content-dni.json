@@ -10,7 +10,7 @@
       "likely-not-integrable": 913,
       "suspect": 8294
     },
-    "method": "Existing whole-archive heuristic screen plus conservative exact-source exclusions; unlisted sources are not certified suitable. Remaining flagged rows require individual review. Second pass consulted full pinned spell and creature descriptions; bounded movement, language access and local sensing were not categorically excluded. Third pass (2026-12-10, user asked for a less conservative review weighted to high-level content): reviewed every flagged spell and ritual plus flagged feats; added exclusions for outsider bargains and long-lived servants, settlement/army-scale rituals, rituals tied to specific published adventure locations, seasonal festival rites, and wide-area or permanent world changes. Spells used as authored campaign bypasses were kept. Fourth pass (user-directed 2026-12-19): use practical gameplay relevance in authored campaigns as a DNI criterion, including deterministic abilities unlikely to have any trigger or outcome in the modeled game; preserve alternate authored routes and meaningful gameplay clauses.",
+    "method": "Existing whole-archive heuristic screen plus conservative exact-source exclusions; unlisted sources are not certified suitable. Remaining flagged rows require individual review. Second pass consulted full pinned spell and creature descriptions; bounded movement, language access and local sensing were not categorically excluded. Third pass (2026-12-10, user asked for a less conservative review weighted to high-level content): reviewed every flagged spell and ritual plus flagged feats; added exclusions for outsider bargains and long-lived servants, settlement/army-scale rituals, rituals tied to specific published adventure locations, seasonal festival rites, and wide-area or permanent world changes. Spells used as authored campaign bypasses were kept. Fourth pass (user-directed 2026-12-19): use practical gameplay relevance in authored campaigns as a DNI criterion, including deterministic abilities unlikely to have any trigger or outcome in the modeled game; preserve alternate authored routes and meaningful gameplay clauses. Rare-default policy (user-directed 2026-12-19): rare feats, spells and staves default to DNI unless explicitly listed by exact source ID in rareAllowed.",
     "reviewedNotDni": [
       {
         "name": "Migration",
@@ -2585,6 +2585,163 @@
       "status": "DNI",
       "reason": "campaign-irrelevant",
       "note": "Shield rebuilding and destruction with the captain’s armor are part of the excluded cross-encounter Rejuvenation behavior. Retain the automatic Shield Block, printed durability, and ordinary Raise Shield."
+    }
+  ],
+  "rareAllowed": [
+    {
+      "id": "feats:3omfgwa6waDNj0Eg",
+      "name": "Animal Soul Siblings",
+      "note": "Already implemented in src/lib/ancestrySocialPassives.ts; retain pending explicit user decision."
+    },
+    {
+      "id": "feats:ELdUj5ihdivlgb3H",
+      "name": "Crystal Keeper Dedication",
+      "note": "Already implemented in src/lib/archetypeDomainInnateFollowups.ts and tested; retain pending explicit user decision."
+    },
+    {
+      "id": "feats:nRyfLEs9JfEX2CTc",
+      "name": "Cultivator Dedication",
+      "note": "Already implemented in src/lib/rules/spellcasting/archetypeFocusGrants.ts and tested; retain pending explicit user decision."
+    },
+    {
+      "id": "feats:LJzk4Xxxs9IlbWz6",
+      "name": "Curse Maelstrom Dedication",
+      "note": "Already implemented in src/lib/rules/exploration/lowLevelSkillFeats.ts and tested; retain pending explicit user decision."
+    },
+    {
+      "id": "feats:9USZSLGG4zmdZquw",
+      "name": "Empathy Incarnate",
+      "note": "Already implemented in src/lib/ancestrySocialPassives.ts and src/lib/rules/exploration/authoredSkillActions.ts and tested; retain pending explicit user decision."
+    },
+    {
+      "id": "feats:qvWmW5JWpVBDyGqe",
+      "name": "Exemplar Dedication",
+      "note": "Core War of Immortals class dedication already implemented and tested across archetype modules; retain pending explicit user decision."
+    },
+    {
+      "id": "feats:grPtqWYbdXXo7yhP",
+      "name": "Fey Tracker",
+      "note": "Already implemented in src/lib/rules/combat/creatureContextClassFeats.ts; retain pending explicit user decision."
+    },
+    {
+      "id": "feats:52nzskpmUt9AjUf8",
+      "name": "Ghost Dedication",
+      "note": "Already implemented in src/lib/archetypeDomainInnateFollowups.ts and tested; retain pending explicit user decision."
+    },
+    {
+      "id": "feats:rPbh7sOhhL7i3j1z",
+      "name": "Greenwatch Initiate",
+      "note": "Already implemented in src/lib/classFeatSkillGrants.ts and src/lib/rules/combat/creatureContextClassFeats.ts and tested; retain pending explicit user decision."
+    },
+    {
+      "id": "feats:DBWQQ5L6B8golwEZ",
+      "name": "Hellbound Aspirant Dedication",
+      "note": "Already implemented in src/lib/archetypeDomainInnateFollowups.ts and src/lib/archetypeLevelFourExistingGrants.ts and tested; retain pending explicit user decision."
+    },
+    {
+      "id": "feats:sNth17W3rRvtqjQp",
+      "name": "Ki Cutting Sight",
+      "note": "Already implemented Monk focus feat in src/lib/rules/spellcasting/classFeatFocusGrants.ts and tested; retain pending explicit user decision."
+    },
+    {
+      "id": "feats:Xiv87UvRqfLPqvin",
+      "name": "Kitharodian Actor Dedication",
+      "note": "Already implemented in src/lib/archetypeDomainInnateFollowups.ts and tested; retain pending explicit user decision."
+    },
+    {
+      "id": "feats:6GO3dtFJnsNnSwWz",
+      "name": "Medical Researcher",
+      "note": "Already implemented in src/lib/campaigns/crafting.ts and tested; retain pending explicit user decision."
+    },
+    {
+      "id": "feats:ByFircdZMLPOe58K",
+      "name": "Pact of Huldra's Renewal",
+      "note": "Already implemented in src/lib/archetypeDomainInnateFollowups.ts and tested; retain pending explicit user decision."
+    },
+    {
+      "id": "feats:nxq9hFyIPR2jRi6G",
+      "name": "Performer's Treatment",
+      "note": "Already implemented in src/lib/rules/exploration/medicineFeats.ts and tested; retain pending explicit user decision."
+    },
+    {
+      "id": "feats:rbiMK71SvGZGRLJ1",
+      "name": "Rain of Embers Stance",
+      "note": "Already implemented in src/lib/earlyClassFeatures.ts and tested; retain pending explicit user decision."
+    },
+    {
+      "id": "feats:wbS8f7R7KqHkwOzM",
+      "name": "Sacral Lord",
+      "note": "Already implemented in src/lib/rules/exploration/classFeatSocialChecks.ts and tested; retain pending explicit user decision."
+    },
+    {
+      "id": "feats:HIu1miRRGvGvHevN",
+      "name": "Seneschal Witch Dedication",
+      "note": "Already implemented in src/lib/archetypeDomainInnateFollowups.ts; retain pending explicit user decision."
+    },
+    {
+      "id": "feats:Tqarg0W2YEUfgEsn",
+      "name": "Starlit Sentinel Dedication",
+      "note": "Already implemented in src/lib/archetypeDomainInnateFollowups.ts and tested; retain pending explicit user decision."
+    },
+    {
+      "id": "feats:Jivt1iaqKfT6EcwV",
+      "name": "That's Not Natural!",
+      "note": "Already implemented in src/lib/rules/exploration/lowLevelSkillFeats.ts and tested; retain pending explicit user decision."
+    },
+    {
+      "id": "feats:I5hzE0XT2BsjatS3",
+      "name": "Vampire Dedication",
+      "note": "Already implemented in src/lib/rules/imports/archetypeGrants.ts and tested; retain pending explicit user decision."
+    },
+    {
+      "id": "feats:PNKJhSy3MxdGLpTP",
+      "name": "Worm Caller Dedication",
+      "note": "Already implemented in src/lib/rules/imports/archetypeGrants.ts and src/lib/archetypeLevelFourExistingGrants.ts and tested; retain pending explicit user decision."
+    },
+    {
+      "id": "spells:w7BHU5rk5JKuIRCe",
+      "name": "500 Toads",
+      "note": "Already covered in tests/rules-atomic-strike.primitive-spell-transactions.cases.ts; retain pending explicit user decision."
+    },
+    {
+      "id": "spells:BItahht2hEHvR9Bt",
+      "name": "Buzzing Bites",
+      "note": "Already covered in tests/rules-atomic-strike.primitive-spell-transactions.cases.ts; retain pending explicit user decision."
+    },
+    {
+      "id": "spells:57ulIxg3Of2wCbEh",
+      "name": "Electrified Crystal Ward",
+      "note": "Granted by already-implemented Crystal Keeper (Focus) in src/lib/archetypeDomainInnateFollowups.ts and tested."
+    },
+    {
+      "id": "spells:MiTFNcqCI9f34A2V",
+      "name": "Inkshot",
+      "note": "Already covered in tests/rules-atomic-strike.primitive-spell-legacy.cases.ts; retain pending explicit user decision."
+    },
+    {
+      "id": "spells:jrlCEw9rqBi4qU6g",
+      "name": "Ki Cutting Sight",
+      "note": "Granted by already-implemented Ki Cutting Sight Monk feat and tested."
+    },
+    {
+      "id": "spells:1H3T9UwxW44Y0YaS",
+      "name": "Luminous Stardust Healing",
+      "note": "Granted by already-implemented Special Sentinel Technique and tested."
+    },
+    {
+      "id": "spells:oCdcZ8EqoC1K0Drq",
+      "name": "Missed Cue",
+      "note": "Already covered in tests/rules-atomic-strike.primitive-spell-advanced.cases.ts; retain pending explicit user decision."
+    },
+    {
+      "id": "spells:TjWHgXqPv5jywMti",
+      "name": "Pocket Library",
+      "note": "Authored Starstone session 3 utility bypass in src/data/campaigns/starstone/sessionThreeNodes02Continuation.ts."
+    },
+    {
+      "id": "spells:yuhhRjqBzFgkKYrq",
+      "name": "Shining Starlight Attack",
+      "note": "Paired focus spell choice in already-implemented Special Sentinel Technique in src/lib/archetypeDomainInnateFollowups.ts."
     }
   ]
 }

@@ -19,6 +19,8 @@ export const sourceContracts={
   return {scope:'target',operation:'attack.environmental-strike',data:i,requires:['environmental-action-owner','strike-profile-authority','response-window-authority'],output:{kind:'degree',values:['criticalFailure','failure','success','criticalSuccess'],aliases:[]}};
  },
  'condition.environmental-hold':i=>exact(i,['recipient','strikeId','escapeDC','suspension'])&&i.recipient==='recipient'&&text(i.strikeId)&&pos(i.escapeDC)&&i.suspension==='board-owned'?{scope:'target',operation:'condition.environmental-hold',data:i,requires:['owning-application','restraint-source-authority','suspension-and-release-authority']}:issue('Expected source-owned restraint and board-owned suspension'),
+ // Counteract one chosen condition's effect on the recipient (Mercy); the caster's statistic and the effect's own rank/DC decide.
+ 'effect.counteract-condition':i=>exact(i,['recipient','condition'])&&i.recipient==='recipient'&&text(i.condition)?{scope:'target',operation:'counteract.condition',data:i,requires:['original-effect-rank-dc','counteract-statistic','exact-effect-removal']}:issue('Expected one chosen condition to counteract'),
  'effect.counteract-light':i=>exact(i,['geometry'])&&i.geometry==='ray'?{scope:'target',operation:'counteract.light',data:i,requires:['authoritative-ray','original-effect-rank-dc','counteract-statistic','exact-effect-removal']}:issue('Expected reviewed ray counteraction geometry'),
  'vitality.stabilize':i=>exact(i,['recipient'])&&i.recipient==='recipient'?{scope:'target',operation:'vitality.stabilize',data:{recipient:i.recipient},requires:['stabilize-policy']}:issue('Expected the reviewed recipient to lose Dying'),
  // A source-owned light emitter attached to the recipient; radii, lifetime and cap are reviewed source data.
@@ -151,6 +153,8 @@ export const sourceContracts={
 
 export function recipientPredicateShape(raw){
  if(exact(raw,['not']))raw=raw.not;
+ // Recipient identity: the recipient is the origin (a spell's "if the target is yourself").
+ if(exact(raw,['recipient'])&&exact(raw.recipient,['self'])&&raw.recipient.self===true)return true;
  return exact(raw,['recipient'],['negated'])&&exact(raw.recipient,['trait'],['willing'])&&
   ['living','undead','construct','undead-trait','breathes'].includes(raw.recipient.trait)&&
   (!Object.hasOwn(raw.recipient,'willing')||raw.recipient.willing===true)&&

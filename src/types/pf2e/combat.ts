@@ -99,8 +99,6 @@ export type ConditionName =
   | 'Unnoticed'
   | 'Encumbered'
   | 'Climbing'
-  | 'Lay on Hands AC'
-  | 'Lay on Hands Penalty'
   | 'Soothe'
   | 'Loathsome Bite'
   | 'Frostbite Weakness'
@@ -123,6 +121,8 @@ export type ConditionName =
   | 'Guidance Armed'
   | 'Runic Weapon'
   | 'Magic Shield'
+  | 'Shields of the Spirit'
+  | 'Spirit Shield'
   | 'Illumination'
   | 'Brightsoul Suppressed'
   | 'Shield Spell Immunity'
@@ -530,6 +530,8 @@ export interface EnemyKnowledge {
   /** Characters (combatant ids) who identified this kind of creature with a
    * successful Recall Knowledge (success or critical success). */
   identifiedByIds?: string[];
+  /** Investigators whose Strategic Assessment already revealed a fact about this individual creature. */
+  strategicAssessmentByIds?: string[];
 }
 
 export interface WornSaveState { resilient:0|1|2|3; sourceIds:string[] }

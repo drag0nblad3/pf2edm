@@ -90,7 +90,7 @@ export function probeCasterSpells(casterIn:Combatant,programChoice?:string):Spel
       const snapshot=initialCombatantSnapshot([caster,ally,foe]);
       const random=new SeededRandom(seed);
       try{
-       if(hasSelfConditionSpellSource(resolved)){
+       if(hasSelfConditionSpellSource(resolved)&&resolved.name==='Shield'){
         route='compiled-effect';
         const request=compiledEffectSpellRequest('greenlight:condition:'+seed,selection,caster.id);
         const result=executeCompiledEffectSpell(snapshot,request,snapshot.revision,geometry,random,resolved);
