@@ -60,6 +60,7 @@ export type ConditionName =
   | 'Antagonized'
   | 'Meddling Futures'
   | 'Person of Interest'
+  | 'Movement Speed Bonus'
   | 'One for All'
   | 'Cursebound'
   | 'Whispers of Weakness'

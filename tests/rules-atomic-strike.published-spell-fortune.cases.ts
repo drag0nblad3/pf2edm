@@ -177,3 +177,29 @@ console.log('Charmed Life: +2 save reaction, panache only on success, replay pas
  assert.equal(Number(yes.degree.total),Number(no.degree.total)+1);
  console.log('Divine Aegis: +1 save reaction against nondivine magic.');
 }
+// Rapid Response on the shared spell damage path: a save spell drops a PC and
+// the cleric ally Strides toward them.
+{
+ const spell=resolveSpellEntry('Breathe Fire',1,'arcane',1);
+ const caster:Combatant={...spellHero,x:1,y:1,spellcasters:[{...directCaster,slotsMax:{1:1},slotsUsed:{},spells:[spell]}]};
+ const fallen:Combatant={...hero,id:'rr-spell-fallen',x:2,y:1,currentHp:1,maxHp:20,saves:{fortitude:0,reflex:-20,will:0},heroPoints:0};
+ const cleric:Combatant={...hero,id:'rr-spell-cleric',className:'Cleric',level:2,x:2,y:7,heroPoints:0,reactionAvailable:true,feats:[{...classifyImportedFeat('Rapid Response','Class',2),slot:'Level 2 Class'}]};
+ const geom={...spellGeometry,outcomeWindows:true,defensiveWindows:true,turnOwnerId:caster.id};
+ const initial=initialCombatantSnapshot([caster,fallen,cleric]);
+ const selection={actorId:caster.id,optionKey:buildCastOptions(caster)[0].key,rank:1,actionCost:2 as const};
+ const request=areaSaveSpellRequest('rapid-response-fire',selection,{x:2,y:1},initial.state,spell,geom)!;
+ const offered=executeDirectSaveSpell(initial,request,0,geom,{next:()=>.5});
+ assert.equal(offered.status,'pending',JSON.stringify(offered));
+ const prompt=pendingCombatPrompt(offered.snapshot)!;
+ assert.equal(prompt.reactorId,cleric.id);
+ assert.deepEqual(prompt.choices.map(c=>c.actionId),['reaction:rapid-response']);
+ const done=resumeDirectSaveSpell(offered.snapshot,request,combatPromptDecision(prompt,prompt.choices[0].id),geom,{next:()=>.5});
+ assert.equal(done.status,'completed',JSON.stringify(done));
+ const moved=done.snapshot.state.find(c=>c.id===cleric.id)!;
+ assert.equal(moved.reactionAvailable,false);
+ assert.ok(moved.y<=2&&moved.y<7);
+ assert.deepEqual(resumeDirectSaveSpell(done.snapshot,request,combatPromptDecision(prompt,prompt.choices[0].id),geom,{next:()=>{throw Error('No reroll on replay');}}).snapshot,done.snapshot);
+ const declined=resumeDirectSaveSpell(offered.snapshot,request,combatPromptDecision(prompt,null),geom,{next:()=>.5});
+ assert.equal(declined.snapshot.state.find(c=>c.id===cleric.id)!.y,7);
+}
+console.log('Rapid Response: spell damage drop opens the ally Stride reaction, replay passed.');

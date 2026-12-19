@@ -54,7 +54,7 @@ export function bindBasicSaveHazard(placement:SceneHazardPlacement,record:unknow
 export interface BasicHazardAreaAuthority{
  /** Actual spatial owner supplies all recipients and cover and resolves
   * applicable response windows. Never a freely chosen target list. */
- recipients:readonly {actorId:string;coverBonus:0|2|4}[];
+ recipients:readonly {actorId:string;coverBonus:0|2|4;declineReaction?:boolean}[];
  triggeringActorId:string;allRecipientsAndResponsesAuthorized:true;
  nowSeconds?:number;
 }
@@ -103,7 +103,7 @@ export function settleReservedBasicSaveHazard(snapshot:RuleSnapshot<HazardSettle
   const scope={...base,targetIds:[id]};
   events.push({...scope,id:request.id+':check:'+id,type:'check.degree',data:{degree:row.degree,dc:hazard.dc,statistic:hazard.save,sourceId:hazard.triggerId}});
   if(row.degree!=='immune')events.push({...scope,id:request.id+':damage:'+id,type:'damage.after',data:{amount:row.amount,hpLost:row.hpLost,damageType:hazard.damageType}});
-  changes.push({id:request.id+':settlement:'+id,type:'hazard.basic-save.settlement',entityId:row.actorId,source,data:{degree:row.degree,amount:row.amount,hpLost:row.hpLost,rolled:result.base}});
+  changes.push({id:request.id+':settlement:'+id,type:'hazard.basic-save.settlement',entityId:row.actorId,source,data:{degree:row.degree,amount:row.amount,hpLost:row.hpLost,rolled:result.base,...(row.reaction?{reaction:row.reaction}:{})}});
  }
  events.push({...base,targetIds,id:request.id+':spent',type:'action.completed',data:{placementId:hazard.placementId,sourceId:hazard.sourceId}});
  return commitResolution(snapshot,{hazard:{placementId:state.placementId,sourceId:state.sourceId,targetId:state.targetId,transactionId:state.transactionId,phase:'spent'},combatants:result.state},request,{events,changes,trace:[]},'completed',[],draws);
