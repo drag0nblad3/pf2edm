@@ -527,9 +527,10 @@ import {defenseActor} from './monster-rules.traits-defenses-and-source-facts.cas
 }
 
 import {S5_WHARF_SHAKEDOWN_ENCOUNTER as lureEncounter} from '../src/data/sessionFive';
+import {previewEndTurn,endTurnRequest} from '../src/lib/rules/integration/nativeTurnBoundary';
 import {temporaryImmunityActivity} from '../src/lib/rules/effects/temporaryImmunity';
 import {combatActionRestrictions} from '../src/lib/rules/integration/combatConditionProjection';
-import {reconcileApproachGrants,recoverApproachGrants} from '../src/lib/rules/integration/approachCompulsionLifecycle';
+import {compelledApproachAction,reconcileApproachGrants,recoverApproachGrants} from '../src/lib/rules/integration/approachCompulsionLifecycle';
 {
  const kelpie={...initializeCombatants([],lureEncounter,[]).find(c=>c.sourceEnemyId==='s5-wharf-kelpie-1')!,x:4,y:1,zFt:0,conditions:[],actionsRemaining:3,attacksThisTurn:0};
  const hero={...target,id:'lured',x:1,y:1,zFt:0,level:4,saves:{fortitude:7,reflex:7,will:7}};
@@ -545,6 +546,20 @@ import {reconcileApproachGrants,recoverApproachGrants} from '../src/lib/rules/in
  };
  const failed=run(.5),grant=failed[1].conditions.find(c=>c.compelledApproach)!;
  assert.equal(grant.compelledApproach?.avoidWater,true);assert.equal(grant.sourceId,kelpie.id);
+ // Use the same source grant in the actual ordinary movement transaction.
+ const movementGeometry={encounter:lureEncounter,tileMap:geometry.tileMap,strike:{...geometry,turnOwnerId:hero.id},movementConsequences:{encounterLevel:4,hazardsDisabled:false,turnOwnerId:hero.id}};
+ const turnGeometry={turnOwnerId:hero.id,round:1,encounterId:lureEncounter.id,sizeGeometry:{encounter:lureEncounter,tileMap:geometry.tileMap},approachGeometry:movementGeometry};
+ const start=initialCombatantSnapshot(failed);
+ const move=compelledApproachAction(start.state,hero.id,movementGeometry,'lure-mandatory-move');
+ assert.ok(move,'an affordable approach action is available');
+ assert.equal(previewEndTurn(start,endTurnRequest('lure-end-before-move',hero.id),turnGeometry).allowed,false);
+ const moved=dispatchCombatAction(start,move,start.revision,movementGeometry,{next:()=>.95});
+ assert.ok(moved.route.route==='resolver'&&moved.route.result.status==='completed',JSON.stringify(moved.route));
+ assert.equal(moved.snapshot.state[1].actionsRemaining,hero.actionsRemaining-1);
+ assert.ok(compelledApproachAction(moved.snapshot.state,hero.id,movementGeometry,'lure-next-move')===undefined,'arrival stops approach movement');
+ assert.equal(previewEndTurn(moved.snapshot,endTurnRequest('lure-end-after-move',hero.id),turnGeometry).allowed,true);
+ assert.equal(compelledApproachAction([failed[0],{...failed[1],actionsRemaining:0}],hero.id,movementGeometry,'lure-spent'),undefined);
+
  assert.ok(combatActionRestrictions(failed[1],{id:'basic:strike',traits:['attack']}).length);
  assert.equal(reconcileApproachGrants([{...failed[0],defeated:true},failed[1]])[1].conditions.some(c=>c.compelledApproach),false);
  const successful=run(.8);

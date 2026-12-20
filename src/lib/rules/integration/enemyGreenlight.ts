@@ -5,6 +5,7 @@ import type {Combatant,CombatEncounterData,EnemyStatblock,GridTile,MonsterSaveRo
 import {SeededRandom} from '../core/transactionSupport';
 import {buildTileMap,nearestLegalAnchor,getTileElevationFt} from '../combat/gridGeometry';
 import {finalizeEncounterInitiative} from '../combat/encounterEnemies';
+import {compelledApproachAction} from './approachCompulsionLifecycle';
 import {executeEndTurn,endTurnRequest} from './nativeTurnBoundary';
 import {decideEnemyAction} from '../combat/enemyAI';
 import {initialCombatantSnapshot,dispatchCombatAction,moveRequest,immediateNativeFollowupHit} from './basicCombatActions';
@@ -204,8 +205,22 @@ export function enemyEncounterTurnIssues(placed:readonly Combatant[],encounter:C
    }
    const fail=(why:string)=>{for(const x of issues.values())x.ai.add('Group turn boundary: '+why);};
    try{
+    const lights=encounter.lightSources??[],darkness=encounter.darknessZones??[];
+    const approachGeometry={encounter,tileMap,strike:{encounter,tileMap,lightSources:lights,darknessZones:darkness,round,turnOwnerId:owner.id,defensiveWindows:true,outcomeWindows:true,nowSeconds:(round-1)*6},movementConsequences:{encounterLevel:level,hazardsDisabled:false,turnOwnerId:owner.id}};
+    // Passive probe PCs still must obey a real source-directed compulsion.
+    // No synthetic movement or action depletion is allowed.
+    let approachFailed=false;
+    for(let i=0;i<MAX_DECISIONS_PER_TURN;i++){
+     const action=compelledApproachAction(snapshot.state,owner.id,approachGeometry,'greenlight:'+seed+':'+(sequence+1));
+     if(!action)break;
+     sequence++;
+     const moved=dispatchCombatAction(snapshot,action,snapshot.revision,approachGeometry,rng);
+     if(moved.route.route!=='resolver'||moved.route.result.status!=='completed'){fail('compulsory approach not completed');approachFailed=true;break;}
+     snapshot=moved.snapshot;
+    }
+    if(approachFailed)break;
     const request=endTurnRequest('greenlight:'+seed+':'+(++sequence),owner.id);
-    const result=executeEndTurn(snapshot,request,{turnOwnerId:owner.id,round,encounterId:encounter.id,encounterStartSeconds:0,sizeGeometry:{encounter,tileMap},auraGeometry:{encounter,lightSources:encounter.lightSources??[],darknessZones:encounter.darknessZones??[]}},snapshot.revision,rng);
+    const result=executeEndTurn(snapshot,request,{turnOwnerId:owner.id,round,encounterId:encounter.id,encounterStartSeconds:0,sizeGeometry:{encounter,tileMap},auraGeometry:{encounter,lightSources:lights,darknessZones:darkness},approachGeometry},snapshot.revision,rng);
     if(result.status!=='completed'){fail(owner.name+' '+result.status);break;}
     const next=result.snapshot.receipts.at(-1)?.events.find(event=>event.type==='turn.start');
     const nextRound=next?.data.round;
