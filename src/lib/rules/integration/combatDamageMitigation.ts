@@ -1,6 +1,6 @@
 import {timberInterception} from './timberSentinelStock';
 import {produceResistance} from './freshProduceStock';
-import {energyAblationResistances} from './spellshapes';
+import {energyAblationResistances,elementalDefenseResistances} from './spellshapes';
 import {oceansBalmResistances} from './kineticistHealingEffects';
 import {kineticAuraDamageDefenses} from './kineticistAuraJunctions';
 import {ongoingSelfishnessResistance} from '../progression/champion';
@@ -21,6 +21,7 @@ import {actorDraconicResistance} from '../../versatileHeritageChoices';
 import { strikeExploit } from './thaumaturge';
 import {arcaneCascadeSpellResistance,stancePoisonResistance,stanceFireResistance} from '../../earlyClassFeatures';
 import { canonicalDamageType, damageTypeImmunity, physicalDamage, resolveDamagePackets } from '../../damagePackets';
+import { breachedDefenseForTargetLeaf as breachedDefenseForTarget } from './priorityClassDefenses';
 import { marshalUndeadStrikeResistance } from './marshalFollowups';
 /** A validated transfer carries an already-resolved amount, not a new hit.
  * Keep the packet result shape without admitting the receiver's defenses. */
@@ -61,18 +62,23 @@ export function resolveCombatDamageMitigation(prev:readonly Combatant[],target:C
   const cascadeResistances=cascade>0?[...new Set((extra?.packets?.map(p=>p.type)??[damageType]).map(t=>t.trim().toLowerCase()))].map(type=>({type,value:cascade})):[];
   const wornContext=wornContextualResistances(target,source,{alchemicalSplash:extra?.alchemicalSplash,direct,damageType:firstType});
   const marshalUndeadRes=extra?.strike===true||extra?.physicalAttack===true?marshalUndeadStrikeResistance(target,originTraits):0;
+  const elementalDef=kept(elementalDefenseResistances(target));
+  const elementalTraitRes=elementalDef.filter(r=>originTraits.some(t=>t.trim().toLowerCase()===r.type)).reduce((best,r)=>Math.max(best,r.value),0);
   const reacted={...target,
     ...(curse.suppressed.length?{immunities:(target.immunities??[]).filter(i=>!curse.suppressed.includes(i.toLowerCase()))}:{}),
     weaknesses:[...(target.weaknesses??[]),...curseWeak,...energy.weaknesses,...kineticAura.weaknesses],
-    resistances:[...kept(extra?.aquaticResistance===true?[{type:'acid',value:5},{type:'fire',value:5}]:[]),...kept(target.resistances),...kept(oceansBalmResistances(target,extra?.nowSeconds)),...kept(produceResistance(target,extra?.nowSeconds)),...kept(energyAblationResistances(target)),...kept(levelSixResistances(target)),...kept(energy.resistances),...kept(persistentResistances),...kept(innovationArmorResistances(target,hasSuccessfulOverdrive(target))),...kept(originResistances),...kept(kineticAura.resistances),...kept(cascadeResistances),...kept(wornContext),
+    resistances:[...kept(extra?.aquaticResistance===true?[{type:'acid',value:5},{type:'fire',value:5}]:[]),...kept(target.resistances),...kept(oceansBalmResistances(target,extra?.nowSeconds)),...kept(produceResistance(target,extra?.nowSeconds)),...kept(energyAblationResistances(target)),...elementalDef,...kept(levelSixResistances(target)),...kept(energy.resistances),...kept(persistentResistances),...kept(innovationArmorResistances(target,hasSuccessfulOverdrive(target))),...kept(originResistances),...kept(kineticAura.resistances),...kept(cascadeResistances),...kept(wornContext),
     ...(skin?[skin]:[]),
     ...(dragonResistance?[dragonResistance]:[]),
     ...(marshalUndeadRes>0?[{type:'all',value:marshalUndeadRes}]:[]),
+    ...(elementalTraitRes>0?[{type:'all',value:elementalTraitRes}]:[]),
     ...(Number.isSafeInteger(reactionResistance)&&reactionResistance!>0?[{type:'all',value:reactionResistance!}]:[]),
     ...(poisonResistance>0?[{type:'poison',value:poisonResistance}]:[]),...kept(fireResistance>0?[{type:'fire',value:fireResistance}]:[]),...kept(inner>0?[{type:'cold',value:inner}]:[])]};
   // Phase Familiar: resistance to all damage and immunity to precision for this event.
   const phase=extra?.phaseFamiliarResistance??0;
-  const defenseTarget=phase>0&&target.companionKind==='familiar'?{...reacted,hasPrecisionImmunity:true,resistances:[...(reacted.resistances??[]),{type:'all',value:phase}]}:reacted;
+  const breached=source&&(extra?.strike===true||extra?.physicalAttack===true)?breachedDefenseForTarget(source,target.id):undefined;
+  const filteredRes=breached?(reacted.resistances??[]).filter(r=>canonicalDamageType(r.type)!==canonicalDamageType(breached)):(reacted.resistances??[]);
+  const defenseTarget=phase>0&&target.companionKind==='familiar'?{...reacted,hasPrecisionImmunity:true,resistances:[...filteredRes,{type:'all',value:phase}]}:{...reacted,resistances:filteredRes};
   const interception=timberInterception(prev,target,input);
   const packets=interception?.overflow ?? extra?.packets ?? [{amount:rawDamage,type:damageType,precision:extra?.precision}];
   const incoming=extra?.falling&&damageTypeImmunity(target,'fall-damage',{nowSeconds:extra?.nowSeconds})?packets.map(p=>({...p,amount:0,precision:0})):packets;

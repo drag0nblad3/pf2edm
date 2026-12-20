@@ -12,6 +12,7 @@ import {INEVITABLE_RETURN,deathPlacementCandidates,deathPlacementChange} from '.
 import {FLASHY_DODGE,flashyDodgeEligible,flashyDodgePayment} from './swashbucklerReactions';
 import {GUARDIANS_DEFLECTION,guardiansDeflectionEligible,guardiansDeflectionPayment} from './guardiansDeflection';
 import {SCARS_OF_STEEL,scarsOfSteelEligible,scarsOfSteelPayment} from './scarsOfSteel';
+import {L4_DEFENSIVE_REACTION_ACTIONS,l4DamageReactionResistance,l4DefensiveReactionPayment,useEmergencyTarge,useFarabellusFlip,useHitTheDirt} from './l4DefensiveReactions';
 import {DEFLECT_PROJECTILE,deflectProjectileEligible,deflectProjectilePayment} from './deflectProjectile';
 import {EXPLOIT_BLUNDER,EXPLOIT_BLUNDER_WINDOW,exploitBlunderCandidates,exploitBlunderChange} from './exploitBlunder';
 import {YOURE_NEXT,YOURE_NEXT_WINDOW,youreNextCandidates,youreNextChange} from './youreNext';
@@ -130,8 +131,16 @@ export function defensiveCandidates(state:readonly Combatant[],trigger:RuleEvent
    if(['observed','concealed'].includes(vis.state)&&!reactiveStrikeCandidates(t,t,state,'manipulate',(reactor,point)=>!checkCreatureLine(reactor,{...t,...point},geometry.tileMap).blocked,{turnOwnerId:geometry.turnOwnerId,round:geometry.round,encounter:geometry.encounter}).length)
      choices.push({id:JSON.stringify([trigger.id,t.id,MISSILE_DEFLECTION_ACTION]),eventId:trigger.id,reactorId:t.id,actionId:MISSILE_DEFLECTION_ACTION});
  }
+ if(regular&&trigger.data.window==='targeting'&&!geometry.regeneration?.grants.length){
+   const weapon=a.weapons.find(w=>w.id===trigger.data.weaponId);
+   if(weapon&&!weapon.isRanged&&useFarabellusFlip(t,true))choices.push({id:JSON.stringify([trigger.id,t.id,'farabellus-flip']),eventId:trigger.id,reactorId:t.id,actionId:L4_DEFENSIVE_REACTION_ACTIONS.farabellusFlip});
+   if(weapon&&weapon.isRanged&&useHitTheDirt(t,true))choices.push({id:JSON.stringify([trigger.id,t.id,'hit-the-dirt']),eventId:trigger.id,reactorId:t.id,actionId:L4_DEFENSIVE_REACTION_ACTIONS.hitTheDirt});
+ }
  if(trigger.data.window==='reactive-shield'&&geometry.outcomeWindows&&hasReactiveShield(t)&&t.shield&&!hasCondition(t,'Shield Raised')){
    add('reactive-shield',{checkKind:'attack',meleeStrike:trigger.data.melee===true,attackerEnemy:a.side==='enemy',degree:trigger.data.degree,shieldWielded:t.shieldHeld!==false,shieldUsable:!isShieldBroken(t.shield),shieldId:t.id+':shield',checkId:trigger.id});
+ }
+ if(regular&&trigger.data.window==='reactive-shield'&&geometry.outcomeWindows&&t.shield&&!hasCondition(t,'Shield Raised')&&t.shieldHeld!==false&&!isShieldBroken(t.shield)&&(trigger.data.degree==='success'||trigger.data.degree==='criticalSuccess')&&useEmergencyTarge(t,true)){
+   choices.push({id:JSON.stringify([trigger.id,t.id,'emergency-targe']),eventId:trigger.id,reactorId:t.id,actionId:L4_DEFENSIVE_REACTION_ACTIONS.emergencyTarge});
  }
  if(trigger.data.window==='cringe'){
    const lights=combatLightsForState(geometry.lightSources,state);
@@ -147,6 +156,11 @@ export function defensiveCandidates(state:readonly Combatant[],trigger:RuleEvent
  }
  if(regular&&trigger.data.window==='damage'&&Array.isArray(trigger.data.packets)&&scarsOfSteelEligible(t,a,trigger.data.critical===true,trigger.data.packets as unknown as PendingStrikeDamage['packets']))
    choices.push({id:JSON.stringify([trigger.id,t.id,'scars-of-steel']),eventId:trigger.id,reactorId:t.id,actionId:SCARS_OF_STEEL});
+ if(regular&&trigger.data.window==='damage'&&Array.isArray(trigger.data.packets)){
+   const packets=trigger.data.packets as unknown as PendingStrikeDamage['packets'];
+   if(l4DamageReactionResistance(t,'deflectingWave',packets)>0)choices.push({id:JSON.stringify([trigger.id,t.id,'deflecting-wave']),eventId:trigger.id,reactorId:t.id,actionId:L4_DEFENSIVE_REACTION_ACTIONS.deflectingWave});
+   if(l4DamageReactionResistance(t,'voidSiphon',packets)>0)choices.push({id:JSON.stringify([trigger.id,t.id,'void-siphon']),eventId:trigger.id,reactorId:t.id,actionId:L4_DEFENSIVE_REACTION_ACTIONS.voidSiphon});
+ }
  if(trigger.data.window==='damage'&&hasActionGrant(t,'reaction:shield-block')&&t.shield){
    add('shield-block',{damageFromAttack:true,shieldRaised:hasCondition(t,'Shield Raised'),shieldUsable:t.shieldHeld!==false&&!isShieldBroken(t.shield),shieldId:t.id+':shield',damageId:trigger.id,damageComponents:trigger.data.packets});
  }
@@ -191,6 +205,17 @@ export function applyDefensiveReaction(state:readonly Combatant[],choice:Reactio
  if(choice.actionId===FLASHY_DODGE)return {status:'finished',changes:[flashyDodgePayment(choice.id+':spend',t.id,trigger.actorId,trigger.id)],events:[],trace:[]};
  if(choice.actionId===GUARDIANS_DEFLECTION)return {status:'finished',changes:[guardiansDeflectionPayment(choice.id+':spend',choice.reactorId,trigger.id,geometry.turnOwnerId)],events:[],trace:[]};
  if(choice.actionId===SCARS_OF_STEEL)return {status:'finished',changes:[scarsOfSteelPayment(choice.id+':spend',t,trigger.id)],events:[],trace:[]};
+ if(choice.actionId===L4_DEFENSIVE_REACTION_ACTIONS.farabellusFlip)return {status:'finished',changes:[l4DefensiveReactionPayment(choice.id+':spend',t.id,'farabellusFlip',trigger.id,2)],events:[],trace:[]};
+ if(choice.actionId===L4_DEFENSIVE_REACTION_ACTIONS.hitTheDirt)return {status:'finished',changes:[l4DefensiveReactionPayment(choice.id+':spend',t.id,'hitTheDirt',trigger.id,2)],events:[],trace:[]};
+ if(choice.actionId===L4_DEFENSIVE_REACTION_ACTIONS.emergencyTarge)return {status:'finished',changes:[l4DefensiveReactionPayment(choice.id+':spend',t.id,'emergencyTarge',trigger.id),change(choice.id+':raise','strike.raiseShield',t.id,{})],events:[],trace:[]};
+ if(choice.actionId===L4_DEFENSIVE_REACTION_ACTIONS.deflectingWave){
+   const resistance=l4DamageReactionResistance(t,'deflectingWave',(trigger.data.packets??[]) as unknown as PendingStrikeDamage['packets']);
+   return {status:'finished',changes:[l4DefensiveReactionPayment(choice.id+':spend',t.id,'deflectingWave',trigger.id,resistance)],events:[],trace:[]};
+ }
+ if(choice.actionId===L4_DEFENSIVE_REACTION_ACTIONS.voidSiphon){
+   const resistance=l4DamageReactionResistance(t,'voidSiphon',(trigger.data.packets??[]) as unknown as PendingStrikeDamage['packets']);
+   return {status:'finished',changes:[l4DefensiveReactionPayment(choice.id+':spend',t.id,'voidSiphon',trigger.id,resistance)],events:[],trace:[]};
+ }
  if(choice.actionId===DEFLECT_PROJECTILE)return {status:'finished',changes:[deflectProjectilePayment(choice.id+':spend',t.id,trigger.actorId,trigger.id)],events:[],trace:[]};
  if(choice.actionId===SWEEPING_FAN_BLOCK)return {status:'finished',changes:[sweepingFanBlockPayment(choice.id+':spend',t.id,trigger.actorId,String(trigger.data.weaponId),trigger.id)],events:[],trace:[]};
  if(choice.actionId==='reaction:magic-shield-block')return {status:'finished',changes:[change(choice.id+':block','strike.magic-shield',t.id,{hardness:magicShieldHardnessFor(t)!,...(geometry.nowSeconds===undefined?{}:{nowSeconds:geometry.nowSeconds})})],events:[],trace:[]};

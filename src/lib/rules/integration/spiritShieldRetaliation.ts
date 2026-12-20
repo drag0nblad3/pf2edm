@@ -1,7 +1,7 @@
 import type {Combatant} from '../../../types/pf2e';
 import type {ActionInstance,RandomSource,RuleEvent,StateChange} from '../core/contracts';
 import type {StrikeGeometry} from './atomicStrike';
-import {dieRollerFromRandom} from '../resolution/checks';
+import {dieRollerFromRandom,type DieRoller} from '../resolution/checks';
 import {applyCombatDamage} from './combatDamage';
 import {spiritShieldProtection,SHIELDS_OF_THE_SPIRIT} from '../combat/spiritShields';
 
@@ -23,11 +23,12 @@ export function applySpiritShieldDamage(state:readonly Combatant[],change:StateC
  if(plan(state,change.entityId,d.targetId,g)!==d.dice.length)throw Error('Unbound spirit shield receipt');
  return deal(state,change.entityId,d.dice as number[],g).state;
 }
-export function settleSpiritShieldDamage(state:readonly Combatant[],instance:ActionInstance,attackerId:string,targetId:string,g:StrikeGeometry,random:RandomSource){
+/** Any attack roll (Strike, spell attack, bomb, blast) against a shielded creature. */
+export function settleSpiritShieldDamage(state:readonly Combatant[],instance:Pick<ActionInstance,'id'|'rootId'>,attackerId:string,targetId:string,g:StrikeGeometry,random:RandomSource|DieRoller,idSuffix=''){
  const count=plan(state,attackerId,targetId,g);
  if(!count)return {state:[...state],changes:[] as StateChange[],events:[] as RuleEvent[]};
- const roll=dieRollerFromRandom(random),dice=Array.from({length:count},()=>roll(4));
- const change:StateChange={id:instance.id+':spirit-shield-damage',type:SPIRIT_SHIELD_DAMAGE,entityId:attackerId,source,data:{targetId,dice}};
+ const roll=typeof random==='function'?random:dieRollerFromRandom(random),dice=Array.from({length:count},()=>roll(4));
+ const change:StateChange={id:instance.id+':spirit-shield-damage'+idSuffix,type:SPIRIT_SHIELD_DAMAGE,entityId:attackerId,source,data:{targetId,dice}};
  const before=state.find(c=>c.id===attackerId)!.currentHp;
  const next=applySpiritShieldDamage(state,change,g);
  const after=next.find(c=>c.id===attackerId)?.currentHp??before;

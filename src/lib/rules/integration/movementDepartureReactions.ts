@@ -5,13 +5,15 @@ import type {EffectHandler} from '../core/effectRegistry';
 import {registry,SWIM} from './basicCombatRegistry';
 import {approachStrikeReactionCandidates,beginApproachStrikeReaction,isApproachStrikeReaction} from './movementApproachStrikeReaction';
 import type {GroundGeometry} from './groundMovement';
-import {actorFor} from './basicCombatPayment';
 import {cannotAct} from '../combat/conditionState';
 import {checkCreatureLine} from '../combat/visibility';
 import {reactiveStrikeCandidates,reactionStrikeDisrupts} from './legacyReactiveStrike';
 import {markDisruptingReaction} from './manipulateReactionDriver';
 import {strikePilotIssues,STRIKE} from './atomicStrike';
 import {beginStrikePhase,resumeStrikePhase,defensiveCandidates,applyDefensiveReaction} from './strikeWindows';
+// Local lookup: importing basicCombatPayment here closes an import cycle
+// through basicCombatRegistry (desperatePrayerDefinition before initialization).
+const actorFor=(state:readonly Combatant[],id:string)=>state.find(c=>c.id===id);
 
 /** Shared departure/defensive responses for square and grid-layer movement. */
 export function departureReactionPorts(geometry?:GroundGeometry,createMovement?:(g:GroundGeometry)=>EffectHandler<Combatant[]>):Pick<MovementWindowPorts<Combatant[]>,'candidates'|'beginReaction'|'resumeReaction'>{

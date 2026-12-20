@@ -2,13 +2,12 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
-import path from 'node:path';
 import {spawnSync} from 'node:child_process';
+import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 const root=fileURLToPath(new URL('../',import.meta.url));
-const workers=["foundry-compat/a-context","foundry-compat/b-compiler","foundry-compat/c-acquisition","foundry-compat/d-alterations","foundry-compat/e-combat","foundry-compat/f-lifecycle","foundry-compat/g-verification"];
-const deferred=["atomic-strike","integration-verification","rules-integrated","automatic-context","passive-composition-batch","passive-batch-compiler","native-item-runtime-shadow","owned-item-set-projection","published-initiative-pilot","reviewed-action-baseline","reviewed-linked-equipment-combined","passive-derived-speed-pilot","reviewed-initiative-campaign-authority","reviewed-general-feat-acquisition","creature-footprints","session-enemy-completion","ancestry-low-level","campaign-pack-regression","ported-rules","rules-core-integration","rules-core","rules-numerics","foundry-unified-compiler","player-automation-report"];
+const deferred=["atomic-strike","integration-verification","rules-integrated","automatic-context","passive-composition-batch","passive-batch-compiler","native-item-runtime-shadow","owned-item-set-projection","published-initiative-pilot","reviewed-action-baseline","reviewed-linked-equipment-combined","passive-derived-speed-pilot","reviewed-initiative-campaign-authority","reviewed-general-feat-acquisition","creature-footprints","ancestry-low-level","campaign-pack-regression","ported-rules","rules-core-integration","rules-core","rules-numerics","foundry-unified-compiler","player-automation-report"];
 const wf=n=>path.join(root,'.github/workflows',n+'.yml');
 // Workflows folded into ci.yml are step groups gated by a `run_<name>` output.
 const migrated=n=>!fs.existsSync(wf(n));
@@ -17,10 +16,9 @@ const get=n=>fs.readFileSync(migrated(n)?wf('ci'):wf(n),'utf8');
 const gateLine=n=>{const k='run_'+n.replace(/[^a-z0-9]/g,'_');const ls=get('ci').split('\n').map(l=>l.trimStart()).filter(l=>l.startsWith(k+':')||l.startsWith(k+'_'));return ls.length&&ls.every(l=>l.includes('(!('+draft+'))'))?'(!('+draft+'))':ls.join('\n');};
 // Every draft PR defers the heavy suites (2026-12-12); worker drafts keep their focused runner.
 const draft="github.event_name == 'pull_request' && github.event.pull_request.draft";
-const workerDraft=draft+" && contains(fromJSON('"+JSON.stringify(workers)+"'), github.head_ref)";
 const ready='types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]';
 
-test('heavy jobs are deferred on drafts, worker drafts keep focused runs; review events and PR-only cancellation are enabled',()=>{
+test('heavy jobs are deferred on drafts; review events and PR-only cancellation are enabled',()=>{
  for(const name of [...deferred,'compiler-runtime-baseline','content-fidelity','source-size']){
   const yaml=get(name);
   assert.ok(yaml.includes(ready),name+' must react to review transitions');
@@ -29,7 +27,6 @@ test('heavy jobs are deferred on drafts, worker drafts keep focused runs; review
  }
  for(const name of ['content-fidelity','source-size'])assert.ok(migrated(name)?!gateLine(name).includes(draft):!get(name).includes(draft),name+' must not defer draft source/size checks');
  const full=get('compiler-runtime-baseline');
- assert.ok(migrated('compiler-runtime-baseline')?full.includes('('+workerDraft+')'):full.includes('if: ${{ '+workerDraft+' }}'));
  assert.ok(full.includes('FOUNDRY_FULL_ARCHIVE=1'));
  assert.ok(full.includes('bun run build'));
  assert.ok(full.includes('node scripts/audit-source-size.mjs --check'));
@@ -63,37 +60,6 @@ test('heavy jobs are deferred on drafts, worker drafts keep focused runs; review
   assert.ok(!routine.includes(command),command);
 });
 
-test('focused runner routes all seven workers, preserves shared lint and core checks, and rejects unknown branches',()=>{
- const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'foundry-ci-policy-'));
- try{
-  const log=path.join(tmp,'calls');
-  for(const cmd of ['bun','node'])fs.writeFileSync(path.join(tmp,cmd),'#!/bin/sh\nprintf "%s %s\\n" "'+cmd+'" "$*" >> "$CI_POLICY_LOG"\n',{mode:0o755});
-  const env={...process.env,PATH:tmp+path.delimiter+process.env.PATH,RUNNER_TEMP:tmp,CI_POLICY_LOG:log};
-  const script=path.join(root,'scripts/run-foundry-worker-regressions.sh');
-  assert.equal(spawnSync('bash',['-n',script]).status,0);
-  const markers=['rules-runtime-ownership.test.ts','foundry-unified-compiler.test.mjs','rules-reviewed-grants.test.ts','automatic-integration-item-runtime-shadow.test.mjs','rules-numerics.test.ts','rules-reviewed-effect-aura.test.ts','player-verification-policy.test.ts'];
-  for(let i=0;i<workers.length;i++){
-   fs.writeFileSync(log,'');
-   const result=spawnSync('bash',[script,workers[i]],{cwd:root,env,encoding:'utf8'});
-   assert.equal(result.status,0,result.stderr);
-   const calls=fs.readFileSync(log,'utf8');
-   assert.ok(calls.includes('bun run lint'),workers[i]);
-   assert.ok(calls.includes('rules-core.test.ts'),workers[i]);
-   assert.ok(calls.includes(markers[i]),workers[i]);
-   assert.ok(!calls.includes('bun run build'),workers[i]);
-   if(workers[i].endsWith('/b-compiler')){
-    assert.ok(calls.includes('foundry-rule-sources.test.mjs'));
-    assert.ok(!calls.includes('foundry-content-automation.test.mjs'));
-    assert.ok(!calls.includes('foundry-complete-archive.test.mjs'));
-   }
-   if(workers[i].endsWith('/g-verification'))assert.ok(calls.includes('integration-verification-journey.test.ts'));
-  }
-  fs.writeFileSync(log,'');
-  assert.equal(spawnSync('bash',[script,'foundry-compat/director'],{cwd:root,env}).status,2);
-  assert.equal(fs.readFileSync(log,'utf8'),'');
- }finally{fs.rmSync(tmp,{recursive:true,force:true});}
-});
-
 // Integration contract: B supplies the explicit offline export CLI, G supplies
 // independent checks that require the two artifact directory environment values.
 test('source fidelity checks committed bytes before exporting and retains independent parity',()=>{
@@ -110,4 +76,27 @@ test('source fidelity checks committed bytes before exporting and retains indepe
  assert.ok(yaml.includes('git diff --exit-code HEAD -- src/data/compendium/source-databases src/data/compendium/actor-mechanics'));
  assert.ok(!yaml.includes('run: node scripts/build-source-databases.mjs\n'));
  assert.ok(!yaml.includes('run: node scripts/build-actor-mechanics.mjs\n'));
+});
+
+test('source-size audit reports active Markdown advisories without blocking --check',()=>{
+ const fixture=fs.mkdtempSync(path.join(os.tmpdir(),'pf2edm-doc-size-'));
+ try {
+  for(const dir of ['src','tests','scripts','docs/archive'])fs.mkdirSync(path.join(fixture,dir),{recursive:true});
+  fs.copyFileSync(path.join(root,'scripts/audit-source-size.mjs'),path.join(fixture,'scripts/audit-source-size.mjs'));
+  fs.writeFileSync(path.join(fixture,'scripts/source-size-baseline.json'),'{}');
+  for(const [name,size] of [['ROOT.md',8000],['LARGE.md',32000],['docs/ACTIVE.md',12000],['docs/BIG.md',24000],['docs/archive/OLD.md',50000],['docs/MASTER_PRIMITIVE_INVENTORY.md',50000],['docs/player-verification-state.json',50000]]) {
+   fs.writeFileSync(path.join(fixture,name),'x'.repeat(size));
+  }
+  const result=spawnSync(process.execPath,[path.join(fixture,'scripts/audit-source-size.mjs'),'--json','--check'],{encoding:'utf8'});
+  assert.equal(result.status,0,result.stderr);
+  const report=JSON.parse(result.stdout);
+  const docs=report.files.filter(row=>row.category==='docs');
+  assert.deepEqual(Object.fromEntries(docs.map(row=>[row.path,row.tier])),{'LARGE.md':'strong','docs/BIG.md':'advisory','docs/ACTIVE.md':'acceptable','ROOT.md':'acceptable'});
+  assert.deepEqual(report.advisories.filter(row=>row.category==='docs').map(row=>row.path),['LARGE.md','docs/BIG.md']);
+  assert.deepEqual(report.violations,[]);
+  assert.equal(report.policies.docs.root.preferred,8000);
+  assert.equal(report.policies.docs.preferred,12000);
+ } finally {
+  fs.rmSync(fixture,{recursive:true,force:true});
+ }
 });

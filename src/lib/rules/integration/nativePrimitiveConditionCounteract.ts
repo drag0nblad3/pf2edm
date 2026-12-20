@@ -28,7 +28,7 @@ export function nativePrimitiveConditionCounteract(lookup:(id:string)=>ActionDef
   if(!target||!eligible(state,originId,targetId))throw Error('Invalid condition counteract scope');
   const r=row(state,originId,condition);
   if(condition==='spell-effect'){const selected=selectSpellCounteract(target,selectedEffectId);if(!selected)throw Error('No eligible spell effect to counteract');return {row:r,target,groups:1,selected};}
-  const p=planConditionCounteract(r,target,condition);
+  const p=planConditionCounteract(r,target,condition,state);
   if(!p.groups)throw Error(p.issue);
   return {row:r,target,groups:p.groups.length};
  }
@@ -53,7 +53,7 @@ export function nativePrimitiveConditionCounteract(lookup:(id:string)=>ActionDef
   const action=lookup(String(d.actionId)),effect=action?.effects.find(e=>e.id===d.effectId&&e.type===CONDITION_COUNTERACT_CHANGE);
   if(!action||!effect||!valid(effect.data)||!equalJson(json(action.source),json(change.source))||change.id!==JSON.stringify([d.transactionId,d.effectId,change.entityId])+':counteract')throw Error('Unbound condition counteract receipt');
   const {row:r,target,selected}=plan(state,String(d.originId),change.entityId,effect.data.condition);
-  const after=selected&&d.dice.length===1?settleSpellCounteract(target,selected,r.rank,r.modifier,Number(d.dice[0])):settleConditionCounteract(r,target,d.dice as number[],effect.data.condition);
+  const after=selected&&d.dice.length===1?settleSpellCounteract(target,selected,r.rank,r.modifier,Number(d.dice[0])):settleConditionCounteract(r,target,d.dice as number[],effect.data.condition,state);
   return state.map(a=>a.id===after.id?after:a);
  }};
 }

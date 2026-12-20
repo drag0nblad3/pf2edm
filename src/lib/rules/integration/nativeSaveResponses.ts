@@ -19,7 +19,7 @@ import {bloodRisingChoices,settleBloodRising} from './sorcererBloodMagic';
 /** turnOwnerId: whose turn it is, for effects lasting "until the end of your next turn". */
 /** spellTradition/targeted/originId/encounterId: facts about a triggering spell (Blood Rising). */
 /** sourceKind: a haunt (Root Magic); spells use spell:true. recognition: Recognize Spell facts. */
-export interface SaveResponseContext {save:SaveKey;traits:readonly string[];magical:boolean;spell?:boolean;sourceKind?:'haunt';recognition?:SpellRecognitionContext;turnOwnerId?:string;spellTradition?:'arcane'|'divine'|'occult'|'primal';targeted?:boolean;originId?:string;encounterId?:string}
+export interface SaveResponseContext {save:SaveKey;traits:readonly string[];magical:boolean;spell?:boolean;sourceKind?:'haunt';fromUndead?:boolean;recognition?:SpellRecognitionContext;turnOwnerId?:string;spellTradition?:'arcane'|'divine'|'occult'|'primal';targeted?:boolean;originId?:string;encounterId?:string}
 /** Root Magic wards against spells and haunts only. */
 const rootMagicKind=(c:SaveResponseContext)=>c.spell===true?'spell' as const:c.sourceKind;
 type Check={natural:number;rollTotal:number;dc:number;degree:DegreeOfSuccess};
@@ -32,6 +32,7 @@ export interface SaveResponseReceipt {
  divineGrace?:true;
  charmedLife?:true;
  divineAegis?:true;
+ inspiringResilience?:true;
  bloodRising?:string;
  ancestrySaveReaction?:AncestryMagicSaveReaction;
  ancestrySaveLuck?:AncestryLuckName;
@@ -66,6 +67,12 @@ export const DIVINE_AEGIS='reaction:divine-aegis';
 function canAegis(a:Combatant,c:SaveResponseContext){
  return (c.magical||c.spell===true)&&!c.traits.some(t=>t.toLowerCase()==='divine')&&!a.masterCombatantId&&!a.defeated&&acquiredClassFeat(a,'oracle','divine aegis',2)&&combatReactionEligible(a);
 }
+/** Inspiring Resilience (feats:AbsqV1P8OAhChcRl, bard/champion L4 reaction):
+ * +1 circumstance (+2 vs undead) to a saving throw against an emotion, fear, or mental effect. */
+export const INSPIRING_RESILIENCE='reaction:inspiring-resilience';
+function canInspiring(a:Combatant,c:SaveResponseContext){
+ return c.traits.some(t=>['emotion','fear','mental'].includes(t.toLowerCase()))&&a.side==='pc'&&!a.masterCombatantId&&!a.defeated&&(acquiredClassFeat(a,'bard','inspiring resilience',4)||acquiredClassFeat(a,'champion','inspiring resilience',4))&&combatReactionEligible(a);
+}
 const RISING='reaction:blood-rising:';
 export function risingOptions(a:Combatant,c:SaveResponseContext){
  if(c.spell!==true||c.targeted!==true||!c.originId||!c.encounterId||!c.turnOwnerId||a.masterCombatantId||a.defeated||!combatReactionEligible(a))return [];
@@ -76,7 +83,7 @@ function canSing(a:Combatant,c:SaveResponseContext){
   !!ownedArchetypeGrant(a,'stalwartSong')&&combatReactionEligible(a);
 }
 export function saveResponsePossible(a:Combatant,c:SaveResponseContext){
- return compiledBitOfLuckAvailable(a)||canSing(a,c)||canGrace(a,c)||canRecognizeSpell(a,c.recognition)||canCharm(a,c)||canAegis(a,c)||risingOptions(a,c).length>0||canHero(a)||reactionOptions(a,c).length>0||luckOptions(a,c,'failure').length>0;
+ return compiledBitOfLuckAvailable(a)||canSing(a,c)||canGrace(a,c)||canRecognizeSpell(a,c.recognition)||canCharm(a,c)||canAegis(a,c)||canInspiring(a,c)||risingOptions(a,c).length>0||canHero(a)||reactionOptions(a,c).length>0||luckOptions(a,c,'failure').length>0;
 }
 /** One native pre-check reaction window and one mutually exclusive fortune
  * window. The original save owner still computes modifiers, degree changes,
@@ -90,7 +97,7 @@ export function resolveNativeSaveResponses<C extends Check>(target:Combatant,con
  if(ward){extra.push({source:'feats:22P7IFyhrF7Fbw8B',type:'circumstance',value:ward});receipt.rootMagicSpent=true;}
  if(enabled&&windows){
   const options=reactionOptions(actor,context);
-  const selected=windows.chooseSaveBeforeRoll(actor,[...options.map(reactionId),...(canSing(actor,context)?[SONG]:[]),...(canRecognizeSpell(actor,context.recognition)?[RECOGNITION]:[]),...(canGrace(actor,context)?[DIVINE_GRACE]:[]),...(canCharm(actor,context)?[CHARMED_LIFE]:[]),...(canAegis(actor,context)?[DIVINE_AEGIS]:[]),...risingOptions(actor,context).map(o=>RISING+o.id)]);
+  const selected=windows.chooseSaveBeforeRoll(actor,[...options.map(reactionId),...(canSing(actor,context)?[SONG]:[]),...(canRecognizeSpell(actor,context.recognition)?[RECOGNITION]:[]),...(canGrace(actor,context)?[DIVINE_GRACE]:[]),...(canCharm(actor,context)?[CHARMED_LIFE]:[]),...(canAegis(actor,context)?[DIVINE_AEGIS]:[]),...(canInspiring(actor,context)?[INSPIRING_RESILIENCE]:[]),...risingOptions(actor,context).map(o=>RISING+o.id)]);
   if(selected===RECOGNITION&&context.recognition){
    const degree=resolveSpellRecognition(actor,context.recognition,roll);
    actor=spendCombatReaction(actor);receipt.recognizeSpellSpent=true;
@@ -115,6 +122,11 @@ export function resolveNativeSaveResponses<C extends Check>(target:Combatant,con
    actor=spendCombatReaction(actor);
    extra.push({source:DIVINE_AEGIS,type:'circumstance',value:1});
    receipt.divineAegis=true;
+  }
+  if(selected===INSPIRING_RESILIENCE){
+   actor=spendCombatReaction(actor);
+   extra.push({source:INSPIRING_RESILIENCE,type:'circumstance',value:context.fromUndead?2:1});
+   receipt.inspiringResilience=true;
   }
   const rising=risingOptions(actor,context).find(o=>RISING+o.id===selected);
   if(rising){
@@ -148,7 +160,7 @@ export function resolveNativeSaveResponses<C extends Check>(target:Combatant,con
 }
 export function saveResponseData(receipt:SaveResponseReceipt&{degree?:DegreeOfSuccess}):Record<string,Json>{
  const charmed=receipt.charmedLife?{charmedLife:true,...(receipt.degree==='success'||receipt.degree==='criticalSuccess'?{charmedLifePanache:true}:{})}:{};
- return {...charmed,...(receipt.rootMagicSpent?{rootMagicSpent:true}:{}),...(receipt.recognizeSpellSpent?{recognizeSpellSpent:true}:{}),...(receipt.bitOfLuckSpent?{bitOfLuckSpent:true}:{}),...(receipt.stalwartSong?{stalwartSong:true}:{}),...(receipt.divineGrace?{divineGrace:true}:{}),...(receipt.divineAegis?{divineAegis:true}:{}),...(receipt.bloodRising?{bloodRising:receipt.bloodRising}:{}),...(receipt.heroPointSpent?{heroPointSpent:true}:{}),
+ return {...charmed,...(receipt.rootMagicSpent?{rootMagicSpent:true}:{}),...(receipt.recognizeSpellSpent?{recognizeSpellSpent:true}:{}),...(receipt.bitOfLuckSpent?{bitOfLuckSpent:true}:{}),...(receipt.stalwartSong?{stalwartSong:true}:{}),...(receipt.divineGrace?{divineGrace:true}:{}),...(receipt.divineAegis?{divineAegis:true}:{}),...(receipt.inspiringResilience?{inspiringResilience:true}:{}),...(receipt.bloodRising?{bloodRising:receipt.bloodRising}:{}),...(receipt.heroPointSpent?{heroPointSpent:true}:{}),
   ...(receipt.ancestrySaveReaction?{ancestrySaveReaction:receipt.ancestrySaveReaction}:{}),
   ...(receipt.ancestrySaveLuck?{ancestrySaveLuck:receipt.ancestrySaveLuck,ancestryFirstDegree:receipt.ancestryFirstDegree!}:{})};
 }
@@ -164,12 +176,12 @@ export function applyNativeSaveResponses(state:readonly Combatant[],targetId:str
   if(root!==true||!target||!rootMagicSaveBonus(target,rootMagicKind(context)))throw Error('Invalid Root Magic receipt');
   state=state.map(a=>a.id===targetId?spendRootMagicWard(a):a);
  }
- if(bit===undefined&&data.recognizeSpellSpent===undefined&&data.stalwartSong===undefined&&data.divineGrace===undefined&&data.charmedLife===undefined&&data.divineAegis===undefined&&data.bloodRising===undefined&&hero===undefined&&reaction===undefined&&luck===undefined&&first===undefined)return state;
+ if(bit===undefined&&data.recognizeSpellSpent===undefined&&data.stalwartSong===undefined&&data.divineGrace===undefined&&data.charmedLife===undefined&&data.divineAegis===undefined&&data.inspiringResilience===undefined&&data.bloodRising===undefined&&hero===undefined&&reaction===undefined&&luck===undefined&&first===undefined)return state;
  if(!enabled||bit!==undefined&&(bit!==true||hero!==undefined||luck!==undefined)||hero!==undefined&&hero!==true||hero===true&&luck!==undefined||(luck===undefined)!==(first===undefined))throw Error('Invalid save response receipt');
  let actor=state.find(a=>a.id===targetId);
  if(!actor||actor.side!=='pc'||actor.defeated)throw Error('Save response owner unavailable');
  if(data.recognizeSpellSpent!==undefined){
-  if(data.recognizeSpellSpent!==true||data.stalwartSong!==undefined||data.divineGrace!==undefined||data.charmedLife!==undefined||data.divineAegis!==undefined||data.bloodRising!==undefined||reaction!==undefined||!canRecognizeSpell(actor,context.recognition))throw Error('Invalid Recognize Spell reaction');
+  if(data.recognizeSpellSpent!==true||data.stalwartSong!==undefined||data.divineGrace!==undefined||data.charmedLife!==undefined||data.divineAegis!==undefined||data.inspiringResilience!==undefined||data.bloodRising!==undefined||reaction!==undefined||!canRecognizeSpell(actor,context.recognition))throw Error('Invalid Recognize Spell reaction');
   actor=spendCombatReaction(actor);
  }
  if(data.stalwartSong!==undefined){
@@ -187,6 +199,10 @@ export function applyNativeSaveResponses(state:readonly Combatant[],targetId:str
  }
  if(data.divineAegis!==undefined){
   if(data.divineAegis!==true||reaction!==undefined||data.stalwartSong!==undefined||data.divineGrace!==undefined||data.charmedLife!==undefined||!canAegis(actor,context))throw Error('Invalid Divine Aegis reaction');
+  actor=spendCombatReaction(actor);
+ }
+ if(data.inspiringResilience!==undefined){
+  if(data.inspiringResilience!==true||reaction!==undefined||data.stalwartSong!==undefined||data.divineGrace!==undefined||data.charmedLife!==undefined||data.divineAegis!==undefined||!canInspiring(actor,context))throw Error('Invalid Inspiring Resilience reaction');
   actor=spendCombatReaction(actor);
  }
  let risen:string|undefined;
