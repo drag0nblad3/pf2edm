@@ -34,7 +34,7 @@ export function isFlankedBy(
   attacker: Combatant,
   allCombatants: Combatant[]
 ): boolean {
-  if(timedConsumableAllAroundVision(target.conditions)||publishedAllAroundVision(target))return false;
+  if(timedConsumableAllAroundVision(target.conditions)||publishedAllAroundVision(target)||hasCondition(target,'Watchful Gaze'))return false;
   // Tiny creatures have 0 reach, so they can flank only with a reach weapon (RAW: the target must be in reach).
   if (attacker.size === 'Tiny' && !tinyHasReach(attacker)) return false;
 

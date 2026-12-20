@@ -4,6 +4,7 @@ import {innovationWeaponMaterialGrants} from './inventorInnovation';
 import {reviewedFoxfire} from '../../ancestryRangedStrikes';
 import {constructStrikeIsMagical} from './constructCompanion';
 import {ownsAncestryFeat} from '../../ancestryFeatEffects';
+import {ownsSpiritCoffin} from '../../ancestryCombatPassives';
 import { exploitMakesStrikeMagical } from './thaumaturge';
 import type {Combatant,WeaponAttack,CombatEncounterData,GridTile,MapLightSource,DarknessZone} from '../../../types/pf2e';
 import {tileKey,getPf2eDistanceFt} from '../combat/gridGeometry';
@@ -16,6 +17,7 @@ import {spiritRageGhostTouch} from '../../playerRules';
 import {activeClassStance} from '../../earlyClassFeatures';
 import {publishedEnemyGhostTouch,publishedEnemyMagicalRangedStrike} from './lowLevelMonsterPassives';
 import type {DamageSourceContext} from '../imports/monsterDamageDefenses';
+import {lookupWeaponPropertyRune,weaponHasPropertyRune} from './propertyRuneCatalog';
 
 const runeKey=(name:string)=>name.trim().toLowerCase().replace(/\s+/g,'-');
 export const meleeDamageContextTraits=['magical','holy','unholy'] as const;
@@ -76,12 +78,14 @@ export function strikeDamageSource(attacker:Pick<Combatant,'conditions'>&Partial
   if(ownedNaturalMagicStrike(attacker,weapon))return {magical:true,ghostTouch:false,materials:[]};
   if(reviewedFoxfire(attacker,weapon))return {magical:true,ghostTouch:false,materials:[]};
   const magicalStrike=mysticStrikeIsMagical(attacker,weapon)||exploitMakesStrikeMagical(attacker,options.targetId)||attacker.side==='enemy'&&!!attacker.weapons&&publishedEnemyMagicalRangedStrike(attacker as Combatant,weapon);
-  if(options.targetTraits?.includes('incorporeal')&&ownsAncestryFeat(attacker,'duskwalker','Ghost Hunter')){
+  if(options.targetTraits?.includes('incorporeal')&&(ownsAncestryFeat(attacker,'duskwalker','Ghost Hunter')||ownsSpiritCoffin(attacker))){
    // Positive facts only: unknown ammunition materials and runes are not closed.
    const magical=magicalStrike||(weapon.potency??0)>0||(weapon.striking??0)>0||weapon.propertyRunes.length>0||attacker.conditions.some(c=>c.name==='Runic Weapon'&&c.weaponId===weapon.id);
    return {magical:true,...(magical?{ghostTouch:true}:{})};
   }
-  const source=magicalStrike?{magical:true}:alchemicalBombDamageSource(attacker,weapon);
+  const rangedGhostTouch=weaponHasPropertyRune(weapon,'ghost-touch')||weaponHasPropertyRune(weapon,'astral');
+  const rangedMagicRune=weapon.propertyRunes.some(r=>!!lookupWeaponPropertyRune(r.name));
+  const source=rangedGhostTouch?{magical:true,ghostTouch:true}:magicalStrike||rangedMagicRune?{magical:true}:alchemicalBombDamageSource(attacker,weapon);
   // Light Vulnerability changes this attack against the reviewed Shadow,
   // not the weapon or its ammunition. Preserve closed source facts and
   // do not invent ghost touch or material authority for an unknown shot.
@@ -94,11 +98,12 @@ export function strikeDamageSource(attacker:Pick<Combatant,'conditions'>&Partial
  const sanctification=meleeDamageContextSupported(weapon)?traitSet.includes('holy')||hallowedStrike(attacker,weapon)?'holy' as const:traitSet.includes('unholy')?'unholy' as const:undefined:undefined;
  const inventory=weapon.damageSourceInventory;
  const runes=weapon.propertyRunes.map(r=>runeKey(r.name));
- const ghostTouch=runes.includes('ghost-touch')||spiritRageGhostTouch(attacker,weapon)||attacker.side==='enemy'&&!!attacker.weapons&&publishedEnemyGhostTouch(attacker as Combatant,weapon)?true:inventory?.propertyRunesKnown===true?false:undefined;
+ const hasMagicPropertyRune=weapon.propertyRunes.some(r=>!!lookupWeaponPropertyRune(r.name));
+ const ghostTouch=weaponHasPropertyRune(weapon,'ghost-touch')||weaponHasPropertyRune(weapon,'astral')||spiritRageGhostTouch(attacker,weapon)||attacker.side==='enemy'&&!!attacker.weapons&&publishedEnemyGhostTouch(attacker as Combatant,weapon)?true:inventory?.propertyRunesKnown===true?false:undefined;
  const runic=attacker.conditions.some(c=>c.name==='Runic Weapon'&&c.weaponId===weapon.id);
  // Arcane Cascade: melee Strikes gain the arcane trait, making them magical.
  const cascade=attacker.side==='pc'&&activeClassStance(attacker)==='Arcane Cascade';
- const magical=meleeDamageContextSupported(weapon)&&traitSet.includes('magical')||exploitMakesStrikeMagical(attacker,options.targetId)||ghostTouch===true||runic||cascade||options.magicalLight===true||mysticStrikeIsMagical(attacker,weapon)||
+ const magical=meleeDamageContextSupported(weapon)&&traitSet.includes('magical')||exploitMakesStrikeMagical(attacker,options.targetId)||ghostTouch===true||hasMagicPropertyRune||runic||cascade||options.magicalLight===true||mysticStrikeIsMagical(attacker,weapon)||
   (typeof weapon.potency==='number'&&weapon.potency>0)||(typeof weapon.striking==='number'&&weapon.striking>0)
   ?true:options.magicalLight===false&&inventory?.propertyRunesKnown===true&&weapon.potency===0&&weapon.striking===0&&runes.length===0?false:undefined;
  const closed=inventory?.materials;
@@ -109,7 +114,7 @@ export function strikeDamageSource(attacker:Pick<Combatant,'conditions'>&Partial
  const metal=weapon.weaponCategory!=='unarmed'&&!traitSet.includes('unarmed')&&
   (traitSet.includes('metal')||validInventory&&closed.some(m=>m!=='peachwood'));
  const metalSource=metal?{metalWeapon:true as const}:{};
- const hunter=options.targetTraits?.includes('incorporeal')&&ownsAncestryFeat(attacker,'duskwalker','Ghost Hunter');
+ const hunter=options.targetTraits?.includes('incorporeal')&&(ownsAncestryFeat(attacker,'duskwalker','Ghost Hunter')||ownsSpiritCoffin(attacker));
  if(hunter)return {...metalSource,magical:true,...(sanctification?{sanctification}:{}),...(magical===true?{ghostTouch:true}:ghostTouch===undefined?{}:{ghostTouch}),...(knownMaterials===undefined?{}:{materials:knownMaterials})};
  if(magical===undefined&&ghostTouch===undefined&&knownMaterials===undefined&&!sanctification&&!metal)return;
  return {...metalSource,...(sanctification?{sanctification}:{}),...(magical===undefined?{}:{magical}),...(ghostTouch===undefined?{}:{ghostTouch}),...(knownMaterials===undefined?{}:{materials:knownMaterials})};

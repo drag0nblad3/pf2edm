@@ -1,34 +1,135 @@
 import type {Combatant,ConditionInstance,DamageComponent,WeaponAttack} from '../../../types/pf2e';
 import {explicitEffectTraitImmunities,explicitConditionImmunity} from './creatureImmunity';
 import {damageTypeImmunity} from '../../damagePackets';
-const hasRune=(weapon:WeaponAttack,rune:string)=>weapon.propertyRunes.some(r=>r.name.trim().toLowerCase()===rune);
-const undead=(target:Combatant)=>(target.traits??[]).some(t=>t.toLowerCase()==='undead');
-/** equipment:LwQb7ryTC8FlOXgX. Ordinary persistent packet ownership. */
-export function propertyRunePersistent(weapon:WeaponAttack,target:Combatant,critical:boolean):DamageComponent[]{
- return hasRune(weapon,'vitalizing')&&undead(target)&&!damageTypeImmunity(target,'vitality')?[{type:'vitality',formula:critical?'2d6':'1d6',category:'persistent'}]:[];
-}
-/** equipment:P6v2AtJw7AUwaDzf and equipment:LwQb7ryTC8FlOXgX. */
-export function propertyRuneCriticalConditions(attacker:Combatant,weapon:WeaponAttack,target:Combatant,critical:boolean,turnOwnerId?:string):ConditionInstance[]{
- if(!critical)return [];
- const conditions:ConditionInstance[]=[];
- if(hasRune(weapon,'fearsome')&&!explicitEffectTraitImmunities(target,['emotion','fear','mental'],'limited').length&&
- !(target.traits??[]).some(t=>t.toLowerCase()==='mindless')&&!(target.immunities??[]).some(t=>t.toLowerCase()==='emotion'))
-  conditions.push({name:'Frightened',value:1,sourceId:attacker.id});
- if(hasRune(weapon,'vitalizing')&&undead(target))conditions.push({name:'Enfeebled',value:1,sourceId:attacker.id,durationRounds:attacker.id===turnOwnerId?2:1,expiresOnId:attacker.id,expiresAt:'end'});
- return conditions.filter(c=>!explicitConditionImmunity(target,c));
-}
-
+import {lookupWeaponPropertyRune,weaponHasPropertyRune,type WeaponPropertyRuneSpec} from './propertyRuneCatalog';
 import {ownedSenseSource} from './publishedSenseSource';
 import {ruinousAcidStrike} from '../../bestiary';
 import {hasCondition} from '../combat/conditionState';
+import {getEffectiveSave} from '../../combatEngine';
 import {resolveObjectDamage} from '../resolution/objectDurability';
 import {effectiveShieldHardness} from '../../playerEquipmentRules';
-import {checkedDie,type DieRoller} from '../resolution/checks';
+import {checkedDie,evaluateCheckDegree,type DieRoller} from '../resolution/checks';
+
+const undead=(target:Combatant)=>(target.traits??[]).some(t=>t.toLowerCase()==='undead');
+const traitBlocked=(target:Combatant,traits:readonly string[]|undefined):boolean=>{
+ if(!traits?.length)return false;
+ const lowerTraits=traits.map(t=>t.toLowerCase());
+ if(explicitEffectTraitImmunities(target,lowerTraits,'limited').length>0)return true;
+ if(lowerTraits.includes('mental')&&(target.traits??[]).some(t=>t.toLowerCase()==='mindless'))return true;
+ if(lowerTraits.some(t=>(target.immunities??[]).some(i=>i.trim().toLowerCase()===t)))return true;
+ return false;
+};
+
+function resolvedWeaponRunes(weapon:WeaponAttack):WeaponPropertyRuneSpec[]{
+ const seen=new Set<string>();
+ const specs:WeaponPropertyRuneSpec[]=[];
+ for(const r of weapon.propertyRunes){
+  const spec=lookupWeaponPropertyRune(r.name);
+  if(spec&&!seen.has(spec.key)){seen.add(spec.key);specs.push(spec);}
+ }
+ return specs;
+}
+
+/** Ordinary persistent damage packets granted by weapon property runes (Vitalizing, Wounding, Flaming).
+ * Merciful negates any persistent damage the weapon would deal. */
+export function propertyRunePersistent(weapon:WeaponAttack,target:Combatant,critical:boolean):DamageComponent[]{
+ if(weaponHasPropertyRune(weapon,'merciful'))return [];
+ const out:DamageComponent[]=[];
+ for(const spec of resolvedWeaponRunes(weapon)){
+  const p=spec.persistent;
+  if(!p)continue;
+  if(p.critOnly&&!critical)continue;
+  if(p.undeadOnly&&!undead(target))continue;
+  if(damageTypeImmunity(target,p.type))continue;
+  out.push({type:p.type,formula:critical&&p.critFormula?p.critFormula:p.formula,category:'persistent'});
+ }
+ return out;
+}
+
+export interface PropertyRuneCriticalSave {
+ rune:string;
+ type:'fortitude'|'reflex'|'will';
+ natural:number;
+ total:number;
+ dc:number;
+ degree:ReturnType<typeof evaluateCheckDegree>;
+}
+
+/** Critical-hit conditions granted by weapon property runes without a save (Fearsome, Greater Fearsome, Vitalizing, Merciful). */
+export function propertyRuneCriticalConditions(
+ attacker:Combatant,
+ weapon:WeaponAttack,
+ target:Combatant,
+ critical:boolean,
+ turnOwnerId?:string,
+ hasCritSpec=false
+):ConditionInstance[]{
+ if(!critical)return [];
+ const conditions:ConditionInstance[]=[];
+ for(const spec of resolvedWeaponRunes(weapon)){
+  const c=spec.critCondition;
+  if(!c)continue;
+  if(spec.merciful&&hasCritSpec)continue;
+  if(c.undeadOnly&&!undead(target))continue;
+  if(traitBlocked(target,c.traits))continue;
+  const duration=c.untilEndOfAttackerNextTurn
+   ?{durationRounds:attacker.id===turnOwnerId?2:1,expiresOnId:attacker.id,expiresAt:'end' as const}
+   :c.durationRounds!==undefined
+    ?{durationRounds:c.durationRounds}
+    :{};
+  conditions.push({
+   name:c.name,
+   ...(c.value===undefined?{}:{value:c.value}),
+   sourceId:attacker.id,
+   ...(c.traits?.length?{effectTraits:[...c.traits]}:{}),
+   ...duration,
+  });
+ }
+ return conditions.filter(c=>!explicitConditionImmunity(target,c));
+}
+
+/** Full critical-hit property rune resolution including saving-throw runes (Frost, Thundering). */
+export function planPropertyRuneCriticalEffects(
+ attacker:Combatant,
+ weapon:WeaponAttack,
+ target:Combatant,
+ critical:boolean,
+ roll:DieRoller,
+ turnOwnerId?:string,
+ hasCritSpec=false
+):{conditions:ConditionInstance[];saves:PropertyRuneCriticalSave[]}{
+ if(!critical)return {conditions:[],saves:[]};
+ const conditions=propertyRuneCriticalConditions(attacker,weapon,target,critical,turnOwnerId,hasCritSpec);
+ const saves:PropertyRuneCriticalSave[]=[];
+ for(const spec of resolvedWeaponRunes(weapon)){
+  const cs=spec.critSave;
+  if(!cs)continue;
+  if(traitBlocked(target,cs.traits))continue;
+  const natural=checkedDie(roll,20);
+  const total=natural+getEffectiveSave(target,cs.save);
+  const degree=evaluateCheckDegree(natural,total,cs.dc);
+  saves.push({rune:spec.key,type:cs.save,natural,total,dc:cs.dc,degree});
+  if(degree==='failure'||degree==='criticalFailure'){
+   const fc=cs.failureCondition;
+   const duration=fc.untilEndOfAttackerNextTurn
+    ?{durationRounds:attacker.id===turnOwnerId?2:1,expiresOnId:attacker.id,expiresAt:'end' as const}
+    :{durationRounds:degree==='criticalFailure'&&fc.critFailureDurationRounds!==undefined?fc.critFailureDurationRounds:fc.durationRounds};
+   const cond:ConditionInstance={
+    name:fc.name,
+    ...(fc.value===undefined?{}:{value:fc.value}),
+    sourceId:attacker.id,
+    effectTraits:[...cs.traits],
+    ...duration,
+   };
+   if(!explicitConditionImmunity(target,cond))conditions.push(cond);
+  }
+ }
+ return {conditions,saves};
+}
 
 /** The Graveknight's source explicitly supplies the corrosive rune; the
  * ordinary acid damage is already in the imported Strike packets, never add
- * a second acid damage die here. Ordinary acquired corrosive runes share the
- * same object-damage arithmetic when their owner is later migrated. */
+ * a second acid damage die here. */
 export function ownsRuinousCorrosive(attacker:Combatant,weapon:WeaponAttack):boolean{
  const source=ownedSenseSource(attacker);
  if(!source||!ruinousAcidStrike(source.id,weapon.id)||!weapon.damageComponents?.some(p=>p.type==='acid'&&p.formula==='1d6'))return false;
@@ -36,11 +137,17 @@ export function ownsRuinousCorrosive(attacker:Combatant,weapon:WeaponAttack):boo
  return source.abilities?.filter(a=>a.slug==='graveknight-ruinous-weapons'&&a.text===text).length===1&&
   attacker.abilities?.filter(a=>a.ruleSlug==='graveknight-ruinous-weapons'&&a.type==='passive'&&a.description==='Published rule (manual unless separately automated): '+text).length===1;
 }
+
+/** Shared corrosive critical shield-damage authority: Graveknight ruinous weapons OR etched Corrosive rune. */
+export function ownsCorrosiveShieldEffect(attacker:Combatant,weapon:WeaponAttack):boolean{
+ return ownsRuinousCorrosive(attacker,weapon)||weaponHasPropertyRune(weapon,'corrosive');
+}
+
 /** A raised physical shield receives the rune's 3d6 separate object damage
  * after the hit (including any Shield Block); Hardness applies once. Worn
  * armor durability is not modeled and is not replaced with creature damage. */
 export function corrosiveCriticalShieldDamage(attacker:Combatant,weapon:WeaponAttack,before:Combatant,after:Combatant,roll:DieRoller){
- if(!ownsRuinousCorrosive(attacker,weapon)||!before.shield||before.shieldHeld===false||
+ if(!ownsCorrosiveShieldEffect(attacker,weapon)||!before.shield||before.shieldHeld===false||
   !hasCondition(before,'Shield Raised')||!after.shield||after.shield.currentHp<=0||
   after.shield.equipmentSourceId!==before.shield.equipmentSourceId||after.shield.name!==before.shield.name)return;
  const dice=Array.from({length:3},()=>checkedDie(roll,6));

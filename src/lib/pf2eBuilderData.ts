@@ -23,8 +23,10 @@ import {buildNativeSpellcasting} from './buildNativeSpellcasting';
 import {buildNativeCompanions} from './buildNativeCompanions';
 import {ownsClassFamiliarGrant} from './pf2eCompanions';
 import {beastkinJaws} from './rules/integration/beastkinShape';
-import {iruxiClawUpgrade} from './ancestryAcquisition';
-import {projectOwnedAncestrySize} from './ancestryMovement';
+import {HOLD_MARK_EMBLEMS,iruxiClawUpgrade,ownedFixedAncestrySource,clanLoreGrant,resolveFreeHeartBackground,ancestralLinguisticsLanguage,consultTheStarsGrant,naturalMutagenDailyGrant} from './ancestryAcquisition';
+import {matchesAncestryFeat} from './ancestryFeatSlots';
+import {projectOwnedAncestrySize,projectOwnedAncestryBaseSpeed} from './ancestryMovement';
+import {ancestryUnarmoredAc,ancestryInnateArmor,ownsFerrousoul} from './ancestryCombatPassives';
 import { resolveVersatileChoices } from './versatileHeritageChoices';
 import {versatileActorTraits} from '../data/characterBuilder/versatileHeritages';
 import { archiveHeritageSize, archiveHeritageLandSpeed } from '../data/characterBuilder/ancestryArchive';
@@ -298,7 +300,35 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     const root=feats.find(f=>f.category==='Ancestry'&&!!f.slot&&f.publishedFeatSourceId===grant.sourceId);
     if(root&&grant.choice)root.extra=grant.choice;
   }
+  for(const grant of ancestrySkills.chosenBonusFeats){
+    const key=ancestryGrantedFeatIdentity(grant.name,grant.extra);
+    if(seen.has(key)||feats.some(f=>ancestryGrantedFeatIdentity(f.name,f.extra)===key))continue;
+    seen.add(key);
+    const acquisitionLevel=feats.find(f=>f.category==='Ancestry'&&f.slot&&f.name===grant.sourceFeat)?.level??1;
+    const classified=classifyImportedFeat(grant.name,grant.category,acquisitionLevel,grant.extra);
+    feats.push({...classified,...(grant.extra?{id:`${classified.id}:${key}`}:{}),slot:`${grant.sourceFeat} grant`});
+  }
   const baseTrained = new Set<SkillKey>([...ancestrySkills.locked,...draft.trainedSkills]);
+  const holdMarkKey=draft.versatileChoices?.holdMark;
+  if(holdMarkKey&&HOLD_MARK_EMBLEMS[holdMarkKey]&&matchesAncestryFeat(['orc'],anc.name,heritage.name)&&ownedFixedAncestrySource(feats,lvl,{feat:'Hold Mark',sourceId:'feats:aQNsD2t0Tb4vToA4'},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')){
+    baseTrained.add(HOLD_MARK_EMBLEMS[holdMarkKey].skill);
+  }
+  const clanGrant=matchesAncestryFeat(['dwarf'],anc.name,heritage.name)?clanLoreGrant(feats,lvl,draft.versatileChoices?.clanLore):undefined;
+  if(clanGrant)for(const sk of clanGrant.skills)baseTrained.add(sk);
+  const freeHeartGrant=matchesAncestryFeat(['elf'],anc.name,heritage.name)?resolveFreeHeartBackground(feats,lvl,draft.versatileChoices?.freeHeartBackground):undefined;
+  if(freeHeartGrant){
+    baseTrained.add(freeHeartGrant.trainedSkill);
+    const fhFeatName=freeHeartGrant.bonusFeat.replace(/\s*\([^)]*\)\s*$/,'').trim();
+    const fhExtra=/\(([^)]+)\)/.exec(freeHeartGrant.bonusFeat)?.[1];
+    const fhKey=ancestryGrantedFeatIdentity(fhFeatName,fhExtra);
+    if(!seen.has(fhKey)&&!feats.some(f=>ancestryGrantedFeatIdentity(f.name,f.extra)===fhKey)){
+      seen.add(fhKey);
+      const classified=classifyImportedFeat(fhFeatName,'Skill',1,fhExtra);
+      feats.push({...classified,...(fhExtra?{id:`${classified.id}:${fhKey}`}:{}),slot:'Free Heart grant'});
+    }
+  }
+  const starSkill=matchesAncestryFeat(['lizardfolk'],anc.name,heritage.name)?consultTheStarsGrant(feats,lvl,draft.versatileChoices?.consultTheStarsSkill):undefined;
+  if(starSkill)baseTrained.add(starSkill);
   // Keep the exact chosen skill for later Skilled Human progression.
   const naturalSkillFeat=feats.find(f=>f.category==='Ancestry'&&canonicalFeatName(f.name)==='natural skill');
   if(naturalSkillFeat&&ancestrySkills.naturalChoices.length===2)naturalSkillFeat.extra=ancestrySkills.naturalChoices.join(', ');
@@ -394,8 +424,9 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
 
   // Armor & AC
   const innovationArmor=innovationArmorCatalog({id:'builder:armor',className:cls.name,level:lvl,feats});
+  const innateAncestryArmor=ancestryInnateArmor({ancestry:anc.name,heritage:heritage.name,level:lvl,feats});
   const selectedArmor=ARMOR_CATALOG.find((a) => a.id === draft.armorId) ?? ARMOR_CATALOG[0];
-  const armor = innovationArmor ?? selectedArmor;
+  const armor = innovationArmor ?? innateAncestryArmor ?? selectedArmor;
   const armorPotency = 0;
   const classArmorCats = classArmorCategories(cls.name);
   const reviewedArmor=reviewedClassArmorRanks(cls.name,draft.subclassName,lvl,feats);
@@ -410,7 +441,10 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   const armorRanks = { unarmored: armorRankFor('unarmored'), light: armorRankFor('light'), medium: armorRankFor('medium'), heavy: armorRankFor('heavy') };
   const armorProf = armorRanks[armor.category];
   const scales=armor.category==='unarmored'&&follow('scales');
-  const ac = 10 + Math.min(mods.dex, scales?3:armor.dexCap) + (scales?2:armor.acBonus) + (armorProf > 0 ? lvl + armorProf : 0) + armorPotency;
+  const ancestryScales=armor.category==='unarmored'&&!scales?ancestryUnarmoredAc({ancestry:anc.name,heritage:heritage.name,level:lvl,feats}):undefined;
+  const effectiveDexCap=scales?3:ancestryScales?Math.min(armor.dexCap,ancestryScales.dexCap):armor.dexCap;
+  const effectiveArmorItem=scales?2:ancestryScales?Math.max(armor.acBonus,ancestryScales.itemBonus):armor.acBonus;
+  const ac = 10 + Math.min(mods.dex, effectiveDexCap) + effectiveArmorItem + (armorProf > 0 ? lvl + armorProf : 0) + armorPotency;
 
   // Shield
   const shieldDef = SHIELD_CATALOG.find((s) => s.id === draft.shieldId);
@@ -447,7 +481,9 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   const isThief = cls.name === 'Rogue' && rogueRacketName(draft.subclassName)==='thief';
 
   // Iron Fists: the native fist loses nonlethal and gains shove.
+  // Ferrousoul: the native fist becomes 1d6, loses nonlethal, and gains modular.
   const ironFists = feats.some(f=>canonicalFeatName(f.name)==='iron fists');
+  const ferrousoul = ownsFerrousoul({ancestry:anc.name,heritage:heritage.name,level:lvl,feats});
   const martialArtist=!!ownedArchetypeGrant({side:'pc',level:lvl,feats},'martialArtist');
   // Martial Artist waives the lethal-choice penalty at Strike resolution,
   // not by changing the natural trait. Keep legacy Monk projection separate.
@@ -457,9 +493,10 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     const item = WEAPON_CATALOG.find((w) => w.id === wpnId);
     if (!item||!championStartingWeaponAllowed(draft,item.id)) return null;
     const profCategory = familiarCategory(dedications, item);
-    const classWeaponProf = Math.max(getClassWeaponRank(cls.name, lvl, profCategory, item.group, fighterWeaponGroup, draft.subclassName),nativeAncestryWeaponRank(cls.name,lvl,item,feats,fighterWeaponGroup,draft.subclassName)) as ProficiencyRank;
+    const classWeaponProf = Math.max(getClassWeaponRank(cls.name, lvl, profCategory, item.group, fighterWeaponGroup, draft.subclassName),nativeAncestryWeaponRank(cls.name,lvl,item,feats,fighterWeaponGroup,draft.subclassName,draft.versatileChoices)) as ProficiencyRank;
     const weaponProf = (profCategory === 'martial' && dedications.martialWeapons ? Math.max(classWeaponProf, 2) : classWeaponProf) as ProficiencyRank;
-    return mundaneWeaponProfile(item,'wpn-b-'+item.id,cls.name,lvl,mods,weaponProf,isThief,{fistDie:item.id==='fist'?(martialArtist||otherFistUpgrade?Math.max(6,getClassFistDie(cls.name)):getClassFistDie(cls.name)):undefined,traits:item.id==='fist'&&ironFists?[...item.traits.filter(t=>t.toLowerCase()!=='nonlethal'),'Shove']:undefined,lethalUnarmed:otherLethalUnarmed});
+    const fistTraits=item.id==='fist'&&(ironFists||ferrousoul)?[...new Set([...item.traits.filter(t=>t.toLowerCase()!=='nonlethal'),...(ironFists?['Shove']:[]),...(ferrousoul?['Modular']:[])])]:undefined;
+    return mundaneWeaponProfile(item,'wpn-b-'+item.id,cls.name,lvl,mods,weaponProf,isThief,{fistDie:item.id==='fist'?(martialArtist||otherFistUpgrade||ferrousoul?Math.max(6,getClassFistDie(cls.name)):getClassFistDie(cls.name)):undefined,traits:fistTraits,lethalUnarmed:otherLethalUnarmed});
   };
 
   const weapons: WeaponAttack[] = [];
@@ -546,6 +583,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
 
   const companions=buildNativeCompanions({draft,cls,lvl,feats,order,exploration,ac,patron,maxHp,dedications});
 
+  const naturalMutagen=matchesAncestryFeat(['yaoguai'],anc.name,heritage.name)?naturalMutagenDailyGrant(feats,lvl,versatile.choices.naturalMutagen):undefined;
   const consumables: ConsumableItem[] = [
     {
       id: `cons-heal-${Date.now()}`,
@@ -555,6 +593,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
       category: 'potion',
       healFormula: lvl >= 3 ? '2d8+5' : '1d8',
     },
+    ...(naturalMutagen?[naturalMutagen]:[]),
   ];
 
   const cleanName = draft.name.trim() || `${anc.name} ${cls.name}`;
@@ -629,7 +668,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     level: lvl,
     xp: 0,
     faction: draft.faction,
-    vision: projectOwnedAncestryVision(anc.name,heritage.name,feats,lvl,atavism==='Cavern Elf'?'darkvision':resolveAncestryVision(anc.name,heritage.name,feats.map(f=>f.name),anc.vision)),
+    vision: projectOwnedAncestryVision(anc.name,heritage.name,feats,lvl,atavism==='Cavern Elf'?'darkvision':resolveAncestryVision(anc.name,heritage.name,feats.map(f=>f.name),anc.vision),versatile.choices),
     keyAbility: builderKeyAbility(draft),
     attributes: mods,
     maxHp,
@@ -638,7 +677,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     ac,
     armorPotency,
     armorResilient: 0,
-    speedFt: archiveHeritageLandSpeed(anc.name,heritage.name,anc.speedFt) + nativeBuilderSpeedBonus(feats),
+    speedFt: projectOwnedAncestryBaseSpeed(anc.name,feats,lvl,archiveHeritageLandSpeed(anc.name,heritage.name,anc.speedFt),heritage.name) + nativeBuilderSpeedBonus(feats),
     perception,
     classDC,
     saves,
@@ -649,7 +688,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     } },
     skills,
     lores: builderAdditionalLores(feats,[...mergeAncestryLores([...new Set([bg.loreName,...(draft.trainedLores??[]).filter(n=>/^.{1,70} Lore$/i.test(n.trim()))]), ...dedications.lores.filter((l) => l.toLowerCase() !== bg.loreName.toLowerCase() && !(cls.name==='Thaumaturge'&&l.toLowerCase()==='esoteric lore'))]
-      .map(name=>{const profRank=upgradedLores.has(name)?4 as const:2 as const;return {name,modifier:mods.int+lvl+profRank,profRank};}),feats,lvl,mods.int), ...(cls.name==='Bard'&&(draft.subclassName==='Enigma Muse'||additionalMuse==='Enigma Muse')&&normalizeRulesName(bg.loreName)!=='bardic lore'?[{ name:'Bardic Lore', modifier: mods.int + lvl + 2, profRank: 2 as ProficiencyRank }]:[]), ...(cls.name==='Thaumaturge'?[esotericLore(lvl,mods.cha)]:[]),...(mystery==='Lore'?[{ name: (draft.oracleLore?.trim()||'Academia Lore').replace(/^(?!.*Lore$)(.*)$/,'$1 Lore'), modifier: mods.int + lvl + 2, profRank: 2 as ProficiencyRank }]:[])],lvl,mods.int,cls.name),
+      .map(name=>{const profRank=upgradedLores.has(name)?4 as const:2 as const;return {name,modifier:mods.int+lvl+profRank,profRank};}),feats,lvl,mods.int,heritage.name,versatile.choices.dongunLores,versatile.choices.clanLore,versatile.choices.freeHeartBackground), ...(cls.name==='Bard'&&(draft.subclassName==='Enigma Muse'||additionalMuse==='Enigma Muse')&&normalizeRulesName(bg.loreName)!=='bardic lore'?[{ name:'Bardic Lore', modifier: mods.int + lvl + 2, profRank: 2 as ProficiencyRank }]:[]), ...(cls.name==='Thaumaturge'?[esotericLore(lvl,mods.cha)]:[]),...(mystery==='Lore'?[{ name: (draft.oracleLore?.trim()||'Academia Lore').replace(/^(?!.*Lore$)(.*)$/,'$1 Lore'), modifier: mods.int + lvl + 2, profRank: 2 as ProficiencyRank }]:[])],lvl,mods.int,cls.name),
     weapons,
     shield,
     // A newly created class caster owns an explicit preparation ledger from day one.
@@ -662,10 +701,10 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     feats,
     specials,
     ...(cls.name === 'Alchemist' || featLower.has('alchemist dedication') ? { formulaBook: alchemistFormulaBook(draft, cls.name !== 'Alchemist') } : hasAlchemicalSciences({className:cls.name,subclass:draft.subclassName,level:lvl}) ? {formulaBook:[]} : {}),
-    languages: ancestryLanguagePlan(anc.name,heritage.name,mods.int,draft.additionalLanguages,{access:draft.languageAccess,multilingual:multilingualAllowance(feats,skills.society.profRank,lvl),granted:[...versatileFeatLanguages(feats,heritage.name),...(order?['Wildsong']:[]),...dedications.languages]}).languages,
+    languages: ancestryLanguagePlan(anc.name,heritage.name,mods.int,draft.additionalLanguages,{access:draft.languageAccess,multilingual:multilingualAllowance(feats,skills.society.profRank,lvl),granted:[...versatileFeatLanguages(feats,heritage.name),...(matchesAncestryFeat(['elf'],anc.name,heritage.name)&&ancestralLinguisticsLanguage(feats,lvl,versatile.choices.ancestralLinguisticsLanguage)?[ancestralLinguisticsLanguage(feats,lvl,versatile.choices.ancestralLinguisticsLanguage)!]:[]),...(order?['Wildsong']:[]),...dedications.languages]}).languages,
     equipment: draft.startingKit?consolidateStartingGear(draft.startingKit.equipment):equipment,
-    consumables: draft.startingKit?draft.startingKit.consumables.map(i=>({...i})):consumables,
-    ...(innovationArmor?{equipmentSourceIds:{[innovationArmor.name]:innovationArmor.id}}:selectedArmor.sourceId?{equipmentSourceIds:{[selectedArmor.name]:selectedArmor.sourceId}}:{}),
+    consumables: draft.startingKit?[...draft.startingKit.consumables.map(i=>({...i})),...(naturalMutagen?[naturalMutagen]:[])]:consumables,
+    ...(innovationArmor?{equipmentSourceIds:{[innovationArmor.name]:innovationArmor.id}}:innateAncestryArmor?.sourceId?{equipmentSourceIds:{[innateAncestryArmor.name]:innateAncestryArmor.sourceId}}:selectedArmor.sourceId?{equipmentSourceIds:{[selectedArmor.name]:selectedArmor.sourceId}}:{}),
     companions,
     hasReactiveStrike: cls.name === 'Fighter' || featLower.has('reactive strike') || featLower.has('attack of opportunity'),
     hasShieldBlock: directShieldGrant || featLower.has('shield block'),

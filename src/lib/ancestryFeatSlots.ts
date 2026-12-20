@@ -155,13 +155,17 @@ const progressiveVisionGrants=[
  {feat:"Ember's Eyes",sourceId:'feats:yQZ6naE8AP6JYTSH',trait:'naari'},
  {feat:'Twilight Dweller',sourceId:'feats:xk2gh29knxrZwFFR',trait:'yaoguai'},
  {feat:'Hungry Eyes',sourceId:'feats:iW62jmvNlR5Y9cv3',trait:'hungerseed'},
+ {feat:'Draconic Sight',sourceId:'feats:8JyyB66LK0pOpnYv',trait:'dragonblood'},
 ] as const;
-export function projectOwnedAncestryVision(ancestry:string,heritage:string,feats:readonly ImportedFeat[],level:number,baseline:VisionType):VisionType{
+export function projectOwnedAncestryVision(ancestry:string,heritage:string,feats:readonly ImportedFeat[],level:number,baseline:VisionType,versatileChoices?:{animalSense?:string;naturalSense?:string}):VisionType{
  if(baseline==='darkvision')return baseline;
  const owned=visionGrants.filter(r=>matchesAncestryFeat(r.traits,ancestry,heritage)&&
   (ownedFixedAncestrySource(feats,level,r,'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')?.level??0)>=r.minimumLevel);
- const lowLight=baseline==='low-light'||owned.some(r=>r.vision==='low-light');
+ const animalOwned=matchesAncestryFeat(['beastkin'],ancestry,heritage)&&!!ownedFixedAncestrySource(feats,level,{feat:'Animal Senses',sourceId:'feats:AKrxQ2JuDObM8coY'},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7');
+ const naturalOwned=matchesAncestryFeat(['awakened-animal'],ancestry,heritage)&&!!ownedFixedAncestrySource(feats,level,{feat:'Natural Senses',sourceId:'feats:ZTVvk5HgcWbXegZ6'},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7');
+ const lowLight=baseline==='low-light'||owned.some(r=>r.vision==='low-light')||(animalOwned&&versatileChoices?.animalSense==='low-light-vision')||(naturalOwned&&versatileChoices?.naturalSense==='low-light-vision');
  if(owned.some(r=>r.vision==='darkvision'&&(!r.requiresLowLight||lowLight)&&(!r.requiresFeat||owned.some(prerequisite=>prerequisite.sourceId===r.requiresFeat))))return 'darkvision';
+ if((animalOwned&&versatileChoices?.animalSense==='darkvision'&&lowLight)||(naturalOwned&&versatileChoices?.naturalSense==='darkvision'))return 'darkvision';
  const progressive=progressiveVisionGrants.filter(r=>matchesAncestryFeat([r.trait],ancestry,heritage)&&ownedFixedAncestrySource(feats,level,r,'7d3884d3ef447afbb4434ec4d0802cceaa615ac7'));
  if(progressive.length){
   // Recompute the initial vision rather than promote an already-projected low-light
@@ -182,9 +186,10 @@ export function validAncestryBoosts(picks:readonly AttributeKey[],fixed:readonly
 /** Count only source-backed, acquired Multilingual feats, not unassigned picks.
  * A source's Society rank adds its normal bonus at master and legendary. */
 export function multilingualAllowance(feats:readonly ImportedFeat[],society:ProficiencyRank,level:number):number{
+ const polyglot=!!ownedFixedAncestrySource(feats,level,{feat:'Gnome Polyglot',sourceId:'feats:ccWf2F5DqiqFwiQ1'},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7');
  const source=lookupCompendiumFeat('Multilingual');
- if(!source?.sourceId||!source.rm)return 0;
- return feats.filter(f=>f.publishedFeatSourceId===source.sourceId&&!!f.slot&&f.level<=level&&['Skill','General'].includes(f.category)).length*(2+Number(society>=6)+Number(society>=8));
+ const multiCount=!source?.sourceId||!source.rm?0:feats.filter(f=>f.publishedFeatSourceId===source.sourceId&&!!f.slot&&f.level<=level&&['Skill','General'].includes(f.category)).length;
+ return (polyglot?3:0)+multiCount*((polyglot?3:2)+Number(society>=6)+Number(society>=8));
 }
 export interface LanguagePlanOptions {access?:readonly string[];multilingual?:number;granted?:readonly string[]}
 export function ancestryLanguagePlan(ancestry:string,heritage:string,int:number,choices:readonly string[]=[],context:LanguagePlanOptions={}){

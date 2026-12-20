@@ -18,7 +18,7 @@ import {isPlayerInjuryPoison} from './rules/imports/playerInjuryPoisons';
  */
 import {bombAreaSaveProfile} from './rules/integration/bombAreaSaveProfiles';
 import type { CompanionProfile, AttributeKey, ConsumableItem, DailyResources, ProficiencyRank } from '../types/pf2e';
-import { lookupEquipment, lookupEquipmentByName, searchEquipment, isPublishedBomb, equipmentUnitPrice, equipmentWeaponRange, type EquipmentRecord } from './equipmentCompendium';
+import { lookupEquipment, lookupEquipmentByName, searchEquipment, isPublishedBomb, isPublishedSplashVial, equipmentUnitPrice, equipmentWeaponRange, type EquipmentRecord } from './equipmentCompendium';
 
 export type ResearchFieldName = 'Bomber' | 'Chirurgeon' | 'Mutagenist' | 'Toxicologist';
 /** What the field's two free formulas must be (the "Formulas" line of the field). */
@@ -186,7 +186,9 @@ export function alchemicalItemFromRecord(r: EquipmentRecord): AlchemicalItem | u
 
 // The pinned archive encodes the damage dice but not the material provenance
 // of these shrapnel bombs. Exact reviewed prose supplies that missing fact.
-const reviewedBombClauses:Readonly<Record<string,'fear'|'cold-iron'|'silver'|'vitality'|'void'>>={
+const reviewedBombClauses:Readonly<Record<string,'fear'|'cold-iron'|'silver'|'vitality'|'void'|'unholy'|'holy'>>={
+ 'equipment:z9T4c1hXwOotsMCp':'unholy',
+ 'equipment:EGhUorZhB7nV73Ev':'holy',
  'equipment:LNd5u19GqC51ngby':'vitality',
  'equipment:Wf94e8YNhZdIvWc9':'vitality',
  'equipment:28osNZINXLWzqzUL':'vitality',
@@ -207,11 +209,19 @@ const reviewedBombClauses:Readonly<Record<string,'fear'|'cold-iron'|'silver'|'vi
  'equipment:WCA8vovbzZuoHzu9':'silver',
  'equipment:ECqOpC2J3dc6kNjM':'silver',
 };
-export function publishedBombExtraMechanics(sourceId:string|undefined):{material?:'cold-iron'|'silver';effectTraits?:readonly string[];recipient?:'vitality'|'void';damageRider?:true;persistentOnly?:true}|undefined{
+export function publishedBombExtraMechanics(sourceId:string|undefined):{material?:'cold-iron'|'silver';effectTraits?:readonly string[];recipient?:'vitality'|'void'|'unholy'|'holy';divine?:true;sanctification?:'holy'|'unholy';damageRider?:true;persistentOnly?:true}|undefined{
  if(!sourceId||!Object.hasOwn(reviewedBombClauses,sourceId))return;
  const source=lookupEquipment(sourceId);
- if(!source||!isPublishedBomb(source)||!['ORC','OGL'].includes(source.license))return;
+ if(!source||!(isPublishedBomb(source)||isPublishedSplashVial(source))||!['ORC','OGL'].includes(source.license))return;
  const clause=reviewedBombClauses[sourceId];
+ if(clause==='unholy'){
+  if(!isPublishedSplashVial(source)||!source.t.includes('holy')||!source.d.includes('Holy water can damage only creatures with the unholy trait.'))return;
+  return {recipient:'unholy',divine:true,sanctification:'holy'};
+ }
+ if(clause==='holy'){
+  if(!isPublishedSplashVial(source)||!source.t.includes('unholy')||!source.d.includes('Unholy water can damage only creatures with the holy trait.'))return;
+  return {recipient:'holy',divine:true,sanctification:'unholy'};
+ }
  if(clause==='fear'){
   if(!source.d.includes('On a hit, the target becomes Frightened 1, or Frightened 2 on a critical hit.')||
      !['mental','fear','emotion','poison'].every(t=>source.t.includes(t)))return;
@@ -236,6 +246,18 @@ export function publishedBombExtraMechanics(sourceId:string|undefined):{material
 /** Purchased/imported source ownership is separate from temporary formula stock.
  * Reuse the existing alchemy projection; unknown riders remain unbound. */
 export function publishedBombItem(r:EquipmentRecord):AlchemicalItem|undefined{
+ if(isPublishedSplashVial(r)&&['ORC','OGL'].includes(r.license)){
+  const stats=r.stats as Stats;
+  const damage=stats.damage,splash=stats.splashDamage?.value??0;
+  if(damage?.dice!==1||damage.die!=='d6'||damage.damageType!=='spirit'||splash!==1||!publishedBombExtraMechanics(r.id))return;
+  return {
+   equipmentSourceId:r.id,name:r.n,category:'bomb',itemLevel:r.l,
+   damageFormula:`${damage.dice}${damage.die}`,damageType:damage.damageType,
+   splashDamage:splash,rangeIncrementFt:equipmentWeaponRange(r)??20,traits:r.t,
+   priceGp:equipmentUnitPrice(r),
+   effectNote:`${damage.dice}${damage.die} ${damage.damageType} + ${splash} splash (1◆ simple thrown Strike).`,
+  };
+ }
  if(!isPublishedBomb(r)||!['ORC','OGL'].includes(r.license))return;
  const item=alchemicalItemFromRecord(r);
  if(!item||item.category!=='bomb')return;

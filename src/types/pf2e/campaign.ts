@@ -85,8 +85,14 @@ export interface CampaignActPlan {
 export interface CampaignVaultItem {
   /** Explicit current rune inventory; an empty object means no fundamental runes remain. */
   fundamentalRunes?: Partial<Record<'weapon_potency' | 'weapon_striking' | 'armor_potency' | 'armor_resilient', 0 | 1 | 2 | 3>>;
+  /** Explicit weapon or armor property rune keys/tokens remaining on this vault item or runestone. */
+  propertyRunes?: string[];
+  /** Explicit element for a loose Energy-Resistant armor runestone when pre-configured. */
+  energyResistantElement?: 'acid' | 'cold' | 'electricity' | 'fire';
+  /** Explicit shield reinforcing rune tier remaining on this vault shield or runestone. */
+  shieldReinforcingTier?: 'minor' | 'lesser' | 'moderate' | 'greater' | 'major' | 'supreme';
   /** Structured carrier classification for custom or migrated vault items. */
-  runeCarrier?: 'weapon' | 'armor' | 'runestone';
+  runeCarrier?: 'weapon' | 'armor' | 'shield' | 'runestone';
   equipmentSourceId?: string;
   id: string;
   name: string;

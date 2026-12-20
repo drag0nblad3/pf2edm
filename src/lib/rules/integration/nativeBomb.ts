@@ -1,4 +1,4 @@
-import {lookupEquipment,isPublishedBomb} from '../../equipmentCompendium';
+import {lookupEquipment,isPublishedBomb,isPublishedSplashVial} from '../../equipmentCompendium';
 import {bombAreaSaveProfile} from './bombAreaSaveProfiles';
 import {shootingStarIgnoresConcealment} from './magusShootingStar';
 import {heldConsumableLink} from '../../combatCarriedItems';
@@ -69,17 +69,18 @@ function issue(state:readonly Combatant[],r:ActionRequest,c:BombChoice,g:StrikeG
  if((['manipulate','ranged'] as const).some(trigger=>reactiveStrikeCandidates(actor,actor,state,trigger,(a,p)=>!checkLineAndCover(a.x,a.y,p.x,p.y,g.tileMap).blocked).length))return 'Bomb manipulate reaction not migrated';
  if(state.some(a=>a.conditions.some(k=>['Bless Aura','Bane Aura','Runic Weapon'].includes(k.name))))return 'Dynamic effect authority not available';
  // Preview the superset of possible damage recipients before the attack roll.
- const recipients=splashRecipients(state,target,'success',combatResearchField(actor)==='Bomber'||!item.splashDamage,g.tileMap);
+ const itemSource=item.equipmentSourceId?lookupEquipment(item.equipmentSourceId):undefined;
+ const recipients=splashRecipients(state,target,'success',(!isPublishedSplashVial(itemSource)&&combatResearchField(actor)==='Bomber')||!item.splashDamage,g.tileMap);
  if(!g.defensiveWindows&&recipients.some(a=>damageReactionCandidate(state,a.id,false)))return 'Bomb damage reaction not migrated';
 }
 function run(state:readonly Combatant[],r:ActionRequest,c:BombChoice,g:StrikeGeometry,random:RandomSource){
  const reason=issue(state,r,c,g);if(reason)throw Error(reason);
  const actor=state.find(a=>a.id===r.actorId)!,target=state.find(a=>a.id===r.targetIds[0])!,item=itemFor(actor,c,r,g)!;
- const selectiveSplash=combatResearchField(actor)==='Bomber';
+ const source=item.equipmentSourceId?lookupEquipment(item.equipmentSourceId):undefined;
+ const selectiveSplash=!isPublishedSplashVial(source)&&combatResearchField(actor)==='Bomber';
  const p=c.kind==='held'?planBombStrike([...state],actor.id,g.turnOwnerId,target.id,item.id,random,g.tileMap,{selectiveSplash,nativeSaveRiders:true,extraDamageBonus:burnItSpellBonus(actor,(item.itemLevel??0)/2,[{type:item.damageType??'acid',amount:1}])}):
   planQuickBomber([...state],actor.id,g.turnOwnerId,target.id,c.choice,g.round,random,g.tileMap,{selectiveSplash,nativeSaveRiders:true,damageType:c.choice.mode==='quick-vial'?c.choice.damageType:undefined,stableItemId:createdId(r)});
  if(!p.ok)throw Error((p as {reason:string}).reason);
- const source=item.equipmentSourceId?lookupEquipment(item.equipmentSourceId):undefined;
  // Only pure splash from a published alchemical bomb carries this fact.
  // A primary hit combines direct and splash and needs component-level IWR.
  const alchemical=isPublishedBomb(source)&&source.t.includes('alchemical');

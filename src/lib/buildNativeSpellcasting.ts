@@ -22,7 +22,7 @@ import { sorcererBloodline, sorcererGiftRepertoire, sorcererSignatureSpells } fr
 import { WIZARD_INITIAL_CANTRIPS, wizardBookChoices, wizardInitialRankedBudget } from './rules/spellcasting/wizardSpellbook';
 import { bardMuseSpell, bardRepertoireChoices, bardFocusGrants, bardSignatureSpells, resolveAdditionalMuse } from './rules/spellcasting/bardAcquisition';
 import { canonicalFeatName } from './rulesFilter';
-import { ancestryFeatInnateCasters } from './ancestryFeatEffects';
+import { ancestryFeatInnateCasters, adaptedCantripSpell, tupilaqCarverSpellGrant } from './ancestryFeatEffects';
 import { heritageInnateCaster } from './ancestryHeritageRules';
 import { type DedicationResult } from './archetypeDedications';
 import { ORACLE_MYSTERIES, oracleMysteryName, oracleRepertoireChoices } from './oracleClass';
@@ -148,6 +148,10 @@ export function buildNativeSpellcasting({draft,cls,anc,heritage,lvl,prog,rankAt,
         if(chosen??choices[0])signatureSpells.push((chosen??choices[0]).name);
       }
     }
+    const adapted=adaptedCantripSpell(feats,lvl,tradition,versatile.choices.adaptedCantrip);
+    if(adapted&&!spells.some(s=>s.name.toLowerCase()===adapted.name.toLowerCase()))spells.push(adapted);
+    const tupilaq=tupilaqCarverSpellGrant(feats,lvl,tradition);
+    if(tupilaq&&!spells.some(s=>s.name.toLowerCase()===tupilaq.name.toLowerCase()))spells.push(tupilaq);
     spellcasters.push({
       ...(signatureSpells.length?{signatureSpells}:{}),
       castingSource: 'class',
@@ -179,7 +183,7 @@ export function buildNativeSpellcasting({draft,cls,anc,heritage,lvl,prog,rankAt,
   if(innate)spellcasters.push(innate);
   const atavism=elfAtavismHeritage(heritage.name,feats,versatile.choices);
   if(atavism){const inherited=heritageInnateCaster('Elf',atavism,undefined,lvl,mods.cha,tradition?spellProf:2);if(inherited)spellcasters.push(inherited);}
-  spellcasters.push(...ancestryFeatInnateCasters(feats,anc.name,heritage.name,draft.ancestryMagicChoices,draft.heritageMagic,lvl,mods.cha,tradition?spellProf:2));
+  spellcasters.push(...ancestryFeatInnateCasters(feats,anc.name,heritage.name,draft.ancestryMagicChoices,draft.heritageMagic,lvl,mods.cha,tradition?spellProf:2,versatile.choices));
 
   // School selection, not a generic wizard default, grants the initial focus spell.
 

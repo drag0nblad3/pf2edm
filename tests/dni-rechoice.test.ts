@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { buildCharacterSheetFromDraft, createRecommendedDraft, SPELL_POOL_BY_TRADITION } from '../src/lib/pf2eBuilderData';
 import { listCompendiumFeats, listCompendiumSpells, listFamiliarAbilities, listStaves, lookupCompendiumFeat, lookupCompendiumSpell, lookupStaff } from '../src/lib/pf2eRulesCompendium';
-import { dniReason, isDniFeat, isDniSpell, isDniCompendiumFeat, isDniCompendiumSpell, isDniCompendiumStaff } from '../src/lib/compendium/contentDni';
+import { dniReason, isDniFeat, isDniSpell, isDniEquipment, isDniCompendiumFeat, isDniCompendiumSpell, isDniCompendiumStaff, isDniCompendiumEquipment } from '../src/lib/compendium/contentDni';
+import { searchEquipment, lookupEquipment } from '../src/lib/equipmentCompendium';
 import { applyDniReplacement, characterDniSelections, dniReplacementOptions, partyDniIssue } from '../src/lib/dniRechoice';
 import { BUILDER_CLASSES, PSYCHIC_MINDS } from '../src/data/characterBuilder/classes';
 import { ORACLE_MYSTERIES } from '../src/lib/oracleClass';
@@ -14,6 +15,9 @@ import { classifyImportedFeat } from '../src/lib/pf2eCompendium';
 // Selection pools never offer DNI content; name lookups still resolve it for old sheets.
 assert.ok(!listCompendiumFeats().some(isDniCompendiumFeat));
 assert.ok(!listCompendiumSpells().some(isDniCompendiumSpell));
+assert.ok(!searchEquipment().some(isDniCompendiumEquipment));
+assert.ok(searchEquipment({ includeDni: true }).some(isDniCompendiumEquipment));
+assert.ok(lookupEquipment('equipment:jlFx4JIBKJuaINpv')?.n === 'Potion of Shared Memories');
 assert.ok(listCompendiumFeats(undefined, { includeDni: true }).some(isDniCompendiumFeat));
 assert.ok(lookupCompendiumFeat('Animal Empathy'));
 assert.ok(!listFamiliarAbilities().some(a => a.n === 'Kinspeech'));
@@ -120,4 +124,16 @@ assert.equal(isDniCompendiumSpell({ n: allowedRareSpell.n, sourceId: 'spells:oth
 assert.ok(!listStaves().some(isDniCompendiumStaff));
 assert.ok(listStaves({ includeDni: true }).some((s) => s.n === 'Staff of Power'));
 assert.ok(lookupStaff('Staff of Power'));
+// Rare equipment defaults to DNI unless allowlisted by exact source ID; lookupEquipment preserves it.
+const rareEquipment = lookupEquipment('equipment:W5znRDeklmWEGzFY')!;
+const allowedRareEquipment = lookupEquipment('equipment:V5kv7e1r2qV2k3lf')!;
+assert.equal(rareEquipment.ra, 'rare');
+assert.equal(isDniCompendiumEquipment(rareEquipment), true);
+assert.equal(isDniEquipment(rareEquipment.n, rareEquipment.id), true);
+assert.equal(dniReason('equipment', rareEquipment.n, rareEquipment.id), 'rare-default-dni');
+assert.ok(!searchEquipment().some((e) => e.id === rareEquipment.id));
+assert.ok(searchEquipment({ includeDni: true }).some((e) => e.id === rareEquipment.id));
+assert.equal(isDniCompendiumEquipment(allowedRareEquipment), false);
+assert.ok(searchEquipment().some((e) => e.id === allowedRareEquipment.id));
+assert.equal(isDniCompendiumEquipment({ n: allowedRareEquipment.n, id: 'equipment:otherPrinting', ra: 'rare' }), true);
 console.log('Rare-default DNI checks passed.');

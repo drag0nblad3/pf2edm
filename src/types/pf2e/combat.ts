@@ -165,6 +165,27 @@ export type ConditionName =
   | 'Mountain Stance'
   | 'Mountain Stronghold'
   | 'Tributary Circulation'
+  | 'Hydraulic Deflection'
+  | 'Ceremony of Protection'
+  | 'Watchful Gaze'
+  | 'Remorseless Lash'
+  | 'Invigorating Melody'
+  | 'Plane-Stepping Dash'
+  | 'Leech-Clip'
+  | 'Pyrophilic Recovery'
+  | 'Ambersoul Sap'
+  | 'Elemental Assault'
+  | 'Howling Aspect'
+  | 'Oni Form'
+  | 'Avenge in Glory'
+  | 'Collapsed'
+  | 'Fisheye'
+  | 'Playing Dead'
+  | 'Radiant Light'
+  | 'Terrifying Croak'
+  | 'Dance of the Mousedeer'
+  | 'Empathetic Plea'
+  | 'Theoretical Acumen'
   | 'Tiger Stance'
   | 'Crane Stance'
   | 'Dragon Stance'
@@ -186,7 +207,15 @@ export type ConditionName =
   | 'Deferred Condition'
   | 'Terrifying Resistance'
   | 'Consumable Effect'
-  | 'Sanctuary';
+  | 'Sanctuary'
+  | 'Cat Nap'
+  | 'Saoc Astrology'
+  | 'Phantom Visage'
+  | 'Mortal Shape'
+  | 'Pest Form'
+  | 'Inventive Offensive'
+  | 'Dragonet Luck'
+  | "Clan's Edge Parry";
 
 export interface ConditionInstance {
   name: ConditionName;
@@ -201,6 +230,8 @@ export interface ConditionInstance {
   afflictionGrant?: import('../../lib/rules/integration/afflictionConditions').AfflictionConditionGrant;
   /** Mechanical contributions authored by the applying effect, not inferred from its label. */
   checkModifiers?: readonly import('../../lib/rules/effects/conditions').EffectCheckModifier[];
+  /** Authoritative effect traits owned by this condition application (e.g., emotion, fear). */
+  effectTraits?: readonly string[];
   /** A reviewed status penalty to land Speed, owned by this exact condition grant. */
   conditionSpeedPenaltyFt?: number;
   escapeBound?: true;
@@ -345,7 +376,7 @@ export interface GridTile {
   /** Explicitly authored nonmagical natural terrain classification. */
   naturalTerrain?: RangerTerrain;
   /** Authored cause of ordinary nonmagical difficult terrain, not map biome. */
-  ancestryTerrainCause?: 'stone' | 'foliage';
+  ancestryTerrainCause?: 'stone' | 'foliage' | 'bog' | 'snow';
   /** Explicit ordinary difficult terrain cause, never inferred from labels. */
   movementTerrainCause?: 'mud' | 'quicksand' | 'rubble' | 'snow' | 'underbrush';
   /** Explicit single-square liftable battlefield object; never inferred from a label. */

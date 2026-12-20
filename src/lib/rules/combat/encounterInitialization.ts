@@ -24,12 +24,15 @@ import {conditionModifiers} from '../effects/conditions';
 import {lightHandCount,illuminationGrant} from '../integration/illumination';
 import {constructCombatFacts} from '../integration/constructCompanion';
 import {nativeArmorCheckProfile,nativeArmorSpeed,armorSkillCandidates} from '../../armorCheckRules';
+import {wornArmorPropertyRunes} from '../../inventoryArmor';
+import {armorPropertySkillCandidates} from '../integration/propertyRuneCatalog';
 import {companionHp} from '../../campaigns/companionVitality';
 import { familiarOwnerStatistics } from '../../characterCompanionStats';
 import { ordinaryCombatItems,initialPackedDoseIds,packedEquipmentLinks,availableEncounterWeapons,availableEncounterShield } from '../../combatCarriedItems';
 import {reconcileMutagenWeapons} from '../integration/mutagenWeapons';
 import { combatBulkBasis,inventoryEncumbrance,INVENTORY_BULK_SOURCE } from '../../inventoryEncumbrance';
 import {harmlesslyCuteInitiativeModifier} from '../../ancestryFeatEffects';
+import {ancestryInitiativeModifiers} from '../../ancestryCombatPassives';
 import {resolveVersatileChoices} from '../../versatileHeritageChoices';
 import {ancestrySourceFacts} from '../../characterSourceFacts';
 import {versatileActorTraits,versatileHeritage,versatileHeritageAllowed} from '../../../data/characterBuilder/versatileHeritages';
@@ -146,18 +149,22 @@ export function initializeEncounterWithExploration(
     if(!downed)initCircBonus=Math.max(initCircBonus,chosenInitiativeCircumstance(mobileParty,initiativeActions,pc));
 
     const armorCheck=nativeArmorCheckProfile(pc);
+    const armorPropertyRunes=wornArmorPropertyRunes(pc);
     let initiativeStatistic:Combatant['initiativeStatistic']='perception';
     const regionBonus=downed?[]:unnaturalWildernessInitiative(pc,encounter.naturalRegion,openingEnemyTraits);
     const lastwallBonus=downed?[]:alwaysReadyInitiative({...pc,side:'pc'},openingEnemyTraits);
     let detectionInitiativeDelta=0;
     const initiativeResult=(base:number,circ:number,statistic:InitiativeStatistic,contextualItems:readonly NumericModifier[],region:readonly NumericModifier[])=>{
-      const cute=harmlesslyCuteInitiativeModifier({id:`comb-pc-${pc.id}`,sourceCharacterId:pc.id,side:'pc',playerAncestry:pc.ancestry,playerHeritage:pc.heritage,level:pc.level,feats:pc.feats},statistic);
+      const ancestryActor={id:`comb-pc-${pc.id}`,sourceCharacterId:pc.id,side:'pc' as const,playerAncestry:pc.ancestry,playerHeritage:pc.heritage,level:pc.level,feats:pc.feats};
+      const cute=harmlesslyCuteInitiativeModifier(ancestryActor,statistic);
+      const twitchy=ancestryInitiativeModifiers(ancestryActor,statistic);
       const owner={id:`comb-pc-${pc.id}`,side:'pc' as const,conditions,className:pc.className,playerSubclass:pc.subclass,playerSpecials:pc.specials};
       const skill=statistic==='warfare-lore'?undefined:statistic==='perception'?undefined:statistic;
       const conditionCandidates=statistic==='perception'?conditionModifiers(projectCombatConditions(owner),{kind:'check',selector:'perception',attribute:'wis',initiative:true}):skill?combatConditionCandidates(owner,skillPenaltyTag(skill)):combatConditionCandidates(owner,'skill-mental','int');
       const dose=statistic==='perception'?timedConsumablePerceptionModifiers(conditions,false):timedConsumableSkillModifiers(conditions,skill??'lore','initiative');
-      const included=(dose.some(m=>m.type==='item')||contextualItems.some(m=>m.type==='item')||conditionCandidates.some(m=>m.type==='item'))&&statistic!=='warfare-lore'?(wornSkillStates.get(pc.id)?.included[statistic]??0):0;
-      return resolveInitiativeModifier(pc,base-included,[...region,...lastwallBonus,...conditionCandidates,...dose,...contextualItems,...(included?[{source:'worn:'+statistic,type:'item' as const,value:included}]:[]),{source:'encounter:initiative',type:'circumstance',value:circ},...(cute?[cute]:[]),...(statistic==='stealth'?armorSkillCandidates(armorCheck,pc.attributes.str,'stealth'):[])],statistic);
+      const armorRuneCandidates=statistic==='stealth'?armorPropertySkillCandidates(armorPropertyRunes,'stealth'):[];
+      const included=(dose.some(m=>m.type==='item')||contextualItems.some(m=>m.type==='item')||conditionCandidates.some(m=>m.type==='item')||armorRuneCandidates.some(m=>m.type==='item'))&&statistic!=='warfare-lore'?(wornSkillStates.get(pc.id)?.included[statistic]??0):0;
+      return resolveInitiativeModifier(pc,base-included,[...region,...lastwallBonus,...conditionCandidates,...dose,...contextualItems,...armorRuneCandidates,...(included?[{source:'worn:'+statistic,type:'item' as const,value:included}]:[]),{source:'encounter:initiative',type:'circumstance',value:circ},...(cute?[cute]:[]),...twitchy,...(statistic==='stealth'?armorSkillCandidates(armorCheck,pc.attributes.str,'stealth'):[])],statistic);
     };
     const initiative=(base:number,circ:number,statistic:InitiativeStatistic='perception',contextualItems:readonly NumericModifier[]=[])=>{
       initiativeStatistic=statistic;
@@ -340,6 +347,7 @@ export function initializeEncounterWithExploration(
       ac: pc.ac,
       speedFt: nativeArmorSpeed(pc,armorCheck),
       ...(armorCheck?{armorCheck}:{}),
+      ...(armorPropertyRunes.length?{wornArmorPropertyRunes:armorPropertyRunes}:{}),
       resistances: [...characterAncestryResistances(pc),...championArmorSpecializationResistances(pc)],
       perception: pc.perception,
       initiative: rolledInitTotal,

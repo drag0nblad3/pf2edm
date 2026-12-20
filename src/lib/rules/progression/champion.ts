@@ -128,14 +128,56 @@ export function ironCommandDecision(foe:Pick<Combatant,'conditions'|'currentHp'|
  return foe.conditions.some(c=>c.name==='Prone')||foe.currentHp+foe.tempHp<=dice*3.5?'kneel':'refuse';
 }
 
-const reinforcingTiers=['minor','lesser','moderate','greater','major','supreme'] as const;
-type ReinforcingTier=typeof reinforcingTiers[number];
+export const REINFORCING_TIERS=['minor','lesser','moderate','greater','major','supreme'] as const;
+export type ReinforcingTier=typeof REINFORCING_TIERS[number];
+export interface ReinforcingRuneSpec{
+ tier:ReinforcingTier;
+ sourceId:string;
+ name:string;
+ itemLevel:number;
+ priceGp:number;
+ transferCostGp:number;
+ addHardness:number;
+ maxHardness:number;
+ addHp:number;
+ maxHp:number;
+}
+/** Pinned GM Core reinforcing rune tiers shared by shield rune etching and Champion Blessed Shield. */
+export const REINFORCING_RUNE_SPECS:Record<ReinforcingTier,ReinforcingRuneSpec>={
+ minor:{tier:'minor',sourceId:'equipment:x9SNVpAAnXKJeoqp',name:'Reinforcing Rune (Minor)',itemLevel:4,priceGp:75,transferCostGp:7.5,addHardness:3,maxHardness:8,addHp:44,maxHp:64},
+ lesser:{tier:'lesser',sourceId:'equipment:o65PFCSOyMje6fwi',name:'Reinforcing Rune (Lesser)',itemLevel:7,priceGp:300,transferCostGp:30,addHardness:3,maxHardness:10,addHp:52,maxHp:80},
+ moderate:{tier:'moderate',sourceId:'equipment:bvROhtzAez0KP7Vt',name:'Reinforcing Rune (Moderate)',itemLevel:10,priceGp:900,transferCostGp:90,addHardness:3,maxHardness:13,addHp:64,maxHp:104},
+ greater:{tier:'greater',sourceId:'equipment:vT1LG3uNuCCnZhPq',name:'Reinforcing Rune (Greater)',itemLevel:13,priceGp:2500,transferCostGp:250,addHardness:5,maxHardness:15,addHp:80,maxHp:120},
+ major:{tier:'major',sourceId:'equipment:1Nhc0C2gdJvIM7Mv',name:'Reinforcing Rune (Major)',itemLevel:16,priceGp:8000,transferCostGp:800,addHardness:5,maxHardness:17,addHp:84,maxHp:136},
+ supreme:{tier:'supreme',sourceId:'equipment:0iPTcAgtbtMj6Lwn',name:'Reinforcing Rune (Supreme)',itemLevel:19,priceGp:32000,transferCostGp:3200,addHardness:7,maxHardness:20,addHp:108,maxHp:160},
+};
 const sturdyTiers:Record<string,ReinforcingTier>={
  'equipment:f9ygr5Cjrmop8LWV':'minor','equipment:nDZX25OwoN0Imrq6':'lesser',
  'equipment:pNQJ9PTOEHxEZCgp':'moderate','equipment:rrnWORxT2Ch4pUFb':'greater',
  'equipment:BWQzaHbGVqlBuMww':'major','equipment:7Z8XXGiUiyyisKOD':'supreme',
 };
 export function sturdyShieldTier(shield:Pick<ShieldProfile,'equipmentSourceId'>):ReinforcingTier|undefined{return sturdyTiers[shield.equipmentSourceId??''];}
+/** Locate the mundane catalog shield base; rejects specific magic shields such as Sturdy Shield or Glamorous Buckler. */
+export function shieldCatalogBase(shield:Pick<ShieldProfile,'name'|'acBonus'|'equipmentSourceId'>){
+ if(sturdyShieldTier(shield)||shield.equipmentSourceId==='equipment:IxuDS3POB6EH8TVN')return undefined;
+ return SHIELD_CATALOG.find(d=>d.acBonus>0&&d.name===shield.name&&d.acBonus===shield.acBonus&&(!shield.equipmentSourceId||!d.sourceId||d.sourceId===shield.equipmentSourceId));
+}
+/** Apply or remove a permanent reinforcing rune on a mundane catalog shield without compounding stats. */
+export function applyReinforcingRuneToShield(shield:ShieldProfile,tier:ReinforcingTier|undefined):ShieldProfile|undefined{
+ const base=shieldCatalogBase(shield);
+ if(!base)return undefined;
+ const damage=Math.max(0,shield.maxHp-shield.currentHp);
+ if(!tier){
+  const maxHp=base.maxHp;
+  const currentHp=shield.currentHp===0?0:Math.max(0,Math.min(maxHp,maxHp-damage));
+  return {...shield,hardness:base.hardness,maxHp,currentHp,brokenThreshold:Math.floor(maxHp/2),reinforcingRuneTier:undefined,blessedShieldBase:undefined};
+ }
+ const spec=REINFORCING_RUNE_SPECS[tier];
+ const hardness=Math.max(base.hardness,Math.min(spec.maxHardness,base.hardness+spec.addHardness));
+ const maxHp=Math.max(base.maxHp,Math.min(spec.maxHp,base.maxHp+spec.addHp));
+ const currentHp=shield.currentHp===0?0:Math.max(0,Math.min(maxHp,maxHp-damage));
+ return {...shield,hardness,maxHp,currentHp,brokenThreshold:Math.floor(maxHp/2),reinforcingRuneTier:tier,blessedShieldBase:undefined};
+}
 const blessedShieldTier=(level:number):ReinforcingTier=>level>=19?'supreme':level>=16?'major':level>=13?'greater':level>=10?'moderate':level>=7?'lesser':'minor';
 
 /** class-features:QQP0mu0cyWIwNUh9; reinforcing rune values from pinned
@@ -145,7 +187,7 @@ export function blessedShieldFromNativeBase(shield:ShieldProfile,level:number):S
  const tier=blessedShieldTier(level);
  const permanent=shield.reinforcingRuneTier??sturdyShieldTier(shield);
  if(permanent){
-  const index=reinforcingTiers.indexOf(permanent),wanted=reinforcingTiers.indexOf(tier);
+  const index=REINFORCING_TIERS.indexOf(permanent),wanted=REINFORCING_TIERS.indexOf(tier);
   if(index===wanted)return {...shield,hardness:shield.hardness+1};
   if(index>wanted)return shield;
   // A lower permanent rune needs its actual unreinforced base. A verified
@@ -156,10 +198,9 @@ export function blessedShieldFromNativeBase(shield:ShieldProfile,level:number):S
   const projected=blessedShieldFromNativeBase(plain,level);
   return {...projected,reinforcingRuneTier:permanent,currentHp:shield.currentHp===0?0:Math.max(0,projected.maxHp-(shield.maxHp-shield.currentHp))};
  }
- const [hard,hp,capHard,capHp]=level>=19?[7,108,20,160]:level>=16?[5,84,17,136]:
-  level>=13?[5,80,15,120]:level>=10?[3,64,13,104]:level>=7?[3,52,10,80]:[3,44,8,64];
- const hardness=Math.max(shield.hardness,Math.min(capHard,shield.hardness+hard));
- const maxHp=Math.max(shield.maxHp,Math.min(capHp,shield.maxHp+hp));
+ const spec=REINFORCING_RUNE_SPECS[tier];
+ const hardness=Math.max(shield.hardness,Math.min(spec.maxHardness,shield.hardness+spec.addHardness));
+ const maxHp=Math.max(shield.maxHp,Math.min(spec.maxHp,shield.maxHp+spec.addHp));
  const added=maxHp-shield.maxHp;
  return {...shield,hardness,maxHp,currentHp:Math.min(maxHp,shield.currentHp+added),
   brokenThreshold:(shield.brokenThreshold??Math.floor(shield.maxHp/2))+Math.floor(added/2)};

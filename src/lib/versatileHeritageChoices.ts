@@ -1,10 +1,13 @@
 import exemplars from '../data/characterBuilder/draconicExemplars.json';
 import {ancestryIdentity} from './ancestryFeatSlots';
-import {ownedNaturalAttackChoices,ownedFixedAncestrySource} from './ancestryAcquisition';
-import type {ImportedFeat,Combatant} from '../types/pf2e';
+import {ownedNaturalAttackChoices,ownedFixedAncestrySource,DWARF_CLAN_LORE_TABLE,CONSULT_THE_STARS_SKILLS,NATURAL_MUTAGENS,type DwarfClanKey,type NaturalMutagenKey} from './ancestryAcquisition';
+import type {ImportedFeat,Combatant,SkillKey} from '../types/pf2e';
 // Source: heritages:cbbXIV4QBred4lM5 / rule:0. Exact selected values only.
 export const DRACONIC_EXEMPLARS=exemplars;
-export interface VersatileChoices {exemplar?:string;resistance?:string;draconicAspect?:string;bestialManifestation?:string;inherentAnimal?:string;elfAtavism?:string;morphicDamage?:string;automatonArmament?:string;firstWorldArmaments?:string;iruxiArmaments?:string;sublimeMobility?:'climb'|'swim';foxfireDamage?:'fire'|'electricity';livingWeapon?:string;madeForCombat?:string}
+export type DongunLoreOption='Engineering Lore'|'Explosive Lore'|'Firearm Lore';
+export type HoldMarkEmblem='burning-sun'|'deaths-head'|'defiled-corpse'|'empty-hand';
+export interface KoboldBenefactorChoice { shape:'line'|'cone'; damageType:string; save:'fortitude'|'reflex'|'will'; tradition:'arcane'|'divine'|'occult'|'primal' }
+export interface VersatileChoices {exemplar?:string;resistance?:string;draconicAspect?:string;bestialManifestation?:string;inherentAnimal?:string;elfAtavism?:string;morphicDamage?:string;automatonArmament?:string;ceremonyOfTheEvenedHand?:string;firstWorldArmaments?:string;iruxiArmaments?:string;sublimeMobility?:'climb'|'swim';foxfireDamage?:'fire'|'electricity';livingWeapon?:string;madeForCombat?:string;toothAndClaw?:string;elementalWrathDamage?:'acid'|'cold'|'electricity'|'fire';animalSense?:'darkvision'|'low-light-vision'|'scent';naturalSense?:'darkvision'|'low-light-vision'|'scent'|'tremorsense'|'echolocation';dualbornElements?:readonly ('air'|'earth'|'fire'|'water')[];benefactorDamage?:'acid'|'cold'|'electricity'|'fire'|'sonic'|'poison'|'spirit'|'mental';dongunLores?:readonly DongunLoreOption[];holdMark?:HoldMarkEmblem;clanLore?:DwarfClanKey;freeHeartBackground?:string;adaptedCantrip?:{tradition:'arcane'|'divine'|'occult'|'primal';spell:string};unconventionalWeapon?:string;samsaranWeapons?:readonly string[];dreamingHeirloomLores?:readonly [string,string];naturalMutagen?:NaturalMutagenKey;nativeWaters?:'fresh'|'salt';ancestralLinguisticsLanguage?:string;consultTheStarsSkill?:SkillKey;koboldBreathBenefactor?:KoboldBenefactorChoice}
 export const ELF_ATAVISM_OPTIONS=['Cavern Elf','Arctic Elf','Desert Elf','Seer Elf','Whisper Elf'] as const;
 export const VERSATILE_ATTACKS={
  'Draconic Aspect':[{name:'Claw',die:4,type:'slashing',traits:['agile','finesse','unarmed']},{name:'Jaws',die:6,type:'piercing',traits:['forceful','unarmed']},{name:'Tail',die:6,type:'bludgeoning',traits:['sweep','trip','unarmed']}],
@@ -55,6 +58,84 @@ export function resolveVersatileChoices(heritage:string,feats:readonly ImportedF
  if(h==='born of item'&&ownedFixedAncestrySource(feats,20,{feat:'Morphic Strike',sourceId:'feats:6lMKIvO6McMW0FBJ'},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')){
   if(choices?.morphicDamage==='bludgeoning'||choices?.morphicDamage==='slashing')out.morphicDamage=choices.morphicDamage;
   else issues.push('Choose the Morphic Strike damage type.');
+ }
+ if(ownedFixedAncestrySource(feats,20,{feat:'Elemental Wrath',sourceId:'feats:yMfZulJcoSomQ6dO'},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')){
+  if(choices?.elementalWrathDamage&&(['acid','cold','electricity','fire'] as const).includes(choices.elementalWrathDamage))out.elementalWrathDamage=choices.elementalWrathDamage;
+  else issues.push('Choose the Elemental Wrath energy type.');
+ }
+ if(h==='beastkin'&&ownedFixedAncestrySource(feats,20,{feat:'Animal Senses',sourceId:'feats:AKrxQ2JuDObM8coY'},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')){
+  if(choices?.animalSense&&(['darkvision','low-light-vision','scent'] as const).includes(choices.animalSense))out.animalSense=choices.animalSense;
+  else issues.push('Choose the Animal Senses sense.');
+ }
+ if(ownedFixedAncestrySource(feats,20,{feat:'Natural Senses',sourceId:'feats:ZTVvk5HgcWbXegZ6'},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')){
+  if(choices?.naturalSense&&(['darkvision','low-light-vision','scent','tremorsense','echolocation'] as const).includes(choices.naturalSense))out.naturalSense=choices.naturalSense;
+  else issues.push('Choose the Natural Senses sense.');
+ }
+ if(h==='suli'&&ownedFixedAncestrySource(feats,20,{feat:'Dualborn',sourceId:'feats:mmYAiK3x0UMcgiNv'},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')){
+  const valid=[...new Set(choices?.dualbornElements??[])].filter((e):e is 'air'|'earth'|'fire'|'water'=>e==='air'||e==='earth'||e==='fire'||e==='water');
+  if(valid.length===2)out.dualbornElements=valid;
+  else issues.push('Choose two distinct Dualborn elements.');
+ }
+ if(h==='dragonscaled kobold'&&ownedFixedAncestrySource(feats,20,{feat:"Benefactor's Resistance",sourceId:'feats:DFSeNLLmFyUzprIx'},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')){
+  const allowed=['acid','cold','electricity','fire','sonic','poison','spirit','mental'] as const;
+  if(choices?.benefactorDamage&&(allowed as readonly string[]).includes(choices.benefactorDamage))out.benefactorDamage=choices.benefactorDamage;
+  else issues.push("Choose the Benefactor's Resistance damage type.");
+ }
+ if(ownedFixedAncestrySource(feats,20,{feat:'Dongun Education',sourceId:'feats:qvxHGcOUYVG7Tqt4'},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')){
+  const allowed:readonly DongunLoreOption[]=['Engineering Lore','Explosive Lore','Firearm Lore'];
+  const valid=[...new Set(choices?.dongunLores??[])].filter((l):l is DongunLoreOption=>allowed.includes(l));
+  if(valid.length===2)out.dongunLores=valid;
+  else issues.push('Choose two distinct Dongun Education Lore skills.');
+ }
+ if(ownedFixedAncestrySource(feats,20,{feat:'Hold Mark',sourceId:'feats:aQNsD2t0Tb4vToA4'},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')){
+  const allowed:readonly HoldMarkEmblem[]=['burning-sun','deaths-head','defiled-corpse','empty-hand'];
+  if(choices?.holdMark&&allowed.includes(choices.holdMark))out.holdMark=choices.holdMark;
+  else issues.push('Choose the Hold Mark emblem.');
+ }
+ if(ownedFixedAncestrySource(feats,20,{feat:'Clan Lore',sourceId:'feats:AJHMnoK9Xp1DTj4g'},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')){
+  if(choices?.clanLore&&choices.clanLore in DWARF_CLAN_LORE_TABLE)out.clanLore=choices.clanLore;
+  else issues.push('Choose a Clan Lore clan.');
+ }
+ if(ownedFixedAncestrySource(feats,20,{feat:'Free Heart',sourceId:'feats:hTdf9tpuImptkZLM'},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')){
+  const bg=choices?.freeHeartBackground?.trim();
+  if(bg)out.freeHeartBackground=bg;else issues.push('Choose a common background for Free Heart.');
+ }
+ if(ownedFixedAncestrySource(feats,20,{feat:'Adapted Cantrip',sourceId:'feats:X9tKWtQrAcmn26Nv'},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')){
+  const ac=choices?.adaptedCantrip;
+  if(ac&&['arcane','divine','occult','primal'].includes(ac.tradition)&&ac.spell?.trim())out.adaptedCantrip={tradition:ac.tradition,spell:ac.spell.trim()};
+  else issues.push('Choose an Adapted Cantrip spell and tradition.');
+ }
+ if(ownedFixedAncestrySource(feats,20,{feat:'Unconventional Weaponry',sourceId:'feats:49mBVNF4SK6iYdJm'},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')){
+  const w=choices?.unconventionalWeapon?.trim();
+  if(w)out.unconventionalWeapon=w;else issues.push('Choose an Unconventional Weaponry weapon.');
+ }
+ if(ownedFixedAncestrySource(feats,20,{feat:'Samsaran Weapon Memory',sourceId:'feats:5dOAR7OypjgUTz07'},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')){
+  const ws=[...new Set((choices?.samsaranWeapons??[]).map(w=>w.trim()).filter(Boolean))];
+  if(ws.length===2)out.samsaranWeapons=ws;else issues.push('Choose two distinct ancestry weapons for Samsaran Weapon Memory.');
+ }
+ if(ownedFixedAncestrySource(feats,20,{feat:'Inherit the Dreaming Heirloom',sourceId:'feats:YFHZi0Yqv9IMBVfZ'},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')){
+  const lores=choices?.dreamingHeirloomLores;
+  if(lores&&lores.length===2&&lores[0].trim()&&lores[1].trim()&&lores[0].trim().toLowerCase()!==lores[1].trim().toLowerCase())out.dreamingHeirloomLores=[lores[0].trim(),lores[1].trim()];
+  else issues.push('Choose a profession Lore and an environment Lore for Inherit the Dreaming Heirloom.');
+ }
+ if(ownedFixedAncestrySource(feats,20,{feat:'Natural Mutagen',sourceId:'feats:UBAARc8Zo3Gzfhul'},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')){
+  if(choices?.naturalMutagen&&choices.naturalMutagen in NATURAL_MUTAGENS)out.naturalMutagen=choices.naturalMutagen;
+  else issues.push('Choose a common 1st-level mutagen for Natural Mutagen.');
+ }
+ if(ownedFixedAncestrySource(feats,20,{feat:'Native Waters',sourceId:'feats:AAYN41WtyMZaLV1N'},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')){
+  if(choices?.nativeWaters==='fresh'||choices?.nativeWaters==='salt')out.nativeWaters=choices.nativeWaters;
+  else issues.push('Choose fresh water or salt water for Native Waters.');
+ }
+ if(ownedFixedAncestrySource(feats,20,{feat:'Ancestral Linguistics',sourceId:'feats:eCWQU16hRLfN1KaX'},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')&&choices?.ancestralLinguisticsLanguage?.trim()){
+  out.ancestralLinguisticsLanguage=choices.ancestralLinguisticsLanguage.trim();
+ }
+ if(ownedFixedAncestrySource(feats,20,{feat:'Consult the Stars',sourceId:'feats:NySPRgD0FjZY2QGs'},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')&&choices?.consultTheStarsSkill&&CONSULT_THE_STARS_SKILLS.includes(choices.consultTheStarsSkill)){
+  out.consultTheStarsSkill=choices.consultTheStarsSkill;
+ }
+ if(ownedFixedAncestrySource(feats,20,{feat:'Kobold Breath',sourceId:'feats:PPUNMjRLQYnmwQvF'},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')&&choices?.koboldBreathBenefactor){
+  const kb=choices.koboldBreathBenefactor;
+  if((kb.shape==='line'||kb.shape==='cone')&&['fortitude','reflex','will'].includes(kb.save)&&['arcane','divine','occult','primal'].includes(kb.tradition)&&kb.damageType?.trim())
+    out.koboldBreathBenefactor={...kb,damageType:kb.damageType.trim().toLowerCase()};
  }
  return {choices:out,issues};
 }

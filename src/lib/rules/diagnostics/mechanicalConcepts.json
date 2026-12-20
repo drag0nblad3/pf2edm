@@ -1225,7 +1225,60 @@
   },
   {
     "id": "equipment.rune-transfer",
-    "stage": "defined"
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/runeTransfer.ts",
+      "symbol": "executeFundamentalRuneTransfer"
+    },
+    "testCandidate": "tests/character-inventory-rune.cases.ts",
+    "integrationEvidence": [
+      "src/lib/runeTransfer.ts: fundamental weapon/armor/handwraps transfers, 13 weapon property runes (usage/family-upgrade/slot checks), 12 armor property runes across 4 families (Shadow, Slick, Quenching, Energy-Resistant), and shield Reinforcing Rune transfer with Champion Blessed Shield compatibility",
+      "src/lib/rules/progression/champion.ts: shared REINFORCING_RUNE_SPECS and applyReinforcingRuneToShield table"
+    ]
+  },
+  {
+    "id": "equipment.weapon-property-runes",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/propertyRuneCatalog.ts",
+      "symbol": "WEAPON_PROPERTY_RUNE_SPECS"
+    },
+    "testCandidate": "tests/rules-atomic-strike.property-runes.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/propertyRuneRiders.ts: declarative persistent damage, critical conditions, critical saving throws, and corrosive shield durability damage across Returning, Ghost Touch, Merciful, Fearsome/Greater, Vitalizing, Wounding, Astral, Corrosive, Flaming, Frost, Shock, and Thundering",
+      "src/lib/rules/integration/atomicStrike.ts: Returning skip-expenditure, Merciful nonlethal/persistent suppression, Astral Ghost Touch damage source, critical save events, and Shock arc planning",
+      "src/lib/rules/integration/strikeDamageCompletion.ts: deterministic Shock critical arc electricity damage to up to 2 hostile creatures within 10 ft"
+    ]
+  },
+  {
+    "id": "equipment.armor-property-runes",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/propertyRuneCatalog.ts",
+      "symbol": "ARMOR_PROPERTY_RUNE_SPECS"
+    },
+    "testCandidate": "tests/character-inventory-rune.cases.ts",
+    "integrationEvidence": [
+      "src/lib/inventoryArmor.ts: wornArmorPropertyRunes projection and preservation across fundamental armor transfers",
+      "src/lib/rules/combat/encounterInitialization.ts: projects wornArmorPropertyRunes onto Combatant and applies Shadow Stealth bonus to initiative",
+      "src/lib/rules/combat/statistics.ts: Shadow Stealth and Slick Escape/Squeeze item bonuses in combat checks",
+      "src/lib/packetDefenseProjection.ts: Energy-Resistant and Greater Energy-Resistant elemental resistances",
+      "src/lib/rules/integration/persistentDamage.ts: Quenching (ordinary through True) acid/fire persistent recovery DC reduction"
+    ]
+  },
+  {
+    "id": "equipment.handwraps-unarmed-runes",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/handwrapsRunes.ts",
+      "symbol": "applyHandwrapsToUnarmedWeapon"
+    },
+    "testCandidate": "tests/character-inventory-rune.cases.ts",
+    "integrationEvidence": [
+      "src/lib/combatCarriedItems.ts: wornHandwrapsSource projects worn, invested Handwraps rune tiers and catalog property runes",
+      "src/lib/rules/integration/combatReadProjection.ts: projects Handwraps runes onto the wearer's own unarmed Strikes without double-stacking",
+      "src/lib/runeTransfer.ts: vault_to_handwraps transfers for fundamental and Handwraps-eligible property runes"
+    ]
   },
   {
     "id": "equipment.spell-activation",
@@ -3181,7 +3234,8 @@
       "src/lib/damagePackets.ts: ordinary IWR stacking, including suppression",
       "src/lib/rules/integration/combatHealing.ts: positive actual restored HP amplification through the ordinary HP cap",
       "src/lib/aeonStoneSockets.ts: valid invested sole socket authorizes void resistance",
-      "src/lib/rules/integration/combatConditionModifiers.ts: worn passive suppresses specified minor skill condition penalties without removing conditions"
+      "src/lib/rules/integration/combatConditionModifiers.ts: worn passive suppresses specified minor skill condition penalties without removing conditions",
+      "src/lib/rules/integration/saveOutcomeSettlement.ts: spellSourceId propagation enables spell-scoped Channel Protection Amulet resistance against Harm/Heal"
     ]
   },
   {

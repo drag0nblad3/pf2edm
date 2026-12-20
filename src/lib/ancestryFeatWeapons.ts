@@ -1,12 +1,12 @@
 import {resolveVersatileChoices,VERSATILE_ATTACKS,type VersatileChoices} from './versatileHeritageChoices';
 import {ancestryIdentity,matchesAncestryFeat} from './ancestryFeatSlots';
-import type {ImportedFeat,ProficiencyRank,AttributeKey,WeaponAttack,WeaponGroup} from '../types/pf2e';
+import type {ImportedFeat,ProficiencyRank,AttributeKey,WeaponAttack,WeaponGroup,DamageComponent} from '../types/pf2e';
 import {hasNativeAncestryFeat,ownedFixedAncestrySource,fixedMorphicStrike,chosenNaturalStrikes} from './ancestryAcquisition';
 import fixedStrikeCatalog from '../data/compendium/ancestry-fixed-strikes.json';
 import {projectDraconicNaturalUpgrade} from './ancestryNaturalWeapons';
 import {rangedAncestryStrikeSpecs} from './ancestryRangedStrikes';
 
-type StrikeSpec={id:string;name:string;die:number;type:string;traits:string[];range?:number;reach?:number;materials?:string[];group?:WeaponGroup};
+type StrikeSpec={id:string;name:string;die:number;type:string;traits:string[];range?:number;reach?:number;materials?:string[];group?:WeaponGroup;damageComponents?:DamageComponent[]};
 const strikeRows:readonly {feats:readonly string[];strike:StrikeSpec;heritageTrait?:string}[]=[
  {feats:['Tusks (Orc)','Tusks'],strike:{id:'tusks',name:'Tusks',die:6,type:'piercing',traits:['finesse','unarmed']}},
  {feats:['Saber Teeth'],strike:{id:'saber-teeth',name:'Jaws',die:6,type:'piercing',traits:['unarmed']}},
@@ -25,6 +25,9 @@ export function ancestryFeatWeapons(feats:readonly ImportedFeat[],level:number,m
  if(morphic)chosen.push({strike:morphic});
  if(ancestryIdentity(ancestry)==='goblin'&&ancestryIdentity(heritage)==='irongut goblin'&&ownedFixedAncestrySource(feats,level,{feat:'Fang Sharpener',sourceId:'feats:FnGOkNyLF4w3FyqZ'},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7'))
   chosen.push({strike:{id:'fang-sharpener-jaws',name:'Jaws',die:4,type:'piercing',traits:['unarmed']}});
+ // Lavasoul (feats:JoeepCWheQChcQ9s): Magma Spike unarmed attack dealing 1d4 piercing + 1 fire.
+ if(matchesAncestryFeat(['naari'],ancestry,heritage)&&ownedFixedAncestrySource(feats,level,{feat:'Lavasoul',sourceId:'feats:JoeepCWheQChcQ9s'},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7'))
+  chosen.push({strike:{id:'lavasoul-magma-spike',name:'Magma Spike',die:4,type:'piercing',traits:['agile','finesse','unarmed'],damageComponents:[{formula:'1d4',type:'piercing'},{formula:'1',type:'fire'}]}});
  const fixed: {strike:StrikeSpec}[]=fixedStrikeCatalog.records.flatMap(row=>
    ownedFixedAncestrySource(feats,level,row,fixedStrikeCatalog.revision)&&
    (row.strike.group==='brawling'||row.strike.group==='knife')
@@ -34,6 +37,7 @@ export function ancestryFeatWeapons(feats:readonly ImportedFeat[],level:number,m
   return {id:'ancestry-feat-'+s.id,name:s.name,group:s.group??(s.range?'other':'brawling'),weaponCategory:'unarmed',attackBonus:mods[attribute]+(rank?level+rank:0),attackAttribute:attribute,
    potency:0,striking:0,damageSourceInventory:{materials:s.materials??[],propertyRunesKnown:true},handsRequired:0,attackHands:0,
    damageDice:1,damageDie:s.die,damageBonus:(s.range?0:thief&&finesse?mods.dex:mods.str)+spec,damageType:s.type,
+   ...(s.damageComponents?{damageComponents:s.damageComponents}:{}),
    propertyRunes:[],isRanged:!!s.range,rangeIncrementFt:s.range,reachFt:s.reach??5,reload:0,loaded:true,traits:[...s.traits]};
  }).map(w=>projectDraconicNaturalUpgrade(w,heritage,feats,level,selected.draconicAspect));
 }

@@ -16,6 +16,7 @@ import {
   type WeaponProficiencyCategory,
 } from '../pf2eClassProgression';
 import { resolveEquipmentReference, resolveConsumableReference, isPublishedBomb, equipmentWeaponTraits, equipmentWeaponRange, equipmentWeaponReload, equipmentUnitPrice, type EquipmentRecord } from '../equipmentCompendium';
+import { lookupWeaponPropertyRune, weaponPropertyRuneEntry } from '../rules/integration/propertyRuneCatalog';
 
 export const reviewedWeaponClasses = new Set(['fighter','cleric','rogue','wizard','ranger','barbarian','bard','champion','druid','monk','sorcerer','summoner','magus','swashbuckler','investigator','thaumaturge','witch','kineticist']);
 export function weaponCategory(value: unknown): WeaponProficiencyCategory | undefined {
@@ -196,13 +197,10 @@ export function parsePropertyRunes(rawRunes: unknown): WeaponAttack['propertyRun
   if (!Array.isArray(rawRunes)) return [];
   return rawRunes.map((r) => {
     const name = String(r);
+    const spec = lookupWeaponPropertyRune(name);
+    if (spec) return { ...weaponPropertyRuneEntry(spec), name };
     const n = name.toLowerCase();
-    if (n.includes('flaming')) return { name, damageFormula: '1d6', damageType: 'fire' };
-    if (n.includes('frost')) return { name, damageFormula: '1d6', damageType: 'cold' };
-    if (n.includes('shock')) return { name, damageFormula: '1d6', damageType: 'electricity' };
-    if (n.includes('corrosive')) return { name, damageFormula: '1d6', damageType: 'acid' };
-    if (n.includes('astral') || n.includes('holy')) return { name, damageFormula: '1d6', damageType: 'spirit' };
-    if (n.includes('fearsome')) return { name, onCritCondition: 'Frightened' };
+    if (n.includes('holy')) return { name, damageFormula: '1d6', damageType: 'spirit' };
     return { name };
   });
 }

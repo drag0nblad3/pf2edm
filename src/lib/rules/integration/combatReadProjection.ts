@@ -4,6 +4,7 @@ import { hasCondition, creatureDistanceFt, checkCreatureLine } from '../../comba
 import { effectiveRunicWeapon, withinSpellAura } from '../../playerRules';
 import { withMarshalAura } from './dedicationCombatEffects';
 import {explicitEffectTraitImmunities} from './creatureImmunity';
+import {actorHandwrapsRunes,applyHandwrapsToUnarmedWeapon} from './handwrapsRunes';
 
 /** Transitional legacy effects still need source-owned lifetime migration.
  * This predicate is an admission boundary, not a new effect registry.
@@ -41,8 +42,14 @@ export function projectCombatReadState(storedCombatants:readonly Combatant[],til
     if(c.side!=='pc')return bane?{...c,conditions:[...c.conditions,{name:'Baned' as const,value:1,sourceId:bane.id}]}:c;
     const marshal=(x:Combatant)=>withMarshalAura(x,storedCombatants,inAura);
     const aura=!hasCondition(c,'Blessed')&&projectedSpellAura(storedCombatants,c,'Bless Aura',inAura);
+    const handwraps=actorHandwrapsRunes(c);
     const runic=c.conditions.filter(k=>k.name==='Runic Weapon'&&(!isAffixedRuneMarker(k)||activeAffixedRuneMarker(c,k)));
-    const weapons=runic.length?c.weapons.map(w=>{const effects=runic.filter(k=>k.weaponId===w.id);return effects.length?effectiveRunicWeapon(w,Math.max(...effects.map(k=>k.value??1))):w;}):c.weapons;
-    return marshal(aura||runic.length?{...c,weapons,conditions:aura?[...c.conditions,{name:'Blessed' as const,sourceId:aura.id}]:c.conditions}:c);
+    const weapons=handwraps||runic.length?c.weapons.map(w=>{
+      let next=handwraps?applyHandwrapsToUnarmedWeapon(w,handwraps):w;
+      const effects=runic.filter(k=>k.weaponId===next.id);
+      if(effects.length)next=effectiveRunicWeapon(next,Math.max(...effects.map(k=>k.value??1)));
+      return next;
+    }):c.weapons;
+    return marshal(aura||handwraps||runic.length?{...c,weapons,conditions:aura?[...c.conditions,{name:'Blessed' as const,sourceId:aura.id}]:c.conditions}:c);
   });
 }

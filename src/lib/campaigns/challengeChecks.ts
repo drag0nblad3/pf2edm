@@ -7,6 +7,8 @@ import {forebearModifiers} from '../rules/combat/creatureContextClassFeats';
 import {ancestrySourceCheckModifiers} from '../ancestryFeatEffects';
 import {ancestrySenseMotiveModifiers,strixDefenderCheckModifiers} from '../ancestryCombatPassives';
 import {nativeArmorCheckProfile,armorSkillCandidates} from '../armorCheckRules';
+import {wornArmorPropertyRunes} from '../inventoryArmor';
+import {armorPropertySkillCandidates} from '../rules/integration/propertyRuneCatalog';
 import type { CharacterSheet, SkillKey } from '../../types/pf2e';
 import { explorationSkillModifier } from '../rules/exploration/untrainedImprovisation';
 import { resolveCheck, type DieRoller } from '../rules/resolution/checks';
@@ -22,9 +24,9 @@ export function hasIncapacitatingCondition(pc:CharacterSheet):boolean{
  const active=effectiveConditions(effects(pc));
  return ['dead','unconscious','dying','paralyzed','petrified'].some(name=>active.has(name));
 }
-export function sessionSkillModifiers(pc:CharacterSheet,skill:SkillKey|'lore'){
+export function sessionSkillModifiers(pc:CharacterSheet,skill:SkillKey|'lore',actionScope?:string){
  const attribute=skill==='lore'?'int':ALL_SKILLS.find(s=>s.key===skill)?.ability;
- return [...conditionModifiers(effects(pc),{kind:'check',selector:'skill',attribute}),...lowHpSkillModifiers(pc,skill),...armorSkillCandidates(nativeArmorCheckProfile(pc),pc.attributes?.str,skill)];
+ return [...conditionModifiers(effects(pc),{kind:'check',selector:'skill',attribute}),...lowHpSkillModifiers(pc,skill),...armorSkillCandidates(nativeArmorCheckProfile(pc),pc.attributes?.str,skill),...armorPropertySkillCandidates(wornArmorPropertyRunes(pc),skill,actionScope)];
 }
 export function projectSessionParty(party:readonly CharacterSheet[],hp:Record<string,number>,conditions:Record<string,NonNullable<CharacterSheet['persistentConditions']>>){
  return party.map(pc=>({...pc,currentHp:hp[pc.id]??pc.currentHp,persistentConditions:conditions[pc.id]??pc.persistentConditions}));

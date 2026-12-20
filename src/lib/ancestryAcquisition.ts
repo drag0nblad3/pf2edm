@@ -1,8 +1,9 @@
-import type {ImportedFeat,SkillKey,ProficiencyRank,WeaponGroup} from '../types/pf2e';
+import type {ImportedFeat,SkillKey,ProficiencyRank,WeaponGroup,ConsumableItem} from '../types/pf2e';
 import {ALL_SKILLS} from './pf2eRules';
 import {normalizeRulesName} from './pf2eRulesCompendium';
 import fixedLoreCatalog from '../data/compendium/ancestry-fixed-lore-grants.json';
 import {isDniFeat} from './compendium/contentDni';
+import {BUILDER_BACKGROUNDS} from '../data/characterBuilder/backgrounds';
 
 /** Native builder grants require an assigned ancestry acquisition. No source
  * approval is inferred from a display name on an arbitrary imported sheet. */
@@ -64,7 +65,83 @@ export function ownedFixedAncestryLore(feats:readonly ImportedFeat[],level:numbe
    return root?[{...row,skills:row.skills as SkillKey[],root}]:[];
  });
 }
-export function ancestryLoreGrants(feats:readonly ImportedFeat[],level:number,int:number){
+const elementalPlaneLoreByHeritage:Readonly<Record<string,string>>={
+ ardande:'Plane of Wood Lore',
+ naari:'Plane of Fire Lore',
+ oread:'Plane of Earth Lore',
+ sylph:'Plane of Air Lore',
+ talos:'Plane of Metal Lore',
+ undine:'Plane of Water Lore',
+ suli:'Elemental Plane Lore',
+};
+export const HOLD_MARK_EMBLEMS:Readonly<Record<'burning-sun'|'deaths-head'|'defiled-corpse'|'empty-hand',{skill:SkillKey;tradition:'arcane'|'primal'|'divine'|'occult'}>>={
+ 'burning-sun':{skill:'diplomacy',tradition:'arcane'},
+ 'deaths-head':{skill:'survival',tradition:'primal'},
+ 'defiled-corpse':{skill:'religion',tradition:'divine'},
+ 'empty-hand':{skill:'intimidation',tradition:'occult'},
+};
+export const DWARF_CLAN_LORE_TABLE={
+  aringeld:{name:'Clan Aringeld',skills:['diplomacy','society'] as readonly [SkillKey,SkillKey],lore:'Mercantile Lore'},
+  breakiron:{name:'Clan Breakiron',skills:['crafting','survival'] as readonly [SkillKey,SkillKey],lore:'Alchemy Lore'},
+  firecask:{name:'Clan Firecask',skills:['crafting','nature'] as readonly [SkillKey,SkillKey],lore:'Alcohol Lore'},
+  gelderon:{name:'Clan Gelderon',skills:['athletics','nature'] as readonly [SkillKey,SkillKey],lore:'Farming Lore'},
+  grimmark:{name:'Clan Grimmark',skills:['crafting','society'] as readonly [SkillKey,SkillKey],lore:'Architecture Lore'},
+  ironfist:{name:'Clan Ironfist',skills:['crafting','medicine'] as readonly [SkillKey,SkillKey],lore:'Smelting Lore'},
+  molgrade:{name:'Clan Molgrade',skills:['crafting','thievery'] as readonly [SkillKey,SkillKey],lore:'Smithing Lore'},
+  oriddus:{name:'Clan Oriddus',skills:['religion','society'] as readonly [SkillKey,SkillKey],lore:'Dwarven Pantheon Lore'},
+  runebinder:{name:'Clan Runebinder',skills:['arcana','occultism'] as readonly [SkillKey,SkillKey],lore:'Academia Lore'},
+  stonefist:{name:'Clan Stonefist',skills:['athletics','intimidation'] as readonly [SkillKey,SkillKey],lore:'Warfare Lore'},
+  tolorr:{name:'Clan Tolorr',skills:['diplomacy','society'] as readonly [SkillKey,SkillKey],lore:'Library Lore'},
+  vanderholl:{name:'Clan Vanderholl',skills:['athletics','crafting'] as readonly [SkillKey,SkillKey],lore:'Labor Lore'},
+} as const;
+export type DwarfClanKey=keyof typeof DWARF_CLAN_LORE_TABLE;
+export function clanLoreGrant(feats:readonly ImportedFeat[],level:number,clan?:DwarfClanKey){
+  if(!clan||!(clan in DWARF_CLAN_LORE_TABLE))return undefined;
+  const root=ownedFixedAncestrySource(feats,level,{feat:'Clan Lore',sourceId:'feats:AJHMnoK9Xp1DTj4g'},fixedLoreCatalog.revision);
+  return root?DWARF_CLAN_LORE_TABLE[clan]:undefined;
+}
+export function resolveFreeHeartBackground(feats:readonly ImportedFeat[],level:number,bgName?:string){
+  if(!bgName?.trim())return undefined;
+  const root=ownedFixedAncestrySource(feats,level,{feat:'Free Heart',sourceId:'feats:hTdf9tpuImptkZLM'},fixedLoreCatalog.revision);
+  if(!root)return undefined;
+  const bg=BUILDER_BACKGROUNDS.find(b=>b.name.toLowerCase()===bgName.trim().toLowerCase());
+  return bg?{name:bg.name,trainedSkill:bg.trainedSkill,loreName:bg.loreName,bonusFeat:bg.bonusFeat}:undefined;
+}
+export function ancestralLinguisticsLanguage(feats:readonly ImportedFeat[],level:number,language?:string):string|undefined{
+  const clean=language?.trim();
+  if(!clean||clean.length>60)return undefined;
+  return ownedFixedAncestrySource(feats,level,{feat:'Ancestral Linguistics',sourceId:'feats:eCWQU16hRLfN1KaX'},fixedLoreCatalog.revision)?clean:undefined;
+}
+export const CONSULT_THE_STARS_SKILLS:readonly SkillKey[]=['arcana','crafting','deception','diplomacy','intimidation','medicine','nature','occultism','performance','religion','society','survival'];
+export function consultTheStarsGrant(feats:readonly ImportedFeat[],level:number,skill?:SkillKey):SkillKey|undefined{
+  if(!skill||!CONSULT_THE_STARS_SKILLS.includes(skill))return undefined;
+  return ownedFixedAncestrySource(feats,level,{feat:'Consult the Stars',sourceId:'feats:NySPRgD0FjZY2QGs'},fixedLoreCatalog.revision)?skill:undefined;
+}
+export const NATURAL_MUTAGENS={
+  bestial:{label:'Bestial Mutagen',levels:[1,3,11,17]},
+  cognitive:{label:'Cognitive Mutagen',levels:[1,3,11,17]},
+  energy:{label:'Energy Mutagen',levels:[1,3,11,17]},
+  juggernaut:{label:'Juggernaut Mutagen',levels:[1,3,11,17]},
+  quicksilver:{label:'Quicksilver Mutagen',levels:[1,3,11,17]},
+  serene:{label:'Serene Mutagen',levels:[1,3,11,17]},
+  silvertongue:{label:'Silvertongue Mutagen',levels:[1,3,11,17]},
+} as const;
+export type NaturalMutagenKey=keyof typeof NATURAL_MUTAGENS;
+export function naturalMutagenDailyGrant(feats:readonly ImportedFeat[],level:number,choice?:NaturalMutagenKey):ConsumableItem|undefined{
+  if(!choice||!(choice in NATURAL_MUTAGENS))return undefined;
+  if(!ownedFixedAncestrySource(feats,level,{feat:'Natural Mutagen',sourceId:'feats:UBAARc8Zo3Gzfhul'},fixedLoreCatalog.revision))return undefined;
+  const spec=NATURAL_MUTAGENS[choice];
+  const tier=level>=17?'Major':level>=11?'Greater':level>=3?'Moderate':'Lesser';
+  return {
+    id:`natural-mutagen-${choice}`,
+    name:`${spec.label} (${tier})`,
+    quantity:1,
+    usedThisSession:0,
+    category:'elixir',
+    effectDescription:`Temporary daily mutagen created during daily preparations (${tier}); dissipates at next daily preparations.`,
+  };
+}
+export function ancestryLoreGrants(feats:readonly ImportedFeat[],level:number,int:number,heritage?:string,dongunLores?:readonly string[],clanLore?:DwarfClanKey,freeHeartBg?:string){
   const profRank:ProficiencyRank=level>=15?8:level>=7?6:level>=3?4:2;
   const rows=loreRows.filter(r=>hasNativeAncestryFeat(feats,r.feat)).map(r=>({...r,profRank,modifier:int+level+profRank}));
   for(const row of ownedFixedAncestryLore(feats,level)){
@@ -74,15 +151,32 @@ export function ancestryLoreGrants(feats:readonly ImportedFeat[],level:number,in
   const insight=ownedFixedAncestrySource(feats,level,{feat:'Ancestral Insight',sourceId:'feats:n7JXquVGxQOfrCsf'},fixedLoreCatalog.revision);
   if(insight)for(const name of ['Alghollthu Lore','Azlanti Lore'])
     rows.push({feat:'Ancestral Insight',name,skills:[],profRank:2,modifier:int+level+2});
+  const elemLore=ownedFixedAncestrySource(feats,level,{feat:'Elemental Lore',sourceId:'feats:RJClD7YYsAFutxNs'},fixedLoreCatalog.revision);
+  if(elemLore){
+    const planeKey=(heritage??'').trim().toLowerCase();
+    const planeLore=elementalPlaneLoreByHeritage[planeKey]??'Elemental Plane Lore';
+    rows.push({feat:'Elemental Lore',name:planeLore,skills:[],profRank:2,modifier:int+level+2});
+  }
+  const dongun=ownedFixedAncestrySource(feats,level,{feat:'Dongun Education',sourceId:'feats:qvxHGcOUYVG7Tqt4'},fixedLoreCatalog.revision);
+  if(dongun&&dongunLores?.length){
+    const allowed=new Set(['Engineering Lore','Explosive Lore','Firearm Lore']);
+    const picks=[...new Set(dongunLores)].filter(l=>allowed.has(l)).slice(0,2);
+    const dongunRank:ProficiencyRank=level>=15?8:level>=7?6:level>=2?4:2;
+    for(const name of picks)rows.push({feat:'Dongun Education',name,skills:[],profRank:dongunRank,modifier:int+level+dongunRank});
+  }
+  const clan=clanLoreGrant(feats,level,clanLore);
+  if(clan)rows.push({feat:'Clan Lore',name:clan.lore,skills:clan.skills,profRank:2,modifier:int+level+2});
+  const freeHeart=resolveFreeHeartBackground(feats,level,freeHeartBg);
+  if(freeHeart)rows.push({feat:'Free Heart',name:freeHeart.loreName,skills:[freeHeart.trainedSkill],profRank:2,modifier:int+level+2});
   const obsession=feats.find(f=>f.category==='Ancestry'&&!!f.slot&&normalizeRulesName(f.name)==='gnome obsession');
   const name=normalizeObsessionLore(obsession?.extra);
   if(name)rows.push({feat:'Gnome Obsession',name,skills:[],profRank,modifier:int+level+profRank});
   return rows;
 }
-export function mergeAncestryLores(base:readonly {name:string;modifier:number;profRank:ProficiencyRank}[],feats:readonly ImportedFeat[],level:number,int:number){
+export function mergeAncestryLores(base:readonly {name:string;modifier:number;profRank:ProficiencyRank}[],feats:readonly ImportedFeat[],level:number,int:number,heritage?:string,dongunLores?:readonly string[],clanLore?:DwarfClanKey,freeHeartBg?:string){
  const out=base.map(l=>({...l}));
  if(hasNativeAncestryFeat(feats,'Hellspawn')&&!out.some(l=>normalizeRulesName(l.name)==='legal lore'))out.push({name:'Legal Lore',profRank:2,modifier:int+level+2});
- for(const grant of ancestryLoreGrants(feats,level,int)){
+ for(const grant of ancestryLoreGrants(feats,level,int,heritage,dongunLores,clanLore,freeHeartBg)){
    const previous=out.find(l=>normalizeRulesName(l.name)===normalizeRulesName(grant.name));
    if(previous){if(previous.profRank<grant.profRank){previous.profRank=grant.profRank;previous.modifier=grant.modifier;}}
    else out.push({name:grant.name,profRank:grant.profRank,modifier:grant.modifier});
@@ -139,6 +233,13 @@ export const fixedAncestryBonusGrants:readonly {feat:string;sourceId:string;gran
  {feat:'Healing Flame',sourceId:'feats:L5CFLpFYR5DfaZFG',grant:'Natural Medicine',category:'Skill',minimumLevel:5},
  {feat:'Plan the Hunt',sourceId:'feats:YLSkjQB0o4o3Gs1N',grant:'Prescient Planner',category:'General',minimumLevel:5},
  {feat:'Shiny Button Eyes',sourceId:'feats:eZsMl6rx8Bv6Ccnp',grant:'Canny Acumen',category:'General',extra:'Perception'},
+ {feat:'Skilled Herbalist',sourceId:'feats:zR2jp5tcb8GjnR3v',grant:'Alchemical Crafting',category:'Skill'},
+ {feat:'Remnants of the Past',sourceId:'feats:XphnZlPp7jEqeyeo',grant:'Adopted Ancestry',category:'General'},
+ {feat:'As in Life, So in Death',sourceId:'feats:HTy9bQsVkKnS8bLT',grant:'Adopted Ancestry',category:'General'},
+ {feat:'Alchemical Scholar',sourceId:'feats:nyNsIePvpovlDAws',grant:'Alchemical Crafting',category:'Skill'},
+ {feat:'Wisdom from Another Life',sourceId:'feats:2HkagmqG9rsQfyfR',grant:'Additional Lore',category:'Skill'},
+ {feat:'Elver Pet',sourceId:'feats:aBa7dGY2TuDE4R7A',grant:'Pet',category:'General'},
+ {feat:'Friend of the Sea',sourceId:'feats:EzI59y5268cLH3Fe',grant:'Pet',category:'General'},
 ];
 export function ownedFixedAncestryBonusGrants(feats:readonly ImportedFeat[]){
  return fixedAncestryBonusGrants.filter(row=>(ownedFixedAncestrySource(feats,20,row,skillGrantRevision)?.level??0)>=(row.minimumLevel??1)&&!isDniFeat(row.grant));
@@ -159,16 +260,18 @@ export function fixedMorphicStrike(feats:readonly ImportedFeat[],level:number,he
 
 /** Published, single-acquisition natural attack choices. The existing builder
  * stores the selected label, never a synthesized default or arbitrary weapon. */
-export type NaturalChoiceKey='automatonArmament'|'firstWorldArmaments'|'iruxiArmaments'|'livingWeapon'|'madeForCombat';
+export type NaturalChoiceKey='automatonArmament'|'ceremonyOfTheEvenedHand'|'firstWorldArmaments'|'iruxiArmaments'|'livingWeapon'|'madeForCombat'|'toothAndClaw';
 const claw={name:'Claw',die:4,type:'slashing',traits:['agile','finesse','unarmed']};
 const attack=(name:string,die:number,type:string,traits:string[],group:WeaponGroup='brawling')=>({name,die,type,traits,group});
 export const naturalAttackChoices:readonly {key:NaturalChoiceKey;feat:string;sourceId:string;ancestry:string;heritage?:string;options:readonly (Omit<ReturnType<typeof attack>,'group'>&{group?:WeaponGroup})[]}[]=[
  {key:'automatonArmament',feat:'Automaton Armament',sourceId:'feats:0DSCucjk9WZAw4xT',ancestry:'automaton',options:[claw,attack('Pincer',6,'piercing',['grapple','unarmed'])]},
+ {key:'ceremonyOfTheEvenedHand',feat:'Ceremony of the Evened Hand',sourceId:'feats:Cb44J1g1nO43DEBd',ancestry:'conrasu',options:[claw,attack('Branch',6,'bludgeoning',['backswing','unarmed'])]},
  {key:'firstWorldArmaments',feat:'First World Armaments',sourceId:'feats:qkxXfUDn5MSQoibU',ancestry:'fadrim',options:[claw,attack('Hoof',6,'bludgeoning',['finesse','unarmed']),attack('Horn',6,'piercing',['finesse','unarmed']),attack('Jaws',6,'piercing',['finesse','unarmed'])]},
  {key:'iruxiArmaments',feat:'Iruxi Armaments',sourceId:'feats:VatkAzfBYjA6z6OP',ancestry:'lizardfolk',options:[attack('Claw',6,'slashing',['agile','finesse','unarmed','versatile p']),attack('Fangs',8,'piercing',['unarmed']),attack('Tail',6,'bludgeoning',['sweep','unarmed'])]},
  // First acquisition. Repeatable feat slots need separate acquisition IDs.
  {key:'livingWeapon',feat:'Living Weapon',sourceId:'feats:zi84Xt4dTsLeJ3uD',ancestry:'fleshwarp',options:[claw,...['Horn','Jaws','Tusk'].map(n=>attack(n,6,'piercing',['versatile s','unarmed'])),attack('Tail',6,'bludgeoning',['backswing','unarmed'])]},
  {key:'madeForCombat',feat:'Made for Combat',sourceId:'feats:jcxbTUl0gaPMkmPv',ancestry:'poppet',heritage:'tsukumogami poppet',options:[attack('Blade',6,'slashing',['versatile p','unarmed'],'sword'),attack('Spoke',4,'piercing',['agile','finesse','unarmed'],'knife'),attack('Wrap',4,'bludgeoning',['grapple','nonlethal','trip','unarmed'],'flail')]},
+ {key:'toothAndClaw',feat:'Tooth and Claw',sourceId:'feats:hLJgvbq1uJwMMl0C',ancestry:'awakened animal',options:[claw,attack('Beak',6,'piercing',['finesse','unarmed']),attack('Hoof',6,'bludgeoning',['finesse','unarmed']),attack('Horn',6,'piercing',['finesse','unarmed']),attack('Jaws',6,'piercing',['finesse','unarmed']),attack('Talon',4,'slashing',['agile','finesse','unarmed']),attack('Tail',6,'bludgeoning',['finesse','unarmed']),attack('Tentacle',4,'bludgeoning',['agile','finesse','unarmed']),attack('Wing',4,'bludgeoning',['agile','finesse','unarmed'])]},
 ];
 export const ownedNaturalAttackChoices=(feats:readonly ImportedFeat[],level:number)=>naturalAttackChoices.filter(r=>ownedFixedAncestrySource(feats,level,r,skillGrantRevision));
 export function chosenNaturalStrikes(feats:readonly ImportedFeat[],level:number,ancestry:string,choices?:Partial<Record<NaturalChoiceKey,string>>,heritage=''){
@@ -239,13 +342,23 @@ export const ancestryTrainingRows:readonly {feat:string;skill:SkillKey;sourceId?
  {feat:'Occult Dragonblood',skill:'occultism'},
  {feat:'Primal Dragonblood',skill:'nature'},
  {feat:"Nosoi's Mask",skill:'intimidation'},
+ {feat:'Elemental Lore',sourceId:'feats:RJClD7YYsAFutxNs',skill:'survival'},
+ {feat:'Nephilim Lore',sourceId:'feats:sKDCoxMz2yKWLGRJ',skill:'religion'},
 ];
 
 /** Reviewed acquisition choices. The selection is recorded on the feat,
  * never inferred from the character's other trained skills. */
-export type ChosenAncestrySkillGrant={feat:string;sourceId:string;trait:string;minimumLevel:number;options:readonly SkillKey[];primarySkill?:SkillKey};
+const skillLabel=(key:SkillKey)=>ALL_SKILLS.find(s=>s.key===key)?.label??key;
+export type ChosenAncestrySkillGrant={feat:string;sourceId:string;trait:string;traits?:readonly string[];minimumLevel:number;options:readonly SkillKey[];primarySkill?:SkillKey;fallbackAll?:boolean;bonusFeat?:(choice:SkillKey,lockedBefore:ReadonlySet<SkillKey>)=>{name:string;category:'Skill'|'General';extra?:string}|undefined};
 export const chosenAncestrySkillGrants:readonly ChosenAncestrySkillGrant[]=[
  {feat:'Learn by Watching',sourceId:'feats:Z3zahFC7SzzkX6Cs',trait:'awakened-animal',minimumLevel:1,options:['crafting','medicine','performance']},
+ {feat:'Elemental Lore',sourceId:'feats:RJClD7YYsAFutxNs',trait:'ardande',traits:['ardande','naari','oread','suli','sylph','talos','undine'],minimumLevel:1,options:['arcana','nature'],fallbackAll:true},
+ {feat:'Nephilim Lore',sourceId:'feats:sKDCoxMz2yKWLGRJ',trait:'nephilim',minimumLevel:1,options:['diplomacy','intimidation'],fallbackAll:true,bonusFeat:()=>({name:'Additional Lore',category:'Skill',extra:'Planar Lore'})},
+ {feat:'Gildedsoul',sourceId:'feats:VeTrBvxupaS4uo1B',trait:'talos',minimumLevel:1,options:['diplomacy','society'],fallbackAll:true,bonusFeat:(choice,lockedBefore)=>(choice==='society'||lockedBefore.has('society'))?{name:'Courtly Graces',category:'Skill'}:undefined},
+ {feat:'Molten Wit',sourceId:'feats:OqGNcUTqaZTp2YND',trait:'naari',minimumLevel:1,options:['deception','diplomacy'],fallbackAll:true,bonusFeat:(choice)=>choice==='deception'?{name:'Charming Liar',category:'Skill'}:{name:'Group Impression',category:'Skill'}},
+ {feat:'Quah Bond',sourceId:'feats:liqDAd5xk2b3xzeE',trait:'human',minimumLevel:1,options:['religion','athletics','nature','diplomacy','intimidation','medicine','acrobatics'],fallbackAll:true,bonusFeat:(choice)=>({name:'Assurance',category:'Skill',extra:skillLabel(choice)})},
+ {feat:'Weight of Experience',sourceId:'feats:rGU4nKAPCkC0lK4Z',trait:'reincarnated',minimumLevel:1,options:ALL_SKILLS.map(s=>s.key),bonusFeat:(choice)=>({name:'Assurance',category:'Skill',extra:skillLabel(choice)})},
+ {feat:'Wisdom from Another Life',sourceId:'feats:2HkagmqG9rsQfyfR',trait:'reincarnated',minimumLevel:1,options:ALL_SKILLS.map(s=>s.key)},
  {feat:'Vandal',sourceId:'feats:7ZwXUlnqjj9zEYbO',trait:'goblin',minimumLevel:5,options:ALL_SKILLS.map(s=>s.key),primarySkill:'thievery'},
  {feat:'Transposable Compliance',sourceId:'feats:PdIN91xKsZ4z7p17',trait:'fleshwarp',minimumLevel:5,options:ALL_SKILLS.map(s=>s.key),primarySkill:'medicine'},
  {feat:"Shoki's Argument",sourceId:'feats:B4e8V5nExlScjojY',trait:'duskwalker',minimumLevel:5,options:ALL_SKILLS.map(s=>s.key),primarySkill:'diplomacy'},
@@ -257,6 +370,8 @@ export function chosenAncestrySkillGrant(feat:{n:string;sourceId?:string;l:numbe
 /** Fixed training with a replacement only when the primary skill is already
  * trained. The same choice contract is used by both creation and advancement. */
 export function ancestrySkillGrantOptions(row:ChosenAncestrySkillGrant,isTrained:(skill:SkillKey)=>boolean):readonly SkillKey[]{
- if(!row.primarySkill)return row.options;
- return isTrained(row.primarySkill)?row.options.filter(skill=>!isTrained(skill)):[row.primarySkill];
+ if(row.primarySkill)return isTrained(row.primarySkill)?row.options.filter(skill=>!isTrained(skill)):[row.primarySkill];
+ const untrained=row.options.filter(skill=>!isTrained(skill));
+ if(untrained.length>0||!row.fallbackAll)return row.fallbackAll?untrained:row.options;
+ return ALL_SKILLS.map(s=>s.key).filter(skill=>!isTrained(skill));
 }

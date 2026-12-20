@@ -181,6 +181,8 @@ export interface Combatant {
   armorClassBasis?: import('../../lib/rules/resolution/armorClass').ArmorClassBasis;
   /** Single verified worn armor category projected from encounter inventory. */
   wornArmorCategory?: 'unarmored'|'light'|'medium'|'heavy';
+  /** Verified property rune tokens etched on the actor's single worn armor carrier. */
+  wornArmorPropertyRunes?: readonly string[];
   /** Verified worn chain armor specialization; separate from IWR. */
   chainSpecializationReduction?:number;
   /** Native builder Speed excludes class status modifiers. Imported or opaque totals do not authorize this adjustment. */

@@ -4,7 +4,8 @@ import {ownsSharedStratagem,sharedStratagemAlly} from './sharedStratagem';
 import {settleSpiritShieldDamage} from './spiritShieldRetaliation';
 import {planStrategicAssessment} from './strategicAssessment';
 import {publishedRangedDamageContext} from './strikeTraitAdmission';
-import {propertyRuneCriticalConditions,ownsRuinousCorrosive} from './propertyRuneRiders';
+import {planPropertyRuneCriticalEffects,ownsCorrosiveShieldEffect} from './propertyRuneRiders';
+import {weaponHasPropertyRune} from './propertyRuneCatalog';
 import {DEFLECT_PROJECTILE_AC} from './deflectProjectile';
 import {flashyDodgePanacheChange,extravagantParryPanacheChange} from './swashbucklerReactions';
 import {strikeVariant,strikeVariantIssue,withVariantDamage} from './strikeVariants';
@@ -36,6 +37,7 @@ import {verifiedMutagenWeapon} from './mutagenWeapons';
 import {actsOnOwnerTurn} from './constructCompanion';
 import {ownedEntityActorOnTurn} from './ownedEncounterEntities';
 import {versatileStrikeDamageType} from '../traits/weaponProfile';
+import {ownsRemorselessLash} from '../../ancestryCombatPassives';
 import {guardianTauntContributions} from './guardianActions';
 import {scopedIncomingAttackModifiers} from '../imports/scopedClassRules';
 import {planStrikeAffliction} from './strikeAffliction';
@@ -101,6 +103,7 @@ import {
   EXACTING_STRIKE,
   VICIOUS_SWING,
   INTIMIDATING_STRIKE,
+  LEECH_CLIP,
   SNAGGING_STRIKE,
   COMBAT_ASSESSMENT,
   combatAssessmentAvailable,
@@ -119,6 +122,7 @@ import {
   lungeStrikeAvailable,
   snaggingStrikeAvailable,
   intimidatingStrikeAvailable,
+  leechClipAvailable,
   viciousSwingAvailable,
   HUNTERS_AIM,
   huntersAimAvailable,
@@ -130,6 +134,7 @@ export {
   EXACTING_STRIKE,
   VICIOUS_SWING,
   INTIMIDATING_STRIKE,
+  LEECH_CLIP,
   SNAGGING_STRIKE,
   COMBAT_ASSESSMENT,
   combatAssessmentAvailable,
@@ -148,6 +153,7 @@ export {
   lungeStrikeAvailable,
   snaggingStrikeAvailable,
   intimidatingStrikeAvailable,
+  leechClipAvailable,
   viciousSwingAvailable,
   HUNTERS_AIM,
   huntersAimAvailable,
@@ -336,6 +342,7 @@ export function resolvePilotStrike(
  const vicious=instance.actionId===VICIOUS_SWING;
  if(instance.actionId===SNAGGING_STRIKE&&(mode!=='ordinary'||!snaggingStrikeAvailable(attacker,target)||geometry.turnOwnerId!==attacker.id))throw Error('Snagging Strike requires an acquired feat, free hand and target within hand reach');
  if(instance.actionId===INTIMIDATING_STRIKE&&(mode!=='ordinary'||!intimidatingStrikeAvailable(attacker,weapon)||geometry.turnOwnerId!==attacker.id))throw Error('Intimidating Strike requires an acquired feat and melee Strike on own turn');
+ if(instance.actionId===LEECH_CLIP&&(mode!=='ordinary'||!leechClipAvailable(attacker,weapon)||geometry.turnOwnerId!==attacker.id))throw Error('Leech-Clip requires an eligible Hobgoblin owner and melee flail weapon on own turn');
  if(vicious&&(mode!=='ordinary'||!viciousSwingAvailable(attacker,weapon)||geometry.turnOwnerId!==attacker.id))throw Error('Vicious Swing requires an acquired feat, melee Strike and unused Flourish');
  const roll=dieRollerFromRandom(random);
  const changes:StateChange[]=[...(prelude?.changes??[])],events:RuleEvent[]=[...(prelude?.events??[])];
@@ -351,7 +358,7 @@ export function resolvePilotStrike(
  if(weaponId===GUARD_CROSSBOW_ID)append('strike.guard-bolt',attacker.id,{encounterId:geometry.encounter.id,round:geometry.round});
  if(publishedReloadBinding(attacker,weaponId))append('strike.carried-ammo',attacker.id,{weaponId,encounterId:geometry.encounter.id,round:geometry.round});
  {const ammo=playerAmmunitionReceipt(attacker,weapon,ammunitionTracked(geometry.encounter));if(ammo)append(PLAYER_AMMUNITION_CHANGE,attacker.id,ammo);}
- const carriedThrow=carriedThrowReceipt(weaponId,{encounterId:geometry.encounter.id,round:geometry.round});
+ const carriedThrow=weaponHasPropertyRune(weapon,'returning')?undefined:carriedThrowReceipt(weaponId,{encounterId:geometry.encounter.id,round:geometry.round});
  if(carriedThrow)append(carriedThrow.type,attacker.id,carriedThrow.data);
  const stock=authoredNpcStockReceipt(attacker,weapon,geometry);if(stock)append(AUTHORED_NPC_STOCK,attacker.id,stock);
  append('strike.consume',attacker.id,{devised:devisedForStrike(attacker,targetId,weapon)!==undefined,weaponId,reload:weapon.reload>0,targetId,ranged:weapon.isRanged,...(countsAsWeaponStrike(weapon)?{weaponStrikeRound:geometry.round}:{})});
@@ -622,9 +629,14 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
      const save=specialization.save;
      events.push({...event(instance,'check.after',attacker.id,{kind:'save',saveType:save.type,natural:save.natural,total:save.total,dc:save.dc,degree:save.degree}),id:instance.id+':crit-spec:save',actorId:target.id,actionId:'critical-specialization'});
    }
+   const hasCritSpec=critical&&criticalSpecializationActive(attacker,weapon,target,plan.offGuard);
+   const propertyRuneCrit=planPropertyRuneCriticalEffects(attacker,weapon,target,critical,roll,geometry.turnOwnerId,hasCritSpec);
+   for(const [index,save] of propertyRuneCrit.saves.entries()){
+     events.push({...event(instance,'check.after',attacker.id,{kind:'save',saveType:save.type,natural:save.natural,total:save.total,dc:save.dc,degree:save.degree,rune:save.rune}),id:instance.id+':property-rune:save:'+index,actorId:target.id,actionId:'property-rune:'+save.rune});
+   }
    const dreadMarshalCond:ConditionInstance[]=critical&&hasCondition(attacker,'Dread Marshal Aura')&&(target.conditions.find(c=>c.name==='Frightened')?.value??0)<1&&!explicitConditionImmunity(target,{name:'Frightened',value:1})
      ?[{name:'Frightened',value:1,sourceId:'dread-marshal-stance'}]:[];
-   for(const [index,condition] of [...(specialization?.conditions??[]),...propertyRuneCriticalConditions(attacker,weapon,target,critical,geometry.turnOwnerId),...dreadMarshalCond].entries()){
+   for(const [index,condition] of [...(specialization?.conditions??[]),...propertyRuneCrit.conditions,...dreadMarshalCond].entries()){
      const delta:StateChange={id:instance.id+':crit-spec:condition:'+index,type:'strike.condition',entityId:targetId,source:strikeSource,data:{condition:json(condition)}};
      working=applyStrikeChange(working,delta,undefined,undefined,geometry);changes.push(delta);
      events.push({...event(instance,'condition.apply',targetId,{condition:condition.name}),id:instance.id+':crit-spec:condition:'+index,actionId:'critical-specialization'});
@@ -658,6 +670,12 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
      working=applyStrikeChange(working,rider,undefined,undefined,geometry);changes.push(rider);
      events.push({...event(instance,'condition.apply',targetId,{condition:condition.name,...(condition.value===undefined?{}:{value:condition.value})}),id:rider.id,actionId:instance.actionId});
    }
+   if(!weapon.isRanged&&weapon.weaponCategory!=='unarmed'&&ownsRemorselessLash(attacker)&&hasCondition(target,'Frightened')){
+     const condition:ConditionInstance={name:'Remorseless Lash',sourceId:attacker.id,durationRounds:1,expiresOnId:attacker.id,expiresAt:'start'};
+     const rider:StateChange={id:instance.id+':remorseless-lash',type:'strike.condition',entityId:targetId,source:{id:'feats:iRztLGEK5OfjZTPg',kind:'feat',name:'Remorseless Lash'},data:{condition:json(condition)}};
+     working=applyStrikeChange(working,rider,undefined,undefined,geometry);changes.push(rider);
+     events.push({...event(instance,'condition.apply',targetId,{condition:condition.name}),id:rider.id,actionId:'feats:iRztLGEK5OfjZTPg'});
+   }
    const primary=Math.max(1,damage.baseDmg+damage.runeBonus+(specialization?.extraDamage??0));
    const spirit=spiritCompanionBlessed(state,attacker);
    const primaryType=spirit?'spirit':instance.actionId===FORCE_FLING?forceFlingDamageType(weapon.damageType):weapon.damageType;
@@ -681,17 +699,18 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
      targetId,
      damageType:primaryType,
      packets,
-     persistent:aquaticNonFireComponents(attacker,geometry.tileMap,[...damage.persistentOnHit,...(specialization?.persistent??[])].map(p=>spirit?{...p,type:'spirit'}:instance.actionId===FORCE_FLING?{...p,type:forceFlingDamageType(p.type)}:p)),
+     persistent:weaponHasPropertyRune(weapon,'merciful')?[]:aquaticNonFireComponents(attacker,geometry.tileMap,[...damage.persistentOnHit,...(specialization?.persistent??[])].map(p=>spirit?{...p,type:'spirit'}:instance.actionId===FORCE_FLING?{...p,type:forceFlingDamageType(p.type)}:p)),
      critical,
      attackerId:attacker.id,
      turnOwnerId:geometry.turnOwnerId,
      ...(splashFollowup?{splashFollowup}:{}),
      ...(criticalFollowup?{criticalFollowup}:{}),
      ...(()=>{const press=planPressMove(instance.actionId,attacker,target,weaponId,check.degree,plan.pressMove);return press?{pressMove:press}:{};})(),
-     ...(critical&&ownsRuinousCorrosive(attacker,weapon)?{criticalEquipmentWeaponId:weaponId}:{}),
+     ...(critical&&ownsCorrosiveShieldEffect(attacker,weapon)?{criticalEquipmentWeaponId:weaponId}:{}),
+     ...(critical&&damage.shockArcDamage>0?{shockArcDamage:damage.shockArcDamage}:{}),
      boneArmor:packets.some(p=>p.type==='bludgeoning')?planBoneArmor(target,working,geometry.tileMap):undefined,
-     nonlethal:strikeLethality(weapon,plan.nonlethal,attacker).nonlethal&&(!damage.extraPackets.length||damage.hallowedOnly||damage.cascadeOnly)&&damage.runeBonus===0&&damage.persistentOnHit.length===0&&!(specialization?.persistent?.length),
-     damageSource:instance.actionId===FORCE_FLING?{magical:true}:bindStrikePhysicalDefense(attacker,weapon,packets,strikeDamageSource(attacker,weapon,{requireCompleteContext:true,verifiedPublishedRangedContext:publishedRangedDamageContext(attacker,weapon,geometry.encounter),targetId:target.id,mixed:(suplexExtra.length>0&&primaryType!=='bludgeoning')||(damage.extraPackets.length>damage.weaponComponentPackets&&!damage.hallowedOnly&&!damage.enemyRiderOnly&&!(damage.extraPackets.length===1&&damage.extraPackets[0].type==='spirit'&&spiritRageGhostTouch(attacker,weapon)))||damage.runeBonus>0||damage.supportConditionsToApply.length>0,magicalLight:shadowStrikeLight(
+     nonlethal:weaponHasPropertyRune(weapon,'merciful')||(strikeLethality(weapon,plan.nonlethal,attacker).nonlethal&&(!damage.extraPackets.length||damage.hallowedOnly||damage.cascadeOnly)&&damage.runeBonus===0&&damage.persistentOnHit.length===0&&!(specialization?.persistent?.length)),
+     damageSource:instance.actionId===FORCE_FLING?{magical:true}:bindStrikePhysicalDefense(attacker,weapon,packets,strikeDamageSource(attacker,weapon,{requireCompleteContext:true,verifiedPublishedRangedContext:publishedRangedDamageContext(attacker,weapon,geometry.encounter),targetId:target.id,mixed:(suplexExtra.length>0&&primaryType!=='bludgeoning')||(damage.extraPackets.length>damage.weaponComponentPackets&&!damage.hallowedOnly&&!damage.enemyRiderOnly&&!(damage.extraPackets.length===1&&damage.extraPackets[0].type==='spirit'&&spiritRageGhostTouch(attacker,weapon))&&!(damage.extraPackets.length>0&&damage.extraPackets.length===damage.propertyRunePackets&&weaponHasPropertyRune(weapon,'astral')))||damage.runeBonus>0||damage.supportConditionsToApply.length>0,magicalLight:shadowStrikeLight(
        attacker,
        target,
        state,

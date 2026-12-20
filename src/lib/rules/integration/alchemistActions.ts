@@ -42,6 +42,7 @@ import {attachQuickHealingDose,quickHealingDoseLink,removeExpiredQuickHealingLin
 import { evaluateDegreeOfSuccess, rollFormula } from '../../pf2eRules';
 import { levelDc } from '../../campaigns/generatedEncounter';
 import { consumeWhispersOfWeakness } from '../../oracleClass';
+import { lookupEquipment, isPublishedSplashVial } from '../../equipmentCompendium';
 import {
   ALCHEMIST_RESEARCH_FIELDS, alchemicalBombAttackBonus, alchemistResearchField, bestItemForFormula, bestTinctureForFormula, hasAlchemicalSciences, bombRangeIncrementFt,
   formulaFamily, publishedBombExtraMechanics, versatileVialItem, versatileVialTier, type ResearchFieldName,
@@ -60,7 +61,8 @@ export function combatResearchField(a: Pick<Combatant, 'className' | 'playerSubc
  * level are required rather than the research-field label alone. */
 export function alchemistBombSplash(a:Combatant,item:ConsumableItem):number{
  const normal=item.splashDamage??0;
- if(normal<=0||item.category!=='bomb'||combatResearchField(a)!=='Bomber'||a.side!=='pc'||a.level<5||
+ const source=item.equipmentSourceId?lookupEquipment(item.equipmentSourceId):undefined;
+ if(normal<=0||item.category!=='bomb'||isPublishedSplashVial(source)||combatResearchField(a)!=='Bomber'||a.side!=='pc'||a.level<5||
   !a.feats?.some(f=>f.category==='Feature'&&f.level===5&&f.publishedFeatSourceId==='class-features:8QAFgy9U8PxEa7Dw'&&f.name==='Field Discovery (Bomber)'))return normal;
  const intelligence=a.playerAttributes?.int;
  return Number.isSafeInteger(intelligence)?Math.max(normal,1,intelligence!):normal;
@@ -192,6 +194,19 @@ const doubleFormula = (f: string) => /^\d+$/.test(f) ? String(Number(f) * 2) : f
 export function bombWeaponProfile(a: Combatant, item: ConsumableItem): WeaponAttack {
   const legacy = Math.max(a.weapons.reduce((m, w) => Math.max(m, w.attackBonus), 5), a.level + 5);
   const owned=!!item.equipmentSourceId&&!item.infused&&!item.quickAlchemyExpiry;
+  const source=item.equipmentSourceId?lookupEquipment(item.equipmentSourceId):undefined;
+  if(isPublishedSplashVial(source)){
+    const simpleRank=a.className?getClassWeaponRank(a.className,a.level,'simple','other',undefined,a.playerSubclass):0;
+    const attackBonus=(a.playerAttributes?.dex??0)+(simpleRank?a.level+simpleRank:0)+(item.attackItemBonus??0);
+    return {
+      id: `bomb-${item.id}`, name: item.name, group: 'other' as WeaponAttack['group'],
+      weaponCategory: 'simple',
+      attackBonus: owned?attackBonus:legacy,
+      damageDice: 1, damageDie: 6, damageBonus: 0, damageType: item.damageType ?? 'spirit', propertyRunes: [],
+      traits: ['Divine', source.t.includes('holy') ? 'Holy' : 'Unholy', 'Splash', 'Thrown'], isRanged: true, attackAttribute: 'dex',
+      rangeIncrementFt: item.rangeIncrementFt ?? 20, reachFt: 5, reload: 0,
+    } as WeaponAttack;
+  }
   const rank=a.className?getClassWeaponRank(a.className,a.level,'martial','bomb' as WeaponAttack['group'],undefined,a.playerSubclass):0;
   const publishedAttack=(a.playerAttributes?.dex??0)+(rank?a.level+rank:0)+(item.attackItemBonus??0);
   return {
@@ -259,7 +274,7 @@ export function planBombStrike(state: Combatant[], actorId: string, turnOwnerId:
   if (item.versatileVial && opts.damageType && field && ALCHEMIST_RESEARCH_FIELDS[field].vialDamageTypes.includes(opts.damageType)) type = opts.damageType;
   const typeFor = (c: Combatant) => type === 'poison' && field === 'Toxicologist' && item.versatileVial && c.immunities?.some(i => norm(i) === 'poison') ? 'acid' : type;
   // The request may opt out, but cannot grant a research field benefit.
-  const selective = field === 'Bomber' && (opts.selectiveSplash ?? true);
+  const selective = !reviewed?.divine && field === 'Bomber' && (opts.selectiveSplash ?? true);
   const hit = degree === 'success' || degree === 'criticalSuccess', crit = degree === 'criticalSuccess';
   const splash = alchemistBombSplash(a,item);
   const damage: BombDamage[] = [];
@@ -286,6 +301,8 @@ export function planBombStrike(state: Combatant[], actorId: string, turnOwnerId:
     const undead=!!c.traits?.some(x=>norm(x)==='undead');
     if(reviewed?.recipient==='vitality')return (undead||c.voidHealing===true)&&!damageTypeImmunity(c,'vitality');
     if(reviewed?.recipient==='void')return !undead&&!c.voidHealing&&!c.traits?.some(x=>norm(x)==='construct')&&!damageTypeImmunity(c,'void');
+    if(reviewed?.recipient==='unholy')return !!c.traits?.some(x=>norm(x)==='unholy')&&!damageTypeImmunity(c,'spirit');
+    if(reviewed?.recipient==='holy')return !!c.traits?.some(x=>norm(x)==='holy')&&!damageTypeImmunity(c,'spirit');
     return true;
   };
   const harmed = eligibleRecipient(t)&&(!item.riderVitalityOnly || Boolean(t.voidHealing || t.traits?.some(x => norm(x) === 'undead')));
@@ -300,7 +317,7 @@ export function planBombStrike(state: Combatant[], actorId: string, turnOwnerId:
   const settledDamage=damage.filter(d=>{
     const recipient=state.find(c=>c.id===d.targetId);
     return !recipient||eligibleRecipient(recipient)&&!explicitEffectTraitImmunities(recipient,reviewed?.effectTraits,'area').length;
-  }).map(d=>reviewed?.material?{...d,damageSource:{magical:false,ghostTouch:false,materials:[reviewed.material]}}:reviewed?.recipient?{...d,damageSource:{magical:false,ghostTouch:false}}:d);
+  }).map(d=>reviewed?.divine?{...d,damageSource:{magical:true,ghostTouch:false,...(reviewed.sanctification?{sanctification:reviewed.sanctification}:{})}}:reviewed?.material?{...d,damageSource:{magical:false,ghostTouch:false,materials:[reviewed.material]}}:reviewed?.recipient?{...d,damageSource:{magical:false,ghostTouch:false}}:d);
   return { ok: true, state: next, plan: { natural, total, ac, degree, targetName: t.name, damage:settledDamage, condition },
     detail: `${item.name} vs ${t.name}: ${natural}+${atk.bonus}=${total} vs AC ${ac} (${degree}).` };
 }

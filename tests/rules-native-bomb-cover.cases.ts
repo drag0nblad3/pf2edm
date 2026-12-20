@@ -327,3 +327,58 @@ for(const [id,kind,level,dc] of [
  assert.deepEqual(replay.result.snapshot.state,state);
 }
 console.log('Blasting Stone and Skunk Bomb: source tiers, area saves, recovery DC and replay');
+
+// Holy Water & Unholy Water: simple divine splash vials (non-alchemical, sanctification-gated, not boosted by Bomber).
+import {resolveConsumableReference,isPublishedSplashVial} from '../src/lib/equipmentCompendium';
+import {alchemicalItemFromRecord} from '../src/lib/alchemistClass';
+for(const [id,sanctification,targetTrait] of [
+ ['equipment:z9T4c1hXwOotsMCp','holy','unholy'],
+ ['equipment:EGhUorZhB7nV73Ev','unholy','holy'],
+] as const){
+ const source=lookupEquipment(id)!;
+ assert.ok(source&&isPublishedSplashVial(source),id);
+ assert.equal(alchemicalItemFromRecord(source),undefined,source.n+' must not enter alchemical formula books');
+ const resolved=resolveConsumableReference(id,source.n);
+ assert.ok(resolved?.id===id,source.n);
+ const bound=publishedBombItem(source)!;
+ assert.ok(bound&&bound.damageFormula==='1d6'&&bound.damageType==='spirit'&&bound.splashDamage===1&&!bound.riderManual,source.n);
+ const sheet=buildCharacterSheetFromDraft(createRecommendedDraft('Cleric',1));
+ const acquired=addInventoryItem(sheet,{name:source.n,equipmentSourceId:id,carryState:'stowed'});
+ assert.ok(acquired.ok);
+ assert.ok(acquired.sheet.consumables?.some(c=>c.equipmentSourceId===id&&c.category==='bomb'));
+ const item:ConsumableItem={...bound,id:'vial:'+sanctification,quantity:1,usedThisSession:0};
+ // Alchemist Bomber with Int +4 must NOT apply Bomber splash bonus or selective splash to divine water.
+ const bomber:Combatant={...hero,x:0,y:0,size:'Medium',level:4,className:'Alchemist',playerSubclass:'Bomber',playerAttributes:{str:0,dex:2,con:0,int:4,wis:0,cha:0},conditions:[],feats:[],consumables:[item],heldWeaponHands:{},heldItemHands:{vial:1},carriedItems:[{id:'vial',name:item.name,hands:1,drawAllowed:true,consumableId:item.id}],freeHands:1};
+ const profile=bombWeaponProfile(bomber,item);
+ assert.equal(profile.weaponCategory,'simple');
+ assert.equal(profile.rangeIncrementFt,20);
+ assert.ok(profile.traits.includes('Divine')&&!profile.traits.includes('Alchemical'));
+ const validTarget:Combatant={...enemy,x:2,y:0,size:'Medium',conditions:[],feats:[],shield:undefined,reactionAvailable:false,currentHp:100,maxHp:100,immunities:[],resistances:[],weaknesses:[],traits:[targetTrait]};
+ validTarget.ac=getEffectiveAttackBonus(bomber,profile,validTarget).bonus+5;
+ const validNear:Combatant={...validTarget,id:'vial-near',x:2,y:1};
+ const neutralTarget:Combatant={...validTarget,id:'vial-neutral',traits:['humanoid']};
+ const neutralNear:Combatant={...validNear,id:'vial-neutral-near',traits:['humanoid']};
+ const g={...defensiveGeometry.strike!,turnOwnerId:bomber.id,tileMap:new Map()};
+ // Damages eligible target + adjacent eligible bystander with 1 splash (never Bomber Int 4), and debits action/stock.
+ const hit=routeNativeBomb(initialCombatantSnapshot([bomber,validTarget,validNear]),'vial-hit:'+id,bomber.id,validTarget.id,{kind:'held',itemId:item.id},g,{next:()=>0.45});
+ assert.ok(hit.kind==='native'&&hit.result.status==='completed',JSON.stringify(hit));
+ const after=hit.result.snapshot.state;
+ assert.equal(after.find(c=>c.id===bomber.id)?.actionsRemaining,2);
+ assert.equal(after.find(c=>c.id===bomber.id)?.consumables?.[0].usedThisSession,1);
+ assert.equal(after.find(c=>c.id===validTarget.id)?.currentHp,100-3-1);
+ assert.equal(after.find(c=>c.id===validNear.id)?.currentHp,99);
+ // Deals 0 damage to creatures without the opposing sanctification trait.
+ const harmless=routeNativeBomb(initialCombatantSnapshot([bomber,neutralTarget,neutralNear]),'vial-harmless:'+id,bomber.id,neutralTarget.id,{kind:'held',itemId:item.id},g,{next:()=>0.45});
+ assert.ok(harmless.kind==='native'&&harmless.result.status==='completed',JSON.stringify(harmless));
+ assert.equal(harmless.result.snapshot.state.find(c=>c.id===neutralTarget.id)?.currentHp,100);
+ assert.equal(harmless.result.snapshot.state.find(c=>c.id===neutralNear.id)?.currentHp,100);
+ // Weakness to sanctification triggers through damageSource.
+ const weakTarget:Combatant={...validTarget,weaknesses:[{type:sanctification,value:5}]};
+ const weakHit=routeNativeBomb(initialCombatantSnapshot([bomber,weakTarget]),'vial-weak:'+id,bomber.id,weakTarget.id,{kind:'held',itemId:item.id},g,{next:()=>0.45});
+ assert.ok(weakHit.kind==='native'&&weakHit.result.status==='completed');
+ assert.equal(weakHit.result.snapshot.state.find(c=>c.id===weakTarget.id)?.currentHp,100-(3+1+5));
+ const replay=routeNativeBomb(hit.result.snapshot,'vial-hit:'+id,bomber.id,validTarget.id,{kind:'held',itemId:item.id},g,{next:()=>{throw Error('replay rolled');}});
+ assert.ok(replay.kind==='native'&&replay.result.status==='replayed');
+}
+console.log('Holy Water and Unholy Water: simple divine splash vials, sanctification gating, non-alchemical splash and replay.');
+

@@ -2,10 +2,10 @@ import type {Combatant,DegreeOfSuccess,SaveKey,SkillKey} from '../types/pf2e';
 import type {NumericModifier} from './rules/resolution/modifiers';
 import {matchesAncestryFeat} from './ancestryFeatSlots';
 import {ancestrySourceFacts} from './characterSourceFacts';
-import {ownedFixedAncestrySource} from './ancestryAcquisition';
+import {HOLD_MARK_EMBLEMS,ownedFixedAncestrySource} from './ancestryAcquisition';
 
 const revision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
-type ScopedSaveGrant={feat:string;sourceId:string;trait:string|readonly string[];minimumLevel:number;traits:readonly string[];bonus?:number;save?:SaveKey;upgrade?:true;fallback?:true;originTraits?:readonly string[];combinedBonus?:number;upgradeTraits?:readonly string[];inflicts?:readonly string[];upgradeInflicts?:readonly string[];requireMental?:true;requireTraits?:readonly string[];requireConditions?:readonly string[];requireOrigins?:readonly string[];excludeOrigins?:readonly string[];requireOriginContext?:true;upgradeSave?:SaveKey};
+type ScopedSaveGrant={feat:string;sourceId:string;trait:string|readonly string[];minimumLevel:number;traits:readonly string[];bonus?:number;modifierType?:'circumstance'|'status';save?:SaveKey;upgrade?:true;fallback?:true;originTraits?:readonly string[];combinedBonus?:number;upgradeTraits?:readonly string[];inflicts?:readonly string[];upgradeInflicts?:readonly string[];requireMental?:true;requireTraits?:readonly string[];requireConditions?:readonly string[];requireOrigins?:readonly string[];excludeOrigins?:readonly string[];requireOriginContext?:true;upgradeSave?:SaveKey};
 // Reviewed published clauses. A missing source predicate (e.g. inflicts
 // Controlled) must not be treated as an ordinary mental trait. Source
 // Well-Groomed's description explicitly grants +2 despite its archived +1 rule.
@@ -57,6 +57,8 @@ const grants:readonly ScopedSaveGrant[]=[
  {feat:'Proteankin',sourceId:'feats:gNFPwTHDygxdf9pw',trait:'nephilim',minimumLevel:1,traits:[],inflicts:['controlled'],bonus:1},
  {feat:'Brightsoul',sourceId:'feats:ICLUKJc9P0LgwVyt',trait:'naari',minimumLevel:1,traits:['light'],inflicts:['blinded','dazzled'],bonus:1},
  {feat:'Dragonet Resistances',sourceId:'feats:isWArbW4C1Xbd5gR',trait:'dragonet',minimumLevel:1,traits:['sleep'],inflicts:['paralyzed'],bonus:2},
+ {feat:'Coral Symbiotes',sourceId:'feats:1UPzQIIa4i1dsg68',trait:'athamaru',minimumLevel:1,traits:['poison'],bonus:1,modifierType:'status'},
+ {feat:'Web Walker',sourceId:'feats:KXUVAI6SDtxwjO7t',trait:'anadi',minimumLevel:1,traits:['web'],bonus:2,upgrade:true},
 ];
 function owned(actor:Combatant){
  if(actor.side!=='pc'||actor.masterCombatantId||!actor.sourceCharacterId||!actor.playerAncestry||!actor.playerHeritage||!Number.isSafeInteger(actor.level)||actor.level<1)return [];
@@ -75,16 +77,32 @@ function requiredScope(row:ScopedSaveGrant,options:Set<string>,conditions:Set<st
 export function reviewedAncestrySaveModifiers(actor:Combatant,save:SaveKey,traits?:readonly string[],originTraits?:readonly string[],inflictedConditions?:readonly string[]):NumericModifier[]{
  const options=observed(traits), origins=observed(originTraits), conditions=observed(inflictedConditions);
  if(!options.size&&!origins.size&&!conditions.size)return [];
- return owned(actor).flatMap(({row})=>{
+ const base=owned(actor).flatMap(({row})=>{
    if(row.bonus===undefined||(row.save&&row.save!==save)||!requiredScope(row,options,conditions,origins,originTraits!==undefined))return [];
    const effectMatch=row.traits.some(t=>options.has(t))||row.inflicts?.some(t=>conditions.has(t))===true,originMatch=row.originTraits?.some(t=>origins.has(t))===true;
    if(!effectMatch&&!originMatch)return [];
-   return [{source:row.sourceId,type:'circumstance' as const,value:effectMatch&&originMatch?(row.combinedBonus??row.bonus):row.bonus}];
+   return [{source:row.sourceId,type:row.modifierType??'circumstance',value:effectMatch&&originMatch?(row.combinedBonus??row.bonus):row.bonus}];
  });
+ const holdMarkKey=actor.versatileChoices?.holdMark;
+ const holdMarkEmblem=holdMarkKey?HOLD_MARK_EMBLEMS[holdMarkKey]:undefined;
+ const holdMark=holdMarkEmblem&&options.has(holdMarkEmblem.tradition)&&actor.side==='pc'&&!actor.masterCombatantId&&!!actor.sourceCharacterId&&
+  !!actor.playerAncestry&&!!actor.playerHeritage&&matchesAncestryFeat(['orc'],actor.playerAncestry,actor.playerHeritage)&&
+  !!ownedFixedAncestrySource(actor.feats??[],actor.level,{feat:'Hold Mark',sourceId:'feats:aQNsD2t0Tb4vToA4'},revision)
+  ?[{source:'feats:aQNsD2t0Tb4vToA4',type:'status' as const,value:1}]:[];
+ const fisheyeActive=actor.conditions.some(c=>c.name==='Fisheye')&&(options.has('inhaled')||options.has('olfactory'))&&
+  actor.side==='pc'&&!actor.masterCombatantId&&!!actor.sourceCharacterId&&!!actor.playerAncestry&&!!actor.playerHeritage&&
+  matchesAncestryFeat(['gnome'],actor.playerAncestry,actor.playerHeritage)&&
+  !!ownedFixedAncestrySource(actor.feats??[],actor.level,{feat:'Fisheye',sourceId:'feats:6k2wqSQrwThpW7mq'},revision);
+ const fisheye=fisheyeActive?[{source:'feats:6k2wqSQrwThpW7mq',type:'circumstance' as const,value:1}]:[];
+ return [...base,...holdMark,...fisheye];
 }
 export function reviewedAncestrySaveDegree(actor:Combatant,save:SaveKey,degree:DegreeOfSuccess,traits:readonly string[]|undefined,otherSuccessUpgrade:(actor:Combatant)=>boolean,inflictedConditions?:readonly string[],originTraits?:readonly string[],hostileEffect=false):DegreeOfSuccess{
  const options=observed(traits),conditions=observed(inflictedConditions),origins=observed(originTraits);
  if(!options.size&&!conditions.size)return degree;
+ if(degree==='success'&&actor.conditions.some(c=>c.name==='Fisheye')&&(options.has('inhaled')||options.has('olfactory'))&&
+  actor.side==='pc'&&!actor.masterCombatantId&&!!actor.sourceCharacterId&&!!actor.playerAncestry&&!!actor.playerHeritage&&
+  matchesAncestryFeat(['gnome'],actor.playerAncestry,actor.playerHeritage)&&
+  !!ownedFixedAncestrySource(actor.feats??[],actor.level,{feat:'Fisheye',sourceId:'feats:6k2wqSQrwThpW7mq'},revision))return 'criticalSuccess';
  if(degree==='success'&&actor.side==='pc'&&!actor.masterCombatantId&&actor.sourceCharacterId&&actor.playerAncestry&&ancestrySourceFacts(actor.playerAncestry)?.id==='ancestries:FUqZRllwn6kmFA8K'&&options.has('water'))return 'criticalSuccess';
  if(degree==='success'&&hostileEffect&&(options.has('morph')||options.has('polymorph'))&&owned(actor).some(({row})=>row.sourceId==='feats:znX4u20IFE7TPi9Y'))return 'criticalSuccess';
  // Sleep-specific one-degree improvement, based on the original degree.

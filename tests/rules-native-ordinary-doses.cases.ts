@@ -499,3 +499,36 @@ for(const [suffix,rank,modifier] of [
  assert.ok(replay.kind==='native'&&replay.result.status==='replayed');
 }
 console.log('Surging Serum: published tiers, effect-group counteract, payment and replay');
+
+// Bottled Catharsis (Minor & Lesser): counteracts Stupefied and emotion-trait (including fear) effect groups.
+for(const [suffix,rank,modifier] of [['e2II4yMBFBqVivnk',1,6],['8KbayiwrUJtvif0a',2,8]] as const){
+ const source=lookupEquipment('equipment:'+suffix)!;
+ const dose=reviewedOrdinaryDoseStock(source,'catharsis:'+suffix,1);
+ assert.ok(dose,source.n);
+ assert.equal(conditionCounteractDose(dose)?.rank,rank);
+ assert.equal(conditionCounteractDose(dose)?.modifier,modifier);
+ const low={kind:'spell' as const,rank:1,dc:15},high={kind:'spell' as const,rank:10,dc:40};
+ const owner:Combatant={...actor,compiledEffects:undefined,conditions:[
+  {name:'Stupefied',value:1,sourceId:'caster-a',applicationId:'stupefy-low',counteractTarget:low},
+  {name:'Frightened',value:2,sourceId:'caster-b',applicationId:'fear-low',effectTraits:['fear'],counteractTarget:low},
+  {name:'Fascinated',sourceId:'caster-c',applicationId:'emotion-high',effectTraits:['emotion'],counteractTarget:high},
+  {name:'Clumsy',value:1,sourceId:'caster-d',applicationId:'unrelated',counteractTarget:low},
+ ],consumables:[dose],carriedItems:actor.carriedItems!.map(i=>({...i,consumableId:dose.id,name:dose.name}))};
+ const values=[.9999,.9999,0];let rolls=0;
+ const use=routeNativeHealingConsumable(initialCombatantSnapshot([owner]),'catharsis:'+suffix,owner.id,dose.id,{...geometry,nowSeconds:120},{next:()=>{rolls++;return values.shift()!;}});
+ assert.ok(use.kind==='native'&&use.result.status==='completed',source.n);
+ const after=use.result.snapshot.state[0];
+ assert.equal(rolls,3,'one check each for Stupefied, fear->emotion, and high emotion group');
+ assert.equal(after.actionsRemaining,2);
+ assert.equal(after.consumables?.[0].usedThisSession,1);
+ assert.ok(!after.conditions.some(c=>c.applicationId==='stupefy-low'));
+ assert.ok(!after.conditions.some(c=>c.applicationId==='fear-low'));
+ assert.ok(after.conditions.some(c=>c.applicationId==='emotion-high'));
+ assert.ok(after.conditions.some(c=>c.applicationId==='unrelated'));
+ const invalid={...owner,conditions:[{name:'Stupefied' as const,value:1}]};
+ assert.equal(routeNativeHealingConsumable(initialCombatantSnapshot([invalid]),'unbound-catharsis:'+suffix,owner.id,dose.id,geometry,{next:()=>{throw Error('Unbound effect must not roll');}}).kind,'unsupported');
+ const replay=routeNativeHealingConsumable(use.result.snapshot,'catharsis:'+suffix,owner.id,dose.id,{...geometry,nowSeconds:120},{next:()=>{throw Error('Replay must not roll');}});
+ assert.ok(replay.kind==='native'&&replay.result.status==='replayed');
+}
+console.log('Bottled Catharsis (Minor & Lesser): Stupefied + emotion/fear trait counteract, unrelated exclusion and replay');
+

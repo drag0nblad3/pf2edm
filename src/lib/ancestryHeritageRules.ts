@@ -13,7 +13,7 @@ import { ancestryIdentity, matchesAncestryFeat } from './ancestryFeatSlots';
 import {ownsAncestryFeat} from './ancestryFeatEffects';
 import {ownedFixedAncestrySource} from './ancestryAcquisition';
 import {preparedAncestryResistances} from './ancestryPreparedChoices';
-import {fireSavvyRecovery,practicedBrawn,practicedBrawnShove,blastResistance,ancestryClimbSwimUpgrade} from './ancestryCombatPassives';
+import {fireSavvyRecovery,coralSymbiotesPoisonRecovery,practicedBrawn,practicedBrawnShove,blastResistance,ancestryClimbSwimUpgrade} from './ancestryCombatPassives';
 import { heritageSourceFacts } from './characterSourceFacts';
 import type { CharacterSheet, Combatant, SkillKey, ProficiencyRank, SpellcasterProfile, DegreeOfSuccess } from '../types/pf2e';
 
@@ -53,7 +53,7 @@ export {heritageNaturalWeapons,projectAncestryNaturalUpgrade} from './ancestryNa
 
 type InnateTradition='arcane'|'divine'|'occult'|'primal';
 export interface HeritageMagicChoice {tradition?:InnateTradition;cantrip?:string}
-type MagicRow={ancestry:string|null;heritage:string;traditions:readonly InnateTradition[];fixed?:string;additionalFixed?:readonly string[]};
+type MagicRow={ancestry:string|null;heritage:string;traditions:readonly InnateTradition[];fixed?:string;additionalFixed?:readonly string[];nonDamaging?:boolean;options?:readonly string[]};
 const magicRows:readonly MagicRow[]=[
   {ancestry:'Elf',heritage:'Seer Elf',traditions:['arcane'],fixed:'Detect Magic'},
   {ancestry:'Catfolk',heritage:'Liminal Catfolk',traditions:['occult'],fixed:'Detect Magic'},
@@ -74,10 +74,21 @@ const magicRows:readonly MagicRow[]=[
   // Pinned heritages:WczVM4KQq7xybsPZ and heritages:wHO5luJMODbDLXNi.
   {ancestry:'Yaksha',heritage:'Respite of Loam and Leaf',traditions:['primal']},
   {ancestry:'Fetchling',heritage:'Bright Fetchling',traditions:['occult'],fixed:'Light',additionalFixed:['Shield']},
+  // Pinned heritages:ptpK6H1rM4Bu3ry4, gfXSF1TafBAmZo2u, bHgGh3vtXL7fkhIy, By1y7HCfVPgX2GmI, Iaq8C3bbC9EzZhBJ, RXn2y7QVHVB0XHr8.
+  {ancestry:'Tengu',heritage:'Mountainkeeper Tengu',traditions:['primal'],fixed:'Vitality Lash'},
+  {ancestry:'Sprite',heritage:'Kirakor Sprite',traditions:['primal'],fixed:'Figment'},
+  {ancestry:'Vanara',heritage:'Ragdyan Vanara',traditions:['divine'],nonDamaging:true},
+  {ancestry:'Yaoguai',heritage:'Born of Celestial',traditions:['divine']},
+  {ancestry:'Yaoguai',heritage:'Born of Elements',traditions:['primal'],options:['Electric Arc','Frostbite','Ignition','Needle Darts','Timber','Scatter Scree','Slashing Gust','Spout']},
 ];
 export function heritageMagicSpec(ancestry:string,heritage:string){return magicRows.find(r=>heritageMatches(ancestry,heritage,r));}
-export function heritageCantripOptions(tradition:InnateTradition){
-  return listCompendiumSpells(s=>(s.r===0||s.t.includes('cantrip'))&&!s.fo&&s.tr.includes(tradition)&&(!s.ra||s.ra==='common')).sort((a,b)=>a.n.localeCompare(b.n));
+export function heritageCantripOptions(tradition:InnateTradition,spec?:Pick<MagicRow,'nonDamaging'|'options'>){
+  return listCompendiumSpells(s=>{
+    if(!(s.r===0||s.t.includes('cantrip'))||s.fo||!s.tr.includes(tradition)||(s.ra&&s.ra!=='common'))return false;
+    if(spec?.nonDamaging&&s.dm?.some(d=>d.t!=='healing'))return false;
+    if(spec?.options&&!spec.options.some(n=>n.trim().toLowerCase()===s.n.trim().toLowerCase()))return false;
+    return true;
+  }).sort((a,b)=>a.n.localeCompare(b.n));
 }
 export function resolveHeritageMagic(ancestry:string,heritage:string,choice?:HeritageMagicChoice){
   const spec=heritageMagicSpec(ancestry,heritage);
@@ -86,7 +97,11 @@ export function resolveHeritageMagic(ancestry:string,heritage:string,choice?:Her
   if(!tradition||!spec.traditions.includes(tradition))return {required:true,complete:false} as const;
   const name=spec.fixed??choice?.cantrip;
   const spell=name?lookupCompendiumSpell(name):undefined;
-  if(!spell||isDniCompendiumSpell(spell)||!(spell.r===0||spell.t.includes('cantrip'))||spell.fo||(!spec.fixed&&(!spell.tr.includes(tradition)||(spell.ra&&spell.ra!=='common'))))return {required:true,complete:false} as const;
+  if(!spell||isDniCompendiumSpell(spell)||!(spell.r===0||spell.t.includes('cantrip'))||spell.fo||
+    (!spec.fixed&&(!spell.tr.includes(tradition)||(spell.ra&&spell.ra!=='common')||
+      (spec.nonDamaging&&spell.dm?.some(d=>d.t!=='healing'))||
+      (spec.options&&!spec.options.some(n=>n.trim().toLowerCase()===spell.n.trim().toLowerCase())))))
+    return {required:true,complete:false} as const;
   if(spec.additionalFixed?.some(name=>{const s=lookupCompendiumSpell(name);return !s||isDniCompendiumSpell(s)||s.fo||!(s.r===0||s.t.includes('cantrip'));}))return {required:true,complete:false} as const;
   return {required:true,complete:true,tradition,name:spell.n} as const;
 }
@@ -121,12 +136,16 @@ const heritageSaveRows:readonly {ancestry:string;heritage:string;traits:readonly
  {ancestry:'Leshy',heritage:'Chrysanthemum Leshy',traits:['poison'],value:1}, // published text corrects archive typo "posion"
  {ancestry:'Centaur',heritage:'Ponygait Centaur',traits:[],value:1,save:'reflex'},
 ];
-/** Only explicit effect traits. Unsupported origin/condition predicates stay
- * manual instead of inferring a match from prose or damage. */
-export function heritageSaveModifiers(actor:HeritageActor,traits?:readonly string[],save?:'fortitude'|'reflex'|'will'):NumericModifier[]{
+/** Only explicit effect traits or inflicted conditions. Unsupported origin/condition
+ * predicates stay manual instead of inferring a match from prose or damage. */
+export function heritageSaveModifiers(actor:HeritageActor,traits?:readonly string[],save?:'fortitude'|'reflex'|'will',inflictedConditions?:readonly string[]):NumericModifier[]{
  const observed=new Set((traits??[]).map(t=>t.trim().toLowerCase()));
- return heritageSaveRows.filter(r=>hasActorHeritage(actor,r.ancestry,r.heritage)&&(!r.save||r.save===save)&&(r.traits.length===0||r.traits.some(t=>observed.has(t))))
+ const conditions=new Set((inflictedConditions??[]).map(c=>c.trim().toLowerCase()));
+ const out:NumericModifier[]=heritageSaveRows.filter(r=>hasActorHeritage(actor,r.ancestry,r.heritage)&&(!r.save||r.save===save)&&(r.traits.length===0||r.traits.some(t=>observed.has(t))))
   .map(r=>({source:'heritage:'+r.heritage,type:'circumstance',value:r.value}));
+ if(conditions.has('confused')&&hasActorHeritage(actor,'Minotaur','Ghost Bull Minotaur'))
+  out.push({source:'heritage:Ghost Bull Minotaur',type:'circumstance',value:1});
+ return out;
 }
 // Pinned heritage save-degree clauses. Apply one change to the original
 // degree, never a chain of upgrades or a bonus to static save DCs.
@@ -165,11 +184,11 @@ function cindersoulRecovery(actor:HeritageActor,type:string):boolean{
 /** Charhide changes only persistent fire recovery, not ordinary saves or
  * recovery checks of other damage types. */
 export function heritagePersistentRecoveryDC(actor:HeritageActor,type:string):number{
- return cindersoulRecovery(actor,type)||(type==='fire'&&(hasActorHeritage(actor,'Goblin','Charhide Goblin')||fireSavvyRecovery(actor,type)))||(type==='bleed'&&(ownsRecoveryFeat(actor,'orc','Scar-Thick Skin','feats:z2z3UTayfUhcGazv')||ownsRecoveryFeat(actor,'samsaran','Blood Like Water','feats:UzYLSiDBFCGewhFi')))?10:15;
+ return cindersoulRecovery(actor,type)||coralSymbiotesPoisonRecovery(actor,type)||(type==='fire'&&(hasActorHeritage(actor,'Goblin','Charhide Goblin')||fireSavvyRecovery(actor,type)))||(type==='bleed'&&(ownsRecoveryFeat(actor,'orc','Scar-Thick Skin','feats:z2z3UTayfUhcGazv')||ownsRecoveryFeat(actor,'samsaran','Blood Like Water','feats:UzYLSiDBFCGewhFi')))?10:15;
 }
 /** Only the particularly appropriate, already validated assistance route uses this DC. */
 export function heritageAssistedPersistentRecoveryDC(actor:HeritageActor,type:string):number{
- return cindersoulRecovery(actor,type)||(type==='bleed'&&(ownsRecoveryFeat(actor,'samsaran','Blood Like Water','feats:UzYLSiDBFCGewhFi')||
+ return cindersoulRecovery(actor,type)||coralSymbiotesPoisonRecovery(actor,type)||(type==='bleed'&&(ownsRecoveryFeat(actor,'samsaran','Blood Like Water','feats:UzYLSiDBFCGewhFi')||
   ownsRecoveryFeat(actor,'orc','Scar-Thick Skin','feats:z2z3UTayfUhcGazv')))||
   (type==='fire'&&fireSavvyRecovery(actor,type))?5:10;
 }
@@ -212,6 +231,7 @@ export function heritageAthleticsModifiers(actor:HeritageActor,action?:string):N
  if((action==='climb'||action==='swim')&&hasActorHeritage(actor,'Orc','Rainfall Orc'))return [{source:'heritage:Rainfall Orc',type:'circumstance',value:2}];
  if(action==='climb'&&hasActorHeritage(actor,'Goblin','Tailed Goblin'))return [{source:'heritage:Tailed Goblin',type:'circumstance',value:2}];
  if(action==='swim'&&hasActorHeritage(actor,'Kashrishi','Lethoci'))return [{source:'heritage:Lethoci',type:'circumstance',value:2}];
+ if((action==='high-jump'||action==='long-jump')&&hasActorHeritage(actor,'Sprite','Kirakor Sprite'))return [{source:'heritage:Kirakor Sprite',type:'circumstance',value:2}];
  return practicedBrawn(actor,action);
 }
 
@@ -259,7 +279,7 @@ export function heritageSeekModifiers(actor:HeritageActor&Partial<Pick<Combatant
  if(!Number.isFinite(distanceFt)||distanceFt<0||distanceFt>30||state==='observed')return [];
  const out:NumericModifier[]=[];
  if(whisperElfHears(actor))out.push({source:'heritage:Whisper Elf',type:'circumstance',value:2});
- if(state==='undetected'&&hasActorHeritage(actor,'Gnome','Sensate Gnome'))out.push({source:'heritage:Sensate Gnome',type:'circumstance',value:2});
+ if(state==='undetected'&&(hasActorHeritage(actor,'Gnome','Sensate Gnome')||hasActorHeritage(actor,'Ratfolk','Longsnout Rat')))out.push({source:'heritage:'+actor.playerHeritage,type:'circumstance',value:2});
  return out;
 }
 

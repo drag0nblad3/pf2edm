@@ -70,7 +70,8 @@ import {applyEquipmentModeChange} from './equipmentModeEffects';
 import { applyExploitChange, applyWandChange, applyChaliceChange } from './thaumaturgeActions';
 import { duelingParryWeapon, twinParryWeapons } from '../../playerRules';
 import { STANCE_ENTER_EFFECT, applyStanceEnterChange } from './classStanceActions';
-import { applyAncestryActionChange } from './ancestryActions';
+import { applyAncestryActionChange, INVIGORATING_MELODY, ownsInvigoratingMelody, HOWLING_ASPECT, ownsHowlingAspect, WARPED_REFLECTION, ownsWarpedReflection, ONI_FORM, ownsOniForm } from './ancestryActions';
+import { applyBatchAncestryActionChange } from './ancestryActionsBatch';
 import {isActionBoundDetection,actionBreaksBoundDetection,breakBoundDetection} from '../combat/stealthDetection';
 import type {PreparedAction} from '../core/actionResolver';
 import type {GroundGeometry} from './groundMovement';
@@ -161,7 +162,7 @@ export function reviewedReadinessWeapon(actor:Combatant,id:string){
 }
 import {TWISTING_TREE_REGRIP,twistingTreeRegripOwner} from './magusTwistingTree';
 export function resourceSpendEligible(actor:Combatant,source:RuleSource):boolean{
- return source.id===diversionThenSneakSource.id?ownsDiversionThenSneak(actor):source.id===TWISTING_TREE_REGRIP?twistingTreeRegripOwner(actor):source.id===DOCKHAND_SWIG?ownsSwig(actor):
+ return source.id===diversionThenSneakSource.id?ownsDiversionThenSneak(actor):source.id===TWISTING_TREE_REGRIP?twistingTreeRegripOwner(actor):source.id===INVIGORATING_MELODY?ownsInvigoratingMelody(actor):source.id===HOWLING_ASPECT?ownsHowlingAspect(actor):source.id===WARPED_REFLECTION?ownsWarpedReflection(actor):source.id===ONI_FORM?ownsOniForm(actor):source.id===DOCKHAND_SWIG?ownsSwig(actor):
    source.id===WISP_FEED&&ownsFeed(actor)&&hasReviewedWispGlow(actor);
 }
 // Reuse the compiler's native healing port, not a second dice/HP implementation.
@@ -266,7 +267,8 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
   if(change.type.startsWith('thaumaturge.wand-'))return applyWandChange(state,change,regeneration);
   if(change.type==='thaumaturge.chalice')return applyChaliceChange(state,change);
   if(change.type==='thaumaturge.exploit')return applyExploitChange(state,change);
-  if(change.type.startsWith('ancestry.'))return applyAncestryActionChange(state,change);
+  if(change.type.startsWith('ancestry.batch-'))return applyBatchAncestryActionChange(state,change,regeneration,geometry);
+  if(change.type.startsWith('ancestry.'))return applyAncestryActionChange(state,change,regeneration,geometry);
    if(change.type==='detection.break-action')return state.map(c=>c.id===change.entityId?{...c,conditions:breakBoundDetection(c.conditions,c.id)}:c);
   if(change.type===CONDITION_TRANSITION&&change.data.targetId!==undefined)
     return applyTargetConditionTransition(state,change,id=>getBasicCombatRegistry().action(id),

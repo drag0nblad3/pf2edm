@@ -290,6 +290,7 @@ export function ensureCharacterInventory(sheet: CharacterSheet, legacyIndices?: 
       wornRuleSourceId: wornRuleSource?.id ?? prev?.wornRuleSourceId,
       notes: prev?.notes,
       armorRunes,
+      ...(prev?.weaponRunes ? { weaponRunes: prev.weaponRunes } : {}),
       bulkVerified:prev?.bulkVerified,
       containerId:prev?.containerId,
       aeonSocketId:prev?.aeonSocketId,

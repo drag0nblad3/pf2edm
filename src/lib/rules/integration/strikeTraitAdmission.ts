@@ -6,6 +6,7 @@ import {templateStrike} from '../core/creatureTemplate';
 import { normalizeTraits, weaponAncestryTags } from '../traits/traitRegistry';
 import {lookupEquipment} from '../../equipmentCompendium';
 import {meleeDamageContextTraits,plainStrikeDamageContextSupported} from './strikeDamageSource';
+import {lookupWeaponPropertyRune,weaponHasPropertyRune} from './propertyRuneCatalog';
 
 /** Capability allowlist, not a second spelling parser. Restrict expansion to
  * traits already consumed by the native Strike path. Geometry traits retain
@@ -38,7 +39,7 @@ export function supportedStrikeTraits(raw:readonly string[],allowMeleeDamageCont
  return set.inputs.every(t=>t.id==='range'?t.status==='recognized'&&t.parameter?.kind==='feet':
   t.status==='recognized'&&(strikeDescriptorTraits.has(t.id)||strikeActionOnlyTraits.has(t.id))||
   t.status==='recognized'&&strikeDamageTypeTraits.has(t.id)&&damageTypes?.length===1&&damageTypes[0]===t.id||
-  allowPublishedRanged&&['brutal','propulsive','reload'].includes(t.id)?t.status==='recognized'&&(t.id!=='reload'||t.parameter?.kind==='count'&&t.parameter.value===verifiedReload):allowMeleeDamageContext&&(meleeDamageContextTraits as readonly string[]).includes(t.id)?t.status==='recognized':strikeProfileTraits.has(t.id)?t.status==='recognized':
+  allowPublishedRanged&&['brutal','propulsive','reload','thrown'].includes(t.id)?t.status==='recognized'&&(t.id!=='reload'||t.parameter?.kind==='count'&&t.parameter.value===verifiedReload):allowMeleeDamageContext&&(meleeDamageContextTraits as readonly string[]).includes(t.id)?t.status==='recognized':strikeProfileTraits.has(t.id)?t.status==='recognized':
  /^(agile|finesse|unarmed|monk|nonlethal|forceful|sweep|backswing|backstabber|reach(?:[- ]\d+)?|range(?: increment)? \d+|thrown \d+|trip|shove|disarm|grapple)$/i.test(t.raw.trim()));
 }
 
@@ -93,13 +94,18 @@ export function publishedRangedTraitAuthority(a:Combatant,w:WeaponAttack,encount
  * paths (strike.consume unloads; basic:reload reloads); propulsive Strength is
  * already in the projected damage bonus (inventoryWeapon). */
 export function ownedPublishedRangedAuthority(a:Combatant,w:WeaponAttack):boolean{
- if(a.side!=='pc'||!w.isRanged||!w.equipmentSourceId||w.propertyRunes.length||w.attackEffects?.length||![0,1,2].includes(w.reload)||w.reload>0&&typeof w.loaded!=='boolean')return false;
- const source=lookupEquipment(w.equipmentSourceId),stats=source?.stats as {damage?:{die?:string;damageType?:string;dice?:number};range?:number;reload?:{value?:string}}|undefined;
+ if(a.side!=='pc'||!w.isRanged||!w.equipmentSourceId||w.propertyRunes.some(r=>!lookupWeaponPropertyRune(r.name))||w.attackEffects?.length||![0,1,2].includes(w.reload)||w.reload>0&&typeof w.loaded!=='boolean')return false;
+ const source=lookupEquipment(w.equipmentSourceId),stats=source?.stats as {damage?:{die?:string;damageType?:string;dice?:number};range?:number;reload?:{value?:string|null}}|undefined;
+ const sourceTraits=source?normalizeTraits(source.t,'weapon'):undefined;
+ const thrownTrait=sourceTraits?.active.find(t=>t.id==='thrown');
+ const expectedRange=stats?.range??(thrownTrait?.parameter?.kind==='feet'?thrownTrait.parameter.value:undefined);
+ const rawReload=stats?.reload?.value;
+ const expectedReload=rawReload===undefined||rawReload===null||rawReload==='-'?'0':String(rawReload);
  if(!source||source.type!=='weapon'||source.n.trim().toLowerCase()!==w.name.trim().toLowerCase()||stats?.damage?.die!=='d'+w.damageDie||stats.damage.damageType!==w.damageType||
-   stats.range!==w.rangeIncrementFt||String(stats.reload?.value??'0')!==String(w.reload))return false;
+   expectedRange!==w.rangeIncrementFt||expectedReload!==String(w.reload))return false;
  const keys=(raw:readonly string[])=>{const set=normalizeTraits(raw,'weapon');return set.conflicts.length||set.inputs.some(t=>t.status!=='recognized')?undefined:set.inputs.map(t=>JSON.stringify([t.id,t.parameter??null])).sort().join('|');};
  const own=keys(w.traits);
- return own!==undefined&&own===keys(source.t)&&normalizeTraits(w.traits,'weapon').active.every(t=>!['thrown','capacity','double-barrel','repeating','volley'].includes(t.id));
+ return own!==undefined&&own===keys(source.t)&&normalizeTraits(w.traits,'weapon').active.every(t=>!['capacity','double-barrel','repeating'].includes(t.id)&&(t.id!=='thrown'||weaponHasPropertyRune(w,'returning')));
 }
 
 /** Keep ancestry tags on the owned profile for familiarity and other predicates.

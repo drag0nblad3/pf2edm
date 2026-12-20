@@ -3,6 +3,8 @@ import {isDniFeat} from './compendium/contentDni';
 import {createPrototypeConstruct,validConstructChoice,projectedConstructStage,type ConstructStage,type ConstructBreakthrough,type ConstructRevolution} from './rules/integration/constructCompanion';
 import {rescaledCompanionHp,recoverCompanionHp} from './campaigns/companionVitality';
 import { applyFamiliarStats, specializedFamiliarGrant } from './characterCompanionStats';
+import { matchesAncestryFeat } from './ancestryFeatSlots';
+import { ownedFixedAncestrySource } from './ancestryAcquisition';
 import {
   Combatant,
   CharacterSheet,
@@ -467,17 +469,54 @@ export function projectClassFamiliarProfile(fam:CompanionProfile,className:strin
  if(!grant)return fam;
  return applyFamiliarStats({...fam,subtype:grant.subtype,familiarGrantSourceId:grant.base.source,specialAbilities:[...new Set([...(fam.specialAbilities??[]),...grant.permanent])]},level);
 }
+const ancestryFamiliarRevision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
+export interface AncestryFamiliarGrant {
+ feat:string;sourceId:string;trait:string;subtype:string;defaultName:string;size?:'Tiny'|'Small';speedFt?:number;isMount?:boolean;specialAbilities?:readonly string[];
+}
+export const ancestryFamiliarGrants:readonly AncestryFamiliarGrant[]=[
+ {feat:'Animal Accomplice',sourceId:'feats:ED58GzldWb82yc2q',trait:'gnome',subtype:'Animal',defaultName:'Accomplice'},
+ {feat:'Hyena Familiar',sourceId:'feats:5vipJDU5hGs0SejD',trait:'kholo',subtype:'Hyena',defaultName:'Hyena'},
+ {feat:'Star Orb',sourceId:'feats:d1FTY5ai9KjpkX59',trait:'kitsune',subtype:'Star Orb',defaultName:'Star Orb',speedFt:0,specialAbilities:['Stone Form (Tiny stone of light Bulk; requires a Speed familiar ability to move)']},
+ {feat:"Crocodile's Twin",sourceId:'feats:jRtQgOVZMr3QobG1',trait:'lizardfolk',subtype:'Crocodile',defaultName:'Twin'},
+ {feat:'Bonded Companion',sourceId:'feats:o8yyVn1dWVHo2axZ',trait:'nymph',subtype:'Bonded',defaultName:'Companion',specialAbilities:['Bonded Companion (24-hour revival ritual)']},
+ {feat:'Minuscule Mentee',sourceId:'feats:LKkX8Ft92u0ax6Yh',trait:'poppet',subtype:'Poppet',defaultName:'Mentee'},
+ {feat:'Rat Familiar',sourceId:'feats:W2LmEXJH75tyeCSn',trait:'ratfolk',subtype:'Rat',defaultName:'Squeaks'},
+ {feat:'Corgi Mount',sourceId:'feats:9OdLdxvH5M9FyYSm',trait:'sprite',subtype:'Corgi',defaultName:'Corgi',size:'Small',isMount:true,specialAbilities:['Scent (imprecise) 30 ft','Corgi Mount (Small familiar mount for Tiny sprite)']},
+];
+export function ancestryFamiliarGrant(ancestry:string,heritage:string,level:number,feats:readonly ImportedFeat[]):AncestryFamiliarGrant|undefined{
+ return ancestryFamiliarGrants.find(row=>
+  matchesAncestryFeat([row.trait],ancestry,heritage)&&
+  !!ownedFixedAncestrySource(feats,level,row,ancestryFamiliarRevision));
+}
+export function createAncestryFamiliar(grant:AncestryFamiliarGrant,level:number,ac:number,name?:string):CompanionProfile{
+ const base=createFamiliar(level,ac,name?.trim()||grant.defaultName);
+ return {
+  ...base,
+  subtype:grant.subtype,
+  size:grant.size??base.size,
+  speedFt:grant.speedFt??base.speedFt,
+  ...(grant.isMount?{isMount:true}:{}),
+  familiarGrantSourceId:grant.sourceId,
+  specialAbilities:[...new Set([...(base.specialAbilities??[]),...(grant.specialAbilities??[])])],
+ };
+}
 export function reconcileClassFamiliarGrant(pc:CharacterSheet):CharacterSheet{
  if(pc.source!=='builder')return pc;
  const grants=shamanEnhancedFamiliar(pc.className,pc.level,pc.feats);
  if(grants.length)pc={...pc,feats:[...pc.feats,...grants]};
  const existing=(pc.companions??[]).filter(c=>c.kind==='familiar');
- if(!ownsClassFamiliarGrant(pc.className,pc.level,pc.feats))return pc;
- if(existing.length===1&&specializedFamiliarGrant(pc))return {...pc,companions:pc.companions!.map(c=>c.id===existing[0].id?projectClassFamiliarProfile(c,pc.className,pc.level,pc.feats):c)};
- if(existing.length)return pc;
- const id='comp-fam-class-'+pc.id;
+ if(ownsClassFamiliarGrant(pc.className,pc.level,pc.feats)){
+  if(existing.length===1&&specializedFamiliarGrant(pc))return {...pc,companions:pc.companions!.map(c=>c.id===existing[0].id?projectClassFamiliarProfile(c,pc.className,pc.level,pc.feats):c)};
+  if(existing.length)return pc;
+  const id='comp-fam-class-'+pc.id;
+  if(pc.companions?.some(c=>c.id===id))return pc;
+  return {...pc,companions:[...(pc.companions??[]),projectClassFamiliarProfile({...createFamiliar(pc.level,pc.ac),id,...(ownsShamanPractice(pc.className,pc.level,pc.feats)?{subtype:'Spirit'}:{})},pc.className,pc.level,pc.feats)]};
+ }
+ const ancGrant=ancestryFamiliarGrant(pc.ancestry,pc.heritage,pc.level,pc.feats);
+ if(!ancGrant||existing.length)return pc;
+ const id='comp-fam-anc-'+pc.id;
  if(pc.companions?.some(c=>c.id===id))return pc;
- return {...pc,companions:[...(pc.companions??[]),projectClassFamiliarProfile({...createFamiliar(pc.level,pc.ac),id,...(ownsShamanPractice(pc.className,pc.level,pc.feats)?{subtype:'Spirit'}:{})},pc.className,pc.level,pc.feats)]};
+ return {...pc,companions:[...(pc.companions??[]),{...createAncestryFamiliar(ancGrant,pc.level,pc.ac),id}]};
 }
 
 // Evolution contributions project from the native owner, never from the

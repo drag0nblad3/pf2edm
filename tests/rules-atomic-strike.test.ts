@@ -108,3 +108,4 @@ import './rules-atomic-strike.inevitable-return.cases';
 import './rules-retaliation-potions.cases';
 import './rules-atomic-strike.class-feats-l4.cases';
 import './rules-atomic-strike.devotion-spells.cases';
+import './rules-atomic-strike.property-runes.cases';

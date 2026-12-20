@@ -53,13 +53,13 @@ export type GroundPlan={route:'rejected';reason:string}|{route:'legacy';reason:s
   route:'resolver';x:number;y:number;zFt:number;fromX:number;fromY:number;cost:number;path:readonly string[];suppressReactions:boolean;passedEnemyId?:string;assured?:boolean;
 };
 /** Classify before dispatch; supported ground consequences share the movement transaction. */
-export function planGroundMovement(state:readonly Combatant[],actorId:string,mode:BoardMoveMode,x:number,y:number,geometry:GroundGeometry,exactPath?:readonly string[],assured=false,paidResolution=false,stepDistanceFt=5):GroundPlan{
- const plan=classifyGroundMovement(state,actorId,mode,x,y,geometry,exactPath,assured,paidResolution,stepDistanceFt);
+export function planGroundMovement(state:readonly Combatant[],actorId:string,mode:BoardMoveMode,x:number,y:number,geometry:GroundGeometry,exactPath?:readonly string[],assured=false,paidResolution=false,stepDistanceFt=5,forceSuppressReactions=false):GroundPlan{
+ const plan=classifyGroundMovement(state,actorId,mode,x,y,geometry,exactPath,assured,paidResolution,stepDistanceFt,forceSuppressReactions);
  if(plan.route==='legacy'&&state.some(c=>c.id===actorId&&isPrototypeConstruct(c)))return {route:'rejected',reason:'Construct movement requires native settlement'};
  if(plan.route==='legacy'&&geometry.strike?.regeneration?.grants.length)return {route:'rejected',reason:'Regeneration encounter cannot fall back to legacy movement: '+plan.reason};
  return plan;
 }
-function classifyGroundMovement(state:readonly Combatant[],actorId:string,mode:BoardMoveMode,x:number,y:number,geometry:GroundGeometry,exactPath?:readonly string[],assured=false,paidResolution=false,stepDistanceFt=5):GroundPlan{
+function classifyGroundMovement(state:readonly Combatant[],actorId:string,mode:BoardMoveMode,x:number,y:number,geometry:GroundGeometry,exactPath?:readonly string[],assured=false,paidResolution=false,stepDistanceFt=5,forceSuppressReactions=false):GroundPlan{
   const actor=state.find(c=>c.id===actorId);
   if(!actor||actor.mergedFamiliar||!Number.isInteger(x)||!Number.isInteger(y))return {route:'rejected',reason:'Invalid actor or destination'};
   if(isPrototypeConstruct(actor)&&(!actsOnOwnerTurn(actor,geometry.strike?.turnOwnerId)||!constructDebitAllowed(state,actor,paidResolution?0:mode==='long_jump'?2:1,mode,paidResolution)))return {route:'rejected',reason:'Construct has no eligible movement action'};
@@ -121,7 +121,7 @@ function classifyGroundMovement(state:readonly Combatant[],actorId:string,mode:B
     if(issue)return {route:'rejected',reason:issue};
   }
   const alternate=mode==='fly'&&reviewedFlySpeed(actor,nowSeconds)!==undefined||mode==='climb'&&nativeClimb||mode==='swim'&&(reviewedSwimSpeed(actor)!==undefined||classFeatSwimEqualsLand(actor)||classFeatAthleteSpeedFraction(actor)!==undefined||timedConsumableSwimEqualsLand(actor.conditions));
-  const suppressReactions=movementSuppressesReactions(actor,mode,cell.cost,movementAllowanceFt(actor,state,alternate&&(mode==='fly'||mode==='climb'||mode==='swim')?mode:'stride',mode==='fly'?reviewedFlySpeed(actor,nowSeconds):undefined,5,nowSeconds),alternate)||springTrapActive(actor,geometry.strike?.turnOwnerId,geometry.strike?.round);
+  const suppressReactions=forceSuppressReactions||movementSuppressesReactions(actor,mode,cell.cost,movementAllowanceFt(actor,state,alternate&&(mode==='fly'||mode==='climb'||mode==='swim')?mode:'stride',mode==='fly'?reviewedFlySpeed(actor,nowSeconds):undefined,5,nowSeconds),alternate)||springTrapActive(actor,geometry.strike?.turnOwnerId,geometry.strike?.round);
   if(!suppressReactions){
     for(const key of jumping?cell.path.slice(0,1):cell.path.slice(0,-1)){
       const [px,py]=key.split(',').map(Number);

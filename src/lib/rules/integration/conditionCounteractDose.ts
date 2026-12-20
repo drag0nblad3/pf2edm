@@ -1,6 +1,7 @@
 import type {Combatant,ConditionInstance,ConsumableItem} from '../../../types/pf2e';
 import {lookupEquipment} from '../../equipmentCompendium';
 import {counteract,validCounteractTarget,type CounteractTarget} from '../effects/counteract';
+import {normalizeTraits} from '../traits/traitRegistry';
 import {evaluateDegreeOfSuccess} from '../../pf2eRules';
 import {settleCombatConditionList} from './combatConditionGrants';
 import {acquiredClassFeat} from '../../playerClassFeatOwnership';
@@ -9,12 +10,23 @@ import {heldStatisticCandidates} from './monsterGrab';
 import {resolveCombatSkillCheck} from '../combat/statistics';
 import {levelBasedDC} from '../resolution/levelBasedDC';
 
-const rows:Readonly<Record<string,{rank:number;modifier:number}>>={
- 'equipment:yE7PPagK0wsHMA8l':{rank:1,modifier:6},
- 'equipment:1TWHN8RbimPVXM0U':{rank:2,modifier:8},
- 'equipment:tslVf3qtQE7V1YvG':{rank:4,modifier:14},
- 'equipment:62HxCEDwhlZaeR0Q':{rank:6,modifier:19},
- 'equipment:YIgIF1845n5UBFnE':{rank:9,modifier:28},
+interface CounteractDoseRow {
+ rank:number;
+ modifier:number;
+ conditions:readonly ConditionInstance['name'][];
+ effectTraits?:readonly string[];
+ evidence:readonly string[];
+}
+const clumsyEnfeebledEvidence=['each effect that\'s inflicting','Item.Clumsy]','Item.Enfeebled]'] as const;
+const catharsisEvidence=['each effect on you that has the emotion trait or is inflicting the @UUID[Compendium.pf2e.conditionitems.Item.Stupefied] condition on you'] as const;
+const rows:Readonly<Record<string,CounteractDoseRow>>={
+ 'equipment:yE7PPagK0wsHMA8l':{rank:1,modifier:6,conditions:['Clumsy','Enfeebled'],evidence:clumsyEnfeebledEvidence},
+ 'equipment:1TWHN8RbimPVXM0U':{rank:2,modifier:8,conditions:['Clumsy','Enfeebled'],evidence:clumsyEnfeebledEvidence},
+ 'equipment:tslVf3qtQE7V1YvG':{rank:4,modifier:14,conditions:['Clumsy','Enfeebled'],evidence:clumsyEnfeebledEvidence},
+ 'equipment:62HxCEDwhlZaeR0Q':{rank:6,modifier:19,conditions:['Clumsy','Enfeebled'],evidence:clumsyEnfeebledEvidence},
+ 'equipment:YIgIF1845n5UBFnE':{rank:9,modifier:28,conditions:['Clumsy','Enfeebled'],evidence:clumsyEnfeebledEvidence},
+ 'equipment:e2II4yMBFBqVivnk':{rank:1,modifier:6,conditions:['Stupefied'],effectTraits:['emotion'],evidence:catharsisEvidence},
+ 'equipment:8KbayiwrUJtvif0a':{rank:2,modifier:8,conditions:['Stupefied'],effectTraits:['emotion'],evidence:catharsisEvidence},
 };
 export function conditionCounteractDoseSource(id:string|undefined){
  if(!id||!Object.hasOwn(rows,id))return;
@@ -22,9 +34,9 @@ export function conditionCounteractDoseSource(id:string|undefined){
  if(!source||source.type!=='consumable'||source.license!=='ORC'||!source.t.includes('elixir')||
   !['other','elixir'].includes(source.category??'')||source.usage!=='held-in-one-hand'||
   (source.stats.uses as {max?:number}|undefined)?.max!==1||
-  !source.d.includes('each effect that\'s inflicting')||!source.d.includes('Item.Clumsy]')||!source.d.includes('Item.Enfeebled]')||
+  !row.evidence.every(text=>source.d.includes(text))||
   !source.d.includes('1d20+'+row.modifier+' #Counteract'))return;
- return {...row,conditions:['Clumsy','Enfeebled'] as const};
+ return row;
 }
 /** Invigorating Elixir (PC2 alchemist L4 additive, feats:AhrF360kZt0QJIub):
  * a healing elixir made with it counteracts one effect imposing a condition of
@@ -35,7 +47,7 @@ const INVIGORATING_CONDITIONS=['Clumsy','Enfeebled','Sickened','Stupefied'] as c
 export function invigoratingElixir(item:ConsumableItem|undefined):boolean{
  return item?.additive===INVIGORATING_ELIXIR&&item.category==='elixir'&&!!item.traits?.includes('healing')&&!!item.healFormula&&!!item.alchemicalCreatorId;
 }
-export type DoseRow={rank:number;modifier:number;conditions:readonly string[];chosen?:true};
+export type DoseRow={rank:number;modifier:number;conditions:readonly string[];effectTraits?:readonly string[];chosen?:true};
 export function conditionCounteractDose(item:ConsumableItem|undefined,state?:readonly Combatant[]):DoseRow|undefined{
  if(invigoratingElixir(item)){
   const owners=state?.filter(c=>c.side==='pc'&&c.sourceCharacterId===item!.alchemicalCreatorId&&!c.masterCombatantId)??[];
@@ -74,7 +86,16 @@ function creatureEffectTarget(condition:ConditionInstance,recipient:Combatant,st
 }
 // Only condition-list-owned groups are admitted. Never fabricate a source DC
 // or remove a whole compiled, affliction, polymorph or resource effect.
-const ordinary=new Set(['Clumsy','Enfeebled','Frightened','Sickened','Stupefied','Stunned','Dazzled','Blinded','Deafened','Slowed','Off-Guard','Fatigued','Immobilized','Fleeing','Confused','Grabbed','Paralyzed']);
+const ordinary=new Set(['Clumsy','Enfeebled','Frightened','Sickened','Stupefied','Stunned','Dazzled','Blinded','Deafened','Slowed','Off-Guard','Fatigued','Immobilized','Fleeing','Confused','Fascinated','Grabbed','Paralyzed']);
+function matchesDoseTarget(condition:ConditionInstance,row:DoseRow):boolean{
+ if((condition.value??1)<=0)return false;
+ if(row.conditions.some(name=>name===condition.name))return true;
+ if(row.effectTraits?.length&&condition.effectTraits?.length){
+  const normalized=normalizeTraits(condition.effectTraits,'effect');
+  if(!normalized.conflicts.length&&normalized.active.some(t=>row.effectTraits!.includes(t.id)))return true;
+ }
+ return false;
+}
 export function planConditionCounteractDose(item:ConsumableItem,recipient:Combatant,state?:readonly Combatant[],chosen?:string):Plan{
  const base=conditionCounteractDose(item,state);
  return base?planConditionCounteract(base,recipient,chosen,state):{issue:'Unbound counteract dose'};
@@ -86,7 +107,7 @@ export function planConditionCounteract(base:DoseRow,recipient:Combatant,chosen?
  if(recipient.conditions.some(c=>c.sizeChange||c.affliction||c.afflictionGrant))return {issue:'Counteract requires ordinary condition-list effect ownership'};
  const groups:Group[]=[];
  for(const condition of recipient.conditions){
-  if(!row.conditions.some(name=>name===condition.name)||(condition.value??1)<=0)continue;
+  if(!matchesDoseTarget(condition,row))continue;
   const {sourceId,applicationId}=condition,counteractTarget=condition.counteractTarget??creatureEffectTarget(condition,recipient,state);
   if(!sourceId||!validCounteractTarget(counteractTarget))return {issue:'Counteract requires the original effect identity, rank and DC'};
   const group:Group=applicationId?{sourceId,applicationId,target:counteractTarget}:{sourceId,target:counteractTarget,name:condition.name};

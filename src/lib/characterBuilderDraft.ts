@@ -33,6 +33,7 @@ export interface CharacterBuilderDraft {
   gnomeObsessionLore?: string;
   heritageSkillChoice?: SkillKey;
   naturalSkillChoices?: SkillKey[];
+  oldSoulSkillChoices?: SkillKey[];
   ancestrySkillChoices?: Record<string,SkillKey>;
   additionalLanguages?: string[];
   /** Declared regional familiarity / cultural exposure; never grants free languages. */

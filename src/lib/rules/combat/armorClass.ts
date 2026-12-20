@@ -35,13 +35,14 @@ import {monsterOriginDefenseModifiers} from '../integration/lowLevelMonsterPassi
 import {trapFinderModifiers} from './trapFinderModifiers';
 import {publishedTerrainAdvantageOffGuard} from '../integration/publishedTerrainAdvantage';
 import {coveringStanceAcBonusLeaf as coveringStanceAcBonus,spellParryBonusLeaf as spellParryBonus,esotericWardenBonusLeaf as esotericWardenBonus,defendSummonerAcBonusLeaf as defendSummonerAcBonus} from '../integration/priorityClassDefenses';
+import {twitchyHazardDefenseModifiers,webWalkerAcModifiers} from '../../ancestryCombatPassives';
 
 export function getEffectiveAC(
   target: Combatant,
   attacker: Combatant | null,
   allCombatants: Combatant[],
   tileMap: Map<string, GridTile>,
-  opts?: { spell?:boolean; ranged?: boolean; area?: boolean; extraCircumstanceAC?:number; activityOffGuard?:boolean; trapAttack?:boolean; ignoreLesserCover?:boolean; ignoreLesserCoverActorId?:string; shootingStar?:boolean; bombSourceId?:string; effectClock?:CompiledEffectClockContext; extraModifiers?:readonly NumericModifier[]; modifierAdjustments?:readonly NumericModifierAdjustment[] }
+  opts?: { spell?:boolean; ranged?: boolean; area?: boolean; extraCircumstanceAC?:number; activityOffGuard?:boolean; trapAttack?:boolean; ignoreLesserCover?:boolean; ignoreLesserCoverActorId?:string; shootingStar?:boolean; bombSourceId?:string; effectClock?:CompiledEffectClockContext; effectTraits?:readonly string[]; extraModifiers?:readonly NumericModifier[]; modifierAdjustments?:readonly NumericModifierAdjustment[] }
 ) {
   const {offGuard,flanked}=isOffGuardAgainst(target,attacker,allCombatants,opts?.ranged===false&&!opts?.area);
   const isOffGuard=offGuard||opts?.activityOffGuard===true||aquaticOffGuard(target,tileMap)||
@@ -61,6 +62,8 @@ export function getEffectiveAC(
     ...(!opts?.area&&attacker?avowedInsightDefenseModifiers(target,attacker):[]),
     ...trapFinderModifiers(target,opts?.trapAttack&&!opts?.area),
     {source:'Shields of the Spirit',type:'status',value:spiritShieldProtection(target,allCombatants,tileMap)?1:0},
+    ...twitchyHazardDefenseModifiers(target,opts?.trapAttack===true||attacker?.traits?.some(t=>['hazard','trap'].includes(t.toLowerCase()))),
+    ...webWalkerAcModifiers(target,opts?.effectTraits??attacker?.traits),
     {source:'Reinforced',type:'status',value:hasCondition(target,'Reinforced')?1:0},
     {source:'Magic Hide',type:'status',value:hasCondition(target,'Magic Hide')?1:0},
     {source:'Familiar of Balanced Luck',type:'status',value:hasCondition(target,'Familiar Luck Bonus')?1:0},
@@ -83,6 +86,10 @@ export function getEffectiveAC(
     {source:'Stance (item AC, Dex cap)',type:'untyped',value:target.side==='pc'?stanceAcModifiers(target).item:0},
     {source:'Stance',type:'circumstance',value:target.side==='pc'?stanceAcModifiers(target).circumstance:0},
     {source:'Mountain Stronghold',type:'circumstance',value:hasCondition(target,'Mountain Stronghold')?2:0},
+    {source:'Hydraulic Deflection',type:'circumstance',value:hasCondition(target,'Hydraulic Deflection')?1:0},
+    {source:'Ceremony of Protection',type:'circumstance',value:hasCondition(target,'Ceremony of Protection')?1:0},
+    {source:"Clan's Edge Parry",type:'circumstance',value:hasCondition(target,"Clan's Edge Parry")?1:0},
+    ...(!opts?.area&&attacker?target.conditions.filter(c=>c.name==='Dance of the Mousedeer'&&c.vsId===attacker.id).map(c=>({source:'Dance of the Mousedeer',type:'circumstance' as const,value:c.value===4?4:2})):[]),
     {source:'Rain of Embers Stance',type:'status',value:target.side==='pc'?stanceStatusAC(target):0},
   ];
   const rider=allCombatants.find(c=>c.id===target.mountedRiderId&&c.mountedOnId===target.id);
