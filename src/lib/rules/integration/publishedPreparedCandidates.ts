@@ -1,3 +1,4 @@
+import {tacticalSpellCounteract} from './spellEffectCounteract';
 import {primitiveCastChoices} from '../../compendium/primitiveSpellDisplay';
 import {wispDarkState} from './wispVisibility';
 import {packTargetKnown} from './packAnimalSeek';
@@ -30,6 +31,14 @@ export function* publishedPreparedCandidates(snapshot:RuleSnapshot<Combatant[]>,
    if(targetKind==='self'&&(!foes.length||row.spell.name==='Sure Strike'&&(actor.actionsRemaining<=cost||actor.attacksThisTurn!==0)))continue;
    if(!probeName&&row.spell.name==='See the Unseen'&&!foes.some(a=>!!wispDarkState(a)))continue;
    const selection={actorId,optionKey:row.optionKey,rank:row.spell.rank,actionCost:cost,...(programChoice?{programChoice}:{})};
+   if(profile?.spellEffectCounteract){
+    const allies=snapshot.state.filter(a=>a.side===actor.side&&!a.defeated&&!a.mergedFamiliar);
+    for(const target of [...allies,...foes])for(const effect of tacticalSpellCounteract(actor,target,snapshot.state)){
+     const request=compiledEffectSpellRequest(id,{...selection,programChoice:effect.id},target.id);
+     if(previewCompiledEffectSpell(snapshot,request,g).allowed)yield request;
+    }
+    continue;
+   }
    for(const target of targetKind==='enemy'?foes:[actor]){
     if(row.spell.conditionApplied?.name==='Quickened'&&target.conditions.some(c=>c.name==='Quickened'))continue;
     if(targetKind!=='enemy'&&target.compiledEffects?.groups.some(e=>e.sourceId===row.spell.publishedSpellSourceId))continue;

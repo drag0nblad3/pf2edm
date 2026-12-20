@@ -57,6 +57,9 @@ export function reviewedPrimitiveActionTargetCount(spell:ChoiceSpell):number|und
 function choiceRow(spell:ChoiceSpell){
  return programs.records.find(r=>'castChoice' in r&&r.sourceId===spell.publishedSpellSourceId&&r.name===spell.name&&r.publication===spell.sourceBook&&spell.ruleStatus!=='custom'&&!spell.isInnate&&!spell.isFocus&&(!spell.isCantrip||r.target==='enemy'&&r.cantrip));
 }
+export function allowsPrimitiveSpellEffectChoice(spell:ChoiceSpell):boolean{
+ return programs.records.some(r=>'spellEffectCounteract' in r&&r.spellEffectCounteract===true&&r.sourceId===spell.publishedSpellSourceId&&r.name===spell.name&&r.publication===spell.sourceBook&&spell.ruleStatus!=='custom'&&!spell.isInnate);
+}
 export function requiresPrimitiveSecondaryRecipient(spell:ChoiceSpell):boolean{
  return programs.records.some(r=>'secondaryRecipient' in r&&r.secondaryRecipient==='willing-ally'&&r.sourceId===spell.publishedSpellSourceId&&r.name===spell.name&&r.publication===spell.sourceBook&&spell.ruleStatus!=='custom'&&!spell.isInnate&&!!spell.isFocus===r.focus&&!!spell.isCantrip===r.cantrip);
 }
@@ -114,7 +117,7 @@ const degrees=['criticalFailure','failure','success','criticalSuccess'] as const
 export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,rank:number,ownedGrantedCantrip=false):SpellEntry{
  spell=primitiveGroupedAttackDisplay(spell,hit,rank);
  const counteract=programs.records.find(r=>'spellEffectCounteract' in r&&r.spellEffectCounteract===true&&r.sourceId===hit.sourceId&&r.name===hit.n&&r.publication===hit.src);
- if(counteract&&spell.ruleStatus!=='custom'&&!spell.isInnate&&!hit.sv&&!hit.atk&&hit.a===String(counteract.cost)&&hit.rng===counteract.rangeFt+' feet'&&hit.tg===counteract.targetText&&(counteract.traditions as readonly string[]).includes(spell.tradition))return {...spell,manualOnly:false,targetType:'singleEnemy',rangeFt:counteract.rangeFt,description:spell.description+'\n'+counteract.manualFollowups?.join(' ')};
+ if(counteract&&spell.ruleStatus!=='custom'&&!spell.isInnate&&!hit.sv&&!hit.atk&&hit.a===String(counteract.cost)&&hit.rng===counteract.rangeFt+' feet'&&hit.tg===counteract.targetText&&(counteract.traditions as readonly string[]).includes(spell.tradition))return {...spell,manualOnly:false,targetType:'singleEnemy',rangeFt:counteract.rangeFt,description:spell.description+'\nOrdinary creature spell effects with recorded original rank and DC only. Player casting controls still select an enemy and default to the highest-rank effect; unattended magic items and multi-component applications remain unavailable.'};
  const direct=programs.records.find(r=>r.sourceId===hit.sourceId&&r.name===hit.n&&r.publication===hit.src&&(r.target==='ally'||r.target==='self'));
  const directSteps=direct&&(direct.profiles as Record<string,unknown>)[String(rank)];
  // Instantaneous ally healing is projected from the exact reviewed program;

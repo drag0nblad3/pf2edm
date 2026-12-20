@@ -119,7 +119,7 @@ function withPersistentOrigin(persistent:PersistentDamageComponent[],dc:number|u
 }
 function withRecoveryDC(conditions:ConditionInstance[],dc:number|undefined,rank:number):ConditionInstance[]{
  return positive(dc)?conditions.map(c=>({...c,...(c.name==='Sickened'?{spellDC:dc}:{}),
-   ...(positive(rank)&&rank<=10&&treatable.has(c.name)&&positive(c.value)&&!c.sustainClock?
+   ...(positive(rank)&&rank<=10&&(treatable.has(c.name)&&positive(c.value)||positive(c.durationRounds))&&!c.sustainClock?
      {counteractTarget:{kind:'spell' as const,rank,dc}}:{})})):conditions;
 }
 /** Resolve one creature's already-adjusted save degree. No dice, mutation,

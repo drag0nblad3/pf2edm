@@ -469,3 +469,9 @@ Scope: strong-wind early dispersal is not yet connected; Grabbed activation fail
 ### Watchmage precombat preparation (user-directed)
 
 Every source-owned Watchmage enters the encounter with its ten-minute Eldritch Arms ritual already completed on the published Shortbow (the best practical combat weapon, with range and deadly d10). The existing owned Strike rider already implements this starting state: the bow is magical and adds 1d6 force damage, and is the weapon for Spellbound Strike. Other attacks do not inherit the rider. No combat action, spell slot, rune or extra preparation is charged on spawn or at first turn. The existing placed-enemy regression now explicitly checks full first-turn actions before exercising the native magical Strike. No new execution route or state is needed.
+
+### Session 5 — Watchmage tactical Dispel Magic
+
+The shared native spell transaction now accepts a selected independent spell application ID and friendly or hostile creature recipients. Actual timed save-spell applications retain their original cast rank and DC. The enemy planner selects known harmful allied effects or beneficial opposing effects rather than blindly dispelling the highest-rank enemy effect. Ambiguous/invalid selections fail closed, and a legal counteract uses the existing action, slot, check and removal transaction. The placed Watchmage regression verifies actual Haste and Slow applications, precise removal, hostile selection, invalid targeting, no-effect planning and preparation accounting. Full monster regressions and TypeScript checking pass.
+
+Player-facing spell controls still use the existing hostile recipient and highest-rank default; interactive effect selection, unattended magic items and linked/multi-component applications remain partial. No new creature-specific execution route, substitutions or DNI entries.
