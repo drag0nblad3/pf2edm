@@ -14,7 +14,7 @@ import {repairTimeBinding,repairSourceBindings} from '../src/lib/rules/explorati
 import {assuranceResult,medicineSourceBindings,medicineFeatNames} from '../src/lib/rules/exploration/medicineFeats';
 import {skillTrainingFeatNames,fixedAdditionalLoreGrants} from '../src/lib/rules/exploration/skillTrainingFeats';
 import {trainedActionPermissionSources} from '../src/lib/rules/exploration/skillActionAccess';
-import {registry as combatRegistry} from '../src/lib/rules/integration/basicCombatRegistry';
+import {getBasicCombatRegistry} from '../src/lib/rules/integration/basicCombatRegistry';
 import type {ActionDefinition} from '../src/lib/rules/core/contracts';
 import {readRuntimeCatalogBindings,readDniSourceIds,isExcludedBinding} from './implementation-runtime-catalogs.mjs';
 
@@ -151,7 +151,7 @@ export function buildImplementationCoverage(rows:readonly Row[],read:(path:strin
  }
  const resolveName=(name:string)=>{const ids=names.get(name.trim().toLowerCase());return ids?.size===1?[...ids][0]:undefined;};
  const bindings=skillTableBindings();
- bindings.push(...directSkillBindings(resolveName),...registeredActionBindings(combatRegistry.actionDefinitions(),resolveName),...characterImplementationBindings(rows),...combatImplementationBindings(rows));
+ bindings.push(...directSkillBindings(resolveName),...registeredActionBindings(getBasicCombatRegistry().actionDefinitions(),resolveName),...characterImplementationBindings(rows),...combatImplementationBindings(rows));
  // This name-based legacy helper accepts parameterized Assurance. Measure an
  // actual result rather than inferring mechanics from the feat name.
  const assurance=resolveName('Assurance');

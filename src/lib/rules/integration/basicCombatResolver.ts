@@ -153,13 +153,14 @@ import type { StateChange } from '../core/contracts';
 import { EffectRegistry } from '../core/effectRegistry';
 import { contributeActionTraits } from '../traits/coreContributions';
 import { combatActionRestrictions } from './combatConditionProjection';
-import { DEVOTED_GUARDIAN, devotedGuardianReady, ANOINT_ALLY, anointAllyReady, STEP, STRIDE, SNEAK, LEAP, FLY, SWIM, movementActionIds, movementMode, registry } from './basicCombatRegistry';
+import { DEVOTED_GUARDIAN, devotedGuardianReady, ANOINT_ALLY, anointAllyReady, STEP, STRIDE, SNEAK, LEAP, FLY, SWIM, movementMode, getBasicCombatRegistry } from './basicCombatRegistry';
 import { createAbilitySpendHandler } from './abilityResources';
 import {createConditionTransitionHandler} from './conditionTransitions';
 import {createWeaponReadyHandler} from './weaponReadiness';
 import { actorFor, actionIssues, validateBasicAction, payBasicAction, mutate as mutateCombatState, resourceSpendEligible, reviewedOrdinaryHealing, reviewedWornTimedModifier, conditionTransitionWeapon, reviewedReadinessWeapon } from './basicCombatState';
 
 export function createResolver(geometry?:GroundGeometry){
+ const registry=getBasicCombatRegistry();
  const composedClass=classPrimitivePorts(id=>registry.action(id),geometry?.strike);
  const innateStock=(actor:Combatant,id:string)=>id===INNATE_TRANSLOCATE?innateTeleportStock(actor):id===INNATE_SELF_SIZE&&geometry?.strike?innateSizeStock(actor,geometry.strike):undefined;
  const mutate=(s:Readonly<Combatant[]>,c:StateChange)=>c.type===DISRUPTED_INNATE_USE?applyDisruptedInnateUse(s,c,geometry,innateStock):c.type===RUSH_USE?applyWrigglingRushUse(

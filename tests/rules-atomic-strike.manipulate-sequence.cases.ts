@@ -102,7 +102,7 @@ import type {GridTile} from '../src/types/pf2e';
 }
 
 // Ground Swig composes real shared transfers, not the Dockhand's stock debit.
-import {registry} from '../src/lib/rules/integration/basicCombatRegistry';
+import {getBasicCombatRegistry} from '../src/lib/rules/integration/basicCombatRegistry';
 import {projectUnattendedItems,looseItemGeometry} from '../src/lib/rules/integration/unattendedItems';
 {
  const groundEncounter={...enc,unattendedItems:[
@@ -114,7 +114,7 @@ import {projectUnattendedItems,looseItemGeometry} from '../src/lib/rules/integra
  const actor=dock;
  const start=initialCombatantSnapshot([actor]);
  const exhausted={...drank.snapshot.state.find(c=>c.id===dock.id)!,actionsRemaining:3};
- const selectGeometry=looseItemGeometry(initialCombatantSnapshot([exhausted]),geo,id=>registry.action(id));
+ const selectGeometry=looseItemGeometry(initialCombatantSnapshot([exhausted]),geo,id=>getBasicCombatRegistry().action(id));
  assert.deepEqual(chooseDockhandSwig(exhausted,[exhausted],{encounterId:enc.id,round:1},tileMap,selectGeometry),{type:'swig',groundItemId:'alcohol-a'});
  const request=dockhandSwigRequest('ground-swig',actor.id,'alcohol-a');
  const done=dispatchCombatAction(start,request,0,geo,rng);
@@ -124,7 +124,7 @@ import {projectUnattendedItems,looseItemGeometry} from '../src/lib/rules/integra
  assert.equal(after.abilityResources?.entries.find(e=>e.key===npcStockKey('whiskey'))?.uses.length??0,0);
  assert.ok(after.conditions.some(c=>c.name==='Dockhand Swig'));
  assert.ok(!after.carriedItems?.some(i=>i.id==='battlefield-item:alcohol-a'));
- const copies=projectUnattendedItems(JSON.parse(JSON.stringify(done.snapshot)),groundEncounter,id=>registry.action(id));
+ const copies=projectUnattendedItems(JSON.parse(JSON.stringify(done.snapshot)),groundEncounter,id=>getBasicCombatRegistry().action(id));
  assert.equal(copies.find(x=>x.item.id==='alcohol-a')?.consumed,true);
  assert.ok(copies.find(x=>x.item.id==='alcohol-b')?.cell);
  const fresh={...done.snapshot,state:[{...after,actionsRemaining:3}]};
@@ -144,7 +144,7 @@ import {projectUnattendedItems,looseItemGeometry} from '../src/lib/rules/integra
  assert.ok(hit);
  const stopped=resumeCombatAction(JSON.parse(JSON.stringify(decline.snapshot)),{id:'ground-interrupt',transactionId:request.id,windowId:second.windowId,choiceId:hit.id},decline.snapshot.revision,geo,rng);
  assert.equal(stopped.snapshot.receipts.at(-1)?.status,'disrupted',JSON.stringify(stopped.route));
- assert.equal(projectUnattendedItems(stopped.snapshot,groundEncounter,id=>registry.action(id)).find(x=>x.item.id==='alcohol-a')?.holderId,actor.id);
+ assert.equal(projectUnattendedItems(stopped.snapshot,groundEncounter,id=>getBasicCombatRegistry().action(id)).find(x=>x.item.id==='alcohol-a')?.holderId,actor.id);
  assert.ok(!stopped.snapshot.state[0].conditions.some(c=>c.name==='Dockhand Swig'));
  console.log('Loose consumable sequence: real pickup, consumption, exact copy, stock independence and interrupted drink passed.');
 }

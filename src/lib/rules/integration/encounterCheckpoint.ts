@@ -1,4 +1,4 @@
-import {registry} from './basicCombatRegistry';
+import {getBasicCombatRegistry} from './basicCombatRegistry';
 import {validateUnattendedItemHistory,withoutUnattendedItemLinks} from './unattendedItems';
 import {linkedCombatantCheckpoint} from './linkedCombatants';
 import {validateTimberTreeHistory} from './timberSentinelStock';
@@ -88,7 +88,7 @@ export function decodeEncounterCheckpoint(raw:string,identity:string,expectedMon
  checkState(s.state,expectedMonsterRoots,expectedWornAcquisitions,expectedWornSkills,expectedEidolonWeapons,expectedArmor,expectedRestrictedSpells,expectedAncestries,!!expectedAuras);
  const thrallIssue=liveThrallCheckpointIssue(s.state,expectedBattlefield,expectedBattlefield?projectBattlefieldTiles(expectedBattlefield,s.receipts,s.state):undefined);if(thrallIssue)throw Error(thrallIssue);
  if(!expectedCarried&&s.state.some(c=>stagedEquipmentProfile(c.conditions)))throw Error('Equipment AC cap requires authoritative encounter inventory');
- validateUnattendedItemHistory(s,expectedBattlefield,id=>registry.action(id));
+ validateUnattendedItemHistory(s,expectedBattlefield,id=>getBasicCombatRegistry().action(id));
  if(expectedCarried){const issue=carriedItemCheckpointIssue(withoutUnattendedItemLinks(s.state,expectedBattlefield),expectedCarried);if(issue)throw Error(issue);}
  if(s.state.some(c=>c.orcFerocityChoice!==undefined))throw Error('Unexpected committed Ferocity choice');
  if(!string(value.ownerId)||!s.state.some(c=>c.id===value.ownerId)||!integer(value.round,1)||!integer(value.sequence)||!integer(value.presentedReceipts)||

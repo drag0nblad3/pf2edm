@@ -7,7 +7,7 @@ import {gustingShapeIssue as commonGustingShapeIssue,planGustingFlight as common
 import type {GroundGeometry} from './groundMovement';
 import {createBoardMovementHandler} from './boardMovementHandler';
 import {activityChildInvocation,movementChildFacts} from './activityChild';
-import {registry,FLY} from './basicCombatRegistry';
+import {getBasicCombatRegistry,FLY} from './basicCombatRegistry';
 import {mutate} from './basicCombatState';
 import {applyChanges} from '../core/transactions';
 import type {StrikeGeometry} from './atomicStrike';
@@ -46,7 +46,7 @@ export function planGustingFlight(state:readonly Combatant[],request:ActionReque
  const move=commonGustingFlight(state,actor.id,choice,geometry);
  if(!move)return;
  const parent:ActionInstance={id:request.id,rootId:request.id,actorId:actor.id,actionId:request.actionId,mode:'ordinary'};
- const child=activityChildInvocation(parent,request.id+':gusting-fly',registry.action(FLY)!,movementChildFacts(move));
+ const child=activityChildInvocation(parent,request.id+':gusting-fly',getBasicCombatRegistry().action(FLY)!,movementChildFacts(move));
  try{
   const result=createBoardMovementHandler(geometry).begin(projected,child,random??{next:()=>{throw Error('Gusting preview cannot roll');}});
   if(result.status!=='continue'||result.changes.some(c=>c.entityId!==actor.id||!['ground.move','movement.reconcile-breath','movement.extinguish-fire'].includes(c.type)))return;

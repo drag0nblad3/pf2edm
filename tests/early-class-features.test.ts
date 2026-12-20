@@ -349,15 +349,15 @@ console.log('Monk, Magus, Summoner and Kineticist level 1–5 regressions passed
 // All stance definitions use one native primitive. Source and action IDs
 // remain distinct; a mismatched receipt cannot enter another stance.
 import {classStanceDefinitions,STANCE_ENTER_EFFECT,applyStanceEnterChange} from '../src/lib/rules/integration/classStanceActions';
-import {registry as combatRegistry} from '../src/lib/rules/integration/basicCombatRegistry';
+import {getBasicCombatRegistry} from '../src/lib/rules/integration/basicCombatRegistry';
 import {EVERSTAND_STANCE,POINT_BLANK_STANCE} from '../src/lib/rules/integration/fighterStances';
-for(const d of [...classStanceDefinitions,combatRegistry.action(EVERSTAND_STANCE)!,combatRegistry.action(POINT_BLANK_STANCE)!]){
+for(const d of [...classStanceDefinitions,getBasicCombatRegistry().action(EVERSTAND_STANCE)!,getBasicCombatRegistry().action(POINT_BLANK_STANCE)!]){
  assert.equal(d.effects.length,1);
  assert.equal(d.effects[0].type,STANCE_ENTER_EFFECT);
  assert.deepEqual(d.effects[0].data,{stanceId:d.id});
 }
 const tigerDefinition=classStanceDefinitions.find(d=>d.source.name==='Tiger Stance')!;
-const pointBlankDefinition=combatRegistry.action(POINT_BLANK_STANCE)!;
+const pointBlankDefinition=getBasicCombatRegistry().action(POINT_BLANK_STANCE)!;
 assert.throws(()=>applyStanceEnterChange(engineMonk,{id:'bad-stance',entityId:engineMonk.id,type:STANCE_ENTER_EFFECT,
  source:pointBlankDefinition.source,data:{stanceId:tigerDefinition.id}}));
 

@@ -32,19 +32,21 @@ import type { ActionRequest } from '../core/contracts';
 import { MemoryRuleSnapshotStore } from '../core/transactionSupport';
 import { createLegacyAdapter } from './legacyAdapter';
 import {isFeatSpellProgramAction,previewFeatSpellProgram,executeFeatSpellProgram,resumeFeatSpellProgram} from './featSpellProgram';
-import { DEVOTED_GUARDIAN, ANOINT_ALLY, RAISE_SHIELD, STAND, KIP_UP, STEP, STRIDE, FLY, SWIM, CRAWL, TUMBLE, CLIMB, SNEAK, LEAP, QUICK_JUMP, DUELING_PARRY, TWIN_PARRY, registry } from './basicCombatRegistry';
+import { DEVOTED_GUARDIAN, ANOINT_ALLY, RAISE_SHIELD, STAND, KIP_UP, STEP, STRIDE, FLY, SWIM, CRAWL, TUMBLE, CLIMB, SNEAK, LEAP, QUICK_JUMP, DUELING_PARRY, TWIN_PARRY, getBasicCombatRegistry } from './basicCombatRegistry';
 import type { CombatantSnapshot } from './basicCombatState';
 import { createResolver } from './basicCombatResolver';
 export type { CombatantSnapshot } from './basicCombatState';
 export { initialCombatantSnapshot, updateLegacyCombatants } from './basicCombatState';
 export { DEVOTED_GUARDIAN, RAISE_SHIELD, STAND, STEP, STRIDE, FLY, CRAWL, DUELING_PARRY, TWIN_PARRY, fighterShieldGripRequest, pointBlankStanceRequest, duelingParryRequest, twinParryRequest } from './basicCombatRegistry';
 
-const resolver=createResolver();
+let cachedResolver:ReturnType<typeof createResolver>|undefined;
+const getResolver=()=>cachedResolver??=createResolver();
 // Every action registered on the basic combat registry is resolver-owned, so
 // ownership is derived instead of listed: new actions register once, in
 // basicCombatRegistry.ts, and never edit this file (it was the top merge
 // conflict hotspot when it was a hand-maintained one-line list).
-const ownership = new Map(registry.actionIds().map(id=>[id,'resolver' as const] as const));
+let cachedOwnership:Map<string,'resolver'>|undefined;
+const getOwnership=()=>cachedOwnership??=new Map(getBasicCombatRegistry().actionIds().map(id=>[id,'resolver' as const] as const));
 const random = { next: (): number => { throw Error('Synchronous basic actions must not roll'); } };
 export function anointAllyRequest(id:string,actorId:string,targetId:string):ActionRequest{
  return {id,actorId,actionId:ANOINT_ALLY,targetIds:[targetId]};
@@ -88,21 +90,21 @@ function previousAttackEvidence(snapshot:CombatantSnapshot){
  return {actorId:actor.id,strikes};
 }
 export function looseItemGeometry(snapshot:CombatantSnapshot,g:GroundGeometry):GroundGeometry{
- return projectLooseGeometry(snapshot,g,id=>registry.action(id));
+ return projectLooseGeometry(snapshot,g,id=>getBasicCombatRegistry().action(id));
 }
 function geometryForSnapshot(snapshot:CombatantSnapshot,g:GroundGeometry,actionId?:string):GroundGeometry{
  const encounter=projectLinkedCombatantEncounter(g.encounter,snapshot.state);
  const tileMap=projectBattlefieldTiles(encounter,snapshot.receipts,snapshot.state,g.tileMap);
  const physicalGroundCopies=actionId===PICKUP_PHYSICAL&&g.strike?projectExpendedPhysicalCopies(snapshot,g.encounter,g.strike.round):undefined;
- return {...g,encounter,tileMap,physicalGroundCopies,unattendedItemLocations:actionId===PICKUP_ITEM||actionId===RELEASE_ITEM||actionId===PACK_SEEK||actionId&&looseConsumableTag(registry.action(actionId))?projectUnattendedItems(snapshot,g.encounter,id=>registry.action(id)):undefined,...(g.strike?{strike:{...g.strike,encounter,tileMap,previousAttackEvidence:previousAttackEvidence(snapshot),previousMovementEvidence:previousMovementEvidence(snapshot),immediateFollowupHit:actionId===IMPROVED_GRAB||actionId===STEAL_SHADOW||actionId===POISON_TOOTH?immediateNativeFollowupHit(snapshot):undefined}}:{})};
+ return {...g,encounter,tileMap,physicalGroundCopies,unattendedItemLocations:actionId===PICKUP_ITEM||actionId===RELEASE_ITEM||actionId===PACK_SEEK||actionId&&looseConsumableTag(getBasicCombatRegistry().action(actionId))?projectUnattendedItems(snapshot,g.encounter,id=>getBasicCombatRegistry().action(id)):undefined,...(g.strike?{strike:{...g.strike,encounter,tileMap,previousAttackEvidence:previousAttackEvidence(snapshot),previousMovementEvidence:previousMovementEvidence(snapshot),immediateFollowupHit:actionId===IMPROVED_GRAB||actionId===STEAL_SHADOW||actionId===POISON_TOOTH?immediateNativeFollowupHit(snapshot):undefined}}:{})};
 }
 export function previewBasicAction(snapshot: CombatantSnapshot, request: ActionRequest,geometry?:GroundGeometry) {
   if(isFeatSpellProgramAction(request.actionId)&&geometry?.strike)return {route:'resolver' as const,result:previewFeatSpellProgram(snapshot,request,geometry.strike)};
-  return createLegacyAdapter(new MemoryRuleSnapshotStore(snapshot), geometry?createResolver(geometryForSnapshot(snapshot,geometry,request.actionId)):resolver, ownership).preview(request);
+  return createLegacyAdapter(new MemoryRuleSnapshotStore(snapshot), geometry?createResolver(geometryForSnapshot(snapshot,geometry,request.actionId)):getResolver(), getOwnership()).preview(request);
 }
 export function executeBasicAction(snapshot: CombatantSnapshot, request: ActionRequest, expectedRevision: number,geometry?:GroundGeometry): CombatantSnapshot {
   const store = new MemoryRuleSnapshotStore(snapshot);
-  const result = createLegacyAdapter(store, geometry?createResolver(geometryForSnapshot(snapshot,geometry,request.actionId)):resolver, ownership).dispatch(request, expectedRevision, random);
+  const result = createLegacyAdapter(store, geometry?createResolver(geometryForSnapshot(snapshot,geometry,request.actionId)):getResolver(), getOwnership()).dispatch(request, expectedRevision, random);
   return result.route === 'resolver' && result.result.status === 'completed' ? store.read() : snapshot;
 }
 
@@ -154,7 +156,7 @@ export function dispatchCombatAction(snapshot:CombatantSnapshot,request:ActionRe
   return {route:{route:'resolver' as const,result},snapshot:result.status==='rejected'?snapshot:result.snapshot};
  }
  const store=new MemoryRuleSnapshotStore(snapshot);
- const route=createLegacyAdapter(store,createResolver(geometryForSnapshot(snapshot,geometry,request.actionId)),ownership).dispatch(request,expectedRevision,random);
+ const route=createLegacyAdapter(store,createResolver(geometryForSnapshot(snapshot,geometry,request.actionId)),getOwnership()).dispatch(request,expectedRevision,random);
  return {route,snapshot:store.read()};
 }
 export function resumeCombatAction(snapshot:CombatantSnapshot,decision:ReactionDecision,expectedRevision:number,geometry:GroundGeometry,random:RandomSource){
@@ -168,7 +170,7 @@ export function resumeCombatAction(snapshot:CombatantSnapshot,decision:ReactionD
   return {route:{route:'resolver' as const,result},snapshot:result.status==='rejected'?snapshot:result.snapshot};
  }
  const store=new MemoryRuleSnapshotStore(snapshot);
- const route=createLegacyAdapter(store,createResolver(geometryForSnapshot(snapshot,geometry,snapshot.pending?.request.actionId)),ownership).resume(decision,expectedRevision,random);
+ const route=createLegacyAdapter(store,createResolver(geometryForSnapshot(snapshot,geometry,snapshot.pending?.request.actionId)),getOwnership()).resume(decision,expectedRevision,random);
  return {route,snapshot:store.read()};
 }
 

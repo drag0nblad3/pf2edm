@@ -1,3 +1,4 @@
+import { exclusiveScopedEffect } from '../effects/sourceScopedEffects';
 import {unseenStateFor} from '../combat/conditionState';
 import {grindylowExtraReactionEligible} from './grindylowReaction';
 import {shieldedStrideActive} from '../combat/classFeatPassives';
@@ -11,6 +12,8 @@ import type { Combatant, WeaponAttack } from '../../../types/pf2e';
 import type { RuleEvent, TraitRef } from '../core/contracts';
 import { matchReactionTrigger } from '../resolution/reactionTriggers.mjs';
 import { weaponReady } from '../../playerRules';
+
+const SHIELDED_ATTRITION_SOURCE = 'feats:IQGx2nSNsyPGtzYt';
 
 export type LegacyTriggerPhase = 'manipulate'|'ranged'|'departure'|'stationary';
 type Point = Pick<Combatant,'x'|'y'|'zFt'>;
@@ -43,6 +46,13 @@ export function reactiveStrikeCandidates(actor:Combatant, from:Point, combatants
     // PC and ally belong to the same faction.
     if((reactor.side==='enemy')===(actor.side==='enemy')||
       reactor.side==='pc'&&reactor.reserveReactiveStrike||unseenStateFor(actor,reactor)==='undetected'||!clearLine(reactor,from))continue;
+    if(phase==='departure'||phase==='stationary'){
+      const attrition=exclusiveScopedEffect(reactor.sourceScopedEffects??[],reactor.id,SHIELDED_ATTRITION_SOURCE);
+      if(attrition&&attrition.targetId&&attrition.targetId!==actor.id){
+        const guardian=combatants.find(c=>c.id===attrition.targetId);
+        if(guardian&&(guardian.side==='enemy')===(actor.side==='enemy'))continue;
+      }
+    }
     const profiles=REACTION_STRIKE_PROFILES.filter(p=>p.phases.includes(phase)&&hasActionGrant(reactor,p.actionId)&&(!p.preyOnly||reactor.huntedPreyId===actor.id));
     if(!profiles.length)continue;
     const weapon=reactor.weapons.filter(w=>!w.isRanged&&weaponReady(reactor,w)&&(combatReactionEligible(reactor,{id:'strike',traits:['attack']})||grindylowExtraReactionEligible(reactor,w,clock?.encounter?.id))&&(!kroothTailRestricted(reactor)||reviewedKroothTail(reactor,w))&&

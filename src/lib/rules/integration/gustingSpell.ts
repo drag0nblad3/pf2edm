@@ -7,7 +7,7 @@ import {actionDisruption} from '../effects/conditionChecks';
 import {planGroundMovement,type GroundGeometry,type GroundPlan} from './groundMovement';
 import {activityChildInvocation,movementChildFacts} from './activityChild';
 import {createBoardMovementHandler} from './boardMovementHandler';
-import {registry,FLY} from './basicCombatRegistry';
+import {getBasicCombatRegistry,FLY} from './basicCombatRegistry';
 import {manipulateThreats} from './manipulateReactionDriver';
 import {getTileElevationFt,occupiedSquareKeys} from '../combat/gridGeometry';
 import {isRecord} from '../core/predicates';
@@ -76,7 +76,7 @@ export function gustingFlightChild(actor:Combatant,i:EffectInvocation):boolean{
 }
 type Saved={kind:'gusting-flight-v1';move:Move;inner:Json;parentId:string};
 export function createGustingFlightHandler(g:GroundGeometry,request:ActionRequest,point:GustingPoint):EffectHandler<Combatant[]>{
- const movement=createBoardMovementHandler(g),fly=registry.action(FLY)!;
+ const movement=createBoardMovementHandler(g),fly=getBasicCombatRegistry().action(FLY)!;
  const child=(i:EffectInvocation,move:Move)=>activityChildInvocation(i.action.context.instance!,i.occurrenceId+':fly',fly,{...movementChildFacts(move),'movement.gustingSpell':true});
  const canonical=(i:EffectInvocation)=>i.action.context.instance?.id===request.id&&i.action.context.instance.mode==='ordinary'&&
  i.action.context.actorId===request.actorId&&i.targetId===undefined&&json(i.effect)===json(gustingFlightEffect);
