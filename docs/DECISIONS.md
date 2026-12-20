@@ -1,0 +1,45 @@
+# PF2EDM Architecture & Policy Decision Log
+
+Historical rationale, dated directives, and baseline measurements extracted from `AGENTS.md` to keep session-start agent instructions compact. Read this file only when auditing *why* a rule exists.
+
+## Chronological user-directed policy changes
+
+- **2026-12-08 — Supported rules on by default; campaign-measured coverage; full automation end state:**
+  - Owned feats/features/items whose pinned Foundry rule elements all have production handlers on `RuleRegistry` run automatically by compendium ID without per-item allowlists.
+  - Campaign census (`bun run census`) became the primary metric over the catalog-wide `PLAYER_AUTOMATION_REPORT.md` (published to `automation-reports`).
+  - Enemy ammunition invariant established (refined 2026-12-09): enemy ranged attacks do not consume ammo unless finite quantity is stated in the stat block.
+  - Census baseline at `ab03be6`: 212 of 1,083 occurrences automated (see `docs/CAMPAIGN_CENSUS.md#reassessment-2026-12-09-main-ab03be6`).
+
+- **2026-12-09 — Stage 1 priority (basic content functionality first) & composition correction:**
+  - Breadth of working ordinary-play content supersedes exhaustive verification, rare interactions, and polish (deferred to Stage 2).
+  - Forbade spell-specific profile switches, family payload interpreters, and new per-content executors; mandated ordered declarative primitive programs on `PrimitiveNativeRegistry`, `EffectRegistry`, and `ActionResolver`.
+  - Retired historical one-time content-entry audits from automatic CI.
+
+- **2026-12-10 — Content suitability gate (DNI) & draft integration discipline:**
+  - DNI takes precedence over automatic activation and Stage 1 selection. Runtime pickers (`listCompendiumFeats`, `listCompendiumSpells`, `listFamiliarAbilities`) exclude DNI rows unless `includeDni` is passed.
+  - Draft discipline: finish open drafts in a workstream before opening overlapping PRs; integrate passing basic-functionality slices rather than holding them for edge cases.
+
+- **2026-12-11 — Campaign feat batches, Master Primitive Inventory, Regression budget:**
+  - Authorized large-batch campaign feat implementation with unambiguous normalized-name binding when exact ID is absent (partial clauses explicitly marked `partial`).
+  - Mandated `src/lib/rules/diagnostics/mechanicalConcepts.json` as the canonical primitive inventory and Stage 1 regression budget (`VERIFICATION.md`).
+  - 2026-12-11 census reassessment (`a2df7b0`): ranked gear status and source identity first (`docs/CAMPAIGN_CENSUS.md#reassessment-2026-12-11-main-a2df7b0`).
+
+- **2026-12-12 — Merging, CI, and non-committed generated reports:**
+  - `main` protected with `ci-passed` check and auto-merge.
+  - `docs/MASTER_PRIMITIVE_INVENTORY.md` became generated/gitignored (published to `automation-reports`) because committing it caused conflicts on nearly every parallel PR.
+
+- **2026-12-13 — CI anti-bloat policy & advisory source-size policy:**
+  - No new CI workflows or whole-archive sweeps merely for adding a content family.
+  - 24 KB source-size target is advisory, not a merge blocker; feature PRs must not churn unrelated code to satisfy size limits.
+
+- **2026-12-14 — Architecture correction (consolidate, do not extend transitional execution):**
+  - Precedence over incremental compatibility work: fix the common mechanical owner and migrate callers rather than extending player-/enemy-/hazard-specific legacy routes.
+  - Measurement note (2026-12-13/14): type errors in PRs' own files caused ~half of failed PR CI runs → motivated `.githooks` pre-push `bun run lint`.
+
+- **2026-12-15 — Merge conflict hotspot audit (280 conflicted merges, Dec 10–14):**
+  - ~1/3 of code conflicts were parallel PRs appending imports at the same spot → motivated `.gitattributes` + `scripts/merge-driver-imports.mjs`.
+  - ~1/4 were one-line shared lists → motivated one-entry-per-line formatting and deriving lists from registries (`registry.actionIds()`).
+
+- **2026-12-18 / 2026-12-19 — DNI omission without replacement & looser campaign-relevance threshold:**
+  - Existing DNI occurrences may be retained as inactive source records or omitted without substitution (never silently delete save data).
+  - Exclude abilities unlikely to have a meaningful trigger or consequence in the campaigns as built, even if technically modelable.
