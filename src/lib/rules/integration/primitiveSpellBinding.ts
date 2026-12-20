@@ -117,7 +117,7 @@ export function primitiveSpellIssue(state:readonly Combatant[],caster:Combatant,
  if(profile.linkedRecipient&&primitiveLinkedRecipient(state,caster.id,profile)?.id!==target.id)return 'Requires owned linked recipient';
  if(profile.row.target==='self'&&target.id!==caster.id)return 'Requires self recipient';
  if(spell.itemActivation?.recipient==='bearer'&&target.id!==caster.id)return 'The activated item affects only its bearer';
- if((caster.side!=='pc'&&!plan.publishedStatistic)||(profile.vitality?vitalityRecipientMode(profile.vitality.energy,target,target.side===caster.side,profile.emanation,profile.vitality.castigation)==='none':profile.area?false:profile.row.target==='enemy'?((target.side==='enemy')===(caster.side==='enemy'))||caster.id===target.id:target.side!==caster.side)||!profile.linkedRecipient&&!profile.emanation&&!profile.area&&caster.id!==target.id&&!deliveryId&&!validateSpellPoint(caster,target,profile.rangeFt,g.encounter,g.tileMap).ok)return 'Invalid primitive spell target';
+ if((caster.side!=='pc'&&!plan.publishedStatistic)||(profile.vitality?vitalityRecipientMode(profile.vitality.energy,target,target.side===caster.side,profile.emanation,profile.vitality.castigation)==='none':profile.area||profile.spellEffectCounteract?false:profile.row.target==='enemy'?((target.side==='enemy')===(caster.side==='enemy'))||caster.id===target.id:target.side!==caster.side)||!profile.linkedRecipient&&!profile.emanation&&!profile.area&&caster.id!==target.id&&!deliveryId&&!validateSpellPoint(caster,target,profile.rangeFt,g.encounter,g.tileMap).ok)return 'Invalid primitive spell target';
  if('livingRecipientOnly' in profile.row&&profile.row.livingRecipientOnly===true&&!isLiving(target))return 'Requires living recipient for the implemented spell profile';
  if(profile.row.targetText==='1 creature that is undead or otherwise has void healing'&&!(spell.damageType==='vitality'?canReceiveVitalDamage('vitality',target):receivesVoidHealing(target)))return 'Requires undead or void-healing recipient';
  if(profile.row.targetText==='1 living or undead creature'&&!isLiving(target)&&!target.traits?.some(t=>t.toLowerCase()==='undead'))return 'Requires living or undead recipient';
@@ -131,7 +131,7 @@ export function primitiveSpellIssue(state:readonly Combatant[],caster:Combatant,
  // Regeneration runs through the damage owner when the encounter supplies its grants.
  const regen=nativeRegenerationIssue(state,g.encounter?.id,g.regeneration);if(regen)return regen;
  if(hasLegacyDynamicEffects(state,false))return 'Dynamic encounter authority not migrated';
- const damaging=profile.vitality?vitalityRecipientMode(profile.vitality.energy,target,target.side===caster.side,profile.emanation,profile.vitality.castigation)==='damage':profile.row.target==='enemy'||!!profile.area;
+ const damaging=profile.vitality?vitalityRecipientMode(profile.vitality.energy,target,target.side===caster.side,profile.emanation,profile.vitality.castigation)==='damage':profile.row.target==='enemy'&&!profile.spellEffectCounteract||!!profile.area;
  if(profile.vitality&&!profile.vitality.touch&&damaging&&caster.feats?.some(f=>f.name.toLowerCase()==='panic the dead')&&profile.vitality.energy==='vitality')return 'Owned damage rider not migrated';
  // Before-damage reactions and Orc Ferocity open the ordinary damage windows when the board offers them.
  // Party spell attacks only target enemies, who are never offered Nimble Dodge.
@@ -210,7 +210,7 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
  const fortune=nativePrimitiveNextAttackFortune(lookup,eligible);
  const runes=nativePrimitiveWeaponRuneUpgrade(lookup,eligible);
  const terrain=nativePrimitiveTerrain(lookup,eligible,g,areaCells,castDC);
- const conditionCounteract=nativePrimitiveConditionCounteract(lookup,eligible,rank,origin=>ownedSpellStatistic(origin,plan)?.attackBonus);
+ const conditionCounteract=nativePrimitiveConditionCounteract(lookup,eligible,rank,origin=>ownedSpellStatistic(origin,plan)?.attackBonus,profile.counteractEffectId);
  const lightCounteract=nativePrimitiveLightCounteract(lookup,g,rank,origin=>{const sc=ownedSpellStatistic(origin,plan);return sc?sc.attackBonus+stackModifiers(combatConditionCandidates(origin,'attack-spell',sc.ability).filter(m=>m.source!=='baned')).total:undefined;});
  const immunity=nativePrimitiveSpellImmunity(lookup,eligible,{encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId});
  const modifier=nativePrimitiveTimedModifier(lookup,eligible,{encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId,nowSeconds:g.nowSeconds},!!profile.area||row.groupedTimedModifiers===true);

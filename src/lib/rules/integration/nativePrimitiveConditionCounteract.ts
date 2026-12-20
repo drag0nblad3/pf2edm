@@ -17,7 +17,7 @@ const valid=(x:unknown):x is {recipient:'recipient';condition:string}=>exact(x,[
  * condition counteract plan (same as counteracting elixirs). The caster's
  * statistic and the spell rank come from the binding; no condition with
  * unknown effect rank/DC is ever removed. Nothing to counteract is a no-op. */
-export function nativePrimitiveConditionCounteract(lookup:(id:string)=>ActionDefinition|undefined,eligible:(state:readonly Combatant[],originId:string,recipientId:string)=>boolean,rank:number,modifier:(origin:Combatant)=>number|undefined):{contract:PrimitiveNativeContract<Combatant[],NativeConditionCounteractReview>;mutate:MutationPort<Combatant[]>}{
+export function nativePrimitiveConditionCounteract(lookup:(id:string)=>ActionDefinition|undefined,eligible:(state:readonly Combatant[],originId:string,recipientId:string)=>boolean,rank:number,modifier:(origin:Combatant)=>number|undefined,selectedEffectId?:string):{contract:PrimitiveNativeContract<Combatant[],NativeConditionCounteractReview>;mutate:MutationPort<Combatant[]>}{
  function row(state:readonly Combatant[],originId:string,condition:string):DoseRow{
   const origin=state.find(a=>a.id===originId&&!a.defeated),bonus=origin&&modifier(origin);
   if(typeof bonus!=='number'||!Number.isSafeInteger(bonus)||!Number.isSafeInteger(rank)||rank<1)throw Error('Unbound counteract statistic');
@@ -27,7 +27,7 @@ export function nativePrimitiveConditionCounteract(lookup:(id:string)=>ActionDef
   const target=state.find(a=>a.id===targetId);
   if(!target||!eligible(state,originId,targetId))throw Error('Invalid condition counteract scope');
   const r=row(state,originId,condition);
-  if(condition==='spell-effect'){const selected=selectSpellCounteract(target);if(!selected)throw Error('No eligible spell effect to counteract');return {row:r,target,groups:1,selected};}
+  if(condition==='spell-effect'){const selected=selectSpellCounteract(target,selectedEffectId);if(!selected)throw Error('No eligible spell effect to counteract');return {row:r,target,groups:1,selected};}
   const p=planConditionCounteract(r,target,condition);
   if(!p.groups)throw Error(p.issue);
   return {row:r,target,groups:p.groups.length};

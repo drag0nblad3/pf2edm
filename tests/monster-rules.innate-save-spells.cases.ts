@@ -953,7 +953,28 @@ import {escapeChoices,settleEscapeConditions} from '../src/lib/rules/integration
  const resisted=routeNativeDamageRequest(dispelSnap,req,geo,{next:()=>.01})?.route;
  assert.ok(resisted?.kind==='native'&&resisted.result.status==='completed');
  assert.ok(resisted.result.snapshot.state[1].conditions.some(c=>c.name==='Quickened'));
- console.log('Placed Watchmage Dispel Magic: original Haste application counteract, critical failure preserves effect, prepared stock shared.');
+ // Add a real independently cast Slow to the same creature and verify the
+ // AI selects the right effect, not the higher-rank or first-listed effect.
+ const slow=watch.abilities!.find(a=>a.name==='Slow')!;
+ const slowReq=reviewedSaveAbilityRequest('watch-slow-for-dispel',watch.id,enemySaveSpellId(watch.sourceEnemyId!,slow),{kind:'direct',targetId:hero.id});
+ const slowed=routePublishedMonsterSave(initialCombatantSnapshot([watch,{...buffed,saves:{fortitude:0,reflex:0,will:0}}]),slowReq,geo,{next:()=>.5});
+ assert.ok(slowed.kind==='native'&&slowed.result.status==='completed');
+ const both=slowed.result.snapshot.state[1];
+ const slowId=both.conditions.find(c=>c.name==='Slowed')?.applicationId;
+ const hasteId=both.conditions.find(c=>c.name==='Quickened')?.applicationId;
+ assert.ok(slowId&&hasteId);
+ const allied=initialCombatantSnapshot([watch,{...both,side:'enemy' as const}]);
+ const aid=[...publishedPreparedCandidates(allied,watch.id,'watch-dispel-ally',geo,'Dispel Magic')].find(r=>r.targetIds[0]===hero.id);
+ assert.ok(aid);assert.equal(aid.choices?.programChoice,slowId);
+ const cured=routeNativeDamageRequest(allied,aid,geo,{next:()=>.99})?.route;
+ assert.ok(cured?.kind==='native'&&cured.result.status==='completed',JSON.stringify(cured));
+ assert.ok(!cured.result.snapshot.state[1].conditions.some(c=>c.name==='Slowed'));
+ assert.ok(cured.result.snapshot.state[1].conditions.some(c=>c.name==='Quickened'));
+ const chosen=[...publishedPreparedCandidates(initialCombatantSnapshot([watch,both]),watch.id,'watch-dispel-foe',geo,'Dispel Magic')].find(r=>r.targetIds[0]===hero.id);
+ assert.ok(chosen);assert.equal(chosen.choices?.programChoice,hasteId);
+ const unbound={...aid,choices:{...aid.choices,programChoice:'not-owned'}};
+ assert.equal(previewCompiledEffectSpell(allied,unbound,geo).allowed,false);
+ console.log('Placed Watchmage Dispel Magic: original Haste application, ally Slow removal, selected opponent buff, rejection and prepared stock verified.');
 }
 
 import {RAW_CUSTOMS_LOCKUP_ENCOUNTER} from '../src/data/campaigns/starstone/sessionFiveEncounterPart01';
