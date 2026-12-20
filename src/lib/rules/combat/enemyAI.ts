@@ -69,7 +69,7 @@ import {
   WeaponAttack,
 } from '../../../types/pf2e';
 import { tileKey, getTileElevationFt, getPf2eDistanceFt3D } from './gridGeometry';
-import { hasCondition, getConditionValue, cannotAct } from './conditionState';
+import { hasCondition, getConditionValue, cannotAct,liveQuickenedActions } from './conditionState';
 import { checkLineAndCover, getTargetVisibilityState } from './visibility';
 import {cavalryMount} from './enemyCavalry';
 import { computeReachableCells,enemyMovementCells,usesFlightForSneak } from './reachability';
@@ -136,8 +136,26 @@ export function decideEnemyAction(
 ): EnemyDecision {
   const freeGrab=nativeGeometry?.strike&&chooseImprovedGrab(enemy,allCombatants,nativeGeometry.strike);
   if(freeGrab)return {type:'improved-grab',targetId:freeGrab};
-  if (enemy.actionsRemaining <= 0 || cannotAct(enemy) ||
-      combatActionRestrictions(enemy,{id:'enemy-turn',traits:[]}).length) return { type: 'end' };
+  if (cannotAct(enemy) || combatActionRestrictions(enemy,{id:'enemy-turn',traits:[]}).length) return {type:'end'};
+  if(enemy.actionsRemaining<=0){
+    // The bonus pool is restricted, not a fourth unrestricted action. Use
+    // the same native Strike and movement admission for the legal choices.
+    if(!enemy.quickenedAction||!nativeGeometry?.strike||hasCondition(enemy,'Confused')||hasCondition(enemy,'Fleeing'))return {type:'end'};
+    const allowed=liveQuickenedActions(enemy.conditions);
+    const foes=allCombatants.filter(t=>ordinaryEnemyHostileTarget(t)&&packTargetKnown(enemy,t)).sort((a,b)=>creatureDistanceFt(enemy,a)-creatureDistanceFt(enemy,b));
+    if(allowed===null||allowed.includes('strike')){
+      for(const target of foes)for(const weapon of enemy.weapons){
+        if(!strikePilotIssues(allCombatants,enemy.id,target.id,weapon.id,nativeGeometry.strike,'ordinary',1,false,undefined,true).length)return {type:'strike',targetId:target.id,weapon};
+      }
+    }
+    if((allowed===null||allowed.includes('stride'))&&foes.length){
+      const target=foes[0],distance=creatureDistanceFt(enemy,target);
+      const cells=[...computeReachableCells(enemy,encounter,tileMap,allCombatants,'stride').keys()].map(key=>{const [x,y]=key.split(',').map(Number);return {x,y,d:creatureDistanceFt({...enemy,x,y},target)};}).filter(p=>p.d<distance).sort((a,b)=>a.d-b.d);
+      const dest=cells.find(p=>planGroundMovement(allCombatants,enemy.id,'stride',p.x,p.y,nativeGeometry).route==='resolver');
+      if(dest)return {type:'move',moveMode:'stride',destX:dest.x,destY:dest.y};
+    }
+    return {type:'end'};
+  }
 
   const burrow=chooseBurrow(enemy,allCombatants,nativeGeometry);
   if(burrow&&!burrowDepartureIssue(allCombatants,enemy.id,nativeGeometry))return {type:'burrow',destX:burrow.x,destY:burrow.y,burrowSurface:burrow.surface};

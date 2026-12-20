@@ -790,3 +790,51 @@ import {ownedWeaponDelivery,weaponDeliveredSaveRequest} from '../src/lib/rules/i
  assert.match(abilityGreenlightIssues(watch,watch.abilities!.find(a=>a.name==='Spellbound Strike')!,captainEncounter)?.join(' ')??'',/Native single-target save spell delivery verified/);
  console.log('Actual Watchmage Spellbound Strike: native hit delivers Slow, miss still consumes stock, paid three actions and two MAP.');
 }
+
+import {recoverLiveActorTurn} from '../src/lib/rules/combat/conditionState';
+import {ownedPreparedCasts} from '../src/lib/rules/integration/publishedPreparedCast';
+import {publishedPreparedCandidates} from '../src/lib/rules/integration/publishedPreparedCandidates';
+import {compiledAllocatedSpellRequest,previewCompiledEffectSpell} from '../src/lib/rules/integration/atomicSpellEffect';
+import {routeNativeDamageRequest} from '../src/lib/rules/integration/nativeDamageRequest';
+{
+ const watch={...initializeCombatants([],captainEncounter,[]).find(c=>c.sourceEnemyId==='s5-boss-tide-arcanist')!,x:4,y:4,zFt:0,conditions:[],actionsRemaining:3,attacksThisTurn:0};
+ const hero={...target,id:'shared-cast-target',x:7,y:4,zFt:0,level:5,ac:20};
+ const geo={...g,encounter:{...captainEncounter,ambientLight:'bright' as const},tileMap:buildTileMap([]),turnOwnerId:watch.id,defensiveWindows:false,outcomeWindows:false};
+ const before=initialCombatantSnapshot([watch,hero]);
+ const spells=ownedPreparedCasts(watch,geo);
+ for(const [name,cost] of [['Force Barrage',3],['Sure Strike',1],['See the Unseen',2],['Haste',2]] as const){
+  const row=spells.find(r=>r.spell.name===name)!;assert.ok(row,name);
+  const selection={actorId:watch.id,optionKey:row.optionKey,rank:row.spell.rank,actionCost:cost};
+  const req=name==='Force Barrage'?compiledAllocatedSpellRequest('prepared-'+name,selection,[hero.id,hero.id,hero.id]):compiledEffectSpellRequest('prepared-'+name,selection,watch.id);
+  const preview=previewCompiledEffectSpell(before,req,geo);
+  assert.ok(preview.allowed,JSON.stringify({name,issues:preview.issues}));
+  const result=routeNativeDamageRequest(before,req,geo,{next:()=>.5})?.route;
+  assert.ok(result?.kind==='native'&&result.result.status==='completed',JSON.stringify({name,status:result?.kind==='native'?result.result.status:result}));
+  const after=result.result.snapshot.state;
+  assert.equal(after[0].actionsRemaining,3-cost);
+  if(name==='Force Barrage')assert.equal(after[1].currentHp,92);
+  else if(name==='Sure Strike')assert.ok(after[0].conditions.some(c=>c.name==='Sure Strike'));
+  else if(name==='Haste'){
+   assert.deepEqual(after[0].conditions.find(c=>c.name==='Quickened')?.extraActions,['stride','strike']);
+   const quick={...recoverLiveActorTurn(after[0]),actionsRemaining:0};
+   assert.equal(quick.quickenedAction,true);
+   const decision=decideEnemyAction(quick,[quick,hero],captainEncounter,geo.tileMap,1,[],[],{encounter:captainEncounter,tileMap:geo.tileMap,strike:geo});
+   assert.equal(decision.type,'strike');
+   const result=dispatchCombatAction(initialCombatantSnapshot([quick,hero]),{id:'quickened-strike',actorId:quick.id,actionId:'basic:strike',targetIds:[hero.id],choices:{weaponId:decision.weapon!.id}},0,{encounter:captainEncounter,tileMap:geo.tileMap,strike:geo},{next:()=>.5});
+   assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed');
+   assert.equal(result.snapshot.state[0].quickenedAction,false);
+  }
+  else assert.ok(after[0].compiledEffects?.groups.some(v=>v.sourceId===row.spell.publishedSpellSourceId));
+  assert.equal(previewCompiledEffectSpell(initialCombatantSnapshot([{...after[0],actionsRemaining:3},after[1]]),req,geo).allowed,false);
+ }
+ const ignition=spells.find(r=>r.spell.name==='Ignition')!;assert.ok(ignition);
+ const fire=compiledEffectSpellRequest('watch-ignition',{actorId:watch.id,optionKey:ignition.optionKey,rank:ignition.spell.rank,actionCost:2,programChoice:'ranged'},hero.id);
+ const castFire=routeNativeDamageRequest(before,fire,geo,{next:()=>.5})?.route;
+ assert.ok(castFire?.kind==='native'&&castFire.result.status==='completed',JSON.stringify(castFire?.kind==='native'?{status:castFire.result.status,issues:'issues' in castFire.result?castFire.result.issues:undefined}:castFire));
+ const fired=castFire.result.snapshot.state;
+ assert.equal(fired[0].attacksThisTurn,1);assert.ok(fired[1].currentHp<hero.currentHp);
+ assert.ok(previewCompiledEffectSpell(initialCombatantSnapshot([{...fired[0],actionsRemaining:3,attacksThisTurn:0},hero]),fire,geo).allowed);
+ assert.ok([...publishedPreparedCandidates(before,watch.id,'shared-cast-ai',geo)].length);
+ for(const name of ['Haste','Sure Strike','Force Barrage','See the Unseen','Ignition'])assert.match(abilityGreenlightIssues(watch,watch.abilities!.find(a=>a.name===name)!,captainEncounter)?.join(' ')??'',/Native ordinary compiled cast verified/);
+ console.log('Placed Watchmage: existing compiled Force Barrage, Sure Strike, See the Unseen, and Haste with shared preparation stock, plus at-will Ignition.');
+}

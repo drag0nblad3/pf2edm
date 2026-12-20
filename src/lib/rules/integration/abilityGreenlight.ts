@@ -1,3 +1,5 @@
+import {publishedPreparedCandidates} from './publishedPreparedCandidates';
+import {ownedPreparedCasts} from './publishedPreparedCast';
 import {ownedWeaponDelivery} from './weaponDeliveredSave';
 import {ownedApproachStrikeReaction} from './movementApproachStrikeReaction';
 import {bindPublishedStrikeSeries,choosePublishedStrikeSeries,publishedStrikeSeriesRequest} from './publishedStrikeSeries';
@@ -522,6 +524,22 @@ export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,enc
     if(result.kind!=='native'||result.result.status!=='completed'||result.result.snapshot.state[0].actionsRemaining!==0||result.result.snapshot.state[0].attacksThisTurn!==2||result.result.snapshot.state[1].currentHp>=t.currentHp||!result.result.snapshot.receipts.at(-1)?.changes.some(c=>c.type==='ability.save-outcome'))return ['Native weapon delivery probe failed'];
     return ['Native single-target save spell delivery verified; area, spell-attack and pre-Strike Counterspell remain partial'];
    }catch(e){return ['Weapon delivery probe failed: '+String(e).slice(0,120)];}
+  }
+ }
+ if(ability.type==='manual'){
+  const geo=arena(encounter).strike;geo.turnOwnerId=actor.id;geo.defensiveWindows=false;geo.outcomeWindows=false;
+  if(ownedPreparedCasts(actor,geo).some(row=>row.spell.name===ability.name)){
+   const a={...actor,x:4,y:4,zFt:0,actionsRemaining:3,attacksThisTurn:0,conditions:[]};
+   const target={...probeTarget(a,7,false),saves:{fortitude:0,reflex:0,will:0}};
+   const initial=initialCombatantSnapshot([a,target]);
+   try{
+    const request=publishedPreparedCandidates(initial,a.id,'prepared-cast-probe',geo,ability.name).next().value;
+    if(request){
+     const routed=routeNativeDamageRequest(initial,request,geo,midRandom)?.route;
+     if(routed?.kind==='native'&&routed.result.status==='completed')return ['Native ordinary compiled cast verified; matching prepared Counterspell window remains partial'];
+     return ['Native compiled cast did not complete'];
+    }
+   }catch(e){return ['Compiled cast probe failed: '+String(e).slice(0,120)];}
   }
  }
  if(ownedApproachStrikeReaction(actor)?.name===ability.name)return ['Native detection-gated passing reaction and paid Swim/Strike bound; nested movement reactions remain partial'];
