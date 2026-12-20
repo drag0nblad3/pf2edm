@@ -27,6 +27,24 @@ assert.equal(JSON.stringify(groupActors),groupBefore);
 assert.ok(group.get(reinforcement.id));
 assert.deepEqual(enemyEncounterTurnIssues([reinforcement,reinforcement],vault).get(reinforcement.id)?.ai,['Group spawn contains duplicate placement IDs']);
 
+
+// Ordinary Session 5 movement: the placed Large watch-hound must choose a
+// native-admitted route around the gantry, not stall on a mixed-height drop.
+// The wharf group must settle pending compulsory movement before End Turn.
+import {S5_CUSTOMS_LOCKUP_ENCOUNTER,S5_WHARF_SHAKEDOWN_ENCOUNTER} from '../src/data/campaigns/starstone/sessionFiveEncounters';
+import {buildTileMap as sessionFiveTiles} from '../src/lib/rules/combat/gridGeometry';
+{
+ const hound=spawn(S5_CUSTOMS_LOCKUP_ENCOUNTER).find(c=>c.sourceEnemyId==='s5-customs-hound-1')!;
+ assert.ok(hound);
+ assert.deepEqual(enemyTurnIssues(hound,S5_CUSTOMS_LOCKUP_ENCOUNTER),{ai:[],persistence:[]});
+ const wharf=S5_WHARF_SHAKEDOWN_ENCOUNTER,tiles=sessionFiveTiles(wharf.terrainTiles??[]),placed:Combatant[]=[];
+ spawnEncounterEnemies(placed,wharf,[],new Set(),tiles,'none',undefined,undefined,()=>10);
+ assert.ok(placed.some(c=>c.sourceEnemyId==='s5-wharf-kelpie-1'));
+ const settled=enemyEncounterTurnIssues(placed,wharf,tiles,[1]);
+ for(const actor of placed)assert.deepEqual(settled.get(actor.id),{ai:[],persistence:[]},actor.name);
+}
+console.log('Session 5 mixed-height movement selection and pending compulsory approach passed.');
+
 // Statblock: spawned numbers must equal the authored ones, which must equal
 // the pinned archive after any baked template.
 const authored=vault.enemies.find(e=>e.id==='aspis-reinforcement')! as EnemyStatblock;

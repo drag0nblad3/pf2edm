@@ -394,7 +394,8 @@ export function decideEnemyAction(
             (nativeGeometry?.strike && chooseJet(enemy, allCombatants, nativeGeometry.strike, nearestPc, bespokeReachable)) ||
             (round !== undefined && chooseAstralBlink(enemy, allCombatants, { encounter, tileMap, lightSources, darknessZones, round }, nearestPc, bespokeReachable)),
           );
-          if (!hasBespokeMove) return planned;
+          const mover=cavalryMount(enemy,allCombatants)??enemy;
+          if (!hasBespokeMove&&(!nativeGeometry||(planned.destX!==undefined&&planned.destY!==undefined&&planGroundMovement(allCombatants,mover.id,planned.type==='fly'?'fly':planned.moveMode??'stride',planned.destX,planned.destY,nativeGeometry).route==='resolver'))) return planned;
         } else {
           return planned;
         }
@@ -633,7 +634,8 @@ export function decideEnemyAction(
     if(destination&&planGroundMovement(allCombatants,enemy.id,'sneak',destination.x,destination.y,nativeGeometry).route==='resolver')
       return {type:'move',moveMode:'sneak',destX:destination.x,destY:destination.y};
   }
-  const {flight,reachable,swimDestinations}=enemyMovementCells(cavalryMount(enemy,allCombatants)??enemy,encounter,tileMap,allCombatants);
+  const mover=cavalryMount(enemy,allCombatants)??enemy;
+  const {flight,reachable,swimDestinations}=enemyMovementCells(mover,encounter,tileMap,allCombatants);
   const rush=nativeGeometry?.strike&&chooseWrigglingRush(enemy,allCombatants,nearestPc,nativeGeometry);
   if(rush)return {type:'wriggling-rush',rush};
   const together=nativeGeometry&&chooseSwimTogether(enemy,allCombatants,nearestPc,nativeGeometry);
@@ -650,7 +652,7 @@ export function decideEnemyAction(
     const evalResult=evaluateDestinationTacticalDelta({enemy,cx,cy,cz,nearestPc,hostiles:livePcs,allies,allCombatants,tileMap,profile,memory:battleMemory,meleeWeapon,rangedWeapon,round,pathKeys:routePath,hazardsDisabled});
     destInsights.set(tileKey(cx,cy),evalResult.insight);
     return evalResult.scoreDelta;
-  });
+  },nativeGeometry?(x,y)=>planGroundMovement(allCombatants,mover.id,flight?'fly':swimDestinations.has(tileKey(x,y))?'swim':'stride',x,y,nativeGeometry).route==='resolver':undefined);
   if(destination){
     const tacticalInsight=destInsights.get(tileKey(destination.x,destination.y));
     return {type:flight?'fly':'move',...(swimDestinations.has(tileKey(destination.x,destination.y))?{moveMode:'swim' as const}:{}),destX:destination.x,destY:destination.y,...(tacticalInsight?{tacticalInsight}:{})};
