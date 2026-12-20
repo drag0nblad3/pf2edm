@@ -84,6 +84,7 @@ export function ownsCoreRestFeat(actor: Partial<Combatant>, key: CoreRestFeatKey
 }
 
 // --- Alchemist ---
+/** @deprecated Tenacious Toxins extends poison maximum duration, not DC; use extendPoisonMaxDurationForTenaciousToxins in afflictions.ts. */
 export function tenaciousToxinsDcBonus(actor: Combatant): number {
   return ownsCoreRestFeat(actor, 'tenaciousToxins') ? 2 : 0;
 }

@@ -2,7 +2,7 @@ import type {Combatant} from '../../../types/pf2e';
 import type {Json,RuleEvent,ReactionChoice} from '../core/contracts';
 import type {MovementWindowPorts} from './movementWindows';
 import type {EffectHandler} from '../core/effectRegistry';
-import {registry,SWIM} from './basicCombatRegistry';
+import {getBasicCombatRegistry,SWIM} from './basicCombatRegistry';
 import {approachStrikeReactionCandidates,beginApproachStrikeReaction,isApproachStrikeReaction} from './movementApproachStrikeReaction';
 import type {GroundGeometry} from './groundMovement';
 import {cannotAct} from '../combat/conditionState';
@@ -41,7 +41,7 @@ return {
     geometry?.strike?defensiveCandidates(state,event,geometry.strike):[],
   beginReaction:(state,action,choice,event,random)=>{
     if(isApproachStrikeReaction(choice.actionId)){
-      const swim=registry.action(SWIM),parent=action.context.instance;
+      const swim=getBasicCombatRegistry().action(SWIM),parent=action.context.instance;
       if(!geometry||!parent||!swim||!createMovement)throw Error('Approach movement authority unavailable');
       return beginApproachStrikeReaction(state,choice,event,parent,geometry,random,swim,createMovement);
     }
