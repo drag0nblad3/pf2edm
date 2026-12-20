@@ -115,8 +115,10 @@ export interface InventoryItemEntry {
   bulkVerified?:boolean;
   /** True when this entry represents CharacterSheet.shield. */
   linkedShield?: boolean;
-  /** Fundamental runes etched on this specific armor instance; missing means unknown. */
-  armorRunes?: {potency:0|1|2|3;resilient:0|1|2|3};
+  /** Fundamental and property runes etched on this specific armor instance; missing means unknown. */
+  armorRunes?: {potency:0|1|2|3;resilient:0|1|2|3;property?:string[]};
+  /** Weapon runes etched on a worn rune carrier such as Handwraps of Mighty Blows. */
+  weaponRunes?: {potency:0|1|2|3;striking:0|1|2|3;property?:string[]};
   /** Linked ConsumableItem ID on CharacterSheet.consumables, when this entry represents a consumable. */
   linkedConsumableId?: string;
   notes?: string;

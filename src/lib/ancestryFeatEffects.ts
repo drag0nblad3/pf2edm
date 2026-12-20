@@ -12,6 +12,7 @@ import {ownedArchetypeGrant} from './rules/imports/archetypeGrants';
 import {hasNativeAncestryFeat,ancestryLoreGrants,ownedFixedAncestrySource,ownedFixedAncestrySkillGrants,ownedFixedAncestryBonusGrants} from './ancestryAcquisition';
 import {ancestryTrainingRows,chosenAncestrySkillGrants,ancestrySkillGrantOptions} from './ancestryAcquisition';
 import {fixedAncestryWeaponTraining} from './ancestryWeaponFamiliarity';
+import type {VersatileChoices} from './versatileHeritageChoices';
 import {shinyButtonEyes} from './ancestryCombatPassives';
 export {hasNativeAncestryFeat,normalizeObsessionLore,resolveGnomeObsession,gnomeObsessionAssurance,ancestryLoreGrants,mergeAncestryLores,ownedFixedAncestryLore} from './ancestryAcquisition';
 export function ancestryTrainingPlan(base:Iterable<SkillKey>,heritage:readonly SkillKey[],feats:readonly ImportedFeat[],replaceableHeritage:readonly SkillKey[]=[]){
@@ -47,7 +48,7 @@ export function resolveGeneralTraining(feats:readonly ImportedFeat[],choice?:str
  const hit=lookupCompendiumFeat(choice);
  return hit&&generalTrainingOptions(feats.map(f=>f.name)).some(f=>f.n===hit.n)?hit:undefined;
 }
-export {ancestryMagicFeats,ancestryFeatMagicTradition,ancestryFeatCantripOptions,ancestryFeatInnateCasters,type AncestryMagicFeat,type AncestryMagicChoices} from './ancestryFeatMagic';
+export {ancestryMagicFeats,ancestryFeatMagicTradition,ancestryFeatCantripOptions,ancestryFeatInnateCasters,adaptedCantripSpell,tupilaqCarverSpellGrant,type AncestryMagicFeat,type AncestryMagicChoices} from './ancestryFeatMagic';
 
 /** Reviewed native weapon familiarity, limited to actual granted feats.
  * The listed familiar weapons are the named exceptions to the ancestry-trait
@@ -64,17 +65,18 @@ const familiarityRows:readonly {feat:string;trait:string;names:readonly string[]
  {feat:'Duskwalker Weapon Familiarity',trait:'duskwalker',names:['bo staff','longbow','composite longbow','scythe','staff']},
 ];
 type FamiliarWeapon={name:string;category:WeaponProficiencyCategory;group:WeaponGroup;traits:readonly string[];equipmentSourceId?:string};
-export function nativeFamiliarCategory(weapon:FamiliarWeapon,feats:readonly ImportedFeat[],level=20):WeaponProficiencyCategory{
+export function nativeFamiliarCategory(weapon:FamiliarWeapon,feats:readonly ImportedFeat[],level=20,versatileChoices?:VersatileChoices,trainedAllMartial?:boolean):WeaponProficiencyCategory{
  const name=normalizeRulesName(weapon.name).replace(/^\+\d+\s+/,'').replace(/^(?:major |greater )?striking /,'');
  const traits=new Set(weapon.traits.map(normalizeRulesName));
  const match=familiarityRows.some(row=>hasNativeAncestryFeat(feats,row.feat)&&(row.names.includes(name)||traits.has(row.trait)));
- return match?(weapon.category==='advanced'?'martial':weapon.category==='martial'?'simple':weapon.category):fixedAncestryWeaponTraining({level,feats},weapon).category;
+ return match?(weapon.category==='advanced'?'martial':weapon.category==='martial'?'simple':weapon.category):fixedAncestryWeaponTraining({level,feats,versatileChoices,trainedAllMartial},weapon).category;
 }
-export function nativeAncestryWeaponRank(className:string,level:number,weapon:FamiliarWeapon,feats:readonly ImportedFeat[],selectedGroup?:WeaponGroup,subclass?:string):ProficiencyRank{
+export function nativeAncestryWeaponRank(className:string,level:number,weapon:FamiliarWeapon,feats:readonly ImportedFeat[],selectedGroup?:WeaponGroup,subclass?:string,versatileChoices?:VersatileChoices):ProficiencyRank{
  const base=getClassWeaponRank(className,level,weapon.category,weapon.group,selectedGroup,subclass);
- const category=nativeFamiliarCategory(weapon,feats,level);
+ const trainedAllMartial=getClassWeaponRank(className,level,'martial',weapon.group,selectedGroup,subclass)>=2;
+ const category=nativeFamiliarCategory(weapon,feats,level,versatileChoices,trainedAllMartial);
  const familiar=getClassWeaponRank(className,level,category,weapon.group,selectedGroup,subclass);
- const rankFloor=fixedAncestryWeaponTraining({level,feats},weapon).rankFloor;
+ const rankFloor=fixedAncestryWeaponTraining({level,feats,versatileChoices,trainedAllMartial},weapon).rankFloor;
  const archetype=archetypeWeaponCategory({level,feats},weapon);
  const archetypeRank=archetype?getClassWeaponRank(className,level,archetype,weapon.group,selectedGroup,subclass):0;
  const choice=acquiredClassChoiceRanks(className,level,feats);
@@ -85,6 +87,7 @@ export function nativeAncestryWeaponRank(className:string,level:number,weapon:Fa
 export interface AncestrySkillChoices {
  heritageSkillChoice?:SkillKey;
  naturalSkillChoices?:readonly SkillKey[];
+ oldSoulSkillChoices?:readonly SkillKey[];
  ancestrySkillChoices?:Readonly<Record<string,SkillKey>>;
 }
 /** Separate recorded choices from ordinary class/background/free training.
@@ -94,6 +97,7 @@ export function resolveAncestrySkillChoices(ancestry:string,heritage:string,base
  const legal=new Set(ALL_SKILLS.map(s=>s.key)),locked=new Set(base);
  const skilled=ancestryIdentity(ancestry)==='human'&&ancestryIdentity(heritage)==='skilled human';
  const natural=hasNativeAncestryFeat(feats,'Natural Skill');
+ const oldSoul=matchesAncestryFeat(['dhampir'],ancestry,heritage)&&!!ownedFixedAncestrySource(feats,20,{feat:'Old Soul',sourceId:'feats:XXAqMjml33jnQiDO'},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7');
  const available=(excluding:ReadonlySet<SkillKey>)=>ALL_SKILLS.filter(s=>!excluding.has(s.key));
  const heritageOptions=available(locked);
  const take=(s:SkillKey|undefined)=>{if(!s||!legal.has(s)||locked.has(s))return undefined;locked.add(s);return s;};
@@ -101,19 +105,28 @@ export function resolveAncestrySkillChoices(ancestry:string,heritage:string,base
  const naturalOptions=available(locked);
  const naturalChoices:SkillKey[]=[];
  if(natural)for(const key of choices.naturalSkillChoices??[]){if(naturalChoices.length>=2)break;const picked=take(key);if(picked)naturalChoices.push(picked);}
+ const oldSoulOptions=available(locked);
+ const oldSoulChoices:SkillKey[]=[];
+ if(oldSoul)for(const key of choices.oldSoulSkillChoices??[]){if(oldSoulChoices.length>=2)break;const picked=take(key);if(picked)oldSoulChoices.push(picked);}
+ const chosenBonusFeats:AncestryBonusGrant[]=[];
  const chosen=chosenAncestrySkillGrants.flatMap(row=>{
-  if(!matchesAncestryFeat([row.trait],ancestry,heritage))return [];
+  if(row.trait!=='reincarnated'&&!matchesAncestryFeat(row.traits??[row.trait],ancestry,heritage))return [];
   const root=ownedFixedAncestrySource(feats,20,row,'7d3884d3ef447afbb4434ec4d0802cceaa615ac7');
   if(!root||root.level<row.minimumLevel)return [];
+  const lockedBefore=new Set(locked);
   const legalOptions=ancestrySkillGrantOptions(row,key=>locked.has(key));
   const options=ALL_SKILLS.filter(s=>legalOptions.includes(s.key));
   const requested=choices.ancestrySkillChoices?.[row.sourceId];
   const choice=options.find(s=>s.key===requested)?.key;
-  if(choice)locked.add(choice);
+  if(choice){
+   locked.add(choice);
+   const bonus=row.bonusFeat?.(choice,lockedBefore);
+   if(bonus)chosenBonusFeats.push({...bonus,sourceFeat:row.feat});
+  }
   return [{sourceId:row.sourceId,feat:row.feat,options,choice}];
  });
- return {locked,skilled,natural,heritageOptions,naturalOptions,heritageChoice,naturalChoices,chosen,
-  complete:(!skilled||!!heritageChoice)&&(!natural||naturalChoices.length===2)&&chosen.every(c=>!!c.choice)};
+ return {locked,skilled,natural,oldSoul,heritageOptions,naturalOptions,oldSoulOptions,heritageChoice,naturalChoices,oldSoulChoices,chosen,chosenBonusFeats,
+  complete:(!skilled||!!heritageChoice)&&(!natural||naturalChoices.length===2)&&(!oldSoul||oldSoulChoices.length===2)&&chosen.every(c=>!!c.choice)};
 }
 
 /** Require the native ancestry acquisition and its legal ancestry identity. */
@@ -192,7 +205,7 @@ export function verySneakyMaxDistance(actor:AncestryActor,speed:number):number{
  * theme alone does not establish what made an individual square difficult.
  * Remaster Woodland Elf only changes Climb speed and Take Cover, so it does
  * not ignore difficult terrain. */
-export function ignoresAncestryTerrain(actor:AncestryActor,tile:GridTile|undefined):boolean{
+export function ignoresAncestryTerrain(actor:AncestryActor&Partial<Pick<Combatant,'swimSpeedFt'>>,tile:GridTile|undefined,mode?:string):boolean{
  if(tile?.terrain!=='difficult')return false;
  const cause=tile.ancestryTerrainCause;
  const wildwood=actor.side==='pc'&&!actor.masterCombatantId&&!!actor.sourceCharacterId&&
@@ -200,10 +213,14 @@ export function ignoresAncestryTerrain(actor:AncestryActor,tile:GridTile|undefin
  const owns=(trait:string,feat:string,sourceId:string,min=1)=>actor.side==='pc'&&!actor.masterCombatantId&&!!actor.sourceCharacterId&&!!actor.playerAncestry&&!!actor.playerHeritage&&
   matchesAncestryFeat([trait],actor.playerAncestry,actor.playerHeritage)&&(ownedFixedAncestrySource(actor.feats??[],actor.level??0,{feat,sourceId},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')?.level??0)>=min;
  const forest=tile.naturalTerrain==='forest';
+ const hasSwimSpeed=(actor.swimSpeedFt??0)>0||ancestryIdentity(actor.playerHeritage??'')==='wetlander lizardfolk';
  return (wildwood&&cause==='foliage')||(ownsAncestryFeat(actor,'dwarf','Rock Runner')&&cause==='stone')||
   (cause==='stone'&&(owns('oread','Steady on Stone','feats:FZuQPFnQ5UkBWLU9')||owns('dragonblood','Earthbond','feats:ED4CiawXGklyubnk',5)))||
   (forest&&owns('tripkee','Jungle Strider','feats:M41PGiFlLE2tByUL'))||
-  (forest&&cause==='foliage'&&owns('vanara','Jungle Runner','feats:NHlCta7B1Lmt3S7w',5));
+  (forest&&cause==='foliage'&&owns('vanara','Jungle Runner','feats:NHlCta7B1Lmt3S7w',5))||
+  ((cause==='foliage'||cause==='bog')&&owns('yaksha','Bamboo and Silt Repose','feats:6Qd7AA3Hp0KlALnF'))||
+  (cause==='snow'&&owns('changeling','Snow May','feats:pP4pbFBg5GAgcOE9'))||
+  (mode==='step'&&cause==='bog'&&hasSwimSpeed&&owns('lizardfolk','Marsh Runner','feats:itjTPh76mZfJCBxQ'));
 }
 export function burnItAlchemicalFireBonus(actor:AncestryActor,weapon:Pick<WeaponAttack,'damageType'|'traits'>,itemLevel?:number):number{
  if(!ownsAncestryFeat(actor,'goblin','Burn It!')||weapon.damageType.toLowerCase()!=='fire'||!weapon.traits.some(t=>normalizeRulesName(t)==='alchemical'))return 0;

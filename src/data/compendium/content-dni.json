@@ -144,6 +144,111 @@
       "note": "Requires travel beyond the encounter or an unmodeled personal plane."
     },
     {
+      "id": "equipment:0KXqdhz2MYV0LBm2",
+      "name": "Elixir of Gender Transformation (Moderate)",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Purely physical/narrative transition with no modeled combat, exploration or downtime state."
+    },
+    {
+      "id": "equipment:3Klm2gPmzOw6ntVb",
+      "name": "Comprehension Elixir (Lesser)",
+      "status": "DNI",
+      "reason": "narrative-communication",
+      "note": "Free-form reading of arbitrary written common languages with no modeled text-language state."
+    },
+    {
+      "id": "equipment:3Wb0N7iqmTn6e2Xc",
+      "name": "Ration Tonic",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Narrative daily sustenance substitute with no modeled hunger or ration-vial mechanics."
+    },
+    {
+      "id": "equipment:8eTGOQ9P69405jIO",
+      "name": "Forensic Dye",
+      "status": "DNI",
+      "reason": "open-ended-information",
+      "note": "Free-form chemical residue matching over arbitrary objects or surfaces with no modeled forensic state."
+    },
+    {
+      "id": "equipment:CVTbxCY85nLoHYuw",
+      "name": "Aeon Stone (Consumed)",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Spent stone with no magical or resonant properties, used only for decorative or free-form object flavor."
+    },
+    {
+      "id": "equipment:GfegrEtbEs9L6NOg",
+      "name": "Elixir of Gender Transformation (Lesser)",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Purely physical/narrative transition over a year with no modeled combat, exploration or downtime state."
+    },
+    {
+      "id": "equipment:Ha6n30Tj3TNru9Dj",
+      "name": "Timeless Salts",
+      "status": "DNI",
+      "reason": "unbounded-world-change",
+      "note": "Prevents object or corpse decay for a week with no modeled spoilage or corpse-freshness state."
+    },
+    {
+      "id": "equipment:ZIQAzOavTXJCcCMD",
+      "name": "Predictable Silver Piece",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Rigs a physical coin toss with no modeled combat, skill or downtime mechanics."
+    },
+    {
+      "id": "equipment:Zmz2M2u7mGOCbUf4",
+      "name": "Walking Cauldron",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Explicitly cannot be directed in combat; off-map narrative follower carrying liquid crafting ingredients."
+    },
+    {
+      "id": "equipment:ba7Yba3Qexj4DpnD",
+      "name": "Magical Hearing Aid",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Assistive accessibility gear with no modeled combat, check or exploration modifier."
+    },
+    {
+      "id": "equipment:jlFx4JIBKJuaINpv",
+      "name": "Potion of Shared Memories",
+      "status": "DNI",
+      "reason": "narrative-communication",
+      "note": "Transfers arbitrary free-form personal memories with no modeled memory or dialogue state."
+    },
+    {
+      "id": "equipment:qnvq3PSTiejQTSi9",
+      "name": "Ghost Ink",
+      "status": "DNI",
+      "reason": "narrative-communication",
+      "note": "Invisible written messages revealed by heat or light with no modeled written-message investigation state."
+    },
+    {
+      "id": "equipment:ukTlC4G83aVQEg7u",
+      "name": "Nectar of Purification",
+      "status": "DNI",
+      "reason": "unbounded-world-change",
+      "note": "Purifies spoiled or poisoned food and drink with no modeled meal or spoilage state."
+    },
+    {
+      "id": "equipment:xBZCVHAa1SnR8Xul",
+      "name": "Snake Oil",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Cosmetically hides visible symptoms of wounds or afflictions while leaving all mechanical effects unchanged."
+    },
+    {
+      "id": "equipment:yzc8Sll1YMWq8PpR",
+      "name": "Ring of Sigils",
+      "status": "DNI",
+      "reason": "off-map-sensing",
+      "note": "Marks objects with a personal sigil and tracks their general direction up to 5 miles off-map."
+    },
+    {
       "id": "familiar-abilities:qTxH8mSOvc4PMzrP",
       "name": "Kinspeech",
       "status": "DNI",
@@ -2652,6 +2757,131 @@
   ],
   "rareAllowed": [
     {
+      "id": "equipment:02tDGgtZMH2zmmJ0",
+      "name": "Monolith Mantle (Greater)",
+      "note": "Authored Starstone Session 25 encounter reward; retain pending explicit user decision."
+    },
+    {
+      "id": "equipment:0mCj6HZcwFzVxVyM",
+      "name": "Staff of Arcane Might",
+      "note": "Authored Starstone Session 15 and World Beneath reward; retain pending explicit user decision."
+    },
+    {
+      "id": "equipment:25Otz4JdRm7Dus6N",
+      "name": "One-Hour Flower",
+      "note": "Already implemented in src/lib/rules/integration/consumableLightDefinitions.ts; retain pending explicit user decision."
+    },
+    {
+      "id": "equipment:4cOXKB8NcL6JzGeI",
+      "name": "Howler Pistol",
+      "note": "Authored Starstone Session 11 encounter reward; retain pending explicit user decision."
+    },
+    {
+      "id": "equipment:7TnsMvO8tbvKjzzg",
+      "name": "Cloak of Social Graces (Greater)",
+      "note": "Authored Starstone Session 16 encounter reward; retain pending explicit user decision."
+    },
+    {
+      "id": "equipment:8MD6Fwjjgb9cMXQb",
+      "name": "Timeflaying Blade",
+      "note": "Authored Starstone Session 25 encounter reward; retain pending explicit user decision."
+    },
+    {
+      "id": "equipment:ANvbi1zKF1So8bON",
+      "name": "Sky Hammer",
+      "note": "Authored Starstone Session 25 encounter reward; retain pending explicit user decision."
+    },
+    {
+      "id": "equipment:AVBhZdhq6qCp96Se",
+      "name": "Codex of Destruction and Renewal",
+      "note": "Authored Starstone Session 25 node reward; retain pending explicit user decision."
+    },
+    {
+      "id": "equipment:E5EtHYETRbRXg4uE",
+      "name": "Draconal Mask",
+      "note": "Authored Starstone Session 24 encounter reward; retain pending explicit user decision."
+    },
+    {
+      "id": "equipment:L7FuscHIuzQ7FjnB",
+      "name": "Staff of Arcane Might (Greater)",
+      "note": "Authored World Beneath reward plan item; retain pending explicit user decision."
+    },
+    {
+      "id": "equipment:MoL5LLA4Cuxz27h7",
+      "name": "Chromatic Robe (Greater)",
+      "note": "Authored Starstone Session 26 encounter reward; retain pending explicit user decision."
+    },
+    {
+      "id": "equipment:QZaOQ8luuxWXpFqJ",
+      "name": "Genius Diadem",
+      "note": "Authored Starstone Session 22 node reward; retain pending explicit user decision."
+    },
+    {
+      "id": "equipment:SNF8g7u8JYzqvsU1",
+      "name": "Spirit Fan",
+      "note": "Already implemented in src/lib/rules/integration/fanDancerEquipment.ts; retain pending explicit user decision."
+    },
+    {
+      "id": "equipment:SUbYk6B1iPoGyyjh",
+      "name": "Indestructible Shield",
+      "note": "Authored Starstone Session 23 encounter reward; retain pending explicit user decision."
+    },
+    {
+      "id": "equipment:V5kv7e1r2qV2k3lf",
+      "name": "Aeon Stone (Western Star)",
+      "note": "Authored Starstone Session 2 node reward and implemented in wornItemModifiers.ts; retain pending explicit user decision."
+    },
+    {
+      "id": "equipment:VGOSmuflyPupOZas",
+      "name": "Sacred Valkyrie Helm",
+      "note": "Authored Starstone Session 24 encounter reward; retain pending explicit user decision."
+    },
+    {
+      "id": "equipment:WvZkoHotuLzcoxrL",
+      "name": "Aeon Stone (Eastern Star)",
+      "note": "Already implemented in src/lib/rules/imports/wornItemModifiers.ts; retain pending explicit user decision."
+    },
+    {
+      "id": "equipment:XBn3aapPC0x7X13W",
+      "name": "Chronomancer Staff",
+      "note": "Authored Starstone Session 21 node reward; retain pending explicit user decision."
+    },
+    {
+      "id": "equipment:azZNewz2sEWwZwtZ",
+      "name": "Resolute Mind Wrap",
+      "note": "Already implemented in src/lib/rules/integration/wornResistanceEquipment.ts; retain pending explicit user decision."
+    },
+    {
+      "id": "equipment:geSsIAYv85MZtppg",
+      "name": "Compass of Transpositional Awareness",
+      "note": "Authored Starstone Session 11 encounter reward; retain pending explicit user decision."
+    },
+    {
+      "id": "equipment:jYQy2jFxbQL5y36L",
+      "name": "Cloak of Devouring Thorns",
+      "note": "Authored Starstone Session 15 encounter reward; retain pending explicit user decision."
+    },
+    {
+      "id": "equipment:mVjHOSH8ydCmqRQ7",
+      "name": "Lance of Sun's Radiance",
+      "note": "Authored Starstone Session 13 encounter reward; retain pending explicit user decision."
+    },
+    {
+      "id": "equipment:w2AxS7q8bjh77pp2",
+      "name": "Staff of Arcane Might (Major)",
+      "note": "Authored Starstone Session 26 encounter reward; retain pending explicit user decision."
+    },
+    {
+      "id": "equipment:yN3gSN3kgdT5c5Wv",
+      "name": "Arclord's Codex",
+      "note": "Authored Starstone Session 23 node reward; retain pending explicit user decision."
+    },
+    {
+      "id": "equipment:ziESwPW9EostyeQn",
+      "name": "Hero's Plate (Greater)",
+      "note": "Authored Starstone Session 23 encounter reward; retain pending explicit user decision."
+    },
+    {
       "id": "feats:3omfgwa6waDNj0Eg",
       "name": "Animal Soul Siblings",
       "note": "Already implemented in src/lib/ancestrySocialPassives.ts; retain pending explicit user decision."
@@ -2712,6 +2942,16 @@
       "note": "Already implemented in src/lib/archetypeDomainInnateFollowups.ts and tested; retain pending explicit user decision."
     },
     {
+      "id": "feats:XKAPPvPpS4b8rSFp",
+      "name": "Let's Try That Again",
+      "note": "Already implemented in src/lib/ancestryReactions.ts and tested; retain pending explicit user decision."
+    },
+    {
+      "id": "feats:uUSCoVhn5pWbkLgm",
+      "name": "Like a Roach",
+      "note": "Already implemented in src/lib/ancestryCombatPassives.ts and tested; retain pending explicit user decision."
+    },
+    {
       "id": "feats:6GO3dtFJnsNnSwWz",
       "name": "Medical Researcher",
       "note": "Already implemented in src/lib/campaigns/crafting.ts and tested; retain pending explicit user decision."
@@ -2755,6 +2995,16 @@
       "id": "feats:I5hzE0XT2BsjatS3",
       "name": "Vampire Dedication",
       "note": "Already implemented in src/lib/rules/imports/archetypeGrants.ts and tested; retain pending explicit user decision."
+    },
+    {
+      "id": "feats:rGU4nKAPCkC0lK4Z",
+      "name": "Weight of Experience",
+      "note": "Already implemented in src/lib/ancestryAcquisition.ts and tested; retain pending explicit user decision."
+    },
+    {
+      "id": "feats:2HkagmqG9rsQfyfR",
+      "name": "Wisdom from Another Life",
+      "note": "Already implemented in src/lib/ancestryAcquisition.ts and tested; retain pending explicit user decision."
     },
     {
       "id": "feats:PNKJhSy3MxdGLpTP",

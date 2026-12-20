@@ -8,7 +8,8 @@ assert.equal(lookupEquipmentByName('Steel Shield')?.stats.hardness,5);
 assert.equal(lookupEquipmentByName('Healing Potion (Minor)')?.priceGp,4);
 assert.ok(searchEquipment({type:'consumable',maxLevel:3}).length>20);
 assert.ok(searchEquipment({query:'magical'}).length>100);
-assert.ok(searchEquipment().length>4000);
+assert.ok(searchEquipment().length>3500);
+assert.ok(searchEquipment({includeDni:true}).length>4000);
 console.log('Equipment catalog tests passed');
 
 import { detectVaultFundamentalRunes, executeFundamentalRuneTransfer, weaponCanHoldFundamentalRunes } from '../src/lib/runeTransfer';
@@ -671,3 +672,44 @@ for(const name of ['Ceramic Plate','Coral Armor']){
  assert.equal(armorSkillCandidates(profile,2,'stealth')[0]?.value,name==='Ceramic Plate'?-2:undefined);
  if(name==='Coral Armor')assert.deepEqual(armorSkillCandidates(profile,1,'athletics',false,{inWater:true}),[]);
 }
+
+// Low-level base weapons: dual-mode melee thrown, Wakizashi, L1 composite bows (acquisition-only), and ranged Ghost Touch.
+import {strikeDamageSource} from '../src/lib/rules/integration/strikeDamageSource';
+for(const name of ['Club','Spear','Light Hammer','Hand Adze','Cruuk']){
+ const source=lookupEquipmentByName(name)!;
+ assert.ok(source&&publishedBaseWeapon(source),name);
+ assert.ok(WEAPON_CATALOG.some(w=>w.sourceId===source.id),name);
+ const owned=acquiredMundaneWeapon(uncommonOwner,source,name,'wpn-inv-thrown-'+name.toLowerCase())!;
+ assert.ok(owned&&!owned.isRanged&&owned.traits.some(t=>/^Thrown \d+/.test(t)),name);
+ const a={id:'thrown-owner',side:'pc',weapons:[owned],conditions:[],heldWeaponHands:{[owned.id]:owned.handsRequired},shieldHeld:false} as unknown as Combatant;
+ assert.equal(strikeWeaponTraitIssue(a,owned,parryArena),undefined,name);
+}
+for(const name of ["Filcher's Fork",'Mambele','Wakizashi']){
+ const source=lookupEquipmentByName(name)!;
+ assert.equal(publishedBaseWeapon(source),undefined,name);
+ assert.ok(acquiredPublishedBaseWeapon(source),name);
+ const owned=acquiredMundaneWeapon(uncommonOwner,source,name,'wpn-inv-uncommon-'+name.toLowerCase())!;
+ assert.ok(owned,name);
+ const a={id:'uncommon-melee',side:'pc',weapons:[owned],conditions:[],heldWeaponHands:{[owned.id]:owned.handsRequired},shieldHeld:false} as unknown as Combatant;
+ assert.equal(strikeWeaponTraitIssue(a,owned,parryArena),undefined,name);
+}
+for(const name of ['Composite Longbow','Composite Shortbow']){
+ const source=lookupEquipmentByName(name)!;
+ assert.equal(source.l,1,name);
+ assert.equal(publishedBaseWeapon(source),undefined,name+' must stay out of L0 starting WEAPON_CATALOG');
+ const item=acquiredPublishedBaseWeapon(source)!;
+ assert.ok(item&&item.itemLevel===1,name);
+ const strongOwner={...uncommonOwner,attributes:{...uncommonOwner.attributes,str:4,dex:4}};
+ const owned=acquiredMundaneWeapon(strongOwner,source,name,'wpn-inv-comp-'+name.toLowerCase())!;
+ assert.ok(owned&&owned.isRanged&&owned.sourceItemLevel===1,name);
+ assert.equal(owned.damageBonus,2,name+' adds half positive Strength via Propulsive');
+ if(name==='Composite Longbow')assert.ok(owned.traits.includes('Volley 30 ft'));
+ const a={id:'bow-owner',side:'pc',weapons:[owned],conditions:[],heldWeaponHands:{[owned.id]:owned.handsRequired},shieldHeld:false} as unknown as Combatant;
+ assert.equal(strikeWeaponTraitIssue(a,owned,parryArena),undefined,name);
+ const advanced=advanceAcquiredWeapon(strongOwner,owned,2,{...strongOwner.attributes,str:4,dex:4})!;
+ assert.ok(advanced&&advanced.attackBonus===owned.attackBonus+1,name);
+ const ghostBow={...owned,potency:1 as const,propertyRunes:[{name:'Ghost Touch'}]};
+ assert.equal(strikeWeaponTraitIssue({...a,weapons:[ghostBow]},ghostBow,parryArena),undefined,name+' with Ghost Touch');
+ assert.deepEqual(strikeDamageSource({...a,weapons:[ghostBow]},ghostBow),{magical:true,ghostTouch:true});
+}
+

@@ -5,7 +5,9 @@ import {stackModifiers,type NumericModifier} from '../resolution/modifiers';
 
 /** Worn passive equipment effects use the same physical link and source
  * validation. Triggered activations are intentionally separate. */
-const profiles:Readonly<Record<string,{type?:string;value?:number;healingAmplification?:true;persistentResistance?:number;persistentRecovery?:{damageType:string;ordinary:number;assisted:number};ignoreSkillConditionOne?:true;friendlySplashResistance?:number;swarmPhysicalResistance?:number;impulseAttack?:number;saveBonus?:{value:number;scope:'allied-spell'|'holy-unholy';evidence:string};evidence:string}>>={
+const HARM_SPELL_ID='spells:wdA52JJnsuQWeyqz';
+const HEAL_SPELL_ID='spells:rfZpqmj0AIIdkVIs';
+const profiles:Readonly<Record<string,{type?:string;value?:number;healingAmplification?:true;persistentResistance?:number;persistentRecovery?:{damageType:string;ordinary:number;assisted:number};ignoreSkillConditionOne?:true;friendlySplashResistance?:number;swarmPhysicalResistance?:number;channelProtection?:number;impulseAttack?:number;saveBonus?:{value:number;scope:'allied-spell'|'holy-unholy';evidence:string};evidence:string}>>={
  'equipment:ioiMUDqv85BI4shY':{impulseAttack:1,evidence:'+1 item bonus to your impulse attack modifier (but not to your impulse DC)'},
  'equipment:RC3axCXEWwiSEEUl':{impulseAttack:2,evidence:'+2 item bonus to your impulse attack modifier (but not to your impulse DC)'},
  'equipment:PdTOhCwNutBjmEkh':{persistentRecovery:{damageType:'bleed',ordinary:10,assisted:5},evidence:'Your flat check to remove persistent bleed damage is DC 10 instead of DC 15, which is reduced to DC 5 if another creature uses a particularly appropriate action to help.'},
@@ -17,6 +19,7 @@ const profiles:Readonly<Record<string,{type?:string;value?:number;healingAmplifi
  'equipment:LD2cFdr3IntL71oP':{friendlySplashResistance:10,saveBonus:{value:2,scope:'allied-spell',evidence:"+2 circumstance bonus to Reflex saves against your own spells, as well as those of your allies"},evidence:'resistance 10 to splash damage from your own alchemical items and those of your allies'},
  'equipment:BHjJpNILf85M2LJE':{saveBonus:{value:1,scope:'holy-unholy',evidence:'a +1 circumstance bonus to saves against holy and unholy effects.'},evidence:'This tarnished necklace can be attuned only by someone who is holy or unholy.'},
  'equipment:dPQhe0tAa5LkPFoW':{swarmPhysicalResistance:10,evidence:'resistance 10 to physical damage from swarm creatures'},
+ 'equipment:3vxoffA4slKHXtj2':{channelProtection:5,evidence:"gain resistance 5 against damage from @UUID[Compendium.pf2e.spells-srd.Item.Harm] spells if you're living, or against @UUID[Compendium.pf2e.spells-srd.Item.Heal] spells if you're undead."},
  'equipment:xwX93cp1GiTwgtBj':{persistentResistance:3,evidence:'You gain resistance 3 to persistent damage. At the end of any turn where the persistent damage can\'t overcome this resistance, end that condition.'},
  'equipment:ZtiSyJMXellZRPRB':{healingAmplification:true,evidence:'Whenever you regain Hit Points, you regain an additional 1 Hit Point for each 10 Hit Points regained (minimum 1 additional Hit Point).'},
 };
@@ -70,12 +73,15 @@ export function wornIgnoresMinorSkillCondition(actor:Owner):boolean{
 }
 
 /** Scoped damage defenses require the authoritative source and event context. */
-export function wornContextualResistances(actor:Owner,source:Pick<Combatant,'side'|'traits'>|undefined,context:{alchemicalSplash?:true;direct:boolean;damageType:string}){
- if(!source||!context.direct)return [];
+export function wornContextualResistances(actor:Owner&Partial<Pick<Combatant,'traits'>>,source:Pick<Combatant,'side'|'traits'>|undefined,context:{alchemicalSplash?:true;direct:boolean;damageType:string;spellSourceId?:string}){
+ if(!context.direct)return [];
  const active=activePassives(actor);
- const splash=source.side===actor.side&&context.alchemicalSplash===true?Math.max(0,...active.map(p=>p.row.friendlySplashResistance??0)):0;
- const swarm=source.traits?.some(t=>t.trim().toLowerCase()==='swarm')?Math.max(0,...active.map(p=>p.row.swarmPhysicalResistance??0)):0;
- return [...(splash?[{type:context.damageType,value:splash}]:[]),...(swarm?[{type:'physical',value:swarm}]:[])];
+ const splash=source&&source.side===actor.side&&context.alchemicalSplash===true?Math.max(0,...active.map(p=>p.row.friendlySplashResistance??0)):0;
+ const swarm=source?.traits?.some(t=>t.trim().toLowerCase()==='swarm')?Math.max(0,...active.map(p=>p.row.swarmPhysicalResistance??0)):0;
+ const undead=!!actor.traits?.some(t=>t.trim().toLowerCase()==='undead');
+ const channelApplies=context.spellSourceId===HARM_SPELL_ID&&!undead||context.spellSourceId===HEAL_SPELL_ID&&undead;
+ const channel=channelApplies?Math.max(0,...active.map(p=>p.row.channelProtection??0)):0;
+ return [...(splash?[{type:context.damageType,value:splash}]:[]),...(swarm?[{type:'physical',value:swarm}]:[]),...(channel?[{type:context.damageType,value:channel}]:[])];
 }
 
 /** Only the actual impulse attack consumer calls this; class DC and other

@@ -5,10 +5,10 @@ import {weaponEquipmentSource} from './weaponEquipmentFacts';
 import {ownedFixedAncestrySource} from './ancestryAcquisition';
 import {ancestryIdentity} from './characterSourceFacts';
 import {matchesAncestryFeat} from './ancestryFeatSlots';
-import {VERSATILE_ATTACKS} from './versatileHeritageChoices';
+import {VERSATILE_ATTACKS,type VersatileChoices} from './versatileHeritageChoices';
 
 const revision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
-type Familiarity={feat:string;sourceId:string;trait?:string;bases:readonly string[];trainedOnly?:boolean;martialOnly?:boolean;critical?:boolean;simple?:boolean};
+type Familiarity={feat:string;sourceId:string;trait?:string;bases:readonly string[];groups?:readonly WeaponGroup[];trainedOnly?:boolean;martialOnly?:boolean;critical?:boolean;simple?:boolean};
 export const fixedWeaponFamiliarity:readonly Familiarity[]=[
  {feat:'Oni Weapon Familiarity',sourceId:'feats:3o5tWjDIcfIARHIj',bases:['khakkhara','nodachi','ogre-hook','tetsubo'],critical:true,simple:true},
  {feat:'Kholo Weapon Familiarity',sourceId:'feats:zb7F0M3H8PN3XsdX',trait:'kholo',bases:['flail','khopesh','mambele','war-flail'],critical:true},
@@ -38,6 +38,8 @@ export const fixedWeaponFamiliarity:readonly Familiarity[]=[
  {feat:'Goblin Weapon Familiarity',sourceId:'feats:OYjzfTeWU7RJBT7v',trait:'goblin',bases:[],critical:true},
  {feat:'Duskwalker Weapon Familiarity',sourceId:'feats:8rKlptZ7ArtJ6cI8',bases:['bo-staff','longbow','composite-longbow','scythe','staff'],critical:true},
  {feat:'Catfolk Weapon Familiarity',sourceId:'feats:bEh5qUgX5eFaQwzU',trait:'catfolk',bases:['kama','kukri','scimitar','sickle'],critical:true},
+ {feat:'Explosive Savant',sourceId:'feats:6EgHimhCuS8L0xDE',bases:[],groups:['bomb','firearm']},
+ {feat:'Clan Pistol',sourceId:'feats:LvVg83ZDj8mabcWF',bases:['clan-pistol'],trainedOnly:true},
 ];
 // Published follow-up feats reuse their parent weapon membership, never the parent's training operation.
 const followupWeaponCritical=[
@@ -48,29 +50,48 @@ const followupWeaponCritical=[
  {feat:'Vanara Weapon Trickery',sourceId:'feats:v0ovKn4ZKmtXfXnu',membership:'Vanara Weapon Familiarity'},
  {feat:'Vishkanya Weapon Arts',sourceId:'feats:OCANjuCQ1wcCRBsn',membership:'Vishkanya Weapon Familiarity'},
 ] as const;
-type Owner={level:number;feats:readonly ImportedFeat[]};
-type Source={baseItem?:string;t:readonly string[]};
+type Owner={level:number;feats:readonly ImportedFeat[];versatileChoices?:VersatileChoices;trainedAllMartial?:boolean};
+type Source={baseItem?:string;n?:string;t:readonly string[]};
 const baseMatch=(r:Familiarity,s:Source)=>!!s.baseItem&&r.bases.includes(s.baseItem);
 const traitMatch=(r:Familiarity,s:Source)=>!!r.trait&&s.t.includes(r.trait);
 const owned=(owner:Owner)=>fixedWeaponFamiliarity.filter(r=>ownedFixedAncestrySource(owner.feats,owner.level,r,revision));
+const normWeaponKey=(s:string)=>s.trim().toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+const matchesWeaponChoice=(choice:string,source:Source,weaponName:string)=>{
+ const key=normWeaponKey(choice);
+ return !!key&&(key===normWeaponKey(weaponName)||(!!source.baseItem&&key===normWeaponKey(source.baseItem))||(!!source.n&&key===normWeaponKey(source.n)));
+};
+const NON_ANCESTRY_WEAPON_TRAITS=new Set(['agile','attached','backstabber','backswing','brace','climbing','cobbled','combination','concealable','concussive','critical-fusion','deadly','disarm','double-barrel','fatal','fatal-aim','finesse','forceful','free-hand','grapple','hampering','injection','jousting','kickback','modular','monk','mounted','nonlethal','parry','portable','propulsive','ranged-trip','razing','reach','recovery','repeating','resonant','scatter','shove','splash','sweep','tearing','tethered','thrown','training','trip','twin','two-hand','unarmed','vehicular','versatile','volley','common','uncommon','rare','unique','magical','alchemical','clockwork','tech']);
+function weaponAncestryTraits(traits:readonly string[]):string[]{
+ return traits.map(t=>t.toLowerCase()).filter(t=>!NON_ANCESTRY_WEAPON_TRAITS.has(t)&&!/^(?:deadly|fatal|thrown|two-hand|versatile|volley|scatter|capacity|area|range)-/.test(t));
+}
 type Weapon={name:string;category:WeaponProficiencyCategory;group:WeaponGroup;equipmentSourceId?:string};
 export function fixedAncestryWeaponTraining(owner:Owner,weapon:Weapon){
  const unchanged={category:weapon.category,rankFloor:0};
  if(weapon.category==='unarmed')return unchanged;
  const rules=owned(owner);
- if(!rules.length)return unchanged;
+ const hasUnconventional=!!owner.versatileChoices?.unconventionalWeapon&&!!ownedFixedAncestrySource(owner.feats,owner.level,{feat:'Unconventional Weaponry',sourceId:'feats:49mBVNF4SK6iYdJm'},revision);
+ const hasSamsaran=(owner.versatileChoices?.samsaranWeapons?.length??0)===2&&!!ownedFixedAncestrySource(owner.feats,owner.level,{feat:'Samsaran Weapon Memory',sourceId:'feats:5dOAR7OypjgUTz07'},revision);
+ if(!rules.length&&!hasUnconventional&&!hasSamsaran)return unchanged;
  const name=weapon.name.replace(/^\+\d+\s+/,'').replace(/^(?:(?:major|greater)\s+)?striking\s+/i,'');
  const source=resolveEquipmentReference(weapon.equipmentSourceId,[name],'weapon');
  if(!source||source.category!==weapon.category||source.group!==weapon.group)return unchanged;
  let category=weapon.category;
  let rankFloor=0;
  for(const r of rules){
-   const named=baseMatch(r,source),trait=traitMatch(r,source);
+   const named=baseMatch(r,source),trait=traitMatch(r,source),group=!!r.groups?.includes(weapon.group);
    if(named&&r.trainedOnly)rankFloor=2;
-   if(!trait&&(!named||r.trainedOnly))continue;
+   if(!trait&&!group&&(!named||r.trainedOnly))continue;
    if(r.simple&&named){category='simple';continue;}
    if(weapon.category==='martial')category='simple';
    if(weapon.category==='advanced'&&!r.martialOnly&&category!=='simple')category='martial';
+ }
+ if(hasUnconventional&&matchesWeaponChoice(owner.versatileChoices!.unconventionalWeapon!,source,name)){
+   if(weapon.category==='martial')category='simple';
+   else if(weapon.category==='advanced'&&owner.trainedAllMartial&&category!=='simple')category='martial';
+ }
+ if(hasSamsaran&&owner.versatileChoices!.samsaranWeapons!.some(c=>matchesWeaponChoice(c,source,name))&&weaponAncestryTraits(source.t).length>0){
+   if(weapon.category==='martial')category='simple';
+   else if(weapon.category==='advanced'&&category!=='simple')category='martial';
  }
  return {category,rankFloor};
 }
@@ -79,17 +100,18 @@ export function fixedAncestryWeaponTraining(owner:Owner,weapon:Weapon){
 export function fixedAncestryWeaponCritical(actor:Combatant,weapon:WeaponAttack):boolean{
  if(actor.side!=='pc'||actor.masterCombatantId||actor.level<5)return false;
  if(naturalAncestryCritical(actor,weapon))return true;
- const owner={level:actor.level,feats:actor.feats??[]};
+ const owner={level:actor.level,feats:actor.feats??[],versatileChoices:actor.versatileChoices};
  const rows=owned(owner).filter(r=>r.critical);
  for(const followup of followupWeaponCritical){
   if(!acquired(actor,followup.feat,followup.sourceId,5))continue;
   const membership=fixedWeaponFamiliarity.find(r=>r.feat===followup.membership);
   if(membership)rows.push(membership);
  }
-
- if(!rows.length)return false;
+ const hasSamsaran=(actor.versatileChoices?.samsaranWeapons?.length??0)===2&&acquired(actor,'Samsaran Weapon Memory','feats:5dOAR7OypjgUTz07',1);
+ if(!rows.length&&!hasSamsaran)return false;
  const source=weaponEquipmentSource(weapon);
  if(!source||source.group!==weapon.group||weapon.weaponCategory&&source.category!==weapon.weaponCategory)return false;
+ if(hasSamsaran&&actor.versatileChoices!.samsaranWeapons!.some(c=>matchesWeaponChoice(c,source,weapon.name))&&weaponAncestryTraits(source.t).length>0)return true;
  return rows.some(r=>baseMatch(r,source)||traitMatch(r,source));
 }
 

@@ -1,0 +1,124 @@
+import type { Combatant, InventoryItemEntry, WeaponAttack } from '../../../types/pf2e';
+import { explicitRuneTier } from '../imports/equipmentProvenance';
+import { handwrapsFundamentalRunes } from '../imports/eidolonInvestmentSource';
+
+import {
+  normalizeWeaponPropertyRuneKey,
+  supportedHandwrapsPropertyRune,
+  weaponPropertyRuneEntry,
+} from './propertyRuneCatalog';
+
+/** Pinned equipment ID for Handwraps of Mighty Blows (Player Core / GM Core). */
+export const HANDWRAPS_SOURCE_ID = 'equipment:FNDq4NFSN0g2HKWO';
+
+export interface HandwrapsRuneProfile {
+  potency: 0 | 1 | 2 | 3;
+  striking: 0 | 1 | 2 | 3;
+  propertyRunes: string[];
+}
+
+/** Extract verified rune tiers and property runes from a physical Handwraps entry. */
+export function handwrapsItemRunes(
+  item: Pick<InventoryItemEntry, 'equipmentSourceId' | 'name' | 'weaponRunes'>
+): HandwrapsRuneProfile | undefined {
+  if (item.equipmentSourceId !== HANDWRAPS_SOURCE_ID) return undefined;
+  if (item.weaponRunes) {
+    const potency = explicitRuneTier(item.weaponRunes.potency);
+    const striking = explicitRuneTier(item.weaponRunes.striking);
+    if (potency === undefined || striking === undefined) return undefined;
+    const rawProps = item.weaponRunes.property ?? [];
+    if (!Array.isArray(rawProps)) return undefined;
+    const seenKeys = new Set<string>();
+    const seenFamilies = new Set<string>();
+    const propertyRunes: string[] = [];
+    for (const entry of rawProps) {
+      if (typeof entry !== 'string') return undefined;
+      const spec = supportedHandwrapsPropertyRune(entry);
+      if (!spec || seenKeys.has(spec.key)) return undefined;
+      if (spec.family && seenFamilies.has(spec.family)) return undefined;
+      seenKeys.add(spec.key);
+      if (spec.family) seenFamilies.add(spec.family);
+      propertyRunes.push(spec.name);
+    }
+    if (propertyRunes.length > potency) return undefined;
+    if (potency === 0 && striking === 0 && propertyRunes.length === 0) return undefined;
+    return { potency, striking, propertyRunes };
+  }
+  const parsed = handwrapsFundamentalRunes(item.name);
+  if (!parsed) return undefined;
+  return { potency: parsed.potency, striking: parsed.striking, propertyRunes: [] };
+}
+
+/** Verify a single worn, invested Handwraps of Mighty Blows inventory entry. */
+export function wornHandwrapsSource(
+  item: InventoryItemEntry,
+  inventory: readonly InventoryItemEntry[]
+): HandwrapsRuneProfile | undefined {
+  if (
+    item.equipmentSourceId !== HANDWRAPS_SOURCE_ID ||
+    item.quantity !== 1 ||
+    item.carryState !== 'worn' ||
+    item.invested !== true ||
+    item.linkedWeaponId ||
+    item.linkedShield
+  ) {
+    return undefined;
+  }
+  if (inventory.filter((i) => i.id === item.id).length !== 1) return undefined;
+  const activeWorn = inventory.filter(
+    (i) =>
+      i.equipmentSourceId === HANDWRAPS_SOURCE_ID &&
+      i.carryState === 'worn' &&
+      i.invested === true &&
+      i.quantity === 1
+  );
+  if (activeWorn.length !== 1) return undefined;
+  return handwrapsItemRunes(item);
+}
+
+/** Read the projected Handwraps rune profile from a combatant's carried items. */
+export function actorHandwrapsRunes(
+  actor: Pick<Combatant, 'side' | 'masterCombatantId' | 'carriedItems'>
+): HandwrapsRuneProfile | undefined {
+  if (actor.side !== 'pc' || actor.masterCombatantId) return undefined;
+  const matches = (actor.carriedItems ?? []).filter((i) => i.handwrapsRunes);
+  return matches.length === 1 ? matches[0].handwrapsRunes : undefined;
+}
+
+export function isUnarmedWeapon(weapon: Pick<WeaponAttack, 'weaponCategory' | 'traits'>): boolean {
+  return (
+    weapon.weaponCategory === 'unarmed' ||
+    weapon.traits.some((t) => t.trim().toLowerCase() === 'unarmed')
+  );
+}
+
+/** Project worn, invested Handwraps runes onto a character's unarmed Strike without double-stacking. */
+export function applyHandwrapsToUnarmedWeapon(
+  weapon: WeaponAttack,
+  runes: HandwrapsRuneProfile
+): WeaponAttack {
+  if (!isUnarmedWeapon(weapon)) return weapon;
+  const curPot = explicitRuneTier(weapon.potency) ?? 0;
+  const curStr = explicitRuneTier(weapon.striking) ?? 0;
+  const nextPot = Math.max(curPot, runes.potency) as 0 | 1 | 2 | 3;
+  const nextStr = Math.max(curStr, runes.striking) as 0 | 1 | 2 | 3;
+  const existingKeys = new Set(
+    weapon.propertyRunes.map((r) => normalizeWeaponPropertyRuneKey(r.name) ?? r.name.trim().toLowerCase().replace(/\s+/g, '-'))
+  );
+  const addedProps: WeaponAttack['propertyRunes'] = [];
+  for (const name of runes.propertyRunes) {
+    const spec = supportedHandwrapsPropertyRune(name);
+    if (!spec || existingKeys.has(spec.key)) continue;
+    existingKeys.add(spec.key);
+    addedProps.push(weaponPropertyRuneEntry(spec));
+  }
+  if (nextPot === curPot && nextStr === curStr && addedProps.length === 0) return weapon;
+  return {
+    ...weapon,
+    potency: nextPot,
+    striking: nextStr,
+    attackBonus: weapon.attackBonus + (nextPot - curPot),
+    damageDice: weapon.damageDice + (nextStr - curStr),
+    propertyRunes: addedProps.length ? [...weapon.propertyRunes, ...addedProps] : weapon.propertyRunes,
+  };
+}

@@ -60,7 +60,7 @@ export function resolveCombatDamageMitigation(prev:readonly Combatant[],target:C
   // Spell resistance is an alternative to existing resistance, not a pre-IWR damage cut.
   const cascade=extra?.spell||direct&&effectTraits?.includes('impulse')?arcaneCascadeSpellResistance(target):0;
   const cascadeResistances=cascade>0?[...new Set((extra?.packets?.map(p=>p.type)??[damageType]).map(t=>t.trim().toLowerCase()))].map(type=>({type,value:cascade})):[];
-  const wornContext=wornContextualResistances(target,source,{alchemicalSplash:extra?.alchemicalSplash,direct,damageType:firstType});
+  const wornContext=wornContextualResistances(target,source,{alchemicalSplash:extra?.alchemicalSplash,direct,damageType:firstType,spellSourceId:extra?.spellSourceId});
   const marshalUndeadRes=extra?.strike===true||extra?.physicalAttack===true?marshalUndeadStrikeResistance(target,originTraits):0;
   const elementalDef=kept(elementalDefenseResistances(target));
   const elementalTraitRes=elementalDef.filter(r=>originTraits.some(t=>t.trim().toLowerCase()===r.type)).reduce((best,r)=>Math.max(best,r.value),0);

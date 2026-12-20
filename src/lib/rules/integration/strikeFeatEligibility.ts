@@ -2,11 +2,14 @@ import type {Combatant,WeaponAttack} from '../../../types/pf2e';
 import {availableHands,rangerPreyActive} from '../../playerRules';
 import {withinCreatureReach} from '../combat/gridGeometry';
 import {meleeReachFt} from '../combat/sizeEffects';
+import {matchesAncestryFeat} from '../../ancestryFeatSlots';
+import {ownedFixedAncestrySource} from '../../ancestryAcquisition';
 
 export const STRIKE='basic:strike';
 export const EXACTING_STRIKE='feat:exacting-strike';
 export const VICIOUS_SWING='feat:vicious-swing';
 export const INTIMIDATING_STRIKE='feat:intimidating-strike';
+export const LEECH_CLIP='feats:OZtoTusMmCJymObT';
 export const SNAGGING_STRIKE='feat:snagging-strike';
 export const COMBAT_ASSESSMENT='feat:combat-assessment';
 export function combatAssessmentAvailable(actor:Combatant,target:Combatant,weapon:WeaponAttack):boolean{
@@ -70,6 +73,14 @@ export function snaggingStrikeAvailable(actor:Combatant,target:Combatant|undefin
 export function intimidatingStrikeAvailable(actor:Combatant,weapon:WeaponAttack|undefined):boolean{
  return actor.side==='pc'&&actor.level>=2&&!actor.finisherUsed&&!!weapon&&!weapon.isRanged&&
    !!actor.feats?.some(f=>f.name.trim().toLowerCase()==='intimidating strike'&&f.level<=actor.level);
+}
+// Player Core 2, feats:OZtoTusMmCJymObT. Two-action melee Strike with a flail-group weapon.
+export function leechClipAvailable(actor:Combatant,weapon:WeaponAttack|undefined):boolean{
+ return actor.side==='pc'&&!actor.masterCombatantId&&actor.level>=1&&!actor.finisherUsed&&
+   !!weapon&&!weapon.isRanged&&weapon.group?.trim().toLowerCase()==='flail'&&
+   !!actor.playerAncestry&&!!actor.playerHeritage&&
+   matchesAncestryFeat(['hobgoblin'],actor.playerAncestry,actor.playerHeritage)&&
+   !!ownedFixedAncestrySource(actor.feats??[],actor.level,{feat:'Leech-Clip',sourceId:LEECH_CLIP},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7');
 }
 export function viciousSwingAvailable(actor:Combatant,weapon:WeaponAttack|undefined):boolean{
  return actor.side==='pc'&&actor.level>=1&&!actor.flourishUsed&&!actor.finisherUsed&&!!weapon&&!weapon.isRanged&&

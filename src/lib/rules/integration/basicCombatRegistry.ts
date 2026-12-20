@@ -47,7 +47,8 @@ import {AGILE_SHIELD_MODE,TURRET_MODE,equipmentModeAction} from './equipmentMode
 import {bonMotDefinition,fascinatingPerformanceDefinition,dirtyTrickDefinition,noCauseForAlarmDefinition} from './socialSkillActions';
 import {createDiversionDefinition,distractingPerformanceDefinition} from './createDiversion';
 import {sustainTerrainDefinition} from './terrainSustain';
-import { goblinSongDefinition, catfolkDanceDefinition, graspingReachDefinition, scamperDefinition, monsterScamperDefinition } from './ancestryActions';
+import { goblinSongDefinition, catfolkDanceDefinition, graspingReachDefinition, scamperDefinition, monsterScamperDefinition, ancestryDefenseDefinitions, invigoratingMelodyDefinition, planeSteppingDashDefinition, elementalAssaultDefinition, howlingAspectDefinition, warpedReflectionDefinition, oniFormDefinition, radiantCircuitryDefinition, crystalLuminescenceDefinition, emitDefensiveOdorDefinition, suddenTerrorDefinition, terrifyingCroakDefinition, playDeadDefinition, decomposeDefinition, askTheBonesDefinition, danceOfTheMousedeerDefinition } from './ancestryActions';
+import { batchAncestryActionDefinitions } from './ancestryActionsBatch';
 import {finalSurgeDefinition} from './ownedDoseActivity';
 import {staggeringFireDefinition} from './staggeringFire';
 import {elbowBreakerDefinition} from './wrestlerElbowBreaker';
@@ -104,7 +105,7 @@ import { meddlingFuturesDefinition } from './meddlingFutures';
 import { personOfInterestDefinition } from './personOfInterest';
 import { wispFeedDefinition, wispGoDarkDefinition } from './wispAbilities';
 import { pairedActivityIds, pairedActivityDefinition } from './pairedActivities';
-import { STRIKE, EXACTING_STRIKE, HUNTERS_AIM, UNITED_ASSAULT, COMBAT_ASSESSMENT, BRUTISH_SHOVE, DRAGGING_STRIKE, SLEEK_REPOSITION, COMBAT_GRAB, ASSISTING_SHOT, VICIOUS_SWING, INTIMIDATING_STRIKE, SNAGGING_STRIKE, LUNGE_STRIKE, strikeSource } from './atomicStrike';
+import { STRIKE, EXACTING_STRIKE, HUNTERS_AIM, UNITED_ASSAULT, COMBAT_ASSESSMENT, BRUTISH_SHOVE, DRAGGING_STRIKE, SLEEK_REPOSITION, COMBAT_GRAB, ASSISTING_SHOT, VICIOUS_SWING, INTIMIDATING_STRIKE, LEECH_CLIP, SNAGGING_STRIKE, LUNGE_STRIKE, strikeSource } from './atomicStrike';
 import {strikeVariantDefinitions} from './strikeVariants';
 import {CONFIDENT_FINISHER,UNBALANCING_FINISHER,RETREATING_FINISHER,confidentFinisherSource,unbalancingFinisherSource,retreatingFinisherSource} from './swashbucklerFinishers';
 import { type BoardMoveMode } from './groundMovement';
@@ -264,6 +265,9 @@ export function getBasicCombatRegistry():RuleRegistry{
  registry.registerAction({id:INTIMIDATING_STRIKE,source:{id:'feats:lkcM4V3VDAtjlR9P',kind:'feat',name:'Intimidating Strike'},automation:'automated',traits:{action:[{id:'attack'},{id:'fear'},{id:'emotion'},{id:'mental'}]},
   costs:[{id:INTIMIDATING_STRIKE+':action',resource:'actions',amount:2}],target:{min:1,max:1,kind:'creature'},
   effects:[{id:INTIMIDATING_STRIKE+':resolve',type:'strike.resolve',data:{}}]});
+ registry.registerAction({id:LEECH_CLIP,source:{id:LEECH_CLIP,kind:'feat',name:'Leech-Clip'},automation:'automated',traits:{action:[{id:'attack'}]},
+  costs:[{id:LEECH_CLIP+':action',resource:'actions',amount:2}],target:{min:1,max:1,kind:'creature'},
+  effects:[{id:LEECH_CLIP+':resolve',type:'strike.resolve',data:{}}]});
  registry.registerAction({id:SNAGGING_STRIKE,source:{id:'feats:mWCiu9Hl1WxajSLa',kind:'feat',name:'Snagging Strike'},automation:'automated',traits:{action:[{id:'attack'}]},
   costs:[{id:SNAGGING_STRIKE+':action',resource:'actions',amount:1}],target:{min:1,max:1,kind:'creature'},
   effects:[{id:SNAGGING_STRIKE+':resolve',type:'strike.resolve',data:{}}]});
@@ -375,6 +379,23 @@ export function getBasicCombatRegistry():RuleRegistry{
  registry.registerAction(graspingReachDefinition);
  registry.registerAction(scamperDefinition);
  registry.registerAction(monsterScamperDefinition);
+ registry.registerAction(invigoratingMelodyDefinition);
+ registry.registerAction(planeSteppingDashDefinition);
+ registry.registerAction(elementalAssaultDefinition);
+ registry.registerAction(howlingAspectDefinition);
+ registry.registerAction(warpedReflectionDefinition);
+ registry.registerAction(oniFormDefinition);
+ registry.registerAction(radiantCircuitryDefinition);
+ registry.registerAction(crystalLuminescenceDefinition);
+ registry.registerAction(emitDefensiveOdorDefinition);
+ registry.registerAction(suddenTerrorDefinition);
+ registry.registerAction(terrifyingCroakDefinition);
+ registry.registerAction(playDeadDefinition);
+ registry.registerAction(decomposeDefinition);
+ registry.registerAction(askTheBonesDefinition);
+ registry.registerAction(danceOfTheMousedeerDefinition);
+ for(const definition of ancestryDefenseDefinitions)registry.registerAction(definition);
+ for(const definition of batchAncestryActionDefinitions)registry.registerAction(definition);
  registry.registerAction(sustainTerrainDefinition);
 
  registry.registerAction(drenchDefinition);

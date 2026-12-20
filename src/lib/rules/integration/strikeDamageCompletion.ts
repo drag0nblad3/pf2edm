@@ -24,13 +24,15 @@ import {explicitConditionImmunity,explicitEffectTraitImmunities} from './creatur
 import {applyStrikeChange} from './strikeChanges';
 import {settleStrikeContactRetaliation} from './strikeContactRetaliation';
 import type {StrikeGeometry} from './atomicStrike';
-import {strikeSource,INTIMIDATING_STRIKE,STRIKE} from './atomicStrike';
+import {strikeSource,INTIMIDATING_STRIKE,LEECH_CLIP,STRIKE} from './atomicStrike';
+import {ownsAmbersoul} from '../../ancestryCombatPassives';
+import {creatureDistanceFt} from '../combat/gridGeometry';
 
 const json=(value:unknown)=>JSON.parse(JSON.stringify(value)) as Json;
 function event(instance:ActionInstance,phase:RuleEvent['type'],targetId:string,data:RuleEvent['data']):RuleEvent{
  return {id:instance.id+':'+phase,type:phase,transactionId:instance.rootId,actorId:instance.actorId,actionId:STRIKE,targetIds:[targetId],instance,data};
 }
-export interface PendingStrikeDamage { criticalEquipmentWeaponId?:string; tigerPushWeaponId?:string; aquaticResistance?:boolean; lifelinkOwnerId?:string; saveRider?:StrikeSaveRiderPlan; crashStrike?:{weaponId:string;targetId:string}; targetId:string; damageType:string; packets:DamagePacket[]; persistent:DamageComponent[]; critical:boolean; attackerId:string; turnOwnerId:string; blockHardness?:number; magicShieldHardness?:number; phaseFamiliarResistance?:number; reactionResistance?:number; reactionDamageIncrease?:number; criticalAttack?:boolean; nonlethal?:boolean; orcFerocity?:boolean; damageSource?:DamageSourceContext; boneArmor?:BoneArmorPlan; splashFollowup?:StrikeSplashFollowup; criticalFollowup?:CriticalFollowup; pressMove?:PressMovePlan; affliction?:StrikeAfflictionPlan; sacrifice?:{casterId:string;amount:number} }
+export interface PendingStrikeDamage { criticalEquipmentWeaponId?:string; shockArcDamage?:number; tigerPushWeaponId?:string; aquaticResistance?:boolean; lifelinkOwnerId?:string; saveRider?:StrikeSaveRiderPlan; crashStrike?:{weaponId:string;targetId:string}; targetId:string; damageType:string; packets:DamagePacket[]; persistent:DamageComponent[]; critical:boolean; attackerId:string; turnOwnerId:string; blockHardness?:number; magicShieldHardness?:number; phaseFamiliarResistance?:number; reactionResistance?:number; reactionDamageIncrease?:number; criticalAttack?:boolean; nonlethal?:boolean; orcFerocity?:boolean; damageSource?:DamageSourceContext; boneArmor?:BoneArmorPlan; splashFollowup?:StrikeSplashFollowup; criticalFollowup?:CriticalFollowup; pressMove?:PressMovePlan; affliction?:StrikeAfflictionPlan; sacrifice?:{casterId:string;amount:number} }
 export function finishStrikeDamage(state:readonly Combatant[],instance:ActionInstance,plan:PendingStrikeDamage,random:RandomSource,regeneration?:RegenerationDamageAuthority,geometry?:StrikeGeometry){
  const amount=plan.packets.reduce((n,p)=>n+p.amount,0),recoveryDice:number[]=[];
  const roll=dieRollerFromRandom(random);
@@ -68,6 +70,24 @@ export function finishStrikeDamage(state:readonly Combatant[],instance:ActionIns
        changes=[...changes,delta];
      }
    }
+   if(plan.critical&&plan.shockArcDamage&&plan.shockArcDamage>0){
+     const primaryTarget=settled.find(c=>c.id===plan.targetId)??state.find(c=>c.id===plan.targetId);
+     const attacker=settled.find(c=>c.id===plan.attackerId)??state.find(c=>c.id===plan.attackerId);
+     if(primaryTarget&&attacker){
+       const arcTargets=settled
+         .filter(c=>c.id!==primaryTarget.id&&c.id!==attacker.id&&!c.defeated&&!c.mergedFamiliar&&(c.side==='enemy')!==(attacker.side==='enemy')&&creatureDistanceFt(primaryTarget,c)<=10)
+         .sort((a,b)=>creatureDistanceFt(primaryTarget,a)-creatureDistanceFt(primaryTarget,b)||a.id.localeCompare(b.id))
+         .slice(0,2);
+       for(const [idx,arcTarget] of arcTargets.entries()){
+         const hpBefore=arcTarget.currentHp;
+         const delta:StateChange={id:instance.id+':shock:arc:'+idx,type:'strike.shock-arc',entityId:arcTarget.id,source:strikeSource,data:{amount:plan.shockArcDamage,attackerId:plan.attackerId,turnOwnerId:plan.turnOwnerId}};
+         settled=applyStrikeChange(settled,delta,undefined,undefined,geometry);
+         const hpAfter=settled.find(c=>c.id===arcTarget.id)?.currentHp??hpBefore;
+         changes=[...changes,delta];
+         events=[...events,{...event(instance,'damage.after',arcTarget.id,{amount:plan.shockArcDamage,hpLost:Math.max(0,hpBefore-hpAfter),damageType:'electricity'}),id:delta.id,actionId:'property-rune:shock'}];
+       }
+     }
+   }
    if(plan.tigerPushWeaponId&&geometry){const pushed=settleTigerPush(settled,instance,plan.targetId,plan.tigerPushWeaponId,geometry);changes=[...changes,...pushed.changes];events=[...events,...pushed.events];settled=pushed.state;}
    if(plan.criticalFollowup&&geometry){const follow=settleCriticalFollowup(settled,instance,plan.targetId,plan.criticalFollowup,geometry,random);changes=[...changes,...follow.changes];events=[...events,...follow.events];settled=follow.state;}
    if(plan.pressMove&&geometry){const moved=settlePressMove(settled,instance,plan.targetId,plan.pressMove,geometry,random);changes=[...changes,...moved.changes];events=[...events,...moved.events];settled=moved.state;}
@@ -89,8 +109,29 @@ export function finishStrikeDamage(state:readonly Combatant[],instance:ActionIns
      return complete([change,rider],events,settled);
    }
  }
+ if(instance.actionId===LEECH_CLIP&&defender&&!defender.defeated&&defender.speedFt>0&&!defender.traits?.some(t=>['incorporeal','ooze'].includes(t.trim().toLowerCase()))){
+   const condition:ConditionInstance={name:'Leech-Clip',value:plan.critical?15:10,durationRounds:1,expiresOnId:plan.attackerId,expiresAt:'start'};
+   if(!explicitConditionImmunity(defender,condition)){
+     const rider:StateChange={id:instance.id+':leech-clip:speed',type:'strike.condition',entityId:plan.targetId,source:{id:LEECH_CLIP,kind:'feat',name:'Leech-Clip'},data:{condition:json(condition)}};
+     const settled=applyStrikeChange(preview.state,rider,undefined,undefined,geometry);
+     events.push({...event(instance,'condition.apply',plan.targetId,{condition:'Leech-Clip',value:condition.value??10}),id:rider.id,actionId:LEECH_CLIP});
+     return complete([change,rider],events,settled);
+   }
+ }
  const crash=crashHitChange(state,input,plan.crashStrike?.targetId===plan.targetId?plan.crashStrike.weaponId:undefined,preview.mitigation?.total,instance.id);
- const changes=crash?[change,crash]:[change],settled=crash?applyStrikeChange(preview.state,crash):preview.state;
+ const changes:StateChange[]=crash?[change,crash]:[change];
+ let settled=crash?applyStrikeChange(preview.state,crash):preview.state;
+ const attackerBefore=state.find(c=>c.id===plan.attackerId);
+ const hitWeaponId=plan.crashStrike?.targetId===plan.targetId?plan.crashStrike.weaponId:undefined;
+ const hitWeapon=hitWeaponId?attackerBefore?.weapons.find(w=>w.id===hitWeaponId):undefined;
+ const dealtSlashOrPierce=preview.damage>0&&plan.packets.some(p=>p.amount>0&&(p.type==='slashing'||p.type==='piercing'));
+ if(defender&&ownsAmbersoul(defender)&&dealtSlashOrPierce&&hitWeapon&&!hitWeapon.isRanged){
+   const sap:ConditionInstance={name:'Ambersoul Sap',value:1,vsId:hitWeapon.id,durationRounds:1,expiresOnId:plan.attackerId,expiresAt:'end'};
+   const sapChange:StateChange={id:instance.id+':ambersoul:sap',type:'strike.condition',entityId:plan.attackerId,source:{id:'feats:4fK5Ydicz76coNkj',kind:'feat',name:'Ambersoul'},data:{condition:json(sap)}};
+   settled=applyStrikeChange(settled,sapChange,undefined,undefined,geometry);
+   changes.push(sapChange);
+   events.push({...event(instance,'condition.apply',plan.attackerId,{condition:'Ambersoul Sap',value:1}),id:sapChange.id,actionId:'feats:4fK5Ydicz76coNkj'});
+ }
  if(plan.saveRider){const rider=settleStrikeSaveRider(settled,instance,plan.targetId,plan.saveRider,random,plan.turnOwnerId);return complete([...changes,...rider.changes],[...events,...rider.events],rider.state);}
  if(plan.affliction){const affliction=settleStrikeAffliction(settled,instance,plan.targetId,plan.affliction,random,preview.damage);return complete([...changes,...affliction.changes],[...events,...affliction.events],affliction.state);}
  return complete(changes,events,settled);

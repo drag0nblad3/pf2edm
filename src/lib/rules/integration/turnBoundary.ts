@@ -113,7 +113,7 @@ export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,rou
           if(antagonized.conditions.length!==updated.conditions.length||antagonized.floor)updated={...updated,conditions:antagonized.conditions};
           const fr = getConditionValue(updated, 'Frightened');
           if (fr > 0) {
-            const fearFloor=Math.max(antagonized.floor,sizeGeometry&&prev.some(owner=>despairAuraReaches(owner,updated,(a,b)=>!checkCreatureLine(a,b,sizeGeometry.tileMap).blocked))?1:0);
+            const fearFloor=Math.max(antagonized.floor,(hasCondition(updated,'Remorseless Lash')||hasCondition(updated,'Terrifying Croak')||sizeGeometry&&prev.some(owner=>despairAuraReaches(owner,updated,(a,b)=>!checkCreatureLine(a,b,sizeGeometry.tileMap).blocked)))?1:0);
             const reduction=Math.min(ancestryFrightenedReduction(updated),Math.max(0,fr-fearFloor));
             const nextCond=reduction>0?reduceLiveCondition(updated.conditions,'Frightened',reduction):updated.conditions;
             updated = { ...updated, conditions: updated.purchasedMount&&!nextCond.some(k=>k.name==='Frightened')?
@@ -202,7 +202,12 @@ export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,rou
         ...projectCompiledRecurringHealing(startInput,startIds,startClock),
         ...projectConditionRecurringHealing(startInput,startIds,'before-duration').map(g=>({...g,familyId:'fast-healing'})),
       ],startClock);
-      const startHealed=settleSelectedRecurringHealing(startInput,beforeGrants,undefined,startClock);
+      const startHealed=settleSelectedRecurringHealing(startInput,beforeGrants,undefined,startClock).map(c=>{
+        if(c.id!==nextActor.id||c.defeated||c.currentHp<=0)return c;
+        const pyro=c.conditions.find(k=>k.name==='Pyrophilic Recovery');
+        if(!pyro||!pyro.value||pyro.value<=0)return c;
+        return {...c,currentHp:Math.min(c.maxHp,c.currentHp+pyro.value),conditions:removeCondition(c.conditions,'Pyrophilic Recovery')};
+      });
       const startTick = tickConditionDurations(startHealed, [nextActor.id, ...nextLinkedIds], 'start',sizeGeometry);
       const startState=terrainBoundary(startTick.combatants,[nextActor.id,...nextLinkedIds],'start').map(c=>advanceSummonSustain(c,nextActor.id,'start'));
       const afterExpiry=expireHymnTurnGrants(advanceLiveThralls(startState,nextActor.id,auraGeometry?.encounter.id??encounterId),startIds);

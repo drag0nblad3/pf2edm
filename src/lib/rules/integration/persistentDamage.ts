@@ -1,5 +1,6 @@
 import {embeddedBleedLocked} from './embeddedInjury';
 import {wornPersistentRecoveryDC} from './wornResistanceEquipment';
+import {armorPropertyPersistentRecovery} from './propertyRuneCatalog';
 import {submergedWaterFootprint} from '../combat/waterMovement';
 import type {GridTile} from '../../../types/pf2e';
 import {constructHeartRecoveryDC} from './eidolonFeatures';
@@ -66,10 +67,21 @@ export function planPersistentDamageBatch(conditions:readonly ConditionInstance[
 }
 export function persistentRecoveryDC(actor:Combatant|undefined,type:string,assisted=false){
  const worn=actor&&wornPersistentRecoveryDC(actor,type,assisted);
+ const quenching=actor&&armorPropertyPersistentRecovery(actor.wornArmorPropertyRunes,type,assisted);
  const stifle=actor&&actor.side==='pc'&&type==='fire'&&ownsActionSource(actor,'feats:TZDQM59QbGDLheEM')&&(['nature','survival'] as const).some(k=>(effectiveCombatSkillRank(actor,k)??0)>=2);
- if(worn!==undefined)return Math.min(worn,constructHeartRecoveryDC(actor,type,assisted),stifle?(assisted?5:10):15);
+ const baseMin=Math.min(
+  worn??15,
+  quenching?quenching.dc:15,
+  constructHeartRecoveryDC(actor,type,assisted),
+  stifle?(assisted?5:10):15
+ );
+ if(worn!==undefined||quenching!==undefined)return baseMin;
  const ordinary=Math.max(1,Math.min(constructHeartRecoveryDC(actor,type),druidPersistentRecoveryDC(actor,type),actor?heritagePersistentRecoveryDC(actor,type):15,actor&&timedPersistentDamageResistance(actor.conditions,type)>0?10:15,stifle?10:15)-classFeatPersistentRecoveryBonus(actor,type));
  return assisted?Math.min(stifle?5:10,ordinary,constructHeartRecoveryDC(actor,type,true)):ordinary;
+}
+/** True when worn Quenching (True) armor automatically ends assisted persistent acid/fire damage. */
+export function quenchingAutomaticAssistedRecovery(actor:Pick<Combatant,'wornArmorPropertyRunes'>|undefined,type:string):boolean{
+ return armorPropertyPersistentRecovery(actor?.wornArmorPropertyRunes,type,true)?.automatic===true;
 }
 /** Recovery belongs to the actual damage settlement, not its preview. Do not
  * remove an unrelated replacement applied while a damage window was pending. */

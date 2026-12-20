@@ -11,6 +11,7 @@ import type { CharacterSheet, InventoryItemEntry, ProficiencyRank } from '../typ
 import { ARMOR_CATALOG } from '../data/characterBuilder/equipment';
 import { normItemName, stripItemRunes, ensureCharacterInventory } from './inventorySynthesis';
 import { resolveEquipmentReference,mundaneArmorRecord } from './equipmentCompendium';
+import { parseArmorPropertyRuneToken } from './rules/integration/propertyRuneCatalog';
 
 type ArmorCategory = 'unarmored'|'light'|'medium'|'heavy';
 const worn = (items: readonly InventoryItemEntry[]) => items.filter(i => i.category==='armor' && i.carryState==='worn' && i.quantity>0);
@@ -102,11 +103,30 @@ export function verifiedWornRuneCarrier(pc:CharacterSheet):InventoryItemEntry|un
  if(!r||r.potency!==pc.armorPotency||r.resilient!==pc.armorResilient)return;
  return item;
 }
+/** Verified property rune tokens etched on the character's single worn armor carrier. */
+export function wornArmorPropertyRunes(pc:CharacterSheet):string[] {
+ if(!Array.isArray(pc.inventory)||!pc.inventory.some(i=>i.armorRunes?.property?.length)||!Array.isArray(pc.equipment))return [];
+ const carrier=verifiedWornRuneCarrier(pc);
+ const raw=carrier?.armorRunes?.property;
+ const potency=explicitRuneTier(carrier?.armorRunes?.potency)??0;
+ if(!carrier||!Array.isArray(raw)||!raw.length||potency<1||raw.length>potency)return [];
+ const out:string[]=[];
+ const seen=new Set<string>();
+ for(const entry of raw){
+  if(typeof entry!=='string')return [];
+  const parsed=parseArmorPropertyRuneToken(entry);
+  if(!parsed||seen.has(parsed.token))return [];
+  seen.add(parsed.token);
+  out.push(parsed.token);
+ }
+ return out;
+}
 /** Record a successful existing transfer on its exact worn instance. */
 export function bindTransferredArmorRunes(previous:CharacterSheet,next:CharacterSheet):CharacterSheet {
  const carrier=verifiedWornRuneCarrier(previous),potency=explicitRuneTier(next.armorPotency),resilient=explicitRuneTier(next.armorResilient);
  if(!carrier||potency===undefined||resilient===undefined)return previous;
- return {...next,inventory:ensureCharacterInventory(previous).map(i=>i.id===carrier.id?{...i,armorRunes:{potency,resilient},investable:!!(potency||resilient)||i.investable}:i)};
+ const existingProps=carrier.armorRunes?.property?.length?carrier.armorRunes.property:undefined;
+ return {...next,inventory:ensureCharacterInventory(previous).map(i=>i.id===carrier.id?{...i,armorRunes:{potency,resilient,...(existingProps?{property:[...existingProps]}:{})},investable:!!(potency||resilient||existingProps)||i.investable}:i)};
 }
 /** Reproject armor only from verified item-owned tiers and a known AC baseline. */
 export function reconcileWornArmor(previous:CharacterSheet,next:CharacterSheet):{ok:true;sheet:CharacterSheet}|{ok:false;reason:string} {

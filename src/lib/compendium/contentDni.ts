@@ -3,19 +3,21 @@ import featsData from '../../data/compendium/feats.json';
 import featLinks from '../../data/compendium/feats-source-links.json';
 import spellsData from '../../data/compendium/spells.json';
 import spellLinks from '../../data/compendium/spells-source-links.json';
+import equipmentData from '../../data/compendium/equipment.json';
 
 /** Do Not Implement suitability gate (AGENTS.md "Content suitability gate").
- * Player-facing pickers never offer DNI feats, spells, familiar abilities, or
- * unallowlisted rare content. Matching is by exact pinned source ID, then by
- * normalized published name, because legacy sheets may carry only a display name. */
-type Kind='feat'|'spell'|'familiar';
+ * Player-facing pickers never offer DNI feats, spells, familiar abilities,
+ * equipment, or unallowlisted rare content. Matching is by exact pinned source
+ * ID, then by normalized published name, because legacy sheets may carry only a
+ * display name. */
+type Kind='feat'|'spell'|'familiar'|'equipment';
 const kindOf=(id:string):Kind|undefined=>{
  const pack=id.split(':')[0];
- return pack==='feats'||pack==='actions'?'feat':pack==='spells'?'spell':pack==='familiar-abilities'?'familiar':undefined;
+ return pack==='feats'||pack==='actions'?'feat':pack==='spells'?'spell':pack==='familiar-abilities'?'familiar':pack==='equipment'?'equipment':undefined;
 };
 const norm=(s:string)=>s.trim().toLowerCase().replace(/[’‘`]/g,"'").replace(/[–—]/g,'-').replace(/\s+/g,' ');
 const ids=new Set<string>();
-const names:Record<Kind,Set<string>>={feat:new Set(),spell:new Set(),familiar:new Set()};
+const names:Record<Kind,Set<string>>={feat:new Set(),spell:new Set(),familiar:new Set(),equipment:new Set()};
 const reasons=new Map<string,string>();
 /** A reviewed embedded exclusion belongs to its pinned creature root, never
  * to every creature with a similar ability label. */
@@ -30,13 +32,13 @@ for(const e of (catalog as {entries:{id:string;name:string;reason:string;status:
 }
 const rareAllowedEntries=(catalog as {rareAllowed?:{id:string;name:string;note:string}[]}).rareAllowed??[];
 const rareAllowedIds=new Set(rareAllowedEntries.map(e=>e.id));
-const rareAllowedNames:Record<Kind,Set<string>>={feat:new Set(),spell:new Set(),familiar:new Set()};
+const rareAllowedNames:Record<Kind,Set<string>>={feat:new Set(),spell:new Set(),familiar:new Set(),equipment:new Set()};
 for(const e of rareAllowedEntries){
  const kind=kindOf(e.id);
  if(kind)rareAllowedNames[kind].add(norm(e.name));
 }
 const rareIds=new Set<string>();
-const rareNames:Record<Kind,Set<string>>={feat:new Set(),spell:new Set(),familiar:new Set()};
+const rareNames:Record<Kind,Set<string>>={feat:new Set(),spell:new Set(),familiar:new Set(),equipment:new Set()};
 function indexRare(
  kind:Kind,
  records:Record<string,{n:string;ra?:string;sourceId?:string}>,
@@ -55,6 +57,14 @@ function indexRare(
 }
 indexRare('feat',featsData as unknown as Record<string,{n:string;ra?:string;sourceId?:string}>,featLinks.matches);
 indexRare('spell',spellsData as unknown as Record<string,{n:string;ra?:string;sourceId?:string}>,spellLinks.matches,spellLinks.corrections as unknown as Record<string,{sourceId:string}>);
+for(const raw of equipmentData as unknown as {id:string;n:string;ra?:string}[]){
+ if(raw.ra!=='rare')continue;
+ if(!rareAllowedIds.has(raw.id)){
+  rareIds.add(raw.id);
+  const n=norm(raw.n);
+  if(!rareAllowedNames.equipment.has(n))rareNames.equipment.add(n);
+ }
+}
 
 function isDni(kind:Kind,name:string|undefined,sourceIds:readonly (string|undefined)[]):boolean{
  const pinned=sourceIds.filter((id):id is string=>typeof id==='string'&&!!kindOf(id));
@@ -64,13 +74,14 @@ function isDni(kind:Kind,name:string|undefined,sourceIds:readonly (string|undefi
 export const isDniFeat=(name:string|undefined,...sourceIds:(string|undefined)[])=>isDni('feat',name,sourceIds);
 export const isDniSpell=(name:string|undefined,...sourceIds:(string|undefined)[])=>isDni('spell',name,sourceIds);
 export const isDniFamiliarAbility=(name:string|undefined)=>isDni('familiar',name,[]);
+export const isDniEquipment=(name:string|undefined,...sourceIds:(string|undefined)[])=>isDni('equipment',name,sourceIds);
 /** Catalog reason code (e.g. narrative-communication, rare-default-dni), for player-facing notes. */
 export function dniReason(kind:Kind,name:string,sourceId?:string):string|undefined{
  const explicit=(sourceId&&reasons.get(sourceId))||reasons.get(kind+':'+norm(name));
  if(explicit)return explicit;
  return isDni(kind,name,[sourceId])?'rare-default-dni':undefined;
 }
-function isDniCompendiumEntry(kind:'feat'|'spell',row:{n:string;sourceId?:string;ra?:string}):boolean{
+function isDniCompendiumEntry(kind:'feat'|'spell'|'equipment',row:{n:string;sourceId?:string;ra?:string}):boolean{
  if((!!row.sourceId&&ids.has(row.sourceId))||names[kind].has(norm(row.n)))return true;
  if(row.ra==='rare')return !(row.sourceId?rareAllowedIds.has(row.sourceId):rareAllowedNames[kind].has(norm(row.n)));
  return (!!row.sourceId&&rareIds.has(row.sourceId))||rareNames[kind].has(norm(row.n));
@@ -79,6 +90,7 @@ function isDniCompendiumEntry(kind:'feat'|'spell',row:{n:string;sourceId?:string
  * or unallowlisted rare rarity marks the row DNI. */
 export const isDniCompendiumFeat=(f:{n:string;sourceId?:string;ra?:string})=>isDniCompendiumEntry('feat',f);
 export const isDniCompendiumSpell=(s:{n:string;sourceId?:string;ra?:string})=>isDniCompendiumEntry('spell',s);
+export const isDniCompendiumEquipment=(e:{n:string;id?:string;ra?:string})=>isDniCompendiumEntry('equipment',{n:e.n,sourceId:e.id,ra:e.ra});
 /** Rare staves default to DNI until explicitly allowlisted. */
 export const isDniCompendiumStaff=(s:{n:string;ra?:string})=>s.ra==='rare';
 

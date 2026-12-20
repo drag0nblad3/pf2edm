@@ -23,7 +23,7 @@ import {timedConsumableGrant,healingDoseEffect,preventiveDoseEffect} from './tim
 import {combatConditionCandidates} from './combatConditionModifiers';
 import {advanceElapsedConditions} from './elapsedConditions';
 import {heldConsumableLink} from '../../combatCarriedItems';
-import {lookupEquipment,isPublishedBomb} from '../../equipmentCompendium';
+import {lookupEquipment,isPublishedBomb,isPublishedSplashVial} from '../../equipmentCompendium';
 
 export interface ConsumableProbe {itemId:string;sourceId?:string;route:string;activationVerified:boolean;issues:string[]}
 const rng={next:()=>0.999999};
@@ -41,7 +41,7 @@ export function probePartyConsumables(actorIn:Combatant,encounter:CombatEncounte
   const healing=isOrdinaryHealingConsumable(item),drink=isNativeDrinkConsumable(item),bomb=item.category==='bomb',scroll=item.category==='scroll'&&!!item.scrollSpell,result:ConsumableProbe={itemId:item.id,sourceId:item.equipmentSourceId,
    route:healing?'native-healing-consumable':drink?'native-preventive-consumable':bomb?'native-bomb':scroll?'native-scroll-cast':item.damageFormula?'native-authored-damage-item':'native-consumable-activation',activationVerified:false,issues};
   const source=item.equipmentSourceId&&lookupEquipment(item.equipmentSourceId);
-  if(!source||source.type!=='consumable'&&!(bomb&&isPublishedBomb(source))||actor.consumables?.filter(i=>i.id===item.id).length!==1){
+  if(!source||source.type!=='consumable'&&!(bomb&&(isPublishedBomb(source)||isPublishedSplashVial(source)))||actor.consumables?.filter(i=>i.id===item.id).length!==1){
    issues.push('bind:consumable-source-or-instance-unverified');return result;
   }
   if(scroll){result.activationVerified=probeScrollCast(actor,item,g,issues);return result;}

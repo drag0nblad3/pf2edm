@@ -250,3 +250,38 @@ for(const [id,level,bonus] of [['equipment:Uc88bGfysDAeaAD8',3,1],['equipment:LD
  }
 }
 console.log('Contextual worn saves: allied spell origin, sanctification, typed stacking and physical ownership');
+
+// Channel Protection Amulet: resistance 5 vs Harm (living) or Heal (undead), wired through spell save settlement & damage mitigation.
+import {settleSpellSaveOutcome} from '../src/lib/rules/integration/saveOutcomeSettlement';
+import {hero,defensiveGeometry} from './rules-atomic-strike.core-reactions-checkpoints.cases';
+import type {SpellEntry} from '../src/types/pf2e';
+{
+ const id='equipment:3vxoffA4slKHXtj2',harmId='spells:wdA52JJnsuQWeyqz',healId='spells:rfZpqmj0AIIdkVIs';
+ const source=lookupEquipment(id)!;
+ const base=buildCharacterSheetFromDraft(createRecommendedDraft('Fighter',3));
+ const acquired=addInventoryItem(base,{name:source.n,equipmentSourceId:id,carryState:'worn'});assert.ok(acquired.ok);
+ const item=ensureCharacterInventory(acquired.sheet).find(i=>i.equipmentSourceId===id)!;
+ assert.equal(ordinaryCombatItems(acquired.sheet).some(i=>i.wornPassiveSourceId===id),false);
+ const invested=setInventoryItemInvested(acquired.sheet,item.id,true);assert.ok(invested.ok);
+ const stowed=setInventoryItemCarryState(invested.sheet,item.id,'stowed');assert.ok(stowed.ok);
+ const caster={...hero,id:'cpa-caster',side:'enemy' as const};
+ const living={...hero,id:'cpa-living',name:'Living',side:'pc' as const,level:3,traits:['humanoid'],conditions:[],carriedItems:ordinaryCombatItems(invested.sheet),heldItemHands:{},heldWeaponHands:{},feats:[],currentHp:30,maxHp:30,tempHp:0,resistances:[],weaknesses:[],immunities:[],actionsRemaining:3,reactionAvailable:false} as unknown as Combatant;
+ const undead={...living,id:'cpa-undead',name:'Undead',traits:['undead'],voidHealing:true};
+ const unworn={...living,carriedItems:ordinaryCombatItems(stowed.sheet)};
+ const noRoll=()=>{throw Error('Unexpected damage roll');};
+ const hit=(target:Combatant,damageType:'void'|'vitality',spellSourceId?:string)=>applyCombatDamage([caster,target],{targetId:target.id,rawDamage:12,damageType,extra:{attackerId:caster.id,spellSourceId}},caster.id,noRoll).damage;
+ assert.equal(hit(living,'void',harmId),7);
+ assert.equal(hit(living,'void'),12);
+ assert.equal(hit(living,'vitality',healId),12);
+ assert.equal(hit(undead,'vitality',healId),7);
+ assert.equal(hit(undead,'vitality'),12);
+ assert.equal(hit(unworn,'void',harmId),12);
+ assert.equal(hit({...living,resistances:[{type:'void',value:8}]},'void',harmId),4);
+ // Also verify propagation through settleSpellSaveOutcome.
+ const harmSpell={name:'Harm',rank:1,save:'fortitude',traits:['void'],publishedSpellSourceId:harmId} as unknown as SpellEntry;
+ const settled=settleSpellSaveOutcome([caster,living],harmSpell,caster.id,living.id,'failure',[{amount:12,type:'void'}],defensiveGeometry.strike!,noRoll,18,'cpa-harm-app');
+ assert.equal(settled.state.find(c=>c.id===living.id)?.currentHp,23);
+}
+console.log('Channel Protection Amulet: living vs Harm, undead vs Heal, non-stacking highest resistance and physical ownership');
+
+

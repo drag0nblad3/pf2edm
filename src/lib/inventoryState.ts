@@ -13,8 +13,10 @@ import {TORCH_SOURCE} from './rules/integration/illumination';
 import {mundaneArmorRecord} from './equipmentCompendium';
 import { characterBulkProjection } from './inventoryEncumbrance';
 import { containerCapacityIssue, containerReservedCapacityIssue, containerRule, ownedDrinkStack } from './inventoryContainers';
-import { equipmentUnitPrice, lookupEquipmentByName, resolveEquipmentReference } from './equipmentCompendium';
+import { equipmentUnitPrice, isPublishedSplashVial, lookupEquipmentByName, resolveEquipmentReference } from './equipmentCompendium';
+import { publishedBombItem } from './alchemistClass';
 import { acquiredMundaneWeapon, acquiredMundaneShield, acquiredSturdyShield, acquiredReviewedMagicShield } from './inventoryWeapon';
+import { HANDWRAPS_SOURCE_ID } from './rules/integration/handwrapsRunes';
 import { reconcileWornArmor } from './inventoryArmor';
 import {reconcileWornVitality} from './inventoryVitality';
 import { weaponHands, weaponGripTraits } from './playerEquipmentRules';
@@ -283,13 +285,16 @@ export function addInventoryItem(sheet: CharacterSheet, input: AddInventoryItemI
   const crystal=potencyCrystalStock(exact,'talisman-'+entryId,quantity);
   if(crystal&&(input.category&&input.category!=='consumable'||input.carryState==='worn'||input.investable))return {ok:false,reason:'A talisman must be affixed to equipment, not worn or invested independently.'};
   const lightDose=consumableLightStock(exact,'light-'+entryId,quantity);
-  const nativeDose=mutagenDose||!!ordinaryDose||!!crystal||!!lightDose;
+  const splashVialData=isPublishedSplashVial(exact)?publishedBombItem(exact):undefined;
+  const splashVialDose:ConsumableItem|undefined=splashVialData?{...splashVialData,id:'dose-'+entryId,quantity,usedThisSession:0}:undefined;
+  const nativeDose=mutagenDose||!!ordinaryDose||!!crystal||!!lightDose||!!splashVialDose;
   if(nativeDose&&(input.category&&input.category!=='consumable'||input.carryState==='worn'||input.hands!==undefined&&input.hands!==1||input.investable))return {ok:false,reason:'Single-use doses require consumable stock and one hand, not investment.'};
   if(input.mutagenCreationSkill!==undefined&&choiceRule?.phase!=='creation')return {ok:false,reason:'Creation choice is not authorized for this exact item.'};
   if(choiceRule?.phase==='creation'&&!input.mutagenCreationSkill)return {ok:false,reason:'Choose the skill fixed when this Cognitive dose was created.'};
   if(energy&&!input.mutagenCreationEnergy)return {ok:false,reason:'Choose the energy type fixed when this dose was created.'};
   if(!energy&&input.mutagenCreationEnergy!==undefined)return {ok:false,reason:'This item has no creation energy choice.'};
-  const category = nativeDose?'consumable':input.category ?? inferCategoryFromRecord(cleanName, rec);
+  const isHandwraps = exact?.id === HANDWRAPS_SOURCE_ID;
+  const category = nativeDose?'consumable':isHandwraps?'worn':input.category ?? inferCategoryFromRecord(cleanName, rec);
   const carryState = input.carryState ?? (category === 'armor' || category === 'worn' ? 'worn' : 'stowed');
   const hands = input.hands ?? (carryState === 'held' ? inferHandsFromUsage(rec?.usage) || 1 : undefined);
   const wornSlot =
@@ -328,6 +333,7 @@ export function addInventoryItem(sheet: CharacterSheet, input: AddInventoryItemI
     traits: rec?.t,
     equipmentSourceId: rec?.id,
     armorRunes: category==='armor'&&mundaneArmorRecord(exact)&&normItemName(cleanName)===normItemName(stripItemRunes(cleanName))?{potency:0,resilient:0}:undefined,
+    weaponRunes: isHandwraps?{potency:1,striking:0,property:[]}:undefined,
     wornRuleSourceId: wornSource?.id,
     notes: input.notes?.trim() || undefined,
   };
@@ -337,7 +343,7 @@ export function addInventoryItem(sheet: CharacterSheet, input: AddInventoryItemI
   const energyChoice=energy?createdEnergyChoice(exact!.id,'mutagen-'+newEntry.id,input.mutagenCreationEnergy):undefined;
   if(energy&&!energyChoice)return {ok:false,reason:'Invalid source-bound Energy creation choice.'};
   const mutagen:ConsumableItem|undefined=mutagenDose?{id:'mutagen-'+newEntry.id,name:exact!.n,equipmentSourceId:exact!.id,category:'elixir',quantity,usedThisSession:0,itemLevel:exact!.l,traits:exact!.t,...(creationChoice?{mutagenSkillChoice:creationChoice}:{}),...(energyChoice?{mutagenEnergyChoice:energyChoice}:{})}:undefined;
-  const dose=mutagen??ordinaryDose??crystal??lightDose;
+  const dose=mutagen??ordinaryDose??crystal??lightDose??splashVialDose;
   if(dose){newEntry.linkedConsumableId=dose.id;newEntry.category='consumable';newEntry.hands=1;}
   const fuel=exact?.id===TORCH_SOURCE&&carryState==='stowed'?torchStock('fuel-'+newEntry.id,quantity):undefined;
   if(fuel){newEntry.linkedConsumableId=fuel.id;newEntry.category='consumable';newEntry.hands=1;}

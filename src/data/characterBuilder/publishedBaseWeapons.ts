@@ -5,19 +5,22 @@ import type {WeaponCatalogItem} from './types';
 
 // This is a conservative acquisition cohort, not a second combat executor.
 // Existing Strike, grip, damage, reload and maneuver primitives own the rules.
-// Do not admit special loading, free-hand, non-shield attachment, or dual-mode thrown
-// profiles until their ordinary player acquisition works. Ranged-only throws
-// with Reload 0 and no independent stock use the campaign unlimited-throw policy.
-const ordinaryTraits=/^(agile|finesse|monk|nonlethal|forceful|sweep|backswing|backstabber|reach|trip|shove|disarm|grapple|parry|propulsive|deadly-d(?:4|6|8|10|12)|fatal-d(?:8|10|12)|two-hand-d(?:6|8|10|12)|versatile-[bps]|thrown|concussive|kickback|twin|razing|jousting-d(?:4|6|8|10|12)|attached-to-shield)$/;
+// Do not admit special loading, free-hand, or non-shield attachment profiles
+// until their ordinary player acquisition works. Ranged-only throws with
+// Reload 0 and no independent stock use the campaign unlimited-throw policy;
+// melee weapons with a parameterized Thrown trait project their ordinary melee
+// profile while preserving the published trait.
+const ordinaryTraits=/^(agile|finesse|monk|nonlethal|forceful|sweep|backswing|backstabber|reach|trip|shove|disarm|grapple|parry|propulsive|deadly-d(?:4|6|8|10|12)|fatal-d(?:8|10|12)|two-hand-d(?:6|8|10|12)|versatile-[bps]|thrown|thrown-(?:10|20|30)|volley-30|concussive|kickback|twin|razing|jousting-d(?:4|6|8|10|12)|attached-to-shield)$/;
 const groups:readonly WeaponGroup[]=['axe','bow','brawling','club','crossbow','dart','firearm','flail','hammer','knife','pick','polearm','sling','spear','sword','shield'];
-function projectBaseWeapon(record:EquipmentRecord,allowUncommon:boolean):WeaponCatalogItem|undefined {
+function projectBaseWeapon(record:EquipmentRecord,allowAcquired:boolean):WeaponCatalogItem|undefined {
  const {damage,runes,material,splashDamage,bonusDamage}=record.stats as {
   damage?:{dice?:number;die?:string;damageType?:string};
   runes?:{potency?:number;striking?:number;property?:unknown[]};
   material?:{grade?:unknown;type?:unknown};
   splashDamage?:{value?:number};bonusDamage?:{value?:number};
  };
- if(record.type!=='weapon'||record.l!==0||(record.ra!=='common'&&!(allowUncommon&&record.ra==='uncommon'))||record.license!=='ORC'||
+ const compositeBow=allowAcquired&&record.l===1&&record.group==='bow'&&record.t.includes('propulsive');
+ if(record.type!=='weapon'||(record.l!==0&&!compositeBow)||(record.ra!=='common'&&!(allowAcquired&&record.ra==='uncommon'))||record.license!=='ORC'||
     !record.baseItem||!['simple','martial','advanced'].includes(record.category??'')||
     !groups.includes(record.group as WeaponGroup)||!record.t.every(t=>ordinaryTraits.test(t)||weaponAncestryTags.has(t))||
     damage?.dice!==1||!/^d(?:4|6|8|10|12)$/.test(damage.die??'')||
@@ -29,12 +32,18 @@ function projectBaseWeapon(record:EquipmentRecord,allowUncommon:boolean):WeaponC
  // and alternate ammunition/damage respectively. No custom executors.
  if(['equipment:edlvRl3zCceS7MSo','equipment:MiiaZeNMGGSefjVH','equipment:pnA6uENYDDduWmAn'].includes(record.id))return;
  const source=lookupEquipmentSourceMechanics(record.id);
- if(!source||!Array.isArray(source.system.rules)||source.system.rules.length||source.sourceReferences?.length)return;
+ // Wakizashi cites Katana purely in flavor text with no rule elements.
+ const wakizashiFlavorRef=record.id==='equipment:YOpopjoWgU7bkmwh'&&source?.sourceReferences?.length===1&&source.sourceReferences[0]==='@UUID[Compendium.pf2e.equipment-srd.Item.Katana]';
+ if(!source||!Array.isArray(source.system.rules)||source.system.rules.length||(source.sourceReferences?.length&&!wakizashiFlavorRef))return;
  const range=equipmentWeaponRange(record),reload=equipmentWeaponReload(record);
  const rangedThrow=record.t.includes('thrown');
+ const meleeThrow=record.t.some(t=>/^thrown-\d+$/.test(t));
+ const volley=record.t.some(t=>/^volley-\d+$/.test(t));
  const attached=record.t.includes('attached-to-shield');
  const concussive=record.t.includes('concussive');
  const kickback=record.t.includes('kickback');
+ if(meleeThrow&&(range!==undefined||reload!==0))return;
+ if(volley&&(record.group!=='bow'||range===undefined||reload!==0))return;
  if(record.t.includes('razing')&&(range!==undefined||reload!==0))return;
  if(record.t.some(t=>t.startsWith('jousting-'))&&(range!==undefined||record.usage!=='held-in-two-hands'||reload!==0))return;
  if(record.t.includes('twin')&&(range!==undefined||record.usage!=='held-in-one-hand'||reload!==0))return;
@@ -49,12 +58,12 @@ function projectBaseWeapon(record:EquipmentRecord,allowUncommon:boolean):WeaponC
     record.t.includes('propulsive')&&range===undefined)return;
  // Ambiguous names are not safe acquisition references; retain exact ID.
  if(resolveEquipmentReference(undefined,[record.n],'weapon')?.id!==record.id)return;
- return {id:record.baseItem,sourceId:record.id,name:record.n,category:record.category as WeaponCatalogItem['category'],
+ return {id:record.baseItem,sourceId:record.id,...(record.l?{itemLevel:record.l}:{}),name:record.n,category:record.category as WeaponCatalogItem['category'],
   group:record.group as WeaponGroup,die:Number(damage.die!.slice(1)),damageType:damage.damageType!,
   isRanged:range!==undefined,rangeIncrementFt:range,reachFt:record.t.includes('reach')?10:5,reload,hands,
-  traits:record.t.map(t=>t==='thrown'?`Thrown ${range}`:t==='attached-to-shield'?'Attached to Shield':t.replace(/-(?=d\d|[bps]$)/,' '))};
+  traits:record.t.map(t=>t==='thrown'?`Thrown ${range}`:/^thrown-\d+$/.test(t)?`Thrown ${t.slice(7)}`:/^volley-\d+$/.test(t)?`Volley ${t.slice(7)} ft`:t==='attached-to-shield'?'Attached to Shield':t.replace(/-(?=d\d|[bps]$)/,' '))};
 }
-/** Starting choices remain common; this never grants access to uncommon stock. */
+/** Starting choices remain level-0 common; this never grants access to uncommon or level-1+ stock. */
 export function publishedBaseWeapon(record:EquipmentRecord):WeaponCatalogItem|undefined {
  return projectBaseWeapon(record,false);
 }

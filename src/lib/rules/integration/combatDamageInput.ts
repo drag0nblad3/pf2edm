@@ -15,6 +15,7 @@ export interface CombatDamageInput {
   /** Authoritative elapsed time supplied by the owning damage transaction. */
   nowSeconds?:number;
   /** Damage from a spell (Arcane Cascade and similar resistances). */spell?:boolean;
+  /** Authoritative published spell compendium ID (e.g., Harm or Heal) when damage comes from that spell. */spellSourceId?:string;
   /** Trusted native bomb planner: this entire packet is alchemical splash, not a combined direct hit. */
   alchemicalSplash?:true;
   precision?:number;

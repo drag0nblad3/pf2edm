@@ -1,5 +1,6 @@
 import raw from '../data/compendium/equipment.json';
 import {ADVENTURERS_KIT,isReplacedAdventuringGear} from '../data/campaigns/adventurersKit';
+import {isDniCompendiumEquipment} from './compendium/contentDni';
 export interface EquipmentRecord {
  id:string;n:string;type:string;l:number;t:string[];ra:string;src:string;rm:boolean;license:string;
  price:Record<string,number>;priceGp?:number;pricePer:number;bulk?:number|string;usage?:string;category?:string;group?:string;baseItem?:string;
@@ -25,9 +26,9 @@ export function lookupEquipmentByName(name:string){
  const q=normalize(name);
  return all.filter(e=>normalize(e.n)===q).sort((a,b)=>Number(b.rm)-Number(a.rm)||a.l-b.l)[0];
 }
-export function searchEquipment(opts:{query?:string;type?:string;maxLevel?:number;minLevel?:number;commonOnly?:boolean}={}){
+export function searchEquipment(opts:{query?:string;type?:string;maxLevel?:number;minLevel?:number;commonOnly?:boolean;includeDni?:boolean}={}){
  const q=normalize(opts.query??'');
- return all.filter(e=>!isReplacedAdventuringGear(e.n)&&(!opts.type||e.type===opts.type)
+ return all.filter(e=>!isReplacedAdventuringGear(e.n)&&(opts.includeDni||!isDniCompendiumEquipment(e))&&(!opts.type||e.type===opts.type)
   &&(opts.maxLevel===undefined||e.l<=opts.maxLevel)&&(opts.minLevel===undefined||e.l>=opts.minLevel)
   &&(!opts.commonOnly||e.ra==='common')
   &&(!q||[e.n,e.src,e.category??'',...e.t].some(v=>normalize(v).includes(q))));
@@ -60,8 +61,13 @@ export function resolveEquipmentReference(id:unknown, labels:unknown[], type?:st
 export function isPublishedBomb(e:EquipmentRecord|undefined):e is EquipmentRecord & {type:'weapon';group:'bomb'}{
  return !!e&&e.type==='weapon'&&e.group==='bomb'&&e.t.includes('bomb')&&e.t.includes('consumable');
 }
+/** Pinned divine splash vials (Holy Water, Unholy Water) are simple thrown weapon consumables, not alchemical bombs. */
+export function isPublishedSplashVial(e:EquipmentRecord|undefined):e is EquipmentRecord & {type:'weapon';category:'simple'}{
+ return !!e&&e.type==='weapon'&&e.category==='simple'&&e.t.includes('consumable')&&e.t.includes('splash')&&e.t.includes('thrown')&&e.t.includes('divine')&&
+  ['equipment:z9T4c1hXwOotsMCp','equipment:EGhUorZhB7nV73Ev'].includes(e.id);
+}
 export function resolveConsumableReference(id:unknown,label:string):EquipmentRecord|undefined{
- const eligible=(e:EquipmentRecord)=>e.type==='consumable'||isPublishedBomb(e);
+ const eligible=(e:EquipmentRecord)=>e.type==='consumable'||isPublishedBomb(e)||isPublishedSplashVial(e);
  if(typeof id==='string'&&id.trim()){
   const e=lookupEquipment(id);
   return e&&eligible(e)?e:undefined;

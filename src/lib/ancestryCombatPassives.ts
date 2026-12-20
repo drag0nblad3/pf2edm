@@ -2,6 +2,8 @@ import type {Combatant,CharacterSheet,WeaponAttack,DamageComponent,DegreeOfSucce
 import type {NumericModifier} from './rules/resolution/modifiers';
 import {ownedFixedAncestrySource} from './ancestryAcquisition';
 import {matchesAncestryFeat} from './ancestryFeatSlots';
+import {heritageSourceFacts} from './characterSourceFacts';
+import type {ArmorCatalogItem} from '../data/characterBuilder/types';
 
 const revision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
 type Root={feat:string;sourceId:string;trait:string;minimumLevel:number};
@@ -38,16 +40,93 @@ const roots={
  eyeTreasure:{feat:'Eye for Treasure',sourceId:'feats:nB8BD9rIg9hfFGns',trait:'dwarf',minimumLevel:1},
  fang:{feat:'Fang Sharpener',sourceId:'feats:FnGOkNyLF4w3FyqZ',trait:'goblin',minimumLevel:1},
  bloody:{feat:'Bloody Blows',sourceId:'feats:JvTSfyCkG70bmY7f',trait:'orc',minimumLevel:5},
+ sensitiveNose:{feat:'Sensitive Nose',sourceId:'feats:jOwZMv5jtwdKSfLS',trait:'kholo',minimumLevel:1},
+ twitchy:{feat:'Twitchy',sourceId:'feats:Bni2NcuQn6Z546RE',trait:'goblin',minimumLevel:1},
+ remorselessLash:{feat:'Remorseless Lash',sourceId:'feats:iRztLGEK5OfjZTPg',trait:'hobgoblin',minimumLevel:1},
+ scalesOfSteel:{feat:'Scales of Steel',sourceId:'feats:R3erN2vKsjo84pen',trait:'dragonet',minimumLevel:1},
+ scalyHide:{feat:'Scaly Hide',sourceId:'feats:Vp00zw92L5yGqBHB',trait:'dragonblood',minimumLevel:1},
+ ferrousoul:{feat:'Ferrousoul',sourceId:'feats:y48ig9zN5ZvPbB9o',trait:'talos',minimumLevel:1},
+ spiritCoffin:{feat:'Spirit Coffin',sourceId:'feats:ky9jhAGOWGj8gAsO',trait:'lizardfolk',minimumLevel:1},
+ reinforcedChassis:{feat:'Reinforced Chassis',sourceId:'feats:cilZUszwjSGB4p1W',trait:'automaton',minimumLevel:1},
+ toughSkin:{feat:'Tough Skin',sourceId:'feats:TcUpt0KaDnoYheX8',trait:'kashrishi',minimumLevel:1},
+ animalSenses:{feat:'Animal Senses',sourceId:'feats:AKrxQ2JuDObM8coY',trait:'beastkin',minimumLevel:1},
+ naturalSenses:{feat:'Natural Senses',sourceId:'feats:ZTVvk5HgcWbXegZ6',trait:'awakened-animal',minimumLevel:1},
+ dualborn:{feat:'Dualborn',sourceId:'feats:mmYAiK3x0UMcgiNv',trait:'suli',minimumLevel:1},
+ coralSymbiotes:{feat:'Coral Symbiotes',sourceId:'feats:1UPzQIIa4i1dsg68',trait:'athamaru',minimumLevel:1},
+ scavengersSearch:{feat:"Scavenger's Search",sourceId:'feats:zaGD9Og2p8Opa0oJ',trait:'tengu',minimumLevel:1},
+ webWalker:{feat:'Web Walker',sourceId:'feats:KXUVAI6SDtxwjO7t',trait:'anadi',minimumLevel:1},
+ pyrophilicRecovery:{feat:'Pyrophilic Recovery',sourceId:'feats:BF5B2kDrSruQpqgS',trait:'leshy',minimumLevel:1},
+ vigorousHealth:{feat:'Vigorous Health',sourceId:'feats:D2tyUKQiDSq3JO1Z',trait:'hobgoblin',minimumLevel:1},
+ serpentsTongue:{feat:"Serpent's Tongue",sourceId:'feats:roC6o0xJ8hDzHIWY',trait:'nagaji',minimumLevel:1},
+ benefactorsResistance:{feat:"Benefactor's Resistance",sourceId:'feats:DFSeNLLmFyUzprIx',trait:'kobold',minimumLevel:1},
+ proximityAlert:{feat:'Proximity Alert',sourceId:'feats:enRKfPyCLU5FMUOX',trait:'android',minimumLevel:1},
+ cynical:{feat:'Cynical',sourceId:'feats:Vxs9btOk61C7KpP2',trait:'azarketi',minimumLevel:1},
+ elvenAloofness:{feat:'Elven Aloofness',sourceId:'feats:y7Or0CbcQBDdS9yG',trait:'elf',minimumLevel:1},
+ fiendWorshipper:{feat:'Fiend Worshipper',sourceId:'feats:3tD1qyKmHH1XWK4G',trait:'bugbear',minimumLevel:1},
+ ambersoul:{feat:'Ambersoul',sourceId:'feats:4fK5Ydicz76coNkj',trait:'ardande',minimumLevel:1},
+ winterCatSenses:{feat:'Winter Cat Senses',sourceId:'feats:Ds1waj86N4Z2gCMN',trait:'catfolk',minimumLevel:1},
+ ashPiercingGaze:{feat:'Ash-Piercing Gaze',sourceId:'feats:OOfnNPATNt6Tvji4',trait:'yaksha',minimumLevel:1},
+ improvisationalDefender:{feat:'Improvisational Defender',sourceId:'feats:KQVE4FsDd9RFpWRz',trait:'shoony',minimumLevel:1},
+ aeonbound:{feat:'Aeonbound',sourceId:'feats:SXaQi6cZ58mvz9rV',trait:'nephilim',minimumLevel:1},
+ internalCohesion:{feat:'Internal Cohesion',sourceId:'feats:db0RHtFGhCfMx8vT',trait:'nephilim',minimumLevel:1},
+ unassumingDedication:{feat:'Unassuming Dedication',sourceId:'feats:A1RzkLCj7mXJI1IY',trait:'halfling',minimumLevel:1},
+ knowYourOwn:{feat:'Know Your Own',sourceId:'feats:o4LycqplO14zn6It',trait:'elf',minimumLevel:1},
+ likeARoach:{feat:'Like a Roach',sourceId:'feats:uUSCoVhn5pWbkLgm',trait:'reincarnated',minimumLevel:1},
+ swimmersGuidance:{feat:"Swimmer's Guidance",sourceId:'feats:uHuKvex8wUrGKdCj',trait:'merfolk',minimumLevel:1},
+ surfaceSkimmer:{feat:'Surface Skimmer',sourceId:'feats:nqtO5dNnxT4nZDbB',trait:'azarketi',minimumLevel:1},
+ distractingShadows:{feat:'Distracting Shadows',sourceId:'feats:vcfeHDoaWEZtEcfz',trait:'halfling',minimumLevel:1},
+ vestigialMagicsense:{feat:'Vestigial Magicsense',sourceId:'feats:3GjfoEl3lbmhLin5',trait:'surki',minimumLevel:1},
+ vibrantDisplay:{feat:'Vibrant Display',sourceId:'feats:txgCXcNMDe9kO7N8',trait:'gnome',minimumLevel:1},
+ fisheye:{feat:'Fisheye',sourceId:'feats:6k2wqSQrwThpW7mq',trait:'gnome',minimumLevel:1},
+ darklandsLight:{feat:'Darklands Light',sourceId:'feats:PBpItpKrQzk75yzl',trait:'sprite',minimumLevel:1},
+ pheromonalMessage:{feat:'Pheromonal Message',sourceId:'feats:baVAW4IDiCyKN8Q1',trait:'athamaru',minimumLevel:1},
+ arcaneCommunication:{feat:'Arcane Communication',sourceId:'feats:Lb8mrOF3W2VGSOpA',trait:'automaton',minimumLevel:1},
+ catNap:{feat:'Cat Nap',sourceId:'feats:zvtYsz9jk8tPvlpS',trait:'catfolk',minimumLevel:1},
+ forgeDaysRest:{feat:"Forge-Day's Rest",sourceId:'feats:ZxiAMposVPDNPwxI',trait:'dwarf',minimumLevel:1},
+ junkTinker:{feat:'Junk Tinker',sourceId:'feats:YMKtEoNwHKA713Cx',trait:'goblin',minimumLevel:1},
+ mentalSustenance:{feat:'Mental Sustenance',sourceId:'feats:bLSd0y06QRjDYYMw',trait:'kashrishi',minimumLevel:1},
+ sunlitVitality:{feat:'Sunlit Vitality',sourceId:'feats:aBCvQ1x4W9bsrYPJ',trait:'ardande',minimumLevel:1},
+ shapechangersIntuition:{feat:"Shapechanger's Intuition",sourceId:'feats:nbWkPLiUxagX8dCw',trait:'kitsune',minimumLevel:1},
+ shadowOfTheWilds:{feat:'Shadow of the Wilds',sourceId:'feats:kDklfrprKTuTpcEE',trait:'leshy',minimumLevel:1},
+ snowMay:{feat:'Snow May',sourceId:'feats:pP4pbFBg5GAgcOE9',trait:'changeling',minimumLevel:1},
+ everydayForm:{feat:'Everyday Form',sourceId:'feats:fsovjV7yFMGiVs6z',trait:'tanuki',minimumLevel:1},
+ teakettleForm:{feat:'Teakettle Form',sourceId:'feats:U8rjCtUuk6qhFyZs',trait:'tanuki',minimumLevel:1},
+ nativeWaters:{feat:'Native Waters',sourceId:'feats:AAYN41WtyMZaLV1N',trait:'undine',minimumLevel:1},
+ lesserEnhanceVenom:{feat:'Lesser Enhance Venom',sourceId:'feats:jxUPlkB2kFuZKXef',trait:'vishkanya',minimumLevel:1},
+ tupilaqCarver:{feat:'Tupilaq Carver',sourceId:'feats:m9tKNsZQQjHdsmEN',trait:'human',minimumLevel:1},
 } as const satisfies Record<string,Root>;
-type Owner=Partial<Pick<Combatant,'side'|'sourceCharacterId'|'masterCombatantId'|'playerAncestry'|'playerHeritage'|'feats'|'level'>>;
+const scentHeritages=new Set([
+ 'heritages:1lv7RMp7t5iqeUFT', // Hunting Catfolk
+ 'heritages:DNynADD4xhwTAiE5', // Carcharodon Merfolk
+ 'heritages:L6FwEsrOK3Xno7qM', // Ascetic Tanuki
+ 'heritages:fROPRHGyUn4PgcER', // Longsnout Rat
+ 'heritages:tXC5Gwn9D5x0ouJh', // Sensate Gnome
+ 'heritages:z4cvqtpkkAYoFpHa', // Bloodhound Shoony
+]);
+type Owner=Partial<Pick<Combatant,'side'|'sourceCharacterId'|'masterCombatantId'|'playerAncestry'|'playerHeritage'|'feats'|'level'|'versatileChoices'>>;
 function owns(actor:Owner,root:Root){
  return actor.side==='pc'&&!actor.masterCombatantId&&!!actor.sourceCharacterId&&!!actor.playerAncestry&&!!actor.playerHeritage&&
- matchesAncestryFeat([root.trait],actor.playerAncestry,actor.playerHeritage)&&(ownedFixedAncestrySource(actor.feats??[],actor.level??0,root,revision)?.level??0)>=root.minimumLevel;
+ (root.trait==='reincarnated'||matchesAncestryFeat([root.trait],actor.playerAncestry,actor.playerHeritage))&&(ownedFixedAncestrySource(actor.feats??[],actor.level??0,root,revision)?.level??0)>=root.minimumLevel;
 }
 const modifier=(root:Root,value:number):NumericModifier=>({source:root.sourceId,type:'circumstance',value});
 /** Scent is imprecise, and the increased range depends on the live target. */
 export function ancestryScentRange(actor:Owner,target:Pick<Combatant,'conditions'>):number|undefined{
- return owns(actor,roots.fearsense)?(target.conditions.some(c=>c.name==='Frightened'&&(c.value??1)>0)?60:30):undefined;
+ const fearsense=owns(actor,roots.fearsense)?(target.conditions.some(c=>c.name==='Frightened'&&(c.value??1)>0)?60:30):0;
+ const nose=owns(actor,roots.sensitiveNose)?30:0;
+ const tongue=owns(actor,roots.serpentsTongue)?30:0;
+ const animal=owns(actor,roots.animalSenses)&&actor.versatileChoices?.animalSense==='scent'?30:0;
+ const natural=owns(actor,roots.naturalSenses)&&actor.versatileChoices?.naturalSense==='scent'?30:0;
+ const heritageId=actor.side==='pc'&&!actor.masterCombatantId&&!!actor.sourceCharacterId&&actor.playerAncestry&&actor.playerHeritage
+  ?heritageSourceFacts(actor.playerAncestry,actor.playerHeritage)?.id:undefined;
+ const heritage=heritageId&&scentHeritages.has(heritageId)?30:0;
+ const range=Math.max(fearsense,nose,tongue,animal,natural,heritage);
+ return range>0?range:undefined;
+}
+export function ancestryTremorsenseRange(actor:Owner):number|undefined{
+ return owns(actor,roots.naturalSenses)&&actor.versatileChoices?.naturalSense==='tremorsense'?30:undefined;
+}
+export function ancestryEcholocationRange(actor:Owner):number|undefined{
+ return owns(actor,roots.naturalSenses)&&actor.versatileChoices?.naturalSense==='echolocation'?10:undefined;
 }
 /** Apply only to a newly granted Frightened value, never turn-end decay. */
 export function ancestryFrightenedGrantReduction(actor:Owner):number{return owns(actor,roots.fearFriend)?1:0;}
@@ -118,10 +197,16 @@ const passiveResistances=[
  {feat:'Rimesoul',sourceId:'feats:rswkPvZvEBXISH96',trait:'undine',minimumLevel:1,type:'cold'},
  {feat:'Nothing but Fluff',sourceId:'feats:a5H6dJSQgWfviUHU',trait:'poppet',minimumLevel:5,type:'precision'},
 ] as const;
-export function blastResistance(pc:Pick<CharacterSheet,'ancestry'|'heritage'|'level'|'feats'>):NonNullable<Combatant['resistances']>{
+export function blastResistance(pc:Pick<CharacterSheet,'ancestry'|'heritage'|'level'|'feats'>&Partial<Pick<CharacterSheet,'versatileChoices'>>):NonNullable<Combatant['resistances']>{
  const blast=matchesAncestryFeat(['dwarf'],pc.ancestry,pc.heritage)&&(ownedFixedAncestrySource(pc.feats,pc.level,roots.blast,revision)?.level??0)>=5?
  [{type:'fire',value:3},{type:'sonic',value:3}]:[];
- return [...blast,...chosenAncestryResistances(pc),...passiveResistances.filter(r=>matchesAncestryFeat([r.trait],pc.ancestry,pc.heritage)&&(ownedFixedAncestrySource(pc.feats,pc.level,r,revision)?.level??0)>=r.minimumLevel).map(r=>({type:r.type,value:'fixed' in r?r.fixed:Math.max(1,Math.floor(pc.level/2))}))];
+ const dualbornElements=matchesAncestryFeat(['suli'],pc.ancestry,pc.heritage)&&ownedFixedAncestrySource(pc.feats,pc.level,roots.dualborn,revision)
+  ?[...new Set(pc.versatileChoices?.dualbornElements??[])].filter(e=>e==='air'||e==='earth'||e==='fire'||e==='water'):[];
+ const dualborn=dualbornElements.length===2?dualbornElements.map(type=>({type,value:Math.max(1,Math.floor(pc.level/2))})):[];
+ const benefactorType=pc.heritage.trim().toLowerCase()==='dragonscaled kobold'&&matchesAncestryFeat(['kobold'],pc.ancestry,pc.heritage)&&ownedFixedAncestrySource(pc.feats,pc.level,roots.benefactorsResistance,revision)
+  ?pc.versatileChoices?.benefactorDamage:undefined;
+ const benefactor=benefactorType?[{type:benefactorType,value:Math.max(1,Math.floor(pc.level/2))}]:[];
+ return [...blast,...chosenAncestryResistances(pc),...dualborn,...benefactor,...passiveResistances.filter(r=>matchesAncestryFeat([r.trait],pc.ancestry,pc.heritage)&&(ownedFixedAncestrySource(pc.feats,pc.level,r,revision)?.level??0)>=r.minimumLevel).map(r=>({type:r.type,value:'fixed' in r?r.fixed:Math.max(1,Math.floor(pc.level/2))}))];
 }
 /** Only the explicit target trait establishes the published base damage clause.
  * Bonuses are passed to the normal typed stack, not added after doubling. */
@@ -182,9 +267,22 @@ export function ancestryHauntBenefit(pc:Partial<Pick<CharacterSheet,'ancestry'|'
  return {automatic:active,disableModifiers:active?[modifier(spiritSoother,1)]:[]};
 }
 
-/** Live HP, not a permanently raised ancestry Speed. */
+/** Live HP and active ancestry speed conditions, not permanently raised ancestry Speed. */
 export function ancestryAllSpeedModifiers(actor:Combatant):NumericModifier[]{
- return owns(actor,roots.bloodsoaked)&&actor.maxHp>0&&actor.currentHp>0&&actor.currentHp*2<=actor.maxHp?[{source:roots.bloodsoaked.sourceId,type:'status',value:10}]:[];
+ const out:NumericModifier[]=[];
+ if(owns(actor,roots.bloodsoaked)&&actor.maxHp>0&&actor.currentHp>0&&actor.currentHp*2<=actor.maxHp)
+  out.push({source:roots.bloodsoaked.sourceId,type:'status',value:10});
+ if(actor.conditions.some(c=>c.name==='Invigorating Melody'))
+  out.push({source:'feats:mKbj1ayP2JXyFBYX',type:'status',value:5});
+ if(actor.conditions.some(c=>c.name==='Plane-Stepping Dash'))
+  out.push({source:'feats:s6C5jtru8j0sONa6',type:'status',value:5});
+ return out;
+}
+/** Land-Speed-only ancestry condition penalties (Leech-Clip: -10 ft hit / -15 ft crit). */
+export function ancestryLandSpeedModifiers(actor:Combatant):NumericModifier[]{
+ const clip=actor.conditions.find(c=>c.name==='Leech-Clip');
+ return clip&&Number.isFinite(clip.value)&&(clip.value??0)>0
+  ?[{source:'feats:OZtoTusMmCJymObT',type:'status',value:-(clip.value!)}]:[];
 }
 
 /** Rivethun Disciple uses the live condition state, not the magnitude of a
@@ -213,3 +311,338 @@ export function ancestrySkillActionModifiers(actor:Owner,skill:string,action?:st
 export function ancestrySickenedRecoveryBonus(actor:Owner):number{
  return owns(actor,roots.powerfulGuts)?1:0;
 }
+/** Unarmored scaled defenses (Scales of Steel, Scaly Hide): +1 item bonus (+2 at
+ * 5th level) with Dex cap +3, cumulative with explorer's clothing potency runes. */
+export function ancestryUnarmoredAc(pc:Pick<CharacterSheet,'ancestry'|'heritage'|'level'|'feats'>):{itemBonus:number;dexCap:number}|undefined{
+ const active=[roots.scalesOfSteel,roots.scalyHide].some(r=>
+  matchesAncestryFeat([r.trait],pc.ancestry,pc.heritage)&&!!ownedFixedAncestrySource(pc.feats,pc.level,r,revision));
+ return active?{itemBonus:pc.level>=5?2:1,dexCap:3}:undefined;
+}
+export function ownsFerrousoul(pc:Pick<CharacterSheet,'ancestry'|'heritage'|'level'|'feats'>):boolean{
+ return matchesAncestryFeat([roots.ferrousoul.trait],pc.ancestry,pc.heritage)&&!!ownedFixedAncestrySource(pc.feats,pc.level,roots.ferrousoul,revision);
+}
+export function ownsSpiritCoffin(actor:Owner):boolean{
+ return owns(actor,roots.spiritCoffin);
+}
+export function ownsRemorselessLash(actor:Owner):boolean{
+ return owns(actor,roots.remorselessLash);
+}
+/** Twitchy (feats:Bni2NcuQn6Z546RE): +1 circumstance bonus to initiative (+4 if
+ * an opponent uses Deception or Diplomacy for initiative) and +1 to AC and saves vs hazards. */
+export function twitchyInitiativeModifiers(actor:Owner,opponentUsesSocial=false):NumericModifier[]{
+ return owns(actor,roots.twitchy)?[modifier(roots.twitchy,opponentUsesSocial?4:1)]:[];
+}
+export function twitchyHazardDefenseModifiers(actor:Owner,isHazard?:boolean):NumericModifier[]{
+ return isHazard===true&&owns(actor,roots.twitchy)?[modifier(roots.twitchy,1)]:[];
+}
+/** Permanent innate medium armor granted by level-1 ancestry feats/heritages:
+ * Reinforced Chassis (Automaton), Tough Skin (Lethoci/Xyloshi Kashrishi),
+ * and Hardshell Surki Carapace. */
+export function ancestryInnateArmor(pc:Pick<CharacterSheet,'ancestry'|'heritage'|'level'|'feats'>):ArmorCatalogItem|undefined{
+ const heritageId=heritageSourceFacts(pc.ancestry,pc.heritage)?.id;
+ if(heritageId==='heritages:qKn9k3TQt0gsOLn7')
+  return {id:'hardshell_surki_carapace',sourceId:'equipment:iwsNMFqLdORjkotL',name:'Hardshell Surki Carapace',category:'medium',acBonus:4,dexCap:1};
+ if(matchesAncestryFeat(['automaton'],pc.ancestry,pc.heritage)&&ownedFixedAncestrySource(pc.feats,pc.level,roots.reinforcedChassis,revision))
+  return {id:'reinforced_chassis',sourceId:'equipment:U5IGgD7Z225OPnhK',name:'Reinforced Chassis',category:'medium',acBonus:pc.level>=10?5:pc.level>=5?4:3,dexCap:1};
+ if(matchesAncestryFeat(['kashrishi'],pc.ancestry,pc.heritage)&&(heritageId==='heritages:Csezts78L4FMaskB'||heritageId==='heritages:FLWUYM2XxYwnIDQf')&&ownedFixedAncestrySource(pc.feats,pc.level,roots.toughSkin,revision))
+  return {id:'tough_skin',sourceId:'equipment:7cy9gLlKX2vNja0a',name:'Tough Skin',category:'medium',acBonus:4,dexCap:1};
+ return undefined;
+}
+/** Coral Symbiotes (feats:1UPzQIIa4i1dsg68): persistent poison recovery DC 10 (assisted DC 5). */
+export function coralSymbiotesPoisonRecovery(actor:Owner,type:string):boolean{
+ return type==='poison'&&owns(actor,roots.coralSymbiotes);
+}
+/** Scavenger's Search (feats:zaGD9Og2p8Opa0oJ): +2 circumstance to Seek objects, secret doors, or traps/hazards within 30 ft. */
+export function scavengersSearchModifiers(actor:Owner,opts:{action?:string;findingTrap?:boolean;findingSecretDoor?:boolean;distanceFt?:number;targetTraits?:readonly string[]}):NumericModifier[]{
+ if(opts.action!=='seek'||!owns(actor,roots.scavengersSearch))return [];
+ if(typeof opts.distanceFt==='number'&&(!Number.isFinite(opts.distanceFt)||opts.distanceFt<0||opts.distanceFt>30))return [];
+ const isObjectTarget=opts.findingTrap===true||opts.findingSecretDoor===true||!!opts.targetTraits?.some(t=>['object','hazard','trap','secret-door'].includes(t.trim().toLowerCase()));
+ return isObjectTarget?[modifier(roots.scavengersSearch,2)]:[];
+}
+/** Web Walker (feats:KXUVAI6SDtxwjO7t): +2 circumstance bonus to AC against web effects. */
+export function webWalkerAcModifiers(actor:Owner,traits?:readonly string[]):NumericModifier[]{
+ return traits?.some(t=>t.trim().toLowerCase()==='web')&&owns(actor,roots.webWalker)?[modifier(roots.webWalker,2)]:[];
+}
+/** Pyrophilic Recovery (feats:BF5B2kDrSruQpqgS): regain up to half level (min 1) HP
+ * at start of next turn, capped at half the HP lost from fire damage. */
+export function pyrophilicRecoveryAmount(actor:Owner,fireHpLost:number):number{
+ if(!owns(actor,roots.pyrophilicRecovery)||!Number.isFinite(fireHpLost)||fireHpLost<=0)return 0;
+ const maxByLevel=Math.max(1,Math.floor((actor.level??1)/2));
+ return Math.min(maxByLevel,Math.floor(fireHpLost/2));
+}
+/** Vigorous Health (feats:D2tyUKQiDSq3JO1Z): DC 17 flat check to avoid gaining Drained. */
+export function ownsVigorousHealth(actor:Owner):boolean{
+ return owns(actor,roots.vigorousHealth);
+}
+/** Proximity Alert (feats:enRKfPyCLU5FMUOX): +2 circumstance bonus to Perception initiative rolls. */
+export function proximityAlertInitiativeModifiers(actor:Owner,statistic='perception'):NumericModifier[]{
+ return statistic==='perception'&&owns(actor,roots.proximityAlert)?[modifier(roots.proximityAlert,2)]:[];
+}
+/** Combined ancestry initiative circumstance bonuses (Twitchy + Perception-only Proximity Alert). */
+export function ancestryInitiativeModifiers(actor:Owner,statistic='perception',opponentUsesSocial=false):NumericModifier[]{
+ return [...twitchyInitiativeModifiers(actor,opponentUsesSocial),...proximityAlertInitiativeModifiers(actor,statistic)];
+}
+/** Cynical (feats:Vxs9btOk61C7KpP2): +1 circumstance bonus to Perception DC against Lies and Impersonations. */
+export function cynicalPerceptionDcModifiers(actor:Owner,against?:'lie'|'impersonate'|string):NumericModifier[]{
+ return (against==='lie'||against==='impersonate')&&owns(actor,roots.cynical)?[modifier(roots.cynical,1)]:[];
+}
+/** Elven Aloofness (feats:y7Or0CbcQBDdS9yG): non-elf Coerce failure becomes critical failure,
+ * and non-elf Demoralize temporary immunity lasts 1 day (86400s) instead of 10 minutes (600s). */
+function isElfOrigin(actor?:Pick<Combatant,'playerAncestry'|'playerHeritage'|'traits'>):boolean{
+ if(!actor)return false;
+ if(actor.playerAncestry&&matchesAncestryFeat(['elf'],actor.playerAncestry,actor.playerHeritage??''))return true;
+ return !!actor.traits?.some(t=>t.trim().toLowerCase()==='elf');
+}
+export function elvenAloofnessDemoralizeImmunitySeconds(target:Owner,attacker?:Pick<Combatant,'playerAncestry'|'playerHeritage'|'traits'>):number{
+ return owns(target,roots.elvenAloofness)&&!isElfOrigin(attacker)?86400:600;
+}
+export function elvenAloofnessCoerceDegree(target:Owner,attacker:Pick<Combatant,'playerAncestry'|'playerHeritage'|'traits'>|undefined,degree:DegreeOfSuccess):DegreeOfSuccess{
+ return degree==='failure'&&owns(target,roots.elvenAloofness)&&!isElfOrigin(attacker)?'criticalFailure':degree;
+}
+/** Fiend Worshipper (feats:3tD1qyKmHH1XWK4G): Strikes against frightened targets deal +1 mental damage (unholy). */
+export function fiendWorshipperBonusDamage(attacker:Owner,target:Pick<Combatant,'conditions'>):{amount:number;type:'mental';trait:'unholy'}|undefined{
+ return owns(attacker,roots.fiendWorshipper)&&target.conditions.some(c=>c.name==='Frightened'&&(c.value??1)>0)?{amount:1,type:'mental',trait:'unholy'}:undefined;
+}
+/** Ambersoul (feats:4fK5Ydicz76coNkj): melee slashing/piercing damage coats attacker's weapon in sap (-1 circ). */
+export function ownsAmbersoul(actor:Owner):boolean{
+ return owns(actor,roots.ambersoul);
+}
+/** Weapon-scoped and condition-scoped ancestry attack modifiers (Ambersoul Sap, Avenge in Glory). */
+export function ancestryWeaponAttackModifiers(attacker:Pick<Combatant,'conditions'|'tempHp'>,weaponId:string):NumericModifier[]{
+ const out:NumericModifier[]=[];
+ if(attacker.conditions.some(c=>c.name==='Ambersoul Sap'&&(!c.vsId||c.vsId===weaponId)))
+  out.push({source:'feats:4fK5Ydicz76coNkj',type:'circumstance',value:-1});
+ if(attacker.tempHp>0&&attacker.conditions.some(c=>c.name==='Avenge in Glory'))
+  out.push({source:'feats:gKDRnsBPBdhJB0FI',type:'circumstance',value:1});
+ return out;
+}
+/** Avenge in Glory (feats:gKDRnsBPBdhJB0FI): +1 circumstance bonus to damage rolls while temp HP lasts. */
+export function avengeInGloryDamageModifiers(attacker:Pick<Combatant,'conditions'|'tempHp'>):NumericModifier[]{
+ return attacker.tempHp>0&&attacker.conditions.some(c=>c.name==='Avenge in Glory')?[{source:'feats:gKDRnsBPBdhJB0FI',type:'circumstance',value:1}]:[];
+}
+/** Elemental Assault (feats:OKSsFlHY5UKc4dKu): active Strikes deal +1d6 matching elemental damage. */
+export function elementalAssaultDamage(attacker:Pick<Combatant,'conditions'>):{formula:'1d6';type:'electricity'|'bludgeoning'|'fire'|'cold'}|undefined{
+ const cond=attacker.conditions.find(c=>c.name==='Elemental Assault');
+ const type=cond?.note;
+ return type==='electricity'||type==='bludgeoning'||type==='fire'||type==='cold'?{formula:'1d6',type}:undefined;
+}
+/** Winter Cat Senses (feats:Ds1waj86N4Z2gCMN) & Ash-Piercing Gaze (feats:OOfnNPATNt6Tvji4):
+ * automatically bypass concealment caused solely by ice/snow or smoke/mist. */
+export function ignoresAncestryConcealmentCause(actor:Owner,cause:'ice'|'snow'|'smoke'|'mist'):boolean{
+ if((cause==='ice'||cause==='snow')&&actor.playerHeritage?.trim().toLowerCase()==='winter catfolk'&&owns(actor,roots.winterCatSenses))return true;
+ if((cause==='smoke'||cause==='mist')&&owns(actor,roots.ashPiercingGaze))return true;
+ return false;
+}
+/** Improvisational Defender (feats:KQVE4FsDd9RFpWRz): waive the -2 item penalty on improvised or shoddy weapons. */
+export function improvisationalDefenderApplies(actor:Owner,weapon:Pick<WeaponAttack,'traits'>&{shoddy?:boolean;improvised?:boolean}):boolean{
+ const isImpOrShoddy=weapon.shoddy===true||weapon.improvised===true||weapon.traits.some(t=>{const k=t.trim().toLowerCase();return k==='improvised'||k==='shoddy';});
+ return isImpOrShoddy&&owns(actor,roots.improvisationalDefender);
+}
+/** Aeonbound (feats:SXaQi6cZ58mvz9rV) & Internal Cohesion (feats:db0RHtFGhCfMx8vT):
+ * Treat Wounds on this creature needs no healer's toolkit, and 1/day upgrades failure/crit-failure by 1 step. */
+export function ownsTreatWoundsCohesion(actor:Owner):'Aeonbound'|'Internal Cohesion'|undefined{
+ if(owns(actor,roots.aeonbound))return 'Aeonbound';
+ if(owns(actor,roots.internalCohesion))return 'Internal Cohesion';
+ return undefined;
+}
+export function treatWoundsCohesionUpgradeEligible(actor:Owner&Pick<Combatant,'daily'>,degree:DegreeOfSuccess):boolean{
+ const name=ownsTreatWoundsCohesion(actor);
+ return !!name&&(degree==='failure'||degree==='criticalFailure')&&!(actor.daily?.ancestryUses??[]).includes(name);
+}
+export function applyTreatWoundsCohesionUpgrade<T extends Owner&Pick<Combatant,'daily'>>(actor:T,degree:DegreeOfSuccess):{actor:T;degree:DegreeOfSuccess}{
+ const name=ownsTreatWoundsCohesion(actor);
+ if(!name||!treatWoundsCohesionUpgradeEligible(actor,degree))throw Error('Treat Wounds cohesion upgrade is not eligible');
+ const nextDegree:DegreeOfSuccess=degree==='criticalFailure'?'failure':'success';
+ return {actor:{...actor,daily:{...actor.daily,ancestryUses:[...new Set([...(actor.daily?.ancestryUses??[]),name])]}},degree:nextDegree};
+}
+/** Unassuming Dedication (feats:A1RzkLCj7mXJI1IY): +1 circumstance bonus to downtime activity checks. */
+export function ancestryDowntimeModifiers(actor:Owner):NumericModifier[]{
+ return owns(actor,roots.unassumingDedication)?[modifier(roots.unassumingDedication,1)]:[];
+}
+/** Know Your Own (feats:o4LycqplO14zn6It): Recall Knowledge critical failure about elves becomes failure. */
+export function ancestryRecallKnowledgeDegree(actor:Owner,degree:DegreeOfSuccess,topicTraits?:readonly string[]):DegreeOfSuccess{
+ return degree==='criticalFailure'&&topicTraits?.some(t=>t.trim().toLowerCase()==='elf')&&owns(actor,roots.knowYourOwn)?'failure':degree;
+}
+/** Like a Roach (feats:uUSCoVhn5pWbkLgm): reduce Subsist downtime check DC by 2. */
+export function ancestrySubsistDc(actor:Owner,baseDc:number):number{
+ return owns(actor,roots.likeARoach)?Math.max(1,baseDc-2):baseDc;
+}
+/** Swimmer's Guidance (feats:uHuKvex8wUrGKdCj): ally starting turn within 30 ft in same body of water
+ * gains a 10-foot swim Speed and upgrades critical failure on Swim to failure. */
+export function swimmersGuidanceForAlly(merfolk:Owner&Pick<Combatant,'id'|'side'|'defeated'>,ally:Pick<Combatant,'id'|'side'|'defeated'>,distanceFt:number,sameBodyOfWater:boolean):{swimSpeedFt:10;upgradeSwimCritFailure:true}|undefined{
+ if(merfolk.id===ally.id||merfolk.defeated||ally.defeated||(merfolk.side==='enemy')!==(ally.side==='enemy')||!sameBodyOfWater||distanceFt>30)return undefined;
+ return owns(merfolk,roots.swimmersGuidance)?{swimSpeedFt:10,upgradeSwimCritFailure:true}:undefined;
+}
+/** Surface Skimmer (feats:nqtO5dNnxT4nZDbB): standard cover (+2 circ AC) vs attacks from creatures out of water while submerged. */
+export function surfaceSkimmerCoverModifiers(defender:Owner,submergedNearSurface:boolean,attackerOutOfWater:boolean):NumericModifier[]{
+ return submergedNearSurface&&attackerOutOfWater&&owns(defender,roots.surfaceSkimmer)?[modifier(roots.surfaceSkimmer,2)]:[];
+}
+/** Distracting Shadows (feats:vcfeHDoaWEZtEcfz): use creatures at least one size larger as cover for Hide and Sneak. */
+const sizeOrder:Readonly<Record<string,number>>={Tiny:0,Small:1,Medium:2,Large:3,Huge:4,Gargantuan:5};
+export function distractingShadowsCover(actor:Owner&Pick<Combatant,'size'>,coverCreatureSize?:string):boolean{
+ if(!owns(actor,roots.distractingShadows)||!coverCreatureSize)return false;
+ const mine=sizeOrder[actor.size??'Small'],theirs=sizeOrder[coverCreatureSize];
+ return mine!==undefined&&theirs!==undefined&&theirs>=mine+1;
+}
+/** Vestigial Magicsense (feats:3GjfoEl3lbmhLin5): vague magicsense 30 ft. */
+export function ancestryMagicsenseRange(actor:Owner):number|undefined{
+ return owns(actor,roots.vestigialMagicsense)?30:undefined;
+}
+/** Vibrant Display (feats:txgCXcNMDe9kO7N8): 1/10min Feint vs all adjacent creatures' Perception DCs. */
+export function ownsVibrantDisplay(actor:Owner):boolean{
+ return owns(actor,roots.vibrantDisplay);
+}
+/** Fisheye (feats:6k2wqSQrwThpW7mq): 1/day eat a fish eye for 1 hour of Breath Control (+ olfactory). */
+export function fisheyeEligible(actor:Owner&Pick<Combatant,'daily'>):boolean{
+ return owns(actor,roots.fisheye)&&!(actor.daily?.ancestryUses??[]).includes('Fisheye');
+}
+export function activateFisheye<T extends Owner&Pick<Combatant,'daily'|'conditions'>>(actor:T,nowSeconds=0):T{
+ if(!fisheyeEligible(actor))throw Error('Fisheye is not eligible');
+ return {
+  ...actor,
+  daily:{...actor.daily,ancestryUses:[...new Set([...(actor.daily?.ancestryUses??[]),'Fisheye'])]},
+  conditions:[...actor.conditions.filter(c=>c.name!=='Fisheye'),{name:'Fisheye',expiresAtSeconds:nowSeconds+3600,persistsAcrossEncounters:true}],
+ };
+}
+/** Darklands Light (feats:PBpItpKrQzk75yzl) & toggled Radiant Light (Radiant Circuitry / Crystal Luminescence):
+ * 20-foot bright light and 40-foot dim light. */
+export function ancestryNaturalLightRadii(actor:Owner&Partial<Pick<Combatant,'conditions'>>):{brightRadiusFt:number;dimRadiusFt:number}|undefined{
+ const radiant=actor.conditions?.find(c=>c.name==='Radiant Light');
+ if(radiant){const bright=radiant.value===40?40:20;return {brightRadiusFt:bright,dimRadiusFt:bright*2};}
+ if(owns(actor,roots.darklandsLight))return {brightRadiusFt:20,dimRadiusFt:40};
+ return undefined;
+}
+/** Pheromonal Message (feats:baVAW4IDiCyKN8Q1): 60 ft (120 ft in water) brief ally-only olfactory message. */
+export function pheromonalMessageRangeFt(actor:Owner,inWater=false):number|undefined{
+ return owns(actor,roots.pheromonalMessage)?(inWater?120:60):undefined;
+}
+/** Arcane Communication (feats:Lb8mrOF3W2VGSOpA): touch telepathy (10 ft when enhanced) with shared language. */
+export function arcaneCommunicationTelepathyFt(actor:Owner,enhanced=false):number|undefined{
+ return owns(actor,roots.arcaneCommunication)?(enhanced?10:0):undefined;
+}
+/** Cat Nap (feats:zvtYsz9jk8tPvlpS): 1/hour 10-minute exploration nap grants temp HP = level for 1 hour. */
+export function catNapEligible(actor:Owner,nowSeconds=0,lastUsedAtSeconds?:number):boolean{
+ return owns(actor,roots.catNap)&&(lastUsedAtSeconds===undefined||nowSeconds-lastUsedAtSeconds>=3600);
+}
+export function applyCatNap<T extends Owner&Pick<Combatant,'tempHp'|'conditions'>>(actor:T,nowSeconds=0,lastUsedAtSeconds?:number):T{
+ if(!catNapEligible(actor,nowSeconds,lastUsedAtSeconds))throw Error('Cat Nap is not eligible');
+ const tempHp=Math.max(1,actor.level??1);
+ return {
+  ...actor,
+  tempHp:Math.max(actor.tempHp,tempHp),
+  conditions:[...actor.conditions.filter(c=>c.name!=='Cat Nap'),{name:'Cat Nap',value:tempHp,expiresAtSeconds:nowSeconds+3600,persistsAcrossEncounters:true}],
+ };
+}
+/** Forge-Day's Rest (feats:ZxiAMposVPDNPwxI) & Native Waters (feats:AAYN41WtyMZaLV1N):
+ * full-rest recovery adjustments. */
+export function ancestryRestBenefits(actor:Owner,opts:{restHours?:number;waterBodyType?:'fresh'|'salt'|'none'}={}):{
+ fastRecovery:boolean;
+ awakeHoursBeforeFatigued:number;
+ bonusHpRecovered:number;
+ doomedFatiguedReduction:number;
+}{
+ const forge=owns(actor,roots.forgeDaysRest)&&(opts.restHours??8)>=12;
+ const nativeChoice=actor.versatileChoices?.nativeWaters;
+ const nativeMatch=owns(actor,roots.nativeWaters)&&!!nativeChoice&&opts.waterBodyType===nativeChoice;
+ return {
+  fastRecovery:forge,
+  awakeHoursBeforeFatigued:forge?20:16,
+  bonusHpRecovered:nativeMatch?Math.max(1,actor.level??1):0,
+  doomedFatiguedReduction:nativeMatch?2:1,
+ };
+}
+/** Junk Tinker (feats:YMKtEoNwHKA713Cx): Craft level-0 items at 1/4 Price (shoddy),
+ * waive shoddy penalties on self-crafted items, and gain 1 extra day discount when Crafting. */
+export function junkTinkerCrafting(actor:Owner):{level0PriceMultiplier:0.25;ignoreSelfShoddyPenalty:true;extraDiscountDays:1}|undefined{
+ return owns(actor,roots.junkTinker)?{level0PriceMultiplier:0.25,ignoreSelfShoddyPenalty:true,extraDiscountDays:1}:undefined;
+}
+/** Mental Sustenance (feats:bLSd0y06QRjDYYMw) & Sunlit Vitality (feats:aBCvQ1x4W9bsrYPJ). */
+export function ancestrySustenanceProfile(actor:Owner):{
+ extraBreathRounds:number;
+ weeklyRationServings?:number;
+ photosynthesisDaysWithoutSun?:number;
+ sunlightBottleGpPerWeek?:number;
+}{
+ const mental=owns(actor,roots.mentalSustenance);
+ const sunlit=owns(actor,roots.sunlitVitality);
+ return {
+  extraBreathRounds:mental?5:0,
+  ...(mental?{weeklyRationServings:1}:{}),
+  ...(sunlit?{photosynthesisDaysWithoutSun:7,sunlightBottleGpPerWeek:4}:{}),
+ };
+}
+/** Shapechanger's Intuition (feats:nbWkPLiUxagX8dCw): automatic secret Perception check
+ * when within 10 ft of a transformed or Impersonating creature without Seeking. */
+export function shapechangersIntuitionTriggers(observer:Owner,target:{transformed?:boolean;impersonating?:boolean},distanceFt:number):boolean{
+ return (target.transformed===true||target.impersonating===true)&&distanceFt<=10&&owns(observer,roots.shapechangersIntuition);
+}
+/** Shadow of the Wilds (feats:kDklfrprKTuTpcEE) & Snow May (feats:pP4pbFBg5GAgcOE9):
+ * automatic Cover Tracks plus Snow May ice/snow/cold benefits. */
+export function automaticCoverTracks(actor:Owner,env:{urban?:boolean;arcticIceOrSnow?:boolean}):boolean{
+ if(!env.urban&&owns(actor,roots.shadowOfTheWilds))return true;
+ if(env.arcticIceOrSnow&&owns(actor,roots.snowMay))return true;
+ return false;
+}
+export function snowMayBenefits(actor:Owner):{ignoreIceUnevenGround:true;ignoreSnowDifficultTerrain:true;ignoreColdFatigueAcceleration:true}|undefined{
+ return owns(actor,roots.snowMay)?{ignoreIceUnevenGround:true,ignoreSnowDifficultTerrain:true,ignoreColdFatigueAcceleration:true}:undefined;
+}
+/** Tanuki Change Shape forms unlocked by Everyday Form (feats:fsovjV7yFMGiVs6z)
+ * and Teakettle Form (feats:U8rjCtUuk6qhFyZs). */
+export function tanukiChangeShapeForms(actor:Owner):{
+ everydayHumanoid:boolean;
+ teakettleObject?:{maxBulk:1;canSpeak:true;canAttack:false;canCast:false;movement:'crawl-only'};
+}{
+ const everydayHumanoid=owns(actor,roots.everydayForm);
+ const teakettle=owns(actor,roots.teakettleForm);
+ return {
+  everydayHumanoid,
+  ...(teakettle?{teakettleObject:{maxBulk:1,canSpeak:true,canAttack:false,canCast:false,movement:'crawl-only'}}:{}),
+ };
+}
+/** Lesser Enhance Venom (feats:jxUPlkB2kFuZKXef): upgrades Vishkanya Envenom to
+ * Lesser Vishkanyan Venom (1/hour, Fort save, 6 rounds: 1d6 / 1d6 / 2d6 poison). */
+export function vishkanyaEnvenomProfile(actor:Owner):{
+ name:string;
+ frequency:'1/day'|'1/hour';
+ save:'fortitude';
+ maxDurationRounds:6;
+ stages:readonly {damage:string;type:'poison';durationRounds:1}[];
+}|undefined{
+ if(!actor.playerAncestry||!matchesAncestryFeat(['vishkanya'],actor.playerAncestry,actor.playerHeritage??''))return undefined;
+ if(owns(actor,roots.lesserEnhanceVenom)){
+  return {
+   name:'Lesser Vishkanyan Venom',
+   frequency:'1/hour',
+   save:'fortitude',
+   maxDurationRounds:6,
+   stages:[
+    {damage:'1d6',type:'poison',durationRounds:1},
+    {damage:'1d6',type:'poison',durationRounds:1},
+    {damage:'2d6',type:'poison',durationRounds:1},
+   ],
+  };
+ }
+ return {
+  name:'Minor Vishkanyan Venom',
+  frequency:'1/day',
+  save:'fortitude',
+  maxDurationRounds:6,
+  stages:[
+   {damage:'1d4',type:'poison',durationRounds:1},
+   {damage:'1d4',type:'poison',durationRounds:1},
+   {damage:'1d4',type:'poison',durationRounds:1},
+  ],
+ };
+}
+/** Tupilaq Carver (feats:m9tKNsZQQjHdsmEN): +4 status bonus to Perception checks
+ * for a summoned construct to sense or locate a target whose body portion was included. */
+export function tupilaqCarverPerceptionBonus(summoner:Owner,hasTargetBodyPortion:boolean):NumericModifier[]{
+ return hasTargetBodyPortion&&owns(summoner,roots.tupilaqCarver)?[{source:roots.tupilaqCarver.sourceId,type:'status',value:4}]:[];
+}
+/** Saoc Astrology (feats:csoGdGuWasEw3boD): active circumstance bonus/penalty to next skill check. */
+export function saocAstrologySkillModifier(actor:Pick<Combatant,'conditions'>):NumericModifier[]{
+ const cond=actor.conditions.find(c=>c.name==='Saoc Astrology');
+ if(!cond||typeof cond.value!=='number'||cond.value===0)return [];
+ return [{source:'feats:csoGdGuWasEw3boD',type:'circumstance',value:cond.value}];
+}
+

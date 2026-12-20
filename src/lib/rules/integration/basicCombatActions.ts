@@ -8,7 +8,7 @@ import {deathPlacementPendingIssue} from './ownedDeathReaction';
 export {finalSurgeRequest} from './ownedDoseActivity';
 import {strikeSplashHistoryIssue} from './strikeSplashHistory';
 export {weaponParryRequest} from './weaponParryAction';
-import {GOBLIN_SONG, CATFOLK_DANCE, GRASPING_REACH, SCAMPER, goblinSongRequest, catfolkDanceRequest, graspingReachRequest, scamperRequest} from './ancestryActions';
+import {GOBLIN_SONG, CATFOLK_DANCE, GRASPING_REACH, SCAMPER, HYDRAULIC_DEFLECTION, CEREMONY_OF_PROTECTION, WATCHFUL_GAZE, INVIGORATING_MELODY, PLANE_STEPPING_DASH, ELEMENTAL_ASSAULT, HOWLING_ASPECT, WARPED_REFLECTION, ONI_FORM, RADIANT_CIRCUITRY, CRYSTAL_LUMINESCENCE, EMIT_DEFENSIVE_ODOR, SUDDEN_TERROR, TERRIFYING_CROAK, PLAY_DEAD, DECOMPOSE, ASK_THE_BONES, DANCE_OF_THE_MOUSEDEER, goblinSongRequest, catfolkDanceRequest, graspingReachRequest, scamperRequest, hydraulicDeflectionRequest, ceremonyOfProtectionRequest, watchfulGazeRequest, invigoratingMelodyRequest, planeSteppingDashRequest, elementalAssaultRequest, howlingAspectRequest, warpedReflectionRequest, oniFormRequest, radiantCircuitryRequest, crystalLuminescenceRequest, emitDefensiveOdorRequest, suddenTerrorRequest, terrifyingCroakRequest, playDeadRequest, decomposeRequest, askTheBonesRequest, danceOfTheMousedeerRequest} from './ancestryActions';
 import { SUDDEN_CHARGE, BEAST_CHARGE, DEFENSIVE_ADVANCE,type ChargeSelection } from './suddenCharge';
 import { RUNNING_RELOAD } from './runningReload';
 import { QUICK_DRAW,QUICK_SHOT,BRANDISHING_DRAW } from './quickDraw';
@@ -23,7 +23,7 @@ export {battleMedicineRequest} from './nativeBattleMedicine';
 import {projectBattlefieldTiles} from './battlefieldObjects';
 import {PICKUP_PHYSICAL,projectExpendedPhysicalCopies} from './physicalGroundInventory';
 import {pairedActionId, type PairedActivityId} from './pairedActivities';
-import { STRIKE, EXACTING_STRIKE, HUNTERS_AIM, UNITED_ASSAULT, COMBAT_ASSESSMENT, BRUTISH_SHOVE, DRAGGING_STRIKE, SLEEK_REPOSITION, COMBAT_GRAB, ASSISTING_SHOT, VICIOUS_SWING, INTIMIDATING_STRIKE, SNAGGING_STRIKE, LUNGE_STRIKE } from './atomicStrike';
+import { STRIKE, EXACTING_STRIKE, HUNTERS_AIM, UNITED_ASSAULT, COMBAT_ASSESSMENT, BRUTISH_SHOVE, DRAGGING_STRIKE, SLEEK_REPOSITION, COMBAT_GRAB, ASSISTING_SHOT, VICIOUS_SWING, INTIMIDATING_STRIKE, LEECH_CLIP, SNAGGING_STRIKE, LUNGE_STRIKE } from './atomicStrike';
 import {CONFIDENT_FINISHER,UNBALANCING_FINISHER,RETREATING_FINISHER} from './swashbucklerFinishers';
 import type { RandomSource, ReactionDecision } from '../core/contracts';
 import {LONG_JUMP} from './runUpJump';
@@ -134,6 +134,9 @@ export function viciousSwingRequest(id:string,actorId:string,targetId:string,wea
 export function intimidatingStrikeRequest(id:string,actorId:string,targetId:string,weaponId:string):ActionRequest{
  return {id,actorId,actionId:INTIMIDATING_STRIKE,targetIds:[targetId],choices:{weaponId}};
 }
+export function leechClipRequest(id:string,actorId:string,targetId:string,weaponId:string):ActionRequest{
+ return {id,actorId,actionId:LEECH_CLIP,targetIds:[targetId],choices:{weaponId}};
+}
 export function lungeStrikeRequest(id:string,actorId:string,targetId:string,weaponId:string):ActionRequest{
  return {id,actorId,actionId:LUNGE_STRIKE,targetIds:[targetId],choices:{weaponId}};
 }
@@ -213,4 +216,5 @@ export function defensiveAdvanceRequest(id:string,s:Omit<ChargeSelection,'second
 export function suddenChargeRequest(id:string,s:ChargeSelection,beast=false):ActionRequest{
  return {id,actorId:s.actorId,actionId:beast?BEAST_CHARGE:SUDDEN_CHARGE,targetIds:s.strike?[s.strike.targetId]:[],choices:{firstX:s.first.x,firstY:s.first.y,secondX:s.second.x,secondY:s.second.y,...(s.strike?{weaponId:s.strike.weaponId}:{})}};
 }
-export { GOBLIN_SONG, CATFOLK_DANCE, GRASPING_REACH, SCAMPER, goblinSongRequest, catfolkDanceRequest, graspingReachRequest, scamperRequest };
+export { GOBLIN_SONG, CATFOLK_DANCE, GRASPING_REACH, SCAMPER, HYDRAULIC_DEFLECTION, CEREMONY_OF_PROTECTION, WATCHFUL_GAZE, INVIGORATING_MELODY, PLANE_STEPPING_DASH, ELEMENTAL_ASSAULT, HOWLING_ASPECT, WARPED_REFLECTION, ONI_FORM, RADIANT_CIRCUITRY, CRYSTAL_LUMINESCENCE, EMIT_DEFENSIVE_ODOR, SUDDEN_TERROR, TERRIFYING_CROAK, PLAY_DEAD, DECOMPOSE, ASK_THE_BONES, DANCE_OF_THE_MOUSEDEER, LEECH_CLIP, goblinSongRequest, catfolkDanceRequest, graspingReachRequest, scamperRequest, hydraulicDeflectionRequest, ceremonyOfProtectionRequest, watchfulGazeRequest, invigoratingMelodyRequest, planeSteppingDashRequest, elementalAssaultRequest, howlingAspectRequest, warpedReflectionRequest, oniFormRequest, radiantCircuitryRequest, crystalLuminescenceRequest, emitDefensiveOdorRequest, suddenTerrorRequest, terrifyingCroakRequest, playDeadRequest, decomposeRequest, askTheBonesRequest, danceOfTheMousedeerRequest };
+export { DRAGONET_BREATH, KOBOLD_BREATH, PERFECT_DIVE, ONE_TOED_HOP, PHANTOM_VISAGE, MORTAL_SHAPE, CRITTER_SHAPE, QUICK_SHAPE, CRAWLING_FORM, DIG_QUICKLY, INTERNAL_COMPARTMENT_STRIKE, BUSHWHACK, CLANS_EDGE, INVENTIVE_OFFENSIVE, SCAMPERING_SABOTAGE, SAOC_ASTROLOGY, LIGHTNING_TONGUE, FRIENDLY_NUDGE, ANCESTRAL_RECOLLECTION, dragonetBreathRequest, koboldBreathRequest, perfectDiveRequest, oneToedHopRequest, phantomVisageRequest, mortalShapeRequest, critterShapeRequest, quickShapeRequest, crawlingFormRequest, digQuicklyRequest, internalCompartmentStrikeRequest, bushwhackRequest, clansEdgeRequest, inventiveOffensiveRequest, scamperingSabotageRequest, saocAstrologyRequest, lightningTongueRequest, friendlyNudgeRequest, ancestralRecollectionRequest, resolveScamperingSabotageTrigger } from './ancestryActionsBatch';

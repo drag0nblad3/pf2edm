@@ -37,6 +37,7 @@ import {boneArmorPlanCurrent} from './ruggedTravel';
 import {resolveRolledEffectSave} from '../combat/statistics';
 import {basicSaveMultiplier,scaleDamage} from '../resolution/damage';
 import {orcFerocityEligible,spendAncestryDailyUse} from '../../ancestryReactions';
+import {pyrophilicRecoveryAmount} from '../../ancestryCombatPassives';
 import {damageKnockoutConditions,nonlethalKnockoutConditions,vitalityWoundedConditions,dyingAfterDamage,sharedHpPartner,sharedEffectiveMaxHp,sharedCurrentHp,shiftKnockedOutInitiative} from './dyingState';
 import type { Combatant, DamagePacket, ConditionInstance } from '../../../types/pf2e';
 import { removeCondition, getConditionValue, hasCondition } from '../../combatEngine';
@@ -196,6 +197,14 @@ function settleDamage(prev:Combatant[],input:CombatDamageInput,turnOwnerId:strin
       grant({name:'Persistent Damage',damageFormula:p.formula,damageType:p.type,...(p.persistentMultiplier!==undefined?{persistentMultiplier:p.persistentMultiplier}:{}),...(p.speedPenaltyFt!==undefined&&origin?{conditionSpeedPenaltyFt:p.speedPenaltyFt}:{}),...(p.expiresWithCondition?{expiresWithCondition:p.expiresWithCondition}:{}),...(p.counteractTarget?{counteractTarget:structuredClone(p.counteractTarget)}:{}),...origin});
     }
     if(c.id===targetId&&extra?.falling&&fallRequiresProne(dmg))grant({name:'Prone'});
+    if(c.id===targetId&&newHp>0&&remDmg>0){
+      const fireAmount=result.mitigatedPackets.filter(p=>canonicalDamageType(p.type)==='fire').reduce((n,p)=>n+p.amount,0);
+      const pyroHeal=pyrophilicRecoveryAmount(c,Math.min(remDmg,fireAmount));
+      if(pyroHeal>0){
+        const prevPyro=nextConditions.find(k=>k.name==='Pyrophilic Recovery')?.value??0;
+        grant({name:'Pyrophilic Recovery',value:prevPyro+pyroHeal,durationRounds:1,expiresOnId:c.id,expiresAt:'start'});
+      }
+    }
     let defeated = c.defeated;
     let nextActions = c.actionsRemaining;
     let dyingDaily:Combatant['daily'];

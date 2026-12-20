@@ -1,6 +1,7 @@
 import {aquaticPredatorDamage} from './publishedDamagePassives';
 import {emblazonedWeaponDamage} from './emblazonArmament';
 import {propertyRunePersistent} from './propertyRuneRiders';
+import {lookupWeaponPropertyRune,weaponHasPropertyRune} from './propertyRuneCatalog';
 import {rushingGoatDamage,type PreviousMovementEvidence} from './previousActionEvidence';
 import {volatileSparkSpellDefense} from './magusVolatileSpark';
 import {hallowedSpiritDamage} from './eidolonFeatures';
@@ -30,7 +31,7 @@ import {burnItAlchemicalFireBonus,applyBurnItPersistentFire} from '../../ancestr
 import {collectOwnedWeaponSteps} from './weaponStepRules';
 import {ancestryCriticalPersistent} from '../../ancestryRangedStrikes';
 import {kinHunterDamageModifiers} from './ancestryRecallRewards';
-import {ancestryTargetDamage,ancestryMeleeCriticalPersistent} from '../../ancestryCombatPassives';
+import {ancestryTargetDamage,ancestryMeleeCriticalPersistent,avengeInGloryDamageModifiers,fiendWorshipperBonusDamage,elementalAssaultDamage} from '../../ancestryCombatPassives';
 import {collectStrikeDamageRiders,settleStrikeDamageRiders,ownedWeaponGroupPrecision} from '../imports/strikeDamageRiders';
 import {inheritedStrikeDamage} from '../imports/strikeFeatModifiers';
 import {stackModifiers} from '../resolution/modifiers';
@@ -134,6 +135,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
       ...maulerDamageModifiers(attacker,target),
       ...commonerMobModifiers(attacker,combatants,'damage'),
       ...elementalResonanceModifiers(attacker,combatants,weapon.traits,options?.tileMap),
+      ...avengeInGloryDamageModifiers(attacker),
       ...timedConsumableStrikeDamageModifiers(attacker.conditions,weapon.damageDice),
       ...targetScopedRollModifiers(attacker,'damage',target.id),
       {source:'damage:status-bonus',type:'status',value:dmgStatusBonus},
@@ -236,6 +238,10 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     let weaponComponentPackets=0;
      const energy=energyWeaponDamage(attacker,weapon);
      if(energy)extraPackets.push({amount:formula(energy.formula).total*immediateMultiplier,type:energy.type});
+     const fiendBonus=fiendWorshipperBonusDamage(attacker,target);
+     if(fiendBonus)extraPackets.push({amount:fiendBonus.amount*immediateMultiplier,type:fiendBonus.type});
+     const elemAssault=elementalAssaultDamage(attacker);
+     if(elemAssault){baseDiceCount+=1;extraPackets.push({amount:formula(elemAssault.formula).total*immediateMultiplier,type:elemAssault.type});}
     if(overdrive.fire)extraPackets.push({amount:overdrive.fire*immediateMultiplier,type:'fire'});
     const persistentOnHit: DamageComponent[] = propertyRunePersistent(weapon,target,isCrit);
     if(attacker.mountedOnId && combatants.some(c=>c.id===attacker.mountedOnId &&
@@ -286,12 +292,19 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
       runeNotes.push(`+${amount} ${d.type}${d.category==='precision'?' precision':''}`);
     }
     if(boost)runeNotes.push(`Boost Eidolon status bonus ${boost}`);
+    let propertyRunePackets = 0;
+    let shockArcDamage = 0;
     for (const rune of weapon.propertyRunes) {
-      if (rune.damageFormula) {
-        baseDiceCount += countFormulaDice(rune.damageFormula);
-        const rDmg = formula(rune.damageFormula).total * immediateMultiplier;
-        extraPackets.push({amount:rDmg,type:rune.damageType??weapon.damageType});
-        runeNotes.push(`+${rDmg} ${rune.damageType ?? ''}`);
+      const spec = lookupWeaponPropertyRune(rune.name);
+      const dmgFormula = rune.damageFormula ?? spec?.damageFormula;
+      const dmgType = rune.damageType ?? spec?.damageType ?? weapon.damageType;
+      if (dmgFormula) {
+        baseDiceCount += countFormulaDice(dmgFormula);
+        const rDmg = formula(dmgFormula).total * immediateMultiplier;
+        extraPackets.push({amount:rDmg,type:dmgType});
+        propertyRunePackets++;
+        if (isCrit && spec?.shockArc) shockArcDamage += rDmg;
+        runeNotes.push(`+${rDmg} ${dmgType}`);
       }
     }
 
@@ -353,6 +366,6 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
  // A reviewed enemy rider's dice are part of the same Strike and share its damage source.
  const enemyRiderOnly=enemyRider?.category==='packet'&&!hallowed&&extraPackets.length===weaponComponentPackets+1&&!runeBonus&&!supportConditionsToApply.length;
  if(hallowed){extraPackets.push({type:'spirit',amount:hallowed});runeNotes.push('+'+hallowed+' spirit (Hallowed Strikes)');}
- const persistentWithAncestry=applyBurnItPersistentFire(attacker,persistentOnHit);
- return {baseDmg,precisionDmg,diceRolled,rolledDiceCount,criticalImmune,runeBonus,extraPackets,weaponComponentPackets,cascadeOnly,hallowedOnly,enemyRiderOnly,persistentOnHit:persistentWithAncestry,runeNotes,supportConditionsToApply,hunterUpdate,modifierTrace:damageModifiers.trace,weaponDiceOverrideIds:baseProfile.appliedIds,damageAlterationTrace:riders.alterationTrace,modifierIssues:[...inherited.issues,...inheritedRiders.issues]};
+ const persistentWithAncestry=weaponHasPropertyRune(weapon,'merciful')?[]:applyBurnItPersistentFire(attacker,persistentOnHit);
+ return {baseDmg,precisionDmg,diceRolled,rolledDiceCount,criticalImmune,runeBonus,extraPackets,weaponComponentPackets,propertyRunePackets,shockArcDamage,cascadeOnly,hallowedOnly,enemyRiderOnly,persistentOnHit:persistentWithAncestry,runeNotes,supportConditionsToApply,hunterUpdate,modifierTrace:damageModifiers.trace,weaponDiceOverrideIds:baseProfile.appliedIds,damageAlterationTrace:riders.alterationTrace,modifierIssues:[...inherited.issues,...inheritedRiders.issues]};
 }

@@ -11,6 +11,7 @@ import {entreatSkillModifiers,entreatSaveModifiers} from '../integration/entreat
 import {chargeBonus,ridingFeat} from '../integration/mountedCombat';
 import {strikeLethality} from './strikeLethality';
 export {nativeNonlethal,strikeLethality} from './strikeLethality';
+import {armorPropertySkillCandidates} from '../integration/propertyRuneCatalog';
 import {aquaticAttackModifiers,aquaticRangeIncrement} from './waterMovement';
 import {deceptiveTacticsCheck} from '../integration/commanderWarfareLore';
 import {sparklingTargeSaveModifiers} from '../integration/magusHybridDefenses';
@@ -72,7 +73,7 @@ import { heritageSaveModifiers, heritageSaveDegree, heritageManeuverDefense, her
 import { ancestryFeatSaveDegree, ancestrySourceCheckModifiers, ancestryIllusionModifiers, dragonsPresenceDemoralizeModifier, versatileFeatSaveModifiers } from '../../ancestryFeatEffects';
 import { inheritedEffectSaveModifiers,inheritedEffectSaveDegree } from '../imports/inheritedCheckEffects';
 import {reviewedAncestrySaveModifiers,reviewedAncestrySaveDegree,ancestryWillDefenseModifiers} from '../../ancestrySaveRules';
-import {earthbondSaveModifiers,ancestryEscapeModifiers,strixDefenderCheckModifiers,ancestrySenseMotiveModifiers,ancestryConditionSkillModifiers,ancestrySkillActionModifiers} from '../../ancestryCombatPassives';
+import {earthbondSaveModifiers,ancestryEscapeModifiers,strixDefenderCheckModifiers,ancestrySenseMotiveModifiers,ancestryConditionSkillModifiers,ancestrySkillActionModifiers,ancestryInitiativeModifiers,twitchyHazardDefenseModifiers,scavengersSearchModifiers,ancestryWeaponAttackModifiers,saocAstrologySkillModifier} from '../../ancestryCombatPassives';
 import { monsterEffectSaveModifiers, monsterWillDefenseModifiers, type MonsterWillDefenseAction } from '../imports/monsterSaveModifiers';
 import { wornSaveModifiers,type WornDefenseContext } from '../imports/wornSaveModifiers';
 import {wornContextualSaveModifiers} from '../integration/wornResistanceEquipment';
@@ -116,6 +117,7 @@ export function resolveCombatSkillCheck(
   const {base:rawBase,candidates}=combatStatisticCandidates(c,skill,[
     ...combatConditionCandidates(c,skillPenaltyTag(skill)),
     ...timedConsumableSkillModifiers(c.conditions,skill,actionScope??action),
+    ...armorPropertySkillCandidates(c.wornArmorPropertyRunes,skill,actionScope??action),
     ...kineticistSkillJunctionModifiers(c,skill),
     ...((skill==='athletics'||skill==='acrobatics')&&(actionScope??action)==='escape'?monsterContextCheckModifiers(c,'escape'):[])
   ],[
@@ -141,6 +143,8 @@ export function resolveCombatSkillCheck(
     ...entreatSkillModifiers(c,skill),
     ...(skill==='athletics'?songOfStrengthModifiers(c):[]),
     {source:'feat:adrenaline-rush',type:'status',value:adrenalineRushBonus(c,skill,actionScope??action)},
+    ...saocAstrologySkillModifier(c),
+    ...(c.conditions.find(k=>k.name==='Dragonet Luck')?.value?[{source:'Dragonet Luck',type:'status' as const,value:c.conditions.find(k=>k.name==='Dragonet Luck')!.value!}]:[]),
     ...(['deception','diplomacy','intimidation'].includes(skill)?[{source:'Regalia implement',type:'circumstance' as const,value:heldImplementBonus(c,'regalia')}]:[])
   ],{action:actionScope??action,target:action||actionScope?target:undefined});
   const projected=projectCombatTemporarySkill(c,skill,rawBase),rank=projected?.rank??c.skillRanks?.[skill],unmodifiedBase=projected?.base??rawBase;
@@ -219,7 +223,8 @@ export function resolveCombatPerceptionCheck(c:Combatant,context:PerceptionCheck
    ...mediumAwareness(c,context.initiative===true||context.action==='seek'),
    ...liveCompiledModifiers(c,'perception',context.effectTraits,context.effectClock),
    ...trapFinderModifiers(c,context.findingTrap&&!context.initiative),
-   ...(context.initiative?monsterContextCheckModifiers(c,'initiative'):context.findingTrap?monsterContextCheckModifiers(c,'trap'):[]),
+   ...scavengersSearchModifiers(c,{action:context.initiative?undefined:context.action,findingTrap:context.findingTrap,findingSecretDoor:context.findingSecretDoor,distanceFt:distance,targetTraits}),
+   ...(context.initiative?[...monsterContextCheckModifiers(c,'initiative'),...ancestryInitiativeModifiers(c,'perception')]:context.findingTrap?monsterContextCheckModifiers(c,'trap'):[]),
    ...(!context.initiative&&context.action==='seek'&&context.findingConcealedObject?monsterContextCheckModifiers(c,'concealed-object'):[]),
    ...ancestrySourceCheckModifiers(c,targetTraits),
    ...(!context.initiative?strixDefenderCheckModifiers(c,'perception',targetTraits):[]),
@@ -323,6 +328,7 @@ export function getEffectiveAttackBonus(
     ...(includedPotency?[{source:'baked-weapon-potency',type:'item' as const,value:includedPotency}]:[]),
     ...tauntAttackModifiers(attacker,target),
     ...crashWeaponModifiers(attacker,weapon.id),
+    ...ancestryWeaponAttackModifiers(attacker,weapon.id),
     {source:'MAP',type:'untyped',value:mapPenalty},
     {source:'Overextending Feint',type:'circumstance',value:overextendingFeintPenalty(attacker,target)},
     {source:'Lethality choice',type:'circumstance',value:strikeLethality(weapon,opts?.nonlethal,attacker).penalty},
@@ -334,6 +340,7 @@ export function getEffectiveAttackBonus(
     ...oracleCurseAttackModifiers(attacker,weapon.isRanged),
     ...oracleWhispersAttackModifiers(attacker,target?.id),
     ...chargeBonus(attacker),
+    ...(attacker.conditions.find(k=>k.name==='Dragonet Luck')?.value?[{source:'Dragonet Luck',type:'status' as const,value:attacker.conditions.find(k=>k.name==='Dragonet Luck')!.value!}]:[]),
     ...(opts?.extraModifiers??[]),
   ];
   if(target&&opts?.weaponHistoryTurnId){
@@ -448,7 +455,7 @@ export function resolveEffectSave(
  },{source:'Tributary Circulation',type:'circumstance',value:hasCondition(c,'Tributary Circulation')&&(save==='will'||traits?.some(t=>t.trim().toLowerCase()==='poison'))?2:0},...entreatSaveModifiers(c,traits),...levelSixSaveModifiers(c,save,wornContext?.inflictedConditions),
    ...(save!=='reflex'&&inSpiritTrance(c)?[{source:'Spirit Trance',type:'status' as const,value:1}]:[]),
    ...archetypeCheckModifiers(c,'effect-save',{effect:traits,inflicts:wornContext?.inflictedConditions}),
-   ...timedConsumableScopedSaveModifiers(c.conditions,originTraits,affliction,effectClock?.nowSeconds),...timedConsumableOutcomeSaveModifiers(c.conditions,wornContext?.inflictedConditions,save),...heritageSaveModifiers(c,traits,save),...versatileFeatSaveModifiers(c,save,traits),...reviewedAncestrySaveModifiers(c,save,traits,originTraits,wornContext?.inflictedConditions),...ancestrySourceCheckModifiers(c,originTraits),...ancestryIllusionModifiers(c,save,traits),...liveCompiledModifiers(c,save,traits,effectClock),...monsterEffectSaveModifiers(c,save,traits,wornContext?.magical),...monsterOriginDefenseModifiers(c,save,traits?.includes('trap')?[...(originTraits??[]),'trap']:originTraits,traits),...(poison?[{source:'Poison Resistance',type:'status' as const,value:1}]:[]),{source:'barbarian:effect-save',type:'status',value:barbarianEffectSaveBonus(c,traits)}],traits,adjustments,originTraits,affliction?.kind==='exposure'?{...wornContext,initialDiseaseExposure:true}:wornContext);
+   ...timedConsumableScopedSaveModifiers(c.conditions,originTraits,affliction,effectClock?.nowSeconds),...timedConsumableOutcomeSaveModifiers(c.conditions,wornContext?.inflictedConditions,save),...heritageSaveModifiers(c,traits,save,wornContext?.inflictedConditions),...versatileFeatSaveModifiers(c,save,traits),...reviewedAncestrySaveModifiers(c,save,traits,originTraits,wornContext?.inflictedConditions),...twitchyHazardDefenseModifiers(c,traits?.some(t=>['hazard','trap'].includes(t.trim().toLowerCase()))||originTraits?.some(t=>['hazard','trap'].includes(t.trim().toLowerCase()))),...ancestrySourceCheckModifiers(c,originTraits),...ancestryIllusionModifiers(c,save,traits),...liveCompiledModifiers(c,save,traits,effectClock),...monsterEffectSaveModifiers(c,save,traits,wornContext?.magical),...monsterOriginDefenseModifiers(c,save,traits?.includes('trap')?[...(originTraits??[]),'trap']:originTraits,traits),...(poison?[{source:'Poison Resistance',type:'status' as const,value:1}]:[]),{source:'barbarian:effect-save',type:'status',value:barbarianEffectSaveBonus(c,traits)}],traits,adjustments,originTraits,affliction?.kind==='exposure'?{...wornContext,initialDiseaseExposure:true}:wornContext);
  return {...result,issues:[...result.featIssues,...result.wornIssues]};
 }
 

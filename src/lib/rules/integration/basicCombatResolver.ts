@@ -72,7 +72,8 @@ import { createStanceEnterHandler, combatStanceActionIds, combatStancePlan } fro
 import {BON_MOT,FASCINATING_PERFORMANCE} from './socialSkillActions';
 import {CREATE_DIVERSION,DISTRACTING_PERFORMANCE} from './createDiversion';
 import {createSustainTerrainHandler,applyTerrainSustain,TERRAIN_SUSTAIN_CHANGE} from './terrainSustain';
-import { GOBLIN_SONG, SCAMPER, createSkillDefenseHandler, createScamperHandler } from './ancestryActions';
+import { GOBLIN_SONG, SCAMPER, createSkillDefenseHandler, createScamperHandler, createInvigoratingMelodyHandler, createPlaneSteppingDashHandler, createElementalAssaultHandler, createHowlingAspectHandler, createWarpedReflectionHandler, createOniFormHandler, createAncestryLightToggleHandler, createEmitDefensiveOdorHandler, createSuddenTerrorHandler, createTerrifyingCroakHandler, createPlayDeadHandler, createDecomposeHandler, createAskTheBonesHandler, createDanceOfTheMousedeerHandler } from './ancestryActions';
+import { registerBatchAncestryEffectHandlers } from './ancestryActionsBatch';
 import {createFanFeintHandler} from './fanDancerFeint';
 import {createScoutsChargeHandler} from './scoutsCharge';
 import {createUnderhandedAssaultHandler} from './underhandedAssault';
@@ -134,10 +135,12 @@ import {
   ASSISTING_SHOT,
   VICIOUS_SWING,
   INTIMIDATING_STRIKE,
+  LEECH_CLIP,
   SNAGGING_STRIKE,
   LUNGE_STRIKE,
   snaggingStrikeAvailable,
   intimidatingStrikeAvailable,
+  leechClipAvailable,
   viciousSwingAvailable,
   exactingStrikeAvailable,
   strikePilotIssues
@@ -334,6 +337,20 @@ if(geometry?.strike){
  localEffects.register(createAreaFireExtinguishHandler(geometry.strike));
  localEffects.register(createWispGoDarkHandler(geometry.strike));
  localEffects.register(createSkillDefenseHandler(geometry.strike));
+ localEffects.register(createInvigoratingMelodyHandler(geometry.strike));
+ localEffects.register(createElementalAssaultHandler(geometry.strike));
+ localEffects.register(createHowlingAspectHandler(geometry.strike));
+ localEffects.register(createWarpedReflectionHandler(geometry.strike));
+ localEffects.register(createOniFormHandler(geometry.strike));
+ localEffects.register(createAncestryLightToggleHandler(geometry.strike));
+ localEffects.register(createEmitDefensiveOdorHandler(geometry.strike));
+ localEffects.register(createSuddenTerrorHandler(geometry.strike));
+ localEffects.register(createTerrifyingCroakHandler(geometry.strike));
+ localEffects.register(createPlayDeadHandler(geometry.strike));
+ localEffects.register(createDecomposeHandler(geometry.strike));
+ localEffects.register(createAskTheBonesHandler(geometry.strike));
+ localEffects.register(createDanceOfTheMousedeerHandler(geometry.strike));
+ registerBatchAncestryEffectHandlers(h=>localEffects.register(h),geometry.strike);
 }
 localEffects.register({
  type:'strike.resolve',
@@ -341,7 +358,7 @@ localEffects.register({
    const a=invocation.action.context;
    const weaponId=a.facts['strike.weaponId'];
    const issues=!geometry?.strike||typeof weaponId!=='string'||a.targetIds.length!==1?['Strike geometry or weapon unavailable']:
-     strikePilotIssues(state,a.actorId,a.targetIds[0],weaponId,rangedStart.strikeGeometry!,'ordinary',monkStrikeIds.includes(a.actionId)?monkStrikeCost(a.actionId):(a.actionId===VICIOUS_SWING||a.actionId===INTIMIDATING_STRIKE)?2:1,false,a.actionId);
+     strikePilotIssues(state,a.actorId,a.targetIds[0],weaponId,rangedStart.strikeGeometry!,'ordinary',monkStrikeIds.includes(a.actionId)?monkStrikeCost(a.actionId):(a.actionId===VICIOUS_SWING||a.actionId===INTIMIDATING_STRIKE||a.actionId===LEECH_CLIP)?2:1,false,a.actionId);
    if(a.actionId===STRIKE&&typeof weaponId==='string')issues.push(...rangedStart.issues(state,a.actorId,weaponId));
    if(a.facts['strike.invalidChoice']===true)issues.push('Invalid Strike choice');
    if(a.actionId===EXACTING_STRIKE){
@@ -355,6 +372,10 @@ localEffects.register({
    if(a.actionId===INTIMIDATING_STRIKE){
      const actor=actorFor(state,a.actorId);
      if(!actor||!intimidatingStrikeAvailable(actor,actor.weapons.find(w=>w.id===weaponId))||geometry?.strike?.turnOwnerId!==actor.id)issues.push('Intimidating Strike requires an acquired feat and melee weapon on own turn');
+   }
+   if(a.actionId===LEECH_CLIP){
+     const actor=actorFor(state,a.actorId);
+     if(!actor||!leechClipAvailable(actor,actor.weapons.find(w=>w.id===weaponId))||geometry?.strike?.turnOwnerId!==actor.id)issues.push('Leech-Clip requires an eligible Hobgoblin owner and melee flail weapon on own turn');
    }
    if(a.actionId===SNAGGING_STRIKE){
      const actor=actorFor(state,a.actorId),target=actorFor(state,a.targetIds[0]);
@@ -413,6 +434,7 @@ localEffects.register(createRunUpJumpHandler(geometry,mutate,movementHandler,reg
 localEffects.register(createAstralPounceHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!));
 localEffects.register(createScamperHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!));
 localEffects.register(createScamperHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!,true));
+localEffects.register(createPlaneSteppingDashHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!));
 localEffects.register(createSustainTerrainHandler(geometry));
 localEffects.register(createMoveThenActionHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!,id=>registry.action(id),()=>localEffects.ports(mutate),(actor,definition)=>doctorsVisitIds.includes(definition.id)&&!!ownedArchetypeGrant(actor,'doctorsVisitation')));
 const effectPorts=localEffects.ports(mutate);

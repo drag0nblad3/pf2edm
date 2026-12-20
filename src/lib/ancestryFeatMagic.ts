@@ -7,6 +7,7 @@ import {hasNativeAncestryFeat,ownedFixedAncestrySource} from './ancestryAcquisit
 import {isDniCompendiumSpell,isDniFeat} from './compendium/contentDni';
 
 import {advanceVerifiedCasterRank} from './characterSheetPresentation';
+import type {VersatileChoices} from './versatileHeritageChoices';
 
 const revision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
 type Tradition='arcane'|'divine'|'occult'|'primal';
@@ -23,6 +24,8 @@ export const fixedAncestryCantrips=[
  {feat:'Messenger',sourceId:'feats:5eghBjOwHjELDEG3',tradition:'arcane',spell:'Message'},
  {feat:'Frightful Figment',sourceId:'feats:atuNGSfRofnqVZGy',tradition:'occult',spell:'Figment'},
  {feat:"Shoki's Argument",sourceId:'feats:B4e8V5nExlScjojY',tradition:'divine',spell:'Vitality Lash'},
+ {feat:'Halo',sourceId:'feats:PGVXjbAi1Fa4uTmD',tradition:'divine',spell:'Light'},
+ {feat:'Inherit the Dreaming Heirloom',sourceId:'feats:YFHZi0Yqv9IMBVfZ',tradition:'occult',spell:'Guidance'},
 ] as const;
 export const chosenAncestryCantrips=[
  {feat:'Awakened Magic',sourceId:'feats:LaThPZtOGJ1VTNxl',tradition:'primal'},
@@ -34,6 +37,11 @@ export const chosenAncestryCantrips=[
  {feat:'Touch of the Sea',sourceId:'feats:va2ftf1UpJ01LXVD',tradition:'primal',options:['Gale Blast','Spout']},
  {feat:'Gremlin Cantrips',sourceId:'feats:tY9OothqtV3vMQUe',tradition:'primal',damageOnly:true},
  {feat:'Wildborn Magic',sourceId:'feats:af2fSePLvqMNNp0r',tradition:'primal'},
+ {feat:'Awakened Jewel',sourceId:'feats:XVQ0grwx919KQ6ak',tradition:'occult'},
+ {feat:'Dragon Spit',sourceId:'feats:UsJtnrqWOs7puRZa',tradition:'arcane',options:['Acid Splash','Electric Arc','Ignition','Ray of Frost']},
+ {feat:'Arcane Tattoos',sourceId:'feats:Dq4JSejEdCzGNeTc',tradition:'arcane',options:['Shield','Tangle Vine','Daze','Electric Arc','Ghost Sound','Void Warp','Sigil']},
+ {feat:'Kitsune Spell Familiarity',sourceId:'feats:Zz7isE8Td2xDWqR8',tradition:'divine',options:['Daze','Forbidding Ward','Ghost Sound']},
+ {feat:'Nagaji Spell Familiarity',sourceId:'feats:mW9uhe3RorEJg6Mn',tradition:'occult',options:['Daze','Detect Magic','Telekinetic Hand']},
 ] as const;
 // Persist a single explicit spell-and-tradition option in the existing choice
 // field; no arbitrary default when a feat grants a choice of traditions.
@@ -42,6 +50,7 @@ export const multiTraditionAncestryCantrips=[
  {feat:'Springsoul',sourceId:'feats:eeXyNpzNvPcuOflc',traditions:['primal','arcane'],spell:'Tangle Vine'},
  {feat:'Bone Magic',sourceId:'feats:fLDhS0e6fBDjiCUA',traditions:['occult','primal']},
  {feat:'No Hands, No Problem',sourceId:'feats:xunnqCkAszIlanLF',traditions:['arcane','occult'],spell:'Telekinetic Hand'},
+ {feat:'Sequestered Spell',sourceId:'feats:2hwI3i6YKWUPZrDu',traditions:['arcane','divine','occult','primal']},
 ] as const;
 export const ancestryMagicFeats=['Otherworldly Magic','First World Magic',...chosenAncestryCantrips.map(r=>r.feat),...multiTraditionAncestryCantrips.map(r=>r.feat)] as const;
 export type AncestryMagicFeat=typeof ancestryMagicFeats[number];
@@ -68,7 +77,7 @@ export function ancestryFeatCantripOptions(feat:AncestryMagicFeat,ancestry:strin
  return options.filter(s=>(!row||!('options' in row)||row.options.some(n=>normalizeRulesName(n)===normalizeRulesName(s.n)))&&
    (!row||!('damageOnly' in row)||!!s.dm?.some(d=>d.t!=='healing'))).map(s=>({...s,spellName:s.n,tradition}));
 }
-export function ancestryFeatInnateCasters(feats:readonly ImportedFeat[],ancestry:string,heritage:string,choices:AncestryMagicChoices|undefined,heritageChoice:HeritageMagicChoice|undefined,level:number,cha:number,rank:ProficiencyRank):SpellcasterProfile[]{
+export function ancestryFeatInnateCasters(feats:readonly ImportedFeat[],ancestry:string,heritage:string,choices:AncestryMagicChoices|undefined,heritageChoice:HeritageMagicChoice|undefined,level:number,cha:number,rank:ProficiencyRank,versatileChoices?:VersatileChoices):SpellcasterProfile[]{
  const profile=(feat:string,spell:string|string[],tradition:Tradition):SpellcasterProfile=>{
    const attackBonus=level+Math.max(2,rank)+cha;
    return {name:feat+' (Innate)',tradition,castingType:'innate',ability:'cha',attackBonus,spellDC:10+attackBonus,slotsMax:{},slotsUsed:{},spells:(typeof spell==='string'?[spell]:spell).map(name=>resolveSpellEntry(name,0,tradition,level,false,true))};
@@ -83,6 +92,35 @@ export function ancestryFeatInnateCasters(feats:readonly ImportedFeat[],ancestry
    if(!hit||isDniCompendiumSpell(hit)||hit.fo||!(hit.r===0||hit.t.includes('cantrip')))continue;
    // A published fixed grant can be outside the normal tradition list.
    fixed.push(profile(row.feat,hit.n,row.tradition));
+ }
+ // Dokkaebi Fire (feats:gRa4bvQn7rI1LoRl): occult innate Ignition dealing mental
+ // damage with illusion and mental traits instead of fire.
+ const dokkaebi={feat:'Dokkaebi Fire',sourceId:'feats:gRa4bvQn7rI1LoRl'};
+ if(ancestryIdentity(heritage)==='dokkaebi goblin'&&ownedFixedAncestrySource(feats,level,dokkaebi,revision)){
+   const hit=lookupCompendiumSpell('Ignition');
+   if(hit&&!isDniCompendiumSpell(hit)&&!hit.fo&&(hit.r===0||hit.t.includes('cantrip'))){
+     const base=profile(dokkaebi.feat,hit.n,'occult');
+     fixed.push({...base,spells:base.spells.map(sp=>({...sp,
+       damageType:'mental',
+       damageComponents:sp.damageComponents?.map(c=>({...c,type:'mental'})),
+       traits:[...new Set([...(sp.traits??[]).filter(t=>t.toLowerCase()!=='fire'),'illusion','mental'])],
+     }))});
+   }
+ }
+ // Elemental Wrath (feats:yMfZulJcoSomQ6dO): innate primal Acid Splash dealing
+ // the chosen energy type (acid, cold, electricity, or fire) instead of acid.
+ const elementalWrath={feat:'Elemental Wrath',sourceId:'feats:yMfZulJcoSomQ6dO'};
+ const wrathEnergy=versatileChoices?.elementalWrathDamage;
+ if((ancestryIdentity(ancestry)==='elf'||ancestryIdentity(heritage)==='aiuvarin')&&wrathEnergy&&(['acid','cold','electricity','fire'] as const).includes(wrathEnergy)&&ownedFixedAncestrySource(feats,level,elementalWrath,revision)){
+   const hit=lookupCompendiumSpell('Acid Splash');
+   if(hit&&!isDniCompendiumSpell(hit)&&!hit.fo&&(hit.r===0||hit.t.includes('cantrip'))){
+     const base=profile(elementalWrath.feat,hit.n,'primal');
+     fixed.push({...base,spells:base.spells.map(sp=>({...sp,
+       damageType:wrathEnergy,
+       damageComponents:sp.damageComponents?.map(c=>({...c,type:wrathEnergy})),
+       traits:[...new Set([...(sp.traits??[]).filter(t=>t.toLowerCase()!=='acid'),wrathEnergy])],
+     }))});
+   }
  }
  // Fey Cantrips is a simultaneous grant, not a choice between spells.
  const fey={feat:'Fey Cantrips',sourceId:'feats:gozOYxLVx7PQvOSj'};
@@ -155,4 +193,32 @@ export function applyRankedAncestryInnateAcquisition(pc:CharacterSheet,record:Im
  if(!caster)return;
  const shared=caster.proficiencyRank!;
  return {...pc,spellcasters:[...pc.spellcasters.map(sc=>({...sc,proficiencyRank:shared,attackBonus:pc.attributes[sc.ability]+pc.level+shared,spellDC:10+pc.attributes[sc.ability]+pc.level+shared})),caster]};
+}
+/** Adapted Cantrip (feats:X9tKWtQrAcmn26Nv): add one cantrip from another
+ * magical tradition, cast as a spell of the character's class tradition. */
+export function adaptedCantripSpell(
+  feats:readonly ImportedFeat[],
+  level:number,
+  classTradition:Tradition|undefined,
+  choice:{tradition:Tradition;spell:string}|undefined,
+){
+  if(!classTradition||!choice||choice.tradition===classTradition)return undefined;
+  if(!ownedFixedAncestrySource(feats,level,{feat:'Adapted Cantrip',sourceId:'feats:X9tKWtQrAcmn26Nv'},revision))return undefined;
+  const hit=lookupCompendiumSpell(choice.spell);
+  if(!hit||isDniCompendiumSpell(hit)||hit.fo||!(hit.r===0||hit.t.includes('cantrip'))||!hit.tr.includes(choice.tradition))return undefined;
+  return resolveSpellEntry(hit.n,0,classTradition,level,false,false);
+}
+/** Tupilaq Carver (feats:m9tKNsZQQjHdsmEN): add Summon Construct to a divine
+ * or primal spellcaster's spell list (summoned constructs also gain +4 status
+ * bonus to Perception checks to sense/locate the target creature). */
+export function tupilaqCarverSpellGrant(
+  feats:readonly ImportedFeat[],
+  level:number,
+  classTradition:Tradition|undefined,
+){
+  if(classTradition!=='divine'&&classTradition!=='primal')return undefined;
+  if(!ownedFixedAncestrySource(feats,level,{feat:'Tupilaq Carver',sourceId:'feats:m9tKNsZQQjHdsmEN'},revision))return undefined;
+  const hit=lookupCompendiumSpell('Summon Construct');
+  if(!hit||isDniCompendiumSpell(hit))return undefined;
+  return resolveSpellEntry(hit.n,1,classTradition,level,false,false);
 }

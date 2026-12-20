@@ -4,7 +4,7 @@ import {recordSharedStratagem} from './feintAttackEffects';
 import {STRATEGIC_ASSESSMENT_CHANGE,applyStrategicAssessment} from './strategicAssessment';
 import {HELD_ITEM_VULNERABILITY_DAMAGE,applyHeldItemAttackChange} from './heldItemVulnerability';
 import {settleContainmentDamageRupture,syncContainmentPositions} from './internalContainment';
-import {corrosiveShieldResult,ownsRuinousCorrosive} from './propertyRuneRiders';
+import {corrosiveShieldResult,ownsCorrosiveShieldEffect} from './propertyRuneRiders';
 import {prepareAutomaticShieldBlock} from './automaticShieldBlock';
 import {strikeDamageInput} from './strikeDamageInput';
 import {payResilientChassis} from './ancestryDamageReactions';
@@ -327,11 +327,16 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
    if(!t?.shield||!Number.isSafeInteger(hp)||hp<0||hp>t.shield.currentHp)throw Error('Invalid shield delta');
    if(change.id.endsWith(':corrosive:shield')||d.dice!==undefined){
      const attacker=state.find(c=>c.id===d.attackerId),weapon=attacker?.weapons.find(w=>w.id===d.weaponId);
-     if(!attacker||!weapon||!ownsRuinousCorrosive(attacker,weapon)||!Array.isArray(d.dice)||t.shieldHeld===false)throw Error('Invalid corrosive shield source');
+     if(!attacker||!weapon||!ownsCorrosiveShieldEffect(attacker,weapon)||!Array.isArray(d.dice)||t.shieldHeld===false)throw Error('Invalid corrosive shield source');
      const result=corrosiveShieldResult(t,d.dice as number[]);
      if(hp!==result.hp||d.broken!==result.broken)throw Error('Invalid corrosive shield durability result');
    }
    return state.map(c=>c.id===t.id?{...c,shield:settleEquipmentHp(t.shield!,hp)}:c);
+ }
+ if(change.type==='strike.shock-arc'){
+   const amount=Number(d.amount);
+   if(!Number.isSafeInteger(amount)||amount<=0||typeof d.attackerId!=='string'||typeof d.turnOwnerId!=='string')throw Error('Invalid shock arc damage receipt');
+   return applyCombatDamage(state,{targetId:change.entityId,rawDamage:amount,damageType:'electricity',packets:[{amount,type:'electricity'}],attackerId:d.attackerId,critical:false,damageSource:{magical:true}},d.turnOwnerId).state;
  }
  if(change.type==='strike.assessment'){
     const target=state.find(c=>c.id===d.targetId),actor=state.find(c=>c.id===change.entityId);

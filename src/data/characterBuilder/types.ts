@@ -60,6 +60,7 @@ export interface ClassOption {
 export interface WeaponCatalogItem {
   /** Exact pinned equipment identity for projected base weapons. */
   sourceId?: string;
+  itemLevel?: number;
   category: WeaponProficiencyCategory;
   id: string;
   name: string;
