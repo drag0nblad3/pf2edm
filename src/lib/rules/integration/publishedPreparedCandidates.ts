@@ -19,7 +19,7 @@ export function* publishedPreparedCandidates(snapshot:RuleSnapshot<Combatant[]>,
  if(!actor||actor.conditions.some(c=>c.name==='Sure Strike'))return;
  const foes=snapshot.state.filter(a=>ordinaryEnemyHostileTarget(a)&&packTargetKnown(actor,a)).sort((a,b)=>Math.hypot(a.x-actor.x,a.y-actor.y)-Math.hypot(b.x-actor.x,b.y-actor.y));
  for(const row of [...ownedPreparedCasts(actor,g)].sort((a,b)=>Number(b.spell.conditionApplied?.name==='Quickened')-Number(a.spell.conditionApplied?.name==='Quickened'))){
-  if(probeName&&row.spell.name!==probeName||!probeName&&row.spell.isCantrip&&actor.abilities?.some(a=>a.name===row.spell.name&&a.type==='spell'))continue;
+  if(probeName&&row.spell.name!==probeName||!probeName&&row.spell.isCantrip&&!(row.spell.isSpellAttack&&!row.spell.damageFormula&&!row.spell.damageComponents?.length)&&actor.abilities?.some(a=>a.name===row.spell.name&&a.type==='spell'))continue;
   for(const cost of [...availableCastCosts(row.spell,actor.level)].reverse()){
    if(cost>actor.actionsRemaining)continue;
    for(const programChoice of primitiveCastChoices(row.spell)?.map(c=>c.key)??[undefined]){

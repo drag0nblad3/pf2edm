@@ -9,6 +9,7 @@ export type { Combatant } from './combatant';
 export type ConditionName =
   | 'Lodged Projectile'
   | 'Impaled'
+  | 'Escape-bound Speed Penalty'
   | 'Preventative Treatment'
   | 'Resuscitate Immunity'
   | 'Affliction'
@@ -199,6 +200,7 @@ export interface ConditionInstance {
   checkModifiers?: readonly import('../../lib/rules/effects/conditions').EffectCheckModifier[];
   /** A reviewed status penalty to land Speed, owned by this exact condition grant. */
   conditionSpeedPenaltyFt?: number;
+  escapeBound?: true;
   /** This particular Sickened grant automatically ends on its paid Retch action. */
   automaticRetch?: true;
   /** Source-owned allowlist; absence means no additional action restriction. */

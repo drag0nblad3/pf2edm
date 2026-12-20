@@ -838,3 +838,28 @@ import {routeNativeDamageRequest} from '../src/lib/rules/integration/nativeDamag
  for(const name of ['Haste','Sure Strike','Force Barrage','See the Unseen','Ignition'])assert.match(abilityGreenlightIssues(watch,watch.abilities!.find(a=>a.name===name)!,captainEncounter)?.join(' ')??'',/Native ordinary compiled cast verified/);
  console.log('Placed Watchmage: existing compiled Force Barrage, Sure Strike, See the Unseen, and Haste with shared preparation stock, plus at-will Ignition.');
 }
+
+import {conditionOwnedSpeedModifiers} from '../src/lib/rules/integration/conditionDependencies';
+import {escapeChoices,settleEscapeConditions} from '../src/lib/rules/integration/conditionRecoveryActions';
+{
+ const watch={...initializeCombatants([],captainEncounter,[]).find(c=>c.sourceEnemyId==='s5-boss-tide-arcanist')!,x:4,y:4,zFt:0,conditions:[],actionsRemaining:3,attacksThisTurn:0};
+ const hero={...target,id:'vine-target',x:7,y:4,zFt:0,level:5,ac:20};
+ const geo={...g,encounter:{...captainEncounter,ambientLight:'bright' as const},tileMap:buildTileMap([]),turnOwnerId:watch.id,defensiveWindows:false,outcomeWindows:false};
+ const vine=ownedPreparedCasts(watch,geo).find(r=>r.spell.name==='Tangle Vine')!;
+ assert.ok(vine,'placed Watchmage owns Tangle Vine');
+ assert.ok([...publishedPreparedCandidates(initialCombatantSnapshot([watch,hero]),watch.id,'vine-ai',geo)].some(r=>r.choices?.optionKey===vine.optionKey));
+ const req=compiledEffectSpellRequest('watch-vine',{actorId:watch.id,optionKey:vine.optionKey,rank:vine.spell.rank,actionCost:2},hero.id);
+ for(const [roll,name] of [[.5,'Escape-bound Speed Penalty'],[.99,'Immobilized']] as const){
+  const cast=routeNativeDamageRequest(initialCombatantSnapshot([watch,hero]),req,geo,{next:()=>roll})?.route;
+  assert.ok(cast?.kind==='native'&&cast.result.status==='completed',JSON.stringify(cast?.kind==='native'?{status:cast.result.status,issues:'issues' in cast.result?cast.result.issues:undefined}:cast));
+  const [caster,victim]=cast.result.snapshot.state;
+  assert.equal(caster.actionsRemaining,1);assert.equal(caster.attacksThisTurn,1);
+  assert.equal(victim.currentHp,hero.currentHp);
+  const condition=victim.conditions.find(c=>c.name===name)!;assert.ok(condition,JSON.stringify(victim.conditions));
+  assert.equal(condition.spellDC,vine.statistic.spellDC);assert.equal(condition.durationRounds,2);
+  assert.deepEqual(conditionOwnedSpeedModifiers(victim.conditions,true).map(m=>[m.type,m.value]),[['circumstance',-10]]);
+  assert.equal(escapeChoices(victim,[caster,victim],()=>999)[0].dc,vine.statistic.spellDC);
+  assert.equal(settleEscapeConditions(victim,condition,'success').conditions.length,0);
+ }
+ console.log('Placed Watchmage Tangle Vine: attack, exact DC, two-round rank-3 rider, all-Speed penalty, and Escape verified.');
+}

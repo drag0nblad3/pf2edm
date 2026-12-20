@@ -196,7 +196,7 @@ export function decideEnemyAction(
   if (livePcs.length === 0) return { type: 'end' };
   if(round!==undefined&&enemy.currentHp<=enemy.maxHp-4&&!wispFeedIssue(enemy,allCombatants,{encounterId:encounter.id,round},tileMap))return {type:'feed'};
 
-  if (hasCondition(enemy, 'Grabbed') || hasCondition(enemy, 'Immobilized')) {
+  if (hasCondition(enemy, 'Grabbed') || hasCondition(enemy, 'Immobilized') || hasCondition(enemy, 'Escape-bound Speed Penalty')) {
     const meleeWep = enemy.weapons.find((w) => !w.isRanged&&carriedMeleeReady(enemy,w)&&!publishedPhysicalWeaponIssue(enemy,w));
     const hasMeleeTarget =
       meleeWep &&
