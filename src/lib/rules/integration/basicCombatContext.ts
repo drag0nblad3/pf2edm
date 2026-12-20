@@ -77,6 +77,7 @@ import {physicalLandingChoiceIssue} from './physicalGroundInventory';
 import {cannotAct, hasCondition} from '../../combatEngine';
 import {movementActionIds, movementMode,RAISE_SHIELD} from './basicCombatRegistry';
 import {raiseShieldActionCost} from '../../playerEquipmentRules';
+import {CHANGE_CREATURE_FORM} from './creatureForms';
 import {actorFor} from './basicCombatState';
 import type {ActionDefinition,ActionRequest,RuleContext} from '../core/contracts';
 import type {Combatant} from '../../../types/pf2e';
@@ -88,6 +89,7 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
     if(looseConsumableTag(d)&&r.choices?.kind==='ground-item'&&typeof r.choices.groundItemId==='string')facts['looseConsumable.id']=r.choices.groundItemId;
     if(d.id===BURROW&&typeof r.choices?.x==='number'&&typeof r.choices.y==='number'&&typeof r.choices.surface==='boolean'){facts['burrow.x']=r.choices.x;facts['burrow.y']=r.choices.y;facts['burrow.surface']=r.choices.surface;}
     if(familiarItemIds.includes(d.id)&&typeof r.choices?.itemKey==='string')facts.itemKey=r.choices.itemKey;
+    if(d.id===CHANGE_CREATURE_FORM&&typeof r.choices?.form==='string'&&typeof r.choices.size==='string'){facts['shape.form']=r.choices.form;facts['shape.size']=r.choices.size;}
     if(d.id===MOUNT&&typeof r.choices?.down==='boolean')facts.down=r.choices.down;
     if(d.id===RECOVER_CONDITION_INTERACT&&typeof r.choices?.applicationId==='string')facts['condition.interactApplicationId']=r.choices.applicationId;
     if(r.choices?.thrall!==undefined)facts['thrall.choice']=r.choices.thrall;

@@ -530,6 +530,8 @@ import {S5_WHARF_SHAKEDOWN_ENCOUNTER as lureEncounter} from '../src/data/session
 import {previewEndTurn,endTurnRequest} from '../src/lib/rules/integration/nativeTurnBoundary';
 import {temporaryImmunityActivity} from '../src/lib/rules/effects/temporaryImmunity';
 import {combatActionRestrictions} from '../src/lib/rules/integration/combatConditionProjection';
+import {creatureFormRequest,creatureForm} from '../src/lib/rules/integration/creatureForms';
+import {mountRequest} from '../src/lib/rules/integration/mountAction';
 import {compelledApproachAction,reconcileApproachGrants,recoverApproachGrants} from '../src/lib/rules/integration/approachCompulsionLifecycle';
 {
  const kelpie={...initializeCombatants([],lureEncounter,[]).find(c=>c.sourceEnemyId==='s5-wharf-kelpie-1')!,x:4,y:1,zFt:0,conditions:[],actionsRemaining:3,attacksThisTurn:0};
@@ -556,8 +558,33 @@ import {compelledApproachAction,reconcileApproachGrants,recoverApproachGrants} f
  const moved=dispatchCombatAction(start,move,start.revision,movementGeometry,{next:()=>.95});
  assert.ok(moved.route.route==='resolver'&&moved.route.result.status==='completed',JSON.stringify(moved.route));
  assert.equal(moved.snapshot.state[1].actionsRemaining,hero.actionsRemaining-1);
- assert.ok(compelledApproachAction(moved.snapshot.state,hero.id,movementGeometry,'lure-next-move')===undefined,'arrival stops approach movement');
- assert.equal(previewEndTurn(moved.snapshot,endTurnRequest('lure-end-after-move',hero.id),turnGeometry).allowed,true);
+ const mount=compelledApproachAction(moved.snapshot.state,hero.id,movementGeometry,'lure-next-move');
+ assert.equal(mount?.actionId,'basic:mount','arrival requires mounting the attractive steed');
+ assert.equal(previewEndTurn(moved.snapshot,endTurnRequest('lure-end-before-mount',hero.id),turnGeometry).allowed,false);
+ const mounted=dispatchCombatAction(moved.snapshot,mount!,moved.snapshot.revision,movementGeometry,{next:()=>.95});
+ assert.ok(mounted.route.route==='resolver'&&mounted.route.result.status==='completed',JSON.stringify(mounted.route));
+ const [steed,rider]=mounted.snapshot.state;
+ assert.equal(rider.mountedOnId,steed.id);assert.equal(steed.mountedRiderId,rider.id);
+ assert.equal(steed.masterCombatantId,undefined);assert.equal(rider.actionsRemaining,hero.actionsRemaining-2);
+ assert.equal(steed.actionsRemaining,failed[0].actionsRemaining);
+ const steedGeometry={...movementGeometry,strike:{...geometry,turnOwnerId:steed.id},movementConsequences:{encounterLevel:4,hazardsDisabled:false,turnOwnerId:steed.id}};
+ const carry=dispatchCombatAction(mounted.snapshot,moveRequest('kelpie-carry',steed.id,'stride',steed.x+1,steed.y),mounted.snapshot.revision,steedGeometry,{next:()=>.95});
+ assert.ok(carry.route.route==='resolver'&&carry.route.result.status==='completed',JSON.stringify(carry.route));
+ assert.equal(carry.snapshot.state[1].x,steed.x+1);assert.equal(carry.snapshot.state[1].actionsRemaining,rider.actionsRemaining);
+ assert.equal(carry.snapshot.state[0].actionsRemaining,steed.actionsRemaining-1);
+
+ assert.equal(previewEndTurn(mounted.snapshot,endTurnRequest('lure-end-after-mount',hero.id),turnGeometry).allowed,true);
+ const altered=dispatchCombatAction(initialCombatantSnapshot([kelpie,hero]),creatureFormRequest('kelpie-person',kelpie.id,'humanoid','Small'),0,{encounter:lureEncounter,tileMap:geometry.tileMap,strike:geometry},{next:()=>.95});
+ assert.ok(altered.route.route==='resolver'&&altered.route.result.status==='completed',JSON.stringify(altered.route));
+ const person=altered.snapshot.state[0];assert.equal(creatureForm(person),'humanoid');assert.equal(person.size,'Small');assert.equal(person.actionsRemaining,2);
+ assert.equal(person.speedFt,kelpie.speedFt);assert.deepEqual(person.weapons,kelpie.weapons);
+ assert.equal(compelledApproachAction([person,{...failed[1],x:3,y:1}],hero.id,movementGeometry,'lure-humanoid-wait'),undefined);
+ // An ordinary dismount becomes legal after the source's captivation ends.
+ const freed=initialCombatantSnapshot([steed,{...rider,conditions:[],actionsRemaining:3}]);
+ const down=dispatchCombatAction(freed,mountRequest('lure-dismount',hero.id,steed.id,true),0,movementGeometry,{next:()=>.95});
+ assert.ok(down.route.route==='resolver'&&down.route.result.status==='completed',JSON.stringify(down.route));
+ assert.equal(down.snapshot.state[1].mountedOnId,undefined);
+ console.log('Placed Kelpie: compulsory native approach and Mount, independent rider ownership, Change Shape footprint and Dismount verified.');
  assert.equal(compelledApproachAction([failed[0],{...failed[1],actionsRemaining:0}],hero.id,movementGeometry,'lure-spent'),undefined);
 
  assert.ok(combatActionRestrictions(failed[1],{id:'basic:strike',traits:['attack']}).length);

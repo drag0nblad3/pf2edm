@@ -1,3 +1,4 @@
+import {creatureForm,creatureFormRequest} from './creatureForms';
 import {publishedPreparedCandidates} from './publishedPreparedCandidates';
 import {ownedPreparedCasts} from './publishedPreparedCast';
 import {ownedWeaponDelivery} from './weaponDeliveredSave';
@@ -168,7 +169,7 @@ function saveIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncount
  if(!d)return ['Save ability not bound to the spawned actor'];
  const issues:string[]=[];
  if(d.randomOutcomes)return ['Native shared rolled outcome and recharge bound; Charm attitude and Sleep perception/noise recovery remain partial'];
- if(Object.values(d.outcomes).some(o=>o.conditions.some(c=>c.compelledApproach)))issues.push('Native initial save, approach grant and ordinary mandatory action bound; form-dependent mounting and cross-mode detours remain partial');
+ if(Object.values(d.outcomes).some(o=>o.conditions.some(c=>c.compelledApproach)))issues.push('Native initial save, approach grant, compulsory Mount and ordinary movement bound; multi-action detours and shoreline transitions remain partial');
  const baseExposure=d.occupiedAffliction&&publishedAfflictionByItem(d.occupiedAffliction.sourceItemId);
  const exposure=baseExposure&&effectiveAfflictionSource(baseExposure,origin.effectiveCreatureTemplate??'none');
  if(d.occupiedAffliction&&!exposure)return ['Occupied-space affliction source unavailable'];
@@ -510,6 +511,13 @@ function magicalLightDefenseIssues(actor:Combatant,ability:EnemyAbility,encounte
 }
 export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncounterData):string[]|undefined{
  if(isDniMonsterAbility(actor.monsterSaveRoot?.parentId??actor.recallCreatureId,ability))return ['DNI: excluded from gameplay; no replacement required'];
+ if(ability.name==='Change Shape'&&creatureForm(actor)){
+  const geo=arena(encounter);geo.strike.turnOwnerId=actor.id;
+  const a={...actor,x:4,y:4,zFt:0,actionsRemaining:3,conditions:[]};
+  const result=dispatchCombatAction(initialCombatantSnapshot([a]),creatureFormRequest('form-probe',a.id,'humanoid','Small'),0,geo,midRandom);
+  if(result.route.route==='resolver'&&result.route.result.status==='completed'&&result.snapshot.state[0].size==='Small'&&result.snapshot.state[0].actionsRemaining===2)return ['Native form and legal size transition verified; noncombat impersonation appearance not modeled'];
+  return ['Native form transition failed'];
+ }
  if(ability.name==='Spellbound Strike'){
   const geo=arena(encounter).strike;
   const a={...actor,x:4,y:4,zFt:0,actionsRemaining:3,attacksThisTurn:0,conditions:[]};

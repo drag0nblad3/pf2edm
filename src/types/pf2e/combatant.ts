@@ -271,6 +271,7 @@ export interface Combatant {
   spaceSquares?: number;
   isMature?: boolean;
   isMount?: boolean;
+  creatureForm?: 'equine' | 'humanoid';
   mountedWidth?:number;
   galloping?:boolean;
   chargeStrides?:boolean;

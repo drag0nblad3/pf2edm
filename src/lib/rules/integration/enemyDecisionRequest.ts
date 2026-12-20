@@ -1,3 +1,4 @@
+import {creatureFormRequest} from './creatureForms';
 import {diversionThenSneakRequest} from './diversionThenSneak';
 import {objectStrikeActivityRequest} from './battlefieldObjectStrike';
 import {authoredChargeRequest} from './suddenCharge';
@@ -156,6 +157,7 @@ export function nativeEnemyDecisionRequest(id:string,actor:Combatant,d:EnemyDeci
   case 'wriggling-rush':return d.rush?wrigglingRushRequest(id,actor.id,d.rush):undefined;
   case 'jet':return d.destX!==undefined&&d.destY!==undefined?jetRequest(id,actor.id,d.destX,d.destY):undefined;
   case 'authored-charge':return d.charge?authoredChargeRequest(id,d.charge):undefined;
+  case 'change-creature-form':return creatureFormRequest(id,actor.id,'equine','Large');
   case 'innate-self-size':return innateSelfSizeRequest(id,actor.id);
   case 'innate-teleport':return d.destX!==undefined&&d.destY!==undefined?innateTeleportRequest(id,actor.id,d.destX,d.destY):undefined;
   case 'astral-blink':return d.destX!==undefined&&d.destY!==undefined?astralBlinkRequest(id,actor.id,d.destX,d.destY):undefined;

@@ -1,3 +1,4 @@
+import {creatureForm,planCreatureForm} from '../integration/creatureForms';
 import {chooseDiversionThenSneak,type DiversionSneakSelection} from '../integration/diversionThenSneak';
 import {chooseBattlefieldObjectStrike} from '../integration/battlefieldObjectStrike';
 import {chooseBurrow} from '../integration/burrowMovement';
@@ -93,7 +94,7 @@ export interface EnemyDecision {
   burrowSurface?:boolean;
   swimTogether?:SwimTogetherSelection;
   rush?:RushSelection;
-  type: 'hide' | 'scamper' | 'stand' | 'retch' | 'escape' | 'regrip' | 'pickup' | 'parry' | 'raise-shield' | 'third-action' | 'move' | 'fly' | 'strike' | 'reload' | 'stow' | 'draw' | 'ability' | 'followup' | 'radial-followup' | 'strike-series' | 'diversion-sneak' | 'steal-shadow' | 'wriggling-rush' | 'burrow' | 'swallow-whole' | 'monster-grab' | 'improved-grab' | 'blood-drain' | 'blood-nourishment' | 'mist-constrict' | 'wolf-worry' | 'moray-jaws' | 'pike' | 'command' | 'swig' | 'draw-bottle' | 'heft-crate' | 'object-strike-series' | 'clockwork-defense' | 'poison-tooth' | 'swim-together' | 'animal-shield' | 'drench' | 'pack-seek' | 'astral-pounce' | 'astral-blink' | 'authored-charge' | 'innate-self-size' | 'innate-teleport' | 'jet' | 'feed' | 'go-dark' | 'end';
+  type: 'hide' | 'scamper' | 'stand' | 'retch' | 'escape' | 'regrip' | 'pickup' | 'parry' | 'raise-shield' | 'third-action' | 'move' | 'fly' | 'strike' | 'reload' | 'stow' | 'draw' | 'ability' | 'followup' | 'radial-followup' | 'strike-series' | 'diversion-sneak' | 'steal-shadow' | 'wriggling-rush' | 'burrow' | 'swallow-whole' | 'monster-grab' | 'improved-grab' | 'blood-drain' | 'blood-nourishment' | 'mist-constrict' | 'wolf-worry' | 'moray-jaws' | 'pike' | 'command' | 'swig' | 'draw-bottle' | 'heft-crate' | 'object-strike-series' | 'clockwork-defense' | 'poison-tooth' | 'swim-together' | 'animal-shield' | 'drench' | 'pack-seek' | 'astral-pounce' | 'astral-blink' | 'authored-charge' | 'change-creature-form' | 'innate-self-size' | 'innate-teleport' | 'jet' | 'feed' | 'go-dark' | 'end';
   strikeSeries?:StrikeSeriesSelection;
   diversionSneak?:DiversionSneakSelection;
   followup?: 'grab'|'knockdown';
@@ -261,6 +262,7 @@ export function decideEnemyAction(
 
   if(round!==undefined&&enemy.actionsRemaining>=2&&enemy.attacksThisTurn===0&&distToNearest<=5&&!wispDarkState(enemy)&&!wispGoDarkIssue(enemy))return {type:'go-dark'};
   if(enemy.actionsRemaining===3&&enemy.attacksThisTurn===0&&distToNearest<=25&&nativeGeometry?.strike&&ownsSlinkInShadows(enemy)&&nativeHideAvailable(allCombatants,enemy,nativeGeometry.strike))return {type:'hide'};
+  if(distToNearest<=25&&nativeGeometry?.strike&&creatureForm(enemy)&&creatureForm(enemy)!=='equine'&&planCreatureForm(allCombatants,enemy.id,'equine','Large',nativeGeometry.strike))return {type:'change-creature-form'};
   if(distToNearest<=25&&nativeGeometry?.strike&&chooseInnateSelfSize(enemy,allCombatants,nativeGeometry.strike))return {type:'innate-self-size'};
   const steal=nativeGeometry?.strike&&chooseStealShadow(enemy,allCombatants,nativeGeometry.strike);
   if(steal)return {type:'steal-shadow',targetId:steal};

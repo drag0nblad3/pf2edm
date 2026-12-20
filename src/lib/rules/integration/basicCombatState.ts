@@ -14,6 +14,7 @@ import {STEAL_SHADOW,applyStealShadowChange} from './stealShadow';
 import {MONK_POISON_RECOVERY,applyMonkPoisonRecovery} from './monkDefenseActions';
 import {BUCK,applyBuck} from './buck';
 import {placeSeparated} from './mountedCombat';
+import {CREATURE_FORM_EFFECT,applyCreatureForm} from './creatureForms';
 import {MOUNT_EFFECT,applyMount} from './mountAction';
 import {ENTREAT_EFFECT,applyEntreatChange} from './entreatSpirit';
 import {MASK_TRANSFORM_EFFECT,applyMaskTransformChange} from './maskFamiliarAction';
@@ -197,6 +198,7 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
     return spendFamiliarAid(state,aid.aider.id,aid.ability.id);
   }
   if(change.type===BUCK)return applyBuck(state,change);
+  if(change.type===CREATURE_FORM_EFFECT)return applyCreatureForm(state,change,geometry);
   if(change.type===MOUNT_EFFECT)return applyMount(state,change,geometry);
   if(change.type===MASK_TRANSFORM_EFFECT)return applyMaskTransformChange(state,change,geometry);
   if(change.type===FOCUS_GRANT)return applyFocusGrant(state,change,geometry?.turnOwnerId);

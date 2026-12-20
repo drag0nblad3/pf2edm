@@ -29,7 +29,7 @@ export function projectCombatConditions(actor:ProjectedOwner):ConditionEffect[]{
    ...(c.name==='Clumsy'&&c.conditionValueMode==='additive'?{conditionValueMode:'additive' as const}:{}),
    ...(c.vsId===undefined?{}:{againstActorId:c.vsId}),
    ...(c.name==='Consumable Effect'?{checkModifiers:timedConsumableCheckModifiers(c)}:c.checkModifiers?{checkModifiers:c.checkModifiers}:{}),
-   ...(c.allowedActionIds!==undefined?{allowedActionIds:c.allowedActionIds}:{}),
+   ...(c.allowedActionIds!==undefined?{allowedActionIds:c.compelledApproach?[...new Set([...c.allowedActionIds,'mount'])]:c.allowedActionIds}:{}),
  }));
  const deadweight=activeDeadweight(actor.conditions);
  if(deadweight)projected.push({id:'deadweight:encumbered',sourceId:deadweight.sourceId!,name:'encumbered',duration:{kind:'until-removed'}});

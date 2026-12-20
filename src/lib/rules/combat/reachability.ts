@@ -1,3 +1,4 @@
+import {independentPassenger} from './mountedPair';
 import {scamperUnderfoot,smokeThroughBamboo} from '../../ancestryMovement';
 import {meddlingSpeed} from '../integration/meddlingFutures';
 import {kineticAirAuraSpeedModifiers} from '../integration/kineticistAuraJunctions';
@@ -195,7 +196,7 @@ export function computeReachableCells(
   const flightSneak=mode==='sneak'&&usesFlightForSneak(actor);
   if(hasReviewedWispImmunity(actor)&&mode!=='fly'&&!flightSneak)return new Map();
   if(flightSneak&&!flightSneakAllowed(actor,tileMap))return new Map();
-  if(mode==='swim'&&(!waterFootprint(actor,tileMap)||actor.mountedOnId||actor.mountedRiderId&&!actor.isMount||hasCondition(actor,'Flying')))return new Map();
+  if(mode==='swim'&&(!waterFootprint(actor,tileMap)||actor.mountedOnId||actor.mountedRiderId&&!actor.isMount&&!independentPassenger(actor,allCombatants)||hasCondition(actor,'Flying')))return new Map();
   if(mode==='crawl'&&!hasCondition(actor,'Prone'))return new Map();
   const profile=movementTraversalProfile(actor,flightSneak?'fly':mode,allCombatants,encounter,tileMap);
   const optimisticTumble=mode==='tumble'&&!!ownedArchetypeGrant(actor,'acrobat');
