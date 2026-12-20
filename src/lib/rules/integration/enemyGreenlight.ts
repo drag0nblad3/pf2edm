@@ -3,12 +3,13 @@ import {nativeSaveAbilityIndices} from './publishedMonsterSaveAbilities';
 import {creatureTemplateAdjustment,templateMaximumHp} from '../core/creatureTemplate';
 import type {Combatant,CombatEncounterData,EnemyStatblock,GridTile,MonsterSaveRoot} from '../../../types/pf2e';
 import {SeededRandom} from '../core/transactionSupport';
+import {defaultHeadlessDecision} from '../core/actionDecision';
 import {buildTileMap,nearestLegalAnchor,getTileElevationFt} from '../combat/gridGeometry';
 import {finalizeEncounterInitiative} from '../combat/encounterEnemies';
 import {compelledApproachAction} from './approachCompulsionLifecycle';
 import {executeEndTurn,endTurnRequest} from './nativeTurnBoundary';
 import {decideEnemyAction} from '../combat/enemyAI';
-import {initialCombatantSnapshot,dispatchCombatAction,moveRequest,immediateNativeFollowupHit} from './basicCombatActions';
+import {initialCombatantSnapshot,dispatchCombatAction,resumeCombatAction,moveRequest,immediateNativeFollowupHit} from './basicCombatActions';
 import {planGroundMovement} from './groundMovement';
 import {saveEncounterCheckpoint,loadEncounterCheckpoint,type EncounterCheckpoint} from './encounterCheckpoint';
 import type {CombatantSnapshot} from './basicCombatState';
@@ -176,12 +177,13 @@ function probeEnemyTurn(snapshot:CombatantSnapshot,ownerId:string,encounter:Comb
 /** Real placement groups, with independent flags supplied by the campaign
  * owner. PCs are stationary probes, not simulated player decisions. One
  * seed deliberately starts a real ally injured to exercise healing routes. */
-export function enemyEncounterTurnIssues(placed:readonly Combatant[],encounter:CombatEncounterData,tileMap=buildTileMap(encounter.terrainTiles??[])):Map<string,Pick<EnemyGreenlightResult,'ai'|'persistence'>>{
+export function enemyEncounterTurnIssues(placed:readonly Combatant[],encounter:CombatEncounterData,tileMap=buildTileMap(encounter.terrainTiles??[]),seeds:readonly number[]=ENEMY_GREENLIGHT_SEEDS):Map<string,Pick<EnemyGreenlightResult,'ai'|'persistence'>>{
  const issues=new Map(placed.map(a=>[a.id,{ai:new Set<string>(),persistence:new Set<string>()}]));
  const finish=()=>new Map([...issues].map(([id,x])=>[id,{ai:[...x.ai],persistence:[...x.persistence]}]));
  if(new Set(placed.map(a=>a.id)).size!==placed.length){for(const x of issues.values())x.ai.add('Group spawn contains duplicate placement IDs');return finish();}
  if(!placed.length)return finish();
- for(const seed of ENEMY_GREENLIGHT_SEEDS){
+ if(!seeds.length){for(const x of issues.values())x.ai.add('Group probe requires at least one seed');return finish();}
+ for(const seed of seeds){
   const rng=new SeededRandom(seed),enemies=structuredClone([...placed]);
   if(seed===7&&enemies.length>1){const wounded=enemies[1];wounded.currentHp=Math.max(1,Math.floor(wounded.maxHp/2));}
   const state=[...enemies],level=Math.max(...enemies.map(a=>a.level));
@@ -214,7 +216,14 @@ export function enemyEncounterTurnIssues(placed:readonly Combatant[],encounter:C
      const action=compelledApproachAction(snapshot.state,owner.id,approachGeometry,'greenlight:'+seed+':'+(sequence+1));
      if(!action)break;
      sequence++;
-     const moved=dispatchCombatAction(snapshot,action,snapshot.revision,approachGeometry,rng);
+     let moved=dispatchCombatAction(snapshot,action,snapshot.revision,approachGeometry,rng);
+     // Passive test PCs still traverse real reaction/choice windows. Use
+     // the common headless response policy rather than treating a pending
+     // transaction as failed or advancing its unpublished working state.
+     for(let response=0;response<128&&moved.route.route==='resolver'&&moved.route.result.status==='pending'&&moved.snapshot.pending;response++){
+      const pending=moved.snapshot.pending;
+      moved=resumeCombatAction(moved.snapshot,defaultHeadlessDecision(pending,response),moved.snapshot.revision,approachGeometry,rng);
+     }
      if(moved.route.route!=='resolver'||moved.route.result.status!=='completed'){fail('compulsory approach not completed');approachFailed=true;break;}
      snapshot=moved.snapshot;
     }

@@ -130,9 +130,9 @@ export function flankSeekingBonus(profile: EnemyAIProfile): number {
 
 /** Score reachable squares using public tactical facts and retain the existing
  * minimum improvement threshold. Locomotion mode remains the caller's choice. */
-export function chooseEnemyMovementDestination(enemy:Combatant,nearestPc:Combatant,allCombatants:Combatant[],tileMap:Map<string,GridTile>,reachable:ReadonlyMap<string,unknown>,meleeWeapon:WeaponAttack|undefined,rangedWeapon:WeaponAttack|undefined,preferredSpacingFt:number,distToNearest:number,profile:EnemyAIProfile,destinationEvaluator?:(cx:number,cy:number,cz:number)=>number):{x:number;y:number}|undefined{
+export function chooseEnemyMovementDestination(enemy:Combatant,nearestPc:Combatant,allCombatants:Combatant[],tileMap:Map<string,GridTile>,reachable:ReadonlyMap<string,unknown>,meleeWeapon:WeaponAttack|undefined,rangedWeapon:WeaponAttack|undefined,preferredSpacingFt:number,distToNearest:number,profile:EnemyAIProfile,destinationEvaluator?:(cx:number,cy:number,cz:number)=>number,destinationAllowed?:(x:number,y:number)=>boolean):{x:number;y:number}|undefined{
   if (reachable.size > 0) {
-    let bestCell: { x: number; y: number; score: number } | null = null;
+    const ranked: { x:number; y:number; score:number }[] = [];
     const reach = meleeReachFt(enemy,meleeWeapon);
     // Weaponless swarms must reach an overlapping footprint to use their attacks.
     const swarm=enemy.traits?.includes('swarm')&&!meleeWeapon&&!rangedWeapon;
@@ -160,21 +160,20 @@ export function chooseEnemyMovementDestination(enemy:Combatant,nearestPc:Combata
         score += destinationEvaluator(cx, cy, cz);
       }
 
-      if (!bestCell || score > bestCell.score) {
-        bestCell = { x: cx, y: cy, score };
-      }
+      ranked.push({x:cx,y:cy,score});
     }
 
-    if (bestCell) {
+    if (ranked.length) {
       const currentHasLos = !checkCreatureLine(enemy,nearestPc,tileMap).blocked;
       const currentBase =
         enemy.tactics === 'ranged_skirmisher' && rangedWeapon
           ? (currentHasLos ? 40 : -30) + enemy.zFt * 2 - Math.abs(distToNearest - preferredSpacingFt)
           : -distToNearest + (!swarm&&withinCreatureReach(enemy,nearestPc,reach) ? 50 : 0);
       const currentScore = currentBase + (destinationEvaluator ? destinationEvaluator(enemy.x, enemy.y, enemy.zFt) : 0);
-      if (bestCell.score > currentScore + 2) {
-        return {x:bestCell.x,y:bestCell.y};
-      }
+      // Score cheaply first; only preflight the highest-ranked improving
+      // routes until the native movement owner admits one.
+      const bestCell=ranked.sort((a,b)=>b.score-a.score).find(c=>c.score>currentScore+2&&(!destinationAllowed||destinationAllowed(c.x,c.y)));
+      if(bestCell)return {x:bestCell.x,y:bestCell.y};
     }
   }
 }
