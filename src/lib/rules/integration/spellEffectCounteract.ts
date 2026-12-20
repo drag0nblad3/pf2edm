@@ -18,7 +18,7 @@ export function spellCounteractCandidates(actor:Combatant):Candidate[]{
  }
  for(const c of actor.conditions){
   if(!c.sourceId||!c.applicationId||!validCounteractTarget(c.counteractTarget)||c.counteractTarget.kind!=='spell'||!c.durationRounds||
-   !['Quickened','Magic Shield','Slowed','Clumsy','Enfeebled','Sickened','Stupefied','Frightened','Immobilized','Escape-bound Speed Penalty','Dazzled','Blinded','Deafened','Off-Guard','Fatigued'].includes(c.name))continue;
+   !['Quickened','Magic Shield','Invisible','Slowed','Clumsy','Enfeebled','Sickened','Stupefied','Frightened','Immobilized','Escape-bound Speed Penalty','Dazzled','Blinded','Deafened','Off-Guard','Fatigued'].includes(c.name))continue;
   const root=applicationRoot(c.applicationId);
   const members=actor.conditions.filter(m=>m.sourceId===c.sourceId&&m.applicationId&&applicationRoot(m.applicationId)===root);
   if(actor.compiledEffects?.groups.some(g=>g.ownerId===c.sourceId&&applicationRoot(g.id)===root))continue;
@@ -43,7 +43,7 @@ export function tacticalSpellCounteract(caster:Combatant,target:Combatant,state:
   if(candidate.kind==='condition'){
    const c=target.conditions.find(c=>c.applicationId===candidate.id&&c.sourceId===candidate.ownerId);
    if(!c)return false;
-   const beneficial=['Quickened','Magic Shield'].includes(c.name);
+   const beneficial=['Quickened','Magic Shield','Invisible'].includes(c.name);
    return friendly?!beneficial:beneficial;
   }
   // Ordinary authored beneficial/hostile compiled modifiers retain the caster.

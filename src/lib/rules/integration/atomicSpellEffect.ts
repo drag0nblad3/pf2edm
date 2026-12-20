@@ -272,7 +272,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
    // A spell aimed at a foe is a hostile action; it ends the caster's own spell ward.
    const caster=initial.find(a=>a.id===request.actorId);
    if(primitive&&status==='completed'&&caster&&request.targetIds.some(id=>{const t=initial.find(a=>a.id===id);return !!t&&t.side!==caster.side;}))
-    changes.push(...planHostileConditionExpiry(state,request.id,request.actorId,request.targetIds.filter(id=>state.some(a=>a.id===id)),actualSource));
+    changes.push(...planHostileConditionExpiry(state,request.id,request.actorId,request.targetIds.filter(id=>state.some(a=>a.id===id)),actualSource),...planHostileConditionExpiry(state,request.id,request.actorId,request.targetIds.filter(id=>state.some(a=>a.id===id)),actualSource,true));
    if(status==='completed'&&profile&&!profile.area&&!profile.emanation&&!profile.areaTerrain)
     changes.push(...spellDefenseChanges(state,request,actualSource));
    if(status==='completed'&&primitive&&spell&&witchHex(spell)&&openWitchPatronTrigger([...state],request.actorId,g.round).some((actor,i)=>actor!==state[i]))

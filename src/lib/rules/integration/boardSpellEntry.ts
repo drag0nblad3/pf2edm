@@ -3,7 +3,7 @@ import {THUNDEROUS_STRIKE,isThunderousStrike,thunderousStrikeChoices} from './ma
 import {isSpinningStaff,spinningStaffChoices,spinningStaffRequest} from './magusSpinningStaff';
 import {isInnerUpheaval,innerUpheavalChoiceRequest} from './monkInnerUpheaval';
 import type {ActionRequest} from '../core/contracts';
-import {isDimensionalAssault,planDimensionalAssault} from './magusDimensionalAssault';
+import {DIMENSIONAL_ASSAULT,isDimensionalAssault,planDimensionalAssault} from './magusDimensionalAssault';
 import type {StrikeGeometry} from './atomicStrike';
 import {isShieldingStrike,planShieldingStrike} from './magusShieldingStrike';
 import {isForceFang} from './magusForceFang';
@@ -125,7 +125,7 @@ export function initiateBoardSpellCast({ activeCombatant, selectedTarget, strike
       if(spellstrikeTarget||!selection||!selectedTarget||actionOverride!==undefined&&actionOverride!==1||!canPay(activeCombatant,1))return;
       const g=strikeGeometry?.(),assault=g&&planDimensionalAssault(activeCombatant,selectedTarget,selection,combatants,g);
       if(!assault){pushLog({actorName:activeCombatant.name,side:'pc',action:'Dimensional Assault',detail:'Choose a visible, legal arrival square within melee reach of your selected foe.'});return;}
-      executeStrike(activeCombatant,selectedTarget,assault.weapon,{actionCost:1,mapIncrement:1,dimensionalAssault:selection,labelOverride:'Dimensional Assault'});
+      if(tryNativeForceFling&&nextSpinningStaffId)tryNativeForceFling({id:nextSpinningStaffId().replace('spinning-staff','dimensional-assault'),actorId:activeCombatant.id,actionId:DIMENSIONAL_ASSAULT,targetIds:[selectedTarget.id],choices:{optionKey:selection.optionKey,rank:selection.rank,weaponId:assault.weapon.id,programChoice:selection.programChoice!}});
       return;
     }
     if(isShieldingStrike(spell)){

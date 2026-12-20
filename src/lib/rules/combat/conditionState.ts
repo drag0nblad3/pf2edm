@@ -15,7 +15,7 @@ import {availableHands} from '../../playerRules';
 import {reconcileGraspingReach} from '../../ancestryFeatEffects';
 import {reconcileFighterStance} from '../integration/fighterStances';
 import type { Combatant, ConditionInstance, ConditionName } from '../../../types/pf2e';
-import { wispUnseenFor } from '../integration/wispVisibility';
+import { invisibleUnseenFor } from '../integration/wispVisibility';
 import { mergePersistentCondition } from '../integration/persistentDamage';
 import {reconcileConditionDependencies,isConditionFloor} from '../integration/conditionDependencies';
 import { tickCombatOwnedEffects } from '../integration/liveCompiledEffects';
@@ -31,7 +31,7 @@ export function hasCondition(c: Combatant, name: ConditionName): boolean {
 
 /** How `observer` perceives `c`: Undetected/Hidden apply to everyone, or only to `vsId` when set (Avoid Notice). */
 export function unseenStateFor(c: Combatant, observer: Combatant): 'undetected' | 'hidden' | null {
-  const wisp=wispUnseenFor(c,observer);
+  const wisp=invisibleUnseenFor(c,observer);
   if(wisp)return wisp;
   const detection=detectionFor(c.conditions,observer.id);
   return detection==='observed'?null:detection;

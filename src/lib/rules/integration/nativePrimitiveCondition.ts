@@ -136,7 +136,7 @@ export function bindReviewedConditionOperation(op:PrimitiveOperation,authority:N
    if(!policy(data))return {ok:false,reason:'Unsupported native condition or value'};
    return {ok:true,data};
   }
-export function nativePrimitiveCondition(lookup:(actionId:string)=>ActionDefinition|undefined,eligible:Eligible,clock?:ClockProvider,finishPaidArea=false,environmentalOrigins=false,nowSeconds?:number):{contract:PrimitiveNativeContract<Combatant[],NativeConditionReview>;mutate:MutationPort<Combatant[]>}{
+export function nativePrimitiveCondition(lookup:(actionId:string)=>ActionDefinition|undefined,eligible:Eligible,clock?:ClockProvider,finishPaidArea=false,environmentalOrigins=false,nowSeconds?:number,projectGrant?:(state:readonly Combatant[],recipient:Combatant,condition:ConditionInstance)=>ConditionInstance):{contract:PrimitiveNativeContract<Combatant[],NativeConditionReview>;mutate:MutationPort<Combatant[]>}{
  function target(state:readonly Combatant[],originId:string,recipientId:string,source:RuleSource,settling=false,linked=false){
   const origin=state.find(a=>a.id===originId),recipient=state.find(a=>a.id===recipientId);
   const environmental=source.kind==='hazard';
@@ -173,6 +173,7 @@ export function nativePrimitiveCondition(lookup:(actionId:string)=>ActionDefinit
   if(explicitEffectTraitImmunities(recipient,traits,actionEffectTargeting(action)).length||explicitConditionImmunity(recipient,data.condition))
    return {state:[...state],applied:false};
   let condition=materialize(state,originId,recipientId,action.source,data);
+  if(projectGrant)condition=projectGrant(state,recipient,condition);
   if(data.lifetime){
    const parentId=JSON.stringify([transactionId,data.lifetime.effectId,recipientId]);
    const link=data.lifetime;

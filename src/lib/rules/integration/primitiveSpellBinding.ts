@@ -1,3 +1,4 @@
+import {checkCreatureLine} from '../combat/visibility';
 import {heldItemAttackChange,applyHeldItemAttackChange,HELD_ITEM_VULNERABILITY_DAMAGE} from './heldItemVulnerability';
 import {dieRollerFromRandom} from '../resolution/checks';
 import {createStrikeWindows} from './strikeWindows';
@@ -47,6 +48,8 @@ import {nativePrimitiveSharedRoll,type NativeSharedRollReview} from './nativePri
 import {nativePrimitiveSave,applyNativeSaveResponseChange,NATIVE_SAVE_RESPONSE,type NativeSaveReview} from './nativePrimitiveSave';
 import {nativePrimitiveForcedMovement,type NativeForcedMovementReview} from './nativePrimitiveForcedMovement';
 import {nativePrimitiveTemporaryHp,type NativeTemporaryHpReview} from './nativePrimitiveTemporaryHp';
+import {visualDiversionBinding} from './createDiversion';
+import {resolvePaidSkillDefenseChild} from './skillDefenseEffects';
 import {nativePrimitiveStabilize,type NativeStabilizeReview} from './nativePrimitiveStabilize';
 import {nativePrimitiveIllumination,type NativeIlluminationReview} from './nativePrimitiveIllumination';
 import {nativePrimitiveArmedCheckBonus,type NativeArmedCheckBonusReview} from './nativePrimitiveArmedCheckBonus';
@@ -218,7 +221,7 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
  const defense=nativePrimitiveTimedDefense(lookup,eligible,{encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId,nowSeconds:g.nowSeconds},!!profile.area);
  const impalement=nativePrimitiveImpalement(lookup,eligible,g);
  const lodgedProjectile=nativePrimitiveLodgedProjectile(lookup,eligible);
- const condition=nativePrimitiveCondition(lookup,eligible,()=>({kind:'combat',encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId,phase:'during-turn',turnCapOnly:true}),!!profile.area||isPrimitiveGroupedAttack(steps),false,g.nowSeconds);
+ const condition=nativePrimitiveCondition(lookup,eligible,()=>({kind:'combat',encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId,phase:'during-turn',turnCapOnly:true}),!!profile.area||isPrimitiveGroupedAttack(steps),false,g.nowSeconds,(state,recipient,grant)=>grant.name==='Invisible'?{...grant,affectedIds:state.filter(observer=>observer.id!==recipient.id&&!observer.defeated&&!checkCreatureLine(observer,recipient,g.tileMap).blocked&&getTargetVisibilityState(observer,recipient,g.encounter,g.tileMap,g.lightSources,g.darknessZones).state!=='hidden').map(a=>a.id)}:grant);
  const save=nativePrimitiveSave(lookup,(state,origin,target,_source,_statistic,invocation)=>{
   if(!eligible(state,origin.id,target.id))return;
   if(castDC===undefined)return;
@@ -252,6 +255,12 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
  native.register('movement.forced',movement.contract);
  native.register('vitality.temporary-hp',temporaryHp.contract);
  native.register('vitality.stabilize',stabilize.contract);
+ const diversion=visualDiversionBinding(2,profile.row.rangeFt);
+ native.register('check.skill-diversion',{maxPlanOccurrences:1,bind(op){return 'skillDiversion' in row&&row.skillDiversion===true&&op.scope==='action'&&op.data.mode==='visual'&&op.data.circumstanceBonus===2?{ok:true,data:op.data}:{ok:false,reason:'Requires reviewed illusion diversion'};},handler:{type:'primitive.native-skill-diversion',
+  validate(state,v){const c=v.action.context;return c.instance&&c.targetIds.length===1&&c.targetIds.every(id=>eligible(state,c.actorId,id))&&!diversion.admit(state,c,g)?[]:[{code:'diversion-target',ruleId:v.effect.id,message:'Choose an opponent able to see the illusion'}];},
+  begin(state,v,random){return resolvePaidSkillDefenseChild(state,v.action.context.instance!,diversion,v.action.context.targetIds,g,random,v.occurrenceId+':diversion');}
+ }});
+
  native.register('effect.illumination',illumination.contract);
  native.register('effect.armed-check-bonus',armedBonus.contract);
  native.register('effect.attack-ward',ward.contract);

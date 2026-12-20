@@ -146311,6 +146311,284 @@
    "manualFollowups": [
     "Ordinary hostile creature spell effects with recorded original rank and DC only. Unattended magic items, allied effect selection, and choosing among multiple applications remain unavailable."
    ]
+  },
+  {
+   "sourceId": "spells:XXqE1eY3w3z6xJCB",
+   "sourceFingerprint": "526c10ab43b484948af11456a63f897a4feba62393ca3dffca6ea770a70de79f",
+   "name": "Invisibility",
+   "publication": "Pathfinder Player Core",
+   "baseRank": 2,
+   "cost": 2,
+   "rangeFt": 5,
+   "cantrip": false,
+   "focus": false,
+   "traits": [
+    "illusion",
+    "manipulate",
+    "subtle"
+   ],
+   "traditions": [
+    "arcane",
+    "occult"
+   ],
+   "target": "ally",
+   "targetText": "1 creature",
+   "profiles": {
+    "2": [
+     {
+      "primitive": "condition.apply",
+      "input": {
+       "recipient": "recipient",
+       "conditionId": "conditions:zJxUflt9np0q4yML",
+       "name": "Invisible",
+       "value": 1,
+       "duration": {
+        "value": 100,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "3": [
+     {
+      "primitive": "condition.apply",
+      "input": {
+       "recipient": "recipient",
+       "conditionId": "conditions:zJxUflt9np0q4yML",
+       "name": "Invisible",
+       "value": 1,
+       "duration": {
+        "value": 100,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "4": [
+     {
+      "primitive": "condition.apply",
+      "input": {
+       "recipient": "recipient",
+       "conditionId": "conditions:zJxUflt9np0q4yML",
+       "name": "Invisible",
+       "value": 2,
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "condition.apply",
+      "input": {
+       "recipient": "recipient",
+       "conditionId": "conditions:zJxUflt9np0q4yML",
+       "name": "Invisible",
+       "value": 2,
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "condition.apply",
+      "input": {
+       "recipient": "recipient",
+       "conditionId": "conditions:zJxUflt9np0q4yML",
+       "name": "Invisible",
+       "value": 2,
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "condition.apply",
+      "input": {
+       "recipient": "recipient",
+       "conditionId": "conditions:zJxUflt9np0q4yML",
+       "name": "Invisible",
+       "value": 2,
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "condition.apply",
+      "input": {
+       "recipient": "recipient",
+       "conditionId": "conditions:zJxUflt9np0q4yML",
+       "name": "Invisible",
+       "value": 2,
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "condition.apply",
+      "input": {
+       "recipient": "recipient",
+       "conditionId": "conditions:zJxUflt9np0q4yML",
+       "name": "Invisible",
+       "value": 2,
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "condition.apply",
+      "input": {
+       "recipient": "recipient",
+       "conditionId": "conditions:zJxUflt9np0q4yML",
+       "name": "Invisible",
+       "value": 2,
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ]
+   },
+   "rangeText": "touch",
+   "directCondition": true
+  },
+  {
+   "sourceId": "spells:0zU8CPejjQFnhZFI",
+   "sourceFingerprint": "d79085729f6c61516392e8ca87442845e7699a9140e1b4405805b188eb9b6d40",
+   "name": "Figment",
+   "publication": "Pathfinder Player Core",
+   "baseRank": 0,
+   "cost": 2,
+   "rangeFt": 30,
+   "cantrip": true,
+   "focus": false,
+   "traits": [
+    "cantrip",
+    "concentrate",
+    "illusion",
+    "manipulate",
+    "subtle"
+   ],
+   "traditions": [
+    "arcane",
+    "occult"
+   ],
+   "target": "enemy",
+   "targetText": "",
+   "profiles": {
+    "1": [
+     {
+      "primitive": "check.skill-diversion",
+      "input": {
+       "mode": "visual",
+       "circumstanceBonus": 2
+      }
+     }
+    ],
+    "2": [
+     {
+      "primitive": "check.skill-diversion",
+      "input": {
+       "mode": "visual",
+       "circumstanceBonus": 2
+      }
+     }
+    ],
+    "3": [
+     {
+      "primitive": "check.skill-diversion",
+      "input": {
+       "mode": "visual",
+       "circumstanceBonus": 2
+      }
+     }
+    ],
+    "4": [
+     {
+      "primitive": "check.skill-diversion",
+      "input": {
+       "mode": "visual",
+       "circumstanceBonus": 2
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "check.skill-diversion",
+      "input": {
+       "mode": "visual",
+       "circumstanceBonus": 2
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "check.skill-diversion",
+      "input": {
+       "mode": "visual",
+       "circumstanceBonus": 2
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "check.skill-diversion",
+      "input": {
+       "mode": "visual",
+       "circumstanceBonus": 2
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "check.skill-diversion",
+      "input": {
+       "mode": "visual",
+       "circumstanceBonus": 2
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "check.skill-diversion",
+      "input": {
+       "mode": "visual",
+       "circumstanceBonus": 2
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "check.skill-diversion",
+      "input": {
+       "mode": "visual",
+       "circumstanceBonus": 2
+      }
+     }
+    ]
+   },
+   "skillDiversion": true
   }
  ]
 }

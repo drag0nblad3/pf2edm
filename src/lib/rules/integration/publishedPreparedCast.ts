@@ -29,7 +29,10 @@ export function ownedPreparedCasts(actor:Combatant,g:StrikeGeometry){
  const ranked=facts.flatMap(f=>{
   const owned=actor.abilities?.filter(a=>a.name===f.name);
   if(owned?.length!==1||innateEntry&&owned[0].type!=='manual'||projection.effective.abilities.filter(a=>a.name===f.name).length!==1||isDniMonsterAbility(root.id,owned[0])||root.spells.filter(s=>s.name===f.name&&s.rank===f.rank).length!==1||f.dailyUses!==null&&!f.dailyUses||!f.tradition||!['arcane','divine','occult','primal'].includes(f.tradition))return [];
-  const spell=resolveSpellEntry(f.name,f.rank,f.tradition as SpellEntry['tradition'],root.level);
+  const hit=lookupCompendiumSpell(f.name);
+  const canonicalTradition=innateEntry&&hit&&!hit.tr.includes(f.tradition)?hit.tr[0]:f.tradition;
+  if(!canonicalTradition)return [];
+  const spell=resolveSpellEntry(f.name,f.rank,canonicalTradition as SpellEntry['tradition'],root.level);
   if(spell.publishedSpellSourceId!==f.spellSourceId||spell.manualOnly)return [];
   // Use the published entry's printed DC/attack and actual casting attribute.
   const statistic={ability,attackBonus:f.attack+adjustment,spellDC:f.dc+adjustment};
@@ -42,7 +45,9 @@ export function ownedPreparedCasts(actor:Combatant,g:StrikeGeometry){
  const cantrips=root.spells.flatMap(s=>{
   const hit=lookupCompendiumSpell(s.name),owned=actor.abilities?.filter(a=>a.name===s.name);
   if(s.location!==entry.entryId||!hit?.sourceId||!hit.t.includes('cantrip')||isDniSpell(undefined,hit.sourceId)||owned?.length!==1||isDniMonsterAbility(root.id,owned[0])||projection.effective.abilities.filter(a=>a.name===s.name).length!==1||root.spells.filter(a=>a.name===s.name).length!==1)return [];
-  const base=resolveSpellEntry(s.name,0,entry.tradition as SpellEntry['tradition'],root.level);
+  const tradition=innateEntry&&!hit.tr.includes(entry.tradition??'')?hit.tr[0]:entry.tradition;
+  if(!tradition)return [];
+  const base=resolveSpellEntry(s.name,0,tradition as SpellEntry['tradition'],root.level);
   const spell={...base,rank:Math.ceil(root.level/2)};
   if(spell.manualOnly||spell.publishedSpellSourceId!==hit.sourceId||!spell.isCantrip)return [];
   return [{spell,damageAdjustment:templateDamageBonus(projection.template,false),statistic:{ability,attackBonus:entry.attack+adjustment,spellDC:entry.dc+adjustment},optionKey:preparedCastPrefix+entry.entryId+':'+hit.sourceId,key:hit.sourceId,policy:'unlimited' as AbilityFrequency}];

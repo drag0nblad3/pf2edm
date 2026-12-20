@@ -4,7 +4,7 @@ import {LIGHT_SOURCE,illuminationGrant} from './illumination';
 import {computeSquareLightLevel} from '../combat/visibility';
 import {combatLightsForState} from './wispAbilities';
 import {creatureDistanceFt} from '../combat/gridGeometry';
-import {wispDarkState} from './wispVisibility';
+import {invisibleState} from './wispVisibility';
 import {packTargetKnown} from './packAnimalSeek';
 import {hasSelfConditionSpellSource} from './selfConditionSpell';
 import type {Combatant} from '../../../types/pf2e';
@@ -34,7 +34,7 @@ export function* publishedPreparedCandidates(snapshot:RuleSnapshot<Combatant[]>,
    const illumination=row.spell.publishedSpellSourceId===LIGHT_SOURCE;
    if(row.spell.isCantrip&&targetKind!=='enemy'&&targetKind!=='area'&&!illumination&&!probeName)continue;
    if(targetKind==='self'&&(!foes.length||row.spell.name==='Sure Strike'&&(actor.actionsRemaining<=cost||actor.attacksThisTurn!==0)))continue;
-   if(!probeName&&row.spell.name==='See the Unseen'&&!foes.some(a=>!!wispDarkState(a)))continue;
+   if(!probeName&&row.spell.name==='See the Unseen'&&!foes.some(a=>!!invisibleState(a)))continue;
    const selection={actorId,optionKey:row.optionKey,rank:row.spell.rank,actionCost:cost,...(programChoice?{programChoice}:{})};
    if(illumination){
     const lights=combatLightsForState(g.lightSources,snapshot.state);
@@ -65,6 +65,8 @@ export function* publishedPreparedCandidates(snapshot:RuleSnapshot<Combatant[]>,
     continue;
    }
    for(const target of targetKind==='enemy'?foes:[actor]){
+    if('directCondition' in (profile?.row??{})&&invisibleState(target))continue;
+    if('skillDiversion' in (profile?.row??{})&&target.conditions.some(c=>c.name==='Diversion Alert'&&c.sourceId===actor.id))continue;
     if(row.spell.conditionApplied?.name==='Quickened'&&target.conditions.some(c=>c.name==='Quickened'))continue;
     if(targetKind!=='enemy'&&target.compiledEffects?.groups.some(e=>e.sourceId===row.spell.publishedSpellSourceId))continue;
     const request=profile?.allocation?compiledAllocatedSpellRequest(id,selection,Array(profile.allocation.count).fill(target.id)):compiledEffectSpellRequest(id,selection,target.id);

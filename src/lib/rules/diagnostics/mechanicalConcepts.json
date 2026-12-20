@@ -1,5 +1,18 @@
 [
   {
+    "id": "check.skill-diversion",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/skillDefenseEffects.ts",
+      "symbol": "resolvePaidSkillDefenseChild"
+    },
+    "testCandidate": "tests/monster-rules.innate-save-spells.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/primitiveSpellBinding.ts: reviewed illusion cast delegates the paid visual skill check to the common defense handler",
+      "Existing diversion history, observer-specific Hidden grants and typed circumstance bonus settle the placed Draxie Figment cast."
+    ]
+  },
+  {
     "id": "activity.diversion-then-sneak",
     "stage": "integrated",
     "implementation": {

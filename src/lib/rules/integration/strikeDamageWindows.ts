@@ -7,7 +7,8 @@ import {CLEVER_GAMBIT_WINDOW} from './cleverGambit';
 import type {Combatant} from '../../../types/pf2e';
 import type {RandomSource,RuleEvent,StateChange} from '../core/contracts';
 import type {StrikeInput,PhaseResult} from './strikeWindows';
-import {STRIKE,finishStrikeDamage,type StrikeGeometry,type PendingStrikeDamage} from './atomicStrike';
+import {planHostileConditionExpiry} from './hostileConditionExpiry';
+import {STRIKE,strikeSource,finishStrikeDamage,type StrikeGeometry,type PendingStrikeDamage} from './atomicStrike';
 import {rawPhysicalInterceptPackets} from './guardianIntercept';
 import {rawGuardianRedirectPackets} from './damageRedirection';
 import {defensiveCandidates} from './strikeDefensiveReactions';
@@ -84,6 +85,8 @@ export function youreNextWindow(state:readonly Combatant[],input:StrikeInput,geo
  * Only an actual native Strike may open this boundary. Paired activities
  * can carry their already-rolled damage to the parent after the response. */
 export function finishAllyAttackResponse(state:readonly Combatant[],input:StrikeInput,geometry:StrikeGeometry,changes:readonly StateChange[],events:readonly RuleEvent[],collected?:PendingStrikeDamage):PhaseResult{
+ const expiry=planHostileConditionExpiry(state,input.instance.id,input.instance.actorId,[input.targetId],strikeSource,true);
+ if(expiry.length){state=expiry.reduce((s,c)=>applyStrikeChange(s,c,geometry.regeneration,geometry.encounter.id,geometry),[...state]);changes=[...changes,...expiry];}
  const carry=collected?{collected}:{};
  if(geometry.defensiveWindows&&!geometry.legacyDynamicStrike&&!geometry.reviewedAuras&&!geometry.reviewedStrikeRiders&&!geometry.regeneration?.grants.length&&!geometry.ownedEntityStrikeActorId&&!!input.weaponId&&
     (input.instance.mode==='ordinary'||input.instance.mode==='subordinate'&&!!input.instance.parentId)){

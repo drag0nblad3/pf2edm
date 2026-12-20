@@ -39,6 +39,18 @@ export function generatePrimitiveSpellPrograms(sources,effects,reviews){
   for(const d of review.dependencies??[])requireThat(effects.has(d.id)&&hash(effects.get(d.id))===d.fingerprint,'Stale linked source '+d.id);
   const sys=s.system,traits=sys.traits.value,cantrip=traits.includes('cantrip'),focus=traits.includes('focus'),attack=traits.includes('attack'),baseRank=sys.level.value,cost=Number(sys.time.value),rangeFt=sys.range.value==='touch'?5:Number.parseInt(sys.range.value);
   const rangeMeta=sys.range.value==='touch'?{rangeText:'touch'}:{};
+  if(review.skillDiversion){
+   requireThat(cantrip&&cost===2&&rangeFt===30&&sys.target.value===''&&sys.duration.sustained&&sys.description.value.includes('+2 circumstance bonus'),'Invalid illusion diversion review');
+   const profiles={};for(let rank=1;rank<=10;rank++){const steps=[{primitive:'check.skill-diversion',input:{mode:'visual',circumstanceBonus:2}}];checkProgram(steps,review.sourceId,rank);profiles[String(rank)]=steps;}
+   rows.push({sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank:0,cost,rangeFt,cantrip,focus,traits,traditions:sys.traits.traditions,target:'enemy',targetText:sys.target.value,profiles,skillDiversion:true});continue;
+  }
+  if(review.directConditionRanks){
+   const ranks=review.directConditionRanks;
+   requireThat(review.target==='ally'&&sys.target.value==='1 creature'&&sys.range.value==='touch'&&!attack&&!sys.defense&&!sys.area&&!Object.keys(sys.damage??{}).length&&cost===2&&ranks[0]?.rank===baseRank&&ranks.every((r,i)=>Number.isSafeInteger(r.rank)&&r.rank<=10&&(!i||r.rank>ranks[i-1].rank)&&Number.isSafeInteger(r.rounds)&&r.rounds>0),'Unsupported direct timed condition review');
+   const profiles={};
+   for(let rank=baseRank;rank<=10;rank++){const {conditionId,name,value,rounds}=ranks.filter(r=>r.rank<=rank).at(-1);const steps=[{primitive:'condition.apply',input:{recipient:'recipient',conditionId,name,value,duration:{value:rounds,unit:'round'}}}];checkProgram(steps,review.sourceId,rank);profiles[String(rank)]=steps;}
+   rows.push({sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank,cost,rangeFt,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles,...rangeMeta,directCondition:true});continue;
+  }
   if(review.selectedDefense){
    requireThat(review.target==='ally'&&!cantrip&&!focus&&!attack&&review.dependencies?.length===1,'Unsupported selected defense review');
    const plan=compileSelectedDefenseSpell(s,effects.get(review.dependencies[0].id));

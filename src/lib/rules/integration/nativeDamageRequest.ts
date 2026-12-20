@@ -7,6 +7,7 @@ import {TIMBER_SENTINEL} from './timberSentinelStock';
 import {FRESH_PRODUCE,EAT_PRODUCE,PICKUP_PRODUCE} from './freshProduceStock';
 import {OCEANS_BALM} from './kineticistHealingEffects';
 import {saveImpulseActionChoice} from './kineticistSaveImpulses';
+import {DIMENSIONAL_ASSAULT} from './magusDimensionalAssault';
 import {FORCE_FLING} from './magusForceFling';
 import {routeForceFling} from './nativeForceFling';
 import {THUNDEROUS_STRIKE,routeThunderousStrike} from './magusThunderousStrike';
@@ -79,7 +80,7 @@ export function routeNativeDamageRequest(snapshot:RuleSnapshot<Combatant[]>,requ
    const featId=choices?.featId;
    if(typeof featId!=='string'||actionId!=='custom-feat:'+featId)throw Error('Invalid custom feat source');
    route=routeNativeAuthoredDamageFeat(snapshot,id,actorId,targetId,featId,g,random,decision);
- }else if(actionId===FORCE_FLING){
+ }else if((actionId===FORCE_FLING||actionId===DIMENSIONAL_ASSAULT)){
    route=routeForceFling(snapshot,request,g,random,decision);
  }else if(actionId===THUNDEROUS_STRIKE){
    route=routeThunderousStrike(snapshot,request,g,random,decision);

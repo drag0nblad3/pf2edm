@@ -421,15 +421,19 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
       settle(paid,effective,r,change.entityId,change.data.degree as DegreeOfSuccess,change.data.basePackets as unknown as DamagePacket[],g,roll,windows)).state;
   },
   finalize:(_initial,state,_request,_action,status)=>{
-    if(status!=='completed'||!isOwnedSaveAbility(d))return [];
+    if(status!=='completed')return [];
+    const initialActor=_initial.find(a=>a.id===r.actorId);
+    const recipients=initialActor&&planReviewedSaveAbilityTargets(_initial,initialActor,d,r,g);
+    const expiry=planHostileSaveActionExpiry(state,r.id,r.actorId,recipients?recipients.map(t=>t.id):r.targetIds,d.source,true);
+    if(!isOwnedSaveAbility(d))return expiry;
     if(d.traits.includes('impulse')&&(d.impulseJunction||d.traits.includes('overflow')||d.id==='kineticist:winters-clutch')){
-      const grant=impulseTerrainGrant(state,d,r,g),changes:StateChange[]=[];
+      const grant=impulseTerrainGrant(state,d,r,g),changes:StateChange[]=[...expiry];
       if(grant)changes.push({id:r.id+':impulse-terrain',entityId:r.actorId,type:'ability.impulse-terrain',source:d.source,data:{terrainGrant:json(grant)}});
       changes.push({id:r.id+':impulse-finish',entityId:r.actorId,type:'ability.impulse-finish',source:d.source,data:{overflow:d.traits.includes('overflow'),junction:d.impulseJunction??null,metalType:d.metalJunctionType??null}});
       return changes;
     }
-    if(!d.consumeDose)return [];
-    return [{id:r.id+':consume-dose',entityId:r.actorId,type:'ability.consume-dose',source:d.source,data:{...d.consumeDose}}];
+    if(!d.consumeDose)return expiry;
+    return [...expiry,{id:r.id+':consume-dose',entityId:r.actorId,type:'ability.consume-dose',source:d.source,data:{...d.consumeDose}}];
   },
   onStart:(state,prepared,_event,random)=>start.onStart(state,prepared,random),
   ...(start.resumeStart?{resumeStart:start.resumeStart}:{}),

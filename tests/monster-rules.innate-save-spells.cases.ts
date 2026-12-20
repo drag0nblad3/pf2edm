@@ -786,6 +786,30 @@ import {publishedPreparedSpellFacts} from '../src/lib/monsterSpells';
  const slow=state[0].abilities!.find(a=>a.name==='Slow')!;
  const slowReq=reviewedSaveAbilityRequest('counteract-spent-slow',watch.id,enemySaveSpellId(watch.sourceEnemyId!,slow),{kind:'direct',targetId:hero.id});
  assert.equal(routePublishedMonsterSave(initialCombatantSnapshot(state),slowReq,{...geo,turnOwnerId:watch.id},{next:()=>{throw Error('spent stock rolled')}}).kind,'unsupported');
+ // The ordinary player spell route opens the same reaction before placement or Strike.
+ const {createRecommendedDraft,buildCharacterSheetFromDraft}=await import('../src/lib/pf2eBuilderData');
+ const {DIMENSIONAL_ASSAULT,dimensionalAssaultDestinations}=await import('../src/lib/rules/integration/magusDimensionalAssault');
+ const {routeForceFling}=await import('../src/lib/rules/integration/nativeForceFling');
+ const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Magus',1),subclassName:'Laughing Shadow',selectedFeats:[]});
+ const spawned=initializeCombatants([sheet],captainEncounter,[]).find(c=>c.side==='pc')!;
+ const focus=resolveSpellEntry('Dimensional Assault',1,'arcane',1,true);
+ const magus={...spawned,x:1,y:4,zFt:0,conditions:[],actionsRemaining:3,focusSpells:[focus],focusPointsCurrent:1,spellstrikeSpent:true};
+ const w={...watch,reactionAvailable:true};
+ const scene={...geo,encounter:{...captainEncounter,ambientLight:'bright' as const},turnOwnerId:magus.id};
+ const option=buildCastOptions(magus).find(o=>o.spell.publishedSpellSourceId===DIMENSIONAL_ASSAULT)!;
+ const dest=dimensionalAssaultDestinations(magus,w,focus,[magus,w],scene)[0];
+ assert.ok(option&&dest);
+ const action={id:'actual-counter-escape',actorId:magus.id,actionId:DIMENSIONAL_ASSAULT,targetIds:[w.id],choices:{optionKey:option.key,rank:option.defaultRank??option.spell.rank,weaponId:dest.weaponId,programChoice:dest.key}};
+ const begun=routeForceFling(initialCombatantSnapshot([magus,w]),action,scene,{next:()=>.99});
+ assert.ok(begun.kind==='native'&&begun.result.status==='pending',JSON.stringify(begun));
+ const pending=begun.result.pending,choice=pending.choices.find(c=>c.actionId===PREPARED_COUNTERACT);
+ assert.ok(choice);
+ const interrupted=routeForceFling(begun.result.snapshot,action,scene,{next:()=>.99},{id:'actual-counter-escape-choice',transactionId:action.id,windowId:pending.windowId,choiceId:choice.id});
+ assert.ok(interrupted.kind==='native'&&interrupted.result.status==='disrupted',JSON.stringify(interrupted));
+ assert.equal(interrupted.result.snapshot.state[0].x,magus.x);
+ assert.equal(interrupted.result.snapshot.state[0].focusPointsCurrent,0);
+ assert.equal(interrupted.result.snapshot.state[0].actionsRemaining,2);
+ assert.equal(interrupted.result.snapshot.state[1].reactionAvailable,false);
  console.log('Placed Watchmage: shared cast-trigger counteract uses Haste then Slow; exhausted actual Slow rejected.');
 }
 
@@ -1066,5 +1090,27 @@ import {equipmentRequest} from '../src/lib/rules/integration/basicCombatActions'
  assert.ok(lighting?.kind==='native'&&lighting.result.status==='completed',JSON.stringify(lighting?.kind==='native'?lighting.result.status:lighting));
  assert.equal(lighting.result.snapshot.state[0].actionsRemaining,1);
  assert.ok(lighting.result.snapshot.state[0].conditions.some(c=>c.name==='Illumination'));
+ const invis=ownedPreparedCasts(draxie,geo).find(r=>r.spell.name==='Invisibility');
+ assert.ok(invis,JSON.stringify(ownedPreparedCasts(draxie,geo).map(r=>r.spell.name)));
+ const invisReq=compiledEffectSpellRequest('draxie-invis',{actorId:draxie.id,optionKey:invis.optionKey,rank:invis.spell.rank,actionCost:2},draxie.id);
+ const vanished=routeNativeDamageRequest(initial,invisReq,geo,{next:()=>.5})?.route;
+ assert.ok(vanished?.kind==='native'&&vanished.result.status==='completed',JSON.stringify(vanished));
+ const hidden=vanished.result.snapshot.state[0];
+ assert.ok(hidden.conditions.some(c=>c.name==='Invisible'&&c.durationRounds===100&&c.affectedIds?.includes(hero.id)));
+ assert.equal(hidden.actionsRemaining,1);
+ assert.notEqual(getTargetVisibilityState(hero,hidden,geo.encounter,geo.tileMap,[],[]).state,'observed');
+ const jaws=hidden.weapons.find(w=>w.name==='Jaws')!;
+ const adjacent={...hero,x:hidden.x,y:hidden.y};
+ const attacked=dispatchCombatAction(initialCombatantSnapshot([hidden,adjacent]),strikeRequest('draxie-invisible-strike',hidden.id,adjacent.id,jaws.id),0,{encounter:geo.encounter,tileMap:geo.tileMap,strike:geo},{next:()=>.01});
+ assert.ok(attacked.route.route==='resolver'&&attacked.route.result.status==='completed',JSON.stringify(attacked.route));
+ assert.ok(!attacked.snapshot.state[0].conditions.some(c=>c.name==='Invisible'),'hostile Strike ends ordinary invisibility after the check');
+
+ const figment=ownedPreparedCasts(draxie,geo).find(r=>r.spell.name==='Figment');
+ assert.ok(figment,JSON.stringify(ownedPreparedCasts(draxie,geo).map(r=>r.spell.name)));
+ const figReq=compiledEffectSpellRequest('draxie-figment',{actorId:draxie.id,optionKey:figment.optionKey,rank:figment.spell.rank,actionCost:2},hero.id);
+ const illusion=routeNativeDamageRequest(initial,figReq,geo,{next:()=>.99})?.route;
+ assert.ok(illusion?.kind==='native'&&illusion.result.status==='completed',JSON.stringify(illusion));
+ assert.equal(illusion.result.snapshot.state[0].actionsRemaining,1);
+ assert.ok(illusion.result.snapshot.state[1].conditions.some(c=>c.name==='Diversion Alert'));
  console.log('Placed Draxie: compiled innate Revealing Light and at-will Light, area and daily stock verified.');
 }
