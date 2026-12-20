@@ -8020,6 +8020,36 @@
           "recipient": "self"
         }
       }
+    },
+    {
+      "sourceId": "spells:uZK2BYzPnxUBnDjr",
+      "sourceFingerprint": "849c38c7dbf45bb06f107745af31c21208aed58b766d63ca8db628e01ce2d9b0",
+      "target": "enemy",
+      "attackConditionRanks": [
+        {
+          "rank": 1,
+          "rounds": 1
+        },
+        {
+          "rank": 2,
+          "rounds": 2
+        },
+        {
+          "rank": 4,
+          "rounds": 10
+        }
+      ],
+      "attackConditionBranches": {
+        "success": {
+          "conditionId": "native:escape-speed",
+          "name": "Escape-bound Speed Penalty"
+        },
+        "criticalSuccess": {
+          "conditionId": "conditions:eIcWbB5o3pP6OIMe",
+          "name": "Immobilized"
+        }
+      },
+      "speedPenaltyFt": -10
     }
   ]
 }

@@ -145025,6 +145025,593 @@
     "energy": "void",
     "touch": true
    }
+  },
+  {
+   "sourceId": "spells:uZK2BYzPnxUBnDjr",
+   "sourceFingerprint": "849c38c7dbf45bb06f107745af31c21208aed58b766d63ca8db628e01ce2d9b0",
+   "name": "Tangle Vine",
+   "publication": "Pathfinder Player Core",
+   "baseRank": 0,
+   "cost": 2,
+   "rangeFt": 30,
+   "cantrip": true,
+   "focus": false,
+   "traits": [
+    "attack",
+    "cantrip",
+    "concentrate",
+    "manipulate",
+    "plant",
+    "wood"
+   ],
+   "traditions": [
+    "arcane",
+    "primal"
+   ],
+   "target": "enemy",
+   "targetText": "1 creature",
+   "profiles": {
+    "1": [
+     {
+      "primitive": "check.roll",
+      "result": "attack-degree",
+      "input": {
+       "kind": "attack",
+       "statistic": "spell-attack",
+       "actor": "origin",
+       "rangeMode": "ranged"
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "attack-degree",
+       "branches": {
+        "criticalFailure": [],
+        "failure": [],
+        "success": [
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "native:escape-speed",
+           "name": "Escape-bound Speed Penalty",
+           "value": null,
+           "duration": {
+            "value": 1,
+            "unit": "round"
+           },
+           "escapeDC": "spell-dc",
+           "conditionSpeedPenaltyFt": -10
+          }
+         }
+        ],
+        "criticalSuccess": [
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:eIcWbB5o3pP6OIMe",
+           "name": "Immobilized",
+           "value": null,
+           "duration": {
+            "value": 1,
+            "unit": "round"
+           },
+           "escapeDC": "spell-dc",
+           "conditionSpeedPenaltyFt": -10
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "2": [
+     {
+      "primitive": "check.roll",
+      "result": "attack-degree",
+      "input": {
+       "kind": "attack",
+       "statistic": "spell-attack",
+       "actor": "origin",
+       "rangeMode": "ranged"
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "attack-degree",
+       "branches": {
+        "criticalFailure": [],
+        "failure": [],
+        "success": [
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "native:escape-speed",
+           "name": "Escape-bound Speed Penalty",
+           "value": null,
+           "duration": {
+            "value": 2,
+            "unit": "round"
+           },
+           "escapeDC": "spell-dc",
+           "conditionSpeedPenaltyFt": -10
+          }
+         }
+        ],
+        "criticalSuccess": [
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:eIcWbB5o3pP6OIMe",
+           "name": "Immobilized",
+           "value": null,
+           "duration": {
+            "value": 2,
+            "unit": "round"
+           },
+           "escapeDC": "spell-dc",
+           "conditionSpeedPenaltyFt": -10
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "3": [
+     {
+      "primitive": "check.roll",
+      "result": "attack-degree",
+      "input": {
+       "kind": "attack",
+       "statistic": "spell-attack",
+       "actor": "origin",
+       "rangeMode": "ranged"
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "attack-degree",
+       "branches": {
+        "criticalFailure": [],
+        "failure": [],
+        "success": [
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "native:escape-speed",
+           "name": "Escape-bound Speed Penalty",
+           "value": null,
+           "duration": {
+            "value": 2,
+            "unit": "round"
+           },
+           "escapeDC": "spell-dc",
+           "conditionSpeedPenaltyFt": -10
+          }
+         }
+        ],
+        "criticalSuccess": [
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:eIcWbB5o3pP6OIMe",
+           "name": "Immobilized",
+           "value": null,
+           "duration": {
+            "value": 2,
+            "unit": "round"
+           },
+           "escapeDC": "spell-dc",
+           "conditionSpeedPenaltyFt": -10
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "4": [
+     {
+      "primitive": "check.roll",
+      "result": "attack-degree",
+      "input": {
+       "kind": "attack",
+       "statistic": "spell-attack",
+       "actor": "origin",
+       "rangeMode": "ranged"
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "attack-degree",
+       "branches": {
+        "criticalFailure": [],
+        "failure": [],
+        "success": [
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "native:escape-speed",
+           "name": "Escape-bound Speed Penalty",
+           "value": null,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           },
+           "escapeDC": "spell-dc",
+           "conditionSpeedPenaltyFt": -10
+          }
+         }
+        ],
+        "criticalSuccess": [
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:eIcWbB5o3pP6OIMe",
+           "name": "Immobilized",
+           "value": null,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           },
+           "escapeDC": "spell-dc",
+           "conditionSpeedPenaltyFt": -10
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "check.roll",
+      "result": "attack-degree",
+      "input": {
+       "kind": "attack",
+       "statistic": "spell-attack",
+       "actor": "origin",
+       "rangeMode": "ranged"
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "attack-degree",
+       "branches": {
+        "criticalFailure": [],
+        "failure": [],
+        "success": [
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "native:escape-speed",
+           "name": "Escape-bound Speed Penalty",
+           "value": null,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           },
+           "escapeDC": "spell-dc",
+           "conditionSpeedPenaltyFt": -10
+          }
+         }
+        ],
+        "criticalSuccess": [
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:eIcWbB5o3pP6OIMe",
+           "name": "Immobilized",
+           "value": null,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           },
+           "escapeDC": "spell-dc",
+           "conditionSpeedPenaltyFt": -10
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "check.roll",
+      "result": "attack-degree",
+      "input": {
+       "kind": "attack",
+       "statistic": "spell-attack",
+       "actor": "origin",
+       "rangeMode": "ranged"
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "attack-degree",
+       "branches": {
+        "criticalFailure": [],
+        "failure": [],
+        "success": [
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "native:escape-speed",
+           "name": "Escape-bound Speed Penalty",
+           "value": null,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           },
+           "escapeDC": "spell-dc",
+           "conditionSpeedPenaltyFt": -10
+          }
+         }
+        ],
+        "criticalSuccess": [
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:eIcWbB5o3pP6OIMe",
+           "name": "Immobilized",
+           "value": null,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           },
+           "escapeDC": "spell-dc",
+           "conditionSpeedPenaltyFt": -10
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "check.roll",
+      "result": "attack-degree",
+      "input": {
+       "kind": "attack",
+       "statistic": "spell-attack",
+       "actor": "origin",
+       "rangeMode": "ranged"
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "attack-degree",
+       "branches": {
+        "criticalFailure": [],
+        "failure": [],
+        "success": [
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "native:escape-speed",
+           "name": "Escape-bound Speed Penalty",
+           "value": null,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           },
+           "escapeDC": "spell-dc",
+           "conditionSpeedPenaltyFt": -10
+          }
+         }
+        ],
+        "criticalSuccess": [
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:eIcWbB5o3pP6OIMe",
+           "name": "Immobilized",
+           "value": null,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           },
+           "escapeDC": "spell-dc",
+           "conditionSpeedPenaltyFt": -10
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "check.roll",
+      "result": "attack-degree",
+      "input": {
+       "kind": "attack",
+       "statistic": "spell-attack",
+       "actor": "origin",
+       "rangeMode": "ranged"
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "attack-degree",
+       "branches": {
+        "criticalFailure": [],
+        "failure": [],
+        "success": [
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "native:escape-speed",
+           "name": "Escape-bound Speed Penalty",
+           "value": null,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           },
+           "escapeDC": "spell-dc",
+           "conditionSpeedPenaltyFt": -10
+          }
+         }
+        ],
+        "criticalSuccess": [
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:eIcWbB5o3pP6OIMe",
+           "name": "Immobilized",
+           "value": null,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           },
+           "escapeDC": "spell-dc",
+           "conditionSpeedPenaltyFt": -10
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "check.roll",
+      "result": "attack-degree",
+      "input": {
+       "kind": "attack",
+       "statistic": "spell-attack",
+       "actor": "origin",
+       "rangeMode": "ranged"
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "attack-degree",
+       "branches": {
+        "criticalFailure": [],
+        "failure": [],
+        "success": [
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "native:escape-speed",
+           "name": "Escape-bound Speed Penalty",
+           "value": null,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           },
+           "escapeDC": "spell-dc",
+           "conditionSpeedPenaltyFt": -10
+          }
+         }
+        ],
+        "criticalSuccess": [
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:eIcWbB5o3pP6OIMe",
+           "name": "Immobilized",
+           "value": null,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           },
+           "escapeDC": "spell-dc",
+           "conditionSpeedPenaltyFt": -10
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "check.roll",
+      "result": "attack-degree",
+      "input": {
+       "kind": "attack",
+       "statistic": "spell-attack",
+       "actor": "origin",
+       "rangeMode": "ranged"
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "attack-degree",
+       "branches": {
+        "criticalFailure": [],
+        "failure": [],
+        "success": [
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "native:escape-speed",
+           "name": "Escape-bound Speed Penalty",
+           "value": null,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           },
+           "escapeDC": "spell-dc",
+           "conditionSpeedPenaltyFt": -10
+          }
+         }
+        ],
+        "criticalSuccess": [
+         {
+          "primitive": "condition.apply",
+          "input": {
+           "recipient": "recipient",
+           "conditionId": "conditions:eIcWbB5o3pP6OIMe",
+           "name": "Immobilized",
+           "value": null,
+           "duration": {
+            "value": 10,
+            "unit": "round"
+           },
+           "escapeDC": "spell-dc",
+           "conditionSpeedPenaltyFt": -10
+          }
+         }
+        ]
+       }
+      }
+     }
+    ]
+   }
   }
  ]
 }

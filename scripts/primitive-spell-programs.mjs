@@ -46,6 +46,18 @@ export function generatePrimitiveSpellPrograms(sources,effects,reviews){
    requireThat(row,'Uncompilable selected defense source');
    rows.push({sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank,cost,rangeFt:plan.rangeFt,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles:row.profiles,rangeText:plan.rangeText,castChoice:row.castChoice,targetRanks:row.targetRanks});continue;
   }
+  if(review.attackConditionRanks){
+   const ranks=review.attackConditionRanks,branches=review.attackConditionBranches;
+   requireThat(attack&&review.target==='enemy'&&sys.target.value==='1 creature'&&rangeFt>0&&!sys.defense&&!sys.area&&!Object.keys(sys.damage??{}).length&&ranks[0]?.rank===baseRank&&ranks.every((r,i)=>Number.isSafeInteger(r.rank)&&r.rank<=10&&(!i||r.rank>ranks[i-1].rank)&&Number.isSafeInteger(r.rounds)&&r.rounds>0)&&Object.keys(branches).length===2,'Invalid reviewed condition-only attack');
+   const profiles={};
+   for(let rank=baseRank;rank<=10;rank++){
+    const rounds=ranks.filter(r=>r.rank<=rank).at(-1).rounds;
+    const leaf=d=>({primitive:'condition.apply',input:{recipient:'recipient',...branches[d],value:null,duration:{value:rounds,unit:'round'},escapeDC:'spell-dc',conditionSpeedPenaltyFt:review.speedPenaltyFt}});
+    const steps=[{primitive:'check.roll',result:'attack-degree',input:{kind:'attack',statistic:'spell-attack',actor:'origin',rangeMode:'ranged'}},{primitive:'composition.branch',input:{on:'attack-degree',branches:{criticalFailure:[],failure:[],success:[leaf('success')],criticalSuccess:[leaf('criticalSuccess')]}}}];
+    checkProgram(steps,review.sourceId,rank);profiles[String(rank)]=steps;
+   }
+   rows.push({sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank:cantrip?0:baseRank,cost,rangeFt,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles});continue;
+  }
   if(review.variants){rows.push(variantAttackRow(s,review,{cantrip,focus,traits,cost,baseRank,attack},requireThat,formulaParts,degrees,checkProgram));continue;}
   if(review.actionTargetHealing){rows.push(actionTargetHealingRow(s,review,checkProgram,requireThat,formulaParts));continue;}
   if(review.combinedVitalityDefense){rows.push(combinedVitalityDefenseRow(s,effects,review,checkProgram,requireThat));continue;}
