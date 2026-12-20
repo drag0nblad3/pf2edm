@@ -168,7 +168,7 @@ function saveIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncount
  if(!d)return ['Save ability not bound to the spawned actor'];
  const issues:string[]=[];
  if(d.randomOutcomes)return ['Native shared rolled outcome and recharge bound; Charm attitude and Sleep perception/noise recovery remain partial'];
- if(Object.values(d.outcomes).some(o=>o.conditions.some(c=>c.compelledApproach)))issues.push('Native initial save and approach grant bound; compulsory action and form-dependent mounting not complete');
+ if(Object.values(d.outcomes).some(o=>o.conditions.some(c=>c.compelledApproach)))issues.push('Native initial save, approach grant and ordinary mandatory action bound; form-dependent mounting and cross-mode detours remain partial');
  const baseExposure=d.occupiedAffliction&&publishedAfflictionByItem(d.occupiedAffliction.sourceItemId);
  const exposure=baseExposure&&effectiveAfflictionSource(baseExposure,origin.effectiveCreatureTemplate??'none');
  if(d.occupiedAffliction&&!exposure)return ['Occupied-space affliction source unavailable'];

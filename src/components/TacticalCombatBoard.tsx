@@ -58,6 +58,7 @@ import {planNudgeTheScales,planWhispersOfWeakness} from '../lib/rules/integratio
 
 import {encounterRoundSeconds} from '../lib/rules/integration/encounterTime';
 import {useBoardReviewedAuras} from './useBoardReviewedAuras';
+import {compelledApproachAction} from '../lib/rules/integration/approachCompulsionLifecycle';
 import {END_TURN,endTurnRequest,previewEndTurn,executeEndTurn,resumeEndTurn} from '../lib/rules/integration/nativeTurnBoundary';
 import {executeBoardTurnTransition,executeBoardDyingRecovery} from '../lib/rules/integration/boardTurnLifecycle';
 import {createBoardEffectActions} from '../lib/rules/integration/boardEffectActions';
@@ -264,7 +265,7 @@ function useTacticalBoardController({
     setCombatantSnapshot(previous=>previous.revision===expected?result.snapshot:previous);
     return true;
   };
-  const turnGeometry=()=>({turnOwnerId:turnOwner!.id,round,encounterId:encounter.id,regeneration,sizeGeometry:{encounter,tileMap},auraGeometry:{encounter,lightSources,darknessZones},encounterStartSeconds:trustedStartSeconds});
+  const turnGeometry=()=>({turnOwnerId:turnOwner!.id,round,encounterId:encounter.id,regeneration,sizeGeometry:{encounter,tileMap},auraGeometry:{encounter,lightSources,darknessZones},encounterStartSeconds:trustedStartSeconds,approachGeometry:boardStrikeGeometry()});
   const publishTurnBoundary=(result:ReturnType<typeof executeEndTurn>)=>{
     if(result.status==='rejected'){setPilotError(result.issues.map(i=>i.message).join('; '));return;}
     if(result.status!=='completed'&&result.status!=='pending')return;
@@ -858,6 +859,11 @@ function useTacticalBoardController({
 
     const geometry=turnGeometry();
     const request=endTurnRequest('board:turn:'+(++pilotSequence.current),turnOwner.id,recovery);
+    const compelled=compelledApproachAction(combatantSnapshot.state,turnOwner.id,geometry.approachGeometry,request.id+':approach');
+    if(compelled){
+      if(!dispatchBoardTransaction(compelled,geometry.approachGeometry))setPilotError('Compulsory approach movement is required before ending the turn.');
+      return;
+    }
     if(!legacyRecovery&&previewEndTurn(combatantSnapshot,request,geometry).allowed){
       const result=executeEndTurn(combatantSnapshot,request,geometry,combatantSnapshot.revision,new SeededRandom(Math.floor(Math.random()*0x100000000)));
       publishTurnBoundary(result);

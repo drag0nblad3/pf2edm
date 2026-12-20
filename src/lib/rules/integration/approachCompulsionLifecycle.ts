@@ -1,3 +1,10 @@
+import type {ActionRequest} from '../core/contracts';
+import {creatureDistanceFt,getTileElevationFt} from '../combat/gridGeometry';
+import {computeReachableCells,reviewedHorizontalFlightCells} from '../combat/reachability';
+import {cannotAct} from '../combat/conditionState';
+import {combatActionRestrictions} from './combatConditionProjection';
+import {planCombatActionDebit} from './combatActionDebit';
+import {planGroundMovement,type GroundGeometry} from './groundMovement';
 import type {Combatant,GridTile} from '../../../types/pf2e';
 import {settleCombatConditionList} from './combatConditionGrants';
 import {aquaticBreathRequired} from './aquaticBreath';
@@ -36,4 +43,39 @@ export function recoverApproachGrants(state:Combatant[],recipientId:string,roll:
   });
   return conditions.length===a.conditions.length&&conditions.every((g,i)=>g===a.conditions[i])?a:settleCombatConditionList(a,conditions);
  });
+}
+
+/** A compelled creature must spend an available action on real approach
+ * movement before ending its turn. Select only ordinary legal native actions;
+ * unreachable sources and exhausted/incapacitated recipients can end normally.
+ * The board executes the returned request through the shared dispatcher. */
+export function activeApproachSource(state:readonly Combatant[],actorId:string){
+ const actor=state.find(a=>a.id===actorId);
+ const grant=actor?.conditions.find(c=>c.compelledApproach&&c.sourceId);
+ const source=grant&&state.find(c=>c.id===grant.sourceId&&!c.defeated);
+ if(!actor||!source||cannotAct(actor)||creatureDistanceFt(actor,source)<=5||
+    !['stride','swim','fly','climb','crawl','stand'].some(mode=>planCombatActionDebit(state,actor.id,1,0,mode)))return;
+ return {actor,source};
+}
+export function compelledApproachAction(state:readonly Combatant[],actorId:string,g:GroundGeometry,requestId:string):ActionRequest|undefined{
+ const active=activeApproachSource(state,actorId);
+ if(!active)return;
+ const {actor,source}=active;
+ const now=g.strike?.nowSeconds??g.nowSeconds;
+ const candidates:{request:ActionRequest;distance:number;cost:number}[]=[];
+ for(const mode of ['stride','swim','fly','climb','crawl'] as const){
+  if(!planCombatActionDebit(state,actor.id,1,0,mode))continue;
+  const cells=mode==='fly'?reviewedHorizontalFlightCells(actor,g.encounter,g.tileMap,state,undefined,now):
+   computeReachableCells(actor,g.encounter,g.tileMap,[...state],mode,undefined,false,undefined,5,now);
+  for(const [key,cell] of cells){
+   const [x,y]=key.split(',').map(Number);
+   const distance=creatureDistanceFt({...actor,x,y,zFt:getTileElevationFt(x,y,g.tileMap)},source);
+   if(distance>=creatureDistanceFt(actor,source))continue;
+   if(planGroundMovement(state,actorId,mode,x,y,g,cell.path).route==='resolver')candidates.push({request:{id:requestId,actorId,actionId:'basic:'+mode,targetIds:[],choices:{x,y,path:[...cell.path]}},distance,cost:cell.cost});
+  }
+ }
+ candidates.sort((a,b)=>a.distance-b.distance||a.cost-b.cost);
+ if(candidates.length)return candidates[0].request;
+ // If prone and unable to crawl toward the source, get up through Stand.
+ if(actor.conditions.some(c=>c.name==='Prone')&&planCombatActionDebit(state,actorId,1,0,'stand')&&!combatActionRestrictions(actor,{id:'basic:stand',traits:['move']}).length)return {id:requestId,actorId,actionId:'basic:stand',targetIds:[]};
 }

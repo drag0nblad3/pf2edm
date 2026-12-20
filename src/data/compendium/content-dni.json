@@ -2569,6 +2569,15 @@
   ],
   "clauseExclusions": [
     {
+      "id": "pathfinder-npc-core:GPRL88DEmTVn0jkY#RxJnF7MlKwqVD1zj",
+      "root": "pathfinder-npc-core:GPRL88DEmTVn0jkY",
+      "ability": "Hidden Pockets",
+      "clause": "noncombat-arsenic-toolkit-and-refill",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "Placed Pip has no authored food poisoning or lockpicking activity, and the ingested arsenic has a ten-minute onset. The one-minute pocket refill is outside the authored fight with no restocking scene. Keep the healing elixir, smoke ball, and ordinary Draw cost; no replacement and no global item exclusion."
+    },
+    {
       "id": "pathfinder-monster-core:UuQHd4v6gG8ONdCt#5eqtzIqWpDscyCIh",
       "root": "pathfinder-monster-core:UuQHd4v6gG8ONdCt",
       "ability": "Draxie Dust",
