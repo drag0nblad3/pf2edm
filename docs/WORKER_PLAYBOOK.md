@@ -1,12 +1,17 @@
 # Rules wiring worker playbook
 
-The hourly "PF2EDM rules wiring worker" scheduled task reads this file every run and follows it. **Add capability to the worker by improving this playbook and its tooling in the repository**, not by editing the scheduled task's prompt. Context: [rules wiring pipeline](RULES_WIRING_PIPELINE.md), [coverage plan](COVERAGE_PLAN.md), [AGENTS.md](../AGENTS.md).
+The hourly "PF2EDM rules wiring worker" scheduled task reads this file every run and follows it. **Add capability to the worker by improving this playbook and its tooling in the repository**, not by editing the scheduled task's prompt. Context: [rules wiring pipeline](RULES_WIRING_PIPELINE.md), [coverage plan](COVERAGE_PLAN.md), [AGENTS.md](../AGENTS.md), [token-efficient work](TOKEN_EFFICIENT_WORK.md).
 
 ## 1. Setup (offline-safe)
 
-1. Read AGENTS.md, WORK_IN_PROGRESS.md and this playbook. Read other docs only when a recipe points to them.
-2. Base branch: `rules/census-default-on-automated` (PR #408) until it merges, then `main`.
-3. Dependencies: try `bun install --frozen-lockfile`. If the network refuses it:
+1. Read `AGENTS.md`, `WORK_IN_PROGRESS.md`, and this playbook. Read other docs only when a recipe points to them (use `docs/COMPOSITION_QUICK_REF.md` instead of the full 54 KB composition doc for routine slices).
+2. **Use query CLIs instead of opening JSONs:**
+   - Source lookup: `node scripts/query-source.mjs --name "<name>" --limit 5` (`--id <id> --full` for one record)
+   - Primitive reuse/registration: `node scripts/query-concepts.mjs --search "<term>"` and `--upsert`
+   - DNI/scan check: `node scripts/query-dni.mjs --name "<name>" --scan`
+   - Runtime catalogs: `node scripts/query-compendium.mjs --catalog <name> --name "<term>"`
+3. Base branch: `rules/census-default-on-automated` (PR #408) until it merges, then `main`.
+4. Dependencies: try `bun install --frozen-lockfile`. If the network refuses it:
    - `bun run census` still works (`scripts/bundle.mjs` falls back to Bun's bundler).
    - Run `bun run offline:stubs` before bun rules suites that import UI modules; run `node scripts/offline-test-stubs.mjs --remove` before committing. Never commit `node_modules`.
    - Typecheck, lint and builds need real dependencies: say "pending CI" for them, never "passed".
@@ -15,7 +20,7 @@ The hourly "PF2EDM rules wiring worker" scheduled task reads this file every run
 
 1. `bun run census`, then `bun run worklist` (add `--audit` with `bun scripts/owned-feat-audit.ts 8 /tmp/feat-audit.json /tmp/x.md` output for catalog unlocks). The worklist marks blockers claimed by open PRs.
 2. **Priority 0, main health.** If the latest main CI typecheck or tests fail on code outside any open PR (for example the Starstone session 21–24 data errors: `tokenUrl`, `lootDrop`, combat node shape), fix that first as its own slice. Red main blocks every merge.
-3. Otherwise take the highest-ranked unclaimed worklist item that one slice can resolve. Skip items whose recipe says "needs a human decision".
+3. Otherwise take the highest-ranked unclaimed worklist item that one slice can resolve. Check `node scripts/query-dni.mjs --id <id> --scan` first and skip items marked DNI or whose recipe says "needs a human decision".
 4. Claim before building: branch `rules/worker-<slug>-<YYYYMMDDHH>`, push an empty commit, and open a draft PR titled `[worker] <slug>` (the worklist matches claims by slug). Treat any open PR, or any `rules/worker-*` branch pushed in the last 3 hours, as owning its slug.
 5. Stop and report without changes if more than 6 `[worker]` PRs are open awaiting review.
 
@@ -23,7 +28,7 @@ The hourly "PF2EDM rules wiring worker" scheduled task reads this file every run
 
 | Worklist type | Recipe |
 |---|---|
-| enemy ability route / enemy ability probe | Pipeline C2. Add a primitive family to `abilityGreenlightIssues` in `abilityGreenlight.ts` (family 1: passive Strike damage riders; the census already reads it via `enemyAbilities`). Each family must claim the whole published text, spawn through `spawnEncounterEnemies`, route through existing native monster paths (`publishedMonsterSaveAbilities.ts` bind/route/choose, monster grab/constrict modules, `tryNativeMonsterAbility` callers), execute for several seeds, and observe the effect (not just the route). Group by primitive, not by creature. |
+| enemy ability route / enemy ability probe | Pipeline C2. Add a primitive family to `abilityGreenlightIssues` in `abilityGreenlight.ts` (or a family module under `src/lib/rules/integration/abilityGreenlight/` once split; family 1: passive Strike damage riders; the census already reads it via `enemyAbilities`). Each family must claim the whole published text, spawn through `spawnEncounterEnemies`, route through existing native monster paths (`publishedMonsterSaveAbilities.ts` bind/route/choose, monster grab/constrict modules, `tryNativeMonsterAbility` callers), execute for several seeds, and observe the effect (not just the route). Group by primitive, not by creature. |
 | enemy Strike | Fix the shared gate in `strikeWeaponCapability.ts` or the probe setup in `strikeGreenlight.ts`. Traits get native consumers only with tests across several published weapons. |
 | spell route contract | Pipeline A. Add a native route family used by `spellGreenlight.ts` (`missingRoute` names it), built on the resolver and EffectRegistry. Test with real campaign casters plus at least two catalog spells of the family. |
 | rule element handler | AGENTS.md rule 1. Extend `ownedRuleAdmission.ts` with a translator to a native consumer, handler tests plus published samples (`tests/owned-rule-admission.test.ts`), then confirm text coverage and the feat audit delta. |
@@ -43,7 +48,7 @@ The hourly "PF2EDM rules wiring worker" scheduled task reads this file every run
 - Tests committed with the implementation. Execution probes for anything promoted. Never promote without one.
 - `node --test tests/campaign-census.test.mjs tests/campaign-census-identity.test.mjs tests/integrability-scan.test.mjs`, the affected bun suites, `node scripts/audit-source-size.mjs`, `node scripts/integrability-scan.mjs --check`.
 - `bun run census`, then `node scripts/campaign-census-delta.mjs <base census> campaign-census.json`. Any automated occurrence turned off: fix it, or abandon the slice and close the draft PR with the reason.
-- No GM prompts or manual fallbacks as a final state (AGENTS.md rule 3). No weakened gates, no merges, no force-pushes.
+- No GM prompts or manual fallbacks as a final state (AGENTS.md). No weakened gates, no merges, no force-pushes.
 - Timebox: about 45 minutes. If not finishing, push what is committed, leave the exact next step in the PR, and stop.
 
 ## 5. Report
