@@ -1,3 +1,6 @@
+import {terrainConsumableHandler,terrainConsumableReady} from './terrainConsumables';
+import {TERRAIN_CONSUMABLE} from './terrainConsumableSources';
+import {createDiversionThenSneakHandler} from './diversionThenSneak';
 import { createPartingShotHandler } from './partingShot';
 import {createBattlefieldObjectStrikeHandler} from './battlefieldObjectStrike';
 import {createInnateSelfSizeHandler,INNATE_SELF_SIZE,innateSizeCast,innateSizeStock} from './reviewedInnateSizeSpell';
@@ -12,6 +15,7 @@ import {createStealShadowHandler} from './stealShadow';
 import {monkStrikeIds,monkStrikeCost} from './monkStrikeActions';
 import {createMonkPoisonRecoveryHandler} from './monkDefenseActions';
 import {createWingBounceHandler} from './wingBounce';
+import {creatureFormHandler} from './creatureForms';
 import {mountHandler} from './mountAction';
 import {createEntreatHandler} from './entreatSpirit';
 import {familiarInteract} from './familiarItemIds';
@@ -149,13 +153,14 @@ import type { StateChange } from '../core/contracts';
 import { EffectRegistry } from '../core/effectRegistry';
 import { contributeActionTraits } from '../traits/coreContributions';
 import { combatActionRestrictions } from './combatConditionProjection';
-import { DEVOTED_GUARDIAN, devotedGuardianReady, ANOINT_ALLY, anointAllyReady, STEP, STRIDE, SNEAK, LEAP, FLY, SWIM, movementActionIds, movementMode, registry } from './basicCombatRegistry';
+import { DEVOTED_GUARDIAN, devotedGuardianReady, ANOINT_ALLY, anointAllyReady, STEP, STRIDE, SNEAK, LEAP, FLY, SWIM, movementMode, getBasicCombatRegistry } from './basicCombatRegistry';
 import { createAbilitySpendHandler } from './abilityResources';
 import {createConditionTransitionHandler} from './conditionTransitions';
 import {createWeaponReadyHandler} from './weaponReadiness';
 import { actorFor, actionIssues, validateBasicAction, payBasicAction, mutate as mutateCombatState, resourceSpendEligible, reviewedOrdinaryHealing, reviewedWornTimedModifier, conditionTransitionWeapon, reviewedReadinessWeapon } from './basicCombatState';
 
 export function createResolver(geometry?:GroundGeometry){
+ const registry=getBasicCombatRegistry();
  const composedClass=classPrimitivePorts(id=>registry.action(id),geometry?.strike);
  const innateStock=(actor:Combatant,id:string)=>id===INNATE_TRANSLOCATE?innateTeleportStock(actor):id===INNATE_SELF_SIZE&&geometry?.strike?innateSizeStock(actor,geometry.strike):undefined;
  const mutate=(s:Readonly<Combatant[]>,c:StateChange)=>c.type===DISRUPTED_INNATE_USE?applyDisruptedInnateUse(s,c,geometry,innateStock):c.type===RUSH_USE?applyWrigglingRushUse(
@@ -197,6 +202,8 @@ const localEffects=new EffectRegistry<Combatant[]>();
 localEffects.register(createUtilityHandler(geometry?.strike));
 localEffects.register(createBurrowHandler(geometry,mutate));
 localEffects.register(mountHandler(geometry?.strike));
+localEffects.register(creatureFormHandler(geometry?.strike));
+localEffects.register(terrainConsumableHandler(geometry?.strike));
 localEffects.register(createMaskTransformHandler(geometry?.strike));
 localEffects.register(createFocusGrantHandler(geometry?.strike?.turnOwnerId));
 localEffects.register(createRestrictedFocusHandler(geometry?.strike?.turnOwnerId));
@@ -263,7 +270,7 @@ localEffects.register(composedClass.damage.contract.handler);
 localEffects.register(createUnstableHandler(geometry?.strike));
 localEffects.register(composedClass.condition.contract.handler);
 localEffects.register(createCommanderTacticHandler(geometry?.strike,id=>registry.action(id)));
-const rangedStart=createRangedStrikeStart(geometry,mutate,{[CLEAR_DEBRIS]:(state,action)=>clearDebrisReady(state,action,geometry),[HEFT_CRATE]:(state,action)=>!!geometry?.strike&&!!readHeftCratePlan(state,action,geometry.strike),[ACTIVATE_OBJECT_ITEM]:(state,action)=>!!geometry?.strike&&objectItemReady(state,action,geometry.strike)});
+const rangedStart=createRangedStrikeStart(geometry,mutate,{[TERRAIN_CONSUMABLE]:(state,action)=>terrainConsumableReady(state,action,geometry?.strike),[CLEAR_DEBRIS]:(state,action)=>clearDebrisReady(state,action,geometry),[HEFT_CRATE]:(state,action)=>!!geometry?.strike&&!!readHeftCratePlan(state,action,geometry.strike),[ACTIVATE_OBJECT_ITEM]:(state,action)=>!!geometry?.strike&&objectItemReady(state,action,geometry.strike)});
 const strikeWindows=geometry?.strike?createStrikeWindows(rangedStart.strikeGeometry!):undefined;
 localEffects.register(createConditionTransitionHandler(id=>registry.action(id),(state,actionId,actorId,targetId,phase)=>{
   const actor=actorFor(state,actorId);
@@ -396,6 +403,7 @@ localEffects.register(createSuddenChargeHandler(geometry,mutate,movementHandler,
 localEffects.register(createSuddenChargeHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!,'defensive'));
 localEffects.register(createScoutsChargeHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!));
 localEffects.register(createUnderhandedAssaultHandler(geometry,mutate,movementHandler,registry.action(SNEAK)!));
+localEffects.register(createDiversionThenSneakHandler(geometry,mutate,movementHandler,registry.action(SNEAK)!));
 localEffects.register(createFanFeintHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!));
 localEffects.register(createWingBounceHandler(geometry,mutate,movementHandler,{leap:registry.action(LEAP)!,fly:registry.action(FLY)!}));
 localEffects.register(createConsecutiveStrideHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!,finalSurgeBinding));

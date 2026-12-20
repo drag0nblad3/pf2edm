@@ -1,6 +1,9 @@
 import type {Combatant} from '../../../types/pf2e';
 import type {Json,RuleEvent,ReactionChoice} from '../core/contracts';
 import type {MovementWindowPorts} from './movementWindows';
+import type {EffectHandler} from '../core/effectRegistry';
+import {getBasicCombatRegistry,SWIM} from './basicCombatRegistry';
+import {approachStrikeReactionCandidates,beginApproachStrikeReaction,isApproachStrikeReaction} from './movementApproachStrikeReaction';
 import type {GroundGeometry} from './groundMovement';
 import {cannotAct} from '../combat/conditionState';
 import {checkCreatureLine} from '../combat/visibility';
@@ -13,7 +16,7 @@ import {beginStrikePhase,resumeStrikePhase,defensiveCandidates,applyDefensiveRea
 const actorFor=(state:readonly Combatant[],id:string)=>state.find(c=>c.id===id);
 
 /** Shared departure/defensive responses for square and grid-layer movement. */
-export function departureReactionPorts(geometry?:GroundGeometry):Pick<MovementWindowPorts<Combatant[]>,'candidates'|'beginReaction'|'resumeReaction'>{
+export function departureReactionPorts(geometry?:GroundGeometry,createMovement?:(g:GroundGeometry)=>EffectHandler<Combatant[]>):Pick<MovementWindowPorts<Combatant[]>,'candidates'|'beginReaction'|'resumeReaction'>{
 const candidatesFor=(state:readonly Combatant[],actorId:string,event:RuleEvent)=>{
   const actor=actorFor(state,actorId);
   if(!actor||!geometry||cannotAct(actor))return [];
@@ -34,9 +37,14 @@ const candidatesFor=(state:readonly Combatant[],actorId:string,event:RuleEvent)=
   });
 };
 return {
-  candidates:(state,action,event)=>event.type==='movement.leave'?candidatesFor(state,action.context.actorId,event).map(x=>x.choice):
+  candidates:(state,action,event)=>event.type==='movement.leave'||event.type==='movement.completed'?[...(event.type==='movement.leave'?candidatesFor(state,action.context.actorId,event).map(x=>x.choice):[]),...(createMovement?approachStrikeReactionCandidates(state,event,geometry).map(x=>x.choice):[])]:
     geometry?.strike?defensiveCandidates(state,event,geometry.strike):[],
   beginReaction:(state,action,choice,event,random)=>{
+    if(isApproachStrikeReaction(choice.actionId)){
+      const swim=getBasicCombatRegistry().action(SWIM),parent=action.context.instance;
+      if(!geometry||!parent||!swim||!createMovement)throw Error('Approach movement authority unavailable');
+      return beginApproachStrikeReaction(state,choice,event,parent,geometry,random,swim,createMovement);
+    }
     if(event.type!=='movement.leave'){
       if(!geometry?.strike)throw Error('Defensive geometry unavailable');
       return applyDefensiveReaction(state,choice,event,geometry.strike,random);

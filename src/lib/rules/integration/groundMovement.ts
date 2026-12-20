@@ -1,3 +1,4 @@
+import {independentPassenger} from '../combat/mountedPair';
 import {ownsAstralPounce} from './astralBlink';
 import {clingingFollowers} from './clingingAttachment';
 import {independentActionActive} from './minionCommand';
@@ -36,6 +37,7 @@ export interface GroundGeometry { /** Internal activity planning exception, neve
 // Admission and each resumed step use the same live turn authority.
 export function movementTurnAllowed(state:readonly Combatant[],actor:Combatant,geometry:GroundGeometry,mode:'fly'|'swim'|'leap'){
   const turn=geometry.strike?.turnOwnerId;
+  if(independentPassenger(actor,state))return mode!=='leap'&&turn===actor.id&&!!actor.alternateSpeeds?.[mode];
   if(actor.mountedRiderId)return !!actor.isMount&&actor.companionKind==='animal_companion'&&actor.masterCombatantId===turn&&actor.mountedRiderId===turn&&mode!=='leap'&&!!actor.alternateSpeeds?.[mode]&&!!(actor.commandedThisTurn||actor.matureFreeActionUsed);
   if(actor.companionKind==='familiar'){
     return actor.side==='pc' && (mode==='leap'||!!actor.alternateSpeeds?.[mode]) && (actor.commandedThisTurn===true||independentActionActive(actor)) &&
@@ -63,7 +65,7 @@ function classifyGroundMovement(state:readonly Combatant[],actorId:string,mode:B
   if(isPrototypeConstruct(actor)&&(!actsOnOwnerTurn(actor,geometry.strike?.turnOwnerId)||!constructDebitAllowed(state,actor,paidResolution?0:mode==='long_jump'?2:1,mode,paidResolution)))return {route:'rejected',reason:'Construct has no eligible movement action'};
   const restrictions=combatActionRestrictions(actor,{id:mode,traits:['move']});
   if(restrictions.length)return {route:'rejected',reason:restrictions.map(r=>r.reason).join('; ')};
-  if(actor.side==='enemy'&&actor.mountedRiderId&&actor.mountedRiderId!==(geometry.strike?.turnOwnerId??geometry.movementConsequences?.turnOwnerId))return {route:'rejected',reason:'Requires the enemy rider’s turn'};
+  if(actor.side==='enemy'&&actor.mountedRiderId&&!independentPassenger(actor,state)&&actor.mountedRiderId!==(geometry.strike?.turnOwnerId??geometry.movementConsequences?.turnOwnerId))return {route:'rejected',reason:'Requires the enemy rider’s turn'};
   if((actor.galloping||actor.chargeStrides)&&mode!=='stride')return {route:'rejected',reason:'This activity only grants Strides'};
   if(actor.mountedOnId)return {route:'rejected',reason:'Mounted rider cannot move independently'};
   const attached=clingingFollowers(actor,state).length>0;
@@ -83,9 +85,9 @@ function classifyGroundMovement(state:readonly Combatant[],actorId:string,mode:B
   if(mode==='sneak'&&!geometry.strike)return {route:'rejected',reason:'Sneak requires visibility geometry'};
   if(assured){const skill=mode==='tumble'?'acrobatics':mode==='sneak'?'stealth':'athletics';if((mode!=='climb'&&mode!=='tumble'&&mode!=='quick_jump'&&mode!=='long_jump'&&mode!=='sneak')||assuranceResult(actor,skill,actor.level,actor.skillRanks?.[skill]??0)===undefined)return {route:'rejected',reason:'Assurance unavailable'};}
   const rider=actor.mountedRiderId?state.find(c=>c.id===actor.mountedRiderId):undefined;
-  if(actor.mountedRiderId&&(!rider||rider.mountedOnId!==actor.id||rider.defeated||rider.x!==actor.x||rider.y!==actor.y||rider.zFt!==actor.zFt||special||(!actor.isMount&&(mode==='fly'||actor.supportBenefitActive))))return {route:'rejected',reason:'Unsupported mounted movement'};
+  if(actor.mountedRiderId&&(!rider||rider.mountedOnId!==actor.id||rider.defeated||rider.x!==actor.x||rider.y!==actor.y||rider.zFt!==actor.zFt||special||(!actor.isMount&&!independentPassenger(actor,state)&&(mode==='fly'||actor.supportBenefitActive))))return {route:'rejected',reason:'Unsupported mounted movement'};
   if(mode==='leap'&&actor.companionKind==='familiar'&&!movementTurnAllowed(state,actor,geometry,'leap'))return {route:'rejected',reason:'Familiar must be acting on its master’s turn'};
-  if(mode==='swim'&&(!movementTurnAllowed(state,actor,geometry,'swim')||actor.mountedRiderId&&!actor.isMount||hasCondition(actor,'Flying')))return {route:'rejected',reason:'Swim requires an acting unmounted swimmer and encounter authority'};
+  if(mode==='swim'&&(!movementTurnAllowed(state,actor,geometry,'swim')||actor.mountedRiderId&&!actor.isMount&&!independentPassenger(actor,state)||hasCondition(actor,'Flying')))return {route:'rejected',reason:'Swim requires an acting unmounted swimmer and encounter authority'};
   if((mode==='fly'||flightSneak)&&!movementTurnAllowed(state,actor,geometry,'fly'))return {route:'rejected',reason:'Reviewed flight requires authoritative acting turn'};
   const cells=jumping?jumpCells(actor,mode,encounter,tileMap,state,assured,nowSeconds):mode==='fly'?reviewedHorizontalFlightCells(actor,encounter,tileMap,state,exactPath,nowSeconds):computeReachableCells(actor,encounter,tileMap,[...state],mode,undefined,false,exactPath,stepDistanceFt,nowSeconds);
   const cell=cells.get(tileKey(x,y));

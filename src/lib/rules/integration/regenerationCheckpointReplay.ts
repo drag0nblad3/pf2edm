@@ -5,7 +5,7 @@ import {equalJson} from '../core/predicates';
 import {END_TURN,executeEndTurn,resumeEndTurn,type NativeTurnGeometry} from './nativeTurnBoundary';
 import {routeNativeDamageRequest} from './nativeDamageRequest';
 import {dispatchCombatAction,resumeCombatAction} from './basicCombatActions';
-import {registry} from './basicCombatRegistry';
+import {getBasicCombatRegistry} from './basicCombatRegistry';
 import {regenerationBasicActionSupported,regenerationDamageChangeCovers,regenerationHealingChangeCovers} from './nativeRegenerationAuthority';
 import type {GroundGeometry} from './groundMovement';
 import type {ExecutionResult} from '../core/resolverContracts';
@@ -50,7 +50,7 @@ function replayBinding(request:ActionRequest,geometry:NativeTurnGeometry,ground?
    request.actionId==='basic:strike'&&!ground.strike)
   fail('unbound historical or pending action');
  const g:GroundGeometry={...ground,...(ground.movementConsequences?{movementConsequences:{...ground.movementConsequences,turnOwnerId:geometry.turnOwnerId}}:{}),...(ground.strike?{strike:{...ground.strike,round:geometry.round,turnOwnerId:geometry.turnOwnerId,regeneration:geometry.regeneration,nowSeconds:encounterRoundSeconds(geometry.encounterStartSeconds,geometry.round)??ground.strike.nowSeconds}}:{})};
- if(!regenerationBasicActionSupported(registry.action(request.actionId))){
+ if(!regenerationBasicActionSupported(getBasicCombatRegistry().action(request.actionId))){
   const strike=g.strike;
   if(!strike)fail('unbound historical or pending action');
   const dispatch=(s:Snapshot,r:RandomSource,d?:ReactionDecision)=>{

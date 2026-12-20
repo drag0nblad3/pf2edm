@@ -8,6 +8,7 @@ import {STRIKE,strikePilotIssues} from './atomicStrike';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {reactiveStrikeCandidates,reactionStrikeDisrupts} from './legacyReactiveStrike';
 import {checkCreatureLine} from '../combat/visibility';
+import {beginPreparedCounteract,preparedCounteractChoices,PREPARED_COUNTERACT,type Countercast} from './preparedCounteractReaction';
 import type {GroundGeometry} from './groundMovement';
 
 export function manipulateThreats(state:readonly Combatant[],actor:Combatant,geometry:GroundGeometry){
@@ -41,7 +42,7 @@ export function markDisruptingReaction(result:ReactionPhase,alreadyCritical=fals
    {...result,disruptsTrigger:critical};
 }
 type DisruptionRecovery=(actor:Combatant,random:RandomSource)=>{natural:number|null;dc:number;success:boolean;source:string}|undefined;
-export function createManipulateReactionDriver(geometry:GroundGeometry|undefined,mutate:MutationPort<Combatant[]>,recover?:DisruptionRecovery){
+export function createManipulateReactionDriver(geometry:GroundGeometry|undefined,mutate:MutationPort<Combatant[]>,recover?:DisruptionRecovery,cast?:Countercast){
  /** Recovery belongs to the individual disrupting reaction, before the
   * scheduler marks its root trigger disrupted. Independent later reactions
   * remain eligible, and all Strike damage and reaction costs remain paid. */
@@ -64,9 +65,10 @@ export function createManipulateReactionDriver(geometry:GroundGeometry|undefined
      .map(({reactor,weapon,actionId})=>({weapon,choice:{id:JSON.stringify(actionId==='reaction:reactive-strike'?[event.id,reactor.id,weapon.id]:[event.id,reactor.id,weapon.id,actor.id,actionId]),eventId:event.id,reactorId:reactor.id,actionId} as ReactionChoice}));
  };
  const driver=createReactionDriver({
-   candidates:(state:Combatant[],_action:PreparedAction,event:RuleEvent)=>attackWindow(event)?choices(state,event).map(x=>x.choice):geometry?.strike?defensiveCandidates(state,event,geometry.strike):[],
+   candidates:(state:Combatant[],_action:PreparedAction,event:RuleEvent)=>attackWindow(event)||event.data.window==='cast-counteract'?[...(attackWindow(event)?choices(state,event).map(x=>x.choice):[]),...(cast&&geometry?.strike?preparedCounteractChoices(state,event,cast,geometry.strike):[])]:geometry?.strike?defensiveCandidates(state,event,geometry.strike):[],
    beginReaction:(state:Combatant[],_action:PreparedAction,choice:ReactionChoice,event:RuleEvent,random:RandomSource)=>{
      if(!geometry?.strike)throw Error('Reaction geometry unavailable');
+     if(choice.actionId===PREPARED_COUNTERACT){if(!cast)throw Error('Missing counteract authority');return beginPreparedCounteract(state,choice,event,cast,geometry.strike,random);}
      if(!attackWindow(event))return applyDefensiveReaction(state,choice,event,geometry.strike,random);
      const selected=choices(state,event).find(x=>x.choice.id===choice.id);
      if(!selected||!event.instance)throw Error('Invalid Manipulate reaction choice');

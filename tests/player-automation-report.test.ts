@@ -110,9 +110,10 @@ const delta=compareImplementationReports(implementationReport([]),[{label:'one',
 assert.equal(delta.additions.length,2);assert.deepEqual(delta.addedSources,['feats:a']);assert.equal(delta.overlaps.length,1);
 
 import {registeredActionBindings} from '../scripts/implementation-coverage';
-import {registry as liveCombatRegistry} from '../src/lib/rules/integration/basicCombatRegistry';
+import {getBasicCombatRegistry} from '../src/lib/rules/integration/basicCombatRegistry';
 import {readRuntimeCatalogBindings,runtimeCatalogNames} from '../scripts/implementation-runtime-catalogs.mjs';
-const liveDefinitions=liveCombatRegistry.actionDefinitions();
+assert.equal(getBasicCombatRegistry(),getBasicCombatRegistry(),"Native action registry is a shared singleton");
+const liveDefinitions=getBasicCombatRegistry().actionDefinitions();
 const nativeBindings=registeredActionBindings(liveDefinitions,()=>undefined);
 assert.ok(nativeBindings.some(b=>b.sourceId==='feats:wYerMk6F1RZb0Fwt'&&b.route==='action:skill:battle-medicine'));
 assert.ok(nativeBindings.some(b=>b.sourceId==='feats:0GF2j54roPFIDmXf'));

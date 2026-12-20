@@ -121,8 +121,9 @@ export function ordinaryCombatItems(pc:CharacterSheet):CombatCarriedItem[]{
  }
  return physical;
 }
+import {publishedNpcDoses,publishedNpcDoseStockValid} from './rules/integration/publishedNpcDoses';
 export function changeOrdinaryHeldItem(actor:Combatant,itemId:string,draw:boolean){
- if(actor.side!=='pc'||actor.masterCombatantId||!actor.heldWeaponHands)return null;
+ if(actor.masterCombatantId||actor.side!=='pc'&&!publishedNpcDoseStockValid(actor)||!actor.heldWeaponHands&&!publishedNpcDoseStockValid(actor))return null;
  const item=actor.carriedItems?.find(i=>i.id===itemId),held=actor.heldItemHands??{};
  if(!item||item.id.startsWith('battlefield-item:')||item.freshProduce||item.affixedToWeaponId||item.wornDailySourceId||item.wornPassiveSourceId||item.wornLoreSourceId||item.toolkit?.worn||item.spellActivation||draw===Object.prototype.hasOwnProperty.call(held,itemId)||draw&&(!item.drawAllowed||availableHands(actor)<item.hands))return null;
  if(draw&&(actor.reservedDose==='gear:'+itemId||actor.gearLoans?.some(l=>l.item===itemId)))return null;
@@ -134,7 +135,7 @@ export function changeOrdinaryHeldItem(actor:Combatant,itemId:string,draw:boolea
  const next={...held};
  if(draw)next[itemId]=item.hands;else delete next[itemId];
  const unpacked=draw&&item.initialContainerId?[...new Set([...(actor.unpackedItemIds??[]),item.id])].sort():!draw&&item.packedDoseStack?(actor.unpackedItemIds??[]).filter(id=>id!==item.id):actor.unpackedItemIds;
- return {heldItemHands:next,freeHands:availableHands({...actor,heldItemHands:next}),...(unpacked?{unpackedItemIds:unpacked}:{})};
+ return {heldItemHands:next,freeHands:actor.heldWeaponHands?availableHands({...actor,heldItemHands:next}):availableHands(actor)+(draw?-item.hands:item.hands),...(unpacked?{unpackedItemIds:unpacked}:{})};
 }
 export interface PackedEquipmentLink {itemId:string;weaponId?:string;shield?:true}
 export function packedEquipmentLinks(pc:CharacterSheet):PackedEquipmentLink[]|undefined{
@@ -156,7 +157,9 @@ export function carriedItemCheckpointIssue(state:readonly Combatant[],authority:
  for(const actor of state){
   const issue=deliveryIssue(actor,state);if(issue)return issue;
   if(actor.conditions.some(c=>isAffixedRuneMarker(c)&&!activeAffixedRuneMarker(actor,c)))return 'Affixed rune upgrade lacks spent physical talisman authority.';
-  const trusted=authority.get(actor.id),items=actor.carriedItems,held=actor.heldItemHands;
+  const npc=actor.side==='enemy'&&actor.carriedItems?publishedNpcDoses(actor):undefined;
+  if(npc&&!publishedNpcDoseStockValid(actor))return 'Published NPC consumable stock differs from its source.';
+  const trusted=authority.get(actor.id)??(npc?{items:npc.carriedItems}:undefined),items=actor.carriedItems,held=actor.heldItemHands;
   if(JSON.stringify(actor.weaponInnovation)!==JSON.stringify(trusted?.weaponInnovation)||actor.daily?.unstableInnovationItemId!==undefined&&actor.daily.unstableInnovationItemId!==trusted?.weaponInnovation?.itemId&&actor.daily.unstableInnovationItemId!==trusted?.armorInnovationItemId)return 'Innovation differs from encounter-start physical item';
   const pincerIssue=pincerCheckpointIssue(state,actor,trusted?.pincerSquad,true);if(pincerIssue)return pincerIssue;
   const apparitionIssue=apparitionStateIssue(actor,trusted?.apparitions);if(apparitionIssue)return apparitionIssue;
@@ -184,7 +187,7 @@ export function carriedItemCheckpointIssue(state:readonly Combatant[],authority:
   if(expected?.some(i=>{if(i.preparedDoseQuantity===undefined)return false;const stock=actor.consumables?.filter(c=>c.id===i.consumableId)??[],c=stock[0];return stock.length!==1||!c.infused||!!c.quickAlchemyExpiry||c.name!==i.name||c.quantity!==i.preparedDoseQuantity||!Number.isSafeInteger(c.usedThisSession)||c.usedThisSession<0||c.usedThisSession>c.quantity;}))return 'Prepared healing dose stock differs from encounter-start daily resources.';
   if(expected?.some(i=>i.consumableId&&held?.[i.id]&&exhaustedLinkedConsumable(actor,i.consumableId)))return 'Exhausted consumable occupies a hand.';
   if(items===undefined&&held===undefined){if(expected?.length)return 'Checkpoint lacks ordinary equipment ownership; restart or restore a compatible encounter.';continue;}
-  if(!expected||actor.side!=='pc'||actor.masterCombatantId||!Array.isArray(items)||JSON.stringify(items.filter(i=>!i.freshProduce))!==JSON.stringify(expected.filter(i=>!i.freshProduce))||JSON.stringify(items.filter(i=>i.freshProduce))!==JSON.stringify(expected.filter(i=>i.freshProduce))||items.some(i=>i.freshProduce&&held?.[i.id]!==1))return 'Ordinary equipment ownership differs from character sheet.';
+  if(!expected||actor.side!=='pc'&&!npc||actor.masterCombatantId||!Array.isArray(items)||JSON.stringify(items.filter(i=>!i.freshProduce))!==JSON.stringify(expected.filter(i=>!i.freshProduce))||JSON.stringify(items.filter(i=>i.freshProduce))!==JSON.stringify(expected.filter(i=>i.freshProduce))||items.some(i=>i.freshProduce&&held?.[i.id]!==1))return 'Ordinary equipment ownership differs from character sheet.';
   if(held!==undefined&&(!held||typeof held!=='object'||Array.isArray(held)||Object.entries(held).some(([id,h])=>!expected.some(i=>i.id===id&&i.hands===h&&!i.toolkit?.worn&&!i.spellActivation&&!i.affixedToWeaponId&&!i.wornDailySourceId&&!i.wornPassiveSourceId&&!i.wornLoreSourceId))))return 'Invalid ordinary held item.';
   const used=Object.values(held??{}).reduce((n,h)=>n+h,0)+Object.values(actor.heldWeaponHands??{}).reduce((n,h)=>n+h,0)+Number(!!actor.shieldHeld)+(actor.combatGrabHands??0)+lightHandCount(actor.conditions);
   if((Object.keys(held??{}).length||lightHandCount(actor.conditions))&&used>2)return 'Ordinary equipment exceeds available hands.';

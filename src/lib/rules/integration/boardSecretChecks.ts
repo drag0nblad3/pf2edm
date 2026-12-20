@@ -9,7 +9,7 @@ import type { CombatResultBanner } from '../../../components/CombatVfxLayer';
 import { getEnemyKnowledge, getRecallEscalationInfo, getRecallSkillOptions, resolveOrganizedPlayRecallKnowledge, type RecallSkillOption, automaticRecallOptions,automaticRecallOption,spendAutomaticRecall } from '../../enemyIntel';
 import { cannotAct, getEffectiveSkill, getPf2eDistanceFt3D, checkLineAndCover } from '../../combatEngine';
 import { formatSecretRollText, rollD20, evaluateDegreeOfSuccess } from '../../pf2eRules';
-import {wispDarkState,wispUnseenFor,settleWispSeek} from './wispVisibility';
+import {invisibleState,invisibleUnseenFor,settleInvisibleSeek} from './wispVisibility';
 import {canConcentrateWhileRaging,consumeGuidance} from '../../playerRules';
 import {resolveSeekPerception,resolveCombatSkillCheck,resolveCombatPerceptionDC} from '../combat/statistics';
 import {resolveSkillAssurance} from '../exploration/medicineFeats';
@@ -204,7 +204,7 @@ export function createBoardSecretChecks({ preciseSight,canSeeTarget,activeCombat
       // (30-ft diameter) with clear line. Preserve other legacy Hide handling.
       const hiddenFoes = combatants.filter(c=>{
         if(c.side!=='enemy'||c.defeated)return false;
-        if(wispDarkState(c))return wispUnseenFor(c,activeCombatant)==='undetected'&&
+        if(invisibleState(c))return invisibleUnseenFor(c,activeCombatant)==='undetected'&&
           getPf2eDistanceFt3D(activeCombatant.x,activeCombatant.y,activeCombatant.zFt,c.x,c.y,c.zFt)<=15&&
           !checkLineAndCover(activeCombatant.x,activeCombatant.y,c.x,c.y,tileMap).blocked;
         return detectionFor(c.conditions,activeCombatant.id)!=='observed';
@@ -224,14 +224,14 @@ export function createBoardSecretChecks({ preciseSight,canSeeTarget,activeCombat
           pushLog({actorName:seekHelper.name,side:'pc',action:'Clue In (Reaction)',detail:activeCombatant.name+' receives investigation assistance on Seek.'});
         }
         const modifier=resolveSeekPerception(activeCombatant,foe.id,sought,!!imprecise,clue,encounterClock).total,total=natural+modifier;
-        const dark=!!wispDarkState(foe);
+        const dark=!!invisibleState(foe);
         const dc=10+(Number.isFinite(foe.skills.stealth)?getEffectiveSkill(foe,'stealth',encounterClock):5);
         const degree=evaluateDegreeOfSuccess(natural,total,dc);
         seekRolls.push(`${foe.name}: ${formatSecretRollText({natural,modifier,total,dc,degree})}`);
         if (dark) {
           if (degree === 'success' || degree === 'criticalSuccess') {
             revealed++;
-            setCombatants(prev=>prev.map(c=>c.id===foe.id?{...c,conditions:settleWispSeek(c,activeCombatant.id,degree)}:c));
+            setCombatants(prev=>prev.map(c=>c.id===foe.id?{...c,conditions:settleInvisibleSeek(c,activeCombatant.id,degree)}:c));
           }
           continue;
         }

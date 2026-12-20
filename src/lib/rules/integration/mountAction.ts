@@ -3,7 +3,7 @@ import {buck} from './buck';
 import {commandAnimal,trainedRider} from './mountCommand';
 import {dieRollerFromRandom} from '../resolution/checks';
 import {landingSquare,ridingFeat} from './mountedCombat';
-import {joinPair,rideable} from '../combat/mountedPair';
+import {joinPair,rideable,compelledRideable,independentRidePair} from '../combat/mountedPair';
 import type {Combatant} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,StateChange} from '../core/contracts';
 import type {EffectHandler,EffectInvocation} from '../core/effectRegistry';
@@ -33,23 +33,23 @@ function withinMountRange(a:Combatant,m:Combatant,state:readonly Combatant[],g:S
 }
 export function mountPlan(state:readonly Combatant[],actor:string,target:string,down:unknown,g?:StrikeGeometry){
  const a=state.find(c=>c.id===actor),m=state.find(c=>c.id===target);
- if(!g||!a||!m||a===m||a.id!==g.turnOwnerId||a.side!=='pc'||m.side!==a.side||a.masterCombatantId||a.companionKind||
-    m.masterCombatantId!==actor||m.companionKind!=='animal_companion'||m.sourceCharacterId||m.isSummoned||
+ if(!g||!a||!m||a===m||a.id!==g.turnOwnerId||a.side!=='pc'||a.masterCombatantId||a.companionKind||
+    m.sourceCharacterId||m.isSummoned||(!independentRidePair(a,m)&&(m.side!==a.side||m.masterCombatantId!==actor||m.companionKind!=='animal_companion'))||
     a.mountedRiderId||m.mountedOnId||a.defeated||a.currentHp<=0||cannotAct(a)||hasCondition(a,'Confused')||
     hasCondition(a,'Controlled')||hasCondition(a,'Prone')||combatActionRestrictions(a,{id:MOUNT,traits:['move']}).length)return;
  if(down===true){
-  if(a.mountedOnId!==target||m.mountedRiderId!==actor||a.x!==m.x||a.y!==m.y)return;
+  if(a.conditions.some(c=>c.compelledApproach&&c.sourceId===m.id)||a.mountedOnId!==target||m.mountedRiderId!==actor||a.x!==m.x||a.y!==m.y)return;
   const pos=landingSquare(a,m,state,g.encounter,g.tileMap);
   return pos?state.map(c=>c===a?pos:c===m?{...m,mountedRiderId:undefined}:c):undefined;
  }
  if(down!==false||a.mountedOnId||m.mountedRiderId||m.defeated||m.currentHp<=0||cannotAct(m)||hasCondition(m,'Prone')||
-    !rideable(a,m)||creatureSizeRank(m.size)<=creatureSizeRank(a.size)||!withinMountRange(a,m,state,g)||
+    !(rideable(a,m)||compelledRideable(a,m))||creatureSizeRank(m.size)<=creatureSizeRank(a.size)||!withinMountRange(a,m,state,g)||
     Math.abs(a.zFt-m.zFt)>5||checkCreatureLine(a,m,g.tileMap,10,true).blocked||
     state.some(c=>c.mountedOnId===target||c.mountedRiderId===actor))return;
  return joinPair(state,a,m);
 }
 export function quickMount(a:Combatant,m:Combatant){
- return ridingFeat(a,'Quick Mount')&&a.level>=4&&m.actionsRemaining===0&&!m.matureFreeActionUsed&&
+ return a.side===m.side&&ridingFeat(a,'Quick Mount')&&a.level>=4&&m.actionsRemaining===0&&!m.matureFreeActionUsed&&
   (!m.commandedThisTurn||!!m.purchasedMount)&&!hasCondition(a,'Fleeing')&&!combatActionRestrictions(a,{id:'basic:command-minion',traits:['concentrate']}).length;
 }
 export function mountHandler(g?:StrikeGeometry):EffectHandler<Combatant[]>{

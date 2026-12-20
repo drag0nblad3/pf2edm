@@ -47,6 +47,8 @@ export interface NativeDamageAuthority {
  readonly damageHealingMark?:DamageHealingMarkReview;
  readonly turnOwnerId:string;
  readonly nowSeconds?:number;
+ /** Source-bound independent weak/elite adjustment, once per recipient roll. */
+ readonly templateDamageAdjustment?:number;
  readonly spellDamageBonus?:{amount:number;rank:number};
  /** Original cast statistic captured by the authoritative spell owner. */
  readonly persistentSource?:import('../effects/counteract').CounteractTarget;
@@ -120,7 +122,7 @@ export function nativePrimitiveDamage(lookup:(actionId:string)=>ActionDefinition
   const linked=recipient.masterCombatantId||recipient.companionKind||state.some(x=>x.masterCombatantId===recipientId);
   // Linked creatures take ordinary damage (shared Hit Points apply one effect once); a tucked-away familiar cannot be hit.
   if(linked&&recipient.mergedFamiliar)throw Error('Unbound or unsupported native damage recipient');
-  if(!a||a.ordinarySettlementAuthorized!==true||origin?.defeated&&!(shared&&a.finishSharedArea===true)||!state.some(x=>x.id===a.turnOwnerId)||environmental&&(a.spellDamageBonus!==undefined||a.allocatedCount!==undefined||a.formulaOverride!==undefined||a.sharedFormula!==undefined))throw Error('Missing native damage authority');
+  if(!a||a.ordinarySettlementAuthorized!==true||origin?.defeated&&!(shared&&a.finishSharedArea===true)||!state.some(x=>x.id===a.turnOwnerId)||environmental&&(a.spellDamageBonus!==undefined||a.templateDamageAdjustment!==undefined||a.allocatedCount!==undefined||a.formulaOverride!==undefined||a.sharedFormula!==undefined))throw Error('Missing native damage authority');
   return a;
  }
  function repetition(data:NonNullable<ReturnType<typeof policy>>,authority:NativeDamageAuthority){
@@ -159,6 +161,11 @@ export function nativePrimitiveDamage(lookup:(actionId:string)=>ActionDefinition
   const spellConditions=action.source.kind==='spell'?origin.conditions:[];
   const formula=(f:string)=>sereneSpellDamageFormula(spellConditions,authority.formulaOverride?.from===f?authority.formulaOverride.to:f);
   const rolled=data.shared?[{type:data.damageType,amount:sereneSharedSpellDamage(spellConditions,sharedAmount!,authority.sharedFormula)}]:selected.map(p=>({type:p.type,amount:Array.from({length:count},()=>rollReviewedFormula(formula(p.formula),recorded)).reduce((sum,n)=>sum+n,0)}));
+  if(authority.templateDamageAdjustment!==undefined){
+   const delta=authority.templateDamageAdjustment;
+   if(![-4,-2,0,2,4].includes(delta)||origin.side!=='enemy'||action.source.kind!=='spell')throw Error('Invalid creature spell template adjustment');
+   if(rolled.length&&delta)rolled[0].amount=Math.max(1,rolled[0].amount+delta);
+  }
   const raw=rolled.reduce((sum,p)=>sum+p.amount,0);
   if(!Number.isSafeInteger(raw)||rolled.some(p=>!Number.isSafeInteger(p.amount)||p.amount<0))throw Error('Invalid rolled damage');
   const bonus=authority.spellDamageBonus;

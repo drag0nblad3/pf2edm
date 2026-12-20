@@ -1,9 +1,11 @@
+import {activeApproachSource,compelledApproachAction,recoverApproachGrants} from './approachCompulsionLifecycle';
 import {heldItemVulnerability} from './heldItemVulnerability';
 import {containmentDamage} from './internalContainment';
 import {settleAquaticBreathTurn} from './aquaticBreath';
 import {constructSparking,settleConstructRecovery} from './constructVitality';
 import {resolveTerrainContact,terrainContactDamageContext} from './terrainContactResolution';
 import {unresolvedDamageReaction} from './damageReactionEligibility';
+import type {GroundGeometry} from './groundMovement';
 import type {Combatant} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,RandomSource,RuleEvent,StateChange,Json,ReactionDecision} from '../core/contracts';
 import type {RuleSnapshot} from '../core/transactions';
@@ -34,7 +36,7 @@ import {evaluateDegreeOfSuccess} from '../../pf2eRules';
 export const END_TURN='basic:end-turn';
 const source={id:END_TURN,kind:'basic',name:'End Turn'} as const;
 const definition:ActionDefinition={id:END_TURN,source,automation:'automated',traits:{},costs:[],target:{min:0,max:0,kind:'self'},effects:[{id:END_TURN+':boundary',type:'lifecycle.turn-boundary',data:{}}]};
-export type NativeTurnGeometry=TurnBoundaryGeometry&{turnOwnerId:string;round:number;encounterId?:string;regeneration?:RegenerationDamageAuthority};
+export type NativeTurnGeometry=TurnBoundaryGeometry&{turnOwnerId:string;round:number;encounterId?:string;regeneration?:RegenerationDamageAuthority;approachGeometry?:GroundGeometry};
 const json=(v:unknown)=>JSON.parse(JSON.stringify(v)) as Json;
 function endingUnits(state:readonly Combatant[],id:string){
  return state.filter(c=>c.id===id||c.masterCombatantId===id&&!c.defeated).sort((a,b)=>Number(b.id===id)-Number(a.id===id));
@@ -43,6 +45,10 @@ function capabilityIssue(state:readonly Combatant[],r:ActionRequest,g:NativeTurn
  const actor=state.find(c=>c.id===g.turnOwnerId);
  if(r.actionId!==END_TURN||r.actorId!==g.turnOwnerId||r.targetIds.length||Object.keys(r.choices??{}).some(k=>k!=='recovery')||
     !actor||actor.masterCombatantId||!Number.isSafeInteger(g.round)||g.round<1||new Set(state.map(c=>c.id)).size!==state.length)return 'Invalid turn boundary';
+ if(activeApproachSource(state,actor.id)){
+  if(!g.approachGeometry)return 'Compulsory approach requires authoritative movement geometry.';
+  if(compelledApproachAction(state,actor.id,g.approachGeometry,r.id+':approach'))return 'Compulsory approach movement must be spent before ending the turn.';
+ }
  const recovery=r.choices?.recovery;
  if(recovery!==undefined&&(!['check','heroic'].includes(String(recovery))||actor.defeated||!hasCondition(actor,'Dying')))return 'Invalid dying recovery choice';
  if(state.some(a=>a.conditions.some(c=>c.name==='Lodged Projectile'||c.lodgedProjectile!==undefined))){
@@ -157,7 +163,7 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:NativeTurnGeometry,
  if(curse>0&&!owner.defeated)damage(owner.id,{targetId:owner.id,rawDamage:curse,damageType:'fire'},'Curse of Engulfing Flames');
  event('turn.end',r.actorId,{round:g.round});
  const boundary=settleTurnBoundary(regeneration.end(working),r.actorId,g.round,ids,g,(actors,nextId,skipped,now)=>{
-  const ready=regeneration.beforeStart(actors,nextId,skipped).map(unit=>{
+  const ready=recoverApproachGrants(regeneration.beforeStart(actors,nextId,skipped),nextId,roll,(natural,total,dc,degree)=>event('check.degree',nextId,{label:'Compulsion recovery',natural,total,dc,degree})).map(unit=>{
    const stage=unit.masterCombatantId===nextId?constructSparking(unit):0;
    if(!stage)return unit;
    const dc=10+stage,natural=roll(20),degree=evaluateDegreeOfSuccess(natural,natural,dc);

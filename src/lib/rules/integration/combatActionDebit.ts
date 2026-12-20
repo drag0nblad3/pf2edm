@@ -28,7 +28,7 @@ export function planCombatActionDebit(state:readonly Combatant[],actorId:string,
  if(actor.companionKind==='eidolon'&&actor.masterCombatantId)mapIds.add(actor.masterCombatantId);
  else for(const c of state)if(c.companionKind==='eidolon'&&c.masterCombatantId===actor.id)mapIds.add(c.id);
  const mounted=actor.mountedOnId??actor.mountedRiderId;
- if(mounted)mapIds.add(mounted);
+ if(mounted&&state.some(c=>c.id===mounted&&c.side===actor.side))mapIds.add(mounted);
  return {actorId,ownerId:owner.id,...paid,mapIds:[...mapIds],cost,addAttacks,kind};
 }
 /** Shared action-start invalidation. Payment, detection and root

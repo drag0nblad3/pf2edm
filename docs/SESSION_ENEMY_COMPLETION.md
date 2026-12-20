@@ -2,7 +2,7 @@
 
 Follow [AGENTS.md](../AGENTS.md) and the [composition quick reference](COMPOSITION_QUICK_REF.md). Finish ordinary-play blockers by actual session order, starting at Session 0; then advance. Use the live placements and pinned identities, not substitute creatures, invented encounters, or balance/XP changes.
 
-Sessions 3–4 were closed for Stage 1 ordinary gameplay by user approval on 2026-12-19 (not full whole-enemy census certification). Session 5 is the next distinct missing-action workstream; inspect current main and open PRs before selecting a blocker. Continue through 9 after opening sessions are done. Do not reopen working mechanics for rare permutations.
+Sessions 3–4 were closed for Stage 1 ordinary gameplay by user approval on 2026-12-19 (not full whole-enemy census certification). Session 5 ordinary enemy gameplay was completed on PR #1159’s audited branch (not full census certification); recheck integrated evidence before advancing in session order through 9. Do not reopen working mechanics for rare permutations.
 
 ```sh
 bun run census

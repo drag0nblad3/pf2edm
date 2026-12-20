@@ -1,3 +1,4 @@
+import {ownedWeaponDelivery,weaponDeliveredSaveRequest} from './weaponDeliveredSave';
 import {areaAllyRiskAcceptable,ordinaryEnemyHostileTarget} from '../combat/enemyAbilityLimits';
 import {publishedAffliction} from '../imports/publishedAfflictions';
 import {bindPublishedPenaltySave,FILTH_WAVE_ACTION} from './publishedPenaltySave';
@@ -11,7 +12,7 @@ import {projectEnemyTemplate} from '../../pf2eRules';
 import {templateSaveProfile} from '../core/creatureTemplate';
 import {previewReviewedSaveAbility,executeReviewedSaveAbility,resumeReviewedSaveAbility,reviewedSaveAbilityRequest,planReviewedSaveAbilityTargets,type ReviewedSaveAbility,type SaveAbilityGeometry} from './reviewedSaveAbility';
 import {validateExplicitSaveOutcomes} from './spellSaveOutcomes';
-import {bindEnemySaveCantrip,enemySaveSpellId,ENEMY_SAVE_CANTRIP_PREFIX,ENEMY_SAVE_INNATE_PREFIX} from './publishedEnemySaveSpells';
+import {bindEnemySaveCantrip,enemySaveSpellId,isPreparedEnemySave,ENEMY_SAVE_PREPARED_PREFIX,ENEMY_SAVE_CANTRIP_PREFIX,ENEMY_SAVE_INNATE_PREFIX} from './publishedEnemySaveSpells';
 import {validAbilityFrequency} from './abilityResources';
 import {freshlyRechargedBreath} from './publishedCriticalRecharge';
 import {visualSaveProfiles} from './publishedVisualSaveProfiles';
@@ -26,7 +27,27 @@ type CatalogRecord={id:string;parentId:string;name:string;slug:string|null;level
 // Source-reviewed supplemental profile; the generated catalog remains untouched.
 const shriekRoot='pathfinder-monster-core-2:V96EY8vLy7alnun9';
 const shriekRow:CatalogRecord={id:shriekRoot+'/item:w0XMZ6GmkzJcCRyO',parentId:shriekRoot,name:'Piercing Shriek',slug:null,level:4,mechanics:{actions:1,traits:['auditory','mental','primal'],save:'will',dc:23,magical:true,target:{kind:'area',shape:'emanation',rangeFt:30,sizeFt:30,includeOrigin:false},excludeSourceRoot:shriekRoot,damage:[],frequency:{kind:'scope',scope:'day',limit:1},outcomes:{criticalSuccess:{damageMultiplier:0,conditions:[]},success:{damageMultiplier:0,conditions:[{name:'Sickened',value:1}]},failure:{damageMultiplier:0,conditions:[{name:'Sickened',value:2}]},criticalFailure:{damageMultiplier:0,conditions:[{name:'Sickened',value:2},{name:'Slowed',value:1,expiresWhileCondition:'Sickened',conditionFloor:true}]}}}};
-const records=[...(catalog.records as unknown as CatalogRecord[]),shriekRow,...visualSaveProfiles];
+const kelpieRoot='pathfinder-monster-core-2:QAa0xdLT9cBxw2zh';
+const lureRow:CatalogRecord={id:kelpieRoot+'/item:ETNgNhnYD6MkhTVc',parentId:kelpieRoot,name:'Captivating Lure',slug:null,level:4,mechanics:{
+ actions:2,traits:['concentrate','emotion','incapacitation','mental','primal'],save:'will',dc:23,magical:true,
+ target:{kind:'single-hostile',rangeFt:60},damage:[],frequency:'unlimited',
+ immunity:{seconds:86400,scope:'all-casters',degrees:['criticalSuccess','success']},
+ outcomes:{criticalSuccess:{damageMultiplier:0,conditions:[]},success:{damageMultiplier:0,conditions:[{name:'Stupefied',value:1,durationRounds:1,expiresOn:'caster',expiresAt:'start'}]},
+ failure:{damageMultiplier:0,conditions:[{name:'Fascinated',compelledApproach:{avoidWater:true}}]},
+ criticalFailure:{damageMultiplier:0,conditions:[{name:'Fascinated',compelledApproach:{avoidWater:false}}]}}}};
+const draxieRoot='pathfinder-monster-core:UuQHd4v6gG8ONdCt';
+const noEffect={damageMultiplier:0 as const,conditions:[]};
+const branch=(failure:import('../../../types/pf2e').SpellSaveOutcomeCondition[],criticalFailure=failure):import('../../../types/pf2e').SpellSaveOutcomes=>({criticalSuccess:noEffect,success:noEffect,failure:{damageMultiplier:0,conditions:failure},criticalFailure:{damageMultiplier:0,conditions:criticalFailure}});
+const dustRow:CatalogRecord={id:draxieRoot+'/item:5eqtzIqWpDscyCIh',parentId:draxieRoot,name:'Draxie Dust',slug:null,level:3,mechanics:{
+ actions:2,traits:['emotion','incapacitation','mental','primal'],save:'will',dc:17,magical:true,target:{kind:'area',shape:'cone',rangeFt:15,sizeFt:15,includeOrigin:false},damage:[],
+ frequency:{kind:'recharge',clock:'round',delay:{kind:'die',sides:4}},outcomes:branch([]),
+ randomOutcomes:[
+  branch([{name:'Charmed',durationRounds:600}]),
+  branch([]), // reviewed DNI memory-loss clause; preserve the random outcome.
+  branch([{name:'Unconscious',magicalSleep:true,durationRounds:10}],[{name:'Unconscious',magicalSleep:true,durationRounds:600}]),
+  branch([{name:'Stupefied',value:2,durationRounds:10},{name:'Slowed',value:1,durationRounds:10}])
+ ]}};
+const records=[...(catalog.records as unknown as CatalogRecord[]),shriekRow,lureRow,dustRow,...visualSaveProfiles];
 const actionId=(r:CatalogRecord)=>PUBLISHED_MONSTER_SAVE_PREFIX+r.parentId+'/'+slug(r);
 const byAction=new Map(records.map(r=>[actionId(r),r]));
 const swarmRows=[{root:'pathfinder-monster-core:NcYbJS5PWBGdNDqh',level:0,dc:14,formula:'1d4'},{root:'pathfinder-monster-core:6wPW2dvpt86Ou6bL',level:1,dc:17,formula:'1d6'}] as const;
@@ -60,7 +81,7 @@ function bindSwarmSave(actor:Combatant,id:string,g:SaveAbilityGeometry):Reviewed
  * selected encounter template adjusts the pinned profile once, before the
  * common save/damage pipeline runs. Arbitrary level edits stay unbound. */
 export function bindPublishedMonsterSave(actor:Combatant,id:string,g:SaveAbilityGeometry):ReviewedSaveAbility|undefined{
- if(id.startsWith(ENEMY_SAVE_CANTRIP_PREFIX)||id.startsWith(ENEMY_SAVE_INNATE_PREFIX))return bindEnemySaveCantrip(actor,id,g);
+ if(id.startsWith(ENEMY_SAVE_CANTRIP_PREFIX)||id.startsWith(ENEMY_SAVE_INNATE_PREFIX)||id.startsWith(ENEMY_SAVE_PREPARED_PREFIX))return bindEnemySaveCantrip(actor,id,g);
  if(id.startsWith(AUTHORED_MONSTER_SAVE_PREFIX))return bindAuthoredMonsterSave(actor,id,g);
  if(id===FILTH_WAVE_ACTION)return bindPublishedPenaltySave(actor,id,g);
  if(swarmRows.some(r=>swarmAction(r.root)===id))return bindSwarmSave(actor,id,g);
@@ -76,9 +97,9 @@ export function bindPublishedMonsterSave(actor:Combatant,id:string,g:SaveAbility
  const authored=named(effective.abilities),owned=named(actor.abilities);
  if(authored.length!==1||owned.length!==1||!same(authored[0],owned[0]))return;
  const a=owned[0];
- if(m.requiresVisualOrigin||m.excludeRecipientTrait){
+ if(m.requiresVisualOrigin||m.excludeRecipientTrait||m.immunity||m.randomOutcomes){
   const expected=root.abilities.filter(v=>v.name===row.name&&slug(v)===key&&v.action==='action'&&v.actions===m.actions);
-  if(dni.archiveRevision!==catalog.revision||dni.entries.some(e=>e.status==='DNI'&&(e.id===root.id||('root' in e&&e.root===root.id&&'ability' in e&&e.ability===row.name)))||
+  if(dni.archiveRevision!==catalog.revision||dni.entries.some(e=>e.status==='DNI'&&(e.id===root.id||('root' in e&&e.root===root.id&&'ability' in e&&e.ability===row.name&&!('clause' in e))))||
      expected.length!==1||a.description!=='Published rule (manual unless separately automated): '+expected[0].text||
      (m.excludeRecipientTrait&&!root.traits.includes(m.excludeRecipientTrait)))return;
  }
@@ -90,7 +111,7 @@ export function bindPublishedMonsterSave(actor:Combatant,id:string,g:SaveAbility
  const {dc,damage}=templateSaveProfile(template,m.dc,m.damage,m.frequency);
  return {id,source:{id,kind:'creature',name:row.name,origin:row.parentId},revision:catalog.revision,fingerprint:JSON.stringify(template!=='none'?[row.id,m,template,dc,damage]:[row.id,m]),creatureId:placed.id,nativeAbility:a,review:'complete',
   actions:m.actions,traits:[...m.traits],save:m.save,dc,magical:m.magical,
-  target:structuredClone(m.target),damage,frequency:structuredClone(m.frequency),outcomes:structuredClone(m.outcomes),...(m.excludeSourceRoot?{excludeSourceRoot:m.excludeSourceRoot}:{}),...(m.requiresVisualOrigin?{requiresVisualOrigin:m.requiresVisualOrigin}:{}),...(m.excludeRecipientTrait?{excludeRecipientTrait:m.excludeRecipientTrait}:{})};
+  target:structuredClone(m.target),damage,frequency:structuredClone(m.frequency),outcomes:structuredClone(m.outcomes),...(m.randomOutcomes?{randomOutcomes:structuredClone(m.randomOutcomes)}:{}),...(m.immunity?{immunity:structuredClone(m.immunity)}:{}),...(m.excludeSourceRoot?{excludeSourceRoot:m.excludeSourceRoot}:{}),...(m.requiresVisualOrigin?{requiresVisualOrigin:m.requiresVisualOrigin}:{}),...(m.excludeRecipientTrait?{excludeRecipientTrait:m.excludeRecipientTrait}:{})};
 }
 
 /** Lower structured campaign ability data to the shared native save profile.
@@ -162,7 +183,7 @@ export function routePublishedMonsterSave(snapshot:RuleSnapshot<Combatant[]>,r:A
 function nativeSaveAbilityOwned(actor:Combatant,index:number,g:SaveAbilityGeometry):boolean{
  const placement=ownedEnemyPlacement(actor,g.encounter),ability=actor.abilities?.[index];
  if(!placement||!ability)return false;
- const key=placement.compendiumId?(ability.spell?.isInnate?enemySaveSpellId(placement.id,ability):undefined):authoredMonsterSaveId(placement.id,index);
+ const key=placement.compendiumId?((ability.spell?.isInnate||isPreparedEnemySave(ability))?enemySaveSpellId(placement.id,ability):undefined):authoredMonsterSaveId(placement.id,index);
  return !!key&&!!bindPublishedMonsterSave(actor,key,g);
 }
 
@@ -182,7 +203,17 @@ export function* publishedMonsterSaveCandidates(snapshot:RuleSnapshot<Combatant[
  const targets=snapshot.state.filter(a=>ordinaryEnemyHostileTarget(a)&&packTargetKnown(actor,a)).sort((a,b)=>Math.hypot(a.x-actor.x,a.y-actor.y)-Math.hypot(b.x-actor.x,b.y-actor.y));
  const placed=g.encounter.enemies.find(e=>e.id===actor.sourceEnemyId);
  const authored=placed&&!placed.compendiumId?placed.abilities.map((_,i)=>authoredMonsterSaveId(placed.id,i)):[];
- const spells=placed?.compendiumId?placed.abilities.filter(a=>a.type==='spell'&&a.spell?.isInnate).map(a=>enemySaveSpellId(placed.id,a)):[];
+ const spells=placed?.compendiumId?placed.abilities.filter(a=>a.type==='spell'&&(a.spell?.isInnate||isPreparedEnemySave(a))).map(a=>enemySaveSpellId(placed.id,a)):[];
+ const delivery=actor.attacksThisTurn===0&&actor.actionsRemaining>=3?ownedWeaponDelivery(actor,g):undefined;
+ if(delivery)for(const key of spells){
+  const d=bindPublishedMonsterSave(actor,key,g);
+  if(!d||d.target.kind!=='single-hostile')continue;
+  for(const target of targets){
+   if(d.outcomes.failure.conditions.length&&d.outcomes.failure.conditions.every(c=>target.conditions.some(k=>k.name===c.name)))continue;
+   const request=weaponDeliveredSaveRequest(reviewedSaveAbilityRequest(id,actor.id,key,{kind:'direct',targetId:target.id}),delivery.weaponId);
+   if(!planIssue(snapshot,d,request,g)&&previewReviewedSaveAbility(snapshot,d,request,g).allowed)yield request;
+  }
+ }
  const risky:ActionRequest[]=[];
  for(const key of [...new Set([...(recharged?[recharged]:[]),...(actor.attacksThisTurn===0?[...byAction.keys(),...swarmRows.map(r=>swarmAction(r.root)),FILTH_WAVE_ACTION]:[]),...authored,...spells])]){
   const d=bindPublishedMonsterSave(actor,key,g);
@@ -191,6 +222,7 @@ export function* publishedMonsterSaveCandidates(snapshot:RuleSnapshot<Combatant[
    // Preserve ordinary debuff tactics: don't repeatedly spend actions on an
    // already-present condition. Selection is a policy, not outcome logic.
    if(d.authoredIndex!==undefined&&d.target.kind==='single-hostile'&&d.nativeAbility.conditionApplied&&target.conditions.some(c=>c.name===d.nativeAbility.conditionApplied?.name))continue;
+   if(d.outcomes.failure.conditions.some(c=>c.compelledApproach)&&target.conditions.some(c=>c.compelledApproach))continue;
    const r=reviewedSaveAbilityRequest(id,actor.id,d.id,d.target.kind!=='area'?{kind:'direct',targetId:target.id}:d.target.shape==='emanation'?{kind:'area'}:{kind:'area',aim:{x:target.x,y:target.y}});
    if(d.target.kind==='multi-hostile'){
     let group=r;

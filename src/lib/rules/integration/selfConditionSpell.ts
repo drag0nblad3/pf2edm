@@ -14,6 +14,7 @@ import {isShieldBroken} from '../combat/armorClass';
 export interface SelfConditionSpellBinding {
  source:RuleSource;
  condition:ConditionInstance;
+ recipientId?:string;
  prohibited:readonly ConditionInstance['name'][];
  /** Further self conditions the same cast grants (Shields of the Spirit raises the shield). */
  also?:readonly ConditionInstance[];
@@ -23,14 +24,22 @@ export interface SelfConditionSpellBinding {
 export const SELF_CONDITION_GRANT='recipient.self-condition';
 export const SELF_CONDITION_CHANGE='spell.self-condition';
 const shieldSource='spells:TVKNbcgTee19PXZR';
+const hasteSource='spells:o6YCGx4lycsYpww4';
 export function hasSelfConditionSpellSource(spell:SpellEntry):boolean{
- return spell.publishedSpellSourceId===shieldSource||spell.publishedSpellSourceId===SHIELDS_OF_THE_SPIRIT;
+ return spell.publishedSpellSourceId===shieldSource||spell.publishedSpellSourceId===SHIELDS_OF_THE_SPIRIT||spell.publishedSpellSourceId===hasteSource&&spell.rank===3;
 }
 /** Pinned Player Core, archive revision 7d3884d3ef447afbb4434ec4d0802cceaa615ac7.
  * Shield: +1 circumstance AC through the existing Magic Shield marker,
  * Hardness 5 (+5 per two ranks), until the caster's next turn starts.
  * The reaction/cooldown owner is magicShieldBlock.ts. */
-export function selfConditionSpellBinding(spell:SpellEntry,actor:Combatant,companionId?:string):SelfConditionSpellBinding|undefined{
+export function selfConditionSpellBinding(spell:SpellEntry,actor:Combatant,companionId?:string,recipientId?:string):SelfConditionSpellBinding|undefined{
+ // A rank-three direct condition grant uses the same acquisition/clock as
+ // self markers, but retains the selected willing recipient and source.
+ if(spell.publishedSpellSourceId===hasteSource){
+  const c=spell.conditionApplied;
+  if(!recipientId||companionId||spell.name!=='Haste'||spell.rank!==3||spell.actions!==2||spell.targetType!=='singleAlly'||spell.rangeFt!==30||spell.manualOnly||spell.isFocus||spell.isCantrip||spell.saveType||spell.damageFormula||spell.compiledEffect||spell.castVariants||c?.name!=='Quickened'||c.value!==1||c.durationRounds!==10||JSON.stringify(c.extraActions)!=='["stride","strike"]')return;
+  return {source:{id:hasteSource,kind:'spell',name:spell.name},recipientId,condition:{name:'Quickened',value:1,extraActions:['stride','strike'],durationRounds:10,expiresOnId:actor.id,expiresAt:'start'},prohibited:[]};
+ }
  if(spell.publishedSpellSourceId===SHIELDS_OF_THE_SPIRIT)return spiritShieldsBinding(spell,actor,companionId);
  if(companionId!==undefined)return;
  if(!hasSelfConditionSpellSource(spell)||spell.name!=='Shield'||!spell.isCantrip||spell.manualOnly||
@@ -65,17 +74,18 @@ const json=(x:unknown)=>JSON.parse(JSON.stringify(x)) as Json;
 function read(state:readonly Combatant[],v:EffectInvocation,binding:SelfConditionSpellBinding){
  const context=v.action.context,instance=context.instance;
  const actor=state.find(c=>c.id===context.actorId);
- if(!instance||v.targetId!==undefined||context.targetIds.length!==1||context.targetIds[0]!==context.actorId||
+ const recipient=state.find(c=>c.id===(binding.recipientId??context.actorId));
+ if(!instance||v.targetId!==undefined||context.targetIds.length!==1||context.targetIds[0]!==recipient?.id||!recipient||recipient.defeated||recipient.mergedFamiliar||recipient.side!==actor?.side||
    !actor||actor.defeated||actor.masterCombatantId||actor.companionKind||
    state.some(c=>c.masterCombatantId===actor.id&&c.companionKind==='eidolon')||
    v.effect.type!==SELF_CONDITION_GRANT||Object.keys(v.effect.data).length!==0||
    binding.condition.expiresOnId!==actor.id||binding.prohibited.some(n=>hasCondition(actor,n)))
   throw Error('Self condition cast unavailable');
- return {actor,instance};
+ return {actor,recipient,instance};
 }
 function changeFor(state:readonly Combatant[],v:EffectInvocation,binding:SelfConditionSpellBinding):StateChange{
- const {actor,instance}=read(state,v,binding);
- return {id:v.occurrenceId,entityId:actor.id,type:SELF_CONDITION_CHANGE,source:binding.source,
+ const {actor,recipient,instance}=read(state,v,binding);
+ return {id:v.occurrenceId,entityId:recipient.id,type:SELF_CONDITION_CHANGE,source:binding.source,
   data:{applicationId:instance.id+':effect',condition:json(binding.condition)}};
 }
 export function registerSelfConditionSpellGrant(registry:EffectRegistry<Combatant[]>,binding:SelfConditionSpellBinding){
@@ -87,9 +97,9 @@ export function applySelfConditionSpellGrant(state:readonly Combatant[],change:S
  const expected=changeFor(state,v,binding);
  if(!equalJson(json(change),json(expected)))throw Error('Invalid self condition receipt');
  // Replace this singleton marker; the spell cannot stack with itself.
- const without=state.map(c=>c.id===change.entityId?{...c,conditions:(binding.also??[]).reduce((list,x)=>removeCondition(list,x.name),removeCondition(c.conditions,binding.condition.name))}:c);
+ const without=binding.recipientId?state.map(c=>c.id===change.entityId?{...c,conditions:c.conditions.filter(x=>x.name!==binding.condition.name||x.sourceId!==v.action.context.actorId)}:c):state.map(c=>c.id===change.entityId?{...c,conditions:(binding.also??[]).reduce((list,x)=>removeCondition(list,x.name),removeCondition(c.conditions,binding.condition.name))}:c);
  const applicationId=String(change.data.applicationId);
- const granted=settleCombatConditionGrants(without,change.entityId,[binding.condition,...(binding.also??[])],{sourceId:change.entityId,applicationId});
+ const granted=settleCombatConditionGrants(without,change.entityId,[binding.condition,...(binding.also??[])],{sourceId:v.action.context.actorId,applicationId});
  const companion=binding.companion;
  if(!companion)return granted;
  // A new companion shield ends any previous one from the same caster.

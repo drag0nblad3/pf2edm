@@ -1,3 +1,6 @@
+import {planPublishedPreparedCast} from './publishedPreparedCast';
+import type {StrikeGeometry} from './atomicStrike';
+import type {AttributeKey} from '../../../types/pf2e';
 import {floodStanceRemaining} from '../../earlyClassFeatures';
 import {applySubmergedAirLoss} from './aquaticBreath';
 import {isBardComposition} from './bardComposition';
@@ -11,15 +14,25 @@ import {cannotAct,hasCondition} from '../../combatEngine';
 
 export type SpellCastDebitResult=
  | {ok:false;reason:string}
- | {ok:true;spell:SpellEntry;state:Combatant[];casterIndex:number;castKind:CastKind};
+ | {ok:true;spell:SpellEntry;state:Combatant[];casterIndex:number;castKind:CastKind;publishedDamageAdjustment?:number;publishedStatistic?:{ability:AttributeKey;attackBonus:number;spellDC:number}};
 /** Resource debit and action economy debit must succeed against the SAME
  * authoritative combatant snapshot. This is a pure pre-effect transition,
  * not a commit receipt or a completed spell. */
-export function planSpellCastDebit(state:readonly Combatant[],selection:CastExecutionSelection,expectedSpell?:SpellEntry):SpellCastDebitResult{
+export function planSpellCastDebit(state:readonly Combatant[],selection:CastExecutionSelection,expectedSpell?:SpellEntry,g?:StrikeGeometry):SpellCastDebitResult{
  const candidates=state.filter(c=>c.id===selection.actorId);
  if(candidates.length!==1)return {ok:false,reason:'Invalid caster identity'};
  const actor=candidates[0];
  if(cannotAct(actor)||hasCondition(actor,'Confused')||hasCondition(actor,'Fleeing'))return {ok:false,reason:'Caster cannot voluntarily cast'};
+ if(actor.side==='enemy'){
+  const prepared=g&&planPublishedPreparedCast(actor,selection,g);
+  if(!prepared)return {ok:false,reason:'Unavailable published prepared cast'};
+  const {spell}=prepared;
+  if(expectedSpell&&JSON.stringify(expectedSpell)!==JSON.stringify(spell))return {ok:false,reason:'Casting definition changed'};
+  const issue=spellCastingIssue(actor,spell);if(issue)return {ok:false,reason:issue};
+  const debit=planCombatActionDebit(state,actor.id,selection.actionCost,0,'cast-a-spell');
+  if(!debit)return {ok:false,reason:'Action resources unavailable'};
+  return {ok:true,spell,state:applyCombatActionDebit(state,debit).map(c=>c.id===actor.id?{...c,abilityResources:prepared.abilityResources}:c),casterIndex:-1,castKind:spell.isCantrip?'cantrip':'prepared',publishedStatistic:prepared.statistic,publishedDamageAdjustment:prepared.damageAdjustment};
+ }
  const plan=planCastExecution(actor,selection);
  if(!plan.ok)return plan;
  const {spell}=plan;

@@ -1,3 +1,6 @@
+import {terrainConsumableRequest} from './terrainConsumables';
+import {creatureFormRequest} from './creatureForms';
+import {diversionThenSneakRequest} from './diversionThenSneak';
 import {objectStrikeActivityRequest} from './battlefieldObjectStrike';
 import {authoredChargeRequest} from './suddenCharge';
 import {innateSelfSizeRequest} from './reviewedInnateSizeSpell';
@@ -117,7 +120,7 @@ export function nativeEnemyDecisionRequest(id:string,actor:Combatant,d:EnemyDeci
   case 'retch':return enemyRetchRequest(id,actor.id);
   case 'pickup':return d.weapon&&d.groundItemId?equipmentRequest(id,actor.id,PICKUP_PHYSICAL,{kind:'weapon',weaponId:d.weapon.id,groundItemId:d.groundItemId}):undefined;
   case 'regrip':{const w=enemyRegripWeapon(actor);return w?equipmentRequest(id,actor.id,ENEMY_REGRIP,{kind:'weapon',weaponId:w.id}):undefined;}
-  case 'stow':case 'draw':return d.weapon||d.shield?equipmentRequest(id,actor.id,d.type==='stow'?'basic:stow':'basic:draw',d.shield?{kind:'shield'}:{kind:'weapon',weaponId:d.weapon!.id}):undefined;
+  case 'stow':case 'draw':return d.carriedItemId?equipmentRequest(id,actor.id,d.type==='stow'?'basic:stow':'basic:draw',{kind:'item',itemId:d.carriedItemId}):d.weapon||d.shield?equipmentRequest(id,actor.id,d.type==='stow'?'basic:stow':'basic:draw',d.shield?{kind:'shield'}:{kind:'weapon',weaponId:d.weapon!.id}):undefined;
   case 'reload':return d.weapon?enemyReloadRequest(id,actor,d.weapon):undefined;
   case 'drench':return drenchRequest(id,actor.id);
   case 'animal-shield':return t?animalShieldRequest(id,actor.id,t):undefined;
@@ -136,6 +139,7 @@ export function nativeEnemyDecisionRequest(id:string,actor:Combatant,d:EnemyDeci
   }
   case 'swig':return dockhandSwigRequest(id,actor.id,d.groundItemId);
   case 'draw-bottle':return dockhandBottleDrawRequest(id,actor.id);
+  case 'diversion-sneak':return d.diversionSneak?diversionThenSneakRequest(id,actor.id,d.diversionSneak):undefined;
   case 'strike-series':return d.strikeSeries?publishedStrikeSeriesRequest(id,actor.id,d.strikeSeries):undefined;
   case 'radial-followup':return t&&d.radialDirection?radialFollowupRequest(id,actor.id,t,d.radialDirection):undefined;
   case 'steal-shadow':return t?stealShadowRequest(id,actor.id,t):undefined;
@@ -154,6 +158,8 @@ export function nativeEnemyDecisionRequest(id:string,actor:Combatant,d:EnemyDeci
   case 'wriggling-rush':return d.rush?wrigglingRushRequest(id,actor.id,d.rush):undefined;
   case 'jet':return d.destX!==undefined&&d.destY!==undefined?jetRequest(id,actor.id,d.destX,d.destY):undefined;
   case 'authored-charge':return d.charge?authoredChargeRequest(id,d.charge):undefined;
+  case 'terrain-consumable':return d.terrainItemId?terrainConsumableRequest(id,actor.id,d.terrainItemId,actor.x,actor.y):undefined;
+  case 'change-creature-form':return creatureFormRequest(id,actor.id,'equine','Large');
   case 'innate-self-size':return innateSelfSizeRequest(id,actor.id);
   case 'innate-teleport':return d.destX!==undefined&&d.destY!==undefined?innateTeleportRequest(id,actor.id,d.destX,d.destY):undefined;
   case 'astral-blink':return d.destX!==undefined&&d.destY!==undefined?astralBlinkRequest(id,actor.id,d.destX,d.destY):undefined;

@@ -53,6 +53,20 @@ for(const [target,remaining] of [[fascinated.id,['unrelated']],[ally.id,['recipi
  assert.deepEqual(result.snapshot.state.find(c=>c.id===fascinated.id)?.conditions.filter(c=>c.name==='Fascinated').map(c=>c.applicationId),remaining);
 }
 
+import {tickConditionDurations} from '../src/lib/rules/combat/conditionState';
+{
+ const deferred:ConditionInstance={...expiryRecipient,applicationId:'delayed-release',sourceHostilityExpiry:'recipient-at-origin-end'};
+ const target={...fascinated,conditions:[deferred,unrelated]};
+ const outcome=dispatchCombatAction(initialCombatantSnapshot([enemy,target,ally]),strikeRequest('delayed-release',enemy.id,target.id,sword.id),0,defensiveGeometry,rng);
+ assert.ok(outcome.route.route==='resolver'&&outcome.route.result.status==='completed');
+ const live=outcome.snapshot.state.find(c=>c.id===target.id)!;
+ assert.equal(live.conditions.find(c=>c.applicationId==='delayed-release')?.durationRounds,1);
+ const wrongTurn=tickConditionDurations(outcome.snapshot.state,[target.id],'end').combatants;
+ assert.ok(wrongTurn.find(c=>c.id===target.id)?.conditions.some(c=>c.applicationId==='delayed-release'));
+ const released=tickConditionDurations(wrongTurn,[enemy.id],'end').combatants;
+ assert.deepEqual(released.find(c=>c.id===target.id)?.conditions.filter(c=>c.name==='Fascinated').map(c=>c.applicationId),['unrelated']);
+}
+
 import {settleTurnBoundary} from '../src/lib/rules/integration/turnBoundary';
 import {guardianRestrictedReactionEligible,grantGuardianInitiativeReactions,spendGuardianRestrictedReaction} from '../src/lib/rules/integration/guardianReactionTime';
 const reactionTimeSheet=buildCharacterSheetFromDraft(createRecommendedDraft('Guardian',7));

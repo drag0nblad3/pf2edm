@@ -57,6 +57,9 @@ export function reviewedPrimitiveActionTargetCount(spell:ChoiceSpell):number|und
 function choiceRow(spell:ChoiceSpell){
  return programs.records.find(r=>'castChoice' in r&&r.sourceId===spell.publishedSpellSourceId&&r.name===spell.name&&r.publication===spell.sourceBook&&spell.ruleStatus!=='custom'&&!spell.isInnate&&!spell.isFocus&&(!spell.isCantrip||r.target==='enemy'&&r.cantrip));
 }
+export function allowsPrimitiveSpellEffectChoice(spell:ChoiceSpell):boolean{
+ return programs.records.some(r=>'spellEffectCounteract' in r&&r.spellEffectCounteract===true&&r.sourceId===spell.publishedSpellSourceId&&r.name===spell.name&&r.publication===spell.sourceBook&&spell.ruleStatus!=='custom'&&!spell.isInnate);
+}
 export function requiresPrimitiveSecondaryRecipient(spell:ChoiceSpell):boolean{
  return programs.records.some(r=>'secondaryRecipient' in r&&r.secondaryRecipient==='willing-ally'&&r.sourceId===spell.publishedSpellSourceId&&r.name===spell.name&&r.publication===spell.sourceBook&&spell.ruleStatus!=='custom'&&!spell.isInnate&&!!spell.isFocus===r.focus&&!!spell.isCantrip===r.cantrip);
 }
@@ -113,8 +116,14 @@ const degrees=['criticalFailure','failure','success','criticalSuccess'] as const
  * unknown leaves rather than quietly advertise a partial legacy cast. */
 export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,rank:number,ownedGrantedCantrip=false):SpellEntry{
  spell=primitiveGroupedAttackDisplay(spell,hit,rank);
+ const diversion=programs.records.find(r=>'skillDiversion' in r&&r.skillDiversion===true&&r.sourceId===hit.sourceId&&r.name===hit.n&&r.publication===hit.src);
+ if(diversion&&!spell.isInnate&&spell.ruleStatus!=='custom'&&hit.a===String(diversion.cost)&&hit.t.includes('cantrip')&&(diversion.traditions as readonly string[]).includes(spell.tradition))return {...spell,manualOnly:false,targetType:'singleEnemy',rangeFt:diversion.rangeFt};
+ const counteract=programs.records.find(r=>'spellEffectCounteract' in r&&r.spellEffectCounteract===true&&r.sourceId===hit.sourceId&&r.name===hit.n&&r.publication===hit.src);
+ if(counteract&&spell.ruleStatus!=='custom'&&!spell.isInnate&&!hit.sv&&!hit.atk&&hit.a===String(counteract.cost)&&hit.rng===counteract.rangeFt+' feet'&&hit.tg===counteract.targetText&&(counteract.traditions as readonly string[]).includes(spell.tradition))return {...spell,manualOnly:false,targetType:'singleEnemy',rangeFt:counteract.rangeFt,description:spell.description+'\nOrdinary creature spell effects with recorded original rank and DC only. Player casting controls still select an enemy and default to the highest-rank effect; unattended magic items and multi-component applications remain unavailable.'};
  const direct=programs.records.find(r=>r.sourceId===hit.sourceId&&r.name===hit.n&&r.publication===hit.src&&(r.target==='ally'||r.target==='self'));
  const directSteps=direct&&(direct.profiles as Record<string,unknown>)[String(rank)];
+ if(direct&&'directCondition' in direct&&direct.directCondition===true&&!spell.isInnate&&spell.ruleStatus!=='custom'&&!hit.sv&&!hit.atk&&hit.r===direct.baseRank&&hit.a===String(direct.cost)&&hit.rng===direct.rangeText&&hit.tg===direct.targetText&&(direct.traditions as readonly string[]).includes(spell.tradition)&&Array.isArray(directSteps))return {...spell,manualOnly:false,targetType:'singleAlly',rangeFt:direct.rangeFt,conditionApplied:undefined};
+
  // Instantaneous ally healing is projected from the exact reviewed program;
  // manual secondary clauses must remain visible and must not imply completion.
  if(direct&&direct.target==='ally'&&!direct.cantrip&&direct.focus===!!spell.isFocus&&!spell.isInnate&&spell.ruleStatus!=='custom'&&!isDniSpell(spell.name,spell.publishedSpellSourceId)&&hit.rm===1&&hit.r===direct.baseRank&&hit.a===String(direct.cost)&&hit.rng===direct.rangeFt+' feet'&&hit.tg===direct.targetText&&!hit.sv&&!hit.atk&&(direct.focus||(direct.traditions as readonly string[]).includes(spell.tradition))&&Array.isArray(directSteps)&&directSteps.length===1){

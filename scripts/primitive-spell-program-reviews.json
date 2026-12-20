@@ -5515,6 +5515,19 @@
                 "unit": "round"
               }
             }
+          },
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "native:revealing-light",
+              "name": "Revealing Light",
+              "value": null,
+              "duration": {
+                "value": 100,
+                "unit": "round"
+              }
+            }
           }
         ],
         "failure": [
@@ -5524,6 +5537,19 @@
               "recipient": "recipient",
               "conditionId": "conditions:TkIyaNPgTZFBCCuh",
               "name": "Dazzled",
+              "value": null,
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          },
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "native:revealing-light",
+              "name": "Revealing Light",
               "value": null,
               "duration": {
                 "value": 10,
@@ -5545,12 +5571,25 @@
                 "unit": "round"
               }
             }
+          },
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "native:revealing-light",
+              "name": "Revealing Light",
+              "value": null,
+              "duration": {
+                "value": 2,
+                "unit": "round"
+              }
+            }
           }
         ],
         "criticalSuccess": []
       },
       "manualFollowups": [
-        "Apply the source's visibility override manually: invisible targets become concealed instead; other concealment is suppressed for the same duration. The native grant only handles Dazzled."
+        "Visibility override shares the native Revealing Light condition; independent Hide/Sneak and other sources of hidden or undetected state remain distinct."
       ]
     },
     {
@@ -8020,6 +8059,106 @@
           "recipient": "self"
         }
       }
+    },
+    {
+      "sourceId": "spells:uZK2BYzPnxUBnDjr",
+      "sourceFingerprint": "849c38c7dbf45bb06f107745af31c21208aed58b766d63ca8db628e01ce2d9b0",
+      "target": "enemy",
+      "attackConditionRanks": [
+        {
+          "rank": 1,
+          "rounds": 1
+        },
+        {
+          "rank": 2,
+          "rounds": 2
+        },
+        {
+          "rank": 4,
+          "rounds": 10
+        }
+      ],
+      "attackConditionBranches": {
+        "success": {
+          "conditionId": "native:escape-speed",
+          "name": "Escape-bound Speed Penalty"
+        },
+        "criticalSuccess": {
+          "conditionId": "conditions:eIcWbB5o3pP6OIMe",
+          "name": "Immobilized"
+        }
+      },
+      "speedPenaltyFt": -10
+    },
+    {
+      "sourceId": "spells:aIHY2DArKFweIrpf",
+      "sourceFingerprint": "ea019c12445136527fa3bdb06f4ca9aa6d67cee855ea1c61ff22f039c517fc46",
+      "target": "enemy",
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "native:compelled-wait",
+              "name": "Compelled Wait",
+              "value": 3
+            }
+          }
+        ],
+        "failure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "native:compelled-wait",
+              "name": "Compelled Wait",
+              "value": 1
+            }
+          }
+        ],
+        "success": [],
+        "criticalSuccess": []
+      },
+      "lastRank": 4,
+      "manualFollowups": [
+        "The supported ordinary cast commands the target to stand in place; other commands and rank-five multi-target casting are not yet available."
+      ]
+    },
+    {
+      "sourceId": "spells:9HpwDN4MYQJnW0LG",
+      "sourceFingerprint": "a3a774fce4441077d0ee850d708ac4854d4522f3c233730f749c2ca10f5046ca",
+      "target": "enemy",
+      "spellEffectCounteract": true,
+      "manualFollowups": [
+        "Ordinary hostile creature spell effects with recorded original rank and DC only. Unattended magic items, allied effect selection, and choosing among multiple applications remain unavailable."
+      ]
+    },
+    {
+      "sourceId": "spells:XXqE1eY3w3z6xJCB",
+      "sourceFingerprint": "526c10ab43b484948af11456a63f897a4feba62393ca3dffca6ea770a70de79f",
+      "target": "ally",
+      "directConditionRanks": [
+        {
+          "rank": 2,
+          "conditionId": "conditions:zJxUflt9np0q4yML",
+          "name": "Invisible",
+          "value": 1,
+          "rounds": 100
+        },
+        {
+          "rank": 4,
+          "conditionId": "conditions:zJxUflt9np0q4yML",
+          "name": "Invisible",
+          "value": 2,
+          "rounds": 10
+        }
+      ]
+    },
+    {
+      "sourceId": "spells:0zU8CPejjQFnhZFI",
+      "sourceFingerprint": "d79085729f6c61516392e8ca87442845e7699a9140e1b4405805b188eb9b6d40",
+      "skillDiversion": true
     }
   ]
 }

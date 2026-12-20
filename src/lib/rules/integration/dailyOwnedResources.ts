@@ -1,3 +1,4 @@
+import {CONSUME_THRALL} from './thrallSourceIds';
 import {deathThreshold,type Vitality} from '../effects/vitality';
 import type {CharacterSheet,Combatant,DailyResources} from '../../../types/pf2e';
 import {characterSourceRevision,classLevelFeatureRequirements} from '../../characterSourceFacts';
@@ -7,7 +8,7 @@ import {ownedResourceId,reconcileOwnedResources,spendOwnedResources,recoverOwned
  * and recovery rule are admitted here; effect execution remains separate. */
 const revision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
 const grants=[{className:'Guardian',level:3,sourceId:'class-features:U9t3cmF4eXFiF7oI',slug:'tough-to-kill',maximum:1}] as const;
-export const CONSUME_THRALL='actions:HW8FAK8Gp9GBrFUo';
+export {CONSUME_THRALL} from './thrallSourceIds';
 function consumeThrallDefinition(sheet:Pick<CharacterSheet,'id'|'className'|'level'|'feats'>):OwnedResourceDefinition[]{
  if(sheet.className!=='Necromancer')return [];
  const edge=classLevelFeatureRequirements('Necromancer',1)?.find(e=>e.identityResolved&&e.sourceId==='class-features:lM2qUPIKrxDGp5HQ');

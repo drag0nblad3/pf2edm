@@ -1,3 +1,7 @@
+import {NPC_POCKET_ROUND,npcPocketDraw} from './publishedNpcDoses';
+import {applyTerrainConsumable} from './terrainConsumables';
+import {TERRAIN_CONSUMABLE_EFFECT} from './terrainConsumableSources';
+import {diversionThenSneakSource,ownsDiversionThenSneak} from './diversionThenSneak';
 import {PICKUP_ITEM,RELEASE_ITEM,CONSUME_LOOSE_ITEM,DISCOVER_LOOSE_ITEM,applyLooseDiscovery,applyLooseItemChange} from './unattendedItems';
 import {OBJECT_STRIKE_CHANGE,applyBattlefieldObjectStrikeChange} from './battlefieldObjectStrike';
 import {settleItemInteractionVulnerabilities} from './heldItemVulnerability';
@@ -13,6 +17,7 @@ import {STEAL_SHADOW,applyStealShadowChange} from './stealShadow';
 import {MONK_POISON_RECOVERY,applyMonkPoisonRecovery} from './monkDefenseActions';
 import {BUCK,applyBuck} from './buck';
 import {placeSeparated} from './mountedCombat';
+import {CREATURE_FORM_EFFECT,applyCreatureForm} from './creatureForms';
 import {MOUNT_EFFECT,applyMount} from './mountAction';
 import {ENTREAT_EFFECT,applyEntreatChange} from './entreatSpirit';
 import {MASK_TRANSFORM_EFFECT,applyMaskTransformChange} from './maskFamiliarAction';
@@ -133,7 +138,7 @@ import {NO_ESCAPE,applyNoEscapeChange} from './noEscape';
 import {skillFreeActionAvailable} from '../combat/skillActionContributions';
 import {ancestryFlight} from '../combat/ancestryFlight';
 import {spendRoundUse} from './abilityResources';
-import { registry, FLY, KIP_UP, kipUpSource, DEVOTED_GUARDIAN, devotedGuardianReady, ANOINT_ALLY, anointAllyReady, RAISE_SHIELD, STAND, source, DUELING_PARRY, parrySource, TWIN_PARRY, twinParrySource, standSource } from './basicCombatRegistry';
+import { getBasicCombatRegistry, FLY, KIP_UP, kipUpSource, DEVOTED_GUARDIAN, devotedGuardianReady, ANOINT_ALLY, anointAllyReady, RAISE_SHIELD, STAND, source, DUELING_PARRY, parrySource, TWIN_PARRY, twinParrySource, standSource } from './basicCombatRegistry';
 
 // Pilot owns combatant state, not legacy windows, geometry or persistence.
 export {initialCombatantSnapshot,updateLegacyCombatants,type CombatantSnapshot} from './basicCombatSnapshots';
@@ -156,11 +161,11 @@ export function reviewedReadinessWeapon(actor:Combatant,id:string){
 }
 import {TWISTING_TREE_REGRIP,twistingTreeRegripOwner} from './magusTwistingTree';
 export function resourceSpendEligible(actor:Combatant,source:RuleSource):boolean{
- return source.id===TWISTING_TREE_REGRIP?twistingTreeRegripOwner(actor):source.id===DOCKHAND_SWIG?ownsSwig(actor):
+ return source.id===diversionThenSneakSource.id?ownsDiversionThenSneak(actor):source.id===TWISTING_TREE_REGRIP?twistingTreeRegripOwner(actor):source.id===DOCKHAND_SWIG?ownsSwig(actor):
    source.id===WISP_FEED&&ownsFeed(actor)&&hasReviewedWispGlow(actor);
 }
 // Reuse the compiler's native healing port, not a second dice/HP implementation.
-export const reviewedOrdinaryHealing=nativePrimitiveHealing(id=>registry.action(id),
+export const reviewedOrdinaryHealing=nativePrimitiveHealing(id=>getBasicCombatRegistry().action(id),
  (
    state,
    origin,
@@ -174,7 +179,7 @@ export const reviewedOrdinaryHealing=nativePrimitiveHealing(id=>registry.action(
 import {applyFanFeintChange,FAN_FEINT_CHANGE} from './fanDancerFeint';
 import {applyScoutFeintChange,SCOUT_FEINT_CHANGE} from './scoutsCharge';
 export function reviewedWornTimedModifier(g:RetchGeometry){
- return nativePrimitiveTimedModifier(id=>registry.action(id),(state,origin,recipient,source)=>wornDailyTimedEligible(state,origin,recipient,source.id,g),{encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId});
+ return nativePrimitiveTimedModifier(id=>getBasicCombatRegistry().action(id),(state,origin,recipient,source)=>wornDailyTimedEligible(state,origin,recipient,source.id,g),{encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId});
 }
 function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneration?:RegenerationDamageAuthority,geometry?:RetchGeometry,tiles:Map<string,GridTile>|undefined=geometry?.tileMap,board:import('../../../types/pf2e').CombatEncounterData|undefined=geometry?.encounter): Combatant[] {
   if(change.type===AREA_FIRE_EXTINGUISH)return applyAreaFireExtinguish(state,change,geometry);
@@ -196,6 +201,8 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
     return spendFamiliarAid(state,aid.aider.id,aid.ability.id);
   }
   if(change.type===BUCK)return applyBuck(state,change);
+  if(change.type===TERRAIN_CONSUMABLE_EFFECT)return applyTerrainConsumable(state,change,geometry);
+  if(change.type===CREATURE_FORM_EFFECT)return applyCreatureForm(state,change,geometry);
   if(change.type===MOUNT_EFFECT)return applyMount(state,change,geometry);
   if(change.type===MASK_TRANSFORM_EFFECT)return applyMaskTransformChange(state,change,geometry);
   if(change.type===FOCUS_GRANT)return applyFocusGrant(state,change,geometry?.turnOwnerId);
@@ -204,7 +211,7 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
   if(change.type===ENTREAT_EFFECT)return applyEntreatChange(state,change,geometry);
   if(change.type===WEAPON_PARRY)return applyWeaponParryChange(state,change);
   if(change.type===SOURCE_IMMUNITY_EFFECT)return applySourceImmunity(state,change);
-  if(change.type===USE_INTERVAL||change.type===RECOVERY_CHECK)return applyRecoveryChange(state,change,id=>registry.action(id),geometry);
+  if(change.type===USE_INTERVAL||change.type===RECOVERY_CHECK)return applyRecoveryChange(state,change,id=>getBasicCombatRegistry().action(id),geometry);
   if(change.type===MUTAGEN_END)return applyMutagenEnd(state,change);
   if(change.type===reviewedOrdinaryHealing.contract.handler.type){
     if(wornDailyDefinitions.some(d=>d.source.id===change.source.id)&&(!geometry||!wornDailyHealingEligible(state,String(change.data.originId),change.entityId,change.source.id,geometry)))throw Error('Worn healing target unavailable');
@@ -218,9 +225,9 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
     return healed.map(c=>c.id===change.entityId?{...c,daily:{...c.daily,restorativeFamiliarUsed:true}}:c);
   }
   if(change.type===POISON_TOOTH_EFFECT)return applyPoisonToothChange(state,change,geometry);
-  if(change.type===ABILITY_SPEND_EFFECT)return applyAbilitySpendChange(state,change,id=>registry.action(id),resourceSpendEligible);
+  if(change.type===ABILITY_SPEND_EFFECT)return applyAbilitySpendChange(state,change,id=>getBasicCombatRegistry().action(id),resourceSpendEligible);
   if (!actorFor(state, change.entityId)) throw Error('Missing mutation entity');
-  if(change.type===EQUIPMENT_MODE_EFFECT)return applyEquipmentModeChange(state,change,id=>registry.action(id));
+  if(change.type===EQUIPMENT_MODE_EFFECT)return applyEquipmentModeChange(state,change,id=>getBasicCombatRegistry().action(id));
   if(change.type==='combat.midturn-stun')return applyMidTurnStunSettlement(state,change);
   if(change.type===FIRST_ACTION_EXPIRY)return applyFirstActionExpiry(state,change);
   if(change.type===EXPIRE_BOUND_DOSE)return applyBoundDoseExpiration(state,change);
@@ -253,7 +260,7 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
   if(change.type===DEBRIS_CLEAR_CHANGE)return applyClearDebrisChange(state,change,board&&tiles?{encounter:board,tileMap:tiles,strike:geometry}:undefined);
  if(change.type===CRATE_TERRAIN_CHANGE||change.type==='dockhand.crate-damage')return applyHeftCrateChange(state,change);
   if(change.type===OBJECT_TERRAIN_CHANGE)return applyObjectItemChange(state,change);
-  if(change.type===WEAPON_READY_EFFECT)return applyWeaponReadyChange(state,change,id=>registry.action(id),reviewedReadinessWeapon,
+  if(change.type===WEAPON_READY_EFFECT)return applyWeaponReadyChange(state,change,id=>getBasicCombatRegistry().action(id),reviewedReadinessWeapon,
     (actor,id,clock)=>id===GUARD_RELOAD?guardBoltIssue(actor,clock):id===DOCKHAND_DRAW_BOTTLE?carriedThrowStockIssue(actor,clock):id===REFILL_RESERVOIR?reservoirRefillIssue(actor):publishedReloadIssue(actor,id,clock));
   if(change.type.startsWith('bosun.command-'))return applyBosunCommandChange(state,change);
   if(change.type.startsWith('thaumaturge.wand-'))return applyWandChange(state,change,regeneration);
@@ -262,7 +269,7 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
   if(change.type.startsWith('ancestry.'))return applyAncestryActionChange(state,change);
    if(change.type==='detection.break-action')return state.map(c=>c.id===change.entityId?{...c,conditions:breakBoundDetection(c.conditions,c.id)}:c);
   if(change.type===CONDITION_TRANSITION&&change.data.targetId!==undefined)
-    return applyTargetConditionTransition(state,change,id=>registry.action(id),
+    return applyTargetConditionTransition(state,change,id=>getBasicCombatRegistry().action(id),
       (s,id,origin,target)=>id===GUARDIAN_TAUNT?guardianTauntReady(actorFor(s,origin),actorFor(s,target),geometry?.tileMap):id===DEVOTED_GUARDIAN?devotedGuardianReady(actorFor(s,origin),actorFor(s,target)):id===ANOINT_ALLY?anointAllyReady(actorFor(s,origin),actorFor(s,target)):id===PERSON_OF_INTEREST?personOfInterestReady(s.filter(c=>c.id!==target),actorFor(s,origin),actorFor(s,target)):
        id===ANIMAL_SHIELD?animalShieldRecipient(s,origin,target,geometry):id===ACTIVATE_DEFENSES&&clockworkDefenseRecipient(s,origin,target),
       (actor,binding)=>binding==='held-shield-protection'&&actor.shield?actor.shield.name.trim().toLowerCase()==='tower shield'?2:1:undefined);
@@ -273,8 +280,8 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
   if(change.type==='equipment.clear-path-shove')return applyClearPathShove(state,change,geometry);
   if(change.type==='equipment.thoughtful-recall')return applyThoughtfulRecall(state,change,geometry);
   if(change.type==='equipment.covered-hide')return applyCoveredHide(state,change,geometry);
-  if(change.type==='equipment.change'&&(change.data.actionId===PICKUP_ITEM||change.data.actionId===RELEASE_ITEM||change.data.actionId===CONSUME_LOOSE_ITEM)){if(!board||!tiles)throw Error('Unattended item requires battlefield authority');return state.map(a=>a.id===change.entityId?applyLooseItemChange(a,change,{encounter:board,tileMap:tiles},id=>registry.action(id)):a);}
-  if(change.type==='equipment.change'||change.type==='equipment.swap-flourish'||change.type==='equipment.cover'||change.type==='equipment.diversion'||change.type==='equipment.raconteur-demoralize'){const after=applyEquipmentChange(state,change);return geometry?settleItemInteractionVulnerabilities(state,after,change,geometry):after;}
+  if(change.type==='equipment.change'&&(change.data.actionId===PICKUP_ITEM||change.data.actionId===RELEASE_ITEM||change.data.actionId===CONSUME_LOOSE_ITEM)){if(!board||!tiles)throw Error('Unattended item requires battlefield authority');return state.map(a=>a.id===change.entityId?applyLooseItemChange(a,change,{encounter:board,tileMap:tiles},id=>getBasicCombatRegistry().action(id)):a);}
+  if(change.type==='equipment.change'||change.type==='equipment.swap-flourish'||change.type==='equipment.cover'||change.type==='equipment.diversion'||change.type==='equipment.raconteur-demoralize'){let after=applyEquipmentChange(state,change);if(change.type==='equipment.change'&&change.data.actionId==='basic:draw'&&change.data.kind==='item'&&state.some(a=>a.id===change.entityId&&npcPocketDraw(a,change.data.itemId))){if(!geometry)throw Error('Hidden Pockets requires round authority');after=after.map(a=>a.id===change.entityId?spendRoundUse(a,NPC_POCKET_ROUND,{encounterId:geometry.encounter.id,round:geometry.round}):a);}return geometry?settleItemInteractionVulnerabilities(state,after,change,geometry):after;}
   if(change.type===STRIKE_SPLASH){if(!geometry)throw Error('Missing splash geometry');return applyStrikeSplashChange(state,change,geometry);}
   if(change.type===AUTHORED_NPC_STOCK){if(!geometry)throw Error('Missing authored stock geometry');return applyAuthoredNpcStockChange(state,change,geometry);}
   if(change.type.startsWith('strike.')||change.type===FORCED_STEP_EFFECT)return applyStrikeChange(state,change,regeneration,geometry?.encounter.id,geometry);
@@ -340,7 +347,7 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
         if(typeof actionId!=='string'||(actionId===DOCKHAND_SWIG||actionId===DOCKHAND_SWIG_LOOSE||actionId===WISP_FEED
           ?!resourceSpendEligible(c,change.source):actionIssues(state,actionId,c.id).length>0))
           throw Error('Condition transition owner unavailable');
-        const next=bindTranceAction(applyConditionTransition(c,change,id=>registry.action(id),conditionTransitionWeapon),actionId,change.id);
+        const next=bindTranceAction(applyConditionTransition(c,change,id=>getBasicCombatRegistry().action(id),conditionTransitionWeapon),actionId,change.id);
         // Preserve the existing immediate-action eligibility for Devoted Guardian.
         if(actionId===TUNNEL_WALL)return {...next,lastRaiseShieldAction:true,conditions:[...next.conditions,
           {name:'Tunnel Wall',sourceId:TUNNEL_WALL,applicationId:change.id,expiresOnId:c.id,expiresAt:'start',durationRounds:1}]};

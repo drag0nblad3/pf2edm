@@ -35,6 +35,7 @@ export function reconcileConditionDependencies(conditions:ConditionInstance[]):C
 
 /** Rider data must belong to an actual positive, source-owned Sickened grant. */
 export function validConditionRecoveryRiders(c:ConditionInstance):boolean{
+ if(c.escapeBound!==undefined||c.name==='Escape-bound Speed Penalty')return c.escapeBound===true&&['Escape-bound Speed Penalty','Immobilized'].includes(c.name)&&!!c.sourceId&&!!c.applicationId&&Number.isSafeInteger(c.spellDC)&&c.spellDC!>0&&Number.isSafeInteger(c.durationRounds)&&c.durationRounds!>0&&!!c.expiresOnId&&!!c.expiresAt&&[-5,-10,-15,-20,-25,-30].includes(c.conditionSpeedPenaltyFt!)&&c.automaticRetch===undefined;
  if(c.conditionSpeedPenaltyFt===undefined&&c.automaticRetch===undefined)return true;
  // A source-owned persistent damage grant can carry its own status Speed penalty.
  if(c.name==='Persistent Damage')return c.automaticRetch===undefined&&!!c.sourceId&&!!c.applicationId&&!!c.damageType&&Number.isSafeInteger(c.conditionSpeedPenaltyFt)&&c.conditionSpeedPenaltyFt!<0&&c.conditionSpeedPenaltyFt!>=-30&&c.conditionSpeedPenaltyFt!%5===0;
@@ -42,7 +43,7 @@ export function validConditionRecoveryRiders(c:ConditionInstance):boolean{
 }
 /** Land Speed riders of a source-owned condition (Sickened); `allSpeeds` selects persistent damage riders, which apply to every Speed. */
 export function conditionOwnedSpeedModifiers(conditions:readonly ConditionInstance[],allSpeeds=false):NumericModifier[]{
- return conditions.flatMap(c=>validConditionRecoveryRiders(c)&&c.conditionSpeedPenaltyFt!==undefined&&(c.name==='Persistent Damage')===allSpeeds?[{source:JSON.stringify([c.sourceId,c.applicationId,'condition-speed']),type:'status' as const,value:c.conditionSpeedPenaltyFt}]:[]);
+ return conditions.flatMap(c=>validConditionRecoveryRiders(c)&&c.conditionSpeedPenaltyFt!==undefined&&(c.name==='Persistent Damage'||c.escapeBound===true)===allSpeeds?[{source:JSON.stringify([c.sourceId,c.applicationId,'condition-speed']),type:c.escapeBound?'circumstance' as const:'status' as const,value:c.conditionSpeedPenaltyFt}]:[]);
 }
 
 /** A floor is an independent valued grant which remains irreducible while its

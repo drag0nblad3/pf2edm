@@ -486,3 +486,28 @@ import {planTemporaryTerrainDamage as planTimedTerrainDamage} from '../src/lib/r
  const close=move(actor,{...foe,x:3},()=>0);
  assert.ok(close.receipts[0].events.some(e=>e.data.kind==='movement-secret'&&e.data.natural===1));
 }
+
+// Source-directed approach uses ordinary movement geometry and the native
+// transaction, including exact-path validation, without a named enemy branch.
+{
+ const actor={...mover,level:3,initiative:15,currentHp:20,maxHp:20,tempHp:0,actionsRemaining:3,quickenedAction:false,tandemBonusAction:false,weapons:[],saves:{fortitude:0,reflex:0,will:0},attacksThisTurn:0,defeated:false,
+  conditions:[{name:'Fascinated' as const,sourceId:'lure',compelledApproach:{avoidWater:true},allowedActionIds:['stride','stand','swim','crawl']}]};
+ const lure={...actor,id:'lure',side:'enemy' as const,x:6,y:0,conditions:[]};
+ const terrain=buildTileMap([{x:1,y:0,terrain:'hazard',hazardKind:'environmental'}]);
+ const g={...geometry,tileMap:terrain,movementConsequences:{encounterLevel:3,hazardsDisabled:false,turnOwnerId:actor.id}};
+ const start=initialCombatantSnapshot([actor,lure]);
+ const release=initialCombatantSnapshot([{...actor,conditions:[]},lure]);
+ const short=moveRequest('short-approach',actor.id,'stride',0,1,['0,0','0,1']);
+ const unsafe=moveRequest('unsafe-approach',actor.id,'stride',4,0,['0,0','1,0','2,0','3,0','4,0']);
+ const safe=moveRequest('safe-approach',actor.id,'stride',5,1,['0,0','1,1','2,1','3,1','4,1','5,1']);
+ const rejected=(r:ReturnType<typeof moveRequest>,snapshot=start)=>{
+  const preview=previewBasicAction(snapshot,r,g);
+  return preview.route!=='resolver'||!preview.result.allowed;
+ };
+ assert.ok(rejected(short));assert.ok(rejected(unsafe));assert.ok(!rejected(short,release));
+ const preview=previewBasicAction(start,safe,g);assert.ok(preview.route==='resolver'&&preview.result.allowed);
+ const done=dispatchCombatAction(start,safe,0,g,{next:()=>0.5}).snapshot;
+ assert.equal(done.state[0].x,5);assert.equal(done.state[0].actionsRemaining,2);
+ const adjacent=initialCombatantSnapshot([{...actor,x:5},lure]);
+ assert.ok(rejected(moveRequest('leave-adjacency',actor.id,'stride',4,0,['5,0','4,0']),adjacent));
+}

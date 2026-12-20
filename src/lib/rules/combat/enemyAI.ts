@@ -1,3 +1,8 @@
+import {npcPocketGrip,publishedNpcDoseStockValid} from '../integration/publishedNpcDoses';
+import {smokeBallRadius} from '../integration/terrainConsumableSources';
+import {weaponHeld,weaponHands} from '../../playerEquipmentRules';
+import {creatureForm,planCreatureForm} from '../integration/creatureForms';
+import {chooseDiversionThenSneak,type DiversionSneakSelection} from '../integration/diversionThenSneak';
 import {chooseBattlefieldObjectStrike} from '../integration/battlefieldObjectStrike';
 import {chooseBurrow} from '../integration/burrowMovement';
 import {burrowDepartureIssue} from '../integration/burrowMovementHandler';
@@ -18,6 +23,7 @@ import {chooseRefill} from '../integration/enemyEquipmentRecovery';
 import {elbowGripCondition,enemyRegripWeapon} from '../integration/enemyEquipmentRecovery';
 import {scamperReachableCells,planScamperMove} from '../integration/ancestryActions';
 import {ownsMonsterScamper} from '../integration/publishedScamper';
+import {isPreparedEnemySave} from '../integration/publishedEnemySaveSpells';
 import {choosePublishedStrikeSeries,type StrikeSeriesSelection} from '../integration/publishedStrikeSeries';
 import {chooseRadialFollowup} from '../integration/radialStrikeFollowup';
 import {chooseEnemyWeaponParry} from '../integration/weaponParryAction';
@@ -49,6 +55,7 @@ import {chooseHeftCrate} from '../integration/dockhandHeftCrate';
 import type {CrateThrow} from '../integration/battlefieldObjects';
 import {GUARD_CROSSBOW_ID,reviewedGuardCrossbow,guardBoltIssue,guardReloadIssue,npcRangedThreat} from '../integration/guardWeapons';
 import {isPublishedReloadWeaponId,publishedReloadRequest,publishedReloadIssue,publishedReloadStockIssue,publishedReloadStrikeIssue,publishedPhysicalWeaponIssue,publishedPhysicalWeaponHands} from '../integration/publishedReloadStock';
+import {chooseNpcHealingDose} from '../integration/publishedNpcDoses';
 import {planEquipmentAction,canEnemyReload} from '../integration/equipmentActions';
 import {strikePilotIssues} from '../integration/atomicStrike';
 import {pairedActivityIssues} from '../integration/pairedActivities';
@@ -67,7 +74,7 @@ import {
   WeaponAttack,
 } from '../../../types/pf2e';
 import { tileKey, getTileElevationFt, getPf2eDistanceFt3D } from './gridGeometry';
-import { hasCondition, getConditionValue, cannotAct } from './conditionState';
+import { hasCondition, getConditionValue, cannotAct,liveQuickenedActions } from './conditionState';
 import { checkLineAndCover, getTargetVisibilityState } from './visibility';
 import {cavalryMount} from './enemyCavalry';
 import { computeReachableCells,enemyMovementCells,usesFlightForSneak } from './reachability';
@@ -90,8 +97,9 @@ export interface EnemyDecision {
   burrowSurface?:boolean;
   swimTogether?:SwimTogetherSelection;
   rush?:RushSelection;
-  type: 'hide' | 'scamper' | 'stand' | 'retch' | 'escape' | 'regrip' | 'pickup' | 'parry' | 'raise-shield' | 'third-action' | 'move' | 'fly' | 'strike' | 'reload' | 'stow' | 'draw' | 'ability' | 'followup' | 'radial-followup' | 'strike-series' | 'steal-shadow' | 'wriggling-rush' | 'burrow' | 'swallow-whole' | 'monster-grab' | 'improved-grab' | 'blood-drain' | 'blood-nourishment' | 'mist-constrict' | 'wolf-worry' | 'moray-jaws' | 'pike' | 'command' | 'swig' | 'draw-bottle' | 'heft-crate' | 'object-strike-series' | 'clockwork-defense' | 'poison-tooth' | 'swim-together' | 'animal-shield' | 'drench' | 'pack-seek' | 'astral-pounce' | 'astral-blink' | 'authored-charge' | 'innate-self-size' | 'innate-teleport' | 'jet' | 'feed' | 'go-dark' | 'end';
+  type: 'hide' | 'scamper' | 'stand' | 'retch' | 'escape' | 'regrip' | 'pickup' | 'parry' | 'raise-shield' | 'third-action' | 'move' | 'fly' | 'strike' | 'reload' | 'stow' | 'draw' | 'ability' | 'followup' | 'radial-followup' | 'strike-series' | 'diversion-sneak' | 'steal-shadow' | 'wriggling-rush' | 'burrow' | 'swallow-whole' | 'monster-grab' | 'improved-grab' | 'blood-drain' | 'blood-nourishment' | 'mist-constrict' | 'wolf-worry' | 'moray-jaws' | 'pike' | 'command' | 'swig' | 'draw-bottle' | 'heft-crate' | 'object-strike-series' | 'clockwork-defense' | 'poison-tooth' | 'swim-together' | 'animal-shield' | 'drench' | 'pack-seek' | 'astral-pounce' | 'astral-blink' | 'authored-charge' | 'terrain-consumable' | 'change-creature-form' | 'innate-self-size' | 'innate-teleport' | 'jet' | 'feed' | 'go-dark' | 'end';
   strikeSeries?:StrikeSeriesSelection;
+  diversionSneak?:DiversionSneakSelection;
   followup?: 'grab'|'knockdown';
   radialDirection?:'away'|'toward';
   moveMode?:'stride'|'step'|'crawl'|'swim'|'sneak';
@@ -100,6 +108,8 @@ export interface EnemyDecision {
   destY?: number;
   weapon?: WeaponAttack;
   groundItemId?:string;
+  carriedItemId?:string;
+  terrainItemId?:string;
   groundLanding?:PhysicalGroundCell;
   escapeStride?:true;
   shield?:true;
@@ -133,8 +143,26 @@ export function decideEnemyAction(
 ): EnemyDecision {
   const freeGrab=nativeGeometry?.strike&&chooseImprovedGrab(enemy,allCombatants,nativeGeometry.strike);
   if(freeGrab)return {type:'improved-grab',targetId:freeGrab};
-  if (enemy.actionsRemaining <= 0 || cannotAct(enemy) ||
-      combatActionRestrictions(enemy,{id:'enemy-turn',traits:[]}).length) return { type: 'end' };
+  if (cannotAct(enemy) || combatActionRestrictions(enemy,{id:'enemy-turn',traits:[]}).length) return {type:'end'};
+  if(enemy.actionsRemaining<=0){
+    // The bonus pool is restricted, not a fourth unrestricted action. Use
+    // the same native Strike and movement admission for the legal choices.
+    if(!enemy.quickenedAction||!nativeGeometry?.strike||hasCondition(enemy,'Confused')||hasCondition(enemy,'Fleeing'))return {type:'end'};
+    const allowed=liveQuickenedActions(enemy.conditions);
+    const foes=allCombatants.filter(t=>ordinaryEnemyHostileTarget(t)&&packTargetKnown(enemy,t)).sort((a,b)=>creatureDistanceFt(enemy,a)-creatureDistanceFt(enemy,b));
+    if(allowed===null||allowed.includes('strike')){
+      for(const target of foes)for(const weapon of enemy.weapons){
+        if(!strikePilotIssues(allCombatants,enemy.id,target.id,weapon.id,nativeGeometry.strike,'ordinary',1,false,undefined,true).length)return {type:'strike',targetId:target.id,weapon};
+      }
+    }
+    if((allowed===null||allowed.includes('stride'))&&foes.length){
+      const target=foes[0],distance=creatureDistanceFt(enemy,target);
+      const cells=[...computeReachableCells(enemy,encounter,tileMap,allCombatants,'stride').keys()].map(key=>{const [x,y]=key.split(',').map(Number);return {x,y,d:creatureDistanceFt({...enemy,x,y},target)};}).filter(p=>p.d<distance).sort((a,b)=>a.d-b.d);
+      const dest=cells.find(p=>planGroundMovement(allCombatants,enemy.id,'stride',p.x,p.y,nativeGeometry).route==='resolver');
+      if(dest)return {type:'move',moveMode:'stride',destX:dest.x,destY:dest.y};
+    }
+    return {type:'end'};
+  }
 
   const burrow=chooseBurrow(enemy,allCombatants,nativeGeometry);
   if(burrow&&!burrowDepartureIssue(allCombatants,enemy.id,nativeGeometry))return {type:'burrow',destX:burrow.x,destY:burrow.y,burrowSurface:burrow.surface};
@@ -175,8 +203,26 @@ export function decideEnemyAction(
   if (livePcs.length === 0) return { type: 'end' };
   if(round!==undefined&&enemy.currentHp<=enemy.maxHp-4&&!wispFeedIssue(enemy,allCombatants,{encounterId:encounter.id,round},tileMap))return {type:'feed'};
 
-  if (hasCondition(enemy, 'Grabbed') || hasCondition(enemy, 'Immobilized')) {
-    const meleeWep = enemy.weapons.find((w) => !w.isRanged&&carriedMeleeReady(enemy,w)&&!publishedPhysicalWeaponIssue(enemy,w));
+  const dose=chooseNpcHealingDose(enemy);
+  const pocket=dose&&enemy.carriedItems?.find(i=>i.consumableId===dose.id);
+  if(pocket&&enemy.actionsRemaining>=2&&!enemy.heldItemHands?.[pocket.id]&&nativeGeometry&&planEquipmentAction(allCombatants,enemy.id,'basic:draw',{kind:'item',itemId:pocket.id},nativeGeometry).route==='resolver')return {type:'draw',carriedItemId:pocket.id};
+  if(nativeGeometry?.strike&&publishedNpcDoseStockValid(enemy)&&enemy.heldWeaponHands){
+    const smoke=enemy.consumables?.find(i=>smokeBallRadius(i.equipmentSourceId)&&i.usedThisSession<i.quantity),link=enemy.carriedItems?.find(i=>i.consumableId===smoke?.id);
+    if(smoke&&link&&enemy.currentHp*2<=enemy.maxHp){
+     if(enemy.heldItemHands?.[link.id]===2)return {type:'terrain-consumable',terrainItemId:smoke.id};
+     if(enemy.actionsRemaining>=2&&planEquipmentAction(allCombatants,enemy.id,'basic:draw',{kind:'item',itemId:link.id},nativeGeometry).route==='resolver')return {type:'draw',carriedItemId:link.id};
+     if(enemy.actionsRemaining>=3&&!(dose&&pocket&&enemy.heldItemHands?.[pocket.id])){
+      const w=enemy.weapons.find(w=>weaponHands(w)>0&&weaponHeld(enemy,w)&&planEquipmentAction(allCombatants,enemy.id,'basic:stow',{kind:'weapon',weaponId:w.id},nativeGeometry).route==='resolver');
+      if(w)return {type:'stow',weapon:w};
+     }
+    }
+    if(!Object.keys(enemy.heldWeaponHands).length&&!Object.keys(enemy.heldItemHands??{}).length&&enemy.actionsRemaining>=2){
+      const w=enemy.weapons.find(w=>!w.isRanged&&weaponHands(w)>0&&planEquipmentAction(allCombatants,enemy.id,'basic:draw',{kind:'weapon',weaponId:w.id},nativeGeometry).route==='resolver');
+      if(w)return {type:'draw',weapon:w};
+    }
+  }
+  if (hasCondition(enemy, 'Grabbed') || hasCondition(enemy, 'Immobilized') || hasCondition(enemy, 'Escape-bound Speed Penalty')) {
+    const meleeWep = enemy.weapons.find((w) => !w.isRanged&&carriedMeleeReady(enemy,w)&&!publishedPhysicalWeaponIssue(enemy,w)&&(!npcPocketGrip(enemy)||weaponHeld(enemy,w)));
     const hasMeleeTarget =
       meleeWep &&
       livePcs.some(
@@ -235,11 +281,14 @@ export function decideEnemyAction(
 
   if(round!==undefined&&enemy.actionsRemaining>=2&&enemy.attacksThisTurn===0&&distToNearest<=5&&!wispDarkState(enemy)&&!wispGoDarkIssue(enemy))return {type:'go-dark'};
   if(enemy.actionsRemaining===3&&enemy.attacksThisTurn===0&&distToNearest<=25&&nativeGeometry?.strike&&ownsSlinkInShadows(enemy)&&nativeHideAvailable(allCombatants,enemy,nativeGeometry.strike))return {type:'hide'};
+  if(distToNearest<=25&&nativeGeometry?.strike&&creatureForm(enemy)&&creatureForm(enemy)!=='equine'&&planCreatureForm(allCombatants,enemy.id,'equine','Large',nativeGeometry.strike))return {type:'change-creature-form'};
   if(distToNearest<=25&&nativeGeometry?.strike&&chooseInnateSelfSize(enemy,allCombatants,nativeGeometry.strike))return {type:'innate-self-size'};
   const steal=nativeGeometry?.strike&&chooseStealShadow(enemy,allCombatants,nativeGeometry.strike);
   if(steal)return {type:'steal-shadow',targetId:steal};
   const radial=nativeGeometry?.strike&&chooseRadialFollowup(enemy,allCombatants,nativeGeometry.strike);
   if(radial)return {type:'radial-followup',targetId:enemy.lastStrikeHit!.targetId,radialDirection:radial};
+  const escape=nativeGeometry&&distToNearest<=15&&(enemy.attacksThisTurn>0||enemy.currentHp<enemy.maxHp/2)?chooseDiversionThenSneak(enemy,allCombatants,nativeGeometry):undefined;
+  if(escape)return {type:'diversion-sneak',diversionSneak:escape};
   const series=nativeGeometry?.strike&&choosePublishedStrikeSeries(enemy,allCombatants,nativeGeometry.strike);
   if(series)return {type:'strike-series',strikeSeries:series};
   const prey=nativeGeometry?.strike&&livePcs.find(t=>planSwallowWhole(allCombatants,enemy.id,t.id,nativeGeometry.strike!));
@@ -264,10 +313,10 @@ export function decideEnemyAction(
     if(target&&!enemyAbilityIssue(enemy,ab,i,encounter.id,round??1,target.id))return {type:'ability',abilityIndex:i,targetId:target.id};
   }
 
-  const meleeWeapons = enemy.weapons.filter(w => !w.isRanged&&carriedMeleeReady(enemy,w)&&!publishedPhysicalWeaponIssue(enemy,w)).sort((a,b) => b.attackBonus-a.attackBonus || b.reachFt-a.reachFt || (b.damageDice*(b.damageDie+1)/2+b.damageBonus)-(a.damageDice*(a.damageDie+1)/2+a.damageBonus));
+  const meleeWeapons = enemy.weapons.filter(w => !w.isRanged&&carriedMeleeReady(enemy,w)&&!publishedPhysicalWeaponIssue(enemy,w)&&(!npcPocketGrip(enemy)||weaponHeld(enemy,w))).sort((a,b) => b.attackBonus-a.attackBonus || b.reachFt-a.reachFt || (b.damageDice*(b.damageDie+1)/2+b.damageBonus)-(a.damageDice*(a.damageDie+1)/2+a.damageBonus));
   const meleeWeapon = meleeWeapons[0];
   const rangeFor=(w:WeaponAttack,n=6)=>rangedStrikeLimitFt(w,strikeRangeIncrement(enemy,w),n);
-  const rangedWeapon = enemy.weapons.find(w=>w.isRanged&&!isReviewedThrownWeaponId(w.id)&&w.id!==GUARD_CROSSBOW_ID&&!isPublishedReloadWeaponId(w.id)&&rangeFor(w)>0);
+  const rangedWeapon = enemy.weapons.find(w=>w.isRanged&&!isReviewedThrownWeaponId(w.id)&&w.id!==GUARD_CROSSBOW_ID&&!isPublishedReloadWeaponId(w.id)&&rangeFor(w)>0&&(!npcPocketGrip(enemy)||weaponHeld(enemy,w)));
   const rangedNeedsReload = Boolean(rangedWeapon?.reload && rangedWeapon.loaded===false);
   const reloadReady=()=>rangedWeapon&&canEnemyReload(allCombatants,enemy,rangedWeapon,nativeGeometry);
   const rangedMaxRangeFt=rangedWeapon?rangeFor(rangedWeapon):0;
@@ -345,7 +394,8 @@ export function decideEnemyAction(
             (nativeGeometry?.strike && chooseJet(enemy, allCombatants, nativeGeometry.strike, nearestPc, bespokeReachable)) ||
             (round !== undefined && chooseAstralBlink(enemy, allCombatants, { encounter, tileMap, lightSources, darknessZones, round }, nearestPc, bespokeReachable)),
           );
-          if (!hasBespokeMove) return planned;
+          const mover=cavalryMount(enemy,allCombatants)??enemy;
+          if (!hasBespokeMove&&(!nativeGeometry||(planned.destX!==undefined&&planned.destY!==undefined&&planGroundMovement(allCombatants,mover.id,planned.type==='fly'?'fly':planned.moveMode??'stride',planned.destX,planned.destY,nativeGeometry).route==='resolver'))) return planned;
         } else {
           return planned;
         }
@@ -361,7 +411,7 @@ export function decideEnemyAction(
       if(nativeGeometry?.nativeSaveAbilityIndices?.includes(i))continue;
       if (typeof ab.actions === 'number' && ab.actions <= enemy.actionsRemaining) {
         if(ab.type==='spell'&&ab.spell){
-          if(ab.spell.isInnate&&!ab.spell.isCantrip&&ab.spell.publishedSpellSourceId)continue;
+          if((ab.spell.isInnate&&!ab.spell.isCantrip&&ab.spell.publishedSpellSourceId)||isPreparedEnemySave(ab))continue;
           const plan=planMonsterSpellTargets(enemy,ab.spell,allCombatants,encounter,tileMap);
           const targetId=plan?.aimTargetId??plan?.targets[0]?.id;
           if(plan&&!enemyAbilityIssue(enemy,ab,i,encounter.id,round??1,targetId)){
@@ -584,7 +634,8 @@ export function decideEnemyAction(
     if(destination&&planGroundMovement(allCombatants,enemy.id,'sneak',destination.x,destination.y,nativeGeometry).route==='resolver')
       return {type:'move',moveMode:'sneak',destX:destination.x,destY:destination.y};
   }
-  const {flight,reachable,swimDestinations}=enemyMovementCells(cavalryMount(enemy,allCombatants)??enemy,encounter,tileMap,allCombatants);
+  const mover=cavalryMount(enemy,allCombatants)??enemy;
+  const {flight,reachable,swimDestinations}=enemyMovementCells(mover,encounter,tileMap,allCombatants);
   const rush=nativeGeometry?.strike&&chooseWrigglingRush(enemy,allCombatants,nearestPc,nativeGeometry);
   if(rush)return {type:'wriggling-rush',rush};
   const together=nativeGeometry&&chooseSwimTogether(enemy,allCombatants,nearestPc,nativeGeometry);
@@ -601,7 +652,7 @@ export function decideEnemyAction(
     const evalResult=evaluateDestinationTacticalDelta({enemy,cx,cy,cz,nearestPc,hostiles:livePcs,allies,allCombatants,tileMap,profile,memory:battleMemory,meleeWeapon,rangedWeapon,round,pathKeys:routePath,hazardsDisabled});
     destInsights.set(tileKey(cx,cy),evalResult.insight);
     return evalResult.scoreDelta;
-  });
+  },nativeGeometry?(x,y)=>planGroundMovement(allCombatants,mover.id,flight?'fly':swimDestinations.has(tileKey(x,y))?'swim':'stride',x,y,nativeGeometry).route==='resolver':undefined);
   if(destination){
     const tacticalInsight=destInsights.get(tileKey(destination.x,destination.y));
     return {type:flight?'fly':'move',...(swimDestinations.has(tileKey(destination.x,destination.y))?{moveMode:'swim' as const}:{}),destX:destination.x,destY:destination.y,...(tacticalInsight?{tacticalInsight}:{})};
