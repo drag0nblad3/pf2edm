@@ -234,7 +234,10 @@ export const publishedEnemyGhostTouch=(a:Combatant,w:WeaponAttack)=>ownedEnemySt
 
 /** A source-owned ranged damage rider whose published selected Strike is
  * explicitly magical. Preserve unknown ammunition/material facts, and do
- * not infer an active ritual from a generic magical trait. */
+ * not infer an active ritual from a generic magical trait. The Watchmage
+ * enters combat with its 10-minute Eldritch Arms ritual already performed
+ * on the exact source-selected shortbow; no combat action or spell slot
+ * is spent, and no other weapon inherits its force rider. */
 export function publishedEnemyMagicalRangedStrike(a:Combatant,w:WeaponAttack):boolean{
  const row=ownedEnemyStrikeRider(a,w);
  if(!row?.magicalRanged||!w.isRanged||w.propertyRunes.length||w.attackEffects?.length)return false;
