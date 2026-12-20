@@ -5,7 +5,7 @@ Delivery target: campaign-first, level 1–5 RAW play of the first six sessions,
 ## Plans in force
 - [Campaign census](docs/CAMPAIGN_CENSUS.md): the coverage metric, its status rules and the 2026-12-09 reassessment with ranked capabilities.
 - [Coverage plan](docs/COVERAGE_PLAN.md) and [rules wiring pipeline](docs/RULES_WIRING_PIPELINE.md) (2026-12-08): compile → bind → probe → promote with no per-item approval; campaign to green by census, then level ≤ 8.
-- [Composition contract and engine review adoption order](docs/RULES_AUTOMATIC_ACTION_COMPOSITION.md): one execution pipeline built from reusable primitives; [mechanical concept inventory](docs/CORE_MECHANICAL_CONCEPTS.md) is the capability ledger.
+- [Composition quick reference](docs/COMPOSITION_QUICK_REF.md) (primary entry point; [deep specification only](docs/RULES_AUTOMATIC_ACTION_COMPOSITION.md)): one execution pipeline built from reusable primitives; [mechanical concept inventory](docs/CORE_MECHANICAL_CONCEPTS.md) is the capability ledger.
 - [Foundry data map](docs/FOUNDRY_DATA_MAP.md): where each kind of Foundry mechanic lives.
 - [Campaign-first RAW completion](docs/CAMPAIGN_FIRST_RAW_COMPLETION.md): what the first six sessions need (enemies, hazards, class progression, spells, persistence).
 - [Session enemy completion](docs/SESSION_ENEMY_COMPLETION.md) and [creature footprints](docs/CREATURE_FOOTPRINTS.md): encounter-specific work.
