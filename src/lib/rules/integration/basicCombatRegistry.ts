@@ -1,3 +1,4 @@
+import {terrainConsumableDefinition} from './terrainConsumables';
 import {diversionThenSneakDefinition} from './diversionThenSneak';
 import {objectStrikeActivityDefinition} from './battlefieldObjectStrike';
 import {innateSelfSizeDefinition} from './reviewedInnateSizeSpell';
@@ -369,3 +370,5 @@ registry.registerAction(monsterScamperDefinition);
 registry.registerAction(sustainTerrainDefinition);
 
 registry.registerAction(drenchDefinition);
+
+registry.registerAction(terrainConsumableDefinition);

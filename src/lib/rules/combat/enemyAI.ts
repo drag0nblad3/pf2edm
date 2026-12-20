@@ -1,3 +1,6 @@
+import {npcPocketGrip,publishedNpcDoseStockValid} from '../integration/publishedNpcDoses';
+import {smokeBallRadius} from '../integration/terrainConsumableSources';
+import {weaponHeld,weaponHands} from '../../playerEquipmentRules';
 import {creatureForm,planCreatureForm} from '../integration/creatureForms';
 import {chooseDiversionThenSneak,type DiversionSneakSelection} from '../integration/diversionThenSneak';
 import {chooseBattlefieldObjectStrike} from '../integration/battlefieldObjectStrike';
@@ -94,7 +97,7 @@ export interface EnemyDecision {
   burrowSurface?:boolean;
   swimTogether?:SwimTogetherSelection;
   rush?:RushSelection;
-  type: 'hide' | 'scamper' | 'stand' | 'retch' | 'escape' | 'regrip' | 'pickup' | 'parry' | 'raise-shield' | 'third-action' | 'move' | 'fly' | 'strike' | 'reload' | 'stow' | 'draw' | 'ability' | 'followup' | 'radial-followup' | 'strike-series' | 'diversion-sneak' | 'steal-shadow' | 'wriggling-rush' | 'burrow' | 'swallow-whole' | 'monster-grab' | 'improved-grab' | 'blood-drain' | 'blood-nourishment' | 'mist-constrict' | 'wolf-worry' | 'moray-jaws' | 'pike' | 'command' | 'swig' | 'draw-bottle' | 'heft-crate' | 'object-strike-series' | 'clockwork-defense' | 'poison-tooth' | 'swim-together' | 'animal-shield' | 'drench' | 'pack-seek' | 'astral-pounce' | 'astral-blink' | 'authored-charge' | 'change-creature-form' | 'innate-self-size' | 'innate-teleport' | 'jet' | 'feed' | 'go-dark' | 'end';
+  type: 'hide' | 'scamper' | 'stand' | 'retch' | 'escape' | 'regrip' | 'pickup' | 'parry' | 'raise-shield' | 'third-action' | 'move' | 'fly' | 'strike' | 'reload' | 'stow' | 'draw' | 'ability' | 'followup' | 'radial-followup' | 'strike-series' | 'diversion-sneak' | 'steal-shadow' | 'wriggling-rush' | 'burrow' | 'swallow-whole' | 'monster-grab' | 'improved-grab' | 'blood-drain' | 'blood-nourishment' | 'mist-constrict' | 'wolf-worry' | 'moray-jaws' | 'pike' | 'command' | 'swig' | 'draw-bottle' | 'heft-crate' | 'object-strike-series' | 'clockwork-defense' | 'poison-tooth' | 'swim-together' | 'animal-shield' | 'drench' | 'pack-seek' | 'astral-pounce' | 'astral-blink' | 'authored-charge' | 'terrain-consumable' | 'change-creature-form' | 'innate-self-size' | 'innate-teleport' | 'jet' | 'feed' | 'go-dark' | 'end';
   strikeSeries?:StrikeSeriesSelection;
   diversionSneak?:DiversionSneakSelection;
   followup?: 'grab'|'knockdown';
@@ -106,6 +109,7 @@ export interface EnemyDecision {
   weapon?: WeaponAttack;
   groundItemId?:string;
   carriedItemId?:string;
+  terrainItemId?:string;
   groundLanding?:PhysicalGroundCell;
   escapeStride?:true;
   shield?:true;
@@ -202,8 +206,23 @@ export function decideEnemyAction(
   const dose=chooseNpcHealingDose(enemy);
   const pocket=dose&&enemy.carriedItems?.find(i=>i.consumableId===dose.id);
   if(pocket&&enemy.actionsRemaining>=2&&!enemy.heldItemHands?.[pocket.id]&&nativeGeometry&&planEquipmentAction(allCombatants,enemy.id,'basic:draw',{kind:'item',itemId:pocket.id},nativeGeometry).route==='resolver')return {type:'draw',carriedItemId:pocket.id};
+  if(nativeGeometry?.strike&&publishedNpcDoseStockValid(enemy)&&enemy.heldWeaponHands){
+    const smoke=enemy.consumables?.find(i=>smokeBallRadius(i.equipmentSourceId)&&i.usedThisSession<i.quantity),link=enemy.carriedItems?.find(i=>i.consumableId===smoke?.id);
+    if(smoke&&link&&enemy.currentHp*2<=enemy.maxHp){
+     if(enemy.heldItemHands?.[link.id]===2)return {type:'terrain-consumable',terrainItemId:smoke.id};
+     if(enemy.actionsRemaining>=2&&planEquipmentAction(allCombatants,enemy.id,'basic:draw',{kind:'item',itemId:link.id},nativeGeometry).route==='resolver')return {type:'draw',carriedItemId:link.id};
+     if(enemy.actionsRemaining>=3&&!(dose&&pocket&&enemy.heldItemHands?.[pocket.id])){
+      const w=enemy.weapons.find(w=>weaponHands(w)>0&&weaponHeld(enemy,w)&&planEquipmentAction(allCombatants,enemy.id,'basic:stow',{kind:'weapon',weaponId:w.id},nativeGeometry).route==='resolver');
+      if(w)return {type:'stow',weapon:w};
+     }
+    }
+    if(!Object.keys(enemy.heldWeaponHands).length&&!Object.keys(enemy.heldItemHands??{}).length&&enemy.actionsRemaining>=2){
+      const w=enemy.weapons.find(w=>!w.isRanged&&weaponHands(w)>0&&planEquipmentAction(allCombatants,enemy.id,'basic:draw',{kind:'weapon',weaponId:w.id},nativeGeometry).route==='resolver');
+      if(w)return {type:'draw',weapon:w};
+    }
+  }
   if (hasCondition(enemy, 'Grabbed') || hasCondition(enemy, 'Immobilized') || hasCondition(enemy, 'Escape-bound Speed Penalty')) {
-    const meleeWep = enemy.weapons.find((w) => !w.isRanged&&carriedMeleeReady(enemy,w)&&!publishedPhysicalWeaponIssue(enemy,w));
+    const meleeWep = enemy.weapons.find((w) => !w.isRanged&&carriedMeleeReady(enemy,w)&&!publishedPhysicalWeaponIssue(enemy,w)&&(!npcPocketGrip(enemy)||weaponHeld(enemy,w)));
     const hasMeleeTarget =
       meleeWep &&
       livePcs.some(
@@ -294,10 +313,10 @@ export function decideEnemyAction(
     if(target&&!enemyAbilityIssue(enemy,ab,i,encounter.id,round??1,target.id))return {type:'ability',abilityIndex:i,targetId:target.id};
   }
 
-  const meleeWeapons = enemy.weapons.filter(w => !w.isRanged&&carriedMeleeReady(enemy,w)&&!publishedPhysicalWeaponIssue(enemy,w)).sort((a,b) => b.attackBonus-a.attackBonus || b.reachFt-a.reachFt || (b.damageDice*(b.damageDie+1)/2+b.damageBonus)-(a.damageDice*(a.damageDie+1)/2+a.damageBonus));
+  const meleeWeapons = enemy.weapons.filter(w => !w.isRanged&&carriedMeleeReady(enemy,w)&&!publishedPhysicalWeaponIssue(enemy,w)&&(!npcPocketGrip(enemy)||weaponHeld(enemy,w))).sort((a,b) => b.attackBonus-a.attackBonus || b.reachFt-a.reachFt || (b.damageDice*(b.damageDie+1)/2+b.damageBonus)-(a.damageDice*(a.damageDie+1)/2+a.damageBonus));
   const meleeWeapon = meleeWeapons[0];
   const rangeFor=(w:WeaponAttack,n=6)=>rangedStrikeLimitFt(w,strikeRangeIncrement(enemy,w),n);
-  const rangedWeapon = enemy.weapons.find(w=>w.isRanged&&!isReviewedThrownWeaponId(w.id)&&w.id!==GUARD_CROSSBOW_ID&&!isPublishedReloadWeaponId(w.id)&&rangeFor(w)>0);
+  const rangedWeapon = enemy.weapons.find(w=>w.isRanged&&!isReviewedThrownWeaponId(w.id)&&w.id!==GUARD_CROSSBOW_ID&&!isPublishedReloadWeaponId(w.id)&&rangeFor(w)>0&&(!npcPocketGrip(enemy)||weaponHeld(enemy,w)));
   const rangedNeedsReload = Boolean(rangedWeapon?.reload && rangedWeapon.loaded===false);
   const reloadReady=()=>rangedWeapon&&canEnemyReload(allCombatants,enemy,rangedWeapon,nativeGeometry);
   const rangedMaxRangeFt=rangedWeapon?rangeFor(rangedWeapon):0;
