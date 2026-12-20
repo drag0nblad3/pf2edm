@@ -1,3 +1,5 @@
+import {compelledRideable} from '../combat/mountedPair';
+import {mountPlan,mountRequest} from './mountAction';
 import type {ActionRequest} from '../core/contracts';
 import {creatureDistanceFt,getTileElevationFt} from '../combat/gridGeometry';
 import {computeReachableCells,reviewedHorizontalFlightCells} from '../combat/reachability';
@@ -53,14 +55,18 @@ export function activeApproachSource(state:readonly Combatant[],actorId:string){
  const actor=state.find(a=>a.id===actorId);
  const grant=actor?.conditions.find(c=>c.compelledApproach&&c.sourceId);
  const source=grant&&state.find(c=>c.id===grant.sourceId&&!c.defeated);
- if(!actor||!source||cannotAct(actor)||creatureDistanceFt(actor,source)<=5||
-    !['stride','swim','fly','climb','crawl','stand'].some(mode=>planCombatActionDebit(state,actor.id,1,0,mode)))return;
+ if(!actor||!source||cannotAct(actor)||(creatureDistanceFt(actor,source)<=5&&!compelledRideable(actor,source))||
+    !['stride','swim','fly','climb','crawl','stand','mount'].some(mode=>planCombatActionDebit(state,actor.id,1,0,mode)))return;
  return {actor,source};
 }
 export function compelledApproachAction(state:readonly Combatant[],actorId:string,g:GroundGeometry,requestId:string):ActionRequest|undefined{
  const active=activeApproachSource(state,actorId);
  if(!active)return;
  const {actor,source}=active;
+ if(creatureDistanceFt(actor,source)<=5){
+  if(planCombatActionDebit(state,actor.id,1,0,'mount')&&mountPlan(state,actor.id,source.id,false,g.strike))return mountRequest(requestId,actorId,source.id,false);
+  return;
+ }
  const now=g.strike?.nowSeconds??g.nowSeconds;
  const candidates:{request:ActionRequest;distance:number;cost:number}[]=[];
  for(const mode of ['stride','swim','fly','climb','crawl'] as const){

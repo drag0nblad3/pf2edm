@@ -1,3 +1,4 @@
+import {independentRideMount} from '../integration/creatureForms';
 import {panic} from '../integration/mountCommand';
 import type {Combatant,CombatEncounterData,GridTile} from '../../../types/pf2e';
 import {canPlaceFootprint,creatureSizeRank,footprintWidth,getTileElevationFt} from './gridGeometry';
@@ -8,10 +9,24 @@ export function rideable(r:Combatant,m:Combatant){
   !r.mountedOnId&&!r.mountedRiderId&&!m.mountedOnId&&!m.mountedRiderId&&creatureSizeRank(m.size)>creatureSizeRank(r.size)&&
   ![r,m].some(c=>c.defeated||c.currentHp<=0||c.conditions.some(k=>['Prone','Unconscious','Dying'].includes(k.name)));
 }
+/** Source-authorized hostile ride: a physical pair, not a controlled minion.
+ * Its two actors retain their own initiative, actions, reactions and MAP. */
+export function independentRidePair(r:Combatant,m:Combatant){
+ return r.side!==m.side&&r.side==='pc'&&!r.masterCombatantId&&!r.companionKind&&independentRideMount(m);
+}
+export function independentPassenger(m:Combatant,state:readonly Combatant[]){
+ return !!m.mountedRiderId&&state.some(r=>r.id===m.mountedRiderId&&r.mountedOnId===m.id&&independentRidePair(r,m));
+}
+export function compelledRideable(r:Combatant,m:Combatant){
+ return independentRidePair(r,m)&&r.conditions.some(c=>c.compelledApproach&&c.sourceId===m.id)&&
+ !r.mountedOnId&&!r.mountedRiderId&&!m.mountedOnId&&!m.mountedRiderId&&creatureSizeRank(m.size)>creatureSizeRank(r.size)&&
+ ![r,m].some(c=>c.defeated||c.currentHp<=0||c.conditions.some(k=>['Prone','Unconscious','Dying'].includes(k.name)));
+}
 export function joinPair(state:readonly Combatant[],r:Combatant,m:Combatant){
+ const independent=independentRidePair(r,m);
  const attacksThisTurn=Math.max(r.attacksThisTurn,m.attacksThisTurn);
- return state.map(c=>c===r?{...r,x:m.x,y:m.y,zFt:m.zFt,mountedOnId:m.id,mountedWidth:footprintWidth(m),lastRideFt:0,attacksThisTurn}:
-  c===m?{...m,mountedRiderId:r.id,attacksThisTurn}:c);
+ return state.map(c=>c===r?{...r,x:m.x,y:m.y,zFt:m.zFt,mountedOnId:m.id,mountedWidth:footprintWidth(m),lastRideFt:0,attacksThisTurn:independent?r.attacksThisTurn:attacksThisTurn}:
+  c===m?{...m,mountedRiderId:r.id,attacksThisTurn:independent?m.attacksThisTurn:attacksThisTurn}:c);
 }
 export function deployMounted(state:Combatant[],id:string,board:CombatEncounterData,tiles:Map<string,GridTile>){
  const m=state.find(c=>c.id===id),r=state.find(c=>c.id===m?.masterCombatantId);
@@ -42,7 +57,7 @@ export function reconcileMounts(state:Combatant[],before:readonly Combatant[]){
   const m=state.find(c=>c.id===r.mountedOnId);
   const old=before.find(c=>c.id===r.id);
   const displaced=old?.mountedOnId===r.mountedOnId&&(old.x!==r.x||old.y!==r.y||old.zFt!==r.zFt);
-  const separated=!m||m.mountedRiderId!==r.id||m.sourceCharacterId||(m.side!==r.side||m.side==='pc'&&m.companionKind!=='animal_companion'||m.side==='enemy'&&(!r.sourceEnemyId||!m.sourceEnemyId))||m.masterCombatantId!==r.id||
+  const separated=!m||m.mountedRiderId!==r.id||m.sourceCharacterId||(!independentRidePair(r,m)&&((m.side!==r.side||m.side==='pc'&&m.companionKind!=='animal_companion'||m.side==='enemy'&&(!r.sourceEnemyId||!m.sourceEnemyId))||m.masterCombatantId!==r.id))||
    creatureSizeRank(m.size)<=creatureSizeRank(r.size)||displaced&&(r.x!==m.x||r.y!==m.y||r.zFt!==m.zFt);
   const fallen=!separated&&[r,m!].some(c=>c.defeated||c.currentHp<=0||c.conditions.some(k=>k.name==='Prone'||k.name==='Unconscious'));
   if(separated||fallen){

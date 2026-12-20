@@ -1,3 +1,4 @@
+import {independentPassenger} from '../combat/mountedPair';
 import {combatEffectClock} from './reviewedAuraBoundary';
 import {gustingFlightChild} from './gustingSpell';
 import {clingingFollowers,clingingStepFits} from './clingingAttachment';
@@ -57,7 +58,7 @@ return createMovementWindowHandler<Combatant[]>({
     if(invocation.action.definition.id===FLY&&((reviewedFlySpeed(actor,geometry.strike?.nowSeconds??geometry.nowSeconds)===undefined&&!gustingFlightChild(actor,invocation))||!movementTurnAllowed(state,actor,geometry,'fly')||
       actor.mountedOnId||actor.mountedRiderId&&!actor.isMount||
       actor.conditions.some(c=>['Flying','Blinded','Controlled'].includes(c.name))))return false;
-    if(invocation.action.definition.id===SWIM&&(!movementTurnAllowed(state,actor,geometry,'swim')||actor.mountedOnId||actor.mountedRiderId&&!actor.isMount||hasCondition(actor,'Flying')))return false;
+    if(invocation.action.definition.id===SWIM&&(!movementTurnAllowed(state,actor,geometry,'swim')||actor.mountedOnId||actor.mountedRiderId&&!actor.isMount&&!independentPassenger(actor,state)||hasCondition(actor,'Flying')))return false;
     const mode=movementMode(invocation.action.definition.id);
     const flightSneak=mode==='sneak'&&usesFlightForSneak(actor);
     if(flightSneak&&(!flightSneakAllowed(actor,geometry.tileMap)||!movementTurnAllowed(state,actor,geometry,'fly')||!horizontalFlightStepFits(actor,next.x,next.y,geometry.tileMap)))return false;
