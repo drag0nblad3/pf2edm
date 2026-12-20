@@ -10,7 +10,9 @@ export interface EffectMember {
  entityId:string;
  occurrenceId:string;
 }
+import {validCounteractTarget,type CounteractTarget} from './counteract';
 export interface EffectGroup extends TimedEffect {
+ counteractTarget?:CounteractTarget;
  ownerId:string;
  sourceId:string;
  members:readonly EffectMember[];
@@ -27,7 +29,7 @@ const kinds=['condition','modifier','roll-option','summon','aura','temporary-hp'
 const memberKey=(m:EffectMember)=>JSON.stringify([m.kind,m.entityId,m.occurrenceId]);
 const validMember=(m:EffectMember)=>!!m&&kinds.includes(m.kind)&&nonempty(m.entityId)&&nonempty(m.occurrenceId);
 export function validEffectGroup(g:EffectGroup):boolean{
- return !!g&&nonempty(g.id)&&nonempty(g.ownerId)&&nonempty(g.sourceId)&&isValidEffectDuration(g.duration)&&
+ return !!g&&(g.counteractTarget===undefined||validCounteractTarget(g.counteractTarget))&&nonempty(g.id)&&nonempty(g.ownerId)&&nonempty(g.sourceId)&&isValidEffectDuration(g.duration)&&
    Array.isArray(g.members)&&g.members.every(validMember)&&new Set(g.members.map(memberKey)).size===g.members.length;
 }
 export function validateEffectGroups(groups:readonly EffectGroup[]):string|undefined{

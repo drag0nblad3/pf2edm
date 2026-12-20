@@ -1,3 +1,5 @@
+import {chooseNpcHealingDose} from './publishedNpcDoses';
+import {healingDoseReadiness} from './healingConsumableAdmission';
 import {choosePublishedPreparedCast} from './publishedPreparedCandidates';
 import {executeCompiledEffectSpell,isCompiledEffectSpellAction,resumeCompiledEffectSpell} from './atomicSpellEffect';
 import {TIMBER_STRIKE,routeTimberStrike} from './nativeTimberStrike';
@@ -35,6 +37,8 @@ import type {StrikeGeometry} from './atomicStrike';
 export function chooseNativeEnemyActivity(snapshot:RuleSnapshot<Combatant[]>,actorId:string,id:string,g:StrikeGeometry):ActionRequest|undefined{
  const actor=snapshot.state.find(a=>a.id===actorId);
  if(actor?.conditions.some(c=>c.name==='Sure Strike'))return;
+ const dose=actor&&chooseNpcHealingDose(actor);
+ if(actor&&dose&&actor.actionsRemaining>0&&healingDoseReadiness(actor,dose).held)return {id,actorId,actionId:USE_HEALING_CONSUMABLE,targetIds:[actorId],choices:{itemId:dose.id}};
  const save=choosePublishedMonsterSave(snapshot,actorId,id,g);
  return chooseAuthoredEnemyHealing(snapshot,actorId,id,g)??chooseEnemyModifier(snapshot,actorId,id,g)??(save?.choices?.deliveryWeaponId?save:undefined)??choosePublishedPreparedCast(snapshot,actorId,id,g)??save??chooseAllyReactionStrike(snapshot,actorId,id,g)??chooseStrikeSave(snapshot,actorId,id,g);
 }

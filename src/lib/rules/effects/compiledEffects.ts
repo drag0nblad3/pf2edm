@@ -16,7 +16,8 @@ export type CompiledMember=
  | CompiledRecurringHealingMember
  | {id:string;kind:'modifier';selectors:readonly string[];type:'status'|'circumstance'|'item'|'untyped';value:number;predicate:Predicate;requiresEffectTraits:boolean}
  | {id:string;kind:'condition';name:string;conditionSourceId:string;reference:string;match:'exact-source'|'name-review'};
-export interface CompiledEffectDefinition {source:RuleSource;duration:CompiledDuration;members:readonly CompiledMember[]}
+import {validCounteractTarget,type CounteractTarget} from './counteract';
+export interface CompiledEffectDefinition {counteractTarget?:CounteractTarget;source:RuleSource;duration:CompiledDuration;members:readonly CompiledMember[]}
 export type EffectActivation=DurationBindingContext&{id:string};
 interface AppliedModifier {id:string;groupId:string;recipientId:string;source:RuleSource;member:Extract<CompiledMember,{kind:'modifier'}>}
 interface AppliedCondition {recipientId:string;condition:ConditionEffect}
@@ -82,7 +83,7 @@ export function isCompiledSpellEventValueMember(m:CompiledMember):boolean{
   m.id===VEIL_OF_CONFIDENCE_SOURCE+'/rule:frightened-reduction'&&m.selectors[0]===FRIGHTENED_ACQUISITION_REDUCTION&&m.value===1;
 }
 export function validateCompiledEffect(d:CompiledEffectDefinition):string|undefined{
- if(!d||!validId(d.source?.id)||!validId(d.source?.name)||!['spell','creature','item'].includes(d.source.kind)||!validId(d.source.origin)||
+ if(!d||d.counteractTarget!==undefined&&(!validCounteractTarget(d.counteractTarget)||d.counteractTarget.kind!=='spell'||d.source?.kind!=='spell')||!validId(d.source?.id)||!validId(d.source?.name)||!['spell','creature','item'].includes(d.source.kind)||!validId(d.source.origin)||
    !d.duration||!['until-removed','encounter','origin-start-or-elapsed','sustained','next-turn-boundary','actor-boundary'].includes(d.duration.kind)||
    !Array.isArray(d.members)||!d.members.length||new Set(d.members.map(m=>m?.id)).size!==d.members.length)return 'Invalid effect definition';
  // Creature modifier groups use the same duration binder, with ordinary
@@ -198,7 +199,7 @@ function installCompiledMembers(state:CompiledEffectState,definition:CompiledEff
    conditions.push({recipientId:a.recipientId,condition});
   }
  }
- return {groups:append?appendEffectMembers(state.groups,a.id,members):registerEffectGroup(state.groups,{id:a.id,ownerId:a.originId,sourceId:definition.source.id,duration,members,...(auraParent?{auraParent:{...auraParent}}:{})}),modifiers,conditions,...(damageDefenses.length?{damageDefenses}:{}),...(recurringHealing.length?{recurringHealing}:{})};
+ return {groups:append?appendEffectMembers(state.groups,a.id,members):registerEffectGroup(state.groups,{id:a.id,ownerId:a.originId,sourceId:definition.source.id,duration,members,...(definition.counteractTarget&&!auraParent?{counteractTarget:definition.counteractTarget}:{}),...(auraParent?{auraParent:{...auraParent}}:{})}),modifiers,conditions,...(damageDefenses.length?{damageDefenses}:{}),...(recurringHealing.length?{recurringHealing}:{})};
 }
 function cleanupState(state:CompiledEffectState,groups:readonly EffectGroup[],cleanup:readonly GroupCleanup[]):CompiledEffectState{
  const removed=cleanup.flatMap(c=>c.members);

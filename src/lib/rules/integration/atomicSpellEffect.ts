@@ -63,13 +63,16 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
  const selection=selectionFor(request);
  const plan=selection?planSpellCastDebit(snapshot.state,selection,expectedSpell,g):undefined;
  const spell=plan?.ok?plan.spell:undefined;
- const definition=spell?.compiledEffect;
  const owner=snapshot.state.find(c=>c.id===request.actorId);
+ const castStatistic=owner&&plan?.ok?plan.publishedStatistic??owner.spellcasters?.[plan.casterIndex]:undefined;
+ const counteractTarget=owner&&spell&&castStatistic?{kind:'spell' as const,rank:castRank(spell,owner.level),dc:resolveSpellDC(owner,castStatistic.spellDC,castStatistic.ability).total}:undefined;
+ const definition=spell?.compiledEffect&&{...spell.compiledEffect,...(counteractTarget?{counteractTarget}:{})};
  const gustingRequested=request.choices?.gustingAfter!==undefined;
  const gusting=gustingPoint(request.choices?.gustingAfter);
  // Cruelty/Mercy/Security: a 2-action devotion cast chosen by the player.
  const devotion=devotionFeatChoice(request.choices?.devotionFeat);
- const marker=spell&&owner&&(request.choices?.devotionFeat===undefined||devotion)?selfConditionSpellBinding(spell,owner,devotion?.kind==='security'?devotion.allyId:undefined,request.targetIds[0]):undefined;
+ const rawMarker=spell&&owner&&(request.choices?.devotionFeat===undefined||devotion)?selfConditionSpellBinding(spell,owner,devotion?.kind==='security'?devotion.allyId:undefined,request.targetIds[0]):undefined;
+ const marker=rawMarker&&counteractTarget&&!rawMarker.also&&!rawMarker.companion?{...rawMarker,condition:{...rawMarker.condition,counteractTarget}}:rawMarker;
  const rawProfile=spell&&owner&&selection?primitiveSpellRow(spell,owner,selection.actionCost,selection.programChoice):undefined;
  // A composed spellshape: the shaped spell drives range, area and traits;
  // the unshaped published spell remains the source being cast.

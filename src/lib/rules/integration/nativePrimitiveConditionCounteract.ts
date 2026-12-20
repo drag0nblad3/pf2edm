@@ -5,6 +5,7 @@ import type {PrimitiveNativeContract} from '../core/primitiveNativeBinding';
 import type {MutationPort} from '../core/transactions';
 import {equalJson,isJson,isRecord,isNonemptyString} from '../core/predicates';
 import {dieRollerFromRandom} from '../resolution/checks';
+import {selectSpellCounteract,settleSpellCounteract} from './spellEffectCounteract';
 import {planConditionCounteract,settleConditionCounteract,type DoseRow} from './conditionCounteractDose';
 
 export const CONDITION_COUNTERACT_CHANGE='primitive.native-condition-counteract';
@@ -25,7 +26,9 @@ export function nativePrimitiveConditionCounteract(lookup:(id:string)=>ActionDef
  function plan(state:readonly Combatant[],originId:string,targetId:string,condition:string){
   const target=state.find(a=>a.id===targetId);
   if(!target||!eligible(state,originId,targetId))throw Error('Invalid condition counteract scope');
-  const r=row(state,originId,condition),p=planConditionCounteract(r,target,condition);
+  const r=row(state,originId,condition);
+  if(condition==='spell-effect'){const selected=selectSpellCounteract(target);if(!selected)throw Error('No eligible spell effect to counteract');return {row:r,target,groups:1,selected};}
+  const p=planConditionCounteract(r,target,condition);
   if(!p.groups)throw Error(p.issue);
   return {row:r,target,groups:p.groups.length};
  }
@@ -49,8 +52,8 @@ export function nativePrimitiveConditionCounteract(lookup:(id:string)=>ActionDef
   if(change.type!==CONDITION_COUNTERACT_CHANGE||!exact(d,['actionId','effectId','transactionId','originId','dice'])||![d.actionId,d.effectId,d.transactionId,d.originId].every(isNonemptyString)||!Array.isArray(d.dice)||!d.dice.every(n=>Number.isSafeInteger(n)))throw Error('Invalid condition counteract receipt');
   const action=lookup(String(d.actionId)),effect=action?.effects.find(e=>e.id===d.effectId&&e.type===CONDITION_COUNTERACT_CHANGE);
   if(!action||!effect||!valid(effect.data)||!equalJson(json(action.source),json(change.source))||change.id!==JSON.stringify([d.transactionId,d.effectId,change.entityId])+':counteract')throw Error('Unbound condition counteract receipt');
-  const {row:r,target}=plan(state,String(d.originId),change.entityId,effect.data.condition);
-  const after=settleConditionCounteract(r,target,d.dice as number[],effect.data.condition);
+  const {row:r,target,selected}=plan(state,String(d.originId),change.entityId,effect.data.condition);
+  const after=selected&&d.dice.length===1?settleSpellCounteract(target,selected,r.rank,r.modifier,Number(d.dice[0])):settleConditionCounteract(r,target,d.dice as number[],effect.data.condition);
   return state.map(a=>a.id===after.id?after:a);
  }};
 }

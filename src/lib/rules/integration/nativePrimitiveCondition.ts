@@ -42,7 +42,7 @@ export interface NativeConditionReview {
 // lifetime; absent that authority, do not assume they last indefinitely.
 // Drained and Doomed are reduced by the shared full-night-rest vitality policy.
 const medicineConditions=new Set(['Clumsy','Enfeebled','Sickened','Frightened','Stupefied','Stunned']);
-const intrinsicRecovery=new Set(['Frightened','Stunned','Prone','Sickened','Fatigued','Drained','Doomed']);
+const intrinsicRecovery=new Set(['Compelled Wait','Frightened','Stunned','Prone','Sickened','Fatigued','Drained','Doomed']);
 type LinkedLifetime={effectId:string;damageType:string}|{effectId:string;conditionName:ConditionInstance['name'];effective?:true};
 const linkedLifetime=(v:unknown):v is LinkedLifetime=>exact(v,['effectId','damageType'])&&isNonemptyString(v.effectId)&&isNonemptyString(v.damageType)||(exact(v,['effectId','conditionName'])||exact(v,['effectId','conditionName','effective'])&&v.effective===true)&&isNonemptyString(v.effectId)&&isNonemptyString(v.conditionName)&&v.conditionName!=='Persistent Damage';
 const nonnegative=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&&v>=0;
@@ -59,6 +59,7 @@ function withOriginClassDC(v:unknown,state:readonly Combatant[],originId:string)
 function policy(v:unknown){
  const escapeSpeed=isRecord(v)&&validDC(v.escapeDC)&&v.recipient==='recipient'&&['Escape-bound Speed Penalty','Immobilized'].includes(String(v.name))&&v.value===null&&[-5,-10,-15,-20,-25,-30].includes(Number(v.conditionSpeedPenaltyFt))&&typeof v.conditionSpeedPenaltyFt==='number'&&turnTemplate(v.duration)&&v.lifetime===undefined&&v.automaticRetch===undefined;
  if(!isRecord(v)||!exact(v,['recipient','conditionId','name','value',...(Object.hasOwn(v,'recoveryDC')?['recoveryDC']:[]),...(Object.hasOwn(v,'counteractTarget')?['counteractTarget']:[]),...(Object.hasOwn(v,'duration')?['duration']:[]),...(Object.hasOwn(v,'lifetime')?['lifetime']:[]),...(Object.hasOwn(v,'carryHpLoss')?['carryHpLoss']:[]),...(Object.hasOwn(v,'hostileExpiry')?['hostileExpiry']:[]),...(Object.hasOwn(v,'interactRecovery')?['interactRecovery']:[]),...(Object.hasOwn(v,'conditionValueMode')?['conditionValueMode']:[]),...(Object.hasOwn(v,'conditionSpeedPenaltyFt')?['conditionSpeedPenaltyFt']:[]),...(Object.hasOwn(v,'automaticRetch')?['automaticRetch']:[]),...(Object.hasOwn(v,'escapeDC')?['escapeDC']:[])])||
+  v.name==='Compelled Wait'&&(v.conditionId!=='native:compelled-wait'||v.recipient!=='recipient'||![1,3].includes(Number(v.value))||v.duration!==undefined||v.lifetime!==undefined||v.carryHpLoss!==undefined)||
   Object.hasOwn(v,'escapeDC')&&!escapeSpeed||v.name==='Escape-bound Speed Penalty'&&!escapeSpeed||
   !escapeSpeed&&Object.hasOwn(v,'conditionSpeedPenaltyFt')&&(v.name!=='Sickened'||v.recipient!=='recipient'||v.conditionSpeedPenaltyFt!==-10||v.value!==1&&v.value!==2||Object.hasOwn(v,'duration')||Object.hasOwn(v,'lifetime'))||
   Object.hasOwn(v,'automaticRetch')&&(v.automaticRetch!==true||v.conditionSpeedPenaltyFt!==-10||v.value!==1)||
@@ -70,7 +71,7 @@ function policy(v:unknown){
   Object.hasOwn(v,'duration')&&!turnTemplate(v.duration)||!['origin','recipient'].includes(String(v.recipient))||
   !isNonemptyString(v.conditionId)||!isNonemptyString(v.name)||
   (v.name==='Sickened'||v.interactRecovery==='self-athletics'?!validDC(v.recoveryDC):Object.hasOwn(v,'recoveryDC'))||
-  Object.hasOwn(v,'counteractTarget')&&(!validCounteractTarget(v.counteractTarget)||!medicineConditions.has(String(v.name))||!nonnegative(v.value)||v.value===0||v.name==='Sickened'&&v.recoveryDC!==v.counteractTarget.dc)||
+  Object.hasOwn(v,'counteractTarget')&&(!validCounteractTarget(v.counteractTarget)||!(v.counteractTarget.kind==='spell'||medicineConditions.has(String(v.name))&&nonnegative(v.value)&&v.value!==0)||v.name==='Sickened'&&v.recoveryDC!==v.counteractTarget.dc)||
   !(v.value===null||typeof v.value==='number'&&Number.isSafeInteger(v.value)&&v.value>0))return;
  const condition={name:v.name,...(v.value===null?{}:{value:v.value}),...(escapeSpeed?{conditionSpeedPenaltyFt:v.conditionSpeedPenaltyFt as number,escapeBound:true as const,spellDC:v.escapeDC as number}:v.conditionSpeedPenaltyFt===-10?{conditionSpeedPenaltyFt:-10}:{}),...(v.automaticRetch===true?{automaticRetch:true as const}:{})} as ConditionInstance;
  // Reuse the existing explicit-outcome condition validation, including
@@ -128,7 +129,7 @@ export function bindReviewedConditionOperation(op:PrimitiveOperation,authority:N
    if(d.name==='Sickened'&&!validDC(authority.recoveryDC))
     return {ok:false,reason:'Sickened requires original save DC'};
    if(authority.counteractTarget!==undefined&&!validCounteractTarget(authority.counteractTarget))return {ok:false,reason:'Malformed original counteract authority'};
-   const treatmentOrigin:Record<string,Json>=authority.counteractTarget&&medicineConditions.has(d.name)&&typeof d.value==='number'&&d.value>0&&!lifetime?{counteractTarget:json(authority.counteractTarget)}:{};
+   const treatmentOrigin:Record<string,Json>=authority.counteractTarget&&!lifetime&&(authority.counteractTarget.kind==='spell'||medicineConditions.has(d.name)&&typeof d.value==='number'&&d.value>0)?{counteractTarget:json(authority.counteractTarget)}:{};
    const hostileExpiry=authority.hostilityExpiry?.[op.id];
    if(d.escapeDC!==undefined&&(d.escapeDC!=='spell-dc'||!validDC(authority.recoveryDC)||!duration))return {ok:false,reason:'Escape rider requires exact spell DC and duration'};
    const data={...(d.escapeDC!==undefined?{escapeDC:authority.recoveryDC!}:{}),recipient:d.recipient,conditionId:d.conditionId,name:d.name,value:d.value,...(d.conditionSpeedPenaltyFt!==undefined?{conditionSpeedPenaltyFt:d.conditionSpeedPenaltyFt}:{}),...(d.automaticRetch!==undefined?{automaticRetch:d.automaticRetch}:{}),...(interact?{interactRecovery:d.interactRecovery}:{}),...(checked?{conditionValueMode:'additive'}:{}),...treatmentOrigin,...(hostileExpiry?{hostileExpiry}:{}),...(duration?{duration:json(duration)}:{}),...(lifetime?{lifetime}:{}),...(carry?{carryHpLoss:true}:{}),...(d.name==='Sickened'||checked?{recoveryDC:authority.recoveryDC!}:{})};
@@ -182,7 +183,8 @@ export function nativePrimitiveCondition(lookup:(actionId:string)=>ActionDefinit
    condition=effective?{...condition,expiresWhileCondition:name}:{...condition,expiresWithCondition:{name,sourceId:originId,applicationId:parentId,...('damageType' in link?{damageType:link.damageType}:{})}};
   }
   const next=settleCombatConditionGrants(state,recipientId,[condition],{sourceId:originId,applicationId},false,nowSeconds);
-  return {state:next,applied:next.find(a=>a.id===recipientId)!.conditions.some(c=>c.name===data.condition.name&&c.sourceId===originId&&c.applicationId===applicationId)};
+  const settled=condition.name==='Compelled Wait'?next.map(a=>a.id===recipientId&&a.conditions.some(c=>c.name==='Compelled Wait'&&c.applicationId===applicationId)?{...a,reactionAvailable:false}:a):next;
+  return {state:settled,applied:settled.find(a=>a.id===recipientId)!.conditions.some(c=>c.name===data.condition.name&&c.sourceId===originId&&c.applicationId===applicationId)};
  }
  // This is actual vitality loss, not a second damage packet. Only a reviewed
  // numeric chain records the additional evidence; ordinary condition receipts stay unchanged.

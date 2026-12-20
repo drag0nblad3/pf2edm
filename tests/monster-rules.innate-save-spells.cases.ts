@@ -863,3 +863,84 @@ import {escapeChoices,settleEscapeConditions} from '../src/lib/rules/integration
  }
  console.log('Placed Watchmage Tangle Vine: attack, exact DC, two-round rank-3 rider, all-Speed penalty, and Escape verified.');
 }
+
+{
+ const watch={...initializeCombatants([],captainEncounter,[]).find(c=>c.sourceEnemyId==='s5-boss-tide-arcanist')!,x:4,y:4,zFt:0,conditions:[],actionsRemaining:3,attacksThisTurn:0};
+ const hero={...target,id:'command-target',x:7,y:4,zFt:0,level:5,ac:20,reactionAvailable:true};
+ const geo={...g,encounter:{...captainEncounter,ambientLight:'bright' as const},tileMap:buildTileMap([]),turnOwnerId:watch.id,defensiveWindows:false,outcomeWindows:false};
+ const command=ownedPreparedCasts(watch,geo).find(r=>r.spell.name==='Command')!;
+ assert.ok(command,'placed Watchmage owns Command');
+ const request=compiledEffectSpellRequest('watch-command',{actorId:watch.id,optionKey:command.optionKey,rank:1,actionCost:2},hero.id);
+ for(const [roll,actions] of [[.05,0],[.7,2],[.99,3]] as const){
+  const cast=routeNativeDamageRequest(initialCombatantSnapshot([watch,hero]),request,geo,{next:()=>roll})?.route;
+  assert.ok(cast?.kind==='native'&&cast.result.status==='completed',JSON.stringify(cast?.kind==='native'?{status:cast.result.status,issues:'issues' in cast.result?cast.result.issues:undefined}:cast));
+  const [caster,victim]=cast.result.snapshot.state;
+  assert.equal(caster.actionsRemaining,1);assert.equal(victim.currentHp,hero.currentHp);
+  assert.equal(victim.reactionAvailable,actions===3);
+  const recovered=recoverLiveActorTurn(victim);
+  assert.equal(recovered.actionsRemaining,actions,JSON.stringify(victim.conditions));
+  assert.equal(recovered.conditions.some(c=>c.name==='Compelled Wait'),false);
+  assert.equal(recovered.reactionAvailable,true);
+  assert.equal(recoverLiveActorTurn(recovered).actionsRemaining,3);
+ }
+ console.log('Placed Watchmage Command: stand-in-place command, single/all action expenditure and reaction lock verified.');
+}
+
+{
+ const watch={...initializeCombatants([],captainEncounter,[]).find(c=>c.sourceEnemyId==='s5-boss-tide-arcanist')!,x:4,y:4,zFt:0,conditions:[],actionsRemaining:3,attacksThisTurn:0};
+ const hero={...target,id:'dispel-target',x:7,y:4,zFt:0,level:5,ac:20};
+ const geo={...g,encounter:{...captainEncounter,ambientLight:'bright' as const},tileMap:buildTileMap([]),turnOwnerId:watch.id,defensiveWindows:false,outcomeWindows:false};
+ const spells=ownedPreparedCasts(watch,geo);
+ const dispel=spells.find(r=>r.spell.name==='Dispel Magic')!;
+ assert.ok(dispel);
+ const req=compiledEffectSpellRequest('watch-dispel',{actorId:watch.id,optionKey:dispel.optionKey,rank:2,actionCost:2},hero.id);
+ assert.equal(previewCompiledEffectSpell(initialCombatantSnapshot([watch,hero]),req,geo).allowed,false);
+ const haste=spells.find(r=>r.spell.name==='Haste')!;
+ const castHaste=compiledEffectSpellRequest('watch-haste-for-dispel',{actorId:watch.id,optionKey:haste.optionKey,rank:3,actionCost:2},hero.id);
+ const initial=initialCombatantSnapshot([watch,{...hero,side:'enemy'}]);
+ const applied=routeNativeDamageRequest(initial,castHaste,geo,{next:()=>.5})?.route;
+ assert.ok(applied?.kind==='native'&&applied.result.status==='completed',JSON.stringify(applied));
+ const buffed={...applied.result.snapshot.state[1],side:'pc' as const};
+ assert.equal(buffed.conditions.find(c=>c.name==='Quickened')?.counteractTarget?.dc,haste.statistic.spellDC);
+ const dispelSnap=initialCombatantSnapshot([watch,buffed]);
+ const removed=routeNativeDamageRequest(dispelSnap,req,geo,{next:()=>.99})?.route;
+ assert.ok(removed?.kind==='native'&&removed.result.status==='completed',JSON.stringify(removed));
+ assert.equal(removed.result.snapshot.state[0].actionsRemaining,1);
+ assert.equal(removed.result.snapshot.state[1].conditions.some(c=>c.name==='Quickened'),false);
+ assert.equal(previewCompiledEffectSpell(initialCombatantSnapshot([{...removed.result.snapshot.state[0],actionsRemaining:3},buffed]),req,geo).allowed,false);
+ const resisted=routeNativeDamageRequest(dispelSnap,req,geo,{next:()=>.01})?.route;
+ assert.ok(resisted?.kind==='native'&&resisted.result.status==='completed');
+ assert.ok(resisted.result.snapshot.state[1].conditions.some(c=>c.name==='Quickened'));
+ console.log('Placed Watchmage Dispel Magic: original Haste application counteract, critical failure preserves effect, prepared stock shared.');
+}
+
+import {RAW_CUSTOMS_LOCKUP_ENCOUNTER} from '../src/data/campaigns/starstone/sessionFiveEncounterPart01';
+import {chooseNativeEnemyActivity} from '../src/lib/rules/integration/nativeDamageRequest';
+import {publishedNpcDoseStockValid} from '../src/lib/rules/integration/publishedNpcDoses';
+import {carriedItemCheckpointIssue} from '../src/lib/combatCarriedItems';
+{
+ const encounter=RAW_CUSTOMS_LOCKUP_ENCOUNTER;
+ const spawned=initializeCombatants([],encounter,[]).find(c=>c.sourceEnemyId==='s5-customs-smuggler-1')!;
+ const pip={...spawned,x:4,y:4,zFt:0,conditions:[],actionsRemaining:3,currentHp:spawned.maxHp-30};
+ assert.ok(publishedNpcDoseStockValid(pip),JSON.stringify(pip.consumables));
+ const hero={...target,id:'pocket-target',x:7,y:4,zFt:0};
+ const strike={...g,encounter:{...encounter,ambientLight:'bright' as const},tileMap:buildTileMap([]),turnOwnerId:pip.id,defensiveWindows:false,outcomeWindows:false,nowSeconds:0};
+ const geometry={encounter:strike.encounter,tileMap:strike.tileMap,strike};
+ const before=initialCombatantSnapshot([pip,hero]);
+ const decision=decideEnemyAction(pip,before.state,strike.encounter,strike.tileMap,1,[],[],geometry);
+ assert.equal(decision.type,'draw');assert.ok(decision.carriedItemId);
+ const draw=nativeEnemyDecisionRequest('pockets-draw',pip,decision)!;
+ const drawn=dispatchCombatAction(before,draw,0,geometry,{next:()=>.5});
+ assert.ok(drawn.route.route==='resolver'&&drawn.route.result.status==='completed',JSON.stringify(drawn.route));
+ assert.equal(drawn.snapshot.state[0].actionsRemaining,2);
+ const drink=chooseNativeEnemyActivity(drawn.snapshot,pip.id,'pockets-drink',strike)!;
+ assert.equal(drink.actionId,'basic:use-healing-consumable');
+ const healed=routeNativeDamageRequest(drawn.snapshot,drink,strike,{next:()=>.5})?.route;
+ assert.ok(healed?.kind==='native'&&healed.result.status==='completed',JSON.stringify(healed));
+ const after=healed.result.snapshot.state[0];
+ assert.equal(after.actionsRemaining,1);assert.equal(after.currentHp,pip.currentHp+18);
+ assert.equal(after.consumables?.[0].usedThisSession,1);assert.equal(after.freeHands,pip.freeHands);
+ assert.equal(carriedItemCheckpointIssue([after],new Map()),undefined);
+ assert.ok(!chooseNativeEnemyActivity(healed.result.snapshot,pip.id,'pockets-empty',strike));
+ console.log('Placed Pip: finite pocket elixir, ordinary Draw and drink, healing, action cost, spent stock and checkpoint ownership verified.');
+}

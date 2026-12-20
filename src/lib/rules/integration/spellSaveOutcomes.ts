@@ -11,13 +11,14 @@ const degrees:readonly DegreeOfSuccess[]=['criticalSuccess','success','failure',
 const record=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
 const keys=(v:Record<string,unknown>,allowed:readonly string[])=>Object.keys(v).every(k=>allowed.includes(k));
 const positive=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&&v>0;
-const supportedConditions=new Set(['Drained','Doomed','Frightened','Slowed','Stunned','Clumsy','Enfeebled','Sickened','Stupefied','Dazzled','Blinded','Deafened','Fatigued','Fleeing','Fascinated','Prone','Confused','Off-Guard','Immobilized','Paralyzed','Charmed','Unconscious','Encumbered','Frostbite Weakness','Daze Weakness','Chilling Spray','Clinging Ice','Evil Eye']);
-const valuedConditions=new Set(['Drained','Doomed','Frightened','Slowed','Stunned','Clumsy','Enfeebled','Sickened','Stupefied','Frostbite Weakness','Daze Weakness','Chilling Spray','Clinging Ice']);
+const supportedConditions=new Set(['Compelled Wait','Drained','Doomed','Frightened','Slowed','Stunned','Clumsy','Enfeebled','Sickened','Stupefied','Dazzled','Blinded','Deafened','Fatigued','Fleeing','Fascinated','Prone','Confused','Off-Guard','Immobilized','Paralyzed','Charmed','Unconscious','Encumbered','Frostbite Weakness','Daze Weakness','Chilling Spray','Clinging Ice','Evil Eye']);
+const valuedConditions=new Set(['Compelled Wait','Drained','Doomed','Frightened','Slowed','Stunned','Clumsy','Enfeebled','Sickened','Stupefied','Frostbite Weakness','Daze Weakness','Chilling Spray','Clinging Ice']);
 const damageTypes=new Set(['acid','bleed','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit','vitality','void']);
 const validFormula=(v:unknown)=>typeof v==='string'&&/^(?:\d{1,3}d(?:4|6|8|10|12|20)|\d{1,4})(?:[+-](?:\d{1,3}d(?:4|6|8|10|12|20)|\d{1,4}))*$/i.test(v.replace(/\s/g,''));
 export function validSpellOutcomeCondition(value:unknown):value is SpellSaveOutcomeCondition{
  if(!record(value)||!keys(value,['name','value','valuePerRank','durationRounds','expiresOn','expiresAt','refreshValue','sustainRounds','dismissibleBy','expiresWithPersistentType','expiresWhileCondition','expiresWithConditionName','conditionFloor','compelledApproach','magicalSleep'])||
    typeof value.name!=='string'||!supportedConditions.has(value.name))return false;
+ if(value.name==='Compelled Wait'&&(![1,3].includes(Number(value.value))||Object.keys(value).length!==2))return false;
  if(value.magicalSleep!==undefined&&(value.magicalSleep!==true||value.name!=='Unconscious'||!positive(value.durationRounds)))return false;
  if(value.name==='Unconscious'&&value.magicalSleep!==true)return false;
  if(value.name==='Charmed'&&!positive(value.durationRounds))return false;

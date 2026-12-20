@@ -51,6 +51,7 @@ import {chooseHeftCrate} from '../integration/dockhandHeftCrate';
 import type {CrateThrow} from '../integration/battlefieldObjects';
 import {GUARD_CROSSBOW_ID,reviewedGuardCrossbow,guardBoltIssue,guardReloadIssue,npcRangedThreat} from '../integration/guardWeapons';
 import {isPublishedReloadWeaponId,publishedReloadRequest,publishedReloadIssue,publishedReloadStockIssue,publishedReloadStrikeIssue,publishedPhysicalWeaponIssue,publishedPhysicalWeaponHands} from '../integration/publishedReloadStock';
+import {chooseNpcHealingDose} from '../integration/publishedNpcDoses';
 import {planEquipmentAction,canEnemyReload} from '../integration/equipmentActions';
 import {strikePilotIssues} from '../integration/atomicStrike';
 import {pairedActivityIssues} from '../integration/pairedActivities';
@@ -103,6 +104,7 @@ export interface EnemyDecision {
   destY?: number;
   weapon?: WeaponAttack;
   groundItemId?:string;
+  carriedItemId?:string;
   groundLanding?:PhysicalGroundCell;
   escapeStride?:true;
   shield?:true;
@@ -196,6 +198,9 @@ export function decideEnemyAction(
   if (livePcs.length === 0) return { type: 'end' };
   if(round!==undefined&&enemy.currentHp<=enemy.maxHp-4&&!wispFeedIssue(enemy,allCombatants,{encounterId:encounter.id,round},tileMap))return {type:'feed'};
 
+  const dose=chooseNpcHealingDose(enemy);
+  const pocket=dose&&enemy.carriedItems?.find(i=>i.consumableId===dose.id);
+  if(pocket&&enemy.actionsRemaining>=2&&!enemy.heldItemHands?.[pocket.id]&&nativeGeometry&&planEquipmentAction(allCombatants,enemy.id,'basic:draw',{kind:'item',itemId:pocket.id},nativeGeometry).route==='resolver')return {type:'draw',carriedItemId:pocket.id};
   if (hasCondition(enemy, 'Grabbed') || hasCondition(enemy, 'Immobilized') || hasCondition(enemy, 'Escape-bound Speed Penalty')) {
     const meleeWep = enemy.weapons.find((w) => !w.isRanged&&carriedMeleeReady(enemy,w)&&!publishedPhysicalWeaponIssue(enemy,w));
     const hasMeleeTarget =

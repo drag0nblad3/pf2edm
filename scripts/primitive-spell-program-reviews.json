@@ -8050,6 +8050,50 @@
         }
       },
       "speedPenaltyFt": -10
+    },
+    {
+      "sourceId": "spells:aIHY2DArKFweIrpf",
+      "sourceFingerprint": "ea019c12445136527fa3bdb06f4ca9aa6d67cee855ea1c61ff22f039c517fc46",
+      "target": "enemy",
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "native:compelled-wait",
+              "name": "Compelled Wait",
+              "value": 3
+            }
+          }
+        ],
+        "failure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "native:compelled-wait",
+              "name": "Compelled Wait",
+              "value": 1
+            }
+          }
+        ],
+        "success": [],
+        "criticalSuccess": []
+      },
+      "lastRank": 4,
+      "manualFollowups": [
+        "The supported ordinary cast commands the target to stand in place; other commands and rank-five multi-target casting are not yet available."
+      ]
+    },
+    {
+      "sourceId": "spells:9HpwDN4MYQJnW0LG",
+      "sourceFingerprint": "a3a774fce4441077d0ee850d708ac4854d4522f3c233730f749c2ca10f5046ca",
+      "target": "enemy",
+      "spellEffectCounteract": true,
+      "manualFollowups": [
+        "Ordinary hostile creature spell effects with recorded original rank and DC only. Unattended magic items, allied effect selection, and choosing among multiple applications remain unavailable."
+      ]
     }
   ]
 }

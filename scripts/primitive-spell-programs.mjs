@@ -46,6 +46,11 @@ export function generatePrimitiveSpellPrograms(sources,effects,reviews){
    requireThat(row,'Uncompilable selected defense source');
    rows.push({sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank,cost,rangeFt:plan.rangeFt,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles:row.profiles,rangeText:plan.rangeText,castChoice:row.castChoice,targetRanks:row.targetRanks});continue;
   }
+  if(review.spellEffectCounteract){
+   requireThat(sys.counteraction===true&&!sys.defense&&!attack&&!sys.area&&!Object.keys(sys.damage??{}).length&&sys.target.value==='1 spell effect or unattended magic item'&&review.target==='enemy'&&rangeFt>0,'Invalid ordinary spell effect counteract review');
+   const profiles={};for(let rank=baseRank;rank<=10;rank++){const steps=[{primitive:'effect.counteract-condition',input:{recipient:'recipient',condition:'spell-effect'}}];checkProgram(steps,review.sourceId,rank);profiles[String(rank)]=steps;}
+   rows.push({sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank,cost,rangeFt,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles,spellEffectCounteract:true,manualFollowups:review.manualFollowups});continue;
+  }
   if(review.attackConditionRanks){
    const ranks=review.attackConditionRanks,branches=review.attackConditionBranches;
    requireThat(attack&&review.target==='enemy'&&sys.target.value==='1 creature'&&rangeFt>0&&!sys.defense&&!sys.area&&!Object.keys(sys.damage??{}).length&&ranks[0]?.rank===baseRank&&ranks.every((r,i)=>Number.isSafeInteger(r.rank)&&r.rank<=10&&(!i||r.rank>ranks[i-1].rank)&&Number.isSafeInteger(r.rounds)&&r.rounds>0)&&Object.keys(branches).length===2,'Invalid reviewed condition-only attack');
