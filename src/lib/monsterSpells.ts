@@ -23,6 +23,7 @@ type InnateSpellFact={name:string;itemId:string;entryId:string;spellSourceId:str
 type CastingTradition='arcane'|'divine'|'occult'|'primal';
 const traditionOf=(t:string|null|undefined):CastingTradition|undefined=>t==='arcane'||t==='divine'||t==='occult'||t==='primal'?t:undefined;
 const innateRecords:Readonly<Record<string,readonly InnateSpellFact[]>>=innate.records as Record<string,readonly InnateSpellFact[]>;
+export const publishedInnateSpellFacts=(root:string)=>innateRecords[root]??[];
 export function publishedInnateSpellFact(root:string,name:string):InnateSpellFact|undefined{
  const matches=innateRecords[root]?.filter(s=>s.name===name);
  return matches?.length===1?matches[0]:undefined;
