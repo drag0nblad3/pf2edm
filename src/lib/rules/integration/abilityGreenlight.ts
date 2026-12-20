@@ -1,3 +1,6 @@
+import {npcPocketGrip} from './publishedNpcDoses';
+import {weaponHeld} from '../../playerEquipmentRules';
+import {equipmentRequest as pocketProbeEquipmentRequest} from './basicCombatActions';
 import {creatureForm,creatureFormRequest} from './creatureForms';
 import {publishedPreparedCandidates} from './publishedPreparedCandidates';
 import {ownedPreparedCasts} from './publishedPreparedCast';
@@ -118,7 +121,13 @@ function arena(encounter:CombatEncounterData){
 function strikeDamage(attacker:Combatant,weapon:WeaponAttack,others:Combatant[],target:Combatant,encounter:CombatEncounterData):number|string{
  const g=arena(encounter);g.strike.turnOwnerId=attacker.id;
  try{
-  const {route,snapshot}=dispatchCombatAction(initialCombatantSnapshot([attacker,target,...others]),strikeRequest('ability-greenlight',attacker.id,target.id,weapon.id),0,g as never,maxRandom);
+  let initial=initialCombatantSnapshot([attacker,target,...others]);
+  if(npcPocketGrip(attacker)&&!weaponHeld(attacker,weapon)){
+   const drawn=dispatchCombatAction(initial,pocketProbeEquipmentRequest('ability-greenlight:draw',attacker.id,'basic:draw',{kind:'weapon',weaponId:weapon.id}),initial.revision,g as never,maxRandom);
+   if(drawn.route.route!=='resolver'||drawn.route.result.status!=='completed')return 'Native Draw unavailable';
+   initial=drawn.snapshot;
+  }
+  const {route,snapshot}=dispatchCombatAction(initial,strikeRequest('ability-greenlight',attacker.id,target.id,weapon.id),initial.revision,g as never,maxRandom);
   if(route.route!=='resolver')return 'Strike routed to '+route.route;
   if(route.result.status!=='completed')return 'Native Strike '+route.result.status;
   const after=snapshot.state.find(c=>c.id===target.id);

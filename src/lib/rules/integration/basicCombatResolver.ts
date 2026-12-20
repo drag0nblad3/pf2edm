@@ -1,3 +1,5 @@
+import {terrainConsumableHandler,terrainConsumableReady} from './terrainConsumables';
+import {TERRAIN_CONSUMABLE} from './terrainConsumableSources';
 import {createDiversionThenSneakHandler} from './diversionThenSneak';
 import { createPartingShotHandler } from './partingShot';
 import {createBattlefieldObjectStrikeHandler} from './battlefieldObjectStrike';
@@ -198,6 +200,7 @@ localEffects.register(createUtilityHandler(geometry?.strike));
 localEffects.register(createBurrowHandler(geometry,mutate));
 localEffects.register(mountHandler(geometry?.strike));
 localEffects.register(creatureFormHandler(geometry?.strike));
+localEffects.register(terrainConsumableHandler(geometry?.strike));
 localEffects.register(createMaskTransformHandler(geometry?.strike));
 localEffects.register(createFocusGrantHandler(geometry?.strike?.turnOwnerId));
 localEffects.register(createRestrictedFocusHandler(geometry?.strike?.turnOwnerId));
@@ -263,7 +266,7 @@ localEffects.register(composedClass.damage.contract.handler);
 localEffects.register(createUnstableHandler(geometry?.strike));
 localEffects.register(composedClass.condition.contract.handler);
 localEffects.register(createCommanderTacticHandler(geometry?.strike,id=>registry.action(id)));
-const rangedStart=createRangedStrikeStart(geometry,mutate,{[CLEAR_DEBRIS]:(state,action)=>clearDebrisReady(state,action,geometry),[HEFT_CRATE]:(state,action)=>!!geometry?.strike&&!!readHeftCratePlan(state,action,geometry.strike),[ACTIVATE_OBJECT_ITEM]:(state,action)=>!!geometry?.strike&&objectItemReady(state,action,geometry.strike)});
+const rangedStart=createRangedStrikeStart(geometry,mutate,{[TERRAIN_CONSUMABLE]:(state,action)=>terrainConsumableReady(state,action,geometry?.strike),[CLEAR_DEBRIS]:(state,action)=>clearDebrisReady(state,action,geometry),[HEFT_CRATE]:(state,action)=>!!geometry?.strike&&!!readHeftCratePlan(state,action,geometry.strike),[ACTIVATE_OBJECT_ITEM]:(state,action)=>!!geometry?.strike&&objectItemReady(state,action,geometry.strike)});
 const strikeWindows=geometry?.strike?createStrikeWindows(rangedStart.strikeGeometry!):undefined;
 localEffects.register(createConditionTransitionHandler(id=>registry.action(id),(state,actionId,actorId,targetId,phase)=>{
   const actor=actorFor(state,actorId);

@@ -986,3 +986,34 @@ import {carriedItemCheckpointIssue} from '../src/lib/combatCarriedItems';
  assert.ok(!chooseNativeEnemyActivity(healed.result.snapshot,pip.id,'pockets-empty',strike));
  console.log('Placed Pip: finite pocket elixir, ordinary Draw and drink, healing, action cost, spent stock and checkpoint ownership verified.');
 }
+
+import {terrainConsumableRequest} from '../src/lib/rules/integration/terrainConsumables';
+import {combatTerrainRoster,validateCombatTerrainHistory} from '../src/lib/rules/integration/temporaryBattlefieldTerrain';
+import {equipmentRequest} from '../src/lib/rules/integration/basicCombatActions';
+{
+ const encounter=RAW_CUSTOMS_LOCKUP_ENCOUNTER;
+ const spawned=initializeCombatants([],encounter,[]).find(c=>c.sourceEnemyId==='s5-customs-smuggler-1')!;
+ const pip={...spawned,x:4,y:4,zFt:0,conditions:[],actionsRemaining:3,currentHp:Math.floor(spawned.maxHp/2),consumables:spawned.consumables!.map(i=>i.healFormula?{...i,usedThisSession:i.quantity}:i)};
+ const hero={...target,id:'smoke-target',x:7,y:4,zFt:0};
+ const strike={...g,encounter:{...encounter,ambientLight:'bright' as const},tileMap:buildTileMap([]),turnOwnerId:pip.id,defensiveWindows:false,outcomeWindows:false,nowSeconds:0};
+ const geometry={encounter:strike.encounter,tileMap:strike.tileMap,strike};
+ const smoke=pip.consumables!.find(i=>i.equipmentSourceId==='equipment:MoBlVd36uD9xVvZC')!,link=pip.carriedItems!.find(i=>i.consumableId===smoke.id)!,fork=pip.weapons.find(w=>w.name==="Filcher's Fork")!;
+ const before=initialCombatantSnapshot([pip,hero]);
+ assert.equal(link.hands,2);assert.equal(pip.heldWeaponHands?.[fork.id],1);
+ assert.equal(decideEnemyAction(pip,before.state,strike.encounter,strike.tileMap,1,[],[],geometry).type,'stow');
+ const illegal=dispatchCombatAction(before,equipmentRequest('smoke-full',pip.id,'basic:draw',{kind:'item',itemId:link.id}),0,geometry,{next:()=>.5});
+ assert.ok(illegal.route.route!=='resolver'||illegal.route.result.status!=='completed');
+ const stowed=dispatchCombatAction(before,equipmentRequest('smoke-stow',pip.id,'basic:stow',{kind:'weapon',weaponId:fork.id}),0,geometry,{next:()=>.5});
+ assert.ok(stowed.route.route==='resolver'&&stowed.route.result.status==='completed',JSON.stringify(stowed.route));
+ assert.equal(decideEnemyAction(stowed.snapshot.state[0],stowed.snapshot.state,strike.encounter,strike.tileMap,1,[],[],geometry).type,'draw');
+ const drawn=dispatchCombatAction(stowed.snapshot,equipmentRequest('smoke-draw',pip.id,'basic:draw',{kind:'item',itemId:link.id}),stowed.snapshot.revision,geometry,{next:()=>.5});
+ assert.ok(drawn.route.route==='resolver'&&drawn.route.result.status==='completed',JSON.stringify(drawn.route));
+ assert.equal(decideEnemyAction(drawn.snapshot.state[0],drawn.snapshot.state,strike.encounter,strike.tileMap,1,[],[],geometry).type,'terrain-consumable');
+ const activated=dispatchCombatAction(drawn.snapshot,terrainConsumableRequest('smoke-use',pip.id,smoke.id,4,4),drawn.snapshot.revision,geometry,{next:()=>.5});
+ assert.ok(activated.route.route==='resolver'&&activated.route.result.status==='completed',JSON.stringify(activated.route));
+ const after=activated.snapshot.state[0];assert.equal(after.actionsRemaining,0);assert.equal(after.freeHands,2);assert.equal(after.consumables?.find(i=>i.id===smoke.id)?.usedThisSession,1);
+ const cloud=combatTerrainRoster(activated.snapshot.state,strike.encounter)[0];assert.ok(cloud.concealment&&cloud.duration.remaining===10&&cloud.cells.some(c=>c.x===4&&c.y===4));
+ validateCombatTerrainHistory(activated.snapshot.state,activated.snapshot.receipts,strike.encounter);
+ assert.equal(carriedItemCheckpointIssue([after],new Map()),undefined);
+ console.log('Placed Pip: two-handed finite Smoke Ball, paid Stow/Draw/Activate, source terrain and history verified.');
+}

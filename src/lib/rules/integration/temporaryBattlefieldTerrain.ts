@@ -1,3 +1,4 @@
+import {TERRAIN_CONSUMABLE,TERRAIN_CONSUMABLE_EFFECT,smokeBallRadius} from './terrainConsumableSources';
 import type {Combatant,CombatEncounterData,DarknessZone,GridTile,SaveKey} from '../../../types/pf2e';
 import {footprintCells,getTileElevationFt,tileKey,type Footprint} from '../combat/gridGeometry';
 import {bindDurationTemplate,type DurationBindingContext} from '../effects/durationBinding';
@@ -269,6 +270,10 @@ export function validateCombatTerrainHistory(state:readonly Combatant[],receipts
     change.entityId!==receipt.request.actorId||change.id!==receipt.request.id+':attack'||!isRecord(grant)||grant.id!==JSON.stringify([receipt.request.id,'smoke-cloud'])||
     grant.sourceId!=='feats:ODnXQHvFoK7tIVpu'||grant.originId!==change.entityId||grant.concealment!==true||grant.difficult||grant.damage!==undefined||grant.balance!==undefined||grant.saveDC!==undefined||
     grant.sustain!==undefined||grant.heightFt!==undefined||grant.snow!==undefined||grant.sourceTraits!==undefined||grant.duration.kind!=='turns'||grant.duration.actorId!==grant.originId||grant.duration.remaining!==10)throw Error('Invalid smoke cloud history');
+   active=[...active,grant];validateRoster(active,board);
+  }else if(change.type===TERRAIN_CONSUMABLE_EFFECT){
+   const d=change.data,grant=d.terrainGrant as unknown as TemporaryTerrainGrant,root=receipt.request.id;
+   if(receipt.status!=='completed'||receipt.request.actionId!==TERRAIN_CONSUMABLE||change.source.id!==TERRAIN_CONSUMABLE||change.source.kind!=='basic'||change.entityId!==receipt.request.actorId||change.id!==root+':terrain-dose'||d.rootId!==root||d.itemId!==receipt.request.choices?.itemId||d.x!==receipt.request.choices?.x||d.y!==receipt.request.choices?.y||!isRecord(grant)||!smokeBallRadius(grant.sourceId)||grant.id!==JSON.stringify([root,'terrain-dose'])||grant.originId!==change.entityId||grant.concealment!==true||grant.difficult||grant.damage!==undefined||grant.balance!==undefined||grant.saveDC!==undefined||grant.sustain!==undefined||grant.heightFt!==undefined||grant.snow!==undefined||grant.duration.kind!=='turns'||grant.duration.actorId!==grant.originId||grant.duration.remaining!==10)throw Error('Invalid terrain consumable history');
    active=[...active,grant];validateRoster(active,board);
   }else if(Object.hasOwn(change.data,'terrainGrant')){
    const d=change.data,grant=d.terrainGrant as unknown as TemporaryTerrainGrant,choice=receipt.request.choices?.thrall;

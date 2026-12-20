@@ -15,7 +15,7 @@ import {applyRecallResult} from './recallKnowledge';
 import type { Combatant, CombatEncounterData, CharacterSheet, ConditionInstance, ConditionName, EnemyStatblock, GridTile } from '../../../types/pf2e';
 import {standaloneThrownRecord} from '../integration/standaloneThrownProfiles';
 import {DOCKHAND_BOTTLE_ID} from '../integration/dockhandBottle';
-import {publishedNpcDoses} from '../integration/publishedNpcDoses';
+import {publishedNpcDoses,npcPocketGrip} from '../integration/publishedNpcDoses';
 import {projectPublishedReloadGrip} from '../integration/publishedReloadStock';
 import { expectedMonsterSaveRoots, orcScrapperRootId } from '../imports/monsterSaveModifiers';
 import {reviewedNpcLanguages} from '../integration/bosunCommand';
@@ -144,7 +144,7 @@ export function spawnEncounterEnemies(
     const grip=projectPublishedReloadGrip(actor,encounter);
     const doses=publishedNpcDoses(actor);
     const equipped=grip?{...actor,...grip}:actor;
-    const placed=reconcileWaterbound(doses?{...equipped,...doses,heldItemHands:{},freeHands:equipped.freeHands??1}:equipped,tileMap);
+    const placed=reconcileWaterbound(doses?{...equipped,...doses,heldItemHands:{},heldWeaponHands:npcPocketGrip(actor),freeHands:equipped.freeHands??1}:equipped,tileMap);
     combatants.push(waterboundReactionBlocked(placed)?{...placed,actionsRemaining:Math.min(2,placed.actionsRemaining)}:placed);
   });
 }

@@ -1,3 +1,4 @@
+import {npcPocketGrip} from './publishedNpcDoses';
 import {footprintWidth} from '../combat/gridGeometry';
 import {meleeReachFt} from '../combat/sizeEffects';
 import type {Combatant,CombatEncounterData} from '../../../types/pf2e';
@@ -29,8 +30,8 @@ export function strikeGreenlightIssues(actor:Combatant,weaponId:string,encounter
  const needsNpcDraw=actor.side==='enemy'&&weapon.loaded===false&&!isPublishedPhysicalThrowId(weaponId)&&reviewedCarriedThrow(actor)?.id===weaponId;
  const physicalPair=actor.side==='enemy'?publishedPhysicalThrowBinding(actor,weaponId):undefined;
  const physicalDrawId=physicalPair?physicalGripKey(physicalPair):weaponId;
- const needsEnemyPhysicalDraw=actor.side==='enemy'&&publishedReloadEquipmentOwner(actor)&&publishedPhysicalWeaponHands(actor,physicalDrawId)!==undefined&&
-  (!!publishedPhysicalWeaponIssue(actor,weapon)||isPublishedReloadWeaponId(weapon.id)&&!(actor.heldWeaponHands?.[weapon.id]));
+ const needsEnemyPhysicalDraw=actor.side==='enemy'&&(npcPocketGrip(actor)&&!weaponHeld(actor,weapon)||publishedReloadEquipmentOwner(actor)&&publishedPhysicalWeaponHands(actor,physicalDrawId)!==undefined&&
+  (!!publishedPhysicalWeaponIssue(actor,weapon)||isPublishedReloadWeaponId(weapon.id)&&!(actor.heldWeaponHands?.[weapon.id])));
  const drawWeaponId=needsEnemyPhysicalDraw?physicalDrawId:weaponId;
  const requiresDraw=needsNpcDraw||needsEnemyPhysicalDraw||drawStowedWeapon&&actor.side==='pc'&&!!actor.heldWeaponHands&&!weaponHeld(actor,weapon);
  const staticIssues=requiresDraw?[]:strikeWeaponNativeIssues(actor,weapon,encounter);
