@@ -166,13 +166,15 @@ assert.equal(sense({...ooze,sourceEnemyId:'other'},nearby).state,'hidden');
 import {impreciseArchetypeSense,spellsenseDetects} from '../src/lib/rules/combat/visibility';
 import {applyPostSpawnExploration} from '../src/lib/rules/combat/encounterEnemies';
 import {getRecallSkillOptions} from '../src/lib/rules/combat/recallKnowledge';
+// Startup detection is keyed by authored placement, not by runtime actor id.
+const ambushPlacement:CombatEncounterData['enemies'][number]={id:'ambush-placement',name:'Open',level:1,traits:[],maxHp:20,ac:15,speedFt:25,perception:0,saves:{fortitude:0,reflex:0,will:0},skills:{stealth:0},weapons:[],abilities:[],recallKnowledgeDC:15,recallKnowledgeSkills:[],tactics:'brute',spawnX:0,spawnY:3,tokenColor:'red'};
 {
  const trained=(root:string,child:string):Combatant=>({...rogue,level:4,vision:'normal',currentHp:20,
    feats:[classifyImportedFeat(root,'Archetype',2),classifyImportedFeat(child,'Archetype',4)]});
  const host=trained('Ostilli Host Dedication','Tactile Magic Feedback');
  const dragon=trained('Dragon Disciple Dedication','Draconic Scent (Dragon Disciple)');
  const scout=trained('Pathfinder Agent Dedication','Observant Explorer');
- const caster:Combatant={...open,x:12,y:0,hasPublishedSpells:true,recallKnowledgeSkills:['arcana'],initiative:30};
+ const caster:Combatant={...open,sourceEnemyId:ambushPlacement.id,x:12,y:0,hasPublishedSpells:true,recallKnowledgeSkills:['arcana'],initiative:30};
  const tiles=new Map();
  assert.equal(impreciseArchetypeSense(host,caster,tiles),'spellsense');
  assert.equal(impreciseArchetypeSense(host,{...caster,x:13},tiles),undefined);
@@ -184,7 +186,7 @@ import {getRecallSkillOptions} from '../src/lib/rules/combat/recallKnowledge';
  const unseen:Combatant={...caster,conditions:[{name:'Undetected',vsId:host.id}]};
  const recall=(target:Combatant)=>getRecallSkillOptions(host,target,0,[host,target],tiles).find(s=>s.id==='skill:arcana')!.modifier;
  assert.equal(recall(caster)-recall(unseen),2);
- const encounter={isAmbush:true,terrainTiles:[],ambientLight:'bright',gridWidth:20,gridHeight:10} as unknown as CombatEncounterData;
+ const encounter={isAmbush:true,enemies:[ambushPlacement],terrainTiles:[],ambientLight:'bright',gridWidth:20,gridHeight:10} as unknown as CombatEncounterData;
  const other={...rogue,id:'other'};
  const ambush=(observer:Combatant,x:number,n:number)=>applyPostSpawnExploration([observer,other,{...caster,x}],[],encounter,[],[],{next:()=>n})[2];
  const spotted=ambush(scout,2,0.95);
@@ -207,14 +209,14 @@ import {getRecallSkillOptions} from '../src/lib/rules/combat/recallKnowledge';
 // Startup detection must use the same passive DC as native Hide/Sneak.
 // Frightened reduces DCs; a check-only sensory penalty does not.
 {
- const encounter={...mistEncounter,terrainTiles:[],isAmbush:false};
+ const encounter={...mistEncounter,enemies:[ambushPlacement],terrainTiles:[],isAmbush:false};
  const scout={...rogue,conditions:[]};
  const enemy={...open,perception:5,conditions:[]};
  const frightened={...enemy,id:'frightened-watcher',conditions:[{name:'Frightened' as const,value:1}]};
  const result=applyPostSpawnExploration([scout,enemy,frightened],[],encounter,[{combatantId:scout.id,pcName:scout.name,stealthTotal:14}],[]);
  assert.equal(detectionFor(result[0].conditions,enemy.id),'observed');
  assert.equal(detectionFor(result[0].conditions,frightened.id),'undetected');
- const ambusher={...enemy,initiative:14};
+ const ambusher={...enemy,sourceEnemyId:ambushPlacement.id,initiative:14};
  const plain={...scout,perception:5};
  const afraid={...plain,id:'afraid-pc',conditions:[{name:'Frightened' as const,value:1}]};
  const ambush=applyPostSpawnExploration([plain,afraid,ambusher],[],{...encounter,isAmbush:true},[],[]);
