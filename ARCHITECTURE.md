@@ -15,7 +15,7 @@ A navigation map, not a second rules specification. Read only the contracts rele
 Assign explicit path ownership per PR. Cross-cutting changes need one coordinated slice, not parallel competing edits; check open PRs before claiming a shared file.
 
 ## Composable rules architecture
-- See the [composition contract](docs/RULES_AUTOMATIC_ACTION_COMPOSITION.md#current-architecture-priority--composable-native-mechanics-2026-12-06) and [mechanical concept inventory](docs/CORE_MECHANICAL_CONCEPTS.md).
+- See the [composition quick reference](docs/COMPOSITION_QUICK_REF.md) (primary entry point; [deep specification only](docs/RULES_AUTOMATIC_ACTION_COMPOSITION.md)) and [mechanical concept inventory](docs/CORE_MECHANICAL_CONCEPTS.md).
 - Content definitions compile to ordered primitive effects with explicit target/outcome dependencies, costs and triggers; the existing RuleRegistry, EffectRegistry and ActionResolver own execution. Persistent effects subscribe to authoritative events; ownership and checkpoint validation are shared. Content-specific review data is not a second engine.
 - New mechanic combinations reuse existing primitives. Transitional specialized adapters are migration targets, not templates.
 
@@ -39,7 +39,7 @@ Apply these to new and substantially extended implementations without a bulk mig
 - Keep registration, IDs, exports and public contracts stable and narrow. Reuse the existing registry/compiler mechanism; where a shared index is unavoidable, minimize its changes and coordinate its ownership. Automatic discovery/generated registration is a future improvement, not a requirement to build a second registry now.
 - Separate content declarations from executable rules. All content composes the existing native primitives through the existing resolver and effect/ownership contracts. Never introduce a class-, spell- or item-specific executor merely to make a file smaller.
 - Prefer local dependencies and explicit typed interfaces; avoid circular imports, duplicated rules, cross-domain reach-through and moving unrelated code. Preserve source identity, legal targeting, ownership and normal production execution.
-- Refactor a genuine hotspot in a dedicated coordinated maintenance PR; ordinary feature work may extend existing files. The [source-size policy](VERIFICATION.md#source-size-policy-user-directed-2026-12-13) is advisory, not a reason to churn integration points.
+- Refactor a genuine hotspot in a dedicated coordinated maintenance PR; ordinary feature work may extend existing files. The [source-size policy](VERIFICATION.md#source-size-policy) is advisory, not a reason to churn integration points.
 
 ## Boundaries
 - UI collects choices and displays state; rules own legality, effects and transactions. AI and simulator use the same rules.
