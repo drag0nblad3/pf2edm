@@ -1,0 +1,43 @@
+import {primitiveCastChoices} from '../../compendium/primitiveSpellDisplay';
+import {wispDarkState} from './wispVisibility';
+import {packTargetKnown} from './packAnimalSeek';
+import {hasSelfConditionSpellSource} from './selfConditionSpell';
+import type {Combatant} from '../../../types/pf2e';
+import type {RuleSnapshot} from '../core/transactions';
+import type {StrikeGeometry} from './atomicStrike';
+import {ownedPreparedCasts} from './publishedPreparedCast';
+import {availableCastCosts} from './spellCastVariants';
+import {primitiveSpellRow} from './primitiveSpellProfile';
+import {compiledAllocatedSpellRequest,compiledEffectSpellRequest,previewCompiledEffectSpell} from './atomicSpellEffect';
+import {ordinaryEnemyHostileTarget} from '../combat/enemyAbilityLimits';
+
+/** AI selects an ordinary shared spell request; no effect or resource
+ * settlement is duplicated. Prefer an affordable direct cast, or a self
+ * buff while enough actions remain to benefit from it. */
+export function* publishedPreparedCandidates(snapshot:RuleSnapshot<Combatant[]>,actorId:string,id:string,g:StrikeGeometry,probeName?:string){
+ const actor=snapshot.state.find(a=>a.id===actorId);
+ if(!actor||actor.conditions.some(c=>c.name==='Sure Strike'))return;
+ const foes=snapshot.state.filter(a=>ordinaryEnemyHostileTarget(a)&&packTargetKnown(actor,a)).sort((a,b)=>Math.hypot(a.x-actor.x,a.y-actor.y)-Math.hypot(b.x-actor.x,b.y-actor.y));
+ for(const row of [...ownedPreparedCasts(actor,g)].sort((a,b)=>Number(b.spell.conditionApplied?.name==='Quickened')-Number(a.spell.conditionApplied?.name==='Quickened'))){
+  if(probeName&&row.spell.name!==probeName||!probeName&&row.spell.isCantrip&&actor.abilities?.some(a=>a.name===row.spell.name&&a.type==='spell'))continue;
+  for(const cost of [...availableCastCosts(row.spell,actor.level)].reverse()){
+   if(cost>actor.actionsRemaining)continue;
+   for(const programChoice of primitiveCastChoices(row.spell)?.map(c=>c.key)??[undefined]){
+   const profile=primitiveSpellRow(row.spell,actor,cost,programChoice);
+   if(!profile&&!row.spell.compiledEffect&&!hasSelfConditionSpellSource(row.spell)||profile?.area||profile?.emanation||profile?.linkedRecipient||profile?.secondaryRecipientId)continue;
+   const targetKind=profile?.row.target??(row.spell.targetType==='self'?'self':'ally');
+   if(row.spell.isCantrip&&targetKind!=='enemy')continue;
+   if(targetKind==='self'&&(!foes.length||row.spell.name==='Sure Strike'&&(actor.actionsRemaining<=cost||actor.attacksThisTurn!==0)))continue;
+   if(!probeName&&row.spell.name==='See the Unseen'&&!foes.some(a=>!!wispDarkState(a)))continue;
+   const selection={actorId,optionKey:row.optionKey,rank:row.spell.rank,actionCost:cost,...(programChoice?{programChoice}:{})};
+   for(const target of targetKind==='enemy'?foes:[actor]){
+    if(row.spell.conditionApplied?.name==='Quickened'&&target.conditions.some(c=>c.name==='Quickened'))continue;
+    if(targetKind!=='enemy'&&target.compiledEffects?.groups.some(e=>e.sourceId===row.spell.publishedSpellSourceId))continue;
+    const request=profile?.allocation?compiledAllocatedSpellRequest(id,selection,Array(profile.allocation.count).fill(target.id)):compiledEffectSpellRequest(id,selection,target.id);
+    if(previewCompiledEffectSpell(snapshot,request,g).allowed)yield request;
+   }
+   }
+  }
+ }
+}
+export const choosePublishedPreparedCast=(snapshot:RuleSnapshot<Combatant[]>,actorId:string,id:string,g:StrikeGeometry)=>publishedPreparedCandidates(snapshot,actorId,id,g).next().value;

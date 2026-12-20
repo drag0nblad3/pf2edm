@@ -1,3 +1,5 @@
+import {choosePublishedPreparedCast} from './publishedPreparedCandidates';
+import {executeCompiledEffectSpell,isCompiledEffectSpellAction,resumeCompiledEffectSpell} from './atomicSpellEffect';
 import {TIMBER_STRIKE,routeTimberStrike} from './nativeTimberStrike';
 import {TIMBER_SENTINEL} from './timberSentinelStock';
 import {FRESH_PRODUCE,EAT_PRODUCE,PICKUP_PRODUCE} from './freshProduceStock';
@@ -31,7 +33,10 @@ import type {StrikeGeometry} from './atomicStrike';
  * policy; individual source-owned binders still establish legal recipients,
  * action economy and recharge. No generic ability is admitted by name. */
 export function chooseNativeEnemyActivity(snapshot:RuleSnapshot<Combatant[]>,actorId:string,id:string,g:StrikeGeometry):ActionRequest|undefined{
- return chooseAuthoredEnemyHealing(snapshot,actorId,id,g)??chooseEnemyModifier(snapshot,actorId,id,g)??choosePublishedMonsterSave(snapshot,actorId,id,g)??chooseAllyReactionStrike(snapshot,actorId,id,g)??chooseStrikeSave(snapshot,actorId,id,g);
+ const actor=snapshot.state.find(a=>a.id===actorId);
+ if(actor?.conditions.some(c=>c.name==='Sure Strike'))return;
+ const save=choosePublishedMonsterSave(snapshot,actorId,id,g);
+ return chooseAuthoredEnemyHealing(snapshot,actorId,id,g)??chooseEnemyModifier(snapshot,actorId,id,g)??(save?.choices?.deliveryWeaponId?save:undefined)??choosePublishedPreparedCast(snapshot,actorId,id,g)??save??chooseAllyReactionStrike(snapshot,actorId,id,g)??chooseStrikeSave(snapshot,actorId,id,g);
 }
 
 /** Rebind an existing native action from authoritative owned state.
@@ -113,6 +118,8 @@ export function routeNativeDamageRequest(snapshot:RuleSnapshot<Combatant[]>,requ
  }else if(actionId==='feats:ryBj7phZqASQSEjV'){
    if(choices?.damageMode!=='mental'&&choices?.damageMode!=='bludgeoning')throw Error('Invalid pending Psi Burst mode');
    route=routePlayerSaveAbility(snapshot,id,actorId,{kind:'psi',mode:choices.damageMode,targetId},g,random,decision);
+ }else if(isCompiledEffectSpellAction(actionId)){
+   route={kind:'native',result:decision?resumeCompiledEffectSpell(snapshot,decision,snapshot.revision,g,random):executeCompiledEffectSpell(snapshot,request,snapshot.revision,g,random)};
  }else if(actionId.startsWith('spell:direct-save:')){
    route={kind:'native',result:decision?resumeDirectSaveSpell(snapshot,request,decision,g,random):executeDirectSaveSpell(snapshot,request,snapshot.revision,g,random)};
  }else return;
