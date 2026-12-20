@@ -1,6 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
+import {spawnSync} from 'node:child_process';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 
@@ -74,4 +76,27 @@ test('source fidelity checks committed bytes before exporting and retains indepe
  assert.ok(yaml.includes('git diff --exit-code HEAD -- src/data/compendium/source-databases src/data/compendium/actor-mechanics'));
  assert.ok(!yaml.includes('run: node scripts/build-source-databases.mjs\n'));
  assert.ok(!yaml.includes('run: node scripts/build-actor-mechanics.mjs\n'));
+});
+
+test('source-size audit reports active Markdown advisories without blocking --check',()=>{
+ const fixture=fs.mkdtempSync(path.join(os.tmpdir(),'pf2edm-doc-size-'));
+ try {
+  for(const dir of ['src','tests','scripts','docs/archive'])fs.mkdirSync(path.join(fixture,dir),{recursive:true});
+  fs.copyFileSync(path.join(root,'scripts/audit-source-size.mjs'),path.join(fixture,'scripts/audit-source-size.mjs'));
+  fs.writeFileSync(path.join(fixture,'scripts/source-size-baseline.json'),'{}');
+  for(const [name,size] of [['ROOT.md',8000],['LARGE.md',32000],['docs/ACTIVE.md',12000],['docs/BIG.md',24000],['docs/archive/OLD.md',50000],['docs/MASTER_PRIMITIVE_INVENTORY.md',50000],['docs/player-verification-state.json',50000]]) {
+   fs.writeFileSync(path.join(fixture,name),'x'.repeat(size));
+  }
+  const result=spawnSync(process.execPath,[path.join(fixture,'scripts/audit-source-size.mjs'),'--json','--check'],{encoding:'utf8'});
+  assert.equal(result.status,0,result.stderr);
+  const report=JSON.parse(result.stdout);
+  const docs=report.files.filter(row=>row.category==='docs');
+  assert.deepEqual(Object.fromEntries(docs.map(row=>[row.path,row.tier])),{'LARGE.md':'strong','docs/BIG.md':'advisory','docs/ACTIVE.md':'acceptable','ROOT.md':'acceptable'});
+  assert.deepEqual(report.advisories.filter(row=>row.category==='docs').map(row=>row.path),['LARGE.md','docs/BIG.md']);
+  assert.deepEqual(report.violations,[]);
+  assert.equal(report.policies.docs.root.preferred,8000);
+  assert.equal(report.policies.docs.preferred,12000);
+ } finally {
+  fs.rmSync(fixture,{recursive:true,force:true});
+ }
 });
