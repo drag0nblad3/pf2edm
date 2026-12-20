@@ -34,9 +34,11 @@ assert.deepEqual(enemyEncounterTurnIssues([reinforcement,reinforcement],vault).g
 import {S5_CUSTOMS_LOCKUP_ENCOUNTER,S5_WHARF_SHAKEDOWN_ENCOUNTER} from '../src/data/campaigns/starstone/sessionFiveEncounters';
 import {buildTileMap as sessionFiveTiles} from '../src/lib/rules/combat/gridGeometry';
 {
- const hound=spawn(S5_CUSTOMS_LOCKUP_ENCOUNTER).find(c=>c.sourceEnemyId==='s5-customs-hound-1')!;
+ const customs=S5_CUSTOMS_LOCKUP_ENCOUNTER,customsTiles=sessionFiveTiles(customs.terrainTiles??[]),customsPlaced:Combatant[]=[];
+ spawnEncounterEnemies(customsPlaced,customs,[],new Set(),customsTiles,'none',undefined,undefined,()=>10);
+ const hound=customsPlaced.find(c=>c.sourceEnemyId==='s5-customs-hound-1')!;
  assert.ok(hound);
- assert.deepEqual(enemyTurnIssues(hound,S5_CUSTOMS_LOCKUP_ENCOUNTER),{ai:[],persistence:[]});
+ assert.deepEqual(enemyTurnIssues(hound,customs,customsTiles),{ai:[],persistence:[]});
  const wharf=S5_WHARF_SHAKEDOWN_ENCOUNTER,tiles=sessionFiveTiles(wharf.terrainTiles??[]),placed:Combatant[]=[];
  spawnEncounterEnemies(placed,wharf,[],new Set(),tiles,'none',undefined,undefined,()=>10);
  assert.ok(placed.some(c=>c.sourceEnemyId==='s5-wharf-kelpie-1'));
