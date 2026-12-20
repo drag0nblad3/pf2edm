@@ -18,6 +18,7 @@ import {deduceBaseTargetFromRoll,mergeBound,updateCombatantsWithEnemyIntel} from
 import type {StrikeGeometry} from './atomicStrike';
 import {grantCombatTerrain,type TemporaryTerrainGrant} from './temporaryBattlefieldTerrain';
 import {equalJson} from '../core/predicates';
+import {settleSpiritShieldDamage} from './spiritShieldRetaliation';
 
 export const attackJson=(v:unknown)=>JSON.parse(JSON.stringify(v)) as Json;
 export interface PlannedAttackDamage {
@@ -65,6 +66,8 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:StrikeGeometry,b:Na
      working=updateCombatantsWithEnemyIntel(working,target.id,intel=>({...intel,baseAc:mergeBound(intel.baseAc,incoming)}));
    }
  }else if(plan.skipped)event('check.after',{reason:plan.skipped,itemName:plan.label},target.id);
+ // Shields of the Spirit: an enemy that makes this attack against a shielded ally takes spirit damage, hit or miss.
+ if(plan.check){const shield=settleSpiritShieldDamage(working,{id:r.id,rootId:r.id},actor.id,target.id,g,roll);working=shield.state;events.push(...shield.events);}
  const damagedTargets=new Set<string>();
  for(const d of plan.damage){
    const victim=working.find(a=>a.id===d.targetId);

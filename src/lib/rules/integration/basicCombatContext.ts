@@ -37,6 +37,7 @@ import {projectCombatReadState} from './combatReadProjection';
 import {EQUIPMENT_MODE_EFFECT} from './equipmentModeDefinitions';
 import {FLING_MAGIC, DRINK_CHALICE} from './thaumaturgeActions';
 import {combatStanceActionIds, combatStancePlan} from './classStanceActions';
+import {L4_CLASS_FEAT_ACTION_SPECS} from './l4ClassFeatActionSpecs';
 import {BON_MOT, FASCINATING_PERFORMANCE} from './socialSkillActions';
 import {CREATE_DIVERSION, DISTRACTING_PERFORMANCE} from './createDiversion';
 import {GOBLIN_SONG, SCAMPER} from './ancestryActions';
@@ -134,6 +135,17 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
       const a=actorFor(state,r.actorId);
       facts['trait.inEncounter']=!!geometry?.strike;
       facts['trait.stanceAvailable']=!!a&&combatStancePlan(a,d.id,geometry?.strike?.turnOwnerId===a.id)?.ok===true;
+    }
+    if(L4_CLASS_FEAT_ACTION_SPECS.some(s=>s.id===d.id)){
+      const a=actorFor(state,r.actorId);
+      if(d.traits.action?.some(t=>t.id==='stance')){
+        facts['trait.inEncounter']=!!geometry?.strike;
+        facts['trait.stanceAvailable']=!!a&&!cannotAct(a)&&geometry?.strike?.turnOwnerId===a.id;
+      }
+      if(d.traits.action?.some(t=>t.id==='auditory')){
+        facts['trait.canProduceRequiredSound']=!!a&&!cannotAct(a);
+      }
+      if(typeof r.choices?.mode==='string')facts['l4.mode']=r.choices.mode;
     }
     if(d.id===SHIFT_IMMANENCE||d.id===NO_SCAR||d.id===MOMENT_UNENDING||d.id===CAPTIVATING_CHARM||d.id===CRASH_AGAINST_ME){
       const actor=actorFor(state,r.actorId),strike=geometry?.strike;

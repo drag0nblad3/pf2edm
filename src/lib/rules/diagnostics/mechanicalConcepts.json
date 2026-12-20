@@ -4232,5 +4232,32 @@
       "src/lib/rules/combat/armorClass.ts: +1 status AC for allies in the aura",
       "src/lib/rules/integration/spiritShieldRetaliation.ts: Strike attackers take spirit damage hit or miss (finishStrikeCheck)"
     ]
+  },
+  {
+    "id": "effect.counteract-origin",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/effects/effectSaveOrigin.ts",
+      "symbol": "withCounteractOrigin"
+    },
+    "testCandidate": "tests/rules-atomic-strike.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/reviewedSaveAbilitySettlement.ts: creature save abilities stamp nonspell level and DC",
+      "src/lib/rules/integration/spellSaveOutcomes.ts: spell save conditions stamp spell rank and DC",
+      "src/lib/rules/integration/conditionCounteractDose.ts: live creature holds counteract at the holder level and Escape DC"
+    ]
+  },
+  {
+    "id": "attack.spirit-shield-any-attack",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/spiritShieldRetaliation.ts",
+      "symbol": "settleSpiritShieldDamage"
+    },
+    "testCandidate": "tests/rules-atomic-strike.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/primitiveSpellBinding.ts: spirit-shield-damage tail on native spell attacks",
+      "src/lib/rules/integration/nativePlannedAttack.ts: bombs, blasts and other planned attack rolls"
+    ]
   }
 ]

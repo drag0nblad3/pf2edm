@@ -13,7 +13,6 @@ test('routine primitive runtime changes do not require full archive materializat
  assert.ok(archive.includes("if: needs.archive-scope.outputs.full == 'true'"));
  assert.ok(!runtime.includes('needs: archive-scope'));
  for(const file of ['src/lib/rules/integration/atomicStrike.ts','src/lib/rules/integration/basicCombatResolver.ts','src/lib/damagePackets.ts']){
-  assert.ok(section('on:','concurrency:').includes(file),file+' must trigger runtime verification');
   assert.ok(!scope.includes(file),file+' must not trigger archive-wide verification');
  }
  for(const command of ['tests/primitive-affliction-native-dispatch.test.mjs','tests/primitive-melee-damage-traits.test.mjs','tests/rules-primitive-native-binding.test.ts','tests/rules-primitive-basic-save-production.test.ts','scripts/primitive-reviewed-save-wiring.ts --check'])
@@ -22,6 +21,8 @@ test('routine primitive runtime changes do not require full archive materializat
   assert.ok(archive.includes(command)&&!runtime.includes(command),command);
 });
 test('archive and compiler changes plus nightly/manual events preserve full verification',()=>{
+ // Nightly and manual only (2026-12-19); PRs run its fast generated-data checks in ci.yml.
+ assert.doesNotMatch(section('on:','concurrency:'),/^  pull_request:/m);
  const scope=section('  archive-scope:','  runtime-regressions:');
  for(const pattern of ["data/pf2e-source/**","data/reviews/**","scripts/primitive-*","scripts/foundry-*","scripts/build-primitive-content-database.mjs","scripts/build-published-maneuver-sources.mjs","scripts/build-pf2e-bestiary.mjs","scripts/audit-content-fidelity.mjs","scripts/validate-inline-reference-semantic.py","scripts/test-inline-reference-semantic.py","src/data/compendium/**","src/lib/rules/diagnostics/mechanicalConcepts.json","src/lib/rules/core/primitive*.mjs","package.json","bun.lock",".github/workflows/primitive-content-database.yml"])assert.ok(scope.includes("'"+pattern+"'"),pattern);
  assert.ok(yaml.includes("cron: '23 7 * * *'"));

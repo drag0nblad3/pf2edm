@@ -34,6 +34,7 @@ import {hasCondition,conditionWithinSourceReach} from './conditionState';
 import {monsterOriginDefenseModifiers} from '../integration/lowLevelMonsterPassives';
 import {trapFinderModifiers} from './trapFinderModifiers';
 import {publishedTerrainAdvantageOffGuard} from '../integration/publishedTerrainAdvantage';
+import {coveringStanceAcBonusLeaf as coveringStanceAcBonus,spellParryBonusLeaf as spellParryBonus,esotericWardenBonusLeaf as esotericWardenBonus,defendSummonerAcBonusLeaf as defendSummonerAcBonus} from '../integration/priorityClassDefenses';
 
 export function getEffectiveAC(
   target: Combatant,
@@ -71,6 +72,9 @@ export function getEffectiveAC(
     {source:'Dueling Parry',type:'circumstance',value:duelingParryBonus(target)},
     {source:'Twin Parry',type:'circumstance',value:twinParryBonus(target)},
     {source:'Extravagant Parry',type:'circumstance',value:extravagantParryBonus(target)},
+    {source:'Spell Parry',type:'circumstance',value:spellParryBonus(target)},
+    {source:'Esoteric Warden',type:'status',value:esotericWardenBonus(target,attacker?.id,'ac')},
+    {source:'Defend Summoner',type:'circumstance',value:defendSummonerAcBonus(allCombatants,target)},
     ...target.conditions.filter(c=>c.name==='Devoted Guardian'&&conditionWithinSourceReach(target,c,allCombatants)).map(c=>({source:'Devoted Guardian',type:'circumstance' as const,value:c.value===2?2:1})),
     {source:'Calculate Threats',type:'circumstance',value:hasCondition(target,'Calculate Threats')?2:0},
     {source:'Outwit',type:'circumstance',value:!opts?.area&&outwitAgainst(target,attacker?.id)?1:0},
@@ -93,7 +97,7 @@ export function getEffectiveAC(
   if(hasCondition(target,'Magic Shield'))candidates.push({source:'Magic Shield',type:'circumstance',value:1});
 
   // Cover: lesser (+1, a creature in the way), standard (+2, cover terrain), greater (+4, Take Cover behind standard)
-  let coverBonus = animalShieldCover(target,allCombatants);
+  let coverBonus = Math.max(animalShieldCover(target,allCombatants),coveringStanceAcBonus(allCombatants,target));
   if (attacker) {
     const los = checkCreatureLine(attacker,target,tileMap);
     coverBonus = Math.max(coverBonus,los.coverBonus);

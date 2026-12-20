@@ -143,6 +143,7 @@ import {
   strikePilotIssues
 } from './atomicStrike';
 import {openingMoveProfile,openingMoveDestination} from './gunslingerOpeningMove';
+import {L4_CLASS_FEAT_EFFECT,applyL4ClassFeatChange,createL4ClassFeatHandler} from './l4ClassFeatActions';
 import { planGroundMovement, type GroundGeometry } from './groundMovement';
 import {physicalLandingChoiceIssue} from './physicalGroundInventory';
 import type { Combatant } from '../../../types/pf2e';
@@ -168,6 +169,7 @@ export function createResolver(geometry?:GroundGeometry){
  )
   :c.type===THRALL_EFFECT?applyNativeThrallChange(s,c,geometry)
   :c.type===TAUNT_EFFECT?applyTauntChange(s,c,geometry?.strike)
+  :c.type===L4_CLASS_FEAT_EFFECT?applyL4ClassFeatChange(s,c,geometry?.strike)
   :c.type==='tactic.swap'?applyPassageOfLines(s,c,geometry?.strike)
   :c.type==='tactic.training'?applyCommanderTraining(s,c,geometry?.strike)
   :c.type==='tactic.gather'?applyGatherTactic(s,c,geometry?.strike)
@@ -260,6 +262,7 @@ localEffects.register(createNativeThrallHandler(geometry));
 localEffects.register(createCircleHandler(geometry));
 localEffects.register(createOverdriveHandler(geometry?.strike));
 localEffects.register(createTauntHandler(geometry?.strike));
+localEffects.register(createL4ClassFeatHandler(geometry?.strike));
 localEffects.register(composedClass.save.handler);
 localEffects.register(composedClass.sharedRoll.contract.handler);
 localEffects.register(composedClass.damage.contract.handler);

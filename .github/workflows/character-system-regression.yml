@@ -82,13 +82,13 @@ jobs:
       # Only skip on cancellation or unusable checkout/toolchain.
       - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.bun.outcome == 'success' }}
         run: node scripts/build-heritage-sheet-reference.mjs --check
-      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.bun.outcome == 'success' && !(github.event_name == 'pull_request' && !(github.event.pull_request.draft && contains(fromJSON('["foundry-compat/a-context","foundry-compat/b-compiler","foundry-compat/c-acquisition","foundry-compat/d-alterations","foundry-compat/e-combat","foundry-compat/f-lifecycle","foundry-compat/g-verification"]'), github.head_ref))) }}
+      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.bun.outcome == 'success' && github.event_name != 'pull_request' }}
         run: node scripts/build-character-source-facts.mjs --check
       - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.bun.outcome == 'success' }}
         run: bun tests/native-iconic-presets.test.ts
       - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.bun.outcome == 'success' }}
         run: bun tests/iconic-level-plans.test.ts
-      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.bun.outcome == 'success' && !(github.event_name == 'pull_request' && !(github.event.pull_request.draft && contains(fromJSON('["foundry-compat/a-context","foundry-compat/b-compiler","foundry-compat/c-acquisition","foundry-compat/d-alterations","foundry-compat/e-combat","foundry-compat/f-lifecycle","foundry-compat/g-verification"]'), github.head_ref))) }}
+      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.bun.outcome == 'success' && github.event_name != 'pull_request' }}
         run: bun tests/character-source-facts.test.ts
       - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.bun.outcome == 'success' }}
         run: bun tests/character-class-progression-matrix.test.ts
@@ -120,9 +120,9 @@ jobs:
         run: bun tests/character-advancement-playability.test.ts
       - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.bun.outcome == 'success' }}
         run: bun tests/additional-class-construction.test.ts
-      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.bun.outcome == 'success' && !(github.event_name == 'pull_request' && !(github.event.pull_request.draft && contains(fromJSON('["foundry-compat/a-context","foundry-compat/b-compiler","foundry-compat/c-acquisition","foundry-compat/d-alterations","foundry-compat/e-combat","foundry-compat/f-lifecycle","foundry-compat/g-verification"]'), github.head_ref))) }}
+      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.bun.outcome == 'success' && github.event_name != 'pull_request' }}
         run: bun tests/skill-advancement.test.ts
-      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.bun.outcome == 'success' && !(github.event_name == 'pull_request' && !(github.event.pull_request.draft && contains(fromJSON('["foundry-compat/a-context","foundry-compat/b-compiler","foundry-compat/c-acquisition","foundry-compat/d-alterations","foundry-compat/e-combat","foundry-compat/f-lifecycle","foundry-compat/g-verification"]'), github.head_ref))) }}
+      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.bun.outcome == 'success' && github.event_name != 'pull_request' }}
         run: bun tests/level-advancement-transaction.test.ts
       - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.bun.outcome == 'success' }}
         run: bun tests/character-archetype-mechanics.test.ts
@@ -138,5 +138,5 @@ jobs:
         run: bun tests/character-lifecycle.test.ts
       - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.bun.outcome == 'success' }}
         run: bun tests/character-bulk-size.test.ts
-      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.bun.outcome == 'success' && !(github.event_name == 'pull_request' && !(github.event.pull_request.draft && contains(fromJSON('["foundry-compat/a-context","foundry-compat/b-compiler","foundry-compat/c-acquisition","foundry-compat/d-alterations","foundry-compat/e-combat","foundry-compat/f-lifecycle","foundry-compat/g-verification"]'), github.head_ref))) }}
+      - if: ${{ !cancelled() && steps.checkout.outcome == 'success' && steps.bun.outcome == 'success' && github.event_name != 'pull_request' }}
         run: bun tests/merchant-stock.test.ts

@@ -6,14 +6,6 @@ on:
       - 'tests/trait-registry.test.ts'
       - 'tests/traits-core-integration.test.mjs'
       - '.github/workflows/rules-traits.yml'
-  push:
-    branches:
-      - 'rules/B-traits'
-    paths:
-      - 'src/lib/rules/traits/**'
-      - 'tests/trait-registry.test.ts'
-      - 'tests/traits-core-integration.test.mjs'
-      - '.github/workflows/rules-traits.yml'
 permissions:
   contents: read
 concurrency:

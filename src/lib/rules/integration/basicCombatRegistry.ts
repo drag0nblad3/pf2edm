@@ -42,6 +42,7 @@ import {weaponParryDefinition} from './weaponParryAction';
 import { POINT_BLANK_STANCE, pointBlankSource, EVERSTAND_STANCE, everstandSource, AGILE_SHIELD_GRIP } from './fighterStances';
 import { exploitDefinition, flingMagicDefinition, drinkChaliceDefinition } from './thaumaturgeActions';
 import { classStanceDefinitions, STANCE_ENTER_EFFECT } from './classStanceActions';
+import { l4ClassFeatActionDefinitions } from './l4ClassFeatActions';
 import {AGILE_SHIELD_MODE,TURRET_MODE,equipmentModeAction} from './equipmentModeDefinitions';
 import {bonMotDefinition,fascinatingPerformanceDefinition,dirtyTrickDefinition,noCauseForAlarmDefinition} from './socialSkillActions';
 import {createDiversionDefinition,distractingPerformanceDefinition} from './createDiversion';
@@ -372,3 +373,4 @@ registry.registerAction(sustainTerrainDefinition);
 registry.registerAction(drenchDefinition);
 
 registry.registerAction(terrainConsumableDefinition);
+for(const def of l4ClassFeatActionDefinitions)registry.registerAction(def);
