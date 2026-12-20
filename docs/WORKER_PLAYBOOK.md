@@ -5,12 +5,8 @@ The hourly "PF2EDM rules wiring worker" scheduled task reads this file every run
 ## 1. Setup (offline-safe)
 
 1. Read `AGENTS.md`, `WORK_IN_PROGRESS.md`, and this playbook. Read other docs only when a recipe points to them (use `docs/COMPOSITION_QUICK_REF.md` instead of the full 54 KB composition doc for routine slices).
-2. **Use query CLIs instead of opening JSONs:**
-   - Source lookup: `node scripts/query-source.mjs --name "<name>" --limit 5` (`--id <id> --full` for one record)
-   - Primitive reuse/registration: `node scripts/query-concepts.mjs --search "<term>"` and `--upsert`
-   - DNI/scan check: `node scripts/query-dni.mjs --name "<name>" --scan`
-   - Runtime catalogs: `node scripts/query-compendium.mjs --catalog <name> --name "<term>"`
-3. Base branch: `rules/census-default-on-automated` (PR #408) until it merges, then `main`.
+2. Use the query CLIs in [AGENTS.md](../AGENTS.md#query-tools-use-instead-of-reading-large-jsons) and [token-efficient work](TOKEN_EFFICIENT_WORK.md) instead of opening JSONs.
+3. Base branch: current `main` HEAD.
 4. Dependencies: try `bun install --frozen-lockfile`. If the network refuses it:
    - `bun run census` still works (`scripts/bundle.mjs` falls back to Bun's bundler).
    - Run `bun run offline:stubs` before bun rules suites that import UI modules; run `node scripts/offline-test-stubs.mjs --remove` before committing. Never commit `node_modules`.
