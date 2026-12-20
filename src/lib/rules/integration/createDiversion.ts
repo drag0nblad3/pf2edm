@@ -1,6 +1,7 @@
 import {feyTrackerModifiers} from '../combat/creatureContextClassFeats';
 import {familiarAid} from './familiarAid';
 import type {Combatant,GridTile} from '../../../types/pf2e';
+import {creatureDistanceFt} from '../combat/gridGeometry';
 import {checkCreatureLine} from '../combat/visibility';
 import {resolveCombatPerceptionDC,resolveCombatSkillCheck} from '../combat/statistics';
 import {ancestryOpposedSkillDefenseModifiers} from '../../ancestrySaveRules';
@@ -69,4 +70,14 @@ export const distractingPerformanceBinding:DefenseBinding={definition:distractin
 }};
 export function distractingPerformanceRequest(id:string,actorId:string,allyId:string,observerIds:readonly string[]):ActionRequest{
  return {id,actorId,actionId:DISTRACTING_PERFORMANCE,targetIds:[...observerIds],choices:{observerRecipientId:allyId}};
+}
+
+/** A paid magical illusion can supply the visual Create a Diversion child. */
+export function visualDiversionBinding(bonus:number,rangeFt:number):DefenseBinding{
+ const id='activity:visual-diversion',policy={...diversionPolicy,auditory:false,skillCircumstanceBonus:bonus};
+ return {definition:{...createDiversionDefinition,id,traits:{action:['mental','visual'].map(id=>({id}))},costs:[],effects:[defenseEffect(id,policy)]},admit:(state,c,g)=>{
+   const actor=state.find(a=>a.id===c.actorId);
+   if(!actor||g.turnOwnerId!==actor.id)return 'Diversion requires your own turn';
+   if(c.targetIds.some(id=>{const target=state.find(a=>a.id===id);return !target||target.side===actor.side||target.defeated||hasCondition(target,'Blinded')||hasCondition(target,'Unconscious')||creatureDistanceFt(actor,target)>rangeFt||checkCreatureLine(actor,target,g.tileMap).blocked;}))return 'Choose opponents able to see the illusion';
+ }};
 }

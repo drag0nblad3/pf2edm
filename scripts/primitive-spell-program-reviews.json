@@ -8133,6 +8133,32 @@
       "manualFollowups": [
         "Ordinary hostile creature spell effects with recorded original rank and DC only. Unattended magic items, allied effect selection, and choosing among multiple applications remain unavailable."
       ]
+    },
+    {
+      "sourceId": "spells:XXqE1eY3w3z6xJCB",
+      "sourceFingerprint": "526c10ab43b484948af11456a63f897a4feba62393ca3dffca6ea770a70de79f",
+      "target": "ally",
+      "directConditionRanks": [
+        {
+          "rank": 2,
+          "conditionId": "conditions:zJxUflt9np0q4yML",
+          "name": "Invisible",
+          "value": 1,
+          "rounds": 100
+        },
+        {
+          "rank": 4,
+          "conditionId": "conditions:zJxUflt9np0q4yML",
+          "name": "Invisible",
+          "value": 2,
+          "rounds": 10
+        }
+      ]
+    },
+    {
+      "sourceId": "spells:0zU8CPejjQFnhZFI",
+      "sourceFingerprint": "d79085729f6c61516392e8ca87442845e7699a9140e1b4405805b188eb9b6d40",
+      "skillDiversion": true
     }
   ]
 }
