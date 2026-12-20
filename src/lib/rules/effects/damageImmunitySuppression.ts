@@ -1,6 +1,7 @@
+import {BLOOD_INFUSION} from '../integration/thrallSourceIds';
 import type {ConditionInstance} from '../../../types/pf2e';
 
-export const BLOOD_INFUSION='spells:tFWa3ouvMC5Zz3P0';
+export {BLOOD_INFUSION} from '../integration/thrallSourceIds';
 /** Exact source-owned elapsed effect. The authoritative elapsed-condition
  * owner removes it at the deadline; never mutate the creature's base IWR. */
 export function bloodInfusionCondition(c:ConditionInstance):boolean{

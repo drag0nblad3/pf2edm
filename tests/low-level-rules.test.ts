@@ -7,7 +7,8 @@ import {publishedBlessPaidAuraCast} from '../src/lib/rules/integration/reviewedB
 const spell = (name:string, rank=1, level=1) => resolveSpellEntry(name,rank,'arcane',level);
 assert.deepEqual(spell('Daze',0).saveOutcomes?.criticalFailure.conditions,[{name:'Stunned',value:1}]);
 assert.deepEqual(spell('Daze',0).saveOutcomes?.failure.conditions,[]);
-assert.equal(spell('Command').manualOnly,true);
+// Native Command uses the ordered compulsion program (see placed Watchmage regression).
+assert.equal(spell('Command').manualOnly,false);
 assert.notEqual(spell('Runic Weapon').manualOnly,true);
 assert.notEqual(spell('Bane').manualOnly,true);
 assert.equal(spell('Bane').rangeFt,10);

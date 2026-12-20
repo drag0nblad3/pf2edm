@@ -10,13 +10,11 @@ import {isValidEffectDuration,type DurationEvent,type EffectDuration} from '../e
 import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
 import {roundUseIssue,spendRoundUse,type AbilityClock} from './abilityResources';
 import {planOwnedEncounterEntities,advanceOwnedEncounterEntities} from './ownedEncounterEntities';
-import {CONSUME_THRALL,spendCombatDailyOwnedResource} from './dailyOwnedResources';
+import {spendCombatDailyOwnedResource} from './dailyOwnedResources';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {isRecord} from '../core/predicates';
-import {LIFE_TAP} from './elapsedConditions';
-export {LIFE_TAP} from './elapsedConditions';
-import {BLOOD_INFUSION} from '../effects/damageImmunitySuppression';
-export {BLOOD_INFUSION} from '../effects/damageImmunitySuppression';
+import {CREATE_THRALL,COMMAND_THRALL,THRALL_CHARGE,DEAD_WEIGHT,NECROTIC_BOMB,BONE_SPEAR,LIFE_TAP,BLOOD_INFUSION,CONSUME_THRALL} from './thrallSourceIds';
+export {CREATE_THRALL,COMMAND_THRALL,THRALL_CHARGE,DEAD_WEIGHT,NECROTIC_BOMB,BONE_SPEAR,LIFE_TAP,BLOOD_INFUSION} from './thrallSourceIds';
 
 const revision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
 const grave='class-features:oa47wZGEpPlVwPVz';
@@ -24,12 +22,6 @@ const method='class-features:lM2qUPIKrxDGp5HQ';
 const fascination='class-features:PGUiN4995rreH3aU';
 const puppet='class-features:vt0idZAV9EDD1UN1';
 const proliferation=puppet+':thrall-proliferation';
-export const CREATE_THRALL='spells:1JaRoJvlf8EPvnnD';
-export const COMMAND_THRALL='actions:Gja1hFvwLUVkcQC9';
-export const THRALL_CHARGE='spells:NWDTNTpfPEc821pu';
-export const DEAD_WEIGHT='spells:4kQMFyRKj5Gv13zl';
-export const NECROTIC_BOMB='spells:cg1l2AxBenLU6JFE';
-export const BONE_SPEAR='spells:4JXxqBXigKECcpTm';
 const create=CREATE_THRALL;
 const fascinationIds={
  bone:'class-features:4Y2Bt7bvuOeptAqS',blood:'class-features:gyN8OZZ3txxIAKLf',

@@ -1,3 +1,4 @@
+import {LIFE_TAP} from './thrallSourceIds';
 import {isDiseaseInoculation} from '../effects/diseaseInoculation';
 import {advanceCumulativeDecay,shadowEnfeeblement,shadowEnfeeblementPolicy} from '../effects/cumulativeDecay';
 import {externalRecoveryGrant,externalRemedyImmunity} from './externalRemedyDefinitions';
@@ -16,7 +17,7 @@ export function recoverDailyPenalty(c:ConditionInstance,now:number):ConditionIns
  if(remaining<=0)return;
  return remaining<(c.value??1)?{...c,value:remaining}:c;
 }
-export const LIFE_TAP='spells:fgmxDC2PH2TEYGKG';
+export {LIFE_TAP} from './thrallSourceIds';
 export function lifeTapElapsedCondition(c:ConditionInstance):boolean{
  return c.sourceId===LIFE_TAP&&!!c.applicationId&&typeof c.expiresAtSeconds==='number'&&Number.isSafeInteger(c.expiresAtSeconds)&&c.expiresAtSeconds>=0&&c.durationRounds===undefined&&c.expiresAt===undefined&&c.expiresOnId===undefined&&(c.name==='Life Tap Immunity'&&c.value===undefined||c.name==='Drained'&&[1,2,3].includes(c.value??0));
 }

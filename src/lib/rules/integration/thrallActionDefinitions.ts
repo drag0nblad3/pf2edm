@@ -1,6 +1,6 @@
 import type {ActionDefinition,ActionRequest,Json} from '../core/contracts';
-import {CREATE_THRALL,COMMAND_THRALL,THRALL_CHARGE,DEAD_WEIGHT,NECROTIC_BOMB,BONE_SPEAR,LIFE_TAP,BLOOD_INFUSION,type ThrallChoice} from './thrallLifecycle';
-import {CONSUME_THRALL} from './dailyOwnedResources';
+import {CREATE_THRALL,COMMAND_THRALL,THRALL_CHARGE,DEAD_WEIGHT,NECROTIC_BOMB,BONE_SPEAR,LIFE_TAP,BLOOD_INFUSION,CONSUME_THRALL} from './thrallSourceIds';
+import type {ThrallChoice} from './thrallLifecycle';
 export const THRALL_EFFECT='entity.owned-thrall';
 export const thrallActionDefinitions:ActionDefinition[]=[
  {id:BLOOD_INFUSION,source:{id:BLOOD_INFUSION,kind:'spell',name:'Blood Infusion'},automation:'automated',traits:{action:['concentrate','focus','manipulate','necromancer'].map(id=>({id}))},costs:[{id:BLOOD_INFUSION+':cost',resource:'actions',amount:2}],target:{kind:'self',min:0,max:0},effects:[{id:BLOOD_INFUSION+':save',type:THRALL_EFFECT,data:{}}]},
