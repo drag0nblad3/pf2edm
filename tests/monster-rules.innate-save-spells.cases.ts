@@ -881,6 +881,7 @@ import {routeNativeDamageRequest} from '../src/lib/rules/integration/nativeDamag
  console.log('Placed Watchmage: existing compiled Force Barrage, Sure Strike, See the Unseen, and Haste with shared preparation stock, plus at-will Ignition.');
 }
 
+import {getTargetVisibilityState} from '../src/lib/rules/combat/visibility';
 import {conditionOwnedSpeedModifiers} from '../src/lib/rules/integration/conditionDependencies';
 import {escapeChoices,settleEscapeConditions} from '../src/lib/rules/integration/conditionRecoveryActions';
 {
@@ -1037,4 +1038,33 @@ import {equipmentRequest} from '../src/lib/rules/integration/basicCombatActions'
  validateCombatTerrainHistory(activated.snapshot.state,activated.snapshot.receipts,strike.encounter);
  assert.equal(carriedItemCheckpointIssue([after],new Map()),undefined);
  console.log('Placed Pip: two-handed finite Smoke Ball, paid Stow/Draw/Activate, source terrain and history verified.');
+}
+
+
+{
+ const draxie={...initializeCombatants([],dustEncounter,[]).find(c=>c.sourceEnemyId==='s5-wharf-draxie-1')!,x:4,y:4,zFt:0,conditions:[],actionsRemaining:3,attacksThisTurn:0};
+ const hero={...target,id:'draxie-light-target',x:9,y:4,zFt:0,level:5,saves:{fortitude:0,reflex:0,will:0}};
+ const geo={...g,encounter:{...dustEncounter,ambientLight:'bright' as const},tileMap:buildTileMap([]),turnOwnerId:draxie.id,defensiveWindows:false,outcomeWindows:false};
+ const initial=initialCombatantSnapshot([draxie,hero]);
+ const reveal=ownedPreparedCasts(draxie,geo).find(r=>r.spell.name==='Revealing Light');
+ assert.ok(reveal,JSON.stringify(ownedPreparedCasts(draxie,geo).map(r=>r.spell.name)));
+ const request=[...publishedPreparedCandidates(initial,draxie.id,'draxie-reveal',geo,'Revealing Light')][0];
+ assert.ok(request,'native area targeting for actual innate spell');
+ const result=routeNativeDamageRequest(initial,request,geo,{next:()=>.2})?.route;
+ assert.ok(result?.kind==='native'&&result.result.status==='completed');
+ const [spent,victim]=result.result.snapshot.state;
+ assert.equal(spent.actionsRemaining,1);
+ assert.ok(victim.conditions.some(c=>c.name==='Dazzled'));
+ assert.ok(victim.conditions.some(c=>c.name==='Revealing Light'));
+ const concealed={...victim,conditions:[...victim.conditions,{name:'Concealed' as const}]};
+ assert.equal(getTargetVisibilityState(draxie,concealed,geo.encounter,geo.tileMap,[],[]).state,'observed');
+ assert.equal(previewCompiledEffectSpell(initialCombatantSnapshot([{...spent,actionsRemaining:3},hero]),request,geo).allowed,false);
+ const light=ownedPreparedCasts(draxie,geo).find(r=>r.spell.name==='Light');
+ assert.ok(light);
+ const lightReq=compiledEffectSpellRequest('draxie-light',{actorId:draxie.id,optionKey:light.optionKey,rank:light.spell.rank,actionCost:2},draxie.id);
+ const lighting=routeNativeDamageRequest(initial,lightReq,geo,{next:()=>.5})?.route;
+ assert.ok(lighting?.kind==='native'&&lighting.result.status==='completed',JSON.stringify(lighting?.kind==='native'?lighting.result.status:lighting));
+ assert.equal(lighting.result.snapshot.state[0].actionsRemaining,1);
+ assert.ok(lighting.result.snapshot.state[0].conditions.some(c=>c.name==='Illumination'));
+ console.log('Placed Draxie: compiled innate Revealing Light and at-will Light, area and daily stock verified.');
 }

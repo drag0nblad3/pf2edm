@@ -1,5 +1,9 @@
 import {tacticalSpellCounteract} from './spellEffectCounteract';
 import {primitiveCastChoices} from '../../compendium/primitiveSpellDisplay';
+import {LIGHT_SOURCE,illuminationGrant} from './illumination';
+import {computeSquareLightLevel} from '../combat/visibility';
+import {combatLightsForState} from './wispAbilities';
+import {creatureDistanceFt} from '../combat/gridGeometry';
 import {wispDarkState} from './wispVisibility';
 import {packTargetKnown} from './packAnimalSeek';
 import {hasSelfConditionSpellSource} from './selfConditionSpell';
@@ -9,7 +13,7 @@ import type {StrikeGeometry} from './atomicStrike';
 import {ownedPreparedCasts} from './publishedPreparedCast';
 import {availableCastCosts} from './spellCastVariants';
 import {primitiveSpellRow} from './primitiveSpellProfile';
-import {compiledAllocatedSpellRequest,compiledEffectSpellRequest,previewCompiledEffectSpell} from './atomicSpellEffect';
+import {compiledAllocatedSpellRequest,compiledEffectSpellRequest,compiledAreaSpellRequest,previewCompiledEffectSpell} from './atomicSpellEffect';
 import {ordinaryEnemyHostileTarget} from '../combat/enemyAbilityLimits';
 
 /** AI selects an ordinary shared spell request; no effect or resource
@@ -25,12 +29,33 @@ export function* publishedPreparedCandidates(snapshot:RuleSnapshot<Combatant[]>,
    if(cost>actor.actionsRemaining)continue;
    for(const programChoice of primitiveCastChoices(row.spell)?.map(c=>c.key)??[undefined]){
    const profile=primitiveSpellRow(row.spell,actor,cost,programChoice);
-   if(!profile&&!row.spell.compiledEffect&&!hasSelfConditionSpellSource(row.spell)||profile?.area||profile?.emanation||profile?.linkedRecipient||profile?.secondaryRecipientId)continue;
+   if(!profile&&!row.spell.compiledEffect&&!hasSelfConditionSpellSource(row.spell)||profile?.emanation||profile?.linkedRecipient||profile?.secondaryRecipientId)continue;
    const targetKind=profile?.row.target??(row.spell.targetType==='self'?'self':'ally');
-   if(row.spell.isCantrip&&targetKind!=='enemy')continue;
+   const illumination=row.spell.publishedSpellSourceId===LIGHT_SOURCE;
+   if(row.spell.isCantrip&&targetKind!=='enemy'&&targetKind!=='area'&&!illumination&&!probeName)continue;
    if(targetKind==='self'&&(!foes.length||row.spell.name==='Sure Strike'&&(actor.actionsRemaining<=cost||actor.attacksThisTurn!==0)))continue;
    if(!probeName&&row.spell.name==='See the Unseen'&&!foes.some(a=>!!wispDarkState(a)))continue;
    const selection={actorId,optionKey:row.optionKey,rank:row.spell.rank,actionCost:cost,...(programChoice?{programChoice}:{})};
+   if(illumination){
+    const lights=combatLightsForState(g.lightSources,snapshot.state);
+    const allies=snapshot.state.filter(a=>a.side===actor.side&&!a.defeated&&!a.mergedFamiliar);
+    if(!probeName&&allies.some(a=>a.conditions.some(c=>illuminationGrant(c)?.ownerId===actor.id)))continue;
+    for(const ally of probeName?[actor]:allies.filter(a=>a.vision==='normal'&&foes.some(f=>creatureDistanceFt(a,f)<=20&&computeSquareLightLevel(f.x,f.y,g.encounter,g.tileMap,lights,g.darknessZones)!=='bright'))){
+     const request=compiledEffectSpellRequest(id,selection,ally.id);
+     if(previewCompiledEffectSpell(snapshot,request,g).allowed)yield request;
+    }
+    continue;
+   }
+   if(profile?.area){
+    // The existing area planner determines every recipient, with no synthetic
+    // target list or friendly fire in ordinary enemy tactical selection.
+    if(profile.area.type!=='burst'||profile.multiArea||profile.areaTerrain)continue;
+    for(const target of foes){
+     const request=compiledAreaSpellRequest(id,selection,{x:target.x,y:target.y},snapshot.state,row.spell,g);
+     if(request&&request.targetIds.some(id=>foes.some(f=>f.id===id))&&request.targetIds.every(id=>foes.some(f=>f.id===id))&&previewCompiledEffectSpell(snapshot,request,g).allowed)yield request;
+    }
+    continue;
+   }
    if(profile?.spellEffectCounteract){
     const allies=snapshot.state.filter(a=>a.side===actor.side&&!a.defeated&&!a.mergedFamiliar);
     for(const target of [...allies,...foes])for(const effect of tacticalSpellCounteract(actor,target,snapshot.state)){

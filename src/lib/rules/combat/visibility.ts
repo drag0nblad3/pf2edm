@@ -230,7 +230,8 @@ export function getTargetVisibilityState(
   const lights=footprintCells(target).filter(p=>!checkCreatureLine(attacker,p,tileMap).blocked).map(p=>computeSquareLightLevel(p.x,p.y,encounter,tileMap,lightSources,darknessZones));
   const sqLight=lights.includes('bright')?'bright':lights.includes('dim')?'dim':lights.length?'dark':computeSquareLightLevel(target.x,target.y,encounter,tileMap,lightSources,darknessZones);
 
-  const revealed=hasCondition(target,'Champion Revealing Light');
+  const spellRevealed=hasCondition(target,'Revealing Light');
+  const revealed=spellRevealed||hasCondition(target,'Champion Revealing Light');
   if(revealed&&wispDarkState(target)&&!seeWisp)return {state:'concealed',flatCheckDC:concealedDC,reason:'Revealing light makes the invisible creature concealed.'};
   if (!nonvisualPrecise&&sqLight === 'dark' && vision !== 'darkvision') {
     return {
@@ -240,17 +241,17 @@ export function getTargetVisibilityState(
     };
   }
   if(seeWisp)return {state:'concealed',flatCheckDC:concealedDC,reason:'See the Unseen reveals invisible creature as concealed'};
-  if ((!revealed&&(hasCondition(target, 'Concealed')||hasCondition(target,'Fade Into Daydreams')))||rangedAttack&&elementalRageConceals(target)) {
+  if ((!revealed&&(hasCondition(target, 'Concealed')||hasCondition(target,'Fade Into Daydreams')))||!spellRevealed&&rangedAttack&&elementalRageConceals(target)) {
     return { state: 'concealed', flatCheckDC: concealedDC, reason: `Target is Concealed (DC ${concealedDC} flat check)` };
   }
   // Concealing clouds (Smoke Bomb): a creature inside is concealed, and
   // everything is concealed to a creature inside.
   if(!nonvisualPrecise){
     const inCloud=(c:Footprint)=>darknessZones.some(z=>z.concealCells&&footprintCells(c).some(p=>z.concealCells!.includes(tileKey(p.x,p.y))));
-    if(inCloud(target))return {state:'concealed',flatCheckDC:concealedDC,reason:`Target is in smoke (DC ${concealedDC} flat check)`};
-    if(inCloud(attacker))return {state:'concealed',flatCheckDC:concealedDC,reason:`Attacker is in smoke (DC ${concealedDC} flat check)`};
+    if(!spellRevealed&&inCloud(target))return {state:'concealed',flatCheckDC:concealedDC,reason:`Target is in smoke (DC ${concealedDC} flat check)`};
+    if(!spellRevealed&&inCloud(attacker))return {state:'concealed',flatCheckDC:concealedDC,reason:`Attacker is in smoke (DC ${concealedDC} flat check)`};
   }
-  if (!nonvisualPrecise&&hasCondition(attacker, 'Dazzled')) {
+  if (!nonvisualPrecise&&!spellRevealed&&hasCondition(attacker, 'Dazzled')) {
     return { state: 'concealed', flatCheckDC: concealedDC, reason: `Attacker is Dazzled (everything is concealed; DC ${concealedDC} flat check)` };
   }
   if (!nonvisualPrecise&&!revealed&&sqLight === 'dim' && vision === 'normal') {
@@ -263,7 +264,7 @@ export function getTargetVisibilityState(
 
   // Evaluate independent concealment (lighting, conditions, observer senses)
   // first; restricted concealment never removes a valid stealth shelter.
-  if(!forStealthShelter&&(timedConsumableTargetingConcealment(target.conditions)||hasCompiledTargetingConcealment(target.compiledEffects,target.id,{nowSeconds}))){
+  if(!forStealthShelter&&!spellRevealed&&(timedConsumableTargetingConcealment(target.conditions)||hasCompiledTargetingConcealment(target.compiledEffects,target.id,{nowSeconds}))){
     return {state:'concealed',flatCheckDC:concealedDC,reason:'Targeting-only concealment'};
   }
   return { state: 'observed', flatCheckDC: 0 };

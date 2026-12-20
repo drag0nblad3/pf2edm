@@ -5515,6 +5515,19 @@
                 "unit": "round"
               }
             }
+          },
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "native:revealing-light",
+              "name": "Revealing Light",
+              "value": null,
+              "duration": {
+                "value": 100,
+                "unit": "round"
+              }
+            }
           }
         ],
         "failure": [
@@ -5524,6 +5537,19 @@
               "recipient": "recipient",
               "conditionId": "conditions:TkIyaNPgTZFBCCuh",
               "name": "Dazzled",
+              "value": null,
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          },
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "native:revealing-light",
+              "name": "Revealing Light",
               "value": null,
               "duration": {
                 "value": 10,
@@ -5545,12 +5571,25 @@
                 "unit": "round"
               }
             }
+          },
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "native:revealing-light",
+              "name": "Revealing Light",
+              "value": null,
+              "duration": {
+                "value": 2,
+                "unit": "round"
+              }
+            }
           }
         ],
         "criticalSuccess": []
       },
       "manualFollowups": [
-        "Apply the source's visibility override manually: invisible targets become concealed instead; other concealment is suppressed for the same duration. The native grant only handles Dazzled."
+        "Visibility override shares the native Revealing Light condition; independent Hide/Sneak and other sources of hidden or undetected state remain distinct."
       ]
     },
     {
