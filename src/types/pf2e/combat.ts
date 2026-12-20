@@ -10,6 +10,7 @@ export type ConditionName =
   | 'Lodged Projectile'
   | 'Impaled'
   | 'Escape-bound Speed Penalty'
+  | 'Compelled Wait'
   | 'Preventative Treatment'
   | 'Resuscitate Immunity'
   | 'Affliction'

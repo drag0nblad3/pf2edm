@@ -214,7 +214,7 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
       spawnFloat(activeCombatant.x,activeCombatant.y,freed?'ESCAPED':'STILL HELD',freed?'condition':'miss');
       pushLog({actorName:activeCombatant.name,side:'enemy',action:'Escape (1◆)',detail:`Rolled ${total} vs Athletics DC ${escapeDc} → ${degreeLabel(deg)}.`,degree:deg});return;
     }
-    if((decision.type==='stow'||decision.type==='draw')&&(decision.weapon||decision.shield)){
+    if((decision.type==='stow'||decision.type==='draw')&&(decision.weapon||decision.shield||decision.carriedItemId)){
       if(!dispatchDecision('equipment'))handleEndTurn();return;
     }
     if (decision.type === 'reload' && decision.weapon) {

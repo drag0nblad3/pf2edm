@@ -1,3 +1,4 @@
+import {publishedNpcDoseStockValid} from './publishedNpcDoses';
 import {everflowingRevelry} from '../../ancestrySaveRules';
 import {conditionCounteractDose,planConditionCounteractDose,settleConditionCounteractDose} from './conditionCounteractDose';
 import {externalRemedy} from './externalRemedyDefinitions';
@@ -59,9 +60,9 @@ export function routeNativeHealingConsumable(snapshot:RuleSnapshot<Combatant[]>,
   const a=state.find(c=>c.id===actorId);
   const regeneration=nativeRegenerationIssue(state,g.encounter.id,g.regeneration);
   if(regeneration)return regeneration;
-  if(!a||a.side!=='pc'||a.id!==g.turnOwnerId||a.masterCombatantId||new Set(state.map(c=>c.id)).size!==state.length)return 'Invalid healing consumable owner or turn';
+  if(!a||a.side!=='pc'&&!publishedNpcDoseStockValid(a)||a.id!==g.turnOwnerId||a.masterCombatantId||new Set(state.map(c=>c.id)).size!==state.length)return 'Invalid healing consumable owner or turn';
   const recipient=state.find(c=>c.id===recipientId);
-  if(!recipient||recipient.mergedFamiliar||recipient.defeated||recipient.side==='enemy')return 'Invalid allied drink recipient';
+  if(!recipient||recipient.mergedFamiliar||recipient.defeated||(recipient.side==='enemy')!==(a.side==='enemy'))return 'Invalid allied drink recipient';
   if(recipient.id!==a.id&&(!withinCreatureReach(a,recipient,5)||checkCreatureLine(a,recipient,g.tileMap,5,true).blocked))return 'Healing recipient must be adjacent and reachable';
   const item=itemFor(a,itemId);
   if(!item)return 'Drink consumable unavailable or unsupported';
@@ -126,7 +127,7 @@ export function routeNativeHealingConsumable(snapshot:RuleSnapshot<Combatant[]>,
    // stack. Consuming it releases the hand even when further stock remains.
    const link=c.carriedItems!.find(i=>i.consumableId===itemId)!;
    const heldItemHands={...c.heldItemHands};delete heldItemHands[link.id];
-   return {...next,heldItemHands,freeHands:availableHands({...next,heldItemHands}),...(link.packedDoseStack?{unpackedItemIds:(c.unpackedItemIds??[]).filter(id=>id!==link.id)}:{})};
+   return {...next,heldItemHands,freeHands:c.heldWeaponHands?availableHands({...next,heldItemHands}):availableHands(c)+link.hands,...(link.packedDoseStack?{unpackedItemIds:(c.unpackedItemIds??[]).filter(id=>id!==link.id)}:{})};
   });
   const healed=item.healFormula?applyCombatHealing(paid,recipientId,amount,{magical:item.category==='potion'||isVoidHealingOilSource(item)}):{state:paid,restored:0};
   const incoming=timedConsumableGrant(item,g.nowSeconds,recipientId,prepareTemporaryMutagenGrant(item,recipient,mutagenSkill));
