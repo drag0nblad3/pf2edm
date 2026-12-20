@@ -11,13 +11,18 @@ const degrees:readonly DegreeOfSuccess[]=['criticalSuccess','success','failure',
 const record=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
 const keys=(v:Record<string,unknown>,allowed:readonly string[])=>Object.keys(v).every(k=>allowed.includes(k));
 const positive=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&&v>0;
-const supportedConditions=new Set(['Drained','Doomed','Frightened','Slowed','Stunned','Clumsy','Enfeebled','Sickened','Stupefied','Dazzled','Blinded','Deafened','Fatigued','Fleeing','Fascinated','Prone','Confused','Off-Guard','Immobilized','Paralyzed','Encumbered','Frostbite Weakness','Daze Weakness','Chilling Spray','Clinging Ice','Evil Eye']);
-const valuedConditions=new Set(['Drained','Doomed','Frightened','Slowed','Stunned','Clumsy','Enfeebled','Sickened','Stupefied','Frostbite Weakness','Daze Weakness','Chilling Spray','Clinging Ice']);
+const supportedConditions=new Set(['Invisible','Revealing Light','Compelled Wait','Drained','Doomed','Frightened','Slowed','Stunned','Clumsy','Enfeebled','Sickened','Stupefied','Dazzled','Blinded','Deafened','Fatigued','Fleeing','Fascinated','Prone','Confused','Off-Guard','Immobilized','Paralyzed','Charmed','Unconscious','Encumbered','Frostbite Weakness','Daze Weakness','Chilling Spray','Clinging Ice','Evil Eye']);
+const valuedConditions=new Set(['Invisible','Compelled Wait','Drained','Doomed','Frightened','Slowed','Stunned','Clumsy','Enfeebled','Sickened','Stupefied','Frostbite Weakness','Daze Weakness','Chilling Spray','Clinging Ice']);
 const damageTypes=new Set(['acid','bleed','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit','vitality','void']);
 const validFormula=(v:unknown)=>typeof v==='string'&&/^(?:\d{1,3}d(?:4|6|8|10|12|20)|\d{1,4})(?:[+-](?:\d{1,3}d(?:4|6|8|10|12|20)|\d{1,4}))*$/i.test(v.replace(/\s/g,''));
 export function validSpellOutcomeCondition(value:unknown):value is SpellSaveOutcomeCondition{
- if(!record(value)||!keys(value,['name','value','valuePerRank','durationRounds','expiresOn','expiresAt','refreshValue','sustainRounds','dismissibleBy','expiresWithPersistentType','expiresWhileCondition','expiresWithConditionName','conditionFloor'])||
+ if(!record(value)||!keys(value,['name','value','valuePerRank','durationRounds','expiresOn','expiresAt','refreshValue','sustainRounds','dismissibleBy','expiresWithPersistentType','expiresWhileCondition','expiresWithConditionName','conditionFloor','compelledApproach','magicalSleep'])||
    typeof value.name!=='string'||!supportedConditions.has(value.name))return false;
+ if(value.name==='Compelled Wait'&&(![1,3].includes(Number(value.value))||Object.keys(value).length!==2))return false;
+ if(value.magicalSleep!==undefined&&(value.magicalSleep!==true||value.name!=='Unconscious'||!positive(value.durationRounds)))return false;
+ if(value.name==='Unconscious'&&value.magicalSleep!==true)return false;
+ if(value.name==='Charmed'&&!positive(value.durationRounds))return false;
+ if(value.compelledApproach!==undefined&&(!record(value.compelledApproach)||!keys(value.compelledApproach,['avoidWater'])||typeof value.compelledApproach.avoidWater!=='boolean'||value.name!=='Fascinated'||value.durationRounds!==undefined))return false;
  if(value.value!==undefined&&!positive(value.value)||value.valuePerRank!==undefined&&!positive(value.valuePerRank))return false;
  if(value.value!==undefined&&value.valuePerRank!==undefined)return false;
  const durationStun=value.name==='Stunned'&&value.value===undefined&&value.valuePerRank===undefined&&positive(value.durationRounds)&&value.expiresOn!==undefined&&value.expiresAt!==undefined;
@@ -64,7 +69,7 @@ export interface OutcomeResult {packets:DamagePacket[];conditions:ConditionInsta
 function materializeCondition(def:SpellSaveOutcomeCondition,rank:number,context:Pick<Context,'casterId'|'targetId'>):ConditionInstance{
  const {valuePerRank,expiresOn,sustainRounds,expiresWithPersistentType,expiresWhileCondition,expiresWithConditionName,...condition}=def;
  if(expiresWithPersistentType!==undefined||expiresWhileCondition!==undefined&&!condition.conditionFloor||expiresWithConditionName!==undefined)throw Error('Linked conditions require native primitive composition');
- return {...condition,...(expiresWhileCondition===undefined?{}:{expiresWhileCondition}),...(sustainRounds!==undefined?{sourceId:context.casterId,sustainClock:startTurnSustainClock(context.casterId,sustainRounds),sustainSourceKind:'ability'}:{}),...(valuePerRank===undefined?{}:{value:valuePerRank*rank}),
+ return {...condition,...(def.name==='Charmed'?{sourceId:context.casterId,sourceHostilityExpiry:'recipient' as const}:{}),...(def.compelledApproach?{sourceId:context.casterId,allowedActionIds:['stride','swim','fly','climb','crawl','stand','mount'],sourceHostilityExpiry:def.compelledApproach.avoidWater?'recipient-at-origin-end' as const:'recipient-next-start-save' as const}:{}),...(expiresWhileCondition===undefined?{}:{expiresWhileCondition}),...(sustainRounds!==undefined?{sourceId:context.casterId,sustainClock:startTurnSustainClock(context.casterId,sustainRounds),sustainSourceKind:'ability'}:{}),...(valuePerRank===undefined?{}:{value:valuePerRank*rank}),
    ...(expiresOn===undefined?{}:{expiresOnId:expiresOn==='caster'?context.casterId:context.targetId})};
 }
 /** Shared bounded table contract. A missing scale rank is allowed for

@@ -1,3 +1,5 @@
+import {NPC_POCKET_ROUND,npcPocketDraw} from './publishedNpcDoses';
+import {roundUseIssue} from './abilityResources';
 import {PICKUP_ITEM,RELEASE_ITEM} from './unattendedItemIdentity';
 import {planLooseItem,type LooseItemSelection} from './unattendedItems';
 import {settleCombatConditionGrants} from './combatConditionGrants';
@@ -116,6 +118,7 @@ export function planEquipmentAction(state:readonly Combatant[],actorId:string,id
  const selection=id===PICKUP_PHYSICAL?requested.kind==='weapon'&&planPhysicalPickup(actor,requested.weaponId,requested.groundItemId,geometry):requested;
  if(!selection)return {route:'rejected',reason:'Physical pickup unavailable'};
  const weapon=selection.kind==='weapon'?actor.weapons.find(w=>w.id===selection.weaponId):undefined;
+ if(id==='basic:draw'&&selection.kind==='item'&&npcPocketDraw(actor,selection.itemId)&&(!geometry?.strike||roundUseIssue(actor,NPC_POCKET_ROUND,{encounterId:geometry.encounter.id,round:geometry.strike.round})))return {route:'rejected',reason:'Hidden Pockets already used this round'};
  if(selection.kind==='item'&&(id!=='basic:draw'&&id!=='basic:stow'||!changeOrdinaryHeldItem(actor,selection.itemId,id==='basic:draw')))return {route:'rejected',reason:'Ordinary equipment cannot be drawn or stowed.'};
  if(selection.kind==='weapon'&&!weapon||selection.kind==='shield'&&!actor.shield)return {route:'rejected',reason:'Selected equipment is unavailable'};
  if(actor.side==='enemy'&&weapon&&(isPublishedReloadWeaponId(weapon.id)||weapon.id===GUARD_CROSSBOW_ID)&&(isReloadAction(id)))return {route:'rejected',reason:'Use the source-owned Reload action'};
@@ -143,7 +146,7 @@ export function planEquipmentAction(state:readonly Combatant[],actorId:string,id
  }else if(isCoverReload(id)&&(!geometry||!canTakeCoverForCrossbow(state,actor,geometry)))return {route:'rejected',reason:'Requires a valid Take Cover position'};
  if(id===CROSSBOW_ACE_DIVERSION&&(!geometry||selection.kind!=='weapon'||!('diversionTargetId' in selection)||!spokenDiversionEligible(actor,state.find(c=>c.id===selection.diversionTargetId),geometry.tileMap)))return {route:'rejected',reason:'Select an opponent who can hear and understand your distracting words'};
  if(id===ENEMY_REGRIP){if(!weapon||enemyRegripWeapon(actor)?.id!==weapon.id||geometry?.strike?.turnOwnerId!==actor.id)return {route:'rejected',reason:'Unbound abstract enemy weapon recovery'};}
- else if(!actor.heldWeaponHands&&!(actor.side==='enemy'&&isReloadAction(id)&&weapon?.reload===reloadCost(id)&&!publishedReloadEquipmentOwner(actor)))return id==='basic:reload'&&weapon&&weapon.isRanged&&weapon.loaded===false&&weapon.reload>0?{route:'legacy',reason:'Legacy save without explicit hand state'}:{route:'rejected',reason:'Explicit held equipment state is required'};
+ else if(selection.kind!=='item'&&!actor.heldWeaponHands&&!(actor.side==='enemy'&&isReloadAction(id)&&weapon?.reload===reloadCost(id)&&!publishedReloadEquipmentOwner(actor)))return id==='basic:reload'&&weapon&&weapon.isRanged&&weapon.loaded===false&&weapon.reload>0?{route:'legacy',reason:'Legacy save without explicit hand state'}:{route:'rejected',reason:'Explicit held equipment state is required'};
  if(id===ENEMY_REGRIP){/* admission above; shared Manipulate window below */}
  else if(isGripAction(id)){
    if(id===TWISTING_TREE_REGRIP&&geometry?.strike?.turnOwnerId!==actor.id)return {route:'rejected',reason:'Twisting Tree requires your own turn'};

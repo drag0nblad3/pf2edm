@@ -1,5 +1,56 @@
 [
   {
+    "id": "check.skill-diversion",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/skillDefenseEffects.ts",
+      "symbol": "resolvePaidSkillDefenseChild"
+    },
+    "testCandidate": "tests/monster-rules.innate-save-spells.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/primitiveSpellBinding.ts: reviewed illusion cast delegates the paid visual skill check to the common defense handler",
+      "Existing diversion history, observer-specific Hidden grants and typed circumstance bonus settle the placed Draxie Figment cast."
+    ]
+  },
+  {
+    "id": "activity.diversion-then-sneak",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/diversionThenSneak.ts",
+      "symbol": "createDiversionThenSneakHandler"
+    },
+    "testCandidate": "tests/monster-rules.innate-save-spells.cases.ts",
+    "integrationEvidence": [
+      "Native paid skill defense and optional movement child use the common sequential activity driver and shared round ledger; actual Pip ownership, two outcomes and movement verified. Spoken branch only."
+    ]
+  },
+  {
+    "id": "movement.compelled-approach",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/combat/reachability.ts",
+      "symbol": "computeReachableCells"
+    },
+    "testCandidate": "tests/monster-rules.innate-save-spells.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/groundMovement.ts: normal destination and exact path validation use constrained reachability",
+      "src/lib/rules/integration/publishedMonsterSaveAbilities.ts: pinned Kelpie initial save grants source-directed movement; approachCompulsionLifecycle.ts reconciles source defeat and repeat saves; compulsory expenditure/mount remains partial."
+    ]
+  },
+  {
+    "id": "condition.hostile-action-origin-end-expiry",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/hostileConditionExpiry.ts",
+      "symbol": "applyHostileConditionExpiry"
+    },
+    "testCandidate": "tests/rules-atomic-strike.redirect.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/strikeWindows.ts: hostile Strike emits the source-bound expiry receipt",
+      "src/lib/rules/combat/conditionState.ts: existing end-turn duration clock removes only the scheduled occurrence"
+    ]
+  },
+  {
     "id": "strike.published-weapon-critical-specialization",
     "stage": "integrated",
     "implementation": {
@@ -329,7 +380,8 @@
     "testCandidate": "tests/rules-effects-lifecycle.test.ts",
     "integrationEvidence": [
       "src/lib/rules/integration/boardTurnLifecycle.ts: recoverLiveTurnActions",
-      "src/lib/rules/integration/boardTurnLifecycle.ts: primary and linked reaction recovery after condition expiration"
+      "src/lib/rules/integration/boardTurnLifecycle.ts: primary and linked reaction recovery after condition expiration",
+      "src/lib/rules/combat/conditionState.ts: recoverLiveActorTurn consumes the source-owned next-turn Compelled Wait action budget once"
     ]
   },
   {
@@ -756,16 +808,31 @@
   {
     "id": "attack.object-strike-series",
     "stage": "implemented",
-    "implementation": {"path":"src/lib/rules/integration/objectStrike.ts","symbol":"resolveObjectStrikeSeries"},
-    "integrationEvidence":["src/lib/rules/integration/publishedObjectStrikeActivity.ts: source-owned object activity binding","src/lib/rules/integration/battlefieldObjectStrike.ts: native paid action, authored durability, committed receipt terrain projection; source Wreck DNI; historical receipt projection retained"],
-    "testCandidate":"tests/monster-rules.innate-save-spells.cases.ts"
+    "implementation": {
+      "path": "src/lib/rules/integration/objectStrike.ts",
+      "symbol": "resolveObjectStrikeSeries"
+    },
+    "integrationEvidence": [
+      "src/lib/rules/integration/publishedObjectStrikeActivity.ts: source-owned object activity binding",
+      "src/lib/rules/integration/battlefieldObjectStrike.ts: native paid action, authored durability, committed receipt terrain projection; source Wreck DNI; historical receipt projection retained"
+    ],
+    "testCandidate": "tests/monster-rules.innate-save-spells.cases.ts"
   },
   {
     "id": "damage.held-item-vulnerability",
     "stage": "implemented",
-    "implementation": {"path":"src/lib/rules/integration/heldItemVulnerability.ts","symbol":"heldItemVulnerability"},
-    "integrationEvidence":["src/lib/combatCarriedItems.ts: verified published inventory identity; Hatred of Mirrors DNI; no active source","src/lib/rules/integration/atomicStrike.ts: damage after resolved attack check","src/lib/rules/integration/primitiveSpellBinding.ts: completed native spell attack outcome tail","src/lib/rules/integration/nativeTurnBoundary.ts: adjacent held-item damage at turn end","src/lib/rules/integration/basicCombatState.ts: paid equipment Interact provokes visible source-owned Will defense penalty"],
-    "testCandidate":"tests/monster-rules.innate-save-spells.cases.ts"
+    "implementation": {
+      "path": "src/lib/rules/integration/heldItemVulnerability.ts",
+      "symbol": "heldItemVulnerability"
+    },
+    "integrationEvidence": [
+      "src/lib/combatCarriedItems.ts: verified published inventory identity; Hatred of Mirrors DNI; no active source",
+      "src/lib/rules/integration/atomicStrike.ts: damage after resolved attack check",
+      "src/lib/rules/integration/primitiveSpellBinding.ts: completed native spell attack outcome tail",
+      "src/lib/rules/integration/nativeTurnBoundary.ts: adjacent held-item damage at turn end",
+      "src/lib/rules/integration/basicCombatState.ts: paid equipment Interact provokes visible source-owned Will defense penalty"
+    ],
+    "testCandidate": "tests/monster-rules.innate-save-spells.cases.ts"
   },
   {
     "id": "damage.automatic-shield-block",
@@ -956,7 +1023,8 @@
     "integrationEvidence": [
       "src/lib/rules/integration/reviewedAuraCast.ts: paid opposing aura cast",
       "src/lib/rules/integration/reviewedAuraCounteract.ts: exact parent removal",
-      "src/lib/rules/integration/reviewedOpposingAura.ts: source-bound target and checkpoint receipt"
+      "src/lib/rules/integration/reviewedOpposingAura.ts: source-bound target and checkpoint receipt",
+      "src/lib/rules/integration/spellEffectCounteract.ts: remove a selected self-contained spell application using its retained original cast rank and DC"
     ]
   },
   {
@@ -1247,9 +1315,16 @@
   {
     "id": "movement.burrow",
     "stage": "integrated",
-    "implementation": {"path":"src/lib/rules/integration/burrowMovement.ts","symbol":"burrowDestinations"},
-    "integrationEvidence":["src/lib/rules/integration/basicCombatResolver.ts: paid source-owned Burrow","src/lib/rules/integration/conditionRecurringHealing.ts: underground fast healing","src/lib/rules/combat/enemyAI.ts: burrow and emerge choices"],
-    "testCandidate":"tests/monster-rules.pack-animals-and-orc.cases.ts"
+    "implementation": {
+      "path": "src/lib/rules/integration/burrowMovement.ts",
+      "symbol": "burrowDestinations"
+    },
+    "integrationEvidence": [
+      "src/lib/rules/integration/basicCombatResolver.ts: paid source-owned Burrow",
+      "src/lib/rules/integration/conditionRecurringHealing.ts: underground fast healing",
+      "src/lib/rules/combat/enemyAI.ts: burrow and emerge choices"
+    ],
+    "testCandidate": "tests/monster-rules.pack-animals-and-orc.cases.ts"
   },
   {
     "id": "movement.climb",
@@ -2336,7 +2411,8 @@
       "src/lib/rules/core/primitiveGroupedDamageContract.mjs: a grouped persistent packet may carry a reviewed speedPenaltyFt",
       "src/lib/rules/integration/combatDamage.ts: the source-owned Persistent Damage grant keeps the penalty as conditionSpeedPenaltyFt",
       "src/lib/rules/combat/reachability.ts: every Speed reads it as a status penalty for as long as that persistent damage lasts",
-      "scripts/primitive-spell-grouped.mjs: Acid Grip publishes the rider from its source text"
+      "scripts/primitive-spell-grouped.mjs: Acid Grip publishes the rider from its source text",
+      "src/lib/rules/integration/conditionDependencies.ts: spell-DC Escape-bound circumstance penalty applies to all Speeds"
     ]
   },
   {
@@ -4126,7 +4202,8 @@
     },
     "testCandidate": "tests/rules-atomic-strike.test.ts",
     "integrationEvidence": [
-      "src/lib/rules/integration/conditionCounteractDose.ts: planConditionCounteract shared with counteracting elixirs"
+      "src/lib/rules/integration/conditionCounteractDose.ts: planConditionCounteract shared with counteracting elixirs",
+      "src/lib/rules/integration/nativePrimitiveConditionCounteract.ts: same primitive settles ordinary spell-application counteract"
     ]
   },
   {

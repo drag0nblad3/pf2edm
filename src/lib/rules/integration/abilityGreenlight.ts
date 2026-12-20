@@ -1,3 +1,13 @@
+import {npcPocketGrip} from './publishedNpcDoses';
+import {weaponHeld} from '../../playerEquipmentRules';
+import {equipmentRequest as pocketProbeEquipmentRequest} from './basicCombatActions';
+import {creatureForm,creatureFormRequest} from './creatureForms';
+import {publishedPreparedCandidates} from './publishedPreparedCandidates';
+import {ownedPreparedCasts} from './publishedPreparedCast';
+import {ownedWeaponDelivery} from './weaponDeliveredSave';
+import {ownedApproachStrikeReaction} from './movementApproachStrikeReaction';
+import {bindPublishedStrikeSeries,choosePublishedStrikeSeries,publishedStrikeSeriesRequest} from './publishedStrikeSeries';
+import {chooseDiversionThenSneak,diversionThenSneakRequest,ownsDiversionThenSneak} from './diversionThenSneak';
 import {backstabberPrecision} from './archetypePrecision';
 import {isDniMonsterAbility} from '../../monsterSpells';
 import {packSeekRequest} from './packAnimalSeek';
@@ -52,8 +62,8 @@ import {initialCombatantSnapshot,strikeRequest,dispatchCombatAction} from './bas
 import {strikeGreenlightIssues} from './strikeGreenlight';
 import {publishedPhysicalWeaponIssue} from './publishedReloadStock';
 import {monsterAbilityRuleKey,monsterStrikeRiders,publishedMonsterStrikeRider,monsterStrikeRiderApplies} from '../../monsterRules';
-import {enemySaveSpellId} from './publishedEnemySaveSpells';
-import {bindPublishedMonsterSave,publishedMonsterSaveCandidates,PUBLISHED_MONSTER_SAVE_PREFIX,authoredMonsterSaveId} from './publishedMonsterSaveAbilities';
+import {enemySaveSpellId,isPreparedEnemySave} from './publishedEnemySaveSpells';
+import {bindPublishedMonsterSave,publishedMonsterSaveCandidates,PUBLISHED_MONSTER_SAVE_PREFIX,authoredMonsterSaveId,routePublishedMonsterSave} from './publishedMonsterSaveAbilities';
 import {routeNativeDamageRequest} from './nativeDamageRequest';
 import {authoredEnemyHealingIssues} from './authoredEnemyHealing';
 import {braveryGreenlightIssues,passiveVitalityGreenlightIssues} from './passiveVitalityGreenlight';
@@ -111,7 +121,13 @@ function arena(encounter:CombatEncounterData){
 function strikeDamage(attacker:Combatant,weapon:WeaponAttack,others:Combatant[],target:Combatant,encounter:CombatEncounterData):number|string{
  const g=arena(encounter);g.strike.turnOwnerId=attacker.id;
  try{
-  const {route,snapshot}=dispatchCombatAction(initialCombatantSnapshot([attacker,target,...others]),strikeRequest('ability-greenlight',attacker.id,target.id,weapon.id),0,g as never,maxRandom);
+  let initial=initialCombatantSnapshot([attacker,target,...others]);
+  if(npcPocketGrip(attacker)&&!weaponHeld(attacker,weapon)){
+   const drawn=dispatchCombatAction(initial,pocketProbeEquipmentRequest('ability-greenlight:draw',attacker.id,'basic:draw',{kind:'weapon',weaponId:weapon.id}),initial.revision,g as never,maxRandom);
+   if(drawn.route.route!=='resolver'||drawn.route.result.status!=='completed')return 'Native Draw unavailable';
+   initial=drawn.snapshot;
+  }
+  const {route,snapshot}=dispatchCombatAction(initial,strikeRequest('ability-greenlight',attacker.id,target.id,weapon.id),initial.revision,g as never,maxRandom);
   if(route.route!=='resolver')return 'Strike routed to '+route.route;
   if(route.result.status!=='completed')return 'Native Strike '+route.result.status;
   const after=snapshot.state.find(c=>c.id===target.id);
@@ -161,6 +177,8 @@ function saveIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncount
  const d=bindPublishedMonsterSave(origin,id,g);
  if(!d)return ['Save ability not bound to the spawned actor'];
  const issues:string[]=[];
+ if(d.randomOutcomes)return ['Native shared rolled outcome and recharge bound; Charm attitude and Sleep perception/noise recovery remain partial'];
+ if(Object.values(d.outcomes).some(o=>o.conditions.some(c=>c.compelledApproach)))issues.push('Native initial save, approach grant, compulsory Mount and ordinary movement bound; multi-action detours and shoreline transitions remain partial');
  const baseExposure=d.occupiedAffliction&&publishedAfflictionByItem(d.occupiedAffliction.sourceItemId);
  const exposure=baseExposure&&effectiveAfflictionSource(baseExposure,origin.effectiveCreatureTemplate??'none');
  if(d.occupiedAffliction&&!exposure)return ['Occupied-space affliction source unavailable'];
@@ -179,7 +197,7 @@ function saveIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncount
   for(const [x,y] of spots){
    target={...probeTarget(origin,x,false),y,saves:{fortitude:exposure?exposure.dc+DEGREE_SHIFT.failure:save,reflex:save,will:save},immunities:[],resistances:[],weaknesses:[]} as unknown as Combatant;
    snapshot=initialCombatantSnapshot([origin,target]);
-   request=[...publishedMonsterSaveCandidates(snapshot,origin.id,'ability-greenlight:'+degree,g)].find(candidate=>candidate.actionId===id);
+   request=[...publishedMonsterSaveCandidates(snapshot,origin.id,'ability-greenlight:'+degree,g)].find(candidate=>candidate.actionId===id&&!candidate.choices?.deliveryWeaponId);
    if(request?.actionId===id)break;
   }
   try{
@@ -502,6 +520,89 @@ function magicalLightDefenseIssues(actor:Combatant,ability:EnemyAbility,encounte
 }
 export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncounterData):string[]|undefined{
  if(isDniMonsterAbility(actor.monsterSaveRoot?.parentId??actor.recallCreatureId,ability))return ['DNI: excluded from gameplay; no replacement required'];
+ if(ability.name==='Change Shape'&&creatureForm(actor)){
+  const geo=arena(encounter);geo.strike.turnOwnerId=actor.id;
+  const a={...actor,x:4,y:4,zFt:0,actionsRemaining:3,conditions:[]};
+  const result=dispatchCombatAction(initialCombatantSnapshot([a]),creatureFormRequest('form-probe',a.id,'humanoid','Small'),0,geo,midRandom);
+  if(result.route.route==='resolver'&&result.route.result.status==='completed'&&result.snapshot.state[0].size==='Small'&&result.snapshot.state[0].actionsRemaining===2)return ['Native form and legal size transition verified; noncombat impersonation appearance not modeled'];
+  return ['Native form transition failed'];
+ }
+ if(ability.name==='Spellbound Strike'){
+  const geo=arena(encounter).strike;
+  const a={...actor,x:4,y:4,zFt:0,actionsRemaining:3,attacksThisTurn:0,conditions:[]};
+  geo.turnOwnerId=a.id;geo.defensiveWindows=false;geo.outcomeWindows=false;
+  if(ownedWeaponDelivery(a,geo)?.name===ability.name){
+   const t={...probeTarget(a,7,false),saves:{fortitude:0,reflex:0,will:0}};
+   try{
+    const snap=initialCombatantSnapshot([a,t]);
+    const request=[...publishedMonsterSaveCandidates(snap,a.id,'weapon-delivery-probe',geo)].find(r=>r.choices?.deliveryWeaponId);
+    if(!request)return ['Native weapon delivery has no legal spell candidate'];
+    const result=routePublishedMonsterSave(snap,request,geo,{next:()=>.5});
+    if(result.kind!=='native'||result.result.status!=='completed'||result.result.snapshot.state[0].actionsRemaining!==0||result.result.snapshot.state[0].attacksThisTurn!==2||result.result.snapshot.state[1].currentHp>=t.currentHp||!result.result.snapshot.receipts.at(-1)?.changes.some(c=>c.type==='ability.save-outcome'))return ['Native weapon delivery probe failed'];
+    return ['Native single-target save spell delivery verified; area, spell-attack and pre-Strike Counterspell remain partial'];
+   }catch(e){return ['Weapon delivery probe failed: '+String(e).slice(0,120)];}
+  }
+ }
+ if(ability.type==='manual'){
+  const geo=arena(encounter).strike;geo.turnOwnerId=actor.id;geo.defensiveWindows=false;geo.outcomeWindows=false;
+  if(ownedPreparedCasts(actor,geo).some(row=>row.spell.name===ability.name)){
+   const a={...actor,x:4,y:4,zFt:0,actionsRemaining:3,attacksThisTurn:0,conditions:[]};
+   const target={...probeTarget(a,7,false),saves:{fortitude:0,reflex:0,will:0}};
+   const initial=initialCombatantSnapshot([a,target]);
+   try{
+    const request=publishedPreparedCandidates(initial,a.id,'prepared-cast-probe',geo,ability.name).next().value;
+    if(request){
+     const routed=routeNativeDamageRequest(initial,request,geo,midRandom)?.route;
+     if(routed?.kind==='native'&&routed.result.status==='completed')return ['Native ordinary compiled cast verified; matching prepared Counterspell window remains partial'];
+     return ['Native compiled cast did not complete'];
+    }
+   }catch(e){return ['Compiled cast probe failed: '+String(e).slice(0,120)];}
+  }
+ }
+ if(ownedApproachStrikeReaction(actor)?.name===ability.name)return ['Native detection-gated passing reaction and paid Swim/Strike bound; nested movement reactions remain partial'];
+ const seriesGeometry=(ability.name==='Dual Disarm'||ability.name==='Full Bore')?arena(encounter):undefined;
+ if(seriesGeometry)seriesGeometry.strike.turnOwnerId=actor.id;
+ const series=seriesGeometry&&bindPublishedStrikeSeries(actor,seriesGeometry.strike);
+ if(seriesGeometry&&series?.sharedShot&&series.name===ability.name){
+  const a={...actor,x:4,y:4,zFt:0,actionsRemaining:3,attacksThisTurn:0,conditions:[]};
+  const t={...probeTarget(a,5,false),y:4,zFt:0,ac:20};
+  const u={...t,id:t.id+'-second',x:6};
+  seriesGeometry.strike.defensiveWindows=false;seriesGeometry.strike.outcomeWindows=false;
+  try{
+   const choice=choosePublishedStrikeSeries(a,[a,t,u],seriesGeometry.strike);
+   if(!choice)return ['No legal shared-shot targets'];
+   const result=dispatchCombatAction(initialCombatantSnapshot([a,t,u]),publishedStrikeSeriesRequest('shared-shot-probe',a.id,choice),0,seriesGeometry,{next:()=>.5});
+   const after=result.snapshot.state;
+   if(result.route.route!=='resolver'||result.route.result.status!=='completed'||after[0].actionsRemaining!==1||after[0].attacksThisTurn!==2||after[1].currentHp>=t.currentHp||after[1].currentHp!==after[2].currentHp||after[0].weapons.find(w=>w.id===series.weaponIds[0])?.loaded!==false)return ['Shared-shot payment or damage probe failed'];
+   return ['Native ordinary shared attack and damage verified; shared-shot reaction and fortune permutations remain partial'];
+  }catch(e){return ['Shared shot probe: '+String(e)];}
+ }
+ if(seriesGeometry&&series?.followup==='disarm'&&series.name===ability.name){
+  const a={...actor,x:4,y:4,zFt:0,actionsRemaining:3,attacksThisTurn:0,conditions:[]};
+  const t={...probeTarget(a,5,false),y:4,zFt:0,ac:10,saves:{fortitude:0,reflex:0,will:0},weapons:[a.weapons[0]]};
+  seriesGeometry.strike.defensiveWindows=false;seriesGeometry.strike.outcomeWindows=false;
+  try{
+   const choice=choosePublishedStrikeSeries(a,[a,t],seriesGeometry.strike);
+   if(!choice)return ['No legal paired Strike targets'];
+   const result=dispatchCombatAction(initialCombatantSnapshot([a,t]),publishedStrikeSeriesRequest('disarm-series-probe',a.id,choice),0,seriesGeometry,maxRandom);
+   const after=result.snapshot.state;
+   return result.route.route==='resolver'&&result.route.result.status==='completed'&&after[0].actionsRemaining===1&&after[0].attacksThisTurn===3&&after[1].conditions.some(c=>c.name==='Disarmed')?[]:['Strike series with conditional native Disarm failed'];
+  }catch(e){return ['Strike series with conditional Disarm: '+String(e)];}
+ }
+ if(ability.name==='Distracting Escape'&&ownsDiversionThenSneak(actor)){
+  const a={...actor,x:4,y:4,zFt:0,conditions:[],actionsRemaining:3,attacksThisTurn:1,abilityResources:undefined};
+  const t={...probeTarget(a,5,false),y:4,zFt:0,perception:0,languages:a.languages};
+  const base=arena(encounter);base.strike.turnOwnerId=a.id;
+  const g={...base,movementConsequences:{encounterLevel:a.level,hazardsDisabled:false,turnOwnerId:a.id}};
+  try{
+   const selection=chooseDiversionThenSneak(a,[a,t],g);
+   if(!selection)return ['No legal native Diversion/Sneak choice'];
+   const result=dispatchCombatAction(initialCombatantSnapshot([a,t]),diversionThenSneakRequest('diversion-sneak-probe',a.id,selection),0,g,{next:()=>.95});
+   const after=result.snapshot.state[0];
+   if(result.route.route!=='resolver'||result.route.result.status!=='completed'||after.actionsRemaining!==2||after.x!==selection.x||after.y!==selection.y||chooseDiversionThenSneak(after,result.snapshot.state,g))return ['Native escape payment, movement or round limit failed'];
+   return ['Native spoken Diversion and Sneak verified; nonverbal Diversion and optional stationary choice not bound'];
+  }catch(e){return ['Native escape probe: '+String(e)];}
+ }
  if(ability.name==='+1 Bonus on Perception to Find Concealed Objects'){
   const a={...actor,x:1,y:1,zFt:0,conditions:[],actionsRemaining:3};
   if(!monsterContextCheckModifiers(a,'concealed-object').some(m=>m.value===1))return ['Exact source of concealed-object modifier unavailable'];
@@ -725,7 +826,7 @@ export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,enc
    }
   }
   const index=actor.abilities?.indexOf(ability)??-1;
-  const id=placed.compendiumId?(ability.type==='spell'&&ability.spell?.isInnate?enemySaveSpellId(placed.id,ability):PUBLISHED_MONSTER_SAVE_PREFIX+placed.compendiumId+'/'+ability.ruleSlug):index>=0?authoredMonsterSaveId(placed.id,index):undefined;
+  const id=placed.compendiumId?(ability.type==='spell'&&(ability.spell?.isInnate||isPreparedEnemySave(ability))?enemySaveSpellId(placed.id,ability):PUBLISHED_MONSTER_SAVE_PREFIX+placed.compendiumId+'/'+ability.ruleSlug):index>=0?authoredMonsterSaveId(placed.id,index):undefined;
   if(id&&bindPublishedMonsterSave(actor,id,arena(encounter).strike))return saveIssues(actor,ability,encounter,id);
  }
  return undefined;

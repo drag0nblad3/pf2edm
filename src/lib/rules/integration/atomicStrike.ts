@@ -1,3 +1,5 @@
+import {npcPocketGrip} from './publishedNpcDoses';
+import {weaponHeld} from '../../playerEquipmentRules';
 import {ownsSharedStratagem,sharedStratagemAlly} from './sharedStratagem';
 import {settleSpiritShieldDamage} from './spiritShieldRetaliation';
 import {planStrategicAssessment} from './strategicAssessment';
@@ -200,6 +202,7 @@ export function strikePilotIssues(state:readonly Combatant[],actorId:string,targ
  state=geometry.legacyDynamicStrike?projectCombatReadState(state,geometry.tileMap):projectAffixedWeaponRunes(state);
  const a=state.find(c=>c.id===actorId),t=state.find(c=>c.id===targetId),w=a?.weapons.find(w=>w.id===weaponId);
  if(!a||!t||!w||a.mergedFamiliar||t.mergedFamiliar||a.id===t.id||t.defeated||(a.side==='enemy')===(t.side==='enemy'))return ['Invalid hostile target or weapon'];
+ if(npcPocketGrip(a)&&!weaponHeld(a,w))return ['Draw the owned weapon before Striking'];
  {const interior=internalStrikeIssue(a,t,w);if(interior)return [interior];}
  {const ward=attackWardIssue(state,a.id,t.id,attackWardTurnId(geometry.round,geometry.turnOwnerId),true);if(ward)return [ward];}
  if(!verifiedMutagenWeapon(a,w))return ['Exact temporary mutagen Strike unavailable'];
@@ -292,6 +295,7 @@ export interface PendingStrikeCheck {
  degreeAdjustments?:readonly DegreeAdjustment[];
  combination?:boolean;
  damageContributions?:StrikeDamageContributions;
+ sharedDamageRolls?:readonly number[];
  previousMovementEvidence?:import('./previousActionEvidence').PreviousMovementEvidence;
  nonlethal?:boolean;
  damageTypeChoice?:string;
@@ -305,7 +309,7 @@ export function resolvePilotStrike(
   weaponId:string,
   geometry:StrikeGeometry,
   random:RandomSource,
-  options:{combination?:boolean;dodge?:boolean;fanBlock?:boolean;flashyDodge?:boolean;deflectProjectile?:boolean;l4AcBonus?:number;retreatStep?:{x:number;y:number};sharedAllyId?:string;pressMove?:unknown;movementReaction?:boolean;individualDamageWindow?:boolean;nonlethal?:boolean;damageTypeChoice?:string;criticalChoice?:unknown;deferDamage?:boolean;reactionPaid?:boolean;deferCheck?:boolean;mapOverride?:number;attackBonusMod?:number;deferMap?:boolean;activityOffGuard?:boolean;presetNatural?:number;beforeRoll?:StrikeBeforeRollInput;checkContributions?:StrikeCheckContributions;damageContributions?:StrikeDamageContributions;ephemeral?:{context:RuleContext;occurrences:readonly EphemeralModifierOccurrence[]};defensiveEphemeral?:{context:RuleContext;occurrences:readonly EphemeralModifierOccurrence[]}}={}
+  options:{combination?:boolean;dodge?:boolean;fanBlock?:boolean;flashyDodge?:boolean;deflectProjectile?:boolean;l4AcBonus?:number;retreatStep?:{x:number;y:number};sharedAllyId?:string;pressMove?:unknown;movementReaction?:boolean;individualDamageWindow?:boolean;nonlethal?:boolean;damageTypeChoice?:string;criticalChoice?:unknown;deferDamage?:boolean;reactionPaid?:boolean;deferCheck?:boolean;mapOverride?:number;attackBonusMod?:number;deferMap?:boolean;activityOffGuard?:boolean;presetNatural?:number;sharedDamageRolls?:readonly number[];ignoreLesserCoverActorId?:string;beforeRoll?:StrikeBeforeRollInput;checkContributions?:StrikeCheckContributions;damageContributions?:StrikeDamageContributions;ephemeral?:{context:RuleContext;occurrences:readonly EphemeralModifierOccurrence[]};defensiveEphemeral?:{context:RuleContext;occurrences:readonly EphemeralModifierOccurrence[]}}={}
 ){
 
  const mode=instance.mode;
@@ -417,8 +421,8 @@ export function resolvePilotStrike(
  const acInfo=getEffectiveAC(target,attacker,[...readState],geometry.tileMap,{
    effectClock,
    ranged:weapon.isRanged,
-   ignoreLesserCover:aim,
-   activityOffGuard:mode==='subordinate'&&options.activityOffGuard===true||stumblingSwingOffGuard(attacker,targetId,weapon),
+   ignoreLesserCover:aim,ignoreLesserCoverActorId:options.ignoreLesserCoverActorId,
+   activityOffGuard:(mode==='subordinate'||mode==='reaction')&&options.activityOffGuard===true||stumblingSwingOffGuard(attacker,targetId,weapon),
    extraCircumstanceAC:Math.max(options.l4AcBonus??0,options.deflectProjectile?DEFLECT_PROJECTILE_AC:options.fanBlock||options.flashyDodge?2:options.dodge?scopedModifierValue(target,'nimble-dodge'):0),
    extraModifiers:[...defensiveProjected.modifiers,...(defended?armedBonuses:[]),...classFeatMovementReactionDefense(target,mode==='reaction'&&options.movementReaction===true),...blessedSwiftnessReactionDefense(
      target,
@@ -448,6 +452,7 @@ export function resolvePilotStrike(
    bonus,
    ac,
    circumstanceAC:acInfo.circumstanceBonus,
+   ...(options.sharedDamageRolls?{sharedDamageRolls:[...options.sharedDamageRolls]}:{}),
    natural:check.nat,
    useInt,
    offGuard:acInfo.isOffGuard,
@@ -574,6 +579,12 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
   }
   if(hit){
    const critical=check.degree==='criticalSuccess';
+   let sharedIndex=0;
+   const damageRoll=plan.sharedDamageRolls?(sides:number)=>{
+     const n=plan.sharedDamageRolls![sharedIndex++];
+     if(n===undefined||!Number.isFinite(n)||n<0||n>=1)throw Error('Shared Strike damage dice unavailable');
+     return 1+Math.floor(n*sides);
+   }:roll;
    const damage=planStrikeDamage(
      attacker,
      target,
@@ -596,7 +607,7 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
        ...(finisherIds.includes(instance.actionId)&&preciseStrikeWeaponEligible(attacker,weapon,creatureDistanceFt(attacker,target))?{bonusPrecisionDice:finisherPrecisionDice(attacker)}:{}),
        ...(instance.actionId===VICIOUS_SWING?{extraDice:attacker.level>=18?3:attacker.level>=10?2:1}:instance.actionId===PROUD_NAIL_ACTION?{extraDice:proudNailStrikeExtraDice(attacker,target,instance.actionId)}:monkStrikeIds.includes(instance.actionId)?{extraDice:monkStrikeExtraDice(attacker,instance.actionId)}:{})
      },
-     roll
+     damageRoll
    );
    if(instance.actionId===WOLF_DRAG&&!explicitConditionImmunity(target,{name:'Prone'})){
      const rider:StateChange={id:instance.id+':wolf-drag-prone',type:'strike.condition',entityId:targetId,source:{id:WOLF_DRAG,kind:'feat',name:'Wolf Drag'},data:{condition:json({name:'Prone'})}};

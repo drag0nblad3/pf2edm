@@ -176,6 +176,7 @@ export function conditionRestrictions(effects: readonly ConditionEffect[], actio
   if (names.has('immobilized') && trait('move') && id !== 'escape') block('immobilized', 'Move actions prohibited');
   if (names.has('prone') && trait('move') && !['crawl','stand'].includes(id)) block('prone', 'Only Crawl and Stand move actions');
   if (names.has('fascinated') && trait('concentrate') && action.relatedToFascination === false) block('fascinated', 'Concentrate unrelated to fascination');
+  if (names.has('compelled-wait') && (action.reaction||id==='reaction'||id==='delay')) block('compelled-wait','Cannot react or Delay before obeying the command');
   if (names.has('confused') && (action.reaction||id==='reaction')) block('confused','Cannot use reactions');
   if (names.has('sickened') && action.willinglyIngests) block('sickened', 'Cannot willingly ingest');
   return out;

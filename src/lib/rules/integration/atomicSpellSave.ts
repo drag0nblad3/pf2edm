@@ -221,6 +221,7 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
    finalize:(initial,state,request,action,status)=>[
      ...planMidTurnStunSettlement(initial,state,g.turnOwnerId,request,action.definition.source),
      ...(status==='completed'&&!area?spellDefenseChanges(state,request,actualSource):[]),
+     ...(status==='completed'?planHostileSaveActionExpiry(state,request.id,request.actorId,request.targetIds,actualSource,true):[]),
    ],
    mutate:(state,change)=>{
      if(change.type===HOSTILE_CONDITION_EXPIRY)return applyHostileConditionExpiry(state,change);

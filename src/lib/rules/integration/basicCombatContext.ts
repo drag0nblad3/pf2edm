@@ -1,3 +1,5 @@
+import {TERRAIN_CONSUMABLE} from './terrainConsumableSources';
+import {DIVERSION_THEN_SNEAK} from './diversionThenSneak';
 import {looseConsumableTag} from './unattendedItems';
 import {OBJECT_STRIKE_ACTIVITY} from './battlefieldObjectStrike';
 import {isBalanceFailureChoice} from './terrainBalance';
@@ -77,6 +79,7 @@ import {physicalLandingChoiceIssue} from './physicalGroundInventory';
 import {cannotAct, hasCondition} from '../../combatEngine';
 import {movementActionIds, movementMode,RAISE_SHIELD} from './basicCombatRegistry';
 import {raiseShieldActionCost} from '../../playerEquipmentRules';
+import {CHANGE_CREATURE_FORM} from './creatureForms';
 import {actorFor} from './basicCombatState';
 import type {ActionDefinition,ActionRequest,RuleContext} from '../core/contracts';
 import type {Combatant} from '../../../types/pf2e';
@@ -88,6 +91,8 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
     if(looseConsumableTag(d)&&r.choices?.kind==='ground-item'&&typeof r.choices.groundItemId==='string')facts['looseConsumable.id']=r.choices.groundItemId;
     if(d.id===BURROW&&typeof r.choices?.x==='number'&&typeof r.choices.y==='number'&&typeof r.choices.surface==='boolean'){facts['burrow.x']=r.choices.x;facts['burrow.y']=r.choices.y;facts['burrow.surface']=r.choices.surface;}
     if(familiarItemIds.includes(d.id)&&typeof r.choices?.itemKey==='string')facts.itemKey=r.choices.itemKey;
+    if(d.id===TERRAIN_CONSUMABLE&&typeof r.choices?.itemId==='string'&&typeof r.choices.x==='number'&&typeof r.choices.y==='number'){facts['terrain-dose.item']=r.choices.itemId;facts['terrain-dose.x']=r.choices.x;facts['terrain-dose.y']=r.choices.y;}
+    if(d.id===CHANGE_CREATURE_FORM&&typeof r.choices?.form==='string'&&typeof r.choices.size==='string'){facts['shape.form']=r.choices.form;facts['shape.size']=r.choices.size;}
     if(d.id===MOUNT&&typeof r.choices?.down==='boolean')facts.down=r.choices.down;
     if(d.id===RECOVER_CONDITION_INTERACT&&typeof r.choices?.applicationId==='string')facts['condition.interactApplicationId']=r.choices.applicationId;
     if(r.choices?.thrall!==undefined)facts['thrall.choice']=r.choices.thrall;
@@ -224,7 +229,7 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
       for(const key of ['x','y'] as const){const v=r.choices?.[key];if(typeof v==='number')facts['activity.'+key]=v;}
       if(r.choices?.timing==='before'||r.choices?.timing==='after'||r.choices?.timing==='none')facts['activity.timing']=r.choices.timing;
     }
-    if(d.id===UNDERHANDED_ASSAULT){
+    if(d.id===UNDERHANDED_ASSAULT||d.id===DIVERSION_THEN_SNEAK){
       for(const key of ['x','y'] as const){const v=r.choices?.[key];if(typeof v==='number')facts['activity.'+key]=v;}
       if(typeof r.choices?.weaponId==='string')facts['activity.weaponId']=r.choices.weaponId;
       facts['trait.inEncounter']=true;
@@ -313,7 +318,7 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
       facts['trait.attackLocked']=!!actorFor(state,r.actorId)?.finisherUsed;
       facts['trait.inEncounter']=true;
     }
-    if(movementActionIds.includes(d.id)){
+    if(movementActionIds().includes(d.id)){
       const x=r.choices?.x,y=r.choices?.y;
       if(geometry&&typeof x==='number'&&typeof y==='number'){
         const route=r.choices?.path;

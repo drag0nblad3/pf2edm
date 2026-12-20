@@ -543,7 +543,7 @@ import {isShieldingStrike,shieldingStrikeChoices,planShieldingStrike,settleShiel
  assert.equal(planShieldingStrike(caster,target,{...selection,programChoice:'invalid'},state,tiles),undefined);
 }
 
-import {isDimensionalAssault,dimensionalAssaultRange,dimensionalAssaultDestinations,planDimensionalAssault} from '../src/lib/rules/integration/magusDimensionalAssault';
+import {DIMENSIONAL_ASSAULT,isDimensionalAssault,dimensionalAssaultRange,dimensionalAssaultDestinations,planDimensionalAssault} from '../src/lib/rules/integration/magusDimensionalAssault';
 import type {GridTile} from '../src/types/pf2e';
 {
  const focus=resolveSpellEntry('Dimensional Assault',1,'arcane',1,true);
@@ -569,6 +569,12 @@ import type {GridTile} from '../src/types/pf2e';
  assert.equal(plan.resources.focusPointsCurrent,0);
  assert.equal(plan.resources.spellstrikeSpent,false);
  assert.equal(caster.x,0);
+ const req={id:'native-dimensional-assault',actorId:caster.id,actionId:DIMENSIONAL_ASSAULT,targetIds:[foe.id],choices:{optionKey:selection.optionKey,rank:selection.rank,weaponId:sword.id,programChoice:selection.programChoice}};
+ const settled=routeForceFling(initialCombatantSnapshot(state),req,{...g,defensiveWindows:false,outcomeWindows:false},{next:()=>.5});
+ assert.ok(settled.kind==='native'&&settled.result.status==='completed',JSON.stringify(settled));
+ assert.equal(settled.result.snapshot.state[0].x,2);
+ assert.equal(settled.result.snapshot.state[0].actionsRemaining,2);
+ assert.equal(settled.result.snapshot.state[0].focusPointsCurrent,0);
  assert.equal(planDimensionalAssault(caster,foe,{...selection,programChoice:'7,7'},state,g),undefined);
  assert.equal(planDimensionalAssault(caster,foe,selection,[caster,foe,{...hero,id:'occupant',x:2}],g),undefined);
  const wall=new Map<string,GridTile>([['1,0',{x:1,y:0,terrain:'wall',elevationFt:0} as GridTile]]);

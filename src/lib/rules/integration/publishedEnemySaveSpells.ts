@@ -1,6 +1,6 @@
 import type {Combatant,EnemyAbility} from '../../../types/pf2e';
 import {lookupCreature,ownedEnemyPlacement} from '../../bestiary';
-import {publishedEnemyCantrip,publishedEnemyInnateSaveSpell,publishedInnateSpellFact} from '../../monsterSpells';
+import {publishedEnemyPreparedSaveSpell,publishedPreparedSaveFact,publishedEnemyCantrip,publishedEnemyInnateSaveSpell,publishedInnateSpellFact} from '../../monsterSpells';
 import {lookupCompendiumSpell,reviewedAtomicDirectSaveSource} from '../../pf2eRulesCompendium';
 import {applySubtierTemplate,projectEnemyTemplate} from '../../pf2eRules';
 import {spellAreaShape} from './spellTargeting';
@@ -15,7 +15,9 @@ import type {Json} from '../core/contracts';
 export const ENEMY_SAVE_CANTRIP_PREFIX='monster-save:cantrip:';
 export const enemySaveCantripId=(placementId:string,name:string)=>ENEMY_SAVE_CANTRIP_PREFIX+JSON.stringify([placementId,name]);
 export const ENEMY_SAVE_INNATE_PREFIX='monster-save:innate:';
-export const enemySaveSpellId=(placementId:string,ability:EnemyAbility)=>ability.spell?.isCantrip?enemySaveCantripId(placementId,ability.name):ENEMY_SAVE_INNATE_PREFIX+JSON.stringify([placementId,ability.name]);
+export const ENEMY_SAVE_PREPARED_PREFIX='monster-save:prepared:';
+export const isPreparedEnemySave=(a:EnemyAbility)=>a.type==='spell'&&a.spell?.isInnate===false&&a.spell.id.startsWith('prepared-')&&a.frequency!==undefined&&a.frequency!=='unlimited'&&a.frequency.kind==='scope'&&a.frequency.scope==='day';
+export const enemySaveSpellId=(placementId:string,ability:EnemyAbility)=>ability.spell?.isCantrip?enemySaveCantripId(placementId,ability.name):(isPreparedEnemySave(ability)?ENEMY_SAVE_PREPARED_PREFIX:ENEMY_SAVE_INNATE_PREFIX)+JSON.stringify([placementId,ability.name]);
 const same=(a:unknown,b:unknown)=>equalJson(JSON.parse(JSON.stringify(a)) as Json,JSON.parse(JSON.stringify(b)) as Json);
 /** Lower an exact published cantrip or ranked innate spell into the already-running save batch.
  * The spell profile is independently rematerialized, not inferred from the
@@ -27,11 +29,11 @@ export function bindEnemySaveCantrip(actor:Combatant,id:string,g:StrikeGeometry)
  const projection=projectEnemyTemplate(actor,g.encounter,root.level);
  if(!projection)return;
  const {effective,template}=projection;
- const ranked=id.startsWith(ENEMY_SAVE_INNATE_PREFIX);
- const spellRows=root.spells.filter(s=>(ranked?ENEMY_SAVE_INNATE_PREFIX+JSON.stringify([placed.id,s.name]):enemySaveCantripId(placed.id,s.name))===id);
+ const prepared=id.startsWith(ENEMY_SAVE_PREPARED_PREFIX),ranked=prepared||id.startsWith(ENEMY_SAVE_INNATE_PREFIX);
+ const spellRows=root.spells.filter(s=>(ranked?(prepared?ENEMY_SAVE_PREPARED_PREFIX:ENEMY_SAVE_INNATE_PREFIX)+JSON.stringify([placed.id,s.name]):enemySaveCantripId(placed.id,s.name))===id);
  if(spellRows.length!==1)return;
  const name=spellRows[0].name;
- const canonical=ranked?publishedEnemyInnateSaveSpell(root.id,name,root.level):publishedEnemyCantrip(name,root.level,root.notes);
+ const canonical=prepared?publishedEnemyPreparedSaveSpell(root.id,name,root.level):ranked?publishedEnemyInnateSaveSpell(root.id,name,root.level):publishedEnemyCantrip(name,root.level,root.notes);
  if(!canonical)return;
  // Rebuild the printed cast before applying the same template as the encounter.
  const expected=applySubtierTemplate({...placed,appliedTemplate:undefined,level:root.level,abilities:[canonical]},template);
@@ -39,7 +41,7 @@ export function bindEnemySaveCantrip(actor:Combatant,id:string,g:StrikeGeometry)
  const owned=actor.abilities?.filter(a=>a.name===name),authored=effective.abilities.filter(a=>a.name===name);
  if(owned?.length!==1||authored.length!==1||!same(expected.abilities[0],owned[0])||!same(expected.abilities[0],authored[0]))return;
  const ability:EnemyAbility=owned[0],spell=canonical.spell;
- if(!spell||Boolean(spell.isCantrip)===ranked||spell.isInnate!==true||!ranked&&spell.innateUsesPerDay!==undefined||spell.isSpellAttack||!spell.saveType||!spell.saveOutcomes||
+ if(!spell||Boolean(spell.isCantrip)===ranked||(prepared?spell.isInnate!==false:spell.isInnate!==true)||!ranked&&spell.innateUsesPerDay!==undefined||spell.isSpellAttack||!spell.saveType||!spell.saveOutcomes||
    spell.saveModifiers||spell.saveImmunity||spell.healFormula||spell.persistentDamage||spell.conditionApplied||spell.castVariants||spell.lightEffect||
    spell.summonSubtype||spell.manualOnly||!Array.isArray(spell.traits)||ability.actions!==2||!Number.isSafeInteger(ability.dc))return;
  // The player-profile validator requires a non-innate casting tradition.
@@ -65,7 +67,7 @@ export function bindEnemySaveCantrip(actor:Combatant,id:string,g:StrikeGeometry)
  const damage=effectiveSpell.damageComponents?.map(p=>({formula:p.formula,type:p.type}))??
    (effectiveSpell.damageFormula&&effectiveSpell.damageType?[{formula:effectiveSpell.damageFormula,type:effectiveSpell.damageType}]:[]);
  const d:ReviewedSaveAbility={id,source:{id,kind:'creature',name,origin:source},revision:actor.monsterSaveRoot?.revision??'7d3884d3ef447afbb4434ec4d0802cceaa615ac7',
-  fingerprint:JSON.stringify([root.id,source,root.level,ability,...(ranked?[publishedInnateSpellFact(root.id,name)]:[])]),creatureId:placed.id,nativeAbility:ability,review:'complete',
-  frequency:innateUsesPerDay===undefined?'unlimited':{kind:'scope',scope:'day',limit:innateUsesPerDay},actions:2,traits:spellActionTraits(spell),save:spell.saveType,dc:ability.dc!,magical:true,target,damage,outcomes:structuredClone(spell.saveOutcomes)};
+  fingerprint:JSON.stringify([root.id,source,root.level,ability,...(ranked?[prepared?publishedPreparedSaveFact(root.id,name):publishedInnateSpellFact(root.id,name)]:[])]),creatureId:placed.id,nativeAbility:ability,review:'complete',
+  frequency:prepared?ability.frequency!:innateUsesPerDay===undefined?'unlimited':{kind:'scope',scope:'day',limit:innateUsesPerDay},actions:2,traits:spellActionTraits(spell),save:spell.saveType,dc:ability.dc!,magical:true,target,damage,outcomes:structuredClone(spell.saveOutcomes)};
  return reviewedSaveAbilityIssue(d)?undefined:d;
 }

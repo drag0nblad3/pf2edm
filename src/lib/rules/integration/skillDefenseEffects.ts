@@ -61,7 +61,7 @@ export function interactionHistoryCondition(actorId:string,history:SkillInteract
  return {name:history.condition,vsId:actorId,sourceId:actorId,durationRounds:history.rounds,expiresOnId:actorId,expiresAt:'start'};
 }
 export type SkillDefensePolicy={
-  skill:SkillKey; defense:SaveKey|'perception'; shared:boolean;
+  skill:SkillKey; skillCircumstanceBonus?:number; defense:SaveKey|'perception'; shared:boolean;
   interactionHistory?:SkillInteractionHistory;
   observerGrant?:{state:'hidden';rounds:number;recipient?:'chosen-ally';criticalExtension?:{sourceId:string;minimumLevel:number;skill:SkillKey;minimumRank:number;extraRounds:number}};
   totalThreshold?:boolean;
@@ -160,7 +160,7 @@ export function createSkillDefenseHandler(geometry:StrikeGeometry,bindings:Reado
       let lastDc=0,lastDegree:DegreeOfSuccess='failure';
       for(const tid of c.targetIds){
         const target=find(state,tid)!;
-        const check=resolveCombatSkillCheck(actor,policy.skill,[...(support?[support.modifier]:[]),...(aid?[{source:'prepared-aid',type:'circumstance' as const,value:aid.value}]:[]),...cooperationModifiers(actor,tid,task,policy.skill),...accompanist(state,actor,policy.skill),...(gBonus?[{source:'guidance',type:'status' as const,value:gBonus}]:[]),...targetScopedRollModifiers(actor,'skill',tid),...recallSubjectCheckModifiers(actor,tid),...(policy.attackCheck?[{source:'multiple-attack-penalty',type:'untyped' as const,value:computeMAP(actor.attacksThisTurn,[],actor.rangerEdge==='flurry'&&actor.huntedPreyId===tid)}]:[])],'rolled-skill',policy.actionScope??definition.id,{traits:target.traits});
+        const check=resolveCombatSkillCheck(actor,policy.skill,[...(policy.skillCircumstanceBonus?[{source:definition.source.id+':skill-bonus',type:'circumstance' as const,value:policy.skillCircumstanceBonus}]:[]),...(support?[support.modifier]:[]),...(aid?[{source:'prepared-aid',type:'circumstance' as const,value:aid.value}]:[]),...cooperationModifiers(actor,tid,task,policy.skill),...accompanist(state,actor,policy.skill),...(gBonus?[{source:'guidance',type:'status' as const,value:gBonus}]:[]),...targetScopedRollModifiers(actor,'skill',tid),...recallSubjectCheckModifiers(actor,tid),...(policy.attackCheck?[{source:'multiple-attack-penalty',type:'untyped' as const,value:computeMAP(actor.attacksThisTurn,[],actor.rangerEdge==='flurry'&&actor.huntedPreyId===tid)}]:[])],'rolled-skill',policy.actionScope??definition.id,{traits:target.traits});
         const total=natural+check.total;totals.push(total);
         const auditoryBlocked=policy.auditory&&(
           sensoryConsequences(projectCombatConditions(target),{visionOnlyPrecise:false,incomingTraits:['auditory']}).auditoryImmune||

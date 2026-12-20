@@ -4,6 +4,7 @@ import type { RuleSnapshot } from '../core/transactions';
 import type { ReactionDecision } from '../core/contracts';
 const labels:Record<string,string>={
  'actions:KyKXp599tK9BgodC':'Dutiful Retaliation',
+ 'reaction:approach-strike:moray':'Ambush — Swim and jaws Strike',
  'reaction:avenging-bite':'Avenging Bite — jaws Strike',
  'equipment:ZCsksGf6NPUKz2Uw':'Activate Potency Crystal — free, +1 striking until end of turn',
  'actions:9KkkDjNz5HMtutwA':'Inevitable Return — create a thrall in the fallen enemy’s space',
@@ -28,6 +29,7 @@ const labels:Record<string,string>={
  'reaction:emergency-targe':'Emergency Targe (Raise a Shield)',
  'reaction:charmed-life':'Charmed Life (+2 save)',
  'reaction:divine-aegis':'Divine Aegis (+1 save vs nondivine magic)',
+ 'reaction:prepared-counteract':'Counter Escape — expend prepared slot',
  'reaction:counterspell':'Counterspell (expend your prepared copy to counteract)',
  'reaction:sweeping-fan-block':'Sweeping Fan Block (+2 circumstance AC)',
  'reaction:shield-block':'Shield Block',

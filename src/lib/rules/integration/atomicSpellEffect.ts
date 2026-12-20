@@ -1,3 +1,5 @@
+import {counterspellOptions} from './counterspell';
+import {applyPreparedCounteractChange,PREPARED_COUNTERACT_CHANGE,type Countercast} from './preparedCounteractReaction';
 import {gustingPoint,gustingCastDebit,planGustingFlight,gustingFlightEffect,createGustingFlightHandler,GUSTING_PAYMENT,gustingSource} from './gustingSpell';
 import {applyCombatActionDebit,planCombatActionDebit} from './combatActionDebit';
 import {deliveryFamiliar,deliveryRoute,settleDelivery} from './spellDelivery';
@@ -40,7 +42,7 @@ import {dieRollerFromRandom,resolveFlatCheck} from '../resolution/checks';
 import {selfConditionSpellBinding,registerSelfConditionSpellGrant,applySelfConditionSpellGrant,SELF_CONDITION_CHANGE,SELF_CONDITION_GRANT} from './selfConditionSpell';
 
 import {costs,actionId,selectionFor} from './compiledSpellRequests';
-import {effectiveSpellRank as castRank} from './spellChecks';
+import {effectiveSpellRank as castRank,resolveSpellDC} from './spellChecks';
 import {castigationKind,withCastigation,communalHealingIssue,planVitalityRiders,applyVitalityRider,VITALITY_RIDER} from './vitalityRiders';
 import {bloodMagicChoice,bloodMoveIssue,settleBloodMagicModifier} from './sorcererBloodMagic';
 import {devotionFeatChoice,devotionFeatIssue,withDevotionFeat,DEVOTION_FEAT_DEBIT} from './devotionFeats';
@@ -59,15 +61,18 @@ for(const cost of costs)conditionRegistry.registerAction(conditionAction(cost,co
 function devotionConditionRegistry(cost:number){const r=new RuleRegistry();r.registerAction(conditionAction(cost,cost+1));return r;}
 function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:StrikeGeometry,expectedSpell?:SpellEntry){
  const selection=selectionFor(request);
- const plan=selection?planSpellCastDebit(snapshot.state,selection,expectedSpell):undefined;
+ const plan=selection?planSpellCastDebit(snapshot.state,selection,expectedSpell,g):undefined;
  const spell=plan?.ok?plan.spell:undefined;
- const definition=spell?.compiledEffect;
  const owner=snapshot.state.find(c=>c.id===request.actorId);
+ const castStatistic=owner&&plan?.ok?plan.publishedStatistic??owner.spellcasters?.[plan.casterIndex]:undefined;
+ const counteractTarget=owner&&spell&&castStatistic?{kind:'spell' as const,rank:castRank(spell,owner.level),dc:resolveSpellDC(owner,castStatistic.spellDC,castStatistic.ability).total}:undefined;
+ const definition=spell?.compiledEffect&&{...spell.compiledEffect,...(counteractTarget?{counteractTarget}:{})};
  const gustingRequested=request.choices?.gustingAfter!==undefined;
  const gusting=gustingPoint(request.choices?.gustingAfter);
  // Cruelty/Mercy/Security: a 2-action devotion cast chosen by the player.
  const devotion=devotionFeatChoice(request.choices?.devotionFeat);
- const marker=spell&&owner&&(request.choices?.devotionFeat===undefined||devotion)?selfConditionSpellBinding(spell,owner,devotion?.kind==='security'?devotion.allyId:undefined):undefined;
+ const rawMarker=spell&&owner&&(request.choices?.devotionFeat===undefined||devotion)?selfConditionSpellBinding(spell,owner,devotion?.kind==='security'?devotion.allyId:undefined,request.targetIds[0]):undefined;
+ const marker=rawMarker&&counteractTarget&&!rawMarker.also&&!rawMarker.companion?{...rawMarker,condition:{...rawMarker.condition,counteractTarget}}:rawMarker;
  const rawProfile=spell&&owner&&selection?primitiveSpellRow(spell,owner,selection.actionCost,selection.programChoice):undefined;
  // A composed spellshape: the shaped spell drives range, area and traits;
  // the unshaped published spell remains the source being cast.
@@ -129,6 +134,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
  const getActors=(state:readonly Combatant[],recipientId=application.recipientId)=>({caster:state.find(c=>c.id===request.actorId),target:state.find(c=>c.id===recipientId)});
  const issueFor=(state:readonly Combatant[])=>{
   if(!selection||!plan?.ok||!spell||(!definition&&!marker&&!primitive))return 'Invalid or unavailable reviewed effect cast';
+  if(plan.publishedStatistic&&counterspellOptions(state,request.actorId,spell,g).length)return 'Shared cast-start Counterspell window not migrated';
   if(gustingRequested&&(!gusting||!primitive||!profile||!owner||deliveryId!==undefined||spell.itemActivation||!profile.row.traits.some(t=>t==='air'||t==='electricity')||!gustingCastDebit(state,selection,spell,ground)||!planGustingFlight(state,request.actorId,gusting,ground)))return 'Gusting Spell requires an eligible native air or electricity cast and legal short flight';
   if(shapeRequested){
    const caster=state.find(c=>c.id===request.actorId);
@@ -155,7 +161,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
   if(request.targetIds.length<(primitive&&profile?.areaTerrain?0:1)||request.targetIds.length>(primitive&&profile?profile.maxTargets:1)||new Set(request.targetIds).size!==request.targetIds.length||new Set(state.map(c=>c.id)).size!==state.length)return 'Invalid target identity';
   const {caster,target}=getActors(state);
   const ownAnimal=definition?.source.id===MAGIC_HIDE_SOURCE&&target?.companionKind==='animal_companion'&&target.masterCombatantId===caster?.id;
-  if(!caster||!target||target.mergedFamiliar||caster.side!=='pc'||(!primitive&&target.side!=='pc')||target.defeated||caster.defeated||caster.id!==g.turnOwnerId||caster.masterCombatantId||caster.companionKind||(!primitive&&!profile?.linkedRecipient&&!profile?.area&&!profile?.emanation&&!ownAnimal&&(target.masterCombatantId||target.companionKind)))return 'Unsupported recipient or caster';
+  if(!caster||!target||target.mergedFamiliar||caster.side!=='pc'&&!plan.publishedStatistic||(!primitive&&target.side!==caster.side)||target.defeated||caster.defeated||caster.id!==g.turnOwnerId||caster.masterCombatantId||caster.companionKind||(!primitive&&!profile?.linkedRecipient&&!profile?.area&&!profile?.emanation&&!ownAnimal&&(target.masterCombatantId||target.companionKind)))return 'Unsupported recipient or caster';
   if(deliveryId!==undefined&&(!primitive||!courier||deliveryId!==courier.id||request.targetIds.length!==1||
      !deliveryRoute(state,caster,courier,target,g.encounter,g.tileMap)))return 'Spell Delivery requires an unused familiar in your space and a clear Stride to the target';
   if(!marker&&!primitive&&(spell.manualOnly||spell.ruleStatus==='resolved'||!spell.rankProfiles||spell.castVariants||!Array.isArray(spell.traits)||spell.saveType||spell.isSpellAttack||spell.damageFormula||spell.damageComponents||spell.damageType||spell.healFormula||spell.persistentDamage||spell.conditionApplied||spell.saveOutcomes||spell.saveImmunity||spell.targetCount||spell.areaRadiusFt||spell.lightEffect||spell.summonSubtype))return 'Only explicit rank-profile effect-only casts supported';
@@ -186,7 +192,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
   if(caster.conditions.some(c=>['Hidden','Undetected','Confused','Fleeing','Guidance',...(primitive?[]:['Sure Strike'])].includes(c.name)))return 'Unsupported caster condition';
   if(!profile?.linkedRecipient&&!profile?.emanation&&!profile?.area&&caster.id!==target.id&&getTargetVisibilityState(caster,target,g.encounter,g.tileMap,combatLightsForState(g.lightSources,state),g.darknessZones).state==='hidden')return 'Hidden target not migrated';
   // Primitive casts open the shared Reactive Strike window (castReactionWindow); others fail closed.
-  if(spellActionTraits(spell).includes('manipulate')&&(primitive?rootManipulateReactionIssue(state,caster,ground):reactiveStrikeCandidates(caster,caster,state,'manipulate',(a,p)=>!checkLineAndCover(a.x,a.y,p.x,p.y,g.tileMap).blocked).length))return 'Casting reaction requires manual resolution';
+  if(spellActionTraits(spell).includes('manipulate')&&(primitive||plan.publishedStatistic?rootManipulateReactionIssue(state,caster,ground):reactiveStrikeCandidates(caster,caster,state,'manipulate',(a,p)=>!checkLineAndCover(a.x,a.y,p.x,p.y,g.tileMap).blocked).length))return 'Casting reaction requires manual resolution';
   if(primitive&&rangedAttackCast&&!spellActionTraits(spell).includes('manipulate')&&rangedAttackThreats(state,caster,ground).length&&!rootReactionWindowsEnabled(g))return 'Ranged casting reaction requires manual resolution';
   if(primitive)return;
   if(marker)return marker.prohibited.some(n=>caster.conditions.some(c=>c.name===n))?'Self condition spell on cooldown':undefined;
@@ -251,7 +257,9 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
     }
     return {status:interruption.success?'continue':'disrupted',changes:interruption.success&&primitive&&isBardComposition(spell)?[{id:request.id+':composition-replace',type:'spell.composition-replace',entityId:request.actorId,source:actualSource,data:{}}]:[],events:castingEvents,trace:[]};
  };
- const castStart=primitive&&castingSpell?createCastReactionStart(ground,request,castingSpell,rangedAttackCast,(state,change)=>ports.mutate(state,change),disruptionStart):undefined;
+ const counterstat=owner&&plan?.ok?plan.publishedStatistic??owner.spellcasters?.[plan.casterIndex]:undefined;
+ const countercast:Countercast|undefined=primitive&&castingSpell&&selection&&counterstat&&owner?{rank:selection.rank,dc:resolveSpellDC(owner,counterstat.spellDC,counterstat.ability).total,traits:castingSpell.traits??[],actions:castingSpell.actions}:undefined;
+ const castStart=(primitive||plan?.ok&&plan.publishedStatistic)&&castingSpell?createCastReactionStart(ground,request,castingSpell,rangedAttackCast,(state,change)=>ports.mutate(state,change),disruptionStart,countercast):undefined;
  const ports:ResolverPorts<Combatant[]>={
   context:(_state,d,r)=>({actorId:r.actorId,targetIds:r.targetIds,...(multiAreaPlan&&profile?.multiArea?{recipientGroups:{...Object.fromEntries(profile.multiArea.keys.map(k=>[k,[] as string[]])),...multiAreaPlan.recipientGroups}}:{}),source:d.source,actionId:d.id,traits:castingSpell?{action:spellActionTraits(castingSpell).map(id=>({id}))}:{},options:[],facts:{}}),
   validate,
@@ -264,7 +272,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
    // A spell aimed at a foe is a hostile action; it ends the caster's own spell ward.
    const caster=initial.find(a=>a.id===request.actorId);
    if(primitive&&status==='completed'&&caster&&request.targetIds.some(id=>{const t=initial.find(a=>a.id===id);return !!t&&t.side!==caster.side;}))
-    changes.push(...planHostileConditionExpiry(state,request.id,request.actorId,request.targetIds.filter(id=>state.some(a=>a.id===id)),actualSource));
+    changes.push(...planHostileConditionExpiry(state,request.id,request.actorId,request.targetIds.filter(id=>state.some(a=>a.id===id)),actualSource),...planHostileConditionExpiry(state,request.id,request.actorId,request.targetIds.filter(id=>state.some(a=>a.id===id)),actualSource,true));
    if(status==='completed'&&profile&&!profile.area&&!profile.emanation&&!profile.areaTerrain)
     changes.push(...spellDefenseChanges(state,request,actualSource));
    if(status==='completed'&&primitive&&spell&&witchHex(spell)&&openWitchPatronTrigger([...state],request.actorId,g.round).some((actor,i)=>actor!==state[i]))
@@ -272,6 +280,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
    return changes;
   },
   mutate:(state,change)=>{
+    if(change.type===PREPARED_COUNTERACT_CHANGE){if(!countercast)throw Error('Missing cast counteract authority');return applyPreparedCounteractChange(state,change,request,countercast,g);}
     if(change.type===CONSUME_SPELL_DEFENSE)return consumeSpellDefense(state,change,request,actualSource);
     if(change.type==='combat.midturn-stun')return applyMidTurnStunSettlement(state,change);
     if(change.type==='spell.composition-replace'){
@@ -311,7 +320,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
     return applyCombatActionDebit(state,debit.shape);
    }
    if(change.type==='spell.debit'){
-    const result=planSpellCastDebit(state,selection,spell);
+    const result=planSpellCastDebit(state,selection,spell,g);
     if(!result.ok)throw Error(result.reason);
     return result.state.map(a=>a.id===selection.actorId&&a.aquaticBreathing==='air'?{...a,aquaticCastThisTurn:true}:a);
    }

@@ -24,7 +24,7 @@ export function wispVisibilityIssue(actor:Combatant,ids:ReadonlySet<string>):str
 }
 export function wispUnseenFor(actor:Combatant,observer:Combatant):'hidden'|'undetected'|undefined{
  const dark=wispDarkState(actor);
- if(!dark||actor.conditions.some(c=>c.name==='Champion Revealing Light'))return;
+ if(!dark||actor.conditions.some(c=>c.name==='Champion Revealing Light'||c.name==='Revealing Light'))return;
  return dark.value===2||dark.affectedIds!.includes(observer.id)?'hidden':'undetected';
 }
 export function clearWispDark(conditions:ConditionInstance[]):ConditionInstance[]{
@@ -53,4 +53,21 @@ export function afterWispMove(actor:Combatant,conditions:ConditionInstance[]):Co
  * on a critical success. The successful observer alone learns the location. */
 export function settleWispSeek(actor:Combatant,observerId:string,degree:DegreeOfSuccess):ConditionInstance[]{
  return degree==='success'||degree==='criticalSuccess'?locateDarkWisp(actor,observerId):actor.conditions;
+}
+
+
+// Timed native invisibility uses the same observer-relative visibility contract
+// as naturally invisible creatures, without inheriting the Wisp's Shock rule.
+export const spellInvisibleState=(actor:Combatant)=>actor.conditions.find(c=>c.name==='Invisible'&&!!c.sourceId&&!!c.applicationId&&(c.value===1||c.value===2));
+export const invisibleState=(actor:Combatant)=>spellInvisibleState(actor)??wispDarkState(actor);
+export function invisibleUnseenFor(actor:Combatant,observer:Combatant):'hidden'|'undetected'|undefined{
+ const invisible=spellInvisibleState(actor);
+ if(!invisible)return wispUnseenFor(actor,observer);
+ if(actor.id===observer.id||actor.conditions.some(c=>c.name==='Champion Revealing Light'||c.name==='Revealing Light'))return;
+ return invisible.affectedIds?.includes(observer.id)?'hidden':'undetected';
+}
+export function settleInvisibleSeek(actor:Combatant,observerId:string,degree:DegreeOfSuccess):ConditionInstance[]{
+ if(degree!=='success'&&degree!=='criticalSuccess')return actor.conditions;
+ if(!spellInvisibleState(actor))return settleWispSeek(actor,observerId,degree);
+ return actor.conditions.map(c=>c.name==='Invisible'&&c.sourceId&&c.applicationId?{...c,affectedIds:[...new Set([...(c.affectedIds??[]),observerId])]}:c);
 }

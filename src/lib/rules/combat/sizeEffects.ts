@@ -35,7 +35,7 @@ export function sizeSpellPatch(spell:Pick<SpellEntry,'name'>,rank:number):Partia
   return isSizeSpell(spell)&&rank>=2?{actions:2,targetType:'singleAlly',rangeFt:30,manualOnly:false,ruleStatus:'automated',traits:['concentrate','manipulate','polymorph'],...(rank>=6?{targetCount:{min:1,max:10}}:{})}:{};
 }
 /** Legal resizing retains at least one current square; never grows through a wall or another creature. */
-function resizeAnchor(actor:Combatant,size:Combatant['size'],spaceSquares:number|undefined,state:readonly Combatant[],geometry:SizeGeometry){
+export function resizeAnchor(actor:Combatant,size:Combatant['size'],spaceSquares:number|undefined,state:readonly Combatant[],geometry:SizeGeometry){
   const projected={...actor,size,spaceSquares};
   if(canPlaceFootprint(projected,geometry.encounter,geometry.tileMap,state))return {x:actor.x,y:actor.y};
   const old=footprintWidth(actor),n=footprintWidth(projected);

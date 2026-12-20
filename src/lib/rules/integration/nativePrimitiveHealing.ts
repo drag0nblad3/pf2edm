@@ -8,6 +8,9 @@ import {checkedDie,dieRollerFromRandom,type DieRoller} from '../resolution/check
 import {bindReviewedNumericValue,isReviewedAmountFormula,rollReviewedFormula,type ReviewedValueScope} from './reviewedPrimitiveValues';
 import {applyCombatHealing} from './combatHealing';
 import {vitalityEffectMode,type VitalityPolarity} from '../../spellEffects';
+import {acquiredClassFeat} from '../../playerClassFeatOwnership';
+import {refreshScopedEffect} from '../effects/sourceScopedEffects';
+import {ACCELERATING_TOUCH_SOURCE} from '../combat/l4StatusSpeedModifiers';
 
 const type='primitive.native-healing';
 const json=(v:unknown):Json=>{if(!isJson(v))throw Error('Invalid healing evidence');return v;};
@@ -144,6 +147,10 @@ export function nativePrimitiveHealing(lookup:(actionId:string)=>ActionDefinitio
   if(index!==dice.length||rolled.total!==d.amount)throw Error('Healing roll evidence mismatch');
   const result=applyCombatHealing([...state],change.entityId,rolled.total,{nowSeconds,magical:data.magical,preserveWoundedOnRecovery:data.preserveWoundedOnRecovery,healingPolarity:data.healingPolarity??(action.traits.spell?.some(t=>t.id==='vitality')?'vitality':undefined)});
   if(result.restored!==d.restored||result.recoveredFromDying!==d.recoveredFromDying)throw Error('Healing settlement evidence mismatch');
+  const origin=state.find(a=>a.id===d.originId);
+  if(change.source.id==='spells:zNN9212H2FGfM7VS'&&result.restored>0&&origin&&acquiredClassFeat(origin,'champion','accelerating touch',4)){
+   return result.state.map(c=>c.id!==change.entityId?c:{...c,sourceScopedEffects:refreshScopedEffect((c.sourceScopedEffects??[]).filter(e=>e.sourceId!==ACCELERATING_TOUCH_SOURCE),{ownerId:c.id,targetId:c.id,sourceId:ACCELERATING_TOUCH_SOURCE,option:'active'},{kind:'turns',actorId:c.id,boundary:'end',remaining:1})});
+  }
   return result.state;
  }};
 }

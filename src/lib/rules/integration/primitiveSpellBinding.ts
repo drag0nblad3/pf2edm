@@ -1,3 +1,4 @@
+import {checkCreatureLine} from '../combat/visibility';
 import {heldItemAttackChange,applyHeldItemAttackChange,HELD_ITEM_VULNERABILITY_DAMAGE} from './heldItemVulnerability';
 import {dieRollerFromRandom} from '../resolution/checks';
 import {createStrikeWindows} from './strikeWindows';
@@ -48,6 +49,8 @@ import {nativePrimitiveSharedRoll,type NativeSharedRollReview} from './nativePri
 import {nativePrimitiveSave,applyNativeSaveResponseChange,NATIVE_SAVE_RESPONSE,type NativeSaveReview} from './nativePrimitiveSave';
 import {nativePrimitiveForcedMovement,type NativeForcedMovementReview} from './nativePrimitiveForcedMovement';
 import {nativePrimitiveTemporaryHp,type NativeTemporaryHpReview} from './nativePrimitiveTemporaryHp';
+import {visualDiversionBinding} from './createDiversion';
+import {resolvePaidSkillDefenseChild} from './skillDefenseEffects';
 import {nativePrimitiveStabilize,type NativeStabilizeReview} from './nativePrimitiveStabilize';
 import {nativePrimitiveIllumination,type NativeIlluminationReview} from './nativePrimitiveIllumination';
 import {nativePrimitiveArmedCheckBonus,type NativeArmedCheckBonusReview} from './nativePrimitiveArmedCheckBonus';
@@ -76,6 +79,7 @@ type BoundPlan=NonNullable<ReturnType<typeof primitiveSpellRow>>;
 type Debit=Extract<SpellCastDebitResult,{ok:true}>;
 /** Focus casts use the primary or class-owned devotion statistic; never fabricate a DC. */
 function ownedSpellStatistic(actor:Combatant,plan:Debit){
+ if(plan.publishedStatistic)return plan.publishedStatistic;
  if(plan.spell.isInnate){
   const sc=actor.spellcasters?.[plan.casterIndex];
   return sc?.castingType==='innate'&&(plan.castKind==='innate'||plan.castKind==='cantrip')?sc:undefined;
@@ -106,6 +110,7 @@ export function supportsNativeSpellAttackWard(profile:BoundPlan,deliveryId?:stri
 export function primitiveSpellIssue(state:readonly Combatant[],caster:Combatant,target:Combatant,spell:SpellEntry,plan:Debit,profile:BoundPlan,g:StrikeGeometry,deliveryId?:string){
  // Single-recipient spell attacks use the same ward save owner as Strikes.
  // Other attack programs still fail closed rather than ignoring the ward.
+ if(caster.side!==target.side&&caster.conditions.some(c=>c.name==='Charmed'&&c.sourceId===target.id))return 'Charmed: hostile action against the source forbidden';
  if(profile.row.traits.includes('attack')){const ward=attackWardIssue(state,caster.id,target.id,attackWardTurnId(g.round,g.turnOwnerId),supportsNativeSpellAttackWard(profile,deliveryId));if(ward)return ward;}
  if(profile.row.areaBreathingOnly===true&&recipientBreathing(target)===undefined)return 'Unknown recipient respiration';
  if(('conditionalDice' in profile.row||profile.row.areaTraitPersistent===true||!!profile.row.areaWorseSaveTraits)&&(!Array.isArray(target.traits)||!target.traits.every(t=>typeof t==='string')))return 'Unknown recipient traits';
@@ -117,7 +122,7 @@ export function primitiveSpellIssue(state:readonly Combatant[],caster:Combatant,
  if(profile.linkedRecipient&&primitiveLinkedRecipient(state,caster.id,profile)?.id!==target.id)return 'Requires owned linked recipient';
  if(profile.row.target==='self'&&target.id!==caster.id)return 'Requires self recipient';
  if(spell.itemActivation?.recipient==='bearer'&&target.id!==caster.id)return 'The activated item affects only its bearer';
- if(caster.side!=='pc'||(profile.vitality?vitalityRecipientMode(profile.vitality.energy,target,target.side===caster.side,profile.emanation,profile.vitality.castigation)==='none':profile.area?false:profile.row.target==='enemy'?target.side!=='enemy'||caster.id===target.id:target.side!=='pc')||!profile.linkedRecipient&&!profile.emanation&&!profile.area&&caster.id!==target.id&&!deliveryId&&!validateSpellPoint(caster,target,profile.rangeFt,g.encounter,g.tileMap).ok)return 'Invalid primitive spell target';
+ if((caster.side!=='pc'&&!plan.publishedStatistic)||(profile.vitality?vitalityRecipientMode(profile.vitality.energy,target,target.side===caster.side,profile.emanation,profile.vitality.castigation)==='none':profile.area||profile.spellEffectCounteract?false:profile.row.target==='enemy'?((target.side==='enemy')===(caster.side==='enemy'))||caster.id===target.id:target.side!==caster.side)||!profile.linkedRecipient&&!profile.emanation&&!profile.area&&caster.id!==target.id&&!deliveryId&&!validateSpellPoint(caster,target,profile.rangeFt,g.encounter,g.tileMap).ok)return 'Invalid primitive spell target';
  if('livingRecipientOnly' in profile.row&&profile.row.livingRecipientOnly===true&&!isLiving(target))return 'Requires living recipient for the implemented spell profile';
  if(profile.row.targetText==='1 creature that is undead or otherwise has void healing'&&!(spell.damageType==='vitality'?canReceiveVitalDamage('vitality',target):receivesVoidHealing(target)))return 'Requires undead or void-healing recipient';
  if(profile.row.targetText==='1 living or undead creature'&&!isLiving(target)&&!target.traits?.some(t=>t.toLowerCase()==='undead'))return 'Requires living or undead recipient';
@@ -131,7 +136,7 @@ export function primitiveSpellIssue(state:readonly Combatant[],caster:Combatant,
  // Regeneration runs through the damage owner when the encounter supplies its grants.
  const regen=nativeRegenerationIssue(state,g.encounter?.id,g.regeneration);if(regen)return regen;
  if(hasLegacyDynamicEffects(state,false))return 'Dynamic encounter authority not migrated';
- const damaging=profile.vitality?vitalityRecipientMode(profile.vitality.energy,target,target.side===caster.side,profile.emanation,profile.vitality.castigation)==='damage':profile.row.target==='enemy'||!!profile.area;
+ const damaging=profile.vitality?vitalityRecipientMode(profile.vitality.energy,target,target.side===caster.side,profile.emanation,profile.vitality.castigation)==='damage':profile.row.target==='enemy'&&!profile.spellEffectCounteract||!!profile.area;
  if(profile.vitality&&!profile.vitality.touch&&damaging&&caster.feats?.some(f=>f.name.toLowerCase()==='panic the dead')&&profile.vitality.energy==='vitality')return 'Owned damage rider not migrated';
  // Before-damage reactions and Orc Ferocity open the ordinary damage windows when the board offers them.
  // Party spell attacks only target enemies, who are never offered Nimble Dodge.
@@ -173,7 +178,7 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
   const resonance=stackModifiers(elementalResonanceModifiers(origin,state,traits,g.tileMap)).total;
   const amount=Math.max(sorcerousPotency(origin,plan.castKind,rank),witchConditionValue(origin,'Stoke the Heart'),psycheDamageBonus(origin,spell,plan.castKind,origin.spellcasters?.[plan.casterIndex]),resonance,meddlingSpellDamage(origin,rank),channelersStanceActiveSpellDamageBonus(origin,traits,rank));
   const damageHealingMark=reviewedDamageHealingMark(row.sourceId,row.sourceFingerprint,rank);
-  return {ordinarySettlementAuthorized:true,responseWindows:g.defensiveWindows===true,...(supportsNativeSpellAttackWard(profile,deliveryId)&&!spell.saveType?{automaticShieldAttack:g}:{}),...(g.regeneration?.grants.length?{regeneration:g.regeneration}:{}),...(damageHealingMark?{damageHealingMark}:{}),saveType:profile.vitality?'fortitude':spell.saveType,turnOwnerId:g.turnOwnerId,nowSeconds:g.nowSeconds,spellDamageBonus:{amount,rank},...(castDC!==undefined?{persistentSource:{kind:'spell' as const,rank,dc:castDC}}:{}),...(sharedFormula?{sharedFormula:profile.vitality&&sharedFormula===rank+'d8'?vitalSpellDice(origin,row.name,rank):sharedFormula}:{}),...(profile.emanation||profile.area?{finishSharedArea:true as const}:{}),...(profile.vitality&&!profile.vitality.touch?{formulaOverride:{from:rank+'d8',to:vitalSpellDice(origin,row.name,rank)}}:{}),...(allocatedCounts?{allocatedCount:allocatedCounts.get(target.id)}:{})};
+  return {ordinarySettlementAuthorized:true,responseWindows:g.defensiveWindows===true,...(supportsNativeSpellAttackWard(profile,deliveryId)&&!spell.saveType?{automaticShieldAttack:g}:{}),...(g.regeneration?.grants.length?{regeneration:g.regeneration}:{}),...(damageHealingMark?{damageHealingMark}:{}),saveType:profile.vitality?'fortitude':spell.saveType,turnOwnerId:g.turnOwnerId,nowSeconds:g.nowSeconds,spellDamageBonus:{amount,rank},...(plan.publishedStatistic?{templateDamageAdjustment:plan.publishedDamageAdjustment}:{}),...(castDC!==undefined?{persistentSource:{kind:'spell' as const,rank,dc:castDC}}:{}),...(sharedFormula?{sharedFormula:profile.vitality&&sharedFormula===rank+'d8'?vitalSpellDice(origin,row.name,rank):sharedFormula}:{}),...(profile.emanation||profile.area?{finishSharedArea:true as const}:{}),...(profile.vitality&&!profile.vitality.touch?{formulaOverride:{from:rank+'d8',to:vitalSpellDice(origin,row.name,rank)}}:{}),...(allocatedCounts?{allocatedCount:allocatedCounts.get(target.id)}:{})};
  },undefined,g.defensiveWindows?g:undefined,g);
  const healing=nativePrimitiveHealing(lookup,eligible,undefined,(state,originId,recipientId,source)=>{
   const target=state.find(a=>a.id===recipientId);
@@ -210,7 +215,7 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
  const fortune=nativePrimitiveNextAttackFortune(lookup,eligible);
  const runes=nativePrimitiveWeaponRuneUpgrade(lookup,eligible);
  const terrain=nativePrimitiveTerrain(lookup,eligible,g,areaCells,castDC);
- const conditionCounteract=nativePrimitiveConditionCounteract(lookup,eligible,rank,origin=>ownedSpellStatistic(origin,plan)?.attackBonus);
+ const conditionCounteract=nativePrimitiveConditionCounteract(lookup,eligible,rank,origin=>ownedSpellStatistic(origin,plan)?.attackBonus,profile.counteractEffectId);
  const lightCounteract=nativePrimitiveLightCounteract(lookup,g,rank,origin=>{const sc=ownedSpellStatistic(origin,plan);return sc?sc.attackBonus+stackModifiers(combatConditionCandidates(origin,'attack-spell',sc.ability).filter(m=>m.source!=='baned')).total:undefined;});
  const immunity=nativePrimitiveSpellImmunity(lookup,eligible,{encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId});
  const modifier=nativePrimitiveTimedModifier(lookup,eligible,{encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId,nowSeconds:g.nowSeconds},!!profile.area||row.groupedTimedModifiers===true);
@@ -218,7 +223,7 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
  const defense=nativePrimitiveTimedDefense(lookup,eligible,{encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId,nowSeconds:g.nowSeconds},!!profile.area);
  const impalement=nativePrimitiveImpalement(lookup,eligible,g);
  const lodgedProjectile=nativePrimitiveLodgedProjectile(lookup,eligible);
- const condition=nativePrimitiveCondition(lookup,eligible,()=>({kind:'combat',encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId,phase:'during-turn',turnCapOnly:true}),!!profile.area||isPrimitiveGroupedAttack(steps),false,g.nowSeconds);
+ const condition=nativePrimitiveCondition(lookup,eligible,()=>({kind:'combat',encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId,phase:'during-turn',turnCapOnly:true}),!!profile.area||isPrimitiveGroupedAttack(steps),false,g.nowSeconds,(state,recipient,grant)=>grant.name==='Invisible'?{...grant,affectedIds:state.filter(observer=>observer.id!==recipient.id&&!observer.defeated&&!checkCreatureLine(observer,recipient,g.tileMap).blocked&&getTargetVisibilityState(observer,recipient,g.encounter,g.tileMap,g.lightSources,g.darknessZones).state!=='hidden').map(a=>a.id)}:grant);
  const save=nativePrimitiveSave(lookup,(state,origin,target,_source,_statistic,invocation)=>{
   if(!eligible(state,origin.id,target.id))return;
   if(castDC===undefined)return;
@@ -252,6 +257,12 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
  native.register('movement.forced',movement.contract);
  native.register('vitality.temporary-hp',temporaryHp.contract);
  native.register('vitality.stabilize',stabilize.contract);
+ const diversion=visualDiversionBinding(2,profile.row.rangeFt);
+ native.register('check.skill-diversion',{maxPlanOccurrences:1,bind(op){return 'skillDiversion' in row&&row.skillDiversion===true&&op.scope==='action'&&op.data.mode==='visual'&&op.data.circumstanceBonus===2?{ok:true,data:op.data}:{ok:false,reason:'Requires reviewed illusion diversion'};},handler:{type:'primitive.native-skill-diversion',
+  validate(state,v){const c=v.action.context;return c.instance&&c.targetIds.length===1&&c.targetIds.every(id=>eligible(state,c.actorId,id))&&!diversion.admit(state,c,g)?[]:[{code:'diversion-target',ruleId:v.effect.id,message:'Choose an opponent able to see the illusion'}];},
+  begin(state,v,random){return resolvePaidSkillDefenseChild(state,v.action.context.instance!,diversion,v.action.context.targetIds,g,random,v.occurrenceId+':diversion');}
+ }});
+
  native.register('effect.illumination',illumination.contract);
  native.register('effect.armed-check-bonus',armedBonus.contract);
  native.register('effect.attack-ward',ward.contract);

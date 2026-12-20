@@ -1,4 +1,5 @@
-import {withMentalEffectSave,withCounteractOrigin} from '../effects/effectSaveOrigin';
+import {grantTemporaryImmunity} from '../effects/temporaryImmunity';
+import { withMentalEffectSave, withCounteractOrigin } from '../effects/effectSaveOrigin';
 import {settleRadialForcedMovement} from '../combat/legacyBoardMovement';
 import {BLADE_BRAKE,bladeBrakeEligible} from './bladeBrake';
 import {EXTRACT_ELEMENT,settleExtractElement} from './kineticistExtractElement';
@@ -21,7 +22,7 @@ export function settleReviewedSaveAbilityOutcome(state:readonly Combatant[],d:Sa
  if(isEnemySaveSpell(d))return {...settleSpellSaveOutcome(state,d.nativeAbility.spell,r.actorId,targetId,degree,base,g,roll,d.dc,r.id,windows),affliction:undefined};
  const outcome=resolveExplicitSaveOutcome(d.outcomes,degree,base,{originId:r.actorId,targetId},isOwnedSaveAbility(d)&&['kineticist:tidal-hands','kineticist:tidal-hands-split'].includes(d.id));
  const hasFloor=Object.values(d.outcomes).some(o=>o.conditions.some(c=>c.conditionFloor));
- if(hasFloor)outcome.conditions=outcome.conditions.map(c=>({...c,sourceId:r.actorId,applicationId:r.id,...(c.name==='Sickened'?{spellDC:d.dc}:{})}));
+ if(hasFloor||outcome.conditions.some(c=>c.compelledApproach||c.name==='Charmed'||c.magicalSleep))outcome.conditions=outcome.conditions.map(c=>({...c,sourceId:r.actorId,applicationId:r.id,...(c.name==='Sickened'?{spellDC:d.dc}:{})}));
  outcome.conditions=withMentalEffectSave(outcome.conditions,d.dc,d.save,d.traits);
  // A creature ability's effect counteracts at its creature's level and its own DC.
  const level=state.find(c=>c.id===r.actorId)?.level;
@@ -34,6 +35,10 @@ export function settleReviewedSaveAbilityOutcome(state:readonly Combatant[],d:Sa
  let next=p&&p.degrees.includes(degree)&&recipient&&!recipient.defeated?applyLiveCompiledEffect(transition.state,p.definition,{
    id:JSON.stringify([r.id,p.definition.source.id,targetId]),originId:r.actorId,recipientId:targetId,encounterId:g.encounter.id,turnOwnerId:r.actorId
  }):transition.state;
+ if(d.immunity?.degrees.includes(degree)&&!recipient?.defeated){
+  const policy=d.immunity,now=g.nowSeconds!;
+  next=next.map(c=>c.id===targetId?{...c,sourceScopedEffects:grantTemporaryImmunity(c.sourceScopedEffects??[],{sourceId:d.id,scope:policy.scope},targetId,r.actorId,{kind:'elapsed',expiresAtSeconds:now+policy.seconds},{encounterId:g.encounter.id,nowSeconds:now})}:c);
+ }
  if(d.id===EXTRACT_ELEMENT)next=settleExtractElement(next,r.actorId,targetId,degree);
  const exposure=d.occupiedAffliction&&publishedAfflictionByItem(d.occupiedAffliction.sourceItemId);
  let affliction:undefined|{natural:number;degree:DegreeOfSuccess;dc:number;sourceItemId:string;hits:{amount:number;hpLost:number}[]};

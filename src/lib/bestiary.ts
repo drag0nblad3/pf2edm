@@ -11,7 +11,7 @@ import reloadCatalog from '../data/compendium/runtime-monster-reload.json';
 import {creatureSourceFacts,type CreatureSourceFacts} from '../data/compendium/creature-facts';
 import {makeDockhandBottle,DOCKHAND_BOTTLE_ID,makeOrcJavelin,ORC_JAVELIN_ID,makeScavengerDagger,SCAVENGER_DAGGER_ID,SCAVENGER_ROOT} from './rules/integration/dockhandBottle';
 import {dockhandRootId} from './rules/integration/dockhandSwig';
-import {publishedEnemyCantrip,publishedEnemyInnateSaveSpell,publishedEnemyInnateTeleport,publishedEnemyInnateAura,publishedEnemyInnateSizeSpell,publishedInnateSpellFact} from './monsterSpells';
+import {publishedEnemyPreparedSaveSpell,publishedEnemyCantrip,publishedEnemyInnateSaveSpell,publishedEnemyInnateTeleport,publishedEnemyInnateAura,publishedEnemyInnateSizeSpell,publishedInnateSpellFact} from './monsterSpells';
 import {publishedMonsterSaveSource,orcScrapperRootId} from './rules/imports/monsterSaveModifiers';
 import type {EnemyStatblock,SkillKey,WeaponAttack,SessionNode,Combatant,CombatEncounterData} from '../types/pf2e';
 import {applySubtierTemplate,creatureXp,getLevelDC} from './pf2eRules';
@@ -21,7 +21,7 @@ export interface CreatureRecord extends Partial<CreatureSourceFacts> {
  hp:number;ac:number;speed:number;perception:number;saves:EnemyStatblock['saves'];skills:EnemyStatblock['skills'];
  senses:{type:string;range?:number;acuity?:string}[];weaknesses:NonNullable<EnemyStatblock['weaknesses']>;
  resistances:NonNullable<EnemyStatblock['resistances']>;immunities:string[];strikes:Strike[];
- abilities:{name:string;action:string;actions:number|null;traits:string[];text:string;slug?:string}[];spells:{name:string;rank?:number}[];notes:string[];
+ abilities:{name:string;action:string;actions:number|null;traits:string[];text:string;slug?:string}[];spells:{name:string;rank?:number;location?:string}[];notes:string[];
 }
 const creatures=(raw as unknown as CreatureRecord[]).map(c=>{
  const reviewed=physicalModes.records.find(p=>p.parentId===c.id&&reloadCatalog.revision===physicalModes.revision&&(('initialHands' in p&&[0,1].includes(p.initialHands??-1))||reloadCatalog.records.some(r=>r.parentId===p.parentId)));
@@ -56,7 +56,7 @@ export function searchCreatures(o:{query?:string;minLevel?:number;maxLevel?:numb
  const q=o.query?.trim().toLowerCase();
  return creatures.filter(c=>(o.minLevel===undefined||c.level>=o.minLevel)&&(o.maxLevel===undefined||c.level<=o.maxLevel)&&(!o.trait||c.traits.includes(o.trait.toLowerCase()))&&(!q||[c.name,c.source,...c.traits].some(v=>v.toLowerCase().includes(q)))).slice(0,o.limit??creatures.length);
 }
-export interface CreatureReference {compendiumId:string;id:string;spawnX:number;spawnY:number;name?:string;size?:EnemyStatblock['size'];spawnElevationFt?:number;portraitUrl?:string;tokenColor?:string;conditionalFlag?:string;spawnOnlyIfFlag?:boolean;falseRecallFact?:string;template?:'none'|'weak'|'elite';intelligenceMod?:number;sentience?:EnemyStatblock['sentience']}
+export interface CreatureReference {compendiumId:string;id:string;spawnX:number;spawnY:number;name?:string;size?:EnemyStatblock['size'];spawnElevationFt?:number;startsAmbush?:boolean;portraitUrl?:string;tokenColor?:string;conditionalFlag?:string;spawnOnlyIfFlag?:boolean;falseRecallFact?:string;template?:'none'|'weak'|'elite';intelligenceMod?:number;sentience?:EnemyStatblock['sentience']}
 function knowledgeSkills(traits:string[]):SkillKey[]{
  const s=new Set<SkillKey>();
  for(const t of traits){
@@ -72,7 +72,7 @@ function knowledgeSkills(traits:string[]):SkillKey[]{
 export function publishedCreatureAbilities(compendiumId:string):EnemyStatblock['abilities']{
  const c=lookupCreature(compendiumId);
  if(!c)throw Error('Unknown creature compendium ID: '+compendiumId);
- return [...c.abilities.map(a=>({name:a.name,ruleSlug:a.slug??a.name.trim().toLowerCase().replace(/[\s_]+/g,'-'),publishedSaveSourceId:publishedMonsterSaveSource(c.id,a),traits:[...a.traits],actions:(a.actions===1||a.actions===2||a.actions===3?a.actions:a.action==='reaction'?'reaction':'free') as 1|2|3|'reaction'|'free',type:(a.action==='passive'?'passive':'manual') as 'passive'|'manual',description:'Published rule (manual unless separately automated): '+(a.text||a.name)})),...c.spells.map(s=>publishedEnemyInnateSaveSpell(c.id,s.name,c.level)??publishedEnemyInnateTeleport(c.id,s.name)??publishedEnemyInnateAura(c.id,s.name)??publishedEnemyInnateSizeSpell(c.id,s.name)??publishedEnemyCantrip(s.name,c.level,c.notes)??({name:s.name,publishedSpellSourceId:publishedInnateSpellFact(c.id,s.name)?.spellSourceId,actions:'free' as const,type:'manual' as const,description:'Published spell, rank '+(s.rank??'unknown')+'. Consult compendium and spellcasting entry; not automatically cast.'}))];
+ return [...c.abilities.map(a=>({name:a.name,ruleSlug:a.slug??a.name.trim().toLowerCase().replace(/[\s_]+/g,'-'),publishedSaveSourceId:publishedMonsterSaveSource(c.id,a),traits:[...a.traits],actions:(a.actions===1||a.actions===2||a.actions===3?a.actions:a.action==='reaction'?'reaction':'free') as 1|2|3|'reaction'|'free',type:(a.action==='passive'?'passive':'manual') as 'passive'|'manual',description:'Published rule (manual unless separately automated): '+(a.text||a.name)})),...c.spells.map(s=>publishedEnemyPreparedSaveSpell(c.id,s.name,c.level)??publishedEnemyInnateSaveSpell(c.id,s.name,c.level)??publishedEnemyInnateTeleport(c.id,s.name)??publishedEnemyInnateAura(c.id,s.name)??publishedEnemyInnateSizeSpell(c.id,s.name)??publishedEnemyCantrip(s.name,c.level,c.notes)??({name:s.name,publishedSpellSourceId:publishedInnateSpellFact(c.id,s.name)?.spellSourceId,actions:'free' as const,type:'manual' as const,description:'Published spell, rank '+(s.rank??'unknown')+'. Consult compendium and spellcasting entry; not automatically cast.'}))];
 }
 function hasSupportedCombatAction(c:CreatureRecord):boolean{
  if(c.strikes.length)return true;
@@ -113,7 +113,7 @@ export function instantiateCreature(ref:CreatureReference):EnemyStatblock{
   hasReactiveStrike:c.abilities.some(a=>c.id===kroothRoot&&a.name==='Reactive Strike (Tail Only)'&&a.action==='reaction'&&a.text==='[Reference: ReactiveStrike]'||a.action==='reaction'&&['reactive-strike','attack-of-opportunity'].includes(a.slug??a.name.trim().toLowerCase().replace(/\s+/g,'-'))),
   recallKnowledgeDC:getLevelDC(c.level)+rarity,recallKnowledgeSkills:knowledgeSkills(c.traits),recallLoreSubjects:{specific:[c.name]},tactics:weapons.every(w=>w.isRanged)?'ranged_skirmisher':'melee_flanker',intelligenceMod:ref.intelligenceMod??c.intelligenceMod,sentience:ref.sentience,
   attributes:c.attributes?{...c.attributes}:undefined,alternateSpeeds:c.alternateSpeeds?.map(s=>({...s})),languages:c.languages?[...c.languages]:undefined,
-  spawnX:ref.spawnX,spawnY:ref.spawnY,spawnElevationFt:ref.spawnElevationFt,tokenColor:ref.tokenColor??'#a05252',portraitUrl:ref.portraitUrl,conditionalFlag:ref.conditionalFlag,spawnOnlyIfFlag:ref.spawnOnlyIfFlag,falseRecallFact:ref.falseRecallFact};
+  spawnX:ref.spawnX,spawnY:ref.spawnY,spawnElevationFt:ref.spawnElevationFt,...(ref.startsAmbush?{startsAmbush:true}:{}),tokenColor:ref.tokenColor??'#a05252',portraitUrl:ref.portraitUrl,conditionalFlag:ref.conditionalFlag,spawnOnlyIfFlag:ref.spawnOnlyIfFlag,falseRecallFact:ref.falseRecallFact};
  return applySubtierTemplate(enemy,ref.template??'none');
 }
 export function creatureHandoff(level:number,context=''):string[]{

@@ -180,7 +180,7 @@ function settleDamage(prev:Combatant[],input:CombatDamageInput,turnOwnerId:strin
   let updatedList = prev.map((c) => {
     if (c.id !== targetId && c.id !== sharedPartnerId) return c;
     if(c.id===targetId&&dynamicRecipient!==target)c={...c,compiledEffects:dynamicRecipient.compiledEffects};
-    let nextConditions = [...c.conditions];
+    let nextConditions = c.id===targetId&&dmg>0?c.conditions.filter(grant=>!grant.magicalSleep):[...c.conditions];
     const grant=(condition:ConditionInstance)=>{
       const projected=projectCombatConditionGrants(c,[condition],undefined,nextConditions,extra?.nowSeconds);
       c=projected.actor;nextConditions=projected.conditions;

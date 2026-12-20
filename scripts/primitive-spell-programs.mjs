@@ -39,12 +39,41 @@ export function generatePrimitiveSpellPrograms(sources,effects,reviews){
   for(const d of review.dependencies??[])requireThat(effects.has(d.id)&&hash(effects.get(d.id))===d.fingerprint,'Stale linked source '+d.id);
   const sys=s.system,traits=sys.traits.value,cantrip=traits.includes('cantrip'),focus=traits.includes('focus'),attack=traits.includes('attack'),baseRank=sys.level.value,cost=Number(sys.time.value),rangeFt=sys.range.value==='touch'?5:Number.parseInt(sys.range.value);
   const rangeMeta=sys.range.value==='touch'?{rangeText:'touch'}:{};
+  if(review.skillDiversion){
+   requireThat(cantrip&&cost===2&&rangeFt===30&&sys.target.value===''&&sys.duration.sustained&&sys.description.value.includes('+2 circumstance bonus'),'Invalid illusion diversion review');
+   const profiles={};for(let rank=1;rank<=10;rank++){const steps=[{primitive:'check.skill-diversion',input:{mode:'visual',circumstanceBonus:2}}];checkProgram(steps,review.sourceId,rank);profiles[String(rank)]=steps;}
+   rows.push({sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank:0,cost,rangeFt,cantrip,focus,traits,traditions:sys.traits.traditions,target:'enemy',targetText:sys.target.value,profiles,skillDiversion:true});continue;
+  }
+  if(review.directConditionRanks){
+   const ranks=review.directConditionRanks;
+   requireThat(review.target==='ally'&&sys.target.value==='1 creature'&&sys.range.value==='touch'&&!attack&&!sys.defense&&!sys.area&&!Object.keys(sys.damage??{}).length&&cost===2&&ranks[0]?.rank===baseRank&&ranks.every((r,i)=>Number.isSafeInteger(r.rank)&&r.rank<=10&&(!i||r.rank>ranks[i-1].rank)&&Number.isSafeInteger(r.rounds)&&r.rounds>0),'Unsupported direct timed condition review');
+   const profiles={};
+   for(let rank=baseRank;rank<=10;rank++){const {conditionId,name,value,rounds}=ranks.filter(r=>r.rank<=rank).at(-1);const steps=[{primitive:'condition.apply',input:{recipient:'recipient',conditionId,name,value,duration:{value:rounds,unit:'round'}}}];checkProgram(steps,review.sourceId,rank);profiles[String(rank)]=steps;}
+   rows.push({sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank,cost,rangeFt,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles,...rangeMeta,directCondition:true});continue;
+  }
   if(review.selectedDefense){
    requireThat(review.target==='ally'&&!cantrip&&!focus&&!attack&&review.dependencies?.length===1,'Unsupported selected defense review');
    const plan=compileSelectedDefenseSpell(s,effects.get(review.dependencies[0].id));
    const row=selectedDefenseProgramRow(plan,compilePrimitiveSteps);
    requireThat(row,'Uncompilable selected defense source');
    rows.push({sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank,cost,rangeFt:plan.rangeFt,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles:row.profiles,rangeText:plan.rangeText,castChoice:row.castChoice,targetRanks:row.targetRanks});continue;
+  }
+  if(review.spellEffectCounteract){
+   requireThat(sys.counteraction===true&&!sys.defense&&!attack&&!sys.area&&!Object.keys(sys.damage??{}).length&&sys.target.value==='1 spell effect or unattended magic item'&&review.target==='enemy'&&rangeFt>0,'Invalid ordinary spell effect counteract review');
+   const profiles={};for(let rank=baseRank;rank<=10;rank++){const steps=[{primitive:'effect.counteract-condition',input:{recipient:'recipient',condition:'spell-effect'}}];checkProgram(steps,review.sourceId,rank);profiles[String(rank)]=steps;}
+   rows.push({sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank,cost,rangeFt,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles,spellEffectCounteract:true,manualFollowups:review.manualFollowups});continue;
+  }
+  if(review.attackConditionRanks){
+   const ranks=review.attackConditionRanks,branches=review.attackConditionBranches;
+   requireThat(attack&&review.target==='enemy'&&sys.target.value==='1 creature'&&rangeFt>0&&!sys.defense&&!sys.area&&!Object.keys(sys.damage??{}).length&&ranks[0]?.rank===baseRank&&ranks.every((r,i)=>Number.isSafeInteger(r.rank)&&r.rank<=10&&(!i||r.rank>ranks[i-1].rank)&&Number.isSafeInteger(r.rounds)&&r.rounds>0)&&Object.keys(branches).length===2,'Invalid reviewed condition-only attack');
+   const profiles={};
+   for(let rank=baseRank;rank<=10;rank++){
+    const rounds=ranks.filter(r=>r.rank<=rank).at(-1).rounds;
+    const leaf=d=>({primitive:'condition.apply',input:{recipient:'recipient',...branches[d],value:null,duration:{value:rounds,unit:'round'},escapeDC:'spell-dc',conditionSpeedPenaltyFt:review.speedPenaltyFt}});
+    const steps=[{primitive:'check.roll',result:'attack-degree',input:{kind:'attack',statistic:'spell-attack',actor:'origin',rangeMode:'ranged'}},{primitive:'composition.branch',input:{on:'attack-degree',branches:{criticalFailure:[],failure:[],success:[leaf('success')],criticalSuccess:[leaf('criticalSuccess')]}}}];
+    checkProgram(steps,review.sourceId,rank);profiles[String(rank)]=steps;
+   }
+   rows.push({sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank:cantrip?0:baseRank,cost,rangeFt,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles});continue;
   }
   if(review.variants){rows.push(variantAttackRow(s,review,{cantrip,focus,traits,cost,baseRank,attack},requireThat,formulaParts,degrees,checkProgram));continue;}
   if(review.actionTargetHealing){rows.push(actionTargetHealingRow(s,review,checkProgram,requireThat,formulaParts));continue;}

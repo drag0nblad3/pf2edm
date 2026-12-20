@@ -1,3 +1,4 @@
+import {independentPassenger} from '../combat/mountedPair';
 import {combatEffectClock} from './reviewedAuraBoundary';
 import {gustingFlightChild} from './gustingSpell';
 import {clingingFollowers,clingingStepFits} from './clingingAttachment';
@@ -24,6 +25,7 @@ import {scamperUnderfoot} from '../../ancestryMovement';
 import {reviewedFlySpeed,movementAllowanceFt,usesFlightForSneak,flightSneakAllowed,horizontalFlightStepFits} from '../combat/reachability';
 import {getTileElevationFt,tileKey,occupiedSquareKeys,canShareFootprint,footprintStepFits,hasCondition} from '../../combatEngine';
 import {combatActionRestrictions} from './combatConditionProjection';
+import {isApproachStrikeReaction} from './movementApproachStrikeReaction';
 import {departureReactionPorts} from './movementDepartureReactions';
 import {resolveMovementEntry} from './movementEntryConsequences';
 import {ladderClimbDc} from './transformedObjectItems';
@@ -31,7 +33,7 @@ import {beforeTerrainBalance,balanceDifficultCells} from './terrainBalance';
 import {blockingMovementEnemies,startSpecialMovement,beforeSpecialMovementStep,finishSpecialMovement,resolveJumpStep} from './specialMovementChecks';
 
 export function createBoardMovementHandler(geometry?:GroundGeometry){
-const departure=departureReactionPorts(geometry);
+const departure=departureReactionPorts(geometry,createBoardMovementHandler);
 return createMovementWindowHandler<Combatant[]>({
   completionWindow:!!geometry?.strike,
   completionFacts:(state,i,path,events)=>geometry?{...teamworkCompletionFacts(state,i,path,events,geometry),...noEscapeCompletionFacts(state,i,path,geometry)}:{},
@@ -56,7 +58,7 @@ return createMovementWindowHandler<Combatant[]>({
     if(invocation.action.definition.id===FLY&&((reviewedFlySpeed(actor,geometry.strike?.nowSeconds??geometry.nowSeconds)===undefined&&!gustingFlightChild(actor,invocation))||!movementTurnAllowed(state,actor,geometry,'fly')||
       actor.mountedOnId||actor.mountedRiderId&&!actor.isMount||
       actor.conditions.some(c=>['Flying','Blinded','Controlled'].includes(c.name))))return false;
-    if(invocation.action.definition.id===SWIM&&(!movementTurnAllowed(state,actor,geometry,'swim')||actor.mountedOnId||actor.mountedRiderId&&!actor.isMount||hasCondition(actor,'Flying')))return false;
+    if(invocation.action.definition.id===SWIM&&(!movementTurnAllowed(state,actor,geometry,'swim')||actor.mountedOnId||actor.mountedRiderId&&!actor.isMount&&!independentPassenger(actor,state)||hasCondition(actor,'Flying')))return false;
     const mode=movementMode(invocation.action.definition.id);
     const flightSneak=mode==='sneak'&&usesFlightForSneak(actor);
     if(flightSneak&&(!flightSneakAllowed(actor,geometry.tileMap)||!movementTurnAllowed(state,actor,geometry,'fly')||!horizontalFlightStepFits(actor,next.x,next.y,geometry.tileMap)))return false;
@@ -141,9 +143,9 @@ return createMovementWindowHandler<Combatant[]>({
   },
   enter:(state,invocation,from,to,index,_path,random)=>geometry?.movementConsequences&&invocation.action.definition.id!==FLY?resolveMovementEntry(state,invocation,from,to,index,geometry.tileMap,geometry.movementConsequences,random,geometry.strike?.regeneration,geometry.encounter,geometry.strike?.nowSeconds):{status:'continue',changes:[],events:[],trace:[]},
   ...departure,
-  candidates:(state,action,event)=>isScuttleCompletion(event)?geometry?[...scuttleChoices(state,event,geometry),...teamworkChoices(state,event,geometry),...noEscapeChoices(state,event,geometry)]:[]:departure.candidates(state,action,event),
+  candidates:(state,action,event)=>isScuttleCompletion(event)?geometry?[...scuttleChoices(state,event,geometry),...teamworkChoices(state,event,geometry),...noEscapeChoices(state,event,geometry),...departure.candidates(state,action,event)]:[]:departure.candidates(state,action,event),
   beginReaction:(state,action,choice,event,random)=>{
-    if(isScuttleCompletion(event)){
+    if(isScuttleCompletion(event)&&!isApproachStrikeReaction(choice.actionId)){
       if(!geometry)throw Error('Missing Scuttle geometry');
       return {status:'finished',changes:[isNoEscapeChoice(choice)?noEscapeChange(state,choice,event,geometry):scuttleChange(state,choice,event,geometry)],events:[],trace:[]};
     }

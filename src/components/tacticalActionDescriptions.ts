@@ -125,7 +125,7 @@ export function tacticalActionDescriptions(activeCombatant:Combatant|undefined){
     escape: {
       title: 'Escape (1◆)',
       subtitle: 'Athletics or Acrobatics vs Grappler DC (Attack · MAP)',
-      body: 'Break free of Grabbed, Restrained, or Immobilized. Crit Failure: You cannot attempt Escape again this turn.',
+      body: 'Break free of a restraint or escapable Speed penalty. Crit Failure: You cannot attempt Escape again this turn.',
     },
     aid: {
       title: 'Aid Ally (1◆)',

@@ -27,7 +27,7 @@ export function CombatBoardCompanionStrip({context}: {context:TacticalBoardViewC
   const {pendingSpellCast,encounter,tileMap,setCombatants,setSelectedTargetId,pendingReaction,pendingHeroReroll,resolverPending,nativeRegeneration,battleOutcome,pilotBusyRef}=context;
   if(!activeCombatant)return null;
   return (<>
-              {turnOwner && (linkedCompanions.length > 0||combatants.some(c=>c.side==='pc'&&constructSparking(c)>0)) && !hasCondition(turnOwner, 'Dying') && (
+              {turnOwner && (linkedCompanions.length > 0||turnOwner.mountedOnId||combatants.some(c=>c.side==='pc'&&constructSparking(c)>0)) && !hasCondition(turnOwner, 'Dying') && (
                 <div className="px-2 py-1 border-b border-white/10 bg-[#11141B] shrink-0 flex items-center gap-1 overflow-x-auto no-scrollbar">
                   <button
                     type="button"
@@ -44,7 +44,7 @@ export function CombatBoardCompanionStrip({context}: {context:TacticalBoardViewC
                   >
                     {turnOwner.name.split(' ')[0]} ({ownerActionsRemaining}◆)
                   </button>
-                  {linkedCompanions.filter(c=>c.companionKind==='animal_companion'&&(turnOwner.mountedOnId===c.id||rideable(turnOwner,c))).map(m=>{
+                  {combatants.filter(c=>turnOwner.mountedOnId===c.id||linkedCompanions.includes(c)&&c.companionKind==='animal_companion'&&rideable(turnOwner,c)).map(m=>{
                     const down=turnOwner.mountedOnId===m.id;
                     const request=(id:string)=>mountRequest(id,turnOwner.id,m.id,down);
                     const preview=previewBasicAction(combatantSnapshot,request('preview:mount:'+m.id),boardStrikeGeometry());

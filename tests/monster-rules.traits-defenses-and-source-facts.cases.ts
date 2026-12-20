@@ -351,6 +351,11 @@ import {strikeWeaponNativeIssues} from '../src/lib/rules/integration/strikeWeapo
  const prey={...defenseActor('Guard'),side:'pc' as const,conditions:[],x:watchmage.x+1,y:watchmage.y,zFt:watchmage.zFt};
  const tiles=buildTileMap([]);
  const force=(a:Combatant,w:typeof bow,critical=false)=>planStrikeDamage(a,prey,w,[a,prey],1,critical,false,false,{tileMap:tiles},()=>1).extraPackets.filter(p=>p.type==='force');
+ // The ritual takes place before initiative: the initial, unmodified spawn
+ // must have its selected bow empowered and all three combat actions.
+ assert.equal(watchmage.actionsRemaining,3);
+ assert.equal(watchmage.attacksThisTurn,0);
+ assert.equal(bow.name,'Shortbow');
  assert.ok(publishedEnemyMagicalRangedStrike(watchmage,bow));
  assert.equal(strikeDamageSource(watchmage,bow)?.magical,true);
  assert.deepEqual(strikeWeaponNativeIssues(watchmage,bow,encounter),[]);
@@ -363,7 +368,7 @@ import {strikeWeaponNativeIssues} from '../src/lib/rules/integration/strikeWeapo
  assert.notEqual(strikeDamageSource(unowned,bow)?.magical,true);
  assert.ok(strikeWeaponNativeIssues(unowned,bow,encounter).length);
  assert.deepEqual(strikeGreenlightIssues(watchmage,bow.id,encounter),[]);
- console.log('Campaign Watchmage Eldritch Arms: selected magical bow, force packet, source loss, native Strike.');
+ console.log('Campaign Watchmage Eldritch Arms: precombat ritual, full first-turn actions, selected magical bow, force packet, source loss, native Strike.');
 }
 
 // The actual Session 5 boss has a Parry-trait offhand weapon. Ordinary

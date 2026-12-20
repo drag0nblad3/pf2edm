@@ -9,6 +9,8 @@ export type { Combatant } from './combatant';
 export type ConditionName =
   | 'Lodged Projectile'
   | 'Impaled'
+  | 'Escape-bound Speed Penalty'
+  | 'Compelled Wait'
   | 'Preventative Treatment'
   | 'Resuscitate Immunity'
   | 'Affliction'
@@ -28,6 +30,8 @@ export type ConditionName =
   | 'Clumsy'
   | 'Enfeebled'
   | 'Dazzled'
+  | 'Invisible'
+  | 'Revealing Light'
   | 'Champion Revealing Light'
   | 'Concealed'
   | 'Hidden'
@@ -94,6 +98,7 @@ export type ConditionName =
   | 'Paralyzed'
   | 'Petrified'
   | 'Stupefied'
+  | 'Charmed'
   | 'Unconscious'
   | 'Undetected'
   | 'Unnoticed'
@@ -186,6 +191,8 @@ export type ConditionName =
 export interface ConditionInstance {
   name: ConditionName;
   /** Spell ward that makes attackers attempt a save before attacking its holder (Sanctuary). */
+  /** Timed magical sleep wakes on damage without altering other unconscious grants. */
+  magicalSleep?:true;
   attackWard?: import('../../lib/rules/integration/attackWard').AttackWard;
   illumination?: import('../../lib/rules/integration/illumination').IlluminationGrant;
   /** Persistent affliction occurrence; only the carrier owns the lifecycle. */
@@ -196,10 +203,13 @@ export interface ConditionInstance {
   checkModifiers?: readonly import('../../lib/rules/effects/conditions').EffectCheckModifier[];
   /** A reviewed status penalty to land Speed, owned by this exact condition grant. */
   conditionSpeedPenaltyFt?: number;
+  escapeBound?: true;
   /** This particular Sickened grant automatically ends on its paid Retch action. */
   automaticRetch?: true;
   /** Source-owned allowlist; absence means no additional action restriction. */
   allowedActionIds?: readonly string[];
+  /** Source-directed voluntary movement; the granting effect owns expiry and action permissions. */
+  compelledApproach?: { avoidWater: boolean; retryPending?:true };
   /** An effect due on the recipient's next turn, lasting only its first paid action. */
   firstActionWindow?: {phase:'pending'|'active';condition:ConditionName};
   /** Reviewed effects whose duration continues after encounter exit. */
@@ -234,7 +244,7 @@ export interface ConditionInstance {
   /** Source-reviewed increase to Clumsy, independent of ordinary maximum-value grants. */
   conditionValueMode?: 'additive';
   /** Reviewed source-owned expiry when the source uses a hostile action against this recipient (optionally its allies). */
-  sourceHostilityExpiry?: 'recipient'|'recipient-or-allies';
+  sourceHostilityExpiry?: 'recipient'|'recipient-or-allies'|'recipient-at-origin-end'|'recipient-next-start-save';
   /** Exact same-recipient condition occurrence that owns this grant's lifetime.
    * Both source and application IDs are required; unrelated grants never keep it alive. */
   expiresWithCondition?: {name:ConditionName;sourceId:string;applicationId:string;damageType?:string};
@@ -418,6 +428,8 @@ export interface EnemyAbility {
 }
 
 export interface EnemyStatblock {
+  /** This placement begins with Stealth initiative and opposed detection, without making the entire encounter an ambush. */
+  startsAmbush?:boolean;
   /** Encounter placement ID of an explicitly assigned enemy mount. */
   mountEnemyId?:string;
   /** Optional stable identity of the same individual across encounters; not a creature type or compendium id. */

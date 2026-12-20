@@ -15,7 +15,7 @@ import {availableHands} from '../../playerRules';
 import {reconcileGraspingReach} from '../../ancestryFeatEffects';
 import {reconcileFighterStance} from '../integration/fighterStances';
 import type { Combatant, ConditionInstance, ConditionName } from '../../../types/pf2e';
-import { wispUnseenFor } from '../integration/wispVisibility';
+import { invisibleUnseenFor } from '../integration/wispVisibility';
 import { mergePersistentCondition } from '../integration/persistentDamage';
 import {reconcileConditionDependencies,isConditionFloor} from '../integration/conditionDependencies';
 import { tickCombatOwnedEffects } from '../integration/liveCompiledEffects';
@@ -31,7 +31,7 @@ export function hasCondition(c: Combatant, name: ConditionName): boolean {
 
 /** How `observer` perceives `c`: Undetected/Hidden apply to everyone, or only to `vsId` when set (Avoid Notice). */
 export function unseenStateFor(c: Combatant, observer: Combatant): 'undetected' | 'hidden' | null {
-  const wisp=wispUnseenFor(c,observer);
+  const wisp=invisibleUnseenFor(c,observer);
   if(wisp)return wisp;
   const detection=detectionFor(c.conditions,observer.id);
   return detection==='observed'?null:detection;
@@ -248,13 +248,14 @@ export function liveQuickenedActions(conditions:readonly ConditionInstance[]):re
 /** Refresh the reaction pool from the post-expiration state. Linked units
  * do not inherit a primary actor's three-action budget. */
 export function recoverLiveReaction(actor:Combatant):boolean{
- return !actor.innateSlow&&!actor.isSummoned&&(!!actor.purchasedMount||!['minion','familiar','animal_companion'].includes(actor.companionKind??''))&&!cannotAct(actor)&&!actor.conditions.some(c=>c.name==='Stunned'&&c.value===undefined)&&!hasCondition(actor,'Confused');
+ return !actor.innateSlow&&!actor.isSummoned&&(!!actor.purchasedMount||!['minion','familiar','animal_companion'].includes(actor.companionKind??''))&&!cannotAct(actor)&&!actor.conditions.some(c=>c.name==='Stunned'&&c.value===undefined)&&!hasCondition(actor,'Confused')&&!hasCondition(actor,'Compelled Wait');
 }
 
 /** Called after end/start expiration, from the actual state being committed. */
 export function recoverLiveActorTurn(actor:Combatant):Combatant{
  const helpless=cannotAct(actor);
  const result=recoverLiveTurnActions(actor.conditions,helpless);
- const recovered={...actor,conditions:result.conditions,actionsRemaining:result.regular,quickenedAction:result.quickened};
+ const wait=Math.max(0,...result.conditions.filter(c=>c.name==='Compelled Wait'&&c.sourceId&&c.applicationId).map(c=>c.value??0));
+ const recovered={...actor,conditions:result.conditions.filter(c=>c.name!=='Compelled Wait'),actionsRemaining:wait>=3?0:Math.max(0,result.regular-wait),quickenedAction:wait>=3?false:result.quickened};
  return {...recovered,reactionAvailable:recoverLiveReaction(recovered)};
 }
