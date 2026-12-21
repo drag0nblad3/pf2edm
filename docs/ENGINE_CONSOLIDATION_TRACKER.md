@@ -110,6 +110,8 @@ Recommended order: add the deities pack (fonts, domains, favored weapon, sanctif
 
 **Checkpoint 6 (domain spells).** With the approved exception in DECISIONS, 23 more domains have their initial spell for clerics and champions. Delirium stays unavailable because its spell is not pinned.
 
+**Checkpoint 7 (ItemAlteration survey).** Among level 1–5 feats and features made only of ItemAlteration rules, weapon die increases, weapon trait additions and dying recovery DC changes already had native handling except Murderous Thorns, now added. Deadly Simplicity is applied with the cleric deity benefits. Not surveyed in this checkpoint: action descriptions, spell tags and trait additions without an item type.
+
 **Active 1.3** (survey checkpoint, no code yet). Campaign GrantItem/ChoiceSet blockers: 14 sources, about 82 occurrences. They come in three shapes.
 
 1. GrantItem of an `actionspf2e` item (Wizard Spellcasting → Cast a Spell, Arcane Bond → Drain Bonded Item). `translateOwnedGrant` accepts only `feats-srd`. Add exact-UUID resolution for actions and class-features packs. The owned inventory has no `actions:` records, so admission cannot read a target's rules. Census credit comes only from `ownedActionProbe(defense, edge.id)`: a probe row in `partyDefenseGreenlight.ts` whose `grantPath` contains the class feature. Drain Bonded Item is native only in `restTracking.ts` (exploration), and Cast a Spell is the native spellcasting route. Each needs a probe row before it can count.
