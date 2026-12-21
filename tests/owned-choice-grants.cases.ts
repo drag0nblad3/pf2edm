@@ -32,7 +32,8 @@ assert.deepEqual(savedChoiceSelection({...wizard,feats:[]},rec(ids.unified),0),{
 // A slot holding a feat outside the published filter is invalid, not ignored.
 assert.deepEqual(savedChoiceSelection({...wizard,feats:[feat(ids.domain,'Unified Magical Theory')]},rec(ids.unified),0),{code:'choice-selection-invalid'});
 assert.deepEqual(resolvePinnedUuid('Compendium.pf2e.classfeatures.Item.First Doctrine (Cloistered Cleric)'),{targetId:ids.cloisteredFirst});
-assert.deepEqual(resolvePinnedUuid('Compendium.pf2e.actionspf2e.Item.Cast a Spell'),{code:'unsupported-grant-pack'});
+assert.deepEqual(resolvePinnedUuid('Compendium.pf2e.actionspf2e.Item.Cast a Spell'),{targetId:'actions:aBQ8ajvEBByv45yz'});
+assert.deepEqual(resolvePinnedUuid('Compendium.pf2e.spells-srd.Item.Shield'),{code:'unsupported-grant-pack'});
 
 // Whole roots: Arcane School → Unified → the slotted feat on the sheet.
 const edges=(o:SavedChoiceOwner)=>inspectImplicitClassFeatures(o as never);
@@ -68,4 +69,8 @@ const fighter:SavedChoiceOwner={id:'valeros',side:'pc',className:'Fighter',level
 assert.deepEqual(savedChoiceSelection(fighter,rec(ambition),0),{targetId:reactiveShield});
 assert.deepEqual(savedChoiceSelection({...fighter,className:'Wizard'},rec(ambition),0),{code:'choice-selection-invalid'});
 assert.deepEqual(savedChoiceSelection({...fighter,className:undefined},rec(ambition),0),{code:'unsupported-choice-filter'});
+// Action grants are named for the census probe and never admitted by themselves.
+const spellcasting=edges(wizard).find(r=>r.edge.sourceName==='Wizard Spellcasting')!;
+assert.deepEqual(spellcasting.grantedActions,['actions:aBQ8ajvEBByv45yz']);
+assert.ok(spellcasting.admission.blockers.some(b=>b.code==='grant-action-probe-required'));
 console.log('Owned choice grants: saved-sheet selections, builder slots, flag chains, no auto-pick, whole-target admission');

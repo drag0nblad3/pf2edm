@@ -112,6 +112,7 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
     return {issues:unique(matches.flatMap(p=>p.issues)),route:routes.length===1?routes[0]:undefined,
       testedModes:matches.flatMap(p=>arr(p.testedModes))};
   };
+  const CAST_A_SPELL='actions:aBQ8ajvEBByv45yz';
   const ownedActionProbe=(defense,sourceId)=> {
     if(!sourceId)return undefined;
     const all=[...arr(defense?.reactions),...arr(defense?.actions)];
@@ -194,12 +195,22 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
         const labels=arr(pc.specials);
         identity.validate(pc);
         const labelOf=(name,edge)=>name===edge.name||name===edge.sourceName||identity.special(pc,name)?.id===edge.id;
-        for(const {edge,admission:edgeAdmission} of implied){
+        // Cast a Spell granted through the owned acquisition graph is the
+        // native casting route itself: it is verified exactly when at least
+        // one of this character's spells settles through the spell probes.
+        const grantedActionProbe=(row)=>{
+          if(!arr(row.grantedActions).includes(CAST_A_SPELL)||!spellProbes)return undefined;
+          const probes=arr(spellProbes[pc.id]);
+          const issues=probes.some(p=>!arr(p.issues).length)?[]:['bind:no-castable-spell'];
+          return {sourceId:CAST_A_SPELL,grantedBy:row.edge.id,route:'spell:cast',issues,verified:!issues.length};
+        };
+        for(const row of implied){
+          const {edge,admission:edgeAdmission}=row;
           const matches=labels.filter(name=>labelOf(name,edge));
           const exactLabels=matches.filter(name=>implied.filter(row=>labelOf(name,row.edge)).length===1);
           for(const name of exactLabels)names.add(name);
           player(where,'feature','class-edge:'+edge.classId+':'+edge.edge,{name:edge.sourceName},edge.id,edgeAdmission,
-            {implicitClassFeature:true,progressionEdge:edge.edge,classSourceId:edge.classId,acquiredAtLevel:edge.level,authoredLabels:exactLabels},undefined,ownedActionProbe(defense,edge.id));
+            {implicitClassFeature:true,progressionEdge:edge.edge,classSourceId:edge.classId,acquiredAtLevel:edge.level,authoredLabels:exactLabels},undefined,ownedActionProbe(defense,edge.id)??grantedActionProbe(row));
         }
         // Decorated specials need an exact authored identity.
         for (const [i,name] of labels.entries()) {
