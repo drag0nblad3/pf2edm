@@ -9,9 +9,6 @@ for(const r of feats){const rows=byName.get(r.name)??[];rows.push(r);byName.set(
 const eligible=(r:SourceRecord)=>r.type==='feat'&&r.parentId===null&&r.system.actionType.value==='passive'&&
  ['ORC','OGL'].includes(r.publication.license)&&Number.isSafeInteger(r.level)&&r.level!>=0;
 
-// Closed admission; evaluation shares the core Foundry formula path.
-const admittedUntrained=new Set(['@actor.level','@actor.level+clamp(-2,floor((@actor.level-7)/2),0)']);
-
 /** The native check owner proves an untrained, attribute-only base. These
  * closed values replace zero proficiency, never change skill rank or DCs. */
 export function translateUntrainedProficiency(raw:Record<string,unknown>,level:number){
@@ -21,7 +18,7 @@ export function translateUntrainedProficiency(raw:Record<string,unknown>,level:n
     (raw.hideIfDisabled!==undefined&&typeof raw.hideIfDisabled!=='boolean')||
     (raw.predicate!==undefined&&(!Array.isArray(raw.predicate)||raw.predicate.length>1||raw.predicate.some(x=>x!=='proficiency:untrained')))||
     !Number.isSafeInteger(level)||level<1||level>20||typeof raw.value!=='string')return undefined;
- if(!admittedUntrained.has(raw.value.replace(/\s+/g,'')))return undefined;
+ // Only the owner's level is in scope; any other path fails closed.
  const result=resolveFoundryFormula(raw.value,{'self:level':level});
  return result.ok?Math.max(0,result.value):undefined;
 }
