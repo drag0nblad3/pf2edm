@@ -169,7 +169,7 @@ export function nativePrimitiveCondition(lookup:(actionId:string)=>ActionDefinit
   // If its preceding damage defeats one, skip that rider, not the cast.
   if(recipient.defeated)return {state:[...state],applied:false};
   const traits=[...(action.traits.action??[]),...(action.traits.spell??[]),...(action.traits.effect??[])].map(t=>t.id);
-  if(explicitEffectTraitImmunities(recipient,traits,actionEffectTargeting(action)).length||explicitConditionImmunity(recipient,data.condition))
+  if(explicitEffectTraitImmunities(recipient,traits,actionEffectTargeting(action),state.find(c=>c.id===originId)).length||explicitConditionImmunity(recipient,data.condition))
    return {state:[...state],applied:false};
   let condition=materialize(state,originId,recipientId,action.source,data);
   if(projectGrant)condition=projectGrant(state,recipient,condition);

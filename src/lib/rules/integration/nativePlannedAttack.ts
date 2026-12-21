@@ -93,7 +93,7 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:StrikeGeometry,b:Na
  }
  for(const rider of plan.saveRiders??[]){
    const recipient=working.find(c=>c.id===rider.targetId);
-   if(!recipient||recipient.defeated||recipient.mergedFamiliar||explicitEffectTraitImmunities(recipient,rider.traits,'area').length||
+   if(!recipient||recipient.defeated||recipient.mergedFamiliar||explicitEffectTraitImmunities(recipient,rider.traits,'area',actor).length||
      rider.traits.includes('olfactory')&&recipient.immunities?.some(t=>t.trim().toLowerCase()==='olfactory'))continue;
    const result=resolveRolledEffectSave(recipient,rider.save,roll(20),rider.dc,rider.traits,[],actor.traits,{magical:false});
    const degrees:readonly DegreeOfSuccess[]=['criticalFailure','failure','success','criticalSuccess'];

@@ -32,7 +32,7 @@ export function resolveLegacySpellDamageAndHealing(ports:Ports,activeCombatant:C
       const vitalCols = vfxColorForDamageType(vitalDmgType);
       let dealtVitalAreaDamage = false;
       for(const target of targets){
-        if(spellEffectImmunity(target,spell).length){spawnImmunityOverlay(target);spawnFloat(target.x,target.y,'IMMUNE','miss');notes.push(target.name+': immune');continue;}
+        if(spellEffectImmunity(target,spell,activeCombatant).length){spawnImmunityOverlay(target);spawnFloat(target.x,target.y,'IMMUNE','miss');notes.push(target.name+': immune');continue;}
         const mode=vitalSpellMode(lowerSpellName,target,target.side===activeCombatant.side,area);
         if(mode==='heal'){
           const amount=base+(cost===2?rank*8:0);
@@ -73,7 +73,7 @@ export function resolveLegacySpellDamageAndHealing(ports:Ports,activeCombatant:C
       focusActionAndReturn([activeCombatant,...allocations.map(a=>a.target)],900);
       for(const {target,count,packet:rawPacket} of allocations){
         const packet=addSpellStatusDamage([rawPacket],damagePotency,activeCombatant,spell.rank)[0];
-        const immunity=spellEffectImmunity(target,spell);
+        const immunity=spellEffectImmunity(target,spell,activeCombatant);
         if(immunity.length){spawnImmunityOverlay(target);spawnFloat(target.x,target.y,'IMMUNE','miss');notes.push(target.name+': immune');continue;}
         const visibility=getTargetVisibilityState(activeCombatant,target,encounter,tileMap,lightSources,darknessZones);
         if(visibility.flatCheckDC&&rollD20()<visibility.flatCheckDC){notes.push(target.name+': missed (targeting flat check)');continue;}
@@ -94,7 +94,7 @@ export function resolveLegacySpellDamageAndHealing(ports:Ports,activeCombatant:C
           ? chosenTarget
           : combatants.find((c) => c.side === 'enemy' && !c.defeated);
       if (!target) return true;
-      if(spellEffectImmunity(target,spell).length){spawnImmunityOverlay(target);spawnFloat(target.x,target.y,'IMMUNE','miss');playSfx('miss');pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:target.name+' is immune.'});return true;}
+      if(spellEffectImmunity(target,spell,activeCombatant).length){spawnImmunityOverlay(target);spawnFloat(target.x,target.y,'IMMUNE','miss');playSfx('miss');pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:target.name+' is immune.'});return true;}
       let total = 0;
       for (let i = 0; i < cost; i++) total += rollFormula(sereneSpellDamageFormula(activeCombatant.conditions,spell.damageFormula ?? '1d4+1')).total;
       total+=damagePotency;

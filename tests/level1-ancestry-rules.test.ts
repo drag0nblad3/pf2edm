@@ -699,7 +699,7 @@ import {
   assert.ok(dokkaebiCaster && dokkaebiCaster.tradition === 'occult');
   const dokkaebiSpell = dokkaebiCaster!.spells.find((s) => s.name === 'Ignition');
   assert.ok(dokkaebiSpell && dokkaebiSpell.damageType === 'mental');
-  assert.ok(dokkaebiSpell!.traits.includes('illusion') && dokkaebiSpell!.traits.includes('mental') && !dokkaebiSpell!.traits.includes('fire'));
+  assert.ok(dokkaebiSpell!.traits?.includes('illusion') && dokkaebiSpell!.traits?.includes('mental') && !dokkaebiSpell!.traits?.includes('fire'));
   const nonDokkaebi = buildCharacterSheetFromDraft({
     ...createRecommendedDraft('Rogue', 1),
     ancestryName: 'Goblin',
@@ -1013,7 +1013,7 @@ import {
   const wrathCaster = elementalWrath.spellcasters.find((sc) => sc.name === 'Elemental Wrath (Innate)');
   assert.ok(wrathCaster && wrathCaster.tradition === 'primal');
   const wrathSpell = wrathCaster!.spells.find((s) => s.name === 'Acid Splash');
-  assert.ok(wrathSpell && wrathSpell.damageType === 'fire' && wrathSpell.traits.includes('fire') && !wrathSpell.traits.includes('acid'));
+  assert.ok(wrathSpell && wrathSpell.damageType === 'fire' && wrathSpell.traits?.includes('fire') && !wrathSpell.traits?.includes('acid'));
 
   const alchHob = buildCharacterSheetFromDraft({
     ...createRecommendedDraft('Fighter', 1),
@@ -1194,7 +1194,7 @@ import {
   assert.equal(ignoresAncestryTerrain(yaksha, { x: 0, y: 0, terrain: 'difficult', ancestryTerrainCause: 'stone' }), false);
 
   const pyroLeshy = makePc('pyro-leshy', 'Leshy', 'Leaf Leshy', ['Pyrophilic Recovery'], { level: 6, currentHp: 30, maxHp: 30 });
-  const afterFire = applyCombatDamage([pyroLeshy], { targetId: pyroLeshy.id, rawDamage: 10, damageType: 'fire', critical: false }, pyroLeshy.id);
+  const afterFire = applyCombatDamage([pyroLeshy], { targetId: pyroLeshy.id, rawDamage: 10, damageType: 'fire', isCrit: false }, pyroLeshy.id, () => 10);
   const burnedLeshy = afterFire.state.find((c) => c.id === pyroLeshy.id)!;
   assert.equal(burnedLeshy.currentHp, 20);
   assert.equal(burnedLeshy.conditions.find((c) => c.name === 'Pyrophilic Recovery')?.value, 3);
@@ -1254,7 +1254,7 @@ import {
   const melSecond = dispatchCombatAction(melRes.snapshot, invigoratingMelodyRequest('im-2', faun.id), melRes.snapshot.revision, geometryFor(tiles, faun.id), seqRandom([]));
   assert.equal(melSecond.route.route === 'resolver' && melSecond.route.result.status, 'rejected');
   // Untrained Performance rejected
-  const untrainedFaun = { ...faun, skillRanks: { performance: 0 } };
+  const untrainedFaun: Combatant = { ...faun, skillRanks: { performance: 0 } };
   const melUntrained = dispatchCombatAction(initialCombatantSnapshot([untrainedFaun]), invigoratingMelodyRequest('im-untr', untrainedFaun.id), 0, geometryFor(tiles, untrainedFaun.id), seqRandom([]));
   assert.equal(melUntrained.route.route === 'resolver' && melUntrained.route.result.status, 'rejected');
 
@@ -1820,7 +1820,7 @@ import {
   assert.equal(arcaneSave, divineSave + 1, 'Hold Mark grants +1 status bonus to saves vs chosen tradition');
 
   const clanPistolDwarf = makePc('cp-dwarf', 'Dwarf', 'Rock Dwarf', ['Clan Pistol']);
-  assert.equal(fixedAncestryWeaponTraining(clanPistolDwarf, { name: 'Clan Pistol', category: 'martial', group: 'firearm' }).rankFloor, 2);
+  assert.equal(fixedAncestryWeaponTraining({...clanPistolDwarf,feats:clanPistolDwarf.feats??[]},  { name: 'Clan Pistol', category: 'martial', group: 'firearm' }).rankFloor, 2);
   const cpSocial = combatAncestrySocialModifiers(clanPistolDwarf, 'diplomacy', 'make-impression', ['alkenstar']);
   assert.equal(cpSocial[0]?.value, 1);
   assert.equal(combatAncestrySocialModifiers(clanPistolDwarf, 'diplomacy', 'make-impression', ['absalom']).length, 0);
@@ -1830,7 +1830,7 @@ import {
   assert.equal(ownsPackRat(packRatPc), true);
   const backpackItem = { id: 'bp', name: 'Backpack', category: 'container' as const, carryState: 'worn' as const, bulk: 0, quantity: 1, equipmentSourceId: 'equipment:3lgwjrFEsQVKzhh7' };
   const pouchItem = { id: 'sp', name: 'Spacious Pouch (Type I)', category: 'container' as const, carryState: 'worn' as const, bulk: 1, quantity: 1, equipmentSourceId: 'equipment:jaEEvuQ32GjAa8jy' };
-  const heavyOre = { id: 'ore', name: 'Ore', category: 'gear' as const, carryState: 'stowed' as const, bulk: 5, quantity: 1, containerId: 'bp' };
+  const heavyOre = { id: 'ore', name: 'Ore', category: 'adventuring' as const, carryState: 'stowed' as const, bulk: 5, quantity: 1, containerId: 'bp' };
   assert.equal(containerRule(backpackItem, true)?.capacity, 60);
   assert.equal(containerRule(backpackItem, false)?.capacity, 40);
   assert.equal(containerRule(pouchItem, true)?.capacity, 250, 'Pack Rat does not expand magical Spacious Pouch');

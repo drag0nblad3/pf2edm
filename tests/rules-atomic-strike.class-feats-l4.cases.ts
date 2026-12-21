@@ -454,3 +454,17 @@ const feat=(name:string,level=4)=>classifyImportedFeat(name,'Class',level);
  assert.ok(found,'a failed Demoralize offers Spiritual Guides');
  console.log('Spiritual Guides: reaction reroll of a failed skill check, once per day');
 }
+
+// Rage trait permission must survive real resolver validation and payment.
+{
+ const {demoralizeRequest}=await import('../src/lib/rules/integration/ordinaryTacticalActions');
+ const barb:Combatant={...hero,className:'Barbarian',level:1,feats:[{...feat('Raging Intimidation'),level:1,publishedFeatSourceId:'feats:XseJI9XhKNtZN8pv'}],conditions:[{name:'Raging'}],skills:{intimidation:12},skillRanks:{intimidation:2},languages:['Common'],heroPoints:0};
+ const foe:Combatant={...enemy,x:1,y:0,saves:{fortitude:5,reflex:5,will:5},languages:['Common']};
+ const request=demoralizeRequest('raging-native','hero',foe.id);
+ const done=dispatchCombatAction(initialCombatantSnapshot([barb,foe]),request,0,geometry,{next:()=>.95}).snapshot;
+ assert.equal(done.receipts.at(-1)?.status,'completed',JSON.stringify(done.receipts.at(-1)));
+ assert.equal(done.state[0].actionsRemaining,2);
+ assert.ok(done.state[1].conditions.some(c=>c.name==='Frightened'));
+ const blocked=dispatchCombatAction(initialCombatantSnapshot([{...barb,feats:[]},foe]),request,0,geometry,{next:()=>{throw Error('Rejected action rolled');}}).snapshot;
+ assert.equal(blocked.state[0].actionsRemaining,3);
+}

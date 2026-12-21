@@ -21,7 +21,7 @@ import {directRegenerationDamageAuthority} from './nativeRegenerationAuthority';
 import {dieRollerFromRandom} from '../resolution/checks';
 import {mitigationEventFields} from '../combat/attackVfx';
 import {explicitConditionImmunity,explicitEffectTraitImmunities} from './creatureImmunity';
-import {applyStrikeChange} from './strikeChanges';
+import {applyStrikeChange,shockArcDamageInput} from './strikeChanges';
 import {settleStrikeContactRetaliation} from './strikeContactRetaliation';
 import type {StrikeGeometry} from './atomicStrike';
 import {strikeSource,INTIMIDATING_STRIKE,LEECH_CLIP,STRIKE} from './atomicStrike';
@@ -80,8 +80,10 @@ export function finishStrikeDamage(state:readonly Combatant[],instance:ActionIns
          .slice(0,2);
        for(const [idx,arcTarget] of arcTargets.entries()){
          const hpBefore=arcTarget.currentHp;
-         const delta:StateChange={id:instance.id+':shock:arc:'+idx,type:'strike.shock-arc',entityId:arcTarget.id,source:strikeSource,data:{amount:plan.shockArcDamage,attackerId:plan.attackerId,turnOwnerId:plan.turnOwnerId}};
-         settled=applyStrikeChange(settled,delta,undefined,undefined,geometry);
+         const arcDice:number[]=[];
+         const arc=applyCombatDamage(settled,shockArcDamageInput(arcTarget.id,plan.shockArcDamage,plan.attackerId),plan.turnOwnerId,sides=>{const n=roll(sides);arcDice.push(n);return n;},directRegenerationDamageAuthority(regeneration,arcTarget.id,false));
+         const delta:StateChange={id:instance.id+':shock:arc:'+idx,type:'strike.shock-arc',entityId:arcTarget.id,source:strikeSource,data:{amount:plan.shockArcDamage,attackerId:plan.attackerId,turnOwnerId:plan.turnOwnerId,recoveryDice:arcDice}};
+         settled=arc.state;
          const hpAfter=settled.find(c=>c.id===arcTarget.id)?.currentHp??hpBefore;
          changes=[...changes,delta];
          events=[...events,{...event(instance,'damage.after',arcTarget.id,{amount:plan.shockArcDamage,hpLost:Math.max(0,hpBefore-hpAfter),damageType:'electricity'}),id:delta.id,actionId:'property-rune:shock'}];

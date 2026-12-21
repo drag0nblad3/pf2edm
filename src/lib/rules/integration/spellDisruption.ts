@@ -41,11 +41,11 @@ export function rollSpellDisruption(caster:Pick<Combatant,'conditions'>,spell:Sp
 }
 /** Only definite immunity to the currently supported incoming effect traits.
  * Damage-type defenses and source-specific immunity have separate owners. */
-export function spellEffectImmunity(target:Pick<Combatant,'conditions'|'immunities'>&Partial<Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'>>,spell:SpellTraits&Partial<Pick<SpellEntry,'publishedSpellSourceId'|'name'|'sourceBook'|'rank'|'ruleStatus'|'targetType'>>):string[]{
+export function spellEffectImmunity(target:Pick<Combatant,'conditions'|'immunities'>&Partial<Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'|'traits'>>,spell:SpellTraits&Partial<Pick<SpellEntry,'publishedSpellSourceId'|'name'|'sourceBook'|'rank'|'ruleStatus'|'targetType'>>,origin?:Parameters<typeof explicitEffectTraitImmunities>[3]):string[]{
  const traits=normalized(spell.traits);
  const senses=sensoryConsequences(projectCombatConditions(target),{visionOnlyPrecise:false,incomingTraits:traits});
  const targeting=spell.targetType==='singleEnemy'||spell.targetType==='singleAlly'||spell.targetType==='multiEnemy'||spell.targetType==='self'?'limited':spell.targetType==='aoeBurst'||spell.targetType==='aoeCone'||spell.targetType==='aoeLine'||spell.targetType==='emanation'?'area':undefined;
- const result=explicitEffectTraitImmunities(target,traits,targeting);
+ const result=explicitEffectTraitImmunities(target,traits,targeting,origin);
  if(wispSpellImmune(target,spell))result.push('spell-immunity');
  if(senses.auditoryImmune)result.push('auditory');
  if(senses.visualImmune)result.push('visual');

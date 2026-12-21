@@ -1,7 +1,7 @@
 import {computePathbuilderUpdateMerge} from '../src/lib/pathbuilderParser';
 import {preserveCampaignCharacterState} from '../src/lib/characterSync';
 import assert from 'node:assert/strict';
-import type {CharacterSheet} from '../src/types/pf2e';
+import type {CharacterSheet,CampaignState} from '../src/types/pf2e';
 import {executeFundamentalRuneTransfer,formatWeaponNameWithRunes} from '../src/lib/runeTransfer';
 import {createCampaignState} from '../src/data/campaigns/factory';
 import {buildCharacterSheetFromDraft,createRecommendedDraft} from '../src/lib/pf2eBuilderData';
@@ -289,7 +289,7 @@ import type {CombatEncounterData,CampaignVaultItem} from '../src/types/pf2e';
  const equippedSheet=addGhost.updatedCampaign.roster[0];
  const encounter:CombatEncounterData={id:'hw-enc',title:'HW',subtitle:'',description:'',severity:'Low',xpReward:0,gridWidth:8,gridHeight:8,ambientLight:'bright',terrainTiles:[],pcSpawns:[{x:1,y:1}],enemies:[]};
  const combatant=initializeCombatants([equippedSheet],encounter,[]).find(c=>c.side==='pc')!;
- const projected=projectCombatReadState([combatant],combatant.id,combatant.id)[0];
+ const projected=projectCombatReadState([combatant],new Map())[0];
  const projFist=projected.weapons.find(w=>w.id===fist.id)!;
  const projSword=projected.weapons.find(w=>w.id===longsword.id)!;
  assert.equal(projFist.potency,1);
@@ -298,6 +298,7 @@ import type {CombatEncounterData,CampaignVaultItem} from '../src/types/pf2e';
  assert.equal(projFist.damageDice,fist.damageDice+1);
  assert.ok(projFist.propertyRunes.some(r=>r.name==='Ghost Touch'));
  const fistSource=strikeDamageSource(projected,projFist);
+ assert.ok(fistSource);
  assert.equal(fistSource.magical,true);
  assert.equal(fistSource.ghostTouch,true);
  // Manufactured weapon is untouched by Handwraps.
@@ -308,7 +309,7 @@ import type {CombatEncounterData,CampaignVaultItem} from '../src/types/pf2e';
  const stowedHw=setInventoryItemCarryState(equippedSheet,hwEntry.id,'stowed');
  assert.ok(stowedHw.ok);
  const stowedCombatant=initializeCombatants([stowedHw.sheet],encounter,[]).find(c=>c.side==='pc')!;
- const stowedProj=projectCombatReadState([stowedCombatant],stowedCombatant.id,stowedCombatant.id)[0];
+ const stowedProj=projectCombatReadState([stowedCombatant],new Map())[0];
  assert.equal(stowedProj.weapons.find(w=>w.id===fist.id)?.attackBonus,fist.attackBonus);
 }
 
@@ -451,10 +452,10 @@ import {persistentRecoveryDC,quenchingAutomaticAssistedRecovery} from '../src/li
  assert.ok(etchedAstral.ok&&etchedAstral.updatedCampaign,etchedAstral.error);
  const enc:CombatEncounterData={id:'astral-enc',title:'A',subtitle:'',description:'',severity:'Low',xpReward:0,gridWidth:8,gridHeight:8,ambientLight:'bright',terrainTiles:[],pcSpawns:[{x:1,y:1}],enemies:[]};
  const mc=initializeCombatants([etchedAstral.updatedCampaign.roster[0]],enc,[]).find(c=>c.side==='pc')!;
- const proj=projectCombatReadState([mc],mc.id,mc.id)[0];
+ const proj=projectCombatReadState([mc],new Map())[0];
  const fist=proj.weapons.find(w=>w.weaponCategory==='unarmed')!;
  assert.ok(fist.propertyRunes.some(r=>r.name==='Astral'&&r.damageFormula==='1d6'&&r.damageType==='spirit'));
- assert.equal(strikeDamageSource(proj,fist).ghostTouch,true);
+ assert.equal(strikeDamageSource(proj,fist)?.ghostTouch,true);
 }
 
 // Armor property runes: Shadow (Stealth + initiative, nonmetal light/medium gate),
@@ -478,7 +479,7 @@ import {persistentRecoveryDC,quenchingAutomaticAssistedRecovery} from '../src/li
  assert.deepEqual(detectVaultArmorPropertyRunes(shadowStone).map(r=>[r.token,r.transferCostGp]),[['shadow',0]]);
  assert.deepEqual(detectVaultArmorPropertyRunes(fireResStone).map(r=>[r.token,r.transferCostGp]),[['energy-resistant:fire',0]]);
 
- let camp={
+ let camp:CampaignState={
   ...createCampaignState(),
   roster:[rogue,fighter],
   activePartyIds:[rogue.id,fighter.id],
@@ -552,6 +553,7 @@ import {persistentRecoveryDC,quenchingAutomaticAssistedRecovery} from '../src/li
  // Verify armor_to_armor transfer moves Slick from Rogue to Fighter (+3 armor with 2 runes) and debits 4.5 gp.
  const movedSlick=executeArmorPropertyRuneTransfer(qCamp,{mode:'armor_to_armor',sourcePcId:rogueRuned.id,targetPcId:fighter3.id,runeToken:'slick'});
  assert.ok(movedSlick.ok&&movedSlick.updatedCampaign,movedSlick.error);
+ assert.ok(qCamp.treasuryGp!==undefined);
  assert.equal(movedSlick.updatedCampaign.treasuryGp,qCamp.treasuryGp-4.5);
  assert.deepEqual(wornArmorPropertyRunes(movedSlick.updatedCampaign.roster[0]),['shadow-greater']);
  assert.deepEqual(wornArmorPropertyRunes(movedSlick.updatedCampaign.roster[1]),['energy-resistant-greater:fire','energy-resistant:cold','slick']);

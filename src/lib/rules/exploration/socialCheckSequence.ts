@@ -10,7 +10,7 @@ type Sequence={kind:'quick-retry';source:string;initialMinutes:number;retryMinut
 /** Bound action sequences share the ordinary check resolver. The author supplies
  * context-specific DCs; a feat never creates wares or a social opportunity. */
 export function socialCheckSequence(h:ExplorationHotspot,actor:CharacterSheet,skill:SkillKey,_dc:number,_modifier:number,penalized:(value:number,source:string)=>number):Sequence|undefined{
- if(h.checkAction==='make-impression'&&skill==='diplomacy'&&!h.animalEmpathy&&!h.undeadEmpathy&&h.timeMinutes===undefined&&
+ if(h.checkAction==='make-impression'&&skill==='diplomacy'&&!h.animalEmpathy&&!h.undeadEmpathy&&!h.elementalEmpathy&&h.timeMinutes===undefined&&
   (effectiveExplorationSkillRank(actor,'diplomacy')??0)>=4&&ownsLowLevelSource(actor,glad,2,'Skill'))
   return {kind:'quick-retry',source:glad,initialMinutes:.1,retryMinutes:1};
  if(h.checkAction==='coerce'&&skill==='intimidation'&&Number.isSafeInteger(h.waresCritiqueDc)&&h.waresCritiqueDc!>0&&

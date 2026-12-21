@@ -1,3 +1,4 @@
+import {voiceAllowsMindlessSocial} from './rules/combat/creatureContextClassFeats';
 import {socialCheckSequence,resolveSocialCheckSequence} from './rules/exploration/socialCheckSequence';
 import { ancestrySocialCheckDC, ancestryAnimalCommunication, ancestryUndeadCommunication, ancestrySocialModifiers, ancestryPlantCommunication } from './ancestrySocialPassives';
 import {authoredInvestigationModifiers,authoredInvestigationRecallAdjustments} from './rules/exploration/investigationCases';
@@ -38,7 +39,17 @@ const validUndeadContext=(h:ExplorationHotspot)=>{
   !h.alternateLore&&!h.animalEmpathy&&!h.squeeze&&!h.utilitySpell;
 };
 const perceptionAction=(action:ExplorationHotspot['checkAction'])=>action==='sense-motive'||action==='detect-shapechanged-disguise';
-const validActionContext=(h:ExplorationHotspot)=>validUndeadContext(h)&&
+const mindlessElemental=(h:ExplorationHotspot)=>h.targetTraits?.some(t=>t.trim().toLowerCase()==='elemental')&&h.targetTraits.some(t=>t.trim().toLowerCase()==='mindless');
+const validElementalContext=(h:ExplorationHotspot)=>{
+ const social=['make-impression','make-impression-noble','make-impression-negotiation','request','request-negotiation'].includes(h.checkAction??'');
+ if(!h.elementalEmpathy)return !(mindlessElemental(h)&&social);
+ return mindlessElemental(h)&&h.skill==='diplomacy'&&!h.alternateLore&&!h.animalEmpathy&&!h.undeadEmpathy&&!h.squeeze&&!h.utilitySpell&&
+  (h.checkAction==='make-impression'||h.checkAction==='request'&&h.elementalEmpathy.simpleRequest===true);
+};
+// Exploration has no persistent kinetic aura. Channel Elements as the
+// explicit, at-will preparation for this authored interaction only.
+const elementalCommunication=(actor:CharacterSheet,h:ExplorationHotspot)=>!h.elementalEmpathy||voiceAllowsMindlessSocial({...actor,side:'pc',playerSpecials:actor.specials,kineticAuraActive:true},h.targetTraits,h.checkAction,h.elementalEmpathy.simpleRequest===true);
+const validActionContext=(h:ExplorationHotspot)=>validUndeadContext(h)&&validElementalContext(h)&&
  (h.checkAction!=='conceal-object-passive'||h.isSecret===true&&typeof h.concealObject?.small==='boolean'&&typeof h.concealObject?.lightBulkOrLess==='boolean')&&(perceptionAction(h.checkAction)
  ? h.skill===undefined&&h.isSecret===true&&!h.alternateLore&&!h.animalEmpathy&&!h.squeeze&&!h.utilitySpell
  : h.checkAction===undefined||
@@ -108,7 +119,7 @@ export function resolveExplorationCheck(hotspot: ExplorationHotspot, party: Char
     if(actor.currentHp<=0||hasIncapacitatingCondition(actor)||hotspot.checkAction==='force-open-pry'&&!canPryOpen(actor))continue;
     const investigation=authoredInvestigationModifiers(actor,hotspot.investigationTopicId);
     const creatureRecall=hotspot.checkAction==='recall-knowledge-creature'?archetypeCheckModifiers({...actor,side:'pc'},'recall-knowledge',{target:hotspot.targetTraits}):[];
-    if(hotspot.undeadEmpathy&&!ancestryUndeadCommunication(actor))continue;
+    if(hotspot.undeadEmpathy&&!ancestryUndeadCommunication(actor)||!elementalCommunication(actor,hotspot))continue;
     if(hotspot.checkAction==='sense-motive'||hotspot.checkAction==='detect-shapechanged-disguise'){
       const modifier=challengePerceptionModifier(actor,hotspot.checkAction,[...investigation,...ancestrySocialModifiers(actor,'perception',hotspot.checkAction,hotspot.targetTraits,hotspot.socialContext)],false,hotspot.targetTraits);
       if(validDc(hotspot.dc)&&Number.isSafeInteger(modifier))checks.push({actor,label:hotspot.checkAction==='sense-motive'?'Perception · Sense Motive':'Perception · Seek',modifier,dc:hotspot.dc});
@@ -123,7 +134,7 @@ export function resolveExplorationCheck(hotspot: ExplorationHotspot, party: Char
       continue; // Lore and unqualified Diplomacy cannot bypass the permission.
     }
     if(validDc(hotspot.dc))for(const skill of authoredSkillChoices(hotspot,actor,kit)){
-      if(hotspot.undeadEmpathy&&skill!=='diplomacy')continue;
+      if((hotspot.undeadEmpathy||hotspot.elementalEmpathy)&&skill!=='diplomacy')continue;
       const action=baseAuthoredSkillAction(hotspot.checkAction);
       const context={targetTraits:hotspot.targetTraits,performanceSpecialty:hotspot.performanceSpecialty};
       const base=explorationSkillModifier(actor,skill,action,context);
@@ -183,9 +194,9 @@ export function resolveExplorationAssurance(hotspot:ExplorationHotspot,party:Cha
  const kit=actionToolkit(hotspot,party);
  for(const actor of party){
    if(selectedPcId!=='auto'&&actor.id!==selectedPcId||actor.currentHp<=0||hasIncapacitatingCondition(actor)||hotspot.checkAction==='force-open-pry'&&!canPryOpen(actor))continue;
-   if(hotspot.undeadEmpathy&&!ancestryUndeadCommunication(actor))continue;
+   if(hotspot.undeadEmpathy&&!ancestryUndeadCommunication(actor)||!elementalCommunication(actor,hotspot))continue;
    if(validDc(hotspot.dc))for(const skill of authoredSkillChoices(hotspot,actor,kit)){
-     if(hotspot.undeadEmpathy&&skill!=='diplomacy')continue;
+     if((hotspot.undeadEmpathy||hotspot.elementalEmpathy)&&skill!=='diplomacy')continue;
      const fixedTotal=assuranceResult(actor,skill,actor.level,effectiveExplorationSkillRank(actor,skill)??0);
      if(fixedTotal!==undefined)checks.push({actor,label:authoredSkillLabel(hotspot,skill),modifier:0,dc:ancestrySocialCheckDC(actor,skill,baseAuthoredSkillAction(hotspot.checkAction),hotspot.dc),fixedTotal,...(hotspot.checkAction?{actionSkill:skill}:{})});
    }
@@ -228,6 +239,7 @@ export function resolveExplorationAttempt(hotspot:ExplorationHotspot,check:Explo
  if(check.actor.currentHp<=0||hasIncapacitatingCondition(check.actor)||!validDc(check.dc)||!Number.isSafeInteger(check.modifier))return undefined;
  if(fixedTotal!==undefined&&!Number.isSafeInteger(fixedTotal))return undefined;
  if(hotspot.undeadEmpathy&&(!ancestryUndeadCommunication(check.actor)||check.actionSkill!=='diplomacy'))return undefined;
+ if(hotspot.elementalEmpathy&&(!elementalCommunication(check.actor,hotspot)||check.actionSkill!=='diplomacy'))return undefined;
  if(hotspot.animalEmpathy&&(!creatureCommunication(check.actor,hotspot)||check.actionSkill!=='diplomacy'||fixedTotal!==undefined))return undefined;
  const conceal=fixedTotal===undefined?passiveConcealResult(check.actor,hotspot,check.actionSkill):{};
  if(conceal.automaticSuccess)return {succeeded:true,narrative:hotspot.outcomes.success,check:undefined,attemptMinutes:undefined as number|undefined};
@@ -320,7 +332,7 @@ export function resolvePuzzleBypass(puzzle:OptionalPuzzle,party:CharacterSheet[]
 /** Dialogue skill checks use the same owned proficiency and check degree
  * logic as exploration. Background ties remain narrative, not a bonus. */
 export function dialogueCheckHotspot(opt:DialogueOption):ExplorationHotspot{
- return {id:opt.id,label:opt.label,description:opt.label,skill:opt.skill,checkAction:opt.checkAction,targetTraits:opt.targetTraits,socialContext:opt.socialContext,inSettlement:opt.inSettlement,targetLevel:opt.targetLevel,undeadEmpathy:opt.undeadEmpathy,claimedTerritoryOwnerIds:opt.claimedTerritoryOwnerIds,sameFaithActorIds:opt.sameFaithActorIds,physicallyMenacingActorIds:opt.physicallyMenacingActorIds,performanceSpecialty:opt.performanceSpecialty,waresCritiqueDc:opt.waresCritiqueDc,crimeInvestigation:opt.crimeInvestigation,investigationTopicId:opt.investigationTopicId,opensInvestigation:opt.opensInvestigation,timeMinutes:opt.timeMinutes,dc:opt.dc,isSecret:opt.isSecret,outcomes:opt.outcomes};
+ return {id:opt.id,label:opt.label,description:opt.label,skill:opt.skill,checkAction:opt.checkAction,targetTraits:opt.targetTraits,socialContext:opt.socialContext,inSettlement:opt.inSettlement,targetLevel:opt.targetLevel,undeadEmpathy:opt.undeadEmpathy,elementalEmpathy:opt.elementalEmpathy,claimedTerritoryOwnerIds:opt.claimedTerritoryOwnerIds,sameFaithActorIds:opt.sameFaithActorIds,physicallyMenacingActorIds:opt.physicallyMenacingActorIds,performanceSpecialty:opt.performanceSpecialty,waresCritiqueDc:opt.waresCritiqueDc,crimeInvestigation:opt.crimeInvestigation,investigationTopicId:opt.investigationTopicId,opensInvestigation:opt.opensInvestigation,timeMinutes:opt.timeMinutes,dc:opt.dc,isSecret:opt.isSecret,outcomes:opt.outcomes};
 }
 export function resolveDialogueCheck(opt:DialogueOption,party:CharacterSheet[],selectedPcId:string){
  return resolveExplorationCheck(dialogueCheckHotspot(opt),party,selectedPcId);

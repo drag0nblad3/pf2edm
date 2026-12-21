@@ -76,6 +76,12 @@ assert.equal(resolveRolledEffectSave(pc,'will',10,16).degree,'failure');
 assert.equal(resolveRolledEffectSave(pc,'will',10,16,['fire']).degree,'failure');
 assert.equal(resolveRolledEffectSave(pc,'will',10,16,[' EMOTION '],[{source:'cover',type:'circumstance',value:2}]).total,7);
 assert.equal(resolveRolledEffectSave({...pc,hasBravery:true},'will',11,16,['fear']).degree,'criticalSuccess');
+const brave={...pc,feats:[],hasBravery:true};
+assert.equal(applySaveFeatures(brave,'will','success',{traits:[' Fear ']}),'criticalSuccess');
+assert.equal(applySaveFeatures(brave,'will','success',{traits:['emotion']}),'success');
+assert.equal(applySaveFeatures(brave,'reflex','success',{traits:['fear']}),'success');
+assert.equal(applySaveFeatures(brave,'will','failure',{traits:['fear']}),'failure');
+assert.equal(applySaveFeatures({...brave,hasBravery:false},'will','success',{traits:['fear']}),'success');
 assert.equal(getEffectiveSave(pc,'will'),5);
 
 
@@ -712,3 +718,15 @@ assert.deepEqual(resistanceActorOptions({...fireOwner,conditions:[{name:'Raging'
   assert.equal(resolveSpellSave(spellCaster,{...both,conditions:[...both.conditions,{name:'Sickened',value:3}]},spell,'fortitude',10,18).total,4);
   assert.throws(()=>resolveSpellSave(spellCaster,clean,{...spell,saveModifiers:[{...modifier,whenAny:['unknown:flag']}]},'fortitude',10,18));
  }
+
+// Death Speaker changes target-side immunity for owned undead-directed effects.
+{
+ const speaker={...pc,className:'Necromancer',level:1,feats:[{id:'feats:Olqa9St9mtKsRKN6',publishedFeatSourceId:'feats:Olqa9St9mtKsRKN6',name:'Death Speaker',level:1,category:'Class' as const,actions:'passive' as const,ruleStatus:'resolved' as const,summary:''}]};
+ const undead={...pc,traits:['undead','mindless'],immunities:['mental','fear','emotion','poison']};
+ const effect={id:'death-speaker-mental',traits:['mental','fear','emotion','poison']};
+ assert.deepEqual(spellEffectImmunity(undead,effect,speaker),['poison']);
+ assert.ok(spellEffectImmunity(undead,effect,{...speaker,feats:[]}).includes('mental'));
+ assert.ok(spellEffectImmunity({...undead,traits:['construct','mindless']},effect,speaker).includes('mental'));
+ assert.ok(spellEffectImmunity(undead,effect,{...speaker,className:'Wizard'}).includes('fear'));
+ assert.ok(spellEffectImmunity({...undead,immunities:[]},{id:'mindless',traits:['mental']}).includes('mindless'));
+}

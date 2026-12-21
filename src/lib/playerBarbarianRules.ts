@@ -21,9 +21,8 @@ export function rageDamageProfile(level:number,instinct:string,agile:boolean,mod
 /** Raging Intimidation (feats:XseJI9XhKNtZN8pv, Player Core 2).
  * The rage trait on Demoralize comes from this acquired class feat, while
  * the Intimidating Glare grant additionally requires trained Intimidation. */
-export function hasRagingIntimidation(actor:Pick<Combatant,'className'|'level'|'feats'>):boolean{
- return actor.className?.trim().toLowerCase()==='barbarian'&&!!actor.feats?.some(f=>
-   f.name.trim().toLowerCase()==='raging intimidation'&&f.category==='Class'&&f.level<=actor.level);
+export function hasRagingIntimidation(actor:Pick<Combatant,'className'|'level'|'feats'>&Partial<Pick<Combatant,'side'|'masterCombatantId'>>):boolean{
+ return ownsReviewedClassFeat({...actor,side:actor.side??'pc'},{source:'feats:XseJI9XhKNtZN8pv',name:'Raging Intimidation',className:'barbarian',level:1},true);
 }
 export function ragingIntimidationGrantsGlare(actor:Pick<Combatant,'className'|'level'|'feats'|'skillRanks'>):boolean{
  return hasRagingIntimidation(actor)&&(actor.skillRanks?.intimidation??0)>=2;

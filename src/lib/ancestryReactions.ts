@@ -13,7 +13,9 @@ export const ancestryReactionNames={halflingLuck:'Halfling Luck',catLuck:"Cat's 
 /** Post-roll fortune rerolls offered after a failed check. Spiritual Guides is
  * the class entry (barbarian); its once-per-day record is daily.classFeatureDailyUses. */
 export type AncestryLuckName='Halfling Luck'|"Cat's Luck"|'Spiritual Guides';
-export type AncestryDailyUse=AncestryLuckName|'Orc Ferocity'|'Resilient Chassis'|'Plane-Stepping Dash'|'Elemental Assault'|'Know Oneself'|'Avenge in Glory'|"Let's Try That Again"|'Chance Death'|'Deliberate Death'|'Willing Death'|'Empty Vessel'|'Mirror-Trickery'|'Salt Wound'|'Theoretical Acumen'|"Caretaker's Restoration"|'Emit Defensive Odor'|'Decompose'|'Ask the Bones';
+const ancestryDailyUseKeys=["Halfling Luck", "Cat's Luck", "Spiritual Guides", "Orc Ferocity", "Resilient Chassis", "Plane-Stepping Dash", "Elemental Assault", "Know Oneself", "Avenge in Glory", "Let's Try That Again", "Chance Death", "Deliberate Death", "Willing Death", "Empty Vessel", "Mirror-Trickery", "Salt Wound", "Theoretical Acumen", "Caretaker's Restoration", "Emit Defensive Odor", "Decompose", "Ask the Bones", "Aeonbound", "Internal Cohesion", "Fisheye", "Saoc Astrology:1", "Saoc Astrology:2", "Saoc Astrology:3", "Ancestral Recollection"] as const;
+export type AncestryDailyUse=typeof ancestryDailyUseKeys[number];
+export function isAncestryDailyUse(key:unknown):key is AncestryDailyUse{return typeof key==='string'&&ancestryDailyUseKeys.some(k=>k===key);}
 export type AncestryMagicSaveReaction='Call on Ancient Blood'|'Orc Superstition'|'Leshy Superstition';
 export type LuckContext={kind:'skill';skill:SkillKey}|{kind:'save';save:SaveKey};
 const failed=(d:DegreeOfSuccess)=>d==='failure'||d==='criticalFailure';

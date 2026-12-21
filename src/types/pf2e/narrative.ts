@@ -290,6 +290,8 @@ export interface DialogueOption extends FlagGate {
   targetLevel?:number;
   /** Authored permission: the mindless undead will hear this attempt. A request must be simple. */
   undeadEmpathy?:{willingToListen:true;simpleRequest?:true;controllerLevel?:number};
+  /** Author permits Channel Elements as preparation for a bounded elemental conversation. */
+  elementalEmpathy?:{simpleRequest?:true};
   claimedTerritoryOwnerIds?:string[];
   timeMinutes?:number;
   checkAction?: ExplorationHotspot['checkAction'];
@@ -372,6 +374,8 @@ export interface ExplorationHotspot {
   targetLevel?:number;
   /** Authored permission: the mindless undead will hear this attempt. A request must be simple. */
   undeadEmpathy?:{willingToListen:true;simpleRequest?:true;controllerLevel?:number};
+  /** Author permits Channel Elements as preparation for a bounded elemental conversation. */
+  elementalEmpathy?:{simpleRequest?:true};
   /** Explicit environment for terrain-specific Survival contributions. */
   terrain?:'aquatic'|'arctic'|'desert'|'forest'|'mountain'|'plains'|'sky'|'swamp'|'underground';
   timeMinutes?:number;

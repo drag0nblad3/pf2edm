@@ -31,6 +31,7 @@ import {explodeIssue} from './inventorExplode';
 import {TAUNT} from './guardianActions';
 import {CIRCLE_OF_SPIRITS} from './animistCircle';
 import {commanderTacticIds, commanderPrepared, commanderTacticBannerReady} from './commanderTactics';
+import {hasRagingIntimidation} from '../../playerBarbarianRules';
 import {ordinaryAthleticsIds} from './ordinaryAthleticsActions';
 import {WEAPON_PARRY} from '../traits/weaponParry';
 import {projectCombatReadState} from './combatReadProjection';
@@ -368,5 +369,7 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
     if(d.id===RAISE_SHIELD&&actor)facts['shield.hefty-cost']=raiseShieldActionCost(actor)===2;
     const selectedTarget=r.targetIds.length===1?actorFor(readState,r.targetIds[0]):undefined;
     const projected=actor?combatContextOptions(actor,selectedTarget,(monkStrikeIds.includes(d.id)||d.id===STRIKE||d.id===STAGGERING_FIRE||d.id===ELBOW_BREAKER||d.id===SUPLEX||d.id===EXACTING_STRIKE||d.id===HUNTERS_AIM||d.id===ASSISTING_SHOT||d.id===COMBAT_GRAB||d.id===COMBAT_ASSESSMENT||d.id===UNITED_ASSAULT||d.id===BRUTISH_SHOVE||d.id===DRAGGING_STRIKE||d.id===SLEEK_REPOSITION||d.id===VICIOUS_SWING||d.id===INTIMIDATING_STRIKE||d.id===LEECH_CLIP||d.id===SNAGGING_STRIKE||d.id===LUNGE_STRIKE||finisherIds.includes(d.id)||strikeVariantIds.includes(d.id))&&typeof facts['strike.weaponId']==='string'?facts['strike.weaponId']:undefined):undefined;
-    return {actorId:r.actorId,targetIds:r.targetIds,actionId:d.id,source:d.source,traits:projected?.weaponTraits?{...d.traits,weapon:projected.weaponTraits}:d.traits,options:projected?.options??[],facts};
+    const ragePermission=actor&&hasCondition(actor,'Raging')&&!hasCondition(actor,'Moment of Clarity')&&d.id==='basic:demoralize'&&hasRagingIntimidation(actor);
+    const traits=ragePermission?{...d.traits,action:[...(d.traits.action??[]),{id:'rage'}]}:d.traits;
+    return {actorId:r.actorId,targetIds:r.targetIds,actionId:d.id,source:d.source,traits:projected?.weaponTraits?{...traits,weapon:projected.weaponTraits}:traits,options:projected?.options??[],facts};
 }

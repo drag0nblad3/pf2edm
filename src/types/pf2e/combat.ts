@@ -219,6 +219,8 @@ export type ConditionName =
 
 export interface ConditionInstance {
   name: ConditionName;
+  /** Legacy ancestry effect choice payload (preserved for existing conditions). */
+  note?: string;
   /** Spell ward that makes attackers attempt a save before attacking its holder (Sanctuary). */
   /** Timed magical sleep wakes on damage without altering other unconscious grants. */
   magicalSleep?:true;

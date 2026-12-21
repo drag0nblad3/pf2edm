@@ -41,7 +41,7 @@ export function resolveLegacySpellBuff(ports:Ports,activeCombatant:Combatant,spe
           : emanationCells
           ? combatants.filter((c) => c.side === 'pc' && !c.defeated && occupiedSquareKeys(c).some(k=>emanationCells.has(k)))
           : [spell.targetType === 'singleAlly' && chosenTarget?.side === 'pc' ? chosenTarget : activeCombatant];
-        const targets=composition?candidateTargets.filter(c=>creatureDistanceFt(activeCombatant,c)<=effectiveRange&&!checkCreatureLine(activeCombatant,c,tileMap).blocked&&!spellEffectImmunity(c,spell).length):candidateTargets;
+        const targets=composition?candidateTargets.filter(c=>creatureDistanceFt(activeCombatant,c)<=effectiveRange&&!checkCreatureLine(activeCombatant,c,tileMap).blocked&&!spellEffectImmunity(c,spell,activeCombatant).length):candidateTargets;
         const targetIds = new Set(targets.map((t) => t.id));
         let appliedCondition=spell.conditionApplied;
         if(lingeringReady){

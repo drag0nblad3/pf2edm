@@ -134,3 +134,9 @@ assert.equal(searchTotal({...equipped,persistentConditions:[{name:'Frightened',v
  assert.equal(run(careful,scene,true)?.statistic,'perception');
  assert.equal(run(careful,scene,true)?.minutes,20);
 }
+
+// Haunt Ingenuity admits a real passive haunt search, not an unrelated trap.
+const ingenuity={...searcher,className:'Thaumaturge',level:1,perception:60,explorationActivity:'Scout',feats:[{...classifyImportedFeat('Haunt Ingenuity','Class',1),publishedFeatSourceId:'feats:iP01b6eyUm4m6KQp'}]} as CharacterSheet;
+assert.ok(hazardSearchChoices(hauntScene,empty,[ingenuity],{})?.actors.some(a=>a.id===ingenuity.id));
+assert.equal(hazardSearchChoices(pitScene,empty,[ingenuity],{})?.actors.length,0);
+assert.equal(hazardSearchChoices(hauntScene,empty,[{...ingenuity,feats:[]}],{})?.actors.length,0);

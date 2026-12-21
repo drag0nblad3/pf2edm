@@ -189,3 +189,25 @@ import {planStrikeDamage} from '../src/lib/rules/integration/strikeDamage';
  assert.equal(calc({...swash,feats:[finish]},false),0);
  assert.equal(calc({...swash,level:3},false),0);
 }
+
+import {lungeManeuverRequest,lungeManeuvers} from '../src/lib/rules/integration/ordinaryAthleticsActions';
+for(const kind of lungeManeuvers){
+ const fighter:Combatant={...lungeHero,skills:{athletics:12},weapons:[{...sword,traits:[kind]}],heldWeaponHands:{sword:1},heroPoints:0,conditions:[]};
+ const target:Combatant={...lungeEnemy,saves:{fortitude:5,reflex:5,will:5},reactionAvailable:false};
+ const request=lungeManeuverRequest('lunge-'+kind,fighter.id,target.id,kind,'sword');
+ const start=initialCombatantSnapshot([fighter,target]);
+ const p=previewBasicAction(start,request,geometry);
+ assert.ok(p.route==='resolver'&&p.result.allowed,JSON.stringify(p));
+ const done=dispatchCombatAction(start,request,0,geometry,{next:()=>.95}).snapshot;
+ assert.equal(done.receipts.at(-1)?.status,'completed',kind);
+ assert.equal(done.state[0].actionsRemaining,2);
+ assert.equal(done.state[0].attacksThisTurn,1);
+ assert.equal(done.state[0].weapons[0].reachFt,5);
+ if(kind==='trip')assert.ok(done.state[1].conditions.some(c=>c.name==='Prone'));
+ if(kind==='shove')assert.ok(done.state[1].x>target.x);
+ if(kind==='disarm')assert.ok(done.state[1].conditions.some(c=>c.name==='Disarmed'));
+ for(const invalid of [[{...fighter,weapons:[{...sword,traits:[]}]},target],[{...fighter,feats:[]},target],[fighter,{...target,x:3}]]) {
+  const preview=previewBasicAction(initialCombatantSnapshot(invalid),request,geometry);
+  assert.ok(preview.route==='resolver'&&!preview.result.allowed,kind);
+ }
+}

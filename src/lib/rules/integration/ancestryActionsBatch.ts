@@ -1,6 +1,6 @@
 import type { Combatant, ConditionInstance, GridTile, WeaponAttack } from '../../../types/pf2e';
-import type { ActionDefinition, ActionRequest, EventResolution, Json, RuleSource, StateChange } from '../core/contracts';
-import type { EffectHandler } from '../core/effectRegistry';
+import type { ActionDefinition, ActionRequest, EventResolution, RuleEvent, Json, RuleSource, StateChange } from '../core/contracts';
+import type { EffectHandler, RegisteredEffectResolution } from '../core/effectRegistry';
 import { hasCondition } from '../combat/conditionState';
 import { creatureDistanceFt, getTileElevationFt } from '../combat/gridGeometry';
 import { maneuverDefenseDC, resolveAthleticsDefenseDC, resolveCombatSkillCheck, resolveRolledEffectSave } from '../combat/statistics';
@@ -12,7 +12,7 @@ import { checkedDie, dieRollerFromRandom, evaluateCheckDegree } from '../resolut
 import { abilityResourceIssue, spendAbilityResource, type AbilityFrequency } from './abilityResources';
 import { ownedFixedAncestrySource } from '../../ancestryAcquisition';
 import { matchesAncestryFeat } from '../../ancestryFeatSlots';
-import { hasSpentAncestryDailyUse } from '../../ancestryReactions';
+import { hasSpentAncestryDailyUse, type AncestryDailyUse } from '../../ancestryReactions';
 import { applyCombatDamage, type RegenerationDamageAuthority } from './combatDamage';
 import { getEffectiveAC } from '../combat/armorClass';
 import { effectiveCombatSkillRank } from './temporaryMutagenSkills';
@@ -351,7 +351,7 @@ export const batchAncestryActionIds: readonly string[] = batchAncestryActionDefi
 
 const find = (state: readonly Combatant[], id: string) => state.find((c) => c.id === id);
 const isEnemyOf = (a: Combatant, b: Combatant) => (a.side === 'enemy') !== (b.side === 'enemy');
-const higherDc = (actor: Combatant) => Math.max(actor.classDC ?? 10 + actor.level + 2, actor.spellDC ?? 0, ...(actor.spellcasters ?? []).map((sc) => sc.spellDC));
+const higherDc = (actor: Combatant) => Math.max(actor.classDC ?? 10 + actor.level + 2, ...(actor.spellcasters ?? []).map((sc) => sc.spellDC));
 
 function ownsAncestryBatchFeat(actor: Combatant, trait: string, feat: string, sourceId: string, heritageRequired?: string | readonly string[]): boolean {
   if (actor.side !== 'pc' || actor.masterCombatantId || actor.defeated || actor.currentHp <= 0 || !actor.playerAncestry || !actor.playerHeritage) return false;
@@ -419,7 +419,7 @@ export function createDragonetBreathHandler(geometry: StrikeGeometry | undefined
       const msg = issue(state, i.action.context.actorId, i.action.context.targetIds);
       return msg ? [{ code: 'dragonet-breath-unavailable', ruleId: DRAGONET_BREATH, source: dragonetBreathSource, message: msg }] : [];
     },
-    begin(state, i, random) {
+    begin(state, i, random): RegisteredEffectResolution {
       const msg = issue(state, i.action.context.actorId, i.action.context.targetIds);
       if (msg || !geometry) throw Error(msg ?? 'Dragonet Breath unavailable');
       const actor = find(state, i.action.context.actorId)!;
@@ -435,7 +435,7 @@ export function createDragonetBreathHandler(geometry: StrikeGeometry | undefined
         source: dragonetBreathSource,
         data: { key: DRAGONET_BREATH, mode: 'recharge-d4', delay: rechargeRounds, encounterId: geometry.encounter.id, round: geometry.round },
       }];
-      const events: EventResolution['events'] = [];
+      const events: RuleEvent[] = [];
       const clock = combatImmunityClock(geometry);
 
       if (heritage.includes('fey')) {
@@ -519,7 +519,7 @@ export function createKoboldBreathHandler(geometry: StrikeGeometry | undefined):
       const msg = issue(state, i.action.context.actorId, i.action.context.targetIds);
       return msg ? [{ code: 'kobold-breath-unavailable', ruleId: KOBOLD_BREATH, source: koboldBreathSource, message: msg }] : [];
     },
-    begin(state, i, random) {
+    begin(state, i, random): RegisteredEffectResolution {
       const msg = issue(state, i.action.context.actorId, i.action.context.targetIds);
       if (msg || !geometry) throw Error(msg ?? 'Kobold Breath unavailable');
       const actor = find(state, i.action.context.actorId)!;
@@ -536,7 +536,7 @@ export function createKoboldBreathHandler(geometry: StrikeGeometry | undefined):
         source: koboldBreathSource,
         data: { key: KOBOLD_BREATH, mode: 'recharge-d4', delay: rechargeRounds, encounterId: geometry.encounter.id, round: geometry.round },
       }];
-      const events: EventResolution['events'] = [];
+      const events: RuleEvent[] = [];
       for (const tid of i.action.context.targetIds) {
         const target = find(state, tid)!;
         if (explicitEffectTraitImmunities(target, traits).length > 0) continue;
@@ -571,7 +571,7 @@ export function createPerfectDiveHandler(geometry: StrikeGeometry | undefined): 
       const msg = issue(state, i.action.context.actorId, i.action.context.facts['batch.x'], i.action.context.facts['batch.y']);
       return msg ? [{ code: 'perfect-dive-unavailable', ruleId: PERFECT_DIVE, source: perfectDiveSource, message: msg }] : [];
     },
-    begin(state, i) {
+    begin(state, i): RegisteredEffectResolution {
       const x = i.action.context.facts['batch.x'] as number;
       const y = i.action.context.facts['batch.y'] as number;
       const msg = issue(state, i.action.context.actorId, x, y);
@@ -581,7 +581,7 @@ export function createPerfectDiveHandler(geometry: StrikeGeometry | undefined): 
       return {
         status: 'continue',
         changes: [{ id: `${i.occurrenceId}:move`, type: 'ancestry.batch-move', entityId: actor.id, source: perfectDiveSource, data: { x, y, zFt } }],
-        events: [{ id: `${i.occurrenceId}:dive`, type: 'movement.complete', transactionId: i.action.context.instance?.rootId ?? i.occurrenceId, actorId: actor.id, actionId: PERFECT_DIVE, targetIds: [actor.id], data: { x, y, zFt, fallDamage: 0 } }],
+        events: [{ id: `${i.occurrenceId}:dive`, type: 'movement.completed', transactionId: i.action.context.instance?.rootId ?? i.occurrenceId, actorId: actor.id, actionId: PERFECT_DIVE, targetIds: [actor.id], data: { x, y, zFt, fallDamage: 0 } }],
         trace: [],
       };
     },
@@ -607,7 +607,7 @@ export function createOneToedHopHandler(geometry: StrikeGeometry | undefined): E
       const msg = issue(state, i.action.context.actorId, i.action.context.facts['batch.x'], i.action.context.facts['batch.y']);
       return msg ? [{ code: 'one-toed-hop-unavailable', ruleId: ONE_TOED_HOP, source: oneToedHopSource, message: msg }] : [];
     },
-    begin(state, i) {
+    begin(state, i): RegisteredEffectResolution {
       const x = i.action.context.facts['batch.x'] as number;
       const y = i.action.context.facts['batch.y'] as number;
       const msg = issue(state, i.action.context.actorId, x, y);
@@ -617,7 +617,7 @@ export function createOneToedHopHandler(geometry: StrikeGeometry | undefined): E
       return {
         status: 'continue',
         changes: [{ id: `${i.occurrenceId}:move`, type: 'ancestry.batch-move', entityId: actor.id, source: oneToedHopSource, data: { x, y, zFt } }],
-        events: [{ id: `${i.occurrenceId}:hop`, type: 'movement.complete', transactionId: i.action.context.instance?.rootId ?? i.occurrenceId, actorId: actor.id, actionId: ONE_TOED_HOP, targetIds: [actor.id], data: { x, y, zFt, triggersMoveReactions: false } }],
+        events: [{ id: `${i.occurrenceId}:hop`, type: 'movement.completed', transactionId: i.action.context.instance?.rootId ?? i.occurrenceId, actorId: actor.id, actionId: ONE_TOED_HOP, targetIds: [actor.id], data: { x, y, zFt, triggersMoveReactions: false } }],
         trace: [],
       };
     },
@@ -649,7 +649,7 @@ function createShapeToggleHandler(
       const msg = issue(state, i.action.context.actorId);
       return msg ? [{ code: 'shape-toggle-unavailable', ruleId: actionId, source, message: msg }] : [];
     },
-    begin(state, i) {
+    begin(state, i): RegisteredEffectResolution {
       const msg = issue(state, i.action.context.actorId);
       if (msg || !opts.geometry) throw Error(msg ?? `${source.name} unavailable`);
       const actor = find(state, i.action.context.actorId)!;
@@ -715,7 +715,7 @@ export function createQuickShapeHandler(geometry: StrikeGeometry | undefined): E
       const msg = issue(state, i.action.context.actorId, i.action.context.facts['batch.form']);
       return msg ? [{ code: 'quick-shape-unavailable', ruleId: QUICK_SHAPE, source: quickShapeSource, message: msg }] : [];
     },
-    begin(state, i) {
+    begin(state, i): RegisteredEffectResolution {
       const form = i.action.context.facts['batch.form'] === 'critter' ? 'critter' : 'hybrid';
       const msg = issue(state, i.action.context.actorId, form);
       if (msg || !geometry) throw Error(msg ?? 'Quick Shape unavailable');
@@ -752,13 +752,13 @@ export function createDigQuicklyHandler(geometry: StrikeGeometry | undefined): E
       const msg = issue(state, i.action.context.actorId);
       return msg ? [{ code: 'dig-quickly-unavailable', ruleId: DIG_QUICKLY, source: digQuicklySource, message: msg }] : [];
     },
-    begin(state, i, random) {
+    begin(state, i, random): RegisteredEffectResolution {
       const msg = issue(state, i.action.context.actorId);
       if (msg || !geometry) throw Error(msg ?? 'Dig Quickly unavailable');
       const actor = find(state, i.action.context.actorId)!;
       const roll = dieRollerFromRandom(random);
       const changes: StateChange[] = [];
-      const events: EventResolution['events'] = [{
+      const events: RuleEvent[] = [{
         id: `${i.occurrenceId}:pit`,
         type: 'terrain.update',
         transactionId: i.action.context.instance?.rootId ?? i.occurrenceId,
@@ -803,7 +803,7 @@ export function createInternalCompartmentStrikeHandler(geometry: StrikeGeometry 
       const msg = issue(state, i.action.context.actorId, i.action.context.targetIds, i.action.context.facts['batch.weaponId']);
       return msg ? [{ code: 'internal-compartment-unavailable', ruleId: INTERNAL_COMPARTMENT_STRIKE, source: internalCompartmentSource, message: msg }] : [];
     },
-    begin(state, i, random) {
+    begin(state, i, random): RegisteredEffectResolution {
       const weaponId = i.action.context.facts['batch.weaponId'] as string;
       const msg = issue(state, i.action.context.actorId, i.action.context.targetIds, weaponId);
       if (msg || !geometry) throw Error(msg ?? 'Internal Compartment Strike unavailable');
@@ -850,7 +850,7 @@ export function createBushwhackHandler(geometry: StrikeGeometry | undefined): Ef
       const msg = issue(state, i.action.context.actorId, i.action.context.targetIds, i.action.context.facts['batch.x'], i.action.context.facts['batch.y']);
       return msg ? [{ code: 'bushwhack-unavailable', ruleId: BUSHWHACK, source: bushwhackSource, message: msg }] : [];
     },
-    begin(state, i, random) {
+    begin(state, i, random): RegisteredEffectResolution {
       const x = i.action.context.facts['batch.x'] as number;
       const y = i.action.context.facts['batch.y'] as number;
       const msg = issue(state, i.action.context.actorId, i.action.context.targetIds, x, y);
@@ -859,7 +859,7 @@ export function createBushwhackHandler(geometry: StrikeGeometry | undefined): Ef
       const target = find(state, i.action.context.targetIds[0])!;
       const roll = dieRollerFromRandom(random);
       const natural = checkedDie(roll, 20);
-      const mod = resolveCombatSkillCheck(actor, 'athletics', [], 'grapple').total;
+      const mod = resolveCombatSkillCheck(actor, 'athletics', [], 'rolled-skill', 'grapple').total;
       const dc = resolveAthleticsDefenseDC(target, 'fortitude', 'grapple');
       const total = natural + mod;
       const degree = evaluateCheckDegree(natural, total, dc);
@@ -909,7 +909,7 @@ export function createClansEdgeHandler(geometry: StrikeGeometry | undefined): Ef
       const msg = issue(state, i.action.context.actorId, i.action.context.targetIds, i.action.context.facts['batch.weaponId']);
       return msg ? [{ code: 'clans-edge-unavailable', ruleId: CLANS_EDGE, source: clansEdgeSource, message: msg }] : [];
     },
-    begin(state, i, random) {
+    begin(state, i, random): RegisteredEffectResolution {
       const weaponId = i.action.context.facts['batch.weaponId'];
       const msg = issue(state, i.action.context.actorId, i.action.context.targetIds, weaponId);
       if (msg || !geometry) throw Error(msg ?? "Clan's Edge unavailable");
@@ -919,7 +919,7 @@ export function createClansEdgeHandler(geometry: StrikeGeometry | undefined): Ef
       const agile = dagger.traits.some((t) => t.toLowerCase() === 'agile');
       const step = agile ? 4 : 5;
       const changes: StateChange[] = [];
-      const events: EventResolution['events'] = [];
+      const events: RuleEvent[] = [];
       let attacks = actor.attacksThisTurn ?? 0;
       for (let idx = 0; idx < 2; idx++) {
         const target = find(state, i.action.context.targetIds[idx])!;
@@ -963,7 +963,7 @@ export function createInventiveOffensiveHandler(geometry: StrikeGeometry | undef
       const msg = issue(state, i.action.context.actorId, i.action.context.facts['batch.weaponId'], i.action.context.facts['batch.traits']);
       return msg ? [{ code: 'inventive-offensive-unavailable', ruleId: INVENTIVE_OFFENSIVE, source: inventiveOffensiveSource, message: msg }] : [];
     },
-    begin(state, i) {
+    begin(state, i): RegisteredEffectResolution {
       const weaponId = i.action.context.facts['batch.weaponId'] as string;
       const traits = i.action.context.facts['batch.traits'] as string[];
       const msg = issue(state, i.action.context.actorId, weaponId, traits);
@@ -1009,7 +1009,7 @@ export function createScamperingSabotageHandler(geometry: StrikeGeometry | undef
       const msg = issue(state, i.action.context.actorId, f['batch.destX'], f['batch.destY'], f['batch.sabotageX'], f['batch.sabotageY']);
       return msg ? [{ code: 'scampering-sabotage-unavailable', ruleId: SCAMPERING_SABOTAGE, source: scamperingSabotageSource, message: msg }] : [];
     },
-    begin(state, i) {
+    begin(state, i): RegisteredEffectResolution {
       const f = i.action.context.facts;
       const destX = f['batch.destX'] as number, destY = f['batch.destY'] as number, sabX = f['batch.sabotageX'] as number, sabY = f['batch.sabotageY'] as number;
       const msg = issue(state, i.action.context.actorId, destX, destY, sabX, sabY);
@@ -1055,14 +1055,14 @@ export function resolveScamperingSabotageTrigger(
   const save = resolveRolledEffectSave(victim, 'reflex', natural, dc, ['gremlin'], [], saboteur.traits);
   const damage = save.degree === 'criticalFailure' ? rolled * 2 : save.degree === 'failure' ? rolled : 0;
   const next = damage > 0
-    ? applyCombatDamage([...state], { targetId: victim.id, rawDamage: damage, damageType: 'piercing', isCrit: save.degree === 'criticalFailure', extra: { attackerId: saboteur.id } }).state
+    ? applyCombatDamage([...state], { targetId: victim.id, rawDamage: damage, damageType: 'piercing', isCrit: save.degree === 'criticalFailure', extra: { attackerId: saboteur.id } }, undefined, roll).state
     : [...state];
   return { state: next, degree: save.degree, damage };
 }
 
 export function createSaocAstrologyHandler(geometry: StrikeGeometry | undefined): EffectHandler<Combatant[]> {
-  const nextDailyKey = (actor: Combatant): string | undefined => {
-    for (const k of ['Saoc Astrology:1', 'Saoc Astrology:2', 'Saoc Astrology:3']) {
+  const nextDailyKey = (actor: Combatant): AncestryDailyUse | undefined => {
+    for (const k of ['Saoc Astrology:1', 'Saoc Astrology:2', 'Saoc Astrology:3'] as const) {
       if (!hasSpentAncestryDailyUse(actor.daily, k)) return k;
     }
     return undefined;
@@ -1082,7 +1082,7 @@ export function createSaocAstrologyHandler(geometry: StrikeGeometry | undefined)
       const msg = issue(state, i.action.context.actorId);
       return msg ? [{ code: 'saoc-astrology-unavailable', ruleId: SAOC_ASTROLOGY, source: saocAstrologySource, message: msg }] : [];
     },
-    begin(state, i, random) {
+    begin(state, i, random): RegisteredEffectResolution {
       const msg = issue(state, i.action.context.actorId);
       if (msg) throw Error(msg);
       const actor = find(state, i.action.context.actorId)!;
@@ -1120,7 +1120,7 @@ export function createLightningTongueHandler(geometry: StrikeGeometry | undefine
       const msg = issue(state, i.action.context.actorId, f['batch.x'], f['batch.y'], f['batch.itemName']);
       return msg ? [{ code: 'lightning-tongue-unavailable', ruleId: LIGHTNING_TONGUE, source: lightningTongueSource, message: msg }] : [];
     },
-    begin(state, i) {
+    begin(state, i): RegisteredEffectResolution {
       const f = i.action.context.facts;
       const x = f['batch.x'] as number, y = f['batch.y'] as number, itemName = f['batch.itemName'] as string;
       const msg = issue(state, i.action.context.actorId, x, y, itemName);
@@ -1159,7 +1159,7 @@ export function createFriendlyNudgeHandler(geometry: StrikeGeometry | undefined)
       const msg = issue(state, i.action.context.actorId, i.action.context.targetIds, f['batch.destX'], f['batch.destY']);
       return msg ? [{ code: 'friendly-nudge-unavailable', ruleId: FRIENDLY_NUDGE, source: friendlyNudgeSource, message: msg }] : [];
     },
-    begin(state, i, random) {
+    begin(state, i, random): RegisteredEffectResolution {
       const f = i.action.context.facts;
       const destX = f['batch.destX'] as number, destY = f['batch.destY'] as number;
       const willing = f['batch.willing'] !== false;
@@ -1168,7 +1168,7 @@ export function createFriendlyNudgeHandler(geometry: StrikeGeometry | undefined)
       const actor = find(state, i.action.context.actorId)!;
       const ally = find(state, i.action.context.targetIds[0])!;
       const natural = checkedDie(dieRollerFromRandom(random), 20);
-      const mod = resolveCombatSkillCheck(actor, 'athletics', [], 'shove').total;
+      const mod = resolveCombatSkillCheck(actor, 'athletics', [], 'rolled-skill', 'shove').total;
       const dc = maneuverDefenseDC(ally, 'fortitude', 'shove');
       const total = natural + mod;
       let degree = evaluateCheckDegree(natural, total, dc);
@@ -1213,7 +1213,7 @@ export function createAncestralRecollectionHandler(geometry: StrikeGeometry | un
       const msg = issue(state, i.action.context.actorId, i.action.context.targetIds, i.action.context.facts['batch.loreIndex']);
       return msg ? [{ code: 'ancestral-recollection-unavailable', ruleId: ANCESTRAL_RECOLLECTION, source: ancestralRecollectionSource, message: msg }] : [];
     },
-    begin(state, i, random) {
+    begin(state, i, random): RegisteredEffectResolution {
       const idx = i.action.context.facts['batch.loreIndex'] === 1 ? 1 : 0;
       const msg = issue(state, i.action.context.actorId, i.action.context.targetIds, idx);
       if (msg) throw Error(msg);

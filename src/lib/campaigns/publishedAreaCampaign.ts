@@ -62,7 +62,7 @@ export function preparePublishedHazardDisable(p:SavedSessionProgress,pc:Characte
  const live={...pc,currentHp:p.partyHp[pc.id],persistentConditions:p.partyConditions?.[pc.id]??[]};
  const traits=archive.records[sourceId as keyof typeof archive.records]?.system.traits.value as readonly string[]|undefined;
  const effective=effectiveExplorationSkillRank(live,skill)??stat.profRank;
- const rank=skill==='thievery'?classFeatTrapDisableRank({...live,side:'pc'},traits,effective):effective;
+ const rank=skill==='thievery'||traits?.some(t=>t.trim().toLowerCase()==='haunt')?classFeatTrapDisableRank({...live,side:'pc'},traits,effective):effective;
  if(rank<evidence.minimumRank)return;
  const modifier=skill==='thievery'?toolkitCheckModifier(live,skill,ownedToolkit([pc],'thievery'),[],'disable-a-device'):explorationSkillModifier(live,skill,'disable-a-device',{extra:sessionSkillModifiers(live,skill)});
  if(!Number.isSafeInteger(modifier))return;

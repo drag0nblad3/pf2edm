@@ -130,7 +130,13 @@ function authoredImmunityEvidence(authored:EnemyStatblock,actor:Combatant):Evide
    const name=conditionName(type) as ConditionInstance['name'];
    checks.push(a=>settleCombatConditionGrants([structuredClone(a)],a.id,[{name,...(valued.has(type)?{value:1}:{}),sourceId:'immunity-probe'}])[0].conditions.some(c=>c.name===name));
   }
-  if(traitImmunities[type])checks.push(a=>!explicitEffectTraitImmunities(a,[traitImmunities[type]]).length);
+  if(traitImmunities[type])checks.push(a=>{
+   // A printed mental immunity and the mindless trait independently block
+   // the same effect. Isolate the printed row for its own proof; retain
+   // the real actor's traits in every production check and HP probe.
+   const isolated=type==='mental'?{...a,traits:a.traits?.filter(t=>t.trim().toLowerCase()!=='mindless')}:a;
+   return !explicitEffectTraitImmunities(isolated,[traitImmunities[type]]).length;
+  });
   if(type==='precision')checks.push(a=>resolveCombatDamageMitigation([a],a,{targetId:a.id,rawDamage:5,damageType:'piercing',extra:{packets:[{type:'piercing',amount:5,precision:5}]}}).total>0);
   if(type==='critical-hits'){
    const w=actor.weapons.find(v=>!v.isRanged);

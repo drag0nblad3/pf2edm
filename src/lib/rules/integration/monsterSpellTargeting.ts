@@ -17,7 +17,7 @@ export function planMonsterSpellTargets(caster:Combatant,spell:SpellEntry,actors
  const hostile=(a:Combatant)=>a.side==='pc'||a.side==='ally';
  const pureDamage=!!spell.damageType&&!spell.conditionApplied&&!spell.saveOutcomes&&!spell.persistentDamage&&(!spell.damageComponents?.length||spell.damageComponents.every(p=>p.type===spell.damageType));
  const damageImmune=(a:Combatant)=>pureDamage&&(a.immunities?.includes(spell.damageType!)||a.voidHealing&&spell.damageType==='void');
- const eligible=(a:Combatant)=>!damageImmune(a)&&ordinaryEnemyHostileTarget(a)&&!isImmuneToSpell(a,spell,caster.id,encounter.id)&&!spellEffectImmunity(a,spell).length;
+ const eligible=(a:Combatant)=>!damageImmune(a)&&ordinaryEnemyHostileTarget(a)&&!isImmuneToSpell(a,spell,caster.id,encounter.id)&&!spellEffectImmunity(a,spell,caster).length;
  const distance=(a:Combatant)=>creatureDistanceFt(caster,a);
  // AI aim/scoring uses observer-specific knowledge. Actual area recipients
  // remain geometric, including undetected creatures caught incidentally.
