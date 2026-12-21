@@ -152,9 +152,9 @@ const itemGrant: RuleElementHandler = {
   collect(element, context) {
     const { targetId } = element.data;
     if (Object.keys(element.data).length !== 1 || typeof targetId !== 'string' ||
-        !/^(feats|class-features):[A-Za-z0-9]+$/.test(targetId) || targetId === element.source.id ||
+        !/^(feats|class-features|actions):[A-Za-z0-9]+$/.test(targetId) || targetId === element.source.id ||
         context.actionId !== 'owned:acquisition' || context.roll || context.targetIds.length !== 0)
-      return invalid(element, 'Expected a pinned feat or class-feature grant in acquisition scope');
+      return invalid(element, 'Expected a pinned feat, class-feature or action grant in acquisition scope');
     return { itemGrants: [{ id: element.id, source: element.source, targetId }] };
   },
 };

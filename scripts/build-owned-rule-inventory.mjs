@@ -4,8 +4,8 @@ import {createHash} from 'node:crypto';
 const root=new URL('../',import.meta.url);
 const read=p=>readFileSync(new URL(p,root));
 const manifest=JSON.parse(read('data/pf2e-source/manifest.json'));
-const packs=new Set(['feats','class-features','ancestry-features','equipment']);
-const records=[],candidatePool=[];
+const packs=new Set(['feats','class-features','ancestry-features','equipment','actions']);
+const records=[],candidatePool=[],actionNames={};
 for(const pack of manifest.packs.filter(p=>packs.has(p.pack))){
  for(const shard of pack.source.files){
   const bytes=read('data/pf2e-source/'+shard.file);
@@ -15,6 +15,8 @@ for(const pack of manifest.packs.filter(p=>packs.has(p.pack))){
   for(const line of lines){
    const d=JSON.parse(line);
    if(d.parentId===null&&d.type==='feat'&&(pack.pack==='feats'||pack.pack==='class-features'))candidatePool.push(d);
+   // Actions are grant targets only: their names resolve pinned UUIDs.
+   if(pack.pack==='actions'){if(d.parentId===null&&['ORC','OGL'].includes(d.publication?.license))actionNames[d.id]=d.name;continue;}
    if(d.parentId!==null||!Array.isArray(d.system?.rules)||!d.system.rules.length)continue;
    records.push({id:d.id,name:d.name,type:d.type,file:d.file,parentId:d.parentId,publication:d.publication,level:d.system?.level?.value,system:{actionType:d.system?.actionType??{value:'unknown'},rules:d.system?.rules}});
   }
@@ -64,7 +66,7 @@ for(const r of records)for(const [i,rule] of r.system.rules.entries()){
   for(const trait of classTraits){const list=listFor(JSON.parse(text.replaceAll(CLASS_TRAIT,trait)));if(list)choiceCandidates[r.id+'/rule:'+i+'#class:'+trait]=list;}
  }else{const list=listFor(filter);if(list)choiceCandidates[r.id+'/rule:'+i]=list;}
 }
-const content=JSON.stringify({schemaVersion:1,upstream:'foundryvtt/pf2e',revision:manifest.revision,records,choiceCandidates})+'\n';
+const content=JSON.stringify({schemaVersion:1,upstream:'foundryvtt/pf2e',revision:manifest.revision,records,choiceCandidates,actionNames})+'\n';
 const dest=new URL('src/data/compendium/owned-rule-inventory.json',root);
 if(process.argv.includes('--check')){
  if(readFileSync(dest,'utf8')!==content)throw Error('Stale owned rule inventory; regenerate from pinned archive');

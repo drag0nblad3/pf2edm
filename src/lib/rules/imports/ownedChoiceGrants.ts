@@ -7,22 +7,23 @@ import type {RuleIssue} from '../core/contracts';
 import type {FeatOwner,FeatRuleCatalog,SourceRecord} from './runtimeModifiers';
 
 type Candidate={id:string;name:string};
-const catalog=inventory as unknown as FeatRuleCatalog&{choiceCandidates:Readonly<Record<string,readonly Candidate[]>>};
+const catalog=inventory as unknown as FeatRuleCatalog&{choiceCandidates:Readonly<Record<string,readonly Candidate[]>>;actionNames:Readonly<Record<string,string>>};
 const records=new Map(catalog.records.map(r=>[r.id,r]));
 const norm=(s:string)=>s.trim().toLowerCase().replace(/\s+/g,' ');
 /** Foundry compendium pack → owned record namespace. */
-const PACK_PREFIX:Readonly<Record<string,string>>={'feats-srd':'feats:','classfeatures':'class-features:'};
+const PACK_PREFIX:Readonly<Record<string,string>>={'feats-srd':'feats:','classfeatures':'class-features:','actionspf2e':'actions:'};
 const named=new Map<string,Set<string>>();
 const addName=(id:string,name:string)=>{const k=id.slice(0,id.indexOf(':')+1)+norm(name);(named.get(k)??named.set(k,new Set()).get(k)!).add(id);};
 for(const r of catalog.records)addName(r.id,r.name);
 const candidateNames=new Map<string,string>();
 for(const list of Object.values(catalog.choiceCandidates))for(const c of list){candidateNames.set(c.id,c.name);addName(c.id,c.name);}
+for(const [id,name] of Object.entries(catalog.actionNames)){candidateNames.set(id,name);addName(id,name);}
 export const ownedSourceName=(id:string)=>records.get(id)?.name??candidateNames.get(id);
 
 /** Exact pinned UUID (ID or unique name) in a supported pack. */
 export function resolvePinnedUuid(uuid:unknown):{targetId:string}|{code:string}{
  if(typeof uuid!=='string')return {code:'unsupported-grant-shape'};
- const m=/^Compendium\.pf2e\.([a-z-]+)\.Item\.(.+)$/.exec(uuid);
+ const m=/^Compendium\.pf2e\.([a-z0-9-]+)\.Item\.(.+)$/.exec(uuid);
  const prefix=m&&PACK_PREFIX[m[1]];
  if(!m||!prefix)return {code:'unsupported-grant-pack'};
  const direct=prefix+m[2];

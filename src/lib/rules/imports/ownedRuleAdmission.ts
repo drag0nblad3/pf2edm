@@ -275,11 +275,12 @@ export function ownedAcquisition(context:SavedChoiceOwner){
    for(const e of resolve(r).edges)if(!reached.has(e.targetId)&&ownedRecord(e.targetId)){reached.add(e.targetId);grew=true;}
   }
  }
- const memo=new Map<string,{issues:RuleIssue[];edges:OwnedGrantEdge[]}>();
- const admit=(id:string,stack:readonly string[]):{issues:RuleIssue[];edges:OwnedGrantEdge[]}=>{
+ const memo=new Map<string,{issues:RuleIssue[];edges:OwnedGrantEdge[];actions:string[]}>();
+ const admit=(id:string,stack:readonly string[]):{issues:RuleIssue[];edges:OwnedGrantEdge[];actions:string[]}=>{
   if(memo.has(id))return memo.get(id)!;
-  const record=ownedRecord(id)!;
-  const d=staticDisposition(record),out={issues:[...d.issues],edges:[] as OwnedGrantEdge[]};
+  const record=ownedRecord(id);
+  if(!record)return {issues:[{code:'no-rule-inventory',ruleId:id,message:'No owned rule record'}],edges:[],actions:[]};
+  const d=staticDisposition(record),out={issues:[...d.issues],edges:[] as OwnedGrantEdge[],actions:[] as string[]};
   if(d.deferred.length){
    const owner=resolve(record);
    out.issues.push(...owner.issues);
@@ -293,6 +294,7 @@ export function ownedAcquisition(context:SavedChoiceOwner){
     if(stack.includes(edge.targetId)){out.issues.push({code:'grant-cycle',ruleId:rid,message:'Cyclic grant'});continue;}
     if(target&&typeof context.level==='number'&&(target.level??0)>context.level){out.issues.push({code:'owned-source-level',ruleId:rid,message:'Granted source level exceeds owner level'});continue;}
     if(identities.has(edge.targetId)){out.edges.push(edge);continue;}
+    if(!target&&edge.targetId.startsWith('actions:')){out.issues.push({code:'grant-action-probe-required',ruleId:rid,message:'Granted action needs an execution probe'});out.actions.push(edge.targetId);continue;}
     if(!target){out.issues.push({code:'grant-target-unencoded',ruleId:rid,message:'Granted source has no rule elements and no sheet identity'});continue;}
     const child=admit(edge.targetId,[...stack,id]);
     if(child.issues.length)out.issues.push({code:'grant-target-blocked',ruleId:rid,message:'Granted '+target.name+': '+[...new Set(child.issues.map(i=>i.code))].join(', ')});
