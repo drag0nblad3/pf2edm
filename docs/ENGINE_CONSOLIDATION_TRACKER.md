@@ -114,6 +114,8 @@ Recommended order: add the deities pack (fonts, domains, favored weapon, sanctif
 
 **Checkpoint 8 (handheld favored weapons).** Gauntlet, spiked gauntlet, sword cane and frying pan (common, open to everyone) and tekko-kagi (uncommon, that deity only) are now starting weapons. Free-hand and concealable are accepted on PC Strikes because neither changes Strike math; the app treats such a weapon as occupying the hand. Deities offered 393 → 407.
 
+**Checkpoint 9 (all listed favored weapons).** A cleric is now trained in every weapon the deity lists, not only the first. Jaws and claw count as natural unarmed attacks, so a deity pairing one with a catalog weapon is offered; Warpriest raises a d4 natural favored attack to d6. Deities offered 407 → 429. Deities whose only favored weapon is natural stay withheld.
+
 **Active 1.3** (survey checkpoint, no code yet). Campaign GrantItem/ChoiceSet blockers: 14 sources, about 82 occurrences. They come in three shapes.
 
 1. GrantItem of an `actionspf2e` item (Wizard Spellcasting → Cast a Spell, Arcane Bond → Drain Bonded Item). `translateOwnedGrant` accepts only `feats-srd`. Add exact-UUID resolution for actions and class-features packs. The owned inventory has no `actions:` records, so admission cannot read a target's rules. Census credit comes only from `ownedActionProbe(defense, edge.id)`: a probe row in `partyDefenseGreenlight.ts` whose `grantPath` contains the class feature. Drain Bonded Item is native only in `restTracking.ts` (exploration), and Cast a Spell is the native spellcasting route. Each needs a probe row before it can count.
