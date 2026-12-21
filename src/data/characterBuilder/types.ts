@@ -61,6 +61,7 @@ export interface WeaponCatalogItem {
   /** Exact pinned equipment identity for projected base weapons. */
   sourceId?: string;
   itemLevel?: number;
+  potency?:1;
   category: WeaponProficiencyCategory;
   id: string;
   name: string;

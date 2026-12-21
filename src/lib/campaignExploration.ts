@@ -1,4 +1,5 @@
 import {voiceAllowsMindlessSocial} from './rules/combat/creatureContextClassFeats';
+import {wornPassiveValue} from './rules/integration/wornResistanceEquipment';
 import {socialCheckSequence,resolveSocialCheckSequence} from './rules/exploration/socialCheckSequence';
 import { ancestrySocialCheckDC, ancestryAnimalCommunication, ancestryUndeadCommunication, ancestrySocialModifiers, ancestryPlantCommunication } from './ancestrySocialPassives';
 import {authoredInvestigationModifiers,authoredInvestigationRecallAdjustments} from './rules/exploration/investigationCases';
@@ -272,7 +273,11 @@ export function resolveExplorationAttempt(hotspot:ExplorationHotspot,check:Explo
   facts=roll(20)<=10?[truth,falseFact.text]:[falseFact.text,truth];
  }
  const pair=dubious&&Array.isArray(facts)&&facts.length===2&&facts.every(f=>typeof f==='string'&&f.trim())&&facts[0].trim()!==facts[1].trim();
- return {succeeded,narrative:pair?'You recall two conflicting possibilities; you cannot tell which is correct: '+facts!.join(' / '):degree==='criticalFailure'&&falseFact?falseFact.text:sequence?.note?`${sequence.note} ${outcome}`:outcome,attemptMinutes:sequence?.minutes,check:{natural:result.natural,total:result.total,degree,modifier:sequence?.modifier??check.modifier,dc:check.dc}};
+ const authoredAction=baseAuthoredSkillAction(hotspot.checkAction);
+ const additional=authoredAction==='subsist'&&check.actionSkill==='survival'&&degree==='criticalSuccess'?Math.max(1,wornPassiveValue(check.actor,'subsistMultiplier')):undefined;
+ const retryMinutes=authoredAction==='track'&&degree==='failure'?(wornPassiveValue(check.actor,'trackRetryMinutes')||60):undefined;
+ const resultNarrative=pair?'You recall two conflicting possibilities; you cannot tell which is correct: '+facts!.join(' / '):degree==='criticalFailure'&&falseFact?falseFact.text:sequence?.note?`${sequence.note} ${outcome}`:outcome;
+ return {succeeded,narrative:additional!==undefined&&additional>1?resultNarrative+' On this critical success you can also feed '+additional+' additional creatures.':resultNarrative,attemptMinutes:retryMinutes??sequence?.minutes,subsistAdditionalCreatures:additional,check:{natural:result.natural,total:result.total,degree,modifier:sequence?.modifier??check.modifier,dc:check.dc}};
 }
 /** One shared immediate secret Recall Knowledge check after an authored activity.
  * The author supplies an appropriate skill and actual clue; no invented knowledge. */

@@ -698,6 +698,7 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
      ...(instance.actionId===STRIKE&&instance.mode!=='subordinate'&&!splash?{crashStrike:{weaponId,targetId}}:{}),
      targetId,
      damageType:primaryType,
+     strikeWeaponId:weaponId,
      packets,
      persistent:weaponHasPropertyRune(weapon,'merciful')?[]:aquaticNonFireComponents(attacker,geometry.tileMap,[...damage.persistentOnHit,...(specialization?.persistent??[])].map(p=>spirit?{...p,type:'spirit'}:instance.actionId===FORCE_FLING?{...p,type:forceFlingDamageType(p.type)}:p)),
      critical,

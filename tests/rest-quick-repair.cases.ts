@@ -52,3 +52,12 @@ test('Repair outcome owner preserves exact ancestry acquisitions across rest and
  assert.deepEqual(combatTinkeringRepairModifiers({...actor,feats:[]},'equipment:vLGDUFrg4yGzpTQX'),[]);
  assert.deepEqual(combatTinkeringRepairModifiers({...actor,playerAncestry:'Human'},'equipment:vLGDUFrg4yGzpTQX'),[]);
 });
+
+test('Crafter Eyepiece scales actual Repair HP only while worn and invested',()=>{
+ const item={id:'eyepiece',name:"Crafter's Eyepiece",equipmentSourceId:'equipment:RgNBGpBc9G2yw1C2',quantity:1,carryState:'worn',invested:true} as const;
+ const wearer={inventory:[item]} as unknown as Parameters<typeof repairHpDelta>[4];
+ assert.equal(repairHpDelta(2,'success',5,0,wearer),20);
+ assert.equal(repairHpDelta(6,'criticalSuccess',5,0,wearer),60);
+ assert.equal(repairHpDelta(2,'failure',5,0,wearer),0);
+ assert.equal(repairHpDelta(2,'success',5,0,{inventory:[{...item,invested:false}]} as unknown as Parameters<typeof repairHpDelta>[4]),10);
+});

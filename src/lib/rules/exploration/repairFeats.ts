@@ -7,6 +7,7 @@ import {evaluateCheckDegree} from '../resolution/checks';
 import {canAttemptSkillAction} from './skillActionAccess';
 import {ownsActionSource} from './authoredSkillActions';
 import {ownedFixedAncestrySource} from '../../ancestryAcquisition';
+import {wornPassiveValue} from '../integration/wornResistanceEquipment';
 import {untrainedCheckBonus} from './untrainedImprovisation';
 export const repairSourceBindings={"improvisedRepair":"feats:3HChkcD1IRqv4DbA"} as const;
 
@@ -60,8 +61,9 @@ export function combatTinkeringRepairModifiers(actor:Combatant,kitSource:string)
  !!ownedFixedAncestrySource(actor.feats??[],actor.level,row,'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')?
  [{source:row.sourceId,type:'circumstance',value:1}]:[];
 }
-export function repairHpDelta(rank:number,degree:DegreeOfSuccess,hardness:number,criticalDamage=0):number{
+export function repairHpDelta(rank:number,degree:DegreeOfSuccess,hardness:number,criticalDamage=0,owner?:Combatant|Pick<CharacterSheet,'inventory'>):number{
  const steps=rank/2;
+ if(owner&&wornPassiveValue(owner,'repairScale')&&(degree==='criticalSuccess'||degree==='success'))return (degree==='criticalSuccess'?15:10)*(1+steps);
  return degree==='criticalSuccess'?10+10*steps:degree==='success'?5+5*steps:degree==='criticalFailure'?-Math.max(0,criticalDamage-Math.max(0,hardness)):0;
 }
 

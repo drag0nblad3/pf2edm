@@ -8,13 +8,13 @@ Status policy: follows [AGENTS.md](../AGENTS.md) — Stage 1 basic functionality
 
 | Level | Total | Non-Mech | DNI | Eligible Mech | Automated | Partial | Manual | Auto % (Eligible) | Auto + Partial % |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| **Level 0** | 353 | 206 | 0 | 147 | 113 | 0 | 34 | 76.9% | 76.9% |
-| **Level 1** | 72 | 0 | 12 | 60 | 38 | 0 | 22 | 63.3% | 63.3% |
-| **Level 2** | 33 | 0 | 1 | 32 | 10 | 1 | 21 | 31.3% | 34.4% |
-| **Level 3** | 82 | 0 | 1 | 81 | 35 | 9 | 37 | 43.2% | 54.3% |
-| **Level 4** | 42 | 0 | 2 | 40 | 17 | 4 | 19 | 42.5% | 52.5% |
-| **Total (L0–4)** | **582** | **206** | **16** | **360** | **213** | **14** | **133** | **59.2%** | **63.1%** |
-| **Subtotal (L1–4)** | **229** | **0** | **16** | **213** | **100** | **14** | **99** | **46.9%** | **53.5%** |
+| **Level 0** | 353 | 206 | 0 | 147 | 117 | 5 | 25 | 79.6% | 83.0% |
+| **Level 1** | 72 | 0 | 12 | 60 | 38 | 1 | 21 | 63.3% | 65.0% |
+| **Level 2** | 33 | 0 | 1 | 32 | 11 | 0 | 21 | 34.4% | 34.4% |
+| **Level 3** | 82 | 0 | 1 | 81 | 40 | 7 | 34 | 49.4% | 58.0% |
+| **Level 4** | 42 | 0 | 2 | 40 | 19 | 2 | 19 | 47.5% | 52.5% |
+| **Total (L0–4)** | **582** | **206** | **16** | **360** | **225** | **15** | **120** | **62.5%** | **66.7%** |
+| **Subtotal (L1–4)** | **229** | **0** | **16** | **213** | **108** | **10** | **95** | **50.7%** | **55.4%** |
 
 - **Non-Mech (206 at L0):** 152 GM Core treasure/gem/art objects + 54 mundane flavor, assistive, or raw crafting-material items (e.g., ingots/chunks, ordinary clothing, bedroll, rations, soap, chalk, wheelchair/crutch/prosthesis) with no standalone combat or skill-modifier mechanics.
 - **DNI (16 at L1–4):** 15 explicit entries in `src/data/compendium/content-dni.json` plus `Bag of Weasels` (L4, `equipment:W5znRDeklmWEGzFY`) excluded via the rare-default-DNI gate (matching feats and spells). All DNI and unallowlisted rare equipment are filtered out of `searchEquipment()` by default (`includeDni: true` for reference views; `lookupEquipment()` preserved for saved sheets; campaign-placed/implemented rare gear allowlisted in `rareAllowed`).
@@ -39,22 +39,24 @@ Status policy: follows [AGENTS.md](../AGENTS.md) — Stage 1 basic functionality
 | 3 | Elixir of Gender Transformation (Moderate) | `equipment:0KXqdhz2MYV0LBm2` | `narrative-social` |
 | 4 | Timeless Salts | `equipment:Ha6n30Tj3TNru9Dj` | `unbounded-world-change` |
 
-## Remaining Work Backlog (14 Partial + 133 Manual)
+## Remaining Work Backlog (15 Partial + 120 Manual)
 
 Prioritized by shared mechanical primitives and breadth unlocked per Stage 1 guidance (do not build per-item executors).
 
-### 1. Finish Partial Items (14 items — quick wins with partial runtime already wired)
-- **Worn item daily activations & innate spell grants (12 items):**
-  - *Existing `wornDailyActivations` / `reviewed-item-spell-activations` patterns:* `Dancing Scarf` (L3), `Persona Mask` (L3), `Shining Symbol` (L3), `Ventriloquist's Ring` (L3), `Charlatan's Gloves` (L3, innate *Telekinetic Hand*), `Mage's Hat` (L3, innate *Prestidigitation*), `Demon Mask` (L4), `Lifting Belt` (L4), `Symbol of Conflict` (L4).
-  - *Secondary exploration/downtime passive clauses:* `Crafter's Eyepiece` (L3, bonus Repair HP), `Coyote Cloak` (L3, Subsist crit bonus), `Tracker's Goggles` (L3, 30-min Track retry).
-- **Equipment with combat/sheet partial wiring (2 items):**
-  - `Glamorous Buckler` (L2): wire its once-per-day activation alongside the existing raised-shield Feint bonus.
-  - `Crystal Shards (Moderate)` (L4): add the persistent caltrop difficult-terrain/hazard tile rider on top of the working bomb Strike/bleed/splash.
+### 1. Worn and consumable partial items (8 remaining from the original 14)
 
-### 2. High-Leverage Weapon, Rune & Shield Gaps (13 manual items)
-- **Ungated Level 0 base weapons (9 items):** Extend `publishedBaseWeapons.ts` acquisition to cover remaining thrown (`Bola`), `free-hand` weapons (`Gauntlet`, `Spiked Gauntlet`), and remaining traits (`Blowgun`, `Capturing Spetum`, `Sword Cane`, `Thunder Sling`, `Tricky Pick`, `Whip Claw`).
-- **Specific/special weapons (3 items):** `Flying Talon` (L1), `Fighter's Fork` (L3), `Retribution Axe` (L3).
-- **Weapon sharing (1 item):** `Doubling Rings` (L3, off-hand fundamental rune mirroring). (`Returning` L3 plus 23 higher-level weapon & armor property runes are now automated via `propertyRuneCatalog.ts`.)
+- Closed: **Crafter's Eyepiece** (Repair HP scale), **Demon Mask** (fixed DC 20 Fear, one use per invested physical item per day), **Glamorous Buckler** (automatic free activation on the first eligible raised-shield Feint per day), and **Crystal Shards (Moderate)** (persistent bleed owns the –5 ft Speed penalty; self Interact lowers recovery DC to 10, without ending the bleed). The pinned Crystal Shards source does **not** create caltrop terrain.
+- Closed at clause level by user decision: **Persona Mask** cosmetic Assume Role and **Mage's Hat** Prestidigitation grant are excluded, not implemented. Their existing mechanical passive clauses remain available; both exclusions are recorded by pinned source ID in the DNI catalog.
+- Partial progress: **Coyote Cloak** exposes the doubled additional creatures fed by critical Survival Subsist in authored exploration outcomes; no general ration/food entitlement ledger. **Tracker's Goggles** changes the ordinary failed Track attempt's elapsed recovery time to 30 minutes rather than 60; authored encounter/hotspot retry eligibility remains a separate concern.
+- Partial activation progress: **Ventriloquist's Ring** grants one daily fixed-rank Ventriloquism use in existing authored spell approaches (DC 19 retained in the reviewed source; contested observer resolution is not implemented); **Charlatan's Gloves** grant heightened innate Telekinetic Hand in authored utility approaches, not battlefield unattended-object manipulation.
+- Still partial: **Dancing Scarf** (most-recent successful dance-specific Perform attempt), **Shining Symbol** (light activation and moving aura debuff), **Lifting Belt** (temporary object-specific ignored Bulk/two-hand Force Open), **Symbol of Conflict** (choice of daily Bane/Bless with printed counteract statistic).
+
+### 2. Weapon, rune and shield progress (13 formerly manual entries)
+
+- Acquired and native: **Bola** (ranged Trip using the matching trait and existing thrown-stock policy), **Gauntlet**, **Spiked Gauntlet** (worn physical link; free hand needed to attack), **Blowgun** (fixed one-point piercing base).
+- Acquisition now available; secondary mechanics remain partial: **Capturing Spetum**, **Whip Claw** (Hampering), **Sword Cane** (Concealable), **Thunder Sling** (alternate ammunition and damage), **Tricky Pick** (Modular), **Flying Talon** (ranged Trip available; tether retrieval/throw-mode proof outstanding).
+- **Fighter's Fork**: acquired +1 weapon with paid grip-length mode, two-handed reach and removal of Thrown; shortening costs an Interact. **Doubling Rings**: off-hand fundamental mirroring; in the absence of an explicit ring-hand assignment, the first wielded melee weapon in the owner's weapon roster is the primary, and its property runes are not mirrored.
+- **Retribution Axe**: partial — acquired +1 greataxe with latest attacker scoped +2 circumstance reward, consumed on matching native Strike damage; remaining attack-route and turn-boundary proof needed.
 
 ### 3. Unbuilt Consumable Subsystems (44 manual items — biggest L1–4 block)
 - **Talismans (15 items):** Generalize the `talismanStock.ts` / `affixedWeaponActivation.ts` affix-and-trigger contract beyond `Potency Crystal` to support free-action/reaction triggers on armor, weapons, and skill checks (`Predator's Claw`, `Wolf Fang`, `Bronze Bull Pendant`, `Crying Angel Pendant`, `Effervescent Ampoule`, `Hunter's Bane`, `Jade Cat`, `Mesmerizing Opal`, `Monkey Pin`, `Onyx Panther`, `Savior Spike`, `Feather Step Stone`, `Bloodseeker Beak`, `Dragon Turtle Scale`, `Fear Gem`).

@@ -70,8 +70,8 @@ export const isRelease=(id:EquipmentActionId)=>id==='basic:release-grip'||id===R
 function gripChange(actor:Combatant,weapon:Combatant['weapons'][number]|undefined,id:EquipmentActionId){
  if(!weapon)return null;
  if(id===TWISTING_TREE_REGRIP)return twistingTreeRegripOwner(actor)&&twistingTreeGrip(actor,weapon)===1?changeWeaponGrip(actor,weapon,2):null;
- const fatal=weaponGripTraits(weapon).fatalAim;
- if(id==='basic:grip-one'&&!fatal||id==='basic:release-grip'&&fatal)return null;
+ const grip=weaponGripTraits(weapon),paidShortening=grip.fatalAim||grip.lengthMode;
+ if(id==='basic:grip-one'&&!paidShortening||id==='basic:release-grip'&&paidShortening)return null;
  return changeWeaponGrip(actor,weapon,id==='basic:grip-two'?2:1);
 }
 const source=(id:EquipmentActionId)=>id===RELOADING_CASCADE?reloadingCascadeSource:({id,kind:id===TWISTING_TREE_REGRIP||id===THOUGHTFUL_RELOAD||id===CLEAR_PATH?'class' as const:isCrossbowAce(id)||id===COVERED_RELOAD||id===RACONTEUR_DEMORALIZE?'feat' as const:'basic' as const,name:label(id)});

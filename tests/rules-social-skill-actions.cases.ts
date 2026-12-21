@@ -365,3 +365,22 @@ import {ALARM_IMMUNITY,sourceImmunityBlocks} from '../src/lib/rules/integration/
  const partial=dispatchCombatAction(state,noCauseForAlarmRequest('alarm-partial',calmingActor.id,[frightened.id]),0,g,{next:()=>{throw Error('Incomplete cohort must not roll');}});
  assert.equal(partial.snapshot.state[0].actionsRemaining,3);
 }
+
+import {feintRequest} from '../src/lib/rules/integration/ordinaryTacticalActions';
+{
+ const shield={name:'Glamorous Buckler',equipmentSourceId:'equipment:IxuDS3POB6EH8TVN',acBonus:1,hardness:3,maxHp:6,currentHp:6};
+ const actor={...bonActor,shield,shieldHeld:true,conditions:[{name:'Shield Raised' as const}],skills:{deception:12},skillRanks:{deception:2 as const},feats:[],heroPoints:0,daily:{}};
+ const enemy={...bonTarget,reactionAvailable:false,traits:[]};
+ const g={...bonGeometry,strike:{...bonGeometry.strike,turnOwnerId:actor.id}};
+ const hit=dispatchCombatAction(initialCombatantSnapshot([actor,enemy]),feintRequest('dazzling',actor.id,enemy.id),0,g,{next:()=>.5});
+ assert.ok(hit.snapshot.state[1].conditions.some(c=>c.name==='Dazzled'));
+ assert.equal(hit.snapshot.state[0].actionsRemaining,2);
+ const repeat={...hit.snapshot.state[0],actionsRemaining:3};
+ const again=dispatchCombatAction(initialCombatantSnapshot([repeat,enemy]),feintRequest('spent-dazzle',actor.id,enemy.id),0,g,{next:()=>.5});
+ assert.equal(again.snapshot.state[1].conditions.some(c=>c.name==='Dazzled'),false);
+ const unraised=dispatchCombatAction(initialCombatantSnapshot([{...actor,conditions:[]},enemy]),feintRequest('unraised',actor.id,enemy.id),0,g,{next:()=>.5});
+ assert.equal(unraised.snapshot.state[1].conditions.some(c=>c.name==='Dazzled'),false);
+ const failed=dispatchCombatAction(initialCombatantSnapshot([actor,enemy]),feintRequest('failed-dazzle',actor.id,enemy.id),0,g,{next:()=>0});
+ assert.equal(failed.snapshot.state[1].conditions.some(c=>c.name==='Dazzled'),false);
+ assert.ok(Object.keys(failed.snapshot.state[0].daily?.actionReadyAt??{}).length);
+}

@@ -58,3 +58,30 @@ export function razingShieldDamage(actor:Combatant,w:WeaponAttack|undefined,bloc
  const remaining=Math.max(0,blockableDamage-hardness),bonus=w?razingObjectDamage(actor,w):0;
  return remaining>0&&bonus>0?remaining+bonus:undefined;
 }
+
+
+/** Physically worn free-hand weapons do not occupy a grip, but a Strike
+ * still requires an available hand. Source and trait must agree. */
+export function publishedFreeHandWeapon(w:WeaponAttack):boolean{
+ const source=w.equipmentSourceId&&lookupEquipment(w.equipmentSourceId);
+ return !!source&&source.type==='weapon'&&source.usage==='held-in-one-hand'&&source.t.includes('free-hand')&&source.n===w.name&&w.traits.some(t=>/^free[- ]hand$/i.test(t));
+}
+export function publishedRangedTrip(w:WeaponAttack):number|undefined{
+ const source=w.equipmentSourceId&&lookupEquipment(w.equipmentSourceId);
+ if(!source||source.type!=='weapon'||source.n!==w.name||!source.t.includes('ranged-trip')||!w.traits.some(t=>/^ranged[- ]trip$/i.test(t))||w.reload!==0)return;
+ const thrown=source.t.find(t=>/^thrown-\d+$/.test(t));
+ return thrown?Number(thrown.slice(7)):w.isRanged&&source.t.includes('thrown')?w.rangeIncrementFt:undefined;
+}
+
+
+/** Reviewed one/two-handed reach mode. Its paid grip action is the activation;
+ * the source's extended profile removes Thrown and does not change its die. */
+export function publishedLengthMode(w:WeaponAttack):boolean{
+ const source=w.equipmentSourceId&&lookupEquipment(w.equipmentSourceId);
+ return !!source&&source.type==='weapon'&&source.n===w.name&&source.d.includes("extend or shorten the trident's haft")&&
+  source.d.includes('requires two hands to wield and gains the reach trait')&&source.d.includes("loses the trident's normal thrown trait");
+}
+export function projectOwnedLengthMode(actor:Pick<Combatant,'heldWeaponHands'>,w:WeaponAttack):WeaponAttack{
+ if(!publishedLengthMode(w)||actor.heldWeaponHands?.[w.id]!==2)return w;
+ return {...w,handsRequired:2,attackHands:2,reachFt:10,traits:[...w.traits.filter(t=>!/^thrown(?:[- ]|$)/i.test(t)&&t.toLowerCase()!=='reach'),'Reach']};
+}
