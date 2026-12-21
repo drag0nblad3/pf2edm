@@ -3,7 +3,7 @@ import type {RuleElement,RuleContext} from '../core/contracts';
 import {RuleRegistry} from '../core/ruleRegistry';
 import {implicitClassFeatureEdges,passiveClassEdgeFeat} from '../../compendium/classFeatureIdentity';
 import {collectDefaultCombatSources,inspectCombatOwnedFeats} from './runtimeModifiers';
-import {translateDefaultActorValue,OFF_GUARD_PROTECTION_OPTIONS,isNativeProtectionRoot,type ActorValueBinding} from './ownedRuleAdmission';
+import {translateDefaultActorValue,OFF_GUARD_PROTECTION_OPTIONS,isNativeProtectionRoot,isNativeAcquisitionRoot,type ActorValueBinding} from './ownedRuleAdmission';
 const registry=new RuleRegistry();
 type ProgressionOwner={id:string;className?:string;level:number;feats?:readonly ImportedFeat[]};
 
@@ -11,10 +11,14 @@ type ProgressionOwner={id:string;className?:string;level:number;feats?:readonly 
  * A root needing another consumer cannot run partially merely because it
  * appears on a class progression edge. Census uses this same decision. */
 export function inspectImplicitClassFeatures(owner:ProgressionOwner){
- return implicitClassFeatureEdges(owner).map(edge=>{
+ const edges=implicitClassFeatureEdges(owner);
+ // Choices and grant flags resolve against the whole saved sheet plus every
+ // mandatory progression edge, not against the one inspected edge.
+ const context={...owner,feats:[...(owner.feats??[]),...edges.flatMap(e=>{const f=passiveClassEdgeFeat(e);return f?[f]:[];})]};
+ return edges.map(edge=>{
   const feat=passiveClassEdgeFeat(edge);
-  const inspection=feat?inspectCombatOwnedFeats({...owner,feats:[feat]})[0]:undefined;
-  const admitted=inspection?.status==='admitted'&&isNativeProtectionRoot(edge.id);
+  const inspection=feat?inspectCombatOwnedFeats({...owner,feats:[feat]},context)[0]:undefined;
+  const admitted=inspection?.status==='admitted'&&(isNativeProtectionRoot(edge.id)||isNativeAcquisitionRoot(edge.id,context));
   const admission=inspection&&inspection.status!=='admitted'?inspection:
    admitted?inspection!:{status:'implicit-unbound',sourceId:edge.id,blockers:[{key:'source',code:'implicit-class-feature-native-binding-required'}],ruleKeys:inspection?.ruleKeys};
   return {edge,feat:admitted?feat:undefined,admission};
