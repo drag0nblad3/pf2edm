@@ -32,7 +32,11 @@ Until tiers 2–3 land, retain existing runtime evidence and report missing cove
 
 ### TypeScript scalability
 
-Slice 0.2 will isolate large JSON behind typed offline loaders or slim declarations with schema checks. Use incremental project references for core, compiler, campaigns and UI. Preserve full typecheck coverage. Compare cold and warm lint time and peak RSS on the same host.
+`bun run lint` runs `tsc -b`. Core owns reusable logic and its shared campaign dependencies. Campaigns owns story packs, factories and persistence entry points. Compiler and UI each reference both. The root checks tests against all four. Keep imports acyclic between projects. When moving a file, update both include and exclude patterns. TS6307 signals a file outside its owning project. Keep the file checked.
+
+Only declarations and incremental build metadata go to ignored `.typecheck/`. For a cold run use `bun run lint --clean`, then time `bun run lint` twice on the same host. Use the build command for all checks, since checking the root alone can miss upstream errors.
+
+For large offline JSON, keep the runtime import unchanged and use a sibling `name.d.json.ts` with `allowArbitraryExtensions`. Exclude the raw file from project globs. Confirm resolution with `bun run tsc -p tsconfig.core.json --listFilesOnly`. Declarations describe consumer types. Validate actual data with `bun run compendium:check`, `node scripts/build-owned-rule-inventory.mjs --check` and `node scripts/primitive-spell-programs.mjs --check`. Run affected contracts and `bun run build` after changing these boundaries.
 
 ## Verification tiers
 

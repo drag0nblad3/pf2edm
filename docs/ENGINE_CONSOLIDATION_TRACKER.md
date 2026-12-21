@@ -17,13 +17,14 @@ Baseline 2026-12-21 on main `1dd3db2`. Current column tracks the latest slice. A
 | Integration files (TS + MJS) | 747 | 747 | <50 |
 | Runtime + reviewed JSON | 24 (18 + 6) | 24 (18 + 6) | 0, ≤1 override |
 | Tests / scripts / docs / workflows | 652 / 267 / 190 / 14 | 652 / 267 / 191 / 14 | Preserve distinct checks |
-| CI wall, [#1165 ready run](https://github.com/drag0nblad3/pf2edm/actions/runs/50721419235) | 335.55 s | — | 120–300 s |
-| Lint wall / peak RSS | 26.53 s / 5.65 GiB | 30.87 s / 5.79 GiB | Reduce both |
+| CI wall, [#1165 ready run](https://github.com/drag0nblad3/pf2edm/actions/runs/50721419235) | 335.55 s | [90.25 s (#1167, docs)](https://github.com/drag0nblad3/pf2edm/actions/runs/50850526648) | 120–300 s |
+| Lint wall / peak RSS | 26.53 s / 5.65 GiB | 13.54 s / 2.53 GiB cold, 0.46 s / 38.45 MiB warm | Reduce both |
 
 - Run `bun run census`. Use raw counts (1,507), then exclude 24 whole DNI occurrences from numerator and denominator. Retain mixed entries. Legacy coverage differs from IR verification. The equipment snapshot excludes 206 non-mechanical and 16 DNI items from 582.
 - Slice 3.2 must establish eligible catalog denominators and exercise complete entries before reporting verification rates. Count distinct verified source IDs with prose-derived actions or triggers once. No Unified IR shards exist at baseline.
 - Count tracked files recursively with `git ls-files` under the indicated directories. Includes fixtures, archive and helpers. Baseline includes 300 `.test.*` files, 249 script sources (mjs/ts/py), 178 Markdown docs and 746 integration TS files. Match compendium basenames against `runtime-*.json` and `reviewed-*.json`.
-- CI spans earliest to latest successful job log timestamps in the CI workflow, excluding queue and separate gate. Linux x64, Bun 1.5.0, TS 7.0.2, single cold `bun run lint` (tsc --noEmit), monotonic elapsed and child max RSS 5,926,508 KiB. Repeat ran alongside census (6,066,544 KiB). Compare isolated runs for 0.2.
+- CI spans earliest to latest successful job log timestamps in the CI workflow, excluding queue and separate gate. Compare like scopes only. The docs run predates the build change and ran fewer jobs.
+- Linux x64, Bun 1.5.0 and TS 7.0.2. Single isolated runs of `bun run lint`, monotonic elapsed and child max RSS. Baseline 5,926,508 KiB. Slice 0.2 empty cache 2,654,556 KiB, unchanged repeat 39,368 KiB. See [verification](../VERIFICATION.md#typescript-scalability).
 
 ## Phase & Slice Checklist
 
@@ -32,7 +33,7 @@ Use todo, in_progress, done or blocked. Done denotes delivered scope. Check requ
 | Slice ID | Phase | Scope & Owned Paths | Status | PR / Head SHA | Unlocks / Deletions | Verification Observed |
 | --- | --- | --- | --- | --- | --- | --- |
 | 0.1 | Governance | Root Markdown and docs/ | done | [#1167](https://github.com/drag0nblad3/pf2edm/pull/1167) | One queue, one plan archived | Lint, offline check, 95 tests passed, 1 opt-in skipped, 93 links, census Δ0 |
-| 0.2 | Build | tsconfig*, package.json, compendium declarations | in_progress | build/typed-compendium-projects | Six JSON inputs isolated, checking project boundaries | Initial declaration-only lint 14.46 s |
+| 0.2 | Build | tsconfig*, package.json, compendium declarations | done | [#1168](https://github.com/drag0nblad3/pf2edm/pull/1168) | Six JSON inputs isolated, four projects plus tests | Build, compendium tests, downstream diagnostics, Δ0 census |
 | 1.1 | Rules | rules/core expressions and roll context | todo | — | Safe brackets and common options for rolls and defenses | — |
 | 1.2 | Rules | core/ruleRegistry.ts and consumers | todo | — | General modifiers, dice, defenses, adjustments, toggles and notes | — |
 | 1.3 | Rules | core preparation and ownership | todo | — | Recursive grants, choices, items, strikes, actor properties | — |
@@ -81,6 +82,6 @@ Mark active → migrated → deleted. Require schema, headless and campaign pari
 
 ## Active Handoff Block
 
-**0.1 complete** on `docs/engine-consolidation-baseline`. Both runs used unchanged main inputs. All 1,507 entries matched. No files retired. Check #1167 for final CI and merge status.
+**0.2 complete** on `build/typed-compendium-projects`. All original TS and JS inputs retained. Six large JSON imports use declarations. All 1,507 campaign entries matched and no files retired. Check #1168 for final CI and merge status.
 
-**Active 0.2** from main 6bb5b99. Verify project ownership against the original file list and compare cold and warm lint. Profile JSON inputs to tsc, isolate large compendiums behind typed boundaries, then introduce the four project references without dropping type coverage.
+**Next 1.1** after #1168 lands. No known implementation blocker. Query concepts for existing expression and roll-option support. Extend core with bounded formulas and brackets, then share roll and defense tags. Add primitive contracts for unsupported paths, invalid arithmetic and context isolation.
