@@ -9,8 +9,8 @@ import {runSequentialActivity} from './sequentialActivity';
 import {createActivity} from '../resolution/activities.mjs';
 import type { Combatant, CombatEncounterData, ConditionInstance, GridTile, WeaponAttack } from '../../../types/pf2e';
 import { resolveRolledEffectSave, resolveCombatSkillCheck, resolveWillDefenseDC } from '../combat/statistics';
-import type { ActionDefinition, ActionRequest, EventResolution, Json, RandomSource, ReactionDecision, RuleIssue, RuleSource, StateChange } from '../core/contracts';
-import type { EffectHandler, EffectInvocation } from '../core/effectRegistry';
+import type { ActionDefinition, ActionRequest, EventResolution, RuleEvent, Json, RandomSource, ReactionDecision, RuleIssue, RuleSource, StateChange } from '../core/contracts';
+import type { EffectHandler, EffectInvocation, RegisteredEffectResolution } from '../core/effectRegistry';
 import type { MutationPort } from '../core/transactions';
 import { hasCondition, removeCondition, reduceLiveCondition, unseenStateFor } from '../combat/conditionState';
 import { creatureDistanceFt, getTileElevationFt } from '../combat/gridGeometry';
@@ -31,7 +31,7 @@ import { matchesAncestryFeat } from '../../ancestryFeatSlots';
 import { conditionTransition } from './conditionTransitionDefinitions';
 import {GRASPING_REACH_MODE,equipmentModeAction} from './equipmentModeDefinitions';
 import {abilitySpendEffect} from './abilityResources';
-import {spendAncestryDailyUse,hasSpentAncestryDailyUse} from '../../ancestryReactions';
+import {spendAncestryDailyUse,hasSpentAncestryDailyUse,isAncestryDailyUse} from '../../ancestryReactions';
 import {explicitEffectTraitImmunities,explicitConditionImmunity} from './creatureImmunity';
 import {basicSaveMultiplier,scaleDamage} from '../resolution/damage';
 import {checkedDie,dieRollerFromRandom,evaluateCheckDegree} from '../resolution/checks';
@@ -732,7 +732,7 @@ export function createInvigoratingMelodyHandler(geometry: StrikeGeometry | undef
       const msg = issue(state, i.action.context.actorId);
       return msg ? [{ code: 'invigorating-melody-unavailable', ruleId: INVIGORATING_MELODY, source: invigoratingMelodySource, message: msg }] : [];
     },
-    begin(state, i) {
+    begin(state, i): RegisteredEffectResolution {
       const msg = issue(state, i.action.context.actorId);
       if (msg || !geometry) throw Error(msg ?? 'Invigorating Melody unavailable');
       const actor = find(state, i.action.context.actorId)!;
@@ -846,7 +846,7 @@ export function createPlaneSteppingDashHandler(
   return {
     type: PLANE_STEPPING_DASH,
     validate,
-    begin(state, i, random) {
+    begin(state, i, random): RegisteredEffectResolution {
       const parent = i.action.context.instance, { x, y } = coords(i), { issue, move } = planPlaneSteppingDashMove(state, i.action.context.actorId, x, y, geometry);
       if (issue || !move || !parent) throw Error(issue ?? 'Plane-Stepping Dash unavailable');
       return run(state, i, { kind: 'plane-dash-v1', activity: createActivity(plan, parent.id), move, regenerationKey: staticRegenerationAuthorityKey(geometry?.strike?.regeneration) }, random);
@@ -889,7 +889,7 @@ export function createElementalAssaultHandler(geometry: StrikeGeometry | undefin
       const msg = issue(state, i);
       return msg ? [{ code: 'elemental-assault-unavailable', ruleId: ELEMENTAL_ASSAULT, source: elementalAssaultSource, message: msg }] : [];
     },
-    begin(state, i) {
+    begin(state, i): RegisteredEffectResolution {
       const msg = issue(state, i);
       const element = readElement(i);
       if (msg || !element) throw Error(msg ?? 'Elemental Assault unavailable');
@@ -956,7 +956,7 @@ export function createHowlingAspectHandler(geometry: StrikeGeometry | undefined)
       const msg = issue(state, i.action.context.actorId);
       return msg ? [{ code: 'howling-aspect-unavailable', ruleId: HOWLING_ASPECT, source: howlingAspectSource, message: msg }] : [];
     },
-    begin(state, i) {
+    begin(state, i): RegisteredEffectResolution {
       const msg = issue(state, i.action.context.actorId);
       if (msg) throw Error(msg);
       const actor = find(state, i.action.context.actorId)!;
@@ -1031,7 +1031,7 @@ export function createWarpedReflectionHandler(geometry: StrikeGeometry | undefin
       const msg = issue(state, i.action.context.actorId, i.action.context.targetIds);
       return msg ? [{ code: 'warped-reflection-unavailable', ruleId: WARPED_REFLECTION, source: warpedReflectionSource, message: msg }] : [];
     },
-    begin(state, i, random) {
+    begin(state, i, random): RegisteredEffectResolution {
       const msg = issue(state, i.action.context.actorId, i.action.context.targetIds);
       if (msg || !geometry) throw Error(msg ?? 'Warped Reflection unavailable');
       const actor = find(state, i.action.context.actorId)!;
@@ -1044,7 +1044,7 @@ export function createWarpedReflectionHandler(geometry: StrikeGeometry | undefin
       const changes: StateChange[] = [
         sourceImmunityChange(`${i.occurrenceId}:immune`, warpedReflectionSource, actor.id, target.id, combatImmunityClock(geometry)),
       ];
-      const events: EventResolution['events'] = [];
+      const events: RuleEvent[] = [];
       if (!immune) {
         const natural = Math.floor(random.next() * 20) + 1;
         const save = resolveRolledEffectSave(target, 'will', natural, dc, traits, [], actor.traits, {
@@ -1118,7 +1118,7 @@ export function createOniFormHandler(geometry: StrikeGeometry | undefined): Effe
       const msg = issue(state, i.action.context.actorId);
       return msg ? [{ code: 'oni-form-unavailable', ruleId: ONI_FORM, source: oniFormSource, message: msg }] : [];
     },
-    begin(state, i) {
+    begin(state, i): RegisteredEffectResolution {
       const msg = issue(state, i.action.context.actorId);
       if (msg) throw Error(msg);
       const actor = find(state, i.action.context.actorId)!;
@@ -1203,7 +1203,7 @@ export function createAncestryLightToggleHandler(geometry: StrikeGeometry | unde
       const msg = issue(state, i.action.context.actorId, actionId);
       return msg ? [{ code: 'ancestry-light-unavailable', ruleId: spec.id, source: spec.source, message: msg }] : [];
     },
-    begin(state, i) {
+    begin(state, i): RegisteredEffectResolution {
       const actionId = String(i.effect.data.actionId ?? i.action.definition.id);
       const spec = resolveAction(actionId);
       const msg = issue(state, i.action.context.actorId, actionId);
@@ -1266,7 +1266,7 @@ export function createEmitDefensiveOdorHandler(geometry: StrikeGeometry | undefi
       const msg = issue(state, i.action.context.actorId, i.action.context.targetIds);
       return msg ? [{ code: 'emit-defensive-odor-unavailable', ruleId: EMIT_DEFENSIVE_ODOR, source: emitDefensiveOdorSource, message: msg }] : [];
     },
-    begin(state, i, random) {
+    begin(state, i, random): RegisteredEffectResolution {
       const msg = issue(state, i.action.context.actorId, i.action.context.targetIds);
       if (msg || !geometry) throw Error(msg ?? 'Emit Defensive Odor unavailable');
       const actor = find(state, i.action.context.actorId)!;
@@ -1282,7 +1282,7 @@ export function createEmitDefensiveOdorHandler(geometry: StrikeGeometry | undefi
       const changes: StateChange[] = [
         { id: `${i.occurrenceId}:daily`, type: 'ancestry.daily-use', entityId: actor.id, source: emitDefensiveOdorSource, data: { key: 'Emit Defensive Odor' } },
       ];
-      const events: EventResolution['events'] = [];
+      const events: RuleEvent[] = [];
       if (!immune) {
         const natural = checkedDie(roll, 20);
         const save = resolveRolledEffectSave(target, 'fortitude', natural, dc, traits, [], actor.traits, {
@@ -1342,7 +1342,7 @@ export function createSuddenTerrorHandler(geometry: StrikeGeometry | undefined):
       const msg = issue(state, i.action.context.actorId, i.action.context.targetIds);
       return msg ? [{ code: 'sudden-terror-unavailable', ruleId: SUDDEN_TERROR, source: suddenTerrorSource, message: msg }] : [];
     },
-    begin(state, i, random) {
+    begin(state, i, random): RegisteredEffectResolution {
       const msg = issue(state, i.action.context.actorId, i.action.context.targetIds);
       if (msg || !geometry) throw Error(msg ?? 'Sudden Terror unavailable');
       const actor = find(state, i.action.context.actorId)!;
@@ -1371,7 +1371,7 @@ export function createSuddenTerrorHandler(geometry: StrikeGeometry | undefined):
       const changes: StateChange[] = witnesses.map((w) =>
         sourceImmunityChange(`${i.occurrenceId}:immune:${w.id}`, suddenTerrorSource, actor.id, w.id, clock),
       );
-      const events: EventResolution['events'] = [{
+      const events: RuleEvent[] = [{
         id: `${i.occurrenceId}:check`,
         type: 'check.degree',
         transactionId: i.action.context.instance?.rootId ?? i.occurrenceId,
@@ -1424,7 +1424,7 @@ export function createTerrifyingCroakHandler(geometry: StrikeGeometry | undefine
       const msg = issue(state, i.action.context.actorId, i.action.context.targetIds);
       return msg ? [{ code: 'terrifying-croak-unavailable', ruleId: TERRIFYING_CROAK, source: terrifyingCroakSource, message: msg }] : [];
     },
-    begin(state, i, random) {
+    begin(state, i, random): RegisteredEffectResolution {
       const msg = issue(state, i.action.context.actorId, i.action.context.targetIds);
       if (msg || !geometry) throw Error(msg ?? 'Terrifying Croak unavailable');
       const actor = find(state, i.action.context.actorId)!;
@@ -1442,7 +1442,7 @@ export function createTerrifyingCroakHandler(geometry: StrikeGeometry | undefine
       const changes: StateChange[] = [
         { id: `${i.occurrenceId}:immune`, type: 'ancestry.demoralize-record', entityId: actor.id, source: terrifyingCroakSource, data: { targetId: target.id } },
       ];
-      const events: EventResolution['events'] = [{
+      const events: RuleEvent[] = [{
         id: `${i.occurrenceId}:check`,
         type: 'check.degree',
         transactionId: i.action.context.instance?.rootId ?? i.occurrenceId,
@@ -1479,7 +1479,7 @@ export function createPlayDeadHandler(geometry: StrikeGeometry | undefined): Eff
       const msg = issue(state, i.action.context.actorId);
       return msg ? [{ code: 'play-dead-unavailable', ruleId: PLAY_DEAD, source: playDeadSource, message: msg }] : [];
     },
-    begin(state, i) {
+    begin(state, i): RegisteredEffectResolution {
       const msg = issue(state, i.action.context.actorId);
       if (msg) throw Error(msg);
       const actor = find(state, i.action.context.actorId)!;
@@ -1529,7 +1529,7 @@ export function createDecomposeHandler(geometry: StrikeGeometry | undefined): Ef
       const msg = issue(state, i.action.context.actorId);
       return msg ? [{ code: 'decompose-unavailable', ruleId: DECOMPOSE, source: decomposeSource, message: msg }] : [];
     },
-    begin(state, i, random) {
+    begin(state, i, random): RegisteredEffectResolution {
       const msg = issue(state, i.action.context.actorId);
       if (msg || !geometry) throw Error(msg ?? 'Decompose unavailable');
       const actor = find(state, i.action.context.actorId)!;
@@ -1547,7 +1547,7 @@ export function createDecomposeHandler(geometry: StrikeGeometry | undefined): Ef
       const changes: StateChange[] = [
         { id: `${i.occurrenceId}:daily`, type: 'ancestry.daily-use', entityId: actor.id, source: decomposeSource, data: { key: 'Decompose' } },
       ];
-      const events: EventResolution['events'] = [];
+      const events: RuleEvent[] = [];
       for (const target of targets) {
         const immune = explicitEffectTraitImmunities(target, traits).length > 0 ||
           !!target.immunities?.some((im) => im.trim().toLowerCase() === 'void');
@@ -1608,7 +1608,7 @@ export function createAskTheBonesHandler(geometry: StrikeGeometry | undefined): 
       const msg = issue(state, i.action.context.actorId, i.action.context.targetIds);
       return msg ? [{ code: 'ask-the-bones-unavailable', ruleId: ASK_THE_BONES, source: askTheBonesSource, message: msg }] : [];
     },
-    begin(state, i, random) {
+    begin(state, i, random): RegisteredEffectResolution {
       const msg = issue(state, i.action.context.actorId, i.action.context.targetIds);
       if (msg) throw Error(msg);
       const actor = find(state, i.action.context.actorId)!;
@@ -1672,7 +1672,7 @@ export function createDanceOfTheMousedeerHandler(geometry: StrikeGeometry | unde
       const msg = issue(state, i.action.context.actorId, i.action.context.targetIds);
       return msg ? [{ code: 'dance-of-the-mousedeer-unavailable', ruleId: DANCE_OF_THE_MOUSEDEER, source: danceOfTheMousedeerSource, message: msg }] : [];
     },
-    begin(state, i, random) {
+    begin(state, i, random): RegisteredEffectResolution {
       const msg = issue(state, i.action.context.actorId, i.action.context.targetIds);
       if (msg || !geometry) throw Error(msg ?? 'Dance of the Mousedeer unavailable');
       const actor = find(state, i.action.context.actorId)!;
@@ -1682,7 +1682,7 @@ export function createDanceOfTheMousedeerHandler(geometry: StrikeGeometry | unde
       const clock = combatImmunityClock(geometry);
       const traits = ['illusion', 'occult', 'shadow', 'visual'];
       const changes: StateChange[] = [];
-      const events: EventResolution['events'] = [];
+      const events: RuleEvent[] = [];
       for (const tid of i.action.context.targetIds) {
         const target = find(state, tid)!;
         const dc = 10 + target.perception;
@@ -1859,7 +1859,7 @@ export function applyAncestryActionChange(
         isCrit: d.isCrit === true,
         extra: {
           attackerId: typeof d.attackerId === 'string' ? d.attackerId : undefined,
-          effectTraits: Array.isArray(d.traits) ? d.traits.filter((t): t is string => typeof t === 'string') : undefined,
+          damageSource: {directEffectTraits: Array.isArray(d.traits) ? d.traits.filter((t): t is string => typeof t === 'string') : undefined},
         },
       },
       geometry?.turnOwnerId,
@@ -1882,7 +1882,7 @@ export function applyAncestryActionChange(
   }
   if (change.type === 'ancestry.daily-use') {
     const key = d.key;
-    if (typeof key !== 'string' || !key.trim()) throw Error('Missing ancestry daily use key');
+    if (!isAncestryDailyUse(key)) throw Error('Missing ancestry daily use key');
     return state.map((c) => (c.id === change.entityId ? { ...c, daily: spendAncestryDailyUse(c.daily, key) } : c));
   }
   if (change.type === 'ancestry.scamper-end') {

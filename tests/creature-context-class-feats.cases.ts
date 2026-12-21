@@ -46,3 +46,20 @@ assert.equal(diversionAlertDC(tracker,foe.id,{...foe,traits:['human']}),resolveC
 const tracking:ExplorationHotspot={id:'trail',label:'Track',description:'Follow trail',skill:'survival',checkAction:'track',targetTraits:['fey'],dc:20,outcomes:{success:'Found'}};
 const trackerSheet={...base,className:'Ranger',level:6,feats:[feat(b.tracker),feat(b.greenwatch)],skills:{...base.skills,survival:{profRank:4 as const,modifier:12}}};
 assert.equal(resolveExplorationCheck(tracking,[trackerSheet],'auto')?.modifier,(resolveExplorationCheck({...tracking,targetTraits:[]},[trackerSheet],'auto')?.modifier??NaN)+2);
+
+import {effectiveCreatureLanguages,shareCreatureLanguage,voiceAllowsMindlessSocial} from '../src/lib/rules/combat/creatureContextClassFeats';
+assert.ok(effectiveCreatureLanguages(kin).includes('Pyric'));
+assert.equal(shareCreatureLanguage({...kin,languages:[]},{languages:['Pyric']}),true);
+assert.equal(shareCreatureLanguage({...kin,languages:[],kineticAuraActive:false},{languages:['Pyric']}),false);
+assert.equal(shareCreatureLanguage({...kin,languages:[],feats:[]},{languages:['Pyric']}),false);
+assert.equal(voiceAllowsMindlessSocial(kin,['elemental','fire','mindless'],'make-impression'),true);
+assert.equal(voiceAllowsMindlessSocial(kin,['elemental','water','mindless'],'make-impression'),false);
+assert.equal(voiceAllowsMindlessSocial(kin,['elemental','fire','mindless'],'demoralize'),false);
+assert.equal(voiceAllowsMindlessSocial({...kin,kineticAuraActive:false},['elemental','fire','mindless'],'request'),false);
+const elementalSpeaker={...base,className:'Kineticist',level:2,subclass:'Fire Gate',specials:['Fire Gate'],feats:[feat(b.voice)]};
+const elementalRequest:DialogueOption={...speech,targetTraits:['elemental','mindless','fire'],elementalEmpathy:{simpleRequest:true}};
+assert.ok(resolveDialogueCheck(elementalRequest,[elementalSpeaker],'auto'));
+assert.equal(resolveDialogueCheck(elementalRequest,[{...elementalSpeaker,feats:[]}],'auto'),undefined);
+assert.equal(resolveDialogueCheck({...elementalRequest,elementalEmpathy:undefined},[elementalSpeaker],'auto'),undefined);
+assert.equal(resolveDialogueCheck({...elementalRequest,targetTraits:['elemental','mindless','water']},[elementalSpeaker],'auto'),undefined);
+assert.equal(resolveDialogueCheck({...elementalRequest,elementalEmpathy:{}},[elementalSpeaker],'auto'),undefined);

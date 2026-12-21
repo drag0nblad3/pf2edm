@@ -234,6 +234,22 @@ import {reviewedAtomicDirectSaveSource as heightenedFearSource} from '../src/lib
  assert.equal(rejected.status,'rejected');assert.equal(rejected.snapshot,before);
 }
 console.log('Heightened Fear: five native recipients, one action/slot debit, sixth target rejected.');
+// Death Speaker is carried through the actual paid save transaction, not just its immunity helper.
+{
+ const spell=resolveHeightenedFear('Fear',3,'occult',5);
+ const caster={...spellHero,level:5,className:'Necromancer',feats:[{id:'feats:Olqa9St9mtKsRKN6',publishedFeatSourceId:'feats:Olqa9St9mtKsRKN6',name:'Death Speaker',level:1,category:'Class' as const,actions:'passive' as const,ruleStatus:'resolved' as const,summary:''}],spellcasters:[{...directCaster,tradition:'occult' as const,slotsMax:{3:1},slotsUsed:{},spells:[spell]}]};
+ const undead={...saveEnemy,id:'death-speaker-undead',x:1,y:0,traits:['undead','mindless'],immunities:['mental','fear','emotion']};
+ const construct={...undead,id:'death-speaker-construct',x:2,traits:['construct','mindless']};
+ for(const owner of [caster,{...caster,feats:[]}]){
+  const before=initialCombatantSnapshot([owner,undead,construct]);
+  const choice={actorId:owner.id,optionKey:buildCastOptions(owner)[0].key,rank:3,actionCost:2 as const};
+  const result=executeDirectSaveSpell(before,directSaveSpellRequest('death-speaker-fear',choice,[undead.id,construct.id]),0,spellGeometry,{next:()=>.1});
+  assert.equal(result.status,'completed',JSON.stringify(result));
+  assert.equal(result.snapshot.state[1].conditions.some(c=>c.name==='Frightened'),owner.feats.length>0);
+  assert.equal(result.snapshot.state[2].conditions.some(c=>c.name==='Frightened'),false);
+ }
+}
+
 
 import {settleCompiledRecurringHealing} from '../src/lib/rules/integration/compiledRecurringHealing';
 import {settleTurnBoundary} from '../src/lib/rules/integration/turnBoundary';

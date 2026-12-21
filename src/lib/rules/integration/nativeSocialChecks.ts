@@ -6,6 +6,7 @@
  * outcome, including the Overextending/Goading Feint alternative, Scoundrel
  * and Distracting Feint, Terrified Retreat, Terrifying Resistance and Antagonize.
  */
+import {shareCreatureLanguage} from '../combat/creatureContextClassFeats';
 import type {Combatant,ConditionInstance,DegreeOfSuccess,SkillKey} from '../../../types/pf2e';
 import type {NumericModifier} from '../resolution/modifiers';
 import type {StrikeGeometry} from './atomicStrike';
@@ -66,8 +67,7 @@ export function readSocialChoice(raw:unknown):SocialChoice|undefined{
 }
 
 function sharesLanguage(actor:Combatant,target:Combatant){
- const own=(actor.languages??(actor.side==='pc'?['Common']:[])).map(l=>l.toLowerCase());
- return !!target.languages?.some(l=>own.includes(l.toLowerCase()));
+ return shareCreatureLanguage({...actor,languages:actor.languages??(actor.side==='pc'?['Common']:[])},target);
 }
 
 /** Pure apart from aidRoll: with it, a prepared ally's Aid reaction (or a
@@ -162,7 +162,7 @@ function settleSocialOutcome(state:readonly Combatant[],plan:SocialPlan,degree:D
    {ownerId:target.id,targetId:actor.id,sourceId:ENJOY_THE_SHOW_SOURCE,option:degree},{kind:'turns',actorId:target.id,boundary:'end',remaining})});
  }
  if(kind==='demoralize'){
-  if(!succeeded||explicitEffectTraitImmunities(target,['mental','emotion','fear'],'limited').length)return next;
+  if(!succeeded||explicitEffectTraitImmunities(target,['mental','emotion','fear'],'limited',actor).length)return next;
   const frightened:ConditionInstance={name:'Frightened',value:degree==='criticalSuccess'?2:1};
   if(explicitConditionImmunity(target,frightened))return next;
   const grants=skillActionContributions(actor,{action:'demoralize',skill,physicalMenace:plan.physicalMenace,targetLevel:target.level,degree}).grants.map(k=>({...k,expiresOnId:target.id}));

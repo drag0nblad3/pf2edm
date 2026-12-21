@@ -255,3 +255,32 @@ console.log('Reviewed recipient effect sequence: native damage/condition/healing
 
 import './rules-condition-floor.cases';
 import './rules-daily-ability.cases';
+
+import {withMentalEffectSave} from '../src/lib/rules/effects/effectSaveOrigin';
+import {endTurnRequest,executeEndTurn} from '../src/lib/rules/integration/nativeTurnBoundary';
+import type {ImportedFeat} from '../src/types/pf2e';
+{
+ const feature:ImportedFeat={id:'class-features:Wpdeh6EkcAKA60oH',publishedFeatSourceId:'class-features:Wpdeh6EkcAKA60oH',name:'Stubborn',category:'Feature',level:3,actions:'passive',ruleStatus:'resolved',summary:''};
+ const gunslinger:Combatant={...liveHero,className:'Gunslinger',level:3,feats:[feature],conditions:[],saves:{fortitude:5,reflex:5,will:8},initiative:20};
+ const foe={...liveEnemy,initiative:10,conditions:[]};
+ const apply=(a:Combatant,degree:DegreeOfSuccess,save:'will'|'fortitude')=>settleSaveOutcome([a,foe],{
+  packets:[],persistent:[],conditions:withMentalEffectSave([{name:'Controlled'},{name:'Clumsy',value:1}],20,save,['mental'])
+ },{...settlementContext,originId:foe.id,targetId:a.id,applicationId:'stubborn-original',saveDegree:degree},()=>1).state;
+ const g={turnOwnerId:foe.id,round:1,encounterId:spellGeometry.encounter.id,sizeGeometry:{encounter:spellGeometry.encounter,tileMap:spellGeometry.tileMap}};
+ const boundary=(actors:Combatant[],random:number)=>executeEndTurn(initialCombatantSnapshot(actors),endTurnRequest('stubborn-boundary',foe.id),g,0,{next:()=>random}).snapshot;
+ const failed=apply(gunslinger,'failure','will');
+ assert.equal(failed[0].conditions.find(c=>c.name==='Controlled')?.effectSave?.retryAtNextStart,true);
+ const success=boundary(failed,.95);
+ assert.equal(success.receipts.at(-1)?.status,'completed');
+ assert.equal(success.state[0].conditions.some(c=>c.name==='Controlled'),false);
+ assert.ok(success.state[0].conditions.some(c=>c.name==='Clumsy'));
+ assert.equal(success.receipts.at(-1)?.events.filter(e=>e.data.label==='Control recovery').length,1);
+ const retryFailed=boundary(failed,.1);
+ assert.ok(retryFailed.state[0].conditions.some(c=>c.name==='Controlled'));
+ assert.equal(retryFailed.state[0].conditions.find(c=>c.name==='Controlled')?.effectSave?.retryAtNextStart,undefined);
+ for(const rejected of [apply(gunslinger,'criticalFailure','will'),apply(gunslinger,'failure','fortitude'),apply({...gunslinger,feats:[]},'failure','will'),retryFailed.state]){
+  assert.equal(rejected[0].conditions.find(c=>c.name==='Controlled')?.effectSave?.retryAtNextStart,undefined);
+  const result=boundary(rejected,.95);
+  assert.equal(result.receipts.at(-1)?.events.filter(e=>e.data.label==='Control recovery').length,0);
+ }
+}

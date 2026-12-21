@@ -433,7 +433,7 @@ export function executeLegacyBoardSpell(ports:Ports,
     if(witchHex(spell)&&turnOwner?.id===activeCombatant.id)setCombatants(prev=>openWitchPatronTrigger(prev,activeCombatant.id,round));
     if(composition)setCombatants(prev=>clearBardComposition(prev,activeCombatant.id));
     if(hymn&&chosenTarget){
-      if(!spellEffectImmunity(chosenTarget,spell).length){
+      if(!spellEffectImmunity(chosenTarget,spell,activeCombatant).length){
         const rank=effectiveSpellRank(spell,activeCombatant.level);
         setCombatants(prev=>beginHymn(prev,activeCombatant.id,chosenTarget.id,rank));
         pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:chosenTarget.name+' gains fast healing '+2*rank+' and '+2*rank+' temporary HP; Sustain each turn, up to four rounds.'});
@@ -441,7 +441,7 @@ export function executeLegacyBoardSpell(ports:Ports,
       return;
     }
     if(overture&&chosenTarget&&overtureSkill){
-      if(!spellEffectImmunity(chosenTarget,spell).length){
+      if(!spellEffectImmunity(chosenTarget,spell,activeCombatant).length){
         const effect:ConditionInstance={name:'Uplifting Overture',durationRounds:1,aidSkill:overtureSkill,affectedIds:[chosenTarget.id]};
         setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:applyBardCompositionCondition(c.conditions,c.id,effect)}:c));
         pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Prepared Performance-based Aid for '+chosenTarget.name+' ('+overtureSkill+').'});
@@ -456,12 +456,12 @@ export function executeLegacyBoardSpell(ports:Ports,
     }
     if(spell.isFocus&&chosenTarget&&['life boost','stoke the heart'].includes(lowerSpellName)){
       const effect=lowerSpellName==='life boost'?lifeBoostCondition(effectiveSpellRank(spell,activeCombatant.level),activeCombatant.id):sustainedHexCondition('Stoke the Heart',2+Math.floor((effectiveSpellRank(spell,activeCombatant.level)-1)/2),activeCombatant.id);
-      if(spellEffectImmunity(chosenTarget,spell).length){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:chosenTarget.name+' is immune.'});return;}
+      if(spellEffectImmunity(chosenTarget,spell,activeCombatant).length){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:chosenTarget.name+' is immune.'});return;}
       setCombatants(prev=>settleCombatConditionGrants(prev,chosenTarget.id,[effect]));
       pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:chosenTarget.name+' gains '+effect.name+' '+effect.value+'.'});return;
     }
     if(stabilization&&chosenTarget){
-      if(!spellEffectImmunity(chosenTarget,spell).length){
+      if(!spellEffectImmunity(chosenTarget,spell,activeCombatant).length){
         setCombatants(prev=>prev.map(c=>c.id===chosenTarget.id?settleOrdinaryStabilization(c)??c:c));
         pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:chosenTarget.name+' loses Dying, gains Wounded, and remains unconscious at 0 HP.'});
       }
@@ -601,7 +601,7 @@ export function executeLegacyBoardSpell(ports:Ports,
       const sure=hasCondition(activeCombatant,'Sure Strike');
       spendActions(activeCombatant.id,0,1);
       setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?consumeFeintAttackEffects(c,primaryTarget.id,false):c));
-      const immunities=spellEffectImmunity(primaryTarget,spell);
+      const immunities=spellEffectImmunity(primaryTarget,spell,activeCombatant);
       if(immunities.length){spawnImmunityOverlay(primaryTarget);spawnFloat(primaryTarget.x,primaryTarget.y,'IMMUNE','miss');playSfx('miss');pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:primaryTarget.name+' immune ('+immunities.join(', ')+').'});return;}
       const spellVis = getTargetVisibilityState(activeCombatant, primaryTarget, encounter, tileMap, lightSources, darknessZones);
       if (spellVis.flatCheckDC > 0 && !sure&&!shootingStarIgnoresConcealment(combatants,primaryTarget.id,spellVis)) {
@@ -743,7 +743,7 @@ export function executeLegacyBoardSpell(ports:Ports,
       // Cover between the area's origin and the creature adds to Reflex saves.
       const areaOrigin = preparedArea?.origin ?? activeCombatant;
       const coverBonus = saveKey === 'reflex' && isArea ? getAreaCoverBonus(foe, areaOrigin.x, areaOrigin.y, tileMap) : 0;
-      const immunities=spellEffectImmunity(foe,spell);
+      const immunities=spellEffectImmunity(foe,spell,activeCombatant);
       if(immunities.length){spawnImmunityOverlay(foe);spawnFloat(foe.x,foe.y,'IMMUNE','miss');summaryParts.push(foe.name+': immune ('+immunities.join(', ')+')');continue;}
       // Area effects do not target a concealed/hidden creature individually.
       if(!isArea){

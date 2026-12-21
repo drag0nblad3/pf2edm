@@ -154,7 +154,7 @@ export function nativePrimitiveDamage(lookup:(actionId:string)=>ActionDefinition
   if([...selected,...selectedPersistent].some(p=>p.type==='void')&&!canReceiveVitalDamage('void',recipient))throw Error('Native void damage requires a living recipient');
   const dice:{sides:number;value:number}[]=[];
   const recorded:DieRoller=sides=>{const value=checkedDie(roll,sides);dice.push({sides,value});return value;};
-  if(data.degree==='criticalSuccess'||(data.degree!==null&&avoidsSaveDamage(recipient,authority.saveType,data.degree))||explicitEffectTraitImmunities(recipient,traits,actionEffectTargeting(action)).length)return {state:[...state],raw:0,scaled:0,damage:0,hpDamage:0,hpLost:0,cappedDamage:0,dice,damageTypes};
+  if(data.degree==='criticalSuccess'||(data.degree!==null&&avoidsSaveDamage(recipient,authority.saveType,data.degree))||explicitEffectTraitImmunities(recipient,traits,actionEffectTargeting(action),state.find(a=>a.id===originId)).length)return {state:[...state],raw:0,scaled:0,damage:0,hpDamage:0,hpLost:0,cappedDamage:0,dice,damageTypes};
   const count=repetition(data,authority);
   if(data.shared&&(typeof sharedAmount!=='number'||!Number.isSafeInteger(sharedAmount)||sharedAmount<0))throw Error('Missing shared damage roll');
   const origin=state.find(a=>a.id===originId)!;

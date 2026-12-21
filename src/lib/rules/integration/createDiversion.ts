@@ -1,3 +1,4 @@
+import {shareCreatureLanguage} from '../combat/creatureContextClassFeats';
 import {feyTrackerModifiers} from '../combat/creatureContextClassFeats';
 import {familiarAid} from './familiarAid';
 import type {Combatant,GridTile} from '../../../types/pf2e';
@@ -23,7 +24,7 @@ export function spokenDiversionEligible(actor:Combatant,target:Combatant|undefin
    !hasCondition(target,'Deafened')&&!hasCondition(target,'Unconscious')&&
    !explicitEffectTraitImmunities(target,spokenTraits).length&&
    !combatActionRestrictions(actor,{id:'create-a-diversion',traits:spokenTraits}).length&&
-   !!actor.languages?.some(l=>target.languages?.some(t=>t.trim().toLowerCase()===l.trim().toLowerCase()))&&
+   shareCreatureLanguage(actor,target)&&
    Number.isFinite(target.perception)&&!checkCreatureLine(actor,target,tileMap).blocked;
 }
 export function diversionAlertDC(target:Combatant,actorId:string,actor?:Combatant):number{

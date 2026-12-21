@@ -1,3 +1,4 @@
+import {shareCreatureLanguage} from '../combat/creatureContextClassFeats';
 import {combatImmunityClock,sourceImmunityBlocks} from './combatSourceImmunity';
 import {ALARM_IMMUNITY} from './socialSkillSourceIds';
 import type {StrikeGeometry} from './atomicStrike';
@@ -46,7 +47,7 @@ export const bonMotBinding:DefenseBinding={definition:bonMotDefinition,admit:(st
  if(combatActionRestrictions(actor,{id:BON_MOT,traits}).length||hasCondition(actor,'Confused')||hasCondition(actor,'Fleeing')||
  (hasCondition(actor,'Raging')&&!hasCondition(actor,'Moment of Clarity')))return 'Cannot use Bon Mot right now';
  if(!target||target.id===actor.id||target.defeated||creatureDistanceFt(actor,target)>30||checkCreatureLine(actor,target,geometry.tileMap).blocked)return 'Choose a creature within 30 feet and line of effect';
- if(!actor.languages?.some(l=>target.languages?.some(t=>t.trim().toLowerCase()===l.trim().toLowerCase())))return 'Target must understand a shared language';
+ if(!shareCreatureLanguage(actor,target))return 'Target must understand a shared language';
  return undefined;
 }};
 
@@ -114,7 +115,7 @@ const alarmPolicy:SkillDefensePolicy={skill:'diplomacy',defense:'will',shared:tr
 export const noCauseForAlarmDefinition:ActionDefinition={id:NO_CAUSE_FOR_ALARM,source:alarmSource,automation:'automated',traits:{action:alarmTraits.map(id=>({id}))},costs:[{id:NO_CAUSE_FOR_ALARM+':action',resource:'actions',amount:3}],target:{kind:'creature',min:1,max:Number.MAX_SAFE_INTEGER},effects:[defenseEffect(NO_CAUSE_FOR_ALARM,alarmPolicy)]};
 export function noCauseForAlarmTargets(state:readonly Combatant[],actor:Combatant,geometry:StrikeGeometry):string[]{
  const clock=combatImmunityClock(geometry);
- return state.filter(target=>target.id!==actor.id&&!target.defeated&&hasCondition(target,'Frightened')&&creatureDistanceFt(actor,target)<=10&&!checkCreatureLine(actor,target,geometry.tileMap).blocked&&actor.languages?.some(l=>target.languages?.some(t=>t.trim().toLowerCase()===l.trim().toLowerCase()))&&!sourceImmunityBlocks(target,ALARM_IMMUNITY,actor.id,clock)).map(target=>target.id);
+ return state.filter(target=>target.id!==actor.id&&!target.defeated&&hasCondition(target,'Frightened')&&creatureDistanceFt(actor,target)<=10&&!checkCreatureLine(actor,target,geometry.tileMap).blocked&&shareCreatureLanguage(actor,target)&&!sourceImmunityBlocks(target,ALARM_IMMUNITY,actor.id,clock)).map(target=>target.id);
 }
 export function noCauseForAlarmRequest(id:string,actorId:string,targetIds:readonly string[]):ActionRequest{return {id,actorId,actionId:NO_CAUSE_FOR_ALARM,targetIds:[...targetIds]};}
 export const noCauseForAlarmBinding:DefenseBinding={definition:noCauseForAlarmDefinition,admit:(state,ctx,geometry)=>{

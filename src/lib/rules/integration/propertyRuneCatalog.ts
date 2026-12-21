@@ -1,4 +1,4 @@
-import type { EquipmentRecord } from '../../../data/compendium/equipment-types';
+import type { EquipmentRecord } from '../../equipmentCompendium';
 import type { SkillKey, WeaponAttack } from '../../../types/pf2e';
 import type { NumericModifier } from '../resolution/modifiers';
 

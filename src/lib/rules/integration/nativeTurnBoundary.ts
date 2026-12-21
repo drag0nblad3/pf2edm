@@ -1,3 +1,4 @@
+import {recoverControlSaveRetries} from './reviewedSaveRetry';
 import {activeApproachSource,compelledApproachAction,recoverApproachGrants} from './approachCompulsionLifecycle';
 import {heldItemVulnerability} from './heldItemVulnerability';
 import {containmentDamage} from './internalContainment';
@@ -163,7 +164,8 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:NativeTurnGeometry,
  if(curse>0&&!owner.defeated)damage(owner.id,{targetId:owner.id,rawDamage:curse,damageType:'fire'},'Curse of Engulfing Flames');
  event('turn.end',r.actorId,{round:g.round});
  const boundary=settleTurnBoundary(regeneration.end(working),r.actorId,g.round,ids,g,(actors,nextId,skipped,now)=>{
-  const ready=recoverApproachGrants(regeneration.beforeStart(actors,nextId,skipped),nextId,roll,(natural,total,dc,degree)=>event('check.degree',nextId,{label:'Compulsion recovery',natural,total,dc,degree})).map(unit=>{
+  const retried=recoverControlSaveRetries(regeneration.beforeStart(actors,nextId,skipped),nextId,roll,(natural,total,dc,degree)=>event('check.degree',nextId,{label:'Control recovery',natural,total,dc,degree,saveType:'will'}),now);
+  const ready=recoverApproachGrants(retried,nextId,roll,(natural,total,dc,degree)=>event('check.degree',nextId,{label:'Compulsion recovery',natural,total,dc,degree})).map(unit=>{
    const stage=unit.masterCombatantId===nextId?constructSparking(unit):0;
    if(!stage)return unit;
    const dc=10+stage,natural=roll(20),degree=evaluateDegreeOfSuccess(natural,natural,dc);

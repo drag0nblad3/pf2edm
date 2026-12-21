@@ -205,7 +205,7 @@ export function verySneakyMaxDistance(actor:AncestryActor,speed:number):number{
  * theme alone does not establish what made an individual square difficult.
  * Remaster Woodland Elf only changes Climb speed and Take Cover, so it does
  * not ignore difficult terrain. */
-export function ignoresAncestryTerrain(actor:AncestryActor&Partial<Pick<Combatant,'swimSpeedFt'>>,tile:GridTile|undefined,mode?:string):boolean{
+export function ignoresAncestryTerrain(actor:AncestryActor&Partial<Pick<Combatant,'alternateSpeeds'>>,tile:GridTile|undefined,mode?:string):boolean{
  if(tile?.terrain!=='difficult')return false;
  const cause=tile.ancestryTerrainCause;
  const wildwood=actor.side==='pc'&&!actor.masterCombatantId&&!!actor.sourceCharacterId&&
@@ -213,7 +213,7 @@ export function ignoresAncestryTerrain(actor:AncestryActor&Partial<Pick<Combatan
  const owns=(trait:string,feat:string,sourceId:string,min=1)=>actor.side==='pc'&&!actor.masterCombatantId&&!!actor.sourceCharacterId&&!!actor.playerAncestry&&!!actor.playerHeritage&&
   matchesAncestryFeat([trait],actor.playerAncestry,actor.playerHeritage)&&(ownedFixedAncestrySource(actor.feats??[],actor.level??0,{feat,sourceId},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')?.level??0)>=min;
  const forest=tile.naturalTerrain==='forest';
- const hasSwimSpeed=(actor.swimSpeedFt??0)>0||ancestryIdentity(actor.playerHeritage??'')==='wetlander lizardfolk';
+ const hasSwimSpeed=(actor.alternateSpeeds?.swim??0)>0||ancestryIdentity(actor.playerHeritage??'')==='wetlander lizardfolk';
  return (wildwood&&cause==='foliage')||(ownsAncestryFeat(actor,'dwarf','Rock Runner')&&cause==='stone')||
   (cause==='stone'&&(owns('oread','Steady on Stone','feats:FZuQPFnQ5UkBWLU9')||owns('dragonblood','Earthbond','feats:ED4CiawXGklyubnk',5)))||
   (forest&&owns('tripkee','Jungle Strider','feats:M41PGiFlLE2tByUL'))||

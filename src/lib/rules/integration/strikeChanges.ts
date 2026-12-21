@@ -95,6 +95,9 @@ import {reconcileReachBoundConditions} from '../combat/conditionState';
  * calls here. Damage reuses the same post-reaction state transition. */
 import {tauntOffGuard} from './guardianTaunt';
 
+export function shockArcDamageInput(targetId:string,amount:number,attackerId:string):import('./combatDamageInput').CombatDamageInput{
+ return {targetId,rawDamage:amount,damageType:'electricity',isCrit:false,extra:{packets:[{amount,type:'electricity'}],attackerId,magical:true,damageSource:{magical:true}}};
+}
 export function applyStrikeChange(state:readonly Combatant[],change:StateChange,regeneration?:RegenerationDamageAuthority,encounterId?:string,geometry?:StrikeGeometry):Combatant[]{
  const next=reconcileReachBoundConditions(syncContainmentPositions(applyStrikeChangeUnchecked(state,change,regeneration,encounterId,geometry)));
  assertRegenerationMutation(state,next,change,regeneration);
@@ -336,7 +339,11 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
  if(change.type==='strike.shock-arc'){
    const amount=Number(d.amount);
    if(!Number.isSafeInteger(amount)||amount<=0||typeof d.attackerId!=='string'||typeof d.turnOwnerId!=='string')throw Error('Invalid shock arc damage receipt');
-   return applyCombatDamage(state,{targetId:change.entityId,rawDamage:amount,damageType:'electricity',packets:[{amount,type:'electricity'}],attackerId:d.attackerId,critical:false,damageSource:{magical:true}},d.turnOwnerId).state;
+   if(!Array.isArray(d.recoveryDice))throw Error('Missing shock arc recovery dice');
+   const tape=[...d.recoveryDice];
+   const result=applyCombatDamage([...state],shockArcDamageInput(change.entityId,amount,d.attackerId),d.turnOwnerId,sides=>{const n=tape.shift();if(typeof n!=='number'||!Number.isSafeInteger(n)||n<1||n>sides)throw Error('Invalid shock arc recovery die');return n;},directRegenerationDamageAuthority(regeneration,change.entityId,false));
+   if(tape.length)throw Error('Unused shock arc recovery die');
+   return result.state;
  }
  if(change.type==='strike.assessment'){
     const target=state.find(c=>c.id===d.targetId),actor=state.find(c=>c.id===change.entityId);
