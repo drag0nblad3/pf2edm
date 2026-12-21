@@ -8,8 +8,8 @@ Baseline 2026-12-21 on main `1dd3db2`. Current column tracks the latest slice. A
 
 | Metric | Baseline | Current | Target |
 | --- | --- | --- | --- |
-| Sessions 1–6 automated / partial / manual | 701 / 216 / 590 | 713 / 234 / 560 (1.3 checkpoint) | No eligible gaps |
-| Eligible automated / eligible occurrences | 701/1,483 (47.27%) | 713/1,483 (48.08%) | 100% |
+| Sessions 1–6 automated / partial / manual | 701 / 216 / 590 | 725 / 234 / 548 (1.3 checkpoint 2) | No eligible gaps |
+| Eligible automated / eligible occurrences | 701/1,483 (47.27%) | 725/1,483 (48.89%) | 100% |
 | Core L0–4 equipment, legacy [Dec 20 table](CORE_LOW_LEVEL_EQUIPMENT_CENSUS.md) | 213/360 (59.2%) | 213/360 (59.2%) | Recheck after migration |
 | L1–5 feats / R0–3 spells compiled + verified | — / — | — / — | 100% eligible each |
 | L−1–5 bestiary fully playable | — | — | All eligible mechanics |
@@ -36,7 +36,7 @@ Use todo, in_progress, done or blocked. Done denotes delivered scope. Check requ
 | 0.2 | Build | tsconfig*, package.json, compendium declarations | done | [#1168](https://github.com/drag0nblad3/pf2edm/pull/1168) | Six JSON inputs isolated, four projects plus tests | Build, compendium tests, downstream diagnostics, Δ0 census |
 | 1.1 | Rules | rules/core expressions and roll context | done | [#1170](https://github.com/drag0nblad3/pf2edm/pull/1170) (supersedes #1169) | Safe brackets, clamp and common options for rolls and defenses; three ad hoc level-formula switches now share one evaluator | Lint, context and numeric contracts, owned grants/admission, ancestry catalog, bestiary runtime, full Strike suite, census Δ0 (701/216/590) |
 | 1.2 | Rules | core/ruleRegistry.ts and consumers | done | [#1171](https://github.com/drag0nblad3/pf2edm/pull/1171) | Formula values and slugs, defenses with exceptions, Immunity, every degree shape, AdjustModifier, Note. Closed level-formula admission sets removed. Owned admission 68 → 69 sources (Unyielding Force). Toggles and dice formulas deferred | Lint, registry and owned-pipeline contracts, inherited checks, admission, context, statistics, full Strike suite, census Δ0 (701/216/590) |
-| 1.3 | Rules | core preparation and ownership | in_progress | draft PR (branch `claude/project-thread-bzkqpe`) | Recursive grants, choices, items, strikes, actor properties | — |
+| 1.3 | Rules | core preparation and ownership | in_progress | [#1172](https://github.com/drag0nblad3/pf2edm/pull/1172) merged (shapes 1–2) | Saved-sheet choices, recursive grants, class-feature and action targets; deity/proficiency choices, ItemAlteration, Strike and actor properties remain | Lint, owned admission with choice-grant cases, acquisition and grant suites, census-test, census 725/234/548 |
 | 1.4 | Rules | rules/effects and clocks | todo | — | Mount and expire effect UUIDs on actors and tiles | — |
 | 2.1 | IR | core/contracts.ts, schema, resolver and effects | todo | — | One validated CompiledEntry pipeline | — |
 | 2.2 | IR | rules event dispatch | todo | — | Reactive Strike, Shield Block, Ferocity, talismans, snares, Grab/Knockdown/Push | — |
@@ -92,7 +92,15 @@ Text coverage (`scripts/owned-text-coverage.mjs`): ChoiceSet claims choose/selec
 
 Census at `f8713cd`: 713/234/560 (Δ +12 automated, +18 partial, −30 manual; Doctrine and First Doctrine automated, Arcane School, Arcane Thesis and Natural Ambition partial on text coverage).
 
-Next: shape 1 (actions pack grants with probe rows); shape 3 (deity and proficiency choices). Survey notes kept below.
+**Checkpoint 2 (shape 1).** Action-pack GrantItems resolve (`actionNames` in the owned inventory, `actions:` targets in the registry). An action target is never admitted by itself (`grant-action-probe-required`); `inspectImplicitClassFeatures` lists it as `grantedActions` and the census credits it only by execution: Cast a Spell when one of the character's spells settles in the spell probes, Drain Bonded Item by `probeBondedRecall` in `spellbookGreenlight.ts` (no recall before a spent preparation, recall without touching slots, none after the bond is used). Census at checkpoint 2: 725/234/548 (Δ from baseline +24 automated, +18 partial, −42 manual; Wizard Spellcasting and Arcane Bond automated in sessions 1–6).
+
+**Shape 3 survey (2026-12-21, no code).** Every remaining source is a value ChoiceSet (literal choices with actor predicates, or a `system.details.*` path) feeding an actor value, and each has a curated native owner that would have to read the rule instead:
+- Divine Font: `choices` heal/harm predicated on `deity:primary:font:*`, only effect `rollOption: divine-font`. Saved selection is `spellcasters[].fontSpell`, but Kyra's sheet has no `fontAcquisition`, so the deity predicate cannot be verified (needs a deity catalog with fonts; today only `reviewed-restricted-spell-sources.json` deity examples). Native owner: `fontChoice.ts` and preparation font slots. Text coverage would still be partial (slot counts by level).
+- Armor Proficiency: forced choice by pre-feat ranks (`defense:<cat>:rank:0`), then ActiveEffectLike `system.proficiencies.defenses.{selection}.rank` with `ternary(gte(@actor.level,13),2,1)`. The saved sheet only shows post-feat ranks; the pre-feat category comes from `reviewedArmorRanks.ts` (`classFeatureArmorRanks` at acquisition). Right fix: an armor-rank actor-value consumer in `ACTOR_VALUE_BINDINGS` that `reviewedArmorRanks.ts` calls, retiring its feat-name path (4.4 overlap).
+- Domain Initiate: `choices: system.details.deities.domains`, selection = feat `extra` (Kyra: Fire), plus ActiveEffectLike `flags.system.soulWarden.featCount` (needs a grant-flag counter consumer or a closed "no reader owned" rule). Needs deity domains.
+- Deity (Cleric): deity ChoiceSet with `itemType: deity` (deities pack not in the inventory), sanctification choice, ActorTraits, fist Strike and favored-weapon rank. Largest; needs deities pack, ActorTraits and Strike handlers.
+
+Recommended order: add the deities pack (fonts, domains, favored weapon, sanctification) to the owned inventory build, then Divine Font and Domain Initiate selections, then the armor-rank consumer. Census gain is small (Kyra only) and these touch curated owners, so they fit best with 4.4. Survey notes for shapes 1–2 kept below.
 
 **Active 1.3** (survey checkpoint, no code yet). Campaign GrantItem/ChoiceSet blockers: 14 sources, about 82 occurrences. They come in three shapes.
 
