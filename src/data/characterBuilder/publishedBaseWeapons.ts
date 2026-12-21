@@ -82,3 +82,17 @@ export function additionalBaseWeapons(existing:readonly WeaponCatalogItem[]):Wea
  }
  return result;
 }
+
+/** Deity favored weapons the common cohort lacks. The deity grants access to an
+ * uncommon one, so it is gated to that follower. Advanced weapons wait for
+ * favored-weapon training rules. */
+export function favoredDeityWeapons(existing:readonly WeaponCatalogItem[],slugs:readonly string[]):WeaponCatalogItem[]{
+ const key=(s:string)=>s.replace(/[-_]/g,'');
+ const have=new Set(existing.map(w=>key(w.id))),wanted=new Set(slugs.map(key)),result:WeaponCatalogItem[]=[];
+ for(const source of searchEquipment({type:'weapon',maxLevel:0})){
+  const weapon=source.ra==='uncommon'?acquiredPublishedBaseWeapon(source):undefined;
+  if(!weapon||weapon.category==='advanced'||!wanted.has(key(weapon.id))||have.has(key(weapon.id)))continue;
+  have.add(key(weapon.id));result.push({...weapon,favoredOnly:true});
+ }
+ return result;
+}

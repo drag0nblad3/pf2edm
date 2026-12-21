@@ -54,6 +54,7 @@ const isDedicationFeat = (f: CompendiumFeat) => f.t.includes('archetype') && /de
 
 import {buildReviewedPilotCharacter} from '../lib/rules/integration/reviewedPilotCharacter';
 import type {ReviewedFeatAcquisition} from '../lib/rules/integration/persistedFeatSources';
+import {championStartingWeaponAllowed} from '../lib/rules/progression/championDeity';
 import {clericDomainOptions,hasNativeDomainInitiate,clericDeityBenefits} from '../lib/rules/integration/clericDomains';
 import {restrictedSpellSelectionScope,resolveRestrictedSpellSelection,type RestrictedSpellSelectionToken} from '../lib/rules/integration/restrictedSpellSelection';
 import type {RestrictedSpellSelection} from '../lib/rules/integration/reviewedRestrictedSpellAcquisition';
@@ -138,6 +139,15 @@ function useCharacterBuilderController({ startingLevel = 1, onCreate, onCreateRe
   const deityBenefits=chosenDeity?clericDeityBenefits(chosenDeity):undefined;
   const domainDeity=chosenDeity&&hasNativeDomainInitiate(livePreview)?chosenDeity:undefined;
   const domainOptions=domainDeity?clericDomainOptions(domainDeity):[];
+  useEffect(()=>{setDraft(d=>{
+    if(d.clericDeityId===chosenDeity)return d;
+    const next={...d,clericDeityId:chosenDeity};
+    // Drop weapons only the previous deity opened.
+    const keep=(id:string)=>championStartingWeaponAllowed(next,id);
+    return {...next,primaryWeaponId:keep(d.primaryWeaponId)?d.primaryWeaponId:'dagger',
+      secondaryWeaponId:d.secondaryWeaponId&&!keep(d.secondaryWeaponId)?'':d.secondaryWeaponId,
+      additionalWeaponIds:d.additionalWeaponIds?.filter(keep)};
+  });},[chosenDeity]);
   const builderCtx = useMemo(() => contextFromCharacter(livePreview), [livePreview]);
   // Rogue Dedication's bonus skill feat: common, remastered skill feats you qualify for.
   const bonusSkillFeatOptions = useMemo(() => {

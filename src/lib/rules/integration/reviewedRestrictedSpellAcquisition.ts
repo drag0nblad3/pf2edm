@@ -60,6 +60,8 @@ function bindNewRestrictedSpellCharacter(sheet:CharacterSheet,draft:CharacterBui
   draft.level!==sheet.level||sheet.level>5)return fail('invalid-materialized-draft');
  const request=expectedRequest(sheet,pick);
  if(!request)return fail('invalid-explicit-restricted-choice');
+ // Starting weapons were opened for this deity; a different Font cannot keep them.
+ if(request.kind==='font'&&draft.clericDeityId&&draft.clericDeityId!==request.deityId)return fail('cleric-deity-mismatch');
  const approval=review(request);
  if(!approval||!approvalMatches(request,approval))return fail('missing-or-mismatched-independent-approval');
  let sc=ensurePreparedSlots(sheet.spellcasters[request.casterIndex]);

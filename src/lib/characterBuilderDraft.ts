@@ -106,6 +106,9 @@ export interface CharacterBuilderDraft {
   druidExploredOrder?: string;
   /** Name of a second companion when Animal and Leaf orders are combined. */
   druidSecondCompanionName?: string;
+  /** The deity of the currently selected Divine Font; it opens that deity's
+   * favored weapon as a starting choice and grants nothing by itself. */
+  clericDeityId?: string;
   /** A chosen primary deity domain, bound only during approved Font creation. */
   clericDomain?: {deityId:string;domain:string};
   clericSanctification?: {deityId:string;choice:NonNullable<CharacterSheet['sanctification']>;skill?:SkillKey};
