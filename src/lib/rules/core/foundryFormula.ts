@@ -8,6 +8,9 @@ const comparisons = new Map<string, Test['operator']>([
 ]);
 const functions = new Set(comparisons.values());
 const abilities = /^@actor\.abilities\.(str|dex|con|int|wis|cha)\.mod$/;
+const skillRank = /^@actor\.system\.skills\.([a-z]+)\.rank$/;
+const skillNames = new Set(['acrobatics','arcana','athletics','crafting','deception','diplomacy','intimidation','medicine',
+  'nature','occultism','performance','religion','society','stealth','survival','thievery']);
 
 // Translate only exact paths into flat snapshot keys. Never walk object properties.
 function factName(path: string): string {
@@ -16,9 +19,35 @@ function factName(path: string): string {
     case '@item.level': case 'item|level': case 'item|system.level.value': return 'item:level';
     case '@item.rank': case 'item|rank': return 'item:rank';
   }
+  if (path === '@actor.system.perception.rank') return 'self:perception:rank';
+  const skill = skillRank.exec(path);
+  if (skill && skillNames.has(skill[1])) return 'self:skill:' + skill[1] + ':rank';
   const ability = abilities.exec(path);
   if (ability) return 'self:ability:' + ability[1] + ':mod';
   throw Error('unsupported-formula-path');
+}
+
+/** Fact keys a compiled formula reads, for admission against a consumer's
+ * guaranteed fact domain. Throws on unsupported syntax or paths. */
+export function formulaFacts(input: unknown): string[] {
+  const keys = new Set<string>();
+  const walk = (node: unknown) => {
+    if (!node || typeof node !== 'object') return;
+    const n = node as Record<string, unknown>;
+    if (typeof n.fact === 'string') keys.add(n.fact);
+    for (const child of [...(Array.isArray(n.args) ? n.args : []), ...(n.test && typeof n.test === 'object' ? (n.test as {args?:unknown[]}).args ?? [] : [])]) walk(child);
+  };
+  if (typeof input === 'number' || typeof input === 'string') walk(compileFoundryFormula(input));
+  else if (input && typeof input === 'object' && !Array.isArray(input) && Array.isArray((input as {brackets?:unknown}).brackets)) {
+    const {field, brackets} = input as {field?: unknown; brackets: unknown[]};
+    keys.add(factName(typeof field === 'string' ? field : '@actor.level'));
+    for (const row of brackets) {
+      const value = row && typeof row === 'object' ? (row as {value?: unknown}).value : undefined;
+      if (typeof value !== 'number' && typeof value !== 'string') throw Error('invalid-bracket');
+      walk(compileFoundryFormula(value));
+    }
+  } else throw Error('invalid-formula');
+  return [...keys].sort();
 }
 
 /** Parse the pinned arithmetic subset into the same serializable AST used by
