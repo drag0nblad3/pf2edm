@@ -1,4 +1,5 @@
-import type {RuleIssue} from '../core/contracts';
+import type {Json,RuleIssue} from '../core/contracts';
+import {degreeAdjustmentsFrom} from '../core/ruleValueHandlers';
 import type {SkillKey} from '../../../types/pf2e';
 import {RuleRegistry} from '../core/ruleRegistry';
 import {isPredicate} from '../core/predicates';
@@ -7,6 +8,7 @@ import {effectTraitScope,saveActorEffectOptions} from './effectTraitScope';
 import {isDniFeat} from '../../compendium/contentDni';
 import {translateOwnedDamageDefense} from './ownedDefenseTranslation';
 import {translateOwnedGrant,translateUntrainedProficiency} from './ownedGrantTranslation';
+import {admissibleOwnedValue,linkedSlugs,translateOwnedAdjustModifier} from './ownedValueFacts';
 import {translateVitalityRule,translateBreathCapacityRule} from './ownedVitalityTranslation';
 import type {FeatOwner,FeatRuleCatalog,SourceRecord} from './runtimeModifiers';
 import inventory from '../../../data/compendium/owned-rule-inventory.json';
@@ -124,19 +126,25 @@ export function translateDefaultSaveDegree(rule:Record<string,unknown>,options:R
  const adjustment=rule.adjustment;
  if(!adjustment||typeof adjustment!=='object'||Array.isArray(adjustment)||!Object.keys(adjustment).length)
   return {code:'unsupported-degree-adjustment'} as const;
- // Foundry's `all` upgrade is the same native one-step improvement for
- // every nonterminal result; critical success is already at the ceiling.
- const entries=Object.entries(adjustment);
- const all=entries.length===1&&entries[0][0]==='all'&&entries[0][1]==='one-degree-better';
- if(!all&&entries.some(([from,to])=>!['criticalFailure','failure','success'].includes(from)||to!=='one-degree-better'))
+ // Every Foundry degree change (shifts and fixed results) shares the
+ // registry's degree vocabulary; the native save settles the first match.
+ if(!degreeAdjustmentsFrom({id:'preflight',type:'AdjustDegreeOfSuccess',source:{id:'preflight',kind:'feat',name:'preflight'},data:{}},adjustment as Json))
   return {code:'unsupported-degree-adjustment'} as const;
  if(!Array.isArray(rule.predicate)||!rule.predicate.length)return {code:'unbound-degree-progression'} as const;
  const translated=translatePredicate(rule.predicate,new Map(options));
  if(translated.status!=='candidate'||!('predicate' in translated)||!isPredicate(translated.predicate))
   return {code:translated.code??'unmapped-degree-predicate'} as const;
- return {from:all?['criticalFailure','failure','success']:Object.keys(adjustment),predicate:translated.predicate} as const;
+ return {adjustment:adjustment as Json,predicate:translated.predicate} as const;
 }
 
+/** One selector route table for every owned statistic element kind. */
+function statisticRoute(selector:string,predicate:unknown){
+ return saveSelectors.includes(selector)?{selector:'save',options:saveOptions}:
+   selector==='strike-attack-roll'?{selector:'attack',options:attackOptions}:
+   selector==='ac'?{selector:'ac',options:acOptions}:
+   selector==='initiative'?{selector:'initiative',options:initiativeOptions()}:
+   contextualSkillSelectors.includes(selector)&&scopedSkillPredicate(predicate)?{selector:'skill-check',options:contextualActionOptions(),numericFacts:contextualRankFacts()}:undefined;
+}
 /** Whole-root preflight. A registered handler alone does not establish
  * selector, predicate, acquisition or base-stat ownership. All occurrences
  * must have a complete currently native consumer before any is enabled.
@@ -175,7 +183,7 @@ export function defaultOwnedSourceIssues(source:SourceRecord):RuleIssue[]{
    if('code' in translated)fail(translated.code??'unsupported-dice-override',index,'Unbound base die-size override');
    continue;
   }
-  if(kind==='Resistance'||kind==='Weakness'){
+  if(kind==='Resistance'||kind==='Weakness'||kind==='Immunity'){
    const translated=translateOwnedDamageDefense(rule,20);
    if('code' in translated)fail(translated.code??'unsupported-defense',index,'Unbound damage defense');
    continue;
@@ -183,6 +191,17 @@ export function defaultOwnedSourceIssues(source:SourceRecord):RuleIssue[]{
   if(kind==='GrantItem'){
    const translated=translateOwnedGrant(source,rule);
    if('code' in translated)fail(translated.code??'unsupported-grant',index,'Unbound passive acquisition edge');
+   continue;
+  }
+  if(kind==='AdjustModifier'){
+   const selectors=Array.isArray(rule.selector)?rule.selector:[rule.selector];
+   if(!selectors.length||selectors.some(s=>typeof s!=='string')){fail('unsupported-selector',index,'Invalid selector');continue;}
+   for(const selector of selectors as string[]){
+    const route=statisticRoute(selector,rule.predicate);
+    if(!route){fail('unbound-selector',index,'No complete consumer for '+selector);continue;}
+    const t=translateOwnedAdjustModifier(rule,source.system.rules,route.options,'numericFacts' in route?route.numericFacts:undefined);
+    if('code' in t)fail(t.code,index,'Unbound modifier adjustment');
+   }
    continue;
   }
   if(kind!=='FlatModifier'){fail('unbound-element-consumer',index,'No complete default-on source consumer for '+kind);continue;}
@@ -196,14 +215,11 @@ export function defaultOwnedSourceIssues(source:SourceRecord):RuleIssue[]{
   }
   if(!selectors.length||selectors.some(s=>typeof s!=='string')){fail('unsupported-selector',index,'Invalid selector');continue;}
   for(const selector of selectors as string[]){
-   const route=saveSelectors.includes(selector)?{selector:'save',options:saveOptions}:
-     selector==='strike-attack-roll'?{selector:'attack',options:attackOptions}:
-     selector==='ac'?{selector:'ac',options:acOptions}:
-     selector==='initiative'?{selector:'initiative',options:initiativeOptions()}:
-     contextualSkillSelectors.includes(selector)&&scopedSkillPredicate(rule.predicate)?{selector:'skill-check',options:contextualActionOptions(),numericFacts:contextualRankFacts()}:undefined;
+   const route=statisticRoute(selector,rule.predicate);
    if(!route){fail('unbound-selector',index,'No complete consumer for '+selector);continue;}
-   const translated=translateRule(source,rule,index,{selectors:new Map([[selector,route.selector]]),selectedSelector:route.selector,options:route.options,numericFacts:'numericFacts' in route?route.numericFacts:undefined,allowDisplayLabel:true});
-   if(translated.status!=='candidate'||!('modifier' in translated)||!translated.modifier||!Number.isSafeInteger(translated.modifier.value)||!isPredicate(translated.modifier.predicate)){
+   const translated=translateRule(source,rule,index,{selectors:new Map([[selector,route.selector]]),selectedSelector:route.selector,options:route.options,numericFacts:'numericFacts' in route?route.numericFacts:undefined,allowDisplayLabel:true,
+     allowFormulaValue:true,allowLinkedSlug:typeof rule.slug==='string'&&linkedSlugs(source.system.rules).has(rule.slug)});
+   if(translated.status!=='candidate'||!('modifier' in translated)||!translated.modifier||!admissibleOwnedValue(translated.modifier.value)||!isPredicate(translated.modifier.predicate)){
     fail(translated.code??'unsupported-modifier',index,'message' in translated?String(translated.message):'Unsupported modifier');
    }
   }

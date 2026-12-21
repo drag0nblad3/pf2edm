@@ -698,7 +698,10 @@ assert.equal(druidFireResistance({...fireOwner,feats:[]}),0);
 assert.equal(resistanceValue('floor(@actor.level/2)',5),2);
 assert.equal(resistanceValue('max(1,floor(@actor.level/2))',1),1);
 assert.equal(resistanceValue('@actor.level',4),4);
-assert.equal(resistanceValue('@actor.level+9',4),undefined);
+// Level formulas share the core evaluator; other actor paths fail closed.
+assert.equal(resistanceValue('@actor.level+9',4),13);
+assert.equal(resistanceValue('@actor.abilities.con.mod',4),undefined);
+assert.equal(resistanceValue('@actor.level-9',4),undefined);
 assert.equal(inheritedResistance(fireOwner,'feats:UtRW3hYBTFG8HQLh'),0);
 const mentalOwner={...fireOwner,className:'Psychic',feats:[{...fireOwner.feats![0],name:'Mental Buffer',level:1,publishedFeatSourceId:'feats:UtRW3hYBTFG8HQLh'}],psychicPsyche:{activeTurns:1}} as Combatant;
 assert.equal(inheritedResistance(mentalOwner,'feats:UtRW3hYBTFG8HQLh'),4);

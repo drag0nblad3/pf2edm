@@ -3,20 +3,22 @@ import type { ActionDefinition, RuleContext, RuleElement, RuleElementHandler, Ru
 import { matchesPredicate } from './predicates';
 import { rollOptionDependencies, settleRollOptionDependencies } from './runtimeRollOptions';
 import { validateActionDefinition, validElement, validModifier } from './definitionValidation';
+import { adjustModifier, degreeAdjustmentsFrom, immunity, invalid, literalSlug, note, ruleNumber } from './ruleValueHandlers';
+import type { RuleImmunity, RuleModifierAdjustment, RuleNote } from './contracts';
 
 /** Production stat elements return ordinary typed candidates; the owning
  * statistic still decides its base, stacking and applicability. No state writes. */
-const invalid = (element: RuleElement, message: string) => ({
-  issues: [{ code: 'invalid-element-data', ruleId: element.id, source: element.source, message }],
-});
 const flatModifier: RuleElementHandler = {
   type: 'FlatModifier',
-  collect(element) {
-    const { selector, type, value } = element.data;
-    const candidate = { id: element.id, source: element.source, selector, type, value };
-    if (Object.keys(element.data).some(k => !['selector', 'type', 'value'].includes(k)) ||
-        !validModifier(candidate) || !Number.isSafeInteger(value))
-      return invalid(element, 'Expected one literal typed statistic modifier');
+  collect(element, context) {
+    const { selector, type, value, slug } = element.data;
+    // Literal, formula or bracket values resolve against the roll-local facts.
+    const resolved = ruleNumber(value, context);
+    const candidate = { id: element.id, source: element.source, selector, type, value: resolved,
+      ...(slug === undefined ? {} : { slug }) };
+    if (Object.keys(element.data).some(k => !['selector', 'type', 'value', 'slug'].includes(k)) ||
+        (slug !== undefined && !literalSlug(slug)) || !validModifier(candidate) || resolved === undefined)
+      return invalid(element, 'Expected one typed statistic modifier with a resolvable value');
     return { modifiers: [candidate as RuleModifier] };
   },
 };
@@ -37,11 +39,16 @@ const ephemeralOffGuard: RuleElementHandler = {
 const degreeImprovement: RuleElementHandler = {
   type: 'AdjustDegreeOfSuccess',
   collect(element, context) {
-    const { selector, from } = element.data;
-    if (Object.keys(element.data).length !== 2 || typeof selector !== 'string' ||
-        !context.roll || context.roll.selector !== selector ||
-        !['attack', 'skill', 'save'].includes(context.roll.kind) ||
-        context.roll.subjectId !== context.actorId || !Array.isArray(from) || !from.length ||
+    const { selector, from, adjustment } = element.data;
+    const scoped = typeof selector === 'string' && !!context.roll && context.roll.selector === selector &&
+      ['attack', 'skill', 'save', 'perception', 'flat'].includes(context.roll.kind) &&
+      context.roll.subjectId === context.actorId;
+    // General Foundry shape: one candidate per adjusted degree.
+    if (Object.hasOwn(element.data, 'adjustment')) {
+      const adjustments = Object.keys(element.data).length === 2 && scoped ? degreeAdjustmentsFrom(element, adjustment) : undefined;
+      return adjustments ? { degreeAdjustments: adjustments } : invalid(element, 'Expected a scoped degree adjustment map');
+    }
+    if (Object.keys(element.data).length !== 2 || !scoped || !Array.isArray(from) || !from.length ||
         new Set(from).size !== from.length ||
         from.some(d => !['criticalFailure', 'failure', 'success', 'criticalSuccess'].includes(d)))
       return invalid(element, 'Expected an exact scoped one-step degree improvement');
@@ -122,15 +129,20 @@ function damageDefense(kind: RuleDamageDefense['kind']): RuleElementHandler {
   return {
     type: kind === 'resistance' ? 'Resistance' : 'Weakness',
     collect(element, context) {
-      const { type, value } = element.data;
-      if (Object.keys(element.data).length !== 2 ||
+      const { type, value, exceptions, doubleVs } = element.data;
+      const resolved = ruleNumber(value, context);
+      const slugs = (list: unknown) => list === undefined || Array.isArray(list) && list.length <= 16 && list.every(literalSlug);
+      if (Object.keys(element.data).some(k => !['type', 'value', 'exceptions', 'doubleVs'].includes(k)) ||
           context.roll?.kind !== 'damage' || context.roll.selector !== 'damage-mitigation' ||
           context.roll.subjectId !== context.actorId ||
           typeof type !== 'string' || (!damageTypes.has(type) && !['physical','all-damage','precision','all'].includes(type)) ||
-          typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0)
-        return invalid(element, 'Expected one bound literal damage defense');
+          resolved === undefined || resolved < 0 || !slugs(exceptions) || !slugs(doubleVs) ||
+          (kind === 'weakness' && doubleVs !== undefined))
+        return invalid(element, 'Expected one bound damage defense with a resolvable value');
       return { damageDefenses: [{ id: element.id, source: element.source, kind,
-        require: [type === 'all' ? 'all-damage' : type], value }] };
+        require: [type === 'all' ? 'all-damage' : type], value: resolved,
+        ...(exceptions === undefined ? {} : { exceptions: [...exceptions as string[]] }),
+        ...(doubleVs === undefined ? {} : { doubleVs: [...doubleVs as string[]] }) }] };
     },
   };
 }
@@ -187,6 +199,9 @@ export class RuleRegistry {
     this.registerElement(damageDefense('weakness'));
     this.registerElement(itemGrant);
     this.registerElement(actorValue);
+    this.registerElement(adjustModifier);
+    this.registerElement(note);
+    this.registerElement(immunity);
   }
 
   registerAction(action: ActionDefinition): void {
@@ -221,12 +236,14 @@ export class RuleRegistry {
     itemGrants: readonly RuleItemGrant[];
     actorValues: readonly RuleActorValue[];
     rollOptions: readonly RuleRollOption[]; options: readonly string[];
-    degreeAdjustments: readonly RuleDegreeAdjustment[]; modifiers: readonly RuleModifier[]; exceptions: readonly RuleException[]; requirements: readonly RuleRequirement[]; issues: readonly RuleIssue[];
+    degreeAdjustments: readonly RuleDegreeAdjustment[]; modifierAdjustments: readonly RuleModifierAdjustment[];
+    notes: readonly RuleNote[]; immunities: readonly RuleImmunity[]; modifiers: readonly RuleModifier[]; exceptions: readonly RuleException[]; requirements: readonly RuleRequirement[]; issues: readonly RuleIssue[];
   } {
     const modifiers: RuleModifier[] = [], exceptions: RuleException[] = [], issues: RuleIssue[] = [], requirements: RuleRequirement[] = [];
     const degreeAdjustments: RuleDegreeAdjustment[] = [], dice: RuleDamageDice[] = [];
     const damageDefenses: RuleDamageDefense[] = [], diceSizeOverrides: RuleDiceSizeOverride[] = [], actorValues: RuleActorValue[] = [];
     const itemGrants: RuleItemGrant[] = [];
+    const modifierAdjustments: RuleModifierAdjustment[] = [], notes: RuleNote[] = [], immunities: RuleImmunity[] = [];
     const seen = new Set<string>(), valid: RuleElement[] = [];
     const signatures=new Map<string,string|undefined>(), conflicts=new Set<string>();
     const rollOptions: RuleRollOption[] = [];
@@ -308,10 +325,13 @@ export class RuleRegistry {
       damageDefenses.push(...(result.damageDefenses ?? []));
       itemGrants.push(...(result.itemGrants ?? []));
       actorValues.push(...(result.actorValues ?? []));
+      modifierAdjustments.push(...(result.modifierAdjustments ?? []));
+      notes.push(...(result.notes ?? []));
+      immunities.push(...(result.immunities ?? []));
       exceptions.push(...(result.exceptions ?? []));
       requirements.push(...(result.requirements ?? []));
       issues.push(...(result.issues ?? []));
     }
-    return { actorValues, modifiers, degreeAdjustments, damageDice: dice, diceSizeOverrides, damageDefenses, itemGrants, exceptions, requirements, issues, rollOptions, options: effective.options };
+    return { actorValues, modifiers, modifierAdjustments, notes, immunities, degreeAdjustments, damageDice: dice, diceSizeOverrides, damageDefenses, itemGrants, exceptions, requirements, issues, rollOptions, options: effective.options };
   }
 }

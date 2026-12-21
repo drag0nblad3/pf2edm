@@ -2,15 +2,11 @@ import type {Predicate,RuleElement} from '../core/contracts';
 
 import {resolveFoundryFormula} from '../core/foundryFormula';
 
-// Keep legacy admission stable while the general defense handler is pending.
-// Shared formula support alone does not prove a whole defense source.
-const admittedLevels=new Set([
- '1+floor(@actor.level/2)','floor(@actor.level/2)','max(1,floor(@actor.level/2))',
- 'max(floor(@actor.level/2),1)','@actor.level',
-]);
+/** Level-scaled defense values share the core formula path. Only the owner's
+ * level is in scope, so any other actor, item or flag path fails closed. */
 export function resistanceValue(value:unknown,level:number):number|undefined{
  if(!Number.isSafeInteger(level)||level<1||level>20)return;
- if(typeof value!=='number'&&(typeof value!=='string'||!admittedLevels.has(value.replace(/\s+/g,''))))return;
+ if(typeof value!=='number'&&typeof value!=='string')return;
  const result=resolveFoundryFormula(value,{'self:level':level});
  if(result.ok&&result.value>=0)return result.value;
 }
@@ -33,10 +29,19 @@ function armorPredicate(raw:unknown):Predicate|undefined{
  return {all};
 }
 
-/** Whole-source admission supports unconditional and positive worn-armor defenses. Other
- * selectors, condition-dependent effects, array types, choice references,
- * exceptions, overrides and dynamic expressions remain blocked. */
+/** Whole-source admission supports unconditional and positive worn-armor
+ * defenses, including damage-type immunities. Other selectors,
+ * condition-dependent effects, array types, choice references, exceptions
+ * and non-level expressions remain blocked. */
 export function translateOwnedDamageDefense(rule:Record<string,unknown>,level:number){
+ if(rule.key==='Immunity'){
+  if(Object.keys(rule).some(k=>!['key','type','ignored','predicate'].includes(k))||(rule.ignored!==undefined&&rule.ignored!==false))
+   return {code:'unsupported-defense-shape'} as const;
+  if(typeof rule.type!=='string'||!damageTypes.has(rule.type)||rule.type==='all')return {code:'unbound-immunity-type'} as const;
+  const predicate=armorPredicate(rule.predicate);
+  if(!predicate)return {code:'unsupported-defense-shape'} as const;
+  return {type:'Immunity' as RuleElement['type'],data:{type:rule.type} as Record<string,string|number>,predicate} as const;
+ }
  if(rule.key!=='Resistance'&&rule.key!=='Weakness')return {code:'unsupported-defense-kind'} as const;
  if(Object.keys(rule).some(k=>!['key','type','value','ignored','predicate'].includes(k))||
     (rule.ignored!==undefined&&rule.ignored!==false)||

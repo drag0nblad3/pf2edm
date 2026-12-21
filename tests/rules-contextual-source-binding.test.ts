@@ -122,3 +122,89 @@ import {ancestryHeritageResistances} from '../src/lib/ancestryHeritageRules';
  assert.deepEqual(ancestryHeritageResistances({ancestry:'Dwarf',heritage:'Forge Dwarf',level:7}),[{type:'fire',value:3}]);
 }
 console.log('Foundry clamp, untrained proficiency and heritage resistance formulas share one evaluator.');
+
+// Slice 1.2: general RuleRegistry value, defense, adjustment and note handlers.
+import {RuleRegistry} from '../src/lib/rules/core/ruleRegistry';
+import {resolveInheritedStatistic,type FeatRuleCatalog} from '../src/lib/rules/imports/runtimeModifiers';
+import {admissibleOwnedValue,ownerFormulaFacts,translateOwnedAdjustModifier} from '../src/lib/rules/imports/ownedValueFacts';
+import {translateOwnedDamageDefense} from '../src/lib/rules/imports/ownedDefenseTranslation';
+import {ownedDamageDefenses} from '../src/lib/rules/imports/ownedDamageDefenses';
+{
+ const registry=new RuleRegistry();
+ const roll=(kind:NonNullable<RuleContext['roll']>['kind'],selector:string):RuleContext=>({actorId:'pc',targetIds:[],source,actionId:'check:'+selector,
+  traits:{},options:[],facts:{'self:level':12,'self:skill:thievery:rank':3},roll:{id:'r',kind,selector,subjectId:'pc'}});
+ const el=(id:string,type:string,data:Record<string,unknown>)=>({id,type,source,data:data as RuleContext['facts']});
+ // Formula and bracket values resolve from roll-local facts; a missing fact fails closed.
+ let got=registry.collect([
+  el('fm:formula','FlatModifier',{selector:'ac',type:'circumstance',value:'ternary(gte(@actor.system.skills.thievery.rank,3),2,1)',slug:'trap-finder'}),
+  el('fm:brackets','FlatModifier',{selector:'ac',type:'status',value:{brackets:[{end:9,value:1},{start:10,value:2}]}}),
+  el('fm:missing','FlatModifier',{selector:'ac',type:'item',value:'@actor.system.skills.stealth.rank'}),
+  el('fm:badslug','FlatModifier',{selector:'ac',type:'item',value:1,slug:'Bad Slug'}),
+ ],roll('other','ac'));
+ assert.deepEqual(got.modifiers.map(m=>[m.id,m.value,m.slug]),[['fm:formula',2,'trap-finder'],['fm:brackets',2,undefined]]);
+ assert.deepEqual(got.issues.map(i=>i.ruleId),['fm:missing','fm:badslug']);
+ // Every Foundry degree change shape, one candidate per adjusted degree.
+ got=registry.collect([
+  el('ads:to','AdjustDegreeOfSuccess',{selector:'will',adjustment:{success:'to-critical-success',criticalFailure:'one-degree-better'}}),
+  el('ads:all','AdjustDegreeOfSuccess',{selector:'will',adjustment:{all:'two-degrees-worse'}}),
+  el('ads:legacy','AdjustDegreeOfSuccess',{selector:'will',from:['failure']}),
+  el('ads:bad','AdjustDegreeOfSuccess',{selector:'will',adjustment:{all:'one-degree-better',success:'to-failure'}}),
+  el('ads:unknown','AdjustDegreeOfSuccess',{selector:'will',adjustment:{failure:'three-degrees-better'}}),
+  el('ads:scope','AdjustDegreeOfSuccess',{selector:'fortitude',adjustment:{failure:'one-degree-better'}}),
+ ],roll('save','will'));
+ assert.deepEqual(got.degreeAdjustments.map(a=>[a.id,a.from,a.shift,a.to]),[
+  ['ads:to:success',['success'],undefined,'criticalSuccess'],['ads:to:criticalFailure',['criticalFailure'],1,undefined],
+  ['ads:all',['criticalFailure','failure','success','criticalSuccess'],-2,undefined],['ads:legacy',['failure'],1,undefined]]);
+ assert.deepEqual(got.issues.map(i=>i.ruleId),['ads:bad','ads:unknown','ads:scope']);
+ // AdjustModifier, notes and immunities are typed outputs for native owners.
+ got=registry.collect([
+  el('am:ok','AdjustModifier',{selector:'intimidation',slug:'intimidating-prowess',mode:'upgrade',value:'max(1,floor(@actor.level/6))'}),
+  el('am:mode','AdjustModifier',{selector:'intimidation',slug:'x',mode:'remove',value:0}),
+  el('note:ok','Note',{selector:'intimidation',text:'PF2E.SpecificRule.Fixture',title:'{item|name}',outcome:['success','criticalSuccess']}),
+  el('note:scope','Note',{selector:'medicine',text:'Elsewhere'}),
+  el('note:outcome','Note',{selector:'intimidation',text:'x',outcome:['best']}),
+ ],roll('skill','intimidation'));
+ assert.deepEqual(got.modifierAdjustments.map(a=>[a.id,a.slug,a.mode,a.value]),[['am:ok','intimidating-prowess','upgrade',2]]);
+ assert.deepEqual(got.notes.map(n=>[n.id,n.outcomes]),[['note:ok',['success','criticalSuccess']]]);
+ assert.deepEqual(got.issues.map(i=>i.ruleId),['am:mode','note:scope','note:outcome']);
+ got=registry.collect([
+  el('imm:fire','Immunity',{type:'fire'}),el('imm:bad','Immunity',{type:'Fire Damage'}),
+  el('res:formula','Resistance',{type:'physical',value:'floor(@actor.level/2)',exceptions:['adamantine'],doubleVs:['non-magical']}),
+  el('weak:double','Weakness',{type:'cold',value:5,doubleVs:['critical']}),
+ ],roll('damage','damage-mitigation'));
+ assert.deepEqual(got.immunities.map(i=>i.type),['fire']);
+ assert.deepEqual(got.damageDefenses.map(d=>[d.id,d.value,d.exceptions,d.doubleVs]),[['res:formula',6,['adamantine'],['non-magical']]]);
+ assert.deepEqual(got.issues.map(i=>i.ruleId),['imm:bad','weak:double']);
+ assert.equal(registry.collect([el('imm:fire','Immunity',{type:'fire'})],roll('skill','intimidation')).issues.length,1);
+}
+{
+ // Owned pipeline: formula values, linked slugs and sibling AdjustModifier
+ // settle in the native statistic stack; foreign targets stay unbound.
+ const rules=[
+  {key:'FlatModifier',selector:'will',type:'circumstance',slug:'fixture-bonus',predicate:['fear'],value:'ternary(gte(@actor.level,10),2,1)'},
+  {key:'AdjustModifier',selector:'will',slug:'fixture-bonus',mode:'upgrade',predicate:['fear'],value:'@actor.system.skills.thievery.rank'},
+ ];
+ const catalog:FeatRuleCatalog={schemaVersion:1,upstream:'foundryvtt/pf2e',revision:'0'.repeat(40),records:[{id:'feats:fixtureAdjust',name:'Fixture Adjust',type:'feat',
+  file:'fixture.json',parentId:null,level:1,publication:{title:'Fixture',license:'ORC',remaster:true},system:{actionType:{value:'passive'},rules}}]};
+ const ranked=(o:object)=>o as Parameters<typeof resolveInheritedStatistic>[0];
+ const owner={id:'pc',level:12,skillRanks:{thievery:8},feats:[{id:'f1',name:'Fixture Adjust',level:1,publishedFeatSourceId:'feats:fixtureAdjust'}]} as Parameters<typeof resolveInheritedStatistic>[0];
+ const binding={selector:'will' as const,baseIncludesFeatModifiers:false,options:new Map([['fear','effect:trait:fear']]),activeOptions:['effect:trait:fear'],requireCompendiumId:true,sourceSelectors:['will']};
+ { const r=resolveInheritedStatistic(owner,binding,10,[],catalog); assert.equal(r.total,14,JSON.stringify(r.issues)); }
+ assert.equal(resolveInheritedStatistic(ranked({...owner,skillRanks:{thievery:2}}),binding,10,[],catalog).total,12);
+ assert.equal(resolveInheritedStatistic(ranked({...owner,level:5,skillRanks:{}}),binding,10,[],catalog).issues.length>0,true);
+ assert.equal(resolveInheritedStatistic(owner,{...binding,activeOptions:[]},10,[],catalog).total,10);
+ assert.deepEqual(ownerFormulaFacts({level:4,skillRanks:{thievery:4},skills:{stealth:{profRank:6}}}),{'self:level':4,'self:skill:thievery:rank':2,'self:skill:stealth:rank':3});
+ assert.equal(admissibleOwnedValue('ternary(gte(@actor.system.skills.thievery.rank,3),2,1)'),true);
+ for(const bad of ['@weapon.system.damage.dice','@actor.abilities.str.mod','@actor.flags.system.x',1.5])assert.equal(admissibleOwnedValue(bad),false,String(bad));
+ assert.equal('code' in translateOwnedAdjustModifier({key:'AdjustModifier',selector:'stealth-check',slug:'armor-check-penalty',mode:'add',value:1},rules,new Map()),true);
+ // Damage-type immunities and level formulas join owned damage defenses.
+ assert.deepEqual(translateOwnedDamageDefense({key:'Immunity',type:'fire'},5),{type:'Immunity',data:{type:'fire'},predicate:{all:[]}});
+ assert.equal('code' in translateOwnedDamageDefense({key:'Immunity',type:'fear-effects'},5),true);
+ assert.deepEqual(translateOwnedDamageDefense({key:'Resistance',type:'all',value:'ternary(gte(@actor.level,20),10,5)'},20),{type:'Resistance',data:{type:'all',value:10},predicate:{all:[]}});
+ assert.equal('code' in translateOwnedDamageDefense({key:'Resistance',type:'fire',value:'@actor.abilities.con.mod'},20),true);
+ const guardian=ownedDamageDefenses({id:'g',side:'pc',level:20,wearingArmor:true,armorCheck:{sourceId:'equipment:Gq1cZWSKOtJhKd2p',strength:4,checkPenalty:-3,speedPenalty:-10,flexible:false,noisy:false},feats:[{id:'u',name:'Unyielding Force',level:20,actions:'passive',publishedFeatSourceId:'feats:kMB1fIU6SVbHUgXn'} as ImportedFeat]});
+ assert.deepEqual(guardian.resistances,[{type:'physical',value:16}],JSON.stringify(guardian));
+ assert.deepEqual(ownedDamageDefenses({id:'g',side:'pc',level:20,feats:[{id:'u',name:'Unyielding Force',level:20,actions:'passive',publishedFeatSourceId:'feats:kMB1fIU6SVbHUgXn'} as ImportedFeat]}).resistances,[]);
+ assert.deepEqual(guardian.immunities,[]);
+}
+console.log('General registry handlers: formula values, slugs, degree shapes, modifier adjustments, notes, immunities and owned defenses passed.');
