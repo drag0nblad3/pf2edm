@@ -9,7 +9,7 @@
     "build": "node scripts/check-compendiums.mjs && vite build",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
-    "lint": "tsc --noEmit",
+    "lint": "tsc -b",
     "prepare": "git rev-parse --git-dir >/dev/null 2>&1 && git config core.hooksPath .githooks && git config merge.ts-imports.name 'combine import-only conflicts' && git config merge.ts-imports.driver 'node scripts/merge-driver-imports.mjs %O %A %B %L' || true",
     "bestiary:generate": "node scripts/refresh-compendiums.mjs creatures",
     "bestiary:test": "node --test tests/bestiary-generator.test.mjs && bun tests/bestiary-runtime.test.ts",

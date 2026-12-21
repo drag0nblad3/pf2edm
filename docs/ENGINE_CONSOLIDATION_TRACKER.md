@@ -32,7 +32,7 @@ Use todo, in_progress, done or blocked. Done denotes delivered scope. Check requ
 | Slice ID | Phase | Scope & Owned Paths | Status | PR / Head SHA | Unlocks / Deletions | Verification Observed |
 | --- | --- | --- | --- | --- | --- | --- |
 | 0.1 | Governance | Root Markdown and docs/ | done | [#1167](https://github.com/drag0nblad3/pf2edm/pull/1167) | One queue, one plan archived | Lint, offline check, 95 tests passed, 1 opt-in skipped, 93 links, census Δ0 |
-| 0.2 | Build | tsconfig*, package.json, compendium loaders | todo | — | Isolate JSON, core/compiler/campaigns/UI references | — |
+| 0.2 | Build | tsconfig*, package.json, compendium declarations | in_progress | build/typed-compendium-projects | Six JSON inputs isolated, checking project boundaries | Initial declaration-only lint 14.46 s |
 | 1.1 | Rules | rules/core expressions and roll context | todo | — | Safe brackets and common options for rolls and defenses | — |
 | 1.2 | Rules | core/ruleRegistry.ts and consumers | todo | — | General modifiers, dice, defenses, adjustments, toggles and notes | — |
 | 1.3 | Rules | core preparation and ownership | todo | — | Recursive grants, choices, items, strikes, actor properties | — |
@@ -83,4 +83,4 @@ Mark active → migrated → deleted. Require schema, headless and campaign pari
 
 **0.1 complete** on `docs/engine-consolidation-baseline`. Both runs used unchanged main inputs. All 1,507 entries matched. No files retired. Check #1167 for final CI and merge status.
 
-**Next 0.2** after #1167 lands. No known implementation blocker. Profile JSON inputs to tsc, isolate large compendiums behind typed boundaries, then introduce the four project references without dropping type coverage.
+**Active 0.2** from main 6bb5b99. Verify project ownership against the original file list and compare cold and warm lint. Profile JSON inputs to tsc, isolate large compendiums behind typed boundaries, then introduce the four project references without dropping type coverage.

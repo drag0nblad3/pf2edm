@@ -1,6 +1,6 @@
 #!/bin/sh
 # Pre-push type check: about half of failed PR CI runs are type errors that
-# `tsc --noEmit` finds locally in ~20 s. Installed by `bun install` (the
+# the incremental project build catches locally. Installed by `bun install` (the
 # package.json "prepare" script sets core.hooksPath to .githooks).
 # Skip once with `git push --no-verify` or SKIP_PREPUSH=1 git push.
 [ -n "$SKIP_PREPUSH" ] && exit 0
@@ -17,7 +17,7 @@ if [ ! -d node_modules ]; then
   exit 0
 fi
 echo "pre-push: running type check (bun run lint)..." >&2
-if command -v bun >/dev/null 2>&1; then bun run lint; else npx --no-install tsc --noEmit; fi
+if command -v bun >/dev/null 2>&1; then bun run lint; else npx --no-install tsc -b; fi
 status=$?
 if [ "$status" -ne 0 ]; then
   echo "pre-push: type check failed; fix the errors above or push with --no-verify." >&2
