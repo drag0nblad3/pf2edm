@@ -2,11 +2,11 @@
 
 Baseline 7dc58158701626ec21408f4b17302005794fab12 (#1092). The 149 progression entries below are an acquisition inventory only. A matching source never proves that an effect executes.
 
-## Findings before gameplay changes
+## Bounded gameplay findings
 
-- Fighter, Bravery (3). The shared save degree function accepts fear from the boolean or the trait for other upgrades, but Bravery only reads the boolean. Direct trait-only Will checks miss the upgrade. Normalize once and keep the Will and success requirements.
-- Necromancer, Inevitable Return (3). Already implemented in ownedDeathReaction and primitiveDeathResponse. Existing reaction tests cover ordinary Strikes, direct spells and turn damage. The placement planner suppresses every death when any regeneration grant is present, even on another creature. Scope the exclusion to the dead recipient. Keep the Small/Medium and 30-foot restrictions and linked-state safeguards.
-- Gunslinger, Stubborn (3). Will proficiency is present. No binding found for a failed noncritical Will save imposing Controlled to a second save on the next turn in the inspected save and boundary paths. Needs original source, degree, DC, live condition and recovery timing. Check other retry owners before extending.
+- Fighter, Bravery (3). Current main already normalizes fear from the boolean or trait in the shared Will save degree function. Trait-only, normalized, non-fear and non-Will regression cases cover the requirement.
+- Necromancer, Inevitable Return (3). Current main already scopes the regeneration exclusion to the deceased recipient in the shared reaction and placement planner. Existing reaction regressions cover ordinary Strikes, direct spells, turn damage and unrelated regeneration.
+- Gunslinger, Stubborn (3). The shared save settlement binds a one-shot retry to a newly imposed Controlled grant from an ordinary failed Will save; the native next-start boundary rerolls the recorded DC, consumes the retry, and removes only that grant on success. Critical failure and non-Will saves do not qualify.
 - Monk, Mystic Strikes (3). Ranged eligibility already changed in #1092. Full suite results pending at review.
 - Summoner unlimited signatures are assigned in bounded repertoire settlement. Investigator Keen Recollection has a combat Recall Knowledge caller. Shared Vigilance has a companion projection. These are code observations only.
 

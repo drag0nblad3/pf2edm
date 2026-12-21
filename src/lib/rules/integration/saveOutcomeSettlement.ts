@@ -1,3 +1,4 @@
+import {bindControlSaveRetry} from './reviewedSaveRetry';
 import {prepareAutomaticShieldBlock,type AutomaticShieldGeometry} from './automaticShieldBlock';
 import type {CombatDamageInput} from './combatDamageInput';
 import {settleContainmentDamageRupture,type ContainmentGeometry} from './internalContainment';
@@ -45,6 +46,8 @@ export interface SaveOutcomeSettlementContext {
  nowSeconds?:number;
  fallbackDamageType:string;
  criticalDamage:boolean;
+ /** Resolved degree of the originating save, never inferred from damage. */
+ saveDegree?:DegreeOfSuccess;
  /** Actual critical failure on a damaging save. */
  criticalDamagingSave?:boolean;
  /** Receipt identity for breath loss when the outcome has no scoped condition application. */
@@ -80,7 +83,7 @@ export function settleSaveOutcome(state:readonly Combatant[],outcome:SaveOutcome
  const attackerId=environmental?undefined:context.originId;
  // The settlement owner supplies direct effect facts (not the caster's traits).
  const target=state.find(c=>c.id===context.targetId)!;
- const grantsForTarget=reduceFixedConditionDurations(outcome.conditions,context.damageSource?.directEffectTraits,ancestryConditionDurationReductions(target));
+ const grantsForTarget=reduceFixedConditionDurations(bindControlSaveRetry(target,outcome.conditions,context.saveDegree,context.applicationId),context.damageSource?.directEffectTraits,ancestryConditionDurationReductions(target));
  const split=partitionSpellOutcomeConditions(grantsForTarget);
  const origin=context.applicationId?{sourceId:context.originId,applicationId:context.applicationId}:undefined;
  const beforeDamage=settleRegenerationConditionOutcome(state,context.targetId,context.turnOwnerId,context.regeneration,protectedByRegeneration=>settleSpellOutcomeConditions(state,context.targetId,split.before,origin,protectedByRegeneration,context.nowSeconds));
@@ -124,7 +127,7 @@ export function settleSpellSaveOutcome(state:readonly Combatant[],spell:SpellEnt
  if(avoidsSaveDamage(state.find(c=>c.id===targetId),spell.saveType,degree))outcome.packets=[];
  const consumed=state.map(c=>c.id===targetId?{...c,conditions:consumeMonsterHunterReward(c.conditions,'Monster Warden',casterId)}:c);
  const nonlethal=spell.traits?.some(t=>t.trim().toLowerCase()==='nonlethal')===true;
- const result=settleSaveOutcome(consumed,outcome,{nonlethal,spell:true,...(spell.publishedSpellSourceId?{spellSourceId:spell.publishedSpellSourceId}:{}),originId:casterId,applicationId,targetId,turnOwnerId:g.turnOwnerId,nowSeconds:g.nowSeconds,fallbackDamageType:spell.damageType??'force',criticalDamage:degree==='criticalFailure',criticalDamagingSave:degree==='criticalFailure',magical:true,damageSource:{magical:true,ghostTouch:false,directEffectTraits:spell.traits??[]},tileMap:g.tileMap,containmentGeometry:g,regeneration:g.regeneration,...(windows?{protectDamage:(s,packets,die,mitigated)=>windows.protect(s,targetId,true,packets,spell.name,die,mitigated)}:{})},roll);
+ const result=settleSaveOutcome(consumed,outcome,{nonlethal,spell:true,...(spell.publishedSpellSourceId?{spellSourceId:spell.publishedSpellSourceId}:{}),originId:casterId,applicationId,targetId,turnOwnerId:g.turnOwnerId,nowSeconds:g.nowSeconds,fallbackDamageType:spell.damageType??'force',saveDegree:degree,criticalDamage:degree==='criticalFailure',criticalDamagingSave:degree==='criticalFailure',magical:true,damageSource:{magical:true,ghostTouch:false,directEffectTraits:spell.traits??[]},tileMap:g.tileMap,containmentGeometry:g,regeneration:g.regeneration,...(windows?{protectDamage:(s,packets,die,mitigated)=>windows.protect(s,targetId,true,packets,spell.name,die,mitigated)}:{})},roll);
  const after=result.state.map(c=>{
   if(c.id!==targetId)return c;
   const immune=applySpellSaveImmunity(c,spell,degree,casterId,g.encounter.id,{kind:'combat',encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId,phase:'during-turn',nowSeconds:g.nowSeconds});

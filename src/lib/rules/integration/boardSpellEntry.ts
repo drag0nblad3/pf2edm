@@ -179,7 +179,7 @@ export function initiateBoardSpellCast({ activeCombatant, selectedTarget, strike
       if(weapon.isRanged&&!rangedSpellstrikeEligible(activeCombatant,target,weapon,tileMap))return;
       const rankUsed=rank??spell.rank;
       if(option.ranks.length&&!option.ranks.some(r=>r.rank===rankUsed&&r.free>0))return;
-      const immune=spellEffectImmunity(target,spell).length>0;
+      const immune=spellEffectImmunity(target,spell,activeCombatant).length>0;
       if(!executeStrike(activeCombatant,target,weapon,{actionCost:2,mapIncrement:2,...(weapon.isRanged?volatileSparkSpellstrike(activeCombatant,target,weapon,tileMap)?{firearmSpellstrike:true}:{rangedSpellstrike:true}:{}),extraSpellDamage:immune?undefined:{formula:!weapon.isRanged&&spell.name.toLowerCase()==='ignition'?spell.damageFormula!.replace(/d4/g,'d6'):spell.damageFormula!,type:spell.damageType??'force',persistent:spell.persistentDamage?{...spell.persistentDamage,formula:!weapon.isRanged&&spell.name.toLowerCase()==='ignition'?spell.persistentDamage.formula.replace(/d4/g,'d6'):spell.persistentDamage.formula}:undefined},labelOverride:'Spellstrike ('+spell.name+')'}))return;
       setCombatants(prev=>{
         const updated=prev.map(c=>c.id===activeCombatant.id?{...c,...(plan?.ok?plan.resources:{}),spellstrikeSpent:true}:c);

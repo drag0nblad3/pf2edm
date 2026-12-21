@@ -4313,5 +4313,29 @@
       "src/lib/rules/integration/primitiveSpellBinding.ts: spirit-shield-damage tail on native spell attacks",
       "src/lib/rules/integration/nativePlannedAttack.ts: bombs, blasts and other planned attack rolls"
     ]
+  },
+  {
+    "id": "condition.one-shot-next-start-save-retry",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/reviewedSaveRetry.ts",
+      "symbol": "recoverControlSaveRetries"
+    },
+    "testCandidate": "tests/rules-atomic-strike.save-batches-and-resources.cases.ts",
+    "integrationEvidence": [
+      "Origination through settleSaveOutcome and nativeTurnBoundary start callback; one-shot source-owned condition recovery"
+    ]
+  },
+  {
+    "id": "communication.active-aura-element-languages",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/combat/creatureContextClassFeats.ts",
+      "symbol": "effectiveCreatureLanguages"
+    },
+    "testCandidate": "tests/creature-context-class-feats.cases.ts",
+    "integrationEvidence": [
+      "Shared social checks use live aura-derived language projection"
+    ]
   }
 ]

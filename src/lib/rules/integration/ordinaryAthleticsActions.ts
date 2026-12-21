@@ -1,4 +1,5 @@
 import {recallSubjectCheckModifiers,consumeRecallSubjectCheck} from './ancestryRecallRewards';
+import {lungeStrikeAvailable} from './strikeFeatEligibility';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {projectTwistingTreeStaff} from './magusTwistingTree';
 import {monkManeuverWeapon} from '../combat/monkManeuverWeapon';
@@ -45,14 +46,23 @@ export type Maneuver='trip'|'grapple'|'shove'|'disarm';
 const kinds=['trip','grapple','shove','disarm'] as const;
 const maneuverLabel:Record<Maneuver,string>={trip:'Trip',grapple:'Grapple',shove:'Shove',disarm:'Disarm'};
 export const ORDINARY_ATHLETICS='check.ordinary-athletics';
-export const ordinaryAthleticsDefinitions:ActionDefinition[]=kinds.map(kind=>{
- const id='basic:'+kind;
- return {id,source:{id,kind:'basic',name:maneuverLabel[kind]},automation:'automated',traits:{action:[{id:'attack'}]},
- costs:[{id:id+':cost',resource:'actions',amount:1}],target:{kind:'creature',min:1,max:1},effects:[{id:id+':effect',type:ORDINARY_ATHLETICS,data:{kind}}]};
+export const lungeManeuvers=['disarm','shove','trip'] as const;
+export type LungeManeuver=typeof lungeManeuvers[number];
+const lungeId=(kind:Maneuver)=>'feat:lunge-'+kind;
+export const ordinaryAthleticsDefinitions:ActionDefinition[]=[...kinds.map(kind=>({kind,lunge:false})),...lungeManeuvers.map(kind=>({kind,lunge:true}))].map(({kind,lunge})=>{
+ const id=lunge?lungeId(kind):'basic:'+kind;
+ return {id,source:lunge?{id:'feats:rTkr1EqpAN6YtnAh',kind:'feat',name:'Lunge ('+maneuverLabel[kind]+')'}:{id,kind:'basic',name:maneuverLabel[kind]},automation:'automated',traits:{action:[{id:'attack'}]},
+ costs:[{id:id+':cost',resource:'actions',amount:1}],target:{kind:'creature',min:1,max:1},effects:[{id:id+':effect',type:ORDINARY_ATHLETICS,data:{kind,...(lunge?{lunge:true}:{})}}]};
 });
 export const ordinaryAthleticsIds=ordinaryAthleticsDefinitions.map(d=>d.id);
 export function ordinaryAthleticsRequest(id:string,actorId:string,targetId:string,kind:Maneuver,assured=false,weaponId?:string,crush?:GrappleDamageChoice):ActionRequest{
  return {id,actorId,actionId:'basic:'+kind,targetIds:[targetId],...((assured||weaponId!==undefined||crush!==undefined)?{choices:{...(assured?{assured:true}:{}),...(weaponId!==undefined?{weaponId}:{}),...(crush!==undefined?{crush}:{})}}:{})};
+}
+export function lungeManeuverRequest(id:string,actorId:string,targetId:string,kind:LungeManeuver,weaponId:string):ActionRequest{
+ return {id,actorId,actionId:lungeId(kind),targetIds:[targetId],choices:{weaponId}};
+}
+export function lungeManeuverAvailable(state:readonly Combatant[],actorId:string,targetId:string,kind:LungeManeuver,g:StrikeGeometry|undefined,weaponId:string){
+ return !!readManeuver(state,actorId,targetId,kind,false,g,weaponId,undefined,false,true);
 }
 function targetHasDisarmableWeapon(target:Combatant):boolean{
  return target.weapons.some(w=>!w.traits.some(t=>t.trim().toLowerCase()==='unarmed'));
@@ -65,7 +75,7 @@ export function athleticStrategistRoll(actor:Combatant,targetId:string,assured:b
  if(assured||actor.stratagemMode==='pending'||actor.stratagemMode==='skill'||!acquiredClassFeat(actor,'investigator','athletic strategist',2))return;
  return devisedForTarget(actor,targetId);
 }
-function readManeuver(state:readonly Combatant[],actorId:string,targetId:string,kind:Maneuver,assured:boolean,g?:StrikeGeometry,weaponId?:string,crush?:unknown,wingBounce=false){
+function readManeuver(state:readonly Combatant[],actorId:string,targetId:string,kind:Maneuver,assured:boolean,g?:StrikeGeometry,weaponId?:string,crush?:unknown,wingBounce=false,lunge=false){
  const actor=state.find(c=>c.id===actorId),target=state.find(c=>c.id===targetId);
  const construct=!!actor&&isPrototypeConstruct(actor);
  const owner=construct&&state.find(c=>c.id===actor!.masterCombatantId&&!c.defeated);
@@ -90,14 +100,15 @@ function readManeuver(state:readonly Combatant[],actorId:string,targetId:string,
  state.some(c=>c.hasChampionsReaction&&canOfferReaction(c))))return;
  if(wingBounce&&(kind!=='trip'||assured||weaponId!==undefined||!ownedArchetypeGrant(actor,'wingBounce')))return;
  const renewing=kind==='grapple'&&heldByGrappler(target,actor.id).some(c=>c.combatGrabHold);
- const ranged=weaponId!==undefined;
+ const ranged=weaponId!==undefined&&!lunge;
+ if(lunge&&(assured||crush!==undefined||kind==='grapple'||!weaponId))return;
  // Non-thrown, reload-0 innovations only. Loaded ammunition/physical throw
  // settlement must be composed before admitting other ranged Trip profiles.
- const weapon=ranged?actor.weapons.find(w=>w.id===weaponId&&kind==='trip'&&ownedBluntShot(actor,w)&&weaponReady(actor,w)&&w.reload===0&&w.traits.some(t=>/^ranged[- ]trip$/i.test(t.trim()))):renewing?undefined:actor.weapons.map(w=>monkManeuverWeapon(actor,projectTwistingTreeStaff(actor,w),target,state,kind)).find(w=>!w.isRanged&&(construct?reviewedConstructWeapon(actor,w):weaponReady(actor,w))&&w.traits.some(t=>t.trim().toLowerCase()===kind));
- if(ranged&&!weapon)return;
+ const weapon=lunge?actor.weapons.map(w=>projectTwistingTreeStaff(actor,w)).find(w=>w.id===weaponId&&lungeStrikeAvailable(actor,w)&&weaponReady(actor,w)&&w.traits.some(t=>t.trim().toLowerCase()===kind)):ranged?actor.weapons.find(w=>w.id===weaponId&&kind==='trip'&&ownedBluntShot(actor,w)&&weaponReady(actor,w)&&w.reload===0&&w.traits.some(t=>/^ranged[- ]trip$/i.test(t.trim()))):renewing?undefined:actor.weapons.map(w=>monkManeuverWeapon(actor,projectTwistingTreeStaff(actor,w),target,state,kind)).find(w=>!w.isRanged&&(construct?reviewedConstructWeapon(actor,w):weaponReady(actor,w))&&w.traits.some(t=>t.trim().toLowerCase()===kind));
+ if((ranged||lunge)&&!weapon)return;
  const devised=devisedEarly!==undefined&&(!weapon||investigatorWeapon(weapon,actor))?devisedEarly:undefined;
  if(rerollWindows&&devised===undefined)return;
- const reach=ranged?weapon!.rangeIncrementFt!:meleeReachFt(actor,weapon);
+ const reach=ranged?weapon!.rangeIncrementFt!:meleeReachFt(actor,weapon)+(lunge?5:0);
  if(construct&&!weapon&&!renewing)return;
  if(!weapon&&!renewing&&availableHands(actor)<1&&!wingBounce&&!staffAcrobatWaivesHand(actor,kind)||(ranged?creatureDistanceFt(actor,target)>reach:!withinCreatureReach(actor,target,reach))||checkCreatureLine(actor,target,g.tileMap,reach,!ranged).blocked)return;
  if(!target.saves)return;
@@ -142,10 +153,12 @@ const validDegree=(d:unknown):d is DegreeOfSuccess=>['criticalSuccess','success'
 export function applyOrdinaryAthleticsChange(state:readonly Combatant[],change:StateChange,g?:StrikeGeometry):Combatant[]{
  const data=change.data,kind=data.kind as Maneuver;
  if(!kinds.includes(kind)||typeof data.targetId!=='string'||typeof data.assured!=='boolean'||!Array.isArray(data.recoveryDice))throw Error('Invalid Athletics change');
- const definition=ordinaryAthleticsDefinitions.find(d=>d.id==='basic:'+kind)!;
+ const lunge=data.lunge===true;
+ const definition=ordinaryAthleticsDefinitions.find(d=>d.id===(lunge?lungeId(kind):'basic:'+kind));
+ if(!definition)throw Error('Invalid Athletics action');
  if(!isJson(change.source)||!isJson(definition.source)||!equalJson(change.source,definition.source))throw Error('Invalid Athletics source');
  if(data.weaponId!==undefined&&typeof data.weaponId!=='string')throw Error('Invalid ranged Trip weapon');
- const plan=readManeuver(state,change.entityId,data.targetId,kind,data.assured,g,data.weaponId as string|undefined,data.crush,data.wingBounce===true);
+ const plan=readManeuver(state,change.entityId,data.targetId,kind,data.assured,g,data.weaponId as string|undefined,data.crush,data.wingBounce===true,lunge);
  if(!plan)throw Error('Athletics eligibility changed');
  const {actor,target,reach,freeHand,dc,fixed,modifier,bravado,ranged,harderFall,devised}=plan;
  const natural=data.natural;
@@ -196,17 +209,17 @@ export function createOrdinaryAthleticsHandler(g:StrikeGeometry):EffectHandler<C
  function read(state:readonly Combatant[],i:EffectInvocation){
   const c=i.action.context,d=ordinaryAthleticsDefinitions.find(d=>d.id===c.actionId);
   if(!d||!isJson(d)||!isJson(i.action.definition)||!equalJson(d,i.action.definition)||!isJson(i.effect)||!isJson(d.effects[0])||!equalJson(i.effect,d.effects[0])||c.targetIds.length!==1||!c.instance||(c.instance.mode!=='ordinary'&&!(c.instance.mode==='subordinate'&&(c.parentActionId==='activity:wing-bounce'&&c.actionId==='basic:trip'||c.parentActionId==='activity:published-strike-series'&&c.actionId==='basic:disarm'))))return;
-  const kind=c.actionId.slice(6) as Maneuver,assured=c.facts['athletics.assured']===true;
+  const kind=d.effects[0].data.kind as Maneuver,lunge=d.id===lungeId(kind),assured=c.facts['athletics.assured']===true;
   const selected=c.facts['athletics.weaponId'];if(selected!==undefined&&typeof selected!=='string')return;
   const crush=c.facts['athletics.crush'];
   const wingBounce=c.instance.mode==='subordinate'&&c.parentActionId==='activity:wing-bounce';
-  const plan=readManeuver(state,c.actorId,c.targetIds[0],kind,assured,g,selected,crush,wingBounce);
-  return plan&&{...plan,c,d,kind,assured,selected,wingBounce,crush:crush as GrappleDamageChoice|undefined};
+  const plan=readManeuver(state,c.actorId,c.targetIds[0],kind,assured,g,selected,crush,wingBounce,lunge);
+  return plan&&{...plan,c,d,kind,assured,selected,wingBounce,lunge,crush:crush as GrappleDamageChoice|undefined};
  }
  return {type:ORDINARY_ATHLETICS,validate(state,i){return read(state,i)?[]:[{code:'ordinary-athletics-unavailable',ruleId:i.effect.id,message:'Ordinary native Athletics check or target unavailable'}];},
  begin(state,i,random){
   const plan=read(state,i);if(!plan)throw Error('Unavailable Athletics action');
-  const {actor,target,c,d,kind,assured,dc,fixed,modifier,ranged,selected,harderFall,crush,wingBounce,devised}=plan,roll=dieRollerFromRandom(random),source=d.source;
+  const {actor,target,c,d,kind,assured,dc,fixed,modifier,ranged,selected,harderFall,crush,wingBounce,lunge,devised}=plan,roll=dieRollerFromRandom(random),source=d.source;
   const visibility=getTargetVisibilityState(actor,target,g.encounter,g.tileMap,g.lightSources,g.darknessZones);
   const flat=visibility.flatCheckDC?resolveFlatCheck(visibility.flatCheckDC,roll):undefined;
   const blocked=flat&&!flat.success,natural=blocked||fixed?null:devised??roll(20);
@@ -219,7 +232,7 @@ export function createOrdinaryAthleticsHandler(g:StrikeGeometry):EffectHandler<C
   if(amount)damage(state,actor.id,target.id,amount,sides=>{const n=roll(sides);recoveryDice.push(n);return n;},g!.turnOwnerId,precision,crush==='nonlethal');
   const event:RuleEvent={id:i.occurrenceId+':check',transactionId:c.instance!.rootId,actorId:actor.id,actionId:d.id,targetIds:[target.id],instance:c.instance,type:'check.after',
    data:blocked?{kind:'flat',natural:flat!.natural,dc:flat!.dc,success:false}:{kind:'skill',skill:'athletics',natural,total,dc,degree,assured}};
-  return {status:'continue',changes:[{id:i.occurrenceId+':settle',type:ORDINARY_ATHLETICS,entityId:actor.id,source,data:{kind,targetId:target.id,assured,natural,total,dc,degree,amount,...(precision?{precision}:{}),recoveryDice,...(wingBounce?{wingBounce:true}:{}),...(selected===undefined?{}:{weaponId:selected}),...(crush===undefined?{}:{crush})}}],events:[event],
+  return {status:'continue',changes:[{id:i.occurrenceId+':settle',type:ORDINARY_ATHLETICS,entityId:actor.id,source,data:{kind,targetId:target.id,assured,natural,total,dc,degree,amount,...(precision?{precision}:{}),recoveryDice,...(wingBounce?{wingBounce:true}:{}),...(lunge?{lunge:true}:{}),...(selected===undefined?{}:{weaponId:selected}),...(crush===undefined?{}:{crush})}}],events:[event],
    trace:[{phase:'effect',ruleId:d.id,outcome:'applied',detail:d.source.name+' '+(total??'flat check')+' vs DC '+dc+' ('+degree+')',source}]};
  }};
 }

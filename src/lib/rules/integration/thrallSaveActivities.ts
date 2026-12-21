@@ -112,7 +112,7 @@ export function settleThrallSave(state:readonly Combatant[],actorId:string,actio
   const target=combatants.find(c=>c.id===row.id)!;
   const damageType=p.vitalityTargets.has(row.id)?'vitality':recipe.type;
   const spell=damageType===recipe.type?baseSpell:{...baseSpell,damageType};
-  if(target.defeated||spellEffectImmunity(target,spell).length||isImmuneToSpell(target,spell,actorId,g.encounter.id))continue;
+  if(target.defeated||spellEffectImmunity(target,spell,p.owner).length||isImmuneToSpell(target,spell,actorId,g.encounter.id))continue;
   const check=resolveSpellSave(p.owner,target,spell,recipe.save,checkedDie(roll,20),p.dc,row.cover?[{source:'area:cover',type:'circumstance',value:row.cover}]:[]);
   if(actionId===LIFE_TAP){
    const value=check.degree==='criticalSuccess'?0:check.degree==='success'?1:check.degree==='failure'?2:3;

@@ -168,7 +168,7 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
      const windows=defensiveEnabled||fortuneEnabled?createDamageWindows(request,decisions,0,g.nowSeconds):undefined;
      const batch=composeSaveBatch<ReturnType<typeof resolveSpellSave>&SaveResponseReceipt,'immune'|'visibility',ReturnType<typeof settle>>(state,caster.id,planned.plan.targets,{
        check:(preEffect,origin,recipient,_plan,die)=>{
-         const immune=spellEffectImmunity(recipient,spell);
+         const immune=spellEffectImmunity(recipient,spell,origin);
          if(immune.length||isImmuneToSpell(recipient,spell,origin.id,g.encounter.id)){
            events.push(perTarget(recipient.id,'immune','check.after',{immune:true}));
            trace.push({phase:'effect',ruleId:spell.id,outcome:'suppressed',detail:'Target immune',source:actualSource});

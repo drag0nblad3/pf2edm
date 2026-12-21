@@ -1,3 +1,4 @@
+import {shareCreatureLanguage} from '../combat/creatureContextClassFeats';
 /**
  * Universal native tactical combat actions shared by players and enemies
  * through the common RuleRegistry, EffectRegistry, and ActionResolver:
@@ -177,7 +178,7 @@ export function ordinaryEnjoyTheShowAvailable(state: readonly Combatant[], actor
   if (!commonActorReady(actor, g) || !target || target.defeated || target.currentHp <= 0 || !ownsEnjoyTheShow(actor)) return false;
   if (!isOppositeSide(actor, target) || !Number.isFinite(target.saves?.will) || hasCondition(target, 'Deafened')) return false;
   if (combatActionRestrictions(actor, { id: ENJOY_THE_SHOW, traits: ['auditory', 'concentrate', 'linguistic'] }).length) return false;
-  if (!actor.languages?.some((l) => target.languages?.some((t) => t.trim().toLowerCase() === l.trim().toLowerCase()))) return false;
+  if (!shareCreatureLanguage(actor,target)) return false;
   return creatureDistanceFt(actor, target) <= 30 && !checkCreatureLine(actor, target, g!.tileMap, 30).blocked;
 }
 function socialAvailable(state: readonly Combatant[], kind: SocialKind, actorId: string, targetId: string, g: StrikeGeometry): boolean {
