@@ -1,0 +1,86 @@
+# Engine consolidation tracker
+
+Read [AGENTS](../AGENTS.md) and [recovery index](../WORK_IN_PROGRESS.md). Check main and open PRs before taking one slice in order. Update this page in every overhaul PR. Record measured deltas, exclusions and pending checks. Keep diagnostic reports out of Git.
+
+## North-Star Metrics Dashboard
+
+Baseline 2026-12-21 on main `1dd3db2`. Current column tracks the latest slice. A dash means no comparable measurement.
+
+| Metric | Baseline | Current | Target |
+| --- | --- | --- | --- |
+| Sessions 1–6 automated / partial / manual | 701 / 216 / 590 | 701 / 216 / 590 | No eligible gaps |
+| Eligible automated / eligible occurrences | 701/1,483 (47.27%) | 701/1,483 (47.27%) | 100% |
+| Core L0–4 equipment, legacy [Dec 20 table](CORE_LOW_LEVEL_EQUIPMENT_CENSUS.md) | 213/360 (59.2%) | 213/360 (59.2%) | Recheck after migration |
+| L1–5 feats / R0–3 spells compiled + verified | — / — | — / — | 100% eligible each |
+| L−1–5 bestiary fully playable | — | — | All eligible mechanics |
+| Automated Beyond Foundry | 0 | 0 | Verified prose actions or triggers |
+| Integration files (TS + MJS) | 747 | 747 | <50 |
+| Runtime + reviewed JSON | 24 (18 + 6) | 24 (18 + 6) | 0, ≤1 override |
+| Tests / scripts / docs / workflows | 652 / 267 / 190 / 14 | 652 / 267 / 191 / 14 | Preserve distinct checks |
+| CI wall, [#1165 ready run](https://github.com/drag0nblad3/pf2edm/actions/runs/50721419235) | 335.55 s | — | 120–300 s |
+| Lint wall / peak RSS | 26.53 s / 5.65 GiB | 30.87 s / 5.79 GiB | Reduce both |
+
+- Run `bun run census`. Use raw counts (1,507), then exclude 24 whole DNI occurrences from numerator and denominator. Retain mixed entries. Legacy coverage differs from IR verification. The equipment snapshot excludes 206 non-mechanical and 16 DNI items from 582.
+- Slice 3.2 must establish eligible catalog denominators and exercise complete entries before reporting verification rates. Count distinct verified source IDs with prose-derived actions or triggers once. No Unified IR shards exist at baseline.
+- Count tracked files recursively with `git ls-files` under the indicated directories. Includes fixtures, archive and helpers. Baseline includes 300 `.test.*` files, 249 script sources (mjs/ts/py), 178 Markdown docs and 746 integration TS files. Match compendium basenames against `runtime-*.json` and `reviewed-*.json`.
+- CI spans earliest to latest successful job log timestamps in the CI workflow, excluding queue and separate gate. Linux x64, Bun 1.5.0, TS 7.0.2, single cold `bun run lint` (tsc --noEmit), monotonic elapsed and child max RSS 5,926,508 KiB. Repeat ran alongside census (6,066,544 KiB). Compare isolated runs for 0.2.
+
+## Phase & Slice Checklist
+
+Use todo, in_progress, done or blocked. Done denotes delivered scope. Check required ci-passed on the PR head before merge.
+
+| Slice ID | Phase | Scope & Owned Paths | Status | PR / Head SHA | Unlocks / Deletions | Verification Observed |
+| --- | --- | --- | --- | --- | --- | --- |
+| 0.1 | Governance | Root Markdown and docs/ | done | [#1167](https://github.com/drag0nblad3/pf2edm/pull/1167) | One queue, one plan archived | Lint, offline check, 95 tests passed, 1 opt-in skipped, 93 links, census Δ0 |
+| 0.2 | Build | tsconfig*, package.json, compendium loaders | todo | — | Isolate JSON, core/compiler/campaigns/UI references | — |
+| 1.1 | Rules | rules/core expressions and roll context | todo | — | Safe brackets and common options for rolls and defenses | — |
+| 1.2 | Rules | core/ruleRegistry.ts and consumers | todo | — | General modifiers, dice, defenses, adjustments, toggles and notes | — |
+| 1.3 | Rules | core preparation and ownership | todo | — | Recursive grants, choices, items, strikes, actor properties | — |
+| 1.4 | Rules | rules/effects and clocks | todo | — | Mount and expire effect UUIDs on actors and tiles | — |
+| 2.1 | IR | core/contracts.ts, schema, resolver and effects | todo | — | One validated CompiledEntry pipeline | — |
+| 2.2 | IR | rules event dispatch | todo | — | Reactive Strike, Shield Block, Ferocity, talismans, snares, Grab/Knockdown/Push | — |
+| 2.3 | IR | rules transactions and inventory | todo | — | Charges, frequency, consumables, poisons, ammo riders | — |
+| 2.4 | IR | components, enemy planner and appraisal | todo | — | Cards, previews and generic utility scoring | — |
+| 3.1 | Compiler | scripts/foundry-unified-compiler.mjs, compendium shards | todo | — | DNI first, AST, links, one ir-overrides.json | — |
+| 3.2 | Compiler | scripts/fuzz-compiled-content.ts and tests | todo | — | Verify references, legal debits and state changes per entry | — |
+| 3.3 | Compiler | scripts/extract-prose-ir.mjs | todo | — | Scan DNI, validate prose against source, replay arena | — |
+| 4.1 | Retirement | integration and equipment data | todo | — | Equipment and consumables | — |
+| 4.2 | Retirement | spellcasting and spell data | todo | — | Spells and effects | — |
+| 4.3 | Retirement | combat, enemy AI and creature data | todo | — | Monster hooks and abilities | — |
+| 4.4 | Retirement | integration and character data | todo | — | Feats, features, archetypes and ancestry | — |
+| 4.5 | Retirement | tests, scripts, docs, .github/workflows | todo | — | Consolidate checks, preserve regressions and nightly sweep | — |
+
+## Unified IR & Engine Primitive Readiness Matrix
+
+Baseline reflects general support in core RuleRegistry. Specialized adapters may already work.
+
+| Capability | Current boundary | Slice |
+| --- | --- | --- |
+| Formula evaluator / roll-option tags | Scattered formulas and context, no universal evaluator | 1.1 |
+| FlatModifier / DamageDice | Restricted value and dice shapes | 1.2 |
+| Resistance / Weakness / Immunity | First two limited, immunity outside registry | 1.2 |
+| AdjustDegreeOfSuccess / AdjustModifier | Limited improvement, no general modifier adjustment | 1.2 |
+| EphemeralEffect / RollOption / Note | Off-guard AC, limited options, no general notes | 1.2 |
+| GrantItem / ChoiceSet | Limited grants, generic recursive choices pending | 1.3 |
+| ItemAlteration / Strike / ActiveEffectLike | First two outside registry, narrow actor properties | 1.3 |
+| Effect item lifecycle | Specialized durations, generic mounting pending | 1.4 |
+| Action pipeline / trigger bus / resource ledger | Native primitives and transactions exist, unified subscriptions and payments pending | 2.1–2.3 |
+| Self-describing UI/AI bridge | Manual cards and scoring hooks | 2.4 |
+| Offline compiler / headless fuzzer | Audit output and scoped probes, no full IR execution | 3.1–3.3 |
+
+## Strangler Retirement Ledger
+
+Mark active → migrated → deleted. Require schema, headless and campaign parity before switching callers. Delete in the migration PR or immediate follow-up. Split rows when state differs. Registry names omit .json.
+
+| Wave | Legacy families | Compendium registries | State |
+| --- | --- | --- | --- |
+| 4.1 | worn*, activations, affix, poison, ammo and weapon adapters | `runtime-worn-*`, `reviewed-item-spell-activations` | active |
+| 4.2 | basicTimedBuffSpells and spell adapters | `primitive-spell-actions`, `runtime-spell-save-rules`, `reviewed-direct-save-admission`, `reviewed-restricted-spell-sources` | active |
+| 4.3 | wisp*, wrigglingRush, enemyThirdActionHooks and creature adapters | `runtime-monster-*`, `runtime-creature-action-rules`, `reviewed-enemy-*` | active |
+| 4.4 | ancestryActions*, bard*, witch*, wrestler*, boardClassActions, abilityGreenlight | `primitive-feat-actions`, `runtime-feat-rules`, `runtime-*-feat-rules`, `runtime-class-grants`, `runtime-owned-statistic-rules`, `runtime-strike-rider-rules`, `reviewed-formula-grants` | active |
+
+## Active Handoff Block
+
+**0.1 complete** on `docs/engine-consolidation-baseline`. Both runs used unchanged main inputs. All 1,507 entries matched. No files retired. Check #1167 for final CI and merge status.
+
+**Next 0.2** after #1167 lands. No known implementation blocker. Profile JSON inputs to tsc, isolate large compendiums behind typed boundaries, then introduce the four project references without dropping type coverage.

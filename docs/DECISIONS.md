@@ -43,3 +43,11 @@ Historical rationale, dated directives, and baseline measurements extracted from
 - **2026-12-18 / 2026-12-19 — DNI omission without replacement & looser campaign-relevance threshold:**
   - Existing DNI occurrences may be retained as inactive source records or omitted without substitution (never silently delete save data).
   - Exclude abilities unlikely to have a meaningful trigger or consequence in the campaigns as built, even if technically modelable.
+
+## 2026-12-21 — Compile content offline and share runtime mechanics
+
+Accepted for phased delivery via the [tracker](ENGINE_CONSOLIDATION_TRACKER.md). Maintaining 747 integration files and 24 runtime/review registries duplicates admission, UI, AI and test work for each entry. Freeze those patterns.
+
+Compile the pinned Foundry archive into one Unified IR. General Rule Elements and mounted Effect items supply passive behavior. The native resolver executes actions with shared events and resource transactions. UI and AI read the same action metadata. Compile eligible mechanical prose beyond structured Foundry support, honoring whole and clause DNI first. Keep gaps explicit.
+
+Replace per-entry approval with primitive contracts, schema and reference checks, then deterministic headless execution. Preserve working paths and unique regressions until replacement and campaign parity are demonstrated. Retire each replaced family immediately. This decision supersedes conflicting queues, rebuild holds and manual admission requirements.

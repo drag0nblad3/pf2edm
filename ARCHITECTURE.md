@@ -4,6 +4,7 @@ A navigation map, not a second rules specification. Read only the contracts rele
 
 | Area | Primary paths / references |
 | --- | --- |
+| Unified IR and migration | [Schema and mounting](docs/COMPOSITION_QUICK_REF.md), [retirement ledger](docs/ENGINE_CONSOLIDATION_TRACKER.md), `src/lib/rules/core/` |
 | Core rules and shared mechanics | `src/lib/rules/` (core, resolution, effects, traits, integration, combat, spellcasting); [core contract](docs/RULES_CORE_CONTRACT.md), [overhaul](docs/RULES_ENGINE_OVERHAUL.md) |
 | Character construction, progression and source ownership | `src/data/characterBuilder/`, rule imports, builder and Pathbuilder adapters; [automatic roadmap](docs/AUTOMATIC_CONTENT_ENGINEERING_ROADMAP.md) |
 | Compiler, pinned source and compendiums | `data/`, `scripts/`, rule integration and compiler; [unified compiler](docs/FOUNDRY_UNIFIED_COMPILER.md), [automation](docs/FOUNDRY_CONTENT_AUTOMATION.md), [data map](docs/FOUNDRY_DATA_MAP.md) |
@@ -16,27 +17,18 @@ Assign explicit path ownership per PR. Cross-cutting changes need one coordinate
 
 ## Composable rules architecture
 - See the [composition quick reference](docs/COMPOSITION_QUICK_REF.md) (primary entry point; [deep specification only](docs/RULES_AUTOMATIC_ACTION_COMPOSITION.md)) and [mechanical concept inventory](docs/CORE_MECHANICAL_CONCEPTS.md).
-- Content definitions compile to ordered primitive effects with explicit target/outcome dependencies, costs and triggers; the existing RuleRegistry, EffectRegistry and ActionResolver own execution. Persistent effects subscribe to authoritative events; ownership and checkpoint validation are shared. Content-specific review data is not a second engine.
-- New mechanic combinations reuse existing primitives. Transitional specialized adapters are migration targets, not templates.
+The [tracker](docs/ENGINE_CONSOLIDATION_TRACKER.md) distinguishes current support from the target below.
+
+1. The offline compiler turns pinned source IDs into CompiledEntry records. General Foundry Rule Elements in RuleRegistry evaluate owned `rules[]`. Effect items mount their rules on actors or tiles with source, badge and expiry, then unmount on removal.
+2. ActionResolver runs ordered `actions[]` via EffectRegistry and PrimitiveNativeRegistry. The shared event bus matches `triggers[]`. Transactions validate and debit source-keyed `resources[]` once.
+3. UI cards and overlays read cost, geometry, targets and available uses. Enemy AI scores the same legal options using expected outcomes. Neither owns rule execution.
+4. Freeze specialized integration adapters. After schema, headless and campaign parity, switch callers and delete replaced adapters and registries in the same or immediate follow-up PR.
 
 ## Extensible module conventions (user-directed, 2026-12-13)
 
-Apply these to new and substantially extended implementations without a bulk migration. Confirm the actual existing directory and nearest contract first; the following boundaries are responsibilities, not mandatory new directory names.
+Group generated data by source kind. Keep hand-written TypeScript scoped to reusable mechanics, campaign definitions scoped to stories and tests scoped to behavioral contracts. Never add content-named integration files or new runtime/review registries.
 
-| Content or code | Natural module boundary |
-| --- | --- |
-| Class feats and features | Class; split by cohesive feature family when helpful |
-| Ancestry feats and features | Ancestry or versatile heritage |
-| Archetypes | Individual archetype |
-| Spells | Mechanical family or cohesive declarative content group |
-| Magic items | Item family |
-| Enemy abilities | Mechanical family; creature-specific parameters stay in data |
-| Native primitives | Reusable mechanical responsibility |
-| Campaign content | Session, encounter or authored area |
-| Tests | Shared behavioral contract, not individual content entry |
-
-- Add a small cohesive module rather than append unrelated mechanics to a central switch, component or registry. Do not fragment a coherent file just for line count.
-- Keep registration, IDs, exports and public contracts stable and narrow. Reuse the existing registry/compiler mechanism; where a shared index is unavoidable, minimize its changes and coordinate its ownership. Automatic discovery/generated registration is a future improvement, not a requirement to build a second registry now.
+- Keep registration, IDs, exports and public contracts stable and narrow. Reuse the existing registry/compiler mechanism; where a shared index is unavoidable, minimize its changes and coordinate its ownership. Use the offline compiler for new declarations.
 - Separate content declarations from executable rules. All content composes the existing native primitives through the existing resolver and effect/ownership contracts. Never introduce a class-, spell- or item-specific executor merely to make a file smaller.
 - Prefer local dependencies and explicit typed interfaces; avoid circular imports, duplicated rules, cross-domain reach-through and moving unrelated code. Preserve source identity, legal targeting, ownership and normal production execution.
 - Refactor a genuine hotspot in a dedicated coordinated maintenance PR; ordinary feature work may extend existing files. The [source-size policy](VERIFICATION.md#source-size-policy) is advisory, not a reason to churn integration points.
