@@ -114,7 +114,13 @@ Recommended order: add the deities pack (fonts, domains, favored weapon, sanctif
 
 **Checkpoint 8 (handheld favored weapons).** Gauntlet, spiked gauntlet, sword cane and frying pan (common, open to everyone) and tekko-kagi (uncommon, that deity only) are now starting weapons. Free-hand and concealable are accepted on PC Strikes because neither changes Strike math; the app treats such a weapon as occupying the hand. Deities offered 393 → 407.
 
-**Checkpoint 9 (all listed favored weapons).** A cleric is now trained in every weapon the deity lists, not only the first. Jaws and claw count as natural unarmed attacks, so a deity pairing one with a catalog weapon is offered; Warpriest raises a d4 natural favored attack to d6. Deities offered 407 → 429. Deities whose only favored weapon is natural stay withheld.
+**Checkpoint 9 (all listed favored weapons).** A cleric is now trained in every weapon the deity lists, not only the first. Jaws and claw count as natural unarmed attacks, so a deity pairing one with a catalog weapon is offered; Warpriest raises a d4 natural favored attack to d6. Deities offered 407 → 429. No pinned deity has only a natural favored weapon.
+
+**What is left in 1.3 and what each waits on (2026-12-21).**
+- Rogue's Racket (Thief): finesse Dex damage needs the 2.x Strike facts, and the Thievery upgrade needs a sheet-rank binding.
+- Divine Font and Domain Initiate read from their rule elements, and the Armor Proficiency rank consumer: each replaces a curated owner, so the checkpoint survey above puts them with 4.4.
+- The remaining deities need weapon mechanics the builder lacks (tearing, modular, thrown melee and sling weapons, firearm ammunition, advanced-weapon training) or a weapon record.
+- Delirium's domain spell is not pinned.
 
 **Active 1.3** (survey checkpoint, no code yet). Campaign GrantItem/ChoiceSet blockers: 14 sources, about 82 occurrences. They come in three shapes.
 
