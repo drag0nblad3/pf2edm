@@ -73,6 +73,9 @@ export interface StrikeDamageOptions {
  baseDamageAdjustment?:number; extraDice?:number; gorillaPound?:boolean; statusDamageBonus?:number; unitedAssault?:boolean; mapOverride?:number; bonusPrecisionDice?:number; weaponHistoryTurnId?:string;
  firearmSpellstrike?:boolean;
  extraSpellDamage?:{formula:string;type:string;persistent?:DamageComponent;label?:string};
+ /** The current owner at the actual damage roll, after check-triggered reactions.
+  * Earlier check snapshots still own other pre-roll modifiers. */
+ damageRollOwner?:Combatant;
  /** Actual action-local lethality; default is the weapon's published trait. */
  nonlethal?:boolean;
 }
@@ -133,7 +136,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
       {source:'Overdrive',type:'untyped',value:overdrive.base},
       ...publishedKickbackModifiers(attacker,weapon).damage,
       ...monsterDamageHistoryModifiers(attacker,target),
-      ...attackRetaliationModifiers(attacker,weapon,target.id),
+      ...attackRetaliationModifiers(options?.damageRollOwner??attacker,weapon,target.id),
       ...maulerDamageModifiers(attacker,target),
       ...commonerMobModifiers(attacker,combatants,'damage'),
       ...elementalResonanceModifiers(attacker,combatants,weapon.traits,options?.tileMap),

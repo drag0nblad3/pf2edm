@@ -372,15 +372,21 @@ import {feintRequest} from '../src/lib/rules/integration/ordinaryTacticalActions
  const actor={...bonActor,shield,shieldHeld:true,conditions:[{name:'Shield Raised' as const}],skills:{deception:12},skillRanks:{deception:2 as const},feats:[],heroPoints:0,daily:{}};
  const enemy={...bonTarget,reactionAvailable:false,traits:[]};
  const g={...bonGeometry,strike:{...bonGeometry.strike,turnOwnerId:actor.id}};
- const hit=dispatchCombatAction(initialCombatantSnapshot([actor,enemy]),feintRequest('dazzling',actor.id,enemy.id),0,g,{next:()=>.5});
+ const ordinary=dispatchCombatAction(initialCombatantSnapshot([actor,enemy]),feintRequest('ordinary-feint',actor.id,enemy.id),0,g,{next:()=>.5});
+ assert.equal(ordinary.snapshot.state[1].conditions.some(c=>c.name==='Dazzled'),false);
+ assert.deepEqual(ordinary.snapshot.state[0].daily,actor.daily);
+ const activate={raisedItemActivation:true} as const;
+ const hit=dispatchCombatAction(initialCombatantSnapshot([actor,enemy]),feintRequest('dazzling',actor.id,enemy.id,activate),0,g,{next:()=>.5});
  assert.ok(hit.snapshot.state[1].conditions.some(c=>c.name==='Dazzled'));
  assert.equal(hit.snapshot.state[0].actionsRemaining,2);
  const repeat={...hit.snapshot.state[0],actionsRemaining:3};
- const again=dispatchCombatAction(initialCombatantSnapshot([repeat,enemy]),feintRequest('spent-dazzle',actor.id,enemy.id),0,g,{next:()=>.5});
+ const again=dispatchCombatAction(initialCombatantSnapshot([repeat,enemy]),feintRequest('spent-dazzle',actor.id,enemy.id,activate),0,g,{next:()=>.5});
  assert.equal(again.snapshot.state[1].conditions.some(c=>c.name==='Dazzled'),false);
- const unraised=dispatchCombatAction(initialCombatantSnapshot([{...actor,conditions:[]},enemy]),feintRequest('unraised',actor.id,enemy.id),0,g,{next:()=>.5});
+ assert.equal(again.snapshot.state[0].actionsRemaining,3);
+ const unraised=dispatchCombatAction(initialCombatantSnapshot([{...actor,conditions:[]},enemy]),feintRequest('unraised',actor.id,enemy.id,activate),0,g,{next:()=>.5});
  assert.equal(unraised.snapshot.state[1].conditions.some(c=>c.name==='Dazzled'),false);
- const failed=dispatchCombatAction(initialCombatantSnapshot([actor,enemy]),feintRequest('failed-dazzle',actor.id,enemy.id),0,g,{next:()=>0});
+ assert.equal(unraised.snapshot.state[0].actionsRemaining,3);
+ const failed=dispatchCombatAction(initialCombatantSnapshot([actor,enemy]),feintRequest('failed-dazzle',actor.id,enemy.id,activate),0,g,{next:()=>0});
  assert.equal(failed.snapshot.state[1].conditions.some(c=>c.name==='Dazzled'),false);
  assert.ok(Object.keys(failed.snapshot.state[0].daily?.actionReadyAt??{}).length);
 }

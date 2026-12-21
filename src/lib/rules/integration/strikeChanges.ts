@@ -81,7 +81,8 @@ import {spendCarriedThrow,SCAVENGER_DAGGER_ID,ORC_JAVELIN_ID,DOCKHAND_BOTTLE_ID}
 import {isReviewedWispShock} from './wispAbilities';
 import {revealWispShock} from './wispVisibility';
 import {consumeMonsterHunterReward} from './monsterHunter';
-import {recordWeaponAttempt} from './weaponHistory';
+import {recordWeaponAttempt,weaponTurnId} from './weaponHistory';
+import {attackRetaliationModifiers,consumeAttackRetaliation} from './monsterDamageHistory';
 import {hasCondition,isShieldBroken,removeCondition} from '../../combatEngine';
 import {consumeGuidance} from '../../playerRules';
 import {applyCombatDamage,type RegenerationDamageAuthority} from './combatDamage';
@@ -277,6 +278,16 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
    if(!actor||typeof d.turnId!=='string'||typeof d.weaponId!=='string'||typeof d.targetId!=='string'||(outcome!=='success'&&outcome!=='criticalSuccess'&&outcome!=='failure'&&outcome!=='criticalFailure'))throw Error('Invalid weapon attempt');
    const entry:TurnWeaponAttempt={id:change.id,turnId:d.turnId,weaponId:d.weaponId,targetId:d.targetId,outcome};
    return state.map(c=>c.id===actor.id?{...c,...(c.lastRideFt?{lastRideFt:0}:{}),weaponAttemptsThisTurn:recordWeaponAttempt(c,entry)}:c);
+ }
+ if(change.type==='strike.damage-roll-reward'){
+   const actor=state.find(c=>c.id===change.entityId),w=actor?.weapons.find(w=>w.id===d.weaponId);
+   const attemptId=change.id.replace(/:strike\.damage-roll-reward$/,':strike.attempt');
+   if(!actor||!w||!geometry||change.source.id!=='basic:strike'||Object.keys(d).length!==3||typeof d.targetId!=='string'||
+      typeof d.turnId!=='string'||d.turnId!==weaponTurnId(actor,geometry.turnOwnerId,geometry.round)||
+      !change.id.endsWith(':strike.damage-roll-reward')||
+      !actor.weaponAttemptsThisTurn?.some(h=>h.id===attemptId&&h.turnId===d.turnId&&h.weaponId===w.id&&h.targetId===d.targetId&&['success','criticalSuccess'].includes(h.outcome))||
+      !attackRetaliationModifiers(actor,w,d.targetId).length)throw Error('Unbound weapon damage roll reward');
+   return state.map(c=>c.id===actor.id?consumeAttackRetaliation(c,w.id,String(d.targetId)):c);
  }
  if(change.type==='strike.crash-reverberation'){
    if(change.source.id!==CRASH_AGAINST_ME||typeof d.targetId!=='string'||typeof d.weaponId!=='string')throw Error('Invalid Crash Against Me receipt');

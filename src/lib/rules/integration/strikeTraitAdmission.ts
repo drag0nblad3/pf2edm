@@ -14,7 +14,9 @@ import {lookupWeaponPropertyRune,weaponHasPropertyRune} from './propertyRuneCata
 // Parry grants a separate action, not a modifier to a Strike. Its action
 // owner independently validates wielding; a valid ordinary attack must not
 // require that the actor also has a migrated Parry action.
-const strikeActionOnlyTraits=new Set(['parry']);
+// Hampering grants a separate Interact after a hit; Concealable applies to
+// concealment checks, never Strike damage or accuracy.
+const strikeActionOnlyTraits=new Set(['parry','hampering','concealable']);
 const strikeProfileTraits=new Set(['deadly','fatal','fatal-aim','two-hand','volley','versatile']);
 /** Descriptor traits with no Strike rule of their own. Tradition traits imply
  * a magical source, but the damage source context only records positive

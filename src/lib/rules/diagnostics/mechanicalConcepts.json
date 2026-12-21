@@ -4371,7 +4371,7 @@
     },
     "testCandidate": "tests/rules-social-skill-actions.cases.ts",
     "integrationEvidence": [
-      "Native social check settlement spends the daily raised-shield activation on the eligible attempt."
+      "Native social check settlement spends a daily raised-shield activation only on explicitly selected eligible attempts, including failure; ordinary checks leave the charge untouched."
     ]
   },
   {
@@ -4424,14 +4424,14 @@
   },
   {
     "id": "damage.latest-attacker-weapon-reward",
-    "stage": "implemented",
+    "stage": "integrated",
     "implementation": {
       "path": "src/lib/rules/integration/monsterDamageHistory.ts",
       "symbol": "recordAttackRetaliation"
     },
-    "testCandidate": "tests/equipment-compendium.test.ts",
+    "testCandidate": "tests/rules-atomic-strike.sequential-and-equipment-actions.cases.ts",
     "integrationEvidence": [
-      "Native Strike damage records the latest attack source; matching Strike damage consumes a scoped reward. Other attack routes require follow-up proof."
+      "Actual ordinary and subordinate native Strike damage rolls validate the matching weapon attempt and spend one scoped latest-attacker reward before combined or prevented damage settlement; miss and turn boundary coverage."
     ]
   },
   {
@@ -4477,5 +4477,17 @@
     },
     "testCandidate": "tests/rules-item-spell-activation.cases.ts",
     "integrationEvidence": "Source-owned invested worn passive supplies a live bearer-attached dim light through the shared illumination projection."
+  },
+  {
+    "id": "strike.separate-action-trait-admission",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/strikeTraitAdmission.ts",
+      "symbol": "supportedStrikeTraits"
+    },
+    "testCandidate": "tests/rules-atomic-strike.sequential-and-equipment-actions.cases.ts",
+    "integrationEvidence": [
+      "Ordinary native Strike executes on wielded weapons whose independent action or skill trait does not affect the Strike itself; stowed profile remains denied."
+    ]
   }
 ]
