@@ -4337,5 +4337,29 @@
     "integrationEvidence": [
       "Shared social checks use live aura-derived language projection"
     ]
+  },
+  {
+    "id": "composition.foundry-formula",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/core/foundryFormula.ts",
+      "symbol": "resolveFoundryFormula"
+    },
+    "testCandidate": "tests/rules-contextual-source-binding.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/imports/ownedDefenseTranslation.ts"
+    ]
+  },
+  {
+    "id": "composition.native-roll-snapshot",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/core/nativeRollOptions.ts",
+      "symbol": "projectNativeRollOptions"
+    },
+    "testCandidate": "tests/rules-automatic-context-adapters.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/combatRuntimeContext.ts"
+    ]
   }
 ]

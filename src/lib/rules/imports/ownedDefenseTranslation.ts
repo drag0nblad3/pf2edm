@@ -1,19 +1,18 @@
 import type {Predicate,RuleElement} from '../core/contracts';
 
-/** Closed level-value vocabulary shared with existing reviewed resistance
- * projection. No general expression evaluator or caller-supplied operand. */
+import {resolveFoundryFormula} from '../core/foundryFormula';
+
+// Keep legacy admission stable while the general defense handler is pending.
+// Shared formula support alone does not prove a whole defense source.
+const admittedLevels=new Set([
+ '1+floor(@actor.level/2)','floor(@actor.level/2)','max(1,floor(@actor.level/2))',
+ 'max(floor(@actor.level/2),1)','@actor.level',
+]);
 export function resistanceValue(value:unknown,level:number):number|undefined{
  if(!Number.isSafeInteger(level)||level<1||level>20)return;
- if(typeof value==='number'&&Number.isSafeInteger(value)&&value>=0)return value;
- if(typeof value!=='string')return;
- switch(value.replace(/\s+/g,'')){
- case '1+floor(@actor.level/2)':return 1+Math.floor(level/2);
- case 'floor(@actor.level/2)':return Math.floor(level/2);
- case '1+floor(@actor.level/2)':return 1+Math.floor(level/2);
- case 'max(1,floor(@actor.level/2))':
- case 'max(floor(@actor.level/2),1)':return Math.max(1,Math.floor(level/2));
- case '@actor.level':return level;
- }
+ if(typeof value!=='number'&&(typeof value!=='string'||!admittedLevels.has(value.replace(/\s+/g,''))))return;
+ const result=resolveFoundryFormula(value,{'self:level':level});
+ if(result.ok&&result.value>=0)return result.value;
 }
 
 const damageTypes=new Set(['acid','bleed','poison','bludgeoning','piercing','slashing','cold',

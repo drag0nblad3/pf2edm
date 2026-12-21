@@ -15,6 +15,10 @@ const unary=['negate','floor','ceil','abs'],binary=['add','subtract','multiply',
 /** All inputs are checked even when another operand is zero. Depth/node
  * budgets prevent malformed or cyclic expressions from escaping validation. */
 export function resolveContextualNumber(expression:unknown,scope:RuntimeContext):ContextualNumberResult{
+  return evaluateNumericFacts(expression,scope.context.facts);
+}
+
+export function evaluateNumericFacts(expression:unknown,facts:Readonly<Record<string,unknown>>):ContextualNumberResult{
   let budget=128;
   function evaluate(value:unknown,depth:number):number{
     if(--budget<0||depth>16)throw Error('expression-budget');
@@ -27,7 +31,7 @@ export function resolveContextualNumber(expression:unknown,scope:RuntimeContext)
     }
     if(keys.length===1&&Object.hasOwn(node,'fact')){
       if(typeof node.fact!=='string'||!node.fact.trim())throw Error('invalid-fact-key');
-      const fact=Object.hasOwn(scope.context.facts,node.fact)?scope.context.facts[node.fact]:undefined;
+      const fact=Object.hasOwn(facts,node.fact)?facts[node.fact]:undefined;
       if(!finite(fact))throw Error('missing-or-nonnumeric-fact');
       return fact;
     }
@@ -37,7 +41,7 @@ export function resolveContextualNumber(expression:unknown,scope:RuntimeContext)
     if(op==='ternary'){
       const test=node.test as Record<string,unknown>|undefined;
       if(keys.length!==3||!test||typeof test!=='object'||Array.isArray(test)||
-        Object.keys(test).length!==2||!['gt','gte','lt','lte','eq'].includes(String(test.operator))||
+        Object.keys(test).length!==2||typeof test.operator!=='string'||!['gt','gte','lt','lte','eq'].includes(test.operator)||
         !Array.isArray(test.args)||test.args.length!==2||!Array.isArray(node.args)||node.args.length!==2)
         throw Error('invalid-conditional');
       const [a,b]=Array.from(test.args,x=>evaluate(x,depth+1));

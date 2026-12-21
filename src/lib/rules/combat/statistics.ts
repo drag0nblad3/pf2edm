@@ -1,3 +1,4 @@
+import {combatRollFacts,combatRollSnapshot,weaponRollTraits} from '../integration/combatRuntimeContext';
 import {enemyUnlistedSkillBase} from './actorAttributes';
 import {mountainMovementDefense} from './monkFeatRules';
 import {activeClassStance} from '../../earlyClassFeatures';
@@ -302,7 +303,7 @@ export function getEffectiveAttackBonus(
   weapon: WeaponAttack,
   target: Combatant | null,
   overrideAttacksThisTurn?: number,
-  opts?: { tileMap?:Map<string,GridTile>; combatants?:readonly Combatant[]; damageTypeChoice?:string; ignoreCircumstancePenalties?: boolean; attackAttributeOverride?: WeaponAttack['attackAttribute']; includeGuidance?: boolean; effectClock?:CompiledEffectClockContext; weaponHistoryTurnId?:string; extraModifiers?: readonly NumericModifier[]; nonlethal?: boolean; mapCandidates?:Parameters<typeof computeMAP>[3]; modifierAdjustments?:readonly NumericModifierAdjustment[]; baseStatistic?:{sourceId:string;total:number;attribute:NonNullable<WeaponAttack['attackAttribute']>} }
+  opts?: { defense?:{flanked:boolean;isOffGuard:boolean;coverBonus:number};tileMap?:Map<string,GridTile>; combatants?:readonly Combatant[]; damageTypeChoice?:string; ignoreCircumstancePenalties?: boolean; attackAttributeOverride?: WeaponAttack['attackAttribute']; includeGuidance?: boolean; effectClock?:CompiledEffectClockContext; weaponHistoryTurnId?:string; extraModifiers?: readonly NumericModifier[]; nonlethal?: boolean; mapCandidates?:Parameters<typeof computeMAP>[3]; modifierAdjustments?:readonly NumericModifierAdjustment[]; baseStatistic?:{sourceId:string;total:number;attribute:NonNullable<WeaponAttack['attackAttribute']>} }
 ) {
   weapon=effectiveShieldWeapon(attacker,weapon);
   const alternate=opts?.baseStatistic;
@@ -317,7 +318,11 @@ export function getEffectiveAttackBonus(
   const base=(alternate?.total??weapon.attackBonus)+(alternate?0:kickback.baseAttackAdjustment)-includedPotency;
   const isFlurryTarget=attacker.rangerEdge==='flurry'&&rangerPreyActive(attacker,target?.id);
   const mapPenalty=computeMAP(overrideAttacksThisTurn??attacker.attacksThisTurn,weapon.traits,isFlurryTarget,opts?.mapCandidates);
-  const owned=ownedCombatFlatModifiers(attacker,'attack');
+  const owned=ownedCombatFlatModifiers(attacker,'attack',{
+    snapshot:{...combatRollSnapshot(attacker,target,weapon,opts?.tileMap),traits:{weapon:weaponRollTraits(weapon)},
+      flanking:opts?.defense?.flanked,targetOffGuard:opts?.defense?.isOffGuard,coverBonus:opts?.defense?.coverBonus},
+    facts:combatRollFacts(attacker),
+  });
   const candidates:NumericModifier[]=[
     ...owned.candidates,
     ...kickback.attack,

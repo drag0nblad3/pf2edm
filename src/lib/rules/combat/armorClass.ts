@@ -1,3 +1,4 @@
+import {combatRollFacts,combatRollSnapshot} from '../integration/combatRuntimeContext';
 import {equipmentUsable,equipmentPatched,type EquipmentDurability} from '../resolution/equipmentDurability';
 import {animalShieldCover} from '../integration/animalShield';
 import {legchairCover} from './mountSupport';
@@ -47,11 +48,9 @@ export function getEffectiveAC(
   const {offGuard,flanked}=isOffGuardAgainst(target,attacker,allCombatants,opts?.ranged===false&&!opts?.area);
   const isOffGuard=offGuard||opts?.activityOffGuard===true||aquaticOffGuard(target,tileMap)||
     (!!attacker&&!opts?.area&&!opts?.trapAttack&&publishedTerrainAdvantageOffGuard(attacker,target,tileMap));
-  const owned=ownedCombatFlatModifiers(target,'ac',{raging:hasCondition(target,'Raging')});
   // Geometry and legacy effect adapters contribute candidates; C owns the
   // sign-specific typed stacking. Do not count inherited Off-Guard twice.
   const candidates:NumericModifier[]=[
-    ...owned.candidates,
     ...constructSpellDefense(target,opts?.spell===true),...innovationArmorSpellDefense(target,opts?.spell===true),
     ...scopedClassModifiers(target,'ac',{ranged:opts?.area?undefined:opts?.ranged,originTraits:attacker?.traits}),
     ...livingFortificationAC(target),...earthJunctionAC(target),...metalAuraACModifiers(target,allCombatants,tileMap),
@@ -129,6 +128,11 @@ export function getEffectiveAC(
       coverBonus=Math.max(0,coverBonus-timedConsumableBombCoverReduction(attacker.conditions));
     }
   }
+  const owned=ownedCombatFlatModifiers(target,'ac',{
+    raging:hasCondition(target,'Raging'),facts:combatRollFacts(target),
+    snapshot:{...combatRollSnapshot(target,attacker,undefined,tileMap),flanked,offGuard:isOffGuard,coverBonus},
+  });
+  candidates.unshift(...owned.candidates);
   if(coverBonus>0)candidates.push({source:'Cover',type:'circumstance',value:coverBonus});
   const composed=stagedEquipmentArmorClass(target,[...candidates,...(opts?.extraModifiers??[])],opts?.modifierAdjustments);
   const resolved=composed??stackModifiers([...candidates,...(opts?.extraModifiers??[])],opts?.modifierAdjustments);
@@ -136,7 +140,7 @@ export function getEffectiveAC(
   const circumstanceBonus=applied.filter(m=>m.type==='circumstance'&&m.value>0).reduce((n,m)=>n+m.value,0);
   const baseAC=composed?.base??target.ac;
   const breakdown=[`Base ${baseAC}`,...applied.map(m=>`${m.value>0?'+':''}${m.value} ${m.source}`)];
-  return {ac:baseAC+resolved.total,isOffGuard,coverBonus,breakdown,circumstanceBonus,modifierTrace:resolved.trace,modifierAdjustmentTrace:resolved.adjustmentTrace,featIssues:owned.issues};
+  return {ac:baseAC+resolved.total,isOffGuard,flanked,coverBonus,breakdown,circumstanceBonus,modifierTrace:resolved.trace,modifierAdjustmentTrace:resolved.adjustmentTrace,featIssues:owned.issues};
 }
 
 /** Cover bonus to a Reflex save against an area effect originating from (ox, oy). */

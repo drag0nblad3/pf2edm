@@ -335,7 +335,6 @@ export function resolvePilotStrike(
  const chosenPress=options.pressMove===undefined?undefined:pressMoveChoice(options.pressMove);
  if(options.pressMove!==undefined&&!chosenPress)throw Error('Invalid press movement choice');
  const effectClock=combatEffectClock(state,geometry);
- const compiledCandidates=options.beforeRoll?projectStrikeBeforeRoll(readState,instance,targetId,weaponId,geometry,options.beforeRoll):[];
  const exacting=instance.actionId===EXACTING_STRIKE,aim=instance.actionId===HUNTERS_AIM;
  if(aim&&(mode!=='ordinary'||!huntersAimAvailable(attacker,targetId,weapon)))throw Error('Hunter\'s Aim requires the feat, current prey and a ranged weapon');
  if(exacting&&(mode!=='ordinary'||!exactingStrikeAvailable(attacker)||geometry.turnOwnerId!==attacker.id))throw Error('Exacting Strike requires an acquired Press feat and prior attack');
@@ -381,6 +380,25 @@ export function resolvePilotStrike(
   dc.roll.subjectId!==targetId||dc.roll.opposingId!==attacker.id||
   !dc.targetIds.includes(targetId)))throw Error('Ephemeral AC context does not match current Strike');
  const defensiveProjected=defense?projectEphemeralModifiers(defense.context,defense.occurrences):{modifiers:[],appliedIds:[]};
+ const armedBonuses=armedDefenseModifiers(target,'magical-attack');
+ const defended=armedBonuses.length>0&&strikeDamageSource(attacker,weapon)?.magical===true;
+ const acInfo=getEffectiveAC(target,attacker,[...readState],geometry.tileMap,{
+   effectClock,
+   ranged:weapon.isRanged,
+   ignoreLesserCover:aim,ignoreLesserCoverActorId:options.ignoreLesserCoverActorId,
+   activityOffGuard:(mode==='subordinate'||mode==='reaction')&&options.activityOffGuard===true||stumblingSwingOffGuard(attacker,targetId,weapon),
+   extraCircumstanceAC:Math.max(options.l4AcBonus??0,options.deflectProjectile?DEFLECT_PROJECTILE_AC:options.fanBlock||options.flashyDodge?2:options.dodge?scopedModifierValue(target,'nimble-dodge'):0),
+   extraModifiers:[...defensiveProjected.modifiers,...(defended?armedBonuses:[]),...classFeatMovementReactionDefense(target,mode==='reaction'&&options.movementReaction===true),...blessedSwiftnessReactionDefense(
+     target,
+     attacker,
+     readState,
+     mode==='reaction'&&options.movementReaction===true,
+     geometry.encounter,
+     geometry.tileMap
+   )]
+ });
+ // Use one resolved defense for the roll predicates, bonus and comparison.
+ const compiledCandidates=options.beforeRoll?projectStrikeBeforeRoll(readState,instance,targetId,weaponId,geometry,options.beforeRoll,acInfo):[];
  const sure=hasCondition(attacker,'Sure Strike');
  const vis=getStrikeVisibilityState(attacker,target,geometry.encounter,geometry.tileMap,combatLightsForState(geometry.lightSources,state),geometry.darknessZones,weapon.isRanged,false,geometry.nowSeconds);
  if(vis.flatCheckDC>0&&!sure&&!(aim&&vis.state==='concealed')&&!shootingStarIgnoresConcealment(readState,target.id,vis)){
@@ -403,7 +421,7 @@ export function resolvePilotStrike(
  const useInt=attacker.className?.toLowerCase()==='investigator'&&!!attacker.playerAttributes&&attacker.stratagemUseInt!==false&&devisedForStrike(attacker,targetId,weapon)!==undefined&&investigatorWeapon(weapon,attacker);
  const lizard=draftAssist(readState,attacker.id,target);
  const assistance=target.conditions.filter(c=>c.name==='Assisting Shot'&&!!c.sourceId&&c.sourceId!==attacker.id);
-  const bonus=getEffectiveAttackBonus(attacker,weapon,target,map,{tileMap:geometry.tileMap,combatants:readState,mapCandidates:instance.actionId===FORCE_FLING?forceFlingMapCandidate(
+  const bonus=getEffectiveAttackBonus(attacker,weapon,target,map,{defense:acInfo,tileMap:geometry.tileMap,combatants:readState,mapCandidates:instance.actionId===FORCE_FLING?forceFlingMapCandidate(
     attacker,
     target,
     weapon,
@@ -423,23 +441,6 @@ export function resolvePilotStrike(
     {source:'Draft Lizard Support',type:'circumstance',value:lizard?1:0},
     ...assistance.map(c=>({source:'Assisting Shot',type:'circumstance' as const,value:c.value===2?2:1}))
   ]}).bonus;
- const armedBonuses=armedDefenseModifiers(target,'magical-attack');
- const defended=armedBonuses.length>0&&strikeDamageSource(attacker,weapon)?.magical===true;
- const acInfo=getEffectiveAC(target,attacker,[...readState],geometry.tileMap,{
-   effectClock,
-   ranged:weapon.isRanged,
-   ignoreLesserCover:aim,ignoreLesserCoverActorId:options.ignoreLesserCoverActorId,
-   activityOffGuard:(mode==='subordinate'||mode==='reaction')&&options.activityOffGuard===true||stumblingSwingOffGuard(attacker,targetId,weapon),
-   extraCircumstanceAC:Math.max(options.l4AcBonus??0,options.deflectProjectile?DEFLECT_PROJECTILE_AC:options.fanBlock||options.flashyDodge?2:options.dodge?scopedModifierValue(target,'nimble-dodge'):0),
-   extraModifiers:[...defensiveProjected.modifiers,...(defended?armedBonuses:[]),...classFeatMovementReactionDefense(target,mode==='reaction'&&options.movementReaction===true),...blessedSwiftnessReactionDefense(
-     target,
-     attacker,
-     readState,
-     mode==='reaction'&&options.movementReaction===true,
-     geometry.encounter,
-     geometry.tileMap
-   )]
- });
  const ac=acInfo.ac;
  events.push(event(instance,'check.before',targetId,{kind:'attack',weaponId,map,bonus,ac,ephemeralModifierIds:json(projected.appliedIds),defensiveEphemeralModifierIds:json(defensiveProjected.appliedIds)}));
  const {fortune,misfortune,substitution,degreeAdjustments}=options.checkContributions??{};

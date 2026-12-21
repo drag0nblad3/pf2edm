@@ -116,7 +116,10 @@ export function projectSpellBeforeRoll(input:SpellBeforeRollInput|undefined,cast
   throw Error('Invalid compiled spell check binding');
  const normalized=spell.traits===undefined?undefined:normalizeTraits(spell.traits,'effect');
  const effectTraits=normalized&&!normalized.conflicts.length&&normalized.inputs.every(t=>t.status==='recognized')?toCoreTraitRefs(normalized):undefined;
+ const caster=input.state.find(actor=>actor.id===casterId);
+ if(!caster)throw Error('Missing spell origin');
  const bound=bindCombatRuntimeContext(input.state,{action:input.action,turn:input.turn,effectTraits,
+  spellRank:effectiveSpellRank(spell,caster.level),
   roll:{id:JSON.stringify([input.action.instance.id,kind,selector,targetId]),kind,selector,
    subjectId:kind==='save'?targetId:casterId,opposingId:kind==='save'?casterId:targetId}});
  if(!bound.ok)throw Error('Cannot bind spell before-roll context: '+bound.reason);
