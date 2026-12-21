@@ -5,7 +5,7 @@ import {resolveSpellEntry,classifyImportedFeat} from '../../pf2eCompendium';
 import {WEAPON_CATALOG} from '../../../data/characterBuilder/equipment';
 import {getClassWeaponRank} from '../../pf2eClassProgression';
 import {ALL_SKILLS} from '../../pf2eRules';
-import {CHAMPION_DEITIES} from '../progression/championDeity';
+import {CHAMPION_DEITIES,catalogWeaponId} from '../progression/championDeity';
 import {DOMAIN_INITIAL_SPELLS} from '../progression/domainSpells';
 import {isDniSpell} from '../../compendium/contentDni';
 import inventory from '../../../data/compendium/owned-rule-inventory.json';
@@ -83,7 +83,7 @@ type DeityBenefits={name:string;skill:SkillKey;skills:readonly SkillKey[];weapon
  * is the default shown before the choice is made. */
 function benefitsFor(id:string):DeityBenefits|undefined{
  const d=deity(id),slug=d?.weapons[0];
- const weaponId=slug&&[slug,slug.replace(/-/g,'_')].find(w=>WEAPON_CATALOG.some(x=>x.id===w));
+ const weaponId=slug&&catalogWeaponId(slug);
  if(!d||!d.skills.length||!weaponId)return;
  return {name:d.name,skill:d.skills[0],skills:d.skills,weaponId,sanctification:d.sanctification,required:!d.sanctification.includes('None')};
 }
