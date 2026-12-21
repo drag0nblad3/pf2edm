@@ -57,6 +57,11 @@ function claims(rule,source){
   // allies flanking with the owner.
   if(k==='ActiveEffectLike'&&rule.path==='system.attributes.flanking.canGangUp'&&rule.mode==='add'&&rule.value===true&&rule.predicate===undefined)
     return [/\bflank\w*\b/i,/\bopposite sides\b/i,/^this benefits your allies as well as you$/i,/\ballies harry an opponent in concert\b/i];
+  // A saved choice claims the choosing clause; the grant of the selected or
+  // flagged item claims the clause that delivers that item's benefits.
+  if(k==='ChoiceSet')return [/\b(choose|select)\b/i];
+  if(k==='GrantItem'&&/^\{(item\|flags\.system\.rulesSelections|actor\|flags\.system)\./.test(String(rule.uuid)))
+    return [/\bgain\w*\b.*\b(benefits?|abilities)\b/i,/\bgrants? you\b/i];
   if(k==='GrantItem'){const name=tail(rule.uuid);return name?[new RegExp('\\bgain\\w*\\b.*\\b'+name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b','i')]:[];}
   return [];
 }
