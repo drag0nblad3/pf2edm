@@ -177,3 +177,30 @@ assert.equal(buildCharacterSheetFromDraft({...heavyCloister,selectedFeats:["Warp
 const invalidDeadly=createRestrictedSpellRosterMember(campaign,{...war2,selectedFeats:['Deadly Simplicity']},war2Pick,a=>a);
 assert.ok(invalidDeadly.ok);
 assert.equal(invalidDeadly.character.weapons[0].damageDie,6);
+
+// An uncommon favored weapon opens only for its own deity's cleric.
+{
+ const {WEAPON_CATALOG}=await import('../src/data/characterBuilder/equipment');
+ const {championStartingWeaponAllowed,CHAMPION_DEITIES,catalogWeaponId}=await import('../src/lib/rules/progression/championDeity');
+ const gated=WEAPON_CATALOG.filter(w=>w.favoredOnly);
+ assert.ok(gated.length>5);
+ let made=0;
+ for(const weapon of gated){
+  const god=CHAMPION_DEITIES.find(d=>d.weapons.some(s=>catalogWeaponId(s)===weapon.id)&&restrictedSpellSelectionOptions(cloistered).some(o=>o.selection.kind==='font'&&o.selection.deityId===d.id));
+  if(!god)continue;
+  const pick=restrictedSpellSelectionOptions(cloistered).find(o=>o.selection.kind==='font'&&o.selection.deityId===god.id)!.selection;
+  const draft={...cloistered,clericDeityId:god.id,primaryWeaponId:weapon.id,clericDomain:undefined,
+   clericSanctification:{deityId:god.id,choice:god.sanctification.includes('None')?'None' as const:god.sanctification[0],skill:god.skills[0]}};
+  assert.equal(championStartingWeaponAllowed(cloistered,weapon.id),false,weapon.id);
+  assert.ok(!buildCharacterSheetFromDraft({...cloistered,primaryWeaponId:weapon.id}).weapons.some(w=>w.id==='wpn-b-'+weapon.id),weapon.id);
+  const result=createRestrictedSpellRosterMember(campaign,draft,pick,a=>a);
+  assert.ok(result.ok,weapon.id+' '+JSON.stringify(result));
+  if(result.ok){
+   const owned=result.character.weapons.find(w=>w.id==='wpn-b-'+weapon.id);
+   assert.ok(owned&&owned.attackBonus>=result.character.level+2,'favored weapon training: '+weapon.id);
+  }
+  made++;
+ }
+ assert.ok(made>5);
+ assert.equal(createRestrictedSpellRosterMember(campaign,{...cloistered,clericDeityId:'deities:forged'},sarenrae,a=>a).ok,false);
+}

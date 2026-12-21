@@ -89,10 +89,13 @@ export function applyNativeChampionDeity(sheet:CharacterSheet,choice:CharacterBu
  return {...sheet,sanctification:choice.sanctification,skills:{...sheet.skills,[skill]:sheet.skills[skill].profRank>=2?sheet.skills[skill]:{profRank:2,modifier:sheet.attributes[ability]+sheet.level+2}},specials:[...sheet.specials,'Deity: '+deity.name]};
 }
 
-/** Newly exposed uncommon starting weapons require a verified favored-weapon
- * access grant. This is builder access only, not a restriction on loot. */
-export function championStartingWeaponAllowed(draft:Pick<CharacterBuilderDraft,'className'|'subclassName'|'championDeity'>,weaponId:string):boolean{
- const favored=weaponId==='spiked_chain'?'spiked-chain':weaponId==='katana'?'katana':undefined;
- if(!favored)return true;
- return selectedChampionDeity(draft.className,draft.subclassName,draft.championDeity)?.weapons.includes(favored)??false;
+/** Uncommon starting weapons require a favored-weapon access grant from the
+ * character's own deity: a champion's, or a cleric's chosen Font deity. This is
+ * builder access only, not a restriction on loot. */
+export function championStartingWeaponAllowed(draft:Pick<CharacterBuilderDraft,'className'|'subclassName'|'championDeity'|'clericDeityId'>,weaponId:string):boolean{
+ const item=WEAPON_CATALOG.find(w=>w.id===weaponId);
+ if(!item?.favoredOnly&&weaponId!=='spiked_chain'&&weaponId!=='katana')return true;
+ const deity=draft.className==='Cleric'?CHAMPION_DEITIES.find(d=>d.id===draft.clericDeityId):
+  selectedChampionDeity(draft.className,draft.subclassName,draft.championDeity);
+ return deity?.weapons.some(slug=>catalogWeaponId(slug)===weaponId)??false;
 }
