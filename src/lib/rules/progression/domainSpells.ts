@@ -1,6 +1,6 @@
 /** Initial domain spells (Player Core domains, plus Lost Omens Divine
  * Mysteries domains of the supported deities), by exact pinned spell id.
- * A domain absent here (for example vigil) cannot be chosen yet. */
+ * A domain absent here (delirium: its spell is not pinned) cannot be chosen yet. */
 export const DOMAIN_INITIAL_SPELLS:Readonly<Record<string,{name:string;sourceId:string}>>={
  air:{name:'Pushing Gust',sourceId:'spells:myC2EIrsjmB8xosi'},
  ambition:{name:'Ignite Ambition',sourceId:'spells:Dj44lViYKvOJ8a53'},
@@ -41,4 +41,29 @@ export const DOMAIN_INITIAL_SPELLS:Readonly<Record<string,{name:string;sourceId:
  water:{name:'Tidal Surge',sourceId:'spells:iAnpxrLaBU4V6Sej'},
  wealth:{name:'Appearance of Wealth',sourceId:'spells:ZeftDoh0nFAXBAWY'},
  zeal:{name:'Weapon Surge',sourceId:'spells:W37iBXLsY2trJ1rS'},
+ // Domain-to-spell pairing from Archives of Nethys (approved exception, see
+ // docs/DECISIONS.md); spell identities are the pinned records.
+ repose:{name:'Share Burden',sourceId:'spells:cJq5NarY0eOZN74A'},
+ glyph:{name:'Redact',sourceId:'spells:ifXNOhtmU4fKL68v'},
+ decay:{name:'Withering Grasp',sourceId:'spells:7tp97g0UCJ9wOrd5'},
+ sorrow:{name:'Lament',sourceId:'spells:T90ij2uu6ZaBaSXV'},
+ vigil:{name:'Object Memory',sourceId:'spells:RztmhJrLLQWoGVdB'},
+ void:{name:'Empty Inside',sourceId:'spells:0cF9HvHzzWSbCFBP'},
+ wyrmkin:{name:'Draconic Barrage',sourceId:'spells:S6Kkk15MWGqzC00a'},
+ time:{name:'Delay Consequence',sourceId:'spells:3wmX7htzOXiHLdAn'},
+ toil:{name:'Practice Makes Perfect',sourceId:'spells:HOj2YsTpkoMpYJH9'},
+ soul:{name:'Eject Soul',sourceId:'spells:rVhHaWqUsVUO4GuY'},
+ introspection:{name:'Guided Introspection',sourceId:'spells:R569jdqpNry8m0TJ'},
+ lightning:{name:'Charged Javelin',sourceId:'spells:g1eY1vN44mgluE33'},
+ cold:{name:'Winter Bolt',sourceId:'spells:DeNz6eAUlE0IE9U3'},
+ swarm:{name:'Swarmsense',sourceId:'spells:5wjl0ZwEvvUh7sor'},
+ star:{name:'Zenith Star',sourceId:'spells:Yrek2Yd4k3DPC2zV'},
+ metal:{name:'Serrate',sourceId:'spells:YKexU7BkwNq4ESCc'},
+ plague:{name:'Divine Plagues',sourceId:'spells:NkeLctXo9FLGnDhi'},
+ dust:{name:'Parch',sourceId:'spells:7CUgqHunmHfW2lC5'},
+ abomination:{name:"Lift Nature's Caul",sourceId:'spells:6GjJtLJnwC18Y0aZ'},
+ wood:{name:'Arms of Nature',sourceId:'spells:aHu20NHj7YIqxr80'},
+ dragon:{name:'Draconic Barrage',sourceId:'spells:S6Kkk15MWGqzC00a'},
+ nothingness:{name:'Empty Inside',sourceId:'spells:0cF9HvHzzWSbCFBP'},
+ naga:{name:'Chastising Retort',sourceId:'spells:JkyUu62rLxcNT4K9'},
 };
