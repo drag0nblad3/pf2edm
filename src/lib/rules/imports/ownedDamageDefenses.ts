@@ -1,3 +1,4 @@
+import {projectNativeRollOptions} from '../core/nativeRollOptions';
 import {ownsClassChoice} from './classChoiceAuthority';
 import type {Combatant} from '../../../types/pf2e';
 import type {RuleElement,RuleIssue} from '../core/contracts';
@@ -42,7 +43,7 @@ export function ownedDamageDefenses(actor:Owner){
   }
  }
  const armor=actor.wearingArmor&&actor.armorCheck?lookupEquipment(actor.armorCheck.sourceId):undefined;
- const options=armor?.type==='armor'&&['light','medium','heavy'].includes(armor.category??'')?['armor:category:'+armor.category]:[];
+ const {options}=projectNativeRollOptions({armorCategory:armor?.type==='armor'?armor.category:undefined});
  const result=registry.collect(elements,{actorId:owner.id,targetIds:[],actionId:'damage:owned-defenses',
   source:{id:'damage:owned-defenses',kind:'basic',name:'Damage mitigation'},traits:{},facts:{},options,
   roll:{id:'damage:owned-defenses',kind:'damage',selector,subjectId:owner.id}});

@@ -1,3 +1,4 @@
+import {nativeContextOptions} from './nativeRollOptions';
 import type { ActionDefinition, RuleContext, RuleElement, RuleElementHandler, RuleException, RuleIssue, RuleModifier, RuleRequirement, RuleDegreeAdjustment, RuleRollOption, RuleDamageDice, RuleDiceSizeOverride, RuleDamageDefense, RuleActorValue, RuleItemGrant, Predicate } from './contracts';
 import { matchesPredicate } from './predicates';
 import { rollOptionDependencies, settleRollOptionDependencies } from './runtimeRollOptions';
@@ -230,7 +231,7 @@ export class RuleRegistry {
     const signatures=new Map<string,string|undefined>(), conflicts=new Set<string>();
     const rollOptions: RuleRollOption[] = [];
     // Strip any preinjected derived values. Every invocation recomputes them.
-    const base = { ...context, options: context.options.filter(o => !o.startsWith(ownedOptionPrefix)) };
+    const base = { ...context, options: nativeContextOptions(context).filter(o => !o.startsWith(ownedOptionPrefix)) };
     // Exact repeats are idempotent; conflicting or malformed competing
     // records have no authority, regardless of input order.
     for(const element of elements){
