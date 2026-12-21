@@ -4,7 +4,7 @@ import {lifelinkOwner} from './damageReactionEligibility';
 import {reconcileTrance} from './spiritTrance';
 import {isPrototypeConstruct} from './constructCompanion';
 import {settleConstructZeroHp} from './constructVitality';
-import {recordEncounterDamageSource} from './monsterDamageHistory';
+import {recordEncounterDamageSource,recordAttackRetaliation,consumeAttackRetaliation} from './monsterDamageHistory';
 import {resolveCombatDamageMitigation,resolveTransferredDamageAmount} from './combatDamageMitigation';
 import {projectCombatConditionGrants} from './combatConditionGrants';
 export {resolveCombatDamageMitigation} from './combatDamageMitigation';
@@ -194,7 +194,7 @@ function settleDamage(prev:Combatant[],input:CombatDamageInput,turnOwnerId:strin
       if(!emotionImmune&&!explicitEffectTraitImmunities(c,['mental','fear'],'limited').length)grant(fear);
     }
     if(c.id===targetId) for(const p of extra?.persistent ?? []) {
-      grant({name:'Persistent Damage',damageFormula:p.formula,damageType:p.type,...(p.persistentMultiplier!==undefined?{persistentMultiplier:p.persistentMultiplier}:{}),...(p.speedPenaltyFt!==undefined&&origin?{conditionSpeedPenaltyFt:p.speedPenaltyFt}:{}),...(p.expiresWithCondition?{expiresWithCondition:p.expiresWithCondition}:{}),...(p.counteractTarget?{counteractTarget:structuredClone(p.counteractTarget)}:{}),...origin});
+      grant({name:'Persistent Damage',damageFormula:p.formula,damageType:p.type,...(p.persistentMultiplier!==undefined?{persistentMultiplier:p.persistentMultiplier}:{}),...(p.speedPenaltyFt!==undefined&&origin?{conditionSpeedPenaltyFt:p.speedPenaltyFt}:{}),...(p.recoveryInteract===true&&origin?{persistentRecoveryInteract:'pending' as const,interactRecovery:'self' as const}:{}),...(p.expiresWithCondition?{expiresWithCondition:p.expiresWithCondition}:{}),...(p.counteractTarget?{counteractTarget:structuredClone(p.counteractTarget)}:{}),...origin});
     }
     if(c.id===targetId&&extra?.falling&&fallRequiresProne(dmg))grant({name:'Prone'});
     if(c.id===targetId&&newHp>0&&remDmg>0){
@@ -359,6 +359,8 @@ function settleDamage(prev:Combatant[],input:CombatDamageInput,turnOwnerId:strin
      boneArmor.hits.push({targetId:victim.id,degree:check.degree,amount:hit.damage,hpLost:Math.max(0,before-(updatedList.find(c=>c.id===victim.id)?.currentHp??before))});
    }
  }
+ if(source&&extra?.strikeWeaponId&&extra.strike===true)updatedList=updatedList.map(c=>c.id===source.id?consumeAttackRetaliation(c,extra.strikeWeaponId!,targetId):c);
+ if(dmg>0&&source&&(extra?.strike===true||extra?.physicalAttack===true))updatedList=updatedList.map(c=>c.id===targetId?recordAttackRetaliation(c,source.id,turnOwnerId):c);
  if(dmg>0&&source)updatedList=updatedList.map(c=>c.id===targetId?recordEncounterDamageSource({...c,damageSourceIdsSinceTurnEnd:[...new Set([...(c.damageSourceIdsSinceTurnEnd??[]),source.id])]},source.id,dmg):c);
  let persistentRecovery:DamageTransition['persistentRecovery'];
  if(extra?.persistentRecovery?.length){

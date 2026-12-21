@@ -128,3 +128,22 @@ export function applyWornReactionSpend(state:readonly Combatant[],change:StateCh
  const actionReadyAt={...actor.daily?.actionReadyAt,[useKey(String(d.itemId),MISSILE_DEFLECTION)]:spentMarker};
  return state.map(a=>a.id===actor.id?{...paid,daily:{...actor.daily,actionReadyAt}}:a);
 }
+
+
+/** Free activations attached to a skill attempt, rather than a separate action.
+ * The physical shield slot and the source's actual raised-state requirement
+ * authorize one automatic use on the first eligible Feint each day. */
+const raisedSkillActivationRows=[{
+ sourceId:'equipment:IxuDS3POB6EH8TVN',action:'feint',name:'Dazzling Feint',condition:'Dazzled',
+ evidence:['Frequency once per day','Trigger You Feint','Requirements You have the glamorous buckler raised','On a successful Feint'],
+}] as const;
+export function raisedSkillActivation(actor:Combatant,action:string){
+ const shield=actor.shield,row=raisedSkillActivationRows.find(r=>r.sourceId===shield?.equipmentSourceId&&r.action===action),source=row&&lookupEquipment(row.sourceId);
+ if(!row||!source||source.type!=='shield'||source.n!==shield?.name||actor.shieldHeld!==true||
+   shield.currentHp<=(shield.brokenThreshold??Math.floor(shield.maxHp/2))||!actor.conditions.some(c=>c.name==='Shield Raised')||
+   !row.evidence.every(e=>source.d.replace(/\s+/g,' ').includes(e))||
+   combatActionRestrictions(actor,{id:'activate:'+row.sourceId,traits:['concentrate']}).length)return;
+ const key='worn-shield:'+row.sourceId+':'+row.action;
+ if(actor.daily?.actionReadyAt?.[key]!==undefined)return;
+ return {key,condition:row.condition};
+}

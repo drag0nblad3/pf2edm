@@ -133,3 +133,53 @@ for(const [name,sourceId,spellName,cost] of [
  assert.equal(option.spell.name,'Guidance');assert.equal(option.defaultRank,5);
  assert.ok(primitiveSpellRow(option.spell,wearer,1));
 }
+
+// A fixed hostile item activation uses its printed DC and one physical daily use.
+{
+ const pc=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',4),name:'Mask wearer'});
+ const added=addInventoryItem(pc,{name:'Demon Mask',equipmentSourceId:'equipment:2gYZiUw9yjtb0yJY',carryState:'worn'});assert.ok(added.ok);
+ const item=computeInventorySummary(added.sheet).items.find(i=>i.equipmentSourceId==='equipment:2gYZiUw9yjtb0yJY')!;
+ assert.equal(buildCastOptions(project(added.sheet)).some(o=>o.activationItemId===item.id),false);
+ const invested=setInventoryItemInvested(added.sheet,item.id,true);assert.ok(invested.ok);
+ const wearer={...project(invested.sheet),actionsRemaining:3,conditions:[]};
+ const enemy={...wearer,id:'mask-target',side:'enemy' as const,x:1,y:0,conditions:[],saves:{fortitude:0,reflex:0,will:0},traits:[],carriedItems:[],feats:[],reactionAvailable:false};
+ const option=buildCastOptions(wearer).find(o=>o.activationItemId===item.id)!;
+ assert.equal(option.remaining,1);
+ assert.equal(option.spell.name,'Fear');
+ const geometry={...g,encounter:{...g.encounter,ambientLight:'bright' as const},turnOwnerId:wearer.id};
+ const snapshot=initialCombatantSnapshot([wearer,enemy]);
+ const selection={actorId:wearer.id,optionKey:option.key,rank:1,actionCost:2 as const};
+ assert.equal(previewCompiledEffectSpell(snapshot,compiledEffectSpellRequest('mask:self',selection,wearer.id),geometry).allowed,false);
+ const result=executeCompiledEffectSpell(snapshot,compiledEffectSpellRequest('mask:fear',selection,enemy.id),snapshot.revision,geometry,{next:()=>.45});
+ assert.equal(result.status,'completed',JSON.stringify(result));
+ if(result.status==='completed'){
+ const after=result.snapshot.state.find(c=>c.id===wearer.id)!;
+ assert.equal(after.actionsRemaining,1);
+ assert.equal(buildCastOptions(after).find(o=>o.key===option.key)?.usable,false);
+ assert.ok(result.snapshot.state.find(c=>c.id===enemy.id)!.conditions.some(c=>c.name==='Frightened'&&c.value!>=2));
+ }
+}
+
+import {authoredUtilitySpellOptions} from '../src/lib/rules/exploration/utilitySpellAccess';
+import {planCastResources} from '../src/lib/rules/integration/spellCastResources';
+for(const [name,id,spell,rank,daily] of [
+ ["Charlatan's Gloves",'equipment:LKdgj4UVmOvUwkZu','Telekinetic Hand',2,false],
+ ["Ventriloquist's Ring",'equipment:1r6StS0irdvi5JHY','Ventriloquism',1,true],
+] as const){
+ const pc=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',3),name});
+ const added=addInventoryItem(pc,{name,equipmentSourceId:id,carryState:'worn'});assert.ok(added.ok);
+ const item=computeInventorySummary(added.sheet).items.find(i=>i.name===name)!;
+ const spec={names:[spell],minRank:1,minutes:1};
+ assert.equal(authoredUtilitySpellOptions(added.sheet,spec).length,0);
+ const invested=setInventoryItemInvested(added.sheet,item.id,true);assert.ok(invested.ok);
+ const choice=authoredUtilitySpellOptions(invested.sheet,spec)[0];
+ assert.ok(choice,name);assert.equal(choice.rank,rank);
+ assert.equal(choice.option.spell.name,spell);
+ const plan=planCastResources(invested.sheet,{actorId:invested.sheet.id,optionKey:choice.option.key,rank});
+ assert.ok(plan.ok);
+ assert.equal(plan.resources.daily?.innateUsed?.[choice.option.key],daily?1:undefined);
+ assert.equal(authoredUtilitySpellOptions({...invested.sheet,...plan.resources},spec).length,daily?0:1);
+ assert.ok(!buildCastOptions(project(invested.sheet)).some(o=>o.spell.name===spell),'utility-only source must not offer a native combat action');
+ const stowed={...invested.sheet,inventory:invested.sheet.inventory?.map(i=>i.id===item.id?{...i,carryState:'stowed' as const}:i)};
+ assert.equal(authoredUtilitySpellOptions(stowed,spec).length,0);
+}

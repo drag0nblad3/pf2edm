@@ -1,3 +1,4 @@
+import {raisedSkillActivation} from './wornDailyActivations';
 /**
  * One native plan and settlement for Feint and Demoralize, shared by players
  * and enemies. The plan owns skill choice (Performance substitutes, Assurance),
@@ -169,6 +170,11 @@ function settleSocialOutcome(state:readonly Combatant[],plan:SocialPlan,degree:D
   next=settleCombatConditionGrants(next,target.id,[frightened,...grants],{sourceId:actor.id,applicationId});
   next=applyAntagonize(next,actor.id,target.id);
   return next.map(c=>c.id===actor.id?recordTerrifyingResistance(c,target,degree,nowSeconds):c);
+ }
+ const activation=raisedSkillActivation(actor,kind);
+ if(activation){
+  next=next.map(c=>c.id===actor.id?{...c,daily:{...c.daily,actionReadyAt:{...c.daily?.actionReadyAt,[activation.key]:Number.MAX_SAFE_INTEGER}}}:c);
+  if(succeeded)next=settleCombatConditionGrants(next,target.id,[{name:activation.condition,durationRounds:1,expiresOnId:actor.id,expiresAt:'start'}],{sourceId:actor.id,applicationId:applicationId+':shield-skill'});
  }
  if(succeeded&&plan.choice.overextend)return next.map(c=>c.id===actor.id?recordOverextendingFeint(c,target.id,degree):c);
  const owner=next.find(c=>c.id===actor.id)!;

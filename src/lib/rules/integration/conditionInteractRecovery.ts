@@ -23,7 +23,7 @@ export const conditionInteractDefinition:ActionDefinition={
  effects:[manipulateSequenceEffect(RECOVER_CONDITION_INTERACT+':interact',['recover-penalty']),{id:RECOVER_CONDITION_INTERACT+':recover',type:CONDITION_INTERACT_EFFECT,data:{}}]
 };
 export function conditionInteractGrantValid(c:ConditionInstance):boolean{
- const unconditional=c.interactRecovery==='self'&&(['Blinded','Dazzled'].includes(c.name)||c.name==='Clumsy'&&c.value===1&&!!c.sourceId&&c.applicationId==='dirty-trick:'+c.sourceId);
+ const unconditional=c.interactRecovery==='self'&&(c.name==='Persistent Damage'&&c.damageType==='bleed'&&c.persistentRecoveryInteract==='pending'&&c.conditionSpeedPenaltyFt===-5||['Blinded','Dazzled'].includes(c.name)||c.name==='Clumsy'&&c.value===1&&!!c.sourceId&&c.applicationId==='dirty-trick:'+c.sourceId);
  const checked=c.interactRecovery==='self-athletics'&&Number.isSafeInteger(c.spellDC)&&c.spellDC!>0&&(
  c.name==='Clumsy'&&Number.isSafeInteger(c.value)&&c.value!>0||
  c.name==='Immobilized'&&c.spellDC===10&&c.applicationId?.startsWith('kineticist:wood-roots:')===true);
@@ -38,7 +38,7 @@ function athleticsRemoval(actor:Combatant,condition:ConditionInstance,natural:nu
  return {natural,total,dc,degree:evaluateDegreeOfSuccess(natural,total,dc)};
 }
 export function conditionInteractLabel(c:ConditionInstance):string{
- const action=c.name==='Lodged Projectile'?'Remove lodged bolt':c.interactRecovery==='self-athletics'?'Remove (Athletics)':c.name==='Clumsy'?'Fix clothing':'Wipe eyes';
+ const action=c.persistentRecoveryInteract==='pending'?'Remove embedded material':c.name==='Lodged Projectile'?'Remove lodged bolt':c.interactRecovery==='self-athletics'?'Remove (Athletics)':c.name==='Clumsy'?'Fix clothing':'Wipe eyes';
  return action+': '+c.name+(c.lodgedProjectile?' ('+c.lodgedProjectile.remainingInteracts+' left)':'');
 }
 export function conditionInteractChoices(actor:Combatant):ConditionInstance[]{
@@ -90,5 +90,5 @@ export function applyConditionInteractChange(state:readonly Combatant[],change:S
  }else if(p.condition.lodgedProjectile){
   if(Object.keys(change.data).length!==4||change.data.remainingInteracts!==p.condition.lodgedProjectile.remainingInteracts)throw Error('Stale lodged projectile removal receipt');
  }else if(Object.keys(change.data).length!==3)throw Error('Unexpected Interact check receipt');
- return state.map(a=>a.id===p.actor.id?settleCombatConditionList(a,p.condition.name==='Lodged Projectile'?settleLodgedProjectileRemoval(a.conditions,p.condition):removeLiveConditionSource(a.conditions,p.condition.name,p.condition.sourceId!,p.condition.applicationId)):a);
+ return state.map(a=>a.id===p.actor.id?settleCombatConditionList(a,p.condition.persistentRecoveryInteract==='pending'?a.conditions.map(c=>c===p.condition?{...c,persistentRecoveryInteract:'removed' as const,interactRecovery:undefined}:c):p.condition.name==='Lodged Projectile'?settleLodgedProjectileRemoval(a.conditions,p.condition):removeLiveConditionSource(a.conditions,p.condition.name,p.condition.sourceId!,p.condition.applicationId)):a);
 }

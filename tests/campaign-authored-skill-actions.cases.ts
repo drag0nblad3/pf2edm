@@ -536,3 +536,19 @@ verifyDisguiseAndCipherFeats(lockActor);
   assert.equal(degree({...forage,inSettlement:true,terrain:undefined,skill:'society'},forager,1),'criticalFailure');
   assert.equal(degree(forage,{...forager,skills:{...forager.skills,survival:{profRank:0,modifier:0}}},1),'criticalFailure');
  }
+
+// Worn exploration items: source ownership and the precise degree gate.
+{
+ const base={...lockActor,level:3,feats:[],skills:{...lockActor.skills,survival:{profRank:2 as const,modifier:10}}};
+ const hotspot:ExplorationHotspot={id:'track-item',label:'Follow tracks',description:'Follow tracks',checkAction:'track',skill:'survival',dc:20,timeMinutes:60,outcomes:{success:'Found',failure:'Lost'}};
+ const item={id:'tracker',name:"Tracker's Goggles",equipmentSourceId:'equipment:ZEqAx8jEc6zhX3V1',carryState:'worn' as const,quantity:1,invested:true,category:'equipment' as const};
+ const actor={...base,inventory:[item]} as unknown as typeof base;
+ const check={actor,label:'Track',modifier:10,dc:20,actionSkill:'survival' as const};
+ assert.equal(resolveExplorationAttempt(hotspot,check,()=>5)?.attemptMinutes,30);
+ assert.equal(resolveExplorationAttempt(hotspot,{...check,actor:{...actor,inventory:[{...item,invested:false}]} as unknown as typeof base},()=>5)?.attemptMinutes,60);
+ assert.notEqual(resolveExplorationAttempt(hotspot,check,()=>1)?.attemptMinutes,30);
+ const subsist={...hotspot,id:'subsist-item',checkAction:'subsist' as const};
+ const cloak={...item,id:'cloak',name:'Coyote Cloak',equipmentSourceId:'equipment:mvMeloQxSiEGIlhL'};
+ assert.equal(resolveExplorationAttempt(subsist,{...check,actor:{...base,inventory:[cloak]} as unknown as typeof base},()=>20)?.subsistAdditionalCreatures,2);
+ assert.equal(resolveExplorationAttempt(subsist,{...check,actor:base},()=>20)?.subsistAdditionalCreatures,1);
+}

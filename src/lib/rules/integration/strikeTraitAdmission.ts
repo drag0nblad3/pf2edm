@@ -101,11 +101,11 @@ export function ownedPublishedRangedAuthority(a:Combatant,w:WeaponAttack):boolea
  const expectedRange=stats?.range??(thrownTrait?.parameter?.kind==='feet'?thrownTrait.parameter.value:undefined);
  const rawReload=stats?.reload?.value;
  const expectedReload=rawReload===undefined||rawReload===null||rawReload==='-'?'0':String(rawReload);
- if(!source||source.type!=='weapon'||source.n.trim().toLowerCase()!==w.name.trim().toLowerCase()||stats?.damage?.die!=='d'+w.damageDie||stats.damage.damageType!==w.damageType||
+ if(!source||source.type!=='weapon'||source.n.trim().toLowerCase()!==w.name.trim().toLowerCase()||(stats?.damage?.die!=='d'+w.damageDie&&!(stats?.damage?.die===''&&w.damageDie===1))||stats.damage.damageType!==w.damageType||
    expectedRange!==w.rangeIncrementFt||expectedReload!==String(w.reload))return false;
  const keys=(raw:readonly string[])=>{const set=normalizeTraits(raw,'weapon');return set.conflicts.length||set.inputs.some(t=>t.status!=='recognized')?undefined:set.inputs.map(t=>JSON.stringify([t.id,t.parameter??null])).sort().join('|');};
  const own=keys(w.traits);
- return own!==undefined&&own===keys(source.t)&&normalizeTraits(w.traits,'weapon').active.every(t=>!['capacity','double-barrel','repeating'].includes(t.id)&&(t.id!=='thrown'||weaponHasPropertyRune(w,'returning')));
+ return own!==undefined&&own===keys(source.t.map(t=>t==='thrown'?'Thrown '+expectedRange:t))&&normalizeTraits(w.traits,'weapon').active.every(t=>!['capacity','double-barrel','repeating'].includes(t.id)&&(t.id!=='thrown'||weaponHasPropertyRune(w,'returning')||w.reload===0&&source.t.includes('thrown')));
 }
 
 /** Keep ancestry tags on the owned profile for familiarity and other predicates.

@@ -4337,5 +4337,125 @@
     "integrationEvidence": [
       "Shared social checks use live aura-derived language projection"
     ]
+  },
+  {
+    "id": "equipment.worn-passive-value",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/wornResistanceEquipment.ts",
+      "symbol": "wornPassiveValue"
+    },
+    "testCandidate": "tests/rest-quick-repair.cases.ts",
+    "integrationEvidence": [
+      "Physical worn investment scopes Repair HP and authored exploration outcome values."
+    ]
+  },
+  {
+    "id": "equipment.fundamental-rune-mirror",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/handwrapsRunes.ts",
+      "symbol": "projectWornFundamentalMirror"
+    },
+    "testCandidate": "tests/equipment-compendium.test.ts",
+    "integrationEvidence": [
+      "Affixed-rune and combat read projections replicate only fundamental runes between two wielded melee weapon instances."
+    ]
+  },
+  {
+    "id": "equipment.raised-skill-activation",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/wornDailyActivations.ts",
+      "symbol": "raisedSkillActivation"
+    },
+    "testCandidate": "tests/rules-social-skill-actions.cases.ts",
+    "integrationEvidence": [
+      "Native social check settlement spends the daily raised-shield activation on the eligible attempt."
+    ]
+  },
+  {
+    "id": "equipment.free-hand-worn-grip",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/playerEquipmentRules.ts",
+      "symbol": "weaponReady"
+    },
+    "testCandidate": "tests/equipment-compendium.test.ts",
+    "integrationEvidence": [
+      "Physical carried wear link requires a free hand while occupying no hand."
+    ]
+  },
+  {
+    "id": "equipment.fixed-base-weapon-damage",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/resolution/weaponDamage.ts",
+      "symbol": "rollWeaponDamage"
+    },
+    "testCandidate": "tests/equipment-compendium.test.ts",
+    "integrationEvidence": [
+      "One-point weapon units do not consume random dice; native Strike shares the fixed base profile."
+    ]
+  },
+  {
+    "id": "damage.persistent-interact-reduction",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/conditionInteractRecovery.ts",
+      "symbol": "applyConditionInteractChange"
+    },
+    "testCandidate": "tests/rules-atomic-strike.condition-interact.cases.ts",
+    "integrationEvidence": [
+      "Source-owned embedded injury Interact reduces persistent recovery DC without ending bleeding or its Speed rider."
+    ]
+  },
+  {
+    "id": "equipment.grip-length-mode",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/weaponEquipmentFacts.ts",
+      "symbol": "projectOwnedLengthMode"
+    },
+    "testCandidate": "tests/equipment-compendium.test.ts",
+    "integrationEvidence": [
+      "Paid grip change and shared projection change reach, hands, and thrown mode."
+    ]
+  },
+  {
+    "id": "damage.latest-attacker-weapon-reward",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/integration/monsterDamageHistory.ts",
+      "symbol": "recordAttackRetaliation"
+    },
+    "testCandidate": "tests/equipment-compendium.test.ts",
+    "integrationEvidence": [
+      "Native Strike damage records the latest attack source; matching Strike damage consumes a scoped reward. Other attack routes require follow-up proof."
+    ]
+  },
+  {
+    "id": "equipment.fixed-daily-spell-save",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/spellcasting/itemSpellActivation.ts",
+      "symbol": "itemActivationDC"
+    },
+    "testCandidate": "tests/rules-item-spell-activation.cases.ts",
+    "integrationEvidence": [
+      "Printed DC and one daily use per exact carried item are resolved through native spell execution."
+    ]
+  },
+  {
+    "id": "weapon.ranged-trip-source",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/weaponEquipmentFacts.ts",
+      "symbol": "publishedRangedTrip"
+    },
+    "testCandidate": "tests/equipment-compendium.test.ts",
+    "integrationEvidence": [
+      "Source-reviewed ranged Trip supplies range to the shared Athletics maneuver and preserves the -2 circumstance modifier."
+    ]
   }
 ]

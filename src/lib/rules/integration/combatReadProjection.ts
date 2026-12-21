@@ -1,10 +1,11 @@
+import {projectOwnedLengthMode} from '../../weaponEquipmentFacts';
 import {isAffixedRuneMarker,activeAffixedRuneMarker} from './affixedWeaponActivation';
 import type { Combatant, GridTile } from '../../../types/pf2e';
 import { hasCondition, creatureDistanceFt, checkCreatureLine } from '../../combatEngine';
 import { effectiveRunicWeapon, withinSpellAura } from '../../playerRules';
 import { withMarshalAura } from './dedicationCombatEffects';
 import {explicitEffectTraitImmunities} from './creatureImmunity';
-import {actorHandwrapsRunes,applyHandwrapsToUnarmedWeapon} from './handwrapsRunes';
+import {actorHandwrapsRunes,applyHandwrapsToUnarmedWeapon,projectWornFundamentalMirror} from './handwrapsRunes';
 
 /** Transitional legacy effects still need source-owned lifetime migration.
  * This predicate is an admission boundary, not a new effect registry.
@@ -50,6 +51,6 @@ export function projectCombatReadState(storedCombatants:readonly Combatant[],til
       if(effects.length)next=effectiveRunicWeapon(next,Math.max(...effects.map(k=>k.value??1)));
       return next;
     }):c.weapons;
-    return marshal(aura||handwraps||runic.length?{...c,weapons,conditions:aura?[...c.conditions,{name:'Blessed' as const,sourceId:aura.id}]:c.conditions}:c);
+    return marshal(projectWornFundamentalMirror({...c,weapons:weapons.map(w=>projectOwnedLengthMode(c,w)),conditions:aura?[...c.conditions,{name:'Blessed' as const,sourceId:aura.id}]:c.conditions}));
   });
 }
