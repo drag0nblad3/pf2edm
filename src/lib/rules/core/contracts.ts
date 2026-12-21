@@ -164,16 +164,18 @@ export interface StateChange {
   readonly source: RuleSource;
   readonly data: Readonly<Record<string, Json>>;
 }
-export type RuleEventType =
-  | 'encounter.start' | 'encounter.end' | 'turn.start' | 'turn.end' | 'turn.recover'
-  | 'action.declared' | 'action.started' | 'action.choice' | 'action.completed' | 'action.disrupted'
-  | 'movement.leave' | 'movement.enter' | 'movement.crossReach' | 'movement.completed'
-  | 'check.before' | 'check.after' | 'check.degree'
-  | 'effect.outcome' | 'terrain.update' | 'item.interact'
-  | 'damage.before' | 'damage.after' | 'damage.hpLost'
-  | 'condition.apply' | 'condition.increase' | 'condition.reduce' | 'condition.remove'
-  | 'creature.dying' | 'creature.unconscious' | 'creature.defeated'
-  | 'exploration.rest' | 'exploration.dailyPreparations' | 'exploration.elapsed';
+export const ruleEventTypes = [
+ 'encounter.start', 'encounter.end', 'turn.start', 'turn.end',
+ 'turn.recover', 'action.declared', 'action.started', 'action.choice',
+ 'action.completed', 'action.disrupted', 'movement.leave', 'movement.enter',
+ 'movement.crossReach', 'movement.completed', 'check.before', 'check.after',
+ 'check.degree', 'effect.outcome', 'terrain.update', 'item.interact',
+ 'damage.before', 'damage.after', 'damage.hpLost', 'condition.apply',
+ 'condition.increase', 'condition.reduce', 'condition.remove', 'creature.dying',
+ 'creature.unconscious', 'creature.defeated', 'exploration.rest', 'exploration.dailyPreparations',
+ 'exploration.elapsed',
+] as const;
+export type RuleEventType = typeof ruleEventTypes[number];
 export interface RuleEvent {
   readonly id: string;
   readonly type: RuleEventType;
@@ -369,4 +371,35 @@ export interface ContributionLifecycleReceipt {
   readonly event: RuleEvent;
   /** For turn/round phases the actual boundary actor, which can differ from the recipient. */
   readonly boundaryActorId?: EntityId;
+}
+
+/** The Unified IR (docs/COMPOSITION_QUICK_REF.md): one compiled record per
+ * pinned source. `partial` keeps every clause it cannot execute. */
+export type CompiledStatus = 'automated' | 'partial' | 'uncompiled' | 'dni';
+export interface CompiledTrigger {
+  readonly id: RuleId;
+  readonly event: RuleEventType;
+  readonly activation: 'automatic' | 'reaction' | 'free-action';
+  /** One of this entry's own actions. */
+  readonly actionId: RuleId;
+  readonly predicate?: Predicate;
+}
+export interface CompiledResource {
+  readonly id: RuleId;
+  /** Pool per owner, or separately per owner and source instance. */
+  readonly scope: 'owner' | 'source';
+  readonly max: number;
+  readonly recovery:
+    | { readonly kind: 'daily-preparations' | 'encounter' | 'never' }
+    | { readonly kind: 'seconds'; readonly seconds: number };
+}
+export interface CompiledEntry {
+  readonly sourceId: RuleId;
+  readonly sourceKind: SourceKind;
+  readonly status: CompiledStatus;
+  readonly unresolvedClauses: readonly string[];
+  readonly rules: readonly RuleElement[];
+  readonly actions: readonly ActionDefinition[];
+  readonly triggers: readonly CompiledTrigger[];
+  readonly resources: readonly CompiledResource[];
 }
