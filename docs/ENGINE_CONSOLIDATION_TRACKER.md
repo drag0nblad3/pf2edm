@@ -34,7 +34,7 @@ Use todo, in_progress, done or blocked. Done denotes delivered scope. Check requ
 | --- | --- | --- | --- | --- | --- | --- |
 | 0.1 | Governance | Root Markdown and docs/ | done | [#1167](https://github.com/drag0nblad3/pf2edm/pull/1167) | One queue, one plan archived | Lint, offline check, 95 tests passed, 1 opt-in skipped, 93 links, census Δ0 |
 | 0.2 | Build | tsconfig*, package.json, compendium declarations | done | [#1168](https://github.com/drag0nblad3/pf2edm/pull/1168) | Six JSON inputs isolated, four projects plus tests | Build, compendium tests, downstream diagnostics, Δ0 census |
-| 1.1 | Rules | rules/core expressions and roll context | todo | — | Safe brackets and common options for rolls and defenses | — |
+| 1.1 | Rules | rules/core expressions and roll context | done | [#1170](https://github.com/drag0nblad3/pf2edm/pull/1170) (supersedes #1169) | Safe brackets, clamp and common options for rolls and defenses; three ad hoc level-formula switches now share one evaluator | Lint, context and numeric contracts, owned grants/admission, ancestry catalog, bestiary runtime, full Strike suite, census Δ0 (701/216/590) |
 | 1.2 | Rules | core/ruleRegistry.ts and consumers | todo | — | General modifiers, dice, defenses, adjustments, toggles and notes | — |
 | 1.3 | Rules | core preparation and ownership | todo | — | Recursive grants, choices, items, strikes, actor properties | — |
 | 1.4 | Rules | rules/effects and clocks | todo | — | Mount and expire effect UUIDs on actors and tiles | — |
@@ -57,7 +57,7 @@ Baseline reflects general support in core RuleRegistry. Specialized adapters may
 
 | Capability | Current boundary | Slice |
 | --- | --- | --- |
-| Formula evaluator / roll-option tags | Scattered formulas and context, no universal evaluator | 1.1 |
+| Formula evaluator / roll-option tags | `resolveFoundryFormula` and `projectNativeRollOptions` in core; admission still closed per consumer until 1.2 | 1.1 done |
 | FlatModifier / DamageDice | Restricted value and dice shapes | 1.2 |
 | Resistance / Weakness / Immunity | First two limited, immunity outside registry | 1.2 |
 | AdjustDegreeOfSuccess / AdjustModifier | Limited improvement, no general modifier adjustment | 1.2 |
@@ -84,4 +84,6 @@ Mark active → migrated → deleted. Require schema, headless and campaign pari
 
 **0.2 complete** on `build/typed-compendium-projects`. All original TS and JS inputs retained. Six large JSON imports use declarations. All 1,507 campaign entries matched and no files retired. Check #1168 for final CI and merge status.
 
-**Next 1.1** after #1168 lands. No known implementation blocker. Query concepts for existing expression and roll-option support. Extend core with bounded formulas and brackets, then share roll and defense tags. Add primitive contracts for unsupported paths, invalid arithmetic and context isolation.
+**1.1 complete** on `claude/project-thread-tjq0mp`, which carries the #1169 checkpoint plus the follow-up. Foundry arithmetic, `clamp(num,min,max)`, ternaries and inclusive brackets compile to the existing contextual-number AST. Strike, AC, skill and spell checks share one native roll snapshot. Resistance, untrained-proficiency and heritage resistance values evaluate through the shared path. Their admission lists stay closed until the 1.2 handlers prove whole sources. No files retired.
+
+**Next 1.2** after 1.1 lands. Generalize `RuleRegistry` handlers for FlatModifier, DamageDice, resistance/weakness/immunity, AdjustDegreeOfSuccess/AdjustModifier, RollOption toggles and Note. Use `resolveFoundryFormula` for every value field. Replace the closed admission sets in `ownedDefenseTranslation.ts` and `ownedGrantTranslation.ts` with handler-level validation. `strikeDamageRiders.ts` still matches one Sneak Attack formula that reads `@actor.flags`. It needs an explicit flag fact before it can move.

@@ -15,6 +15,7 @@ import {ownedFixedAncestrySource} from './ancestryAcquisition';
 import {preparedAncestryResistances} from './ancestryPreparedChoices';
 import {fireSavvyRecovery,coralSymbiotesPoisonRecovery,practicedBrawn,practicedBrawnShove,blastResistance,ancestryClimbSwimUpgrade} from './ancestryCombatPassives';
 import { heritageSourceFacts } from './characterSourceFacts';
+import { resistanceValue } from './rules/imports/ownedDefenseTranslation';
 import type { CharacterSheet, Combatant, SkillKey, ProficiencyRank, SpellcasterProfile, DegreeOfSuccess } from '../types/pf2e';
 
 /** Exact identity pairing for reviewed native heritage mechanics. A versatile
@@ -31,8 +32,8 @@ export function ancestryHeritageResistances(pc:Pick<CharacterSheet,'ancestry'|'h
   const byType=new Map<string,number>();
   const atavism=elfAtavismHeritage(pc.heritage,pc.feats??[],pc.versatileChoices);
   for(const row of [...(heritageSourceFacts(pc.ancestry,pc.heritage)?.resistances??[]),...(atavism?heritageSourceFacts('Elf',atavism)?.resistances??[]:[])]){
-    const value=typeof row.value==='number'?row.value:Math.max(row.value==='max(1,floor(@actor.level/2))'?1:0,Math.floor(pc.level/2));
-    if(value>0)byType.set(row.type,Math.max(byType.get(row.type)??0,value));
+    const value=resistanceValue(row.value,pc.level);
+    if(value!==undefined&&value>0)byType.set(row.type,Math.max(byType.get(row.type)??0,value));
   }
   return [...byType].map(([type,value])=>({type,value}));
 }

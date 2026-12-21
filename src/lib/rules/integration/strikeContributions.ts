@@ -1,3 +1,4 @@
+import {tileKey} from '../combat/gridGeometry';
 import type {Combatant} from '../../../types/pf2e';
 import type {ActionInstance} from '../core/contracts';
 import type {StrikeGeometry} from './atomicStrike';
@@ -23,10 +24,14 @@ export interface StrikeBeforeRollInput {
  completeOutputs:readonly string[];
  toggles:readonly RuntimeToggle[];
 }
-export function projectStrikeBeforeRoll(state:readonly Combatant[],instance:ActionInstance,targetId:string,weaponId:string,geometry:Pick<StrikeGeometry,'turnOwnerId'|'round'>,input:StrikeBeforeRollInput){
+export function projectStrikeBeforeRoll(state:readonly Combatant[],instance:ActionInstance,targetId:string,weaponId:string,geometry:Pick<StrikeGeometry,'turnOwnerId'|'round'>&Partial<Pick<StrikeGeometry,'tileMap'>>,input:StrikeBeforeRollInput,
+ defense?:{flanked:boolean;isOffGuard:boolean;coverBonus:number}){
+ const actor=state.find(c=>c.id===instance.actorId);
+ const terrain=actor&&geometry.tileMap?.get(tileKey(actor.x,actor.y))?.terrain?.replaceAll('_','-');
  const bound=bindCombatRuntimeContext(state,{
   action:{actorId:instance.actorId,targetIds:[targetId],source:{...strikeSource,id:instance.actionId},actionId:instance.actionId,instance},
   roll:{id:instance.id+':attack:'+targetId,kind:'attack',selector:'attack',subjectId:instance.actorId,opposingId:targetId},
+  geometry:{terrain,flanking:defense?.flanked,coverBonus:defense?.coverBonus,targetOffGuard:defense?.isOffGuard},
   weaponId,turn:{ownerId:geometry.turnOwnerId,round:geometry.round},
  });
  if(!bound.ok)throw Error('Cannot bind Strike before-roll context: '+bound.reason);
