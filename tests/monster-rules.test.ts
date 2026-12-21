@@ -105,6 +105,18 @@ import {SUNKEN_LANTERN_CLIMAX_ENCOUNTER} from '../src/data/campaigns/starstone/s
 }
 
 
+// A redundant mindless trait must not mask proof of a printed mental row.
+import {VAULT_CLIMAX_ENCOUNTER as CLOCKWORK_VAULT} from '../src/data/campaigns/starstone/sessionThreeEncounters';
+import {explicitEffectTraitImmunities} from '../src/lib/rules/integration/creatureImmunity';
+{
+ const placement=CLOCKWORK_VAULT.enemies.find(e=>e.id==='s3-vault-warden')!;
+ const actor=initializeCombatants([],CLOCKWORK_VAULT,[]).find(c=>c.sourceEnemyId===placement.id)!;
+ assert.ok(authoredDefenseGreenlight(placement,actor).some(e=>e.occurrence==='immunities:0'&&e.type==='mental'));
+ const withoutRow={...actor,immunities:actor.immunities?.filter(i=>i!=='mental')};
+ assert.ok(explicitEffectTraitImmunities(withoutRow,['mental']).includes('mindless'));
+ assert.ok(!authoredDefenseGreenlight(placement,withoutRow).some(e=>e.occurrence==='immunities:0'));
+}
+
 import './monster-rules.standalone-throws.cases';
 
 import {S6_FOGFEN_AMBUSH_ENCOUNTER} from '../src/data/campaigns/starstone/sessionSixEncounters';

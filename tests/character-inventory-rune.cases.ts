@@ -553,6 +553,7 @@ import {persistentRecoveryDC,quenchingAutomaticAssistedRecovery} from '../src/li
  // Verify armor_to_armor transfer moves Slick from Rogue to Fighter (+3 armor with 2 runes) and debits 4.5 gp.
  const movedSlick=executeArmorPropertyRuneTransfer(qCamp,{mode:'armor_to_armor',sourcePcId:rogueRuned.id,targetPcId:fighter3.id,runeToken:'slick'});
  assert.ok(movedSlick.ok&&movedSlick.updatedCampaign,movedSlick.error);
+ assert.ok(qCamp.treasuryGp!==undefined);
  assert.equal(movedSlick.updatedCampaign.treasuryGp,qCamp.treasuryGp-4.5);
  assert.deepEqual(wornArmorPropertyRunes(movedSlick.updatedCampaign.roster[0]),['shadow-greater']);
  assert.deepEqual(wornArmorPropertyRunes(movedSlick.updatedCampaign.roster[1]),['energy-resistant-greater:fire','energy-resistant:cold','slick']);
