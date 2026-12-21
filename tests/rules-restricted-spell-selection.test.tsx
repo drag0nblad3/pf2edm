@@ -64,7 +64,7 @@ assert.equal(createRestrictedSpellRosterMember(campaign,{...cloistered,clericDom
  const iomedae=restrictedSpellSelectionOptions(cloistered).find(o=>o.label==='Iomedae — Heal')!.selection;
  if(iomedae.kind!=='font')throw Error('Expected Font');
  assert.deepEqual(clericDomainOptions(iomedae.deityId).map(o=>o.domain),['confidence','might','truth','zeal']);
- assert.deepEqual(clericDeitySpells(iomedae.deityId).map(s=>s.name),['Sure Strike','Enlarge']);
+ assert.deepEqual(clericDeitySpells(iomedae.deityId).map(s=>s.name+':'+s.rank),['Sure Strike:1','Enlarge:2','Fire Shield:4']);
  assert.deepEqual(clericDeityBenefits(iomedae.deityId),{name:'Iomedae',skill:'intimidation',skills:['intimidation'],weaponId:'longsword',sanctification:['Holy'],required:true});
  const made=createRestrictedSpellRosterMember(campaign,{...cloistered,clericDomain:{deityId:iomedae.deityId,domain:'might'}},iomedae,a=>a);
  assert.ok(made.ok,JSON.stringify(made));
@@ -94,14 +94,14 @@ assert.equal(createRestrictedSpellRosterMember(campaign,{...cloistered,clericDom
 // Any cleric, any offered deity and font: not only the premade party's god.
 {
  const failed:string[]=[];
- for(const option of restrictedSpellSelectionOptions(cloistered)){
+ for(const level of [1,5])for(const option of restrictedSpellSelectionOptions({...cloistered,level})){
   if(option.selection.kind!=='font')throw Error('Expected Font');
   const {deityId}=option.selection;
   const {clericDeityBenefits}=await import('../src/lib/rules/integration/clericDomains');
   const benefits=clericDeityBenefits(deityId)!,domain=clericDomainOptions(deityId)[0]?.domain;
-  const made=createRestrictedSpellRosterMember(campaign,{...cloistered,clericDomain:domain?{deityId,domain}:undefined,
+  const made=createRestrictedSpellRosterMember(campaign,{...cloistered,level,clericDomain:domain?{deityId,domain}:undefined,
    clericSanctification:{deityId,choice:benefits.required?benefits.sanctification[0]:'None',skill:benefits.skill}},option.selection,a=>a);
-  if(!made.ok||!made.character.specials.includes('Deity: '+benefits.name))failed.push(option.label);
+  if(!made.ok||!made.character.specials.includes('Deity: '+benefits.name))failed.push(level+' '+option.label);
  }
  assert.deepEqual(failed,[]);
 }
