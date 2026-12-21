@@ -36,13 +36,13 @@ export function bindNativeClericDomain(sheet:CharacterSheet,deityId:string,choic
   specials:[...sheet.specials,'Domain: '+selected.domain]};
 }
 
-/** Deity-granted spells through rank two, read from the pinned deity record.
+/** Every deity-granted spell, read from the pinned deity record.
  * A future-rank grant is listed now, but cannot be prepared or cast without
  * the ordinary slots of that rank. It does not create slots or Font uses.
  * DNI grants and spells without a native slot-spell entry are omitted. */
 export function clericDeitySpells(deityId:string):readonly {name:string;rank:number}[]{
  return (inventory.deities.find(d=>d.id===deityId)?.spells??[]).flatMap(({rank,uuid})=>{
-  const name=uuid.slice(uuid.lastIndexOf('.')+1),hit=rank<=2?lookupCompendiumSpell(name):undefined;
+  const name=uuid.slice(uuid.lastIndexOf('.')+1),hit=lookupCompendiumSpell(name);
   return hit&&hit.r===rank&&!hit.fo&&!hit.t.includes('focus')&&!hit.t.includes('cantrip')&&!isDniSpell(hit.n)?[{name:hit.n,rank}]:[];
  });
 }
