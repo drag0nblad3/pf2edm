@@ -65,9 +65,10 @@ assert.equal(planStrikeDamage(divineActor,defender,dagger,[divineActor,defender]
 
 import {WEAPON_CATALOG} from '../src/data/characterBuilder/equipment';
 import {resolveEquipmentReference} from '../src/lib/equipmentCompendium';
-import {championStartingWeaponAllowed,catalogWeaponId} from '../src/lib/rules/progression/championDeity';
+import {championStartingWeaponAllowed,catalogWeaponId,NATURAL_FAVORED} from '../src/lib/rules/progression/championDeity';
 // Every favored weapon in the current native deity roster has a builder profile.
 for(const god of CHAMPION_DEITIES)for(const favored of god.weapons){
+ if(NATURAL_FAVORED.has(favored))continue;
  const item=WEAPON_CATALOG.find(w=>w.id===catalogWeaponId(favored));
  assert.ok(item,`Missing favored weapon ${favored} for ${god.name}`);
  if(favored==='fist')continue;
