@@ -99,3 +99,26 @@ import {compileFoundryFormula,resolveFoundryFormula} from '../src/lib/rules/core
  }
  assert.equal(resolveFoundryFormula('@item.rank',Object.create(facts)).ok,false);
 }
+
+import {translateUntrainedProficiency} from '../src/lib/rules/imports/ownedGrantTranslation';
+import {ancestryHeritageResistances} from '../src/lib/ancestryHeritageRules';
+{
+ // Foundry Math.clamp(num, min, max), including the pinned argument orders in the inventory.
+ const at=(level:number,expr:string)=>resolveFoundryFormula(expr,{'self:level':level});
+ assert.deepEqual(at(1,'clamp(floor((@actor.level - 1) / 4),2,4)'),{ok:true,value:2});
+ assert.deepEqual(at(13,'clamp(floor((@actor.level - 1) / 4),2,4)'),{ok:true,value:3});
+ assert.deepEqual(at(20,'clamp(floor((@actor.level - 1) / 4),2,4)'),{ok:true,value:4});
+ for(const bad of ['clamp(1,2)','clamp(1,2,3,4)'])assert.equal(at(5,bad).ok,false,bad);
+ // Shared evaluation keeps the closed untrained-proficiency values identical.
+ const raw={key:'FlatModifier',selector:'skill-check',type:'proficiency',predicate:['proficiency:untrained']};
+ for(let level=1;level<=20;level++){
+  assert.equal(translateUntrainedProficiency({...raw,value:'@actor.level'},level),level);
+  assert.equal(translateUntrainedProficiency({...raw,value:'@actor.level + clamp(-2,floor((@actor.level - 7) / 2),0)'},level),
+   Math.max(0,level+Math.max(-2,Math.min(0,Math.floor((level-7)/2)))));
+ }
+ assert.equal(translateUntrainedProficiency({...raw,value:'@actor.level*2'},5),undefined);
+ // Heritage resistance strings resolve through the same formula path.
+ assert.deepEqual(ancestryHeritageResistances({ancestry:'Dwarf',heritage:'Forge Dwarf',level:1}),[{type:'fire',value:1}]);
+ assert.deepEqual(ancestryHeritageResistances({ancestry:'Dwarf',heritage:'Forge Dwarf',level:7}),[{type:'fire',value:3}]);
+}
+console.log('Foundry clamp, untrained proficiency and heritage resistance formulas share one evaluator.');
