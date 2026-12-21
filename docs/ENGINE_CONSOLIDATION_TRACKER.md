@@ -37,8 +37,8 @@ Use todo, in_progress, done or blocked. Done denotes delivered scope. Check requ
 | 1.1 | Rules | rules/core expressions and roll context | done | [#1170](https://github.com/drag0nblad3/pf2edm/pull/1170) (supersedes #1169) | Safe brackets, clamp and common options for rolls and defenses; three ad hoc level-formula switches now share one evaluator | Lint, context and numeric contracts, owned grants/admission, ancestry catalog, bestiary runtime, full Strike suite, census Δ0 (701/216/590) |
 | 1.2 | Rules | core/ruleRegistry.ts and consumers | done | [#1171](https://github.com/drag0nblad3/pf2edm/pull/1171) | Formula values and slugs, defenses with exceptions, Immunity, every degree shape, AdjustModifier, Note. Closed level-formula admission sets removed. Owned admission 68 → 69 sources (Unyielding Force). Toggles and dice formulas deferred | Lint, registry and owned-pipeline contracts, inherited checks, admission, context, statistics, full Strike suite, census Δ0 (701/216/590) |
 | 1.3 | Rules | core preparation and ownership | blocked | [#1172](https://github.com/drag0nblad3/pf2edm/pull/1172) merged (shapes 1–2) | Saved-sheet choices, recursive grants, class-feature and action targets; Rest deferred by the user 2026-12-21; see "What is left in 1.3" | Lint, owned admission with choice-grant cases, acquisition and grant suites, census-test, census 725/234/548 |
-| 1.4 | Rules | rules/effects and clocks | in_progress | checkpoint 1 | Mount and expire effect UUIDs on actors and tiles | `effect-item-mount.test.ts`, lint |
-| 2.1 | IR | core/contracts.ts, schema, resolver and effects | todo | — | One validated CompiledEntry pipeline | — |
+| 1.4 | Rules | rules/effects and clocks | blocked | [#1182](https://github.com/drag0nblad3/pf2edm/pull/1182), rest deferred by the user 2026-12-21 | Mount and expire effect UUIDs on actors and tiles | `effect-item-mount.test.ts`, lint |
+| 2.1 | IR | core/contracts.ts, schema, resolver and effects | in_progress | checkpoint 1 | One validated CompiledEntry pipeline | `compiled-entry.test.ts`, `effect-item-mount.test.ts`, lint |
 | 2.2 | IR | rules event dispatch | todo | — | Reactive Strike, Shield Block, Ferocity, talismans, snares, Grab/Knockdown/Push | — |
 | 2.3 | IR | rules transactions and inventory | todo | — | Charges, frequency, consumables, poisons, ammo riders | — |
 | 2.4 | IR | components, enemy planner and appraisal | todo | — | Cards, previews and generic utility scoring | — |
@@ -123,6 +123,8 @@ Recommended order: add the deities pack (fonts, domains, favored weapon, sanctif
 - Delirium's domain spell is not pinned.
 
 **Active 1.4, checkpoint 1 (2026-12-21).** `scripts/build-effect-item-inventory.mjs` lists the 33 pinned spell Effect items (32 after DNI) whose rules are only literal typed FlatModifiers on a mappable duration. `rules/effects/effectItems.ts` turns one into a compiled effect (DNI checked against its spell), so apply, expiry and removal use the existing lifecycle. Nothing in play calls it yet, so census is unaffected. Before a caller does, check each effect's prose for mechanics its rules do not carry. Of 553 spell effects, 428 use other rule kinds; 72 rules also need predicates. `basicTimedBuffSpells.ts` already applies six of the listed spells (Protection, Tailwind, Fleet Step, Athletic Rush, Magic Hide, Musical Accompaniment), so a caller must replace that owner's rows, not add a second route.
+
+**Active 2.1, checkpoint 1 (2026-12-21).** `CompiledEntry`, its triggers and resources are in `core/contracts.ts`; `core/compiledEntryValidation.ts` checks schema, source ownership and internal references. Effect items now compile to entries and mount through the shared FlatModifier handler. Next: the offline compiler and resolver consumers of an entry's actions.
 
 **Active 1.3** (survey checkpoint, no code yet). Campaign GrantItem/ChoiceSet blockers: 14 sources, about 82 occurrences. They come in three shapes.
 
