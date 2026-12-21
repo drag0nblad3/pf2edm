@@ -2,6 +2,10 @@
 
 The hourly "PF2EDM rules wiring worker" scheduled task reads this file every run and follows it. **Add capability to the worker by improving this playbook and its tooling in the repository**, not by editing the scheduled task's prompt. Context: [rules wiring pipeline](RULES_WIRING_PIPELINE.md), [coverage plan](COVERAGE_PLAN.md), [AGENTS.md](../AGENTS.md), [token-efficient work](TOKEN_EFFICIENT_WORK.md).
 
+## Active scope
+
+Read the [tracker](ENGINE_CONSOLIDATION_TRACKER.md) first with AGENTS and WORK_IN_PROGRESS. Only claim work within the next unblocked slice. Skip conflicting recipes and stop if that slice is claimed. Update the tracker in each PR. The worklist ranks candidates within a slice only.
+
 ## 1. Setup (offline-safe)
 
 1. Read `AGENTS.md`, `WORK_IN_PROGRESS.md`, and this playbook. Read other docs only when a recipe points to them (use `docs/COMPOSITION_QUICK_REF.md` instead of the full 54 KB composition doc for routine slices).

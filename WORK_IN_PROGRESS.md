@@ -1,9 +1,9 @@
 # Development recovery index
 
-Live coordination pointers; [AGENTS.md](AGENTS.md#2-current-stage-stage-1--basic-content-functionality-first) owns priorities and [workflow discipline](AGENTS.md#4-workflow-pr-discipline-ci--size).
+Start with the [engine consolidation tracker](docs/ENGINE_CONSOLIDATION_TRACKER.md) for the active slice and [AGENTS.md](AGENTS.md) for workflow discipline.
 
 - [Playability dashboard and snapshots](docs/playability/README.md); recompute the census with `bun run census`.
-- [Core book low-level equipment census & backlog (L0–4)](docs/CORE_LOW_LEVEL_EQUIPMENT_CENSUS.md): post-DNI breakdown of all 582 Player Core / GM Core / Player Core 2 items ≤ L4 (212 automated, 14 partial, 134 manual, 16 DNI, 206 non-mechanical) and prioritized remaining subsystems.
+- [Core L0–4 equipment snapshot](docs/CORE_LOW_LEVEL_EQUIPMENT_CENSUS.md)
 - Pinned Foundry archive: `data/pf2e-source/manifest.json`.
 - [Open PRs](https://github.com/drag0nblad3/pf2edm/pulls): owners, overlaps, blockers and recovery records.
 - [Actions](https://github.com/drag0nblad3/pf2edm/actions): query exact head SHA and event.

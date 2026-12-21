@@ -8,6 +8,7 @@ Run in a real checkout with Bun and Node 22; start with affected tests.
 bun install --frozen-lockfile
 node scripts/check-no-live-ai.mjs
 bun run lint
+bun run census
 bun run compendium:check
 bun run compendium:test
 bun run campaign:test
@@ -18,6 +19,20 @@ node scripts/audit-source-size.mjs --check
 See [CI execution policy](docs/CI_EXECUTION_POLICY.md) for routing, Stage 1 regression budget, draft tiers and consolidation safeguards; [rules verification](docs/RULES_ENGINE_VERIFICATION.md) and [automatic verification](docs/AUTOMATIC_INTEGRATION_VERIFICATION.md) for evidence contracts. Some suites need CI-only pinned reference checkouts; compare failures against main. The integration source-evidence test requires a clean tree. Preserve pinned revisions, actual runtime paths, positive and negative cases and checkpoint evidence.
 
 When local tools are unavailable, use Actions and label results remote. Query the exact head SHA and event, then only failed steps and targeted logs. Missing, skipped or cancelled is not passing. Draft quick checks are not ready-state acceptance. PWA packaging/deployment is manual-only; relevant domain checks still apply.
+
+## Three-tier verification pyramid
+
+Target for migration. Keep existing checks until replacements prove equivalent coverage. Do not add per-feat, per-item or per-creature test files.
+
+1. Maintain about 30 engine contract suites for reusable primitives, stacking, ownership, degrees, event clocks, afflictions and atomic preflight, debit and rollback. Preserve unique regressions when consolidating.
+2. Validate every compiled shard against JSON Schema, pinned facts and references to primitives, traits, conditions, grants and effect UUIDs. Reject unknown syntax or missing references.
+3. Run deterministic headless encounters over all eligible compiled content. Exercise legal actions, triggers and saves, assert finite results, exact payments and expected state changes. Record failing seed and source ID. Skip whole DNI and excluded clauses. Only complete passing entries qualify as automated.
+
+Until tiers 2–3 land, retain existing runtime evidence and report missing coverage explicitly. Require campaign parity before retirement.
+
+### TypeScript scalability
+
+Slice 0.2 will isolate large JSON behind typed offline loaders or slim declarations with schema checks. Use incremental project references for core, compiler, campaigns and UI. Preserve full typecheck coverage. Compare cold and warm lint time and peak RSS on the same host.
 
 ## Verification tiers
 

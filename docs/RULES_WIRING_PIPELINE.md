@@ -1,5 +1,7 @@
 # Rules wiring pipeline: compile → bind → probe → promote
 
+> Historical plan. The [engine consolidation tracker](ENGINE_CONSOLIDATION_TRACKER.md) supersedes all instructions below.
+
 Status: user-directed plan (2026-12-08). Implements the "automate the wiring" direction behind the [coverage plan](COVERAGE_PLAN.md) and [AGENTS.md](../AGENTS.md) rules 1–3. Progress is measured by the [campaign census](CAMPAIGN_CENSUS.md).
 
 ## Problem
