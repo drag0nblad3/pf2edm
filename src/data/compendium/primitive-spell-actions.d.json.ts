@@ -1,0 +1,76 @@
+// Program metadata is typed here. The native primitive validators narrow each input.
+interface Step {
+  input: Record<string, unknown>;
+  primitive: string;
+  recipientGroup?: string;
+  result?: string;
+  using?: string;
+}
+
+export interface Program {
+  actionTargets?: boolean;
+  allDegreeImmunity?: boolean;
+  allocation?: { baseCount: number; formula: string; increment: number; interval: number; type: string; };
+  area?: { type: string; value: number; };
+  areaBreathingOnly?: boolean;
+  areaConditionOnly?: boolean;
+  areaHeightening?: { rank: number; value: number; };
+  areaLivingOnly?: boolean;
+  areaRecipients?: string;
+  areaSaveWeakness?: boolean;
+  areaTerrain?: boolean;
+  areaTerrainDamage?: boolean;
+  areaTimedModifiers?: boolean;
+  areaTraitPersistent?: boolean;
+  areaUndeadOnly?: boolean;
+  areaWorseSaveTraits?: { all?: Array<string>; any?: Array<string>; };
+  baseRank: number;
+  cantrip: boolean;
+  castChoice?: { alternatives: Array<{ key: string; sourceLabel: string; }>; flag?: string; prompt?: string; rankSource?: string; };
+  castTraits?: Array<string>;
+  conditionTimedModifiers?: boolean;
+  conditionalDice?: boolean;
+  contiguousSquares?: number;
+  cost: number;
+  delayedAreaSaves?: boolean;
+  directCondition?: boolean;
+  directionChoice?: string;
+  focus: boolean;
+  groupedTimedModifiers?: boolean;
+  legacy?: boolean;
+  lightCounteraction?: string;
+  linkedRecipient?: string;
+  livingRecipientOnly?: boolean;
+  manualAreaSaves?: boolean;
+  manualConditionRemoval?: boolean;
+  manualFollowups?: Array<string>;
+  multiArea?: { keys: Array<string>; minimum: number; overlap: string; };
+  multiAreaRankCounts?: Record<string, number>;
+  name: string;
+  publication: string;
+  rangeFt: number;
+  rangeText?: string;
+  secondaryRecipient?: string;
+  selfHealing?: boolean;
+  sharedTargets?: number;
+  skillDiversion?: boolean;
+  sourceFingerprint: string;
+  sourceId: string;
+  spellEffectCounteract?: boolean;
+  sustainedArea?: boolean;
+  target: string;
+  targetHeightening?: { max: number; rank: number; };
+  targetRanks?: Record<string, number>;
+  targetText: string;
+  traditions: Array<string>;
+  traits: Array<string>;
+  variantRanges?: Record<string, number>;
+  vitality?: { energy: string; rangedBonus?: number; touch?: boolean; };
+  weaponChoice?: string;
+  weaponStrike?: string;
+  profiles: Record<string, Step[] | { alternatives: Record<string, Step[]> }>;
+  areaProfiles?: Record<string, Step[]>;
+  rangedProfiles?: Record<string, Step[]>;
+}
+declare const data: {schemaVersion: number; archiveRevision: string; records: Program[]};
+export default data;

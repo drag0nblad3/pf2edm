@@ -23,12 +23,12 @@ const reportPath=join(output,'player-automation-report.json');
 const report=JSON.parse(read(reportPath)) as {rows:Row[];sourceCommit:string;[key:string]:unknown};
 const prior:State=existsSync(statePath)?JSON.parse(read(statePath)):emptyState();
 if(prior.version!==1)throw Error('Unsupported verification state');
-const tracked=execFileSync('git',['ls-files','-z','src','scripts','tests','package.json','bun.lock','bun.lockb','tsconfig.json','data/pf2e-source/manifest.json'],{encoding:'utf8'}).split('\0').filter(Boolean).sort();
+const tracked=execFileSync('git',['ls-files','-z','src','scripts','tests','package.json','bun.lock','bun.lockb','tsconfig.json','tsconfig.*.json','data/pf2e-source/manifest.json'],{encoding:'utf8'}).split('\0').filter(Boolean).sort();
 const sharedFiles=tracked.filter(p=>
  (p.startsWith('src/')&&/\.(ts|tsx|js|mjs|json)$/.test(p)&&!/^src\/data\/compendium\/(feats|spells|familiar-abilities)\.json$/.test(p))||
  /^(scripts\/player-verification-|scripts\/player-automation-(?:report|summary)\.)/.test(p)&&!p.endsWith('cases.json')||
  p.startsWith('tests/')&&!/\.test\.[^.]+$/.test(p)||
- /^(package\.json|bun\.lockb?|tsconfig\.json|data\/pf2e-source\/manifest\.json)$/.test(p));
+ /^(package\.json|bun\.lockb?|tsconfig(?:\.[\w-]+)?\.json|data\/pf2e-source\/manifest\.json)$/.test(p));
 const shared=digest(sharedFiles.map(p=>[p,fileHash(p)]));
 const caseList:FullCase[]=JSON.parse(read('scripts/player-verification-cases.json'));
 const cases=new Map<string,FullCase>();

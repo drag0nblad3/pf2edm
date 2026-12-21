@@ -1,0 +1,34 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "./.typecheck/ui"
+  },
+  "include": [
+    "src/*.tsx",
+    "src/components",
+    "src/hooks",
+    "*.ts",
+    "src/lib/vfx",
+    "src/lib/rules/integration/board*ClassActions.ts",
+    "src/lib/rules/integration/boardPlayerSaveActions.ts",
+    "src/lib/rules/integration/boardEffectActions.ts",
+    "src/lib/rules/integration/boardConsumableActions.ts",
+    "src/lib/rules/integration/boardTurnLifecycle.ts",
+    "src/lib/rules/integration/boardElementalBlast.ts",
+    "src/lib/rules/integration/boardSecretChecks.ts",
+    "src/lib/campaigns/familiarRecoveryActions.ts",
+    "src/lib/campaigns/dailyRecoveryActions.ts",
+    "src/lib/campaigns/sessionRecovery.ts"
+  ],
+  "references": [
+    {
+      "path": "./tsconfig.core.json"
+    },
+    {
+      "path": "./tsconfig.campaigns.json"
+    }
+  ],
+  "exclude": [
+    "src/components/DowntimeSceneView.tsx"
+  ]
+}

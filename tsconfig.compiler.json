@@ -1,0 +1,20 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "./.typecheck/compiler"
+  },
+  "include": [
+    "scripts",
+    "scripts/primitive-basic-save-approvals.json",
+    "data/pf2e-source/manifest.json",
+    "tools"
+  ],
+  "references": [
+    {
+      "path": "./tsconfig.core.json"
+    },
+    {
+      "path": "./tsconfig.campaigns.json"
+    }
+  ]
+}
