@@ -36,8 +36,8 @@ Use todo, in_progress, done or blocked. Done denotes delivered scope. Check requ
 | 0.2 | Build | tsconfig*, package.json, compendium declarations | done | [#1168](https://github.com/drag0nblad3/pf2edm/pull/1168) | Six JSON inputs isolated, four projects plus tests | Build, compendium tests, downstream diagnostics, Δ0 census |
 | 1.1 | Rules | rules/core expressions and roll context | done | [#1170](https://github.com/drag0nblad3/pf2edm/pull/1170) (supersedes #1169) | Safe brackets, clamp and common options for rolls and defenses; three ad hoc level-formula switches now share one evaluator | Lint, context and numeric contracts, owned grants/admission, ancestry catalog, bestiary runtime, full Strike suite, census Δ0 (701/216/590) |
 | 1.2 | Rules | core/ruleRegistry.ts and consumers | done | [#1171](https://github.com/drag0nblad3/pf2edm/pull/1171) | Formula values and slugs, defenses with exceptions, Immunity, every degree shape, AdjustModifier, Note. Closed level-formula admission sets removed. Owned admission 68 → 69 sources (Unyielding Force). Toggles and dice formulas deferred | Lint, registry and owned-pipeline contracts, inherited checks, admission, context, statistics, full Strike suite, census Δ0 (701/216/590) |
-| 1.3 | Rules | core preparation and ownership | in_progress | [#1172](https://github.com/drag0nblad3/pf2edm/pull/1172) merged (shapes 1–2) | Saved-sheet choices, recursive grants, class-feature and action targets; deity/proficiency choices, ItemAlteration, Strike and actor properties remain | Lint, owned admission with choice-grant cases, acquisition and grant suites, census-test, census 725/234/548 |
-| 1.4 | Rules | rules/effects and clocks | todo | — | Mount and expire effect UUIDs on actors and tiles | — |
+| 1.3 | Rules | core preparation and ownership | blocked | [#1172](https://github.com/drag0nblad3/pf2edm/pull/1172) merged (shapes 1–2) | Saved-sheet choices, recursive grants, class-feature and action targets; Rest deferred by the user 2026-12-21; see "What is left in 1.3" | Lint, owned admission with choice-grant cases, acquisition and grant suites, census-test, census 725/234/548 |
+| 1.4 | Rules | rules/effects and clocks | in_progress | checkpoint 1 | Mount and expire effect UUIDs on actors and tiles | `effect-item-mount.test.ts`, lint |
 | 2.1 | IR | core/contracts.ts, schema, resolver and effects | todo | — | One validated CompiledEntry pipeline | — |
 | 2.2 | IR | rules event dispatch | todo | — | Reactive Strike, Shield Block, Ferocity, talismans, snares, Grab/Knockdown/Push | — |
 | 2.3 | IR | rules transactions and inventory | todo | — | Charges, frequency, consumables, poisons, ammo riders | — |
@@ -64,7 +64,7 @@ Baseline reflects general support in core RuleRegistry. Specialized adapters may
 | EphemeralEffect / RollOption / Note | Note handler emits scoped notes with outcome filters but has no roll-card consumer yet. Toggleable RollOption still needs a player prompt | 1.2 partial; notes UI and toggles in 2.4 |
 | GrantItem / ChoiceSet | Owner-aware acquisition in `ownedChoiceGrants.ts` + `ownedAcquisition`: saved-sheet ChoiceSet selections (static candidate lists in the owned inventory), selected and actor-flag GrantItems, class-feature targets, whole-target recursion. Action-pack grants and deity/proficiency choices pending | 1.3 in progress |
 | ItemAlteration / Strike / ActiveEffectLike | First two outside registry, narrow actor properties | 1.3 |
-| Effect item lifecycle | Specialized durations, generic mounting pending | 1.4 |
+| Effect item lifecycle | `effects/effectItems.ts` mounts literal FlatModifier spell effects by ID; other rule kinds, other packs, tiles and a gameplay caller pending | 1.4 |
 | Action pipeline / trigger bus / resource ledger | Native primitives and transactions exist, unified subscriptions and payments pending | 2.1–2.3 |
 | Self-describing UI/AI bridge | Manual cards and scoring hooks | 2.4 |
 | Offline compiler / headless fuzzer | Audit output and scoped probes, no full IR execution | 3.1–3.3 |
@@ -121,6 +121,8 @@ Recommended order: add the deities pack (fonts, domains, favored weapon, sanctif
 - Divine Font and Domain Initiate read from their rule elements, and the Armor Proficiency rank consumer: each replaces a curated owner, so the checkpoint survey above puts them with 4.4.
 - The remaining deities need weapon mechanics the builder lacks (tearing, modular, thrown melee and sling weapons, firearm ammunition, advanced-weapon training) or a weapon record.
 - Delirium's domain spell is not pinned.
+
+**Active 1.4, checkpoint 1 (2026-12-21).** `scripts/build-effect-item-inventory.mjs` lists the 33 pinned spell Effect items whose rules are only literal typed FlatModifiers on a mappable duration. `rules/effects/effectItems.ts` turns one into a compiled effect (DNI checked against its spell), so apply, expiry and removal use the existing lifecycle. Nothing in play calls it yet, so census is unaffected. Before a caller does, check each effect's prose for mechanics its rules do not carry. Of 553 spell effects, 428 use other rule kinds; 72 rules also need predicates.
 
 **Active 1.3** (survey checkpoint, no code yet). Campaign GrantItem/ChoiceSet blockers: 14 sources, about 82 occurrences. They come in three shapes.
 
