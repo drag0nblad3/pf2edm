@@ -180,6 +180,7 @@ assert.equal(invalidDeadly.character.weapons[0].damageDie,6);
 
 // An uncommon favored weapon opens only for its own deity's cleric.
 {
+ const {strikeWeaponTraitIssue}=await import('../src/lib/rules/integration/strikeWeaponCapability');
  const {WEAPON_CATALOG}=await import('../src/data/characterBuilder/equipment');
  const {championStartingWeaponAllowed,CHAMPION_DEITIES,catalogWeaponId}=await import('../src/lib/rules/progression/championDeity');
  const gated=WEAPON_CATALOG.filter(w=>w.favoredOnly);
@@ -198,6 +199,8 @@ assert.equal(invalidDeadly.character.weapons[0].damageDie,6);
   if(result.ok){
    const owned=result.character.weapons.find(w=>w.id==='wpn-b-'+weapon.id);
    assert.ok(owned&&owned.attackBonus>=result.character.level+2,'favored weapon training: '+weapon.id);
+   const holder={id:'holder',side:'pc',weapons:[owned],conditions:[],heldWeaponHands:{[owned.id]:owned.handsRequired},shieldHeld:false} as unknown as Parameters<typeof strikeWeaponTraitIssue>[0];
+   assert.equal(strikeWeaponTraitIssue(holder,owned,{enemies:[]} as unknown as Parameters<typeof strikeWeaponTraitIssue>[2]),undefined,weapon.id);
   }
   made++;
  }
