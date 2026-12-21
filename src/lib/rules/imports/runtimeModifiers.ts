@@ -212,8 +212,8 @@ export function ownedVitalityDiceSize(owner:FeatOwner,spell:'heal'|'harm'){
  return {sides:sizes.size===1?result.diceSizeOverrides[0].sides:undefined,issues,admissionIssues:automatic.issues,contributions:result.diceSizeOverrides};
 }
 /** Campaign reports consume the exact same owner and exception set. */
-export function inspectCombatOwnedFeats(owner:FeatOwner){
- return (owner.feats??[]).map(feat=>inspectOwnedFeat(owner,feat,reviewedOverrides,combatFeatCatalog.revision));
+export function inspectCombatOwnedFeats(owner:FeatOwner,context:FeatOwner=owner){
+ return (owner.feats??[]).map(feat=>inspectOwnedFeat(owner,feat,reviewedOverrides,combatFeatCatalog.revision,context));
 }
 export const newCombatFlatRuleIds:readonly string[]=statisticCatalog.records.flatMap(r=>
  r.system.rules.flatMap((rule,index)=>rule.key==='FlatModifier'?[r.id+'/rule:'+index]:[]));

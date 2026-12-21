@@ -112,6 +112,7 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
     return {issues:unique(matches.flatMap(p=>p.issues)),route:routes.length===1?routes[0]:undefined,
       testedModes:matches.flatMap(p=>arr(p.testedModes))};
   };
+  const CAST_A_SPELL='actions:aBQ8ajvEBByv45yz',DRAIN_BONDED_ITEM='actions:v82XtjAVN4ffgVVR';
   const ownedActionProbe=(defense,sourceId)=> {
     if(!sourceId)return undefined;
     const all=[...arr(defense?.reactions),...arr(defense?.actions)];
@@ -178,7 +179,7 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
   }
   for (const session of sessions) {
     const sn=session.sessionNumber;
-    for (const {level, characters,admission,classFeatures,spellProbes,weaponProbes,defenseProbes} of parties.filter(p=>p.session===sn)) {
+    for (const {level, characters,admission,classFeatures,spellProbes,bondProbes,weaponProbes,defenseProbes} of parties.filter(p=>p.session===sn)) {
       for (const pc of characters) {
         if (pc.level!==level) throw Error('Incorrect projected campaign level for '+pc.id);
         const where={session:sn,ownerId:pc.id,ownerName:pc.name,level,className:pc.className??null};
@@ -194,12 +195,30 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
         const labels=arr(pc.specials);
         identity.validate(pc);
         const labelOf=(name,edge)=>name===edge.name||name===edge.sourceName||identity.special(pc,name)?.id===edge.id;
-        for(const {edge,admission:edgeAdmission} of implied){
+        // Cast a Spell granted through the owned acquisition graph is the
+        // native casting route itself: it is verified exactly when at least
+        // one of this character's spells settles through the spell probes.
+        // Drain Bonded Item is verified by the bonded-recall cast plan probe.
+        const grantedActionProbe=(row)=>{
+          const actions=arr(row.grantedActions);
+          if(actions.length!==1)return undefined;
+          if(actions[0]===CAST_A_SPELL&&spellProbes){
+            const issues=arr(spellProbes[pc.id]).some(p=>!arr(p.issues).length)?[]:['bind:no-castable-spell'];
+            return {sourceId:CAST_A_SPELL,grantedBy:row.edge.id,route:'spell:cast',issues,verified:!issues.length};
+          }
+          if(actions[0]===DRAIN_BONDED_ITEM&&bondProbes){
+            const issues=arr(bondProbes[pc.id]);
+            return {sourceId:DRAIN_BONDED_ITEM,grantedBy:row.edge.id,route:'spell:bonded-recall',issues,verified:!issues.length};
+          }
+          return undefined;
+        };
+        for(const row of implied){
+          const {edge,admission:edgeAdmission}=row;
           const matches=labels.filter(name=>labelOf(name,edge));
           const exactLabels=matches.filter(name=>implied.filter(row=>labelOf(name,row.edge)).length===1);
           for(const name of exactLabels)names.add(name);
           player(where,'feature','class-edge:'+edge.classId+':'+edge.edge,{name:edge.sourceName},edge.id,edgeAdmission,
-            {implicitClassFeature:true,progressionEdge:edge.edge,classSourceId:edge.classId,acquiredAtLevel:edge.level,authoredLabels:exactLabels},undefined,ownedActionProbe(defense,edge.id));
+            {implicitClassFeature:true,progressionEdge:edge.edge,classSourceId:edge.classId,acquiredAtLevel:edge.level,authoredLabels:exactLabels},undefined,ownedActionProbe(defense,edge.id)??grantedActionProbe(row));
         }
         // Decorated specials need an exact authored identity.
         for (const [i,name] of labels.entries()) {
