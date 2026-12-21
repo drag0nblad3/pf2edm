@@ -7,10 +7,11 @@ import {getClassWeaponRank} from '../../pf2eClassProgression';
 import {ALL_SKILLS} from '../../pf2eRules';
 import {CHAMPION_DEITIES} from '../progression/championDeity';
 import {DOMAIN_INITIAL_SPELLS} from '../progression/domainSpells';
+import {isDniSpell} from '../../compendium/contentDni';
+import inventory from '../../../data/compendium/owned-rule-inventory.json';
 
-/** Pinned Divine Mysteries deities (deities-001.jsonl, revision
- * 7d3884d3ef447afbb4434ec4d0802cceaa615ac7): primary domains, font, skill,
- * favored weapon and sanctification are shared with the champion table.
+/** Pinned deity records (owned-rule-inventory `deities`): primary domains,
+ * font, skill, favored weapon and sanctification are shared with champions.
  * Alternate domains and repeated Domain Initiate selections are separate. */
 const deity=(id:string)=>CHAMPION_DEITIES.find(d=>d.id===id);
 export function clericDomainOptions(deityId:string):{domain:string;spell:string}[]{
@@ -35,39 +36,20 @@ export function bindNativeClericDomain(sheet:CharacterSheet,deityId:string,choic
   specials:[...sheet.specials,'Domain: '+selected.domain]};
 }
 
-/** Deity-granted spells through rank two from the same pinned deity records.
+/** Deity-granted spells through rank two, read from the pinned deity record.
  * A future-rank grant is listed now, but cannot be prepared or cast without
- * the ordinary slots of that rank. It does not create slots or Font uses. */
-const deitySpells:Readonly<Record<string,readonly {name:string;rank:number}[]>>={
- 'deities:eErEiVmBqltYXFJ6':[{name:'Sure Strike',rank:1},{name:'Enlarge',rank:2}],
- 'deities:QRkcFciCOmFoxF1B':[{name:'Charm',rank:1}],
- 'deities:AlL9GtlTldbqNoVm':[{name:'Charm',rank:1}],
- 'deities:v67fHklTZ6LoU54q':[{name:'Fleet Step',rank:1},{name:'Stupefy',rank:2}],
- 'deities:JgqH3BhuEuA4Zyqs':[{name:'Sleep',rank:1}],
- 'deities:mm1j6UbHqFCI8fwB':[{name:'Sure Strike',rank:1}],
- 'deities:swwwP7eVmlNuWTb7':[{name:'Gust of Wind',rank:1}],
- 'deities:qqqrbq4uCrelQvgH':[{name:'Jump',rank:1}],
- 'deities:aipkJQxP4GBsTaGq':[{name:'Spider Sting',rank:1},{name:'Animal Form',rank:2}],
- 'deities:9EKyWmjLUu42evxC':[{name:'Force Barrage',rank:1},{name:'Embed Message',rank:2}],
- 'deities:GX6PF9ifR47Xyjg9':[{name:'Illusory Disguise',rank:1},{name:'Invisibility',rank:2}],
- 'deities:Bhxji0kxIbMKqdkw':[{name:'Breathe Fire',rank:1},{name:'Enlarge',rank:2}],
- 'deities:BNycwu3I21dTh4D9':[{name:'Breathe Fire',rank:1}],
- 'deities:gxwmzxUWBOhdgFSN':[{name:'Dizzying Colors',rank:1}],
- 'deities:22n3N47sqbqbDxbp':[{name:'Goblin Pox',rank:1},{name:'False Vitality',rank:2}],
- 'deities:ZfN7jkK6boU1FuiS':[{name:'Phantom Pain',rank:1}],
- 'deities:HtRxo4J3elFteIqu':[{name:'Endure',rank:1},{name:'Animus Mine',rank:2}],
- 'deities:jL1qiVOZBKXETtVD':[{name:'Penumbral Shroud',rank:1}],
- 'deities:s9opv94lGDRKnw6W':[{name:'Sure Strike',rank:1}],
- 'deities:r5vooG7NfvA9prJK':[{name:'Ant Haul',rank:1},{name:'Enlarge',rank:2}],
- // Abadar (Illusory Object), Pharasma and Torag (Mindlink): DNI rank-1 grants are omitted.
-};
+ * the ordinary slots of that rank. It does not create slots or Font uses.
+ * DNI grants and spells without a native slot-spell entry are omitted. */
 export function clericDeitySpells(deityId:string):readonly {name:string;rank:number}[]{
- return deitySpells[deityId]??[];
+ return (inventory.deities.find(d=>d.id===deityId)?.spells??[]).flatMap(({rank,uuid})=>{
+  const name=uuid.slice(uuid.lastIndexOf('.')+1),hit=rank<=2?lookupCompendiumSpell(name):undefined;
+  return hit&&hit.r===rank&&!hit.fo&&!hit.t.includes('focus')&&!hit.t.includes('cantrip')&&!isDniSpell(hit.n)?[{name:hit.n,rank}]:[];
+ });
 }
 /** Only bind after the existing approved, owner-specific Font choice. */
 export function bindClericDeitySpells(sc:SpellcasterProfile,level:number):SpellcasterProfile|undefined{
  const a=sc.fontAcquisition;
- if(!a||!Object.hasOwn(deitySpells,a.deityId)||sc.tradition!=='divine'||sc.castingType!=='prepared')return;
+ if(!a||!inventory.deities.some(d=>d.id===a.deityId)||sc.tradition!=='divine'||sc.castingType!=='prepared')return;
  const spells=[...sc.spells];
  for(const grant of clericDeitySpells(a.deityId)){
   const hit=lookupCompendiumSpell(grant.name);

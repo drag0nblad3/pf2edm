@@ -1,6 +1,7 @@
 import type {CharacterSheet} from '../../../types/pf2e';
 import type {CharacterBuilderDraft} from '../../pf2eBuilderData';
 import catalog from '../../../data/compendium/reviewed-restricted-spell-sources.json';
+import inventory from '../../../data/compendium/owned-rule-inventory.json';
 import {buildReviewedRestrictedSpellCharacter,buildCombinedReviewedSpellCharacter,expectedReviewedRestrictedSpells,
  type RestrictedSpellApproval,type RestrictedSpellReviewPort,type RestrictedSpellSelection} from './reviewedRestrictedSpellAcquisition';
 import type {RestrictedSpellAuthority} from './restrictedSpellAuthority';
@@ -36,7 +37,7 @@ function validApproval(v:unknown):v is RestrictedSpellApproval{
  if(v.kind==='font'){
   return Object.keys(v).length===common.length+2&&Object.keys(v).every(k=>common.includes(k)||k==='deityId'||k==='choice')&&
    v.classId===catalog.classes.cleric&&v.featureId===catalog.features.divineFont&&
-   (v.choice==='heal'||v.choice==='harm')&&catalog.deityExamples.some(d=>d.id===v.deityId&&d.font.some(c=>c===v.choice));
+   (v.choice==='heal'||v.choice==='harm')&&inventory.deities.some(d=>d.id===v.deityId&&d.font.some(c=>c===v.choice));
  }
  return false;
 }

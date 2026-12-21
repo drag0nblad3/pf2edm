@@ -21,8 +21,8 @@ assert.equal(restrictedSpellSelectionOptions({...wizard,subclassName:'School of 
 assert.equal(restrictedSpellSelectionOptions({...wizard,level:6}).length,0);
 assert.equal(restrictedSpellSelectionOptions(createRecommendedDraft('Fighter',1)).length,0);
 const font=restrictedSpellSelectionOptions(cleric);
-assert.equal(font.length,29,'23 pinned deities, 6 with both fonts');
-assert.equal(new Set(font.map(o=>o.key)).size,29);
+assert.ok(font.length>29,'every pinned deity with a catalogued favored weapon');
+assert.equal(new Set(font.map(o=>o.key)).size,font.length);
 for(const label of ['Asmodeus — Harm','Nethys — Harm','Nethys — Heal','Sarenrae — Heal','Iomedae — Heal','Pharasma — Heal','Urgathoa — Harm'])assert.ok(font.some(o=>o.label===label),label);
 assert.equal(font.some(o=>o.label==='Iomedae — Harm'),false,'only the deity font');
 const blank=renderToStaticMarkup(<RestrictedSpellSelectionPanel draft={wizard} onChange={()=>{}}/>);
@@ -88,7 +88,22 @@ assert.equal(createRestrictedSpellRosterMember(campaign,{...cloistered,clericDom
  assert.equal(clericDeityBenefits(zon.deityId)?.weaponId,'spiked_chain');
  const zonCleric=createRestrictedSpellRosterMember(campaign,{...cloistered,clericSanctification:{deityId:zon.deityId,choice:'Unholy'}},zon,a=>a);
  assert.ok(zonCleric.ok&&zonCleric.character.sanctification==='Unholy'&&zonCleric.character.specials.includes('Favored Weapon: Spiked Chain'),JSON.stringify(zonCleric.ok||zonCleric));
- console.log('Cleric deities: all pinned Divine Mysteries deities with fonts, domains, deity spells and benefits.');
+ console.log('Cleric deities: benefits and choices for named with fonts, domains, deity spells and benefits.');
+}
+
+// Any cleric, any offered deity and font: not only the premade party's god.
+{
+ const failed:string[]=[];
+ for(const option of restrictedSpellSelectionOptions(cloistered)){
+  if(option.selection.kind!=='font')throw Error('Expected Font');
+  const {deityId}=option.selection;
+  const {clericDeityBenefits}=await import('../src/lib/rules/integration/clericDomains');
+  const benefits=clericDeityBenefits(deityId)!,domain=clericDomainOptions(deityId)[0]?.domain;
+  const made=createRestrictedSpellRosterMember(campaign,{...cloistered,clericDomain:domain?{deityId,domain}:undefined,
+   clericSanctification:{deityId,choice:benefits.required?benefits.sanctification[0]:'None',skill:benefits.skill}},option.selection,a=>a);
+  if(!made.ok||!made.character.specials.includes('Deity: '+benefits.name))failed.push(option.label);
+ }
+ assert.deepEqual(failed,[]);
 }
 
 import {approvedClericPreparation} from '../src/lib/rules/integration/clericDomains';
