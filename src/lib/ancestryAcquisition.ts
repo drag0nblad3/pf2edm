@@ -138,7 +138,7 @@ export function naturalMutagenDailyGrant(feats:readonly ImportedFeat[],level:num
     quantity:1,
     usedThisSession:0,
     category:'elixir',
-    effectDescription:`Temporary daily mutagen created during daily preparations (${tier}); dissipates at next daily preparations.`,
+    effectNote:`Temporary daily mutagen created during daily preparations (${tier}); dissipates at next daily preparations.`,
   };
 }
 export function ancestryLoreGrants(feats:readonly ImportedFeat[],level:number,int:number,heritage?:string,dongunLores?:readonly string[],clanLore?:DwarfClanKey,freeHeartBg?:string){

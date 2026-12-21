@@ -167,7 +167,7 @@ export type RuleEventType =
   | 'action.declared' | 'action.started' | 'action.choice' | 'action.completed' | 'action.disrupted'
   | 'movement.leave' | 'movement.enter' | 'movement.crossReach' | 'movement.completed'
   | 'check.before' | 'check.after' | 'check.degree'
-  | 'effect.outcome'
+  | 'effect.outcome' | 'terrain.update' | 'item.interact'
   | 'damage.before' | 'damage.after' | 'damage.hpLost'
   | 'condition.apply' | 'condition.increase' | 'condition.reduce' | 'condition.remove'
   | 'creature.dying' | 'creature.unconscious' | 'creature.defeated'
