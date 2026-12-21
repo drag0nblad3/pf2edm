@@ -51,3 +51,7 @@ Accepted for phased delivery via the [tracker](ENGINE_CONSOLIDATION_TRACKER.md).
 Compile the pinned Foundry archive into one Unified IR. General Rule Elements and mounted Effect items supply passive behavior. The native resolver executes actions with shared events and resource transactions. UI and AI read the same action metadata. Compile eligible mechanical prose beyond structured Foundry support, honoring whole and clause DNI first. Keep gaps explicit.
 
 Replace per-entry approval with primitive contracts, schema and reference checks, then deterministic headless execution. Preserve working paths and unique regressions until replacement and campaign parity are demonstrated. Retire each replaced family immediately. This decision supersedes conflicting queues, rebuild holds and manual admission requirements.
+
+## 2026-12-21 — Content work covers every character, not only the premade party
+
+User-directed. Class, feat, deity and other build rules must work for any character a player can build. The premade party (Ezren, Kyra and the rest) and the Sessions 1–6 census measure progress; they never set scope. Implement from the full pinned source, test with characters beyond the premades, and report what is still unavailable to other builds. Do not defer work because only one premade uses it. DNI and campaign-relevance exclusions still apply.

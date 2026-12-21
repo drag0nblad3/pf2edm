@@ -3,7 +3,7 @@ import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf
 import {CHAMPION_DEITIES,CHAMPION_DEVOTION_SOURCES,selectedChampionDeity,championDeityOptions,selectedChampionDevotion,championDevotionSpell} from '../src/lib/rules/progression/championDeity';
 import {builderLockedSkills,builderLockedSkillGrants,builderFreeSkillBudget} from '../src/lib/characterBuilderChoices';
 
-assert.equal(CHAMPION_DEITIES.length,23);
+assert(CHAMPION_DEITIES.length>200); // every pinned deity with catalogued favored weapons
 const base=createRecommendedDraft('Champion',1);
 const choice=(name:string)=>CHAMPION_DEITIES.find(d=>d.name===name)!;
 assert.equal(selectedChampionDeity('Champion','Justice Cause',{deityId:choice('Iomedae').id,sanctification:'None'}),undefined);

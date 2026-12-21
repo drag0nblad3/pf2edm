@@ -1,10 +1,11 @@
 import type {ImportedFeat,SpellcasterProfile} from '../../../types/pf2e';
 import catalog from '../../../data/compendium/reviewed-restricted-spell-sources.json';
+import inventory from '../../../data/compendium/owned-rule-inventory.json';
 export type FontAcquisition=NonNullable<SpellcasterProfile['fontAcquisition']>;
-/** Bounded pilot uses the three reviewed providers, not arbitrary names or
+/** Any pinned deity's published font, never an arbitrary name or
  * sanctification. The external port independently attests actual acquisition. */
 export function fontChoiceEligible(acquisition:FontAcquisition):boolean{
- const d=catalog.deityExamples.find(d=>d.id===acquisition.deityId);
+ const d=inventory.deities.find(d=>d.id===acquisition.deityId);
  return typeof acquisition.ownerId==='string'&&acquisition.ownerId.length>0&&
   acquisition.revision===catalog.revision&&
   (acquisition.choice==='heal'||acquisition.choice==='harm')&&Boolean(d?.font.includes(acquisition.choice));
