@@ -116,7 +116,8 @@ import {ancestryHeritageResistances} from '../src/lib/ancestryHeritageRules';
   assert.equal(translateUntrainedProficiency({...raw,value:'@actor.level + clamp(-2,floor((@actor.level - 7) / 2),0)'},level),
    Math.max(0,level+Math.max(-2,Math.min(0,Math.floor((level-7)/2)))));
  }
- assert.equal(translateUntrainedProficiency({...raw,value:'@actor.level*2'},5),undefined);
+ assert.equal(translateUntrainedProficiency({...raw,value:'@actor.level*2'},5),10);
+ assert.equal(translateUntrainedProficiency({...raw,value:'@actor.abilities.int.mod'},5),undefined);
  // Heritage resistance strings resolve through the same formula path.
  assert.deepEqual(ancestryHeritageResistances({ancestry:'Dwarf',heritage:'Forge Dwarf',level:1}),[{type:'fire',value:1}]);
  assert.deepEqual(ancestryHeritageResistances({ancestry:'Dwarf',heritage:'Forge Dwarf',level:7}),[{type:'fire',value:3}]);
