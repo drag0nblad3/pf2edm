@@ -214,6 +214,10 @@ test('text coverage holds partially encoded published sources at partial',async(
  for(const id of ['feats:X7s1EtZBb6m4w9u1','feats:aGpH394T1xr2ey88','feats:h11M3QrIHKLj2ezy'])assert.equal(textCoverage(get(id)).status,'uncovered',id);
  assert.deepEqual(textCoverage(get('feats:X7s1EtZBb6m4w9u1')).uncovered,['You only take half the normal damage from falling']);
  assert.equal(textCoverage(get('ancestry-features:gZvgt5n5OYO3av2V')).status,'covered');
+ // Saved choice roots: the choosing and benefit-delivering clauses are claimed;
+ // Arcane School's curriculum spells and slots are not.
+ for(const id of ['class-features:tyrBwBTzo5t9Zho7','class-features:Qejo7FUWQtPTpgWH'])assert.equal(textCoverage(get(id)).status,'covered',id);
+ assert.ok(textCoverage(get('class-features:7nbKDBGvwSx9T27G')).uncovered.includes('You gain additional spells and spell slots from the curriculum taught at the school you attended.'));
  // HP and recovery are separately bound native vitality domains.
  const tough=get('feats:AmP0qu7c5dlBSath');
  assert.equal(textCoverage(tough).status,'covered');
