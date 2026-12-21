@@ -18,10 +18,15 @@ export function catalogWeaponId(slug:string):string|undefined{
  const key=(s:string)=>s.replace(/[-_]/g,'');
  return WEAPON_CATALOG.find(w=>key(w.id)===key(slug))?.id;
 }
-/** Every pinned deity or pantheon whose favored weapons the builder can equip.
- * One with an uncatalogued weapon is withheld rather than half applied. */
+/** Natural attacks a follower may or may not have. Every cleric and champion is
+ * already trained in unarmed attacks, so these need no catalog item. */
+export const NATURAL_FAVORED:ReadonlySet<string>=new Set(['jaws','claw']);
+/** Every pinned deity or pantheon whose favored weapons the builder can apply:
+ * at least one equippable weapon, and the rest equippable or natural. One with
+ * any other uncatalogued weapon is withheld rather than half applied. */
 export const CHAMPION_DEITIES:readonly Deity[]=(inventory.deities as unknown as readonly Deity[]).filter(d=>
- d.skills.length>0&&d.weapons.length>0&&d.weapons.every(slug=>!!catalogWeaponId(slug)));
+ d.skills.length>0&&d.weapons.some(slug=>!!catalogWeaponId(slug))&&
+ d.weapons.every(slug=>!!catalogWeaponId(slug)||NATURAL_FAVORED.has(slug)));
 export const CHAMPION_DEVOTION_SOURCES:Record<ChampionDevotion,string>={
  'Lay on Hands':'spells:zNN9212H2FGfM7VS','Touch of the Void':'spells:jFmWSIpJGGebim6y','Shields of the Spirit':'spells:ZL97DcoJ8us6EwAF',
 };
