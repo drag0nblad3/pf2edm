@@ -5,38 +5,17 @@ import {ALL_SKILLS} from '../../pf2eRules';
 import {resolveSpellEntry} from '../../pf2eCompendium';
 import {isDniSpell} from '../../compendium/contentDni';
 import {DOMAIN_INITIAL_SPELLS} from './domainSpells';
+import {WEAPON_CATALOG} from '../../../data/characterBuilder/equipment';
+import inventory from '../../../data/compendium/owned-rule-inventory.json';
 import type {ImportedFeat} from '../../../types/pf2e';
 
 type Sanctification=NonNullable<CharacterSheet['sanctification']>;
 export type ChampionDevotion='Lay on Hands'|'Touch of the Void'|'Shields of the Spirit';
 type Deity={id:string;name:string;skills:readonly SkillKey[];sanctification:readonly Sanctification[];font:readonly ('heal'|'harm')[];weapons:readonly string[];domains:readonly string[]};
-/** Exact remastered Divine Mysteries deity roots: skill, font, sanctification and primary domains (deities-001.jsonl).
- * Optional sanctification includes None; mandatory sanctification does not. */
-export const CHAMPION_DEITIES:readonly Deity[]=[
- {"id":"deities:eErEiVmBqltYXFJ6","name":"Iomedae","skills":["intimidation"],"sanctification":["Holy"],"font":["heal"],"weapons":["longsword"],"domains":["confidence","might","truth","zeal"]},
- {"id":"deities:d56paSkcwvll2OhR","name":"Abadar","skills":["society"],"sanctification":["None","Holy","Unholy"],"font":["harm","heal"],"weapons":["crossbow"],"domains":["cities","earth","travel","wealth"]},
- {"id":"deities:QRkcFciCOmFoxF1B","name":"Asmodeus","skills":["deception"],"sanctification":["Unholy"],"font":["harm"],"weapons":["mace"],"domains":["confidence","fire","trickery","tyranny"]},
- {"id":"deities:AlL9GtlTldbqNoVm","name":"Calistria","skills":["deception"],"sanctification":["None","Holy","Unholy"],"font":["harm","heal"],"weapons":["whip"],"domains":["pain","passion","secrecy","trickery"]},
- {"id":"deities:v67fHklTZ6LoU54q","name":"Cayden Cailean","skills":["athletics"],"sanctification":["None","Holy"],"font":["heal"],"weapons":["rapier"],"domains":["cities","freedom","indulgence","might"]},
- {"id":"deities:JgqH3BhuEuA4Zyqs","name":"Desna","skills":["acrobatics"],"sanctification":["None","Holy"],"font":["heal"],"weapons":["starknife"],"domains":["dreams","luck","moon","travel"]},
- {"id":"deities:mm1j6UbHqFCI8fwB","name":"Erastil","skills":["survival"],"sanctification":["None","Holy"],"font":["heal"],"weapons":["longbow"],"domains":["earth","family","nature","wealth"]},
- {"id":"deities:swwwP7eVmlNuWTb7","name":"Gozreh","skills":["survival"],"sanctification":["None"],"font":["heal"],"weapons":["trident"],"domains":["air","nature","travel","water"]},
- {"id":"deities:qqqrbq4uCrelQvgH","name":"Irori","skills":["athletics"],"sanctification":["None","Holy","Unholy"],"font":["harm","heal"],"weapons":["fist"],"domains":["knowledge","might","perfection","truth"]},
- {"id":"deities:aipkJQxP4GBsTaGq","name":"Lamashtu","skills":["survival"],"sanctification":["None","Unholy"],"font":["harm","heal"],"weapons":["falchion"],"domains":["family","might","nightmares","trickery"]},
- {"id":"deities:9EKyWmjLUu42evxC","name":"Nethys","skills":["arcana"],"sanctification":["None","Holy","Unholy"],"font":["harm","heal"],"weapons":["staff"],"domains":["destruction","knowledge","magic","protection"]},
- {"id":"deities:GX6PF9ifR47Xyjg9","name":"Norgorber","skills":["stealth"],"sanctification":["None","Unholy"],"font":["harm"],"weapons":["shortsword"],"domains":["death","secrecy","trickery","wealth"]},
- {"id":"deities:QZD0u1jxwz0kj8uI","name":"Pharasma","skills":["medicine"],"sanctification":["None"],"font":["heal"],"weapons":["dagger"],"domains":["death","fate","healing","knowledge"]},
- {"id":"deities:Bhxji0kxIbMKqdkw","name":"Rovagug","skills":["athletics"],"sanctification":["Unholy"],"font":["harm"],"weapons":["greataxe"],"domains":["air","destruction","earth","zeal"]},
- {"id":"deities:BNycwu3I21dTh4D9","name":"Sarenrae","skills":["medicine"],"sanctification":["None","Holy"],"font":["heal"],"weapons":["scimitar"],"domains":["fire","healing","sun","truth"]},
- {"id":"deities:gxwmzxUWBOhdgFSN","name":"Shelyn","skills":["crafting","performance"],"sanctification":["None","Holy"],"font":["heal"],"weapons":["glaive"],"domains":["creation","family","passion","protection"]},
- {"id":"deities:sZrdzh0ANQnZGXJb","name":"Torag","skills":["crafting"],"sanctification":["None","Holy"],"font":["heal"],"weapons":["warhammer"],"domains":["creation","earth","family","protection"]},
- {"id":"deities:22n3N47sqbqbDxbp","name":"Urgathoa","skills":["intimidation"],"sanctification":["Unholy"],"font":["harm"],"weapons":["scythe"],"domains":["indulgence","magic","might","undeath"]},
- {"id":"deities:ZfN7jkK6boU1FuiS","name":"Zon-Kuthon","skills":["intimidation"],"sanctification":["None","Unholy"],"font":["harm"],"weapons":["spiked-chain"],"domains":["ambition","darkness","destruction","pain"]},
- {"id":"deities:HtRxo4J3elFteIqu","name":"Arazni","skills":["intimidation"],"sanctification":["None","Holy","Unholy"],"font":["harm","heal"],"weapons":["rapier"],"domains":["confidence","freedom","pain","protection"]},
- {"id":"deities:jL1qiVOZBKXETtVD","name":"Nocticula","skills":["society"],"sanctification":["None","Holy"],"font":["heal"],"weapons":["dagger"],"domains":["change","creation","darkness","travel"]},
- {"id":"deities:s9opv94lGDRKnw6W","name":"Shizuru","skills":["society"],"sanctification":["None","Holy"],"font":["heal"],"weapons":["katana"],"domains":["duty","perfection","sun","vigil"]},
- {"id":"deities:r5vooG7NfvA9prJK","name":"Kurgess","skills":["athletics"],"sanctification":["None","Holy"],"font":["heal"],"weapons":["javelin"],"domains":["ambition","might","truth","zeal"]},
-];
+/** Every pinned deity or pantheon whose favored weapons the builder can equip.
+ * One with an uncatalogued weapon is withheld rather than half applied. */
+export const CHAMPION_DEITIES:readonly Deity[]=(inventory.deities as unknown as readonly Deity[]).filter(d=>
+ d.skills.length>0&&d.weapons.length>0&&d.weapons.every(slug=>WEAPON_CATALOG.some(w=>w.id.replace(/_/g,'-')===slug)));
 export const CHAMPION_DEVOTION_SOURCES:Record<ChampionDevotion,string>={
  'Lay on Hands':'spells:zNN9212H2FGfM7VS','Touch of the Void':'spells:jFmWSIpJGGebim6y','Shields of the Spirit':'spells:ZL97DcoJ8us6EwAF',
 };

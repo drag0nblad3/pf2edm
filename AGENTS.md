@@ -35,6 +35,7 @@ Never load generated compendiums, whole diffs, archives, or giant JSON registrie
 
 ## 5. Project invariants
 - **Enemy ammunition:** Enemy ranged attacks never consume ammo; NPC bombs and thrown weapons are unlimited unless the stat block records a finite quantity (reload costs, loaded state, weapon ownership, and legal targeting still apply). Player ammo/consumables are unchanged. Never invent a quantity.
+- **Any character, not the premades:** Build rules work for every character a player can create. The premade party and census measure progress and never narrow scope (user, 2026-12-21).
 - **Explicit rules only:** Every benefit comes from an owned rule (feat, class feature, item); no automatic grants by level alone or automatic bonus/rune progression. Unsupported mechanics fail closed or stay explicitly manual.
 - **Single engine & provenance:** Use native resolver, ownership, transactions, condition state, event clocks, and save paths. Preserve offline archive, pinned compendiums, campaign identity, per-story saves, and stable IDs.
 
