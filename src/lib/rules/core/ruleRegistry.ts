@@ -1,5 +1,7 @@
+import {validateCompiledEntry} from './compiledEntryValidation';
 import {nativeContextOptions} from './nativeRollOptions';
 import type { ActionDefinition, RuleContext, RuleElement, RuleElementHandler, RuleException, RuleIssue, RuleModifier, RuleRequirement, RuleDegreeAdjustment, RuleRollOption, RuleDamageDice, RuleDiceSizeOverride, RuleDamageDefense, RuleActorValue, RuleItemGrant, Predicate } from './contracts';
+import type {CompiledEntry} from './contracts';
 import { matchesPredicate } from './predicates';
 import { rollOptionDependencies, settleRollOptionDependencies } from './runtimeRollOptions';
 import { validateActionDefinition, validElement, validModifier } from './definitionValidation';
@@ -218,6 +220,22 @@ export class RuleRegistry {
       staged.set(action.id, structuredClone(action));
     }
     for (const [id, action] of staged) this.actions.set(id, action);
+  }
+  /** Publishes the actions of Unified IR entries, all or none. Rules stay with
+   * their owners and are passed to collect(); DNI and uncompiled entries are
+   * validated to carry nothing. */
+  registerEntries(entries: readonly CompiledEntry[]): void {
+    const sources = new Set<string>();
+    for (const entry of entries) {
+      const issues = validateCompiledEntry(entry);
+      if (issues.length) throw new Error(issues.map(i => i.message).join('; '));
+      if (sources.has(entry.sourceId)) throw new Error('Duplicate entry: ' + entry.sourceId);
+      sources.add(entry.sourceId);
+      // An automated entry may not carry a passive rule nothing can read.
+      const unhandled = entry.status === 'automated' && entry.rules.find(rule => !this.handlers.has(rule.type));
+      if (unhandled) throw new Error('No handler for ' + unhandled.type + ' in automated entry ' + entry.sourceId);
+    }
+    this.registerActions(entries.flatMap(entry => entry.actions));
   }
   action(id: string): ActionDefinition | undefined {
     const action = this.actions.get(id);
