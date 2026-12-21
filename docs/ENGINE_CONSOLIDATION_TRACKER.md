@@ -35,7 +35,7 @@ Use todo, in_progress, done or blocked. Done denotes delivered scope. Check requ
 | 0.1 | Governance | Root Markdown and docs/ | done | [#1167](https://github.com/drag0nblad3/pf2edm/pull/1167) | One queue, one plan archived | Lint, offline check, 95 tests passed, 1 opt-in skipped, 93 links, census Δ0 |
 | 0.2 | Build | tsconfig*, package.json, compendium declarations | done | [#1168](https://github.com/drag0nblad3/pf2edm/pull/1168) | Six JSON inputs isolated, four projects plus tests | Build, compendium tests, downstream diagnostics, Δ0 census |
 | 1.1 | Rules | rules/core expressions and roll context | done | [#1170](https://github.com/drag0nblad3/pf2edm/pull/1170) (supersedes #1169) | Safe brackets, clamp and common options for rolls and defenses; three ad hoc level-formula switches now share one evaluator | Lint, context and numeric contracts, owned grants/admission, ancestry catalog, bestiary runtime, full Strike suite, census Δ0 (701/216/590) |
-| 1.2 | Rules | core/ruleRegistry.ts and consumers | todo | — | General modifiers, dice, defenses, adjustments, toggles and notes | — |
+| 1.2 | Rules | core/ruleRegistry.ts and consumers | done | [#1171](https://github.com/drag0nblad3/pf2edm/pull/1171) | Formula values and slugs, defenses with exceptions, Immunity, every degree shape, AdjustModifier, Note. Closed level-formula admission sets removed. Owned admission 68 → 69 sources (Unyielding Force). Toggles and dice formulas deferred | Lint, registry and owned-pipeline contracts, inherited checks, admission, context, statistics, full Strike suite, census Δ0 (701/216/590) |
 | 1.3 | Rules | core preparation and ownership | todo | — | Recursive grants, choices, items, strikes, actor properties | — |
 | 1.4 | Rules | rules/effects and clocks | todo | — | Mount and expire effect UUIDs on actors and tiles | — |
 | 2.1 | IR | core/contracts.ts, schema, resolver and effects | todo | — | One validated CompiledEntry pipeline | — |
@@ -58,10 +58,10 @@ Baseline reflects general support in core RuleRegistry. Specialized adapters may
 | Capability | Current boundary | Slice |
 | --- | --- | --- |
 | Formula evaluator / roll-option tags | `resolveFoundryFormula` and `projectNativeRollOptions` in core; admission still closed per consumer until 1.2 | 1.1 done |
-| FlatModifier / DamageDice | Restricted value and dice shapes | 1.2 |
-| Resistance / Weakness / Immunity | First two limited, immunity outside registry | 1.2 |
-| AdjustDegreeOfSuccess / AdjustModifier | Limited improvement, no general modifier adjustment | 1.2 |
-| EphemeralEffect / RollOption / Note | Off-guard AC, limited options, no general notes | 1.2 |
+| FlatModifier / DamageDice | FlatModifier takes literal, formula or bracket values and a slug. DamageDice shapes unchanged | 1.2 done; dice formulas with 2.x consumers |
+| Resistance / Weakness / Immunity | Formula values, exceptions and doubleVs in the registry. Immunity handler feeds packet defenses. Owned admission still takes only level formulas and damage-type immunities | 1.2 done |
+| AdjustDegreeOfSuccess / AdjustModifier | Every Foundry degree shift and fixed result. AdjustModifier settles against sibling slugged modifiers in the statistic stack | 1.2 done |
+| EphemeralEffect / RollOption / Note | Note handler emits scoped notes with outcome filters but has no roll-card consumer yet. Toggleable RollOption still needs a player prompt | 1.2 partial; notes UI and toggles in 2.4 |
 | GrantItem / ChoiceSet | Limited grants, generic recursive choices pending | 1.3 |
 | ItemAlteration / Strike / ActiveEffectLike | First two outside registry, narrow actor properties | 1.3 |
 | Effect item lifecycle | Specialized durations, generic mounting pending | 1.4 |
@@ -84,6 +84,12 @@ Mark active → migrated → deleted. Require schema, headless and campaign pari
 
 **0.2 complete** on `build/typed-compendium-projects`. All original TS and JS inputs retained. Six large JSON imports use declarations. All 1,507 campaign entries matched and no files retired. Check #1168 for final CI and merge status.
 
-**1.1 complete** on `claude/project-thread-tjq0mp`, which carries the #1169 checkpoint plus the follow-up. Foundry arithmetic, `clamp(num,min,max)`, ternaries and inclusive brackets compile to the existing contextual-number AST. Strike, AC, skill and spell checks share one native roll snapshot. Resistance, untrained-proficiency and heritage resistance values evaluate through the shared path. Their admission lists stay closed until the 1.2 handlers prove whole sources. No files retired.
+**1.2 complete** on `claude/project-thread-tjq0mp`. New handlers live in `core/ruleValueHandlers.ts`. Owned statistic routes share `ownedValueFacts.ts`, which supplies the owner's level and skill ranks and admits only formulas that read them. AdjustModifier targets only sibling slugs of the same source. A Note-only source stays blocked (`unbound-element-consumer`) because a note never satisfies text coverage. Campaign census unchanged: the remaining Session 1–6 feat blockers need options or native consumers (`inflicts:controlled`, trap origin, toggles, Treat Wounds and Identify Magic notes), not handler shapes.
 
-**Next 1.2** after 1.1 lands. Generalize `RuleRegistry` handlers for FlatModifier, DamageDice, resistance/weakness/immunity, AdjustDegreeOfSuccess/AdjustModifier, RollOption toggles and Note. Use `resolveFoundryFormula` for every value field. Replace the closed admission sets in `ownedDefenseTranslation.ts` and `ownedGrantTranslation.ts` with handler-level validation. `strikeDamageRiders.ts` still matches one Sneak Attack formula that reads `@actor.flags`. It needs an explicit flag fact before it can move.
+**Active 1.3** (survey checkpoint, no code yet). Campaign GrantItem/ChoiceSet blockers: 14 sources, about 82 occurrences. They come in three shapes.
+
+1. GrantItem of an `actionspf2e` item (Wizard Spellcasting → Cast a Spell, Arcane Bond → Drain Bonded Item). `translateOwnedGrant` accepts only `feats-srd`. Add exact-UUID resolution for actions and class-features packs. The owned inventory has no `actions:` records, so admission cannot read a target's rules. Census credit comes only from `ownedActionProbe(defense, edge.id)`: a probe row in `partyDefenseGreenlight.ts` whose `grantPath` contains the class feature. Drain Bonded Item is native only in `restTracking.ts` (exploration), and Cast a Spell is the native spellcasting route. Each needs a probe row before it can count.
+2. ChoiceSet flag plus GrantItem `{item|flags.system.rulesSelections.<flag>}` or `{actor|flags.system.<class>.<flag>}` (Arcane School, Arcane Thesis, Doctrine, First/Second Doctrine, Rogue's Racket, Natural Ambition). Read the selection only from the saved sheet (`playerSubclass`, `playerSpecials`, feats). Never auto-pick. A missing choice stays blocked and is prompted at build time. Then expand the chosen class feature with `grantGraph.expandGrantGraph` from the owned-rule inventory. That replaces the curated `runtime-class-grants.json` path, which retires in 4.4.
+3. ChoiceSet predicated on deity or proficiency, with ActiveEffectLike actor paths (Divine Font, Deity, Domain Initiate, Armor Proficiency). These need actor-path consumers (deity font, armor proficiency rank) in the `ACTOR_VALUE_BINDINGS` table in `ownedRuleAdmission.ts`.
+
+Start with shape 2 (six sources at 6 occurrences each). Toggleable RollOption prompts and the roll-card Note consumer belong with 2.4. Foundry dice formulas (`@weapon.system.damage.dice`) need the 2.x Strike damage facts.

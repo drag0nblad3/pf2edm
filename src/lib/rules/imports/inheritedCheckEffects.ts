@@ -100,7 +100,7 @@ function inheritedDegree(owner:FeatOwner,initial:DegreeOfSuccess,scope:DegreeSco
        const translated=translateDefaultSaveDegree(rule,scope.options);
        if('code' in translated){fail(translated.code??'Unbound default degree');continue;}
        const source:RuleSource={id:r.id,kind:'feat',name:r.name,edition:r.publication.remaster?'remaster':'legacy',origin:'foundryvtt/pf2e@'+degreeCatalog.revision+':'+r.file};
-       elements.push({id:JSON.stringify([owner.id,id]),type:'AdjustDegreeOfSuccess',source,predicate:translated.predicate,data:{selector:scope.selector,from:translated.from}});
+       elements.push({id:JSON.stringify([owner.id,id]),type:'AdjustDegreeOfSuccess',source,predicate:translated.predicate,data:{selector:scope.selector,adjustment:translated.adjustment}});
        continue;
      }
      if(Object.keys(rule).some(k=>!['key','selector','adjustment','predicate','type','ignored'].includes(k))||
@@ -135,7 +135,7 @@ function inheritedDegree(owner:FeatOwner,initial:DegreeOfSuccess,scope:DegreeSco
    roll:{id:'check:'+scope.kind,kind:scope.kind,selector:scope.selector,subjectId:owner.id}};
  const collected=registry.collect(elements,context);
  const matches:DegreeAdjustment[]=collected.degreeAdjustments.filter(a=>a.from.includes(initial))
-   .map(a=>({source:a.id,from:initial,shift:a.shift}));
+   .map(a=>a.to!==undefined?{source:a.id,from:initial,to:a.to}:{source:a.id,from:initial,shift:a.shift!});
  const resolved=applyDegreeAdjustments(initial,matches.slice(0,1));
  return {...resolved,issues:[...issues,...collected.issues],admissionIssues:automatic?.admissionIssues??[],matchingSources:matches.map(m=>m.source)};
 }

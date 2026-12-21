@@ -129,6 +129,8 @@ export interface RuleModifier {
   readonly type: ModifierType;
   readonly value: number;
   readonly predicate?: Predicate;
+  /** Foundry modifier slug, the only handle an AdjustModifier may target. */
+  readonly slug?: string;
 }
 export type ExceptionDomain = 'restriction' | 'cost' | 'modifier' | 'trigger';
 export interface RuleException {
@@ -239,7 +241,36 @@ export interface RuleDegreeAdjustment {
   readonly id: RuleId;
   readonly source: RuleSource;
   readonly from: readonly ('criticalFailure' | 'failure' | 'success' | 'criticalSuccess')[];
-  readonly shift: 1;
+  /** Exactly one of shift or to. Native checks settle them once, in order. */
+  readonly shift?: -2 | -1 | 1 | 2;
+  readonly to?: 'criticalFailure' | 'failure' | 'success' | 'criticalSuccess';
+}
+/** Statistic-local change to a slugged modifier. The native statistic owner
+ * matches the slug against its own candidates and settles priority. */
+export interface RuleModifierAdjustment {
+  readonly id: RuleId;
+  readonly source: RuleSource;
+  readonly selector: string;
+  readonly slug: string;
+  readonly mode: 'add' | 'subtract' | 'multiply' | 'upgrade' | 'downgrade' | 'override';
+  readonly value: number;
+}
+/** Check-local text for the roll card. A note never changes state; any
+ * mechanic it describes needs its own element or native owner. */
+export interface RuleNote {
+  readonly id: RuleId;
+  readonly source: RuleSource;
+  readonly selector: string;
+  readonly text: string;
+  readonly title?: string;
+  readonly outcomes?: readonly ('criticalFailure' | 'failure' | 'success' | 'criticalSuccess')[];
+}
+/** A bound immunity candidate; the native mitigation owner applies it. */
+export interface RuleImmunity {
+  readonly id: RuleId;
+  readonly source: RuleSource;
+  readonly type: string;
+  readonly exceptions?: readonly string[];
 }
 /** An ephemeral option from an exact owned occurrence, not persisted actor state. */
 export interface RuleRollOption {
@@ -280,6 +311,8 @@ export interface RuleDamageDefense {
   readonly kind: 'resistance' | 'weakness';
   readonly require: readonly string[];
   readonly value: number;
+  readonly exceptions?: readonly string[];
+  readonly doubleVs?: readonly string[];
 }
 /** Read-only actor value projection. A native consumer owns interpretation;
  * the registry never writes an arbitrary Foundry document path. */
@@ -298,6 +331,9 @@ export interface RuleContributions {
   readonly diceSizeOverrides?: readonly RuleDiceSizeOverride[];
   readonly rollOptions?: readonly RuleRollOption[];
   readonly degreeAdjustments?: readonly RuleDegreeAdjustment[];
+  readonly modifierAdjustments?: readonly RuleModifierAdjustment[];
+  readonly notes?: readonly RuleNote[];
+  readonly immunities?: readonly RuleImmunity[];
   readonly elements?: readonly RuleElement[];
   readonly modifiers?: readonly RuleModifier[];
   readonly exceptions?: readonly RuleException[];
