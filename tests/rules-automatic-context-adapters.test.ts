@@ -225,3 +225,55 @@ assert.equal(save.context.facts['action-target:distance'],10);
 assert.equal(secondTarget.context.facts['action-target:distance'],15);
 import { runNativeContextCases } from './rules-automatic-context-native.cases';
 runNativeContextCases(foe,saveActor,source,modifier);
+
+// A single roll snapshot supplies the numeric evaluator and option predicates.
+import {resolveFoundryFormula} from '../src/lib/rules/core/foundryFormula';
+import {RuleRegistry} from '../src/lib/rules/core/ruleRegistry';
+{
+ const actor:Combatant={...hero,traits:['human'],wornArmorCategory:'medium',
+  playerAttributes:{str:4,dex:2,con:1,int:0,wis:-1,cha:0},
+  weapons:[{...sword,group:'sword',weaponCategory:'martial',sourceItemLevel:3}]};
+ const enemy:Combatant={...foe,traits:['undead'],conditions:[{name:'Sickened',value:1}]};
+ const state=[actor,enemy,{...other,traits:['dragon']}];
+ const strike={...action,actionId:'basic:strike'};
+ const input={action:strike,roll:attackRoll,weaponId:sword.id,
+  geometry:{terrain:'water',coverBonus:2,flanking:true,targetOffGuard:true}};
+ const hit=bindCombatRuntimeContext(state,input);
+ assert.ok(hit.ok);
+ for(const option of ['action:strike','self:trait:human','target:trait:undead','self:condition:frightened',
+  'target:condition:sickened','item:trait:finesse','item:group:sword','item:category:martial',
+  'proficiency:expert','armor:category:medium','terrain:water','cover:standard','self:flanking','target:condition:off-guard']){
+   assert.equal(evaluateRuntimePredicate({option},hit.scope),true,option);
+ }
+ assert.equal(hit.scope.context.facts['item:proficiency:rank'],2);
+ assert.deepEqual(resolveFoundryFormula('@actor.abilities.str.mod + @item.level',hit.scope.context.facts),{ok:true,value:7});
+ assert.equal(evaluateRuntimePredicate({option:'armor:category:light'},hit.scope),false);
+ assert.equal(evaluateRuntimePredicate({option:'target:trait:dragon'},hit.scope),undefined);
+ const defense=bindCombatRuntimeContext(state,{action:strike,
+  roll:{...roll,kind:'other',selector:'ac'},geometry:{flanked:true,offGuard:true,coverBonus:0}});
+ assert.ok(defense.ok);
+ assert.deepEqual(defense.scope.selectors,['ac','defense']);
+ for(const option of ['self:trait:undead','target:trait:human','self:flanked','self:condition:off-guard','cover:none'])
+   assert.equal(evaluateRuntimePredicate({option},defense.scope),true,option);
+ for(const option of ['self:flanking','armor:category:medium','item:group:sword','terrain:water'])
+   assert.equal(evaluateRuntimePredicate({not:{option}},defense.scope),undefined,option);
+ assert.equal(resolveFoundryFormula('@actor.abilities.str.mod',defense.scope.context.facts).ok,false);
+ const spell={...action,source:{...source,kind:'spell' as const}};
+ const saved=bindCombatRuntimeContext(state,{action:spell,roll,spellRank:4});
+ assert.ok(saved.ok);
+ assert.deepEqual(resolveFoundryFormula('@item.rank',saved.scope.context.facts),{ok:true,value:4});
+ assert.equal(bindCombatRuntimeContext(state,{...input,spellRank:4}).ok,false);
+ const skill=bindCombatRuntimeContext([{...actor,skillRanks:{arcana:0}},enemy,other],{
+  action:spell,roll:{...attackRoll,kind:'skill',selector:'arcana'}});
+ assert.ok(skill.ok);
+ assert.equal(evaluateRuntimePredicate({option:'proficiency:untrained'},skill.scope),true);
+ const registry=new RuleRegistry();
+ const query={...hit.scope.context,options:[]};
+ const result=registry.collect([{id:'fixture:bonus',source,type:'FlatModifier',
+   predicate:{all:[{option:'action:strike'},{option:'item:trait:agile'}]},
+   data:{selector:'attack',type:'status',value:1}}],query);
+ assert.deepEqual(result.issues,[]);
+ assert.equal(result.modifiers.length,1);
+ assert.deepEqual(query.options,[]);
+ assert.deepEqual(bindCombatRuntimeContext(state,input),hit);
+}

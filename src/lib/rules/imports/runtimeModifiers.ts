@@ -1,3 +1,4 @@
+import {projectNativeRollOptions,type NativeRollSnapshot} from '../core/nativeRollOptions';
 import {mediumAwareness} from '../combat/levelSixClassFeats';
 import {ownsClassChoice} from './classChoiceAuthority';
 import type { ImportedFeat,SkillKey,SaveKey } from '../../../types/pf2e';
@@ -205,16 +206,17 @@ export const newCombatFlatRuleIds:readonly string[]=statisticCatalog.records.fla
 /** Strike and incoming AC use only explicitly known context. The ordinary
  * sheet base can already contain unconditional bonuses, so this bounded
  * source catalog contains contextual clauses only. */
-export function ownedCombatFlatModifiers(owner:FeatOwner,selector:'attack'|'ac',context:{raging?:boolean}={}){
- const options=new Map<string,string>();
- const activeOptions:string[]=[];
+export function ownedCombatFlatModifiers(owner:FeatOwner,selector:'attack'|'ac',context:{raging?:boolean;snapshot?:NativeRollSnapshot;facts?:RuleContext['facts']}={}){
+ const native=projectNativeRollOptions({...context.snapshot,actionSlug:selector==='attack'?'strike':undefined});
+ const options=new Map(native.knownOptions.map(key=>[key,key]));
+ const activeOptions=native.options;
  if(selector==='ac'&&context.raging!==undefined){options.set('self:effect:rage','self:effect:rage');if(context.raging)activeOptions.push('self:effect:rage');}
- if(selector==='attack')for(const action of ['strike','aid','escape']){const key='action:'+action;options.set(key,key);if(action==='strike')activeOptions.push(key);}
+ if(selector==='attack')for(const action of ['strike','aid','escape']){const key='action:'+action;options.set(key,key);}
  const overrideIds=new Set([...newCombatFlatRuleIds,...reviewedCheckRules]);
  const automatic=selector==='ac'&&context.raging===undefined?{catalog:combatFeatCatalog,ruleIds:overrideIds,issues:[],admissionIssues:[]}:collectDefaultCombatSources(owner,overrideIds);
  const result=resolveInheritedStatistic(owner,{
    selector,baseIncludesFeatModifiers:false,sourceSelectors:selector==='ac'?['ac']:['attack','attack-roll','strike-attack-roll'],
-   options,activeOptions,requireCompendiumId:true,allowDisplayLabel:true,
+   options,activeOptions,facts:{...context.facts,...native.facts},requireCompendiumId:true,allowDisplayLabel:true,
    ruleIds:automatic.ruleIds
  },0,[],automatic.catalog);
  return {candidates:result.trace.map(t=>t.modifier),issues:result.issues,admissionIssues:automatic.admissionIssues};
@@ -289,8 +291,12 @@ export function resolveContextualFeatCheck(owner:RankedOwner,action:ContextualFe
  for(const s of contextualRankSkills){const stat=owner.skills?.[s],rank=owner.skillRanks?.[s]??(typeof stat==='object'?stat.profRank:undefined);
   if(rank!==undefined&&[0,2,4,6,8].includes(rank))facts['skill.rank.'+s]=rank/2;
  }
+ const stat=selector==='attack'?undefined:owner.skills?.[selector];
+ const proficiency=selector==='attack'?undefined:owner.skillRanks?.[selector]??(typeof stat==='object'?stat.profRank:undefined);
+ const native=projectNativeRollOptions({actionSlug:action,proficiency});
+ for(const option of native.knownOptions)options.set(option,option);
  return resolveDefaultScopedStatistic(owner,{
-   selector,baseIncludesFeatModifiers:false,options,activeOptions:['action:'+action],numericFacts:contextualRankFacts(),facts,
+   selector,baseIncludesFeatModifiers:false,options,activeOptions:native.options,numericFacts:contextualRankFacts(),facts:{...facts,...native.facts},
    sourceSelectors:selector==='attack'?['check','attack','attack-roll']:['check','skill-check',selector],
    ruleIds:reviewedCheckRules,allowDisplayLabel:true
  },base,existing,{...contextualCatalog,records:[...contextualCatalog.records,...checkCatalog.records]});

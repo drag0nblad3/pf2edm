@@ -34,7 +34,7 @@ Use todo, in_progress, done or blocked. Done denotes delivered scope. Check requ
 | --- | --- | --- | --- | --- | --- | --- |
 | 0.1 | Governance | Root Markdown and docs/ | done | [#1167](https://github.com/drag0nblad3/pf2edm/pull/1167) | One queue, one plan archived | Lint, offline check, 95 tests passed, 1 opt-in skipped, 93 links, census Δ0 |
 | 0.2 | Build | tsconfig*, package.json, compendium declarations | done | [#1168](https://github.com/drag0nblad3/pf2edm/pull/1168) | Six JSON inputs isolated, four projects plus tests | Build, compendium tests, downstream diagnostics, Δ0 census |
-| 1.1 | Rules | rules/core expressions and roll context | todo | — | Safe brackets and common options for rolls and defenses | — |
+| 1.1 | Rules | rules/core expressions and roll context | in_progress | rules/formulas-roll-context | Safe brackets and common options for rolls and defenses | Numeric contracts passed |
 | 1.2 | Rules | core/ruleRegistry.ts and consumers | todo | — | General modifiers, dice, defenses, adjustments, toggles and notes | — |
 | 1.3 | Rules | core preparation and ownership | todo | — | Recursive grants, choices, items, strikes, actor properties | — |
 | 1.4 | Rules | rules/effects and clocks | todo | — | Mount and expire effect UUIDs on actors and tiles | — |
@@ -84,4 +84,4 @@ Mark active → migrated → deleted. Require schema, headless and campaign pari
 
 **0.2 complete** on `build/typed-compendium-projects`. All original TS and JS inputs retained. Six large JSON imports use declarations. All 1,507 campaign entries matched and no files retired. Check #1168 for final CI and merge status.
 
-**Next 1.1** after #1168 lands. No known implementation blocker. Query concepts for existing expression and roll-option support. Extend core with bounded formulas and brackets, then share roll and defense tags. Add primitive contracts for unsupported paths, invalid arithmetic and context isolation.
+**Active 1.1** Numeric parser, brackets and resistance integration checkpoint. Next unify roll and defense context projections and verify campaign parity.

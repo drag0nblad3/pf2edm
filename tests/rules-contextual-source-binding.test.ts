@@ -73,3 +73,29 @@ assert.equal(reconcileFeatSourceLinks([linked],[feat],[approved],'other')[0].sou
 const decimalPredicate=translatePredicate([{gt:['target:distance','14.5']}],new Map(),new Map([['target:distance','target:distance']]));
 assert.equal(decimalPredicate.status,'candidate');
 assert.equal(matchesPredicate(decimalPredicate.predicate as Predicate,ctx),true);
+
+import {compileFoundryFormula,resolveFoundryFormula} from '../src/lib/rules/core/foundryFormula';
+{
+ const facts={'self:level':10,'item:rank':3,'item:level':5,'self:ability:str:mod':-2};
+ const value=(expr:unknown,expected:number)=>assert.deepEqual(resolveFoundryFormula(expr,facts),{ok:true,value:expected});
+ value('ternary(gte(@actor.level,17), 3, ternary(gte(@actor.level,10), 2, 1))',2);
+ value('max(1,floor(@actor.level/3))',3);
+ value('min(5, ceil(@item.level / 2), @item.rank + 1)',3);
+ value('2 + 3 * (5 - 1) / 2 - @actor.abilities.str.mod',10);
+ value('@item.rank > 3 ? 9 : @actor.level == 10 ? -1 : 2',-1);
+ value('floor(-1.5) + ceil(1.5)',0);
+ value({brackets:[{end:9,value:1},{start:10,value:'@item.level'}]},5);
+ value({field:'item|system.level.value',brackets:[{start:2,end:5,value:0},{start:6,value:2}]},0);
+ value({field:'@item.rank',brackets:[{start:3,end:3,value:'@actor.level'}]},10);
+ const ast=compileFoundryFormula('ceil(@actor.level / 2)');
+ assert.deepEqual(resolveContextualNumber(JSON.parse(JSON.stringify(ast)),scope),{ok:true,value:2});
+ for(const bad of ['@actor.constructor','@actor.abilities.__proto__.mod','process.exit()','1;2','1 +','floor(1,2)',
+  '2 ** 4','1/0','1/2','1e6','max(2)','9007199254740991+1','@actor.level > 0 ? 1 : 1/0',
+  'ternary(gt(@actor.level,0),2,@actor.abilities.wis.mod)','('.repeat(70)+'1'+')'.repeat(70),
+  'floor('.repeat(18)+'1'+')'.repeat(18),{brackets:[{end:3,value:2}]},
+  {brackets:[{end:10,value:2},{start:10,value:3}]},{field:'constructor',brackets:[{value:2}]},
+  {brackets:[{end:10,value:1},{start:11,value:'bad'}]},{brackets:[{value:3,unknown:true}]}]){
+  assert.equal(resolveFoundryFormula(bad,facts).ok,false,JSON.stringify(bad));
+ }
+ assert.equal(resolveFoundryFormula('@item.rank',Object.create(facts)).ok,false);
+}
