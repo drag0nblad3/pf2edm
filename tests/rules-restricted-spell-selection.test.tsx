@@ -184,6 +184,13 @@ assert.equal(invalidDeadly.character.weapons[0].damageDie,6);
  const {WEAPON_CATALOG}=await import('../src/data/characterBuilder/equipment');
  const {championStartingWeaponAllowed,CHAMPION_DEITIES,catalogWeaponId}=await import('../src/lib/rules/progression/championDeity');
  const gated=WEAPON_CATALOG.filter(w=>w.favoredOnly);
+ // Common favored weapons are open to everyone and must still Strike.
+ for(const id of ['gauntlet','spiked-gauntlet','sword-cane','frying-pan']){
+  const open=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),primaryWeaponId:id});
+  const attack=open.weapons.find(w=>w.id==='wpn-b-'+id)!;
+  assert.ok(attack,id);
+  assert.equal(strikeWeaponTraitIssue({side:'pc',weapons:open.weapons,feats:open.feats,level:1} as unknown as Parameters<typeof strikeWeaponTraitIssue>[0],attack,{} as Parameters<typeof strikeWeaponTraitIssue>[2]),undefined,id);
+ }
  assert.ok(gated.length>5);
  let made=0;
  for(const weapon of gated){
