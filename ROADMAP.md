@@ -5,10 +5,8 @@ Target fully automated RAW play for levels 1–5 across the first six sessions. 
 ## Plans in force
 
 - Follow the [engine consolidation tracker](docs/ENGINE_CONSOLIDATION_TRACKER.md) in order. It supersedes older work queues.
-
 - [Campaign census](docs/CAMPAIGN_CENSUS.md): the coverage metric, its status rules and the 2026-12-09 reassessment with ranked capabilities.
 - Use the [primary offline compiler](docs/FOUNDRY_UNIFIED_COMPILER.md) for content.
-
 - [Composition quick reference](docs/COMPOSITION_QUICK_REF.md) (primary entry point; [deep specification only](docs/RULES_AUTOMATIC_ACTION_COMPOSITION.md)): one execution pipeline built from reusable primitives; [mechanical concept inventory](docs/CORE_MECHANICAL_CONCEPTS.md) is the capability ledger.
 - [Foundry data map](docs/FOUNDRY_DATA_MAP.md): where each kind of Foundry mechanic lives.
 - [Campaign-first RAW completion](docs/CAMPAIGN_FIRST_RAW_COMPLETION.md): what the first six sessions need (enemies, hazards, class progression, spells, persistence).
