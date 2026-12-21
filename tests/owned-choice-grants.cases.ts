@@ -73,4 +73,11 @@ assert.deepEqual(savedChoiceSelection({...fighter,className:undefined},rec(ambit
 const spellcasting=edges(wizard).find(r=>r.edge.sourceName==='Wizard Spellcasting')!;
 assert.deepEqual(spellcasting.grantedActions,['actions:aBQ8ajvEBByv45yz']);
 assert.ok(spellcasting.admission.blockers.some(b=>b.code==='grant-action-probe-required'));
+// Arcane Bond's Drain Bonded Item: probed through the ordinary cast plan.
+const {createInitialCampaignState}=await import('../src/data/campaigns/starstone/initialState');
+const {probeBondedRecall}=await import('../src/lib/rules/integration/spellbookGreenlight');
+const roster=createInitialCampaignState().roster;
+assert.deepEqual(probeBondedRecall(roster.find(p=>p.id==='iconic-ezren')!),[]);
+assert.deepEqual(probeBondedRecall(roster.find(p=>p.id==='iconic-valeros')!),['bind:no-prepared-ranked-spell']);
+assert.deepEqual(probeBondedRecall(roster.find(p=>p.id==='iconic-kyra')!),['probe:bond-recall-not-offered']);
 console.log('Owned choice grants: saved-sheet selections, builder slots, flag chains, no auto-pick, whole-target admission');
