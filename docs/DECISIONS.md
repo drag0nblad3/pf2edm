@@ -55,3 +55,7 @@ Replace per-entry approval with primitive contracts, schema and reference checks
 ## 2026-12-21 — Content work covers every character, not only the premade party
 
 User-directed. Class, feat, deity and other build rules must work for any character a player can build. The premade party (Ezren, Kyra and the rest) and the Sessions 1–6 census measure progress; they never set scope. Implement from the full pinned source, test with characters beyond the premades, and report what is still unavailable to other builds. Do not defer work because only one premade uses it. DNI and campaign-relevance exclusions still apply.
+
+## 2026-12-21 — Domain spell pairings may come from Archives of Nethys
+
+User-approved exception to the pinned-source rule. The pinned archive has no domain-to-spell table, so which initial spell belongs to which domain may be read from [Archives of Nethys](https://2e.aonprd.com). The spell itself must be a pinned record, referenced by stable ID, and DNI still applies. The exception covers this pairing only. A domain whose spell is not pinned stays unavailable.
