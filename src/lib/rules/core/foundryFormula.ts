@@ -80,6 +80,15 @@ export function compileFoundryFormula(input: string | number): Expression {
       expect(')');
       return {op:name,args:[first]};
     }
+    if (name === 'clamp') {
+      // Foundry Math.clamp(num, min, max) = min(max(num, min), max).
+      expect(',');
+      const low = expression();
+      expect(',');
+      const high = expression();
+      expect(')');
+      return {op:'min',args:[{op:'max',args:[first,low]},high]};
+    }
     if (name !== 'min' && name !== 'max') throw Error('unsupported-function');
     expect(',');
     let result: Expression = {op:name,args:[first,expression()]};
