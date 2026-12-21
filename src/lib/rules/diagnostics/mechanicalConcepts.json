@@ -4457,5 +4457,25 @@
     "integrationEvidence": [
       "Source-reviewed ranged Trip supplies range to the shared Athletics maneuver and preserves the -2 circumstance modifier."
     ]
+  },
+  {
+    "id": "equipment.modular-weapon-mode",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/weaponEquipmentFacts.ts",
+      "symbol": "changeModularWeaponMode"
+    },
+    "testCandidate": "tests/rules-atomic-strike.sequential-and-equipment-actions.cases.ts",
+    "integrationEvidence": "Shared paid Manipulate equipment transaction and native Strike capability use the source-bound physical damage mode; board offers eligible alternatives."
+  },
+  {
+    "id": "equipment.worn-passive-illumination",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/illumination.ts",
+      "symbol": "carriedIlluminationLights"
+    },
+    "testCandidate": "tests/rules-item-spell-activation.cases.ts",
+    "integrationEvidence": "Source-owned invested worn passive supplies a live bearer-attached dim light through the shared illumination projection."
   }
 ]

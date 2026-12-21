@@ -367,7 +367,15 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
    const authority=directRegenerationDamageAuthority(regeneration,change.entityId,d.boneArmor!==undefined);
    if((d.regenerationBound===true)!==!!authority)throw Error('Strike regeneration receipt authority mismatch');
    const tape=[...(d.recoveryDice as readonly number[])];
-   const input=strikeDamageInput({targetId:change.entityId,damageType:String(d.damageType),critical:d.critical===true,
+   if(d.strikeWeaponId!==undefined){
+    const attacker=state.find(c=>c.id===d.attackerId);
+    if(typeof d.strikeWeaponId!=='string'||!attacker||attacker.weapons.filter(w=>w.id===d.strikeWeaponId).length!==1)throw Error('Invalid Strike weapon receipt');
+    if(d.turnOwnerId===attacker.id||d.turnOwnerId===attacker.masterCombatantId){
+     const attemptId=change.id.replace(/:strike\.damage$/,':strike.attempt');
+     if(!attacker.weaponAttemptsThisTurn?.some(h=>h.id===attemptId&&h.weaponId===d.strikeWeaponId&&h.targetId===change.entityId&&['success','criticalSuccess'].includes(h.outcome)))throw Error('Strike damage weapon does not match its attempt');
+    }
+   }
+   const input=strikeDamageInput({targetId:change.entityId,damageType:String(d.damageType),critical:d.critical===true,strikeWeaponId:typeof d.strikeWeaponId==='string'?d.strikeWeaponId:undefined,
      aquaticResistance:d.aquaticResistance===true,lifelinkOwnerId:typeof d.lifelinkOwnerId==='string'?d.lifelinkOwnerId:undefined,packets:d.packets as unknown as DamagePacket[],persistent:d.persistent as unknown as DamageComponent[],attackerId:String(d.attackerId),turnOwnerId:String(d.turnOwnerId),criticalAttack:d.criticalAttack===true,nonlethal:d.nonlethal===true,orcFerocity:d.orcFerocity===true,boneArmor:d.boneArmor as unknown as BoneArmorPlan|undefined,damageSource:d.damageSource as unknown as DamageSourceContext|undefined,blockHardness:typeof d.blockHardness==='number'?d.blockHardness:undefined,magicShieldHardness:typeof d.magicShieldHardness==='number'?d.magicShieldHardness:undefined,phaseFamiliarResistance:typeof d.phaseFamiliarResistance==='number'?d.phaseFamiliarResistance:undefined,reactionResistance:typeof d.reactionResistance==='number'?d.reactionResistance:undefined,reactionDamageIncrease:typeof d.reactionDamageIncrease==='number'?d.reactionDamageIncrease:undefined,sacrifice:d.sacrifice as unknown as {casterId:string;amount:number}|undefined},geometry?.nowSeconds,geometry?.tileMap);
    if(input.rawDamage!==Number(d.amount))throw Error('Strike damage receipt amount differs from its packets');
    const interception=prepareAutomaticShieldBlock(state,input,geometry);

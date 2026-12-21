@@ -1,4 +1,4 @@
-import {publishedFreeHandWeapon} from './weaponEquipmentFacts';
+import {publishedFreeHandWeapon,publishedModularWeapon,ownedModularWeapon,modularPhysicalDamageTypes,type ModularDamageType} from './weaponEquipmentFacts';
 import {heldProduceLinks} from './rules/integration/freshProduceStock';
 import {wornLoreItemSource} from './rules/imports/wornLoreModifiers';
 import {wornDailySource} from './rules/integration/wornDailyActivations';
@@ -227,12 +227,15 @@ export interface CombatCarrySettlement {
  weaponHands:Record<string,number>;
  shieldHeld:boolean;
  unpackedLinkedItemIds?:string[];
+ /** Persistent physical weapon configurations, not temporary Strike choices. */
+ weaponDamageModes?:Record<string,ModularDamageType>;
 }
 export function combatCarrySettlement(actor:Combatant):CombatCarrySettlement|undefined{
  const ordinary=ordinaryCarrySettlement(actor);
  if(!ordinary||!actor.heldWeaponHands)return;
  const unpackedLinkedItemIds=actor.packedEquipmentLinks?.filter(i=>actor.unpackedItemIds?.includes(i.itemId)).map(i=>i.itemId);
- return {ordinary,weaponHands:{...actor.heldWeaponHands},shieldHeld:!!actor.shieldHeld,...(unpackedLinkedItemIds?.length?{unpackedLinkedItemIds}:{})};
+ const modes=Object.fromEntries(actor.weapons.filter(w=>ownedModularWeapon(actor,w)).map(w=>[w.id,w.damageType as ModularDamageType]));
+ return {ordinary,weaponHands:{...actor.heldWeaponHands},shieldHeld:!!actor.shieldHeld,...(unpackedLinkedItemIds?.length?{unpackedLinkedItemIds}:{}),...(Object.keys(modes).length?{weaponDamageModes:modes}:{})};
 }
 /** Preserve the complete physical hand loadout, not just the ordinary items.
  * Only existing carried links may be edited; spell-created weapons and temporary
@@ -258,7 +261,13 @@ export function applyCombatCarrySettlement(pc:CharacterSheet,settlement:CombatCa
   }else next.push(item);
  }
  if(next.filter(i=>i.carryState==='held').reduce((sum,i)=>sum+(i.hands??1),0)>2)return pc;
- return {...ordinary,inventory:next};
+ const modes=settlement.weaponDamageModes??{};
+ if(typeof modes!=='object'||Array.isArray(modes)||Object.entries(modes).some(([id,type])=>{
+  const matches=ordinary.weapons.filter(w=>w.id===id);
+  return matches.length!==1||!publishedModularWeapon(matches[0])||!modularPhysicalDamageTypes.includes(type)||items.filter(i=>i.linkedWeaponId===id&&i.equipmentSourceId===matches[0].equipmentSourceId&&i.quantity===1).length!==1;
+ }))return pc;
+ const weapons=Object.keys(modes).length?ordinary.weapons.map(w=>Object.hasOwn(modes,w.id)?{...w,damageType:modes[w.id]}:w):ordinary.weapons;
+ return {...ordinary,inventory:next,weapons};
 }
 
 /** Seed retrieval only for a held dose with packed remainder at encounter entry. */

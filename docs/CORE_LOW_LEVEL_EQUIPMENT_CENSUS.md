@@ -8,12 +8,12 @@ Status policy: follows [AGENTS.md](../AGENTS.md) — Stage 1 basic functionality
 
 | Level | Total | Non-Mech | DNI | Eligible Mech | Automated | Partial | Manual | Auto % (Eligible) | Auto + Partial % |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| **Level 0** | 353 | 206 | 0 | 147 | 117 | 5 | 25 | 79.6% | 83.0% |
+| **Level 0** | 353 | 206 | 0 | 147 | 118 | 4 | 25 | 80.3% | 83.0% |
 | **Level 1** | 72 | 0 | 12 | 60 | 38 | 1 | 21 | 63.3% | 65.0% |
 | **Level 2** | 33 | 0 | 1 | 32 | 11 | 0 | 21 | 34.4% | 34.4% |
 | **Level 3** | 82 | 0 | 1 | 81 | 40 | 7 | 34 | 49.4% | 58.0% |
 | **Level 4** | 42 | 0 | 2 | 40 | 19 | 2 | 19 | 47.5% | 52.5% |
-| **Total (L0–4)** | **582** | **206** | **16** | **360** | **225** | **15** | **120** | **62.5%** | **66.7%** |
+| **Total (L0–4)** | **582** | **206** | **16** | **360** | **226** | **14** | **120** | **62.8%** | **66.7%** |
 | **Subtotal (L1–4)** | **229** | **0** | **16** | **213** | **108** | **10** | **95** | **50.7%** | **55.4%** |
 
 - **Non-Mech (206 at L0):** 152 GM Core treasure/gem/art objects + 54 mundane flavor, assistive, or raw crafting-material items (e.g., ingots/chunks, ordinary clothing, bedroll, rations, soap, chalk, wheelchair/crutch/prosthesis) with no standalone combat or skill-modifier mechanics.
@@ -39,7 +39,7 @@ Status policy: follows [AGENTS.md](../AGENTS.md) — Stage 1 basic functionality
 | 3 | Elixir of Gender Transformation (Moderate) | `equipment:0KXqdhz2MYV0LBm2` | `narrative-social` |
 | 4 | Timeless Salts | `equipment:Ha6n30Tj3TNru9Dj` | `unbounded-world-change` |
 
-## Remaining Work Backlog (15 Partial + 120 Manual)
+## Remaining Work Backlog (14 Partial + 120 Manual)
 
 Prioritized by shared mechanical primitives and breadth unlocked per Stage 1 guidance (do not build per-item executors).
 
@@ -47,16 +47,16 @@ Prioritized by shared mechanical primitives and breadth unlocked per Stage 1 gui
 
 - Closed: **Crafter's Eyepiece** (Repair HP scale), **Demon Mask** (fixed DC 20 Fear, one use per invested physical item per day), **Glamorous Buckler** (automatic free activation on the first eligible raised-shield Feint per day), and **Crystal Shards (Moderate)** (persistent bleed owns the –5 ft Speed penalty; self Interact lowers recovery DC to 10, without ending the bleed). The pinned Crystal Shards source does **not** create caltrop terrain.
 - Closed at clause level by user decision: **Persona Mask** cosmetic Assume Role and **Mage's Hat** Prestidigitation grant are excluded, not implemented. Their existing mechanical passive clauses remain available; both exclusions are recorded by pinned source ID in the DNI catalog.
-- Partial progress: **Coyote Cloak** exposes the doubled additional creatures fed by critical Survival Subsist in authored exploration outcomes; no general ration/food entitlement ledger. **Tracker's Goggles** changes the ordinary failed Track attempt's elapsed recovery time to 30 minutes rather than 60; authored encounter/hotspot retry eligibility remains a separate concern.
+- Partial progress: **Coyote Cloak** exposes the doubled additional creatures fed by critical Survival Subsist in authored exploration outcomes; no general ration/food entitlement ledger. **Tracker's Goggles** returns the ordinary failed Track retry interval (30 rather than 60 minutes); this is not the elapsed duration of the attempt. Authored encounter/hotspot retry eligibility remains a separate concern.
 - Partial activation progress: **Ventriloquist's Ring** grants one daily fixed-rank Ventriloquism use in existing authored spell approaches (DC 19 retained in the reviewed source; contested observer resolution is not implemented); **Charlatan's Gloves** grant heightened innate Telekinetic Hand in authored utility approaches, not battlefield unattended-object manipulation.
-- Still partial: **Dancing Scarf** (most-recent successful dance-specific Perform attempt), **Shining Symbol** (light activation and moving aura debuff), **Lifting Belt** (temporary object-specific ignored Bulk/two-hand Force Open), **Symbol of Conflict** (choice of daily Bane/Bless with printed counteract statistic).
+- Still partial: **Dancing Scarf** (most-recent successful dance-specific Perform attempt), **Shining Symbol** (invested passive 20-foot dim light now follows wearer; daily bright activation and moving aura debuff remain), **Lifting Belt** (temporary object-specific ignored Bulk/two-hand Force Open), **Symbol of Conflict** (choice of daily Bane/Bless with printed counteract statistic).
 
 ### 2. Weapon, rune and shield progress (13 formerly manual entries)
 
-- Acquired and native: **Bola** (ranged Trip using the matching trait and existing thrown-stock policy), **Gauntlet**, **Spiked Gauntlet** (worn physical link; free hand needed to attack), **Blowgun** (fixed one-point piercing base).
-- Acquisition now available; secondary mechanics remain partial: **Capturing Spetum**, **Whip Claw** (Hampering), **Sword Cane** (Concealable), **Thunder Sling** (alternate ammunition and damage), **Tricky Pick** (Modular), **Flying Talon** (ranged Trip available; tether retrieval/throw-mode proof outstanding).
+- Acquired and native: **Bola** (ranged Trip using the matching trait and existing thrown-stock policy), **Gauntlet**, **Spiked Gauntlet** (worn physical link; free hand needed to attack), **Blowgun** (fixed one-point piercing base), **Tricky Pick** (paid Modular damage mode with actual Strike resolution and durable physical-weapon settlement).
+- Acquisition now available; secondary mechanics remain partial: **Capturing Spetum**, **Whip Claw** (Hampering), **Sword Cane** (Concealable), **Thunder Sling** (alternate ammunition and damage), **Flying Talon** (ranged Trip available; tether retrieval/throw-mode proof outstanding).
 - **Fighter's Fork**: acquired +1 weapon with paid grip-length mode, two-handed reach and removal of Thrown; shortening costs an Interact. **Doubling Rings**: off-hand fundamental mirroring; in the absence of an explicit ring-hand assignment, the first wielded melee weapon in the owner's weapon roster is the primary, and its property runes are not mirrored.
-- **Retribution Axe**: partial — acquired +1 greataxe with latest attacker scoped +2 circumstance reward, consumed on matching native Strike damage; remaining attack-route and turn-boundary proof needed.
+- **Retribution Axe**: partial — acquired +1 greataxe with latest attacker scoped +2 circumstance reward, consumed on matching native Strike damage; ordinary native Strike debit and next-turn expiry proven; multi-Strike and non-native attack paths remain partial.
 
 ### 3. Unbuilt Consumable Subsystems (44 manual items — biggest L1–4 block)
 - **Talismans (15 items):** Generalize the `talismanStock.ts` / `affixedWeaponActivation.ts` affix-and-trigger contract beyond `Potency Crystal` to support free-action/reaction triggers on armor, weapons, and skill checks (`Predator's Claw`, `Wolf Fang`, `Bronze Bull Pendant`, `Crying Angel Pendant`, `Effervescent Ampoule`, `Hunter's Bane`, `Jade Cat`, `Mesmerizing Opal`, `Monkey Pin`, `Onyx Panther`, `Savior Spike`, `Feather Step Stone`, `Bloodseeker Beak`, `Dragon Turtle Scale`, `Fear Gem`).
