@@ -12,10 +12,16 @@ import type {ImportedFeat} from '../../../types/pf2e';
 type Sanctification=NonNullable<CharacterSheet['sanctification']>;
 export type ChampionDevotion='Lay on Hands'|'Touch of the Void'|'Shields of the Spirit';
 type Deity={id:string;name:string;skills:readonly SkillKey[];sanctification:readonly Sanctification[];font:readonly ('heal'|'harm')[];weapons:readonly string[];domains:readonly string[]};
+/** Builder ids differ from Foundry slugs only in separators (spiked-chain is
+ * spiked_chain, battle-axe is battleaxe). */
+export function catalogWeaponId(slug:string):string|undefined{
+ const key=(s:string)=>s.replace(/[-_]/g,'');
+ return WEAPON_CATALOG.find(w=>key(w.id)===key(slug))?.id;
+}
 /** Every pinned deity or pantheon whose favored weapons the builder can equip.
  * One with an uncatalogued weapon is withheld rather than half applied. */
 export const CHAMPION_DEITIES:readonly Deity[]=(inventory.deities as unknown as readonly Deity[]).filter(d=>
- d.skills.length>0&&d.weapons.length>0&&d.weapons.every(slug=>WEAPON_CATALOG.some(w=>w.id.replace(/_/g,'-')===slug)));
+ d.skills.length>0&&d.weapons.length>0&&d.weapons.every(slug=>!!catalogWeaponId(slug)));
 export const CHAMPION_DEVOTION_SOURCES:Record<ChampionDevotion,string>={
  'Lay on Hands':'spells:zNN9212H2FGfM7VS','Touch of the Void':'spells:jFmWSIpJGGebim6y','Shields of the Spirit':'spells:ZL97DcoJ8us6EwAF',
 };

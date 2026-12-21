@@ -88,7 +88,7 @@ assert.equal(createRestrictedSpellRosterMember(campaign,{...cloistered,clericDom
  assert.equal(clericDeityBenefits(zon.deityId)?.weaponId,'spiked_chain');
  const zonCleric=createRestrictedSpellRosterMember(campaign,{...cloistered,clericSanctification:{deityId:zon.deityId,choice:'Unholy'}},zon,a=>a);
  assert.ok(zonCleric.ok&&zonCleric.character.sanctification==='Unholy'&&zonCleric.character.specials.includes('Favored Weapon: Spiked Chain'),JSON.stringify(zonCleric.ok||zonCleric));
- console.log('Cleric deities: benefits and choices for named with fonts, domains, deity spells and benefits.');
+ console.log('Cleric deities: named fonts, domains, deity spells and benefits.');
 }
 
 // Any cleric, any offered deity and font: not only the premade party's god.
