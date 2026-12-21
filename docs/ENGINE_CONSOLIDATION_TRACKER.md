@@ -8,8 +8,8 @@ Baseline 2026-12-21 on main `1dd3db2`. Current column tracks the latest slice. A
 
 | Metric | Baseline | Current | Target |
 | --- | --- | --- | --- |
-| Sessions 1–6 automated / partial / manual | 701 / 216 / 590 | 701 / 216 / 590 | No eligible gaps |
-| Eligible automated / eligible occurrences | 701/1,483 (47.27%) | 701/1,483 (47.27%) | 100% |
+| Sessions 1–6 automated / partial / manual | 701 / 216 / 590 | 713 / 234 / 560 (1.3 checkpoint) | No eligible gaps |
+| Eligible automated / eligible occurrences | 701/1,483 (47.27%) | 713/1,483 (48.08%) | 100% |
 | Core L0–4 equipment, legacy [Dec 20 table](CORE_LOW_LEVEL_EQUIPMENT_CENSUS.md) | 213/360 (59.2%) | 213/360 (59.2%) | Recheck after migration |
 | L1–5 feats / R0–3 spells compiled + verified | — / — | — / — | 100% eligible each |
 | L−1–5 bestiary fully playable | — | — | All eligible mechanics |
@@ -90,7 +90,9 @@ Mark active → migrated → deleted. Require schema, headless and campaign pari
 
 Text coverage (`scripts/owned-text-coverage.mjs`): ChoiceSet claims choose/select clauses, selected or flagged GrantItem claims gain-benefit and gain-a-feat clauses; Doctrine and First Doctrine are covered, Arcane School keeps its curriculum sentence and Natural Ambition a flavor sentence. Draft PR [#1172](https://github.com/drag0nblad3/pf2edm/pull/1172).
 
-Next: record the census delta (run `bun run census`, compare with 701/216/590); shape 1 (actions pack grants with probe rows); shape 3 (deity and proficiency choices). Survey notes kept below.
+Census at `f8713cd`: 713/234/560 (Δ +12 automated, +18 partial, −30 manual; Doctrine and First Doctrine automated, Arcane School, Arcane Thesis and Natural Ambition partial on text coverage).
+
+Next: shape 1 (actions pack grants with probe rows); shape 3 (deity and proficiency choices). Survey notes kept below.
 
 **Active 1.3** (survey checkpoint, no code yet). Campaign GrantItem/ChoiceSet blockers: 14 sources, about 82 occurrences. They come in three shapes.
 
