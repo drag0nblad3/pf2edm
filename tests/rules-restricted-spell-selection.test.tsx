@@ -207,3 +207,25 @@ assert.equal(invalidDeadly.character.weapons[0].damageDie,6);
  assert.ok(made>5);
  assert.equal(createRestrictedSpellRosterMember(campaign,{...cloistered,clericDeityId:'deities:forged'},sarenrae,a=>a).ok,false);
 }
+
+// Every domain of every offered deity yields its own focus spell, except delirium.
+{
+ const {CHAMPION_DEITIES}=await import('../src/lib/rules/progression/championDeity');
+ const missing=new Set<string>(),failed:string[]=[],done=new Set<string>();
+ for(const option of restrictedSpellSelectionOptions(cloistered)){
+  if(option.selection.kind!=='font')continue;
+  const {deityId}=option.selection,god=CHAMPION_DEITIES.find(d=>d.id===deityId)!;
+  const offered=clericDomainOptions(deityId).map(o=>o.domain);
+  for(const domain of god.domains){
+   if(!offered.includes(domain)){missing.add(domain);continue;}
+   if(done.has(domain))continue;
+   const made=createRestrictedSpellRosterMember(campaign,{...cloistered,clericDomain:{deityId,domain},
+    clericSanctification:{deityId,choice:god.sanctification.includes('None')?'None':god.sanctification[0] as 'Holy'|'Unholy',skill:god.skills[0]}},option.selection,a=>a);
+   if(!made.ok||made.character.focusSpells.length!==1)failed.push(domain);
+   done.add(domain);
+  }
+ }
+ assert.deepEqual(failed,[]);
+ assert.deepEqual([...missing],['delirium']);
+ assert.ok(done.size>=60,String(done.size));
+}
