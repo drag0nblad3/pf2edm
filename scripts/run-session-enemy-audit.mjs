@@ -41,7 +41,7 @@ try{
     import {inspectImplicitClassFeatures} from './src/lib/rules/imports/ownedActorValues';
     import {applyPf2eLevelUp} from './src/lib/campaigns/characterAdvancement';
     import {initializeCombatants} from './src/lib/rules/combat/encounterInitialization';
-    import {probeCasterSpellbook as probeCasterSpells} from './src/lib/rules/integration/spellbookGreenlight';
+    import {probeCasterSpellbook as probeCasterSpells,probeBondedRecall} from './src/lib/rules/integration/spellbookGreenlight';
     // Spell greenlight: project each party member onto a probe arena and
     // execute every castable option through its native route.
     const spellProbeArena={id:'spell-greenlight',gridWidth:12,gridHeight:12,enemies:[],terrainTiles:[],ambientLight:'bright',pcSpawns:[{x:0,y:0},{x:1,y:1},{x:0,y:2},{x:1,y:3},{x:0,y:4},{x:1,y:5}]};
@@ -132,7 +132,7 @@ try{
       const level=s.levelRange.min+i;
       const project=starts=>{
         const characters=starts.map(start=>{let pc=structuredClone(start);while(pc.level<level){const next=applyPf2eLevelUp(pc);if(next.level!==pc.level+1)throw Error('Advancement stalled '+pc.id);pc=next;}if(pc.level!==level)throw Error('Incorrect projected level '+pc.id);return pc;});
-        return {session:s.sessionNumber,level,characters,admission:Object.fromEntries(characters.map(pc=>[pc.id,inspectCombatOwnedFeats(pc)])),classFeatures:Object.fromEntries(characters.map(pc=>[pc.id,inspectImplicitClassFeatures(pc)])),spellProbes:spellProbesFor(characters),...partyProbesFor(characters)};
+        return {session:s.sessionNumber,level,characters,admission:Object.fromEntries(characters.map(pc=>[pc.id,inspectCombatOwnedFeats(pc)])),classFeatures:Object.fromEntries(characters.map(pc=>[pc.id,inspectImplicitClassFeatures(pc)])),spellProbes:spellProbesFor(characters),bondProbes:Object.fromEntries(characters.map(pc=>[pc.id,probeBondedRecall(pc)])),...partyProbesFor(characters)};
       };
       if(!${openingMode})return [project(defaultParty)];
       // Probe every selectable iconic independently: no phantom party slots,

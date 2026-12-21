@@ -1,4 +1,6 @@
-import type {Combatant,SpellEntry,SpellcasterProfile} from '../../../types/pf2e';
+import type {CharacterSheet,Combatant,SpellEntry,SpellcasterProfile} from '../../../types/pf2e';
+import {buildCastOptions} from '../spellcasting/castOptions';
+import {planCastResources} from './spellCastResources';
 import {ensurePreparedSlots,isPreparedCaster,slotRanks} from '../spellcasting/preparation';
 import {probeCasterSpells,type SpellProbe} from './spellGreenlight';
 import {primitiveCastChoices} from '../../compendium/primitiveSpellDisplay';
@@ -61,4 +63,26 @@ export function probeCasterSpellbook(caster:Combatant):SpellProbe[]{
   }
  });
  return results;
+}
+
+/** Drain Bonded Item through the ordinary cast plan on the real saved
+ * character: no recall before a preparation is spent, recall of exactly that
+ * spent preparation without touching slots, and none once the bond is used. */
+export function probeBondedRecall(pc:CharacterSheet):string[]{
+ try{
+  const options=buildCastOptions(pc);
+  if(options.some(o=>o.bondedRecall))return ['probe:bond-recall-before-spend'];
+  const normal=options.find(o=>o.kind==='prepared'&&!o.bondedRecall&&o.usable&&(o.defaultRank??0)>0);
+  if(!normal)return ['bind:no-prepared-ranked-spell'];
+  const rank=normal.defaultRank!;
+  const cast=planCastResources(pc,{actorId:pc.id,optionKey:normal.key,rank});
+  if(!cast.ok||!cast.resources.spellcasters)return ['probe:prepared-cast-failed'];
+  const spent={...pc,spellcasters:cast.resources.spellcasters};
+  const recall=buildCastOptions(spent).find(o=>o.bondedRecall&&o.defaultRank===rank&&o.spell.name===normal.spell.name);
+  if(!recall)return ['probe:bond-recall-not-offered'];
+  const used=planCastResources(spent,{actorId:pc.id,optionKey:recall.key,rank});
+  if(!used.ok||!used.resources.daily||used.resources.spellcasters)return ['probe:bond-recall-debit'];
+  if(planCastResources({...spent,daily:used.resources.daily},{actorId:pc.id,optionKey:recall.key,rank}).ok)return ['probe:bond-recall-repeat'];
+  return [];
+ }catch(e){return ['probe:bond-recall:'+(e instanceof Error?e.message:String(e))];}
 }
