@@ -61,7 +61,7 @@ function claims(rule,source){
   // flagged item claims the clause that delivers that item's benefits.
   if(k==='ChoiceSet')return [/\b(choose|select)\b/i];
   if(k==='GrantItem'&&/^\{(item\|flags\.system\.rulesSelections|actor\|flags\.system)\./.test(String(rule.uuid)))
-    return [/\bgain\w*\b.*\b(benefits?|abilities)\b/i,/\bgrants? you\b/i];
+    return [/\bgain\w*\b.*\b(benefits?|abilities)\b/i,/\bgrants? you\b/i,/\bgain\w* (a|an|one)\b[^.]*\bfeat\b/i];
   if(k==='GrantItem'){const name=tail(rule.uuid);return name?[new RegExp('\\bgain\\w*\\b.*\\b'+name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b','i')]:[];}
   return [];
 }

@@ -22,24 +22,47 @@ for(const pack of manifest.packs.filter(p=>packs.has(p.pack))){
 }
 records.sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);
 if(new Set(records.map(d=>d.id)).size!==records.length)throw Error('Duplicate source ID');
-// Static ChoiceSet candidate sets. Only a plain filter over feat item roll
-// options (type, level, trait, tag, category, optionally negated) is
-// evaluated here; any other shape (actor interpolation, itemType, lists,
-// owned items) has no entry and stays unsupported at admission. A
-// candidate set is the published option list, never a selection.
-const itemOptions=d=>new Set(['item:type:'+d.type,'item:level:'+(d.system?.level?.value??0),
+// Static ChoiceSet candidate sets. Only a filter over feat item roll options
+// (type, level, trait, tag, category, slug) combined with not/or/nor/and is
+// evaluated, plus the class trait interpolation (one list per class trait).
+// Actor options (e.g. feature:*) are unknown and never admit a candidate.
+// Any other shape (other interpolation, other itemType, lists, owned items)
+// has no entry and stays unsupported at admission. A candidate set is the
+// published option list, never a selection.
+const slug=d=>d.system?.slug??d.name.toLowerCase().replace(/['’]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+const itemOptions=d=>new Set(['item:type:'+d.type,'item:level:'+(d.system?.level?.value??0),'item:'+slug(d),'item:slug:'+slug(d),
  ...(d.system?.category?['item:category:'+d.system.category]:[]),
  ...(d.system?.traits?.value??[]).map(t=>'item:trait:'+t),...(d.system?.traits?.otherTags??[]).map(t=>'item:tag:'+t)]);
-const ATOM=/^item:(type|level|trait|tag|category):[a-z0-9-]+$/;
-const atom=x=>typeof x==='string'&&ATOM.test(x)||!!x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).length===1&&typeof x.not==='string'&&ATOM.test(x.not);
-const matches=(filter,options)=>filter.every(x=>typeof x==='string'?options.has(x):!options.has(x.not));
+const CLASS_TRAIT='{actor|system.details.class.trait}';
+const ITEM=/^item:[a-z0-9:-]+$/,ACTOR=/^(feature|class|self|ancestry|heritage):[a-z0-9:-]+$/;
+// Three-valued: true, false or undefined (depends on the actor).
+const test=(x,o)=>{
+ if(typeof x==='string')return ITEM.test(x)?o.has(x):ACTOR.test(x)?undefined:null;
+ if(!x||typeof x!=='object'||Array.isArray(x)||Object.keys(x).length!==1)return null;
+ const [k,v]=Object.entries(x)[0];
+ if(k==='not'){const r=test(v,o);return r===null?null:r===undefined?undefined:!r;}
+ if(!Array.isArray(v)||!v.length)return null;
+ const rs=v.map(y=>test(y,o));if(rs.includes(null))return null;
+ if(k==='and')return rs.includes(false)?false:rs.includes(undefined)?undefined:true;
+ if(k==='or'||k==='nor'){const any=rs.includes(true)?true:rs.includes(undefined)?undefined:false;return k==='or'?any:any===undefined?undefined:!any;}
+ return null;
+};
 const pool=candidatePool.filter(d=>['ORC','OGL'].includes(d.publication?.license)).map(d=>({id:d.id,name:d.name,options:itemOptions(d)}));
+const classTraits=[...new Set(manifest.packs.filter(p=>p.pack==='classes').flatMap(p=>p.source.files.flatMap(f=>read('data/pf2e-source/'+f.file).toString('utf8').trim().split('\n').map(l=>JSON.parse(l)).filter(d=>d.parentId===null).map(d=>d.system?.slug??slug(d)))))].sort();
 const choiceCandidates={};
+const listFor=filter=>{
+ if(!filter.every(x=>test(x,new Set())!==null))return undefined;
+ return pool.filter(d=>filter.every(x=>test(x,d.options)===true)).map(d=>({id:d.id,name:d.name})).sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);
+};
 for(const r of records)for(const [i,rule] of r.system.rules.entries()){
  if(rule.key!=='ChoiceSet'||!rule.choices||typeof rule.choices!=='object'||Array.isArray(rule.choices))continue;
  const filter=rule.choices.filter;
- if(Object.keys(rule.choices).length!==1||!Array.isArray(filter)||!filter.length||!filter.every(atom))continue;
- choiceCandidates[r.id+'/rule:'+i]=pool.filter(d=>matches(filter,d.options)).map(d=>({id:d.id,name:d.name})).sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);
+ if(Object.keys(rule.choices).some(k=>k!=='filter'&&!(k==='itemType'&&rule.choices.itemType==='feat'))||!Array.isArray(filter)||!filter.length)continue;
+ const text=JSON.stringify(filter);
+ if(text.includes('{')&&text.replace(CLASS_TRAIT,'').match(/\{[a-z]+\|/))continue;
+ if(text.includes(CLASS_TRAIT)){
+  for(const trait of classTraits){const list=listFor(JSON.parse(text.replaceAll(CLASS_TRAIT,trait)));if(list)choiceCandidates[r.id+'/rule:'+i+'#class:'+trait]=list;}
+ }else{const list=listFor(filter);if(list)choiceCandidates[r.id+'/rule:'+i]=list;}
 }
 const content=JSON.stringify({schemaVersion:1,upstream:'foundryvtt/pf2e',revision:manifest.revision,records,choiceCandidates})+'\n';
 const dest=new URL('src/data/compendium/owned-rule-inventory.json',root);

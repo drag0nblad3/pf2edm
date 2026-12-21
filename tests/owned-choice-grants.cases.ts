@@ -62,4 +62,10 @@ const runtime=defaultCombatOwnedRules({...cleric,feats:[...cleric.feats!,{...fea
 assert.ok(runtime.records.some(r=>r.id===ids.cloistered));
 assert.ok(!runtime.records.some(r=>r.id===ids.thief));
 assert.equal(ownedAcquisition(cleric).identities.has(ids.domain),true);
+// Natural Ambition: one published list per class trait, slot-saved choice.
+const ambition='feats:PodajLVxqYSAqVox',reactiveShield='feats:w8Ycgeq2zfyshtoS';
+const fighter:SavedChoiceOwner={id:'valeros',side:'pc',className:'Fighter',level:1,feats:[feat(ambition,'Ancestry Feat 1'),{id:'f:rs',name:'Reactive Shield',level:1,actions:'reaction' as const,category:'Class' as const,publishedFeatSourceId:reactiveShield,slot:'Natural Ambition'}]};
+assert.deepEqual(savedChoiceSelection(fighter,rec(ambition),0),{targetId:reactiveShield});
+assert.deepEqual(savedChoiceSelection({...fighter,className:'Wizard'},rec(ambition),0),{code:'choice-selection-invalid'});
+assert.deepEqual(savedChoiceSelection({...fighter,className:undefined},rec(ambition),0),{code:'unsupported-choice-filter'});
 console.log('Owned choice grants: saved-sheet selections, builder slots, flag chains, no auto-pick, whole-target admission');
