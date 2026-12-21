@@ -183,3 +183,17 @@ for(const [name,id,spell,rank,daily] of [
  const stowed={...invested.sheet,inventory:invested.sheet.inventory?.map(i=>i.id===item.id?{...i,carryState:'stowed' as const}:i)};
  assert.equal(authoredUtilitySpellOptions(stowed,spec).length,0);
 }
+
+// Passive worn emitters use the same live-position illumination owner as
+// magical spell light, without occupying a hand.
+{
+ const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',3),name:'Shining wearer'});
+ const added=addInventoryItem(sheet,{name:'Shining Symbol',equipmentSourceId:'equipment:YVtXlsEWb3NIkDyy',carryState:'worn'});assert.ok(added.ok);
+ const item=computeInventorySummary(added.sheet).items.find(i=>i.name==='Shining Symbol')!;
+ assert.equal(carriedIlluminationLights([project(added.sheet)]).length,0);
+ const invested=setInventoryItemInvested(added.sheet,item.id,true);assert.ok(invested.ok);
+ const actor=project(invested.sheet);
+ const light=carriedIlluminationLights([{...actor,x:4,y:5}])[0];
+ assert.ok(light);assert.equal(light.brightRadiusFt,0);assert.equal(light.dimRadiusFt,20);
+ assert.deepEqual([light.x,light.y],[4,5]);assert.equal(light.attachedToCombatantId,actor.id);
+}

@@ -381,3 +381,53 @@ import {resolveCombatPerceptionCheck} from '../src/lib/rules/combat/statistics';
  assert.equal(projectUnattendedItems(acquired.snapshot,encounter)[0].holderId,seeker.id);
  console.log('Concealed object: secret paid Seek, observer-specific pickup, checkpoint and exact copy passed.');
 }
+
+// A modular weapon changes its actual physical damage mode through the
+// ordinary paid Interact transaction, not a free Versatile Strike selection.
+import {lookupEquipmentByName} from '../src/lib/equipmentCompendium';
+import {acquiredPublishedBaseWeapon} from '../src/data/characterBuilder/publishedBaseWeapons';
+import {mundaneWeaponProfile} from '../src/lib/inventoryWeapon';
+{
+ const record=lookupEquipmentByName('Tricky Pick')!;
+ const pick=mundaneWeaponProfile(acquiredPublishedBaseWeapon(record)!,'modular-pick','Fighter',1,{str:4,dex:2,con:2,int:0,wis:0,cha:0},4,false);
+ const wielder={...hero,weapons:[pick],heldWeaponHands:{[pick.id]:1},shieldHeld:false};
+ const mode=equipmentRequest('modular:change',hero.id,'basic:modular-slashing',{kind:'weapon',weaponId:pick.id});
+ const initial=initialCombatantSnapshot([wielder,enemy]);
+ const changed=dispatchCombatAction(initial,mode,0,equipmentGeometry,new SeededRandom(42));
+ assert.equal(changed.snapshot.receipts[0]?.status,'completed',JSON.stringify(changed.snapshot.receipts[0]));
+ assert.equal(changed.snapshot.state[0].actionsRemaining,2);
+ assert.equal(changed.snapshot.state[0].weapons[0].damageType,'slashing');
+ assert.equal(initial.state[0].weapons[0].damageType,pick.damageType);
+ const strike=previewBasicAction(changed.snapshot,strikeRequest('modular:strike',hero.id,enemy.id,pick.id),equipmentGeometry);
+ assert.ok(strike.route==='resolver'&&strike.result.allowed,JSON.stringify(strike));
+ const victim={...enemy,ac:pick.attackBonus+8,currentHp:100,maxHp:100,resistances:[{type:'slashing',value:100}]};
+ const strikeRun=(a:Combatant)=>dispatchCombatAction(initialCombatantSnapshot([a,victim]),strikeRequest('modular:damage',hero.id,enemy.id,pick.id),0,equipmentGeometry,{next:()=>.5}).snapshot;
+ assert.equal(strikeRun(changed.snapshot.state[0]).state[1].currentHp,100);
+ assert.ok(strikeRun(wielder).state[1].currentHp<100);
+
+ assert.equal(planEquipmentAction([{...wielder,heldWeaponHands:{}},enemy],hero.id,'basic:modular-slashing',{kind:'weapon',weaponId:pick.id},equipmentGeometry).route,'rejected');
+ assert.equal(planEquipmentAction([{...wielder,weapons:[{...pick,equipmentSourceId:undefined}]},enemy],hero.id,'basic:modular-slashing',{kind:'weapon',weaponId:pick.id},equipmentGeometry).route,'rejected');
+}
+
+import {applyCombatDamage} from '../src/lib/rules/integration/combatDamage';
+import {attackRetaliationModifiers} from '../src/lib/rules/integration/monsterDamageHistory';
+import {advanceCombatOwnedEffects} from '../src/lib/rules/integration/liveCompiledEffects';
+{
+ const source=lookupEquipmentByName('Retribution Axe')!;
+ const axe=mundaneWeaponProfile(acquiredPublishedBaseWeapon(source)!,'retaliation-axe','Fighter',3,{str:4,dex:2,con:2,int:0,wis:0,cha:0},4,false);
+ const bearer={...hero,level:3,weapons:[axe],heldWeaponHands:{[axe.id]:2},shieldHeld:false,actionsRemaining:3,currentHp:40,maxHp:40};
+ const foe={...enemy,ac:axe.attackBonus+8,currentHp:100,maxHp:100,reactionAvailable:false};
+ const struck=applyCombatDamage([bearer,foe],{targetId:bearer.id,rawDamage:3,damageType:'slashing',extra:{attackerId:foe.id,strike:true,physicalAttack:true}},foe.id,()=>1).state;
+ assert.equal(attackRetaliationModifiers(struck[0],axe,foe.id)[0]?.value,2);
+ const noAttack=applyCombatDamage([bearer,foe],{targetId:bearer.id,rawDamage:3,damageType:'fire',extra:{attackerId:foe.id}},foe.id,()=>1).state;
+ assert.equal(attackRetaliationModifiers(noAttack[0],axe,foe.id).length,0);
+ const expired=advanceCombatOwnedEffects(struck[0],{kind:'turn',actorId:bearer.id,boundary:'end'});
+ assert.equal(attackRetaliationModifiers(expired,axe,foe.id).length,0);
+ const req=strikeRequest('retaliation:hit',bearer.id,foe.id,axe.id);
+ const run=(state:Combatant[])=>dispatchCombatAction(initialCombatantSnapshot(state),req,0,equipmentGeometry,{next:()=>.5}).snapshot;
+ const benefited=run(struck),control=run([expired,foe]);
+ assert.equal(benefited.receipts[0]?.status,'completed');
+ assert.equal(control.receipts[0]?.status,'completed');
+ assert.equal(control.state[1].currentHp-benefited.state[1].currentHp,2);
+ assert.equal(attackRetaliationModifiers(benefited.state[0],axe,foe.id).length,0);
+}

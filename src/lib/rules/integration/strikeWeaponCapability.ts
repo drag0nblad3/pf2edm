@@ -1,3 +1,4 @@
+import {ownedModularWeapon} from '../../weaponEquipmentFacts';
 import {projectEnemyTemplate} from '../../pf2eRules';
 import {templateStrike} from '../core/creatureTemplate';
 import {MONK_STANCES} from '../../earlyClassFeatures';
@@ -85,6 +86,7 @@ export function strikeWeaponTraitIssue(a:Combatant,w:WeaponAttack,encounter:Stri
  if(normalizeTraits(w.traits,'weapon').inputs.some(t=>t.id==='kickback')&&kickback===w.traits)return 'Kickback source ownership unavailable';
  const concussive=concussiveAdmissionTraits(a,w);
  let admitted=ordinaryStrikeAttachmentTraits(a,w,kickback.filter(t=>concussive.includes(t)&&!((ownedBluntShot(a,w)||publishedRangedTrip(w)!==undefined)&&normalizeTraits([t],'weapon').inputs.some(v=>v.id==='ranged-trip'&&v.status==='recognized'))));
+ if(ownedModularWeapon(a,w))admitted=admitted.filter(t=>!/^modular$/i.test(t.trim()));
  if(a.side==='pc'&&publishedFreeHandWeapon(w))admitted=admitted.filter(t=>!/^free[- ]hand$/i.test(t));
  // Tethered retrieval shares the existing unlimited player thrown-stock policy.
  if(a.side==='pc'&&w.equipmentSourceId&&publishedRangedTrip(w)!==undefined)admitted=admitted.filter(t=>!/^tethered$/i.test(t));

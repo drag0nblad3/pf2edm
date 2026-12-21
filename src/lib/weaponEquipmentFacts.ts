@@ -85,3 +85,21 @@ export function projectOwnedLengthMode(actor:Pick<Combatant,'heldWeaponHands'>,w
  if(!publishedLengthMode(w)||actor.heldWeaponHands?.[w.id]!==2)return w;
  return {...w,handsRequired:2,attackHands:2,reachFt:10,traits:[...w.traits.filter(t=>!/^thrown(?:[- ]|$)/i.test(t)&&t.toLowerCase()!=='reach'),'Reach']};
 }
+
+
+export const modularPhysicalDamageTypes=['bludgeoning','piercing','slashing'] as const;
+export type ModularDamageType=typeof modularPhysicalDamageTypes[number];
+/** Modular is a persistent weapon mode, not the free Versatile Strike choice. */
+export function publishedModularWeapon(w:WeaponAttack):boolean{
+ const source=w.equipmentSourceId&&lookupEquipment(w.equipmentSourceId);
+ return !!source&&source.type==='weapon'&&source.t.includes('modular')&&source.n===w.name&&
+  source.group===w.group&&!w.isRanged&&!w.damageComponents?.length&&w.traits.filter(t=>/^modular$/i.test(t.trim())).length===1&&modularPhysicalDamageTypes.some(t=>t===w.damageType);
+}
+export function ownedModularWeapon(actor:Combatant,w:WeaponAttack):boolean{
+ const owned=actor.weapons.filter(v=>v.id===w.id);
+ return actor.side==='pc'&&!actor.masterCombatantId&&owned.length===1&&owned[0].equipmentSourceId===w.equipmentSourceId&&owned[0].damageType===w.damageType&&publishedModularWeapon(w)&&publishedModularWeapon(owned[0]);
+}
+export function changeModularWeaponMode(actor:Combatant,w:WeaponAttack|undefined,type:ModularDamageType){
+ if(!w||!ownedModularWeapon(actor,w)||!actor.heldWeaponHands?.[w.id]||type===w.damageType||!modularPhysicalDamageTypes.includes(type))return null;
+ return {weapons:actor.weapons.map(v=>v.id===w.id?{...v,damageType:type}:v)};
+}

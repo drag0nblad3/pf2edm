@@ -1,4 +1,4 @@
-import {publishedRangedTrip} from '../lib/weaponEquipmentFacts';
+import {publishedRangedTrip,ownedModularWeapon,modularPhysicalDamageTypes} from '../lib/weaponEquipmentFacts';
 import {ArchetypeStrikeControls} from './ArchetypeStrikeControls';
 import {StrikeEquipmentControls,StrikeShieldControls} from './StrikeEquipmentControls';
 import {ThoughtfulReloadActions} from './ThoughtfulReloadActions';
@@ -110,6 +110,7 @@ export function CombatBoardStrikeTab({context}: {context:TacticalBoardViewContex
                                   {held&&(grip===1||grip===2)&&weaponHands(w)===1&&(gripTraits.twoHand||gripTraits.fatalAim)&&<button type="button" disabled={!freeGrip&&gripAction!=='basic:release-grip'&&!canPay(activeCombatant,1)||grip===1&&availableHands(activeCombatant)<1||cannotAct(activeCombatant)||hasCondition(activeCombatant,'Restrained')} onClick={()=>{
                                     if(!dispatchEquipment(activeCombatant,gripAction,{kind:'weapon',weaponId:w.id}))pushLog({actorName:activeCombatant.name,side:'pc',action:'Grip unavailable',detail:'Unsupported reaction window; no action spent.'});
                                   }} className="px-2 min-h-[44px] rounded border border-white/20 text-xs disabled:opacity-40">{freeGrip?'1H → 2H (free)':grip===1?'1H → 2H (1◆)':(gripTraits.fatalAim||gripTraits.lengthMode)?'2H → 1H (1◆)':'2H → 1H (free)'}</button>}
+                                  {held&&ownedModularWeapon(activeCombatant,w)&&modularPhysicalDamageTypes.filter(type=>type!==w.damageType).map(type=><button key={type} type="button" className="px-2 min-h-[44px] rounded border border-white/20 text-xs disabled:opacity-40" disabled={!canPay(activeCombatant,1)} onClick={()=>dispatchEquipment(activeCombatant,`basic:modular-${type}`,{kind:'weapon',weaponId:w.id})}>Switch to {type} (1◆)</button>)}
                                   <ArchetypeStrikeControls context={context} w={w}/>
                                   {held&&lungeStrikeAvailable(activeCombatant,w)&&(
                                     <>

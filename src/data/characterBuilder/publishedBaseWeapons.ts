@@ -5,7 +5,7 @@ import type {WeaponCatalogItem} from './types';
 
 // This is a conservative acquisition cohort, not a second combat executor.
 // Existing Strike, grip, damage, reload and maneuver primitives own the rules.
-// Do not admit special loading, free-hand, or non-shield attachment profiles
+// Do not admit special loading or non-shield attachment profiles
 // until their ordinary player acquisition works. Ranged-only throws with
 // Reload 0 and no independent stock use the campaign unlimited-throw policy;
 // melee weapons with a parameterized Thrown trait project their ordinary melee
@@ -32,7 +32,7 @@ function projectBaseWeapon(record:EquipmentRecord,allowAcquired:boolean):WeaponC
     material?.grade!=null||material?.type!=null||(splashDamage?.value??0)!==0||(bonusDamage?.value??0)!==0)return;
  // A simple-looking trait profile can still have an independent item action.
  // Source-specific unsupported prose mechanics: vehicle Lore, digging Lore,
- // and alternate ammunition/damage respectively. No custom executors.
+ // respectively. No custom executors.
  if(['equipment:edlvRl3zCceS7MSo','equipment:MiiaZeNMGGSefjVH'].includes(record.id))return;
  const source=lookupEquipmentSourceMechanics(record.id);
  // Wakizashi cites Katana purely in flavor text with no rule elements.

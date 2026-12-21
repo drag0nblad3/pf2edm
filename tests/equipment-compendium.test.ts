@@ -798,3 +798,18 @@ import {recordAttackRetaliation,attackRetaliationModifiers,consumeAttackRetaliat
 import {rollWeaponDamage} from '../src/lib/rules/resolution/weaponDamage';
 assert.equal(rollWeaponDamage({weaponDice:1,dieSize:1,flat:0,critical:false,strikingDice:1},()=>{throw Error('Fixed damage must not roll dice');}).total,1);
 assert.equal(rollWeaponDamage({weaponDice:2,dieSize:1,flat:0,critical:true,strikingDice:2},()=>{throw Error('Fixed damage must not roll dice');}).total,4);
+
+import {combatCarrySettlement,applyCombatCarrySettlement} from '../src/lib/combatCarriedItems';
+{
+ const source=lookupEquipmentByName('Tricky Pick')!;
+ const acquired=addInventoryItem({...starter,source:'builder'},{name:source.n,equipmentSourceId:source.id,category:'weapon',carryState:'stowed'});
+ assert.ok(acquired.ok);
+ const pick=acquired.sheet.weapons.find(w=>w.equipmentSourceId===source.id)!;
+ assert.ok(pick);
+ const actor={side:'pc',weapons:[{...pick,damageType:'slashing'}],heldWeaponHands:{[pick.id]:1},shieldHeld:false,carriedItems:[]} as unknown as Combatant;
+ const settlement=combatCarrySettlement(actor)!;
+ assert.equal(settlement.weaponDamageModes?.[pick.id],'slashing');
+ const sheet=applyCombatCarrySettlement(acquired.sheet,settlement);
+ assert.equal(sheet.weapons.find(w=>w.id===pick.id)?.damageType,'slashing');
+ assert.equal(applyCombatCarrySettlement(acquired.sheet,{...settlement,weaponDamageModes:{foreign:'slashing'}}),acquired.sheet);
+}

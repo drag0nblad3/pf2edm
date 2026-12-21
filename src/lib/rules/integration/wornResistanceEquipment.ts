@@ -7,7 +7,8 @@ import {stackModifiers,type NumericModifier} from '../resolution/modifiers';
  * validation. Triggered activations are intentionally separate. */
 const HARM_SPELL_ID='spells:wdA52JJnsuQWeyqz';
 const HEAL_SPELL_ID='spells:rfZpqmj0AIIdkVIs';
-const profiles:Readonly<Record<string,{type?:string;value?:number;healingAmplification?:true;persistentResistance?:number;persistentRecovery?:{damageType:string;ordinary:number;assisted:number};ignoreSkillConditionOne?:true;friendlySplashResistance?:number;swarmPhysicalResistance?:number;channelProtection?:number;impulseAttack?:number;repairScale?:true;subsistMultiplier?:number;trackRetryMinutes?:number;fundamentalMirror?:true;saveBonus?:{value:number;scope:'allied-spell'|'holy-unholy';evidence:string};evidence:string}>>={
+const profiles:Readonly<Record<string,{type?:string;value?:number;healingAmplification?:true;persistentResistance?:number;persistentRecovery?:{damageType:string;ordinary:number;assisted:number};ignoreSkillConditionOne?:true;friendlySplashResistance?:number;swarmPhysicalResistance?:number;channelProtection?:number;impulseAttack?:number;repairScale?:true;subsistMultiplier?:number;trackRetryMinutes?:number;fundamentalMirror?:true;dimLightRadius?:number;saveBonus?:{value:number;scope:'allied-spell'|'holy-unholy';evidence:string};evidence:string}>>={
+ 'equipment:YVtXlsEWb3NIkDyy':{dimLightRadius:20,evidence:'The symbol casts dim light in a @Template[emanation|distance:20].'},
  'equipment:RgNBGpBc9G2yw1C2':{repairScale:true,evidence:'increase the Hit Points restored to 10 + 10 per proficiency rank on a success or 15 + 15 per proficiency rank on a critical success.'},
  'equipment:mvMeloQxSiEGIlhL':{subsistMultiplier:2,evidence:'you can feed twice as many additional creatures.'},
  'equipment:ZEqAx8jEc6zhX3V1':{trackRetryMinutes:30,evidence:'you can try again after 30 minutes rather than an hour.'},
@@ -49,7 +50,7 @@ function activePassives(actor:Owner){
   return p&&p.source.n===i.name&&!i.drawAllowed&&!i.borrowed&&!i.initialContainerId&&!actor.heldItemHands?.[i.id]&&items.filter(k=>k.id===i.id).length===1?[{...p,resonant:i.wornPassiveResonant===true}]:[];
  });
 }
-type PassiveKey='repairScale'|'subsistMultiplier'|'trackRetryMinutes'|'fundamentalMirror';
+type PassiveKey='repairScale'|'subsistMultiplier'|'trackRetryMinutes'|'fundamentalMirror'|'dimLightRadius';
 /** Shared worn effect authority across live combat and structured campaign inventory. */
 export function wornPassiveValue(owner:Owner|Pick<CharacterSheet,'inventory'>,key:PassiveKey):number{
  const rows='inventory' in owner?(owner.inventory??[]).flatMap(item=>{
