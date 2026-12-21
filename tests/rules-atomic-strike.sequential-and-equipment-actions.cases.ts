@@ -430,4 +430,29 @@ import {advanceCombatOwnedEffects} from '../src/lib/rules/integration/liveCompil
  assert.equal(control.receipts[0]?.status,'completed');
  assert.equal(control.state[1].currentHp-benefited.state[1].currentHp,2);
  assert.equal(attackRetaliationModifiers(benefited.state[0],axe,foe.id).length,0);
+ // A subordinate Strike (Sudden Charge) uses the same roll owner.
+ const chargeActor={...struck[0],className:'Fighter',feats:[classifyImportedFeat('Sudden Charge','Class',1)],flourishUsed:false,quickenedAction:false};
+ const chargeFoe={...foe,x:3,y:0};
+ const charge=suddenChargeRequest('axe-charge',{actorId:bearer.id,first:{x:1,y:0},second:{x:2,y:0},strike:{targetId:foe.id,weaponId:axe.id}});
+ const charged=dispatchCombatAction(initialCombatantSnapshot([chargeActor,chargeFoe]),charge,0,equipmentGeometry,{next:()=>.5}).snapshot;
+ assert.equal(charged.receipts[0]?.status,'completed',JSON.stringify(charged.receipts[0]));
+ assert.equal(charged.receipts[0].changes.filter(c=>c.type==='strike.damage-roll-reward').length,1);
+ assert.equal(attackRetaliationModifiers(charged.state[0],axe,foe.id).length,0);
+ const failed=dispatchCombatAction(initialCombatantSnapshot([struck[0],foe]),req,0,equipmentGeometry,{next:()=>0}).snapshot;
+ assert.equal(attackRetaliationModifiers(failed.state[0],axe,foe.id)[0]?.value,2);
+}
+
+// Separate action/skill traits must not block a basic attack.
+for(const name of ['Capturing Spetum','Whip Claw','Sword Cane']){
+ const source=lookupEquipmentByName(name)!;
+ const weapon=mundaneWeaponProfile(acquiredPublishedBaseWeapon(source)!,'action-trait-'+name,'Fighter',1,{str:4,dex:2,con:2,int:0,wis:0,cha:0},4,false);
+ const wielder={...hero,weapons:[weapon],heldWeaponHands:{[weapon.id]:weapon.handsRequired??1},shieldHeld:false};
+ const victim={...enemy,ac:weapon.attackBonus+8,currentHp:100,maxHp:100,reactionAvailable:false};
+ const snapshot=initialCombatantSnapshot([wielder,victim]);
+ const hit=dispatchCombatAction(snapshot,strikeRequest('action-trait-hit:'+name,hero.id,enemy.id,weapon.id),0,equipmentGeometry,{next:()=>.5});
+ assert.equal(hit.snapshot.receipts[0]?.status,'completed',name+': '+JSON.stringify(hit.route));
+ assert.ok(hit.snapshot.state[1].currentHp<100,name);
+ const stowed={...wielder,heldWeaponHands:{}};
+ const miss=dispatchCombatAction(initialCombatantSnapshot([stowed,victim]),strikeRequest('stowed:'+name,hero.id,enemy.id,weapon.id),0,equipmentGeometry,{next:()=>{throw Error('Stowed weapon must not roll');}});
+ assert.equal(miss.snapshot.state[0].actionsRemaining,3,name);
 }

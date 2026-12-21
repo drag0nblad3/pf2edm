@@ -593,6 +593,8 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
      if(n===undefined||!Number.isFinite(n)||n<0||n>=1)throw Error('Shared Strike damage dice unavailable');
      return 1+Math.floor(n*sides);
    }:roll;
+   const damageRollOwner=working.find(c=>c.id===attacker.id)??attacker;
+   const retaliation=attackRetaliationModifiers(damageRollOwner,weapon,targetId).length>0;
    const damage=planStrikeDamage(
      attacker,
      target,
@@ -604,6 +606,7 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
      useInt,
      {
        ...plan.damageContributions,
+       damageRollOwner,
        previousMovementEvidence:plan.previousMovementEvidence,
        combination:plan.combination,
        nonlethal:strikeLethality(weapon,plan.nonlethal,attacker).nonlethal,
@@ -617,6 +620,9 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
      },
      damageRoll
    );
+   // A damage roll has occurred even if the child packets will be combined
+   // later, or the damage is prevented. Spend once on that roll.
+   if(retaliation&&historyTurn)append('strike.damage-roll-reward',attacker.id,{weaponId,targetId,turnId:historyTurn});
    if(instance.actionId===WOLF_DRAG&&!explicitConditionImmunity(target,{name:'Prone'})){
      const rider:StateChange={id:instance.id+':wolf-drag-prone',type:'strike.condition',entityId:targetId,source:{id:WOLF_DRAG,kind:'feat',name:'Wolf Drag'},data:{condition:json({name:'Prone'})}};
      working=applyStrikeChange(working,rider,undefined,undefined,geometry);changes.push(rider);
@@ -699,7 +705,7 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
      ...(instance.actionId===STRIKE&&instance.mode!=='subordinate'&&!splash?{crashStrike:{weaponId,targetId}}:{}),
      targetId,
      damageType:primaryType,
-     ...(instance.mode!=='subordinate'&&attackRetaliationModifiers(attacker,weapon,targetId).length?{strikeWeaponId:weaponId}:{}),
+     ...(!historyTurn&&retaliation?{strikeWeaponId:weaponId}:{}),
      packets,
      persistent:weaponHasPropertyRune(weapon,'merciful')?[]:aquaticNonFireComponents(attacker,geometry.tileMap,[...damage.persistentOnHit,...(specialization?.persistent??[])].map(p=>spirit?{...p,type:'spirit'}:instance.actionId===FORCE_FLING?{...p,type:forceFlingDamageType(p.type)}:p)),
      critical,
