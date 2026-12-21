@@ -65,7 +65,7 @@ assert.equal(createRestrictedSpellRosterMember(campaign,{...cloistered,clericDom
  if(iomedae.kind!=='font')throw Error('Expected Font');
  assert.deepEqual(clericDomainOptions(iomedae.deityId).map(o=>o.domain),['confidence','might','truth','zeal']);
  assert.deepEqual(clericDeitySpells(iomedae.deityId).map(s=>s.name+':'+s.rank),['Sure Strike:1','Enlarge:2','Fire Shield:4']);
- assert.deepEqual(clericDeityBenefits(iomedae.deityId),{name:'Iomedae',skill:'intimidation',skills:['intimidation'],weaponId:'longsword',sanctification:['Holy'],required:true});
+ assert.deepEqual(clericDeityBenefits(iomedae.deityId),{name:'Iomedae',skill:'intimidation',skills:['intimidation'],weaponId:'longsword',weaponIds:['longsword'],natural:[],sanctification:['Holy'],required:true});
  const made=createRestrictedSpellRosterMember(campaign,{...cloistered,clericDomain:{deityId:iomedae.deityId,domain:'might'}},iomedae,a=>a);
  assert.ok(made.ok,JSON.stringify(made));
  if(made.ok){
@@ -235,4 +235,28 @@ assert.equal(invalidDeadly.character.weapons[0].damageDie,6);
  assert.deepEqual(failed,[]);
  assert.deepEqual([...missing],['delirium']);
  assert.ok(done.size>=60,String(done.size));
+}
+
+// Every listed favored weapon is trained, and a natural favored attack needs no catalog item.
+{
+ const {clericDeityBenefits}=await import('../src/lib/rules/integration/clericDomains');
+ const {CHAMPION_DEITIES,catalogWeaponId}=await import('../src/lib/rules/progression/championDeity');
+ const options=restrictedSpellSelectionOptions(cloistered);
+ for(const name of ['Apsu','Ravithra']){
+  const god=CHAMPION_DEITIES.find(d=>d.name===name)!;
+  assert.ok(god,name);
+  const benefits=clericDeityBenefits(god.id)!;
+  assert.equal(benefits.natural.length,1,name);
+  assert.ok(options.some(o=>o.selection.kind==='font'&&o.selection.deityId===god.id),name);
+ }
+ const multi=CHAMPION_DEITIES.find(d=>d.weapons.filter(s=>catalogWeaponId(s)).length>1&&options.some(o=>o.selection.kind==='font'&&o.selection.deityId===d.id))!;
+ const ids=clericDeityBenefits(multi.id)!.weaponIds;
+ const pick=options.find(o=>o.selection.kind==='font'&&o.selection.deityId===multi.id)!.selection;
+ for(const id of ids){
+  const made=createRestrictedSpellRosterMember(campaign,{...cloistered,clericDeityId:multi.id,primaryWeaponId:id,clericDomain:undefined,
+   clericSanctification:{deityId:multi.id,choice:multi.sanctification.includes('None')?'None':multi.sanctification[0] as 'Holy'|'Unholy',skill:multi.skills[0]}},pick,a=>a);
+  assert.ok(made.ok,multi.name+' '+id+' '+JSON.stringify(made));
+  const attack=made.ok?made.character.weapons.find(w=>w.id==='wpn-b-'+id):undefined;
+  assert.ok(attack&&attack.attackBonus>=3,multi.name+' '+id);
+ }
 }

@@ -5,7 +5,7 @@ import {resolveSpellEntry,classifyImportedFeat} from '../../pf2eCompendium';
 import {WEAPON_CATALOG} from '../../../data/characterBuilder/equipment';
 import {getClassWeaponRank} from '../../pf2eClassProgression';
 import {ALL_SKILLS} from '../../pf2eRules';
-import {CHAMPION_DEITIES,catalogWeaponId} from '../progression/championDeity';
+import {CHAMPION_DEITIES,catalogWeaponId,NATURAL_FAVORED} from '../progression/championDeity';
 import {DOMAIN_INITIAL_SPELLS} from '../progression/domainSpells';
 import {isDniSpell} from '../../compendium/contentDni';
 import inventory from '../../../data/compendium/owned-rule-inventory.json';
@@ -77,15 +77,17 @@ export function approvedClericPreparation(sc:SpellcasterProfile,name:string,rank
 }
 
 type Sanctification=NonNullable<CharacterSheet['sanctification']>;
-type DeityBenefits={name:string;skill:SkillKey;skills:readonly SkillKey[];weaponId:string;sanctification:readonly Sanctification[];required:boolean};
+type DeityBenefits={name:string;skill:SkillKey;skills:readonly SkillKey[];weaponId:string;weaponIds:readonly string[];natural:readonly string[];sanctification:readonly Sanctification[];required:boolean};
 /** The favored weapon must be in the catalog (Foundry slugs use hyphens,
  * catalog ids underscores). A deity with two skills offers a choice; skill
  * is the default shown before the choice is made. */
 function benefitsFor(id:string):DeityBenefits|undefined{
- const d=deity(id),slug=d?.weapons[0];
- const weaponId=slug&&catalogWeaponId(slug);
+ const d=deity(id);
+ // Pinned favored-weapon rank covers every weapon the deity lists.
+ const weaponIds=(d?.weapons??[]).flatMap(slug=>catalogWeaponId(slug)??[]);
+ const weaponId=weaponIds[0];
  if(!d||!d.skills.length||!weaponId)return;
- return {name:d.name,skill:d.skills[0],skills:d.skills,weaponId,sanctification:d.sanctification,required:!d.sanctification.includes('None')};
+ return {name:d.name,skill:d.skills[0],skills:d.skills,weaponId,weaponIds,natural:d.weapons.filter(slug=>NATURAL_FAVORED.has(slug)),sanctification:d.sanctification,required:!d.sanctification.includes('None')};
 }
 export function clericDeityBenefits(deityId:string):DeityBenefits|undefined{return benefitsFor(deityId);}
 /** Deity (Cleric), class-features:DutW12WMFPHBoLTH; First Doctrine
@@ -99,29 +101,33 @@ export function bindNativeClericDeityBenefits(sheet:CharacterSheet,deityId:strin
  const chosenSkill=choice?.skill??(deity.skills.length===1?deity.skill:undefined);
  if(!chosenSkill||!deity.skills.includes(chosenSkill))return;
  if(!deity.sanctification.includes(sanctification))return;
- const item=WEAPON_CATALOG.find(w=>w.id===deity.weaponId);
- if(!item)return;
+ const items=deity.weaponIds.flatMap(id=>WEAPON_CATALOG.find(w=>w.id===id)??[]);
+ if(items.length!==deity.weaponIds.length)return;
  const skill=sheet.skills[chosenSkill],ability=ALL_SKILLS.find(s=>s.key===chosenSkill)?.ability;
  if(!ability||!skill)return;
  const skills={...sheet.skills,[chosenSkill]:skill.profRank>=2?skill:{profRank:2 as const,modifier:sheet.attributes[ability]+sheet.level+2}};
- const deadly=sheet.subclass==='Warpriest'&&(item.category==='simple'||item.category==='unarmed');
+ const lowDie=(c:string)=>c==='simple'||c==='unarmed';
+ const deadly=sheet.subclass==='Warpriest'&&(items.some(i=>lowDie(i.category))||deity.natural.length>0);
  const feats=[...sheet.feats];
  if(deadly&&!feats.some(f=>normalizeRulesName(f.name)==='deadly simplicity')){
   feats.push({...classifyImportedFeat('Deadly Simplicity','Feature',1),slot:'Subclass grant'});
  }
- // Use the actual class/category baseline so training does not stack with
- // the Warpriest's level-three martial training.
- const rank=getClassWeaponRank(sheet.className,sheet.level,item.category,item.group,undefined,sheet.subclass);
- const training=rank===0?sheet.level+2:0;
- const hasDeadly=(item.category==='simple'||item.category==='unarmed')&&(deadly||feats.some(f=>normalizeRulesName(f.name)==='deadly simplicity'&&f.category==='Class'&&!!f.slot&&f.level<=sheet.level));
+ const hasDeadly=deadly||feats.some(f=>normalizeRulesName(f.name)==='deadly simplicity'&&f.category==='Class'&&!!f.slot&&f.level<=sheet.level);
  const dieSteps=[4,6,8,10,12];
  const weapons=sheet.weapons.map(w=>{
-  if(w.id!=='wpn-b-'+item.id)return w;
+  // A natural favored attack only changes when its die is below d6.
+  if(hasDeadly&&w.weaponCategory==='unarmed'&&w.damageDie===4&&deity.natural.includes(w.name.toLowerCase().replace(/s?$/,'')==='jaw'?'jaws':w.name.toLowerCase()))
+   return {...w,damageDie:6};
+  const item=items.find(i=>w.id==='wpn-b-'+i.id);
+  if(!item)return w;
+  // Use the actual class/category baseline so training does not stack with
+  // the Warpriest's level-three martial training.
+  const rank=getClassWeaponRank(sheet.className,sheet.level,item.category,item.group,undefined,sheet.subclass);
   const i=dieSteps.indexOf(w.damageDie);
-  return {...w,attackBonus:w.attackBonus+training,
-   damageDie:hasDeadly&&i>=0?dieSteps[Math.min(i+1,dieSteps.length-1)]:w.damageDie};
+  return {...w,attackBonus:w.attackBonus+(rank===0?sheet.level+2:0),
+   damageDie:hasDeadly&&lowDie(item.category)&&i>=0?dieSteps[Math.min(i+1,dieSteps.length-1)]:w.damageDie};
  });
- return {...sheet,skills,weapons,feats,sanctification,specials:[...sheet.specials,'Deity: '+deity.name,'Favored Weapon: '+item.name]};
+ return {...sheet,skills,weapons,feats,sanctification,specials:[...sheet.specials,'Deity: '+deity.name,...items.map(i=>'Favored Weapon: '+i.name)]};
 }
 
 /** Exact catalog weapons in native level 1–3 Cleric builds. A favored weapon
@@ -132,7 +138,7 @@ export function earlyClericWeaponProficiencyDelta(sheet:CharacterSheet,weaponId:
  const item=WEAPON_CATALOG.find(w=>'wpn-b-'+w.id===weaponId);
  if(!item)return;
  const acquisition=sheet.spellcasters.find(s=>s.fontAcquisition?.ownerId===sheet.id)?.fontAcquisition;
- const favored=acquisition&&clericDeityBenefits(acquisition.deityId)?.weaponId===item.id;
+ const favored=acquisition&&clericDeityBenefits(acquisition.deityId)?.weaponIds.includes(item.id);
  const subtotal=(level:number)=>{
   const baseline=getClassWeaponRank(sheet.className,level,item.category,item.group,undefined,sheet.subclass);
   const rank=favored?Math.max(2,baseline):baseline;
