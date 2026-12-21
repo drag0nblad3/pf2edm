@@ -122,7 +122,7 @@ Recommended order: add the deities pack (fonts, domains, favored weapon, sanctif
 - The remaining deities need weapon mechanics the builder lacks (tearing, modular, thrown melee and sling weapons, firearm ammunition, advanced-weapon training) or a weapon record.
 - Delirium's domain spell is not pinned.
 
-**Active 1.4, checkpoint 1 (2026-12-21).** `scripts/build-effect-item-inventory.mjs` lists the 33 pinned spell Effect items whose rules are only literal typed FlatModifiers on a mappable duration. `rules/effects/effectItems.ts` turns one into a compiled effect (DNI checked against its spell), so apply, expiry and removal use the existing lifecycle. Nothing in play calls it yet, so census is unaffected. Before a caller does, check each effect's prose for mechanics its rules do not carry. Of 553 spell effects, 428 use other rule kinds; 72 rules also need predicates.
+**Active 1.4, checkpoint 1 (2026-12-21).** `scripts/build-effect-item-inventory.mjs` lists the 33 pinned spell Effect items (32 after DNI) whose rules are only literal typed FlatModifiers on a mappable duration. `rules/effects/effectItems.ts` turns one into a compiled effect (DNI checked against its spell), so apply, expiry and removal use the existing lifecycle. Nothing in play calls it yet, so census is unaffected. Before a caller does, check each effect's prose for mechanics its rules do not carry. Of 553 spell effects, 428 use other rule kinds; 72 rules also need predicates.
 
 **Active 1.3** (survey checkpoint, no code yet). Campaign GrantItem/ChoiceSet blockers: 14 sources, about 82 occurrences. They come in three shapes.
 
