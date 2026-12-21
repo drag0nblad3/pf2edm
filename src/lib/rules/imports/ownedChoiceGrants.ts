@@ -44,6 +44,7 @@ const SAVED_CHOICES:readonly {sourceId:string;flag:string;labels?:(o:SavedChoice
  {sourceId:'class-features:M89l9FOnjHe63wD7',flag:'arcaneThesis',labels:o=>o.wizardThesis?[o.wizardThesis]:[...(o.specials??o.playerSpecials??[])]},
  {sourceId:'class-features:xYYhJtGhFSWNifcO',flag:'feat',slot:'Unified Magical Theory'},
  {sourceId:'class-features:89zWKD2CN7nRu2xp',flag:'feat',slot:'Thesis grant'},
+ {sourceId:'feats:PodajLVxqYSAqVox',flag:'naturalAmbition',slot:'Natural Ambition'},
 ];
 const featId=(f:SavedFeat)=>f.sourceLink?.documentId??f.publishedFeatSourceId??(typeof f.id==='string'&&/^(feats|class-features):/.test(f.id)?f.id:undefined);
 /** Exact identities the saved sheet already owns (feats and linked specials). */
@@ -55,7 +56,10 @@ export function ownedIdentities(owner:SavedChoiceOwner):ReadonlySet<string>{
  * candidate must match; none is "missing" (prompt at build time) and more
  * than one, or a conflicting linked identity, is ambiguous. */
 export function savedChoiceSelection(owner:SavedChoiceOwner,source:SourceRecord,index:number):{targetId:string}|{code:string}{
- const rule=source.system.rules[index],candidates=catalog.choiceCandidates[source.id+'/rule:'+index];
+ const rule=source.system.rules[index],occurrence=source.id+'/rule:'+index;
+ // A class-trait interpolated filter has one published list per class.
+ const classTrait=owner.className?norm(owner.className).replace(/[^a-z0-9]+/g,'-'):undefined;
+ const candidates=catalog.choiceCandidates[occurrence]??(classTrait?catalog.choiceCandidates[occurrence+'#class:'+classTrait]:undefined);
  if(!rule||rule.key!=='ChoiceSet'||typeof rule.flag!=='string')return {code:'unsupported-choice-shape'};
  if(!candidates)return {code:'unsupported-choice-filter'};
  const binding=SAVED_CHOICES.find(b=>b.sourceId===source.id&&b.flag===rule.flag);
