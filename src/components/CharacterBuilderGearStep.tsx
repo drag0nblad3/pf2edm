@@ -126,7 +126,7 @@ export function CharacterBuilderGearStep({context}: {context:CharacterBuilderVie
 
               {onCreateRestricted&&<RestrictedSpellSelectionPanel draft={draft} value={restrictedSelection} onChange={value=>{setRestrictedSelection(value);setDraft(d=>({...d,clericDomain:undefined,clericSanctification:undefined}));}} disabled={restrictedCreationPending}/>}
               {chosenDeity&&deityBenefits&&<label className="block text-xs text-[#B4BAC6]">
-                {deityBenefits.name} · Trained {deityBenefits.skills.join(' or ')} · Favored weapon: {deityBenefits.weaponId}
+                {deityBenefits.name} · Trained {deityBenefits.skills.join(' or ')} · Favored weapon: {[...deityBenefits.weaponIds,...deityBenefits.natural].map(id=>id.replace(/[-_]/g,' ')).join(', ')}
                 <select className="w-full rounded-md border border-white/15 bg-[#11141B] p-2 text-sm text-[#F3F4F6]"
                   disabled={restrictedCreationPending||deityBenefits.required}
                   value={draft.clericSanctification?.deityId===chosenDeity?draft.clericSanctification.choice:deityBenefits.sanctification[0]}
