@@ -66,7 +66,21 @@ for(const r of records)for(const [i,rule] of r.system.rules.entries()){
   for(const trait of classTraits){const list=listFor(JSON.parse(text.replaceAll(CLASS_TRAIT,trait)));if(list)choiceCandidates[r.id+'/rule:'+i+'#class:'+trait]=list;}
  }else{const list=listFor(filter);if(list)choiceCandidates[r.id+'/rule:'+i]=list;}
 }
-const content=JSON.stringify({schemaVersion:1,upstream:'foundryvtt/pf2e',revision:manifest.revision,records,choiceCandidates,actionNames})+'\n';
+// Deity facts for every pinned deity or pantheon that grants a divine font, so
+// any cleric or champion reads the source record instead of a hand-kept table.
+// "Can" sanctification (and none published) includes None; "must" does not.
+const title=s=>s[0].toUpperCase()+s.slice(1);
+const deities=manifest.packs.filter(p=>p.pack==='deities').flatMap(p=>p.source.files.flatMap(shard=>{
+ const bytes=read('data/pf2e-source/'+shard.file);
+ if(bytes.length!==shard.bytes||createHash('sha256').update(bytes).digest('hex')!==shard.sha256)throw Error('Archive fingerprint mismatch '+shard.file);
+ return bytes.toString('utf8').trim().split('\n').map(l=>JSON.parse(l));
+})).filter(d=>d.parentId===null&&['deity','pantheon'].includes(d.system?.category)&&d.system?.font?.length&&['ORC','OGL'].includes(d.publication?.license))
+ .map(({id,name,system:s})=>({id,name,skills:s.skill??[],
+  sanctification:[...(s.sanctification?.modal==='must'?[]:['None']),...(s.sanctification?.what??[]).map(title)],
+  font:s.font,weapons:s.weapons??[],domains:s.domains?.primary??[],
+  spells:Object.entries(s.spells??{}).map(([rank,uuid])=>({rank:Number(rank),uuid})).sort((a,b)=>a.rank-b.rank)}))
+ .sort((a,b)=>a.name<b.name?-1:a.name>b.name?1:0);
+const content=JSON.stringify({schemaVersion:1,upstream:'foundryvtt/pf2e',revision:manifest.revision,records,choiceCandidates,actionNames,deities})+'\n';
 const dest=new URL('src/data/compendium/owned-rule-inventory.json',root);
 if(process.argv.includes('--check')){
  if(readFileSync(dest,'utf8')!==content)throw Error('Stale owned rule inventory; regenerate from pinned archive');
