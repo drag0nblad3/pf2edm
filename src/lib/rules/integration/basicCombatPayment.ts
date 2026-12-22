@@ -34,8 +34,8 @@ import {skillFreeActionAvailable} from '../combat/skillActionContributions';
 import {isActionBoundDetection,actionBreaksBoundDetection} from '../combat/stealthDetection';
 import {planCombatActionDebit} from './combatActionDebit';
 export const actorFor = (state: readonly Combatant[], id: string) => state.find(c => c.id === id);
-export function payment(state: readonly Combatant[], actor: Combatant,actionId:string,cost=1) {
-  const paid=planCombatActionDebit(state,actor.id,cost,0,actionId);
+export function payment(state: readonly Combatant[], actor: Combatant,actionId:string,cost=1,weaponId?:unknown) {
+  const paid=planCombatActionDebit(state,actor.id,cost,0,actionId,typeof weaponId==='string'?weaponId:undefined);
   const owner=paid&&actorFor(state,paid.ownerId);
   return paid&&owner?{ownerId:owner.id,regular:owner.actionsRemaining-paid.regularCost,tandem:paid.useTandem,quickened:paid.useQuickened}:null;
 }
@@ -75,7 +75,7 @@ export function validateBasicAction(state:Readonly<Combatant[]>,action:PreparedA
     if(action.definition.id===KIP_UP&&(geometry?.strike?.turnOwnerId??geometry?.movementConsequences?.turnOwnerId)!==action.context.actorId)errors.push({code:'not-turn-owner',ruleId:KIP_UP,source:kipUpSource,message:'Kip Up requires your turn'});
     if(openingMoveProfile(action.definition.id)&&(!actor||!openingMoveReady(actor,action.definition.id,geometry?.strike)||action.context.facts['movement.route']!=='resolver'))errors.push({code:'opening-move-unavailable',ruleId:action.definition.id,message:'Requires legal first-action movement from your initiative deed'});
     if(id===TWISTING_TREE_REGRIP&&(!actor||!twistingTreeRegripOwner(actor)||action.costs.length!==0))errors.push({code:'twisting-tree-regrip-unavailable',ruleId:id,message:'Requires an owned free regrip in Arcane Cascade'});
-    if (actor && !(id===TWISTING_TREE_REGRIP&&action.costs.length===0) && !familiarFree.includes(id) && !openingMoveProfile(action.definition.id)&&action.definition.id!==KIP_UP && action.definition.id!==AUTONOMOUS_CONSTRUCT && action.definition.id!==INDEPENDENT_FAMILIAR && action.definition.id!==CONSUME_THRALL && action.definition.id!==ASK_THE_BONES && action.definition.id!==QUICK_SHAPE && !isTurnStartFreeAction(action.definition.id) && !isDeclaredFreeAction(action.definition.id) && action.definition.id!=='basic:release-grip' && action.definition.id!==RELEASE_ITEM && !isFreeStrikeFollowup(action.definition.id) && !payment(state, actor,action.definition.id,action.costs[0]?.amount)) errors.push({code:'no-actions',ruleId:action.definition.id,source:action.definition.source,message:'Insufficient eligible actions'});
+    if (actor && !(id===TWISTING_TREE_REGRIP&&action.costs.length===0) && !familiarFree.includes(id) && !openingMoveProfile(action.definition.id)&&action.definition.id!==KIP_UP && action.definition.id!==AUTONOMOUS_CONSTRUCT && action.definition.id!==INDEPENDENT_FAMILIAR && action.definition.id!==CONSUME_THRALL && action.definition.id!==ASK_THE_BONES && action.definition.id!==QUICK_SHAPE && !isTurnStartFreeAction(action.definition.id) && !isDeclaredFreeAction(action.definition.id) && action.definition.id!=='basic:release-grip' && action.definition.id!==RELEASE_ITEM && !isFreeStrikeFollowup(action.definition.id) && !payment(state,actor,action.definition.id,action.costs[0]?.amount,action.context.facts['strike.weaponId'])) errors.push({code:'no-actions',ruleId:action.definition.id,source:action.definition.source,message:'Insufficient eligible actions'});
     return errors;
 }
 export function payBasicAction(state:Readonly<Combatant[]>,action:PreparedAction):readonly StateChange[]{
@@ -87,7 +87,7 @@ export function payBasicAction(state:Readonly<Combatant[]>,action:PreparedAction
       return [{id:id+':spent',type:'action.spent',entityId:actor.id,source,data:{}},
         ...(actor.conditions.some(c=>isActionBoundDetection(c,actor.id))?[{id:id+':detection-break',type:'detection.break-action',entityId:actor.id,source,data:{}}]:[])];
     }
-    const paid = actor && payment(state, actor,action.definition.id,action.costs[0]?.amount);
+    const paid = actor && payment(state,actor,action.definition.id,action.costs[0]?.amount,action.context.facts['strike.weaponId']);
     if (!actor || !paid || action.costs.length !== 1 || !Number.isSafeInteger(action.costs[0].amount)||action.costs[0].amount<1 || action.costs[0].resource !== 'actions')
       throw Error('Invalid pilot cost');
     const id = action.context.instance!.id;

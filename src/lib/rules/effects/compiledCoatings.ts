@@ -3,8 +3,9 @@ import type {Combatant,ConditionInstance,ConsumableItem,WeaponAttack} from '../.
 import type {RuleSource} from '../core/contracts';
 import {itemEntries} from '../imports/compiledEntries';
 import type {NumericModifier} from '../resolution/modifiers';
+import {weaponHeld} from '../../playerEquipmentRules';
 import {effectiveRunicWeapon} from '../../playerRules';
-import {lookupWeaponPropertyRune,weaponHasPropertyRune,weaponPropertyRuneEntry} from '../integration/propertyRuneCatalog';
+import {BANE_TYPES,lookupWeaponPropertyRune,weaponHasPropertyRune,weaponPropertyRuneEntry} from '../integration/propertyRuneCatalog';
 
 export const ITEM_COATING='item.coating';
 /** What one application grants the coated weapon, worn armor or creature. */
@@ -13,28 +14,44 @@ export interface CompiledCoating {source:RuleSource;seconds:number;
   * body, or any willing creature. */
  on?:'armor'|'self'|'creature';weapon?:true;
  resistance?:{type:string;value:number};escapeBonus?:number;
+ /** Status bonus to land Speed: doubled downhill, lost on difficult ground. */
+ skating?:number;
+ /** Circumstance bonus to AC, and damage prevented by the first physical attack or Force Barrage. */
+ ward?:{ac:number;prevents:number};
+ /** Healing on application, plus recent fire damage up to a limit. */
+ healing?:{formula:string;recentFire:number};
+ /** An immediate attempt to counteract paralysis; the strongest form also ends petrification. */
+ paralysis?:{rank:number;modifier:number;petrified?:true};
  /** Fast healing that waits for the first damage, then lasts this many rounds. */
  fastHealing?:{value:number;rounds:number};
  /** Fundamental runes: +N potency with N extra dice, or +N potency with +N resilient. */
- tier?:1|2|3;propertyRune?:string;trait?:'nonlethal'}
+ tier?:1|2|3;propertyRune?:string;trait?:'nonlethal';
+ /** A bane oil: only one may be on a weapon, and most name a chosen type. */
+ bane?:'chosen'|'fixed';
+ /** Only melee weapons that deal piercing or slashing damage. */
+ edged?:true}
 const ranks={1:1,2:6,3:9} as const;
-type BodyGrant=Pick<CompiledCoating,'on'|'resistance'|'escapeBonus'|'fastHealing'>;
+type BodyGrant=Pick<CompiledCoating,'on'|'resistance'|'escapeBonus'|'fastHealing'|'skating'|'ward'|'healing'|'paralysis'>;
 const positive=(v:unknown):v is number=>Number.isSafeInteger(v)&&Number(v)>0;
 function bodyGrant(d:Readonly<Record<string,unknown>>):BodyGrant|undefined{
  if(positive(d.resistance)&&typeof d.damageType==='string')return {on:'creature',resistance:{type:d.damageType,value:d.resistance}};
+ if(positive(d.skating))return {on:'self',skating:d.skating};
+ if(positive(d.ac)&&positive(d.prevents))return {on:'creature',ward:{ac:d.ac,prevents:d.prevents}};
+ if(typeof d.healing==='string'&&positive(d.recentFire))return {on:'creature',healing:{formula:d.healing,recentFire:d.recentFire}};
+ if(positive(d.rank)&&positive(d.modifier))return {on:'creature',paralysis:{rank:d.rank,modifier:d.modifier,...(d.petrified===true?{petrified:true as const}:{})}};
  if(positive(d.escapeBonus))return {on:'armor',escapeBonus:d.escapeBonus};
  if(positive(d.fastHealing)&&positive(d.rounds))return {on:'self',fastHealing:{value:d.fastHealing,rounds:d.rounds}};
 }
 const coatings=new Map<string,CompiledCoating>(itemEntries.flatMap(entry=>{
  const [action]=entry.actions,[effect]=action?.effects??[];
  if(!action?.effects.some(e=>e.type===ITEM_COATING))return [];
- const {target,seconds,tier,propertyRune,trait}=effect.data,body=bodyGrant(effect.data),costs=action.costs.find(c=>c.resource==='actions')?.amount;
- const readable=action.effects.length===1&&costs===1&&(action.traits.action??[]).some(t=>t.id==='manipulate')&&Number.isSafeInteger(seconds)&&Number(seconds)>=6&&Number(seconds)%6===0&&
+ const {target,seconds,tier,propertyRune:named,trait,edged}=effect.data,chosen=named==='bane',propertyRune=chosen?'bane-dragon':named,body=bodyGrant(effect.data),costs=action.costs.find(c=>c.resource==='actions')?.amount;
+ const readable=action.effects.length===1&&costs===1&&(action.traits.action??[]).some(t=>t.id==='manipulate')&&Number.isSafeInteger(seconds)&&(Number(seconds)>=6||seconds===0&&!!body?.paralysis)&&Number(seconds)%6===0&&
   (body?target===body.on:target==='weapon'||target==='weapon-or-armor'&&tier!==undefined)&&[tier,propertyRune,trait,body].filter(v=>v!==undefined).length===1&&
   (tier===undefined||tier===1||tier===2||tier===3)&&(propertyRune===undefined||!!lookupWeaponPropertyRune(String(propertyRune)))&&(trait===undefined||trait==='nonlethal');
  if(!readable)throw Error('Unsupported compiled coating: '+entry.sourceId);
  return [[entry.sourceId,{source:action.source,seconds:Number(seconds),...(body??{weapon:true as const,...(target==='weapon-or-armor'?{on:'armor' as const}:{})}),
-  ...(tier?{tier:tier as 1|2|3}:{}),...(propertyRune?{propertyRune:String(propertyRune)}:{}),...(trait?{trait:'nonlethal' as const}:{})}] as const];
+  ...(tier?{tier:tier as 1|2|3}:{}),...(propertyRune?{propertyRune:chosen?'bane':String(propertyRune),...(chosen?{bane:'chosen' as const}:String(propertyRune).startsWith('bane-')?{bane:'fixed' as const}:{})}:{}),...(edged===true?{edged:true as const}:{}),...(trait?{trait:'nonlethal' as const}:{})}] as const];
 }));
 export const compiledCoating=(sourceId:string|undefined):CompiledCoating|undefined=>sourceId===undefined?undefined:coatings.get(sourceId);
 
@@ -48,22 +65,42 @@ export function isCoatingDose(item:ConsumableItem|undefined):boolean{
  return !!item&&item.category==='other'&&!!compiledCoating(item.equipmentSourceId)&&!item.infused&&!item.quickAlchemyExpiry&&!item.healFormula&&!item.damageFormula&&
   !item.appliesConditionToSelf&&!item.appliesConditionToTarget&&!item.partyBuffCondition&&!item.riderManual;
 }
+/** A bane oil comes in one form per creature type. Shops and loot do not say
+ * which, so its owner records the type once, before it can be used. */
+export const needsBaneType=(item:ConsumableItem|undefined):boolean=>compiledCoating(item?.equipmentSourceId)?.bane==='chosen'&&!BANE_TYPES.includes(item!.baneType!);
+export function recordBaneType(items:readonly ConsumableItem[],id:string,type:string):ConsumableItem[]{
+ const chosen=BANE_TYPES.find(t=>t===type);
+ return items.map(i=>i.id===id&&chosen&&needsBaneType(i)?{...i,baneType:chosen}:i);
+}
+/** What this exact jar or marker grants, with its recorded type filled in. */
+export function boundCoating(sourceId:string|undefined,baneType:string|undefined):CompiledCoating|undefined{
+ const coating=compiledCoating(sourceId);
+ if(coating?.bane!=='chosen')return coating;
+ return BANE_TYPES.some(t=>t===baneType)?{...coating,propertyRune:'bane-'+baneType}:undefined;
+}
 
 /** A live coating names its published source; what it grants is always read
  * from that source, never from the marker. Without a weapon it is on armor. */
 function active(actor:Pick<Combatant,'conditions'>,on:(c:ConditionInstance)=>boolean):CompiledCoating[]{
- return actor.conditions.flatMap(c=>{const coating=c.name==='Item Coating'&&on(c)?compiledCoating(c.sourceId):undefined;return coating?[coating]:[];});
+ return actor.conditions.flatMap(c=>{const coating=c.name==='Item Coating'&&on(c)?boundCoating(c.sourceId,c.baneType):undefined;return coating?[coating]:[];});
 }
 export function coatWeapon(w:WeaponAttack,coating:CompiledCoating):WeaponAttack{
  if(coating.tier)return effectiveRunicWeapon(w,ranks[coating.tier]);
  if(coating.trait)return w.traits.some(t=>t.trim().toLowerCase()===coating.trait)?w:{...w,traits:[...w.traits,coating.trait]};
  const spec=lookupWeaponPropertyRune(coating.propertyRune!)!;
- // The benefits of a rune the weapon already bears do not apply twice.
- return weaponHasPropertyRune(w,spec.key)?w:{...w,propertyRunes:[...w.propertyRunes,weaponPropertyRuneEntry(spec)]};
+ // The benefits of a rune the weapon already bears do not apply twice, and
+ // two bane effects against the same creatures are one rune.
+ const same=w.propertyRunes.some(r=>{const other=lookupWeaponPropertyRune(r.name)?.targetTraits;return !!other&&other.join()===spec.targetTraits?.join();});
+ return same||weaponHasPropertyRune(w,spec.key)?w:{...w,propertyRunes:[...w.propertyRunes,weaponPropertyRuneEntry(spec)]};
 }
 export function projectWeaponCoatings(actor:Combatant):Combatant{
  if(!actor.conditions.some(c=>c.name==='Item Coating'&&c.weaponId))return actor;
  return {...actor,weapons:actor.weapons.map(w=>active(actor,c=>c.weaponId===w.id).reduce(coatWeapon,w))};
+}
+/** Weapons whose rune, etched or from an oil, quickens the one wielding them. */
+export function quickstrikeWeapons(actor:Combatant):string[]{
+ if(!actor.weapons?.length)return [];
+ return projectWeaponCoatings(actor).weapons.filter(w=>w.propertyRunes?.some(r=>lookupWeaponPropertyRune(r.name)?.quickened)&&weaponHeld(actor,w)).map(w=>w.id);
 }
 /** Potency and resilient tier a coating currently gives the worn armor. */
 export const coatedArmorTier=(actor:Partial<Pick<Combatant,'conditions'>>):number=>
@@ -94,3 +131,16 @@ export const coatingFastHealing=(conditions:readonly ConditionInstance[])=>condi
 /** A coating measured by the clock outlasts the encounter it was applied in. */
 export const isPersistentCoating=(c:ConditionInstance):boolean=>c.name==='Item Coating'&&!!compiledCoating(c.sourceId)&&Number.isSafeInteger(c.expiresAtSeconds)&&c.expiresAtSeconds!>=0&&
  c.durationRounds===undefined&&c.expiresAt===undefined&&c.expiresOnId===undefined;
+
+/** Speed from skating oil. A route decides the marker's value (see
+ * `skateForPath`); before one is chosen the ordinary flat bonus shows. */
+export const skatingBonus=(conditions:readonly ConditionInstance[]|undefined):number=>Math.max(0,...onBody(conditions).map(c=>c.skating??0));
+export function coatingSpeedModifiers(conditions:readonly ConditionInstance[]):NumericModifier[]{
+ return conditions.flatMap(c=>{const bonus=c.name==='Item Coating'&&!c.weaponId?compiledCoating(c.sourceId)?.skating:undefined;return bonus?[{source:c.sourceId!,type:'status' as const,value:c.value??bonus}]:[];});
+}
+export const skatingAt=<T extends Pick<Combatant,'conditions'>>(actor:T,value:number):T=>({...actor,conditions:actor.conditions.map(c=>c.name==='Item Coating'&&!c.weaponId&&compiledCoating(c.sourceId)?.skating?{...c,value}:c)});
+export const coatingWard=(conditions:readonly ConditionInstance[]|undefined)=>onBody(conditions).flatMap(c=>c.ward?[c.ward]:[])[0];
+export const endCoatingWard=(conditions:readonly ConditionInstance[])=>conditions.filter(c=>!(c.name==='Item Coating'&&compiledCoating(c.sourceId)?.ward));
+/** Fire damage is remembered only while someone carries an oil that reads it. */
+export const remembersFire=(state:readonly Combatant[])=>state.some(c=>c.consumables?.some(i=>i.quantity>i.usedThisSession&&!!compiledCoating(i.equipmentSourceId)?.healing));
+export const recentFireMarker=(ownerId:string,value:number):ConditionInstance=>({name:'Recent Fire Damage',value,durationRounds:10,expiresOnId:ownerId,expiresAt:'start'});

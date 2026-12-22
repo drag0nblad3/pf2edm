@@ -143,10 +143,10 @@ jobs:
           - scripts/build-ancestry-natural-strikes.mjs
           - scripts/build-heritage-passives.mjs
           - scripts/build-master-primitive-inventory.mjs
-          - scripts/build-runtime-monster-save-abilities.mjs
+          - scripts/fuzz-save-entries.ts
           - scripts/compare-progression-evidence.mjs
           - scripts/integration-*.mjs
-          - scripts/monster-save-reader.mjs
+          - scripts/extract-prose-ir.mjs
           - scripts/player-*.ts
           - scripts/player-automation-evidence.json
           - scripts/progression-probe-ledger.mjs
@@ -179,7 +179,7 @@ jobs:
           - tests/player-verification/**
           - tests/progression-probe-ledger.test.mjs
           - tests/rest-tracking.test.ts
-          - tests/runtime-monster-save-abilities.test.ts
+          - tests/save-activity-entries.test.ts
           - tests/source-databases.test.mjs
           - tests/trait-registry.test.ts
           atomic_strike_push:
@@ -194,10 +194,10 @@ jobs:
           - scripts/build-ancestry-natural-strikes.mjs
           - scripts/build-heritage-passives.mjs
           - scripts/build-master-primitive-inventory.mjs
-          - scripts/build-runtime-monster-save-abilities.mjs
+          - scripts/fuzz-save-entries.ts
           - scripts/compare-progression-evidence.mjs
           - scripts/integration-*.mjs
-          - scripts/monster-save-reader.mjs
+          - scripts/extract-prose-ir.mjs
           - scripts/player-*.ts
           - scripts/player-automation-evidence.json
           - scripts/progression-probe-ledger.mjs
@@ -230,7 +230,7 @@ jobs:
           - tests/player-verification/**
           - tests/progression-probe-ledger.test.mjs
           - tests/rest-tracking.test.ts
-          - tests/runtime-monster-save-abilities.test.ts
+          - tests/save-activity-entries.test.ts
           - tests/source-databases.test.mjs
           - tests/trait-registry.test.ts
           foundry_unified_compiler_pr:
@@ -892,10 +892,10 @@ jobs:
           - tests/foundry-effect-compiler.test.mjs
           - tests/foundry-spell-compiler.test.mjs
           - tests/foundry-content-automation.test.mjs
-          - scripts/monster-save-reader.mjs
-          - scripts/build-runtime-monster-save-abilities.mjs
-          - tests/runtime-monster-save-abilities.test.ts
-          - src/data/compendium/runtime-monster-save-abilities.json
+          - scripts/extract-prose-ir.mjs
+          - scripts/fuzz-save-entries.ts
+          - tests/save-activity-entries.test.ts
+          - src/data/compendium/compiled-entries.json
           - src/lib/rules/**
           - scripts/build-master-primitive-inventory.mjs
           - src/components/TacticalCombatBoard.tsx
@@ -2274,7 +2274,7 @@ jobs:
         node --test tests/rules-compendium-inventory.test.mjs tests/rules-execution-parity.test.mjs
         bun tests/rules-runtime-adapter.test.ts
         node scripts/build-runtime-creature-action-rules.mjs --check
-        bun tests/runtime-monster-save-abilities.test.ts
+        bun tests/save-activity-entries.test.ts
         bun tests/rules-published-spell-outcomes.test.ts
         bun tests/rules-source-scoped-effects.test.ts
         bun tests/rules-strike-planning.test.ts

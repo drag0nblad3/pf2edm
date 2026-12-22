@@ -2,7 +2,15 @@ import type { EquipmentRecord } from '../../equipmentCompendium';
 import type { SkillKey, WeaponAttack } from '../../../types/pf2e';
 import type { NumericModifier } from '../resolution/modifiers';
 
+/** The creature types a crafter may choose for a bane rune (GM Core). */
+export const BANE_TYPES=['aberration','animal','beast','celestial','construct','dragon','elemental','fey','fiend','fungus-and-plant','giant','monitor','ooze'] as const;
+export type BaneType=typeof BANE_TYPES[number];
 export type WeaponPropertyRuneKey =
+  | `bane-${BaneType}`
+  | 'bane-elemental-weakness'
+  | 'keen'
+  | 'quickstrike'
+  | 'vitalizing-greater'
   | 'ghost-touch'
   | 'returning'
   | 'merciful'
@@ -33,6 +41,14 @@ export interface WeaponPropertyRuneSpec {
   /** Extra damage rolled on every hit (doubled on critical hit). */
   damageFormula?: string;
   damageType?: string;
+  /** The extra damage applies only to creatures with one of these traits. */
+  targetTraits?: readonly string[];
+  /** The extra damage takes the type of the target's greatest elemental weakness. */
+  weaknessDamage?: true;
+  /** A 19 on the die is a critical hit when the attack would hit. */
+  criticalOn19?: true;
+  /** Its wielder is quickened, only to Strike with this weapon. */
+  quickened?: true;
   /** Grants Ghost Touch property (affects incorporeal creatures). */
   ghostTouch?: true;
   /** Forces nonlethal strikes and negates persistent weapon damage. */
@@ -52,6 +68,8 @@ export interface WeaponPropertyRuneSpec {
     undeadOnly?: true;
   };
   /** Condition applied automatically on critical hit (no save). */
+  /** Critical-hit conditions that last only while this rune's own persistent damage does. */
+  critWhilePersistent?: readonly ('Enfeebled' | 'Stupefied')[];
   critCondition?: {
     name: 'Frightened' | 'Enfeebled' | 'Fascinated';
     value?: number;
@@ -75,7 +93,47 @@ export interface WeaponPropertyRuneSpec {
   };
 }
 
+const baneSpec=(type:string,name:string,traits:readonly string[],extra:Partial<WeaponPropertyRuneSpec>={}):WeaponPropertyRuneSpec=>({
+  key:('bane-'+type) as WeaponPropertyRuneKey,sourceId:'equipment:hnbbqvzYDyhDiJnf',name:'Bane ('+name+')',itemLevel:4,priceGp:100,transferCostGp:10,usage:'weapon',damageFormula:'1d6',targetTraits:traits,...extra});
+const title=(type:string)=>type.split('-').map(w=>w==='and'?w:w[0].toUpperCase()+w.slice(1)).join(' ');
+const baneSpecs=Object.fromEntries([...BANE_TYPES.map(t=>baneSpec(t,title(t),t.split('-and-'))),
+  baneSpec('elemental-weakness','Elemental Weakness',['elemental'],{weaknessDamage:true})].map(s=>[s.key,s])) as Record<`bane-${BaneType}`|'bane-elemental-weakness',WeaponPropertyRuneSpec>;
+
 export const WEAPON_PROPERTY_RUNE_SPECS: Record<WeaponPropertyRuneKey, WeaponPropertyRuneSpec> = {
+  ...baneSpecs,
+  keen: {
+    key: 'keen',
+    sourceId: 'equipment:hg3IogR8ue2IWwgS',
+    name: 'Keen',
+    itemLevel: 13,
+    priceGp: 3000,
+    transferCostGp: 300,
+    usage: 'melee-piercing-slashing',
+    criticalOn19: true,
+  },
+  quickstrike: {
+    key: 'quickstrike',
+    sourceId: 'equipment:KnZL0xPWDzQx9vWQ',
+    name: 'Quickstrike',
+    itemLevel: 16,
+    priceGp: 10000,
+    transferCostGp: 1000,
+    usage: 'weapon',
+    quickened: true,
+  },
+  'vitalizing-greater': {
+    key: 'vitalizing-greater',
+    sourceId: 'equipment:oVrVzML63VFvVfKk',
+    name: 'Vitalizing (Greater)',
+    itemLevel: 14,
+    priceGp: 4300,
+    transferCostGp: 430,
+    usage: 'weapon',
+    family: 'vitalizing',
+    tier: 2,
+    persistent: { formula: '2d6', critFormula: '4d6', type: 'vitality', undeadOnly: true },
+    critWhilePersistent: ['Enfeebled', 'Stupefied'],
+  },
   returning: {
     key: 'returning',
     sourceId: 'equipment:qlunQzfnzPQpMG6U',
@@ -151,6 +209,8 @@ export const WEAPON_PROPERTY_RUNE_SPECS: Record<WeaponPropertyRuneKey, WeaponPro
     priceGp: 150,
     transferCostGp: 15,
     usage: 'weapon',
+    family: 'vitalizing',
+    tier: 1,
     persistent: {
       formula: '1d6',
       critFormula: '2d6',
@@ -276,7 +336,8 @@ export const WEAPON_PROPERTY_RUNE_SPECS: Record<WeaponPropertyRuneKey, WeaponPro
 };
 
 export const LOOSE_WEAPON_PROPERTY_RUNES: Readonly<Record<string, WeaponPropertyRuneKey>> = Object.fromEntries(
-  (Object.values(WEAPON_PROPERTY_RUNE_SPECS) as WeaponPropertyRuneSpec[]).map((s) => [s.sourceId, s.key])
+  // A loose bane rune does not say which type it was crafted for.
+  (Object.values(WEAPON_PROPERTY_RUNE_SPECS) as WeaponPropertyRuneSpec[]).filter((s) => !s.targetTraits).map((s) => [s.sourceId, s.key])
 );
 
 /** Normalize display names (e.g. "Greater Fearsome", "Fearsome (Greater)", "Ghost Touch") to canonical weapon property keys. */

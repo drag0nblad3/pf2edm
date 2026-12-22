@@ -23,6 +23,7 @@ import {checkFlightEntry} from './fuzz-flight-entries';
 import {checkPlayerDefense} from './fuzz-player-defenses';
 import {checkReactionEntry,placementGap} from './fuzz-reaction-entries';
 import {checkCreatureSurvival,checkSurvivalEntry} from './fuzz-survival-entries';
+import {checkSaveEntry} from './fuzz-save-entries';
 import {checkTalismanEntry} from './fuzz-talisman-entries';
 
 const vocabulary=new Set<string>(Object.values(triggerOptions));
@@ -123,7 +124,7 @@ export function fuzz(docs:readonly SourceDoc[],entries:readonly CompiledEntry[],
  const byId=new Map(entries.map(e=>[e.sourceId,e])),runtime=runtimeEntries(entries),failures:string[]=[...checkManualRefusal(entries)];
  const verified=new Set<string>(),gaps:Record<string,number>={},catalogs:Record<string,ReturnType<typeof catalogRow>>={};
  const passive={entries:0,rules:0,cases:0},executable={entries:0,run:0,trials:0,accepted:0,disrupted:0};
- const effects=docs.filter(d=>d.pack==='equipment-effects');
+ const effects=docs.filter(d=>d.pack==='equipment-effects'||String(d.system.usage?.value).startsWith('etched-onto-'));
  const dispositions={verified:0,text:0,data:0,engine:0};
  const live=new Set(runtime.map(e=>e.sourceId));
  let checked=0;
@@ -140,7 +141,7 @@ export function fuzz(docs:readonly SourceDoc[],entries:readonly CompiledEntry[],
   }
   if(!e.actions.some(a=>a.automation==='automated'))return;
   const effect=e.actions[0].effects[0].type,rng=random(e.sourceId);
-  const r=effect==='movement.fly'?checkFlightEntry(e,rng,trials):effect==='affliction.expose'?live.has(e.sourceId)?checkPoisonEntry(e,d,rng,Math.ceil(trials/2)):{trials:0,accepted:0,disrupted:0,gaps:['poison has no live delivery'],failures:[]}:['weapon.fundamental-runes','strike.extra-damage'].includes(effect)?checkTalismanEntry(e,d,rng,Math.ceil(trials/2),effects):effect==='item.coating'?checkCoatingEntry(e,d,rng,trials,effects):e.sourceKind==='item'?checkItemEntry(e,d,rng,trials,e,effects):effect==='reaction.survive'?(e.sourceKind==='creature'?checkCreatureSurvival:checkSurvivalEntry)(e,rng,trials):effect==='reaction.shield-block'&&e.sourceId.includes('/item:')?checkCreatureBlock(e,rng,trials):['reaction.raise-shield','reaction.shield-block'].includes(effect)||effect==='reaction.check-modifier'&&!e.sourceId.includes('/item:')?checkPlayerDefense(e,rng,trials):effect==='reaction.check-modifier'?checkDefenseEntry(e,rng,trials):checkReactionEntry(e,runtime,rng,trials);
+  const r=effect==='movement.fly'?checkFlightEntry(e,rng,trials):effect==='save.activity'?checkSaveEntry(e,d,rng,Math.ceil(trials/4)):effect==='affliction.expose'?live.has(e.sourceId)?checkPoisonEntry(e,d,rng,Math.ceil(trials/2)):{trials:0,accepted:0,disrupted:0,gaps:['poison has no live delivery'],failures:[]}:['weapon.fundamental-runes','strike.extra-damage'].includes(effect)?checkTalismanEntry(e,d,rng,Math.ceil(trials/2),effects):effect==='item.coating'?checkCoatingEntry(e,d,rng,trials,effects):e.sourceKind==='item'?checkItemEntry(e,d,rng,trials,e,effects):effect==='reaction.survive'?(e.sourceKind==='creature'?checkCreatureSurvival:checkSurvivalEntry)(e,rng,trials):effect==='reaction.shield-block'&&e.sourceId.includes('/item:')?checkCreatureBlock(e,rng,trials):['reaction.raise-shield','reaction.shield-block'].includes(effect)||effect==='reaction.check-modifier'&&!e.sourceId.includes('/item:')?checkPlayerDefense(e,rng,trials):effect==='reaction.check-modifier'?checkDefenseEntry(e,rng,trials):checkReactionEntry(e,runtime,rng,trials);
   executable.entries++;executable.run+=r.trials?1:0;executable.trials+=r.trials;executable.accepted+=r.accepted;executable.disrupted+=r.disrupted;
   failures.push(...r.failures);
   // An owner the game cannot place explains any other reason it did not run.

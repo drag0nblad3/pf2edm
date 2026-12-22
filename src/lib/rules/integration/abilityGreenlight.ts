@@ -164,7 +164,7 @@ function riderIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncoun
 }
 
 /** Family 2 — save abilities read from the pinned Foundry item
- * (runtime-monster-save-abilities.json). The spawned actor must bind the
+ * (compiled-entries.json). The spawned actor must bind the
  * ability by its placement root and name, the tactical chooser must aim it at
  * a probe, and one native execution per degree of success must settle that
  * degree's damage multiplier and conditions from the item's own table. */
