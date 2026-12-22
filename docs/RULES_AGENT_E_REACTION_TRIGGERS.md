@@ -1,6 +1,6 @@
 # Agent E — Baseline reaction eligibility
 
-Four remaster reactions now have reusable trigger matchers: Reactive Strike, Shield Block, Nimble Dodge, Reactive Shield. Reference: Player Core and Player Core 2. Source links: https://pathdb.net/feat/reactive-strike ; https://pathdb.net/feat/shield-block ; https://pathdb.net/feat/nimble-dodge ; https://pathdb.net/feat/reactive-shield ; https://roll20.net/compendium/pf2/Rules%3ATactical%20Movement?expansion=27463 ; https://roll20.net/compendium/pf2/Basic%20Actions .
+Three remaster reactions have reusable trigger matchers here: Shield Block, Nimble Dodge, Reactive Shield. Reactive Strike, Stand Still and Disrupt Prey instead evaluate the triggers in `compiled-entries.json` (`legacyReactiveStrike.ts`). Reference: Player Core and Player Core 2. Source links: https://pathdb.net/feat/reactive-strike ; https://pathdb.net/feat/shield-block ; https://pathdb.net/feat/nimble-dodge ; https://pathdb.net/feat/reactive-shield ; https://roll20.net/compendium/pf2/Rules%3ATactical%20Movement?expansion=27463 ; https://roll20.net/compendium/pf2/Basic%20Actions .
 
 ## Wiring
 

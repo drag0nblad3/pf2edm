@@ -1,4 +1,5 @@
-/** Reusable trigger matching for baseline remaster reactions. Facts are projected
+/** Reusable trigger matching for baseline remaster reactions whose published
+ * text does not compile yet. Reaction Strikes use their compiled entry. Facts are projected
  * from authoritative working state and the actual emitting action instance.
  * Never accept these facts from an external ActionRequest or copy root traits
  * onto a child. This module does not spend reactions or calculate effects.
@@ -6,10 +7,9 @@
 /** @typedef {import('../core/contracts').RuleEvent} RuleEvent */
 /** @typedef {import('../core/contracts').ReactionChoice} ReactionChoice */
 const physical = new Set(['bludgeoning','piercing','slashing']);
-const supported = new Set(['reactive-strike','shield-block','nimble-dodge','reactive-shield']);
+const supported = new Set(['shield-block','nimble-dodge','reactive-shield']);
 const yes = value => value === true;
 const no = value => value === false;
-const has = (facts, id) => Array.isArray(facts.actionTraits) && facts.actionTraits.some(t=>t?.id === id);
 const miss = reason => ({eligible:false,reason});
 const match = (triggerId, effect) => ({eligible:true,triggerId,effect});
 
@@ -20,23 +20,6 @@ const match = (triggerId, effect) => ({eligible:true,triggerId,effect});
 export function matchReactionTrigger(ruleId, event, reactorId, facts) {
   if (!supported.has(ruleId)) return miss('unsupported-reaction');
   if (!facts || !event?.id || !reactorId) return miss('missing-trigger-context');
-  if (ruleId === 'reactive-strike') {
-    if (event.actorId === reactorId || !yes(facts.inMeleeReach)) return miss('not-within-reach');
-    if (event.type === 'action.started' && has(facts,'manipulate')) {
-      return match('reactive-strike:manipulate',{kind:'melee-strike',targetId:event.actorId,ignoreMap:true,countTowardMap:false,disruptOnCritical:true});
-    }
-    if (event.type === 'check.before' && facts.checkKind === 'attack' && yes(facts.rangedAttack)) {
-      return match('reactive-strike:ranged',{kind:'melee-strike',targetId:event.actorId,ignoreMap:true,countTowardMap:false,disruptOnCritical:false});
-    }
-    // Reach is evaluated at the departing square. A stationary move opens
-    // its own end-of-move window, NOT at action.started.
-    const departure = event.type === 'movement.leave' && yes(facts.voluntaryMove) && has(facts,'move');
-    const stationary = event.type === 'action.completed' && has(facts,'move') && no(facts.leftSquare) && yes(facts.voluntaryMove);
-    if (departure || stationary) {
-      return match('reactive-strike:movement',{kind:'melee-strike',targetId:event.actorId,ignoreMap:true,countTowardMap:false,disruptOnCritical:false});
-    }
-    return miss('wrong-trigger-phase');
-  }
   // Event.targetIds can describe a larger action; the projected target is the
   // particular attack/damage subject, not every member of the root target list.
   if (facts.targetId !== reactorId || event.actorId === reactorId) return miss('not-triggering-target');
