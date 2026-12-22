@@ -132,6 +132,9 @@ assert.deepEqual(uses('<span class="action-glyph">R</span> (concentrate)')?.[0],
 for(const line of ['10 minutes (manipulate)','Cast a Spell','2 Strike','A (manipulate); <strong>Trigger</strong> You fall','A (dance)','A'])assert.equal(uses(line),undefined,line);
 const drink=dose('A (manipulate)','When you drink a healing potion, you regain @Damage[(2d8+5)[healing]] Hit Points.').actions[0];
 assert.deepEqual([drink.automation,drink.target.kind,drink.effects.map(e=>[e.type,e.data])],['automated','drinker',[['item.heal',{target:'drinker',formula:'2d8+5'}]]]);
+const oil=(label:string)=>dose('1 (manipulate)','When you dash oil of unlife onto an undead creature, or a living creature with void healing, the oil absorbs quickly into its body, and the creature regains @Damage[(2d8+5)[healing]]{'+label+' Hit Points}. You can pour oil of unlife on an incorporeal undead; in this case, the creature absorbs the oil into itself.').actions[0];
+assert.deepEqual([oil('2d8+5').target.kind,oil('2d8+5').effects.map(e=>e.data)],['void-healed-creature',[{target:'void-healed-creature',formula:'2d8+5'}]]);
+assert.equal(oil('3d8').effects.length,0,'the label must repeat the healing dice');
 const timed=(text:string)=>dose('A (manipulate)',text).actions[0].effects.map(e=>e.data);
 assert.deepEqual(timed('Upon drinking an antidote, you gain a +2 item bonus to Fortitude saving throws against poisons for 6 hours.</p><p>@UUID[Compendium.pf2e.equipment-effects.Item.Effect: Antidote]'),
  [{target:'drinker',seconds:21600,grants:[{kind:'save-modifier',save:'fortitude',type:'item',value:2,traits:['poison']}]}]);

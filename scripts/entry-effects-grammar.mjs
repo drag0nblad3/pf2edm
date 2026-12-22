@@ -1,7 +1,7 @@
 // Closed grammar for published effect text. An ability compiles only when every
 // sentence matches a row or is reviewed flavor; otherwise nothing compiles.
 import {parseAffliction} from './entry-affliction-grammar.mjs';
-import {doseEffects,doseRider} from './entry-dose-grammar.mjs';
+import {doseConfirmation,doseEffects,doseRider} from './entry-dose-grammar.mjs';
 import {asSelf} from './entry-triggers-grammar.mjs';
 const subject="(?:you|they|it|the [a-z][a-z' -]*)";
 const possessive="(?:your|its|their|the [a-z][a-z' -]*'s?)";
@@ -70,6 +70,7 @@ export function parseItemEffects(text,flavor=[]){
   const found=doseEffects(normal(sentence)),rider=doseRider(normal(sentence)),timed=effects.find(e=>e.type==='item.timed-effect');
   if(found&&!effects.length)effects.push(...found);
   else if(rider&&timed)timed.data.grants.push(rider);
+  else if(doseConfirmation(normal(sentence),effects))continue;
   else return;
  }
  return unused.size||!effects.length?undefined:effects;
