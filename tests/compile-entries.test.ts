@@ -3,6 +3,7 @@ import {readFileSync} from 'node:fs';
 import {statedResistances,statesChosenResistance,statesDexterityCap,statesResistance,statesRule,statesSpeed} from '../scripts/entry-worn-grammar.mjs';
 import { archiveGlossary, awaitingVerification, compileDocs, compileEntry, isUnplayedClause, runtimeEntries, serializeEntries, type SourceDoc, type Glossary } from '../scripts/compile-entries';
 import {parseAfflictionEffects,parseEffects} from '../scripts/entry-effects-grammar.mjs';
+import {linkedGrants} from '../scripts/entry-linked-effect';
 import overrides from '../src/data/compendium/ir-overrides.json';
 import {RuleRegistry} from '../src/lib/rules/core/ruleRegistry';
 import {nativeOptionDomain,projectNativeRollOptions} from '../src/lib/rules/core/nativeRollOptions';
@@ -15,7 +16,7 @@ import {matchesPredicate} from '../src/lib/rules/core/predicates';
 import type {CompiledEntry,CompiledTrigger,RuleContext} from '../src/lib/rules/core/contracts';
 
 const pinned=new Map<string,SourceDoc>();
-for(const file of ['actions-001','feats-001','feats-002','feats-003','equipment-001','equipment-002','equipment-003'])
+for(const file of ['actions-001','feats-001','feats-002','feats-003','equipment-001','equipment-002','equipment-003','equipment-effects-001'])
  for(const line of readFileSync(new URL('../data/pf2e-source/'+file+'.jsonl',import.meta.url),'utf8').split('\n'))
   if(line){const d=JSON.parse(line) as SourceDoc;pinned.set(d.id,d);}
 const entry=(id:string)=>compileEntry(pinned.get(id)!,undefined,(overrides.entries as Record<string,{flavor?:string[]}>)[id])!;
@@ -75,6 +76,25 @@ assert.ok(shard.every(e=>e.status===(e.worn||e.unresolvedClauses.length&&e.unres
 assert.equal(serializeEntries(shard.map(e=>e.worn?e:{...e,status:'partial',unresolvedClauses:[awaitingVerification,...e.unresolvedClauses]})),
  serializeEntries(runtimeEntries(compileDocs(pinned.values(),reviewed))),'run bun scripts/compile-entries.ts --runtime');
 assert.equal(strike.actions[0].effects[0].data.multipleAttackPenalty,'ignored');
+// A linked effect plays only when the item's text states all of it and nothing more.
+{
+ const drink=(name:string,rules:readonly object[],text:string,badge?:number)=>linkedGrants({name,system:{}},{name:'Effect: '+name,system:{rules,duration:{unit:'minutes',value:10},...(badge===undefined?{}:{badge:{value:badge}})}},text);
+ const fear={key:'FlatModifier',selector:'saving-throw',type:'item',value:1,predicate:['item:trait:fear'],slug:'brew'},good='For 10 minutes, you have a +1 item bonus to saving throws against fear effects.';
+ const granted={seconds:600,grants:[{kind:'save-modifier',save:'all',type:'item',value:1,traits:['fear']}]};
+ assert.deepEqual(drink('Brew',[fear],good),granted);
+ assert.deepEqual(drink('Brew',[{...fear,value:'@item.badge.value'}],good,1),granted);
+ for(const [why,rules,text] of [
+  ['another amount',[fear],good.replace('+1','+2')],['another length',[fear],good.replace('10 minutes','1 hour')],
+  ['another trait',[fear],good.replace('fear','sleep')],['a narrower save',[fear],good.replace('saving','Will saving')],
+  ['an extra drawback',[fear],good+' You are also Sickened 1.'],['an option of its own',[fear],good+' You can Step into difficult terrain.'],
+  ['a rule the text leaves out',[fear,{key:'Resistance',type:'fire',value:5}],good],['a rule kind nobody reads',[fear,{key:'RollTwice',selector:'will',keep:'higher'}],good],
+  ['a choice the player makes',[{key:'ChoiceSet',rollOption:'brew',choices:[{value:'sweet'},{value:'sour'}]},fear],good],
+ ] as const)assert.ok('refused' in drink('Brew',rules,text),why);
+ const strengths={key:'ChoiceSet',rollOption:'brew',choices:['Lesser','Greater'].map(s=>({value:'Compendium.pf2e.equipment-srd.Item.Brew ('+s+')'}))},upgrade={key:'AdjustModifier',selector:'saving-throw',slug:'brew',mode:'upgrade',value:3,predicate:['brew:brew-greater']};
+ assert.deepEqual(drink('Brew (Lesser)',[strengths,fear,upgrade],good),granted);
+ assert.deepEqual(drink('Brew (Greater)',[strengths,fear,upgrade],good.replace('+1','+3')),{...granted,grants:[{...granted.grants[0],value:3}]});
+ assert.ok('refused' in drink('Brew (Greater)',[strengths,fear,upgrade],good),'the strength printed is the strength granted');
+}
 // An affliction compiles whole or not at all.
 const poison=(stages:string,head='Saving Throw @Check[fortitude|dc:20] Maximum Duration 6 rounds ')=>(parseAfflictionEffects(head+stages) as {data:{stages:unknown}}[]|undefined)?.[0].data.stages;
 assert.deepEqual(poison('Stage 1 @Damage[1d6[poison]] damage (1 round) Stage 2 1d6 poison damage, Clumsy 1, and off-guard (1 round).'),
@@ -154,10 +174,10 @@ assert.deepEqual(coated('When you apply sticky, stinging <em>life-boosting oil</
 assert.deepEqual(coated('This greenish, persistent grease can be applied to armor to make it extremely slippery for 8 hours, granting the wearer a +2 item bonus to Acrobatics checks to Escape.'),['uncompiled'],'half the text is not enough');
 for(const [a,b] of [['+2 striking','+2 resilient'],['+1 striking','+2 greater resilient']])assert.deepEqual(potent(a,b),['uncompiled'],a+' / '+b);
 const timed=(text:string)=>dose('A (manipulate)',text).actions[0].effects.map(e=>e.data);
-assert.deepEqual(timed('Upon drinking an antidote, you gain a +2 item bonus to Fortitude saving throws against poisons for 6 hours.</p><p>@UUID[Compendium.pf2e.equipment-effects.Item.Effect: Antidote]'),
- [{target:'drinker',seconds:21600,grants:[{kind:'save-modifier',save:'fortitude',type:'item',value:2,traits:['poison']}]}]);
-assert.equal(timed('You gain darkvision for 10 minutes. You gain darkvision for 1 hour.').length,0,'two benefits are not guessed at');
-assert.equal(timed('You gain darkvision for 10 minutes. You also glow.').length,0,'one unread sentence leaves the item uncompiled');
+assert.deepEqual(timed('You gain fast healing 3 for 1 minute.</p><p>@UUID[Compendium.pf2e.equipment-effects.Item.Effect: Tonic]'),
+ [{target:'drinker',seconds:60,grants:[{kind:'fast-healing',value:3}]}]);
+assert.equal(timed('You gain fast healing 3 for 10 minutes. You gain fast healing 3 for 1 hour.').length,0,'two benefits are not guessed at');
+assert.equal(timed('You gain fast healing 3 for 10 minutes. You also glow.').length,0,'one unread sentence leaves the item uncompiled');
 assert.equal(timed('If you roll a success on a save against fear, you get a critical success instead.').length,0,'a rider needs its grant');
 assert.equal(dose('F (concentrate)','You avoid being knocked out and remain at 1 Hit Point, and your Wounded condition increases by 1.').actions[0].automation,'manual','a reaction effect needs its trigger');
 const every=(frequency:object,text='')=>compileEntry(doc({type:'equipment',system:{frequency,description:{value:text}}}))!;
