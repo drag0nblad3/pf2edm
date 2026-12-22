@@ -62,7 +62,8 @@ import {AUTHORED_NPC_STOCK,authoredNpcStockIssue,authoredNpcStockReceipt,applyAu
 import {strikeSplashContextIssue,strikeSplashProjection,settleStrikeSplash,type StrikeSplashFollowup} from './strikeSplashSettlement';
 import {publishedCarriedStrikeIssue,publishedReloadBinding} from './publishedReloadStock';
 import {combatReactionEligible} from './combatReactionDebit';
-import {kroothTailRestricted,reviewedKroothTail,painFrenzyActive} from './krooth';
+import {painFrenzyActive} from './krooth';
+import {reactionWeaponAllowed} from './reactionStrikeWeapon';
 import {championHitTargetEligible,blessedSwiftnessReactionDefense} from '../progression/champion';
 import {phaseFamiliarCandidate} from './witchHexEffects';
 import {isSedacthyJaws,reviewedSedacthyJaws} from './sedacthy';
@@ -245,7 +246,8 @@ export function strikePilotIssues(state:readonly Combatant[],actorId:string,targ
   const owner=state.find(c=>c.id===geometry.turnOwnerId);
   if(mode!=='subordinate'||actionId!==STRIKE||geometry.ownedEntityStrikeActorId!==a.id||!ownedEntityActorOnTurn(owner,a,owner?.thralls??[],geometry.encounter.id))return ['Not the acting turn'];
  }
- if(mode==='reaction'&&(painFrenzyActive(a)||kroothTailRestricted(a)&&!reviewedKroothTail(a,w)))return ['Krooth reaction unavailable or not its exact Tail'];
+ if(mode==='reaction'&&painFrenzyActive(a))return ['Pain Frenzy prevents reactions'];
+ if(mode==='reaction'&&!reactionWeaponAllowed(a,w))return ['Reaction Strike limited to another attack'];
  if(mode==='reaction'&&!combatReactionEligible(a,{id:'strike',traits:['attack']},reactionPaid)&&!grindylowExtraReactionEligible(a,w,geometry.encounter.id))return ['Reaction unavailable'];
  if(w.attackEffects?.length&&ownedStrikeSaveRider(a,w)?.failurePenalty&&
    (!Number.isSafeInteger(geometry.nowSeconds)||geometry.nowSeconds!<0||!planStrikeSaveRider(a,w,geometry)))return ['Missing published penalty placement or clock'];

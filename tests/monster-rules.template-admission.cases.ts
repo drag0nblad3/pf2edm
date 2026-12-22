@@ -336,7 +336,7 @@ for(const template of ['none','weak','elite'] as const)for(const selected of [fa
 
 import {reviewedScavengerDagger,reviewedOrcJavelin} from '../src/lib/rules/integration/dockhandBottle';
 import {reviewedStandaloneProfile,standaloneThrownRecords} from '../src/lib/rules/integration/standaloneThrownProfiles';
-import {reviewedKroothTail} from '../src/lib/rules/integration/krooth';
+import {reactionWeaponAllowed} from '../src/lib/rules/integration/reactionStrikeWeapon';
 for(const template of ['weak','elite'] as const){
  const opposite=template==='weak'?'elite':'weak';
  for(const [root,review] of [
@@ -349,9 +349,7 @@ for(const template of ['weak','elite'] as const){
   assert.equal(review({...actor,effectiveCreatureTemplate:opposite}),undefined);
  }
  const {actor}=templateFixture('pathfinder-monster-core:f15mNNhOT3aq66VQ',template,true);
- const tail=actor.weapons.find(w=>w.name==='Tail')!;
- assert.ok(reviewedKroothTail(actor,tail));
- assert.equal(reviewedKroothTail({...actor,effectiveCreatureTemplate:opposite},tail),false);
+ assert.deepEqual(actor.weapons.filter(w=>reactionWeaponAllowed(actor,w)).map(w=>w.name),['Tail']);
 }
 
 import {ordinaryDemoralizeEligible,resolveDemoralizeCheck} from '../src/lib/rules/integration/combatDemoralize';

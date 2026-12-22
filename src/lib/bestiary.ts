@@ -1,7 +1,7 @@
 import {publishedMonsterWeaponGroup} from './rules/integration/publishedWeaponSpecialization';
 import {publishedNaturalMagicTraits} from './rules/integration/publishedNaturalMagic';
 import {isHomunculusReservoir,publishedAffliction} from './rules/imports/publishedAfflictions';
-import {kroothRoot} from './rules/integration/krooth';
+import {reactionWeaponRestriction} from './rules/integration/reactionStrikeWeapon';
 import {makeSedacthyJaws} from './rules/integration/sedacthy';
 import { normalizeCreatureSize } from './rules/combat/gridGeometry';
 import raw from '../data/compendium/creatures.json';
@@ -110,7 +110,7 @@ export function instantiateCreature(ref:CreatureReference):EnemyStatblock{
   vision:c.senses.some(s=>s.type.includes('darkvision'))?'darkvision':c.senses.some(s=>s.type==='low-light-vision')?'low-light':'normal',
   saves:{...c.saves},skills:{...c.skills},weaknesses:c.weaknesses.map(x=>({...x})),resistances:c.resistances.map(x=>({...x})),immunities:[...c.immunities],
   weapons,abilities:publishedCreatureAbilities(c.id),
-  hasReactiveStrike:c.abilities.some(a=>c.id===kroothRoot&&a.name==='Reactive Strike (Tail Only)'&&a.action==='reaction'&&a.text==='[Reference: ReactiveStrike]'||a.action==='reaction'&&['reactive-strike','attack-of-opportunity'].includes(a.slug??a.name.trim().toLowerCase().replace(/\s+/g,'-'))),
+  hasReactiveStrike:!!reactionWeaponRestriction(c.id)||c.abilities.some(a=>a.action==='reaction'&&['reactive-strike','attack-of-opportunity'].includes(a.slug??a.name.trim().toLowerCase().replace(/\s+/g,'-'))),
   recallKnowledgeDC:getLevelDC(c.level)+rarity,recallKnowledgeSkills:knowledgeSkills(c.traits),recallLoreSubjects:{specific:[c.name]},tactics:weapons.every(w=>w.isRanged)?'ranged_skirmisher':'melee_flanker',intelligenceMod:ref.intelligenceMod??c.intelligenceMod,sentience:ref.sentience,
   attributes:c.attributes?{...c.attributes}:undefined,alternateSpeeds:c.alternateSpeeds?.map(s=>({...s})),languages:c.languages?[...c.languages]:undefined,
   spawnX:ref.spawnX,spawnY:ref.spawnY,spawnElevationFt:ref.spawnElevationFt,...(ref.startsAmbush?{startsAmbush:true}:{}),tokenColor:ref.tokenColor??'#a05252',portraitUrl:ref.portraitUrl,conditionalFlag:ref.conditionalFlag,spawnOnlyIfFlag:ref.spawnOnlyIfFlag,falseRecallFact:ref.falseRecallFact};
