@@ -1,14 +1,17 @@
 // Unified IR emission (slice 3.1): pinned archive -> validated CompiledEntry
-// shards by source kind. DNI is decided first. Only structured fields and whole
-// matched Trigger sentences compile; all other text and rules stay unresolved,
-// so no entry is ever emitted as automated here.
+// shards by source kind. DNI is decided first. Only structured fields and fully
+// matched Trigger and effect text compile; everything else stays unresolved.
+// An entry whose text fully compiles still waits for headless verification
+// (3.2), so no entry is ever emitted as automated here.
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import dni from '../src/data/compendium/content-dni.json';
-import type {ActionDefinition,CompiledEntry,CompiledResource,CompiledTrigger,RuleCost,SourceKind} from '../src/lib/rules/core/contracts';
+import type {ActionDefinition,CompiledEntry,CompiledResource,CompiledTrigger,EffectDefinition,RuleCost,SourceKind} from '../src/lib/rules/core/contracts';
 import {validateCompiledEntry} from '../src/lib/rules/core/compiledEntryValidation';
 import {loadArchive} from './foundry-content-automation.mjs';
+import {hasSentence,parseEffects} from './entry-effects-grammar.mjs';
+import overrideFile from '../src/data/compendium/ir-overrides.json';
 import {parseTrigger} from './entry-triggers-grammar.mjs';
 
 export interface SourceDoc {
@@ -22,6 +25,11 @@ const excluded=new Set(dni.entries.filter(e=>e.status==='DNI').map(e=>e.id));
 const rareAllowed=new Set(dni.rareAllowed.map(e=>e.id));
 const clauses=new Map<string,string[]>();
 for(const c of dni.clauseExclusions)if(c.status==='DNI')clauses.set(c.id,[...(clauses.get(c.id)??[]),c.clause]);
+
+/** Reviewed corrections, keyed by source ID. `flavor` lists exact sentences
+ * that carry no mechanics. A correction that no longer applies is an error. */
+export type EntryOverrides=Readonly<Record<string,{readonly flavor:readonly string[]}>>;
+export const awaitingVerification='Headless execution not verified';
 
 const itemTypes=new Set(['equipment','consumable','weapon','armor','shield','ammo','treasure','backpack','kit','book']);
 export function sourceKind(d:SourceDoc):SourceKind|undefined{
@@ -51,11 +59,12 @@ const countText=['','once','twice','(?:three times|thrice)','four times','five t
 const frequencyAgrees=(text:string,max:number,per:string)=>
  !!countText[max]&&new RegExp('^'+countText[max]+' (?:per|every|an?) '+periodText[per]+'[.;]?$').test(text.toLowerCase());
 
-export function compileEntry(d:SourceDoc,root?:SourceDoc):CompiledEntry|undefined{
+export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverrides[string]):CompiledEntry|undefined{
  const kind=root?(root.type==='hazard'?'hazard':'creature'):sourceKind(d);
  if(!kind)return;
  const base={sourceId:d.id,sourceKind:kind};
  const empty={rules:[],actions:[],triggers:[],resources:[]};
+ if(override&&(Object.keys(override).some(k=>k!=='flavor')||!override.flavor?.length||isExcluded(d,root)))throw Error('Invalid correction: '+d.id);
  if(isExcluded(d,root))return {...base,status:'dni',unresolvedClauses:[],...empty};
  const system=d.system,unresolved:string[]=[],resources:CompiledResource[]=[],triggers:CompiledTrigger[]=[],actions:ActionDefinition[]=[];
  let html=typeof system.description?.value==='string'?system.description.value:'';
@@ -102,7 +111,13 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc):CompiledEntry|undefine
  for(const [i,rule] of (system.rules??[]).entries())unresolved.push('Rule '+i+' not compiled: '+String(rule?.key));
  for(const clause of clauses.get(dniId(d,root))??[])unresolved.push('Excluded clause (DNI): '+clause);
  const text=plain(html);
- if(text)unresolved.push(text);
+ for(const sentence of override?.flavor??[])if(!hasSentence(text,sentence))throw Error('Stale correction: '+d.id);
+ const effects=triggers.length&&!unresolved.length?parseEffects(text,override?.flavor):undefined;
+ if(effects){
+  actions[0]={...actions[0],target:{min:1,max:1,kind:'triggering-creature'},automation:'automated',
+   effects:effects.map((e:EffectDefinition)=>({...e,id:d.id+'/'+e.id,...(e.when?{when:{...e.when,effectId:d.id+'/'+e.when.effectId}}:{})}))};
+  unresolved.push(awaitingVerification);
+ }else if(text)unresolved.push(text);
  // Empty rules or text never certify an entry as complete.
  if(!unresolved.length)unresolved.push('Effects not compiled');
  return {...base,status:actions.length||resources.length?'partial':'uncompiled',unresolvedClauses:unresolved,rules:[],actions,triggers,resources};
@@ -110,7 +125,7 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc):CompiledEntry|undefine
 
 /** Roots plus the abilities embedded in creatures and hazards. Their embedded
  * gear, spells and Strikes are copies owned by other compilers. */
-export function compileDocs(docs:Iterable<SourceDoc>):CompiledEntry[]{
+export function compileDocs(docs:Iterable<SourceDoc>,overrides:EntryOverrides={}):CompiledEntry[]{
  const entries:CompiledEntry[]=[],seen=new Set<string>();
  const add=(entry:CompiledEntry|undefined)=>{
   if(!entry)return;
@@ -119,9 +134,11 @@ export function compileDocs(docs:Iterable<SourceDoc>):CompiledEntry[]{
   seen.add(entry.sourceId);entries.push(entry);
  };
  for(const d of docs){
-  add(compileEntry(d));
-  if(d.type==='npc'||d.type==='hazard')for(const item of d.items??[])if(item.type==='action')add(compileEntry(item,d));
+  add(compileEntry(d,undefined,overrides[d.id]));
+  if(d.type==='npc'||d.type==='hazard')for(const item of d.items??[])if(item.type==='action')add(compileEntry(item,d,overrides[item.id]));
  }
+ const orphan=Object.keys(overrides).find(id=>!seen.has(id));
+ if(orphan)throw Error('Correction without a source: '+orphan);
  return entries.sort((a,b)=>a.sourceId<b.sourceId?-1:1);
 }
 
@@ -134,7 +151,7 @@ function* archiveDocs(root:string):Generator<SourceDoc>{
 if(import.meta.main){
  const root=fileURLToPath(new URL('../',import.meta.url)),args=process.argv.slice(2);
  if(args.length&&(args.length!==2||args[0]!=='--out'))throw Error('Usage: bun scripts/compile-entries.ts [--out <directory>]');
- const entries=compileDocs(archiveDocs(path.join(root,'data/pf2e-source')));
+ const entries=compileDocs(archiveDocs(path.join(root,'data/pf2e-source')),overrideFile.entries);
  const shards=new Map<SourceKind,CompiledEntry[]>();
  for(const e of entries)shards.set(e.sourceKind,shards.get(e.sourceKind)??[]).get(e.sourceKind)!.push(e);
  if(args[1]){
@@ -147,6 +164,6 @@ if(import.meta.main){
   for(const [kind,rows] of shards)fs.writeFileSync(path.join(out,kind+'.json'),'[\n'+rows.map(e=>JSON.stringify(e)).join(',\n')+'\n]\n');
  }
  const count=(rows:readonly CompiledEntry[])=>({entries:rows.length,partial:rows.filter(e=>e.status==='partial').length,uncompiled:rows.filter(e=>e.status==='uncompiled').length,
-  dni:rows.filter(e=>e.status==='dni').length,actions:rows.reduce((n,e)=>n+e.actions.length,0),withTriggers:rows.filter(e=>e.triggers.length).length,resources:rows.reduce((n,e)=>n+e.resources.length,0)});
+  dni:rows.filter(e=>e.status==='dni').length,actions:rows.reduce((n,e)=>n+e.actions.length,0),executableActions:rows.reduce((n,e)=>n+e.actions.filter(a=>a.automation==='automated').length,0),withTriggers:rows.filter(e=>e.triggers.length).length,resources:rows.reduce((n,e)=>n+e.resources.length,0)});
  console.log(JSON.stringify({total:count(entries),byKind:Object.fromEntries([...shards].sort(([a],[b])=>a<b?-1:1).map(([k,rows])=>[k,count(rows)]))},null,1));
 }
