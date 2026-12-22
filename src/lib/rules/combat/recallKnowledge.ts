@@ -8,7 +8,7 @@ import {classFeatRecallModifiers} from './classFeatPassives';
 import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
 import {archetypeRecallDegreeAdjustments,archetypeCheckModifiers,ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {combatTemporaryLores,projectCombatTemporarySkill} from '../integration/temporaryMutagenSkills';
-import {timedConsumableSkillModifiers,timedConsumableRecallDegreeAdjustments} from '../integration/timedConsumableEffects';
+import {timedConsumableSkillModifiers} from '../integration/timedConsumableEffects';
 import {spellsenseDetects} from './visibility';
 import {creatureDistanceFt} from './gridGeometry';
 import {roundUseIssue,spendRoundUse,type AbilityClock} from '../integration/abilityResources';
@@ -340,7 +340,7 @@ function resolveRecallKnowledgeInner(
   // Only an actual rolled failure qualifies, never a downgraded critical failure.
   const trainingAdjustment=training&&trainingAvailable(actor)&&fixed===undefined&&initialDegree==='failure'
     ?[{source:trainingId,from:'failure' as const,to:'success' as const}]:[];
-  const degree=applyDegreeAdjustments(initialDegree,[...trainingAdjustment,...contributions.degreeAdjustments,...(fixed===undefined?investigationRecallDegreeAdjustments(actor,investigationCheckModifier(actor,target.id)>0):[]),...archetypeRecallDegreeAdjustments(actor,target.traits),...timedConsumableRecallDegreeAdjustments(actor.conditions)]).degree;
+  const degree=applyDegreeAdjustments(initialDegree,[...trainingAdjustment,...contributions.degreeAdjustments,...(fixed===undefined?investigationRecallDegreeAdjustments(actor,investigationCheckModifier(actor,target.id)>0):[]),...archetypeRecallDegreeAdjustments(actor,target.traits)]).degree;
   gm.degree=degree;
   gm.detail = `${skillOption.label}${fortune&&fixed===undefined?' (fortune: higher of two dice)':''}: ${fixed===undefined?formatSecretRollText(secretRoll!):'fixed '+fixed+' vs DC '+effectiveDC+' → '+degree}${
     degree === 'criticalFailure' ? ' (the recalled fact is FALSE)' : degree!==initialDegree?' (adjusted to '+degree+')':''

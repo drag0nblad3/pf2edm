@@ -1,3 +1,4 @@
+import {timedConsumableRecallDegreeAdjustments} from '../integration/timedConsumableEffects';
 import {ownedFixedAncestrySource} from '../../ancestryAcquisition';
 import {matchesAncestryFeat} from '../../ancestryFeatSlots';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
@@ -46,7 +47,7 @@ const rules:readonly SkillOutcomeRule[]=[{
 }];
 const ancestryLoreRules=[{feat:'Ancestral Insight',sourceId:'feats:n7JXquVGxQOfrCsf',trait:'azarketi',lores:['alghollthu','azlanti']}] as const;
 export function skillOutcomeContributions(owner:SkillOwner,action:string,skill:string,rank:number|undefined,context?:{loreName?:string;rolled?:boolean}){
- const lore=context?.loreName?.trim().toLowerCase().replace(/\s+lore$/,'').trim();
+ const conditions=owner.conditions??owner.persistentConditions??[],lore=context?.loreName?.trim().toLowerCase().replace(/\s+lore$/,'').trim();
  const ancestry=owner.playerAncestry??owner.ancestry,heritage=owner.playerHeritage??owner.heritage??'';
  const ancestryDegrees:DegreeAdjustment[]=action==='recall-knowledge'&&skill==='lore'&&context?.rolled===true&&lore&&ancestry&&owner.side!=='enemy'&&!owner.masterCombatantId&&[2,4,6,8].includes(rank??0)?
   ancestryLoreRules.filter(r=>(r.lores as readonly string[]).includes(lore)&&matchesAncestryFeat([r.trait],ancestry,heritage)&&ownedFixedAncestrySource(owner.feats??[],owner.level,r,revision))
@@ -58,7 +59,7 @@ export function skillOutcomeContributions(owner:SkillOwner,action:string,skill:s
     (f.publishedFeatSourceId??f.id)===rule.source)));
  const rope=ropeRunnerDegreeAdjustments(owner,action,skill);
  const swim=action==='swim'&&skill==='athletics'&&ownedArchetypeGrant({...owner,side:owner.side??'pc'},'marineMarauder')?[{source:'feats:3tddWriePr7etTOt',from:'success' as const,to:'criticalSuccess' as const}]:[];
- return {degreeAdjustments:[...applicable.flatMap(r=>r.degreeAdjustments??[]),...rope,...swim,...ancestryDegrees,...stagedChoiceSkillDegrees(owner.conditions??owner.persistentConditions??[],skill,action)],
+ return {degreeAdjustments:[...applicable.flatMap(r=>r.degreeAdjustments??[]),...rope,...swim,...ancestryDegrees,...stagedChoiceSkillDegrees(conditions,skill,action),...(action==='recall-knowledge'?timedConsumableRecallDegreeAdjustments(conditions):[])],
   extraCriticalFacts:Math.max(0,...applicable.map(r=>r.extraCriticalFacts&&rank!>=r.extraCriticalFacts.minimumRank?r.extraCriticalFacts.count:0))};
 }
 

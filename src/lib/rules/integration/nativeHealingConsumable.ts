@@ -7,10 +7,11 @@ import {externalRemedyIssue,settleExternalRemedy} from './externalConditionRemed
 import {storedEnergyChoice} from './energyMutagenRules';
 import {actorVerifiedArmorClassBasis} from './stagedEquipmentModifiers';
 import {removePersistentDamageType} from './persistentDamage';
-import {prepareTemporaryMutagenGrant,temporaryMutagenSkillRules} from './temporaryMutagenSkills';
+import {prepareTemporaryMutagenGrant} from './temporaryMutagenSkills';
 import {canApplyBestialMutagen} from './mutagenWeapons';
 import {canApplyCognitiveMutagen} from '../../inventoryEncumbrance';
-import {reviewedMutagen,activeReviewedMutagens,planReviewedMutagenReplacement,hasUnreviewedEquipmentPolymorph} from './reviewedMutagenLifecycle';
+import {compiledMutagen,mutagenSkillRule} from '../effects/compiledMutagens';
+import {activeReviewedMutagens,planReviewedMutagenReplacement,hasUnreviewedEquipmentPolymorph} from './reviewedMutagenLifecycle';
 import {grantRecurringConsumableTemporaryHp,activateFullHealthTemporaryHp,reconcileCombatTemporaryHp} from './combatTemporaryHp';
 import type {Combatant,ConsumableItem} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,RandomSource,StateChange,ReactionDecision,EventResolution,RuleEvent} from '../core/contracts';
@@ -77,22 +78,22 @@ export function routeNativeHealingConsumable(snapshot:RuleSnapshot<Combatant[]>,
   else if(counteractCondition!==undefined)return 'This item does not counteract a chosen condition';
   const permittedDrink=(item.category==='potion'||item.category==='elixir')&&everflowingRevelry(recipient)||!!conditionCounteractDose(item,state)?.chosen;
   if(!oil&&!remedy&&!permittedDrink&&hasCondition(recipient,'Sickened'))return 'Recipient cannot willingly ingest a consumable';
-  const choiceRule=item.equipmentSourceId&&Object.hasOwn(temporaryMutagenSkillRules,item.equipmentSourceId)?temporaryMutagenSkillRules[item.equipmentSourceId]:undefined;
+  const choiceRule=mutagenSkillRule(item.equipmentSourceId);
   if(choiceRule){
    const choice=prepareTemporaryMutagenGrant(item,recipient,mutagenSkill);
    if(!choice)return 'Select an eligible source-bound mutagen skill with verified recipient proficiency';
    if(!timedConsumableGrant(item,g.nowSeconds,recipientId,choice))return 'Skill-choice mutagen requires a trusted elapsed clock and valid grant';
   }else if(mutagenSkill!==undefined)return 'This item does not authorize an activation skill choice';
-  if(reviewedMutagen(item.equipmentSourceId)?.family==='cognitive'&&(!Number.isSafeInteger(g.nowSeconds)||g.nowSeconds!<0||!canApplyCognitiveMutagen(recipient)))return 'Cognitive mutagen requires verified carrying capacity and elapsed clock';
-  if(reviewedMutagen(item.equipmentSourceId)?.family==='bestial'&&(!Number.isSafeInteger(g.nowSeconds)||g.nowSeconds!<0||!canApplyBestialMutagen(recipient)))return 'Bestial mutagen requires verified unarmed attack statistics and elapsed clock';
-  if(reviewedMutagen(item.equipmentSourceId)?.family==='bendy-arm'&&(!Number.isSafeInteger(g.nowSeconds)||g.nowSeconds!<0))return 'Bendy-Arm requires a trusted elapsed clock';
-  if(reviewedMutagen(item.equipmentSourceId)?.family==='serene'&&(!Number.isSafeInteger(g.nowSeconds)||g.nowSeconds!<0||!recipient.sourceCharacterId||recipient.companionKind||recipient.masterCombatantId))return 'Serene requires a trusted clock and independent player statistic owner';
-  if(reviewedMutagen(item.equipmentSourceId)?.family==='drakeheart'&&(!Number.isSafeInteger(g.nowSeconds)||g.nowSeconds!<0||!actorVerifiedArmorClassBasis(recipient)))return 'Drakeheart requires verified worn AC and elapsed clock';
-  if(reviewedMutagen(item.equipmentSourceId)?.family==='deadweight'&&(!Number.isSafeInteger(g.nowSeconds)||g.nowSeconds!<0||!recipient.sourceCharacterId||recipient.companionKind||recipient.masterCombatantId))return 'Deadweight requires trusted elapsed clock and independent player';
-  if(reviewedMutagen(item.equipmentSourceId)?.family==='energy'&&(!Number.isSafeInteger(g.nowSeconds)||g.nowSeconds!<0||!storedEnergyChoice(item)||!recipient.sourceCharacterId||recipient.companionKind||recipient.masterCombatantId))return 'Energy mutagen requires an immutable creation choice, trusted clock and independent player';
-  if(reviewedMutagen(item.equipmentSourceId)?.family==='quicksilver'&&(!Number.isSafeInteger(g.nowSeconds)||g.nowSeconds!<0||sharedHpPartner(state,recipient)||!Number.isSafeInteger(recipient.level)||recipient.level!<1||recipient.level!>20||recipient.currentHp<=0||hasCondition(recipient,'Confused')))return 'Quicksilver requires a trusted clock, living recipient and independent HP pool';
-  if(reviewedMutagen(item.equipmentSourceId)?.family==='juggernaut'&&(!Number.isSafeInteger(g.nowSeconds)||g.nowSeconds!<0||sharedHpPartner(state,recipient)))return 'Juggernaut requires a trusted elapsed clock and independent HP pool';
-  if(reviewedMutagen(item.equipmentSourceId)&&(recipient.compiledEffects?.groups.length||recipient.conditions.some(c=>c.sizeChange)||hasUnreviewedEquipmentPolymorph(recipient.conditions)||activeReviewedMutagens(recipient.conditions).length>1))return 'Mutagen recipient requires reviewed polymorph authority';
+  if(compiledMutagen(item.equipmentSourceId)?.family==='cognitive'&&(!Number.isSafeInteger(g.nowSeconds)||g.nowSeconds!<0||!canApplyCognitiveMutagen(recipient)))return 'Cognitive mutagen requires verified carrying capacity and elapsed clock';
+  if(compiledMutagen(item.equipmentSourceId)?.family==='bestial'&&(!Number.isSafeInteger(g.nowSeconds)||g.nowSeconds!<0||!canApplyBestialMutagen(recipient)))return 'Bestial mutagen requires verified unarmed attack statistics and elapsed clock';
+  if(compiledMutagen(item.equipmentSourceId)?.family==='bendy-arm'&&(!Number.isSafeInteger(g.nowSeconds)||g.nowSeconds!<0))return 'Bendy-Arm requires a trusted elapsed clock';
+  if(compiledMutagen(item.equipmentSourceId)?.family==='serene'&&(!Number.isSafeInteger(g.nowSeconds)||g.nowSeconds!<0||!recipient.sourceCharacterId||recipient.companionKind||recipient.masterCombatantId))return 'Serene requires a trusted clock and independent player statistic owner';
+  if(compiledMutagen(item.equipmentSourceId)?.family==='drakeheart'&&(!Number.isSafeInteger(g.nowSeconds)||g.nowSeconds!<0||!actorVerifiedArmorClassBasis(recipient)))return 'Drakeheart requires verified worn AC and elapsed clock';
+  if(compiledMutagen(item.equipmentSourceId)?.family==='deadweight'&&(!Number.isSafeInteger(g.nowSeconds)||g.nowSeconds!<0||!recipient.sourceCharacterId||recipient.companionKind||recipient.masterCombatantId))return 'Deadweight requires trusted elapsed clock and independent player';
+  if(compiledMutagen(item.equipmentSourceId)?.family==='energy'&&(!Number.isSafeInteger(g.nowSeconds)||g.nowSeconds!<0||!storedEnergyChoice(item)||!recipient.sourceCharacterId||recipient.companionKind||recipient.masterCombatantId))return 'Energy mutagen requires an immutable creation choice, trusted clock and independent player';
+  if(compiledMutagen(item.equipmentSourceId)?.family==='quicksilver'&&(!Number.isSafeInteger(g.nowSeconds)||g.nowSeconds!<0||sharedHpPartner(state,recipient)||!Number.isSafeInteger(recipient.level)||recipient.level!<1||recipient.level!>20||recipient.currentHp<=0||hasCondition(recipient,'Confused')))return 'Quicksilver requires a trusted clock, living recipient and independent HP pool';
+  if(compiledMutagen(item.equipmentSourceId)?.family==='juggernaut'&&(!Number.isSafeInteger(g.nowSeconds)||g.nowSeconds!<0||sharedHpPartner(state,recipient)))return 'Juggernaut requires a trusted elapsed clock and independent HP pool';
+  if(compiledMutagen(item.equipmentSourceId)&&(recipient.compiledEffects?.groups.length||recipient.conditions.some(c=>c.sizeChange)||hasUnreviewedEquipmentPolymorph(recipient.conditions)||activeReviewedMutagens(recipient.conditions).length>1))return 'Mutagen recipient requires reviewed polymorph authority';
   if(item.healFormula&&recipient.immunities?.includes('healing'))return 'Recipient is immune to healing';
   if(item.healFormula&&(oil?!receivesVoidHealing(recipient):recipient.voidHealing===true))return 'Invalid healing recipient for this dose';
   if(!healingDoseReadiness(a,item).held)return 'Draw the owned healing consumable before drinking it';
@@ -113,7 +114,7 @@ export function routeNativeHealingConsumable(snapshot:RuleSnapshot<Combatant[]>,
   }):0;
   const recipient=state.find(c=>c.id===recipientId)!;
   const timed=preventiveDoseEffect(item);
-  const mutagen=reviewedMutagen(item.equipmentSourceId),remedy=externalRemedy(item);
+  const mutagen=compiledMutagen(item.equipmentSourceId),remedy=externalRemedy(item);
   const remedyRoll=remedy?.kind==='recovery-save'?dice[cursor++]:undefined;
   const counteractPlan=conditionCounteractDose(item,state)?planConditionCounteractDose(item,recipient,state,counteractCondition):undefined;
   if(counteractPlan?.issue)throw Error(counteractPlan.issue);
@@ -220,7 +221,7 @@ export function routeNativeHealingConsumable(snapshot:RuleSnapshot<Combatant[]>,
    if(item.healFormula)rollReviewedFormula(item.healFormula,sides=>{const n=roll(sides);dice.push(n);return n;});
    if(externalRemedy(item)?.kind==='recovery-save')dice.push(roll(20));
    if(conditionCounteractDose(item,state)){const plan=planConditionCounteractDose(item,state.find(c=>c.id===recipientId)!,state,counteractCondition);if(!plan.groups)throw Error(plan.issue);for(const _ of plan.groups)dice.push(roll(20));}
-   if(reviewedMutagen(item.equipmentSourceId)&&activeReviewedMutagens(state.find(c=>c.id===recipientId)!.conditions).length)dice.push(roll(20));
+   if(compiledMutagen(item.equipmentSourceId)&&activeReviewedMutagens(state.find(c=>c.id===recipientId)!.conditions).length)dice.push(roll(20));
    if(drinkPersistentRecovery(state,item,state.find(c=>c.id===recipientId)!))dice.push(roll(20));
    const {amount,restored,counteract,persistentRecovery}=settle(state,dice);
    const change:StateChange={id:id+':heal',type:item.healFormula?'consumable.heal':'consumable.effect',entityId:actorId,source,data:{itemId,recipientId,...(mutagenSkill!==undefined?{mutagenSkill}:{}),...(counteractCondition!==undefined?{counteractCondition}:{}),dice,amount,restored}};

@@ -2,9 +2,9 @@ import type {Combatant} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,StateChange} from '../core/contracts';
 import {CONSECUTIVE_STRIDES,type BoundStrideGrant,type ConsecutiveStrideBinding} from './consecutiveStrideActivity';
 import {stagedEquipmentProfile,actorVerifiedArmorClassBasis} from './stagedEquipmentModifiers';
-import data from '../../../data/compendium/staged-drakeheart-rules.json';
 
-export const FINAL_SURGE=data.items[0].grantedAction.sourceId;
+/** The action every Drakeheart mutagen grants. */
+export const FINAL_SURGE='actions:EHa0owz6mccnmSBf';
 export const EXPIRE_BOUND_DOSE='equipment.expire-bound-dose';
 const source={id:FINAL_SURGE,kind:'item',name:'Final Surge'} as const;
 export const finalSurgeDefinition:ActionDefinition={id:FINAL_SURGE,source,automation:'automated',traits:{action:[]},
@@ -15,13 +15,13 @@ export function finalSurgeRequest(id:string,actorId:string,first:{x:number;y:num
 }
 function grant(actor:Combatant,nowSeconds:number|undefined):BoundStrideGrant|undefined{
  const match=stagedEquipmentProfile(actor.conditions);
- if(!match||match.profile.grantedAction.sourceId!==FINAL_SURGE||!actorVerifiedArmorClassBasis(actor)||
+ if(!match||!actorVerifiedArmorClassBasis(actor)||
     !Number.isSafeInteger(nowSeconds)||nowSeconds!<0||match.condition.expiresAtSeconds!<=nowSeconds!)return;
- return {sourceId:match.profile.sourceId,applicationId:match.condition.applicationId!,expiresAtSeconds:match.condition.expiresAtSeconds!};
+ return {sourceId:match.sourceId,applicationId:match.condition.applicationId!,expiresAtSeconds:match.condition.expiresAtSeconds!};
 }
 function matching(actor:Combatant,sourceId:unknown,applicationId:unknown,expiresAtSeconds:unknown){
  const m=stagedEquipmentProfile(actor.conditions);
- return m&&m.profile.grantedAction.sourceId===FINAL_SURGE&&m.condition.sourceId===sourceId&&
+ return m&&m.condition.sourceId===sourceId&&
    m.condition.applicationId===applicationId&&m.condition.expiresAtSeconds===expiresAtSeconds?m.condition:undefined;
 }
 export const finalSurgeBinding:ConsecutiveStrideBinding={definition:finalSurgeDefinition,grant,
