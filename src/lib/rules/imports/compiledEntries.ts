@@ -9,3 +9,8 @@ export function compiledEntry(sourceId:string):CompiledEntry{
  if(!entry)throw Error('Not a compiled entry: '+sourceId);
  return entry;
 }
+/** Abilities that belong to one stat block, by creature ID. */
+export const embeddedEntries:ReadonlyMap<string,readonly CompiledEntry[]>=rows.reduce((map,e)=>{
+ const root=/^(.+)\/item:/.exec(e.sourceId)?.[1];
+ return root?map.set(root,[...map.get(root)??[],e]):map;
+},new Map<string,CompiledEntry[]>());
