@@ -240,6 +240,10 @@ jobs:
           - scripts/compile-entries.ts
           - scripts/entry-*-grammar.mjs
           - scripts/literal-passive-rules.mjs
+          - src/lib/rules/core/nativeRollOptions.ts
+          - src/lib/rules/core/ruleRegistry.ts
+          - src/lib/rules/core/foundryFormula.ts
+          - src/lib/rules/imports/ownedValueFacts.ts
           - src/data/compendium/ir-overrides.json
           - tests/compile-entries.test.ts
           - src/lib/rules/core/compiledEntryValidation.ts
