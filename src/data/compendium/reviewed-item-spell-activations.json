@@ -76,6 +76,52 @@
       "mode": "innate-cantrip",
       "tradition": "primal",
       "resonant": true
+    },
+    {
+      "equipmentId": "equipment:2gYZiUw9yjtb0yJY",
+      "activationName": "Leering Mask",
+      "cost": 2,
+      "traits": [
+        "manipulate"
+      ],
+      "spellSourceId": "spells:4koZzrnMXhhosn0D",
+      "spellName": "Fear",
+      "rank": 1,
+      "recipient": "enemy",
+      "invested": true,
+      "frequency": "daily",
+      "dc": 20
+    },
+    {
+      "equipmentId": "equipment:LKdgj4UVmOvUwkZu",
+      "activationName": "Innate Telekinetic Hand",
+      "cost": 2,
+      "traits": [
+        "concentrate",
+        "manipulate"
+      ],
+      "spellSourceId": "spells:pwzdSlJgYqN7bs2w",
+      "spellName": "Telekinetic Hand",
+      "rank": 1,
+      "recipient": "utility",
+      "invested": true,
+      "mode": "innate-cantrip",
+      "tradition": "occult"
+    },
+    {
+      "equipmentId": "equipment:1r6StS0irdvi5JHY",
+      "activationName": "Throw Voice",
+      "cost": 2,
+      "traits": [
+        "manipulate"
+      ],
+      "spellSourceId": "spells:yV7Ouzaoe7DHLESI",
+      "spellName": "Ventriloquism",
+      "rank": 1,
+      "recipient": "utility",
+      "invested": true,
+      "frequency": "daily",
+      "dc": 19
     }
   ]
 }

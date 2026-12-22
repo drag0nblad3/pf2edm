@@ -269,8 +269,8 @@ assert.equal(expandedSpear.reachFt,10);assert.equal(expandedSpear.hands,2);
 const handCrossbow=WEAPON_CATALOG.find(w=>w.name==='Hand Crossbow')!;
 assert.equal(handCrossbow.rangeIncrementFt,60);assert.equal(handCrossbow.reload,1);
 assert.equal(publishedBaseWeapon(lookupEquipmentByName('Air Repeater')!),undefined);
-assert.equal(publishedBaseWeapon(lookupEquipmentByName('Blowgun')!),undefined);
-assert.equal(publishedBaseWeapon(lookupEquipmentByName('Gauntlet')!),undefined);
+assert.equal(publishedBaseWeapon(lookupEquipmentByName('Blowgun')!)?.die,1);
+assert.equal(publishedBaseWeapon(lookupEquipmentByName('Gauntlet')!)?.die,4);
 const acquiredExpanded=acquiredMundaneWeapon({...starter,source:'builder',feats:[]},lookupEquipment(expandedSpear.sourceId!),expandedSpear.name,'wpn-inv-expanded');
 assert.equal(acquiredExpanded?.equipmentSourceId,expandedSpear.sourceId);
 assert.equal(acquiredExpanded?.reachFt,10);
@@ -346,7 +346,7 @@ for(const name of ['Elven Curve Blade','Gnome Hooked Hammer','Horsechopper','Orc
  if(!w.traits.includes('elf'))assert.equal(strikeWeaponTraitIssue({...a,weapons:[forged]},forged,parryArena),'Unsupported weapon trait',name);
 }
 assert.equal(acquiredPublishedBaseWeapon(lookupEquipmentByName('Maul-spade')!),undefined);
-assert.equal(acquiredPublishedBaseWeapon(lookupEquipmentByName('Thunder Sling')!),undefined);
+assert.ok(acquiredPublishedBaseWeapon(lookupEquipmentByName('Thunder Sling')!));
 
 // Ordinary source-backed base armor uses the same character and inventory paths.
 import {ARMOR_CATALOG} from '../src/data/characterBuilder/equipment';
@@ -715,3 +715,103 @@ for(const name of ['Composite Longbow','Composite Shortbow']){
  assert.deepEqual(strikeDamageSource({...a,weapons:[ghostBow]},ghostBow),{magical:true,ghostTouch:true});
 }
 
+
+// Source acquisition, not a name-only or forged combat profile.
+for(const name of ['Bola','Gauntlet','Spiked Gauntlet','Blowgun','Capturing Spetum','Sword Cane','Thunder Sling','Tricky Pick','Whip Claw','Flying Talon']){
+ const record=lookupEquipmentByName(name)!;
+ const profile=acquiredPublishedBaseWeapon(record);
+ assert.ok(profile,name);
+ assert.equal(profile.sourceId,record.id);
+ const acquired=acquiredMundaneWeapon({...starter,source:'builder',feats:[]},record,name,'wpn-inv-review-'+profile.id);
+ assert.ok(acquired,name);
+}
+import {publishedFreeHandWeapon,publishedRangedTrip} from '../src/lib/weaponEquipmentFacts';
+import {raisedSkillActivation} from '../src/lib/rules/integration/wornDailyActivations';
+import {projectWornFundamentalMirror} from '../src/lib/rules/integration/handwrapsRunes';
+{
+ const record=lookupEquipmentByName('Gauntlet')!;
+ const w=mundaneWeaponProfile(acquiredPublishedBaseWeapon(record)!,'free-hand','Fighter',1,{str:4,dex:2,con:2,int:0,wis:0,cha:0},4,false);
+ assert.ok(publishedFreeHandWeapon(w));
+ const actor={side:'pc',weapons:[w],conditions:[],heldWeaponHands:{},shieldHeld:false,carriedItems:[{id:'glove',name:w.name,hands:1,drawAllowed:false,wornFreeHandWeaponId:w.id}]} as unknown as Combatant;
+ assert.equal(availableHands(actor),2);
+ assert.equal(weaponReady(actor,w),true);
+ assert.equal(weaponReady({...actor,heldWeaponHands:{other:2}},w),false);
+ assert.equal(weaponReady({...actor,carriedItems:[]},w),false);
+ assert.equal(publishedFreeHandWeapon({...w,equipmentSourceId:undefined}),false);
+}
+{
+ const w=mundaneWeaponProfile(acquiredPublishedBaseWeapon(lookupEquipmentByName('Bola')!)!,'bola','Fighter',1,{str:4,dex:2,con:2,int:0,wis:0,cha:0},4,false);
+ assert.equal(publishedRangedTrip(w),20);
+ assert.equal(publishedRangedTrip({...w,equipmentSourceId:undefined}),undefined);
+}
+{
+ const a={...glamorousActor,side:'pc',daily:{}} as Combatant;
+ const activation=raisedSkillActivation(a,'feint')!;
+ assert.equal(activation.condition,'Dazzled');
+ assert.equal(raisedSkillActivation({...a,shieldHeld:false},'feint'),undefined);
+ assert.equal(raisedSkillActivation({...a,daily:{actionReadyAt:{[activation.key]:Number.MAX_SAFE_INTEGER}}},'feint'),undefined);
+ assert.equal(raisedSkillActivation(a,'demoralize'),undefined);
+}
+{
+ const a=mundaneWeaponProfile(WEAPON_CATALOG.find(w=>w.name==='Longsword')!,'primary','Fighter',4,{str:4,dex:2,con:2,int:0,wis:0,cha:0},4,false);
+ const primary={...a,potency:1,striking:1,damageDice:2,attackBonus:a.attackBonus+1};
+ const secondary={...a,id:'secondary',potency:2,attackBonus:a.attackBonus+2};
+ const rings={id:'rings',name:'Doubling Rings',hands:1,drawAllowed:false,wornPassiveSourceId:'equipment:DwMXEqy7Ws8NYQQh'};
+ const actor={side:'pc',weapons:[primary,secondary],conditions:[],heldWeaponHands:{primary:1,secondary:1},shieldHeld:false,carriedItems:[rings]} as unknown as Combatant;
+ const result=projectWornFundamentalMirror(actor);
+ assert.deepEqual([result.weapons[1].potency,result.weapons[1].striking,result.weapons[1].damageDice,result.weapons[1].attackBonus],[1,1,2,primary.attackBonus]);
+ assert.equal(result.weapons[0],primary);
+ assert.equal(actor.weapons[1],secondary);
+ assert.equal(projectWornFundamentalMirror({...actor,carriedItems:[]}).weapons[1],secondary);
+ assert.equal(projectWornFundamentalMirror({...actor,heldWeaponHands:{primary:1}}).weapons[1],secondary);
+}
+
+import {projectOwnedLengthMode} from '../src/lib/weaponEquipmentFacts';
+{
+ const source=lookupEquipmentByName("Fighter's Fork")!;
+ const w=acquiredMundaneWeapon({...starter,source:'builder',feats:[]},source,source.n,'wpn-inv-fork')!;
+ assert.equal(w.potency,1);
+ assert.equal(w.reachFt,5);
+ const actor={heldWeaponHands:{[w.id]:1},shieldHeld:false,conditions:[]} as unknown as Combatant;
+ const grip=changeWeaponGrip(actor,w,2)!;
+ assert.ok(grip);
+ const long=projectOwnedLengthMode({...actor,...grip},w);
+ assert.equal(long.reachFt,10);
+ assert.equal(long.handsRequired,2);
+ assert.ok(!long.traits.some(t=>/^thrown/i.test(t)));
+ assert.equal(projectOwnedLengthMode(actor,w),w);
+}
+
+import {recordAttackRetaliation,attackRetaliationModifiers,consumeAttackRetaliation} from '../src/lib/rules/integration/monsterDamageHistory';
+{
+ const source=lookupEquipmentByName('Retribution Axe')!;
+ const w=acquiredMundaneWeapon({...starter,source:'builder',feats:[]},source,source.n,'wpn-inv-axe')!;
+ const owner={id:'axe-owner',side:'pc',weapons:[w]} as Combatant;
+ assert.equal(w.potency,1);
+ const first=recordAttackRetaliation(owner,'attacker-a','attacker-a');
+ assert.equal(attackRetaliationModifiers(first,w,'attacker-a')[0].value,2);
+ const latest=recordAttackRetaliation(first,'attacker-b','attacker-b');
+ assert.equal(attackRetaliationModifiers(latest,w,'attacker-a').length,0);
+ assert.equal(attackRetaliationModifiers(latest,w,'attacker-b')[0].value,2);
+ assert.equal(attackRetaliationModifiers(consumeAttackRetaliation(latest,w.id,'attacker-b'),w,'attacker-b').length,0);
+ assert.equal(attackRetaliationModifiers({...latest,weapons:[]},w,'attacker-b').length,0);
+}
+
+import {rollWeaponDamage} from '../src/lib/rules/resolution/weaponDamage';
+assert.equal(rollWeaponDamage({weaponDice:1,dieSize:1,flat:0,critical:false,strikingDice:1},()=>{throw Error('Fixed damage must not roll dice');}).total,1);
+assert.equal(rollWeaponDamage({weaponDice:2,dieSize:1,flat:0,critical:true,strikingDice:2},()=>{throw Error('Fixed damage must not roll dice');}).total,4);
+
+import {combatCarrySettlement,applyCombatCarrySettlement} from '../src/lib/combatCarriedItems';
+{
+ const source=lookupEquipmentByName('Tricky Pick')!;
+ const acquired=addInventoryItem({...starter,source:'builder'},{name:source.n,equipmentSourceId:source.id,category:'weapon',carryState:'stowed'});
+ assert.ok(acquired.ok);
+ const pick=acquired.sheet.weapons.find(w=>w.equipmentSourceId===source.id)!;
+ assert.ok(pick);
+ const actor={side:'pc',weapons:[{...pick,damageType:'slashing'}],heldWeaponHands:{[pick.id]:1},shieldHeld:false,carriedItems:[]} as unknown as Combatant;
+ const settlement=combatCarrySettlement(actor)!;
+ assert.equal(settlement.weaponDamageModes?.[pick.id],'slashing');
+ const sheet=applyCombatCarrySettlement(acquired.sheet,settlement);
+ assert.equal(sheet.weapons.find(w=>w.id===pick.id)?.damageType,'slashing');
+ assert.equal(applyCombatCarrySettlement(acquired.sheet,{...settlement,weaponDamageModes:{foreign:'slashing'}}),acquired.sheet);
+}

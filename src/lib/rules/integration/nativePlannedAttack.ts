@@ -22,7 +22,7 @@ import {settleSpiritShieldDamage} from './spiritShieldRetaliation';
 
 export const attackJson=(v:unknown)=>JSON.parse(JSON.stringify(v)) as Json;
 export interface PlannedAttackDamage {
- targetId:string;amount:number;type:string;isCrit:boolean;splash?:boolean;alchemicalSplash?:true;magical?:boolean;spell?:boolean;damageSource?:import('../imports/monsterDamageDefenses').DamageSourceContext;persistent?:{formula:string;type:string};
+ targetId:string;amount:number;type:string;isCrit:boolean;splash?:boolean;alchemicalSplash?:true;magical?:boolean;spell?:boolean;damageSource?:import('../imports/monsterDamageDefenses').DamageSourceContext;persistent?:import('../../../types/pf2e').PersistentDamageComponent;
 }
 export interface PlannedAttackSaveRider {
  targetId:string;save:'fortitude'|'reflex'|'will';dc:number;traits:readonly string[];

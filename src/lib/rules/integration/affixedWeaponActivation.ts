@@ -1,3 +1,5 @@
+import {projectOwnedLengthMode} from '../../weaponEquipmentFacts';
+import {projectWornFundamentalMirror} from './handwrapsRunes';
 import type {Combatant,ConditionInstance} from '../../../types/pf2e';
 import type {ReactionChoice,RuleEvent,StateChange} from '../core/contracts';
 import type {StrikeGeometry} from './atomicStrike';
@@ -71,11 +73,15 @@ export function activeAffixedRuneMarker(actor:Combatant,c:ConditionInstance){
 }
 export function projectAffixedWeaponRunes(state:readonly Combatant[]):Combatant[]{
  return state.map(a=>{
+  if(!a.weapons?.length)return a;
   const effects=a.conditions.filter(c=>activeAffixedRuneMarker(a,c));
-  if(!effects.length)return a;
-  return {...a,weapons:a.weapons.map(w=>{
+  if(!effects.length){
+   const weapons=a.weapons.map(w=>projectOwnedLengthMode(a,w));
+   return projectWornFundamentalMirror(weapons.every((w,i)=>w===a.weapons[i])?a:{...a,weapons});
+  }
+  return projectWornFundamentalMirror({...a,weapons:a.weapons.map(w=>{
    const ranks=effects.filter(c=>c.weaponId===w.id).map(c=>c.value!);
-   return ranks.length?effectiveRunicWeapon(w,Math.max(...ranks)):w;
-  })};
+   return projectOwnedLengthMode(a,ranks.length?effectiveRunicWeapon(w,Math.max(...ranks)):w);
+  })});
  });
 }

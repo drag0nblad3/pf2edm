@@ -1,3 +1,4 @@
+import {reviewedItemSpellActivation} from '../spellcasting/itemSpellActivation';
 import {MAGUS_CONFLUX_SPELLS} from '../../earlyClassFeatures';
 import {restrictedFocusExcluded} from './desperatePrayer';
 import {witchHex} from './witchPatrons';
@@ -84,6 +85,10 @@ export function planCastResources(actor:Actor,selection:CastSelection):CastResou
    const used=actor.daily?.innateUsed?.[option.key]??0,limit=spell.innateUsesPerDay;
    if(!Number.isSafeInteger(used)||used<0||!Number.isSafeInteger(limit)||used>=limit)return {ok:false,reason:'resource-mismatch'};
    resources.daily={...actor.daily,innateUsed:{...actor.daily?.innateUsed,[option.key]:used+1}};
+ }else if(option.kind==='item'&&reviewedItemSpellActivation(spell.itemActivation?.equipmentId)?.frequency==='daily'){
+   const used=actor.daily?.innateUsed?.[option.key]??0;
+   if(used!==0)return {ok:false,reason:'resource-mismatch'};
+   resources.daily={...actor.daily,innateUsed:{...actor.daily?.innateUsed,[option.key]:1}};
  }else if(option.kind==='scroll'){
    const paid=option.scrollItemId&&spendScrollDose(actor,option.scrollItemId);
    if(!paid)return {ok:false,reason:'resource-mismatch'};

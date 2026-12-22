@@ -556,3 +556,17 @@ import {movementAllowanceFt} from '../src/lib/rules/combat/reachability';
  assert.equal(adept.conditions.find(c=>c.name===MEDDLING_SPIRIT)?.checkModifiers?.find(m=>m.selector==='skill')?.value,1,'Adept +1 skill');
 }
 console.log('alchemist-oracle: Meddling Futures ok');
+
+// Crystal Shards carries the source's persistent bleed, Speed, and recovery
+// rider on the direct hit only, not on targets affected solely by splash.
+{
+ const crystal={...alchemicalItemByName('Crystal Shards (Moderate)')!,id:'crystals',...infusedSource,quantity:1,usedThisSession:0};
+ const owned=state.map(c=>c.id===fum.id?{...c,consumables:[crystal]}:c);
+ const hit=planBombStrike(owned,fum.id,fum.id,'foe',crystal.id,rng(.99,.5),tiles);
+ assert.ok(hit.ok);
+ assert.equal(hit.plan.damage.find(d=>d.targetId==='foe')?.persistent?.speedPenaltyFt,-5);
+ assert.equal(hit.plan.damage.find(d=>d.targetId==='foe')?.persistent?.recoveryInteract,true);
+ const miss=planBombStrike(owned,fum.id,fum.id,'foe',crystal.id,rng(0),tiles);
+ assert.ok(miss.ok);
+ assert.ok(miss.plan.damage.every(d=>!d.persistent));
+}

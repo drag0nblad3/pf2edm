@@ -5,7 +5,7 @@ import {ownedArchetypeGrant} from './rules/imports/archetypeGrants';
 import {mutagenWeaponAvailable} from './rules/integration/mutagenWeapons';
 import {lightHandCount} from './rules/integration/illumination';
 import type { Combatant, WeaponAttack } from '../types/pf2e';
-import {weaponUsageHands,weaponAttachedToShield,publishedJoustingDie} from './weaponEquipmentFacts';
+import {weaponUsageHands,weaponAttachedToShield,publishedJoustingDie,publishedFreeHandWeapon,publishedLengthMode,projectOwnedLengthMode} from './weaponEquipmentFacts';
 import {lookupEquipment,lookupEquipmentSourceMechanics} from './equipmentCompendium';
 import {recordedActorAttribute} from './rules/combat/actorAttributes';
 import {collectShieldWeaponAdjustments} from './rules/integration/equipmentModeState';
@@ -14,7 +14,7 @@ import {ammunitionThaumaturgy} from './rules/integration/thaumaturge';
 import {normalizeTraits,hasTrait} from './rules/traits/traitRegistry';
 import type {NumericModifier} from './rules/resolution/modifiers';
 export function weaponHands(w:WeaponAttack):0|1|2{
- if(w.traits.some(t=>t.toLowerCase()==='unarmed'))return 0;
+ if(w.traits.some(t=>t.toLowerCase()==='unarmed')||publishedFreeHandWeapon(w))return 0;
  return w.handsRequired??weaponUsageHands(w)?.held??1;
 }
 export function weaponAttackHands(w:WeaponAttack):number{return w.attackHands??(w.traits.some(t=>t.toLowerCase()==='unarmed')?0:weaponUsageHands(w)?.attack??weaponHands(w));}
@@ -76,7 +76,7 @@ export function shieldBlockHardness(actor:Pick<Combatant,'stanceState'|'shieldHe
  return base+(matches?2:0);
 }
 export function effectiveShieldWeapon(actor:Pick<Combatant,'stanceState'|'shieldHeld'>&Partial<Combatant>,w:WeaponAttack):WeaponAttack{
- return projectTwistingTreeStaff(actor,projectWeaponBase(w,collectShieldWeaponAdjustments(actor,w)));
+ return projectOwnedLengthMode(actor,projectTwistingTreeStaff(actor,projectWeaponBase(w,collectShieldWeaponAdjustments(actor,w))));
 }
 export function initialHeldEquipment(weapons:readonly WeaponAttack[],hasShield:boolean){
  const heldWeaponHands:Record<string,number>={};let used=0;
@@ -87,7 +87,7 @@ export function initialHeldEquipment(weapons:readonly WeaponAttack[],hasShield:b
  if(!shieldHeld)for(const w of weapons){if(w.id===first?.id||hasShield&&isShieldAttachment(w)||weaponHands(w)===0||used+weaponHands(w)>2)continue;heldWeaponHands[w.id]=weaponHands(w);used+=weaponHands(w);}
  return {heldWeaponHands,shieldHeld,freeHands:2-used};
 }
-type HandState=Pick<Combatant,'heldWeaponHands'|'heldItemHands'|'shieldHeld'|'freeHands'|'combatGrabHands'|'stanceState'>&Partial<Pick<Combatant,'conditions'|'mountedOnId'>>;
+type HandState=Pick<Combatant,'heldWeaponHands'|'heldItemHands'|'shieldHeld'|'freeHands'|'combatGrabHands'|'stanceState'>&Partial<Pick<Combatant,'conditions'|'mountedOnId'|'carriedItems'>>;
 export function occupiedItemHands(actor:Pick<Combatant,'heldItemHands'>):number{
  return Object.values(actor.heldItemHands??{}).reduce((n,h)=>n+h,0);
 }
@@ -95,10 +95,10 @@ export function availableHands(actor:HandState):number{
  if(!actor.heldWeaponHands)return actor.freeHands??2;
  return Math.max(0,2-(actor.combatGrabHands??0)-occupiedItemHands(actor)-lightHandCount(actor.conditions)-(everstandGrip(actor)?2:Number(actor.shieldHeld??false))-Object.values(actor.heldWeaponHands).reduce((n,h)=>n+h,0));
 }
-export function weaponHeld(actor:HandState,w:WeaponAttack){return !actor.heldWeaponHands||isShieldAttachment(w)&&actor.shieldHeld===true||weaponHands(w)===0||(actor.heldWeaponHands[w.id]??0)>0;}
+export function weaponHeld(actor:HandState,w:WeaponAttack){if(publishedFreeHandWeapon(w))return actor.carriedItems?.filter(i=>i.wornFreeHandWeaponId===w.id).length===1;return !actor.heldWeaponHands||isShieldAttachment(w)&&actor.shieldHeld===true||weaponHands(w)===0||(actor.heldWeaponHands[w.id]??0)>0;}
 export function weaponGripTraits(w:WeaponAttack){
  const set=normalizeTraits(w.traits,'weapon');
- return {twoHand:hasTrait(set,'two-hand'),fatalAim:hasTrait(set,'fatal-aim'),jousting:publishedJoustingDie(w)!==undefined};
+ return {twoHand:hasTrait(set,'two-hand')||publishedLengthMode(w),fatalAim:hasTrait(set,'fatal-aim'),lengthMode:publishedLengthMode(w),jousting:publishedJoustingDie(w)!==undefined};
 }
 /** Optional grip changes only. Mandatory two-handed weapon dropping and
  * regripping from a carry-only state are not represented by this action yet. */
@@ -114,6 +114,7 @@ export function weaponReady(actor:HandState&Partial<Pick<Combatant,'className'|'
  if(w.requiresStance&&isClassStance(w.requiresStance)&&activeClassStance(actor)!==w.requiresStance)return false;
  if(w.requiresBeastkinHybrid&&actor.beastkinForm!=='hybrid')return false;
  if(!bestialWeaponAvailable(actor,w)||!mutagenWeaponAvailable(actor.conditions??[],w))return false;
+ if(publishedFreeHandWeapon(w))return weaponHeld(actor,w)&&availableHands(actor)>0;
  if(!actor.heldWeaponHands)return true;
  if(!weaponHeld(actor,w))return false;
  if(isShieldAttachment(w)&&actor.shieldHeld!==undefined)return actor.shieldHeld;

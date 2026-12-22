@@ -69,14 +69,15 @@ export function persistentRecoveryDC(actor:Combatant|undefined,type:string,assis
  const worn=actor&&wornPersistentRecoveryDC(actor,type,assisted);
  const quenching=actor&&armorPropertyPersistentRecovery(actor.wornArmorPropertyRunes,type,assisted);
  const stifle=actor&&actor.side==='pc'&&type==='fire'&&ownsActionSource(actor,'feats:TZDQM59QbGDLheEM')&&(['nature','survival'] as const).some(k=>(effectiveCombatSkillRank(actor,k)??0)>=2);
- const baseMin=Math.min(
+ const removed=actor&&strongestPersistentConditions(actor.conditions).some(c=>persistentDamageType(c)===type&&c.persistentRecoveryInteract==='removed'&&c.conditionSpeedPenaltyFt===-5&&c.sourceId&&c.applicationId)?10:15;
+ const baseMin=Math.min(removed,
   worn??15,
   quenching?quenching.dc:15,
   constructHeartRecoveryDC(actor,type,assisted),
   stifle?(assisted?5:10):15
  );
  if(worn!==undefined||quenching!==undefined)return baseMin;
- const ordinary=Math.max(1,Math.min(constructHeartRecoveryDC(actor,type),druidPersistentRecoveryDC(actor,type),actor?heritagePersistentRecoveryDC(actor,type):15,actor&&timedPersistentDamageResistance(actor.conditions,type)>0?10:15,stifle?10:15)-classFeatPersistentRecoveryBonus(actor,type));
+ const ordinary=Math.max(1,Math.min(removed,constructHeartRecoveryDC(actor,type),druidPersistentRecoveryDC(actor,type),actor?heritagePersistentRecoveryDC(actor,type):15,actor&&timedPersistentDamageResistance(actor.conditions,type)>0?10:15,stifle?10:15)-classFeatPersistentRecoveryBonus(actor,type));
  return assisted?Math.min(stifle?5:10,ordinary,constructHeartRecoveryDC(actor,type,true)):ordinary;
 }
 /** True when worn Quenching (True) armor automatically ends assisted persistent acid/fire damage. */
