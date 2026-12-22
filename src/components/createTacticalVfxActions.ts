@@ -11,9 +11,16 @@ interface VfxPorts {
  bannerTimerRef: {current:number|null};
  focusActionAndReturn: ReturnType<typeof useTacticalCamera>['focusActionAndReturn'];
 }
+/** Text just announced over the board, known before React has drawn it. */
+export const announcedTexts:{text:FloatingText;at:number;used:boolean}[]=[];
+const REMEMBERED_MS=2600;
+
 export function createTacticalVfxActions({setFloatingTexts,setVfxEvents,setMovingUnits,setResultBanner,bannerTimerRef,focusActionAndReturn}:VfxPorts){
   const spawnFloat = (x: number, y: number, text: string, tone: FloatingText['tone']) => {
     const id = `ft-${Date.now()}-${Math.random()}`;
+    const now = Date.now();
+    while (announcedTexts.length > 0 && now - announcedTexts[0].at > REMEMBERED_MS) announcedTexts.shift();
+    announcedTexts.push({ text: { id, x, y, text, tone }, at: now, used: false });
     setFloatingTexts((prev) => [...prev, { id, x, y, text, tone }]);
     window.setTimeout(() => {
       setFloatingTexts((prev) => prev.filter((f) => f.id !== id));

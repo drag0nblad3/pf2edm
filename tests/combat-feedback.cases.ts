@@ -48,6 +48,8 @@ assert.deepEqual(labels(kyra,{...kyra,compiledEffects:bless}),['gain:Bless']);
 assert.deepEqual(labels({...kyra,compiledEffects:bless},kyra),[],'a lapsing benefit is not news');
 assert.deepEqual(labels(kyra,{...kyra,conditions:[cond('Quickened',1)]}),['gain:Quickened'],'only meaningful numbers are shown');
 assert.equal(feedbackEvent(log({action:'Restoration',detail:'Manual cast (2 actions spent). Rules text',degree:undefined}),units)!.outcome?.label,'Resolve by hand');
+assert.equal(feedbackEvent(log({detail:'Kyra Failure · 0  damage.'}),units)!.detail,'Kyra Failure.');
+assert.equal(feedbackEvent(log({detail:'Kyra: Failure · 0 acid damage'}),units)!.detail,'Kyra: Failure · no acid damage');
 const [hurt]=projectUnitCues([kyra],[{...kyra,currentHp:13}]);
 // A save belongs to the creature that rolled it, not to the caster.
 assert.equal(feedbackEvent(log({action:'Daze',detail:'Kyra: Failure',degree:'failure',check:'save'}),units)!.outcome,undefined);
