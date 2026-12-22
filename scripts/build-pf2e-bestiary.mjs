@@ -25,6 +25,30 @@ export function creatureMechanicalFacts(d){
     sourceDefenses:{weaknesses:structuredClone(list(a.weaknesses)),resistances:structuredClone(list(a.resistances)),immunities:structuredClone(list(a.immunities))}
   };
 }
+/** Shields whose stat block changes how they work, so the item's own numbers
+ * would play them wrongly. */
+const shieldsWithOwnRules=new Map([
+  ['pathfinder-monster-core:NqbaJG3tPG0NGJud',"Shield Arm: damage beyond Hardness never harms the shield"],
+  ['pathfinder-npc-core:3edjm6pFh3JhZHah','Modular Prostheses: the hand becomes a shield only after an action']
+]);
+/** The one shield a creature holds, when its printed numbers are complete and
+ * every weapon it carries can be used beside it. Shields that take their
+ * numbers from a rune or material, and creatures that also carry a two-handed
+ * weapon (nothing would track the swap), have no fact here. */
+function creatureShield(source){
+  const items=list(source.items),shields=items.filter(i=>i.type==='shield'),s=shields[0]?.system;
+  if(shields.length!==1||shieldsWithOwnRules.has(source.id))return;
+  const hands=i=>i.system?.equipped?.carryType==='held'?i.system.equipped.handsHeld:0,weapons=items.filter(i=>i.type==='weapon');
+  if(hands(shields[0])!==1||s.quantity>1||s.runes?.reinforcing||s.material?.type||s.hp?.value!==s.hp?.max)return;
+  if(![s.acBonus,s.hardness,s.hp?.max].every(n=>Number.isSafeInteger(n)&&n>0))return;
+  if(weapons.some(w=>w.system.usage?.value!=='held-in-one-hand')||items.reduce((n,i)=>n+(i===shields[0]||weapons.includes(i)?hands(i):0),0)>2)return;
+  return {equipmentSourceId:shields[0].id,name:shields[0].name,acBonus:s.acBonus,hardness:s.hardness,maxHp:s.hp.max};
+}
+/** The whole creature-facts record of one archived creature. */
+export function creatureFacts(source){
+  const shield=creatureShield(source);
+  return {...creatureMechanicalFacts({system:source.system}),...(shield?{shield}:{})};
+}
 /** Source-only recovery for an explicit trait range on an otherwise range-less
  * thrown Strike. Do not infer range from the weapon's name or collapse two
  * distinct published Strike occurrences into one. */

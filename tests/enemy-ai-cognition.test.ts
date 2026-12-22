@@ -178,3 +178,18 @@ for(const compendiumId of ['pathfinder-monster-core-2:AfubOmkdmPRctnLX','pathfin
   assert.ok(strikeWeaponTraitIssue(actor,{...w,damageComponents:w.damageComponents?.slice(0,1)},board));
  }
 }
+
+// A creature that prints a shield holds it, and raises it with a spare action.
+{
+ const shielded=(compendiumId:string)=>{
+  const board={...encounter,pcSpawns:[],flagEffects:[],enemies:[instantiateCreature({compendiumId,id:'guard',spawnX:1,spawnY:1})]};
+  return {board,actor:initializeCombatants([],board,[]).find(a=>a.side==='enemy')!};
+ };
+ const {board,actor}=shielded('pathfinder-monster-core:IjFlp5eVVTEg902W');
+ assert.deepEqual([actor.shieldHeld,actor.shield?.name,actor.shield?.hardness,actor.shield?.currentHp,actor.shield?.brokenThreshold],[true,'Steel Shield',5,20,10]);
+ const pc=body('hero',2,1,'pc',{ac:18,perception:6}),tileMap=new Map();
+ const g={encounter:board,tileMap,strike:{encounter:board,tileMap,round:1,nowSeconds:120,lightSources:[],darknessZones:[],turnOwnerId:actor.id}};
+ assert.equal(decideEnemyAction({...actor,actionsRemaining:1,attacksThisTurn:2},[{...actor,actionsRemaining:1,attacksThisTurn:2},pc],board,tileMap,1,[],[],g,()=>0.5).type,'raise-shield');
+ // Its shield is an arm that never takes the damage, so the plain numbers would be wrong.
+ assert.equal(shielded('pathfinder-monster-core:NqbaJG3tPG0NGJud').actor.shield,undefined);
+}
