@@ -24,7 +24,7 @@ import {SCAVENGER_DAGGER_ID,SCAVENGER_MELEE_DAGGER_ID,reviewedScavengerDagger,ca
 import {boneArmorTemplate,planBoneArmor} from '../src/lib/rules/integration/ruggedTravel';
 import {settleSaveOutcome} from '../src/lib/rules/integration/saveOutcomeSettlement';
 import {applyHeftCrateChange} from '../src/lib/rules/integration/dockhandHeftCrate';
-import {direWolfRootId,DIRE_WOLF_JAWS_ID,reviewedDireWolfJaws} from '../src/lib/rules/integration/packAnimals';
+import {direWolfRootId,DIRE_WOLF_JAWS_ID,reviewedWolfJaws} from '../src/lib/rules/integration/packAnimals';
 import { defenseActor, one, actionInstance } from './monster-rules.traits-defenses-and-source-facts.cases';
 import { bottleTarget, bottleGeometry, crateEncounter, crateActor, crateChoice, crateTiles, crateGeometry } from './monster-rules.wisp-and-dockhand.cases';
 import { guardTarget, pounceG } from './monster-rules.guard-watcher-and-stalker.cases';
@@ -181,9 +181,9 @@ console.log('Heft Crate Bone Armor friendly fire, one payment, reaction events, 
 export const direEncounter={...packEncounter,enemies:[instantiateCreature({compendiumId:direWolfRootId,id:'dire-wolf',spawnX:1,spawnY:1})]};
 export const dire={...initializeCombatants([],direEncounter,[]).find(c=>c.sourceEnemyId==='dire-wolf')!,x:1,y:1,zFt:0,actionsRemaining:3,attacksThisTurn:0};
 const direJaws=dire.weapons.find(w=>w.id===DIRE_WOLF_JAWS_ID)!;
-assert.equal(dire.size,'Large');assert.equal(direJaws.reachFt,10);assert.ok(reviewedDireWolfJaws(dire,direJaws));assert.ok(reviewedPackAttack(dire));
-assert.equal(reviewedDireWolfJaws({...dire,monsterSaveRoot:undefined},direJaws),false);
-assert.equal(reviewedDireWolfJaws(dire,{...direJaws,attackEffects:['knockdown']}),false);
+assert.equal(dire.size,'Large');assert.equal(direJaws.reachFt,10);assert.ok(reviewedWolfJaws(dire,direJaws));assert.ok(reviewedPackAttack(dire));
+assert.equal(reviewedWolfJaws({...dire,monsterSaveRoot:undefined},direJaws),false);
+assert.equal(reviewedWolfJaws(dire,{...direJaws,attackEffects:['knockdown']}),false);
 export const direPrey={...guardTarget,id:'dire-prey',x:4,y:1,zFt:0,currentHp:100,maxHp:100,reactionAvailable:false,conditions:[]};
 const direAlly1={...defenseActor('Wolf'),id:'dire-ally-1',x:4,y:2,zFt:0};
 const direAlly2={...direAlly1,id:'dire-ally-2',x:5,y:1};

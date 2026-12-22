@@ -22,6 +22,8 @@ import {checkPoisonEntry,publishedPoison,type PublishedPoison} from '../scripts/
 import {checkPlayerDefense} from '../scripts/fuzz-player-defenses';
 import {checkReactionEntry} from '../scripts/fuzz-reaction-entries';
 import { checkSurvivalEntry, checkCreatureSurvival } from '../scripts/fuzz-survival-entries';
+import {checkManeuverEntry,publishedManeuver} from '../scripts/fuzz-maneuver-entries';
+import {checkMovementTalisman,checkSurvivalTalisman} from '../scripts/fuzz-armor-talisman-entries';
 import {checkTalismanEntry,pinnedTalisman,type PinnedTalisman} from '../scripts/fuzz-talisman-entries';
 import {checkWornEntry} from '../scripts/fuzz-worn-entries';
 import overrides from '../src/data/compendium/ir-overrides.json';
@@ -303,7 +305,30 @@ assert.match(talisman(crystal,{potency:2,striking:1}),/attack rose by 1, publish
 assert.match(talisman(crystal,{potency:1,striking:2}),/2 dice, published 3/);
 assert.match(talisman(talon,{}),/bleed is .*, published 0/);
 assert.match(talisman(beak,{precision:[4,8]}),/published 4d8/);
+const [claw,thorn,menuki]=['equipment:qoM7Va5GqcLLBzgu','equipment:TzGABJvUoCJVmLlE','equipment:zrZ1FaaqW6VIajj7'];
+for(const id of [claw,thorn,menuki])assert.equal(talisman(id),'',id);
+assert.match(talisman(claw,{}),/specialization|left|on the owner|more at once|bleed is/);
+assert.match(talisman(thorn,{extra:[4,4,'spirit'],weakness:['unholy',1]}),/published 4d4/);
+assert.match(talisman(thorn,{extra:[1,4,'spirit'],weakness:['unholy',2]}),/weakness is 1, published unholy 2/);
+assert.match(talisman(menuki,{traits:['agile']}),/no check for agile/);
 assert.throws(()=>pinnedTalisman(docs.find(d=>d.id===beak)!,{system:{rules:[{key:'Strike'}]}} as unknown as SourceDoc),/No oracle/);
+
+// Armor talismans: a wrong number, trigger owner or Speed is caught in play.
+const armorDoc=(id:string)=>docs.find(d=>d.id===id)!,[roseId,scaleId]=['equipment:MBKnfr5EW60lpWBL','equipment:GnXKCkgZQG0UmuHz'],pinnedRose={dice:2,sides:8,bonus:5,enfeebled:1};
+const armored=(id:string)=>runtime.find(e=>e.sourceId===id)!;
+const rosePlay=checkSurvivalTalisman(armored(roseId),armorDoc(roseId),rng(),300),scalePlay=checkMovementTalisman(armored(scaleId),armorDoc(scaleId),rng(),120,pinnedEffects);
+assert.deepEqual([rosePlay.failures,rosePlay.gaps,scalePlay.failures,scalePlay.gaps],[[],[],[],[]]);
+assert.match(checkSurvivalTalisman(armored(roseId),armorDoc(roseId),rng(),60,{...pinnedRose,bonus:25}).failures.join('; '),/left at/);
+assert.match(checkSurvivalTalisman(armored(roseId),armorDoc(roseId),rng(),60,{...pinnedRose,enfeebled:2}).failures.join('; '),/Enfeebled is/);
+assert.match(checkMovementTalisman(armored(scaleId),armorDoc(scaleId),rng(),60,pinnedEffects,land=>land).failures.join('; '),/swims 12 ft, published 25/);
+
+// Grab, Knockdown and Push: a wrong maneuver, cost or distance is caught on the board.
+{
+ const id='pathfinder-monster-core-2:BV71Dm2SSAObPp0W/item:B3ruyvS6l8vioWPg',d=docs.flatMap(x=>[x,...x.items??[]]).find(x=>x.id===id)!,live=(runtimeFile as unknown as CompiledEntry[]).find(e=>e.sourceId===id)!,real=publishedManeuver(d);
+ const play=(expect=real)=>checkManeuverEntry(live,d,rng(),32,expect);
+ assert.deepEqual([real,play().failures,play().gaps],[{kind:'push',free:true,feet:10},[],[]]);
+ for(const wrong of [{feet:20},{free:false},{kind:'knockdown' as const}]){const run=play({...real,...wrong});assert.ok(run.failures.length+run.gaps.length,JSON.stringify(wrong));}
+}
 
 // Every Strike that prints a venom carries it, bows included, and no other Strike does.
 for(const [root,carriers] of [['pathfinder-monster-core:0jSkyGbnMiN6kzwH',['Fangs','Dagger','Shortbow']],['pathfinder-monster-core-2:RGxxXsAMHngLOsCk',['Fangs']]] as const){
