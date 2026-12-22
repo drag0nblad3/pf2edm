@@ -5,7 +5,9 @@ import {ATHLETICS_MANEUVER_OUTCOMES} from '../combat/athleticsOutcomeDefinitions
  * The parent action owns the ordinary action cost. */
 export const STRIKE_FOLLOWUP='check.strike-followup';
 export const IMPROVED_GRAB='creature:reviewed-improved-grab';
-export const isFreeStrikeFollowup=(id:string)=>id===IMPROVED_GRAB;
+export const IMPROVED_KNOCKDOWN='creature:reviewed-improved-knockdown',IMPROVED_PUSH='creature:reviewed-improved-push';
+/** Improved versions are free actions triggered by the hit that carries them. */
+export const isFreeStrikeFollowup=(id:string)=>id===IMPROVED_GRAB||id===IMPROVED_KNOCKDOWN||id===IMPROVED_PUSH;
 type Outcome='Grabbed'|'Restrained'|'Prone'|'none';
 export interface FollowupPolicy {
  save:'fortitude'|'reflex';

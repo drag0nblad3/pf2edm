@@ -31,7 +31,8 @@ import {dockhandSwigRequest} from './dockhandSwig';
 import {dockhandBottleDrawRequest} from './dockhandBottle';
 import {burrowRequest} from './burrowMovement';
 import {containmentRequest} from './internalContainmentActions';
-import {monsterGrabRequest,improvedGrabRequest} from './monsterGrab';
+import {monsterGrabRequest} from './monsterGrab';
+import {freeStrikeFollowupRequest} from './freeStrikeFollowup';
 import {bloodDrainRequest,mistConstrictRequest,wolfWorryRequest} from './monsterConstrict';
 import {morayJawsRequest} from './morayJaws';
 import {wispFeedRequest,wispGoDarkRequest} from './wispAbilities';
@@ -146,7 +147,7 @@ export function nativeEnemyDecisionRequest(id:string,actor:Combatant,d:EnemyDeci
   case 'burrow':return d.destX!==undefined&&d.destY!==undefined&&d.burrowSurface!==undefined?burrowRequest(id,actor.id,d.destX,d.destY,d.burrowSurface):undefined;
   case 'swallow-whole':return t?containmentRequest(id,actor.id,t):undefined;
   case 'monster-grab':return t?monsterGrabRequest(id,actor.id,t):undefined;
-  case 'improved-grab':return t?improvedGrabRequest(id,actor.id,t):undefined;
+  case 'improved-grab':case 'improved-knockdown':case 'improved-push':return t?freeStrikeFollowupRequest(id,actor.id,{type:d.type,targetId:t}):undefined;
   case 'blood-drain':return t?bloodDrainRequest(id,actor.id,t):undefined;
   case 'blood-nourishment':return t?bloodNourishmentRequest(id,actor.id,t):undefined;
   case 'mist-constrict':return t?mistConstrictRequest(id,actor.id,t):undefined;

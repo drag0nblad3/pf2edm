@@ -14,7 +14,7 @@ import type {Combatant,WeaponAttack} from '../../../types/pf2e';
 import type {StrikeGeometry} from './atomicStrike';
 import {reviewedWolfJaws} from './packAnimals';
 import {reviewedGrabWeapon} from './monsterGrab';
-import {publishedMixedManeuver} from './publishedManeuverSources';
+import {publishedMixedManeuver,publishedManeuverStrike} from './publishedManeuverSources';
 import {reviewedSedacthyTrident} from './sedacthy';
 import {reviewedClockworkHalberd} from './clockworkSoldier';
 import {isReviewedWispShock} from './wispAbilities';
@@ -43,7 +43,7 @@ import {authoredNpcAttackStock,validNpcThrownRange} from './npcAttackStock';
 export function strikeWeaponEffectIssue(a:Combatant,w:WeaponAttack,riderCovered=false):string|undefined{
  if(publishedMixedManeuver(a,w)&&!riderCovered)return 'Additional on-hit effect not migrated';
  if(w.appliedPoison&&a.side==='pc'&&!riderCovered)return 'Applied poison delivery not available for this Strike';
- return w.attackEffects?.length&&!reviewedWolfJaws(a,w)&&!reviewedGrabWeapon(a,w)&&!reviewedRadialFollowupWeapon(a,w)&&!publishedEnemyStrikeAttachment(a,w)&&!ownedStrikeSaveRider(a,w)&&!riderCovered?'On-hit effect not migrated':undefined;
+ return w.attackEffects?.length&&!publishedManeuverStrike(a,w)&&!reviewedWolfJaws(a,w)&&!reviewedGrabWeapon(a,w)&&!reviewedRadialFollowupWeapon(a,w)&&!publishedEnemyStrikeAttachment(a,w)&&!ownedStrikeSaveRider(a,w)&&!riderCovered?'On-hit effect not migrated':undefined;
 }
 /** A published injury poison on a physical Strike is settled by the separate
  * reviewed affliction rider, not by the piercing damage packet. Admit the
@@ -122,7 +122,7 @@ export function strikeWeaponTraitIssue(a:Combatant,w:WeaponAttack,encounter:Stri
  const rangedContext=publishedRangedDamageContext(a,w,encounter);
  const fixed=fixedStrikeRange(w);
  if(fixed&&'issue' in fixed)return fixed.issue;
- if(!reviewedSedacthyTrident(a,w)&&!reviewedClockworkHalberd(a,w)&&!isReviewedWispShock(a,w)&&!(w.id===GUARD_CROSSBOW_ID&&reviewedGuardCrossbow(a))&&!publishedReloadBinding(a,w.id)&&!isPublishedPhysicalThrowId(w.id)&&!supportedStrikeTraits(admitted,meleeDamageContextSupported(w)||rangedContext,publishedRangedTraitAuthority(a,w,encounter)||ownedPublishedRangedAuthority(a,w),strikeDamageTypes(w),w.reload))return 'Unsupported weapon trait';
+ if(!reviewedSedacthyTrident(a,w)&&!reviewedClockworkHalberd(a,w)&&!isReviewedWispShock(a,w)&&!(w.id===GUARD_CROSSBOW_ID&&reviewedGuardCrossbow(a))&&!publishedReloadBinding(a,w.id)&&!isPublishedPhysicalThrowId(w.id)&&!supportedStrikeTraits(admitted,meleeDamageContextSupported(w)||rangedContext,publishedRangedTraitAuthority(a,w,encounter)||ownedPublishedRangedAuthority(a,w),strikeDamageTypes(w,true),w.reload))return 'Unsupported weapon trait';
  if(hasMeleeDamageContextTrait(w.traits)&&!meleeDamageContextSupported(w)&&!foxfire&&!magicalRanged&&!naturalMagic&&!rangedContext)return 'Mixed or conflicting melee damage source traits require packet ownership';
  return undefined;
 }
