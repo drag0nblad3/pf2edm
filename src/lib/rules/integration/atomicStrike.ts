@@ -7,7 +7,7 @@ import {settleSpiritShieldDamage} from './spiritShieldRetaliation';
 import {planStrategicAssessment} from './strategicAssessment';
 import {publishedRangedDamageContext} from './strikeTraitAdmission';
 import {planPropertyRuneCriticalEffects,ownsCorrosiveShieldEffect} from './propertyRuneRiders';
-import {weaponHasPropertyRune} from './propertyRuneCatalog';
+import {weaponRuneGrants} from './propertyRuneCatalog';
 import {DEFLECT_PROJECTILE_AC} from './deflectProjectile';
 import {flashyDodgePanacheChange,extravagantParryPanacheChange} from './swashbucklerReactions';
 import {strikeVariant,strikeVariantIssue,withVariantDamage} from './strikeVariants';
@@ -363,7 +363,7 @@ export function resolvePilotStrike(
  if(weaponId===GUARD_CROSSBOW_ID)append('strike.guard-bolt',attacker.id,{encounterId:geometry.encounter.id,round:geometry.round});
  if(publishedReloadBinding(attacker,weaponId))append('strike.carried-ammo',attacker.id,{weaponId,encounterId:geometry.encounter.id,round:geometry.round});
  {const ammo=playerAmmunitionReceipt(attacker,weapon,ammunitionTracked(geometry.encounter));if(ammo)append(PLAYER_AMMUNITION_CHANGE,attacker.id,ammo);}
- const carriedThrow=weaponHasPropertyRune(weapon,'returning')?undefined:carriedThrowReceipt(weaponId,{encounterId:geometry.encounter.id,round:geometry.round});
+ const carriedThrow=weaponRuneGrants(weapon,'returning')?undefined:carriedThrowReceipt(weaponId,{encounterId:geometry.encounter.id,round:geometry.round});
  if(carriedThrow)append(carriedThrow.type,attacker.id,carriedThrow.data);
  const stock=authoredNpcStockReceipt(attacker,weapon,geometry);if(stock)append(AUTHORED_NPC_STOCK,attacker.id,stock);
  append('strike.consume',attacker.id,{devised:devisedForStrike(attacker,targetId,weapon)!==undefined,weaponId,reload:weapon.reload>0,targetId,ranged:weapon.isRanged,...(countsAsWeaponStrike(weapon)?{weaponStrikeRound:geometry.round}:{})});
@@ -717,7 +717,7 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
      damageType:primaryType,
      ...(!historyTurn&&retaliation?{strikeWeaponId:weaponId}:{}),
      packets,
-     persistent:weaponHasPropertyRune(weapon,'merciful')?[]:aquaticNonFireComponents(attacker,geometry.tileMap,[...damage.persistentOnHit,...(specialization?.persistent??[])].map(p=>spirit?{...p,type:'spirit'}:instance.actionId===FORCE_FLING?{...p,type:forceFlingDamageType(p.type)}:p)),
+     persistent:weaponRuneGrants(weapon,'merciful')?[]:aquaticNonFireComponents(attacker,geometry.tileMap,[...damage.persistentOnHit,...(specialization?.persistent??[])].map(p=>spirit?{...p,type:'spirit'}:instance.actionId===FORCE_FLING?{...p,type:forceFlingDamageType(p.type)}:p)),
      critical,
      attackerId:attacker.id,
      turnOwnerId:geometry.turnOwnerId,
@@ -727,8 +727,8 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
      ...(critical&&ownsCorrosiveShieldEffect(attacker,weapon)?{criticalEquipmentWeaponId:weaponId}:{}),
      ...(critical&&damage.shockArcDamage>0?{shockArcDamage:damage.shockArcDamage}:{}),
      boneArmor:packets.some(p=>p.type==='bludgeoning')?planBoneArmor(target,working,geometry.tileMap):undefined,
-     nonlethal:weaponHasPropertyRune(weapon,'merciful')||(strikeLethality(weapon,plan.nonlethal,attacker).nonlethal&&(!damage.extraPackets.length||damage.hallowedOnly||damage.cascadeOnly)&&damage.runeBonus===0&&damage.persistentOnHit.length===0&&!(specialization?.persistent?.length)),
-     damageSource:instance.actionId===FORCE_FLING?{magical:true}:bindStrikePhysicalDefense(attacker,weapon,packets,strikeDamageSource(attacker,weapon,{requireCompleteContext:true,verifiedPublishedRangedContext:publishedRangedDamageContext(attacker,weapon,geometry.encounter),targetId:target.id,mixed:(suplexExtra.length>0&&primaryType!=='bludgeoning')||(damage.extraPackets.length>damage.weaponComponentPackets&&!damage.hallowedOnly&&!damage.enemyRiderOnly&&!(damage.extraPackets.length===1&&damage.extraPackets[0].type==='spirit'&&spiritRageGhostTouch(attacker,weapon))&&!(damage.extraPackets.length>0&&damage.extraPackets.length===damage.propertyRunePackets&&weaponHasPropertyRune(weapon,'astral')))||damage.runeBonus>0||damage.supportConditionsToApply.length>0,magicalLight:shadowStrikeLight(
+     nonlethal:weaponRuneGrants(weapon,'merciful')||(strikeLethality(weapon,plan.nonlethal,attacker).nonlethal&&(!damage.extraPackets.length||damage.hallowedOnly||damage.cascadeOnly)&&damage.runeBonus===0&&damage.persistentOnHit.length===0&&!(specialization?.persistent?.length)),
+     damageSource:instance.actionId===FORCE_FLING?{magical:true}:bindStrikePhysicalDefense(attacker,weapon,packets,strikeDamageSource(attacker,weapon,{requireCompleteContext:true,verifiedPublishedRangedContext:publishedRangedDamageContext(attacker,weapon,geometry.encounter),targetId:target.id,mixed:(suplexExtra.length>0&&primaryType!=='bludgeoning')||(damage.extraPackets.length>damage.weaponComponentPackets&&!damage.hallowedOnly&&!damage.enemyRiderOnly&&!(damage.extraPackets.length===1&&damage.extraPackets[0].type==='spirit'&&spiritRageGhostTouch(attacker,weapon))&&!(damage.extraPackets.length>0&&damage.extraPackets.length===damage.propertyRunePackets&&weaponRuneGrants(weapon,'ghostTouch')))||damage.runeBonus>0||damage.supportConditionsToApply.length>0,magicalLight:shadowStrikeLight(
        attacker,
        target,
        state,

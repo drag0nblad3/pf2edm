@@ -1493,6 +1493,419 @@
    "flavor": [
     "This drink unlocks a flood of emotions that helps reset your mental state."
    ]
+  },
+  "equipment:0IlAAtOLgJ4kA537": {
+   "flavor": [
+    "A convincing rune blends in with your armor's decorative elements, such as embossed patterns and colorful ornaments."
+   ]
+  },
+  "equipment:QyR2zHM3tChs6I6M": {
+   "flavor": [
+    "A convincing rune blends in with your armor's decorative elements, such as embossed patterns and colorful ornaments."
+   ]
+  },
+  "equipment:ft3Iejj2UlqH4J3J": {
+   "flavor": [
+    "A convincing rune blends in with your armor's decorative elements, such as embossed patterns and colorful ornaments."
+   ]
+  },
+  "equipment:158vwM1andv8DbRI": {
+   "flavor": [
+    "Blight bombs contain volatile toxic chemicals that rot flesh."
+   ]
+  },
+  "equipment:LhMXIGelSrFPYild": {
+   "flavor": [
+    "Blight bombs contain volatile toxic chemicals that rot flesh."
+   ]
+  },
+  "equipment:j8ajvNqyyQGBpBch": {
+   "flavor": [
+    "Blight bombs contain volatile toxic chemicals that rot flesh."
+   ]
+  },
+  "equipment:sJjuv1991SZ7DWWD": {
+   "flavor": [
+    "Blight bombs contain volatile toxic chemicals that rot flesh."
+   ]
+  },
+  "equipment:19njoGhqVm3UYsn1": {
+   "flavor": [
+    "This pressurized iron casing bursts open when struck, releasing cold iron shrapnel."
+   ]
+  },
+  "equipment:2zDOPJy5goJjRREN": {
+   "flavor": [
+    "This pressurized iron casing bursts open when struck, releasing cold iron shrapnel."
+   ]
+  },
+  "equipment:YZ8WY378H1WFaD6s": {
+   "flavor": [
+    "This pressurized iron casing bursts open when struck, releasing cold iron shrapnel."
+   ]
+  },
+  "equipment:qmFVrqzvkGU9g5lt": {
+   "flavor": [
+    "This pressurized iron casing bursts open when struck, releasing cold iron shrapnel."
+   ]
+  },
+  "equipment:28osNZINXLWzqzUL": {
+   "flavor": [
+    "These spring-loaded metal canisters contain a mixture of chemicals and salts that drain and disintegrate nearby undead creatures.",
+    "Ghost charges are designed to explode even on contact with a spiritual substance, making them ideal for damaging incorporeal undead."
+   ]
+  },
+  "equipment:LNd5u19GqC51ngby": {
+   "flavor": [
+    "These spring-loaded metal canisters contain a mixture of chemicals and salts that drain and disintegrate nearby undead creatures.",
+    "Ghost charges are designed to explode even on contact with a spiritual substance, making them ideal for damaging incorporeal undead."
+   ]
+  },
+  "equipment:Wf94e8YNhZdIvWc9": {
+   "flavor": [
+    "These spring-loaded metal canisters contain a mixture of chemicals and salts that drain and disintegrate nearby undead creatures.",
+    "Ghost charges are designed to explode even on contact with a spiritual substance, making them ideal for damaging incorporeal undead."
+   ]
+  },
+  "equipment:i7bJcib5TUJKOd4Z": {
+   "flavor": [
+    "These spring-loaded metal canisters contain a mixture of chemicals and salts that drain and disintegrate nearby undead creatures.",
+    "Ghost charges are designed to explode even on contact with a spiritual substance, making them ideal for damaging incorporeal undead."
+   ]
+  },
+  "equipment:2FjdEflsVldnuebM": {
+   "flavor": [
+    "Armor etched with this rune takes on a hazy black appearance."
+   ]
+  },
+  "equipment:bSm0Hki8N2L50OZw": {
+   "flavor": [
+    "Armor etched with this rune takes on a hazy black appearance."
+   ]
+  },
+  "equipment:kEy7Uc1VisizGgtf": {
+   "flavor": [
+    "Armor etched with this rune takes on a hazy black appearance."
+   ]
+  },
+  "equipment:3Sij5RwC6Z1ZVuFp": {
+   "flavor": [
+    "Skunk bombs are made from the concentrated odors of xulgaths, hezrous, and other creatures with natural or supernatural stench."
+   ],
+   "unplayed": [
+    "Creatures sickened by the bomb emit an odor that lasts 10 minutes after the sickened condition ends (or 1 hour if they were also blinded).",
+    "The odor can be removed or neutralized by using prestidigitation or similar magic or by spending 10 minutes scrubbing with ample soap and water.",
+    "While the odor lasts, creatures within 30 feet can smell the target, enabling even those with a weak sense of smell to detect its presence, and all creatures gain a +1 item bonus to Track the affected creature for as long as it has the odor.",
+    "A creature that has imprecise or precise scent doubles the range at which it can detect the target using this scent."
+   ]
+  },
+  "equipment:7WwKI53IcXVIHbkh": {
+   "flavor": [
+    "Skunk bombs are made from the concentrated odors of xulgaths, hezrous, and other creatures with natural or supernatural stench."
+   ],
+   "unplayed": [
+    "Creatures sickened by the bomb emit an odor that lasts 10 minutes after the sickened condition ends (or 1 hour if they were also blinded).",
+    "The odor can be removed or neutralized by using prestidigitation or similar magic or by spending 10 minutes scrubbing with ample soap and water.",
+    "While the odor lasts, creatures within 30 feet can smell the target, enabling even those with a weak sense of smell to detect its presence, and all creatures gain a +1 item bonus to Track the affected creature for as long as it has the odor.",
+    "A creature that has imprecise or precise scent doubles the range at which it can detect the target using this scent."
+   ]
+  },
+  "equipment:Dv1bozSbR39McpWd": {
+   "flavor": [
+    "Skunk bombs are made from the concentrated odors of xulgaths, hezrous, and other creatures with natural or supernatural stench."
+   ],
+   "unplayed": [
+    "Creatures sickened by the bomb emit an odor that lasts 10 minutes after the sickened condition ends (or 1 hour if they were also blinded).",
+    "The odor can be removed or neutralized by using prestidigitation or similar magic or by spending 10 minutes scrubbing with ample soap and water.",
+    "While the odor lasts, creatures within 30 feet can smell the target, enabling even those with a weak sense of smell to detect its presence, and all creatures gain a +1 item bonus to Track the affected creature for as long as it has the odor.",
+    "A creature that has imprecise or precise scent doubles the range at which it can detect the target using this scent."
+   ]
+  },
+  "equipment:m091zbWD9EoH6kWC": {
+   "flavor": [
+    "Skunk bombs are made from the concentrated odors of xulgaths, hezrous, and other creatures with natural or supernatural stench."
+   ],
+   "unplayed": [
+    "Creatures sickened by the bomb emit an odor that lasts 10 minutes after the sickened condition ends (or 1 hour if they were also blinded).",
+    "The odor can be removed or neutralized by using prestidigitation or similar magic or by spending 10 minutes scrubbing with ample soap and water.",
+    "While the odor lasts, creatures within 30 feet can smell the target, enabling even those with a weak sense of smell to detect its presence, and all creatures gain a +1 item bonus to Track the affected creature for as long as it has the odor.",
+    "A creature that has imprecise or precise scent doubles the range at which it can detect the target using this scent."
+   ]
+  },
+  "equipment:3rlu75EjB2SVAuOI": {
+   "flavor": [
+    "This rune counters burning and corrosive agents."
+   ]
+  },
+  "equipment:HhtZl2pr7xChKu2c": {
+   "flavor": [
+    "This rune counters burning and corrosive agents."
+   ]
+  },
+  "equipment:hGZNrPMdxsabNFLx": {
+   "flavor": [
+    "This rune counters burning and corrosive agents."
+   ]
+  },
+  "equipment:tpkkAtlMIOL8TnW6": {
+   "flavor": [
+    "This rune counters burning and corrosive agents."
+   ]
+  },
+  "equipment:4DJQID8GIlxQ7b9C": {
+   "flavor": [
+    "The bright blue liquid reagents in this vial rapidly absorb heat when exposed to air."
+   ]
+  },
+  "equipment:EpxmUtLpCkE8R6KJ": {
+   "flavor": [
+    "The bright blue liquid reagents in this vial rapidly absorb heat when exposed to air."
+   ]
+  },
+  "equipment:intVPcEzbE9o4NQd": {
+   "flavor": [
+    "The bright blue liquid reagents in this vial rapidly absorb heat when exposed to air."
+   ]
+  },
+  "equipment:nVvH1ZcM7OwIVIs8": {
+   "flavor": [
+    "The bright blue liquid reagents in this vial rapidly absorb heat when exposed to air."
+   ]
+  },
+  "equipment:6llILJtsTPgtYXgx": {
+   "flavor": [
+    "Astral weapons command powerful spiritual energy from the Astral Plane."
+   ],
+   "unplayed": [
+    "If used to attack a creature that's possessing another creature, this weapon deals no damage to the possessed creature.",
+    "On a critical hit against a creature possessing another creature, the possessing creature must succeed at a @Check[will|dc:26] save or be expelled and unable to possess a creature for [[/gmr 1d4 #rounds]]{1d4 rounds}."
+   ]
+  },
+  "equipment:97QyNEOAyYLdGaYc": {
+   "flavor": [
+    "Bottled lightning is packed with volatile reagents that create a blast of electricity when they are exposed to air."
+   ]
+  },
+  "equipment:AFR01HVd7DcZvkpP": {
+   "flavor": [
+    "Bottled lightning is packed with volatile reagents that create a blast of electricity when they are exposed to air."
+   ]
+  },
+  "equipment:r2iTRbt1zpkAqHj2": {
+   "flavor": [
+    "Bottled lightning is packed with volatile reagents that create a blast of electricity when they are exposed to air."
+   ]
+  },
+  "equipment:rpbbfkexLhtadBDV": {
+   "flavor": [
+    "Bottled lightning is packed with volatile reagents that create a blast of electricity when they are exposed to air."
+   ]
+  },
+  "equipment:9CAWAKkZE7dr4FlJ": {
+   "flavor": [
+    "These symbols convey protective forces from the Elemental Planes.",
+    "For instance, a +2 acid-resistant greater fire-resistant breastplate would give you acid resistance 5 and fire resistance 10."
+   ]
+  },
+  "equipment:Lw3B9DpnyrpXD9Di": {
+   "flavor": [
+    "These symbols convey protective forces from the Elemental Planes.",
+    "For instance, a +2 acid-resistant greater fire-resistant breastplate would give you acid resistance 5 and fire resistance 10."
+   ]
+  },
+  "equipment:9imz3VgBXCg13RfT": {
+   "flavor": [
+    "This property makes armor slippery, as though it were coated with a thin film of oil."
+   ]
+  },
+  "equipment:LiJMupjynmkM5Mld": {
+   "flavor": [
+    "This property makes armor slippery, as though it were coated with a thin film of oil."
+   ]
+  },
+  "equipment:uQOaRpfkUFVYD0Gx": {
+   "flavor": [
+    "This property makes armor slippery, as though it were coated with a thin film of oil."
+   ]
+  },
+  "equipment:ECqOpC2J3dc6kNjM": {
+   "flavor": [
+    "Silverscrap bombs are compact clusters of silver shards that explode upon impact, shredding everything in the vicinity."
+   ]
+  },
+  "equipment:QvfHp3lgIQqqiCQF": {
+   "flavor": [
+    "Silverscrap bombs are compact clusters of silver shards that explode upon impact, shredding everything in the vicinity."
+   ]
+  },
+  "equipment:WCA8vovbzZuoHzu9": {
+   "flavor": [
+    "Silverscrap bombs are compact clusters of silver shards that explode upon impact, shredding everything in the vicinity."
+   ]
+  },
+  "equipment:EGhUorZhB7nV73Ev": {
+   "flavor": [
+    "A malicious deity's malice lies within this vial of water."
+   ]
+  },
+  "equipment:Ey9g17eK5KxeuOIR": {
+   "flavor": [
+    "Atrophy bombs contain powerful chemicals developed by Urgathoan alchemists that sap a living creature's strength and drain their energy."
+   ]
+  },
+  "equipment:HuVDfEm6U7Quq9Y4": {
+   "flavor": [
+    "Atrophy bombs contain powerful chemicals developed by Urgathoan alchemists that sap a living creature's strength and drain their energy."
+   ]
+  },
+  "equipment:Jgi6iWyH9ihgXC7w": {
+   "flavor": [
+    "Atrophy bombs contain powerful chemicals developed by Urgathoan alchemists that sap a living creature's strength and drain their energy."
+   ]
+  },
+  "equipment:Nqy9whrqYrChgkHh": {
+   "flavor": [
+    "Atrophy bombs contain powerful chemicals developed by Urgathoan alchemists that sap a living creature's strength and drain their energy."
+   ]
+  },
+  "equipment:IuGydh0En8LbfnWo": {
+   "flavor": [
+    "When this pebble hits a creature or a hard surface, it explodes with a deafening bang."
+   ]
+  },
+  "equipment:JOaELkzLWTywhn5Z": {
+   "flavor": [
+    "When this pebble hits a creature or a hard surface, it explodes with a deafening bang."
+   ]
+  },
+  "equipment:Xnqglykl3Cif8rN9": {
+   "flavor": [
+    "When this pebble hits a creature or a hard surface, it explodes with a deafening bang."
+   ]
+  },
+  "equipment:dsMkvuLgpOOGLWDy": {
+   "flavor": [
+    "When this pebble hits a creature or a hard surface, it explodes with a deafening bang."
+   ]
+  },
+  "equipment:IvFEJqp2MUew65nQ": {
+   "flavor": [
+    "This flask is filled with a murky purple gas that briefly interferes with normal brain activity.",
+    "Many types also grant an item bonus to attack rolls."
+   ]
+  },
+  "equipment:MCHYtxP8E7njLC3s": {
+   "flavor": [
+    "This flask is filled with a murky purple gas that briefly interferes with normal brain activity.",
+    "Many types also grant an item bonus to attack rolls."
+   ]
+  },
+  "equipment:ds0OdA989ZZw9km1": {
+   "flavor": [
+    "This flask is filled with a murky purple gas that briefly interferes with normal brain activity.",
+    "Many types also grant an item bonus to attack rolls."
+   ]
+  },
+  "equipment:kpJmjm843vaMZjIu": {
+   "flavor": [
+    "This flask is filled with a murky purple gas that briefly interferes with normal brain activity.",
+    "Many types also grant an item bonus to attack rolls."
+   ]
+  },
+  "equipment:JQdwHECogcTzdd8R": {
+   "flavor": [
+    "A ghost touch weapon is particularly effective against incorporeal creatures, which almost always have a specific vulnerability to ghost touch weapons."
+   ],
+   "unplayed": [
+    "Incorporeal creatures can touch, hold, and wield ghost touch weapons (unlike most physical objects)."
+   ]
+  },
+  "equipment:V2knI4GpdJYLupjg": {
+   "flavor": [
+    "This flask holds a pressurized red-brown gas flecked with bits of sublimated crystal."
+   ]
+  },
+  "equipment:V4wgOWYmHlbSZsVG": {
+   "flavor": [
+    "This flask holds a pressurized red-brown gas flecked with bits of sublimated crystal."
+   ]
+  },
+  "equipment:ivaL0xt33k6QNwQK": {
+   "flavor": [
+    "This flask holds a pressurized red-brown gas flecked with bits of sublimated crystal."
+   ]
+  },
+  "equipment:Wm0X7Pfd1bfocPSv": {
+   "flavor": [
+    "Acid sizzles across the surface of the weapon."
+   ]
+  },
+  "equipment:cLZrOihPht5M7eTw": {
+   "flavor": [
+    "Alchemist's fire is a combination of volatile liquids that ignite when exposed to air."
+   ]
+  },
+  "equipment:gWr4q4HiyGhETA8H": {
+   "flavor": [
+    "Alchemist's fire is a combination of volatile liquids that ignite when exposed to air."
+   ]
+  },
+  "equipment:n5yTlTs63o53n3k6": {
+   "flavor": [
+    "Alchemist's fire is a combination of volatile liquids that ignite when exposed to air."
+   ]
+  },
+  "equipment:yd3kEK21YknZLlcT": {
+   "flavor": [
+    "Alchemist's fire is a combination of volatile liquids that ignite when exposed to air."
+   ]
+  },
+  "equipment:fo6Yhq5mbQXsnZs0": {
+   "flavor": [
+    "Weapons with wounding runes are said to thirst for blood."
+   ]
+  },
+  "equipment:hd8D1Dm6aVhMYpEL": {
+   "unplayed": [
+    "While the sparkler burns, you can use it as an improvised weapon, dealing @Damage[1[fire]] on a hit.",
+    "On a critical hit, you cause the target to become Dazzled for 1 round.",
+    "You can touch a sparkler to a flammable object as part of the action you spend Activating it or as a separate Interact action while the sparkler is already activated.",
+    "If you do so, the sparkler can ignite flammable objects the way a Matchstick does."
+   ]
+  },
+  "equipment:hg3IogR8ue2IWwgS": {
+   "flavor": [
+    "The edges of a keen weapon are preternaturally sharp."
+   ]
+  },
+  "equipment:hnbbqvzYDyhDiJnf": {
+   "flavor": [
+    "A bane rune grants you improved understanding of creatures of a particular type, allowing you to deal more damage to those creatures.",
+    "It's up to GM discretion whether the bane rune applies against a creature disguised as a creature of the chosen type.",
+    "The GM might allow bane runes for other creature traits, such as astral, demon, dream, or vampire.",
+    "However, the humanoid trait, the undead trait, and the traits for specific types of humanoids (such as elf) are never a valid option."
+   ],
+   "unplayed": [
+    "The benefit doesn't apply against creatures of the chosen type disguised as other creatures."
+   ]
+  },
+  "equipment:r28DjJEjF6jvCcfb": {
+   "flavor": [
+    "Merciful weapons are sheathed in an unmistakable wispy green aura recognized by both gladiators and guards around the world."
+   ],
+   "unplayed": [
+    "If you have access to the weapon's critical specialization effect, you choose whether to use it or the merciful effect."
+   ]
+  },
+  "equipment:z9T4c1hXwOotsMCp": {
+   "flavor": [
+    "This vial contains water blessed by a benevolent deity."
+   ]
+  },
+  "equipment:KnZL0xPWDzQx9vWQ": {
+   "flavor": [
+    "Attacks with a quickstrike weapon are supernaturally swift."
+   ]
   }
  }
 }

@@ -6,7 +6,7 @@ import {activatesFromWeapon} from './talismanStock';
 import { objectItemReview } from '../../compendium/reviewedObjectItems';
 import {isVoidHealingOilSource} from './healingConsumableAdmission';
 import {isPreventiveDoseSource} from './timedConsumableEffects';
-import {consumableLightProfile} from './consumableLightDefinitions';
+import {compiledLight} from '../effects/compiledLights';
 import {TORCH_SOURCE} from './illumination';
 import {isCoatingDose} from '../effects/compiledCoatings';
 import {isPlayerInjuryPoison} from '../imports/playerInjuryPoisons';
@@ -102,7 +102,7 @@ export function executeBoardConsumable({ tryApplyCoating, tryApplyPoison, tryObj
     if (!activeCombatant || activeCombatant.side !== 'pc' || activeActionsRemaining < 1) return;
     const item = activeCombatant.consumables?.find((i) => i.id === itemId && i.quantity > i.usedThisSession);
     if (!item||activeCombatant.reservedDose===itemId||item.equipmentSourceId===TORCH_SOURCE) return;
-    if(consumableLightProfile(item.equipmentSourceId)){showResultBanner({actorName:activeCombatant.name,actionName:item.name,headline:'Prepare light before battle',detail:'Use the expedition Light sources panel to activate this item.',tone:'info'});return;}
+    if(compiledLight(item.equipmentSourceId)){showResultBanner({actorName:activeCombatant.name,actionName:item.name,headline:'Prepare light before battle',detail:'Use the expedition Light sources panel to activate this item.',tone:'info'});return;}
     if(activatesFromWeapon(item)){showResultBanner({actorName:activeCombatant.name,actionName:item.name,headline:'Activate during Strike',detail:'Affix to a weapon in the roster, then choose the free activation before its ordinary Strike roll.',tone:'info'});return;}
     // A malformed reviewed timed drink must never reach a legacy damage route.
     if((isPreventiveDoseSource(item)||isVoidHealingOilSource(item)||externalRemedySource(item.equipmentSourceId)||conditionCounteractDoseSource(item.equipmentSourceId))&&item.damageFormula){showResultBanner({actorName:activeCombatant.name,actionName:item.name,headline:'Activation unavailable',detail:'This timed dose has an unsupported damage payload.',tone:'info'});return;}

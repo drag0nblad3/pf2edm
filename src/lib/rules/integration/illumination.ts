@@ -1,5 +1,5 @@
 import {wornPassiveValue} from './wornResistanceEquipment';
-import {consumableLightProfile} from './consumableLightDefinitions';
+import {compiledLight} from '../effects/compiledLights';
 import type {Combatant,ConditionInstance,MapLightSource} from '../../../types/pf2e';
 import {brightsoulRank} from '../../ancestryCombatPassives';
 
@@ -25,7 +25,7 @@ export function illuminationGrant(c:ConditionInstance):IlluminationGrant|undefin
     c.durationRounds!==undefined||c.expiresOnId!==undefined||c.expiresAt!==undefined)return;
  if(g.sourceId===TORCH_SOURCE&&g.brightRadiusFt===20&&g.dimRadiusFt===40&&!g.magical&&g.heldHands===1&&
     !g.untilDailyPreparations&&g.counteract===undefined&&Number.isSafeInteger(c.expiresAtSeconds)&&c.expiresAtSeconds!>=0)return g;
- const p=consumableLightProfile(g.sourceId);
+ const p=compiledLight(g.sourceId);
  if(p&&c.sourceId===g.sourceId&&g.heldHands===1&&g.magical===p.magical&&!g.untilDailyPreparations&&!g.counteract&&Number.isSafeInteger(c.expiresAtSeconds)&&c.expiresAtSeconds!>=0&&
     (p.fadeInterval?[10,20,30].includes(g.brightRadiusFt)&&g.dimRadiusFt===g.brightRadiusFt:g.brightRadiusFt===p.bright&&g.dimRadiusFt===p.dim))return g;
  if(g.sourceId===LIGHT_SOURCE&&[20,60].includes(g.brightRadiusFt)&&g.dimRadiusFt===2*g.brightRadiusFt&&g.magical&&
@@ -87,12 +87,12 @@ export function projectAttachedLights(lights:readonly MapLightSource[],state:rea
 }
 
 export function illuminationLabel(g:IlluminationGrant|undefined):string{
- return consumableLightProfile(g?.sourceId)?.name??(g?.sourceId===TORCH_SOURCE?'Torch':'Light');
+ return compiledLight(g?.sourceId)?.name??(g?.sourceId===TORCH_SOURCE?'Torch':'Light');
 }
 /** Recompute the declining radius from the existing absolute expiry,
  * never from a second independent countdown. */
 export function advanceIlluminationRadius(c:ConditionInstance,now:number):ConditionInstance{
- const g=illuminationGrant(c),p=g&&consumableLightProfile(g.sourceId);
+ const g=illuminationGrant(c),p=g&&compiledLight(g.sourceId);
  if(!g||!p?.fadeInterval||!p.fadeStep||c.expiresAtSeconds===undefined)return c;
  const remaining=c.expiresAtSeconds-now;
  if(remaining<=0)return c;
