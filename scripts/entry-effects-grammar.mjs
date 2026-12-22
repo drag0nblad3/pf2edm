@@ -17,10 +17,13 @@ const rows=[
   ([,value,type])=>({effect:{id:'defend',type:'reaction.check-modifier',data:{selector:'ac',type,value:Number(value),scope:'triggering-check'}}})],
  ["you immediately use the raise a shield action and gain your shield's bonus to ac",()=>({effect:{id:'raise',type:'reaction.raise-shield',data:{}}})],
  ["the circumstance bonus from the shield applies to your ac when you're determining the outcome of the triggering attack",()=>({extend:['raise',{appliesTo:'triggering-check'}]})],
- ["your shield prevents you from taking an amount of damage up to the shield's hardness",()=>({effect:{id:'block',type:'reaction.shield-block',data:{prevents:'hardness'}}})],
+ ["(?:your|the) shield prevents you from taking an amount of damage up to the shield's hardness",()=>({effect:{id:'block',type:'reaction.shield-block',data:{prevents:'hardness'}}})],
  ['you and the shield each take any remaining damage, possibly breaking or destroying the shield',()=>({extend:['block',{remainder:'defender-and-shield'}]})],
  ['you avoid being knocked out and remain at 1 hit point, and your wounded condition increases by 1',
   ()=>({effect:{id:'survive',type:'reaction.survive',data:{hitPoints:1,wounded:1}}})],
+ ['you avoids being knocked out and remains at 1 hp, but its wounded value increases by 1',
+  ()=>({effect:{id:'survive',type:'reaction.survive',data:{hitPoints:1,wounded:1}}})],
+ ['when it is wounded ([1-3]), it can no longer use this ability',([,value])=>({extend:['survive',{unusableAtWounded:Number(value)}]})],
  // Talismans affixed to a weapon.
  ['when you activate [a-z\' ]+, the weapon becomes a \\+([123]) (greater |major )?striking weapon on the strike and until the end of this turn, gaining a \\+([123]) item bonus to the attack roll and increasing the damage to (two|three|four) weapon damage dice',
   ([,potency,name='',bonus,dice])=>{const rank=['','greater ','major '].indexOf(name)+1;
