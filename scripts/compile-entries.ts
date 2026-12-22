@@ -218,10 +218,23 @@ function* archiveDocs(root:string):Generator<SourceDoc>{
   for(const line of fs.readFileSync(path.join(root,file.file),'utf8').split('\n'))if(line)yield JSON.parse(line);
 }
 
+/** The entries play reads: every ability owned by itself (not embedded in one
+ * stat block) whose offered action compiled in full. */
+export const runtimeEntries=(entries:readonly CompiledEntry[]):CompiledEntry[]=>entries.filter(e=>!e.sourceId.includes('/item:')&&
+ e.triggers.some(t=>t.activation!=='automatic'&&e.actions.some(a=>a.id===t.actionId&&a.automation==='automated')));
+export const serializeEntries=(rows:readonly CompiledEntry[])=>'[\n'+rows.map(e=>JSON.stringify(e)).join(',\n')+'\n]\n';
+const runtimeFile='src/data/compendium/compiled-entries.json';
+
 if(import.meta.main){
  const root=fileURLToPath(new URL('../',import.meta.url)),args=process.argv.slice(2);
- if(args.length&&(args.length!==2||args[0]!=='--out'))throw Error('Usage: bun scripts/compile-entries.ts [--out <directory>]');
+ const runtime=args.length===1&&(args[0]==='--runtime'||args[0]==='--check');
+ if(args.length&&!runtime&&(args.length!==2||args[0]!=='--out'))throw Error('Usage: bun scripts/compile-entries.ts [--out <directory> | --runtime | --check]');
  const entries=compileDocs(archiveDocs(path.join(root,'data/pf2e-source')),overrideFile.entries);
+ if(runtime){
+  const file=path.join(root,runtimeFile),text=serializeEntries(runtimeEntries(entries));
+  if(args[0]==='--runtime')fs.writeFileSync(file,text);
+  else if(fs.readFileSync(file,'utf8')!==text)throw Error(runtimeFile+' is stale; run bun scripts/compile-entries.ts --runtime');
+ }
  const shards=new Map<SourceKind,CompiledEntry[]>();
  for(const e of entries)shards.set(e.sourceKind,shards.get(e.sourceKind)??[]).get(e.sourceKind)!.push(e);
  if(args[1]){
@@ -231,7 +244,7 @@ if(import.meta.main){
   fs.mkdirSync(args[1],{recursive:true});
   const out=fs.realpathSync(args[1]);
   refuse(out);
-  for(const [kind,rows] of shards)fs.writeFileSync(path.join(out,kind+'.json'),'[\n'+rows.map(e=>JSON.stringify(e)).join(',\n')+'\n]\n');
+  for(const [kind,rows] of shards)fs.writeFileSync(path.join(out,kind+'.json'),serializeEntries(rows));
  }
  const count=(rows:readonly CompiledEntry[])=>({entries:rows.length,partial:rows.filter(e=>e.status==='partial').length,uncompiled:rows.filter(e=>e.status==='uncompiled').length,
   dni:rows.filter(e=>e.status==='dni').length,actions:rows.reduce((n,e)=>n+e.actions.length,0),executableActions:rows.reduce((n,e)=>n+e.actions.filter(a=>a.automation==='automated').length,0),rules:rows.reduce((n,e)=>n+e.rules.length,0),withTriggers:rows.filter(e=>e.triggers.length).length,resources:rows.reduce((n,e)=>n+e.resources.length,0)});
