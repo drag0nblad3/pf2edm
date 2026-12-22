@@ -254,7 +254,9 @@ function takeRecipients(sentence,limits,item,root){
    return q?q+(noun??' creature'):(n==='N'?'C':'c')+(noun??' creature').slice(2);
   })
   .replace(/\b(creatures?|enem(?:y|ies)) on the ground\b/,(_,noun)=>{limits.groundedOnly=true;return noun;})
-  .replace(/, friend and foe,/,'')
+  .replace(/ each other creature (.+?), friend and foe,/,' each creature $1')
+  // Readying its own weapons is part of the volley and asks for nothing more.
+  .replace(/^(The [\w -]+?) draws? or reloads? their [\w, ]+?, then launch(?:es)? /,'$1 launch ')
   // The auditory and visual traits already demand this of every recipient,
   // and an unseen creature cannot be targeted.
   .replace(/ (?:that|who) can (hear|see) (?:it|them|the [\w '’-]+?)(?= must\b|,|\.$)/,(all,sense)=>traits.includes(sense==='hear'?'auditory':'visual')?'':all)
