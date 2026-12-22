@@ -1,6 +1,8 @@
 // Headless execution of compiled reaction Strikes (slice 3.2). A real owner of
 // the ability answers real board actions through the shared resolver, and every
 // expected offer, debit and disruption is read from the compiled entry.
+import {ownedStrikeSaveRider} from '../src/lib/rules/integration/strikeSaveRider';
+import {publishedAffliction} from '../src/lib/rules/imports/publishedAfflictions';
 import {hasSupportedCombatAction,instantiateCreature,lookupCreature} from '../src/lib/bestiary';
 import {initializeCombatants} from '../src/lib/rules/combat/encounterInitialization';
 import {compiledReactions,hasActionGrant} from '../src/lib/rules/imports/actionGrants';
@@ -85,10 +87,10 @@ export function checkReactionEntry(entry:CompiledEntry,runtime:readonly Compiled
  if(!strike||foreign)return {...none,gaps:['no headless harness for '+(foreign?.type??'an action without a Strike')]};
  const owner=reactionOwner(entry,runtime);
  if('gap' in owner)return {...none,gaps:[owner.gap]};
- const limit=onlyWeapon(expect);
+ const limit=onlyWeapon(expect),root=/^(.+)\/item:/.exec(entry.sourceId)?.[1];
  if(limit!==undefined&&!owner.actor.weapons.some(w=>!w.isRanged&&w.name.toLowerCase()===limit))return {...none,gaps:['the only allowed attack is missing from the runtime bestiary']};
  const gaps=new Set<string>(),failures:string[]=[],reached=new Set<string>();
- const tileMap:GroundGeometry['tileMap']=new Map(),geometry={encounter:owner.encounter,tileMap,strike:{encounter:owner.encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:'mover',defensiveWindows:true,outcomeWindows:true}} as GroundGeometry;
+ const tileMap:GroundGeometry['tileMap']=new Map(),geometry={encounter:owner.encounter,tileMap,strike:{encounter:owner.encounter,tileMap,lightSources:[],darknessZones:[],round:1,nowSeconds:6,turnOwnerId:'mover',defensiveWindows:true,outcomeWindows:true}} as GroundGeometry;
  let accepted=0,disrupted=0,ran=0;
  for(let trial=0;trial<trials;trial++){
   const name=scenarioNames[trial%scenarioNames.length],scenario=scenarios[name];
@@ -141,6 +143,11 @@ export function checkReactionEntry(entry:CompiledEntry,runtime:readonly Compiled
    if(took&&strike.data.multipleAttackPenalty==='ignored'&&receipt.events.some(e=>e.type==='check.before'&&e.actorId===reactor.id&&e.data.map!==0))throw Error('multiple attack penalty applied');
    if(took&&only!==undefined&&String(checks[0].data.weaponName).toLowerCase()!==only)throw Error('struck with '+String(checks[0].data.weaponName));
    const degree=checks[0]?.data.degree,hit=degree==='success'||degree==='criticalSuccess';
+   // Whatever the attack carries on an ordinary hit, it carries on a reaction hit.
+   const struck=took&&hit?reactor.weapons.find(w=>w.id===checks[0].data.weaponId):undefined,venom=root&&publishedAffliction(root)?.source;
+   if((!!struck&&!!venom&&'strikeId' in venom&&venom.strikeId===struck.id)!==(mine('strike.affliction-exposure').length===1))throw Error('the attack\'s poison or disease did not follow the hit');
+   const rider=struck&&ownedStrikeSaveRider(reactor,struck),due=!!rider&&(rider.on!=='critical'||degree==='criticalSuccess')&&!m.defeated;
+   if(due!==(mine('strike.save-rider').length===1))throw Error('the attack\'s saving throw did not follow the hit');
    if((m.currentHp<mover.currentHp)!==hit)throw Error('damage does not follow the degree '+String(degree));
    const stops=took&&!!disrupt&&!!disrupt.when?.outcomes.includes(String(degree))&&name!=='stationary'&&['move','manipulate'].includes(scenario.trait)&&
     (disrupt.data.triggerTrait===undefined||disrupt.data.triggerTrait===scenario.trait);

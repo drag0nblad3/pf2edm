@@ -458,7 +458,8 @@ export function collectBattleMapSpritePlacements(
       key: `light:${light.id}`,
       spriteId,
       layer: inferLayer(spriteId),
-      renderBand: light.attachedToCombatantId ? 'overlay' : inferBand(spriteId),
+      // A light standing on the floor never hides a creature sharing its square.
+      renderBand: light.attachedToCombatantId ? 'overlay' : 'underlay',
       x: light.x,
       y: light.y,
       scale: light.attachedToCombatantId ? 0.72 : isEmissive ? 1.15 : 0.78,

@@ -25,12 +25,14 @@ export function hasMeleeDamageContextTrait(raw:readonly string[]):boolean{return
 /** A whole-event trait is safe only when all damage comes from the reviewed
  * melee source. Every plain printed damage part of the Strike (for example
  * "2d10+11 bludgeoning plus 1d6 spirit") is part of that one source, so the
- * Strike's magical, holy or unholy trait covers all of them. Persistent,
- * precision and splash parts and property runes keep their own sources. */
+ * Strike's magical, holy or unholy trait covers all of them. A
+ * persistent part is a later packet of the same source: it neither changes the
+ * hit's trait nor carries it into its own ticks. Precision and splash parts and
+ * property runes keep their own sources. */
 export function plainStrikeDamageContextSupported(w:WeaponAttack):boolean{
  const traits=w.traits.map(runeKey);
  return !(traits.includes('holy')&&traits.includes('unholy'))&&!w.propertyRunes.length&&
-  (!w.damageComponents||w.damageComponents.length>0&&w.damageComponents.every(c=>!c.category));
+  (!w.damageComponents||w.damageComponents.length>0&&w.damageComponents.some(c=>!c.category)&&w.damageComponents.every(c=>!c.category||c.category==='persistent'));
 }
 export function meleeDamageContextSupported(w:WeaponAttack):boolean{return !w.isRanged&&plainStrikeDamageContextSupported(w);}
 const materials=new Set(['adamantine','orichalcum','cold-iron','silver','dawnsilver','djezet','peachwood','siccatite','abysium','inubrix','noqual']);

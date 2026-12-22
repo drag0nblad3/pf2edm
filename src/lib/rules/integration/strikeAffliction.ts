@@ -85,7 +85,7 @@ export function planStrikeAffliction(a:Combatant,w:WeaponAttack,t:Combatant,g:St
  }
  const b=sourceFor(a,w);
  if(!b||!ownedStrikeAfflictionWeapon(a,w,g.encounter)||
-    mode!=='ordinary'||actionId!=='basic:strike'||g.turnOwnerId!==a.id||g.legacyDynamicStrike||
+    mode!=='reaction'&&(mode!=='ordinary'||g.turnOwnerId!==a.id)||actionId!=='basic:strike'||g.legacyDynamicStrike||
     t.side!=='pc'||t.masterCombatantId||t.companionKind||t.mountedOnId||t.mountedRiderId||
     !Number.isSafeInteger(g.nowSeconds)||g.nowSeconds!<0||persistentAfflictionIssue(t.conditions,t.id))return;
  return {sourceItemId:b.sourceItemId,weaponId:w.id,nowSeconds:g.nowSeconds!};
@@ -113,12 +113,14 @@ export function settleExposure(state:readonly Combatant[],a:Combatant,t:Combatan
  const result=settlePersistentAfflictionExposure(t.conditions,sourceItemId,{kind:'expose',instanceId,ownerId:a.id,recipientId:t.id,nowSeconds},degree,roll,damagePort,a.effectiveCreatureTemplate??'none');
  return {state:next.map(c=>c.id===t.id?{...c,conditions:result.conditions}:c),hits,dead:result.dead};
 }
+/** A reaction hit is never the attacker's last action, so it leaves no
+ * lastStrikeHit; its receipt says so instead. */
 function applyReceipt(state:readonly Combatant[],change:StateChange){
  const d=change.data,a=state.find(c=>c.id===d.attackerId),t=state.find(c=>c.id===change.entityId),w=a?.weapons.find(w=>w.id===d.weaponId);
  const b=a&&w&&sourceFor(a,w);
  if(a?.side==='pc'&&t&&w&&b)return applyPoisonReceipt(state,change,a,t,w,b);
  if(!a||!t||!w||!b||change.type!==STRIKE_AFFLICTION||change.source.id!==b.sourceItemId||change.source.kind!=='creature'||!eligible(t,b)||isHomunculusReservoir(b.source.rootId,w.id)&&w.loaded!==true||
-   a.lastStrikeHit?.targetId!==t.id||a.lastStrikeHit.weaponId!==w.id||typeof d.nowSeconds!=='number'||!Number.isSafeInteger(d.nowSeconds)||d.nowSeconds<0||
+   d.reaction!==undefined&&d.reaction!==true||d.reaction!==true&&(a.lastStrikeHit?.targetId!==t.id||a.lastStrikeHit.weaponId!==w.id)||typeof d.nowSeconds!=='number'||!Number.isSafeInteger(d.nowSeconds)||d.nowSeconds<0||
    typeof d.natural!=='number'||!Number.isSafeInteger(d.natural)||d.natural<1||d.natural>20||!Array.isArray(d.intervalDice))throw Error('Invalid disease exposure receipt');
  const check=exposureCheck(t,a,b,d.natural,d.nowSeconds);
  if(check.degree!==d.degree||check.rollTotal!==d.total)throw Error('Disease exposure save differs from live check');
@@ -180,7 +182,7 @@ function settlePoisonedHit(state:readonly Combatant[],instance:ActionInstance,a:
 export function settleStrikeAffliction(state:readonly Combatant[],instance:ActionInstance,targetId:string,plan:StrikeAfflictionPlan,random:RandomSource,injuryDamage?:number){
  const a=state.find(c=>c.id===instance.actorId),t=state.find(c=>c.id===targetId),w=a?.weapons.find(w=>w.id===plan.weaponId),b=a&&w&&sourceFor(a,w);
  if(a?.side==='pc'&&t&&w&&b&&b.sourceItemId===plan.sourceItemId&&(instance.mode==='ordinary'||instance.mode==='reaction')&&instance.actionId==='basic:strike')return settlePoisonedHit(state,instance,a,t,w,b,plan,random,injuryDamage);
- if(!a||!t||!b||b.sourceItemId!==plan.sourceItemId||instance.mode!=='ordinary'||instance.actionId!=='basic:strike')throw Error('Unbound disease Strike plan');
+ if(!a||!t||!b||b.sourceItemId!==plan.sourceItemId||instance.mode!=='ordinary'&&instance.mode!=='reaction'||instance.actionId!=='basic:strike')throw Error('Unbound disease Strike plan');
  const reservoir=isHomunculusReservoir(b.source.rootId,plan.weaponId);
  if(reservoir&&(!reservoirWeapon(a)||w?.loaded!==true||!(injuryDamage!>0)))return {state:[...state],changes:[],events:[]};
  const spend:StateChange|undefined=reservoir?{id:instance.id+':reservoir',type:RESERVOIR_SPEND,source:{id:b.sourceItemId,kind:'creature',name:'Poison reservoir'},entityId:a.id,data:{weaponId:plan.weaponId,targetId}}:undefined;
@@ -190,7 +192,7 @@ export function settleStrikeAffliction(state:readonly Combatant[],instance:Actio
  const intervalDice:number[]=[];
  const id=instance.id+':affliction:'+targetId;
  const outcome=settleExposure(state,a,t,b.sourceItemId,id,plan.nowSeconds,check.degree,sides=>{const n=roll(sides);intervalDice.push(n);return n;});
- const change:StateChange={id,type:STRIKE_AFFLICTION,source:{id:b.sourceItemId,kind:'creature',name:b.review.definition.kind==='poison'?'Poison exposure':'Disease exposure'},entityId:t.id,data:{attackerId:a.id,weaponId:plan.weaponId,nowSeconds:plan.nowSeconds,natural,total:check.rollTotal,degree:check.degree,intervalDice}};
+ const change:StateChange={id,type:STRIKE_AFFLICTION,source:{id:b.sourceItemId,kind:'creature',name:b.review.definition.kind==='poison'?'Poison exposure':'Disease exposure'},entityId:t.id,data:{attackerId:a.id,weaponId:plan.weaponId,nowSeconds:plan.nowSeconds,natural,total:check.rollTotal,degree:check.degree,intervalDice,...(instance.mode==='reaction'?{reaction:true}:{})}};
  const event:RuleEvent={id:id+':save',type:'check.degree',transactionId:instance.rootId,actorId:t.id,actionId:b.sourceItemId,targetIds:[t.id],data:{natural,dc:check.dc,total:check.rollTotal,degree:check.degree,saveType:b.save}};
  return {state:withSpend(applyReceipt(state,change)),changes:spend?[change,spend]:[change],events:[event,...outcome.hits.map((hit,i):RuleEvent=>({id:id+':damage:'+i,type:'damage.after',transactionId:instance.rootId,actorId:a.id,actionId:b.sourceItemId,targetIds:[t.id],data:{...hit,damageType:'poison'}}))]};
 }

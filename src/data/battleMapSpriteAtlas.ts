@@ -79,8 +79,38 @@ export async function resolveBattleMapSpriteUrl(
       cellOutputPx,
       cellOutputPx
     );
-    const rawDataUrl = canvas.toDataURL('image/png');
     const mode = getSpriteBlendMode(spriteId);
+    if (mode === 'screen') {
+      // The tilted board isolates blending, so a black backdrop would show as a
+      // box. Turn darkness into transparency instead of relying on the blend.
+      const pixels = ctx.getImageData(0, 0, cellOutputPx, cellOutputPx);
+      const d = pixels.data;
+      // The painted backdrop is dark grey rather than black; measure it at the border.
+      const border: number[] = [];
+      for (let n = 0; n < cellOutputPx; n += 4) {
+        for (const i of [n * 4, (n * cellOutputPx) * 4, ((n + 1) * cellOutputPx - 1) * 4, ((cellOutputPx - 1) * cellOutputPx + n) * 4]) {
+          border.push(Math.max(d[i], d[i + 1], d[i + 2]));
+        }
+      }
+      border.sort((a, b) => a - b);
+      const floor = Math.min(120, border[Math.floor(border.length * 0.95)] + 10);
+      const half = cellOutputPx / 2;
+      for (let i = 0; i < d.length; i += 4) {
+        const light = Math.max(d[i], d[i + 1], d[i + 2]);
+        const px = (i / 4) % cellOutputPx;
+        const py = Math.floor(i / 4 / cellOutputPx);
+        // Wall segments must stay joined, so only free-standing glows fade at the rim.
+        const rim = ref.rotatable ? 1 : Math.min(1, Math.max(0, (1 - Math.hypot(px - half, py - half) / half) * 6));
+        const alpha = rim * Math.max(0, Math.min(1, (light - floor) / (225 - floor)));
+        const gain = light > 0 ? 255 / light : 0;
+        d[i] = Math.min(255, d[i] * gain);
+        d[i + 1] = Math.min(255, d[i + 1] * gain);
+        d[i + 2] = Math.min(255, d[i + 2] * gain);
+        d[i + 3] = Math.round(alpha * d[i + 3]);
+      }
+      ctx.putImageData(pixels, 0, 0);
+    }
+    const rawDataUrl = canvas.toDataURL('image/png');
     const finalUrl =
       mode === 'cutout'
         ? await removeBackdropToTransparentPng(rawDataUrl, { maxDimension: cellOutputPx })
