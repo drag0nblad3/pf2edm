@@ -2,7 +2,9 @@ name: CI passed
 # One required check for branch protection. Many workflows here are
 # path-filtered, so a fixed list of required checks would block PRs whose
 # filters skip a workflow. This job waits for every other check run on the PR
-# head commit and fails if any of them failed. Temporary until the workflows are
+# head commit and fails if any of them failed. A job stopped by its time limit is
+# reported as cancelled, so a cancelled check also fails the gate unless a newer
+# run of the same check replaced it. Temporary until the workflows are
 # consolidated into one file, where this becomes a `needs:` job.
 on:
   pull_request:
@@ -50,6 +52,12 @@ jobs:
               # Require two identical polls so late-registering workflows are counted.
               if [ "$total" = "$last" ]; then stable=$((stable+1)); else stable=0; fi
               if [ "$stable" -ge 1 ]; then
+                # Judge cancellations last: a replacement run may register late.
+                cancelled=$(jq -r 'group_by(.name) | map(max_by(.id) | select(.conclusion == "cancelled") | .name) | join(", ")' <<<"$others")
+                if [ -n "$cancelled" ]; then
+                  echo "::error::Cancelled or timed-out checks without a newer run: $cancelled"
+                  exit 1
+                fi
                 echo "All $total other checks passed or were skipped."
                 exit 0
               fi
