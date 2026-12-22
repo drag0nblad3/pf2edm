@@ -6,7 +6,7 @@ import {diseaseInoculationModifiers} from '../effects/diseaseInoculation';
 import type {Combatant,WeaponAttack} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,ActionInstance,RandomSource,StateChange,RuleEvent} from '../core/contracts';
 import type {StrikeGeometry} from './atomicStrike';
-import {publishedAffliction,publishedAfflictionByItem,isHomunculusReservoir,playerInjuryPoison} from '../imports/publishedAfflictions';
+import {afflictionStrikeEffects,publishedAffliction,publishedAfflictionByItem,isHomunculusReservoir,playerInjuryPoison} from '../imports/publishedAfflictions';
 import {blowgunPoisoner,poisonSpentChange,spendAppliedPoison} from './injuryPoison';
 import {PERNICIOUS_POISON_ADDITIVE} from './alchemistActions';
 import {weaponReadyEffect} from './weaponReadiness';
@@ -35,10 +35,9 @@ function sourceFor(a:Combatant,w:WeaponAttack){
  const root=a.monsterSaveRoot;
  if(!root||monsterSaveOwnershipIssue(a)||a.side!=='enemy')return;
  const b=publishedAffliction(root.parentId);
- if(!b||!('strikeId' in b.source)||b.source.strikeId!==w.id||w.isRanged||
-  a.weapons.filter(v=>v.id===w.id).length!==1)return;
+ const expected=b&&afflictionStrikeEffects(b,w.id);
+ if(!b||!expected||w.isRanged&&!('strikes' in b.source)||a.weapons.filter(v=>v.id===w.id).length!==1)return;
  const slug=b.source.slug;
- const expected='attackEffects' in b.source?b.source.attackEffects??[slug]:[slug];
  if(JSON.stringify(w.attackEffects)!==JSON.stringify(expected)||expected.some(effect=>effect!==slug&&(effect!=='grab'||!publishedManeuverWeapon(a,w,'grab'))))return;
  if(isHomunculusReservoir(root.parentId,w.id)&&typeof w.loaded!=='boolean')return;
  return {...b,sourceItemId:b.source.rootId+'/item:'+b.source.itemId};

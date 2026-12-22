@@ -23,7 +23,7 @@ import {publishedReloadBinding} from './publishedReloadStock';
 import {isPublishedPhysicalThrowId} from './physicalWeaponModes';
 import {isReviewedThrownWeaponId,reviewedCarriedThrow} from './dockhandBottle';
 import {lookupCreature,ruinousAcidStrike} from '../../bestiary';
-import {publishedAffliction} from '../imports/publishedAfflictions';
+import {afflictionStrikeEffects,publishedAffliction} from '../imports/publishedAfflictions';
 import {monsterSaveOwnershipIssue} from '../imports/monsterSaveModifiers';
 import {ancestryWeaponAdmissionTraits,supportedStrikeTraits,publishedRangedTraitAuthority,ownedPublishedRangedAuthority,strikeDamageTypes,samePublishedRangedWeapon,publishedRangedDamageContext} from './strikeTraitAdmission';
 import {meleeDamageContextSupported,hasMeleeDamageContextTrait} from './strikeDamageSource';
@@ -52,14 +52,14 @@ function publishedInjuryPoisonTrait(a:Combatant,w:WeaponAttack,encounter:StrikeG
  const root=a.monsterSaveRoot;
  if(a.side!=='enemy'||!root||monsterSaveOwnershipIssue(a)||w.isRanged||!Array.isArray(encounter.enemies))return false;
  const b=publishedAffliction(root.parentId);
- if(!b||b.review.definition.kind!=='poison'||!('strikeId' in b.source)||b.source.strikeId!==w.id)return false;
+ if(!b||b.review.definition.kind!=='poison'||!afflictionStrikeEffects(b,w.id))return false;
  const projection=projectEnemyTemplate(a,encounter,b.sourceLevel);
  if(!projection||projection.placed.compendiumId!==root.parentId||projection.template!==(a.effectiveCreatureTemplate??'none'))return false;
  const source=lookupCreature(root.parentId)?.strikes.filter(s=>s.id===w.id);
  const owned=a.weapons.filter(s=>s.id===w.id), authored=projection.placed.weapons.filter(s=>s.id===w.id);
  const types=strikeDamageTypes(w);
  return !!source&&source.length===1&&owned.length===1&&authored.length===1&&
-  source[0].traits.includes('poison')&&source[0].attackEffects.includes(b.source.slug)&&
+  source[0].traits.includes('poison')&&source[0].attackEffects.includes(b.source.slug??'')&&
   !!types?.length&&types.every(t=>['piercing','slashing','bludgeoning'].includes(t))&&
   samePublishedRangedWeapon(templateStrike(source[0],projection.template),w)&&samePublishedRangedWeapon(templateStrike(source[0],projection.template),owned[0])&&samePublishedRangedWeapon(templateStrike(source[0],projection.placed.appliedTemplate??'none'),authored[0]);
 }
