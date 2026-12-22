@@ -50,5 +50,8 @@ export function strikeSplashAdmissionIssue(w:WeaponAttack,packets:readonly Damag
   return 'Physical or additional splash effects not migrated';
  if(traits.active.some(t=>['nonlethal','magical','arcane','divine','occult','primal'].includes(t.id)))return 'Splash source context not migrated';
  const remaining=w.traits.filter(raw=>!normalizeTraits([raw],'weapon').inputs.some(t=>t.id==='splash'||bomb&&t.status==='recognized'&&['bomb','consumable'].includes(t.id)||thrown&&t.id==='thrown'&&t.status==='recognized'));
- if(!supportedStrikeTraits(remaining,false,false,[...new Set([type,...packets.map(p=>p.type),...w.damageComponents.filter(p=>p.category==='persistent').map(p=>canonicalDamageType(p.type))])],w.reload))return 'Additional splash Strike trait not migrated';
+ // A splash Strike's trait must describe all of its damage: splash reaches
+ // creatures the direct packets never touch.
+ const types=[...new Set([type,...packets.map(p=>p.type),...w.damageComponents.filter(p=>p.category==='persistent').map(p=>canonicalDamageType(p.type))])];
+ if(!supportedStrikeTraits(remaining,false,false,types.length===1?types:[],w.reload))return 'Additional splash Strike trait not migrated';
 }
