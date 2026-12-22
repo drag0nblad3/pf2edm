@@ -2,39 +2,38 @@
 
 Independent of automation classifications: fresh baseline/scoped passes still need a dedicated whole-entry case. Stale or failed results are never counted as a current reviewed pass.
 
-Input revision: 1dd3db21bc774f267eeaa36e91177fa76047d750
+Input revision: 0efa5664191fbf22b7b7323c6ff4dd1e6586bad8
 
 | Outcome / freshness | Playable | Archive |
 |---|---:|---:|
-| baseline-pass-needs-case | 10 | 0 |
-| changed | 54 | 0 |
-| failed | 19 | 0 |
+| baseline-pass-needs-case | 20 | 0 |
+| changed | 16 | 0 |
+| dedicated-scoped-pass-needs-case | 2 | 0 |
+| failed | 17 | 0 |
 | never | 84 | 692 |
-| scoped-pass-needs-case | 35 | 0 |
-| stale | 3251 | 306 |
+| scoped-pass-needs-case | 25 | 0 |
+| stale | 3275 | 306 |
 
-Pending direct changes: 54
+Pending direct changes: 16
 
 ## Current failures and source-review blockers
-- feat:ambush awareness: Error: Unsafe test path tests/ancestry-resistance-choices.cases.ts
-- feat:animal elocutionist: Error: Unsafe test path tests/campaign-ancestry-skill-access.cases.ts
-- feat:animal speaker: Error: Unsafe test path tests/campaign-ancestry-skill-access.cases.ts
-- feat:aquatic conversationalist: Error: Unsafe test path tests/campaign-ancestry-skill-access.cases.ts
-- feat:blood like water: Error: Unsafe test path tests/ancestry-resistance-choices.cases.ts
-- feat:break things!: Error: Unsafe test path tests/ancestry-resistance-choices.cases.ts
-- feat:elucidating vision: Error: Unsafe test path tests/ancestry-resistance-choices.cases.ts
-- feat:empathy incarnate: Error: Unsafe test path tests/campaign-ancestry-skill-access.cases.ts
-- feat:everflowing revelry: Error: Unsafe test path tests/ancestry-faun-drink.cases.ts
-- feat:fearsense: Error: Unsafe test path tests/ancestry-resistance-choices.cases.ts
-- feat:fire savvy: Error: Unsafe test path tests/ancestry-resistance-choices.cases.ts
-- feat:friend of fear: Error: Unsafe test path tests/ancestry-resistance-choices.cases.ts
-- feat:friend to all: Error: Unsafe test path tests/campaign-ancestry-skill-access.cases.ts
-- feat:jotun's eyes: Error: Unsafe test path tests/ancestry-resistance-choices.cases.ts
-- feat:lunge: Error: Regression suite failed: tests/rules-atomic-strike.test.ts SystemError: spawnSync bun ETIMEDOUT
-- feat:mighty dragonet: Error: Unsafe test path tests/ancestry-resistance-choices.cases.ts
-- feat:morph-risen: Error: Unsafe test path tests/ancestry-resistance-choices.cases.ts
-- feat:nocturnal tripkee: Error: Unsafe test path tests/ancestry-resistance-choices.cases.ts
-- feat:vandal: Error: Unsafe test path tests/ancestry-resistance-choices.cases.ts
+- feat:chemical trail: Error: Unsafe test path tests/campaign-ancestry-skill-access.cases.ts
+- feat:esteemed visitor: Error: Unsafe test path tests/campaign-ancestry-skill-access.cases.ts
+- feat:feather step: Error: Unsafe test path tests/rules-ground-movement-consequences.cases.ts
+- feat:handy with your paws: Error: Unsafe test path tests/ancestry-resistance-choices.cases.ts
+- feat:improvised repair: Error: Unsafe test path tests/rules-atomic-strike.manipulate-sequence.cases.ts
+- feat:nocturnal charm: Error: Unsafe test path tests/campaign-ancestry-skill-access.cases.ts
+- feat:orc ferocity: Error: Unsafe test path tests/rules-atomic-strike.monster-and-press-actions.cases.ts
+- feat:recognize spell: Error: Unsafe test path tests/monster-rules.innate-save-spells.cases.ts
+- feat:refined motion in darkness: Error: Unsafe test path tests/ancestry-resistance-choices.cases.ts
+- feat:scamper underfoot: Error: Unsafe test path tests/rules-ground-movement-consequences.cases.ts
+- feat:scar-thick skin: Error: Unsafe test path tests/ancestry-resistance-choices.cases.ts
+- feat:smoke through bamboo: Error: Unsafe test path tests/rules-ground-movement-consequences.cases.ts
+- feat:speak with bats: Error: Unsafe test path tests/campaign-ancestry-skill-access.cases.ts
+- feat:terrain stalker: Error: Unsafe test path tests/rules-ground-movement-consequences.cases.ts
+- feat:undead empathy: Error: Unsafe test path tests/campaign-ancestry-skill-access.cases.ts
+- feat:voice of the night: Error: Unsafe test path tests/campaign-ancestry-skill-access.cases.ts
+- spell:gravity weapon: Error: Unsafe test path tests/rules-atomic-strike.ranger-and-sustain.cases.ts
 
 ## How to read this
 - A baseline pass checks real materialization or archive identity, not complete gameplay.
