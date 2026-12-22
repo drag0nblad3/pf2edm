@@ -310,14 +310,16 @@ const carried=new Set(equipmentCatalog.map(e=>e.id)),placed=new Set(creatureCata
 /** An embedded ability plays from its own entry only when no shared action owns
  * all its mechanics (a restricted Reactive Strike adds its weapon), and only for creatures the game can place. */
 const playsEmbedded=(e:CompiledEntry)=>placed.has(e.sourceId.split('/item:')[0])&&(e.actions.some(a=>a.effects.some(f=>['reaction.check-modifier','reaction.shield-block'].includes(f.type)||f.type==='reaction.melee-strike'&&f.data.weapon!==undefined))||deliversVenom(e));
-/** A venom plays when the creature has just that one and one melee Strike whose
- * only rider it is, Grab aside. */
+/** A venom plays when every Strike that carries it carries nothing else, Grab
+ * on a melee Strike aside. */
+// How a Strike names an ability that prints no slug.
+const sluggify=(name:string)=>name.toLowerCase().replace(/['’]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 const creatureRows=new Map(creatureCatalog.map(c=>[c.id,c]));
 function deliversVenom(e:CompiledEntry):boolean{
  if(e.actions[0]?.effects[0]?.type!=='affliction.expose')return false;
- const c=creatureRows.get(e.sourceId.split('/item:')[0]),mine=c?.abilities.filter(a=>a.name===e.actions[0].source.name)??[],slug=mine.length===1&&'slug' in mine[0]?mine[0].slug:undefined;
+ const c=creatureRows.get(e.sourceId.split('/item:')[0]),mine=c?.abilities.filter(a=>a.name===e.actions[0].source.name)??[],slug=mine.length===1?('slug' in mine[0]?mine[0].slug:undefined)??sluggify(mine[0].name):undefined;
  const strikes=c?.strikes.filter(w=>!!slug&&(w.attackEffects as string[]).includes(slug))??[];
- return strikes.length===1&&!strikes[0].isRanged&&(strikes[0].attackEffects as string[]).every(x=>x===slug||x==='grab');
+ return strikes.length>0&&strikes.every(w=>(w.attackEffects as string[]).every(x=>x===slug||x==='grab'&&!w.isRanged));
 }
 /** The entries play reads: every ability whose offered reaction compiled in
  * full and that has its own live owner, and every item in the
