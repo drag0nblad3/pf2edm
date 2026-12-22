@@ -48,6 +48,7 @@ import {rollFormula} from '../../pf2eRules';
 import {hasCriticalHitImmunity,supportedAdditionalDamage} from '../../damagePackets';
 import {effectiveShieldWeapon,rageDamageProfile,strategicDice,swashbucklerPrecision,rangerPrecisionDice,rangerPreyActive,rageAppliesToWeapon,preciseStrikeWeaponEligible,furiousFinishBonus,titanMaulerWeapon,witnessedSpellcaster} from '../../playerRules';
 import {rageInstinctText} from './dedicationCombatEffects';
+import type {ActivatedStrikeDamage} from '../effects/compiledTalismans';
 import {doubledDamageFormula} from '../resolution/damageFormula';
 import type {DamageDiceAlteration} from '../resolution/damageAlterations';
 import {boundedCriticalDamageReduction,resolveWeaponDice,type WeaponDiceOverride} from '../resolution/weaponDamage';
@@ -73,6 +74,8 @@ export interface StrikeDamageOptions {
  baseDamageAdjustment?:number; extraDice?:number; gorillaPound?:boolean; statusDamageBonus?:number; unitedAssault?:boolean; mapOverride?:number; bonusPrecisionDice?:number; weaponHistoryTurnId?:string;
  firearmSpellstrike?:boolean;
  extraSpellDamage?:{formula:string;type:string;persistent?:DamageComponent;label?:string};
+ /** Damage a free activation adds to this hit, as its entry publishes it. */
+ activatedDamage?:readonly ActivatedStrikeDamage[];
  /** The current owner at the actual damage roll, after check-triggered reactions.
   * Earlier check snapshots still own other pre-roll modifiers. */
  damageRollOwner?:Combatant;
@@ -179,7 +182,12 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     baseDiceCount+=groupPrecision.dice;
     const sneakWeaponOk = rogueSneakAttackWeaponEligible(attacker,weapon,profile.normalDie);
     const sneak=sneakAttackProfile(attacker);
-    if (sneak.count > 0 && isOffGuard && sneakWeaponOk) {
+    const sneakDealt=sneak.count > 0 && isOffGuard && sneakWeaponOk;
+    for(const d of options?.activatedDamage??[])if(d.category==='precision'&&(d.requires!=='sneak-attack'||sneakDealt)){
+      baseDiceCount+=countFormulaDice(d.formula!);
+      precisionDmg+=formula(d.formula!).total;
+    }
+    if (sneakDealt) {
       baseDiceCount += sneak.count;
       precisionDmg += formula(`${sneak.count}d${sneak.sides}`).total;
     }
@@ -261,6 +269,10 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     const cascade=ordinaryCascade&&twofoldTineIntensified(attacker,weapon,options?.weaponHistoryTurnId)?{...ordinaryCascade,amount:ordinaryCascade.amount*2}:ordinaryCascade;
     if(cascade){extraPackets.push({amount:cascade.amount*immediateMultiplier,type:cascade.type});weaponComponentPackets++;}
     const intrinsicPersistent=isCrit?ancestryCriticalPersistent(attacker,weapon,baseProfile.count)??weapon.critPersistentDamage:undefined;
+    for(const d of options?.activatedDamage??[])if(d.category==='persistent'&&(d.requires!=='sneak-attack'||sneakDealt)){
+      const published=d.formula??String(baseProfile.count*(isCrit?d.perWeaponDieOnCritical??2*d.perWeaponDie!:d.perWeaponDie!)),amount=isCrit&&d.formula?doubledDamageFormula(published):published;
+      if(amount)persistentOnHit.push({formula:amount,type:d.damageType!,category:'persistent'});
+    }
     if(intrinsicPersistent)persistentOnHit.push({...intrinsicPersistent,category:'persistent'});
     if(isCrit)persistentOnHit.push(...ancestryMeleeCriticalPersistent(attacker,weapon,baseProfile.count,!(options?.nonlethal??traitsLower.includes('nonlethal'))));
     const inheritedRiders=collectStrikeDamageRiders(attacker,target,weapon,combatants,{critical:isCrit,offGuard:isOffGuard,tileMap:options?.tileMap});

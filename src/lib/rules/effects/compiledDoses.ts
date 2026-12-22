@@ -43,7 +43,7 @@ export function compiledDose(effects:readonly EffectDefinition[],itemTraits:read
 }
 function doseOf(entry:CompiledEntry):[string,CompiledDose][]{
  const action=entry.actions.find(a=>a.automation==='automated');
- if(!action)return [];
+ if(!action||action.target.kind!=='drinker')return [];
  const compiled=compiledDose(action.effects,(action.traits.action??[]).map(t=>t.id));
  if(!compiled)throw Error('Unsupported compiled dose: '+entry.sourceId);
  return compiled.dose?[[entry.sourceId,compiled.dose]]:[];

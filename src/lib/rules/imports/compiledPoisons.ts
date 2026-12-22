@@ -1,0 +1,51 @@
+import {lookupCreature} from '../../bestiary';
+import type {CompiledEntry,EffectDefinition,Json} from '../core/contracts';
+import type {ReviewedAfflictionOperations} from '../integration/afflictionComposition';
+import {embeddedEntries,findCompiledEntry} from './compiledEntries';
+
+/** Poisons that play from their compiled stages: a player's injury poison, or
+ * the venom one creature's own Strike delivers. */
+export const EXPOSE='affliction.expose';
+type Stage={seconds:number;damage?:string;conditions:readonly {id:string;value?:number}[]};
+const names:Readonly<Record<string,string>>={clumsy:'Clumsy',enfeebled:'Enfeebled',slowed:'Slowed',stupefied:'Stupefied','off-guard':'Off-Guard',fatigued:'Fatigued',confused:'Confused'};
+/** Effect IDs are part of a saved affliction, so they never change shape:
+ * 'd4' or '2d6' is poison damage, 'clumsy' is value 1, 'clumsy-2' value 2. */
+const damageId=(formula:string)=>formula.replace(/^1d/,'d'),conditionId=(c:{id:string;value?:number})=>c.value&&c.value>1?c.id+'-'+c.value:c.id;
+
+export function stagedPoison(slug:string,maximumSeconds:number,stages:readonly Stage[]):ReviewedAfflictionOperations{
+ const operations=new Map<string,ReviewedAfflictionOperations['operations'][number]>();
+ for(const stage of stages){
+  if(stage.damage)operations.set(damageId(stage.damage),{effectId:damageId(stage.damage),kind:'damage',formula:stage.damage,damageType:'poison'});
+  for(const c of stage.conditions){
+   if(!Object.hasOwn(names,c.id))throw Error('Unsupported poison condition: '+c.id);
+   operations.set(conditionId(c),{effectId:conditionId(c),kind:'condition',conditionId:c.id,name:names[c.id],...(c.value?{value:c.value}:{})} as ReviewedAfflictionOperations['operations'][number]);
+  }
+ }
+ const list=[...operations.values()];
+ return {definition:{id:'poison:'+slug,kind:'poison',maximumSeconds,stages:stages.map(s=>({intervalSeconds:s.seconds,effectIds:[...(s.damage?[damageId(s.damage)]:[]),...s.conditions.map(conditionId)]}))},
+  effects:list.map(o=>({effectId:o.effectId,lifetime:o.kind==='damage'?'instant' as const:'stage-bound' as const})),operations:list};
+}
+function exposure(entry:CompiledEntry|undefined):Readonly<Record<string,Json>>|undefined{
+ const effects:readonly EffectDefinition[]=entry?.actions.find(a=>a.automation==='automated')?.effects??[];
+ return effects.length===1&&effects[0].type===EXPOSE&&effects[0].data.kind==='poison'&&effects[0].data.save==='fortitude'?effects[0].data:undefined;
+}
+const bound=(slug:string,data:Readonly<Record<string,Json>>)=>({save:'fortitude' as const,dc:Number(data.dc),review:stagedPoison(slug,Number(data.maximumSeconds),data.stages as unknown as readonly Stage[]),traits:['poison'] as readonly string[]});
+
+/** An owned injury poison, by equipment ID. */
+export function compiledInjuryPoison(equipmentId:string){
+ const entry=findCompiledEntry(equipmentId),data=exposure(entry);
+ if(!entry||!data)return;
+ const slug=entry.actions[0].source.name.toLowerCase().replace(/['’]/g,'').replace(/[^a-z0-9]+/g,'-');
+ return {itemId:entry.sourceId,slug,...bound(slug,data)};
+}
+const venomEntries=(rootId:string)=>(embeddedEntries.get(rootId)??[]).flatMap(entry=>{const data=exposure(entry);return data?[{entry,data}]:[];});
+export const isCompiledVenomRoot=(rootId:string)=>venomEntries(rootId).length===1;
+/** The one venom of a creature and the one melee Strike that carries it. Read
+ * on demand: the bestiary itself imports the affliction catalog. */
+export function compiledVenom(rootId:string){
+ const found=venomEntries(rootId);
+ if(found.length!==1)return;
+ const [{entry,data}]=found,root=lookupCreature(rootId),abilities=root?.abilities.filter(a=>a.name===entry.actions[0].source.name&&a.action==='passive')??[],slug=abilities[0]?.slug,strikes=root?.strikes.filter(s=>slug!==undefined&&s.attackEffects.includes(slug))??[];
+ if(!root||abilities.length!==1||!slug||strikes.length!==1||strikes[0].isRanged)throw Error('Compiled venom has no single melee Strike: '+entry.sourceId);
+ return {source:{rootId,itemId:entry.sourceId.slice(rootId.length+'/item:'.length),slug,strikeId:strikes[0].id,attackEffects:[...strikes[0].attackEffects] as readonly string[]},...bound(slug,data),sourceLevel:root.level,originTraits:[...root.traits]};
+}

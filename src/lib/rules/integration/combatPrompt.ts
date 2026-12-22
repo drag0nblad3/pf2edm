@@ -1,12 +1,12 @@
 import {championChoiceVariant} from './championStrikeReaction';
 import type { Combatant } from '../../../types/pf2e';
+import {talismanActivationLabel} from './talismanStock';
 import type { RuleSnapshot } from '../core/transactions';
 import type { ReactionDecision } from '../core/contracts';
 const labels:Record<string,string>={
  'actions:KyKXp599tK9BgodC':'Dutiful Retaliation',
  'reaction:approach-strike:moray':'Ambush — Swim and jaws Strike',
  'reaction:avenging-bite':'Avenging Bite — jaws Strike',
- 'equipment:ZCsksGf6NPUKz2Uw':'Activate Potency Crystal — free, +1 striking until end of turn',
  'actions:9KkkDjNz5HMtutwA':'Inevitable Return — create a thrall in the fallen enemy’s space',
  'reaction:intercept-attack':'Intercept Attack — take damage for ally',
  'reaction:defend-mount':'Defend Mount — take the attack instead',
@@ -65,7 +65,7 @@ const labels:Record<string,string>={
 /** Decode only the server-created Intercept choice for display. The
  * authoritative reaction window still validates the opaque ID on resume. */
 function reactionLabel(choice:{id:string;actionId:string;reactorId:string},state:readonly Combatant[]){
- const base=labels[choice.actionId]??choice.actionId;
+ const base=labels[choice.actionId]??talismanActivationLabel(choice.actionId)??choice.actionId;
  if(choice.actionId==='reaction:no-escape'||choice.actionId==='reaction:reactive-pursuit'){
   try{const [, ,x,y]=JSON.parse(choice.id) as unknown[];if(typeof x==='number'&&typeof y==='number')return base+' to square '+(x+1)+', '+(y+1);}catch{}
  }

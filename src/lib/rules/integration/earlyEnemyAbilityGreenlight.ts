@@ -217,7 +217,7 @@ export function strikeAfflictionGreenlightIssues(actor:Combatant,ability:EnemyAb
  g.strike.turnOwnerId=origin.id;
  try{
   if('strikeId' in b.source){
-   const w=origin.weapons.find(v=>v.id===b.source.strikeId);
+   const {strikeId}=b.source,w=origin.weapons.find(v=>v.id===strikeId);
    if(!w||!ownedStrikeAfflictionWeapon(origin,w,encounter))return ['Published affliction Strike not bound'];
    // Hit + ordinary failed Fortitude save -> Stage 1 Affliction applied.
    const failTarget:Combatant={...probePc(origin,3,2),ac:5,saves:{fortitude:eff.dc-12,reflex:0,will:0}};
