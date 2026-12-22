@@ -5,6 +5,7 @@ import {certify,checkManualRefusal,checkReferences,fuzz,gapKind} from '../script
 import {checkPassiveRules,sourcePredicate,sourceValue} from '../scripts/fuzz-passive-rules';
 import {WEAPON_PROPERTY_RUNE_SPECS} from '../src/lib/rules/integration/propertyRuneCatalog';
 import {runeDisagreements,checkCoatingEntry,pinnedCoating,type PinnedCoating} from '../scripts/fuzz-coating-entries';
+import {checkUtilityEntry,publishedUtility} from '../scripts/fuzz-utility-entries';
 import {linkedEffect} from '../scripts/fuzz-dose-grants';
 import {checkItemEntry} from '../scripts/fuzz-item-entries';
 import {checkCreatureBlock,checkDefenseEntry} from '../scripts/fuzz-defense-entries';
@@ -182,6 +183,12 @@ for(const [id,wrong,message] of [['equipment:yYe4drMnjGWtUMb7',{rounds:600,types
  const d=docs.find(x=>x.id===id)!;
  assert.deepEqual([checkCoatingEntry(entry(id),d,rng(),96,docs).failures,checkCoatingEntry(entry(id),d,rng(),96,docs).gaps],[[],[]]);
  assert.match(checkCoatingEntry(entry(id),d,rng(),96,docs,wrong as unknown as PinnedCoating).failures.join('; '),message);
+}
+// Oils used between battles.
+for(const [id,edit,message] of [['equipment:xTGARos1ETjnbR2H',{bonus:2},/gains 1, published 2/],['equipment:6DmHDtIsGzH1s5JO',{maxBulk:2},/legal use was refused/],['equipment:Ru4xaA4kjdZ4IFS5',{hours:1},/duration is wrong/]] as const){
+ const d=docs.find(x=>x.id===id)!;
+ assert.deepEqual(checkUtilityEntry(entry(id),d,rng()).failures,[]);
+ assert.match(checkUtilityEntry(entry(id),d,rng(),48,{...publishedUtility(d),...edit}).failures.join('; '),message);
 }
 // Oils without an effect item are held to the document of the rune they name.
 for(const id of ['equipment:F8jLnpBuvzM0nBp4','equipment:bVsNvqhfvDKGbRhd','equipment:TZJKwkvJD4NGXCG8','equipment:1DHjXJEdJ7GlGSzg','equipment:UOt1kd4ccF9sX9bt']){
