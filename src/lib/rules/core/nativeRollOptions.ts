@@ -87,6 +87,22 @@ export function projectNativeRollOptions(snapshot:NativeRollSnapshot) {
   return {options:[...options].sort(),knownOptions:[...known].sort(),facts};
 }
 
+/** Which options this projection can supply. A `closed` domain is bound in full
+ * or not at all, so an owner can also evaluate its negation; an `open` one
+ * supplies positives only. Undefined means nothing here ever supplies it. */
+export function nativeOptionDomain(option:string):'closed'|'open'|undefined {
+  const at=option.lastIndexOf(':'),prefix=option.slice(0,at),name=option.slice(at+1);
+  if(at<1||!slug(name))return;
+  if(prefix==='self:condition'||prefix==='target:condition')return conditions.includes(name)||name==='off-guard'?'closed':undefined;
+  if(prefix==='armor:category')return armor.includes(name)?'closed':undefined;
+  if(prefix==='item:category')return ['unarmed','simple','martial','advanced'].includes(name)?'closed':undefined;
+  if(prefix==='proficiency')return ranks.includes(name)?'closed':undefined;
+  if(prefix==='cover')return covers.includes(name)?'closed':undefined;
+  if(option==='self:flanking'||option==='self:flanked')return 'closed';
+  return ['action','terrain','item:group','self:trait','target:trait','item:trait','action:trait','effect:trait',
+    'weapon:trait','spell:trait','creature:trait'].includes(prefix)?'open':undefined;
+}
+
 /** Only canonical action identifiers can supply a slug. Never infer one from
  * a display name, an opaque source ID or a compound transaction ID. */
 export function nativeActionSlug(id:string) {
