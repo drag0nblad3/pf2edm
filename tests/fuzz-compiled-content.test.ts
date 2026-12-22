@@ -5,6 +5,7 @@ import {certify,checkManualRefusal,checkReferences,fuzz,gapKind} from '../script
 import {checkPassiveRules,sourcePredicate,sourceValue} from '../scripts/fuzz-passive-rules';
 import {WEAPON_PROPERTY_RUNE_SPECS} from '../src/lib/rules/integration/propertyRuneCatalog';
 import {runeDisagreements,checkCoatingEntry,pinnedCoating,type PinnedCoating} from '../scripts/fuzz-coating-entries';
+import {checkTreatmentEntry,publishedTreatment} from '../scripts/fuzz-treatment-entries';
 import {checkUtilityEntry,publishedUtility} from '../scripts/fuzz-utility-entries';
 import {linkedEffect} from '../scripts/fuzz-dose-grants';
 import {checkItemEntry} from '../scripts/fuzz-item-entries';
@@ -25,10 +26,12 @@ import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
 
 const runtime=runtimeFile as unknown as CompiledEntry[];
 const wanted=new Set(Object.keys(overrides.entries).concat('equipment:hnbbqvzYDyhDiJnf','equipment:hg3IogR8ue2IWwgS','equipment:oVrVzML63VFvVfKk','equipment:KnZL0xPWDzQx9vWQ','feats:PlhPpdwIV0rIAJ8K','pathfinder-monster-core:6mdq7UV9gFXAEOpJ'));
+// Drinks that name a spell are held to that spell's own text.
+const spells=new Set(runtime.flatMap(e=>e.actions.flatMap(a=>a.effects.flatMap(f=>((f.data as {grants?:{spell?:string}[]}).grants??[]).flatMap(g=>g.spell??[])))));
 const docs:SourceDoc[]=[];
-for(const file of ['actions-001','feats-001','feats-002','feats-003','equipment-001','equipment-002','equipment-003','equipment-effects-001','pathfinder-monster-core-001','pathfinder-monster-core-002','pathfinder-monster-core-003','pathfinder-monster-core-2-001','pathfinder-monster-core-2-002','pathfinder-monster-core-2-003','pathfinder-npc-core-001','pathfinder-npc-core-002'])
+for(const file of ['actions-001','feats-001','feats-002','feats-003','equipment-001','equipment-002','equipment-003','equipment-effects-001','spells-001','pathfinder-monster-core-001','pathfinder-monster-core-002','pathfinder-monster-core-003','pathfinder-monster-core-2-001','pathfinder-monster-core-2-002','pathfinder-monster-core-2-003','pathfinder-npc-core-001','pathfinder-npc-core-002'])
  for(const line of readFileSync(new URL('../data/pf2e-source/'+file+'.jsonl',import.meta.url),'utf8').split('\n'))
-  if(line){const d=JSON.parse(line) as SourceDoc;if(d.pack==='equipment-effects'||wanted.has(d.id)||runtime.some(e=>e.sourceId.split('/item:')[0]===d.id))docs.push(d);}
+  if(line){const d=JSON.parse(line) as SourceDoc;if(d.pack==='equipment-effects'||d.type==='spell'&&spells.has(d.name.toLowerCase().replace(/ /g,'-'))||wanted.has(d.id)||runtime.some(e=>e.sourceId.split('/item:')[0]===d.id))docs.push(d);}
 const reviewed=Object.fromEntries(Object.entries(overrides.entries).filter(([id])=>docs.some(d=>d.id===id)));
 const entries=compileDocs(docs,reviewed,archiveGlossary('data/pf2e-source'),overrides.glossary),entry=(id:string)=>entries.find(e=>e.sourceId===id)!;
 const rng=()=>new SeededRandom(3);
@@ -39,7 +42,7 @@ assert.deepEqual(report.failures,[]);
 assert.deepEqual(fuzz([...docs].reverse(),entries,1,120).executable,report.executable,'order does not matter');
 assert.ok(report.executable.run>=runtime.filter(e=>!e.worn).length);
 assert.ok(report.executable.accepted&&report.executable.disrupted);
-assert.deepEqual(runtime.filter(e=>!(e.worn?report.worn:report).verified.includes(e.sourceId)),[],'every live entry is verified');
+assert.deepEqual(runtime.filter(e=>!(e.worn?report.worn.verified:[...report.verified,...report.partly]).includes(e.sourceId)),[],'every live entry is verified');
 // Every executable entry has one disposition, and none is the harness's fault.
 assert.equal(Object.values(report.dispositions).reduce((n,x)=>n+x,0),report.executable.entries);
 assert.equal(report.dispositions.verified,report.verified.length);
@@ -54,6 +57,9 @@ assert.deepEqual(certify(entries,report),runtime);
 assert.throws(()=>certify(entries,{...report,verified:report.verified.filter(id=>id!==runtime[0].sourceId)}),/live but unverified/);
 assert.throws(()=>certify(entries,{...report,worn:{...report.worn,verified:report.worn.verified.slice(1)}}),/live but unverified/,'worn items need their own proof');
 assert.throws(()=>certify(entries,{...report,failures:['x']}),/Not certified: x/);
+// An entry that names a clause it does not play is live, but never called complete.
+assert.ok(report.partly.length>=20&&report.partly.every(id=>!report.verified.includes(id)&&runtime.find(e=>e.sourceId===id)!.status==='partial'));
+assert.throws(()=>certify(entries,{...report,partly:report.partly.slice(1)}),/live but unverified/);
 
 // A wrong expectation must be caught, or a pass would mean nothing.
 const change=(e:CompiledEntry,edit:(copy:{triggers:{event:string;predicate:unknown}[];actions:{effects:{type:string;when?:{outcomes:string[]};data:Record<string,unknown>}[]}[]})=>void)=>{const copy=structuredClone(e);edit(copy as never);return copy;};
@@ -155,6 +161,28 @@ for(const id of [elixir,brew])assert.deepEqual([tonic(id,()=>{}).failures,tonic(
 for(const edit of [(d:{seconds:number})=>{d.seconds=60;},(d:{grants:Record<string,unknown>[]})=>{d.grants[0].value=2;},(d:{grants:Record<string,unknown>[]})=>{d.grants[0].traits=['disease'];},(d:{grants:Record<string,unknown>[]})=>{d.grants[0].save='fortitude';}])
  assert.match(tonic(elixir,edit).failures[0]??'',/text grants .* effect item/);
 assert.match(tonic(brew,d=>{d.grants.pop();}).failures[0]??'',/effect item .*success upgraded against fear/);
+// Every other timed drink and food: a wrong duration, number, damage or missing benefit is caught.
+{
+ let mutated=0;
+ for(const e of runtime){
+  const timed=e.actions[0]?.effects.find(f=>f.type==='item.timed-effect'),data=timed?.data as {seconds:number;grants:Record<string,unknown>[]};
+  if(!timed||!data.grants)continue;
+  const edits:((d:{seconds:number;grants:Record<string,unknown>[]})=>void)[]=[d=>{d.seconds*=2;},d=>{d.grants.pop();}];
+  data.grants.forEach((g,i)=>{if(typeof g.value==='number')edits.push(d=>{d.grants[i].value=g.value as number+1;});if(typeof g.formula==='string')edits.push(d=>{d.grants[i].formula='9d9';});});
+  for(const edit of edits){assert.ok(tonic(e.sourceId,edit).failures.length,e.sourceId+' '+String(edit));mutated++;}
+ }
+ assert.ok(mutated>200,String(mutated));
+}
+// Remedies: the condition, how far it eases, the new save and any immunity.
+for(const [id,edit,message] of [
+ ['equipment:KlI5oBAsPCL5OyH5',{reduce:2},/./],['equipment:KlI5oBAsPCL5OyH5',{others:true},/legal use was refused/],['equipment:KlI5oBAsPCL5OyH5',{condition:'Frightened'},/use was/],
+ ['equipment:TaC5Eln00j3PMyiu',{reduce:2},/./],['equipment:TaC5Eln00j3PMyiu',{immuneHours:2},/./],['equipment:TaC5Eln00j3PMyiu',{needed:true},/illegal use was allowed/],
+ ['equipment:HNacrCOSJKJ6zn5t',{bonus:4},/./],['equipment:HNacrCOSJKJ6zn5t',{hours:2},/./],['equipment:HNacrCOSJKJ6zn5t',{others:false},/illegal use was allowed/],
+] as const){
+ const d=docs.find(x=>x.id===id)!;
+ assert.deepEqual(checkTreatmentEntry(entry(id),d,rng(),96,docs).failures,[]);
+ assert.match(checkTreatmentEntry(entry(id),d,rng(),96,docs,{...publishedTreatment(d,docs),...edit}).failures.join('; '),message,id+' '+JSON.stringify(edit));
+}
 // When both published sources say more than play grants, play is what fails.
 const pinnedMore=docs.map(d=>d.name==='Effect: Elixir of Life'?structuredClone(d):d),raised=pinnedMore.find(d=>d.name==='Effect: Elixir of Life')!;
 raised.system.duration.value=20;
@@ -282,5 +310,11 @@ assert.throws(()=>sourcePredicate([{gte:['a',1]}],new Set()),/No oracle/);
   }
  }
  assert.ok(mutated>700,String(mutated));
+ // Goggles state two things for bombs, a stone only what it does in a wayfinder.
+ for(const [id,index,change] of [['equipment:7JVgLiNTAs4clEW8',1,{predicate:['target:cover-level:standard']}],['equipment:7JVgLiNTAs4clEW8',1,{selectors:'strike-attack-roll'}],['equipment:7JVgLiNTAs4clEW8',3,{value:2}],
+  ['equipment:7JVgLiNTAs4clEW8',3,{damageCategory:'persistent'}],['equipment:V5kv7e1r2qV2k3lf',0,{selector:'diplomacy'}],['equipment:Hrz5Uv7wG4UZCR4F',0,{selector:['intimidation','warfare-lore']}]] as const){
+  const source=docs.find(d=>d.id===id)!,row=runtime.find(e=>e.sourceId===id)!,wrong={...source,system:{...source.system,rules:source.system.rules!.map((r:unknown,i:number)=>i===index?{...r as object,...change}:r)}} as SourceDoc;
+  assert.ok(checkWornEntry(row,wrong).failures.length,id+' '+JSON.stringify(change));
+ }
 }
 console.log('Compiled content fuzzer: '+report.executable.trials+' live trials and every mutation caught');

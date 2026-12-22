@@ -18,7 +18,7 @@ import {impliedActivation,parseActivation} from './entry-activation-grammar.mjs'
 import {readSaveActivity} from './extract-prose-ir.mjs';
 import {passiveParts} from './literal-passive-rules.mjs';
 import {isWornMark,wornOwnRule,wornSourceRules,type WornCorrection} from './entry-worn-rules';
-import {playsWhileWorn,targetDistanceFact,wornOptionDomain,wornSelectors} from '../src/lib/rules/imports/wornRules';
+import {bombSplashOnFailure,ignoresBombCover,isLoreSelector,playsWhileWorn,targetDistanceFact,wornOptionDomain,wornSelectors} from '../src/lib/rules/imports/wornRules';
 import {translatePredicate} from '../src/lib/rules/imports/foundryTranslation.mjs';
 import {admissibleOwnedValue} from '../src/lib/rules/imports/ownedValueFacts';
 import {nativeOptionDomain} from '../src/lib/rules/core/nativeRollOptions';
@@ -127,7 +127,7 @@ function passiveRules(raw:unknown,id:string,source:RuleSource,worn=false):RuleEl
  // Label and hideIfDisabled only affect Foundry's own roll dialog.
  const {predicate:condition,label,hideIfDisabled,...rule}=raw as {predicate?:unknown;label?:unknown;hideIfDisabled?:unknown;value?:unknown};
  if(label!==undefined&&typeof label!=='string'||hideIfDisabled!==undefined&&typeof hideIfDisabled!=='boolean')return;
- const parts=passiveParts(rule,(v:unknown)=>v!==0&&admissibleOwnedValue(v),worn?[...wornSelectors]:[]);
+ const parts=passiveParts(rule,(v:unknown)=>v!==0&&admissibleOwnedValue(v),worn?[...wornSelectors,...[(rule as {selector?:unknown}).selector].flat().map(String).filter(isLoreSelector)]:[]);
  const conditional=Array.isArray(condition)?condition.length>0:condition!==undefined;
  const predicate=conditional?passivePredicate(condition,worn):undefined;
  if(!parts||conditional&&!predicate)return;
@@ -236,7 +236,6 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
   if(compiled)rules.push(...compiled);
   else unresolved.push('Rule '+i+(worn?.unstated.has(i)?' not stated by the text: ':' not compiled: ')+String((rule as {key?:unknown}|null)?.key));
  }
- unresolved.push(...worn?.unread??[]);
  for(const clause of clauses.get(dniId(d,root))??[])unresolved.push('Excluded clause (DNI): '+clause);
  const text=plain(html);
  for(const sentence of [...override?.flavor??[],...override?.unplayed??[]])if(!hasSentence(text,sentence))throw Error('Stale correction: '+d.id);
@@ -362,11 +361,11 @@ function deliversVenom(e:CompiledEntry):boolean{
 /** The entries play reads: every ability whose offered reaction compiled in
  * full and that has its own live owner, and every item in the
  * equipment catalog whose use did. */
-const wornLive=new Set<string>(wornSelectors),wornKinds=new Set(['Resistance','BaseSpeed','DexterityModifierCap']);
+const wornLive=new Set<string>(wornSelectors),wornKinds=new Set(['Resistance','BaseSpeed','DexterityModifierCap',ignoresBombCover,bombSplashOnFailure]);
 /** A worn item plays its constant bonuses, Speeds and resistances only. Everything else it does stays
  * listed, so it is never mistaken for a complete item. */
 function runtimeWorn(e:CompiledEntry):CompiledEntry{
- const played=(r:RuleElement)=>wornKinds.has(r.type)||wornLive.has(String(r.data.selector)),other=e.rules.filter(r=>!played(r));
+ const played=(r:RuleElement)=>wornKinds.has(r.type)||wornLive.has(String(r.data.selector))||isLoreSelector(String(r.data.selector)),other=e.rules.filter(r=>!played(r));
  return {...e,status:'partial',rules:e.rules.filter(played),actions:[],triggers:[],resources:[],
   unresolvedClauses:[...e.unresolvedClauses.filter(c=>/^(?:Rule |Excluded clause)/.test(c)),...other.map(r=>'Rule '+/\/rule:(\d+)/.exec(r.id)![1]+' not applied while worn: '+(r.data.selector??r.type+' '+r.data.type)),'Remaining text not compiled']};
 }
