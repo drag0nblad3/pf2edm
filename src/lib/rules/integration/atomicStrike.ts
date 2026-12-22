@@ -701,7 +701,7 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
    const amount=packets.reduce((n,p)=>n+p.amount,0);
    const planned=planStrikeAffliction(attacker,weapon,target,geometry,mode,instance.actionId);
    const affliction=planned&&attacker.side==='pc'?{...planned,injury:packets.some(p=>(p.type==='piercing'||p.type==='slashing')&&p.amount>0),critical}:planned;
-   const saveRider=planStrikeSaveRider(attacker,weapon,geometry);
+   const saveRider=planStrikeSaveRider(attacker,weapon,geometry,critical);
    const damagePlan:PendingStrikeDamage={
      ...(instance.actionId===TIGER_SLASH_PUSH?{tigerPushWeaponId:weaponId}:{}),
      ...(submergedWaterFootprint(target,geometry.tileMap)?{aquaticResistance:true}:{}),

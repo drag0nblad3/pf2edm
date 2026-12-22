@@ -12,6 +12,7 @@ import {ancestryRecallSaveModifiers} from './ancestryRecallRewards';
 import {resolveRolledEffectSave} from '../combat/statistics';
 import {applyIncapacitation,dieRollerFromRandom} from '../resolution/checks';
 import {resolveExplicitSaveOutcome} from './spellSaveOutcomes';
+import {isLiving} from '../../spellEffects';
 import {movementSaveContext} from './deadweightMutagenRules';
 import {settleSaveOutcome} from './saveOutcomeSettlement';
 
@@ -20,7 +21,7 @@ import {settleSaveOutcome} from './saveOutcomeSettlement';
  * Settled inside the Strike's damage completion, after defense windows. */
 export const STRIKE_SAVE_RIDER='strike.save-rider';
 const prefix='Published rule (manual unless separately automated): ';
-export interface StrikeSaveRiderPlan {sourceItemId:string;weaponId:string;dc:number;nowSeconds?:number}
+export interface StrikeSaveRiderPlan {sourceItemId:string;weaponId:string;dc:number;nowSeconds?:number;critical?:boolean}
 
 export function ownedStrikeSaveRider(a:Combatant,w:WeaponAttack):StrikeSaveRiderRow|undefined{
  const root=a.monsterSaveRoot,row=root&&publishedStrikeSaveRiderRow(root.parentId);
@@ -31,12 +32,12 @@ export function ownedStrikeSaveRider(a:Combatant,w:WeaponAttack):StrikeSaveRider
  return row;
 }
 /** Monster Core weak and elite templates shift every DC by 2. */
-export function planStrikeSaveRider(a:Combatant,w:WeaponAttack,g:StrikeGeometry):StrikeSaveRiderPlan|undefined{
+export function planStrikeSaveRider(a:Combatant,w:WeaponAttack,g:StrikeGeometry,critical=false):StrikeSaveRiderPlan|undefined{
  const row=ownedStrikeSaveRider(a,w);
  if(!row||!Array.isArray(g.encounter.enemies))return;
  const root=lookupCreature(row.root),projection=root&&projectEnemyTemplate(a,g.encounter,root.level);
  if(!projection||projection.placed.compendiumId!==row.root)return;
- return {sourceItemId:row.item,weaponId:w.id,dc:templateDC(projection.template,row.dc),...(Number.isSafeInteger(g.nowSeconds)&&g.nowSeconds!>=0?{nowSeconds:g.nowSeconds}:{})};
+ return {sourceItemId:row.item,weaponId:w.id,dc:templateDC(projection.template,row.dc),...(critical?{critical}:{}),...(Number.isSafeInteger(g.nowSeconds)&&g.nowSeconds!>=0?{nowSeconds:g.nowSeconds}:{})};
 }
 // Match the source trait convention used by published native save abilities.
 const magicalRider=(row:StrikeSaveRiderRow)=>row.traits.some(t=>['magical','arcane','divine','occult','primal'].includes(t));
@@ -65,7 +66,7 @@ function outcomeState(state:readonly Combatant[],a:Combatant,t:Combatant,row:Str
 export function applyStrikeSaveRiderChange(state:readonly Combatant[],change:StateChange):Combatant[]{
  const d=change.data,a=state.find(c=>c.id===d.attackerId),t=state.find(c=>c.id===change.entityId),w=a?.weapons.find(v=>v.id===d.weaponId);
  const row=a&&w&&ownedStrikeSaveRider(a,w);
- if(!a||!t||!row||change.type!==STRIKE_SAVE_RIDER||change.source.id!==row.item||change.source.kind!=='creature'||a.lastStrikeHit?.targetId!==t.id||a.lastStrikeHit.weaponId!==w!.id||
+ if(!a||!t||!row||change.type!==STRIKE_SAVE_RIDER||change.source.id!==row.item||change.source.kind!=='creature'||d.reaction!==undefined&&d.reaction!==true||d.reaction!==true&&(a.lastStrikeHit?.targetId!==t.id||a.lastStrikeHit.weaponId!==w!.id)||
     typeof d.dc!=='number'||(a.effectiveCreatureTemplate!==undefined?d.dc!==templateDC(a.effectiveCreatureTemplate,row.dc):![0,2].includes(Math.abs(d.dc-row.dc)))||typeof d.natural!=='number'||!Number.isSafeInteger(d.natural)||d.natural<1||d.natural>20||d.nowSeconds!==undefined&&(typeof d.nowSeconds!=='number'||!Number.isSafeInteger(d.nowSeconds)||d.nowSeconds<0))throw Error('Invalid Strike save rider receipt');
  const check=saveFor(t,a,row,d.dc,d.natural,typeof d.nowSeconds==='number'?d.nowSeconds:undefined);
  if(check.degree!==d.degree||check.total!==d.total)throw Error('Strike save rider differs from live check');
@@ -73,12 +74,15 @@ export function applyStrikeSaveRiderChange(state:readonly Combatant[],change:Sta
  // a second time on a subsequent rider save.
  return outcomeState(state,a,t,row,check.degree,change.id,typeof d.turnOwnerId==='string'?d.turnOwnerId:undefined,d.nowSeconds);
 }
-export function settleStrikeSaveRider(state:readonly Combatant[],instance:ActionInstance,targetId:string,plan:StrikeSaveRiderPlan,random:RandomSource,turnOwnerId:string){
+export function settleStrikeSaveRider(state:readonly Combatant[],instance:ActionInstance,targetId:string,plan:StrikeSaveRiderPlan,random:RandomSource,turnOwnerId:string,damageDealt=0){
  const a=state.find(c=>c.id===instance.actorId),t=state.find(c=>c.id===targetId),w=a?.weapons.find(v=>v.id===plan.weaponId),row=a&&w&&ownedStrikeSaveRider(a,w);
  if(!a||!t||!row||row.item!==plan.sourceItemId)throw Error('Unbound Strike save rider plan');
- if(t.defeated||a.lastStrikeHit?.targetId!==t.id||explicitEffectTraitImmunities(t,row.traits,'limited').length)return {state:[...state],changes:[] as StateChange[],events:[] as RuleEvent[]};
+ const met=(row.on!=='critical'||plan.critical===true)&&(row.on!=='damage'||damageDealt>0)&&(!row.living||isLiving(t));
+ // A reaction hit leaves no lastStrikeHit, because it is not the attacker's action.
+ const reaction=instance.mode==='reaction';
+ if(!met||t.defeated||!reaction&&a.lastStrikeHit?.targetId!==t.id||explicitEffectTraitImmunities(t,row.traits,'limited').length)return {state:[...state],changes:[] as StateChange[],events:[] as RuleEvent[]};
  const natural=dieRollerFromRandom(random)(20),check=saveFor(t,a,row,plan.dc,natural,plan.nowSeconds),id=instance.id+':save-rider:'+targetId;
- const change:StateChange={id,type:STRIKE_SAVE_RIDER,source:{id:row.item,kind:'creature',name:row.name},entityId:t.id,data:{attackerId:a.id,weaponId:plan.weaponId,dc:plan.dc,natural,total:check.total,degree:check.degree,turnOwnerId,...(plan.nowSeconds===undefined?{}:{nowSeconds:plan.nowSeconds})}};
+ const change:StateChange={id,type:STRIKE_SAVE_RIDER,source:{id:row.item,kind:'creature',name:row.name},entityId:t.id,data:{attackerId:a.id,weaponId:plan.weaponId,dc:plan.dc,natural,total:check.total,degree:check.degree,turnOwnerId,...(reaction?{reaction:true}:{}),...(plan.nowSeconds===undefined?{}:{nowSeconds:plan.nowSeconds})}};
  const event:RuleEvent={id:id+':save',type:'check.degree',transactionId:instance.rootId,actorId:t.id,actionId:row.item,targetIds:[t.id],data:{natural,dc:plan.dc,total:check.total,degree:check.degree,saveType:row.save,label:row.name}};
  return {state:applyStrikeSaveRiderChange(state,change),changes:[change],events:[event]};
 }

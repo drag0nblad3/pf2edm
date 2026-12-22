@@ -25,7 +25,7 @@ const twoPart={...weapon,damageComponents:[...weapon.damageComponents,{formula:'
 assert.equal(meleeDamageContextSupported(twoPart),true);
 assert.equal(strikeDamageSource(actor,twoPart,{requireCompleteContext:true}).magical,true);
 assert.equal(resolveDamagePackets(target,[...packets,{amount:3,type:'fire'}],undefined,strikeDamageSource(actor,twoPart)).total,18);
-assert.equal(meleeDamageContextSupported({...weapon,damageComponents:[...weapon.damageComponents,{formula:'1d4',type:'fire',category:'persistent'}]}),false);
+assert.equal(meleeDamageContextSupported({...weapon,damageComponents:[...weapon.damageComponents,{formula:'1d4',type:'fire',category:'persistent'}]}),true);
 assert.equal(strikeDamageSource(actor,{...weapon,traits:['finesse']}),undefined);
 assert.throws(()=>resolveDamagePackets(target,packets,undefined,{sanctification:'fake'}),/Invalid sanctification/);
 console.log('Native damage trait context matches holy/unholy/magical IWR without type conversion, double application or unsupported mixed packet admission');
@@ -34,3 +34,4 @@ assert.equal(strikeDamageSource(actor,weapon,{mixed:true}),undefined);
 assert.equal(strikeDamageSource(actor,{...weapon,traits:['holy','unholy']})?.sanctification,undefined);
 assert.equal(resolveDamagePackets(target,packets,undefined,{sanctification:'holy'}).total,18);
 assert.equal(resolveDamagePackets({...target,weaknesses:[{type:'non-magical',value:5}]},packets,undefined,{magical:false}).total,14);
+assert.equal(meleeDamageContextSupported({...weapon,damageComponents:[{formula:'1d4',type:'fire',category:'persistent'}]}),false,'persistent damage alone is no hit');
