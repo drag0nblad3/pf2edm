@@ -13,9 +13,10 @@ import type {CompiledEntry,Predicate} from '../src/lib/rules/core/contracts';
 import {RuleRegistry} from '../src/lib/rules/core/ruleRegistry';
 import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
 import {actorDistanceFact,selfWoundedFact,damageTypeOption,naturalReachOption,triggerOptions} from '../src/lib/rules/core/triggerOptions.mjs';
-import {archiveDocs,archiveGlossary,awaitingVerification,compileDocs,isExcluded,isUnplayedClause,isWorn,plain,runtimeEntries,runtimeFile,serializeEntries,sourceKind,type EntryOverrides,type SourceDoc} from './compile-entries';
+import { archiveDocs, archiveGlossary, awaitingVerification, compileDocs, isExcluded, isWorn, plain, playsConstantly, runtimeEntries, runtimeFile, serializeEntries, sourceKind, type EntryOverrides, type SourceDoc, isUnplayedClause } from './compile-entries';
 import {checkCreatureBlock,checkDefenseEntry} from './fuzz-defense-entries';
 import {checkCoatingEntry} from './fuzz-coating-entries';
+import {checkConstantEntry} from './fuzz-constant-entries';
 import {checkPassiveRules} from './fuzz-passive-rules';
 import {checkItemEntry} from './fuzz-item-entries';
 import {checkPoisonEntry} from './fuzz-poison-entries';
@@ -127,6 +128,8 @@ export interface FuzzReport {
  readonly partly:readonly string[];
  /** Worn items whose constant bonuses the live owner applied exactly. */
  readonly worn:{readonly cases:number;readonly bonuses:number;readonly verified:readonly string[]};
+ /** A creature's constant abilities, each checked on its own Strikes and saves. */
+ readonly constant:{readonly cases:number;readonly verified:readonly string[]};
  /** Every executable entry once. `text`: ran clean, but part of its text is not compiled. */
  readonly dispositions:Readonly<Record<'verified'|'text'|'data'|'engine',number>>;
  readonly gaps:Readonly<Record<string,number>>;
@@ -151,6 +154,7 @@ export function fuzz(docs:readonly SourceDoc[],entries:readonly CompiledEntry[],
  const effects=effectDocs(docs);
  const dispositions={verified:0,text:0,data:0,engine:0};
  const wornRows=new Map(runtime.filter(e=>e.worn).map(e=>[e.sourceId,e])),worn={cases:0,bonuses:0,verified:[] as string[]};
+ const constant={cases:0,verified:[] as string[]};
  let checked=0;
  const random=(id:string)=>entryRandom(seed,id);
  const check=(d:SourceDoc)=>{
@@ -158,7 +162,14 @@ export function fuzz(docs:readonly SourceDoc[],entries:readonly CompiledEntry[],
   if(!e)return;
   checked++;
   failures.push(...checkReferences(e,d));
-  if(e.rules.length){
+  if(e.rules.some(r=>r.id.startsWith(e.sourceId+'/constant:'))){
+   if(playsConstantly(e)){
+    const r=checkConstantEntry(e,d);
+    constant.cases+=r.cases;failures.push(...r.failures);
+    if(r.gap)gaps[r.gap]=(gaps[r.gap]??0)+1;
+    else if(!r.failures.length){constant.verified.push(e.sourceId);verified.add(e.sourceId);}
+   }
+  }else if(e.rules.length){
    // Worn rules are compared after the reviewed corrections; the check below reads the raw ones.
    const source=isWorn(d)?{...d,system:{...d.system,rules:wornSourceRules(d.system.rules??[],plain(d.system.description?.value??''),corrections[d.id]?.worn).rules}}:d;
    const r=checkPassiveRules(e,source,random(e.sourceId));
@@ -204,7 +215,7 @@ export function fuzz(docs:readonly SourceDoc[],entries:readonly CompiledEntry[],
  const accounted=Object.values(dispositions).reduce((n,x)=>n+x,0);
  if(!failures.length&&accounted!==executable.entries)failures.push('Accounted for '+accounted+' of '+executable.entries+' executable entries');
  const sorted=<T>(o:Record<string,T>)=>Object.fromEntries(Object.entries(o).sort(([a],[b])=>a<b?-1:1));
- return {seed,entries:entries.length,passive,executable,verified:[...verified].sort(),partly:[...partly].sort(),worn:{...worn,verified:worn.verified.sort()},dispositions,gaps:sorted(gaps),catalogs:sorted(catalogs),failures};
+ return {seed,entries:entries.length,passive,executable,verified:[...verified].sort(),partly:[...partly].sort(),worn:{...worn,verified:worn.verified.sort()},constant:{...constant,verified:constant.verified.sort()},dispositions,gaps:sorted(gaps),catalogs:sorted(catalogs),failures};
 }
 /** The entries play reads, marked automated. Every one must have been verified
  * by this very report. A stat block's own ability that could not be is left out,

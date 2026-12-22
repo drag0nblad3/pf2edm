@@ -77,7 +77,7 @@ import {containmentActionDefinitions} from './internalContainmentActions';
 import {enemyEscapeDefinition} from './enemyEscape';
 import {enemyRetchDefinition} from './enemyRetch';
 import { morayJawsDefinition } from './morayJaws';
-import { bloodDrainDefinition, wolfWorryDefinition, mistConstrictDefinition } from './monsterConstrict';
+import { bloodDrainDefinition, wolfWorryDefinition } from './monsterConstrict';
 import { monsterGrabDefinition, improvedGrabDefinition } from './monsterGrab';
 import {combatRepairDefinitions} from './combatRepair';
 import {resuscitateDefinition} from './nativeResuscitate';
@@ -351,7 +351,6 @@ export function getBasicCombatRegistry():RuleRegistry{
  registry.registerAction(stealShadowDefinition);
  for(const d of radialFollowupDefinitions)registry.registerAction(d);
  registry.registerAction(improvedGrabDefinition);
- registry.registerAction(mistConstrictDefinition);
  registry.registerAction(bloodDrainDefinition);
  registry.registerAction(bloodNourishmentDefinition);
  registry.registerAction(wolfWorryDefinition);

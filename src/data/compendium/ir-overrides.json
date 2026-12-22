@@ -1210,6 +1210,11 @@
     "You lash out at a foe that leaves an opening."
    ]
   },
+  "pathfinder-monster-core-2:YKHMhYikhIUovuEE/item:EZUt9jWhavUO9GTH": {
+   "flavor": [
+    "The trilobites in the swarm latch onto creatures and gnaw at them."
+   ]
+  },
   "pathfinder-monster-core-2:gdr3v0rBehOKnh82/item:3cg3g68BHnzyABaT": {
    "flavor": [
     "You lash out at a foe that leaves an opening."
@@ -1218,6 +1223,21 @@
   "pathfinder-monster-core-2:jgTjzUA2nJKYY2Tu/item:dZqrN7tlZBZ3NvLk": {
    "flavor": [
     "You lash out at a foe that leaves an opening."
+   ]
+  },
+  "pathfinder-monster-core:KdW5UeZSqeTZZlo5/item:IZ5Q9oQE8jylYahf": {
+   "flavor": [
+    "The frequency of this sound is such that it is completely imperceptible to humanoids, but the damage it wreaks is all too evident."
+   ]
+  },
+  "pathfinder-monster-core:UQRvCkhkS1ChOzLE/item:NNT17XFQQ7k9rkn3": {
+   "flavor": [
+    "The gongorinan opens its maw to reveal the forms Hidden there, making observers question their own bodies."
+   ]
+  },
+  "pathfinder-monster-core:rmJItn5jMW7Af0Iy/item:lFFJEvkkHiFKVLEu": {
+   "flavor": [
+    "Tooth fairies pinch their victims' fingers, noses, ears, or similar protruding body parts."
    ]
   },
   "pathfinder-npc-core:3qDYEHtyAobpCg5r/item:cFHJlVinmzogV39U": {

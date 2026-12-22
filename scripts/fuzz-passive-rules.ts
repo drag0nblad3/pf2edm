@@ -81,6 +81,24 @@ const strings=(raw:unknown,found=new Set<string>()):Set<string>=>{
 const skills=['acrobatics','arcana','athletics','crafting','deception','diplomacy','intimidation','medicine','nature','occultism','performance','religion','society','stealth','survival','thievery'];
 const statistics:Record<string,readonly string[]>={'saving-throw':['fortitude','reflex','will'],'skill-check':skills,'attack-roll':['attack']};
 
+const order=['criticalFailure','failure','success','criticalSuccess'];
+/** A published change of degree, worked out from its words. */
+function changedDegree(degree:string,change:string|undefined):string{
+ if(!change)return degree;
+ const at=order.indexOf(degree),steps=change.startsWith('two-')?2:1;
+ return change.startsWith('to-')?order[['critical-failure','failure','success','critical-success'].indexOf(change.slice(3))]:order[Math.max(0,Math.min(3,at+(change.endsWith('better')?steps:-steps)))];
+}
+/** Each named statistic's own check, at every degree, and one it does not name. */
+function checkDegrees(raw:Record<string,unknown>,rules:CompiledEntry['rules'],on:ReadonlySet<string>,targets:readonly string[]):void{
+ for(const statistic of [...targets,targets.includes('perception')?'attack':'perception'])for(const degree of order){
+  const adjustment=raw.adjustment as Record<string,string>,active=targets.includes(statistic)&&sourcePredicate(raw.predicate,on);
+  const expected=active?changedDegree(degree,adjustment[degree]??adjustment.all):degree,mine=rules.filter(r=>r.data.selector===statistic);
+  const kind=['fortitude','reflex','will'].includes(statistic)?'save':['perception','attack'].includes(statistic)?statistic as 'attack':'skill';
+  const out=registry.collect(mine,{actorId:'owner',targetIds:[],actionId:'degree',source:rules[0].source,traits:{},options:[...on],facts:{},roll:{id:'degree',kind,selector:statistic,subjectId:'owner'}});
+  const found=out.degreeAdjustments.filter(a=>(a.from as readonly string[]).includes(degree)),got=found.reduce((d,a)=>a.to??order[Math.max(0,Math.min(3,order.indexOf(d)+a.shift!))],degree);
+  if(out.issues.length||found.length>1||got!==expected)throw Error('options ['+[...on].join(', ')+'], '+statistic+' '+degree+': expected '+expected+', got '+got);
+ }
+}
 export interface PassiveResult {readonly rules:number;readonly cases:number;readonly failures:readonly string[]}
 /** Every option combination up to 2^6, then a seeded sample, across levels and
  * ranks. Each statistic of the source rule must receive its value exactly when
@@ -106,9 +124,10 @@ export function checkPassiveRules(entry:CompiledEntry,doc:SourceDoc,random:Rando
    const names=[...new Set([...strings(raw.predicate),...rules.flatMap(r=>[...optionsOf(r.predicate)])])];
    const all=names.length<=6,total=all?2**names.length:samples;
    const targets=[...new Set((raw.key==='FlatModifier'?[raw.selector].flat():[raw.type].flat()) as string[])].flatMap(s=>raw.key==='FlatModifier'?statistics[s]??[s]:[s]);
-   const formula=typeof raw.value!=='number',ranked=JSON.stringify(raw.value).includes('.rank');
+   const formula=typeof raw.value!=='number',ranked=JSON.stringify(raw.value??null).includes('.rank');
    for(let i=0;i<total;i++){
     const on=new Set(names.filter((_,bit)=>all?i&1<<bit:random.next()<0.5));
+    if(raw.key==='AdjustDegreeOfSuccess'){cases++;checkDegrees(raw,rules,on,[...new Set([raw.selector].flat() as string[])].flatMap(s=>statistics[s]??[s]));continue;}
     for(let level=1;level<=(formula?20:1);level++)for(let rank=0;rank<=(ranked?4:0);rank++){
      cases++;
      const active=sourcePredicate(raw.predicate,on),value=active?sourceValue(raw.value,{level,rank}):0;

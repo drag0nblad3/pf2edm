@@ -24,7 +24,7 @@ import {submergedWaterFootprint} from '../combat/waterMovement';
 import {pointBlankDamage} from './fighterStances';
 import {championStrikeSpiritDamage} from '../progression/champion';
 import {implementsEmpowerment} from './thaumaturge';
-import {sedacthyExploitWeakness} from './sedacthy';
+import {constantStrikeDice} from '../imports/creatureConstants';
 import {sizeMeleeDamageBonus} from '../combat/sizeEffects';
 import {creatureDistanceFt} from '../combat/gridGeometry';
 import {liveWeaponTraitProfile,gravityWeaponDamage} from './weaponHistory';
@@ -43,7 +43,7 @@ import {hasCondition,statusBonus,statusPenalty} from '../../combatEngine';
 import {countAlliesWithMeleeReach} from './meleeReach';
 import {rogueSneakAttackWeaponEligible,sneakAttackProfile} from './sneakAttack';
 import {direWolfRootId,DIRE_WOLF_JAWS_ID} from './packAnimals';
-import {monsterStrikeRiders,monsterStrikeRiderApplies} from '../../monsterRules';
+import {monsterStrikeRiders} from '../../monsterRules';
 import {rollFormula} from '../../pf2eRules';
 import {hasCriticalHitImmunity,supportedAdditionalDamage} from '../../damagePackets';
 import {effectiveShieldWeapon,rageDamageProfile,strategicDice,swashbucklerPrecision,rangerPrecisionDice,rangerPreyActive,rageAppliesToWeapon,preciseStrikeWeaponEligible,furiousFinishBonus,titanMaulerWeapon,witnessedSpellcaster} from '../../playerRules';
@@ -212,7 +212,6 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     const bounty=bountyHunterPrecision(attacker,target,weapon,isOffGuard,options?.nonlethal);
     if(bounty){baseDiceCount+=bounty;precisionDmg+=formula('1d4').total;}
     for(const rider of monsterStrikeRiders(attacker)){
-      if(!monsterStrikeRiderApplies(rider,weapon))continue;
       // Preserve the detached Dire Wolf weapon safeguard. Linked Pack Attack is resolved once by monsterStrikeRiders.
       if(rider.predicate==='pack'&&weapon.id===DIRE_WOLF_JAWS_ID&&attacker.monsterSaveRoot?.parentId!==direWolfRootId)continue;
       const eligible=rider.predicate==='off-guard'?isOffGuard:countAlliesWithMeleeReach(attacker,target,combatants,options?.tileMap)>=2;
@@ -222,9 +221,18 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
       if(rider.category==='precision')precisionDmg+=amount;
       else baseDmg+=amount;
     }
+    // A creature's own constant dice: precision and more of the same damage join
+    // the Strike, and any other type is its own packet.
+    const constantDice=constantStrikeDice(attacker,weapon,target,isOffGuard);
+    for(const d of constantDice){
+      if(d.category==='persistent'||!d.weapon)continue;
+      baseDiceCount+=d.count;
+      const amount=formula(`${d.count}d${d.sides}`).total;
+      if(d.category==='precision')precisionDmg+=amount;
+      else baseDmg+=amount;
+    }
     const aquaticPredator=aquaticPredatorDamage(attacker,weapon,options?.tileMap);
     if(aquaticPredator){baseDiceCount+=countFormulaDice(aquaticPredator);baseDmg+=formula(aquaticPredator).total;}
-    if(sedacthyExploitWeakness(attacker,target)){baseDiceCount++;baseDmg+=roll(6);}
     // Only the actually doubled non-precision primary damage authorizes a
     // reduction here. Preserve independent precision and critical-only dice.
     const chainCut=target.wearingArmor&&target.chainSpecializationReduction?boundedCriticalDamageReduction(baseDmg,immediateMultiplier,target.chainSpecializationReduction):0;
@@ -261,6 +269,10 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
       c.mountedRiderId===attacker.id && c.supportBenefitActive && c.supportEffectKey==='antelope_bleed' &&
       !c.defeated && creatureDistanceFt(c,target)<=5)){
       persistentOnHit.push({formula:'1d6',type:'bleed',category:'persistent'});
+    }
+    for(const d of constantDice){
+      if(d.category==='persistent')persistentOnHit.push({formula:`${d.count}d${d.sides}`,type:d.type,category:'persistent'});
+      else if(!d.weapon){baseDiceCount+=d.count;extraPackets.push({amount:formula(`${d.count}d${d.sides}`).total*immediateMultiplier,type:d.type});}
     }
     if(enemyRider?.category==='persistent')persistentOnHit.push({formula:enemyRider.formula,type:enemyRider.type,category:'persistent'});
     if(enemyRider?.category==='packet'){baseDiceCount+=countFormulaDice(enemyRider.formula);extraPackets.push({amount:formula(enemyRider.formula).total*immediateMultiplier,type:enemyRider.type});}
@@ -382,7 +394,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
  const cascadeOnly=!!cascade&&extraPackets.length===1&&!runeBonus&&!persistentOnHit.length&&!supportConditionsToApply.length;
  const hallowedOnly=hallowed>0&&extraPackets.length===0&&!runeBonus&&!persistentOnHit.length&&!supportConditionsToApply.length;
  // A reviewed enemy rider's dice are part of the same Strike and share its damage source.
- const enemyRiderOnly=enemyRider?.category==='packet'&&!hallowed&&extraPackets.length===weaponComponentPackets+1&&!runeBonus&&!supportConditionsToApply.length;
+ const enemyRiderOnly=(enemyRider?.category==='packet'||constantDice.some(d=>d.category==='ordinary'&&!d.weapon))&&!hallowed&&extraPackets.length===weaponComponentPackets+1&&!runeBonus&&!supportConditionsToApply.length;
  if(hallowed){extraPackets.push({type:'spirit',amount:hallowed});runeNotes.push('+'+hallowed+' spirit (Hallowed Strikes)');}
  const persistentWithAncestry=weaponHasPropertyRune(weapon,'merciful')?[]:applyBurnItPersistentFire(attacker,persistentOnHit);
  return {baseDmg,precisionDmg,diceRolled,rolledDiceCount,criticalImmune,runeBonus,extraPackets,weaponComponentPackets,propertyRunePackets,shockArcDamage,cascadeOnly,hallowedOnly,enemyRiderOnly,persistentOnHit:persistentWithAncestry,runeNotes,supportConditionsToApply,hunterUpdate,modifierTrace:damageModifiers.trace,weaponDiceOverrideIds:baseProfile.appliedIds,damageAlterationTrace:riders.alterationTrace,modifierIssues:[...inherited.issues,...inheritedRiders.issues]};

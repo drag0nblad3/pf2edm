@@ -19,7 +19,7 @@ import {reviewedBosunPike,reviewedBosunFist} from './bosunPike';
 import {publishedPhysicalWeaponIssue} from './publishedReloadStock';
 import {publishedAffliction} from '../imports/publishedAfflictions';
 import {ownedStrikeAfflictionWeapon} from './strikeAffliction';
-import {bindPublishedMonsterSave,PUBLISHED_MONSTER_SAVE_PREFIX} from './publishedMonsterSaveAbilities';
+import {bindPublishedMonsterSave,publishedSaveAction} from './publishedMonsterSaveAbilities';
 import {routeNativeDamageRequest} from './nativeDamageRequest';
 import {reviewedSaveAbilityRequest} from './reviewedSaveAbility';
 import {effectiveAfflictionSource} from './afflictionConditions';
@@ -241,10 +241,11 @@ export function strikeAfflictionGreenlightIssues(actor:Combatant,ability:EnemyAb
    return issues;
   }
   if('abilityItemId' in b.source){
-   const actionId=PUBLISHED_MONSTER_SAVE_PREFIX+parentId+'/swarming-bites';
+   const actionId=publishedSaveAction(parentId+'/item:'+b.source.abilityItemId);
+   if(!actionId)return ['Swarm affliction carrier ability not bound'];
    const bound=bindPublishedMonsterSave(origin,actionId,g.strike);
-   if(!bound||bound.occupiedAffliction?.sourceItemId!==sourceItemId)return ['Swarm affliction carrier ability not bound'];
-   const failTarget:Combatant={...probePc(origin,origin.x,origin.y),saves:{fortitude:eff.dc-12,reflex:bound.dc-12,will:0}};
+   if(!bound||bound.exposure?.sourceItemId!==sourceItemId)return ['Swarm affliction carrier ability not bound'];
+   const failTarget:Combatant={...probePc(origin,origin.x,origin.y),saves:{fortitude:eff.dc-12,reflex:0,will:0,[bound.save]:bound.dc-12}};
    const req=reviewedSaveAbilityRequest('swarm-aff:fail',origin.id,actionId,{kind:'area'});
    const run=routeNativeDamageRequest(initialCombatantSnapshot([origin,failTarget]),req,g.strike,midRandom);
    if(run?.route.kind!=='native'||run.route.result.status!=='completed')return ['Swarm affliction carrier failed to settle'];
