@@ -7,7 +7,7 @@ import {REACTION_STRIKE_PROFILES} from '../src/lib/rules/integration/legacyReact
 import {RuleRegistry} from '../src/lib/rules/core/ruleRegistry';
 import {nativeOptionDomain,projectNativeRollOptions} from '../src/lib/rules/core/nativeRollOptions';
 import {entryReactionBindings} from '../src/lib/rules/core/entryTriggers';
-import {parseTrigger,triggerOptions} from '../scripts/entry-triggers-grammar.mjs';
+import {actorDistanceFact,parseTrigger,triggerOptions} from '../scripts/entry-triggers-grammar.mjs';
 import {matchesPredicate} from '../src/lib/rules/core/predicates';
 import {matchReactionTrigger} from '../src/lib/rules/resolution/reactionTriggers.mjs';
 import type {CompiledTrigger,RuleContext} from '../src/lib/rules/core/contracts';
@@ -67,12 +67,31 @@ assert.throws(()=>compileEntry(pinned.get('feats:qav9ec9cR4lFcz3C')!,undefined,{
 assert.throws(()=>compileEntry(pinned.get('actions:9pLCYNlHGvVdxN8w')!,undefined,{flavor:['x']}),/Invalid correction/,'never bypasses DNI');
 assert.throws(()=>compileDocs([],{'feats:gone':{flavor:['x']}}),/without a source/);
 
+const doc=(over:Partial<SourceDoc>&{system:SourceDoc['system']}):SourceDoc=>({id:'equipment:'+(over.sourceId??'x'),sourceId:'x',name:'X',type:'consumable',pack:'equipment',...over});
+// A creature's own name reads as "you"; anyone else's stays a different subject.
+const ability=(owner:string,text:string,rules:object[]=[])=>compileEntry(doc({id:'b:c/item:x',type:'action',system:{actionType:{value:'reaction'},rules,description:{value:text}}}),
+ doc({id:'b:c',type:'npc',name:owner,system:{}}))!;
+const triggered=(owner:string,text:string)=>ability(owner,'<p><strong>Trigger</strong> '+text+'</p>').triggers;
+for(const [owner,text] of [['Adult Red Dragon (Spellcaster)','The dragon is targeted with an attack'],['Nairu','Nairu is targeted with an attack.'],['Goblin','The monster is targeted by an attack']])
+ assert.equal(triggered(owner,text)[0]?.event,'check.before',text);
+for(const [owner,text] of [['Goblin','The dragon is targeted with an attack'],['Red Dragon','The red is targeted with an attack'],['Goblin Warrior',"The goblin is targeted with an attack"]])
+ assert.equal(triggered(owner,text).length,0,text);
+const near=triggered('Red Dragon',"A creature within 15 feet damages the dragon")[0];
+const at=(feet:number)=>matchesPredicate(near.predicate,{actorId:'r',targetIds:[],source:strike.actions[0].source,actionId:'x',traits:{},options:[o.targetsSelf],facts:{[actorDistanceFact]:feet}} as RuleContext);
+assert.deepEqual([at(15),at(20)],[true,false]);
+// Nimble Dodge: Foundry's toggle compiles with the sentence only if they agree.
+const dodge='<p><strong>Trigger</strong> The rogue is targeted with an attack</p><hr /><p><strong>Effect</strong> The rogue gains a +2 circumstance bonus to AC against the triggering attack.</p>';
+const toggle=(value:number)=>[{key:'RollOption',domain:'ac',option:'nimble-dodge',toggleable:true},{key:'FlatModifier',predicate:['nimble-dodge'],selector:'ac',type:'circumstance',value}];
+const dodging=ability('Rogue',dodge,toggle(2));
+assert.deepEqual([dodging.actions[0].automation,dodging.actions[0].target.kind,dodging.actions[0].effects[0].data.value],['automated','self',2]);
+assert.equal(ability('Rogue',dodge,toggle(1)).actions[0].automation,'manual');
+
 // Only complete sentences compile.
 assert.equal(parseTrigger('Your turn begins and you are dying'),undefined);
 assert.equal(parseTrigger("A creature within reach of the dragon's tail uses a move action"),undefined);
+assert.equal(parseTrigger("A creature within reach of the dragon's tail uses a move action or leaves a square during a move action it's using"),undefined,'whose tail');
 assert.ok(parseTrigger("A creature within the monster's reach uses a manipulate action or a move action, makes a ranged attack, or leaves a square during a move action it's using."));
 
-const doc=(over:Partial<SourceDoc>&{system:SourceDoc['system']}):SourceDoc=>({id:'equipment:'+(over.sourceId??'x'),sourceId:'x',name:'X',type:'consumable',pack:'equipment',...over});
 const potion=compileEntry(doc({system:{uses:{max:1,autoDestroy:true},description:{value:'<p>Drink.</p>'}}}))!;
 assert.deepEqual(potion.resources.map(r=>[r.scope,r.max,r.recovery.kind]),[['source',1,'never']]);
 assert.equal(compileEntry(doc({system:{uses:{max:1,autoDestroy:false}}}))!.resources.length,0,'a wand is not a finite pool');
