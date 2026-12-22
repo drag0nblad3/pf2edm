@@ -1,6 +1,6 @@
 // Shared data-only reader: safe to use on unmerged refs without executing their code.
 export const runtimeCatalogNames=['primitive-spell-actions','runtime-worn-item-rules','runtime-worn-save-rules','runtime-creature-action-rules',
- 'runtime-monster-save-abilities','runtime-monster-save-rules','runtime-monster-maneuvers','runtime-monster-physical-modes',
+ 'runtime-monster-save-rules','runtime-monster-maneuvers','runtime-monster-physical-modes',
  'runtime-monster-reload','runtime-monster-standalone-thrown','runtime-feat-rules','runtime-check-feat-rules',
  'runtime-contextual-feat-rules','runtime-resistance-feat-rules','runtime-strike-feat-rules','runtime-strike-rider-rules',
  'runtime-owned-statistic-rules','runtime-spell-save-rules','runtime-class-grants','ancestry-fixed-strikes','ancestry-fixed-lore-grants',

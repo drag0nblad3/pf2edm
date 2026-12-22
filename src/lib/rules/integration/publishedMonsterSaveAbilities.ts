@@ -17,14 +17,15 @@ import {validAbilityFrequency} from './abilityResources';
 import {freshlyRechargedBreath} from './publishedCriticalRecharge';
 import {visualSaveProfiles} from './publishedVisualSaveProfiles';
 import dni from '../../../data/compendium/content-dni.json';
-import catalog from '../../../data/compendium/runtime-monster-save-abilities.json';
+import {temporaryImmunityActivity} from '../effects/temporaryImmunity';
+import {compiledSaveActivities,type SaveActivity} from '../imports/compiledSaveActivities';
 
 const same=(a:unknown,b:unknown)=>equalJson(JSON.parse(JSON.stringify(a)) as Json,JSON.parse(JSON.stringify(b)) as Json);
 const slug=(s:{name:string;slug?:string|null})=>s.slug??s.name.trim().toLowerCase().replace(/[\s_]+/g,'-');
 export const PUBLISHED_MONSTER_SAVE_PREFIX='monster-save:';
 export const AUTHORED_MONSTER_SAVE_PREFIX=PUBLISHED_MONSTER_SAVE_PREFIX+'authored:';
-type CatalogRecord={id:string;parentId:string;name:string;slug:string|null;level:number;mechanics:Omit<ReviewedSaveAbility,'id'|'source'|'revision'|'fingerprint'|'creatureId'|'nativeAbility'|'review'>};
-// Source-reviewed supplemental profile; the generated catalog remains untouched.
+type CatalogRecord=SaveActivity;
+// Source-reviewed profiles for text the compiler does not read yet.
 const shriekRoot='pathfinder-monster-core-2:V96EY8vLy7alnun9';
 const shriekRow:CatalogRecord={id:shriekRoot+'/item:w0XMZ6GmkzJcCRyO',parentId:shriekRoot,name:'Piercing Shriek',slug:null,level:4,mechanics:{actions:1,traits:['auditory','mental','primal'],save:'will',dc:23,magical:true,target:{kind:'area',shape:'emanation',rangeFt:30,sizeFt:30,includeOrigin:false},excludeSourceRoot:shriekRoot,damage:[],frequency:{kind:'scope',scope:'day',limit:1},outcomes:{criticalSuccess:{damageMultiplier:0,conditions:[]},success:{damageMultiplier:0,conditions:[{name:'Sickened',value:1}]},failure:{damageMultiplier:0,conditions:[{name:'Sickened',value:2}]},criticalFailure:{damageMultiplier:0,conditions:[{name:'Sickened',value:2},{name:'Slowed',value:1,expiresWhileCondition:'Sickened',conditionFloor:true}]}}}};
 const kelpieRoot='pathfinder-monster-core-2:QAa0xdLT9cBxw2zh';
@@ -47,7 +48,7 @@ const dustRow:CatalogRecord={id:draxieRoot+'/item:5eqtzIqWpDscyCIh',parentId:dra
   branch([{name:'Unconscious',magicalSleep:true,durationRounds:10}],[{name:'Unconscious',magicalSleep:true,durationRounds:600}]),
   branch([{name:'Stupefied',value:2,durationRounds:10},{name:'Slowed',value:1,durationRounds:10}])
  ]}};
-const records=[...(catalog.records as unknown as CatalogRecord[]),shriekRow,lureRow,dustRow,...visualSaveProfiles];
+const records=[...compiledSaveActivities,shriekRow,lureRow,dustRow,...visualSaveProfiles];
 const actionId=(r:CatalogRecord)=>PUBLISHED_MONSTER_SAVE_PREFIX+r.parentId+'/'+slug(r);
 const byAction=new Map(records.map(r=>[actionId(r),r]));
 const swarmRows=[{root:'pathfinder-monster-core:NcYbJS5PWBGdNDqh',level:0,dc:14,formula:'1d4'},{root:'pathfinder-monster-core:6wPW2dvpt86Ou6bL',level:1,dc:17,formula:'1d6'}] as const;
@@ -69,12 +70,12 @@ function bindSwarmSave(actor:Combatant,id:string,g:SaveAbilityGeometry):Reviewed
  if(passive.length!==1||placedPassive.length!==1||!same(passive[0],placedPassive[0])||passive[0].type!=='passive'||passive[0].description!=='Published rule (manual unless separately automated): '+venom[0].text)return;
  const sourceItemId=b.source.rootId+'/item:'+b.source.itemId;
  const {dc,damage}=templateSaveProfile(template,row.dc,[{formula:row.formula,type:'piercing'}]);
- return {id,source:{id,kind:'creature',name:'Swarming Bites',origin:row.root},revision:catalog.revision,fingerprint:JSON.stringify(template==='none'?[b.source,expected[0].text,row]:[b.source,expected[0].text,row,template,dc,damage]),creatureId:placement.id,nativeAbility:owned[0],review:'complete',actions:1,traits:[],save:'reflex',dc,magical:false,target:{kind:'area',shape:'emanation',rangeFt:5,sizeFt:5,includeOrigin:false},damage,frequency:'unlimited',occupiedAffliction:{sourceItemId},outcomes:{criticalSuccess:{damageMultiplier:0,conditions:[]},success:{damageMultiplier:0.5,conditions:[]},failure:{damageMultiplier:1,conditions:[]},criticalFailure:{damageMultiplier:2,conditions:[]}}};
+ return {id,source:{id,kind:'creature',name:'Swarming Bites',origin:row.root},revision:dni.archiveRevision,fingerprint:JSON.stringify(template==='none'?[b.source,expected[0].text,row]:[b.source,expected[0].text,row,template,dc,damage]),creatureId:placement.id,nativeAbility:owned[0],review:'complete',actions:1,traits:[],save:'reflex',dc,magical:false,target:{kind:'area',shape:'emanation',rangeFt:5,sizeFt:5,includeOrigin:false},damage,frequency:'unlimited',occupiedAffliction:{sourceItemId},outcomes:{criticalSuccess:{damageMultiplier:0,conditions:[]},success:{damageMultiplier:0.5,conditions:[]},failure:{damageMultiplier:1,conditions:[]},criticalFailure:{damageMultiplier:2,conditions:[]}}};
 }
 
 /** Default-on (AGENTS.md plan step 3): every bestiary save ability the
- * generic Foundry reader consumed in full (runtime-monster-save-abilities.json,
- * built by scripts/build-runtime-monster-save-abilities.mjs). Binding is by
+ * prose extractor consumed in full and the headless run verified
+ * (compiled-entries.json, read by scripts/extract-prose-ir.mjs). Binding is by
  * the actual encounter placement's compendium root plus the authored
  * ability's name, never by its prose: the mechanics come from the pinned
  * item, and the receipt supplies only an ID and aim. A baked or explicitly
@@ -99,7 +100,7 @@ export function bindPublishedMonsterSave(actor:Combatant,id:string,g:SaveAbility
  const a=owned[0];
  if(m.requiresVisualOrigin||m.excludeRecipientTrait||m.immunity||m.randomOutcomes){
   const expected=root.abilities.filter(v=>v.name===row.name&&slug(v)===key&&v.action==='action'&&v.actions===m.actions);
-  if(dni.archiveRevision!==catalog.revision||dni.entries.some(e=>e.status==='DNI'&&(e.id===root.id||('root' in e&&e.root===root.id&&'ability' in e&&e.ability===row.name&&!('clause' in e))))||
+  if(dni.entries.some(e=>e.status==='DNI'&&(e.id===root.id||('root' in e&&e.root===root.id&&'ability' in e&&e.ability===row.name&&!('clause' in e))))||
      expected.length!==1||a.description!=='Published rule (manual unless separately automated): '+expected[0].text||
      (m.excludeRecipientTrait&&!root.traits.includes(m.excludeRecipientTrait)))return;
  }
@@ -109,9 +110,9 @@ export function bindPublishedMonsterSave(actor:Combatant,id:string,g:SaveAbility
  if(validateExplicitSaveOutcomes(m.outcomes))return;
  // Canonical mechanics are projected once, before the native transaction.
  const {dc,damage}=templateSaveProfile(template,m.dc,m.damage,m.frequency);
- return {id,source:{id,kind:'creature',name:row.name,origin:row.parentId},revision:catalog.revision,fingerprint:JSON.stringify(template!=='none'?[row.id,m,template,dc,damage]:[row.id,m]),creatureId:placed.id,nativeAbility:a,review:'complete',
+ return {id,source:{id,kind:'creature',name:row.name,origin:row.parentId},revision:dni.archiveRevision,fingerprint:JSON.stringify(template!=='none'?[row.id,m,template,dc,damage]:[row.id,m]),creatureId:placed.id,nativeAbility:a,review:'complete',
   actions:m.actions,traits:[...m.traits],save:m.save,dc,magical:m.magical,
-  target:structuredClone(m.target),damage,frequency:structuredClone(m.frequency),outcomes:structuredClone(m.outcomes),...(m.randomOutcomes?{randomOutcomes:structuredClone(m.randomOutcomes)}:{}),...(m.immunity?{immunity:structuredClone(m.immunity)}:{}),...(m.excludeSourceRoot?{excludeSourceRoot:m.excludeSourceRoot}:{}),...(m.requiresVisualOrigin?{requiresVisualOrigin:m.requiresVisualOrigin}:{}),...(m.excludeRecipientTrait?{excludeRecipientTrait:m.excludeRecipientTrait}:{})};
+  target:structuredClone(m.target),damage,frequency:structuredClone(m.frequency),outcomes:structuredClone(m.outcomes),...(m.randomOutcomes?{randomOutcomes:structuredClone(m.randomOutcomes)}:{}),...(m.immunity?{immunity:structuredClone(m.immunity)}:{}),...(m.excludeSourceRoot?{excludeSourceRoot:m.excludeSourceRoot}:{}),...(m.requiresVisualOrigin?{requiresVisualOrigin:m.requiresVisualOrigin}:{}),...(m.excludeRecipientTrait?{excludeRecipientTrait:m.excludeRecipientTrait}:{}),...(m.hostileOnly?{hostileOnly:true as const}:{})};
 }
 
 /** Lower structured campaign ability data to the shared native save profile.
@@ -146,7 +147,7 @@ function bindAuthoredMonsterSave(actor:Combatant,id:string,g:SaveAbilityGeometry
   failure:{damageMultiplier:legacyBurst?1:0,conditions:failed,...(persistent?{persistent}:{})},
   criticalFailure:{damageMultiplier:legacyBurst?2:0,conditions:failed,...(persistent?{persistent}:{})}} as ReviewedSaveAbility['outcomes'];
  if(validateExplicitSaveOutcomes(outcomes))return;
- return {id,source:{id,kind:'creature',name:ab.name,origin:placed.id},revision:catalog.revision,fingerprint:JSON.stringify([g.encounter.id,placed.id,index,ab]),creatureId:placed.id,nativeAbility:ab,authoredIndex:index,review:'complete',
+ return {id,source:{id,kind:'creature',name:ab.name,origin:placed.id},revision:dni.archiveRevision,fingerprint:JSON.stringify([g.encounter.id,placed.id,index,ab]),creatureId:placed.id,nativeAbility:ab,authoredIndex:index,review:'complete',
   actions:ab.actions,traits:[...(ab.traits??[])],save:ab.saveType,dc:ab.dc,magical:(ab.traits??[]).some(t=>['magical','arcane','divine','occult','primal'].includes(t)),frequency:'unlimited',
   target:area?{kind:'area',shape:ab.areaShape!,rangeFt:ab.rangeFt,sizeFt:ab.areaRadiusFt!,includeOrigin:false}:{kind:'single-hostile',rangeFt:ab.rangeFt},
   damage:area?[{formula:ab.damageFormula!,type:ab.damageType!}]:[],outcomes};
@@ -191,6 +192,8 @@ export function nativeSaveAbilityIndices(actor:Combatant,g:SaveAbilityGeometry):
  return (actor.abilities??[]).flatMap((_,index)=>nativeSaveAbilityOwned(actor,index,g)?[index]:[]);
 }
 
+const immune=(d:ReviewedSaveAbility,target:Combatant,actor:Combatant,g:SaveAbilityGeometry)=>!!d.immunity&&
+ temporaryImmunityActivity(target.sourceScopedEffects??[],{sourceId:d.id,scope:d.immunity.scope},target.id,actor.id,{encounterId:g.encounter.id,nowSeconds:g.nowSeconds})===true;
 /** AI chooses an aim, not a damage amount or recipient list. Use the same
  * target plan and availability as execution; avoid friendly fire without
  * reading opponent HP, saves or damage defenses. */
@@ -236,8 +239,12 @@ export function* publishedMonsterSaveCandidates(snapshot:RuleSnapshot<Combatant[
    }
    const plan=planReviewedSaveAbilityTargets(snapshot.state,actor,d,r,g);
    if(!plan?.some(p=>p.id===target.id)||planIssue(snapshot,d,r,g))continue;
-   const allies=plan.filter(p=>snapshot.state.some(a=>a.id===p.id&&a.side===actor.side)).length;
-   if(!areaAllyRiskAcceptable(plan.length-allies,allies)||!previewReviewedSaveAbility(snapshot,d,r,g).allowed)continue;
+   // Temporarily immune creatures gain nothing from another exposure, so they
+   // are no reason to use it.
+   if(immune(d,target,actor,g))continue;
+   const reached=plan.filter(p=>!immune(d,snapshot.state.find(a=>a.id===p.id)!,actor,g));
+   const allies=reached.filter(p=>snapshot.state.some(a=>a.id===p.id&&a.side===actor.side)).length;
+   if(!areaAllyRiskAcceptable(reached.length-allies,allies)||!previewReviewedSaveAbility(snapshot,d,r,g).allowed)continue;
    // Discouraged: an aim that also catches allies waits behind every clean one.
    if(allies)risky.push(r);else yield r;
   }
