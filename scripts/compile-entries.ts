@@ -15,6 +15,8 @@ import {loadLocalization} from './primitive-localization-source.mjs';
 import {hasSentence,onlyFlavor,parseAfflictionEffects,parseEffects,parseItemEffects,parseShortFlight,toggledModifier} from './entry-effects-grammar.mjs';
 import overrideFile from '../src/data/compendium/ir-overrides.json';
 import {impliedActivation,parseActivation} from './entry-activation-grammar.mjs';
+import {listedDistance,parseManeuver} from './entry-maneuver-grammar.mjs';
+import {maneuverAbility,STRIKE_MANEUVER} from '../src/lib/rules/imports/maneuverAbility';
 import {readSaveActivity} from './extract-prose-ir.mjs';
 import {degreeCheck,passiveParts} from './literal-passive-rules.mjs';
 import {parseCreaturePassive} from './entry-passive-grammar.mjs';
@@ -50,7 +52,7 @@ export type EntryOverrides=Readonly<Record<string,{readonly flavor?:readonly str
 /** What one glossary text says, for creature abilities whose whole text is a
  * link to it. The text comes from Foundry's own language file, pinned beside
  * the archive, and goes through the same grammar as any other ability. */
-type Reading={readonly name:string;readonly triggers:readonly Pick<CompiledTrigger,'event'|'predicate'>[];readonly effects:readonly EffectDefinition[]};
+type Reading={readonly name:string;readonly activation:'reaction'|'action'|'free';readonly triggers:readonly Pick<CompiledTrigger,'event'|'predicate'>[];readonly effects:readonly EffectDefinition[]};
 export type Glossary=Readonly<Record<string,string>>;
 export type GlossaryOverrides=EntryOverrides;
 export const awaitingVerification='Headless execution not verified';
@@ -267,8 +269,8 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
  if(falling)triggers.splice(0,triggers.length,...falling.triggers.map((t,i)=>({...triggers[0],id:d.id+'/trigger:'+i,event:t.event,predicate:t.predicate})));
  const states=(e:EffectDefinition)=>!!toggled&&e.type==='reaction.check-modifier'&&(['selector','type','value'] as const).every(k=>e.data[k]===toggled[k]);
  const link=root&&actions.length&&!triggers.length&&!unresolved.length?/^@Localize\[([\w.]+)\]$/.exec(text)?.[1]:undefined;
- const reading=link&&activation==='reaction'?glossary?.(link,d.name,root!):undefined;
- if(reading)reading.triggers.forEach((t,i)=>triggers.push({id:d.id+'/trigger:'+i,event:t.event,activation:'reaction',actionId:actions[0].id,predicate:t.predicate}));
+ const found=link?glossary?.(link,d.name,root!):undefined,reading=found?.activation===activation?found:undefined;
+ if(reading)reading.triggers.forEach((t,i)=>triggers.push({id:d.id+'/trigger:'+i,event:t.event,activation:reading.activation==='free'?'free-action':'reaction',actionId:actions[0].id,predicate:t.predicate}));
  const effects=reading?reading.effects:!flight&&onlyToggle&&!parsedEffects?.some(states)?undefined:falling?.effects??parsedEffects;
  // An activity whose whole text is one save against its area or target.
  const activity=root?.type==='npc'&&activation==='action'&&actions.length&&!override?.worn&&!unresolved.length?readSaveActivity(withGlossary(d,texts),root,override?.flavor).mechanics:undefined;
@@ -307,11 +309,13 @@ function withGlossary(d:SourceDoc,texts:Glossary):SourceDoc{
  return value===said?d:{...d,system:{...d.system,description:{...d.system.description,value}}};
 }
 function readGlossary(key:string,html:string,flavor?:readonly string[]):Reading|undefined{
+ const name=key.split('.').at(-1)!.replace(/(?<=[a-z])(?=[A-Z])/g,' ').replace(' Of ',' of ');
+ const maneuver=flavor?undefined:parseManeuver(plain(html),name);
+ if(maneuver)return {name,activation:maneuver.free?'free':'action',triggers:maneuver.triggers,effects:maneuver.effects};
  const trigger=section(html,'Trigger'),parsed=trigger&&parseTrigger(plain(trigger[1]),'Monster') as Reading['triggers']|undefined;
  const found=trigger&&parsed&&parseEffects(plain(html.replace(trigger[0],'')),flavor,'Monster') as EffectDefinition[]|undefined;
  if(!found)return;
- const name=key.split('.').at(-1)!.replace(/(?<=[a-z])(?=[A-Z])/g,' ').replace(' Of ',' of ');
- return {name,triggers:parsed,effects:found,...settledBeforeFalling(parsed,found)};
+ return {name,activation:'reaction',triggers:parsed,effects:found,...settledBeforeFalling(parsed,found)};
 }
 
 /** Roots plus the abilities embedded in creatures and hazards. Their embedded
@@ -324,6 +328,10 @@ export function compileDocs(source:Iterable<SourceDoc>,overrides:EntryOverrides=
   // Some creatures link the wrong text, so the ability must carry its name.
   const reading=readings.get(key);
   if(!reading||!name.startsWith(reading.name))return;
+  if(reading.effects.some(e=>e.data.distanceFt!==undefined)){
+   const feet=listedDistance(name.slice(reading.name.length));
+   return feet===undefined?undefined:feet?{...reading,effects:reading.effects.map(e=>({...e,data:{...e.data,distanceFt:feet}}))}:reading;
+  }
   if(name===reading.name)return reading;
   // "(Tail Only)" limits the reaction's Strike to one of the creature's own.
   const weapon=/^ \((.+) only\)$/i.exec(name.slice(reading.name.length))?.[1].toLowerCase();
@@ -365,7 +373,12 @@ const carried=new Set(equipmentCatalog.map(e=>e.id)),placed=new Set(creatureCata
  * all its mechanics (a restricted Reactive Strike adds its weapon), and only for creatures the game can place. */
 /** A stat block's save activity is chosen on its turn, by its unique name. */
 const savesOnTurn=(e:CompiledEntry)=>e.actions[0]?.effects[0]?.type==='save.activity'&&creatureRows.get(e.sourceId.split('/item:')[0])?.abilities.filter(a=>a.name===e.actions[0].source.name).length===1;
-const playsEmbedded=(e:CompiledEntry,exposed:ReadonlySet<string>)=>placed.has(e.sourceId.split('/item:')[0])&&(savesOnTurn(e)||e.actions.some(a=>a.effects.some(f=>['reaction.check-modifier','reaction.shield-block'].includes(f.type)||f.type==='reaction.melee-strike'&&f.data.weapon!==undefined))||deliversVenom(e,exposed));
+const playsEmbedded=(e:CompiledEntry,exposed:ReadonlySet<string>)=>placed.has(e.sourceId.split('/item:')[0])&&(savesOnTurn(e)||listsManeuver(e)||e.actions.some(a=>a.effects.some(f=>['reaction.check-modifier','reaction.shield-block'].includes(f.type)||f.type==='reaction.melee-strike'&&f.data.weapon!==undefined))||deliversVenom(e,exposed));
+/** A maneuver plays when one of the creature's melee Strikes lists it. */
+function listsManeuver(e:CompiledEntry):boolean{
+ const effect=maneuverAbility(e)?.effect;
+ return !!effect&&!!creatureRows.get(e.sourceId.split('/item:')[0])?.strikes.some(w=>!w.isRanged&&(w.attackEffects as string[]).includes(effect));
+}
 // How a Strike names an ability that prints no slug.
 const sluggify=(name:string)=>name.toLowerCase().replace(/['’]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 const creatureRows=new Map(creatureCatalog.map(c=>[c.id,c]));
@@ -396,7 +409,7 @@ export function runtimeEntries(entries:readonly CompiledEntry[]):CompiledEntry[]
 /** A creature's constant ability, for a creature the game can place. */
 export const playsConstantly=(e:CompiledEntry)=>!e.actions.length&&e.rules.some(r=>r.id.startsWith(e.sourceId+'/constant:'))&&placed.has(e.sourceId.split('/item:')[0]);
 const playsFromUse=(e:CompiledEntry,exposed:ReadonlySet<string>):boolean=>(!e.sourceId.includes('/item:')&&!e.sourceId.startsWith('bestiary-ability-glossary-srd:')||playsEmbedded(e,exposed))&&
- e.actions.some(a=>a.automation==='automated'&&(e.sourceKind==='item'?carried.has(e.sourceId):savesOnTurn(e)||a.effects[0]?.type==='movement.fly'||e.triggers.some(t=>(t.activation!=='automatic'||e.sourceId.includes('/item:'))&&t.actionId===a.id)));
+ e.actions.some(a=>a.automation==='automated'&&(e.sourceKind==='item'?carried.has(e.sourceId):savesOnTurn(e)||['movement.fly',STRIKE_MANEUVER].includes(a.effects[0]?.type)||e.triggers.some(t=>(t.activation!=='automatic'||e.sourceId.includes('/item:'))&&t.actionId===a.id)));
 export const serializeEntries=(rows:readonly CompiledEntry[])=>'[\n'+rows.map(e=>JSON.stringify(e)).join(',\n')+'\n]\n';
 export const runtimeFile='src/data/compendium/compiled-entries.json';
 
