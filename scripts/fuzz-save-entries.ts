@@ -9,6 +9,7 @@ import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombat
 import {routeNativeDamageRequest} from '../src/lib/rules/integration/nativeDamageRequest';
 import {bindPublishedMonsterSave,PUBLISHED_MONSTER_SAVE_PREFIX} from '../src/lib/rules/integration/publishedMonsterSaveAbilities';
 import {monsterHold,reviewedGrabWeapon} from '../src/lib/rules/integration/monsterGrab';
+import {advanceCombatTerrain,temporaryTerrainMovementKeys,terrainConcealmentZones,validateCombatTerrainHistory} from '../src/lib/rules/integration/temporaryBattlefieldTerrain';
 import {reviewedSaveAbilityRequest} from '../src/lib/rules/integration/reviewedSaveAbility';
 import type {CompiledEntry,RandomSource} from '../src/lib/rules/core/contracts';
 import type {Combatant,CombatEncounterData} from '../src/types/pf2e';
@@ -33,6 +34,8 @@ export interface PublishedSave {
  smallerFeet?:number;
  /** Only creatures it is holding, and whether being restrained counts too. */
  held?:'grabbed'|'either';
+ /** What stays in the area, for so many rounds or until it is ready again. */
+ stays?:{hides:boolean;rounds?:number};
 }
 const names=['Drained','Doomed','Frightened','Slowed','Stunned','Clumsy','Enfeebled','Sickened','Stupefied','Dazzled','Blinded','Deafened','Fatigued','Fleeing','Prone','Off-Guard','Immobilized','Confused','Paralyzed'];
 const spans=/for (\d+) (round|minute)|until the start of (?!the target|the creature)the [\w -]+['’]s next turn/;
@@ -88,10 +91,12 @@ export function publishedSave(doc:SourceDoc):PublishedSave{
  const immune=/temporarily immune[^.]*? for (\d+) (minute|hour)/.exec(text),range=/(?:within|up to|range of) (\d+) feet/.exec(text);
  // Read where it stands: under one degree, after a named result, or for all.
  const under=labels.findIndex(l=>/temporarily immune/.test(section(l)??'')),immuneAfter=!immune?[]:under>=0?[under]:/critically succeed are temporarily immune/.test(text)?[3]:/On a success, a creature is temporarily immune/.test(text)?[2,3]:[0,1,2,3];
+ const smoke=/(?:smoke remains|fills with black smoke) for (\d+) (round|minute)/.exec(text),during=/#Recharge[^,.]*, during which/.test(text);
+ const stays=smoke&&/has the effects of mist/i.test(text)?{hides:true,rounds:Number(smoke[1])*lengths[smoke[2]]}:during?{hides:/conceal/i.test(text)}:undefined;
  const small=/segments, this area decreases to a @Template\[(?:type:)?\w+\|distance:(\d+)/.exec(text),spared=/\b[Nn]on-([a-z]+)\b(?= creature| within| in)/.exec(text);
  return {save:check[1] as PublishedSave['save'],dc:Number(dc[1]),...(template?{shape:template[1]}:{}),feet:Number(template?.[2]??0),...(range?{range:Number(range[1])}:held||/an adjacent creature/.test(text)?{range:5}:{}),damage,degrees,
   ...(wait?{wait}:{}),...(immune?{immuneSeconds:Number(immune[1])*(immune[2]==='hour'?3600:60)}:{}),immuneAfter,enemiesOnly:/\b(?:each enemy|enemies|enemy creatures)\b/i.test(text),
-  living:/\bliving creature/.test(text),grounded:/\bcreatures? on the ground\b/.test(text),...(spared?{spares:spared[1]}:{}),...(small?{smallerFeet:Number(small[1])}:{}),...(held?{held}:{})};
+  living:/\bliving creature/.test(text),grounded:/\bcreatures? on the ground\b/.test(text),...(spared?{spares:spared[1]}:{}),...(small?{smallerFeet:Number(small[1])}:{}),...(held?{held}:{}),...(stays?{stays}:{})};
 }
 /** The save's degree by the core rules. */
 const degreeOf=(natural:number,total:number,dc:number)=>Math.max(0,Math.min(3,(total>=dc+10?3:total>=dc?2:total<=dc-10?0:1)+(natural===20?1:natural===1?-1:0)));
@@ -172,6 +177,21 @@ export function checkSaveEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSo
    if(show(burning)!==show(table.persistent))throw Error(degreeNames[degree]+' left persistent '+show(burning)+', published '+show(table.persistent));
    const from=Math.abs(now.x-x),across=Math.abs(now.y-row0),went=5*(Math.max(from,across)+Math.floor(Math.min(from,across)/2)),toward=now.x<x;
    if(space?went:went!==Math.abs(table.moved??0)&&!(table.moved!<0&&now.x===edge+1)||went&&toward!==table.moved!<0)throw Error(degreeNames[degree]+' moved it '+went+(toward?' closer':'')+' feet, published '+(table.moved??0));
+   // The area afterwards, seen the way sight and movement see it.
+   const stands=(from:readonly Combatant[])=>({hidden:terrainConcealmentZones(from).flatMap(z=>z.concealCells??[]),slow:[...temporaryTerrainMovementKeys(from,encounter,tileMap)??[]]});
+   const left=stands(state),spot=x+','+row0,beyond=after('outside').x+','+after('outside').y,filled=expect.stays?.hides?left.hidden:left.slow;
+   if(left[expect.stays?.hides?'slow':'hidden'].length||!!expect.stays!==filled.includes(spot)||filled.includes(beyond))throw Error('what stays in the area is '+show(left));
+   if(expect.stays){
+    const rounds=expect.stays.rounds??rolled((expect.wait as {sides:number}).sides);
+    // A saved fight accepts it as left by this very use.
+    validateCombatTerrainHistory(state,run.snapshot.receipts,encounter);
+    let later=[...state];
+    for(let n=1;n<=rounds;n++){
+     if(!stands(later)[expect.stays.hides?'hidden':'slow'].length)throw Error('the area cleared after '+(n-1)+' rounds, published '+rounds);
+     later=advanceCombatTerrain(later,encounter,[{kind:'turn',actorId:origin.id,boundary:'end'},{kind:'turn',actorId:origin.id,boundary:'start'}]);
+    }
+    if(stands(later)[expect.stays.hides?'hidden':'slow'].length)throw Error('the area outlasted '+rounds+' rounds');
+   }
    // The next use: refused until it is ready again, then allowed.
    const again=(round:number,seconds:number,keep=true,from=state)=>use(from.map(c=>c.id===origin.id?{...c,actionsRemaining:3,conditions:[],...(keep?{}:{abilityResources:undefined})}:c.id==='target'?{...c,x,y:row0,conditions:hold}:{...c,conditions:[]}),round,seconds,'again-'+trial+'-'+round+'-'+seconds+'-'+from.find(c=>c.id===origin.id)!.abilityResources?.entries[0]?.uses.length,spend%expect.damage.length+1);
    const w=expect.wait;
