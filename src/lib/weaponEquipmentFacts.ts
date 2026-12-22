@@ -59,6 +59,12 @@ export function razingShieldDamage(actor:Combatant,w:WeaponAttack|undefined,bloc
 }
 
 
+/** A fan held in one hand: a weapon that is a fighting fan, or a lasting item
+ * published as a fan. A Fan Buckler is a shield once it is any use. */
+export function publishedHandFan(equipmentId:string|undefined):boolean{
+ const source=equipmentId?lookupEquipment(equipmentId):undefined;
+ return source?.usage==='held-in-one-hand'&&(source.type==='weapon'?source.baseItem==='fighting-fan':source.type==='equipment'&&/\bfan\b(?! buckler)/i.test(source.n));
+}
 /** Physically worn free-hand weapons do not occupy a grip, but a Strike
  * still requires an available hand. Source and trait must agree. */
 export function publishedFreeHandWeapon(w:WeaponAttack):boolean{

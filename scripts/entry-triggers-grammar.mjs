@@ -28,6 +28,8 @@ const rows=[
  [`${are} critically hit (?:with|by) an attack`,()=>[when('check.degree',option('attack'),option('targetsSelf'),option('criticalHit'))]],
  [`${are} critically hit (?:with|by) a melee attack`,()=>[when('check.degree',option('attack'),option('targetsSelf'),option('melee'),option('criticalHit'))]],
  [`${are} hit(?: or critically hit)? by an attack made by a creature (?:you|they|it|he|she) can see`,()=>[when('check.degree',option('attack'),option('targetsSelf'),option('seen'),option('hit'))]],
+ ["a ranged weapon attack hits you but doesn't critically hit",()=>[when('check.degree',option('attack'),option('targetsSelf'),option('ranged'),option('weaponAttack'),option('plainHit'))]],
+ ['you feint',()=>[when('check.before',option('self'),option('feint'))]],
  [`${are} reduced to 0 (?:hit points|hp)`,()=>[when('damage.after',option('targetsSelf'),option('reducedToZero'))]],
  [`you takes? (?:(${damageTypes}) )?damage`,([,type])=>[when('damage.after',option('targetsSelf'),...(type?[{option:damageTypeOption(type)}]:[]))]],
  ['(?:a creature|an enemy|a foe) within ([1-9][0-9]*) feet(?: of you)? damages you',
@@ -56,13 +58,15 @@ export const insteadOfFalling=limit=>[when('damage.before',option('targetsSelf')
 const requirements=[
  ['you are not encumbered|you can\'t use this reaction while encumbered','unencumbered'],
  ['you are wielding a shield','shieldWielded'],
-].map(([source,key])=>[new RegExp('^(?:'+source+')$'),key]);
+ ['you have the glamorous buckler raised','shieldRaised'],
+ ['you are aware of the attack and not off-guard','awareOfAttack','onGuard'],
+].map(([source,...keys])=>[new RegExp('^(?:'+source+')$'),keys]);
 /** The option a published Requirements line adds to every trigger.
  * @param {string} text @param {string} [name] */
 export function parseRequirement(text,name){
  const sentence=asSelf(text,name).toLowerCase().replace(/\s+/g,' ').trim().replace(/[.;]$/,'');
  const row=requirements.find(([pattern])=>pattern.test(sentence));
- return row&&option(row[1]);
+ return row&&(row[1].length===1?option(row[1][0]):{all:row[1].map(option)});
 }
 const escape=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 /** Rewrites a creature's references to itself as "you". It answers only to its
