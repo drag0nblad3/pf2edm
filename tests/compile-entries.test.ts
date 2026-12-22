@@ -196,13 +196,17 @@ assert.deepEqual(compileDocs([...pinned.values()].reverse()),all,'input order do
 // A glossary link compiles only as the whole text, under its exact name.
 {
  const strike=pinned.get('actions:KAVf7AmRnbCAHrkT')!,key='PF2E.NPC.Abilities.Glossary.ReactiveStrike',table={[key]:{name:'Reactive Strike',source:strike.id}};
- const beast=(name:string,text:string)=>({id:'zoo:beast',sourceId:'beast',name:'Beast',type:'npc',pack:'zoo',system:{},items:[{id:'zoo:beast/item:a',sourceId:'a',name,type:'action',pack:'zoo',
-  system:{actionType:{value:'reaction'},traits:{value:[]},rules:[],description:{value:text}}}]}) as unknown as SourceDoc;
+ const beast=(name:string,text:string,attacks:string[]=[])=>({id:'zoo:beast',sourceId:'beast',name:'Beast',type:'npc',pack:'zoo',system:{},items:[{id:'zoo:beast/item:a',sourceId:'a',name,type:'action',pack:'zoo',
+  system:{actionType:{value:'reaction'},traits:{value:[]},rules:[],description:{value:text}}},...attacks.map((n,i)=>({id:'zoo:beast/item:m'+i,sourceId:'m'+i,name:n,type:'melee',pack:'zoo',system:{}}))]}) as unknown as SourceDoc;
  const compiled=(name:string,text:string,rows:object=table)=>compileDocs([strike,beast(name,text)],{[strike.id]:reviewed[strike.id]},rows as Glossary).find(e=>e.sourceId==='zoo:beast/item:a')!;
  const link='<p>@Localize['+key+']</p>',full=compiled('Reactive Strike',link);
  assert.deepEqual([full.actions[0].automation,full.triggers.length,full.actions[0].effects.map(e=>e.id)],['automated',4,['zoo:beast/item:a/strike','zoo:beast/item:a/disrupt']]);
  for(const [name,text,rows] of [['Reactive Strike (Jaws Only)',link],['Reactive Strike',link+'<p>Only with its jaws.</p>'],['Reactive Strike',link,{}]] as const)
   assert.equal(compiled(name,text,rows).actions[0].automation,'manual',name+text);
+ // "(Jaws Only)" needs exactly one published attack of that name.
+ const limited=(attacks:string[])=>compileDocs([strike,beast('Reactive Strike (Jaws Only)',link,attacks)],{[strike.id]:reviewed[strike.id]},table).find(e=>e.sourceId==='zoo:beast/item:a')!.actions[0];
+ assert.equal(limited(['Jaws','Tail']).effects[0].data.weapon,'jaws');
+ for(const attacks of [['Tail'],['Jaws','Jaws']])assert.equal(limited(attacks).automation,'manual',attacks.join());
  assert.throws(()=>compileDocs([strike,beast('Reactive Strike',link)],{},table),/does not compile in full/);
 }
 console.log('Compiled entries from the archive: '+all.length+' actions, feats and items pass');

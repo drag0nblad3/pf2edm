@@ -43,8 +43,8 @@ export type EntryOverrides=Readonly<Record<string,{readonly flavor:readonly stri
 /** Creature abilities whose whole text is one glossary link. The archive holds
  * the link but not its text, so each row is a reviewed reading of the published
  * ability: either the action with identical rules (`source`) or the mechanics
- * themselves. `name` must match exactly: a restricted form such as "Reactive
- * Strike (Jaws Only)" is a different ability. */
+ * themselves. `name` must match exactly, except that "(Jaws Only)" limits a
+ * reaction Strike to that attack when the creature publishes exactly one. */
 type Reading={readonly triggers:readonly Pick<CompiledTrigger,'event'|'predicate'>[];readonly effects:readonly EffectDefinition[]};
 export type Glossary=Readonly<Record<string,{readonly name:string}&({readonly source:string}|Reading)>>;
 export const awaitingVerification='Headless execution not verified';
@@ -129,7 +129,7 @@ function passiveRules(raw:unknown,id:string,source:RuleSource):RuleElement[]|und
  return predicate?elements.map(e=>({...e,predicate})):elements;
 }
 
-export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverrides[string],glossary?:(key:string,name:string)=>Reading|undefined):CompiledEntry|undefined{
+export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverrides[string],glossary?:(key:string,name:string,root:SourceDoc)=>Reading|undefined):CompiledEntry|undefined{
  const kind=root?(root.type==='hazard'?'hazard':'creature'):sourceKind(d);
  if(!kind)return;
  const base={sourceId:d.id,sourceKind:kind};
@@ -230,7 +230,7 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
  const parsedEffects=(venom??(unresolved.length&&!onlyToggle?undefined:triggers.length?parseEffects(use?itemText:text,override?.flavor,root?.name):injury?parseAfflictionEffects(itemText,override?.flavor):use?.kind==='action'?parseItemEffects(itemText,override?.flavor):undefined)) as EffectDefinition[]|undefined;
  const states=(e:EffectDefinition)=>!!toggled&&e.type==='reaction.check-modifier'&&(['selector','type','value'] as const).every(k=>e.data[k]===toggled[k]);
  const link=root&&actions.length&&!triggers.length&&!unresolved.length?/^@Localize\[([\w.]+)\]$/.exec(text)?.[1]:undefined;
- const reading=link&&activation==='reaction'?glossary?.(link,d.name):undefined;
+ const reading=link&&activation==='reaction'?glossary?.(link,d.name,root!):undefined;
  if(reading)reading.triggers.forEach((t,i)=>triggers.push({id:d.id+'/trigger:'+i,event:t.event,activation:'reaction',actionId:actions[0].id,predicate:t.predicate}));
  const effects=reading?reading.effects:onlyToggle&&!parsedEffects?.some(states)?undefined:parsedEffects;
  if(effects){
@@ -255,7 +255,16 @@ export function compileDocs(source:Iterable<SourceDoc>,overrides:EntryOverrides=
   const local=(id:string)=>id.slice(row.source.length+1);
   readings.set(key,entry&&{triggers:entry.triggers,effects:entry.actions[0].effects.map(e=>({...e,id:local(e.id),...(e.when?{when:{...e.when,effectId:local(e.when.effectId)}}:{})}))});
  }
- const read=(key:string,name:string)=>Object.hasOwn(glossary,key)&&glossary[key].name===name?readings.get(key):undefined;
+ const read=(key:string,name:string,root:SourceDoc):Reading|undefined=>{
+  const row=Object.hasOwn(glossary,key)?glossary[key]:undefined,reading=readings.get(key);
+  if(!row||!reading||!name.startsWith(row.name))return;
+  if(name===row.name)return reading;
+  // "(Tail Only)" limits the reaction's Strike to one of the creature's own.
+  const weapon=/^ \((.+) only\)$/i.exec(name.slice(row.name.length))?.[1].toLowerCase();
+  const published=root.items?.filter(i=>i.type==='melee'&&i.name.toLowerCase()===weapon)??[];
+  if(!weapon||published.length!==1||!reading.effects.some(e=>e.type==='reaction.melee-strike'))return;
+  return {...reading,effects:reading.effects.map(e=>e.type==='reaction.melee-strike'?{...e,data:{...e.data,weapon}}:e)};
+ };
  const entries:CompiledEntry[]=[],seen=new Set<string>();
  const add=(entry:CompiledEntry|undefined)=>{
   if(!entry)return;
@@ -282,10 +291,10 @@ export function* archiveDocs(root:string):Generator<SourceDoc>{
 // script writes, so nothing here may import it.
 const carried=new Set(equipmentCatalog.map(e=>e.id)),placed=new Set(creatureCatalog.map(c=>c.id));
 /** An embedded ability plays from its own entry only when no shared action owns
- * its mechanics, and only for creatures the game can place. */
-const playsEmbedded=(e:CompiledEntry)=>placed.has(e.sourceId.split('/item:')[0])&&(e.actions[0]?.effects[0]?.type==='reaction.check-modifier'||deliversVenom(e));
+ * all its mechanics (a restricted Reactive Strike adds its weapon), and only for creatures the game can place. */
+const playsEmbedded=(e:CompiledEntry)=>placed.has(e.sourceId.split('/item:')[0])&&(e.actions.some(a=>a.effects.some(f=>f.type==='reaction.check-modifier'||f.type==='reaction.melee-strike'&&f.data.weapon!==undefined))||deliversVenom(e));
 /** A venom plays when the creature has just that one and one melee Strike whose
- * only rider it is. Riders that also grab need their own reviewed follow-up. */
+ * only rider it is, Grab aside. */
 const creatureRows=new Map(creatureCatalog.map(c=>[c.id,c]));
 function deliversVenom(e:CompiledEntry):boolean{
  if(e.actions[0]?.effects[0]?.type!=='affliction.expose')return false;
