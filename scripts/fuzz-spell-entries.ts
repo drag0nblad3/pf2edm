@@ -1,0 +1,139 @@
+// Headless execution of spells that give their target a timed benefit (slice
+// 4.2). A real caster casts the published spell at every rank through the
+// native transaction. What the target must then have is worked out here from the
+// pinned Foundry effect and the spell's own duration, never from the entry.
+import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
+import {resolveFoundryFormula} from '../src/lib/rules/core/foundryFormula';
+import type {CompiledEntry,RandomSource} from '../src/lib/rules/core/contracts';
+import {compiledEffectSpellRequest,executeCompiledEffectSpell} from '../src/lib/rules/integration/atomicSpellEffect';
+import type {StrikeGeometry} from '../src/lib/rules/integration/atomicStrike';
+import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
+import {settleCompiledRecurringHealing} from '../src/lib/rules/integration/compiledRecurringHealing';
+import type {CompiledEffectClockContext} from '../src/lib/rules/effects/compiledEffects';
+import {liveCompiledModifiers,tickLiveCompiledEffects} from '../src/lib/rules/integration/liveCompiledEffects';
+import {collectPortableCompiledEffects,restorePortableCompiledEffects} from '../src/lib/rules/integration/portableCompiledEffects';
+import {stackModifiers} from '../src/lib/rules/resolution/modifiers';
+import {resolveDamagePackets} from '../src/lib/damagePackets';
+import {buildCastOptions} from '../src/lib/spellcasting';
+import type {Combatant,CombatEncounterData,SpellcasterProfile,SpellEntry} from '../src/types/pf2e';
+import {plain,type SourceDoc} from './compile-entries';
+import {person,type ReactionResult} from './fuzz-reaction-entries';
+
+const saves=['fortitude','reflex','will'],skills=['acrobatics','arcana','athletics','crafting','deception','diplomacy','intimidation','medicine','nature','occultism','performance','religion','society','stealth','survival','thievery'];
+const statistics=['ac','attack','perception','land-speed',...saves,...skills],contexts=['','mental','fear','emotion','poison'];
+const damageTypes=['acid','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit','void'],materials=['','silver','adamantine'];
+const physical=new Set(['bludgeoning','piercing','slashing']),seconds:Readonly<Record<string,number>>={round:6,minute:60,hour:3600};
+type Table=Readonly<Record<string,number>>;
+const cells=(rows:readonly (readonly [string,number])[]):Table=>Object.fromEntries(rows.filter(([,value])=>value));
+/** Damage tried is 100, so a resistance or weakness shows as the difference. */
+const dealt=100;
+
+interface PinnedRule{readonly key:string;readonly value:unknown;readonly selector?:string|readonly string[];readonly type?:string|readonly string[];readonly predicate?:unknown;readonly exceptions?:string|readonly string[]}
+/** What the pinned effect grants at a rank, or undefined for a rule this file cannot state. */
+function pinned(effect:SourceDoc,rank:number):{table:Table;healing:number}|undefined{
+ const sums=new Map<string,number>();
+ let healing=0;
+ const best=(cell:string,value:number)=>sums.set(cell,Math.max(sums.get(cell)??0,value));
+ for(const rule of effect.system.rules as PinnedRule[]){
+  const amount=typeof rule.value==='number'?rule.value:resolveFoundryFormula(String(rule.value),{'item:level':rank}),value=typeof amount==='number'?amount:amount.ok?amount.value:NaN;
+  if(!Number.isFinite(value)||rule.predicate!==undefined)return;
+  if(rule.key==='FastHealing')healing=value;
+  else if(rule.key==='FlatModifier')for(const s of [rule.selector??[]].flat())for(const name of s==='saving-throw'?saves:s==='skill-check'?skills:s==='attack-roll'?['attack']:[s])for(const c of contexts){
+   if(!statistics.includes(name))return;
+   best(name+' '+c,value);
+  }else if(rule.key==='Resistance'||rule.key==='Weakness')for(const type of [rule.type??[]].flat())for(const d of damageTypes)for(const m of materials)
+   if((type===d||type==='physical'&&physical.has(d))&&![rule.exceptions??[]].flat().includes(m))best('damage '+d+' '+m,rule.key==='Weakness'?-value:value);
+   else if(type===d&&rule.exceptions)return;
+  if(rule.key==='Weakness')for(const type of [rule.type??[]].flat())for(const m of materials)sums.set('damage '+type+' '+m,-value);
+  if(!['FastHealing','FlatModifier','Resistance','Weakness'].includes(rule.key))return;
+ }
+ return {table:cells([...sums]),healing};
+}
+const measured=(actor:Combatant,before:Combatant,clock?:CompiledEffectClockContext):Table=>cells([
+ ...statistics.flatMap(s=>contexts.map(c=>[s+' '+c,stackModifiers(liveCompiledModifiers(actor,s,c?[c]:[],clock)).total] as const)),
+ ...damageTypes.flatMap(type=>materials.map(m=>{
+  const hit=(who:Combatant)=>resolveDamagePackets(who,[{type,amount:dealt}],undefined,{materials:m?[m]:[]},clock).total;
+  return ['damage '+type+' '+m,hit(before)-hit(actor)] as const;
+ })),
+]);
+/** The printed length at a rank: the Duration line, then "(Nth) The duration increases to …". */
+function lengthAt(doc:SourceDoc,rank:number):number{
+ const read=(text:string)=>{const m=/^(\d+) (round|minute|hour)s?/.exec(text);if(!m)throw Error('No oracle for '+text);return Number(m[1])*seconds[m[2]];};
+ let length=read(doc.system.duration.value);
+ for(const [,at,to] of plain(doc.system.description.value).matchAll(/Heightened \((\d+)\w\w\) The duration increases to (\d+ \w+)/g))if(rank>=Number(at))length=read(to);
+ return length;
+}
+const same=(a:Table,b:Table)=>{const keys=new Set([...Object.keys(a),...Object.keys(b)]);return [...keys].filter(k=>(a[k]??0)!==(b[k]??0)).map(k=>k.trim()+' is '+(a[k]??0)+', not '+(b[k]??0));};
+
+/** `expect` differs from the entry only in the harness's own tests. */
+export function checkSpellEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,trials=96,effects:readonly SourceDoc[]=[]):ReactionResult{
+ const none={trials:0,accepted:0,disrupted:0,gaps:[] as string[],failures:[] as string[]},{system}=doc,base=Number(system.level.value);
+ const linked=/spell-effects\.Item\.([^\]]+)\]/.exec(String(system.description.value))?.[1].replace(/’/g,"'"),effect=effects.find(e=>e.pack==='spell-effects'&&(e.name.replace(/’/g,"'")===linked||e.sourceId===linked));
+ if(!effect)return {...none,failures:[entry.sourceId+': no pinned effect']};
+ const traits:string[]=system.traits.value,focus=traits.includes('focus'),tradition=(system.traits.traditions?.[0]??'divine') as SpellEntry['tradition'] as 'divine';
+ const wanted=String(system.target?.value??''),toSelf=!wanted,cost=Number(system.time.value),reach=toSelf?0:system.range.value==='touch'?5:parseInt(system.range.value,10);
+ const only=/\b(living|undead)\b/.exec(wanted)?.[1],healed=only==='undead'?'undead':traits.includes('vitality')?'living':'any';
+ const encounter={id:'fuzz',name:'Fuzz',gridWidth:20,gridHeight:5,ambientLight:'bright',enemies:[],pcSpawns:[],terrainTiles:[]} as unknown as CombatEncounterData;
+ const geometry={encounter,tileMap:new Map(),lightSources:[],darknessZones:[],round:1,turnOwnerId:'comb-pc-caster',defensiveWindows:true,outcomeWindows:true,nowSeconds:600} as unknown as StrikeGeometry;
+ const failures:string[]=[],seen=new Set<string>();
+ // A 10th-rank slot holds only a 10th-rank spell; a focus spell has no slot.
+ const open10=focus||base===10;
+ let ran=0,accepted=0;
+ for(let trial=0;trial<trials;trial++){
+  const rank=base+trial%(11-base),level=rank*2-1,roll=(n:number)=>Math.floor(random.next()*n);
+  const actions=roll(6)?3:roll(cost),far=!toSelf&&!roll(6),undead=!roll(only==='undead'?1.2:4),spent=!roll(8),id='cast-'+trial;
+  const label=entry.sourceId+' #'+trial+' rank '+rank+', '+actions+' actions'+(far?', far':'')+(undead?', undead':'')+(spent?', nothing left to cast with':'');
+  try{
+   ran++;
+   const spell=resolveSpellEntry(doc.name,focus?base:rank,focus?'focus':tradition,level,focus);
+   if(spell.manualOnly||!spell.compiledEffect)throw Error('the game has no live spell');
+   const caster=(over:Partial<Combatant>)=>person({id:'comb-pc-caster',sourceCharacterId:'caster',side:'pc',level,x:0,y:2,actionsRemaining:actions,freeHands:2,attacksThisTurn:0,
+    spellcasters:[{name:'Fuzz',tradition:tradition,castingType:'spontaneous',ability:'wis',attackBonus:10,spellDC:20,slotsMax:focus?{}:{[rank]:2},slotsUsed:spent&&!focus?{[rank]:2}:{},spells:focus?[]:[spell]} as unknown as SpellcasterProfile],
+    focusPointsCurrent:focus&&!spent?2:0,focusPointsMax:focus?2:0,focusSpells:focus?[spell]:[],...over});
+   const body=undead?{traits:['undead']}:{},owner=caster(toSelf?body:{}),ally=person({id:'comb-pc-ally',sourceCharacterId:'ally',side:'pc',level,x:far?reach/5+2:1,y:2,...(toSelf?{}:body)});
+   const before=toSelf?owner:ally,fits=!only||(only==='undead')===undead,top=rank===10&&!open10,legal=actions>=cost&&!far&&!spent&&fits&&!top;
+   const option=buildCastOptions(caster({focusPointsCurrent:focus?2:0})).find(o=>o.spell.name===doc.name);
+   if(!option)throw Error('the spell cannot be chosen');
+   const cast=(from:ReturnType<typeof initialCombatantSnapshot>,name:string)=>executeCompiledEffectSpell(from,compiledEffectSpellRequest(name,{actorId:owner.id,optionKey:option.key,rank,actionCost:cost as 1|2|3},before.id),from.revision,geometry,random,option.spell);
+   const start=initialCombatantSnapshot([owner,ally]),result=cast(start,id),find=(state:readonly Combatant[],who:string)=>state.find(c=>c.id===who)!;
+   if((result.status==='completed')!==legal)throw Error(legal?'a legal cast was refused: '+JSON.stringify('issues' in result?result.issues:result.status):'an illegal cast went through');
+   for(const [is,name] of [[actions<cost,'too few actions'],[far,'too far'],[spent,'nothing left'],[top,'rank 10 slot'],[!fits,'wrong kind of creature']] as const)if(is)seen.add(name);
+   if(result.status!=='completed'){if(JSON.stringify(result.snapshot.state)!==JSON.stringify(start.state))throw Error('a refused cast changed something');continue;}
+   accepted++;
+   const state=result.snapshot.state as Combatant[],after=find(state,before.id),paid=find(state,owner.id);
+   if(paid.actionsRemaining!==actions-cost)throw Error('action cost is wrong');
+   if(focus?paid.focusPointsCurrent!==1:paid.spellcasters![0].slotsUsed[rank]!==1)throw Error('the spell was not paid for');
+   const want=pinned(effect,rank);
+   if(!want)throw Error('no oracle for the pinned effect');
+   const differs=(actor:Combatant,table:Table,clock?:CompiledEffectClockContext)=>same(measured(actor,before,clock),table);
+   let wrong=differs(after,want.table);
+   if(wrong.length)throw Error(wrong.join('; '));
+   // Healing comes at the start of each of the target's turns, and only to a body it can heal.
+   const heals=want.healing&&(healed==='any'||(healed==='undead')===undead)?want.healing:0;
+   const hurt=state.map(c=>c.id===after.id?{...c,currentHp:1}:c),healedTo=find(settleCompiledRecurringHealing(hurt,[after.id],{encounterId:encounter.id,nowSeconds:600}),after.id).currentHp;
+   if(healedTo!==Math.min(before.maxHp,1+heals))throw Error('healed '+(healedTo-1)+', not '+heals);
+   // Its last round ends at the start of the caster's turn.
+   const length=lengthAt(doc,rank),rounds=length/6;
+   let aged=after;
+   for(let i=0;i<rounds-1;i++)aged=tickLiveCompiledEffects(aged,[owner.id],'start');
+   if(!aged.compiledEffects)throw Error('ended early');
+   if(tickLiveCompiledEffects(aged,[owner.id],'start').compiledEffects)throw Error('outlasted '+length+' seconds');
+   // A second cast replaces the first.
+   const again=cast({...result.snapshot,state:state.map(c=>c.id===owner.id?{...c,actionsRemaining:3}:c)} as typeof result.snapshot,id+'-again');
+   if(again.status!=='completed')throw Error('a second cast was refused');
+   const twice=find(again.snapshot.state,after.id);
+   wrong=differs(twice,want.table);
+   if(twice.compiledEffects?.groups.length!==1||wrong.length)throw Error('a second cast stacked: '+wrong.join('; '));
+   // A benefit with time left goes on after the fight; healing over time does not yet.
+   if(!want.healing){
+    const party=[{id:'caster'},{id:'ally'}],key=after.sourceCharacterId!,left=(now:number)=>restorePortableCompiledEffects(collectPortableCompiledEffects(party,state,encounter.id,606),party,key,now);
+    const later=length>6?left(600+length-1):undefined;
+    if(length>6&&(!later||differs({...after,compiledEffects:later},want.table,{nowSeconds:600+length-1}).length))throw Error('lost at the end of the fight');
+    if(length>6&&left(600+length))throw Error('outlasted its time after the fight');
+   }
+   seen.add('rank '+rank);
+  }catch(error){failures.push(label+': '+(error instanceof Error?error.message:String(error)));}
+ }
+ const must=[...Array.from({length:11-base},(_,i)=>'rank '+(base+i)+(base+i===10&&!open10?' slot':'')),'too few actions','nothing left',...(toSelf?[]:['too far']),...(only?['wrong kind of creature']:[])];
+ return {trials:ran,accepted,disrupted:0,gaps:must.filter(k=>!seen.has(k)).map(k=>'case not exercised: '+k),failures};
+}

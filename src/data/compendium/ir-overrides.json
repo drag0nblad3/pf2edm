@@ -1921,6 +1921,56 @@
    "flavor": [
     "Attacks with a quickstrike weapon are supernaturally swift."
    ]
+  },
+  "spells:KcLVELhCUcKXxiKE": {
+   "flavor": [
+    "The wind at your back pushes you to find new horizons."
+   ]
+  },
+  "spells:UGJzJRJDoonfWqqI": {
+   "flavor": [
+    "Your body fills with physical power and skill."
+   ],
+   "unplayed": [
+    "As a part of Casting this Spell, you can use a Stride, Leap, Climb, or Swim action.",
+    "The spell's bonuses apply during that action."
+   ]
+  },
+  "spells:YWrfKetOqDwVFut7": {
+   "flavor": [
+    "The target's skin becomes tough, with a consistency like bark or wood."
+   ],
+   "unplayed": [
+    "After the target takes fire damage, it can Dismiss the spell as a free action triggered by taking the damage; doing so doesn't reduce the fire damage the target was dealt."
+   ]
+  },
+  "spells:gMODOGamz88rgHuf": {
+   "flavor": [
+    "You ward a creature against harm."
+   ],
+   "unplayed": [
+    "Heightened (3rd) You can choose to have the benefits also affect all your allies in a @Template[emanation|distance:10] around the target."
+   ]
+  },
+  "spells:pSNLufPPsReKQtJR": {
+   "flavor": [
+    "You ossify your physical form, mimicking the durability of bone."
+   ]
+  },
+  "spells:qt35NBcFwQDGdNFO": {
+   "flavor": [
+    "You pray for a small blessing to keep your target safe."
+   ]
+  },
+  "spells:qzsQmpiQodHBBWYI": {
+   "flavor": [
+    "You embed a seed of void energy in an undead creature, restoring its unnatural vigor."
+   ]
+  },
+  "spells:tBC1QmB33KWIuBFX": {
+   "flavor": [
+    "You draw upon the restorative power of the spirits around you."
+   ]
   }
  }
 }

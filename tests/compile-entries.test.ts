@@ -1,3 +1,4 @@
+import {spellBenefit} from '../scripts/entry-spell-effect';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {statedResistances,statesChosenResistance,statesDexterityCap,statesResistance,statesRule,statesSpeed} from '../scripts/entry-worn-grammar.mjs';
@@ -15,7 +16,7 @@ import {matchesPredicate} from '../src/lib/rules/core/predicates';
 import type {CompiledEntry,CompiledTrigger,RuleContext} from '../src/lib/rules/core/contracts';
 
 const pinned=new Map<string,SourceDoc>();
-for(const file of ['actions-001','feats-001','feats-002','feats-003','equipment-001','equipment-002','equipment-003'])
+for(const file of ['actions-001','feats-001','feats-002','feats-003','equipment-001','equipment-002','equipment-003','equipment-effects-001','spells-001','spell-effects-001'])
  for(const line of readFileSync(new URL('../data/pf2e-source/'+file+'.jsonl',import.meta.url),'utf8').split('\n'))
   if(line){const d=JSON.parse(line) as SourceDoc;pinned.set(d.id,d);}
 const entry=(id:string)=>compileEntry(pinned.get(id)!,undefined,(overrides.entries as Record<string,{flavor?:string[]}>)[id])!;
@@ -295,4 +296,27 @@ console.log('Compiled entries from the archive: '+all.length+' actions, feats an
  assert.deepEqual(made('{item|flags.system.rulesSelections.other}'),[]);
  const mantle=compileEntry(doc({type:'equipment',system:{usage:{value:'worncloak'},description:{value:'<p>You gain physical resistance 5 (except bludgeoning).</p>'},rules:[{key:'Resistance',type:'physical',value:5,exceptions:['bludgeoning']}]}}))!;
  assert.deepEqual(mantle.rules.map(r=>[r.data.type,r.data.value]).sort(),[['bleed',5],['piercing',5],['slashing',5]]);
+}
+// A spell takes its benefit from its linked effect only when its whole text,
+// target, duration and Heightened lines agree with that effect.
+{
+ const effect=(rules:object[])=>({name:'Spell Effect: X',system:{level:{value:1},rules,duration:{value:1,unit:'minutes',expiry:'turn-start',sustained:false}}});
+ const spell=(text:string,over:object={})=>({name:'X',system:{level:{value:1},target:{value:''},range:{value:''},duration:{value:'1 minute',sustained:false},time:{value:'2'},traits:{value:['concentrate']},publication:{remaster:true},description:{value:text},...over}});
+ const read=(text:string,rules:object[],over:object={})=>{const r=spellBenefit(spell(text,over) as never,effect(rules) as never,text);return 'refused' in r?undefined:{...r.data,unplayed:r.unplayed} as unknown as {only?:string;unplayed:string[];ranks:{rank:number;seconds:number;grants:{value:number;heals?:string}[]}[]};};
+ const fire=[{key:'Resistance',type:'fire',value:'5*@item.level'}],touch={target:{value:'1 creature'},range:{value:'touch'}};
+ const grown=read('You gain resistance 5 to fire. Heightened (+1) The resistance increases by 5. Heightened (3rd) The duration increases to 1 hour.',fire)!;
+ assert.deepEqual([grown.ranks.length,grown.ranks[1].seconds,grown.ranks[2].seconds,grown.ranks[9].grants[0].value],[10,60,3600,50]);
+ // Text and effect must grow alike, at every rank.
+ for(const text of ['You gain resistance 5 to fire. Heightened (+1) The resistance increases by 4.','You gain resistance 5 to cold. Heightened (+1) The resistance increases by 5.','You gain resistance 5 to fire.','You gain resistance 5 to fire. You can breathe water. Heightened (+1) The resistance increases by 5.'])assert.equal(read(text,fire),undefined,text);
+ // A Heightened line nobody can read keeps the ranks below it.
+ const odd=read('You gain resistance 5 to fire. Heightened (4th) You also glow.',[{key:'Resistance',type:'fire',value:5}])!;
+ assert.deepEqual([odd.ranks.map(r=>r.rank),odd.unplayed.length],[[1,2,3],1]);
+ // The target's gain is not the caster's.
+ const bonus=[{key:'FlatModifier',selector:'ac',type:'status',value:1}];
+ assert.ok(read('The target gains a +1 status bonus to AC.',bonus,touch));
+ assert.equal(read('You gain a +1 status bonus to AC.',bonus,touch),undefined);
+ for(const over of [{target:{value:'1 enemy'},range:{value:'touch'}},{target:{value:'1 creature'},range:{value:''}},{duration:{value:'1 minute',sustained:true}},{defense:{save:{statistic:'will'}}},{publication:{remaster:false}},{traits:{value:['hex']}}])
+  assert.equal(read('The target gains a +1 status bonus to AC.',bonus,{...touch,...over}),undefined,JSON.stringify(over));
+ const heal=read('The target gains fast healing 3.',[{key:'FastHealing',value:3}],{...touch,target:{value:'1 willing undead creature'},traits:{value:['void']}})!;
+ assert.deepEqual([heal.only,heal.ranks[0].grants[0].heals],['undead','undead']);
 }

@@ -6,7 +6,7 @@ import {canonicalWornOption,wornCheckSelectors} from '../src/lib/rules/imports/w
 import {passiveSentences} from './entry-worn-grammar.mjs';
 
 type Rule=Record<string,unknown>;
-interface LinkedSource {readonly name:string;readonly system:Readonly<Record<string,any>>} // eslint-disable-line @typescript-eslint/no-explicit-any
+export interface LinkedSource {readonly name:string;readonly system:Readonly<Record<string,any>>} // eslint-disable-line @typescript-eslint/no-explicit-any
 export interface LinkedEffect {readonly seconds:number;readonly rules:readonly Rule[]}
 export type LinkedReading={readonly effect:LinkedEffect;readonly unplayed?:readonly string[]}|{readonly refused:string};
 
@@ -69,16 +69,17 @@ function circumstances(p:unknown):readonly string[]|undefined{
  const list=Array.isArray(p)?p:p&&typeof p==='object'&&'or' in p&&Object.keys(p).length===1&&Array.isArray(p.or)?p.or:undefined,all=list?.map(circumstances);
  return all&&!all.includes(undefined)?all.flat() as string[]:undefined;
 }
-/** A Speed in feet, the land Speed, or feet that the land Speed limits. */
-function baseSpeed({value,predicate}:Rule):{feet:number|'land-speed';atMost?:'land-speed'}|undefined{
- const land='@actor.system.movement.speeds.land.value',most=/^min\((\d+),(.+)\)$/.exec(String(value));
+/** A Speed in feet, the land Speed, or feet with the land Speed as limit or minimum. */
+export function baseSpeed({value,predicate}:Rule):{feet:number|'land-speed';atMost?:'land-speed';atLeast?:'land-speed'}|undefined{
+ const land='@actor.system.movement.speeds.land.value',most=/^min\((\d+),(.+)\)$/.exec(String(value)),least=/^max\((\d+),(.+)\)$/.exec(String(value));
  if(predicate!==undefined)return;
+ if(least)return least[2]===land?{feet:Number(least[1]),atLeast:'land-speed'}:undefined;
  return typeof value==='number'?{feet:value}:value===land?{feet:'land-speed'}:most?.[2]===land?{feet:Number(most[1]),atMost:'land-speed'}:undefined;
 }
 /** Temporary Hit Points on use and again on each of the user's turns. */
 const everyTurn=({events,predicate}:Rule)=>predicate===undefined&&JSON.stringify(events)==='{"onCreate":true,"onTurnStart":true}';
 /** Takes the words of one rule out of the clauses, or fails. */
-function take(rule:Rule,clauses:Clause[]):boolean{
+export function take(rule:Rule,clauses:Clause[]):boolean{
  const {key,value,type}=rule;
  const cut=(patterns:readonly RegExp[]):boolean=>{
   const clause=clauses.find(c=>patterns.every(p=>p.test(c.text)));
@@ -94,8 +95,13 @@ function take(rule:Rule,clauses:Clause[]):boolean{
   return cut([amount,...[rule.selector].flat().map(s=>statistic(String(s))),...when.map(w=>new RegExp('\\b'+stem(w)))]);
  }
  if(key==='Resistance'||key==='Weakness'){
-  if(rule.predicate!==undefined||rule.exceptions!==undefined)return false;
+  if(rule.predicate!==undefined)return false;
   const word=key.toLowerCase(),types=[type].flat().map(String);
+  if(rule.exceptions!==undefined){
+   const except=[rule.exceptions].flat();
+   if(except.length!==1||typeof except[0]!=='string'||types.length!==1)return false;
+   return cut([new RegExp('\\b'+word+' '+value+' to (?:all )?'+words(types[0])+' damage,? \\(?except '+words(except[0])+'\\)?')]);
+  }
   return cut([new RegExp('\\b'+word+' '+value+'(?: (?:to|against))?\\b'),...types.map(t=>new RegExp('\\b'+(t==='electricity'?stem(t):words(t))+'(?: damage)?\\b'))])||
    types.length===1&&cut([new RegExp('\\b'+words(types[0])+' '+word+' '+value+'\\b')]);
  }
@@ -103,8 +109,9 @@ function take(rule:Rule,clauses:Clause[]):boolean{
  if(key==='Sense')return rule.predicate===undefined&&rule.range===undefined&&rule.acuity===undefined&&['darkvision','low-light-vision'].includes(String(rule.selector))&&cut([new RegExp('\\b'+words(String(rule.selector))+'\\b')]);
  if(key==='BaseSpeed'){
   const speed=baseSpeed(rule);
-  return !!speed&&cut([new RegExp('\\b'+rule.selector+' speed '+(speed.feet==='land-speed'?'equal to your land speed':'of '+speed.feet+' feet'+(speed.atMost?' or your speed, whichever is lower':''))+'(?!,? or\\b)')]);
+  return !!speed&&cut([new RegExp('\\b'+rule.selector+' speed '+(speed.feet==='land-speed'?'equal to your (?:land )?speed':speed.atLeast?'(?:of '+speed.feet+' feet or your speed|equal to your speed or '+speed.feet+' feet), whichever is (?:greater|faster)':'of '+speed.feet+' feet'+(speed.atMost?' or your speed, whichever is lower':''))+'(?!,? or\\b)')]);
  }
+ if(key==='TempHP'&&rule.events===undefined)return rule.predicate===undefined&&cut([new RegExp('(?<!\\d)'+value+' temporary hit points(?!,? when\\b)')]);
  if(key==='TempHP')return everyTurn(rule)&&cut([new RegExp('\\b'+value+' temporary hit points when you [a-z ]+, and again at the start of each of your turns\\b')]);
  return false;
 }
@@ -144,14 +151,15 @@ const skills=wornCheckSelectors.filter(s=>!s.startsWith('perception'));
 /** One rule as the grants the live dose owner reads, or undefined. */
 function grantsOf(rule:Rule):LinkedGrant[]|undefined{
  const {key,value,type}=rule,number=Number(value);
+ if(rule.exceptions!==undefined)return;
  if(key==='Resistance'||key==='Weakness')return [type].flat().map(damageType=>({kind:key.toLowerCase(),damageType:String(damageType),value:number}));
  if(key==='FastHealing')return [{kind:'fast-healing',value:number}];
  if(key==='Sense')return rule.selector==='darkvision'?[{kind:'sense',sense:'darkvision'}]:undefined;
  if(key==='BaseSpeed'){
   const speed=baseSpeed(rule);
-  return speed&&['climb','swim','fly'].includes(String(rule.selector))?[{kind:'speed',movement:String(rule.selector),...speed}]:undefined;
+  return speed&&!speed.atLeast&&['climb','swim','fly'].includes(String(rule.selector))?[{kind:'speed',movement:String(rule.selector),...speed}]:undefined;
  }
- if(key==='TempHP')return [{kind:'temporary-hp-each-turn',value:number}];
+ if(key==='TempHP')return !everyTurn(rule)?undefined:[{kind:'temporary-hp-each-turn',value:number}];
  if(key!=='FlatModifier')return;
  const selectors=[rule.selector].flat().map(String),when=rule.predicate===undefined?[]:options(rule.predicate);
  if(!when||selectors.length>1&&when.length)return;

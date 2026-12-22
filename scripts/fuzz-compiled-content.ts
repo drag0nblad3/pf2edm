@@ -32,6 +32,7 @@ import {checkMutagenEntry} from './fuzz-mutagen-entries';
 import {checkTreatmentEntry} from './fuzz-treatment-entries';
 import {checkUtilityEntry} from './fuzz-utility-entries';
 import {checkSaveEntry} from './fuzz-save-entries';
+import {checkSpellEntry} from './fuzz-spell-entries';
 import {checkTalismanEntry} from './fuzz-talisman-entries';
 import {checkWornEntry} from './fuzz-worn-entries';
 import {wornSourceRules} from './entry-worn-rules';
@@ -69,7 +70,7 @@ export function checkReferences(entry:CompiledEntry,doc:SourceDoc):string[]{
  for(const action of entry.actions){
   const kind=system.actionType?.value,use=kind===undefined&&doc.type==='consumable'?publishedUse(system):undefined,spent=(resource:string)=>action.costs.filter(c=>c.resource===resource).reduce((n,c)=>n+c.amount,0);
   if(spent('reaction')!==(use?.reaction??(kind==='reaction'?1:0)))fail('reaction cost differs from the source');
-  if(spent('actions')!==(use?.actions??(kind==='action'?system.actions?.value??0:0)))fail('action cost differs from the source');
+  if(spent('actions')!==(use?.actions??(doc.type==='spell'?Number(system.time?.value):kind==='action'?system.actions?.value??0:0)))fail('action cost differs from the source');
   for(const c of action.costs)if(!['actions','reaction'].includes(c.resource)&&!pools.has(c.resource))fail('cost names a missing pool '+c.resource);
   for(const pool of entry.resources)if((use||pool.id.endsWith('/frequency'))&&spent(pool.id)!==1)fail('limited use is not debited');
   const traits=(action.traits.action??[]).map(t=>t.id);
@@ -143,12 +144,12 @@ export interface FuzzReport {
 export interface EntryPlay{readonly trials:number;readonly accepted:number;readonly disrupted:number;readonly gaps:readonly string[];readonly failures:readonly string[]}
 // Seeded per entry, so a result never depends on which other entries ran, or where.
 const entryRandom=(seed:number,id:string)=>{let h=seed>>>0;for(const ch of id)h=Math.imul(h^ch.charCodeAt(0),16777619)>>>0;return new SeededRandom(h);};
-export const effectDocs=(docs:readonly SourceDoc[])=>docs.filter(d=>d.pack==='equipment-effects'||d.type==='spell'||String(d.system.usage?.value).startsWith('etched-onto-'));
+export const effectDocs=(docs:readonly SourceDoc[])=>docs.filter(d=>d.pack==='equipment-effects'||d.pack==='spell-effects'||d.type==='spell'||String(d.system.usage?.value).startsWith('etched-onto-'));
 export const isExecutable=(e:CompiledEntry)=>e.actions.some(a=>a.automation==='automated');
 export const sourceParts=(d:SourceDoc):SourceDoc[]=>d.type==='npc'||d.type==='hazard'?[d,...(d.items??[]).filter(i=>i.type==='action')]:[d];
 export function playEntry(e:CompiledEntry,d:SourceDoc,seed:number,trials:number,runtime:readonly CompiledEntry[],effects:readonly SourceDoc[]):EntryPlay{
  const effect=e.actions[0].effects[0].type,rng=entryRandom(seed,e.sourceId);
- return effect==='movement.fly'?checkFlightEntry(e,rng,trials):effect==='save.activity'?checkSaveEntry(e,d,rng,Math.ceil(trials/4)):effect==='affliction.expose'?runtime.some(r=>r.sourceId===e.sourceId)?checkPoisonEntry(e,d,rng,Math.ceil(trials/2)):{trials:0,accepted:0,disrupted:0,gaps:['poison has no live delivery'],failures:[]}:['weapon.fundamental-runes','strike.extra-damage'].includes(effect)?checkTalismanEntry(e,d,rng,Math.ceil(trials/2),effects):effect==='item.treatment'?checkTreatmentEntry(e,d,rng,trials,effects):effect==='item.mutagen'?checkMutagenEntry(e,d,rng,Math.ceil(trials/2),effects):effect==='item.counteract'?checkCounteractEntry(e,d,rng,trials):effect==='strike.bomb'?checkBombEntry(e,d,rng,trials):effect==='item.rune'?checkRuneEntry(e,d,rng,trials):effect==='item.light'?checkLightEntry(e,d,rng,Math.ceil(trials/2)):effect==='item.utility'?checkUtilityEntry(e,d,rng,Math.ceil(trials/2)):effect==='item.coating'?checkCoatingEntry(e,d,rng,trials,effects):e.sourceKind==='item'?checkItemEntry(e,d,rng,trials,e,effects):effect==='reaction.survive'?(e.sourceKind==='creature'?checkCreatureSurvival:checkSurvivalEntry)(e,rng,trials):effect==='reaction.shield-block'&&e.sourceId.includes('/item:')?checkCreatureBlock(e,rng,trials):['reaction.raise-shield','reaction.shield-block'].includes(effect)||effect==='reaction.check-modifier'&&!e.sourceId.includes('/item:')?checkPlayerDefense(e,rng,trials):effect==='reaction.check-modifier'?checkDefenseEntry(e,rng,trials):checkReactionEntry(e,runtime,rng,trials);
+ return effect==='spell.timed-benefit'?checkSpellEntry(e,d,rng,trials,effects):effect==='movement.fly'?checkFlightEntry(e,rng,trials):effect==='save.activity'?checkSaveEntry(e,d,rng,Math.ceil(trials/4)):effect==='affliction.expose'?runtime.some(r=>r.sourceId===e.sourceId)?checkPoisonEntry(e,d,rng,Math.ceil(trials/2)):{trials:0,accepted:0,disrupted:0,gaps:['poison has no live delivery'],failures:[]}:['weapon.fundamental-runes','strike.extra-damage'].includes(effect)?checkTalismanEntry(e,d,rng,Math.ceil(trials/2),effects):effect==='item.treatment'?checkTreatmentEntry(e,d,rng,trials,effects):effect==='item.mutagen'?checkMutagenEntry(e,d,rng,Math.ceil(trials/2),effects):effect==='item.counteract'?checkCounteractEntry(e,d,rng,trials):effect==='strike.bomb'?checkBombEntry(e,d,rng,trials):effect==='item.rune'?checkRuneEntry(e,d,rng,trials):effect==='item.light'?checkLightEntry(e,d,rng,Math.ceil(trials/2)):effect==='item.utility'?checkUtilityEntry(e,d,rng,Math.ceil(trials/2)):effect==='item.coating'?checkCoatingEntry(e,d,rng,trials,effects):e.sourceKind==='item'?checkItemEntry(e,d,rng,trials,e,effects):effect==='reaction.survive'?(e.sourceKind==='creature'?checkCreatureSurvival:checkSurvivalEntry)(e,rng,trials):effect==='reaction.shield-block'&&e.sourceId.includes('/item:')?checkCreatureBlock(e,rng,trials):['reaction.raise-shield','reaction.shield-block'].includes(effect)||effect==='reaction.check-modifier'&&!e.sourceId.includes('/item:')?checkPlayerDefense(e,rng,trials):effect==='reaction.check-modifier'?checkDefenseEntry(e,rng,trials):checkReactionEntry(e,runtime,rng,trials);
 }
 export function fuzz(docs:readonly SourceDoc[],entries:readonly CompiledEntry[],seed=1,trials=96,corrections:EntryOverrides=overrideFile.entries as EntryOverrides,played?:ReadonlyMap<string,EntryPlay>):FuzzReport{
  const byId=new Map(entries.map(e=>[e.sourceId,e])),runtime=runtimeEntries(entries),failures:string[]=[...checkManualRefusal(entries)];

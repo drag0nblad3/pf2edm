@@ -3,7 +3,6 @@ import {physicalDamage,canonicalDamageType,defenseSelector,projectPacketDefenses
 export {physicalDamage,canonicalDamageType,damageTypeMatches,damageTypeImmunity,projectPacketDefenses} from './packetDefenseProjection';
 import {hardenedChassisResistance} from './ancestryCombatPassives';
 import {constructRevolutionActive} from './rules/integration/constructCompanion';
-import {compiledSpellEventValue,EMBRACE_PIT_SOURCE,NONSILVER_PHYSICAL_RESISTANCE} from './rules/effects/compiledEffects';
 import {indexPacketResistanceIgnores} from './rules/resolution/damageResistance';
 import {oracleCurseDefenses} from './oracleClass';
 import {mitigateSourceDamage,replaceHomogeneousResistance,type DamageComponent as RolledComponent,type DamageDefenses,type ValuedDefense} from './rules/resolution/damage';
@@ -47,14 +46,6 @@ export function resolveDamagePackets(target:Defenses, packets:readonly DamagePac
  const weaknesses=valued('weakness',projectedDefenses.weaknesses);
  const resistances=valued('resistance',projectedDefenses.resistances);
  for(const {label,...defense} of packetMaterialResistanceCandidates(projectedDefenses,context?.materials!==undefined&&context.materials.every(m=>materialTokens.has(m.trim().toLowerCase())))){labels.set(defense.id,label);resistances.push(defense);}
- // Conditional defenses must remain distinct from ordinary all-damage resistance.
- // Material exceptions are applied to the actual physical components; an
- // independent physical resistance still works on a silver hit.
- const pit=target.id?compiledSpellEventValue(target.compiledEffects,target.id,EMBRACE_PIT_SOURCE,NONSILVER_PHYSICAL_RESISTANCE,clock):0;
- if(pit&&context?.materials!==undefined&&context.materials.every(m=>materialTokens.has(m.trim().toLowerCase()))){
-  const id=EMBRACE_PIT_SOURCE+'/physical';labels.set(id,'physical (except silver)');
-  resistances.push({id,value:pit,require:['physical'],except:['material:silver']});
- }
  if(target.companionKind==='familiar'){
   if(target.familiarEarthResistance){
    const id='familiar-abilities:ZV4J5YTZGrqh6cvY';

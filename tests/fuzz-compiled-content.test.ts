@@ -22,6 +22,7 @@ import {checkPoisonEntry,publishedPoison,type PublishedPoison} from '../scripts/
 import {checkPlayerDefense} from '../scripts/fuzz-player-defenses';
 import {checkReactionEntry} from '../scripts/fuzz-reaction-entries';
 import { checkSurvivalEntry, checkCreatureSurvival } from '../scripts/fuzz-survival-entries';
+import {checkSpellEntry} from '../scripts/fuzz-spell-entries';
 import {checkTalismanEntry,pinnedTalisman,type PinnedTalisman} from '../scripts/fuzz-talisman-entries';
 import {checkWornEntry} from '../scripts/fuzz-worn-entries';
 import overrides from '../src/data/compendium/ir-overrides.json';
@@ -34,9 +35,9 @@ const wanted=new Set(Object.keys(overrides.entries).concat('equipment:hnbbqvzYDy
 // Drinks that name a spell are held to that spell's own text.
 const spells=new Set(runtime.flatMap(e=>e.actions.flatMap(a=>a.effects.flatMap(f=>((f.data as {grants?:{spell?:string}[]}).grants??[]).flatMap(g=>g.spell??[])))));
 const docs:SourceDoc[]=[];
-for(const file of ['actions-001','feats-001','feats-002','feats-003','equipment-001','equipment-002','equipment-003','equipment-effects-001','spells-001','pathfinder-monster-core-001','pathfinder-monster-core-002','pathfinder-monster-core-003','pathfinder-monster-core-2-001','pathfinder-monster-core-2-002','pathfinder-monster-core-2-003','pathfinder-npc-core-001','pathfinder-npc-core-002'])
+for(const file of ['actions-001','feats-001','feats-002','feats-003','equipment-001','equipment-002','equipment-003','equipment-effects-001','spells-001','spell-effects-001','pathfinder-monster-core-001','pathfinder-monster-core-002','pathfinder-monster-core-003','pathfinder-monster-core-2-001','pathfinder-monster-core-2-002','pathfinder-monster-core-2-003','pathfinder-npc-core-001','pathfinder-npc-core-002'])
  for(const line of readFileSync(new URL('../data/pf2e-source/'+file+'.jsonl',import.meta.url),'utf8').split('\n'))
-  if(line){const d=JSON.parse(line) as SourceDoc;if(d.pack==='equipment-effects'||d.type==='spell'&&spells.has(d.name.toLowerCase().replace(/ /g,'-'))||wanted.has(d.id)||runtime.some(e=>e.sourceId.split('/item:')[0]===d.id))docs.push(d);}
+  if(line){const d=JSON.parse(line) as SourceDoc;if(d.pack==='equipment-effects'||d.pack==='spell-effects'||d.type==='spell'&&spells.has(d.name.toLowerCase().replace(/ /g,'-'))||wanted.has(d.id)||runtime.some(e=>e.sourceId.split('/item:')[0]===d.id))docs.push(d);}
 const reviewed=Object.fromEntries(Object.entries(overrides.entries).filter(([id])=>docs.some(d=>d.id===id.split('/item:')[0])));
 const entries=compileDocs(docs,reviewed,archiveGlossary('data/pf2e-source'),overrides.glossary),entry=(id:string)=>entries.find(e=>e.sourceId===id)!;
 const rng=()=>new SeededRandom(3);
@@ -402,3 +403,24 @@ assert.throws(()=>sourcePredicate([{gte:['a',1]}],new Set()),/No oracle/);
  }
 }
 console.log('Compiled content fuzzer: '+report.executable.trials+' live trials and every mutation caught');
+
+// Timed spells: every number, the duration, the target and the price are held
+// to the pinned spell and its effect, so changing either is caught.
+{
+ const live=runtime.filter(e=>e.actions[0]?.effects[0]?.type==='spell.timed-benefit');
+ assert.ok(live.length>=11);
+ for(const e of live){
+  const spell=docs.find(d=>d.id===e.sourceId)!,all=docs.filter(d=>d.pack==='spell-effects'),linked=/spell-effects\.Item\.([^\]]+)\]/.exec(spell.system.description.value)![1];
+  const run=(d:SourceDoc,effects:readonly SourceDoc[]=all)=>checkSpellEntry(e,d,rng(),40,effects).failures.length;
+  assert.equal(run(spell),0,spell.name);
+  const edited=(edit:(system:SourceDoc['system'])=>void)=>{const d=structuredClone(spell);edit(d.system);return d;};
+  assert.ok(run(edited(s=>{s.duration.value='7 hours';})),spell.name+' duration');
+  assert.ok(run(edited(s=>{s.time.value=String(3-Number(s.time.value));})),spell.name+' cost');
+  const effect=all.find(d=>d.name===linked)!;
+  for(const [i,rule] of effect.system.rules.entries())for(const other of [{...rule,value:rule.value+(typeof rule.value==='string'?'+1':1)},undefined]){
+   const rules=[...effect.system.rules];
+   if(other)rules[i]=other;else rules.splice(i,1);
+   assert.ok(run(spell,[{...effect,system:{...effect.system,rules}}]),spell.name+' rule '+i);
+  }
+ }
+}
