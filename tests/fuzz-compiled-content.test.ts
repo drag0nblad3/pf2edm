@@ -15,9 +15,9 @@ import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
 const runtime=runtimeFile as unknown as CompiledEntry[];
 const wanted=new Set(Object.keys(overrides.entries).concat('feats:PlhPpdwIV0rIAJ8K'));
 const docs:SourceDoc[]=[];
-for(const file of ['actions-001','feats-001','feats-002','feats-003','equipment-001','equipment-002','equipment-003','pathfinder-monster-core-001','pathfinder-monster-core-002','pathfinder-monster-core-003','pathfinder-npc-core-001','pathfinder-npc-core-002'])
+for(const file of ['actions-001','feats-001','feats-002','feats-003','equipment-001','equipment-002','equipment-003','equipment-effects-001','pathfinder-monster-core-001','pathfinder-monster-core-002','pathfinder-monster-core-003','pathfinder-npc-core-001','pathfinder-npc-core-002'])
  for(const line of readFileSync(new URL('../data/pf2e-source/'+file+'.jsonl',import.meta.url),'utf8').split('\n'))
-  if(line){const d=JSON.parse(line) as SourceDoc;if(wanted.has(d.id)||runtime.some(e=>e.sourceId.split('/item:')[0]===d.id))docs.push(d);}
+  if(line){const d=JSON.parse(line) as SourceDoc;if(d.pack==='equipment-effects'||wanted.has(d.id)||runtime.some(e=>e.sourceId.split('/item:')[0]===d.id))docs.push(d);}
 const reviewed=Object.fromEntries(Object.entries(overrides.entries).filter(([id])=>docs.some(d=>d.id===id)));
 const entries=compileDocs(docs,reviewed),entry=(id:string)=>entries.find(e=>e.sourceId===id)!;
 const rng=()=>new SeededRandom(3);
@@ -87,6 +87,23 @@ assert.match(drinks(()=>({}),stronger),/differs from the source field/);
 assert.deepEqual(checkReferences(potion,potionDoc),[]);
 for(const [bad,message] of [[{costs:potion.actions[0].costs.slice(0,1)},/not debited/],[{costs:potion.actions[0].costs.slice(1)},/action cost/],[{traits:{}},/traits differ/]] as const)
  assert.ok(checkReferences({...potion,actions:[{...potion.actions[0],...bad}]},potionDoc).some(i=>message.test(i)),String(message));
+
+// Timed drinks: the text, the pinned effect item and the live grant must agree.
+const tonic=(id:string,edit:(data:{seconds:number;grants:Record<string,unknown>[]})=>void,d=docs.find(x=>x.id===id)!)=>{
+ const expect=structuredClone(entry(id)) as CompiledEntry;edit(expect.actions[0].effects.find(e=>e.type==='item.timed-effect')!.data as never);
+ return checkItemEntry(entry(id),d,rng(),40,expect,docs);
+};
+const elixir='equipment:hDLbR56Id2OtU318',brew='equipment:sWPkbSlWAEAStBqD';
+for(const id of [elixir,brew])assert.deepEqual([tonic(id,()=>{}).failures,tonic(id,()=>{}).gaps],[[],[]]);
+for(const edit of [(d:{seconds:number})=>{d.seconds=60;},(d:{grants:Record<string,unknown>[]})=>{d.grants[0].value=2;},(d:{grants:Record<string,unknown>[]})=>{d.grants[0].traits=['disease'];},(d:{grants:Record<string,unknown>[]})=>{d.grants[0].save='fortitude';}])
+ assert.match(tonic(elixir,edit).failures[0]??'',/text grants .* effect item/);
+assert.match(tonic(brew,d=>{d.grants.pop();}).failures[0]??'',/effect item .*success upgraded against fear/);
+// When both published sources say more than play grants, play is what fails.
+const pinnedMore=docs.map(d=>d.name==='Effect: Elixir of Life'?structuredClone(d):d),raised=pinnedMore.find(d=>d.name==='Effect: Elixir of Life')!;
+raised.system.duration.value=20;
+const longer=structuredClone(entry(elixir)) as CompiledEntry;(longer.actions[0].effects[1].data as {seconds:number}).seconds=1200;
+assert.match(checkItemEntry(entry(elixir),docs.find(d=>d.id===elixir)!,rng(),40,longer,pinnedMore).failures[0]??'',/live grant is .*600.* published .*1200/);
+assert.deepEqual(checkItemEntry(entry(elixir),docs.find(d=>d.id===elixir)!,rng(),40).gaps,['no pinned effect item to compare with']);
 
 // Published costs, traits, pools and references.
 const ferocity=entry('feats:PlhPpdwIV0rIAJ8K'),source=docs.find(d=>d.id===ferocity.sourceId)!;
