@@ -28,13 +28,13 @@ export function checkDefenseEntry(entry:CompiledEntry,random:RandomSource,trials
  const owner=initializeCombatants([],encounter,[]).find(c=>c.side==='enemy')!,tileMap:GroundGeometry['tileMap']=new Map();
  const geometry={encounter,tileMap,strike:{encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:'attacker',defensiveWindows:true,outcomeWindows:true}} as GroundGeometry;
  const failures:string[]=[],seen=new Set<string>();
- let ran=0,accepted=0,turned=0;
+ let ran=0,accepted=0;
  for(let trial=0;trial<trials;trial++){
   const roll=(n:number)=>Math.floor(random.next()*n);
   const ranged=roll(2)===1,hidden=roll(5)===0,available=roll(6)!==0,accept=roll(4)!==0;
   const defender={...owner,x:1,y:1,zFt:0,currentHp:999,maxHp:999,reactionAvailable:available} as Combatant;
   const attacker=person({id:'attacker',side:'pc',x:ranged?6:2,y:1,ac:30,conditions:hidden?[{name:'Hidden'}]:[],
-   weapons:[weapon({id:'arm',attackBonus:published.ac-10,...(ranged?{name:'Shortbow',group:'bow',attackAttribute:'dex',damageType:'piercing',isRanged:true,rangeIncrementFt:60,loaded:true,handsRequired:2,attackHands:2}:{})})]});
+   weapons:[weapon({id:'arm',attackBonus:published.ac-(roll(2)?10:3),...(ranged?{name:'Shortbow',group:'bow',attackAttribute:'dex',damageType:'piercing',isRanged:true,rangeIncrementFt:60,loaded:true,handsRequired:2,attackHands:2}:{})})]});
   const id='defend-'+trial,label=entry.sourceId+' #'+trial+(ranged?' ranged':' melee')+(hidden?' unseen':'')+(available?'':' spent')+(accept?' accept':' decline');
   try{
    let run=dispatchCombatAction(initialCombatantSnapshot([attacker,defender]),strikeRequest(id,'attacker',defender.id,'arm'),0,geometry,random),offered=false;
@@ -49,22 +49,26 @@ export function checkDefenseEntry(entry:CompiledEntry,random:RandomSource,trials
    if(run.route.route!=='resolver'||run.route.result.status!=='completed')throw Error('did not settle: '+JSON.stringify('result' in run.route&&'issues' in run.route.result?run.route.result.issues:run.route.route));
    ran++;
    const after=run.snapshot.state.find(c=>c.id===defender.id)!,check=run.snapshot.receipts.at(-1)!.changes.find(c=>c.type==='strike.check')?.data,took=offered&&accept;
-   const expected=available&&expect.triggers.some(t=>t.event==='check.before'&&matchesPredicate(t.predicate,{source:action.source,actionId:action.id,actorId:'attacker',targetIds:[defender.id],traits:{},options:[o.attack,o.targetsSelf,...(hidden?[]:[o.seen])],facts:{}}));
-   if(offered!==expected)throw Error(expected?'published trigger was not offered':'offered without its published trigger');
+   const matched=expect.triggers.some(t=>t.event==='check.before'&&matchesPredicate(t.predicate,{source:action.source,actionId:action.id,actorId:'attacker',targetIds:[defender.id],traits:{},options:[o.attack,o.targetsSelf,...(hidden?[]:[o.seen])],facts:{}}));
+   // The target of an unseen attacker is off-guard.
+   const base=published.ac-(hidden?2:0),natural=Number(check?.nat),total=Number(check?.total),before=check?degreeOf(natural,total,base):'none';
+   // A creature reacts only to a hit its bonus would turn or soften.
+   const useful=/success/i.test(before)&&degreeOf(natural,total,base+Number(value))!==before,expected=available&&matched&&useful;
+   if(offered!==expected)throw Error(expected?'published trigger was not offered':matched&&available?'offered although it changes nothing':'offered without its published trigger');
    if(after.reactionAvailable!==(available&&!took))throw Error('reaction debit is wrong');
    // An attack that misses its concealment check never compares with AC.
    if(check){
-    const natural=Number(check.nat),total=Number(check.total),ac=Number(check.ac),bonus=took?Number(value):0;
-    // The target of an unseen attacker is off-guard.
-    if(ac!==published.ac+bonus-(hidden?2:0))throw Error('AC is '+ac+', not '+(published.ac+bonus-(hidden?2:0)));
+    const ac=Number(check.ac),wanted=base+(took?Number(value):0);
+    if(ac!==wanted)throw Error('AC is '+ac+', not '+wanted);
     if(check.degree!==degreeOf(natural,total,ac))throw Error('degree is '+String(check.degree)+' for '+total+' against '+ac);
-    if(took&&degreeOf(natural,total,ac)!==degreeOf(natural,total,ac-bonus))turned++;
    }
+   if(matched&&available&&before!=='none'&&!useful)seen.add('no difference');
+   if(offered)seen.add(before);
    if(took)accepted++;
    if(hidden)seen.add('unseen attacker');
    if(!available)seen.add('spent reaction');
   }catch(error){failures.push(label+': '+(error instanceof Error?error.message:String(error)));}
  }
- const gaps=[...(accepted?[]:['reaction never accepted']),...(turned?[]:['bonus never changed a result']),...['unseen attacker','spent reaction'].filter(k=>!seen.has(k)).map(k=>'case not exercised: '+k)];
+ const gaps=[...(accepted?[]:['reaction never accepted']),...['unseen attacker','spent reaction','no difference','success','criticalSuccess'].filter(k=>!seen.has(k)).map(k=>'case not exercised: '+k)];
  return {trials:ran,accepted,disrupted:0,gaps,failures};
 }

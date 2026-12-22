@@ -44,6 +44,9 @@ Historical rationale, dated directives, and baseline measurements extracted from
   - Existing DNI occurrences may be retained as inactive source records or omitted without substitution (never silently delete save data).
   - Exclude abilities unlikely to have a meaningful trigger or consequence in the campaigns as built, even if technically modelable.
 
+- **2026-12-21 — Enemies spend dodge reactions only when they matter:**
+  - A game-run creature uses an AC reaction such as Nimble Dodge only when the bonus changes the attack's degree of success, not at the first opportunity. The published trigger is being targeted, so this is decided after the roll. Players still choose before the roll, as published.
+
 ## 2026-12-21 — Compile content offline and share runtime mechanics
 
 Accepted for phased delivery via the [tracker](ENGINE_CONSOLIDATION_TRACKER.md). Maintaining 747 integration files and 24 runtime/review registries duplicates admission, UI, AI and test work for each entry. Freeze those patterns.
