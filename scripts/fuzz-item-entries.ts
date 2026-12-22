@@ -9,6 +9,7 @@ import {lookupEquipment} from '../src/lib/equipmentCompendium';
 import type {CompiledEntry,RandomSource,StateChange} from '../src/lib/rules/core/contracts';
 import type {Combatant,CombatEncounterData} from '../src/types/pf2e';
 import type {SourceDoc} from './compile-entries';
+import {effectTable,entryTable,linkedEffect,liveTable} from './fuzz-dose-grants';
 import type {ReactionResult} from './fuzz-reaction-entries';
 
 /** Lowest and highest total of a dice formula such as 2d8+5. */
@@ -23,22 +24,29 @@ const person=(over:Partial<Combatant>)=>({name:'Fuzz creature',side:'pc',size:'M
  saves:{fortitude:10,reflex:10,will:10},...over}) as Combatant;
 
 /** `expect` differs from the entry only in the harness's own tests. */
-export function checkItemEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,trials=96,expect:CompiledEntry=entry):ReactionResult{
+export function checkItemEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,trials=96,expect:CompiledEntry=entry,effects:readonly SourceDoc[]=[]):ReactionResult{
  const none={trials:0,accepted:0,disrupted:0,gaps:[] as string[],failures:[] as string[]};
- const action=expect.actions.find(a=>a.automation==='automated')!,[heal,...others]=action.effects;
- if(heal.type!=='item.heal'||others.length||action.target.kind!=='drinker')return {...none,gaps:['effects have no headless harness']};
+ const action=expect.actions.find(a=>a.automation==='automated')!,heal=action.effects.find(e=>e.type==='item.heal'),timed=action.effects.find(e=>e.type==='item.timed-effect');
+ if(action.effects.some(e=>e!==heal&&e!==timed)||action.target.kind!=='drinker')return {...none,gaps:['effects have no headless harness']};
  const stock=reviewedOrdinaryDoseStock(lookupEquipment(entry.sourceId),'dose',2);
  if(!stock)return {...none,gaps:['item has no live stock']};
  // The amount must also be the one in the pinned document's own damage field.
- if(doc.system.damage?.kind!=='healing'||doc.system.damage.formula!==heal.data.formula)return {...none,failures:[entry.sourceId+': healing differs from the source field']};
- const [low,high]=range(String(heal.data.formula)),cost=action.costs.find(c=>c.resource==='actions')?.amount??0,uses=action.costs.find(c=>c.resource===entry.resources[0].id)?.amount??0;
+ if(heal?doc.system.damage?.kind!=='healing'||doc.system.damage.formula!==heal.data.formula:doc.system.damage)return {...none,failures:[entry.sourceId+': healing differs from the source field']};
+ // The pinned effect item states the timed benefit a second time.
+ const effect=timed&&linkedEffect(doc,effects),granted=timed?entryTable(timed.data):undefined;
+ if(timed){
+  if(!effect)return {...none,gaps:['no pinned effect item to compare with']};
+  const pinned=effectTable(doc,effect);
+  if(JSON.stringify(pinned)!==JSON.stringify(granted))return {...none,failures:[entry.sourceId+': text grants '+JSON.stringify(granted)+', effect item '+JSON.stringify(pinned)]};
+ }
+ const [low,high]=heal?range(String(heal.data.formula)):[0,0],cost=action.costs.find(c=>c.resource==='actions')?.amount??0,uses=action.costs.find(c=>c.resource===entry.resources[0].id)?.amount??0;
  const encounter={id:'fuzz',name:'Fuzz',gridWidth:9,gridHeight:9,ambientLight:'bright',enemies:[],pcSpawns:[],terrainTiles:[]} as unknown as CombatEncounterData;
  const geometry={encounter,tileMap:new Map(),lightSources:[],darknessZones:[],round:1,turnOwnerId:'owner',defensiveWindows:true,outcomeWindows:true,nowSeconds:6} as unknown as StrikeGeometry;
  const failures:string[]=[],gaps=new Set<string>();
  let ran=0,accepted=0;
  for(let trial=0;trial<trials;trial++){
   const used=Math.floor(random.next()*3),held=random.next()<0.85,actions=Math.floor(random.next()*4),other=random.next()<0.5,near=random.next()<0.8;
-  const missing=random.next()<0.3?low-1:high+50,to=other?'ally':'owner',id='fuzz-'+trial;
+  const missing=random.next()<0.3?Math.max(0,low-1):high+50,to=other?'ally':'owner',id='fuzz-'+trial;
   const hurt={currentHp:300-missing};
   const owner=person({id:'owner',x:4,y:4,actionsRemaining:actions,freeHands:held?1:2,consumables:[{...stock,usedThisSession:used}],heldItemHands:held?{carry:1}:{},
    carriedItems:[{id:'carry',name:stock.name,hands:1,drawAllowed:true,consumableId:stock.id}],...(other?{}:hurt)});
@@ -52,10 +60,16 @@ export function checkItemEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSo
    if(run.kind!=='native')continue;
    if(run.result.status!=='completed')throw Error('did not settle: '+run.result.status);
    const after=(who:string)=>run.result.snapshot.state.find(c=>c.id===who)!,before=other?ally:owner;
-   const change=(run.result.snapshot.receipts.at(-1)!.changes as readonly StateChange[]).find(c=>c.type==='consumable.heal');
+   const change=(run.result.snapshot.receipts.at(-1)!.changes as readonly StateChange[]).find(c=>c.type===(heal?'consumable.heal':'consumable.effect'));
    const amount=Number(change?.data.amount),gained=after(to).currentHp-before.currentHp;
    if(!(amount>=low&&amount<=high))throw Error('healed '+amount+', published '+low+'–'+high);
    if(gained!==Math.min(amount,missing))throw Error('Hit Points rose by '+gained+' after healing '+amount);
+   if(granted){
+    const now=liveTable(after(to).conditions,entry.sourceId,6);
+    if(JSON.stringify(now)!==JSON.stringify(granted))throw Error('live grant is '+JSON.stringify(now)+', published '+JSON.stringify(granted));
+   }
+   if(after(to).tempHp!==(granted?.['temporary HP each turn']??0))throw Error('temporary Hit Points are wrong');
+   if(after(other?'owner':'ally').conditions.length)throw Error('someone else gained the benefit');
    if(after(other?'owner':'ally').currentHp!==(other?owner:ally).currentHp)throw Error('someone else was healed');
    if(after('owner').actionsRemaining!==actions-cost)throw Error('action cost is wrong');
    if(after('owner').consumables![0].usedThisSession!==used+uses||after('owner').consumables![0].quantity!==2)throw Error('exactly one copy was not spent');
