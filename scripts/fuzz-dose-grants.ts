@@ -12,7 +12,7 @@ import {plain,type SourceDoc} from './compile-entries';
 
 export type GrantTable=Readonly<Record<string,number>>;
 const saves={fortitude:'con',reflex:'dex',will:'wis'} as const,against=['','disease','poison','fear','mental','auditory','sonic','sleep'] as const;
-const energies=['acid','cold','electricity','fire','sonic','water','bludgeoning','piercing','slashing','physical'] as const,movements=['climb','swim','fly'] as const;
+const energies=['acid','cold','electricity','fire','sonic','water','bludgeoning','piercing','slashing','physical','poison'] as const,movements=['climb','swim','fly'] as const;
 // A fly Speed can be capped by land Speed, so both a slow and a fast one are tried.
 const landSpeeds=[25,40] as const,landSpeed=landSpeeds[0];
 const outcomes=['sickened','fatigued','petrified'] as const,bleeds=['bleed','poison'] as const;
