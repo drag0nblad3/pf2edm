@@ -20,7 +20,7 @@ assert.ok(searchEquipment({ includeDni: true }).some(isDniCompendiumEquipment));
 assert.ok(lookupEquipment('equipment:jlFx4JIBKJuaINpv')?.n === 'Potion of Shared Memories');
 assert.ok(listCompendiumFeats(undefined, { includeDni: true }).some(isDniCompendiumFeat));
 assert.ok(lookupCompendiumFeat('Animal Empathy'));
-assert.ok(!listFamiliarAbilities().some(a => a.n === 'Kinspeech'));
+assert.ok(listFamiliarAbilities().some(a => a.n === 'Kinspeech'));
 
 // Defaults: recommended feats, static spell pools and fixed grants are suitable.
 for (const cls of BUILDER_CLASSES) {
@@ -38,31 +38,31 @@ for (const cls of ['Druid', 'Psychic', 'Oracle', 'Sorcerer', 'Investigator', 'Ra
   assert.deepEqual(characterDniSelections(pc).map(s => s.name), [], cls + ' ' + level + ' default build holds DNI picks');
 }
 
-// A saved druid with Animal Empathy and a psychic with Mindlink must rechoose.
+// A saved druid with Green Empathy and a psychic with Object Reading must rechoose.
 const druid = buildCharacterSheetFromDraft(createRecommendedDraft('Druid', 1));
-const legacyDruid = { ...druid, feats: [...druid.feats.filter(f => f.slot !== 'Voice of Nature grant'), { ...classifyImportedFeat('Animal Empathy', 'Feature', 1), slot: 'Voice of Nature grant' }] };
+const legacyDruid = { ...druid, feats: [...druid.feats.filter(f => f.slot !== 'Voice of Nature grant'), { ...classifyImportedFeat('Green Empathy', 'Feature', 1), slot: 'Voice of Nature grant' }] };
 const [empathy] = characterDniSelections(legacyDruid);
-assert.equal(empathy?.name, 'Animal Empathy');
+assert.equal(empathy?.name, 'Green Empathy');
 const feats = dniReplacementOptions(legacyDruid, empathy);
 assert.ok(feats.length > 0 && feats.every(n => lookupCompendiumFeat(n)!.t.includes('druid') && lookupCompendiumFeat(n)!.l === 1 && !isDniFeat(n)));
-assert.ok(partyDniIssue([legacyDruid])?.includes('Animal Empathy'));
+assert.ok(partyDniIssue([legacyDruid])?.includes('Green Empathy'));
 assert.equal(applyDniReplacement(legacyDruid, empathy, 'Not Offered', 't'), undefined);
 const fixedDruid = applyDniReplacement(legacyDruid, empathy, feats[0], '2026-12-10T00:00:00Z')!;
 assert.equal(fixedDruid.feats.find(f => f.slot === 'Voice of Nature grant')?.name, feats[0]);
-assert.deepEqual(fixedDruid.dniReplacements, [{ kind: 'feat', from: 'Animal Empathy', to: feats[0], recordedAt: '2026-12-10T00:00:00Z' }]);
+assert.deepEqual(fixedDruid.dniReplacements, [{ kind: 'feat', from: 'Green Empathy', to: feats[0], recordedAt: '2026-12-10T00:00:00Z' }]);
 assert.equal(partyDniIssue([fixedDruid]), undefined);
 
 const psychic = buildCharacterSheetFromDraft({ ...createRecommendedDraft('Psychic', 1), subclassName: 'The Silent Whisper' });
 const caster = psychic.spellcasters.findIndex(sc => sc.castingSource === 'class');
 assert.ok(caster >= 0);
-const legacyPsychic = { ...psychic, spellcasters: psychic.spellcasters.map((sc, i) => i === caster ? { ...sc, spells: [...sc.spells, resolveSpellEntry('Mindlink', 1, sc.tradition, 1)], signatureSpells: ['Mindlink'] } : sc) };
-const mind = characterDniSelections(legacyPsychic).find(s => s.name === 'Mindlink')!;
+const legacyPsychic = { ...psychic, spellcasters: psychic.spellcasters.map((sc, i) => i === caster ? { ...sc, spells: [...sc.spells, resolveSpellEntry('Object Reading', 1, sc.tradition, 1)], signatureSpells: ['Object Reading'] } : sc) };
+const mind = characterDniSelections(legacyPsychic).find(s => s.name === 'Object Reading')!;
 assert.equal(mind.kind, 'spell');
 const spells = dniReplacementOptions(legacyPsychic, mind);
-assert.ok(spells.length > 0 && !spells.includes('Mindlink') && !spells.some(n => isDniSpell(n)));
+assert.ok(spells.length > 0 && !spells.includes('Object Reading') && !spells.some(n => isDniSpell(n)));
 const fixedPsychic = applyDniReplacement(legacyPsychic, mind, spells[0], 't')!;
 assert.ok(fixedPsychic.spellcasters[caster].spells.some(s => s.name === spells[0] && s.rank === 1));
-assert.ok(!fixedPsychic.spellcasters[caster].spells.some(s => s.name === 'Mindlink'));
+assert.ok(!fixedPsychic.spellcasters[caster].spells.some(s => s.name === 'Object Reading'));
 assert.deepEqual(fixedPsychic.spellcasters[caster].signatureSpells, [spells[0]]);
 assert.equal(partyDniIssue([fixedPsychic, fixedDruid]), undefined);
 
@@ -70,16 +70,16 @@ console.log('DNI rechoice and default suitability passed.');
 
 // A DNI exclusion does not require a replacement, even when options exist.
 const setAsideDruid=applyDniReplacement(legacyDruid,empathy,undefined,'t')!;
-assert.ok(!setAsideDruid.feats.some(f=>f.name==='Animal Empathy'));
-assert.deepEqual(setAsideDruid.dniReplacements,[{kind:'feat',from:'Animal Empathy',recordedAt:'t'}]);
+assert.ok(!setAsideDruid.feats.some(f=>f.name==='Green Empathy'));
+assert.deepEqual(setAsideDruid.dniReplacements,[{kind:'feat',from:'Green Empathy',recordedAt:'t'}]);
 const setAsidePsychic=applyDniReplacement(legacyPsychic,mind,undefined,'t')!;
-assert.ok(!setAsidePsychic.spellcasters[caster].spells.some(s=>s.name==='Mindlink'));
+assert.ok(!setAsidePsychic.spellcasters[caster].spells.some(s=>s.name==='Object Reading'));
 assert.deepEqual(setAsidePsychic.spellcasters[caster].signatureSpells,[]);
 assert.equal(partyDniIssue([setAsideDruid,setAsidePsychic]),undefined);
 
 // Every historical fixed substitute is removed from automatic grants. Ordinary
 // choices of the same spell or feat remain legal when independently acquired.
-const expectedPsychicExclusions: Record<string,number[]>={'The Infinite Eye':[2,5],'The Silent Whisper':[1,6,9],'The Tangible Dream':[9]};
+const expectedPsychicExclusions: Record<string,number[]>={'The Infinite Eye':[2,5],'The Silent Whisper':[6,9],'The Tangible Dream':[9]};
 for(const [subclass,ranks] of Object.entries(expectedPsychicExclusions))for(const rank of ranks)
  assert.equal(psychicAcquisitionSchedule(subclass)?.gifts[rank],undefined);
 const expectedSorcererExclusions: Record<string,number[]>={'Diabolic (Divine)':[4],'Draconic (Arcane)':[5],'Draconic (Divine)':[2],'Fey (Primal)':[4],'Imperial (Arcane)':[5,7],'Undead (Divine)':[4]};
@@ -154,3 +154,16 @@ assert.equal(isDniEmbeddedAbility('pathfinder-monster-core:bgKwwvO0uDGD7XsG', 'A
 assert.equal(isDniEmbeddedAbility('pathfinder-monster-core-2:rxeSI37OvsSoXvYf', 'Indomitable Oration'), false);
 assert.equal(isDniEmbeddedAbility('pathfinder-monster-core:TwFcW5O5J1SdsYv3', 'Borrow Languages'), false);
 console.log('Creature ability DNI checks passed.');
+
+// Communication content is eligible for players and creatures (user, 2026-12-21).
+for (const name of ['Animal Empathy', 'Plant Empathy', 'Sign Language', 'Wild Speech', 'Share Thoughts']) {
+  assert.equal(isDniFeat(name), false, name);
+  assert.ok(listCompendiumFeats().some((f) => f.n === name), name);
+}
+for (const name of ['Mindlink', 'Speak with Animals', 'Speak with Plants']) assert.equal(isDniSpell(name), false, name);
+assert.equal(isDniFeat('Stone Communion'), true);
+assert.equal(isDniSpell('Sending'), true);
+assert.equal(psychicAcquisitionSchedule('The Silent Whisper')?.gifts[1], 'Mindlink');
+assert.equal(PSYCHIC_MINDS['The Silent Whisper'].ranked[0], 'Mindlink');
+assert.equal(psychic.spellcasters[caster].spells.filter((s) => s.name === 'Mindlink').length, 1);
+console.log('Communication eligibility checks passed.');
