@@ -45,7 +45,7 @@ Use todo, in_progress, done or blocked. Done denotes delivered scope. Check requ
 | 3.1 | Compiler | scripts/compile-entries.ts, scripts/foundry-unified-compiler.mjs, compendium shards | in_progress | [#1186](https://github.com/drag0nblad3/pf2edm/pull/1186), [#1187](https://github.com/drag0nblad3/pf2edm/pull/1187), [#1188](https://github.com/drag0nblad3/pf2edm/pull/1188), [#1189](https://github.com/drag0nblad3/pf2edm/pull/1189), checkpoint 5 | DNI first, AST, links, one ir-overrides.json. Supplies entries to 2.2 and 2.3 | `compile-entries.test.ts`, two identical full-archive runs, lint |
 | 3.2 | Compiler | scripts/fuzz-compiled-content.ts, fuzz-passive-rules.ts, fuzz-reaction-entries.ts and tests | done | checkpoints 1–5 | Verify references, legal debits and state changes per entry | Full archive on five seeds with no contradiction and the same 232 verified; all 1,179 executable entries accounted for; `fuzz-compiled-content.test.ts` with mutations, lint |
 | 3.3 | Compiler | scripts/extract-prose-ir.mjs, scripts/fuzz-save-entries.ts | in_progress | checkpoint 1 | Creature save activities live from `compiled-entries.json`; `runtime-monster-save-abilities.json` and its builder deleted. Left: see the 3.3 handoff | `save-activity-entries.test.ts` with mutations, full archive, full Strike and monster suites, lint, census Δ0 |
-| 4.1 | Retirement | integration and equipment data; rules/imports/worn*; scripts/entry-worn-*, fuzz-worn-entries.ts | in_progress | checkpoint 1 | Equipment and consumables. Worn skill, Perception and save bonuses live from `compiled-entries.json`; both `runtime-worn-*` registries and their builders deleted. Left: see the 4.1 handoff | Full archive certified, every worn mutation caught, worn ownership, evidence, Strike and board suites, lint; census 725/234/548, Δ0 |
+| 4.1 | Retirement | integration and equipment data; rules/imports/worn*; scripts/entry-worn-*, fuzz-worn-entries.ts | in_progress | checkpoint 2 | Equipment and consumables. Worn skill, Perception and save bonuses and resistances live from `compiled-entries.json`; both `runtime-worn-*` registries and their builders deleted. Left: see the 4.1 handoff | Full archive certified, every worn mutation caught, worn ownership, evidence, Strike and board suites, lint; census 725/234/548, Δ0 |
 | 4.2 | Retirement | spellcasting and spell data | todo | — | Spells and effects | — |
 | 4.3 | Retirement | combat, enemy AI and creature data | todo | — | Monster hooks and abilities | — |
 | 4.4 | Retirement | integration and character data | todo | — | Feats, features, archetypes and ancestry | — |
@@ -76,7 +76,8 @@ Mark active → migrated → deleted. Require schema, headless and campaign pari
 | Wave | Legacy families | Compendium registries | State |
 | --- | --- | --- | --- |
 | 4.1 | Worn skill, Perception and save bonuses | `runtime-worn-item-rules`, `runtime-worn-save-rules` | deleted |
-| 4.1 | worn resistances, AC and speeds, activations, affix, poison, ammo and weapon adapters | `reviewed-item-spell-activations` | active |
+| 4.1 | worn resistance rows of `wornResistanceEquipment.ts` | none | deleted |
+| 4.1 | worn AC and speeds, other worn passives, activations, affix, poison, ammo and weapon adapters | `reviewed-item-spell-activations` | active |
 | 4.2 | basicTimedBuffSpells and spell adapters | `primitive-spell-actions`, `runtime-spell-save-rules`, `reviewed-direct-save-admission`, `reviewed-restricted-spell-sources` | active |
 | 4.3 | wisp*, wrigglingRush, enemyThirdActionHooks and creature adapters | `runtime-monster-*` (`runtime-monster-save-abilities` deleted in 3.3), `runtime-creature-action-rules`, `reviewed-enemy-*` | active |
 | 4.4 | ancestryActions*, bard*, witch*, wrestler*, boardClassActions, abilityGreenlight | `primitive-feat-actions`, `runtime-feat-rules`, `runtime-*-feat-rules`, `runtime-class-grants`, `runtime-owned-statistic-rules`, `runtime-strike-rider-rules`, `reviewed-formula-grants` | active |
@@ -229,7 +230,15 @@ Recommended order: add the deities pack (fonts, domains, favored weapon, sanctif
 - Not live: worn AC bonuses (Assassin's Bracers, Bands of Force, Cassisian Helmet) compile without an owner; Lore bonuses have no selector; rules whose text adds a condition the engine cannot test (Ring of Fair Assessment, Mantle of Far Horizons, Diving Suit).
 - `fuzz-compiled-content.ts` now takes about 3.5 minutes for the whole archive, the same on main before this change.
 - `bun run census` had stopped starting on main (a load-order cycle through `ALL_TACTICS`); the tactics list is now read on use.
-- Next: worn resistances (`wornResistanceEquipment.ts` hand table), then worn AC and speeds, then the aeon stone resonance and alchemist goggles tables.
+
+**4.1, checkpoint 2 (2026-12-22).** Constant resistances of worn items compile the same way: `statesResistance` in `entry-worn-grammar.mjs` confirms value, types, exception and "from swarm creatures" against the text. `wornResistanceEquipment.ts` reads them through `wornDefense` for the physical item that is worn and invested; its five hand-written resistance rows are deleted.
+- 23 items (290 worn entries in all). 12 can be owned today; the other 11 (the Energy Robes, Ash Gowns, Crowns of the Fire Eater, Mantle of the Grogrisant and Elemental Wayfinder) are missing from the runtime equipment catalog, so nobody can add them to an inventory yet.
+- "Physical (except bludgeoning)" compiles to piercing, slashing and bleed. The registry accepts `persistent-damage` as a defense type; only the persistent damage owner reads it.
+- `fuzz-worn-entries.ts` deals 40 damage of every type, from a plain foe and from a swarm, to a wearer and to four creatures that must not resist.
+- A fight saved while one of the newly live resistance items was worn is not resumable, because its equipment links changed.
+- Not compiled: Charms of Resistance (the damage type is a player choice nothing stores), Pallid Crystal (depends on void healing), Mask of Uncanny Breath (inhaled poisons), Channel Protection Amulet and Backfire Mantles (still hand-written, no plain Rule Element).
+- `compiled-entries.json` now has its own bundle chunk, because the campaign chunk had reached the 6 MiB offline cache limit.
+- Next: worn AC and speeds, then a stored choice for the Charms, then the aeon stone resonance and alchemist goggles tables.
 
 **Active 1.3** (survey checkpoint, no code yet). Campaign GrantItem/ChoiceSet blockers: 14 sources, about 82 occurrences. They come in three shapes.
 

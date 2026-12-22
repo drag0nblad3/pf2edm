@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {statesRule} from '../scripts/entry-worn-grammar.mjs';
+import {statedResistances,statesResistance,statesRule} from '../scripts/entry-worn-grammar.mjs';
 import { archiveGlossary, awaitingVerification, compileDocs, compileEntry, runtimeEntries, serializeEntries, type SourceDoc, type Glossary } from '../scripts/compile-entries';
 import {parseAfflictionEffects,parseEffects} from '../scripts/entry-effects-grammar.mjs';
 import overrides from '../src/data/compendium/ir-overrides.json';
@@ -257,4 +257,14 @@ console.log('Compiled entries from the archive: '+all.length+' actions, feats an
  const quote='You gain a +2 item bonus to Stealth checks to Hide and Sneak.';
  assert.deepEqual(cloak([{...hide,value:1}],[{index:0,text:quote,rule:hide}]).rules.map(r=>r.data.value),[2]);
  for(const stale of [{index:0,text:'You gain a +9 bonus.',rule:hide},{index:3,text:quote,rule:hide}])assert.throws(()=>cloak([{...hide,value:1}],[stale]),/Stale worn correction/);
+}
+// The same for a resistance, in either word order.
+{
+ const fire={key:'Resistance',type:'fire',value:5};
+ for(const text of ['You gain resistance 5 to fire.','While wearing this cloak, you have fire resistance 5.','You gain resistance 5 to fire damage and a +2 item bonus to Stealth checks.'])assert.equal(statesResistance(text,fire),true,text);
+ for(const text of ['You gain resistance 10 to fire.','You gain resistance 5 to cold.','You gain resistance 5 to fire and cold.','If you are hidden, you gain resistance 5 to fire.','You gain resistance 5 to fire from dragons.','You gain resistance 5 to fire until your next turn.','Activate Command; Effect You gain resistance 5 to fire.'])
+  assert.equal(statesResistance(text,fire),false,text);
+ assert.deepEqual(statedResistances('It grants you fire resistance 15 and physical resistance 5 (except bludgeoning).').map((r:{types:string[];value:number;except?:string})=>[r.types,r.value,r.except]),[[['fire'],15,undefined],[['physical'],5,'bludgeoning']]);
+ const mantle=compileEntry(doc({type:'equipment',system:{usage:{value:'worncloak'},description:{value:'<p>You gain physical resistance 5 (except bludgeoning).</p>'},rules:[{key:'Resistance',type:'physical',value:5,exceptions:['bludgeoning']}]}}))!;
+ assert.deepEqual(mantle.rules.map(r=>[r.data.type,r.data.value]).sort(),[['bleed',5],['piercing',5],['slashing',5]]);
 }

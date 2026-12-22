@@ -2,7 +2,7 @@ import dni from '../../../data/compendium/content-dni.json';
 import type {CompiledEntry,Predicate,RuleContext} from '../core/contracts';
 import {matchesPredicate} from '../core/predicates';
 import {itemEntries} from './compiledEntries';
-import {ignoresSneakCover,playsWhileWorn,wornCheckSelectors,wornRules,wornSaveSelectors,type WornRule} from './wornRules';
+import {givesWornBonus,ignoresSneakCover,wornCheckSelectors,wornResistances,wornRules,wornSaveSelectors,type WornResistance,type WornRule} from './wornRules';
 
 /** Archive revision the compiled items come from; stamped on saved projections. */
 export const wornRevision=dni.archiveRevision;
@@ -17,9 +17,16 @@ function catalogItem(entry:CompiledEntry):WornCatalogItem{
  return {id:entry.sourceId,name:entry.rules[0].source.name,...entry.worn!,modifiers:wornRules(entry,wornCheckSelectors),saveModifiers:wornRules(entry,wornSaveSelectors),
   ...(sight?{seesThroughCover:sight.predicate??{all:[]}}:{}),unhandled:entry.unresolvedClauses.filter(c=>c.startsWith('Rule ')).length};
 }
-/** Every worn item played from its compiled entry, by source ID. */
-export const wornCatalog:readonly WornCatalogItem[]=itemEntries.filter(playsWhileWorn).map(catalogItem).sort((a,b)=>a.id<b.id?-1:1);
+/** Every worn item whose check and save bonuses play, by source ID. */
+export const wornCatalog:readonly WornCatalogItem[]=itemEntries.filter(givesWornBonus).map(catalogItem).sort((a,b)=>a.id<b.id?-1:1);
 export const wornItem:(id:string)=>WornCatalogItem|undefined=(byId=>id=>byId.get(id))(new Map(wornCatalog.map(i=>[i.id,i])));
+export interface WornDefense {readonly id:string;readonly name:string;readonly invested:boolean;readonly resistances:readonly WornResistance[]}
+const defenses=new Map<string,WornDefense>(itemEntries.flatMap(e=>{
+ const resistances=wornResistances(e);
+ return resistances.length?[[e.sourceId,{id:e.sourceId,name:e.rules[0].source.name,invested:e.worn!.invested,resistances}] as const]:[];
+}));
+/** The constant resistances a worn item grants, from its compiled entry. */
+export const wornDefense=(id:string):WornDefense|undefined=>defenses.get(id);
 
 const source={id:'worn',kind:'item',name:'Worn item'} as const;
 /** Missing facts are absent options: compiled worn rules never negate one. */
