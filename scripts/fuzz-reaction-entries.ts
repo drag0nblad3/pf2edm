@@ -25,9 +25,9 @@ const scenarios={
 type Scenario=keyof typeof scenarios;
 const scenarioNames=Object.keys(scenarios) as Scenario[];
 
-const weapon=(over:Partial<WeaponAttack>):WeaponAttack=>({id:'fuzz-weapon',name:'Fuzz weapon',group:'brawling',weaponCategory:'simple',attackBonus:10,
+export const weapon=(over:Partial<WeaponAttack>):WeaponAttack=>({id:'fuzz-weapon',name:'Fuzz weapon',group:'brawling',weaponCategory:'simple',attackBonus:10,
  attackAttribute:'str',damageDice:1,damageDie:6,damageBonus:2,damageType:'bludgeoning',propertyRunes:[],traits:[],isRanged:false,reachFt:5,reload:0,handsRequired:1,attackHands:1,...over});
-const person=(over:Partial<Combatant>)=>({name:'Fuzz creature',size:'Medium',x:0,y:0,zFt:0,level:4,actionsRemaining:3,currentHp:999,maxHp:999,tempHp:0,
+export const person=(over:Partial<Combatant>)=>({name:'Fuzz creature',size:'Medium',x:0,y:0,zFt:0,level:4,actionsRemaining:3,currentHp:999,maxHp:999,tempHp:0,
  conditions:[],weapons:[],attacksThisTurn:0,sneakAttackDice:0,reactionAvailable:false,defeated:false,heroPoints:0,ac:15,speedFt:25,vision:'normal',initiative:1,
  saves:{fortitude:10,reflex:10,will:10},...over}) as Combatant;
 

@@ -12,9 +12,10 @@ import type {CompiledEntry,Predicate} from '../src/lib/rules/core/contracts';
 import {RuleRegistry} from '../src/lib/rules/core/ruleRegistry';
 import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
 import {actorDistanceFact,damageTypeOption,naturalReachOption,triggerOptions} from '../src/lib/rules/core/triggerOptions.mjs';
-import {archiveDocs,awaitingVerification,compileDocs,isExcluded,runtimeEntries,sourceKind,type SourceDoc} from './compile-entries';
+import {archiveDocs,awaitingVerification,compileDocs,isExcluded,runtimeEntries,runtimeFile,serializeEntries,sourceKind,type SourceDoc} from './compile-entries';
 import {checkPassiveRules} from './fuzz-passive-rules';
 import {checkReactionEntry} from './fuzz-reaction-entries';
+import {checkSurvivalEntry} from './fuzz-survival-entries';
 
 const vocabulary=new Set<string>(Object.values(triggerOptions));
 const parameterized=[damageTypeOption(''),naturalReachOption('')];
@@ -108,7 +109,7 @@ export function fuzz(docs:readonly SourceDoc[],entries:readonly CompiledEntry[],
    passive.entries++;passive.rules+=r.rules;passive.cases+=r.cases;failures.push(...r.failures);
   }
   if(!e.actions.some(a=>a.automation==='automated'))return;
-  const r=checkReactionEntry(e,runtime,random(e.sourceId),trials);
+  const r=e.actions[0].effects[0].type==='reaction.survive'?checkSurvivalEntry(e,random(e.sourceId),trials):checkReactionEntry(e,runtime,random(e.sourceId),trials);
   executable.entries++;executable.run+=r.trials?1:0;executable.trials+=r.trials;executable.accepted+=r.accepted;executable.disrupted+=r.disrupted;
   failures.push(...r.failures);
   for(const gap of r.gaps)gaps[gap]=(gaps[gap]??0)+1;
@@ -132,12 +133,27 @@ export function fuzz(docs:readonly SourceDoc[],entries:readonly CompiledEntry[],
  const sorted=<T>(o:Record<string,T>)=>Object.fromEntries(Object.entries(o).sort(([a],[b])=>a<b?-1:1));
  return {seed,entries:entries.length,passive,executable,verified:[...verified].sort(),gaps:sorted(gaps),catalogs:sorted(catalogs),failures};
 }
+/** The entries play reads, marked automated. Every one must have been verified
+ * by this very report; a live entry nobody could verify stops the build. */
+export function certify(entries:readonly CompiledEntry[],report:Pick<FuzzReport,'verified'|'failures'>):CompiledEntry[]{
+ if(report.failures.length)throw Error('Not certified: '+report.failures[0]);
+ const verified=new Set(report.verified);
+ return runtimeEntries(entries).map(e=>{
+  if(!verified.has(e.sourceId))throw Error('Not certified: '+e.sourceId+' is live but unverified');
+  return {...e,status:'automated' as const,unresolvedClauses:[]};
+ });
+}
 
 if(import.meta.main){
- const args=process.argv.slice(2),seed=args.length?Number(args[1]):1;
- if(args.length&&(args.length!==2||args[0]!=='--seed'||!Number.isSafeInteger(seed)||seed<0))throw Error('Usage: bun scripts/fuzz-compiled-content.ts [--seed <n>]');
- const docs=[...archiveDocs(path.join(fileURLToPath(new URL('../',import.meta.url)),'data/pf2e-source'))];
- const report=fuzz(docs,compileDocs(docs,overrideFile.entries),seed);
+ const args=process.argv.slice(2),mode=args[0]==='--certify'||args[0]==='--check'?args.shift():undefined,seed=args.length?Number(args[1]):1;
+ if(args.length&&(args.length!==2||args[0]!=='--seed'||!Number.isSafeInteger(seed)||seed<0))throw Error('Usage: bun scripts/fuzz-compiled-content.ts [--certify | --check] [--seed <n>]');
+ const root=fileURLToPath(new URL('../',import.meta.url)),docs=[...archiveDocs(path.join(root,'data/pf2e-source'))];
+ const entries=compileDocs(docs,overrideFile.entries),report=fuzz(docs,entries,seed);
  fs.writeSync(1,JSON.stringify({...report,failures:report.failures.slice(0,50),failureCount:report.failures.length},null,1)+'\n');
  if(report.failures.length)process.exitCode=1;
+ else if(mode){
+  const file=path.join(root,runtimeFile),text=serializeEntries(certify(entries,report));
+  if(mode==='--certify')fs.writeFileSync(file,text);
+  else if(fs.readFileSync(file,'utf8')!==text)throw Error(runtimeFile+' is stale; run bun scripts/compile-entries.ts --runtime, then bun scripts/fuzz-compiled-content.ts --certify');
+ }
 }

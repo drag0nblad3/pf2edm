@@ -2,7 +2,8 @@
 // shards by source kind. DNI is decided first. Only structured fields and fully
 // matched Trigger and effect text compile; everything else stays unresolved.
 // An entry whose text fully compiles still waits for headless verification
-// (3.2), so no entry is ever emitted as automated here.
+// (3.2), so the compiler itself never emits one as automated: only
+// fuzz-compiled-content.ts --certify does, after running it.
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -224,18 +225,16 @@ export function* archiveDocs(root:string):Generator<SourceDoc>{
 export const runtimeEntries=(entries:readonly CompiledEntry[]):CompiledEntry[]=>entries.filter(e=>!e.sourceId.includes('/item:')&&
  e.triggers.some(t=>t.activation!=='automatic'&&e.actions.some(a=>a.id===t.actionId&&a.automation==='automated')));
 export const serializeEntries=(rows:readonly CompiledEntry[])=>'[\n'+rows.map(e=>JSON.stringify(e)).join(',\n')+'\n]\n';
-const runtimeFile='src/data/compendium/compiled-entries.json';
+export const runtimeFile='src/data/compendium/compiled-entries.json';
 
 if(import.meta.main){
  const root=fileURLToPath(new URL('../',import.meta.url)),args=process.argv.slice(2);
- const runtime=args.length===1&&(args[0]==='--runtime'||args[0]==='--check');
- if(args.length&&!runtime&&(args.length!==2||args[0]!=='--out'))throw Error('Usage: bun scripts/compile-entries.ts [--out <directory> | --runtime | --check]');
+ const runtime=args.length===1&&args[0]==='--runtime';
+ if(args.length&&!runtime&&(args.length!==2||args[0]!=='--out'))throw Error('Usage: bun scripts/compile-entries.ts [--out <directory> | --runtime]');
  const entries=compileDocs(archiveDocs(path.join(root,'data/pf2e-source')),overrideFile.entries);
- if(runtime){
-  const file=path.join(root,runtimeFile),text=serializeEntries(runtimeEntries(entries));
-  if(args[0]==='--runtime')fs.writeFileSync(file,text);
-  else if(fs.readFileSync(file,'utf8')!==text)throw Error(runtimeFile+' is stale; run bun scripts/compile-entries.ts --runtime');
- }
+ // Uncertified: the live engine must read the new mechanics before the fuzzer
+ // can run them.
+ if(runtime)fs.writeFileSync(path.join(root,runtimeFile),serializeEntries(runtimeEntries(entries)));
  const shards=new Map<SourceKind,CompiledEntry[]>();
  for(const e of entries)shards.set(e.sourceKind,shards.get(e.sourceKind)??[]).get(e.sourceKind)!.push(e);
  if(args[1]){
