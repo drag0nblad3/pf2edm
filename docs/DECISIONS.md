@@ -85,4 +85,4 @@ User-directed. 21 earlier DNI entries that let characters or creatures communica
 
 Still DNI: speech with stones, objects or magic, long-distance or slow messages such as Sending and Dream Message, and Lesser Comprehension Elixir, which only reads text.
 
-Queued follow-up: the grants omitted while these were DNI. They are Voice of Nature (Animal or Plant Empathy) and Mindlink from the Lore mystery and cleric deities. Restore each when its mechanics are built.
+The grants omitted while these were DNI are back (2026-12-22): Voice of Nature offers Animal or Plant Empathy, the Lore mystery grants Mindlink, and Pharasma grants it through the Cleric dedication.

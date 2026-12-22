@@ -18,6 +18,7 @@ import {
   rogueKeyAbilities,
 } from '../lib/pf2eBuilderData';
 import { sorcererBloodline, sorcererFreeChoices } from '../lib/rules/spellcasting/sorcererAcquisition';
+import { druidVoiceOfNatureOptions, resolveDruidVoiceOfNature } from '../lib/druidVoiceOfNature';
 import { ORACLE_MYSTERIES, oracleGrantedSpells, oracleMysteryName, oracleRepertoireChoices } from '../lib/oracleClass';
 import { alchemistResearchField, commonFormulas, defaultFormulaBook, formulaBookBudget, formulaFamily } from '../lib/alchemistClass';
 import { normalizeRulesName } from '../lib/pf2eRulesCompendium';
@@ -132,8 +133,13 @@ export function CharacterBuilderClassStep({context}: {context:CharacterBuilderVi
               </p>
 
               {order && <div className="space-y-1">
-                <label className="block text-xs font-medium text-[#B4BAC6]">Voice of Nature</label>
-                <p className="text-xs text-[#B4BAC6]">Animal Empathy and Plant Empathy are excluded from gameplay (DNI).</p>
+                <label className="block text-xs font-medium text-[#B4BAC6]">Voice of Nature
+                  <select value={resolveDruidVoiceOfNature(draft.druidVoiceOfNature,draft.selectedFeats)??''}
+                    onChange={e=>setDraft(prev=>({...prev,druidVoiceOfNature:e.target.value}))}
+                    className="block w-full mt-1 px-3 py-2 min-h-[44px] rounded bg-[#11141B] border border-white/15 text-sm">
+                    {druidVoiceOfNatureOptions(draft.selectedFeats).map(n=><option key={n}>{n}</option>)}
+                  </select>
+                </label>
                 <p className="text-xs text-[#B4BAC6]">Order grants {order.feat}, trained {order.skill}, and {order.spells.join(', ')}.</p>
               </div>}
               {selectedClass.name==='Wizard'&&(

@@ -56,6 +56,15 @@ assert.equal(resolveExplorationCheck(animalHotspot,[{...empathic,level:1}],'auto
 assert.equal(resolveExplorationCheck({...animalHotspot,animalEmpathy:{action:'simple-request',minutes:0}},[empathic],'auto'),undefined);
 assert.equal(resolveExplorationCheck({...animalHotspot,skill:'nature'},[empathic],'auto'),undefined);
 
+import {hasDruidEmpathy} from '../src/lib/campaignExploration';
+const voiced=(name:string,className='Druid')=>({...a,level:1,className,skills:{...a.skills,diplomacy:{modifier:5}},feats:[{id:'voice',name,category:'Feature',level:1,slot:'Voice of Nature grant'}]} as unknown as CharacterSheet);
+const grove:ExplorationHotspot={...animalHotspot,id:'grove',targetTraits:['plant'],animalEmpathy:{kind:'plant',action:'simple-request',minutes:1}};
+assert.equal(resolveExplorationCheck(animalHotspot,[voiced('Animal Empathy')],'auto')?.actor.id,a.id);
+assert.equal(resolveExplorationCheck(animalHotspot,[voiced('Plant Empathy')],'auto'),undefined);
+assert.equal(resolveExplorationCheck(grove,[voiced('Plant Empathy')],'auto')?.actor.id,a.id);
+assert.equal(resolveExplorationCheck(grove,[voiced('Animal Empathy')],'auto'),undefined);
+assert.equal(hasDruidEmpathy(voiced('Animal Empathy','Fighter'),'animal'),false);
+
 import {resolveExplorationAssurance} from '../src/lib/campaignExploration';
 const assured={...a,level:3,currentHp:12,skills:{arcana:{modifier:99,profRank:2}},feats:[{name:'Assurance (Arcana)'}]} as unknown as CharacterSheet;
 const expert={...assured,id:'expert',skills:{arcana:{modifier:-10,profRank:4}}} as unknown as CharacterSheet;
