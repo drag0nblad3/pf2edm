@@ -21,7 +21,7 @@ export function validAbilityFrequency(v:unknown):v is AbilityFrequency {
  if(!object(v))return false;
  if(v.kind==='scope')return exact(v,['kind','scope','limit'])&&(v.scope==='round'||v.scope==='encounter'||v.scope==='day')&&positive(v.limit)&&v.limit<=100;
  if(v.kind!=='recharge'||!exact(v,v.clock==='round'?['kind','clock','delay']:['kind','delay'])||!object(v.delay))return false;
- return v.delay.kind==='fixed'?exact(v.delay,['kind','rounds'])&&positive(v.delay.rounds)&&v.delay.rounds<=100:
+ return v.delay.kind==='fixed'?exact(v.delay,['kind','rounds'])&&positive(v.delay.rounds)&&v.delay.rounds<=600:
   v.delay.kind==='die'&&exact(v.delay,['kind','sides'])&&[4,6,8,10,12].includes(Number(v.delay.sides))&&typeof v.delay.sides==='number';
 }
 const scopeId=(encounterId:string,scope:'round'|'encounter',round:number)=>JSON.stringify(scope==='round'?[encounterId,scope,round]:[encounterId,scope]);
@@ -84,11 +84,11 @@ function checkedEntry(state:AbilityResourceState|undefined,ownerId:string,key:st
      if(!result.ok)return {issue:result.reason};
    }
  }else if(policy.clock==='round'){
-   if(clock.round>Number.MAX_SAFE_INTEGER-100)return {issue:'Invalid recharge round'};
+   if(clock.round>Number.MAX_SAFE_INTEGER-600)return {issue:'Invalid recharge round'};
    if(!entry?.reset&&entry?.readyRound!==undefined&&clock.round<entry.readyRound)return {issue:'Ability is recharging'};
  }else{
    const turn=clock.actorTurnIndex;
-   if(!nonnegative(turn)||turn>Number.MAX_SAFE_INTEGER-100||entry?.lastActorTurn!==undefined&&turn<entry.lastActorTurn)return {issue:'Authoritative actor turn index required'};
+   if(!nonnegative(turn)||turn>Number.MAX_SAFE_INTEGER-600||entry?.lastActorTurn!==undefined&&turn<entry.lastActorTurn)return {issue:'Authoritative actor turn index required'};
    if(!entry?.reset&&!rechargeReady(advanceRecharge(entry?.timers??[],turn),key))return {issue:'Ability is recharging'};
  }
  return {entry};

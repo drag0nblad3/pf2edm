@@ -5,7 +5,12 @@ import {embeddedEntries} from './compiledEntries';
 // The raw catalog, because the bestiary itself loads after this module.
 const byId=new Map(creatures.map(c=>[c.id,c]));
 const magic=['arcane','divine','occult','primal','magical'];
-export type SaveMechanics=Omit<ReviewedSaveAbility,'id'|'source'|'revision'|'fingerprint'|'creatureId'|'nativeAbility'|'review'>;
+export type SaveMechanics=Omit<ReviewedSaveAbility,'id'|'source'|'revision'|'fingerprint'|'creatureId'|'nativeAbility'|'review'|'authoredIndex'|'costOf'>&{
+ /** Damage for one, two and three actions; `damage` repeats the first row. */
+ damageByActions?:readonly ReviewedSaveAbility['damage'][];
+ /** The area once a troop is down to two segments. */
+ reducedSizeFt?:number;
+};
 export interface SaveActivity {id:string;parentId:string;name:string;slug:string|null;level:number;mechanics:SaveMechanics}
 /** Creature save activities (breaths, shrieks, gazes) as their compiled entries
  * state them. Cost and traits come from the action, the rest from its effect. */
