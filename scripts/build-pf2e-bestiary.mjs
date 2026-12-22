@@ -35,7 +35,7 @@ const shieldsWithOwnRules=new Map([
  * every weapon it carries can be used beside it. Shields that take their
  * numbers from a rune or material, and creatures that also carry a two-handed
  * weapon (nothing would track the swap), have no fact here. */
-export function creatureShield(source){
+function creatureShield(source){
   const items=list(source.items),shields=items.filter(i=>i.type==='shield'),s=shields[0]?.system;
   if(shields.length!==1||shieldsWithOwnRules.has(source.id))return;
   const hands=i=>i.system?.equipped?.carryType==='held'?i.system.equipped.handsHeld:0,weapons=items.filter(i=>i.type==='weapon');
@@ -43,6 +43,11 @@ export function creatureShield(source){
   if(![s.acBonus,s.hardness,s.hp?.max].every(n=>Number.isSafeInteger(n)&&n>0))return;
   if(weapons.some(w=>w.system.usage?.value!=='held-in-one-hand')||items.reduce((n,i)=>n+(i===shields[0]||weapons.includes(i)?hands(i):0),0)>2)return;
   return {equipmentSourceId:shields[0].id,name:shields[0].name,acBonus:s.acBonus,hardness:s.hardness,maxHp:s.hp.max};
+}
+/** The whole creature-facts record of one archived creature. */
+export function creatureFacts(source){
+  const shield=creatureShield(source);
+  return {...creatureMechanicalFacts({system:source.system}),...(shield?{shield}:{})};
 }
 /** Source-only recovery for an explicit trait range on an otherwise range-less
  * thrown Strike. Do not infer range from the weapon's name or collapse two
