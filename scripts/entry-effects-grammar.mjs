@@ -3,6 +3,8 @@
 import {coatingEffects} from './entry-coating-grammar.mjs';
 import {parseAffliction} from './entry-affliction-grammar.mjs';
 import {doseConfirmation,doseEffects,doseRider} from './entry-dose-grammar.mjs';
+import {counteractEffects} from './entry-counteract-grammar.mjs';
+import {parseMutagen} from './entry-mutagen-grammar.mjs';
 import {treatmentEffects,treatmentRider} from './entry-treatment-grammar.mjs';
 import {asSelf} from './entry-triggers-grammar.mjs';
 const subject="(?:you|they|it|the [a-z][a-z' -]*)";
@@ -69,13 +71,15 @@ export function parseEffects(text,flavor=[],name){
  * @param {string} text @param {{flavor?:readonly string[],unplayed?:readonly string[]}} [reviewed]
  * @returns {{effects:any[],unplayed:string[]}|undefined} */
 export function parseItemEffects(text,{flavor=[],unplayed:reviewed=[]}={}){
+ const mutagen=reviewed.length?undefined:parseMutagen(text,flavor);
+ if(mutagen)return {effects:[{id:'mutagen',type:'item.mutagen',data:{target:'drinker',...mutagen}}],unplayed:[]};
  const whole=flavor.length||reviewed.length?undefined:coatingEffects(normal(text));
  if(whole)return {effects:whole,unplayed:[]};
  const unused=new Set([...flavor,...reviewed]),effects=[],unplayed=[];
  const keep=part=>part.unplayed?unplayed.push(part.unplayed):effects.push(part);
  for(const sentence of sentences(text)){
   if(unused.delete(sentence)){if(reviewed.includes(sentence))unplayed.push(sentence);continue;}
-  const line=normal(sentence),found=treatmentEffects(line)??doseEffects(line),timed=effects.find(e=>e.type==='item.timed-effect');
+  const line=normal(sentence),found=treatmentEffects(line)??counteractEffects(line)??doseEffects(line),timed=effects.find(e=>e.type==='item.timed-effect');
   if(found&&!effects.length)found.forEach(keep);
   else{
    const rider=timed&&doseRider(line,timed.data)||treatmentRider(line,effects[0]);

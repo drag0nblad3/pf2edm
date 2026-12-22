@@ -1,17 +1,12 @@
 import type {ConditionInstance,DegreeOfSuccess,SaveKey} from '../../../types/pf2e';
-import {reviewedMutagens} from './reviewedMutagenProfiles';
+import {compiledMutagen} from '../effects/compiledMutagens';
 import {activeReviewedMutagens} from './reviewedMutagenLifecycle';
 import type {NumericModifier} from '../resolution/modifiers';
 import {perDieDamageModifier,damageFormulaDice,damageFormulaWithPerDiePenalty,adjustRolledDamagePerDie} from '../resolution/damagePerDie';
 
-/** The shared polymorph table is the sole source of tier and duration authority. */
-export const sereneMutagenTiers:Readonly<Record<string,{value:number;seconds:number}>>=Object.fromEntries(
- Object.entries(reviewedMutagens).filter(([,d])=>d.family==='serene').map(([id,d])=>[id,{value:d.value,seconds:d.seconds}])
-);
 export function sereneGrant(c:ConditionInstance){
- const source=c.sourceId;
- if(!source||!Object.hasOwn(sereneMutagenTiers,source)||c.name!=='Consumable Effect'||c.applicationId!=='activation:preventive-dose')return;
- const d=sereneMutagenTiers[source];
+ const d=compiledMutagen(c.sourceId);
+ if(d?.family!=='serene'||c.name!=='Consumable Effect'||c.applicationId!=='activation:preventive-dose')return;
  if(c.value!==d.value||!Number.isSafeInteger(c.expiresAtSeconds)||c.expiresAtSeconds!<0||c.durationRounds!==undefined||c.expiresOnId!==undefined||c.expiresAt!==undefined)return;
  return d;
 }

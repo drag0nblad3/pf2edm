@@ -1,6 +1,6 @@
 import {consumableLightProfile} from './consumableLightDefinitions';
-import {reviewedMutagen} from './reviewedMutagenLifecycle';
-import {temporaryMutagenSkillRules,storedMutagenChoice,createdMutagenChoice} from './temporaryMutagenSkills';
+import {compiledMutagen,mutagenSkillRule} from '../effects/compiledMutagens';
+import {storedMutagenChoice,createdMutagenChoice} from './temporaryMutagenSkills';
 import {energyProfile,createdEnergyChoice,validEnergyChoice} from './energyMutagenProfiles';
 import type {ConsumableItem} from '../../../types/pf2e';
 import {lookupEquipment,type EquipmentRecord} from '../../equipmentCompendium';
@@ -28,7 +28,7 @@ const sources=new Set([
 /** All supported mutagen families reuse the existing activation authority. */
 function reviewedTinctureSource(r:EquipmentRecord):boolean{
  if(sources.has(r.id))return true;
- const mutagen=reviewedMutagen(r.id);
+ const mutagen=compiledMutagen(r.id);
  return !!mutagen&&mutagen.level===r.l&&r.t.includes('mutagen');
 }
 export function reviewedPreventiveTincture(r:EquipmentRecord|undefined):Omit<ConsumableItem,'id'|'quantity'|'usedThisSession'>|undefined{
@@ -54,7 +54,7 @@ export function isReviewedTemporaryTincture(item:ConsumableItem):boolean{
 function validTinctureChoices(item:ConsumableItem):boolean{
  const source=item.equipmentSourceId;
  if(!source)return false;
- const skill=temporaryMutagenSkillRules[source]?.phase==='creation';
+ const skill=mutagenSkillRule(source)?.phase==='creation';
  const energy=!!energyProfile(source);
  return (skill?!!storedMutagenChoice(item):item.mutagenSkillChoice===undefined)&&
   (energy?!!validEnergyChoice(source,item.id,item.mutagenEnergyChoice):item.mutagenEnergyChoice===undefined);

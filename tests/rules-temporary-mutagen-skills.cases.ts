@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import type {Combatant,ConditionInstance,SkillKey} from '../src/types/pf2e';
 import {hero,defensiveGeometry} from './rules-atomic-strike.core-reactions-checkpoints.cases';
-import {temporaryMutagenSkillRules,temporarySkillProficiency,bindTemporaryMutagenSkillChoice,projectTemporarySkill,projectCombatTemporarySkill,createdMutagenChoice,storedMutagenChoice,combatTemporaryLores,mutagenLoreSubject,prepareTemporaryMutagenGrant,activationMutagenSkillOptions} from '../src/lib/rules/integration/temporaryMutagenSkills';
+import {compiledMutagens,mutagenSkillRule} from '../src/lib/rules/effects/compiledMutagens';
+import {temporarySkillProficiency,bindTemporaryMutagenSkillChoice,projectTemporarySkill,projectCombatTemporarySkill,createdMutagenChoice,storedMutagenChoice,combatTemporaryLores,mutagenLoreSubject,prepareTemporaryMutagenGrant,activationMutagenSkillOptions} from '../src/lib/rules/integration/temporaryMutagenSkills';
 import {applyDegreeAdjustments} from '../src/lib/rules/resolution/checks';
 import {skillOutcomeContributions} from '../src/lib/rules/exploration/skillOutcomeRules';
 import {timedConsumableSkillModifiers,timedConsumableWeaponAttackDrawbacks} from '../src/lib/rules/integration/timedConsumableEffects';
@@ -17,6 +18,7 @@ assert.equal(temporarySkillProficiency(10,0),0);
 assert.equal(temporarySkillProficiency(10,2),12);
 assert.throws(()=>temporarySkillProficiency(0,2));
 const ownerId='character',itemId='physical-dose',level=10,attribute=3;
+const temporaryMutagenSkillRules=Object.fromEntries(Object.keys(compiledMutagens).flatMap(id=>{const rule=mutagenSkillRule(id);return rule?[[id,rule]]:[];}));
 for(const [sourceId,rule] of Object.entries(temporaryMutagenSkillRules)){
  const originalRank=rule.mode==='untrained'?6:0;
  const skill:SkillKey=rule.intOnly?'arcana':'diplomacy';

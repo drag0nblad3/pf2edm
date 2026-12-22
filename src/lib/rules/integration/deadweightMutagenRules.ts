@@ -1,11 +1,11 @@
 import type {ConditionInstance} from '../../../types/pf2e';
 import type {NumericModifier} from '../resolution/modifiers';
-import {activeReviewedMutagens,reviewedMutagen} from './reviewedMutagenLifecycle';
+import {compiledMutagen} from '../effects/compiledMutagens';
+import {activeReviewedMutagens} from './reviewedMutagenLifecycle';
 
-export {deadweightProfiles} from './deadweightMutagenProfiles';
 export function activeDeadweight(conditions:readonly ConditionInstance[]){
  const matches=activeReviewedMutagens(conditions),c=matches[0];
- if(matches.length!==1||reviewedMutagen(c.sourceId)?.family!=='deadweight'||!Number.isSafeInteger(c.expiresAtSeconds))return;
+ if(matches.length!==1||compiledMutagen(c.sourceId)?.family!=='deadweight'||!Number.isSafeInteger(c.expiresAtSeconds))return;
  return c;
 }
 const maneuver=(action:string|undefined)=>action==='shove'||action==='trip';
@@ -15,7 +15,7 @@ export function deadweightManeuverModifiers(conditions:readonly ConditionInstanc
 }
 export function deadweightSizeLimit(conditions:readonly ConditionInstance[],action:string|undefined):number{
  const c=activeDeadweight(conditions);
- return c&&maneuver(action)?Math.max(1,c.value!-1):1;
+ return c&&maneuver(action)?compiledMutagen(c.sourceId)?.sizeLimit??1:1;
 }
 /** Only an explicit mechanical outcome, not a trait or a damage type,
  * authorizes a save bonus. Check all authored outcome branches pre-roll. */

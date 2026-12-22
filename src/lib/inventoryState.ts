@@ -1,10 +1,10 @@
 import {ownsBlessedShield,projectBlessedShield} from './rules/progression/champion';
 import {isAeonStone,socketPairs} from './aeonStoneSockets';
-import {reviewedMutagen} from './rules/integration/reviewedMutagenLifecycle';
+import {compiledMutagen,mutagenSkillRule} from './rules/effects/compiledMutagens';
 import {weaponTalismanStock} from './rules/integration/talismanStock';
 import {reviewedOrdinaryDoseStock} from './rules/integration/healingConsumableAdmission';
 import {energyProfile,createdEnergyChoice} from './rules/integration/energyMutagenProfiles';
-import {createdMutagenChoice,temporaryMutagenSkillRules} from './rules/integration/temporaryMutagenSkills';
+import {createdMutagenChoice} from './rules/integration/temporaryMutagenSkills';
 import type {ConsumableItem} from '../types/pf2e';
 import {consumableLightStock,consumableLightProfile} from './rules/integration/consumableLightDefinitions';
 import {isReplacedAdventuringGear} from '../data/campaigns/adventurersKit';
@@ -277,9 +277,9 @@ export function addInventoryItem(sheet: CharacterSheet, input: AddInventoryItemI
   const exact = resolveEquipmentReference(input.equipmentSourceId,[cleanName]);
   if(input.equipmentSourceId && (!exact || normItemName(exact.n)!==normItemName(cleanName))) return {ok:false,reason:'Selected equipment identity does not match the item name.'};
   const rec = exact ?? lookupEquipmentByName(cleanName) ?? lookupEquipmentByName(stripItemRunes(cleanName));
-  const choiceRule=exact?.id&&Object.hasOwn(temporaryMutagenSkillRules,exact.id)?temporaryMutagenSkillRules[exact.id]:undefined;
+  const choiceRule=mutagenSkillRule(exact?.id);
   const energy=energyProfile(exact?.id);
-  const mutagenDose=!!choiceRule||!!reviewedMutagen(exact?.id)||!!energy;
+  const mutagenDose=!!choiceRule||!!compiledMutagen(exact?.id)||!!energy;
   const entryId=`inv-custom-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
   const ordinaryDose=mutagenDose?undefined:reviewedOrdinaryDoseStock(exact,'dose-'+entryId,quantity);
   const talisman=weaponTalismanStock(exact,'talisman-'+entryId,quantity);

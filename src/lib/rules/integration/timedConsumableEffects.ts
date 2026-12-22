@@ -3,14 +3,15 @@ import {lookupEquipment} from '../../equipmentCompendium';
 import {bindEnergyGrant,storedEnergyChoice,validEnergyGrant} from './energyMutagenRules';
 import {deadweightManeuverModifiers} from './deadweightMutagenRules';
 import {stagedEquipmentModifiers} from './stagedEquipmentModifiers';
-import {storedMutagenChoice,temporaryMutagenSkillRules,validTemporaryMutagenGrant,type TemporaryMutagenSkillGrant} from './temporaryMutagenSkills';
+import {storedMutagenChoice,validTemporaryMutagenGrant,type TemporaryMutagenSkillGrant} from './temporaryMutagenSkills';
 import {stagedChoiceSkillModifiers,stagedChoiceWeaponAttackDrawbacks} from './temporaryMutagenSkills';
 import {sereneAttackModifiers,sereneSkillModifiers,sereneStrikeDamageModifiers} from './sereneMutagenRules';
 import type {ConditionInstance,ConsumableItem,WeaponAttack} from '../../../types/pf2e';
 import type {EffectCheckModifier} from '../effects/conditions';
 import type {NumericModifier} from '../resolution/modifiers';
 import {perDieDamageModifier} from '../resolution/damagePerDie';
-import {reviewedMutagens,isPublishedMutagen} from './reviewedMutagenLifecycle';
+import {mutagenSkillRule} from '../effects/compiledMutagens';
+import {isPublishedMutagen} from './reviewedMutagenLifecycle';
 
 import {definitions} from './timedConsumableDefinitions';
 
@@ -26,7 +27,7 @@ export function reviewedTimedFoodSource(id:string|undefined){
 export function preventiveDoseEffect(item:ConsumableItem){
  const id=item.equipmentSourceId,def=id&&Object.hasOwn(definitions,id)?definitions[id]:undefined;
  // A preventive source must be available in the admitted equipment catalog.
- return def&&id&&lookupEquipment(id)&&(def.category!=='other'||lookupEquipment(id)?.n===item.name)&&(!def.energy||!!storedEnergyChoice(item))&&(!def.choice||(id&&temporaryMutagenSkillRules[id]?.phase==='creation'?!!storedMutagenChoice(item):item.mutagenSkillChoice===undefined))&&!def.formula&&item.category===(def.category??'elixir')&&item.healFormula===undefined&&(!item.infused&&!item.quickAlchemyExpiry||isReviewedTemporaryTincture(item))?def:undefined;
+ return def&&id&&lookupEquipment(id)&&(def.category!=='other'||lookupEquipment(id)?.n===item.name)&&(!def.energy||!!storedEnergyChoice(item))&&(!def.choice||(mutagenSkillRule(id)?.phase==='creation'?!!storedMutagenChoice(item):item.mutagenSkillChoice===undefined))&&!def.formula&&item.category===(def.category??'elixir')&&item.healFormula===undefined&&(!item.infused&&!item.quickAlchemyExpiry||isReviewedTemporaryTincture(item))?def:undefined;
 }
 export function isPreventiveDoseSource(item:ConsumableItem){
  const id=item.equipmentSourceId;
@@ -96,7 +97,7 @@ export function timedConsumableSpeedModifiers(conditions:readonly ConditionInsta
  return conditions.flatMap(c=>{const def=reviewedGrant(c);return def?.landSpeed?[{source:c.sourceId!,type:'status' as const,value:def.bonus}]:[];});
 }
 export function timedConsumableResistances(conditions:readonly ConditionInstance[]){
- return conditions.flatMap(c=>{const def=reviewedGrant(c);return def?.stoneBody?['piercing','slashing'].map(type=>({type,value:def.bonus})):[...def?.damageResistances??[]];});
+ return conditions.flatMap(c=>{const def=reviewedGrant(c);return def?.stoneBody?['piercing','slashing','bleed'].map(type=>({type,value:def.bonus})):[...def?.damageResistances??[]];});
 }
 
 /** Printed weaknesses are projected through the same ordinary IWR stack. */
@@ -239,7 +240,7 @@ export function timedConsumableAttackRollModifiers(conditions:readonly Condition
 /** Pinned afterDerived additive reach.base; ranged increments and footprint
  * size are separate. Major is +15 in the item and rule, despite stale effect prose. */
 export function timedConsumableReachBonus(conditions:readonly ConditionInstance[]):number{
- return Math.max(0,...conditions.flatMap(c=>{const d=reviewedGrant(c);return d?.bendyArm?[d.bonus<=2?5:d.bonus===3?10:15]:[];}));
+ return Math.max(0,...conditions.flatMap(c=>{const d=reviewedGrant(c);return d?.reachBonus===undefined?[]:[d.reachBonus];}));
 }
 /** Foundry uses @weapon.system.damage.dice, not total damage expression dice. */
 export function timedConsumableStrikeDamageModifiers(conditions:readonly ConditionInstance[],weaponDice:number):NumericModifier[]{
