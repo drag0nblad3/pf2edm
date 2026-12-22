@@ -50,7 +50,9 @@ const definition:ActionDefinition={id:source.id,source,automation:'automated',tr
 const registry=new RuleRegistry();
 registry.registerAction(definition);
 
-import {isOrdinaryHealingConsumable,isNativeDrinkConsumable,chirurgeonDiscoveryTempHp,mutagenistTempHp,mutagenistTempHpMarker,MUTAGENIST_TEMP_HP,healingDoseReadiness,publishedHealingActivationBound,itemFor,isVoidHealingOilSource,drinkPersistentRecovery} from './healingConsumableAdmission';
+import {payEntryAction} from '../resolution/entryPayment';
+import {spendItemUse} from '../resolution/itemUses';
+import {compiledDrink,isOrdinaryHealingConsumable,isNativeDrinkConsumable,chirurgeonDiscoveryTempHp,mutagenistTempHp,mutagenistTempHpMarker,MUTAGENIST_TEMP_HP,healingDoseReadiness,publishedHealingActivationBound,itemFor,isVoidHealingOilSource,drinkPersistentRecovery} from './healingConsumableAdmission';
 export {isOrdinaryHealingConsumable,isNativeDrinkConsumable,chirurgeonDiscoveryTempHp,healingDoseReadiness,publishedHealingActivationBound} from './healingConsumableAdmission';
 
 export function routeNativeHealingConsumable(snapshot:RuleSnapshot<Combatant[]>,id:string,actorId:string,itemId:string,g:StrikeGeometry,random:RandomSource,decision?:ReactionDecision,recipientId=actorId,mutagenSkill?:string,counteractCondition?:string){
@@ -122,7 +124,8 @@ export function routeNativeHealingConsumable(snapshot:RuleSnapshot<Combatant[]>,
   if(cursor!==dice.length||!Number.isSafeInteger(amount)||amount<0)throw Error('Invalid healing amount or dice receipt');
   const paid=state.map(c=>{
    if(c.id!==actorId)return c;
-   const next={...c,consumables:c.consumables?.map(i=>i.id===itemId?{...i,usedThisSession:i.usedThisSession+1}:i)};
+   // The action was debited when the activation started.
+   const compiled=compiledDrink(item),next=compiled?payEntryAction({actor:c,entry:compiled.entry,actionId:compiled.action.id,applicationId:itemId,actionsPaid:true}):spendItemUse(c,itemId);
    // The carried link is a single currently drawn dose, never the whole
    // stack. Consuming it releases the hand even when further stock remains.
    const link=c.carriedItems!.find(i=>i.consumableId===itemId)!;

@@ -1,0 +1,17 @@
+// Closed grammar for a consumable's published Activate line. It compiles only
+// when the whole line is an action cost and known traits. Longer activations,
+// spell scrolls, Strikes and lines with a Trigger or Requirements stay as text.
+const amounts={1:1,2:2,3:3,a:1,d:2,t:3},traits=new Set(['auditory','concentrate','fortune','manipulate']);
+/** Before the remaster, "Interact" and "envision" named what are now traits. */
+const legacy={interact:'manipulate',envision:'concentrate'};
+
+/** @param {string} text The line after "Activate", as plain text.
+ * @returns {{kind:'action'|'reaction'|'free',amount:number,traits:string[]}|undefined} */
+export function parseActivation(text){
+ const match=/^([123adtrf]) (?:\(([a-z, ]+)\)|([a-z]+(?:, [a-z]+)*))$/.exec(text.toLowerCase().replace(/\s+/g,' ').trim());
+ if(!match)return;
+ const [,cost,listed,words]=match;
+ const names=listed?listed.split(/, ?/):words.split(', ').map(w=>Object.hasOwn(legacy,w)?legacy[w]:'');
+ if(!names.every(n=>traits.has(n)))return;
+ return {kind:cost==='r'?'reaction':cost==='f'?'free':'action',amount:amounts[cost]??0,traits:[...new Set(names)].sort()};
+}

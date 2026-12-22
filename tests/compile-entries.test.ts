@@ -14,7 +14,7 @@ import {matchesPredicate} from '../src/lib/rules/core/predicates';
 import type {CompiledTrigger,RuleContext} from '../src/lib/rules/core/contracts';
 
 const pinned=new Map<string,SourceDoc>();
-for(const file of ['actions-001','feats-001','feats-002','feats-003'])
+for(const file of ['actions-001','feats-001','feats-002','feats-003','equipment-001','equipment-002','equipment-003'])
  for(const line of readFileSync(new URL('../data/pf2e-source/'+file+'.jsonl',import.meta.url),'utf8').split('\n'))
   if(line){const d=JSON.parse(line) as SourceDoc;pinned.set(d.id,d);}
 const entry=(id:string)=>compileEntry(pinned.get(id)!,undefined,(overrides.entries as Record<string,{flavor:string[]}>)[id])!;
@@ -107,6 +107,17 @@ assert.ok(parseTrigger("A creature within the monster's reach uses a manipulate 
 const potion=compileEntry(doc({system:{uses:{max:1,autoDestroy:true},description:{value:'<p>Drink.</p>'}}}))!;
 assert.deepEqual(potion.resources.map(r=>[r.scope,r.max,r.recovery.kind]),[['source',1,'never']]);
 assert.equal(compileEntry(doc({system:{uses:{max:1,autoDestroy:false}}}))!.resources.length,0,'a wand is not a finite pool');
+// Activate lines: cost, traits (older words included) and one use per copy.
+const dose=(line:string,text='')=>compileEntry(doc({type:'consumable',system:{traits:{value:['consumable']},uses:{max:1,autoDestroy:true},description:{value:'<p><strong>Activate</strong> '+line+'</p><hr /><p>'+text+'</p>'}}}))!;
+const uses=(line:string)=>{const [a]=dose(line).actions;return a&&[a.costs.map(c=>[c.resource,c.amount]),(a.traits.action??[]).map(t=>t.id)];};
+assert.deepEqual(uses('<span class="action-glyph">A</span> (manipulate)'),[[['actions',1],['equipment:x/uses',1]],['consumable','manipulate']]);
+assert.deepEqual(uses('<span class="action-glyph">2</span> envision, Interact'),[[['actions',2],['equipment:x/uses',1]],['concentrate','consumable','manipulate']]);
+assert.deepEqual(uses('<span class="action-glyph">F</span> (concentrate)')?.[0],[['equipment:x/uses',1]]);
+assert.deepEqual(uses('<span class="action-glyph">R</span> (concentrate)')?.[0],[['reaction',1],['equipment:x/uses',1]]);
+for(const line of ['10 minutes (manipulate)','Cast a Spell','2 Strike','A (manipulate); <strong>Trigger</strong> You fall','A (dance)','A'])assert.equal(uses(line),undefined,line);
+const drink=dose('A (manipulate)','When you drink a healing potion, you regain @Damage[(2d8+5)[healing]] Hit Points.').actions[0];
+assert.deepEqual([drink.automation,drink.target.kind,drink.effects.map(e=>[e.type,e.data])],['automated','drinker',[['item.heal',{target:'drinker',formula:'2d8+5'}]]]);
+assert.equal(dose('F (concentrate)','You avoid being knocked out and remain at 1 Hit Point, and your Wounded condition increases by 1.').actions[0].automation,'manual','a reaction effect needs its trigger');
 const every=(frequency:object,text='')=>compileEntry(doc({type:'equipment',system:{frequency,description:{value:text}}}))!;
 assert.deepEqual(every({max:2,per:'round'},'<p><strong>Frequency</strong> twice per round</p>').resources.map(r=>[r.max,r.recovery]),[[2,{kind:'round'}]]);
 assert.deepEqual(every({max:1,per:'turn'}).resources[0].recovery,{kind:'turn'});
@@ -161,4 +172,4 @@ assert.throws(()=>compileDocs([doc({system:{}}),doc({system:{}})]),/duplicate so
 const all=compileDocs(pinned.values());
 assert.ok(all.every(e=>e.status!=='automated'));
 assert.deepEqual(compileDocs([...pinned.values()].reverse()),all,'input order does not matter');
-console.log('Compiled entries from the archive: '+all.length+' actions and feats pass');
+console.log('Compiled entries from the archive: '+all.length+' actions, feats and items pass');

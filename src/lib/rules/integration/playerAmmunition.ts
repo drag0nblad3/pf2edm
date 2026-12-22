@@ -1,3 +1,4 @@
+import {spendItemUse} from '../resolution/itemUses';
 import {lookupEquipment,lookupEquipmentSourceMechanics} from '../../equipmentCompendium';
 import type {CombatEncounterData,Combatant,ConsumableItem,WeaponAttack} from '../../../types/pf2e';
 import type {StateChange} from '../core/contracts';
@@ -67,5 +68,5 @@ export function applyPlayerAmmunitionChange(state:readonly Combatant[],change:St
  const w=actor.weapons.find(x=>x.id===d.weaponId),demand=w&&weaponAmmunitionDemand(w);
  const stock=actor.consumables?.filter(c=>c.id===d.itemId)??[];
  if(!demand||demand.expend!==d.quantity||stock.length!==1||ammunitionBaseItem(stock[0])!==demand.baseType||remaining(stock[0])<demand.expend)throw Error('Unbound ammunition expenditure');
- return state.map(c=>c.id===actor.id?{...c,consumables:c.consumables!.map(i=>i.id===d.itemId?{...i,usedThisSession:i.usedThisSession+demand.expend}:i)}:c);
+ return state.map(c=>c.id===actor.id?spendItemUse(c,stock[0].id,demand.expend):c);
 }

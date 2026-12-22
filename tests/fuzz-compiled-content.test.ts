@@ -3,6 +3,7 @@ import {readFileSync} from 'node:fs';
 import {compileDocs,compileEntry,type SourceDoc} from '../scripts/compile-entries';
 import {checkManualRefusal,checkReferences,fuzz} from '../scripts/fuzz-compiled-content';
 import {checkPassiveRules,sourcePredicate,sourceValue} from '../scripts/fuzz-passive-rules';
+import {checkItemEntry} from '../scripts/fuzz-item-entries';
 import {checkReactionEntry} from '../scripts/fuzz-reaction-entries';
 import overrides from '../src/data/compendium/ir-overrides.json';
 import runtimeFile from '../src/data/compendium/compiled-entries.json';
@@ -12,7 +13,7 @@ import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
 const runtime=runtimeFile as unknown as CompiledEntry[];
 const wanted=new Set(Object.keys(overrides.entries).concat('feats:PlhPpdwIV0rIAJ8K'));
 const docs:SourceDoc[]=[];
-for(const file of ['actions-001','feats-001','feats-002','feats-003'])
+for(const file of ['actions-001','feats-001','feats-002','feats-003','equipment-001','equipment-002','equipment-003'])
  for(const line of readFileSync(new URL('../data/pf2e-source/'+file+'.jsonl',import.meta.url),'utf8').split('\n'))
   if(line){const d=JSON.parse(line) as SourceDoc;if(wanted.has(d.id)||runtime.some(e=>e.sourceId===d.id))docs.push(d);}
 const reviewed=Object.fromEntries(Object.entries(overrides.entries).filter(([id])=>docs.some(d=>d.id===id)));
@@ -23,9 +24,10 @@ const rng=()=>new SeededRandom(3);
 const report=fuzz(docs,entries,1,120);
 assert.deepEqual(report.failures,[]);
 assert.deepEqual(fuzz([...docs].reverse(),entries,1,120).executable,report.executable,'order does not matter');
-assert.equal(report.executable.run,runtime.filter(e=>e.actions[0].effects[0].type==='reaction.melee-strike').length);
+const executed=runtime.filter(e=>['reaction.melee-strike','item.heal'].includes(e.actions[0].effects[0].type));
+assert.equal(report.executable.run,executed.length);
 assert.ok(report.executable.accepted&&report.executable.disrupted);
-assert.deepEqual(report.verified,runtime.filter(e=>e.actions[0].effects[0].type==='reaction.melee-strike').map(e=>e.sourceId).sort(),'every live reaction Strike is verified');
+assert.deepEqual(report.verified,executed.map(e=>e.sourceId).sort(),'every live reaction Strike and compiled drink is verified');
 
 // A wrong expectation must be caught, or a pass would mean nothing.
 const change=(e:CompiledEntry,edit:(copy:{triggers:{event:string;predicate:unknown}[];actions:{effects:{type:string;when?:{outcomes:string[]};data:Record<string,unknown>}[]}[]})=>void)=>{const copy=structuredClone(e);edit(copy as never);return copy;};
@@ -43,6 +45,23 @@ caught(standStill,change(entry(standStill),e=>{e.actions[0].effects[1].when!.out
 // Mechanics no live action plays are a gap, not a pass.
 const alone=checkReactionEntry(entry(standStill),runtime.filter(e=>e.sourceId!==standStill),rng());
 assert.deepEqual([alone.trials,alone.gaps],[0,['no live action plays these mechanics']]);
+
+// Drinks: a wrong amount, action cost or copy count is caught.
+const potion=entry('equipment:e0vSAQfxhHauiAoD'),potionDoc=docs.find(d=>d.id===potion.sourceId)!;
+const drinks=(edit:(copy:CompiledEntry['actions'][number])=>object,d=potionDoc)=>{
+ const expect={...potion,actions:[{...potion.actions[0],...edit(potion.actions[0])}]};
+ return checkItemEntry(potion,d,rng(),64,expect as CompiledEntry).failures.join('; ');
+};
+assert.equal(drinks(()=>({})),'');
+const costs=(actions:number,copies:number)=>()=>({costs:potion.actions[0].costs.map(c=>({...c,amount:c.resource==='actions'?actions:copies}))});
+assert.match(drinks(costs(2,1)),/illegal use was allowed|action cost is wrong/);
+assert.match(drinks(costs(1,2)),/illegal use was allowed|one copy was not spent/);
+const stronger=structuredClone(potionDoc);stronger.system.damage.formula='9d8+90';
+assert.match(drinks(a=>({effects:[{...a.effects[0],data:{...a.effects[0].data,formula:'9d8+90'}}]}),stronger),/published 99–162/);
+assert.match(drinks(()=>({}),stronger),/differs from the source field/);
+assert.deepEqual(checkReferences(potion,potionDoc),[]);
+for(const [bad,message] of [[{costs:potion.actions[0].costs.slice(0,1)},/not debited/],[{costs:potion.actions[0].costs.slice(1)},/action cost/],[{traits:{}},/traits differ/]] as const)
+ assert.ok(checkReferences({...potion,actions:[{...potion.actions[0],...bad}]},potionDoc).some(i=>message.test(i)),String(message));
 
 // Published costs, traits, pools and references.
 const ferocity=entry('feats:PlhPpdwIV0rIAJ8K'),source=docs.find(d=>d.id===ferocity.sourceId)!;

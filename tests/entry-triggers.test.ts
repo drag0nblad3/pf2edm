@@ -5,6 +5,7 @@ import {entryReactionBindings,entryReactionChoices,entryTriggerBindings,entryTri
 import type {Combatant} from '../src/types/pf2e';
 import type {CompiledResource} from '../src/lib/rules/core/contracts';
 import {entryPaymentIssue,payEntryAction} from '../src/lib/rules/resolution/entryPayment';
+import {spendItemUse} from '../src/lib/rules/resolution/itemUses';
 import {LifecycleDispatch} from '../src/lib/rules/core/lifecycleDispatch';
 
 const source={id:'feats:x',kind:'feat' as const,name:'X'};
@@ -79,6 +80,16 @@ const both=pays([pool('x/day',1,{kind:'daily-preparations'})],['reaction',1],['x
 assert.equal(paidBoth.reactionAvailable,false);assert.deepEqual(paidBoth.daily?.classFeatureDailyUses,['x/day']);
 const noReaction={...owner,reactionAvailable:false};
 assert.throws(()=>pay(both,noReaction),/Reaction unavailable/);assert.equal(noReaction.daily,undefined);
+// A single-use item is paid with one copy of its own stack, and its action cost
+// is taken here only when the action pipeline has not already done so.
+const potion=pays([pool('items:p/uses',1,{kind:'never'},'source')],['actions',1],['items:p/uses',1]);
+const stack=(over:object={})=>({...owner,consumables:[{id:'mine',equipmentSourceId:'items:p',quantity:2,usedThisSession:1,...over}]}) as unknown as Combatant;
+const use=(actor:Combatant,applicationId='mine')=>({actor,entry:potion,actionId:'x:pay',applicationId,actionsPaid:true as const});
+assert.equal(payEntryAction(use(stack())).consumables![0].usedThisSession,2);
+for(const [actor,id] of [[stack({usedThisSession:2}),'mine'],[stack({equipmentSourceId:'items:other'}),'mine'],[stack(),'theirs'],[stack({usedThisSession:-1}),'mine'],[owner,'mine']] as const)
+ assert.match(entryPaymentIssue(use(actor,id))??'',/^No unused copy/);
+assert.match(issue(potion,stack(),undefined,'mine')??'',/^Unsupported cost: actions/);
+assert.throws(()=>spendItemUse(stack(),'mine',2),/No unused copy/);
 // Costs without an owner here are refused, not skipped.
 for(const e of [pays([],['actions',1]),pays([pool('x/turn',1,{kind:'turn'})],['x/turn',1]),pays([pool('x/uses',1,{kind:'never'})],['x/uses',1]),
  pays([pool('x/minutes',2,{kind:'seconds',seconds:60})],['x/minutes',1])])assert.match(issue(e,owner,at(1))??'',/^Unsupported/);
