@@ -146,6 +146,8 @@ for(const [id,edit,message] of [
  ['equipment:j2CHumvbjmlLQX2i',{potency:2},/published \+14|AC is/],['equipment:j2CHumvbjmlLQX2i',{striking:2},/published \+\d+ for 3/],['equipment:j2CHumvbjmlLQX2i',{resilient:2},/fortitude is/],
  ['equipment:j2CHumvbjmlLQX2i',{types:['weapon']},/illegal use was allowed/],['equipment:M1rX9EahXV9pa0Ui',{rune:'wounding'},/property runes are wrong/],['equipment:lvGSfPbpAd9lHeX5',{rounds:100},/duration is wrong/],
  ['equipment:tspcGx4OrZEv2gQX',{trait:'agile'},/traits are wrong/],
+ ['equipment:MobYbxEL4KgxVi63',{escape:3},/to escape gains 2, published 3/],['equipment:yjo27OfqAW7qcR9O',{resistance:['fire',10]},/mental resistance is 10, published 0/],
+ ['equipment:AFFaFaAW3IbbYqkL',{fastHealing:4},/healed 3, published 4/],['equipment:AFFaFaAW3IbbYqkL',{rounds:3},/healed on 4 turns, published 3/],['equipment:yjo27OfqAW7qcR9O',{rounds:90},/duration is wrong/],
 ] as const){
  const d=docs.find(x=>x.id===id)!,pinned=pinnedCoating(d,linkedEffect(d,docs)!);
  assert.deepEqual(checkCoatingEntry(entry(id),d,rng(),96,docs).failures,[]);

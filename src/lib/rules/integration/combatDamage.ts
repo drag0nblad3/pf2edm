@@ -1,3 +1,4 @@
+import {startCoatingFastHealing} from '../effects/compiledCoatings';
 import {timberInterception,settleTimberInterception} from './timberSentinelStock';
 import {triggerPyrophobia} from './monsterPyrophobia';
 import {lifelinkOwner} from './damageReactionEligibility';
@@ -85,8 +86,13 @@ export function definiteSettledDamageTypes(packets:readonly DamagePacket[],physi
 export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnOwnerId:string|undefined,roll:DieRoller,regeneration?:RegenerationDamageAuthority,unmitigatedTransfer=false):DamageTransition{
  return settleDamage(prev,input,turnOwnerId,roll,regeneration,undefined,unmitigatedTransfer);
 }
+/** Every damaged creature, transfers included, starts an oil that was waiting. */
+function settleDamage(...args:Parameters<typeof settleDamagePacket>):DamageTransition{
+ const result=settleDamagePacket(...args),id=args[1].targetId;
+ return result.damage>0?{...result,state:result.state.map(c=>c.id===id&&!c.defeated?startCoatingFastHealing(c,args[2]):c)}:result;
+}
 // A transferred amount already includes the original recipient's defenses.
-function settleDamage(prev:Combatant[],input:CombatDamageInput,turnOwnerId:string|undefined,roll:DieRoller,regeneration?:RegenerationDamageAuthority,transferred?:ReturnType<typeof resolveCombatDamageMitigation>,unmitigatedTransfer=false):DamageTransition{
+function settleDamagePacket(prev:Combatant[],input:CombatDamageInput,turnOwnerId:string|undefined,roll:DieRoller,regeneration?:RegenerationDamageAuthority,transferred?:ReturnType<typeof resolveCombatDamageMitigation>,unmitigatedTransfer=false):DamageTransition{
  const {targetId,rawDamage,damageType,isCrit=false,extra}=input;
  const origin=extra?.persistentOrigin;
  if(origin&&(!origin.sourceId||!origin.applicationId||origin.sourceId!==extra?.attackerId||!prev.some(a=>a.id===origin.sourceId)))throw Error('Invalid persistent damage origin');
