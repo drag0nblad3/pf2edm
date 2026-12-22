@@ -13,7 +13,7 @@ import type {CompiledEntry,Predicate} from '../src/lib/rules/core/contracts';
 import {RuleRegistry} from '../src/lib/rules/core/ruleRegistry';
 import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
 import {actorDistanceFact,selfWoundedFact,damageTypeOption,naturalReachOption,triggerOptions} from '../src/lib/rules/core/triggerOptions.mjs';
-import {archiveDocs,archiveGlossary,awaitingVerification,compileDocs,isExcluded,runtimeEntries,runtimeFile,serializeEntries,sourceKind,type SourceDoc} from './compile-entries';
+import {archiveDocs,archiveGlossary,awaitingVerification,compileDocs,isExcluded,isWorn,plain,runtimeEntries,runtimeFile,serializeEntries,sourceKind,type EntryOverrides,type SourceDoc} from './compile-entries';
 import {checkCreatureBlock,checkDefenseEntry} from './fuzz-defense-entries';
 import {checkCoatingEntry} from './fuzz-coating-entries';
 import {checkPassiveRules} from './fuzz-passive-rules';
@@ -26,6 +26,8 @@ import {checkCreatureSurvival,checkSurvivalEntry} from './fuzz-survival-entries'
 import {checkUtilityEntry} from './fuzz-utility-entries';
 import {checkSaveEntry} from './fuzz-save-entries';
 import {checkTalismanEntry} from './fuzz-talisman-entries';
+import {checkWornEntry} from './fuzz-worn-entries';
+import {wornSourceRules} from './entry-worn-rules';
 
 const vocabulary=new Set<string>(Object.values(triggerOptions));
 const parameterized=[damageTypeOption(''),naturalReachOption('')];
@@ -115,19 +117,21 @@ export interface FuzzReport {
  readonly passive:{readonly entries:number;readonly rules:number;readonly cases:number};
  readonly executable:{readonly entries:number;readonly run:number;readonly trials:number;readonly accepted:number;readonly disrupted:number};
  readonly verified:readonly string[];
+ /** Worn items whose constant bonuses the live owner applied exactly. */
+ readonly worn:{readonly cases:number;readonly bonuses:number;readonly verified:readonly string[]};
  /** Every executable entry once. `text`: ran clean, but part of its text is not compiled. */
  readonly dispositions:Readonly<Record<'verified'|'text'|'data'|'engine',number>>;
  readonly gaps:Readonly<Record<string,number>>;
  readonly catalogs:Readonly<Record<string,ReturnType<typeof catalogRow>>>;
  readonly failures:readonly string[];
 }
-export function fuzz(docs:readonly SourceDoc[],entries:readonly CompiledEntry[],seed=1,trials=96):FuzzReport{
+export function fuzz(docs:readonly SourceDoc[],entries:readonly CompiledEntry[],seed=1,trials=96,corrections:EntryOverrides=overrideFile.entries as EntryOverrides):FuzzReport{
  const byId=new Map(entries.map(e=>[e.sourceId,e])),runtime=runtimeEntries(entries),failures:string[]=[...checkManualRefusal(entries)];
  const verified=new Set<string>(),gaps:Record<string,number>={},catalogs:Record<string,ReturnType<typeof catalogRow>>={};
  const passive={entries:0,rules:0,cases:0},executable={entries:0,run:0,trials:0,accepted:0,disrupted:0};
  const effects=docs.filter(d=>d.pack==='equipment-effects'||String(d.system.usage?.value).startsWith('etched-onto-'));
  const dispositions={verified:0,text:0,data:0,engine:0};
- const live=new Set(runtime.map(e=>e.sourceId));
+ const live=new Set(runtime.map(e=>e.sourceId)),wornRows=new Map(runtime.filter(e=>e.worn).map(e=>[e.sourceId,e])),worn={cases:0,bonuses:0,verified:[] as string[]};
  let checked=0;
  // Seeded per entry, so a result never depends on which other entries ran.
  const random=(id:string)=>{let h=seed>>>0;for(const ch of id)h=Math.imul(h^ch.charCodeAt(0),16777619)>>>0;return new SeededRandom(h);};
@@ -137,8 +141,16 @@ export function fuzz(docs:readonly SourceDoc[],entries:readonly CompiledEntry[],
   checked++;
   failures.push(...checkReferences(e,d));
   if(e.rules.length){
-   const r=checkPassiveRules(e,d,random(e.sourceId));
+   // Worn rules are compared after the reviewed corrections; the check below reads the raw ones.
+   const source=isWorn(d)?{...d,system:{...d.system,rules:wornSourceRules(d.system.rules??[],plain(d.system.description?.value??''),corrections[d.id]?.worn).rules}}:d;
+   const r=checkPassiveRules(e,source,random(e.sourceId));
    passive.entries++;passive.rules+=r.rules;passive.cases+=r.cases;failures.push(...r.failures);
+  }
+  const row=wornRows.get(e.sourceId);
+  if(row){
+   const r=checkWornEntry(row,d,corrections[d.id]?.worn);
+   worn.cases+=r.cases;worn.bonuses+=r.bonuses;failures.push(...r.failures);
+   if(!r.failures.length)worn.verified.push(e.sourceId);
   }
   if(!e.actions.some(a=>a.automation==='automated'))return;
   const effect=e.actions[0].effects[0].type,rng=random(e.sourceId);
@@ -173,17 +185,19 @@ export function fuzz(docs:readonly SourceDoc[],entries:readonly CompiledEntry[],
  const accounted=Object.values(dispositions).reduce((n,x)=>n+x,0);
  if(!failures.length&&accounted!==executable.entries)failures.push('Accounted for '+accounted+' of '+executable.entries+' executable entries');
  const sorted=<T>(o:Record<string,T>)=>Object.fromEntries(Object.entries(o).sort(([a],[b])=>a<b?-1:1));
- return {seed,entries:entries.length,passive,executable,verified:[...verified].sort(),dispositions,gaps:sorted(gaps),catalogs:sorted(catalogs),failures};
+ return {seed,entries:entries.length,passive,executable,verified:[...verified].sort(),worn:{...worn,verified:worn.verified.sort()},dispositions,gaps:sorted(gaps),catalogs:sorted(catalogs),failures};
 }
 /** The entries play reads, marked automated. Every one must have been verified
  * by this very report. A stat block's own ability that could not be is left out,
  * so play does not offer it; any other unverified entry stops the build, because
  * a live owner depends on it. */
-export function certify(entries:readonly CompiledEntry[],report:Pick<FuzzReport,'verified'|'failures'>):CompiledEntry[]{
+export function certify(entries:readonly CompiledEntry[],report:Pick<FuzzReport,'verified'|'worn'|'failures'>):CompiledEntry[]{
  if(report.failures.length)throw Error('Not certified: '+report.failures[0]);
- const verified=new Set(report.verified);
+ const verified=new Set([...report.verified,...report.worn.verified]);
  return runtimeEntries(entries).filter(e=>verified.has(e.sourceId)||!e.sourceId.includes('/item:')).map(e=>{
   if(!verified.has(e.sourceId))throw Error('Not certified: '+e.sourceId+' is live but unverified');
+  // A worn item's bonuses play, but the rest of its text does not.
+  if(e.worn)return e;
   return {...e,status:'automated' as const,unresolvedClauses:[]};
  });
 }

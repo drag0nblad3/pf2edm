@@ -16,7 +16,7 @@ import {persistentElapsedCondition,advanceElapsedConditions} from '../src/lib/ru
 import {tickConditionDurations,getEffectiveAC,getEffectiveSave} from '../src/lib/combatEngine';
 import {lookupEquipment} from '../src/lib/equipmentCompendium';
 import {matchLootToConsumable} from '../src/data/outfitterCatalog';
-import wornSaves from '../src/data/compendium/runtime-worn-save-rules.json';
+import {wornRevision} from '../src/lib/rules/imports/wornCatalog';
 import drakeheart from '../src/data/compendium/staged-drakeheart-rules.json';
 
 const POTENCY='equipment:j2CHumvbjmlLQX2i',BURIAL='equipment:M1rX9EahXV9pa0Ui',WOUNDING='equipment:lvGSfPbpAd9lHeX5',BALM='equipment:tspcGx4OrZEv2gQX';
@@ -86,7 +86,7 @@ assert.equal(projectAffixedWeaponRunes([{...owner(POTENCY),conditions:[{name:'It
 // +1 resilient armor: +1 AC and saves, never beside an equal or better rune.
 const armored=(potency:number,resilient:number):Combatant=>owner(POTENCY,{sourceCharacterId:'sheet',level:5,playerAttributes:{str:0,dex:2,con:0,int:0,wis:0,cha:0},ac:21+potency,saves:{fortitude:9+resilient,reflex:9+resilient,will:9+resilient},
  armorClassBasis:{ownerId:'sheet',level:5,rank:2,dexterity:2,armorSource:'equipment:armor',armorItemBonus:2,potency,dexterityCap:3},
- wornSaveState:{resilient,sourceIds:[]},wornSaveAcquisition:{actorId:'hero',characterId:'sheet',revision:wornSaves.revision,resilient,sourceIds:[]}} as unknown as Partial<Combatant>);
+ wornSaveState:{resilient,sourceIds:[]},wornSaveAcquisition:{actorId:'hero',characterId:'sheet',revision:wornRevision,resilient,sourceIds:[]}} as unknown as Partial<Combatant>);
 const oiled=(a:Combatant)=>dispatchCombatAction(initialCombatantSnapshot([a]),applyCoatingRequest('armor','hero','oil',{ownerId:'hero'}),0,g,{next:()=>.5});
 for(const [potency,resilient] of [[0,0],[1,0]] as const){
  const run=oiled(armored(potency,resilient));assert.ok(completed(run),JSON.stringify(run.route));

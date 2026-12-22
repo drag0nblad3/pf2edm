@@ -13,10 +13,12 @@ export function validateCompiledEntry(input:unknown):RuleIssue[]{
  const issues:RuleIssue[]=[];
  const fail=(field:string)=>issues.push({code:'invalid-entry',ruleId:id,message:'Invalid '+field});
  if(!record(input)){fail('entry object');return issues;}
- if(!only(input,['sourceId','sourceKind','status','unresolvedClauses','rules','actions','triggers','resources']))fail('unknown field');
+ if(!only(input,['sourceId','sourceKind','status','unresolvedClauses','rules','actions','triggers','resources','worn']))fail('unknown field');
  if(!str(input.sourceId))fail('source ID');
  if(typeof input.sourceKind!=='string'||!kinds.has(input.sourceKind))fail('source kind');
  if(typeof input.status!=='string'||!['automated','partial','uncompiled','dni'].includes(input.status))fail('status');
+ const worn=input.worn;
+ if(worn!==undefined&&!(input.sourceKind==='item'&&record(worn)&&only(worn,['usage','invested','publication'])&&str(worn.usage)&&str(worn.publication)&&typeof worn.invested==='boolean'))fail('worn use');
  const clauses=input.unresolvedClauses;
  if(!Array.isArray(clauses)||!clauses.every(str))fail('unresolved clauses');
  const {rules,actions,triggers,resources}=input;

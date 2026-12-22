@@ -17,6 +17,7 @@ import {checkPlayerDefense} from '../scripts/fuzz-player-defenses';
 import {checkReactionEntry} from '../scripts/fuzz-reaction-entries';
 import { checkSurvivalEntry, checkCreatureSurvival } from '../scripts/fuzz-survival-entries';
 import {checkTalismanEntry,pinnedTalisman,type PinnedTalisman} from '../scripts/fuzz-talisman-entries';
+import {checkWornEntry} from '../scripts/fuzz-worn-entries';
 import overrides from '../src/data/compendium/ir-overrides.json';
 import runtimeFile from '../src/data/compendium/compiled-entries.json';
 import type {CompiledEntry} from '../src/lib/rules/core/contracts';
@@ -36,9 +37,9 @@ const rng=()=>new SeededRandom(3);
 const report=fuzz(docs,entries,1,120);
 assert.deepEqual(report.failures,[]);
 assert.deepEqual(fuzz([...docs].reverse(),entries,1,120).executable,report.executable,'order does not matter');
-assert.ok(report.executable.run>=runtime.length);
+assert.ok(report.executable.run>=runtime.filter(e=>!e.worn).length);
 assert.ok(report.executable.accepted&&report.executable.disrupted);
-assert.deepEqual(runtime.filter(e=>!report.verified.includes(e.sourceId)),[],'every live entry is verified');
+assert.deepEqual(runtime.filter(e=>!(e.worn?report.worn:report).verified.includes(e.sourceId)),[],'every live entry is verified');
 // Every executable entry has one disposition, and none is the harness's fault.
 assert.equal(Object.values(report.dispositions).reduce((n,x)=>n+x,0),report.executable.entries);
 assert.equal(report.dispositions.verified,report.verified.length);
@@ -51,6 +52,7 @@ assert.deepEqual(['creature is not in the runtime bestiary','owner Strike not na
 // Only this evidence makes an entry automated.
 assert.deepEqual(certify(entries,report),runtime);
 assert.throws(()=>certify(entries,{...report,verified:report.verified.filter(id=>id!==runtime[0].sourceId)}),/live but unverified/);
+assert.throws(()=>certify(entries,{...report,worn:{...report.worn,verified:report.worn.verified.slice(1)}}),/live but unverified/,'worn items need their own proof');
 assert.throws(()=>certify(entries,{...report,failures:['x']}),/Not certified: x/);
 
 // A wrong expectation must be caught, or a pass would mean nothing.
@@ -67,7 +69,7 @@ caught(disruptPrey,change(entry(disruptPrey),e=>{e.triggers=structuredClone(entr
 caught(reactive,change(entry(reactive),e=>{e.actions[0].effects[1].data={};}),/departure.*did not disrupt/);
 caught(standStill,change(entry(standStill),e=>{e.actions[0].effects[1].when!.outcomes=['success'];}),/did not (?:disrupt|finish)/);
 // A weapon-limited reaction must Strike with that attack and no other.
-const limited=runtime.find(e=>e.actions[0].effects[0].data.weapon==='tail')!;
+const limited=runtime.find(e=>e.actions[0]?.effects[0].data.weapon==='tail')!;
 assert.deepEqual(checkReactionEntry(entry(limited.sourceId),runtime,rng(),40).failures,[]);
 // The engine refuses any other attack, so a wrong name is never credited.
 assert.ok(checkReactionEntry(entry(limited.sourceId),runtime,rng(),40,change(limited,e=>{e.actions[0].effects[0].data.weapon='claw';})).gaps.some(g=>/limited to another attack/.test(g)));
@@ -265,4 +267,21 @@ assert.equal(sourceValue('5+2*3-1',{level:1,rank:0}),10);
 assert.throws(()=>sourceValue('@actor.system.hp',{level:1,rank:0}),/No oracle/);
 assert.deepEqual([{nor:['a','b']},{nand:['a','b']},{xor:['a','b']},{if:'a',then:'b'}].map(p=>sourcePredicate([p],new Set(['a']))),[false,true,true,false]);
 assert.throws(()=>sourcePredicate([{gte:['a',1]}],new Set()),/No oracle/);
+
+// Worn items: the live owner is compared with the raw source, so changing
+// either the published rule or its circumstances must be noticed.
+{
+ const rows=runtime.filter(e=>e.worn&&!(reviewed[e.sourceId] as {worn?:unknown}|undefined)?.worn);
+ let mutated=0;
+ for(const row of rows){
+  const source=docs.find(d=>d.id===row.sourceId)!,index=Number(/\/rule:(\d+):/.exec(row.rules[0].id)![1]);
+  assert.deepEqual(checkWornEntry(row,source).failures,[]);
+  const edit=(change:object)=>({...source,system:{...source.system,rules:source.system.rules!.map((r:unknown,i:number)=>i===index?{...r as object,...change}:r)}}) as SourceDoc;
+  if(!row.rules.some(r=>r.id.includes('/rule:'+index+':')&&r.data.selector!=='ac'))continue;
+  for(const change of [{value:9},{type:row.rules[0].type==='Resistance'?'force':'status-x'},{predicate:['never:true']}]){
+   assert.ok(checkWornEntry(row,edit(change)).failures.length,row.sourceId+' '+JSON.stringify(change));mutated++;
+  }
+ }
+ assert.ok(mutated>600,String(mutated));
+}
 console.log('Compiled content fuzzer: '+report.executable.trials+' live trials and every mutation caught');

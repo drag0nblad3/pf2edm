@@ -11,8 +11,8 @@ import type {CharacterSheet,DailyResources} from '../types/pf2e';
 import type {DailyPrepPatch} from './DailyPreparationsPanel';
 import {witchPatron} from '../lib/rules/integration/witchPatrons';
 import {dailyPrepOptionsFor} from '../lib/restTracking';
-import {listFamiliarAbilities,listStaves,lookupStaff} from '../lib/pf2eRulesCompendium';
-import {highestSlotRank,ALL_TACTICS,ownedStaves,folioSize,preparedTacticLimit,setPreparedInWilderness} from '../lib/dailyResources';
+import {listFamiliarAbilities,listStaves,listTactics,lookupStaff} from '../lib/pf2eRulesCompendium';
+import {highestSlotRank,ownedStaves,folioSize,preparedTacticLimit,setPreparedInWilderness} from '../lib/dailyResources';
 import {advancedAlchemyOptions,bestItemForFormula} from '../lib/alchemistClass';
 import {hasQuickAlchemy} from '../lib/rules/integration/alchemistActions';
 import { canPrepareMaskFreeze, speedChoices, elementalChoices, avoidanceChoices, familiarAbilityAvailable, familiarSkillChoices, resistanceChoices } from '../lib/characterCompanionStats';
@@ -282,7 +282,7 @@ export function DailyPreparationResources({opts,draft,pc,characters,famSearch,se
         const squad=legacyCommanderSquadmates(pc,characters,daily),squadLimit=commanderSquadLimit(pc);
         const maxPrepared = preparedTacticLimit(pc.level);
         const q = tacticSearch.trim().toLowerCase();
-        const addable = ALL_TACTICS.filter((t) => !folio.includes(t.n) && (!q || t.n.toLowerCase().includes(q)));
+        const addable = listTactics().filter((t) => !folio.includes(t.n) && (!q || t.n.toLowerCase().includes(q)));
         return (
           <div className="space-y-2 rounded-lg border border-white/10 bg-[#11141B]/60 p-2.5">
             <div className="text-xs font-semibold text-[#E5B85C]">
@@ -314,7 +314,7 @@ export function DailyPreparationResources({opts,draft,pc,characters,famSearch,se
                     <span key={n} className="inline-flex items-center">
                       <button
                         type="button"
-                        title={ALL_TACTICS.find((t) => t.n === n)?.d}
+                        title={listTactics().find((t) => t.n === n)?.d}
                         disabled={!on && prepared.length >= maxPrepared}
                         onClick={() => togglePrepared(n, maxPrepared)}
                         className={`px-2 py-1 min-h-[30px] rounded-l-full border text-[11px] disabled:opacity-40 ${

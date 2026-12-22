@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {statedResistances,statesResistance,statesRule} from '../scripts/entry-worn-grammar.mjs';
 import { archiveGlossary, awaitingVerification, compileDocs, compileEntry, runtimeEntries, serializeEntries, type SourceDoc, type Glossary } from '../scripts/compile-entries';
 import {parseAfflictionEffects,parseEffects} from '../scripts/entry-effects-grammar.mjs';
 import overrides from '../src/data/compendium/ir-overrides.json';
@@ -17,7 +18,7 @@ const pinned=new Map<string,SourceDoc>();
 for(const file of ['actions-001','feats-001','feats-002','feats-003','equipment-001','equipment-002','equipment-003'])
  for(const line of readFileSync(new URL('../data/pf2e-source/'+file+'.jsonl',import.meta.url),'utf8').split('\n'))
   if(line){const d=JSON.parse(line) as SourceDoc;pinned.set(d.id,d);}
-const entry=(id:string)=>compileEntry(pinned.get(id)!,undefined,(overrides.entries as Record<string,{flavor:string[]}>)[id])!;
+const entry=(id:string)=>compileEntry(pinned.get(id)!,undefined,(overrides.entries as Record<string,{flavor?:string[]}>)[id])!;
 const events=(id:string)=>entry(id).triggers.map(t=>t.event);
 
 assert.deepEqual(events('actions:KAVf7AmRnbCAHrkT'),['action.started','check.before','movement.leave','action.completed']);
@@ -69,8 +70,9 @@ assert.equal(reactionStrikeDisrupts('reaction:shield-block','move'),false);
 // The committed shard is exactly what these sources compile to.
 const reviewed=Object.fromEntries(Object.entries(overrides.entries).filter(([id])=>pinned.has(id)));
 const shard=(JSON.parse(readFileSync(new URL('../src/data/compendium/compiled-entries.json',import.meta.url),'utf8')) as CompiledEntry[]).filter(e=>!e.sourceId.includes('/item:'));
-assert.ok(shard.every(e=>e.status==='automated'),'run bun scripts/fuzz-compiled-content.ts --certify');
-assert.equal(serializeEntries(shard.map(e=>({...e,status:'partial',unresolvedClauses:[awaitingVerification]}))),
+// A worn item's bonuses play while the rest of its text waits, so it stays partial.
+assert.ok(shard.every(e=>e.status===(e.worn?'partial':'automated')),'run bun scripts/fuzz-compiled-content.ts --certify');
+assert.equal(serializeEntries(shard.map(e=>e.worn?e:{...e,status:'partial',unresolvedClauses:[awaitingVerification]})),
  serializeEntries(runtimeEntries(compileDocs(pinned.values(),reviewed))),'run bun scripts/compile-entries.ts --runtime');
 assert.equal(strike.actions[0].effects[0].data.multipleAttackPenalty,'ignored');
 // An affliction compiles whole or not at all.
@@ -237,3 +239,32 @@ const glossaryReviewed=overrides.glossary;
  for(const attacks of [['Tail'],['Jaws','Jaws']])assert.equal(limited(attacks).automation,'manual',attacks.join());
 }
 console.log('Compiled entries from the archive: '+all.length+' actions, feats and items pass');
+
+// A worn item's rule plays only when the item's own text states the same bonus.
+{
+ const text='You gain a +2 item bonus to Stealth checks to Hide and Sneak. Activate Command; Effect You gain a +3 item bonus to Deception checks.';
+ const hide={key:'FlatModifier',selector:'stealth',type:'item',value:2,predicate:[{or:['action:hide','action:sneak']}]};
+ const cases:[string,object,boolean][]=[['as stated',hide,true],['another value',{...hide,value:1},false],['another type',{...hide,type:'status'},false],['another skill',{...hide,selector:'deception'},false],
+  ['no circumstance',{...hide,predicate:undefined},false],['half the circumstance',{...hide,predicate:['action:hide']},false],['only while activated',{key:'FlatModifier',selector:'deception',type:'item',value:3},false]];
+ for(const [name,rule,expected] of cases)assert.equal(statesRule(text,rule),expected,name);
+ for(const condition of ['While you are raging, you','If you are hidden, you'])assert.equal(statesRule(condition+' gain a +2 item bonus to Stealth checks to Hide and Sneak.',hide),false,condition);
+ const cloak=(rules:object[],worn?:object[])=>compileEntry(doc({type:'equipment',system:{traits:{value:['invested']},usage:{value:'worncloak'},description:{value:'<p>'+text+'</p>'},rules}}),undefined,worn?{worn} as never:undefined)!;
+ assert.deepEqual(cloak([hide]).worn&&[cloak([hide]).worn!.usage,cloak([hide]).worn!.invested,cloak([hide]).rules.map(r=>r.data.value)],['worncloak',true,[2]]);
+ const wrong=cloak([{...hide,value:1}]);
+ assert.equal(wrong.rules.length,0);
+ assert.ok(wrong.unresolvedClauses.some(c=>c.startsWith('Rule 0 ')),'an unstated rule is listed, not dropped');
+ // A correction quotes the item, and stops compiling when the item changes.
+ const quote='You gain a +2 item bonus to Stealth checks to Hide and Sneak.';
+ assert.deepEqual(cloak([{...hide,value:1}],[{index:0,text:quote,rule:hide}]).rules.map(r=>r.data.value),[2]);
+ for(const stale of [{index:0,text:'You gain a +9 bonus.',rule:hide},{index:3,text:quote,rule:hide}])assert.throws(()=>cloak([{...hide,value:1}],[stale]),/Stale worn correction/);
+}
+// The same for a resistance, in either word order.
+{
+ const fire={key:'Resistance',type:'fire',value:5};
+ for(const text of ['You gain resistance 5 to fire.','While wearing this cloak, you have fire resistance 5.','You gain resistance 5 to fire damage and a +2 item bonus to Stealth checks.'])assert.equal(statesResistance(text,fire),true,text);
+ for(const text of ['You gain resistance 10 to fire.','You gain resistance 5 to cold.','You gain resistance 5 to fire and cold.','If you are hidden, you gain resistance 5 to fire.','You gain resistance 5 to fire from dragons.','You gain resistance 5 to fire until your next turn.','Activate Command; Effect You gain resistance 5 to fire.'])
+  assert.equal(statesResistance(text,fire),false,text);
+ assert.deepEqual(statedResistances('It grants you fire resistance 15 and physical resistance 5 (except bludgeoning).').map((r:{types:string[];value:number;except?:string})=>[r.types,r.value,r.except]),[[['fire'],15,undefined],[['physical'],5,'bludgeoning']]);
+ const mantle=compileEntry(doc({type:'equipment',system:{usage:{value:'worncloak'},description:{value:'<p>You gain physical resistance 5 (except bludgeoning).</p>'},rules:[{key:'Resistance',type:'physical',value:5,exceptions:['bludgeoning']}]}}))!;
+ assert.deepEqual(mantle.rules.map(r=>[r.data.type,r.data.value]).sort(),[['bleed',5],['piercing',5],['slashing',5]]);
+}

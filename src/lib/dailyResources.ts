@@ -26,7 +26,7 @@ import {ownedCommanderTacticNames} from './commanderTactics';
 import { activeInvestmentCount } from './rules/imports/wornItemModifiers';
 import { ensureFamiliarArcaneBond } from './rules/spellcasting/wizardArcaneBond';
 import type { ArchetypeDailyItem, CharacterSheet, CompanionProfile, DailyResources, SpellcasterProfile } from '../types/pf2e';
-import { listTactics, lookupStaff, lookupTactic, listStaves, normalizeRulesName, type CompendiumStaff } from './pf2eRulesCompendium';
+import { lookupStaff, lookupTactic, listStaves, normalizeRulesName, type CompendiumStaff } from './pf2eRulesCompendium';
 import { ensurePreparedSlots, isPreparedCaster, slotRanks } from './spellcasting';
 import { advancedAlchemyPicks, defaultAdvancedAlchemy, hasAlchemicalSciences, hasArchetypeAdvancedAlchemy } from './alchemistClass';
 
@@ -270,8 +270,6 @@ function tacticsOnSheet(pc: CharacterSheet): string[] {
   }
   return out;
 }
-
-export const ALL_TACTICS = listTactics();
 
 // ---------------------------------------------------------------------------
 // Whole-day state

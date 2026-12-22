@@ -9,7 +9,7 @@ import {expectedMonsterSaveRoots} from '../src/lib/rules/imports/monsterSaveModi
 import {spendAbilityResource} from '../src/lib/rules/integration/abilityResources';
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
 import {decodeEncounterCheckpoint,encounterCheckpointIdentity} from '../src/lib/rules/integration/encounterCheckpoint';
-import wornCatalog from '../src/data/compendium/runtime-worn-save-rules.json';
+import {wornSaves as wornCatalog} from './worn-catalog-view';
 import monsterCatalog from '../src/data/compendium/runtime-monster-save-rules.json';
 
 const item=wornCatalog.records[0],monster=monsterCatalog.records[0];

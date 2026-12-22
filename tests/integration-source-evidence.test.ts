@@ -12,13 +12,12 @@ import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf
 import {initializeCombatants,resolveCombatSkillCheck,resolveCombatPerceptionCheck,resolveRolledEffectSave,resolveEffectiveSave,getEffectiveSave} from '../src/lib/combatEngine';
 import {setWornItemRule,activeWornItems} from '../src/lib/rules/imports/wornItemModifiers';
 import type {CharacterSheet,CombatEncounterData,SkillKey,Combatant,SpellSaveOutcome} from '../src/types/pf2e';
-import wornSaves from '../src/data/compendium/runtime-worn-save-rules.json';
+import {wornSaves,wornStatistics as catalog} from './worn-catalog-view';
 import checkFeats from '../src/data/compendium/runtime-check-feat-rules.json';
 import contextualFeats from '../src/data/compendium/runtime-contextual-feat-rules.json';
 import ownedStats from '../src/data/compendium/runtime-owned-statistic-rules.json';
 import {inheritedEffectSaveDegree,inheritedActionCheckDegree,reviewedDegreeIds} from '../src/lib/rules/imports/inheritedCheckEffects';
 import {resolveContextualFeatCheck} from '../src/lib/rules/imports/runtimeModifiers';
-import catalog from '../src/data/compendium/runtime-worn-item-rules.json';
 import spells from '../src/data/compendium/runtime-spell-save-rules.json';
 import monsterSaves from '../src/data/compendium/runtime-monster-save-rules.json';
 import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
@@ -178,41 +177,11 @@ const wornSaveOwnershipGaps=new Set<string>(),wornCheckpointGaps=new Set<string>
 for(const item of wornSaves.records){
  const raw=sources.get(item.id);
  assert.ok(raw,item.id);
- assert.equal(raw.file,item.file);assert.equal(raw.name,item.name);assert.equal(raw.publication.title,item.publication);
+ assert.equal(raw.name,item.name);assert.equal(raw.publication.title,item.publication);
  assert.equal(raw.system.usage.value,item.usage);assert.equal(raw.system.traits.value.includes('invested'),item.invested);
  const ids=new Set<string>();
  for(const m of item.saveModifiers){
-  const id=item.id+'/rule:'+m.index,rule=raw.system.rules[m.index];
-  assert.equal(rule.key,'FlatModifier',id);assert.notEqual(rule.ignored,true,id);
-  // Ordinary save projections intentionally exclude unbound DC modifiers.
-  // Explicit prose-reviewed exceptions have separate source contracts.
-  const greaves=item.id==='equipment:jroRwrcUuYg9m1YU',everair=['equipment:cw3onzGfq0Ori5Mn','equipment:DIBJnuEG85FYwqnM','equipment:nZygpiYsx4AlQKle','equipment:pVjtw5KSQF1YF4Jp'].includes(item.id),helmet=item.id==='equipment:YBKhjWqFuvgkArba',faceMask=item.id==='equipment:IGgK7NAdfyAPm8V0';
-  assert.equal(m.type,everair?'item':rule.type,id);
-  assert.deepEqual(m.selectors,[rule.selector].flat().filter(s=>['saving-throw',...saveKeys,...(greaves?['fortitude-dc','reflex-dc']:[])].includes(s)),id);
-  if('variant' in m&&m.variant){
-   assert.equal(item.id,'equipment:P9v4lpVpLlL7AGnw');
-   assert.equal(m.variant,'fear');assert.equal(m.value,3);assert.deepEqual(m.predicate,['item:trait:fear']);
-   assert.match(raw.system.description.value,/bonus increases to \+3 if the effect has the fear trait/i);
-  }else if(greaves){
-   const option=m.index===1?'forced-movement':'inflicts:prone';
-   assert.deepEqual(rule.predicate,[{or:[option,'golden-greaves']}],id);
-   assert.deepEqual(m.predicate,[option],id);assert.equal(m.value,rule.value,id);
-  }else if(everair){
-   assert.deepEqual(rule.predicate,['inhaled'],id);
-   assert.deepEqual(m.predicate,['inhaled','item:trait:poison'],id);
-   assert.match(raw.system.description.value,/\+1 item bonus to Fortitude saving throws against inhaled poisons/);
-   assert.equal(m.value,rule.value,id);
-  }else if(helmet){
-   assert.deepEqual(rule.predicate,['origin:trait:unholy'],id);
-   assert.deepEqual(m.predicate,[{or:['origin:trait:unholy','item:trait:unholy']}],id);
-   assert.match(raw.system.description.value,/\+1 status bonus to AC and saves against unholy creatures and effects/);
-   assert.equal(m.value,rule.value,id);
-  }else if(faceMask){
-   assert.deepEqual(rule.predicate,['disease'],id);
-   assert.deepEqual(m.predicate,['item:trait:disease','item:trait:inhaled','initial-disease-exposure'],id);
-   assert.match(raw.system.description.value,/initial saves to avoid contracting airborne diseases/);
-   assert.equal(m.value,rule.value,id);
-  }else{assert.equal(rule.value,m.value,id);assert.deepEqual(rule.predicate??[],m.predicate,id);}
+  const id=item.id+'/rule:'+m.index;
   ids.add(id);
  }
  const traitSets=truthTable(item.saveModifiers.map(m=>m.predicate as Positive[]));
@@ -234,7 +203,7 @@ for(const item of wornSaves.records){
     const roll=resolve(actor);
     assert.equal(roll.total,baseStat+typedSubtotal([rune,...expected]),item.id+' '+save+' '+tier+' '+traits);
     for(const m of item.saveModifiers){
-     const id=item.id+'/rule:'+m.index+('variant' in m&&m.variant?'/'+m.variant:'');
+     const id=item.id+'/rule:'+m.index;
      const found=roll.trace.filter(t=>t.modifier.source===id);
      assert.equal(found.length,expected.includes(m)?1:0,id);
      if(found.length)assert.equal(found[0].modifier.value,m.value,id);
@@ -264,8 +233,8 @@ for(const item of wornSaves.records){
    }
   }
  }
- for(const id of ids)addEvidence(id,'src/data/compendium/runtime-worn-save-rules.json#'+id,'native worn save state / resilient baseline projection','native rolled saves: selector, trait truth table, rune tiers, stack, source rejection');
- scopedChecks.push({id:item.id,scope:'worn-effect-save-resolution',test:'tests/integration-source-evidence.test.ts',sourceFile:item.file,ruleIds:[...ids].sort()});
+ for(const id of ids)addEvidence(id,'src/data/compendium/compiled-entries.json#'+id,'native worn save state / resilient baseline projection','native rolled saves: selector, trait truth table, rune tiers, stack, source rejection');
+ scopedChecks.push({id:item.id,scope:'worn-effect-save-resolution',test:'tests/integration-source-evidence.test.ts',sourceFile:raw.file,ruleIds:[...ids].sort()});
 }
 console.log('Native worn save evidence: '+wornSaves.records.length+' sources, '+wornSaveContexts+' trait/save/rune contexts; copied state ownership gaps: '+wornSaveOwnershipGaps.size+'; '+wornCheckpointGaps.size+' survive checkpoint decoding');
 const degreeOrder=['criticalFailure','failure','success','criticalSuccess'] as const;
