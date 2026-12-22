@@ -1,3 +1,4 @@
+import {isUtilityOil} from '../effects/compiledUtilityOils';
 import {spendItemUse} from '../resolution/itemUses';
 import {conditionCounteractDoseSource} from './conditionCounteractDose';
 import {externalRemedySource} from './externalRemedyDefinitions';
@@ -107,6 +108,7 @@ export function executeBoardConsumable({ tryApplyCoating, tryApplyPoison, tryObj
     if((isPreventiveDoseSource(item)||isVoidHealingOilSource(item)||externalRemedySource(item.equipmentSourceId)||conditionCounteractDoseSource(item.equipmentSourceId))&&item.damageFormula){showResultBanner({actorName:activeCombatant.name,actionName:item.name,headline:'Activation unavailable',detail:'This timed dose has an unsupported damage payload.',tone:'info'});return;}
     if(item.category==='bomb'&&item.equipmentSourceId&&item.riderManual){showResultBanner({actorName:activeCombatant.name,actionName:item.name,headline:'Activation unavailable',detail:item.riderManual,tone:'info'});return;}
     if(objectItemReview(item.equipmentSourceId)){tryObjectItem?.(item.id);return;}
+    if(isUtilityOil(item)){showResultBanner({actorName:activeCombatant.name,actionName:item.name,headline:'Use between battles',detail:'Apply this oil from the Oils panel while exploring.',tone:'info'});return;}
     if(isCoatingDose(item)){const reason=tryApplyCoating?tryApplyCoating(item.id):'Oils are unavailable here';if(reason)showResultBanner({actorName:activeCombatant.name,actionName:item.name,headline:'Cannot apply oil',detail:reason,tone:'info'});return;}
     if(isPlayerInjuryPoison(item.equipmentSourceId)){const reason=tryApplyPoison?tryApplyPoison(item.id):'Apply Poison is unavailable here';if(reason)showResultBanner({actorName:activeCombatant.name,actionName:item.name,headline:'Cannot apply poison',detail:reason,tone:'info'});return;}
     if(item.category==='scroll'&&item.scrollSpell){showResultBanner({actorName:activeCombatant.name,actionName:item.name,headline:'Cast from scroll',detail:'Draw the scroll and use its entry in the Spells tab.',tone:'info'});return;}

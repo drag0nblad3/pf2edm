@@ -1,3 +1,4 @@
+import {weightlessItems} from './rules/effects/compiledUtilityOils';
 import {regimentArmorBulk} from './inventoryArmor';
 import {ownsAdrenalineRush,adrenalineRushCapacity} from './playerBarbarianRules';
 import type { CharacterSheet, Combatant, ConditionInstance, InventoryItemEntry } from '../types/pf2e';
@@ -21,7 +22,7 @@ export function characterBulkProjection(pc:CharacterSheet,items:readonly Invento
  const carried=items.filter(i=>i.carryState!=='dropped');
  const present=carried.filter(i=>i.quantity>0);
  const warpriest=ownsWarpriestArmor(pc.className,pc.subclass,pc.level,pc.feats);
- const bulkItems=present.map(i=>{
+ const bulkItems=weightlessItems(pc.persistentConditions,present).map(i=>{
   const regiment=regimentArmorBulk(pc,i);
   if(regiment!==undefined)return {...i,bulk:regiment};
   return warpriest&&i.category==='armor'&&i.carryState==='worn'&&i.bulk!==undefined&&i.bulk>=2?{...i,bulk:i.bulk-1}:i;
