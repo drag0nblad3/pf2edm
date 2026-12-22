@@ -1,7 +1,7 @@
 import {publishedBombItem} from '../lib/alchemistClass';
 import {resolveConsumableReference} from '../lib/equipmentCompendium';
 import {bindAuthoredScroll,scrollAcquisition} from '../lib/rules/spellcasting/scrollCasting';
-import {POTENCY_CRYSTAL_SOURCE,weaponTalismanStock} from '../lib/rules/integration/talismanStock';
+import {POTENCY_CRYSTAL_SOURCE,affixedTalismanStock} from '../lib/rules/integration/talismanStock';
 import {consumableLightStock} from '../lib/rules/integration/consumableLightDefinitions';
 import {reviewedOrdinaryDoseStock} from '../lib/rules/integration/healingConsumableAdmission';
 import {lookupEquipment} from '../lib/equipmentCompendium';
@@ -375,7 +375,7 @@ export function matchLootToConsumable(lootName:string,idPrefix:string,supplyCata
   }
   const entry=matches[0];
   const item:ConsumableItem={id:`${idPrefix}-${entry.catalogId}`,quantity,usedThisSession:0,...entry.template};
-  if(entry.catalogId==='shop-potency-crystal')return weaponTalismanStock(lookupEquipment(POTENCY_CRYSTAL_SOURCE),item.id,quantity)??null;
+  if(entry.catalogId==='shop-potency-crystal')return affixedTalismanStock(lookupEquipment(POTENCY_CRYSTAL_SOURCE),item.id,quantity)??null;
   const inscription=entry.name.match(/^Scroll of (.+) \(Rank ([1-3])\)$/i);
   if(inscription)return bindAuthoredScroll(item,inscription[1],Number(inscription[2]));
   const source=resolveConsumableReference(item.equipmentSourceId,entry.name);

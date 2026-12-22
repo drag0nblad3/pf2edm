@@ -1,3 +1,4 @@
+import {mayChooseSurvival} from '../effects/survivalReaction';
 import {recoverControlSaveRetries} from './reviewedSaveRetry';
 import {activeApproachSource,compelledApproachAction,recoverApproachGrants} from './approachCompulsionLifecycle';
 import {heldItemVulnerability} from './heldItemVulnerability';
@@ -95,10 +96,10 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:NativeTurnGeometry,
   const magical=input.extra?.magical===true;
   if(magical&&unresolvedDamageReaction(working,targetId,true,true))throw Error('Unresolved terrain damage response');
   const packets=input.extra?.packets??[{type:input.damageType,amount:input.rawDamage}];
-  const protection=windows.protect(working,targetId,magical,packets,label,roll,magical||target.lifelink?resolveCombatDamageMitigation(working,target,input).total:undefined);
+  const protection=windows.protect(working,targetId,magical,packets,label,roll,magical||target.lifelink||mayChooseSurvival(target)?resolveCombatDamageMitigation(working,target,input).total:undefined,{critical:input.isCrit===true,nonlethal:input.extra?.nonlethal===true});
   working=protection.state;
   const boneArmor=planDamageTriggeredRetaliation(working,targetId,input.extra?.packets??[{type:input.damageType,amount:input.rawDamage}],g.sizeGeometry?.tileMap);
-  const result=applyCombatDamage(working,{...input,extra:{...input.extra,boneArmor,lifelinkOwnerId:protection.lifelinkOwnerId,phaseFamiliarResistance:protection.phaseFamiliarResistance,...(protection.magicShieldHardness!==undefined?{magicShieldHardness:protection.magicShieldHardness}:{})}},turnOwnerId,roll,regeneration.damageAuthority(targetId,!!boneArmor));
+  const result=applyCombatDamage(working,{...input,extra:{...input.extra,boneArmor,lifelinkOwnerId:protection.lifelinkOwnerId,phaseFamiliarResistance:protection.phaseFamiliarResistance,...(protection.magicShieldHardness!==undefined?{magicShieldHardness:protection.magicShieldHardness}:{}),...('orcFerocity' in protection?{orcFerocity:protection.orcFerocity}:{})}},turnOwnerId,roll,regeneration.damageAuthority(targetId,!!boneArmor));
   const before=working;
   working=result.state;
   const board=g.auraGeometry?.encounter??(g.sizeGeometry&&g.encounterId?{...g.sizeGeometry.encounter,id:g.encounterId}:undefined);

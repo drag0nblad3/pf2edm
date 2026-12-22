@@ -7,7 +7,7 @@ import {RESILIENT_CHASSIS,resilientChassisEligible,payResilientChassis} from './
 import {phaseFamiliarReactionChange,applyPhaseFamiliarReactionChange} from './witchHexEffects';
 import {consumeMagicShieldBlock,magicShieldHardnessFor} from './magicShieldBlock';
 import {reduceDamagePackets} from '../../damagePackets';
-import {survivalReactionEligible} from '../effects/survivalReaction';
+import {survivalActionId,survivalChoices} from '../effects/survivalReaction';
 import {RAPID_RESPONSE_WINDOW,reducedAllyToZero,rapidResponsePlans,rapidResponseActionId,rapidResponseSquare,applyRapidResponse} from './rapidResponse';
 
 export type DamageDecision=Pick<ReactionDecision,'windowId'|'choiceId'>;
@@ -94,13 +94,15 @@ export function createDamageWindows(request:ActionRequest,decisions:readonly Dam
      }
     }
    }
-   // Survival reactions (Orc Ferocity, Ferocity Mimicry): offered after any declined protection, on the actual post-IWR amount (as in Strikes).
+   // Survival reactions (Orc Ferocity, Ferocity Mimicry) and survival talismans: offered after any declined protection, on the actual post-IWR amount (as in Strikes).
    // Only owners that pass lethality also apply the accepted reaction to the damage.
    const after=working.find(c=>c.id===targetId);
-   if(lethality&&mitigatedAmount!==undefined&&phaseFamiliarResistance===undefined&&magicShieldHardness===undefined&&after&&
-    survivalReactionEligible(after,amount,lethality.critical===true,lethality.nonlethal===true)&&
-    offer('damage',after.id,'reaction:orc-ferocity',targetId,'damage.before',{window:'ferocity',amount,critical:lethality.critical===true,nonlethal:lethality.nonlethal===true,label}))
-    return {state:working,packets,orcFerocity:true as const};
+   // After a magical Shield Block only what still gets through counts.
+   const left=Math.max(0,amount-(magicShieldHardness??0)),survival=lethality&&mitigatedAmount!==undefined&&phaseFamiliarResistance===undefined&&after?survivalChoices(after,left,lethality.critical===true,lethality.nonlethal===true):[];
+   if(survival.length){
+    const chosen=offerMany('damage',after!.id,survival.map(survivalActionId),targetId,'damage.before',{window:'ferocity',amount:left,critical:lethality!.critical===true,nonlethal:lethality!.nonlethal===true,label});
+    if(chosen)return {state:working,packets,magicShieldHardness,orcFerocity:survival.find(c=>survivalActionId(c)===chosen)!};
+   }
    return {state:working,packets,phaseFamiliarResistance,magicShieldHardness};
   },
   /** One optional third-party reaction on the same ordered decision tape

@@ -1,5 +1,5 @@
 import type {EffectDefinition,Predicate,RuleSource} from '../core/contracts';
-import type {ConditionInstance} from '../../../types/pf2e';
+import type {ConditionInstance,SkillKey} from '../../../types/pf2e';
 import {matchesPredicate} from '../core/predicates';
 import {triggerOptions as o} from '../core/triggerOptions.mjs';
 import {itemEntries} from '../imports/compiledEntries';
@@ -58,4 +58,28 @@ export function affixedActivationTriggered(a:AffixedActivation,strike:{actorId:s
 export const affixedTalismanWeaknesses=(conditions:readonly ConditionInstance[])=>conditions.flatMap(c=>{
  const weakness=c.name==='Consumable Effect'?affixedActivation(c.sourceId)?.weakness:undefined;
  return weakness&&c.value===weakness.value?[weakness]:[];
+});
+/** A talisman affixed to armor. `survive` answers a blow that would knock its
+ * wearer out; `movement` is an action that grants a Speed for a minute. */
+export interface ArmorTalisman {source:RuleSource;
+ survive?:{predicate:Predicate|undefined;healing:string;enfeebled:number};
+ movement?:{mode:'swim';landSpeedShare:number;rounds:number;trained:SkillKey}}
+const SURVIVE='reaction.survive',MOVEMENT='talisman.movement';
+const armorTalismans=new Map<string,ArmorTalisman>(itemEntries.flatMap((entry):[string,ArmorTalisman][]=>{
+ const [action]=entry.actions,[effect]=action?.effects??[],[trigger]=entry.triggers;
+ if(effect?.type!==SURVIVE&&effect?.type!==MOVEMENT)return [];
+ const d=effect.data,refused=()=>Error('Unsupported armor talisman: '+entry.sourceId);
+ if(action.effects.length!==1)throw refused();
+ if(effect.type===SURVIVE){
+  if(entry.triggers.length!==1||trigger.activation!=='free-action'||trigger.event!=='damage.before'||typeof d.healing!=='string'||!Number.isSafeInteger(d.enfeebled)||Number(d.enfeebled)<1)throw refused();
+  return [[entry.sourceId,{source:action.source,survive:{predicate:trigger.predicate,healing:d.healing,enfeebled:Number(d.enfeebled)}}]];
+ }
+ if(entry.triggers.length||d.target!=='wearer'||d.mode!=='swim'||d.landSpeedShare!==0.5&&d.landSpeedShare!==1||d.seconds!==60||d.trained!=='athletics'||action.costs.find(c=>c.resource==='actions')?.amount!==1)throw refused();
+ return [[entry.sourceId,{source:action.source,movement:{mode:d.mode,landSpeedShare:d.landSpeedShare,rounds:10,trained:d.trained}}]];
+}));
+export const armorTalisman=(sourceId:string|undefined):ArmorTalisman|undefined=>sourceId===undefined?undefined:armorTalismans.get(sourceId);
+/** The share of land Speed an active talisman gives this way of moving. */
+export const affixedMovementShares=(conditions:readonly ConditionInstance[]|undefined,mode:'climb'|'swim'):number[]=>(conditions??[]).flatMap(c=>{
+ const movement=c.name==='Consumable Effect'?armorTalisman(c.sourceId)?.movement:undefined;
+ return movement?.mode===mode?[movement.landSpeedShare]:[];
 });

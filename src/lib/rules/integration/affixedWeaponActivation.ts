@@ -4,7 +4,7 @@ import {projectWornFundamentalMirror} from './handwrapsRunes';
 import type {Combatant,ConditionInstance,WeaponAttack} from '../../../types/pf2e';
 import type {ReactionChoice,RuleEvent,StateChange} from '../core/contracts';
 import type {StrikeGeometry} from './atomicStrike';
-import {combatActionRestrictions} from './combatConditionProjection';
+import {canActivateAffixed,unspentAffixed} from './affixedDose';
 import {weaponReady} from '../../playerEquipmentRules';
 import {runicWeaponEligible,effectiveRunicWeapon} from '../../playerRules';
 import {affixedActivation,affixedActivationTriggered} from '../effects/compiledTalismans';
@@ -18,18 +18,12 @@ export const AFFIXED_WEAPON_WINDOW='affixed-weapon-activation';
 export const AFFIXED_HIT_WINDOW='affixed-weapon-hit';
 const windows:Readonly<Record<string,RuleEvent['type']>>={[AFFIXED_WEAPON_WINDOW]:'check.before',[AFFIXED_HIT_WINDOW]:'check.degree'};
 export function affixedWeaponDose(actor:Combatant,weaponId:string){
- if(actor.side!=='pc'||actor.masterCombatantId||actor.defeated||actor.mergedFamiliar||
-    combatActionRestrictions(actor,{id:AFFIXED_WEAPON_ACTIVATION,traits:['concentrate']}).length)return;
+ if(!canActivateAffixed(actor))return;
  const weapons=actor.weapons.filter(w=>w.id===weaponId),weapon=weapons[0];
  if(weapons.length!==1||!runicWeaponEligible(weapon)||!weaponReady(actor,weapon))return;
- const links=(actor.carriedItems??[]).filter(i=>i.affixedToWeaponId===weaponId),link=links[0];
- if(links.length!==1||!link.consumableId||link.drawAllowed||actor.heldItemHands?.[link.id]||
-    actor.reservedDose===link.consumableId||actor.gearLoans?.some(l=>l.item===link.id))return;
- const stocks=(actor.consumables??[]).filter(c=>c.id===link.consumableId),stock=stocks[0];
- if(stocks.length!==1||stock.category!=='talisman'||stock.name!==link.name||stock.equipmentSourceId!==link.affixedSourceId||
-    !talismanFits(stock.equipmentSourceId,weapon)||
-    !Number.isSafeInteger(stock.quantity)||!Number.isSafeInteger(stock.usedThisSession)||stock.usedThisSession<0||stock.quantity-stock.usedThisSession!==1||
-    stock.infused||stock.quickAlchemyExpiry)return;
+ const dose=unspentAffixed(actor,(actor.carriedItems??[]).filter(i=>i.affixedToWeaponId===weaponId));
+ if(!dose||!talismanFits(dose.stock.equipmentSourceId,weapon))return;
+ const {stock,link}=dose;
  return {stock,link,activation:affixedActivation(stock.equipmentSourceId)!,weapon};
 }
 export function affixedWeaponChoices(state:readonly Combatant[],trigger:RuleEvent,g:StrikeGeometry):ReactionChoice[]{

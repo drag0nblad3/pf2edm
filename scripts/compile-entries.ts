@@ -30,6 +30,7 @@ import creatureCatalog from '../src/data/compendium/creatures.json';
 import equipmentCatalog from '../src/data/compendium/equipment.json';
 import {RuleRegistry} from '../src/lib/rules/core/ruleRegistry';
 import {triggerOptions} from '../src/lib/rules/core/triggerOptions.mjs';
+import {trainedRequirement} from './entry-talisman-grammar.mjs';
 import {insteadOfFalling,parseRequirement,parseTrigger} from './entry-triggers-grammar.mjs';
 
 export interface SourceDoc {
@@ -220,6 +221,9 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
   const access=section(html,'Access');
   if(access)cut(access); // says who may buy it
  }
+ // A talisman's user may need training; the live action checks it.
+ const needed=use?.kind==='action'&&system.traits?.value?.includes('talisman')?section(html,'Requirements?'):undefined,trained=needed&&trainedRequirement(plain(needed[1]));
+ if(needed&&trained)cut(needed);
  // Another way to use the item is a use of its own, and is not compiled.
  const later=use?.kind==='action'?/<p>\s*<strong>\s*(?:Secondary Effect|Activate—[^<]*)\s*<\/strong>[\s\S]*$/.exec(html):undefined;
  if(later)html=html.slice(0,later.index);
@@ -282,9 +286,9 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
   const {actions:_cost,traits:_traits,magical:_magical,...data}=activity;
   actions[0]={...actions[0],automation:'automated',target:data.target.kind==='area'?{min:0,max:0,kind:'area'}:{min:1,max:1,kind:'hostile-creature'},effects:[{id:d.id+'/save',type:'save.activity',data:data as unknown as EffectDefinition['data']}]};
   unresolved.push(awaitingVerification);
- }else if(effects){
-  actions[0]={...actions[0],target:effects.some((e:EffectDefinition)=>e.data.target==='triggering-creature')?{min:1,max:1,kind:'triggering-creature'}:effects.some((e:EffectDefinition)=>e.data.target==='drinker')?{min:1,max:1,kind:'drinker'}:effects.some((e:EffectDefinition)=>e.data.target==='void-healed-creature')?{min:1,max:1,kind:'void-healed-creature'}:['item.coating','item.utility','item.treatment'].includes(effects[0].type)?{min:1,max:1,kind:String(effects[0].data.target)}:effects.some((e:EffectDefinition)=>e.data.target==='struck-creature')?{min:1,max:1,kind:'struck-creature'}:{min:0,max:0,kind:'self'},automation:'automated',
-   effects:effects.map((e:EffectDefinition)=>({...e,id:d.id+'/'+e.id,...(e.when?{when:{...e.when,effectId:d.id+'/'+e.when.effectId}}:{})}))};
+ }else if(effects&&(!trained||effects[0].data.target==='wearer')){
+  actions[0]={...actions[0],target:effects.some((e:EffectDefinition)=>e.data.target==='triggering-creature')?{min:1,max:1,kind:'triggering-creature'}:effects.some((e:EffectDefinition)=>e.data.target==='drinker')?{min:1,max:1,kind:'drinker'}:effects.some((e:EffectDefinition)=>e.data.target==='wearer')?{min:1,max:1,kind:'wearer'}:effects.some((e:EffectDefinition)=>e.data.target==='void-healed-creature')?{min:1,max:1,kind:'void-healed-creature'}:['item.coating','item.utility','item.treatment'].includes(effects[0].type)?{min:1,max:1,kind:String(effects[0].data.target)}:effects.some((e:EffectDefinition)=>e.data.target==='struck-creature')?{min:1,max:1,kind:'struck-creature'}:{min:0,max:0,kind:'self'},automation:'automated',
+   effects:effects.map((e:EffectDefinition,i:number)=>({...e,id:d.id+'/'+e.id,...(trained&&i===0?{data:{...e.data,trained}}:{}),...(e.when?{when:{...e.when,effectId:d.id+'/'+e.when.effectId}}:{})}))};
   unresolved.splice(0,unresolved.length,awaitingVerification,...[...used?.unplayed??[],...(later?[plain(later[0].replace(linkOnly,''))]:[])].map(c=>notPlayed+c));
  }else if(constant){
   rules.push(...constant.map((p,i)=>({id:d.id+'/constant:'+i,source,...p})));

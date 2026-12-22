@@ -9,7 +9,7 @@ const bonuses=(id:string)=>wornItem(id)?.loreModifiers??[];
 export function wornLoreItemSource(i:InventoryItemEntry,items:readonly InventoryItemEntry[]){
  const id=i.equipmentSourceId;
  if(!id||!bonuses(id).length||i.quantity!==1||i.carryState!=='worn'||wornItem(id)!.invested&&!i.invested||i.containerId||
-    i.linkedConsumableId||i.linkedWeaponId||i.linkedShield||i.affixedToWeaponId||items.filter(x=>x.id===i.id).length!==1)return;
+    i.linkedConsumableId||i.linkedWeaponId||i.linkedShield||i.affixedToWeaponId||i.affixedToArmorId||items.filter(x=>x.id===i.id).length!==1)return;
  return lookupEquipment(id)?.n===i.name?id:undefined;
 }
 type LoreStatistic={modifier:number;profRank?:CharacterSheet['lores'][number]['profRank']};
