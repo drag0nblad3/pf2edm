@@ -101,7 +101,7 @@ export interface CharacterBuilderDraft {
   championArmamentSlot?: 'primary'|'secondary';
   championArmamentRune?: import('../types/pf2e').ChampionArmamentRune;
   /** Voice of Nature grant, outside class feat slots. Animal/Plant Empathy are
-   * DNI; retained only for compatibility with older drafts, not granted. */
+   * not built yet; retained for compatibility with older drafts, not granted. */
   druidVoiceOfNature?: string;
   druidExploredOrder?: string;
   /** Name of a second companion when Animal and Leaf orders are combined. */
