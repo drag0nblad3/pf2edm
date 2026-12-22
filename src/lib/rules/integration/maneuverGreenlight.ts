@@ -3,7 +3,9 @@ import type {RandomSource,ActionRequest} from '../core/contracts';
 import {initialCombatantSnapshot,dispatchCombatAction,strikeRequest} from './basicCombatActions';
 import {reviewedGrabWeapon,monsterGrabRequest,improvedGrabRequest} from './monsterGrab';
 import {reviewedWolfJaws,wolfKnockdownRequest} from './packAnimals';
-import {publishedManeuverWeapon} from './publishedManeuverSources';
+import {publishedManeuverWeapon,publishedPushDistance} from './publishedManeuverSources';
+import {improvedPushRequest,radialFollowupRequest} from './radialStrikeFollowup';
+import {freeStrikeFollowupRequest} from './freeStrikeFollowup';
 import {footprintWidth} from '../combat/gridGeometry';
 import {getEffectiveSkill} from '../combat/statistics';
 import type {CombatantSnapshot} from './basicCombatState';
@@ -18,20 +20,22 @@ const hold=(c:Combatant,id:string)=>c.conditions.find(k=>(k.name==='Grabbed'||k.
  * prerequisite. No last-hit or hold state is injected before the initial check.
  * Only the pinned standard references and complete weapon cohorts are claimed. */
 export function maneuverGreenlightIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncounterData):string[]|undefined{
- const improved=ability.name==='Improved Grab',knockdown=ability.name==='Knockdown';
- if(ability.type!=='manual'||(!improved&&!knockdown&&ability.name!=='Grab'))return;
- const expected=improved?'ImprovedGrab':knockdown?'Knockdown':'Grab',effect=improved?'improved-grab':knockdown?'knockdown':'grab';
+ const named=/^(Improved )?(Grab|Knockdown|Push)(?: \d+ feet)?$/i.exec(ability.name);
+ if(ability.type!=='manual'||!named)return;
+ const improved=!!named[1],kind=named[2],knockdown=kind==='Knockdown',push=kind==='Push';
+ const expected=(improved?'Improved':'')+kind,effect=((improved?'improved-':'')+kind.toLowerCase()) as Parameters<typeof publishedManeuverWeapon>[2];
  if(ability.description!=='Published rule (manual unless separately automated): [Reference: '+expected+']'||
     ability.actions!==(improved?'free':1)||ability.traits?.length!==0)return ['Nonstandard maneuver source'];
  const weapons=actor.weapons.filter(w=>w.attackEffects?.includes(effect));
- if(!weapons.length||weapons.some(w=>knockdown?!reviewedWolfJaws(actor,w):!reviewedGrabWeapon(actor,w)||improved&&!publishedManeuverWeapon(actor,w,'improved-grab')))return ['Maneuver weapon cohort not fully native'];
+ if(!weapons.length||weapons.some(w=>improved||push?!publishedManeuverWeapon(actor,w,effect):knockdown?!reviewedWolfJaws(actor,w):!reviewedGrabWeapon(actor,w)))return ['Maneuver weapon cohort not fully native'];
  const a={...actor,x:1,y:1,zFt:0,actionsRemaining:3,attacksThisTurn:0,lastStrikeHit:undefined,conditions:[]} as Combatant;
  const skill=getEffectiveSkill(a,'athletics');
  if(!Number.isFinite(skill))return ['Maneuver Athletics unavailable'];
  const arena={...encounter,gridWidth:Math.max(12,encounter.gridWidth),gridHeight:Math.max(12,encounter.gridHeight),ambientLight:'bright',terrainTiles:[],terrainModifications:[]} as CombatEncounterData;
  const tileMap=new Map();
  const geometry={encounter:arena,tileMap,strike:{encounter:arena,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:a.id,nowSeconds:600,defensiveWindows:true,outcomeWindows:true}} as GroundGeometry;
- const request=(id:string,target:string)=>knockdown?wolfKnockdownRequest(id,a.id,target):improved?improvedGrabRequest(id,a.id,target):monsterGrabRequest(id,a.id,target);
+ const request=(id:string,target:string)=>push?improved?improvedPushRequest(id,a.id,target):radialFollowupRequest(id,a.id,target,'away'):
+  knockdown?improved?freeStrikeFollowupRequest(id,a.id,{type:'improved-knockdown',targetId:target}):wolfKnockdownRequest(id,a.id,target):improved?improvedGrabRequest(id,a.id,target):monsterGrabRequest(id,a.id,target);
  const run=(s:CombatantSnapshot,r:ActionRequest,rng:RandomSource)=>dispatchCombatAction(s,r,s.revision,geometry,rng);
  const completed=(v:ReturnType<typeof run>)=>v.route.route==='resolver'&&v.route.result.status==='completed';
  const issues=new Set<string>();
@@ -59,7 +63,11 @@ export function maneuverGreenlightIssues(actor:Combatant,ability:EnemyAbility,en
    const actual=hold(victim,a.id);
    if(rolled!==degree)issues.add('Maneuver check degree differs: '+degree);
    if(after.actionsRemaining!==attacker.actionsRemaining-(improved?0:1)||after.attacksThisTurn!==attacker.attacksThisTurn||after.lastStrikeHit)issues.add('Maneuver action cost, MAP or trigger consumption differs');
-   if(knockdown){
+   if(push){
+    const feet=publishedPushDistance(a,w,improved?'improved-push':'push')!,expectedFeet=degree==='criticalSuccess'?Math.max(10,feet):degree==='success'?feet:0;
+    if(victim.x-t.x!==Math.min(expectedFeet/5,arena.gridWidth-1-t.x)||victim.y!==t.y)issues.add('Push distance differs: '+degree);
+    if(after.conditions.some(c=>c.name==='Prone')!==(degree==='criticalFailure'))issues.add('Push self condition differs: '+degree);
+   }else if(knockdown){
     if(completed(run(result.snapshot,request('knockdown-repeat',t.id),middle)))issues.add('Knockdown reused consumed Strike');
     if(victim.conditions.some(c=>c.name==='Prone')!==(name!==null))issues.add('Knockdown target condition differs: '+degree);
     if(after.conditions.some(c=>c.name==='Prone')!==(degree==='criticalFailure'))issues.add('Knockdown self condition differs: '+degree);
@@ -67,7 +75,7 @@ export function maneuverGreenlightIssues(actor:Combatant,ability:EnemyAbility,en
     // Constant 0.5 rolls a 4 on the extra d6, independent of the Strike damage.
     if(before.currentHp-victim.currentHp!==(degree==='criticalSuccess'?4:0))issues.add('Knockdown critical damage differs: '+degree);
    }else if(name?actual?.name!==name||actual.durationRounds!==2||actual.expiresOnId!==a.id||actual.expiresAt!=='end':!!actual)issues.add('Grab hold outcome differs: '+degree);
-   if(!knockdown&&name&&actual){
+   if(!knockdown&&!push&&name&&actual){
     const renewed=run(result.snapshot,monsterGrabRequest('grab-renew',a.id,t.id),noDice);
     if(!completed(renewed)){issues.add('Native hold renewal failed');continue;}
     const renewedActor=renewed.snapshot.state.find(c=>c.id===a.id)!,renewedHold=hold(renewed.snapshot.state.find(c=>c.id===t.id)!,a.id);

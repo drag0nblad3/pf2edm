@@ -4,17 +4,27 @@ import {instantiateCreature,lookupCreature} from '../src/lib/bestiary.ts';
 import {initializeCombatants} from '../src/lib/combatEngine.ts';
 import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData.ts';
 import {initialCombatantSnapshot,previewBasicAction,strikeRequest,dispatchCombatAction} from '../src/lib/rules/integration/basicCombatActions.ts';
-import {publishedManeuverWeapon} from '../src/lib/rules/integration/publishedManeuverSources.ts';
+import {publishedManeuverWeapon,publishedManeuverCatalog} from '../src/lib/rules/integration/publishedManeuverSources.ts';
 import {monsterGrabRequest,improvedGrabRequest,holdModifiersCheckpointIssue} from '../src/lib/rules/integration/monsterGrab.ts';
 import {wolfKnockdownRequest} from '../src/lib/rules/integration/packAnimals.ts';
+import {freeStrikeFollowupRequest} from '../src/lib/rules/integration/freeStrikeFollowup.ts';
+import {radialFollowupRequest,improvedPushRequest,chooseRadialFollowup,chooseImprovedPush,RADIAL_FOLLOWUP} from '../src/lib/rules/integration/radialStrikeFollowup.ts';
 import {STRIKE_FOLLOWUP} from '../src/lib/rules/integration/strikeFollowupDefinitions.ts';
 import {strikeFixtureTargetPosition} from '../scripts/primitive-strike-gameplay-sweep.ts';
 import {normalizeCreatureSize,creatureDistanceFt,canShareFootprint} from '../src/lib/rules/combat/gridGeometry.ts';
 import {decideEnemyAction} from '../src/lib/rules/combat/enemyAI.ts';
 import {meleeReachFt} from '../src/lib/rules/combat/sizeEffects.ts';
 const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',5),name:'Maneuver target',attachCompanion:false});
-const counts={grab:0,knockdown:0,'improved-grab':0},rejections={},expanded=[],tinyJourneys=[];
-for(const p of catalog.records){
+// The live owner derives every carrier from the compact bestiary. The older
+// archive-built inventory stays as an independent witness of the rows it knew.
+const live=publishedManeuverCatalog();
+for(const r of catalog.records){
+ const now=live.find(v=>v.parentId===r.parentId&&v.weaponId===r.weaponId&&v.effect===r.effect);assert.ok(now,r.parentId+' '+r.name);
+ for(const field of ['name','reachFt','attackBonus','damageDice','damageDie','damageBonus','damageType','traits','packets'])assert.deepEqual(now[field],r[field],r.parentId+' '+field);
+}
+const free=new Set(['improved-grab','improved-knockdown','improved-push']);
+const counts={grab:0,knockdown:0,'improved-grab':0,'improved-knockdown':0,push:0,'improved-push':0},rejections={},expanded=[],tinyJourneys=[];
+for(const p of live){
  const source=lookupCreature(p.parentId);
  if(!source){rejections[p.parentId]='missing selected parent';continue;}
  const enemy=instantiateCreature({compendiumId:p.parentId,id:'maneuver',spawnX:1,spawnY:1});
@@ -37,8 +47,10 @@ for(const p of catalog.records){
  const target={...recipient,...strikeFixtureTargetPosition(actor,weapon),...(tiny?{size:'Small',spaceSquares:undefined}:{}),zFt:0,reactionAvailable:false,currentHp:200,maxHp:200,saves:{...recipient.saves,fortitude:0,reflex:0}};
  assert.ok(canShareFootprint(actor,[target]),'Fixture attacker cannot legally occupy target square');
  assert.ok(creatureDistanceFt(actor,target)<=meleeReachFt(actor,weapon),'Fixture must be within native melee reach');
- const before=initialCombatantSnapshot([actor,target]),tileMap=new Map(),geometry={encounter,tileMap,strike:{encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:actor.id,...(p.attackEffects?{nowSeconds:600}:{})}};
- const request=(p.effect==='improved-grab'?improvedGrabRequest:p.effect==='grab'?monsterGrabRequest:wolfKnockdownRequest)('rider:'+p.weaponId,actor.id,target.id);
+ const before=initialCombatantSnapshot([actor,target]),tileMap=new Map(),geometry={encounter,tileMap,strike:{encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:actor.id,nowSeconds:600}};
+ const makeRequest={'improved-grab':improvedGrabRequest,grab:monsterGrabRequest,knockdown:wolfKnockdownRequest,push:(id,a,t)=>radialFollowupRequest(id,a,t,'away'),'improved-push':improvedPushRequest,
+  'improved-knockdown':(id,a,t)=>freeStrikeFollowupRequest(id,a,{type:'improved-knockdown',targetId:t})}[p.effect];
+ const request=makeRequest('rider:'+p.weaponId,actor.id,target.id);
  const pre=previewBasicAction(before,request,geometry);
  assert.ok(pre.route!=='resolver'||!pre.result.allowed);
  const strike=strikeRequest('hit:'+p.weaponId,actor.id,target.id,weapon.id),preview=previewBasicAction(before,strike,geometry);
@@ -47,7 +59,7 @@ for(const p of catalog.records){
  if(hit.route.route!=='resolver'||hit.route.result.status!=='completed'){rejections[p.parentId]=JSON.stringify(hit.route);continue;}
  const hitActor=hit.snapshot.state.find(a=>a.id===actor.id);
  const damage=hit.snapshot.receipts.at(-1).changes.find(c=>c.type==='strike.damage');
- if(p.packets.length>1){assert.ok(damage);for(const part of p.packets.slice(1))assert.ok(damage.data.packets.some(d=>d.type===part.type&&d.amount>0),JSON.stringify(damage));}
+ if(p.packets.length>1){assert.ok(damage);for(const part of p.packets.slice(1))assert.ok(part.category?damage.data.persistent.some(d=>d.type===part.type):damage.data.packets.some(d=>d.type===part.type&&d.amount>0),JSON.stringify(damage));}
  if(p.traits.includes('magical'))assert.equal(damage?.data.damageSource?.magical,true);
  if(hitActor.lastStrikeHit?.weaponId!==weapon.id){rejections[p.parentId]='no hit';continue;}
  if(tiny){
@@ -60,13 +72,33 @@ for(const p of catalog.records){
  const rider=dispatchCombatAction(hit.snapshot,request,hit.snapshot.revision,geometry,{next:()=>0.99});
  assert.equal(rider.route.route,'resolver');assert.equal(rider.route.result.status,'completed',JSON.stringify(rider.route));
  const next=rider.snapshot.state.find(a=>a.id===actor.id),victim=rider.snapshot.state.find(a=>a.id===target.id);
- assert.equal(next.actionsRemaining,p.effect==='improved-grab'?2:1);assert.equal(next.attacksThisTurn,1);assert.equal(next.lastStrikeHit,undefined);
- const condition=victim.conditions.find(c=>p.effect!=='knockdown'?c.name==='Grabbed'||c.name==='Restrained':c.name==='Prone');
- assert.ok(condition,JSON.stringify(victim.conditions));if(p.effect!=='knockdown'){assert.equal(condition.sourceId,actor.id);assert.equal(condition.durationRounds,2);}
- assert.equal(rider.snapshot.receipts.at(-1).changes.filter(c=>c.type===STRIKE_FOLLOWUP).length,1);
+ assert.equal(next.actionsRemaining,free.has(p.effect)?2:1);assert.equal(next.attacksThisTurn,1);assert.equal(next.lastStrikeHit,undefined);
+ const pushes=p.effect.endsWith('push'),knocks=p.effect.endsWith('knockdown');
+ if(pushes){
+  // A paid Push waits for the last action; a free one never throws prey out of
+  // reach of a creature that can still attack.
+  const as=n=>hit.snapshot.state.map(c=>c.id===actor.id?{...c,actionsRemaining:n}:c),choose=(n,f)=>{const state=as(n);return f(state.find(c=>c.id===actor.id),state,geometry.strike);};
+  if(p.effect==='push'){assert.equal(choose(2,chooseRadialFollowup),undefined);assert.equal(choose(1,chooseRadialFollowup),'away');}
+  else{
+   assert.equal(choose(0,chooseImprovedPush),target.id);
+   const reach=Math.max(...actor.weapons.filter(w=>!w.isRanged).map(w=>meleeReachFt(actor,w)));
+   const landed=creatureDistanceFt(actor,target)+p.distanceFt<=reach;
+   assert.equal(choose(2,chooseImprovedPush),landed?target.id:undefined,p.name+' keeps prey in reach');
+  }
+  const feet=Math.max(10,p.distanceFt);
+  // A large creature's center can sit off the target's row, and every second
+  // diagonal square costs 10 feet.
+  const dx=Math.abs(victim.x-target.x),dy=Math.abs(victim.y-target.y),steps=Math.max(dx,dy),diagonal=Math.min(dx,dy);
+  const cost=5*(steps+Math.floor(diagonal/2));
+  assert.ok(cost<=feet&&(cost>feet-10),p.name+' critical distance '+cost+' of '+feet);
+  if(!dy)assert.equal(cost,feet);
+ }
+ const condition=pushes?undefined:victim.conditions.find(c=>!knocks?c.name==='Grabbed'||c.name==='Restrained':c.name==='Prone');
+ if(!pushes)assert.ok(condition,JSON.stringify(victim.conditions));if(!pushes&&!knocks){assert.equal(condition.sourceId,actor.id);assert.equal(condition.durationRounds,2);}
+ assert.equal(rider.snapshot.receipts.at(-1).changes.filter(c=>c.type===(pushes?RADIAL_FOLLOWUP:STRIKE_FOLLOWUP)).length,1);
  if(p.parentId==='pathfinder-monster-core:6EgJNAJss45TQqpa')assert.equal(condition.holdingWeaponId,p.weaponId);
  assert.deepEqual(dispatchCombatAction(rider.snapshot,request,hit.snapshot.revision,geometry,{next:()=>{throw Error('Unexpected replay RNG')}}).snapshot,rider.snapshot);
- if(p.effect==='improved-grab'){
+ if(free.has(p.effect)){
   const fabricated={...hit.snapshot,receipts:[]};
   const stale={...hit.snapshot,revision:hit.snapshot.revision+1};
   for(const unproved of [fabricated,stale]){
@@ -74,17 +106,19 @@ for(const p of catalog.records){
   }
   const noActions={...hit.snapshot,state:hit.snapshot.state.map(a=>a.id===actor.id?{...a,actionsRemaining:0}:a)};
   const zeroActor=noActions.state.find(a=>a.id===actor.id);
-  assert.deepEqual(decideEnemyAction(zeroActor,noActions.state,encounter,tileMap,1,[],[],geometry,()=>0),{type:'improved-grab',targetId:target.id});
-  const free=dispatchCombatAction(noActions,request,noActions.revision,geometry,{next:()=>0.99});
-  assert.equal(free.route.route,'resolver');assert.equal(free.route.result.status,'completed');
-  assert.equal(free.snapshot.state.find(a=>a.id===actor.id).actionsRemaining,0);
-  assert.equal(decideEnemyAction(free.snapshot.state.find(a=>a.id===actor.id),free.snapshot.state,encounter,tileMap,1,[],[],geometry,()=>0).type,'end');
+  assert.deepEqual(decideEnemyAction(zeroActor,noActions.state,encounter,tileMap,1,[],[],geometry,()=>0),{type:p.effect,targetId:target.id});
+  const unpaid=dispatchCombatAction(noActions,request,noActions.revision,geometry,{next:()=>0.99});
+  assert.equal(unpaid.route.route,'resolver');assert.equal(unpaid.route.result.status,'completed');
+  assert.equal(unpaid.snapshot.state.find(a=>a.id===actor.id).actionsRemaining,0);
+  assert.equal(decideEnemyAction(unpaid.snapshot.state.find(a=>a.id===actor.id),unpaid.snapshot.state,encounter,tileMap,1,[],[],geometry,()=>0).type,'end');
+  if(p.effect==='improved-grab'){
   const paidInitial=monsterGrabRequest('paid-initial:'+p.weaponId,actor.id,target.id);
   const bad=previewBasicAction(hit.snapshot,paidInitial,geometry);assert.ok(bad.route!=='resolver'||!bad.result.allowed);
   const freeRenew=previewBasicAction(rider.snapshot,{...request,id:'free-renew:'+p.weaponId},geometry);assert.ok(freeRenew.route!=='resolver'||!freeRenew.result.allowed);
   const renew=dispatchCombatAction(rider.snapshot,{...paidInitial,id:'paid-renew:'+p.weaponId},rider.snapshot.revision,geometry,{next:()=>{throw Error('Renewal rolled dice')}});
   assert.equal(renew.route.route,'resolver');assert.equal(renew.route.result.status,'completed');
   assert.equal(renew.snapshot.state.find(a=>a.id===actor.id).actionsRemaining,1);
+  }
  }
  counts[p.effect]++;
  if(tiny)tinyJourneys.push({parentId:p.parentId,distanceFt:creatureDistanceFt(actor,target),reachFt:meleeReachFt(actor,weapon)});
@@ -94,8 +128,12 @@ assert.ok(counts.grab>=5,JSON.stringify({counts,rejections}));
 assert.ok(counts.knockdown>=2,JSON.stringify({counts,rejections}));
 // Every catalogued source executes natively (no level cap since the
 // campaign playthrough expansion; previously 4 low-level/dragon sources).
+assert.ok(counts.push>=10&&counts['improved-push']>=7&&counts['improved-knockdown']>=6);
 assert.ok(counts['improved-grab']>=4,JSON.stringify({counts,rejections}));
-assert.deepEqual(rejections,{},JSON.stringify(rejections));
+// A carrier whose own Strike still has an unowned trait stays closed; nothing
+// the older inventory ran may be among them.
+assert.ok(Object.entries(rejections).every(([id,why])=>why.includes('Unsupported weapon trait')&&!catalog.records.some(r=>r.parentId===id)),JSON.stringify(rejections));
+assert.ok(Object.keys(rejections).length<=3,JSON.stringify(rejections));
 // Real distinct Fangs and Claw ownership; the fixture advances only the
 // action budget between turns, retaining both native hold receipts.
 {
