@@ -38,7 +38,7 @@ import {compiledDefenseTriggered} from '../effects/compiledDefenses';
 import {triggerOptions as o} from '../core/triggerOptions.mjs';
 import {getTargetVisibilityState,hasCondition,isShieldBroken,cannotAct,getEffectiveAC} from '../../combatEngine';
 import {cringeEligible,cringeDamagePenalty} from '../../ancestryReactions';
-import {entryDefenseChoices,entryDefensePayment} from './entryDefenseReactions';
+import {entryDefenseChoices,entryDefensePayment,ownsEntryShieldBlock} from './entryDefenseReactions';
 import {survivalReactionEligible} from '../effects/survivalReaction';
 import {CRINGE_IMMUNITY,sourceImmunityChange,combatImmunityClock} from './combatSourceImmunity';
 import {canOfferReaction,shieldBlockHardness} from '../../playerRules';
@@ -50,6 +50,8 @@ import {STRIKE,strikeSource,hasReactiveShield,type StrikeGeometry,type PendingSt
 
 const target=(state:readonly Combatant[],id:string)=>state.find(c=>c.id===id);
 const change=(id:string,type:string,entityId:string,data:StateChange['data']):StateChange=>({id,type,entityId,source:strikeSource,data});
+const shieldReady=(t:Combatant)=>hasCondition(t,'Shield Raised')&&!!t.shield&&t.shieldHeld!==false&&!isShieldBroken(t.shield);
+const physicalHit=(trigger:RuleEvent)=>Array.isArray(trigger.data.packets)&&(trigger.data.packets as unknown as PendingStrikeDamage['packets']).some(p=>physicalDamage(p.type)&&p.amount>0);
 /** Scope defensive responses to one exact targeting or damage event. */
 export function defensiveCandidates(state:readonly Combatant[],trigger:RuleEvent,geometry:StrikeGeometry):ReactionChoice[]{
  if(!geometry.defensiveWindows)return [];
@@ -103,7 +105,9 @@ export function defensiveCandidates(state:readonly Combatant[],trigger:RuleEvent
   .map(r=>({id:JSON.stringify([trigger.id,r.id,'guardians-deflection']),eventId:trigger.id,reactorId:r.id,actionId:GUARDIANS_DEFLECTION})):[];
  const regular=canOfferReaction(t),restrictedShield=trigger.data.window==='damage'&&guardianRestrictedReactionEligible(t,{id:'reaction:shield-block',traits:[]},geometry.encounter.id);
  if((!regular&&!restrictedShield)||cannotAct(t)||hasCondition(t,'Confused'))return allyDeflections;
- if(t.side!=='pc')return [...allyDeflections,...(trigger.data.window==='reactive-shield'&&geometry.outcomeWindows&&Array.isArray(trigger.data.turningDefenses)?entryDefenseChoices(t,trigger,trigger.data.turningDefenses as number[],trigger.data.sawAttacker===true):[])];
+ if(t.side!=='pc')return [...allyDeflections,...(trigger.data.window==='reactive-shield'&&geometry.outcomeWindows&&Array.isArray(trigger.data.turningDefenses)?entryDefenseChoices(t,trigger,trigger.data.turningDefenses as number[],trigger.data.sawAttacker===true):[]),
+  ...(trigger.data.window==='damage'&&t.shield&&ownsEntryShieldBlock(t,trigger,[o.targetsSelf,...(shieldReady(t)?[o.shieldRaised]:[]),...(physicalHit(trigger)?[o.physicalAttack]:[])])?
+   [{id:JSON.stringify([trigger.id,t.id,'shield-block']),eventId:trigger.id,reactorId:t.id,actionId:'reaction:shield-block'}]:[])];
  const choices:ReactionChoice[]=[...allyDeflections];
  if(regular&&trigger.type==='damage.before'&&trigger.data.window==='damage'&&trigger.instance?.mode==='ordinary'&&
     !geometry.regeneration?.grants.length&&resilientChassisEligible(t,Number(trigger.data.amount)))
@@ -168,8 +172,7 @@ export function defensiveCandidates(state:readonly Combatant[],trigger:RuleEvent
    if(l4DamageReactionResistance(t,'voidSiphon',packets)>0)choices.push({id:JSON.stringify([trigger.id,t.id,'void-siphon']),eventId:trigger.id,reactorId:t.id,actionId:L4_DEFENSIVE_REACTION_ACTIONS.voidSiphon});
  }
  if(trigger.data.window==='damage'&&hasActionGrant(t,'reaction:shield-block')&&t.shield){
-   add('shield-block',{shieldRaised:hasCondition(t,'Shield Raised')&&shieldUsable,
-     physicalAttack:Array.isArray(trigger.data.packets)&&(trigger.data.packets as unknown as PendingStrikeDamage['packets']).some(p=>physicalDamage(p.type)&&p.amount>0)});
+   add('shield-block',{shieldRaised:shieldReady(t),physicalAttack:physicalHit(trigger)});
  }
  return choices;
 }
