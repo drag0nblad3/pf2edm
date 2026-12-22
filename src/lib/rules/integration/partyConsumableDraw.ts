@@ -28,7 +28,7 @@ export function probeScrollCast(actor:Combatant,item:NonNullable<Combatant['cons
  const drawn=actor.heldItemHands?.[links[0].id]===links[0].hands?initialCombatantSnapshot([actor]):freeHandAndDraw(initialCombatantSnapshot([actor]),actor,links[0],g,issues,'scroll');
  if(!drawn)return false;
  const reader=drawn.state.find(c=>c.id===actor.id)!;
- const casts=probeCasterSpells(reader).filter(p=>p.kind==='scroll'&&p.key.endsWith(':'+item.id));
+ const casts=probeCasterSpells(reader,undefined,o=>o.kind==='scroll'&&o.key.endsWith(':'+item.id));
  if(!casts.length){issues.push('probe:scroll-cast-option-unavailable');return false;}
  for(const cast of casts)for(const issue of cast.issues)issues.push('probe:scroll-cast:'+issue);
  if(casts.some(c=>!c.testedModes?.length))issues.push('probe:scroll-cast-untested');

@@ -6,7 +6,7 @@ import { combatStatusPenalty } from '../src/lib/rules/integration/combatConditio
 import { resolveSpellEntry } from '../src/lib/compendium/spellRules';
 import { resolveSpellTargetSelection } from '../src/lib/rules/integration/spellTargetSelection';
 import assert from 'node:assert/strict';
-import { sizeSquares, footprintWidth, occupiedSquareKeys, occupiesSquare, footprintFits, canPlaceFootprint, creatureDistanceFt, withinCreatureReach, oppositeSides, nearestLegalAnchor, normalizeCreatureSize, sizeAllowsTransit, canShareFootprint, canStandInFootprint, footprintStepFits, canTransitCreature } from '../src/lib/rules/combat/gridGeometry';
+import { sizeSquares, footprintWidth, occupiedSquareKeys, occupiesSquare, footprintFits, canPlaceFootprint, creatureDistanceFt, withinCreatureReach, oppositeSides, nearestLegalAnchor, normalizeCreatureSize, sizeAllowsTransit, canShareFootprint, canStandInFootprint, footprintStepFits, movingFootprint, canTransitCreature } from '../src/lib/rules/combat/gridGeometry';
 import { checkCreatureLine } from '../src/lib/rules/combat/visibility';
 import { computeReachableCells } from '../src/lib/rules/combat/reachability';
 import { getEmanationCells } from '../src/lib/rules/combat/areaGeometry';
@@ -145,6 +145,19 @@ assert.equal(computeReachableCells(over,encounter,new Map(),[over],'crawl').size
 const corner=new Map<string,GridTile>([['5,3',{x:5,y:3,terrain:'wall'}]]);
 assert.equal(footprintStepFits(large,{...large,x:4,y:4},encounter,corner),false);
 assert.equal(footprintStepFits(large,{...large,x:3,y:4},encounter,corner),true);
+// The path search's reusable footprint agrees with the general checks at every step.
+for(const size of ['Tiny','Medium','Large','Huge','Gargantuan']){
+ const mover={...large,size},shape=movingFootprint(mover);
+ for(let x=-1;x<=encounter.gridWidth;x++)for(let y=-1;y<=encounter.gridHeight;y++){
+  const from={...mover,x,y};
+  assert.deepEqual(shape.keysAt(x,y),occupiedSquareKeys(from));
+  for(const dx of [-1,0,1,2])for(const dy of [-1,0,1]){
+   const to={...mover,x:x+dx,y:y+dy};
+   assert.equal(shape.stepFits(from,to,encounter,corner),footprintStepFits(from,to,encounter,corner),[size,x,y,dx,dy].join());
+  }
+ }
+}
+assert.deepEqual(movingFootprint({...large,mergedFamiliar:true}).keysAt(1,1),[]);
 console.log('Prone sharing, Crawl and swept-footprint corner checks passed.');
 
 import { initialCombatantSnapshot, previewBasicAction, executeBasicAction, standRequest, moveRequest } from '../src/lib/rules/integration/basicCombatActions';
