@@ -181,8 +181,7 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
       return;
     }
     if(decision.type==='stand'){
-      if(canStand)stand();
-      else handleEndTurn();
+      if(!canStand||!stand())handleEndTurn();
       return;
     }
     if(decision.type==='parry'){if(!dispatchDecision('parry'))handleEndTurn();return;}

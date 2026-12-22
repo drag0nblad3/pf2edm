@@ -2674,6 +2674,7 @@
     },
     "integrationEvidence": [
       "src/lib/rules/integration/boardMovementHandler.ts: opens completed voluntary move reaction window independently of departure reactions",
+      "src/lib/rules/integration/stationaryMoveReactions.ts: opens reactions to a move action that stays in its square (Stand) after it settles",
       "src/lib/rules/integration/publishedScuttle.ts: source-owned Goblin Scuttle composes reaction debit and native Step geometry"
     ],
     "testCandidate": "tests/rules-movement-windows.test.ts"
