@@ -1,3 +1,4 @@
+import {coatingSpeedModifiers} from '../effects/compiledCoatings';
 import {ownsFeatherStep} from '../exploration/lowLevelSkillFeats';
 import {ownedMonsterClimbSpeed} from '../integration/publishedMonsterSpeeds';
 import {earthAuraDifficultStep,earthAuraOwners} from '../integration/kineticistAuraJunctions';
@@ -92,5 +93,7 @@ export function movementTraversalStep(actor:Combatant,from:Point,to:Point,tileMa
    else if(up>2.5&&up<=5)cost+=10;
    else if(up>0&&up<=2.5)cost+=5;
  }
+ // A route that claims the skating bonus may not cross ground that costs more.
+ if(actor.conditions.some(c=>c.name==='Item Coating'&&(c.value??0)>0&&coatingSpeedModifiers([c]).length>0)&&(cost>(isDiag&&nextDiagCount%2===0?10:5)||tiles.some(t=>t?.terrain==='difficult'||t?.terrain==='greater_difficult')))return;
  return {cost,diagonalCount:nextDiagCount,ruggedUsed,dropFt:!flying&&!nativeClimb&&down<=-5?Math.abs(down):0};
 }
