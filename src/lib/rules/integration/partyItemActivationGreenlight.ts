@@ -29,7 +29,7 @@ export function probePartyItemActivations(sheet:CharacterSheet,arena:CombatEncou
    const plain=initializeCombatants([sheet],arena,[]).find(c=>c.side==='pc'&&c.sourceCharacterId===sheet.id);
    if(plain?.carriedItems?.some(i=>i.id===item.id&&i.spellActivation?.equipmentId===review.equipmentId))issues.push('probe:item-activation-without-investment');
   }
-  const casts=probeCasterSpells(actor).filter(p=>p.kind==='item'&&p.key==='item:'+item.id);
+  const casts=probeCasterSpells(actor,undefined,o=>o.kind==='item'&&o.key==='item:'+item.id);
   if(casts.length!==1){issues.push('probe:item-activation-option-unavailable');continue;}
   for(const issue of casts[0].issues)issues.push('probe:item-activation:'+issue);
   if(!casts[0].testedModes?.length)issues.push('probe:item-activation-untested');
