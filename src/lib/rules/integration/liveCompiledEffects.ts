@@ -9,10 +9,11 @@ import {reconcileCombatTemporaryHp,advanceFullHealthTemporaryHp} from './combatT
 import {availableHands} from '../../playerEquipmentRules';
 import {lightHandCount} from './illumination';
 import {grantCompiledSustainTemporaryHp,reconcileCompiledSustainTemporaryHp} from './compiledSustainTemporaryHp';
-import {isBasicTimedBuffSource,THICKET_SOURCE} from '../../compendium/basicTimedBuffSpells';
+import {THICKET_SOURCE} from '../../compendium/basicTimedBuffSpells';
+import {isTimedBuffSource} from '../../compendium/compiledSpells';
 import {advanceElapsedConditions} from './elapsedConditions';
 import type {Combatant} from '../../../types/pf2e';
-import {removeCompiledEffect,activateCompiledEffect,advanceCompiledEffects,compiledEffectModifiers,isCompiledBaseSpeedMember,isCompiledSpeedPenaltyMember,independentSpeedPenaltyGroup,independentWeaknessGroup,independentRelativeAttackGroup,isCompiledRelativeAttackMember,independentTimedPropertyGroup,isCompiledTimedPropertyMember,timedPropertySelectors,type TimedProperty,emptyCompiledEffects,validateCompiledEffect,settleCompiledEffectAction,type CompiledEffectDefinition,type CompiledEffectState,type CompiledEffectClockContext,isCompiledSpellEventValueMember,INVISIBILITY_SIGHT,NONSILVER_PHYSICAL_RESISTANCE,MAGIC_HIDE_SOURCE,BIT_OF_LUCK_SOURCE,SAVE_FORTUNE_GRANT,SOUND_SUPPRESSION,HEALERS_BLESSING_SOURCE,VEIL_OF_CONFIDENCE_SOURCE,VITALITY_HEALING_INCREMENT,FRIGHTENED_ACQUISITION_REDUCTION,isCompiledTargetingConcealmentMember,TARGETING_CONCEALMENT_DC} from '../effects/compiledEffects';
+import {removeCompiledEffect,activateCompiledEffect,advanceCompiledEffects,compiledEffectModifiers,isCompiledBaseSpeedMember,isCompiledSpeedPenaltyMember,independentSpeedPenaltyGroup,independentWeaknessGroup,independentRelativeAttackGroup,isCompiledRelativeAttackMember,independentTimedPropertyGroup,isCompiledTimedPropertyMember,timedPropertySelectors,type TimedProperty,emptyCompiledEffects,validateCompiledEffect,settleCompiledEffectAction,type CompiledEffectDefinition,type CompiledEffectState,type CompiledEffectClockContext,isCompiledSpellEventValueMember,INVISIBILITY_SIGHT,MAGIC_HIDE_SOURCE,BIT_OF_LUCK_SOURCE,SAVE_FORTUNE_GRANT,SOUND_SUPPRESSION,VEIL_OF_CONFIDENCE_SOURCE,VITALITY_HEALING_INCREMENT,FRIGHTENED_ACQUISITION_REDUCTION,isCompiledTargetingConcealmentMember,TARGETING_CONCEALMENT_DC} from '../effects/compiledEffects';
 import {validCompiledRegenerationSuppression} from '../effects/compiledRecurringHealing';
 import {validateEffectGroups} from '../effects/effectGroups';
 import {advanceScopedEffects} from '../effects/sourceScopedEffects';
@@ -20,7 +21,7 @@ import {isValidDurationEvent,type DurationEvent} from '../effects/durations';
 import type {EffectActionBinding,EffectActionRequest} from '../effects/effectActions';
 import type {NumericModifier} from '../resolution/modifiers';
 
-const liveSelectors=new Set([...timedPropertySelectors,'attack-other-than-origin',INVISIBILITY_SIGHT,NONSILVER_PHYSICAL_RESISTANCE,SAVE_FORTUNE_GRANT,SOUND_SUPPRESSION,VITALITY_HEALING_INCREMENT,FRIGHTENED_ACQUISITION_REDUCTION,TARGETING_CONCEALMENT_DC,'base-fly-speed','land-speed','all-speeds','ac','attack','damage','fortitude','reflex','will','perception','acrobatics','arcana','athletics','crafting','deception','diplomacy','intimidation','medicine','nature','occultism','performance','religion','society','stealth','survival','thievery']);
+const liveSelectors=new Set([...timedPropertySelectors,'attack-other-than-origin',INVISIBILITY_SIGHT,SAVE_FORTUNE_GRANT,SOUND_SUPPRESSION,VITALITY_HEALING_INCREMENT,FRIGHTENED_ACQUISITION_REDUCTION,TARGETING_CONCEALMENT_DC,'base-fly-speed','land-speed','all-speeds','ac','attack','damage','fortitude','reflex','will','perception','acrobatics','arcana','athletics','crafting','deception','diplomacy','intimidation','medicine','nature','occultism','performance','religion','society','stealth','survival','thievery']);
 /** No item or proficiency changes until base provenance is known; bounded untyped Speed penalties are supported;
  * no conditions until legacy condition ownership is unified. */
 export function liveCompiledEffectIssue(def:CompiledEffectDefinition):string|undefined{
@@ -78,7 +79,7 @@ export function applyLiveCompiledEffect(actors:readonly Combatant[],definition:C
  const ownedEidolon=recipient.masterCombatantId===origin.id&&recipient.companionKind==='eidolon'&&definition.members.every(m=>m.kind==='recurring-healing');
  const ownAnimal=definition.source.id===MAGIC_HIDE_SOURCE&&recipient.masterCombatantId===origin.id&&recipient.companionKind==='animal_companion'&&recipient.side===origin.side;
  if(origin.defeated&&!(application.allowDefeatedOrigin&&definition.members.every(m=>m.kind==='damage-defense'))||recipient.defeated||origin.masterCombatantId||recipient.masterCombatantId&&!ownedEidolon&&!ownAnimal||definition.source.id===MAGIC_HIDE_SOURCE&&!ownAnimal)throw Error('Unsupported activation recipient or origin');
- if(definition.source.id===HEALERS_BLESSING_SOURCE&&!isLiving(recipient))throw Error('Healer’s Blessing requires a living recipient');
+ if(definition.recipient&&!(definition.recipient==='living'?isLiving(recipient):recipient.traits?.some(t=>t.toLowerCase()==='undead')))throw Error(definition.source.name+' requires '+(definition.recipient==='living'?'a living':'an undead')+' recipient');
  if(definition.source.id===VEIL_OF_CONFIDENCE_SOURCE&&origin.id!==recipient.id)throw Error('Veil of Confidence requires self');
  const bitOfLuck=definition.source.id===BIT_OF_LUCK_SOURCE;
  const immunityBinding={sourceId:BIT_OF_LUCK_SOURCE,scope:'all-casters' as const};
@@ -91,7 +92,7 @@ export function applyLiveCompiledEffect(actors:readonly Combatant[],definition:C
  if(invalid)throw Error(invalid);
  // Recasting a reviewed simple timed buff replaces its prior application
  // rather than stacking it or rejecting a valid fresh cast.
- if((isBasicTimedBuffSource(definition.source.id)||application.originId===application.recipientId&&definition.members.length===1&&isCompiledBaseSpeedMember(definition.members[0]))&&!application.appendApplication){
+ if((isTimedBuffSource(definition.source.id)||application.originId===application.recipientId&&definition.members.length===1&&isCompiledBaseSpeedMember(definition.members[0]))&&!application.appendApplication){
   for(const group of state.groups.filter(g=>!g.auraParent&&g.sourceId===definition.source.id))state=removeCompiledEffect(state,group.id,group.ownerId).state;
  }
  const next=activateCompiledEffect(state,definition,{id:application.id,originId:origin.id,recipientId:recipient.id,clock:{kind:'combat',encounterId:application.encounterId,turnOwnerId:application.turnOwnerId,phase:'during-turn',...(definition.duration.kind==='origin-start-or-elapsed'&&application.nowSeconds!==undefined?{nowSeconds:application.nowSeconds}:{turnCapOnly:true})}},application.appendApplication===true,application.independentPenalty===true);

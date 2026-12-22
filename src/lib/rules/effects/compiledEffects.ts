@@ -17,7 +17,7 @@ export type CompiledMember=
  | {id:string;kind:'modifier';selectors:readonly string[];type:'status'|'circumstance'|'item'|'untyped';value:number;predicate:Predicate;requiresEffectTraits:boolean}
  | {id:string;kind:'condition';name:string;conditionSourceId:string;reference:string;match:'exact-source'|'name-review'};
 import {validCounteractTarget,type CounteractTarget} from './counteract';
-export interface CompiledEffectDefinition {counteractTarget?:CounteractTarget;source:RuleSource;duration:CompiledDuration;members:readonly CompiledMember[]}
+export interface CompiledEffectDefinition {counteractTarget?:CounteractTarget;/** The only kind of creature that may receive it. */recipient?:'living'|'undead';source:RuleSource;duration:CompiledDuration;members:readonly CompiledMember[]}
 export type EffectActivation=DurationBindingContext&{id:string};
 interface AppliedModifier {id:string;groupId:string;recipientId:string;source:RuleSource;member:Extract<CompiledMember,{kind:'modifier'}>}
 interface AppliedCondition {recipientId:string;condition:ConditionEffect}
@@ -41,11 +41,9 @@ export const SOUND_SUPPRESSION='sound-suppression';
 export const BIT_OF_LUCK_SOURCE='spells:Fr2CGvWcgSyLcUi7';
 export const SAVE_FORTUNE_GRANT='save-fortune-grant';
 export const SEE_UNSEEN_SOURCE='spells:jwK43yKsHTkJQvQ9';
-export const EMBRACE_PIT_SOURCE='spells:ilGsyGLGjjIPHbyP';
 export const MAGIC_HIDE_SOURCE='spells:u2uSeH6YSbK1ajTy';
 export const INVISIBILITY_SIGHT='invisibility-sight';
-export const NONSILVER_PHYSICAL_RESISTANCE='nonsilver-physical-resistance';
-const concrete=new Set([...timedPropertySelectors,'attack-other-than-origin',INVISIBILITY_SIGHT,NONSILVER_PHYSICAL_RESISTANCE,SAVE_FORTUNE_GRANT,SOUND_SUPPRESSION,VITALITY_HEALING_INCREMENT,FRIGHTENED_ACQUISITION_REDUCTION,TARGETING_CONCEALMENT_DC,'base-fly-speed','ac','perception','initiative','fortitude','reflex','will','attack','damage','land-speed','all-speeds','acrobatics','arcana','athletics','crafting','deception','diplomacy','intimidation','medicine','nature','occultism','performance','religion','society','stealth','survival','thievery']);
+const concrete=new Set([...timedPropertySelectors,'attack-other-than-origin',INVISIBILITY_SIGHT,SAVE_FORTUNE_GRANT,SOUND_SUPPRESSION,VITALITY_HEALING_INCREMENT,FRIGHTENED_ACQUISITION_REDUCTION,TARGETING_CONCEALMENT_DC,'base-fly-speed','ac','perception','initiative','fortitude','reflex','will','attack','damage','land-speed','all-speeds','acrobatics','arcana','athletics','crafting','deception','diplomacy','intimidation','medicine','nature','occultism','performance','religion','society','stealth','survival','thievery']);
 const simpleConditions=new Set(['dazzled','blinded','deafened','fatigued','immobilized','fleeing']);
 const effectTraits=new Set(['emotion','fear','mental','poison','plant','wood','air','electricity','inhaled','light','visual','auditory','detection','revelation','scrying','illusion']);
 function boundPredicate(p:Predicate):boolean{
@@ -76,14 +74,13 @@ export function isCompiledTargetingConcealmentMember(m:CompiledMember):boolean{
 export function isCompiledSpellEventValueMember(m:CompiledMember):boolean{
  if(m?.kind!=='modifier'||m.type!=='untyped'||m.requiresEffectTraits!==false||!('all' in m.predicate)||m.predicate.all.length||m.selectors.length!==1)return false;
  return m.id===SEE_UNSEEN_SOURCE+'/rule:invisibility-sight'&&m.selectors[0]===INVISIBILITY_SIGHT&&m.value===1||
-  m.id===EMBRACE_PIT_SOURCE+'/rule:nonsilver-physical-resistance'&&m.selectors[0]===NONSILVER_PHYSICAL_RESISTANCE&&Number.isSafeInteger(m.value)&&m.value>=1&&m.value<=7&&m.value%2===1||
   m.id===BIT_OF_LUCK_SOURCE+'/rule:save-fortune'&&m.selectors[0]===SAVE_FORTUNE_GRANT&&m.value===1||
   m.id===SILENCE_SOURCE+'/rule:sound-suppression'&&m.selectors[0]===SOUND_SUPPRESSION&&m.value===1||
   m.id===HEALERS_BLESSING_SOURCE+'/rule:vitality-healing'&&m.selectors[0]===VITALITY_HEALING_INCREMENT&&Number.isSafeInteger(m.value)&&m.value>=2&&m.value<=20&&m.value%2===0||
   m.id===VEIL_OF_CONFIDENCE_SOURCE+'/rule:frightened-reduction'&&m.selectors[0]===FRIGHTENED_ACQUISITION_REDUCTION&&m.value===1;
 }
 export function validateCompiledEffect(d:CompiledEffectDefinition):string|undefined{
- if(!d||d.counteractTarget!==undefined&&(!validCounteractTarget(d.counteractTarget)||d.counteractTarget.kind!=='spell'||d.source?.kind!=='spell')||!validId(d.source?.id)||!validId(d.source?.name)||!['spell','creature','item'].includes(d.source.kind)||!validId(d.source.origin)||
+ if(!d||d.recipient!==undefined&&d.recipient!=='living'&&d.recipient!=='undead'||d.counteractTarget!==undefined&&(!validCounteractTarget(d.counteractTarget)||d.counteractTarget.kind!=='spell'||d.source?.kind!=='spell')||!validId(d.source?.id)||!validId(d.source?.name)||!['spell','creature','item'].includes(d.source.kind)||!validId(d.source.origin)||
    !d.duration||!['until-removed','encounter','origin-start-or-elapsed','sustained','next-turn-boundary','actor-boundary'].includes(d.duration.kind)||
    !Array.isArray(d.members)||!d.members.length||new Set(d.members.map(m=>m?.id)).size!==d.members.length)return 'Invalid effect definition';
  // Creature modifier groups use the same duration binder, with ordinary
@@ -109,7 +106,7 @@ export function validateCompiledEffect(d:CompiledEffectDefinition):string|undefi
     !isPredicate(m.predicate)||!boundPredicate(m.predicate)||typeof m.requiresEffectTraits!=='boolean')return 'Invalid modifier member';
    if(m.selectors.includes('attack-other-than-origin')&&(!isCompiledRelativeAttackMember(m)||d.source.kind!=='spell'||d.members.length!==1||!(d.duration.kind==='origin-start-or-elapsed'||d.duration.kind==='next-turn-boundary'&&d.duration.subject==='recipient'&&d.duration.boundary==='end')))return 'Invalid source-relative attack penalty';
    if(m.selectors.some(timedProperty)&&(!isCompiledTimedPropertyMember(m)||d.source.kind!=='spell'||d.members.length!==1||d.duration.kind!=='origin-start-or-elapsed'||d.duration.rounds>10))return 'Invalid finite property grant';
-   if(m.selectors.some((s:unknown)=>s===INVISIBILITY_SIGHT||s===NONSILVER_PHYSICAL_RESISTANCE||s===SAVE_FORTUNE_GRANT||s===SOUND_SUPPRESSION||s===VITALITY_HEALING_INCREMENT||s===FRIGHTENED_ACQUISITION_REDUCTION)&&(!isCompiledSpellEventValueMember(m)||d.source.kind!=='spell'||d.duration.kind!=='origin-start-or-elapsed'||d.duration.rounds>(m.selectors.includes(INVISIBILITY_SIGHT)?4800:10)||d.duration.seconds!==d.duration.rounds*6))return 'Invalid spell event value';
+   if(m.selectors.some((s:unknown)=>s===INVISIBILITY_SIGHT||s===SAVE_FORTUNE_GRANT||s===SOUND_SUPPRESSION||s===VITALITY_HEALING_INCREMENT||s===FRIGHTENED_ACQUISITION_REDUCTION)&&(!isCompiledSpellEventValueMember(m)||d.source.kind!=='spell'||d.duration.kind!=='origin-start-or-elapsed'||d.duration.rounds>(m.selectors.includes(INVISIBILITY_SIGHT)?4800:10)||d.duration.seconds!==d.duration.rounds*6))return 'Invalid spell event value';
    if(m.selectors.includes(TARGETING_CONCEALMENT_DC)&&(!isCompiledTargetingConcealmentMember(m)||d.source.id!==BLUR_SOURCE||d.source.kind!=='spell'||d.duration.kind!=='origin-start-or-elapsed'||d.duration.rounds>10||d.duration.seconds!==d.duration.rounds*6))return 'Invalid targeting concealment grant';
    if(m.selectors.includes('base-fly-speed')&&(!isCompiledBaseSpeedMember(m)||d.source.kind!=='spell'||d.duration.kind!=='next-turn-boundary'||d.duration.subject!=='origin'||d.duration.boundary!=='end'))return 'Invalid base Speed grant';
    if(m.requiresEffectTraits?!m.selectors.every((s:unknown)=>typeof s==='string'&&['fortitude','reflex','will'].includes(s)):!('all' in m.predicate&&m.predicate.all.length===0))return 'Unbound effect predicate';

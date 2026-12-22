@@ -15,6 +15,7 @@ import {loadLocalization} from './primitive-localization-source.mjs';
 import {hasSentence,onlyFlavor,parseAfflictionEffects,parseEffects,parseItemEffects,parseItemFacts,parseShortFlight,toggledModifier} from './entry-effects-grammar.mjs';
 import overrideFile from '../src/data/compendium/ir-overrides.json';
 import {linkedGrants} from './entry-linked-effect';
+import {spellBenefit} from './entry-spell-effect';
 import {impliedActivation,parseActivation} from './entry-activation-grammar.mjs';
 import {readSaveActivity} from './extract-prose-ir.mjs';
 import {degreeCheck,passiveParts} from './literal-passive-rules.mjs';
@@ -164,6 +165,8 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
  const source={id:d.id,kind,name:d.name,...(d.publication?.remaster===undefined?{}:{edition:d.publication.remaster?'remaster' as const:'legacy' as const})};
  const cut=(match:RegExpExecArray)=>{html=html.replace(match[0],()=>'');};
 
+ const benefit=d.type==='spell'&&linked?linkedSpell(d,linked,source,override,clauses.get(d.id)??[]):undefined;
+ if(benefit)return {...base,...benefit};
  const f=system.frequency;
  if(f){
   const line=section(html,'Frequency'),text=line&&plain(line[1]),max=f.max;
@@ -313,11 +316,32 @@ function linkedUse(d:SourceDoc,effect:SourceDoc,text:string):{effects:EffectDefi
  const read=linkedGrants(d,effect,text);
  return 'refused' in read?undefined:{effects:[{id:'dose',type:'item.timed-effect',data:{target:'drinker',seconds:read.seconds,grants:read.grants}}],unplayed:[]};
 }
+/** A spell that only gives its target what its linked effect grants. */
+function linkedSpell(d:SourceDoc,effect:SourceDoc,source:RuleSource,override:EntryOverrides[string]|undefined,excludedClauses:readonly string[]):Omit<CompiledEntry,'sourceId'|'sourceKind'>|undefined{
+ const {system}=d,cost=Number(system.time?.value);
+ if(![1,2,3].includes(cost)||system.duration?.sustained||system.ritual||system.rules?.length)return;
+ const text=plain(String(system.description?.value).replace(/<p>\s*@UUID\[Compendium\.pf2e\.spell-effects\.Item\.[^\]]*\](?:\{[^}]*\})?\s*<\/p>/g,'')),reviewed=override?.unplayed??[];
+ const said=[...override?.flavor??[],...reviewed];
+ for(const sentence of said)if(!hasSentence(text,sentence))throw Error('Stale correction: '+d.id);
+ const read=spellBenefit(d,effect,withoutFlavor(text,said).replace(/\s+/g,' ').trim());
+ if('refused' in read)return;
+ return {status:'partial',rules:[],triggers:[],resources:[],
+  unresolvedClauses:[awaitingVerification,...excludedClauses.map(c=>'Excluded clause (DNI): '+c),...[...read.unplayed,...reviewed].map(c=>notPlayed+c)],
+  actions:[{id:d.id+'/action',source,traits:{action:[...new Set<string>(system.traits?.value??[])].sort().map(id=>({id}))},automation:'automated',
+   costs:[{id:d.id+'/cost',resource:'actions',amount:cost}],target:read.data.target==='self'?{min:0,max:0,kind:'self'}:{min:1,max:1,kind:'creature'},
+   effects:[{id:d.id+'/benefit',type:'spell.timed-benefit',data:read.data}]}]};
+}
 const withoutFlavor=(text:string,flavor:readonly string[]=[])=>flavor.reduce((t,s)=>t.replace(s,' '),text);
 /** The one effect item a consumable's text links to, by name or ID. */
 function effectLinks(docs:readonly SourceDoc[]):(d:SourceDoc)=>SourceDoc|undefined{
- const same=(s:string)=>s.replace(/[’‘]/g,"'"),effects=new Map(docs.filter(d=>d.pack==='equipment-effects').flatMap(d=>[[d.sourceId,d],[same(d.name),d]] as const));
+ const same=(s:string)=>s.replace(/[’‘]/g,"'"),of=(pack:string)=>new Map(docs.filter(d=>d.pack===pack).flatMap(d=>[[d.sourceId,d],[same(d.name),d]] as const));
+ const effects=of('equipment-effects'),spells=of('spell-effects');
  return d=>{
+  if(d.type==='spell'){
+   // One effect, or copies that differ only in how long they last.
+   const all=[...new Set([...String(d.system.description?.value).matchAll(/@UUID\[Compendium\.pf2e\.spell-effects\.Item\.([^\]]+)\]/g)].map(m=>spells.get(same(m[1]))))];
+   return all.every(e=>JSON.stringify(e?.system.rules)===JSON.stringify(all[0]?.system.rules))?all[0]:undefined;
+  }
   const names=new Set([...String(d.system.description?.value).matchAll(/@UUID\[Compendium\.pf2e\.equipment-effects\.Item\.([^\]]+)\]/g)].map(m=>m[1]));
   return d.type==='consumable'&&names.size===1?effects.get(same([...names][0])):undefined;
  };
@@ -426,7 +450,7 @@ export function runtimeEntries(entries:readonly CompiledEntry[]):CompiledEntry[]
 /** A creature's constant ability, for a creature the game can place. */
 export const playsConstantly=(e:CompiledEntry)=>!e.actions.length&&e.rules.some(r=>r.id.startsWith(e.sourceId+'/constant:'))&&placed.has(e.sourceId.split('/item:')[0]);
 const playsFromUse=(e:CompiledEntry,exposed:ReadonlySet<string>):boolean=>(!e.sourceId.includes('/item:')&&!e.sourceId.startsWith('bestiary-ability-glossary-srd:')||playsEmbedded(e,exposed))&&
- e.actions.some(a=>a.automation==='automated'&&(e.sourceKind==='item'?carried.has(e.sourceId):savesOnTurn(e)||a.effects[0]?.type==='movement.fly'||e.triggers.some(t=>(t.activation!=='automatic'||e.sourceId.includes('/item:'))&&t.actionId===a.id)));
+ e.actions.some(a=>a.automation==='automated'&&(e.sourceKind==='item'?carried.has(e.sourceId):savesOnTurn(e)||['movement.fly','spell.timed-benefit'].includes(a.effects[0]?.type)||e.triggers.some(t=>(t.activation!=='automatic'||e.sourceId.includes('/item:'))&&t.actionId===a.id)));
 export const serializeEntries=(rows:readonly CompiledEntry[])=>'[\n'+rows.map(e=>JSON.stringify(e)).join(',\n')+'\n]\n';
 export const runtimeFile='src/data/compendium/compiled-entries.json';
 

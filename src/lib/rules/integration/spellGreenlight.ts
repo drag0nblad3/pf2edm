@@ -3,6 +3,7 @@ import {DEFAULT_FORCED_DIRECTION} from '../../compendium/primitiveDirectionChoic
 import {requiresPrimitiveDirectionChoice,requiresPrimitiveSecondaryRecipient,requiresPrimitiveActionTargets,requiresPrimitiveWeaponChoice,requiresPrimitiveCasterWeaponChoice} from '../../compendium/primitiveSpellDisplay';
 import {weaponStrikeChoices} from './weaponStrikeProgram';
 import {basicTimedBuffCoverageIssues} from '../../compendium/basicTimedBuffSpells';
+import {compiledSpellCoverageIssues} from '../../compendium/compiledSpells';
 import type {Combatant,CombatEncounterData,SpellEntry} from '../../../types/pf2e';
 import type {ActionRequest} from '../core/contracts';
 import {SeededRandom} from '../core/transactionSupport';
@@ -243,7 +244,7 @@ export function probeCasterSpells(casterIn:Combatant,programChoice?:string,only?
         const result=executeCompiledEffectSpell(snapshot,compiledEffectSpellRequest('greenlight:'+seed,selection,recipient.id),snapshot.revision,geometry,random,resolved);
         if(!ok(result.status))modeIssues.add('probe:compiled-effect-'+result.status+(('issues' in result&&result.issues?.[0])?': '+result.issues[0].message:''));
         else if(result.status==='completed'&&result.snapshot.state.find(c=>c.id===caster.id)?.actionsRemaining!==caster.actionsRemaining-cost)modeIssues.add('probe:incorrect-action-debit');
-        for(const issue of basicTimedBuffCoverageIssues(resolved,actualRank))modeIssues.add(issue);
+        for(const issue of [...compiledSpellCoverageIssues(resolved),...basicTimedBuffCoverageIssues(resolved,actualRank)])modeIssues.add(issue);
         continue;
        }
        const requests:[NonNullable<SpellProbe['route']>,ActionRequest|undefined][]=[
