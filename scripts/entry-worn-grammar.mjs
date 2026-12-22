@@ -1,4 +1,4 @@
-// Which passive check, save and DC bonuses a worn item's own text states.
+// Which passive check, save and DC bonuses, and which resistances, a worn item's own text states.
 // compile-entries.ts compiles a worn item's rule only when a sentence here
 // states the same bonus for the same statistics and the same circumstances.
 const skills=['acrobatics','arcana','athletics','crafting','deception','diplomacy','intimidation','medicine','nature','occultism','performance','religion','society','stealth','survival','thievery'];
@@ -63,10 +63,13 @@ function targets(tail){
  }
  return groups;
 }
+const passiveSentences=text=>{
+ const passive=text.split(/\bActivate\b/)[0].toLowerCase().replace(/[–−]/g,'-').replace(/’/g,"'").replace(/\[\[\/act ([a-z-]+)[^\]]*\]\]/g,(_,a)=>a.replace(/-/g,' ')).replace(/\s+([,.])/g,'$1');
+ return passive.split(/(?<=[.!?])\s+/);
+};
 /** Every constant bonus or penalty the item states outside its activations. */
 export function statedBonuses(text){
- const passive=text.split(/\bActivate\b/)[0].toLowerCase().replace(/[–−]/g,'-').replace(/’/g,"'").replace(/\[\[\/act ([a-z-]+)[^\]]*\]\]/g,(_,a)=>a.replace(/-/g,' ')).replace(/\s+([,.])/g,'$1');
- return passive.split(/(?<=[.!?])\s+/).flatMap(sentence=>{
+ return passiveSentences(text).flatMap(sentence=>{
   const found=[...sentence.matchAll(/([+-]\d+) (?:(item|status|circumstance) )?(?:bonus|penalty) (?:to|on) /g)];
   if(conditional.test(sentence.slice(0,found[0]?.index).replace(worn,'')))return [];
   return found.flatMap((m,i)=>{
@@ -92,4 +95,35 @@ export function statesRule(text,rule){
   const groups=b.groups.filter(g=>(!g.selectors.size||[...g.selectors].some(s=>mine.has(s)))&&(options.size?[...g.options].some(o=>options.has(o)):!g.options.size));
   return [...mine].every(s=>groups.some(g=>!g.selectors.size||g.selectors.has(s)))&&same(new Set(groups.flatMap(g=>[...g.options])),options);
  });
+}
+const physical=['bludgeoning','piercing','slashing'];
+const damage='(?:acid|bludgeoning|cold|electricity|fire|force|mental|persistent|physical|piercing|poison|slashing|sonic|spirit|vitality|void)';
+const amounts=[new RegExp('\\bresistance (?<value>\\d+) to (?<types>'+damage+'(?:,? (?:and )?'+damage+')*)(?: damage)?(?<rest>.*)$'),
+ new RegExp('\\b(?<types>'+damage+') resistance (?<value>\\d+)(?<rest>.*)$')];
+/** Every constant resistance the item states outside its activations. A
+ * sentence that goes on to narrow one, in words not read here, states none. */
+export function statedResistances(text){
+ return passiveSentences(text).flatMap(sentence=>{
+  const found=[];
+  for(let rest=sentence,m;m=amounts.map(a=>a.exec(rest)).filter(Boolean).sort((a,b)=>a.index-b.index)[0];rest=m.groups.rest){
+   if(conditional.test(sentence.slice(0,sentence.length-rest.length+m.index).replace(worn,'')))return [];
+   const tail=/^(?<swarm> from swarm creatures)?(?: \(except (?<except>[a-z]+)\))?(?: when wearing this [a-z]+)?(?:[.;]|$|,? and (?:an? |you gain |gain |can |[a-z]+ resistance \d))/.exec(m.groups.rest);
+   if(!tail)return [];
+   const {swarm,except}=tail.groups;
+   if(except&&(m.groups.types!=='physical'||!physical.includes(except)))return [];
+   found.push({value:Number(m.groups.value),types:m.groups.types.match(/[a-z]+/g).filter(t=>t!=='and').map(t=>t==='persistent'?'persistent-damage':t),except,swarm:!!swarm});
+  }
+  return found;
+ });
+}
+/** Whether one sentence states this Resistance: value, every type, its
+ * exception, and exactly the circumstance its predicate names. */
+export function statesResistance(text,rule){
+ const types=new Set([rule.type].flat()),options=optionsOf(rule.predicate),except=new Set(rule.exceptions);
+ return statedResistances(text).some(r=>r.value===rule.value&&same(new Set(r.types),types)&&same(new Set(r.except?[r.except]:[]),except)&&same(new Set(r.swarm?['origin:trait:swarm']:[]),options));
+}
+/** "Physical (except bludgeoning)" is resistance to the other two types and bleed. */
+export function withoutExceptions(rule){
+ const {exceptions,...rest}=rule;
+ return exceptions===undefined?rule:rule.type==='physical'&&Array.isArray(exceptions)&&exceptions.length&&exceptions.every(t=>physical.includes(t))?{...rest,type:[...physical,'bleed'].filter(t=>!exceptions.includes(t))}:rule;
 }

@@ -349,10 +349,10 @@ function deliversVenom(e:CompiledEntry):boolean{
  * full and that has its own live owner, and every item in the
  * equipment catalog whose use did. */
 const wornLive=new Set([...wornCheckSelectors,...wornSaveSelectors]);
-/** A worn item plays its constant bonuses only. Everything else it does stays
+/** A worn item plays its constant bonuses and resistances only. Everything else it does stays
  * listed, so it is never mistaken for a complete item. */
 function runtimeWorn(e:CompiledEntry):CompiledEntry{
- const played=(r:RuleElement)=>wornLive.has(String(r.data.selector)),other=e.rules.filter(r=>!played(r));
+ const played=(r:RuleElement)=>r.type==='Resistance'||wornLive.has(String(r.data.selector)),other=e.rules.filter(r=>!played(r));
  return {...e,status:'partial',rules:e.rules.filter(played),actions:[],triggers:[],resources:[],
   unresolvedClauses:[...e.unresolvedClauses.filter(c=>/^(?:Rule |Excluded clause)/.test(c)),...other.map(r=>'Rule '+/\/rule:(\d+)/.exec(r.id)![1]+' not applied while worn: '+(r.data.selector??r.type+' '+r.data.type)),'Remaining text not compiled']};
 }

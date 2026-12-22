@@ -227,6 +227,14 @@
     }
    ]
   },
+  "equipment:JhDhFq2JGBGR2lwb": {
+   "worn": [
+    {
+     "index": 1,
+     "text": "Additionally, you gain resistance 5 to fire."
+    }
+   ]
+  },
   "equipment:K1sodTXiNV4NumOS": {
    "worn": [
     {
@@ -245,6 +253,24 @@
     {
      "index": 0,
      "text": "When you adjust the cloak's clasp (an Interact action), the cloak transforms to match the environment around you and muffles your sounds, granting you a +1 item bonus to Stealth checks."
+    }
+   ]
+  },
+  "equipment:MoL5LLA4Cuxz27h7": {
+   "worn": [
+    {
+     "index": 0,
+     "text": "The robe grants resistance 10 to acid, cold, electricity, and fire damage.",
+     "rule": {
+      "key": "Resistance",
+      "type": [
+       "acid",
+       "cold",
+       "electricity",
+       "fire"
+      ],
+      "value": 10
+     }
     }
    ]
   },

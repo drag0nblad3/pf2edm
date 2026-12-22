@@ -2,7 +2,7 @@
 // one name per fact, no hand-operated toggles, and only what the item's own
 // text states. Reviewed corrections live in ir-overrides.json.
 import {canonicalWornOption,ignoresSneakCover,wornCheckSelectors,wornSaveSelectors} from '../src/lib/rules/imports/wornRules';
-import {statesRule} from './entry-worn-grammar.mjs';
+import {statesResistance,statesRule,withoutExceptions} from './entry-worn-grammar.mjs';
 
 /** `text` is an exact sentence of the item. Without a `rule` it confirms the
  * published one; with a `rule` the sentence says something the archive's rule
@@ -31,6 +31,10 @@ export function wornSourceRules(published:readonly unknown[],text:string,correct
  const toggles=new Set((published as Rule[]).filter(r=>r?.key==='RollOption'&&r.toggleable===true).map(r=>r.option));
  return {rules:rules.map((raw,i)=>{
   const rule=raw as Rule,list=[rule?.selector].flat();
+  if(rule?.key==='Resistance'){
+   if(!reviewed.has(i)&&text&&!statesResistance(text,rule))unstated.add(i);
+   return withoutExceptions(rule);
+  }
   if(rule?.key!=='FlatModifier'||!list.some(s=>live.has(String(s))))return raw;
   const lore=list.filter(s=>String(s).endsWith('-lore')),kept=list.filter(s=>!lore.includes(s));
   const next:Rule={...rule,selector:list,...(rule.predicate===undefined?{}:{predicate:withoutToggles(rule.predicate,toggles)})};
