@@ -1,3 +1,4 @@
+import {projectPacketDefenses} from '../../packetDefenseProjection';
 import type {Combatant,ConditionInstance,DamageComponent,WeaponAttack} from '../../../types/pf2e';
 import {explicitEffectTraitImmunities,explicitConditionImmunity} from './creatureImmunity';
 import {damageTypeImmunity} from '../../damagePackets';
@@ -32,6 +33,14 @@ function resolvedWeaponRunes(weapon:WeaponAttack):WeaponPropertyRuneSpec[]{
 
 /** Ordinary persistent damage packets granted by weapon property runes (Vitalizing, Wounding, Flaming).
  * Merciful negates any persistent damage the weapon would deal. */
+const elementalWeaknesses=['acid','cold','electricity','fire','sonic'];
+/** The type and dice of a rune's extra damage against this target, if any. */
+export function propertyRuneExtraDamage(rune:WeaponAttack['propertyRunes'][number],weapon:WeaponAttack,target:Combatant):{formula:string;type:string}|undefined{
+ const spec=lookupWeaponPropertyRune(rune.name),formula=rune.damageFormula??spec?.damageFormula;
+ if(!formula||spec?.targetTraits&&!spec.targetTraits.some(t=>target.traits?.some(x=>x.trim().toLowerCase()===t)))return;
+ const weakest=spec?.weaknessDamage?[...projectPacketDefenses(target).weaknesses].filter(w=>elementalWeaknesses.includes(w.type)).sort((a,b)=>b.value-a.value)[0]:undefined;
+ return {formula,type:weakest?.type??rune.damageType??spec?.damageType??weapon.damageType};
+}
 export function propertyRunePersistent(weapon:WeaponAttack,target:Combatant,critical:boolean):DamageComponent[]{
  if(weaponHasPropertyRune(weapon,'merciful'))return [];
  const out:DamageComponent[]=[];
@@ -39,6 +48,8 @@ export function propertyRunePersistent(weapon:WeaponAttack,target:Combatant,crit
   const p=spec.persistent;
   if(!p)continue;
   if(p.critOnly&&!critical)continue;
+  // On a critical hit this damage comes with the conditions that depend on it.
+  if(critical&&spec.critWhilePersistent)continue;
   if(p.undeadOnly&&!undead(target))continue;
   if(damageTypeImmunity(target,p.type))continue;
   out.push({type:p.type,formula:critical&&p.critFormula?p.critFormula:p.formula,category:'persistent'});
@@ -46,6 +57,7 @@ export function propertyRunePersistent(weapon:WeaponAttack,target:Combatant,crit
  return out;
 }
 
+export const weaponCriticalOn19=(weapon:WeaponAttack)=>resolvedWeaponRunes(weapon).some(s=>s.criticalOn19);
 export interface PropertyRuneCriticalSave {
  rune:string;
  type:'fortitude'|'reflex'|'will';
@@ -67,6 +79,11 @@ export function propertyRuneCriticalConditions(
  if(!critical)return [];
  const conditions:ConditionInstance[]=[];
  for(const spec of resolvedWeaponRunes(weapon)){
+  if(spec.critWhilePersistent&&spec.persistent&&!weaponHasPropertyRune(weapon,'merciful')&&(!spec.persistent.undeadOnly||undead(target))){
+   const link={sourceId:attacker.id,applicationId:'rune:'+spec.key+':'+weapon.id},{type,formula,critFormula}=spec.persistent;
+   conditions.push({name:'Persistent Damage',damageType:type,damageFormula:critFormula??formula,...link},
+    ...spec.critWhilePersistent.map(name=>({name,value:1,sourceId:attacker.id,expiresWithCondition:{name:'Persistent Damage' as const,damageType:type,...link}})));
+  }
   const c=spec.critCondition;
   if(!c)continue;
   if(spec.merciful&&hasCritSpec)continue;

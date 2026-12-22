@@ -17,21 +17,23 @@ import {applyCombatDamage} from '../src/lib/rules/integration/combatDamage';
 import {settleConditionRecurringHealing} from '../src/lib/rules/integration/conditionRecurringHealing';
 import {advanceElapsedConditions} from '../src/lib/rules/integration/elapsedConditions';
 import {resolveCombatSkillCheck} from '../src/lib/rules/combat/statistics';
+import {BANE_TYPES,WEAPON_PROPERTY_RUNE_SPECS,type WeaponPropertyRuneSpec} from '../src/lib/rules/integration/propertyRuneCatalog';
 import {linkedEffect} from './fuzz-dose-grants';
 import type {ReactionResult} from './fuzz-reaction-entries';
 
 /** What the pinned effect item changes on the chosen weapon or armor. */
 export interface PinnedCoating {rounds:number;types:string[];potency?:number;striking?:number;resilient?:number;rune?:string;trait?:string;
+ edged?:boolean;/** A bane oil's rune also names the jar's recorded type. */chosenType?:boolean;
  resistance?:[string,number];escape?:number;fastHealing?:number}
 /** The pinned rules still use the runes' names from before the remaster. */
-const renamed:Readonly<Record<string,string>>={disrupting:'vitalizing'};
+const renamed:Readonly<Record<string,string>>={disrupting:'vitalizing','greater-disrupting':'vitalizing (greater)'};
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Raw=Record<string,any>;
 export function pinnedCoating(item:SourceDoc,effect:SourceDoc):PinnedCoating{
  const slug=item.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''),{unit,value}=effect.system.duration as Raw;
  const out:PinnedCoating={rounds:value*({rounds:1,minutes:10,hours:600} as Record<string,number>)[unit],types:[]};
  for(const r of (effect.system.rules??[]) as Raw[]){
-  if(r.key==='ChoiceSet'){if(r.choices?.types)out.types=r.choices.types;continue;}
+  if(r.key==='ChoiceSet'){if(r.choices?.types){out.types=r.choices.types;out.edged=JSON.stringify(r.choices.predicate)==='["item:melee",{"or":["item:damage:type:slashing","item:damage:type:piercing"]}]';}continue;}
   const variant=(r.predicate??[]).filter((p:unknown)=>typeof p==='string'&&!p.startsWith('item:type:')) as string[];
   if(!variant.every(p=>p.endsWith(':'+slug)))continue;
   if(r.key==='ItemAlteration'&&r.mode==='upgrade'&&r.property==='runes-potency')out.potency=r.value;
@@ -43,6 +45,34 @@ export function pinnedCoating(item:SourceDoc,effect:SourceDoc):PinnedCoating{
   else if(r.key==='FastHealing')out.fastHealing=r.value;
   else if(r.key==='FlatModifier'&&r.selector==='acrobatics'&&r.type==='item'&&JSON.stringify(r.predicate)==='[{"or":["action:escape","action:squeeze"]}]')out.escape=r.value;
   else throw Error('No oracle for rule '+r.key);
+ }
+ return out;
+}
+/** An oil without a pinned effect item is held to the rune document it names. */
+function pinnedRune(item:SourceDoc,runes:readonly SourceDoc[]):PinnedCoating|undefined{
+ const text=String(item.system.description.value),named=/Item\.([A-Z][A-Za-z ()]*?)\](?:[^@]*rune|[^@]*elementals)/.exec(text)?.[1].replace(/ Oil$/,''),rounds=/(?:for|last) (\d+) minute/.exec(text)?.[1];
+ if(!named||!rounds||!runes.some(d=>d.name===named))return;
+ const elemental=/to elementals, but the damage type is the same as the target's greatest weakness/.test(text);
+ return {rounds:Number(rounds)*10,types:['weapon'],rune:elemental?'bane (elemental weakness)':named.toLowerCase(),...(named==='Bane'&&!elemental?{chosenType:true}:{})};
+}
+/** The live rune table must state what the rune's own document says. */
+export function runeDisagreements(runes:readonly SourceDoc[],specs:Readonly<Record<string,WeaponPropertyRuneSpec>>=WEAPON_PROPERTY_RUNE_SPECS):string[]{
+ const out:string[]=[],same=(what:string,live:unknown,published:unknown)=>{if(JSON.stringify(live)!==JSON.stringify(published))out.push(what+' is '+JSON.stringify(live)+', published '+JSON.stringify(published));};
+ for(const d of runes){
+  const text=String(d.system.description.value).replace(/<[^>]*>/g,'').replace(/@UUID\[[^\]]*\]\{([^}]*)\}/g,'$1'),mine=Object.values(specs).filter(s=>s.sourceId===d.id);
+  if(!mine.length||!['Bane','Keen','Quickstrike','Vitalizing (Greater)'].includes(d.name))continue;
+  for(const s of mine){same(s.name+' level',s.itemLevel,d.system.level.value);same(s.name+' price',s.priceGp,d.system.price.value.gp);same(s.name+' needs an edge',s.usage==='melee-piercing-slashing',/piercing-or-slashing-melee/.test(d.system.usage.value));}
+  if(d.name==='Bane'){
+   const dice=/deals (\d+d\d+) additional damage of the weapon's damage type to creatures with the chosen trait/.exec(text)?.[1],listed=/chooses ([a-z, ]+), or both (\w+) and (\w+)\./.exec(text);
+   const types=[...(listed?.[1].split(', ')??[]),[listed?.[2],listed?.[3]].join('-and-')].sort();
+   same('bane types',mine.filter(s=>!s.weaknessDamage).map(s=>s.targetTraits!.join('-and-')).sort(),types);
+   for(const s of mine)same(s.name+' damage',s.damageFormula,dice);
+  }else if(d.name==='Keen')same('keen threshold',!!mine[0].criticalOn19,/critical hit on a 19 on the die as long as that result is a success/.test(text));
+  else if(d.name==='Quickstrike')same('quickstrike',!!mine[0].quickened,/you gain the quickened condition, but you can use the additional action granted only to make a Strike with the etched weapon/.test(text));
+  else{
+   same('greater vitalizing damage',mine[0].persistent?.formula,/extra (\d+d\d+) persistent vitality damage to undead/.exec(text)?.[1]);
+   same('greater vitalizing critical',mine[0].critWhilePersistent?.map(n=>n+' 1').join(' and '),/On a critical hit, the undead creature is (.*?) as long as it has the persistent damage from this rune/.exec(text)?.[1]);
+  }
  }
  return out;
 }
@@ -58,23 +88,28 @@ export function checkCoatingEntry(entry:CompiledEntry,doc:SourceDoc,random:Rando
  const none={trials:0,accepted:0,disrupted:0,gaps:[] as string[],failures:[] as string[]};
  const effect=linkedEffect(doc,effects),stock=reviewedOrdinaryDoseStock(lookupEquipment(entry.sourceId),'oil',2);
  if(!stock)return {...none,gaps:['item has no live stock']};
- if(!effect&&!expect)return {...none,gaps:['no pinned effect item to compare with']};
- const pinned=expect??pinnedCoating(doc,effect!),armorToo=pinned.types.includes('armor');
+ const runes=effects.filter(d=>String(d.system.usage?.value).startsWith('etched-onto-')),pinned=expect??(effect?pinnedCoating(doc,effect):pinnedRune(doc,runes));
+ if(!pinned)return {...none,gaps:['no pinned effect item to compare with']};
+ const wrong=runeDisagreements(runes);
+ if(wrong.length)return {...none,failures:wrong};
+ const armorToo=pinned.types.includes('armor');
  const encounter={id:'fuzz',name:'Fuzz',gridWidth:9,gridHeight:9,ambientLight:'bright',enemies:[],pcSpawns:[],terrainTiles:[]} as unknown as CombatEncounterData,tileMap=new Map();
  const geometry={encounter,tileMap,strike:{encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:'owner',nowSeconds:6,defensiveWindows:true,outcomeWindows:true}} as unknown as Parameters<typeof dispatchCombatAction>[3];
  if(pinned.resistance||pinned.escape||pinned.fastHealing)return checkBodyOil(entry,doc,random,trials,pinned,stock,geometry);
  const failures:string[]=[],pick=(n:number)=>Math.floor(random.next()*n);
  let ran=0,accepted=0;
  for(let trial=0;trial<trials;trial++){
-  const used=pick(3),held=random.next()<0.85,actions=pick(4),other=random.next()<0.5,near=random.next()<0.8,otherHand=random.next()<0.8,potency=pick(3),striking=potency?pick(2):0,resilient=pick(2);
+  const used=pick(3),held=random.next()<0.85,actions=pick(4),other=random.next()<0.5,near=random.next()<0.8,otherHand=random.next()<0.8,potency=pick(3),striking=potency?pick(2):0,resilient=pick(2),blunt=random.next()<0.2;
+  const baneType=pinned.chosenType&&random.next()<0.85?BANE_TYPES[pick(BANE_TYPES.length)]:undefined;
   const armor=random.next()<0.4,unarmed=!armor&&random.next()<0.15,to=other?'ally':'owner',id='fuzz-'+trial;
-  const weapon={id:'blade',name:unarmed?'Fist':'Longsword',group:'sword',attackBonus:12+potency,potency,striking,damageDice:1+striking,damageDie:'d8',damageBonus:4,damageType:'slashing',traits:unarmed?['unarmed']:[],propertyRunes:[],isRanged:false,reachFt:5,reload:0,weaponCategory:unarmed?'unarmed':'martial'};
+  const weapon={id:'blade',name:unarmed?'Fist':'Longsword',group:'sword',attackBonus:12+potency,potency,striking,damageDice:1+striking,damageDie:'d8',damageBonus:4,damageType:blunt?'bludgeoning':'slashing',traits:unarmed?['unarmed']:[],propertyRunes:[],isRanged:false,reachFt:5,reload:0,weaponCategory:unarmed?'unarmed':'martial'};
   const spare={...weapon,id:'spare',name:'Mace',traits:[]};
   const gear={weapons:[weapon,spare] as unknown as Combatant['weapons']};
-  const owner=person({...armored('owner',potency,resilient),...gear,x:4,actionsRemaining:actions,consumables:[{...stock,usedThisSession:used}],heldItemHands:held?{carry:1}:{},heldWeaponHands:otherHand?{}:{spare:1},
+  const owner=person({...armored('owner',potency,resilient),...gear,x:4,actionsRemaining:actions,consumables:[{...stock,usedThisSession:used,...(baneType?{baneType}:{})}],heldItemHands:held?{carry:1}:{},heldWeaponHands:otherHand?{}:{spare:1},
    carriedItems:[{id:'carry',name:stock.name,hands:1,drawAllowed:true,consumableId:stock.id}]}),ally=person({...armored('ally',potency,resilient),...gear,x:near?5:7,heldWeaponHands:{blade:1}});
   const better=armor?(pinned.potency??0)>potency||(pinned.resilient??0)>resilient:(pinned.potency??0)>potency||(pinned.striking??0)>striking||!!pinned.rune||!!pinned.trait;
-  const legal=used<2&&held&&otherHand&&actions>=1&&(!other||near)&&(armor?armorToo:!unarmed)&&better;
+  const legal=used<2&&held&&otherHand&&actions>=1&&(!other||near)&&(armor?armorToo:!unarmed&&!(pinned.edged&&blunt)&&!(pinned.chosenType&&!baneType))&&better;
+  const rune=baneType?'bane ('+baneType.replace(/-/g,' ')+')':pinned.rune;
   const label=entry.sourceId+' #'+trial+' used '+used+(held?'':' not held')+(otherHand?'':' no free hand')+' actions '+actions+(other?near?' to ally':' to distant ally':'')+(armor?' armor':unarmed?' fist':' weapon')+' +'+potency+'/'+striking+'/'+resilient;
   try{
    const run=dispatchCombatAction(initialCombatantSnapshot([owner,ally]),applyCoatingRequest(id,'owner','oil',{ownerId:to,...(armor?{}:{weaponId:'blade'})}),0,geometry,random);
@@ -92,7 +127,7 @@ export function checkCoatingEntry(entry:CompiledEntry,doc:SourceDoc,random:Rando
    for(const view of [projectAffixedWeaponRunes(state),projectCombatReadState(state,tileMap)])for(const who of ['owner','ally'])for(const w of view.find(c=>c.id===who)!.weapons){
     const coated=who===to&&!armor&&w.id==='blade',plus=coated?Math.max(potency,pinned.potency??0):potency,dice=1+(coated?Math.max(striking,pinned.striking??0):striking);
     if(w.attackBonus!==12+plus||w.damageDice!==dice)throw Error(w.name+' strikes at +'+w.attackBonus+' for '+w.damageDice+' dice, published +'+(12+plus)+' for '+dice);
-    if(JSON.stringify(w.propertyRunes.map(r=>r.name.toLowerCase()))!==JSON.stringify(coated&&pinned.rune?[pinned.rune]:[]))throw Error('property runes are wrong');
+    if(JSON.stringify(w.propertyRunes.map(r=>r.name.toLowerCase()))!==JSON.stringify(coated&&rune?[rune]:[]))throw Error('property runes are wrong');
     if(w.traits.includes('nonlethal')!==(coated&&pinned.trait==='nonlethal'))throw Error('traits are wrong');
    }
    for(const who of ['owner','ally']){
