@@ -12,7 +12,7 @@ import type {ActionDefinition,CompiledEntry,CompiledResource,CompiledTrigger,Eff
 import {validateCompiledEntry} from '../src/lib/rules/core/compiledEntryValidation';
 import {loadArchive} from './foundry-content-automation.mjs';
 import {loadLocalization} from './primitive-localization-source.mjs';
-import {hasSentence,onlyFlavor,parseAfflictionEffects,parseEffects,parseItemEffects,toggledModifier} from './entry-effects-grammar.mjs';
+import {hasSentence,onlyFlavor,parseAfflictionEffects,parseEffects,parseItemEffects,parseShortFlight,toggledModifier} from './entry-effects-grammar.mjs';
 import overrideFile from '../src/data/compendium/ir-overrides.json';
 import {parseActivation} from './entry-activation-grammar.mjs';
 import {passiveParts} from './literal-passive-rules.mjs';
@@ -202,6 +202,8 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
   cut(answers);
  }
  const poison=(own:string[])=>JSON.stringify([...system.traits?.value??[]].sort())===JSON.stringify(own);
+ // Traits a venom may print and the live exposure honors. Incapacitation is not here: its stages last hours.
+ const traitIds:string[]=[...system.traits?.value??[]],venomous=traitIds.includes('poison')&&traitIds.every(t=>['poison','injury','acid','cold','emotion','fear','fire','mental'].includes(t));
  const rules:RuleElement[]=[],published:unknown[]=system.rules??[];
  for(const [i,rule] of published.entries()){
   // A sibling that names this rule's slug adjusts it; compile neither alone.
@@ -221,20 +223,21 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
  const itemText=plain(html.replace(/<p>\s*@UUID\[Compendium\.pf2e\.equipment-effects\.Item\.[^\]]*\](?:\{[^}]*\})?\s*<\/p>/g,''));
  const injury=use?.kind==='action'&&poison(['alchemical','consumable','injury','poison']);
  // A creature's venom has no action of its own: its Strike delivers it.
- const venom=!!root&&root.type==='npc'&&activation==='passive'&&!override&&!unresolved.length&&!published.length&&poison(['poison'])?parseAfflictionEffects(text) as EffectDefinition[]|undefined:undefined;
+ const venom=!!root&&root.type==='npc'&&activation==='passive'&&!override&&!unresolved.length&&!published.length&&venomous?parseAfflictionEffects(text) as EffectDefinition[]|undefined:undefined;
  if(venom){
-  const action:ActionDefinition={id:d.id+'/action',source,traits:{action:[{id:'poison'}]},costs:[],target:{min:0,max:0,kind:'uncompiled'},effects:[],automation:'manual'};
+  const action:ActionDefinition={id:d.id+'/action',source,traits:{action:[...traitIds].sort().map(id=>({id}))},costs:[],target:{min:0,max:0,kind:'uncompiled'},effects:[],automation:'manual'};
   actions.push(action);
   triggers.push({id:d.id+'/trigger:0',event:'check.degree',activation:'automatic',actionId:action.id,predicate:{all:[{option:triggerOptions.self},{option:triggerOptions.meleeStrike},{option:triggerOptions.hit}]}});
  }
- const parsedEffects=(venom??(unresolved.length&&!onlyToggle?undefined:triggers.length?parseEffects(use?itemText:text,override?.flavor,root?.name):injury?parseAfflictionEffects(itemText,override?.flavor):use?.kind==='action'?parseItemEffects(itemText,override?.flavor):undefined)) as EffectDefinition[]|undefined;
+ const flight=d.type==='feat'&&activation==='action'&&JSON.stringify(unresolved)===JSON.stringify(pair)?parseShortFlight(text,published,override?.flavor) as EffectDefinition[]|undefined:undefined;
+ const parsedEffects=(flight??venom??(unresolved.length&&!onlyToggle?undefined:triggers.length?parseEffects(use?itemText:text,override?.flavor,root?.name):injury?parseAfflictionEffects(itemText,override?.flavor):use?.kind==='action'?parseItemEffects(itemText,override?.flavor):undefined)) as EffectDefinition[]|undefined;
  const falling=triggers.length&&parsedEffects?settledBeforeFalling(triggers,parsedEffects):undefined;
  if(falling)triggers.splice(0,triggers.length,...falling.triggers.map((t,i)=>({...triggers[0],id:d.id+'/trigger:'+i,event:t.event,predicate:t.predicate})));
  const states=(e:EffectDefinition)=>!!toggled&&e.type==='reaction.check-modifier'&&(['selector','type','value'] as const).every(k=>e.data[k]===toggled[k]);
  const link=root&&actions.length&&!triggers.length&&!unresolved.length?/^@Localize\[([\w.]+)\]$/.exec(text)?.[1]:undefined;
  const reading=link&&activation==='reaction'?glossary?.(link,d.name,root!):undefined;
  if(reading)reading.triggers.forEach((t,i)=>triggers.push({id:d.id+'/trigger:'+i,event:t.event,activation:'reaction',actionId:actions[0].id,predicate:t.predicate}));
- const effects=reading?reading.effects:onlyToggle&&!parsedEffects?.some(states)?undefined:falling?.effects??parsedEffects;
+ const effects=reading?reading.effects:!flight&&onlyToggle&&!parsedEffects?.some(states)?undefined:falling?.effects??parsedEffects;
  if(effects){
   actions[0]={...actions[0],target:effects.some((e:EffectDefinition)=>e.data.target==='triggering-creature')?{min:1,max:1,kind:'triggering-creature'}:effects.some((e:EffectDefinition)=>e.data.target==='drinker')?{min:1,max:1,kind:'drinker'}:effects.some((e:EffectDefinition)=>e.data.target==='void-healed-creature')?{min:1,max:1,kind:'void-healed-creature'}:effects[0].type==='item.coating'?{min:1,max:1,kind:String(effects[0].data.target)}:effects.some((e:EffectDefinition)=>e.data.target==='struck-creature')?{min:1,max:1,kind:'struck-creature'}:{min:0,max:0,kind:'self'},automation:'automated',
    effects:effects.map((e:EffectDefinition)=>({...e,id:d.id+'/'+e.id,...(e.when?{when:{...e.when,effectId:d.id+'/'+e.when.effectId}}:{})}))};
@@ -325,7 +328,7 @@ function deliversVenom(e:CompiledEntry):boolean{
  * full and that has its own live owner, and every item in the
  * equipment catalog whose use did. */
 export const runtimeEntries=(entries:readonly CompiledEntry[]):CompiledEntry[]=>entries.filter(e=>(!e.sourceId.includes('/item:')&&!e.sourceId.startsWith('bestiary-ability-glossary-srd:')||playsEmbedded(e))&&
- e.actions.some(a=>a.automation==='automated'&&(e.sourceKind==='item'?carried.has(e.sourceId):e.triggers.some(t=>(t.activation!=='automatic'||e.sourceId.includes('/item:'))&&t.actionId===a.id))));
+ e.actions.some(a=>a.automation==='automated'&&(e.sourceKind==='item'?carried.has(e.sourceId):a.effects[0]?.type==='movement.fly'||e.triggers.some(t=>(t.activation!=='automatic'||e.sourceId.includes('/item:'))&&t.actionId===a.id))));
 export const serializeEntries=(rows:readonly CompiledEntry[])=>'[\n'+rows.map(e=>JSON.stringify(e)).join(',\n')+'\n]\n';
 export const runtimeFile='src/data/compendium/compiled-entries.json';
 
