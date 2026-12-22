@@ -1,5 +1,6 @@
 // Closed grammar for published effect text. An ability compiles only when every
 // sentence matches a row or is reviewed flavor; otherwise nothing compiles.
+import {parseAffliction} from './entry-affliction-grammar.mjs';
 import {doseEffects,doseRider} from './entry-dose-grammar.mjs';
 import {asSelf} from './entry-triggers-grammar.mjs';
 const subject="(?:you|they|it|the [a-z][a-z' -]*)";
@@ -58,6 +59,14 @@ export function parseItemEffects(text,flavor=[]){
   else return;
  }
  return unused.size||!effects.length?undefined:effects;
+}
+/** @param {string} text @param {readonly string[]} [flavor] True when every sentence is reviewed flavor. */
+export const onlyFlavor=(text,flavor=[])=>sentences(text).every(s=>flavor.includes(s));
+/** An affliction, when nothing but reviewed flavor stands before it.
+ * @param {string} text @param {readonly string[]} [flavor] */
+export function parseAfflictionEffects(text,flavor=[]){
+ const found=parseAffliction(text),before=found?sentences(found.before):[];
+ return found&&before.length===flavor.length&&before.every(s=>flavor.includes(s))?[found.effect]:undefined;
 }
 /** Foundry's manual form of a triggered bonus: a toggle and one modifier that
  * reads only that toggle. Returns the bonus so it can be matched to the text. */

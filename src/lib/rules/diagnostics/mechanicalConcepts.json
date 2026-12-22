@@ -3751,8 +3751,8 @@
     "testCandidate": "tests/alchemist-oracle.test.ts",
     "integrationEvidence": [
       "src/lib/rules/integration/injuryPoison.ts: Apply Poison (2 actions, manipulate) puts a held reviewed injury poison dose on a wielded weapon (WeaponAttack.appliedPoison)",
-      "src/lib/rules/imports/publishedAfflictions.ts: playerInjuryPoison binds reviewed player injury poisons by equipment id; persistent carriers rebind through publishedAfflictionByItem",
-      "src/lib/rules/integration/strikeAffliction.ts: the next hit with piercing or slashing damage exposes the target; a failure keeps the poison, a critical failure or a non-piercing/slashing hit spends it; Blowgun Poisoner worsens the save after a critical blowgun hit and delivers through resistance"
+      "src/lib/rules/integration/strikeAffliction.ts: the next hit with piercing or slashing damage exposes the target; a failure keeps the poison, a critical failure or a non-piercing/slashing hit spends it; Blowgun Poisoner worsens the save after a critical blowgun hit and delivers through resistance",
+      "src/lib/rules/imports/compiledPoisons.ts: stagedPoison binds injury poisons and creature venoms compiled from published stage text to the affliction owner"
     ]
   },
   {

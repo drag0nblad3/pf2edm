@@ -1799,6 +1799,34 @@
       ]
     },
     {
+      "parentId": "pathfinder-monster-core-2:TFRt64nosuS3PzmH",
+      "weaponId": "Vn17ZjCZCF4mkKlr",
+      "abilityId": "pathfinder-monster-core-2:TFRt64nosuS3PzmH/item:g7XvBX4MlLGdvu4D",
+      "effect": "grab",
+      "level": 5,
+      "name": "Fangs",
+      "reachFt": 5,
+      "attackBonus": 15,
+      "damageDice": 1,
+      "damageDie": 10,
+      "damageBonus": 7,
+      "damageType": "piercing",
+      "formula": "1d10+7",
+      "traits": [
+        "magical"
+      ],
+      "packets": [
+        {
+          "formula": "1d10+7",
+          "type": "piercing"
+        }
+      ],
+      "attackEffects": [
+        "ether-spider-venom",
+        "grab"
+      ]
+    },
+    {
       "parentId": "pathfinder-monster-core-2:tHXV7mD747K60656",
       "weaponId": "645l5baWgTH6yDhk",
       "abilityId": "pathfinder-monster-core-2:tHXV7mD747K60656/item:qB08JgkOjJGoAAYD",
@@ -2057,6 +2085,35 @@
           "formula": "2d8+9",
           "type": "slashing"
         }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core-2:XmuMPoHv108sHJOu",
+      "weaponId": "yKOp4n7Sk96x65EX",
+      "abilityId": "pathfinder-monster-core-2:XmuMPoHv108sHJOu/item:oDS2wllZPWCtq2Vt",
+      "effect": "grab",
+      "level": 7,
+      "name": "Jaws",
+      "reachFt": 10,
+      "attackBonus": 18,
+      "damageDice": 2,
+      "damageDie": 10,
+      "damageBonus": 9,
+      "damageType": "piercing",
+      "formula": "2d10+9",
+      "traits": [
+        "reach-10",
+        "unarmed"
+      ],
+      "packets": [
+        {
+          "formula": "2d10+9",
+          "type": "piercing"
+        }
+      ],
+      "attackEffects": [
+        "grab",
+        "megalania-venom"
       ]
     },
     {
@@ -3043,6 +3100,32 @@
       ]
     },
     {
+      "parentId": "pathfinder-monster-core:H9CHNiW18cRFocNO",
+      "weaponId": "8cXuUewtlaWaE5MT",
+      "abilityId": "pathfinder-monster-core:H9CHNiW18cRFocNO/item:mfooCk9alzoismP0",
+      "effect": "grab",
+      "level": 5,
+      "name": "Tendril",
+      "reachFt": 5,
+      "attackBonus": 15,
+      "damageDice": 2,
+      "damageDie": 8,
+      "damageBonus": 6,
+      "damageType": "bludgeoning",
+      "formula": "2d8 + 6",
+      "traits": [],
+      "packets": [
+        {
+          "formula": "2d8 + 6",
+          "type": "bludgeoning"
+        }
+      ],
+      "attackEffects": [
+        "grab",
+        "nauseating-slap"
+      ]
+    },
+    {
       "parentId": "pathfinder-monster-core:Hl1Nnnda8KSf0Obp",
       "weaponId": "t8m638wy4P8pa4PZ",
       "abilityId": "pathfinder-monster-core:Hl1Nnnda8KSf0Obp/item:hegoW9J1eMFWn0I6",
@@ -3636,6 +3719,34 @@
           "formula": "2d12+11",
           "type": "bludgeoning"
         }
+      ]
+    },
+    {
+      "parentId": "pathfinder-monster-core:oyfheSs1ta4xvtEg",
+      "weaponId": "1rQD15HWHf8e3q5K",
+      "abilityId": "pathfinder-monster-core:oyfheSs1ta4xvtEg/item:rQ1dAhk5hHaVicBP",
+      "effect": "grab",
+      "level": 2,
+      "name": "Jaws",
+      "reachFt": 5,
+      "attackBonus": 11,
+      "damageDice": 1,
+      "damageDie": 10,
+      "damageBonus": 3,
+      "damageType": "piercing",
+      "formula": "1d10+3",
+      "traits": [
+        "unarmed"
+      ],
+      "packets": [
+        {
+          "formula": "1d10+3",
+          "type": "piercing"
+        }
+      ],
+      "attackEffects": [
+        "grab",
+        "monitor-lizard-venom"
       ]
     },
     {
