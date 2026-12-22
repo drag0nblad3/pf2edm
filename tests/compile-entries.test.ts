@@ -104,6 +104,11 @@ const dragon=(text:string,needs="You're trained in Athletics",traits=['talisman'
 const swim='When you activate the scale, for 1 minute you gain a swim Speed equal to half your land Speed.';
 assert.deepEqual(dragon(swim).effects.map(e=>e.data),[{target:'wearer',mode:'swim',landSpeedShare:0.5,seconds:60,trained:'athletics'}]);
 for(const [text,needs] of [[swim,'You are a master in Athletics'],[swim,'You have a free hand'],[swim.replace('minute','hour')],[swim.replace('swim','fly')],[swim+' It glows.']] as const)assert.equal(dragon(text,needs).automation,'manual',text+needs);
+// Snares: every sentence is read, or the snare is not played at all.
+const snare=(text:string,degrees='')=>compileEntry(doc({name:'Test Snare',system:{uses:{max:1,value:1,autoDestroy:true},traits:{value:['consumable','mechanical','snare']},description:{value:'<p>'+text+'</p>'+degrees}}}))!.actions[0];
+const spikes="A creature that enters the snare's square takes @Damage[2d8[piercing]] damage (@Check[reflex|dc:17|basic] save).";
+assert.deepEqual(snare(spikes).effects.map(e=>[e.type,e.data.trigger,e.data.save,e.data.dc,e.data.damage]),[['snare.set','enter','reflex',17,[{formula:'2d8',type:'piercing'}]]]);
+for(const text of [spikes+' It then resets.',spikes.replace('|dc:17',''),spikes.replace('2d8','@item.level'),spikes.replace("enters the snare's square",'casts a spell'),spikes+' Each creature in a @Template[cone|distance:15] is also hit.'])assert.notEqual(snare(text)?.automation,'automated',text);
 // A creature's own name reads as "you"; anyone else's stays a different subject.
 const ability=(owner:string,text:string,rules:object[]=[])=>compileEntry(doc({id:'b:c/item:x',type:'action',system:{actionType:{value:'reaction'},rules,description:{value:text}}}),
  doc({id:'b:c',type:'npc',name:owner,system:{}}))!;
