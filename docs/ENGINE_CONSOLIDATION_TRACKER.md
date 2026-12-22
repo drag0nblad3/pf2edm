@@ -14,7 +14,7 @@ Baseline 2026-12-21 on main `1dd3db2`. Current column tracks the latest slice. A
 | L1–5 feats / R0–3 spells compiled + verified | — / — | 7/2,407 / 0/948 (`fuzz-compiled-content.ts`) | 100% eligible each |
 | L−1–5 bestiary fully playable | — | 0/2,876 from compiled entries | All eligible mechanics |
 | Automated Beyond Foundry | 0 | 221 creature save activities (3.3) and 98 constant abilities (3.1) from prose | Verified prose actions or triggers |
-| Integration files (TS + MJS) | 747 | 753 | <50 |
+| Integration files (TS + MJS) | 747 | 750 | <50 |
 | Runtime + reviewed JSON | 24 (18 + 6) | 21 (15 + 6) | 0, ≤1 override |
 | Tests / scripts / docs / workflows | 652 / 267 / 190 / 14 | 660 / 286 / 190 / 14 | Preserve distinct checks |
 | CI wall, [#1165 ready run](https://github.com/drag0nblad3/pf2edm/actions/runs/50721419235) | 335.55 s | [90.25 s (#1167, docs)](https://github.com/drag0nblad3/pf2edm/actions/runs/50850526648) | 120–300 s |
@@ -243,7 +243,7 @@ Recommended order: add the deities pack (fonts, domains, favored weapon, sanctif
 - Limits: a troop keeps its full 4×4 space when it loses segments, healing is not capped at the lower threshold, and troop immunities are not modelled. A push the board cannot settle (hazard, elevation, airborne or overlapping target) deals its damage without moving the target. An area with a Confused recipient is still refused.
 - Left, by blocker: areas that go on harming or have no save at first (Crag Linnorm magma, Snow Oni, Brimorak, Viper Vine pollen); Trample and Greater Constrict (needs a plain Unconscious result); Constrict of 5 creatures whose Grab the engine does not play yet (Smaranava, Globster, Giant Amoeba, Mix Coatl) or whose text needs one (Hippopotamus Topiary).
 - `compile-entries.ts --runtime` must run before `--certify`: the live engine reads that file while it is checked.
-- Census on dbdb458: 725 automated, 234 partial, 548 manual of 1,507, delta 0.
+- Census on 932a022 (3.1 checkpoint 8 included): 725 automated, 234 partial, 548 manual of 1,507, delta 0.
 
 **Active 4.1, checkpoint 1 (2026-12-22).** Taken while 3.3 is still open, because worn bonuses do not depend on it. A worn item's constant skill, Perception and save bonuses compile into `compiled-entries.json` like any other passive rule, and `imports/wornCatalog.ts` hands them to the existing live owners (`wornItemModifiers.ts`, `wornSaveModifiers.ts`).
 - 310 items are live. A rule plays only when a sentence of the item's own text, outside its activations, states the same value, type, statistics and circumstances (`entry-worn-grammar.mjs`). The sentences the grammar cannot read, and the rules Foundry gets wrong or leaves out, are quoted in `ir-overrides.json` under `worn`; a quote that no longer matches stops the build. A rule that is neither played nor confirmed is listed in the entry's unresolved clauses.
