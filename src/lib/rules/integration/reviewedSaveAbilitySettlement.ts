@@ -1,3 +1,4 @@
+import {traitDamageSource} from '../imports/monsterDamageDefenses';
 import {grantTemporaryImmunity} from '../effects/temporaryImmunity';
 import { withMentalEffectSave, withCounteractOrigin } from '../effects/effectSaveOrigin';
 import {settleRadialForcedMovement} from '../combat/legacyBoardMovement';
@@ -33,7 +34,7 @@ export function settleReviewedSaveAbilityOutcome(state:readonly Combatant[],d:Sa
  if(Number.isSafeInteger(level))outcome.conditions=withCounteractOrigin(outcome.conditions,{kind:'nonspell',level:level!,dc:d.dc});
  if(avoidsSaveDamage(state.find(c=>c.id===targetId),d.save,degree))outcome.packets=[];
  const consumed=state.map(c=>c.id===targetId?{...c,conditions:consumeMonsterHunterReward(c.conditions,'Monster Warden',r.actorId)}:c);
- const transition=settleSaveOutcome(consumed,outcome,{originId:r.actorId,applicationId:r.id,targetId,turnOwnerId:g.turnOwnerId,fallbackDamageType:d.damage[0]?.type??'untyped',saveDegree:degree,criticalDamage:degree==='criticalFailure',criticalDamagingSave:degree==='criticalFailure',damagingSaveEventId:r.id,nonlethal:d.traits.includes('nonlethal'),magical:d.magical,spell:false,regeneration:g.regeneration,...(windows?{protectDamage:(s,packets,die,mitigated,lethality)=>windows.protect(s,targetId,d.magical,packets,d.source.name,die,mitigated,lethality)}:{}),damageSource:{magical:d.magical,ghostTouch:false,directEffectTraits:d.traits,...(d.traits.includes('holy')?{sanctification:'holy' as const}:d.traits.includes('unholy')?{sanctification:'unholy' as const}:{})},tileMap:g.tileMap},roll);
+ const transition=settleSaveOutcome(consumed,outcome,{originId:r.actorId,applicationId:r.id,targetId,turnOwnerId:g.turnOwnerId,fallbackDamageType:d.damage[0]?.type??'untyped',saveDegree:degree,criticalDamage:degree==='criticalFailure',criticalDamagingSave:degree==='criticalFailure',damagingSaveEventId:r.id,nonlethal:d.traits.includes('nonlethal'),magical:d.magical,spell:false,regeneration:g.regeneration,...(windows?{protectDamage:(s,packets,die,mitigated,lethality)=>windows.protect(s,targetId,d.magical,packets,d.source.name,die,mitigated,lethality)}:{}),damageSource:{magical:d.magical,ghostTouch:false,...traitDamageSource(d.traits)},tileMap:g.tileMap},roll);
  const p=d.timedPenalty;
  const recipient=transition.state.find(a=>a.id===targetId);
  let next=p&&p.degrees.includes(degree)&&recipient&&!recipient.defeated?applyLiveCompiledEffect(transition.state,p.definition,{
@@ -45,14 +46,14 @@ export function settleReviewedSaveAbilityOutcome(state:readonly Combatant[],d:Sa
  }
  if(d.id===EXTRACT_ELEMENT)next=settleExtractElement(next,r.actorId,targetId,degree);
  const exposure=d.exposure&&publishedAfflictionByItem(d.exposure.sourceItemId);
- let affliction:undefined|{natural:number;degree:DegreeOfSuccess;dc:number;sourceItemId:string;hits:{amount:number;hpLost:number}[]};
- if(exposure&&(degree==='failure'||degree==='criticalFailure')){
+ let affliction:undefined|{natural:number;degree:DegreeOfSuccess;dc:number;save:'fortitude'|'will';sourceItemId:string;hits:{amount:number;hpLost:number}[]};
+ if(exposure&&(d.exposure!.anyResult||degree==='failure'||degree==='criticalFailure')){
   const a=next.find(c=>c.id===r.actorId),t=next.find(c=>c.id===targetId);
   if(a&&t&&!t.defeated&&!explicitEffectTraitImmunities(t,exposure.traits).length&&(exposure.review.definition.kind==='poison'||!t.conditions.some(c=>c.affliction?.occurrence.lifecycle.definitionId===exposure.review.definition.id))){
    const natural=roll(20),check=exposureCheck(t,a,exposure,natural,g.nowSeconds!);
    const sourceItemId=d.exposure!.sourceItemId;
    const result=settleExposure(next,a,t,sourceItemId,r.id+':affliction:'+targetId,g.nowSeconds!,check.degree,roll);
-   next=result.state;affliction={natural,degree:check.degree,dc:check.dc,sourceItemId,hits:result.hits};
+   next=result.state;affliction={natural,degree:check.degree,dc:check.dc,save:exposure.save,sourceItemId,hits:result.hits};
   }
  }
  if(outcome.forcedMovement){

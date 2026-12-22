@@ -81,7 +81,12 @@ assert.deepEqual(poison('Stage 1 @Damage[1d6[poison]] damage (1 round) Stage 2 1
  [{seconds:6,conditions:[],damage:'1d6'},{seconds:6,conditions:[{id:'clumsy',value:1},{id:'off-guard'}],damage:'1d6'}]);
 assert.deepEqual(poison('Stage 1 @Damage[2d6[fire]] damage and Drained 1 (2 rounds) Stage 2 3d6 poison damage and Paralyzed for 1 round (1 round)'),
  [{seconds:12,conditions:[{id:'drained',value:1}],damage:'2d6',damageType:'fire'},{seconds:6,conditions:[{id:'paralyzed'}],damage:'3d6'}]);
-for(const [stages,head] of [['Stage 1 Doomed 1 (1 round)'],['Stage 1 1d6 poison damage (1 minute)'],['Stage 1 1d6 bleed damage (1 round)'],['Stage 1 Paralyzed for 2d4 hours (1 round)'],['Stage 1 no effect (1 round)'],['Stage 1 clumsy (1 round)'],
+assert.deepEqual(poison('Stage 1 no effect (1 round) Stage 2 1 poison damage and –5-foot status penalty to all Speeds (1 round) Stage 3 slowed 1, –10-foot status penalty to Speed, and the creature can\'t use reactions (1 minute)'),
+ [{seconds:6,conditions:[]},{seconds:6,conditions:[],damage:'1',speedPenalty:{feet:5,speeds:'all'}},{seconds:60,conditions:[{id:'slowed',value:1}],speedPenalty:{feet:10,speeds:'land'},noReactions:true}]);
+assert.deepEqual(poison('Stage 1 unconscious with no Perception check to wake up ([[/gmr 1d4 #hours]]{1d4 hours})','Saving Throw @Check[will|dc:20] Maximum Duration 4 hours '),[{seconds:3600,intervalDie:4,conditions:[{id:'unconscious'}]}]);
+const repeated='Further exposure to test poison doesn\'t require the target to attempt additional saving throws; only failing a saving throw against an ongoing exposure can progress its stage.';
+assert.equal((parseAfflictionEffects(repeated+' Saving Throw @Check[fortitude|dc:20] Maximum Duration 6 rounds Stage 1 slowed 1 (1 round)') as {data:{repeatExposure?:string}}[])[0].data.repeatExposure,'ignored');
+for(const [stages,head] of [['Stage 1 1d6 poison damage and unconscious (1 round)'],['Stage 1 1d6 poison damage and unconscious with no Perception check to wake up (1 round)'],['Stage 1 –7-foot status penalty to Speed (1 round)'],['Stage 1 clumsy 1 (2d4 hours)'],['Stage 1 Doomed 1 (1 round)'],['Stage 1 1d6 bleed damage (1 round)'],['Stage 1 Paralyzed for 2d4 hours (1 round)'],['Stage 1 clumsy (1 round)'],
  ['Stage 2 1d6 poison (1 round)'],['Stage 1 1d6 poison and 1d4 poison (1 round)'],['Stage 1 1d6 poison (1 round) Stage 2 as stage 1'],
  ['Stage 1 1d6 poison (1 round)','Saving Throw @Check[fortitude|dc:20] Onset 1 round Maximum Duration 6 rounds '],['Stage 1 1d6 poison (1 round)','It explodes. Saving Throw @Check[fortitude|dc:20] Maximum Duration 6 rounds ']] as const)
  assert.equal(poison(stages,head),undefined,stages);
