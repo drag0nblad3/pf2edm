@@ -37,10 +37,22 @@ const rows=[
  ['a creature targets you with an attack and you can see the attacker',()=>[when('check.before',option('attack'),option('targetsSelf'),option('seen'))]],
  ['an enemy hits you with a melee strike',()=>[when('check.degree',option('attack'),option('targetsSelf'),option('enemy'),option('meleeStrike'),option('hit'))]],
  ["(?:an enemy|a foe) critically hits you with a melee strike",()=>[when('check.degree',option('attack'),option('targetsSelf'),option('enemy'),option('meleeStrike'),option('criticalHit'))]],
- ['while you have your shield raised, you would take damage from a physical attack',()=>[when('damage.before',option('targetsSelf'),option('physicalAttack'),option('shieldRaised'))]],
+ ['while you have your shield raised, you would take (?:damage from a physical attack|physical damage \\(bludgeoning, piercing, or slashing\\) from an attack)',()=>[when('damage.before',option('targetsSelf'),option('physicalAttack'),option('shieldRaised'))]],
  ['you would be reduced to 0 hit points but not immediately killed',()=>[when('damage.before',option('targetsSelf'),option('toZero'),option('survivable'))]],
 ].map(([source,build])=>[new RegExp('^(?:'+source+')$'),build]);
 
+// Requirements that a defender's own state settles at the trigger.
+const requirements=[
+ ['you are not encumbered|you can\'t use this reaction while encumbered','unencumbered'],
+ ['you are wielding a shield','shieldWielded'],
+].map(([source,key])=>[new RegExp('^(?:'+source+')$'),key]);
+/** The option a published Requirements line adds to every trigger.
+ * @param {string} text @param {string} [name] */
+export function parseRequirement(text,name){
+ const sentence=asSelf(text,name).toLowerCase().replace(/\s+/g,' ').trim().replace(/[.;]$/,'');
+ const row=requirements.find(([pattern])=>pattern.test(sentence));
+ return row&&option(row[1]);
+}
 const escape=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 /** Rewrites a creature's references to itself as "you". It answers only to its
  * whole name, the name's last words after "the" ("the dragon"), a proper first

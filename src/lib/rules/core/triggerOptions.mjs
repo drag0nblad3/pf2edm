@@ -8,7 +8,7 @@ export const triggerOptions=Object.freeze({
  meleeStrike:'event:attack:melee-strike',hit:'event:degree:hit',criticalHit:'event:degree:critical-success',
  voluntaryMove:'event:movement:voluntary',stationary:'event:movement:stationary',physicalAttack:'event:damage:physical-attack',
  melee:'event:attack:melee',reducedToZero:'event:damage:reduced-to-0',
- toZero:'event:damage:reduces-to-0',survivable:'event:damage:not-instant-death',shieldRaised:'self:shield-raised',
+ toZero:'event:damage:reduces-to-0',survivable:'event:damage:not-instant-death',shieldRaised:'self:shield-raised',shieldWielded:'self:shield-wielded',unencumbered:'self:unencumbered',
 });
 /** Parameterized options and facts an owner supplies beside the fixed ones. */
 /** @param {string} type */

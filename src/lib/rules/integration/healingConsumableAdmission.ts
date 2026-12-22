@@ -4,6 +4,7 @@ import {isReviewedTemporaryTincture} from './tinctureStock';
 import {hasAlchemicalSciences,formulaFamily} from '../../alchemistClass';
 import type {Combatant,ConsumableItem,ConditionInstance} from '../../../types/pf2e';
 import type {ActionDefinition,CompiledEntry} from '../core/contracts';
+import {compiledDose} from '../effects/compiledDoses';
 import {findCompiledEntry} from '../imports/compiledEntries';
 import {isReviewedAmountFormula} from './reviewedPrimitiveValues';
 import {hasReviewedHealingDoseEffectSource,healingDoseEffect,preventiveDoseEffect,isPreventiveDoseSource,reviewedTimedFoodSource} from './timedConsumableEffects';
@@ -98,16 +99,15 @@ function reviewedProseHealing(source:EquipmentRecord|undefined):string|undefined
   source.d.includes('The tea restores @Damage[(2d8+5)[healing]] Hit Points, and you reduce the DC of recovery checks by 1 for 8 hours.'))return '2d8+5';
 }
 /** The compiled use of an exact published drink: its cost, its one copy and
- * the healing it states. Other doses still bind from their catalog text. */
-export function compiledDrink(item:Pick<ConsumableItem,'equipmentSourceId'>):{entry:CompiledEntry;action:ActionDefinition;formula:string}|undefined{
+ * any healing it states. Other doses still bind from their catalog text. */
+export function compiledDrink(item:Pick<ConsumableItem,'equipmentSourceId'>):{entry:CompiledEntry;action:ActionDefinition;formula?:string}|undefined{
  const entry=findCompiledEntry(item.equipmentSourceId),action=entry?.sourceKind==='item'?entry.actions.find(a=>a.automation==='automated'&&a.target.kind==='drinker'):undefined;
- const [heal,...others]=action?.effects??[];
- if(!entry||!action||others.length||heal?.type!=='item.heal'||typeof heal.data.formula!=='string')return;
- return {entry,action,formula:heal.data.formula};
+ const compiled=action&&compiledDose(action.effects,(action.traits.action??[]).map(t=>t.id));
+ return entry&&action&&compiled?{entry,action,formula:compiled.formula}:undefined;
 }
 function publishedHealing(item:ConsumableItem){
  const source=item.equipmentSourceId?lookupEquipment(item.equipmentSourceId):undefined,compiled=compiledDrink(item);
- if(source&&compiled)return {source,formula:compiled.formula};
+ if(source&&compiled)return compiled.formula?{source,formula:compiled.formula}:undefined;
  const damage=source?.type==='consumable'?(source.stats as {damage?:{formula?:unknown;kind?:unknown}}).damage:undefined;
  const formula=damage?.kind==='healing'&&typeof damage.formula==='string'?damage.formula:!damage?reviewedProseHealing(source):undefined;
  return source&&formula?{source,formula}:undefined;

@@ -34,7 +34,8 @@ import {ownedStrikeFocusReroll} from '../imports/archetypeGrants';
 import {combatReactionEligible} from './combatReactionDebit';
 import type {Combatant} from '../../../types/pf2e';
 import type {RandomSource,ReactionChoice,RuleEvent,StateChange} from '../core/contracts';
-import {matchReactionTrigger} from '../resolution/reactionTriggers.mjs';
+import {compiledDefenseTriggered} from '../effects/compiledDefenses';
+import {triggerOptions as o} from '../core/triggerOptions.mjs';
 import {getTargetVisibilityState,hasCondition,isShieldBroken,cannotAct,getEffectiveAC} from '../../combatEngine';
 import {cringeEligible,cringeDamagePenalty} from '../../ancestryReactions';
 import {entryDefenseChoices,entryDefensePayment} from './entryDefenseReactions';
@@ -107,15 +108,17 @@ export function defensiveCandidates(state:readonly Combatant[],trigger:RuleEvent
  if(regular&&trigger.type==='damage.before'&&trigger.data.window==='damage'&&trigger.instance?.mode==='ordinary'&&
     !geometry.regeneration?.grants.length&&resilientChassisEligible(t,Number(trigger.data.amount)))
    choices.push({id:JSON.stringify([trigger.id,t.id,'resilient-chassis']),eventId:trigger.id,reactorId:t.id,actionId:RESILIENT_CHASSIS});
- const add=(ruleId:string,facts:Record<string,unknown>)=>{
-   if(matchReactionTrigger(ruleId,trigger,t.id,{targetId:t.id,...facts}).eligible)
+ const hit=['success','critical-success'].includes(String(trigger.data.degree)),shieldUsable=!!t.shield&&t.shieldHeld!==false&&!isShieldBroken(t.shield);
+ const add=(ruleId:'nimble-dodge'|'reactive-shield'|'shield-block',facts:Partial<Record<keyof typeof o,boolean>>)=>{
+   const options=[o.targetsSelf,...Object.entries(facts).flatMap(([k,v])=>v?[o[k as keyof typeof o]]:[])];
+   if(compiledDefenseTriggered(('reaction:'+ruleId) as `reaction:${typeof ruleId}`,trigger,t.id,options))
      choices.push({id:JSON.stringify([trigger.id,t.id,ruleId]),eventId:trigger.id,reactorId:t.id,actionId:'reaction:'+ruleId});
  };
  if(regular&&trigger.data.window==='targeting'&&!geometry.regeneration?.grants.length&&typeof trigger.data.weaponId==='string'&&sweepingFanBlockEligible(t,a,trigger.data.weaponId))
    choices.push({id:JSON.stringify([trigger.id,t.id,'sweeping-fan-block']),eventId:trigger.id,reactorId:t.id,actionId:SWEEPING_FAN_BLOCK});
  if(trigger.data.window==='targeting'&&hasActionGrant(t,'reaction:nimble-dodge')){
    const vis=getTargetVisibilityState(t,a,geometry.encounter,geometry.tileMap,combatLightsForState(geometry.lightSources,state),geometry.darknessZones);
-   add('nimble-dodge',{checkKind:'attack',targetedByAttack:true,canSeeAttacker:vis.state!=='hidden',encumbered:hasCondition(t,'Encumbered'),checkId:trigger.id});
+   add('nimble-dodge',{attack:true,seen:vis.state!=='hidden',unencumbered:!hasCondition(t,'Encumbered')});
  }
  if(regular&&trigger.data.window==='targeting'&&!geometry.regeneration?.grants.length&&hasActionGrant(t,FLASHY_DODGE)){
    const vis=getTargetVisibilityState(t,a,geometry.encounter,geometry.tileMap,combatLightsForState(geometry.lightSources,state),geometry.darknessZones);
@@ -140,7 +143,7 @@ export function defensiveCandidates(state:readonly Combatant[],trigger:RuleEvent
    if(weapon&&weapon.isRanged&&useHitTheDirt(t,true))choices.push({id:JSON.stringify([trigger.id,t.id,'hit-the-dirt']),eventId:trigger.id,reactorId:t.id,actionId:L4_DEFENSIVE_REACTION_ACTIONS.hitTheDirt});
  }
  if(trigger.data.window==='reactive-shield'&&geometry.outcomeWindows&&hasReactiveShield(t)&&t.shield&&!hasCondition(t,'Shield Raised')){
-   add('reactive-shield',{checkKind:'attack',meleeStrike:trigger.data.melee===true,attackerEnemy:a.side==='enemy',degree:trigger.data.degree,shieldWielded:t.shieldHeld!==false,shieldUsable:!isShieldBroken(t.shield),shieldId:t.id+':shield',checkId:trigger.id});
+   add('reactive-shield',{attack:true,enemy:a.side==='enemy',meleeStrike:trigger.data.melee===true,hit,shieldWielded:shieldUsable});
  }
  if(regular&&trigger.data.window==='reactive-shield'&&geometry.outcomeWindows&&t.shield&&!hasCondition(t,'Shield Raised')&&t.shieldHeld!==false&&!isShieldBroken(t.shield)&&(trigger.data.degree==='success'||trigger.data.degree==='criticalSuccess')&&useEmergencyTarge(t,true)){
    choices.push({id:JSON.stringify([trigger.id,t.id,'emergency-targe']),eventId:trigger.id,reactorId:t.id,actionId:L4_DEFENSIVE_REACTION_ACTIONS.emergencyTarge});
@@ -165,7 +168,8 @@ export function defensiveCandidates(state:readonly Combatant[],trigger:RuleEvent
    if(l4DamageReactionResistance(t,'voidSiphon',packets)>0)choices.push({id:JSON.stringify([trigger.id,t.id,'void-siphon']),eventId:trigger.id,reactorId:t.id,actionId:L4_DEFENSIVE_REACTION_ACTIONS.voidSiphon});
  }
  if(trigger.data.window==='damage'&&hasActionGrant(t,'reaction:shield-block')&&t.shield){
-   add('shield-block',{damageFromAttack:true,shieldRaised:hasCondition(t,'Shield Raised'),shieldUsable:t.shieldHeld!==false&&!isShieldBroken(t.shield),shieldId:t.id+':shield',damageId:trigger.id,damageComponents:trigger.data.packets});
+   add('shield-block',{shieldRaised:hasCondition(t,'Shield Raised')&&shieldUsable,
+     physicalAttack:Array.isArray(trigger.data.packets)&&(trigger.data.packets as unknown as PendingStrikeDamage['packets']).some(p=>physicalDamage(p.type)&&p.amount>0)});
  }
  return choices;
 }
