@@ -71,10 +71,11 @@ const pick=<T>(random:RandomSource,list:readonly T[]):T=>list[Math.floor(random.
  * that a wrong expectation is caught. */
 export function checkReactionEntry(entry:CompiledEntry,runtime:readonly CompiledEntry[],random:RandomSource,trials=120,expect:CompiledEntry=entry):ReactionResult{
  const none={trials:0,accepted:0,disrupted:0,gaps:[] as string[],failures:[] as string[]};
+ const action=expect.actions[0],strike=action.effects.find(e=>e.type==='reaction.melee-strike'),disrupt=action.effects.find(e=>e.type==='action.disrupt');
+ const foreign=action.effects.find(e=>e!==strike&&e!==disrupt);
+ if(!strike||foreign)return {...none,gaps:['no headless harness for '+(foreign?.type??'an action without a Strike')]};
  const owner=reactionOwner(entry,runtime);
  if('gap' in owner)return {...none,gaps:[owner.gap]};
- const action=expect.actions[0],strike=action.effects.find(e=>e.type==='reaction.melee-strike'),disrupt=action.effects.find(e=>e.type==='action.disrupt');
- if(!strike||action.effects.some(e=>e!==strike&&e!==disrupt))return {...none,gaps:['effects have no headless harness']};
  const gaps=new Set<string>(),failures:string[]=[],reached=new Set<string>();
  const tileMap:GroundGeometry['tileMap']=new Map(),geometry={encounter:owner.encounter,tileMap,strike:{encounter:owner.encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:'mover',defensiveWindows:true,outcomeWindows:true}} as GroundGeometry;
  let accepted=0,disrupted=0,ran=0;
