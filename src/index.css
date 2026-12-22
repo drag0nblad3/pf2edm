@@ -178,28 +178,45 @@
   }
 }
 
-@keyframes floatUpFade {
-  0% {
-    opacity: 0;
-    transform: translate(-50%, 6px) scale(0.78);
-  }
-  16% {
-    opacity: 1;
-    transform: translate(-50%, -10px) scale(1.16);
-  }
-  32% {
-    opacity: 1;
-    transform: translate(-50%, -16px) scale(1);
-  }
-  100% {
-    opacity: 0;
-    transform: translate(-50%, -44px) scale(0.96);
-  }
+/* Combat results drawn in screen space over the board (CombatFeedbackLayer). */
+.combat-float-slot { transform: translate(-50%, -100%); transition: top 160ms ease-out; }
+.combat-float {
+  display: block;
+  white-space: nowrap;
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 1.15;
+  color: #F8FAFC;
+  -webkit-text-stroke: 4px #0B0E14;
+  paint-order: stroke fill;
+  animation: combatFloat 2.1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
-
-.animate-combat-float {
-  animation: floatUpFade 1.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+.combat-float-number { font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; -webkit-text-stroke-width: 5px; }
+.combat-float-hit { color: #FF8A80; }
+.combat-float-crit { color: #FFD166; font-size: 17px; }
+.combat-float-crit.combat-float-number { font-size: 32px; }
+.combat-float-heal { color: #7CF0B5; }
+.combat-float-condition { color: #E9C8FF; }
+.combat-float-miss { color: #DCE3EC; }
+.combat-float-info { color: #A5C8FF; }
+@keyframes combatFloat {
+  0% { opacity: 0; transform: translateY(10px) scale(0.6); }
+  12% { opacity: 1; transform: translateY(-4px) scale(1.18); }
+  24%, 78% { opacity: 1; transform: translateY(-4px) scale(1); }
+  100% { opacity: 0; transform: translateY(-16px) scale(1); }
 }
+.combat-callout { transform: translate(-50%, -100%); animation: combatHold 1.7s ease-out forwards; }
+.combat-arrow { animation: combatHold 1.7s ease-out forwards; }
+.combat-arrow-line { stroke-dasharray: 1; animation: combatArrowDraw 0.26s ease-out both; }
+@keyframes combatHold { 0% { opacity: 0; } 9%, 80% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes combatArrowDraw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.combat-feed-row { animation: vfxBannerPop 0.2s ease-out; }
+.token-hp { transition: width 160ms ease-out; }
+.token-hp-trail { transition: width 520ms ease-in 420ms; }
+.token-turn-ring { animation: tokenTurnRing 1.8s ease-in-out infinite; }
+@keyframes tokenTurnRing { 0%, 100% { transform: scale(0.96); } 50% { transform: scale(1.05); } }
+.token-fallen { animation: tokenFallen 0.5s ease-out; }
+@keyframes tokenFallen { from { opacity: 0; } to { opacity: 1; } }
 
 @keyframes vfxBannerPop {
   0% {
@@ -744,7 +761,11 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-combat-float,
+  .combat-float { animation-name: combatHold; }
+  .combat-arrow-line,
+  .combat-feed-row,
+  .token-turn-ring,
+  .token-fallen,
   .animate-enemy-bark,
   .vfx-banner-pop,
   .vfx-slash-arc,

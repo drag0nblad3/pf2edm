@@ -1,3 +1,4 @@
+import {ENEMY_PACE_SCALE,isEnemyPace,readMapPreference} from '../lib/battleMapPreferences';
 import {looseItemGeometry} from '../lib/rules/integration/basicCombatActions';
 import {chooseInnateAuraAction} from '../lib/rules/integration/reviewedInnateAuraAI';
 import {executeReviewedPaidAuraCast} from '../lib/rules/integration/reviewedAuraCast';
@@ -95,7 +96,7 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
     if (checkpointBlocked || battleOutcome !== 'active' || pendingReaction || pendingHeroReroll || resolverPending || pilotBusyRef.current) return;
     if (!activeCombatant || activeCombatant.side !== 'enemy' || activeCombatant.defeated) return;
 
-    const delayMs = enemyStepDelayRef.current;
+    const delayMs = enemyStepDelayRef.current*ENEMY_PACE_SCALE[readMapPreference('enemyPace','normal',isEnemyPace)];
     enemyStepDelayRef.current = 620;
 
     const timer = setTimeout(() => {
