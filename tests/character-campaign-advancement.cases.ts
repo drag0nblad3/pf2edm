@@ -209,7 +209,7 @@ for(const [subclass,mind] of Object.entries(PSYCHIC_MINDS)){
  let actor=buildCharacterSheetFromDraft({...createRecommendedDraft(className,1),subclassName:subclass});
  const schedule=repertoireGrantSchedule(actor)!;
  const pool=actor.spellcasters[0];
- assert.equal(schedule.gifts[1],undefined);
+ assert.equal(schedule.gifts[1],'Mindlink');
  const ordinary=listCompendiumSpells(s=>!!s.sourceId&&s.r===1&&!s.fo&&s.tr.includes('occult')&&(!s.ra||s.ra==='common')&&!Object.values(schedule.gifts).includes(s.n)).find(s=>resolveSpellEntry(s.n,1,'occult',1).publishedSpellSourceId===s.sourceId)!;
  actor={...actor,focusPointsCurrent:1,spellcasters:[{...pool,spells:[...pool.spells.filter(s=>s.rank===0||s.isCantrip),resolveSpellEntry(ordinary.n,1,'occult',1)],slotsUsed:{1:1}}]};
  for(let level=2;level<=20;level++){
@@ -220,6 +220,8 @@ for(const [subclass,mind] of Object.entries(PSYCHIC_MINDS)){
   const settled=settleRepertoire(req,{...req.pool,slotsMax:req.capacity},level,choices);
   assert.ok(settled.ok,'Psychic '+level);
   assert.equal(settled.pool.slotsUsed[1],1);
+  // The starting sheet was saved without Mindlink; leveling supplies it once.
+  assert.equal(settled.pool.spells.filter(s=>s.name==='Mindlink').length,1);
   assert.equal(settled.pool.spells.filter(s=>s.rank>0&&!s.isCantrip).length,Object.values(req.capacity).reduce((a,b)=>a+b,0)+Object.keys(schedule.gifts).filter(r=>Number(r)<=Math.ceil(level/2)).length+Number(level>=19));
   for(const entry of req.psiGranted){
    assert.ok(entry.manualOnly);
