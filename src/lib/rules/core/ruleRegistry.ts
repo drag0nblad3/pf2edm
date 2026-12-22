@@ -137,7 +137,7 @@ function damageDefense(kind: RuleDamageDefense['kind']): RuleElementHandler {
       if (Object.keys(element.data).some(k => !['type', 'value', 'exceptions', 'doubleVs'].includes(k)) ||
           context.roll?.kind !== 'damage' || context.roll.selector !== 'damage-mitigation' ||
           context.roll.subjectId !== context.actorId ||
-          typeof type !== 'string' || (!damageTypes.has(type) && !['physical','all-damage','precision','all'].includes(type)) ||
+          typeof type !== 'string' || (!damageTypes.has(type) && !['physical','all-damage','precision','all','persistent-damage'].includes(type)) ||
           resolved === undefined || resolved < 0 || !slugs(exceptions) || !slugs(doubleVs) ||
           (kind === 'weakness' && doubleVs !== undefined))
         return invalid(element, 'Expected one bound damage defense with a resolvable value');

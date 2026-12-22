@@ -1,20 +1,14 @@
 import {coatedArmorTier} from '../effects/compiledCoatings';
 import type {Combatant,SaveKey,WornSaveAcquisition} from '../../../types/pf2e';
-import type {RuleContext,RuleIssue,RuleSource} from '../core/contracts';
-import {isPredicate,matchesPredicate} from '../core/predicates';
+import type {RuleIssue} from '../core/contracts';
 import type {NumericModifier} from '../resolution/modifiers';
-import {effectTraitScope} from './effectTraitScope';
-import {translatePredicate} from './foundryTranslation.mjs';
 import {explicitRuneTier} from './equipmentProvenance';
-import type {WornSaveModifier} from './wornItemModifiers';
-import raw from '../../../data/compendium/runtime-worn-save-rules.json';
-
-const domain=['unholy','fear','emotion','mental','light','visual','detection','revelation','scrying','illusion','auditory','olfactory','inhaled','disease','poison'];
-const byId=new Map(raw.records.map(r=>[r.id,r]));
+import {wornItem,wornMatches,wornRevision} from './wornCatalog';
+import {wornOriginTraits} from './wornRules';
 
 type WornSaveOwner=Pick<Combatant,'id'|'side'|'sourceCharacterId'|'companionKind'|'masterCombatantId'|'wornSaveState'|'wornSaveAcquisition'>&Partial<Pick<Combatant,'conditions'>>;
 function sourceSet(ids:unknown):string[]|undefined{
- if(!Array.isArray(ids)||ids.some(id=>typeof id!=='string'||!byId.has(id)))return;
+ if(!Array.isArray(ids)||ids.some(id=>typeof id!=='string'||!wornItem(id)?.saveModifiers.length))return;
  return [...new Set(ids as string[])].sort();
 }
 const same=(a:readonly string[],b:readonly string[])=>a.length===b.length&&a.every((v,i)=>v===b[i]);
@@ -30,7 +24,7 @@ export function wornSaveOwnershipIssue(actor:WornSaveOwner,expected?:ReadonlyMap
    ? typeof proof.companionId==='string'&&!!proof.companionId&&!!proof.characterId&&actor.companionKind==='eidolon'&&
      actor.id==='comb-comp-'+proof.companionId&&actor.masterCombatantId==='comb-pc-'+proof.characterId&&ids?.length===0
    : !!actor.sourceCharacterId&&proof?.characterId===actor.sourceCharacterId&&!actor.masterCombatantId;
- if(!proof||actor.side!=='pc'||proof.actorId!==actor.id||!ownerMatches||proof.revision!==raw.revision||
+ if(!proof||actor.side!=='pc'||proof.actorId!==actor.id||!ownerMatches||proof.revision!==wornRevision||
    explicitRuneTier(proof.resilient)===undefined||proof.resilient!==state?.resilient||
    !ids||ids.length!==proof.sourceIds.length||!projected||!same(ids,projected))return 'Invalid or stale worn save acquisition';
  if(expected){
@@ -54,43 +48,18 @@ export function wornSaveModifiers(actor:WornSaveOwner,save:SaveKey,traits?:reado
  if(included===undefined||!Array.isArray(state?.sourceIds))return {included:0,candidates,issues};
  const resilient=Math.max(included,coatedArmorTier(actor));
  if(resilient)candidates.push({source:'armor:resilient',type:'item',value:resilient});
- const scope=effectTraitScope(context||originTraits!==undefined?traits??[]:traits,domain);
- // The source trait is independent of the effect's traits. Missing source
- // context never enables an origin predicate.
- for(const trait of ['unholy','fiend']){
-  const option='defense:origin:'+trait;
-  scope.options.set('origin:trait:'+trait,option);
-  if(originTraits?.some(t=>t.trim().toLowerCase()===trait))scope.activeOptions.push(option);
- }
  // Outcome and origin facts are separate from effect traits. Never authorize
  // these predicates from a user-supplied trait label or a damage type.
- for(const [key,present] of [['forced-movement',context?.forcedMovement],['inflicts:prone',context?.inflictsProne],['item:magical',context?.magical],['inflicts:dazzled',context?.inflictedConditions?.includes('Dazzled')],['initial-disease-exposure',context?.initialDiseaseExposure]] as const){
-  const option='defense:context:'+key;scope.options.set(key,option);
-  if(present===true)scope.activeOptions.push(option);
- }
- for(const condition of ['Confused','Controlled','Frightened','Stupefied']){
-  const key='inflicts:'+condition.toLowerCase(),option='defense:context:'+key;
-  scope.options.set(key,option);
-  if(context?.inflictedConditions?.includes(condition))scope.activeOptions.push(option);
- }
+ const lower=(t:string)=>t.trim().toLowerCase().replace(/\s+/g,' '),origin=(originTraits??[]).map(lower);
+ const options=[...(traits??[]).map(t=>'item:trait:'+lower(t)),...wornOriginTraits.filter(t=>origin.includes(t)).map(t=>'origin:trait:'+t),
+  ...(context?.inflictedConditions??[]).map(c=>'inflicts:'+lower(c)),
+  ...([['forced-movement',context?.forcedMovement],['inflicts:prone',context?.inflictsProne],['item:magical',context?.magical],['initial-disease-exposure',context?.initialDiseaseExposure]] as const).flatMap(([name,present])=>present===true?[name]:[])];
  for(const id of new Set(state.sourceIds)){
-  const record=byId.get(id);
-  if(!record){issues.push({code:'unknown-worn-save-source',ruleId:id,message:'Unverified worn save source'});continue;}
-  const source:RuleSource={id:record.id,kind:'item',name:record.name,origin:'foundryvtt/pf2e@'+raw.revision+':'+record.file};
-  for(const modifier of record.saveModifiers as WornSaveModifier[]){
-   if(!modifier.selectors.includes(save)&&!modifier.selectors.includes('saving-throw')&&!(context?.defenseDC===true&&modifier.selectors.includes(save+'-dc')))continue;
-   const occurrence=record.id+'/rule:'+modifier.index+(modifier.variant?'/'+modifier.variant:'');
-   if(modifier.predicate.length){
-    if(traits===undefined&&!context&&originTraits===undefined)continue; // static DC or unbound effect context
-    const translated=translatePredicate(modifier.predicate,scope.options);
-    if(translated.status!=='candidate'||!isPredicate(translated.predicate)){
-     issues.push({code:'unbound-worn-save-predicate',ruleId:occurrence,message:'Unsupported effect trait predicate'});continue;
-    }
-    const ctx:RuleContext={actorId:actor.id,targetIds:[],source,actionId:'check:save',traits:{},facts:{},options:scope.activeOptions};
-    if(!matchesPredicate(translated.predicate,ctx))continue;
-   }
-   candidates.push({source:occurrence,type:modifier.type,value:modifier.value});
-  }
+  const item=wornItem(id);
+  if(!item){issues.push({code:'unknown-worn-save-source',ruleId:id,message:'Unverified worn save source'});continue;}
+  const applies=item.saveModifiers.filter(m=>(m.selector===save||context?.defenseDC===true&&m.selector===save+'-dc')&&wornMatches(m.predicate,options,{}));
+  // One published bonus to a save and its DC is one modifier.
+  for(const m of applies.filter((m,i)=>applies.findIndex(x=>x.index===m.index)===i))candidates.push({source:item.id+'/rule:'+m.index,type:m.type,value:m.value});
  }
  return {included,candidates,issues};
 }

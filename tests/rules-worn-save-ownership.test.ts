@@ -1,7 +1,7 @@
 import {runAirborneDefenseCases} from './rules-worn-airborne-defense.cases';
 import assert from 'node:assert/strict';
 import type {CharacterSheet,Combatant,CombatEncounterData,SaveKey} from '../src/types/pf2e';
-import catalog from '../src/data/compendium/runtime-worn-save-rules.json';
+import {wornSaves as catalog} from './worn-catalog-view';
 import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
 import {setWornItemRule,expectedWornSaveAcquisitions,expectedEncounterWornSkills} from '../src/lib/rules/imports/wornItemModifiers';
 import {initializeCombatants,resolveRolledEffectSave,getEffectiveSave} from '../src/lib/combatEngine';
@@ -202,7 +202,7 @@ console.log('Sun Goggles and Everair Mask: explicit condition-outcome and inhale
   assert.equal(resolveCombatSkillCheck(actor,skill).total,resolveCombatSkillCheck(plain,skill).total);
   assert.equal(explorationSkillModifier(active,skill,action),explorationSkillModifier(sheet,skill,action)+value);
   if(id==='equipment:0T7JuFupBTfDBiHv'){
-   const wrong=skill==='athletics'?'balance':'long-jump';
+   const wrong=skill==='athletics'?'climb':'tumble-through';
    assert.equal(resolveCombatSkillCheck(actor,skill,[],'rolled-skill',wrong).total,resolveCombatSkillCheck(plain,skill,[],'rolled-skill',wrong).total);
   }
  }
@@ -264,6 +264,14 @@ import {resolveCombatHide} from '../src/lib/rules/integration/combatHide';
  assert.equal(hide(wearer).modifier,hide(plain).modifier);
  assert.equal(wornPerceptionDefense(decode(wearer,equipped),'sneak').suppressSneakCover,true);
  assert.equal(wornPerceptionDefense(spawn(setWornItemRule(equipped,id,false)),'sneak').suppressSneakCover,false);
+}
+
+// A cursed item on the Do Not Implement list changes no roll, even on a saved
+// sheet that already lists it as invested.
+{
+ const sheet:CharacterSheet={...base,equipment:['Gaffe Glasses'],passiveItemBase:'pathbuilder-skill-perception-v1',passiveSaveBase:'pathbuilder-resilient-v1',armorResilient:0,wornItemRules:[]};
+ const wearer=spawn({...sheet,wornItemRules:[{sourceId:'equipment:KSkIKaKM3n75BpUL',invested:true}]}),plain=spawn(sheet);
+ assert.equal(resolveCombatSkillCheck(wearer,'diplomacy').total,resolveCombatSkillCheck(plain,'diplomacy').total);
 }
 
 // Target-scoped Stealth bonuses must use the actual observer rather than a global flag.

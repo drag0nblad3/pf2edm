@@ -8,7 +8,7 @@ import {projectCombatReadState} from '../src/lib/rules/integration/combatReadPro
 import {reviewedOrdinaryDoseStock} from '../src/lib/rules/integration/healingConsumableAdmission';
 import {getEffectiveAC,getEffectiveSave,tickConditionDurations} from '../src/lib/combatEngine';
 import {lookupEquipment} from '../src/lib/equipmentCompendium';
-import wornSaves from '../src/data/compendium/runtime-worn-save-rules.json';
+import {wornRevision} from '../src/lib/rules/imports/wornCatalog';
 import type {CompiledEntry,RandomSource} from '../src/lib/rules/core/contracts';
 import type {Combatant,CombatEncounterData} from '../src/types/pf2e';
 import type {SourceDoc} from './compile-entries';
@@ -100,7 +100,7 @@ const person=(over:Partial<Combatant>)=>({name:'Fuzz creature',side:'pc',size:'M
 /** Worn armor whose total is exactly its published parts. */
 const armored=(id:string,potency:number,resilient:number):Partial<Combatant>=>({id,sourceCharacterId:id+'-sheet',playerAttributes:{str:0,dex:2,con:0,int:0,wis:0,cha:0},ac:21+potency,
  armorClassBasis:{ownerId:id+'-sheet',level:5,rank:2,dexterity:2,armorSource:'equipment:armor',armorItemBonus:2,potency,dexterityCap:3},saves:{fortitude:9+resilient,reflex:9+resilient,will:9+resilient},
- wornSaveState:{resilient,sourceIds:[]},wornSaveAcquisition:{actorId:id,characterId:id+'-sheet',revision:wornSaves.revision,resilient,sourceIds:[]}} as unknown as Partial<Combatant>);
+ wornSaveState:{resilient,sourceIds:[]},wornSaveAcquisition:{actorId:id,characterId:id+'-sheet',revision:wornRevision,resilient,sourceIds:[]}} as unknown as Partial<Combatant>);
 
 /** `expect` differs from the pinned effect only in the harness's own tests. */
 export function checkCoatingEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,trials=96,effects:readonly SourceDoc[]=[],expect?:PinnedCoating):ReactionResult{
