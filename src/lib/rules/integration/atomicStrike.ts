@@ -1,3 +1,4 @@
+import {weaponCriticalOn19} from './propertyRuneRiders';
 import {attackRetaliationModifiers} from './monsterDamageHistory';
 import {npcPocketGrip} from './publishedNpcDoses';
 import {weaponHeld} from '../../playerEquipmentRules';
@@ -301,7 +302,7 @@ export interface PendingStrikeCheck {
  /** The hit's free activation was already offered and answered. */
  hitActivationSettled?:true;
  circumstanceAC?:number;
- attacker:Combatant;target:Combatant;weaponId:string;map:number;bonus:number;ac:number;natural:number;useInt:boolean;offGuard:boolean;dodge:boolean;fanBlock?:boolean;flashyDodge?:boolean;deflectProjectile?:boolean;l4AcBonus?:number;retreatStep?:{x:number;y:number};sharedAllyId?:string;pressMove?:PressMoveChoice;fortune:boolean;heroPoints:number;
+ attacker:Combatant;target:Combatant;weaponId:string;map:number;bonus:number;ac:number;natural:number;criticalOn19?:true;useInt:boolean;offGuard:boolean;dodge:boolean;fanBlock?:boolean;flashyDodge?:boolean;deflectProjectile?:boolean;l4AcBonus?:number;retreatStep?:{x:number;y:number};sharedAllyId?:string;pressMove?:PressMoveChoice;fortune:boolean;heroPoints:number;
  /** Serializable action-local degree directives, reused after AC changes or rerolls. */
  degreeAdjustments?:readonly DegreeAdjustment[];
  combination?:boolean;
@@ -467,6 +468,7 @@ export function resolvePilotStrike(
    circumstanceAC:acInfo.circumstanceBonus,
    ...(options.sharedDamageRolls?{sharedDamageRolls:[...options.sharedDamageRolls]}:{}),
    natural:check.nat,
+   ...(weaponCriticalOn19(weapon)?{criticalOn19:true as const}:{}),
    useInt,
    offGuard:acInfo.isOffGuard,
    dodge:!!options.dodge,
@@ -492,10 +494,12 @@ export function resolvePilotStrike(
 }
 
 /** Reuse scoped contributions when re-evaluating AC or a roll. */
-export function settlePendingStrikeRoll(plan:Pick<PendingStrikeCheck,'natural'|'bonus'|'ac'|'degreeAdjustments'>){
+export function settlePendingStrikeRoll(plan:Pick<PendingStrikeCheck,'natural'|'bonus'|'ac'|'degreeAdjustments'|'criticalOn19'>){
  const total=plan.natural+plan.bonus;
  const rawDegree=evaluateCheckDegree(plan.natural,total,plan.ac);
- return {nat:plan.natural,total,rawDegree,...applyDegreeAdjustments(rawDegree,plan.degreeAdjustments)};
+ const adjusted=applyDegreeAdjustments(rawDegree,plan.degreeAdjustments);
+ const sharp=plan.criticalOn19&&plan.natural===19&&adjusted.degree==='success';
+ return {nat:plan.natural,total,rawDegree,...adjusted,...(sharp?{degree:'criticalSuccess' as const}:{})};
 }
 
 /** Reuse pre-consumption inputs across outcome windows. */

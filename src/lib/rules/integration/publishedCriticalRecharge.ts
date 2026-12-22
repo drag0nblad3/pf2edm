@@ -5,7 +5,7 @@ import {lookupCreature} from '../../bestiary';
 import {projectEnemyTemplate} from '../../pf2eRules';
 import {creatureTemplateAdjustment,validCreatureTemplate} from '../core/creatureTemplate';
 import {abilityResourceIssue,resetCoolingAbilityResource,validAbilityFrequency} from './abilityResources';
-import catalog from '../../../data/compendium/runtime-monster-save-abilities.json';
+import {compiledSaveActivities} from '../imports/compiledSaveActivities';
 
 export const STRIKE_CRITICAL_RECHARGE='strike.critical-recharge';
 // Exact embedded passive and breath occurrences, reviewed against the pinned
@@ -31,7 +31,7 @@ function profile(rootId:string,abilities:readonly EnemyAbility[]|undefined){
  const passive=root.abilities.filter(a=>a.name==='Draconic Momentum'&&a.action==='passive'&&a.actions===null&&!a.traits.length&&a.text==='The dragon recharges their '+c.breath+' whenever they score a critical hit with a Strike.');
  const breath=root.abilities.filter(a=>a.name===c.breath&&a.action==='action');
  if(passive.length!==1||breath.length!==1||!exactAbility(abilities,passive[0])||!exactAbility(abilities,breath[0]))return;
- const rows=catalog.records.filter(v=>v.id===rootId+'/item:'+c.breathItem&&v.parentId===rootId&&v.name===c.breath&&v.level===root.level);
+ const rows=compiledSaveActivities.filter(v=>v.id===rootId+'/item:'+c.breathItem&&v.parentId===rootId&&v.name===c.breath&&v.level===root.level);
  if(rows.length!==1)return;
  const row=rows[0],policy:unknown=row.mechanics.frequency;
  if(!validAbilityFrequency(policy)||policy==='unlimited'||policy.kind!=='recharge'||policy.clock!=='round')return;

@@ -209,6 +209,8 @@ export type ConditionName =
   | 'Consumable Effect'
   /** An oil on a weapon (weaponId) or on worn armor; sourceId names the oil. */
   | 'Item Coating'
+  /** Fire damage taken in the last minute, for salves that heal by it. */
+  | 'Recent Fire Damage'
   | 'Sanctuary'
   | 'Cat Nap'
   | 'Saoc Astrology'
@@ -275,6 +277,8 @@ export interface ConditionInstance {
   sourceId?: string;
   /** Stable grant identity within the source actor; distinct grants never overwrite each other. */
   applicationId?: string;
+  /** The creature type of a bane oil on this weapon. */
+  baneType?: import('../../lib/rules/integration/propertyRuneCatalog').BaneType;
   /** Source-reviewed grant removable by its recipient's one-action Interact.
    * Checked removal uses the original spellDC and a normal Athletics check (not an attack). */
   interactRecovery?: 'self'|'self-athletics';

@@ -1,3 +1,5 @@
+import {needsBaneType,recordBaneType} from '../lib/rules/effects/compiledCoatings';
+import {BANE_TYPES} from '../lib/rules/integration/propertyRuneCatalog';
 import {RosterTalismanAffix} from './RosterTalismanAffix';
 import {isAeonStone,isWayfinder} from '../lib/aeonStoneSockets';
 import {affixableTalisman} from '../lib/rules/integration/talismanAffix';
@@ -299,6 +301,11 @@ export const RosterInventoryPanel: React.FC<RosterInventoryPanelProps> = ({
                     </div>
                   )}
                   {talisman&&<RosterTalismanAffix selected={selected} item={item} items={summary.items} onUpdateCharacter={onUpdateCharacter} setNotice={setNotice}/>}
+                  {(()=>{
+                    const jar=selected.consumables.find(c=>c.id===item.linkedConsumableId);
+                    if(needsBaneType(jar))return <label className="block text-[11px] text-amber-300">Which creature type is this oil for? It cannot be changed afterward. <select aria-label={'Creature type for '+item.name} value="" onChange={e=>onUpdateCharacter({...selected,consumables:recordBaneType(selected.consumables,jar!.id,e.target.value)})} className="rounded bg-[#1A1F2B] border border-white/15 px-1 py-0.5 text-[#F3F4F6]"><option value="">Choose…</option>{BANE_TYPES.map(t=><option key={t} value={t}>{t.replace(/-/g,' ')}</option>)}</select></label>;
+                    return jar?.baneType?<div className="text-[11px] text-[#E5B85C] capitalize">Against: {jar.baneType.replace(/-/g,' ')}</div>:null;
+                  })()}
                   {item.armorRunes&&<div className="text-[11px] text-[#B4BAC6]">Armor runes: potency +{item.armorRunes.potency} · resilient {item.armorRunes.resilient}</div>}
                   {isAeonStone(item)&&item.quantity===1&&<label className="block text-[11px] text-[#9CA3AF]">Wayfinder socket <select disabled={!!item.invested} value={item.aeonSocketId??''} onChange={e=>{const result=setAeonStoneSocket(selected,item.id,e.target.value||undefined);if(result.ok){onUpdateCharacter(result.sheet);setNotice(null);}else setNotice(result.reason);}} className="bg-[#11141B] border border-white/15 rounded"><option value="">None (orbit when worn)</option>{summary.items.filter(i=>isWayfinder(i)&&i.quantity===1&&(i.id===item.aeonSocketId||!i.invested&&i.carryState!=='dropped'&&!summary.items.some(s=>s.aeonSocketId===i.id))).map(i=><option key={i.id} value={i.id}>{i.name} ({i.id.slice(-6)})</option>)}</select></label>}
                   {!item.affixedToWeaponId&&item.carryState==='stowed'&&item.category!=='container'&&storageOptions.length>0&&<label className="block text-[11px] text-[#9CA3AF]">Stored in <select value={item.containerId??''} onChange={e=>{const result=setInventoryContainer(selected,item.id,e.target.value||undefined);if(result.ok){onUpdateCharacter(result.sheet);setNotice(null);}else setNotice(result.reason);}} className="bg-[#11141B] border border-white/15 rounded"><option value="">Unpacked</option>{storageOptions.map(option=><option key={option.id} value={option.id}>{option.label}</option>)}</select></label>}

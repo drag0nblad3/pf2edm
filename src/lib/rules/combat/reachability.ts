@@ -1,3 +1,4 @@
+import {coatingSpeedModifiers,skatingAt,skatingBonus} from '../effects/compiledCoatings';
 import {independentPassenger} from './mountedPair';
 import {scamperUnderfoot,smokeThroughBamboo} from '../../ancestryMovement';
 import {meddlingSpeed} from '../integration/meddlingFutures';
@@ -148,7 +149,7 @@ export function movementAllowanceFt(actor:Combatant,allCombatants:readonly Comba
     alternate===undefined&&!isFlying?nativeClassLandSpeedBonus(actor):0,
     alternate===undefined&&!isFlying?blessedSwiftnessSpeed(actor,allCombatants):0,
     alternate===undefined?Math.max(0,stanceSpeedModifierFt({...actor,armored:actor.wearingArmor})):0);
-  const stacked=stackModifiers([{source:'mount:gallop',type:'circumstance',value:actor.galloping&&mode==='stride'?10:0},{source:'condition:movement-speed-bonus',type:'circumstance',value:mode==='stride'?Math.max(0,actor.conditions.find(c=>c.name==='Movement Speed Bonus')?.value??0):0},...compiled,...l4StatusSpeedModifiers(actor),...(mode!=='swim'&&mode!=='climb'?kineticAirAuraSpeedModifiers(actor):[]),...clingingSpeedModifiers(actor,allCombatants),...impalementSpeedModifiers(actor.conditions),...(alternate===undefined&&!isFlying?conditionOwnedSpeedModifiers(actor.conditions):[]),...conditionOwnedSpeedModifiers(actor.conditions,true),...staggeringFireSpeedModifiers(actor),...timedConsumableAllSpeedModifiers(actor.conditions),...ancestryAllSpeedModifiers(actor),...(alternate===undefined&&!isFlying?ancestryLandSpeedModifiers(actor):[]),...(alternate===undefined&&!isFlying?timedConsumableSpeedModifiers(actor.conditions):[]),{source:'legacy:status-speed',type:'status',value:legacyStatusBonus},{source:'feats:elbj75qsUerbM725',type:'status',value:actor.nativeArchetypeSpeedBaseline?scoutSpeedStatus(actor):0},...(actor.side==='enemy'&&mode==='stride'&&hasCondition(actor,'Scamper')?[{source:'creature:scamper',type:'untyped' as const,value:5}]:[])]);
+  const stacked=stackModifiers([{source:'mount:gallop',type:'circumstance',value:actor.galloping&&mode==='stride'?10:0},{source:'condition:movement-speed-bonus',type:'circumstance',value:mode==='stride'?Math.max(0,actor.conditions.find(c=>c.name==='Movement Speed Bonus')?.value??0):0},...compiled,...(alternate===undefined&&!isFlying?coatingSpeedModifiers(actor.conditions):[]),...l4StatusSpeedModifiers(actor),...(mode!=='swim'&&mode!=='climb'?kineticAirAuraSpeedModifiers(actor):[]),...clingingSpeedModifiers(actor,allCombatants),...impalementSpeedModifiers(actor.conditions),...(alternate===undefined&&!isFlying?conditionOwnedSpeedModifiers(actor.conditions):[]),...conditionOwnedSpeedModifiers(actor.conditions,true),...staggeringFireSpeedModifiers(actor),...timedConsumableAllSpeedModifiers(actor.conditions),...ancestryAllSpeedModifiers(actor),...(alternate===undefined&&!isFlying?ancestryLandSpeedModifiers(actor):[]),...(alternate===undefined&&!isFlying?timedConsumableSpeedModifiers(actor.conditions):[]),{source:'legacy:status-speed',type:'status',value:legacyStatusBonus},{source:'feats:elbj75qsUerbM725',type:'status',value:actor.nativeArchetypeSpeedBaseline?scoutSpeedStatus(actor):0},...(actor.side==='enemy'&&mode==='stride'&&hasCondition(actor,'Scamper')?[{source:'creature:scamper',type:'untyped' as const,value:5}]:[])]);
   const speedBonuses=stacked.trace.filter(t=>t.applied&&t.modifier.value>0).reduce((n,t)=>n+t.modifier.value,0);
   const speedPenalties=stacked.trace.filter(t=>t.applied&&t.modifier.value<0).map(t=>-t.modifier.value);
   const speed=adjustedSpeed(baseSpeed,speedBonuses
@@ -168,6 +169,26 @@ export function movementAllowanceFt(actor:Combatant,allCombatants:readonly Comba
   return Math.max(maxCost,derivedSpeed??0);
 }
 
+const skatingModes=new Set<ReachableMovementMode>(['stride','sneak','tumble','crawl']);
+const isSkatingRoute=(c:Combatant['conditions'][number])=>c.name==='Item Coating'&&c.value!==undefined&&skatingBonus([c])>0;
+function descends(path:readonly string[],tileMap:Map<string,GridTile>):boolean{
+  const heights=path.map(k=>tileMap.get(k)?.elevationFt??0);
+  return heights.some((h,i)=>i>0&&h<heights[i-1]);
+}
+/** The same actor with the skating bonus this exact route earns. */
+export function skateForPath(actor:Combatant,path:readonly string[]|undefined,mode:ReachableMovementMode,state:readonly Combatant[],encounter:CombatEncounterData,tileMap:Map<string,GridTile>):Combatant{
+  const skate=skatingBonus(actor.conditions);
+  if(!skate||!path?.length||!skatingModes.has(mode))return actor;
+  const profile=movementTraversalProfile(actor,mode,state,encounter,tileMap),smooth=skatingAt(actor,skate);
+  const point=(k:string)=>{const [x,y]=k.split(',').map(Number);return {x,y};};
+  let diagonals=diagonalSteps(actor);
+  for(let i=1;i<path.length;i++){
+    const step=movementTraversalStep(smooth,point(path[i-1]),point(path[i]),tileMap,profile,diagonals,false,false);
+    if(!step)return skatingAt(actor,0);
+    diagonals=step.diagonalCount;
+  }
+  return skatingAt(actor,descends(path,tileMap)?2*skate:skate);
+}
 export interface ReachableCell { cost:number; passedEnemyId?:string; dropFt?:number; path:readonly string[] }
 export function computeReachableCells(
   actor: Combatant,
@@ -181,6 +202,15 @@ export function computeReachableCells(
   stepDistanceFt=5,
   nowSeconds?:number
 ): Map<string, ReachableCell> {
+  // Skating is fast only on a route without difficult ground, and fastest downhill.
+  const skate=skatingBonus(actor.conditions);
+  if(skate&&skatingModes.has(mode)&&!hasCondition(actor,'Flying')&&!actor.conditions.some(isSkatingRoute)){
+    const reach=(value:number)=>computeReachableCells(skatingAt(actor,value),encounter,tileMap,allCombatants.map(c=>c.id===actor.id?skatingAt(c,value):c),mode,customSpeedFt,horizontalFlightOnly,exactPath,stepDistanceFt,nowSeconds);
+    const merged=reach(0);
+    for(const [value,cells] of [[skate,reach(skate)],[2*skate,reach(2*skate)]] as const)for(const [key,cell] of cells)
+      if(cell.cost<(merged.get(key)?.cost??Infinity)&&(value===skate||descends(cell.path,tileMap)))merged.set(key,cell);
+    return merged;
+  }
   // Use the same inherited movement permission as the transactional planner.
   if(actor.mountedOnId||combatActionRestrictions(actor,{id:mode,traits:['move']}).length)return new Map();
 
