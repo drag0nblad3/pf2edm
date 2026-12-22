@@ -12,6 +12,7 @@ import {validateCompiledEntry} from '../src/lib/rules/core/compiledEntryValidati
 import {loadArchive} from './foundry-content-automation.mjs';
 import {hasSentence,parseEffects,toggledModifier} from './entry-effects-grammar.mjs';
 import overrideFile from '../src/data/compendium/ir-overrides.json';
+import {parseActivation} from './entry-activation-grammar.mjs';
 import {passiveParts} from './literal-passive-rules.mjs';
 import {translatePredicate} from '../src/lib/rules/imports/foundryTranslation.mjs';
 import {admissibleOwnedValue} from '../src/lib/rules/imports/ownedValueFacts';
@@ -166,6 +167,15 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
    }
   }
  }
+ // Using a finite consumable costs its published actions and one of its uses.
+ const stock=resources.find(r=>r.id===d.id+'/uses'),activate=!activation&&stock?section(html,'Activate'):undefined;
+ const use=activate&&html.slice(0,activate.index).replace(/<[^>]*>/g,'').trim()===''?parseActivation(plain(activate[1])):undefined;
+ if(use&&stock){
+  const traits=[...new Set<string>([...system.traits?.value??[],...use.traits])].sort();
+  actions.push({id:d.id+'/action',source,traits:{action:traits.map(id=>({id}))},target:{min:0,max:0,kind:'uncompiled'},effects:[],automation:'manual',
+   costs:[...(use.kind==='free'?[]:[{id:d.id+'/cost',resource:use.kind==='reaction'?'reaction':'actions',amount:use.amount||1}]),{id:d.id+'/uses-cost',resource:stock.id,amount:1}]});
+  cut(activate!);
+ }
  const rules:RuleElement[]=[],published:unknown[]=system.rules??[];
  for(const [i,rule] of published.entries()){
   // A sibling that names this rule's slug adjusts it; compile neither alone.
@@ -181,11 +191,13 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
  // The toggle pair and the sentence state one bonus; both must agree on it.
  const toggled=toggledModifier(published),pair=published.map((r,i)=>'Rule '+i+' not compiled: '+String((r as {key?:unknown}|null)?.key));
  const onlyToggle=!!toggled&&JSON.stringify(unresolved)===JSON.stringify(pair);
- const parsedEffects=triggers.length&&(!unresolved.length||onlyToggle)?parseEffects(text,override?.flavor,root?.name) as EffectDefinition[]|undefined:undefined;
+ const parsedAll=(triggers.length||use?.kind==='action')&&(!unresolved.length||onlyToggle)?parseEffects(text,override?.flavor,root?.name) as EffectDefinition[]|undefined:undefined;
+ // An item's own effect never answers a trigger, and a triggered one needs its trigger.
+ const parsedEffects=parsedAll?.every(e=>e.type.startsWith('item.')===!triggers.length)?parsedAll:undefined;
  const states=(e:EffectDefinition)=>!!toggled&&e.type==='reaction.check-modifier'&&(['selector','type','value'] as const).every(k=>e.data[k]===toggled[k]);
  const effects=onlyToggle&&!parsedEffects?.some(states)?undefined:parsedEffects;
  if(effects){
-  actions[0]={...actions[0],target:effects.some((e:EffectDefinition)=>e.data.target==='triggering-creature')?{min:1,max:1,kind:'triggering-creature'}:{min:0,max:0,kind:'self'},automation:'automated',
+  actions[0]={...actions[0],target:effects.some((e:EffectDefinition)=>e.data.target==='triggering-creature')?{min:1,max:1,kind:'triggering-creature'}:effects.some((e:EffectDefinition)=>e.data.target==='drinker')?{min:1,max:1,kind:'drinker'}:{min:0,max:0,kind:'self'},automation:'automated',
    effects:effects.map((e:EffectDefinition)=>({...e,id:d.id+'/'+e.id,...(e.when?{when:{...e.when,effectId:d.id+'/'+e.when.effectId}}:{})}))};
   unresolved.splice(0,unresolved.length,awaitingVerification);
  }else if(text)unresolved.push(text);
@@ -219,10 +231,10 @@ export function* archiveDocs(root:string):Generator<SourceDoc>{
   for(const line of fs.readFileSync(path.join(root,file.file),'utf8').split('\n'))if(line)yield JSON.parse(line);
 }
 
-/** The entries play reads: every ability owned by itself (not embedded in one
- * stat block) whose offered action compiled in full. */
+/** The entries play reads: every ability or item owned by itself (not embedded
+ * in one stat block) whose offered reaction or item use compiled in full. */
 export const runtimeEntries=(entries:readonly CompiledEntry[]):CompiledEntry[]=>entries.filter(e=>!e.sourceId.includes('/item:')&&
- e.triggers.some(t=>t.activation!=='automatic'&&e.actions.some(a=>a.id===t.actionId&&a.automation==='automated')));
+ e.actions.some(a=>a.automation==='automated'&&(e.sourceKind==='item'||e.triggers.some(t=>t.activation!=='automatic'&&t.actionId===a.id))));
 export const serializeEntries=(rows:readonly CompiledEntry[])=>'[\n'+rows.map(e=>JSON.stringify(e)).join(',\n')+'\n]\n';
 const runtimeFile='src/data/compendium/compiled-entries.json';
 

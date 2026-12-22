@@ -1,3 +1,4 @@
+import {spendItemUse} from '../resolution/itemUses';
 import {conditionCounteractDoseSource} from './conditionCounteractDose';
 import {externalRemedySource} from './externalRemedyDefinitions';
 import {requiresPotencyCrystalTrigger} from '../../equipmentCompendium';
@@ -433,12 +434,7 @@ export function executeBoardConsumable({ tryApplyPoison, tryObjectItem, pendingH
     setCombatants((prev) =>
       prev.map((c) =>
         c.id === activeCombatant.id
-          ? {
-              ...c,
-              consumables: c.consumables?.map((ci) =>
-                ci.id === itemId ? { ...ci, usedThisSession: ci.usedThisSession + 1 } : ci
-              ),
-            }
+          ? spendItemUse(c, itemId)
           : c
       )
     );

@@ -1,3 +1,4 @@
+import {spendItemUse} from '../resolution/itemUses';
 import type {Combatant,ConsumableItem,WeaponAttack} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,StateChange} from '../core/contracts';
 import type {EffectHandler,EffectInvocation} from '../core/effectRegistry';
@@ -69,7 +70,7 @@ export function applyPoisonChange(state:readonly Combatant[],change:StateChange,
  const applied={equipmentId:item.equipmentSourceId!,...(item.additive?{additive:item.additive}:{})};
  const spent=releaseHeldConsumable(a,item);
  return state.map(c=>c.id!==a.id?c:{...spent,
-  consumables:spent.consumables?.map(i=>i.id===item.id?{...i,usedThisSession:i.usedThisSession+1}:i),
+  consumables:spendItemUse(spent,item.id).consumables,
   weapons:spent.weapons.map(w=>w.id===weaponId?{...w,appliedPoison:applied}:w)});
 }
 /** The weapon's poison is gone (delivered, wasted on a critical failure, or

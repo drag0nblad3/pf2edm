@@ -1,3 +1,4 @@
+import {spendItemUse} from '../resolution/itemUses';
 import {loanLink,loanLinks} from '../../familiarGear';
 import {availableHands} from '../../playerEquipmentRules';
 import type {Combatant} from '../../../types/pf2e';
@@ -80,7 +81,7 @@ export function itemPlan(state:readonly Combatant[],id:string,actorId:string,tar
  if(id!==ADMINISTER||owner.reservedDose!==key||fam.deliveringItem!==key||target===fam||target===owner||
    target.mergedFamiliar||target.voidHealing||target.immunities?.includes('healing')||hasCondition(target,'Sickened'))return;
  return {formula:dose.healFormula,apply:(amount:number)=>{
-  const paid=update(c=>c===owner?{...owner,reservedDose:undefined,consumables:owner.consumables?.map(d=>d===dose?{...dose,usedThisSession:dose.usedThisSession+1}:d)}:
+  const paid=update(c=>c===owner?{...owner,reservedDose:undefined,consumables:spendItemUse(owner,dose.id).consumables}:
    c===fam?{...fam,deliveringItem:undefined,freeHands:(fam.freeHands??1)+1,actionsRemaining:0}:c);
   return applyCombatHealing(paid,targetId,amount,{magical:dose.category==='potion'}).state;
  }};

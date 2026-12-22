@@ -14,6 +14,7 @@ import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
 import {actorDistanceFact,damageTypeOption,naturalReachOption,triggerOptions} from '../src/lib/rules/core/triggerOptions.mjs';
 import {archiveDocs,awaitingVerification,compileDocs,isExcluded,runtimeEntries,sourceKind,type SourceDoc} from './compile-entries';
 import {checkPassiveRules} from './fuzz-passive-rules';
+import {checkItemEntry} from './fuzz-item-entries';
 import {checkReactionEntry} from './fuzz-reaction-entries';
 
 const vocabulary=new Set<string>(Object.values(triggerOptions));
@@ -27,6 +28,13 @@ function unknownNames(p:Predicate|undefined):string[]{
  if('numeric' in p)return [p.numeric.left,p.numeric.right].flatMap(x=>'fact' in x&&x.fact!==actorDistanceFact?[x.fact]:[]);
  return 'fact' in p?[p.fact]:[];
 }
+/** A consumable's Activate line, read without the compiler's grammar. */
+function publishedUse(system:SourceDoc['system']):{actions:number;reaction:number;traits:string[]}{
+ const line=/<strong>\s*Activate\s*<\/strong>(.*?)<\/p>/s.exec(String(system.description?.value??''))?.[1].replace(/<[^>]*>/g,' ').toLowerCase()??'';
+ const glyph=line.trim()[0],words=line.match(/[a-z]{4,}/g)??[];
+ return {actions:({a:1,d:2,t:3} as Record<string,number>)[glyph]??(Number(glyph)||0),reaction:glyph==='r'?1:0,
+  traits:words.map(w=>w==='interact'?'manipulate':w==='envision'?'concentrate':w)};
+}
 /** References and published debits, read again from the source document. */
 export function checkReferences(entry:CompiledEntry,doc:SourceDoc):string[]{
  const issues:string[]=[],system=doc.system,fail=(text:string)=>issues.push(entry.sourceId+': '+text);
@@ -37,13 +45,13 @@ export function checkReferences(entry:CompiledEntry,doc:SourceDoc):string[]{
   if(pool.max!==published)fail('pool size is not the published one');
  }
  for(const action of entry.actions){
-  const kind=system.actionType?.value,spent=(resource:string)=>action.costs.filter(c=>c.resource===resource).reduce((n,c)=>n+c.amount,0);
-  if(spent('reaction')!==(kind==='reaction'?1:0))fail('reaction cost differs from the source');
-  if(spent('actions')!==(kind==='action'?system.actions?.value??0:0))fail('action cost differs from the source');
+  const kind=system.actionType?.value,use=kind===undefined&&doc.type==='consumable'?publishedUse(system):undefined,spent=(resource:string)=>action.costs.filter(c=>c.resource===resource).reduce((n,c)=>n+c.amount,0);
+  if(spent('reaction')!==(use?.reaction??(kind==='reaction'?1:0)))fail('reaction cost differs from the source');
+  if(spent('actions')!==(use?.actions??(kind==='action'?system.actions?.value??0:0)))fail('action cost differs from the source');
   for(const c of action.costs)if(!['actions','reaction'].includes(c.resource)&&!pools.has(c.resource))fail('cost names a missing pool '+c.resource);
-  for(const pool of entry.resources)if(pool.id.endsWith('/frequency')&&spent(pool.id)!==1)fail('limited use is not debited');
+  for(const pool of entry.resources)if((use||pool.id.endsWith('/frequency'))&&spent(pool.id)!==1)fail('limited use is not debited');
   const traits=(action.traits.action??[]).map(t=>t.id);
-  if(JSON.stringify(traits)!==JSON.stringify([...new Set<string>(system.traits?.value??[])].sort()))fail('traits differ from the source');
+  if(JSON.stringify(traits)!==JSON.stringify([...new Set<string>([...system.traits?.value??[],...use?.traits??[]])].sort()))fail('traits differ from the source');
   const earlier=new Set<string>();
   for(const effect of action.effects){
    if(effect.when&&!earlier.has(effect.when.effectId))fail('effect depends on one that has not run');
@@ -108,7 +116,7 @@ export function fuzz(docs:readonly SourceDoc[],entries:readonly CompiledEntry[],
    passive.entries++;passive.rules+=r.rules;passive.cases+=r.cases;failures.push(...r.failures);
   }
   if(!e.actions.some(a=>a.automation==='automated'))return;
-  const r=checkReactionEntry(e,runtime,random(e.sourceId),trials);
+  const r=e.sourceKind==='item'?checkItemEntry(e,d,random(e.sourceId),trials):checkReactionEntry(e,runtime,random(e.sourceId),trials);
   executable.entries++;executable.run+=r.trials?1:0;executable.trials+=r.trials;executable.accepted+=r.accepted;executable.disrupted+=r.disrupted;
   failures.push(...r.failures);
   for(const gap of r.gaps)gaps[gap]=(gaps[gap]??0)+1;

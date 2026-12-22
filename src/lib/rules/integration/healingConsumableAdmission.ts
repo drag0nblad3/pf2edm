@@ -3,6 +3,8 @@ import {externalRemedy,externalRemedySource} from './externalRemedyDefinitions';
 import {isReviewedTemporaryTincture} from './tinctureStock';
 import {hasAlchemicalSciences,formulaFamily} from '../../alchemistClass';
 import type {Combatant,ConsumableItem,ConditionInstance} from '../../../types/pf2e';
+import type {ActionDefinition,CompiledEntry} from '../core/contracts';
+import {findCompiledEntry} from '../imports/compiledEntries';
 import {isReviewedAmountFormula} from './reviewedPrimitiveValues';
 import {hasReviewedHealingDoseEffectSource,healingDoseEffect,preventiveDoseEffect,isPreventiveDoseSource,reviewedTimedFoodSource} from './timedConsumableEffects';
 import {lookupEquipment,type EquipmentRecord} from '../../equipmentCompendium';
@@ -95,8 +97,17 @@ function reviewedProseHealing(source:EquipmentRecord|undefined):string|undefined
  if(source?.id==='equipment:qyjaueXduvCUeDbp'&&source.type==='consumable'&&source.category==='potion'&&
   source.d.includes('The tea restores @Damage[(2d8+5)[healing]] Hit Points, and you reduce the DC of recovery checks by 1 for 8 hours.'))return '2d8+5';
 }
+/** The compiled use of an exact published drink: its cost, its one copy and
+ * the healing it states. Other doses still bind from their catalog text. */
+export function compiledDrink(item:Pick<ConsumableItem,'equipmentSourceId'>):{entry:CompiledEntry;action:ActionDefinition;formula:string}|undefined{
+ const entry=findCompiledEntry(item.equipmentSourceId),action=entry?.sourceKind==='item'?entry.actions.find(a=>a.automation==='automated'&&a.target.kind==='drinker'):undefined;
+ const [heal,...others]=action?.effects??[];
+ if(!entry||!action||others.length||heal?.type!=='item.heal'||typeof heal.data.formula!=='string')return;
+ return {entry,action,formula:heal.data.formula};
+}
 function publishedHealing(item:ConsumableItem){
- const source=item.equipmentSourceId?lookupEquipment(item.equipmentSourceId):undefined;
+ const source=item.equipmentSourceId?lookupEquipment(item.equipmentSourceId):undefined,compiled=compiledDrink(item);
+ if(source&&compiled)return {source,formula:compiled.formula};
  const damage=source?.type==='consumable'?(source.stats as {damage?:{formula?:unknown;kind?:unknown}}).damage:undefined;
  const formula=damage?.kind==='healing'&&typeof damage.formula==='string'?damage.formula:!damage?reviewedProseHealing(source):undefined;
  return source&&formula?{source,formula}:undefined;
@@ -119,6 +130,7 @@ export function publishedHealingActivationBound(item:ConsumableItem|undefined):b
  const published=publishedHealing(item);
  if(!published||!sameFormula(published.formula,item.healFormula))return false;
  const {source}=published,uses=(source.stats as {uses?:{max?:unknown}}).uses;
+ if(compiledDrink(item))return source.category===item.category;
  if(source.category!==item.category||uses?.max!==1||(!source.t.includes('healing')&&!reviewedProseHealing(source))||!source.t.includes('consumable'))return false;
  if(!/^(?:Activate|Activation) (?:A|◆|1) (?:\(manipulate\)|Interact)(?:\n|$)/.test(source.d))return false;
  const links=source.d.match(/@(?:UUID|Check|Template)\[[^\]]*\]/g)??[];

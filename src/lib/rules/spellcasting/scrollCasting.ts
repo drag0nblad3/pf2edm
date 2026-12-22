@@ -1,3 +1,4 @@
+import {spendItemUse} from '../resolution/itemUses';
 import {dragonArcanaAccess} from './dragonArcana';
 import type {Combatant,ConsumableItem} from '../../../types/pf2e';
 import type {CasterLike,CastOption} from './castOptions';
@@ -53,6 +54,6 @@ export function spendScrollDose(actor:CasterLike,itemId:string){
  const link=heldLink(actor,item);
  if(!link)return;
  const heldItemHands={...actor.heldItemHands};delete heldItemHands[link.id];
- return {consumables:items.map(i=>i.id===itemId?{...i,usedThisSession:i.usedThisSession+1}:i),heldItemHands,
+ return {consumables:spendItemUse({consumables:items},itemId).consumables,heldItemHands,
   freeHands:availableHands({...actor,heldItemHands}),unpackedItemIds:(actor.unpackedItemIds??[]).filter(id=>id!==link.id)};
 }
