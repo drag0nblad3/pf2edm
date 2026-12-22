@@ -114,7 +114,9 @@ export function executeLegacyBoardStrike(ports:Ports,
       nonlethal?: boolean;
     }
   ): boolean {
-  const { encounter, storedCombatants, tileMap, setCombatants, pilotSequence, pilotBusyRef, pilotOwnerRef, resolverPending, combatants:initialCombatants, round, lightSources, darknessZones, focusActionAndReturn, pendingReaction, setPendingReaction, pendingHeroReroll, setPendingHeroReroll, turnOwner, pushLog, boardStrikeGeometry, dispatchBoardTransaction, spawnFloat, spawnVfx, showResultBanner, recordEnemyAcDeduction, recordEnemySaveOrPercDeduction, isWallTile, forcedMoveAway, applyDamageToCombatant, spendActions, resolvePreparedAid, triggerReactiveStrikes, executeStrike } = ports;
+  const { encounter, storedCombatants, tileMap, setCombatants, pilotSequence, pilotBusyRef, pilotOwnerRef, resolverPending, combatants:initialCombatants, round, lightSources, darknessZones, focusActionAndReturn, pendingReaction, setPendingReaction, pendingHeroReroll, setPendingHeroReroll, turnOwner, pushLog:writeLog, boardStrikeGeometry, dispatchBoardTransaction, spawnFloat, spawnVfx, showResultBanner, recordEnemyAcDeduction, recordEnemySaveOrPercDeduction, isWallTile, forcedMoveAway, applyDamageToCombatant, spendActions, resolvePreparedAid, triggerReactiveStrikes, executeStrike } = ports;
+    // Tell the board who is attacking whom.
+    const pushLog:typeof writeLog=entry=>writeLog(entry.actorName===attacker.name?{actorId:attacker.id,targetIds:[target.id],...entry}:entry);
     if(resolverPending||pilotBusyRef.current)return false;
     let combatants=initialCombatants;
     const actionCost = options?.actionCost ?? 1;

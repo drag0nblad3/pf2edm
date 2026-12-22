@@ -26,6 +26,7 @@ const strike=feedbackEvent(log({}),units)!;
 assert.deepEqual([strike.actorId,strike.targetIds,strike.action,strike.cost,strike.outcome?.label],['e1',['p1'],'Strike','◆','Hit']);
 assert.equal(feedbackEvent(log({action:'Fear',detail:'Will save'}),units)!.outcome?.label,'Success');
 assert.equal(feedbackEvent(log({action:'Damage'}),units),undefined);
+assert.equal(feedbackEvent(log({action:'Initiative Shift (Dying)',side:'system'}),units),undefined);
 // Two creatures share this name: point at neither rather than guess.
 assert.equal(feedbackEvent(log({actorName:'Gutter Rat'}),units)!.actorId,undefined);
 assert.deepEqual(feedbackEvent(log({detail:'hits Gutter Rat'}),units)!.targetIds,[]);
