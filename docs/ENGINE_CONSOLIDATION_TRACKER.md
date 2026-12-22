@@ -77,7 +77,7 @@ Mark active → migrated → deleted. Require schema, headless and campaign pari
 | --- | --- | --- | --- |
 | 4.1 | Worn skill, Perception and save bonuses | `runtime-worn-item-rules`, `runtime-worn-save-rules` | deleted |
 | 4.1 | worn resistance rows of `wornResistanceEquipment.ts` | none | deleted |
-| 4.1 | worn AC and speeds, other worn passives, activations, affix, poison, ammo and weapon adapters | `reviewed-item-spell-activations` | active |
+| 4.1 | aeon stone resonance and alchemist goggles tables, other worn passives, activations, affix, poison, ammo and weapon adapters | `reviewed-item-spell-activations` | active |
 | 4.2 | basicTimedBuffSpells and spell adapters | `primitive-spell-actions`, `runtime-spell-save-rules`, `reviewed-direct-save-admission`, `reviewed-restricted-spell-sources` | active |
 | 4.3 | wisp*, wrigglingRush, enemyThirdActionHooks and creature adapters | `runtime-monster-*` (`runtime-monster-save-abilities` deleted in 3.3), `runtime-creature-action-rules`, `reviewed-enemy-*` | active |
 | 4.4 | ancestryActions*, bard*, witch*, wrestler*, boardClassActions, abilityGreenlight | `primitive-feat-actions`, `runtime-feat-rules`, `runtime-*-feat-rules`, `runtime-class-grants`, `runtime-owned-statistic-rules`, `runtime-strike-rider-rules`, `reviewed-formula-grants` | active |
@@ -228,7 +228,7 @@ Recommended order: add the deities pack (fonts, domains, favored weapon, sanctif
 - Rare worn items (user, 2026-12-22): 38 of the 45 that DNI-by-default would have dropped are in `rareAllowed`, because they are within normal scope. Seven stay DNI with a reason: three cursed (Corruption Cassock, Gaffe Glasses, Sluggish Bracelet), two intelligent (Majordomo Torc, Wrestler's Armbands) and both Broken Tusk Pendants, which only work when gifted by a follower. Those seven no longer grant a bonus, also on existing sheets, and a fight saved while one was worn is not resumable.
 - Also changed in play: 15 rules the old registries missed now play (Fox Marble, Heartstone, Crown of Intellect, both Spectacles of Understanding and others). Symbol of Conflict (Major) gives +3, as printed. Mordant Mask also raises the Will DC.
 - A rule that names several skills keeps one shared list of actions, as published. Boots of Free Running therefore also list Balance under Athletics, which no real check asks for.
-- Not live: worn AC bonuses (Assassin's Bracers, Bands of Force, Cassisian Helmet) compile without an owner; Lore bonuses have no selector; rules whose text adds a condition the engine cannot test (Ring of Fair Assessment, Mantle of Far Horizons, Diving Suit).
+- Not live: Lore bonuses have no selector; rules whose text adds a condition the engine cannot test (Ring of Fair Assessment, Mantle of Far Horizons, Diving Suit).
 - `fuzz-compiled-content.ts` now takes about 3.5 minutes for the whole archive, the same on main before this change.
 - `bun run census` had stopped starting on main (a load-order cycle through `ALL_TACTICS`); the tactics list is now read on use.
 
@@ -237,9 +237,19 @@ Recommended order: add the deities pack (fonts, domains, favored weapon, sanctif
 - "Physical (except bludgeoning)" compiles to piercing, slashing and bleed. The registry accepts `persistent-damage` as a defense type; only the persistent damage owner reads it.
 - `fuzz-worn-entries.ts` deals 40 damage of every type, from a plain foe and from a swarm, to a wearer and to four creatures that must not resist.
 - A fight saved while one of the newly live resistance items was worn is not resumable, because its equipment links changed.
-- Not compiled: Charms of Resistance (the damage type is a player choice nothing stores), Pallid Crystal (depends on void healing), Mask of Uncanny Breath (inhaled poisons), Channel Protection Amulet and Backfire Mantles (still hand-written, no plain Rule Element).
+- Not compiled: Pallid Crystal (depends on void healing), Mask of Uncanny Breath (inhaled poisons), Channel Protection Amulet and Backfire Mantles (still hand-written, no plain Rule Element).
 - `compiled-entries.json` now has its own bundle chunk, because the campaign chunk had reached the 6 MiB offline cache limit.
-- Next: worn AC and speeds, then a stored choice for the Charms, then the aeon stone resonance and alchemist goggles tables.
+
+**4.1, checkpoint 3 (2026-12-22).** Worn AC, Dexterity caps, Speed bonuses, and climb and swim Speeds stated as a share of land Speed play from the compiled entry. 18 items: Bands of Force ×3, Assassin's Bracers ×3, Cassisian Helmet, Sturdy Neck Stock, Mercurial Mantle, Boots of Bounding ×2, Sandals of the Stag, Propulsive Boots, Locket of Love Left Behind, Rings of Climbing and Swimming, Spider Chair, Sharkskin Robe (not yet in the runtime equipment catalog).
+- AC: `wornArmorClass` in `wornSaveModifiers.ts` feeds `getEffectiveAC`. An item bonus competes with the armor's own item bonus and the cap limits Dexterity, so both go through `composeArmorClass` and need the armor's verified components. A character whose AC cannot be broken down gets neither, only status and circumstance bonuses.
+- Speeds: `imports/wornMovement.ts`. `combat/derivedSpeeds.ts` is the one answer to "does this creature have a climb or swim Speed taken from its land Speed", for class feats, elixirs and worn items; the eight separate checks are gone. A swim Speed of that kind now also protects against Terrain Advantage in water, and both kinds work in pit scenes.
+- A bonus to climb or swim Speed does not raise a Speed that already follows the land Speed.
+- An imported Speed bonus typed in by hand in Pathbuilder cannot be told apart from Fleet, so it would add to a worn item's bonus.
+- `fuzz-worn-entries.ts` now computes AC and movement distance itself and deals damage to every form of a charm: 8,319 cases over 337 worn entries, no mismatch.
+- Charms of Resistance ×3: the energy is fixed when the charm is made, so the owner records it once on the roster (`InventoryItemEntry.madeFor`, `recordWornForm`), like a bane oil. A charm without a recorded energy resists nothing. A ChoiceSet with literal choices compiles to one Resistance for each, under `item:made-for:<type>`.
+- Still waiting for a stored skill choice: Helm of Zeal ×2 (the deity's divine skill) and Eidolon Cape (the eidolon's tradition).
+- Not compiled: items for mounts and companions (Alacritous Horseshoes), Speeds that need a toggle or a terrain (Cloak of Waves & Clouds, Arboreal Boots, snowshoes), Supramarine and Land-delver's Chairs.
+- Next: the aeon stone resonance and alchemist goggles tables.
 
 **Active 1.3** (survey checkpoint, no code yet). Campaign GrantItem/ChoiceSet blockers: 14 sources, about 82 occurrences. They come in three shapes.
 

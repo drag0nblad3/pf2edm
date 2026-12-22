@@ -2,7 +2,7 @@ import {independentPassenger} from '../combat/mountedPair';
 import {ownsAstralPounce} from './astralBlink';
 import {clingingFollowers} from './clingingAttachment';
 import {independentActionActive} from './minionCommand';
-import {classFeatAthleteSpeedFraction,classFeatSwimEqualsLand} from '../combat/classFeatPassives';
+import {derivedSpeedFraction} from '../combat/derivedSpeeds';
 import {timedConsumableSwimEqualsLand} from './timedConsumableEffects';
 import {ancestryFlight} from '../combat/ancestryFlight';
 import {roundUseIssue} from './abilityResources';
@@ -77,7 +77,7 @@ function classifyGroundMovement(state:readonly Combatant[],actorId:string,mode:B
     return {route:'rejected',reason:burst.name+' requires an unused round activation'};
   const jumping=mode==='leap'||mode==='quick_jump'||mode==='long_jump';
   const constructClimb=mode==='climb'&&constructClimbSpeed(actor)!==undefined;
-  const nativeClimb=mode==='climb'&&(reviewedClimbSpeed(actor)!==undefined||classFeatAthleteSpeedFraction(actor)!==undefined);
+  const nativeClimb=mode==='climb'&&(reviewedClimbSpeed(actor)!==undefined||derivedSpeedFraction(actor,'climb')!==undefined);
   if(nativeClimb&&(constructClimb&&!ownedConstructClimb(state,actor,geometry.strike?.turnOwnerId)||assured))return {route:'rejected',reason:'Climb Speed requires its valid source and does not use Assurance'};
   const flightSneak=mode==='sneak'&&usesFlightForSneak(actor);
   const special=mode==='tumble'||mode==='climb'||mode==='sneak'||jumping;
@@ -120,7 +120,7 @@ function classifyGroundMovement(state:readonly Combatant[],actorId:string,mode:B
     const issue=movementConsequenceIssue(actor,cell.path,tileMap,geometry.movementConsequences,state,geometry.strike?.regeneration);
     if(issue)return {route:'rejected',reason:issue};
   }
-  const alternate=mode==='fly'&&reviewedFlySpeed(actor,nowSeconds)!==undefined||mode==='climb'&&nativeClimb||mode==='swim'&&(reviewedSwimSpeed(actor)!==undefined||classFeatSwimEqualsLand(actor)||classFeatAthleteSpeedFraction(actor)!==undefined||timedConsumableSwimEqualsLand(actor.conditions));
+  const alternate=mode==='fly'&&reviewedFlySpeed(actor,nowSeconds)!==undefined||mode==='climb'&&nativeClimb||mode==='swim'&&(reviewedSwimSpeed(actor)!==undefined||derivedSpeedFraction(actor,'swim')!==undefined);
   const suppressReactions=forceSuppressReactions||movementSuppressesReactions(actor,mode,cell.cost,movementAllowanceFt(actor,state,alternate&&(mode==='fly'||mode==='climb'||mode==='swim')?mode:'stride',mode==='fly'?reviewedFlySpeed(actor,nowSeconds):undefined,5,nowSeconds),alternate)||springTrapActive(actor,geometry.strike?.turnOwnerId,geometry.strike?.round);
   if(!suppressReactions){
     for(const key of jumping?cell.path.slice(0,1):cell.path.slice(0,-1)){

@@ -3,7 +3,7 @@ import {isAeonStone,investedSocketPairs,resonantStone} from '../../aeonStoneSock
 import type { CharacterSheet,Combatant,SkillKey,WornSaveState,WornSaveAcquisition,WornSkillState,WeaponAttack } from '../../../types/pf2e';
 import { stackModifiers,type NumericModifier } from '../resolution/modifiers';
 import {targetDistanceFact} from './wornRules';
-import {wornCatalog,wornItem,wornMatches,wornRevision,type WornCatalogItem} from './wornCatalog';
+import {aidsWearer,guardsWearer,wornCatalog,wornItem,wornMatches,wornRevision,type WornCatalogItem} from './wornCatalog';
 import {EIDOLON_PRESETS} from '../../pf2eCompanions';
 import {confirmedEidolonInvestment} from './eidolonInvestmentSource';
 import {sharedEidolonResilient} from './eidolonEquipment';
@@ -18,7 +18,7 @@ const norm=memoizeText(name=>name.trim().toLowerCase().replace(/[’‘]/g,"'").
 const resonanceSkills:Record<string,Selector>={'equipment:V5kv7e1r2qV2k3lf':'deception','equipment:WvZkoHotuLzcoxrL':'diplomacy'};
 const resonances=new Map<string,WornCatalogItem>(Object.entries(resonanceSkills).map(([stone,selector])=>{
  const id=stone+':resonance';
- return [id,{id,name:'Aeon stone resonance',usage:'worn',invested:false,publication:'The Dead God\'s Hand',modifiers:[{id:id+'/rule:0',index:0,selector,value:1,type:'item'}],saveModifiers:[],unhandled:0}];
+ return [id,{id,name:'Aeon stone resonance',usage:'worn',invested:false,publication:'The Dead God\'s Hand',modifiers:[{id:id+'/rule:0',index:0,selector,value:1,type:'item'}],saveModifiers:[],armorModifiers:[],speedModifiers:[],speeds:[],unhandled:0}];
 }));
 const activeSource=(id:string)=>wornItem(id)??resonances.get(id);
 export const ownedWornItemSources=(pc:WornOwner)=>{
@@ -137,7 +137,7 @@ export function setWornItemRule(pc:CharacterSheet,sourceId:string,active:boolean
 export function projectWornSaveState(pc:CharacterSheet):WornSaveState|undefined{
  const resilient=explicitRuneTier(pc.armorResilient);
  if(pc.passiveSaveBase!=='pathbuilder-resilient-v1'||resilient===undefined||pc.passiveItemBase!=='pathbuilder-skill-perception-v1')return;
- return {resilient,sourceIds:activeWornItems(pc).active.filter(i=>i.saveModifiers.length).map(i=>i.id)};
+ return {resilient,sourceIds:activeWornItems(pc).active.filter(guardsWearer).map(i=>i.id)};
 }
 
 
@@ -170,7 +170,7 @@ export function expectedWornSaveAcquisitions(party:readonly CharacterSheet[]):Re
  * Old or unknown imported bases must not declare this provenance. */
 export function projectWornSkillState(pc:CharacterSheet):WornSkillState|undefined{
  if(pc.passiveItemBase!=='pathbuilder-skill-perception-v1')return;
- const active=activeWornItems(pc).active.filter(i=>i.modifiers.length);
+ const active=activeWornItems(pc).active.filter(aidsWearer);
  const included:WornSkillState['included']={};
  for(const selector of [...Object.keys(pc.skills),'perception'] as Selector[]){
   included[selector]=stackModifiers(wornCandidates(active,selector)).total;
@@ -280,7 +280,7 @@ export function wornSkillModifiers(actor:Pick<Combatant,'wornSkillState'>&Partia
  const items:WornCatalogItem[]=[];
  for(const id of new Set(state.sourceIds)){
   const item=activeSource(id);
-  if(!item?.modifiers.length)return;
+  if(!item||!aidsWearer(item))return;
   items.push(item);
  }
  const candidates=wornCandidates(items,selector);

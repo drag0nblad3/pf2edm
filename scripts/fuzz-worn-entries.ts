@@ -1,4 +1,4 @@
-// Headless check of worn items' constant bonuses and resistances (slice 4.1). The oracle reads
+// Headless check of worn items' constant bonuses, AC, Speeds and resistances (slice 4.1). The oracle reads
 // the raw pinned rules, with only the reviewed corrections applied, and decides
 // each Foundry option itself. The live owner must give a wearer exactly those
 // bonuses in every combination of circumstances, and nobody else any.
@@ -8,6 +8,9 @@ import {expectedWornSaveAcquisitions,projectWornSaveState,projectWornSkillState,
 import {wornSaveModifiers} from '../src/lib/rules/imports/wornSaveModifiers';
 import {resolveDamagePackets} from '../src/lib/damagePackets';
 import {wornContextualResistances,wornPassiveSource,wornPersistentResistance} from '../src/lib/rules/integration/wornResistanceEquipment';
+import {wornSpeedModifiers} from '../src/lib/rules/imports/wornMovement';
+import {getEffectiveAC} from '../src/lib/rules/combat/armorClass';
+import {movementAllowanceFt} from '../src/lib/rules/combat/reachability';
 import {ignoresSneakCover} from '../src/lib/rules/imports/wornRules';
 import type {SourceDoc} from './compile-entries';
 import type {WornCorrection} from './entry-worn-rules';
@@ -41,7 +44,7 @@ export function checkWornEntry(entry:CompiledEntry,doc:SourceDoc,corrections:rea
  for(const c of corrections)if(c.rule)published[c.index]=c.rule as Raw;
  const compiled=new Set(entry.rules.map(r=>Number(/\/rule:(\d+):/.exec(r.id)![1])));
  const played=published.flatMap((r,index)=>r.key==='FlatModifier'&&compiled.has(index)?[{...r,type:r.type as string|undefined,index}]:[]);
- const live=(r:Raw)=>r.key==='FlatModifier'&&[...skills,'perception','perception-dc',...saves,...saves.map(s=>s+'-dc')].some(s=>covers(r,s));
+ const live=(r:Raw)=>r.key==='FlatModifier'&&[...skills,'perception','perception-dc',...saves,...saves.map(s=>s+'-dc')].some(s=>covers(r,s))||r.key==='FlatModifier'&&[r.selector].flat().some(s=>s==='ac'||/^(?:all|land|climb|swim)-speeds?$/.test(String(s)))||['BaseSpeed','DexterityModifierCap'].includes(String(r.key));
  published.forEach((r,i)=>{if((live(r)||r.key==='Resistance')&&!compiled.has(i)&&!entry.unresolvedClauses.some(c=>c.startsWith('Rule '+i+' ')))fail('rule '+i+' is neither played nor listed');});
  if(entry.worn?.usage!==doc.system.usage?.value||entry.worn?.invested!==(doc.system.traits?.value??[]).includes('invested')||entry.worn?.publication!==doc.publication?.title)fail('worn use differs from the source');
 
@@ -95,26 +98,70 @@ export function checkWornEntry(entry:CompiledEntry,doc:SourceDoc,corrections:rea
      inflictedConditions:named('inflicts:').filter(c=>c!=='prone').map(c=>c[0].toUpperCase()+c.slice(1))},named('origin:trait:')).candidates);
   }
  }
+ // Best bonus of each type, as printed; a worn item never stacks with itself.
+ const best=(rules:readonly Raw[])=>['item','status','circumstance'].map(t=>Math.max(0,...rules.filter(r=>r.type===t).map(r=>r.value??0)));
+ const on=(selector:string,facts:readonly string[])=>played.filter(r=>[r.selector].flat().some(s=>s===selector)&&sourcePredicate(r.predicate,new Set(facts)));
+ const check=(what:string,want:number,plain:number,got:(c:Combatant)=>number)=>{
+  cases++;
+  if(want!==plain)bonuses++;
+  if(got(wearer)!==want)fail(what+': expected '+want+', got '+got(wearer));
+  if(others.some(c=>got(c)!==plain))fail(what+': a creature not wearing it changes');
+ };
+ // AC: the armor's own item bonus and a better one compete, and a cap limits Dexterity.
+ const cap=Math.min(...published.flatMap((r,i)=>r.key==='DexterityModifierCap'&&compiled.has(i)&&sourcePredicate(r.predicate,new Set())?[r.value??0]:[]),99);
+ if(cap<99||played.some(r=>[r.selector].flat().includes('ac')))for(const armor of [0,1,4])for(const dexterity of [2,7])for(const verified of [true,false])
+  for(const unholy of [false,true])for(const flanked of [false,true])for(const movementReaction of [false,true]){
+   const own=17+dexterity+armor;
+   const stand=(c:Combatant)=>({...c,x:1,y:0,zFt:0,level:5,ac:own,playerAttributes:{str:0,dex:dexterity,con:0,int:0,wis:0,cha:0},weapons:[],
+    ...(verified?{armorClassBasis:{ownerId:'wearer',level:5,rank:2,dexterity,armorSource:'armor:test',armorItemBonus:armor,potency:0,dexterityCap:9}}:{})}) as unknown as Combatant;
+   const foe=(id:string,x:number)=>({id,side:'enemy',x,y:0,zFt:0,level:5,conditions:[],traits:unholy?['unholy']:[],weapons:[{id:'claw',reachFt:5,isRanged:false,traits:[]}]}) as unknown as Combatant;
+   const foes=[foe('foe',0),...(flanked?[foe('friend',2)]:[])];
+   const facts=[...(unholy?['origin:trait:unholy']:[]),...(flanked?['self:flanked']:[]),...(movementReaction?['reaction:movement']:[])],[item,status,circumstance]=best(on('ac',facts));
+   const plain=own-(flanked?2:0),change=verified?Math.min(0,cap-dexterity)+Math.max(0,item-armor):0;
+   check('AC '+[armor,dexterity,verified,...facts].join(','),plain+change+status+circumstance,plain,c=>getEffectiveAC(stand(c),foes[0],[stand(c),...foes],new Map(),{ranged:false,movementReaction}).ac);
+  }
+ const shares:Record<string,number>={'@actor.system.movement.speeds.land.value':1,'@actor.system.movement.speeds.land.value*0.5':.5};
+ // Speeds: land, an alternate Speed the wearer already has, one the item grants, and flight.
+ const granted=(mode:string)=>Math.max(0,...published.flatMap((r,i)=>r.key==='BaseSpeed'&&compiled.has(i)&&r.selector===mode&&sourcePredicate(r.predicate,new Set())?[shares[String(r.value)]??0]:[]));
+ const grants=(mode:string)=>entry.rules.some(r=>r.type==='BaseSpeed'&&r.data.selector===mode);
+ if(grants('climb')||grants('swim')||played.some(r=>[r.selector].flat().some(s=>/-speeds?$/.test(String(s)))))for(const base of [25,30])for(const own of [undefined,20])for(const fleeing of [false,true]){
+  const facts=fleeing?['self:condition:fleeing']:[],bonus=(speed:string)=>best([...on(speed,facts),...on('all-speeds',facts)]).reduce((a,b)=>a+b,0);
+  const move=(c:Combatant)=>({...c,speedFt:base,level:5,actionsRemaining:3,conditions:fleeing?[{name:'Fleeing'}]:[],...(own?{alternateSpeeds:{climb:own,swim:own}}:{})}) as unknown as Combatant;
+  const land=base+bonus('land-speed'),label=[base,own,...facts].join(',');
+  for(const speed of ['land','climb','swim','fly'] as const)compare(speed+' Speed '+label,[...on(speed+'-speed',facts),...on('all-speeds',facts)],c=>wornSpeedModifiers(move(c),speed));
+  check('land Speed '+label,land,base,c=>movementAllowanceFt(move(c),[move(c)],'stride'));
+  check('fly Speed '+label,40+best(on('all-speeds',facts)).reduce((a,b)=>a+b,0),40,c=>movementAllowanceFt(move(c),[move(c)],'fly',40));
+  for(const mode of ['climb','swim'] as const)if(own||grants(mode)){
+   const without=movementAllowanceFt(move(others[0]),[move(others[0])],mode);
+   check(mode+' Speed '+label,Math.max(own?own+bonus(mode+'-speed'):0,Math.floor(land*granted(mode))),without,c=>movementAllowanceFt(move(c),[move(c)],mode));
+  }
+ }
  // Resistances follow the physical item: 40 damage of each type, by a plain foe and by a swarm.
  const guards=published.flatMap((r,i)=>r.key==='Resistance'&&compiled.has(i)?[r]:[]);
  if(guards.length){
-  const item={id:'worn-item',name:doc.name,equipmentSourceId:doc.id,quantity:1,carryState:'worn',invested:true} as unknown as InventoryItemEntry;
-  const carrier=(row:InventoryItemEntry)=>{const link=wornPassiveSource(row,[row]);return {id:'wearer',side:'pc',level:5,conditions:[],
-   carriedItems:[{id:row.id,name:row.name,hands:1,drawAllowed:false,...(link?{wornPassiveSourceId:link.id}:{})}],heldItemHands:{}} as unknown as Combatant;};
-  const owner=carrier(item),without=[carrier({...item,invested:false}),carrier({...item,carryState:'stowed'}),carrier({...item,name:'Another item'}),{...owner,masterCombatantId:'x'} as Combatant];
-  const physical=['bludgeoning','piercing','slashing','bleed'];
-  for(const swarm of [false,true])for(const type of [...physical,'acid','cold','electricity','fire','force','mental','poison','sonic','spirit','vitality','void']){
+  // An item made against one of several types resists that one, and none until it is recorded.
+  const flag=guards.map(r=>/rulesSelections\.(\w+)\}$/.exec(String(r.type))?.[1]).find(Boolean);
+  const forms=flag?[undefined,'force',...(published as {flag?:string;choices?:{value:string}[]}[]).find(r=>r.flag===flag)!.choices!.map(c=>c.value)]:[undefined];
+  for(const madeFor of forms){
+   const typesOf=(r:Raw)=>[r.type].flat().flatMap(t=>String(t).startsWith('{item|')?madeFor&&madeFor!=='force'?[madeFor]:[]:[t]);
+   const item={id:'worn-item',name:doc.name,equipmentSourceId:doc.id,quantity:1,carryState:'worn',invested:true,madeFor} as unknown as InventoryItemEntry;
+   const carrier=(row:InventoryItemEntry)=>{const link=wornPassiveSource(row,[row]);return {id:'wearer',side:'pc',level:5,conditions:[],
+    carriedItems:[{id:row.id,name:row.name,hands:1,drawAllowed:false,...(link?{wornPassiveSourceId:link.id,wornPassiveMadeFor:link.madeFor}:{})}],heldItemHands:{}} as unknown as Combatant;};
+   const owner=carrier(item),without=[carrier({...item,invested:false}),carrier({...item,carryState:'stowed'}),carrier({...item,name:'Another item'}),{...owner,masterCombatantId:'x'} as Combatant];
+   const physical=['bludgeoning','piercing','slashing','bleed'];
+   for(const swarm of [false,true])for(const type of [...physical,'acid','cold','electricity','fire','force','mental','poison','sonic','spirit','vitality','void']){
+    cases++;
+    const want=Math.max(0,...guards.filter(r=>typesOf(r).some(t=>t===type||t==='physical'&&physical.includes(type))&&!r.exceptions?.includes(type)&&sourcePredicate(r.predicate,new Set(swarm?['origin:trait:swarm']:[]))).map(r=>r.value??0));
+    const taken=(c:Combatant)=>resolveDamagePackets({...c,resistances:wornContextualResistances(c,{side:'enemy',traits:swarm?['swarm']:[]},{direct:true,damageType:type})},[{type,amount:40}]).total;
+    if(want)bonuses++;
+    if(taken(owner)!==40-want)fail(type+(swarm?' from a swarm':'')+': expected resistance '+want+', took '+taken(owner)+' of 40');
+    if(without.some(c=>taken(c)!==40))fail(type+': a creature not wearing it resists');
+   }
+   const lasting=Math.max(0,...guards.filter(r=>r.type==='persistent-damage'&&sourcePredicate(r.predicate,new Set())).map(r=>r.value??0));
    cases++;
-   const want=Math.max(0,...guards.filter(r=>[r.type].flat().some(t=>t===type||t==='physical'&&physical.includes(type))&&!r.exceptions?.includes(type)&&sourcePredicate(r.predicate,new Set(swarm?['origin:trait:swarm']:[]))).map(r=>r.value??0));
-   const taken=(c:Combatant)=>resolveDamagePackets({...c,resistances:wornContextualResistances(c,{side:'enemy',traits:swarm?['swarm']:[]},{direct:true,damageType:type})},[{type,amount:40}]).total;
-   if(want)bonuses++;
-   if(taken(owner)!==40-want)fail(type+(swarm?' from a swarm':'')+': expected resistance '+want+', took '+taken(owner)+' of 40');
-   if(without.some(c=>taken(c)!==40))fail(type+': a creature not wearing it resists');
+   if(lasting)bonuses++;
+   if(wornPersistentResistance(owner)!==lasting||without.some(c=>wornPersistentResistance(c)))fail('persistent damage: expected resistance '+lasting);
   }
-  const lasting=Math.max(0,...guards.filter(r=>r.type==='persistent-damage'&&sourcePredicate(r.predicate,new Set())).map(r=>r.value??0));
-  cases++;
-  if(lasting)bonuses++;
-  if(wornPersistentResistance(owner)!==lasting||without.some(c=>wornPersistentResistance(c)))fail('persistent damage: expected resistance '+lasting);
  }
  if(!bonuses)fail('no situation grants a bonus');
  return {cases,bonuses,failures};

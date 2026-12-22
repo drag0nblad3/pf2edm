@@ -102,6 +102,8 @@ export interface InventoryItemEntry {
   traits?: string[];
   /** Pinned published equipment compendium ID, when resolved. */
   equipmentSourceId?: string;
+  /** The form this exact item was made in, such as the energy a charm resists. */
+  madeFor?: string;
   /** Matching runtime worn-item rule catalog ID, when applicable. */
   wornRuleSourceId?: string;
   /** Linked WeaponAttack ID on CharacterSheet.weapons, when this entry represents a weapon. */
