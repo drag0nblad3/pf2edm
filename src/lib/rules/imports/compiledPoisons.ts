@@ -40,12 +40,15 @@ export function compiledInjuryPoison(equipmentId:string){
 }
 const venomEntries=(rootId:string)=>(embeddedEntries.get(rootId)??[]).flatMap(entry=>{const data=exposure(entry);return data?[{entry,data}]:[];});
 export const isCompiledVenomRoot=(rootId:string)=>venomEntries(rootId).length===1;
-/** The one venom of a creature and the one melee Strike that carries it. Read
- * on demand: the bestiary itself imports the affliction catalog. */
+/** A Strike names its rider by the ability's slug, or by its name in slug form. */
+export const venomSlug=(ability:{name:string;slug?:string}):string=>ability.slug??ability.name.toLowerCase().replace(/['’]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+/** The one venom of a creature and every Strike that carries it. Read on
+ * demand: the bestiary itself imports the affliction catalog. */
 export function compiledVenom(rootId:string){
  const found=venomEntries(rootId);
  if(found.length!==1)return;
- const [{entry,data}]=found,root=lookupCreature(rootId),abilities=root?.abilities.filter(a=>a.name===entry.actions[0].source.name&&a.action==='passive')??[],slug=abilities[0]?.slug,strikes=root?.strikes.filter(s=>slug!==undefined&&s.attackEffects.includes(slug))??[];
- if(!root||abilities.length!==1||!slug||strikes.length!==1||strikes[0].isRanged)throw Error('Compiled venom has no single melee Strike: '+entry.sourceId);
- return {source:{rootId,itemId:entry.sourceId.slice(rootId.length+'/item:'.length),slug,strikeId:strikes[0].id,attackEffects:[...strikes[0].attackEffects] as readonly string[]},...bound(slug,data),sourceLevel:root.level,originTraits:[...root.traits]};
+ const [{entry,data}]=found,root=lookupCreature(rootId),abilities=root?.abilities.filter(a=>a.name===entry.actions[0].source.name&&a.action==='passive')??[],slug=abilities.length===1?venomSlug(abilities[0]):undefined,strikes=root?.strikes.filter(s=>slug!==undefined&&s.attackEffects.includes(slug))??[];
+ if(!root||!slug||!strikes.length)throw Error('Compiled venom has no Strike: '+entry.sourceId);
+ return {source:{rootId,itemId:entry.sourceId.slice(rootId.length+'/item:'.length),slug,strikeId:strikes[0].id,attackEffects:[...strikes[0].attackEffects] as readonly string[],
+  strikes:Object.fromEntries(strikes.map(s=>[s.id,[...s.attackEffects]])) as Readonly<Record<string,readonly string[]>>},...bound(slug,data),sourceLevel:root.level,originTraits:[...root.traits]};
 }
