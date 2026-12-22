@@ -11,7 +11,7 @@ export type WeaponDiceOverride = {
 const faces = [4,6,8,10,12] as const;
 export function resolveWeaponDice(base:{count:number;faces:number},critical:boolean,
   changes:readonly WeaponDiceOverride[]=[]){
-  if (!Number.isSafeInteger(base.count)||base.count<0||!Number.isSafeInteger(base.faces)||base.faces<2)
+  if (!Number.isSafeInteger(base.count)||base.count<0||!Number.isSafeInteger(base.faces)||base.faces<1)
     throw new RangeError('Invalid weapon dice base');
   const ids=new Set<string>();
   for(const change of changes){
@@ -54,8 +54,8 @@ export interface WeaponDamageInput {
   diceOverrides?: readonly WeaponDiceOverride[];
 }
 function dice(count: number, sides: number, roll: DieRoller): number[] {
-  if (!Number.isSafeInteger(count) || count < 0 || !Number.isSafeInteger(sides) || sides < 2) throw new RangeError('Invalid damage dice');
-  return Array.from({ length: count }, () => checkedDie(roll, sides));
+  if (!Number.isSafeInteger(count) || count < 0 || !Number.isSafeInteger(sides) || sides < 1) throw new RangeError('Invalid damage dice');
+  return Array.from({ length: count }, () => sides===1?1:checkedDie(roll, sides));
 }
 const sum = (values: readonly number[]) => values.reduce((a, b) => a + b, 0);
 /** Weapon base damage only. Other components (precision, runes, splash, etc.)

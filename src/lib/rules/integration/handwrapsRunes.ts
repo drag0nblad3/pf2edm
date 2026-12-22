@@ -1,3 +1,5 @@
+import {wornPassiveValue} from './wornResistanceEquipment';
+import {weaponHands,weaponReady,isShieldAttachment} from '../../playerEquipmentRules';
 import type { Combatant, InventoryItemEntry, WeaponAttack } from '../../../types/pf2e';
 import { explicitRuneTier } from '../imports/equipmentProvenance';
 import { handwrapsFundamentalRunes } from '../imports/eidolonInvestmentSource';
@@ -121,4 +123,17 @@ export function applyHandwrapsToUnarmedWeapon(
     damageDice: weapon.damageDice + (nextStr - curStr),
     propertyRunes: addedProps.length ? [...weapon.propertyRunes, ...addedProps] : weapon.propertyRunes,
   };
+}
+
+/** Replicate exactly the primary hand's fundamental runes onto the off-hand
+ * melee weapon while both are wielded. Never persist the projected change
+ * or mirror property runes, unarmed attacks, thrown modes or held-only stock. */
+export function projectWornFundamentalMirror(actor:Combatant):Combatant{
+ if(!wornPassiveValue(actor,'fundamentalMirror')||actor.shieldHeld||!actor.heldWeaponHands)return actor;
+ const held=actor.weapons.filter(w=>!w.isRanged&&!isUnarmedWeapon(w)&&!isShieldAttachment(w)&&weaponHands(w)===1&&actor.heldWeaponHands?.[w.id]===1&&weaponReady(actor,w));
+ if(held.length!==2||held[0].id===held[1].id||Object.values(actor.heldWeaponHands).reduce((n,h)=>n+h,0)!==2)return actor;
+ const [primary,offhand]=held,srcPot=explicitRuneTier(primary.potency),srcStr=explicitRuneTier(primary.striking),dstPot=explicitRuneTier(offhand.potency),dstStr=explicitRuneTier(offhand.striking);
+ if(srcPot===undefined||srcStr===undefined||dstPot===undefined||dstStr===undefined||offhand.damageDice<1+dstStr)return actor;
+ if(srcPot===dstPot&&srcStr===dstStr)return actor;
+ return {...actor,weapons:actor.weapons.map(w=>w.id!==offhand.id?w:{...w,potency:srcPot,striking:srcStr,attackBonus:w.attackBonus+srcPot-dstPot,damageDice:w.damageDice+srcStr-dstStr})};
 }

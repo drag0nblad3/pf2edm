@@ -13,7 +13,7 @@ export function probePartyItemActivations(sheet:CharacterSheet,arena:CombatEncou
  const out:ItemActivationProbe[]=[];
  for(const item of computeInventorySummary(sheet).items){
   const review=reviewedItemSpellActivation(item.equipmentSourceId);
-  if(!review)continue;
+  if(!review||review.recipient==='utility')continue;
   const issues:string[]=[],result:ItemActivationProbe={sourceId:review.equipmentId,name:item.name,verified:false,issues};
   out.push(result);
   let owner=sheet;

@@ -107,7 +107,7 @@ const definitions: TraitDefinition[] = [
   m('unstable',action,2,[['unstable-permission','D']]),
   m('cursebound',action,2,[['cursebound-raise','D']]),
   ...['backstabber','backswing','propulsive','brutal','concussive','kickback','twin','splash','razing'].map(id=>m(id,weapon,2,[['weapon-'+id,'C']])),
-  ...['parry','combination','modular','free-hand','tethered','concealable','attached'].map(id=>m(id,weapon,2,[['weapon-'+id,'A']])),
+  ...['parry','combination','modular','free-hand','tethered','concealable','hampering','attached'].map(id=>m(id,weapon,2,[['weapon-'+id,'A']])),
   ...['invested','focused','cursed','apex','mutagen','comfort','flexible','bulwark','noisy','expandable'].map(id=>m(id,all,2,[['item-'+id,'D']])),
   ...['amphibious','aquatic','troop','shade','soulbound'].map(id=>m(id,['creature'],2,[['creature-'+id,'D']])),
   ...['alchemist','barbarian','bard','champion','cleric','druid','fighter','gunslinger','inventor','investigator','kineticist','magus','monk','oracle','psychic','ranger','rogue','sorcerer','summoner','swashbuckler','thaumaturge','witch','wizard','animist','exemplar','guardian','commander'].map(id => classification(id,all)),
