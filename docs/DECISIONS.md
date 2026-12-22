@@ -69,3 +69,9 @@ User-directed. Pathfinder Society boons (157) depend on organized-play slotting 
 User-directed. 1,046 exact source IDs are recorded DNI with no replacement, so later slices skip them. Whole groups: Kingmaker kingdom and army rules, adventure-specific actions, campaign effects, leftover boon effects, the influence, infiltration, hexploration and duel actions, mythic rules, vehicles and their archetypes, remaining rituals, deviant classifications, psychic duel feats, the Stamina variant, the Captain archetype, and unplaced unique, artifact, relic, cursed, intelligent and mythic items. The other 36 are individual feats, actions and spells.
 
 Items already placed in a campaign or bound at runtime stay eligible, as do Resurrect, Reincarnate and the ancestry speech feats already in code. Creature abilities were not part of this review.
+
+## 2026-12-21 — Creature abilities without encounter use are DNI, communication stays
+
+User-directed. 835 embedded creature abilities are recorded DNI by exact source ID: delayed return after death, Mythic Point actions, covens, long-range sensing, wishes and contracts, place or faith bindings, lengthy crafting and rituals, planar, time and weather effects, disguise and personality flavor, physiology and ship-only actions.
+
+Languages, telepathy and speech with animals or plants stay eligible because creatures can use them to communicate with allies in combat. Deep Breath (underwater breathing is modeled), passive mythic defenses, short-range senses, immunities and returns within rounds also stay eligible. Creature spells were not part of this review.
