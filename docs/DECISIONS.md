@@ -78,7 +78,7 @@ Languages, telepathy and speech with animals or plants stay eligible because cre
 
 ## 2026-12-21 — Player and creature communication is eligible again
 
-User-directed. 21 earlier DNI entries that let characters or creatures communicate are removed from the register: Mindlink, Speak with Animals, Speak with Plants, eleven feats including Animal Empathy, Plant Empathy and Sign Language, Kinspeech, and six creature abilities. This supersedes the 2026-12-19 exclusion of Familiar's Language. Lifting DNI does not implement them. The Silent Whisper psychic is granted Mindlink again.
+User-directed. 21 earlier DNI entries that let characters or creatures communicate are removed from the register: Mindlink, Speak with Animals, Speak with Plants, eleven feats including Animal Empathy, Plant Empathy and Sign Language, Kinspeech, and six creature abilities. This supersedes the 2026-12-19 exclusion of Familiar's Language. Lifting DNI does not implement them. The Silent Whisper psychic is granted Mindlink again, and characters saved without it receive it at their next level-up.
 
 Still DNI: speech with stones, objects or magic, long-distance or slow messages such as Sending and Dream Message, and Lesser Comprehension Elixir, which only reads text.
 
