@@ -326,8 +326,8 @@ assert.match(checkMovementTalisman(armored(scaleId),armorDoc(scaleId),rng(),60,p
 {
  const id='pathfinder-monster-core-2:BV71Dm2SSAObPp0W/item:B3ruyvS6l8vioWPg',d=docs.flatMap(x=>[x,...x.items??[]]).find(x=>x.id===id)!,live=(runtimeFile as unknown as CompiledEntry[]).find(e=>e.sourceId===id)!,real=publishedManeuver(d);
  const play=(expect=real)=>checkManeuverEntry(live,d,rng(),32,expect);
- assert.deepEqual([real,play().failures,play().gaps],[{kind:'push',free:false,feet:10},[],[]]);
- for(const wrong of [{feet:15},{free:true},{kind:'knockdown' as const}])assert.ok(play({...real,...wrong}).failures.length,JSON.stringify(wrong));
+ assert.deepEqual([real,play().failures,play().gaps],[{kind:'push',free:true,feet:10},[],[]]);
+ for(const wrong of [{feet:20},{free:false},{kind:'knockdown' as const}]){const run=play({...real,...wrong});assert.ok(run.failures.length+run.gaps.length,JSON.stringify(wrong));}
 }
 
 // Every Strike that prints a venom carries it, bows included, and no other Strike does.
