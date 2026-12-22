@@ -13,9 +13,9 @@ Baseline 2026-12-21 on main `1dd3db2`. Current column tracks the latest slice. A
 | Core L0–4 equipment, legacy [Dec 20 table](CORE_LOW_LEVEL_EQUIPMENT_CENSUS.md) | 213/360 (59.2%) | 213/360 (59.2%) | Recheck after migration |
 | L1–5 feats / R0–3 spells compiled + verified | — / — | 7/2,407 / 0/948 (`fuzz-compiled-content.ts`) | 100% eligible each |
 | L−1–5 bestiary fully playable | — | 0/2,876 from compiled entries | All eligible mechanics |
-| Automated Beyond Foundry | 0 | 0 | Verified prose actions or triggers |
+| Automated Beyond Foundry | 0 | 78 creature save activities from prose (3.3 checkpoint 1) | Verified prose actions or triggers |
 | Integration files (TS + MJS) | 747 | 747 | <50 |
-| Runtime + reviewed JSON | 24 (18 + 6) | 24 (18 + 6) | 0, ≤1 override |
+| Runtime + reviewed JSON | 24 (18 + 6) | 23 (17 + 6) | 0, ≤1 override |
 | Tests / scripts / docs / workflows | 652 / 267 / 190 / 14 | 652 / 267 / 191 / 14 | Preserve distinct checks |
 | CI wall, [#1165 ready run](https://github.com/drag0nblad3/pf2edm/actions/runs/50721419235) | 335.55 s | [90.25 s (#1167, docs)](https://github.com/drag0nblad3/pf2edm/actions/runs/50850526648) | 120–300 s |
 | Lint wall / peak RSS | 26.53 s / 5.65 GiB | 13.54 s / 2.53 GiB cold, 0.46 s / 38.45 MiB warm | Reduce both |
@@ -44,7 +44,7 @@ Use todo, in_progress, done or blocked. Done denotes delivered scope. Check requ
 | 2.4 | IR | components, enemy planner and appraisal | todo | — | Cards, previews and generic utility scoring | — |
 | 3.1 | Compiler | scripts/compile-entries.ts, scripts/foundry-unified-compiler.mjs, compendium shards | in_progress | [#1186](https://github.com/drag0nblad3/pf2edm/pull/1186), [#1187](https://github.com/drag0nblad3/pf2edm/pull/1187), [#1188](https://github.com/drag0nblad3/pf2edm/pull/1188), [#1189](https://github.com/drag0nblad3/pf2edm/pull/1189), checkpoint 5 | DNI first, AST, links, one ir-overrides.json. Supplies entries to 2.2 and 2.3 | `compile-entries.test.ts`, two identical full-archive runs, lint |
 | 3.2 | Compiler | scripts/fuzz-compiled-content.ts, fuzz-passive-rules.ts, fuzz-reaction-entries.ts and tests | done | checkpoints 1–5 | Verify references, legal debits and state changes per entry | Full archive on five seeds with no contradiction and the same 232 verified; all 1,179 executable entries accounted for; `fuzz-compiled-content.test.ts` with mutations, lint |
-| 3.3 | Compiler | scripts/extract-prose-ir.mjs | todo | — | Scan DNI, validate prose against source, replay arena | — |
+| 3.3 | Compiler | scripts/extract-prose-ir.mjs, scripts/fuzz-save-entries.ts | in_progress | checkpoint 1 | Creature save activities live from `compiled-entries.json`; `runtime-monster-save-abilities.json` and its builder deleted. Left: see the 3.3 handoff | `save-activity-entries.test.ts` with mutations, full archive, full Strike and monster suites, lint, census Δ0 |
 | 4.1 | Retirement | integration and equipment data | todo | — | Equipment and consumables | — |
 | 4.2 | Retirement | spellcasting and spell data | todo | — | Spells and effects | — |
 | 4.3 | Retirement | combat, enemy AI and creature data | todo | — | Monster hooks and abilities | — |
@@ -77,7 +77,7 @@ Mark active → migrated → deleted. Require schema, headless and campaign pari
 | --- | --- | --- | --- |
 | 4.1 | worn*, activations, affix, poison, ammo and weapon adapters | `runtime-worn-*`, `reviewed-item-spell-activations` | active |
 | 4.2 | basicTimedBuffSpells and spell adapters | `primitive-spell-actions`, `runtime-spell-save-rules`, `reviewed-direct-save-admission`, `reviewed-restricted-spell-sources` | active |
-| 4.3 | wisp*, wrigglingRush, enemyThirdActionHooks and creature adapters | `runtime-monster-*`, `runtime-creature-action-rules`, `reviewed-enemy-*` | active |
+| 4.3 | wisp*, wrigglingRush, enemyThirdActionHooks and creature adapters | `runtime-monster-*` (`runtime-monster-save-abilities` deleted in 3.3), `runtime-creature-action-rules`, `reviewed-enemy-*` | active |
 | 4.4 | ancestryActions*, bard*, witch*, wrestler*, boardClassActions, abilityGreenlight | `primitive-feat-actions`, `runtime-feat-rules`, `runtime-*-feat-rules`, `runtime-class-grants`, `runtime-owned-statistic-rules`, `runtime-strike-rider-rules`, `reviewed-formula-grants` | active |
 
 ## Active Handoff Block
@@ -206,6 +206,15 @@ Recommended order: add the deities pack (fonts, domains, favored weapon, sanctif
 - Treasure (153 coins, gems and art objects) is not counted as eligible: L0–4 items are now 27/1,671. Mundane gear stays counted.
 - What 3.2 does not prove: that a live owner applies a passive rule (1.x and 4.x), or anything about text that does not compile (3.1 and 3.3). The 53 `engine` entries belong to 2.2 and 4.3: 26 creatures whose Strike is not native, 20 defenses (mostly creature Shield Block) and 7 poisons.
 - Next: 3.3 (prose extraction), or more effect sentences in 3.1, since most abilities still do not compile in full. `thrallCommands.ts` still refuses a thrall's stationary move while a reaction threatens it.
+
+**Active 3.3, checkpoint 1 (2026-12-22).** `scripts/extract-prose-ir.mjs` (the former `monster-save-reader.mjs`) reads a creature's save activity from its text, after DNI, for any creature. `compile-entries.ts` emits one `save.activity` effect, and `compiledSaveActivities.ts` hands it to the existing live owner (`publishedMonsterSaveAbilities.ts`). `runtime-monster-save-abilities.json` and its builder are deleted.
+- Live and verified: 78 (the registry held 53, of which Stone Lion's has no supported combat action and was never playable). All 53 old readings are unchanged except Bodach's Stumblefoot, which now needs recipients who can see it, as its visual trait requires. Full archive: 1,185 → 1,553 executable entries, 255 → 333 verified; 287 of the new ones belong to creatures outside the runtime bestiary.
+- New forms: temporary immunity (whole activity, one degree, or this creature only), "knocked prone", a condition that worsens on a critical failure while the others stay, fixed recharges, once per round, day or 10 minutes, and areas that name enemies (`hostileOnly`). Holy and unholy activities now trigger that weakness, like Strikes.
+- The AI no longer uses such an activity when everyone it would reach is still immune.
+- `fuzz-save-entries.ts` re-reads the document with its own reader and fixes one die value per trial, so it compares the exact degree, damage, conditions, area edge, allies, recharge round and immunity end.
+- Still hand-written in `publishedMonsterSaveAbilities.ts`: Piercing Shriek, Captivating Lure, Draxie Dust, Strobe, Invoke Haunter of the Dark and two swarm bites.
+- Left, by blocker (placeable creatures): recipients limited to living, non-kin or grounded creatures; pushes (Coral, Air Scamp, Con Rit); Requirements lines; persistent damage inside a basic save (Ankhrav, Firewyrm); areas that linger (Conspirator and Cinder smoke, linnorm breaths); 1-to-3-action troop attacks; once per hour; Constrict and Trample glossary text.
+- Next: 1-to-3-action troop attacks (at least 21 abilities, one wording), then recipient limits and pushes.
 
 **Active 1.3** (survey checkpoint, no code yet). Campaign GrantItem/ChoiceSet blockers: 14 sources, about 82 occurrences. They come in three shapes.
 

@@ -47,6 +47,8 @@ export interface ReviewedSaveAbility {
  requiresVisualOrigin?:true;
  /** A published creature-family trait excluded from the area. */
  excludeRecipientTrait?:string;
+ /** The text names enemies, so the area spares the creature's own side. */
+ hostileOnly?:true;
 }
 /** Trusted player-derived definition; only a native ownership binder may supply one. */
 export type OwnedDoseConsumption={sourceId:string;applicationId:string;expiresAtSeconds:number};
@@ -61,7 +63,9 @@ const positive=(n:unknown):n is number=>typeof n==='number'&&Number.isSafeIntege
 const str=(s:unknown):s is string=>typeof s==='string'&&s.trim()===s&&s.length>0;
 const traits=new Set(['auditory','visual','mental','fear','concentrate','manipulate','incapacitation','magical','arcane','divine','occult','primal','emotion','fire','cold','electricity','acid','sonic','poison','air','water','earth','wood','metal','light','darkness','force','spirit','vitality','void','mindshift','psyche','psychic',
  // Settled by the shared save outcome's nonlethal knockout (Daze).
- 'nonlethal','impulse','kineticist','overflow']);
+ 'nonlethal','impulse','kineticist','overflow',
+ // Settled with the damage: the recipient's holy or unholy weakness applies.
+ 'holy','unholy']);
 const types=new Set(['acid','bleed','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit','vitality','void']);
 // A final signed flat adjustment is also used for acquired Weak/Elite
 // offensive abilities. The same rollFormula parser settles it before DoS.
@@ -70,7 +74,7 @@ const json=(v:unknown)=>JSON.parse(JSON.stringify(v)) as Json;
 export function reviewedSaveAbilityIssue(d:SaveAbility):string|undefined{
  const raw:unknown=d;
  if(!record(raw))return 'Incomplete or unknown ability fields';
- const common=['id','source','frequency','actions','traits','save','dc','magical','target','damage','outcomes',...(Object.hasOwn(raw,'randomOutcomes')?['randomOutcomes']:[]),...(Object.hasOwn(raw,'immunity')?['immunity']:[]),...(Object.hasOwn(raw,'timedPenalty')?['timedPenalty']:[]),...(Object.hasOwn(raw,'occupiedAffliction')?['occupiedAffliction']:[]),...(Object.hasOwn(raw,'excludeSourceRoot')?['excludeSourceRoot']:[]),...(Object.hasOwn(raw,'requiresVisualOrigin')?['requiresVisualOrigin']:[]),...(Object.hasOwn(raw,'excludeRecipientTrait')?['excludeRecipientTrait']:[])];
+ const common=['id','source','frequency','actions','traits','save','dc','magical','target','damage','outcomes',...(Object.hasOwn(raw,'randomOutcomes')?['randomOutcomes']:[]),...(Object.hasOwn(raw,'immunity')?['immunity']:[]),...(Object.hasOwn(raw,'timedPenalty')?['timedPenalty']:[]),...(Object.hasOwn(raw,'occupiedAffliction')?['occupiedAffliction']:[]),...(Object.hasOwn(raw,'excludeSourceRoot')?['excludeSourceRoot']:[]),...(Object.hasOwn(raw,'requiresVisualOrigin')?['requiresVisualOrigin']:[]),...(Object.hasOwn(raw,'excludeRecipientTrait')?['excludeRecipientTrait']:[]),...(Object.hasOwn(raw,'hostileOnly')?['hostileOnly']:[])];
  if(!exact(raw,isOwnedSaveAbility(d)?[...common,'owner',...(Object.hasOwn(raw,'consumeDose')?['consumeDose']:[]),...(Object.hasOwn(raw,'impulseJunction')?['impulseJunction']:[]),...(Object.hasOwn(raw,'metalJunctionType')?['metalJunctionType']:[])]:[...common,'revision','fingerprint','creatureId','nativeAbility','review',...(Object.hasOwn(d,'authoredIndex')?['authoredIndex']:[])]))return 'Incomplete or unknown ability fields';
  if(!str(d.id)||!d.source||!str(d.source.id)||!str(d.source.name)||d.id!==d.source.id)return 'Missing source provenance';
  if(isOwnedSaveAbility(d)?d.owner!=='player'||(d.consumeDose?d.source.kind!=='item':d.source.kind!=='feat'):!str(d.revision)||!str(d.fingerprint)||!str(d.creatureId)||d.source.kind!=='creature'||!str(d.source.origin)||d.review!=='complete')return 'Missing source provenance';
@@ -115,6 +119,8 @@ export function reviewedSaveAbilityIssue(d:SaveAbility):string|undefined{
  if(Object.hasOwn(raw,'excludeSourceRoot')&&(isOwnedSaveAbility(d)||d.target.kind!=='area'||!str(d.excludeSourceRoot)||d.excludeSourceRoot!==d.source.origin))return 'Unbound species exclusion';
  if(Object.hasOwn(raw,'requiresVisualOrigin')&&(isOwnedSaveAbility(d)||d.requiresVisualOrigin!==true||d.target.kind!=='area'||!d.traits.includes('visual')))return 'Invalid visual recipient requirement';
  if(Object.hasOwn(raw,'excludeRecipientTrait')&&(isOwnedSaveAbility(d)||d.target.kind!=='area'||!str(d.excludeRecipientTrait)||!(/^[a-z][a-z-]*$/).test(d.excludeRecipientTrait)))return 'Invalid recipient trait exclusion';
+ if(d.traits.includes('holy')&&d.traits.includes('unholy'))return 'Contradictory sanctification';
+ if(Object.hasOwn(raw,'hostileOnly')&&(isOwnedSaveAbility(d)||d.hostileOnly!==true||d.target.kind!=='area'))return 'Invalid enemy-only area';
  if(d.randomOutcomes!==undefined&&(isEnemySaveSpell(d)||!Array.isArray(d.randomOutcomes)||![2,4,6,8,10,12,20].includes(d.randomOutcomes.length)||d.randomOutcomes.some(t=>validateExplicitSaveOutcomes(t)||Object.values(t as SpellSaveOutcomes).some(o=>o.damageMultiplier!==0||o.persistent?.length))))return 'Invalid random save outcome tables';
  const outcomeIssue=validateExplicitSaveOutcomes(d.outcomes,undefined,isOwnedSaveAbility(d)&&['kineticist:tidal-hands','kineticist:tidal-hands-split'].includes(d.id));
  if(outcomeIssue)return outcomeIssue;

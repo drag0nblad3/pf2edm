@@ -20,23 +20,26 @@ export function consumableWasUsed(item:Pick<ConsumableItem,'id'|'name'>,ledger:r
  * use log. Ambiguous old logs are preserved, not given invented identities. */
 export function bindEncounterConsumableUses(party:readonly CharacterSheet[],actors:readonly Combatant[],logs:Readonly<Record<string,string[]>>):Record<string,string[]>{
  const result:Record<string,string[]>={};
- for(const [owner,names] of Object.entries(logs)){
+ // An item spent by an action that writes no log line is still spent.
+ const spenders=party.filter(p=>!Object.hasOwn(logs,p.id)&&actors.some(a=>a.sourceCharacterId===p.id&&!a.masterCombatantId)).map(p=>[p.id,[] as string[]] as const);
+ for(const [owner,names] of [...Object.entries(logs),...spenders]){
   const sheet=party.find(p=>p.id===owner),matches=actors.filter(a=>a.side==='pc'&&!a.masterCombatantId&&a.sourceCharacterId===owner);
   if(!sheet||matches.length!==1){result[owner]=[...names];continue;}
-  const source=sheet.consumables??[],current=matches[0].consumables??[],byName=new Map<string,string[]>();
+  const source=sheet.consumables??[],current=matches[0].consumables??[],byName=new Map<string,string[]>(),daily=new Set<string>();
   if(new Set(source.map(i=>i.id)).size!==source.length){result[owner]=[...names];continue;}
   for(const before of source){
    const after=current.filter(i=>i.id===before.id);
    if(after.length!==1)continue;
    const item=after[0],delta=item.usedThisSession-before.usedThisSession;
    if(item.name!==before.name||item.quantity!==before.quantity||!Number.isSafeInteger(delta)||delta<0||item.usedThisSession>item.quantity)continue;
-   if(delta){const uses=byName.get(item.name)??[];for(let i=0;i<delta;i++)uses.push(exactConsumableUse(item));byName.set(item.name,uses);}
+   if(delta){if(item.infused||item.quickAlchemyExpiry)daily.add(exactConsumableUse(item));const uses=byName.get(item.name)??[];for(let i=0;i<delta;i++)uses.push(exactConsumableUse(item));byName.set(item.name,uses);}
   }
   result[owner]=[...names];
   // Match all occurrences as one group; never assign one identity repeatedly.
-  for(const [name,entries] of byName)if(entries.length===names.filter(n=>n===name).length){
-   let index=0;result[owner]=result[owner].map((value,i)=>names[i]===name?entries[index++]:value);
+  for(const [name,entries] of byName)if(entries.length>=names.filter(n=>n===name).length){
+   let index=0;result[owner]=result[owner].map((value,i)=>names[i]===name?entries[index++]:value).concat(entries.slice(index).filter(use=>!daily.has(use)));
   }
+  if(!result[owner].length&&!names.length&&!Object.hasOwn(logs,owner))delete result[owner];
  }
  return result;
 }

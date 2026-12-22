@@ -15,6 +15,7 @@ import {loadLocalization} from './primitive-localization-source.mjs';
 import {hasSentence,onlyFlavor,parseAfflictionEffects,parseEffects,parseItemEffects,toggledModifier} from './entry-effects-grammar.mjs';
 import overrideFile from '../src/data/compendium/ir-overrides.json';
 import {parseActivation} from './entry-activation-grammar.mjs';
+import {readSaveActivity} from './extract-prose-ir.mjs';
 import {passiveParts} from './literal-passive-rules.mjs';
 import {translatePredicate} from '../src/lib/rules/imports/foundryTranslation.mjs';
 import {admissibleOwnedValue} from '../src/lib/rules/imports/ownedValueFacts';
@@ -235,7 +236,14 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
  const reading=link&&activation==='reaction'?glossary?.(link,d.name,root!):undefined;
  if(reading)reading.triggers.forEach((t,i)=>triggers.push({id:d.id+'/trigger:'+i,event:t.event,activation:'reaction',actionId:actions[0].id,predicate:t.predicate}));
  const effects=reading?reading.effects:onlyToggle&&!parsedEffects?.some(states)?undefined:falling?.effects??parsedEffects;
- if(effects){
+ // An activity whose whole text is one save against its area or target.
+ const activity=root?.type==='npc'&&activation==='action'&&actions.length&&!override&&!unresolved.length?readSaveActivity(d).mechanics:undefined;
+ if(activity){
+  // Cost and traits are the action's own.
+  const {actions:_cost,traits:_traits,magical:_magical,...data}=activity;
+  actions[0]={...actions[0],automation:'automated',target:data.target.kind==='area'?{min:0,max:0,kind:'area'}:{min:1,max:1,kind:'hostile-creature'},effects:[{id:d.id+'/save',type:'save.activity',data:data as unknown as EffectDefinition['data']}]};
+  unresolved.push(awaitingVerification);
+ }else if(effects){
   actions[0]={...actions[0],target:effects.some((e:EffectDefinition)=>e.data.target==='triggering-creature')?{min:1,max:1,kind:'triggering-creature'}:effects.some((e:EffectDefinition)=>e.data.target==='drinker')?{min:1,max:1,kind:'drinker'}:effects.some((e:EffectDefinition)=>e.data.target==='void-healed-creature')?{min:1,max:1,kind:'void-healed-creature'}:['item.coating','item.utility'].includes(effects[0].type)?{min:1,max:1,kind:String(effects[0].data.target)}:effects.some((e:EffectDefinition)=>e.data.target==='struck-creature')?{min:1,max:1,kind:'struck-creature'}:{min:0,max:0,kind:'self'},automation:'automated',
    effects:effects.map((e:EffectDefinition)=>({...e,id:d.id+'/'+e.id,...(e.when?{when:{...e.when,effectId:d.id+'/'+e.when.effectId}}:{})}))};
   unresolved.splice(0,unresolved.length,awaitingVerification);
@@ -309,7 +317,9 @@ export function* archiveDocs(root:string):Generator<SourceDoc>{
 const carried=new Set(equipmentCatalog.map(e=>e.id)),placed=new Set(creatureCatalog.map(c=>c.id));
 /** An embedded ability plays from its own entry only when no shared action owns
  * all its mechanics (a restricted Reactive Strike adds its weapon), and only for creatures the game can place. */
-const playsEmbedded=(e:CompiledEntry)=>placed.has(e.sourceId.split('/item:')[0])&&(e.actions.some(a=>a.effects.some(f=>['reaction.check-modifier','reaction.shield-block'].includes(f.type)||f.type==='reaction.melee-strike'&&f.data.weapon!==undefined))||deliversVenom(e));
+/** A stat block's save activity is chosen on its turn, by its unique name. */
+const savesOnTurn=(e:CompiledEntry)=>e.actions[0]?.effects[0]?.type==='save.activity'&&creatureRows.get(e.sourceId.split('/item:')[0])?.abilities.filter(a=>a.name===e.actions[0].source.name).length===1;
+const playsEmbedded=(e:CompiledEntry)=>placed.has(e.sourceId.split('/item:')[0])&&(savesOnTurn(e)||e.actions.some(a=>a.effects.some(f=>['reaction.check-modifier','reaction.shield-block'].includes(f.type)||f.type==='reaction.melee-strike'&&f.data.weapon!==undefined))||deliversVenom(e));
 /** A venom plays when every Strike that carries it carries nothing else, Grab
  * on a melee Strike aside. */
 // How a Strike names an ability that prints no slug.
@@ -325,7 +335,7 @@ function deliversVenom(e:CompiledEntry):boolean{
  * full and that has its own live owner, and every item in the
  * equipment catalog whose use did. */
 export const runtimeEntries=(entries:readonly CompiledEntry[]):CompiledEntry[]=>entries.filter(e=>(!e.sourceId.includes('/item:')&&!e.sourceId.startsWith('bestiary-ability-glossary-srd:')||playsEmbedded(e))&&
- e.actions.some(a=>a.automation==='automated'&&(e.sourceKind==='item'?carried.has(e.sourceId):e.triggers.some(t=>(t.activation!=='automatic'||e.sourceId.includes('/item:'))&&t.actionId===a.id))));
+ e.actions.some(a=>a.automation==='automated'&&(e.sourceKind==='item'?carried.has(e.sourceId):savesOnTurn(e)||e.triggers.some(t=>(t.activation!=='automatic'||e.sourceId.includes('/item:'))&&t.actionId===a.id))));
 export const serializeEntries=(rows:readonly CompiledEntry[])=>'[\n'+rows.map(e=>JSON.stringify(e)).join(',\n')+'\n]\n';
 export const runtimeFile='src/data/compendium/compiled-entries.json';
 
