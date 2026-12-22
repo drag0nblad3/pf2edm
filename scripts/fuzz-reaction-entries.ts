@@ -90,6 +90,8 @@ export function checkReactionEntry(entry:CompiledEntry,runtime:readonly Compiled
  if('gap' in owner)return {...none,gaps:[owner.gap]};
  const limit=onlyWeapon(expect),root=/^(.+)\/item:/.exec(entry.sourceId)?.[1];
  if(limit!==undefined&&!owner.actor.weapons.some(w=>!w.isRanged&&w.name.toLowerCase()===limit))return {...none,gaps:['the only allowed attack is missing from the runtime bestiary']};
+ // Without a ready melee attack there is no reach to place anyone in.
+ if(!owner.actor.weapons.some(w=>!w.isRanged&&weaponReady(owner.actor,w)))return {...none,gaps:['creature has no ready melee Strike']};
  const gaps=new Set<string>(),failures:string[]=[],reached=new Set<string>();
  const tileMap:GroundGeometry['tileMap']=new Map(),geometry={encounter:owner.encounter,tileMap,strike:{encounter:owner.encounter,tileMap,lightSources:[],darknessZones:[],round:1,nowSeconds:6,turnOwnerId:'mover',defensiveWindows:true,outcomeWindows:true}} as GroundGeometry;
  let accepted=0,disrupted=0,ran=0;

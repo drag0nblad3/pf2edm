@@ -1121,8 +1121,8 @@ jobs:
       env:
         NODE_OPTIONS: --max-old-space-size=6144
   regressions-1:
-    name: regressions 1 (integration-verification/coverage)
-    if: needs.changes.outputs.run_integration_verification_coverage == 'true'
+    name: regressions 1 (foundry-unified-compiler, integration-verification/coverage)
+    if: needs.changes.outputs.run_foundry_unified_compiler == 'true' || needs.changes.outputs.run_integration_verification_coverage == 'true'
     needs: changes
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -1217,9 +1217,34 @@ jobs:
         path: ${{ runner.temp }}/integration_verification_coverage/source-evidence.json
         if-no-files-found: error
       timeout-minutes: 20
+    - name: 'foundry-unified-compiler: fresh worktree'
+      if: ${{ steps.ci_deps.outcome == 'success' && !cancelled() && needs.changes.outputs.run_foundry_unified_compiler == 'true' }}
+      run: git reset -q --hard && git clean -ffdxq -e node_modules/ && mkdir -p "$RUNNER_TEMP/foundry-unified-compiler"
+    - name: 'foundry-unified-compiler: node --test tests/foundry-unified-compiler.test.mjs'
+      id: foundry_unified_compiler_1
+      if: ${{ steps.ci_deps.outcome == 'success' && !cancelled() && needs.changes.outputs.run_foundry_unified_compiler == 'true' && true }}
+      run: node --test tests/foundry-unified-compiler.test.mjs
+      env:
+        GROUP_TEMP: ${{ runner.temp }}/foundry-unified-compiler
+      timeout-minutes: 20
+    - name: 'foundry-unified-compiler: FOUNDRY_FULL_ARCHIVE=1 node --test tests/foundry-unified-compiler.test.mjs'
+      id: foundry_unified_compiler_2
+      if: ${{ steps.ci_deps.outcome == 'success' && !cancelled() && needs.changes.outputs.run_foundry_unified_compiler == 'true' && steps.foundry_unified_compiler_1.outcome != 'failure' }}
+      run: FOUNDRY_FULL_ARCHIVE=1 node --test tests/foundry-unified-compiler.test.mjs
+      env:
+        GROUP_TEMP: ${{ runner.temp }}/foundry-unified-compiler
+        NODE_OPTIONS: --max-old-space-size=6144
+      timeout-minutes: 20
+    - name: 'foundry-unified-compiler: entry emission'
+      id: foundry_unified_compiler_3
+      if: ${{ steps.ci_deps.outcome == 'success' && !cancelled() && needs.changes.outputs.run_foundry_unified_compiler == 'true' && steps.foundry_unified_compiler_1.outcome != 'failure' }}
+      run: bun tests/compile-entries.test.ts && bun tests/entry-triggers.test.ts && bun tests/compiled-entry.test.ts && bun tests/fuzz-compiled-content.test.ts && bun scripts/fuzz-compiled-content.ts --check
+      env:
+        GROUP_TEMP: ${{ runner.temp }}/foundry-unified-compiler
+      timeout-minutes: 5
   regressions-2:
-    name: regressions 2 (agent-f-importer, archetype-acquisition, complete-archive-grants, enemy-data-audit, foundry-class-feature-review/pilot-packet, foundry-class-feature-review/review, foundry-unified-compiler, integration-verification/behavior, integration-verification/typecheck, kickback-modifiers, monster-save-ownership, passive-composition-batch, ported-rules, published-initiative-pilot, reviewed-action-baseline, reviewed-doctrine-ranks, reviewed-doctrine-shield, reviewed-imported-doctrine, reviewed-investment-budget, reviewed-shield-acquisition, reviewed-weapon-category, rules-core, rules-numerics)
-    if: needs.changes.outputs.run_agent_f_importer == 'true' || needs.changes.outputs.run_archetype_acquisition == 'true' || needs.changes.outputs.run_complete_archive_grants == 'true' || needs.changes.outputs.run_enemy_data_audit == 'true' || needs.changes.outputs.run_foundry_class_feature_review_pilot_packet == 'true' || needs.changes.outputs.run_foundry_class_feature_review_review == 'true' || needs.changes.outputs.run_foundry_unified_compiler == 'true' || needs.changes.outputs.run_integration_verification_behavior == 'true' || needs.changes.outputs.run_integration_verification_typecheck == 'true' || needs.changes.outputs.run_kickback_modifiers == 'true' || needs.changes.outputs.run_monster_save_ownership == 'true' || needs.changes.outputs.run_passive_composition_batch == 'true' || needs.changes.outputs.run_ported_rules == 'true' || needs.changes.outputs.run_published_initiative_pilot == 'true' || needs.changes.outputs.run_reviewed_action_baseline == 'true' || needs.changes.outputs.run_reviewed_doctrine_ranks == 'true' || needs.changes.outputs.run_reviewed_doctrine_shield == 'true' || needs.changes.outputs.run_reviewed_imported_doctrine == 'true' || needs.changes.outputs.run_reviewed_investment_budget == 'true' || needs.changes.outputs.run_reviewed_shield_acquisition == 'true' || needs.changes.outputs.run_reviewed_weapon_category == 'true' || needs.changes.outputs.run_rules_core == 'true' || needs.changes.outputs.run_rules_numerics == 'true'
+    name: regressions 2 (agent-f-importer, archetype-acquisition, complete-archive-grants, enemy-data-audit, foundry-class-feature-review/pilot-packet, foundry-class-feature-review/review, integration-verification/behavior, integration-verification/typecheck, kickback-modifiers, monster-save-ownership, passive-composition-batch, ported-rules, published-initiative-pilot, reviewed-action-baseline, reviewed-doctrine-ranks, reviewed-doctrine-shield, reviewed-imported-doctrine, reviewed-investment-budget, reviewed-shield-acquisition, reviewed-weapon-category, rules-core, rules-numerics)
+    if: needs.changes.outputs.run_agent_f_importer == 'true' || needs.changes.outputs.run_archetype_acquisition == 'true' || needs.changes.outputs.run_complete_archive_grants == 'true' || needs.changes.outputs.run_enemy_data_audit == 'true' || needs.changes.outputs.run_foundry_class_feature_review_pilot_packet == 'true' || needs.changes.outputs.run_foundry_class_feature_review_review == 'true' || needs.changes.outputs.run_integration_verification_behavior == 'true' || needs.changes.outputs.run_integration_verification_typecheck == 'true' || needs.changes.outputs.run_kickback_modifiers == 'true' || needs.changes.outputs.run_monster_save_ownership == 'true' || needs.changes.outputs.run_passive_composition_batch == 'true' || needs.changes.outputs.run_ported_rules == 'true' || needs.changes.outputs.run_published_initiative_pilot == 'true' || needs.changes.outputs.run_reviewed_action_baseline == 'true' || needs.changes.outputs.run_reviewed_doctrine_ranks == 'true' || needs.changes.outputs.run_reviewed_doctrine_shield == 'true' || needs.changes.outputs.run_reviewed_imported_doctrine == 'true' || needs.changes.outputs.run_reviewed_investment_budget == 'true' || needs.changes.outputs.run_reviewed_shield_acquisition == 'true' || needs.changes.outputs.run_reviewed_weapon_category == 'true' || needs.changes.outputs.run_rules_core == 'true' || needs.changes.outputs.run_rules_numerics == 'true'
     needs: changes
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -1392,31 +1417,6 @@ jobs:
         GROUP_TEMP: ${{ runner.temp }}/foundry_class_feature_review_review
         NODE_OPTIONS: --max-old-space-size=6144
       timeout-minutes: 20
-    - name: 'foundry-unified-compiler: fresh worktree'
-      if: ${{ steps.ci_deps.outcome == 'success' && !cancelled() && needs.changes.outputs.run_foundry_unified_compiler == 'true' }}
-      run: git reset -q --hard && git clean -ffdxq -e node_modules/ && mkdir -p "$RUNNER_TEMP/foundry-unified-compiler"
-    - name: 'foundry-unified-compiler: node --test tests/foundry-unified-compiler.test.mjs'
-      id: foundry_unified_compiler_1
-      if: ${{ steps.ci_deps.outcome == 'success' && !cancelled() && needs.changes.outputs.run_foundry_unified_compiler == 'true' && true }}
-      run: node --test tests/foundry-unified-compiler.test.mjs
-      env:
-        GROUP_TEMP: ${{ runner.temp }}/foundry-unified-compiler
-      timeout-minutes: 20
-    - name: 'foundry-unified-compiler: FOUNDRY_FULL_ARCHIVE=1 node --test tests/foundry-unified-compiler.test.mjs'
-      id: foundry_unified_compiler_2
-      if: ${{ steps.ci_deps.outcome == 'success' && !cancelled() && needs.changes.outputs.run_foundry_unified_compiler == 'true' && steps.foundry_unified_compiler_1.outcome != 'failure' }}
-      run: FOUNDRY_FULL_ARCHIVE=1 node --test tests/foundry-unified-compiler.test.mjs
-      env:
-        GROUP_TEMP: ${{ runner.temp }}/foundry-unified-compiler
-        NODE_OPTIONS: --max-old-space-size=6144
-      timeout-minutes: 20
-    - name: 'foundry-unified-compiler: entry emission'
-      id: foundry_unified_compiler_3
-      if: ${{ steps.ci_deps.outcome == 'success' && !cancelled() && needs.changes.outputs.run_foundry_unified_compiler == 'true' && steps.foundry_unified_compiler_1.outcome != 'failure' }}
-      run: bun tests/compile-entries.test.ts && bun tests/entry-triggers.test.ts && bun tests/compiled-entry.test.ts && bun tests/fuzz-compiled-content.test.ts && bun scripts/fuzz-compiled-content.ts --check
-      env:
-        GROUP_TEMP: ${{ runner.temp }}/foundry-unified-compiler
-      timeout-minutes: 5
     - name: 'integration-verification/behavior: fresh worktree'
       if: ${{ steps.ci_deps.outcome == 'success' && !cancelled() && needs.changes.outputs.run_integration_verification_behavior == 'true' }}
       run: git reset -q --hard && git clean -ffdxq -e node_modules/ && mkdir -p "$RUNNER_TEMP/integration_verification_behavior"
@@ -2471,7 +2471,7 @@ jobs:
       if: ${{ steps.ci_deps.outcome == 'success' && !cancelled() && needs.changes.outputs.run_reviewed_initiative_campaign_authority_browser_builder == 'true' && steps.reviewed_initiative_campaign_authority_browser_builder_1.outcome != 'failure' && steps.reviewed_initiative_campaign_authority_browser_builder_2.outcome != 'failure' }}
       run: |
         bun add --no-save playwright
-        bunx playwright install --with-deps chromium
+        bunx playwright install chromium # the runner image has Chrome, so its system libraries are installed; the apt step stalled for minutes
         mkdir -p /tmp/wayfinder-site
         ln -s "$PWD/dist" /tmp/wayfinder-site/pf2edm
         python3 -m http.server 8765 --directory /tmp/wayfinder-site >/tmp/wayfinder-http.log 2>&1 &
