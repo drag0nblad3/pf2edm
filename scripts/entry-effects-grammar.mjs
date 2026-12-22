@@ -4,6 +4,9 @@ import {coatingEffects} from './entry-coating-grammar.mjs';
 import {parseAffliction} from './entry-affliction-grammar.mjs';
 import {doseConfirmation,doseEffects,doseRider} from './entry-dose-grammar.mjs';
 import {counteractEffects} from './entry-counteract-grammar.mjs';
+import {parseBomb} from './entry-bomb-grammar.mjs';
+import {parseLight} from './entry-light-grammar.mjs';
+import {parseRune} from './entry-rune-grammar.mjs';
 import {parseMutagen} from './entry-mutagen-grammar.mjs';
 import {treatmentEffects,treatmentRider} from './entry-treatment-grammar.mjs';
 import {asSelf} from './entry-triggers-grammar.mjs';
@@ -89,6 +92,22 @@ export function parseItemEffects(text,{flavor=[],unplayed:reviewed=[]}={}){
  }
  // A length or amount that no sentence stated leaves the item uncompiled.
  return unused.size||!effects.length||effects.some(e=>e.data.seconds===0&&e.type==='item.timed-effect'||e.data.grants?.some(g=>g.kind==='retaliation'&&!g.formula))?undefined:{effects,unplayed};
+}
+/** An item that states facts rather than an activity: a bomb's Strike, a
+ * rune's grant or a light. The whole text or nothing, as above.
+ * @param {'bomb'|'rune'|'light'} kind
+ * @param {string} text @param {{flavor?:readonly string[],unplayed?:readonly string[]}} [reviewed]
+ * @returns {{effects:any[],unplayed:string[]}|undefined} */
+export function parseItemFacts(kind,text,{flavor=[],unplayed:reviewed=[]}={}){
+ const unused=new Set([...flavor,...reviewed]),list=sentences(text).filter(s=>!unused.delete(s)).map(s=>normal(s).replaceAll('–','-'));
+ if(unused.size||!list.length)return;
+ const type=kind==='bomb'?'strike.bomb':'item.'+kind;
+ if(kind!=='rune'){
+  const data=kind==='bomb'?parseBomb(list):parseLight(list);
+  return data&&{effects:[{id:kind,type,data}],unplayed:[...reviewed]};
+ }
+ const rune=parseRune(list);
+ return rune&&{effects:[{id:kind,type,data:rune.data}],unplayed:[...rune.unplayed,...reviewed]};
 }
 /** @param {string} text @param {readonly string[]} [flavor] True when every sentence is reviewed flavor. */
 export const onlyFlavor=(text,flavor=[])=>sentences(text).every(s=>flavor.includes(s));
