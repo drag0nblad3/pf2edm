@@ -21,6 +21,17 @@ const rows=[
  ['you and the shield each take any remaining damage, possibly breaking or destroying the shield',()=>({extend:['block',{remainder:'defender-and-shield'}]})],
  ['you avoid being knocked out and remain at 1 hit point, and your wounded condition increases by 1',
   ()=>({effect:{id:'survive',type:'reaction.survive',data:{hitPoints:1,wounded:1}}})],
+ // Talismans affixed to a weapon.
+ ['when you activate [a-z\' ]+, the weapon becomes a \\+([123]) (greater |major )?striking weapon on the strike and until the end of this turn, gaining a \\+([123]) item bonus to the attack roll and increasing the damage to (two|three|four) weapon damage dice',
+  ([,potency,name='',bonus,dice])=>{const rank=['','greater ','major '].indexOf(name)+1;
+   return potency===bonus&&Number(potency)===rank&&['two','three','four'][rank-1]===dice&&{effect:{id:'runes',type:'weapon.fundamental-runes',data:{potency:rank,striking:rank,until:'end-of-turn'}}};}],
+ ['when you activate [a-z\' ]+, the weapon deals persistent (bleed) damage equal to the number of weapon damage dice',
+  ([,type])=>({effect:{id:'extra',type:'strike.extra-damage',data:{category:'persistent',damageType:type,perWeaponDie:1}}})],
+ ['if the strike was a critical success, the persistent bleed damage increases to twice the number of weapon damage dice',()=>({extend:['extra',{perWeaponDieOnCritical:2}]})],
+ ['when you activate [a-z\' ]+, you deal an extra ([1-9]d[468]) precision damage on your damage roll',
+  ([,formula])=>({effect:{id:'extra',type:'strike.extra-damage',data:{category:'precision',formula}}})],
+ ['if you deal sneak attack damage to the creature, you also deal @damage\\[([1-9]d[468])\\[(bleed)\\]\\]',
+  ([,formula,damageType])=>({effect:{id:'sneak-extra',type:'strike.extra-damage',data:{category:'persistent',damageType,formula,requires:'sneak-attack'}}})],
 ].map(([source,build])=>[new RegExp('^'+source+'$'),build]);
 const normal=s=>s.toLowerCase().replace(/[’‘]/g,"'").replace(/\s+/g,' ').trim().replace(/\.$/,'');
 const sentences=text=>text.replace(/^Effect /,'').split(/(?<=\.)\s+/).filter(Boolean);

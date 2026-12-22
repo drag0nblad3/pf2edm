@@ -188,6 +188,12 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
    costs:[...(use.kind==='free'?[]:[{id:d.id+'/cost',resource:use.kind==='reaction'?'reaction':'actions',amount:use.amount||1}]),{id:d.id+'/uses-cost',resource:stock.id,amount:1}]});
   cut(activate!);
  }
+ // A free activation or reaction names the event it answers.
+ const answers=use&&use.kind!=='action'?section(html,'Trigger'):undefined,answered=answers?parseTrigger(plain(answers[1])) as Pick<CompiledTrigger,'event'|'predicate'>[]|undefined:undefined;
+ if(answers&&answered){
+  answered.forEach((t,i)=>triggers.push({id:d.id+'/trigger:'+i,event:t.event,activation:use!.kind==='free'?'free-action':'reaction',actionId:d.id+'/action',predicate:t.predicate}));
+  cut(answers);
+ }
  const poison=(own:string[])=>JSON.stringify([...system.traits?.value??[]].sort())===JSON.stringify(own);
  const rules:RuleElement[]=[],published:unknown[]=system.rules??[];
  for(const [i,rule] of published.entries()){
@@ -214,7 +220,7 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
   actions.push(action);
   triggers.push({id:d.id+'/trigger:0',event:'check.degree',activation:'automatic',actionId:action.id,predicate:{all:[{option:triggerOptions.self},{option:triggerOptions.meleeStrike},{option:triggerOptions.hit}]}});
  }
- const parsedEffects=(venom??(unresolved.length&&!onlyToggle?undefined:triggers.length?parseEffects(text,override?.flavor,root?.name):injury?parseAfflictionEffects(itemText,override?.flavor):use?.kind==='action'?parseItemEffects(itemText,override?.flavor):undefined)) as EffectDefinition[]|undefined;
+ const parsedEffects=(venom??(unresolved.length&&!onlyToggle?undefined:triggers.length?parseEffects(use?itemText:text,override?.flavor,root?.name):injury?parseAfflictionEffects(itemText,override?.flavor):use?.kind==='action'?parseItemEffects(itemText,override?.flavor):undefined)) as EffectDefinition[]|undefined;
  const states=(e:EffectDefinition)=>!!toggled&&e.type==='reaction.check-modifier'&&(['selector','type','value'] as const).every(k=>e.data[k]===toggled[k]);
  const effects=onlyToggle&&!parsedEffects?.some(states)?undefined:parsedEffects;
  if(effects){
