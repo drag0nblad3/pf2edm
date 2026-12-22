@@ -11,7 +11,7 @@ Baseline 2026-12-21 on main `1dd3db2`. Current column tracks the latest slice. A
 | Sessions 1–6 automated / partial / manual | 701 / 216 / 590 | 725 / 234 / 548 (1.3 checkpoint 2) | No eligible gaps |
 | Eligible automated / eligible occurrences | 701/1,483 (47.27%) | 725/1,483 (48.89%) | 100% |
 | Core L0–4 equipment, legacy [Dec 20 table](CORE_LOW_LEVEL_EQUIPMENT_CENSUS.md) | 213/360 (59.2%) | 213/360 (59.2%) | Recheck after migration |
-| L1–5 feats / R0–3 spells compiled + verified | — / — | 4/2,400 / 0/945 (`fuzz-compiled-content.ts`) | 100% eligible each |
+| L1–5 feats / R0–3 spells compiled + verified | — / — | 7/2,407 / 0/948 (`fuzz-compiled-content.ts`) | 100% eligible each |
 | L−1–5 bestiary fully playable | — | 0/2,876 from compiled entries | All eligible mechanics |
 | Automated Beyond Foundry | 0 | 0 | Verified prose actions or triggers |
 | Integration files (TS + MJS) | 747 | 747 | <50 |
@@ -43,7 +43,7 @@ Use todo, in_progress, done or blocked. Done denotes delivered scope. Check requ
 | 2.3 | IR | rules transactions and inventory | in_progress | [#1194](https://github.com/drag0nblad3/pf2edm/pull/1194), [#1197](https://github.com/drag0nblad3/pf2edm/pull/1197), [#1206](https://github.com/drag0nblad3/pf2edm/pull/1206), checkpoints 1–5 | Reaction, frequency and single-use item payment live for Ferocity, healing potions, 5 healing oils, 56 timed drinks and 10 injury poisons; 28 creature venoms. Left: per-turn pools, multi-use copies, charges, other oils and consumables, remaining poisons, ammo riders | `entry-triggers.test.ts`, `rules-dying-state.test.ts`, full Strike suite, lint |
 | 2.4 | IR | components, enemy planner and appraisal | todo | — | Cards, previews and generic utility scoring | — |
 | 3.1 | Compiler | scripts/compile-entries.ts, scripts/foundry-unified-compiler.mjs, compendium shards | in_progress | [#1186](https://github.com/drag0nblad3/pf2edm/pull/1186), [#1187](https://github.com/drag0nblad3/pf2edm/pull/1187), [#1188](https://github.com/drag0nblad3/pf2edm/pull/1188), [#1189](https://github.com/drag0nblad3/pf2edm/pull/1189), checkpoint 5 | DNI first, AST, links, one ir-overrides.json. Supplies entries to 2.2 and 2.3 | `compile-entries.test.ts`, two identical full-archive runs, lint |
-| 3.2 | Compiler | scripts/fuzz-compiled-content.ts, fuzz-passive-rules.ts, fuzz-reaction-entries.ts and tests | in_progress | checkpoints 1–4 | Verify references, legal debits and state changes per entry | Full archive on two seeds with no contradiction, `fuzz-compiled-content.test.ts` with mutations, lint |
+| 3.2 | Compiler | scripts/fuzz-compiled-content.ts, fuzz-passive-rules.ts, fuzz-reaction-entries.ts and tests | done | checkpoints 1–5 | Verify references, legal debits and state changes per entry | Full archive on five seeds with no contradiction and the same 232 verified; all 1,179 executable entries accounted for; `fuzz-compiled-content.test.ts` with mutations, lint |
 | 3.3 | Compiler | scripts/extract-prose-ir.mjs | todo | — | Scan DNI, validate prose against source, replay arena | — |
 | 4.1 | Retirement | integration and equipment data | todo | — | Equipment and consumables | — |
 | 4.2 | Retirement | spellcasting and spell data | todo | — | Spells and effects | — |
@@ -67,7 +67,7 @@ Baseline reflects general support in core RuleRegistry. Specialized adapters may
 | Effect item lifecycle | `effects/effectItems.ts` mounts literal FlatModifier spell effects by ID; other rule kinds, other packs, tiles and a gameplay caller pending | 1.4 |
 | Action pipeline / trigger bus / resource ledger | Native primitives and transactions exist, unified subscriptions and payments pending | 2.1–2.3 |
 | Self-describing UI/AI bridge | Manual cards and scoring hooks | 2.4 |
-| Offline compiler / headless fuzzer | Every entry checked against its source; reaction Strikes run in the live engine; other effects need a harness | 3.1–3.3 |
+| Offline compiler / headless fuzzer | Every entry checked against its source; every executable entry runs in the live engine or is counted against the data or the engine; a new effect type without a harness fails CI | 3.1–3.3 |
 
 ## Strangler Retirement Ledger
 
@@ -192,7 +192,11 @@ Recommended order: add the deities pack (fonts, domains, favored weapon, sanctif
 - Checkpoint 2: Stand ends with the `action.stationary-move-window` effect (`stationaryMoveReactions.ts`), which opens `action.completed` on the shared reaction driver. It never disrupts, because the move is over. The board Strike now runs only for a reactor whose Strike the resolver cannot run; the window event names those reactors. A Stand nobody can react to keeps its old receipt.
 - Checkpoint 3: `fuzz-survival-entries.ts` verifies Orc Ferocity and Ferocity Mimicry (9 verified in all). `fuzz-compiled-content.ts --certify` writes `compiled-entries.json` with status `automated`, and only for entries that same run verified; a live entry it cannot verify stops the build. CI runs `--check`. After changing what compiles, run `compile-entries.ts --runtime` first, because the live engine reads that file while it is being verified.
 - Checkpoint 4: `entryDefenseReactions.ts` plays a creature's own AC reaction (Nimble Dodge and any future one) from its embedded compiled entry. The game spends it only when it changes the attack's degree (user, 2026-12-21), so it is offered after the final roll, in the shared degree window; whether the creature saw its attacker is taken from before the roll. Live and verified for the 6 creatures the bestiary can place; 15 entries verified in all. Attack rolls outside that window (spell attacks, the legacy board Strike) do not offer it.
-- Next: 3.3 (prose extraction), or more effect sentences in 3.1, since most abilities still do not compile in full. A new effect type needs a harness here before its entries can be verified. `thrallCommands.ts` still refuses a thrall's stationary move while a reaction threatens it.
+- Checkpoint 5 (complete, 2026-12-22). Every executable entry ends in exactly one disposition: 232 verified, 894 `data` (877 belong to creatures outside the runtime bestiary) and 53 `engine`. Any other reason (no harness, a case never exercised, an unknown gap) fails the run through `gapKind`, so a new effect type cannot ship unchecked. The total must match the executable count.
+- The harness no longer asks a creature to react with a weapon it has not drawn, which verified 5 more guards and soldiers. It keeps going until every trigger and a disruption were seen, so coverage does not depend on the seed.
+- Treasure (153 coins, gems and art objects) is not counted as eligible: L0–4 items are now 27/1,671. Mundane gear stays counted.
+- What 3.2 does not prove: that a live owner applies a passive rule (1.x and 4.x), or anything about text that does not compile (3.1 and 3.3). The 53 `engine` entries belong to 2.2 and 4.3: 26 creatures whose Strike is not native, 20 defenses (mostly creature Shield Block) and 7 poisons.
+- Next: 3.3 (prose extraction), or more effect sentences in 3.1, since most abilities still do not compile in full. `thrallCommands.ts` still refuses a thrall's stationary move while a reaction threatens it.
 
 **Active 1.3** (survey checkpoint, no code yet). Campaign GrantItem/ChoiceSet blockers: 14 sources, about 82 occurrences. They come in three shapes.
 
