@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {compileDocs,compileEntry,type Glossary,type SourceDoc} from '../scripts/compile-entries';
+import {archiveGlossary,compileDocs,compileEntry,type SourceDoc} from '../scripts/compile-entries';
 import {certify,checkManualRefusal,checkReferences,fuzz} from '../scripts/fuzz-compiled-content';
 import {checkPassiveRules,sourcePredicate,sourceValue} from '../scripts/fuzz-passive-rules';
 import {checkItemEntry} from '../scripts/fuzz-item-entries';
@@ -22,7 +22,7 @@ for(const file of ['actions-001','feats-001','feats-002','feats-003','equipment-
  for(const line of readFileSync(new URL('../data/pf2e-source/'+file+'.jsonl',import.meta.url),'utf8').split('\n'))
   if(line){const d=JSON.parse(line) as SourceDoc;if(d.pack==='equipment-effects'||wanted.has(d.id)||runtime.some(e=>e.sourceId.split('/item:')[0]===d.id))docs.push(d);}
 const reviewed=Object.fromEntries(Object.entries(overrides.entries).filter(([id])=>docs.some(d=>d.id===id)));
-const entries=compileDocs(docs,reviewed,overrides.glossary as unknown as Glossary),entry=(id:string)=>entries.find(e=>e.sourceId===id)!;
+const entries=compileDocs(docs,reviewed,archiveGlossary('data/pf2e-source'),overrides.glossary),entry=(id:string)=>entries.find(e=>e.sourceId===id)!;
 const rng=()=>new SeededRandom(3);
 
 // The live reaction Strikes run with no contradiction, the same way every time.
