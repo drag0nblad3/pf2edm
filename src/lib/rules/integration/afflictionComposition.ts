@@ -165,13 +165,19 @@ export function planAfflictionBoundary(review:ReviewedAffliction,command:Afflict
  return {next,reason:result.reason,apply,...(result.removeStageEffects&&previous?.stageGroupId?{removeGroup:{groupId:previous.stageGroupId,ownerId}}:{}),...(newGroup?{stageGroupId:newGroup}:{}),...(added.length?{afflictionGroups:added}:{}),...(!result.state&&Object.keys(held).length?{removeAfflictionGroups:Object.values(held).map(groupId=>({groupId,ownerId}))}:{})};
 }
 
+const damageTypes=['poison','acid','cold','electricity','fire','sonic','spirit','void'] as const;
+export type AfflictionDamageType=typeof damageTypes[number];
+const lastingConditions=['Drained','Frightened','Sickened'] as const;
+type LastingCondition=typeof lastingConditions[number];
 /** Typed operations for the EXISTING affliction planner. No second stage
  * clock, exposure policy or condition store. The native transaction owner
  * still proves acquisition, damage/reaction authority and persistent groups. */
 export type AfflictionStageOperation=
- | {effectId:string;kind:'damage';formula:string;damageType:'poison'}
- | {effectId:string;kind:'condition';conditionId:string;name:'Clumsy'|'Enfeebled'|'Stupefied'|'Slowed'|'Sickened';value:number}
- | {effectId:string;kind:'condition';conditionId:string;name:'Unconscious'|'Paralyzed'|'Off-Guard'|'Fatigued'|'Confused';value?:never}
+ | {effectId:string;kind:'damage';formula:string;damageType:AfflictionDamageType}
+ /** Applied on entering the stage, then left to its own recovery. */
+ | {effectId:string;kind:'condition';conditionId:string;name:LastingCondition;value:number;lasting:true}
+ | {effectId:string;kind:'condition';conditionId:string;name:'Clumsy'|'Enfeebled'|'Stupefied'|'Slowed'|'Sickened';value:number;lasting?:never}
+ | {effectId:string;kind:'condition';conditionId:string;name:'Unconscious'|'Paralyzed'|'Off-Guard'|'Fatigued'|'Confused';value?:never;lasting?:never}
  | {effectId:string;kind:'death'};
 export interface ReviewedAfflictionOperations extends ReviewedAffliction {
  readonly operations:readonly AfflictionStageOperation[];
@@ -189,8 +195,9 @@ export function bindAfflictionStageOperations(review:ReviewedAfflictionOperation
  const byId=new Map(review.operations.map(o=>[o.effectId,o]));
  for(const e of review.effects){
   const o=byId.get(e.effectId);
-  if(!o||o.kind==='damage'&&(e.lifetime!=='instant'||o.damageType!=='poison'||!isReviewedAmountFormula(o.formula))||
-    o.kind==='condition'&&(!['stage-bound','affliction-bound'].includes(e.lifetime)||!id(o.conditionId)||!['Clumsy','Enfeebled','Stupefied','Slowed','Sickened','Unconscious','Paralyzed','Off-Guard','Fatigued','Confused'].includes(o.name)||(['Unconscious','Paralyzed','Off-Guard','Fatigued','Confused'].includes(o.name)?o.value!==undefined:!validSpellOutcomeCondition({name:o.name,value:o.value})))||
+  if(!o||o.kind==='damage'&&(e.lifetime!=='instant'||!damageTypes.includes(o.damageType)||!isReviewedAmountFormula(o.formula))||
+    o.kind==='condition'&&o.lasting&&(e.lifetime!=='independent'||!id(o.conditionId)||!lastingConditions.includes(o.name)||!validSpellOutcomeCondition({name:o.name,value:o.value}))||
+    o.kind==='condition'&&!o.lasting&&(!['stage-bound','affliction-bound'].includes(e.lifetime)||!id(o.conditionId)||!['Clumsy','Enfeebled','Stupefied','Slowed','Sickened','Unconscious','Paralyzed','Off-Guard','Fatigued','Confused'].includes(o.name)||(['Unconscious','Paralyzed','Off-Guard','Fatigued','Confused'].includes(o.name)?o.value!==undefined:!validSpellOutcomeCondition({name:o.name,value:o.value})))||
     o.kind==='death'&&(e.lifetime!=='instant'||!review.definition.stages.some(s=>s.terminal&&s.effectIds.includes(e.effectId))||review.definition.stages.some(s=>!s.terminal&&s.effectIds.includes(e.effectId)))||
     !['damage','condition','death'].includes(o.kind))throw Error('Unsupported affliction operation binding');
  }
@@ -206,8 +213,8 @@ export function planAfflictionStageOperations(review:ReviewedAfflictionOperation
  * ordinary IWR; damage never becomes a persistent stage group member. */
 export function rollAfflictionStageDamage(operations:readonly AfflictionStageOperation[],roll:DieRoller,template:CreatureTemplate='none'){
  const damages=operations.filter((o):o is Extract<AfflictionStageOperation,{kind:'damage'}>=>o.kind==='damage');
- if(new Set(damages.map(o=>o.effectId)).size!==damages.length||damages.some(o=>o.damageType!=='poison'||!isReviewedAmountFormula(o.formula)))throw Error('Invalid affliction damage operation');
+ if(new Set(damages.map(o=>o.effectId)).size!==damages.length||damages.some(o=>o.damageType!==damages[0].damageType||!isReviewedAmountFormula(o.formula)))throw Error('Invalid affliction damage operation');
  const base=damages.reduce((n,o)=>n+rollReviewedFormula(o.formula,roll),0);
  const amount=template==='none'?base:Math.max(1,base+templateDamageBonus(template,false));
- return damages.length?[{type:'poison' as const,amount}]:[];
+ return damages.length?[{type:damages[0].damageType,amount}]:[];
 }

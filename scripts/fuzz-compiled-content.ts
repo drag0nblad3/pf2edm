@@ -19,6 +19,7 @@ import {checkCoatingEntry} from './fuzz-coating-entries';
 import {checkPassiveRules} from './fuzz-passive-rules';
 import {checkItemEntry} from './fuzz-item-entries';
 import {checkPoisonEntry} from './fuzz-poison-entries';
+import {checkFlightEntry} from './fuzz-flight-entries';
 import {checkPlayerDefense} from './fuzz-player-defenses';
 import {checkReactionEntry,placementGap} from './fuzz-reaction-entries';
 import {checkCreatureSurvival,checkSurvivalEntry} from './fuzz-survival-entries';
@@ -105,7 +106,7 @@ export type GapKind='data'|'engine'|'harness';
 const dataGaps=new Set(['creature is not in the runtime bestiary','creature has no supported combat action','creature cannot be placed',
  'creature is placed without its shield','the only allowed attack is missing from the runtime bestiary','item has no live stock']);
 const engineGaps=new Set(['no live action plays these mechanics','no live action plays this defense','owner is not granted the live action',
- 'poison has no live delivery','no single poisoned Strike']);
+ 'poison has no live delivery','no poisoned Strike','no poisoned Strike is native']);
 export const gapKind=(gap:string):GapKind=>dataGaps.has(gap)?'data':engineGaps.has(gap)||gap.startsWith('owner Strike not native: ')?'engine':'harness';
 const catalogRow=()=>({sources:0,dni:0,nonMechanical:0,eligible:0,started:0,textComplete:0,verified:0});
 
@@ -141,7 +142,7 @@ export function fuzz(docs:readonly SourceDoc[],entries:readonly CompiledEntry[],
   }
   if(!e.actions.some(a=>a.automation==='automated'))return;
   const effect=e.actions[0].effects[0].type,rng=random(e.sourceId);
-  const r=effect==='save.activity'?checkSaveEntry(e,d,rng,Math.ceil(trials/4)):effect==='affliction.expose'?live.has(e.sourceId)?checkPoisonEntry(e,d,rng,Math.ceil(trials/2)):{trials:0,accepted:0,disrupted:0,gaps:['poison has no live delivery'],failures:[]}:['weapon.fundamental-runes','strike.extra-damage'].includes(effect)?checkTalismanEntry(e,d,rng,Math.ceil(trials/2),effects):effect==='item.utility'?checkUtilityEntry(e,d,rng,Math.ceil(trials/2)):effect==='item.coating'?checkCoatingEntry(e,d,rng,trials,effects):e.sourceKind==='item'?checkItemEntry(e,d,rng,trials,e,effects):effect==='reaction.survive'?(e.sourceKind==='creature'?checkCreatureSurvival:checkSurvivalEntry)(e,rng,trials):effect==='reaction.shield-block'&&e.sourceId.includes('/item:')?checkCreatureBlock(e,rng,trials):['reaction.raise-shield','reaction.shield-block'].includes(effect)||effect==='reaction.check-modifier'&&!e.sourceId.includes('/item:')?checkPlayerDefense(e,rng,trials):effect==='reaction.check-modifier'?checkDefenseEntry(e,rng,trials):checkReactionEntry(e,runtime,rng,trials);
+  const r=effect==='movement.fly'?checkFlightEntry(e,rng,trials):effect==='save.activity'?checkSaveEntry(e,d,rng,Math.ceil(trials/4)):effect==='affliction.expose'?live.has(e.sourceId)?checkPoisonEntry(e,d,rng,Math.ceil(trials/2)):{trials:0,accepted:0,disrupted:0,gaps:['poison has no live delivery'],failures:[]}:['weapon.fundamental-runes','strike.extra-damage'].includes(effect)?checkTalismanEntry(e,d,rng,Math.ceil(trials/2),effects):effect==='item.utility'?checkUtilityEntry(e,d,rng,Math.ceil(trials/2)):effect==='item.coating'?checkCoatingEntry(e,d,rng,trials,effects):e.sourceKind==='item'?checkItemEntry(e,d,rng,trials,e,effects):effect==='reaction.survive'?(e.sourceKind==='creature'?checkCreatureSurvival:checkSurvivalEntry)(e,rng,trials):effect==='reaction.shield-block'&&e.sourceId.includes('/item:')?checkCreatureBlock(e,rng,trials):['reaction.raise-shield','reaction.shield-block'].includes(effect)||effect==='reaction.check-modifier'&&!e.sourceId.includes('/item:')?checkPlayerDefense(e,rng,trials):effect==='reaction.check-modifier'?checkDefenseEntry(e,rng,trials):checkReactionEntry(e,runtime,rng,trials);
   executable.entries++;executable.run+=r.trials?1:0;executable.trials+=r.trials;executable.accepted+=r.accepted;executable.disrupted+=r.disrupted;
   failures.push(...r.failures);
   // An owner the game cannot place explains any other reason it did not run.

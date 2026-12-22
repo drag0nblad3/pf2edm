@@ -77,7 +77,9 @@ assert.equal(strike.actions[0].effects[0].data.multipleAttackPenalty,'ignored');
 const poison=(stages:string,head='Saving Throw @Check[fortitude|dc:20] Maximum Duration 6 rounds ')=>(parseAfflictionEffects(head+stages) as {data:{stages:unknown}}[]|undefined)?.[0].data.stages;
 assert.deepEqual(poison('Stage 1 @Damage[1d6[poison]] damage (1 round) Stage 2 1d6 poison damage, Clumsy 1, and off-guard (1 round).'),
  [{seconds:6,conditions:[],damage:'1d6'},{seconds:6,conditions:[{id:'clumsy',value:1},{id:'off-guard'}],damage:'1d6'}]);
-for(const [stages,head] of [['Stage 1 Drained 1 (1 round)'],['Stage 1 1d6 poison damage (1 minute)'],['Stage 1 1d6 fire damage (1 round)'],['Stage 1 clumsy (1 round)'],
+assert.deepEqual(poison('Stage 1 @Damage[2d6[fire]] damage and Drained 1 (2 rounds) Stage 2 3d6 poison damage and Paralyzed for 1 round (1 round)'),
+ [{seconds:12,conditions:[{id:'drained',value:1}],damage:'2d6',damageType:'fire'},{seconds:6,conditions:[{id:'paralyzed'}],damage:'3d6'}]);
+for(const [stages,head] of [['Stage 1 Doomed 1 (1 round)'],['Stage 1 1d6 poison damage (1 minute)'],['Stage 1 1d6 bleed damage (1 round)'],['Stage 1 Paralyzed for 2d4 hours (1 round)'],['Stage 1 no effect (1 round)'],['Stage 1 clumsy (1 round)'],
  ['Stage 2 1d6 poison (1 round)'],['Stage 1 1d6 poison and 1d4 poison (1 round)'],['Stage 1 1d6 poison (1 round) Stage 2 as stage 1'],
  ['Stage 1 1d6 poison (1 round)','Saving Throw @Check[fortitude|dc:20] Onset 1 round Maximum Duration 6 rounds '],['Stage 1 1d6 poison (1 round)','It explodes. Saving Throw @Check[fortitude|dc:20] Maximum Duration 6 rounds ']] as const)
  assert.equal(poison(stages,head),undefined,stages);
