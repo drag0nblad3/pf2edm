@@ -42,7 +42,7 @@ Use todo, in_progress, done or blocked. Done denotes delivered scope. Check requ
 | 2.2 | IR | rules event dispatch | in_progress | checkpoint 1 | Reactive Strike, Shield Block, Ferocity, talismans, snares, Grab/Knockdown/Push | `entry-triggers.test.ts`, lint |
 | 2.3 | IR | rules transactions and inventory | todo | — | Charges, frequency, consumables, poisons, ammo riders | — |
 | 2.4 | IR | components, enemy planner and appraisal | todo | — | Cards, previews and generic utility scoring | — |
-| 3.1 | Compiler | scripts/foundry-unified-compiler.mjs, compendium shards | todo | — | DNI first, AST, links, one ir-overrides.json | — |
+| 3.1 | Compiler | scripts/compile-entries.ts, scripts/foundry-unified-compiler.mjs, compendium shards | in_progress | checkpoint 1 | DNI first, AST, links, one ir-overrides.json. Supplies entries to 2.2 and 2.3 | `compile-entries.test.ts`, two identical full-archive runs, lint |
 | 3.2 | Compiler | scripts/fuzz-compiled-content.ts and tests | todo | — | Verify references, legal debits and state changes per entry | — |
 | 3.3 | Compiler | scripts/extract-prose-ir.mjs | todo | — | Scan DNI, validate prose against source, replay arena | — |
 | 4.1 | Retirement | integration and equipment data | todo | — | Equipment and consumables | — |
@@ -127,6 +127,11 @@ Recommended order: add the deities pack (fonts, domains, favored weapon, sanctif
 **Active 2.1, checkpoint 1 (2026-12-21).** `CompiledEntry`, its triggers and resources are in `core/contracts.ts`; `core/compiledEntryValidation.ts` checks schema, source ownership and internal references. Effect items now compile to entries and mount through the shared FlatModifier handler. Checkpoint 2: `RuleRegistry.registerEntries` publishes entry actions, all or none, and refuses an automated entry with an unreadable rule. 2.1 is done: entries validate, their rules collect and their actions run through the shared resolver. Not in 2.1: executing triggers (2.2) and resources (2.3), producing entries from the archive (3.1), and any gameplay caller.
 
 **Active 2.2, checkpoint 1 (2026-12-21).** `core/entryTriggers.ts` binds an entry's automatic triggers to `LifecycleDispatch`. Reaction and free-action triggers are bound separately and offered through the shared reaction driver. No gameplay owner supplies applications yet. Next: a native owner of applications and payment, then retiring specialized reaction adapters one at a time.
+
+**Active 3.1, checkpoint 1 (2026-12-21).** Taken before the rest of 2.2 and 2.3 because both need compiled entries. `scripts/compile-entries.ts` turns the pinned archive into validated entries: 59,468 sources, 21,391 partial, 36,681 uncompiled, 1,396 DNI, none automated. It yields 19,836 action shells with costs and traits, 3,124 resource pools and 78 entries with triggers, including Reactive Strike, Stand Still, Disrupt Prey, Reactive Shield and Orc Ferocity. No shard is committed and no gameplay code reads one, so census is unaffected.
+- For 2.2: evaluate triggers with the `triggerOptions` names. Compiled Reactive Strike triggers match `matchReactionTrigger` on every tested phase. Actions stay `manual`, so `entryReactionBindings` skips them until effects compile.
+- For 2.3: pools recover daily, never, or after seconds. `CompiledResource` cannot express per-round and per-turn frequency (725 sources), so those stay unresolved. An action's frequency cost names its pool's ID.
+- Next in 3.1: action effects and targets for the reaction Strikes, passive Rule Elements the registry already handles, `ir-overrides.json`, more Trigger sentences. Creature Ferocity, Shield Block and Grab point to `@Localize` glossary text that the archive does not carry.
 
 **Active 1.3** (survey checkpoint, no code yet). Campaign GrantItem/ChoiceSet blockers: 14 sources, about 82 occurrences. They come in three shapes.
 
