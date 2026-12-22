@@ -1,6 +1,6 @@
 import {expectedEidolonArmor} from '../src/lib/rules/imports/eidolonEquipment';
 import assert from 'node:assert/strict';
-import catalog from '../src/data/compendium/runtime-worn-item-rules.json';
+import {wornStatistics as catalog} from './worn-catalog-view';
 import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
 import {EIDOLON_PRESETS} from '../src/lib/pf2eCompanions';
 import {initializeCombatants,resolveCombatSkillCheck,resolveCombatPerceptionCheck} from '../src/lib/combatEngine';

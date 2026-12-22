@@ -2,8 +2,8 @@ import {memoizeText} from '../../textKeys';
 import {isAeonStone,investedSocketPairs,resonantStone} from '../../aeonStoneSockets';
 import type { CharacterSheet,Combatant,SkillKey,WornSaveState,WornSaveAcquisition,WornSkillState,WeaponAttack } from '../../../types/pf2e';
 import { stackModifiers,type NumericModifier } from '../resolution/modifiers';
-import raw from '../../../data/compendium/runtime-worn-item-rules.json';
-import rawSaves from '../../../data/compendium/runtime-worn-save-rules.json';
+import {targetDistanceFact} from './wornRules';
+import {wornCatalog,wornItem,wornMatches,wornRevision,type WornCatalogItem} from './wornCatalog';
 import {EIDOLON_PRESETS} from '../../pf2eCompanions';
 import {confirmedEidolonInvestment} from './eidolonInvestmentSource';
 import {sharedEidolonResilient} from './eidolonEquipment';
@@ -11,31 +11,19 @@ import { explicitRuneTier } from './equipmentProvenance';
 export type WornSkillSelector=SkillKey|'perception';
 type Selector=WornSkillSelector;
 type WornOwner=Pick<CharacterSheet,'equipment'|'wornItemRules'|'passiveItemBase'|'inventory'>;
-export interface WornSaveModifier {index:number;variant?:string;selectors:string[];type:'item'|'status'|'circumstance';value:number;predicate:unknown[]}
 export interface WornCheckTarget {traits?:readonly string[];state?:string;distanceFt?:number}
-interface WornTargetScope {traits:readonly string[];states:readonly string[];maxDistanceFt:number}
 export interface WornCheckContext {defense?:boolean;action?:string;auditory?:boolean;visual?:boolean;target?:WornCheckTarget;itemTraits?:readonly string[]}
-function matchesWornTarget(scope:WornTargetScope|undefined,target:WornCheckTarget|undefined):boolean{
- if(!scope)return true;
- return !!target&&typeof target.distanceFt==='number'&&Number.isFinite(target.distanceFt)&&target.distanceFt>=0&&target.distanceFt<=scope.maxDistanceFt&&
-  typeof target.state==='string'&&scope.states.includes(target.state)&&scope.traits.every(t=>target.traits?.some(v=>v.trim().toLowerCase()===t));
-}
-interface WornCheckModifier {defense?:boolean;suppressSneakCover?:boolean;index:number;selector:string;value:number;type?:'item'|'status'|'circumstance';actions?:string[];auditory?:boolean;visual?:boolean;target?:WornTargetScope;targetTraitsAny?:string[];itemTraits?:string[]}
-interface WornCatalogItem {id:string;name:string;usage:string;invested:boolean;publication:string;file:string;modifiers:WornCheckModifier[];saveModifiers?:WornSaveModifier[];unhandled:number}
 const norm=memoizeText(name=>name.trim().toLowerCase().replace(/[’‘]/g,"'").replace(/\s*\(×\d+\)$/,'').replace(/\s+/g,' '));
-const catalogById=new Map<string,WornCatalogItem>(raw.records.map(item=>[item.id,{...item,modifiers:item.modifiers as WornCheckModifier[]}]));
-for(const item of rawSaves.records){
- const old=catalogById.get(item.id);
- if(old&&(old.name!==item.name||old.usage!==item.usage||old.invested!==item.invested))throw Error('Worn catalogs disagree: '+item.id);
- catalogById.set(item.id,{...item,modifiers:old?.modifiers??[],saveModifiers:item.saveModifiers as WornSaveModifier[],unhandled:Math.max(old?.unhandled??0,item.unhandled)});
-}
-const catalog=[...catalogById.values()].sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);
 // Resonance is a conditional contribution, never a separately investable source.
 const resonanceSkills:Record<string,Selector>={'equipment:V5kv7e1r2qV2k3lf':'deception','equipment:WvZkoHotuLzcoxrL':'diplomacy'};
-for(const [id,selector] of Object.entries(resonanceSkills))catalogById.set(id+':resonance',{id:id+':resonance',name:'Aeon stone resonance',usage:'worn',invested:false,publication:'The Dead God\'s Hand',file:'',modifiers:[{index:0,selector,value:1,type:'item'}],unhandled:0});
+const resonances=new Map<string,WornCatalogItem>(Object.entries(resonanceSkills).map(([stone,selector])=>{
+ const id=stone+':resonance';
+ return [id,{id,name:'Aeon stone resonance',usage:'worn',invested:false,publication:'The Dead God\'s Hand',modifiers:[{id:id+'/rule:0',index:0,selector,value:1,type:'item'}],saveModifiers:[],unhandled:0}];
+}));
+const activeSource=(id:string)=>wornItem(id)??resonances.get(id);
 export const ownedWornItemSources=(pc:WornOwner)=>{
  const names=new Set(pc.equipment.map(norm));
- return catalog.filter(x=>names.has(norm(x.name)));
+ return wornCatalog.filter(x=>names.has(norm(x.name)));
 };
 export function activeWornItems(pc:WornOwner){
  const active:WornCatalogItem[]=[],issues:string[]=[];
@@ -57,7 +45,7 @@ export function activeWornItems(pc:WornOwner){
    usedNames.add(name);slots.add(item.usage);if(item.invested)invested++;
    active.push(item);
  }
- const stone=resonantStone(pc.inventory??[]),resonance=stone&&catalogById.get(stone.equipmentSourceId+':resonance');
+ const stone=resonantStone(pc.inventory??[]),resonance=stone&&resonances.get(stone.equipmentSourceId+':resonance');
  if(resonance)active.push(resonance);
  return {active,issues};
 }
@@ -100,12 +88,22 @@ export function setEidolonInvestment(pc:CharacterSheet,kind:'weapon'|'handwraps'
  const changed=pc.eidolonInvestedWeaponId!==next.eidolonInvestedWeaponId||pc.eidolonInvestedHandwraps!==next.eidolonInvestedHandwraps;
  return recordInvestmentSpend(pc,next,Number(changed));
 }
+/** What the check supplies, in the names compiled worn rules use. Registered
+ * combat actions and authored Recall Knowledge variants name the ordinary action. */
+function checkFacts(context:WornCheckContext){
+ const slug=context.action?.replace(/^(?:basic|action|skill|activity|feat):/,'').replace(/^(recall-knowledge)-.+$/,'$1');
+ const {traits,state,distanceFt}=context.target??{},lower=(t:string)=>t.trim().toLowerCase();
+ return {options:[...(slug?['action:'+slug]:[]),...(context.itemTraits??[]).map(t=>'item:trait:'+lower(t)),
+  ...(context.visual?['item:trait:visual']:[]),...(context.auditory?['item:trait:auditory']:[]),
+  ...(traits??[]).map(t=>'target:trait:'+lower(t)),...(typeof state==='string'?['target:condition:'+state]:[])],
+  // An unknown distance is never within a published range.
+  facts:{[targetDistanceFact]:typeof distanceFt==='number'&&Number.isFinite(distanceFt)&&distanceFt>=0?distanceFt:Number.MAX_SAFE_INTEGER}};
+}
 function wornCandidates(items:readonly WornCatalogItem[],selector:Selector,context:WornCheckContext={}):NumericModifier[]{
- // Registered combat actions use namespaced IDs; the published item predicates
- // name the ordinary action. Translate only the known equivalent check scopes.
- const aliases:Readonly<Record<string,string>>={'basic:feint':'feint','basic:create-a-diversion':'create-a-diversion','feat:bon-mot':'bon-mot'};
- const action=context.action?(aliases[context.action]??context.action):undefined;
- return items.flatMap(item=>item.modifiers.filter(m=>m.selector===selector&&(!m.defense||context.defense===true)&&(!context.defense||m.defense===true||!m.actions&&!m.auditory&&!m.visual&&!m.target&&!m.targetTraitsAny&&!m.itemTraits)&&(!m.actions||!!action&&m.actions.includes(action))&&(!m.auditory||context.auditory===true)&&(!m.visual||context.visual===true)&&matchesWornTarget(m.target,context.target)&&(!m.targetTraitsAny||m.targetTraitsAny.some(t=>context.target?.traits?.some(v=>v.trim().toLowerCase()===t)))&&(!m.itemTraits||m.itemTraits.every(t=>context.itemTraits?.includes(t)))).map(m=>({source:item.id+'/rule:'+m.index,type:m.type??'item',value:m.value})));
+ const {options,facts}=checkFacts(context);
+ // A DC takes the statistic's constant bonuses and whatever is stated for the DC itself.
+ return items.flatMap(item=>item.modifiers.filter(m=>m.selector===selector&&!(context.defense&&m.predicate)||context.defense===true&&m.selector===selector+'-dc')
+  .filter(m=>wornMatches(m.predicate,options,facts)).map(m=>({source:item.id+'/rule:'+m.index,type:m.type,value:m.value})));
 }
 export function resolveWornItemModifier(pc:WornOwner,selector:Selector,base:number,existing:readonly NumericModifier[]=[],context:WornCheckContext={}){
  if(pc.passiveItemBase!=='pathbuilder-skill-perception-v1')return {total:base,trace:[],issues:['Unknown item bonus provenance']};
@@ -126,8 +124,7 @@ export function setWornItemRule(pc:CharacterSheet,sourceId:string,active:boolean
  if(!item||pc.passiveItemBase!=='pathbuilder-skill-perception-v1')return pc;
  const previous=(pc.wornItemRules??[]).filter(x=>x.sourceId!==sourceId);
  if(!active){const next={...pc,wornItemRules:previous};return recordBudget?recordInvestmentSpend(pc,next,0):next;}
- const catalogById=new Map(catalog.map(x=>[x.id,x]));
- const retained=previous.filter(x=>{const other=catalogById.get(x.sourceId);return other&&norm(other.name)!==norm(item.name)&&(item.usage==='worn'||other.usage!==item.usage);});
+ const retained=previous.filter(x=>{const other=wornItem(x.sourceId);return other&&norm(other.name)!==norm(item.name)&&(item.usage==='worn'||other.usage!==item.usage);});
  if(item.invested&&retained.filter(x=>x.invested).length>=10)return pc;
  const next={...pc,wornItemRules:[...retained,{sourceId,invested:item.invested}]};
  if(reviewedInvestmentUsage(pc).eidolonActive&&!reviewedInvestmentUsage(next).eidolonActive)return pc;
@@ -140,7 +137,7 @@ export function setWornItemRule(pc:CharacterSheet,sourceId:string,active:boolean
 export function projectWornSaveState(pc:CharacterSheet):WornSaveState|undefined{
  const resilient=explicitRuneTier(pc.armorResilient);
  if(pc.passiveSaveBase!=='pathbuilder-resilient-v1'||resilient===undefined||pc.passiveItemBase!=='pathbuilder-skill-perception-v1')return;
- return {resilient,sourceIds:activeWornItems(pc).active.filter(i=>i.saveModifiers?.length).map(i=>i.id)};
+ return {resilient,sourceIds:activeWornItems(pc).active.filter(i=>i.saveModifiers.length).map(i=>i.id)};
 }
 
 
@@ -156,14 +153,14 @@ export function expectedWornSaveAcquisitions(party:readonly CharacterSheet[]):Re
   if(!pc.id||counts.get(pc.id)!==1)continue;
   const state=projectWornSaveState(pc);
   const actorId=`comb-pc-${pc.id}`;
-  if(state)result.set(actorId,{actorId,characterId:pc.id,revision:rawSaves.revision,
+  if(state)result.set(actorId,{actorId,characterId:pc.id,revision:wornRevision,
    resilient:state.resilient,sourceIds:[...state.sourceIds].sort()});
   for(const comp of pc.companions??[]){
    if(companionCounts.get(comp.id)!==1)continue;
    const tier=sharedEidolonResilient(pc,comp);
    if(tier===undefined)continue;
    const id=`comb-comp-${comp.id}`;
-   result.set(id,{actorId:id,characterId:pc.id,companionId:comp.id,revision:rawSaves.revision,resilient:tier,sourceIds:[]});
+   result.set(id,{actorId:id,characterId:pc.id,companionId:comp.id,revision:wornRevision,resilient:tier,sourceIds:[]});
   }
  }
  return result;
@@ -178,7 +175,7 @@ export function projectWornSkillState(pc:CharacterSheet):WornSkillState|undefine
  for(const selector of [...Object.keys(pc.skills),'perception'] as Selector[]){
   included[selector]=stackModifiers(wornCandidates(active,selector)).total;
  }
- return {sourceIds:active.map(i=>i.id),included,revision:raw.revision};
+ return {sourceIds:active.map(i=>i.id),included,revision:wornRevision};
 }
 
 /** Shared invested skill bonuses are derived independently from the owner's
@@ -198,11 +195,11 @@ export function expectedSharedEidolonSkills(party:readonly CharacterSheet[]):Rea
   if(comp.perception!==preset.wisMod+pc.level+(pc.level>=3?4:2)||comp.skills.athletics!==preset.strMod+def||
     comp.skills.acrobatics!==preset.dexMod+def||comp.skills.intimidation!==2+def)continue;
   const selectors=['perception','athletics','acrobatics','intimidation'] as const;
-  const active=activeWornItems(pc).active.filter(i=>i.invested&&i.modifiers.some(m=>selectors.includes(m.selector as typeof selectors[number])));
+  const active=activeWornItems(pc).active.filter(i=>i.invested&&i.modifiers.some(m=>m.selector==='perception-dc'||selectors.includes(m.selector as typeof selectors[number])));
   if(!active.length)continue;
   const included:WornSkillState['included']={};
   for(const selector of selectors)included[selector]=stackModifiers(wornCandidates(active,selector)).total;
-  result.set('comb-comp-'+comp.id,{sourceIds:active.map(i=>i.id).sort(),included,sharedOwner:{characterId:pc.id,companionId:comp.id,revision:raw.revision}});
+  result.set('comb-comp-'+comp.id,{sourceIds:active.map(i=>i.id).sort(),included,sharedOwner:{characterId:pc.id,companionId:comp.id,revision:wornRevision}});
  }
  return result;
 }
@@ -237,7 +234,7 @@ export function ordinaryWornSkillIssue(actor:Combatant,expected?:ReadonlyMap<str
  if(trusted?.ordinary){
   if(actor.side!=='pc'||actor.masterCombatantId||actor.sourceCharacterId!==trusted.ordinary.characterId||
      actor.id!=='comb-pc-'+trusted.ordinary.characterId||!state||state.sharedOwner!==undefined||
-     state.revision!==raw.revision||!Array.isArray(state.sourceIds)||
+     state.revision!==wornRevision||!Array.isArray(state.sourceIds)||
      JSON.stringify([...state.sourceIds].sort())!==JSON.stringify([...trusted.sourceIds].sort())||
      !equalNumbers(state.included,trusted.included))return 'Ordinary worn skill ownership differs from character sheet';
   if(!equalNumbers({...actor.skills,perception:actor.perception},trusted.ordinary.projected))
@@ -251,7 +248,7 @@ export function ordinaryWornSkillIssue(actor:Combatant,expected?:ReadonlyMap<str
     Array.isArray(state.included)||state.sourceIds.length||Object.values(state.included).some(n=>n!==0))
   return 'Ordinary worn skill projection requires authoritative character sheet';
  if(expected)return 'Ordinary worn skill ownership differs from character sheet';
- if(state.revision!==raw.revision)return 'Invalid or stale ordinary worn skill revision';
+ if(state.revision!==wornRevision)return 'Invalid or stale ordinary worn skill revision';
 }
 type SkillOwner=Pick<Combatant,'wornSkillState'|'id'|'side'|'companionKind'|'masterCombatantId'>;
 export function sharedEidolonSkillIssue(actor:SkillOwner,expected?:ReadonlyMap<string,WornSkillState>):string|undefined{
@@ -259,9 +256,9 @@ export function sharedEidolonSkillIssue(actor:SkillOwner,expected?:ReadonlyMap<s
  if(p===undefined)return actor.companionKind==='eidolon'&&s!==undefined?'Missing shared skill owner':undefined;
  if(!p||actor.side!=='pc'||actor.companionKind!=='eidolon'||typeof p.characterId!=='string'||!p.characterId||
     typeof p.companionId!=='string'||!p.companionId||actor.id!=='comb-comp-'+p.companionId||
-    actor.masterCombatantId!=='comb-pc-'+p.characterId||p.revision!==raw.revision||!Array.isArray(s?.sourceIds)||
+    actor.masterCombatantId!=='comb-pc-'+p.characterId||p.revision!==wornRevision||!Array.isArray(s?.sourceIds)||
     new Set(s.sourceIds).size!==s.sourceIds.length||!s.included)return 'Invalid shared skill ownership';
- const items=s.sourceIds.map(id=>catalogById.get(id));
+ const items=s.sourceIds.map(id=>activeSource(id));
  if(items.some(i=>!i?.invested||!i.modifiers.length))return 'Invalid shared invested skill source';
  const selectors=['perception','athletics','acrobatics','intimidation'] as const;
  if(Object.keys(s.included).length!==selectors.length||selectors.some(k=>s.included[k]!==stackModifiers(wornCandidates(items as WornCatalogItem[],k)).total))return 'Invalid shared skill subtotal';
@@ -282,14 +279,14 @@ export function wornSkillModifiers(actor:Pick<Combatant,'wornSkillState'>&Partia
  if(!Number.isSafeInteger(included))return;
  const items:WornCatalogItem[]=[];
  for(const id of new Set(state.sourceIds)){
-  const item=catalogById.get(id);
+  const item=activeSource(id);
   if(!item?.modifiers.length)return;
   items.push(item);
  }
  const candidates=wornCandidates(items,selector);
  if(stackModifiers(candidates).total!==included)return;
  const scoped=state.sharedOwner||actor.companionKind==='eidolon'?candidates:wornCandidates(items,selector,context);
- const suppressSneakCover=context.defense===true&&context.action==='sneak'&&scoped.some(c=>items.some(i=>i.modifiers.some(m=>m.suppressSneakCover===true&&c.source===i.id+'/rule:'+m.index)));
+ const {options,facts}=checkFacts(context),suppressSneakCover=context.defense===true&&items.some(i=>!!i.seesThroughCover&&wornMatches(i.seesThroughCover,options,facts));
  return {included:included!,candidates:scoped,suppressSneakCover};
 }
 

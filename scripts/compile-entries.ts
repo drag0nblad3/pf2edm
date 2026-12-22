@@ -17,6 +17,8 @@ import overrideFile from '../src/data/compendium/ir-overrides.json';
 import {parseActivation} from './entry-activation-grammar.mjs';
 import {readSaveActivity} from './extract-prose-ir.mjs';
 import {passiveParts} from './literal-passive-rules.mjs';
+import {isWornMark,wornSourceRules,type WornCorrection} from './entry-worn-rules';
+import {playsWhileWorn,targetDistanceFact,wornCheckSelectors,wornOptionDomain,wornSaveSelectors} from '../src/lib/rules/imports/wornRules';
 import {translatePredicate} from '../src/lib/rules/imports/foundryTranslation.mjs';
 import {admissibleOwnedValue} from '../src/lib/rules/imports/ownedValueFacts';
 import {nativeOptionDomain} from '../src/lib/rules/core/nativeRollOptions';
@@ -29,7 +31,7 @@ import {insteadOfFalling,parseRequirement,parseTrigger} from './entry-triggers-g
 
 export interface SourceDoc {
  id:string;sourceId:string;name:string;type:string;pack:string;items?:SourceDoc[];
- publication?:{remaster?:boolean};
+ publication?:{remaster?:boolean;title?:string};
  // Raw upstream document; each field is checked where it is read.
  // eslint-disable-next-line @typescript-eslint/no-explicit-any
  system:Record<string,any>;
@@ -40,8 +42,9 @@ const clauses=new Map<string,string[]>();
 for(const c of dni.clauseExclusions)if(c.status==='DNI')clauses.set(c.id,[...(clauses.get(c.id)??[]),c.clause]);
 
 /** Reviewed corrections, keyed by source ID. `flavor` lists exact sentences
- * that carry no mechanics. A correction that no longer applies is an error. */
-export type EntryOverrides=Readonly<Record<string,{readonly flavor:readonly string[]}>>;
+ * that carry no mechanics; `worn` settles a worn item's rule by its own text.
+ * A correction that no longer applies is an error. */
+export type EntryOverrides=Readonly<Record<string,{readonly flavor?:readonly string[];readonly worn?:readonly WornCorrection[]}>>;
 /** What one glossary text says, for creature abilities whose whole text is a
  * link to it. The text comes from Foundry's own language file, pinned beside
  * the archive, and goes through the same grammar as any other ability. */
@@ -64,7 +67,7 @@ export function isExcluded(d:SourceDoc,root?:SourceDoc):boolean{
 }
 
 /** Readable text. Inline @Check, @Damage and @Template stay verbatim. */
-const plain=(html:string)=>html.replace(/@UUID\[[^\]]*\]\{([^}]*)\}/g,'$1').replace(/@UUID\[[^\]]*\.Item\.([^\]]*)\]/g,'$1')
+export const plain=(html:string)=>html.replace(/@UUID\[[^\]]*\]\{([^}]*)\}/g,'$1').replace(/@UUID\[[^\]]*\.Item\.([^\]]*)\]/g,'$1')
  .replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').replace(/\s+/g,' ').replace(/ ([.,;])/g,'$1').trim();
 const section=(html:string,label:string)=>new RegExp('<strong>\\s*'+label+'\\s*</strong>([\\s\\S]*?)(?=</p>|<strong>|<br|<hr|$)').exec(html);
 
@@ -84,25 +87,28 @@ const frequencyAgrees=(text:string,max:number,per:string)=>
  * curses apply only while slotted or active. */
 const passiveSource=(d:SourceDoc,root?:SourceDoc)=>!root&&(d.type==='heritage'||d.type==='feat'&&['feats','class-features','ancestry-features'].includes(d.pack)&&d.system.actionType?.value==='passive'||
  ['equipment','armor','weapon','shield'].includes(d.type));
+export const isWorn=(d:SourceDoc)=>d.type==='equipment'&&String(d.system.usage?.value).startsWith('worn');
+type OptionDomain=(option:string)=>'closed'|'open'|undefined;
 const registry=new RuleRegistry();
 /** Every option a source predicate names, mapped to itself when the native roll
  * projection can supply it. */
-function optionMap(raw:unknown,map=new Map<string,string>()):Map<string,string>{
- if(typeof raw==='string'){if(nativeOptionDomain(raw))map.set(raw,raw);}
- else if(raw&&typeof raw==='object')for(const v of Object.values(raw))optionMap(v,map);
+function optionMap(raw:unknown,domain:OptionDomain,map=new Map<string,string>()):Map<string,string>{
+ if(typeof raw==='string'){if(domain(raw))map.set(raw,raw);}
+ else if(raw&&typeof raw==='object')for(const v of Object.values(raw))optionMap(v,domain,map);
  return map;
 }
 /** Under a negation an option nobody supplied would read as false and switch
  * the rule on, so only options from a closed domain may appear there. */
-function negationSafe(p:Predicate,negated=false):boolean{
- if('all' in p)return p.all.every(x=>negationSafe(x,negated));
- if('any' in p)return p.any.every(x=>negationSafe(x,negated));
- if('not' in p)return negationSafe(p.not,true);
- return !negated||'option' in p&&nativeOptionDomain(p.option)==='closed';
+function negationSafe(p:Predicate,domain:OptionDomain,negated=false):boolean{
+ if('all' in p)return p.all.every(x=>negationSafe(x,domain,negated));
+ if('any' in p)return p.any.every(x=>negationSafe(x,domain,negated));
+ if('not' in p)return negationSafe(p.not,domain,true);
+ return !negated||'option' in p&&domain(p.option)==='closed';
 }
-function passivePredicate(raw:unknown):Predicate|undefined{
- const translated=translatePredicate(raw,optionMap(raw)) as {status:string;predicate?:Predicate};
- return translated.status==='candidate'&&translated.predicate&&negationSafe(translated.predicate)?translated.predicate:undefined;
+function passivePredicate(raw:unknown,worn:boolean):Predicate|undefined{
+ const domain=worn?wornOptionDomain:nativeOptionDomain;
+ const translated=translatePredicate(raw,optionMap(raw,domain),worn?new Map([[targetDistanceFact,targetDistanceFact]]):undefined) as {status:string;predicate?:Predicate};
+ return translated.status==='candidate'&&translated.predicate&&negationSafe(translated.predicate,domain)?translated.predicate:undefined;
 }
 /** Owner facts at every level, or for literals just once. */
 function* factCases(value:unknown):Generator<Record<string,number>>{
@@ -112,14 +118,14 @@ function* factCases(value:unknown):Generator<Record<string,number>>{
 }
 /** Compiled only if the shared registry really reads every part, at every
  * level and rank its value depends on. */
-function passiveRules(raw:unknown,id:string,source:RuleSource):RuleElement[]|undefined{
+function passiveRules(raw:unknown,id:string,source:RuleSource,worn=false):RuleElement[]|undefined{
  if(!raw||typeof raw!=='object')return;
  // Label and hideIfDisabled only affect Foundry's own roll dialog.
  const {predicate:condition,label,hideIfDisabled,...rule}=raw as {predicate?:unknown;label?:unknown;hideIfDisabled?:unknown;value?:unknown};
  if(label!==undefined&&typeof label!=='string'||hideIfDisabled!==undefined&&typeof hideIfDisabled!=='boolean')return;
- const parts=passiveParts(rule,(v:unknown)=>v!==0&&admissibleOwnedValue(v));
+ const parts=passiveParts(rule,(v:unknown)=>v!==0&&admissibleOwnedValue(v),worn?[...wornCheckSelectors,...wornSaveSelectors]:[]);
  const conditional=Array.isArray(condition)?condition.length>0:condition!==undefined;
- const predicate=conditional?passivePredicate(condition):undefined;
+ const predicate=conditional?passivePredicate(condition,worn):undefined;
  if(!parts||conditional&&!predicate)return;
  const elements:RuleElement[]=parts.map((p:{key:string;type:string;data:RuleElement['data']})=>({id:id+':'+p.key,type:p.type,source,data:p.data}));
  for(const facts of factCases(rule.value)){
@@ -135,7 +141,7 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
  if(!kind)return;
  const base={sourceId:d.id,sourceKind:kind};
  const empty={rules:[],actions:[],triggers:[],resources:[]};
- if(override&&(Object.keys(override).some(k=>k!=='flavor')||!override.flavor?.length||isExcluded(d,root)))throw Error('Invalid correction: '+d.id);
+ if(override&&(Object.keys(override).some(k=>k!=='flavor'&&k!=='worn')||!override.flavor?.length&&!override.worn?.length||override.worn&&(root||!isWorn(d))||isExcluded(d,root)))throw Error('Invalid correction: '+d.id);
  if(isExcluded(d,root))return {...base,status:'dni',unresolvedClauses:[],...empty};
  const system=d.system,unresolved:string[]=[],resources:CompiledResource[]=[],triggers:CompiledTrigger[]=[],actions:ActionDefinition[]=[];
  let html=typeof system.description?.value==='string'?system.description.value:'';
@@ -205,15 +211,19 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
  const poison=(own:string[])=>JSON.stringify([...system.traits?.value??[]].sort())===JSON.stringify(own);
  // Traits a venom may print and the live exposure honors. Incapacitation is not here: its stages last hours.
  const traitIds:string[]=[...system.traits?.value??[]],venomous=traitIds.includes('poison')&&traitIds.every(t=>['poison','injury','acid','cold','emotion','fear','fire','mental'].includes(t));
- const rules:RuleElement[]=[],published:unknown[]=system.rules??[];
+ const worn=!root&&isWorn(d)?wornSourceRules(system.rules??[],plain(html),override?.worn):undefined;
+ const rules:RuleElement[]=[],published:readonly unknown[]=worn?.rules??system.rules??[];
  for(const [i,rule] of published.entries()){
   // A sibling that names this rule's slug adjusts it; compile neither alone.
   const slug=(rule as {slug?:unknown}|null)?.slug;
-  const linked=typeof slug==='string'&&published.some((other,j)=>j!==i&&JSON.stringify(other).includes(slug));
-  const compiled=passiveSource(d,root)&&!linked?passiveRules(rule,d.id+'/rule:'+i,source):undefined;
+  const linked=typeof slug==='string'&&!worn?.reviewed.has(i)&&published.some((other,j)=>j!==i&&!worn?.toggled.has(j)&&JSON.stringify(other).includes(slug));
+  const mark=worn?.reviewed.has(i)&&isWornMark(rule)?passivePredicate(rule.predicate,true):undefined;
+  const compiled=mark&&isWornMark(rule)?[{id:d.id+'/rule:'+i+':'+rule.selector,type:'RollOption',source,data:{selector:rule.selector,option:rule.option},predicate:mark}]
+   :passiveSource(d,root)&&!linked&&!worn?.unstated.has(i)?passiveRules(rule,d.id+'/rule:'+i,source,!!worn):undefined;
   if(compiled)rules.push(...compiled);
-  else unresolved.push('Rule '+i+' not compiled: '+String((rule as {key?:unknown}|null)?.key));
+  else unresolved.push('Rule '+i+(worn?.unstated.has(i)?' not stated by the text: ':' not compiled: ')+String((rule as {key?:unknown}|null)?.key));
  }
+ unresolved.push(...worn?.unread??[]);
  for(const clause of clauses.get(dniId(d,root))??[])unresolved.push('Excluded clause (DNI): '+clause);
  const text=plain(html);
  for(const sentence of override?.flavor??[])if(!hasSentence(text,sentence))throw Error('Stale correction: '+d.id);
@@ -253,7 +263,8 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
  }else if(text)unresolved.push(text);
  // Empty rules or text never certify an entry as complete.
  if(!unresolved.length)unresolved.push('Effects not compiled');
- return {...base,status:actions.length||resources.length||rules.length?'partial':'uncompiled',unresolvedClauses:unresolved,rules,actions,triggers,resources};
+ return {...base,status:actions.length||resources.length||rules.length?'partial':'uncompiled',unresolvedClauses:unresolved,rules,actions,triggers,resources,
+  ...(worn&&rules.length?{worn:{usage:system.usage.value,invested:!!system.traits?.value?.includes('invested'),publication:String(d.publication?.title??'')}}:{})};
 }
 
 /** "Is reduced to 0 HP" with "avoids being knocked out" replaces the fall, so
@@ -337,8 +348,17 @@ function deliversVenom(e:CompiledEntry):boolean{
 /** The entries play reads: every ability whose offered reaction compiled in
  * full and that has its own live owner, and every item in the
  * equipment catalog whose use did. */
-export const runtimeEntries=(entries:readonly CompiledEntry[]):CompiledEntry[]=>entries.filter(e=>(!e.sourceId.includes('/item:')&&!e.sourceId.startsWith('bestiary-ability-glossary-srd:')||playsEmbedded(e))&&
- e.actions.some(a=>a.automation==='automated'&&(e.sourceKind==='item'?carried.has(e.sourceId):savesOnTurn(e)||a.effects[0]?.type==='movement.fly'||e.triggers.some(t=>(t.activation!=='automatic'||e.sourceId.includes('/item:'))&&t.actionId===a.id))));
+const wornLive=new Set([...wornCheckSelectors,...wornSaveSelectors]);
+/** A worn item plays its constant bonuses only. Everything else it does stays
+ * listed, so it is never mistaken for a complete item. */
+function runtimeWorn(e:CompiledEntry):CompiledEntry{
+ const played=(r:RuleElement)=>wornLive.has(String(r.data.selector)),other=e.rules.filter(r=>!played(r));
+ return {...e,status:'partial',rules:e.rules.filter(played),actions:[],triggers:[],resources:[],
+  unresolvedClauses:[...e.unresolvedClauses.filter(c=>/^(?:Rule |Excluded clause)/.test(c)),...other.map(r=>'Rule '+/\/rule:(\d+)/.exec(r.id)![1]+' not applied while worn: '+(r.data.selector??r.type+' '+r.data.type)),'Remaining text not compiled']};
+}
+export const runtimeEntries=(entries:readonly CompiledEntry[]):CompiledEntry[]=>entries.flatMap(e=>playsWhileWorn(e)?[runtimeWorn(e)]:playsFromUse(e)?[e]:[]);
+const playsFromUse=(e:CompiledEntry):boolean=>(!e.sourceId.includes('/item:')&&!e.sourceId.startsWith('bestiary-ability-glossary-srd:')||playsEmbedded(e))&&
+ e.actions.some(a=>a.automation==='automated'&&(e.sourceKind==='item'?carried.has(e.sourceId):savesOnTurn(e)||a.effects[0]?.type==='movement.fly'||e.triggers.some(t=>(t.activation!=='automatic'||e.sourceId.includes('/item:'))&&t.actionId===a.id)));
 export const serializeEntries=(rows:readonly CompiledEntry[])=>'[\n'+rows.map(e=>JSON.stringify(e)).join(',\n')+'\n]\n';
 export const runtimeFile='src/data/compendium/compiled-entries.json';
 

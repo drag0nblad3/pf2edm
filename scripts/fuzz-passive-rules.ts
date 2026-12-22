@@ -23,6 +23,7 @@ export function sourcePredicate(raw:unknown,on:ReadonlySet<string>):boolean{
   case 'nand':return !list(value).every(Boolean);
   case 'nor':return !list(value).some(Boolean);
   case 'xor':return list(value).filter(Boolean).length===1;
+  case 'lte':return on.has(String((value as unknown[])[0])); // in range
   case 'iff':return new Set(list(value)).size<2;
  }
  throw Error('No oracle for predicate operator '+op);
@@ -93,6 +94,10 @@ export function checkPassiveRules(entry:CompiledEntry,doc:SourceDoc,random:Rando
  for(const [index,rules] of byIndex){
   const raw=doc.system.rules?.[index] as Record<string,unknown>|undefined,label=entry.sourceId+' rule '+index;
   if(!raw){failures.push(label+': no source rule');continue;}
+  // A mark is not a number; fuzz-worn-entries.ts checks what it does.
+  if(raw.key==='RollOption')continue;
+  // A range limit is one more yes-or-no fact: at the limit, or just past it.
+  const limit=Number(/"lte":\["target:distance",(\d+)\]/.exec(JSON.stringify(raw.predicate??[]))?.[1]??0);
   try{
    const names=[...new Set([...strings(raw.predicate),...rules.flatMap(r=>[...optionsOf(r.predicate)])])];
    const all=names.length<=6,total=all?2**names.length:samples;
@@ -106,7 +111,7 @@ export function checkPassiveRules(entry:CompiledEntry,doc:SourceDoc,random:Rando
      // Foundry drops a zero modifier or defense, so it equals no contribution.
      const expected=value?targets.map(t=>[raw.key,t,raw.key==='FlatModifier'?raw.type??'untyped':'',value].join('|')).sort():[];
      const out=registry.collect(rules,{actorId:'owner',targetIds:[],actionId:entry.sourceId,source:rules[0].source,traits:{},options:[...on],
-      facts:{'self:level':level,...Object.fromEntries(skills.map(s=>['self:skill:'+s+':rank',rank]))},
+      facts:{'self:level':level,...(limit?{'target:distance':on.has('target:distance')?limit:limit+5}:{}),...Object.fromEntries(skills.map(s=>['self:skill:'+s+':rank',rank]))},
       roll:{id:entry.sourceId,kind:'damage',selector:'damage-mitigation',subjectId:'owner'}});
      const got=[...out.modifiers.map(m=>['FlatModifier',m.selector,m.type,m.value]),
       ...out.damageDefenses.map(d=>[d.kind==='resistance'?'Resistance':'Weakness',d.require.join('+'),'',d.value])].filter(r=>r[3]!==0).map(r=>r.join('|')).sort();

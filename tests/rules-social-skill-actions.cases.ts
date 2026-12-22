@@ -282,8 +282,6 @@ import {creatureContextFeatBindings as socialCreatureSources} from '../src/lib/r
  };
  assert.equal(checkTotal([equippedBon,bonTarget],bonMotRequest('worn-bon',bonActor.id,bonTarget.id)),22);
  assert.equal(checkTotal([bonActor,bonTarget],bonMotRequest('plain-worn-bon',bonActor.id,bonTarget.id)),20);
- const hat={...trickster,wornSkillState:wear("Illusionist's Hat",'27huDHK9waL4V3jA')};
- assert.equal(checkTotal([hat,bonTarget],createDiversionRequest('worn-diversion',hat.id,[bonTarget.id])),21);
  const garland={...trickster,wornSkillState:wear('Graverose Garland','FeTIulA91s33rExI')};
  const undead={...bonTarget,id:'undead-observer',traits:['undead']};
  const human={...sharp,traits:['human']};

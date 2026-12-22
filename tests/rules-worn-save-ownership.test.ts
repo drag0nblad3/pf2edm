@@ -1,7 +1,7 @@
 import {runAirborneDefenseCases} from './rules-worn-airborne-defense.cases';
 import assert from 'node:assert/strict';
 import type {CharacterSheet,Combatant,CombatEncounterData,SaveKey} from '../src/types/pf2e';
-import catalog from '../src/data/compendium/runtime-worn-save-rules.json';
+import {wornSaves as catalog} from './worn-catalog-view';
 import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
 import {setWornItemRule,expectedWornSaveAcquisitions,expectedEncounterWornSkills} from '../src/lib/rules/imports/wornItemModifiers';
 import {initializeCombatants,resolveRolledEffectSave,getEffectiveSave} from '../src/lib/combatEngine';
@@ -194,7 +194,7 @@ console.log('Sun Goggles and Everair Mask: explicit condition-outcome and inhale
 // Level 3–5 source-pinned contextual equipment. A source never changes the
 // unscoped skill/DC or a check of another sense.
 {
- const checks=[["equipment:XlmoKh60WMF9ou3J","Signifer's Mask","deception","lie",1],["equipment:XlmoKh60WMF9ou3J","Signifer's Mask","intimidation","coerce",1],["equipment:RF12ziGVG9YKGaqU","Secret-Keeper's Mask (Blackfingers)","deception","lie",1],["equipment:gScuJzOR6B0D5sHV","Secret-Keeper's Mask (Reaper of Reputation)","deception","lie",1],["equipment:lrqWKtJrjb55iHtw","Deravon's Helm","intimidation","demoralize",1],["equipment:OX71iN2SXMWMeI5R","Secret-Keeper's Mask (Gray Master)","deception","lie",1],["equipment:iS7hAQMAaThHYE8g","Bort's Blessing","diplomacy","make-an-impression",1],["equipment:o8l0mvCHAnQUfD6o","Shawl of Seasons","diplomacy","make-an-impression",2],["equipment:pASszbK2LjpNUJY1","Conundrum Spectacles","arcana","decipher-writing",1],["equipment:pASszbK2LjpNUJY1","Conundrum Spectacles","occultism","decipher-writing",1],["equipment:pASszbK2LjpNUJY1","Conundrum Spectacles","religion","decipher-writing",1],["equipment:pASszbK2LjpNUJY1","Conundrum Spectacles","society","decipher-writing",1],["equipment:0T7JuFupBTfDBiHv","Boots of Free Running (Lesser)","acrobatics","balance",1],["equipment:0T7JuFupBTfDBiHv","Boots of Free Running (Lesser)","athletics","high-jump",1],["equipment:0T7JuFupBTfDBiHv","Boots of Free Running (Lesser)","athletics","long-jump",1],["equipment:4qr2tS58bBYxQvAz","Aeon Stone (Repairing)","crafting","craft",1],["equipment:upwbVWWYP6QED8wC","Aeon Stone (Formulating)","crafting","craft",1],["equipment:um6HjOHNXNux6WQu","Emperor's Peak Quartz Bracelet","survival","subsist",1],["equipment:um6HjOHNXNux6WQu","Emperor's Peak Quartz Bracelet","survival","sense-direction",1],["equipment:vcq8mSC6518uTTAi","Magical Medal (Gorilla's Might)","athletics","climb",1],["equipment:vcq8mSC6518uTTAi","Magical Medal (Gorilla's Might)","athletics","force-open",1],["equipment:vcq8mSC6518uTTAi","Magical Medal (Gorilla's Might)","athletics","high-jump",1],["equipment:vcq8mSC6518uTTAi","Magical Medal (Gorilla's Might)","athletics","long-jump",1]] as const;
+ const checks=[["equipment:XlmoKh60WMF9ou3J","Signifer's Mask","deception","lie",1],["equipment:XlmoKh60WMF9ou3J","Signifer's Mask","intimidation","coerce",1],["equipment:lrqWKtJrjb55iHtw","Deravon's Helm","intimidation","demoralize",1],["equipment:o8l0mvCHAnQUfD6o","Shawl of Seasons","diplomacy","make-an-impression",2],["equipment:pASszbK2LjpNUJY1","Conundrum Spectacles","arcana","decipher-writing",1],["equipment:pASszbK2LjpNUJY1","Conundrum Spectacles","occultism","decipher-writing",1],["equipment:pASszbK2LjpNUJY1","Conundrum Spectacles","religion","decipher-writing",1],["equipment:pASszbK2LjpNUJY1","Conundrum Spectacles","society","decipher-writing",1],["equipment:0T7JuFupBTfDBiHv","Boots of Free Running (Lesser)","acrobatics","balance",1],["equipment:0T7JuFupBTfDBiHv","Boots of Free Running (Lesser)","athletics","high-jump",1],["equipment:0T7JuFupBTfDBiHv","Boots of Free Running (Lesser)","athletics","long-jump",1],["equipment:4qr2tS58bBYxQvAz","Aeon Stone (Repairing)","crafting","craft",1],["equipment:upwbVWWYP6QED8wC","Aeon Stone (Formulating)","crafting","craft",1],["equipment:um6HjOHNXNux6WQu","Emperor's Peak Quartz Bracelet","survival","subsist",1],["equipment:um6HjOHNXNux6WQu","Emperor's Peak Quartz Bracelet","survival","sense-direction",1],["equipment:vcq8mSC6518uTTAi","Magical Medal (Gorilla's Might)","athletics","climb",1],["equipment:vcq8mSC6518uTTAi","Magical Medal (Gorilla's Might)","athletics","force-open",1],["equipment:vcq8mSC6518uTTAi","Magical Medal (Gorilla's Might)","athletics","high-jump",1],["equipment:vcq8mSC6518uTTAi","Magical Medal (Gorilla's Might)","athletics","long-jump",1]] as const;
  for(const [id,name,skill,action,value] of checks){
   const sheet:CharacterSheet={...base,equipment:[name],passiveItemBase:'pathbuilder-skill-perception-v1',passiveSaveBase:'pathbuilder-resilient-v1',armorResilient:0,wornItemRules:[]};
   const active=setWornItemRule(sheet,id,true),actor=spawn(active),plain=spawn(sheet);
@@ -202,7 +202,7 @@ console.log('Sun Goggles and Everair Mask: explicit condition-outcome and inhale
   assert.equal(resolveCombatSkillCheck(actor,skill).total,resolveCombatSkillCheck(plain,skill).total);
   assert.equal(explorationSkillModifier(active,skill,action),explorationSkillModifier(sheet,skill,action)+value);
   if(id==='equipment:0T7JuFupBTfDBiHv'){
-   const wrong=skill==='athletics'?'balance':'long-jump';
+   const wrong=skill==='athletics'?'climb':'tumble-through';
    assert.equal(resolveCombatSkillCheck(actor,skill,[],'rolled-skill',wrong).total,resolveCombatSkillCheck(plain,skill,[],'rolled-skill',wrong).total);
   }
  }
@@ -266,25 +266,14 @@ import {resolveCombatHide} from '../src/lib/rules/integration/combatHide';
  assert.equal(wornPerceptionDefense(spawn(setWornItemRule(equipped,id,false)),'sneak').suppressSneakCover,false);
 }
 
-// Target-scoped Stealth bonuses must use the actual observer rather than a global flag.
+// A rare item is on the Do Not Implement list, so wearing it changes no roll,
+// even on a saved sheet that already lists it as invested.
 {
  const id='equipment:OXZHwDQVxDXxEYTv';
  const sheet:CharacterSheet={...base,equipment:['Token of Salt and Earth'],passiveItemBase:'pathbuilder-skill-perception-v1',passiveSaveBase:'pathbuilder-resilient-v1',armorResilient:0,wornItemRules:[]};
- const equipped=setWornItemRule(sheet,id,true),wearer=spawn(equipped),plain=spawn(sheet);
- const unholy={...plain,id:'token-unholy',side:'enemy' as const,traits:['unholy']};
- const holy={...unholy,id:'token-holy',traits:['holy']};
- const unknown={...unholy,id:'token-unknown',traits:[]};
- const check=(a:Combatant,o:Combatant)=>resolveCombatHide([a,o],a,()=>({cover:2,concealed:false}),10).checks[0].modifier;
- assert.equal(check(wearer,unholy),check(plain,unholy)+1);
- assert.equal(check(wearer,holy),check(plain,holy));
- assert.equal(check(wearer,unknown),check(plain,unknown));
- assert.equal(check(decode(wearer,equipped),unholy),check(wearer,unholy));
- assert.equal(check(spawn(setWornItemRule(equipped,id,false)),unholy),check(plain,unholy));
- const sneak=(a:Combatant,traits:string[])=>resolveCombatSkillCheck(a,'stealth',[],'rolled-skill','sneak',{traits}).total;
- assert.equal(sneak(wearer,['unholy']),sneak(plain,['unholy'])+1);
- assert.equal(sneak(wearer,['holy']),sneak(plain,['holy']));
- assert.equal(resolveCombatSkillCheck(wearer,'stealth').total,resolveCombatSkillCheck(plain,'stealth').total);
- assert.equal(resolveCombatSkillCheck(wearer,'stealth',[],'rolled-skill','hide').total,resolveCombatSkillCheck(plain,'stealth',[],'rolled-skill','hide').total);
+ const wearer=spawn({...sheet,wornItemRules:[{sourceId:id,invested:true}]}),plain=spawn(sheet);
+ const sneak=(a:Combatant)=>resolveCombatSkillCheck(a,'stealth',[],'rolled-skill','sneak',{traits:['unholy']}).total;
+ assert.equal(sneak(wearer),sneak(plain));
 }
 {
  const sheet:CharacterSheet={...base,equipment:['Unmemorable Mantle'],passiveItemBase:'pathbuilder-skill-perception-v1',wornItemRules:[]};

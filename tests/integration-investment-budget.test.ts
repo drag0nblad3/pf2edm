@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import catalog from '../src/data/compendium/runtime-worn-item-rules.json';
+import {wornStatistics as catalog} from './worn-catalog-view';
 import {buildCharacterSheetFromDraft,createRecommendedDraft} from '../src/lib/pf2eBuilderData';
 import {activeWornItems,setWornItemRule,reviewedInvestmentUsage,setEidolonInvestment} from '../src/lib/rules/imports/wornItemModifiers';
 import {expectedEidolonWeaponLinks} from '../src/lib/rules/imports/eidolonWeaponLink';

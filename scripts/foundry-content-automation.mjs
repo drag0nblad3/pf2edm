@@ -142,9 +142,14 @@ export function catalogSources(runtimeRoot,revision){
   if(data.revision!==revision)continue;
   for(const r of Array.isArray(data.records)?data.records:[]){
    if(typeof r.id==='string')sources.add(r.id);
-   for(const m of ['runtime-worn-item-rules.json','runtime-worn-save-rules.json'].includes(file)?[...(r.modifiers??[]),...(r.saveModifiers??[])]:[])if(typeof r.id==='string'&&Number.isSafeInteger(m.index))occurrences.add(r.id+'/rule:'+m.index);
   }
   for(const n of Array.isArray(data.nodes)?data.nodes:[])if(typeof n.id==='string')sources.add(n.id);
+ }
+ // Passive rules of compiled entries are named by their source occurrence.
+ const compiled=path.join(runtimeRoot,'compiled-entries.json');
+ if(fs.existsSync(compiled))for(const e of JSON.parse(fs.readFileSync(compiled,'utf8'))){
+  sources.add(e.sourceId);
+  for(const r of e.rules)occurrences.add(r.id.replace(/(\/rule:\d+):.*$/,'$1'));
  }
  return {sources,occurrences};
 }
