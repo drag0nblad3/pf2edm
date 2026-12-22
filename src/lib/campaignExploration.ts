@@ -67,6 +67,13 @@ export function hasRangerAnimalEmpathy(actor:CharacterSheet):boolean{
  return !!ownedArchetypeGrant({...actor,side:'pc'},'sacredWilds')||actor.className?.trim().toLowerCase()==='ranger'&&actor.level>=2&&
   actor.feats?.some(f=>f.category==='Class'&&f.level<=actor.level&&/^animal empathy(?: \(ranger\))?$/i.test(f.name.trim()))===true;
 }
+/** Druid empathy feats, from Voice of Nature or a feat slot. The printed name is
+ * shared with imported ranger rows, so other classes need the exact source. */
+export function hasDruidEmpathy(actor:CharacterSheet,kind:'animal'|'plant'):boolean{
+ const [name,source]=kind==='animal'?['animal empathy','feats:cg816q76S5otM7yD']:['plant empathy','feats:ahyQpMVDIqhvXkQ4'];
+ return actor.feats?.some(f=>f.level<=actor.level&&(f.publishedFeatSourceId===source||
+  actor.className?.trim().toLowerCase()==='druid'&&f.name.trim().toLowerCase()===name))===true;
+}
 /** Use only the actual permanent Loremaster Lore, not temporary study or
  * a second imported row. Special access activities (e.g. Glean Contents)
  * retain their own permission and statistic requirements. */
@@ -106,10 +113,13 @@ function creatureCommunication(actor:CharacterSheet,h:ExplorationHotspot){
  const context=h.animalEmpathy;
  if(!context||h.skill!=='diplomacy'||!Number.isFinite(context.minutes)||context.minutes<1||
   !['make-impression','simple-request'].includes(context.action)||!actor.skills?.diplomacy)return;
- if(context.kind==='plant')return ancestryPlantCommunication(actor,h.targetTraits)?'Plant Communication':undefined;
+ if(context.kind==='plant'){
+  if(ancestryPlantCommunication(actor,h.targetTraits))return 'Plant Communication';
+  return h.targetTraits?.some(t=>/^(plant|fungus)$/i.test(t.trim()))&&hasDruidEmpathy(actor,'plant')?'Plant Empathy':undefined;
+ }
  if(context.kind!==undefined&&context.kind!=='animal')return;
  if(ancestryAnimalCommunication(actor,h.targetTraits))return 'Animal Communication';
- return hasRangerAnimalEmpathy(actor)?'Animal Empathy':undefined;
+ return hasRangerAnimalEmpathy(actor)||hasDruidEmpathy(actor,'animal')?'Animal Empathy':undefined;
 }
 export function resolveExplorationCheck(hotspot: ExplorationHotspot, party: CharacterSheet[], selectedPcId: string): ExplorationCheck | undefined {
   if(!validActionContext(hotspot))return undefined;

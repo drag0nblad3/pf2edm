@@ -57,6 +57,7 @@ assert.ok(flames.skills.acrobatics.profRank >= 2, 'mystery skill trained');
 assert.ok((caster.signatureSpells ?? []).length >= 1, 'signature spells at 3rd');
 const lore = buildCharacterSheetFromDraft({ ...createRecommendedDraft('Oracle', 1), subclassName: 'Lore', oracleLore: 'Planar', selectedFeats: [] });
 assert.ok(lore.lores?.some(l => l.name === 'Planar Lore'));
+assert.equal(lore.spellcasters[0].spells.filter(s => s.name === 'Mindlink').length, 1, 'Lore mystery grants Mindlink');
 
 // ---------------------------------------------------------------- encounter fixtures
 const fight = (enemies: CombatEncounterData['enemies'] = []) => ({ id: 'alch-oracle', gridWidth: 12, gridHeight: 12, terrainTiles: [], pcSpawns: [{ x: 1, y: 1 }, { x: 2, y: 1 }, { x: 1, y: 2 }], ambientLight: 'bright', enemies }) as unknown as CombatEncounterData;
