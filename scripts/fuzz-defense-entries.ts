@@ -12,7 +12,7 @@ import type {Combatant,CombatEncounterData} from '../src/types/pf2e';
 import {person,placementGap,weapon,type ReactionResult} from './fuzz-reaction-entries';
 
 /** Player Core degrees: beat or miss by 10, then the natural 20 or 1 step. */
-const degreeOf=(natural:number,total:number,ac:number)=>{
+export const degreeOf=(natural:number,total:number,ac:number)=>{
  const base=total>=ac+10?3:total>=ac?2:total<=ac-10?0:1;
  return ['criticalFailure','failure','success','criticalSuccess'][Math.max(0,Math.min(3,base+(natural===20?1:natural===1?-1:0)))];
 };

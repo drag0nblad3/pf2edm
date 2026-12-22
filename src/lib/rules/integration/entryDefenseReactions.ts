@@ -34,7 +34,7 @@ export const entryDefenseValues=(actor:Combatant):number[]=>owned(actor).map(d=>
 export function entryDefenseChoices(actor:Combatant,trigger:RuleEvent,turning:readonly number[],sawAttacker:boolean):ReactionChoice[]{
  const ready=owned(actor).filter(d=>d.binding.trigger.event==='check.before'&&turning.includes(d.value)&&!entryPaymentIssue(payer(actor,d)));
  if(!ready.length)return [];
- const options=[o.attack,o.targetsSelf,...(sawAttacker?[o.seen]:[])];
+ const options=[o.attack,o.targetsSelf,...(sawAttacker?[o.seen]:[]),...(actor.conditions.some(c=>c.name==='Encumbered')?[]:[o.unencumbered])];
  return ready.filter(d=>matchesPredicate(d.binding.trigger.predicate,{source:d.binding.action.source,actionId:d.binding.action.id,actorId:trigger.actorId,targetIds:[actor.id],traits:{},options,facts:{}}))
   .map(d=>({id:JSON.stringify([trigger.id,actor.id,d.binding.action.id]),eventId:trigger.id,reactorId:actor.id,actionId:d.binding.action.id}));
 }
