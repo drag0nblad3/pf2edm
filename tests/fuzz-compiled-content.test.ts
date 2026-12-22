@@ -51,7 +51,8 @@ caught(standStill,change(entry(standStill),e=>{e.actions[0].effects[1].when!.out
 // A weapon-limited reaction must Strike with that attack and no other.
 const limited=runtime.find(e=>e.actions[0].effects[0].data.weapon==='tail')!;
 assert.deepEqual(checkReactionEntry(entry(limited.sourceId),runtime,rng(),40).failures,[]);
-assert.ok(checkReactionEntry(entry(limited.sourceId),runtime,rng(),40,change(limited,e=>{e.actions[0].effects[0].data.weapon='claw';})).failures.length);
+// The engine refuses any other attack, so a wrong name is never credited.
+assert.ok(checkReactionEntry(entry(limited.sourceId),runtime,rng(),40,change(limited,e=>{e.actions[0].effects[0].data.weapon='claw';})).gaps.some(g=>/limited to another attack/.test(g)));
 // Survival: the published trigger, daily limit and result each matter.
 const survival=entry('feats:PlhPpdwIV0rIAJ8K');
 const survivalCaught=(expect:CompiledEntry,message:RegExp)=>{
