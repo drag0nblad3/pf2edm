@@ -249,13 +249,6 @@
       "note": "Marks objects with a personal sigil and tracks their general direction up to 5 miles off-map."
     },
     {
-      "id": "familiar-abilities:qTxH8mSOvc4PMzrP",
-      "name": "Kinspeech",
-      "status": "DNI",
-      "reason": "narrative-communication",
-      "note": "Unscripted animal dialogue rather than a bounded combat or exploration outcome."
-    },
-    {
       "id": "feats:3vjOXL9ZD4ibaJL6",
       "name": "Green Empathy",
       "status": "DNI",
@@ -454,15 +447,6 @@
       "note": "Requires travel beyond the encounter or an unmodeled personal plane."
     },
     {
-      "id": "pathfinder-bestiary-3:Pvuvyd4RKVyiVWlJ#m2xn36z0bizgQRSl",
-      "root": "pathfinder-bestiary-3:Pvuvyd4RKVyiVWlJ",
-      "ability": "Polyglot",
-      "name": "Mezlan: Polyglot",
-      "status": "DNI",
-      "reason": "narrative-communication",
-      "note": "Only supplies free-form conversation or language access."
-    },
-    {
       "id": "pathfinder-bestiary-3:sgZGrUQrfH3QPdXF#alAwSazDkJZWiv6r",
       "root": "pathfinder-bestiary-3:sgZGrUQrfH3QPdXF",
       "ability": "Cooperative Scrying",
@@ -499,15 +483,6 @@
       "note": "Requires reading an arbitrary answer from a target or subjective judgment of personal motives."
     },
     {
-      "id": "pathfinder-monster-core-2:vpXcLtLPWNRGSQWA#hVTC4rrt8IWJq51F",
-      "root": "pathfinder-monster-core-2:vpXcLtLPWNRGSQWA",
-      "ability": "Green Tongue",
-      "name": "Green Man: Green Tongue",
-      "status": "DNI",
-      "reason": "narrative-communication",
-      "note": "Only supplies free-form conversation or language access."
-    },
-    {
       "id": "pathfinder-monster-core-2:ZTH7qmzEVshknw41#dlr9wG2QDkhnZtiI",
       "root": "pathfinder-monster-core-2:ZTH7qmzEVshknw41",
       "ability": "Swim the Dead Roads",
@@ -524,15 +499,6 @@
       "status": "DNI",
       "reason": "off-map-sensing",
       "note": "Requires off-map surveillance, long-range tracking or knowledge."
-    },
-    {
-      "id": "pathfinder-monster-core:jTszZSs0K6vOqidM#axdkeSbnyjnpjO2h",
-      "root": "pathfinder-monster-core:jTszZSs0K6vOqidM",
-      "ability": "Speaker of the Oceans",
-      "name": "Azarketi Tide Tamer: Speaker of the Oceans",
-      "status": "DNI",
-      "reason": "narrative-communication",
-      "note": "Only supplies free-form conversation or language access."
     },
     {
       "id": "pathfinder-monster-core:kkAllKGsVCZVGFpf#0suXqXfWAtizJ87F",
@@ -569,15 +535,6 @@
       "status": "DNI",
       "reason": "off-map-travel",
       "note": "Requires travel beyond the encounter or an unmodeled personal plane."
-    },
-    {
-      "id": "prey-for-death-bestiary:KQxkuDXkMv4JueTd#m2xn36z0bizgQRSl",
-      "root": "prey-for-death-bestiary:KQxkuDXkMv4JueTd",
-      "ability": "Polyglot",
-      "name": "Niesha: Polyglot",
-      "status": "DNI",
-      "reason": "narrative-communication",
-      "note": "Only supplies free-form conversation or language access."
     },
     {
       "id": "spells:2oH5IufzdESuYxat",
@@ -683,13 +640,6 @@
       "status": "DNI",
       "reason": "open-ended-information",
       "note": "Requires unscripted answers, predictions, interrogation or investigation."
-    },
-    {
-      "id": "spells:BBvV7qoXGdw09q1C",
-      "name": "Speak with Animals",
-      "status": "DNI",
-      "reason": "narrative-communication",
-      "note": "Unscripted conversation with creatures, objects or remote contacts is not represented."
     },
     {
       "id": "spells:Qw3fnUlaUbnn7ipC",
@@ -818,13 +768,6 @@
       "note": "Requires interpreting unrestricted natural-language instructions or social requests."
     },
     {
-      "id": "spells:qvwIwJ9QBihy8R0t",
-      "name": "Speak with Plants",
-      "status": "DNI",
-      "reason": "narrative-communication",
-      "note": "Unscripted conversation with creatures, objects or remote contacts is not represented."
-    },
-    {
       "id": "spells:qwlh6aDgi86U3Q7H",
       "name": "Suggestion",
       "status": "DNI",
@@ -930,15 +873,6 @@
       "status": "DNI",
       "reason": "unbounded-world-change",
       "note": "Requires open-ended wish adjudication."
-    },
-    {
-      "id": "wardens-of-wildwood-bestiary:4l5JArUXizR8CdMM#hVTC4rrt8IWJq51F",
-      "root": "wardens-of-wildwood-bestiary:4l5JArUXizR8CdMM",
-      "ability": "Green Tongue",
-      "name": "Zibik: Green Tongue",
-      "status": "DNI",
-      "reason": "narrative-communication",
-      "note": "Only supplies free-form conversation or language access."
     },
     {
       "id": "wardens-of-wildwood-bestiary:C0aQ8ndBb5hr32HS",
@@ -1075,13 +1009,6 @@
       "note": "Answers questions or reveals arbitrary facts, futures or histories that the campaign does not encode."
     },
     {
-      "id": "feats:G8WgbujrrnMQUQ8E",
-      "name": "Share Thoughts",
-      "status": "DNI",
-      "reason": "narrative-communication",
-      "note": "Communication or language access whose only effect is conversation the game does not model."
-    },
-    {
       "id": "feats:HVP3ZGIOlxlFy0ni",
       "name": "Hunter's Sanctum",
       "status": "DNI",
@@ -1208,27 +1135,6 @@
       "note": "Communication or language access whose only effect is conversation the game does not model."
     },
     {
-      "id": "feats:ahyQpMVDIqhvXkQ4",
-      "name": "Plant Empathy",
-      "status": "DNI",
-      "reason": "narrative-communication",
-      "note": "Communication or language access whose only effect is conversation the game does not model."
-    },
-    {
-      "id": "feats:apKvJtD1Qpvt3O9f",
-      "name": "Whisper on the Wind",
-      "status": "DNI",
-      "reason": "narrative-communication",
-      "note": "Communication or language access whose only effect is conversation the game does not model."
-    },
-    {
-      "id": "feats:cg816q76S5otM7yD",
-      "name": "Animal Empathy",
-      "status": "DNI",
-      "reason": "narrative-communication",
-      "note": "Communication or language access whose only effect is conversation the game does not model."
-    },
-    {
       "id": "feats:dac1Mr5UtSsxB9Yc",
       "name": "Speak With Days Long Dead",
       "status": "DNI",
@@ -1290,13 +1196,6 @@
       "status": "DNI",
       "reason": "narrative-social",
       "note": "Bargains, favors, relationships, reputation or social standing with no modeled state; the outcome is chosen by a GM."
-    },
-    {
-      "id": "feats:mvw7TJcuwAipUqB7",
-      "name": "Telepathic Union",
-      "status": "DNI",
-      "reason": "narrative-communication",
-      "note": "Communication or language access whose only effect is conversation the game does not model."
     },
     {
       "id": "feats:n0S0tJiOJPQk0Rne",
@@ -1584,13 +1483,6 @@
       "status": "DNI",
       "reason": "off-map-sensing",
       "note": "Remote observation, alarms or anti-scrying outside the encounter map, with no modeled consumer."
-    },
-    {
-      "id": "spells:D442XMADp01qJ7Cs",
-      "name": "Mindlink",
-      "status": "DNI",
-      "reason": "narrative-communication",
-      "note": "Communication or language access whose only effect is conversation the game does not model."
     },
     {
       "id": "spells:D8cWhrzcsd43OlIX",
@@ -2363,13 +2255,6 @@
       "note": "Answers questions or reveals arbitrary facts, futures or histories that the campaign does not encode."
     },
     {
-      "id": "feats:gKoNWXem1ikEqE2d",
-      "name": "Familiar's Language",
-      "status": "DNI",
-      "reason": "narrative-communication",
-      "note": "Requires free-form speech with non-authored animals; Tyler accepted DNI 2026-12-19."
-    },
-    {
       "id": "feats:eww9tuiXPnZFZ3DU",
       "name": "Plant Evidence",
       "status": "DNI",
@@ -2540,13 +2425,6 @@
       "note": "No independent NPC lip-reading or silent dialogue simulation in current authored campaigns."
     },
     {
-      "id": "feats:aAoFc10cOpxGypOY",
-      "name": "Sign Language",
-      "status": "DNI",
-      "reason": "narrative-communication",
-      "note": "No modeled signed conversations or separate hand-sign language interaction."
-    },
-    {
       "id": "feats:Wsrw68pklQyaScMX",
       "name": "Phonetic Training",
       "status": "DNI",
@@ -2661,15 +2539,6 @@
       "status": "DNI",
       "reason": "campaign-suitability",
       "note": "User-directed removal from playable Abrikandilu; keep pinned source, encounter level/XP, generic object mechanics and ordinary attacks. Distinct Thaumaturge mirror implement unaffected."
-    },
-    {
-      "id": "pathfinder-monster-core:kkAllKGsVCZVGFpf#QLpCft5YSm98kbx4",
-      "root": "pathfinder-monster-core:kkAllKGsVCZVGFpf",
-      "ability": "Speak with Animals (Arthropods Only, At Will)",
-      "name": "Mitflit: Speak with Animals (Arthropods Only, At Will)",
-      "status": "DNI",
-      "reason": "narrative-communication",
-      "note": "Remove this exact embedded NPC spell occurrence; the linked source spells:BBvV7qoXGdw09q1C is already DNI. Preserve the creature and all other abilities."
     },
     {
       "id": "pathfinder-society-boons:0CqkYRFUlb0tB9li",
@@ -12519,34 +12388,6 @@
       "status": "DNI",
       "reason": "narrative-social",
       "note": "Requires settlement, reputation or social-identity play that is not modeled."
-    },
-    {
-      "id": "feats:sdDOkl7IZZ0o0dix",
-      "name": "Wild Speech",
-      "status": "DNI",
-      "reason": "narrative-communication",
-      "note": "Free-form conversation with animals, plants, objects or magic."
-    },
-    {
-      "id": "feats:J8BSHRkmP3QLknwF",
-      "name": "Beast Speaker",
-      "status": "DNI",
-      "reason": "narrative-communication",
-      "note": "Free-form conversation with animals, plants, objects or magic."
-    },
-    {
-      "id": "feats:YBge8sTgeY5jncX2",
-      "name": "Speech of the Mammoth Lords",
-      "status": "DNI",
-      "reason": "narrative-communication",
-      "note": "Free-form conversation with animals, plants, objects or magic."
-    },
-    {
-      "id": "feats:AO45is6WXyK9XzMl",
-      "name": "Arboreal Conversationalist",
-      "status": "DNI",
-      "reason": "narrative-communication",
-      "note": "Free-form conversation with animals, plants, objects or magic."
     },
     {
       "id": "feats:llawV63qzdynbOkx",

@@ -69,6 +69,9 @@ export function resolveRepertoireGift(name:string,rank:number,tradition:Traditio
  if(exact.publishedSpellSourceId!==hit.sourceId||exact.sourceBook!==projected.sourceBook||projected.ruleStatus==='custom')return;
  return {...projected,publishedSpellSourceId:hit.sourceId};
 }
+/** Class gifts the app withheld while they were DNI. Sheets saved then lack
+ * them through no player choice, so advancement supplies the missing grant. */
+const FORMERLY_WITHHELD_GIFTS=new Set(['spells:D442XMADp01qJ7Cs']); // Mindlink
 const failure=(reason:string)=>({ok:false as const,reason});
 
 /** Native single-pool repertoire. Rank-ten class feature grants are two native rank-ten spells and a single
@@ -124,6 +127,10 @@ export function repertoireRequirements(pc:CharacterSheet,toLevel=pc.level+1,acce
    if(hit.sourceId!==spell.publishedSpellSourceId||(!hit.tr.includes(tradition)&&!dragonArcanaAccess(pc,sc,hit))||spell.rank===10&&hit.r!==10)return;
    owned.push(spell);
   }
+ }
+ for(const rank of ranks.map(Number)){
+  const gift=!included&&gifts[rank]?resolveRepertoireGift(gifts[rank]!,rank,tradition,pc.level):undefined;
+  if(gift?.publishedSpellSourceId&&FORMERLY_WITHHELD_GIFTS.has(gift.publishedSpellSourceId)&&!names.includes(norm(gift.name)))owned.push(gift);
  }
  for(const rank of ranks.map(Number)){
   if(sc.slotsMax[rank]!==before[rank]||owned.filter(s=>s.rank===rank).length!==(rank===10?2:before[rank]-Number(!!excludedGift(rank))+Number(!included&&!!gifts[rank])+priorAccessGrants.filter(g=>g.rank===rank).length))return;
