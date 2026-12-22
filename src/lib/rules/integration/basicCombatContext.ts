@@ -46,6 +46,7 @@ import {batchAncestryActionIds, DRAGONET_BREATH, INVENTIVE_OFFENSIVE} from './an
 import {effectiveCombatSkillRank} from './temporaryMutagenSkills';
 import {SUSTAIN_TERRAIN} from './terrainSustain';
 import {APPLY_POISON} from './injuryPoison';
+import {snareFacts} from './snares';
 import {ACTIVATE_AFFIXED} from './affixedArmorActivation';
 import {APPLY_COATING} from './itemCoating';
 import {STAGGERING_FIRE} from './staggeringFire';
@@ -167,6 +168,7 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
     if(d.id===GRINDYLOW_JET)for(const key of ['x','y'] as const){const v=r.choices?.[key];if(typeof v==='number')facts['jet.'+key]=v;}
     if(d.id===ASTRAL_BLINK||d.id===INNATE_TRANSLOCATE){for(const key of ['x','y'] as const){const v=r.choices?.[key];if(typeof v==='number')facts['blink.'+key]=v;}const actor=actorFor(state,r.actorId);if(actor)facts['trait.raging']=hasCondition(actor,'Raging');}
     if(d.id===ACTIVATE_OBJECT_ITEM)objectItemFacts(r.choices,facts);
+    snareFacts(d.id,r.choices,facts);
     if(d.id===OBJECT_STRIKE_ACTIVITY){for(const k of ['x','y'] as const){const v=r.choices?.[k];if(typeof v==='number')facts['object.'+k]=v;}}
     if(d.id===CLEAR_DEBRIS){for(const k of ['x','y'] as const){const v=r.choices?.[k];if(typeof v==='number')facts['debris.'+k]=v;}}
     if(d.id===HEFT_CRATE){for(const key of ['crateX','crateY','x','y'] as const){const v=r.choices?.[key];if(typeof v==='number')facts['crate.'+key]=v;}}

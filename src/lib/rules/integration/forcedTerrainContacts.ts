@@ -1,8 +1,10 @@
 import type {Combatant,CombatEncounterData,GridTile} from '../../../types/pf2e';
 import type {DieRoller} from '../resolution/checks';
 import {applyNonTraversalPlacement,type ForcedMovementPoint} from '../combat/legacyBoardMovement';
+import {tileKey} from '../combat/gridGeometry';
 import {contactsGroundDuringMove} from '../combat/groundContact';
 import {combatTerrainRoster,planTemporaryTerrainDamage} from './temporaryBattlefieldTerrain';
+import {snaresSprung,springSnare} from './snares';
 import {resolveTerrainContact,terrainContactDamageContext} from './terrainContactResolution';
 import {saveResponsePossible} from './nativeSaveResponses';
 import {unresolvedDamageReaction} from './damageReactionEligibility';
@@ -10,20 +12,24 @@ import {applyCombatDamage} from './combatDamage';
 import {planDamageTriggeredRetaliation} from './ruggedTravel';
 
 type Geometry={encounter:CombatEncounterData;tileMap:Map<string,GridTile>;turnOwnerId?:string;nowSeconds?:number};
+/** Whether a push could touch anything {@link settleForcedTerrainContacts} settles. */
+export const mayTouchForced=(state:readonly Combatant[])=>state.some(c=>c.temporaryTerrain?.some(z=>z.damage)||c.snares?.length);
 /** Plan/replay reviewed entry contacts for the authoritative forced path. A
  * forced step is not a Move action, and never consumes movement counters. */
 export function settleForcedTerrainContacts(state:readonly Combatant[],targetId:string,path:readonly ForcedMovementPoint[],g:Geometry,roll?:DieRoller){
  let working=[...state];let traversed:ForcedMovementPoint[]=[];
- const hits:{grantId:string;sourceId:string;amount:number;hpLost:number;cells:readonly string[];damageType:string;check?:ReturnType<typeof resolveTerrainContact>['check']}[]=[];
+ const hits:{grantId:string;sourceId:string;amount:number;hpLost:number;cells:readonly string[];damageType:string;check?:ReturnType<typeof resolveTerrainContact>['check'];recipientId?:string}[]=[];
  const zones=combatTerrainRoster(state,g.encounter);
  for(const point of path){
   const previous=working.find(a=>a.id===targetId);
   if(!previous||previous.defeated)break;
   const contacts=contactsGroundDuringMove(previous,'forced')?planTemporaryTerrainDamage(zones,g.encounter,g.tileMap,{kind:'movement-entry',previous,actor:{...previous,...point}}):[];
-  if(contacts.length&&(!g.turnOwnerId||!working.some(a=>a.id===g.turnOwnerId)||working.some(a=>a.regenerationState)||previous.companionKind==='eidolon'||previous.mountedOnId||previous.mountedRiderId))throw Error('Forced terrain contact requires ordinary damage and clock authority');
+  const springs=(actors:readonly Combatant[],from:Combatant)=>contactsGroundDuringMove(from,'forced')?snaresSprung(actors,g.encounter,g.tileMap,from,from,{...from,...point}):[];
+  if((contacts.length||springs(working,previous).length)&&(!g.turnOwnerId||!working.some(a=>a.id===g.turnOwnerId)||working.some(a=>a.regenerationState)||previous.companionKind==='eidolon'||previous.mountedOnId||previous.mountedRiderId))throw Error('Forced terrain contact requires ordinary damage and clock authority');
   for(const hit of contacts){
    if(unresolvedDamageReaction(working,targetId,true,false)||hit.save&&saveResponsePossible(previous,{save:hit.save.statistic,traits:hit.sourceTraits??[],magical:true,spell:!(hit.sourceTraits??[]).includes('impulse')}))throw Error('Forced terrain contact requires reaction or save response authority');
   }
+  const snares=springs(working,previous);
   working=applyNonTraversalPlacement(working,targetId,point);traversed.push(point);
   if(!roll)continue;
   for(const hit of contacts){
@@ -33,6 +39,14 @@ export function settleForcedTerrainContacts(state:readonly Combatant[],targetId:
    const result=contact.amount?applyCombatDamage(working,{targetId,rawDamage:contact.amount,damageType:hit.damageType,isCrit:contact.critical,extra:{nowSeconds:g.nowSeconds,...terrainContactDamageContext(hit),boneArmor:planDamageTriggeredRetaliation(working,targetId,packets,g.tileMap)}},g.turnOwnerId,roll):{state:working,damage:0,hpDamage:0};
    working=result.state;
    hits.push({grantId:hit.grantId,sourceId:hit.sourceId,amount:result.damage,hpLost:result.hpDamage,cells:hit.cells,damageType:hit.damageType,...(contact.check?{check:contact.check}:{})});
+  }
+  for(const {snare} of snares){
+   const live=springs(working,previous).find(s=>s.snare.id===snare.id);
+   if(!live||working.find(a=>a.id===targetId)!.defeated)break;
+   const sprung=springSnare(working,targetId,live,{encounter:g.encounter,tileMap:g.tileMap,turnOwnerId:g.turnOwnerId!,nowSeconds:g.nowSeconds},'forced-snare:'+snare.id,roll);
+   working=sprung.state;
+   for(const h of sprung.hits)hits.push({grantId:snare.id,sourceId:snare.sourceId,amount:h.amount,hpLost:h.hpLost,cells:[tileKey(snare.x,snare.y)],damageType:live.rule.damage[0]?.type??'untyped',recipientId:h.recipientId,
+    ...(h.degree==='immune'?{}:{check:{degree:h.degree,natural:h.natural!,total:h.total!,dc:snare.dc,saveType:live.rule.save}})});
   }
  }
  return {state:working,path:traversed,distanceFt:traversed.at(-1)?.cost??0,hits};

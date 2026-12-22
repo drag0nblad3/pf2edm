@@ -1,5 +1,6 @@
 // Closed grammar for published effect text. An ability compiles only when every
 // sentence matches a row or is reviewed flavor; otherwise nothing compiles.
+import {parseSnare} from './entry-snare-grammar.mjs';
 import {coatingEffects} from './entry-coating-grammar.mjs';
 import {ignoresRepeatDose,parseAffliction} from './entry-affliction-grammar.mjs';
 import {doseConfirmation,doseEffects,doseRider} from './entry-dose-grammar.mjs';
@@ -107,10 +108,12 @@ export function parseItemEffects(text,{flavor=[],unplayed:reviewed=[]}={}){
 }
 /** An item that states facts rather than an activity: a bomb's Strike, a
  * rune's grant or a light. The whole text or nothing, as above.
- * @param {'bomb'|'rune'|'light'} kind
+ * @param {'bomb'|'rune'|'light'|'snare'} kind
  * @param {string} text @param {{flavor?:readonly string[],unplayed?:readonly string[]}} [reviewed]
+ * @param {string} [html] The text with its links, for a snare.
  * @returns {{effects:any[],unplayed:string[]}|undefined} */
-export function parseItemFacts(kind,text,{flavor=[],unplayed:reviewed=[]}={}){
+export function parseItemFacts(kind,text,{flavor=[],unplayed:reviewed=[]}={},html=text){
+ if(kind==='snare'){const data=parseSnare(html,[...flavor,...reviewed]);return data&&{effects:[{id:kind,type:'snare.set',data}],unplayed:[...reviewed]};}
  const unused=new Set([...flavor,...reviewed]),list=sentences(text).filter(s=>!unused.delete(s)).map(s=>normal(s).replaceAll('–','-'));
  if(unused.size||!list.length)return;
  const type=kind==='bomb'?'strike.bomb':'item.'+kind;
