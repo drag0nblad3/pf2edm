@@ -9,6 +9,7 @@ import {checkPoisonEntry,publishedPoison,type PublishedPoison} from '../scripts/
 import {checkPlayerDefense} from '../scripts/fuzz-player-defenses';
 import {checkReactionEntry} from '../scripts/fuzz-reaction-entries';
 import {checkSurvivalEntry} from '../scripts/fuzz-survival-entries';
+import {checkTalismanEntry,pinnedTalisman,type PinnedTalisman} from '../scripts/fuzz-talisman-entries';
 import overrides from '../src/data/compendium/ir-overrides.json';
 import runtimeFile from '../src/data/compendium/compiled-entries.json';
 import type {CompiledEntry} from '../src/lib/rules/core/contracts';
@@ -122,6 +123,17 @@ raised.system.duration.value=20;
 const longer=structuredClone(entry(elixir)) as CompiledEntry;(longer.actions[0].effects[1].data as {seconds:number}).seconds=1200;
 assert.match(checkItemEntry(entry(elixir),docs.find(d=>d.id===elixir)!,rng(),40,longer,pinnedMore).failures[0]??'',/live grant is .*600.* published .*1200/);
 assert.deepEqual(checkItemEntry(entry(elixir),docs.find(d=>d.id===elixir)!,rng(),40).gaps,['no pinned effect item to compare with']);
+
+// Weapon talismans: each published number changes the same Strike.
+const pinnedEffects=docs.filter(d=>d.pack==='equipment-effects');
+const talisman=(id:string,expect?:PinnedTalisman)=>checkTalismanEntry(runtime.find(e=>e.sourceId===id)!,docs.find(d=>d.id===id)!,rng(),60,pinnedEffects,expect).failures.join('; ');
+const [crystal,talon,beak]=['equipment:ZCsksGf6NPUKz2Uw','equipment:rJqth4cFwWnSiCr1','equipment:k6D64EAjcKMf8NZB'];
+for(const id of [crystal,talon,beak])assert.equal(talisman(id),'',id);
+assert.match(talisman(crystal,{potency:2,striking:1}),/attack rose by 1, published 2/);
+assert.match(talisman(crystal,{potency:1,striking:2}),/2 dice, published 3/);
+assert.match(talisman(talon,{}),/bleed is .*, published 0/);
+assert.match(talisman(beak,{precision:[4,8]}),/published 4d8/);
+assert.throws(()=>pinnedTalisman(docs.find(d=>d.id===beak)!,{system:{rules:[{key:'Strike'}]}} as unknown as SourceDoc),/No oracle/);
 
 // Poisons: a creature's own venom and a character's dose, stage by stage.
 const adder='equipment:ScclzFrjyB0YJlrb',viper='pathfinder-monster-core:NRBgcu0LkXXp8mtp/item:PIjZTZsbQlriq5X3';

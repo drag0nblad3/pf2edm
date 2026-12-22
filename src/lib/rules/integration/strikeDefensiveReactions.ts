@@ -3,7 +3,7 @@ import {SPEAKERS_PRIVILEGE,speakerPrivilegeCandidates,speakerPrivilegeChange} fr
 import {MISSILE_DEFLECTION_ACTION,missileDeflectionReady,missileDeflectionPayment} from './wornDailyActivations';
 import {reactiveStrikeCandidates} from './legacyReactiveStrike';
 import {checkCreatureLine} from '../combat/visibility';
-import {AFFIXED_WEAPON_WINDOW,affixedWeaponChoices,affixedWeaponActivationChange} from './affixedWeaponActivation';
+import {AFFIXED_WEAPON_WINDOW,AFFIXED_HIT_WINDOW,affixedWeaponChoices,affixedWeaponActivationChange} from './affixedWeaponActivation';
 import {retaliationAction,retaliationEligible,retaliationStrikeAction} from './retaliatoryStrike';
 import {strikePilotIssues} from './atomicStrike';
 import {SWEEPING_FAN_BLOCK,sweepingFanBlockEligible,sweepingFanBlockPayment} from './sweepingFanBlock';
@@ -58,7 +58,7 @@ export function defensiveCandidates(state:readonly Combatant[],trigger:RuleEvent
  const retaliation=retaliationAction(trigger);
  if(retaliation)return state.flatMap(p=>p.weapons.filter(w=>retaliationEligible(state,p,a,t,w,trigger)&&!strikePilotIssues(state,p.id,a.id,w.id,geometry,'reaction',0,false,retaliationStrikeAction(retaliation)).length).map(w=>({id:JSON.stringify([trigger.id,p.id,retaliation,w.id]),eventId:trigger.id,reactorId:p.id,actionId:retaliation})));
  if(trigger.actionId!==STRIKE)return [];
- if(trigger.data.window===AFFIXED_WEAPON_WINDOW)return affixedWeaponChoices(state,trigger,geometry);
+ if(trigger.data.window===AFFIXED_WEAPON_WINDOW||trigger.data.window===AFFIXED_HIT_WINDOW)return affixedWeaponChoices(state,trigger,geometry);
  if(trigger.data.window==='inevitable-return')return deathPlacementCandidates(state,trigger,geometry);
  if(trigger.data.window===YOURE_NEXT_WINDOW)return youreNextCandidates(state,trigger,geometry.tileMap);
  if(trigger.data.window===RAPID_RESPONSE_WINDOW)return rapidResponseCandidates(state,trigger,geometry);
@@ -175,7 +175,7 @@ export function defensiveCandidates(state:readonly Combatant[],trigger:RuleEvent
 }
 export function applyDefensiveReaction(state:readonly Combatant[],choice:ReactionChoice,trigger:RuleEvent,geometry:StrikeGeometry,random?:RandomSource):{status:'finished';changes:readonly StateChange[];events:readonly RuleEvent[];trace:readonly []}{
  if(!defensiveCandidates(state,trigger,geometry).some(c=>c.id===choice.id&&c.actionId===choice.actionId&&c.reactorId===choice.reactorId))throw Error('Defensive reaction no longer eligible');
- if(trigger.data.window===AFFIXED_WEAPON_WINDOW)return {status:'finished',changes:[affixedWeaponActivationChange(state,choice,trigger,geometry)],events:[],trace:[]};
+ if(trigger.data.window===AFFIXED_WEAPON_WINDOW||trigger.data.window===AFFIXED_HIT_WINDOW)return {status:'finished',changes:[affixedWeaponActivationChange(state,choice,trigger,geometry)],events:[],trace:[]};
  const t=target(state,choice.reactorId)!;
  if(choice.actionId===MISSILE_DEFLECTION_ACTION)return {status:'finished',changes:[missileDeflectionPayment(t,trigger.id)],events:[],trace:[]};
  if(choice.actionId===retaliationAction(trigger))return {status:'finished',changes:[change(choice.id+':spend','strike.reaction',t.id,{})],events:[],trace:[]};

@@ -296,6 +296,8 @@ import {finishStrikeDamage,type PendingStrikeDamage} from './strikeDamageComplet
 export {snapshotStrikeDamageContributions,projectStrikeBeforeRoll} from './strikeContributions';
 export type {StrikeDamageContributions,StrikeBeforeRollInput} from './strikeContributions';
 export interface PendingStrikeCheck {
+ /** The hit's free activation was already offered and answered. */
+ hitActivationSettled?:true;
  circumstanceAC?:number;
  attacker:Combatant;target:Combatant;weaponId:string;map:number;bonus:number;ac:number;natural:number;useInt:boolean;offGuard:boolean;dodge:boolean;fanBlock?:boolean;flashyDodge?:boolean;deflectProjectile?:boolean;l4AcBonus?:number;retreatStep?:{x:number;y:number};sharedAllyId?:string;pressMove?:PressMoveChoice;fortune:boolean;heroPoints:number;
  /** Serializable action-local degree directives, reused after AC changes or rerolls. */

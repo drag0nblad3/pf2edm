@@ -2,7 +2,7 @@ import {consumableLightProfile} from '../lib/rules/integration/consumableLightDe
 import {heldConsumableLink} from '../lib/combatCarriedItems';
 import type {Dispatch,SetStateAction} from 'react';
 import {Heart} from 'lucide-react';
-import {requiresPotencyCrystalTrigger} from '../lib/equipmentCompendium';
+import {activatesFromWeapon} from '../lib/rules/integration/talismanStock';
 import type {TacticalBoardViewContext} from './TacticalCombatBoard';
 import {energyProfile} from '../lib/rules/integration/energyMutagenProfiles';
 import {storedEnergyChoice} from '../lib/rules/integration/energyMutagenRules';
@@ -39,7 +39,7 @@ export function CombatBoardConsumables({context,mutagenSelections,setMutagenSele
                                 {activeCombatant.consumables
                                   .filter(usable)
                                   .map((item) => {
-                                    const pendingAffix=requiresPotencyCrystalTrigger(item);
+                                    const pendingAffix=activatesFromWeapon(item);
                                     const healing=isNativeDrinkConsumable(item),objectItem=!!objectItemReview(item.equipmentSourceId),lightTool=!!item.quickAlchemyExpiry&&!!consumableLightProfile(item.equipmentSourceId),ready=healing?healingDoseReadiness(activeCombatant,item):lightTool?{held:!!heldConsumableLink(activeCombatant,item),link:activeCombatant.carriedItems?.find(i=>i.consumableId===item.id)}:objectItem?{held:!!heldObjectItem(activeCombatant,item.id),link:activeCombatant.carriedItems?.find(i=>i.consumableId===item.id)}:undefined;
                                     const link=ready?.link,selection=link?{kind:'item' as const,itemId:link.id}:undefined;
                                     const drawAllowed=!!selection&&canPay(activeCombatant,1)&&planEquipmentAction(storedCombatants,activeCombatant.id,'basic:draw',selection,boardStrikeGeometry()).route==='resolver';
