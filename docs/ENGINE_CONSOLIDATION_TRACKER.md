@@ -13,7 +13,7 @@ Baseline 2026-12-21 on main `1dd3db2`. Current column tracks the latest slice. A
 | Core L0–4 equipment, legacy [Dec 20 table](CORE_LOW_LEVEL_EQUIPMENT_CENSUS.md) | 213/360 (59.2%) | 213/360 (59.2%) | Recheck after migration |
 | L1–5 feats / R0–3 spells compiled + verified | — / — | 7/2,407 / 0/948 (`fuzz-compiled-content.ts`) | 100% eligible each |
 | L−1–5 bestiary fully playable | — | 0/2,876 from compiled entries | All eligible mechanics |
-| Automated Beyond Foundry | 0 | 152 creature save activities from prose (3.3 checkpoint 2) | Verified prose actions or triggers |
+| Automated Beyond Foundry | 0 | 194 creature save activities from prose (3.3 checkpoint 2) | Verified prose actions or triggers |
 | Integration files (TS + MJS) | 747 | 753 | <50 |
 | Runtime + reviewed JSON | 24 (18 + 6) | 21 (15 + 6) | 0, ≤1 override |
 | Tests / scripts / docs / workflows | 652 / 267 / 190 / 14 | 660 / 286 / 190 / 14 | Preserve distinct checks |
@@ -219,7 +219,9 @@ Recommended order: add the deities pack (fonts, domains, favored weapon, sanctif
 - The AI no longer uses such an activity when everyone it would reach is still immune.
 - `fuzz-save-entries.ts` re-reads the document with its own reader and fixes one die value per trial, so it compares the exact degree, damage, conditions, area edge, allies, recharge round and immunity end.
 
-**Active 3.3, checkpoint 2 (2026-12-22).** 152 save activities are live and verified (78 before); no earlier reading changed.
+**Active 3.3, checkpoint 2 (2026-12-22).** 194 save activities are live and verified (78 before); no earlier reading changed.
+- Held creatures: `held` limits an activity to whoever the creature is holding (`reviewedHeldTarget`). The glossary's Constrict compiles from its own text for every creature that links it, and "Requirements ... has a creature Grabbed" is read. The AI uses it after the Strike and Grab, and renews a lapsing hold first. `publishedConstrict.ts` and the `creature:mist-constrict` action are deleted; a fight saved with that action in its history is not resumable. Worry, Blood Drain and Pharyngeal Jaws stay hand-written.
+- Damage of several types is one roll: it is halved once as a whole, no longer per type.
 - Troops: one printed attack with 1 to 3 actions compiles to `damageByActions`. Each cost is its own choice (`…@2`, `…@3`, `costOf` names the printed ability), and all costs share its uses and immunity. "Reduced to 2 or fewer segments" shrinks the area once HP is below one third.
 - Recipients: living, on the ground, sharing a swarm's space, not of a trait, not of the creature's own kind. Deafened creatures are unaffected by auditory activities.
 - Pushes and pulls (Coral dragons, Air Scamp, Living Whirlwind, Vigilia), persistent damage halved and doubled inside a basic save (Ankhrav, Firewyrm, Yamaraj), a duration per condition, once per hour, several uses per day.
@@ -227,8 +229,9 @@ Recommended order: add the deities pack (fonts, domains, favored weapon, sanctif
 - `publishedVisualSaveProfiles.ts` is deleted: Strobe and Invoke Haunter of the Dark now compile to the same mechanics. Still hand-written: Piercing Shriek, Captivating Lure, Draxie Dust and two swarm bites with venom.
 - `fuzz-save-entries.ts` reads and checks all of these on its own, including each action cost, both segment thresholds, every creature left out, distance moved and uses per day.
 - Limits: a troop keeps its full 4×4 space when it loses segments, healing is not capped at the lower threshold, and troop immunities are not modelled. A push the board cannot settle (hazard, elevation, airborne or overlapping target) deals its damage without moving the target. An area with a Confused recipient is still refused.
-- Left, by blocker: Requirements lines (grabbed creatures); areas that linger (Conspirator and Cinder smoke, linnorm breaths); swarm bites that add venom; Constrict and Trample glossary text.
-- Next: Requirements lines, then areas that linger.
+- Left, by blocker: areas that linger (Conspirator and Cinder smoke, linnorm breaths); swarm bites that add venom; Trample and Greater Constrict (needs a plain Unconscious result); Constrict of 5 creatures whose Grab the engine does not play yet (Smaranava, Globster, Giant Amoeba, Mix Coatl) or whose text needs one (Hippopotamus Topiary).
+- `compile-entries.ts --runtime` must run before `--certify`: the live engine reads that file while it is checked.
+- Census on dbdb458: 725 automated, 234 partial, 548 manual of 1,507, delta 0.
 
 **Active 4.1, checkpoint 1 (2026-12-22).** Taken while 3.3 is still open, because worn bonuses do not depend on it. A worn item's constant skill, Perception and save bonuses compile into `compiled-entries.json` like any other passive rule, and `imports/wornCatalog.ts` hands them to the existing live owners (`wornItemModifiers.ts`, `wornSaveModifiers.ts`).
 - 310 items are live. A rule plays only when a sentence of the item's own text, outside its activations, states the same value, type, statistics and circumstances (`entry-worn-grammar.mjs`). The sentences the grammar cannot read, and the rules Foundry gets wrong or leaves out, are quoted in `ir-overrides.json` under `worn`; a quote that no longer matches stops the build. A rule that is neither played nor confirmed is listed in the entry's unresolved clauses.

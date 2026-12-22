@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readSaveActivity as readRaw} from '../scripts/extract-prose-ir.mjs';
-import {archiveDocs,compileEntry,type SourceDoc} from '../scripts/compile-entries';
+import {archiveDocs,archiveGlossary,compileEntry,type SourceDoc} from '../scripts/compile-entries';
 import {checkSaveEntry,publishedSave} from '../scripts/fuzz-save-entries';
 import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
 import {compiledSaveActivities,type SaveMechanics} from '../src/lib/rules/imports/compiledSaveActivities';
@@ -8,7 +8,7 @@ import {findCompiledEntry} from '../src/lib/rules/imports/compiledEntries';
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
 import {grantTemporaryImmunity} from '../src/lib/rules/effects/temporaryImmunity';
 import type {ReviewedSaveAbility} from '../src/lib/rules/integration/reviewedSaveAbility';
-type Mechanics=Pick<ReviewedSaveAbility,'target'|'frequency'|'outcomes'|'magical'|'immunity'|'hostileOnly'|'requiresVisualOrigin'|'livingOnly'|'groundedOnly'|'sharesSpace'|'excludeRecipientTrait'|'excludeSourceRoot'>&Pick<SaveMechanics,'damageByActions'|'reducedSizeFt'>;
+type Mechanics=Pick<ReviewedSaveAbility,'target'|'frequency'|'outcomes'|'magical'|'immunity'|'hostileOnly'|'requiresVisualOrigin'|'livingOnly'|'groundedOnly'|'sharesSpace'|'held'|'excludeRecipientTrait'|'excludeSourceRoot'>&Pick<SaveMechanics,'damageByActions'|'reducedSizeFt'>;
 const readSaveActivity=(i:unknown,root?:unknown)=>readRaw(i,root) as {mechanics?:Mechanics;reason?:string};
 import {instantiateCreature,lookupCreature} from '../src/lib/bestiary';
 import {initializeCombatants} from '../src/lib/combatEngine';
@@ -98,6 +98,18 @@ for(const [html,extra,reason] of [
  assert.deepEqual(troop([1,2,3]).mechanics?.damageByActions?.map(d=>d[0].formula),['1d6','2d6','3d6']);
  assert.equal(troop([1,2]).reason,'unread-cost');
  assert.equal(troop([1,3,2]).reason,'unread-damage');
+ // Abilities on whoever the creature is holding.
+ const grabber=(...limbs:string[])=>({...kin,items:limbs.map(name=>({type:'melee',name,system:{attackEffects:{value:['grab']}}}))});
+ const gnaw=(needs:string,root:unknown=grabber('Jaws'))=>readSaveActivity(item('<p><strong>Requirements</strong> The wolf has '+needs+'</p><hr /><p><strong>Effect</strong> The wolf deals @Damage[2d6[piercing]] damage to the grabbed creature '+save),root);
+ const both=cond('Grabbed')+' or '+cond('Restrained');
+ assert.deepEqual([gnaw('a creature '+cond('Grabbed')).mechanics?.held,gnaw('a creature '+both).mechanics?.held,gnaw('a creature '+both).mechanics?.target.kind],['grabbed','hold','single-hostile']);
+ assert.equal(gnaw('a living creature '+both).mechanics?.livingOnly,true);
+ assert.equal(gnaw('a creature '+both+' in its jaws').mechanics?.held,'hold');
+ for(const [needs,root] of [['a creature '+both+' in its jaws',grabber('Jaws','Claw')],['a creature '+both+' in its jaws',grabber('Claw')],['a Medium or smaller creature '+both,undefined],['a creature '+cond('Prone'),undefined]] as const)
+  assert.equal(gnaw(needs,root??grabber('Jaws')).reason,'requirement-or-trigger',needs);
+ const squeeze=(check:string)=>readSaveActivity(item('<p>@Damage[(1d8)[bludgeoning]], @Check['+check+'|dc:17|basic]</p><hr /><p>The monster deals the listed amount of damage to any number of creatures '+both+' by it. Each of those creatures can attempt a basic Fortitude save with the listed DC.</p>'),kin);
+ assert.deepEqual([squeeze('fortitude').mechanics?.held,squeeze('fortitude').mechanics?.target.kind],['hold','area']);
+ assert.equal(squeeze('reflex').reason,'unread-check');
 }
 
 // 2. Every played entry binds to a production-instantiated creature,
@@ -134,15 +146,16 @@ for(const r of compiledSaveActivities){
  assert.deepEqual(eliteDefinition.damage,expected,r.id+' single elite damage adjustment');
  checked++;
 }
-assert.ok(checked>=145,'catalog sample '+checked);
+assert.ok(checked>=185,'catalog sample '+checked);
 
 // 3. The headless check notices a compiled activity that differs from its text.
-const wanted=['pathfinder-monster-core:mEjCLVRt7iDiNZL6','pathfinder-monster-core:6IBevff4lJOFl539','pathfinder-monster-core:LN7MXD38Zs2bDoW6','pathfinder-monster-core:XgGeD4fz5m7nQQlN','pathfinder-monster-core-2:8ODfZdicnvx4iVjm','pathfinder-npc-core:1GaKFngjw3Fp93CV','pathfinder-monster-core:2mg30nJR6P3HJDSd'],roots=new Map<string,SourceDoc>();
+const wanted=['pathfinder-monster-core:mEjCLVRt7iDiNZL6','pathfinder-monster-core:6IBevff4lJOFl539','pathfinder-monster-core:LN7MXD38Zs2bDoW6','pathfinder-monster-core:XgGeD4fz5m7nQQlN','pathfinder-monster-core-2:8ODfZdicnvx4iVjm','pathfinder-npc-core:1GaKFngjw3Fp93CV','pathfinder-monster-core:2mg30nJR6P3HJDSd','pathfinder-monster-core:Yadztw8CmYuWfA7k','pathfinder-monster-core-2:e0Jxg2AHeQSDGNnV'],roots=new Map<string,SourceDoc>();
 for(const d of archiveDocs('data/pf2e-source'))if(wanted.includes(d.id))roots.set(d.id,d);
-const find=(root:string,name:string)=>{const d=roots.get(root)!,i=d.items!.find(x=>x.name===name)!;return {doc:i,entry:compileEntry(i,d)!};};
+const glossary=archiveGlossary('data/pf2e-source');
+const find=(root:string,name:string)=>{const d=roots.get(root)!,i=d.items!.find(x=>x.name===name)!;return {doc:i,entry:compileEntry(i,d,undefined,undefined,glossary)!};};
 const run=(name:string,root:string,change:(s:ReturnType<typeof publishedSave>)=>ReturnType<typeof publishedSave>=x=>x)=>{const {doc,entry}=find(root,name);return checkSaveEntry(entry,doc,new SeededRandom(3),40,change(publishedSave(doc)));};
-const shown='Stunning Display',breathed='Spirit Breath',moaned='Frightful Moan',blown='Forceful Winds',mobbed='Clutching Hands',hurled='Kernel Barrage',bitten='Blood Feast';
-for(const [name,root] of [[shown,wanted[0]],[breathed,wanted[1]],[moaned,wanted[2]],[blown,wanted[3]],[mobbed,wanted[4]],[hurled,wanted[5]],[bitten,wanted[6]]] as const){
+const shown='Stunning Display',breathed='Spirit Breath',moaned='Frightful Moan',blown='Forceful Winds',mobbed='Clutching Hands',hurled='Kernel Barrage',bitten='Blood Feast',squeezed='Constrict',gnawed='Gnaw Flesh';
+for(const [name,root] of [[shown,wanted[0]],[breathed,wanted[1]],[moaned,wanted[2]],[blown,wanted[3]],[mobbed,wanted[4]],[hurled,wanted[5]],[bitten,wanted[6]],[squeezed,wanted[7]],[gnawed,wanted[8]]] as const){
  const clean=run(name,root);
  assert.deepEqual([clean.failures,clean.gaps],[[],[]],name);
  assert.ok(findCompiledEntry(find(root,name).entry.sourceId),name+' is played');
@@ -163,6 +176,8 @@ for(const [what,result] of Object.entries({
  'action cost':run(mobbed,wanted[4],s=>({...s,damage:s.damage.map(()=>s.damage[0])})),
  'smaller area':run(hurled,wanted[5],s=>({...s,smallerFeet:s.feet})),
  'own space':run(bitten,wanted[6],s=>({...s,shape:'emanation',feet:5})),
+ 'held creature':run(squeezed,wanted[7],s=>({...s,held:undefined})),
+ restrained:run(squeezed,wanted[7],s=>({...s,held:'grabbed'})),
  'lingering damage':run(bitten,wanted[6],s=>({...s,degrees:s.degrees.map(d=>({...d,persistent:[]}))})),
 }))assert.ok(result.failures.length,'a wrong '+what+' is noticed');
 
