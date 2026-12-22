@@ -231,7 +231,7 @@ export function getBasicCombatRegistry():RuleRegistry{
    id: STAND, source: standSource, automation: 'automated', traits: { action: [{id:'move'}] },
    costs: [{id:'stand:action',resource:'actions',amount:1}],
    target: {min:0,max:0,kind:'self'},
-   effects: [conditionTransition('stand:benefit',{operation:'remove',names:['Prone','Taking Cover']})],
+   effects: [conditionTransition('stand:benefit',{operation:'remove',names:['Prone','Taking Cover']}),{id:'stand:reactions',type:'action.stationary-move-window',data:{}}],
  });
  registry.registerAction({id:KIP_UP,source:kipUpSource,automation:'automated',traits:{action:[{id:'move'}]},
   costs:[],target:{min:0,max:0,kind:'self'},effects:[conditionTransition(KIP_UP+':benefit',{operation:'remove',names:['Prone','Taking Cover']})]});

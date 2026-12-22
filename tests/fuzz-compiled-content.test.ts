@@ -20,11 +20,12 @@ const entries=compileDocs(docs,reviewed),entry=(id:string)=>entries.find(e=>e.so
 const rng=()=>new SeededRandom(3);
 
 // The live reaction Strikes run with no contradiction, the same way every time.
-const report=fuzz(docs,entries,1,48);
+const report=fuzz(docs,entries,1,120);
 assert.deepEqual(report.failures,[]);
-assert.deepEqual(fuzz([...docs].reverse(),entries,1,48).executable,report.executable,'order does not matter');
+assert.deepEqual(fuzz([...docs].reverse(),entries,1,120).executable,report.executable,'order does not matter');
 assert.equal(report.executable.run,runtime.filter(e=>e.actions[0].effects[0].type==='reaction.melee-strike').length);
 assert.ok(report.executable.accepted&&report.executable.disrupted);
+assert.deepEqual(report.verified,runtime.filter(e=>e.actions[0].effects[0].type==='reaction.melee-strike').map(e=>e.sourceId).sort(),'every live reaction Strike is verified');
 
 // A wrong expectation must be caught, or a pass would mean nothing.
 const change=(e:CompiledEntry,edit:(copy:{triggers:{event:string;predicate:unknown}[];actions:{effects:{type:string;when?:{outcomes:string[]};data:Record<string,unknown>}[]}[]})=>void)=>{const copy=structuredClone(e);edit(copy as never);return copy;};
