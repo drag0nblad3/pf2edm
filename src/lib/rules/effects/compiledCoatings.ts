@@ -14,6 +14,14 @@ export interface CompiledCoating {source:RuleSource;seconds:number;
   * body, or any willing creature. */
  on?:'armor'|'self'|'creature';weapon?:true;
  resistance?:{type:string;value:number};escapeBonus?:number;
+ /** Status bonus to land Speed: doubled downhill, lost on difficult ground. */
+ skating?:number;
+ /** Circumstance bonus to AC, and damage prevented by the first physical attack or Force Barrage. */
+ ward?:{ac:number;prevents:number};
+ /** Healing on application, plus recent fire damage up to a limit. */
+ healing?:{formula:string;recentFire:number};
+ /** An immediate attempt to counteract paralysis; the strongest form also ends petrification. */
+ paralysis?:{rank:number;modifier:number;petrified?:true};
  /** Fast healing that waits for the first damage, then lasts this many rounds. */
  fastHealing?:{value:number;rounds:number};
  /** Fundamental runes: +N potency with N extra dice, or +N potency with +N resilient. */
@@ -23,10 +31,14 @@ export interface CompiledCoating {source:RuleSource;seconds:number;
  /** Only melee weapons that deal piercing or slashing damage. */
  edged?:true}
 const ranks={1:1,2:6,3:9} as const;
-type BodyGrant=Pick<CompiledCoating,'on'|'resistance'|'escapeBonus'|'fastHealing'>;
+type BodyGrant=Pick<CompiledCoating,'on'|'resistance'|'escapeBonus'|'fastHealing'|'skating'|'ward'|'healing'|'paralysis'>;
 const positive=(v:unknown):v is number=>Number.isSafeInteger(v)&&Number(v)>0;
 function bodyGrant(d:Readonly<Record<string,unknown>>):BodyGrant|undefined{
  if(positive(d.resistance)&&typeof d.damageType==='string')return {on:'creature',resistance:{type:d.damageType,value:d.resistance}};
+ if(positive(d.skating))return {on:'self',skating:d.skating};
+ if(positive(d.ac)&&positive(d.prevents))return {on:'creature',ward:{ac:d.ac,prevents:d.prevents}};
+ if(typeof d.healing==='string'&&positive(d.recentFire))return {on:'creature',healing:{formula:d.healing,recentFire:d.recentFire}};
+ if(positive(d.rank)&&positive(d.modifier))return {on:'creature',paralysis:{rank:d.rank,modifier:d.modifier,...(d.petrified===true?{petrified:true as const}:{})}};
  if(positive(d.escapeBonus))return {on:'armor',escapeBonus:d.escapeBonus};
  if(positive(d.fastHealing)&&positive(d.rounds))return {on:'self',fastHealing:{value:d.fastHealing,rounds:d.rounds}};
 }
@@ -34,7 +46,7 @@ const coatings=new Map<string,CompiledCoating>(itemEntries.flatMap(entry=>{
  const [action]=entry.actions,[effect]=action?.effects??[];
  if(!action?.effects.some(e=>e.type===ITEM_COATING))return [];
  const {target,seconds,tier,propertyRune:named,trait,edged}=effect.data,chosen=named==='bane',propertyRune=chosen?'bane-dragon':named,body=bodyGrant(effect.data),costs=action.costs.find(c=>c.resource==='actions')?.amount;
- const readable=action.effects.length===1&&costs===1&&(action.traits.action??[]).some(t=>t.id==='manipulate')&&Number.isSafeInteger(seconds)&&Number(seconds)>=6&&Number(seconds)%6===0&&
+ const readable=action.effects.length===1&&costs===1&&(action.traits.action??[]).some(t=>t.id==='manipulate')&&Number.isSafeInteger(seconds)&&(Number(seconds)>=6||seconds===0&&!!body?.paralysis)&&Number(seconds)%6===0&&
   (body?target===body.on:target==='weapon'||target==='weapon-or-armor'&&tier!==undefined)&&[tier,propertyRune,trait,body].filter(v=>v!==undefined).length===1&&
   (tier===undefined||tier===1||tier===2||tier===3)&&(propertyRune===undefined||!!lookupWeaponPropertyRune(String(propertyRune)))&&(trait===undefined||trait==='nonlethal');
  if(!readable)throw Error('Unsupported compiled coating: '+entry.sourceId);
@@ -119,3 +131,16 @@ export const coatingFastHealing=(conditions:readonly ConditionInstance[])=>condi
 /** A coating measured by the clock outlasts the encounter it was applied in. */
 export const isPersistentCoating=(c:ConditionInstance):boolean=>c.name==='Item Coating'&&!!compiledCoating(c.sourceId)&&Number.isSafeInteger(c.expiresAtSeconds)&&c.expiresAtSeconds!>=0&&
  c.durationRounds===undefined&&c.expiresAt===undefined&&c.expiresOnId===undefined;
+
+/** Speed from skating oil. A route decides the marker's value (see
+ * `skateForPath`); before one is chosen the ordinary flat bonus shows. */
+export const skatingBonus=(conditions:readonly ConditionInstance[]|undefined):number=>Math.max(0,...onBody(conditions).map(c=>c.skating??0));
+export function coatingSpeedModifiers(conditions:readonly ConditionInstance[]):NumericModifier[]{
+ return conditions.flatMap(c=>{const bonus=c.name==='Item Coating'&&!c.weaponId?compiledCoating(c.sourceId)?.skating:undefined;return bonus?[{source:c.sourceId!,type:'status' as const,value:c.value??bonus}]:[];});
+}
+export const skatingAt=<T extends Pick<Combatant,'conditions'>>(actor:T,value:number):T=>({...actor,conditions:actor.conditions.map(c=>c.name==='Item Coating'&&!c.weaponId&&compiledCoating(c.sourceId)?.skating?{...c,value}:c)});
+export const coatingWard=(conditions:readonly ConditionInstance[]|undefined)=>onBody(conditions).flatMap(c=>c.ward?[c.ward]:[])[0];
+export const endCoatingWard=(conditions:readonly ConditionInstance[])=>conditions.filter(c=>!(c.name==='Item Coating'&&compiledCoating(c.sourceId)?.ward));
+/** Fire damage is remembered only while someone carries an oil that reads it. */
+export const remembersFire=(state:readonly Combatant[])=>state.some(c=>c.consumables?.some(i=>i.quantity>i.usedThisSession&&!!compiledCoating(i.equipmentSourceId)?.healing));
+export const recentFireMarker=(ownerId:string,value:number):ConditionInstance=>({name:'Recent Fire Damage',value,durationRounds:10,expiresOnId:ownerId,expiresAt:'start'});

@@ -1,4 +1,4 @@
-import {startCoatingFastHealing} from '../effects/compiledCoatings';
+import {coatingWard,endCoatingWard,remembersFire,recentFireMarker,startCoatingFastHealing} from '../effects/compiledCoatings';
 import {timberInterception,settleTimberInterception} from './timberSentinelStock';
 import {triggerPyrophobia} from './monsterPyrophobia';
 import {lifelinkOwner} from './damageReactionEligibility';
@@ -49,6 +49,7 @@ import { recordMountainRetaliation } from '../imports/strikeFeatModifiers';
 import { absorbTemporaryHP, resolveShieldBlock } from '../resolution/damage';
 import { type DieRoller } from '../resolution/checks';
 
+const FORCE_BARRAGE='spells:gKKqvLohtrSJj3BM';
 import {settleDamageTriggeredHealing} from './damageTriggeredHealing';
 import type {CombatDamageInput} from './combatDamageInput';
 export type {CombatDamageInput} from './combatDamageInput';
@@ -60,6 +61,8 @@ export interface RegenerationDamageAuthority {
  clock?:DurationClockContext;
 }
 export interface DamageTransition {
+ /** A warding salve answered this damage and is used up. */
+ wardSpent?:true;
  regenerationSuppressions?:readonly RegenerationSuppression[];
  state:Combatant[]; damage:number; hpDamage:number; target?:Combatant;
  /** Types proven to have reached the original recipient after IWR, blocking and transfers. */
@@ -88,7 +91,8 @@ export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnO
 }
 /** Every damaged creature, transfers included, starts an oil that was waiting. */
 function settleDamage(...args:Parameters<typeof settleDamagePacket>):DamageTransition{
- const result=settleDamagePacket(...args),id=args[1].targetId;
+ const settled=settleDamagePacket(...args),id=args[1].targetId;
+ const spent=settled.wardSpent,result=spent?{...settled,state:settled.state.map(c=>c.id===id?{...c,conditions:endCoatingWard(c.conditions)}:c)}:settled;
  return result.damage>0?{...result,state:result.state.map(c=>c.id===id&&!c.defeated?startCoatingFastHealing(c,args[2]):c)}:result;
 }
 // A transferred amount already includes the original recipient's defenses.
@@ -121,7 +125,9 @@ function settleDamagePacket(prev:Combatant[],input:CombatDamageInput,turnOwnerId
   const blockable=magicHardness!==undefined?result.total:physical;
   const hardness=magicHardness??extra?.blockHardness;
   const blocked=hardness!==undefined&&blockable>0?resolveShieldBlock({blockableDamage:blockable,otherDamage:result.total-blockable,hardness}):undefined;
-  const beforeTransfer=blocked?.creatureDamage??result.total;
+  // A warding salve prevents part of the first physical attack or Force Barrage.
+  const ward=!transferred&&!unmitigatedTransfer&&((extra?.strike||extra?.physicalAttack)&&result.mitigatedPackets.some(p=>physicalDamage(p.type)&&p.amount>0)||extra?.spellSourceId===FORCE_BARRAGE)?coatingWard(target.conditions):undefined;
+  const beforeTransfer=Math.max(0,(blocked?.creatureDamage??result.total)-(ward?.prevents??0));
   const sacrifice=extra?.sacrifice;
   if(sacrifice&&(!Number.isSafeInteger(sacrifice.amount)||sacrifice.amount<1||sacrifice.amount>beforeTransfer||sacrifice.casterId===targetId||!prev.some(c=>c.id===sacrifice.casterId&&c.side===target.side&&!c.defeated&&c.currentHp>0)||regeneration||unmitigatedTransfer))throw Error('Invalid damage transfer');
   const settledDamage=beforeTransfer-(sacrifice?.amount??0);
@@ -205,6 +211,7 @@ function settleDamagePacket(prev:Combatant[],input:CombatDamageInput,turnOwnerId
     if(c.id===targetId&&extra?.falling&&fallRequiresProne(dmg))grant({name:'Prone'});
     if(c.id===targetId&&newHp>0&&remDmg>0){
       const fireAmount=result.mitigatedPackets.filter(p=>canonicalDamageType(p.type)==='fire').reduce((n,p)=>n+p.amount,0);
+      if(fireAmount>0&&remembersFire(prev))nextConditions=[...nextConditions,recentFireMarker(c.id,Math.min(dmg,fireAmount))];
       const pyroHeal=pyrophilicRecoveryAmount(c,Math.min(remDmg,fireAmount));
       if(pyroHeal>0){
         const prevPyro=nextConditions.find(k=>k.name==='Pyrophilic Recovery')?.value??0;
@@ -397,5 +404,5 @@ function settleDamagePacket(prev:Combatant[],input:CombatDamageInput,turnOwnerId
    if(transfer.initiativeShift)initiativeShift=transfer.initiativeShift;
  }
  updatedList=settleDamageTriggeredHealing(updatedList,targetId,settledDamageTypes,extra?.nowSeconds);
- return {state:releaseDefeatedMonsterHolds(expireRestoreMind(updatedList.map(c=>reconcileFullHealthTemporaryHp(reconcileCombatTemporaryHp(reconcileTrance(c,reconcilePsychicUnconscious(c))))))),damage:dmg,hpDamage:remDmg,target,mitigation:result,settledDamageTypes,initiativeShift,boneArmor,persistentRecovery,...(regenerationSuppressions?{regenerationSuppressions}:{})};
+ return {state:releaseDefeatedMonsterHolds(expireRestoreMind(updatedList.map(c=>reconcileFullHealthTemporaryHp(reconcileCombatTemporaryHp(reconcileTrance(c,reconcilePsychicUnconscious(c))))))),...(ward?{wardSpent:true as const}:{}),damage:dmg,hpDamage:remDmg,target,mitigation:result,settledDamageTypes,initiativeShift,boneArmor,persistentRecovery,...(regenerationSuppressions?{regenerationSuppressions}:{})};
 }

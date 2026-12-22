@@ -168,12 +168,19 @@ for(const [id,edit,message] of [
  ['equipment:j2CHumvbjmlLQX2i',{potency:2},/published \+14|AC is/],['equipment:j2CHumvbjmlLQX2i',{striking:2},/published \+\d+ for 3/],['equipment:j2CHumvbjmlLQX2i',{resilient:2},/fortitude is/],
  ['equipment:j2CHumvbjmlLQX2i',{types:['weapon']},/illegal use was allowed/],['equipment:M1rX9EahXV9pa0Ui',{rune:'wounding'},/property runes are wrong/],['equipment:lvGSfPbpAd9lHeX5',{rounds:100},/duration is wrong/],
  ['equipment:tspcGx4OrZEv2gQX',{trait:'agile'},/traits are wrong/],
+ ['equipment:EWujUs3YmlBu2jhm',{ward:[2,5]},/AC bonus is wrong/],['equipment:EWujUs3YmlBu2jhm',{ward:[1,6]},/prevented the wrong damage/],['equipment:yUPRtHCpAPx3EBUq',{skating:15},/published 40,20,55/],
  ['equipment:MobYbxEL4KgxVi63',{escape:3},/to escape gains 2, published 3/],['equipment:yjo27OfqAW7qcR9O',{resistance:['fire',10]},/mental resistance is 10, published 0/],
  ['equipment:AFFaFaAW3IbbYqkL',{fastHealing:4},/healed 3, published 4/],['equipment:AFFaFaAW3IbbYqkL',{rounds:3},/healed on 4 turns, published 3/],['equipment:yjo27OfqAW7qcR9O',{rounds:90},/duration is wrong/],
 ] as const){
  const d=docs.find(x=>x.id===id)!,pinned=pinnedCoating(d,linkedEffect(d,docs)!);
  assert.deepEqual(checkCoatingEntry(entry(id),d,rng(),96,docs).failures,[]);
  assert.match(checkCoatingEntry(entry(id),d,rng(),96,docs,{...pinned,...edit} as PinnedCoating).failures.join('; '),message);
+}
+for(const [id,wrong,message] of [['equipment:yYe4drMnjGWtUMb7',{rounds:600,types:[],healing:['2d4',10]},/published 2d4/],['equipment:yYe4drMnjGWtUMb7',{rounds:600,types:[],healing:['2d12',20]},/healed/],
+ ['equipment:ZEKmCg8K2hUHbmnT',{rounds:0,types:[],paralysis:[9,40,false]},/should have ended/],['equipment:ybu2BMu2oWj74wl8',{rounds:0,types:[],paralysis:[6,1,true]},/should not have ended/]] as const){
+ const d=docs.find(x=>x.id===id)!;
+ assert.deepEqual([checkCoatingEntry(entry(id),d,rng(),96,docs).failures,checkCoatingEntry(entry(id),d,rng(),96,docs).gaps],[[],[]]);
+ assert.match(checkCoatingEntry(entry(id),d,rng(),96,docs,wrong as unknown as PinnedCoating).failures.join('; '),message);
 }
 // Oils without an effect item are held to the document of the rune they name.
 for(const id of ['equipment:F8jLnpBuvzM0nBp4','equipment:bVsNvqhfvDKGbRhd','equipment:TZJKwkvJD4NGXCG8','equipment:1DHjXJEdJ7GlGSzg','equipment:UOt1kd4ccF9sX9bt']){
