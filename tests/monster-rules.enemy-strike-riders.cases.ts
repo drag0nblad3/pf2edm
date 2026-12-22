@@ -8,6 +8,7 @@ import {buildTileMap} from '../src/lib/combatEngine';
 import {defenseActor,defenseEncounter} from './monster-rules.traits-defenses-and-source-facts.cases';
 import {initialCombatantSnapshot,dispatchCombatAction,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
 import {ownedStrikeSaveRider} from '../src/lib/rules/integration/strikeSaveRider';
+import {parseStrikeSaveRider} from '../src/lib/rules/integration/strikeSaveRiderGrammar';
 import {bottleGeometry} from './monster-rules.wisp-and-dockhand.cases';
 import {guardTarget} from './monster-rules.guard-watcher-and-stalker.cases';
 
@@ -66,6 +67,25 @@ assert.equal(strikeWith('Sulfur Zombie','Fist',victim,0.99).conditions.some(c=>c
 const drained=strikeWith('Skulltaker','Claw',{...victim,level:18},0);
 assert.equal(drained.conditions.find(c=>c.name==='Drained')?.value,2);
 assert.equal(drained.conditions.find(c=>c.name==='Doomed')?.value,1);
+// Read from text: the four printed degrees, and a duration for its own group only.
+const sinful=(roll:number)=>strikeWith('Envyspawn','Jaws',{...victim,level:2,saves:{fortitude:8,reflex:8,will:8}},roll).conditions.map(c=>[c.name,c.value,c.durationRounds]);
+assert.deepEqual(sinful(0),[['Sickened',2,undefined],['Enfeebled',2,10]]);
+assert.deepEqual(sinful(0.3),[['Sickened',2,undefined]]);
+assert.deepEqual(sinful(0.5),[['Sickened',1,undefined]]);
+assert.deepEqual(sinful(0.99),[]);
+// "Damaged by" needs damage; "a living creature" needs one.
+assert.equal(strikeWith('Draugr','Fist',victim,0).conditions.find(c=>c.name==='Sickened')?.value,2);
+assert.equal(strikeWith('Draugr','Fist',{...victim,resistances:[{type:'physical',value:99}]} as Combatant,0).conditions.length,0);
+assert.equal(strikeWith('Rhu-Chalik','Tendril',victim,0).conditions.find(c=>c.name==='Sickened')?.value,1);
+assert.equal(strikeWith('Rhu-Chalik','Tendril',{...victim,traits:['construct']} as Combatant,0).conditions.length,0);
+// Wording the grammar does not read stays closed.
+for(const text of [
+ "A creature hit by the beast's jaws must succeed at a @Check[fortitude|dc:20] save or become Slowed 1. Further failed saves increase the value.",
+ "A creature hit by the beast's jaws must succeed at a @Check[fortitude|dc:20] save or become Drained 1 for 24 hours.",
+ "A creature hit by the beast's jaws while grabbed must succeed at a @Check[fortitude|dc:20] save or become Drained 1.",
+ "The target takes 5 damage. A creature hit by the beast's jaws must succeed at a @Check[fortitude|dc:20] save or become Drained 1."])
+ assert.equal(parseStrikeSaveRider(text),undefined,text);
+assert.ok(parseStrikeSaveRider("A creature hit by the beast's jaws must succeed at a @Check[fortitude|dc:20] save or become Drained 1."));
 // Magical Strikes keep one damage source with the rider packet (native dispatch).
 for(const [name,weaponName] of [['Yamaraj','Claw'],['Yamaraj','Tail']] as const)assert.ok(strikeWith(name,weaponName,victim,0.5).currentHp<victim.currentHp,name);
 console.log('Reviewed enemy Strike riders (Heretic\'s Smite, Shepherd\'s Touch, Blinding Sulfur, Vitality Drain) passed.');
