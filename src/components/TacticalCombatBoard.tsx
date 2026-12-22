@@ -249,7 +249,7 @@ function useTacticalBoardController({
     if(!turnOwner||(dynamic&&!allowDynamicStrike&&!nativeRegeneration))return base;
     return {...base,strike:{encounter:liveEncounter,tileMap,lightSources,darknessZones,round,nowSeconds:encounterRoundSeconds(trustedStartSeconds,round),turnOwnerId:pilotOwnerRef.current??turnOwner.id,defensiveWindows:true,outcomeWindows:true,regeneration,...(reviewedAuras.applications.length?{reviewedAuras}:{}),...(dynamic?{legacyDynamicStrike:true}:{})}};
   };
-  const {canRaiseShield,raiseShield,canStand,standFree,stand}=useBoardConditionActions({activeCombatant,pendingReaction,pendingHeroReroll,battleOutcome,combatantSnapshot,setCombatantSnapshot,pilotSequence,setSpellshapeActive,nativeRegeneration,boardStrikeGeometry});
+  const {canRaiseShield,raiseShield,canStand,standFree,stand}=useBoardConditionActions({activeCombatant,pendingReaction,pendingHeroReroll,battleOutcome,combatantSnapshot,setCombatantSnapshot,pilotSequence,setSpellshapeActive,nativeRegeneration,boardStrikeGeometry,dispatchBoardTransaction:(request,geometry)=>dispatchBoardTransaction(request,geometry)});
   const dispatchBoardTransaction=(request:ActionRequest,geometry:GroundGeometry)=>{
     if(checkpointBlocked||pilotBusyRef.current||resolverPending||pendingReaction||pendingHeroReroll||battleOutcome!=='active')return false;
     const expected=combatantSnapshot.revision;
@@ -408,10 +408,12 @@ function useTacticalBoardController({
     from: { x: number; y: number; zFt: number },
     reason: string,
     phase: LegacyTriggerPhase,
-    strikeTarget: Combatant = actor
+    strikeTarget: Combatant = actor,
+    onlyReactorIds?: readonly string[]
   ) => {
     const reactors=reactiveStrikeCandidates(actor,from,combatants,phase,(r,p)=>!checkCreatureLine(r,p,tileMap).blocked,{turnOwnerId:turnOwner?.id,round});
     for(const {reactor:r,weapon:melee} of reactors){
+      if(onlyReactorIds&&!onlyReactorIds.includes(r.id))continue;
       setCombatants((prev) => prev.map((c) => (c.id === r.id ? { ...c, reactionAvailable: false } : c)));
       recordEnemyObservation({ kind: 'reaction_triggered', actorId: r.id, reactionType: 'reactive_strike', reachFt: meleeReachFt(r, melee) });
       pushLog({ actorName: r.name, side: r.side, action: 'Reactive Strike ↺', detail: `Triggered by ${actor.name}’s ${reason}!` });

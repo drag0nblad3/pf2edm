@@ -29,6 +29,7 @@ import { ASTRAL_BLINK } from '../lib/rules/integration/astralBlink';
 import { HEFT_CRATE } from '../lib/rules/integration/battlefieldObjects';
 import { GUARD_RELOAD } from '../lib/rules/integration/guardWeapons';
 import { wispDarkState } from '../lib/rules/integration/wispVisibility';
+import {unsettledStationaryReactors} from '../lib/rules/integration/stationaryMoveReactions';
 import { type LegacyTriggerPhase } from '../lib/rules/integration/legacyReactiveStrike';
 import { Combatant, CombatLogEntry, DegreeOfSuccess } from '../types/pf2e';
 import { degreeLabel } from '../lib/pf2eRules';
@@ -46,7 +47,7 @@ type ReceiptPorts=ReturnType<typeof createTacticalVfxActions> & {
  focusActionAndReturn:ReturnType<typeof useTacticalCamera>['focusActionAndReturn'];
  enemyStepDelayRef:{current:number};
  combatants:Combatant[];
- triggerReactiveStrikes:(actor:Combatant,from:{x:number;y:number;zFt:number},reason:string,phase:LegacyTriggerPhase,strikeTarget?:Combatant)=>void;
+ triggerReactiveStrikes:(actor:Combatant,from:{x:number;y:number;zFt:number},reason:string,phase:LegacyTriggerPhase,strikeTarget?:Combatant,onlyReactorIds?:readonly string[])=>void;
 };
 export function presentTacticalReceipts({combatantSnapshot, presentedPilotReceipts, setReachSpellActive, pushLog, spawnFloat, spawnVfx, spawnSaveOverlay, spawnDefenseOverlay, spawnImmunityOverlay, focusActionAndReturn, showResultBanner, triggerUnitSlide, enemyStepDelayRef, combatants, triggerReactiveStrikes,setConsumablesUsedByPc}:ReceiptPorts){
     const receipts = combatantSnapshot.receipts.slice(presentedPilotReceipts.current);
@@ -228,9 +229,9 @@ export function presentTacticalReceipts({combatantSnapshot, presentedPilotReceip
       else if(receipt.request.actionId==='basic:stand'){
         spawnFloat(actor.x,actor.y,'STOOD UP','info');
         pushLog({actorName:actor.name,side:actor.side,action:'Stand (1◆)',detail:'Stood up from Prone.'});
-        // Stationary move triggers at completion. Legacy reaction execution is
-        // still outside the resolver; do not pretend this is a resumable window.
-        triggerReactiveStrikes(actor,actor,'Stand','stationary');
+        // The resolver settles reactions to a stationary move. Only a reactor
+        // whose Strike it cannot run yet still uses the board Strike.
+        triggerReactiveStrikes(actor,actor,'Stand','stationary',actor,unsettledStationaryReactors(receipt.events));
       }
     }
 }

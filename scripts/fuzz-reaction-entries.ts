@@ -4,7 +4,7 @@
 import {instantiateCreature,lookupCreature} from '../src/lib/bestiary';
 import {initializeCombatants} from '../src/lib/rules/combat/encounterInitialization';
 import {compiledReactions,hasActionGrant} from '../src/lib/rules/imports/actionGrants';
-import {dispatchCombatAction,equipmentRequest,initialCombatantSnapshot,moveRequest,resumeCombatAction,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
+import {dispatchCombatAction,equipmentRequest,initialCombatantSnapshot,moveRequest,resumeCombatAction,standRequest,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
 import {strikePilotIssues} from '../src/lib/rules/integration/atomicStrike';
 import {matchesPredicate} from '../src/lib/rules/core/predicates';
 import {triggerOptions as o} from '../src/lib/rules/core/triggerOptions.mjs';
@@ -13,11 +13,12 @@ import type {GroundGeometry} from '../src/lib/rules/integration/groundMovement';
 import type {Combatant,CombatEncounterData,EnemyStatblock,WeaponAttack} from '../src/types/pf2e';
 
 /** One way to make each published trigger happen. A Step never triggers
- * reactions to movement, so it is always a negative case. `stationary` has no
- * native action window yet, so no scenario can run it. */
+ * reactions to movement, so it is always a negative case. A stationary move
+ * triggers when it is over, so nothing is left to disrupt. */
 const scenarios={
  departure:{event:'movement.leave',trait:'move',options:[o.voluntaryMove]},
  step:{event:'movement.leave',trait:'move',options:[]},
+ stationary:{event:'action.completed',trait:'move',options:[o.voluntaryMove,o.stationary]},
  manipulate:{event:'action.started',trait:'manipulate',options:[]},
  ranged:{event:'check.before',trait:'attack',options:[o.attack,o.ranged]},
 } as const satisfies Record<string,{event:RuleEventType;trait:string;options:readonly string[]}>;
@@ -68,12 +69,13 @@ const pick=<T>(random:RandomSource,list:readonly T[]):T=>list[Math.floor(random.
 
 /** `expect` differs from the entry only in the harness's own tests, to prove
  * that a wrong expectation is caught. */
-export function checkReactionEntry(entry:CompiledEntry,runtime:readonly CompiledEntry[],random:RandomSource,trials=96,expect:CompiledEntry=entry):ReactionResult{
+export function checkReactionEntry(entry:CompiledEntry,runtime:readonly CompiledEntry[],random:RandomSource,trials=120,expect:CompiledEntry=entry):ReactionResult{
  const none={trials:0,accepted:0,disrupted:0,gaps:[] as string[],failures:[] as string[]};
+ const action=expect.actions[0],strike=action.effects.find(e=>e.type==='reaction.melee-strike'),disrupt=action.effects.find(e=>e.type==='action.disrupt');
+ const foreign=action.effects.find(e=>e!==strike&&e!==disrupt);
+ if(!strike||foreign)return {...none,gaps:['no headless harness for '+(foreign?.type??'an action without a Strike')]};
  const owner=reactionOwner(entry,runtime);
  if('gap' in owner)return {...none,gaps:[owner.gap]};
- const action=expect.actions[0],strike=action.effects.find(e=>e.type==='reaction.melee-strike'),disrupt=action.effects.find(e=>e.type==='action.disrupt');
- if(!strike||action.effects.some(e=>e!==strike&&e!==disrupt))return {...none,gaps:['effects have no headless harness']};
  const gaps=new Set<string>(),failures:string[]=[],reached=new Set<string>();
  const tileMap:GroundGeometry['tileMap']=new Map(),geometry={encounter:owner.encounter,tileMap,strike:{encounter:owner.encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:'mover',defensiveWindows:true,outcomeWindows:true}} as GroundGeometry;
  let accepted=0,disrupted=0,ran=0;
@@ -88,9 +90,9 @@ export function checkReactionEntry(entry:CompiledEntry,runtime:readonly Compiled
   const reactor={...owner.actor,x:10,y:10,zFt:0,currentHp:999,maxHp:999,reactionAvailable:available,actionsRemaining:0,attacksThisTurn:attacks,...(prey?{huntedPreyId:'mover'}:{})} as Combatant;
   const held=weapon({id:'gear',name:'Dagger',group:'knife',damageType:'piercing'}),bow=weapon({id:'gear',name:'Shortbow',group:'bow',attackAttribute:'dex',damageType:'piercing',isRanged:true,rangeIncrementFt:60,reload:1,loaded:true,handsRequired:2,attackHands:2});
   const mover=person({id:'mover',side:reactor.side==='enemy'?'pc':'enemy',...at,ac:best+5,
-   ...(name==='manipulate'?{weapons:[held],heldWeaponHands:{},shieldHeld:false,freeHands:2}:name==='ranged'?{weapons:[bow]}:{})});
+   ...(name==='manipulate'?{weapons:[held],heldWeaponHands:{},shieldHeld:false,freeHands:2}:name==='ranged'?{weapons:[bow]}:name==='stationary'?{conditions:[{name:'Prone'}]}:{})});
   const id='fuzz-'+trial;
-  const request:ActionRequest=name==='manipulate'?equipmentRequest(id,'mover','basic:draw',{kind:'weapon',weaponId:'gear'}):name==='ranged'?strikeRequest(id,'mover',reactor.id,'gear')
+  const request:ActionRequest=name==='manipulate'?equipmentRequest(id,'mover','basic:draw',{kind:'weapon',weaponId:'gear'}):name==='ranged'?strikeRequest(id,'mover',reactor.id,'gear'):name==='stationary'?standRequest(id,'mover')
    :moveRequest(id,'mover',name==='step'?'step':'stride',to.x,to.y,[at.x+','+at.y,to.x+','+to.y]);
   const label=entry.sourceId+' '+name+' #'+trial+(near?' in reach':' out of reach')+(prey?' prey':'')+(available?'':' spent')+(accept?' accept':' decline');
   const options=[...scenario.options,...(near?[o.inReach]:[]),...(prey?[o.prey]:[])];
@@ -124,9 +126,9 @@ export function checkReactionEntry(entry:CompiledEntry,runtime:readonly Compiled
    if(took&&strike.data.multipleAttackPenalty==='ignored'&&receipt.events.some(e=>e.type==='check.before'&&e.actorId===reactor.id&&e.data.map!==0))throw Error('multiple attack penalty applied');
    const degree=checks[0]?.data.degree,hit=degree==='success'||degree==='criticalSuccess';
    if((m.currentHp<mover.currentHp)!==hit)throw Error('damage does not follow the degree '+String(degree));
-   const stops=took&&!!disrupt&&!!disrupt.when?.outcomes.includes(String(degree))&&['move','manipulate'].includes(scenario.trait)&&
+   const stops=took&&!!disrupt&&!!disrupt.when?.outcomes.includes(String(degree))&&name!=='stationary'&&['move','manipulate'].includes(scenario.trait)&&
     (disrupt.data.triggerTrait===undefined||disrupt.data.triggerTrait===scenario.trait);
-   const finished=name==='manipulate'?!!m.heldWeaponHands?.gear:name==='ranged'?m.weapons[0].loaded===false:m.x===to.x&&m.y===to.y;
+   const finished=name==='manipulate'?!!m.heldWeaponHands?.gear:name==='ranged'?m.weapons[0].loaded===false:name==='stationary'?!m.conditions.some(c=>c.name==='Prone'):m.x===to.x&&m.y===to.y;
    if(finished===stops)throw Error(stops?'critical hit did not disrupt the trigger':'the triggering action did not finish');
    if(took){accepted++;reached.add(scenario.event);}
    if(stops)disrupted++;

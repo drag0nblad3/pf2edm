@@ -18,6 +18,12 @@ export function manipulateThreats(state:readonly Combatant[],actor:Combatant,geo
 export function rangedAttackThreats(state:readonly Combatant[],actor:Combatant,geometry:GroundGeometry){
  return reactiveStrikeCandidates(actor,actor,state,'ranged',(r,p)=>!checkCreatureLine(r,{...actor,...p},geometry.tileMap).blocked,geometry.strike);
 }
+/** A move action that never leaves its square triggers when it is over. */
+export function stationaryMoveThreats(state:readonly Combatant[],actor:Combatant,geometry:GroundGeometry){
+ if(actor.mergedFamiliar)return [];
+ return reactiveStrikeCandidates(actor,actor,state,'stationary',(r,p)=>!checkCreatureLine(r,{...actor,...p},geometry.tileMap).blocked,geometry.strike);
+}
+export const STATIONARY_MOVE_WINDOW='stationary-move';
 /** Root Manipulate actions opt in only after binding their complete effect.
  * The shared driver must be able to execute every offered response, or the
  * root stays unavailable rather than silently suppressing a reaction. */
@@ -32,7 +38,7 @@ export function rootManipulateReactionIssue(state:readonly Combatant[],actor:Com
     threats.some(({reactor,weapon})=>strikePilotIssues(state,reactor.id,actor.id,weapon.id,g,'reaction',0).length))
   return 'Unsupported root Manipulate response';
 }
-const attackWindow=(e:RuleEvent)=>e.data.window==='equipment-manipulate'||e.data.window==='ranged-attack';
+const attackWindow=(e:RuleEvent)=>e.data.window==='equipment-manipulate'||e.data.window==='ranged-attack'||e.data.window===STATIONARY_MOVE_WINDOW;
 const json=(value:unknown)=>JSON.parse(JSON.stringify(value)) as Json;
 type ReactionPhase=ReturnType<typeof beginStrikePhase>;
 /** Preserve critical disruption across nested Shield Block windows. */
@@ -61,7 +67,7 @@ export function createManipulateReactionDriver(geometry:GroundGeometry|undefined
  const choices=(state:readonly Combatant[],event:RuleEvent)=>{
    const actor=state.find(c=>c.id===event.actorId);
    if(!geometry?.strike||!actor||event.data.window==='equipment-manipulate'&&combatActionRestrictions(actor,{id:'interact',traits:['manipulate']}).length)return [];
-   return (event.data.window==='ranged-attack'?rangedAttackThreats(state,actor,geometry):manipulateThreats(state,actor,geometry)).filter(({reactor,weapon})=>!strikePilotIssues(state,reactor.id,actor.id,weapon.id,geometry.strike!,'reaction',0).length)
+   return (event.data.window==='ranged-attack'?rangedAttackThreats:event.data.window===STATIONARY_MOVE_WINDOW?stationaryMoveThreats:manipulateThreats)(state,actor,geometry).filter(({reactor,weapon})=>!strikePilotIssues(state,reactor.id,actor.id,weapon.id,geometry.strike!,'reaction',0).length)
      .map(({reactor,weapon,actionId})=>({weapon,choice:{id:JSON.stringify(actionId==='reaction:reactive-strike'?[event.id,reactor.id,weapon.id]:[event.id,reactor.id,weapon.id,actor.id,actionId]),eventId:event.id,reactorId:reactor.id,actionId} as ReactionChoice}));
  };
  const driver=createReactionDriver({
@@ -73,7 +79,7 @@ export function createManipulateReactionDriver(geometry:GroundGeometry|undefined
      const selected=choices(state,event).find(x=>x.choice.id===choice.id);
      if(!selected||!event.instance)throw Error('Invalid Manipulate reaction choice');
      const instance={id:choice.id,rootId:event.instance.rootId,parentId:event.instance.id,actionId:STRIKE,actorId:choice.reactorId,mode:'reaction' as const};
-     return recoverTrigger(state,_action,choice,markDisruptingReaction(beginStrikePhase(state,{instance,targetId:event.actorId,weaponId:selected.weapon.id,parentEventId:event.id},geometry.strike,random),false,event.data.window!=='ranged-attack'&&reactionStrikeDisrupts(choice.actionId,'manipulate')),random);
+     return recoverTrigger(state,_action,choice,markDisruptingReaction(beginStrikePhase(state,{instance,targetId:event.actorId,weaponId:selected.weapon.id,parentEventId:event.id,...(event.data.window===STATIONARY_MOVE_WINDOW?{movementReaction:true}:{})},geometry.strike,random),false,event.data.window==='equipment-manipulate'&&reactionStrikeDisrupts(choice.actionId,'manipulate')),random);
    },
    resumeReaction:(state:Combatant[],_action:PreparedAction,_choice:ReactionChoice,value:Json,outcome:{event:RuleEvent;disrupted:boolean},random:RandomSource)=>{
      const saved=value as unknown as {kind:string;critical:boolean;inner:Json;ranged?:true};
