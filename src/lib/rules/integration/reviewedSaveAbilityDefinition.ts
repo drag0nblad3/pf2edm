@@ -40,7 +40,8 @@ export interface ReviewedSaveAbility {
  /** Trusted linked effect applied only at the specified save degrees. */
  timedPenalty?:{definition:CompiledEffectDefinition;degrees:readonly DegreeOfSuccess[]};
  /** The creature's own venom or disease, met by whoever fails the save. */
- exposure?:{sourceItemId:string};
+ /** `anyResult`: whatever the save against the damage was. */
+ exposure?:{sourceItemId:string;anyResult?:true};
  /** Explicit species exclusion in a reviewed area effect, keyed to the pinned creature root. */
  excludeSourceRoot?:string;
  /** Only recipients who can visually perceive the originating creature. */
@@ -135,7 +136,7 @@ export function reviewedSaveAbilityIssue(d:SaveAbility):string|undefined{
  }
  if(Object.hasOwn(raw,'exposure')){
   const p=d.exposure,b=p&&publishedAfflictionByItem(p.sourceItemId);
-  if(isOwnedSaveAbility(d)||!p||!record(p)||!exact(p,['sourceItemId'])||!b||!('abilityItemId' in b.source)||b.source.rootId!==d.source.origin)return 'Unbound affliction exposure';
+  if(isOwnedSaveAbility(d)||!p||!record(p)||!exact(p,['sourceItemId',...(Object.hasOwn(p,'anyResult')?['anyResult']:[])])||p.anyResult!==undefined&&p.anyResult!==true||!b||!('abilityItemId' in b.source)||b.source.rootId!==d.source.origin)return 'Unbound affliction exposure';
  }
  if(Object.hasOwn(raw,'excludeSourceRoot')&&(isOwnedSaveAbility(d)||d.target.kind!=='area'||!str(d.excludeSourceRoot)||d.excludeSourceRoot!==d.source.origin))return 'Unbound species exclusion';
  if(Object.hasOwn(raw,'requiresVisualOrigin')&&(isOwnedSaveAbility(d)||d.requiresVisualOrigin!==true||d.target.kind!=='area'||!d.traits.includes('visual')))return 'Invalid visual recipient requirement';

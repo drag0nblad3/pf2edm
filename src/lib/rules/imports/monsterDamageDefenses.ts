@@ -31,6 +31,10 @@ const sourceSelectors=['magical','non-magical','holy','unholy'];
 const supportedSelector=(s:string)=>knownDamage(s)||['physical','all-damage','precision','all',...sourceSelectors].includes(s)||materialTokens.has(s);
 /** Positive source context, not an additional damage type. Shared by both
  * native IWR routes. Missing facts are not evidence of a negative trait. */
+/** What a reviewed effect's own traits say about its damage. */
+export function traitDamageSource(traits:readonly string[]):DamageSourceContext{
+ return {directEffectTraits:traits,...(traits.includes('holy')?{sanctification:'holy' as const}:traits.includes('unholy')?{sanctification:'unholy' as const}:{})};
+}
 export function damageSourceTraitTags(context?:DamageSourceContext):string[]{
  if(context?.sanctification!==undefined&&context.sanctification!=='holy'&&context.sanctification!=='unholy')throw Error('Invalid sanctification source context');
  return [...(context?.magical===false?['non-magical']:context?.magical===true?['magical']:[]),...(context?.sanctification?[context.sanctification]:[])];

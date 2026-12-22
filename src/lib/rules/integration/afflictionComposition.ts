@@ -57,7 +57,7 @@ function validateDefinition(review:ReviewedAffliction):void{
  const d=review?.definition;
  if(!d||!id(d.id)||!['poison','disease','curse','other'].includes(d.kind)||!Array.isArray(d.stages)||!d.stages.length||d.stages.length>20||
    d.onsetSeconds!==undefined&&!time(d.onsetSeconds)||d.maximumSeconds!==undefined&&!positive(d.maximumSeconds)||
-   d.virulent!==undefined&&typeof d.virulent!=='boolean'||!Array.isArray(review.effects))throw Error('Invalid reviewed affliction');
+   d.virulent!==undefined&&typeof d.virulent!=='boolean'||d.repeatExposure!==undefined&&(d.repeatExposure!=='ignored'||d.kind!=='poison')||!Array.isArray(review.effects))throw Error('Invalid reviewed affliction');
  const effects=review.effects as readonly AfflictionEffectBinding[];
  if(effects.some(e=>!e||!id(e.effectId)||!['instant','stage-bound','independent','affliction-bound'].includes(e.lifetime))||new Set(effects.map(e=>e.effectId)).size!==effects.length)throw Error('Invalid affliction effect binding');
  const known=new Set(effects.map(e=>e.effectId));
@@ -178,6 +178,11 @@ export type AfflictionStageOperation=
  | {effectId:string;kind:'condition';conditionId:string;name:LastingCondition;value:number;lasting:true}
  | {effectId:string;kind:'condition';conditionId:string;name:'Clumsy'|'Enfeebled'|'Stupefied'|'Slowed'|'Sickened';value:number;lasting?:never}
  | {effectId:string;kind:'condition';conditionId:string;name:'Unconscious'|'Paralyzed'|'Off-Guard'|'Fatigued'|'Confused';value?:never;lasting?:never}
+ /** Unconsciousness also knocks prone, which outlasts it. */
+ | {effectId:string;kind:'condition';conditionId:string;name:'Prone';value?:never;lasting:true}
+ | {effectId:string;kind:'condition';conditionId:string;name:'No Reactions';value?:never;lasting?:never}
+ /** A status penalty in feet. */
+ | {effectId:string;kind:'condition';conditionId:string;name:'Speed Penalty';feet:number;speeds:'all'|'land';value?:never;lasting?:never}
  | {effectId:string;kind:'death'};
 export interface ReviewedAfflictionOperations extends ReviewedAffliction {
  readonly operations:readonly AfflictionStageOperation[];
@@ -196,8 +201,8 @@ export function bindAfflictionStageOperations(review:ReviewedAfflictionOperation
  for(const e of review.effects){
   const o=byId.get(e.effectId);
   if(!o||o.kind==='damage'&&(e.lifetime!=='instant'||!damageTypes.includes(o.damageType)||!isReviewedAmountFormula(o.formula))||
-    o.kind==='condition'&&o.lasting&&(e.lifetime!=='independent'||!id(o.conditionId)||!lastingConditions.includes(o.name)||!validSpellOutcomeCondition({name:o.name,value:o.value}))||
-    o.kind==='condition'&&!o.lasting&&(!['stage-bound','affliction-bound'].includes(e.lifetime)||!id(o.conditionId)||!['Clumsy','Enfeebled','Stupefied','Slowed','Sickened','Unconscious','Paralyzed','Off-Guard','Fatigued','Confused'].includes(o.name)||(['Unconscious','Paralyzed','Off-Guard','Fatigued','Confused'].includes(o.name)?o.value!==undefined:!validSpellOutcomeCondition({name:o.name,value:o.value})))||
+    o.kind==='condition'&&o.lasting&&(e.lifetime!=='independent'||!id(o.conditionId)||(o.name==='Prone'?o.value!==undefined:!lastingConditions.includes(o.name)||!validSpellOutcomeCondition({name:o.name,value:o.value})))||
+    o.kind==='condition'&&!o.lasting&&(!['stage-bound','affliction-bound'].includes(e.lifetime)||!id(o.conditionId)||!['Clumsy','Enfeebled','Stupefied','Slowed','Sickened','Unconscious','Paralyzed','Off-Guard','Fatigued','Confused','No Reactions','Speed Penalty'].includes(o.name)||(o.name==='Speed Penalty'?o.value!==undefined||![5,10,15,20,25,30].includes(o.feet)||!['all','land'].includes(o.speeds):['No Reactions','Unconscious','Paralyzed','Off-Guard','Fatigued','Confused'].includes(o.name)?o.value!==undefined:!validSpellOutcomeCondition({name:o.name,value:o.value})))||
     o.kind==='death'&&(e.lifetime!=='instant'||!review.definition.stages.some(s=>s.terminal&&s.effectIds.includes(e.effectId))||review.definition.stages.some(s=>!s.terminal&&s.effectIds.includes(e.effectId)))||
     !['damage','condition','death'].includes(o.kind))throw Error('Unsupported affliction operation binding');
  }

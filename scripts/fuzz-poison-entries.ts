@@ -14,6 +14,9 @@ import {routeNativeDamageRequest} from '../src/lib/rules/integration/nativeDamag
 import {PUBLISHED_MONSTER_SAVE_PREFIX} from '../src/lib/rules/integration/publishedMonsterSaveAbilities';
 import {reviewedSaveAbilityRequest} from '../src/lib/rules/integration/reviewedSaveAbility';
 import {compiledSaveActivities} from '../src/lib/rules/imports/compiledSaveActivities';
+import {combatActionRestrictions} from '../src/lib/rules/integration/combatConditionProjection';
+import {applyCombatDamage} from '../src/lib/rules/integration/combatDamage';
+import {movementAllowanceFt} from '../src/lib/rules/combat/reachability';
 import {STRIKE_AFFLICTION} from '../src/lib/rules/integration/strikeAffliction';
 import type {CompiledEntry,RandomSource,RuleEvent,StateChange} from '../src/lib/rules/core/contracts';
 import type {Combatant,CombatEncounterData,ConditionInstance} from '../src/types/pf2e';
@@ -21,22 +24,24 @@ import type {SourceDoc} from './compile-entries';
 import type {ReactionResult} from './fuzz-reaction-entries';
 
 /** `lasting` conditions recover on their own terms, not with the stage. */
-export interface PoisonStage {rounds:number;dice?:readonly [number,number];type?:string;conditions:Readonly<Record<string,number>>;lasting:Readonly<Record<string,number>>}
-export interface PublishedPoison {dc:number;rounds:number;stages:readonly PoisonStage[]}
+export interface PoisonStage {seconds:number;/** The stage lasts this die of its length. */die?:number;slows?:{feet:number;all:boolean};noReactions?:boolean;dice?:readonly [number,number];type?:string;conditions:Readonly<Record<string,number>>;lasting:Readonly<Record<string,number>>}
+export interface PublishedPoison {save:'fortitude'|'will';dc:number;seconds:number;/** A second dose does nothing. */once?:boolean;stages:readonly PoisonStage[]}
 const names=['Clumsy','Enfeebled','Stupefied','Off-Guard','Fatigued','Confused','Slowed','Sickened','Frightened','Drained','Doomed','Paralyzed','Stunned','Blinded','Unconscious'];
-const outlasting=['Drained','Frightened','Sickened'];
+const outlasting=['Drained','Frightened','Sickened','Prone'];
+const lengths:Record<string,number>={round:6,minute:60,hour:3600};
 /** What the document's own markup says, or an error where it says more. */
 export function publishedPoison(doc:SourceDoc):PublishedPoison{
  const text=String(doc.system.description?.value).replace(/@UUID\[[^\]]*\.([A-Za-z-]+)\](?:\{([^}]*)\})?/g,(_,name,label)=>label??name).replace(/<[^>]*>/g,' ');
- const dc=/dc:(\d+)/.exec(text),rounds=/Maximum Duration\s+(\d+) rounds/.exec(text),[,...parts]=text.split(/Stage\s+\d\s/);
- if(!dc||!rounds||!parts.length)throw Error('No published poison');
- return {dc:Number(dc[1]),rounds:Number(rounds[1]),stages:parts.map(part=>{
-  const damage=/(\d+)d(\d+)\W+(poison|acid|cold|fire|spirit|electricity|sonic|void)/i.exec(part),rounds=/\((\d) rounds?\)/.exec(part);
+ const dc=/dc:(\d+)/.exec(text),save=/@Check\[(fortitude|will)\|/.exec(text),most=/Maximum Duration\s+(\d+) (round|minute|hour)s/.exec(text),[,...parts]=text.split(/Stage\s+\d\s/);
+ if(!dc||!save||!most||!parts.length)throw Error('No published poison');
+ return {save:save[1] as PublishedPoison['save'],dc:Number(dc[1]),seconds:Number(most[1])*lengths[most[2]],...(/Further exposure to [^.]*(?:doesn.t|does not) require/.test(text)?{once:true}:{}),stages:parts.map(part=>{
+  const damage=/(\d+)(?:d(\d+))?\W+(poison|acid|cold|fire|spirit|electricity|sonic|void)/i.exec(part),lasts=/\((?:\[\[[^\]]*\]\]\{)?(?:(\d+)|1d(\d+)) (round|minute|hour)s?\}?\)/.exec(part);
+  const slowed=/\W(\d+)-foot status penalty to (all )?Speeds?/i.exec(part),noReactions=/the creature (?:cannot|can.t) use reactions/i.test(part);
   const all=Object.fromEntries(names.flatMap(n=>{const m=new RegExp('\\b'+n+'\\b(?: (\\d))?','i').exec(part);return m?[[n,Number(m[1]??0)]]:[];}));
   const pick=(keep:boolean)=>Object.fromEntries(Object.entries(all).filter(([n])=>outlasting.includes(n)===keep));
-  const left=part.replace(/@Damage/g,' ').replace(/\d+d\d+/g,' ').replace(/(?:for 1 round )?\(\d rounds?\)/,' ').replace(new RegExp('\\b(?:'+names.join('|')+')\\b(?: \\d)?','gi'),' ').replace(/\b(?:poison|acid|cold|fire|spirit|electricity|sonic|void|damage|plus|and)\b|[\s,.;[\]]/g,'');
-  if(left||(part.match(/\d+d\d+/g)??[]).length>1||!rounds)throw Error('Stage says more: '+part.trim());
-  return {rounds:Number(rounds[1]),...(damage?{dice:[Number(damage[1]),Number(damage[2])] as const,type:damage[3].toLowerCase()}:{}),conditions:pick(false),lasting:pick(true)};
+  const left=part.replace(lasts?.[0]??'',' ').replace(slowed?.[0]??'',' ').replace(/the creature (?:cannot|can.t) use reactions|no effect|with no Perception check to wake up|for 1 round/gi,' ').replace(/@Damage/g,' ').replace(/\d+d\d+|\[\d+(?=\[)/g,' ').replace(new RegExp('\\b(?:'+names.join('|')+')\\b(?: \\d)?','gi'),' ').replace(/\b(?:poison|acid|cold|fire|spirit|electricity|sonic|void|damage|plus|and)\b|[\s,.;[\]]/g,'');
+  if(left||(part.replace(lasts?.[0]??'','').match(/\d+d\d+/g)??[]).length>1||!lasts)throw Error('Stage says more: '+part.trim());
+  return {seconds:Number(lasts[1]??1)*lengths[lasts[3]],...(lasts[2]?{die:Number(lasts[2])}:{}),...(slowed?{slows:{feet:Number(slowed[1]),all:!!slowed[2]}}:{}),...(noReactions?{noReactions}:{}),...(damage?{dice:[Number(damage[1]),Number(damage[2]??1)] as const,type:damage[3].toLowerCase()}:{}),conditions:pick(false),lasting:{...pick(true),...('Unconscious' in all?{Prone:0}:{})}};
  })};
 }
 const show=(v:unknown)=>JSON.stringify(v);
@@ -45,6 +50,21 @@ const same=(a:object,b:object)=>show(Object.entries(a).sort())===show(Object.ent
 const granted=(conditions:readonly ConditionInstance[])=>Object.fromEntries(names.flatMap(n=>{const c=conditions.find(x=>x.name===n&&x.afflictionGrant);return c?[[n,c.value??0]]:[];}));
 const person=(over:Partial<Combatant>)=>({side:'pc',level:5,size:'Medium',y:1,zFt:0,currentHp:2000,maxHp:2000,tempHp:0,conditions:[],weapons:[],attacksThisTurn:0,actionsRemaining:3,sneakAttackDice:0,
  reactionAvailable:false,defeated:false,heroPoints:0,ac:15,speedFt:25,vision:'normal',initiative:1,saves:{fortitude:10,reflex:10,will:10},...over}) as Combatant;
+/** What a stage does besides damage and named conditions: Speeds and reactions, as the engine answers for them. */
+function checkLimits(conditions:readonly ConditionInstance[],stage:PoisonStage|undefined){
+ if(['Paralyzed','Unconscious','Prone','Confused'].some(n=>conditions.some(c=>c.name===n)))return;
+ const c=person({id:'victim',x:1,speedFt:60,conditions:[...conditions]}),land=60-movementAllowanceFt(c,[c],'stride'),fly=60-movementAllowanceFt(c,[c],'fly',60),feet=stage?.slows?.feet??0;
+ if(land!==feet)throw Error('land Speed lost '+land+' feet, published '+feet);
+ if(fly!==(stage?.slows?.all?feet:0))throw Error('fly Speed lost '+fly+' feet, published '+(stage?.slows?.all?feet:0));
+ const refused=combatActionRestrictions(c,{id:'reaction',reaction:true,traits:[]}).length>0;
+ if(refused!==!!stage?.noReactions)throw Error(refused?'reactions are refused':'reactions are still allowed');
+}
+/** How long the stage that began at `from` runs, once it is a length the document allows. */
+function deadline(conditions:readonly ConditionInstance[],from:number,stage:PoisonStage):number{
+ const until=conditions.find(c=>c.affliction)!.affliction!.occurrence.lifecycle.nextSaveAt,lengths=(until-from)/stage.seconds;
+ if(stage.die?!Number.isInteger(lengths)||lengths<1||lengths>stage.die:lengths!==1)throw Error('a stage lasts '+(until-from)+' seconds, published '+(stage.die?'1d'+stage.die+' times ':'')+stage.seconds);
+ return until;
+}
 /** The save's degree by the core rules, from the die and the total alone. */
 function degreeOf(natural:number,total:number,dc:number):number{
  const base=total>=dc+10?3:total>=dc?2:total<=dc-10?0:1;
@@ -58,7 +78,7 @@ export function checkPoisonEntry(entry:CompiledEntry,doc:SourceDoc,random:Random
  const root=entry.sourceId.split('/item:')[0],embedded=root!==entry.sourceId,row=embedded?undefined:lookupEquipment(entry.sourceId);
  const encounter={id:'poison',title:'Poison',gridWidth:12,gridHeight:12,ambientLight:'bright',enemies:[] as unknown[],terrainTiles:[],pcSpawns:[],subtitle:'',description:'',severity:'Low',xpReward:10} as unknown as CombatEncounterData;
  // A swarm carries its venom in an activity that asks for its own save first.
- let attacker:Combatant,weaponIds:string[],carry:string|undefined;
+ let attacker:Combatant,weaponIds:string[],carry:string|undefined,everyResult=false;
  if(embedded){
   const slugs=(w:Combatant['weapons'][number])=>w.attackEffects??[];
   let placed;
@@ -70,6 +90,8 @@ export function checkPoisonEntry(entry:CompiledEntry,doc:SourceDoc,random:Random
   weaponIds=attacker.weapons.filter(w=>slugs(w).includes(slug)).map(w=>w.id);
   const carrier=compiledSaveActivities.find(a=>a.parentId===root&&a.mechanics.exposure?.sourceItemId===entry.sourceId);
   carry=carrier&&PUBLISHED_MONSTER_SAVE_PREFIX+root+'/'+(carrier.slug??carrier.name.toLowerCase().replaceAll(' ','-'));
+  // The save checker reads the same sentence from the activity's own document.
+  everyResult=!!carrier?.mechanics.exposure?.anyResult;
   if(carry)weaponIds=[''];
   if(!weaponIds.length)return {...none,gaps:['no poisoned Strike']};
   // A Strike the engine refuses for its weapon traits is not made at all, so it cannot carry anything.
@@ -82,20 +104,22 @@ export function checkPoisonEntry(entry:CompiledEntry,doc:SourceDoc,random:Random
  }
  const tileMap=buildTileMap([]);
  const geometry={encounter,tileMap,strike:{encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:attacker.id,nowSeconds:600,defensiveWindows:true,outcomeWindows:true}} as unknown as Parameters<typeof dispatchCombatAction>[3];
+ const incapacitates=(doc.system.traits?.value??[]).includes('incapacitation'),sourceLevel=embedded?attacker.level:Number((doc.system.level as {value?:number}|undefined)?.value??0);
  const settled=(r:{route:unknown})=>(r.route as {result?:{status?:string}}).result?.status==='completed';
  const failures:string[]=[],sourceId=entry.sourceId;
- let ran=0,accepted=0,delivered:readonly ConditionInstance[]|undefined;
+ let ran=0,accepted=0,delivered:readonly ConditionInstance[]|undefined,poisonedState:Combatant|undefined,again=0;
  for(let trial=0;trial<trials;trial++){
-  const immune=random.next()<0.15,bonus=expect.dc-10+Math.floor(random.next()*17)-8,held=random.next()<0.85,actions=Math.floor(random.next()*4);
+  // Every fourth trial is one that most likely starts the poison at stage 1.
+  const plain=trial%4===0,immune=random.next()<0.15&&!plain,bonus=expect.dc-(plain?12:10+8-Math.floor(random.next()*17)),held=random.next()<0.85||plain,actions=plain?3:Math.floor(random.next()*4),higher=random.next()<0.3&&!plain;
   const weaponId=weaponIds[trial%weaponIds.length],weapon=attacker.weapons.find(w=>w.id===weaponId)!,resists=!!carry&&random.next()<0.3;
-  const label=sourceId+' #'+trial+(weaponIds.length>1&&!carry?' '+weapon.name:'')+(immune?' immune':'')+' save '+bonus;
-  const victim=person({id:'victim',name:'Victim',side:embedded?'pc':'enemy',x:carry?1:weapon.isRanged?5:embedded&&meleeReachFt(attacker,weapon)===0?1:2,ac:12+Math.floor(random.next()*18),saves:{fortitude:bonus,reflex:carry?(resists?60:-60):0,will:0},...(immune?{immunities:['poison']}:{})});
+  const label=sourceId+' #'+trial+(weaponIds.length>1&&!carry?' '+weapon.name:'')+(immune?' immune':'')+(higher?' higher':'')+' save '+bonus;
+  const victim=person({id:'victim',name:'Victim',side:embedded?'pc':'enemy',level:higher?sourceLevel+1:Math.max(1,sourceLevel),x:carry?1:weapon.isRanged?5:embedded&&meleeReachFt(attacker,weapon)===0?1:2,ac:12+Math.floor(random.next()*18),saves:{fortitude:0,reflex:carry?(resists?60:-60):0,will:0,[expect.save]:bonus},...(immune?{immunities:['poison']}:{})});
   /** What the poison did, once the hit or the failed save exposed the victim. */
   const judge=(state:readonly Combatant[],events:readonly RuleEvent[],hit:boolean,save:{natural:number;total:number;degree:string}|undefined)=>{
    const after=state.find(c=>c.id===victim.id)!,carrier=after.conditions.find(c=>c.affliction);
    if(!!save!==(hit&&!immune))throw Error(save?'exposed'+(immune?' though immune':' without a hit or a failed save'):'it did not expose the target');
    if(!save){if(carrier)throw Error('poisoned without an exposure');return;}
-   const {natural,total}=save,degree=degreeOf(natural,total,expect.dc);
+   const {natural,total}=save,degree=Math.min(3,degreeOf(natural,total,expect.dc)+(incapacitates&&higher&&victim.level>sourceLevel?1:0));
    if(total!==natural+bonus)throw Error('save total '+total+' is not '+natural+'+'+bonus);
    if(save.degree!==degrees[degree])throw Error('save degree '+save.degree+', by the rules '+degrees[degree]);
    const stage=degree===1?1:degree===0?Math.min(2,expect.stages.length):0;
@@ -109,7 +133,10 @@ export function checkPoisonEntry(entry:CompiledEntry,doc:SourceDoc,random:Random
    const kept=lastingOf(after.conditions),owed=stage?expect.stages[stage-1].lasting:{};
    if(!same(kept,owed))throw Error('lasting conditions are '+show(kept)+', published '+show(owed));
    if(after.maxHp!==2000&&after.maxHp!==undefined&&!owed.Drained)throw Error('maximum Hit Points changed');
+   checkLimits(after.conditions,stage?expect.stages[stage-1]:undefined);
+   if(stage)deadline(after.conditions,600,expect.stages[stage-1]);
    if(stage===1)delivered??=after.conditions;
+   if(stage)poisonedState=after;
    accepted++;
   };
   try{
@@ -131,7 +158,7 @@ export function checkPoisonEntry(entry:CompiledEntry,doc:SourceDoc,random:Random
     const run=routeNativeDamageRequest(initialCombatantSnapshot([poisoner,victim]),reviewedSaveAbilityRequest('use-'+trial,poisoner.id,carry,{kind:'area'}),geometry.strike!,random)?.route;
     if(run?.kind!=='native'||run.result.status!=='completed')throw Error('the activity did not settle');
     const events=run.result.receipt.events,first=events.find(e=>e.type==='check.degree'&&e.actionId===carry)?.data.degree,save=events.find(e=>e.type==='check.degree'&&e.actionId===sourceId)?.data;
-    judge(run.result.snapshot.state,events,first==='failure'||first==='criticalFailure',save&&{natural:Number(save.natural),total:Number(save.natural)+bonus,degree:String(save.degree)});
+    judge(run.result.snapshot.state,events,!!first&&(everyResult||first==='failure'||first==='criticalFailure'),save&&{natural:Number(save.natural),total:Number(save.natural)+bonus,degree:String(save.degree)});
     continue;
    }
    const run=dispatchCombatAction(initialCombatantSnapshot([poisoner,victim]),strikeRequest('strike-'+trial,poisoner.id,victim.id,weaponId),0,geometry,random);
@@ -140,10 +167,18 @@ export function checkPoisonEntry(entry:CompiledEntry,doc:SourceDoc,random:Random
    const attack=events.find(e=>e.type==='check.after'&&e.data.kind==='attack'&&e.actorId===poisoner.id)?.data.degree,hit=attack==='success'||attack==='criticalSuccess';
    if(!embedded&&!!run.snapshot.state.find(c=>c.id===poisoner.id)!.weapons[0].appliedPoison!==(attack==='failure'))throw Error('a '+attack+' left the wrong poison on the weapon');
    judge(run.snapshot.state,events,hit,change&&{natural:Number(change.data.natural),total:Number(change.data.total),degree:String(change.data.degree)});
+   if(expect.once&&poisonedState){
+    const sick=poisonedState,before=show(sick.conditions.find(c=>c.affliction)!.affliction!.occurrence);poisonedState=undefined;
+    const second=dispatchCombatAction(initialCombatantSnapshot([poisoner,{...sick,ac:-20}]),strikeRequest('again-'+trial,poisoner.id,victim.id,weaponId),0,geometry,random);
+    if(!settled(second))throw Error('the second Strike did not settle');
+    if((second.snapshot.receipts.at(-1)!.changes as readonly StateChange[]).some(c=>c.type===STRIKE_AFFLICTION)||show(second.snapshot.state.find(c=>c.id===victim.id)!.conditions.find(c=>c.affliction)?.affliction?.occurrence)!==before)throw Error('a second dose changed the poison');
+    again++;
+   }
   }catch(error){failures.push(label+': '+(error instanceof Error?error.message:String(error)));}
  }
  // Every later stage, by failing each save until the poison runs its course.
  if(!delivered)return {trials:ran,accepted,disrupted:0,gaps:failures.length?[]:['never reached stage 1'],failures};
+ if(expect.once&&!again&&!failures.length)failures.push(sourceId+': no second dose was tried');
  let conditions=delivered,dealt:string[]=[],owed:Record<string,number>={...expect.stages[0].lasting};
  const port:AfflictionDamagePort=(due,next)=>{
   dealt.push(...due.packets.map(p=>p.amount+' '+p.type));
@@ -152,18 +187,29 @@ export function checkPoisonEntry(entry:CompiledEntry,doc:SourceDoc,random:Random
   return {conditions:next,dead:false};
  };
  try{
-  for(let elapsed=expect.stages[0].rounds,at=1,over=false;!over;at++){
+  for(let at=1,over=false,from=600,until=deadline(conditions,600,expect.stages[0]);!over;at++){
    dealt=[];
-   over=elapsed>=expect.rounds;
-   const round=Math.min(elapsed,expect.rounds),stage=expect.stages[Math.min(at,expect.stages.length-1)];
-   conditions=advancePersistentAfflictions(conditions,'victim',600+round*6,()=>'failure',sides=>1+Math.floor(random.next()*sides),'poison',port).conditions;
+   over=until>=600+expect.seconds;
+   const now=Math.min(until,600+expect.seconds),round=(now-600)/6,stage=expect.stages[Math.min(at,expect.stages.length-1)];
+   const advance=(time:number)=>advancePersistentAfflictions(conditions,'victim',time,()=>'failure',sides=>1+Math.floor(random.next()*sides),'poison',port);
+   if(advance(now-1).settled)throw Error('the stage ended early');
+   conditions=advance(now).conditions;
    const dice=over?undefined:stage.dice,wanted=over?{}:stage.conditions,[amount,type]=(dealt[0]??'').split(' ');
    if(!over)for(const [n,v] of Object.entries(stage.lasting))owed={...owed,[n]:Math.max(owed[n]??0,v)};
    if(dealt.length!==(dice?1:0)||dice&&!(type===stage.type&&Number(amount)>=dice[0]&&Number(amount)<=dice[0]*dice[1]))throw Error('round '+round+' dealt '+show(dealt)+', published '+(dice?dice.join('d')+' '+stage.type:'nothing'));
    if(!same(granted(conditions),wanted))throw Error('round '+round+' has '+show(granted(conditions))+', published '+show(wanted));
    if(!same(lastingOf(conditions),owed))throw Error('round '+round+' leaves '+show(lastingOf(conditions))+', published '+show(owed));
    if(conditions.some(c=>c.affliction)===over)throw Error(over?'the poison outlasts its maximum duration':'the poison ended early');
-   elapsed+=stage.rounds;
+   checkLimits(conditions,over?undefined:stage);
+   if(over)break;
+   from=now;until=deadline(conditions,from,stage);
+   // Damage wakes a sleeper; the poison runs on, and its next stage can put them back to sleep.
+   if('Unconscious' in stage.conditions){
+    const hurt=applyCombatDamage([person({id:'victim',name:'Victim',x:1,conditions:[...conditions]})],{targetId:'victim',rawDamage:1,damageType:'slashing'},undefined,sides=>1+Math.floor(random.next()*sides)).state[0].conditions;
+    if(hurt.some(c=>c.name==='Unconscious'))throw Error('damage does not wake the sleeper');
+    if(!hurt.some(c=>c.name==='Prone')||deadline(hurt,from,stage)!==until)throw Error('waking changed more than the sleep');
+    conditions=hurt;
+   }
   }
  }catch(error){failures.push(sourceId+' course: '+(error instanceof Error?error.message:String(error)));}
  return {trials:ran,accepted,disrupted:0,gaps:[],failures};

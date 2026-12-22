@@ -20,6 +20,7 @@ import {degreeCheck,passiveParts} from './literal-passive-rules.mjs';
 import {parseCreaturePassive} from './entry-passive-grammar.mjs';
 import {isWornMark,wornOwnRule,wornSourceRules,type WornCorrection} from './entry-worn-rules';
 import {bombSplashOnFailure,ignoresBombCover,isLoreSelector,playsWhileWorn,targetDistanceFact,wornOptionDomain,wornSelectors} from '../src/lib/rules/imports/wornRules';
+import {publishedAfflictionByItem} from '../src/lib/rules/imports/publishedAfflictions';
 import {translatePredicate} from '../src/lib/rules/imports/foundryTranslation.mjs';
 import {admissibleOwnedValue} from '../src/lib/rules/imports/ownedValueFacts';
 import {nativeOptionDomain} from '../src/lib/rules/core/nativeRollOptions';
@@ -228,9 +229,8 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
   answered.forEach((t,i)=>triggers.push({id:d.id+'/trigger:'+i,event:t.event,activation:use!.kind==='free'?'free-action':'reaction',actionId:d.id+'/action',predicate:t.predicate}));
   cut(answers);
  }
- const poison=(own:string[])=>JSON.stringify([...system.traits?.value??[]].sort())===JSON.stringify(own);
- // Traits a venom may print and the live exposure honors. Incapacitation is not here: its stages last hours.
- const traitIds:string[]=[...system.traits?.value??[]],venomous=traitIds.includes('poison')&&traitIds.every(t=>['poison','injury','acid','cold','emotion','fear','fire','mental'].includes(t));
+ // Traits a poison may print and the live exposure honors.
+ const traitIds:string[]=[...system.traits?.value??[]],venomous=traitIds.includes('poison')&&traitIds.every(t=>['poison','injury','acid','cold','divine','emotion','fear','fire','holy','incapacitation','mental','spirit','unholy'].includes(t));
  const worn=!root&&isWorn(d)?wornSourceRules(system.rules??[],plain(html),override?.worn):undefined;
  const rules:RuleElement[]=[],published:readonly unknown[]=worn?.rules??system.rules??[];
  for(const [i,rule] of published.entries()){
@@ -252,7 +252,7 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
  const onlyToggle=!!toggled&&JSON.stringify(unresolved)===JSON.stringify(pair);
  // A linked Foundry effect restates the text; the verifier compares the two.
  const itemText=plain(html.replace(linkOnly,''));
- const injury=use?.kind==='action'&&poison(['alchemical','consumable','injury','poison']);
+ const injury=use?.kind==='action'&&['alchemical','consumable','injury','poison'].every(t=>traitIds.includes(t))&&traitIds.every(t=>['alchemical','consumable','injury','poison','incapacitation','sleep'].includes(t));
  // A creature's venom has no action of its own: its Strike delivers it.
  const venom=!!root&&root.type==='npc'&&activation==='passive'&&!override&&!unresolved.length&&!published.length&&venomous?parseAfflictionEffects(text) as EffectDefinition[]|undefined:undefined;
  if(venom){
@@ -365,6 +365,7 @@ const carried=new Set(equipmentCatalog.map(e=>e.id)),placed=new Set(creatureCata
  * all its mechanics (a restricted Reactive Strike adds its weapon), and only for creatures the game can place. */
 /** A stat block's save activity is chosen on its turn, by its unique name. */
 const savesOnTurn=(e:CompiledEntry)=>e.actions[0]?.effects[0]?.type==='save.activity'&&creatureRows.get(e.sourceId.split('/item:')[0])?.abilities.filter(a=>a.name===e.actions[0].source.name).length===1;
+const exposureOf=(e:CompiledEntry)=>(e.actions[0]?.effects[0]?.data.exposure as {sourceItemId?:string}|undefined)?.sourceItemId;
 const playsEmbedded=(e:CompiledEntry,exposed:ReadonlySet<string>)=>placed.has(e.sourceId.split('/item:')[0])&&(savesOnTurn(e)||e.actions.some(a=>a.effects.some(f=>['reaction.check-modifier','reaction.shield-block'].includes(f.type)||f.type==='reaction.melee-strike'&&f.data.weapon!==undefined))||deliversVenom(e,exposed));
 // How a Strike names an ability that prints no slug.
 const sluggify=(name:string)=>name.toLowerCase().replace(/['’]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
@@ -390,8 +391,11 @@ function runtimeWorn(e:CompiledEntry):CompiledEntry{
   unresolvedClauses:[...e.unresolvedClauses.filter(c=>/^(?:Rule |Excluded clause)/.test(c)),...other.map(r=>'Rule '+/\/rule:(\d+)/.exec(r.id)![1]+' not applied while worn: '+(r.data.selector??r.type+' '+r.data.type)),'Remaining text not compiled']};
 }
 export function runtimeEntries(entries:readonly CompiledEntry[]):CompiledEntry[]{
- const exposed=new Set(entries.filter(savesOnTurn).map(e=>(e.actions[0].effects[0].data.exposure as {sourceItemId?:string}|undefined)?.sourceItemId).filter(id=>id!==undefined));
- return entries.flatMap(e=>playsWhileWorn(e)?[runtimeWorn(e)]:playsConstantly(e)||playsFromUse(e,exposed)?[e]:[]);
+ // Without its live disease, an activity would silently leave half its text out.
+ const venoms=new Set(entries.filter(e=>e.actions[0]?.effects[0]?.type==='affliction.expose').map(e=>e.sourceId));
+ const carries=(e:CompiledEntry)=>{const id=exposureOf(e);return id===undefined||venoms.has(id)||publishedAfflictionByItem(id)?.review.definition.kind==='disease';};
+ const exposed=new Set(entries.filter(savesOnTurn).map(exposureOf).filter(id=>id!==undefined));
+ return entries.flatMap(e=>playsWhileWorn(e)?[runtimeWorn(e)]:playsConstantly(e)||playsFromUse(e,exposed)&&carries(e)?[e]:[]);
 }
 /** A creature's constant ability, for a creature the game can place. */
 export const playsConstantly=(e:CompiledEntry)=>!e.actions.length&&e.rules.some(r=>r.id.startsWith(e.sourceId+'/constant:'))&&placed.has(e.sourceId.split('/item:')[0]);
