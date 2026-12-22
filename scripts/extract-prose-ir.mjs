@@ -5,8 +5,8 @@
 // creature. compile-entries.ts decides DNI first and emits the result.
 //
 // Fail closed: every sentence of the description must be consumed by a
-// recognized clause, so an item is never run in part. Anything else (lingering
-// areas, Requirements, Strikes, afflictions, random tables, linked effect
+// recognized clause, so an item is never run in part. Anything else (areas that
+// keep harming, other Requirements, Strikes, afflictions, random tables, linked effect
 // items) returns {reason} and stays uncompiled.
 
 // Mirrors of the runtime validators (reviewedSaveAbility.ts, spellSaveOutcomes.ts);
@@ -344,7 +344,7 @@ export function readSaveActivity(item,root){
   body.push(...sentences(line));
  }
  if(byActions.length!==(most>1?most:0))return {reason:'unread-cost'};
- let check,damage,persistent=[],template,range,single=false,recharge,fail,conditional,shrunk,everyone=false,constrict=false;
+ let leaves,check,damage,persistent=[],template,range,single=false,recharge,fail,conditional,shrunk,everyone=false,constrict=false;
  for(let s of body){
   if(s==='The damage depends on the number of actions.'&&most>1)continue;
   const smaller=/^When the [a-z -]+ (?:is|are) reduced to 2 (?:or fewer )?segments, this area decreases to a ⟦T(\d+)⟧\.$/.exec(s);
@@ -382,6 +382,15 @@ export function readSaveActivity(item,root){
    const area=tokens(s,'T');
    if(area.length&&(template||!(template=parseTemplate(table[area[0]].body))))return {reason:'unread-template'};
    continue;}
+  // What stays in the area: smoke that conceals like mist, or slippery ground.
+  if(!leaves&&/^The (?:smoke remains|area then fills with [a-z ]*smoke) for 1 minute\.$/.test(s)){leaves={terrain:'concealment',rounds:10,unsaid:true};continue;}
+  if(leaves?.unsaid&&(leaves.rounds===10?/^This has the effects of (?:⟦U\d+⟧|mist), except it fills the (?:cone|line|burst|emanation)['’]s area\.$/:/^This lingering [a-z]+ grants ⟦U\d+⟧ to everything within it and conceals everything outside from them\.$/).test(s)){
+   const link=tokens(s,'U')[0],named=link===undefined?undefined:table[link].body;
+   if(named!==undefined&&!(leaves.rounds===10?/\.spells-srd\.Item\.Mist$/:/\.conditionitems\.Item\.Concealed$/).test(named))return {reason:'unread-link'};
+   leaves={terrain:leaves.terrain,rounds:leaves.rounds};continue;
+  }
+  const during=/^(.+ for ⟦R\d+⟧), during which the (?:([a-z]+) lingers in the area|[a-z ]+ cakes all surfaces in the area with a sheet of slippery ice that turns the area into difficult terrain)\.$/.exec(s);
+  if(during){if(leaves)return {reason:'unread-sentence'};leaves=during[2]?{terrain:'concealment',rounds:'recharge',unsaid:true}:{terrain:'difficult',rounds:'recharge'};s=during[1]+'.';}
   if(/⟦R\d+⟧/.test(s)){
    const r=tokens(s,'R');
    // "Can't use Blast or its ray attack" also locks something else.
@@ -435,6 +444,8 @@ export function readSaveActivity(item,root){
  if(single&&Object.keys(limits).some(k=>k!=='held'&&!(limits.held&&k==='livingOnly')))return {reason:'unread-recipients'};
  if(conditional&&((conditional.area?!template:!single||!range||!!template)||damage||fail||Object.keys(outcomes).length))return {reason:'unsupported-conditional-target'};
  if(recharge){if(frequency!=='unlimited'||![4,6,8,10,12].includes(recharge))return {reason:'unsupported-frequency'};frequency={kind:'recharge',clock:'round',delay:{kind:'die',sides:recharge}};}
+ // Smoke whose effect the text never gave, or without an area to stay in.
+ if(leaves&&(leaves.unsaid||!template||limits.sharesSpace||leaves.rounds==='recharge'&&!recharge))return {reason:'unread-lingering'};
  // Target geometry
  let target;
  if(template){
@@ -472,5 +483,5 @@ export function readSaveActivity(item,root){
   }
   if(DEGREES.every(([,k])=>table4[k].damageMultiplier===0&&!table4[k].conditions.length&&!table4[k].forcedMovement))return {reason:'no-outcome'};
  }
- return {mechanics:{actions:sys.actions.value,traits,save:check.save,dc:check.dc,magical:traits.some(t=>MAGIC.has(t)),target,damage:damage??[],frequency,outcomes:table4,...(immunity?{immunity}:{}),...(enemies?{hostileOnly:true}:{}),...limits,...(most>1?{damageByActions:byActions}:{}),...(shrunk?{reducedSizeFt:shrunk}:{}),...(target.kind==='area'&&traits.includes('visual')?{requiresVisualOrigin:true}:{})}};
+ return {mechanics:{actions:sys.actions.value,traits,save:check.save,dc:check.dc,magical:traits.some(t=>MAGIC.has(t)),target,damage:damage??[],frequency,outcomes:table4,...(immunity?{immunity}:{}),...(enemies?{hostileOnly:true}:{}),...limits,...(leaves?{leaves}:{}),...(most>1?{damageByActions:byActions}:{}),...(shrunk?{reducedSizeFt:shrunk}:{}),...(target.kind==='area'&&traits.includes('visual')?{requiresVisualOrigin:true}:{})}};
 }

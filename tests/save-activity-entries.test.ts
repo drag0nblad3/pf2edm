@@ -8,7 +8,7 @@ import {findCompiledEntry} from '../src/lib/rules/imports/compiledEntries';
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
 import {grantTemporaryImmunity} from '../src/lib/rules/effects/temporaryImmunity';
 import type {ReviewedSaveAbility} from '../src/lib/rules/integration/reviewedSaveAbility';
-type Mechanics=Pick<ReviewedSaveAbility,'target'|'frequency'|'outcomes'|'magical'|'immunity'|'hostileOnly'|'requiresVisualOrigin'|'livingOnly'|'groundedOnly'|'sharesSpace'|'held'|'excludeRecipientTrait'|'excludeSourceRoot'>&Pick<SaveMechanics,'damageByActions'|'reducedSizeFt'>;
+type Mechanics=Pick<ReviewedSaveAbility,'target'|'frequency'|'outcomes'|'magical'|'immunity'|'hostileOnly'|'requiresVisualOrigin'|'livingOnly'|'groundedOnly'|'sharesSpace'|'held'|'leaves'|'excludeRecipientTrait'|'excludeSourceRoot'>&Pick<SaveMechanics,'damageByActions'|'reducedSizeFt'>;
 const readSaveActivity=(i:unknown,root?:unknown)=>readRaw(i,root) as {mechanics?:Mechanics;reason?:string};
 import {instantiateCreature,lookupCreature} from '../src/lib/bestiary';
 import {initializeCombatants} from '../src/lib/combatEngine';
@@ -98,6 +98,14 @@ for(const [html,extra,reason] of [
  assert.deepEqual(troop([1,2,3]).mechanics?.damageByActions?.map(d=>d[0].formula),['1d6','2d6','3d6']);
  assert.equal(troop([1,2]).reason,'unread-cost');
  assert.equal(troop([1,3,2]).reason,'unread-damage');
+ // Smoke and ice that stay in the area.
+ const mist='@UUID[Compendium.pf2e.spells-srd.Item.Mist]',wait='can\'t use Test Activity again for [[/gmr 1d6 #Recharge Test Activity]]{1d6 rounds}';
+ const cloud=(...more:string[])=>readSaveActivity(item('<p>The wolf breathes a @Template[cone|distance:30] that deals @Damage[2d6[fire]] damage (@Check[reflex|dc:17|basic] save). '+more.join(' ')+'</p>'),kin);
+ assert.deepEqual(cloud('The smoke remains for 1 minute.','This has the effects of '+mist+", except it fills the cone's area.").mechanics?.leaves,{terrain:'concealment',rounds:10});
+ assert.deepEqual(cloud('The wolf '+wait+', during which the sandstorm lingers in the area.','This lingering sandstorm grants '+cond('Concealed','Concealment')+' to everything within it and conceals everything outside from them.').mechanics?.leaves,{terrain:'concealment',rounds:'recharge'});
+ assert.deepEqual(cloud('The wolf '+wait+', during which the mist cakes all surfaces in the area with a sheet of slippery ice that turns the area into difficult terrain.').mechanics?.leaves,{terrain:'difficult',rounds:'recharge'});
+ assert.equal(cloud('The smoke remains for 1 minute.').reason,'unread-lingering');
+ assert.equal(cloud('The smoke remains for 1 minute.','This has the effects of '+mist.replace('Mist','Fireball')+", except it fills the cone's area.").reason,'unread-link');
  // Abilities on whoever the creature is holding.
  const grabber=(...limbs:string[])=>({...kin,items:limbs.map(name=>({type:'melee',name,system:{attackEffects:{value:['grab']}}}))});
  const gnaw=(needs:string,root:unknown=grabber('Jaws'))=>readSaveActivity(item('<p><strong>Requirements</strong> The wolf has '+needs+'</p><hr /><p><strong>Effect</strong> The wolf deals @Damage[2d6[piercing]] damage to the grabbed creature '+save),root);
@@ -149,13 +157,13 @@ for(const r of compiledSaveActivities){
 assert.ok(checked>=185,'catalog sample '+checked);
 
 // 3. The headless check notices a compiled activity that differs from its text.
-const wanted=['pathfinder-monster-core:mEjCLVRt7iDiNZL6','pathfinder-monster-core:6IBevff4lJOFl539','pathfinder-monster-core:LN7MXD38Zs2bDoW6','pathfinder-monster-core:XgGeD4fz5m7nQQlN','pathfinder-monster-core-2:8ODfZdicnvx4iVjm','pathfinder-npc-core:1GaKFngjw3Fp93CV','pathfinder-monster-core:2mg30nJR6P3HJDSd','pathfinder-monster-core:Yadztw8CmYuWfA7k','pathfinder-monster-core-2:e0Jxg2AHeQSDGNnV'],roots=new Map<string,SourceDoc>();
+const wanted=['pathfinder-monster-core:mEjCLVRt7iDiNZL6','pathfinder-monster-core:6IBevff4lJOFl539','pathfinder-monster-core:LN7MXD38Zs2bDoW6','pathfinder-monster-core:XgGeD4fz5m7nQQlN','pathfinder-monster-core-2:8ODfZdicnvx4iVjm','pathfinder-npc-core:1GaKFngjw3Fp93CV','pathfinder-monster-core:2mg30nJR6P3HJDSd','pathfinder-monster-core:Yadztw8CmYuWfA7k','pathfinder-monster-core-2:e0Jxg2AHeQSDGNnV','pathfinder-monster-core-2:plgIbSqjCRc7JFFF','pathfinder-monster-core:2SixuEUfKpEyfOEY'],roots=new Map<string,SourceDoc>();
 for(const d of archiveDocs('data/pf2e-source'))if(wanted.includes(d.id))roots.set(d.id,d);
 const glossary=archiveGlossary('data/pf2e-source');
 const find=(root:string,name:string)=>{const d=roots.get(root)!,i=d.items!.find(x=>x.name===name)!;return {doc:i,entry:compileEntry(i,d,undefined,undefined,glossary)!};};
 const run=(name:string,root:string,change:(s:ReturnType<typeof publishedSave>)=>ReturnType<typeof publishedSave>=x=>x)=>{const {doc,entry}=find(root,name);return checkSaveEntry(entry,doc,new SeededRandom(3),40,change(publishedSave(doc)));};
-const shown='Stunning Display',breathed='Spirit Breath',moaned='Frightful Moan',blown='Forceful Winds',mobbed='Clutching Hands',hurled='Kernel Barrage',bitten='Blood Feast',squeezed='Constrict',gnawed='Gnaw Flesh';
-for(const [name,root] of [[shown,wanted[0]],[breathed,wanted[1]],[moaned,wanted[2]],[blown,wanted[3]],[mobbed,wanted[4]],[hurled,wanted[5]],[bitten,wanted[6]],[squeezed,wanted[7]],[gnawed,wanted[8]]] as const){
+const shown='Stunning Display',breathed='Spirit Breath',moaned='Frightful Moan',blown='Forceful Winds',mobbed='Clutching Hands',hurled='Kernel Barrage',bitten='Blood Feast',squeezed='Constrict',gnawed='Gnaw Flesh',smoked='Pyre Breath',iced='Freezing Mist Breath';
+for(const [name,root] of [[shown,wanted[0]],[breathed,wanted[1]],[moaned,wanted[2]],[blown,wanted[3]],[mobbed,wanted[4]],[hurled,wanted[5]],[bitten,wanted[6]],[squeezed,wanted[7]],[gnawed,wanted[8]],[smoked,wanted[9]],[iced,wanted[10]]] as const){
  const clean=run(name,root);
  assert.deepEqual([clean.failures,clean.gaps],[[],[]],name);
  assert.ok(findCompiledEntry(find(root,name).entry.sourceId),name+' is played');
@@ -178,6 +186,10 @@ for(const [what,result] of Object.entries({
  'own space':run(bitten,wanted[6],s=>({...s,shape:'emanation',feet:5})),
  'held creature':run(squeezed,wanted[7],s=>({...s,held:undefined})),
  restrained:run(squeezed,wanted[7],s=>({...s,held:'grabbed'})),
+ 'cloud duration':run(smoked,wanted[9],s=>({...s,stays:{hides:true,rounds:9}})),
+ 'kind of area':run(iced,wanted[10],s=>({...s,stays:{hides:true}})),
+ 'cloud that is not there':run(breathed,wanted[1],s=>({...s,stays:{hides:true,rounds:10}})),
+ 'missing cloud':run(smoked,wanted[9],s=>({...s,stays:undefined})),
  'lingering damage':run(bitten,wanted[6],s=>({...s,degrees:s.degrees.map(d=>({...d,persistent:[]}))})),
 }))assert.ok(result.failures.length,'a wrong '+what+' is noticed');
 

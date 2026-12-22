@@ -58,6 +58,9 @@ export interface ReviewedSaveAbility {
  /** Only creatures this one is holding: Grabbed, or either grip. The size and
   * range of the target then have no use. */
  held?:'grabbed'|'hold';
+ /** What stays in the area afterwards: a concealing cloud or difficult ground,
+  * for so many rounds or until the activity's recharge has run out. */
+ leaves?:{terrain:'concealment'|'difficult';rounds:number|'recharge'};
  /** The same activity at a higher action cost. The stat block prints one
   * ability, so every cost shares its uses and its immunity. */
  costOf?:string;
@@ -92,7 +95,7 @@ const json=(v:unknown)=>JSON.parse(JSON.stringify(v)) as Json;
 export function reviewedSaveAbilityIssue(d:SaveAbility):string|undefined{
  const raw:unknown=d;
  if(!record(raw))return 'Incomplete or unknown ability fields';
- const common=['id','source','frequency','actions','traits','save','dc','magical','target','damage','outcomes',...(Object.hasOwn(raw,'randomOutcomes')?['randomOutcomes']:[]),...(Object.hasOwn(raw,'immunity')?['immunity']:[]),...(Object.hasOwn(raw,'timedPenalty')?['timedPenalty']:[]),...(Object.hasOwn(raw,'occupiedAffliction')?['occupiedAffliction']:[]),...(Object.hasOwn(raw,'excludeSourceRoot')?['excludeSourceRoot']:[]),...(Object.hasOwn(raw,'requiresVisualOrigin')?['requiresVisualOrigin']:[]),...(Object.hasOwn(raw,'excludeRecipientTrait')?['excludeRecipientTrait']:[]),...['hostileOnly',...recipientLimits,'held','costOf'].filter(k=>Object.hasOwn(raw,k))];
+ const common=['id','source','frequency','actions','traits','save','dc','magical','target','damage','outcomes',...(Object.hasOwn(raw,'randomOutcomes')?['randomOutcomes']:[]),...(Object.hasOwn(raw,'immunity')?['immunity']:[]),...(Object.hasOwn(raw,'timedPenalty')?['timedPenalty']:[]),...(Object.hasOwn(raw,'occupiedAffliction')?['occupiedAffliction']:[]),...(Object.hasOwn(raw,'excludeSourceRoot')?['excludeSourceRoot']:[]),...(Object.hasOwn(raw,'requiresVisualOrigin')?['requiresVisualOrigin']:[]),...(Object.hasOwn(raw,'excludeRecipientTrait')?['excludeRecipientTrait']:[]),...['hostileOnly',...recipientLimits,'held','leaves','costOf'].filter(k=>Object.hasOwn(raw,k))];
  if(!exact(raw,isOwnedSaveAbility(d)?[...common,'owner',...(Object.hasOwn(raw,'consumeDose')?['consumeDose']:[]),...(Object.hasOwn(raw,'impulseJunction')?['impulseJunction']:[]),...(Object.hasOwn(raw,'metalJunctionType')?['metalJunctionType']:[])]:[...common,'revision','fingerprint','creatureId','nativeAbility','review',...(Object.hasOwn(d,'authoredIndex')?['authoredIndex']:[])]))return 'Incomplete or unknown ability fields';
  if(!str(d.id)||!d.source||!str(d.source.id)||!str(d.source.name)||d.id!==d.source.id)return 'Missing source provenance';
  if(isOwnedSaveAbility(d)?d.owner!=='player'||(d.consumeDose?d.source.kind!=='item':d.source.kind!=='feat'):!str(d.revision)||!str(d.fingerprint)||!str(d.creatureId)||d.source.kind!=='creature'||!str(d.source.origin)||d.review!=='complete')return 'Missing source provenance';
@@ -142,6 +145,7 @@ export function reviewedSaveAbilityIssue(d:SaveAbility):string|undefined{
  if(Object.hasOwn(raw,'hostileOnly')&&(isOwnedSaveAbility(d)||d.hostileOnly!==true||d.target.kind!=='area'))return 'Invalid enemy-only area';
  for(const limit of recipientLimits)if(Object.hasOwn(raw,limit)&&(isOwnedSaveAbility(d)||d[limit]!==true||d.target.kind!=='area'&&!(limit==='livingOnly'&&d.held)))return 'Invalid recipient limit';
  if(Object.hasOwn(raw,'held')&&(isOwnedSaveAbility(d)||isEnemySaveSpell(d)||!['grabbed','hold'].includes(d.held!)||d.sharesSpace||(d.target.kind==='area'?d.target.shape!=='emanation'||d.target.includeOrigin:d.target.kind!=='single-hostile')))return 'Invalid held recipients';
+ if(Object.hasOwn(raw,'leaves')&&(isOwnedSaveAbility(d)||isEnemySaveSpell(d)||d.target.kind!=='area'||d.held||d.sharesSpace||!record(d.leaves)||!exact(d.leaves,['terrain','rounds'])||!['concealment','difficult'].includes(d.leaves.terrain)||(d.leaves.rounds==='recharge'?d.frequency==='unlimited'||d.frequency.kind!=='recharge'||d.frequency.clock!=='round':!positive(d.leaves.rounds)||d.leaves.rounds>10)))return 'Invalid lingering area';
  if(Object.hasOwn(raw,'sharesSpace')&&(d.target.kind!=='area'||d.target.shape!=='emanation'||d.target.sizeFt!==5||d.target.includeOrigin))return 'Invalid own-space area';
  if(d.randomOutcomes!==undefined&&(isEnemySaveSpell(d)||!Array.isArray(d.randomOutcomes)||![2,4,6,8,10,12,20].includes(d.randomOutcomes.length)||d.randomOutcomes.some(t=>validateExplicitSaveOutcomes(t)||Object.values(t as SpellSaveOutcomes).some(o=>o.damageMultiplier!==0||o.persistent?.length))))return 'Invalid random save outcome tables';
  const outcomeIssue=validateExplicitSaveOutcomes(d.outcomes,undefined,saveAbilityMayMove(d));

@@ -5,7 +5,7 @@ import {temporaryImmunityActivity} from '../effects/temporaryImmunity';
 import {castingTraditionSkills,spellRecognitionDC,eligibleSpellRecognizer} from './spellRecognition';
 import {lookupCompendiumSpell} from '../../pf2eRulesCompendium';
 import {settleRadialForcedMovement} from '../combat/legacyBoardMovement';
-import {grantCombatTerrain,type TemporaryTerrainGrant} from './temporaryBattlefieldTerrain';
+import {bindTemporaryTerrain,grantCombatTerrain,LINGERING_AREA,LINGERING_AREA_CHANGE,type TemporaryTerrainGrant} from './temporaryBattlefieldTerrain';
 import {getTileElevationFt,occupiedSquareKeys,footprintWidth} from '../combat/gridGeometry';
 import {settleBlastJunction,availableBlastJunction,OVERFLOW_USE} from './kineticistJunctions';
 import {reconcileExtractElement,extractedImpulseDefense} from './kineticistExtractElement';
@@ -85,6 +85,23 @@ function saveResponseContext(d:SaveAbility,g:StrikeGeometry,state:readonly Comba
 export function reviewedSaveAbilityRequest(id:string,actorId:string,actionId:string,choice:{kind:'direct';targetId:string;damageMode?:string}|{kind:'area';aim?:{x:number;y:number};aim2?:{x:number;y:number};path?:{x:number;y:number}[]}):ActionRequest{
  return {id,actorId,actionId,targetIds:choice.kind==='direct'?[choice.targetId]:[],...(choice.kind==='area'&&choice.aim?{choices:{aimX:choice.aim.x,aimY:choice.aim.y,...(choice.aim2?{aim2X:choice.aim2.x,aim2Y:choice.aim2.y}:{}),...(choice.path?{path:choice.path.map(p=>({x:p.x,y:p.y}))}:{})}}:choice.kind==='direct'&&choice.damageMode?{choices:{damageMode:choice.damageMode}}:{})};
 }
+function saveAbilityArea(t:Extract<SaveAbility['target'],{kind:'area'}>,actor:Combatant,aim:{x:number;y:number}|undefined,g:SaveAbilityGeometry){
+ const shapes={burst:'aoeBurst',cone:'aoeCone',line:'aoeLine',emanation:'emanation'} as const;
+ return resolveSpellArea({targetType:shapes[t.shape],rangeFt:t.rangeFt,areaRadiusFt:t.sizeFt},actor,aim,t.rangeFt,g.encounter,g.tileMap,t.includeOrigin);
+}
+/** The smoke or ice a creature's activity leaves over its own area. */
+function lingeringTerrainGrant(state:readonly Combatant[],d:SaveAbility,r:ActionRequest,g:SaveAbilityGeometry):TemporaryTerrainGrant|undefined{
+ const actor=state.find(a=>a.id===r.actorId&&!a.defeated);
+ if(isOwnedSaveAbility(d)||!d.leaves||d.target.kind!=='area'||!actor)return;
+ const x=r.choices?.aimX,y=r.choices?.aimY,area=saveAbilityArea(d.target,actor,typeof x==='number'&&typeof y==='number'?{x,y}:undefined,g);
+ const cells=[...area?.cells??[]].filter(k=>g.tileMap.get(k)?.terrain!=='wall').map(k=>{const [cx,cy]=k.split(',').map(Number);return {x:cx,y:cy};});
+ if(!cells.length)return;
+ // "For 1d6 rounds, during which": the recharge rolled at the start is the duration.
+ const used=actor.abilityResources?.entries.find(e=>e.key===saveAbilityKey(d)),rounds=d.leaves.rounds==='recharge'?(used?.readyRound??NaN)-g.round:d.leaves.rounds;
+ const difficult=d.leaves.terrain==='difficult';
+ return bindTemporaryTerrain({anchor:'cast-area',difficult,...(difficult?{}:{concealment:true as const}),duration:{value:rounds,unit:'round'}},{id:JSON.stringify([r.id,LINGERING_AREA]),sourceId:d.id},g.encounter,g.tileMap,cells,
+  {originId:actor.id,recipientId:actor.id,clock:{kind:'combat',encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId,phase:'during-turn',turnCapOnly:true}});
+}
 export function planReviewedSaveAbilityTargets(state:readonly Combatant[],actor:Combatant,d:SaveAbility,r:ActionRequest,g:SaveAbilityGeometry):SaveBatchRecipient[]|undefined{
  // Imported save spells use the same target planner as player save spells.
  if(isEnemySaveSpell(d)){
@@ -142,8 +159,7 @@ export function planReviewedSaveAbilityTargets(state:readonly Combatant[],actor:
  const split=isOwnedSaveAbility(d)&&d.id==='kineticist:tidal-hands-split';
  const x=r.choices?.aimX,y=r.choices?.aimY,emanation=d.target.shape==='emanation';
  if(emanation?Object.keys(r.choices??{}).length!==0:Object.keys(r.choices??{}).length!==(split?4:2)||typeof x!=='number'||typeof y!=='number'||!Number.isSafeInteger(x)||!Number.isSafeInteger(y))return;
- const shapeMap={burst:'aoeBurst',cone:'aoeCone',line:'aoeLine',emanation:'emanation'} as const;
- const area=resolveSpellArea({targetType:shapeMap[d.target.shape],rangeFt:d.target.rangeFt,areaRadiusFt:d.target.sizeFt},actor,emanation?undefined:{x:x as number,y:y as number},d.target.rangeFt,g.encounter,g.tileMap,d.target.includeOrigin);
+ const area=saveAbilityArea(d.target,actor,emanation?undefined:{x:x as number,y:y as number},g);
  if(!area||isOwnedSaveAbility(d)&&!area.cells.size)return;
  if(split){const x2=r.choices?.aim2X,y2=r.choices?.aim2Y;if(typeof x2!=='number'||typeof y2!=='number'||!Number.isSafeInteger(x2)||!Number.isSafeInteger(y2))return;const second=resolveSpellArea({targetType:'aoeCone',rangeFt:15,areaRadiusFt:15},actor,{x:x2,y:y2},15,g.encounter,g.tileMap);if(!second?.cells.size||[...second.cells].some(k=>area.cells.has(k)))return;for(const k of second.cells)area.cells.add(k);}
  const column=isOwnedSaveAbility(d)&&d.id==='kineticist:scorching-column';
@@ -378,9 +394,9 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
       const actor=state.find(c=>c.id===r.actorId);if(!actor||roundUseIssue(actor,OVERFLOW_USE,clockFor(g)))throw Error('Overflow already used');
       return state.map(c=>c.id===actor.id?spendRoundUse(c,OVERFLOW_USE,clockFor(g)):c);
     }
-    if(change.type==='ability.impulse-terrain'){
-      const grant=impulseTerrainGrant(state,d,r,g);
-      if(!grant||change.entityId!==r.actorId||change.source.id!==d.id||!equalJson(json(change.data),json({terrainGrant:grant})))throw Error('Unbound impulse terrain');
+    if(change.type==='ability.impulse-terrain'||change.type===LINGERING_AREA_CHANGE){
+      const grant=change.type===LINGERING_AREA_CHANGE?lingeringTerrainGrant(state,d,r,g):impulseTerrainGrant(state,d,r,g);
+      if(!grant||change.entityId!==r.actorId||change.source.id!==d.id||!equalJson(json(change.data),json({terrainGrant:grant})))throw Error('Unbound lingering terrain');
       return grantCombatTerrain(state,g.encounter,grant);
     }
     if(change.type==='ability.impulse-finish'){
@@ -440,7 +456,10 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
     const initialActor=_initial.find(a=>a.id===r.actorId);
     const recipients=initialActor&&planReviewedSaveAbilityTargets(_initial,initialActor,d,r,g);
     const expiry=planHostileSaveActionExpiry(state,r.id,r.actorId,recipients?recipients.map(t=>t.id):r.targetIds,d.source,true);
-    if(!isOwnedSaveAbility(d))return expiry;
+    if(!isOwnedSaveAbility(d)){
+      const grant=lingeringTerrainGrant(state,d,r,g);
+      return grant?[...expiry,{id:r.id+':'+LINGERING_AREA,entityId:r.actorId,type:LINGERING_AREA_CHANGE,source:d.source,data:{terrainGrant:json(grant)}}]:expiry;
+    }
     if(d.traits.includes('impulse')&&(d.impulseJunction||d.traits.includes('overflow')||d.id==='kineticist:winters-clutch')){
       const grant=impulseTerrainGrant(state,d,r,g),changes:StateChange[]=[...expiry];
       if(grant)changes.push({id:r.id+':impulse-terrain',entityId:r.actorId,type:'ability.impulse-terrain',source:d.source,data:{terrainGrant:json(grant)}});
