@@ -45,7 +45,7 @@ function retaliationRow(actor:Combatant,weapon:WeaponAttack){
 const retaliationSource=(weapon:WeaponAttack)=>weapon.equipmentSourceId+':weapon:'+weapon.id;
 export function recordAttackRetaliation(actor:Combatant,attackerId:string,turnOwnerId:string|undefined){
  if(actor.id===attackerId)return actor;
- const owned=actor.weapons.filter(w=>retaliationRow(actor,w));
+ const owned=(actor.weapons??[]).filter(w=>retaliationRow(actor,w));
  if(!owned.length)return actor;
  let effects=actor.sourceScopedEffects??[];
  for(const w of owned){
