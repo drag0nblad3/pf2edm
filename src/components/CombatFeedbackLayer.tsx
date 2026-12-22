@@ -88,12 +88,12 @@ export function CombatFeedbackLayer({context,feedback}:{context:TacticalBoardVie
       if(zero&&unit&&floatingTexts.some(o=>o.id!==ft.id&&!/^[-−+]0\b/.test(o.text)&&occupiesSquare(unit,Math.round(o.x),Math.round(o.y))))return null;
       // The callout above the actor already says it.
       if(unit&&unit.id===event?.actorId&&event.action.toLowerCase().includes(ft.text.toLowerCase().replace(/\W+$/,'')))return null;
-      const key=unit?.id??ft.x+','+ft.y,row=stacked.get(key)??(event?.action&&unit&&unit.id===event.actorId?1:0);
+      const key=unit?.id??ft.x+','+ft.y,row=stacked.get(key)??0,acting=!!event?.action&&!!unit&&unit.id===event.actorId;
       stacked.set(key,row+1);
       const p=unit?at(unit):project(ft.x,ft.y),big=/^[-−+][1-9]/.test(ft.text);
-      // Results sit above the creature; anything off the visible map is held at its edge.
+      // Results sit above the creature, or below one whose action is named above it; anything off the visible map is held at its edge.
       const half=big?ft.text.length*8+6:ft.text.length*4.2+6;
-      const x=Math.max(half,Math.min(size.w-half,p.x)),y=Math.max(70,Math.min(size.h-30,p.y-headroom(unit)*.4-row*24));
+      const x=Math.max(half,Math.min(size.w-half,p.x)),y=Math.max(70,Math.min(size.h-30,acting?p.y+headroom(unit)+22+row*24:p.y-headroom(unit)*.4-row*24));
       return <div key={ft.id} className="absolute combat-float-slot" style={{left:x,top:y}}>
         <span className={'combat-float '+FLOAT_CLASS[ft.tone]+(big?' combat-float-number':'')}>{zero?'No effect':big?ft.text.replace('-','−'):sentence(ft.text)}</span>
       </div>;
