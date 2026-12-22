@@ -73,6 +73,25 @@ export function footprintCells(c:Footprint):{x:number;y:number}[] {
   return out;
 }
 export function occupiedSquareKeys(c:Footprint):string[]{return footprintCells(c).map(p=>tileKey(p.x,p.y));}
+/** One creature's footprint at any anchor. Its shape does not depend on the
+ * anchor, so a path search resolves it once instead of copying the actor. */
+export interface MovingFootprint {
+  keysAt(x:number,y:number):string[];
+  stepFits(from:{x:number;y:number},to:{x:number;y:number},grid:{gridWidth:number;gridHeight:number},tiles:Map<string,GridTile>):boolean;
+}
+export function movingFootprint(c:Footprint):MovingFootprint {
+  const n=footprintWidth(c),offsets=footprintCells({...c,x:0,y:0});
+  const fits=(x:number,y:number,grid:{gridWidth:number;gridHeight:number},tiles:Map<string,GridTile>)=>
+    Number.isInteger(x)&&Number.isInteger(y)&&x>=0&&y>=0&&x+n<=grid.gridWidth&&y+n<=grid.gridHeight&&offsets.every(o=>tiles.get(tileKey(x+o.x,y+o.y))?.terrain!=='wall');
+  return {
+    keysAt:(x,y)=>offsets.map(o=>tileKey(x+o.x,y+o.y)),
+    stepFits(from,to,grid,tiles){
+      const dx=to.x-from.x,dy=to.y-from.y;
+      if(Math.abs(dx)>1||Math.abs(dy)>1||(!dx&&!dy)||!fits(to.x,to.y,grid,tiles))return false;
+      return !dx||!dy||(fits(to.x,from.y,grid,tiles)&&fits(from.x,to.y,grid,tiles));
+    },
+  };
+}
 export function occupiesSquare(c:Footprint,x:number,y:number):boolean {
   if(c.mergedFamiliar||c.burrowDepthFt===5||containedById(c))return false;
   const n=footprintWidth(c);return x>=c.x&&x<c.x+n&&y>=c.y&&y<c.y+n;

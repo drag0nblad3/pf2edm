@@ -116,6 +116,8 @@ assert.deepEqual(lance?.issues,[],JSON.stringify(lance));
  assert.ok(Object.values(prepared.preparedSlots!).flat().some(slot=>slot.spellName===ranked.name&&!slot.expended),'ranked spell prepared in an ordinary slot');
  assert.equal(prepareKnownSpell({...sc,preparedCantrips:[]},sc.spells.find(s=>s.isCantrip)!),undefined,'no cantrip slot, no preparation');
  const before=new Set(ezren.flatMap(c=>probeCasterSpells(c)).map(p=>p.name));
+ // Probing one option alone gives the same result as probing them all.
+ for(const c of ezren){const every=probeCasterSpells(c);for(const p of every)assert.deepEqual(probeCasterSpells(c,undefined,o=>o.key===p.key),every.filter(x=>x.key===p.key),p.name);}
  const book=ezren.flatMap(c=>probeCasterSpellbook(c));
  const extra=book.filter(p=>!before.has(p.name));
  assert.ok(extra.length>0,'spellbook adds unprepared spells');
