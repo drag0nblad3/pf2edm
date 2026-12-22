@@ -465,6 +465,7 @@ jobs:
           - scripts/player-*.ts
           - tests/player-*.test.ts
           - tests/foundry-ci-policy.test.mjs
+          - .github/workflows/ci-passed.yml
           - tests/automatic-integration-*.mjs
           - tests/automatic-integration-gate.test.ts
           - .github/workflows/ci.yml
@@ -498,6 +499,7 @@ jobs:
           - scripts/player-*.ts
           - tests/player-*.test.ts
           - tests/foundry-ci-policy.test.mjs
+          - .github/workflows/ci-passed.yml
           - tests/automatic-integration-*.mjs
           - tests/automatic-integration-gate.test.ts
           - .github/workflows/ci.yml
