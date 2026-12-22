@@ -139,23 +139,29 @@ export function checkWornEntry(entry:CompiledEntry,doc:SourceDoc,corrections:rea
  // Resistances follow the physical item: 40 damage of each type, by a plain foe and by a swarm.
  const guards=published.flatMap((r,i)=>r.key==='Resistance'&&compiled.has(i)?[r]:[]);
  if(guards.length){
-  const item={id:'worn-item',name:doc.name,equipmentSourceId:doc.id,quantity:1,carryState:'worn',invested:true} as unknown as InventoryItemEntry;
-  const carrier=(row:InventoryItemEntry)=>{const link=wornPassiveSource(row,[row]);return {id:'wearer',side:'pc',level:5,conditions:[],
-   carriedItems:[{id:row.id,name:row.name,hands:1,drawAllowed:false,...(link?{wornPassiveSourceId:link.id}:{})}],heldItemHands:{}} as unknown as Combatant;};
-  const owner=carrier(item),without=[carrier({...item,invested:false}),carrier({...item,carryState:'stowed'}),carrier({...item,name:'Another item'}),{...owner,masterCombatantId:'x'} as Combatant];
-  const physical=['bludgeoning','piercing','slashing','bleed'];
-  for(const swarm of [false,true])for(const type of [...physical,'acid','cold','electricity','fire','force','mental','poison','sonic','spirit','vitality','void']){
+  // An item made against one of several types resists that one, and none until it is recorded.
+  const flag=guards.map(r=>/rulesSelections\.(\w+)\}$/.exec(String(r.type))?.[1]).find(Boolean);
+  const forms=flag?[undefined,'force',...(published as {flag?:string;choices?:{value:string}[]}[]).find(r=>r.flag===flag)!.choices!.map(c=>c.value)]:[undefined];
+  for(const madeFor of forms){
+   const typesOf=(r:Raw)=>[r.type].flat().flatMap(t=>String(t).startsWith('{item|')?madeFor&&madeFor!=='force'?[madeFor]:[]:[t]);
+   const item={id:'worn-item',name:doc.name,equipmentSourceId:doc.id,quantity:1,carryState:'worn',invested:true,madeFor} as unknown as InventoryItemEntry;
+   const carrier=(row:InventoryItemEntry)=>{const link=wornPassiveSource(row,[row]);return {id:'wearer',side:'pc',level:5,conditions:[],
+    carriedItems:[{id:row.id,name:row.name,hands:1,drawAllowed:false,...(link?{wornPassiveSourceId:link.id,wornPassiveMadeFor:link.madeFor}:{})}],heldItemHands:{}} as unknown as Combatant;};
+   const owner=carrier(item),without=[carrier({...item,invested:false}),carrier({...item,carryState:'stowed'}),carrier({...item,name:'Another item'}),{...owner,masterCombatantId:'x'} as Combatant];
+   const physical=['bludgeoning','piercing','slashing','bleed'];
+   for(const swarm of [false,true])for(const type of [...physical,'acid','cold','electricity','fire','force','mental','poison','sonic','spirit','vitality','void']){
+    cases++;
+    const want=Math.max(0,...guards.filter(r=>typesOf(r).some(t=>t===type||t==='physical'&&physical.includes(type))&&!r.exceptions?.includes(type)&&sourcePredicate(r.predicate,new Set(swarm?['origin:trait:swarm']:[]))).map(r=>r.value??0));
+    const taken=(c:Combatant)=>resolveDamagePackets({...c,resistances:wornContextualResistances(c,{side:'enemy',traits:swarm?['swarm']:[]},{direct:true,damageType:type})},[{type,amount:40}]).total;
+    if(want)bonuses++;
+    if(taken(owner)!==40-want)fail(type+(swarm?' from a swarm':'')+': expected resistance '+want+', took '+taken(owner)+' of 40');
+    if(without.some(c=>taken(c)!==40))fail(type+': a creature not wearing it resists');
+   }
+   const lasting=Math.max(0,...guards.filter(r=>r.type==='persistent-damage'&&sourcePredicate(r.predicate,new Set())).map(r=>r.value??0));
    cases++;
-   const want=Math.max(0,...guards.filter(r=>[r.type].flat().some(t=>t===type||t==='physical'&&physical.includes(type))&&!r.exceptions?.includes(type)&&sourcePredicate(r.predicate,new Set(swarm?['origin:trait:swarm']:[]))).map(r=>r.value??0));
-   const taken=(c:Combatant)=>resolveDamagePackets({...c,resistances:wornContextualResistances(c,{side:'enemy',traits:swarm?['swarm']:[]},{direct:true,damageType:type})},[{type,amount:40}]).total;
-   if(want)bonuses++;
-   if(taken(owner)!==40-want)fail(type+(swarm?' from a swarm':'')+': expected resistance '+want+', took '+taken(owner)+' of 40');
-   if(without.some(c=>taken(c)!==40))fail(type+': a creature not wearing it resists');
+   if(lasting)bonuses++;
+   if(wornPersistentResistance(owner)!==lasting||without.some(c=>wornPersistentResistance(c)))fail('persistent damage: expected resistance '+lasting);
   }
-  const lasting=Math.max(0,...guards.filter(r=>r.type==='persistent-damage'&&sourcePredicate(r.predicate,new Set())).map(r=>r.value??0));
-  cases++;
-  if(lasting)bonuses++;
-  if(wornPersistentResistance(owner)!==lasting||without.some(c=>wornPersistentResistance(c)))fail('persistent damage: expected resistance '+lasting);
  }
  if(!bonuses)fail('no situation grants a bonus');
  return {cases,bonuses,failures};

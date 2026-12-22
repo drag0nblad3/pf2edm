@@ -35,12 +35,17 @@ function profile(id:string|undefined){
  if(source?.type!=='equipment'||!source.usage?.startsWith('worn')||!source.t.includes('invested')||!source.d.includes(row.evidence))return;
  return {source:{id:source.id,n:source.n,d:source.d},row:row as Row,resistances:defense?.resistances??[]};
 }
+/** The forms an item comes in, such as the energies a charm can resist. */
+export const wornForms=(id:string|undefined):string[]=>id?[...new Set((wornDefense(id)?.resistances??[]).flatMap(r=>r.madeFor??[]))]:[];
+/** Shops and loot do not say which form an item has, so its owner records it once. */
+export const needsWornForm=(item:InventoryItemEntry):boolean=>{const forms=wornForms(item.equipmentSourceId);return forms.length>0&&!forms.includes(item.madeFor!);};
 export function wornPassiveSource(item:InventoryItemEntry,items:readonly InventoryItemEntry[]){
  const p=profile(item.equipmentSourceId);
  if(!p||item.name!==p.source.n||item.quantity!==1||item.carryState!=='worn'||!item.invested||item.containerId||item.linkedConsumableId||item.linkedWeaponId||item.linkedShield)return;
  const resonant=!!item.aeonSocketId&&resonantStone(items)?.id===item.id;
  if(item.aeonSocketId&&!resonant)return;
- return {id:p.source.id,...(resonant&&p.row.healingAmplification?{resonant:true as const}:{})};
+ const madeFor=wornForms(p.source.id).find(f=>f===item.madeFor);
+ return {id:p.source.id,...(madeFor?{madeFor}:{}),...(resonant&&p.row.healingAmplification?{resonant:true as const}:{})};
 }
 type Owner=Partial<Pick<Combatant,'side'|'masterCombatantId'|'carriedItems'|'heldItemHands'>>;
 function activePassives(actor:Owner){
@@ -48,7 +53,7 @@ function activePassives(actor:Owner){
  const items=actor.carriedItems??[];
  return items.flatMap(i=>{
   const p=profile(i.wornPassiveSourceId);
-  return p&&p.source.n===i.name&&!i.drawAllowed&&!i.borrowed&&!i.initialContainerId&&!actor.heldItemHands?.[i.id]&&items.filter(k=>k.id===i.id).length===1?[{...p,resonant:i.wornPassiveResonant===true}]:[];
+  return p&&p.source.n===i.name&&!i.drawAllowed&&!i.borrowed&&!i.initialContainerId&&!actor.heldItemHands?.[i.id]&&items.filter(k=>k.id===i.id).length===1?[{...p,resistances:p.resistances.filter(r=>!r.madeFor||r.madeFor===i.wornPassiveMadeFor),resonant:i.wornPassiveResonant===true}]:[];
  });
 }
 type PassiveKey='repairScale'|'subsistMultiplier'|'trackRetryMinutes'|'fundamentalMirror'|'dimLightRadius';

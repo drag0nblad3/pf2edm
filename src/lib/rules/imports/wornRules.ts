@@ -17,6 +17,8 @@ export const wornInflictedConditions:readonly string[]=['prone','dazzled','confu
 /** The attack is a reaction to the wearer's own movement. */
 export const movementReactionFact='reaction:movement';
 export const flankedFact='self:flanked';
+/** The form an item was made in, such as the energy a charm resists. */
+export const madeForFact='item:made-for:';
 const outcomes=new Set([movementReactionFact,flankedFact,'self:condition:fleeing','forced-movement','item:magical','initial-disease-exposure',...wornInflictedConditions.map(c=>'inflicts:'+c),...wornOriginTraits.map(t=>'origin:trait:'+t)]);
 export const targetDistanceFact='target:distance';
 /** Marks an observer against whom cover does not help a creature Sneak. */
@@ -33,7 +35,7 @@ export function canonicalWornOption(option:string):string{
 }
 /** Every name is supplied as present only, so none may stand under a negation. */
 export const wornOptionDomain=(option:string):'open'|undefined=>
- outcomes.has(option)||/^(?:action:(?:perform:)?|item:trait:|target:trait:)[a-z][a-z-]*$/.test(option)||['target:condition:hidden','target:condition:undetected'].includes(option)?'open':undefined;
+ outcomes.has(option)||/^(?:action:(?:perform:)?|item:made-for:|item:trait:|target:trait:)[a-z][a-z-]*$/.test(option)||['target:condition:hidden','target:condition:undetected'].includes(option)?'open':undefined;
 
 export interface WornRule {readonly id:string;readonly index:number;readonly selector:string;readonly type:'item'|'status'|'circumstance';readonly value:number;readonly predicate?:Predicate}
 const ruleIndex=(id:string)=>Number(/\/rule:(\d+):[^:]+$/.exec(id)?.[1]);
@@ -56,10 +58,13 @@ export const wornDexterityCap=(entry:CompiledEntry):number|undefined=>{
  return typeof value==='number'?value:undefined;
 };
 export const givesWornBonus=(entry:CompiledEntry):boolean=>!!entry.worn&&(wornRules(entry,wornSelectors).length>0||wornSpeeds(entry).length>0);
-export interface WornResistance {readonly type:string;readonly value:number;readonly predicate?:Predicate}
+export interface WornResistance {readonly type:string;readonly value:number;readonly predicate?:Predicate;
+ /** Only for an item made against this. */
+ readonly madeFor?:string}
+const madeFor=(p:Predicate|undefined):string|undefined=>p&&'all' in p&&p.all.length===1&&'option' in p.all[0]&&p.all[0].option.startsWith(madeForFact)?p.all[0].option.slice(madeForFact.length):undefined;
 /** The constant resistances of one entry. */
 export const wornResistances=(entry:CompiledEntry):WornResistance[]=>!entry.worn?[]:entry.rules.flatMap(rule=>{
- const {type,value}=rule.data;
- return rule.type==='Resistance'&&typeof type==='string'&&Number.isSafeInteger(value)?[{type,value:value as number,...(rule.predicate?{predicate:rule.predicate}:{})}]:[];
+ const {type,value}=rule.data,form=madeFor(rule.predicate);
+ return rule.type==='Resistance'&&typeof type==='string'&&Number.isSafeInteger(value)?[{type,value:value as number,...(form?{madeFor:form}:rule.predicate?{predicate:rule.predicate}:{})}]:[];
 });
 export const playsWhileWorn=(entry:CompiledEntry):boolean=>givesWornBonus(entry)||wornResistances(entry).length>0;

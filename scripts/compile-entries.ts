@@ -136,6 +136,8 @@ function passiveRules(raw:unknown,id:string,source:RuleSource,worn=false):RuleEl
  return predicate?elements.map(e=>({...e,predicate})):elements;
 }
 
+/** All of them, or nothing. */
+const everyRule=(parts:readonly (RuleElement[]|undefined)[]):RuleElement[]|undefined=>parts.every(p=>p!==undefined)?parts.flat():undefined;
 export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverrides[string],glossary?:(key:string,name:string,root:SourceDoc)=>Reading|undefined):CompiledEntry|undefined{
  const kind=root?(root.type==='hazard'?'hazard':'creature'):sourceKind(d);
  if(!kind)return;
@@ -220,7 +222,7 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
   const mark=worn?.reviewed.has(i)&&isWornMark(rule)?passivePredicate(rule.predicate,true):undefined;
   const own=worn&&!worn.unstated.has(i)?wornOwnRule(rule):undefined;
   const compiled=own?[{id:d.id+'/rule:'+i+':'+own.key,type:own.type,source,data:own.data}]:mark&&isWornMark(rule)?[{id:d.id+'/rule:'+i+':'+rule.selector,type:'RollOption',source,data:{selector:rule.selector,option:rule.option},predicate:mark}]
-   :passiveSource(d,root)&&!linked&&!worn?.unstated.has(i)?passiveRules(rule,d.id+'/rule:'+i,source,!!worn):undefined;
+   :passiveSource(d,root)&&!linked&&!worn?.unstated.has(i)?everyRule((worn?.madeFor.get(i)??[rule]).map(r=>passiveRules(r,d.id+'/rule:'+i,source,!!worn))):undefined;
   if(compiled)rules.push(...compiled);
   else unresolved.push('Rule '+i+(worn?.unstated.has(i)?' not stated by the text: ':' not compiled: ')+String((rule as {key?:unknown}|null)?.key));
  }
