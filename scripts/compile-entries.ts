@@ -14,7 +14,7 @@ import {loadArchive} from './foundry-content-automation.mjs';
 import {loadLocalization} from './primitive-localization-source.mjs';
 import {hasSentence,onlyFlavor,parseAfflictionEffects,parseEffects,parseItemEffects,parseShortFlight,toggledModifier} from './entry-effects-grammar.mjs';
 import overrideFile from '../src/data/compendium/ir-overrides.json';
-import {parseActivation} from './entry-activation-grammar.mjs';
+import {impliedActivation,parseActivation} from './entry-activation-grammar.mjs';
 import {readSaveActivity} from './extract-prose-ir.mjs';
 import {passiveParts} from './literal-passive-rules.mjs';
 import {isWornMark,wornOwnRule,wornSourceRules,type WornCorrection} from './entry-worn-rules';
@@ -42,9 +42,10 @@ const clauses=new Map<string,string[]>();
 for(const c of dni.clauseExclusions)if(c.status==='DNI')clauses.set(c.id,[...(clauses.get(c.id)??[]),c.clause]);
 
 /** Reviewed corrections, keyed by source ID. `flavor` lists exact sentences
- * that carry no mechanics; `worn` settles a worn item's rule by its own text.
+ * that carry no mechanics; `unplayed` lists a used item's exact sentences whose
+ * mechanics the game does not play, which stay on its entry; `worn` settles a worn item's rule by its own text.
  * A correction that no longer applies is an error. */
-export type EntryOverrides=Readonly<Record<string,{readonly flavor?:readonly string[];readonly worn?:readonly WornCorrection[]}>>;
+export type EntryOverrides=Readonly<Record<string,{readonly flavor?:readonly string[];readonly unplayed?:readonly string[];readonly worn?:readonly WornCorrection[]}>>;
 /** What one glossary text says, for creature abilities whose whole text is a
  * link to it. The text comes from Foundry's own language file, pinned beside
  * the archive, and goes through the same grammar as any other ability. */
@@ -52,6 +53,9 @@ type Reading={readonly name:string;readonly triggers:readonly Pick<CompiledTrigg
 export type Glossary=Readonly<Record<string,string>>;
 export type GlossaryOverrides=EntryOverrides;
 export const awaitingVerification='Headless execution not verified';
+const notPlayed='Not played: ';
+/** Known mechanics left out of an entry that otherwise ran in full. */
+export const isUnplayedClause=(clause:string)=>clause.startsWith(notPlayed);
 
 const itemTypes=new Set(['equipment','consumable','weapon','armor','shield','ammo','treasure','backpack','kit','book']);
 export function sourceKind(d:SourceDoc):SourceKind|undefined{
@@ -143,7 +147,7 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
  if(!kind)return;
  const base={sourceId:d.id,sourceKind:kind};
  const empty={rules:[],actions:[],triggers:[],resources:[]};
- if(override&&(Object.keys(override).some(k=>k!=='flavor'&&k!=='worn')||!override.flavor?.length&&!override.worn?.length||override.worn&&(root||!isWorn(d))||isExcluded(d,root)))throw Error('Invalid correction: '+d.id);
+ if(override&&(Object.keys(override).some(k=>!['flavor','unplayed','worn'].includes(k))||!override.flavor?.length&&!override.unplayed?.length&&!override.worn?.length||override.worn&&(root||!isWorn(d))||isExcluded(d,root)))throw Error('Invalid correction: '+d.id);
  if(isExcluded(d,root))return {...base,status:'dni',unresolvedClauses:[],...empty};
  const system=d.system,unresolved:string[]=[],resources:CompiledResource[]=[],triggers:CompiledTrigger[]=[],actions:ActionDefinition[]=[];
  let html=typeof system.description?.value==='string'?system.description.value:'';
@@ -197,13 +201,19 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
  const stock=resources.find(r=>r.id===d.id+'/uses'),activate=!activation&&stock?section(html,'Activate'):undefined;
  // Text before the line could qualify it, so only reviewed flavor may stand there.
  const leading=activate?plain(html.slice(0,activate.index)):'';
- const use=activate&&(!leading||onlyFlavor(leading,override?.flavor))?parseActivation(plain(activate[1])):undefined;
+ const use=activate&&(!leading||onlyFlavor(leading,override?.flavor))?parseActivation(plain(activate[1])):!activation&&stock&&!activate&&!/<strong>\s*Activat/.test(html)?impliedActivation(system.traits?.value??[]):undefined;
  if(use&&stock){
   const traits=[...new Set<string>([...system.traits?.value??[],...use.traits])].sort();
   actions.push({id:d.id+'/action',source,traits:{action:traits.map(id=>({id}))},target:{min:0,max:0,kind:'uncompiled'},effects:[],automation:'manual',
    costs:[...(use.kind==='free'?[]:[{id:d.id+'/cost',resource:use.kind==='reaction'?'reaction':'actions',amount:use.amount||1}]),{id:d.id+'/uses-cost',resource:stock.id,amount:1}]});
-  cut(activate!);
+  if(activate)cut(activate);
+  const access=section(html,'Access');
+  if(access)cut(access); // says who may buy it
  }
+ // Another way to use the item is a use of its own, and is not compiled.
+ const later=use?.kind==='action'?/<p>\s*<strong>\s*(?:Secondary Effect|Activate—[^<]*)\s*<\/strong>[\s\S]*$/.exec(html):undefined;
+ if(later)html=html.slice(0,later.index);
+ const linkOnly=/<p>\s*@UUID\[Compendium\.pf2e\.equipment-effects\.Item\.[^\]]*\](?:\{[^}]*\})?\s*<\/p>/g;
  // A free activation or reaction names the event it answers.
  const answers=use&&use.kind!=='action'?section(html,'Trigger'):undefined,answered=answers?parseTrigger(plain(answers[1])) as Pick<CompiledTrigger,'event'|'predicate'>[]|undefined:undefined;
  if(answers&&answered){
@@ -229,12 +239,12 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
  unresolved.push(...worn?.unread??[]);
  for(const clause of clauses.get(dniId(d,root))??[])unresolved.push('Excluded clause (DNI): '+clause);
  const text=plain(html);
- for(const sentence of override?.flavor??[])if(!hasSentence(text,sentence))throw Error('Stale correction: '+d.id);
+ for(const sentence of [...override?.flavor??[],...override?.unplayed??[]])if(!hasSentence(text,sentence))throw Error('Stale correction: '+d.id);
  // The toggle pair and the sentence state one bonus; both must agree on it.
  const toggled=toggledModifier(published),pair=published.map((r,i)=>'Rule '+i+' not compiled: '+String((r as {key?:unknown}|null)?.key));
  const onlyToggle=!!toggled&&JSON.stringify(unresolved)===JSON.stringify(pair);
  // A linked Foundry effect restates the text; the verifier compares the two.
- const itemText=plain(html.replace(/<p>\s*@UUID\[Compendium\.pf2e\.equipment-effects\.Item\.[^\]]*\](?:\{[^}]*\})?\s*<\/p>/g,''));
+ const itemText=plain(html.replace(linkOnly,''));
  const injury=use?.kind==='action'&&poison(['alchemical','consumable','injury','poison']);
  // A creature's venom has no action of its own: its Strike delivers it.
  const venom=!!root&&root.type==='npc'&&activation==='passive'&&!override&&!unresolved.length&&!published.length&&venomous?parseAfflictionEffects(text) as EffectDefinition[]|undefined:undefined;
@@ -244,7 +254,8 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
   triggers.push({id:d.id+'/trigger:0',event:'check.degree',activation:'automatic',actionId:action.id,predicate:{all:[{option:triggerOptions.self},{option:triggerOptions.meleeStrike},{option:triggerOptions.hit}]}});
  }
  const flight=d.type==='feat'&&activation==='action'&&JSON.stringify(unresolved)===JSON.stringify(pair)?parseShortFlight(text,published,override?.flavor) as EffectDefinition[]|undefined:undefined;
- const parsedEffects=(flight??venom??(unresolved.length&&!onlyToggle?undefined:triggers.length?parseEffects(use?itemText:text,override?.flavor,root?.name):injury?parseAfflictionEffects(itemText,override?.flavor):use?.kind==='action'?parseItemEffects(itemText,override?.flavor):undefined)) as EffectDefinition[]|undefined;
+ const used=use?.kind==='action'&&!triggers.length&&!injury&&(!unresolved.length||onlyToggle)?parseItemEffects(itemText,override):undefined;
+ const parsedEffects=(flight??venom??(unresolved.length&&!onlyToggle?undefined:triggers.length?parseEffects(use?itemText:text,override?.flavor,root?.name):injury?parseAfflictionEffects(itemText,override?.flavor):used?.effects)) as EffectDefinition[]|undefined;
  const falling=triggers.length&&parsedEffects?settledBeforeFalling(triggers,parsedEffects):undefined;
  if(falling)triggers.splice(0,triggers.length,...falling.triggers.map((t,i)=>({...triggers[0],id:d.id+'/trigger:'+i,event:t.event,predicate:t.predicate})));
  const states=(e:EffectDefinition)=>!!toggled&&e.type==='reaction.check-modifier'&&(['selector','type','value'] as const).every(k=>e.data[k]===toggled[k]);
@@ -260,10 +271,10 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
   actions[0]={...actions[0],automation:'automated',target:data.target.kind==='area'?{min:0,max:0,kind:'area'}:{min:1,max:1,kind:'hostile-creature'},effects:[{id:d.id+'/save',type:'save.activity',data:data as unknown as EffectDefinition['data']}]};
   unresolved.push(awaitingVerification);
  }else if(effects){
-  actions[0]={...actions[0],target:effects.some((e:EffectDefinition)=>e.data.target==='triggering-creature')?{min:1,max:1,kind:'triggering-creature'}:effects.some((e:EffectDefinition)=>e.data.target==='drinker')?{min:1,max:1,kind:'drinker'}:effects.some((e:EffectDefinition)=>e.data.target==='void-healed-creature')?{min:1,max:1,kind:'void-healed-creature'}:['item.coating','item.utility'].includes(effects[0].type)?{min:1,max:1,kind:String(effects[0].data.target)}:effects.some((e:EffectDefinition)=>e.data.target==='struck-creature')?{min:1,max:1,kind:'struck-creature'}:{min:0,max:0,kind:'self'},automation:'automated',
+  actions[0]={...actions[0],target:effects.some((e:EffectDefinition)=>e.data.target==='triggering-creature')?{min:1,max:1,kind:'triggering-creature'}:effects.some((e:EffectDefinition)=>e.data.target==='drinker')?{min:1,max:1,kind:'drinker'}:effects.some((e:EffectDefinition)=>e.data.target==='void-healed-creature')?{min:1,max:1,kind:'void-healed-creature'}:['item.coating','item.utility','item.treatment'].includes(effects[0].type)?{min:1,max:1,kind:String(effects[0].data.target)}:effects.some((e:EffectDefinition)=>e.data.target==='struck-creature')?{min:1,max:1,kind:'struck-creature'}:{min:0,max:0,kind:'self'},automation:'automated',
    effects:effects.map((e:EffectDefinition)=>({...e,id:d.id+'/'+e.id,...(e.when?{when:{...e.when,effectId:d.id+'/'+e.when.effectId}}:{})}))};
-  unresolved.splice(0,unresolved.length,awaitingVerification);
- }else if(text)unresolved.push(text);
+  unresolved.splice(0,unresolved.length,awaitingVerification,...[...used?.unplayed??[],...(later?[plain(later[0].replace(linkOnly,''))]:[])].map(c=>notPlayed+c));
+ }else if(text||later)unresolved.push([text,later?plain(later[0]):''].filter(Boolean).join(' '));
  // Empty rules or text never certify an entry as complete.
  if(!unresolved.length)unresolved.push('Effects not compiled');
  return {...base,status:actions.length||resources.length||rules.length?'partial':'uncompiled',unresolvedClauses:unresolved,rules,actions,triggers,resources,

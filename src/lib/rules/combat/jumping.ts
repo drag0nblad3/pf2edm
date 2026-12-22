@@ -4,7 +4,7 @@ import {activeClassStance} from '../../earlyClassFeatures';
 import {classFeatAthleteSpeedFraction,classFeatJumpDistanceBonus} from './classFeatPassives';
 import {staffAcrobatLeapBonus} from '../integration/staffAcrobat';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
-import {timedConsumableJumpActivity,timedConsumableLeapDistance} from '../integration/timedConsumableEffects';
+import {timedConsumableLeapDistance} from '../integration/timedConsumableEffects';
 import type {Combatant,CombatEncounterData,GridTile,DegreeOfSuccess} from '../../../types/pf2e';
 import {movementAllowanceFt} from './reachability';
 import {combatActionRestrictions} from '../integration/combatConditionProjection';
@@ -14,7 +14,7 @@ import {resolveSkillAssurance} from '../exploration/medicineFeats';
 export type JumpMode='leap'|'quick_jump'|'long_jump';
 const owns=(actor:Combatant,name:string)=>actor.feats?.some(f=>f.name.trim().toLowerCase()===name);
 export function quickJumpAvailable(actor:Combatant):boolean{
- return timedConsumableJumpActivity(actor.conditions)||!!owns(actor,'quick jump')&&(actor.skillRanks?.athletics??0)>=2;
+ return !!owns(actor,'quick jump')&&(actor.skillRanks?.athletics??0)>=2;
 }
 /** Fixed Athletics check for the existing one-action Long Jump activity.
  * Eligibility is checked again at execution, not inferred from the preview. */

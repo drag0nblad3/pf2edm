@@ -9,7 +9,7 @@ import {lookupEquipment} from '../src/lib/equipmentCompendium';
 import type {CompiledEntry,RandomSource,StateChange} from '../src/lib/rules/core/contracts';
 import type {Combatant,CombatEncounterData} from '../src/types/pf2e';
 import type {SourceDoc} from './compile-entries';
-import {effectTable,entryTable,linkedEffect,liveTable} from './fuzz-dose-grants';
+import {entryTable,linkedEffect,liveTable,pinnedTable} from './fuzz-dose-grants';
 import type {ReactionResult} from './fuzz-reaction-entries';
 
 /** Lowest and highest total of a dice formula such as 2d8+5. */
@@ -30,14 +30,16 @@ export function checkItemEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSo
  if(action.effects.some(e=>e!==heal&&e!==timed)||!['drinker','void-healed-creature'].includes(action.target.kind))return {...none,gaps:['effects have no headless harness']};
  const stock=reviewedOrdinaryDoseStock(lookupEquipment(entry.sourceId),'dose',2);
  if(!stock)return {...none,gaps:['item has no live stock']};
- // The amount must also be the one in the pinned document's own damage field.
- if(heal?doc.system.damage?.kind!=='healing'||doc.system.damage.formula!==heal.data.formula:doc.system.damage)return {...none,failures:[entry.sourceId+': healing differs from the source field']};
+ // The amount must also be the one in the pinned document's own damage field,
+ // or in its only healing roll when it has no such field.
+ const stated=doc.system.damage??(heal?{kind:'healing',formula:/@Damage\[\((\S+)\)\[healing\]\]/.exec(String(doc.system.description.value))?.[1]}:undefined);
+ if(heal?stated.kind!=='healing'||stated.formula!==heal.data.formula:stated)return {...none,failures:[entry.sourceId+': healing differs from the source field']};
  // The pinned effect item states the timed benefit a second time.
- const effect=timed&&linkedEffect(doc,effects),granted=timed?entryTable(timed.data):undefined;
+ const effect=timed&&linkedEffect(doc,effects),granted=timed?entryTable(timed.data,effects):undefined;
  if(timed){
-  if(!effect)return {...none,gaps:['no pinned effect item to compare with']};
-  const pinned=effectTable(doc,effect);
-  if(JSON.stringify(pinned)!==JSON.stringify(granted))return {...none,failures:[entry.sourceId+': text grants '+JSON.stringify(granted)+', effect item '+JSON.stringify(pinned)]};
+  if(!effect&&/equipment-effects/.test(String(doc.system.description.value)))return {...none,gaps:['no pinned effect item to compare with']};
+  const pinned=pinnedTable(doc,effect,effects);
+  if(JSON.stringify(pinned)!==JSON.stringify(granted))return {...none,failures:[entry.sourceId+': text grants '+JSON.stringify(granted)+(effect?', effect item ':', prose ')+JSON.stringify(pinned)]};
  }
  const [low,high]=heal?range(String(heal.data.formula)):[0,0],cost=action.costs.find(c=>c.resource==='actions')?.amount??0,uses=action.costs.find(c=>c.resource===entry.resources[0].id)?.amount??0;
  const encounter={id:'fuzz',name:'Fuzz',gridWidth:9,gridHeight:9,ambientLight:'bright',enemies:[],pcSpawns:[],terrainTiles:[]} as unknown as CombatEncounterData;
