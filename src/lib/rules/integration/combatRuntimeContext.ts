@@ -1,8 +1,13 @@
-import type { Combatant } from '../../../types/pf2e';
+import {nativeActionSlug, projectNativeRollOptions, type NativeRollSnapshot} from '../core/nativeRollOptions';
+import {effectiveCombatSkillRank} from './temporaryMutagenSkills';
+import type { Combatant, SkillKey, WeaponAttack } from '../../../types/pf2e';
 import type { Json, RuleContext, RuleRollScope, TraitDomain, TraitRef, TraitSets } from '../core/contracts';
 import type { RuntimeContext, RuntimeActorFacts } from '../core/runtimeOwnership';
 import { combatConditionOptions } from './combatConditionProjection';
-import { creatureDistanceFt } from '../../combatEngine';
+import { creatureDistanceFt, tileKey } from '../combat/gridGeometry';
+import { getClassWeaponRank } from '../../pf2eClassProgression';
+import { classSourceFacts } from '../../characterSourceFacts';
+import type { GridTile } from '../../../types/pf2e';
 import { normalizeTraits } from '../traits/traitRegistry';
 import { toCoreTraitRefs } from '../traits/coreProjection';
 import { weaponTurnId } from './weaponHistory';
@@ -17,10 +22,54 @@ export type CombatContextInput = {
   readonly actionTraits?: readonly TraitRef[];
   readonly effectTraits?: readonly TraitRef[];
   readonly weaponId?: string;
+  readonly spellRank?: number;
+  readonly geometry?: Pick<NativeRollSnapshot,'terrain'|'coverBonus'|'flanking'|'flanked'|'offGuard'|'targetOffGuard'>;
+  readonly proficiency?: number;
   /** Exact initiative snapshot supplied by the native transaction owner. */
   readonly turn?: {readonly ownerId:string;readonly round:number};
 };
-const conditionNames = ['blinded','clumsy','confused','dazzled','deafened','doomed','drained','dying','encumbered','enfeebled','fascinated','fatigued','fleeing','frightened','grabbed','immobilized','paralyzed','petrified','prone','restrained','sickened','slowed','stunned','stupefied','unconscious','wounded'];
+// A condition scoped to one opponent cannot be projected without that observer.
+export function observedConditions(actor:Combatant,observerId?:string) {
+  if(!Array.isArray(actor.conditions)||(!observerId&&actor.conditions.some(c=>c.vsId!==undefined)))return;
+  return combatConditionOptions(actor,observerId);
+}
+
+export function combatRollFacts(actor:Combatant) {
+  const facts:Record<string,number>={};
+  const mods=actor.side==='pc'?actor.playerAttributes:actor.enemyAttributes;
+  for(const key of ['str','dex','con','int','wis','cha'] as const){
+    const mod=mods?.[key];
+    if(typeof mod==='number'&&Number.isSafeInteger(mod))facts['self:ability:'+key+':mod']=mod;
+  }
+  if(Number.isSafeInteger(actor.level)&&actor.level>=-1)facts['self:level']=actor.level;
+  return facts;
+}
+
+export function weaponRollTraits(weapon:WeaponAttack) {
+  if(!Array.isArray(weapon.traits)||!weapon.traits.every(t=>typeof t==='string'))return;
+  const normalized=normalizeTraits(weapon.traits,'weapon');
+  if(!normalized.conflicts.length&&normalized.inputs.every(t=>t.status==='recognized'))return toCoreTraitRefs(normalized);
+}
+
+/** Native statistic queries and compiled checks share participant orientation.
+ * Never use a character's highest attack rank for a different weapon. */
+export function combatRollSnapshot(subject:Combatant,opponent?:Combatant|null,weapon?:WeaponAttack,
+  tiles?:ReadonlyMap<string,GridTile>):NativeRollSnapshot {
+  const category=weapon?.weaponCategory;
+  const name=subject.className?.trim().toLowerCase();
+  const proficiency=weapon?.group&&category&&name&&subject.side==='pc'&&classSourceFacts(name)&&
+    Number.isSafeInteger(subject.level)&&subject.level>0&&['simple','martial','advanced','unarmed'].includes(category)
+    ? getClassWeaponRank(name,subject.level,category,weapon.group,subject.playerFighterWeaponGroup,subject.playerSubclass)
+    : undefined;
+  return {
+    selfTraits:subject.traits,targetTraits:opponent?.traits,
+    selfConditions:observedConditions(subject,opponent?.id),
+    targetConditions:opponent?observedConditions(opponent,subject.id):undefined,
+    armorCategory:subject.wornArmorCategory,weaponGroup:weapon?.group,weaponCategory:category,proficiency,
+    terrain:tiles?.get(tileKey(subject.x,subject.y))?.terrain?.replaceAll('_','-'),
+  };
+}
+
 const literal = /^[a-z][a-z0-9-]*$/;
 const validTraits = (traits:readonly TraitRef[]) => traits.every(t=>literal.test(t.id)&&(t.parameter===undefined||typeof t.parameter==='string'||typeof t.parameter==='number'&&Number.isFinite(t.parameter)));
 export type CombatContextResult={readonly ok:true;readonly scope:RuntimeContext;readonly domains:NativeSelectorDomains}|{readonly ok:false;readonly reason:string};
@@ -63,8 +112,6 @@ export function bindCombatRuntimeContext(state:readonly Combatant[],input:Combat
   const setTraits=(domain:TraitDomain,entries:readonly TraitRef[]|undefined)=>{
     if(entries===undefined||!validTraits(entries))return;
     traits[domain]=entries.map(t=>({...t}));completeTraits.push(domain);
-    // No prefix-wide option completeness: trait predicates use completeTraits.
-    for(const t of entries)setOption(domain+':trait:'+t.id,true);
   };
   facts['action:id']=action.actionId;
   facts['roll:id']=roll.id;
@@ -89,7 +136,6 @@ export function bindCombatRuntimeContext(state:readonly Combatant[],input:Combat
   // but a missing trait is not authoritative absence.
   if(subject.traits?.every(t=>literal.test(t))){
     traits.creature=subject.traits.map(id=>({id}));
-    for(const t of subject.traits)setOption('creature:trait:'+t,true);
   }
   // Existing target:* means the opponent of THIS roll, not a sibling
   // recipient. origin:* denotes the current action actor only; no persistent
@@ -118,23 +164,18 @@ export function bindCombatRuntimeContext(state:readonly Combatant[],input:Combat
   };
   if(opposing)distanceFact('target:distance',subject,opposing);
   if(actionTarget)distanceFact('action-target:distance',origin,actionTarget);
-  // Conditions must be viewed from the correct opposite creature. Do not
-  // turn an unknown observer into a globally false condition. Preserve the
-  // existing bounded canonical option vocabulary; off-guard also depends on
-  // geometry and detection and is intentionally not claimed complete.
-  const conditionOptions=(prefix:string,actor:Combatant,observerId?:string)=>{
-    if(!Array.isArray(actor.conditions))return;
-    const active=new Set(combatConditionOptions(actor,observerId));
-    if(observerId===undefined&&actor.conditions.some(c=>c.vsId!==undefined))return;
-    for(const name of conditionNames)setOption(prefix+':condition:'+name,active.has('self:condition:'+name));
-  };
-  conditionOptions('self',subject,roll.opposingId);
-  if(opposing)conditionOptions('target',opposing,subject.id);
+  Object.assign(facts,combatRollFacts(subject));
+  if(input.spellRank!==undefined){
+    if(action.source.kind!=='spell'||input.weaponId!==undefined||!Number.isSafeInteger(input.spellRank)||
+       input.spellRank<1||input.spellRank>10)return fail('Invalid spell rank binding');
+    facts['item:rank']=input.spellRank;
+  }
+  let selectedWeapon:WeaponAttack|undefined;
   if(input.weaponId!==undefined){
     if(roll.kind!=='attack'&&roll.kind!=='damage')return fail('Weapon not supported for this roll kind');
     const matches=subject.weapons.filter(w=>w.id===input.weaponId);
     if(matches.length!==1)return fail('Unknown or duplicate acting weapon');
-    const weapon=matches[0];
+    const weapon=selectedWeapon=matches[0];
     // Native attack fields, not guessed from trait strings or inventory names.
     if(typeof weapon.isRanged==='boolean'){setOption('item:melee',!weapon.isRanged);setOption('item:ranged',weapon.isRanged);}
     facts['item:instance-id']=weapon.id;
@@ -142,19 +183,21 @@ export function bindCombatRuntimeContext(state:readonly Combatant[],input:Combat
     if(Number.isSafeInteger(weapon.sourceItemLevel)&&weapon.sourceItemLevel!>=0)facts['item:level']=weapon.sourceItemLevel!;
     if(typeof weapon.group==='string'&&weapon.group.trim())facts['item:weapon-group']=weapon.group;
     if(weapon.weaponCategory!==undefined&&['simple','martial','advanced','unarmed'].includes(weapon.weaponCategory))facts['item:weapon-category']=weapon.weaponCategory;
-    if(Array.isArray(weapon.traits)&&weapon.traits.every(t=>typeof t==='string')){
-      // Reuse the native trait vocabulary, including parameterized traits.
-      // An unresolved input must never authorize an absent trait predicate.
-      const normalized=normalizeTraits(weapon.traits,'weapon');
-      if(!normalized.conflicts.length&&normalized.inputs.every(t=>t.status==='recognized')){
-        const refs=toCoreTraitRefs(normalized);
-        setTraits('weapon',refs);
-        for(const t of refs)setOption('item:trait:'+t.id,true);
-      }
-      // Exact literal agile is already a native mechanical check.
+    setTraits('weapon',weaponRollTraits(weapon));
+    if(Array.isArray(weapon.traits)&&weapon.traits.every(t=>typeof t==='string'))
       setOption('item:trait:agile',weapon.traits.some(t=>t.trim().toLowerCase()==='agile'));
-    }
   }
+  const snapshot=combatRollSnapshot(subject,opposing,selectedWeapon);
+  const native=projectNativeRollOptions({
+    ...snapshot,traits,actionSlug:nativeActionSlug(action.actionId),
+    terrain:input.geometry?.terrain,coverBonus:input.geometry?.coverBonus,
+    flanked:opposing?input.geometry?.flanked:undefined,flanking:opposing?input.geometry?.flanking:undefined,
+    offGuard:input.geometry?.offGuard,targetOffGuard:opposing?input.geometry?.targetOffGuard:undefined,
+    proficiency:input.proficiency??(roll.kind==='skill'?effectiveCombatSkillRank(subject,roll.selector as SkillKey):snapshot.proficiency),
+  });
+  Object.assign(facts,native.facts);
+  for(const key of native.knownOptions)knownOptions.add(key);
+  for(const key of native.options)options.add(key);
   const context:RuleContext={...action,roll:{...roll},traits:traits as TraitSets,options:[...options].sort(),facts};
   return {ok:true,domains:nativeIdentityDomains(subject.id,action.actionId,input.weaponId),scope:{context,selectors,knownOptions:[...knownOptions].sort(),completeTraits,actorFactsById,
     ...(input.weaponId===undefined?{}:{itemInstanceId:input.weaponId})}};

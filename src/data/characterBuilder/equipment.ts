@@ -1,5 +1,6 @@
 import type { WeaponCatalogItem, ArmorCatalogItem, ShieldCatalogItem } from './types';
-import {additionalBaseWeapons} from './publishedBaseWeapons';
+import {additionalBaseWeapons,favoredDeityWeapons} from './publishedBaseWeapons';
+import inventory from '../compendium/owned-rule-inventory.json';
 import {lookupEquipmentSourceMechanics,mundaneArmorRecord,resolveEquipmentReference,searchEquipment} from '../../lib/equipmentCompendium';
 
 const LEGACY_WEAPON_CATALOG: WeaponCatalogItem[] = [
@@ -43,7 +44,8 @@ const LEGACY_WEAPON_CATALOG: WeaponCatalogItem[] = [
 ];
 
 // Preserve existing draft IDs and add source-backed mundane choices automatically.
-export const WEAPON_CATALOG:WeaponCatalogItem[]=[...LEGACY_WEAPON_CATALOG,...additionalBaseWeapons(LEGACY_WEAPON_CATALOG)];
+const COMMON_WEAPONS:WeaponCatalogItem[]=[...LEGACY_WEAPON_CATALOG,...additionalBaseWeapons(LEGACY_WEAPON_CATALOG)];
+export const WEAPON_CATALOG:WeaponCatalogItem[]=[...COMMON_WEAPONS,...favoredDeityWeapons(COMMON_WEAPONS,inventory.deities.flatMap(d=>d.weapons))];
 
 const LEGACY_ARMOR_CATALOG: ArmorCatalogItem[] = [
   { id: 'unarmored', name: 'Unarmored', category: 'unarmored', acBonus: 0, dexCap: 10 },

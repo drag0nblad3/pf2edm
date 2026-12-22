@@ -4001,11 +4001,11 @@
     ]
   },
   {
-    "id": "reaction.strike-profile-table",
+    "id": "reaction.compiled-strikes",
     "stage": "integrated",
     "implementation": {
       "path": "src/lib/rules/integration/legacyReactiveStrike.ts",
-      "symbol": "REACTION_STRIKE_PROFILES"
+      "symbol": "reactiveStrikeCandidates"
     },
     "testCandidate": "tests/rules-atomic-strike.test.ts",
     "integrationEvidence": [
@@ -4488,6 +4488,87 @@
     "testCandidate": "tests/rules-atomic-strike.sequential-and-equipment-actions.cases.ts",
     "integrationEvidence": [
       "Ordinary native Strike executes on wielded weapons whose independent action or skill trait does not affect the Strike itself; stowed profile remains denied."
+    ]
+  },
+  {
+    "id": "composition.foundry-formula",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/core/foundryFormula.ts",
+      "symbol": "resolveFoundryFormula"
+    },
+    "testCandidate": "tests/rules-contextual-source-binding.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/imports/ownedDefenseTranslation.ts"
+    ]
+  },
+  {
+    "id": "composition.native-roll-snapshot",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/core/nativeRollOptions.ts",
+      "symbol": "projectNativeRollOptions"
+    },
+    "testCandidate": "tests/rules-automatic-context-adapters.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/combatRuntimeContext.ts"
+    ]
+  },
+  {
+    "id": "composition.registry-modifier-adjustment",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/core/ruleValueHandlers.ts",
+      "symbol": "adjustModifier"
+    },
+    "testCandidate": "tests/rules-contextual-source-binding.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/imports/runtimeModifiers.ts"
+    ]
+  },
+  {
+    "id": "composition.registry-degree-adjustment-map",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/core/ruleValueHandlers.ts",
+      "symbol": "degreeAdjustmentsFrom"
+    },
+    "testCandidate": "tests/rules-contextual-source-binding.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/imports/inheritedCheckEffects.ts"
+    ]
+  },
+  {
+    "id": "composition.registry-check-note",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/core/ruleValueHandlers.ts",
+      "symbol": "note"
+    },
+    "testCandidate": "tests/rules-contextual-source-binding.test.ts"
+  },
+  {
+    "id": "composition.registry-immunity",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/core/ruleValueHandlers.ts",
+      "symbol": "immunity"
+    },
+    "testCandidate": "tests/rules-contextual-source-binding.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/imports/ownedDamageDefenses.ts"
+    ]
+  },
+  {
+    "id": "composition.registry-formula-value",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/core/ruleValueHandlers.ts",
+      "symbol": "ruleNumber"
+    },
+    "testCandidate": "tests/rules-contextual-source-binding.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/imports/ownedValueFacts.ts"
     ]
   }
 ]

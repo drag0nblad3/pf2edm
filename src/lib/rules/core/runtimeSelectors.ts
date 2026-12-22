@@ -14,6 +14,13 @@ export function nativeRollSelectors(roll:RuleRollScope):string[]|undefined{
   case 'perception':return roll.selector==='perception'?['perception','check']:undefined;
   case 'attack':return roll.selector==='attack'?['attack','attack-roll','check']:undefined;
   case 'damage':return roll.selector==='damage'?['damage']:undefined;
+  case 'other':
+    if(roll.selector==='ac')return ['ac','defense'];
+    if(roll.selector.endsWith('-dc')){
+      const statistic=roll.selector.slice(0,-3);
+      if([...skills,...saves,'perception'].includes(statistic))return [roll.selector,'dc','defense'];
+    }
+    return undefined;
   case 'flat':return roll.selector==='flat-check'?['flat-check']:undefined;
   default:return undefined;
  }

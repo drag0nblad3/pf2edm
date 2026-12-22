@@ -43,6 +43,10 @@ const naturalUpgradeRows:readonly {feat:string;sourceId:string;ancestry:string;h
 /** Modify the same native unarmed profile; never add a duplicate attack or
  * alter attack totals, damage dice count, specialization, or handwrap runes. */
 export function projectAncestryNaturalUpgrade(weapon:WeaponAttack,ancestry:string,feats:readonly ImportedFeat[],level:number,heritage=''):WeaponAttack{
+ // Murderous Thorns: the trait needs the Hidden Thorn attack, so its exact id is the second condition.
+ if(ancestryIdentity(ancestry)==='ghoran'&&weapon.id==='ancestry-feat-AoibfCoLi2FaTvcH'&&weapon.weaponCategory==='unarmed'&&weapon.group==='knife'&&
+  ownedFixedAncestrySource(feats,level,{feat:'Murderous Thorns',sourceId:'feats:Crcz9cW0To2pkfSy'},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7'))
+  return {...weapon,traits:[...new Set([...weapon.traits,'deadly d6'])]};
  if(ancestryIdentity(ancestry)==='goloma'&&viciousClaw(weapon)&&protectiveClawsAcquired(feats,level))
   return {...weapon,traits:[...new Set([...weapon.traits,'parry'])]};
  if(ancestryIdentity(ancestry)==='tengu'&&weapon.id==='ancestry-heritage-qJD3PJdoSXFrZEwr'&&weapon.weaponCategory==='unarmed'&&weapon.group==='brawling'&&weapon.damageType==='piercing'&&!weapon.isRanged&&(ownedFixedAncestrySource(feats,level,{feat:'Dogfang Bite',sourceId:'feats:wigOSPSxXnapFxeh'},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')?.level??0)>=5)

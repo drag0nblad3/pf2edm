@@ -1,0 +1,161 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {awaitingVerification,compileDocs,compileEntry,runtimeEntries,serializeEntries,type SourceDoc} from '../scripts/compile-entries';
+import {parseEffects} from '../scripts/entry-effects-grammar.mjs';
+import overrides from '../src/data/compendium/ir-overrides.json';
+import {RuleRegistry} from '../src/lib/rules/core/ruleRegistry';
+import {nativeOptionDomain,projectNativeRollOptions} from '../src/lib/rules/core/nativeRollOptions';
+import {entryReactionBindings} from '../src/lib/rules/core/entryTriggers';
+import {parseTrigger} from '../scripts/entry-triggers-grammar.mjs';
+import {reactionStrikeDisrupts} from '../src/lib/rules/integration/legacyReactiveStrike';
+import {compiledReactions} from '../src/lib/rules/imports/actionGrants';
+import {actorDistanceFact,triggerOptions} from '../src/lib/rules/core/triggerOptions.mjs';
+import {matchesPredicate} from '../src/lib/rules/core/predicates';
+import type {CompiledTrigger,RuleContext} from '../src/lib/rules/core/contracts';
+
+const pinned=new Map<string,SourceDoc>();
+for(const file of ['actions-001','feats-001','feats-002','feats-003'])
+ for(const line of readFileSync(new URL('../data/pf2e-source/'+file+'.jsonl',import.meta.url),'utf8').split('\n'))
+  if(line){const d=JSON.parse(line) as SourceDoc;pinned.set(d.id,d);}
+const entry=(id:string)=>compileEntry(pinned.get(id)!,undefined,(overrides.entries as Record<string,{flavor:string[]}>)[id])!;
+const events=(id:string)=>entry(id).triggers.map(t=>t.event);
+
+assert.deepEqual(events('actions:KAVf7AmRnbCAHrkT'),['action.started','check.before','movement.leave','action.completed']);
+assert.deepEqual(events('feats:Mj1KTiAwwovm7K9f'),['movement.leave','action.completed']);
+assert.deepEqual(events('feats:qav9ec9cR4lFcz3C'),['action.started','movement.leave','action.completed']);
+// Orc Ferocity: reaction, daily pool and the cost that joins them.
+const ferocity=entry('feats:PlhPpdwIV0rIAJ8K');
+assert.deepEqual(ferocity.resources.map(r=>[r.scope,r.max,r.recovery.kind]),[['owner',1,'daily-preparations']]);
+assert.deepEqual(ferocity.actions[0].costs.map(c=>c.resource),['reaction',ferocity.resources[0].id]);
+assert.equal(ferocity.actions[0].automation,'manual');
+assert.equal(ferocity.status,'partial');
+assert.ok(ferocity.unresolvedClauses.length);
+
+// Every phase of the Reactive Strike trigger. A manipulate action provokes when
+// it starts, a ranged attack before its check, a move when it leaves a square,
+// and a move that stays in place when it ends. Forced movement never provokes.
+const strike=entry('actions:KAVf7AmRnbCAHrkT');
+const o=triggerOptions;
+const matches=(triggers:readonly CompiledTrigger[],event:string,options:string[],traits:string[])=>triggers.some(t=>t.event===event&&
+ matchesPredicate(t.predicate,{actorId:'r',targetIds:[],source:strike.actions[0].source,actionId:'x',traits:{action:traits.map(id=>({id}))},options,facts:{}} as RuleContext));
+for(const type of ['action.started','check.before','movement.leave','movement.enter','action.completed'] as const)for(const trait of ['move','manipulate'])
+ for(const inReach of [true,false])for(const ranged of [true,false])for(const voluntary of [true,false])for(const left of [true,false]){
+  const moved=trait==='move'&&voluntary;
+  const expected=inReach&&(type==='action.started'?trait==='manipulate':type==='check.before'?ranged:type==='movement.leave'?moved:type==='action.completed'?moved&&!left:false);
+  const options=[o.attack,...inReach?[o.inReach]:[],...ranged?[o.ranged]:[],...voluntary?[o.voluntaryMove]:[],...left?[]:[o.stationary]];
+  assert.equal(matches(strike.triggers,type,options,[trait]),expected,[type,trait,inReach,ranged,voluntary,left].join());
+ }
+
+// The live reaction Strikes: published trigger phases, prey limit and what a
+// critical hit disrupts.
+const live={
+ 'reaction:reactive-strike':{events:['action.started','check.before','movement.leave','action.completed'],prey:false,disrupts:['manipulate']},
+ 'reaction:stand-still':{events:['movement.leave','action.completed'],prey:false,disrupts:['move']},
+ 'reaction:disrupt-prey':{events:['action.started','movement.leave','action.completed'],prey:true,disrupts:['manipulate','move']},
+};
+assert.deepEqual(compiledReactions.map(r=>r.actionId),Object.keys(live));
+for(const {actionId,entryId} of compiledReactions){
+ const e=entry(entryId),expected=live[actionId],[strikeEffect,disrupt]=e.actions[0].effects;
+ assert.equal(e.actions[0].automation,'automated',actionId);
+ assert.deepEqual(e.unresolvedClauses,[awaitingVerification]);
+ assert.deepEqual(e.triggers.map(t=>t.event),expected.events);
+ assert.ok(e.triggers.every(t=>JSON.stringify(t.predicate).includes(o.prey)===expected.prey));
+ assert.deepEqual(disrupt.when,{effectId:strikeEffect.id,outcomes:['criticalSuccess']});
+ assert.deepEqual((['manipulate','move'] as const).filter(p=>reactionStrikeDisrupts(actionId,p)),expected.disrupts);
+ assert.equal(entryReactionBindings({entry:e,ownerId:'a',applicationId:'x',order:0}).length,e.triggers.length,'offered by shared dispatch');
+}
+assert.equal(reactionStrikeDisrupts('reaction:shield-block','move'),false);
+// The committed shard is exactly what these sources compile to.
+const reviewed=Object.fromEntries(Object.entries(overrides.entries).filter(([id])=>pinned.has(id)));
+assert.equal(readFileSync(new URL('../src/data/compendium/compiled-entries.json',import.meta.url),'utf8'),
+ serializeEntries(runtimeEntries(compileDocs(pinned.values(),reviewed))),'run bun scripts/compile-entries.ts --runtime');
+assert.equal(strike.actions[0].effects[0].data.multipleAttackPenalty,'ignored');
+// One unread sentence leaves the whole ability uncompiled; stale corrections fail.
+assert.equal(parseEffects('Make a melee Strike against the triggering creature. If it hits, you can Step.'),undefined);
+assert.equal(parseEffects('If the attack is a critical hit, you disrupt that action.'),undefined,'disruption needs its Strike');
+assert.equal(compileEntry(pinned.get('actions:KAVf7AmRnbCAHrkT')!)!.actions[0].automation,'manual','unreviewed flavor blocks');
+assert.throws(()=>compileEntry(pinned.get('feats:qav9ec9cR4lFcz3C')!,undefined,{flavor:['Not there.']}),/Stale correction/);
+assert.throws(()=>compileEntry(pinned.get('actions:9pLCYNlHGvVdxN8w')!,undefined,{flavor:['x']}),/Invalid correction/,'never bypasses DNI');
+assert.throws(()=>compileDocs([],{'feats:gone':{flavor:['x']}}),/without a source/);
+
+const doc=(over:Partial<SourceDoc>&{system:SourceDoc['system']}):SourceDoc=>({id:'equipment:'+(over.sourceId??'x'),sourceId:'x',name:'X',type:'consumable',pack:'equipment',...over});
+// A creature's own name reads as "you"; anyone else's stays a different subject.
+const ability=(owner:string,text:string,rules:object[]=[])=>compileEntry(doc({id:'b:c/item:x',type:'action',system:{actionType:{value:'reaction'},rules,description:{value:text}}}),
+ doc({id:'b:c',type:'npc',name:owner,system:{}}))!;
+const triggered=(owner:string,text:string)=>ability(owner,'<p><strong>Trigger</strong> '+text+'</p>').triggers;
+for(const [owner,text] of [['Adult Red Dragon (Spellcaster)','The dragon is targeted with an attack'],['Nairu','Nairu is targeted with an attack.'],['Goblin','The monster is targeted by an attack']])
+ assert.equal(triggered(owner,text)[0]?.event,'check.before',text);
+for(const [owner,text] of [['Goblin','The dragon is targeted with an attack'],['Red Dragon','The red is targeted with an attack'],['Goblin Warrior',"The goblin is targeted with an attack"]])
+ assert.equal(triggered(owner,text).length,0,text);
+const near=triggered('Red Dragon',"A creature within 15 feet damages the dragon")[0];
+const at=(feet:number)=>matchesPredicate(near.predicate,{actorId:'r',targetIds:[],source:strike.actions[0].source,actionId:'x',traits:{},options:[o.targetsSelf],facts:{[actorDistanceFact]:feet}} as RuleContext);
+assert.deepEqual([at(15),at(20)],[true,false]);
+// Nimble Dodge: Foundry's toggle compiles with the sentence only if they agree.
+const dodge='<p><strong>Trigger</strong> The rogue is targeted with an attack</p><hr /><p><strong>Effect</strong> The rogue gains a +2 circumstance bonus to AC against the triggering attack.</p>';
+const toggle=(value:number)=>[{key:'RollOption',domain:'ac',option:'nimble-dodge',toggleable:true},{key:'FlatModifier',predicate:['nimble-dodge'],selector:'ac',type:'circumstance',value}];
+const dodging=ability('Rogue',dodge,toggle(2));
+assert.deepEqual([dodging.actions[0].automation,dodging.actions[0].target.kind,dodging.actions[0].effects[0].data.value],['automated','self',2]);
+assert.equal(ability('Rogue',dodge,toggle(1)).actions[0].automation,'manual');
+
+// Only complete sentences compile.
+assert.equal(parseTrigger('Your turn begins and you are dying'),undefined);
+assert.equal(parseTrigger("A creature within reach of the dragon's tail uses a move action"),undefined);
+assert.equal(parseTrigger("A creature within reach of the dragon's tail uses a move action or leaves a square during a move action it's using"),undefined,'whose tail');
+assert.ok(parseTrigger("A creature within the monster's reach uses a manipulate action or a move action, makes a ranged attack, or leaves a square during a move action it's using."));
+
+const potion=compileEntry(doc({system:{uses:{max:1,autoDestroy:true},description:{value:'<p>Drink.</p>'}}}))!;
+assert.deepEqual(potion.resources.map(r=>[r.scope,r.max,r.recovery.kind]),[['source',1,'never']]);
+assert.equal(compileEntry(doc({system:{uses:{max:1,autoDestroy:false}}}))!.resources.length,0,'a wand is not a finite pool');
+const every=(frequency:object,text='')=>compileEntry(doc({type:'equipment',system:{frequency,description:{value:text}}}))!;
+assert.deepEqual(every({max:1,per:'PT10M'}).resources[0].recovery,{kind:'seconds',seconds:600});
+for(const bad of [every({max:1,per:'round'}),every({max:1,per:'P1M'}),every({max:1,per:'day'},'<p><strong>Frequency</strong> once per hour</p>')]){
+ assert.equal(bad.resources.length,0);assert.equal(bad.status,'uncompiled');
+ assert.ok(bad.unresolvedClauses.some(c=>c.startsWith('Frequency not compiled')));
+}
+// Conditions and level formulas compile when the native roll projection and
+// owner facts supply them, and then switch on and off through the registry.
+const reg=new RuleRegistry();
+const modifiers=(rule:object,options:string[],level=1)=>reg.collect(compileEntry(doc({type:'equipment',system:{rules:[rule]}}))!.rules,
+ {actorId:'a',targetIds:[],actionId:'x',source:{id:'x',kind:'item',name:'X'},traits:{},options,facts:{'self:level':level}}).modifiers.map(m=>m.value);
+const climb={key:'FlatModifier',selector:'athletics',type:'item',value:2,label:'Shown',predicate:['action:climb']};
+assert.deepEqual([modifiers(climb,['action:climb']),modifiers(climb,[])],[[2],[]]);
+const unarmored={...climb,predicate:[{not:'armor:category:heavy'}]};
+assert.deepEqual([modifiers(unarmored,['armor:category:light']),modifiers(unarmored,['armor:category:heavy'])],[[2],[]]);
+assert.deepEqual([4,17].map(level=>modifiers({...climb,predicate:[],value:'ternary(gte(@actor.level,17),3,2)'},[],level)),[[2],[3]]);
+// The declared option domains match what the projection really binds.
+const projected=projectNativeRollOptions({actionSlug:'climb',selfTraits:['elf'],targetTraits:['undead'],selfConditions:[],targetConditions:[],
+ weaponGroup:'sword',weaponCategory:'martial',armorCategory:'light',proficiency:2,terrain:'ice',coverBonus:1,flanking:true,flanked:false,offGuard:true,targetOffGuard:false,
+ traits:{weapon:[{id:'agile'}],spell:[{id:'fire'}],action:[{id:'move'}],effect:[{id:'fear'}],creature:[{id:'orc'}]}});
+for(const option of projected.knownOptions)assert.ok(nativeOptionDomain(option),option);
+for(const option of projected.knownOptions.filter(k=>!projected.options.includes(k)))assert.equal(nativeOptionDomain(option),'closed',option);
+for(const option of ['self:effect:rage','feature:x','playing','armor:category:cloth','self:condition:bored'])assert.equal(nativeOptionDomain(option),undefined,option);
+// Unconditional literal passives compile; anything conditional, temporary,
+// linked or unknown stays unresolved.
+const flat={key:'FlatModifier',selector:'saving-throw',type:'item',value:1};
+const worn=(...rules:object[])=>compileEntry(doc({type:'equipment',system:{rules}}))!;
+assert.deepEqual(worn(flat).rules.map(r=>r.data.selector),['fortitude','reflex','will']);
+assert.deepEqual(worn({key:'Resistance',type:'fire',value:5}).rules.map(r=>[r.type,r.data]),[['Resistance',{type:'fire',value:5}]]);
+for(const rules of [[{...flat,predicate:['x']}],[{...flat,selector:'hp'}],[{...flat,value:'@item.system.runes.potency'}],[{...flat,predicate:[{not:'target:trait:undead'}]}],[{...flat,predicate:['self:effect:rage']}],[{key:'Resistance',type:'custom',value:5}],
+ [{...flat,slug:'a-slug'},{key:'AdjustModifier',slug:'a-slug',mode:'add',value:1}]]){
+ const e=worn(...rules);
+ assert.equal(e.rules.length,0,JSON.stringify(rules));assert.ok(e.unresolvedClauses.some(c=>c.startsWith('Rule 0 not compiled')));
+}
+assert.equal(compileEntry(doc({system:{rules:[flat]}}))!.rules.length,0,'a consumable grants nothing while carried');
+assert.equal(compileEntry(doc({type:'feat',pack:'feats',id:'feats:x',system:{rules:[flat],actionType:{value:'action'}}}))!.rules.length,0,'an activity is not passive');
+assert.equal(compileEntry(doc({type:'feat',pack:'boons-and-curses',system:{rules:[flat],actionType:{value:'passive'}}}))!.rules.length,0,'a boon needs its slot');
+// User decision 2026-12-21: Society boons, deity boons and curses are never active.
+for(const [file,pattern] of [['pathfinder-society-boons-001',/./],['boons-and-curses-001',/ (?:Boon|Curse)$/]] as const)
+ for(const line of readFileSync(new URL('../data/pf2e-source/'+file+'.jsonl',import.meta.url),'utf8').split('\n')){
+  const d=line?JSON.parse(line) as SourceDoc:undefined;
+  if(d?.type==='feat'&&pattern.test(d.name))assert.equal(compileEntry(d)!.status,'dni',d.name);
+ }
+// DNI is decided first, including rare defaults and everything under a DNI root.
+const rare=compileEntry(doc({system:{traits:{rarity:'rare'},uses:{max:1,autoDestroy:true}}}))!;
+assert.deepEqual([rare.status,rare.resources.length,rare.unresolvedClauses.length],['dni',0,0]);
+assert.equal(entry('actions:9pLCYNlHGvVdxN8w').status,'dni');
+assert.equal(compileEntry(doc({system:{}}))!.status,'uncompiled','empty rules and text certify nothing');
+assert.throws(()=>compileDocs([doc({system:{}}),doc({system:{}})]),/duplicate source/);
+const all=compileDocs(pinned.values());
+assert.ok(all.every(e=>e.status!=='automated'));
+assert.deepEqual(compileDocs([...pinned.values()].reverse()),all,'input order does not matter');
+console.log('Compiled entries from the archive: '+all.length+' actions and feats pass');

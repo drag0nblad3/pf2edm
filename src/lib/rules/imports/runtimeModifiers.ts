@@ -1,3 +1,4 @@
+import {projectNativeRollOptions,type NativeRollSnapshot} from '../core/nativeRollOptions';
 import {mediumAwareness} from '../combat/levelSixClassFeats';
 import {ownsClassChoice} from './classChoiceAuthority';
 import type { ImportedFeat,SkillKey,SaveKey } from '../../../types/pf2e';
@@ -7,6 +8,8 @@ import { stackModifiers,type NumericModifier } from '../resolution/modifiers';
 import { RuleRegistry } from '../core/ruleRegistry';
 import { translateRule } from './foundryTranslation.mjs';
 import {translateUntrainedProficiency} from './ownedGrantTranslation';
+import {admissibleOwnedValue,linkedSlugs,ownerFormulaFacts,translateOwnedAdjustModifier} from './ownedValueFacts';
+import type {NumericModifierAdjustment} from '../resolution/modifiers';
 import catalog from '../../../data/compendium/runtime-feat-rules.json';
 import contextualCatalog from '../../../data/compendium/runtime-contextual-feat-rules.json';
 import checkCatalog from '../../../data/compendium/runtime-check-feat-rules.json';
@@ -46,7 +49,7 @@ export interface SelectorBinding {
  numericFacts?:ReadonlyMap<string,string>;
  facts?:RuleContext['facts'];
 }
-export interface RuntimeModifierCollection {modifiers:RuleModifier[];issues:RuleIssue[];options:readonly string[]}
+export interface RuntimeModifierCollection {modifiers:RuleModifier[];issues:RuleIssue[];options:readonly string[];adjustments:NumericModifierAdjustment[]}
 const attackTargetSelectors=['strike-attack-roll','spell-attack-roll'] as const;
 function ephemeralElement(raw:Record<string,unknown>,id:string,source:RuleElement['source'],binding:SelectorBinding):RuleElement|undefined{
  const translated=translateEphemeralOffGuard(raw,binding.options,binding.numericFacts);
@@ -83,6 +86,7 @@ export function collectFeatModifiers(owner:FeatOwner,binding:SelectorBinding,sou
      if(binding.ephemeralTargetId)return raw.key==='EphemeralEffect'&&Array.isArray(raw.selectors)&&
        raw.selectors.some(s=>attackTargetSelectors.some(a=>a===s));
      if(raw.key==='EphemeralEffect')return false;
+     if(raw.key==='AdjustModifier'&&binding.ephemeralTargetId)return false;
      // Check-only proficiency replacement has its own base-ownership guard.
      if(translateUntrainedProficiency(raw,20)!==undefined)return false;
      if(raw.key==='RollOption')return scoped?.has(r.id+'/rule:'+index)===true;
@@ -133,25 +137,37 @@ export function collectFeatModifiers(owner:FeatOwner,binding:SelectorBinding,sou
          data:{selector:binding.selector,option:translated.option}});
        continue;
      }
-     const translated=translateRule(r,raw,index,{selectors:selected,options:optionMap,numericFacts:binding.numericFacts,authorizedSourceIds:activatedSources,...(binding.sourceSelectors?{selectedSelector:binding.selector}:{}),allowDisplayLabel:binding.allowDisplayLabel===true});
+     if(raw.key==='AdjustModifier'){
+       const t=translateOwnedAdjustModifier(raw,r.system.rules,optionMap,binding.numericFacts);
+       if('code' in t){issue(t.code,occurrence,'Unsupported modifier adjustment');continue;}
+       elements.push({id,source,type:'AdjustModifier',predicate:t.predicate,data:{selector:binding.selector,...t.data}});
+       continue;
+     }
+     const linked=linkedSlugs(r.system.rules);
+     const translated=translateRule(r,raw,index,{selectors:selected,options:optionMap,numericFacts:binding.numericFacts,authorizedSourceIds:activatedSources,...(binding.sourceSelectors?{selectedSelector:binding.selector}:{}),allowDisplayLabel:binding.allowDisplayLabel===true,
+       allowFormulaValue:true,allowLinkedSlug:typeof raw.slug==='string'&&linked.has(raw.slug)});
      if(translated.status==='disabled')continue;
      if(translated.status!=='candidate'||!('modifier' in translated)||!translated.modifier){issue(translated.code??'unsupported',translated.id,'message' in translated?String(translated.message):'Unsupported rule');continue;}
-     const m=translated.modifier as RuleModifier;
-     if(!Number.isSafeInteger(m.value)||!isPredicate(m.predicate)){issue('invalid-modifier',m.id,'Invalid modifier candidate');continue;}
-     elements.push({id,source,type:'FlatModifier',predicate:m.predicate,data:{selector:m.selector,type:m.type,value:m.value}});
+     const m=translated.modifier as Omit<RuleModifier,'value'>&{value:unknown};
+     if(!admissibleOwnedValue(m.value)||!isPredicate(m.predicate)){issue('invalid-modifier',m.id,'Invalid modifier candidate');continue;}
+     elements.push({id,source,type:'FlatModifier',predicate:m.predicate,data:{selector:m.selector,type:m.type,value:m.value as number|string,...(m.slug?{slug:m.slug}:{})}});
    }
  }
  const context:RuleContext={actorId:owner.id,targetIds:binding.ephemeralTargetId?[binding.ephemeralTargetId]:[],
    actionId:'stat:'+binding.selector,source:{id:'stat:'+binding.selector,kind:'basic',name:'Statistic'},
-   traits:{},options:binding.activeOptions,facts:binding.facts??{},...(scoped?{roll:{id:'stat:'+binding.selector,kind:'other' as const,selector:binding.selector,subjectId:owner.id}}:{})};
+   traits:{},options:binding.activeOptions,facts:{...ownerFormulaFacts(owner),...binding.facts},...(scoped?{roll:{id:'stat:'+binding.selector,kind:'other' as const,selector:binding.selector,subjectId:owner.id}}:{})};
  const collected=registry.collect(elements,context,[...new Set([...optionMap.values()].filter(o=>o.startsWith('owned-option:')))]);
- return {modifiers:[...collected.modifiers],issues:[...issues,...collected.issues],options:collected.options};
+ // A slug names this statistic's own candidates; adjustments never reach
+ // native or foreign modifiers and apply in source order at one priority.
+ const adjustments:NumericModifierAdjustment[]=collected.modifierAdjustments.flatMap(a=>collected.modifiers
+   .filter(m=>m.slug===a.slug&&m.source.id===a.source.id).map(m=>({id:a.id+'>'+m.id,priority:0,target:{source:m.id},mode:a.mode,value:a.value,reason:a.source.name})));
+ return {modifiers:[...collected.modifiers],issues:[...issues,...collected.issues],options:collected.options,adjustments};
 }
 export function resolveInheritedStatistic(owner:FeatOwner,binding:SelectorBinding,base:number,existing:readonly NumericModifier[]=[],sourceCatalog?:FeatRuleCatalog){
  if(!Number.isSafeInteger(base))throw Error('Invalid base statistic');
- const {modifiers,issues}=collectFeatModifiers(owner,binding,sourceCatalog);
+ const {modifiers,issues,adjustments}=collectFeatModifiers(owner,binding,sourceCatalog);
  const numeric=modifiers.map(m=>({source:m.id,type:m.type,value:m.value}));
- const stacked=stackModifiers([...existing,...numeric]);
+ const stacked=stackModifiers([...existing,...numeric],adjustments);
  return {total:base+stacked.total,base,modifiers,issues,trace:stacked.trace};
 }
 
@@ -168,7 +184,7 @@ export function defaultCombatOwnedRules(owner:FeatOwner){
 export function collectDefaultCombatSources(owner:FeatOwner,ruleIds:ReadonlySet<string>,kind='FlatModifier'){
  const automatic=defaultOwnedRules(owner,reviewedOverrides,combatFeatCatalog.revision);
  return {catalog:{...combatFeatCatalog,records:[...combatFeatCatalog.records,...automatic.records]},
-  ruleIds:new Set([...ruleIds,...automatic.records.flatMap(r=>r.system.rules.flatMap((rule,i)=>rule.key===kind&&automatic.ruleIds.has(r.id+'/rule:'+i)?[r.id+'/rule:'+i]:[]))]),
+  ruleIds:new Set([...ruleIds,...automatic.records.flatMap(r=>r.system.rules.flatMap((rule,i)=>(rule.key===kind||kind==='FlatModifier'&&rule.key==='AdjustModifier')&&automatic.ruleIds.has(r.id+'/rule:'+i)?[r.id+'/rule:'+i]:[]))]),
   // Excluded roots are manual admission diagnostics, not failed native rolls.
   issues:[] as RuleIssue[],admissionIssues:automatic.issues};
 }
@@ -196,8 +212,8 @@ export function ownedVitalityDiceSize(owner:FeatOwner,spell:'heal'|'harm'){
  return {sides:sizes.size===1?result.diceSizeOverrides[0].sides:undefined,issues,admissionIssues:automatic.issues,contributions:result.diceSizeOverrides};
 }
 /** Campaign reports consume the exact same owner and exception set. */
-export function inspectCombatOwnedFeats(owner:FeatOwner){
- return (owner.feats??[]).map(feat=>inspectOwnedFeat(owner,feat,reviewedOverrides,combatFeatCatalog.revision));
+export function inspectCombatOwnedFeats(owner:FeatOwner,context:FeatOwner=owner){
+ return (owner.feats??[]).map(feat=>inspectOwnedFeat(owner,feat,reviewedOverrides,combatFeatCatalog.revision,context));
 }
 export const newCombatFlatRuleIds:readonly string[]=statisticCatalog.records.flatMap(r=>
  r.system.rules.flatMap((rule,index)=>rule.key==='FlatModifier'?[r.id+'/rule:'+index]:[]));
@@ -205,16 +221,17 @@ export const newCombatFlatRuleIds:readonly string[]=statisticCatalog.records.fla
 /** Strike and incoming AC use only explicitly known context. The ordinary
  * sheet base can already contain unconditional bonuses, so this bounded
  * source catalog contains contextual clauses only. */
-export function ownedCombatFlatModifiers(owner:FeatOwner,selector:'attack'|'ac',context:{raging?:boolean}={}){
- const options=new Map<string,string>();
- const activeOptions:string[]=[];
+export function ownedCombatFlatModifiers(owner:FeatOwner,selector:'attack'|'ac',context:{raging?:boolean;snapshot?:NativeRollSnapshot;facts?:RuleContext['facts']}={}){
+ const native=projectNativeRollOptions({...context.snapshot,actionSlug:selector==='attack'?'strike':undefined});
+ const options=new Map(native.knownOptions.map(key=>[key,key]));
+ const activeOptions=native.options;
  if(selector==='ac'&&context.raging!==undefined){options.set('self:effect:rage','self:effect:rage');if(context.raging)activeOptions.push('self:effect:rage');}
- if(selector==='attack')for(const action of ['strike','aid','escape']){const key='action:'+action;options.set(key,key);if(action==='strike')activeOptions.push(key);}
+ if(selector==='attack')for(const action of ['strike','aid','escape']){const key='action:'+action;options.set(key,key);}
  const overrideIds=new Set([...newCombatFlatRuleIds,...reviewedCheckRules]);
  const automatic=selector==='ac'&&context.raging===undefined?{catalog:combatFeatCatalog,ruleIds:overrideIds,issues:[],admissionIssues:[]}:collectDefaultCombatSources(owner,overrideIds);
  const result=resolveInheritedStatistic(owner,{
    selector,baseIncludesFeatModifiers:false,sourceSelectors:selector==='ac'?['ac']:['attack','attack-roll','strike-attack-roll'],
-   options,activeOptions,requireCompendiumId:true,allowDisplayLabel:true,
+   options,activeOptions,facts:{...context.facts,...native.facts},requireCompendiumId:true,allowDisplayLabel:true,
    ruleIds:automatic.ruleIds
  },0,[],automatic.catalog);
  return {candidates:result.trace.map(t=>t.modifier),issues:result.issues,admissionIssues:automatic.admissionIssues};
@@ -252,11 +269,11 @@ function resolveDefaultScopedStatistic(owner:FeatOwner,binding:SelectorBinding,b
  if(!Number.isSafeInteger(base))throw Error('Invalid base statistic');
  const old=collectFeatModifiers(owner,binding,legacy);
  const automatic=defaultOwnedRules(owner,reviewedOverrides,combatFeatCatalog.revision);
- const flatIds=new Set(automatic.records.flatMap(r=>r.system.rules.flatMap((rule,i)=>rule.key==='FlatModifier'&&automatic.ruleIds.has(r.id+'/rule:'+i)?[r.id+'/rule:'+i]:[])));
+ const flatIds=new Set(automatic.records.flatMap(r=>r.system.rules.flatMap((rule,i)=>(rule.key==='FlatModifier'||rule.key==='AdjustModifier')&&automatic.ruleIds.has(r.id+'/rule:'+i)?[r.id+'/rule:'+i]:[])));
  const next=collectFeatModifiers(owner,{...binding,requireCompendiumId:true,allowDisplayLabel:true,ruleIds:flatIds},
    {...combatFeatCatalog,records:automatic.records});
  const modifiers=[...old.modifiers,...next.modifiers];
- const stacked=stackModifiers([...existing,...modifiers.map(m=>({source:m.id,type:m.type,value:m.value}))]);
+ const stacked=stackModifiers([...existing,...modifiers.map(m=>({source:m.id,type:m.type,value:m.value}))],[...old.adjustments,...next.adjustments]);
  return {total:base+stacked.total,base,modifiers,issues:[...old.issues,...next.issues],admissionIssues:automatic.issues,trace:stacked.trace};
 }
 export function resolveInitiativeModifier(owner:FeatOwner,base:number,existing:readonly NumericModifier[]=[],statistic?:InitiativeStatistic){
@@ -289,8 +306,12 @@ export function resolveContextualFeatCheck(owner:RankedOwner,action:ContextualFe
  for(const s of contextualRankSkills){const stat=owner.skills?.[s],rank=owner.skillRanks?.[s]??(typeof stat==='object'?stat.profRank:undefined);
   if(rank!==undefined&&[0,2,4,6,8].includes(rank))facts['skill.rank.'+s]=rank/2;
  }
+ const stat=selector==='attack'?undefined:owner.skills?.[selector];
+ const proficiency=selector==='attack'?undefined:owner.skillRanks?.[selector]??(typeof stat==='object'?stat.profRank:undefined);
+ const native=projectNativeRollOptions({actionSlug:action,proficiency});
+ for(const option of native.knownOptions)options.set(option,option);
  return resolveDefaultScopedStatistic(owner,{
-   selector,baseIncludesFeatModifiers:false,options,activeOptions:['action:'+action],numericFacts:contextualRankFacts(),facts,
+   selector,baseIncludesFeatModifiers:false,options,activeOptions:native.options,numericFacts:contextualRankFacts(),facts:{...facts,...native.facts},
    sourceSelectors:selector==='attack'?['check','attack','attack-roll']:['check','skill-check',selector],
    ruleIds:reviewedCheckRules,allowDisplayLabel:true
  },base,existing,{...contextualCatalog,records:[...contextualCatalog.records,...checkCatalog.records]});

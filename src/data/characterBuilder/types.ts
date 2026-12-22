@@ -62,6 +62,8 @@ export interface WeaponCatalogItem {
   sourceId?: string;
   itemLevel?: number;
   potency?:1;
+  /** Uncommon: a starting choice only for a follower of a deity who favors it. */
+  favoredOnly?: true;
   category: WeaponProficiencyCategory;
   id: string;
   name: string;

@@ -247,7 +247,7 @@ assert.equal(requiresPotencyCrystalTrigger({equipmentSourceId:'equipment:2RuepCe
 assert.equal(requiresPotencyCrystalTrigger({name:'Other talisman'}),false);
 
 import {WEAPON_CATALOG} from '../src/data/characterBuilder/equipment';
-import {publishedBaseWeapon,acquiredPublishedBaseWeapon} from '../src/data/characterBuilder/publishedBaseWeapons';
+import {publishedBaseWeapon,acquiredPublishedBaseWeapon,favoredBaseWeapon} from '../src/data/characterBuilder/publishedBaseWeapons';
 import {mundaneWeaponProfile,acquiredMundaneWeapon,advanceAcquiredWeapon} from '../src/lib/inventoryWeapon';
 const expandedWeapons=WEAPON_CATALOG.filter(w=>w.sourceId);
 assert.ok(expandedWeapons.length>0);
@@ -255,7 +255,9 @@ assert.equal(new Set(WEAPON_CATALOG.map(w=>w.id)).size,WEAPON_CATALOG.length);
 assert.equal(new Set(WEAPON_CATALOG.map(w=>w.name.toLowerCase())).size,WEAPON_CATALOG.length);
 for(const item of expandedWeapons){
  const source=lookupEquipment(item.sourceId!)!;
- assert.deepEqual(publishedBaseWeapon(source),item);
+ // Deity-gated entries are the uncommon projection; every other choice stays common.
+ // Deity favored weapons may use the wider favored projection (free-hand and similar).
+ assert.deepEqual(item.favoredOnly?{...favoredBaseWeapon(source),favoredOnly:true}:publishedBaseWeapon(source)??favoredBaseWeapon(source),item);
  const profile=mundaneWeaponProfile(item,'base-weapon-probe','Fighter',1,{str:4,dex:2,con:2,int:0,wis:0,cha:0},4,false);
  assert.equal(profile.equipmentSourceId,source.id);
  assert.equal(profile.potency,0);assert.equal(profile.striking,0);
@@ -311,7 +313,7 @@ for(const name of ['Katana','Bladed Scarf','Kukri','Daikyu']){
  assert.equal(publishedBaseWeapon(source),undefined);
  // Katana is in the hand-reviewed favored-weapon rows; only the
  // compendium projection must leave uncommon weapons out.
- assert.ok(!expandedWeapons.some(w=>w.name===name));
+ assert.ok(!expandedWeapons.some(w=>w.name===name&&!w.favoredOnly));
  const base=acquiredPublishedBaseWeapon(source)!;
  assert.equal(base.sourceId,source.id);
  const owned=acquiredMundaneWeapon(uncommonOwner,source,name,'wpn-inv-'+base.id)!;

@@ -1,5 +1,7 @@
 # Composition-first executable content roadmap
 
+> Historical plan. The [engine consolidation tracker](../ENGINE_CONSOLIDATION_TRACKER.md) supersedes all instructions below.
+
 Decision (2026-12-06): almost nothing should require handwritten runtime implementation. New content ordinarily changes reviewed data and verification fixtures only. Runtime changes are justified by missing generalizable capabilities, not content identity. Reuse the existing ActionResolver, EffectRegistry, preparation/ownership, check/damage, movement, lifecycle, resource and activity authorities; no second rules engine, timer, roll store, or name-based dispatch.
 
 ## Baseline and evidence
@@ -21,7 +23,7 @@ Main includes #334. Completed [database run 47684163524](https://github.com/drag
 6. Corpus sweep: run all existing translated data by entry-point type, including passive and structured-only content. Report unique source groups and coverage by distinct low-level roots, stages and shared reasons. Separate translation/role gaps, bindings, missing reusable capabilities, runtime integration, fixture limitations, source verification. Prioritize by distinct roots unblocked. Re-run identical fixtures before/after each batch. Prefer the user's manual one-time content interpretation over building another prose parser solely for classification.
 7. Retire redundant implementations after parity. Convert legacy named handlers to data definitions using common native capabilities; compare exact RAW, acquisition, target eligibility, RNG, payment, state, timing and replay before removing old routes.
 
-See [Legacy runtime authority audit](LEGACY_RUNTIME_AUTHORITY_AUDIT.md) for the retirement inventory and migration sequence.
+See [Legacy runtime authority audit](../LEGACY_RUNTIME_AUTHORITY_AUDIT.md) for the retirement inventory and migration sequence.
 
 ## Audit genuine mechanical gaps after common composition
 
