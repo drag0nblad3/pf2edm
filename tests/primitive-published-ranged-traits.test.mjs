@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import {lookupCreature,instantiateCreature} from '../src/lib/bestiary.ts';
 import {initializeCombatants,getEffectiveAttackBonus} from '../src/lib/combatEngine.ts';
 import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData.ts';
-import {initialCombatantSnapshot,previewBasicAction,strikeRequest,dispatchCombatAction} from '../src/lib/rules/integration/basicCombatActions.ts';
+import {weaponHeld} from '../src/lib/playerEquipmentRules.ts';
+import {initialCombatantSnapshot,previewBasicAction,strikeRequest,dispatchCombatAction,equipmentRequest} from '../src/lib/rules/integration/basicCombatActions.ts';
 import {publishedRangedTraitAuthority,supportedStrikeTraits} from '../src/lib/rules/integration/strikeTraitAdmission.ts';
 import {weaponConditionAttribute} from '../src/lib/rules/integration/combatConditionModifiers.ts';
 import {planStrikeDamage} from '../src/lib/rules/integration/strikeDamage.ts';
@@ -95,7 +96,20 @@ console.log('Exact published ranged zero-reload/attribute trait cohorts use nati
     const target={id:'reload-probe',name:'Reload probe',side:'pc',x:2,y:0,zFt:0,level:actor.level,actionsRemaining:3,currentHp:999,maxHp:999,tempHp:0,conditions:[],weapons:[],attacksThisTurn:0,sneakAttackDice:0,reactionAvailable:false,defeated:false,heroPoints:0,ac:10+actor.level*2,speedFt:25,vision:'normal',initiative:1};
     const arena={...encounter,gridWidth:Math.max(encounter.gridWidth??0,8),gridHeight:Math.max(encounter.gridHeight??0,8),ambientLight:'bright'};
     const tileMap=new Map(),geometry={encounter:arena,tileMap,strike:{encounter:arena,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:actor.id,defensiveWindows:true,outcomeWindows:true}};
-    const start=initialCombatantSnapshot([actor,target]);
+    let start=initialCombatantSnapshot([actor,target]);
+    // A creature that keeps this weapon stowed draws it on an earlier turn.
+    if(!weaponHeld(actor,weapon)){
+     const early=dispatchCombatAction(start,strikeRequest('reload-cycle:undrawn',actor.id,target.id,weapon.id),0,geometry,{next:()=>0.01});
+     assert.equal(early.route.result?.status,'rejected',weapon.name+' fired before it was drawn');
+     // Reloading needs the other hand, so anything else held is put away first.
+     const ready=(from,request)=>{
+      const run=dispatchCombatAction(from,request,from.revision,geometry,{next:()=>0.01});
+      assert.equal(run.route.result?.status,'completed',JSON.stringify(run.route));
+      return initialCombatantSnapshot(run.snapshot.state.map(c=>c.id===actor.id?{...c,actionsRemaining:3}:c));
+     };
+     for(const id of Object.keys(actor.heldWeaponHands??{}))start=ready(start,equipmentRequest('reload-cycle:stow',actor.id,'basic:stow',{kind:'weapon',weaponId:id}));
+     start=ready(start,equipmentRequest('reload-cycle:draw',actor.id,'basic:draw',{kind:'weapon',weaponId:weapon.id}));
+    }
     const shot=dispatchCombatAction(start,strikeRequest('reload-cycle:first',actor.id,target.id,weapon.id),0,geometry,{next:()=>0.01});
     assert.equal(shot.route.route,'resolver',weapon.name);assert.equal(shot.route.result.status,'completed',JSON.stringify(shot.route));
     const after=shot.snapshot.state.find(a=>a.id===actor.id),unloaded=after.weapons.find(w=>w.id===weapon.id);

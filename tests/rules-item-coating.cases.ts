@@ -102,6 +102,23 @@ for(const [potency,resilient] of [[0,0],[1,0]] as const){
 assert.ok(!completed(oiled(armored(1,1))),'no benefit, so no jar is spent');
 assert.ok(!completed(oiled(owner(POTENCY,{armorClassBasis:undefined}))),'armor whose parts are unknown is refused');
 
+// Oils for a body: self only, any willing creature, or worn armor.
+const LIFE='equipment:AFFaFaAW3IbbYqkL',MENTAL='equipment:yjo27OfqAW7qcR9O',TRICKY='equipment:MobYbxEL4KgxVi63';
+const why=(id:string,ownerId:string,weaponId?:string)=>applyCoatingIssue([{...armored(0,0),...owner(id,{armorClassBasis:armored(0,0).armorClassBasis,playerAttributes:armored(0,0).playerAttributes,ac:21,level:5,sourceCharacterId:'sheet'})},friend],'hero','oil',{ownerId,...(weaponId?{weaponId}:{})},g.strike);
+assert.deepEqual([why(LIFE,'hero'),why(MENTAL,'friend'),why(TRICKY,'hero')],[undefined,undefined,undefined]);
+assert.match(why(LIFE,'friend')!,/only on the one applying it/);
+assert.match(why(TRICKY,'friend')!,/no verified suit of armor/);
+assert.match(why(MENTAL,'hero',w.id)!,/does not go on a weapon/);
+assert.deepEqual(coatingTargets([owner(MENTAL),friend],'hero','oil',g.strike).map(t=>t.label),[hero.name,'Friend']);
+// A hit from a live Strike starts the fast healing.
+const slick=dispatchCombatAction(initialCombatantSnapshot([owner(LIFE)]),applyCoatingRequest('life','hero','oil',{ownerId:'hero'}),0,g,{next:()=>.5});
+assert.ok(completed(slick),JSON.stringify(slick.route));
+const attacker:Combatant={...hero,id:'striker',x:hero.x+1,y:hero.y,weapons:[w],heldWeaponHands:{[w.id]:1},conditions:[],consumables:[],carriedItems:[]};
+const victim={...find(slick.snapshot.state,'hero'),side:'enemy' as const,reactionAvailable:false,ac:10};
+const blow=dispatchCombatAction(initialCombatantSnapshot([attacker,victim]),strikeRequest('start-oil','striker','hero',w.id),0,{...g,strike:{...g.strike,turnOwnerId:'striker'}},{next:()=>.6});
+assert.ok(completed(blow),JSON.stringify(blow.route));
+assert.deepEqual(find(blow.snapshot.state,'hero').conditions.filter(c=>c.name==='Item Coating'),[{name:'Item Coating',sourceId:LIFE,value:3,durationRounds:4,expiresOnId:'hero',expiresAt:'end'}]);
+
 // The shop and loot give the published oil, and it can be carried and drawn.
 const bought=matchLootToConsumable('Oil of Potency','test')!;
 assert.ok(isCoatingDose(bought)&&bought.equipmentSourceId===POTENCY&&!bought.appliesConditionToSelf);
