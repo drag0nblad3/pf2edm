@@ -133,6 +133,7 @@ export default defineConfig(() => {
               // Source rule and progression inventories are shared by campaigns.
               // Keep them independent of campaign chunks and the offline size gate.
               { name: 'pf2e-owned-rule-inventory', test: /src[\\/]data[\\/]compendium[\\/]owned-rule-inventory\.json/ },
+              { name: 'pf2e-content-dni', test: /src[\\/]data[\\/]compendium[\\/]content-dni\.json/ },
               { name: 'pf2e-class-feature-edges', test: /src[\\/]data[\\/]compendium[\\/]class-feature-edges\.json/ },
               // Keep each mechanical supplement independently cacheable offline.
               { name: 'pf2e-creature-facts', test: /src[\\/]data[\\/]compendium[\\/]creature-facts[\\/]/ },
