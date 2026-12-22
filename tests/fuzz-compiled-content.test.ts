@@ -7,6 +7,8 @@ import {checkCoatingEntry,pinnedCoating,type PinnedCoating} from '../scripts/fuz
 import {linkedEffect} from '../scripts/fuzz-dose-grants';
 import {checkItemEntry} from '../scripts/fuzz-item-entries';
 import {checkCreatureBlock,checkDefenseEntry} from '../scripts/fuzz-defense-entries';
+import {lookupCreature} from '../src/lib/bestiary';
+import {afflictionStrikeEffects,publishedAffliction} from '../src/lib/rules/imports/publishedAfflictions';
 import {checkPoisonEntry,publishedPoison,type PublishedPoison} from '../scripts/fuzz-poison-entries';
 import {checkPlayerDefense} from '../scripts/fuzz-player-defenses';
 import {checkReactionEntry} from '../scripts/fuzz-reaction-entries';
@@ -185,6 +187,11 @@ assert.match(talisman(talon,{}),/bleed is .*, published 0/);
 assert.match(talisman(beak,{precision:[4,8]}),/published 4d8/);
 assert.throws(()=>pinnedTalisman(docs.find(d=>d.id===beak)!,{system:{rules:[{key:'Strike'}]}} as unknown as SourceDoc),/No oracle/);
 
+// Every Strike that prints a venom carries it, bows included, and no other Strike does.
+for(const [root,carriers] of [['pathfinder-monster-core:0jSkyGbnMiN6kzwH',['Fangs','Dagger','Shortbow']],['pathfinder-monster-core-2:RGxxXsAMHngLOsCk',['Fangs']]] as const){
+ const venom=publishedAffliction(root)!;
+ assert.deepEqual(lookupCreature(root)!.strikes.filter(w=>afflictionStrikeEffects(venom,w.id)).map(w=>w.name),carriers);
+}
 // Poisons: a creature's own venom and a character's dose, stage by stage.
 const adder='equipment:ScclzFrjyB0YJlrb',viper='pathfinder-monster-core:NRBgcu0LkXXp8mtp/item:PIjZTZsbQlriq5X3';
 for(const id of [adder,viper]){
