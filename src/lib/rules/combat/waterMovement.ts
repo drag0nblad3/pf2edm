@@ -1,5 +1,6 @@
 import {floodedRiverAttack} from '../../earlyClassFeatures';
-import {classFeatSwimSpeed,ownsStudentOfWater,classFeatSwimEqualsLand,classFeatAthleteSpeedFraction} from './classFeatPassives';
+import {classFeatSwimSpeed,ownsStudentOfWater} from './classFeatPassives';
+import {derivedSpeedFraction} from './derivedSpeeds';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {marineThrownRangeExemption} from '../imports/archetypeWeaponRules';
 import {commanderTrainingSpeed,NAVAL_TRAINING} from '../integration/commanderTacticAuthority';
@@ -163,7 +164,7 @@ export function ownsUnderwaterMarauder(actor:Combatant):boolean{
 }
 export function aquaticOffGuard(actor:Combatant,tiles:Map<string,GridTile>):boolean{
  return submergedWaterFootprint(actor,tiles)&&!ownsUnderwaterMarauder(actor)&&reviewedSwimSpeed(actor)===undefined&&
-  !classFeatSwimEqualsLand(actor)&&classFeatAthleteSpeedFraction(actor)===undefined&&!timedConsumableSwimEqualsLand(actor.conditions);
+  derivedSpeedFraction(actor,'swim')===undefined;
 }
 /** Endpoint-backed horizontal-board aquatic context. No inferred water
  * volume for dry-to-dry rays, nor submerged state for fordable water. */

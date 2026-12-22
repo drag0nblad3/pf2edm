@@ -56,6 +56,14 @@
     "This spider venom erodes a target's defenses."
    ]
   },
+  "equipment:6nJZGgIJIY3x0b1Q": {
+   "worn": [
+    {
+     "index": 0,
+     "text": "While using the chair, you gain a climb Speed equal to your Speed."
+    }
+   ]
+  },
   "equipment:7D6ENmL3mRfUOMwf": {
    "flavor": [
     "Numbing tonic makes it easier to push through the pain of battle and shrug off otherwise debilitating blows."
@@ -301,6 +309,14 @@
     }
    ]
   },
+  "equipment:NHQJQK9aHA1AROsi": {
+   "worn": [
+    {
+     "index": 0,
+     "text": "While wearing the necklace, you gain a +5-foot status bonus to your Speeds when you have the Fleeing condition."
+    }
+   ]
+  },
   "equipment:OMJgFmy3jut79Iaj": {
    "flavor": [
     "This potion tastes like salt water, and sandy grit settles to the bottom of its container."
@@ -366,6 +382,25 @@
       "predicate": [
        "item:trait:fear"
       ]
+     }
+    }
+   ]
+  },
+  "equipment:PBqHMoiH47uRTL3C": {
+   "worn": [
+    {
+     "index": 0,
+     "text": "You gain a +1 circumstance bonus to AC against attacks while Off-Guard from flanking.",
+     "rule": {
+      "key": "FlatModifier",
+      "predicate": [
+       "self:flanked"
+      ],
+      "selector": [
+       "ac"
+      ],
+      "type": "circumstance",
+      "value": 1
      }
     }
    ]
@@ -600,6 +635,14 @@
        "item:trait:poison"
       ]
      }
+    }
+   ]
+  },
+  "equipment:dFG2yWRg5yNCfugI": {
+   "worn": [
+    {
+     "index": 1,
+     "text": "a +2 circumstance bonus to AC against attacks from reactions triggered by your movement."
     }
    ]
   },

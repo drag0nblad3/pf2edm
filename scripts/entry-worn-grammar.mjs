@@ -10,6 +10,7 @@ const phrases=Object.entries({
  ...Object.fromEntries(saves.flatMap(s=>[[s,{selectors:[s]}],[s+' dc',{selectors:[s+'-dc']}]])),
  perception:{selectors:['perception']},'perception dc':{selectors:['perception-dc']},
  'saving throws':{saves},'saving throw':{saves},saves:{saves},save:{saves},ac:{selectors:['ac']},
+ speed:{selectors:['land-speed']},'land speed':{selectors:['land-speed']},speeds:{selectors:['all-speeds']},'climb or swim speeds you have':{selectors:['climb-speed','swim-speed']},
  'skill checks':{selectors:skills},'skill check':{selectors:skills},
  ...Object.fromEntries(['climb','swim','grapple','reposition','escape','force open','high jump','long jump','leap','balance','maneuver in flight','tumble through','disable a device','pick a lock','make an impression','request','make a request','coerce','demoralize','lie','feint','impersonate','bon mot','create a diversion','palm an object','conceal an object','steal','craft','repair','earn income','recall knowledge','decipher writing','identify magic','sense direction','track','subsist','seek','sense motive','hide','sneak','shove','trip','disarm','gather information','treat wounds','treat disease','treat poison','administer first aid','squeeze','learn a spell','perform'].map(a=>[a,act({request:'request','make a request':'request'}[a]??a.replace(/ /g,'-'))])),
  'lift a heavy object':act('lift-heavy-object'),'lift heavy objects':act('lift-heavy-object'),"tumble through an enemy's space":act('tumble-through'),
@@ -70,7 +71,7 @@ const passiveSentences=text=>{
 /** Every constant bonus or penalty the item states outside its activations. */
 export function statedBonuses(text){
  return passiveSentences(text).flatMap(sentence=>{
-  const found=[...sentence.matchAll(/([+-]\d+) (?:(item|status|circumstance) )?(?:bonus|penalty) (?:to|on) /g)];
+  const found=[...sentence.matchAll(/([+-]\d+)(?:-foot)? (?:(item|status|circumstance) )?(?:bonus|penalty) (?:to|on) /g)];
   if(conditional.test(sentence.slice(0,found[0]?.index).replace(worn,'')))return [];
   return found.flatMap((m,i)=>{
    const groups=targets(sentence.slice(m.index+m[0].length,found[i+1]?.index).replace(/(?:,? (?:and|but)(?: \w+){0,4})? an?\s*$/,'').replace(/[.;!]\s*$/,'').trim());
@@ -85,6 +86,15 @@ const optionsOf=(raw,out=new Set())=>{
 };
 const same=(a,b)=>a.size===b.size&&[...a].every(x=>b.has(x));
 const expand=s=>s==='saving-throw'?saves:s==='skill-check'?skills:[s];
+/** "Grants you a climb Speed equal to half your land Speed."
+ * @param {string} text @param {{selector?:unknown,landFraction?:unknown}} rule */
+export function statesSpeed(text,{selector,landFraction}){
+ return passiveSentences(text).some(s=>{
+  const m=/^(?<before>.*?)\b(?:grants you|you gain) a (?<mode>climb|swim) speed equal to (?<half>half )?your (?:land )?speed(?:[.;]|$| and )/.exec(s);
+  return !!m&&!conditional.test(m.groups.before.replace(worn,''))&&m.groups.mode===selector&&landFraction===(m.groups.half?.5:1);
+ });
+}
+export const statesDexterityCap=(text,value)=>passiveSentences(text).some(s=>!conditional.test(s)&&s.includes('a maximum dexterity modifier of +'+value+' as armor'));
 /** Whether one sentence states this Rule Element: its value, type, every
  * statistic, and exactly the circumstances its predicate names. */
 export function statesRule(text,rule){
@@ -121,6 +131,13 @@ export function statedResistances(text){
 export function statesResistance(text,rule){
  const types=new Set([rule.type].flat()),options=optionsOf(rule.predicate),except=new Set(rule.exceptions);
  return statedResistances(text).some(r=>r.value===rule.value&&same(new Set(r.types),types)&&same(new Set(r.except?[r.except]:[]),except)&&same(new Set(r.swarm?['origin:trait:swarm']:[]),options));
+}
+/** "Resistance 5 against one type of energy damage: acid, cold, or fire." */
+export function statesChosenResistance(text,value,types){
+ return passiveSentences(text).some(s=>{
+  const m=/^(.*?)\bgrants you resistance (\d+) against one type of energy damage: ([a-z, ]+)\.$/.exec(s);
+  return !!m&&!conditional.test(m[1])&&Number(m[2])===value&&same(new Set(m[3].match(/[a-z]+/g).filter(t=>t!=='or')),new Set(types));
+ });
 }
 /** "Physical (except bludgeoning)" is resistance to the other two types and bleed. */
 export function withoutExceptions(rule){

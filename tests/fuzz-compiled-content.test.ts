@@ -277,11 +277,10 @@ assert.throws(()=>sourcePredicate([{gte:['a',1]}],new Set()),/No oracle/);
   const source=docs.find(d=>d.id===row.sourceId)!,index=Number(/\/rule:(\d+):/.exec(row.rules[0].id)![1]);
   assert.deepEqual(checkWornEntry(row,source).failures,[]);
   const edit=(change:object)=>({...source,system:{...source.system,rules:source.system.rules!.map((r:unknown,i:number)=>i===index?{...r as object,...change}:r)}}) as SourceDoc;
-  if(!row.rules.some(r=>r.id.includes('/rule:'+index+':')&&r.data.selector!=='ac'))continue;
-  for(const change of [{value:9},{type:row.rules[0].type==='Resistance'?'force':'status-x'},{predicate:['never:true']}]){
+  for(const change of [{value:9},row.rules[0].type==='BaseSpeed'?{selector:'fly'}:{type:row.rules[0].type==='Resistance'?'force':'status-x'},{predicate:['never:true']}]){
    assert.ok(checkWornEntry(row,edit(change)).failures.length,row.sourceId+' '+JSON.stringify(change));mutated++;
   }
  }
- assert.ok(mutated>600,String(mutated));
+ assert.ok(mutated>700,String(mutated));
 }
 console.log('Compiled content fuzzer: '+report.executable.trials+' live trials and every mutation caught');

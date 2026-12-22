@@ -23,6 +23,8 @@ import {
 } from '../lib/inventoryState';
 import { weaponHands, weaponGripTraits } from '../lib/playerEquipmentRules';
 import { describeWornItem } from '../lib/rules/imports/wornCatalog';
+import { needsWornForm, wornForms } from '../lib/rules/integration/wornResistanceEquipment';
+import { recordWornForm } from '../lib/inventoryPhysicalMutations';
 import { ownedWornItemSources } from '../lib/rules/imports/wornItemModifiers';
 import { AddInventoryGearForm, InventoryRulesFooter, PersonalCurrencyEditor } from './RosterInventoryExtras';
 import { RosterInventoryFacts } from './RosterCharacterFacts';
@@ -298,6 +300,8 @@ export const RosterInventoryPanel: React.FC<RosterInventoryPanelProps> = ({
                     </div>
                   )}
                   {talisman&&<RosterTalismanAffix selected={selected} item={item} items={summary.items} onUpdateCharacter={onUpdateCharacter} setNotice={setNotice}/>}
+                  {item.quantity===1&&needsWornForm(item)&&<label className="block text-[11px] text-amber-300">Which energy does this item resist? It cannot be changed afterward. <select aria-label={'Energy for '+item.name} value="" onChange={e=>{const result=recordWornForm(selected,item.id,e.target.value);if(result.ok)onUpdateCharacter(result.sheet);else setNotice(result.reason);}} className="rounded bg-[#1A1F2B] border border-white/15 px-1 py-0.5 text-[#F3F4F6]"><option value="">Choose…</option>{wornForms(item.equipmentSourceId).map(f=><option key={f} value={f}>{f}</option>)}</select></label>}
+                  {item.madeFor&&<div className="text-[11px] text-[#E5B85C] capitalize">Resists: {item.madeFor}</div>}
                   {(()=>{
                     const jar=selected.consumables.find(c=>c.id===item.linkedConsumableId);
                     if(needsBaneType(jar))return <label className="block text-[11px] text-amber-300">Which creature type is this oil for? It cannot be changed afterward. <select aria-label={'Creature type for '+item.name} value="" onChange={e=>onUpdateCharacter({...selected,consumables:recordBaneType(selected.consumables,jar!.id,e.target.value)})} className="rounded bg-[#1A1F2B] border border-white/15 px-1 py-0.5 text-[#F3F4F6]"><option value="">Choose…</option>{BANE_TYPES.map(t=><option key={t} value={t}>{t.replace(/-/g,' ')}</option>)}</select></label>;
