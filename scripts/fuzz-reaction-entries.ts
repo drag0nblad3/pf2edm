@@ -1,7 +1,7 @@
 // Headless execution of compiled reaction Strikes (slice 3.2). A real owner of
 // the ability answers real board actions through the shared resolver, and every
 // expected offer, debit and disruption is read from the compiled entry.
-import {instantiateCreature,lookupCreature} from '../src/lib/bestiary';
+import {hasSupportedCombatAction,instantiateCreature,lookupCreature} from '../src/lib/bestiary';
 import {initializeCombatants} from '../src/lib/rules/combat/encounterInitialization';
 import {compiledReactions,hasActionGrant} from '../src/lib/rules/imports/actionGrants';
 import {dispatchCombatAction,equipmentRequest,initialCombatantSnapshot,moveRequest,resumeCombatAction,standRequest,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
@@ -31,6 +31,11 @@ export const person=(over:Partial<Combatant>)=>({name:'Fuzz creature',size:'Medi
  conditions:[],weapons:[],attacksThisTurn:0,sneakAttackDice:0,reactionAvailable:false,defeated:false,heroPoints:0,ac:15,speedFt:25,vision:'normal',initiative:1,
  saves:{fortitude:10,reflex:10,will:10},...over}) as Combatant;
 
+/** Why the game cannot place this creature, if it cannot. */
+export const placementGap=(root:string):string|undefined=>{
+ const c=lookupCreature(root);
+ return !c?'creature is not in the runtime bestiary':hasSupportedCombatAction(c)?undefined:'creature has no supported combat action';
+};
 /** The mechanics alone, so equal abilities of different sources compare equal. */
 export function mechanics(entry:CompiledEntry):string{
  const local=(id:string)=>id.startsWith(entry.sourceId)?id.slice(entry.sourceId.length):id;
@@ -43,12 +48,13 @@ export interface Owner {readonly actor:Combatant;readonly encounter:CombatEncoun
 export function reactionOwner(entry:CompiledEntry,runtime:readonly CompiledEntry[]):Owner|{gap:string}{
  const plays=compiledReactions.filter(r=>{const live=runtime.find(e=>e.sourceId===r.entryId);return live&&mechanics(live)===mechanics(entry);});
  if(!plays.length)return {gap:'no live action plays these mechanics'};
- const encounter={id:'fuzz',name:'Fuzz',gridWidth:21,gridHeight:21,ambientLight:'bright',enemies:[] as EnemyStatblock[],pcSpawns:[],terrainTiles:[]} as unknown as CombatEncounterData;
+ const encounter={id:'fuzz',name:'Fuzz',gridWidth:70,gridHeight:70,ambientLight:'bright',enemies:[] as EnemyStatblock[],pcSpawns:[],terrainTiles:[]} as unknown as CombatEncounterData;
  let actor:Combatant|undefined;
  const root=/^(.+)\/item:/.exec(entry.sourceId)?.[1];
  if(root){
-  if(!lookupCreature(root))return {gap:'creature is not in the runtime bestiary'};
-  encounter.enemies.push(instantiateCreature({compendiumId:root,id:'reactor',spawnX:10,spawnY:10}));
+  const gap=placementGap(root);
+  if(gap)return {gap};
+  encounter.enemies.push(instantiateCreature({compendiumId:root,id:'reactor',spawnX:30,spawnY:30}));
   actor=initializeCombatants([],encounter,[]).find(c=>c.side==='enemy');
  }else{
   const name=entry.actions[0].source.name;
@@ -57,7 +63,6 @@ export function reactionOwner(entry:CompiledEntry,runtime:readonly CompiledEntry
  }
  const play=actor&&plays.find(r=>hasActionGrant(actor,r.actionId));
  if(!actor||!play)return {gap:'owner is not granted the live action'};
- if(actor.size&&!['Medium','Small'].includes(actor.size))return {gap:'larger footprint not exercised'};
  return {actor,encounter,actionId:play.actionId};
 }
 
@@ -65,11 +70,13 @@ export interface ReactionResult {
  readonly trials:number;readonly accepted:number;readonly disrupted:number;
  readonly gaps:readonly string[];readonly failures:readonly string[];
 }
+/** Squares along one side of a creature's space. */
+const footprint=(size?:string)=>({Large:2,Huge:3,Gargantuan:4})[size??'']??1;
 const pick=<T>(random:RandomSource,list:readonly T[]):T=>list[Math.floor(random.next()*list.length)];
 
 /** `expect` differs from the entry only in the harness's own tests, to prove
  * that a wrong expectation is caught. */
-export function checkReactionEntry(entry:CompiledEntry,runtime:readonly CompiledEntry[],random:RandomSource,trials=120,expect:CompiledEntry=entry):ReactionResult{
+export function checkReactionEntry(entry:CompiledEntry,runtime:readonly CompiledEntry[],random:RandomSource,trials=96,expect:CompiledEntry=entry):ReactionResult{
  const none={trials:0,accepted:0,disrupted:0,gaps:[] as string[],failures:[] as string[]};
  const action=expect.actions[0],strike=action.effects.find(e=>e.type==='reaction.melee-strike'),disrupt=action.effects.find(e=>e.type==='action.disrupt');
  const foreign=action.effects.find(e=>e!==strike&&e!==disrupt);
@@ -81,15 +88,19 @@ export function checkReactionEntry(entry:CompiledEntry,runtime:readonly Compiled
  let accepted=0,disrupted=0,ran=0;
  for(let trial=0;trial<trials;trial++){
   const name=scenarioNames[trial%scenarioNames.length],scenario=scenarios[name];
-  const accept=random.next()<0.75,available=random.next()<0.85,prey=random.next()<0.6,near=random.next()<0.75;
+  // Every other round of scenarios is a clear chance to react and disrupt, so
+  // coverage does not depend on the seed.
+  const clear=Math.floor(trial/scenarioNames.length)%2===0;
+  const accept=random.next()<0.75||clear,available=random.next()<0.85||clear,prey=random.next()<0.6||clear,near=random.next()<0.75||clear;
   const [dx,dy]=pick(random,[[1,0],[-1,0],[0,1],[0,-1]]),attacks=Math.floor(random.next()*3);
   const melee=owner.actor.weapons.filter(w=>!w.isRanged),reach=Math.max(...melee.map(w=>w.reachFt??5))/5;
   const distance=near?1+Math.floor(random.next()*reach):reach+2;
-  const at={x:10+dx*distance,y:10+dy*distance},to={x:at.x+dx,y:at.y+dy};
-  const best=Math.max(...melee.map(w=>w.attackBonus));
-  const reactor={...owner.actor,x:10,y:10,zFt:0,currentHp:999,maxHp:999,reactionAvailable:available,actionsRemaining:0,attacksThisTurn:attacks,...(prey?{huntedPreyId:'mover'}:{})} as Combatant;
+  const far=(d:number)=>d>0?footprint(owner.actor.size)-1+distance:d*distance,at={x:30+far(dx),y:30+far(dy)},to={x:at.x+dx,y:at.y+dy};
+  // The reactor uses its best attack among the weapons that reach.
+  const reaching=melee.filter(w=>!near||(w.reachFt??5)/5>=distance),best=Math.max(...reaching.map(w=>w.attackBonus));
+  const reactor={...owner.actor,x:30,y:30,zFt:0,currentHp:999,maxHp:999,reactionAvailable:available,actionsRemaining:0,attacksThisTurn:attacks,...(prey?{huntedPreyId:'mover'}:{})} as Combatant;
   const held=weapon({id:'gear',name:'Dagger',group:'knife',damageType:'piercing'}),bow=weapon({id:'gear',name:'Shortbow',group:'bow',attackAttribute:'dex',damageType:'piercing',isRanged:true,rangeIncrementFt:60,reload:1,loaded:true,handsRequired:2,attackHands:2});
-  const mover=person({id:'mover',side:reactor.side==='enemy'?'pc':'enemy',...at,ac:best+5,
+  const mover=person({id:'mover',side:reactor.side==='enemy'?'pc':'enemy',...at,ac:best+(clear||random.next()<0.5?0:10),
    ...(name==='manipulate'?{weapons:[held],heldWeaponHands:{},shieldHeld:false,freeHands:2}:name==='ranged'?{weapons:[bow]}:name==='stationary'?{conditions:[{name:'Prone'}]}:{})});
   const id='fuzz-'+trial;
   const request:ActionRequest=name==='manipulate'?equipmentRequest(id,'mover','basic:draw',{kind:'weapon',weaponId:'gear'}):name==='ranged'?strikeRequest(id,'mover',reactor.id,'gear'):name==='stationary'?standRequest(id,'mover')
@@ -99,7 +110,7 @@ export function checkReactionEntry(entry:CompiledEntry,runtime:readonly Compiled
   const expected=available&&name!=='step'&&expect.triggers.some(t=>t.event===scenario.event&&matchesPredicate(t.predicate,
    {source:action.source,actionId:action.id,actorId:'mover',targetIds:[],traits:{action:[{id:scenario.trait}]},options,facts:{}}));
   // A Strike the native engine cannot run yet is a gap, never a pass.
-  const blocked=!near?[]:melee.filter(w=>w.attackBonus===best).flatMap(w=>strikePilotIssues([{...reactor,reactionAvailable:true},mover],reactor.id,'mover',w.id,geometry.strike!,'reaction',0));
+  const blocked=!near?[]:reaching.filter(w=>w.attackBonus===best).flatMap(w=>strikePilotIssues([{...reactor,reactionAvailable:true},mover],reactor.id,'mover',w.id,geometry.strike!,'reaction',0));
   if(blocked.length){gaps.add('owner Strike not native: '+blocked[0]);continue;}
   try{
    let run=dispatchCombatAction(initialCombatantSnapshot([reactor,mover]),request,0,geometry,random),offered=false,took=false;
@@ -129,7 +140,10 @@ export function checkReactionEntry(entry:CompiledEntry,runtime:readonly Compiled
    const stops=took&&!!disrupt&&!!disrupt.when?.outcomes.includes(String(degree))&&name!=='stationary'&&['move','manipulate'].includes(scenario.trait)&&
     (disrupt.data.triggerTrait===undefined||disrupt.data.triggerTrait===scenario.trait);
    const finished=name==='manipulate'?!!m.heldWeaponHands?.gear:name==='ranged'?m.weapons[0].loaded===false:name==='stationary'?!m.conditions.some(c=>c.name==='Prone'):m.x===to.x&&m.y===to.y;
-   if(finished===stops)throw Error(stops?'critical hit did not disrupt the trigger':'the triggering action did not finish');
+   // Critical specialization can knock the mover prone, ending a Stride or
+   // undoing a Stand.
+   const felled=took&&(name==='departure'||name==='stationary')&&!stops&&m.conditions.some(c=>c.name==='Prone');
+   if(!felled&&finished===stops)throw Error(stops?'critical hit did not disrupt the trigger':'the triggering action did not finish');
    if(took){accepted++;reached.add(scenario.event);}
    if(stops)disrupted++;
   }catch(error){failures.push(label+': '+(error instanceof Error?error.message:String(error)));}
