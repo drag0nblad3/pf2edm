@@ -20,6 +20,15 @@ bun scripts/compile-entries.ts --out /tmp/ir   # one JSON shard per source kind
 
 It decides DNI first, then compiles structured frequency, consumable uses, action cost and traits, and Trigger sentences that match `scripts/entry-triggers-grammar.mjs` in full. A triggered ability's effects compile only when `scripts/entry-effects-grammar.mjs` understands every sentence. `src/data/compendium/ir-overrides.json` lists exact flavor sentences by source ID; stale, orphan and DNI corrections fail the build. Modifiers, resistances and weaknesses of passive sources compile through `scripts/literal-passive-rules.mjs` when the shared registry reads them, the native roll projection supplies every predicate option and owner facts supply every formula input. Everything else stays in `unresolvedClauses`. An action without compiled effects is `manual`, so shared dispatch never offers or fires it. An owner that evaluates triggers supplies the options in `triggerOptions`. The CLI refuses to write under `src` or `data`.
 
+## Headless verification
+
+```sh
+bun scripts/fuzz-compiled-content.ts            # whole archive, seed 1
+bun scripts/fuzz-compiled-content.ts --seed 2
+```
+
+It reports failures, gaps and verified entries separately. An entry is verified only when its text compiled in full and every published trigger ran in the live engine without a contradiction. A gap names what stopped a run. Expectations come from the compiled entry and the pinned source, never from engine output.
+
 ## Current diagnostic commands
 
 ```sh
