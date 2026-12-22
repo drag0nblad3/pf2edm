@@ -2,7 +2,7 @@ import {attackRetaliationModifiers} from './monsterDamageHistory';
 import {aquaticPredatorDamage} from './publishedDamagePassives';
 import {emblazonedWeaponDamage} from './emblazonArmament';
 import {propertyRunePersistent,propertyRuneExtraDamage} from './propertyRuneRiders';
-import {lookupWeaponPropertyRune,weaponHasPropertyRune} from './propertyRuneCatalog';
+import {lookupWeaponPropertyRune,weaponRuneGrants} from './propertyRuneCatalog';
 import {rushingGoatDamage,type PreviousMovementEvidence} from './previousActionEvidence';
 import {volatileSparkSpellDefense} from './magusVolatileSpark';
 import {hallowedSpiritDamage} from './eidolonFeatures';
@@ -396,6 +396,6 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
  // A reviewed enemy rider's dice are part of the same Strike and share its damage source.
  const enemyRiderOnly=(enemyRider?.category==='packet'||constantDice.some(d=>d.category==='ordinary'&&!d.weapon))&&!hallowed&&extraPackets.length===weaponComponentPackets+1&&!runeBonus&&!supportConditionsToApply.length;
  if(hallowed){extraPackets.push({type:'spirit',amount:hallowed});runeNotes.push('+'+hallowed+' spirit (Hallowed Strikes)');}
- const persistentWithAncestry=weaponHasPropertyRune(weapon,'merciful')?[]:applyBurnItPersistentFire(attacker,persistentOnHit);
+ const persistentWithAncestry=weaponRuneGrants(weapon,'merciful')?[]:applyBurnItPersistentFire(attacker,persistentOnHit);
  return {baseDmg,precisionDmg,diceRolled,rolledDiceCount,criticalImmune,runeBonus,extraPackets,weaponComponentPackets,propertyRunePackets,shockArcDamage,cascadeOnly,hallowedOnly,enemyRiderOnly,persistentOnHit:persistentWithAncestry,runeNotes,supportConditionsToApply,hunterUpdate,modifierTrace:damageModifiers.trace,weaponDiceOverrideIds:baseProfile.appliedIds,damageAlterationTrace:riders.alterationTrace,modifierIssues:[...inherited.issues,...inheritedRiders.issues]};
 }

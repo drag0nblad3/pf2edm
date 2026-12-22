@@ -4,8 +4,10 @@ import {archiveGlossary,compileDocs,compileEntry,type SourceDoc} from '../script
 import {certify,checkManualRefusal,checkReferences,fuzz,gapKind} from '../scripts/fuzz-compiled-content';
 import {fuzzAcrossCores} from '../scripts/fuzz-parallel';
 import {checkPassiveRules,sourcePredicate,sourceValue} from '../scripts/fuzz-passive-rules';
-import {WEAPON_PROPERTY_RUNE_SPECS} from '../src/lib/rules/integration/propertyRuneCatalog';
-import {runeDisagreements,checkCoatingEntry,pinnedCoating,type PinnedCoating} from '../scripts/fuzz-coating-entries';
+import {checkCoatingEntry,pinnedCoating,type PinnedCoating} from '../scripts/fuzz-coating-entries';
+import {checkBombEntry,publishedBomb} from '../scripts/fuzz-bomb-entries';
+import {checkLightEntry,publishedLight} from '../scripts/fuzz-light-entries';
+import {checkRuneEntry,publishedRune} from '../scripts/fuzz-rune-entries';
 import {checkCounteractEntry,publishedCounteract} from '../scripts/fuzz-counteract-entries';
 import {checkMutagenEntry,entryMutagenTable} from '../scripts/fuzz-mutagen-entries';
 import {checkTreatmentEntry,publishedTreatment} from '../scripts/fuzz-treatment-entries';
@@ -266,11 +268,31 @@ for(const id of ['equipment:F8jLnpBuvzM0nBp4','equipment:bVsNvqhfvDKGbRhd','equi
  const run=checkCoatingEntry(entry(id),docs.find(d=>d.id===id)!,rng(),96,docs.filter(d=>d.pack==='equipment-effects'||String(d.system.usage?.value).startsWith('etched-onto-')));
  assert.deepEqual([run.failures,run.gaps],[[],[]],id);
 }
-const runeDocs=docs.filter(d=>String(d.system.usage?.value).startsWith('etched-onto-')),specs=WEAPON_PROPERTY_RUNE_SPECS;
-assert.deepEqual(runeDisagreements(runeDocs),[]);
-for(const [key,edit,message] of [['bane-dragon',{damageFormula:'1d4'},/damage is "1d4", published "1d6"/],['bane-dragon',{targetTraits:['humanoid']},/bane types/],['keen',{criticalOn19:undefined},/keen threshold/],['quickstrike',{quickened:undefined},/quickstrike is/],['vitalizing-greater',{critWhilePersistent:['Enfeebled']},/greater vitalizing critical/]] as const)
- assert.match(runeDisagreements(runeDocs,{...specs,[key]:{...specs[key],...edit}} as typeof specs).join(),message);
 assert.deepEqual(checkCoatingEntry(entry('equipment:j2CHumvbjmlLQX2i'),docs.find(d=>d.id==='equipment:j2CHumvbjmlLQX2i')!,rng(),8).gaps,['no pinned effect item to compare with']);
+
+// Bombs, runes and lights: play is held to the raw text, so a wrong number
+// anywhere in what was published fails.
+const plays=<T extends object>(check:(e:CompiledEntry,d:SourceDoc,r:SeededRandom,trials:number,expect?:T)=>{failures:readonly string[];gaps:readonly string[]},published:(d:SourceDoc)=>T,cases:readonly (readonly [string,Partial<T>,RegExp])[])=>{
+ for(const [id,edit,message] of cases){
+  const d=docs.find(x=>x.id===id)!,run=check(entry(id),d,rng(),96);
+  assert.deepEqual([run.failures,run.gaps],[[],[]],id);
+  assert.match(check(entry(id),d,rng(),96,{...published(d),...edit}).failures.join('; '),message);
+ }
+};
+plays(checkBombEntry,publishedBomb,[
+ ['equipment:gWr4q4HiyGhETA8H',{splash:3},/foe lost 2, published 3/],['equipment:gWr4q4HiyGhETA8H',{dice:3},/foe lost/],['equipment:gWr4q4HiyGhETA8H',{bonus:3},/foe lost/],['equipment:gWr4q4HiyGhETA8H',{persistent:{formula:'3',type:'fire'}},/Persistent Damage 2 fire\], published \[Persistent Damage 3 fire/],
+ ['equipment:97QyNEOAyYLdGaYc',{rider:undefined},/has \[Off-Guard\], published \[\]/],['equipment:ivaL0xt33k6QNwQK',{speed:{feet:10,until:'bleed'}},/has Speed 20/],['equipment:ivaL0xt33k6QNwQK',{material:'silver'},/lost/],
+ ['equipment:qmFVrqzvkGU9g5lt',{material:'silver'},/lost/],['equipment:Wf94e8YNhZdIvWc9',{only:undefined},/lost 0, published/],['equipment:z9T4c1hXwOotsMCp',{only:'holy'},/lost/],['equipment:Jgi6iWyH9ihgXC7w',{only:undefined},/lost 0, published/],
+ ['equipment:IuGydh0En8LbfnWo',{save:{dc:36,radius:5,better:false,outcomes:[{deafened:true},{deafened:true},{},{}]}},/aside has \[Deafened\], published \[\]/],['equipment:m091zbWD9EoH6kWC',{save:{...publishedBomb(docs.find(d=>d.id==='equipment:m091zbWD9EoH6kWC')!).save!,better:false}},/near has/],
+]);
+plays(checkRuneEntry,publishedRune,[
+ ['equipment:hnbbqvzYDyhDiJnf',{extra:['1d4',undefined]},/damage is/],['equipment:hnbbqvzYDyhDiJnf',{types:[['humanoid']]},/creature types/],['equipment:hg3IogR8ue2IWwgS',{on19:undefined},/damage is/],['equipment:KnZL0xPWDzQx9vWQ',{quickened:undefined},/quickened by it/],
+ ['equipment:oVrVzML63VFvVfKk',{critical:[{name:'Enfeebled',value:1,undead:true}]},/target is/],['equipment:LwQb7ryTC8FlOXgX',{persistent:{formula:'1d6',type:'vitality',undead:false,criticalOnly:false}},/target is/],['equipment:JQdwHECogcTzdd8R',{touch:undefined},/ghost touch is true/],
+ ['equipment:r28DjJEjF6jvCcfb',{merciful:undefined},/nonlethal is true/],['equipment:NVst7e69agGG9Qwd',{arc:1},/arcs is/],['equipment:Wm0X7Pfd1bfocPSv',{shield:'4d6'},/shield damage/],['equipment:M5M1WJ5KzbYfRGsY',{save:{dc:30,fail:{name:'Slowed',value:1,next:true}}},/target is/],
+ ['equipment:QyR2zHM3tChs6I6M',{skill:{name:'diplomacy',value:3,only:['request','make-an-impression']}},/to request is 2, published 3/],['equipment:QyR2zHM3tChs6I6M',{skill:{name:'diplomacy',value:2}},/diplomacy is 0, published 2/],
+ ['equipment:hGZNrPMdxsabNFLx',{recovery:{ordinary:5,assisted:1}},/assistance ends acid/],['equipment:9CAWAKkZE7dr4FlJ',{resistance:5},/damage from 20 acid is 10, published 15/],['equipment:kEy7Uc1VisizGgtf',{usage:'etched-onto-armor'},/whether it fits Chain Mail/],
+]);
+plays(checkLightEntry,publishedLight,[['equipment:Ti4gWILk69LPxKuU',{dim:20},/sheds/],['equipment:Ti4gWILk69LPxKuU',{flame:false},/legal use was refused/],['equipment:25Otz4JdRm7Dus6N',{shrinks:undefined},/sheds/],['equipment:hd8D1Dm6aVhMYpEL',{seconds:120},/sheds/]]);
 
 // Weapon talismans: each published number changes the same Strike.
 const pinnedEffects=docs.filter(d=>d.pack==='equipment-effects');

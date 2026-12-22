@@ -1,5 +1,5 @@
 import {lookupEquipment,isPublishedBomb,isPublishedSplashVial} from '../../equipmentCompendium';
-import {bombAreaSaveProfile} from './bombAreaSaveProfiles';
+import {bombSave} from '../effects/compiledBombs';
 import {shootingStarIgnoresConcealment} from './magusShootingStar';
 import {heldConsumableLink} from '../../combatCarriedItems';
 import {routeNativePlannedAttack,attackJson,type PlannedAttackSaveRider} from './nativePlannedAttack';
@@ -84,10 +84,10 @@ function run(state:readonly Combatant[],r:ActionRequest,c:BombChoice,g:StrikeGeo
  // Only pure splash from a published alchemical bomb carries this fact.
  // A primary hit combines direct and splash and needs component-level IWR.
  const alchemical=isPublishedBomb(source)&&source.t.includes('alchemical');
- const profile=bombAreaSaveProfile(item.equipmentSourceId);
- const saveRiders:PlannedAttackSaveRider[]=profile?splashRecipients(state,target,p.plan.degree,profile.kind==='nauseating'&&selectiveSplash,g.tileMap,profile.kind==='deafening'?10:5)
-   .map(recipient=>({targetId:recipient.id,save:'fortitude',dc:profile.dc,traits:profile.traits,outcomes:profile.outcomes,
-     ...(profile.kind==='nauseating'&&(recipient.id!==target.id||p.plan.degree==='failure')?{upgrade:true as const}:{})})):[];
+ const profile=bombSave(item.equipmentSourceId);
+ const saveRiders:PlannedAttackSaveRider[]=profile?splashRecipients(state,target,p.plan.degree,profile.radiusFt===5&&selectiveSplash,g.tileMap,profile.radiusFt)
+   .map(recipient=>({targetId:recipient.id,save:profile.save,dc:profile.dc,traits:profile.traits,outcomes:profile.outcomes,
+     ...(profile.splashedImprove&&(recipient.id!==target.id||p.plan.degree==='failure')?{upgrade:true as const}:{})})):[];
  const terrainGrant=smokeCloud(actor,target,item,c,r,g);
  return {state:p.state,label:item.name,...(terrainGrant?{terrainGrant}:{}),check:p.plan,damage:p.plan.damage.map(d=>alchemical&&d.splash?{...d,alchemicalSplash:true as const}:d),condition:p.plan.condition,saveRiders};
 }
