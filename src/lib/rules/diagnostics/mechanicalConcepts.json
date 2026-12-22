@@ -3094,8 +3094,7 @@
       "symbol": "publishedEnemyStrikeDamage"
     },
     "integrationEvidence": [
-      "src/lib/rules/integration/strikeDamage.ts: planStrikeDamage adds the reviewed precision, typed packet or persistent rider (void to living, vitality to undead for Shepherd's Touch)",
-      "src/lib/rules/integration/strikeDamageSource.ts: strikeDamageSource treats a reviewed ghost-touch rider as a ghost touch rune"
+      "src/lib/rules/integration/strikeDamage.ts: planStrikeDamage adds the reviewed precision, typed packet or persistent rider"
     ],
     "testCandidate": "tests/monster-rules.enemy-strike-riders.cases.ts"
   },
@@ -4606,6 +4605,20 @@
     "testCandidate": "tests/entry-triggers.test.ts",
     "integrationEvidence": [
       "src/lib/rules/integration/nativeHealingConsumable.ts and ten other consumable owners"
+    ]
+  },
+  {
+    "id": "creature.constant-abilities",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/imports/creatureConstants.ts",
+      "symbol": "constantStrikeDice"
+    },
+    "testCandidate": "tests/constant-ability-entries.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/strikeDamage.ts: planStrikeDamage adds a creature's constant dice as precision, more of the same damage, a typed packet or persistent damage",
+      "src/lib/rules/combat/statistics.ts: applySaveFeatures changes the degree of a save",
+      "src/lib/rules/integration/strikeDamageSource.ts: strikeDamageSource treats a ghost touch ability as the rune"
     ]
   }
 ]

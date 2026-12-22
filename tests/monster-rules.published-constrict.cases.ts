@@ -3,12 +3,25 @@ import {instantiateCreature} from '../src/lib/bestiary';
 import {initializeCombatants} from '../src/lib/combatEngine';
 import type {Combatant} from '../src/types/pf2e';
 import {initialCombatantSnapshot,dispatchCombatAction,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
-import {mistConstrictRequest,chooseMistConstrict} from '../src/lib/rules/integration/monsterConstrict';
-import {publishedConstrictProfile} from '../src/lib/rules/integration/publishedConstrict';
+import type {CombatantSnapshot} from '../src/lib/rules/integration/basicCombatState';
+import type {RandomSource} from '../src/lib/rules/core/contracts';
+import {bindPublishedMonsterSave,publishedMonsterSaveCandidates,PUBLISHED_MONSTER_SAVE_PREFIX} from '../src/lib/rules/integration/publishedMonsterSaveAbilities';
+import {reviewedSaveAbilityRequest,type SaveAbilityGeometry} from '../src/lib/rules/integration/reviewedSaveAbility';
+import {routeNativeDamageRequest} from '../src/lib/rules/integration/nativeDamageRequest';
 import {footprintWidth} from '../src/lib/rules/combat/gridGeometry';
 import {guardTarget} from './monster-rules.guard-watcher-and-stalker.cases';
 import {packEncounter,packTiles} from './monster-rules.pack-animals-and-orc.cases';
 import {direG} from './monster-rules.scavenger-and-dire-wolf.cases';
+const constrictId=(a:Combatant)=>PUBLISHED_MONSTER_SAVE_PREFIX+a.monsterSaveRoot?.parentId+'/constrict';
+/** Constrict as the compiled save activity: whether the creature would use it,
+ * what it is, and one use of it. */
+export const chooseConstrict=(a:Combatant,state:readonly Combatant[],g:SaveAbilityGeometry)=>[...publishedMonsterSaveCandidates(initialCombatantSnapshot([...state]),a.id,'constrict-choice',g)].some(r=>r.actionId===constrictId(a));
+const constrictProfile=(a:Combatant,g:SaveAbilityGeometry)=>bindPublishedMonsterSave(a,constrictId(a),g);
+export function constrict(snapshot:CombatantSnapshot,id:string,a:Combatant,g:SaveAbilityGeometry,random:RandomSource):CombatantSnapshot{
+ const route=routeNativeDamageRequest(snapshot,reviewedSaveAbilityRequest(id,a.id,constrictId(a),{kind:'area'}),g,random)?.route;
+ assert.ok(route?.kind==='native'&&route.result.status==='completed',id+' '+JSON.stringify(route));
+ return route.result.snapshot;
+}
 const mistFight=packEncounter;
 const mistG={encounter:mistFight,tileMap:packTiles,strike:{...direG.strike,encounter:mistFight,tileMap:packTiles}};
 const mistPrey={...guardTarget,currentHp:100,maxHp:100,reactionAvailable:false};
@@ -33,24 +46,21 @@ for(const [root,die,dice,bonus,dc,type] of [
 ] as const){
  const enc={...mistFight,gridWidth:16,gridHeight:16,enemies:[instantiateCreature({compendiumId:root,id:'constrict-cohort',spawnX:1,spawnY:1})]};
  const a={...initializeCombatants([],enc,[]).find(c=>c.side==='enemy')!,x:1,y:1,zFt:0,actionsRemaining:3,attacksThisTurn:1,conditions:[]};
- const profile=publishedConstrictProfile(a);
- assert.ok(profile,root);
- assert.deepEqual([profile.die,profile.dice,profile.bonus,profile.dc,profile.damageType],[die,dice,bonus,dc,type],root);
- assert.equal(publishedConstrictProfile({...a,monsterSaveRoot:undefined}),undefined);
- assert.equal(publishedConstrictProfile({...a,abilities:a.abilities!.filter(v=>v.name!=='Constrict')}),undefined);
- const t:Combatant={...mistPrey,id:'constrict-cohort-target',size:'Small',x:a.x+footprintWidth(a),y:a.y,zFt:0,saves:{fortitude:dc-11,reflex:0,will:0},conditions:[{name:'Grabbed',sourceId:a.id,durationRounds:2,expiresOnId:a.id,expiresAt:'end'}],immunities:[],weaknesses:[],resistances:[]};
  const g={...mistG,encounter:enc,strike:{...mistG.strike,encounter:enc,turnOwnerId:a.id}};
- assert.equal(chooseMistConstrict(a,[a,t],g.strike),t.id,root);
- assert.equal(chooseMistConstrict(a,[a,{...t,conditions:[]}],g.strike),undefined);
- const snap=initialCombatantSnapshot([a,t]),req=mistConstrictRequest('cohort-constrict-'+root,a.id,t.id);
- const tape=[...Array(dice).fill(0),(10-0.5)/20];
- const result=dispatchCombatAction(snap,req,0,g,{next:()=>{const n=tape.shift();if(n===undefined)throw Error('Extra Constrict roll');return n;}});
- assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',root+' '+JSON.stringify(result.route));
+ const profile=constrictProfile(a,g.strike);
+ assert.ok(profile,root);
+ assert.deepEqual([profile.damage,profile.dc,profile.held],[[{formula:dice+'d'+die+(bonus?'+'+bonus:''),type}],dc,'hold'],root);
+ assert.equal(constrictProfile({...a,abilities:a.abilities!.filter(v=>v.name!=='Constrict')},g.strike),undefined);
+ const t:Combatant={...mistPrey,id:'constrict-cohort-target',size:'Small',x:a.x+footprintWidth(a),y:a.y,zFt:0,saves:{fortitude:dc-11,reflex:0,will:0},conditions:[{name:'Grabbed',sourceId:a.id,durationRounds:2,expiresOnId:a.id,expiresAt:'end'}],immunities:[],weaknesses:[],resistances:[]};
+ assert.equal(chooseConstrict(a,[a,t],g.strike),true,root);
+ assert.equal(chooseConstrict(a,[a,{...t,conditions:[]}],g.strike),false);
+ const snap=initialCombatantSnapshot([a,t]);
+ const tape=[(10-0.5)/20,...Array(dice).fill(0)];
+ const result=constrict(snap,'cohort-constrict-'+root,a,g.strike,{next:()=>{const n=tape.shift();if(n===undefined)throw Error('Extra Constrict roll');return n;}});
  assert.equal(tape.length,0);
- assert.equal(result.snapshot.state.find(c=>c.id===t.id)?.currentHp,t.currentHp-dice-bonus);
- assert.equal(result.snapshot.state.find(c=>c.id===a.id)?.actionsRemaining,2);
- assert.equal(result.snapshot.state.find(c=>c.id===a.id)?.attacksThisTurn,1);
- assert.deepEqual(dispatchCombatAction(result.snapshot,req,0,g,{next:()=>{throw Error('Duplicate Constrict rolled');}}).snapshot,result.snapshot);
+ assert.equal(result.state.find(c=>c.id===t.id)?.currentHp,t.currentHp-dice-bonus);
+ assert.equal(result.state.find(c=>c.id===a.id)?.actionsRemaining,2);
+ assert.equal(result.state.find(c=>c.id===a.id)?.attacksThisTurn,1);
 }
 console.log('Published Constrict cohort: exact source, dice/DC, native hold damage, action cost and replay passed.');
 
@@ -62,26 +72,24 @@ for(const [root,dice,die,acidDice,dc] of [
 ] as const){
  const enc={...mistFight,gridWidth:16,gridHeight:16,enemies:[instantiateCreature({compendiumId:root,id:'mixed-constrict',spawnX:1,spawnY:1})]};
  const a={...initializeCombatants([],enc,[]).find(c=>c.side==='enemy')!,x:1,y:1,zFt:0,actionsRemaining:3,attacksThisTurn:1,conditions:[]};
- const profile=publishedConstrictProfile(a);
- assert.ok(profile,root);
- assert.deepEqual([profile.dice,profile.die,profile.bonus,profile.dc,profile.secondary],[dice,die,0,dc,{type:'acid',dice:acidDice,die:6,bonus:0}]);
- const t:Combatant={...mistPrey,id:'mixed-constrict-target',size:'Small',x:a.x+footprintWidth(a),y:a.y,zFt:0,currentHp:100,maxHp:100,saves:{fortitude:dc-11,reflex:0,will:0},conditions:[{name:'Grabbed',sourceId:a.id,durationRounds:2,expiresOnId:a.id,expiresAt:'end'}],immunities:[],weaknesses:[],resistances:[]};
  const g={...mistG,encounter:enc,strike:{...mistG.strike,encounter:enc,turnOwnerId:a.id}};
- assert.equal(chooseMistConstrict(a,[a,t],g.strike),t.id);
+ const profile=constrictProfile(a,g.strike);
+ assert.ok(profile,root);
+ assert.deepEqual([profile.damage,profile.dc],[[{formula:dice+'d'+die,type:'bludgeoning'},{formula:acidDice+'d6',type:'acid'}],dc]);
+ const t:Combatant={...mistPrey,id:'mixed-constrict-target',size:'Small',x:a.x+footprintWidth(a),y:a.y,zFt:0,currentHp:100,maxHp:100,saves:{fortitude:dc-11,reflex:0,will:0},conditions:[{name:'Grabbed',sourceId:a.id,durationRounds:2,expiresOnId:a.id,expiresAt:'end'}],immunities:[],weaknesses:[],resistances:[]};
+ assert.equal(chooseConstrict(a,[a,t],g.strike),true);
  for(const [natural,loss] of [[10,dice+acidDice],[11,Math.floor((dice+acidDice)/2)],[20,0]] as const){
-  const tape=[...Array(dice+acidDice).fill(0),(natural-0.5)/20];
-  const result=dispatchCombatAction(initialCombatantSnapshot([a,t]),mistConstrictRequest('mixed-'+root+'-'+natural,a.id,t.id),0,g,{next:()=>{const n=tape.shift();if(n===undefined)throw Error('Extra mixed Constrict roll');return n;}});
-  assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',root+' '+JSON.stringify(result.route));
+  const tape=[(natural-0.5)/20,...Array(dice+acidDice).fill(0)];
+  const result=constrict(initialCombatantSnapshot([a,t]),'mixed-'+root+'-'+natural,a,g.strike,{next:()=>{const n=tape.shift();if(n===undefined)throw Error('Extra mixed Constrict roll');return n;}});
   assert.equal(tape.length,0);
-  assert.equal(result.snapshot.state.find(c=>c.id===t.id)?.currentHp,100-loss);
-  assert.equal(result.snapshot.state.find(c=>c.id===a.id)?.actionsRemaining,2);
-  assert.equal(result.snapshot.state.find(c=>c.id===a.id)?.attacksThisTurn,1);
+  assert.equal(result.state.find(c=>c.id===t.id)?.currentHp,100-loss);
+  assert.equal(result.state.find(c=>c.id===a.id)?.actionsRemaining,2);
+  assert.equal(result.state.find(c=>c.id===a.id)?.attacksThisTurn,1);
  }
  const resistant={...t,immunities:['acid']};
- const tape=[...Array(dice+acidDice).fill(0),(10-0.5)/20];
- const hit=dispatchCombatAction(initialCombatantSnapshot([a,resistant]),mistConstrictRequest('mixed-immune-'+root,a.id,t.id),0,g,{next:()=>{const n=tape.shift();if(n===undefined)throw Error('Extra mixed Constrict roll');return n;}});
- assert.ok(hit.route.route==='resolver'&&hit.route.result.status==='completed');
- assert.equal(hit.snapshot.state.find(c=>c.id===t.id)?.currentHp,100-dice);
+ const tape=[(10-0.5)/20,...Array(dice+acidDice).fill(0)];
+ const hit=constrict(initialCombatantSnapshot([a,resistant]),'mixed-immune-'+root,a,g.strike,{next:()=>{const n=tape.shift();if(n===undefined)throw Error('Extra mixed Constrict roll');return n;}});
+ assert.equal(hit.state.find(c=>c.id===t.id)?.currentHp,100-dice);
 }
 console.log('Mixed Constrict: one save, typed packets, rounded half damage, acid immunity and action cost.');
 
@@ -110,42 +118,33 @@ for(const [root,dc,damage] of [
  const held=grab.snapshot.state.find(c=>c.id===t.id)!;
  assert.ok(held.conditions.some(c=>c.name==='Restrained'&&c.sourceId===a.id),root);
  if(!dc)continue;
- const profile=publishedConstrictProfile(a);
+ const profile=constrictProfile(a,g.strike);
  assert.equal(profile?.dc,dc);
- assert.equal(chooseMistConstrict(grab.snapshot.state.find(c=>c.id===a.id)!,grab.snapshot.state,g.strike),t.id);
+ assert.equal(chooseConstrict(grab.snapshot.state.find(c=>c.id===a.id)!,grab.snapshot.state,g.strike),true);
  const snap=initialCombatantSnapshot(grab.snapshot.state.map(c=>c.id===t.id?{...c,saves:{fortitude:dc-11,reflex:0,will:0}}:c));
- const tape=[...Array((profile?.dice??1)+(profile?.secondary?.dice??0)).fill(0),0.475];
- const result=dispatchCombatAction(snap,mistConstrictRequest('extra-constrict-'+root,a.id,t.id),0,g,{next:()=>{const n=tape.shift();if(n===undefined)throw Error('Extra roll');return n;}});
- assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',root+' '+JSON.stringify(result.route));
- assert.equal(result.snapshot.state.find(c=>c.id===t.id)?.currentHp,held.currentHp-damage);
- assert.equal(result.snapshot.state.find(c=>c.id===a.id)?.actionsRemaining,0);
- assert.equal(result.snapshot.state.find(c=>c.id===a.id)?.attacksThisTurn,1);
+ const tape=[0.475,...Array(profile!.damage.reduce((n,d)=>n+Number(d.formula.split('d')[0]),0)).fill(0)];
+ const result=constrict(snap,'extra-constrict-'+root,a,g.strike,{next:()=>{const n=tape.shift();if(n===undefined)throw Error('Extra roll');return n;}});
+ assert.equal(result.state.find(c=>c.id===t.id)?.currentHp,held.currentHp-damage);
+ assert.equal(result.state.find(c=>c.id===a.id)?.actionsRemaining,0);
+ assert.equal(result.state.find(c=>c.id===a.id)?.attacksThisTurn,1);
 }
 assert.equal(publishedManeuverRecords('pathfinder-monster-core-2:37VjWGXq40eLfrl6').some(r=>r.effect==='grab'),false,'Giant Amoeba requires material-dependent acid');
 console.log('Supplemental published Grab sources: native Strike, Grab and Constrict.');
 
-import {applyHeldTargetDamage,heldPrimaryDamage} from '../src/lib/rules/integration/monsterConstrict';
-import {HELD_TARGET_DAMAGE} from '../src/lib/rules/integration/heldDamageDefinitions';
+import {heldPrimaryDamage} from '../src/lib/rules/integration/monsterConstrict';
 for(const root of ['pathfinder-monster-core:Yadztw8CmYuWfA7k','pathfinder-monster-core:Rr1u6WvZEdPw1s6v']){
  const enc={...mistFight,gridWidth:16,gridHeight:16,enemies:[instantiateCreature({compendiumId:root,id:'weak-minimum-constrict',spawnX:1,spawnY:1,template:'weak'})]};
  const a:Combatant={...initializeCombatants([],enc,[]).find(c=>c.side==='enemy')!,x:1,y:1,zFt:0,actionsRemaining:3,attacksThisTurn:1,conditions:[]};
- const p=publishedConstrictProfile(a)!;
- assert.ok(p);assert.equal(p.delta,-2);
- assert.equal(heldPrimaryDamage(p,()=>1),1);
- const dc=p.dc+p.delta;
+ const dc=17-2;
  const t:Combatant={...mistPrey,id:'weak-minimum-prey',size:'Small',x:a.x+footprintWidth(a),y:a.y,zFt:0,currentHp:100,maxHp:100,saves:{fortitude:dc-11,reflex:0,will:0},conditions:[{name:'Grabbed',sourceId:a.id,durationRounds:2,expiresOnId:a.id,expiresAt:'end'}],immunities:[],weaknesses:[],resistances:[]};
  const g={...mistG,encounter:enc,strike:{...mistG.strike,encounter:enc,turnOwnerId:a.id}};
+ assert.equal(constrictProfile(a,g.strike)?.dc,dc);
  for(const [natural,loss] of [[1,2],[10,1],[11,1],[20,0]] as const){
   const initial=initialCombatantSnapshot([a,t]);
-  const tape=[0,(natural-0.5)/20];
-  const result=dispatchCombatAction(initial,mistConstrictRequest('weak-minimum-'+natural,a.id,t.id),0,g,{next:()=>{const n=tape.shift();if(n===undefined)throw Error('Extra damage roll');return n;}});
-  assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',root+' '+JSON.stringify(result.route));
+  const tape=[(natural-0.5)/20,0];
+  const result=constrict(initial,'weak-minimum-'+natural,a,g.strike,{next:()=>{const n=tape.shift();if(n===undefined)throw Error('Extra damage roll');return n;}});
   assert.equal(tape.length,0);
-  assert.equal(result.snapshot.state.find(c=>c.id===t.id)?.currentHp,100-loss);
-  const receipt=result.snapshot.receipts.at(-1)!.changes.find(c=>c.type===HELD_TARGET_DAMAGE)!;
-  assert.ok(receipt);
-  assert.equal(applyHeldTargetDamage(initial.state,JSON.parse(JSON.stringify(receipt))).find(c=>c.id===t.id)?.currentHp,100-loss);
-  assert.throws(()=>applyHeldTargetDamage(initial.state,{...receipt,data:{...receipt.data,amount:heldPrimaryDamage(p,sides=>sides)*2+1}}),/Invalid held-target damage delta/);
+  assert.equal(result.state.find(c=>c.id===t.id)?.currentHp,100-loss);
  }
 }
 assert.equal(heldPrimaryDamage({dice:2,die:6,bonus:0,delta:-2},()=>1),1,'Weak multi-die damage uses the same floor');

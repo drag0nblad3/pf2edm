@@ -102,6 +102,10 @@ export function reviewedHoldWeapon(a:Combatant,c:ConditionInstance):WeaponAttack
  if(c.holdingWeaponId!==undefined)return;
  return a.weapons.find(w=>reviewedGrabWeapon(a,w));
 }
+/** The condition a published Grab leaves: it lapses at the end of the holder's
+ * next turn unless renewed, and names the limb when the creature has several. */
+export const monsterHold=(a:Combatant,w:WeaponAttack,name:'Grabbed'|'Restrained',rounds=2):ConditionInstance=>({name,sourceId:a.id,holdingReachFt:meleeReachFt(a,w),
+ ...(hasReviewedMultipleGrabLimbs(a)?{holdingWeaponId:w.id}:{}),durationRounds:rounds,expiresOnId:a.id,expiresAt:'end'});
 function reviewedLimbInventoryValid(state:readonly Combatant[]){
  const occupied=new Set<string>();
  for(const t of state)for(const c of held(t)){
