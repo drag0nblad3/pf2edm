@@ -44,7 +44,7 @@ function EventRow({event,units,names,detail}:{names:ReadonlyMap<string,string>;e
 
 /** What just happened, in one place on the map; tap for everything since the player's last turn. */
 export function CombatFeedPanel({context,feedback}:{context:TacticalBoardViewContext;feedback:CombatFeedback}){
-  const {events,latest,sinceLastTurn,playerTurn}=feedback;
+  const {events,latest,sinceLastTurn,playerTurn,playerHasActed}=feedback;
   const units=context.storedCombatants;
   const names=useMemo(()=>shortNames(units),[units]);
   const [open,setOpen]=useState(false);
@@ -53,7 +53,7 @@ export function CombatFeedPanel({context,feedback}:{context:TacticalBoardViewCon
   useEffect(()=>{if(!playerTurn)setOpen(false);},[playerTurn]);
   if(!events.length)return null;
   const showing=!!latest&&Date.now()-latest.at<VISIBLE_MS;
-  const summary=playerTurn?summarizeEffects(sinceLastTurn):[];
+  const summary=playerTurn&&!playerHasActed?summarizeEffects(sinceLastTurn):[];
   const recent=events.slice(playerTurn?-1:-2);
   if(open){
     const rows=sinceLastTurn.length?sinceLastTurn:events.slice(-8);

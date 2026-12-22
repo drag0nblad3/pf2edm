@@ -107,16 +107,22 @@ export function useCombatFeedback(context:TacticalBoardViewContext){
   // The last player turn to finish marks where "since your last turn" begins.
   const playerTurn=activeCombatant?.side==='pc';
   const [sinceIndexId,setSinceIndexId]=useState<string|null>(null);
+  const [turnStartId,setTurnStartId]=useState<string|null>(null);
   const wasPlayerTurn=useRef(playerTurn);
   useEffect(()=>{
-    if(wasPlayerTurn.current&&!playerTurn)setSinceIndexId(eventsRef.current.at(-1)?.id??'');
+    const newest=eventsRef.current.at(-1)?.id??'';
+    if(wasPlayerTurn.current&&!playerTurn){setSinceIndexId(newest);setTurnStartId(null);}
+    if(!wasPlayerTurn.current&&playerTurn)setTurnStartId(newest);
     wasPlayerTurn.current=playerTurn;
   },[playerTurn]);
   const sinceLastTurn=useMemo(()=>{
     if(sinceIndexId===null)return [];
     const start=events.findIndex(e=>e.id===sinceIndexId);
-    return events.slice(start+1).filter(e=>!e.refused&&(e.side!=='pc'||e.action===''));
-  },[events,sinceIndexId]);
-  return {events,latest,sinceLastTurn,playerTurn};
+    const end=turnStartId===null?-1:events.findIndex(e=>e.id===turnStartId);
+    return events.slice(start+1,end<0?undefined:end+1).filter(e=>!e.refused&&(e.side!=='pc'||e.action===''));
+  },[events,sinceIndexId,turnStartId]);
+  /** Something has happened in the current run of player turns, so the summary has served its purpose. */
+  const playerHasActed=turnStartId!==null&&events.at(-1)?.id!==turnStartId;
+  return {events,latest,sinceLastTurn,playerTurn,playerHasActed};
 }
 export type CombatFeedback=ReturnType<typeof useCombatFeedback>;
