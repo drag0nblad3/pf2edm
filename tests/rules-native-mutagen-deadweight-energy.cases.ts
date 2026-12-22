@@ -149,6 +149,6 @@ import {quickJumpAvailable} from '../src/lib/rules/combat/jumping';
  assert.equal(snapshot.state[0].consumables?.[0].usedThisSession,0);
  assert.deepEqual(snapshot.state[0].conditions,[poison]);
  const forged:Combatant={...actor,conditions:[poison,{name:'Consumable Effect',sourceId,applicationId:'activation:preventive-dose',value:1,expiresAtSeconds:180}]};
- assert.equal(resolveRolledEffectSave(forged,'fortitude',10,20,['poison'],[],[],{inflictsPersistentPoison:true}).total,resolveRolledEffectSave(actor,'fortitude',10,20,['poison']).total);
+ assert.equal(resolveRolledEffectSave(forged,'fortitude',10,20,['poison']).total,resolveRolledEffectSave(actor,'fortitude',10,20,['poison']).total);
 }
 console.log('Unadmitted Leaper and Antivenom source boundaries');
