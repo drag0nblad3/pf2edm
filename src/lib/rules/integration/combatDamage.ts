@@ -36,7 +36,7 @@ import {hasReviewedOrcFerocity} from '../imports/monsterSaveModifiers';
 import {boneArmorPlanCurrent} from './ruggedTravel';
 import {resolveRolledEffectSave} from '../combat/statistics';
 import {basicSaveMultiplier,scaleDamage} from '../resolution/damage';
-import {orcFerocityEligible,spendAncestryDailyUse} from '../../ancestryReactions';
+import {paySurvivalReaction,survivalReactionEligible} from '../effects/survivalReaction';
 import {pyrophilicRecoveryAmount} from '../../ancestryCombatPassives';
 import {damageKnockoutConditions,nonlethalKnockoutConditions,vitalityWoundedConditions,dyingAfterDamage,sharedHpPartner,sharedEffectiveMaxHp,sharedCurrentHp,shiftKnockedOutInitiative} from './dyingState';
 import type { Combatant, DamagePacket, ConditionInstance } from '../../../types/pf2e';
@@ -170,7 +170,7 @@ function settleDamage(prev:Combatant[],input:CombatDamageInput,turnOwnerId:strin
   const massive=!link&&isMassiveDamage(pooled,sharedEffectiveMaxHp(target,peer));
   if(massive&&protectedByRegeneration)throw Error('Massive damage with active regeneration requires reviewed death policy');
   const ferocity=!massive&&target.side==='enemy'&&wouldDrop===0&&target.currentHp>0&&(target.hasFerocity||hasReviewedOrcFerocity(target))&&combatReactionEligible(target)&&getConditionValue(target,'Wounded')<3;
-  const pcFerocity=!massive&&extra?.orcFerocity===true&&orcFerocityEligible(target,dmg,isCrit,nonlethal);
+  const pcFerocity=!massive&&extra?.orcFerocity===true&&survivalReactionEligible(target,dmg,isCrit,nonlethal);
   if(extra?.orcFerocity===true&&!pcFerocity&&!massive)throw Error('Orc Ferocity no longer eligible');
   const anyFerocity=ferocity||pcFerocity;
   const newHp=massive?0:anyFerocity?1:wouldDrop;
@@ -263,7 +263,7 @@ function settleDamage(prev:Combatant[],input:CombatDamageInput,turnOwnerId:strin
       quickenedAction:massive||newHp===0?false:c.quickenedAction,
       ...(c.id===targetId?{orcFerocityChoice:undefined}:{}),
       ...(dyingDaily?{daily:dyingDaily}:{}),
-      ...(pcFerocity&&c.id===targetId?{daily:spendAncestryDailyUse(dyingDaily??c.daily,'Orc Ferocity')}:{}),
+      ...(pcFerocity&&c.id===targetId?{daily:paySurvivalReaction(target,dmg,isCrit,nonlethal).daily}:{}),
       actionsRemaining: nextActions,
       conditions: newHp===0&&c.rageSecondWind&&hasCondition(c,'Raging')?applyRageFatigue(nextConditions):nextConditions,
       defeated,

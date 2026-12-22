@@ -57,9 +57,10 @@ const section=(html:string,label:string)=>new RegExp('<strong>\\s*'+label+'\\s*<
 
 const recovery:Record<string,CompiledResource['recovery']>={
  day:{kind:'daily-preparations'},PT1M:{kind:'seconds',seconds:60},PT10M:{kind:'seconds',seconds:600},
+ round:{kind:'round'},turn:{kind:'turn'},
  PT1H:{kind:'seconds',seconds:3600},P1W:{kind:'seconds',seconds:604800},
 };
-const periodText:Record<string,string>={day:'day',PT1M:'(?:1 )?minute',PT10M:'10 minutes',PT1H:'(?:1 )?hour',P1W:'week'};
+const periodText:Record<string,string>={day:'day',round:'round',turn:'turn',PT1M:'(?:1 )?minute',PT10M:'10 minutes',PT1H:'(?:1 )?hour',P1W:'week'};
 const countText=['','once','twice','(?:three times|thrice)','four times','five times'];
 /** A published Frequency line that says anything else is a conflict. */
 const frequencyAgrees=(text:string,max:number,per:string)=>
@@ -212,7 +213,7 @@ export function compileDocs(docs:Iterable<SourceDoc>,overrides:EntryOverrides={}
  return entries.sort((a,b)=>a.sourceId<b.sourceId?-1:1);
 }
 
-function* archiveDocs(root:string):Generator<SourceDoc>{
+export function* archiveDocs(root:string):Generator<SourceDoc>{
  const {manifest}=loadArchive(root); // verifies every hash and count first
  for(const pack of manifest.packs)for(const file of pack.source.files)
   for(const line of fs.readFileSync(path.join(root,file.file),'utf8').split('\n'))if(line)yield JSON.parse(line);

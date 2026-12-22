@@ -238,6 +238,7 @@ jobs:
           - src/lib/rules/imports/foundryTranslation.mjs
           - tests/foundry-unified-compiler.test.mjs
           - scripts/compile-entries.ts
+          - scripts/fuzz-*.ts
           - scripts/entry-*-grammar.mjs
           - scripts/literal-passive-rules.mjs
           - src/lib/rules/core/nativeRollOptions.ts
@@ -248,6 +249,10 @@ jobs:
           - src/data/compendium/compiled-entries.json
           - src/lib/rules/core/triggerOptions.mjs
           - src/lib/rules/integration/legacyReactiveStrike.ts
+          - src/lib/rules/integration/manipulateReactionDriver.ts
+          - src/lib/rules/integration/movementDepartureReactions.ts
+          - src/lib/rules/imports/actionGrants.ts
+          - tests/fuzz-compiled-content.test.ts
           - tests/compile-entries.test.ts
           - tests/entry-triggers.test.ts
           - tests/compiled-entry.test.ts
@@ -1410,7 +1415,7 @@ jobs:
     - name: 'foundry-unified-compiler: entry emission'
       id: foundry_unified_compiler_3
       if: ${{ steps.ci_deps.outcome == 'success' && !cancelled() && needs.changes.outputs.run_foundry_unified_compiler == 'true' && steps.foundry_unified_compiler_1.outcome != 'failure' }}
-      run: bun tests/compile-entries.test.ts && bun tests/entry-triggers.test.ts && bun tests/compiled-entry.test.ts && bun scripts/compile-entries.ts --check
+      run: bun tests/compile-entries.test.ts && bun tests/entry-triggers.test.ts && bun tests/compiled-entry.test.ts && bun tests/fuzz-compiled-content.test.ts && bun scripts/compile-entries.ts --check && bun scripts/fuzz-compiled-content.ts
       env:
         GROUP_TEMP: ${{ runner.temp }}/foundry-unified-compiler
       timeout-minutes: 5

@@ -162,7 +162,7 @@ const orcResolved=resumeCombatAction(JSON.parse(JSON.stringify(orcPending.snapsh
 assert.ok(orcResolved.route.route==='resolver'&&orcResolved.route.result.status==='completed',JSON.stringify(orcResolved.route));
 const orcAfter=orcResolved.snapshot.state.find(c=>c.id===orcDefender.id)!;
 assert.equal(orcAfter.currentHp,1);assert.equal(orcAfter.reactionAvailable,false);
-assert.deepEqual(orcAfter.daily?.ancestryUses,['Orc Ferocity']);
+assert.deepEqual(orcAfter.daily?.classFeatureDailyUses,['feats:PlhPpdwIV0rIAJ8K/frequency']);
 assert.equal(orcAfter.orcFerocityChoice,undefined);
 assert.equal(orcAfter.conditions.find(c=>c.name==='Wounded')?.value,1);
 assert.deepEqual(resumeCombatAction(orcResolved.snapshot,orcDecision,orcPending.snapshot.revision,defensiveGeometry,new SeededRandom(1)).snapshot,orcResolved.snapshot);

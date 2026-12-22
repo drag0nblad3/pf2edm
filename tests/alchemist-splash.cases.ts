@@ -149,7 +149,7 @@ export function checkSplashRecipients(withFire:Combatant[],fum:Combatant,ally:Co
  const survivor=orcAccepted.snapshot.state.find(v=>v.id===orc.id)!;
  assert.equal(survivor.currentHp,1);
  assert.equal(survivor.reactionAvailable,false);
- assert.ok(survivor.daily?.ancestryUses?.includes('Orc Ferocity'));
+ assert.ok(survivor.daily?.classFeatureDailyUses?.includes('feats:PlhPpdwIV0rIAJ8K/frequency'));
  assert.equal(orcDeclined.snapshot.state.find(v=>v.id===orc.id)?.currentHp,0);
  assert.equal(strikeSplashHistoryIssue(orcAccepted.snapshot,sprayArena,1),undefined);
  assert.equal(strikeSplashHistoryIssue(orcDeclined.snapshot,sprayArena,1),undefined);

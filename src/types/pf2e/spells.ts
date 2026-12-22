@@ -243,7 +243,8 @@ export interface DailyResources {
   quickStudyLore?: string;
   /** One daily Rivethun bond; target identity is never inferred from its name. */
   rivethunSpiritBond?: {ownerId:string;kind:'creature'|'terrain';targetId:string;day:number;boundAtSeconds:number};
-  /** Source IDs of automatically spent once-per-day class features. */
+  /** Spent daily uses until daily preparations: a feature's source ID or a compiled
+   * entry's pool ID, listed once per use. */
   classFeatureDailyUses?: string[];
   /** One currently unspent Focus Point from Consume Thrall; only grave spells can spend it. */
   graveFocusRestricted?: true;
