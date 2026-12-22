@@ -1,6 +1,6 @@
 import type {Combatant} from '../../../types/pf2e';
 import {isPublishedBomb,lookupEquipment} from '../../equipmentCompendium';
-import catalog from '../../../data/compendium/runtime-worn-item-rules.json';
+import {wornRevision} from '../imports/wornCatalog';
 import {wornSkillModifiers} from '../imports/wornItemModifiers';
 
 // Pinned Player Core 2 equipment, exact owned worn/invested acquisition.
@@ -18,7 +18,7 @@ export function alchemistGogglesBombBonus(actor:Combatant,bombSourceId:string|un
  const state=actor.wornSkillState;
  if(actor.side!=='pc'||actor.masterCombatantId||actor.companionKind||!actor.sourceCharacterId||
     actor.id!=='comb-pc-'+actor.sourceCharacterId||!state||state.sharedOwner||
-    state.revision!==catalog.revision||!Array.isArray(state.sourceIds)||
+    state.revision!==wornRevision||!Array.isArray(state.sourceIds)||
     new Set(state.sourceIds).size!==state.sourceIds.length)return 0;
  const active=state.sourceIds.filter(id=>Object.hasOwn(goggles,id));
  if(active.length!==1)return 0; // all three occupy the same eyewear slot

@@ -402,4 +402,7 @@ export interface CompiledEntry {
   readonly actions: readonly ActionDefinition[];
   readonly triggers: readonly CompiledTrigger[];
   readonly resources: readonly CompiledResource[];
+  /** How a worn item is worn. Its rules apply only while it is, and only while
+   * invested if it can be. */
+  readonly worn?: { readonly usage: string; readonly invested: boolean; readonly publication: string };
 }

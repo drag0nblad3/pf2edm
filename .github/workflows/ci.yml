@@ -995,16 +995,6 @@ jobs:
       run: bun tests/rules-runtime-modifiers.test.ts
       env:
         NODE_OPTIONS: --max-old-space-size=6144
-    - name: "node scripts/build-runtime-worn-item-rules.mjs --check"
-      if: ${{ !cancelled() && steps.ci_deps.outcome == 'success' && ((needs.changes.outputs.run_integration_verification_coverage == 'true') || (needs.changes.outputs.run_rules_integrated == 'true')) }}
-      run: node scripts/build-runtime-worn-item-rules.mjs --check
-      env:
-        NODE_OPTIONS: --max-old-space-size=6144
-    - name: "node scripts/build-runtime-worn-save-rules.mjs --check"
-      if: ${{ !cancelled() && steps.ci_deps.outcome == 'success' && ((needs.changes.outputs.run_integration_verification_coverage == 'true') || (needs.changes.outputs.run_rules_integrated == 'true')) }}
-      run: node scripts/build-runtime-worn-save-rules.mjs --check
-      env:
-        NODE_OPTIONS: --max-old-space-size=6144
     - name: "node scripts/build-runtime-monster-save-rules.mjs --check"
       if: ${{ !cancelled() && steps.ci_deps.outcome == 'success' && ((needs.changes.outputs.run_integration_verification_coverage == 'true') || (needs.changes.outputs.run_rules_integrated == 'true')) }}
       run: node scripts/build-runtime-monster-save-rules.mjs --check

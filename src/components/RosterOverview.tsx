@@ -4,6 +4,7 @@ import {ChevronDown,ChevronRight,Eye,Shield,Swords} from 'lucide-react';
 import type {CharacterSheet} from '../types/pf2e';
 import {ALL_SKILLS,formatMod,profRankLabel} from '../lib/pf2eRules';
 import {eligibleEidolonWeapon,ownedEidolonHandwraps} from '../lib/rules/imports/eidolonWeaponLink';
+import {describeWornItem} from '../lib/rules/imports/wornCatalog';
 import {ownedWornItemSources,resolveWornItemModifier,reviewedInvestmentUsage,setEidolonInvestment} from '../lib/rules/imports/wornItemModifiers';
 import {buildWeaponInspect,useInspect} from './InspectOverlay';
 import { RosterCharacterFacts, RosterLores } from './RosterCharacterFacts';
@@ -97,7 +98,7 @@ export function RosterOverview({selected,onUpdateCharacter,showStrikesSection,se
                     <p className="mt-2 text-[#9CA3AF]">Confirm worn and invested items from your owned inventory. Reviewed bonuses apply to skills, Perception, and verified saving throws in encounters. Conditional save rules require the actual effect's traits. Other item effects remain manual. Reconfirm investment each day.</p>
                     {ownedWornItemSources(selected).map(item=><label key={item.id} className="flex items-start gap-2 mt-2 p-1 rounded border border-white/5">
                       <input type="checkbox" checked={selected.wornItemRules?.some(x=>x.sourceId===item.id)??false} onChange={event=>{const result=setInventoryWornSource(selected,item.id,event.target.checked);if(result.ok){onUpdateCharacter(result.sheet);setWornNotice(null);}else setWornNotice(result.reason);}}/>
-                      <span>{item.name} · {item.publication}{item.invested?' · Invested':''}<span className="block text-[#9CA3AF]">{[...item.modifiers.map(m=>formatMod(m.value)+' '+m.selector),...(item.saveModifiers??[]).map(m=>formatMod(m.value)+' '+m.type+' '+m.selectors.join('/')+(m.predicate.length?' (conditional)':''))].join(', ')}{item.unhandled?' · Other rules manual':''}</span></span>
+                      <span>{item.name} · {item.publication}{item.invested?' · Invested':''}<span className="block text-[#9CA3AF]">{describeWornItem(item).join(', ')}{item.unhandled?' · Other rules manual':''}</span></span>
                     </label>)}
                     {wornNotice&&<p role="alert" className="mt-2 text-amber-300">{wornNotice}</p>}
                     {!ownedWornItemSources(selected).length&&<p className="mt-2 text-[#9CA3AF]">No supported owned worn items found.</p>}
