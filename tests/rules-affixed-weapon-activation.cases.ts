@@ -46,4 +46,17 @@ const expired=tickConditionDurations([used],[owner.id],'end').combatants[0];
 assert.equal(expired.conditions.some(c=>c.sourceId===POTENCY_CRYSTAL_SOURCE),false);
 assert.deepEqual(projectAffixedWeaponRunes([expired])[0].weapons,owner.weapons);
 assert.equal(projectAffixedWeaponRunes([{...used,consumables:[dose]}])[0].weapons[0].damageDice,1);
+// A creature's paid AC reaction survives the attacker's activation window.
+{
+ const wererat={...defender,recallCreatureId:'pathfinder-monster-core:2k0JX3RFTVRf0KS2',reactionAvailable:true,abilities:[{name:'Nimble Dodge',actions:'reaction',type:'manual',description:''}]} as Combatant;
+ const acAfter=(activate:boolean,dodge:boolean)=>{
+  let run=dispatchCombatAction(initialCombatantSnapshot([owner,wererat]),request,0,g,{next:()=>.5});
+  while(run.snapshot.pending){
+   const open=pendingCombatPrompt(run.snapshot)!,take=open.reactorId===wererat.id?dodge:activate;
+   run=resumeCombatAction(run.snapshot,combatPromptDecision(open,take?open.choices[0].id:null),run.snapshot.revision,g,{next:()=>.5});
+  }
+  return run.snapshot.receipts[0].changes.find(c=>c.type==='strike.check')!.data.ac;
+ };
+ assert.deepEqual([acAfter(false,false),acAfter(false,true),acAfter(true,true)],[20,22,22]);
+}
 console.log('Potency Crystal: pre-roll accept/decline, native damage, stock, replay and end-of-turn expiry.');

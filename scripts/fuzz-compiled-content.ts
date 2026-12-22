@@ -13,6 +13,7 @@ import {RuleRegistry} from '../src/lib/rules/core/ruleRegistry';
 import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
 import {actorDistanceFact,damageTypeOption,naturalReachOption,triggerOptions} from '../src/lib/rules/core/triggerOptions.mjs';
 import {archiveDocs,awaitingVerification,compileDocs,isExcluded,runtimeEntries,runtimeFile,serializeEntries,sourceKind,type SourceDoc} from './compile-entries';
+import {checkDefenseEntry} from './fuzz-defense-entries';
 import {checkPassiveRules} from './fuzz-passive-rules';
 import {checkReactionEntry} from './fuzz-reaction-entries';
 import {checkSurvivalEntry} from './fuzz-survival-entries';
@@ -109,7 +110,8 @@ export function fuzz(docs:readonly SourceDoc[],entries:readonly CompiledEntry[],
    passive.entries++;passive.rules+=r.rules;passive.cases+=r.cases;failures.push(...r.failures);
   }
   if(!e.actions.some(a=>a.automation==='automated'))return;
-  const r=e.actions[0].effects[0].type==='reaction.survive'?checkSurvivalEntry(e,random(e.sourceId),trials):checkReactionEntry(e,runtime,random(e.sourceId),trials);
+  const effect=e.actions[0].effects[0].type,rng=random(e.sourceId);
+  const r=effect==='reaction.survive'?checkSurvivalEntry(e,rng,trials):effect==='reaction.check-modifier'?checkDefenseEntry(e,rng,trials):checkReactionEntry(e,runtime,rng,trials);
   executable.entries++;executable.run+=r.trials?1:0;executable.trials+=r.trials;executable.accepted+=r.accepted;executable.disrupted+=r.disrupted;
   failures.push(...r.failures);
   for(const gap of r.gaps)gaps[gap]=(gaps[gap]??0)+1;
