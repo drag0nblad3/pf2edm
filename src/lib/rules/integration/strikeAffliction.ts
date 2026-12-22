@@ -19,6 +19,7 @@ import {afflictionSaveContext} from './afflictionComposition';
 import {ancestryRecallSaveModifiers} from './ancestryRecallRewards';
 import {applyIncapacitation,dieRollerFromRandom} from '../resolution/checks';
 import {applyCombatDamage} from './combatDamage';
+import {settleCombatConditionGrants} from './combatConditionGrants';
 import {persistentAfflictionIssue,settlePersistentAfflictionExposure,effectiveAfflictionSource,type AfflictionDamagePort} from './afflictionConditions';
 
 export const STRIKE_AFFLICTION='strike.affliction-exposure';
@@ -100,12 +101,15 @@ export function exposureCheck(t:Combatant,a:Combatant,base:NonNullable<ReturnTyp
 }
 export function settleExposure(state:readonly Combatant[],a:Combatant,t:Combatant,sourceItemId:string,instanceId:string,nowSeconds:number,degree:ReturnType<typeof exposureCheck>['degree'],roll:ReturnType<typeof dieRollerFromRandom>){
  let next=[...state];
- const hits:{amount:number;hpLost:number}[]=[];
+ const hits:{amount:number;hpLost:number;damageType?:string}[]=[];
  const damagePort:AfflictionDamagePort=(stage,conditions)=>{
   next=next.map(c=>c.id===t.id?{...c,conditions}:c);
-  const damage=applyCombatDamage(next,{targetId:t.id,rawDamage:stage.packets.reduce((n,p)=>n+p.amount,0),damageType:'poison',extra:{packets:stage.packets,attackerId:a.id,criticalAttack:false,damageSource:{directEffectTraits:stage.traits}}},a.id,roll);
+  if(stage.packets.length){
+  const type=stage.packets[0].type,damage=applyCombatDamage(next,{targetId:t.id,rawDamage:stage.packets.reduce((n,p)=>n+p.amount,0),damageType:type,extra:{packets:stage.packets,attackerId:a.id,criticalAttack:false,damageSource:{directEffectTraits:stage.traits}}},a.id,roll);
   next=damage.state;
-  hits.push({amount:damage.damage,hpLost:damage.hpDamage});
+  hits.push({amount:damage.damage,hpLost:damage.hpDamage,...(type==='poison'?{}:{damageType:type})});
+  }
+  if(stage.lasting.length)next=settleCombatConditionGrants(next,t.id,stage.lasting,undefined,false,nowSeconds);
   const recipient=next.find(c=>c.id===t.id)!;
   return {conditions:recipient.conditions,dead:recipient.defeated};
  };
@@ -173,7 +177,7 @@ function settlePoisonedHit(state:readonly Combatant[],instance:ActionInstance,a:
  const outcome=settlePoisonExposure(state,a,t,w,b,id,plan.nowSeconds,check.degree,sides=>{const n=roll(sides);intervalDice.push(n);return n;});
  const change:StateChange={id,type:STRIKE_AFFLICTION,source:{id:b.sourceItemId,kind:'item',name:'Poison exposure'},entityId:t.id,data:{attackerId:a.id,weaponId:w.id,nowSeconds:plan.nowSeconds,natural,total:check.rollTotal,degree:check.degree,critical,intervalDice}};
  const event:RuleEvent={id:id+':save',type:'check.degree',transactionId:instance.rootId,actorId:t.id,actionId:b.sourceItemId,targetIds:[t.id],data:{natural,dc:check.dc,total:check.rollTotal,degree:check.degree,saveType:b.save}};
- return {state:spendAppliedPoison(outcome.state,spend),changes:[change,spend],events:[event,...outcome.hits.map((hit,i):RuleEvent=>({id:id+':damage:'+i,type:'damage.after',transactionId:instance.rootId,actorId:a.id,actionId:b.sourceItemId,targetIds:[t.id],data:{...hit,damageType:'poison'}}))]};
+ return {state:spendAppliedPoison(outcome.state,spend),changes:[change,spend],events:[event,...outcome.hits.map((hit,i):RuleEvent=>({id:id+':damage:'+i,type:'damage.after',transactionId:instance.rootId,actorId:a.id,actionId:b.sourceItemId,targetIds:[t.id],data:{damageType:'poison',...hit}}))]};
 }
 
 /** Called only from a completed hit's damage settlement, after all defense
@@ -193,5 +197,5 @@ export function settleStrikeAffliction(state:readonly Combatant[],instance:Actio
  const outcome=settleExposure(state,a,t,b.sourceItemId,id,plan.nowSeconds,check.degree,sides=>{const n=roll(sides);intervalDice.push(n);return n;});
  const change:StateChange={id,type:STRIKE_AFFLICTION,source:{id:b.sourceItemId,kind:'creature',name:b.review.definition.kind==='poison'?'Poison exposure':'Disease exposure'},entityId:t.id,data:{attackerId:a.id,weaponId:plan.weaponId,nowSeconds:plan.nowSeconds,natural,total:check.rollTotal,degree:check.degree,intervalDice,...(instance.mode==='reaction'?{reaction:true}:{})}};
  const event:RuleEvent={id:id+':save',type:'check.degree',transactionId:instance.rootId,actorId:t.id,actionId:b.sourceItemId,targetIds:[t.id],data:{natural,dc:check.dc,total:check.rollTotal,degree:check.degree,saveType:b.save}};
- return {state:withSpend(applyReceipt(state,change)),changes:spend?[change,spend]:[change],events:[event,...outcome.hits.map((hit,i):RuleEvent=>({id:id+':damage:'+i,type:'damage.after',transactionId:instance.rootId,actorId:a.id,actionId:b.sourceItemId,targetIds:[t.id],data:{...hit,damageType:'poison'}}))]};
+ return {state:withSpend(applyReceipt(state,change)),changes:spend?[change,spend]:[change],events:[event,...outcome.hits.map((hit,i):RuleEvent=>({id:id+':damage:'+i,type:'damage.after',transactionId:instance.rootId,actorId:a.id,actionId:b.sourceItemId,targetIds:[t.id],data:{damageType:'poison',...hit}}))]};
 }

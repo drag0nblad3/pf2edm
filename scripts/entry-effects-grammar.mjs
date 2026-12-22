@@ -99,3 +99,14 @@ export function toggledModifier(rules){
 }
 /** @param {string} text @param {string} sentence */
 export const hasSentence=(text,sentence)=>sentences(text).includes(sentence);
+/** A single Fly action that needs no fly Speed. `rules` is Foundry's own form:
+ * a manual toggle and a fly Speed behind it, which must state the same Speed.
+ * @param {string} text @param {readonly any[]} rules @param {readonly string[]} [flavor] */
+export function parseShortFlight(text,rules,flavor=[]){
+ const unused=new Set(flavor),left=sentences(text).filter(s=>!unused.delete(s)).map(normal);
+ const speed=/^if you don't normally have a fly speed, you gain a fly speed of ([1-9][0-9]) feet for this movement$/.exec(left[1]??'');
+ if(unused.size||left.length!==3||left[0]!=='you fly'||!speed||left[2]!=="if you aren't on solid ground at the end of this movement, you fall")return;
+ const [toggle,base]=rules;
+ if(rules.length!==2||toggle?.key!=='RollOption'||toggle.toggleable!==true||base?.key!=='BaseSpeed'||base.selector!=='fly'||base.value!==Number(speed[1])||!base.predicate?.includes(toggle.option))return;
+ return [{id:'fly',type:'movement.fly',data:{speedFt:Number(speed[1]),scope:'this-movement',endsOn:'solid-ground'}}];
+}

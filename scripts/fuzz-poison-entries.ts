@@ -16,22 +16,28 @@ import type {Combatant,CombatEncounterData,ConditionInstance} from '../src/types
 import type {SourceDoc} from './compile-entries';
 import type {ReactionResult} from './fuzz-reaction-entries';
 
-export interface PoisonStage {dice?:readonly [number,number];conditions:Readonly<Record<string,number>>}
+/** `lasting` conditions recover on their own terms, not with the stage. */
+export interface PoisonStage {rounds:number;dice?:readonly [number,number];type?:string;conditions:Readonly<Record<string,number>>;lasting:Readonly<Record<string,number>>}
 export interface PublishedPoison {dc:number;rounds:number;stages:readonly PoisonStage[]}
 const names=['Clumsy','Enfeebled','Stupefied','Off-Guard','Fatigued','Confused','Slowed','Sickened','Frightened','Drained','Doomed','Paralyzed','Stunned','Blinded','Unconscious'];
+const outlasting=['Drained','Frightened','Sickened'];
 /** What the document's own markup says, or an error where it says more. */
 export function publishedPoison(doc:SourceDoc):PublishedPoison{
  const text=String(doc.system.description?.value).replace(/@UUID\[[^\]]*\.([A-Za-z-]+)\](?:\{([^}]*)\})?/g,(_,name,label)=>label??name).replace(/<[^>]*>/g,' ');
  const dc=/dc:(\d+)/.exec(text),rounds=/Maximum Duration\s+(\d+) rounds/.exec(text),[,...parts]=text.split(/Stage\s+\d\s/);
  if(!dc||!rounds||!parts.length)throw Error('No published poison');
  return {dc:Number(dc[1]),rounds:Number(rounds[1]),stages:parts.map(part=>{
-  const dice=part.match(/\d+d\d+/g)??[],conditions=Object.fromEntries(names.flatMap(n=>{const m=new RegExp('\\b'+n+'\\b(?: (\\d))?','i').exec(part);return m?[[n,Number(m[1]??0)]]:[];}));
-  const left=part.replace(/@Damage\[|\[poison\]|\]/g,' ').replace(/\d+d\d+/g,' ').replace(/\(1 round\)/,' ').replace(new RegExp('\\b(?:'+names.join('|')+')\\b(?: \\d)?','gi'),' ').replace(/\b(?:poison|damage|plus|and)\b|[\s,.;]/g,'');
-  if(left||dice.length>1||!/\(1 round\)/.test(part))throw Error('Stage says more: '+part.trim());
-  return {...(dice[0]?{dice:dice[0].split('d').map(Number) as unknown as [number,number]}:{}),conditions};
+  const damage=/(\d+)d(\d+)\W+(poison|acid|cold|fire|spirit|electricity|sonic|void)/i.exec(part),rounds=/\((\d) rounds?\)/.exec(part);
+  const all=Object.fromEntries(names.flatMap(n=>{const m=new RegExp('\\b'+n+'\\b(?: (\\d))?','i').exec(part);return m?[[n,Number(m[1]??0)]]:[];}));
+  const pick=(keep:boolean)=>Object.fromEntries(Object.entries(all).filter(([n])=>outlasting.includes(n)===keep));
+  const left=part.replace(/@Damage/g,' ').replace(/\d+d\d+/g,' ').replace(/(?:for 1 round )?\(\d rounds?\)/,' ').replace(new RegExp('\\b(?:'+names.join('|')+')\\b(?: \\d)?','gi'),' ').replace(/\b(?:poison|acid|cold|fire|spirit|electricity|sonic|void|damage|plus|and)\b|[\s,.;[\]]/g,'');
+  if(left||(part.match(/\d+d\d+/g)??[]).length>1||!rounds)throw Error('Stage says more: '+part.trim());
+  return {rounds:Number(rounds[1]),...(damage?{dice:[Number(damage[1]),Number(damage[2])] as const,type:damage[3].toLowerCase()}:{}),conditions:pick(false),lasting:pick(true)};
  })};
 }
 const show=(v:unknown)=>JSON.stringify(v);
+const lastingOf=(conditions:readonly ConditionInstance[])=>Object.fromEntries(outlasting.flatMap(n=>{const c=conditions.find(x=>x.name===n);return c?[[n,c.value??0]]:[];}));
+const same=(a:object,b:object)=>show(Object.entries(a).sort())===show(Object.entries(b).sort());
 const granted=(conditions:readonly ConditionInstance[])=>Object.fromEntries(names.flatMap(n=>{const c=conditions.find(x=>x.name===n&&x.afflictionGrant);return c?[[n,c.value??0]]:[];}));
 const person=(over:Partial<Combatant>)=>({side:'pc',level:5,size:'Medium',y:1,zFt:0,currentHp:2000,maxHp:2000,tempHp:0,conditions:[],weapons:[],attacksThisTurn:0,actionsRemaining:3,sneakAttackDice:0,
  reactionAvailable:false,defeated:false,heroPoints:0,ac:15,speedFt:25,vision:'normal',initiative:1,saves:{fortitude:10,reflex:10,will:10},...over}) as Combatant;
@@ -105,25 +111,39 @@ export function checkPoisonEntry(entry:CompiledEntry,doc:SourceDoc,random:Random
    if((carrier?.affliction?.occurrence.lifecycle.stage??0)!==stage)throw Error('degree '+degrees[degree]+' gave stage '+carrier?.affliction?.occurrence.lifecycle.stage);
    const poisoned=events.filter(e=>e.type==='damage.after'&&e.actionId===sourceId),dice=stage?expect.stages[stage-1].dice:undefined;
    if(poisoned.length!==(dice?1:0))throw Error('poison damage was dealt '+poisoned.length+' times');
+   if(dice&&poisoned[0].data.damageType!==expect.stages[stage-1].type)throw Error('dealt '+String(poisoned[0].data.damageType)+' damage, published '+expect.stages[stage-1].type);
    if(dice&&!(Number(poisoned[0].data.amount)>=dice[0]&&Number(poisoned[0].data.amount)<=dice[0]*dice[1]))throw Error('dealt '+poisoned[0].data.amount+', published '+dice.join('d'));
    const now=granted(after.conditions),wanted=stage?expect.stages[stage-1].conditions:{};
    if(show(Object.entries(now).sort())!==show(Object.entries(wanted).sort()))throw Error('conditions are '+show(now)+', published '+show(wanted));
+   const kept=lastingOf(after.conditions),owed=stage?expect.stages[stage-1].lasting:{};
+   if(!same(kept,owed))throw Error('lasting conditions are '+show(kept)+', published '+show(owed));
+   if(after.maxHp!==2000&&after.maxHp!==undefined&&!owed.Drained)throw Error('maximum Hit Points changed');
    if(stage===1)delivered??=after.conditions;
    accepted++;
   }catch(error){failures.push(label+': '+(error instanceof Error?error.message:String(error)));}
  }
  // Every later stage, by failing each save until the poison runs its course.
  if(!delivered)return {trials:ran,accepted,disrupted:0,gaps:failures.length?[]:['never reached stage 1'],failures};
- let conditions=delivered,dealt:number[]=[];
- const port:AfflictionDamagePort=(due,next)=>{dealt.push(...due.packets.map(p=>p.amount));return {conditions:next,dead:false};};
+ let conditions=delivered,dealt:string[]=[],owed:Record<string,number>={...expect.stages[0].lasting};
+ const port:AfflictionDamagePort=(due,next)=>{
+  dealt.push(...due.packets.map(p=>p.amount+' '+p.type));
+  // Stands in for the combat owner, which keeps the higher value.
+  for(const c of due.lasting)next=[...next.filter(x=>x.name!==c.name),...[next.find(x=>x.name===c.name),c].filter(x=>!!x).sort((a,b)=>(b!.value??0)-(a!.value??0)).slice(0,1) as ConditionInstance[]];
+  return {conditions:next,dead:false};
+ };
  try{
-  for(let round=1;round<=expect.rounds;round++){
+  for(let elapsed=expect.stages[0].rounds,at=1,over=false;!over;at++){
    dealt=[];
+   over=elapsed>=expect.rounds;
+   const round=Math.min(elapsed,expect.rounds),stage=expect.stages[Math.min(at,expect.stages.length-1)];
    conditions=advancePersistentAfflictions(conditions,'victim',600+round*6,()=>'failure',sides=>1+Math.floor(random.next()*sides),'poison',port).conditions;
-   const stage=expect.stages[Math.min(round,expect.stages.length-1)],over=round===expect.rounds,dice=over?undefined:stage.dice,wanted=over?{}:stage.conditions;
-   if(dealt.length!==(dice?1:0)||dice&&!(dealt[0]>=dice[0]&&dealt[0]<=dice[0]*dice[1]))throw Error('round '+round+' dealt '+show(dealt)+', published '+(dice?.join('d')??'nothing'));
-   if(show(Object.entries(granted(conditions)).sort())!==show(Object.entries(wanted).sort()))throw Error('round '+round+' has '+show(granted(conditions))+', published '+show(wanted));
+   const dice=over?undefined:stage.dice,wanted=over?{}:stage.conditions,[amount,type]=(dealt[0]??'').split(' ');
+   if(!over)for(const [n,v] of Object.entries(stage.lasting))owed={...owed,[n]:Math.max(owed[n]??0,v)};
+   if(dealt.length!==(dice?1:0)||dice&&!(type===stage.type&&Number(amount)>=dice[0]&&Number(amount)<=dice[0]*dice[1]))throw Error('round '+round+' dealt '+show(dealt)+', published '+(dice?dice.join('d')+' '+stage.type:'nothing'));
+   if(!same(granted(conditions),wanted))throw Error('round '+round+' has '+show(granted(conditions))+', published '+show(wanted));
+   if(!same(lastingOf(conditions),owed))throw Error('round '+round+' leaves '+show(lastingOf(conditions))+', published '+show(owed));
    if(conditions.some(c=>c.affliction)===over)throw Error(over?'the poison outlasts its maximum duration':'the poison ended early');
+   elapsed+=stage.rounds;
   }
  }catch(error){failures.push(sourceId+' course: '+(error instanceof Error?error.message:String(error)));}
  return {trials:ran,accepted,disrupted:0,gaps:[],failures};

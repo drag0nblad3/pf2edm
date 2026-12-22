@@ -169,6 +169,13 @@ assert.equal(reviewedFlySpeed({...flyer,feats:wings}),undefined);
 assert.equal(reviewedFlySpeed({...flyer,feats:[fledgling]}),15);
 assert.equal(reviewedFlySpeed(flyer),20);
 assert.equal(reviewedFlySpeed({...flyer,level:5,feats:[...flyer.feats!,flightFeat('Juvenile Flight',5)]}),30);
+// Later short flights, each only for the ancestry or heritage that may take it.
+const skyborn:Combatant={...actor,level:9,sourceCharacterId:'crow',playerAncestry:'Tengu',playerHeritage:'Skyborn Tengu',feats:[flightFeat('Soaring Flight',5)]};
+assert.equal(reviewedFlySpeed(skyborn),20);
+assert.equal(reviewedFlySpeed({...skyborn,playerHeritage:'Stormtossed Tengu'}),undefined);
+assert.equal(reviewedFlySpeed({...skyborn,level:4}),undefined);
+assert.equal(reviewedFlySpeed({...skyborn,playerAncestry:'Human',playerHeritage:'Dragonblood',feats:[flightFeat("Dragon's Flight",5)]}),20);
+assert.equal(reviewedFlySpeed({...skyborn,playerAncestry:'Kobold',playerHeritage:'Strongjaw Kobold',feats:[flightFeat('Winglet Flight',9)]}),20);
 const room={...geometry.encounter,id:'flight-test',gridWidth:10,gridHeight:1};
 const fly=(a:Combatant,x:number,round:number)=>dispatchCombatAction(initialCombatantSnapshot([a]),moveRequest('fly-'+round,a.id,'fly',x,0),0,
  {encounter:room,tileMap:new Map(),strike:{...geometry.strike,encounter:room,tileMap:new Map(),turnOwnerId:a.id,round}},{next:()=>0.5});
