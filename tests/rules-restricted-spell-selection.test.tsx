@@ -21,8 +21,8 @@ assert.equal(restrictedSpellSelectionOptions({...wizard,subclassName:'School of 
 assert.equal(restrictedSpellSelectionOptions({...wizard,level:6}).length,0);
 assert.equal(restrictedSpellSelectionOptions(createRecommendedDraft('Fighter',1)).length,0);
 const font=restrictedSpellSelectionOptions(cleric);
-assert.equal(font.length,29,'23 pinned deities, 6 with both fonts');
-assert.equal(new Set(font.map(o=>o.key)).size,29);
+assert.ok(font.length>29,'every pinned deity with a catalogued favored weapon');
+assert.equal(new Set(font.map(o=>o.key)).size,font.length);
 for(const label of ['Asmodeus — Harm','Nethys — Harm','Nethys — Heal','Sarenrae — Heal','Iomedae — Heal','Pharasma — Heal','Urgathoa — Harm'])assert.ok(font.some(o=>o.label===label),label);
 assert.equal(font.some(o=>o.label==='Iomedae — Harm'),false,'only the deity font');
 const blank=renderToStaticMarkup(<RestrictedSpellSelectionPanel draft={wizard} onChange={()=>{}}/>);
@@ -64,8 +64,8 @@ assert.equal(createRestrictedSpellRosterMember(campaign,{...cloistered,clericDom
  const iomedae=restrictedSpellSelectionOptions(cloistered).find(o=>o.label==='Iomedae — Heal')!.selection;
  if(iomedae.kind!=='font')throw Error('Expected Font');
  assert.deepEqual(clericDomainOptions(iomedae.deityId).map(o=>o.domain),['confidence','might','truth','zeal']);
- assert.deepEqual(clericDeitySpells(iomedae.deityId).map(s=>s.name),['Sure Strike','Enlarge']);
- assert.deepEqual(clericDeityBenefits(iomedae.deityId),{name:'Iomedae',skill:'intimidation',skills:['intimidation'],weaponId:'longsword',sanctification:['Holy'],required:true});
+ assert.deepEqual(clericDeitySpells(iomedae.deityId).map(s=>s.name+':'+s.rank),['Sure Strike:1','Enlarge:2','Fire Shield:4']);
+ assert.deepEqual(clericDeityBenefits(iomedae.deityId),{name:'Iomedae',skill:'intimidation',skills:['intimidation'],weaponId:'longsword',weaponIds:['longsword'],natural:[],sanctification:['Holy'],required:true});
  const made=createRestrictedSpellRosterMember(campaign,{...cloistered,clericDomain:{deityId:iomedae.deityId,domain:'might'}},iomedae,a=>a);
  assert.ok(made.ok,JSON.stringify(made));
  if(made.ok){
@@ -88,7 +88,22 @@ assert.equal(createRestrictedSpellRosterMember(campaign,{...cloistered,clericDom
  assert.equal(clericDeityBenefits(zon.deityId)?.weaponId,'spiked_chain');
  const zonCleric=createRestrictedSpellRosterMember(campaign,{...cloistered,clericSanctification:{deityId:zon.deityId,choice:'Unholy'}},zon,a=>a);
  assert.ok(zonCleric.ok&&zonCleric.character.sanctification==='Unholy'&&zonCleric.character.specials.includes('Favored Weapon: Spiked Chain'),JSON.stringify(zonCleric.ok||zonCleric));
- console.log('Cleric deities: all pinned Divine Mysteries deities with fonts, domains, deity spells and benefits.');
+ console.log('Cleric deities: named fonts, domains, deity spells and benefits.');
+}
+
+// Any cleric, any offered deity and font: not only the premade party's god.
+{
+ const failed:string[]=[];
+ for(const level of [1,5])for(const option of restrictedSpellSelectionOptions({...cloistered,level})){
+  if(option.selection.kind!=='font')throw Error('Expected Font');
+  const {deityId}=option.selection;
+  const {clericDeityBenefits}=await import('../src/lib/rules/integration/clericDomains');
+  const benefits=clericDeityBenefits(deityId)!,domain=clericDomainOptions(deityId)[0]?.domain;
+  const made=createRestrictedSpellRosterMember(campaign,{...cloistered,level,clericDomain:domain?{deityId,domain}:undefined,
+   clericSanctification:{deityId,choice:benefits.required?benefits.sanctification[0]:'None',skill:benefits.skill}},option.selection,a=>a);
+  if(!made.ok||!made.character.specials.includes('Deity: '+benefits.name))failed.push(level+' '+option.label);
+ }
+ assert.deepEqual(failed,[]);
 }
 
 import {approvedClericPreparation} from '../src/lib/rules/integration/clericDomains';
@@ -162,3 +177,86 @@ assert.equal(buildCharacterSheetFromDraft({...heavyCloister,selectedFeats:["Warp
 const invalidDeadly=createRestrictedSpellRosterMember(campaign,{...war2,selectedFeats:['Deadly Simplicity']},war2Pick,a=>a);
 assert.ok(invalidDeadly.ok);
 assert.equal(invalidDeadly.character.weapons[0].damageDie,6);
+
+// An uncommon favored weapon opens only for its own deity's cleric.
+{
+ const {strikeWeaponTraitIssue}=await import('../src/lib/rules/integration/strikeWeaponCapability');
+ const {WEAPON_CATALOG}=await import('../src/data/characterBuilder/equipment');
+ const {championStartingWeaponAllowed,CHAMPION_DEITIES,catalogWeaponId}=await import('../src/lib/rules/progression/championDeity');
+ const gated=WEAPON_CATALOG.filter(w=>w.favoredOnly);
+ // Common favored weapons are open to everyone and must still Strike.
+ for(const id of ['gauntlet','spiked-gauntlet','sword-cane','frying-pan']){
+  const open=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),primaryWeaponId:id});
+  const attack=open.weapons.find(w=>w.id==='wpn-b-'+id)!;
+  assert.ok(attack,id);
+  assert.equal(strikeWeaponTraitIssue({side:'pc',weapons:open.weapons,feats:open.feats,level:1} as unknown as Parameters<typeof strikeWeaponTraitIssue>[0],attack,{} as Parameters<typeof strikeWeaponTraitIssue>[2]),undefined,id);
+ }
+ assert.ok(gated.length>5);
+ let made=0;
+ for(const weapon of gated){
+  const god=CHAMPION_DEITIES.find(d=>d.weapons.some(s=>catalogWeaponId(s)===weapon.id)&&restrictedSpellSelectionOptions(cloistered).some(o=>o.selection.kind==='font'&&o.selection.deityId===d.id));
+  if(!god)continue;
+  const pick=restrictedSpellSelectionOptions(cloistered).find(o=>o.selection.kind==='font'&&o.selection.deityId===god.id)!.selection;
+  const draft={...cloistered,clericDeityId:god.id,primaryWeaponId:weapon.id,clericDomain:undefined,
+   clericSanctification:{deityId:god.id,choice:god.sanctification.includes('None')?'None' as const:god.sanctification[0],skill:god.skills[0]}};
+  assert.equal(championStartingWeaponAllowed(cloistered,weapon.id),false,weapon.id);
+  assert.ok(!buildCharacterSheetFromDraft({...cloistered,primaryWeaponId:weapon.id}).weapons.some(w=>w.id==='wpn-b-'+weapon.id),weapon.id);
+  const result=createRestrictedSpellRosterMember(campaign,draft,pick,a=>a);
+  assert.ok(result.ok,weapon.id+' '+JSON.stringify(result));
+  if(result.ok){
+   const owned=result.character.weapons.find(w=>w.id==='wpn-b-'+weapon.id);
+   assert.ok(owned&&owned.attackBonus>=result.character.level+2,'favored weapon training: '+weapon.id);
+   const holder={id:'holder',side:'pc',weapons:[owned],conditions:[],heldWeaponHands:{[owned.id]:owned.handsRequired},shieldHeld:false} as unknown as Parameters<typeof strikeWeaponTraitIssue>[0];
+   assert.equal(strikeWeaponTraitIssue(holder,owned,{enemies:[]} as unknown as Parameters<typeof strikeWeaponTraitIssue>[2]),undefined,weapon.id);
+  }
+  made++;
+ }
+ assert.ok(made>5);
+ assert.equal(createRestrictedSpellRosterMember(campaign,{...cloistered,clericDeityId:'deities:forged'},sarenrae,a=>a).ok,false);
+}
+
+// Every domain of every offered deity yields its own focus spell, except delirium.
+{
+ const {CHAMPION_DEITIES}=await import('../src/lib/rules/progression/championDeity');
+ const missing=new Set<string>(),failed:string[]=[],done=new Set<string>();
+ for(const option of restrictedSpellSelectionOptions(cloistered)){
+  if(option.selection.kind!=='font')continue;
+  const {deityId}=option.selection,god=CHAMPION_DEITIES.find(d=>d.id===deityId)!;
+  const offered=clericDomainOptions(deityId).map(o=>o.domain);
+  for(const domain of god.domains){
+   if(!offered.includes(domain)){missing.add(domain);continue;}
+   if(done.has(domain))continue;
+   const made=createRestrictedSpellRosterMember(campaign,{...cloistered,clericDomain:{deityId,domain},
+    clericSanctification:{deityId,choice:god.sanctification.includes('None')?'None':god.sanctification[0] as 'Holy'|'Unholy',skill:god.skills[0]}},option.selection,a=>a);
+   if(!made.ok||made.character.focusSpells.length!==1)failed.push(domain);
+   done.add(domain);
+  }
+ }
+ assert.deepEqual(failed,[]);
+ assert.deepEqual([...missing],['delirium']);
+ assert.ok(done.size>=60,String(done.size));
+}
+
+// Every listed favored weapon is trained, and a natural favored attack needs no catalog item.
+{
+ const {clericDeityBenefits}=await import('../src/lib/rules/integration/clericDomains');
+ const {CHAMPION_DEITIES,catalogWeaponId}=await import('../src/lib/rules/progression/championDeity');
+ const options=restrictedSpellSelectionOptions(cloistered);
+ for(const name of ['Apsu','Ravithra']){
+  const god=CHAMPION_DEITIES.find(d=>d.name===name)!;
+  assert.ok(god,name);
+  const benefits=clericDeityBenefits(god.id)!;
+  assert.equal(benefits.natural.length,1,name);
+  assert.ok(options.some(o=>o.selection.kind==='font'&&o.selection.deityId===god.id),name);
+ }
+ const multi=CHAMPION_DEITIES.find(d=>d.weapons.filter(s=>catalogWeaponId(s)).length>1&&options.some(o=>o.selection.kind==='font'&&o.selection.deityId===d.id))!;
+ const ids=clericDeityBenefits(multi.id)!.weaponIds;
+ const pick=options.find(o=>o.selection.kind==='font'&&o.selection.deityId===multi.id)!.selection;
+ for(const id of ids){
+  const made=createRestrictedSpellRosterMember(campaign,{...cloistered,clericDeityId:multi.id,primaryWeaponId:id,clericDomain:undefined,
+   clericSanctification:{deityId:multi.id,choice:multi.sanctification.includes('None')?'None':multi.sanctification[0] as 'Holy'|'Unholy',skill:multi.skills[0]}},pick,a=>a);
+  assert.ok(made.ok,multi.name+' '+id+' '+JSON.stringify(made));
+  const attack=made.ok?made.character.weapons.find(w=>w.id==='wpn-b-'+id):undefined;
+  assert.ok(attack&&attack.attackBonus>=3,multi.name+' '+id);
+ }
+}

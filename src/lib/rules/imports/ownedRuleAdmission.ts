@@ -1,4 +1,5 @@
-import type {RuleIssue} from '../core/contracts';
+import type {Json,RuleIssue} from '../core/contracts';
+import {degreeAdjustmentsFrom} from '../core/ruleValueHandlers';
 import type {SkillKey} from '../../../types/pf2e';
 import {RuleRegistry} from '../core/ruleRegistry';
 import {isPredicate} from '../core/predicates';
@@ -7,10 +8,12 @@ import {effectTraitScope,saveActorEffectOptions} from './effectTraitScope';
 import {isDniFeat} from '../../compendium/contentDni';
 import {translateOwnedDamageDefense} from './ownedDefenseTranslation';
 import {translateOwnedGrant,translateUntrainedProficiency} from './ownedGrantTranslation';
+import {admissibleOwnedValue,linkedSlugs,translateOwnedAdjustModifier} from './ownedValueFacts';
 import {translateVitalityRule,translateBreathCapacityRule} from './ownedVitalityTranslation';
 import type {FeatOwner,FeatRuleCatalog,SourceRecord} from './runtimeModifiers';
 import inventory from '../../../data/compendium/owned-rule-inventory.json';
 import {translateEphemeralOffGuard,allEphemeralOptions,allEphemeralNumericFacts} from './ownedEphemeral';
+import {grantFlagProducer,ownedIdentities,ownedRecord,ownerDependentRule,resolveOwnerDependentRules,type OwnedGrantEdge,type SavedChoiceOwner} from './ownedChoiceGrants';
 
 export const SAVE_EFFECT_TRAITS=['emotion','fear','plant','poison','wood','air','electricity','inhaled','disease','fire','auditory','illusion','linguistic','sonic','visual','mental','water','darkness','shadow','trap','cold','olfactory','radiation'] as const;
 const registry=new RuleRegistry();
@@ -124,19 +127,25 @@ export function translateDefaultSaveDegree(rule:Record<string,unknown>,options:R
  const adjustment=rule.adjustment;
  if(!adjustment||typeof adjustment!=='object'||Array.isArray(adjustment)||!Object.keys(adjustment).length)
   return {code:'unsupported-degree-adjustment'} as const;
- // Foundry's `all` upgrade is the same native one-step improvement for
- // every nonterminal result; critical success is already at the ceiling.
- const entries=Object.entries(adjustment);
- const all=entries.length===1&&entries[0][0]==='all'&&entries[0][1]==='one-degree-better';
- if(!all&&entries.some(([from,to])=>!['criticalFailure','failure','success'].includes(from)||to!=='one-degree-better'))
+ // Every Foundry degree change (shifts and fixed results) shares the
+ // registry's degree vocabulary; the native save settles the first match.
+ if(!degreeAdjustmentsFrom({id:'preflight',type:'AdjustDegreeOfSuccess',source:{id:'preflight',kind:'feat',name:'preflight'},data:{}},adjustment as Json))
   return {code:'unsupported-degree-adjustment'} as const;
  if(!Array.isArray(rule.predicate)||!rule.predicate.length)return {code:'unbound-degree-progression'} as const;
  const translated=translatePredicate(rule.predicate,new Map(options));
  if(translated.status!=='candidate'||!('predicate' in translated)||!isPredicate(translated.predicate))
   return {code:translated.code??'unmapped-degree-predicate'} as const;
- return {from:all?['criticalFailure','failure','success']:Object.keys(adjustment),predicate:translated.predicate} as const;
+ return {adjustment:adjustment as Json,predicate:translated.predicate} as const;
 }
 
+/** One selector route table for every owned statistic element kind. */
+function statisticRoute(selector:string,predicate:unknown){
+ return saveSelectors.includes(selector)?{selector:'save',options:saveOptions}:
+   selector==='strike-attack-roll'?{selector:'attack',options:attackOptions}:
+   selector==='ac'?{selector:'ac',options:acOptions}:
+   selector==='initiative'?{selector:'initiative',options:initiativeOptions()}:
+   contextualSkillSelectors.includes(selector)&&scopedSkillPredicate(predicate)?{selector:'skill-check',options:contextualActionOptions(),numericFacts:contextualRankFacts()}:undefined;
+}
 /** Whole-root preflight. A registered handler alone does not establish
  * selector, predicate, acquisition or base-stat ownership. All occurrences
  * must have a complete currently native consumer before any is enabled.
@@ -144,15 +153,23 @@ export function translateDefaultSaveDegree(rule:Record<string,unknown>,options:R
  * combat modifiers and save degree checks.
  * Other registered keys still need their complete source translators/consumers. */
 export function defaultOwnedSourceIssues(source:SourceRecord):RuleIssue[]{
- const issues:RuleIssue[]=[];
+ const {issues,deferred}=sourceDisposition(source);
+ return [...issues,...deferred.map(index=>({code:'owner-selection-required',ruleId:source.id+'/rule:'+index,message:'Resolved only against a saved owner'}))];
+}
+/** Static blockers plus the owner-dependent occurrences (choices, selected
+ * and flagged grants, grant-flag producers) resolved per saved owner. */
+function sourceDisposition(source:SourceRecord):{issues:RuleIssue[];deferred:number[]}{
+ const issues:RuleIssue[]=[],deferred:number[]=[];
  const fail=(code:string,index:number,message:string)=>issues.push({code,ruleId:source.id+'/rule:'+index,message});
  if(source.type!=='feat'||source.parentId!==null||source.system.actionType.value!=='passive'||!['ORC','OGL'].includes(source.publication?.license)){
-  fail('owned-source-lifecycle',-1,'Only open licensed standalone passive feat/feature lifecycle is connected');return issues;
+  fail('owned-source-lifecycle',-1,'Only open licensed standalone passive feat/feature lifecycle is connected');return {issues,deferred};
  }
- if(!source.system.rules.some(rule=>rule.ignored!==true)){fail('owned-source-empty',-1,'No declarative rule elements');return issues;}
+ if(!source.system.rules.some(rule=>rule.ignored!==true)){fail('owned-source-empty',-1,'No declarative rule elements');return {issues,deferred};}
  for(const [index,rule] of source.system.rules.entries()){
   if(rule.ignored===true)continue;
   const kind=typeof rule.key==='string'?rule.key:'unknown';
+  // A statically bound pinned grant stays static; other grant shapes resolve per owner.
+  if(ownerDependentRule(rule)&&!(kind==='GrantItem'&&!('code' in translateOwnedGrant(source,rule)))){deferred.push(index);continue;}
   if(!registry.hasElementHandler(kind)){fail('unsupported-element',index,'No production handler for '+kind);continue;}
   if(translateVitalityRule(rule,20)||translateBreathCapacityRule(rule,5)!==undefined)continue;
   if(kind==='ActiveEffectLike'){
@@ -175,7 +192,7 @@ export function defaultOwnedSourceIssues(source:SourceRecord):RuleIssue[]{
    if('code' in translated)fail(translated.code??'unsupported-dice-override',index,'Unbound base die-size override');
    continue;
   }
-  if(kind==='Resistance'||kind==='Weakness'){
+  if(kind==='Resistance'||kind==='Weakness'||kind==='Immunity'){
    const translated=translateOwnedDamageDefense(rule,20);
    if('code' in translated)fail(translated.code??'unsupported-defense',index,'Unbound damage defense');
    continue;
@@ -183,6 +200,17 @@ export function defaultOwnedSourceIssues(source:SourceRecord):RuleIssue[]{
   if(kind==='GrantItem'){
    const translated=translateOwnedGrant(source,rule);
    if('code' in translated)fail(translated.code??'unsupported-grant',index,'Unbound passive acquisition edge');
+   continue;
+  }
+  if(kind==='AdjustModifier'){
+   const selectors=Array.isArray(rule.selector)?rule.selector:[rule.selector];
+   if(!selectors.length||selectors.some(s=>typeof s!=='string')){fail('unsupported-selector',index,'Invalid selector');continue;}
+   for(const selector of selectors as string[]){
+    const route=statisticRoute(selector,rule.predicate);
+    if(!route){fail('unbound-selector',index,'No complete consumer for '+selector);continue;}
+    const t=translateOwnedAdjustModifier(rule,source.system.rules,route.options,'numericFacts' in route?route.numericFacts:undefined);
+    if('code' in t)fail(t.code,index,'Unbound modifier adjustment');
+   }
    continue;
   }
   if(kind!=='FlatModifier'){fail('unbound-element-consumer',index,'No complete default-on source consumer for '+kind);continue;}
@@ -196,19 +224,16 @@ export function defaultOwnedSourceIssues(source:SourceRecord):RuleIssue[]{
   }
   if(!selectors.length||selectors.some(s=>typeof s!=='string')){fail('unsupported-selector',index,'Invalid selector');continue;}
   for(const selector of selectors as string[]){
-   const route=saveSelectors.includes(selector)?{selector:'save',options:saveOptions}:
-     selector==='strike-attack-roll'?{selector:'attack',options:attackOptions}:
-     selector==='ac'?{selector:'ac',options:acOptions}:
-     selector==='initiative'?{selector:'initiative',options:initiativeOptions()}:
-     contextualSkillSelectors.includes(selector)&&scopedSkillPredicate(rule.predicate)?{selector:'skill-check',options:contextualActionOptions(),numericFacts:contextualRankFacts()}:undefined;
+   const route=statisticRoute(selector,rule.predicate);
    if(!route){fail('unbound-selector',index,'No complete consumer for '+selector);continue;}
-   const translated=translateRule(source,rule,index,{selectors:new Map([[selector,route.selector]]),selectedSelector:route.selector,options:route.options,numericFacts:'numericFacts' in route?route.numericFacts:undefined,allowDisplayLabel:true});
-   if(translated.status!=='candidate'||!('modifier' in translated)||!translated.modifier||!Number.isSafeInteger(translated.modifier.value)||!isPredicate(translated.modifier.predicate)){
+   const translated=translateRule(source,rule,index,{selectors:new Map([[selector,route.selector]]),selectedSelector:route.selector,options:route.options,numericFacts:'numericFacts' in route?route.numericFacts:undefined,allowDisplayLabel:true,
+     allowFormulaValue:true,allowLinkedSlug:typeof rule.slug==='string'&&linkedSlugs(source.system.rules).has(rule.slug)});
+   if(translated.status!=='candidate'||!('modifier' in translated)||!translated.modifier||!admissibleOwnedValue(translated.modifier.value)||!isPredicate(translated.modifier.predicate)){
     fail(translated.code??'unsupported-modifier',index,'message' in translated?String(translated.message):'Unsupported modifier');
    }
   }
  }
- return issues;
+ return {issues,deferred};
 }
 /** Implicit class projection currently owns only the protection domain. */
 export function isNativeProtectionRoot(id:string):boolean{
@@ -219,18 +244,90 @@ export function isNativeProtectionRoot(id:string):boolean{
   return !('code' in t)&&t.data.selector==='off-guard-protection-level';
  });
 }
-const dispositions=new Map<string,readonly RuleIssue[]>();
+const dispositions=new Map<string,ReturnType<typeof sourceDisposition>>();
+const staticDisposition=(record:SourceRecord)=>{
+ if(!dispositions.has(record.id))dispositions.set(record.id,sourceDisposition(record));
+ return dispositions.get(record.id)!;
+};
 export function defaultOwnedRuleDisposition(id:string):readonly RuleIssue[]|undefined{
  const record=records.get(id);if(!record)return undefined;
- if(!dispositions.has(id))dispositions.set(id,defaultOwnedSourceIssues(record));
- return dispositions.get(id);
+ const d=staticDisposition(record);
+ return d.deferred.length?defaultOwnedSourceIssues(record):d.issues;
 }
 
+/** Owner-aware acquisition closure. Grant flags come from every source the
+ * saved owner reaches; a grant edge is bound when its target is an exact
+ * identity already on the sheet (counted on its own) or is itself admitted
+ * whole. A rule-less target that is not on the sheet stays blocked. */
+export function ownedAcquisition(context:SavedChoiceOwner){
+ const identities=ownedIdentities(context);
+ const flags=new Map<string,Readonly<Record<string,string>>>();
+ const reached=new Set<string>();
+ const resolve=(r:SourceRecord)=>resolveOwnerDependentRules(context,r,flags);
+ // Fixed point over flags: a producer can be reached only through a choice.
+ for(let pass=0,grew=true;grew&&pass<16;pass++){
+  grew=false;
+  const ids=[...new Set([...identities,...reached])];
+  for(const id of ids){
+   const r=ownedRecord(id);if(!r)continue;
+   if(!reached.has(id)){reached.add(id);grew=true;}
+   for(const rule of r.system.rules)if(rule.ignored!==true){const f=grantFlagProducer(rule);if(f&&!flags.has(f.scope)){flags.set(f.scope,f.flags);grew=true;}}
+   for(const e of resolve(r).edges)if(!reached.has(e.targetId)&&ownedRecord(e.targetId)){reached.add(e.targetId);grew=true;}
+  }
+ }
+ const memo=new Map<string,{issues:RuleIssue[];edges:OwnedGrantEdge[];actions:string[]}>();
+ const admit=(id:string,stack:readonly string[]):{issues:RuleIssue[];edges:OwnedGrantEdge[];actions:string[]}=>{
+  if(memo.has(id))return memo.get(id)!;
+  const record=ownedRecord(id);
+  if(!record)return {issues:[{code:'no-rule-inventory',ruleId:id,message:'No owned rule record'}],edges:[],actions:[]};
+  const d=staticDisposition(record),out={issues:[...d.issues],edges:[] as OwnedGrantEdge[],actions:[] as string[]};
+  if(d.deferred.length){
+   const owner=resolve(record);
+   out.issues.push(...owner.issues);
+   // Every resolved edge is an ordinary registry GrantItem in acquisition scope.
+   const grants=registry.collect(owner.edges.map(e=>({id:JSON.stringify([context.id,id,e.index]),type:'GrantItem',
+    source:{id,kind:'feat' as const,name:record.name,edition:record.publication.remaster?'remaster' as const:'legacy' as const,origin:'foundryvtt/pf2e@'+catalog.revision+':'+record.file},data:{targetId:e.targetId}})),
+    {actorId:context.id,targetIds:[],actionId:'owned:acquisition',source:{id:'owned:acquisition',kind:'basic',name:'Owned acquisition'},traits:{},facts:{},options:[]});
+   out.issues.push(...grants.issues);
+   for(const edge of owner.edges.filter(e=>grants.itemGrants.some(g=>g.targetId===e.targetId))){
+    const rid=id+'/rule:'+edge.index,target=ownedRecord(edge.targetId);
+    if(stack.includes(edge.targetId)){out.issues.push({code:'grant-cycle',ruleId:rid,message:'Cyclic grant'});continue;}
+    if(target&&typeof context.level==='number'&&(target.level??0)>context.level){out.issues.push({code:'owned-source-level',ruleId:rid,message:'Granted source level exceeds owner level'});continue;}
+    if(identities.has(edge.targetId)){out.edges.push(edge);continue;}
+    if(!target&&edge.targetId.startsWith('actions:')){out.issues.push({code:'grant-action-probe-required',ruleId:rid,message:'Granted action needs an execution probe'});out.actions.push(edge.targetId);continue;}
+    if(!target){out.issues.push({code:'grant-target-unencoded',ruleId:rid,message:'Granted source has no rule elements and no sheet identity'});continue;}
+    const child=admit(edge.targetId,[...stack,id]);
+    if(child.issues.length)out.issues.push({code:'grant-target-blocked',ruleId:rid,message:'Granted '+target.name+': '+[...new Set(child.issues.map(i=>i.code))].join(', ')});
+    else out.edges.push(edge);
+   }
+  }
+  memo.set(id,out);
+  return out;
+ };
+ return {identities,admit:(id:string)=>admit(id,[])};
+}
+
+/** A root whose every rule is acquisition (choices, grants, grant flags),
+ * down to targets that are on the sheet or are themselves pure acquisition.
+ * The acquisition graph is then its complete native consumer. */
+export function isNativeAcquisitionRoot(id:string,context:SavedChoiceOwner):boolean{
+ const acquisition=ownedAcquisition(context);
+ const pure=(rid:string,stack:readonly string[]):boolean=>{
+  const r=ownedRecord(rid);
+  const rules=r?.system.rules.filter(x=>x.ignored!==true)??[];
+  if(!r||!rules.length||stack.includes(rid)||!rules.every(ownerDependentRule))return false;
+  const a=acquisition.admit(rid);
+  return !a.issues.length&&a.edges.every(e=>acquisition.identities.has(e.targetId)||pure(e.targetId,[...stack,rid]));
+ };
+ return pure(id,[]);
+}
 /** Existing reviewed catalogs are transitional overrides, never required
  * for admission of a new source. Exact duplicate grants collapse by ID.
  * No name-only acquisition or partial-source activation. */
-export function defaultOwnedRules(owner:FeatOwner,overrides:ReadonlySet<string>,revision:string){
+export function defaultOwnedRules(owner:FeatOwner,overrides:ReadonlySet<string>,revision:string,context:FeatOwner=owner){
  if(revision!==catalog.revision)throw Error('Owned rule archive revision mismatch');
+ let acquisition:ReturnType<typeof ownedAcquisition>|undefined;
+ const granted:string[]=[];
  const admitted:SourceRecord[]=[],issues:RuleIssue[]=[],seen=new Set<string>();
  const ruleIds=new Set<string>();
  for(const feat of owner.feats??[]){
@@ -259,24 +356,37 @@ export function defaultOwnedRules(owner:FeatOwner,overrides:ReadonlySet<string>,
    invalid('owned-source-activation','Owned action requires an activation consumer');continue;
   }
   seen.add(id);
-  const blockers=defaultOwnedRuleDisposition(id)!;
+  let blockers:readonly RuleIssue[];
+  if(staticDisposition(record).deferred.length){
+   acquisition??=ownedAcquisition(context);
+   const a=acquisition.admit(id);blockers=a.issues;
+   if(!blockers.length)granted.push(...a.edges.filter(e=>!acquisition!.identities.has(e.targetId)).map(e=>e.targetId));
+  }else blockers=staticDisposition(record).issues;
   if(blockers.length){issues.push(...blockers);continue;}
   admitted.push(record);
   for(const [i,rule] of record.system.rules.entries())if(rule.ignored!==true)ruleIds.add(id+'/rule:'+i);
+ }
+ // Admitted grants make their (whole, admitted) targets owned sources too.
+ for(let i=0;i<granted.length;i++){
+  const id=granted[i];if(seen.has(id)||overrides.has(id))continue;
+  seen.add(id);const record=ownedRecord(id);if(!record)continue;
+  admitted.push(record);
+  for(const [j,rule] of record.system.rules.entries())if(rule.ignored!==true)ruleIds.add(id+'/rule:'+j);
+  if(staticDisposition(record).deferred.length)granted.push(...acquisition!.admit(id).edges.filter(e=>!acquisition!.identities.has(e.targetId)).map(e=>e.targetId));
  }
  return {records:admitted,ruleIds,issues};
 }
 
 /** Read-only diagnostics from the same admission decision used at runtime.
  * No name matching, no alternative eligibility policy. */
-export function inspectOwnedFeat(owner:FeatOwner,feat:NonNullable<FeatOwner['feats']>[number],overrides:ReadonlySet<string>,revision:string){
+export function inspectOwnedFeat(owner:FeatOwner,feat:NonNullable<FeatOwner['feats']>[number],overrides:ReadonlySet<string>,revision:string,context:FeatOwner=owner){
  const id=feat.sourceLink?.documentId??feat.publishedFeatSourceId??(typeof feat.id==='string'&&feat.id.startsWith('feats:')?feat.id:undefined);
  if(!id)return {status:'missing-identity',blockers:[]};
  const record=records.get(id);
  if(!record)return {status:'no-rule-inventory',sourceId:id,blockers:[]};
  const ruleKeys=[...new Set(record.system.rules.filter(rule=>rule.ignored!==true).map(rule=>String(rule.key??'unknown')))];
  if(overrides.has(id))return {status:'transitional-override',sourceId:id,blockers:[],ruleKeys};
- const result=defaultOwnedRules({...owner,feats:[feat]},overrides,revision);
+ const result=defaultOwnedRules({...owner,feats:[feat]},overrides,revision,context);
  const blockers=result.issues.map(issue=>{
   const index=Number(issue.ruleId?.split('/rule:')[1]);
   return {code:issue.code,key:Number.isSafeInteger(index)&&index>=0?String(record.system.rules[index]?.key??'unknown'):'source',occurrence:issue.ruleId,message:issue.message};

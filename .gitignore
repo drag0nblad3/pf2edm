@@ -9,3 +9,4 @@ coverage/
 campaign-census.json
 dev-dist/
 docs/MASTER_PRIMITIVE_INVENTORY.md
+.typecheck/

@@ -148,6 +148,7 @@ assert.ok(defaultOwnedSourceIssues({...heatSource,system:{...heatSource.system,r
 console.log('Default owned damage defenses: literal/scaled resistances, combined resistance and weakness, exact acquisition, native mitigation, deduplication and closed source grammar passed');
 
 import './owned-passive-grants.cases';
+import './owned-choice-grants.cases';
 
 import './owned-actor-projection.cases';
 import './gang-up-campaign.cases';

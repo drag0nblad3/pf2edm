@@ -105,11 +105,16 @@ export function translateRule(record, rule, index, context = {}) {
   // A literal slug is inert only when no sibling rule references it. Never
   // discard linked adjustment semantics (e.g. AdjustModifier).
   const inertSlug = literal(rule.slug) && /^[a-z0-9-]+$/.test(rule.slug) && Array.isArray(record.system?.rules) && !record.system.rules.some((s,i)=>i!==index && JSON.stringify(s).includes(rule.slug));
-  const extra = Object.keys(rule).filter(k=>!flatFields.has(k)&&!(k==='label'&&context.allowDisplayLabel===true&&typeof rule.label==='string')&&!(k==='slug'&&inertSlug));
+  const linkedSlug = context.allowLinkedSlug === true && literal(rule.slug) && /^[a-z0-9-]+$/.test(rule.slug);
+  const extra = Object.keys(rule).filter(k=>!flatFields.has(k)&&!(k==='label'&&context.allowDisplayLabel===true&&typeof rule.label==='string')&&!(k==='slug'&&(inertSlug||linkedSlug)));
   if (extra.length) return reject('unhandled-field','Additional rule fields: '+extra.sort().join(', '));
   if (rule.ignored !== undefined && rule.ignored !== false)
     return reject('malformed-rule','Invalid ignored flag');
-  if (typeof rule.value !== 'number' || !Number.isFinite(rule.value))
+  // Formula values pass through unevaluated; the registry resolves them
+  // against roll-local facts and the TS admitter checks their fact domain.
+  const formula = context.allowFormulaValue === true && (typeof rule.value === 'string' && rule.value.length <= 1024 ||
+    object(rule.value) && Array.isArray(rule.value.brackets));
+  if (!formula && (typeof rule.value !== 'number' || !Number.isFinite(rule.value)))
     return reject('dynamic-value','Only finite literal numbers are translated');
   const type = rule.type ?? 'untyped';
   if (!types.has(type)) return reject('unsupported-modifier-type','Unsupported type: '+String(type));
@@ -130,7 +135,7 @@ export function translateRule(record, rule, index, context = {}) {
   const source = {id:record.id,kind:'feat',name:record.name,
     edition:record.publication?.remaster===true?'remaster':'legacy',
     origin:'foundryvtt/pf2e:'+record.file};
-  return {id,key,status:'candidate',modifier:{id,source,selector,type,value:rule.value,predicate:translated.predicate},
+  return {id,key,status:'candidate',modifier:{id,source,selector,type,value:rule.value,predicate:translated.predicate,...(linkedSlug?{slug:rule.slug}:{})},
     requirements:['Verify owner-instance identity and acquired-feat lifecycle','Verify canonical selector and complete roll-option domain','Verify modifier identity/deduplication and resolver parity']};
 }
 

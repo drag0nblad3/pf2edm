@@ -310,3 +310,19 @@ const intuitiveRoot={...classifyImportedFeat('Intuitive Crafting','Ancestry',1),
 assert.equal(repairCheck({...crafter,feats:[intuitiveRoot]},15,false,1)?.degree,'failure');
 
 import './foundry-compat-ancestry-training.cases';
+
+// Murderous Thorns adds deadly d6 to the Hidden Thorn attack only, at build and on advancement.
+{
+ const {projectAncestryNaturalUpgrade}=await import('../src/lib/ancestryNaturalWeapons');
+ const hidden={...classifyImportedFeat('Hidden Thorn','Ancestry',1),slot:'Ancestry Feat 1'};
+ const murderous={...classifyImportedFeat('Murderous Thorns','Ancestry',5),slot:'Ancestry Feat 5'};
+ const thorns=(feats:typeof hidden[],level:number)=>ancestryFeatWeapons(feats,level,mods,2,0,false,'Ghoran')[0];
+ assert.ok(thorns([hidden,murderous],5).traits.includes('deadly d6'));
+ assert.ok(!thorns([hidden],5).traits.includes('deadly d6'));
+ assert.ok(!thorns([hidden,murderous],4).traits.includes('deadly d6'));
+ assert.equal(ancestryFeatWeapons([murderous],5,mods,2,0,false,'Ghoran').length,0);
+ assert.ok(projectAncestryNaturalUpgrade(thorns([hidden],5),'Ghoran',[murderous],5).traits.includes('deadly d6'));
+ const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',5),ancestryName:'Ghoran',
+  heritageName:BUILDER_ANCESTRIES.find(a=>a.name==='Ghoran')!.heritages[0].name,selectedFeats:['Hidden Thorn','Murderous Thorns'],attachCompanion:false});
+ assert.ok(sheet.weapons.find(w=>w.id==='ancestry-feat-AoibfCoLi2FaTvcH')?.traits.includes('deadly d6'));
+}

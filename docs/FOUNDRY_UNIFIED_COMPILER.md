@@ -1,6 +1,26 @@
-# Unified Foundry content compiler
+# Primary offline Foundry compiler
 
-Offline, deterministic review pipeline; not a second gameplay runtime. Start with [data map](FOUNDRY_DATA_MAP.md) and [composition quick reference](COMPOSITION_QUICK_REF.md).
+The [tracker](ENGINE_CONSOLIDATION_TRACKER.md) records implementation status. The following build contract replaces review-only admission. `scripts/compile-entries.ts` emits Unified IR shards (3.1, in progress). `foundry-unified-compiler.mjs` still emits audit reports.
+
+## Build stages
+
+1. Verify manifest hashes and stable IDs in `data/pf2e-source`. Before translation apply `content-dni.json` and rare-default DNI. Whole exclusions emit `dni`, outside the eligible denominator, extraction and arena. Record excluded clauses individually as `dni` and compile every eligible clause. Preserve saved-sheet rechoice without substitution.
+2. Deterministically parse Rule Elements, Effect items, spells, equipment, creatures and hazards into the [Unified IR](COMPOSITION_QUICK_REF.md). Resolve embedded ownership, grants and inline @Damage, @Check, @Template and @UUID links. Preserve malformed occurrences, missing references and unsupported expressions as blockers. Never execute upstream code.
+3. Empty system.rules cannot certify non-mechanical content. Eligible mechanical prose without a translation is `uncompiled`. Preserve unresolved text in unresolvedClauses and mark incomplete translations `partial`. Run `node scripts/query-dni.mjs --id <id> --scan` before authoring each prose batch. Rank by sessions 1–6 census impact, then Core L0–4 equipment, L1–5 feats, R0–3 spells and L−1–5 bestiary.
+4. Extract multi-step activities, reactions, afflictions, zones and other prose into static declarations offline. Any model-assisted authoring stays offline. Apply a single source-ID keyed correction file, `src/data/compendium/ir-overrides.json`, before validation. Reject conflicting or orphan corrections. Never bypass DNI.
+5. Check schema, references and pinned action costs, traits, saves, dice, range and frequency. Require complete eligible clauses and deterministic headless execution before `automated`. Count verified prose actions and triggers separately. No manual per-entry stamp or review list.
+6. Emit stable, sorted JSON shards by source kind. Rebuild transitively over old and new dependency edges including removals and translator changes. Compare incremental and clean builds. Commit validated runtime shards only after campaign parity. No live fetch, model, platform globals or runtime writes to content.
+
+## Entry emission
+
+```sh
+bun scripts/compile-entries.ts                 # counts only
+bun scripts/compile-entries.ts --out /tmp/ir   # one JSON shard per source kind
+```
+
+It decides DNI first, then compiles structured frequency, consumable uses, action cost and traits, and Trigger sentences that match `scripts/entry-triggers-grammar.mjs` in full. A triggered ability's effects compile only when `scripts/entry-effects-grammar.mjs` understands every sentence. `src/data/compendium/ir-overrides.json` lists exact flavor sentences by source ID; stale, orphan and DNI corrections fail the build. Modifiers, resistances and weaknesses of passive sources compile through `scripts/literal-passive-rules.mjs` when the shared registry reads them, the native roll projection supplies every predicate option and owner facts supply every formula input. Everything else stays in `unresolvedClauses`. An action without compiled effects is `manual`, so shared dispatch never offers or fires it. An owner that evaluates triggers supplies the options in `triggerOptions`. The CLI refuses to write under `src` or `data`.
+
+## Current diagnostic commands
 
 ```sh
 node --test tests/foundry-unified-compiler.test.mjs
@@ -9,10 +29,6 @@ node scripts/foundry-unified-compiler.mjs --out /tmp/foundry-unified.json
 node scripts/foundry-unified-compiler.mjs --previous /tmp/foundry-unified.json --out /tmp/foundry-next.json --delta-out /tmp/foundry-delta.json
 ```
 
-- Verify pinned archive hashes, identities and census; retain every occurrence (including disabled/malformed), raw fields, fingerprints, blockers and dependencies. Reuse existing automation/spell/effect translators. No executable upstream expressions, network, platform globals or runtime writes.
-- Keep syntax/translation candidates, review definitions and native readiness separate. Unknown fields, predicates, dynamic values and non-exact references fail closed. An exact grant or choice reference does not activate anything; name candidates require explicit revision/fingerprint-bound approval.
-- Native activation requires complete occurrence inventory, scoped capability IDs, ownership/context, provenance, lifecycle and actual behavior evidence. Preserve existing audited bindings. Compiler output cannot certify runtime-bound, executable or verified stages.
-- Follow old and new dependency/embedded ownership edges transitively; track removals and translator identity. Previous reports are advisory, outputs deterministic and create-only, outside source/runtime directories.
-- Rank distinct low-level roots, single observed blockers then wider impact; overlapping counts are opportunities, not automation promises. Do not commit generated reports.
+Keep diagnostic reports outside source control. Existing fingerprints support incremental diagnostics. Preserve audited bindings until verified migration.
 
 [Historical compiler batches and detailed review formats](archive/FOUNDRY_UNIFIED_COMPILER.md).

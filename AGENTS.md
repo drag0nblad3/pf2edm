@@ -1,6 +1,6 @@
 # PF2EDM development instructions
 
-Read this file and [WORK_IN_PROGRESS.md](WORK_IN_PROGRESS.md) at the start of every task. Read only the contract in [ARCHITECTURE.md](ARCHITECTURE.md) that applies to your task. Load [VERIFICATION.md](VERIFICATION.md) only when running verification/CI checks, and [ROADMAP.md](ROADMAP.md) only for milestone planning. Dated rationale and historical context live in [docs/DECISIONS.md](docs/DECISIONS.md). The user's latest instructions take precedence over everything here.
+Read this file, [WORK_IN_PROGRESS.md](WORK_IN_PROGRESS.md) and [engine consolidation tracker](docs/ENGINE_CONSOLIDATION_TRACKER.md) at the start of every task. Read only the contract in [ARCHITECTURE.md](ARCHITECTURE.md) that applies to your task. Load [VERIFICATION.md](VERIFICATION.md) only when running verification/CI checks, and [ROADMAP.md](ROADMAP.md) only for milestone planning. Dated rationale and historical context live in [docs/DECISIONS.md](docs/DECISIONS.md). The user's latest instructions take precedence over everything here.
 
 ## Query tools (use instead of reading large JSONs)
 Never load generated compendiums, whole diffs, archives, or giant JSON registries into context. Follow [docs/TOKEN_EFFICIENT_WORK.md](docs/TOKEN_EFFICIENT_WORK.md):
@@ -9,21 +9,15 @@ Never load generated compendiums, whole diffs, archives, or giant JSON registrie
 - **DNI & integrability scan:** `node scripts/query-dni.mjs --name "<name>" --scan` and `--add-entry <json>`
 - **Runtime/review catalogs:** `node scripts/query-compendium.mjs --list` or `--catalog <name> --name "<term>"`
 
-## 1. Architecture & composition rules (highest priority)
-- **Consolidate, do not extend transitional execution:** Never add or extend legacy, player-specific, enemy-specific, or hazard-specific execution routes for universal mechanics. Fix the common mechanical owner, migrate callers to it, and retire superseded code once verified. AI chooses legal actions/targets; the same engine resolves effects for players, enemies, and hazards. Retain already-working behavior until its replacement is verified. Review pending PRs against this gate even if CI is green.
-- **Declarative composition only:** Do not create spell-specific profile switches, family payload interpreters, or per-content executors. Compile multi-primitive actions into one ordered declarative program with typed dependencies/branches and execute through `PrimitiveNativeRegistry`, `EffectRegistry`, and `ActionResolver`. See [docs/COMPOSITION_QUICK_REF.md](docs/COMPOSITION_QUICK_REF.md) (full contract: [docs/RULES_AUTOMATIC_ACTION_COMPOSITION.md](docs/RULES_AUTOMATIC_ACTION_COMPOSITION.md)).
-- **No content leaks into core files:** Do not add content helpers to `statistics.ts`, `defensiveGeometry.ts`, or `playerRules.ts`, feature-specific `Combatant` fields, or content-named effect handlers.
-- **Primitive inventory gate:** Before building/extending a mechanic, query `scripts/query-concepts.mjs` (or generate `docs/MASTER_PRIMITIVE_INVENTORY.md` via `node scripts/build-master-primitive-inventory.mjs`) and reuse existing primitives. Register every new reusable mechanic via `scripts/query-concepts.mjs --upsert` with a stable semantic ID, `implementation.path`/`symbol`, highest evidence-supported `stage`, `testCandidate`, and `integrationEvidence`. Reviewers must reject undocumented primitives.
+## 1. Architecture & composition
+- All new content goes through the [offline compiler](docs/FOUNDRY_UNIFIED_COMPILER.md), [Unified IR](docs/COMPOSITION_QUICK_REF.md) and general RuleRegistry. Ban all new content-named files in `src/lib/rules/integration/`, content-specific executors anywhere and new `runtime-*.json` or `reviewed-*.json` registries.
+- Extend common owners only. No content switches in statistics, geometry or player rules, bespoke Combatant fields or parallel execution paths. Players, AI and hazards share ActionResolver, EffectRegistry and PrimitiveNativeRegistry. Retain working behavior through verified parity, then delete superseded paths immediately.
+- Query concepts first. Reuse or extend existing primitives. Upsert only genuinely new reusable capabilities in `mechanicalConcepts.json` with stable ID, implementation path/symbol, supported stage, test candidate and integration evidence. No per-entry sourceFingerprint or reviewed allowlist gate.
 
-## 2. Current stage: Stage 1 — basic content functionality first
-**Breadth of working content in ordinary play comes before depth of verification, rare interactions, or polish** (Stage 2 is deferred).
-- **Selection test:** What ordinary content that cannot currently be used will this change enable? If only a rare scenario, extra assurance for a working mechanic, or polish, defer it and pick a basic-functionality blocker.
-- **Stop once basic functionality works:** Record remaining items and move to the next missing family. Do not add exhaustive permutations, degree/seed matrices, or niche compatibility cases when ordinary play works.
-- **Campaign-measured coverage:** Prioritize by `bun run census` entries unlocked and report the census delta in every rules PR. Supported Foundry rule elements on core `RuleRegistry` (`src/lib/rules/core/ruleRegistry.ts`) run automatically by compendium ID—no per-item allowlists. `runtime-*-rules.json` files are override/exception lists, not admission gates.
-- **Campaign feat batches:** Implement campaign-relevant feats in batches without blocking on exact-source stamps, exhaustive clause proofs, or per-feat tests. A trusted campaign/native/imported feat may bind by unambiguous normalized name, class/category, and level when exact ID is absent (never override a conflicting ID or grant unowned content). Retain unresolved clauses explicitly as `partial`; never label partial behavior `automated`.
-- **Execution order:** (1) Execution probes for uncredited families (actions/reactions, party equipment, enemy domain checks), (2) shared spell primitives, (3) generic applier for Foundry effect items & inline `@UUID`/`@Damage`/`@Check`/`@Template` links, (4) standard creature abilities as reusable primitives (Grab, Reactive Strike, Knockdown, Ferocity, Swallow Whole, Push/Pull + senses), (5) rule handlers in census order (`GrantItem`, `ChoiceSet`, `ActiveEffectLike`, `Note`, `ItemAlteration`), (6) route remaining battle-board actions through the engine.
-- **Canonical source:** `data/pf2e-source` (pinned Foundry revision in `manifest.json`) is the single source. Check [docs/FOUNDRY_DATA_MAP.md](docs/FOUNDRY_DATA_MAP.md) before claiming "no Foundry data". *Do not start* rebuilding `feats.json`/`spells.json` from `data/pf2e-source` until user approves.
-- **Full automation end state:** Never add GM prompts or manual fallbacks as a final state.
+## 2. Stage 1 execution order
+- Follow the [tracker](docs/ENGINE_CONSOLIDATION_TRACKER.md) in order. Check main and open PRs, take one unblocked slice and update its metrics, evidence, retirement ledger and handoff every PR. Report exact census and deletion deltas.
+- Use only manifest-pinned `data/pf2e-source` and stable IDs. See the [data map](docs/FOUNDRY_DATA_MAP.md). Rebuild compiled IR via the offline compiler and verify via schema + headless fuzzer + census before replacing outputs.
+- Apply DNI first, including rare defaults. Empty rules never prove completeness. Queue eligible mechanical prose as uncompiled and preserve partial clauses. No GM fallback. Preserve Pathbuilder 2e import, RAW stacking, degrees and ownership. Gameplay stays offline. Run affected tests, lint, `node scripts/check-no-live-ai.mjs` and `bun run census` each slice.
 
 ## 3. Content suitability gate — DNI (Do Not Implement)
 **Suitability takes precedence over automatic activation and Stage 1 work selection.** Check `scripts/query-dni.mjs --name "<name>" --scan` before starting any content work.
@@ -41,6 +35,7 @@ Never load generated compendiums, whole diffs, archives, or giant JSON registrie
 
 ## 5. Project invariants
 - **Enemy ammunition:** Enemy ranged attacks never consume ammo; NPC bombs and thrown weapons are unlimited unless the stat block records a finite quantity (reload costs, loaded state, weapon ownership, and legal targeting still apply). Player ammo/consumables are unchanged. Never invent a quantity.
+- **Any character, not the premades:** Build rules work for every character a player can create. The premade party and census measure progress and never narrow scope (user, 2026-12-21).
 - **Explicit rules only:** Every benefit comes from an owned rule (feat, class feature, item); no automatic grants by level alone or automatic bonus/rune progression. Unsupported mechanics fail closed or stay explicitly manual.
 - **Single engine & provenance:** Use native resolver, ownership, transactions, condition state, event clocks, and save paths. Preserve offline archive, pinned compendiums, campaign identity, per-story saves, and stable IDs.
 

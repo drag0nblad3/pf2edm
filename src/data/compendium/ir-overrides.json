@@ -1,0 +1,60 @@
+{
+ "schemaVersion": 1,
+ "entries": {
+  "actions:KAVf7AmRnbCAHrkT": {
+   "flavor": [
+    "You lash out at a foe that leaves an opening."
+   ]
+  },
+  "feats:Mj1KTiAwwovm7K9f": {
+   "flavor": [
+    "You strike out when your foe tries to flee."
+   ]
+  },
+  "feats:NMWXHGWUcZGoLDKb": {
+   "flavor": [
+    "You swat a foe that leaves an opening."
+   ]
+  },
+  "lost-omens-bestiary:TRmzCBwEeJFqiQ3D/item:Tyvqlk52FCpghLeW": {
+   "flavor": [
+    "You lash out at a foe that leaves an opening."
+   ]
+  },
+  "pathfinder-monster-core-2:PC6i1eCbQgWBvi7U/item:W0DoijaFJM8QcTWL": {
+   "flavor": [
+    "You lash out at a foe that leaves an opening."
+   ]
+  },
+  "pathfinder-monster-core-2:gdr3v0rBehOKnh82/item:3cg3g68BHnzyABaT": {
+   "flavor": [
+    "You lash out at a foe that leaves an opening."
+   ]
+  },
+  "pathfinder-monster-core-2:jgTjzUA2nJKYY2Tu/item:dZqrN7tlZBZ3NvLk": {
+   "flavor": [
+    "You lash out at a foe that leaves an opening."
+   ]
+  },
+  "pathfinder-npc-core:3qDYEHtyAobpCg5r/item:cFHJlVinmzogV39U": {
+   "flavor": [
+    "You lash out at a foe that leaves an opening."
+   ]
+  },
+  "pfs-season-3-bestiary:zzbBBSmjvCzJ6lyt/item:VVObZTiSm8X5qcPW": {
+   "flavor": [
+    "The monastic bodyguard strikes out when the bodyguard's foe tries to flee."
+   ]
+  },
+  "season-of-ghosts-bestiary:UIdOFWDyWh9ER1RZ/item:cFHJlVinmzogV39U": {
+   "flavor": [
+    "You lash out at a foe that leaves an opening."
+   ]
+  },
+  "shades-of-blood-bestiary:IBsOMXG5XrV20v7X/item:TxRzZTnPjMmE95UM": {
+   "flavor": [
+    "You lash out at a foe that leaves an opening."
+   ]
+  }
+ }
+}

@@ -94,6 +94,8 @@ export function strikeWeaponTraitIssue(a:Combatant,w:WeaponAttack,encounter:Stri
  if(ownedRazingWeapon(a,w))admitted=admitted.filter(t=>!normalizeTraits([t],'weapon').inputs.some(v=>v.id==='razing'&&v.status==='recognized'));
  if(a.side==='pc'&&publishedJoustingDie(w)!==undefined&&a.weapons.filter(v=>v.id===w.id).length===1&&a.weapons.some(v=>v.id===w.id&&v.equipmentSourceId===w.equipmentSourceId&&publishedJoustingDie(v)===publishedJoustingDie(w)))
   admitted=admitted.filter(t=>!normalizeTraits([t],'weapon').inputs.some(v=>v.id==='jousting'&&v.status==='recognized'));
+ // Free-Hand and Concealable change hand use and concealment, never a Strike.
+ if(a.side==='pc')admitted=admitted.filter(t=>!['free-hand','concealable'].includes(t.toLowerCase()));
  const foxfire=reviewedFoxfire(a,w),magicalRanged=publishedEnemyMagicalRangedStrike(a,w),naturalMagic=ownedNaturalMagicStrike(a,w);
  // The graveknight's acid descriptor belongs to its separate damage
  // packet. Keep ordinary mixed-type attacks subject to strict admission.

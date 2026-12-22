@@ -12,7 +12,13 @@ import type {WeaponCatalogItem} from './types';
 // profile while preserving the published trait.
 const ordinaryTraits=/^(magical|agile|finesse|monk|nonlethal|forceful|sweep|backswing|backstabber|reach|trip|shove|disarm|grapple|parry|propulsive|deadly-d(?:4|6|8|10|12)|fatal-d(?:8|10|12)|two-hand-d(?:6|8|10|12)|versatile-[bps]|thrown|thrown-(?:10|20|30)|volley-30|concussive|kickback|twin|razing|jousting-d(?:4|6|8|10|12)|attached-to-shield|free-hand|ranged-trip|tethered|concealable|hampering|modular)$/;
 const groups:readonly WeaponGroup[]=['axe','bow','brawling','club','crossbow','dart','firearm','flail','hammer','knife','pick','polearm','sling','spear','sword','shield'];
-function projectBaseWeapon(record:EquipmentRecord,allowAcquired:boolean):WeaponCatalogItem|undefined {
+/** Traits with no Strike math: keeping the hand "occupied" or omitting the
+ * concealment bonus only ever gives the wielder less. Favored weapons only. */
+const inertFavoredTraits=new Set(['free-hand','concealable']);
+/** Records whose only source reference says who may get them: Tekko-Kagi
+ * (Bastet) and Frying Pan (Halfling Weapon Familiarity). */
+const accessNoteOnly=new Set(['equipment:vsJ0zvYZzduP7rtD','equipment:ssDxSpQTYORoeCFA']);
+function projectBaseWeapon(record:EquipmentRecord,allowAcquired:boolean,favored=false):WeaponCatalogItem|undefined {
  const {damage,runes,material,splashDamage,bonusDamage}=record.stats as {
   damage?:{dice?:number;die?:string;damageType?:string};
   runes?:{potency?:number;striking?:number;property?:unknown[]};
@@ -25,7 +31,7 @@ function projectBaseWeapon(record:EquipmentRecord,allowAcquired:boolean):WeaponC
  const levelOne=allowAcquired&&record.l===1&&(record.group==='bow'&&record.t.includes('propulsive')||record.t.includes('tethered')&&record.t.includes('ranged-trip'));
  if(record.type!=='weapon'||(record.l!==0&&!levelOne&&!specific)||(record.ra!=='common'&&!(allowAcquired&&record.ra==='uncommon'))||record.license!=='ORC'||
     !record.baseItem||!['simple','martial','advanced'].includes(record.category??'')||
-    !groups.includes(record.group as WeaponGroup)||!record.t.every(t=>ordinaryTraits.test(t)||weaponAncestryTags.has(t))||
+    !groups.includes(record.group as WeaponGroup)||!record.t.every(t=>ordinaryTraits.test(t)||weaponAncestryTags.has(t)||favored&&inertFavoredTraits.has(t))||
     damage?.dice!==1||!(/^d(?:4|6|8|10|12)$/.test(damage.die??'')||damage.die===''&&record.group==='dart'&&record.t.includes('nonlethal'))||
     !['bludgeoning','piercing','slashing'].includes(damage.damageType??'')||
     runes?.potency!==(specific?1:0)||runes.striking!==0||!Array.isArray(runes.property)||runes.property.length!==0||
@@ -38,7 +44,7 @@ function projectBaseWeapon(record:EquipmentRecord,allowAcquired:boolean):WeaponC
  // Wakizashi cites Katana purely in flavor text with no rule elements.
  const thunderSling=record.id==='equipment:pnA6uENYDDduWmAn'&&record.d.includes('blowgun darts as ammunition');
  const wakizashiFlavorRef=record.id==='equipment:YOpopjoWgU7bkmwh'&&source?.sourceReferences?.length===1&&source.sourceReferences[0]==='@UUID[Compendium.pf2e.equipment-srd.Item.Katana]';
- if(!source||!Array.isArray(source.system.rules)||source.system.rules.length&&!specific||(source.sourceReferences?.length&&!wakizashiFlavorRef&&!thunderSling))return;
+ if(!source||!Array.isArray(source.system.rules)||source.system.rules.length&&!specific||(source.sourceReferences?.length&&!wakizashiFlavorRef&&!thunderSling&&!(favored&&accessNoteOnly.has(record.id))))return;
  const range=equipmentWeaponRange(record),reload=equipmentWeaponReload(record);
  const rangedThrow=record.t.includes('thrown');
  const meleeThrow=record.t.some(t=>/^thrown-\d+$/.test(t));
@@ -83,6 +89,24 @@ export function additionalBaseWeapons(existing:readonly WeaponCatalogItem[]):Wea
   const weapon=publishedBaseWeapon(source);
   if(!weapon||ids.has(weapon.id)||names.has(weapon.name.toLowerCase()))continue;
   ids.add(weapon.id);names.add(weapon.name.toLowerCase());result.push(weapon);
+ }
+ return result;
+}
+
+/** The projection a deity's favored weapon may use. */
+export function favoredBaseWeapon(record:EquipmentRecord):WeaponCatalogItem|undefined {
+ return projectBaseWeapon(record,true,true);
+}
+/** Deity favored weapons the common cohort lacks. An uncommon one is gated to
+ * that follower, who has access to it. Advanced weapons wait for favored-weapon
+ * training rules, firearms for starting ammunition. */
+export function favoredDeityWeapons(existing:readonly WeaponCatalogItem[],slugs:readonly string[]):WeaponCatalogItem[]{
+ const key=(s:string)=>s.replace(/[-_]/g,'');
+ const have=new Set(existing.map(w=>key(w.id))),wanted=new Set(slugs.map(key)),result:WeaponCatalogItem[]=[];
+ for(const source of searchEquipment({type:'weapon',maxLevel:0})){
+  const weapon=favoredBaseWeapon(source);
+  if(!weapon||weapon.category==='advanced'||weapon.group==='firearm'||!wanted.has(key(weapon.id))||have.has(key(weapon.id)))continue;
+  have.add(key(weapon.id));result.push(source.ra==='uncommon'?{...weapon,favoredOnly:true}:weapon);
  }
  return result;
 }

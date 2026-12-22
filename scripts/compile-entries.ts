@@ -1,0 +1,252 @@
+// Unified IR emission (slice 3.1): pinned archive -> validated CompiledEntry
+// shards by source kind. DNI is decided first. Only structured fields and fully
+// matched Trigger and effect text compile; everything else stays unresolved.
+// An entry whose text fully compiles still waits for headless verification
+// (3.2), so no entry is ever emitted as automated here.
+import fs from 'node:fs';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+import dni from '../src/data/compendium/content-dni.json';
+import type {ActionDefinition,CompiledEntry,CompiledResource,CompiledTrigger,EffectDefinition,Predicate,RuleCost,RuleElement,RuleSource,SourceKind} from '../src/lib/rules/core/contracts';
+import {validateCompiledEntry} from '../src/lib/rules/core/compiledEntryValidation';
+import {loadArchive} from './foundry-content-automation.mjs';
+import {hasSentence,parseEffects,toggledModifier} from './entry-effects-grammar.mjs';
+import overrideFile from '../src/data/compendium/ir-overrides.json';
+import {passiveParts} from './literal-passive-rules.mjs';
+import {translatePredicate} from '../src/lib/rules/imports/foundryTranslation.mjs';
+import {admissibleOwnedValue} from '../src/lib/rules/imports/ownedValueFacts';
+import {nativeOptionDomain} from '../src/lib/rules/core/nativeRollOptions';
+import {formulaFacts} from '../src/lib/rules/core/foundryFormula';
+import {RuleRegistry} from '../src/lib/rules/core/ruleRegistry';
+import {parseTrigger} from './entry-triggers-grammar.mjs';
+
+export interface SourceDoc {
+ id:string;sourceId:string;name:string;type:string;pack:string;items?:SourceDoc[];
+ publication?:{remaster?:boolean};
+ // Raw upstream document; each field is checked where it is read.
+ // eslint-disable-next-line @typescript-eslint/no-explicit-any
+ system:Record<string,any>;
+}
+const excluded=new Set(dni.entries.filter(e=>e.status==='DNI').map(e=>e.id));
+const rareAllowed=new Set(dni.rareAllowed.map(e=>e.id));
+const clauses=new Map<string,string[]>();
+for(const c of dni.clauseExclusions)if(c.status==='DNI')clauses.set(c.id,[...(clauses.get(c.id)??[]),c.clause]);
+
+/** Reviewed corrections, keyed by source ID. `flavor` lists exact sentences
+ * that carry no mechanics. A correction that no longer applies is an error. */
+export type EntryOverrides=Readonly<Record<string,{readonly flavor:readonly string[]}>>;
+export const awaitingVerification='Headless execution not verified';
+
+const itemTypes=new Set(['equipment','consumable','weapon','armor','shield','ammo','treasure','backpack','kit','book']);
+export function sourceKind(d:SourceDoc):SourceKind|undefined{
+ if(itemTypes.has(d.type))return 'item';
+ if(d.type==='feat')return d.pack==='class-features'?'class':d.pack==='ancestry-features'?'ancestry':'feat';
+ return ({action:'basic',spell:'spell',npc:'creature',hazard:'hazard',condition:'condition',class:'class',ancestry:'ancestry',heritage:'ancestry'} as Record<string,SourceKind>)[d.type];
+}
+const dniId=(d:SourceDoc,root?:SourceDoc)=>root?root.id+'#'+d.sourceId:d.id;
+export function isExcluded(d:SourceDoc,root?:SourceDoc):boolean{
+ if(root)return isExcluded(root)||excluded.has(dniId(d,root));
+ const rareDefault=d.type==='feat'||d.type==='spell'||itemTypes.has(d.type);
+ return excluded.has(d.id)||rareDefault&&d.system.traits?.rarity==='rare'&&!rareAllowed.has(d.id);
+}
+
+/** Readable text. Inline @Check, @Damage and @Template stay verbatim. */
+const plain=(html:string)=>html.replace(/@UUID\[[^\]]*\]\{([^}]*)\}/g,'$1').replace(/@UUID\[[^\]]*\.Item\.([^\]]*)\]/g,'$1')
+ .replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').replace(/\s+/g,' ').replace(/ ([.,;])/g,'$1').trim();
+const section=(html:string,label:string)=>new RegExp('<strong>\\s*'+label+'\\s*</strong>([\\s\\S]*?)(?=</p>|<strong>|<br|<hr|$)').exec(html);
+
+const recovery:Record<string,CompiledResource['recovery']>={
+ day:{kind:'daily-preparations'},PT1M:{kind:'seconds',seconds:60},PT10M:{kind:'seconds',seconds:600},
+ PT1H:{kind:'seconds',seconds:3600},P1W:{kind:'seconds',seconds:604800},
+};
+const periodText:Record<string,string>={day:'day',PT1M:'(?:1 )?minute',PT10M:'10 minutes',PT1H:'(?:1 )?hour',P1W:'week'};
+const countText=['','once','twice','(?:three times|thrice)','four times','five times'];
+/** A published Frequency line that says anything else is a conflict. */
+const frequencyAgrees=(text:string,max:number,per:string)=>
+ !!countText[max]&&new RegExp('^'+countText[max]+' (?:per|every|an?) '+periodText[per]+'[.;]?$').test(text.toLowerCase());
+
+/** Sources whose rules apply for as long as they are owned (or equipped, which
+ * the item owner decides). Activities and consumables are temporary; boons and
+ * curses apply only while slotted or active. */
+const passiveSource=(d:SourceDoc,root?:SourceDoc)=>!root&&(d.type==='heritage'||d.type==='feat'&&['feats','class-features','ancestry-features'].includes(d.pack)&&d.system.actionType?.value==='passive'||
+ ['equipment','armor','weapon','shield'].includes(d.type));
+const registry=new RuleRegistry();
+/** Every option a source predicate names, mapped to itself when the native roll
+ * projection can supply it. */
+function optionMap(raw:unknown,map=new Map<string,string>()):Map<string,string>{
+ if(typeof raw==='string'){if(nativeOptionDomain(raw))map.set(raw,raw);}
+ else if(raw&&typeof raw==='object')for(const v of Object.values(raw))optionMap(v,map);
+ return map;
+}
+/** Under a negation an option nobody supplied would read as false and switch
+ * the rule on, so only options from a closed domain may appear there. */
+function negationSafe(p:Predicate,negated=false):boolean{
+ if('all' in p)return p.all.every(x=>negationSafe(x,negated));
+ if('any' in p)return p.any.every(x=>negationSafe(x,negated));
+ if('not' in p)return negationSafe(p.not,true);
+ return !negated||'option' in p&&nativeOptionDomain(p.option)==='closed';
+}
+function passivePredicate(raw:unknown):Predicate|undefined{
+ const translated=translatePredicate(raw,optionMap(raw)) as {status:string;predicate?:Predicate};
+ return translated.status==='candidate'&&translated.predicate&&negationSafe(translated.predicate)?translated.predicate:undefined;
+}
+/** Owner facts at every level, or for literals just once. */
+function* factCases(value:unknown):Generator<Record<string,number>>{
+ const keys=typeof value==='number'?[]:formulaFacts(value),ranks=keys.filter(k=>k!=='self:level');
+ for(let level=1;level<=(keys.includes('self:level')?20:1);level++)
+  for(let rank=0;rank<=(ranks.length?4:0);rank++)yield {'self:level':level,...Object.fromEntries(ranks.map(k=>[k,rank]))};
+}
+/** Compiled only if the shared registry really reads every part, at every
+ * level and rank its value depends on. */
+function passiveRules(raw:unknown,id:string,source:RuleSource):RuleElement[]|undefined{
+ if(!raw||typeof raw!=='object')return;
+ // Label and hideIfDisabled only affect Foundry's own roll dialog.
+ const {predicate:condition,label,hideIfDisabled,...rule}=raw as {predicate?:unknown;label?:unknown;hideIfDisabled?:unknown;value?:unknown};
+ if(label!==undefined&&typeof label!=='string'||hideIfDisabled!==undefined&&typeof hideIfDisabled!=='boolean')return;
+ const parts=passiveParts(rule,(v:unknown)=>v!==0&&admissibleOwnedValue(v));
+ const conditional=Array.isArray(condition)?condition.length>0:condition!==undefined;
+ const predicate=conditional?passivePredicate(condition):undefined;
+ if(!parts||conditional&&!predicate)return;
+ const elements:RuleElement[]=parts.map((p:{key:string;type:string;data:RuleElement['data']})=>({id:id+':'+p.key,type:p.type,source,data:p.data}));
+ for(const facts of factCases(rule.value)){
+  const out=registry.collect(elements,{actorId:'owner',targetIds:[],actionId:id,source,traits:{},options:[],facts,
+   roll:{id,kind:'damage',selector:'damage-mitigation',subjectId:'owner'}});
+  if(out.issues.length||out.modifiers.length+out.damageDefenses.length!==elements.length)return;
+ }
+ return predicate?elements.map(e=>({...e,predicate})):elements;
+}
+
+export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverrides[string]):CompiledEntry|undefined{
+ const kind=root?(root.type==='hazard'?'hazard':'creature'):sourceKind(d);
+ if(!kind)return;
+ const base={sourceId:d.id,sourceKind:kind};
+ const empty={rules:[],actions:[],triggers:[],resources:[]};
+ if(override&&(Object.keys(override).some(k=>k!=='flavor')||!override.flavor?.length||isExcluded(d,root)))throw Error('Invalid correction: '+d.id);
+ if(isExcluded(d,root))return {...base,status:'dni',unresolvedClauses:[],...empty};
+ const system=d.system,unresolved:string[]=[],resources:CompiledResource[]=[],triggers:CompiledTrigger[]=[],actions:ActionDefinition[]=[];
+ let html=typeof system.description?.value==='string'?system.description.value:'';
+ const source={id:d.id,kind,name:d.name,...(d.publication?.remaster===undefined?{}:{edition:d.publication.remaster?'remaster' as const:'legacy' as const})};
+ const cut=(match:RegExpExecArray)=>{html=html.replace(match[0],()=>'');};
+
+ const f=system.frequency;
+ if(f){
+  const line=section(html,'Frequency'),text=line&&plain(line[1]),max=f.max;
+  if(Object.hasOwn(recovery,f.per)&&Number.isSafeInteger(max)&&max>0&&(!text||frequencyAgrees(text,max,f.per))){
+   resources.push({id:d.id+'/frequency',scope:kind==='item'?'source':'owner',max,recovery:recovery[f.per]});
+   if(line)cut(line);
+  }else unresolved.push('Frequency not compiled: '+max+' per '+f.per);
+ }
+ // A destroyed-when-empty consumable is a finite pool per copy. Anything else
+ // with uses (such as a wand) recovers by its own rule, which stays unresolved.
+ const uses=d.type==='consumable'?system.uses:undefined;
+ if(uses){
+  if(uses.autoDestroy===true&&Number.isSafeInteger(uses.max)&&uses.max>0)resources.push({id:d.id+'/uses',scope:'source',max:uses.max,recovery:{kind:'never'}});
+  else unresolved.push('Item uses not compiled');
+ }
+
+ const activation=system.actionType?.value;
+ if(activation==='action'||activation==='reaction'||activation==='free'){
+  const costs:RuleCost[]=[],amount=system.actions?.value;
+  if(activation==='reaction')costs.push({id:d.id+'/cost',resource:'reaction',amount:1});
+  else if(activation==='action'&&[1,2,3].includes(amount))costs.push({id:d.id+'/cost',resource:'actions',amount});
+  else if(activation==='action')unresolved.push('Action cost not published');
+  const pool=resources.find(r=>r.id===d.id+'/frequency');
+  if(pool)costs.push({id:d.id+'/frequency-cost',resource:pool.id,amount:1});
+  const traits=Array.isArray(system.traits?.value)?[...new Set<string>(system.traits.value)].sort():[];
+  // Manual: targets and effects are not compiled, so it can never run by itself.
+  const action:ActionDefinition={id:d.id+'/action',source,traits:{action:traits.map(id=>({id}))},costs,target:{min:0,max:0,kind:'uncompiled'},effects:[],automation:'manual'};
+  actions.push(action);
+  const line=section(html,'Trigger');
+  if(line&&activation!=='action'){
+   const parsed=parseTrigger(plain(line[1]),root?.name);
+   if(parsed){
+    parsed.forEach((t:Pick<CompiledTrigger,'event'|'predicate'>,i:number)=>triggers.push({id:d.id+'/trigger:'+i,event:t.event,activation:activation==='free'?'free-action':'reaction',actionId:action.id,predicate:t.predicate}));
+    cut(line);
+   }
+  }
+ }
+ const rules:RuleElement[]=[],published:unknown[]=system.rules??[];
+ for(const [i,rule] of published.entries()){
+  // A sibling that names this rule's slug adjusts it; compile neither alone.
+  const slug=(rule as {slug?:unknown}|null)?.slug;
+  const linked=typeof slug==='string'&&published.some((other,j)=>j!==i&&JSON.stringify(other).includes(slug));
+  const compiled=passiveSource(d,root)&&!linked?passiveRules(rule,d.id+'/rule:'+i,source):undefined;
+  if(compiled)rules.push(...compiled);
+  else unresolved.push('Rule '+i+' not compiled: '+String((rule as {key?:unknown}|null)?.key));
+ }
+ for(const clause of clauses.get(dniId(d,root))??[])unresolved.push('Excluded clause (DNI): '+clause);
+ const text=plain(html);
+ for(const sentence of override?.flavor??[])if(!hasSentence(text,sentence))throw Error('Stale correction: '+d.id);
+ // The toggle pair and the sentence state one bonus; both must agree on it.
+ const toggled=toggledModifier(published),pair=published.map((r,i)=>'Rule '+i+' not compiled: '+String((r as {key?:unknown}|null)?.key));
+ const onlyToggle=!!toggled&&JSON.stringify(unresolved)===JSON.stringify(pair);
+ const parsedEffects=triggers.length&&(!unresolved.length||onlyToggle)?parseEffects(text,override?.flavor,root?.name) as EffectDefinition[]|undefined:undefined;
+ const states=(e:EffectDefinition)=>!!toggled&&e.type==='reaction.check-modifier'&&(['selector','type','value'] as const).every(k=>e.data[k]===toggled[k]);
+ const effects=onlyToggle&&!parsedEffects?.some(states)?undefined:parsedEffects;
+ if(effects){
+  actions[0]={...actions[0],target:effects.some((e:EffectDefinition)=>e.data.target==='triggering-creature')?{min:1,max:1,kind:'triggering-creature'}:{min:0,max:0,kind:'self'},automation:'automated',
+   effects:effects.map((e:EffectDefinition)=>({...e,id:d.id+'/'+e.id,...(e.when?{when:{...e.when,effectId:d.id+'/'+e.when.effectId}}:{})}))};
+  unresolved.splice(0,unresolved.length,awaitingVerification);
+ }else if(text)unresolved.push(text);
+ // Empty rules or text never certify an entry as complete.
+ if(!unresolved.length)unresolved.push('Effects not compiled');
+ return {...base,status:actions.length||resources.length||rules.length?'partial':'uncompiled',unresolvedClauses:unresolved,rules,actions,triggers,resources};
+}
+
+/** Roots plus the abilities embedded in creatures and hazards. Their embedded
+ * gear, spells and Strikes are copies owned by other compilers. */
+export function compileDocs(docs:Iterable<SourceDoc>,overrides:EntryOverrides={}):CompiledEntry[]{
+ const entries:CompiledEntry[]=[],seen=new Set<string>();
+ const add=(entry:CompiledEntry|undefined)=>{
+  if(!entry)return;
+  const issues=validateCompiledEntry(entry);
+  if(issues.length||seen.has(entry.sourceId))throw Error(entry.sourceId+': '+(issues.map(i=>i.message).join('; ')||'duplicate source'));
+  seen.add(entry.sourceId);entries.push(entry);
+ };
+ for(const d of docs){
+  add(compileEntry(d,undefined,overrides[d.id]));
+  if(d.type==='npc'||d.type==='hazard')for(const item of d.items??[])if(item.type==='action')add(compileEntry(item,d,overrides[item.id]));
+ }
+ const orphan=Object.keys(overrides).find(id=>!seen.has(id));
+ if(orphan)throw Error('Correction without a source: '+orphan);
+ return entries.sort((a,b)=>a.sourceId<b.sourceId?-1:1);
+}
+
+function* archiveDocs(root:string):Generator<SourceDoc>{
+ const {manifest}=loadArchive(root); // verifies every hash and count first
+ for(const pack of manifest.packs)for(const file of pack.source.files)
+  for(const line of fs.readFileSync(path.join(root,file.file),'utf8').split('\n'))if(line)yield JSON.parse(line);
+}
+
+/** The entries play reads: every ability owned by itself (not embedded in one
+ * stat block) whose offered action compiled in full. */
+export const runtimeEntries=(entries:readonly CompiledEntry[]):CompiledEntry[]=>entries.filter(e=>!e.sourceId.includes('/item:')&&
+ e.triggers.some(t=>t.activation!=='automatic'&&e.actions.some(a=>a.id===t.actionId&&a.automation==='automated')));
+export const serializeEntries=(rows:readonly CompiledEntry[])=>'[\n'+rows.map(e=>JSON.stringify(e)).join(',\n')+'\n]\n';
+const runtimeFile='src/data/compendium/compiled-entries.json';
+
+if(import.meta.main){
+ const root=fileURLToPath(new URL('../',import.meta.url)),args=process.argv.slice(2);
+ const runtime=args.length===1&&(args[0]==='--runtime'||args[0]==='--check');
+ if(args.length&&!runtime&&(args.length!==2||args[0]!=='--out'))throw Error('Usage: bun scripts/compile-entries.ts [--out <directory> | --runtime | --check]');
+ const entries=compileDocs(archiveDocs(path.join(root,'data/pf2e-source')),overrideFile.entries);
+ if(runtime){
+  const file=path.join(root,runtimeFile),text=serializeEntries(runtimeEntries(entries));
+  if(args[0]==='--runtime')fs.writeFileSync(file,text);
+  else if(fs.readFileSync(file,'utf8')!==text)throw Error(runtimeFile+' is stale; run bun scripts/compile-entries.ts --runtime');
+ }
+ const shards=new Map<SourceKind,CompiledEntry[]>();
+ for(const e of entries)shards.set(e.sourceKind,shards.get(e.sourceKind)??[]).get(e.sourceKind)!.push(e);
+ if(args[1]){
+  // Runtime shards are committed only after campaign parity.
+  const refuse=(dir:string)=>{if(['src','data'].some(d=>(dir+path.sep).startsWith(path.join(root,d)+path.sep)))throw Error('Refusing runtime/source output');};
+  refuse(path.resolve(args[1]));
+  fs.mkdirSync(args[1],{recursive:true});
+  const out=fs.realpathSync(args[1]);
+  refuse(out);
+  for(const [kind,rows] of shards)fs.writeFileSync(path.join(out,kind+'.json'),serializeEntries(rows));
+ }
+ const count=(rows:readonly CompiledEntry[])=>({entries:rows.length,partial:rows.filter(e=>e.status==='partial').length,uncompiled:rows.filter(e=>e.status==='uncompiled').length,
+  dni:rows.filter(e=>e.status==='dni').length,actions:rows.reduce((n,e)=>n+e.actions.length,0),executableActions:rows.reduce((n,e)=>n+e.actions.filter(a=>a.automation==='automated').length,0),rules:rows.reduce((n,e)=>n+e.rules.length,0),withTriggers:rows.filter(e=>e.triggers.length).length,resources:rows.reduce((n,e)=>n+e.resources.length,0)});
+ console.log(JSON.stringify({total:count(entries),byKind:Object.fromEntries([...shards].sort(([a],[b])=>a<b?-1:1).map(([k,rows])=>[k,count(rows)]))},null,1));
+}

@@ -3,7 +3,7 @@ import {ancestryIdentity,matchesAncestryFeat} from './ancestryFeatSlots';
 import type {ImportedFeat,ProficiencyRank,AttributeKey,WeaponAttack,WeaponGroup,DamageComponent} from '../types/pf2e';
 import {hasNativeAncestryFeat,ownedFixedAncestrySource,fixedMorphicStrike,chosenNaturalStrikes} from './ancestryAcquisition';
 import fixedStrikeCatalog from '../data/compendium/ancestry-fixed-strikes.json';
-import {projectDraconicNaturalUpgrade} from './ancestryNaturalWeapons';
+import {projectAncestryNaturalUpgrade,projectDraconicNaturalUpgrade} from './ancestryNaturalWeapons';
 import {rangedAncestryStrikeSpecs} from './ancestryRangedStrikes';
 
 type StrikeSpec={id:string;name:string;die:number;type:string;traits:string[];range?:number;reach?:number;materials?:string[];group?:WeaponGroup;damageComponents?:DamageComponent[]};
@@ -39,7 +39,7 @@ export function ancestryFeatWeapons(feats:readonly ImportedFeat[],level:number,m
    damageDice:1,damageDie:s.die,damageBonus:(s.range?0:thief&&finesse?mods.dex:mods.str)+spec,damageType:s.type,
    ...(s.damageComponents?{damageComponents:s.damageComponents}:{}),
    propertyRunes:[],isRanged:!!s.range,rangeIncrementFt:s.range,reachFt:s.reach??5,reload:0,loaded:true,traits:[...s.traits]};
- }).map(w=>projectDraconicNaturalUpgrade(w,heritage,feats,level,selected.draconicAspect));
+ }).map(w=>projectDraconicNaturalUpgrade(projectAncestryNaturalUpgrade(w,ancestry,feats,level,heritage),heritage,feats,level,selected.draconicAspect));
 }
 
 

@@ -1,0 +1,34 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "./.typecheck/campaigns"
+  },
+  "include": [
+    "src/data/campaigns",
+    "src/data/campaigns/**/*.json",
+    "src/data/initialCampaign.ts",
+    "src/data/session*.ts",
+    "src/lib/roadmapSessionBuilder.ts",
+    "src/lib/campaigns/tournament",
+    "src/lib/campaigns/saveMigration.ts",
+    "src/lib/campaigns/campaignStore.ts",
+    "src/lib/campaigns/sessionPresentation.ts",
+    "src/lib/campaigns/frontierPlayableRuntime.ts",
+    "src/lib/campaigns/worldBeneathDelveRuntime.ts",
+    "src/lib/campaigns/sideCampaignSaveManager.ts",
+    "src/lib/campaigns/useCampaignPersistence.ts"
+  ],
+  "references": [
+    {
+      "path": "./tsconfig.core.json"
+    }
+  ],
+  "exclude": [
+    "src/data/campaigns/adventurersKit.ts",
+    "src/data/campaigns/definitions.ts",
+    "src/data/campaigns/starstone/chronicleBoon.ts",
+    "src/data/campaigns/starstone/hazardPlacements.ts",
+    "src/data/campaigns/starstone/roadmap.ts",
+    "src/data/campaigns/starstone/worldFlags*.ts"
+  ]
+}

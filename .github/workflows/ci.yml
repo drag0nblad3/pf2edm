@@ -237,6 +237,23 @@ jobs:
           - scripts/foundry-*.mjs
           - src/lib/rules/imports/foundryTranslation.mjs
           - tests/foundry-unified-compiler.test.mjs
+          - scripts/compile-entries.ts
+          - scripts/entry-*-grammar.mjs
+          - scripts/literal-passive-rules.mjs
+          - src/lib/rules/core/nativeRollOptions.ts
+          - src/lib/rules/core/ruleRegistry.ts
+          - src/lib/rules/core/foundryFormula.ts
+          - src/lib/rules/imports/ownedValueFacts.ts
+          - src/data/compendium/ir-overrides.json
+          - src/data/compendium/compiled-entries.json
+          - src/lib/rules/core/triggerOptions.mjs
+          - src/lib/rules/integration/legacyReactiveStrike.ts
+          - tests/compile-entries.test.ts
+          - tests/entry-triggers.test.ts
+          - tests/compiled-entry.test.ts
+          - src/lib/rules/core/entryTriggers.ts
+          - src/lib/rules/core/compiledEntryValidation.ts
+          - src/data/compendium/content-dni.json
           - data/pf2e-source/**
           - .github/workflows/ci.yml
           native_magic_shield_iwr_pr:
@@ -1390,6 +1407,13 @@ jobs:
         GROUP_TEMP: ${{ runner.temp }}/foundry-unified-compiler
         NODE_OPTIONS: --max-old-space-size=6144
       timeout-minutes: 20
+    - name: 'foundry-unified-compiler: entry emission'
+      id: foundry_unified_compiler_3
+      if: ${{ steps.ci_deps.outcome == 'success' && !cancelled() && needs.changes.outputs.run_foundry_unified_compiler == 'true' && steps.foundry_unified_compiler_1.outcome != 'failure' }}
+      run: bun tests/compile-entries.test.ts && bun tests/entry-triggers.test.ts && bun tests/compiled-entry.test.ts && bun scripts/compile-entries.ts --check
+      env:
+        GROUP_TEMP: ${{ runner.temp }}/foundry-unified-compiler
+      timeout-minutes: 5
     - name: 'integration-verification/behavior: fresh worktree'
       if: ${{ steps.ci_deps.outcome == 'success' && !cancelled() && needs.changes.outputs.run_integration_verification_behavior == 'true' }}
       run: git reset -q --hard && git clean -ffdxq -e node_modules/ && mkdir -p "$RUNNER_TEMP/integration_verification_behavior"

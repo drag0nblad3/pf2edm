@@ -1,4 +1,5 @@
 import type {SourceRecord,FeatRuleCatalog} from './runtimeModifiers';
+import {resolveFoundryFormula} from '../core/foundryFormula';
 import inventory from '../../../data/compendium/owned-rule-inventory.json';
 const catalog=inventory as unknown as FeatRuleCatalog;
 const feats=catalog.records.filter(r=>r.id.startsWith('feats:'));
@@ -17,10 +18,9 @@ export function translateUntrainedProficiency(raw:Record<string,unknown>,level:n
     (raw.hideIfDisabled!==undefined&&typeof raw.hideIfDisabled!=='boolean')||
     (raw.predicate!==undefined&&(!Array.isArray(raw.predicate)||raw.predicate.length>1||raw.predicate.some(x=>x!=='proficiency:untrained')))||
     !Number.isSafeInteger(level)||level<1||level>20||typeof raw.value!=='string')return undefined;
- switch(raw.value.replace(/\s+/g,'')){
- case '@actor.level':return level;
- case '@actor.level+clamp(-2,floor((@actor.level-7)/2),0)':return Math.max(0,level+Math.max(-2,Math.min(0,Math.floor((level-7)/2))));
- }
+ // Only the owner's level is in scope; any other path fails closed.
+ const result=resolveFoundryFormula(raw.value,{'self:level':level});
+ return result.ok?Math.max(0,result.value):undefined;
 }
 
 /** Resolve pinned feat UUIDs; a legacy name-form UUID must be unique in

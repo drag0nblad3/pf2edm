@@ -129,6 +129,8 @@ export interface RuleModifier {
   readonly type: ModifierType;
   readonly value: number;
   readonly predicate?: Predicate;
+  /** Foundry modifier slug, the only handle an AdjustModifier may target. */
+  readonly slug?: string;
 }
 export type ExceptionDomain = 'restriction' | 'cost' | 'modifier' | 'trigger';
 export interface RuleException {
@@ -162,16 +164,18 @@ export interface StateChange {
   readonly source: RuleSource;
   readonly data: Readonly<Record<string, Json>>;
 }
-export type RuleEventType =
-  | 'encounter.start' | 'encounter.end' | 'turn.start' | 'turn.end' | 'turn.recover'
-  | 'action.declared' | 'action.started' | 'action.choice' | 'action.completed' | 'action.disrupted'
-  | 'movement.leave' | 'movement.enter' | 'movement.crossReach' | 'movement.completed'
-  | 'check.before' | 'check.after' | 'check.degree'
-  | 'effect.outcome' | 'terrain.update' | 'item.interact'
-  | 'damage.before' | 'damage.after' | 'damage.hpLost'
-  | 'condition.apply' | 'condition.increase' | 'condition.reduce' | 'condition.remove'
-  | 'creature.dying' | 'creature.unconscious' | 'creature.defeated'
-  | 'exploration.rest' | 'exploration.dailyPreparations' | 'exploration.elapsed';
+export const ruleEventTypes = [
+ 'encounter.start', 'encounter.end', 'turn.start', 'turn.end',
+ 'turn.recover', 'action.declared', 'action.started', 'action.choice',
+ 'action.completed', 'action.disrupted', 'movement.leave', 'movement.enter',
+ 'movement.crossReach', 'movement.completed', 'check.before', 'check.after',
+ 'check.degree', 'effect.outcome', 'terrain.update', 'item.interact',
+ 'damage.before', 'damage.after', 'damage.hpLost', 'condition.apply',
+ 'condition.increase', 'condition.reduce', 'condition.remove', 'creature.dying',
+ 'creature.unconscious', 'creature.defeated', 'exploration.rest', 'exploration.dailyPreparations',
+ 'exploration.elapsed',
+] as const;
+export type RuleEventType = typeof ruleEventTypes[number];
 export interface RuleEvent {
   readonly id: string;
   readonly type: RuleEventType;
@@ -239,7 +243,36 @@ export interface RuleDegreeAdjustment {
   readonly id: RuleId;
   readonly source: RuleSource;
   readonly from: readonly ('criticalFailure' | 'failure' | 'success' | 'criticalSuccess')[];
-  readonly shift: 1;
+  /** Exactly one of shift or to. Native checks settle them once, in order. */
+  readonly shift?: -2 | -1 | 1 | 2;
+  readonly to?: 'criticalFailure' | 'failure' | 'success' | 'criticalSuccess';
+}
+/** Statistic-local change to a slugged modifier. The native statistic owner
+ * matches the slug against its own candidates and settles priority. */
+export interface RuleModifierAdjustment {
+  readonly id: RuleId;
+  readonly source: RuleSource;
+  readonly selector: string;
+  readonly slug: string;
+  readonly mode: 'add' | 'subtract' | 'multiply' | 'upgrade' | 'downgrade' | 'override';
+  readonly value: number;
+}
+/** Check-local text for the roll card. A note never changes state; any
+ * mechanic it describes needs its own element or native owner. */
+export interface RuleNote {
+  readonly id: RuleId;
+  readonly source: RuleSource;
+  readonly selector: string;
+  readonly text: string;
+  readonly title?: string;
+  readonly outcomes?: readonly ('criticalFailure' | 'failure' | 'success' | 'criticalSuccess')[];
+}
+/** A bound immunity candidate; the native mitigation owner applies it. */
+export interface RuleImmunity {
+  readonly id: RuleId;
+  readonly source: RuleSource;
+  readonly type: string;
+  readonly exceptions?: readonly string[];
 }
 /** An ephemeral option from an exact owned occurrence, not persisted actor state. */
 export interface RuleRollOption {
@@ -280,6 +313,8 @@ export interface RuleDamageDefense {
   readonly kind: 'resistance' | 'weakness';
   readonly require: readonly string[];
   readonly value: number;
+  readonly exceptions?: readonly string[];
+  readonly doubleVs?: readonly string[];
 }
 /** Read-only actor value projection. A native consumer owns interpretation;
  * the registry never writes an arbitrary Foundry document path. */
@@ -298,6 +333,9 @@ export interface RuleContributions {
   readonly diceSizeOverrides?: readonly RuleDiceSizeOverride[];
   readonly rollOptions?: readonly RuleRollOption[];
   readonly degreeAdjustments?: readonly RuleDegreeAdjustment[];
+  readonly modifierAdjustments?: readonly RuleModifierAdjustment[];
+  readonly notes?: readonly RuleNote[];
+  readonly immunities?: readonly RuleImmunity[];
   readonly elements?: readonly RuleElement[];
   readonly modifiers?: readonly RuleModifier[];
   readonly exceptions?: readonly RuleException[];
@@ -333,4 +371,35 @@ export interface ContributionLifecycleReceipt {
   readonly event: RuleEvent;
   /** For turn/round phases the actual boundary actor, which can differ from the recipient. */
   readonly boundaryActorId?: EntityId;
+}
+
+/** The Unified IR (docs/COMPOSITION_QUICK_REF.md): one compiled record per
+ * pinned source. `partial` keeps every clause it cannot execute. */
+export type CompiledStatus = 'automated' | 'partial' | 'uncompiled' | 'dni';
+export interface CompiledTrigger {
+  readonly id: RuleId;
+  readonly event: RuleEventType;
+  readonly activation: 'automatic' | 'reaction' | 'free-action';
+  /** One of this entry's own actions. */
+  readonly actionId: RuleId;
+  readonly predicate?: Predicate;
+}
+export interface CompiledResource {
+  readonly id: RuleId;
+  /** Pool per owner, or separately per owner and source instance. */
+  readonly scope: 'owner' | 'source';
+  readonly max: number;
+  readonly recovery:
+    | { readonly kind: 'daily-preparations' | 'encounter' | 'never' }
+    | { readonly kind: 'seconds'; readonly seconds: number };
+}
+export interface CompiledEntry {
+  readonly sourceId: RuleId;
+  readonly sourceKind: SourceKind;
+  readonly status: CompiledStatus;
+  readonly unresolvedClauses: readonly string[];
+  readonly rules: readonly RuleElement[];
+  readonly actions: readonly ActionDefinition[];
+  readonly triggers: readonly CompiledTrigger[];
+  readonly resources: readonly CompiledResource[];
 }
