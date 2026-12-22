@@ -1,6 +1,6 @@
 # Primary offline Foundry compiler
 
-The [tracker](ENGINE_CONSOLIDATION_TRACKER.md) records implementation status. The following build contract replaces review-only admission. The current CLI still emits audit reports until slice 3.1.
+The [tracker](ENGINE_CONSOLIDATION_TRACKER.md) records implementation status. The following build contract replaces review-only admission. `scripts/compile-entries.ts` emits Unified IR shards (3.1, in progress). `foundry-unified-compiler.mjs` still emits audit reports.
 
 ## Build stages
 
@@ -10,6 +10,15 @@ The [tracker](ENGINE_CONSOLIDATION_TRACKER.md) records implementation status. Th
 4. Extract multi-step activities, reactions, afflictions, zones and other prose into static declarations offline. Any model-assisted authoring stays offline. Apply a single source-ID keyed correction file, `src/data/compendium/ir-overrides.json`, before validation. Reject conflicting or orphan corrections. Never bypass DNI.
 5. Check schema, references and pinned action costs, traits, saves, dice, range and frequency. Require complete eligible clauses and deterministic headless execution before `automated`. Count verified prose actions and triggers separately. No manual per-entry stamp or review list.
 6. Emit stable, sorted JSON shards by source kind. Rebuild transitively over old and new dependency edges including removals and translator changes. Compare incremental and clean builds. Commit validated runtime shards only after campaign parity. No live fetch, model, platform globals or runtime writes to content.
+
+## Entry emission
+
+```sh
+bun scripts/compile-entries.ts                 # counts only
+bun scripts/compile-entries.ts --out /tmp/ir   # one JSON shard per source kind
+```
+
+It decides DNI first, then compiles structured frequency, consumable uses, action cost and traits, and Trigger sentences that match `scripts/entry-triggers-grammar.mjs` in full. Targets, effects, Rule Elements and all other text stay in `unresolvedClauses`. Actions are `manual`, so shared dispatch never offers or fires them until their effects compile. An owner that evaluates triggers supplies the options in `triggerOptions`. The CLI refuses to write under `src` or `data`.
 
 ## Current diagnostic commands
 
