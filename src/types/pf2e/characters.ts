@@ -154,6 +154,8 @@ export interface ConsumableItem {
   /** Fixed at creation; exact source and physical dose identity survive transfers/saves. */
   mutagenEnergyChoice?: import('../../lib/rules/integration/energyMutagenProfiles').EnergyChoice;
   mutagenSkillChoice?: import('../../lib/rules/integration/temporaryMutagenSkills').TemporaryMutagenSkillChoice;
+  /** The bane creature type this oil was made for; fixed once recorded. */
+  baneType?: import('../../lib/rules/integration/propertyRuneCatalog').BaneType;
   /** Exact published spell and fixed rank inscribed on an owned scroll. */
   scrollSpell?: { sourceId: string; name: string; rank: number };
   /** Stable published equipment identity, independent of display name. */

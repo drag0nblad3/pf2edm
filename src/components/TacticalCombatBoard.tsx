@@ -224,7 +224,7 @@ function useTacticalBoardController({
   };
 
   const activeActionsRemaining = getEffectiveActions(activeCombatant);
-  const canPay=(unit:Combatant,cost:number,kind:PlayerActionKind='ordinary')=>!!planCombatActionDebit(combatants,unit.id,cost,0,kind);
+  const canPay=(unit:Combatant,cost:number,kind:PlayerActionKind='ordinary')=>!!planCombatActionDebit(combatants,unit.id,cost,0,kind,kind==='strike'?'any':undefined);
   const ownerActionsRemaining = getEffectiveActions(turnOwner);
   const selectedTarget = combatants.find((c) => c.id === selectedTargetId) ?? null;
   const repositionChoices=useMemo(()=>{
