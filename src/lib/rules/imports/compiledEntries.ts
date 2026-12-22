@@ -11,6 +11,8 @@ export function compiledEntry(sourceId:string):CompiledEntry{
  if(!entry)throw Error('Not a compiled entry: '+sourceId);
  return entry;
 }
+/** Items played from their own entry. */
+export const itemEntries:readonly CompiledEntry[]=rows.filter(e=>e.sourceKind==='item');
 /** Abilities that belong to one stat block, by creature ID. */
 export const embeddedEntries:ReadonlyMap<string,readonly CompiledEntry[]>=rows.reduce((map,e)=>{
  const root=/^(.+)\/item:/.exec(e.sourceId)?.[1];
