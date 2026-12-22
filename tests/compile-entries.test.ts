@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {statedResistances,statesDexterityCap,statesResistance,statesRule,statesSpeed} from '../scripts/entry-worn-grammar.mjs';
+import {statedResistances,statesChosenResistance,statesDexterityCap,statesResistance,statesRule,statesSpeed} from '../scripts/entry-worn-grammar.mjs';
 import { archiveGlossary, awaitingVerification, compileDocs, compileEntry, runtimeEntries, serializeEntries, type SourceDoc, type Glossary } from '../scripts/compile-entries';
 import {parseAfflictionEffects,parseEffects} from '../scripts/entry-effects-grammar.mjs';
 import overrides from '../src/data/compendium/ir-overrides.json';
@@ -279,6 +279,11 @@ console.log('Compiled entries from the archive: '+all.length+' actions, feats an
  for(const text of ['You gain resistance 10 to fire.','You gain resistance 5 to cold.','You gain resistance 5 to fire and cold.','If you are hidden, you gain resistance 5 to fire.','You gain resistance 5 to fire from dragons.','You gain resistance 5 to fire until your next turn.','Activate Command; Effect You gain resistance 5 to fire.'])
   assert.equal(statesResistance(text,fire),false,text);
  assert.deepEqual(statedResistances('It grants you fire resistance 15 and physical resistance 5 (except bludgeoning).').map((r:{types:string[];value:number;except?:string})=>[r.types,r.value,r.except]),[[['fire'],15,undefined],[['physical'],5,'bludgeoning']]);
+ const energies=['acid','cold','fire'],charm='This charm grants you resistance 5 against one type of energy damage: acid, cold, or fire.';
+ assert.deepEqual([statesChosenResistance(charm,5,energies),statesChosenResistance(charm,10,energies),statesChosenResistance(charm,5,['acid','cold']),statesChosenResistance('While raging, '+charm,5,energies)],[true,false,false,false]);
+ const made=(type:string)=>compileEntry(doc({type:'equipment',system:{usage:{value:'worn'},description:{value:'<p>'+charm+'</p>'},rules:[{key:'ChoiceSet',flag:'energy',choices:energies.map(value=>({value}))},{key:'Resistance',type,value:5}]}}))!.rules;
+ assert.deepEqual(made('{item|flags.system.rulesSelections.energy}').map(r=>[r.data.type,JSON.stringify(r.predicate)]),energies.map(e=>[e,JSON.stringify({all:[{option:'item:made-for:'+e}]})]));
+ assert.deepEqual(made('{item|flags.system.rulesSelections.other}'),[]);
  const mantle=compileEntry(doc({type:'equipment',system:{usage:{value:'worncloak'},description:{value:'<p>You gain physical resistance 5 (except bludgeoning).</p>'},rules:[{key:'Resistance',type:'physical',value:5,exceptions:['bludgeoning']}]}}))!;
  assert.deepEqual(mantle.rules.map(r=>[r.data.type,r.data.value]).sort(),[['bleed',5],['piercing',5],['slashing',5]]);
 }

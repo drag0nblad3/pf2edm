@@ -97,6 +97,8 @@ export function checkPassiveRules(entry:CompiledEntry,doc:SourceDoc,random:Rando
   // No roll collects a mark, a land-derived Speed or a Dexterity cap;
   // fuzz-worn-entries.ts checks what they do.
   if(['RollOption','BaseSpeed','DexterityModifierCap'].includes(String(raw.key)))continue;
+  // Nor does a roll know what an item was made against.
+  if(raw.key==='Resistance'&&String(raw.type).startsWith('{item|'))continue;
   // A range limit is one more yes-or-no fact: at the limit, or just past it.
   const limit=Number(/"lte":\["target:distance",(\d+)\]/.exec(JSON.stringify(raw.predicate??[]))?.[1]??0);
   try{

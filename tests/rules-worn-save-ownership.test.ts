@@ -8,6 +8,9 @@ import {initializeCombatants,resolveRolledEffectSave,getEffectiveSave} from '../
 import {getEffectiveAC} from '../src/lib/rules/combat/armorClass';
 import {movementAllowanceFt} from '../src/lib/rules/combat/reachability';
 import {wornLandSpeedBonus} from '../src/lib/rules/imports/wornMovement';
+import {addInventoryItem,setInventoryItemInvested} from '../src/lib/inventoryState';
+import {recordWornForm} from '../src/lib/inventoryPhysicalMutations';
+import {resolveDamagePackets} from '../src/lib/damagePackets';
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
 import {decodeEncounterCheckpoint,type EncounterCheckpoint} from '../src/lib/rules/integration/encounterCheckpoint';
 const base=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),name:'Worn source ownership'});
@@ -325,4 +328,18 @@ import {resolveCombatHide} from '../src/lib/rules/integration/combatHide';
  assert.equal(ac(idle),ac(plain));
  assert.equal(movementAllowanceFt(idle,[idle],'stride'),plain.speedFt);
  assert.throws(()=>decode(wearer,unarmored),/differs from character sheet/);
+}
+
+// A Charm of Resistance resists the one energy its owner recorded, and nothing before that.
+{
+ const done=(r:{ok:true;sheet:CharacterSheet}|{ok:false;reason:string})=>{assert.ok(r.ok,r.ok?'':r.reason);return r.sheet;};
+ const bought=done(addInventoryItem({...base,level:6,wornItemRules:[]},{name:'Charm of Resistance',equipmentSourceId:'equipment:EkZVXMdtqTTgahiJ'}));
+ const id=bought.inventory!.find(i=>i.equipmentSourceId==='equipment:EkZVXMdtqTTgahiJ')!.id;
+ const worn=done(setInventoryItemInvested(bought,id,true)),fire=done(recordWornForm(worn,id,'fire'));
+ const taken=(pc:CharacterSheet,type:string)=>resolveDamagePackets(spawn(pc),[{type,amount:20}]).total;
+ assert.deepEqual([taken(worn,'fire'),taken(fire,'fire'),taken(fire,'cold')],[20,15,20]);
+ assert.equal(taken(done(setInventoryItemInvested(fire,id,false)),'fire'),20);
+ assert.equal(recordWornForm(fire,id,'cold').ok,false);
+ assert.equal(recordWornForm(worn,id,'force').ok,false);
+ assert.equal(taken({...worn,inventory:worn.inventory!.map(i=>i.id===id?{...i,madeFor:'force'}:i)},'force'),20);
 }

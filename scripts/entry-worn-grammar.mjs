@@ -132,6 +132,13 @@ export function statesResistance(text,rule){
  const types=new Set([rule.type].flat()),options=optionsOf(rule.predicate),except=new Set(rule.exceptions);
  return statedResistances(text).some(r=>r.value===rule.value&&same(new Set(r.types),types)&&same(new Set(r.except?[r.except]:[]),except)&&same(new Set(r.swarm?['origin:trait:swarm']:[]),options));
 }
+/** "Resistance 5 against one type of energy damage: acid, cold, or fire." */
+export function statesChosenResistance(text,value,types){
+ return passiveSentences(text).some(s=>{
+  const m=/^(.*?)\bgrants you resistance (\d+) against one type of energy damage: ([a-z, ]+)\.$/.exec(s);
+  return !!m&&!conditional.test(m[1])&&Number(m[2])===value&&same(new Set(m[3].match(/[a-z]+/g).filter(t=>t!=='or')),new Set(types));
+ });
+}
 /** "Physical (except bludgeoning)" is resistance to the other two types and bleed. */
 export function withoutExceptions(rule){
  const {exceptions,...rest}=rule;
