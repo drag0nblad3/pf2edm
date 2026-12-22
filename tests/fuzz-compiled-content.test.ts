@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {archiveGlossary,compileDocs,compileEntry,type SourceDoc} from '../scripts/compile-entries';
 import {certify,checkManualRefusal,checkReferences,fuzz,gapKind} from '../scripts/fuzz-compiled-content';
+import {fuzzAcrossCores} from '../scripts/fuzz-parallel';
 import {checkPassiveRules,sourcePredicate,sourceValue} from '../scripts/fuzz-passive-rules';
 import {WEAPON_PROPERTY_RUNE_SPECS} from '../src/lib/rules/integration/propertyRuneCatalog';
 import {runeDisagreements,checkCoatingEntry,pinnedCoating,type PinnedCoating} from '../scripts/fuzz-coating-entries';
@@ -34,12 +35,19 @@ const entries=compileDocs(docs,reviewed,archiveGlossary('data/pf2e-source'),over
 const rng=()=>new SeededRandom(3);
 
 // The live reaction Strikes run with no contradiction, the same way every time.
-const report=fuzz(docs,entries,1,120);
+const report=await fuzzAcrossCores(docs,entries,1,120);
 assert.deepEqual(report.failures,[]);
-assert.deepEqual(fuzz([...docs].reverse(),entries,1,120).executable,report.executable,'order does not matter');
+assert.deepEqual((await fuzzAcrossCores([...docs].reverse(),entries,1,120)).executable,report.executable,'order does not matter');
 assert.ok(report.executable.run>=runtime.filter(e=>!e.worn).length);
 assert.ok(report.executable.accepted&&report.executable.disrupted);
 assert.deepEqual(runtime.filter(e=>!(e.worn?report.worn:report).verified.includes(e.sourceId)),[],'every live entry is verified');
+// Splitting the work across cores changes nothing in the report.
+{
+ const ids=new Set(['actions:KAVf7AmRnbCAHrkT','feats:PlhPpdwIV0rIAJ8K','equipment:e0vSAQfxhHauiAoD','equipment:j2CHumvbjmlLQX2i']);
+ const some=docs.filter(d=>ids.has(d.id)||d.pack==='equipment-effects'),mine=entries.filter(e=>ids.has(e.sourceId)),alone=fuzz(some,mine,1,24);
+ assert.equal(alone.executable.run,ids.size);
+ assert.deepEqual(await fuzzAcrossCores(some,mine,1,24,2),alone);
+}
 // Every executable entry has one disposition, and none is the harness's fault.
 assert.equal(Object.values(report.dispositions).reduce((n,x)=>n+x,0),report.executable.entries);
 assert.equal(report.dispositions.verified,report.verified.length);
