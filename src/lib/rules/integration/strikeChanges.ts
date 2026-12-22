@@ -167,8 +167,8 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
   }
   if(change.type==='strike.ferocity-choice'){
    const actor=state.find(c=>c.id===change.entityId);
-   if(!actor||actor.orcFerocityChoice===true)throw Error('Invalid Ferocity choice');
-   return state.map(c=>c.id===actor.id?{...c,orcFerocityChoice:true}:c);
+   if(!actor||actor.orcFerocityChoice!==undefined||d.talisman!==undefined&&typeof d.talisman!=='string')throw Error('Invalid Ferocity choice');
+   return state.map(c=>c.id===actor.id?{...c,orcFerocityChoice:typeof d.talisman==='string'?d.talisman:true}:c);
  }
  if(change.type==='strike.cringe-choice'){
    const actor=state.find(c=>c.id===change.entityId);
@@ -389,7 +389,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
     }
    }
    const input=strikeDamageInput({targetId:change.entityId,damageType:String(d.damageType),critical:d.critical===true,strikeWeaponId:typeof d.strikeWeaponId==='string'?d.strikeWeaponId:undefined,
-     aquaticResistance:d.aquaticResistance===true,lifelinkOwnerId:typeof d.lifelinkOwnerId==='string'?d.lifelinkOwnerId:undefined,packets:d.packets as unknown as DamagePacket[],persistent:d.persistent as unknown as DamageComponent[],attackerId:String(d.attackerId),turnOwnerId:String(d.turnOwnerId),criticalAttack:d.criticalAttack===true,nonlethal:d.nonlethal===true,orcFerocity:d.orcFerocity===true,boneArmor:d.boneArmor as unknown as BoneArmorPlan|undefined,damageSource:d.damageSource as unknown as DamageSourceContext|undefined,blockHardness:typeof d.blockHardness==='number'?d.blockHardness:undefined,magicShieldHardness:typeof d.magicShieldHardness==='number'?d.magicShieldHardness:undefined,phaseFamiliarResistance:typeof d.phaseFamiliarResistance==='number'?d.phaseFamiliarResistance:undefined,reactionResistance:typeof d.reactionResistance==='number'?d.reactionResistance:undefined,reactionDamageIncrease:typeof d.reactionDamageIncrease==='number'?d.reactionDamageIncrease:undefined,sacrifice:d.sacrifice as unknown as {casterId:string;amount:number}|undefined},geometry?.nowSeconds,geometry?.tileMap);
+     aquaticResistance:d.aquaticResistance===true,lifelinkOwnerId:typeof d.lifelinkOwnerId==='string'?d.lifelinkOwnerId:undefined,packets:d.packets as unknown as DamagePacket[],persistent:d.persistent as unknown as DamageComponent[],attackerId:String(d.attackerId),turnOwnerId:String(d.turnOwnerId),criticalAttack:d.criticalAttack===true,nonlethal:d.nonlethal===true,orcFerocity:d.orcFerocity===true||typeof d.orcFerocity==='string'&&d.orcFerocity?d.orcFerocity:undefined,boneArmor:d.boneArmor as unknown as BoneArmorPlan|undefined,damageSource:d.damageSource as unknown as DamageSourceContext|undefined,blockHardness:typeof d.blockHardness==='number'?d.blockHardness:undefined,magicShieldHardness:typeof d.magicShieldHardness==='number'?d.magicShieldHardness:undefined,phaseFamiliarResistance:typeof d.phaseFamiliarResistance==='number'?d.phaseFamiliarResistance:undefined,reactionResistance:typeof d.reactionResistance==='number'?d.reactionResistance:undefined,reactionDamageIncrease:typeof d.reactionDamageIncrease==='number'?d.reactionDamageIncrease:undefined,sacrifice:d.sacrifice as unknown as {casterId:string;amount:number}|undefined},geometry?.nowSeconds,geometry?.tileMap);
    if(input.rawDamage!==Number(d.amount))throw Error('Strike damage receipt amount differs from its packets');
    const interception=prepareAutomaticShieldBlock(state,input,geometry);
    if((d.automaticShieldBlock===true)!==interception.applied)throw Error('Automatic Shield Block receipt authority mismatch');

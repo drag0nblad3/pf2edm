@@ -8,6 +8,7 @@ import {parseBomb} from './entry-bomb-grammar.mjs';
 import {parseLight} from './entry-light-grammar.mjs';
 import {parseRune} from './entry-rune-grammar.mjs';
 import {parseMutagen} from './entry-mutagen-grammar.mjs';
+import {talismanEffects} from './entry-talisman-grammar.mjs';
 import {treatmentEffects,treatmentRider} from './entry-treatment-grammar.mjs';
 import {asSelf} from './entry-triggers-grammar.mjs';
 const subject="(?:you|they|it|the [a-z][a-z' -]*)";
@@ -42,6 +43,17 @@ const rows=[
   ([,formula])=>({effect:{id:'extra',type:'strike.extra-damage',data:{category:'precision',formula}}})],
  ['if you deal sneak attack damage to the creature, you also deal @damage\\[([1-9]d[468])\\[(bleed)\\]\\]',
   ([,formula,damageType])=>({effect:{id:'sneak-extra',type:'strike.extra-damage',data:{category:'persistent',damageType,formula,requires:'sneak-attack'}}})],
+ // Talismans affixed to armor.
+ ["when you activate [a-z' ]+, you avoid being knocked out and regain @damage\\[\\(([1-9]d[468]\\+[1-9])\\)\\[healing\\]\\] hit points",
+  ([,healing])=>({effect:{id:'survive',type:'reaction.survive',data:{healing}}})],
+ ['however, this puts a strain on your body and you are enfeebled ([1-4]) until the end of your next turn',([,value])=>({extend:['survive',{enfeebled:Number(value)}]})],
+ ['when you activate [a-z\' ]+, you deal an additional ([1-9]d[468]) (spirit) damage with the (holy) trait',
+  ([,formula,damageType,trait])=>({effect:{id:'extra',type:'strike.extra-damage',data:{category:'ordinary',damageType,formula,trait}}})],
+ ['you then gain weakness ([1-9]) to (unholy) until the end of your next turn',
+  ([,value,type])=>({effect:{id:'weakness',type:'self.weakness',data:{type,value:Number(value),until:'end-of-next-turn'}}})],
+ ["when you activate [a-z' ]+, the triggering attack gains the weapon's critical specialization effect",()=>({effect:{id:'specialization',type:'strike.critical-specialization',data:{}}})],
+ ["when you activate [a-z' ]+, the weapon gains the (forceful) and (sweep) traits on the triggering strike and all other strikes for 1 minute",
+  ([,first,second])=>({effect:{id:'traits',type:'weapon.traits',data:{traits:[first,second],seconds:60}}})],
 ].map(([source,build])=>[new RegExp('^'+source+'$'),build]);
 const normal=s=>s.toLowerCase().replace(/[’‘]/g,"'").replace(/\s+/g,' ').trim().replace(/\.$/,'');
 const sentences=text=>text.replace(/^Effect /,'').split(/(?<=\.["”]?)\s+/).filter(Boolean);
@@ -82,7 +94,7 @@ export function parseItemEffects(text,{flavor=[],unplayed:reviewed=[]}={}){
  const keep=part=>part.unplayed?unplayed.push(part.unplayed):effects.push(part);
  for(const sentence of sentences(text)){
   if(unused.delete(sentence)){if(reviewed.includes(sentence))unplayed.push(sentence);continue;}
-  const line=normal(sentence),found=treatmentEffects(line)??counteractEffects(line)??doseEffects(line),timed=effects.find(e=>e.type==='item.timed-effect');
+  const line=normal(sentence),found=treatmentEffects(line)??counteractEffects(line)??doseEffects(line)??talismanEffects(line),timed=effects.find(e=>e.type==='item.timed-effect');
   if(found&&!effects.length)found.forEach(keep);
   else{
    const rider=timed&&doseRider(line,timed.data)||treatmentRider(line,effects[0]);

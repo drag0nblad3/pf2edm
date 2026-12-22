@@ -101,6 +101,7 @@ import { publishedReloadDefinitions } from './publishedReloadStock';
 import { dockhandBottleDrawDefinition } from './dockhandBottle';
 import { dockhandSwigDefinition,dockhandLooseSwigDefinition } from './dockhandSwig';
 import { applyPoisonDefinition } from './injuryPoison';
+import {activateAffixedDefinition} from './affixedArmorActivation';
 import { applyCoatingDefinition } from './itemCoating';
 import { meddlingFuturesDefinition } from './meddlingFutures';
 import { personOfInterestDefinition } from './personOfInterest';
@@ -330,6 +331,7 @@ export function getBasicCombatRegistry():RuleRegistry{
  registry.registerAction(dockhandSwigDefinition);
  registry.registerAction(applyPoisonDefinition);
  registry.registerAction(applyCoatingDefinition);
+ registry.registerAction(activateAffixedDefinition);
  registry.registerAction(meddlingFuturesDefinition);
  registry.registerAction(personOfInterestDefinition);
  registry.registerAction(dockhandLooseSwigDefinition);

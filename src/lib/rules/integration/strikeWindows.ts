@@ -1,3 +1,4 @@
+import {mayChooseSurvival} from '../effects/survivalReaction';
 import {CHAMPION_WINDOW,CHAMPION_REACTION_CHANGE,championDamageAdjustment,retributiveStrikeWeapons} from './championStrikeReaction';
 import {strikeDamageInput} from './strikeDamageInput';
 import {EXPLOIT_BLUNDER_WINDOW} from './exploitBlunder';
@@ -47,7 +48,7 @@ import { applyChanges } from '../core/transactions';
 import { getTargetVisibilityState,hasCondition,getEffectiveAC } from '../../combatEngine';
 import {combatLightsForState} from './wispAbilities';
 import { shieldBlockHardness } from '../../playerRules';
-import {resolveCombatDamageMitigation} from './combatDamage';
+import {applyCombatDamage,resolveCombatDamageMitigation} from './combatDamage';
 import { dieRollerFromRandom } from '../resolution/checks';
 import { STRIKE,HUNTERS_AIM,strikeSource,resolvePilotStrike,settlePendingStrikeRoll,finishStrikeCheck,finishStrikeDamage,applyStrikeChange,strikePilotIssues,type StrikeGeometry,type PendingStrikeDamage,type PendingStrikeCheck } from './atomicStrike';
 
@@ -99,7 +100,7 @@ function criticalStep(state:readonly Combatant[],input:StrikeInput,check:Pending
  if(!input.decisionWindows||input.activity||input.instance.mode!=='ordinary'||settlePendingStrikeRoll(check).degree!=='criticalSuccess')return;
  const actor=target(state,input.instance.actorId),recipient=target(state,input.targetId),weapon=actor?.weapons.find(w=>w.id===input.weaponId);
  if(!actor||actor.side!=='pc'||!recipient||!weapon)return;
- const made=check.criticalChoice??{},special=criticalSpecializationActive(check.attacker,weapon,check.target,check.offGuard);
+ const made=check.criticalChoice??{},special=criticalSpecializationActive(check.attacker,weapon,check.target,check.offGuard)||check.grantedCriticalSpecialization===true;
  if(special&&!made.effect&&weaponRuneGrants(weapon,'merciful'))return {step:'effect',options:[
   {key:'specialization',label:'Use the critical specialization effect',value:{effect:'specialization'}},{key:'merciful',label:'Use the merciful rune: Fascinated for 1 minute',value:{effect:'merciful'}}]};
  if(special&&made.effect!=='merciful'&&made.pushFt===undefined&&!made.direction&&!made.splashTargetId){
@@ -215,9 +216,9 @@ export function resumeStrikePhase(state:readonly Combatant[],saved:Json,trigger:
  }
  if(phase.kind==='affixed-weapon-hit'){
   if(trigger.data.window!==AFFIXED_HIT_WINDOW||trigger.data.weaponId!==phase.input.weaponId||trigger.type!=='check.degree')throw Error('Invalid affixed hit continuation');
-  const paid=reactionChanges.filter(c=>c.type===AFFIXED_WEAPON_ACTIVATION),damage=affixedActivation(paid[0]?.source.id)?.damage;
-  if(paid.length>1||paid.length&&(!damage||paid[0].entityId!==phase.input.instance.actorId||paid[0].data.eventId!==trigger.id))throw Error('Invalid affixed hit receipt');
-  return settleCheck(state,phase.input,{...phase.plan,hitActivationSettled:true,...(damage?{damageContributions:{...phase.plan.damageContributions,activatedDamage:damage}}:{})},geometry,random);
+  const paid=reactionChanges.filter(c=>c.type===AFFIXED_WEAPON_ACTIVATION),activation=affixedActivation(paid[0]?.source.id),damage=activation?.damage;
+  if(paid.length>1||paid.length&&(!damage&&!activation?.criticalSpecialization||paid[0].entityId!==phase.input.instance.actorId||paid[0].data.eventId!==trigger.id))throw Error('Invalid affixed hit receipt');
+  return settleCheck(state,phase.input,{...phase.plan,hitActivationSettled:true,...(activation?.criticalSpecialization?{grantedCriticalSpecialization:true as const}:{}),...(damage?{damageContributions:{...phase.plan.damageContributions,activatedDamage:damage}}:{})},geometry,random);
  }
  if(phase.kind==='dutiful-retaliation'){
   const retaliation=retaliationAction(trigger);
@@ -376,7 +377,7 @@ export function resumeStrikePhase(state:readonly Combatant[],saved:Json,trigger:
   return finishDamageAndSplash(state,phase.input,{...phase.plan,phaseFamiliarResistance:Number(paid.data.resistance)},geometry,random);
  }
  if(phase.kind==='damage'&&trigger.data.window==='ferocity'){
-   return finishDamageAndSplash(state,phase.input,{...phase.plan,orcFerocity:t.orcFerocityChoice===true},geometry,random);
+   return finishDamageAndSplash(state,phase.input,{...phase.plan,orcFerocity:t.orcFerocityChoice},geometry,random);
  }
  if(phase.kind!=='damage'||trigger.data.window!=='damage')throw Error('Invalid damage continuation');
  const scars=reactionChanges.filter(c=>c.type===SCARS_OF_STEEL_PAYMENT);
@@ -403,7 +404,14 @@ export function resumeStrikePhase(state:readonly Combatant[],saved:Json,trigger:
  const attack={damageType:trigger.data.damageType,rangedWeapon:trigger.data.rangedWeapon};
  const hardness=protectedMount?shieldBlockHardness(protector!,attack):damageAccepted?(magicBlocked?phase.magicShieldHardness:phase.blockHardness??shieldBlockHardness(t,attack)):undefined;
  const block=magicBlocked&&plan.damageSource?.magical===true?{magicShieldHardness:hardness}:{blockHardness:hardness};
- return finishDamageAndSplash(state,phase.input,{...plan,...block},geometry,random);
+ const blocked={...plan,...block};
+ // A blow that still lands after the block can be answered without a reaction.
+ if(damageAccepted&&mayChooseSurvival(t)){
+  const amount=applyCombatDamage([...state],strikeDamageInput(blocked,geometry.nowSeconds,geometry.tileMap),blocked.turnOwnerId,()=>1).damage;
+  const next=event(phase.input,'damage.before',{window:'ferocity',amount,critical:plan.critical,nonlethal:plan.nonlethal===true});
+  if(defensiveCandidates(state,next,geometry).length)return {status:'window',event:next,continuation:json({kind:'damage',input:phase.input,plan:blocked}),changes:[],events:[],trace:[]};
+ }
+ return finishDamageAndSplash(state,phase.input,blocked,geometry,random);
 }
 /** Ordinary Strike uses the same phase protocol as a nested Reactive Strike.
  * E owns offers and decisions; the phase runner owns only combat effects. */

@@ -40,7 +40,8 @@ import {getTargetVisibilityState,hasCondition,isShieldBroken,cannotAct,getEffect
 import {cringeEligible,cringeDamagePenalty} from '../../ancestryReactions';
 import {entryDefenseChoices,entryDefensePayment,ownsEntryShieldBlock} from './entryDefenseReactions';
 import {enemyWantsShieldBlock} from '../combat/enemyShieldJudgement';
-import {survivalReactionEligible} from '../effects/survivalReaction';
+import {armorTalisman} from '../effects/compiledTalismans';
+import {survivalActionId,survivalChoices} from '../effects/survivalReaction';
 import {CRINGE_IMMUNITY,sourceImmunityChange,combatImmunityClock} from './combatSourceImmunity';
 import {canOfferReaction,shieldBlockHardness} from '../../playerRules';
 import {physicalDamage} from '../../damagePackets';
@@ -106,12 +107,16 @@ export function defensiveCandidates(state:readonly Combatant[],trigger:RuleEvent
  const allyDeflections:ReactionChoice[]=trigger.data.window==='reactive-shield'&&geometry.outcomeWindows&&trigger.data.plusTwoCircumstanceChanges===true?state.filter(r=>r.id!==t.id&&hasActionGrant(r,GUARDIANS_DEFLECTION)&&!cannotAct(r)).filter(r=>guardiansDeflectionEligible(r,t,a,getTargetVisibilityState(r,a,geometry.encounter,geometry.tileMap,combatLightsForState(geometry.lightSources,state),geometry.darknessZones).state!=='hidden',true))
   .map(r=>({id:JSON.stringify([trigger.id,r.id,'guardians-deflection']),eventId:trigger.id,reactorId:r.id,actionId:GUARDIANS_DEFLECTION})):[];
  const regular=canOfferReaction(t),restrictedShield=trigger.data.window==='damage'&&guardianRestrictedReactionEligible(t,{id:'reaction:shield-block',traits:[]},geometry.encounter.id);
- if((!regular&&!restrictedShield)||cannotAct(t)||hasCondition(t,'Confused'))return allyDeflections;
+ const survival=trigger.data.window==='ferocity'?survivalChoices(t,Number(trigger.data.amount),trigger.data.critical===true,trigger.data.nonlethal===true):[];
+ const survivalOffer=(c:typeof survival[number]):ReactionChoice=>({id:JSON.stringify([trigger.id,t.id,c===true?'orc-ferocity':c]),eventId:trigger.id,reactorId:t.id,actionId:survivalActionId(c)});
+ // A talisman is a free activation, so it needs no reaction.
+ const talismans=survival.filter(c=>c!==true).map(survivalOffer);
+ if((!regular&&!restrictedShield)||cannotAct(t)||hasCondition(t,'Confused'))return [...allyDeflections,...talismans];
  if(t.side!=='pc')return [...allyDeflections,...(trigger.data.window==='reactive-shield'&&geometry.outcomeWindows&&Array.isArray(trigger.data.turningDefenses)?entryDefenseChoices(t,trigger,trigger.data.turningDefenses as number[],trigger.data.sawAttacker===true):[]),
   ...(trigger.data.window==='damage'&&t.shield&&ownsEntryShieldBlock(t,trigger,[o.targetsSelf,...(shieldReady(t)?[o.shieldRaised]:[]),...(physicalHit(trigger)?[o.physicalAttack]:[])])&&
    enemyWantsShieldBlock(t,{physical:physicalAmount(trigger),total:Number(trigger.data.amount),hardness:shieldBlockHardness(t,{damageType:trigger.data.damageType,rangedWeapon:trigger.data.rangedWeapon})})?
    [{id:JSON.stringify([trigger.id,t.id,'shield-block']),eventId:trigger.id,reactorId:t.id,actionId:'reaction:shield-block'}]:[])];
- const choices:ReactionChoice[]=[...allyDeflections];
+ const choices:ReactionChoice[]=[...allyDeflections,...talismans];
  if(regular&&trigger.type==='damage.before'&&trigger.data.window==='damage'&&trigger.instance?.mode==='ordinary'&&
     !geometry.regeneration?.grants.length&&resilientChassisEligible(t,Number(trigger.data.amount)))
    choices.push({id:JSON.stringify([trigger.id,t.id,'resilient-chassis']),eventId:trigger.id,reactorId:t.id,actionId:RESILIENT_CHASSIS});
@@ -162,7 +167,7 @@ export function defensiveCandidates(state:readonly Combatant[],trigger:RuleEvent
    if(cringeEligible(t,a,trigger.data.critical===true,Number(trigger.data.amount),aware,combatImmunityClock(geometry)))
      choices.push({id:JSON.stringify([trigger.id,t.id,'cringe']),eventId:trigger.id,reactorId:t.id,actionId:'reaction:cringe'});
  }
- if(trigger.data.window==='ferocity'&&survivalReactionEligible(t,Number(trigger.data.amount),trigger.data.critical===true,trigger.data.nonlethal===true))choices.push({id:JSON.stringify([trigger.id,t.id,'orc-ferocity']),eventId:trigger.id,reactorId:t.id,actionId:'reaction:orc-ferocity'});
+ if(survival.includes(true))choices.push(survivalOffer(true));
  if(regular&&trigger.data.window==='damage'&&magicShieldHardnessFor(t)!==undefined&&Array.isArray(trigger.data.packets)&&
     (trigger.data.packets as unknown as PendingStrikeDamage['packets']).some(p=>p.amount>0&&(physicalDamage(p.type)||trigger.data.magical===true))){
    choices.push({id:JSON.stringify([trigger.id,t.id,'magic-shield-block']),eventId:trigger.id,reactorId:t.id,actionId:'reaction:magic-shield-block'});
@@ -210,6 +215,7 @@ export function applyDefensiveReaction(state:readonly Combatant[],choice:Reactio
   return {status:'finished',changes:[phaseFamiliarReactionChange(state,trigger.targetIds[0],t.id,dieRollerFromRandom(random)(20),choice.id+':protect')],events:[],trace:[]};
  }
  if(choice.actionId===RESILIENT_CHASSIS)return {status:'finished',changes:[change(choice.id+':protect','strike.resilient-chassis',t.id,{amount:trigger.data.amount})],events:[],trace:[]};
+ if(armorTalisman(choice.actionId)?.survive)return {status:'finished',changes:[change(choice.id+':choice','strike.ferocity-choice',t.id,{talisman:choice.actionId})],events:[],trace:[]};
  if(choice.actionId==='reaction:orc-ferocity')return {status:'finished',changes:[change(choice.id+':choice','strike.ferocity-choice',t.id,{})],events:[],trace:[]}; // payment is atomic with damage settlement below
  if(trigger.data.window==='hero'&&typeof trigger.data.weaponId==='string'&&choice.actionId.startsWith('spells:')){
    return {status:'finished',changes:[change(choice.id+':spend','strike.focus-reroll',t.id,{spellId:choice.actionId,weaponId:trigger.data.weaponId,eventId:trigger.id})],events:[],trace:[]};

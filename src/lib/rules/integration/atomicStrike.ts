@@ -301,6 +301,8 @@ export type {StrikeDamageContributions,StrikeBeforeRollInput} from './strikeCont
 export interface PendingStrikeCheck {
  /** The hit's free activation was already offered and answered. */
  hitActivationSettled?:true;
+ /** An accepted activation gives this critical hit the weapon's specialization. */
+ grantedCriticalSpecialization?:true;
  circumstanceAC?:number;
  attacker:Combatant;target:Combatant;weaponId:string;map:number;bonus:number;ac:number;natural:number;criticalOn19?:true;useInt:boolean;offGuard:boolean;dodge:boolean;fanBlock?:boolean;flashyDodge?:boolean;deflectProjectile?:boolean;l4AcBonus?:number;retreatStep?:{x:number;y:number};sharedAllyId?:string;pressMove?:PressMoveChoice;fortune:boolean;heroPoints:number;
  /** Serializable action-local degree directives, reused after AC changes or rerolls. */
@@ -640,8 +642,9 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
    }
    if(damage.hunterUpdate)append('strike.hunter',attacker.id,{round:damage.hunterUpdate.hunterHitRound,hits:damage.hunterUpdate.hunterHits});
    // A merciful weapon's wielder may give up the specialization effect for the rune's.
-   const hasCritSpec=critical&&criticalSpecializationActive(attacker,weapon,target,plan.offGuard)&&!(plan.criticalChoice?.effect==='merciful'&&weaponRuneGrants(weapon,'merciful'));
-   const specialization=hasCritSpec?planCriticalSpecialization(attacker,target,weapon,roll,plan.offGuard):undefined;
+   const declined=plan.criticalChoice?.effect==='merciful'&&weaponRuneGrants(weapon,'merciful'),special=critical&&!declined;
+   const ownSpecialization=special&&criticalSpecializationActive(attacker,weapon,target,plan.offGuard),hasCritSpec=ownSpecialization||special&&plan.grantedCriticalSpecialization===true;
+   const specialization=special?planCriticalSpecialization(attacker,target,weapon,roll,plan.offGuard,hasCritSpec&&!ownSpecialization):undefined;
    const liveAttacker=working.find(c=>c.id===attacker.id)??attacker,liveTarget=working.find(c=>c.id===targetId)??target;
    const criticalFollowup=hasCritSpec?planCriticalFollowup(working,liveAttacker,liveTarget,weapon,plan.natural+plan.bonus,damage.diceRolled,plan.criticalChoice,geometry):undefined;
    if(specialization?.save){
