@@ -5,7 +5,6 @@ import React from 'react';
 import { Eye, Flame, Footprints, ScrollText, Sparkles, Swords, Zap, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { ConditionName } from '../types/pf2e';
 import { getConditionValue, hasCondition } from '../lib/combatEngine';
-import { degreeColorClass } from '../lib/pf2eRules';
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 type ActionTab = TacticalBoardViewContext['actionTab'];
 import { CombatBoardActiveHeader } from './CombatBoardActiveHeader';
@@ -15,10 +14,11 @@ import { CombatBoardMovementTab } from './CombatBoardMovementTab';
 import { CombatBoardFeatTab } from './CombatBoardFeatTab';
 import { CombatBoardSpellTab } from './CombatBoardSpellTab';
 import { CombatBoardTacticsTab } from './CombatBoardTacticsTab';
+import { CombatPartyStatus } from './CombatPartyStatus';
 import { CombatBoardLogTab } from './CombatBoardLogTab';
 
 export function CombatBoardCommandDeck({context}: {context:TacticalBoardViewContext}) {
-  const { onDefeat,round, setMoveMode, actionTab, setActionTab, logs, pendingReaction, showAdjudicate, setShowAdjudicate, adjNote, setAdjNote, adjHpDelta, setAdjHpDelta, adjCondition, setAdjCondition, battleOutcome, activeCombatant, selectedTarget, handleEndTurn, handleDyingRecovery, handleApplyAdjudication, handleFinishEncounter } = context;
+  const { onDefeat,round, setMoveMode, actionTab, setActionTab, pendingReaction, showAdjudicate, setShowAdjudicate, adjNote, setAdjNote, adjHpDelta, setAdjHpDelta, adjCondition, setAdjCondition, battleOutcome, activeCombatant, selectedTarget, handleEndTurn, handleDyingRecovery, handleApplyAdjudication, handleFinishEncounter } = context;
   const autonomous=!!activeCombatant&&autonomousConstructAction(activeCombatant);
   return (<>
         <div className="combat-dock-pane">
@@ -200,15 +200,7 @@ export function CombatBoardCommandDeck({context}: {context:TacticalBoardViewCont
                 )}
               </div>
               <div className="flex-1 min-h-0 overflow-y-auto space-y-1 border-t border-white/10 pt-1.5">
-                {logs.slice(0, 8).map((l) => (
-                  <div key={l.id} className="text-[11px] leading-snug text-[#D1D5DB]">
-                    <span className="text-[#6B7280] font-mono">R{l.round}</span>{' '}
-                    <strong className={l.side === 'pc' ? 'text-[#62C38E]' : l.side === 'enemy' ? 'text-[#E26A66]' : 'text-[#E5B85C]'}>
-                      {l.actorName}
-                    </strong>{' '}
-                    <span className={l.degree ? degreeColorClass(l.degree) : ''}>{l.detail}</span>
-                  </div>
-                ))}
+                <CombatPartyStatus context={context}/>
               </div>
             </div>
           )}

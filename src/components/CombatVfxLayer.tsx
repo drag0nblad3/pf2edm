@@ -25,9 +25,11 @@ import {
   resolveAttackVfxTier,
   saveDegreeOverlayMeta,
 } from '../lib/rules/combat/attackVfx';
+import { mapAreaGeometry } from '../lib/rules/integration/mapOverlayGeometry';
 import { useInspect } from './InspectOverlay';
 
 export type CombatVfxKind =
+  | 'area_flash'
   | 'damage_icons'
   | 'save_badge'
   | 'defense_badge'
@@ -361,96 +363,23 @@ export const CombatVfxLayer: React.FC<CombatVfxLayerProps> = ({
         const distPx = Math.hypot(x2 - x1, y2 - y1);
         const rBase = Math.max(tilePx * 0.55, 16);
 
-        if (fx.kind === 'save_badge' && fx.saveDegree) {
-          const meta = saveDegreeOverlayMeta(fx.saveDegree);
-          const savePrefix =
-            fx.saveType === 'fortitude'
-              ? 'FORT '
-              : fx.saveType === 'reflex'
-              ? 'REF '
-              : fx.saveType === 'will'
-              ? 'WILL '
-              : '';
-          const textLabel = `${savePrefix}${meta.shortLabel}`;
-          const badgeScale = Math.max(0.78, Math.min(1.38, tilePx / 46));
-          const pillW = Math.max(54, textLabel.length * 5.6 + 18);
-          const pillH = 16;
-          const anchorY = y2 - tilePx * 0.44;
-          const delayMs = fx.affectedCells?.[0]?.delayMs ?? 0;
-          const delayStyle =
-            delayMs > 0 ? ({ animationDelay: `${delayMs}ms` } as React.CSSProperties) : undefined;
+        // The squares an area effect covered, outlined for a moment after the cast.
+        if (fx.kind === 'area_flash') {
+          const { boundary, fill } = mapAreaGeometry((fx.affectedCells ?? []).map((c) => `${c.x},${c.y}`));
           return (
-            <g key={fx.id} transform={`translate(${x2}, ${anchorY})`}>
-              <g className="vfx-overlay-pop" style={delayStyle}>
-                <g transform={`scale(${badgeScale})`}>
-                  <rect
-                    x={-pillW / 2}
-                    y={-pillH / 2}
-                    width={pillW}
-                    height={pillH}
-                    rx={4}
-                    fill={meta.bg}
-                    stroke={meta.color}
-                    strokeWidth={1.5}
-                  />
-                  {/* Save degree glyph on left edge */}
-                  <g transform={`translate(${-pillW / 2 + 8}, 0)`}>
-                    {fx.saveDegree === 'criticalSuccess' && (
-                      <path
-                        d="M -3.5 0.3 L -1.2 2.7 L 3.8 -2.6 M -1.2 0.3 L 1.1 2.7 L 5.6 -2.2"
-                        fill="none"
-                        stroke={meta.color}
-                        strokeWidth={1.5}
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                    )}
-                    {fx.saveDegree === 'success' && (
-                      <path
-                        d="M -3 0.2 L -0.7 2.6 L 3.5 -2.5"
-                        fill="none"
-                        stroke={meta.color}
-                        strokeWidth={1.65}
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                    )}
-                    {fx.saveDegree === 'failure' && (
-                      <path
-                        d="M -2.6 -2.6 L 2.6 2.6 M 2.6 -2.6 L -2.6 2.6"
-                        fill="none"
-                        stroke={meta.color}
-                        strokeWidth={1.65}
-                        strokeLinecap="round"
-                      />
-                    )}
-                    {fx.saveDegree === 'criticalFailure' && (
-                      <g fill={meta.color}>
-                        <rect x={-2.3} y={-4.2} width={1.6} height={5.2} rx={0.7} />
-                        <circle cx={-1.5} cy={3} r={1} />
-                        <rect x={0.9} y={-4.2} width={1.6} height={5.2} rx={0.7} />
-                        <circle cx={1.7} cy={3} r={1} />
-                      </g>
-                    )}
-                  </g>
-                  <text
-                    x={5}
-                    y={0.8}
-                    textAnchor="middle"
-                    dominantBaseline="central"
-                    fill={meta.text}
-                    fontSize={8.2}
-                    fontWeight={800}
-                    fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
-                    letterSpacing="0.04em"
-                  >
-                    {textLabel}
-                  </text>
-                </g>
+            <g key={fx.id} className="vfx-area-flash">
+              {/* The scale sits inside the animated group; the other way round, browsers clip it. */}
+              <g transform={`scale(${tilePx})`}>
+                <path d={fill} fill={fx.color} fillOpacity={0.34} />
+                <path d={boundary} fill="none" stroke="#0B0E14" strokeOpacity={0.7} strokeWidth={5} vectorEffect="non-scaling-stroke" />
+                <path d={boundary} fill="none" stroke={fx.color} strokeWidth={2.5} vectorEffect="non-scaling-stroke" />
               </g>
             </g>
           );
         }
+
+        // The feedback layer words the save upright, over the creature.
+        if (fx.kind === 'save_badge') return null;
 
         if (fx.kind === 'defense_badge' && fx.defenseItems && fx.defenseItems.length > 0) {
           const badgeScale = Math.max(0.78, Math.min(1.38, tilePx / 46));
