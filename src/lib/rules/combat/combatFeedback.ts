@@ -139,6 +139,8 @@ export function feedbackEvent(entry:CombatLogEntry,units:readonly (Pick<Combatan
   if(entry.isBark||entry.id==='init-log')return undefined;
   // The damage line repeats what the target's own cue shows.
   if(entry.action==='Damage')return undefined;
+  // Turn-order upkeep after a knockout; "Down!" and the initiative row show it.
+  if(entry.action.startsWith('Initiative Shift'))return undefined;
   const named=units.filter(u=>u.name===entry.actorName);
   const actorId=entry.actorId??(named.length===1?named[0].id:undefined);
   const cost=entry.action.match(/([◆◇↺]+)/)?.[1]??(/\((\d)◆\)/.exec(entry.action)?.[1]);
