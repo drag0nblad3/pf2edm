@@ -1,3 +1,4 @@
+import {quickstrikeWeapons} from '../effects/compiledCoatings';
 import {expireGunslingerOpeningMove} from './gunslingerOpeningMove';
 import {constructDebitAllowed} from './constructCompanion';
 import {hasDurationStun,liveQuickenedActions} from '../combat/conditionState';
@@ -8,11 +9,16 @@ import { playerActionPayment,type PlayerActionKind } from '../../playerRules';
 
 export interface CombatActionDebit {
  actorId:string;ownerId:string;regularCost:number;useQuickened:boolean;useTandem:boolean;mapIds:readonly string[];
- cost:number;addAttacks:number;kind:PlayerActionKind;
+ cost:number;addAttacks:number;kind:PlayerActionKind;weaponId?:string;
+}
+/** Quickened permissions, with a quickstrike weapon's own Strike added. */
+function quickenedFor(actor:Combatant,weaponId?:string):readonly string[]|null{
+ const live=liveQuickenedActions(actor.conditions),swift=weaponId===undefined||live===null?[]:quickstrikeWeapons(actor);
+ return live!==null&&(weaponId==='any'?swift.length:swift.includes(weaponId!))?[...live,'strike']:live;
 }
 /** A single payment plan for legacy and resolver commands. MAP advances for
  * the shared mount/eidolon group, but only when the caller authorizes it. */
-export function planCombatActionDebit(state:readonly Combatant[],actorId:string,cost:number,addAttacks=0,kind:PlayerActionKind='ordinary'):CombatActionDebit|null{
+export function planCombatActionDebit(state:readonly Combatant[],actorId:string,cost:number,addAttacks=0,kind:PlayerActionKind='ordinary',weaponId?:string):CombatActionDebit|null{
  const actor=state.find(c=>c.id===actorId);
  if(!actor||hasDurationStun(actor)||!constructDebitAllowed(state,actor,cost,kind)||!Number.isSafeInteger(addAttacks)||addAttacks<0)return null;
  const linked=actor.side==='enemy'&&actor.mountedRiderId&&actor.masterCombatantId===actor.mountedRiderId;
@@ -22,14 +28,14 @@ export function planCombatActionDebit(state:readonly Combatant[],actorId:string,
  if(!owner)return null;
  if(cost===1&&(kind==='strike'||kind==='basic:strike')&&actor.chargeStrike&&actor.chargeStrike===actor.mountedOnId&&
     state.some(c=>c.id===actor.chargeStrike&&c.mountedRiderId===actor.id&&c.chargeStrides))cost=0;
- const paid=playerActionPayment(owner.actionsRemaining,!!actor.quickenedAction,actor.side==='pc'&&!!actor.tandemBonusAction,cost,kind,liveQuickenedActions(actor.conditions));
+ const paid=playerActionPayment(owner.actionsRemaining,!!actor.quickenedAction,actor.side==='pc'&&!!actor.tandemBonusAction,cost,kind,quickenedFor(actor,weaponId));
  if(!paid)return null;
  const mapIds=new Set([actor.id]);
  if(actor.companionKind==='eidolon'&&actor.masterCombatantId)mapIds.add(actor.masterCombatantId);
  else for(const c of state)if(c.companionKind==='eidolon'&&c.masterCombatantId===actor.id)mapIds.add(c.id);
  const mounted=actor.mountedOnId??actor.mountedRiderId;
  if(mounted&&state.some(c=>c.id===mounted&&c.side===actor.side))mapIds.add(mounted);
- return {actorId,ownerId:owner.id,...paid,mapIds:[...mapIds],cost,addAttacks,kind};
+ return {actorId,ownerId:owner.id,...paid,mapIds:[...mapIds],cost,addAttacks,kind,...(weaponId===undefined?{}:{weaponId})};
 }
 /** Shared action-start invalidation. Payment, detection and root
  * completion remain owned by their existing settlement boundaries. */
@@ -51,7 +57,7 @@ export function applyCombatActionDebit(state:readonly Combatant[],debit:CombatAc
  const owner=state.find(c=>c.id===debit.ownerId);
  if(!actor||!owner||hasDurationStun(actor)||!constructDebitAllowed(state,actor,debit.cost,debit.kind)||owner.actionsRemaining<debit.regularCost)throw Error('Insufficient action resources');
  if((actor.companionKind==='eidolon'||actor.side==='enemy'&&actor.mountedRiderId&&actor.masterCombatantId===actor.mountedRiderId?actor.masterCombatantId:actor.id)!==debit.ownerId)throw Error('Action owner changed');
- if(debit.useQuickened&&!playerActionPayment(0,!!actor.quickenedAction,false,debit.cost,debit.kind,liveQuickenedActions(actor.conditions))?.useQuickened)throw Error('Quickened permission changed');
+ if(debit.useQuickened&&!playerActionPayment(0,!!actor.quickenedAction,false,debit.cost,debit.kind,quickenedFor(actor,debit.weaponId))?.useQuickened)throw Error('Quickened permission changed');
  return state.map(c=>{
   let next=c;
   if(c.id===debit.actorId){
