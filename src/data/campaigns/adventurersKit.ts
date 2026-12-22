@@ -1,4 +1,5 @@
 import type {EquipmentRecord} from '../../lib/equipmentCompendium';
+import {gearLabelKey as gearLabel} from '../../lib/textKeys';
 
 /** Campaign-authored equipment, not a published Foundry item or container. */
 export const ADVENTURERS_KIT_ID='equipment:campaign-adventurers-kit';
@@ -18,7 +19,6 @@ export function isKitComponentRecord(record:EquipmentRecord){
  return record.type==='equipment'&&record.l===0&&record.ra==='common'&&!record.t.some(t=>['magical','invested','consumable'].includes(t))&&isReplacedAdventuringGear(record.n);
 }
 
-function gearLabel(label:string){return label.toLowerCase().trim().replace(/[’‘]/g,"'").replace(/\s*\(×\d+\)\s*$/,'');}
 export function isReplacedAdventuringGear(label:string){
  return isKitComponentLabel(label)||gearLabel(label)==="adventurer's pack";
 }

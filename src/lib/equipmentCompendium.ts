@@ -1,6 +1,7 @@
 import raw from '../data/compendium/equipment.json';
 import {ADVENTURERS_KIT,isReplacedAdventuringGear} from '../data/campaigns/adventurersKit';
 import {isDniCompendiumEquipment} from './compendium/contentDni';
+import {equipmentNameKey as normalize} from './textKeys';
 export interface EquipmentRecord {
  id:string;n:string;type:string;l:number;t:string[];ra:string;src:string;rm:boolean;license:string;
  price:Record<string,number>;priceGp?:number;pricePer:number;bulk?:number|string;usage?:string;category?:string;group?:string;baseItem?:string;
@@ -20,15 +21,28 @@ const published=raw as unknown as EquipmentRecord[];
 const publishedIds=new Set(published.map(e=>e.id));
 const all=[...published,...gateAttenuatorFacts.filter(e=>!publishedIds.has(e.id)),ADVENTURERS_KIT];
 const byId=new Map(all.map(e=>[e.id,e]));
-const normalize=(s:string)=>s.toLowerCase().trim().replace(/[’‘]/g,"'").replace(/\s+/g,' ');
+const byName=new Map<string,EquipmentRecord[]>();
+for(const e of all){
+ const key=normalize(e.n),same=byName.get(key);
+ if(same)same.push(e);else byName.set(key,[e]);
+}
+/** Every record with this published name, in catalog order. */
+const named=(name:string):readonly EquipmentRecord[]=>byName.get(normalize(name))??[];
+/** The catalog and both exclusion lists are fixed at load, so filter them once. */
+const current=all.filter(e=>!isReplacedAdventuringGear(e.n));
+const offered=current.filter(e=>!isDniCompendiumEquipment(e));
+const offeredIds=new Set(offered.map(e=>e.id));
+/** Selectable (not replaced or DNI) records with exactly this published name. */
+export function offeredEquipmentNamed(name:string,type?:string):EquipmentRecord[]{
+ return named(name).filter(e=>offeredIds.has(e.id)&&(!type||e.type===type));
+}
 export function lookupEquipment(id:string){return byId.get(id);}
 export function lookupEquipmentByName(name:string){
- const q=normalize(name);
- return all.filter(e=>normalize(e.n)===q).sort((a,b)=>Number(b.rm)-Number(a.rm)||a.l-b.l)[0];
+ return [...named(name)].sort((a,b)=>Number(b.rm)-Number(a.rm)||a.l-b.l)[0];
 }
 export function searchEquipment(opts:{query?:string;type?:string;maxLevel?:number;minLevel?:number;commonOnly?:boolean;includeDni?:boolean}={}){
  const q=normalize(opts.query??'');
- return all.filter(e=>!isReplacedAdventuringGear(e.n)&&(opts.includeDni||!isDniCompendiumEquipment(e))&&(!opts.type||e.type===opts.type)
+ return (opts.includeDni?current:offered).filter(e=>(!opts.type||e.type===opts.type)
   &&(opts.maxLevel===undefined||e.l<=opts.maxLevel)&&(opts.minLevel===undefined||e.l>=opts.minLevel)
   &&(!opts.commonOnly||e.ra==='common')
   &&(!q||[e.n,e.src,e.category??'',...e.t].some(v=>normalize(v).includes(q))));
@@ -46,7 +60,7 @@ export function resolveEquipmentReference(id:unknown, labels:unknown[], type?:st
  }
  for(const label of labels){
   if(typeof label!=='string'||!label.trim())continue;
-  const candidates=all.filter(e=>(!type||e.type===type)&&normalize(e.n)===normalize(label));
+  const candidates=named(label).filter(e=>!type||e.type===type);
   const preferred=candidates.filter(e=>e.rm);
   const matches=preferred.length?preferred:candidates;
   if(matches.length===1)return matches[0];
@@ -72,7 +86,7 @@ export function resolveConsumableReference(id:unknown,label:string):EquipmentRec
   const e=lookupEquipment(id);
   return e&&eligible(e)?e:undefined;
  }
- const exact=(name:string)=>all.filter(e=>eligible(e)&&normalize(e.n)===normalize(name));
+ const exact=(name:string)=>named(name).filter(eligible);
  const choose=(matches:EquipmentRecord[])=>{const preferred=matches.filter(e=>e.rm),pool=preferred.length?preferred:matches;return pool.length===1?pool[0]:undefined;};
  const direct=exact(label);
  if(direct.length)return choose(direct);

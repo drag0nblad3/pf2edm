@@ -1,7 +1,9 @@
 import type {CharacterSheet} from '../src/types/pf2e';
 import {lookupCompendiumFeat} from '../src/lib/pf2eRulesCompendium';
 import assert from 'node:assert/strict';
-import {searchEquipment,lookupEquipmentByName,lookupEquipment} from '../src/lib/equipmentCompendium';
+import {searchEquipment,lookupEquipmentByName,lookupEquipment,offeredEquipmentNamed} from '../src/lib/equipmentCompendium';
+import {isDniCompendiumEquipment} from '../src/lib/compendium/contentDni';
+import {memoizeText} from '../src/lib/textKeys';
 const sword=lookupEquipmentByName('Longsword')!;
 assert.equal(sword.priceGp,1);assert.equal(sword.type,'weapon');assert.equal(sword.l,0);assert.equal(lookupEquipment(sword.id)?.n,'Longsword');
 assert.equal(lookupEquipmentByName('Steel Shield')?.stats.hardness,5);
@@ -10,6 +12,19 @@ assert.ok(searchEquipment({type:'consumable',maxLevel:3}).length>20);
 assert.ok(searchEquipment({query:'magical'}).length>100);
 assert.ok(searchEquipment().length>3500);
 assert.ok(searchEquipment({includeDni:true}).length>4000);
+// The exact-name index must agree with a plain scan, exclusions included.
+{
+ const key=(s:string)=>s.toLowerCase().trim().replace(/[’‘]/g,"'").replace(/\s+/g,' ');
+ const scan=new Map<string,string[]>();
+ for(const e of searchEquipment()){assert.ok(!isDniCompendiumEquipment(e),e.n);scan.set(key(e.n),[...(scan.get(key(e.n))??[]),e.id]);}
+ for(const e of searchEquipment({includeDni:true}))for(const label of [e.n,'  '+e.n.toUpperCase().replace(/'/g,'’')+' '])
+  assert.deepEqual(offeredEquipmentNamed(label).map(x=>x.id),scan.get(key(e.n))??[],label);
+ // Callers may reorder a result without corrupting the shared catalog.
+ const first=searchEquipment().map(e=>e.id);searchEquipment().reverse();
+ assert.deepEqual(searchEquipment().map(e=>e.id),first);
+ let calls=0;const upper=memoizeText(s=>{calls++;return s.toUpperCase();});
+ assert.deepEqual([upper('a'),upper('a'),upper('b')],['A','A','B']);assert.equal(calls,2);
+}
 console.log('Equipment catalog tests passed');
 
 import { detectVaultFundamentalRunes, executeFundamentalRuneTransfer, weaponCanHoldFundamentalRunes } from '../src/lib/runeTransfer';
