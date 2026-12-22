@@ -1,6 +1,6 @@
 import {ADVENTURERS_KIT_ID} from '../data/campaigns/adventurersKit';
 import {isAeonStone} from './aeonStoneSockets';
-import {activatesFromWeapon} from './rules/integration/talismanStock';
+import {activatesWhenAffixed} from './rules/integration/talismanStock';
 import {TORCH_SOURCE} from './rules/integration/illumination';
 import {bulkForCarrier,sizeBulkLimit} from './inventoryBulkSize';
 import type {CreatureSize} from './rules/combat/gridGeometry';
@@ -201,10 +201,11 @@ export function ensureCharacterInventory(sheet: CharacterSheet, legacyIndices?: 
       name: c.name,
       quantity: remaining,
       category: 'consumable',
-      carryState: remaining===0?'stowed':prev?.carryState ?? (c.category === 'talisman'&&!activatesFromWeapon(c) ? 'worn' : 'stowed'),
+      carryState: remaining===0?'stowed':prev?.carryState ?? (c.category === 'talisman'&&!activatesWhenAffixed(c) ? 'worn' : 'stowed'),
       affixedToWeaponId:remaining===1&&prev?.carryState==='stowed'&&!prev.containerId?prev.affixedToWeaponId:undefined,
+      ...(remaining===1&&prev?.carryState==='stowed'&&!prev.containerId&&prev.affixedToArmorId?{affixedToArmorId:prev.affixedToArmorId}:{}),
       hands: prev?.hands ?? 1,
-      wornSlot: prev?.wornSlot ?? (c.category === 'talisman'&&!activatesFromWeapon(c) ? 'worn' : undefined),
+      wornSlot: prev?.wornSlot ?? (c.category === 'talisman'&&!activatesWhenAffixed(c) ? 'worn' : undefined),
       bulk: prev?.bulk ?? parseCompendiumBulk(rec?.bulk ?? 'L'),
       itemLevel: prev?.itemLevel ?? c.itemLevel ?? rec?.l,
       priceGp: prev?.priceGp ?? c.priceGp ?? equipmentUnitPrice(rec),

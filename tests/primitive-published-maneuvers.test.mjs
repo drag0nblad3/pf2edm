@@ -40,7 +40,7 @@ for(const p of live){
   assert.equal(publishedManeuverWeapon(origin,{...weapon,damageComponents:weapon.damageComponents.slice(0,1)},p.effect),false);
   assert.equal(publishedManeuverWeapon(origin,{...weapon,damageComponents:[weapon.damageComponents[0],{...weapon.damageComponents[1],formula:'9d6'},...weapon.damageComponents.slice(2)]},p.effect),false);
  }
- const actor={...origin,x:1,y:1,zFt:0,actionsRemaining:3,attacksThisTurn:0};
+ const actor={...origin,x:6,y:6,zFt:0,actionsRemaining:3,attacksThisTurn:0};
  // A Tiny attacker can maneuver a Small fixture defender but not a Medium
  // one; zero-reach melee legally shares a square. The attacker is unchanged.
  const tiny=normalizeCreatureSize(actor.size)==='Tiny';
@@ -82,7 +82,8 @@ for(const p of live){
   else{
    assert.equal(choose(0,chooseImprovedPush),target.id);
    const reach=Math.max(...actor.weapons.filter(w=>!w.isRanged).map(w=>meleeReachFt(actor,w)));
-   const landed=creatureDistanceFt(actor,target)+p.distanceFt<=reach;
+   // From 10 feet up a critical push goes as far as a success, so the settled one shows where it lands.
+   const landed=(p.distanceFt>=10?creatureDistanceFt(actor,victim):creatureDistanceFt(actor,target)+p.distanceFt)<=reach;
    assert.equal(choose(2,chooseImprovedPush),landed?target.id:undefined,p.name+' keeps prey in reach');
   }
   const feet=Math.max(10,p.distanceFt);
@@ -106,7 +107,7 @@ for(const p of live){
   }
   const noActions={...hit.snapshot,state:hit.snapshot.state.map(a=>a.id===actor.id?{...a,actionsRemaining:0}:a)};
   const zeroActor=noActions.state.find(a=>a.id===actor.id);
-  assert.deepEqual(decideEnemyAction(zeroActor,noActions.state,encounter,tileMap,1,[],[],geometry,()=>0),{type:p.effect,targetId:target.id});
+  assert.deepEqual(decideEnemyAction(zeroActor,noActions.state,encounter,tileMap,1,[],[],geometry,()=>0),{type:weapon.attackEffects.includes('improved-grab')?'improved-grab':p.effect,targetId:target.id});
   const unpaid=dispatchCombatAction(noActions,request,noActions.revision,geometry,{next:()=>0.99});
   assert.equal(unpaid.route.route,'resolver');assert.equal(unpaid.route.result.status,'completed');
   assert.equal(unpaid.snapshot.state.find(a=>a.id===actor.id).actionsRemaining,0);
