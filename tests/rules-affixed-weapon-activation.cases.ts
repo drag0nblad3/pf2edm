@@ -46,17 +46,26 @@ const expired=tickConditionDurations([used],[owner.id],'end').combatants[0];
 assert.equal(expired.conditions.some(c=>c.sourceId===POTENCY_CRYSTAL_SOURCE),false);
 assert.deepEqual(projectAffixedWeaponRunes([expired])[0].weapons,owner.weapons);
 assert.equal(projectAffixedWeaponRunes([{...used,consumables:[dose]}])[0].weapons[0].damageDice,1);
-// A creature's paid AC reaction survives the attacker's activation window.
+// A creature dodges the final roll, activation included, and only when +2 AC
+// changes the result: 23 to hit without the crystal, 24 with it.
 {
- const wererat={...defender,recallCreatureId:'pathfinder-monster-core:2k0JX3RFTVRf0KS2',reactionAvailable:true,abilities:[{name:'Nimble Dodge',actions:'reaction',type:'manual',description:''}]} as Combatant;
- const acAfter=(activate:boolean,dodge:boolean)=>{
-  let run=dispatchCombatAction(initialCombatantSnapshot([owner,wererat]),request,0,g,{next:()=>.5});
+ const wererat=(ac:number)=>({...defender,ac,recallCreatureId:'pathfinder-monster-core:2k0JX3RFTVRf0KS2',reactionAvailable:true,abilities:[{name:'Nimble Dodge',actions:'reaction',type:'manual',description:''}]}) as Combatant;
+ const strike=(ac:number,activate:boolean,dodge=true)=>{
+  let run=dispatchCombatAction(initialCombatantSnapshot([owner,wererat(ac)]),request,0,g,{next:()=>.5}),offered=false;
   while(run.snapshot.pending){
-   const open=pendingCombatPrompt(run.snapshot)!,take=open.reactorId===wererat.id?dodge:activate;
+   const open=pendingCombatPrompt(run.snapshot)!,own=open.reactorId==='enemy',take=own?dodge:activate;
+   offered||=own;
    run=resumeCombatAction(run.snapshot,combatPromptDecision(open,take?open.choices[0].id:null),run.snapshot.revision,g,{next:()=>.5});
   }
-  return run.snapshot.receipts[0].changes.find(c=>c.type==='strike.check')!.data.ac;
+  const check=run.snapshot.receipts[0].changes.find(c=>c.type==='strike.check')!.data;
+  return [offered,check.ac,check.degree,run.snapshot.state.find(c=>c.id==='enemy')!.reactionAvailable];
  };
- assert.deepEqual([acAfter(false,false),acAfter(false,true),acAfter(true,true)],[20,22,22]);
+ assert.deepEqual(strike(20,false),[false,20,'success',true],'still a hit: keep the reaction');
+ assert.deepEqual(strike(24,false),[false,24,'failure',true],'already a miss');
+ assert.deepEqual(strike(22,false),[true,24,'failure',false],'a hit becomes a miss');
+ assert.deepEqual(strike(22,true),[false,22,'success',true],'the crystal makes the dodge useless');
+ assert.deepEqual(strike(23,true),[true,25,'failure',false]);
+ assert.deepEqual(strike(13,false),[true,15,'success',false],'a critical hit becomes a hit');
+ assert.deepEqual(strike(22,false,false),[true,22,'success',true],'declined');
 }
 console.log('Potency Crystal: pre-roll accept/decline, native damage, stock, replay and end-of-turn expiry.');
