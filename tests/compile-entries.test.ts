@@ -27,7 +27,8 @@ assert.deepEqual(events('feats:qav9ec9cR4lFcz3C'),['action.started','movement.le
 const ferocity=entry('feats:PlhPpdwIV0rIAJ8K');
 assert.deepEqual(ferocity.resources.map(r=>[r.scope,r.max,r.recovery.kind]),[['owner',1,'daily-preparations']]);
 assert.deepEqual(ferocity.actions[0].costs.map(c=>c.resource),['reaction',ferocity.resources[0].id]);
-assert.equal(ferocity.actions[0].automation,'manual');
+assert.equal(ferocity.actions[0].automation,'automated');
+assert.deepEqual(ferocity.actions[0].effects.map(e=>[e.type,e.data]),[['reaction.survive',{hitPoints:1,wounded:1}]]);
 assert.equal(ferocity.status,'partial');
 assert.ok(ferocity.unresolvedClauses.length);
 
@@ -107,8 +108,10 @@ const potion=compileEntry(doc({system:{uses:{max:1,autoDestroy:true},description
 assert.deepEqual(potion.resources.map(r=>[r.scope,r.max,r.recovery.kind]),[['source',1,'never']]);
 assert.equal(compileEntry(doc({system:{uses:{max:1,autoDestroy:false}}}))!.resources.length,0,'a wand is not a finite pool');
 const every=(frequency:object,text='')=>compileEntry(doc({type:'equipment',system:{frequency,description:{value:text}}}))!;
+assert.deepEqual(every({max:2,per:'round'},'<p><strong>Frequency</strong> twice per round</p>').resources.map(r=>[r.max,r.recovery]),[[2,{kind:'round'}]]);
+assert.deepEqual(every({max:1,per:'turn'}).resources[0].recovery,{kind:'turn'});
 assert.deepEqual(every({max:1,per:'PT10M'}).resources[0].recovery,{kind:'seconds',seconds:600});
-for(const bad of [every({max:1,per:'round'}),every({max:1,per:'P1M'}),every({max:1,per:'day'},'<p><strong>Frequency</strong> once per hour</p>')]){
+for(const bad of [every({max:1,per:'P1M'}),every({max:1,per:'day'},'<p><strong>Frequency</strong> once per hour</p>')]){
  assert.equal(bad.resources.length,0);assert.equal(bad.status,'uncompiled');
  assert.ok(bad.unresolvedClauses.some(c=>c.startsWith('Frequency not compiled')));
 }

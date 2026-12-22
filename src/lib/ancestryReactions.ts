@@ -1,11 +1,9 @@
 import {CRINGE_IMMUNITY,EMPATHETIC_PLEA_IMMUNITY,SQUAWK_IMMUNITY,ownsSourceImmunity,sourceImmunityBlocks} from './rules/integration/combatSourceImmunity';
 import type {DurationClockContext} from './rules/effects/durations';
 import {combatReactionEligible,spendCombatReaction} from './rules/integration/combatReactionDebit';
-import {isMassiveDamage,effectiveMaxHp} from './rules/effects/vitality';
 import type {Combatant,DailyResources,DegreeOfSuccess,SaveKey,SkillKey} from '../types/pf2e';
 import {hasNativeAncestryFeat,ownsAncestryFeat} from './ancestryFeatEffects';
 import {hasActorHeritage} from './ancestryHeritageRules';
-import {dyingAfterDamage} from './rules/integration/dyingState';
 import {matchesAncestryFeat} from './ancestryFeatSlots';
 import {ownedFixedAncestrySource} from './ancestryAcquisition';
 import type {NumericModifier} from './rules/resolution/modifiers';
@@ -87,15 +85,6 @@ export function selectAncestryLuckRoll(name:AncestryLuckName,first:number,second
  if(name==='Halfling Luck'||name==='Spiritual Guides')return second;
  const a=order[degreeOf(first)],b=order[degreeOf(second)];
  return a>b||a===b&&first>second?first:second;
-}
-
-/** Damage must already include IWR, and temporary HP absorbs it first.
- * A lethal threshold (including Doomed/Wounded) never offers Ferocity. */
-export function orcFerocityEligible(actor:Combatant,damage:number,critical:boolean,nonlethal=false):boolean{
- return ownsAncestryAbility(actor,ancestryReactionNames.ferocity)&&combatReactionEligible(actor)&&actor.currentHp>0&&
-  !actor.daily?.ancestryUses?.includes('Orc Ferocity')&&
-  Number.isSafeInteger(damage)&&damage>=actor.currentHp+actor.tempHp&&!isMassiveDamage(damage,effectiveMaxHp(actor.maxHp,Math.max(0,...actor.conditions.filter(c=>c.name==='Drained').map(c=>c.value??1)),actor.level??1))&&
-  (nonlethal||!dyingAfterDamage(actor,critical).dead);
 }
 
 /** Shared magic-save defensive reactions:
