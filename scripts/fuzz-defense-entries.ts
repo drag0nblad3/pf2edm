@@ -9,7 +9,7 @@ import {triggerOptions as o} from '../src/lib/rules/core/triggerOptions.mjs';
 import type {CompiledEntry,RandomSource} from '../src/lib/rules/core/contracts';
 import type {GroundGeometry} from '../src/lib/rules/integration/groundMovement';
 import type {Combatant,CombatEncounterData} from '../src/types/pf2e';
-import {person,weapon,type ReactionResult} from './fuzz-reaction-entries';
+import {person,placementGap,weapon,type ReactionResult} from './fuzz-reaction-entries';
 
 /** Player Core degrees: beat or miss by 10, then the natural 20 or 1 step. */
 export const degreeOf=(natural:number,total:number,ac:number)=>{
@@ -20,8 +20,8 @@ export const degreeOf=(natural:number,total:number,ac:number)=>{
 export function checkDefenseEntry(entry:CompiledEntry,random:RandomSource,trials=120,expect:CompiledEntry=entry):ReactionResult{
  const none={trials:0,accepted:0,disrupted:0,gaps:[] as string[],failures:[] as string[]},root=/^(.+)\/item:/.exec(entry.sourceId)?.[1];
  if(!root)return {...none,gaps:['no headless harness for an AC reaction outside a stat block']};
- const published=lookupCreature(root);
- if(!published)return {...none,gaps:['creature is not in the runtime bestiary']};
+ const published=lookupCreature(root),gap=placementGap(root);
+ if(!published||gap)return {...none,gaps:[gap??'creature is not in the runtime bestiary']};
  const action=expect.actions[0],[effect]=action.effects,{selector,type,value}=effect.data;
  if(action.effects.length!==1||selector!=='ac'||type!=='circumstance'||expect.resources.length)return {...none,gaps:['no headless harness for this AC reaction']};
  const encounter={id:'fuzz',name:'Fuzz',gridWidth:12,gridHeight:12,ambientLight:'bright',enemies:[instantiateCreature({compendiumId:root,id:'reactor',spawnX:1,spawnY:1})],pcSpawns:[],terrainTiles:[]} as unknown as CombatEncounterData;
