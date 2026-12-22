@@ -49,7 +49,7 @@ jobs:
       - name: Browser offline smoke test
         run: |
           bun add --no-save playwright
-          bunx playwright install --with-deps chromium
+          bunx playwright install chromium
           mkdir -p /tmp/wayfinder-site
           ln -s "$PWD/dist" /tmp/wayfinder-site/pf2edm
           python3 -m http.server 8765 --directory /tmp/wayfinder-site >/tmp/wayfinder-http.log 2>&1 &
