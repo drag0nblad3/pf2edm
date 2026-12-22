@@ -1,0 +1,74 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {compileDocs,compileEntry,type SourceDoc} from '../scripts/compile-entries';
+import {checkManualRefusal,checkReferences,fuzz} from '../scripts/fuzz-compiled-content';
+import {checkPassiveRules,sourcePredicate,sourceValue} from '../scripts/fuzz-passive-rules';
+import {checkReactionEntry} from '../scripts/fuzz-reaction-entries';
+import overrides from '../src/data/compendium/ir-overrides.json';
+import runtimeFile from '../src/data/compendium/compiled-entries.json';
+import type {CompiledEntry} from '../src/lib/rules/core/contracts';
+import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
+
+const runtime=runtimeFile as unknown as CompiledEntry[];
+const wanted=new Set(Object.keys(overrides.entries).concat('feats:PlhPpdwIV0rIAJ8K'));
+const docs:SourceDoc[]=[];
+for(const file of ['actions-001','feats-001','feats-002','feats-003'])
+ for(const line of readFileSync(new URL('../data/pf2e-source/'+file+'.jsonl',import.meta.url),'utf8').split('\n'))
+  if(line){const d=JSON.parse(line) as SourceDoc;if(wanted.has(d.id)||runtime.some(e=>e.sourceId===d.id))docs.push(d);}
+const reviewed=Object.fromEntries(Object.entries(overrides.entries).filter(([id])=>docs.some(d=>d.id===id)));
+const entries=compileDocs(docs,reviewed),entry=(id:string)=>entries.find(e=>e.sourceId===id)!;
+const rng=()=>new SeededRandom(3);
+
+// The live reaction Strikes run with no contradiction, the same way every time.
+const report=fuzz(docs,entries,1,48);
+assert.deepEqual(report.failures,[]);
+assert.deepEqual(fuzz([...docs].reverse(),entries,1,48).executable,report.executable,'order does not matter');
+assert.equal(report.executable.run,runtime.filter(e=>e.actions[0].effects[0].type==='reaction.melee-strike').length);
+assert.ok(report.executable.accepted&&report.executable.disrupted);
+
+// A wrong expectation must be caught, or a pass would mean nothing.
+const change=(e:CompiledEntry,edit:(copy:{triggers:{event:string;predicate:unknown}[];actions:{effects:{type:string;when?:{outcomes:string[]};data:Record<string,unknown>}[]}[]})=>void)=>{const copy=structuredClone(e);edit(copy as never);return copy;};
+const caught=(id:string,expect:CompiledEntry,message:RegExp)=>{
+ const {failures}=checkReactionEntry(entry(id),runtime,rng(),64,expect);
+ assert.ok(failures.some(f=>message.test(f)),id+' '+String(message)+': '+failures.slice(0,3).join('; '));
+};
+const [reactive,standStill,disruptPrey]=['actions:KAVf7AmRnbCAHrkT','feats:Mj1KTiAwwovm7K9f','feats:qav9ec9cR4lFcz3C'];
+assert.deepEqual(checkReactionEntry(entry(reactive),runtime,rng(),64).failures,[]);
+caught(reactive,change(entry(reactive),e=>{e.triggers=e.triggers.filter(t=>t.event!=='check.before');}),/ranged.*without its published trigger/);
+caught(standStill,change(entry(standStill),e=>{e.triggers=structuredClone(entry(reactive).triggers) as never;}),/manipulate.*was not offered/);
+caught(disruptPrey,change(entry(disruptPrey),e=>{e.triggers=structuredClone(entry(reactive).triggers) as never;}),/was not offered/);
+caught(reactive,change(entry(reactive),e=>{e.actions[0].effects[1].data={};}),/departure.*did not disrupt/);
+caught(standStill,change(entry(standStill),e=>{e.actions[0].effects[1].when!.outcomes=['success'];}),/did not (?:disrupt|finish)/);
+// Mechanics no live action plays are a gap, not a pass.
+const alone=checkReactionEntry(entry(standStill),runtime.filter(e=>e.sourceId!==standStill),rng());
+assert.deepEqual([alone.trials,alone.gaps],[0,['no live action plays these mechanics']]);
+
+// Published costs, traits, pools and references.
+const ferocity=entry('feats:PlhPpdwIV0rIAJ8K'),source=docs.find(d=>d.id===ferocity.sourceId)!;
+assert.deepEqual(checkReferences(ferocity,source),[]);
+const [action]=ferocity.actions;
+for(const [bad,message] of [
+ [{...ferocity,actions:[{...action,costs:action.costs.slice(1)}]},/reaction cost/],
+ [{...ferocity,actions:[{...action,costs:action.costs.slice(0,1)}]},/not debited/],
+ [{...ferocity,resources:[]},/missing pool/],
+ [{...ferocity,resources:[{...ferocity.resources[0],max:2}]},/pool size/],
+ [{...ferocity,actions:[{...action,traits:{}}]},/traits differ/],
+ [{...ferocity,triggers:[{...ferocity.triggers[0],predicate:{option:'event:made-up'}}]},/unknown name/],
+] as const)assert.ok(checkReferences(bad,source).some(i=>message.test(i)),String(message));
+assert.deepEqual(checkManualRefusal([ferocity]),[]);
+assert.throws(()=>checkManualRefusal([ferocity,ferocity]),'IDs are unique');
+
+// Passive rules against an independent reading of the source rule.
+const ring=(rule:object)=>({id:'equipment:x',sourceId:'x',name:'X',type:'equipment',pack:'equipment',system:{rules:[rule]}}) as SourceDoc;
+const rule={key:'FlatModifier',selector:'saving-throw',type:'item',value:'max(1,floor(@actor.level/2))',predicate:[{or:['action:climb',{not:'armor:category:heavy'}]}]};
+const compiled=compileEntry(ring(rule))!;
+const passive=checkPassiveRules(compiled,ring(rule),rng());
+assert.deepEqual([passive.rules,passive.cases,passive.failures],[3,80,[]]);
+for(const wrong of [{...rule,value:'floor(@actor.level/2)'},{...rule,type:'status'},{...rule,selector:'fortitude'},{...rule,predicate:['action:climb']}])
+ assert.equal(checkPassiveRules(compiled,ring(wrong),rng()).failures.length,1,JSON.stringify(wrong));
+assert.deepEqual([1,5,20].map(level=>sourceValue('clamp(floor((@actor.level - 1) / 4),2,4)',{level,rank:0})),[2,2,4]);
+assert.equal(sourceValue('5+2*3-1',{level:1,rank:0}),10);
+assert.throws(()=>sourceValue('@actor.system.hp',{level:1,rank:0}),/No oracle/);
+assert.deepEqual([{nor:['a','b']},{nand:['a','b']},{xor:['a','b']},{if:'a',then:'b'}].map(p=>sourcePredicate([p],new Set(['a']))),[false,true,true,false]);
+assert.throws(()=>sourcePredicate([{gte:['a',1]}],new Set()),/No oracle/);
+console.log('Compiled content fuzzer: '+report.executable.trials+' live trials and every mutation caught');

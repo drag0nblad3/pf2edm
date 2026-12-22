@@ -1,0 +1,143 @@
+// Headless verification of Unified IR (slice 3.2). Checks every compiled entry
+// against its pinned source, every passive rule against an independent reading,
+// and every executable action in the live engine. It reports three things and
+// never mixes them: failures (compiler, engine and source disagree), gaps
+// (nothing could run it) and verified entries.
+import fs from 'node:fs';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+import overrideFile from '../src/data/compendium/ir-overrides.json';
+import {ActionResolver} from '../src/lib/rules/core/actionResolver';
+import type {CompiledEntry,Predicate} from '../src/lib/rules/core/contracts';
+import {RuleRegistry} from '../src/lib/rules/core/ruleRegistry';
+import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
+import {actorDistanceFact,damageTypeOption,naturalReachOption,triggerOptions} from '../src/lib/rules/core/triggerOptions.mjs';
+import {archiveDocs,awaitingVerification,compileDocs,isExcluded,runtimeEntries,sourceKind,type SourceDoc} from './compile-entries';
+import {checkPassiveRules} from './fuzz-passive-rules';
+import {checkReactionEntry} from './fuzz-reaction-entries';
+
+const vocabulary=new Set<string>(Object.values(triggerOptions));
+const parameterized=[damageTypeOption(''),naturalReachOption('')];
+function unknownNames(p:Predicate|undefined):string[]{
+ if(!p)return [];
+ if('all' in p)return p.all.flatMap(unknownNames);
+ if('any' in p)return p.any.flatMap(unknownNames);
+ if('not' in p)return unknownNames(p.not);
+ if('option' in p)return vocabulary.has(p.option)||parameterized.some(x=>p.option.startsWith(x)&&p.option.length>x.length)?[]:[p.option];
+ if('numeric' in p)return [p.numeric.left,p.numeric.right].flatMap(x=>'fact' in x&&x.fact!==actorDistanceFact?[x.fact]:[]);
+ return 'fact' in p?[p.fact]:[];
+}
+/** References and published debits, read again from the source document. */
+export function checkReferences(entry:CompiledEntry,doc:SourceDoc):string[]{
+ const issues:string[]=[],system=doc.system,fail=(text:string)=>issues.push(entry.sourceId+': '+text);
+ const pools=new Map(entry.resources.map(r=>[r.id,r]));
+ for(const item of [...entry.rules,...entry.actions])if(item.source.name!==doc.name)fail('source name differs');
+ for(const pool of entry.resources){
+  const published=pool.id.endsWith('/frequency')?system.frequency?.max:system.uses?.max;
+  if(pool.max!==published)fail('pool size is not the published one');
+ }
+ for(const action of entry.actions){
+  const kind=system.actionType?.value,spent=(resource:string)=>action.costs.filter(c=>c.resource===resource).reduce((n,c)=>n+c.amount,0);
+  if(spent('reaction')!==(kind==='reaction'?1:0))fail('reaction cost differs from the source');
+  if(spent('actions')!==(kind==='action'?system.actions?.value??0:0))fail('action cost differs from the source');
+  for(const c of action.costs)if(!['actions','reaction'].includes(c.resource)&&!pools.has(c.resource))fail('cost names a missing pool '+c.resource);
+  for(const pool of entry.resources)if(pool.id.endsWith('/frequency')&&spent(pool.id)!==1)fail('limited use is not debited');
+  const traits=(action.traits.action??[]).map(t=>t.id);
+  if(JSON.stringify(traits)!==JSON.stringify([...new Set<string>(system.traits?.value??[])].sort()))fail('traits differ from the source');
+  const earlier=new Set<string>();
+  for(const effect of action.effects){
+   if(effect.when&&!earlier.has(effect.when.effectId))fail('effect depends on one that has not run');
+   earlier.add(effect.id);
+  }
+ }
+ for(const t of entry.triggers)for(const name of unknownNames(t.predicate))fail('trigger reads an unknown name '+name);
+ return issues;
+}
+/** A manual action must be refused before anything is paid or rolled. */
+export function checkManualRefusal(entries:readonly CompiledEntry[]):string[]{
+ const registry=new RuleRegistry();
+ registry.registerEntries(entries); // also proves IDs are unique across the archive
+ const touched=()=>{throw Error('touched state');};
+ const resolver=new ActionResolver<{paid:number}>(registry,{
+  context:(_s,d,r)=>({source:d.source,actionId:d.id,actorId:r.actorId,targetIds:r.targetIds,traits:d.traits,options:[],facts:{}}),
+  validate:()=>[],pay:touched,mutate:touched,onStart:touched,resolve:touched,
+ });
+ return entries.flatMap(e=>e.actions.filter(a=>a.automation!=='automated').flatMap(a=>{
+  try{
+   const run=resolver.execute({revision:0,state:{paid:0},receipts:[]},{id:'manual',actionId:a.id,actorId:'a',targetIds:[]},0,{next:touched});
+   return run.status==='rejected'&&run.issues.some(i=>i.code==='manual-action')?[]:[a.id+': manual action was not refused'];
+  }catch(error){return [a.id+': '+(error instanceof Error?error.message:String(error))];}
+ }));
+}
+
+/** The migration's catalogs. A creature is one row together with its embedded
+ * abilities, because it is playable only as a whole. */
+export function catalogOf(d:SourceDoc):string|undefined{
+ const level=d.type==='npc'?d.system.details?.level?.value:d.system.level?.value;
+ if(typeof level!=='number')return;
+ if(d.type==='feat'&&d.pack==='feats')return level>=1&&level<=5?'feats L1-5':undefined;
+ if(d.type==='spell')return (d.system.traits?.value??[]).includes('cantrip')||level<=3?'spells R0-3':undefined;
+ if(d.type==='npc')return level>=-1&&level<=5?'creatures L-1-5':undefined;
+ return sourceKind(d)==='item'&&level<=4?'items L0-4':undefined;
+}
+const catalogRow=()=>({sources:0,dni:0,eligible:0,started:0,textComplete:0,verified:0});
+
+export interface FuzzReport {
+ readonly seed:number;readonly entries:number;
+ readonly passive:{readonly entries:number;readonly rules:number;readonly cases:number};
+ readonly executable:{readonly entries:number;readonly run:number;readonly trials:number;readonly accepted:number;readonly disrupted:number};
+ readonly verified:readonly string[];
+ readonly gaps:Readonly<Record<string,number>>;
+ readonly catalogs:Readonly<Record<string,ReturnType<typeof catalogRow>>>;
+ readonly failures:readonly string[];
+}
+export function fuzz(docs:readonly SourceDoc[],entries:readonly CompiledEntry[],seed=1,trials=96):FuzzReport{
+ const byId=new Map(entries.map(e=>[e.sourceId,e])),runtime=runtimeEntries(entries),failures:string[]=[...checkManualRefusal(entries)];
+ const verified=new Set<string>(),gaps:Record<string,number>={},catalogs:Record<string,ReturnType<typeof catalogRow>>={};
+ const passive={entries:0,rules:0,cases:0},executable={entries:0,run:0,trials:0,accepted:0,disrupted:0};
+ let checked=0;
+ // Seeded per entry, so a result never depends on which other entries ran.
+ const random=(id:string)=>{let h=seed>>>0;for(const ch of id)h=Math.imul(h^ch.charCodeAt(0),16777619)>>>0;return new SeededRandom(h);};
+ const check=(d:SourceDoc)=>{
+  const e=byId.get(d.id);
+  if(!e)return;
+  checked++;
+  failures.push(...checkReferences(e,d));
+  if(e.rules.length){
+   const r=checkPassiveRules(e,d,random(e.sourceId));
+   passive.entries++;passive.rules+=r.rules;passive.cases+=r.cases;failures.push(...r.failures);
+  }
+  if(!e.actions.some(a=>a.automation==='automated'))return;
+  const r=checkReactionEntry(e,runtime,random(e.sourceId),trials);
+  executable.entries++;executable.run+=r.trials?1:0;executable.trials+=r.trials;executable.accepted+=r.accepted;executable.disrupted+=r.disrupted;
+  failures.push(...r.failures);
+  for(const gap of r.gaps)gaps[gap]=(gaps[gap]??0)+1;
+  // Only the missing headless run may still be open.
+  if(!r.failures.length&&!r.gaps.length&&e.unresolvedClauses.every(c=>c===awaitingVerification))verified.add(e.sourceId);
+ };
+ for(const d of docs){
+  const parts=d.type==='npc'||d.type==='hazard'?[d,...(d.items??[]).filter(i=>i.type==='action')]:[d];
+  parts.forEach(check);
+  const name=catalogOf(d);
+  if(!name)continue;
+  const row=catalogs[name]??=catalogRow(),mine=parts.flatMap(p=>byId.get(p.id)??[]).filter(e=>e.status!=='dni');
+  row.sources++;
+  if(isExcluded(d)){row.dni++;continue;}
+  row.eligible++;
+  if(mine.some(e=>e.status==='partial'))row.started++;
+  if(mine.length&&mine.every(e=>e.unresolvedClauses.every(c=>c===awaitingVerification)))row.textComplete++;
+  if(mine.length&&mine.every(e=>verified.has(e.sourceId)))row.verified++;
+ }
+ if(checked!==entries.length)failures.push('Checked '+checked+' of '+entries.length+' entries');
+ const sorted=<T>(o:Record<string,T>)=>Object.fromEntries(Object.entries(o).sort(([a],[b])=>a<b?-1:1));
+ return {seed,entries:entries.length,passive,executable,verified:[...verified].sort(),gaps:sorted(gaps),catalogs:sorted(catalogs),failures};
+}
+
+if(import.meta.main){
+ const args=process.argv.slice(2),seed=args.length?Number(args[1]):1;
+ if(args.length&&(args.length!==2||args[0]!=='--seed'||!Number.isSafeInteger(seed)||seed<0))throw Error('Usage: bun scripts/fuzz-compiled-content.ts [--seed <n>]');
+ const docs=[...archiveDocs(path.join(fileURLToPath(new URL('../',import.meta.url)),'data/pf2e-source'))];
+ const report=fuzz(docs,compileDocs(docs,overrideFile.entries),seed);
+ fs.writeSync(1,JSON.stringify({...report,failures:report.failures.slice(0,50),failureCount:report.failures.length},null,1)+'\n');
+ if(report.failures.length)process.exitCode=1;
+}
