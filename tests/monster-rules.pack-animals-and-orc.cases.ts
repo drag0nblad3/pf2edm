@@ -1,3 +1,4 @@
+import {strikeWeaponEffectIssue} from '../src/lib/rules/integration/strikeWeaponCapability';
 import {createStarterRoster} from '../src/lib/pathbuilderParser';
 import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
 import {buildCastOptions} from '../src/lib/rules/spellcasting/castOptions';
@@ -279,7 +280,7 @@ for(const [name,type] of [['Scarecrow','mental'],['Herexen','spirit']] as const)
  const actor=defenseActor(name),weapon=actor.weapons[0],target={...guardTarget,traits:[],conditions:[]};
  const eligible:Combatant=name==='Scarecrow'?{...target,conditions:[{name:'Frightened',value:1}]}:{...target,traits:['holy']};
  const plan=(t:Combatant,critical=false)=>planStrikeDamage(actor,t,weapon,[actor,t],1,critical,false,false,{tileMap:packTiles},()=>1);
- assert.equal(publishedEnemyStrikeAttachment(actor,weapon),true,name);
+ assert.equal(strikeWeaponEffectIssue(actor,weapon),undefined,name);
  assert.equal(plan(target).extraPackets.some(p=>p.type===type),false,name);
  assert.equal(plan(eligible).extraPackets.find(p=>p.type===type)?.amount,1,name);
  assert.equal(plan(eligible,true).extraPackets.find(p=>p.type===type)?.amount,2,name);

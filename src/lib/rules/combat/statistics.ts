@@ -1,3 +1,4 @@
+import {constantSaveDegree} from '../imports/creatureConstants';
 import {coatingSkillModifiers} from '../effects/compiledCoatings';
 import {combatRollFacts,combatRollSnapshot,weaponRollTraits} from '../integration/combatRuntimeContext';
 import {enemyUnlistedSkillBase} from './actorAttributes';
@@ -285,6 +286,7 @@ export function applySaveFeatures(
   const fear=opts?.fear||opts?.traits?.some(t=>t.trim().toLowerCase()==='fear');
   if(degree==='success'&&fear&&timedConsumableFearSuccessUpgrade(c.conditions))return 'criticalSuccess';
   if (save === 'will' && fear && c.hasBravery && degree === 'success') return 'criticalSuccess';
+  const constant=constantSaveDegree(c,save,degree,[...(opts?.traits??[]),...(fear?['fear']:[])]);if(constant!==degree)return constant;
   const inherited=inheritedEffectSaveDegree(c,save,degree,opts?.traits,opts?.originTraits).degree;
   // Degree upgrades never cascade.
   if(inherited!==degree)return inherited;

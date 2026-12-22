@@ -15,7 +15,8 @@ import {packSeekRequest} from '../src/lib/rules/integration/packAnimalSeek';
 import {CLOCKWORK_HALBERD,clockworkDefenseRequest,clockworkDefenseAC,reviewedClockworkHalberd} from '../src/lib/rules/integration/clockworkSoldier';
 import {getEffectiveAC as clockworkAC} from '../src/lib/rules/combat/statistics';
 import {tickConditionDurations as clockworkTick} from '../src/lib/rules/combat/conditionState';
-import {sedacthyScoutRoot,sedacthySpeakerRoot,makeSedacthyJaws,reviewedSedacthyJaws,reviewedSedacthyTrident,SEDACTHY_TRIDENT,sedacthyExploitWeakness} from '../src/lib/rules/integration/sedacthy';
+import {sedacthyScoutRoot,sedacthySpeakerRoot,makeSedacthyJaws,reviewedSedacthyJaws,reviewedSedacthyTrident,SEDACTHY_TRIDENT} from '../src/lib/rules/integration/sedacthy';
+import {constantStrikeDice} from '../src/lib/rules/imports/creatureConstants';
 import {giantRatRootId,giantMorayRootId,hasReviewedPackScent} from '../src/lib/rules/integration/packAnimals';
 import {reviewedGrabWeapon,monsterGrabRequest,monsterGrabIssue,chooseGrabRenewal} from '../src/lib/rules/integration/monsterGrab';
 import { defenseEncounter } from './monster-rules.traits-defenses-and-source-facts.cases';
@@ -108,7 +109,7 @@ for(const parent of [sedacthyScoutRoot,sedacthySpeakerRoot]){
   const trident=actor.weapons.find(w=>w.id===SEDACTHY_TRIDENT)!;assert.ok(reviewedSedacthyTrident(actor,trident));
   assert.deepEqual(strikeDamageSource(actor,trident),{magical:true,ghostTouch:false,materials:[]});
   const afraid:Combatant={...victim,conditions:[{name:'Frightened',value:1},{name:'Sickened',value:1}]};
-  assert.ok(sedacthyExploitWeakness(actor,afraid));assert.equal(sedacthyExploitWeakness({...actor,monsterSaveRoot:undefined},afraid),false);
+  assert.equal(constantStrikeDice(actor,trident,afraid,false).length,1);assert.deepEqual(constantStrikeDice({...actor,monsterSaveRoot:undefined},trident,afraid,false),[]);
   const dmg=(target:Combatant,critical=false)=>planStrikeDamage(actor,target,trident,[actor,target],1,critical,false,false,{tileMap:packTiles},s=>s).baseDmg;
   assert.equal(dmg(afraid)-dmg(victim),6);assert.equal(dmg(afraid,true)-dmg(victim,true),12);
   const tridentHit=dispatchCombatAction(initialCombatantSnapshot([actor,afraid]),strikeRequest('speaker-trident',actor.id,afraid.id,trident.id),0,geom,{next:()=>0.99});
