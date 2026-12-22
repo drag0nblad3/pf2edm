@@ -185,6 +185,10 @@ for(const option of ['self:effect:rage','feature:x','playing','armor:category:cl
 const flat={key:'FlatModifier',selector:'saving-throw',type:'item',value:1};
 const worn=(...rules:object[])=>compileEntry(doc({type:'equipment',system:{rules}}))!;
 assert.deepEqual(worn(flat).rules.map(r=>r.data.selector),['fortitude','reflex','will']);
+const degree={key:'AdjustDegreeOfSuccess',selector:'saving-throw',adjustment:{success:'one-degree-better'}};
+assert.deepEqual(worn(degree).rules.map(r=>[r.type,r.data.selector]),[['AdjustDegreeOfSuccess','fortitude'],['AdjustDegreeOfSuccess','reflex'],['AdjustDegreeOfSuccess','will']]);
+assert.equal(worn({...degree,type:'save'}).rules.length,3);
+for(const change of [{type:'skill'},{adjustment:{success:'better'}},{adjustment:{all:'to-success',failure:'to-success'}},{selector:'claw-damage'},{predicate:['feature:x']}])assert.equal(worn({...degree,...change}).rules.length,0,JSON.stringify(change));
 assert.deepEqual(worn({key:'Resistance',type:'fire',value:5}).rules.map(r=>[r.type,r.data]),[['Resistance',{type:'fire',value:5}]]);
 for(const rules of [[{...flat,predicate:['x']}],[{...flat,selector:'hp'}],[{...flat,value:'@item.system.runes.potency'}],[{...flat,predicate:[{not:'target:trait:undead'}]}],[{...flat,predicate:['self:effect:rage']}],[{key:'Resistance',type:'custom',value:5}],
  [{...flat,slug:'a-slug'},{key:'AdjustModifier',slug:'a-slug',mode:'add',value:1}]]){

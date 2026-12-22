@@ -33,7 +33,7 @@ const docs:SourceDoc[]=[];
 for(const file of ['actions-001','feats-001','feats-002','feats-003','equipment-001','equipment-002','equipment-003','equipment-effects-001','spells-001','pathfinder-monster-core-001','pathfinder-monster-core-002','pathfinder-monster-core-003','pathfinder-monster-core-2-001','pathfinder-monster-core-2-002','pathfinder-monster-core-2-003','pathfinder-npc-core-001','pathfinder-npc-core-002'])
  for(const line of readFileSync(new URL('../data/pf2e-source/'+file+'.jsonl',import.meta.url),'utf8').split('\n'))
   if(line){const d=JSON.parse(line) as SourceDoc;if(d.pack==='equipment-effects'||d.type==='spell'&&spells.has(d.name.toLowerCase().replace(/ /g,'-'))||wanted.has(d.id)||runtime.some(e=>e.sourceId.split('/item:')[0]===d.id))docs.push(d);}
-const reviewed=Object.fromEntries(Object.entries(overrides.entries).filter(([id])=>docs.some(d=>d.id===id)));
+const reviewed=Object.fromEntries(Object.entries(overrides.entries).filter(([id])=>docs.some(d=>d.id===id.split('/item:')[0])));
 const entries=compileDocs(docs,reviewed,archiveGlossary('data/pf2e-source'),overrides.glossary),entry=(id:string)=>entries.find(e=>e.sourceId===id)!;
 const rng=()=>new SeededRandom(3);
 
@@ -41,7 +41,9 @@ const rng=()=>new SeededRandom(3);
 const report=await fuzzAcrossCores(docs,entries,1,120);
 assert.deepEqual(report.failures,[]);
 assert.deepEqual((await fuzzAcrossCores([...docs].reverse(),entries,1,120)).executable,report.executable,'order does not matter');
-assert.ok(report.executable.run>=runtime.filter(e=>!e.worn).length);
+const constantOnly=(e:CompiledEntry)=>!e.worn&&!e.actions.length;
+assert.ok(report.executable.run>=runtime.filter(e=>!e.worn&&!constantOnly(e)).length);
+assert.deepEqual(report.constant.verified,runtime.filter(constantOnly).map(e=>e.sourceId).sort());
 assert.ok(report.executable.accepted&&report.executable.disrupted);
 assert.deepEqual(runtime.filter(e=>!(e.worn?report.worn.verified:[...report.verified,...report.partly]).includes(e.sourceId)),[],'every live entry is verified');
 // Splitting the work across cores changes nothing in the report.
@@ -53,7 +55,7 @@ assert.deepEqual(runtime.filter(e=>!(e.worn?report.worn.verified:[...report.veri
 }
 // Every executable entry has one disposition, and none is the harness's fault.
 assert.equal(Object.values(report.dispositions).reduce((n,x)=>n+x,0),report.executable.entries);
-assert.equal(report.dispositions.verified,report.verified.length);
+assert.equal(report.dispositions.verified+report.constant.verified.length,report.verified.length);
 assert.deepEqual(['creature is not in the runtime bestiary','owner Strike not native: range','no headless harness for spell.new','never used','anything new'].map(gapKind),['data','engine','harness','harness','harness']);
 // An effect type nobody checks fails the run instead of being counted and forgotten.
 {
@@ -296,6 +298,11 @@ const rule={key:'FlatModifier',selector:'saving-throw',type:'item',value:'max(1,
 const compiled=compileEntry(ring(rule))!;
 const passive=checkPassiveRules(compiled,ring(rule),rng());
 assert.deepEqual([passive.rules,passive.cases,passive.failures],[3,80,[]]);
+// A changed degree is checked on each named statistic, and on one it leaves alone.
+const nerve={key:'AdjustDegreeOfSuccess',selector:'will',adjustment:{success:'one-degree-better'},predicate:['item:trait:fear']},steady=compileEntry(ring(nerve))!;
+assert.deepEqual(checkPassiveRules(steady,ring(nerve),rng()).failures,[]);
+for(const change of [{adjustment:{success:'to-failure'}},{adjustment:{failure:'one-degree-better'}},{predicate:['item:trait:emotion']},{selector:'saving-throw'}])
+ assert.ok(checkPassiveRules(steady,ring({...nerve,...change}),rng()).failures.length,JSON.stringify(change));
 for(const wrong of [{...rule,value:'floor(@actor.level/2)'},{...rule,type:'status'},{...rule,selector:'fortitude'},{...rule,predicate:['action:climb']}])
  assert.equal(checkPassiveRules(compiled,ring(wrong),rng()).failures.length,1,JSON.stringify(wrong));
 assert.deepEqual([1,5,20].map(level=>sourceValue('clamp(floor((@actor.level - 1) / 4),2,4)',{level,rank:0})),[2,2,4]);

@@ -52,6 +52,8 @@ export interface TemporaryTerrainGrant {
  readonly snow?:true;
 }
 export const TERRAIN_SUSTAIN_CHANGE='terrain.sustain';
+/** What a creature's own save activity leaves in its area. */
+export const LINGERING_AREA='lingering-area',LINGERING_AREA_CHANGE='ability.lingering-area';
 const exactKeys=(v:unknown,keys:string[])=>isRecord(v)&&Object.keys(v).length===keys.length&&keys.every(k=>Object.hasOwn(v,k));
 type Board=Pick<CombatEncounterData,'id'|'gridWidth'|'gridHeight'>;
 const validId=(v:unknown):v is string=>typeof v==='string'&&v.trim().length>0;
@@ -262,6 +264,12 @@ export function validateCombatTerrainHistory(state:readonly Combatant[],receipts
     change.entityId!==receipt.request.actorId||change.id!==receipt.request.id+':impulse-terrain'||!isRecord(grant)||grant.id!==JSON.stringify([receipt.request.id,snow?'snow-terrain':column?'column-terrain':'tremor-terrain'])||
     grant.sourceId!==change.source.id||grant.originId!==change.entityId||grant.difficult===column||grant.balance!==undefined||grant.saveDC!==undefined||(!column&&(grant.damage!==undefined||grant.sustain!==undefined||grant.heightFt!==undefined))||column&&(grant.damage?.trigger!=='enter-square'||grant.damage.type!=='fire'||grant.heightFt!==30||grant.sustain?.remainingEnds!==2||!grant.sustain.spent)||snow!==(grant.snow===true)||
     grant.duration.kind!=='turns'||grant.duration.actorId!==grant.originId||grant.duration.boundary!==(column?'end':'start')||grant.duration.remaining!==(column?10:snow?600:1))throw Error('Invalid impulse terrain history');
+   active=[...active,grant];validateRoster(active,board);
+  }else if(change.type===LINGERING_AREA_CHANGE){
+   const grant=change.data.terrainGrant as unknown as TemporaryTerrainGrant;
+   if(receipt.status!=='completed'||change.source.kind!=='creature'||change.source.id!==receipt.request.actionId||change.entityId!==receipt.request.actorId||change.id!==receipt.request.id+':'+LINGERING_AREA||
+    !isRecord(grant)||grant.id!==JSON.stringify([receipt.request.id,LINGERING_AREA])||grant.sourceId!==change.source.id||grant.originId!==change.entityId||grant.difficult===(grant.concealment===true)||grant.damage!==undefined||grant.balance!==undefined||grant.saveDC!==undefined||
+    grant.sustain!==undefined||grant.heightFt!==undefined||grant.snow!==undefined||grant.sourceTraits!==undefined||grant.duration.kind!=='turns'||grant.duration.actorId!==grant.originId||grant.duration.remaining>10)throw Error('Invalid lingering area history');
    active=[...active,grant];validateRoster(active,board);
   }else if(change.type==='attack.planned'&&Object.hasOwn(change.data,'terrainGrant')){
    // Smoke Bomb cloud: a fixed concealment cloud owned by the thrower.

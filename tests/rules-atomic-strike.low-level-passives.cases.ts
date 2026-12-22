@@ -3,7 +3,8 @@ import type {Combatant} from '../src/types/pf2e';
 import {instantiateCreature} from '../src/lib/bestiary';
 import {initializeCombatants} from '../src/lib/combatEngine';
 import {monsterStrikeRiders} from '../src/lib/monsterRules';
-import {reviewedLowLevelPrecision,reviewedFlashBeetleGlow} from '../src/lib/rules/integration/lowLevelMonsterPassives';
+import {constantStrikeDice} from '../src/lib/rules/imports/creatureConstants';
+import {reviewedFlashBeetleGlow} from '../src/lib/rules/integration/lowLevelMonsterPassives';
 import {combatLightsForState} from '../src/lib/rules/integration/wispAbilities';
 import {planStrikeDamage} from '../src/lib/rules/integration/strikeDamage';
 import {hero,geometry} from './rules-atomic-strike.core-reactions-checkpoints.cases';
@@ -16,16 +17,17 @@ function actor(root:string):Combatant{
 for(const root of ['pathfinder-monster-core:BIZfjoz8DZt75EDn','pathfinder-monster-core-2:WzHEogHdIeOWUnfe']){
  const a=actor(root);
  assert.equal(a.level,-1);
- assert.ok(reviewedLowLevelPrecision(a));
- assert.deepEqual(monsterStrikeRiders(a),[{formula:'1d4',category:'precision',predicate:'off-guard'}]);
  const w=a.weapons.find(w=>!w.isRanged)!;
+ assert.deepEqual(constantStrikeDice(a,w,hero,true).map(d=>[d.count,d.sides,d.category]),[[1,4,'precision']]);
+ assert.deepEqual(monsterStrikeRiders(a),[],'the text reader does not add it again');
  const damage=(offGuard:boolean,crit:boolean)=>planStrikeDamage(a,hero,w,[a,hero],1,crit,offGuard,false,undefined,()=>4);
  assert.equal(damage(true,false).precisionDmg-damage(false,false).precisionDmg,4);
  assert.equal(damage(true,true).precisionDmg-damage(false,true).precisionDmg,8);
  assert.deepEqual(monsterStrikeRiders({...a,abilities:[]}),[]);
  const duplicate=a.abilities!.find(v=>v.name==='Sneak Attack')!;
  assert.deepEqual(monsterStrikeRiders({...a,abilities:[...a.abilities!,duplicate]}),[]);
- assert.equal(reviewedLowLevelPrecision({...a,monsterSaveRoot:undefined}),false);
+ assert.deepEqual(constantStrikeDice({...a,monsterSaveRoot:undefined},w,hero,true),[]);
+ assert.deepEqual(constantStrikeDice({...a,abilities:[...a.abilities!,duplicate]},w,hero,true),[]);
 }
 const beetle=actor('pathfinder-monster-core:E2XL2egIA3QaSDBM');
 assert.ok(reviewedFlashBeetleGlow(beetle));

@@ -40,13 +40,3 @@ export function reviewedSedacthyTrident(a:Owner,w:WeaponAttack):boolean{
  const delta=w.attackBonus-17;
  return owned(a,sedacthySpeakerRoot)&&a.weapons?.filter(v=>v.id===SEDACTHY_TRIDENT).length===1&&w.id===SEDACTHY_TRIDENT&&!w.isRanged&&w.reachFt===5&&w.damageType==='piercing'&&w.damageDice===1&&w.damageDie===8&&verifiedTemplateModifier(a.effectiveCreatureTemplate,delta)!==undefined&&w.damageBonus===10+delta&&w.traits.length===1&&w.traits[0]==='magical'&&!w.attackEffects?.length&&!w.propertyRunes.length&&w.damageComponents?.length===1&&w.damageComponents[0].formula==='1d8+10'&&w.damageComponents[0].type==='piercing'&&!w.damageComponents[0].category;
 }
-/** Exact passive ibcHqcbH6AzTkqNw: one ordinary die even if both
- * conditions apply. Not the Thaumaturge's similarly named ability. */
-export function ownsSedacthyExploitWeakness(a:Combatant):boolean{
- if(!owned(a,sedacthySpeakerRoot))return false;
- const rows=a.abilities?.filter(v=>v.name==='Exploit Weakness'||v.ruleSlug==='exploit-weakness')??[];
- return rows.length===1&&rows[0].name==='Exploit Weakness'&&(rows[0].ruleSlug===undefined||rows[0].ruleSlug==='exploit-weakness')&&rows[0].type==='passive'&&rows[0].actions==='free'&&rows[0].traits?.length===0&&rows[0].description==="Published rule (manual unless separately automated): The speaker's Strikes deal 1d6 additional damage to creatures that are @UUID[Compendium.pf2e.conditionitems.Item.Frightened] or @UUID[Compendium.pf2e.conditionitems.Item.Sickened].";
-}
-export function sedacthyExploitWeakness(a:Combatant,t:Combatant):boolean{
- return ownsSedacthyExploitWeakness(a)&&t.conditions.some(c=>(c.name==='Frightened'||c.name==='Sickened')&&(c.value??1)>0);
-}

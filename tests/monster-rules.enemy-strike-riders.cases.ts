@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import type {Combatant} from '../src/types/pf2e';
-import {publishedEnemyStrikeAttachment,publishedEnemyGhostTouch} from '../src/lib/rules/integration/lowLevelMonsterPassives';
+import {publishedEnemyStrikeAttachment} from '../src/lib/rules/integration/lowLevelMonsterPassives';
+import {constantGhostTouch} from '../src/lib/rules/imports/creatureConstants';
 import {strikeWeaponEffectIssue} from '../src/lib/rules/integration/strikeWeaponCapability';
 import {strikeDamageSource} from '../src/lib/rules/integration/strikeDamageSource';
 import {planStrikeDamage} from '../src/lib/rules/integration/strikeDamage';
@@ -37,7 +38,7 @@ for(const [name,weapons,dice] of [['Morrigna',['Bo Staff'],4],['Yamaraj',['Claw'
  for(const weaponName of weapons){
   const w=a.weapons.find(v=>v.name===weaponName)!;
   assert.equal(strikeWeaponEffectIssue(a,w),undefined,name+' '+weaponName);
-  assert.equal(publishedEnemyGhostTouch(a,w),true);
+  assert.equal(constantGhostTouch(a),true);
   assert.equal(strikeDamageSource(a,w)?.ghostTouch,true);
   assert.deepEqual(plan(a,living,weaponName).filter(p=>p.type==='void'||p.type==='vitality'),[{type:'void',amount:dice}]);
   assert.deepEqual(plan(a,undead,weaponName).filter(p=>p.type==='void'||p.type==='vitality'),[{type:'vitality',amount:dice}]);
@@ -46,7 +47,7 @@ for(const [name,weapons,dice] of [['Morrigna',['Bo Staff'],4],['Yamaraj',['Claw'
  // A weapon that also lists a maneuver or venom is not covered by the rider alone.
  for(const w of a.weapons.filter(v=>!(weapons as readonly string[]).includes(v.name)&&v.attackEffects?.includes('spirit-touch')))
   assert.ok(strikeWeaponEffectIssue(a,w),name+' '+w.name+' stays refused');
- assert.equal(publishedEnemyGhostTouch({...a,monsterSaveRoot:undefined},a.weapons.find(v=>v.name===weapons[0])!),false);
+ assert.equal(constantGhostTouch({...a,monsterSaveRoot:undefined}),false);
 }
 
 // Save riders on hit: Blinding Sulfur (incapacitation) and Vitality Drain.
