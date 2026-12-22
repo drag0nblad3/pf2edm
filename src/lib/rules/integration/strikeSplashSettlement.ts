@@ -10,7 +10,7 @@ import {alchemicalBombDamageSource} from './strikeDamageSource';
 import {applyCombatDamage,resolveCombatDamageMitigation} from './combatDamage';
 import {dieRollerFromRandom} from '../resolution/checks';
 import {damageReactionCandidate} from './damageReactionEligibility';
-import {ownsAncestryAbility,orcFerocityEligible} from '../../ancestryReactions';
+import {ownsSurvivalReaction,survivalReactionEligible} from '../effects/survivalReaction';
 import {ownsAncestryFeat} from '../../ancestryFeatEffects';
 import {canOfferReaction} from '../../playerRules';
 import {championHitTargetEligible} from '../progression/champion';
@@ -37,7 +37,7 @@ export function strikeSplashContextIssue(state:readonly Combatant[],a:Combatant,
  const recipients=splashRecipients(state,t,'success',false,g.tileMap).filter(v=>!weaponParrySplashImmune(v)||v.id===t.id);
  const packets=binding(a,w,g);
  if(splashRecipients(state,t,'failure',false,g.tileMap).filter(v=>!weaponParrySplashImmune(v)).some(v=>splashMitigation(state,a,w,v,packets,g).conditionalReview))return 'Splash recipient conditional damage defense requires source context';
- if(recipients.some(v=>!g.defensiveWindows&&damageReactionCandidate(state,v.id,false)||!g.defensiveWindows&&canOfferReaction(v)&&(ownsAncestryAbility(v,'Orc Ferocity')||(v.id===t.id&&ownsAncestryFeat(v,'kobold','Cringe')))||
+ if(recipients.some(v=>!g.defensiveWindows&&damageReactionCandidate(state,v.id,false)||!g.defensiveWindows&&canOfferReaction(v)&&(ownsSurvivalReaction(v)||(v.id===t.id&&ownsAncestryFeat(v,'kobold','Cringe')))||
   state.some(c=>c.side==='pc'&&championHitTargetEligible(c,v.id)&&canOfferReaction(c))))return 'Splash recipient damage reaction not migrated';
 }
 /** Primary damage is added to its single typed hit batch after critical
@@ -59,7 +59,7 @@ export function splashFerocityAmount(state:readonly Combatant[],actor:Combatant,
  if(weaponParrySplashImmune(victim))return undefined;
  const projection=splashMitigation(state,actor,weapon,victim,binding(actor,weapon,g),g);
  if(projection.conditionalReview)throw Error('Splash recipient conditional damage defense requires source context');
- return orcFerocityEligible(victim,projection.total,false)?projection.total:undefined;
+ return survivalReactionEligible(victim,projection.total,false)?projection.total:undefined;
 }
 function receiptPackets(state:readonly Combatant[],change:StateChange,g:StrikeGeometry):DamagePacket[]{
  const d=change.data,actor=state.find(c=>c.id===d.actorId),target=state.find(c=>c.id===d.primaryId),victim=state.find(c=>c.id===change.entityId);
