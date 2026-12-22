@@ -50,7 +50,6 @@ import {createDamageWindows,damagePhase,resumeDamagePhase,type DamageDecision} f
 import {COMBAT_RULESET_VERSION} from './encounterCheckpoint';
 import {planAtomicSaveTargets} from './atomicSpellTargetPlan';
 import {validateSpellPoint,resolveSpellArea,spellAreaTargets} from './spellTargeting';
-import {outcomeInflictsPersistentPoison} from './timedConsumableEffects';
 import {movementSaveContext} from './deadweightMutagenRules';
 import {getAreaCoverBonus,getTargetVisibilityState,hasCondition,resolveRolledEffectSave} from '../../combatEngine';
 import {saveAbilityReactionIssue,createSaveAbilityStart} from './reviewedSaveAbilityStart';
@@ -296,7 +295,7 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
         if(explicitEffectTraitImmunities(target,d.traits,d.target.kind==='area'?'area':'limited',origin).length)return {kind:'skipped',detail:'immune'};
         return {kind:'resolved',check:resolveNativeSaveResponses(target,responseContext(d,state,origin,target,g),(subject,natural,extra)=>{
           if(isEnemySaveSpell(d))return resolveSpellSave(origin,subject,d.nativeAbility.spell,d.save,natural,d.dc,[{source:'area:cover',type:'circumstance',value:recipient.coverBonus},...commanderBannerFearModifiers(state,subject,d.save,d.traits,g),...classFeatSpatialSaveModifiers(state,subject,d.save,d.traits,false,(a,b)=>!checkCreatureLine(a,b,g.tileMap).blocked),...extra],{effectClock});
-          const check=resolveRolledEffectSave(subject,d.save,natural,d.dc,d.traits,[{source:'area:cover',type:'circumstance',value:recipient.coverBonus},...monsterHunterCandidates(subject,'Monster Warden',origin.id),...(isOwnedSaveAbility(d)&&d.traits.includes('impulse')?extractedImpulseDefense(origin,subject):[]),...ancestryRecallSaveModifiers(subject,origin),...commanderBannerFearModifiers(state,subject,d.save,d.traits,g),...classFeatSpatialSaveModifiers(state,subject,d.save,d.traits,d.target.kind==='area',(a,b)=>!checkCreatureLine(a,b,g.tileMap).blocked),...extra],origin.traits,{effectClock,damaging:d.damage.length>0||Object.values(d.outcomes).some(o=>!!o.persistent?.length),magical:d.magical,movement:movementSaveContext(d.outcomes),inflictsPersistentPoison:outcomeInflictsPersistentPoison(d.outcomes)});
+          const check=resolveRolledEffectSave(subject,d.save,natural,d.dc,d.traits,[{source:'area:cover',type:'circumstance',value:recipient.coverBonus},...monsterHunterCandidates(subject,'Monster Warden',origin.id),...(isOwnedSaveAbility(d)&&d.traits.includes('impulse')?extractedImpulseDefense(origin,subject):[]),...ancestryRecallSaveModifiers(subject,origin),...commanderBannerFearModifiers(state,subject,d.save,d.traits,g),...classFeatSpatialSaveModifiers(state,subject,d.save,d.traits,d.target.kind==='area',(a,b)=>!checkCreatureLine(a,b,g.tileMap).blocked),...extra],origin.traits,{effectClock,damaging:d.damage.length>0||Object.values(d.outcomes).some(o=>!!o.persistent?.length),magical:d.magical,movement:movementSaveContext(d.outcomes)});
           return {...check,...applyDegreeAdjustments(check.degree,d.traits.includes('incapacitation')&&subject.level>origin.level?[{source:'trait:incapacitation',shift:1}]:[])};
         },roll,windows,fortuneEnabled)};
       },

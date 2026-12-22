@@ -224,7 +224,7 @@ export function routeNativeHealingConsumable(snapshot:RuleSnapshot<Combatant[]>,
    if(drinkPersistentRecovery(state,item,state.find(c=>c.id===recipientId)!))dice.push(roll(20));
    const {amount,restored,counteract,persistentRecovery}=settle(state,dice);
    const change:StateChange={id:id+':heal',type:item.healFormula?'consumable.heal':'consumable.effect',entityId:actorId,source,data:{itemId,recipientId,...(mutagenSkill!==undefined?{mutagenSkill}:{}),...(counteractCondition!==undefined?{counteractCondition}:{}),dice,amount,restored}};
-   const event:RuleEvent={id:id+':healed',type:'effect.outcome',transactionId:id,actorId,actionId:source.id,targetIds:[recipientId],data:{kind:item.healFormula?'healing':'consumable-effect',amount,restored,itemName:item.name,recipientId,...(counteract?{counteract}: {}),...(persistentRecovery?{persistentRecovery,...(persistentRecovery.type==='poison'?{poisonRecovery:{natural:persistentRecovery.natural,dc:persistentRecovery.dc,success:persistentRecovery.success}}:{})}: {})}};
+   const event:RuleEvent={id:id+':healed',type:'effect.outcome',transactionId:id,actorId,actionId:source.id,targetIds:[recipientId],data:{kind:item.healFormula?'healing':'consumable-effect',amount,restored,itemName:item.name,recipientId,...(counteract?{counteract}: {}),...(persistentRecovery?{persistentRecovery}:{})}};
    return {changes:[change],events:[event],trace:[]};
   },
   mutate:apply,

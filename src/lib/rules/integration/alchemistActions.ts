@@ -23,7 +23,7 @@ import type {DamageSourceContext} from '../imports/monsterDamageDefenses';
 import {bombAreaSaveProfile} from './bombAreaSaveProfiles';
 import {damageTypeImmunity} from '../../damagePackets';
 import {timedConsumableStrikeDamageModifiers} from './timedConsumableEffects';
-import {alchemistGogglesBombBonus} from './alchemistGoggles';
+import {wornBombs} from '../imports/wornBombs';
 import {stackModifiers} from '../resolution/modifiers';
 import {parseDamageFormula} from '../resolution/damageFormula';
 import type { Combatant, ConditionInstance, ConsumableItem, DegreeOfSuccess, GridTile, WeaponAttack } from '../../../types/pf2e';
@@ -289,7 +289,7 @@ export function planBombStrike(state: Combatant[], actorId: string, turnOwnerId:
   } else if (degree === 'failure' && splash > 0) {
     // Only the original target receives this item bonus, on a failure (not a
     // critical failure). Adjacent creatures keep the ordinary splash amount.
-    const bonus=alchemistGogglesBombBonus(attacker,bombSourceId);
+    const bonus=wornBombs(attacker,bombSourceId).splashOnFailure;
     damage.push({ targetId, amount: splash+bonus, type: typeFor(t), isCrit: false, splash: true });
   }
   if (splash > 0)
