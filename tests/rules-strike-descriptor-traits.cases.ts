@@ -22,7 +22,9 @@ assert.equal(supportedStrikeTraits(['Fire'],false,false,['fire']),true);
 assert.equal(supportedStrikeTraits(['Arcane','Force'],false,false,['force']),true);
 assert.equal(supportedStrikeTraits(['Fire']),false,'unknown damage types');
 assert.equal(supportedStrikeTraits(['Fire'],false,false,['bludgeoning']),false,'trait adds a type');
-assert.equal(supportedStrikeTraits(['Fire'],false,false,['fire','piercing']),false,'mixed damage');
+assert.equal(supportedStrikeTraits(['Fire'],false,false,['fire','piercing']),true,'one typed part explains the trait');
+assert.equal(supportedStrikeTraits(['Poison'],false,false,['piercing','poison']),true);
+assert.equal(supportedStrikeTraits(['Poison'],false,false,['piercing']),false,'a delivered poison is not typed damage');
 assert.equal(supportedStrikeTraits(['acid','magical','shove'],false,false,['bludgeoning']),false);
 // Mechanical traits that share a family stay blocked.
 for(const traits of [['Alchemical','Bomb','Fire','Splash'],['unholy'],['poison'],['mythic'],['Fire','Splash']])
