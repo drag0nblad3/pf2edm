@@ -245,7 +245,13 @@ jobs:
           - src/lib/rules/core/foundryFormula.ts
           - src/lib/rules/imports/ownedValueFacts.ts
           - src/data/compendium/ir-overrides.json
+          - src/data/compendium/compiled-entries.json
+          - src/lib/rules/core/triggerOptions.mjs
+          - src/lib/rules/integration/legacyReactiveStrike.ts
           - tests/compile-entries.test.ts
+          - tests/entry-triggers.test.ts
+          - tests/compiled-entry.test.ts
+          - src/lib/rules/core/entryTriggers.ts
           - src/lib/rules/core/compiledEntryValidation.ts
           - src/data/compendium/content-dni.json
           - data/pf2e-source/**
@@ -1404,7 +1410,7 @@ jobs:
     - name: 'foundry-unified-compiler: entry emission'
       id: foundry_unified_compiler_3
       if: ${{ steps.ci_deps.outcome == 'success' && !cancelled() && needs.changes.outputs.run_foundry_unified_compiler == 'true' && steps.foundry_unified_compiler_1.outcome != 'failure' }}
-      run: bun tests/compile-entries.test.ts && bun scripts/compile-entries.ts
+      run: bun tests/compile-entries.test.ts && bun tests/entry-triggers.test.ts && bun tests/compiled-entry.test.ts && bun scripts/compile-entries.ts --check
       env:
         GROUP_TEMP: ${{ runner.temp }}/foundry-unified-compiler
       timeout-minutes: 5

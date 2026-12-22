@@ -1,19 +1,6 @@
 // Closed grammar for published Trigger sentences. A sentence compiles only when
 // the whole of it matches; anything else stays in the entry's unresolved text.
-// Predicates use positive options, so an owner that does not supply one never
-// fires the trigger. `event:degree:hit` covers a success or a critical success.
-export const triggerOptions=Object.freeze({
- self:'event:actor:self',targetsSelf:'event:target:self',inReach:'event:actor:in-reach',enemy:'event:actor:enemy',
- prey:'event:actor:hunted-prey',seen:'event:actor:visible',attack:'event:check:attack',ranged:'event:attack:ranged',
- meleeStrike:'event:attack:melee-strike',hit:'event:degree:hit',criticalHit:'event:degree:critical-success',
- voluntaryMove:'event:movement:voluntary',stationary:'event:movement:stationary',physicalAttack:'event:damage:physical-attack',
- melee:'event:attack:melee',reducedToZero:'event:damage:reduced-to-0',
- toZero:'event:damage:reduces-to-0',survivable:'event:damage:not-instant-death',shieldRaised:'self:shield-raised',
-});
-/** Parameterized options and facts an owner supplies beside the fixed ones. */
-export const damageTypeOption=type=>'event:damage:type:'+type;
-export const naturalReachOption=part=>'event:actor:in-reach-of:'+part;
-export const actorDistanceFact='event:actor:distance-feet';
+import {actorDistanceFact,damageTypeOption,naturalReachOption,triggerOptions} from '../src/lib/rules/core/triggerOptions.mjs';
 const damageTypes='acid|bleed|bludgeoning|cold|electricity|fire|force|mental|piercing|poison|slashing|sonic|spirit|vitality|void';
 const within=feet=>({numeric:{operator:'lte',left:{fact:actorDistanceFact},right:{constant:Number(feet)}}});
 const o=triggerOptions,option=k=>({option:o[k]}),trait=id=>({trait:{domain:'action',id}});
