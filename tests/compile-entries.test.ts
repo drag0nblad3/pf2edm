@@ -94,6 +94,12 @@ for(const rules of [[{...flat,predicate:['x']}],[{...flat,selector:'hp'}],[{...f
 assert.equal(compileEntry(doc({system:{rules:[flat]}}))!.rules.length,0,'a consumable grants nothing while carried');
 assert.equal(compileEntry(doc({type:'feat',pack:'feats',id:'feats:x',system:{rules:[flat],actionType:{value:'action'}}}))!.rules.length,0,'an activity is not passive');
 assert.equal(compileEntry(doc({type:'feat',pack:'boons-and-curses',system:{rules:[flat],actionType:{value:'passive'}}}))!.rules.length,0,'a boon needs its slot');
+// User decision 2026-12-21: Society boons and deity curses are never active.
+for(const [file,pattern] of [['pathfinder-society-boons-001',/./],['boons-and-curses-001',/ Curse$/]] as const)
+ for(const line of readFileSync(new URL('../data/pf2e-source/'+file+'.jsonl',import.meta.url),'utf8').split('\n')){
+  const d=line?JSON.parse(line) as SourceDoc:undefined;
+  if(d?.type==='feat'&&pattern.test(d.name))assert.equal(compileEntry(d)!.status,'dni',d.name);
+ }
 // DNI is decided first, including rare defaults and everything under a DNI root.
 const rare=compileEntry(doc({system:{traits:{rarity:'rare'},uses:{max:1,autoDestroy:true}}}))!;
 assert.deepEqual([rare.status,rare.resources.length,rare.unresolvedClauses.length],['dni',0,0]);
