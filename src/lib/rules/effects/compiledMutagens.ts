@@ -43,7 +43,7 @@ const families:Readonly<Record<MutagenFamily,Family>>={
   grants:n=>[save('fortitude',n.value,'item'),{kind:'temporary-hp',value:n.temporaryHp!,renewsAfterFullHealthSeconds:60},...better('fortitude',n.fortitudeUpgrade)],
   drawbacks:()=>[save('will',-2,'untyped'),{kind:'perception-modifier',type:'untyped',value:-2},{kind:'initiative-modifier',type:'untyped',value:-2}]},
  quicksilver:{read:r=>({value:Number(r('skill-modifier')),speedBonus:Number(r('speed-modifier'))}),
-  grants:n=>[...checks(n.value,'item','acrobatics','stealth','thievery'),save('reflex',n.value,'item'),attack('dexterity',n.value,'item'),{kind:'speed-modifier',type:'status',value:n.speedBonus!,speeds:'all'}],
+  grants:n=>[...checks(n.value,'item','acrobatics','stealth','thievery'),save('reflex',n.value,'item'),attack('dexterity',n.value,'item'),{kind:'speed-modifier',type:'status',value:n.speedBonus!,speeds:'land'}],
   drawbacks:()=>[{kind:'damage-taken',perLevel:2,unrecoverable:true},save('fortitude',-2,'untyped')]},
  ommatophoric:{read:r=>({value:Number(r('perception-modifier'))}),
   grants:n=>[{kind:'sense',sense:'all-around-vision'},{kind:'sense',sense:'low-light-vision'},{kind:'perception-modifier',traits:['visual'],type:'item',value:n.value}],drawbacks:()=>[save('all',-2,'untyped',['visual'])]},

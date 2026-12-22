@@ -94,7 +94,7 @@ export function timedConsumableCheckModifiers(c:ConditionInstance):readonly Effe
 
 /** Only read validated live source grants; never write baked Speed or IWR. */
 export function timedConsumableSpeedModifiers(conditions:readonly ConditionInstance[]):NumericModifier[]{
- return conditions.flatMap(c=>{const def=reviewedGrant(c);return def?.landSpeed?[{source:c.sourceId!,type:'status' as const,value:def.bonus}]:[];});
+ return conditions.flatMap(c=>{const def=reviewedGrant(c);const value=def?.quicksilverSpeed??(def?.landSpeed?def.bonus:0);return value?[{source:c.sourceId!,type:'status' as const,value}]:[];});
 }
 export function timedConsumableResistances(conditions:readonly ConditionInstance[]){
  return conditions.flatMap(c=>{const def=reviewedGrant(c);return def?.stoneBody?['piercing','slashing','bleed'].map(type=>({type,value:def.bonus})):[...def?.damageResistances??[]];});
@@ -154,6 +154,8 @@ export function timedConsumableSkillModifiers(conditions:readonly ConditionInsta
  return [...(skill==='athletics'?deadweightManeuverModifiers(conditions,action):[]),...stagedEquipmentModifiers(conditions,'skill-check',action),...sereneSkillModifiers(conditions,skill),...stagedChoiceSkillModifiers(conditions,skill,action),...conditions.flatMap<NumericModifier>(c=>{const d=reviewedGrant(c);if(!d)return [];
   if(d.scopedSkillBonuses?.some(s=>(s.skill===undefined||s.skill===skill)&&!!action&&s.actions.includes(action)))return [{source:c.sourceId!,type:'item',value:d.bonus}];
   if(d.skillBonuses?.includes(skill))return [{source:c.sourceId!,type:'item',value:d.bonus}];
+  // Initiative rolled with a skill; Perception has its own path.
+  if(d.juggernautHp)return action==='initiative'?[{source:c.sourceId!,type:'untyped',value:-2}]:[];
   if(d.bendyArm)return skill==='acrobatics'&&['escape','squeeze','tumble-through'].includes(action??'')?[{source:c.sourceId!,type:'item',value:d.bonus}]:['athletics','stealth','thievery'].includes(skill)?[{source:c.sourceId!,type:'untyped',value:-1}]:[];
   if(d.bestial)return skill==='athletics'?[{source:c.sourceId!,type:'item',value:d.bonus}]:['acrobatics','stealth'].includes(skill)?[{source:c.sourceId!,type:'untyped',value:-2}]:[];
   if(d.cognitive)return [...(action==='recall-knowledge'||['arcana','crafting','lore','occultism','society'].includes(skill)?[{source:c.sourceId!,type:'item' as const,value:d.bonus}]:[]),...(['athletics','acrobatics'].includes(skill)?[{source:c.sourceId!,type:'untyped' as const,value:-2}]:[])];
@@ -186,7 +188,7 @@ export function timedConsumableOutcomeSaveModifiers(conditions:readonly Conditio
  return conditions.flatMap(c=>{const d=reviewedGrant(c);return d?.saveConditions?.some(name=>outcomes?.includes(name))&&(!d.conditionSave||d.conditionSave===save)?[{source:c.sourceId!,type:'item' as const,value:d.bonus}]:[];});
 }
 export function timedConsumableAllSpeedModifiers(conditions:readonly ConditionInstance[]):NumericModifier[]{
- return conditions.flatMap<NumericModifier>(c=>{const d=reviewedGrant(c);return d?.stoneBody?[{source:c.sourceId!,type:'untyped' as const,value:-10}]:d?.quicksilverSpeed?[{source:c.sourceId!,type:'status' as const,value:d.quicksilverSpeed}]:[];});
+ return conditions.flatMap<NumericModifier>(c=>{const d=reviewedGrant(c);return d?.stoneBody?[{source:c.sourceId!,type:'untyped' as const,value:-10}]:[];});
 }
 
 /** Untyped mutagen drawbacks are not coerced into a typed penalty. */
