@@ -1,3 +1,4 @@
+import {ownedModularWeapon} from '../../weaponEquipmentFacts';
 import {projectEnemyTemplate} from '../../pf2eRules';
 import {templateStrike} from '../core/creatureTemplate';
 import {MONK_STANCES} from '../../earlyClassFeatures';
@@ -7,7 +8,7 @@ import {ownedStrikeSaveRider} from './strikeSaveRider';
 import {ownedStrikeAfflictionWeapon} from './strikeAffliction';
 import {ordinaryStrikeAttachmentTraits} from './pairedHandOwnership';
 import {twinAdmissionTraits} from './weaponHistory';
-import {ownedRazingWeapon,publishedJoustingDie} from '../../weaponEquipmentFacts';
+import {ownedRazingWeapon,publishedJoustingDie,publishedFreeHandWeapon,publishedRangedTrip} from '../../weaponEquipmentFacts';
 import {reviewedRadialFollowupWeapon} from './radialStrikeFollowup';
 import type {Combatant,WeaponAttack} from '../../../types/pf2e';
 import type {StrikeGeometry} from './atomicStrike';
@@ -84,7 +85,11 @@ export function strikeWeaponTraitIssue(a:Combatant,w:WeaponAttack,encounter:Stri
  const kickback=kickbackAdmissionTraits(a,w,encounter);
  if(normalizeTraits(w.traits,'weapon').inputs.some(t=>t.id==='kickback')&&kickback===w.traits)return 'Kickback source ownership unavailable';
  const concussive=concussiveAdmissionTraits(a,w);
- let admitted=ordinaryStrikeAttachmentTraits(a,w,kickback.filter(t=>concussive.includes(t)&&!(ownedBluntShot(a,w)&&normalizeTraits([t],'weapon').inputs.some(v=>v.id==='ranged-trip'&&v.status==='recognized'))));
+ let admitted=ordinaryStrikeAttachmentTraits(a,w,kickback.filter(t=>concussive.includes(t)&&!((ownedBluntShot(a,w)||publishedRangedTrip(w)!==undefined)&&normalizeTraits([t],'weapon').inputs.some(v=>v.id==='ranged-trip'&&v.status==='recognized'))));
+ if(ownedModularWeapon(a,w))admitted=admitted.filter(t=>!/^modular$/i.test(t.trim()));
+ if(a.side==='pc'&&publishedFreeHandWeapon(w))admitted=admitted.filter(t=>!/^free[- ]hand$/i.test(t));
+ // Tethered retrieval shares the existing unlimited player thrown-stock policy.
+ if(a.side==='pc'&&w.equipmentSourceId&&publishedRangedTrip(w)!==undefined)admitted=admitted.filter(t=>!/^tethered$/i.test(t));
  admitted=twinAdmissionTraits(a,w,ancestryWeaponAdmissionTraits(a,w,admitted));
  if(ownedRazingWeapon(a,w))admitted=admitted.filter(t=>!normalizeTraits([t],'weapon').inputs.some(v=>v.id==='razing'&&v.status==='recognized'));
  if(a.side==='pc'&&publishedJoustingDie(w)!==undefined&&a.weapons.filter(v=>v.id===w.id).length===1&&a.weapons.some(v=>v.id===w.id&&v.equipmentSourceId===w.equipmentSourceId&&publishedJoustingDie(v)===publishedJoustingDie(w)))

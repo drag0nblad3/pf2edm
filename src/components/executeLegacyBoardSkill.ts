@@ -76,7 +76,8 @@ export function executeLegacyBoardSkill(ports:Ports,
     overextend=false,
     choosePerformance=false,
     assuranceSkill?:SkillKey,
-    crush?:GrappleDamageChoice
+    crush?:GrappleDamageChoice,
+    raisedItemActivation=false
   ): void {
   const { encounter, encounterLevel, storedCombatants, tileMap, setCombatants, pilotSequence, pilotBusyRef, resolverPending, combatants, round, setScoundrelStepDraft, repositionDraft, setRepositionDraft, setMoveMode, focusActionAndReturn, pendingReaction, pendingHeroReroll, setShowAdjudicate, setAdjNote, turnOwner, checkpointBlocked, activeCombatant, canPay, selectedTarget, pushLog, boardStrikeGeometry, dispatchBoardTransaction, spawnFloat, spawnVfx, spawnImmunityOverlay, showResultBanner, triggerUnitSlide, recordEnemySaveOrPercDeduction, applyDamageToCombatant, spendActions, runChecksWithHeroPoints, resolvePreparedAid } = ports;
     if(pendingHeroReroll)return;
@@ -84,6 +85,7 @@ export function executeLegacyBoardSkill(ports:Ports,
     if(assuranceSkill&&(!canPay(activeCombatant,1)||cannotAct(activeCombatant)||assuranceResult(activeCombatant,assuranceSkill,activeCombatant.level,effectiveCombatSkillRank(activeCombatant,assuranceSkill)??0)===undefined))return;
     if(assuranceSkill&&!(kind==='aid'?AID_ASSURANCE_SKILLS.some(s=>s===assuranceSkill):kind==='escape'?['athletics','acrobatics'].includes(assuranceSkill):kind==='demoralize'?assuranceSkill==='intimidation':kind==='feint'?assuranceSkill==='deception':['trip','shove','reposition','grapple','disarm'].includes(kind)&&assuranceSkill==='athletics'))return;
 
+    if(raisedItemActivation&&kind!=='feint')return;
     if(crush!==undefined&&(kind!=='grapple'||!classFeatCrushingGrabDamage(activeCombatant,'success',crush)))return;
     if(overextend&&(kind!=='feint'||!ownsOverextendingFeint(activeCombatant)))return;
     // Player Core: Feint (Deception) and Disarm (Athletics) are trained-only actions.
@@ -291,7 +293,7 @@ export function executeLegacyBoardSkill(ports:Ports,
     // prepared Aid, Hero Point/luck window, outcomes).
     if(kind==='feint'||kind==='demoralize'){
       const geometry=boardStrikeGeometry();
-      const choice={...(choosePerformance?{performance:true as const}:{}),...(assuranceSkill?{assured:true as const}:{}),...(overextend?{overextend:true as const}:{})};
+      const choice={...(choosePerformance?{performance:true as const}:{}),...(assuranceSkill?{assured:true as const}:{}),...(overextend?{overextend:true as const}:{}),...(raisedItemActivation?{raisedItemActivation:true as const}:{})};
       const actor=storedCombatants.find(c=>c.id===activeCombatant.id),foe=storedCombatants.find(c=>c.id===target.id);
       const available=kind==='feint'?ordinaryFeintAvailable(storedCombatants,activeCombatant.id,target.id,geometry.strike):ordinaryDemoralizeAvailable(storedCombatants,activeCombatant.id,target.id,geometry.strike);
       if(actor&&foe&&geometry.strike&&available&&planSocialCheck(storedCombatants,actor,foe,kind,choice,geometry.strike)){
@@ -305,6 +307,8 @@ export function executeLegacyBoardSkill(ports:Ports,
       }
     }
 
+    // The selected item activation has no legacy fallback.
+    if(raisedItemActivation)return;
     if(kind==='demoralize'&&!canDemoralizeWhileRaging(activeCombatant)){
       pushLog({actorName:activeCombatant.name,side:'pc',action:'Demoralize',detail:'Rage prevents this concentrate action without Raging Intimidation.'});
       return;

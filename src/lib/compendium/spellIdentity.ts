@@ -1,7 +1,7 @@
+import {rulesNameKey as norm} from '../textKeys';
 import type {CompendiumSpell} from '../pf2eRulesCompendium';
 import type {SpellEntry} from '../../types/pf2e';
 
-const norm=(name:string)=>name.trim().toLowerCase().replace(/[’‘`]/g,"'").replace(/[–—]/g,'-').replace(/\s+/g,' ');
 
 /** Acquisition provenance only. The compact source ID has already been
  * cross-checked against the pinned archive. A display alias, custom result,

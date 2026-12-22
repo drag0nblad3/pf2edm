@@ -1,3 +1,4 @@
+import {raisedSkillActivation} from './wornDailyActivations';
 /**
  * One native plan and settlement for Feint and Demoralize, shared by players
  * and enemies. The plan owns skill choice (Performance substitutes, Assurance),
@@ -47,7 +48,7 @@ export type SocialKind='feint'|'demoralize'|'enjoy-the-show';
 /** performance: use an authorized Performance substitute; assured: Assurance;
  * overextend: Overextending Feint or Goading Feint instead of the normal effects. */
 /** tapIntoBlood: primal Tap into Blood, Demoralize using Nature (PC2 sorcerer). */
-export interface SocialChoice{readonly performance?:true;readonly assured?:true;readonly overextend?:true;readonly tapIntoBlood?:true}
+export interface SocialChoice{readonly performance?:true;readonly assured?:true;readonly overextend?:true;readonly tapIntoBlood?:true;readonly raisedItemActivation?:true}
 export type SocialFortune='hero-point'|AncestryLuckName;
 
 export interface SocialPlan{
@@ -62,7 +63,7 @@ export function readSocialChoice(raw:unknown):SocialChoice|undefined{
  if(raw===undefined)return {};
  if(!raw||typeof raw!=='object'||Array.isArray(raw))return undefined;
  const r=raw as Record<string,unknown>,keys=Object.keys(r);
- if(keys.some(k=>!['performance','assured','overextend','tapIntoBlood'].includes(k))||keys.some(k=>r[k]!==true))return undefined;
+ if(keys.some(k=>!['performance','assured','overextend','tapIntoBlood','raisedItemActivation'].includes(k))||keys.some(k=>r[k]!==true))return undefined;
  return r as SocialChoice;
 }
 
@@ -74,6 +75,7 @@ function sharesLanguage(actor:Combatant,target:Combatant){
  * familiar's support) is rolled and included, as the check is attempted. */
 export function planSocialCheck(state:readonly Combatant[],actor:Combatant,target:Combatant,kind:SocialKind,choice:SocialChoice,g:StrikeGeometry,aidRoll?:()=>number):SocialPlan|undefined{
  const ordinary:SkillKey=kind==='demoralize'?'intimidation':kind==='feint'?'deception':'performance';
+ if(choice.raisedItemActivation&&!raisedSkillActivation(actor,kind))return;
  if(choice.assured&&choice.performance)return;
  if(choice.overextend&&(kind!=='feint'||!ownsOverextendingFeint(actor)))return;
  if(choice.performance&&kind==='enjoy-the-show')return;
@@ -169,6 +171,11 @@ function settleSocialOutcome(state:readonly Combatant[],plan:SocialPlan,degree:D
   next=settleCombatConditionGrants(next,target.id,[frightened,...grants],{sourceId:actor.id,applicationId});
   next=applyAntagonize(next,actor.id,target.id);
   return next.map(c=>c.id===actor.id?recordTerrifyingResistance(c,target,degree,nowSeconds):c);
+ }
+ const activation=plan.choice.raisedItemActivation?raisedSkillActivation(actor,kind):undefined;
+ if(activation){
+  next=next.map(c=>c.id===actor.id?{...c,daily:{...c.daily,actionReadyAt:{...c.daily?.actionReadyAt,[activation.key]:Number.MAX_SAFE_INTEGER}}}:c);
+  if(succeeded)next=settleCombatConditionGrants(next,target.id,[{name:activation.condition,durationRounds:1,expiresOnId:actor.id,expiresAt:'start'}],{sourceId:actor.id,applicationId:applicationId+':shield-skill'});
  }
  if(succeeded&&plan.choice.overextend)return next.map(c=>c.id===actor.id?recordOverextendingFeint(c,target.id,degree):c);
  const owner=next.find(c=>c.id===actor.id)!;

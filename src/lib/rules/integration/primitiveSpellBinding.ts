@@ -157,7 +157,7 @@ export function primitiveSpellIssue(state:readonly Combatant[],caster:Combatant,
 export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,profile:BoundPlan,plan:Debit,owner:Combatant,g:StrikeGeometry,allocatedCounts?:ReadonlyMap<string,number>,areaCover?:ReadonlyMap<string,number>,areaCells?:NativeTerrainArea,deliveryId?:string,gustingTail?:EffectDefinition,areaGroupCover?:ReadonlyMap<string,ReadonlyMap<string,number>>,extraActions=0){
  const {row,rank,steps}=profile,spell=plan.spell;
  const statistic=spell.itemActivation?undefined:ownedSpellStatistic(owner,plan);
- const castDC=statistic?resolveSpellDC(owner,statistic.spellDC,statistic.ability,[],row.target==='enemy'||!!profile.area&&!profile.vitality).total:undefined;
+ const castDC=spell.itemActivation?itemActivationDC(spell.itemActivation):statistic?resolveSpellDC(owner,statistic.spellDC,statistic.ability,[],row.target==='enemy'||!!profile.area&&!profile.vitality).total:undefined;
  const sharedStep=steps.find(s=>isRecord(s)&&s.primitive==='check.roll'&&isRecord(s.input)&&s.input.kind==='amount');
  const sharedFormula=sharedStep&&isRecord(sharedStep)&&isRecord(sharedStep.input)&&typeof sharedStep.input.formula==='string'?sharedStep.input.formula:undefined;
  const traits=spell.itemActivation?itemActivationTraits(row.traits,spell.itemActivation):[...new Set([...row.traits,...(row.castTraits??[]),...(profile.vitality&&profile.cost>=2?['concentrate']:[]),...(sanctifiedTrait(row.traits,owner)?[sanctifiedTrait(row.traits,owner)!]:[])])];

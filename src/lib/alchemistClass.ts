@@ -186,7 +186,7 @@ export function alchemicalItemFromRecord(r: EquipmentRecord): AlchemicalItem | u
 
 // The pinned archive encodes the damage dice but not the material provenance
 // of these shrapnel bombs. Exact reviewed prose supplies that missing fact.
-const reviewedBombClauses:Readonly<Record<string,'fear'|'cold-iron'|'silver'|'vitality'|'void'|'unholy'|'holy'>>={
+const reviewedBombClauses:Readonly<Record<string,'fear'|'cold-iron'|'silver'|'vitality'|'void'|'unholy'|'holy'|'recovery-interact'>>={
  'equipment:z9T4c1hXwOotsMCp':'unholy',
  'equipment:EGhUorZhB7nV73Ev':'holy',
  'equipment:LNd5u19GqC51ngby':'vitality',
@@ -208,12 +208,18 @@ const reviewedBombClauses:Readonly<Record<string,'fear'|'cold-iron'|'silver'|'vi
  'equipment:QvfHp3lgIQqqiCQF':'silver',
  'equipment:WCA8vovbzZuoHzu9':'silver',
  'equipment:ECqOpC2J3dc6kNjM':'silver',
+ 'equipment:V4wgOWYmHlbSZsVG':'recovery-interact',
 };
-export function publishedBombExtraMechanics(sourceId:string|undefined):{material?:'cold-iron'|'silver';effectTraits?:readonly string[];recipient?:'vitality'|'void'|'unholy'|'holy';divine?:true;sanctification?:'holy'|'unholy';damageRider?:true;persistentOnly?:true}|undefined{
+export function publishedBombExtraMechanics(sourceId:string|undefined):{material?:'cold-iron'|'silver';effectTraits?:readonly string[];recipient?:'vitality'|'void'|'unholy'|'holy';divine?:true;sanctification?:'holy'|'unholy';damageRider?:true;persistentOnly?:true;persistentRecoveryInteract?:true;persistentSpeedPenaltyFt?:number}|undefined{
  if(!sourceId||!Object.hasOwn(reviewedBombClauses,sourceId))return;
  const source=lookupEquipment(sourceId);
  if(!source||!(isPublishedBomb(source)||isPublishedSplashVial(source))||!['ORC','OGL'].includes(source.license))return;
  const clause=reviewedBombClauses[sourceId];
+ if(clause==='recovery-interact'){
+  const damage=(source.stats as Stats).damage;
+  if(damage?.persistent?.type!=='bleed'||!source.d.includes('As long as the bleed damage persists')||!source.d.includes('5-foot penalty to its speed')||!source.d.includes('Interact action to remove the crystals, reducing the DC to stop the bleeding'))return;
+  return {persistentRecoveryInteract:true,persistentSpeedPenaltyFt:-5};
+ }
  if(clause==='unholy'){
   if(!isPublishedSplashVial(source)||!source.t.includes('holy')||!source.d.includes('Holy water can damage only creatures with the unholy trait.'))return;
   return {recipient:'unholy',divine:true,sanctification:'holy'};

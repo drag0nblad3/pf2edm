@@ -55,8 +55,8 @@ export function mundaneWeaponProfile(item:WeaponCatalogItem, id:string, classNam
     ...(item.sourceId?{equipmentSourceId:item.sourceId,sourceItemLevel:item.itemLevel??0}:{}),
     group: item.group,
     weaponCategory: item.category,
-    attackBonus: contribution.attack + (weaponProf > 0 ? lvl + weaponProf : 0),
-    potency:0,
+    attackBonus: contribution.attack + (weaponProf > 0 ? lvl + weaponProf : 0)+(item.potency??0),
+    potency:item.potency??0,
     striking:0,
     damageSourceInventory:{materials:[],propertyRunesKnown:true},
     attackAttribute:contribution.attackAttribute,
@@ -83,7 +83,7 @@ export function mundaneWeaponProfile(item:WeaponCatalogItem, id:string, classNam
 /** Only reviewed, mundane catalog weapons with a reproducible class baseline.
  * Other acquired gear remains recorded for manual review, not a guessed Strike. */
 export function acquiredMundaneWeapon(pc:CharacterSheet, record:EquipmentRecord|undefined, name:string, id:string):WeaponAttack|undefined {
-  if(!record||record.type!=='weapon'||record.l>1||record.n.toLowerCase()!==name.toLowerCase())return;
+  if(!record||record.type!=='weapon'||record.l>3||record.n.toLowerCase()!==name.toLowerCase())return;
   const item=(record.l===0?WEAPON_CATALOG.find(w=>w.name.toLowerCase()===name.toLowerCase()&&w.category!=='unarmed'):undefined)??acquiredPublishedBaseWeapon(record);
   if(!item||item.sourceId&&item.sourceId!==record.id||record.category!==item.category||record.group!==item.group)return;
   if(pc.source!=='builder'||!classSourceFacts(pc.className)||unsupportedWeaponTraining(pc))return;
@@ -93,7 +93,7 @@ export function acquiredMundaneWeapon(pc:CharacterSheet, record:EquipmentRecord|
 }
 export function acquiredMundaneShield(record:EquipmentRecord|undefined,name:string):ShieldProfile|undefined {
   const item=SHIELD_CATALOG.find(s=>s.name.toLowerCase()===name.toLowerCase()&&s.acBonus>0);
-  if(!item||!record||record.type!=='shield'||record.l>1||record.n.toLowerCase()!==name.toLowerCase()||item.sourceId&&item.sourceId!==record.id)return;
+  if(!item||!record||record.type!=='shield'||record.l>3||record.n.toLowerCase()!==name.toLowerCase()||item.sourceId&&item.sourceId!==record.id)return;
   return {name:item.name,acBonus:item.acBonus,hardness:item.hardness,maxHp:item.maxHp,currentHp:item.maxHp,equipmentSourceId:record.id};
 }
 /** Reviewed specific shield, acquisition only: its passive check rule is

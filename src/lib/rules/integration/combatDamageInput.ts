@@ -22,6 +22,7 @@ export interface CombatDamageInput {
   attackerId?:string;
   physicalAttack?:boolean;
   strike?:boolean;
+  strikeWeaponId?:string;
   packets?:DamagePacket[];
   persistent?:PersistentDamageComponent[];
   persistentOrigin?:{sourceId:string;applicationId:string};

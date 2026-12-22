@@ -106,7 +106,7 @@ export function applyCombatRepairChange(state:readonly Combatant[],change:StateC
  if(change.type!==REPAIR_ITEM||JSON.stringify(change.source)!==JSON.stringify(source)||typeof actorId!=='string'||typeof actionId!=='string'||typeof assured!=='boolean'||typeof natural!=='number'||!Number.isInteger(natural)||natural<1||natural>20||typeof damage!=='number'||!Number.isInteger(damage))throw Error('Invalid Repair mutation');
  const p=plan(state,actorId,change.entityId,actionId,assured,g);
  if(!p||p.itemSource!==itemSource||p.shield.currentHp!==previousHp||assured&&natural!==10||outcome(p,natural).degree!==degree||(degree==='criticalFailure'?(damage<2||damage>12):damage!==0))throw Error('Unbound Repair mutation');
- const hp=Math.max(0,Math.min(p.shield.maxHp,p.shield.currentHp+repairHpDelta(p.rank,degree as DegreeOfSuccess,p.shield.hardness,damage)));
+ const hp=Math.max(0,Math.min(p.shield.maxHp,p.shield.currentHp+repairHpDelta(p.rank,degree as DegreeOfSuccess,p.shield.hardness,damage,p.actor)));
  return state.map(a=>{
   let next=a.id===p.actor.id&&!assured?{...a,conditions:consumeGuidance(a.conditions)}:a;
   if(a.id===p.target.id)next={...next,shield:settleEquipmentHp(p.shield,hp),conditions:next.conditions.filter(c=>c.name!=='Shield Raised')};
