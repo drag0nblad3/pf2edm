@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {readSourcePacks} from './audit-content-fidelity.mjs';
-import {packs as creaturePacks,creatureMechanicalFacts} from './build-pf2e-bestiary.mjs';
+import {packs as creaturePacks,creatureFacts} from './build-pf2e-bestiary.mjs';
 import {projectCompactFeat} from './foundry-compact-feat-projection.mjs';
 import {projectCompactSpell,legacySpellHeightening} from './foundry-compact-spell-projection.mjs';
 const cmp=(a,b)=>a<b?-1:a>b?1:0;
@@ -30,7 +30,7 @@ function readSnapshot(dir,snapshots,kind,revision,pinned){
 export function checkSupplementFields(source,record,kind){
  if(!obj(record))throw Error('Invalid supplement record '+source.id);
  if(kind==='creature'){
-  if(!equal(record,creatureMechanicalFacts({system:source.system})))throw Error('Creature supplement projection '+source.id);
+  if(!equal(record,creatureFacts(source)))throw Error('Creature supplement projection '+source.id);
   return;
  }
  if(!obj(record.system)||(kind!=='equipment'&&record.name!==source.name))throw Error('Supplement shape/name '+source.id);
