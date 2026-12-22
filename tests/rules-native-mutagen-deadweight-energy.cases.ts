@@ -4,8 +4,9 @@ import {hero,enemy,defensiveGeometry} from './rules-atomic-strike.core-reactions
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatState';
 import {routeNativeHealingConsumable,isNativeDrinkConsumable} from '../src/lib/rules/integration/nativeHealingConsumable';
 import {lookupEquipment} from '../src/lib/equipmentCompendium';
-import {deadweightProfiles,deadweightSaveModifiers,movementSaveContext} from '../src/lib/rules/integration/deadweightMutagenRules';
-import {energyProfiles,ENERGY_TYPES,createdEnergyChoice} from '../src/lib/rules/integration/energyMutagenProfiles';
+import {mutagensOf} from '../src/lib/rules/effects/compiledMutagens';
+import {deadweightSaveModifiers,movementSaveContext} from '../src/lib/rules/integration/deadweightMutagenRules';
+import {ENERGY_TYPES,createdEnergyChoice} from '../src/lib/rules/integration/energyMutagenProfiles';
 import {energyDefenses,energyWeaponDamage,energyBurstPlan} from '../src/lib/rules/integration/energyMutagenRules';
 import {routePlayerSaveAbility} from '../src/lib/rules/integration/playerSaveAbilities';
 import {athleticsTargetSizeAllowed} from '../src/lib/rules/combat/athleticsManeuvers';
@@ -36,7 +37,7 @@ function drink(item:ConsumableItem,others:Combatant[]=[]){
  assert.equal(after.consumables?.[0].usedThisSession,1);
  return {a,after,snapshot:r.result.snapshot};
 }
-for(const [id,p] of Object.entries(deadweightProfiles)){
+for(const [id,p] of Object.entries(mutagensOf('deadweight')).sort(([,a],[,b])=>a.level-b.level)){
  const {a,after}=drink(dose(id));
  assert.equal(hasCondition(after,'Encumbered'),true);
  assert.equal(hasCondition({...after,conditions:removeCondition(after.conditions,'Encumbered')},'Encumbered'),true);
@@ -46,8 +47,8 @@ for(const [id,p] of Object.entries(deadweightProfiles)){
  }
  assert.equal(resolveCombatSkillCheck(after,'athletics').total,resolveCombatSkillCheck(a,'athletics').total);
  assert.equal(maneuverDefenseDC(after,'fortitude','reposition'),maneuverDefenseDC(a,'fortitude','reposition'));
- assert.equal(athleticsTargetSizeAllowed(after,{size:'Huge'},'trip'),p.sizeLimit>=2);
- assert.equal(athleticsTargetSizeAllowed(after,{size:'Gargantuan'},'shove'),p.sizeLimit>=3);
+ assert.equal(athleticsTargetSizeAllowed(after,{size:'Huge'},'trip'),p.sizeLimit!>=2);
+ assert.equal(athleticsTargetSizeAllowed(after,{size:'Gargantuan'},'shove'),p.sizeLimit!>=3);
  assert.equal(athleticsTargetSizeAllowed(after,{size:'Huge'},'grapple'),false);
  const forced=movementSaveContext({failure:{forcedMovement:{direction:'away',feet:10},conditions:[]}});
  const prone=movementSaveContext({failure:{conditions:[{name:'Prone'}]}});
@@ -57,7 +58,7 @@ for(const [id,p] of Object.entries(deadweightProfiles)){
  assert.equal(hasCondition(expired,'Encumbered'),false);
  assert.equal(maneuverDefenseDC(expired,'fortitude','shove'),maneuverDefenseDC(a,'fortitude','shove'));
 }
-for(const [index,[id,p]] of Object.entries(energyProfiles).entries()){
+for(const [index,[id,p]] of Object.entries(mutagensOf('energy')).sort(([,a],[,b])=>a.level-b.level).entries()){
  const item=dose(id),element=ENERGY_TYPES[index];
  assert.equal(isNativeDrinkConsumable(item),false);
  item.mutagenEnergyChoice=createdEnergyChoice(id,item.id,element);
@@ -85,8 +86,8 @@ for(const [index,[id,p]] of Object.entries(energyProfiles).entries()){
  }
  if('burst' in p){
   const burst=energyBurstPlan(after,120)!;
-  assert.equal(burst.dice,p.burst.maxDice);
-  assert.equal(energyBurstPlan(after,120+p.seconds-1199)?.dice,p.burst.dicePerInterval);
+  assert.equal(burst.dice,p.burst!.maxDice);
+  assert.equal(energyBurstPlan(after,120+p.seconds-1199)?.dice,p.burst!.dicePerInterval);
   assert.equal(energyBurstPlan(after,120+p.seconds-599)?.dice,0);
   const r=routePlayerSaveAbility(snapshot,'release:'+id,after.id,{kind:'energy-mutagen',aim:{x:3,y:0}},g,{next:()=>0.5});
   if(r.kind!=='native'||r.result.status!=='completed')throw Error('Energy cone unavailable: '+id);

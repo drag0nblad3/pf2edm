@@ -4,29 +4,30 @@ import type {NumericModifier,NumericModifierAdjustment} from '../resolution/modi
 import {activeReviewedMutagens} from './reviewedMutagenLifecycle';
 import {activeClassStance,isMonkStance,MONK_STANCES} from '../../earlyClassFeatures';
 import {coatedArmorTier} from '../effects/compiledCoatings';
-import data from '../../../data/compendium/staged-drakeheart-rules.json';
+import {compiledMutagen} from '../effects/compiledMutagens';
 
-const profiles=new Map(data.items.map(p=>[p.sourceId,p]));
 /** Source data is admitted through the native drink owner's independent gates.
  * These adapters consume only the exact reviewed effect shape. The existing
  * elapsed-condition lifecycle removes expired grants before normal checks. */
 export function stagedEquipmentProfile(conditions:readonly ConditionInstance[]){
- const matches=conditions.filter(c=>!!c.sourceId&&profiles.has(c.sourceId));
+ const matches=conditions.filter(c=>compiledMutagen(c.sourceId)?.family==='drakeheart');
  if(matches.length!==1||activeReviewedMutagens(conditions).some(c=>c!==matches[0]))return;
- const c=matches[0],profile=profiles.get(c.sourceId!)!;
- const value=profile.modifiers.find(m=>m.selector==='perception')?.value;
- if(c.name!=='Consumable Effect'||c.applicationId!=='activation:preventive-dose'||c.value!==value||
+ const c=matches[0],profile=compiledMutagen(c.sourceId)!;
+ if(c.name!=='Consumable Effect'||c.applicationId!=='activation:preventive-dose'||c.value!==profile.value||
     !Number.isSafeInteger(c.expiresAtSeconds)||c.expiresAtSeconds!<0||c.durationRounds!==undefined||c.expiresAt!==undefined||c.expiresOnId!==undefined)return;
- return {condition:c,profile};
+ return {condition:c,sourceId:c.sourceId!,profile};
 }
 export function stagedEquipmentModifiers(conditions:readonly ConditionInstance[],selector:string,action?:string):NumericModifier[]{
- const p=stagedEquipmentProfile(conditions)?.profile;
- if(!p)return [];
- return p.modifiers.filter(m=>m.selector===selector&&(!m.action||m.action===action)).map(m=>({source:p.sourceId,type:m.type==='item'?'item':'untyped',value:m.value}));
+ const active=stagedEquipmentProfile(conditions);
+ if(!active)return [];
+ const {sourceId:source,profile}=active;
+ if(selector==='ac')return [{source,type:'item',value:profile.armorBonus!}];
+ if(selector==='perception')return [{source,type:'item',value:profile.value}];
+ return selector==='reflex'||selector==='will'||selector==='skill-check'&&action==='recall-knowledge'?[{source,type:'untyped',value:-1}]:[];
 }
 export function stagedEquipmentDexterityCaps(conditions:readonly ConditionInstance[]):DexterityCap[]{
- const p=stagedEquipmentProfile(conditions)?.profile;
- return p?[{source:p.sourceId,value:p.dexterityCap}]:[];
+ const active=stagedEquipmentProfile(conditions);
+ return active?[{source:active.sourceId,value:active.profile.dexterityCap!}]:[];
 }
 export function actorVerifiedArmorClassBasis(actor:Combatant){
  const b=actor.armorClassBasis;

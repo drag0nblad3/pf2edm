@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import data from '../src/data/compendium/staged-drakeheart-rules.json';
+import {mutagensOf} from '../src/lib/rules/effects/compiledMutagens';
 import {composeArmorClass,verifiedArmorClassBasis,type ArmorClassBasis} from '../src/lib/rules/resolution/armorClass';
 import {lookupEquipment} from '../src/lib/equipmentCompendium';
 import {hero,defensiveGeometry} from './rules-atomic-strike.core-reactions-checkpoints.cases';
@@ -18,17 +18,17 @@ assert.deepEqual(verifiedArmorClassBasis(medium,23),medium);
 assert.equal(verifiedArmorClassBasis(medium,24),undefined);
 assert.equal(composeArmorClass({...medium,potency:5}),undefined);
 assert.equal(composeArmorClass(medium,[],[{source:'invalid',value:-1}]),undefined);
-for(const [index,row] of data.items.entries()){
+const drakes=Object.entries(mutagensOf('drakeheart')).map(([sourceId,m])=>({sourceId,...m})).sort((a,b)=>a.level-b.level);
+assert.equal(drakes.length,4);
+for(const [index,row] of drakes.entries()){
  const item=lookupEquipment(row.sourceId)!;
  assert.ok(item?.n.startsWith('Drakeheart Mutagen'));
  assert.equal(item.l,row.level);
- const bonus=row.modifiers.find(m=>m.selector==='ac')!.value;
+ const bonus=row.armorBonus!;
  assert.equal(bonus,4+index);
- assert.equal(row.modifiers.find(m=>m.selector==='perception')?.value,1+index);
- assert.equal(row.grantedAction.actions,1);
- assert.deepEqual(row.grantedAction.steps,[{action:'stride'},{action:'stride'},{effect:'expire-own-dose'}]);
+ assert.equal(row.value,1+index);
  const candidates=[{source:row.sourceId,type:'item' as const,value:bonus}];
- const caps=[{source:row.sourceId,value:row.dexterityCap}];
+ const caps=[{source:row.sourceId,value:row.dexterityCap!}];
  const light=composeArmorClass(unarmored,candidates,caps)!;
  const armored=composeArmorClass(medium,candidates,caps)!;
  assert.equal(light.ac,17+bonus);

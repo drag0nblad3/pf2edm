@@ -1,5 +1,6 @@
+import {mutagenSkillRule} from '../lib/rules/effects/compiledMutagens';
 import {energyProfile,ENERGY_TYPES} from '../lib/rules/integration/energyMutagenProfiles';
-import {creationMutagenSkillChoices,temporaryMutagenSkillRules} from '../lib/rules/integration/temporaryMutagenSkills';
+import {creationMutagenSkillChoices} from '../lib/rules/integration/temporaryMutagenSkills';
 import React, { useMemo, useState } from 'react';
 import { Shield } from 'lucide-react';
 import type { CharacterSheet, InventoryItemCategory, ItemCarryState } from '../types/pf2e';
@@ -109,7 +110,7 @@ export const AddInventoryGearForm: React.FC<AddGearFormProps> = ({
                   onClick={() => {
                     setNewName(rec.n);
                     setSourceId(rec.id);setMutagenSkill('');setMutagenLore('');setMutagenEnergy('');
-                    if(Object.hasOwn(temporaryMutagenSkillRules,rec.id)||energyProfile(rec.id)){setNewCategory('auto');setNewCarryState('stowed');setNewHands(1);setNewWornSlot('');}
+                    if(mutagenSkillRule(rec.id)||energyProfile(rec.id)){setNewCategory('auto');setNewCarryState('stowed');setNewHands(1);setNewWornSlot('');}
                     setNewBulk(recordedCompendiumBulk(rec.bulk)!==undefined?String(rec.bulk):'');
                     setNewInvestable(rec.t.includes('invested'));
                     if (rec.usage?.startsWith('worn')) {

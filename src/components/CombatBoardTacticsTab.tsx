@@ -15,7 +15,7 @@ import {energyProfile} from '../lib/rules/integration/energyMutagenProfiles';
 import { objectItemReview } from '../lib/compendium/reviewedObjectItems';
 import { heldObjectItem } from '../lib/rules/integration/transformedObjectItems';
 import {useState} from 'react';
-import {activationMutagenSkillOptions,storedMutagenChoice,temporaryMutagenSkillRules,prepareTemporaryMutagenGrant,effectiveCombatSkillRank} from '../lib/rules/integration/temporaryMutagenSkills';
+import {activationMutagenSkillOptions,storedMutagenChoice,prepareTemporaryMutagenGrant,effectiveCombatSkillRank} from '../lib/rules/integration/temporaryMutagenSkills';
 import {FinalSurgeControls} from './FinalSurgeControls';
 import {AnimistCircleActions} from './AnimistCircleActions';
 import {CommanderTacticActions} from './CommanderTacticActions';
