@@ -130,10 +130,6 @@ export function planReviewedSaveAbilityTargets(state:readonly Combatant[],actor:
    return [{id:target.id,coverBonus:0}];
  }
  if(r.targetIds.length)return;
- if(d.occupiedAffliction){
-  if(Object.keys(r.choices??{}).length)return;
-  return state.filter(t=>t.side!==actor.side&&!t.defeated&&(t.zFt??0)===(actor.zFt??0)&&footprintsOverlap(actor,t)).map(t=>({id:t.id,coverBonus:0}));
- }
  if(isOwnedSaveAbility(d)&&d.id==='kineticist:flying-flame'){
   const path=r.choices?.path;
   if(Object.keys(r.choices??{}).length!==3||!Array.isArray(path)||!path.length||path.length>6||footprintWidth(actor)!==1)return;
@@ -250,9 +246,9 @@ function capabilityIssue(state:readonly Combatant[],d:SaveAbility,r:ActionReques
  try{combatEffectClock(state,g);}catch(e){return e instanceof Error?e.message:String(e);}
  if(saveAbilityReactionIssue(state,actor,d,g))return 'Unresolved reaction window';
  const targets=planReviewedSaveAbilityTargets(state,actor,d,r,g);
- if(!targets||d.occupiedAffliction&&!targets.length)return 'Illegal target plan';
+ if(!targets||d.exposure&&!targets.length)return 'Illegal target plan';
  if(d.immunity&&(!Number.isSafeInteger(g.nowSeconds)||g.nowSeconds!<0||!Number.isSafeInteger(g.nowSeconds!+d.immunity.seconds)))return 'Missing save immunity clock';
- if(d.occupiedAffliction&&(!Number.isSafeInteger(g.nowSeconds)||g.nowSeconds!<0))return 'Missing affliction clock';
+ if(d.exposure&&(!Number.isSafeInteger(g.nowSeconds)||g.nowSeconds!<0))return 'Missing affliction clock';
  for(const {id,coverBonus} of targets){
    const target=state.find(a=>a.id===id)!;
    if(actor.conditions.some(c=>c.name==='Charmed'&&c.sourceId===id))return 'Charmed: hostile action against the source forbidden';
@@ -261,8 +257,8 @@ function capabilityIssue(state:readonly Combatant[],d:SaveAbility,r:ActionReques
    const familiar=isOwnedSaveAbility(d)&&g.defensiveWindows&&target.companionKind==='familiar'&&!!target.masterCombatantId&&!target.mountedOnId&&!target.mountedRiderId&&!state.some(x=>x.masterCombatantId===target.id);
    if(linked(state,target)&&!familiar&&!(!isOwnedSaveAbility(d)&&independentEnemySaveRecipient(state,target,g.defensiveWindows===true))||![0,2,4].includes(coverBonus)||!Number.isFinite(target.saves?.[d.save])||hasCondition(target,'Confused')||d.damage.length>0&&unresolvedDamageReaction(state,target.id,d.magical,g.defensiveWindows===true))return 'Unsupported recipient or reaction window';
    if(isOwnedSaveAbility(d)&&['kineticist:tidal-hands','kineticist:tidal-hands-split'].includes(d.id)&&settleRadialForcedMovement(state,actor.id,target.id,{direction:'away',feet:5},g.encounter,g.tileMap).status==='manual')return 'Tidal Hands push requires supported forced movement';
-   if(d.occupiedAffliction){
-    const b=publishedAfflictionByItem(d.occupiedAffliction.sourceItemId);
+   if(d.exposure){
+    const b=publishedAfflictionByItem(d.exposure.sourceItemId);
     if(!b||!Number.isSafeInteger(g.nowSeconds)||g.nowSeconds!<0||persistentAfflictionIssue(target.conditions,target.id)||!Number.isFinite(target.saves?.[b.save])||
       saveResponsePossible(target,{save:b.save,traits:b.traits,magical:false})||unresolvedDamageReaction(state,target.id,false,false)||target.side!=='pc')return 'Unsupported secondary affliction exposure context';
    }

@@ -39,8 +39,8 @@ export interface ReviewedSaveAbility {
  immunity?:{seconds:number;scope:'all-casters'|'same-caster';degrees:readonly DegreeOfSuccess[]};
  /** Trusted linked effect applied only at the specified save degrees. */
  timedPenalty?:{definition:CompiledEffectDefinition;degrees:readonly DegreeOfSuccess[]};
- /** Exact secondary exposure after a failed primary save in the origin footprint. */
- occupiedAffliction?:{sourceItemId:string};
+ /** The creature's own venom or disease, met by whoever fails the save. */
+ exposure?:{sourceItemId:string};
  /** Explicit species exclusion in a reviewed area effect, keyed to the pinned creature root. */
  excludeSourceRoot?:string;
  /** Only recipients who can visually perceive the originating creature. */
@@ -95,7 +95,7 @@ const json=(v:unknown)=>JSON.parse(JSON.stringify(v)) as Json;
 export function reviewedSaveAbilityIssue(d:SaveAbility):string|undefined{
  const raw:unknown=d;
  if(!record(raw))return 'Incomplete or unknown ability fields';
- const common=['id','source','frequency','actions','traits','save','dc','magical','target','damage','outcomes',...(Object.hasOwn(raw,'randomOutcomes')?['randomOutcomes']:[]),...(Object.hasOwn(raw,'immunity')?['immunity']:[]),...(Object.hasOwn(raw,'timedPenalty')?['timedPenalty']:[]),...(Object.hasOwn(raw,'occupiedAffliction')?['occupiedAffliction']:[]),...(Object.hasOwn(raw,'excludeSourceRoot')?['excludeSourceRoot']:[]),...(Object.hasOwn(raw,'requiresVisualOrigin')?['requiresVisualOrigin']:[]),...(Object.hasOwn(raw,'excludeRecipientTrait')?['excludeRecipientTrait']:[]),...['hostileOnly',...recipientLimits,'held','leaves','costOf'].filter(k=>Object.hasOwn(raw,k))];
+ const common=['id','source','frequency','actions','traits','save','dc','magical','target','damage','outcomes',...(Object.hasOwn(raw,'randomOutcomes')?['randomOutcomes']:[]),...(Object.hasOwn(raw,'immunity')?['immunity']:[]),...(Object.hasOwn(raw,'timedPenalty')?['timedPenalty']:[]),...(Object.hasOwn(raw,'exposure')?['exposure']:[]),...(Object.hasOwn(raw,'excludeSourceRoot')?['excludeSourceRoot']:[]),...(Object.hasOwn(raw,'requiresVisualOrigin')?['requiresVisualOrigin']:[]),...(Object.hasOwn(raw,'excludeRecipientTrait')?['excludeRecipientTrait']:[]),...['hostileOnly',...recipientLimits,'held','leaves','costOf'].filter(k=>Object.hasOwn(raw,k))];
  if(!exact(raw,isOwnedSaveAbility(d)?[...common,'owner',...(Object.hasOwn(raw,'consumeDose')?['consumeDose']:[]),...(Object.hasOwn(raw,'impulseJunction')?['impulseJunction']:[]),...(Object.hasOwn(raw,'metalJunctionType')?['metalJunctionType']:[])]:[...common,'revision','fingerprint','creatureId','nativeAbility','review',...(Object.hasOwn(d,'authoredIndex')?['authoredIndex']:[])]))return 'Incomplete or unknown ability fields';
  if(!str(d.id)||!d.source||!str(d.source.id)||!str(d.source.name)||d.id!==d.source.id)return 'Missing source provenance';
  if(isOwnedSaveAbility(d)?d.owner!=='player'||(d.consumeDose?d.source.kind!=='item':d.source.kind!=='feat'):!str(d.revision)||!str(d.fingerprint)||!str(d.creatureId)||d.source.kind!=='creature'||!str(d.source.origin)||d.review!=='complete')return 'Missing source provenance';
@@ -133,10 +133,9 @@ export function reviewedSaveAbilityIssue(d:SaveAbility):string|undefined{
     p.definition?.source?.kind!=='creature'||p.definition.members?.length!==1||!isCompiledSpeedPenaltyMember(p.definition.members[0])||
     p.definition.duration?.kind!=='origin-start-or-elapsed'||liveCompiledEffectIssue(p.definition))return 'Unsupported linked save penalty';
  }
- if(Object.hasOwn(raw,'occupiedAffliction')){
-  const p=d.occupiedAffliction,b=p&&publishedAfflictionByItem(p.sourceItemId);
-  if(isOwnedSaveAbility(d)||!p||!record(p)||!exact(p,['sourceItemId'])||!b||!('abilityItemId' in b.source)||b.source.rootId!==d.source.origin||
-    d.target.kind!=='area'||d.target.shape!=='emanation'||d.target.includeOrigin||d.target.sizeFt!==5||d.save!=='reflex'||d.magical||d.actions!==1||d.frequency!=='unlimited')return 'Unbound occupied-space affliction';
+ if(Object.hasOwn(raw,'exposure')){
+  const p=d.exposure,b=p&&publishedAfflictionByItem(p.sourceItemId);
+  if(isOwnedSaveAbility(d)||!p||!record(p)||!exact(p,['sourceItemId'])||!b||!('abilityItemId' in b.source)||b.source.rootId!==d.source.origin)return 'Unbound affliction exposure';
  }
  if(Object.hasOwn(raw,'excludeSourceRoot')&&(isOwnedSaveAbility(d)||d.target.kind!=='area'||!str(d.excludeSourceRoot)||d.excludeSourceRoot!==d.source.origin))return 'Unbound species exclusion';
  if(Object.hasOwn(raw,'requiresVisualOrigin')&&(isOwnedSaveAbility(d)||d.requiresVisualOrigin!==true||d.target.kind!=='area'||!d.traits.includes('visual')))return 'Invalid visual recipient requirement';

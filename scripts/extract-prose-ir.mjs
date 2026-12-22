@@ -344,7 +344,7 @@ export function readSaveActivity(item,root){
   body.push(...sentences(line));
  }
  if(byActions.length!==(most>1?most:0))return {reason:'unread-cost'};
- let leaves,check,damage,persistent=[],template,range,single=false,recharge,fail,conditional,shrunk,everyone=false,constrict=false;
+ let exposure,leaves,check,damage,persistent=[],template,range,single=false,recharge,fail,conditional,shrunk,everyone=false,constrict=false;
  for(let s of body){
   if(s==='The damage depends on the number of actions.'&&most>1)continue;
   const smaller=/^When the [a-z -]+ (?:is|are) reduced to 2 (?:or fewer )?segments, this area decreases to a ⟦T(\d+)⟧\.$/.exec(s);
@@ -382,6 +382,13 @@ export function readSaveActivity(item,root){
    const area=tokens(s,'T');
    if(area.length&&(template||!(template=parseTemplate(table[area[0]].body))))return {reason:'unread-template'};
    continue;}
+  // A swarm's venom or disease, printed beside it as its own passive.
+  const met=/^(?:A creature (?:that|who)|Creatures (?:that|who)) fails? (?:its|their|the|this) (?:save|saving throw) (?:is|are) (?:also )?exposed to ([\w' -]+)\.$/.exec(s);
+  if(met){
+   const named=(root?.items??[]).filter(i=>i.name.toLowerCase()===met[1].toLowerCase()&&i.system.actionType?.value==='passive'&&(i.system.traits?.value??[]).some(t=>t==='poison'||t==='disease'));
+   if(exposure||named.length!==1)return {reason:'unread-exposure'};
+   exposure={sourceItemId:named[0].id};continue;
+  }
   // What stays in the area: smoke that conceals like mist, or slippery ground.
   if(!leaves&&/^The (?:smoke remains|area then fills with [a-z ]*smoke) for 1 minute\.$/.test(s)){leaves={terrain:'concealment',rounds:10,unsaid:true};continue;}
   if(leaves?.unsaid&&(leaves.rounds===10?/^This has the effects of (?:⟦U\d+⟧|mist), except it fills the (?:cone|line|burst|emanation)['’]s area\.$/:/^This lingering [a-z]+ grants ⟦U\d+⟧ to everything within it and conceals everything outside from them\.$/).test(s)){
@@ -483,5 +490,5 @@ export function readSaveActivity(item,root){
   }
   if(DEGREES.every(([,k])=>table4[k].damageMultiplier===0&&!table4[k].conditions.length&&!table4[k].forcedMovement))return {reason:'no-outcome'};
  }
- return {mechanics:{actions:sys.actions.value,traits,save:check.save,dc:check.dc,magical:traits.some(t=>MAGIC.has(t)),target,damage:damage??[],frequency,outcomes:table4,...(immunity?{immunity}:{}),...(enemies?{hostileOnly:true}:{}),...limits,...(leaves?{leaves}:{}),...(most>1?{damageByActions:byActions}:{}),...(shrunk?{reducedSizeFt:shrunk}:{}),...(target.kind==='area'&&traits.includes('visual')?{requiresVisualOrigin:true}:{})}};
+ return {mechanics:{actions:sys.actions.value,traits,save:check.save,dc:check.dc,magical:traits.some(t=>MAGIC.has(t)),target,damage:damage??[],frequency,outcomes:table4,...(immunity?{immunity}:{}),...(enemies?{hostileOnly:true}:{}),...limits,...(leaves?{leaves}:{}),...(exposure?{exposure}:{}),...(most>1?{damageByActions:byActions}:{}),...(shrunk?{reducedSizeFt:shrunk}:{}),...(target.kind==='area'&&traits.includes('visual')?{requiresVisualOrigin:true}:{})}};
 }

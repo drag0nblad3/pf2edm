@@ -179,9 +179,9 @@ function saveIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncount
  const issues:string[]=[];
  if(d.randomOutcomes)return ['Native shared rolled outcome and recharge bound; Charm attitude and Sleep perception/noise recovery remain partial'];
  if(Object.values(d.outcomes).some(o=>o.conditions.some(c=>c.compelledApproach)))issues.push('Native initial save, approach grant, compulsory Mount and ordinary movement bound; multi-action detours and shoreline transitions remain partial');
- const baseExposure=d.occupiedAffliction&&publishedAfflictionByItem(d.occupiedAffliction.sourceItemId);
+ const baseExposure=d.exposure&&publishedAfflictionByItem(d.exposure.sourceItemId);
  const exposure=baseExposure&&effectiveAfflictionSource(baseExposure,origin.effectiveCreatureTemplate??'none');
- if(d.occupiedAffliction&&!exposure)return ['Occupied-space affliction source unavailable'];
+ if(d.exposure&&!exposure)return ['Occupied-space affliction source unavailable'];
  const holding=d.held&&origin.weapons.find(w=>reviewedGrabWeapon(origin,w));
  if(d.held&&!holding)return ['Holding weapon unavailable'];
  const grip=holding?[monsterHold(origin,holding,'Grabbed')]:[];
@@ -189,7 +189,7 @@ function saveIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncount
   // A natural 11 (midRandom) plus this modifier lands exactly on the degree.
   const save=d.dc+DEGREE_SHIFT[degree];
   // Adjacent first, then one square out, level with the footprint's middle.
-  const fp=footprint(origin),spots=d.held?[[1+fp,6]]:d.occupiedAffliction||d.sharesSpace?[[origin.x,origin.y],[origin.x+fp-1,origin.y+fp-1]]:[[1+fp,6],[1+fp,6+Math.floor(fp/2)],[2+fp,6],[2+fp,6+Math.floor(fp/2)]];
+  const fp=footprint(origin),spots=d.held?[[1+fp,6]]:d.exposure||d.sharesSpace?[[origin.x,origin.y],[origin.x+fp-1,origin.y+fp-1]]:[[1+fp,6],[1+fp,6+Math.floor(fp/2)],[2+fp,6],[2+fp,6+Math.floor(fp/2)]];
   // Bursts can hit their own caster. Probe at a safe distance if possible,
   // rather than requiring the AI to accept friendly fire against one foe.
   if(d.target.kind==='area'&&d.target.shape==='burst'){
@@ -219,7 +219,7 @@ function saveIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncount
    // HP-changing conditions may independently reduce HP. Damage receipt
    // must match the table exactly even in that case.
    const hpChanging=outcome.conditions.some(c=>c.name==='Drained');
-   const exposureId=d.occupiedAffliction?.sourceItemId;
+   const exposureId=d.exposure?.sourceItemId;
    const secondary=exposureId?events.filter(e=>e.actionId===exposureId&&e.targetIds[0]===target.id):[];
    const afflictionLost=secondary.filter(e=>e.type==='damage.after').reduce((sum,e)=>sum+Number(e.data.hpLost??0),0);
    if((damageEvent?.data.amount??0)!==expected||(!hpChanging&&lost!==expected+afflictionLost))issues.push(degree+' HP loss '+lost+', damage receipt '+String(damageEvent?.data.amount??0)+', expected '+expected+' plus secondary HP loss '+afflictionLost);

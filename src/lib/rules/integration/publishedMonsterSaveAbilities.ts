@@ -1,6 +1,5 @@
 import {ownedWeaponDelivery,weaponDeliveredSaveRequest} from './weaponDeliveredSave';
 import {areaAllyRiskAcceptable,ordinaryEnemyHostileTarget} from '../combat/enemyAbilityLimits';
-import {publishedAffliction} from '../imports/publishedAfflictions';
 import {bindPublishedPenaltySave,FILTH_WAVE_ACTION} from './publishedPenaltySave';
 import type {Combatant,EnemyAbility} from '../../../types/pf2e';
 import type {ActionRequest,RandomSource,ReactionDecision,Json} from '../core/contracts';
@@ -63,27 +62,8 @@ const heldKeys:readonly string[]=records.filter(r=>r.mechanics.held).map(actionI
 const unheldKeys=[...byAction.keys()].filter(k=>!heldKeys.includes(k));
 /** Below the lower of its two Hit Point thresholds a troop keeps two segments. */
 const twoSegments=(troop:Combatant)=>troop.currentHp*3<troop.maxHp;
-const swarmRows=[{root:'pathfinder-monster-core:NcYbJS5PWBGdNDqh',level:0,dc:14,formula:'1d4'},{root:'pathfinder-monster-core:6wPW2dvpt86Ou6bL',level:1,dc:17,formula:'1d6'}] as const;
-const swarmAction=(root:string)=>PUBLISHED_MONSTER_SAVE_PREFIX+root+'/swarming-bites';
-function bindSwarmSave(actor:Combatant,id:string,g:SaveAbilityGeometry):ReviewedSaveAbility|undefined{
- const row=swarmRows.find(r=>swarmAction(r.root)===id);
- if(!row||actor.side!=='enemy'||!actor.traits?.includes('swarm'))return;
- const projection=projectEnemyTemplate(actor,g.encounter,row.level);
- if(!projection||projection.placed.compendiumId!==row.root||projection.template!==(actor.effectiveCreatureTemplate??'none'))return;
- const {placed:placement,effective,template}=projection;
- const b=publishedAffliction(row.root),root=lookupCreature(row.root);
- if(!b||!('abilityItemId' in b.source)||!root)return;
- const expected=root.abilities.filter(a=>a.name==='Swarming Bites'&&a.action==='action'&&a.actions===1&&a.traits.length===0);
- const authored=effective.abilities.filter(a=>a.name==='Swarming Bites'),owned=actor.abilities?.filter(a=>a.name==='Swarming Bites')??[];
- if(expected.length!==1||authored.length!==1||owned.length!==1||!same(authored[0],owned[0])||owned[0].actions!==1||owned[0].type!=='manual'||owned[0].description!=='Published rule (manual unless separately automated): '+expected[0].text)return;
- const venom=root.abilities.filter(a=>a.action==='passive'&&a.traits.includes(b.review.definition.kind));
- if(venom.length!==1)return;
- const passive=actor.abilities?.filter(a=>a.name===venom[0].name)??[],placedPassive=effective.abilities.filter(a=>a.name===venom[0].name);
- if(passive.length!==1||placedPassive.length!==1||!same(passive[0],placedPassive[0])||passive[0].type!=='passive'||passive[0].description!=='Published rule (manual unless separately automated): '+venom[0].text)return;
- const sourceItemId=b.source.rootId+'/item:'+b.source.itemId;
- const {dc,damage}=templateSaveProfile(template,row.dc,[{formula:row.formula,type:'piercing'}]);
- return {id,source:{id,kind:'creature',name:'Swarming Bites',origin:row.root},revision:dni.archiveRevision,fingerprint:JSON.stringify(template==='none'?[b.source,expected[0].text,row]:[b.source,expected[0].text,row,template,dc,damage]),creatureId:placement.id,nativeAbility:owned[0],review:'complete',actions:1,traits:[],save:'reflex',dc,magical:false,target:{kind:'area',shape:'emanation',rangeFt:5,sizeFt:5,includeOrigin:false},damage,frequency:'unlimited',occupiedAffliction:{sourceItemId},outcomes:{criticalSuccess:{damageMultiplier:0,conditions:[]},success:{damageMultiplier:0.5,conditions:[]},failure:{damageMultiplier:1,conditions:[]},criticalFailure:{damageMultiplier:2,conditions:[]}}};
-}
+/** The live action behind a compiled save activity's source item. */
+export const publishedSaveAction=(sourceId:string):string|undefined=>{const r=records.find(x=>x.id===sourceId);return r&&actionId(r);};
 
 /** Default-on (AGENTS.md plan step 3): every bestiary save ability the
  * prose extractor consumed in full and the headless run verified
@@ -97,7 +77,6 @@ export function bindPublishedMonsterSave(actor:Combatant,id:string,g:SaveAbility
  if(id.startsWith(ENEMY_SAVE_CANTRIP_PREFIX)||id.startsWith(ENEMY_SAVE_INNATE_PREFIX)||id.startsWith(ENEMY_SAVE_PREPARED_PREFIX))return bindEnemySaveCantrip(actor,id,g);
  if(id.startsWith(AUTHORED_MONSTER_SAVE_PREFIX))return bindAuthoredMonsterSave(actor,id,g);
  if(id===FILTH_WAVE_ACTION)return bindPublishedPenaltySave(actor,id,g);
- if(swarmRows.some(r=>swarmAction(r.root)===id))return bindSwarmSave(actor,id,g);
  const choice=byAction.get(id);
  if(!choice)return;
  const {row,extra}=choice;
@@ -130,7 +109,7 @@ export function bindPublishedMonsterSave(actor:Combatant,id:string,g:SaveAbility
  }
  return {id,source:{id,kind:'creature',name:row.name,origin:row.parentId},revision:dni.archiveRevision,fingerprint:JSON.stringify(template!=='none'?[row.id,m,template,dc,damage]:[row.id,m]),creatureId:placed.id,nativeAbility:a,review:'complete',
   actions:m.actions+extra as 1|2|3,traits:[...m.traits],save:m.save,dc,magical:m.magical,...(extra?{costOf:actionId(row)}:{}),
-  target,damage,frequency:structuredClone(m.frequency),outcomes:structuredClone(m.outcomes),...(m.randomOutcomes?{randomOutcomes:structuredClone(m.randomOutcomes)}:{}),...(m.immunity?{immunity:structuredClone(m.immunity)}:{}),...(m.excludeSourceRoot?{excludeSourceRoot:m.excludeSourceRoot}:{}),...(m.requiresVisualOrigin?{requiresVisualOrigin:m.requiresVisualOrigin}:{}),...(m.excludeRecipientTrait?{excludeRecipientTrait:m.excludeRecipientTrait}:{}),...(m.hostileOnly?{hostileOnly:true as const}:{}),...(m.livingOnly?{livingOnly:true as const}:{}),...(m.groundedOnly?{groundedOnly:true as const}:{}),...(m.sharesSpace?{sharesSpace:true as const}:{}),...(m.held?{held:m.held}:{}),...(m.leaves?{leaves:{...m.leaves}}:{})};
+  target,damage,frequency:structuredClone(m.frequency),outcomes:structuredClone(m.outcomes),...(m.randomOutcomes?{randomOutcomes:structuredClone(m.randomOutcomes)}:{}),...(m.immunity?{immunity:structuredClone(m.immunity)}:{}),...(m.excludeSourceRoot?{excludeSourceRoot:m.excludeSourceRoot}:{}),...(m.requiresVisualOrigin?{requiresVisualOrigin:m.requiresVisualOrigin}:{}),...(m.excludeRecipientTrait?{excludeRecipientTrait:m.excludeRecipientTrait}:{}),...(m.hostileOnly?{hostileOnly:true as const}:{}),...(m.livingOnly?{livingOnly:true as const}:{}),...(m.groundedOnly?{groundedOnly:true as const}:{}),...(m.sharesSpace?{sharesSpace:true as const}:{}),...(m.held?{held:m.held}:{}),...(m.leaves?{leaves:{...m.leaves}}:{}),...(m.exposure?{exposure:{...m.exposure}}:{})};
 }
 
 /** Lower structured campaign ability data to the shared native save profile.
@@ -236,7 +215,7 @@ export function* publishedMonsterSaveCandidates(snapshot:RuleSnapshot<Combatant[
   }
  }
  const risky:ActionRequest[]=[];
- for(const key of [...new Set([...(recharged?[recharged]:[]),...(actor.attacksThisTurn===0?[...unheldKeys,...swarmRows.map(r=>swarmAction(r.root)),FILTH_WAVE_ACTION]:[]),...(chooseGrabRenewal(actor,snapshot.state,g)?[]:heldKeys),...authored,...spells])]){
+ for(const key of [...new Set([...(recharged?[recharged]:[]),...(actor.attacksThisTurn===0?[...unheldKeys,FILTH_WAVE_ACTION]:[]),...(chooseGrabRenewal(actor,snapshot.state,g)?[]:heldKeys),...authored,...spells])]){
   const d=bindPublishedMonsterSave(actor,key,g);
   if(!d)continue;
   for(const target of targets){
