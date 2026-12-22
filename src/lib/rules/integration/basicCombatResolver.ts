@@ -87,6 +87,7 @@ import { RELOADING_STRIKE,createReloadingStrikeHandler } from './reloadingStrike
 import {THRALL_EFFECT,createNativeThrallHandler,applyNativeThrallChange} from './thrallCommands';
 import {SHIFT_IMMANENCE,NO_SCAR,MOMENT_UNENDING,CAPTIVATING_CHARM,CRASH_AGAINST_ME,exemplarSparkIssue,createExemplarSparkHandler} from './exemplarSpark';
 import {classPrimitivePorts} from './classPrimitivePorts';
+import {createStationaryMoveHandler} from './stationaryMoveReactions';
 import { LIGHTNING_SWAP, equipmentActionIds, createEquipmentHandler } from './equipmentActions';
 import { combatContextOptions } from './combatContextOptions';
 import { ACTIVATE_DEFENSES, clockworkDefenseRecipient } from './clockworkSoldier';
@@ -221,6 +222,7 @@ localEffects.register(createConstructFirstAidHandler(geometry?.strike));
 localEffects.register(createWeaponParryHandler(geometry?.strike&&{encounterId:geometry.strike.encounter.id,turnOwnerId:geometry.strike.turnOwnerId}));
  localEffects.register(createEquipmentModeHandler(id=>registry.action(id),geometry?.strike?.turnOwnerId,geometry?.strike));
  localEffects.register(createEquipmentHandler(geometry,mutate));
+ localEffects.register(createStationaryMoveHandler(geometry,mutate));
 localEffects.register(createManipulateSequenceHandler(geometry,mutate,id=>registry.action(id),(state,i)=>{
  const actor=actorFor(state,i.action.context.actorId),g=geometry?.strike;
  if(wornDailyActionIds.includes(i.action.definition.id))return !!g&&wornDailyHealingEligible(state,i.action.context.actorId,i.action.context.targetIds[0],i.action.definition.source.id,g);

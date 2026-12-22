@@ -91,7 +91,7 @@ export interface FuzzReport {
  readonly catalogs:Readonly<Record<string,ReturnType<typeof catalogRow>>>;
  readonly failures:readonly string[];
 }
-export function fuzz(docs:readonly SourceDoc[],entries:readonly CompiledEntry[],seed=1,trials=96):FuzzReport{
+export function fuzz(docs:readonly SourceDoc[],entries:readonly CompiledEntry[],seed=1,trials=120):FuzzReport{
  const byId=new Map(entries.map(e=>[e.sourceId,e])),runtime=runtimeEntries(entries),failures:string[]=[...checkManualRefusal(entries)];
  const verified=new Set<string>(),gaps:Record<string,number>={},catalogs:Record<string,ReturnType<typeof catalogRow>>={};
  const passive={entries:0,rules:0,cases:0},executable={entries:0,run:0,trials:0,accepted:0,disrupted:0};
