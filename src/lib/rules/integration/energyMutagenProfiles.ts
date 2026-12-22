@@ -1,16 +1,11 @@
-/** Pinned Treasure Vault remastered source, all common doses. Greater/Major
- * also require the paid duration-scaled native area save activity. */
-export const energyProfiles={
- 'equipment:mbrwudO35tItsldq':{level:1,dc:15,seconds:60,value:5,damage:'1',effectId:'equipment-effects:C9Tnl6Q7Z5Sbw5EY'},
- 'equipment:SLJTJwyIRjuWjfuK':{level:3,dc:18,seconds:600,value:10,damage:'1d4',effectId:'equipment-effects:na2gf5mSkilFoHXk'},
- 'equipment:xVtyaEnYZ1aJT4ki':{level:11,dc:28,seconds:3600,value:15,damage:'1d6',effectId:'equipment-effects:JbJykktAYMR4BRav',burst:{dicePerInterval:2,maxDice:8,dc:25}},
- 'equipment:34MbgwW1SGlowyk2':{level:17,dc:36,seconds:3600,value:20,damage:'2d6',effectId:'equipment-effects:RIozNOntRJok5ZJt',burst:{dicePerInterval:3,maxDice:12,dc:32}},
-} as const;
+import {compiledMutagen,type Mutagen} from '../effects/compiledMutagens';
+
 export const ENERGY_TYPES=['acid','cold','electricity','fire'] as const;
 export type MutagenEnergy=typeof ENERGY_TYPES[number];
-export type EnergyProfile=(typeof energyProfiles)[keyof typeof energyProfiles];
+export type EnergyProfile=Mutagen&{readonly damage:string};
 export function energyProfile(id:string|undefined):EnergyProfile|undefined{
- return id&&Object.hasOwn(energyProfiles,id)?energyProfiles[id as keyof typeof energyProfiles]:undefined;
+ const m=compiledMutagen(id);
+ return m?.family==='energy'&&m.damage!==undefined?{...m,damage:m.damage}:undefined;
 }
 export interface EnergyChoice {sourceId:string;itemId:string;energy:MutagenEnergy;selectedAt:'creation'}
 export interface EnergyGrant extends EnergyChoice {recipientId:string}

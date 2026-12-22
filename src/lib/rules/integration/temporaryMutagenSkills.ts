@@ -10,8 +10,7 @@ import {preparedSkillProjection} from '../../ancestryPreparedChoices';
 type Rank=0|2|4|6|8;
 type ChoicePhase='creation'|'activation';
 export type TemporarySkillKey=SkillKey|`lore:${string}`;
-import {temporaryMutagenSkillRules,type TemporaryMutagenSkillRule as Rule} from './temporaryMutagenSkillRules';
-export {temporaryMutagenSkillRules} from './temporaryMutagenSkillRules';
+import {mutagenSkillRule as ruleFor,type MutagenSkillRule as Rule} from '../effects/compiledMutagens';
 export interface TemporaryMutagenSkillChoice{
  sourceId:string;itemId:string;skill:TemporarySkillKey;selectedAt:ChoicePhase;
 }
@@ -19,7 +18,6 @@ export interface TemporaryMutagenSkillGrant extends TemporaryMutagenSkillChoice{
  recipientId:string;originalRank:Rank;
 }
 const rank=(r:unknown):r is Rank=>typeof r==='number'&&[0,2,4,6,8].includes(r);
-const ruleFor=(id:string)=>Object.hasOwn(temporaryMutagenSkillRules,id)?temporaryMutagenSkillRules[id]:undefined;
 const skillRow=(s:string)=>ALL_SKILLS.find(k=>k.key===s);
 /** Stable ordinary Lore subject, matching saved Lore names without guessing
  * from creature names. Special class statistics retain their own owners. */
@@ -36,7 +34,7 @@ export function parseTemporarySkillKey(raw:string):TemporarySkillKey|undefined{
  return subject?'lore:'+subject as TemporarySkillKey:undefined;
 }
 export function creationMutagenSkillChoices(sourceId:string|undefined){
- const rule=sourceId?ruleFor(sourceId):undefined;
+ const rule=ruleFor(sourceId);
  return rule?.phase==='creation'?ALL_SKILLS.filter(s=>!rule.intOnly||s.ability==='int'):undefined;
 }
 function validSkillForRule(rule:Rule,skill:TemporarySkillKey){

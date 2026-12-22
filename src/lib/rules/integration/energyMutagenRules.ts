@@ -33,7 +33,7 @@ export function energyWeaponDamage(actor:Combatant,weapon:Pick<WeaponAttack,'isR
 /** Source-owned whole-interval scaling for the two high-level cone actions. */
 export function energyBurstPlan(actor:Pick<Combatant,'id'|'sourceCharacterId'|'conditions'>,nowSeconds:number){
  const a=activeEnergyGrant(actor);
- if(!a||!('burst' in a.profile)||!Number.isSafeInteger(nowSeconds)||nowSeconds<0||a.condition.expiresAtSeconds!<=nowSeconds)return;
+ if(!a||!a.profile.burst||!Number.isSafeInteger(nowSeconds)||nowSeconds<0||a.condition.expiresAtSeconds!<=nowSeconds)return;
  const intervals=Math.floor((a.condition.expiresAtSeconds!-nowSeconds)/600);
  const dice=Math.min(a.profile.burst.maxDice,intervals*a.profile.burst.dicePerInterval);
  return {sourceId:a.grant.sourceId,applicationId:a.condition.applicationId!,expiresAtSeconds:a.condition.expiresAtSeconds!,type:a.grant.energy,dc:a.profile.burst.dc,dice,area:{kind:'cone' as const,feet:30},actions:2};
