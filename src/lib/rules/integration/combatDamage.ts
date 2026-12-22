@@ -1,3 +1,4 @@
+import {rollFormula} from '../../pf2eRules';
 import {wakeFromAffliction} from './afflictionSleep';
 import {coatingWard,endCoatingWard,remembersFire,recentFireMarker,startCoatingFastHealing} from '../effects/compiledCoatings';
 import {timberInterception,settleTimberInterception} from './timberSentinelStock';
@@ -38,7 +39,7 @@ import {hasReviewedOrcFerocity} from '../imports/monsterSaveModifiers';
 import {boneArmorPlanCurrent} from './ruggedTravel';
 import {resolveRolledEffectSave} from '../combat/statistics';
 import {basicSaveMultiplier,scaleDamage} from '../resolution/damage';
-import {paySurvivalReaction,survivalReactionEligible} from '../effects/survivalReaction';
+import {paySurvivalReaction,spendSurvivalTalisman,survivalChoices} from '../effects/survivalReaction';
 import {pyrophilicRecoveryAmount} from '../../ancestryCombatPassives';
 import {damageKnockoutConditions,nonlethalKnockoutConditions,vitalityWoundedConditions,dyingAfterDamage,sharedHpPartner,sharedEffectiveMaxHp,sharedCurrentHp,shiftKnockedOutInitiative} from './dyingState';
 import type { Combatant, DamagePacket, ConditionInstance } from '../../../types/pf2e';
@@ -183,10 +184,12 @@ function settleDamagePacket(prev:Combatant[],input:CombatDamageInput,turnOwnerId
   const massive=!link&&isMassiveDamage(pooled,sharedEffectiveMaxHp(target,peer));
   if(massive&&protectedByRegeneration)throw Error('Massive damage with active regeneration requires reviewed death policy');
   const ferocity=!massive&&target.side==='enemy'&&wouldDrop===0&&target.currentHp>0&&(target.hasFerocity||hasReviewedOrcFerocity(target))&&combatReactionEligible(target)&&getConditionValue(target,'Wounded')<3;
-  const pcFerocity=!massive&&extra?.orcFerocity===true&&survivalReactionEligible(target,dmg,isCrit,nonlethal);
-  if(extra?.orcFerocity===true&&!pcFerocity&&!massive)throw Error('Orc Ferocity no longer eligible');
+  const survivalChoice=massive?undefined:extra?.orcFerocity,pcFerocity=survivalChoice===true;
+  if(survivalChoice!==undefined&&!survivalChoices(target,dmg,isCrit,nonlethal).includes(survivalChoice))throw Error('Orc Ferocity no longer eligible');
+  // A talisman keeps its wearer up with fresh healing, and no Wounded.
+  const talisman=typeof survivalChoice==='string'?spendSurvivalTalisman(target,dmg,isCrit,nonlethal):undefined;
   const anyFerocity=ferocity||pcFerocity;
-  const newHp=massive?0:anyFerocity?1:wouldDrop;
+  const newHp=massive?0:talisman?Math.min(sharedEffectiveMaxHp(target,peer),rollFormula(talisman.healing,roll).total):anyFerocity?1:wouldDrop;
 
   // Both lethal and nonlethal first knockouts change initiative.
   let newlyKnockedOutPcId: string | null = null;
@@ -200,6 +203,7 @@ function settleDamagePacket(prev:Combatant[],input:CombatDamageInput,turnOwnerId
       c=projected.actor;nextConditions=projected.conditions;
     };
     if(anyFerocity&&c.id===targetId)nextConditions=vitalityWoundedConditions(nextConditions,getConditionValue(c,'Wounded')+1);
+    if(talisman&&c.id===targetId)grant({name:'Enfeebled',value:talisman.enfeebled,sourceId:talisman.sourceId,applicationId:talisman.applicationId,durationRounds:turnOwnerId===c.id?2:1,expiresOnId:c.id,expiresAt:'end'});
     if(c.id===targetId&&source&&source.id!==targetId&&extra?.strike===true&&dmg>0&&
       (companionFear(prev,source.id,c)||isCrit&&extra.criticalAttack===true&&brutalBeatingAvailable(source))){
       const fear={name:'Frightened' as const,value:1};
@@ -277,6 +281,7 @@ function settleDamagePacket(prev:Combatant[],input:CombatDamageInput,turnOwnerId
       quickenedAction:massive||newHp===0?false:c.quickenedAction,
       ...(c.id===targetId?{orcFerocityChoice:undefined}:{}),
       ...(dyingDaily?{daily:dyingDaily}:{}),
+      ...(talisman&&c.id===targetId?{consumables:talisman.consumables}:{}),
       ...(pcFerocity&&c.id===targetId?{daily:paySurvivalReaction(target,dmg,isCrit,nonlethal).daily}:{}),
       actionsRemaining: nextActions,
       conditions: newHp===0&&c.rageSecondWind&&hasCondition(c,'Raging')?applyRageFatigue(nextConditions):nextConditions,

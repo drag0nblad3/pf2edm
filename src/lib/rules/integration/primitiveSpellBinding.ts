@@ -1,4 +1,4 @@
-import {ownsSurvivalReaction} from '../effects/survivalReaction';
+import {mayChooseSurvival} from '../effects/survivalReaction';
 import {checkCreatureLine} from '../combat/visibility';
 import {heldItemAttackChange,applyHeldItemAttackChange,HELD_ITEM_VULNERABILITY_DAMAGE} from './heldItemVulnerability';
 import {dieRollerFromRandom} from '../resolution/checks';
@@ -141,7 +141,7 @@ export function primitiveSpellIssue(state:readonly Combatant[],caster:Combatant,
  if(profile.vitality&&!profile.vitality.touch&&damaging&&caster.feats?.some(f=>f.name.toLowerCase()==='panic the dead')&&profile.vitality.energy==='vitality')return 'Owned damage rider not migrated';
  // Before-damage reactions and Orc Ferocity open the ordinary damage windows when the board offers them.
  // Party spell attacks only target enemies, who are never offered Nimble Dodge.
- if(damaging&&(unresolvedDamageReaction(state,target.id,true,g.defensiveWindows===true)||!g.defensiveWindows&&target.reactionAvailable&&ownsSurvivalReaction(target)))return 'Defensive response needs reaction windows';
+ if(damaging&&(unresolvedDamageReaction(state,target.id,true,g.defensiveWindows===true)||!g.defensiveWindows&&mayChooseSurvival(target)))return 'Defensive response needs reaction windows';
  if(profile.row.traits.includes('attack')){
   const sc=ownedSpellStatistic(caster,plan);
   if(!sc||!Number.isSafeInteger(sc.attackBonus)||sanctifiedVsHoly(profile.row.traits,caster,target))return 'Attack statistic or sanctification not migrated';
