@@ -71,10 +71,10 @@ export function publishedSave(doc:SourceDoc):PublishedSave{
  const labels=['Critical Failure','Failure','Success','Critical Success'];
  const section=(label:string)=>new RegExp('<strong>'+label+'</strong>([\\s\\S]*?)(?=<strong>|$)').exec(html)?.[1];
  let degrees:PublishedSave['degrees'];
- if(section('Failure')!==undefined)degrees=labels.map(label=>{const s=words(section(label)!),half=/half damage/.test(s)?1:/full damage/.test(s)?2:/double damage/.test(s)?4:0;return {half,conditions:conditionsIn(s),persistent:half?persistent.map(p=>p+['',' x0.5','','',' x2'][half]):[],...(movedIn(s)?{moved:movedIn(s)}:{})};});
+ if(section('Failure')!==undefined)degrees=labels.map(label=>{const failed=words(section('Failure')!),plain=words(section(label)??section(label.replace('Critical ','').replace(/^./,c=>c.toUpperCase()))!),s=/^ ?As failure, but for 1 minute/.test(plain)?failed.replace('1 round','1 minute'):plain,half=/half damage/.test(s)?1:/full damage/.test(s)?2:/double damage/.test(s)?4:0;return {half,conditions:conditionsIn(s),persistent:half?persistent.map(p=>p+['',' x0.5','','',' x2'][half]):[],...(movedIn(s)?{moved:movedIn(s)}:{})};});
  else{
   // The sentence about failing, or "must succeed ... or".
-  const said=words(html).split(/(?<=\.) /).find(s=>/\bfails?\b|^On a (?:critical )?failure/.test(s)||/must (?:each )?succeed|unless they succeed/.test(s))?.replace(/; those who critically succeed .*/,'')??'',onlyCritical=/critically fails?|^On a critical failure/.test(said);
+  const said=words(html).split(/(?<=\.) /).find(s=>/\bfails?\b|^On a (?:critical )?failure/.test(s)||/must (?:each )?succeed|unless they succeed|to attempt a +save or become/.test(s))?.replace(/; those who critically succeed .*/,'')??'',onlyCritical=/critically fails?|^On a critical failure/.test(said);
   const worse=/\(([^()]*) on a critical failure\)/.exec(said)?.[1],plain=worse===undefined?said:said.replace(/\([^()]*critical failure\)/,'');
   const failure=conditionsIn(plain),far=movedIn(plain),farther=/^(?:or )?(\d+) feet$/.exec(worse??''),longer=worse===undefined?undefined:/^(?:or )?(\d+) (round|minute)s?$/.exec(worse);
   const critical=longer?Object.fromEntries(Object.entries(failure).map(([n,v])=>[n,v.split('/')[0]+'/'+Number(longer[1])*(longer[2]==='minute'?10:1)])):

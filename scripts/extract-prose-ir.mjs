@@ -108,8 +108,8 @@ const escape=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 /** "Creatures are then temporarily immune for 1 minute." Unless the text limits
  * it to this creature's ability, it does not matter whose ability it was. */
 function immuneClause(s,name){
- const to='(?: to (?:the effect|this ability|(?:further )?'+escape(name)+'s?|(this|that) [a-z -]+[\'’]s? '+escape(name)+'))?';
- const all=new RegExp('^(?:Regardless of (?:the|its|their) (?:results?|outcomes?)(?: of (?:the|its|their) (?:save|saving throw))?, )?(?:a|the|each|any|affected )?(?: ?(?:affected )?(?:creatures?|targets?|enemy))(?: that attempts? (?:the|this) save)? (?:is|are) (?:then )?temporarily immune'+to+' for '+span+'\\.$','i').exec(s);
+ const to='(?: to (?:the effect|this ability|(?:further )?'+escape(name)+'s?|(this|that|the) [a-z -]+[\'’]s? '+escape(name)+'))?';
+ const all=new RegExp('^(?:Regardless of (?:the|its|their) (?:save )?(?:results?|outcomes?)(?: of (?:the|its|their) (?:save|saving throw))?, )?(?:a|the|each|any|affected )?(?: ?(?:affected )?(?:creatures?|targets?|enemy))(?: that attempts? (?:the|this) save)? (?:is|are) (?:then )?temporarily immune'+to+' for '+span+'\\.$','i').exec(s);
  if(all)return {seconds:spans[all[2]],scope:all[1]?'same-caster':'all-casters',degrees:everyDegree};
  const saved=new RegExp('^(?:A|Any) creature that (critically )?succeeds(?: (?:at|on) (?:its|the|this) save)? is temporarily immune'+to+' for '+span+'\\.$','i').exec(s);
  if(saved)return {seconds:spans[saved[3]],scope:saved[2]?'same-caster':'all-casters',degrees:saved[1]?['criticalSuccess']:['criticalSuccess','success']};
@@ -139,6 +139,7 @@ function degreeBody(raw,table,hasDamage,failure){
  const body=raw.replace(/\.?$/,'.');
  let m;
  if(new RegExp('^(?:'+SUBJECT+' is unaffected|No effect|'+SUBJECT+' takes no damage)\\.$').test(body))return moved([]);
+ if(/^As failure, but for 1 minute\.$/.test(body))return failure?.conditions.length&&failure.conditions.every(c=>c.durationRounds)?{...failure,conditions:failure.conditions.map(c=>({...c,durationRounds:10}))}:undefined;
  // "As failure, but frightened 3" worsens or adds; everything else stays.
  if((m=new RegExp('^As failure,? but (?:(?:'+SUBJECT+'|it) is |also )?(.+)\\.$','i').exec(body))){
   if(!failure||!failure.conditions.length)return;
@@ -280,8 +281,10 @@ function holdRequirement(line,table,root){
 }
 const glyph=/^([123]) ⟦D(\d+)⟧(?: damage)?$/;
 /** Read one Foundry creature action item. Returns {mechanics} or {reason}.
- * `root` is the creature, for texts that spare its own kind. */
-export function readSaveActivity(item,root){
+ * `root` is the creature, for texts that spare its own kind; `flavor` lists
+ * whole sentences reviewed as no rule (ir-overrides.json).
+ * @param {readonly string[]} [flavor] */
+export function readSaveActivity(item,root,flavor=[]){
  const sys=item.system??{};
  if(item.type!=='action'||sys.actionType?.value!=='action'||![1,2,3].includes(sys.actions?.value))return {reason:'not-an-activity'};
  if(Array.isArray(sys.rules)&&sys.rules.length)return {reason:'has-rule-elements'};
@@ -298,9 +301,12 @@ export function readSaveActivity(item,root){
   frequency=max===1?periods[per]:{...periods[per],limit:max};
  }
  const table=[];
- const lines=strip(sys.description?.value??'').map(l=>tokenize(l
+ const lines=strip(sys.description?.value??'').map(l=>sentences(l).filter(s=>!flavor.includes(s.replace(/@UUID\[[^\]]*\.([^.\]]+)\](?:\{([^}]*)\})?/g,(_,link,label)=>label??link))).join(' ')).filter(Boolean).map(l=>tokenize(l
   // Two damage enrichers for one packet read as one.
   .replace(/@Damage\[((?:[^\[\]|]|\[[^\[\]]*\])*)(?:\|[^\]]*)?\](?: damage)? (?:plus|and) @Damage\[((?:[^\[\]|]|\[[^\[\]]*\])*)(?:\|[^\]]*)?\]/,'@Damage[$1,$2]')
+  .replace(/ of venom(?= that deals )/,'').replace(/\bThis [a-z ]+ forces (each [^@.]+ in an? @Template\[[^\]]*\]) to attempt /,(_,who)=>who[0].toUpperCase()+who.slice(1)+' must attempt ')
+  .replace(/^They are then (?=temporarily immune)/,'Creatures are then ').replace(/\. They are then (?=temporarily immune)/,'. Creatures are then ')
+  .replace(/\bThe [a-z]+ can be heard for miles, but (each creature in an? @Template\[[^\]]*\] must) also /,(_,who)=>'E'+who.slice(1)+' ').replace(/ by fear(?=\.$)/,'')
   .replace(/; those who critically succeed are (?=temporarily immune)/,'. A creature that critically succeeds is ')
   .replace(/; regardless of/,'. Regardless of').replace(/\b(All) enemy creatures\b/,'$1 enemies')
   .replace(/( an?| one) (creature|target) (within \d+ feet), (?:which|who) must /,'$1 $2 $3. The $2 must '),table));
@@ -480,6 +486,8 @@ export function readSaveActivity(item,root){
   table4={criticalSuccess:none,success:failing(0.5,[],undefined,scaled(0.5)),failure:failing(1,fail?.failure,fail?.failureMove,fail?.failurePersistent??scaled(1)),criticalFailure:failing(2,fail?.criticalFailure,fail?.criticalMove,fail?.criticalPersistent??scaled(2))};
  }else{
   if(fail)return {reason:'fail-clause-on-non-basic'};
+  // An unlisted critical result is the ordinary one (Player Core, Degree of Success).
+  outcomes.criticalSuccess??=outcomes.success;outcomes.criticalFailure??=outcomes.failure;
   if(DEGREES.some(([,k])=>!outcomes[k]))return {reason:'missing-degrees'};
   table4={};
   for(const [,k] of DEGREES){
