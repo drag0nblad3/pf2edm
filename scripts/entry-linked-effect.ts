@@ -57,7 +57,7 @@ const words=(x:string)=>x.split('-').map(escape).join('[ -]');
 const stem=(x:string)=>x==='electricity'?'electric(?:ity|al)':words(x.replace(/(?:ied|ed|y|e)$/,''))+'[a-z]*';
 const statistics:Readonly<Record<string,string>>={'saving-throw':'(?:all )?(?:saving throws?|saves?)','skill-check':'(?:all )?skill checks?','land-speed':'(?:land )?speeds?','all-speeds':'(?:all )?(?:your )?speeds?',ac:'ac'};
 const saveNames=['fortitude','reflex','will'];
-const statistic=(selector:string)=>new RegExp('\\b'+(statistics[selector]??words(selector.replace(/-dc$/,''))+(selector.endsWith('-dc')?' dcs?':saveNames.includes(selector)?' (?:saving throws?|saves?)':''))+'\\b');
+const statistic=(selector:string)=>new RegExp('\\b'+(statistics[selector]??words(selector.replace(/-dc$/,'').replace(/^will$/,'willpower'))+(selector.endsWith('-dc')?' dcs?':saveNames.includes(selector)?' (?:saving throws?|saves?)':''))+'\\b');
 /** What a predicate asks for, as alternatives the text prints. A shape this
  * does not know refuses the item. */
 function circumstances(p:unknown):readonly string[]|undefined{
@@ -117,8 +117,16 @@ export function take(rule:Rule,clauses:Clause[]):boolean{
 }
 /** Words that state something the game would have to do. Once every rule and the
  * length are taken out, a sentence that still has one says more than the effect. */
-const mechanical=/\d|@|\[\[|\b(?:you can|you aren't|you're|step|stride|terrain|off-guard|bonus|penalty|damage|resistan|weakness|immun|speed|condition|dcs?|attempt|reroll|actions?|reactions?|activat|lose|regain|restor|recover|hit points?|strikes?|attack|target|spells?|ranks?|invisib|conceal|hidden|undetected|senses?\b|vision|darkvision|sicken|frighten|stupef|slow|quicken|fatigue|clumsy|enfeebl|drained|doomed|dying|wounded|prone|grabbed|immobil|dazzl|blind|deafen|fascinat|confus|controll|paraly|petrif|stunned|unconscious|asleep|sleep|counteract|must|can't|cannot|instead|secondary|addicti|temporary|breathe?|light|reach|allies|ally|enem|adjacent|except|unless|until|only|if|once|first|each|every|whenever|fly|climb|swim|leap|fail|succe|critical|save|saves|saving|fortitude|reflex|will\b(?= (?:save|saving|dc))|perception|initiative|acrobatics|arcana|athletics|crafting|deception|diplomacy|intimidation|medicine|nature|occultism|performance|religion|society|stealth|survival|thievery|precious|weapon|armor|day|daily)/;
+const mechanical=/\d|@|\[\[|\b(?:you can|you aren't|you're|step|stride|terrain|off-guard|bonus|penalty|damage|resistan|weakness|immun|speed|condition|dcs?|attempt|reroll|actions?|reactions?|activat|lose|regain|restor|recover|hit points?|strikes?|attack|target|spells?|ranks?|invisib|conceal|hidden|undetected|senses?\b|vision|darkvision|sicken|frighten|stupef|slow|quicken|fatigue|clumsy|enfeebl|drained|doomed|dying|wounded|prone|grabbed|immobil|dazzl|blind|deafen|fascinat|confus|controll|paraly|petrif|stunned|unconscious|asleep|sleep|counteract|must|can't|cannot|instead|secondary|addicti|temporary|breathe?|light|reach|allies|ally|enem|adjacent|except|unless|until|only|if|once|first|each|every|whenever|fly|climb|swim|leap|fail|succe|critical|save|saves|saving|fortitude|reflex|willpower|perception|initiative|acrobatics|arcana|athletics|crafting|deception|diplomacy|intimidation|medicine|nature|occultism|performance|religion|society|stealth|survival|thievery|precious|weapon|armor|day|daily)/;
+/** A sentence that only describes the item: it speaks to nobody, states no
+ * amount and names no result. */
+const addressed=/\d|@|\[\[|\b(?:you\w*|creatures?|drinker|imbiber|user|wearer|target|effects?|ends?|lasts?|duration|benefits?|bonus|penalty|must|can't|cannot|become|becomes|gains?|takes?|grants?|imposes|suppress|remains?|until|unless|except|while|when|if|after|only)\b/;
+export const describes=(sentence:string)=>!addressed.test(sentence.toLowerCase());
+/** Whether the words state something the game would have to do. */
+export const saysMechanics=(text:string)=>mechanical.test(text.toLowerCase());
 const units2=(seconds:number)=>Object.entries(units).filter(([,n])=>seconds%n===0).flatMap(([u,n])=>{const k=seconds/n;return [k+' '+(k===1?u.slice(0,-1):u),...(k===1?['the next '+u.slice(0,-1)]:[])];}).join('|');
+/** The save, not the verb. */
+const willSave=/\bwill(?= (?:sav(?:es?|ing)|dcs?)\b|,? (?:and|or) (?:fortitude|reflex)\b)/g;
 /** An activation of its own, printed after the benefit. It is the player's
  * option, so leaving it out takes nothing for free; it stays listed. */
 const separate=/\b(?:Secondary Effect\b|Activate\b|Activate—)/;
@@ -132,7 +140,8 @@ export function readLinkedEffect(item:LinkedSource,effect:LinkedSource,text:stri
  const time=new RegExp('\\b(?:up to )?(?:'+units2(seconds)+')\\b'),clauses:Clause[]=[];
  let timed=false;
  for(const line of lines){
-  const rest=line.replace(time,()=>{timed=true;return ' ';});
+  if(describes(line))continue;
+  const rest=line.replace(willSave,'willpower').replace(time,()=>{timed=true;return ' ';});
   // Each bonus or penalty starts a clause of its own.
   const starts=[...rest.matchAll(/(?<![\w+-])[+-]\d+(?:[ -]foot| feet)? (?:(?:item|status|circumstance) )?(?:bonus|penalty)/g)].map(m=>m.index);
   [0,...starts.slice(1)].forEach((from,i)=>clauses.push({text:rest.slice(from,starts[i+1])}));
