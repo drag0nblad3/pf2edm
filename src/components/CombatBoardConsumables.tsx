@@ -1,3 +1,5 @@
+import {compiledSnare} from '../lib/rules/effects/compiledSnares';
+import {CombatBoardSnares} from './CombatBoardSnares';
 import {compiledLight} from '../lib/rules/effects/compiledLights';
 import {heldConsumableLink} from '../lib/combatCarriedItems';
 import type {Dispatch,SetStateAction} from 'react';
@@ -24,7 +26,7 @@ export function CombatBoardConsumables({context,mutagenSelections,setMutagenSele
  if(!activeCombatant)return null;
  const ammo=(activeCombatant.consumables??[]).filter(i=>ammunitionBaseItem(i));
  const tracked=ammunitionTracked(boardStrikeGeometry()?.encounter);
- const usable=(i:{id:string;quantity:number;usedThisSession:number})=>i.quantity>i.usedThisSession&&!ammo.some(a=>a.id===i.id);
+ const usable=(i:{id:string;equipmentSourceId?:string;quantity:number;usedThisSession:number})=>i.quantity>i.usedThisSession&&!ammo.some(a=>a.id===i.id)&&!compiledSnare(i.equipmentSourceId);
  return (<>
                             {tracked&&activeCombatant.side==='pc'&&ammo.length>0&&(
                               <div className="space-y-1">
@@ -81,5 +83,6 @@ export function CombatBoardConsumables({context,mutagenSelections,setMutagenSele
                                   })}
                               </div>
                             )}
+                            <CombatBoardSnares context={context}/>
  </>);
 }

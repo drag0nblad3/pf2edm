@@ -10,7 +10,7 @@ import {isPrototypeConstruct,isOwnedConstructInnovation,reviewedConstructWeapon,
 import type {Combatant,DegreeOfSuccess} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,RuleEvent,StateChange} from '../core/contracts';
 import type {EffectHandler,EffectInvocation} from '../core/effectRegistry';
-import {equalJson,isJson} from '../core/predicates';
+import {equalJson,isJson,isRecord} from '../core/predicates';
 import type {StrikeGeometry} from './atomicStrike';
 import {athleticsTargetSizeAllowed,heldByGrappler,settleOrdinaryGrapple,tripOutcome} from '../combat/athleticsManeuvers';
 import {classFeatHarderFall,classFeatCrushingGrabDamage,type GrappleDamageChoice} from '../combat/classFeatPassives';
@@ -38,10 +38,11 @@ import {monsterHunterCandidates,consumeMonsterHunterReward} from './monsterHunte
 import {consumeFeintAttackEffects} from './feintAttackEffects';
 import {settleCombatConditionGrants} from './combatConditionGrants';
 import {applyCombatDamage} from './combatDamage';
-import {dieRollerFromRandom,evaluateCheckDegree,resolveFlatCheck,type DieRoller} from '../resolution/checks';
+import {checkedDie,dieRollerFromRandom,evaluateCheckDegree,resolveFlatCheck,type DieRoller} from '../resolution/checks';
 import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
 import {enemyUnlistedSkillBase} from '../combat/actorAttributes';
 import {settleRadialForcedMovement} from '../combat/legacyBoardMovement';
+import {mayTouchForced,settleForcedTerrainContacts} from './forcedTerrainContacts';
 
 export type Maneuver='trip'|'grapple'|'shove'|'disarm';
 const kinds=['trip','grapple','shove','disarm'] as const;
@@ -76,6 +77,14 @@ export function athleticStrategistRoll(actor:Combatant,targetId:string,assured:b
  if(assured||actor.stratagemMode==='pending'||actor.stratagemMode==='skill'||!acquiredClassFeat(actor,'investigator','athletic strategist',2))return;
  return devisedForTarget(actor,targetId);
 }
+/** The push itself, and what the target is pushed into when dice are supplied. */
+function shoveMovement(state:readonly Combatant[],actorId:string,targetId:string,feet:number,g:StrikeGeometry,roll?:DieRoller){
+ const moved=settleRadialForcedMovement(state,actorId,targetId,{direction:'away',feet},g.encounter,g.tileMap,{stopAtGroundConsequence:true});
+ if(moved.status!=='moved'||!mayTouchForced(state))return {...moved,hits:[]};
+ const touched=settleForcedTerrainContacts(moved.startState??state,targetId,moved.path??[],g,roll);
+ return touched.hits.length?{...moved,...touched}:{...moved,hits:[]};
+}
+type ShoveContacts=ReturnType<typeof shoveMovement>['hits'];
 function readManeuver(state:readonly Combatant[],actorId:string,targetId:string,kind:Maneuver,assured:boolean,g?:StrikeGeometry,weaponId?:string,crush?:unknown,wingBounce=false,lunge=false){
  const actor=state.find(c=>c.id===actorId),target=state.find(c=>c.id===targetId);
  const construct=!!actor&&isPrototypeConstruct(actor);
@@ -89,7 +98,7 @@ function readManeuver(state:readonly Combatant[],actorId:string,targetId:string,
  if(actor.conditions.some(c=>c.name==='Charmed'&&c.sourceId===target.id))return;
  if(kind!=='disarm'&&!athleticsTargetSizeAllowed(actor,target,kind))return;
  if(kind==='disarm'&&!targetHasDisarmableWeapon(target))return;
- if(kind==='shove'&&settleRadialForcedMovement(state,actor.id,target.id,{direction:'away',feet:10},g.encounter,g.tileMap,{stopAtGroundConsequence:true}).status==='manual')return;
+ if(kind==='shove')try{if(shoveMovement(state,actor.id,target.id,10,g).status==='manual')return;}catch{return;}
  // Preserve the existing interactive reroll, Aid and damage-reaction routes for PCs
  // until these windows are moved to the common native check handler.
  const devisedEarly=athleticStrategistRoll(actor,target.id,assured);
@@ -150,7 +159,7 @@ function damage(state:readonly Combatant[],actorId:string,targetId:string,amount
  extra:{attackerId:actorId,criticalAttack:false,precision,nonlethal,damageSource:{magical:false,ghostTouch:false,materials:[]}}},turnOwnerId,roll);
 }
 const validDegree=(d:unknown):d is DegreeOfSuccess=>['criticalSuccess','success','failure','criticalFailure'].includes(String(d));
-export function applyOrdinaryAthleticsChange(state:readonly Combatant[],change:StateChange,g?:StrikeGeometry):Combatant[]{
+export function applyOrdinaryAthleticsChange(state:readonly Combatant[],change:StateChange,g?:StrikeGeometry,record?:{roll:DieRoller;hits:ShoveContacts}):Combatant[]{
  const data=change.data,kind=data.kind as Maneuver;
  if(!kinds.includes(kind)||typeof data.targetId!=='string'||typeof data.assured!=='boolean'||!Array.isArray(data.recoveryDice))throw Error('Invalid Athletics change');
  const lunge=data.lunge===true;
@@ -192,7 +201,17 @@ export function applyOrdinaryAthleticsChange(state:readonly Combatant[],change:S
  if(kind==='grapple'&&validDegree(degree))next=settleOrdinaryGrapple(next,actor.id,target.id,degree,reach,freeHand);
  if(kind==='shove'&&validDegree(degree)){
   if(degree==='criticalFailure')next=settleCombatConditionGrants(next,actor.id,[{name:'Prone'}],{sourceId:actor.id,applicationId:change.id});
-  else if(degree==='success'||degree==='criticalSuccess')next=settleRadialForcedMovement(next,actor.id,target.id,{direction:'away',feet:degree==='criticalSuccess'?10:5},g!.encounter,g!.tileMap,{stopAtGroundConsequence:true}).state;
+  else if(degree==='success'||degree==='criticalSuccess'){
+   const dice=[...(isRecord(data.terrain)&&Array.isArray(data.terrain.dice)?data.terrain.dice:[])];
+   const push=shoveMovement(next,actor.id,target.id,degree==='criticalSuccess'?10:5,g!,record?.roll??(sides=>{
+    const die=dice.shift();
+    if(!isRecord(die)||die.sides!==sides||typeof die.value!=='number')throw Error('Invalid Shove terrain die');
+    return checkedDie(()=>Number(die.value),sides);
+   }));
+   if(record)record.hits=push.hits;
+   else if(dice.length||push.hits.length?!isRecord(data.terrain)||dice.length||!isJson(push.hits)||!isJson(data.terrain.hits)||!equalJson(push.hits,data.terrain.hits):data.terrain!==undefined)throw Error('Shove terrain receipt mismatch');
+   next=push.state;
+  }
  }
  if(kind==='disarm'&&validDegree(degree)){
   if(degree==='criticalSuccess')next=settleCombatConditionGrants(next,target.id,[{name:'Disarmed',value:2}],{sourceId:actor.id,applicationId:change.id});
@@ -232,7 +251,22 @@ export function createOrdinaryAthleticsHandler(g:StrikeGeometry):EffectHandler<C
   if(amount)damage(state,actor.id,target.id,amount,sides=>{const n=roll(sides);recoveryDice.push(n);return n;},g!.turnOwnerId,precision,crush==='nonlethal');
   const event:RuleEvent={id:i.occurrenceId+':check',transactionId:c.instance!.rootId,actorId:actor.id,actionId:d.id,targetIds:[target.id],instance:c.instance,type:'check.after',
    data:blocked?{kind:'flat',natural:flat!.natural,dc:flat!.dc,success:false}:{kind:'skill',skill:'athletics',natural,total,dc,degree,assured}};
-  return {status:'continue',changes:[{id:i.occurrenceId+':settle',type:ORDINARY_ATHLETICS,entityId:actor.id,source,data:{kind,targetId:target.id,assured,natural,total,dc,degree,amount,...(precision?{precision}:{}),recoveryDice,...(wingBounce?{wingBounce:true}:{}),...(lunge?{lunge:true}:{}),...(selected===undefined?{}:{weaponId:selected}),...(crush===undefined?{}:{crush})}}],events:[event],
+  let settle:StateChange={id:i.occurrenceId+':settle',type:ORDINARY_ATHLETICS,entityId:actor.id,source,data:{kind,targetId:target.id,assured,natural,total,dc,degree,amount,...(precision?{precision}:{}),recoveryDice,...(wingBounce?{wingBounce:true}:{}),...(lunge?{lunge:true}:{}),...(selected===undefined?{}:{weaponId:selected}),...(crush===undefined?{}:{crush})}};
+  const events=[event];
+  if(kind==='shove'&&(degree==='success'||degree==='criticalSuccess')&&mayTouchForced(state)){
+   const dice:{sides:number;value:number}[]=[],record={roll:(sides:number)=>{const value=checkedDie(roll,sides);dice.push({sides,value});return value;},hits:[] as ShoveContacts};
+   applyOrdinaryAthleticsChange(state,settle,g,record);
+   if(record.hits.length){
+    if(!isJson(record.hits))throw Error('Invalid Shove terrain evidence');
+    settle={...settle,data:{...settle.data,terrain:{dice,hits:record.hits}}};
+    for(const [index,hit] of record.hits.entries()){
+     const at={...event,targetIds:[hit.recipientId??target.id]};
+     if(hit.check)events.push({...at,id:event.id+':terrain-save:'+index,type:'check.degree',data:{degree:hit.check.degree,natural:hit.check.natural,total:hit.check.total,dc:hit.check.dc,saveType:hit.check.saveType,grantId:hit.grantId}});
+     events.push({...at,id:event.id+':terrain-damage:'+index,type:'damage.after',data:{amount:hit.amount,hpLost:hit.hpLost,damageType:hit.damageType,grantId:hit.grantId}});
+    }
+   }
+  }
+  return {status:'continue',changes:[settle],events,
    trace:[{phase:'effect',ruleId:d.id,outcome:'applied',detail:d.source.name+' '+(total??'flat check')+' vs DC '+dc+' ('+degree+')',source}]};
  }};
 }

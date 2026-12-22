@@ -251,6 +251,8 @@ export interface ConditionInstance {
   /** Source-owned persistent injury whose recovery DC is lowered by a self Interact. */
   persistentRecoveryInteract?: 'pending'|'removed';
   escapeBound?: true;
+  /** The printed type of an Escape-bound Speed penalty; circumstance when absent. */
+  speedPenaltyType?: 'status';
   /** This particular Sickened grant automatically ends on its paid Retch action. */
   automaticRetch?: true;
   /** Source-owned allowlist; absence means no additional action restriction. */

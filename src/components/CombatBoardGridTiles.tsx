@@ -1,11 +1,15 @@
 import React, { useMemo } from 'react';
 import { isActiveMapObjective } from '../lib/battleMapSpriteResolver';
 import { tileKey } from '../lib/combatEngine';
+import { placedSnares } from '../lib/rules/integration/snares';
+import { compiledSnare } from '../lib/rules/effects/compiledSnares';
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
 export function CombatBoardGridTiles({context}: {context:TacticalBoardViewContext}) {
   const { encounter, longPressProps, visibleTileMap:tileMap, moveMode, chargeDraft, completedObjectiveIds, hazardsDisabled, tilePx, mapLayerMode, inspectedTile, pendingSpellCast, setSpellHoverTile, activeCombatant, spellTargetingInfo, movementAim, movementPreview, drawnPath, abilityAimDraft, abilityAimPreview, abilityAimReady, boardAim, reachableCells, lightGrid, handleTileClick, inspectTileDetail } = context;
   const completedObjectives = useMemo(() => new Set(completedObjectiveIds), [completedObjectiveIds]);
+  // The party sees its own snares; an enemy's would stay hidden.
+  const snares = useMemo(() => new Map(placedSnares(context.combatants, encounter.id).filter(s => s.owner.side !== 'enemy').map(s => [tileKey(s.snare.x, s.snare.y), compiledSnare(s.snare.sourceId)?.name ?? 'Snare'])), [context.combatants, encounter.id]);
   return (<>
               {/* Grid Tiles (24x30) with Functional Terrain Recognition & Long-Press Inspect */}
               <div
@@ -150,6 +154,7 @@ export function CombatBoardGridTiles({context}: {context:TacticalBoardViewContex
                         {chargeWaypoint!==0&&<span className="absolute inset-0 z-[7] flex items-center justify-center pointer-events-none">
                           <span className="rounded-full bg-[#0F1E18] border-2 border-[#62C38E] text-[#D1FAE5] w-5 h-5 flex items-center justify-center font-bold text-[11px] shadow-md">{chargeWaypoint}</span>
                         </span>}
+                        {snares.has(k)&&<span aria-label={snares.get(k)} title={snares.get(k)} className="absolute inset-1 z-[4] rounded-full border-2 border-dashed border-[#F5C563] bg-[#D4A24C]/20 pointer-events-none" />}
                         {encounter.objectives?.some(
                           (o) => isActiveMapObjective(o, completedObjectives, context.round) && o.x === x && o.y === y
                         ) && (

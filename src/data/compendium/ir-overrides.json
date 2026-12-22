@@ -1957,6 +1957,17 @@
     "This rose-shaped crystal brooch is a translucent bloodred.",
     "These talismans have saved the lives of many a soldier on the field of battle."
    ]
+  },
+  "equipment:SWqzv0hYCIczICeR": {
+   "unplayed": [
+    "If you want to create a trip snare to trip a larger creature, you must create a group of contiguous snares of a length equal to the edge of that larger creature's space, and the creature must be moving such that it moves into the full set of snares.",
+    "For example, three trip snares in a 15-foot-line can trip a Huge creature coming down a corridor into the line of snares."
+   ]
+  },
+  "equipment:0lhh2l4kh3QrwYH9": {
+   "flavor": [
+    "You rig vines, ropes, or wires to cinch tight around a creature that triggers this snare."
+   ]
   }
  }
 }
