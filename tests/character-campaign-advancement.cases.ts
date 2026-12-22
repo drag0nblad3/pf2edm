@@ -235,6 +235,16 @@ for(const [subclass,mind] of Object.entries(PSYCHIC_MINDS)){
  assert.equal(psychicFocusCapacity(5),3);
 }
 
+// A Lore oracle saved while Mindlink was withheld still levels and receives it.
+{
+ const lore=buildCharacterSheetFromDraft({...createRecommendedDraft('Oracle',1),subclassName:'Lore'});
+ for(const spells of [lore.spellcasters[0].spells,lore.spellcasters[0].spells.filter(s=>s.name!=='Mindlink')]){
+  const req=repertoireRequirements({...lore,spellcasters:[{...lore.spellcasters[0],spells}]},2);
+  assert.ok(req,'Lore oracle level 2');
+  assert.equal(req.pool.spells.filter(s=>s.name==='Mindlink').length,1);
+ }
+}
+
 import {heightenSpell} from '../src/lib/rules/spellcasting/preparation';
 {
  const unresolved={...resolveSpellEntry('Force Barrage',2,'occult',3),manualOnly:true};

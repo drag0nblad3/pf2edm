@@ -51,6 +51,7 @@ export function runCastingDedicationCases(base:CharacterSheet){
  for(const [rootName,choice,followName,expected,rejected] of [
   ['Psychic Dedication','Conscious mind: The Oscillating Wave','Basic Psychic Spellcasting','Breathe Fire','Fleet Step'],
   ['Cleric Dedication','Deity: Nethys','Basic Cleric Spellcasting','Force Barrage','Fleet Step'],
+  ['Cleric Dedication','Deity: Pharasma','Basic Cleric Spellcasting','Mindlink','Fleet Step'],
  ] as const){
   const root=lookupCompendiumFeat(rootName)!,follow=lookupCompendiumFeat(followName)!;
   const index=slots.findIndex(s=>s.kind==='class');

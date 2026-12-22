@@ -23,6 +23,7 @@ In Foundry these are click-to-apply buttons for a person. Here they are inputs t
 
 ## 4. Standard abilities and actions
 - `bestiary-ability-glossary-srd-001.jsonl` and `bestiary-family-ability-glossary-001.jsonl`: Grab, Knockdown, Ferocity, Wavesense, Tremorsense, Telepathy, Swarm Mind and similar. **Text only**: no rule elements and no inline links.
+- `static-lang-en.json`: Foundry's English language file, verbatim. `PF2E.NPC.Abilities.Glossary` holds the remaster text behind the `@Localize` links in stat blocks (Grab, Knockdown, Push, Shield Block, Ferocity, Reactive Strike, ...). Read it through `archiveGlossary` in `scripts/compile-entries.ts`. The older copies of these abilities in the glossary pack above have pre-remaster wording.
 - `actions-001.jsonl`: basic and skill actions (Reactive Strike, Grapple, Trip, Shove, Escape, Raise a Shield, Seek, Aid, Demoralize, ...). Mostly text, some links.
 - Foundry code `src/module/system/action-macros/` (`athletics/grapple.ts`, `trip.ts`, `shove.ts`, `disarm.ts`, `reposition.ts`, `basic/`, ...): builds the check with the right modifiers and DC and attaches per-degree **notes**; it does not apply Grabbed, Prone and so on. Only `basic/stand.ts` and `basic/drop-prone.ts` toggle a condition. There is no Foundry code for Grab, Knockdown, Ferocity or Reactive Strike. These are written once in our engine and reused.
 

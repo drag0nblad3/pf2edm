@@ -12,7 +12,7 @@ import type {CompiledEntry,Predicate} from '../src/lib/rules/core/contracts';
 import {RuleRegistry} from '../src/lib/rules/core/ruleRegistry';
 import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
 import {actorDistanceFact,selfWoundedFact,damageTypeOption,naturalReachOption,triggerOptions} from '../src/lib/rules/core/triggerOptions.mjs';
-import {archiveDocs,awaitingVerification,compileDocs,isExcluded,runtimeEntries,runtimeFile,serializeEntries,sourceKind,type Glossary,type SourceDoc} from './compile-entries';
+import {archiveDocs,archiveGlossary,awaitingVerification,compileDocs,isExcluded,runtimeEntries,runtimeFile,serializeEntries,sourceKind,type SourceDoc} from './compile-entries';
 import {checkDefenseEntry} from './fuzz-defense-entries';
 import {checkPassiveRules} from './fuzz-passive-rules';
 import {checkItemEntry} from './fuzz-item-entries';
@@ -164,8 +164,8 @@ export function certify(entries:readonly CompiledEntry[],report:Pick<FuzzReport,
 if(import.meta.main){
  const args=process.argv.slice(2),mode=args[0]==='--certify'||args[0]==='--check'?args.shift():undefined,seed=args.length?Number(args[1]):1;
  if(args.length&&(args.length!==2||args[0]!=='--seed'||!Number.isSafeInteger(seed)||seed<0))throw Error('Usage: bun scripts/fuzz-compiled-content.ts [--certify | --check] [--seed <n>]');
- const root=fileURLToPath(new URL('../',import.meta.url)),docs=[...archiveDocs(path.join(root,'data/pf2e-source'))];
- const entries=compileDocs(docs,overrideFile.entries,overrideFile.glossary as unknown as Glossary),report=fuzz(docs,entries,seed);
+ const root=fileURLToPath(new URL('../',import.meta.url)),source=path.join(root,'data/pf2e-source'),docs=[...archiveDocs(source)];
+ const entries=compileDocs(docs,overrideFile.entries,archiveGlossary(source),overrideFile.glossary),report=fuzz(docs,entries,seed);
  fs.writeSync(1,JSON.stringify({...report,failures:report.failures.slice(0,50),failureCount:report.failures.length},null,1)+'\n');
  if(report.failures.length)process.exitCode=1;
  else if(mode){
