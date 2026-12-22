@@ -1,3 +1,4 @@
+import {spendItemUse} from '../resolution/itemUses';
 import {projectOwnedLengthMode} from '../../weaponEquipmentFacts';
 import {projectWornFundamentalMirror} from './handwrapsRunes';
 import type {Combatant,ConditionInstance} from '../../../types/pf2e';
@@ -56,7 +57,7 @@ export function applyAffixedWeaponActivation(state:readonly Combatant[],change:S
     change.source.name!==dose.stock.name||change.id!==JSON.stringify([d.eventId,actor.id,dose.stock.id])+':activate')throw Error('Unbound affixed activation receipt');
  const effect:ConditionInstance={name:'Runic Weapon',sourceId:change.source.id,applicationId:dose.stock.id,weaponId:d.weaponId,value:dose.rank,
    durationRounds:1,expiresOnId:actor.id,expiresAt:'end'};
- return state.map(c=>c.id!==actor.id?c:{...c,consumables:c.consumables!.map(s=>s.id===dose.stock.id?{...s,usedThisSession:s.usedThisSession+1}:s),
+ return state.map(c=>c.id!==actor.id?c:{...c,consumables:spendItemUse(c,dose.stock.id).consumables,
   conditions:[...c.conditions.filter(k=>!(k.name==='Runic Weapon'&&k.sourceId===change.source.id&&k.weaponId===d.weaponId)),effect]});
 }
 /** This marker is trusted only with matching immutable attachment and spent
