@@ -238,7 +238,8 @@ jobs:
           - src/lib/rules/imports/foundryTranslation.mjs
           - tests/foundry-unified-compiler.test.mjs
           - scripts/compile-entries.ts
-          - scripts/entry-triggers-grammar.mjs
+          - scripts/entry-*-grammar.mjs
+          - src/data/compendium/ir-overrides.json
           - tests/compile-entries.test.ts
           - src/lib/rules/core/compiledEntryValidation.ts
           - src/data/compendium/content-dni.json

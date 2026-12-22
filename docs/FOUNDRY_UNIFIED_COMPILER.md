@@ -18,7 +18,7 @@ bun scripts/compile-entries.ts                 # counts only
 bun scripts/compile-entries.ts --out /tmp/ir   # one JSON shard per source kind
 ```
 
-It decides DNI first, then compiles structured frequency, consumable uses, action cost and traits, and Trigger sentences that match `scripts/entry-triggers-grammar.mjs` in full. Targets, effects, Rule Elements and all other text stay in `unresolvedClauses`. Actions are `manual`, so shared dispatch never offers or fires them until their effects compile. An owner that evaluates triggers supplies the options in `triggerOptions`. The CLI refuses to write under `src` or `data`.
+It decides DNI first, then compiles structured frequency, consumable uses, action cost and traits, and Trigger sentences that match `scripts/entry-triggers-grammar.mjs` in full. A triggered ability's effects compile only when `scripts/entry-effects-grammar.mjs` understands every sentence. `src/data/compendium/ir-overrides.json` lists exact flavor sentences by source ID; stale, orphan and DNI corrections fail the build. Everything else, including Rule Elements, stays in `unresolvedClauses`. An action without compiled effects is `manual`, so shared dispatch never offers or fires it. An owner that evaluates triggers supplies the options in `triggerOptions`. The CLI refuses to write under `src` or `data`.
 
 ## Current diagnostic commands
 
