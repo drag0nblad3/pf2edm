@@ -239,6 +239,7 @@ jobs:
           - tests/foundry-unified-compiler.test.mjs
           - scripts/compile-entries.ts
           - scripts/entry-*-grammar.mjs
+          - scripts/literal-passive-rules.mjs
           - src/data/compendium/ir-overrides.json
           - tests/compile-entries.test.ts
           - src/lib/rules/core/compiledEntryValidation.ts

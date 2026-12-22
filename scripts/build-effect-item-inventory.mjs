@@ -3,11 +3,10 @@
 // duration. Rules only; prose is not checked, so this is no admission list.
 import {readFileSync,writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
+import {literalModifier} from './literal-passive-rules.mjs';
 const root=new URL('../',import.meta.url);
 const read=p=>readFileSync(new URL(p,root));
 const manifest=JSON.parse(read('data/pf2e-source/manifest.json'));
-const skills=['acrobatics','arcana','athletics','crafting','deception','diplomacy','intimidation','medicine','nature','occultism','performance','religion','society','stealth','survival','thievery'];
-const selectors={'saving-throw':['fortitude','reflex','will'],fortitude:['fortitude'],reflex:['reflex'],will:['will'],ac:['ac'],perception:['perception'],initiative:['initiative'],'attack-roll':['attack'],'skill-check':skills,'land-speed':['land-speed'],'all-speeds':['all-speeds'],...Object.fromEntries(skills.map(s=>[s,[s]]))};
 const perUnit={rounds:1,minutes:10,hours:600};
 function duration(d){
  if(!d||d.sustained)return;
@@ -19,11 +18,8 @@ function duration(d){
  if(d.expiry==='turn-end'&&n===1)return {kind:'next-turn-boundary',subject:'origin',boundary:'end'};
 }
 function modifier(rule){
- if(rule.key!=='FlatModifier'||Object.keys(rule).some(k=>!['key','selector','type','value'].includes(k)))return;
- if(!['status','circumstance','item'].includes(rule.type)||!Number.isSafeInteger(rule.value)||!rule.value)return;
- const list=[rule.selector].flat();
- if(!list.length||!list.every(s=>Object.hasOwn(selectors,s)))return;
- return {selectors:[...new Set(list.flatMap(s=>selectors[s]))],type:rule.type,value:rule.value};
+ const m=literalModifier(rule);
+ return m&&['status','circumstance','item'].includes(m.type)&&!m.slug?m:undefined;
 }
 const effects=[];
 for(const pack of manifest.packs.filter(p=>p.pack==='spell-effects')){
