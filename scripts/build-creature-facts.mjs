@@ -4,7 +4,7 @@ import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import {readSourcePacks} from './audit-content-fidelity.mjs';
-import {packs,creatureMechanicalFacts} from './build-pf2e-bestiary.mjs';
+import {packs,creatureMechanicalFacts,creatureShield} from './build-pf2e-bestiary.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const archive=path.join(root,'data/pf2e-source'),compact=path.join(root,'src/data/compendium');
 const manifest=JSON.parse(fs.readFileSync(path.join(archive,'manifest.json'),'utf8'));
@@ -20,7 +20,7 @@ const records=new Map(packs.map(p=>[p,[]])),innate=[];
 for(const r of current){
  const source=byId.get(r.id);
  if(!source||source.name!==r.name||source.license!=='ORC'||source.type!=='npc')throw Error('Creature source mismatch '+r.id);
- const facts=creatureMechanicalFacts({system:source.system});
+ const shield=creatureShield(source),facts={...creatureMechanicalFacts({system:source.system}),...(shield?{shield}:{})};
  if(!['str','dex','con','int','wis','cha'].every(k=>Number.isFinite(facts.attributes[k])))throw Error('Missing creature ability modifier '+r.id);
  if(Number.isFinite(r.intelligenceMod)&&r.intelligenceMod!==facts.attributes.int)throw Error('Creature Intelligence drift '+r.id);
  records.get(source.pack).push([r.id,facts]);

@@ -13,7 +13,7 @@ import {RuleRegistry} from '../src/lib/rules/core/ruleRegistry';
 import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
 import {actorDistanceFact,selfWoundedFact,damageTypeOption,naturalReachOption,triggerOptions} from '../src/lib/rules/core/triggerOptions.mjs';
 import {archiveDocs,archiveGlossary,awaitingVerification,compileDocs,isExcluded,runtimeEntries,runtimeFile,serializeEntries,sourceKind,type SourceDoc} from './compile-entries';
-import {checkDefenseEntry} from './fuzz-defense-entries';
+import {checkCreatureBlock,checkDefenseEntry} from './fuzz-defense-entries';
 import {checkPassiveRules} from './fuzz-passive-rules';
 import {checkItemEntry} from './fuzz-item-entries';
 import {checkPoisonEntry} from './fuzz-poison-entries';
@@ -124,7 +124,7 @@ export function fuzz(docs:readonly SourceDoc[],entries:readonly CompiledEntry[],
   }
   if(!e.actions.some(a=>a.automation==='automated'))return;
   const effect=e.actions[0].effects[0].type,rng=random(e.sourceId);
-  const r=effect==='affliction.expose'?live.has(e.sourceId)?checkPoisonEntry(e,d,rng,Math.ceil(trials/2)):{trials:0,accepted:0,disrupted:0,gaps:['poison has no live delivery'],failures:[]}:['weapon.fundamental-runes','strike.extra-damage'].includes(effect)?checkTalismanEntry(e,d,rng,Math.ceil(trials/2),effects):e.sourceKind==='item'?checkItemEntry(e,d,rng,trials,e,effects):effect==='reaction.survive'?(e.sourceKind==='creature'?checkCreatureSurvival:checkSurvivalEntry)(e,rng,trials):['reaction.raise-shield','reaction.shield-block'].includes(effect)||effect==='reaction.check-modifier'&&!e.sourceId.includes('/item:')?checkPlayerDefense(e,rng,trials):effect==='reaction.check-modifier'?checkDefenseEntry(e,rng,trials):checkReactionEntry(e,runtime,rng,trials);
+  const r=effect==='affliction.expose'?live.has(e.sourceId)?checkPoisonEntry(e,d,rng,Math.ceil(trials/2)):{trials:0,accepted:0,disrupted:0,gaps:['poison has no live delivery'],failures:[]}:['weapon.fundamental-runes','strike.extra-damage'].includes(effect)?checkTalismanEntry(e,d,rng,Math.ceil(trials/2),effects):e.sourceKind==='item'?checkItemEntry(e,d,rng,trials,e,effects):effect==='reaction.survive'?(e.sourceKind==='creature'?checkCreatureSurvival:checkSurvivalEntry)(e,rng,trials):effect==='reaction.shield-block'&&e.sourceId.includes('/item:')?checkCreatureBlock(e,rng,trials):['reaction.raise-shield','reaction.shield-block'].includes(effect)||effect==='reaction.check-modifier'&&!e.sourceId.includes('/item:')?checkPlayerDefense(e,rng,trials):effect==='reaction.check-modifier'?checkDefenseEntry(e,rng,trials):checkReactionEntry(e,runtime,rng,trials);
   executable.entries++;executable.run+=r.trials?1:0;executable.trials+=r.trials;executable.accepted+=r.accepted;executable.disrupted+=r.disrupted;
   failures.push(...r.failures);
   for(const gap of r.gaps)gaps[gap]=(gaps[gap]??0)+1;

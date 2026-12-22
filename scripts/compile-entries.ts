@@ -309,7 +309,7 @@ export function* archiveDocs(root:string):Generator<SourceDoc>{
 const carried=new Set(equipmentCatalog.map(e=>e.id)),placed=new Set(creatureCatalog.map(c=>c.id));
 /** An embedded ability plays from its own entry only when no shared action owns
  * all its mechanics (a restricted Reactive Strike adds its weapon), and only for creatures the game can place. */
-const playsEmbedded=(e:CompiledEntry)=>placed.has(e.sourceId.split('/item:')[0])&&(e.actions.some(a=>a.effects.some(f=>f.type==='reaction.check-modifier'||f.type==='reaction.melee-strike'&&f.data.weapon!==undefined))||deliversVenom(e));
+const playsEmbedded=(e:CompiledEntry)=>placed.has(e.sourceId.split('/item:')[0])&&(e.actions.some(a=>a.effects.some(f=>['reaction.check-modifier','reaction.shield-block'].includes(f.type)||f.type==='reaction.melee-strike'&&f.data.weapon!==undefined))||deliversVenom(e));
 /** A venom plays when the creature has just that one and one melee Strike whose
  * only rider it is, Grab aside. */
 const creatureRows=new Map(creatureCatalog.map(c=>[c.id,c]));
