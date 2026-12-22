@@ -1,0 +1,22 @@
+import type {ReviewedSaveAbility} from '../integration/reviewedSaveAbilityDefinition';
+import creatures from '../../../data/compendium/creatures.json';
+import {embeddedEntries} from './compiledEntries';
+
+// The raw catalog, because the bestiary itself loads after this module.
+const byId=new Map(creatures.map(c=>[c.id,c]));
+const magic=['arcane','divine','occult','primal','magical'];
+export type SaveMechanics=Omit<ReviewedSaveAbility,'id'|'source'|'revision'|'fingerprint'|'creatureId'|'nativeAbility'|'review'>;
+export interface SaveActivity {id:string;parentId:string;name:string;slug:string|null;level:number;mechanics:SaveMechanics}
+/** Creature save activities (breaths, shrieks, gazes) as their compiled entries
+ * state them. Cost and traits come from the action, the rest from its effect. */
+export const compiledSaveActivities:readonly SaveActivity[]=[...embeddedEntries].flatMap(([parentId,entries])=>entries.flatMap(entry=>{
+ const action=entry.actions[0],effect=action?.effects[0];
+ if(effect?.type!=='save.activity')return [];
+ const root=byId.get(parentId),own=root?.abilities.filter(a=>a.name===action.source.name)??[];
+ if(!root||own.length!==1)throw Error('Save activity without its creature: '+entry.sourceId);
+ const traits=(action.traits.action??[]).map(t=>t.id);
+ return [{id:entry.sourceId,parentId,name:action.source.name,slug:('slug' in own[0]?own[0].slug:undefined)??null,level:root.level,mechanics:{
+  actions:action.costs.find(c=>c.resource==='actions')!.amount as 1|2|3,traits,magical:traits.some(t=>magic.includes(t)),
+  // Checked in full by the live definition validator before any use.
+  ...effect.data as unknown as Omit<SaveMechanics,'actions'|'traits'|'magical'>}}];
+}));

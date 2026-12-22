@@ -136,7 +136,7 @@ export function planReviewedSaveAbilityTargets(state:readonly Combatant[],actor:
  const column=isOwnedSaveAbility(d)&&d.id==='kineticist:scorching-column';
  const columnFloor=column?getTileElevationFt(area.origin.x,area.origin.y,g.tileMap):0;
  if(column&&[...area.cells].some(k=>{const [x,y]=k.split(',').map(Number);return getTileElevationFt(x,y,g.tileMap)!==columnFloor;}))return;
- return spellAreaTargets(area,state,actor.id,d.target.includeOrigin).filter(t=>(!column||t.zFt>=columnFloor&&t.zFt<columnFloor+30)&&d.target.kind==='area'&&(d.target.includeOrigin||t.id!==actor.id)&&(!d.excludeSourceRoot||ownedSenseSource(t)?.id!==d.excludeSourceRoot)&&(!d.excludeRecipientTrait||!t.traits?.includes(d.excludeRecipientTrait))&&(!d.requiresVisualOrigin||visualOriginVisible(t,actor,state,g))).map(t=>({id:t.id,coverBonus:d.save==='reflex'?getAreaCoverBonus(t,area.origin.x,area.origin.y,g.tileMap):0}));
+ return spellAreaTargets(area,state,actor.id,d.target.includeOrigin).filter(t=>(!column||t.zFt>=columnFloor&&t.zFt<columnFloor+30)&&d.target.kind==='area'&&(d.target.includeOrigin||t.id!==actor.id)&&(!d.excludeSourceRoot||ownedSenseSource(t)?.id!==d.excludeSourceRoot)&&(!('hostileOnly' in d&&d.hostileOnly)||t.side!==actor.side)&&(!d.excludeRecipientTrait||!t.traits?.includes(d.excludeRecipientTrait))&&(!d.requiresVisualOrigin||visualOriginVisible(t,actor,state,g))).map(t=>({id:t.id,coverBonus:d.save==='reflex'?getAreaCoverBonus(t,area.origin.x,area.origin.y,g.tileMap):0}));
 }
 const linked=(state:readonly Combatant[],a:Combatant)=>!!(a.masterCombatantId||a.companionKind||a.mountedOnId||a.mountedRiderId||state.some(x=>x.masterCombatantId===a.id));
 /** Independent animal companions and familiars do not share their master's

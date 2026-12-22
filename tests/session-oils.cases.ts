@@ -23,7 +23,7 @@ assert.deepEqual(applySessionOil({a:[]},plans(4)[0]),{a:[]});
 // Weightlessness relieves a real encumbered character.
 const added=addInventoryItem(user,{name:'Lead ingot',bulk:1,carryState:'stowed'});
 assert.ok(added.ok);
-const item=added.sheet.inventory!.at(-1)!,laden={...added.sheet,attributes:{...added.sheet.attributes}};
+const item=added.sheet.inventory!.at(-1)!,laden={...added.sheet,inventory:added.sheet.inventory!.map(i=>({...i,bulk:i.bulk??0,bulkVerified:true})),attributes:{...added.sheet.attributes}};
 let relieved=0;
 for(let str=-3;str<=6;str++){const pc={...laden,attributes:{...laden.attributes,str}};
  if(!inventoryEncumbrance(pc)||inventoryEncumbrance({...pc,inventory:pc.inventory!.filter(i=>i.id!==item.id)}))continue;

@@ -153,6 +153,11 @@ assert.equal(recordedCompendiumBulk('L'),0.1);
  assert.equal(projectSessionConsumables([first,purchased],[first.name])[0].usedThisSession,1);
  assert.deepEqual(bindEncounterConsumableUses([sheet],[actor],{[sheet.id]:[first.name,first.name]})[sheet.id],[first.name,first.name]);
  assert.deepEqual(projectSessionConsumables([first,purchased],[first.name,...receipt]).map(i=>i.usedThisSession),[1,1]);
+ // Actions that write no log line (oils, poisons, placed objects, talismans) still spend the item.
+ assert.deepEqual(bindEncounterConsumableUses([sheet],[actor],{}),{[sheet.id]:[exactConsumableUse(purchased)]});
+ assert.deepEqual(bindEncounterConsumableUses([sheet],[{...actor,consumables:[{...first,usedThisSession:2},{...purchased,usedThisSession:1}]}],{[sheet.id]:[first.name]})[sheet.id].length,3);
+ assert.deepEqual(bindEncounterConsumableUses([sheet],[{...actor,consumables:[first,purchased]}],{}),{});
+ assert.deepEqual(bindEncounterConsumableUses([{...sheet,consumables:[{...first,infused:true}]}],[{...actor,consumables:[{...first,infused:true,usedThisSession:1}]}],{}),{},'daily infusions are not carried stock');
  const both={...actor,consumables:[{...first,usedThisSession:1},{...purchased,usedThisSession:1}]};
  assert.deepEqual(bindEncounterConsumableUses([sheet],[both],{[sheet.id]:[first.name,first.name]})[sheet.id],[exactConsumableUse(first),exactConsumableUse(purchased)]);
  const loot=sessionLootConsumables(sheet.id,[{id:'loot-potion',name:first.name,assignedToPcId:sheet.id}]);
