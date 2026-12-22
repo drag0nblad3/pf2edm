@@ -1,3 +1,4 @@
+import {ENTRY_DEFENSE_PAYMENT} from '../lib/rules/integration/entryDefenseReactions';
 import type {Combatant,CombatLogEntry,DegreeOfSuccess} from '../types/pf2e';
 import type {RuleSnapshot} from '../lib/rules/core/transactions';
 import type {createTacticalVfxActions} from './createTacticalVfxActions';
@@ -18,6 +19,11 @@ export function presentTacticalReceiptEvents(receipt:RuleSnapshot<Combatant[]>['
               playSfx('shieldBlock');pushLog({actorName:reactor.name,side:reactor.side,action:'Shield spell — Block',detail:'Hardness '+change.data.hardness+'; Shield cannot be recast for 10 minutes.'});
             }else pushLog({actorName:reactor.name,side:reactor.side,action:'Phase Familiar',detail:Number(change.data.resistance)>0?'Resistance '+change.data.resistance+' to triggering damage; precision immunity.':'Hex disrupted; Focus Point and reaction spent.'});
           }
+          continue;
+        }
+        if(change.type===ENTRY_DEFENSE_PAYMENT){
+          const reactor=combatantSnapshot.state.find(c=>c.id===change.entityId);
+          if(reactor)pushLog({actorName:reactor.name,side:reactor.side,action:change.source.name+' ↺',detail:'Harder to hit with the triggering attack.'});
           continue;
         }
         if(change.type!=='strike.shield')continue;

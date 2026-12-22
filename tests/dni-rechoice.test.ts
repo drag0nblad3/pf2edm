@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { buildCharacterSheetFromDraft, createRecommendedDraft, SPELL_POOL_BY_TRADITION } from '../src/lib/pf2eBuilderData';
 import { listCompendiumFeats, listCompendiumSpells, listFamiliarAbilities, listStaves, lookupCompendiumFeat, lookupCompendiumSpell, lookupStaff } from '../src/lib/pf2eRulesCompendium';
-import { dniReason, isDniFeat, isDniSpell, isDniEquipment, isDniCompendiumFeat, isDniCompendiumSpell, isDniCompendiumStaff, isDniCompendiumEquipment } from '../src/lib/compendium/contentDni';
+import { dniReason, isDniFeat, isDniSpell, isDniEquipment, isDniCompendiumFeat, isDniCompendiumSpell, isDniCompendiumStaff, isDniCompendiumEquipment, isDniEmbeddedAbility } from '../src/lib/compendium/contentDni';
 import { searchEquipment, lookupEquipment } from '../src/lib/equipmentCompendium';
 import { applyDniReplacement, characterDniSelections, dniReplacementOptions, partyDniIssue } from '../src/lib/dniRechoice';
 import { BUILDER_CLASSES, PSYCHIC_MINDS } from '../src/data/characterBuilder/classes';
@@ -147,3 +147,10 @@ assert.equal(isDniSpell('Manifestation'), true);
 for (const name of ['Resurrect', 'Reincarnate', 'Contingency']) assert.equal(isDniSpell(name), false, name);
 assert.equal(isDniFeat('Cattle Speech'), false);
 console.log('Unsupported-subsystem DNI checks passed.');
+
+// Creature abilities are excluded per creature; ways to communicate stay eligible.
+assert.equal(isDniEmbeddedAbility('pathfinder-monster-core:smItqlbr0iuDJ8nL', 'Rejuvenation'), true);
+assert.equal(isDniEmbeddedAbility('pathfinder-monster-core:bgKwwvO0uDGD7XsG', 'Altered Weather'), true);
+assert.equal(isDniEmbeddedAbility('pathfinder-monster-core-2:rxeSI37OvsSoXvYf', 'Indomitable Oration'), false);
+assert.equal(isDniEmbeddedAbility('pathfinder-monster-core:TwFcW5O5J1SdsYv3', 'Borrow Languages'), false);
+console.log('Creature ability DNI checks passed.');

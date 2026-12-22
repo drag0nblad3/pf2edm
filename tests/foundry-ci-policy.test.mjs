@@ -100,3 +100,36 @@ test('source-size audit reports active Markdown advisories without blocking --ch
   fs.rmSync(fixture,{recursive:true,force:true});
  }
 });
+
+test('merge gate rejects timed-out checks but accepts superseded cancellations',()=>{
+ const yaml=fs.readFileSync(wf('ci-passed'),'utf8');
+ const script=yaml.slice(yaml.indexOf('        run: |\n')+'        run: |\n'.length).replace(/^ {10}/gm,'');
+ const fixture=fs.mkdtempSync(path.join(os.tmpdir(),'pf2edm-gate-'));
+ const check=(id,name,conclusion,status='completed')=>({id,name,conclusion,status});
+ // Each poll returns the next snapshot; the last one repeats.
+ const gate=polls=>{
+  polls.forEach((runs,i)=>fs.writeFileSync(path.join(fixture,'poll-'+i+'.json'),JSON.stringify(runs)));
+  fs.writeFileSync(path.join(fixture,'count'),'0');
+  const stubs=`sleep(){ :; }
+gh(){ case "$2" in *"&page=1") n=$(cat "$FIXTURE/count"); [ "$n" -lt ${polls.length-1} ] && echo $((n+1)) > "$FIXTURE/count"; cat "$FIXTURE/poll-$n.json";; *) echo '[]';; esac; }
+`;
+  return spawnSync('bash',['-c',stubs+script],{encoding:'utf8',timeout:20000,env:{...process.env,FIXTURE:fixture,REPO:'o/r',SHA:'abc',SELF:'ci-passed'}});
+ };
+ const self=check(1,'ci-passed',null,'in_progress'),ok=check(2,'build','success'),skipped=check(3,'draft-quick','skipped');
+ try {
+  const passes=gate([[self,ok,skipped]]);
+  assert.equal(passes.status,0,passes.stdout+passes.stderr);
+  const timedOut=gate([[self,ok,check(4,'focused','cancelled')]]);
+  assert.equal(timedOut.status,1,timedOut.stdout+timedOut.stderr);
+  assert.match(timedOut.stdout,/without a newer run: focused/);
+  for(const conclusion of ['success','skipped'])
+   assert.equal(gate([[self,ok,check(5,'focused',conclusion),check(4,'focused','cancelled')]]).status,0,'replaced by '+conclusion);
+  assert.equal(gate([[self,ok,check(4,'focused','success'),check(5,'focused','cancelled')]]).status,1,'the newest run decides');
+  // A replacement still running, then finishing, is waited for.
+  const late=[self,ok,check(4,'focused','cancelled')];
+  assert.equal(gate([[...late,check(5,'focused',null,'in_progress')],[...late,check(5,'focused','success')]]).status,0);
+  assert.equal(gate([[self,check(2,'build','failure')]]).status,1);
+ } finally {
+  fs.rmSync(fixture,{recursive:true,force:true});
+ }
+});

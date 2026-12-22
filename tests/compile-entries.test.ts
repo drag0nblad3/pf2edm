@@ -11,7 +11,7 @@ import {reactionStrikeDisrupts} from '../src/lib/rules/integration/legacyReactiv
 import {compiledReactions} from '../src/lib/rules/imports/actionGrants';
 import {actorDistanceFact,triggerOptions} from '../src/lib/rules/core/triggerOptions.mjs';
 import {matchesPredicate} from '../src/lib/rules/core/predicates';
-import type {CompiledTrigger,RuleContext} from '../src/lib/rules/core/contracts';
+import type {CompiledEntry,CompiledTrigger,RuleContext} from '../src/lib/rules/core/contracts';
 
 const pinned=new Map<string,SourceDoc>();
 for(const file of ['actions-001','feats-001','feats-002','feats-003','equipment-001','equipment-002','equipment-003'])
@@ -68,7 +68,9 @@ for(const {actionId,entryId} of compiledReactions){
 assert.equal(reactionStrikeDisrupts('reaction:shield-block','move'),false);
 // The committed shard is exactly what these sources compile to.
 const reviewed=Object.fromEntries(Object.entries(overrides.entries).filter(([id])=>pinned.has(id)));
-assert.equal(readFileSync(new URL('../src/data/compendium/compiled-entries.json',import.meta.url),'utf8'),
+const shard=(JSON.parse(readFileSync(new URL('../src/data/compendium/compiled-entries.json',import.meta.url),'utf8')) as CompiledEntry[]).filter(e=>!e.sourceId.includes('/item:'));
+assert.ok(shard.every(e=>e.status==='automated'),'run bun scripts/fuzz-compiled-content.ts --certify');
+assert.equal(serializeEntries(shard.map(e=>({...e,status:'partial',unresolvedClauses:[awaitingVerification]}))),
  serializeEntries(runtimeEntries(compileDocs(pinned.values(),reviewed))),'run bun scripts/compile-entries.ts --runtime');
 assert.equal(strike.actions[0].effects[0].data.multipleAttackPenalty,'ignored');
 // One unread sentence leaves the whole ability uncompiled; stale corrections fail.

@@ -1,0 +1,43 @@
+import type {Combatant} from '../../../types/pf2e';
+import type {ReactionChoice,RuleEvent,StateChange} from '../core/contracts';
+import {entryReactionBindings,type EntryTriggerBinding} from '../core/entryTriggers';
+import {matchesPredicate} from '../core/predicates';
+import {triggerOptions as o} from '../core/triggerOptions.mjs';
+import {embeddedEntries} from '../imports/compiledEntries';
+import {entryPaymentIssue,payEntryAction} from '../resolution/entryPayment';
+import type {CompiledEntry} from '../core/contracts';
+
+/** A creature's own published reaction that raises its AC against the attack
+ * that triggered it. Everything about it comes from the compiled entry. */
+export const ENTRY_DEFENSE_PAYMENT='strike.entry-defense';
+type Defense={entry:CompiledEntry;binding:EntryTriggerBinding;value:number};
+const byCreature=new Map<string,readonly Defense[]>();
+for(const [root,entries] of embeddedEntries)byCreature.set(root,entries.flatMap(entry=>entryReactionBindings({entry,ownerId:root,applicationId:entry.sourceId,order:0}).flatMap(binding=>{
+ const {effects}=binding.action,[effect]=effects,{selector,type,scope,value}=effect?.data??{};
+ if(effect?.type!=='reaction.check-modifier')return [];
+ if(effects.length!==1||selector!=='ac'||type!=='circumstance'||scope!=='triggering-check'||typeof value!=='number')throw Error('Unsupported AC reaction: '+entry.sourceId);
+ return [{entry,binding,value}];
+})));
+/** The stat block must still list the ability: an authored variant that drops
+ * it does not keep the reaction. */
+const owned=(actor:Combatant)=>(actor.side==='enemy'&&actor.recallCreatureId?byCreature.get(actor.recallCreatureId)??[]:[])
+ .filter(d=>actor.abilities?.some(a=>a.name===d.binding.action.source.name&&a.actions==='reaction'));
+const payer=(actor:Combatant,d:Defense)=>({actor,entry:d.entry,actionId:d.binding.action.id});
+
+export function entryDefenseChoices(actor:Combatant,trigger:RuleEvent,seesAttacker:()=>boolean):ReactionChoice[]{
+ const ready=owned(actor).filter(d=>d.binding.trigger.event===trigger.type&&!entryPaymentIssue(payer(actor,d)));
+ if(!ready.length)return [];
+ const options=[o.attack,o.targetsSelf,...(seesAttacker()?[o.seen]:[])];
+ return ready.filter(d=>matchesPredicate(d.binding.trigger.predicate,{source:d.binding.action.source,actionId:d.binding.action.id,actorId:trigger.actorId,targetIds:[actor.id],traits:{},options,facts:{}}))
+  .map(d=>({id:JSON.stringify([trigger.id,actor.id,d.binding.action.id]),eventId:trigger.id,reactorId:actor.id,actionId:d.binding.action.id}));
+}
+export function entryDefensePayment(actor:Combatant,choice:ReactionChoice,trigger:RuleEvent):StateChange|undefined{
+ const defense=owned(actor).find(d=>d.binding.action.id===choice.actionId);
+ return defense&&{id:choice.id+':spend',type:ENTRY_DEFENSE_PAYMENT,entityId:actor.id,source:defense.binding.action.source,data:{actionId:choice.actionId,eventId:trigger.id,value:defense.value}};
+}
+export function applyEntryDefensePayment(state:readonly Combatant[],change:StateChange):Combatant[]{
+ const actor=state.find(c=>c.id===change.entityId),defense=actor&&owned(actor).find(d=>d.binding.action.id===change.data.actionId);
+ if(change.type!==ENTRY_DEFENSE_PAYMENT||!actor||!defense||change.source.id!==defense.entry.sourceId||change.data.value!==defense.value)throw Error('Invalid AC reaction receipt');
+ const paid=payEntryAction(payer(actor,defense));
+ return state.map(c=>c.id===paid.id?paid:c);
+}

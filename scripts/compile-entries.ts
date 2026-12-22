@@ -2,7 +2,8 @@
 // shards by source kind. DNI is decided first. Only structured fields and fully
 // matched Trigger and effect text compile; everything else stays unresolved.
 // An entry whose text fully compiles still waits for headless verification
-// (3.2), so no entry is ever emitted as automated here.
+// (3.2), so the compiler itself never emits one as automated: only
+// fuzz-compiled-content.ts --certify does, after running it.
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -18,6 +19,7 @@ import {translatePredicate} from '../src/lib/rules/imports/foundryTranslation.mj
 import {admissibleOwnedValue} from '../src/lib/rules/imports/ownedValueFacts';
 import {nativeOptionDomain} from '../src/lib/rules/core/nativeRollOptions';
 import {formulaFacts} from '../src/lib/rules/core/foundryFormula';
+import {lookupCreature} from '../src/lib/bestiary';
 import {RuleRegistry} from '../src/lib/rules/core/ruleRegistry';
 import {parseTrigger} from './entry-triggers-grammar.mjs';
 
@@ -231,23 +233,24 @@ export function* archiveDocs(root:string):Generator<SourceDoc>{
   for(const line of fs.readFileSync(path.join(root,file.file),'utf8').split('\n'))if(line)yield JSON.parse(line);
 }
 
-/** The entries play reads: every ability or item owned by itself (not embedded
- * in one stat block) whose offered reaction or item use compiled in full. */
-export const runtimeEntries=(entries:readonly CompiledEntry[]):CompiledEntry[]=>entries.filter(e=>!e.sourceId.includes('/item:')&&
+/** An embedded ability plays from its own entry only when no shared action owns
+ * its mechanics, and only for creatures the game can place. */
+const playsEmbedded=(e:CompiledEntry)=>!!lookupCreature(e.sourceId.split('/item:')[0])&&e.actions[0]?.effects[0]?.type==='reaction.check-modifier';
+/** The entries play reads: every ability whose offered reaction compiled in
+ * full and that has its own live owner, and every item whose use did. */
+export const runtimeEntries=(entries:readonly CompiledEntry[]):CompiledEntry[]=>entries.filter(e=>(!e.sourceId.includes('/item:')||playsEmbedded(e))&&
  e.actions.some(a=>a.automation==='automated'&&(e.sourceKind==='item'||e.triggers.some(t=>t.activation!=='automatic'&&t.actionId===a.id))));
 export const serializeEntries=(rows:readonly CompiledEntry[])=>'[\n'+rows.map(e=>JSON.stringify(e)).join(',\n')+'\n]\n';
-const runtimeFile='src/data/compendium/compiled-entries.json';
+export const runtimeFile='src/data/compendium/compiled-entries.json';
 
 if(import.meta.main){
  const root=fileURLToPath(new URL('../',import.meta.url)),args=process.argv.slice(2);
- const runtime=args.length===1&&(args[0]==='--runtime'||args[0]==='--check');
- if(args.length&&!runtime&&(args.length!==2||args[0]!=='--out'))throw Error('Usage: bun scripts/compile-entries.ts [--out <directory> | --runtime | --check]');
+ const runtime=args.length===1&&args[0]==='--runtime';
+ if(args.length&&!runtime&&(args.length!==2||args[0]!=='--out'))throw Error('Usage: bun scripts/compile-entries.ts [--out <directory> | --runtime]');
  const entries=compileDocs(archiveDocs(path.join(root,'data/pf2e-source')),overrideFile.entries);
- if(runtime){
-  const file=path.join(root,runtimeFile),text=serializeEntries(runtimeEntries(entries));
-  if(args[0]==='--runtime')fs.writeFileSync(file,text);
-  else if(fs.readFileSync(file,'utf8')!==text)throw Error(runtimeFile+' is stale; run bun scripts/compile-entries.ts --runtime');
- }
+ // Uncertified: the live engine must read the new mechanics before the fuzzer
+ // can run them.
+ if(runtime)fs.writeFileSync(path.join(root,runtimeFile),serializeEntries(runtimeEntries(entries)));
  const shards=new Map<SourceKind,CompiledEntry[]>();
  for(const e of entries)shards.set(e.sourceKind,shards.get(e.sourceKind)??[]).get(e.sourceKind)!.push(e);
  if(args[1]){
