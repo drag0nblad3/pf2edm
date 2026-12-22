@@ -220,14 +220,14 @@ export function strikeAfflictionGreenlightIssues(actor:Combatant,ability:EnemyAb
    const {strikeId}=b.source,w=origin.weapons.find(v=>v.id===strikeId);
    if(!w||!ownedStrikeAfflictionWeapon(origin,w,encounter))return ['Published affliction Strike not bound'];
    // Hit + ordinary failed Fortitude save -> Stage 1 Affliction applied.
-   const failTarget:Combatant={...probePc(origin,3,2),ac:5,saves:{fortitude:eff.dc-12,reflex:0,will:0}};
+   const failTarget:Combatant={...probePc(origin,3,2),ac:5,saves:{fortitude:0,reflex:0,will:0,[eff.save]:eff.dc-12}};
    const failRun=dispatchCombatAction(initialCombatantSnapshot([origin,failTarget]),strikeRequest('affliction:fail',origin.id,failTarget.id,w.id),0,g as never,midRandom);
    if(failRun.route.route!=='resolver'||failRun.route.result.status!=='completed')return ['Affliction Strike did not settle'];
    const afterFail=failRun.snapshot.state.find(c=>c.id===failTarget.id)!;
    const carrier=afterFail.conditions.find(c=>c.name==='Affliction'&&c.affliction?.sourceItemId===sourceItemId);
    if(carrier?.affliction?.occurrence.lifecycle.stage!==1)issues.push(ability.name+' failed save did not apply Stage 1 Affliction');
    // Hit + succeeded Fortitude save -> Strike hits, no Affliction applied.
-   const passTarget:Combatant={...probePc(origin,3,2),ac:5,saves:{fortitude:eff.dc+20,reflex:0,will:0}};
+   const passTarget:Combatant={...probePc(origin,3,2),ac:5,saves:{fortitude:0,reflex:0,will:0,[eff.save]:eff.dc+20}};
    const passRun=dispatchCombatAction(initialCombatantSnapshot([origin,passTarget]),strikeRequest('affliction:pass',origin.id,passTarget.id,w.id),0,g as never,maxRandom);
    if(passRun.route.route!=='resolver'||passRun.route.result.status!=='completed')issues.push('Affliction Strike pass probe did not settle');
    else if(passRun.snapshot.state.find(c=>c.id===passTarget.id)?.conditions.some(c=>c.name==='Affliction'))issues.push(ability.name+' applied Affliction on successful save');
@@ -245,7 +245,7 @@ export function strikeAfflictionGreenlightIssues(actor:Combatant,ability:EnemyAb
    if(!actionId)return ['Swarm affliction carrier ability not bound'];
    const bound=bindPublishedMonsterSave(origin,actionId,g.strike);
    if(!bound||bound.exposure?.sourceItemId!==sourceItemId)return ['Swarm affliction carrier ability not bound'];
-   const failTarget:Combatant={...probePc(origin,origin.x,origin.y),saves:{fortitude:eff.dc-12,reflex:0,will:0,[bound.save]:bound.dc-12}};
+   const failTarget:Combatant={...probePc(origin,origin.x,origin.y),saves:{fortitude:0,reflex:0,will:0,[bound.save]:bound.dc-12,[eff.save]:eff.dc-12}};
    const req=reviewedSaveAbilityRequest('swarm-aff:fail',origin.id,actionId,{kind:'area'});
    const run=routeNativeDamageRequest(initialCombatantSnapshot([origin,failTarget]),req,g.strike,midRandom);
    if(run?.route.kind!=='native'||run.route.result.status!=='completed')return ['Swarm affliction carrier failed to settle'];
