@@ -17,7 +17,7 @@ export function createTacticalVfxActions({setFloatingTexts,setVfxEvents,setMovin
     setFloatingTexts((prev) => [...prev, { id, x, y, text, tone }]);
     window.setTimeout(() => {
       setFloatingTexts((prev) => prev.filter((f) => f.id !== id));
-    }, 1650);
+    }, 2100);
   };
 
   const spawnVfx = (fx: Omit<CombatVfxEvent, 'id'>, durationMs = 760) => {

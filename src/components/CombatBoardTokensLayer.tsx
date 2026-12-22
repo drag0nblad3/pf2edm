@@ -8,14 +8,14 @@ import {
   CombatVfxLayer,
 } from './CombatVfxLayer';
 import { CombatParticleCanvas } from './CombatParticleCanvas';
-import { CombatantStandeeToken } from './CombatBoardTokens';
+import { CombatantStandeeToken, FallenMarker } from './CombatBoardTokens';
 import { deriveTokenImpactCue, type TokenImpactCue } from '../lib/vfx/combatParticleEngine';
 import type { MapLightSource } from '../types/pf2e';
 import { overTokenLiftPx } from '../lib/tabletopView';
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
 export function CombatBoardTokensLayer({context,visualLights,richVfx=true}: {context:TacticalBoardViewContext;visualLights?:readonly MapLightSource[];richVfx?:boolean}) {
-  const { encounter, inspect, combatants, selectedTargetId, setSelectedTargetId, lightSources, tilePx, setInspectedTile, floatingTexts, enemyBarks, movingUnits, vfxEvents, pendingSpellCast, activeCombatant, spellTargetingInfo, boardAim, multiSpellTargetIds, handleTileClick } = context;
+  const { encounter, inspect, combatants, selectedTargetId, setSelectedTargetId, lightSources, tilePx, setInspectedTile, enemyBarks, movingUnits, vfxEvents, pendingSpellCast, activeCombatant, spellTargetingInfo, boardAim, multiSpellTargetIds, handleTileClick } = context;
   // A pending transaction owns its tentative position; no action input reads
   // this display projection. Keep the committed state untouched until receipt.
   const displayedCombatants=(context.combatantSnapshot.pending?.workingState??combatants).filter(c=>!c.mergedFamiliar);
@@ -58,6 +58,7 @@ export function CombatBoardTokensLayer({context,visualLights,richVfx=true}: {con
                 );
               })}
 
+              {displayedCombatants.filter(c=>c.defeated&&!c.isSummoned).map(c=><FallenMarker key={'fallen-'+c.id} combatant={c} tilePx={tilePx} tiltDeg={context.camera.tiltDeg}/>)}
               {/* Whole-Body Transparent Standee Combat Tokens (Long-press any token to inspect!) */}
               {displayedCombatants
                 .filter((c) => !c.defeated)
@@ -81,6 +82,7 @@ export function CombatBoardTokensLayer({context,visualLights,richVfx=true}: {con
                       isActive={isActive}
                       isTarget={isTarget}
                       flanked={flanked}
+                      tiltDeg={context.camera.tiltDeg}
                       moveTransitionMs={movingUnits[c.id]}
                       routeMotion={motions[c.id]}
                       isSpellTargetable={isSpellTargetable}
@@ -116,29 +118,6 @@ export function CombatBoardTokensLayer({context,visualLights,richVfx=true}: {con
                 gridWidth={encounter.gridWidth}
                 gridHeight={encounter.gridHeight}
               />
-
-              {/* Large Animated Floating Damage / Heal / Condition Numbers */}
-              {floatingTexts.map((ft) => (
-                <div
-                  key={ft.id}
-                  style={{ left: (ft.x + 0.5) * tilePx, top: ft.y * tilePx - 6 }}
-                  className={`absolute z-45 pointer-events-none font-mono font-extrabold text-xs md:text-base tracking-tight whitespace-nowrap drop-shadow-[0_2px_4px_rgba(0,0,0,0.98)] animate-combat-float tabular-nums ${
-                    ft.tone === 'crit'
-                      ? 'text-[#F5C563] text-sm md:text-lg'
-                      : ft.tone === 'heal'
-                      ? 'text-[#6EE7B7]'
-                      : ft.tone === 'condition'
-                      ? 'text-[#D8B4FE] text-sm md:text-base'
-                      : ft.tone === 'miss'
-                      ? 'text-[#CBD5E1] text-sm md:text-base'
-                      : ft.tone === 'info'
-                      ? 'text-[#93C5FD] text-sm'
-                      : 'text-[#FF7875]'
-                  }`}
-                >
-                  {ft.text}
-                </div>
-              ))}
 
               {/* Brief Shared-Language Hierarchical Enemy Combat Bark Speech Bubbles */}
               {enemyBarks.map((bark) => {

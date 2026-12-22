@@ -6,15 +6,18 @@ import { FLAT_CAMERA, TABLETOP_CAMERA, screenToPlane } from '../lib/tabletopView
 const MIN_TILE_PX = 12;
 const MAX_TILE_PX = 64;
 
+/** Room kept under the map for the combat feed, so the bottom row is never hidden by it. */
+const FEED_INSET_PX = 68;
+
 type Point = { x: number; y: number };
 
 /** Keep a large map inside the viewport, or center a map smaller than it. */
-export function clampTacticalPan(rawX: number, rawY: number, size: number, gridWidth: number, gridHeight: number, vw: number, vh: number): Point {
+export function clampTacticalPan(rawX: number, rawY: number, size: number, gridWidth: number, gridHeight: number, vw: number, vh: number, bottomInset = 0): Point {
   const mapW = gridWidth * size;
   const mapH = gridHeight * size;
   return {
     x: mapW <= vw ? Math.round((vw - mapW) / 2) : Math.max(Math.round(vw - mapW), Math.min(0, Math.round(rawX))),
-    y: mapH <= vh ? Math.round((vh - mapH) / 2) : Math.max(Math.round(vh - mapH), Math.min(0, Math.round(rawY))),
+    y: mapH <= vh - bottomInset ? Math.round((vh - bottomInset - mapH) / 2) : Math.max(Math.round(vh - bottomInset - mapH), Math.min(0, Math.round(rawY))),
   };
 }
 
@@ -65,7 +68,7 @@ export function useTacticalCamera(encounter: Pick<CombatEncounterData, 'id' | 'g
   const clampPan = (rawX: number, rawY: number, size: number): Point => {
     const vp = viewportRef.current;
     if (!vp) return { x: Math.round(rawX), y: Math.round(rawY) };
-    return clampTacticalPan(rawX, rawY, size, encounter.gridWidth, encounter.gridHeight, vp.clientWidth, vp.clientHeight);
+    return clampTacticalPan(rawX, rawY, size, encounter.gridWidth, encounter.gridHeight, vp.clientWidth, vp.clientHeight, FEED_INSET_PX);
   };
 
   // Re-clamp map cleanly whenever the viewport resizes (e.g. rotating phone portrait <-> landscape)
@@ -138,7 +141,7 @@ export function useTacticalCamera(encounter: Pick<CombatEncounterData, 'id' | 'g
     const vw = vp.clientWidth;
     const vh = vp.clientHeight;
     const desiredX = vw / 2 - (gx + 0.5) * size;
-    const desiredY = vh / 2 - (gy + 0.5) * size;
+    const desiredY = (vh - FEED_INSET_PX) / 2 + 12 - (gy + 0.5) * size;
     return clampPan(desiredX, desiredY, size);
   };
 
@@ -169,7 +172,7 @@ export function useTacticalCamera(encounter: Pick<CombatEncounterData, 'id' | 'g
     const allVisibleNow = points.every((p) => {
       const sx = curPan.x + (p.x + 0.5) * curSize;
       const sy = curPan.y + (p.y + 0.5) * curSize;
-      return sx >= pad && sx <= vw - pad && sy >= pad && sy <= vh - pad;
+      return sx >= pad && sx <= vw - pad && sy >= pad + 24 && sy <= vh - pad - FEED_INSET_PX;
     });
     if (allVisibleNow) return;
 
@@ -180,7 +183,7 @@ export function useTacticalCamera(encounter: Pick<CombatEncounterData, 'id' | 'g
 
     const spanTilesX = Math.max(4, maxX - minX + 4);
     const spanTilesY = Math.max(4, maxY - minY + 4);
-    const fitSize = Math.min((vw - 64) / spanTilesX, (vh - 64) / spanTilesY);
+    const fitSize = Math.min((vw - 64) / spanTilesX, (vh - 64 - FEED_INSET_PX) / spanTilesY);
     const targetSize = Math.max(MIN_TILE_PX, Math.min(curSize, fitSize));
     const midX = (minX + maxX) / 2;
     const midY = (minY + maxY) / 2;

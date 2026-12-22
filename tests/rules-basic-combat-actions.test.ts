@@ -3,6 +3,7 @@ import './rules-social-skill-actions.cases';
 import './rules-athletics-maneuvers.cases';
 import './movement-presentation.cases';
 import './battle-map-presentation.cases';
+import './combat-feedback.cases';
 import './rules-ground-movement-consequences.cases';
 import {movementSuppressesReactions} from '../src/lib/rules/integration/legacyReactiveStrike';
 import {projectChargeFirstStride} from '../src/lib/rules/integration/combatTargetingPreview';

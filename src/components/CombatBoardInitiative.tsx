@@ -4,6 +4,7 @@ import {
 import {
   getEnemyWoundStatus,
 } from '../lib/enemyIntel';
+import { shortNames } from '../lib/rules/combat/combatFeedback';
 import { DM_DIM_TEXT_CLASS } from '../lib/dmMode';
 import {
   buildCombatantInspect,
@@ -13,6 +14,7 @@ import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
 export function CombatBoardInitiative({context}: {context:TacticalBoardViewContext}) {
   const { inspect, longPressProps, dmMode, combatants, turnIndex, round, selectedTargetId, setSelectedTargetId, centerCameraOn, setInspectedTile, activeCombatant } = context;
+  const names = shortNames(combatants);
   return (<>
       {/* Slim 1-Row Initiative Ribbon (Zero wrapping on phones; hold any chip to inspect!) */}
       <div className="shrink-0 rounded-lg bg-[#1A1F2B] border border-white/10 px-2 py-1 flex items-center gap-1 overflow-x-auto no-scrollbar">
@@ -60,7 +62,7 @@ export function CombatBoardInitiative({context}: {context:TacticalBoardViewConte
                 className={`w-4 h-4 ${c.defeated ? 'opacity-40 grayscale' : ''}`}
               />
               <span>
-                {c.name.split(' ')[0]}
+                {names.get(c.id)}
                 {petCount > 0 && <span className="ml-0.5 opacity-75">+{petCount}</span>}{' '}
                 <span className="font-mono tabular-nums opacity-85">
                   {c.side === 'enemy' ? getEnemyWoundStatus(c).shortLabel : c.currentHp}

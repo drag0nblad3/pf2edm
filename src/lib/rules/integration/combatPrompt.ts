@@ -2,7 +2,7 @@ import {championChoiceVariant} from './championStrikeReaction';
 import type { Combatant } from '../../../types/pf2e';
 import {talismanActivationLabel} from './talismanStock';
 import type { RuleSnapshot } from '../core/transactions';
-import type { ReactionDecision } from '../core/contracts';
+import type { ReactionDecision, StateChange } from '../core/contracts';
 const labels:Record<string,string>={
  'actions:KyKXp599tK9BgodC':'Dutiful Retaliation',
  'reaction:approach-strike:moray':'Ambush — Swim and jaws Strike',
@@ -108,6 +108,17 @@ function reactionLabel(choice:{id:string;actionId:string;reactorId:string},state
  }catch{}
  return name+' — '+base;
 }
+/** A readable name for an action whose ID is internal ("monster-save:…/filth-wave"). */
+function actionName(actionId:string,actor:Combatant|undefined,changes:readonly StateChange[]):string{
+ const title=(slug:string)=>slug.split('-').filter(Boolean).map(x=>x[0].toUpperCase()+x.slice(1)).join(' ');
+ if(/^(activity|basic):/.test(actionId))return title(actionId.split(':')[1]);
+ const recorded=changes.find(c=>c.source.id===actionId)?.source.name;
+ if(recorded)return recorded;
+ const authored=/^[\w-]+:authored:(\[.*\])$/.exec(actionId);
+ if(authored)try{const index=JSON.parse(authored[1])[1],name=actor?.abilities?.[index]?.name;if(name)return name;}catch{}
+ const slug=/[/:]([a-z][a-z-]*)$/.exec(actionId)?.[1];
+ return slug?title(slug):/[:[\]{}]/.test(actionId)?'action':actionId;
+}
 export function pendingCombatPrompt(snapshot:RuleSnapshot<Combatant[]>){
  const pending=snapshot.pending;
  if(!pending)return null;
@@ -117,8 +128,8 @@ export function pendingCombatPrompt(snapshot:RuleSnapshot<Combatant[]>){
  const trigger=pending.events.find(e=>e.id===first.eventId);
  const roll=trigger?.data.window==='hero'?{natural:Number(trigger.data.natural),total:Number(trigger.data.total)}:undefined;
  const actionId=pending.request.actionId;
- const actionLabel=/^(activity|basic):/.test(actionId)?actionId.split(':')[1].split('-').map(x=>x[0].toUpperCase()+x.slice(1)).join(' '):actionId;
  const rootActor=pending.workingState.find(c=>c.id===pending.request.actorId);
+ const actionLabel=actionName(actionId,rootActor,pending.changes);
  return {transactionId:pending.request.id,windowId:pending.windowId,revision:snapshot.revision,
    reactorId:first.reactorId,reactorName:reactor?.name??'Creature',reactorSide:reactor?.side,
    rootActorName:rootActor?.name??'Creature',actionId:pending.request.actionId,
