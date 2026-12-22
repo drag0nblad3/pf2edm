@@ -25,6 +25,7 @@ It decides DNI first, then compiles structured frequency, consumable uses, actio
 ```sh
 bun scripts/fuzz-compiled-content.ts            # whole archive, seed 1
 bun scripts/fuzz-compiled-content.ts --seed 2
+bun scripts/compile-entries.ts --runtime && bun scripts/fuzz-compiled-content.ts --certify   # rebuild what play reads
 ```
 
 It reports failures, gaps and verified entries separately. An entry is verified only when its text compiled in full and every published trigger ran in the live engine without a contradiction. A gap names what stopped a run. Expectations come from the compiled entry and the pinned source, never from engine output.
