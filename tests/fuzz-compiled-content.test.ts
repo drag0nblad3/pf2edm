@@ -182,7 +182,10 @@ assert.match(tonic(brew,d=>{d.grants.pop();}).failures[0]??'',/effect item .*suc
   const timed=e.actions[0]?.effects.find(f=>f.type==='item.timed-effect'),data=timed?.data as {seconds:number;grants:Record<string,unknown>[]};
   if(!timed||!data.grants)continue;
   const edits:((d:{seconds:number;grants:Record<string,unknown>[]})=>void)[]=[d=>{d.seconds*=2;},d=>{d.grants.pop();}];
-  data.grants.forEach((g,i)=>{if(typeof g.value==='number')edits.push(d=>{d.grants[i].value=g.value as number+1;});if(typeof g.formula==='string')edits.push(d=>{d.grants[i].formula='9d9';});});
+  data.grants.forEach((g,i)=>{if(typeof g.value==='number')edits.push(d=>{d.grants[i].value=g.value as number+1;});if(typeof g.formula==='string')edits.push(d=>{d.grants[i].formula='9d9';});
+   // A lent activity: each published part of it decides something.
+   const lent=g.activity as {dc:number;save:string;actions:number;damage:{formula:string;type:string}[];target:{sizeFt:number;shape:string};frequency:{delay:{sides:number}};outcomes:{success:{damageMultiplier:number}}}|undefined;
+   for(const edit of lent?[(a:NonNullable<typeof lent>)=>{a.dc++;},(a:NonNullable<typeof lent>)=>{a.save='will';},(a:NonNullable<typeof lent>)=>{a.actions=2;},(a:NonNullable<typeof lent>)=>{a.damage[0].formula='9d9';},(a:NonNullable<typeof lent>)=>{a.damage[0].type='force';},(a:NonNullable<typeof lent>)=>{a.target.sizeFt+=5;},(a:NonNullable<typeof lent>)=>{a.target.shape='burst';},(a:NonNullable<typeof lent>)=>{a.frequency.delay.sides=6;},(a:NonNullable<typeof lent>)=>{a.outcomes.success.damageMultiplier=1;}]:[])edits.push(d=>edit(d.grants[i].activity as NonNullable<typeof lent>));});
   for(const edit of edits){assert.ok(tonic(e.sourceId,edit).failures.length,e.sourceId+' '+String(edit));mutated++;}
  }
  assert.ok(mutated>200,String(mutated));

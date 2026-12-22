@@ -4,6 +4,7 @@ import {statedResistances,statesChosenResistance,statesDexterityCap,statesResist
 import { archiveGlossary, awaitingVerification, compileDocs, compileEntry, isUnplayedClause, runtimeEntries, serializeEntries, type SourceDoc, type Glossary } from '../scripts/compile-entries';
 import {parseAfflictionEffects,parseEffects} from '../scripts/entry-effects-grammar.mjs';
 import {linkedGrants} from '../scripts/entry-linked-effect';
+import {readGrantedActivity} from '../scripts/entry-granted-activity';
 import overrides from '../src/data/compendium/ir-overrides.json';
 import {RuleRegistry} from '../src/lib/rules/core/ruleRegistry';
 import {nativeOptionDomain,projectNativeRollOptions} from '../src/lib/rules/core/nativeRollOptions';
@@ -286,6 +287,17 @@ console.log('Compiled entries from the archive: '+all.length+' actions, feats an
  const quote='You gain a +2 item bonus to Stealth checks to Hide and Sneak.';
  assert.deepEqual(cloak([{...hide,value:1}],[{index:0,text:quote,rule:hide}]).rules.map(r=>r.data.value),[2]);
  for(const stale of [{index:0,text:'You gain a +9 bonus.',rule:hide},{index:3,text:quote,rule:hide}])assert.throws(()=>cloak([{...hide,value:1}],[stale]),/Stale worn correction/);
+}
+// A drink that lends an action: all of its text is read, or none of it.
+{
+ const lend=(intro:string,rest='',recharge='[[/gmr 1d4 #Recharge Ember Song]]{1d4 rounds}')=>readGrantedActivity({name:'Ember Draft',system:{traits:{value:['consumable','magical','potion']}}},
+  '<p>'+intro+'</p>\n<p><strong>Ember Song</strong> <span class="action-glyph">2</span> You create a @Template[cone|distance:15] of fire which deals @Damage[4d6[fire]|options:area-damage] damage. All creatures in the area must attempt a @Check[reflex|dc:23|basic|options:area-effect] save.</p>\n<p>After you use Ember Song, you can\'t do so again for '+recharge+'.'+rest+'</p>');
+ const given='You gain the Ember Song action for 10 minutes after you imbibe this concoction.',read=lend(given);
+ if('refused' in read)throw Error(read.refused);
+ assert.deepEqual([read.seconds,read.name,read.data.actions,read.data.save,read.data.dc,read.data.damage,read.data.frequency],[600,'Ember Song',2,'reflex',23,[{formula:'4d6',type:'fire'}],{kind:'recharge',clock:'round',delay:{kind:'die',sides:4}}]);
+ assert.deepEqual(lend(given,'','[[/r 1d4 #Recharge Ember Song]]{1d4 rounds}'),read);
+ assert.ok(!('refused' in lend('Sparks drift in the bottle. '+given)));
+ for(const [intro,rest] of [['You gain the Other Song action for 10 minutes.',''],['You gain the Ember Song action.',''],[given+' You also take a -1 penalty to Will saves.',''],[given,' A creature that fails is pushed 10 feet and its armor melts.']])assert.ok('refused' in lend(intro,rest),intro+rest);
 }
 // The same for Speeds and a Dexterity cap.
 {
