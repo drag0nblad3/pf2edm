@@ -1,3 +1,4 @@
+import {memoizeText} from '../../textKeys';
 import {isAeonStone,investedSocketPairs,resonantStone} from '../../aeonStoneSockets';
 import type { CharacterSheet,Combatant,SkillKey,WornSaveState,WornSaveAcquisition,WornSkillState,WeaponAttack } from '../../../types/pf2e';
 import { stackModifiers,type NumericModifier } from '../resolution/modifiers';
@@ -21,7 +22,7 @@ function matchesWornTarget(scope:WornTargetScope|undefined,target:WornCheckTarge
 }
 interface WornCheckModifier {defense?:boolean;suppressSneakCover?:boolean;index:number;selector:string;value:number;type?:'item'|'status'|'circumstance';actions?:string[];auditory?:boolean;visual?:boolean;target?:WornTargetScope;targetTraitsAny?:string[];itemTraits?:string[]}
 interface WornCatalogItem {id:string;name:string;usage:string;invested:boolean;publication:string;file:string;modifiers:WornCheckModifier[];saveModifiers?:WornSaveModifier[];unhandled:number}
-const norm=(name:string)=>name.trim().toLowerCase().replace(/[’‘]/g,"'").replace(/\s*\(×\d+\)$/,'').replace(/\s+/g,' ');
+const norm=memoizeText(name=>name.trim().toLowerCase().replace(/[’‘]/g,"'").replace(/\s*\(×\d+\)$/,'').replace(/\s+/g,' '));
 const catalogById=new Map<string,WornCatalogItem>(raw.records.map(item=>[item.id,{...item,modifiers:item.modifiers as WornCheckModifier[]}]));
 for(const item of rawSaves.records){
  const old=catalogById.get(item.id);

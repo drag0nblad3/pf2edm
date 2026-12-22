@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {compileDocs,compileEntry,type SourceDoc} from '../scripts/compile-entries';
-import {checkManualRefusal,checkReferences,fuzz} from '../scripts/fuzz-compiled-content';
+import {certify,checkManualRefusal,checkReferences,fuzz} from '../scripts/fuzz-compiled-content';
 import {checkPassiveRules,sourcePredicate,sourceValue} from '../scripts/fuzz-passive-rules';
 import {checkReactionEntry} from '../scripts/fuzz-reaction-entries';
+import {checkSurvivalEntry} from '../scripts/fuzz-survival-entries';
 import overrides from '../src/data/compendium/ir-overrides.json';
 import runtimeFile from '../src/data/compendium/compiled-entries.json';
 import type {CompiledEntry} from '../src/lib/rules/core/contracts';
@@ -23,9 +24,13 @@ const rng=()=>new SeededRandom(3);
 const report=fuzz(docs,entries,1,120);
 assert.deepEqual(report.failures,[]);
 assert.deepEqual(fuzz([...docs].reverse(),entries,1,120).executable,report.executable,'order does not matter');
-assert.equal(report.executable.run,runtime.filter(e=>e.actions[0].effects[0].type==='reaction.melee-strike').length);
+assert.equal(report.executable.run,runtime.length);
 assert.ok(report.executable.accepted&&report.executable.disrupted);
-assert.deepEqual(report.verified,runtime.filter(e=>e.actions[0].effects[0].type==='reaction.melee-strike').map(e=>e.sourceId).sort(),'every live reaction Strike is verified');
+assert.deepEqual(report.verified,runtime.map(e=>e.sourceId).sort(),'every live entry is verified');
+// Only this evidence makes an entry automated.
+assert.deepEqual(certify(entries,report),runtime);
+assert.throws(()=>certify(entries,{...report,verified:report.verified.slice(1)}),/live but unverified/);
+assert.throws(()=>certify(entries,{...report,failures:['x']}),/Not certified: x/);
 
 // A wrong expectation must be caught, or a pass would mean nothing.
 const change=(e:CompiledEntry,edit:(copy:{triggers:{event:string;predicate:unknown}[];actions:{effects:{type:string;when?:{outcomes:string[]};data:Record<string,unknown>}[]}[]})=>void)=>{const copy=structuredClone(e);edit(copy as never);return copy;};
@@ -40,6 +45,17 @@ caught(standStill,change(entry(standStill),e=>{e.triggers=structuredClone(entry(
 caught(disruptPrey,change(entry(disruptPrey),e=>{e.triggers=structuredClone(entry(reactive).triggers) as never;}),/was not offered/);
 caught(reactive,change(entry(reactive),e=>{e.actions[0].effects[1].data={};}),/departure.*did not disrupt/);
 caught(standStill,change(entry(standStill),e=>{e.actions[0].effects[1].when!.outcomes=['success'];}),/did not (?:disrupt|finish)/);
+// Survival: the published trigger, daily limit and result each matter.
+const survival=entry('feats:PlhPpdwIV0rIAJ8K');
+const survivalCaught=(expect:CompiledEntry,message:RegExp)=>{
+ const {failures}=checkSurvivalEntry(survival,rng(),80,expect);
+ assert.ok(failures.some(f=>message.test(f)),String(message)+': '+failures.slice(0,3).join('; '));
+};
+assert.deepEqual(checkSurvivalEntry(survival,rng(),80).failures,[]);
+survivalCaught(change(survival,e=>{e.triggers[0].predicate={all:[{option:'event:target:self'},{option:'event:damage:reduces-to-0'}]};}),/was not offered/);
+survivalCaught(change(survival,e=>{e.actions[0].effects[0].data.wounded=2;}),/Wounded is/);
+survivalCaught({...survival,resources:[{...survival.resources[0],id:'other/pool'}]},/daily use debit/);
+assert.deepEqual(checkSurvivalEntry({...survival,sourceId:'feats:unknown'},rng()).gaps,['owner is not granted the live action']);
 // Mechanics no live action plays are a gap, not a pass.
 const alone=checkReactionEntry(entry(standStill),runtime.filter(e=>e.sourceId!==standStill),rng());
 assert.deepEqual([alone.trials,alone.gaps],[0,['no live action plays these mechanics']]);
