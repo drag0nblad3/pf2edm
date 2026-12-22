@@ -1,15 +1,16 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {awaitingVerification,compileDocs,compileEntry,type SourceDoc} from '../scripts/compile-entries';
+import {awaitingVerification,compileDocs,compileEntry,runtimeEntries,serializeEntries,type SourceDoc} from '../scripts/compile-entries';
 import {parseEffects} from '../scripts/entry-effects-grammar.mjs';
 import overrides from '../src/data/compendium/ir-overrides.json';
-import {REACTION_STRIKE_PROFILES} from '../src/lib/rules/integration/legacyReactiveStrike';
 import {RuleRegistry} from '../src/lib/rules/core/ruleRegistry';
 import {nativeOptionDomain,projectNativeRollOptions} from '../src/lib/rules/core/nativeRollOptions';
 import {entryReactionBindings} from '../src/lib/rules/core/entryTriggers';
-import {actorDistanceFact,parseTrigger,triggerOptions} from '../scripts/entry-triggers-grammar.mjs';
+import {parseTrigger} from '../scripts/entry-triggers-grammar.mjs';
+import {reactionStrikeDisrupts} from '../src/lib/rules/integration/legacyReactiveStrike';
+import {compiledReactions} from '../src/lib/rules/imports/actionGrants';
+import {actorDistanceFact,triggerOptions} from '../src/lib/rules/core/triggerOptions.mjs';
 import {matchesPredicate} from '../src/lib/rules/core/predicates';
-import {matchReactionTrigger} from '../src/lib/rules/resolution/reactionTriggers.mjs';
 import type {CompiledTrigger,RuleContext} from '../src/lib/rules/core/contracts';
 
 const pinned=new Map<string,SourceDoc>();
@@ -30,34 +31,44 @@ assert.equal(ferocity.actions[0].automation,'manual');
 assert.equal(ferocity.status,'partial');
 assert.ok(ferocity.unresolvedClauses.length);
 
-// Compiled Reactive Strike agrees with the shipped matcher on every phase.
+// Every phase of the Reactive Strike trigger. A manipulate action provokes when
+// it starts, a ranged attack before its check, a move when it leaves a square,
+// and a move that stays in place when it ends. Forced movement never provokes.
 const strike=entry('actions:KAVf7AmRnbCAHrkT');
 const o=triggerOptions;
 const matches=(triggers:readonly CompiledTrigger[],event:string,options:string[],traits:string[])=>triggers.some(t=>t.event===event&&
  matchesPredicate(t.predicate,{actorId:'r',targetIds:[],source:strike.actions[0].source,actionId:'x',traits:{action:traits.map(id=>({id}))},options,facts:{}} as RuleContext));
-for(const type of ['action.started','check.before','movement.leave','action.completed'] as const)for(const trait of ['move','manipulate'])
+for(const type of ['action.started','check.before','movement.leave','movement.enter','action.completed'] as const)for(const trait of ['move','manipulate'])
  for(const inReach of [true,false])for(const ranged of [true,false])for(const voluntary of [true,false])for(const left of [true,false]){
-  const shipped=matchReactionTrigger('reactive-strike',{id:'e',transactionId:'t',actorId:'a',actionId:'x',targetIds:[],type,data:{}},'r',
-   {actionTraits:[{id:trait}],inMeleeReach:inReach,checkKind:'attack',rangedAttack:ranged,voluntaryMove:voluntary,leftSquare:left}).eligible;
+  const moved=trait==='move'&&voluntary;
+  const expected=inReach&&(type==='action.started'?trait==='manipulate':type==='check.before'?ranged:type==='movement.leave'?moved:type==='action.completed'?moved&&!left:false);
   const options=[o.attack,...inReach?[o.inReach]:[],...ranged?[o.ranged]:[],...voluntary?[o.voluntaryMove]:[],...left?[]:[o.stationary]];
-  assert.equal(matches(strike.triggers,type,options,[trait]),shipped,[type,trait,inReach,ranged,voluntary,left].join());
+  assert.equal(matches(strike.triggers,type,options,[trait]),expected,[type,trait,inReach,ranged,voluntary,left].join());
  }
 
-// The three reaction Strikes compile in full and agree with the live profile
-// table on trigger phases and on what a critical hit disrupts.
-const live={'reaction:reactive-strike':'actions:KAVf7AmRnbCAHrkT','reaction:stand-still':'feats:Mj1KTiAwwovm7K9f','reaction:disrupt-prey':'feats:qav9ec9cR4lFcz3C'} as Record<string,string>;
-const phaseEvent={manipulate:'action.started',ranged:'check.before',departure:'movement.leave',stationary:'action.completed'};
-assert.equal(REACTION_STRIKE_PROFILES.length,Object.keys(live).length);
-for(const profile of REACTION_STRIKE_PROFILES){
- const e=entry(live[profile.actionId]),[strikeEffect,disrupt]=e.actions[0].effects;
- assert.equal(e.actions[0].automation,'automated',profile.actionId);
+// The live reaction Strikes: published trigger phases, prey limit and what a
+// critical hit disrupts.
+const live={
+ 'reaction:reactive-strike':{events:['action.started','check.before','movement.leave','action.completed'],prey:false,disrupts:['manipulate']},
+ 'reaction:stand-still':{events:['movement.leave','action.completed'],prey:false,disrupts:['move']},
+ 'reaction:disrupt-prey':{events:['action.started','movement.leave','action.completed'],prey:true,disrupts:['manipulate','move']},
+};
+assert.deepEqual(compiledReactions.map(r=>r.actionId),Object.keys(live));
+for(const {actionId,entryId} of compiledReactions){
+ const e=entry(entryId),expected=live[actionId],[strikeEffect,disrupt]=e.actions[0].effects;
+ assert.equal(e.actions[0].automation,'automated',actionId);
  assert.deepEqual(e.unresolvedClauses,[awaitingVerification]);
- assert.deepEqual([...e.triggers.map(t=>t.event)].sort(),profile.phases.map(p=>phaseEvent[p]).sort());
- assert.equal(e.triggers.every(t=>JSON.stringify(t.predicate).includes(o.prey)),profile.preyOnly===true);
+ assert.deepEqual(e.triggers.map(t=>t.event),expected.events);
+ assert.ok(e.triggers.every(t=>JSON.stringify(t.predicate).includes(o.prey)===expected.prey));
  assert.deepEqual(disrupt.when,{effectId:strikeEffect.id,outcomes:['criticalSuccess']});
- assert.deepEqual(disrupt.data.triggerTrait?[disrupt.data.triggerTrait]:['manipulate','move'],[...profile.disrupts]);
+ assert.deepEqual((['manipulate','move'] as const).filter(p=>reactionStrikeDisrupts(actionId,p)),expected.disrupts);
  assert.equal(entryReactionBindings({entry:e,ownerId:'a',applicationId:'x',order:0}).length,e.triggers.length,'offered by shared dispatch');
 }
+assert.equal(reactionStrikeDisrupts('reaction:shield-block','move'),false);
+// The committed shard is exactly what these sources compile to.
+const reviewed=Object.fromEntries(Object.entries(overrides.entries).filter(([id])=>pinned.has(id)));
+assert.equal(readFileSync(new URL('../src/data/compendium/compiled-entries.json',import.meta.url),'utf8'),
+ serializeEntries(runtimeEntries(compileDocs(pinned.values(),reviewed))),'run bun scripts/compile-entries.ts --runtime');
 assert.equal(strike.actions[0].effects[0].data.multipleAttackPenalty,'ignored');
 // One unread sentence leaves the whole ability uncompiled; stale corrections fail.
 assert.equal(parseEffects('Make a melee Strike against the triggering creature. If it hits, you can Step.'),undefined);
