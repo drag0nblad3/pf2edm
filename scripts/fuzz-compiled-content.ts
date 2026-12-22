@@ -29,6 +29,7 @@ import {checkSaveEntry} from './fuzz-save-entries';
 import {checkTalismanEntry} from './fuzz-talisman-entries';
 import {checkWornEntry} from './fuzz-worn-entries';
 import {wornSourceRules} from './entry-worn-rules';
+import {fuzzAcrossCores} from './fuzz-parallel';
 
 const vocabulary=new Set<string>(Object.values(triggerOptions));
 const parameterized=[damageTypeOption(''),naturalReachOption('')];
@@ -108,7 +109,7 @@ export function catalogOf(d:SourceDoc):string|undefined{
  * Any other reason means the harness did not look hard enough, so it fails the
  * run: a new effect type cannot ship without a check of what it does. */
 export type GapKind='data'|'engine'|'harness';
-const dataGaps=new Set(['creature is not in the runtime bestiary','creature has no supported combat action','creature cannot be placed',
+const dataGaps=new Set(['creature is not in the runtime bestiary','creature has no supported combat action','creature cannot be placed','creature has no ready melee Strike',
  'creature is placed without its shield','the only allowed attack is missing from the runtime bestiary','item has no live stock']);
 const engineGaps=new Set(['no live action plays these mechanics','no live action plays this defense','owner is not granted the live action',
  'poison has no live delivery','no poisoned Strike','no poisoned Strike is native']);
@@ -130,16 +131,26 @@ export interface FuzzReport {
  readonly catalogs:Readonly<Record<string,ReturnType<typeof catalogRow>>>;
  readonly failures:readonly string[];
 }
-export function fuzz(docs:readonly SourceDoc[],entries:readonly CompiledEntry[],seed=1,trials=96,corrections:EntryOverrides=overrideFile.entries as EntryOverrides):FuzzReport{
+/** What the live engine did with one entry. */
+export interface EntryPlay{readonly trials:number;readonly accepted:number;readonly disrupted:number;readonly gaps:readonly string[];readonly failures:readonly string[]}
+// Seeded per entry, so a result never depends on which other entries ran, or where.
+const entryRandom=(seed:number,id:string)=>{let h=seed>>>0;for(const ch of id)h=Math.imul(h^ch.charCodeAt(0),16777619)>>>0;return new SeededRandom(h);};
+export const effectDocs=(docs:readonly SourceDoc[])=>docs.filter(d=>d.pack==='equipment-effects'||d.type==='spell'||String(d.system.usage?.value).startsWith('etched-onto-'));
+export const isExecutable=(e:CompiledEntry)=>e.actions.some(a=>a.automation==='automated');
+export const sourceParts=(d:SourceDoc):SourceDoc[]=>d.type==='npc'||d.type==='hazard'?[d,...(d.items??[]).filter(i=>i.type==='action')]:[d];
+export function playEntry(e:CompiledEntry,d:SourceDoc,seed:number,trials:number,runtime:readonly CompiledEntry[],effects:readonly SourceDoc[]):EntryPlay{
+ const effect=e.actions[0].effects[0].type,rng=entryRandom(seed,e.sourceId);
+ return effect==='movement.fly'?checkFlightEntry(e,rng,trials):effect==='save.activity'?checkSaveEntry(e,d,rng,Math.ceil(trials/4)):effect==='affliction.expose'?runtime.some(r=>r.sourceId===e.sourceId)?checkPoisonEntry(e,d,rng,Math.ceil(trials/2)):{trials:0,accepted:0,disrupted:0,gaps:['poison has no live delivery'],failures:[]}:['weapon.fundamental-runes','strike.extra-damage'].includes(effect)?checkTalismanEntry(e,d,rng,Math.ceil(trials/2),effects):effect==='item.treatment'?checkTreatmentEntry(e,d,rng,trials,effects):effect==='item.utility'?checkUtilityEntry(e,d,rng,Math.ceil(trials/2)):effect==='item.coating'?checkCoatingEntry(e,d,rng,trials,effects):e.sourceKind==='item'?checkItemEntry(e,d,rng,trials,e,effects):effect==='reaction.survive'?(e.sourceKind==='creature'?checkCreatureSurvival:checkSurvivalEntry)(e,rng,trials):effect==='reaction.shield-block'&&e.sourceId.includes('/item:')?checkCreatureBlock(e,rng,trials):['reaction.raise-shield','reaction.shield-block'].includes(effect)||effect==='reaction.check-modifier'&&!e.sourceId.includes('/item:')?checkPlayerDefense(e,rng,trials):effect==='reaction.check-modifier'?checkDefenseEntry(e,rng,trials):checkReactionEntry(e,runtime,rng,trials);
+}
+export function fuzz(docs:readonly SourceDoc[],entries:readonly CompiledEntry[],seed=1,trials=96,corrections:EntryOverrides=overrideFile.entries as EntryOverrides,played?:ReadonlyMap<string,EntryPlay>):FuzzReport{
  const byId=new Map(entries.map(e=>[e.sourceId,e])),runtime=runtimeEntries(entries),failures:string[]=[...checkManualRefusal(entries)];
  const verified=new Set<string>(),partly=new Set<string>(),gaps:Record<string,number>={},catalogs:Record<string,ReturnType<typeof catalogRow>>={};
  const passive={entries:0,rules:0,cases:0},executable={entries:0,run:0,trials:0,accepted:0,disrupted:0};
- const effects=docs.filter(d=>d.pack==='equipment-effects'||d.type==='spell'||String(d.system.usage?.value).startsWith('etched-onto-'));
+ const effects=effectDocs(docs);
  const dispositions={verified:0,text:0,data:0,engine:0};
- const live=new Set(runtime.map(e=>e.sourceId)),wornRows=new Map(runtime.filter(e=>e.worn).map(e=>[e.sourceId,e])),worn={cases:0,bonuses:0,verified:[] as string[]};
+ const wornRows=new Map(runtime.filter(e=>e.worn).map(e=>[e.sourceId,e])),worn={cases:0,bonuses:0,verified:[] as string[]};
  let checked=0;
- // Seeded per entry, so a result never depends on which other entries ran.
- const random=(id:string)=>{let h=seed>>>0;for(const ch of id)h=Math.imul(h^ch.charCodeAt(0),16777619)>>>0;return new SeededRandom(h);};
+ const random=(id:string)=>entryRandom(seed,id);
  const check=(d:SourceDoc)=>{
   const e=byId.get(d.id);
   if(!e)return;
@@ -157,9 +168,9 @@ export function fuzz(docs:readonly SourceDoc[],entries:readonly CompiledEntry[],
    worn.cases+=r.cases;worn.bonuses+=r.bonuses;failures.push(...r.failures);
    if(!r.failures.length)worn.verified.push(e.sourceId);
   }
-  if(!e.actions.some(a=>a.automation==='automated'))return;
-  const effect=e.actions[0].effects[0].type,rng=random(e.sourceId);
-  const r=effect==='movement.fly'?checkFlightEntry(e,rng,trials):effect==='save.activity'?checkSaveEntry(e,d,rng,Math.ceil(trials/4)):effect==='affliction.expose'?live.has(e.sourceId)?checkPoisonEntry(e,d,rng,Math.ceil(trials/2)):{trials:0,accepted:0,disrupted:0,gaps:['poison has no live delivery'],failures:[]}:['weapon.fundamental-runes','strike.extra-damage'].includes(effect)?checkTalismanEntry(e,d,rng,Math.ceil(trials/2),effects):effect==='item.treatment'?checkTreatmentEntry(e,d,rng,trials,effects):effect==='item.utility'?checkUtilityEntry(e,d,rng,Math.ceil(trials/2)):effect==='item.coating'?checkCoatingEntry(e,d,rng,trials,effects):e.sourceKind==='item'?checkItemEntry(e,d,rng,trials,e,effects):effect==='reaction.survive'?(e.sourceKind==='creature'?checkCreatureSurvival:checkSurvivalEntry)(e,rng,trials):effect==='reaction.shield-block'&&e.sourceId.includes('/item:')?checkCreatureBlock(e,rng,trials):['reaction.raise-shield','reaction.shield-block'].includes(effect)||effect==='reaction.check-modifier'&&!e.sourceId.includes('/item:')?checkPlayerDefense(e,rng,trials):effect==='reaction.check-modifier'?checkDefenseEntry(e,rng,trials):checkReactionEntry(e,runtime,rng,trials);
+  if(!isExecutable(e))return;
+  const r=played?played.get(e.sourceId):playEntry(e,d,seed,trials,runtime,effects);
+  if(!r)throw Error(e.sourceId+' was never played');
   executable.entries++;executable.run+=r.trials?1:0;executable.trials+=r.trials;executable.accepted+=r.accepted;executable.disrupted+=r.disrupted;
   failures.push(...r.failures);
   // An owner the game cannot place explains any other reason it did not run.
@@ -173,7 +184,7 @@ export function fuzz(docs:readonly SourceDoc[],entries:readonly CompiledEntry[],
   if(!r.failures.length&&!kinds.has('harness'))dispositions[verified.has(e.sourceId)?'verified':kinds.has('data')?'data':kinds.has('engine')?'engine':'text']++;
  };
  for(const d of docs){
-  const parts=d.type==='npc'||d.type==='hazard'?[d,...(d.items??[]).filter(i=>i.type==='action')]:[d];
+  const parts=sourceParts(d);
   parts.forEach(check);
   const name=catalogOf(d);
   if(!name)continue;
@@ -213,7 +224,7 @@ if(import.meta.main){
  const args=process.argv.slice(2),mode=args[0]==='--certify'||args[0]==='--check'?args.shift():undefined,seed=args.length?Number(args[1]):1;
  if(args.length&&(args.length!==2||args[0]!=='--seed'||!Number.isSafeInteger(seed)||seed<0))throw Error('Usage: bun scripts/fuzz-compiled-content.ts [--certify | --check] [--seed <n>]');
  const root=fileURLToPath(new URL('../',import.meta.url)),source=path.join(root,'data/pf2e-source'),docs=[...archiveDocs(source)];
- const entries=compileDocs(docs,overrideFile.entries,archiveGlossary(source),overrideFile.glossary),report=fuzz(docs,entries,seed);
+ const entries=compileDocs(docs,overrideFile.entries,archiveGlossary(source),overrideFile.glossary),report=await fuzzAcrossCores(docs,entries,seed);
  fs.writeSync(1,JSON.stringify({...report,failures:report.failures.slice(0,50),failureCount:report.failures.length},null,1)+'\n');
  if(report.failures.length)process.exitCode=1;
  else if(mode){

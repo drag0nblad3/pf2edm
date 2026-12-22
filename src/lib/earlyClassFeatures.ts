@@ -224,8 +224,9 @@ export const CLASS_STANCE_PREFIX = 'feat:class-stance:';
 export function classStanceActionId(stance: ClassStanceName): string {
   return CLASS_STANCE_PREFIX + stance.toLowerCase().replace(/[^a-z]+/g, '-');
 }
+const stanceByActionId = new Map(CLASS_STANCES.map(s => [classStanceActionId(s), s]));
 export function classStanceFromActionId(id: string | undefined): ClassStanceName | undefined {
-  return CLASS_STANCES.find(s => classStanceActionId(s) === id);
+  return id === undefined ? undefined : stanceByActionId.get(id);
 }
 export function activeClassStance(actor: HasStance): ClassStanceName | undefined {
   return classStanceFromActionId(actor.stanceState?.active?.id);
