@@ -294,6 +294,7 @@ export function ensureCharacterInventory(sheet: CharacterSheet, legacyIndices?: 
       bulkVerified:prev?.bulkVerified,
       containerId:prev?.containerId,
       aeonSocketId:prev?.aeonSocketId,
+      ...(prev?.madeFor ? { madeFor: prev.madeFor } : {}),
     });
   }
 

@@ -16,6 +16,7 @@ import {constructSpellDefense} from '../integration/constructCompanion';
 import {innovationArmorSpellDefense} from '../integration/inventorArmorInnovation';
 import {livingFortificationAC} from '../integration/gunslingerInitiativeDeeds';
 import {scopedClassModifiers} from '../imports/scopedClassRules';
+import {wornArmorClass} from '../imports/wornSaveModifiers';
 import {weaponParryAC} from '../traits/weaponParry';
 import type {CompiledEffectClockContext} from '../effects/compiledEffects';
 import {isOffGuardAgainst,creatureCoverBonus} from './defensiveGeometry';
@@ -44,17 +45,18 @@ export function getEffectiveAC(
   attacker: Combatant | null,
   allCombatants: Combatant[],
   tileMap: Map<string, GridTile>,
-  opts?: { spell?:boolean; ranged?: boolean; area?: boolean; extraCircumstanceAC?:number; activityOffGuard?:boolean; trapAttack?:boolean; ignoreLesserCover?:boolean; ignoreLesserCoverActorId?:string; shootingStar?:boolean; bombSourceId?:string; effectClock?:CompiledEffectClockContext; effectTraits?:readonly string[]; extraModifiers?:readonly NumericModifier[]; modifierAdjustments?:readonly NumericModifierAdjustment[] }
+  opts?: { spell?:boolean; ranged?: boolean; area?: boolean; extraCircumstanceAC?:number; activityOffGuard?:boolean; movementReaction?:boolean; trapAttack?:boolean; ignoreLesserCover?:boolean; ignoreLesserCoverActorId?:string; shootingStar?:boolean; bombSourceId?:string; effectClock?:CompiledEffectClockContext; effectTraits?:readonly string[]; extraModifiers?:readonly NumericModifier[]; modifierAdjustments?:readonly NumericModifierAdjustment[] }
 ) {
   const {offGuard,flanked}=isOffGuardAgainst(target,attacker,allCombatants,opts?.ranged===false&&!opts?.area);
   const isOffGuard=offGuard||opts?.activityOffGuard===true||aquaticOffGuard(target,tileMap)||
     (!!attacker&&!opts?.area&&!opts?.trapAttack&&publishedTerrainAdvantageOffGuard(attacker,target,tileMap));
+  const worn=wornArmorClass(target,{flanked,movementReaction:opts?.movementReaction,originTraits:attacker?.traits,effectTraits:opts?.effectTraits});
   // Geometry and legacy effect adapters contribute candidates; C owns the
   // sign-specific typed stacking. Do not count inherited Off-Guard twice.
   const candidates:NumericModifier[]=[
     ...constructSpellDefense(target,opts?.spell===true),...innovationArmorSpellDefense(target,opts?.spell===true),
     ...scopedClassModifiers(target,'ac',{ranged:opts?.area?undefined:opts?.ranged,originTraits:attacker?.traits}),
-    ...coatedArmorModifiers(target),{source:'Item Coating (ward)',type:'circumstance',value:coatingWard(target.conditions)?.ac??0},...livingFortificationAC(target),...earthJunctionAC(target),...metalAuraACModifiers(target,allCombatants,tileMap),
+    ...worn.candidates,...coatedArmorModifiers(target),{source:'Item Coating (ward)',type:'circumstance',value:coatingWard(target.conditions)?.ac??0},...livingFortificationAC(target),...earthJunctionAC(target),...metalAuraACModifiers(target,allCombatants,tileMap),
     ...monsterOriginDefenseModifiers(target,'ac',opts?.trapAttack===true?[...(attacker?.traits??[]),'trap']:attacker?.traits,opts?.trapAttack===true?['trap']:undefined),
     ...combatConditionCandidates(target,'ac',undefined,attacker?.id).filter(m=>m.source!=='off-guard'),
     ...liveCompiledModifiers(target,'ac',undefined,opts?.effectClock),
@@ -135,7 +137,7 @@ export function getEffectiveAC(
   });
   candidates.unshift(...owned.candidates);
   if(coverBonus>0)candidates.push({source:'Cover',type:'circumstance',value:coverBonus});
-  const composed=stagedEquipmentArmorClass(target,[...candidates,...(opts?.extraModifiers??[])],opts?.modifierAdjustments);
+  const composed=stagedEquipmentArmorClass(target,[...candidates,...(opts?.extraModifiers??[])],opts?.modifierAdjustments,worn);
   const resolved=composed??stackModifiers([...candidates,...(opts?.extraModifiers??[])],opts?.modifierAdjustments);
   const applied=resolved.trace.filter(t=>t.applied).map(t=>t.modifier);
   const circumstanceBonus=applied.filter(m=>m.type==='circumstance'&&m.value>0).reduce((n,m)=>n+m.value,0);

@@ -3,6 +3,7 @@ import {ancestryIdentity} from '../../characterSourceFacts';
 import {occupiedSquareKeys} from '../combat/gridGeometry';
 import {isAirborne} from '../combat/groundContact';
 import {reviewedSwimSpeed,waterFootprint} from '../combat/waterMovement';
+import {derivedSpeedFraction} from '../combat/derivedSpeeds';
 import {ownsPublishedTerrainTravel} from './publishedTerrainTravel';
 
 /** Attacker-local Off-Guard from a source-owned terrain passive. The shared
@@ -19,5 +20,5 @@ export function publishedTerrainAdvantageOffGuard(attacker:Combatant,target:Comb
   const tile=tiles.get(k);
   return (tile?.terrain==='difficult'||tile?.terrain==='greater_difficult')&&(tile.elevationFt??0)===(target.zFt??0);
  });
- return difficult||waterFootprint(target,tiles)&&reviewedSwimSpeed(target)===undefined;
+ return difficult||waterFootprint(target,tiles)&&reviewedSwimSpeed(target)===undefined&&derivedSpeedFraction(target,'swim')===undefined;
 }

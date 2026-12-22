@@ -394,6 +394,7 @@ export function resolvePilotStrike(
    ignoreLesserCover:aim,ignoreLesserCoverActorId:options.ignoreLesserCoverActorId,
    activityOffGuard:(mode==='subordinate'||mode==='reaction')&&options.activityOffGuard===true||stumblingSwingOffGuard(attacker,targetId,weapon),
    extraCircumstanceAC:Math.max(options.l4AcBonus??0,options.deflectProjectile?DEFLECT_PROJECTILE_AC:options.fanBlock||options.flashyDodge?2:options.dodge?nimbleDodgeBonus(target):0),
+   movementReaction:mode==='reaction'&&options.movementReaction===true,
    extraModifiers:[...defensiveProjected.modifiers,...(defended?armedBonuses:[]),...classFeatMovementReactionDefense(target,mode==='reaction'&&options.movementReaction===true),...blessedSwiftnessReactionDefense(
      target,
      attacker,

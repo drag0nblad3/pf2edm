@@ -8,7 +8,8 @@ import {ancestryAllSpeedModifiers,ancestryLandSpeedModifiers} from '../../ancest
 import {nimbleCrawlRank,ownsLowLevelSource,lowLevelSkillSources} from '../exploration/lowLevelSkillFeats';
 import {clingingFollowers,clingingStepFits,clingingSpeedModifiers} from '../integration/clingingAttachment';
 import {waterSprintRank,waterSprintSurfaceStep} from './waterSprint';
-import {classFeatAthleteSpeedFraction,classFeatSwimEqualsLand} from './classFeatPassives';
+import {derivedSpeedFraction} from './derivedSpeeds';
+import {wornSpeedModifiers} from '../imports/wornMovement';
 import {ancestryFlight} from './ancestryFlight';
 import {tenaciousActive} from '../integration/fighterStances';
 import {hasDwarfFeat} from '../../ancestryFeatEffects';
@@ -132,8 +133,7 @@ export function movementAllowanceFt(actor:Combatant,allCombatants:readonly Comba
   const alternate=mode==='swim'?reviewedSwimSpeed(actor):mode==='climb'?reviewedClimbSpeed(actor):customSpeedFt;
   if(mode==='swim'&&!canUseSwim(actor))return 0;
   // The derived Swim Speed already includes live land modifiers; do not apply them twice.
-  const athlete=(mode==='climb'||mode==='swim')?classFeatAthleteSpeedFraction(actor):undefined;
-  const fraction=mode==='swim'&&(timedConsumableSwimEqualsLand(actor.conditions)||classFeatSwimEqualsLand(actor))?1:athlete;
+  const fraction=mode==='climb'||mode==='swim'?derivedSpeedFraction(actor,mode):undefined;
   const derivedSpeed=fraction===undefined?undefined:Math.floor(movementAllowanceFt(actor,allCombatants,'stride',undefined,5,nowSeconds)*fraction);
   if(derivedSpeed!==undefined&&alternate===undefined)return derivedSpeed;
   // Encounter speed already includes the Strength reduction. Restore only
@@ -149,7 +149,7 @@ export function movementAllowanceFt(actor:Combatant,allCombatants:readonly Comba
     alternate===undefined&&!isFlying?nativeClassLandSpeedBonus(actor):0,
     alternate===undefined&&!isFlying?blessedSwiftnessSpeed(actor,allCombatants):0,
     alternate===undefined?Math.max(0,stanceSpeedModifierFt({...actor,armored:actor.wearingArmor})):0);
-  const stacked=stackModifiers([{source:'mount:gallop',type:'circumstance',value:actor.galloping&&mode==='stride'?10:0},{source:'condition:movement-speed-bonus',type:'circumstance',value:mode==='stride'?Math.max(0,actor.conditions.find(c=>c.name==='Movement Speed Bonus')?.value??0):0},...compiled,...(alternate===undefined&&!isFlying?coatingSpeedModifiers(actor.conditions):[]),...l4StatusSpeedModifiers(actor),...(mode!=='swim'&&mode!=='climb'?kineticAirAuraSpeedModifiers(actor):[]),...clingingSpeedModifiers(actor,allCombatants),...impalementSpeedModifiers(actor.conditions),...(alternate===undefined&&!isFlying?conditionOwnedSpeedModifiers(actor.conditions):[]),...conditionOwnedSpeedModifiers(actor.conditions,true),...staggeringFireSpeedModifiers(actor),...timedConsumableAllSpeedModifiers(actor.conditions),...ancestryAllSpeedModifiers(actor),...(alternate===undefined&&!isFlying?ancestryLandSpeedModifiers(actor):[]),...(alternate===undefined&&!isFlying?timedConsumableSpeedModifiers(actor.conditions):[]),{source:'legacy:status-speed',type:'status',value:legacyStatusBonus},{source:'feats:elbj75qsUerbM725',type:'status',value:actor.nativeArchetypeSpeedBaseline?scoutSpeedStatus(actor):0},...(actor.side==='enemy'&&mode==='stride'&&hasCondition(actor,'Scamper')?[{source:'creature:scamper',type:'untyped' as const,value:5}]:[])]);
+  const stacked=stackModifiers([{source:'mount:gallop',type:'circumstance',value:actor.galloping&&mode==='stride'?10:0},{source:'condition:movement-speed-bonus',type:'circumstance',value:mode==='stride'?Math.max(0,actor.conditions.find(c=>c.name==='Movement Speed Bonus')?.value??0):0},...compiled,...wornSpeedModifiers(actor,isFlying?'fly':alternate!==undefined&&(mode==='climb'||mode==='swim')?mode:'land'),...(alternate===undefined&&!isFlying?coatingSpeedModifiers(actor.conditions):[]),...l4StatusSpeedModifiers(actor),...(mode!=='swim'&&mode!=='climb'?kineticAirAuraSpeedModifiers(actor):[]),...clingingSpeedModifiers(actor,allCombatants),...impalementSpeedModifiers(actor.conditions),...(alternate===undefined&&!isFlying?conditionOwnedSpeedModifiers(actor.conditions):[]),...conditionOwnedSpeedModifiers(actor.conditions,true),...staggeringFireSpeedModifiers(actor),...timedConsumableAllSpeedModifiers(actor.conditions),...ancestryAllSpeedModifiers(actor),...(alternate===undefined&&!isFlying?ancestryLandSpeedModifiers(actor):[]),...(alternate===undefined&&!isFlying?timedConsumableSpeedModifiers(actor.conditions):[]),{source:'legacy:status-speed',type:'status',value:legacyStatusBonus},{source:'feats:elbj75qsUerbM725',type:'status',value:actor.nativeArchetypeSpeedBaseline?scoutSpeedStatus(actor):0},...(actor.side==='enemy'&&mode==='stride'&&hasCondition(actor,'Scamper')?[{source:'creature:scamper',type:'untyped' as const,value:5}]:[])]);
   const speedBonuses=stacked.trace.filter(t=>t.applied&&t.modifier.value>0).reduce((n,t)=>n+t.modifier.value,0);
   const speedPenalties=stacked.trace.filter(t=>t.applied&&t.modifier.value<0).map(t=>-t.modifier.value);
   const speed=adjustedSpeed(baseSpeed,speedBonuses

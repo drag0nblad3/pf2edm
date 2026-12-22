@@ -4,7 +4,8 @@ import {ownedMonsterClimbSpeed} from '../integration/publishedMonsterSpeeds';
 import {earthAuraDifficultStep,earthAuraOwners} from '../integration/kineticistAuraJunctions';
 import {activeClassStance} from '../../earlyClassFeatures';
 import {gorillaPoundClimbSpeed} from './monkFeatRules';
-import {ignoresClassFeatTerrain,classFeatAthleteSpeedFraction} from './classFeatPassives';
+import {ignoresClassFeatTerrain} from './classFeatPassives';
+import {derivedSpeedFraction} from './derivedSpeeds';
 import {commanderTrainingSpeed,MOUNTAINEERING_TRAINING} from '../integration/commanderTacticAuthority';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {temporaryTerrainMovementKeys} from '../integration/temporaryBattlefieldTerrain';
@@ -73,7 +74,7 @@ export function movementTraversalStep(actor:Combatant,from:Point,to:Point,tileMa
  const paidDifficultStep=mode==='step'&&!blind&&smokeThroughBamboo(actor)&&!tiles.some(t=>t?.terrain==='water');
  const wades=()=>['stride','step','sneak','tumble','crawl'].includes(mode)&&!!ownedArchetypeGrant(actor,'viking');
  if(mode==='swim'&&(!canUseSwim(actor)||flying||up!==0||down!==0||!waterFootprint({...actor,...from},tileMap)||!waterFootprint({...actor,...to},tileMap)))return;
- const nativeClimb=mode==='climb'&&(reviewedClimbSpeed(actor)!==undefined||classFeatAthleteSpeedFraction(actor)!==undefined);
+ const nativeClimb=mode==='climb'&&(reviewedClimbSpeed(actor)!==undefined||derivedSpeedFraction(actor,'climb')!==undefined);
  if(nativeClimb&&tiles.some(t=>t?.terrain==='water'))return;
  if(!flying&&mode!=='climb'&&up>5)return;
  if(mode==='step'&&(up!==0||down!==0))return;
