@@ -13,7 +13,7 @@ import { SUDDEN_CHARGE, BEAST_CHARGE, DEFENSIVE_ADVANCE,type ChargeSelection } f
 import { RUNNING_RELOAD } from './runningReload';
 import { QUICK_DRAW,QUICK_SHOT,BRANDISHING_DRAW } from './quickDraw';
 import {type EquipmentActionId, type EquipmentSelection} from './equipmentActions';
-import { IMPROVED_GRAB } from './strikeFollowupDefinitions';
+import { isFreeStrikeFollowup } from './strikeFollowupDefinitions';
 export {resuscitateRequest} from './nativeResuscitate';
 export {treatPoisonRequest} from './nativePoisonTreatment';
 export {firstAidRequest} from './nativeFirstAid';
@@ -96,7 +96,7 @@ function geometryForSnapshot(snapshot:CombatantSnapshot,g:GroundGeometry,actionI
  const encounter=projectLinkedCombatantEncounter(g.encounter,snapshot.state);
  const tileMap=projectBattlefieldTiles(encounter,snapshot.receipts,snapshot.state,g.tileMap);
  const physicalGroundCopies=actionId===PICKUP_PHYSICAL&&g.strike?projectExpendedPhysicalCopies(snapshot,g.encounter,g.strike.round):undefined;
- return {...g,encounter,tileMap,physicalGroundCopies,unattendedItemLocations:actionId===PICKUP_ITEM||actionId===RELEASE_ITEM||actionId===PACK_SEEK||actionId&&looseConsumableTag(getBasicCombatRegistry().action(actionId))?projectUnattendedItems(snapshot,g.encounter,id=>getBasicCombatRegistry().action(id)):undefined,...(g.strike?{strike:{...g.strike,encounter,tileMap,previousAttackEvidence:previousAttackEvidence(snapshot),previousMovementEvidence:previousMovementEvidence(snapshot),immediateFollowupHit:actionId===IMPROVED_GRAB||actionId===STEAL_SHADOW||actionId===POISON_TOOTH?immediateNativeFollowupHit(snapshot):undefined}}:{})};
+ return {...g,encounter,tileMap,physicalGroundCopies,unattendedItemLocations:actionId===PICKUP_ITEM||actionId===RELEASE_ITEM||actionId===PACK_SEEK||actionId&&looseConsumableTag(getBasicCombatRegistry().action(actionId))?projectUnattendedItems(snapshot,g.encounter,id=>getBasicCombatRegistry().action(id)):undefined,...(g.strike?{strike:{...g.strike,encounter,tileMap,previousAttackEvidence:previousAttackEvidence(snapshot),previousMovementEvidence:previousMovementEvidence(snapshot),immediateFollowupHit:actionId&&isFreeStrikeFollowup(actionId)||actionId===STEAL_SHADOW||actionId===POISON_TOOTH?immediateNativeFollowupHit(snapshot):undefined}}:{})};
 }
 export function previewBasicAction(snapshot: CombatantSnapshot, request: ActionRequest,geometry?:GroundGeometry) {
   if(isFeatSpellProgramAction(request.actionId)&&geometry?.strike)return {route:'resolver' as const,result:previewFeatSpellProgram(snapshot,request,geometry.strike)};
