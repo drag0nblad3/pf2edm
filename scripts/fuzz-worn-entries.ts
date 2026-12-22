@@ -123,14 +123,15 @@ export function checkWornEntry(entry:CompiledEntry,doc:SourceDoc,corrections:rea
  const shares:Record<string,number>={'@actor.system.movement.speeds.land.value':1,'@actor.system.movement.speeds.land.value*0.5':.5};
  // Speeds: land, an alternate Speed the wearer already has, one the item grants, and flight.
  const granted=(mode:string)=>Math.max(0,...published.flatMap((r,i)=>r.key==='BaseSpeed'&&compiled.has(i)&&r.selector===mode&&sourcePredicate(r.predicate,new Set())?[shares[String(r.value)]??0]:[]));
- if(granted('climb')+granted('swim')>0||played.some(r=>[r.selector].flat().some(s=>/-speeds?$/.test(String(s)))))for(const base of [25,30])for(const own of [undefined,20])for(const fleeing of [false,true]){
+ const grants=(mode:string)=>entry.rules.some(r=>r.type==='BaseSpeed'&&r.data.selector===mode);
+ if(grants('climb')||grants('swim')||played.some(r=>[r.selector].flat().some(s=>/-speeds?$/.test(String(s)))))for(const base of [25,30])for(const own of [undefined,20])for(const fleeing of [false,true]){
   const facts=fleeing?['self:condition:fleeing']:[],bonus=(speed:string)=>best([...on(speed,facts),...on('all-speeds',facts)]).reduce((a,b)=>a+b,0);
   const move=(c:Combatant)=>({...c,speedFt:base,level:5,actionsRemaining:3,conditions:fleeing?[{name:'Fleeing'}]:[],...(own?{alternateSpeeds:{climb:own,swim:own}}:{})}) as unknown as Combatant;
   const land=base+bonus('land-speed'),label=[base,own,...facts].join(',');
   for(const speed of ['land','climb','swim','fly'] as const)compare(speed+' Speed '+label,[...on(speed+'-speed',facts),...on('all-speeds',facts)],c=>wornSpeedModifiers(move(c),speed));
   check('land Speed '+label,land,base,c=>movementAllowanceFt(move(c),[move(c)],'stride'));
   check('fly Speed '+label,40+best(on('all-speeds',facts)).reduce((a,b)=>a+b,0),40,c=>movementAllowanceFt(move(c),[move(c)],'fly',40));
-  for(const mode of ['climb','swim'] as const)if(own||granted(mode)){
+  for(const mode of ['climb','swim'] as const)if(own||grants(mode)){
    const without=movementAllowanceFt(move(others[0]),[move(others[0])],mode);
    check(mode+' Speed '+label,Math.max(own?own+bonus(mode+'-speed'):0,Math.floor(land*granted(mode))),without,c=>movementAllowanceFt(move(c),[move(c)],mode));
   }
