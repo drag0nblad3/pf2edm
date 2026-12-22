@@ -1,4 +1,4 @@
-import {consumableLightProfile} from '../lib/rules/integration/consumableLightDefinitions';
+import {compiledLight} from '../lib/rules/effects/compiledLights';
 import {heldConsumableLink} from '../lib/combatCarriedItems';
 import type {Dispatch,SetStateAction} from 'react';
 import {Heart} from 'lucide-react';
@@ -44,7 +44,7 @@ export function CombatBoardConsumables({context,mutagenSelections,setMutagenSele
                                   .filter(usable)
                                   .map((item) => {
                                     const pendingAffix=activatesWhenAffixed(item)&&!(armorTalisman(item.equipmentSourceId)?.movement&&!activateAffixedIssue([activeCombatant],activeCombatant.id,item.id,activeCombatant.id));
-                                    const healing=isNativeDrinkConsumable(item),objectItem=!!objectItemReview(item.equipmentSourceId),lightTool=isCoatingDose(item)||!!item.quickAlchemyExpiry&&!!consumableLightProfile(item.equipmentSourceId),ready=healing?healingDoseReadiness(activeCombatant,item):lightTool?{held:!!heldConsumableLink(activeCombatant,item),link:activeCombatant.carriedItems?.find(i=>i.consumableId===item.id)}:objectItem?{held:!!heldObjectItem(activeCombatant,item.id),link:activeCombatant.carriedItems?.find(i=>i.consumableId===item.id)}:undefined;
+                                    const healing=isNativeDrinkConsumable(item),objectItem=!!objectItemReview(item.equipmentSourceId),lightTool=isCoatingDose(item)||!!item.quickAlchemyExpiry&&!!compiledLight(item.equipmentSourceId),ready=healing?healingDoseReadiness(activeCombatant,item):lightTool?{held:!!heldConsumableLink(activeCombatant,item),link:activeCombatant.carriedItems?.find(i=>i.consumableId===item.id)}:objectItem?{held:!!heldObjectItem(activeCombatant,item.id),link:activeCombatant.carriedItems?.find(i=>i.consumableId===item.id)}:undefined;
                                     const link=ready?.link,selection=link?{kind:'item' as const,itemId:link.id}:undefined;
                                     const drawAllowed=!!selection&&canPay(activeCombatant,1)&&planEquipmentAction(storedCombatants,activeCombatant.id,'basic:draw',selection,boardStrikeGeometry()).route==='resolver';
                                     const recipient=selectedTarget&&selectedTarget.side!=='enemy'?selectedTarget:activeCombatant;

@@ -6,7 +6,7 @@ import {reviewedOrdinaryDoseStock} from './rules/integration/healingConsumableAd
 import {energyProfile,createdEnergyChoice} from './rules/integration/energyMutagenProfiles';
 import {createdMutagenChoice} from './rules/integration/temporaryMutagenSkills';
 import type {ConsumableItem} from '../types/pf2e';
-import {consumableLightStock,consumableLightProfile} from './rules/integration/consumableLightDefinitions';
+import {compiledLightStock,compiledLight} from './rules/effects/compiledLights';
 import {isReplacedAdventuringGear} from '../data/campaigns/adventurersKit';
 import {torchStock} from './torchStock';
 import {TORCH_SOURCE} from './rules/integration/illumination';
@@ -284,7 +284,7 @@ export function addInventoryItem(sheet: CharacterSheet, input: AddInventoryItemI
   const ordinaryDose=mutagenDose?undefined:reviewedOrdinaryDoseStock(exact,'dose-'+entryId,quantity);
   const talisman=affixedTalismanStock(exact,'talisman-'+entryId,quantity);
   if(talisman&&(input.category&&input.category!=='consumable'||input.carryState==='worn'||input.investable))return {ok:false,reason:'A talisman must be affixed to equipment, not worn or invested independently.'};
-  const lightDose=consumableLightStock(exact,'light-'+entryId,quantity);
+  const lightDose=compiledLightStock(exact,'light-'+entryId,quantity);
   const splashVialData=isPublishedSplashVial(exact)?publishedBombItem(exact):undefined;
   const splashVialDose:ConsumableItem|undefined=splashVialData?{...splashVialData,id:'dose-'+entryId,quantity,usedThisSession:0}:undefined;
   const nativeDose=mutagenDose||!!ordinaryDose||!!talisman||!!lightDose||!!splashVialDose;
@@ -377,7 +377,7 @@ export function removeInventoryItem(sheet: CharacterSheet, itemId: string): Char
   if (target.linkedConsumableId) {
     // Torch fuel uses the consumable ledger, but remains removable equipment.
     const fuel = sheet.consumables.find(c => c.id === target.linkedConsumableId);
-    if (!fuel||fuel.equipmentSourceId !== TORCH_SOURCE&&!consumableLightProfile(fuel.equipmentSourceId)) return sheet;
+    if (!fuel||fuel.equipmentSourceId !== TORCH_SOURCE&&!compiledLight(fuel.equipmentSourceId)) return sheet;
     return reconcileConsumableInventory(sheet, sheet.consumables.filter(c => c.id !== fuel.id));
   }
   const index = indices.get(itemId);

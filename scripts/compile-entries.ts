@@ -12,7 +12,7 @@ import type {ActionDefinition,CompiledEntry,CompiledResource,CompiledTrigger,Eff
 import {validateCompiledEntry} from '../src/lib/rules/core/compiledEntryValidation';
 import {loadArchive} from './foundry-content-automation.mjs';
 import {loadLocalization} from './primitive-localization-source.mjs';
-import {hasSentence,onlyFlavor,parseAfflictionEffects,parseEffects,parseItemEffects,parseShortFlight,toggledModifier} from './entry-effects-grammar.mjs';
+import {hasSentence,onlyFlavor,parseAfflictionEffects,parseEffects,parseItemEffects,parseItemFacts,parseShortFlight,toggledModifier} from './entry-effects-grammar.mjs';
 import overrideFile from '../src/data/compendium/ir-overrides.json';
 import {impliedActivation,parseActivation} from './entry-activation-grammar.mjs';
 import {listedDistance,parseManeuver} from './entry-maneuver-grammar.mjs';
@@ -209,7 +209,9 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
   }
  }
  // Using a finite consumable costs its published actions and one of its uses.
- const stock=resources.find(r=>r.id===d.id+'/uses'),activate=!activation&&stock?section(html,'Activate'):undefined;
+ const stock=resources.find(r=>r.id===d.id+'/uses'),access=stock&&!activation?section(html,'Access'):undefined;
+ if(access)cut(access); // says who may buy it
+ const activate=!activation&&stock?section(html,'Activate'):undefined;
  // Text before the line could qualify it, so only reviewed flavor may stand there.
  const leading=activate?plain(html.slice(0,activate.index)):'';
  const use=activate&&(!leading||onlyFlavor(leading,override?.flavor))?parseActivation(plain(activate[1])):!activation&&stock&&!activate&&!/<strong>\s*Activat/.test(html)?impliedActivation(system.traits?.value??[]):undefined;
@@ -218,8 +220,6 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
   actions.push({id:d.id+'/action',source,traits:{action:traits.map(id=>({id}))},target:{min:0,max:0,kind:'uncompiled'},effects:[],automation:'manual',
    costs:[...(use.kind==='free'?[]:[{id:d.id+'/cost',resource:use.kind==='reaction'?'reaction':'actions',amount:use.amount||1}]),{id:d.id+'/uses-cost',resource:stock.id,amount:1}]});
   if(activate)cut(activate);
-  const access=section(html,'Access');
-  if(access)cut(access); // says who may buy it
  }
  // A talisman's user may need training; the live action checks it.
  const needed=use?.kind==='action'&&system.traits?.value?.includes('talisman')?section(html,'Requirements?'):undefined,trained=needed&&trainedRequirement(plain(needed[1]));
@@ -227,6 +227,9 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
  // Another way to use the item is a use of its own, and is not compiled.
  const later=use?.kind==='action'?/<p>\s*<strong>\s*(?:Secondary Effect|Activate—[^<]*)\s*<\/strong>[\s\S]*$/.exec(html):undefined;
  if(later)html=html.slice(0,later.index);
+ // A bomb is thrown as a Strike, which owns its cost.
+ const thrown=!root&&d.type==='weapon'&&system.traits?.value?.includes('consumable')?section(html,'Activate'):undefined,bomb=!!thrown&&/^[1A] Strike$/i.test(plain(thrown[1]));
+ if(thrown&&bomb)cut(thrown);
  const linkOnly=/<p>\s*@UUID\[Compendium\.pf2e\.equipment-effects\.Item\.[^\]]*\](?:\{[^}]*\})?\s*<\/p>/g;
  // A free activation or reaction names the event it answers.
  const answers=use&&use.kind!=='action'?section(html,'Trigger'):undefined,answered=answers?parseTrigger(plain(answers[1])) as Pick<CompiledTrigger,'event'|'predicate'>[]|undefined:undefined;
@@ -258,6 +261,14 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
  const onlyToggle=!!toggled&&JSON.stringify(unresolved)===JSON.stringify(pair);
  // A linked Foundry effect restates the text; the verifier compares the two.
  const itemText=plain(html.replace(linkOnly,''));
+ const factual=root?undefined:bomb?'bomb':d.type==='equipment'&&String(system.usage?.value).startsWith('etched-onto-')?'rune':stock&&!triggers.length&&!later&&(!use||use.kind==='action')?'light':undefined;
+ const facts=factual&&!clauses.has(d.id)?parseItemFacts(factual,itemText,override):undefined;
+ if(facts){
+  const [action={id:d.id+'/action',source,traits:{action:[...new Set<string>(system.traits?.value??[])].sort().map(id=>({id}))},costs:stock?[{id:d.id+'/uses-cost',resource:stock.id,amount:1}]:[]}]=actions;
+  // The text states each fact, so Foundry's own rules only confirm it: the verifier compares the two.
+  return {...base,status:'partial',unresolvedClauses:[awaitingVerification,...facts.unplayed.map(c=>notPlayed+c)],rules:[],triggers:[],resources,
+   actions:[{...action,target:bomb?{min:1,max:1,kind:'creature'}:{min:0,max:0,kind:'self'},effects:facts.effects.map(e=>({...e,id:d.id+'/'+e.id})),automation:'automated'}]};
+ }
  const injury=use?.kind==='action'&&poison(['alchemical','consumable','injury','poison']);
  // A creature's venom has no action of its own: its Strike delivers it.
  const venom=!!root&&root.type==='npc'&&activation==='passive'&&!override&&!unresolved.length&&!published.length&&venomous?parseAfflictionEffects(text) as EffectDefinition[]|undefined:undefined;

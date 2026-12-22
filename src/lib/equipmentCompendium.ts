@@ -77,8 +77,7 @@ export function isPublishedBomb(e:EquipmentRecord|undefined):e is EquipmentRecor
 }
 /** Pinned divine splash vials (Holy Water, Unholy Water) are simple thrown weapon consumables, not alchemical bombs. */
 export function isPublishedSplashVial(e:EquipmentRecord|undefined):e is EquipmentRecord & {type:'weapon';category:'simple'}{
- return !!e&&e.type==='weapon'&&e.category==='simple'&&e.t.includes('consumable')&&e.t.includes('splash')&&e.t.includes('thrown')&&e.t.includes('divine')&&
-  ['equipment:z9T4c1hXwOotsMCp','equipment:EGhUorZhB7nV73Ev'].includes(e.id);
+ return !!e&&e.type==='weapon'&&e.category==='simple'&&e.t.includes('consumable')&&e.t.includes('splash')&&e.t.includes('thrown')&&e.t.includes('divine');
 }
 export function resolveConsumableReference(id:unknown,label:string):EquipmentRecord|undefined{
  const eligible=(e:EquipmentRecord)=>e.type==='consumable'||isPublishedBomb(e)||isPublishedSplashVial(e);

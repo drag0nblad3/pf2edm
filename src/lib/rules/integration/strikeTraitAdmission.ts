@@ -6,7 +6,7 @@ import {templateStrike} from '../core/creatureTemplate';
 import { normalizeTraits, weaponAncestryTags } from '../traits/traitRegistry';
 import {lookupEquipment} from '../../equipmentCompendium';
 import {meleeDamageContextTraits,plainStrikeDamageContextSupported} from './strikeDamageSource';
-import {lookupWeaponPropertyRune,weaponHasPropertyRune} from './propertyRuneCatalog';
+import {lookupWeaponPropertyRune,weaponRuneGrants} from './propertyRuneCatalog';
 
 /** Capability allowlist, not a second spelling parser. Restrict expansion to
  * traits already consumed by the native Strike path. Geometry traits retain
@@ -108,7 +108,7 @@ export function ownedPublishedRangedAuthority(a:Combatant,w:WeaponAttack):boolea
    expectedRange!==w.rangeIncrementFt||expectedReload!==String(w.reload))return false;
  const keys=(raw:readonly string[])=>{const set=normalizeTraits(raw,'weapon');return set.conflicts.length||set.inputs.some(t=>t.status!=='recognized')?undefined:set.inputs.map(t=>JSON.stringify([t.id,t.parameter??null])).sort().join('|');};
  const own=keys(w.traits);
- return own!==undefined&&own===keys(source.t.map(t=>t==='thrown'?'Thrown '+expectedRange:t))&&normalizeTraits(w.traits,'weapon').active.every(t=>!['capacity','double-barrel','repeating'].includes(t.id)&&(t.id!=='thrown'||weaponHasPropertyRune(w,'returning')||w.reload===0&&source.t.includes('thrown')));
+ return own!==undefined&&own===keys(source.t.map(t=>t==='thrown'?'Thrown '+expectedRange:t))&&normalizeTraits(w.traits,'weapon').active.every(t=>!['capacity','double-barrel','repeating'].includes(t.id)&&(t.id!=='thrown'||weaponRuneGrants(w,'returning')||w.reload===0&&source.t.includes('thrown')));
 }
 
 /** Keep ancestry tags on the owned profile for familiarity and other predicates.
