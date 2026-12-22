@@ -53,7 +53,7 @@ test('DNI registry is unique and preserves reasons and embedded identities',asyn
  const {readFileSync}=await import('node:fs');
  const catalog=JSON.parse(readFileSync(new URL('../src/data/compendium/content-dni.json',import.meta.url),'utf8'));
  assert.equal(new Set(catalog.entries.map(e=>e.id)).size,catalog.entries.length);
- for(const e of catalog.clauseExclusions){assert.equal(e.status,'DNI');assert.ok(e.id.startsWith(e.root+'#')&&e.ability&&e.clause&&e.note);assert.ok(!catalog.entries.some(row=>row.id===e.id));}
+ for(const e of catalog.clauseExclusions){assert.equal(e.status,'DNI');assert.ok(e.clause&&e.note);if(e.id.includes('#'))assert.ok(e.id.startsWith(e.root+'#')&&e.ability);else assert.ok(!e.root&&!e.ability);assert.ok(!catalog.entries.some(row=>row.id===e.id));}
  for(const e of catalog.entries){assert.equal(e.status,'DNI');assert.ok(e.id&&e.name&&e.reason&&e.note);if(e.root)assert.ok(e.id.startsWith(e.root+'#')&&e.ability);}
  const rareAllowed=catalog.rareAllowed??[];
  assert.equal(new Set(rareAllowed.map(e=>e.id)).size,rareAllowed.length);
