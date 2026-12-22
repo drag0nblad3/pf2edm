@@ -1,3 +1,4 @@
+import {spendItemUse} from '../resolution/itemUses';
 import type {Combatant,WeaponAttack} from '../../../types/pf2e';
 import type {ActionRequest,RandomSource,ReactionDecision} from '../core/contracts';
 import type {RuleSnapshot} from '../core/transactions';
@@ -35,7 +36,7 @@ function issue(state:readonly Combatant[],r:ActionRequest,itemId:string,g:Strike
 function plan(state:readonly Combatant[],r:ActionRequest,itemId:string,g:StrikeGeometry,random:RandomSource):PlannedAttackOutcome{
  const a=state.find(x=>x.id===r.actorId)!,item=itemFor(a,itemId)!;
  const debit=planCombatActionDebit(state,a.id,1,item.autoHit?0:1);if(!debit)throw Error('Consumable debit unavailable');
- const working=applyCombatActionDebit(state,debit).map(x=>x.id===a.id?{...x,consumables:x.consumables?.map(i=>i.id===item.id?{...i,usedThisSession:i.usedThisSession+1}:i)}:x);
+ const working=applyCombatActionDebit(state,debit).map(x=>x.id===a.id?spendItemUse(x,item.id):x);
  const roll=dieRollerFromRandom(random),type=item.damageType||'force',targetId=r.targetIds[0];
  if(item.autoHit)return {state:working,label:item.name,damage:[{targetId,type,amount:rollFormula(item.damageFormula!,roll).total,isCrit:false}]};
  const target=state.find(c=>c.id===targetId)!;

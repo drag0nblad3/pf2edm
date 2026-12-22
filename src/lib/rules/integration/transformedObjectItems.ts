@@ -1,3 +1,4 @@
+import {spendItemUse} from '../resolution/itemUses';
 import type {Combatant,CombatEncounterData,ConsumableItem,GridTile} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,RuleIssue,StateChange} from '../core/contracts';
 import type {EffectHandler} from '../core/effectRegistry';
@@ -101,7 +102,7 @@ export function applyObjectItemChange(state:readonly Combatant[],change:StateCha
  return state.map(c=>{
   if(c.id!==actor.id)return c;
   const heldItemHands={...c.heldItemHands};delete heldItemHands[held.link.id];
-  const next={...c,consumables:c.consumables!.map(i=>i.id===p.itemId?{...i,usedThisSession:i.usedThisSession+1}:i),heldItemHands};
+  const next={...c,consumables:spendItemUse(c,p.itemId).consumables,heldItemHands};
   return {...next,freeHands:availableHands(next)};
  });
 }

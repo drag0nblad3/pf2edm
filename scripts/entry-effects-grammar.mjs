@@ -13,6 +13,8 @@ const rows=[
   ()=>({strike:{multipleAttackPenalty:'ignored'}})],
  ["you gains? an? \\+([1-9]) (circumstance|status|item) bonus to (?:(?:your|its|their|his|her) )?(?:ac|armor class) against the triggering attack",
   ([,value,type])=>({effect:{id:'defend',type:'reaction.check-modifier',data:{selector:'ac',type,value:Number(value),scope:'triggering-check'}}})],
+ ['when you drink a healing potion, you regain @damage\\[\\(?([1-9][0-9]*d(?:4|6|8|10|12)(?:\\+[1-9][0-9]*)?)\\)?\\[healing\\]\\] hit points',
+  ([,formula])=>({effect:{id:'heal',type:'item.heal',data:{target:'drinker',formula}}})],
  ['you avoid being knocked out and remain at 1 hit point, and your wounded condition increases by 1',
   ()=>({effect:{id:'survive',type:'reaction.survive',data:{hitPoints:1,wounded:1}}})],
 ].map(([source,build])=>[new RegExp('^'+source+'$'),build]);
