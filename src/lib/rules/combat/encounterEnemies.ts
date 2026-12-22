@@ -12,7 +12,7 @@ import {detectionFor,seekOutcome,setDetectionFor} from './stealthDetection';
 import {getEffectiveSkill,resolveRolledPerceptionCheck,resolveCombatSkillCheck} from './statistics';
 import {followerCircumstance,quietAlliesGroupModifier} from '../exploration/lowLevelSkillFeats';
 import {applyRecallResult} from './recallKnowledge';
-import type { Combatant, CombatEncounterData, CharacterSheet, ConditionInstance, ConditionName, EnemyStatblock, GridTile } from '../../../types/pf2e';
+import type { Combatant, CombatEncounterData, CharacterSheet, ConditionInstance, ConditionName, EnemyStatblock, GridTile, ShieldProfile } from '../../../types/pf2e';
 import {standaloneThrownRecord} from '../integration/standaloneThrownProfiles';
 import {DOCKHAND_BOTTLE_ID} from '../integration/dockhandBottle';
 import {publishedNpcDoses,npcPocketGrip} from '../integration/publishedNpcDoses';
@@ -30,6 +30,13 @@ import type {RandomSource} from '../core/contracts';
 import {dieRollerFromRandom} from '../resolution/checks';
 import {projectEnemyAttributes} from './actorAttributes';
 import {resolveCombatPerceptionCheck,resolveCombatPerceptionDC,resolveStealthPerceptionDC} from './statistics';
+
+/** The shield a published creature holds, undamaged. Its Broken Threshold is
+ * half its Hit Points (Player Core, Item Damage). */
+function publishedHeldShield(root:string|undefined):ShieldProfile|undefined{
+ const s=root?lookupCreature(root)?.shield:undefined;
+ return s&&{...s,currentHp:s.maxHp,brokenThreshold:Math.floor(s.maxHp/2)};
+}
 
 /** The same authored spawn gate is used by initial encounter-context contributions. */
 export function encounterEnemySpawns(enemy:EnemyStatblock,flags:ReadonlySet<string>):boolean{
@@ -62,7 +69,7 @@ export function spawnEncounterEnemies(
     const pos=nearestLegalAnchor({x:enemy.spawnX,y:enemy.spawnY,size,spaceSquares:enemy.spaceSquares},encounter,tileMap,combatants);
     if(!pos)throw new Error('No legal spawn space for '+enemy.name);
     const thrown=standaloneThrownRecord(rawEnemy.compendiumId??'');
-    const shield=publishedAutomaticShield(rawEnemy.compendiumId,abilities);
+    const shield=publishedAutomaticShield(rawEnemy.compendiumId,abilities)??publishedHeldShield(rawEnemy.compendiumId);
     const actor:Combatant={
       size,spaceSquares:enemy.spaceSquares,
       id: `comb-en-${enemy.id}-${idx}`,
