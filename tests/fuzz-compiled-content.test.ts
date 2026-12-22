@@ -3,6 +3,8 @@ import {readFileSync} from 'node:fs';
 import {archiveGlossary,compileDocs,compileEntry,type SourceDoc} from '../scripts/compile-entries';
 import {certify,checkManualRefusal,checkReferences,fuzz} from '../scripts/fuzz-compiled-content';
 import {checkPassiveRules,sourcePredicate,sourceValue} from '../scripts/fuzz-passive-rules';
+import {checkCoatingEntry,pinnedCoating,type PinnedCoating} from '../scripts/fuzz-coating-entries';
+import {linkedEffect} from '../scripts/fuzz-dose-grants';
 import {checkItemEntry} from '../scripts/fuzz-item-entries';
 import {checkDefenseEntry} from '../scripts/fuzz-defense-entries';
 import {checkPoisonEntry,publishedPoison,type PublishedPoison} from '../scripts/fuzz-poison-entries';
@@ -138,6 +140,18 @@ const oilId='equipment:fTQ5e4utVfgtXV1e',oil=entry(oilId),oilDoc=docs.find(d=>d.
 assert.deepEqual(checkItemEntry(oil,oilDoc,rng(),96).failures,[]);
 const anyone=structuredClone(oil) as unknown as {actions:{target:{kind:string}}[]};anyone.actions[0].target.kind='drinker';
 assert.ok(checkItemEntry(oil,oilDoc,rng(),64,anyone as unknown as CompiledEntry).failures.some(f=>/legal use was refused/.test(f)));
+
+// Coating oils: every number the pinned effect states is compared with play.
+for(const [id,edit,message] of [
+ ['equipment:j2CHumvbjmlLQX2i',{potency:2},/published \+14|AC is/],['equipment:j2CHumvbjmlLQX2i',{striking:2},/published \+\d+ for 3/],['equipment:j2CHumvbjmlLQX2i',{resilient:2},/fortitude is/],
+ ['equipment:j2CHumvbjmlLQX2i',{types:['weapon']},/illegal use was allowed/],['equipment:M1rX9EahXV9pa0Ui',{rune:'wounding'},/property runes are wrong/],['equipment:lvGSfPbpAd9lHeX5',{rounds:100},/duration is wrong/],
+ ['equipment:tspcGx4OrZEv2gQX',{trait:'agile'},/traits are wrong/],
+] as const){
+ const d=docs.find(x=>x.id===id)!,pinned=pinnedCoating(d,linkedEffect(d,docs)!);
+ assert.deepEqual(checkCoatingEntry(entry(id),d,rng(),96,docs).failures,[]);
+ assert.match(checkCoatingEntry(entry(id),d,rng(),96,docs,{...pinned,...edit} as PinnedCoating).failures.join('; '),message);
+}
+assert.deepEqual(checkCoatingEntry(entry('equipment:j2CHumvbjmlLQX2i'),docs.find(d=>d.id==='equipment:j2CHumvbjmlLQX2i')!,rng(),8).gaps,['no pinned effect item to compare with']);
 
 // Weapon talismans: each published number changes the same Strike.
 const pinnedEffects=docs.filter(d=>d.pack==='equipment-effects');
