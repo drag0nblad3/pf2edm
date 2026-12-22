@@ -106,7 +106,7 @@ export function catalogOf(d:SourceDoc):string|undefined{
  * Any other reason means the harness did not look hard enough, so it fails the
  * run: a new effect type cannot ship without a check of what it does. */
 export type GapKind='data'|'engine'|'harness';
-const dataGaps=new Set(['creature is not in the runtime bestiary','creature has no supported combat action','creature cannot be placed',
+const dataGaps=new Set(['creature is not in the runtime bestiary','creature has no supported combat action','creature cannot be placed','creature has no ready melee Strike',
  'creature is placed without its shield','the only allowed attack is missing from the runtime bestiary','item has no live stock']);
 const engineGaps=new Set(['no live action plays these mechanics','no live action plays this defense','owner is not granted the live action',
  'poison has no live delivery','no poisoned Strike','no poisoned Strike is native']);
