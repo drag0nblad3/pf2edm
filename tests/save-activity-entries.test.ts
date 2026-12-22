@@ -9,7 +9,7 @@ import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombat
 import {grantTemporaryImmunity} from '../src/lib/rules/effects/temporaryImmunity';
 import type {ReviewedSaveAbility} from '../src/lib/rules/integration/reviewedSaveAbility';
 type Mechanics=Pick<ReviewedSaveAbility,'target'|'frequency'|'outcomes'|'magical'|'immunity'|'hostileOnly'|'requiresVisualOrigin'|'livingOnly'|'groundedOnly'|'sharesSpace'|'held'|'leaves'|'exposure'|'excludeRecipientTrait'|'excludeSourceRoot'>&Pick<SaveMechanics,'damageByActions'|'reducedSizeFt'>;
-const readSaveActivity=(i:unknown,root?:unknown)=>readRaw(i,root) as {mechanics?:Mechanics;reason?:string};
+const readSaveActivity=(i:unknown,root?:unknown,flavor?:readonly string[])=>readRaw(i,root,flavor) as {mechanics?:Mechanics;reason?:string};
 import {instantiateCreature,lookupCreature} from '../src/lib/bestiary';
 import {initializeCombatants} from '../src/lib/combatEngine';
 import {abilityGreenlightIssues} from '../src/lib/rules/integration/abilityGreenlight';
@@ -111,6 +111,18 @@ for(const [html,extra,reason] of [
  assert.deepEqual(stung('Test Venom',['poison']).mechanics?.exposure,{sourceItemId:'pack:root/item:v'});
  assert.equal(stung('Other Venom',['poison']).reason,'unread-exposure');
  assert.equal(stung('Test Venom',['mental']).reason,'unread-exposure');
+ // An unlisted critical result is the ordinary one; "as failure" may only last longer.
+ const steps=(...rows:string[])=>readSaveActivity(item('<p>Each creature in a @Template[emanation|distance:10] must attempt a @Check[will|dc:16] save. They are then temporarily immune for 1 minute.</p>'+rows.map(r=>'<p>'+r+'</p>').join('')),kin);
+ const short=steps('Success The creature is unaffected.','Failure The creature is '+cond('Confused')+' for 1 round.').mechanics!;
+ assert.deepEqual(short.outcomes.criticalFailure,short.outcomes.failure);
+ assert.deepEqual(short.outcomes.criticalSuccess,short.outcomes.success);
+ assert.equal(short.immunity?.seconds,60);
+ assert.equal(steps('Success The creature is unaffected.','Failure The creature is '+cond('Confused')+' for 1 round.','Critical Failure As failure, but for 1 minute.').mechanics?.outcomes.criticalFailure.conditions[0].durationRounds,10);
+ assert.equal(steps('Success The creature is unaffected.').reason,'missing-degrees');
+ // Only a sentence reviewed as flavor may go unread.
+ const told=(flavor?:readonly string[])=>readSaveActivity(item('<p>Fangs pinch each other finger. Each creature in a @Template[cone|distance:15] takes @Damage[2d6[fire]] damage (@Check[reflex|dc:17|basic] save).</p>'),kin,flavor);
+ assert.equal(told().reason,'unread-sentence');
+ assert.ok(told(['Fangs pinch each other finger.']).mechanics);
  // Abilities on whoever the creature is holding.
  const grabber=(...limbs:string[])=>({...kin,items:limbs.map(name=>({type:'melee',name,system:{attackEffects:{value:['grab']}}}))});
  const gnaw=(needs:string,root:unknown=grabber('Jaws'))=>readSaveActivity(item('<p><strong>Requirements</strong> The wolf has '+needs+'</p><hr /><p><strong>Effect</strong> The wolf deals @Damage[2d6[piercing]] damage to the grabbed creature '+save),root);

@@ -13,7 +13,7 @@ Baseline 2026-12-21 on main `1dd3db2`. Current column tracks the latest slice. A
 | Core L0–4 equipment, legacy [Dec 20 table](CORE_LOW_LEVEL_EQUIPMENT_CENSUS.md) | 213/360 (59.2%) | 213/360 (59.2%) | Recheck after migration |
 | L1–5 feats / R0–3 spells compiled + verified | — / — | 7/2,407 / 0/948 (`fuzz-compiled-content.ts`) | 100% eligible each |
 | L−1–5 bestiary fully playable | — | 0/2,876 from compiled entries | All eligible mechanics |
-| Automated Beyond Foundry | 0 | 208 creature save activities from prose (3.3 checkpoint 2) | Verified prose actions or triggers |
+| Automated Beyond Foundry | 0 | 221 creature save activities from prose (3.3 checkpoint 2) | Verified prose actions or triggers |
 | Integration files (TS + MJS) | 747 | 753 | <50 |
 | Runtime + reviewed JSON | 24 (18 + 6) | 21 (15 + 6) | 0, ≤1 override |
 | Tests / scripts / docs / workflows | 652 / 267 / 190 / 14 | 660 / 286 / 190 / 14 | Preserve distinct checks |
@@ -219,9 +219,12 @@ Recommended order: add the deities pack (fonts, domains, favored weapon, sanctif
 - The AI no longer uses such an activity when everyone it would reach is still immune.
 - `fuzz-save-entries.ts` re-reads the document with its own reader and fixes one die value per trial, so it compares the exact degree, damage, conditions, area edge, allies, recharge round and immunity end.
 
-**Active 3.3, checkpoint 2 (2026-12-22).** 208 save activities are live and verified (78 before); no earlier reading changed.
+**Active 3.3, checkpoint 2 (2026-12-22).** 221 save activities are live and verified (78 before); no earlier reading changed.
 - Held creatures: `held` limits an activity to whoever the creature is holding (`reviewedHeldTarget`). The glossary's Constrict compiles from its own text for every creature that links it, and "Requirements ... has a creature Grabbed" is read. The AI uses it after the Strike and Grab, and renews a lapsing hold first. `publishedConstrict.ts` and the `creature:mist-constrict` action are deleted; a fight saved with that action in its history is not resumable. Worry, Blood Drain and Pharyngeal Jaws stay hand-written.
 - Areas that linger: `leaves` puts a concealing cloud or difficult ground over the activity's own cells through the shared temporary terrain owner, for its printed rounds or until the recharge it rolled runs out (Conspirator and Cinder breaths, Desert and Frost Drake). Saved fights validate it from the receipt.
+- Exposure: "a creature that fails its save is exposed to X" binds the venom or disease printed beside it (`exposure`). Wasp, Viper and Compsognathus Swarm are new; Rat and Spider Swarm now compile too, so the hand-written swarm binder is deleted. "And is exposed to" without naming the save result (Scorpion, Centipede, Fire Jellyfish, Fen Mosquito) stays unread.
+- `ir-overrides.json` flavor sentences now apply to save activities. An unlisted critical result is the ordinary one.
+- Omen Dragon Destiny Breath and Mirage Dragon Hallucinatory Breath print a plain, not basic, Will save with damage on both Foundry and Archives of Nethys, so a success is undefined; they stay unread.
 - Damage of several types is one roll: it is halved once as a whole, no longer per type.
 - Troops: one printed attack with 1 to 3 actions compiles to `damageByActions`. Each cost is its own choice (`…@2`, `…@3`, `costOf` names the printed ability), and all costs share its uses and immunity. "Reduced to 2 or fewer segments" shrinks the area once HP is below one third.
 - Recipients: living, on the ground, sharing a swarm's space, not of a trait, not of the creature's own kind. Deafened creatures are unaffected by auditory activities.
@@ -230,7 +233,7 @@ Recommended order: add the deities pack (fonts, domains, favored weapon, sanctif
 - `publishedVisualSaveProfiles.ts` is deleted: Strobe and Invoke Haunter of the Dark now compile to the same mechanics. Still hand-written: Piercing Shriek, Captivating Lure, Draxie Dust and two swarm bites with venom.
 - `fuzz-save-entries.ts` reads and checks all of these on its own, including each action cost, both segment thresholds, every creature left out, distance moved and uses per day.
 - Limits: a troop keeps its full 4×4 space when it loses segments, healing is not capped at the lower threshold, and troop immunities are not modelled. A push the board cannot settle (hazard, elevation, airborne or overlapping target) deals its damage without moving the target. An area with a Confused recipient is still refused.
-- Left, by blocker: areas that go on harming or have no save at first (Crag Linnorm magma, Snow Oni, Brimorak, Viper Vine pollen); swarm bites that add venom; Trample and Greater Constrict (needs a plain Unconscious result); Constrict of 5 creatures whose Grab the engine does not play yet (Smaranava, Globster, Giant Amoeba, Mix Coatl) or whose text needs one (Hippopotamus Topiary).
+- Left, by blocker: areas that go on harming or have no save at first (Crag Linnorm magma, Snow Oni, Brimorak, Viper Vine pollen); Trample and Greater Constrict (needs a plain Unconscious result); Constrict of 5 creatures whose Grab the engine does not play yet (Smaranava, Globster, Giant Amoeba, Mix Coatl) or whose text needs one (Hippopotamus Topiary).
 - `compile-entries.ts --runtime` must run before `--certify`: the live engine reads that file while it is checked.
 - Census on dbdb458: 725 automated, 234 partial, 548 manual of 1,507, delta 0.
 
