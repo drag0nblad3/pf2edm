@@ -39,7 +39,7 @@ const openings=[
  [`when created, this mutagen is attuned to one of four energy types: (${energy}), (${energy}), (${energy}), or (${energy})`,([,...options])=>({grants:[{kind:'attunement',options,chosen:'creation'}]})],
 ];
 const benefits=[
- [`you gain an? ${bonus} item bonus to ([a-z ,-]+?), and you gain an? ${bonus} foot status bonus to your speed`,([,value,list,feet])=>also(item(list,value),{kind:'speed-modifier',type:'status',value:Number(feet),speeds:'all'})],
+ [`you gain an? ${bonus} item bonus to ([a-z ,-]+?), and you gain an? ${bonus} foot status bonus to your speed`,([,value,list,feet])=>also(item(list,value),{kind:'speed-modifier',type:'status',value:Number(feet),speeds:'land'})],
  [`you gain an? ${bonus} item bonus to ([a-z ]+?) and ([1-9][0-9]*) temporary hit points`,([,value,list,hp])=>also(item(list,value),{kind:'temporary-hp',value:Number(hp)})],
  ['whenever you are at maximum hit points for at least 1 full minute, you regain the temporary hit points',(_,grants)=>complete(grants,'temporary-hp',{renewsAfterFullHealthSeconds:60})],
  [`you gain an? ${bonus} item bonus to acrobatics checks to (escape), (squeeze), and (tumble through), and you increase your reach by ([1-9][0-9]*) feet`,
