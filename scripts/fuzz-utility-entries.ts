@@ -23,24 +23,31 @@ let roster:ReturnType<typeof createStarterRoster>|undefined;
 export function checkUtilityEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,trials=48,expect=publishedUtility(doc)):ReactionResult{
  const none={trials:0,accepted:0,disrupted:0,gaps:[] as string[],failures:[] as string[]},stock=reviewedOrdinaryDoseStock(lookupEquipment(entry.sourceId),'oil',1);
  if(!stock)return {...none,gaps:['item has no live stock']};
- const party=(roster??=createStarterRoster(1)).slice(0,3).map(p=>({...p,persistentConditions:[] as ConditionInstance[]})),user=party[0],failures:string[]=[];
+ const party=(roster??=createStarterRoster(1)).map(p=>({...p,persistentConditions:[] as ConditionInstance[]})),user=party[0],failures:string[]=[];
  let accepted=0;
  for(let trial=0;trial<trials;trial++){
   const now=Math.floor(random.next()*9999)*6,used=random.next()<0.2,spent={...stock,usedThisSession:Number(used)};
   const lock:ExplorationHotspot={id:'lock',label:'Lock',description:'A lock',skill:'thievery',checkAction:random.next()<0.8?'pick-a-lock':'disable-a-device',dc:20,outcomes:{success:'Open',failure:'Locked',criticalFailure:'Jammed'}};
   const bulk=[0.1,1,2,3][Math.floor(random.next()*4)],bearer={...party[1],inventory:[...ensureCharacterInventory(party[1]),{id:'crate',name:'Crate',category:'adventuring' as const,quantity:1,carryState:'stowed' as const,bulk,bulkVerified:true}]};
-  const people=[user,bearer,party[2]],plans=sessionOilPlans(user,[spent],{party:people,nowSeconds:now,locks:[lock],shieldHp:{}}),plan=plans.find(p=>expect.bonus!==undefined?p.key==='oil:lock':p.key==='oil:'+bearer.id+':crate');
+  const people=[user,bearer,...party.slice(2)],plans=sessionOilPlans(user,[spent],{party:people,nowSeconds:now,locks:[lock],shieldHp:{}}),plan=plans.find(p=>expect.bonus!==undefined?p.key==='oil:lock':p.key==='oil:'+bearer.id+':crate');
   const legal=!used&&(expect.bonus!==undefined?lock.checkAction==='pick-a-lock':bulk<=(expect.maxBulk??0)),label=entry.sourceId+' #'+trial;
   if(!!plan!==legal){failures.push(label+(legal?': legal use was refused':': illegal use was allowed'));continue;}
   if(!plan)continue;
   const conditions=applySessionOil({},plan),after=(seconds:number)=>people.map(p=>({...p,persistentConditions:advanceElapsedConditions(conditions[p.id]??[],now+seconds)}));
   const lasts=(expect.bonus!==undefined?60:(expect.hours??0)*3600)+6;
   if(!Object.values(conditions).flat().every(persistentElapsedCondition)||after(lasts-1).every(p=>!p.persistentConditions.length)||after(lasts).some(p=>p.persistentConditions.length))failures.push(label+': duration is wrong');
-  if(expect.bonus!==undefined)for(const [i,p] of after(6).entries()){
-   const total=(pc:typeof p)=>resolveExplorationCheck(lock,[pc],pc.id)?.modifier,plain=total({...p,persistentConditions:[]}),oiled=total(p);
-   if(plain!==undefined&&oiled!==plain+expect.bonus)failures.push(label+': person '+i+' gains '+(oiled!-plain)+', published '+expect.bonus);
-   const check=resolveExplorationCheck({...lock,dc:60},[p],p.id);
+  if(expect.bonus!==undefined){
+   const everyone=after(6);
+   let compared=0;
+   for(const [i,p] of everyone.entries()){
+   const total=(pc:typeof p)=>resolveExplorationCheck(lock,everyone.map(x=>x.id===pc.id?pc:x),pc.id)?.modifier,plain=total({...p,persistentConditions:[]}),oiled=total(p);
+   if(plain===undefined)continue;
+   compared++;
+   if(oiled!==plain+expect.bonus)failures.push(label+': person '+i+' gains '+(oiled!-plain)+', published '+expect.bonus);
+   const check=resolveExplorationCheck({...lock,dc:60},everyone,p.id);
    if(check&&resolveExplorationAttempt({...lock,dc:60},check,()=>1)?.narrative!=='Locked')failures.push(label+': a critical failure was not softened');
+   }
+   if(!compared)failures.push(label+': nobody could try the lock');
   }else{
    const load=(p:typeof bearer)=>characterBulkProjection(p).bulkItems.find(i=>i.id==='crate')?.bulk;
    const [before,light]=[load(bearer),load(after(6)[1] as typeof bearer)];
