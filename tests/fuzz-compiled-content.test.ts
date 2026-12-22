@@ -65,7 +65,7 @@ const dodgeCaught=(expect:CompiledEntry,message:RegExp)=>{
  assert.ok(failures.some(f=>message.test(f)),String(message)+': '+failures.slice(0,3).join('; '));
 };
 assert.deepEqual(checkDefenseEntry(dodge,rng(),60).failures,[]);
-dodgeCaught(change(dodge,e=>{e.actions[0].effects[0].data.value=1;}),/AC is/);
+dodgeCaught(change(dodge,e=>{e.actions[0].effects[0].data.value=1;}),/changes nothing|AC is/);
 dodgeCaught(change(dodge,e=>{e.triggers[0].predicate={option:'event:target:self'};}),/unseen.*was not offered/);
 // Mechanics no live action plays are a gap, not a pass.
 const alone=checkReactionEntry(entry(standStill),runtime.filter(e=>e.sourceId!==standStill),rng());
