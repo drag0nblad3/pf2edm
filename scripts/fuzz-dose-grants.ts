@@ -8,6 +8,7 @@ import {persistentRecoveryDC} from '../src/lib/rules/integration/persistentDamag
 import type {Json} from '../src/lib/rules/core/contracts';
 import {planRetaliationDamage,retaliationGrant} from '../src/lib/rules/integration/retaliationPotions';
 import type {Combatant,ConditionInstance} from '../src/types/pf2e';
+import type {LentActivity} from '../src/lib/rules/effects/compiledDoses';
 import {plain,type SourceDoc} from './compile-entries';
 
 export type GrantTable=Readonly<Record<string,number>>;
@@ -69,11 +70,19 @@ export function entryTable(data:Readonly<Record<string,Json>>,docs:readonly Sour
    if(targeting)Object.assign(cells,{'flat check for hidden':Number(targeting.hiddenDC),'ignores concealed':Number(targeting.ignoresConcealed),'targeting range':Number(targeting.rangeFt)});
    for(const s of Object.keys(saves) as Save[]){const n=saving(s,g=>g.against==='affliction');cells[s+' on exposure']=n;cells[s+' on a ten-minute stage']=n;}
    if(retaliation)cells[(retaliation.adjacentMeleeHits?'touch or adjacent melee hit: ':'touch: ')+retaliation.formula+' '+retaliation.damageType]=1;
+   const lent=of('save-activity')[0];
+   if(lent)cells[activityCell(String(lent.name),lent.activity as unknown as LentActivity['activity'])]=1;
    return named?{...cells,...spellCells(String(named.spell),docs)}:cells;
   },
  });
 }
 
+/** One lent activity in words, so every reading of it can be compared. */
+export function activityCell(name:string,{actions,target,save,dc,damage,frequency,outcomes}:LentActivity['activity']):string{
+ const basic=[outcomes.criticalSuccess,outcomes.success,outcomes.failure,outcomes.criticalFailure].map(o=>o.damageMultiplier).join()==='0,0.5,1,2',recharge=typeof frequency==='object'&&frequency.kind==='recharge'&&frequency.delay.kind==='die'?'1d'+frequency.delay.sides:'?';
+ const worse=(['failure','criticalFailure'] as const).flatMap(k=>(outcomes[k].conditions as readonly {name:string;durationRounds?:number}[]).map(c=>', '+(k==='failure'?'failure ':'critical failure ')+c.name+' '+c.durationRounds));
+ return name+': '+actions+' action, '+(target.kind==='area'?target.shape+' '+target.sizeFt:target.kind)+', '+(basic?'basic ':'')+save+' '+dc+', '+damage.map(d=>d.formula+' '+d.type).join(' + ')+', again after '+recharge+worse.join('');
+}
 /** What a fixed-rank spell does, from the spell's own published text. */
 function spellCells(slug:string,docs:readonly SourceDoc[]):Record<string,number>{
  const doc=docs.find(d=>d.type==='spell'&&d.name.toLowerCase().replace(/ /g,'-')===slug),text=doc?plain(String(doc.system.description.value)).split('Heightened')[0]:'';
@@ -98,6 +107,14 @@ export function proseTable(item:SourceDoc,docs:readonly SourceDoc[]):GrantTable{
  if(affliction&&number(/stages that last (\d+) minutes or less/)===10)for(const s of Object.keys(saves)){cells[s+' on exposure']=affliction;cells[s+' on a ten-minute stage']=affliction;}
  const aura=/@Damage\[(\w+)\[(\w+)\]\]/.exec(text);
  if(aura&&/a creature that touches you/.test(text))cells[(/adjacent to you and hits you with a melee weapon/.test(text)?'touch or adjacent melee hit: ':'touch: ')+aura[1]+' '+aura[2]]=1;
+ // A lent action: its cost, area, save, damage and recharge, each from its own tag.
+ const area=/@Template\[(?:type:)?(\w+)\|distance:(\d+)\]/.exec(text),check=/@Check\[(\w+)\|dc:(\d+)/.exec(text),hurt=/@Damage\[(\w+)\[(\w+)\]/.exec(text),again=/you can't do so again for \[\[\/(?:gm)?r 1(d\d+)/.exec(text);
+ if(area&&check&&hurt&&again&&/\|basic/.test(text)){
+  const name=/\b(?:the|the) ([A-Z][\w ]+?) action for/.exec(text)?.[1]??item.name;
+  if(!/uses a single action|use a single action/.test(text)&&!new RegExp(name+' 1 ').test(text))throw Error('No oracle for the cost of '+name);
+  const worse=/A creature that fails the saving throw is also (\w+) for 1 round \(or 1 minute on a critical failure\)/.exec(text)?.[1];
+  cells[name+': 1 action, '+area[1]+' '+area[2]+', basic '+check[1]+' '+check[2]+', '+hurt[1]+' '+hurt[2]+', again after 1'+again[1]+(worse?', failure '+worse+' 1, critical failure '+worse+' 10':'')]=1;
+ }
  const spell=/effects? of (?:an? |the )?(?:(\d)\w\w-rank )?([A-Z][a-z]+(?: [A-Z][a-z]+)?)/.exec(text);
  if(spell){
   const doc=docs.find(d=>d.type==='spell'&&d.name===spell[2]);
@@ -179,6 +196,7 @@ export function liveTable(conditions:readonly ConditionInstance[],sourceId:strin
    const flat=(feet:number,hidden:boolean)=>live.timedConsumableTargetingDC(mine,feet,11,hidden),helped=[5,30,35,60].filter(feet=>flat(feet,true)<11),stage=(intervalSeconds:number)=>values(live.timedConsumableScopedSaveModifiers(mine,[],{kind:'stage',intervalSeconds},now));
    const answer=retaliationGrant(sourceId,'drinker','dose',now),hit={eventId:'hit',originId:'foe',recipientId:'drinker',nowSeconds:now},[touched]=planRetaliationDamage(answer?[answer]:[],{...hit,kind:'unarmed-hit'}),[struck]=planRetaliationDamage(answer?[answer]:[],{...hit,kind:'melee-weapon-hit',adjacent:true});
    return {'steps into difficult terrain':Number(live.timedConsumableStepIntoDifficult(mine)),'concealed, but not to hide':Number(live.timedConsumableTargetingConcealment(mine)),'breathes water':Number(live.timedConsumableWaterBreathing(mine)),'Leap distance':live.timedConsumableLeapDistance(mine),
+    ...Object.fromEntries(live.lentSaveActivities(mine,now).map(l=>[activityCell(l.name,l.activity),1])),
     ...(helped.length?{'flat check for hidden':flat(helped[0],true),'ignores concealed':Number(flat(helped[0],false)===0),'targeting range':best(helped)}:{}),
     ...Object.fromEntries(Object.keys(saves).flatMap(s=>[[s+' on exposure',values(live.timedConsumableScopedSaveModifiers(mine,[],{kind:'exposure'},now))],[s+' on a ten-minute stage',stage(600)],[s+' on a daily stage',stage(86400)]])),
     ...(mine[0].name==='Quickened'?{['extra action for '+mine[0].extraActions?.join(', ')]:1}:{}),

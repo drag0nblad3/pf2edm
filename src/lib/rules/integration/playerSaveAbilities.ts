@@ -7,6 +7,8 @@ import {EXTRACT_ELEMENT,canExtractElement} from './kineticistExtractElement';
 import {DRAGON_BREATH,DRAGON_EIDOLON,EIDOLON_BREATH_FREQUENCY} from './eidolonBreathChoice';
 import {eidolonDragonBreathSpec,canEidolonDragonBreath} from './eidolonDragonBreath';
 import type {Combatant,SpellSaveOutcomes} from '../../../types/pf2e';
+import {lentSaveActivities} from './timedConsumableEffects';
+import {LENT_ACTIVITY} from './reviewedSaveAbilityDefinition';
 import {energyBurstPlan} from './energyMutagenRules';
 import {dragonbloodBreathSpec,canDragonbloodBreath} from './dragonbloodBreath';
 import {DRAGONBLOOD_BREATH_KEY,DRAGONBLOOD_BREATH_FREQUENCY} from './ancestryAuthority';
@@ -24,7 +26,7 @@ export function ambientDartModes(actor:Combatant):DartMode[]{
  if(!ownedArchetypeGrant(actor,'ostilli'))return [];
  return ownedArchetypeGrant(actor,'versatileMutation')?['piercing','slashing','bludgeoning']:['piercing'];
 }
-export type PlayerSaveChoice=TimberStrikeChoice|{kind:'timber-sentinel';aim:{x:number;y:number}}|ProduceChoice|{kind:'oceans-balm';targetId:string}|SaveImpulseChoice|{kind:'dart';mode:DartMode;targetId:string}|{kind:'energy-mutagen';aim:{x:number;y:number}}|{kind:'breath';aim:{x:number;y:number}}|{kind:'psi';mode:PsiBurstMode;targetId:string}|{kind:'extract';targetId:string};
+export type PlayerSaveChoice=TimberStrikeChoice|{kind:'timber-sentinel';aim:{x:number;y:number}}|ProduceChoice|{kind:'oceans-balm';targetId:string}|SaveImpulseChoice|{kind:'dart';mode:DartMode;targetId:string}|{kind:'energy-mutagen';aim:{x:number;y:number}}|{kind:'lent-activity';sourceId:string;aim?:{x:number;y:number}}|{kind:'breath';aim:{x:number;y:number}}|{kind:'psi';mode:PsiBurstMode;targetId:string}|{kind:'extract';targetId:string};
 const outcomes:SpellSaveOutcomes={criticalSuccess:{damageMultiplier:0,conditions:[]},success:{damageMultiplier:0.5,conditions:[]},failure:{damageMultiplier:1,conditions:[]},criticalFailure:{damageMultiplier:2,conditions:[]}};
 /** Existing player ownership and dynamic DC projections feed the same native
  * save-batch transaction used for monster abilities. No caller-supplied dice,
@@ -53,6 +55,12 @@ function binderFor(choice:PlayerSaveChoice,g:SaveAbilityGeometry):PlayerAbilityB
    const zero:SpellSaveOutcomes={criticalSuccess:{damageMultiplier:0,conditions:[]},success:{damageMultiplier:0,conditions:[]},failure:{damageMultiplier:0,conditions:[]},criticalFailure:{damageMultiplier:0,conditions:[]}};
    return {owner:'player',id:ENERGY_MUTAGEN_BURST,source:{id:ENERGY_MUTAGEN_BURST,kind:'item',name:'Energy Mutagen Burst',origin:p.sourceId},frequency:'unlimited',actions:2,traits:[p.type],save:'reflex',dc:p.dc,magical:false,target:{kind:'area',shape:'cone',rangeFt:30,sizeFt:30,includeOrigin:false},damage:p.dice?[{formula:p.dice+'d6',type:p.type}]:[],outcomes:p.dice?outcomes:zero,consumeDose:{sourceId:p.sourceId,applicationId:p.applicationId,expiresAtSeconds:p.expiresAtSeconds}};
   }
+  if(choice.kind==='lent-activity'){
+   const lent=lentSaveActivities(a.conditions,g.nowSeconds).filter(l=>l.sourceId===choice.sourceId);
+   if(lent.length!==1||lent[0].activity.target.kind!=='area')return;
+   const id=LENT_ACTIVITY+choice.sourceId;
+   return {owner:'player',id,source:{id,kind:'item',name:lent[0].name,origin:choice.sourceId},...lent[0].activity};
+  }
   if(choice.kind==='breath'){
    if(a.eidolonFeatureSourceId===DRAGON_EIDOLON){
     const spec=eidolonDragonBreathSpec(state,a);
@@ -77,7 +85,7 @@ export function routePlayerSaveAbility(snapshot:RuleSnapshot<Combatant[]>,id:str
  if(choice.kind==='oceans-balm')return routeOceansBalm(snapshot,id,actorId,choice.targetId,g,random,decision);
  const actor=snapshot.state.find(a=>a.id===actorId),bind=binderFor(choice,g),d=actor&&bind(actor,snapshot.state);
  if(!d)return {kind:'unsupported' as const,reason:'Ability not available'};
- const request=reviewedSaveAbilityRequest(id,actorId,d.id,'aim' in choice?{kind:'area',aim:choice.aim,...('aim2' in choice&&choice.aim2?{aim2:choice.aim2}:{}),...('path' in choice&&choice.path?{path:choice.path}:{})}:{kind:'direct',targetId:choice.targetId,damageMode:'mode' in choice?choice.mode:undefined});
+ const request=reviewedSaveAbilityRequest(id,actorId,d.id,choice.kind==='lent-activity'?{kind:'area',...(choice.aim?{aim:choice.aim}:{})}:'aim' in choice?{kind:'area',aim:choice.aim,...('aim2' in choice&&choice.aim2?{aim2:choice.aim2}:{}),...('path' in choice&&choice.path?{path:choice.path}:{})}:{kind:'direct',targetId:choice.targetId,damageMode:'mode' in choice?choice.mode:undefined});
  if(decision){
   const original=snapshot.pending?.request??snapshot.receipts.find(x=>x.request.id===decision.transactionId)?.request;
   if(!original||!sameRequest(original,request))return {kind:'unsupported' as const,reason:'Player ability request changed'};
