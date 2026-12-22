@@ -14,19 +14,14 @@ import {quickHealingDoseLink} from '../../combatCarriedItems';
 import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
 import {strongestPersistentConditions,persistentDamageType} from './persistentDamage';
 
-// Oil is applied externally, not swallowed. The importer represents oils
-// as "other"; exact published identity and formula own the exception.
-const voidOilSources=new Set(["equipment:fTQ5e4utVfgtXV1e","equipment:BSInwFNVBVkfFK0B","equipment:YHev1WJ2tOiTBg9o","equipment:RhOx5wenvlljzOku","equipment:obER4cKi8UbGhSg7"]);
-export function isVoidHealingOilSource(item:ConsumableItem|undefined):boolean{
- return !!item?.equipmentSourceId&&voidOilSources.has(item.equipmentSourceId);
+/** An oil that heals only undead and creatures with void healing. It is applied
+ * externally, not swallowed; its compiled entry says so and states the amount. */
+export function isVoidHealingOilSource(item:Pick<ConsumableItem,'equipmentSourceId'>|undefined):boolean{
+ return !!item&&compiledUse(item)?.action.target.kind==='void-healed-creature';
 }
-function boundVoidHealingOil(item:ConsumableItem){
- if(!isVoidHealingOilSource(item)||item.category!=='other'||item.infused||item.quickAlchemyExpiry)return false;
- const source=lookupEquipment(item.equipmentSourceId!);
- const damage=source?.stats.damage as {kind?:unknown;type?:unknown;formula?:unknown}|undefined;
- const uses=source?.stats.uses as {max?:unknown}|undefined;
- return source?.type==='consumable'&&source.category==='oil'&&source.t.includes('void')&&source.t.includes('magical')&&uses?.max===1&&damage?.kind==='healing'&&damage.type==='void'&&typeof damage.formula==='string'&&typeof item.healFormula==='string'&&sameFormula(damage.formula,item.healFormula);
-}
+// The importer stores oils as "other". Alchemy cannot make this magical item.
+const boundVoidHealingOil=(item:ConsumableItem)=>item.category==='other'&&!item.infused&&!item.quickAlchemyExpiry&&
+ !!item.healFormula&&sameFormula(item.healFormula,compiledUse(item)?.formula??'');
 /** Migrate the existing ordinary one-action healing activation for self or an adjacent ally.
  * Published activation and non-healing riders require separate source-bound mechanics. */
 export function isOrdinaryHealingConsumable(item:ConsumableItem|undefined):item is ConsumableItem & {healFormula:string}{
@@ -98,15 +93,16 @@ function reviewedProseHealing(source:EquipmentRecord|undefined):string|undefined
  if(source?.id==='equipment:qyjaueXduvCUeDbp'&&source.type==='consumable'&&source.category==='potion'&&
   source.d.includes('The tea restores @Damage[(2d8+5)[healing]] Hit Points, and you reduce the DC of recovery checks by 1 for 8 hours.'))return '2d8+5';
 }
-/** The compiled use of an exact published drink: its cost, its one copy and
- * any healing it states. Other doses still bind from their catalog text. */
-export function compiledDrink(item:Pick<ConsumableItem,'equipmentSourceId'>):{entry:CompiledEntry;action:ActionDefinition;formula?:string}|undefined{
- const entry=findCompiledEntry(item.equipmentSourceId),action=entry?.sourceKind==='item'?entry.actions.find(a=>a.automation==='automated'&&a.target.kind==='drinker'):undefined;
+const appliedDoses:readonly string[]=['drinker','void-healed-creature'];
+/** The compiled use of an exact published drink or oil: its cost, its one copy
+ * and any healing it states. Other doses still bind from their catalog text. */
+export function compiledUse(item:Pick<ConsumableItem,'equipmentSourceId'>):{entry:CompiledEntry;action:ActionDefinition;formula?:string}|undefined{
+ const entry=findCompiledEntry(item.equipmentSourceId),action=entry?.sourceKind==='item'?entry.actions.find(a=>a.automation==='automated'&&appliedDoses.includes(a.target.kind)):undefined;
  const compiled=action&&compiledDose(action.effects,(action.traits.action??[]).map(t=>t.id));
  return entry&&action&&compiled?{entry,action,formula:compiled.formula}:undefined;
 }
 function publishedHealing(item:ConsumableItem){
- const source=item.equipmentSourceId?lookupEquipment(item.equipmentSourceId):undefined,compiled=compiledDrink(item);
+ const source=item.equipmentSourceId?lookupEquipment(item.equipmentSourceId):undefined,compiled=compiledUse(item);
  if(source&&compiled)return compiled.formula?{source,formula:compiled.formula}:undefined;
  const damage=source?.type==='consumable'?(source.stats as {damage?:{formula?:unknown;kind?:unknown}}).damage:undefined;
  const formula=damage?.kind==='healing'&&typeof damage.formula==='string'?damage.formula:!damage?reviewedProseHealing(source):undefined;
@@ -126,11 +122,11 @@ function contradictsPublishedHealing(item:ConsumableItem){
  * transaction grants. */
 export function publishedHealingActivationBound(item:ConsumableItem|undefined):boolean{
  if(!item||!isOrdinaryHealingConsumable(item))return false;
- if(isVoidHealingOilSource(item))return !!boundVoidHealingOil(item);
+ if(isVoidHealingOilSource(item))return boundVoidHealingOil(item);
  const published=publishedHealing(item);
  if(!published||!sameFormula(published.formula,item.healFormula))return false;
  const {source}=published,uses=(source.stats as {uses?:{max?:unknown}}).uses;
- if(compiledDrink(item))return source.category===item.category;
+ if(compiledUse(item))return source.category===item.category;
  if(source.category!==item.category||uses?.max!==1||(!source.t.includes('healing')&&!reviewedProseHealing(source))||!source.t.includes('consumable'))return false;
  if(!/^(?:Activate|Activation) (?:A|◆|1) (?:\(manipulate\)|Interact)(?:\n|$)/.test(source.d))return false;
  const links=source.d.match(/@(?:UUID|Check|Template)\[[^\]]*\]/g)??[];

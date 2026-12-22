@@ -27,7 +27,7 @@ const person=(over:Partial<Combatant>)=>({name:'Fuzz creature',side:'pc',size:'M
 export function checkItemEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,trials=96,expect:CompiledEntry=entry,effects:readonly SourceDoc[]=[]):ReactionResult{
  const none={trials:0,accepted:0,disrupted:0,gaps:[] as string[],failures:[] as string[]};
  const action=expect.actions.find(a=>a.automation==='automated')!,heal=action.effects.find(e=>e.type==='item.heal'),timed=action.effects.find(e=>e.type==='item.timed-effect');
- if(action.effects.some(e=>e!==heal&&e!==timed)||action.target.kind!=='drinker')return {...none,gaps:['effects have no headless harness']};
+ if(action.effects.some(e=>e!==heal&&e!==timed)||!['drinker','void-healed-creature'].includes(action.target.kind))return {...none,gaps:['effects have no headless harness']};
  const stock=reviewedOrdinaryDoseStock(lookupEquipment(entry.sourceId),'dose',2);
  if(!stock)return {...none,gaps:['item has no live stock']};
  // The amount must also be the one in the pinned document's own damage field.
@@ -43,16 +43,19 @@ export function checkItemEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSo
  const encounter={id:'fuzz',name:'Fuzz',gridWidth:9,gridHeight:9,ambientLight:'bright',enemies:[],pcSpawns:[],terrainTiles:[]} as unknown as CombatEncounterData;
  const geometry={encounter,tileMap:new Map(),lightSources:[],darknessZones:[],round:1,turnOwnerId:'owner',defensiveWindows:true,outcomeWindows:true,nowSeconds:6} as unknown as StrikeGeometry;
  const failures:string[]=[],gaps=new Set<string>();
+ const voidOnly=action.target.kind==='void-healed-creature';
  let ran=0,accepted=0;
  for(let trial=0;trial<trials;trial++){
   const used=Math.floor(random.next()*3),held=random.next()<0.85,actions=Math.floor(random.next()*4),other=random.next()<0.5,near=random.next()<0.8;
   const missing=random.next()<0.3?Math.max(0,low-1):high+50,to=other?'ally':'owner',id='fuzz-'+trial;
-  const hurt={currentHp:300-missing};
+  // Undead by trait, living with void healing, or an ordinary living creature.
+  const nature=voidOnly?Math.floor(random.next()*3):2;
+  const hurt={currentHp:300-missing,...(nature===0?{traits:['undead']}:nature===1?{voidHealing:true}:{})};
   const owner=person({id:'owner',x:4,y:4,actionsRemaining:actions,freeHands:held?1:2,consumables:[{...stock,usedThisSession:used}],heldItemHands:held?{carry:1}:{},
    carriedItems:[{id:'carry',name:stock.name,hands:1,drawAllowed:true,consumableId:stock.id}],...(other?{}:hurt)});
   const ally=person({id:'ally',x:near?5:7,y:4,...(other?hurt:{})});
-  const legal=used+uses<=2&&held&&actions>=cost&&(!other||near);
-  const label=entry.sourceId+' #'+trial+' used '+used+(held?'':' not held')+' actions '+actions+(other?near?' to ally':' to distant ally':'');
+  const legal=used+uses<=2&&held&&actions>=cost&&(!other||near)&&(!voidOnly||nature<2);
+  const label=entry.sourceId+' #'+trial+' used '+used+(held?'':' not held')+' actions '+actions+(other?near?' to ally':' to distant ally':'')+(voidOnly?[' undead',' void healing',' living'][nature]:'');
   try{
    const run=routeNativeHealingConsumable(initialCombatantSnapshot([owner,ally]),id,'owner','dose',geometry,random,undefined,to);
    ran++;
