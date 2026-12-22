@@ -2,7 +2,7 @@ import {playsConstantAbility,publishesConstantAbility} from './rules/imports/cre
 import type { EnemyAbility, Combatant, WeaponAttack } from '../types/pf2e';
 import rawCreatures from '../data/compendium/creatures.json';
 import saveCatalog from '../data/compendium/runtime-monster-save-rules.json';
-import {DIRE_WOLF_JAWS_ID,reviewedDireWolfJaws,hasPublishedPackAttackSource,ownedPublishedPackAttack,packAttackClause} from './rules/integration/packAnimals';
+import {hasPublishedPackAttackSource,ownedPublishedPackAttack,packAttackClause} from './rules/integration/packAnimals';
 export {isPublishedPackAttackRoot} from './rules/integration/packAnimals';
 /** Exact semantic identity. Explicit source slugs win; legacy authored
  * records without a slug may resolve an exact historical label only. */
@@ -114,9 +114,8 @@ export function followupAbility(enemy:Combatant,target:Combatant,weapon:WeaponAt
  if(enemy.conditions?.some(c=>['Paralyzed','Unconscious','Restrained','Petrified'].includes(c.name)))return;
  const names=(weapon.attackEffects??[]).map(s=>s.toLowerCase().replace(/[-_]/g,' '));
  // Prefer Knockdown on a standing target, then Grab on a subsequent
- // qualifying Jaws hit against prone prey. Each requires its own hit.
- const candidates:readonly ('grab'|'knockdown')[]=weapon.id===DIRE_WOLF_JAWS_ID?(reviewedDireWolfJaws(enemy,weapon)?['knockdown','grab']:[]):['grab','knockdown'];
- for(const key of candidates){
+ // qualifying hit against prone prey. Each requires its own hit.
+ for(const key of ['knockdown','grab'] as const){
   if(!names.includes(key)||enemy.abilities?.filter(a=>monsterAbilityRuleKey(a)===key&&a.actions===1).length!==1)continue;
   if(key==='grab'&&target.conditions.some(c=>['Grabbed','Restrained'].includes(c.name)))continue;
   if(key==='knockdown'&&target.conditions.some(c=>c.name==='Prone'))continue;

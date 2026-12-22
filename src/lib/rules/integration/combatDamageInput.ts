@@ -35,7 +35,7 @@ export interface CombatDamageInput {
   magicShieldHardness?:number;
   criticalAttack?:boolean;
   nonlethal?:boolean;
-  orcFerocity?:boolean;
+  orcFerocity?:true|string;
   damageSource?:DamageSourceContext;
   boneArmor?:BoneArmorPlan;
   reactionResistance?:number;
