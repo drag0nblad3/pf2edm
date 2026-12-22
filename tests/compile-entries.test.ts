@@ -80,6 +80,20 @@ for(const bad of [every({max:1,per:'round'}),every({max:1,per:'P1M'}),every({max
  assert.equal(bad.resources.length,0);assert.equal(bad.status,'uncompiled');
  assert.ok(bad.unresolvedClauses.some(c=>c.startsWith('Frequency not compiled')));
 }
+// Unconditional literal passives compile; anything conditional, temporary,
+// linked or unknown stays unresolved.
+const flat={key:'FlatModifier',selector:'saving-throw',type:'item',value:1};
+const worn=(...rules:object[])=>compileEntry(doc({type:'equipment',system:{rules}}))!;
+assert.deepEqual(worn(flat).rules.map(r=>r.data.selector),['fortitude','reflex','will']);
+assert.deepEqual(worn({key:'Resistance',type:'fire',value:5}).rules.map(r=>[r.type,r.data]),[['Resistance',{type:'fire',value:5}]]);
+for(const rules of [[{...flat,predicate:['x']}],[{...flat,selector:'hp'}],[{...flat,value:'@actor.level'}],[{key:'Resistance',type:'custom',value:5}],
+ [{...flat,slug:'a-slug'},{key:'AdjustModifier',slug:'a-slug',mode:'add',value:1}]]){
+ const e=worn(...rules);
+ assert.equal(e.rules.length,0,JSON.stringify(rules));assert.ok(e.unresolvedClauses.some(c=>c.startsWith('Rule 0 not compiled')));
+}
+assert.equal(compileEntry(doc({system:{rules:[flat]}}))!.rules.length,0,'a consumable grants nothing while carried');
+assert.equal(compileEntry(doc({type:'feat',pack:'feats',id:'feats:x',system:{rules:[flat],actionType:{value:'action'}}}))!.rules.length,0,'an activity is not passive');
+assert.equal(compileEntry(doc({type:'feat',pack:'boons-and-curses',system:{rules:[flat],actionType:{value:'passive'}}}))!.rules.length,0,'a boon needs its slot');
 // DNI is decided first, including rare defaults and everything under a DNI root.
 const rare=compileEntry(doc({system:{traits:{rarity:'rare'},uses:{max:1,autoDestroy:true}}}))!;
 assert.deepEqual([rare.status,rare.resources.length,rare.unresolvedClauses.length],['dni',0,0]);

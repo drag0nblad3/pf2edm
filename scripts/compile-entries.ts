@@ -7,11 +7,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import dni from '../src/data/compendium/content-dni.json';
-import type {ActionDefinition,CompiledEntry,CompiledResource,CompiledTrigger,EffectDefinition,RuleCost,SourceKind} from '../src/lib/rules/core/contracts';
+import type {ActionDefinition,CompiledEntry,CompiledResource,CompiledTrigger,EffectDefinition,RuleCost,RuleElement,RuleSource,SourceKind} from '../src/lib/rules/core/contracts';
 import {validateCompiledEntry} from '../src/lib/rules/core/compiledEntryValidation';
 import {loadArchive} from './foundry-content-automation.mjs';
 import {hasSentence,parseEffects} from './entry-effects-grammar.mjs';
 import overrideFile from '../src/data/compendium/ir-overrides.json';
+import {passiveParts} from './literal-passive-rules.mjs';
+import {RuleRegistry} from '../src/lib/rules/core/ruleRegistry';
 import {parseTrigger} from './entry-triggers-grammar.mjs';
 
 export interface SourceDoc {
@@ -58,6 +60,22 @@ const countText=['','once','twice','(?:three times|thrice)','four times','five t
 /** A published Frequency line that says anything else is a conflict. */
 const frequencyAgrees=(text:string,max:number,per:string)=>
  !!countText[max]&&new RegExp('^'+countText[max]+' (?:per|every|an?) '+periodText[per]+'[.;]?$').test(text.toLowerCase());
+
+/** Sources whose rules apply for as long as they are owned (or equipped, which
+ * the item owner decides). Activities and consumables are temporary; boons and
+ * curses apply only while slotted or active. */
+const passiveSource=(d:SourceDoc,root?:SourceDoc)=>!root&&(d.type==='heritage'||d.type==='feat'&&['feats','class-features','ancestry-features'].includes(d.pack)&&d.system.actionType?.value==='passive'||
+ ['equipment','armor','weapon','shield'].includes(d.type));
+const registry=new RuleRegistry();
+/** Compiled only if the shared registry really reads every part. */
+function passiveRules(rule:unknown,id:string,source:RuleSource):RuleElement[]|undefined{
+ const parts=passiveParts(rule);
+ if(!parts)return;
+ const elements:RuleElement[]=parts.map((p:{key:string;type:string;data:RuleElement['data']})=>({id:id+':'+p.key,type:p.type,source,data:p.data}));
+ const out=registry.collect(elements,{actorId:'owner',targetIds:[],actionId:id,source,traits:{},options:[],facts:{},
+  roll:{id,kind:'damage',selector:'damage-mitigation',subjectId:'owner'}});
+ return !out.issues.length&&out.modifiers.length+out.damageDefenses.length===elements.length?elements:undefined;
+}
 
 export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverrides[string]):CompiledEntry|undefined{
  const kind=root?(root.type==='hazard'?'hazard':'creature'):sourceKind(d);
@@ -108,7 +126,15 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
    }
   }
  }
- for(const [i,rule] of (system.rules??[]).entries())unresolved.push('Rule '+i+' not compiled: '+String(rule?.key));
+ const rules:RuleElement[]=[],published:unknown[]=system.rules??[];
+ for(const [i,rule] of published.entries()){
+  // A sibling that names this rule's slug adjusts it; compile neither alone.
+  const slug=(rule as {slug?:unknown}|null)?.slug;
+  const linked=typeof slug==='string'&&published.some((other,j)=>j!==i&&JSON.stringify(other).includes(slug));
+  const compiled=passiveSource(d,root)&&!linked?passiveRules(rule,d.id+'/rule:'+i,source):undefined;
+  if(compiled)rules.push(...compiled);
+  else unresolved.push('Rule '+i+' not compiled: '+String((rule as {key?:unknown}|null)?.key));
+ }
  for(const clause of clauses.get(dniId(d,root))??[])unresolved.push('Excluded clause (DNI): '+clause);
  const text=plain(html);
  for(const sentence of override?.flavor??[])if(!hasSentence(text,sentence))throw Error('Stale correction: '+d.id);
@@ -120,7 +146,7 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
  }else if(text)unresolved.push(text);
  // Empty rules or text never certify an entry as complete.
  if(!unresolved.length)unresolved.push('Effects not compiled');
- return {...base,status:actions.length||resources.length?'partial':'uncompiled',unresolvedClauses:unresolved,rules:[],actions,triggers,resources};
+ return {...base,status:actions.length||resources.length||rules.length?'partial':'uncompiled',unresolvedClauses:unresolved,rules,actions,triggers,resources};
 }
 
 /** Roots plus the abilities embedded in creatures and hazards. Their embedded
@@ -164,6 +190,6 @@ if(import.meta.main){
   for(const [kind,rows] of shards)fs.writeFileSync(path.join(out,kind+'.json'),'[\n'+rows.map(e=>JSON.stringify(e)).join(',\n')+'\n]\n');
  }
  const count=(rows:readonly CompiledEntry[])=>({entries:rows.length,partial:rows.filter(e=>e.status==='partial').length,uncompiled:rows.filter(e=>e.status==='uncompiled').length,
-  dni:rows.filter(e=>e.status==='dni').length,actions:rows.reduce((n,e)=>n+e.actions.length,0),executableActions:rows.reduce((n,e)=>n+e.actions.filter(a=>a.automation==='automated').length,0),withTriggers:rows.filter(e=>e.triggers.length).length,resources:rows.reduce((n,e)=>n+e.resources.length,0)});
+  dni:rows.filter(e=>e.status==='dni').length,actions:rows.reduce((n,e)=>n+e.actions.length,0),executableActions:rows.reduce((n,e)=>n+e.actions.filter(a=>a.automation==='automated').length,0),rules:rows.reduce((n,e)=>n+e.rules.length,0),withTriggers:rows.filter(e=>e.triggers.length).length,resources:rows.reduce((n,e)=>n+e.resources.length,0)});
  console.log(JSON.stringify({total:count(entries),byKind:Object.fromEntries([...shards].sort(([a],[b])=>a<b?-1:1).map(([k,rows])=>[k,count(rows)]))},null,1));
 }
