@@ -517,6 +517,11 @@
     "The venom of a giant scorpion is excruciating and its effects are somewhat debilitating."
    ]
   },
+  "equipment:QJ1fTrX42PoEWpK5": {
+   "flavor": [
+    "Once injected, this synthetic toxin sinks into the extremities, numbing them nearly to paralysis."
+   ]
+  },
   "equipment:RK03uy9os4H0dUfS": {
    "flavor": [
     "This sweet and refreshing tea is made with a mixture of honey, lemon slices, and sliced ginger.",
@@ -977,6 +982,11 @@
     }
    ]
   },
+  "equipment:nn2HAN1XKkKHfVnM": {
+   "flavor": [
+    "Stupor poison is a more potent distillation of lethargy poison."
+   ]
+  },
   "equipment:oCuwJ9IUDAuzsUwa": {
    "flavor": [
     "This flask of foaming beer grants courage."
@@ -1133,6 +1143,11 @@
   "equipment:zcJgT5RS8p2MEbOB": {
    "flavor": [
     "This briny concoction alters the skin on your hands and feet."
+   ]
+  },
+  "equipment:zo0ophqfKunJFxZN": {
+   "flavor": [
+    "Lethargy poison is commonly used in hit-and-run tactics by attackers who want their victims alive; the ambusher retreats until the poison sets in and the victim falls unconscious."
    ]
   },
   "feats:3xik5W8vs6bPA9rA": {

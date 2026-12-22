@@ -1,3 +1,4 @@
+import {wakeFromAffliction} from '../rules/integration/afflictionSleep';
 import {hazardEffectClock} from './hazardEffectProjection';
 import {hazardCompanionRosterAllowed} from './hazardCampaignActors';
 import {characterAquaticPhysiology} from '../rules/combat/aquaticPhysiology';
@@ -218,7 +219,7 @@ export function planPitAction(session:SessionModule,progress:SavedSessionProgres
    const after=result.state[0],settled=settledEncounterVitality(after);
    p.partyHp[pc.id]=settled.hp;
    if(after.daily)p.partyDaily={...p.partyDaily,[pc.id]:after.daily};
-   p.partyConditions={...p.partyConditions,[pc.id]:[...native.actor.conditions.filter(c=>!['Dying','Dead','Unconscious','Wounded'].includes(c.name)),...settled.conditions.filter(c=>['Dying','Dead','Unconscious','Wounded'].includes(c.name)),...after.conditions.filter(c=>c.name==='Prone')]};
+   p.partyConditions={...p.partyConditions,[pc.id]:[...wakeFromAffliction(native.actor.conditions).filter(c=>!['Dying','Dead','Unconscious','Wounded'].includes(c.name)),...settled.conditions.filter(c=>['Dying','Dead','Unconscious','Wounded'].includes(c.name)),...after.conditions.filter(c=>c.name==='Prone')]};
   }
   const state=activatePitRoutine(pit,{actorId:pc.id,transactionId:action.transactionId,enteredTrapdoor:true,fallSettled:true,outcome:avoided?'avoided':'fell'},roll)!;
   const order=orderInitiativeSlots([{id:pitId,initiative:state.routine.initiative},...party.filter(a=>progress.partyHp[a.id]>0).map(a=>({id:a.id,initiative:checkedDie(roll,20)+challengePerceptionModifier(live(p,a))}))]);

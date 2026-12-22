@@ -42,6 +42,8 @@ export interface AfflictionDefinition {
   onsetSeconds?: number;
   maximumSeconds?: number;
   virulent?: boolean;
+  /** Another dose has no effect on a creature that already has it. */
+  repeatExposure?: 'ignored';
   stages: readonly AfflictionStage[];
 }
 export interface AfflictionState {

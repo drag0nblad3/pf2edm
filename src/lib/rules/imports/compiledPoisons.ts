@@ -6,15 +6,17 @@ import {embeddedEntries,findCompiledEntry} from './compiledEntries';
 /** Poisons that play from their compiled stages: a player's injury poison, or
  * the venom one creature's own Strike delivers. */
 export const EXPOSE='affliction.expose';
-type Stage={seconds:number;damage?:string;damageType?:AfflictionDamageType;conditions:readonly {id:string;value?:number}[]};
-const names:Readonly<Record<string,string>>={clumsy:'Clumsy',enfeebled:'Enfeebled',slowed:'Slowed',stupefied:'Stupefied','off-guard':'Off-Guard',fatigued:'Fatigued',confused:'Confused',paralyzed:'Paralyzed'};
+type Stage={seconds:number;intervalDie?:4|6|8|10|12;speedPenalty?:{feet:number;speeds:'all'|'land'};noReactions?:true;damage?:string;damageType?:AfflictionDamageType;conditions:readonly {id:string;value?:number}[]};
+const names:Readonly<Record<string,string>>={clumsy:'Clumsy',enfeebled:'Enfeebled',slowed:'Slowed',stupefied:'Stupefied','off-guard':'Off-Guard',fatigued:'Fatigued',confused:'Confused',paralyzed:'Paralyzed',unconscious:'Unconscious'};
 /** Conditions with their own recovery outlast the stage that gives them. */
 const lasting:Readonly<Record<string,string>>={drained:'Drained',frightened:'Frightened',sickened:'Sickened'};
+const speedId=(p:NonNullable<Stage['speedPenalty']>)=>'speed-'+p.feet+(p.speeds==='all'?'-all':'');
+const effectIds=(s:Stage)=>[...(s.damage?[damageId(s)]:[]),...s.conditions.flatMap(c=>c.id==='unconscious'?[conditionId(c),'prone']:[conditionId(c)]),...(s.speedPenalty?[speedId(s.speedPenalty)]:[]),...(s.noReactions?['no-reactions']:[])];
 /** Effect IDs are part of a saved affliction, so they never change shape:
  * 'd4' or '2d6' is poison damage, 'clumsy' is value 1, 'clumsy-2' value 2. */
 const damageId=(s:Stage)=>s.damage!.replace(/^1d/,'d')+(s.damageType?'-'+s.damageType:''),conditionId=(c:{id:string;value?:number})=>c.value&&c.value>1?c.id+'-'+c.value:c.id;
 
-export function stagedPoison(slug:string,maximumSeconds:number,stages:readonly Stage[]):ReviewedAfflictionOperations{
+export function stagedPoison(slug:string,maximumSeconds:number,stages:readonly Stage[],repeatExposure?:'ignored'):ReviewedAfflictionOperations{
  const operations=new Map<string,ReviewedAfflictionOperations['operations'][number]>();
  for(const stage of stages){
   if(stage.damage)operations.set(damageId(stage),{effectId:damageId(stage),kind:'damage',formula:stage.damage,damageType:stage.damageType??'poison'});
@@ -22,24 +24,28 @@ export function stagedPoison(slug:string,maximumSeconds:number,stages:readonly S
    if(Object.hasOwn(lasting,c.id)){operations.set(conditionId(c),{effectId:conditionId(c),kind:'condition',conditionId:c.id,name:lasting[c.id],value:c.value,lasting:true} as ReviewedAfflictionOperations['operations'][number]);continue;}
    if(!Object.hasOwn(names,c.id))throw Error('Unsupported poison condition: '+c.id);
    operations.set(conditionId(c),{effectId:conditionId(c),kind:'condition',conditionId:c.id,name:names[c.id],...(c.value?{value:c.value}:{})} as ReviewedAfflictionOperations['operations'][number]);
+   // Falling unconscious knocks a creature prone, and waking does not stand it up.
+   if(c.id==='unconscious')operations.set('prone',{effectId:'prone',kind:'condition',conditionId:'prone',name:'Prone',lasting:true});
   }
+  if(stage.speedPenalty)operations.set(speedId(stage.speedPenalty),{effectId:speedId(stage.speedPenalty),kind:'condition',conditionId:'speed-penalty',name:'Speed Penalty',feet:stage.speedPenalty.feet,speeds:stage.speedPenalty.speeds});
+  if(stage.noReactions)operations.set('no-reactions',{effectId:'no-reactions',kind:'condition',conditionId:'no-reactions',name:'No Reactions'});
  }
  const list=[...operations.values()];
- return {definition:{id:'poison:'+slug,kind:'poison',maximumSeconds,stages:stages.map(s=>({intervalSeconds:s.seconds,effectIds:[...(s.damage?[damageId(s)]:[]),...s.conditions.map(conditionId)]}))},
+ return {definition:{id:'poison:'+slug,kind:'poison',maximumSeconds,...(repeatExposure?{repeatExposure}:{}),stages:stages.map(s=>({intervalSeconds:s.seconds,...(s.intervalDie?{intervalDie:s.intervalDie}:{}),effectIds:effectIds(s)}))},
   effects:list.map(o=>({effectId:o.effectId,lifetime:o.kind==='damage'?'instant' as const:o.kind==='condition'&&o.lasting?'independent' as const:'stage-bound' as const})),operations:list};
 }
 function exposure(entry:CompiledEntry|undefined):Readonly<Record<string,Json>>|undefined{
  const effects:readonly EffectDefinition[]=entry?.actions.find(a=>a.automation==='automated')?.effects??[];
- return effects.length===1&&effects[0].type===EXPOSE&&effects[0].data.kind==='poison'&&effects[0].data.save==='fortitude'?effects[0].data:undefined;
+ return effects.length===1&&effects[0].type===EXPOSE&&effects[0].data.kind==='poison'&&['fortitude','will'].includes(String(effects[0].data.save))?effects[0].data:undefined;
 }
-const bound=(slug:string,data:Readonly<Record<string,Json>>,traits:readonly string[]=['poison'])=>({save:'fortitude' as const,dc:Number(data.dc),review:stagedPoison(slug,Number(data.maximumSeconds),data.stages as unknown as readonly Stage[]),traits});
+const bound=(slug:string,data:Readonly<Record<string,Json>>,traits:readonly string[]=['poison'])=>({save:data.save as 'fortitude'|'will',dc:Number(data.dc),review:stagedPoison(slug,Number(data.maximumSeconds),data.stages as unknown as readonly Stage[],data.repeatExposure==='ignored'?'ignored':undefined),traits});
 
 /** An owned injury poison, by equipment ID. */
 export function compiledInjuryPoison(equipmentId:string){
  const entry=findCompiledEntry(equipmentId),data=exposure(entry);
  if(!entry||!data)return;
  const slug=entry.actions[0].source.name.toLowerCase().replace(/['’]/g,'').replace(/[^a-z0-9]+/g,'-');
- return {itemId:entry.sourceId,slug,...bound(slug,data)};
+ return {itemId:entry.sourceId,slug,...bound(slug,data,(entry.actions[0].traits.action??[]).map(t=>t.id).filter(t=>!['alchemical','consumable','injury','manipulate'].includes(t)))};
 }
 const venomEntries=(rootId:string)=>(embeddedEntries.get(rootId)??[]).flatMap(entry=>{const data=exposure(entry);return data?[{entry,data}]:[];});
 export const isCompiledVenomRoot=(rootId:string)=>venomEntries(rootId).length===1;

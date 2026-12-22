@@ -347,8 +347,8 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
       if(settlement.outcome.packets.length||settlement.outcome.persistent.length)events.push(event(prefix+'damage','damage.after',{amount:settlement.damage,hpLost:settlement.hpDamage,damageType:d.damage[0]?.type??'untyped'},settlement.damageRecipientId));
       if(settlement.affliction){
        const a=settlement.affliction;
-       events.push({...event(prefix+'affliction-save','check.degree',{natural:a.natural,dc:a.dc,degree:a.degree,saveType:'fortitude'},id),actorId:id,actionId:a.sourceItemId});
-       for(const [i,hit] of a.hits.entries())events.push({...event(prefix+'affliction-damage:'+i,'damage.after',{...hit,damageType:'poison'},id),actionId:a.sourceItemId});
+       events.push({...event(prefix+'affliction-save','check.degree',{natural:a.natural,dc:a.dc,degree:a.degree,saveType:a.save},id),actorId:id,actionId:a.sourceItemId});
+       for(const [i,hit] of a.hits.entries())events.push({...event(prefix+'affliction-damage:'+i,'damage.after',{damageType:'poison',...hit},id),actionId:a.sourceItemId});
       }
       if('boneArmor' in settlement)for(const hit of settlement.boneArmor?.hits??[]){
         const reactionEvent=(phase:RuleEvent['type'],data:RuleEvent['data']):RuleEvent=>({...event(prefix+'bone-armor:'+phase+':'+hit.targetId,phase,data,hit.targetId),actorId:id,actionId:'creature:bone-armor'});
