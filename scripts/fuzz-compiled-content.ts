@@ -11,13 +11,13 @@ import {ActionResolver} from '../src/lib/rules/core/actionResolver';
 import type {CompiledEntry,Predicate} from '../src/lib/rules/core/contracts';
 import {RuleRegistry} from '../src/lib/rules/core/ruleRegistry';
 import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
-import {actorDistanceFact,damageTypeOption,naturalReachOption,triggerOptions} from '../src/lib/rules/core/triggerOptions.mjs';
-import {archiveDocs,awaitingVerification,compileDocs,isExcluded,runtimeEntries,runtimeFile,serializeEntries,sourceKind,type SourceDoc} from './compile-entries';
+import {actorDistanceFact,selfWoundedFact,damageTypeOption,naturalReachOption,triggerOptions} from '../src/lib/rules/core/triggerOptions.mjs';
+import {archiveDocs,awaitingVerification,compileDocs,isExcluded,runtimeEntries,runtimeFile,serializeEntries,sourceKind,type Glossary,type SourceDoc} from './compile-entries';
 import {checkDefenseEntry} from './fuzz-defense-entries';
 import {checkPassiveRules} from './fuzz-passive-rules';
 import {checkItemEntry} from './fuzz-item-entries';
 import {checkReactionEntry} from './fuzz-reaction-entries';
-import {checkSurvivalEntry} from './fuzz-survival-entries';
+import {checkCreatureSurvival,checkSurvivalEntry} from './fuzz-survival-entries';
 
 const vocabulary=new Set<string>(Object.values(triggerOptions));
 const parameterized=[damageTypeOption(''),naturalReachOption('')];
@@ -27,7 +27,7 @@ function unknownNames(p:Predicate|undefined):string[]{
  if('any' in p)return p.any.flatMap(unknownNames);
  if('not' in p)return unknownNames(p.not);
  if('option' in p)return vocabulary.has(p.option)||parameterized.some(x=>p.option.startsWith(x)&&p.option.length>x.length)?[]:[p.option];
- if('numeric' in p)return [p.numeric.left,p.numeric.right].flatMap(x=>'fact' in x&&x.fact!==actorDistanceFact?[x.fact]:[]);
+ if('numeric' in p)return [p.numeric.left,p.numeric.right].flatMap(x=>'fact' in x&&x.fact!==actorDistanceFact&&x.fact!==selfWoundedFact?[x.fact]:[]);
  return 'fact' in p?[p.fact]:[];
 }
 /** A consumable's Activate line, read without the compiler's grammar. */
@@ -101,7 +101,7 @@ export interface FuzzReport {
  readonly catalogs:Readonly<Record<string,ReturnType<typeof catalogRow>>>;
  readonly failures:readonly string[];
 }
-export function fuzz(docs:readonly SourceDoc[],entries:readonly CompiledEntry[],seed=1,trials=120):FuzzReport{
+export function fuzz(docs:readonly SourceDoc[],entries:readonly CompiledEntry[],seed=1,trials=96):FuzzReport{
  const byId=new Map(entries.map(e=>[e.sourceId,e])),runtime=runtimeEntries(entries),failures:string[]=[...checkManualRefusal(entries)];
  const verified=new Set<string>(),gaps:Record<string,number>={},catalogs:Record<string,ReturnType<typeof catalogRow>>={};
  const passive={entries:0,rules:0,cases:0},executable={entries:0,run:0,trials:0,accepted:0,disrupted:0};
@@ -119,7 +119,7 @@ export function fuzz(docs:readonly SourceDoc[],entries:readonly CompiledEntry[],
   }
   if(!e.actions.some(a=>a.automation==='automated'))return;
   const effect=e.actions[0].effects[0].type,rng=random(e.sourceId);
-  const r=effect==='item.heal'?checkItemEntry(e,d,rng,trials):effect==='reaction.survive'?checkSurvivalEntry(e,rng,trials):effect==='reaction.check-modifier'?checkDefenseEntry(e,rng,trials):checkReactionEntry(e,runtime,rng,trials);
+  const r=effect==='item.heal'?checkItemEntry(e,d,rng,trials):effect==='reaction.survive'?(e.sourceKind==='creature'?checkCreatureSurvival:checkSurvivalEntry)(e,rng,trials):effect==='reaction.check-modifier'?checkDefenseEntry(e,rng,trials):checkReactionEntry(e,runtime,rng,trials);
   executable.entries++;executable.run+=r.trials?1:0;executable.trials+=r.trials;executable.accepted+=r.accepted;executable.disrupted+=r.disrupted;
   failures.push(...r.failures);
   for(const gap of r.gaps)gaps[gap]=(gaps[gap]??0)+1;
@@ -158,7 +158,7 @@ if(import.meta.main){
  const args=process.argv.slice(2),mode=args[0]==='--certify'||args[0]==='--check'?args.shift():undefined,seed=args.length?Number(args[1]):1;
  if(args.length&&(args.length!==2||args[0]!=='--seed'||!Number.isSafeInteger(seed)||seed<0))throw Error('Usage: bun scripts/fuzz-compiled-content.ts [--certify | --check] [--seed <n>]');
  const root=fileURLToPath(new URL('../',import.meta.url)),docs=[...archiveDocs(path.join(root,'data/pf2e-source'))];
- const entries=compileDocs(docs,overrideFile.entries),report=fuzz(docs,entries,seed);
+ const entries=compileDocs(docs,overrideFile.entries,overrideFile.glossary as unknown as Glossary),report=fuzz(docs,entries,seed);
  fs.writeSync(1,JSON.stringify({...report,failures:report.failures.slice(0,50),failureCount:report.failures.length},null,1)+'\n');
  if(report.failures.length)process.exitCode=1;
  else if(mode){

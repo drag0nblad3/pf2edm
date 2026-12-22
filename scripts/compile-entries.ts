@@ -38,6 +38,13 @@ for(const c of dni.clauseExclusions)if(c.status==='DNI')clauses.set(c.id,[...(cl
 /** Reviewed corrections, keyed by source ID. `flavor` lists exact sentences
  * that carry no mechanics. A correction that no longer applies is an error. */
 export type EntryOverrides=Readonly<Record<string,{readonly flavor:readonly string[]}>>;
+/** Creature abilities whose whole text is one glossary link. The archive holds
+ * the link but not its text, so each row is a reviewed reading of the published
+ * ability: either the action with identical rules (`source`) or the mechanics
+ * themselves. `name` must match exactly: a restricted form such as "Reactive
+ * Strike (Jaws Only)" is a different ability. */
+type Reading={readonly triggers:readonly Pick<CompiledTrigger,'event'|'predicate'>[];readonly effects:readonly EffectDefinition[]};
+export type Glossary=Readonly<Record<string,{readonly name:string}&({readonly source:string}|Reading)>>;
 export const awaitingVerification='Headless execution not verified';
 
 const itemTypes=new Set(['equipment','consumable','weapon','armor','shield','ammo','treasure','backpack','kit','book']);
@@ -120,7 +127,7 @@ function passiveRules(raw:unknown,id:string,source:RuleSource):RuleElement[]|und
  return predicate?elements.map(e=>({...e,predicate})):elements;
 }
 
-export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverrides[string]):CompiledEntry|undefined{
+export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverrides[string],glossary?:(key:string,name:string)=>Reading|undefined):CompiledEntry|undefined{
  const kind=root?(root.type==='hazard'?'hazard':'creature'):sourceKind(d);
  if(!kind)return;
  const base={sourceId:d.id,sourceKind:kind};
@@ -197,7 +204,10 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
  // An item's own effect never answers a trigger, and a triggered one needs its trigger.
  const parsedEffects=parsedAll?.every(e=>e.type.startsWith('item.')===!triggers.length)?parsedAll:undefined;
  const states=(e:EffectDefinition)=>!!toggled&&e.type==='reaction.check-modifier'&&(['selector','type','value'] as const).every(k=>e.data[k]===toggled[k]);
- const effects=onlyToggle&&!parsedEffects?.some(states)?undefined:parsedEffects;
+ const link=root&&actions.length&&!triggers.length&&!unresolved.length?/^@Localize\[([\w.]+)\]$/.exec(text)?.[1]:undefined;
+ const reading=link&&activation==='reaction'?glossary?.(link,d.name):undefined;
+ if(reading)reading.triggers.forEach((t,i)=>triggers.push({id:d.id+'/trigger:'+i,event:t.event,activation:'reaction',actionId:actions[0].id,predicate:t.predicate}));
+ const effects=reading?reading.effects:onlyToggle&&!parsedEffects?.some(states)?undefined:parsedEffects;
  if(effects){
   actions[0]={...actions[0],target:effects.some((e:EffectDefinition)=>e.data.target==='triggering-creature')?{min:1,max:1,kind:'triggering-creature'}:effects.some((e:EffectDefinition)=>e.data.target==='drinker')?{min:1,max:1,kind:'drinker'}:{min:0,max:0,kind:'self'},automation:'automated',
    effects:effects.map((e:EffectDefinition)=>({...e,id:d.id+'/'+e.id,...(e.when?{when:{...e.when,effectId:d.id+'/'+e.when.effectId}}:{})}))};
@@ -210,7 +220,17 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
 
 /** Roots plus the abilities embedded in creatures and hazards. Their embedded
  * gear, spells and Strikes are copies owned by other compilers. */
-export function compileDocs(docs:Iterable<SourceDoc>,overrides:EntryOverrides={}):CompiledEntry[]{
+export function compileDocs(source:Iterable<SourceDoc>,overrides:EntryOverrides={},glossary:Glossary={}):CompiledEntry[]{
+ const docs=[...source],readings=new Map<string,Reading|undefined>();
+ for(const [key,row] of Object.entries(glossary)){
+  if(!('source' in row)){readings.set(key,row);continue;}
+  const doc=docs.find(d=>d.id===row.source),entry=doc&&compileEntry(doc,undefined,overrides[doc.id]);
+  if(entry&&entry.actions[0]?.automation!=='automated')throw Error('Glossary source does not compile in full: '+row.source);
+  // Local IDs, so the reading can be owned by each creature's copy.
+  const local=(id:string)=>id.slice(row.source.length+1);
+  readings.set(key,entry&&{triggers:entry.triggers,effects:entry.actions[0].effects.map(e=>({...e,id:local(e.id),...(e.when?{when:{...e.when,effectId:local(e.when.effectId)}}:{})}))});
+ }
+ const read=(key:string,name:string)=>Object.hasOwn(glossary,key)&&glossary[key].name===name?readings.get(key):undefined;
  const entries:CompiledEntry[]=[],seen=new Set<string>();
  const add=(entry:CompiledEntry|undefined)=>{
   if(!entry)return;
@@ -220,7 +240,7 @@ export function compileDocs(docs:Iterable<SourceDoc>,overrides:EntryOverrides={}
  };
  for(const d of docs){
   add(compileEntry(d,undefined,overrides[d.id]));
-  if(d.type==='npc'||d.type==='hazard')for(const item of d.items??[])if(item.type==='action')add(compileEntry(item,d,overrides[item.id]));
+  if(d.type==='npc'||d.type==='hazard')for(const item of d.items??[])if(item.type==='action')add(compileEntry(item,d,overrides[item.id],read));
  }
  const orphan=Object.keys(overrides).find(id=>!seen.has(id));
  if(orphan)throw Error('Correction without a source: '+orphan);
@@ -247,7 +267,7 @@ if(import.meta.main){
  const root=fileURLToPath(new URL('../',import.meta.url)),args=process.argv.slice(2);
  const runtime=args.length===1&&args[0]==='--runtime';
  if(args.length&&!runtime&&(args.length!==2||args[0]!=='--out'))throw Error('Usage: bun scripts/compile-entries.ts [--out <directory> | --runtime]');
- const entries=compileDocs(archiveDocs(path.join(root,'data/pf2e-source')),overrideFile.entries);
+ const entries=compileDocs(archiveDocs(path.join(root,'data/pf2e-source')),overrideFile.entries,overrideFile.glossary as unknown as Glossary);
  // Uncertified: the live engine must read the new mechanics before the fuzzer
  // can run them.
  if(runtime)fs.writeFileSync(path.join(root,runtimeFile),serializeEntries(runtimeEntries(entries)));
