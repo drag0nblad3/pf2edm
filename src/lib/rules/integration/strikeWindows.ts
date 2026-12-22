@@ -3,7 +3,7 @@ import {strikeDamageInput} from './strikeDamageInput';
 import {EXPLOIT_BLUNDER_WINDOW} from './exploitBlunder';
 import {FLASHY_DODGE_PAYMENT} from './swashbucklerReactions';
 import {SCARS_OF_STEEL_PAYMENT} from './scarsOfSteel';
-import {ENTRY_DEFENSE_PAYMENT} from './entryDefenseReactions';
+import {ENTRY_DEFENSE_PAYMENT,entryDefenseValues} from './entryDefenseReactions';
 import {L4_DEFENSIVE_REACTION_PAYMENT} from './l4DefensiveReactions';
 import {GUARDIANS_DEFLECTION_PAYMENT} from './guardiansDeflection';
 import {DEFLECT_PROJECTILE_PAYMENT,DEFLECT_PROJECTILE_AC} from './deflectProjectile';
@@ -41,7 +41,8 @@ import type { ActionInstance,EventResolution,Json,RandomSource,ReactionChoice,Re
 import type { PreparedAction } from '../core/actionResolver';
 import { createReactionDriver } from '../resolution/reactions.mjs';
 import { applyChanges } from '../core/transactions';
-import { hasCondition,getEffectiveAC } from '../../combatEngine';
+import { getTargetVisibilityState,hasCondition,getEffectiveAC } from '../../combatEngine';
+import {combatLightsForState} from './wispAbilities';
 import { shieldBlockHardness } from '../../playerRules';
 import {resolveCombatDamageMitigation} from './combatDamage';
 import { dieRollerFromRandom } from '../resolution/checks';
@@ -69,6 +70,8 @@ function rollPhase(state:readonly Combatant[],input:StrikeInput,geometry:StrikeG
  const next=outcomePhase(result.state,input,result.checkPlan,geometry,random,true);
  return {...next,changes:[...result.changes,...next.changes],events:[...events,...next.events]};
 }
+/** A circumstance bonus replaces a smaller one; it never adds to it. */
+const withCircumstanceAC=(plan:PendingStrikeCheck,bonus:number)=>plan.ac+Math.max(0,bonus-(plan.circumstanceAC??0));
 function outcomePhase(state:readonly Combatant[],input:StrikeInput,plan:PendingStrikeCheck,geometry:StrikeGeometry,random:RandomSource,allowHero:boolean):PhaseResult{
  const degree=settlePendingStrikeRoll(plan).degree;
  if(allowHero&&!plan.fortune&&(degree==='failure'||degree==='criticalFailure')){
@@ -78,8 +81,9 @@ function outcomePhase(state:readonly Combatant[],input:StrikeInput,plan:PendingS
  if(degree==='success'||degree==='criticalSuccess'){
    const weapon=plan.attacker.weapons.find(w=>w.id===plan.weaponId)!;
    // Whether +2 circumstance AC (not stacking with the current circumstance bonus) changes the degree.
-   const plusTwo=settlePendingStrikeRoll({...plan,ac:plan.ac+Math.max(0,2-(plan.circumstanceAC??0))}).degree!==degree;
-   const trigger=event(input,'check.degree',{window:'reactive-shield',degree:degree==='criticalSuccess'?'critical-success':degree,melee:!weapon.isRanged,rangedWeapon:weapon.isRanged&&!weapon.traits.some(t=>t.toLowerCase()==='unarmed'),offGuard:plan.offGuard,...(plusTwo?{plusTwoCircumstanceChanges:true}:{})});
+   const turns=(bonus:number)=>settlePendingStrikeRoll({...plan,ac:withCircumstanceAC(plan,bonus)}).degree!==degree;
+   const plusTwo=turns(2),defender=target(state,input.targetId),turning=defender?entryDefenseValues(defender).filter(turns):[];
+   const trigger=event(input,'check.degree',{window:'reactive-shield',degree:degree==='criticalSuccess'?'critical-success':degree,melee:!weapon.isRanged,rangedWeapon:weapon.isRanged&&!weapon.traits.some(t=>t.toLowerCase()==='unarmed'),offGuard:plan.offGuard,...(plusTwo?{plusTwoCircumstanceChanges:true}:{}),...(turning.length?{turningDefenses:turning,sawAttacker:getTargetVisibilityState(plan.target,plan.attacker,geometry.encounter,geometry.tileMap,combatLightsForState(geometry.lightSources,state),geometry.darknessZones).state!=='hidden'}:{})});
    if(defensiveCandidates(state,trigger,geometry).length)return {status:'window',event:trigger,continuation:json({kind:'reactive-shield',input,plan}),changes:[],events:[],trace:[]};
  }
  return settleCheck(state,input,plan,geometry,random);
@@ -269,7 +273,13 @@ export function resumeStrikePhase(state:readonly Combatant[],saved:Json,trigger:
    const guardian=reactionChanges.filter(c=>c.type===GUARDIANS_DEFLECTION_PAYMENT);
    if(guardian.length){
      if(guardian.length!==1||guardian[0].data.eventId!==trigger.id||trigger.data.plusTwoCircumstanceChanges!==true)throw Error("Invalid Guardian's Deflection response");
-     return settleCheck(state,phase.input,{...plan,ac:plan.ac+Math.max(0,2-(plan.circumstanceAC??0))},geometry,random);
+     return settleCheck(state,phase.input,{...plan,ac:withCircumstanceAC(plan,2)},geometry,random);
+   }
+   const defense=reactionChanges.filter(c=>c.type===ENTRY_DEFENSE_PAYMENT);
+   if(defense.length){
+     const [{entityId,data}]=defense,value=Number(data.value);
+     if(defense.length!==1||entityId!==t.id||data.eventId!==trigger.id||!Array.isArray(trigger.data.turningDefenses)||!trigger.data.turningDefenses.includes(value))throw Error('Invalid AC reaction response');
+     return settleCheck(state,phase.input,{...plan,ac:withCircumstanceAC(plan,value)},geometry,random);
    }
    const deflection=reactionChanges.filter(c=>c.type===WORN_REACTION_SPEND);
    if(deflection.length){
@@ -295,7 +305,7 @@ export function resumeStrikePhase(state:readonly Combatant[],saved:Json,trigger:
    if(flashy.length>1||flashy.length&&(fan.length||!accepted||!attacker||flashy[0].entityId!==t.id||flashy[0].data.attackerId!==attacker.id||flashy[0].data.eventId!==trigger.id))throw Error('Invalid Flashy Dodge receipt');
    const deflect=reactionChanges.filter(c=>c.type===DEFLECT_PROJECTILE_PAYMENT);
    if(deflect.length>1||deflect.length&&(fan.length||flashy.length||!accepted||!attacker||deflect[0].entityId!==t.id||deflect[0].data.attackerId!==attacker.id||deflect[0].data.eventId!==trigger.id))throw Error('Invalid Deflect Projectile receipt');
-   const l4=reactionChanges.filter(c=>c.type===L4_DEFENSIVE_REACTION_PAYMENT||c.type===ENTRY_DEFENSE_PAYMENT);
+   const l4=reactionChanges.filter(c=>c.type===L4_DEFENSIVE_REACTION_PAYMENT);
    if(l4.length>1||l4.length&&(fan.length||flashy.length||deflect.length||!accepted||l4[0].entityId!==t.id||l4[0].data.eventId!==trigger.id))throw Error('Invalid L4 defensive reaction receipt');
    const l4AcBonus=l4.length?Number(l4[0].data.value??0):0;
    return rollPhase(state,phase.input,geometry,random,!phase.defender&&accepted&&!fan.length&&!flashy.length&&!deflect.length&&!l4.length,phase.reactionPaid,false,fan.length===1,flashy.length===1,deflect.length===1,l4AcBonus);
