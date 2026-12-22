@@ -10,7 +10,7 @@ import dni from '../src/data/compendium/content-dni.json';
 import type {ActionDefinition,CompiledEntry,CompiledResource,CompiledTrigger,EffectDefinition,Predicate,RuleCost,RuleElement,RuleSource,SourceKind} from '../src/lib/rules/core/contracts';
 import {validateCompiledEntry} from '../src/lib/rules/core/compiledEntryValidation';
 import {loadArchive} from './foundry-content-automation.mjs';
-import {hasSentence,parseEffects} from './entry-effects-grammar.mjs';
+import {hasSentence,parseEffects,toggledModifier} from './entry-effects-grammar.mjs';
 import overrideFile from '../src/data/compendium/ir-overrides.json';
 import {passiveParts} from './literal-passive-rules.mjs';
 import {translatePredicate} from '../src/lib/rules/imports/foundryTranslation.mjs';
@@ -158,7 +158,7 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
   actions.push(action);
   const line=section(html,'Trigger');
   if(line&&activation!=='action'){
-   const parsed=parseTrigger(plain(line[1]));
+   const parsed=parseTrigger(plain(line[1]),root?.name);
    if(parsed){
     parsed.forEach((t:Pick<CompiledTrigger,'event'|'predicate'>,i:number)=>triggers.push({id:d.id+'/trigger:'+i,event:t.event,activation:activation==='free'?'free-action':'reaction',actionId:action.id,predicate:t.predicate}));
     cut(line);
@@ -177,11 +177,16 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
  for(const clause of clauses.get(dniId(d,root))??[])unresolved.push('Excluded clause (DNI): '+clause);
  const text=plain(html);
  for(const sentence of override?.flavor??[])if(!hasSentence(text,sentence))throw Error('Stale correction: '+d.id);
- const effects=triggers.length&&!unresolved.length?parseEffects(text,override?.flavor):undefined;
+ // The toggle pair and the sentence state one bonus; both must agree on it.
+ const toggled=toggledModifier(published),pair=published.map((r,i)=>'Rule '+i+' not compiled: '+String((r as {key?:unknown}|null)?.key));
+ const onlyToggle=!!toggled&&JSON.stringify(unresolved)===JSON.stringify(pair);
+ const parsedEffects=triggers.length&&(!unresolved.length||onlyToggle)?parseEffects(text,override?.flavor,root?.name) as EffectDefinition[]|undefined:undefined;
+ const states=(e:EffectDefinition)=>!!toggled&&e.type==='reaction.check-modifier'&&(['selector','type','value'] as const).every(k=>e.data[k]===toggled[k]);
+ const effects=onlyToggle&&!parsedEffects?.some(states)?undefined:parsedEffects;
  if(effects){
-  actions[0]={...actions[0],target:{min:1,max:1,kind:'triggering-creature'},automation:'automated',
+  actions[0]={...actions[0],target:effects.some((e:EffectDefinition)=>e.data.target==='triggering-creature')?{min:1,max:1,kind:'triggering-creature'}:{min:0,max:0,kind:'self'},automation:'automated',
    effects:effects.map((e:EffectDefinition)=>({...e,id:d.id+'/'+e.id,...(e.when?{when:{...e.when,effectId:d.id+'/'+e.when.effectId}}:{})}))};
-  unresolved.push(awaitingVerification);
+  unresolved.splice(0,unresolved.length,awaitingVerification);
  }else if(text)unresolved.push(text);
  // Empty rules or text never certify an entry as complete.
  if(!unresolved.length)unresolved.push('Effects not compiled');
