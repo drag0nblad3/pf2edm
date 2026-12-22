@@ -1,4 +1,5 @@
 import type {Combatant} from '../../../types/pf2e';
+import {affixedMovementShares} from '../effects/compiledTalismans';
 import {wornLandSpeedFraction} from '../imports/wornMovement';
 import {timedConsumableSwimEqualsLand} from '../integration/timedConsumableEffects';
 import {classFeatAthleteSpeedFraction,classFeatSwimEqualsLand} from './classFeatPassives';
@@ -6,7 +7,7 @@ import {classFeatAthleteSpeedFraction,classFeatSwimEqualsLand} from './classFeat
 /** Climb and swim Speeds stated as a share of the live land Speed, whatever
  * grants them. Never persisted, and never fed back through speed modifiers. */
 export function derivedSpeedFraction(actor:Combatant,mode:'climb'|'swim'):number|undefined{
- const shares=[classFeatAthleteSpeedFraction(actor),wornLandSpeedFraction(actor,mode),
+ const shares=[...affixedMovementShares(actor.conditions,mode),classFeatAthleteSpeedFraction(actor),wornLandSpeedFraction(actor,mode),
   mode==='swim'&&(timedConsumableSwimEqualsLand(actor.conditions)||classFeatSwimEqualsLand(actor))?1:undefined].filter(n=>n!==undefined);
  return shares.length?Math.max(...shares):undefined;
 }

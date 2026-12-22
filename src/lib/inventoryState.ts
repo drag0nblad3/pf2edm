@@ -1,7 +1,7 @@
 import {ownsBlessedShield,projectBlessedShield} from './rules/progression/champion';
 import {isAeonStone,socketPairs} from './aeonStoneSockets';
 import {compiledMutagen,mutagenSkillRule} from './rules/effects/compiledMutagens';
-import {weaponTalismanStock} from './rules/integration/talismanStock';
+import {affixedTalismanStock,isAffixed} from './rules/integration/talismanStock';
 import {reviewedOrdinaryDoseStock} from './rules/integration/healingConsumableAdmission';
 import {energyProfile,createdEnergyChoice} from './rules/integration/energyMutagenProfiles';
 import {createdMutagenChoice} from './rules/integration/temporaryMutagenSkills';
@@ -85,7 +85,7 @@ export function setInventoryItemCarryState(
   const items = ensureCharacterInventory(sheet);
   const target = items.find((i) => i.id === itemId);
   if (!target) return { ok: false, reason: 'Item not found in character inventory.' };
-  if(target.affixedToWeaponId)return {ok:false,reason:'Remove the talisman from its weapon before moving it independently.'};
+  if(isAffixed(target))return {ok:false,reason:'Remove the talisman from its item before moving it independently.'};
 
   if(nextState!==target.carryState&&(target.aeonSocketId||items.some(i=>i.aeonSocketId===itemId)))return {ok:false,reason:'Unsocket the aeon stone before changing its carry state.'};
   if(nextState==='dropped'&&items.some(i=>i.containerId===itemId))return {ok:false,reason:'Empty this container before dropping it.'};
@@ -282,7 +282,7 @@ export function addInventoryItem(sheet: CharacterSheet, input: AddInventoryItemI
   const mutagenDose=!!choiceRule||!!compiledMutagen(exact?.id)||!!energy;
   const entryId=`inv-custom-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
   const ordinaryDose=mutagenDose?undefined:reviewedOrdinaryDoseStock(exact,'dose-'+entryId,quantity);
-  const talisman=weaponTalismanStock(exact,'talisman-'+entryId,quantity);
+  const talisman=affixedTalismanStock(exact,'talisman-'+entryId,quantity);
   if(talisman&&(input.category&&input.category!=='consumable'||input.carryState==='worn'||input.investable))return {ok:false,reason:'A talisman must be affixed to equipment, not worn or invested independently.'};
   const lightDose=compiledLightStock(exact,'light-'+entryId,quantity);
   const splashVialData=isPublishedSplashVial(exact)?publishedBombItem(exact):undefined;
@@ -395,7 +395,7 @@ export function adjustInventoryQuantity(sheet: CharacterSheet, itemId: string, d
   const indices = new Map<string, number>();
   const items = ensureCharacterInventory(sheet, indices);
   const target = items.find((i) => i.id === itemId);
-  if (!target || target.linkedWeaponId || target.linkedShield || target.affixedToWeaponId) return sheet;
+  if (!target || target.linkedWeaponId || target.linkedShield || isAffixed(target)) return sheet;
   const nextQty = Math.max(0, target.quantity + delta);
   if((target.aeonSocketId||items.some(i=>i.containerId===itemId||i.aeonSocketId===itemId))&&nextQty!==1)return sheet;
   if(target.containerId&&nextQty>target.quantity&&containerReservedCapacityIssue(items.map(i=>i.id===itemId?{...i,quantity:nextQty}:i),target.containerId))return sheet;
@@ -420,7 +420,7 @@ export {setAeonStoneSocket,recordInventoryPhysicalBulk} from './inventoryPhysica
 export function setInventoryContainer(sheet:CharacterSheet,itemId:string,containerId?:string):InventoryMutationResult {
  const items=ensureCharacterInventory(sheet),item=items.find(i=>i.id===itemId);
  if(!item)return {ok:false,reason:'Item not found.'};
- if(item.affixedToWeaponId)return {ok:false,reason:'Remove the talisman before packing it.'};
+ if(isAffixed(item))return {ok:false,reason:'Remove the talisman before packing it.'};
  if(containerId){
   const container=items.find(i=>i.id===containerId);
   if(!container||container.id===itemId||container.category!=='container'||container.quantity!==1||container.carryState==='dropped'||container.containerId)return {ok:false,reason:'Choose a single carried container.'};

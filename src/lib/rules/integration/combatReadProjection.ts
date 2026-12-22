@@ -1,6 +1,6 @@
 import {projectOwnedLengthMode} from '../../weaponEquipmentFacts';
 import {projectWeaponCoatings} from '../effects/compiledCoatings';
-import {isAffixedRuneMarker,activeAffixedRuneMarker} from './affixedWeaponActivation';
+import {isAffixedMarker,activeAffixedMarker,withAffixedTraits} from './affixedWeaponActivation';
 import type { Combatant, GridTile } from '../../../types/pf2e';
 import { hasCondition, creatureDistanceFt, checkCreatureLine } from '../../combatEngine';
 import { effectiveRunicWeapon, withinSpellAura } from '../../playerRules';
@@ -13,7 +13,7 @@ import {actorHandwrapsRunes,applyHandwrapsToUnarmedWeapon,projectWornFundamental
  * Paths that never read weapons pass weapons=false: Runic Weapon changes
  * only the projected weapon of a Strike. */
 export function hasLegacyDynamicEffects(state:readonly Combatant[],weapons=true):boolean {
-  return state.some(c=>c.conditions.some(k=>['Bless Aura','Bane Aura',...(weapons?['Runic Weapon']:[])].includes(k.name)&&!isAffixedRuneMarker(k)));
+  return state.some(c=>c.conditions.some(k=>['Bless Aura','Bane Aura',...(weapons?['Runic Weapon']:[])].includes(k.name)&&!isAffixedMarker(k)));
 }
 
 /** Shared read-only selection for the existing fixed-duration moving spell
@@ -46,13 +46,13 @@ export function projectCombatReadState(storedCombatants:readonly Combatant[],til
     const marshal=(x:Combatant)=>withMarshalAura(x,storedCombatants,inAura);
     const aura=!hasCondition(c,'Blessed')&&projectedSpellAura(storedCombatants,c,'Bless Aura',inAura);
     const handwraps=actorHandwrapsRunes(c);
-    const runic=c.conditions.filter(k=>k.name==='Runic Weapon'&&(!isAffixedRuneMarker(k)||activeAffixedRuneMarker(c,k)));
+    const runic=c.conditions.filter(k=>k.name==='Runic Weapon'&&(!isAffixedMarker(k)||activeAffixedMarker(c,k)));
     const weapons=handwraps||runic.length?c.weapons.map(w=>{
       let next=handwraps?applyHandwrapsToUnarmedWeapon(w,handwraps):w;
       const effects=runic.filter(k=>k.weaponId===next.id);
       if(effects.length)next=effectiveRunicWeapon(next,Math.max(...effects.map(k=>k.value??1)));
       return next;
     }):c.weapons;
-    return marshal(projectWornFundamentalMirror({...c,weapons:weapons.map(w=>projectOwnedLengthMode(c,w)),conditions:aura?[...c.conditions,{name:'Blessed' as const,sourceId:aura.id}]:c.conditions}));
+    return marshal(projectWornFundamentalMirror({...c,weapons:weapons.map(w=>projectOwnedLengthMode(c,withAffixedTraits(c,w))),conditions:aura?[...c.conditions,{name:'Blessed' as const,sourceId:aura.id}]:c.conditions}));
   });
 }

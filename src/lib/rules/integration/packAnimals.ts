@@ -73,16 +73,7 @@ export function ownedPublishedPackAttack(actor:Partial<PackAttackOwner>):Monster
 }
 export const hasPublishedPackAttackSource=(id:string)=>publishedPackAttackRoots.has(id);
 export function reviewedPackAttack(actor:Combatant):boolean{return !!ownedPublishedPackAttack(actor);}
-/** Monster Core Dire Wolf: exact Jaws and both published follow-up records. */
-export function reviewedDireWolfJaws(actor:Combatant,w:WeaponAttack):boolean{
- return owned(actor,direWolfRootId)&&actor.abilities?.filter(a=>a.name==='Grab'&&a.actions===1&&a.description===prefix+'[Reference: Grab]'&&a.traits?.length===0).length===1&&
- actor.abilities?.filter(a=>a.name==='Knockdown'&&a.actions===1&&a.description===prefix+'[Reference: Knockdown]'&&a.traits?.length===0).length===1&&
- actor.weapons.filter(v=>v.id===DIRE_WOLF_JAWS_ID).length===1&&w.id===DIRE_WOLF_JAWS_ID&&!w.isRanged&&w.reachFt===10&&w.damageType==='piercing'&&w.damageDice===1&&w.damageDie===10&&w.traits.length===2&&w.traits.includes('reach-10')&&w.traits.includes('unarmed')&&w.attackEffects?.length===2&&w.attackEffects.includes('grab')&&w.attackEffects.includes('knockdown');
-}
-export function reviewedWolfJaws(actor:Combatant,w:WeaponAttack):boolean{
- return publishedManeuverWeapon(actor,w,'knockdown')||reviewedDireWolfJaws(actor,w)||owned(actor,wolfRootId)&&actor.abilities?.filter(a=>a.name==='Knockdown'&&a.actions===1&&a.description===prefix+'[Reference: Knockdown]'&&a.traits?.length===0).length===1&&
- actor.weapons.filter(v=>v.id==='NX0owCPUZbsVJ4az').length===1&&w.id==='NX0owCPUZbsVJ4az'&&!w.isRanged&&w.reachFt===5&&w.damageType==='piercing'&&w.damageDice===1&&w.damageDie===6&&w.traits.length===1&&w.traits[0]==='unarmed'&&w.attackEffects?.length===1&&w.attackEffects[0]==='knockdown';
-}
+export const reviewedWolfJaws=(actor:Combatant,w:WeaponAttack):boolean=>publishedManeuverWeapon(actor,w,'knockdown');
 export const WOLF_KNOCKDOWN='creature:wolf-knockdown';
 const source={id:WOLF_KNOCKDOWN,kind:'creature' as const,name:'Knockdown'};
 export const wolfKnockdownDefinition:ActionDefinition={id:WOLF_KNOCKDOWN,source,automation:'automated',traits:{action:[]},costs:[{id:WOLF_KNOCKDOWN+':cost',resource:'actions',amount:1}],target:{min:1,max:1,kind:'creature'},effects:[strikeFollowupEffect(WOLF_KNOCKDOWN+':effect',pronePolicy)]};

@@ -1,4 +1,3 @@
-import {verifiedTemplateModifier} from '../core/creatureTemplate';
 import {clingingCheckpointIssue,validClingingHold} from './clingingAttachment';
 import {publishedManeuverWeapon,isPublishedManeuverWeapon,isPublishedMultiGrabRoot,maneuverAthleticsBase} from './publishedManeuverSources';
 import {equalJson,isJson} from '../core/predicates';
@@ -17,26 +16,8 @@ import {checkCreatureLine} from '../combat/visibility';
 
 export const MONSTER_GRAB='creature:reviewed-grab';
 const source={id:MONSTER_GRAB,kind:'creature' as const,name:'Grab'};
-const revision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
-// Pinned ORC actor and exact melee occurrences, not arbitrary "grab" labels.
-const profiles={
- dwi92HM5kiYhFz8W:{parent:'pathfinder-monster-core-2:7xZDgCCOkbDAv4Sm',name:'Fist',reach:5,attack:16,dice:1,die:8,bonus:10,type:'bludgeoning',traits:['agile','unarmed']},
- '16mvgME2H3Zp8aMW':{parent:'pathfinder-monster-core:AFWmiIBJ7ypgydQD',name:'Jaws',reach:10,attack:12,dice:1,die:10,bonus:5,type:'piercing',traits:['reach-10','unarmed']},
- YLkCTcdR9HdGTGIc:{parent:'pathfinder-monster-core-2:QAa0xdLT9cBxw2zh',name:'Jaws',reach:5,attack:13,dice:2,die:6,bonus:7,type:'bludgeoning',traits:['unarmed']},
- B9C716BDIWeqDrLI:{parent:'pathfinder-monster-core:H7z7VHzlHlEFev1r',name:'Jaws',reach:5,attack:11,dice:1,die:12,bonus:7,type:'piercing',traits:['unarmed']},
- QUcIjJglRfQBcSRB:{parent:'pathfinder-monster-core:WamGnH8v0QHz8NFr',name:'Jaws',reach:10,attack:15,dice:2,die:6,bonus:8,type:'piercing',traits:['reach-10','unarmed']},
- XUM2GwLpvy7pxzQZ:{parent:'pathfinder-monster-core-2:vYpuSMLX0yQSDyFn',name:'Tentacle',reach:10,attack:14,dice:2,die:8,bonus:4,type:'bludgeoning',traits:['finesse','reach-10','sweep']},
-} as const;
-export const isReviewedGrabRoot=(id:string)=>Object.values(profiles).some(p=>p.parent===id);
-export const isReviewedGrabWeapon=(id:string)=>Object.prototype.hasOwnProperty.call(profiles,id)||isPublishedManeuverWeapon(id,'grab')||isPublishedManeuverWeapon(id,'improved-grab');
-export function reviewedGrabWeapon(a:Combatant,w:WeaponAttack):boolean{
- if(publishedManeuverWeapon(a,w,'grab')||publishedManeuverWeapon(a,w,'improved-grab'))return true;
- if(!Object.prototype.hasOwnProperty.call(profiles,w.id))return false;
- const p=profiles[w.id as keyof typeof profiles],r=a.monsterSaveRoot,delta=w.attackBonus-p.attack;
- return a.side==='enemy'&&r?.parentId===p.parent&&r.revision===revision&&r.actorId===a.id&&r.placementId===a.sourceEnemyId&&!!r.placementId&&
- a.abilities?.filter(v=>v.name==='Grab').length===1&&a.abilities.some(v=>v.name==='Grab'&&v.type==='manual'&&v.actions===1&&v.traits?.length===0&&v.description==='Published rule (manual unless separately automated): [Reference: Grab]')&&
- a.weapons.filter(v=>v.id===w.id).length===1&&w.name===p.name&&!w.isRanged&&w.reachFt===p.reach&&w.reload===0&&verifiedTemplateModifier(a.effectiveCreatureTemplate,delta)!==undefined&&w.damageBonus===p.bonus+delta&&w.damageDice===p.dice&&w.damageDie===p.die&&w.damageType===p.type&&w.traits.length===p.traits.length&&p.traits.every(t=>w.traits.includes(t))&&(w.id==='16mvgME2H3Zp8aMW'?w.attackEffects?.length===2&&w.attackEffects.includes('grab')&&w.attackEffects.includes('knockdown'):w.attackEffects?.length===1&&w.attackEffects[0]==='grab')&&!w.propertyRunes.length&&w.damageComponents?.length===1&&w.damageComponents[0].formula===p.dice+'d'+p.die+'+'+p.bonus&&w.damageComponents[0].type===p.type&&!w.damageComponents[0].category;
-}
+export const isReviewedGrabWeapon=(id:string)=>isPublishedManeuverWeapon(id,'grab')||isPublishedManeuverWeapon(id,'improved-grab');
+export const reviewedGrabWeapon=(a:Combatant,w:WeaponAttack):boolean=>publishedManeuverWeapon(a,w,'grab')||publishedManeuverWeapon(a,w,'improved-grab');
 export const MORAY_JAWS='QUcIjJglRfQBcSRB';
 const pharyngealText="Published rule (manual unless separately automated): Requirements The giant moray eel has a creature @UUID[Compendium.pf2e.conditionitems.Item.Grabbed] in its jaws Effect The giant moray eel uses its second set of jaws to pull the prey into its gullet. The eel deals @Damage[(1d6+4)[piercing]] damage to the grabbed creature and gains a +2 circumstance bonus to its Swallow Whole attempts and to the DC for the creature to [[/act escape]]. This effect ends if the target Escapes or the giant moray eel Swallows it Whole.";
 /** Pinned Monster Core occurrence sIfVG6GaZyAaZ3xW. */
