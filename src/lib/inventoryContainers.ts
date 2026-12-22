@@ -1,3 +1,4 @@
+import {isCoatingDose} from './rules/effects/compiledCoatings';
 import {conditionCounteractDose} from './rules/integration/conditionCounteractDose';
 import {externalRemedy} from './rules/integration/externalRemedyDefinitions';
 import {objectItemReview} from './compendium/reviewedObjectItems';
@@ -83,7 +84,7 @@ export function packedDrinkItem(i:InventoryItemEntry){
 export function ownedDrinkStack(pc:Pick<CharacterSheet,'consumables'>,i:InventoryItemEntry){
  if(i.category!=='consumable'||!i.linkedConsumableId||!Number.isSafeInteger(i.quantity)||i.quantity<1||i.invested)return false;
  const matches=pc.consumables.filter(c=>c.id===i.linkedConsumableId),c=matches[0];
- return matches.length===1&&(c.category==='potion'||c.category==='elixir'||c.category==='scroll'&&!!c.scrollSpell||c.category==='bomb'&&!!c.equipmentSourceId&&!c.riderManual&&!!c.damageFormula||c.category==='other'&&(!!objectItemReview(c.equipmentSourceId)||!!preventiveDoseEffect(c)||!!externalRemedy(c)||!!conditionCounteractDose(c)||isVoidHealingOilSource(c)&&publishedHealingActivationBound(c)))&&!c.infused&&!c.quickAlchemyExpiry&&
+ return matches.length===1&&(c.category==='potion'||c.category==='elixir'||c.category==='scroll'&&!!c.scrollSpell||c.category==='bomb'&&!!c.equipmentSourceId&&!c.riderManual&&!!c.damageFormula||c.category==='other'&&(!!objectItemReview(c.equipmentSourceId)||!!preventiveDoseEffect(c)||!!externalRemedy(c)||isCoatingDose(c)||!!conditionCounteractDose(c)||isVoidHealingOilSource(c)&&publishedHealingActivationBound(c)))&&!c.infused&&!c.quickAlchemyExpiry&&
   Number.isSafeInteger(c.quantity)&&Number.isSafeInteger(c.usedThisSession)&&c.usedThisSession>=0&&c.quantity-c.usedThisSession===i.quantity;
 }
 

@@ -8,6 +8,7 @@ import {combatActionRestrictions} from './combatConditionProjection';
 import {weaponReady} from '../../playerEquipmentRules';
 import {runicWeaponEligible,effectiveRunicWeapon} from '../../playerRules';
 import {affixedActivation,affixedActivationTriggered} from '../effects/compiledTalismans';
+import {projectWeaponCoatings} from '../effects/compiledCoatings';
 import {talismanFits} from './talismanStock';
 
 export const AFFIXED_WEAPON_ACTIVATION='strike.affixed-weapon-activation';
@@ -78,8 +79,9 @@ export function activeAffixedRuneMarker(actor:Combatant,c:ConditionInstance){
   Number.isSafeInteger(stocks[0].quantity)&&stocks[0].quantity>0;
 }
 export function projectAffixedWeaponRunes(state:readonly Combatant[]):Combatant[]{
- return state.map(a=>{
-  if(!a.weapons?.length)return a;
+ return state.map(raw=>{
+  if(!raw.weapons?.length)return raw;
+  const a=projectWeaponCoatings(raw);
   const effects=a.conditions.filter(c=>activeAffixedRuneMarker(a,c));
   if(!effects.length){
    const weapons=a.weapons.map(w=>projectOwnedLengthMode(a,w));

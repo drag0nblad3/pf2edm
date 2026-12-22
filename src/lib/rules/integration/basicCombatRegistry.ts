@@ -101,6 +101,7 @@ import { publishedReloadDefinitions } from './publishedReloadStock';
 import { dockhandBottleDrawDefinition } from './dockhandBottle';
 import { dockhandSwigDefinition,dockhandLooseSwigDefinition } from './dockhandSwig';
 import { applyPoisonDefinition } from './injuryPoison';
+import { applyCoatingDefinition } from './itemCoating';
 import { meddlingFuturesDefinition } from './meddlingFutures';
 import { personOfInterestDefinition } from './personOfInterest';
 import { wispFeedDefinition, wispGoDarkDefinition } from './wispAbilities';
@@ -328,6 +329,7 @@ export function getBasicCombatRegistry():RuleRegistry{
  registry.registerAction(animalShieldDefinition);
  registry.registerAction(dockhandSwigDefinition);
  registry.registerAction(applyPoisonDefinition);
+ registry.registerAction(applyCoatingDefinition);
  registry.registerAction(meddlingFuturesDefinition);
  registry.registerAction(personOfInterestDefinition);
  registry.registerAction(dockhandLooseSwigDefinition);
