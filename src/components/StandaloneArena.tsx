@@ -148,6 +148,8 @@ export const StandaloneArena: React.FC<StandaloneArenaProps> = ({ party }) => {
             encounter={encounter}
             party={effectiveParty}
             worldFlags={[]}
+            // An arena bout is its own timeline, so timed effects such as Bless can run.
+            encounterStartSeconds={0}
             subtierTemplate={subtier}
             onComplete={(payload) => setLastSummary(payload.summary)}
           />
