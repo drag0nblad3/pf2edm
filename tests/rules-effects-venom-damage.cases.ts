@@ -5,6 +5,8 @@ import type {Combatant,CombatEncounterData,ConditionInstance} from '../src/types
 import {bindPublishedMonsterSave,routePublishedMonsterSave} from '../src/lib/rules/integration/publishedMonsterSaveAbilities';
 import {publishedAffliction} from '../src/lib/rules/imports/publishedAfflictions';
 import {settlePersistentAfflictionExposure,advancePersistentAfflictions,persistentAfflictionIssue,type AfflictionDamagePort} from '../src/lib/rules/integration/afflictionConditions';
+import {wakeFromAffliction} from '../src/lib/rules/integration/afflictionSleep';
+import {removeCondition} from '../src/lib/rules/combat/conditionState';
 import {strikeWeaponTraitIssue} from '../src/lib/rules/integration/strikeWeaponCapability';
 import {meleeReachFt} from '../src/lib/rules/combat/sizeEffects';
 import {instantiateCreature} from '../src/lib/bestiary';
@@ -194,6 +196,24 @@ assert.equal(result.settled,4);
 assert.ok(result.hp[pc.id]<pc.maxHp);
 assert.ok(!result.conditions[pc.id].some(c=>c.affliction));
 assert.equal(planCampaignAfflictionAdvance(campaign,clock,60,[pc],result.hp,result.conditions,()=>{throw Error('Repeated clock');})!.settled,0);
+// A poisoned sleep of hours carries into the campaign clock. Damage wakes the
+// sleeper without curing the poison, and healing does not end the sleep early.
+{
+ const lethargy='equipment:zo0ophqfKunJFxZN',nothing:AfflictionDamagePort=(_d,conditions)=>({conditions,dead:false});
+ let conditions=settlePersistentAfflictionExposure([],lethargy,{kind:'expose',instanceId:'sleepy',ownerId:'ambusher',recipientId:id,nowSeconds:0},'criticalFailure',s=>s,nothing).conditions;
+ assert.deepEqual(conditions.filter(c=>c.afflictionGrant).map(c=>[c.name,c.value]),[['Slowed',1]]);
+ conditions=advancePersistentAfflictions(conditions,id,60,()=>'criticalFailure',s=>s,'poison',nothing).conditions;
+ assert.ok(conditions.some(c=>c.name==='Unconscious'));
+ const awake=wakeFromAffliction(conditions);
+ assert.ok(!awake.some(c=>c.name==='Unconscious'));
+ assert.equal(persistentAfflictionIssue(awake,id),undefined);
+ assert.deepEqual(wakeFromAffliction(awake),awake);
+ assert.ok(removeCondition(conditions,'Unconscious').some(c=>c.name==='Unconscious'));
+ const hour=(minutes:number,from:number,rows:ConditionInstance[])=>planCampaignAfflictionAdvance(campaign,{sessionId:'venom-session',clock:{totalMinutes:minutes}},from,[pc],{[pc.id]:pc.maxHp},{[pc.id]:rows},s=>s===20?1:s)!;
+ const asleep=hour(239,60,conditions);
+ assert.ok(asleep.conditions[pc.id].some(c=>c.name==='Unconscious'));
+ assert.ok(!hour(240,239*60,asleep.conditions[pc.id]).conditions[pc.id].some(c=>c.affliction||c.afflictionGrant));
+}
 console.log('Low-level venom: exact profiles, hit exposure, stage damage, expiry, immunity, repeat, campaign clock.');
 
 for(const [root,damage,dc] of [['pathfinder-monster-core:NcYbJS5PWBGdNDqh','1d4',14],['pathfinder-monster-core:6wPW2dvpt86Ou6bL','1d6',17]] as const){

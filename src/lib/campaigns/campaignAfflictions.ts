@@ -1,3 +1,4 @@
+import {traitDamageSource} from '../rules/imports/monsterDamageDefenses';
 import {recoverDailyPenalty} from '../rules/integration/elapsedConditions';
 import {resolveCombatDamageMitigation} from '../rules/integration/combatDamageMitigation';
 import {loseHp,isMassiveDamage,setDrained} from '../rules/effects/vitality';
@@ -59,7 +60,7 @@ export function planCampaignAfflictionAdvance(campaign:CampaignClock,active:Acti
   },roll,undefined,(stage,rows)=>{
    const owner=campaignSaveOwner(pc,rows,nextHp[pc.id]??pc.currentHp);
    const before=sessionVitality(pc,owner.currentHp,rows);
-   const type=stage.packets[0]?.type,amount=!type?0:resolveCombatDamageMitigation([owner],owner,{targetId:id,rawDamage:stage.packets.reduce((n,p)=>n+p.amount,0),damageType:type,extra:{packets:stage.packets,criticalAttack:false,damageSource:{directEffectTraits:stage.traits}}}).total;
+   const type=stage.packets[0]?.type,amount=!type?0:resolveCombatDamageMitigation([owner],owner,{targetId:id,rawDamage:stage.packets.reduce((n,p)=>n+p.amount,0),damageType:type,extra:{packets:stage.packets,criticalAttack:false,damageSource:traitDamageSource(stage.traits)}}).total;
    const hurt=!type?before:isMassiveDamage(amount,before.maxHp)?{...before,hp:0,dying:0,dead:true}:loseHp(before,amount,false,true,sessionDeathMaximum(pc));
    // Between encounters only Drained lasts; fear and nausea pass within the minute.
    const drained=stage.lasting.find(c=>c.name==='Drained'&&(c.value??1)>hurt.drained&&!explicitConditionImmunity(owner,c));

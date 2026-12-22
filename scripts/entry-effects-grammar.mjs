@@ -1,7 +1,7 @@
 // Closed grammar for published effect text. An ability compiles only when every
 // sentence matches a row or is reviewed flavor; otherwise nothing compiles.
 import {coatingEffects} from './entry-coating-grammar.mjs';
-import {parseAffliction} from './entry-affliction-grammar.mjs';
+import {ignoresRepeatDose,parseAffliction} from './entry-affliction-grammar.mjs';
 import {doseConfirmation,doseEffects,doseRider} from './entry-dose-grammar.mjs';
 import {counteractEffects} from './entry-counteract-grammar.mjs';
 import {parseBomb} from './entry-bomb-grammar.mjs';
@@ -121,13 +121,15 @@ export function parseItemFacts(kind,text,{flavor=[],unplayed:reviewed=[]}={}){
  const rune=parseRune(list);
  return rune&&{effects:[{id:kind,type,data:rune.data}],unplayed:[...rune.unplayed,...reviewed]};
 }
-/** @param {string} text @param {readonly string[]} [flavor] True when every sentence is reviewed flavor. */
-export const onlyFlavor=(text,flavor=[])=>sentences(text).every(s=>flavor.includes(s));
+/** @param {string} text @param {readonly string[]} [flavor] True when every sentence is reviewed flavor
+ * or a rule about the poison that parseAfflictionEffects reads. */
+export const onlyFlavor=(text,flavor=[])=>sentences(text).every(s=>flavor.includes(s)||ignoresRepeatDose(s));
 /** An affliction, when nothing but reviewed flavor stands before it.
  * @param {string} text @param {readonly string[]} [flavor] */
 export function parseAfflictionEffects(text,flavor=[]){
- const found=parseAffliction(text),before=found?sentences(found.before):[];
- return found&&before.length===flavor.length&&before.every(s=>flavor.includes(s))?[found.effect]:undefined;
+ const found=parseAffliction(text),all=found?sentences(found.before):[],before=all.filter(s=>!ignoresRepeatDose(s));
+ if(!found||before.length!==flavor.length||!before.every(s=>flavor.includes(s)))return;
+ return [before.length===all.length?found.effect:{...found.effect,data:{...found.effect.data,repeatExposure:'ignored'}}];
 }
 /** Foundry's manual form of a triggered bonus: a toggle and one modifier that
  * reads only that toggle. Returns the bonus so it can be matched to the text. */
