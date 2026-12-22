@@ -3,11 +3,12 @@ import {useMemo} from 'react';
 import {mapAreaGeometry} from '../lib/rules/integration/mapOverlayGeometry';
 import {checkCreatureLine} from '../lib/rules/combat/visibility';
 import {visiblePlanningTarget} from '../lib/rules/integration/boardActionPlanning';
+import type {ThreatRange} from '../lib/rules/combat/threatRange';
 import type {TacticalBoardViewContext} from './TacticalCombatBoard';
 import {footprintWidth} from '../lib/rules/combat/gridGeometry';
 
 /** Non-interactive geometry overlay. Grid and token layers retain gestures. */
-export function CombatBoardPlanningLayer({context,showSight}:{context:TacticalBoardViewContext;showSight:boolean}){
+export function CombatBoardPlanningLayer({context,showSight,threat}:{context:TacticalBoardViewContext;showSight:boolean;threat?:ThreatRange}){
  const {encounter,tilePx,activeCombatant,movementAim,movementPreview,drawnPath,routeDetails,spellDraft,abilityDraft,combatants,selectedTarget,tileMap,spellTargetingInfo,firstChargePreview,repositionChoices,repositionPreview,forcedDraft}=context;
  const {showMovement,showArea,showReposition,showTarget}=context.mapPresentation;
  const areaCells=context.mapFocus==='spell'?spellTargetingInfo.previewCells:context.mapFocus==='ability'?context.abilityAimPreview?.area.cells:undefined;
@@ -16,6 +17,7 @@ export function CombatBoardPlanningLayer({context,showSight}:{context:TacticalBo
  const paused=useMemo(()=>pending?movementMotions(pending.changes,pending.events):{},[pending]);
  const pausedActor=pending?.workingState.find(c=>c.id===pending.request.actorId&&c.side!=='enemy');
  const pausedRoute=pausedActor?paused[pausedActor.id]:undefined;
+ const threatened=useMemo(()=>threat?{now:mapAreaGeometry(threat.now.keys()),later:mapAreaGeometry([...threat.now.keys(),...threat.afterStride])}:undefined,[threat]);
  if(!activeCombatant)return null;
  const aim=context.mapFocus==='spell'?spellDraft?.aim:context.mapFocus==='ability'?abilityDraft?.aim:undefined;
  const path=showMovement?(drawnPath??movementPreview?.path??[]):[],width=footprintWidth(activeCombatant);
@@ -26,6 +28,11 @@ export function CombatBoardPlanningLayer({context,showSight}:{context:TacticalBo
  const aimed=spellDraft?(spellTargetingInfo.mode!=='tile'&&spellTargetingInfo.mode!=='fixed'&&targets.size===1?combatants.find(c=>targets.has(c.id)):undefined):abilityDraft?(targets.size===1?combatants.find(c=>targets.has(c.id)):undefined):selectedTarget;
  const line=showTarget&&showSight&&!showMovement&&!showReposition&&aimed&&aimed.id!==activeCombatant.id&&visiblePlanningTarget(activeCombatant,aimed)?checkCreatureLine(activeCombatant,aimed,tileMap):undefined;
  return <svg aria-hidden="true" className="absolute inset-0 z-[12] pointer-events-none" width={encounter.gridWidth*tilePx} height={encounter.gridHeight*tilePx}>
+   {threatened&&<g transform={'scale('+tilePx+')'}>
+     <path d={threatened.now.fill} fill="#F87171" fillOpacity=".09"/>
+     <path d={threatened.now.boundary} vectorEffect="non-scaling-stroke" stroke="#F87171" strokeWidth="1" strokeOpacity=".45" fill="none"/>
+     <path d={threatened.later.boundary} vectorEffect="non-scaling-stroke" stroke="#FCA5A5" strokeWidth="1" strokeOpacity=".3" strokeDasharray="2 4" fill="none"/>
+   </g>}
    {context.mapFocus==='resolving'&&pausedActor&&pausedRoute&&<g><polyline points={pausedRoute.points.map(p=>(p.x+footprintWidth(pausedActor)/2)*tilePx+','+(p.y+footprintWidth(pausedActor)/2)*tilePx).join(' ')} fill="none" stroke="#67E8F9" strokeWidth="2" opacity=".65" strokeLinecap="round" strokeLinejoin="round"/><rect x={pausedActor.x*tilePx+1} y={pausedActor.y*tilePx+1} width={footprintWidth(pausedActor)*tilePx-2} height={footprintWidth(pausedActor)*tilePx-2} rx="3" fill="none" stroke="#F5C563" strokeDasharray="3 2" strokeWidth="1.5"/></g>}
    {showArea&&context.multiAreaProgress?.plans.map(p=><path key={'confirmed-area:'+p.key} d={mapAreaGeometry(p.area.cells).boundary} transform={'scale('+tilePx+')'} vectorEffect="non-scaling-stroke" stroke="#67E8F9" strokeWidth="1.7" fill="none" strokeDasharray="4 2" opacity=".9"/>)}
    {showArea&&outline&&<path d={outline} transform={'scale('+tilePx+')'} vectorEffect="non-scaling-stroke" stroke="#F5C563" strokeWidth="1.6" fill="none" opacity=".9"/>}
