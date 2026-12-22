@@ -9,6 +9,7 @@ import {checkItemEntry} from '../scripts/fuzz-item-entries';
 import {checkCreatureBlock,checkDefenseEntry} from '../scripts/fuzz-defense-entries';
 import {lookupCreature} from '../src/lib/bestiary';
 import {afflictionStrikeEffects,publishedAffliction} from '../src/lib/rules/imports/publishedAfflictions';
+import {checkFlightEntry} from '../scripts/fuzz-flight-entries';
 import {checkPoisonEntry,publishedPoison,type PublishedPoison} from '../scripts/fuzz-poison-entries';
 import {checkPlayerDefense} from '../scripts/fuzz-player-defenses';
 import {checkReactionEntry} from '../scripts/fuzz-reaction-entries';
@@ -192,6 +193,12 @@ for(const [root,carriers] of [['pathfinder-monster-core:0jSkyGbnMiN6kzwH',['Fang
  const venom=publishedAffliction(root)!;
  assert.deepEqual(lookupCreature(root)!.strikes.filter(w=>afflictionStrikeEffects(venom,w.id)).map(w=>w.name),carriers);
 }
+// Short flights: a wrong Speed, frequency or cost is caught by real movement.
+const wings='feats:Tl8yckXeTCHnwrlM',flies=(edit?:(e:Loose&{resources:{recovery:{kind:string}}[]})=>void)=>{const expect=structuredClone(entry(wings));edit?.(expect as never);return checkFlightEntry(entry(wings),rng(),96,expect);};
+assert.deepEqual([flies().failures,flies().gaps],[[],[]]);
+assert.match(flies(e=>{e.actions[0].effects[0].data.speedFt=15;}).failures.join('; '),/flew too far/);
+assert.match(flies(e=>{e.actions[0].effects[0].data.speedFt=30;}).failures.join('; '),/a legal flight was refused/);
+
 // Poisons: a creature's own venom and a character's dose, stage by stage.
 const adder='equipment:ScclzFrjyB0YJlrb',viper='pathfinder-monster-core:NRBgcu0LkXXp8mtp/item:PIjZTZsbQlriq5X3';
 for(const id of [adder,viper]){

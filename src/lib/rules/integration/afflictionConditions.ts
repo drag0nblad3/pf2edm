@@ -147,7 +147,9 @@ export function reduceAfflictionStageCondition(conditions:readonly ConditionInst
  requireState(next,recipientId);return next;
 }
 type Plan=ReturnType<typeof planAfflictionStageOperations>;
-export type AfflictionStageDamage={sourceItemId:string;ownerId:string;recipientId:string;nowSeconds:number;traits:readonly string[];packets:ReturnType<typeof rollAfflictionStageDamage>};
+export type AfflictionStageDamage={sourceItemId:string;ownerId:string;recipientId:string;nowSeconds:number;traits:readonly string[];packets:ReturnType<typeof rollAfflictionStageDamage>;
+ /** Conditions with their own recovery, granted once on entering the stage. */
+ lasting:readonly ConditionInstance[]};
 export type AfflictionDamagePort=(damage:AfflictionStageDamage,conditions:ConditionInstance[])=>{conditions:ConditionInstance[];dead:boolean};
 function settle(conditions:readonly ConditionInstance[],sourceItemId:string,b:Binding,command:AfflictionBoundary,plan:Plan,roll:DieRoller,damagePort?:AfflictionDamagePort,sourceTemplate:CreatureTemplate='none'){
  const old=command.kind==='expose'?undefined:command.occurrence;
@@ -156,9 +158,11 @@ function settle(conditions:readonly ConditionInstance[],sourceItemId:string,b:Bi
  const next=conditions.filter(c=>!(isCarrier(c)&&c.affliction.occurrence.lifecycle.instanceId===instanceId)&&
   !(c.afflictionGrant?.instanceId===instanceId&&c.applicationId&&groups.has(c.applicationId)));
  let dead=false;
+ const lasting:ConditionInstance[]=[];
  for(const op of plan.operations){
   if(op.kind==='death'){dead=true;continue;}
   if(op.kind==='damage')continue;
+  if(op.lasting){lasting.push({name:op.name,value:op.value,sourceId:b.review.definition.id,...(op.name==='Sickened'?{spellDC:b.dc}:{})});continue;}
   const locked=plan.afflictionGroups?.find(g=>g.effectId===op.effectId);
   const groupId=locked?.groupId??plan.stageGroupId;
   if(!groupId)throw Error('Missing affliction grant group');
@@ -174,9 +178,9 @@ function settle(conditions:readonly ConditionInstance[],sourceItemId:string,b:Bi
  }
  requireState(next,command.kind==='expose'?command.recipientId:old!.recipientId);
  const packets=rollAfflictionStageDamage(plan.operations,roll,sourceTemplate);
- if(packets.length){
+ if(packets.length||lasting.length){
   if(!damagePort)throw Error('Missing affliction stage damage authority');
-  const applied=damagePort({sourceItemId,ownerId:command.kind==='expose'?command.ownerId:old!.ownerId,recipientId:command.kind==='expose'?command.recipientId:old!.recipientId,nowSeconds:command.nowSeconds,traits:b.traits,packets},next);
+  const applied=damagePort({sourceItemId,ownerId:command.kind==='expose'?command.ownerId:old!.ownerId,recipientId:command.kind==='expose'?command.recipientId:old!.recipientId,nowSeconds:command.nowSeconds,traits:b.traits,packets,lasting},next);
   requireState(applied.conditions,command.kind==='expose'?command.recipientId:old!.recipientId);
   return {conditions:applied.conditions,dead:dead||applied.dead,reason:plan.reason};
  }
