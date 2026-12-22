@@ -5,7 +5,7 @@ import {initialCombatantSnapshot,dispatchCombatAction,resumeCombatAction,strikeR
 import {pendingCombatPrompt,combatPromptDecision} from '../src/lib/rules/integration/combatPrompt';
 import {weaponTalismanStock,POTENCY_CRYSTAL_SOURCE} from '../src/lib/rules/integration/talismanStock';
 import {lookupEquipment} from '../src/lib/equipmentCompendium';
-import {projectAffixedWeaponRunes,activeAffixedRuneMarker} from '../src/lib/rules/integration/affixedWeaponActivation';
+import {projectAffixedWeaponRunes,activeAffixedMarker} from '../src/lib/rules/integration/affixedWeaponActivation';
 import {tickConditionDurations} from '../src/lib/combatEngine';
 
 const dose=weaponTalismanStock(lookupEquipment(POTENCY_CRYSTAL_SOURCE),'crystal-1',1)!;
@@ -30,7 +30,7 @@ assert.equal(used.reactionAvailable,true);
 assert.equal(used.consumables![0].usedThisSession,1);
 assert.deepEqual(used.weapons,owner.weapons);
 const marker=used.conditions.find(c=>c.sourceId===POTENCY_CRYSTAL_SOURCE)!;
-assert.ok(activeAffixedRuneMarker(used,marker));
+assert.ok(activeAffixedMarker(used,marker));
 const projected=projectAffixedWeaponRunes([used])[0].weapons[0];
 assert.equal(projected.attackBonus,13);
 assert.equal(projected.damageDice,2);

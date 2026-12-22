@@ -113,10 +113,11 @@ export function pinnedTable(item:SourceDoc,effect:SourceDoc|undefined,docs:reado
 }
 
 /** The effect item the drink links to, or undefined when it links to none. */
-export function linkedEffect(item:SourceDoc,docs:readonly SourceDoc[]):SourceDoc|undefined{
- const name=/@UUID\[Compendium\.pf2e\.equipment-effects\.Item\.([^\]]+)\]/.exec(String(item.system.description?.value))?.[1],same=(s:string)=>s.replace(/[’‘]/g,"'");
- return name===undefined?undefined:docs.find(d=>d.pack==='equipment-effects'&&(d.sourceId===name||same(d.name)===same(name)));
+export function linkedEffects(item:SourceDoc,docs:readonly SourceDoc[]):SourceDoc[]{
+ const same=(s:string)=>s.replace(/[’‘]/g,"'");
+ return [...String(item.system.description?.value).matchAll(/@UUID\[Compendium\.pf2e\.equipment-effects\.Item\.([^\]]+)\]/g)].flatMap(([,name])=>docs.find(d=>d.pack==='equipment-effects'&&(d.sourceId===name||same(d.name)===same(name)))??[]);
 }
+export const linkedEffect=(item:SourceDoc,docs:readonly SourceDoc[]):SourceDoc|undefined=>linkedEffects(item,docs)[0];
 // Raw upstream rules; each field is checked where it is read.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Raw=Record<string,any>;

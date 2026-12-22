@@ -4,7 +4,7 @@ import {wornLoreItemSource} from './rules/imports/wornLoreModifiers';
 import {wornDailySource} from './rules/integration/wornDailyActivations';
 import {wornPassiveSource} from './rules/integration/wornResistanceEquipment';
 import {wornHandwrapsSource,type HandwrapsRuneProfile} from './rules/integration/handwrapsRunes';
-import {activeAffixedRuneMarker,isAffixedRuneMarker} from './rules/integration/affixedWeaponActivation';
+import {activeAffixedMarker,isAffixedMarker} from './rules/integration/affixedWeaponActivation';
 import {affixedTalismanForWeapon} from './rules/integration/talismanAffix';
 import {lookupEquipment} from './equipmentCompendium';
 import {isReviewedTemporaryTincture} from './rules/integration/tinctureStock';
@@ -163,7 +163,7 @@ export function expectedCarriedItems(party:readonly CharacterSheet[]):CarriedIte
 export function carriedItemCheckpointIssue(state:readonly Combatant[],authority:CarriedItemAuthority):string|undefined{
  for(const actor of state){
   const issue=deliveryIssue(actor,state);if(issue)return issue;
-  if(actor.conditions.some(c=>isAffixedRuneMarker(c)&&!activeAffixedRuneMarker(actor,c)))return 'Affixed rune upgrade lacks spent physical talisman authority.';
+  if(actor.conditions.some(c=>isAffixedMarker(c)&&!activeAffixedMarker(actor,c)))return 'Affixed talisman effect lacks spent physical talisman authority.';
   const npc=actor.side==='enemy'&&actor.carriedItems?publishedNpcDoses(actor):undefined;
   if(npc&&!publishedNpcDoseStockValid(actor))return 'Published NPC consumable stock differs from its source.';
   const trusted=authority.get(actor.id)??(npc?{items:npc.carriedItems}:undefined),items=actor.carriedItems,held=actor.heldItemHands;
