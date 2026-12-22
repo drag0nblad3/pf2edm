@@ -134,7 +134,7 @@ export function finishStrikeDamage(state:readonly Combatant[],instance:ActionIns
    changes.push(sapChange);
    events.push({...event(instance,'condition.apply',plan.attackerId,{condition:'Ambersoul Sap',value:1}),id:sapChange.id,actionId:'feats:4fK5Ydicz76coNkj'});
  }
- if(plan.saveRider){const rider=settleStrikeSaveRider(settled,instance,plan.targetId,plan.saveRider,random,plan.turnOwnerId);return complete([...changes,...rider.changes],[...events,...rider.events],rider.state);}
+ if(plan.saveRider){const rider=settleStrikeSaveRider(settled,instance,plan.targetId,plan.saveRider,random,plan.turnOwnerId,preview.damage);return complete([...changes,...rider.changes],[...events,...rider.events],rider.state);}
  if(plan.affliction){const affliction=settleStrikeAffliction(settled,instance,plan.targetId,plan.affliction,random,preview.damage);return complete([...changes,...affliction.changes],[...events,...affliction.events],affliction.state);}
  return complete(changes,events,settled);
 }
