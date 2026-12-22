@@ -36,6 +36,8 @@ export interface PublishedSave {
  held?:'grabbed'|'either';
  /** What stays in the area, for so many rounds or until it is ready again. */
  stays?:{hides:boolean;rounds?:number};
+ /** Its venom or disease, for whoever fails. That one's course has its own check. */
+ exposes?:string;
 }
 const names=['Drained','Doomed','Frightened','Slowed','Stunned','Clumsy','Enfeebled','Sickened','Stupefied','Dazzled','Blinded','Deafened','Fatigued','Fleeing','Prone','Off-Guard','Immobilized','Confused','Paralyzed'];
 const spans=/for (\d+) (round|minute)|until the start of (?!the target|the creature)the [\w -]+['’]s next turn/;
@@ -93,10 +95,11 @@ export function publishedSave(doc:SourceDoc):PublishedSave{
  const under=labels.findIndex(l=>/temporarily immune/.test(section(l)??'')),immuneAfter=!immune?[]:under>=0?[under]:/critically succeed are temporarily immune/.test(text)?[3]:/On a success, a creature is temporarily immune/.test(text)?[2,3]:[0,1,2,3];
  const smoke=/(?:smoke remains|fills with black smoke) for (\d+) (round|minute)/.exec(text),during=/#Recharge[^,.]*, during which/.test(text);
  const stays=smoke&&/has the effects of mist/i.test(text)?{hides:true,rounds:Number(smoke[1])*lengths[smoke[2]]}:during?{hides:/conceal/i.test(text)}:undefined;
+ const exposes=/fails? (?:its|their|the|this) save (?:is|are) (?:also )?exposed to ([^.]+)\./.exec(text)?.[1];
  const small=/segments, this area decreases to a @Template\[(?:type:)?\w+\|distance:(\d+)/.exec(text),spared=/\b[Nn]on-([a-z]+)\b(?= creature| within| in)/.exec(text);
  return {save:check[1] as PublishedSave['save'],dc:Number(dc[1]),...(template?{shape:template[1]}:{}),feet:Number(template?.[2]??0),...(range?{range:Number(range[1])}:held||/an adjacent creature/.test(text)?{range:5}:{}),damage,degrees,
   ...(wait?{wait}:{}),...(immune?{immuneSeconds:Number(immune[1])*(immune[2]==='hour'?3600:60)}:{}),immuneAfter,enemiesOnly:/\b(?:each enemy|enemies|enemy creatures)\b/i.test(text),
-  living:/\bliving creature/.test(text),grounded:/\bcreatures? on the ground\b/.test(text),...(spared?{spares:spared[1]}:{}),...(small?{smallerFeet:Number(small[1])}:{}),...(held?{held}:{}),...(stays?{stays}:{})};
+  living:/\bliving creature/.test(text),grounded:/\bcreatures? on the ground\b/.test(text),...(spared?{spares:spared[1]}:{}),...(small?{smallerFeet:Number(small[1])}:{}),...(held?{held}:{}),...(stays?{stays}:{}),...(exposes?{exposes}:{})};
 }
 /** The save's degree by the core rules. */
 const degreeOf=(natural:number,total:number,dc:number)=>Math.max(0,Math.min(3,(total>=dc+10?3:total>=dc?2:total<=dc-10?0:1)+(natural===20?1:natural===1?-1:0)));
@@ -169,9 +172,12 @@ export function checkSaveEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSo
    seen.add(degree);
    const now=after('target'),table=expect.degrees[degree],amounts=expect.damage[spend-1].map(p=>p.flat+p.dice.reduce((n,[count,sides])=>n+count*rolled(sides),0));
    const total=amounts.reduce((n,a)=>n+a,0),dealt=table.half===1?Math.max(1,Math.floor(total/2)):total*table.half/2,extra=weak&&traits.includes(weak)&&dealt>0?5:0;
-   const hpLost=5000-now.currentHp;
+   // What the venom itself did is no part of this save.
+   const carrier=now.conditions.find(c=>c.affliction),own=now.conditions.filter(c=>!c.afflictionGrant),sick=events.filter(x=>x.type==='damage.after'&&x.actionId===carrier?.affliction?.sourceItemId).reduce((n,x)=>n+Number(x.data.hpLost),0);
+   if(!!carrier!==(!!expect.exposes&&degree<2)||carrier&&lookupCreature(root)?.abilities.find(a=>a.name.toLowerCase()===expect.exposes)?.action!=='passive')throw Error(degreeNames[degree]+(carrier?' exposed it to '+carrier.affliction!.sourceItemId:' did not expose it to '+expect.exposes));
+   const hpLost=5000-now.currentHp-sick;
    if(!table.conditions.Drained&&dealt+extra!==hpLost)throw Error(degreeNames[degree]+' cost '+hpLost+' HP, published '+dealt+(extra?' plus weakness':''));
-   const got=Object.fromEntries(names.flatMap(n=>{const c=now.conditions.find(k=>k.name===n);return c?[[n,(c.value??'')+'/'+(c.durationRounds??'')]]:[];}));
+   const got=Object.fromEntries(names.flatMap(n=>{const c=own.find(k=>k.name===n);return c?[[n,(c.value??'')+'/'+(c.durationRounds??'')]]:[];}));
    if(show(Object.entries(got).sort())!==show(Object.entries(table.conditions).sort()))throw Error(degreeNames[degree]+' gave '+show(got)+', published '+show(table.conditions));
    const burning=now.conditions.filter(c=>c.name==='Persistent Damage').map(c=>c.damageFormula+' '+c.damageType+(c.persistentMultiplier?' x'+c.persistentMultiplier:''));
    if(show(burning)!==show(table.persistent))throw Error(degreeNames[degree]+' left persistent '+show(burning)+', published '+show(table.persistent));

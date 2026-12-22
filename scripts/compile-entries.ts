@@ -341,17 +341,18 @@ const carried=new Set(equipmentCatalog.map(e=>e.id)),placed=new Set(creatureCata
  * all its mechanics (a restricted Reactive Strike adds its weapon), and only for creatures the game can place. */
 /** A stat block's save activity is chosen on its turn, by its unique name. */
 const savesOnTurn=(e:CompiledEntry)=>e.actions[0]?.effects[0]?.type==='save.activity'&&creatureRows.get(e.sourceId.split('/item:')[0])?.abilities.filter(a=>a.name===e.actions[0].source.name).length===1;
-const playsEmbedded=(e:CompiledEntry)=>placed.has(e.sourceId.split('/item:')[0])&&(savesOnTurn(e)||e.actions.some(a=>a.effects.some(f=>['reaction.check-modifier','reaction.shield-block'].includes(f.type)||f.type==='reaction.melee-strike'&&f.data.weapon!==undefined))||deliversVenom(e));
-/** A venom plays when every Strike that carries it carries nothing else, Grab
- * on a melee Strike aside. */
+const playsEmbedded=(e:CompiledEntry,exposed:ReadonlySet<string>)=>placed.has(e.sourceId.split('/item:')[0])&&(savesOnTurn(e)||e.actions.some(a=>a.effects.some(f=>['reaction.check-modifier','reaction.shield-block'].includes(f.type)||f.type==='reaction.melee-strike'&&f.data.weapon!==undefined))||deliversVenom(e,exposed));
 // How a Strike names an ability that prints no slug.
 const sluggify=(name:string)=>name.toLowerCase().replace(/['’]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 const creatureRows=new Map(creatureCatalog.map(c=>[c.id,c]));
-function deliversVenom(e:CompiledEntry):boolean{
+/** A venom plays when every Strike that carries it carries nothing else, Grab
+ * on a melee Strike aside, or when a save activity exposes to it. */
+function deliversVenom(e:CompiledEntry,exposed:ReadonlySet<string>):boolean{
  if(e.actions[0]?.effects[0]?.type!=='affliction.expose')return false;
  const c=creatureRows.get(e.sourceId.split('/item:')[0]),mine=c?.abilities.filter(a=>a.name===e.actions[0].source.name)??[],slug=mine.length===1?('slug' in mine[0]?mine[0].slug:undefined)??sluggify(mine[0].name):undefined;
  const strikes=c?.strikes.filter(w=>!!slug&&(w.attackEffects as string[]).includes(slug))??[];
- return strikes.length>0&&strikes.every(w=>(w.attackEffects as string[]).every(x=>x===slug||x==='grab'&&!w.isRanged));
+ if(!strikes.length)return exposed.has(e.sourceId);
+ return strikes.every(w=>(w.attackEffects as string[]).every(x=>x===slug||x==='grab'&&!w.isRanged));
 }
 /** The entries play reads: every ability whose offered reaction compiled in
  * full and that has its own live owner, and every item in the
@@ -364,8 +365,11 @@ function runtimeWorn(e:CompiledEntry):CompiledEntry{
  return {...e,status:'partial',rules:e.rules.filter(played),actions:[],triggers:[],resources:[],
   unresolvedClauses:[...e.unresolvedClauses.filter(c=>/^(?:Rule |Excluded clause)/.test(c)),...other.map(r=>'Rule '+/\/rule:(\d+)/.exec(r.id)![1]+' not applied while worn: '+(r.data.selector??r.type+' '+r.data.type)),'Remaining text not compiled']};
 }
-export const runtimeEntries=(entries:readonly CompiledEntry[]):CompiledEntry[]=>entries.flatMap(e=>playsWhileWorn(e)?[runtimeWorn(e)]:playsFromUse(e)?[e]:[]);
-const playsFromUse=(e:CompiledEntry):boolean=>(!e.sourceId.includes('/item:')&&!e.sourceId.startsWith('bestiary-ability-glossary-srd:')||playsEmbedded(e))&&
+export function runtimeEntries(entries:readonly CompiledEntry[]):CompiledEntry[]{
+ const exposed=new Set(entries.filter(savesOnTurn).map(e=>(e.actions[0].effects[0].data.exposure as {sourceItemId?:string}|undefined)?.sourceItemId).filter(id=>id!==undefined));
+ return entries.flatMap(e=>playsWhileWorn(e)?[runtimeWorn(e)]:playsFromUse(e,exposed)?[e]:[]);
+}
+const playsFromUse=(e:CompiledEntry,exposed:ReadonlySet<string>):boolean=>(!e.sourceId.includes('/item:')&&!e.sourceId.startsWith('bestiary-ability-glossary-srd:')||playsEmbedded(e,exposed))&&
  e.actions.some(a=>a.automation==='automated'&&(e.sourceKind==='item'?carried.has(e.sourceId):savesOnTurn(e)||a.effects[0]?.type==='movement.fly'||e.triggers.some(t=>(t.activation!=='automatic'||e.sourceId.includes('/item:'))&&t.actionId===a.id)));
 export const serializeEntries=(rows:readonly CompiledEntry[])=>'[\n'+rows.map(e=>JSON.stringify(e)).join(',\n')+'\n]\n';
 export const runtimeFile='src/data/compendium/compiled-entries.json';
