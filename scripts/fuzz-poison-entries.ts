@@ -9,6 +9,7 @@ import {dispatchCombatAction,initialCombatantSnapshot,strikeRequest} from '../sr
 import {meleeReachFt} from '../src/lib/rules/combat/sizeEffects';
 import {advancePersistentAfflictions,type AfflictionDamagePort} from '../src/lib/rules/integration/afflictionConditions';
 import {applyPoisonRequest} from '../src/lib/rules/integration/injuryPoison';
+import {strikeWeaponTraitIssue} from '../src/lib/rules/integration/strikeWeaponCapability';
 import {STRIKE_AFFLICTION} from '../src/lib/rules/integration/strikeAffliction';
 import type {CompiledEntry,RandomSource,StateChange} from '../src/lib/rules/core/contracts';
 import type {Combatant,CombatEncounterData,ConditionInstance} from '../src/types/pf2e';
@@ -46,30 +47,35 @@ export function checkPoisonEntry(entry:CompiledEntry,doc:SourceDoc,random:Random
  const none={trials:0,accepted:0,disrupted:0,gaps:[] as string[],failures:[] as string[]};
  const root=entry.sourceId.split('/item:')[0],embedded=root!==entry.sourceId,row=embedded?undefined:lookupEquipment(entry.sourceId);
  const encounter={id:'poison',title:'Poison',gridWidth:12,gridHeight:12,ambientLight:'bright',enemies:[] as unknown[],terrainTiles:[],pcSpawns:[],subtitle:'',description:'',severity:'Low',xpReward:10} as unknown as CombatEncounterData;
- let attacker:Combatant,weaponId:string;
+ let attacker:Combatant,weaponIds:string[];
  if(embedded){
   const slugs=(w:Combatant['weapons'][number])=>w.attackEffects??[];
   let placed;
   try{placed=instantiateCreature({compendiumId:root,id:'poisoner',spawnX:1,spawnY:1});}catch{return {...none,gaps:['creature cannot be placed']};}
   encounter.enemies=[placed];
   attacker=initializeCombatants([],encounter,[]).find(c=>c.side==='enemy')!;
-  const slug=lookupCreature(root)!.abilities.find(a=>a.name===doc.name)?.slug,mine=attacker.weapons.filter(w=>!!slug&&slugs(w).includes(slug));
-  if(mine.length!==1)return {...none,gaps:['no single poisoned Strike']};
-  weaponId=mine[0].id;
+  // The document's own Strikes say which of them carry it.
+  const slug=lookupCreature(root)!.abilities.find(a=>a.name===doc.name)?.slug??doc.name.toLowerCase().replaceAll(' ','-');
+  weaponIds=attacker.weapons.filter(w=>slugs(w).includes(slug)).map(w=>w.id);
+  if(!weaponIds.length)return {...none,gaps:['no poisoned Strike']};
+  // A Strike the engine refuses for its weapon traits is not made at all, so it cannot carry anything.
+  weaponIds=weaponIds.filter(id=>!strikeWeaponTraitIssue(attacker,attacker.weapons.find(w=>w.id===id)!,encounter));
+  if(!weaponIds.length)return {...none,gaps:['no poisoned Strike is native']};
  }else{
   if(!row)return {...none,gaps:['item has no live stock']};
-  weaponId='blade';
-  attacker=person({id:'poisoner',name:'Poisoner',x:1,weapons:[{id:weaponId,name:'Dagger',damageDice:1,damageDie:4,damageBonus:0,attackBonus:15,damageType:'piercing',isRanged:false,reachFt:5,reload:0,propertyRunes:[],traits:['agile','finesse'],weaponCategory:'simple',attackEffects:[]} as unknown as Combatant['weapons'][number]]});
+  weaponIds=['blade'];
+  attacker=person({id:'poisoner',name:'Poisoner',x:1,weapons:[{id:'blade',name:'Dagger',damageDice:1,damageDie:4,damageBonus:0,attackBonus:15,damageType:'piercing',isRanged:false,reachFt:5,reload:0,propertyRunes:[],traits:['agile','finesse'],weaponCategory:'simple',attackEffects:[]} as unknown as Combatant['weapons'][number]]});
  }
- const weapon=attacker.weapons.find(w=>w.id===weaponId)!,tileMap=buildTileMap([]);
+ const tileMap=buildTileMap([]);
  const geometry={encounter,tileMap,strike:{encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:attacker.id,nowSeconds:600,defensiveWindows:true,outcomeWindows:true}} as unknown as Parameters<typeof dispatchCombatAction>[3];
  const settled=(r:{route:unknown})=>(r.route as {result?:{status?:string}}).result?.status==='completed';
  const failures:string[]=[],sourceId=entry.sourceId;
  let ran=0,accepted=0,delivered:readonly ConditionInstance[]|undefined;
  for(let trial=0;trial<trials;trial++){
   const immune=random.next()<0.15,bonus=expect.dc-10+Math.floor(random.next()*17)-8,held=random.next()<0.85,actions=Math.floor(random.next()*4);
-  const label=sourceId+' #'+trial+(immune?' immune':'')+' save '+bonus;
-  const victim=person({id:'victim',name:'Victim',side:embedded?'pc':'enemy',x:embedded&&meleeReachFt(attacker,weapon)===0?1:2,ac:12+Math.floor(random.next()*18),saves:{fortitude:bonus,reflex:0,will:0},...(immune?{immunities:['poison']}:{})});
+  const weaponId=weaponIds[trial%weaponIds.length],weapon=attacker.weapons.find(w=>w.id===weaponId)!;
+  const label=sourceId+' #'+trial+(weaponIds.length>1?' '+weapon.name:'')+(immune?' immune':'')+' save '+bonus;
+  const victim=person({id:'victim',name:'Victim',side:embedded?'pc':'enemy',x:weapon.isRanged?5:embedded&&meleeReachFt(attacker,weapon)===0?1:2,ac:12+Math.floor(random.next()*18),saves:{fortitude:bonus,reflex:0,will:0},...(immune?{immunities:['poison']}:{})});
   try{
    ran++;
    let poisoner={...attacker,actionsRemaining:3,attacksThisTurn:0};
