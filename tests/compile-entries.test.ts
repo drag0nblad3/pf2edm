@@ -95,7 +95,7 @@ assert.throws(()=>compileDocs([],{'feats:gone':{flavor:['x']}}),/without a sourc
 
 const doc=(over:Partial<SourceDoc>&{system:SourceDoc['system']}):SourceDoc=>({id:'equipment:'+(over.sourceId??'x'),sourceId:'x',name:'X',type:'consumable',pack:'equipment',...over});
 // Talismans on armor: the exact sentence, and a Requirements line the live action checks.
-const dragon=(text:string,needs="You're trained in Athletics",traits=['talisman'])=>compileEntry(doc({name:'Dragon Scale',system:{actionType:{value:'action'},actions:{value:1},traits:{value:traits},description:{value:'<p><strong>Activate</strong> <span class="action-glyph">A</span> (concentrate)</p><p><strong>Requirements</strong> '+needs+'</p><hr /><p>'+text+'</p>'}}}))!.actions[0];
+const dragon=(text:string,needs="You're trained in Athletics",traits=['talisman'])=>compileEntry(doc({name:'Dragon Scale',system:{uses:{max:1,value:1,autoDestroy:true},traits:{value:traits},description:{value:'<p><strong>Activate</strong> <span class="action-glyph">A</span> (concentrate)</p><p><strong>Requirements</strong> '+needs+'</p><hr /><p>'+text+'</p>'}}}))!.actions[0];
 const swim='When you activate the scale, for 1 minute you gain a swim Speed equal to half your land Speed.';
 assert.deepEqual(dragon(swim).effects.map(e=>e.data),[{target:'wearer',mode:'swim',landSpeedShare:0.5,seconds:60,trained:'athletics'}]);
 for(const [text,needs] of [[swim,'You are a master in Athletics'],[swim,'You have a free hand'],[swim.replace('minute','hour')],[swim.replace('swim','fly')],[swim+' It glows.']] as const)assert.equal(dragon(text,needs).automation,'manual',text+needs);

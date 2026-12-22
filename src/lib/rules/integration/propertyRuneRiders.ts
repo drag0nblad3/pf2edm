@@ -2,7 +2,7 @@ import {projectPacketDefenses} from '../../packetDefenseProjection';
 import type {Combatant,ConditionInstance,DamageComponent,WeaponAttack} from '../../../types/pf2e';
 import {explicitEffectTraitImmunities,explicitConditionImmunity} from './creatureImmunity';
 import {damageTypeImmunity} from '../../damagePackets';
-import {lookupWeaponPropertyRune,weaponHasPropertyRune,type WeaponPropertyRuneSpec} from './propertyRuneCatalog';
+import {lookupWeaponPropertyRune,weaponRuneGrants,type WeaponPropertyRuneSpec} from './propertyRuneCatalog';
 import {ownedSenseSource} from './publishedSenseSource';
 import {ruinousAcidStrike} from '../../bestiary';
 import {hasCondition} from '../combat/conditionState';
@@ -42,7 +42,7 @@ export function propertyRuneExtraDamage(rune:WeaponAttack['propertyRunes'][numbe
  return {formula,type:weakest?.type??rune.damageType??spec?.damageType??weapon.damageType};
 }
 export function propertyRunePersistent(weapon:WeaponAttack,target:Combatant,critical:boolean):DamageComponent[]{
- if(weaponHasPropertyRune(weapon,'merciful'))return [];
+ if(weaponRuneGrants(weapon,'merciful'))return [];
  const out:DamageComponent[]=[];
  for(const spec of resolvedWeaponRunes(weapon)){
   const p=spec.persistent;
@@ -79,7 +79,7 @@ export function propertyRuneCriticalConditions(
  if(!critical)return [];
  const conditions:ConditionInstance[]=[];
  for(const spec of resolvedWeaponRunes(weapon)){
-  if(spec.critWhilePersistent&&spec.persistent&&!weaponHasPropertyRune(weapon,'merciful')&&(!spec.persistent.undeadOnly||undead(target))){
+  if(spec.critWhilePersistent&&spec.persistent&&!weaponRuneGrants(weapon,'merciful')&&(!spec.persistent.undeadOnly||undead(target))){
    const link={sourceId:attacker.id,applicationId:'rune:'+spec.key+':'+weapon.id},{type,formula,critFormula}=spec.persistent;
    conditions.push({name:'Persistent Damage',damageType:type,damageFormula:critFormula??formula,...link},
     ...spec.critWhilePersistent.map(name=>({name,value:1,sourceId:attacker.id,expiresWithCondition:{name:'Persistent Damage' as const,damageType:type,...link}})));
@@ -157,7 +157,7 @@ export function ownsRuinousCorrosive(attacker:Combatant,weapon:WeaponAttack):boo
 
 /** Shared corrosive critical shield-damage authority: Graveknight ruinous weapons OR etched Corrosive rune. */
 export function ownsCorrosiveShieldEffect(attacker:Combatant,weapon:WeaponAttack):boolean{
- return ownsRuinousCorrosive(attacker,weapon)||weaponHasPropertyRune(weapon,'corrosive');
+ return ownsRuinousCorrosive(attacker,weapon)||weaponRuneGrants(weapon,'corrosiveShield');
 }
 
 /** A raised physical shield receives the rune's 3d6 separate object damage

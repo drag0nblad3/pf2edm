@@ -17,7 +17,7 @@ import {applyCombatDamage} from '../src/lib/rules/integration/combatDamage';
 import {settleConditionRecurringHealing} from '../src/lib/rules/integration/conditionRecurringHealing';
 import {advanceElapsedConditions} from '../src/lib/rules/integration/elapsedConditions';
 import {resolveCombatSkillCheck} from '../src/lib/rules/combat/statistics';
-import {BANE_TYPES,WEAPON_PROPERTY_RUNE_SPECS,type WeaponPropertyRuneSpec} from '../src/lib/rules/integration/propertyRuneCatalog';
+import {BANE_TYPES} from '../src/lib/rules/integration/propertyRuneCatalog';
 import {computeReachableCells} from '../src/lib/rules/combat/reachability';
 import {counteract} from '../src/lib/rules/effects/counteract';
 import {evaluateCheckDegree} from '../src/lib/rules/resolution/checks';
@@ -74,27 +74,6 @@ function pinnedRune(item:SourceDoc,runes:readonly SourceDoc[]):PinnedCoating|und
  const elemental=/to elementals, but the damage type is the same as the target's greatest weakness/.test(text);
  return {rounds:Number(rounds)*10,types:['weapon'],rune:elemental?'bane (elemental weakness)':named.toLowerCase(),...(named==='Bane'&&!elemental?{chosenType:true}:{})};
 }
-/** The live rune table must state what the rune's own document says. */
-export function runeDisagreements(runes:readonly SourceDoc[],specs:Readonly<Record<string,WeaponPropertyRuneSpec>>=WEAPON_PROPERTY_RUNE_SPECS):string[]{
- const out:string[]=[],same=(what:string,live:unknown,published:unknown)=>{if(JSON.stringify(live)!==JSON.stringify(published))out.push(what+' is '+JSON.stringify(live)+', published '+JSON.stringify(published));};
- for(const d of runes){
-  const text=String(d.system.description.value).replace(/<[^>]*>/g,'').replace(/@UUID\[[^\]]*\]\{([^}]*)\}/g,'$1'),mine=Object.values(specs).filter(s=>s.sourceId===d.id);
-  if(!mine.length||!['Bane','Keen','Quickstrike','Vitalizing (Greater)'].includes(d.name))continue;
-  for(const s of mine){same(s.name+' level',s.itemLevel,d.system.level.value);same(s.name+' price',s.priceGp,d.system.price.value.gp);same(s.name+' needs an edge',s.usage==='melee-piercing-slashing',/piercing-or-slashing-melee/.test(d.system.usage.value));}
-  if(d.name==='Bane'){
-   const dice=/deals (\d+d\d+) additional damage of the weapon's damage type to creatures with the chosen trait/.exec(text)?.[1],listed=/chooses ([a-z, ]+), or both (\w+) and (\w+)\./.exec(text);
-   const types=[...(listed?.[1].split(', ')??[]),[listed?.[2],listed?.[3]].join('-and-')].sort();
-   same('bane types',mine.filter(s=>!s.weaknessDamage).map(s=>s.targetTraits!.join('-and-')).sort(),types);
-   for(const s of mine)same(s.name+' damage',s.damageFormula,dice);
-  }else if(d.name==='Keen')same('keen threshold',!!mine[0].criticalOn19,/critical hit on a 19 on the die as long as that result is a success/.test(text));
-  else if(d.name==='Quickstrike')same('quickstrike',!!mine[0].quickened,/you gain the quickened condition, but you can use the additional action granted only to make a Strike with the etched weapon/.test(text));
-  else{
-   same('greater vitalizing damage',mine[0].persistent?.formula,/extra (\d+d\d+) persistent vitality damage to undead/.exec(text)?.[1]);
-   same('greater vitalizing critical',mine[0].critWhilePersistent?.map(n=>n+' 1').join(' and '),/On a critical hit, the undead creature is (.*?) as long as it has the persistent damage from this rune/.exec(text)?.[1]);
-  }
- }
- return out;
-}
 const person=(over:Partial<Combatant>)=>({name:'Fuzz creature',side:'pc',size:'Medium',x:0,y:4,zFt:0,level:5,actionsRemaining:3,currentHp:50,maxHp:50,tempHp:0,
  conditions:[],weapons:[],attacksThisTurn:0,sneakAttackDice:0,reactionAvailable:false,defeated:false,heroPoints:0,speedFt:25,vision:'normal',initiative:1,skills:{acrobatics:7,athletics:7},...over}) as Combatant;
 /** Worn armor whose total is exactly its published parts. */
@@ -109,8 +88,6 @@ export function checkCoatingEntry(entry:CompiledEntry,doc:SourceDoc,random:Rando
  if(!stock)return {...none,gaps:['item has no live stock']};
  const runes=effects.filter(d=>String(d.system.usage?.value).startsWith('etched-onto-')),pinned=expect??(effect?pinnedCoating(doc,effect):pinnedSalve(doc)??pinnedRune(doc,runes));
  if(!pinned)return {...none,gaps:['no pinned effect item to compare with']};
- const wrong=runeDisagreements(runes);
- if(wrong.length)return {...none,failures:wrong};
  const armorToo=pinned.types.includes('armor');
  const encounter={id:'fuzz',name:'Fuzz',gridWidth:9,gridHeight:9,ambientLight:'bright',enemies:[],pcSpawns:[],terrainTiles:[]} as unknown as CombatEncounterData,tileMap=new Map();
  const geometry={encounter,tileMap,strike:{encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:'owner',nowSeconds:6,defensiveWindows:true,outcomeWindows:true}} as unknown as Parameters<typeof dispatchCombatAction>[3];

@@ -1,4 +1,4 @@
-import {consumableLightProfile} from './consumableLightDefinitions';
+import {compiledLight} from '../effects/compiledLights';
 import {compiledDoses} from '../effects/compiledDoses';
 import {compiledMutagen,mutagenSkillRule} from '../effects/compiledMutagens';
 import {storedMutagenChoice,createdMutagenChoice} from './temporaryMutagenSkills';
@@ -17,7 +17,7 @@ export function reviewedPreventiveTincture(r:EquipmentRecord|undefined):Omit<Con
  * Admit reviewed one-action light tools by actual activation authority, not
  * every other consumable (which includes poisons, food and ammunition). */
 export function reviewedLightTincture(r:EquipmentRecord|undefined):Omit<ConsumableItem,'id'|'quantity'|'usedThisSession'>|undefined{
- if(!r||lookupEquipment(r.id)!==r||!r.rm||r.ra!=='common'||!['ORC','OGL'].includes(r.license)||r.category!=='other'||!r.t.includes('alchemical')||!r.t.includes('consumable')||!r.t.includes('light')||r.t.includes('infused')||consumableLightProfile(r.id)?.ignition!=='strike'||!/^Activate (?:A|◆|1) \(manipulate\)\n/.test(r.d))return;
+ if(!r||lookupEquipment(r.id)!==r||!r.rm||r.ra!=='common'||!['ORC','OGL'].includes(r.license)||r.category!=='other'||!r.t.includes('alchemical')||!r.t.includes('consumable')||!r.t.includes('light')||r.t.includes('infused')||compiledLight(r.id)?.ignition!=='strike'||!/^Activate (?:A|◆|1) \(manipulate\)\n/.test(r.d))return;
  return {equipmentSourceId:r.id,name:r.n,category:'other',itemLevel:r.l,traits:r.t};
 }
 export function isReviewedTemporaryTincture(item:ConsumableItem):boolean{
