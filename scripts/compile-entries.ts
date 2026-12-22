@@ -19,10 +19,10 @@ import {translatePredicate} from '../src/lib/rules/imports/foundryTranslation.mj
 import {admissibleOwnedValue} from '../src/lib/rules/imports/ownedValueFacts';
 import {nativeOptionDomain} from '../src/lib/rules/core/nativeRollOptions';
 import {formulaFacts} from '../src/lib/rules/core/foundryFormula';
-import {lookupEquipment} from '../src/lib/equipmentCompendium';
-import {lookupCreature} from '../src/lib/bestiary';
+import creatureCatalog from '../src/data/compendium/creatures.json';
+import equipmentCatalog from '../src/data/compendium/equipment.json';
 import {RuleRegistry} from '../src/lib/rules/core/ruleRegistry';
-import {parseTrigger} from './entry-triggers-grammar.mjs';
+import {parseRequirement,parseTrigger} from './entry-triggers-grammar.mjs';
 
 export interface SourceDoc {
  id:string;sourceId:string;name:string;type:string;pack:string;items?:SourceDoc[];
@@ -167,6 +167,12 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
    if(parsed){
     parsed.forEach((t:Pick<CompiledTrigger,'event'|'predicate'>,i:number)=>triggers.push({id:d.id+'/trigger:'+i,event:t.event,activation:activation==='free'?'free-action':'reaction',actionId:action.id,predicate:t.predicate}));
     cut(line);
+    // A readable requirement joins every trigger; any other stays unresolved.
+    const needs=section(html,'Requirements?'),option=needs&&parseRequirement(plain(needs[1]),root?.name);
+    if(needs&&option){
+     for(const [i,t] of triggers.entries())triggers[i]={...t,predicate:{all:[...(t.predicate as {all:Predicate[]}).all,option]}};
+     cut(needs);
+    }
    }
   }
  }
@@ -234,14 +240,17 @@ export function* archiveDocs(root:string):Generator<SourceDoc>{
   for(const line of fs.readFileSync(path.join(root,file.file),'utf8').split('\n'))if(line)yield JSON.parse(line);
 }
 
+// Read as data: the live engine refuses to load without the entries this
+// script writes, so nothing here may import it.
+const carried=new Set(equipmentCatalog.map(e=>e.id)),placed=new Set(creatureCatalog.map(c=>c.id));
 /** An embedded ability plays from its own entry only when no shared action owns
  * its mechanics, and only for creatures the game can place. */
-const playsEmbedded=(e:CompiledEntry)=>!!lookupCreature(e.sourceId.split('/item:')[0])&&e.actions[0]?.effects[0]?.type==='reaction.check-modifier';
+const playsEmbedded=(e:CompiledEntry)=>placed.has(e.sourceId.split('/item:')[0])&&e.actions[0]?.effects[0]?.type==='reaction.check-modifier';
 /** The entries play reads: every ability whose offered reaction compiled in
  * full and that has its own live owner, and every item in the
  * equipment catalog whose use did. */
-export const runtimeEntries=(entries:readonly CompiledEntry[]):CompiledEntry[]=>entries.filter(e=>(!e.sourceId.includes('/item:')||playsEmbedded(e))&&
- e.actions.some(a=>a.automation==='automated'&&(e.sourceKind==='item'?!!lookupEquipment(e.sourceId):e.triggers.some(t=>t.activation!=='automatic'&&t.actionId===a.id))));
+export const runtimeEntries=(entries:readonly CompiledEntry[]):CompiledEntry[]=>entries.filter(e=>(!e.sourceId.includes('/item:')&&!e.sourceId.startsWith('bestiary-ability-glossary-srd:')||playsEmbedded(e))&&
+ e.actions.some(a=>a.automation==='automated'&&(e.sourceKind==='item'?carried.has(e.sourceId):e.triggers.some(t=>t.activation!=='automatic'&&t.actionId===a.id))));
 export const serializeEntries=(rows:readonly CompiledEntry[])=>'[\n'+rows.map(e=>JSON.stringify(e)).join(',\n')+'\n]\n';
 export const runtimeFile='src/data/compendium/compiled-entries.json';
 

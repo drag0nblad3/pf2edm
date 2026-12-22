@@ -12,8 +12,12 @@ const rows=[
   ([,trait])=>({effect:{id:'disrupt',type:'action.disrupt',when:{effectId:strikeId,outcomes:[degree]},data:trait?{triggerTrait:trait}:{}}})],
  [`this strike doesn't count toward ${possessive} multiple attack penalty, and ${possessive} multiple attack penalty doesn't apply to this strike`,
   ()=>({strike:{multipleAttackPenalty:'ignored'}})],
- ["you gains? an? \\+([1-9]) (circumstance|status|item) bonus to (?:(?:your|its|their|his|her) )?(?:ac|armor class) against the triggering attack",
+ ["(?:you deftly dodge out of the way, gaining|you gains?) an? \\+([1-9]) (circumstance|status|item) bonus to (?:(?:your|its|their|his|her) )?(?:ac|armor class) against the triggering attack",
   ([,value,type])=>({effect:{id:'defend',type:'reaction.check-modifier',data:{selector:'ac',type,value:Number(value),scope:'triggering-check'}}})],
+ ["you immediately use the raise a shield action and gain your shield's bonus to ac",()=>({effect:{id:'raise',type:'reaction.raise-shield',data:{}}})],
+ ["the circumstance bonus from the shield applies to your ac when you're determining the outcome of the triggering attack",()=>({extend:['raise',{appliesTo:'triggering-check'}]})],
+ ["your shield prevents you from taking an amount of damage up to the shield's hardness",()=>({effect:{id:'block',type:'reaction.shield-block',data:{prevents:'hardness'}}})],
+ ['you and the shield each take any remaining damage, possibly breaking or destroying the shield',()=>({extend:['block',{remainder:'defender-and-shield'}]})],
  ['you avoid being knocked out and remain at 1 hit point, and your wounded condition increases by 1',
   ()=>({effect:{id:'survive',type:'reaction.survive',data:{hitPoints:1,wounded:1}}})],
 ].map(([source,build])=>[new RegExp('^'+source+'$'),build]);
@@ -33,6 +37,10 @@ export function parseEffects(text,flavor=[],name){
   if(part.effect){
    if(effects.some(e=>e.id===part.effect.id)||part.effect.when&&!effects.some(e=>e.id===part.effect.when.effectId))return;
    effects.push(part.effect);
+  }else if(part.extend){
+   const before=effects.find(e=>e.id===part.extend[0]);
+   if(!before)return;
+   Object.assign(before.data,part.extend[1]);
   }else Object.assign(strike,part.strike);
  }
  if(unused.size||!effects.length)return;
@@ -58,7 +66,7 @@ export function toggledModifier(rules){
  const toggle=rules.find(r=>r?.key==='RollOption'),bonus=rules.find(r=>r?.key==='FlatModifier');
  const only=(r,keys)=>Object.keys(r).every(k=>keys.includes(k));
  if(!toggle||!bonus||!only(toggle,['key','domain','option','toggleable','label'])||toggle.toggleable!==true||
-  !only(bonus,['key','predicate','selector','type','value','label'])||toggle.domain!==bonus.selector||
+  !only(bonus,['key','predicate','selector','type','value','label'])||toggle.domain!==undefined&&toggle.domain!==bonus.selector||
   typeof toggle.option!=='string'||JSON.stringify(bonus.predicate)!==JSON.stringify([toggle.option]))return;
  return {selector:bonus.selector,type:bonus.type,value:bonus.value};
 }

@@ -16,6 +16,7 @@ import {archiveDocs,awaitingVerification,compileDocs,isExcluded,runtimeEntries,r
 import {checkDefenseEntry} from './fuzz-defense-entries';
 import {checkPassiveRules} from './fuzz-passive-rules';
 import {checkItemEntry} from './fuzz-item-entries';
+import {checkPlayerDefense} from './fuzz-player-defenses';
 import {checkReactionEntry} from './fuzz-reaction-entries';
 import {checkSurvivalEntry} from './fuzz-survival-entries';
 
@@ -120,7 +121,7 @@ export function fuzz(docs:readonly SourceDoc[],entries:readonly CompiledEntry[],
   }
   if(!e.actions.some(a=>a.automation==='automated'))return;
   const effect=e.actions[0].effects[0].type,rng=random(e.sourceId);
-  const r=e.sourceKind==='item'?checkItemEntry(e,d,rng,trials,e,effects):effect==='reaction.survive'?checkSurvivalEntry(e,rng,trials):effect==='reaction.check-modifier'?checkDefenseEntry(e,rng,trials):checkReactionEntry(e,runtime,rng,trials);
+  const r=e.sourceKind==='item'?checkItemEntry(e,d,rng,trials,e,effects):effect==='reaction.survive'?checkSurvivalEntry(e,rng,trials):['reaction.raise-shield','reaction.shield-block'].includes(effect)||effect==='reaction.check-modifier'&&!e.sourceId.includes('/item:')?checkPlayerDefense(e,rng,trials):effect==='reaction.check-modifier'?checkDefenseEntry(e,rng,trials):checkReactionEntry(e,runtime,rng,trials);
   executable.entries++;executable.run+=r.trials?1:0;executable.trials+=r.trials;executable.accepted+=r.accepted;executable.disrupted+=r.disrupted;
   failures.push(...r.failures);
   for(const gap of r.gaps)gaps[gap]=(gaps[gap]??0)+1;
