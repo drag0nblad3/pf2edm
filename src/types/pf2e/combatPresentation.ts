@@ -9,6 +9,10 @@ export interface CombatLogEntry {
   /** Known participants, so the board can point at them. */
   actorId?: string;
   targetIds?: readonly string[];
+  /** What `degree` measures: the actor's attack, or the target's saving throw. */
+  check?: 'attack' | 'save';
+  /** Saving throw results by creature, when the action reports them itself. */
+  saves?: Readonly<Record<string, DegreeOfSuccess>>;
   side: 'pc' | 'enemy' | 'ally' | 'system';
   action: string;
   detail: string;

@@ -12,7 +12,7 @@ import { sustainedHexCondition, lifeBoostCondition, witchConditionValue } from '
 import {witchHex} from '../lib/rules/integration/witchPatrons';
 import { isSizeSpell, sizeSpellMode, planSizeSpell, applySizeSpellPlan } from '../lib/rules/combat/sizeEffects';
 import { settleRadialForcedMovement } from '../lib/rules/combat/legacyBoardMovement';
-import { buildAreaWaveCells, cellsForCombatant, countSpellDice, effectiveVfxDiceCount, footprintCenter as vfxFootprintCenter, resolveMainDamageType } from '../lib/rules/combat/attackVfx';
+import { buildAreaWaveCells, cellsForCombatant, cellsFromKeys, countSpellDice, effectiveVfxDiceCount, footprintCenter as vfxFootprintCenter, resolveMainDamageType } from '../lib/rules/combat/attackVfx';
 import { consumeMonsterHunterReward } from '../lib/rules/integration/monsterHunter';
 import {consumeWhispersOfWeakness} from '../lib/oracleClass';
 import { SeededRandom } from '../lib/rules/core/transactionSupport';
@@ -69,7 +69,10 @@ export function executeLegacyBoardSpell(ports:Ports,
     chosenTile?: { x: number; y: number } | null,
     selection?: {counteractGroupId?:string;areaExcludedIds?:readonly string[];areaAims?:readonly {x:number;y:number}[];deliveryId?:string;weaponId?:string;targetIds?:readonly string[];sizeMode?:'Large'|'Huge';lingering?:boolean;gustingAfter?:{x:number;y:number};gusting?:GustingChoice;picks?:CastPicks}
   ): void {
-  const { encounter, restored, combatantSnapshot, setCombatantSnapshot, tileMap, setCombatants, pilotSequence, pilotBusyRef, pilotOwnerRef, setPilotError, resolverPending, combatants, round, spellshapeActive, reachSpellActive, widenSpellActive, setReachSpellActive, setRunicTargetId, multiSpellTargetIds, setMultiSpellTargetIds, setLightSources, lightSources, darknessZones, setDarknessZones, focusActionAndReturn, overtureSkill, setPendingSpellCast, bloodMagicSelection, castChoiceRef, setSpellHoverTile, pendingReaction, pendingHeroReroll, setShowAdjudicate, setAdjNote, setControlledUnitId, battleOutcome, turnOwner, checkpointBlocked, activeCombatant, canPay, pushLog, boardStrikeGeometry, spawnFloat, spawnVfx, spawnSaveOverlay, spawnImmunityOverlay, showResultBanner, recordEnemyAcDeduction, forcedMoveAway, applyDamageToCombatant, healCombatant, spendActions, runChecksWithHeroPoints, triggerReactiveStrikes, rollBaneSaves, reviewedAuras, setReviewedAuras } = ports;
+  const { encounter, restored, combatantSnapshot, setCombatantSnapshot, tileMap, setCombatants, pilotSequence, pilotBusyRef, pilotOwnerRef, setPilotError, resolverPending, combatants, round, spellshapeActive, reachSpellActive, widenSpellActive, setReachSpellActive, setRunicTargetId, multiSpellTargetIds, setMultiSpellTargetIds, setLightSources, lightSources, darknessZones, setDarknessZones, focusActionAndReturn, overtureSkill, setPendingSpellCast, bloodMagicSelection, castChoiceRef, setSpellHoverTile, pendingReaction, pendingHeroReroll, setShowAdjudicate, setAdjNote, setControlledUnitId, battleOutcome, turnOwner, checkpointBlocked, activeCombatant, canPay, pushLog:writeLog, boardStrikeGeometry, spawnFloat, spawnVfx, spawnSaveOverlay, spawnImmunityOverlay, showResultBanner, recordEnemyAcDeduction, forcedMoveAway, applyDamageToCombatant, healCombatant, spendActions, runChecksWithHeroPoints, triggerReactiveStrikes, rollBaneSaves, reviewedAuras, setReviewedAuras } = ports;
+    // A line that names no creature still has the target the player picked.
+    const pushLog:typeof writeLog=entry=>writeLog(chosenTarget&&activeCombatant&&!entry.targetIds&&!combatants.some(c=>entry.detail.includes(c.name))?{actorId:activeCombatant.id,targetIds:[chosenTarget.id],...entry}:entry);
+    let areaCovered:{cells:Iterable<string>;origin:{x:number;y:number}}|undefined;
     // Ask the player for one missing pick, then cast again with it.
     const picks=selection?.picks??{};
     const ask=<T,>(title:string,options:readonly {label:string;value:T}[],apply:(v:T)=>CastPicks)=>ports.setBoardChoice({title,options,onPick:i=>ports.recastSpell(spell,cost,chosenTarget,chosenTile,{...selection,picks:{...picks,...apply(options[i].value)}})});
@@ -107,6 +110,10 @@ export function executeLegacyBoardSpell(ports:Ports,
     const publishAtomic=(result:ReturnType<typeof executeDirectSaveSpell>,expected:number)=>{
       if(result.status!=='completed'&&result.status!=='disrupted'&&result.status!=='pending'){
         pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:result.status==='rejected'?result.issues.map(i=>i.message).join('; '):'Cast was not committed.'});return;
+      }
+      if(areaCovered){
+        const color=vfxColorForDamageType(spell.damageType);
+        spawnVfx({kind:'area_flash',fromX:activeCombatant.x,fromY:activeCombatant.y,toX:areaCovered.origin.x,toY:areaCovered.origin.y,color:color.primary,secondaryColor:color.secondary,affectedCells:cellsFromKeys(areaCovered.cells).map(c=>({...c,delayMs:0}))},1300);
       }
       pilotBusyRef.current=true;pilotOwnerRef.current=turnOwner?.id;setPilotError('');
       setCombatantSnapshot(previous=>previous.revision===expected?result.snapshot:previous);
@@ -211,6 +218,7 @@ export function executeLegacyBoardSpell(ports:Ports,
       !['heal','harm','lay on hands','bless','bane'].includes(lowerSpellName)&&
       !(spell.targetType==='emanation'&&!spell.saveType&&!spell.damageFormula);
     const preparedArea=ordinaryArea?resolveSpellArea(spell,activeCombatant,chosenTile??chosenTarget??undefined,effectiveRange,encounter,tileMap):undefined;
+    if(preparedArea)areaCovered={cells:preparedArea.cells,origin:preparedArea.origin??activeCombatant};
     if(ordinaryArea&&!preparedArea){
       showResultBanner({actorName:activeCombatant.name,actionName:spell.name,headline:'Invalid Area',detail:'Choose a legal origin or direction within the board.',tone:'info'});
       return;

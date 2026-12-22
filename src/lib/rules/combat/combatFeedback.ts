@@ -6,7 +6,7 @@ import type {Combatant,CombatLogEntry,ConditionInstance,DegreeOfSuccess} from '.
  * log entry that caused them. Working from state rather than from each action
  * means a handler that shows nothing itself still has its result on the board.
  */
-export type CueKind='damage'|'heal'|'temp'|'gain'|'loss'|'down'|'defeated'|'revived';
+export type CueKind='save'|'damage'|'heal'|'temp'|'gain'|'loss'|'down'|'defeated'|'revived';
 export interface UnitCue {
   unitId:string;
   unitName:string;
@@ -17,10 +17,10 @@ export interface UnitCue {
   condition?:string;
   helpful:boolean;
 }
-export type FeedbackUnit=Pick<Combatant,'id'|'name'|'side'|'currentHp'|'tempHp'|'defeated'|'conditions'>;
+export type FeedbackUnit=Pick<Combatant,'id'|'name'|'side'|'currentHp'|'tempHp'|'defeated'|'conditions'|'compiledEffects'>;
 
 /** Conditions that help the creature that has them. Everything else shown is a setback. */
-const HELPFUL=new Set<string>(['Concealed','Hidden','Invisible','Undetected','Unnoticed','Quickened','Blessed','Courageous','Song of Strength','Hymn of Healing','Sure Strike','Panache','Raging','Flying','Shield Raised','Taking Cover','Boosted','Aided','Guidance','Runic Weapon','Magic Shield','Shields of the Spirit','Spirit Shield','Dueling Parry','Twin Parry','Raise Symbol','Extravagant Parry','Anointed','Unimpeded','Soothe','Bless Aura','Marshal Aura','Inspiring Marshal Aura','Movement Speed Bonus','Uplifting Overture','Devoted Guardian']);
+const HELPFUL=new Set<string>(['Concealed','Hidden','Invisible','Undetected','Unnoticed','Quickened','Blessed','Courageous','Song of Strength','Hymn of Healing','Sure Strike','Panache','Raging','Flying','Shield Raised','Taking Cover','Boosted','Aided','Guidance','Runic Weapon','Magic Shield','Shields of the Spirit','Spirit Shield','Dueling Parry','Twin Parry','Raise Symbol','Extravagant Parry','Anointed','Unimpeded','Soothe','Bless Aura','Marshal Aura','Inspiring Marshal Aura','Movement Speed Bonus','Uplifting Overture','Devoted Guardian','Sanctuary']);
 /** Conditions announced on the board. Lockouts, clocks and other bookkeeping stay in the inspector. */
 const HARMFUL=new Set<string>(['Off-Guard','Frightened','Prone','Grabbed','Restrained','Sickened','Slowed','Stunned','Clumsy','Enfeebled','Dazzled','Dying','Wounded','Immobilized','Disarmed','Blinded','Confused','Controlled','Deafened','Doomed','Drained','Fascinated','Fatigued','Fleeing','Paralyzed','Petrified','Stupefied','Charmed','Unconscious','Encumbered','Taunted','Antagonized','Baned','Persistent Damage','Impaled','Dread Marshal Aura','Frost Vial']);
 
@@ -28,6 +28,25 @@ const HARMFUL=new Set<string>(['Off-Guard','Frightened','Prone','Grabbed','Restr
 export const PART_OF_DYING:ReadonlySet<string>=new Set(['Unconscious','Prone','Blinded','Off-Guard']);
 export const conditionIsHelpful=(name:string)=>HELPFUL.has(name);
 export const conditionIsShown=(name:string)=>HELPFUL.has(name)||HARMFUL.has(name);
+
+const STATISTIC_NAMES:Record<string,string>={'ac':'AC','attack':'attacks','attack-roll':'attacks','strike-attack-roll':'attacks','strike-damage':'damage','damage':'damage','saving-throw':'saves','fortitude':'Fortitude','reflex':'Reflex','will':'Will','perception':'Perception','skill-check':'skills','all-speeds':'ft Speed','land-speed':'ft Speed'};
+/** Named spell and item effects running on a creature, such as Bless. */
+export function activeEffects(unit:Pick<Combatant,'compiledEffects'>):{name:string;helpful:boolean;detail:string}[]{
+  const state=unit.compiledEffects;
+  if(!state)return [];
+  const found=new Map<string,{helpful:boolean;details:Set<string>}>();
+  const add=(name:string,helpful:boolean,detail='')=>{
+    const shown=name.replace(/^(Spell )?Effect:\s*/i,''),entry=found.get(shown)??{helpful:true,details:new Set<string>()};
+    entry.helpful&&=helpful;if(detail)entry.details.add(detail);found.set(shown,entry);
+  };
+  for(const m of state.modifiers){
+    // Only plain numeric statistics are worth a number; the rest are named rules.
+    const stats=m.member.selectors.flatMap(s=>STATISTIC_NAMES[s]??[]);
+    add(m.source.name,m.member.value>=0,stats.length?(m.member.value<0?'−':'+')+Math.abs(m.member.value)+' '+[...new Set(stats)].join(', '):'');
+  }
+  for(const d of state.damageDefenses??[])add(d.source.name,true);
+  return [...found].map(([name,{helpful,details}])=>({name,helpful,detail:[...details].join('; ')}));
+}
 
 const conditionKey=(c:ConditionInstance)=>c.name==='Persistent Damage'?c.name+':'+(c.damageType??''):c.name;
 function conditionLevels(conditions:readonly ConditionInstance[]){
@@ -42,6 +61,12 @@ function conditionLevels(conditions:readonly ConditionInstance[]){
 function conditionLabel(c:ConditionInstance,value:number){
   if(c.name==='Persistent Damage')return (c.damageFormula?c.damageFormula+' ':'')+(c.damageType??'persistent')+' (ongoing)';
   return c.name+(value>0?' '+value:'');
+}
+
+/** A saving throw's result, worded from the side of the creature that rolled it. */
+export function saveCue(unit:Pick<Combatant,'id'|'name'|'side'>,degree:DegreeOfSuccess):UnitCue{
+  const label={criticalSuccess:'Critically saved',success:'Saved',failure:'Failed save',criticalFailure:'Critically failed save'}[degree];
+  return {unitId:unit.id,unitName:unit.name,side:unit.side,kind:'save',label,helpful:degree==='success'||degree==='criticalSuccess'};
 }
 
 /** Everything that visibly changed between two committed states. */
@@ -75,6 +100,10 @@ export function projectUnitCues(before:readonly FeedbackUnit[],after:readonly Fe
       if(now.has(key)||conditionIsHelpful(instance.name))continue;
       cue('loss','No longer '+(instance.name==='Persistent Damage'?'taking '+(instance.damageType??'ongoing')+' damage':instance.name),true,instance.name);
     }
+    const had=activeEffects(old),has=activeEffects(unit);
+    // An effect that also grants a condition of the same name is already announced.
+    for(const e of has)if(!had.some(o=>o.name===e.name)&&!now.has(e.name))cue('gain',e.name,e.helpful,e.name);
+    for(const e of had)if(!e.helpful&&!has.some(o=>o.name===e.name)&&!was.has(e.name))cue('loss','No longer '+e.name,true,e.name);
   }
   return cues;
 }
@@ -110,7 +139,7 @@ export interface CombatFeedbackEvent {
 }
 const MOVES=/^(step|stride|fly|crawl|climb|sneak|leap|quick jump|swim|burrow|stand|move|tumble through)\b/i;
 const REFUSED=/\bout of (reach|range)\b|\bunavailable\b|^invalid\b|\binvalid (area|target|selection)|\brejected\b|\brefused\b|\bnot committed\b|\bunsupported\b|\bno longer available\b|^choose\b|^only one\b|^requires?\b|^no (legal|valid|supported)\b/i;
-const ATTACK=/\bvs\.? AC\b|\bstrike\b/i;
+const ATTACK=/\bvs\.? AC\b|\bstrike\b|\bspell attack\b/i;
 
 function outcomeFor(degree:DegreeOfSuccess|undefined,attack:boolean):CombatFeedbackEvent['outcome']{
   switch(degree){
@@ -152,7 +181,7 @@ export function feedbackEvent(entry:CombatLogEntry,units:readonly (Pick<Combatan
     id:entry.id,round:entry.round,...(actorId?{actorId}:{}),actorName:entry.actorName,side:entry.side,action,
     ...(cost?{cost:digits?'◆'.repeat(Number(digits)):cost}:{}),
     // The effect chips already carry damage; a zero there reads as a mistake.
-    detail:entry.detail.replace(/ · 0 [\w ]*damage/,''),outcome:refused?{label:'Not possible',tone:'neutral'}:entry.isSecret?undefined:outcomeFor(entry.degree,ATTACK.test(entry.action+' '+entry.detail)||!!units.find(u=>u.id===actorId)?.weapons?.some(w=>w.name===action)),
+    detail:entry.detail.replace(/ · 0 [\w ]*damage/,''),outcome:refused?{label:'Not possible',tone:'neutral'}:entry.isSecret||entry.check==='save'?undefined:outcomeFor(entry.degree,entry.check==='attack'||ATTACK.test(entry.action+' '+entry.detail)||!!units.find(u=>u.id===actorId)?.weapons?.some(w=>w.name===action)),
     targetIds:refused?[]:[...new Set(targets)],move:!refused&&MOVES.test(action),refused,effects:[],
   };
 }
@@ -171,6 +200,12 @@ export function mergeAreaEvents(events:readonly CombatFeedbackEvent[]):CombatFee
 
 /** Add one cue to an event, adding repeated damage or healing together. */
 function addCue(effects:readonly UnitCue[],cue:UnitCue):UnitCue[]{
+  if(cue.kind==='save'){
+    // The save comes before what it led to.
+    if(effects.some(e=>e.unitId===cue.unitId&&e.kind==='save'))return [...effects];
+    const first=effects.findIndex(e=>e.unitId===cue.unitId),i=first<0?effects.length:first;
+    return [...effects.slice(0,i),cue,...effects.slice(i)];
+  }
   if(cue.kind!=='damage'&&cue.kind!=='heal')return [...effects,cue];
   const i=effects.findIndex(e=>e.unitId===cue.unitId&&e.kind===cue.kind);
   if(i<0)return [...effects,cue];
@@ -203,6 +238,7 @@ export function attachCues(events:readonly CombatFeedbackEvent[],cues:readonly U
 export function summarizeEffects(events:readonly CombatFeedbackEvent[]):{unitId:string;unitName:string;side:Combatant['side'];parts:UnitCue[]}[]{
   const byUnit=new Map<string,UnitCue[]>();
   for(const cue of events.flatMap(e=>e.effects)){
+    if(cue.kind==='save')continue;
     let parts=addCue(byUnit.get(cue.unitId)??[],cue);
     // Only the latest word on a condition matters in a summary.
     if(cue.condition)parts=parts.filter((p,i)=>p.condition!==cue.condition||i===parts.length-1);
