@@ -114,6 +114,7 @@ import {wornDailyActionIds,wornDailyHealingEligible} from './wornDailyActivation
 import {createManipulateSequenceHandler} from './manipulateSequence';
 import {PERSON_OF_INTEREST,personOfInterestReady} from './personOfInterest';
 import {MEDDLING_FUTURES_CHANGE,applyMeddlingFutures,createMeddlingFuturesHandler} from './meddlingFutures';
+import {APPLY_COATING,APPLY_COATING_CHANGE,applyCoatingChange,applyCoatingIssue,coatingFacts,createApplyCoatingHandler} from './itemCoating';
 import {APPLY_POISON,APPLY_POISON_CHANGE,applyPoisonChange,applyPoisonIssue,createApplyPoisonHandler} from './injuryPoison';
 import { WISP_FEED, wispFeedIssue, createWispGoDarkHandler } from './wispAbilities';
 import { WISP_DARK } from './wispVisibility';
@@ -188,6 +189,7 @@ export function createResolver(geometry?:GroundGeometry){
   :c.type===RESTRICTED_FOCUS_GRANT?applyRestrictedFocusGrant(s,c)
   :c.type===EVEN_THE_ODDS_CHANGE?applyEvenTheOdds(s,c)
   :c.type===BESPELL_STRIKES_CHANGE?applyBespellStrikes(s,c)
+  :c.type===APPLY_COATING_CHANGE?applyCoatingChange(s,c,geometry?.strike)
   :c.type===APPLY_POISON_CHANGE?applyPoisonChange(s,c,geometry?.strike?.turnOwnerId)
   :c.type===MEDDLING_FUTURES_CHANGE?applyMeddlingFutures(s,c,geometry?.strike?.turnOwnerId)
   :c.type===TERRAIN_SUSTAIN_CHANGE?applyTerrainSustain(s,c,geometry)
@@ -213,6 +215,7 @@ localEffects.register(createFocusGrantHandler(geometry?.strike?.turnOwnerId));
 localEffects.register(createRestrictedFocusHandler(geometry?.strike?.turnOwnerId));
 localEffects.register(createEvenTheOddsHandler(geometry?.strike?.turnOwnerId));
 localEffects.register(createBespellStrikesHandler(geometry?.strike?.turnOwnerId));
+localEffects.register(createApplyCoatingHandler(geometry?.strike));
 localEffects.register(createApplyPoisonHandler(geometry?.strike?.turnOwnerId));
 localEffects.register(createMeddlingFuturesHandler(geometry?.strike?.turnOwnerId));
 localEffects.register(createMinionCommandHandler(geometry?.strike?.turnOwnerId));
@@ -241,6 +244,7 @@ localEffects.register(createManipulateSequenceHandler(geometry,mutate,id=>regist
  if(i.action.definition.id===RECOVER_CONDITION_INTERACT)return conditionInteractEligible(state,i,g);
  if(i.action.definition.id===BATTLE_MEDICINE)return nativeBattleMedicineEligible(state,i,g);
  if(combatRepairIds.includes(i.action.definition.id))return combatRepairEligible(state,i.action.context.actorId,i.action.context.targetIds[0],i.action.definition.id,i.action.context.facts['repair.assured']===true,g);
+ if(i.action.definition.id===APPLY_COATING){const f=coatingFacts(i.action.context.facts);return !applyCoatingIssue(state,i.action.context.actorId,f.itemId,f,g);}
  if(i.action.definition.id===APPLY_POISON)return !applyPoisonIssue(actor,i.action.context.facts['poison.itemId'],i.action.context.facts['poison.weaponId'],g?.turnOwnerId);
  const id=i.action.definition.id,groundId=i.action.context.facts['looseConsumable.id'];
  return (id===DOCKHAND_SWIG||id===DOCKHAND_SWIG_LOOSE&&typeof groundId==='string')&&!!actor&&!!g&&!dockhandSwigIssue(actor,state,{encounterId:g.encounter.id,round:g.round},g.tileMap,geometry,id===DOCKHAND_SWIG_LOOSE?groundId as string:undefined);

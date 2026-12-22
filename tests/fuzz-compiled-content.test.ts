@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {archiveGlossary,compileDocs,compileEntry,type SourceDoc} from '../scripts/compile-entries';
-import {certify,checkManualRefusal,checkReferences,fuzz} from '../scripts/fuzz-compiled-content';
+import {certify,checkManualRefusal,checkReferences,fuzz,gapKind} from '../scripts/fuzz-compiled-content';
 import {checkPassiveRules,sourcePredicate,sourceValue} from '../scripts/fuzz-passive-rules';
+import {checkCoatingEntry,pinnedCoating,type PinnedCoating} from '../scripts/fuzz-coating-entries';
+import {linkedEffect} from '../scripts/fuzz-dose-grants';
 import {checkItemEntry} from '../scripts/fuzz-item-entries';
-import {checkDefenseEntry} from '../scripts/fuzz-defense-entries';
+import {checkCreatureBlock,checkDefenseEntry} from '../scripts/fuzz-defense-entries';
 import {checkPoisonEntry,publishedPoison,type PublishedPoison} from '../scripts/fuzz-poison-entries';
 import {checkPlayerDefense} from '../scripts/fuzz-player-defenses';
 import {checkReactionEntry} from '../scripts/fuzz-reaction-entries';
@@ -32,6 +34,15 @@ assert.deepEqual(fuzz([...docs].reverse(),entries,1,120).executable,report.execu
 assert.ok(report.executable.run>=runtime.length);
 assert.ok(report.executable.accepted&&report.executable.disrupted);
 assert.deepEqual(runtime.filter(e=>!report.verified.includes(e.sourceId)),[],'every live entry is verified');
+// Every executable entry has one disposition, and none is the harness's fault.
+assert.equal(Object.values(report.dispositions).reduce((n,x)=>n+x,0),report.executable.entries);
+assert.equal(report.dispositions.verified,report.verified.length);
+assert.deepEqual(['creature is not in the runtime bestiary','owner Strike not native: range','no headless harness for spell.new','never used','anything new'].map(gapKind),['data','engine','harness','harness','harness']);
+// An effect type nobody checks fails the run instead of being counted and forgotten.
+{
+ const id='actions:KAVf7AmRnbCAHrkT',real=entry(id),strange:CompiledEntry={...real,actions:[{...real.actions[0],effects:[...real.actions[0].effects,{id:id+'/new',type:'spell.new',data:{}}]}]};
+ assert.ok(fuzz(docs.filter(d=>d.id===id),[strange],1,8).failures.some(f=>f.startsWith(id)&&/not checked in full: no headless harness for spell\.new/.test(f)));
+}
 // Only this evidence makes an entry automated.
 assert.deepEqual(certify(entries,report),runtime);
 assert.throws(()=>certify(entries,{...report,verified:report.verified.filter(id=>id!==runtime[0].sourceId)}),/live but unverified/);
@@ -117,6 +128,16 @@ assert.match(defends(block,without('event:damage:physical-attack')),/fire.*was n
 assert.match(defends(block,without('self:shield-raised')),/was not offered/);
 assert.match(defends(block,e=>{e.actions[0].effects[0].data.prevents='nothing';}),/lost \d+ Hit Points/);
 
+// A creature blocks with the shield its stat block prints.
+const warrior='pathfinder-monster-core:IjFlp5eVVTEg902W/item:lVlVBDbI1hREH2cQ';
+const creatureBlocks=(edit?:(e:Loose)=>void)=>{const expect=structuredClone(entry(warrior));edit?.(expect as unknown as Loose);return checkCreatureBlock(entry(warrior),rng(),96,expect).failures.join('; ');};
+assert.equal(creatureBlocks(),'');
+assert.match(creatureBlocks(without('event:damage:physical-attack')),/fire.*was not offered/);
+assert.match(creatureBlocks(without('self:shield-raised')),/was not offered/);
+assert.match(creatureBlocks(e=>{e.actions[0].effects[0].data.prevents='nothing';}),/lost \d+ Hit Points/);
+// Not placed with a shield: it also carries a two-handed bow, which nothing would make it swap to.
+assert.deepEqual(checkCreatureBlock({...entry(warrior),sourceId:'pathfinder-monster-core:NW68bxCLC6oDHxL9/item:ZAfWR0kF2UEGEEDh'},rng()).gaps,['creature is placed without its shield']);
+
 // Timed drinks: the text, the pinned effect item and the live grant must agree.
 const tonic=(id:string,edit:(data:{seconds:number;grants:Record<string,unknown>[]})=>void,d=docs.find(x=>x.id===id)!)=>{
  const expect=structuredClone(entry(id)) as CompiledEntry;edit(expect.actions[0].effects.find(e=>e.type==='item.timed-effect')!.data as never);
@@ -138,6 +159,20 @@ const oilId='equipment:fTQ5e4utVfgtXV1e',oil=entry(oilId),oilDoc=docs.find(d=>d.
 assert.deepEqual(checkItemEntry(oil,oilDoc,rng(),96).failures,[]);
 const anyone=structuredClone(oil) as unknown as {actions:{target:{kind:string}}[]};anyone.actions[0].target.kind='drinker';
 assert.ok(checkItemEntry(oil,oilDoc,rng(),64,anyone as unknown as CompiledEntry).failures.some(f=>/legal use was refused/.test(f)));
+
+// Coating oils: every number the pinned effect states is compared with play.
+for(const [id,edit,message] of [
+ ['equipment:j2CHumvbjmlLQX2i',{potency:2},/published \+14|AC is/],['equipment:j2CHumvbjmlLQX2i',{striking:2},/published \+\d+ for 3/],['equipment:j2CHumvbjmlLQX2i',{resilient:2},/fortitude is/],
+ ['equipment:j2CHumvbjmlLQX2i',{types:['weapon']},/illegal use was allowed/],['equipment:M1rX9EahXV9pa0Ui',{rune:'wounding'},/property runes are wrong/],['equipment:lvGSfPbpAd9lHeX5',{rounds:100},/duration is wrong/],
+ ['equipment:tspcGx4OrZEv2gQX',{trait:'agile'},/traits are wrong/],
+ ['equipment:MobYbxEL4KgxVi63',{escape:3},/to escape gains 2, published 3/],['equipment:yjo27OfqAW7qcR9O',{resistance:['fire',10]},/mental resistance is 10, published 0/],
+ ['equipment:AFFaFaAW3IbbYqkL',{fastHealing:4},/healed 3, published 4/],['equipment:AFFaFaAW3IbbYqkL',{rounds:3},/healed on 4 turns, published 3/],['equipment:yjo27OfqAW7qcR9O',{rounds:90},/duration is wrong/],
+] as const){
+ const d=docs.find(x=>x.id===id)!,pinned=pinnedCoating(d,linkedEffect(d,docs)!);
+ assert.deepEqual(checkCoatingEntry(entry(id),d,rng(),96,docs).failures,[]);
+ assert.match(checkCoatingEntry(entry(id),d,rng(),96,docs,{...pinned,...edit} as PinnedCoating).failures.join('; '),message);
+}
+assert.deepEqual(checkCoatingEntry(entry('equipment:j2CHumvbjmlLQX2i'),docs.find(d=>d.id==='equipment:j2CHumvbjmlLQX2i')!,rng(),8).gaps,['no pinned effect item to compare with']);
 
 // Weapon talismans: each published number changes the same Strike.
 const pinnedEffects=docs.filter(d=>d.pack==='equipment-effects');

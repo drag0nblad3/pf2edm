@@ -1,3 +1,4 @@
+import {applyCoatingRequest,coatingTargets} from './itemCoating';
 import type {Combatant} from '../../../types/pf2e';
 import type {StrikeGeometry} from './atomicStrike';
 import type {RandomSource} from '../core/contracts';
@@ -39,4 +40,18 @@ export function probeObjectItem(actor:Combatant,target:Combatant,item:NonNullabl
   if(again.route.route==='resolver'&&again.route.result.status==='completed')issues.push('probe:object-item-exhaustion');
   return issues.length===0;
  }catch(e){issues.push('probe:object-item:'+(e instanceof Error?e.message:String(e)));return false;}
+}
+/** An owned oil must be drawn, coat something of its owner's and be spent. */
+export function probeCoating(actor:Combatant,item:NonNullable<Combatant['consumables']>[number],g:StrikeGeometry,issues:string[]){
+ const links=actor.carriedItems?.filter(i=>i.consumableId===item.id)??[],geometry={encounter:g.encounter,tileMap:g.tileMap,strike:g};
+ if(links.length!==1){issues.push('bind:oil-physical-stock-unverified');return false;}
+ // Both hands are needed, so begin with nothing else held.
+ const ready={...actor,heldWeaponHands:{},heldItemHands:{[links[0].id]:1},shieldHeld:false,freeHands:1,...(links[0].initialContainerId?{unpackedItemIds:[links[0].id]}:{})};
+ const start=initialCombatantSnapshot([ready]),[target]=coatingTargets(start.state,actor.id,item.id,g);
+ if(!target){issues.push('probe:oil-has-nothing-to-coat');return false;}
+ const run=dispatchCombatAction(start,applyCoatingRequest('oil-probe',actor.id,item.id,target),0,geometry,{next:()=>0.999999}),after=run.snapshot.state[0];
+ if(run.route.route!=='resolver'||run.route.result.status!=='completed'){issues.push('probe:oil-activation-unavailable');return false;}
+ if(after.actionsRemaining!==ready.actionsRemaining-1||after.consumables?.find(i=>i.id===item.id)?.usedThisSession!==item.usedThisSession+1||after.heldItemHands?.[links[0].id])issues.push('probe:oil-debit');
+ if(!after.conditions.some(c=>c.name==='Item Coating'&&c.sourceId===item.equipmentSourceId&&c.weaponId===target.weaponId))issues.push('probe:oil-not-applied');
+ return !issues.length;
 }

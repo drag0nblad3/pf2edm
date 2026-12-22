@@ -2,6 +2,7 @@
 // the ability answers real board actions through the shared resolver, and every
 // expected offer, debit and disruption is read from the compiled entry.
 import {ownedStrikeSaveRider} from '../src/lib/rules/integration/strikeSaveRider';
+import {weaponReady} from '../src/lib/playerRules';
 import {publishedAffliction} from '../src/lib/rules/imports/publishedAfflictions';
 import {hasSupportedCombatAction,instantiateCreature,lookupCreature} from '../src/lib/bestiary';
 import {initializeCombatants} from '../src/lib/rules/combat/encounterInitialization';
@@ -92,14 +93,17 @@ export function checkReactionEntry(entry:CompiledEntry,runtime:readonly Compiled
  const gaps=new Set<string>(),failures:string[]=[],reached=new Set<string>();
  const tileMap:GroundGeometry['tileMap']=new Map(),geometry={encounter:owner.encounter,tileMap,strike:{encounter:owner.encounter,tileMap,lightSources:[],darknessZones:[],round:1,nowSeconds:6,turnOwnerId:'mover',defensiveWindows:true,outcomeWindows:true}} as GroundGeometry;
  let accepted=0,disrupted=0,ran=0;
- for(let trial=0;trial<trials;trial++){
+ // Trials go on past the budget until every published trigger was answered and
+ // a disruption was seen, so coverage does not depend on the seed.
+ const covered=()=>expect.triggers.every(t=>reached.has(t.event))&&(!disrupt||disrupted>0);
+ for(let trial=0;trial<trials||trial<trials*4&&!covered()&&!failures.length&&!gaps.size;trial++){
   const name=scenarioNames[trial%scenarioNames.length],scenario=scenarios[name];
   // Every other round of scenarios is a clear chance to react and disrupt, so
   // coverage does not depend on the seed.
   const clear=Math.floor(trial/scenarioNames.length)%2===0;
   const accept=random.next()<0.75||clear,available=random.next()<0.85||clear,prey=random.next()<0.6||clear,near=random.next()<0.75||clear;
   const [dx,dy]=pick(random,[[1,0],[-1,0],[0,1],[0,-1]]),attacks=Math.floor(random.next()*3);
-  const only=onlyWeapon(expect),melee=owner.actor.weapons.filter(w=>!w.isRanged&&(only===undefined||w.name.toLowerCase()===only)),reach=Math.max(...melee.map(w=>w.reachFt??5))/5;
+  const only=onlyWeapon(expect),melee=owner.actor.weapons.filter(w=>!w.isRanged&&weaponReady(owner.actor,w)&&(only===undefined||w.name.toLowerCase()===only)),reach=Math.max(...melee.map(w=>w.reachFt??5))/5;
   const distance=near?1+Math.floor(random.next()*reach):reach+2;
   const far=(d:number)=>d>0?footprint(owner.actor.size)-1+distance:d*distance,at={x:30+far(dx),y:30+far(dy)},to={x:at.x+dx,y:at.y+dy};
   // The reactor uses its best attack among the weapons that reach.
@@ -160,6 +164,8 @@ export function checkReactionEntry(entry:CompiledEntry,runtime:readonly Compiled
    if(stops)disrupted++;
   }catch(error){failures.push(label+': '+(error instanceof Error?error.message:String(error)));}
  }
+ // A Strike the engine cannot run already explains everything it did not reach.
+ if(gaps.size)return {trials:ran,accepted,disrupted,gaps:[...gaps].sort(),failures};
  // Credit needs every published trigger to have really been answered.
  for(const t of expect.triggers)if(!reached.has(t.event))gaps.add('trigger not executed natively: '+t.event);
  if(accepted&&disrupt&&!disrupted)gaps.add('disruption never rolled');

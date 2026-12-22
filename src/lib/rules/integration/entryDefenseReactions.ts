@@ -48,3 +48,17 @@ export function applyEntryDefensePayment(state:readonly Combatant[],change:State
  const paid=payEntryAction(payer(actor,defense));
  return state.map(c=>c.id===paid.id?paid:c);
 }
+
+/** A creature's own published Shield Block. Its native owner is the player's:
+ * the same Hardness, shield damage and reaction debit. */
+const blocksByCreature=new Map([...embeddedEntries].map(([root,entries])=>[root,entries.flatMap(entry=>entryReactionBindings({entry,ownerId:root,applicationId:entry.sourceId,order:0}).filter(binding=>{
+ const {effects}=binding.action;
+ if(effects[0]?.type!=='reaction.shield-block')return false;
+ if(effects.length!==1||effects[0].data.prevents!=='hardness'||entry.resources.length)throw Error('Unsupported Shield Block: '+entry.sourceId);
+ return true;
+}))]));
+export function ownsEntryShieldBlock(actor:Combatant,trigger:RuleEvent,options:readonly string[]):boolean{
+ return actor.side==='enemy'&&!!actor.recallCreatureId&&trigger.actorId!==actor.id&&(blocksByCreature.get(actor.recallCreatureId)??[]).some(b=>
+  actor.abilities?.some(a=>a.name===b.action.source.name&&a.actions==='reaction')&&b.trigger.event===trigger.type&&
+  matchesPredicate(b.trigger.predicate,{source:b.action.source,actionId:b.action.id,actorId:trigger.actorId,targetIds:[actor.id],traits:{},options,facts:{}}));
+}

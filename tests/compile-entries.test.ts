@@ -135,6 +135,15 @@ assert.deepEqual([drink.automation,drink.target.kind,drink.effects.map(e=>[e.typ
 const oil=(label:string)=>dose('1 (manipulate)','When you dash oil of unlife onto an undead creature, or a living creature with void healing, the oil absorbs quickly into its body, and the creature regains @Damage[(2d8+5)[healing]]{'+label+' Hit Points}. You can pour oil of unlife on an incorporeal undead; in this case, the creature absorbs the oil into itself.').actions[0];
 assert.deepEqual([oil('2d8+5').target.kind,oil('2d8+5').effects.map(e=>e.data)],['void-healed-creature',[{target:'void-healed-creature',formula:'2d8+5'}]]);
 assert.equal(oil('3d8').effects.length,0,'the label must repeat the healing dice');
+// An oil that coats an item: all of its text, and both halves must agree.
+const coated=(text:string)=>{const [a]=dose('1 (manipulate)',text).actions;return [a.target.kind,...a.effects.map(e=>e.data)];};
+assert.deepEqual(coated('A pearlescent fluid, <em>burial oil</em> applied to a weapon grants the benefits of a Vitalizing rune for 1 minute.'),['weapon',{target:'weapon',seconds:60,propertyRune:'vitalizing'}]);
+assert.deepEqual(coated('A pearlescent fluid, <em>burial oil</em> applied to a weapon grants the benefits of a Vorpal rune for 1 minute.'),['uncompiled'],'a rune play does not have');
+const potent=(weapon:string,armor:string)=>coated("When you apply this thick, viscous oil to a weapon or suit of armor, that item immediately becomes magically potent. If the item is a weapon, it temporarily becomes a <em>"+weapon+" weapon</em>, or, if it's armor, it temporarily becomes <em>"+armor+" armor</em>. This lasts for 1 minute.");
+assert.deepEqual(potent('+2 greater striking','+2 greater resilient'),['weapon-or-armor',{target:'weapon-or-armor',seconds:60,tier:2}]);
+assert.deepEqual(coated('When you apply sticky, stinging <em>life-boosting oil</em>, you gain fast healing 3 that starts the first time you take damage while the oil lasts. Once the fast healing starts, the oil remains effective for 4 rounds. However, the oil lasts only 8 hours, whether it provides fast healing or not.'),['self',{target:'self',seconds:28800,fastHealing:3,rounds:4}]);
+assert.deepEqual(coated('This greenish, persistent grease can be applied to armor to make it extremely slippery for 8 hours, granting the wearer a +2 item bonus to Acrobatics checks to Escape.'),['uncompiled'],'half the text is not enough');
+for(const [a,b] of [['+2 striking','+2 resilient'],['+1 striking','+2 greater resilient']])assert.deepEqual(potent(a,b),['uncompiled'],a+' / '+b);
 const timed=(text:string)=>dose('A (manipulate)',text).actions[0].effects.map(e=>e.data);
 assert.deepEqual(timed('Upon drinking an antidote, you gain a +2 item bonus to Fortitude saving throws against poisons for 6 hours.</p><p>@UUID[Compendium.pf2e.equipment-effects.Item.Effect: Antidote]'),
  [{target:'drinker',seconds:21600,grants:[{kind:'save-modifier',save:'fortitude',type:'item',value:2,traits:['poison']}]}]);
