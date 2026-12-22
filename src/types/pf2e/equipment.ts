@@ -82,6 +82,8 @@ export type InventoryItemCategory =
 export interface InventoryItemEntry {
   /** Physical weapon hosting one source-bound talisman dose. Not an active effect. */
   affixedToWeaponId?:string;
+  /** Inventory entry of the armor hosting one source-bound talisman dose. */
+  affixedToArmorId?:string;
   id: string;
   name: string;
   quantity: number;

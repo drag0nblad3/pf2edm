@@ -8,7 +8,7 @@ import {buildTileMap} from '../src/lib/combatEngine';
 import {dispatchCombatAction,initialCombatantSnapshot,resumeCombatAction,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
 import {combatPromptDecision,pendingCombatPrompt} from '../src/lib/rules/integration/combatPrompt';
 import {resolveDamagePackets} from '../src/lib/damagePackets';
-import {talismanFits,weaponTalismanStock} from '../src/lib/rules/integration/talismanStock';
+import {talismanFits,affixedTalismanStock} from '../src/lib/rules/integration/talismanStock';
 import type {CompiledEntry,RandomSource,StateChange} from '../src/lib/rules/core/contracts';
 import type {Combatant,CombatEncounterData} from '../src/types/pf2e';
 import {linkedEffects} from './fuzz-dose-grants';
@@ -45,7 +45,7 @@ const average=(formula:string)=>{const m=/^(\d+)d(\d+)$/.exec(formula);return m?
 /** `expect` differs from the pinned effect only in the harness's own tests. */
 export function checkTalismanEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,trials=96,effects:readonly SourceDoc[]=[],expect?:PinnedTalisman):ReactionResult{
  const none={trials:0,accepted:0,disrupted:0,gaps:[] as string[],failures:[] as string[]};
- const linked=linkedEffects(doc,effects),source=lookupEquipment(entry.sourceId),stock=weaponTalismanStock(source,'talisman',1);
+ const linked=linkedEffects(doc,effects),source=lookupEquipment(entry.sourceId),stock=affixedTalismanStock(source,'talisman',1);
  if(!stock)return {...none,gaps:['item has no live stock']};
  if(!linked.length&&!expect)return {...none,gaps:['no pinned effect item to compare with']};
  const pinned=expect??pinnedTalisman(doc,...linked),text=String(doc.system.description.value),before=/haven't rolled|<\/strong> You Strike with/.test(text),criticalOnly=/You critically succeed/.test(text),holy=/damage with the holy trait/.test(text),needsOffGuard=/hit an [^<]*Off-Guard/i.test(text),sneakBleed=/sneak attack damage[^.]*@Damage\[(\d+)d(\d+)\[bleed\]\]/.exec(text);

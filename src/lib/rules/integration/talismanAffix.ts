@@ -3,7 +3,7 @@ import {ensureCharacterInventory} from '../../inventorySynthesis';
 import {accessibleInventoryItem,ownedToolkit} from '../../equipmentToolkits';
 import {runicWeaponEligible} from '../../playerRules';
 import {lookupEquipment} from '../../equipmentCompendium';
-import {talismanFits,weaponTalismanSource} from './talismanStock';
+import {armorTalismanSource,isAffixed,talismanFits,weaponTalismanSource} from './talismanStock';
 
 type Result={ok:true;sheet:CharacterSheet}|{ok:false;reason:string};
 /** Single physical dose per attachment. Multiple-dose stacks must first
@@ -11,7 +11,7 @@ type Result={ok:true;sheet:CharacterSheet}|{ok:false;reason:string};
 export function affixableTalisman(sheet:CharacterSheet,itemId:string,items:readonly InventoryItemEntry[]=ensureCharacterInventory(sheet)){
  const matches=items.filter(i=>i.id===itemId),item=matches[0];
  if(matches.length!==1||!item.linkedConsumableId||item.quantity!==1||!accessibleInventoryItem(items,item)||item.containerId||
-    !item.equipmentSourceId||!weaponTalismanSource(lookupEquipment(item.equipmentSourceId)))return;
+    !item.equipmentSourceId||![weaponTalismanSource,armorTalismanSource].some(owned=>owned(lookupEquipment(item.equipmentSourceId!))))return;
  const stock=sheet.consumables.filter(c=>c.id===item.linkedConsumableId);
  const c=stock[0];
  if(stock.length!==1||c.equipmentSourceId!==item.equipmentSourceId||c.category!=='talisman'||c.name!==item.name||
@@ -29,20 +29,42 @@ export function affixedTalismanForWeapon(sheet:CharacterSheet,weaponId:string){
  if(attached.length!==1||attached[0].carryState!=='stowed')return;
  return affixableTalisman(sheet,attached[0].id,items);
 }
+/** Suits of armor a talisman can go on: one owned, accessible, published suit. */
+export function ownedAffixableArmor(sheet:CharacterSheet,items:readonly InventoryItemEntry[]=ensureCharacterInventory(sheet)){
+ return items.filter(i=>i.category==='armor'&&i.quantity===1&&items.filter(x=>x.id===i.id).length===1&&accessibleInventoryItem(items,i)&&lookupEquipment(i.equipmentSourceId??'')?.type==='armor');
+}
+/** The one talisman on the armor being worn. */
+export function affixedTalismanForArmor(sheet:CharacterSheet){
+ const items=ensureCharacterInventory(sheet),worn=ownedAffixableArmor(sheet,items).filter(i=>i.carryState==='worn');
+ const attached=worn.length===1?items.filter(i=>i.affixedToArmorId===worn[0].id):[];
+ if(attached.length!==1||attached[0].carryState!=='stowed')return;
+ return affixableTalisman(sheet,attached[0].id,items);
+}
+/** What this talisman could go on right now, by weapon or armor ID. */
+export function talismanHosts(sheet:CharacterSheet,item:InventoryItemEntry,items:readonly InventoryItemEntry[]=ensureCharacterInventory(sheet)):{id:string;name:string}[]{
+ return armorTalismanSource(lookupEquipment(item.equipmentSourceId??''))?ownedAffixableArmor(sheet,items).filter(a=>!items.some(i=>i.affixedToArmorId===a.id)):
+  ownedAffixableWeapons(sheet,items).filter(w=>talismanFits(item.equipmentSourceId,w)&&!items.some(i=>i.affixedToWeaponId===w.id));
+}
 /** Records the completed exploration activity; caller owns the elapsed clock.
  * This is not combat activation. No stock is spent and no weapon stats change.
  * For this slice only the item's owner can perform the activity. */
-export function recordCompletedTalismanAffix(sheet:CharacterSheet,itemId:string,weaponId:string|undefined,elapsedSeconds:number):Result{
+export function recordCompletedTalismanAffix(sheet:CharacterSheet,itemId:string,hostId:string|undefined,elapsedSeconds:number):Result{
  const items=ensureCharacterInventory(sheet),dose=affixableTalisman(sheet,itemId,items);
  if(!dose)return {ok:false,reason:'Choose a single accessible, source-bound talisman dose.'};
  if(!Number.isSafeInteger(elapsedSeconds)||elapsedSeconds<600)return {ok:false,reason:'Affix or remove a talisman after a 10-minute exploration activity.'};
  if(!ownedToolkit([sheet],'repair'))return {ok:false,reason:'An accessible repair toolkit is required.'};
- if(weaponId===undefined&&!dose.item.affixedToWeaponId)return {ok:false,reason:'This talisman is not affixed.'};
- if(weaponId!==undefined){
-  if(dose.item.affixedToWeaponId)return {ok:false,reason:'Remove the existing attachment first.'};
-  if(!ownedAffixableWeapons(sheet,items).some(w=>w.id===weaponId))return {ok:false,reason:'Choose an accessible owned weapon, not an unarmed attack.'};
-  if(!talismanFits(dose.item.equipmentSourceId,sheet.weapons.find(w=>w.id===weaponId)!))return {ok:false,reason:'This talisman cannot be affixed to that weapon.'};
-  if(items.some(i=>i.affixedToWeaponId===weaponId))return {ok:false,reason:'Only one talisman can be affixed to a weapon.'};
+ const armor=armorTalismanSource(lookupEquipment(dose.item.equipmentSourceId!));
+ if(hostId===undefined&&!isAffixed(dose.item))return {ok:false,reason:'This talisman is not affixed.'};
+ if(hostId!==undefined){
+  if(isAffixed(dose.item))return {ok:false,reason:'Remove the existing attachment first.'};
+  if(armor){
+   if(!ownedAffixableArmor(sheet,items).some(a=>a.id===hostId))return {ok:false,reason:'Choose an accessible owned suit of armor.'};
+   if(items.some(i=>i.affixedToArmorId===hostId))return {ok:false,reason:'Only one talisman can be affixed to a suit of armor.'};
+  }else{
+  if(!ownedAffixableWeapons(sheet,items).some(w=>w.id===hostId))return {ok:false,reason:'Choose an accessible owned weapon, not an unarmed attack.'};
+  if(!talismanFits(dose.item.equipmentSourceId,sheet.weapons.find(w=>w.id===hostId)!))return {ok:false,reason:'This talisman cannot be affixed to that weapon.'};
+  if(items.some(i=>i.affixedToWeaponId===hostId))return {ok:false,reason:'Only one talisman can be affixed to a weapon.'};
+  }
  }
- return {ok:true,sheet:{...sheet,inventory:items.map(i=>i.id===itemId?{...i,carryState:'stowed',wornSlot:undefined,invested:false,containerId:undefined,affixedToWeaponId:weaponId}:i)}};
+ return {ok:true,sheet:{...sheet,inventory:items.map(i=>i.id===itemId?{...i,carryState:'stowed',wornSlot:undefined,invested:false,containerId:undefined,affixedToWeaponId:armor?undefined:hostId,affixedToArmorId:armor?hostId:undefined}:i)}};
 }

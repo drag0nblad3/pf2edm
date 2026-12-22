@@ -3,12 +3,12 @@ import type {Combatant} from '../src/types/pf2e';
 import {hero,enemy,sword,geometry} from './rules-atomic-strike.core-reactions-checkpoints.cases';
 import {initialCombatantSnapshot,dispatchCombatAction,resumeCombatAction,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
 import {pendingCombatPrompt,combatPromptDecision} from '../src/lib/rules/integration/combatPrompt';
-import {weaponTalismanStock,POTENCY_CRYSTAL_SOURCE} from '../src/lib/rules/integration/talismanStock';
+import {affixedTalismanStock,POTENCY_CRYSTAL_SOURCE} from '../src/lib/rules/integration/talismanStock';
 import {lookupEquipment} from '../src/lib/equipmentCompendium';
 import {projectAffixedWeaponRunes,activeAffixedMarker} from '../src/lib/rules/integration/affixedWeaponActivation';
 import {tickConditionDurations} from '../src/lib/combatEngine';
 
-const dose=weaponTalismanStock(lookupEquipment(POTENCY_CRYSTAL_SOURCE),'crystal-1',1)!;
+const dose=affixedTalismanStock(lookupEquipment(POTENCY_CRYSTAL_SOURCE),'crystal-1',1)!;
 const w={...sword,attackBonus:12,potency:0,striking:0 as const};
 const owner:Combatant={...hero,weapons:[w],consumables:[dose],heldWeaponHands:{[w.id]:1},heldItemHands:{},freeHands:1,
  carriedItems:[{id:'affixed-crystal',name:dose.name,hands:1,drawAllowed:false,consumableId:dose.id,affixedToWeaponId:w.id,affixedSourceId:POTENCY_CRYSTAL_SOURCE}]};

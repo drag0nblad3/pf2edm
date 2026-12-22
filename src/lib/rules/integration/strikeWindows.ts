@@ -1,3 +1,4 @@
+import {mayChooseSurvival} from '../effects/survivalReaction';
 import {CHAMPION_WINDOW,CHAMPION_REACTION_CHANGE,championDamageAdjustment,retributiveStrikeWeapons} from './championStrikeReaction';
 import {strikeDamageInput} from './strikeDamageInput';
 import {EXPLOIT_BLUNDER_WINDOW} from './exploitBlunder';
@@ -45,7 +46,7 @@ import { applyChanges } from '../core/transactions';
 import { getTargetVisibilityState,hasCondition,getEffectiveAC } from '../../combatEngine';
 import {combatLightsForState} from './wispAbilities';
 import { shieldBlockHardness } from '../../playerRules';
-import {resolveCombatDamageMitigation} from './combatDamage';
+import {applyCombatDamage,resolveCombatDamageMitigation} from './combatDamage';
 import { dieRollerFromRandom } from '../resolution/checks';
 import { STRIKE,HUNTERS_AIM,strikeSource,resolvePilotStrike,settlePendingStrikeRoll,finishStrikeCheck,finishStrikeDamage,applyStrikeChange,strikePilotIssues,type StrikeGeometry,type PendingStrikeDamage,type PendingStrikeCheck } from './atomicStrike';
 
@@ -361,7 +362,7 @@ export function resumeStrikePhase(state:readonly Combatant[],saved:Json,trigger:
   return finishDamageAndSplash(state,phase.input,{...phase.plan,phaseFamiliarResistance:Number(paid.data.resistance)},geometry,random);
  }
  if(phase.kind==='damage'&&trigger.data.window==='ferocity'){
-   return finishDamageAndSplash(state,phase.input,{...phase.plan,orcFerocity:t.orcFerocityChoice===true},geometry,random);
+   return finishDamageAndSplash(state,phase.input,{...phase.plan,orcFerocity:t.orcFerocityChoice},geometry,random);
  }
  if(phase.kind!=='damage'||trigger.data.window!=='damage')throw Error('Invalid damage continuation');
  const scars=reactionChanges.filter(c=>c.type===SCARS_OF_STEEL_PAYMENT);
@@ -388,7 +389,14 @@ export function resumeStrikePhase(state:readonly Combatant[],saved:Json,trigger:
  const attack={damageType:trigger.data.damageType,rangedWeapon:trigger.data.rangedWeapon};
  const hardness=protectedMount?shieldBlockHardness(protector!,attack):damageAccepted?(magicBlocked?phase.magicShieldHardness:phase.blockHardness??shieldBlockHardness(t,attack)):undefined;
  const block=magicBlocked&&plan.damageSource?.magical===true?{magicShieldHardness:hardness}:{blockHardness:hardness};
- return finishDamageAndSplash(state,phase.input,{...plan,...block},geometry,random);
+ const blocked={...plan,...block};
+ // A blow that still lands after the block can be answered without a reaction.
+ if(damageAccepted&&mayChooseSurvival(t)){
+  const amount=applyCombatDamage([...state],strikeDamageInput(blocked,geometry.nowSeconds,geometry.tileMap),blocked.turnOwnerId,()=>1).damage;
+  const next=event(phase.input,'damage.before',{window:'ferocity',amount,critical:plan.critical,nonlethal:plan.nonlethal===true});
+  if(defensiveCandidates(state,next,geometry).length)return {status:'window',event:next,continuation:json({kind:'damage',input:phase.input,plan:blocked}),changes:[],events:[],trace:[]};
+ }
+ return finishDamageAndSplash(state,phase.input,blocked,geometry,random);
 }
 /** Ordinary Strike uses the same phase protocol as a nested Reactive Strike.
  * E owns offers and decisions; the phase runner owns only combat effects. */
