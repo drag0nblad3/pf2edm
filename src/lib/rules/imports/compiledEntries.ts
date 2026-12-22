@@ -2,6 +2,8 @@ import rows from '../../../data/compendium/compiled-entries.json';
 import type {CompiledEntry} from '../core/contracts';
 
 const byId=new Map(rows.map(e=>[e.sourceId,e]));
+/** The compiled entry of a source, when it has one. */
+export const findCompiledEntry=(sourceId:string|undefined):CompiledEntry|undefined=>sourceId===undefined?undefined:byId.get(sourceId);
 /** An entry play depends on. One that stopped compiling is a build error,
  * never a silently missing ability. */
 export function compiledEntry(sourceId:string):CompiledEntry{

@@ -4595,5 +4595,17 @@
     "integrationEvidence": [
       "src/lib/rules/integration/strikeDefensiveReactions.ts and nativeDamageWindows.ts: ferocity window offer"
     ]
+  },
+  {
+    "id": "resource.single-use-item-stock",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/resolution/itemUses.ts",
+      "symbol": "spendItemUse"
+    },
+    "testCandidate": "tests/entry-triggers.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/nativeHealingConsumable.ts and ten other consumable owners"
+    ]
   }
 ]

@@ -3,6 +3,7 @@ import {readFileSync} from 'node:fs';
 import {compileDocs,compileEntry,type SourceDoc} from '../scripts/compile-entries';
 import {certify,checkManualRefusal,checkReferences,fuzz} from '../scripts/fuzz-compiled-content';
 import {checkPassiveRules,sourcePredicate,sourceValue} from '../scripts/fuzz-passive-rules';
+import {checkItemEntry} from '../scripts/fuzz-item-entries';
 import {checkDefenseEntry} from '../scripts/fuzz-defense-entries';
 import {checkReactionEntry} from '../scripts/fuzz-reaction-entries';
 import {checkSurvivalEntry} from '../scripts/fuzz-survival-entries';
@@ -14,7 +15,7 @@ import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
 const runtime=runtimeFile as unknown as CompiledEntry[];
 const wanted=new Set(Object.keys(overrides.entries).concat('feats:PlhPpdwIV0rIAJ8K'));
 const docs:SourceDoc[]=[];
-for(const file of ['actions-001','feats-001','feats-002','feats-003','pathfinder-monster-core-001','pathfinder-monster-core-002','pathfinder-monster-core-003','pathfinder-npc-core-001','pathfinder-npc-core-002'])
+for(const file of ['actions-001','feats-001','feats-002','feats-003','equipment-001','equipment-002','equipment-003','pathfinder-monster-core-001','pathfinder-monster-core-002','pathfinder-monster-core-003','pathfinder-npc-core-001','pathfinder-npc-core-002'])
  for(const line of readFileSync(new URL('../data/pf2e-source/'+file+'.jsonl',import.meta.url),'utf8').split('\n'))
   if(line){const d=JSON.parse(line) as SourceDoc;if(wanted.has(d.id)||runtime.some(e=>e.sourceId.split('/item:')[0]===d.id))docs.push(d);}
 const reviewed=Object.fromEntries(Object.entries(overrides.entries).filter(([id])=>docs.some(d=>d.id===id)));
@@ -69,6 +70,23 @@ dodgeCaught(change(dodge,e=>{e.triggers[0].predicate={option:'event:target:self'
 // Mechanics no live action plays are a gap, not a pass.
 const alone=checkReactionEntry(entry(standStill),runtime.filter(e=>e.sourceId!==standStill),rng());
 assert.deepEqual([alone.trials,alone.gaps],[0,['no live action plays these mechanics']]);
+
+// Drinks: a wrong amount, action cost or copy count is caught.
+const potion=entry('equipment:e0vSAQfxhHauiAoD'),potionDoc=docs.find(d=>d.id===potion.sourceId)!;
+const drinks=(edit:(copy:CompiledEntry['actions'][number])=>object,d=potionDoc)=>{
+ const expect={...potion,actions:[{...potion.actions[0],...edit(potion.actions[0])}]};
+ return checkItemEntry(potion,d,rng(),64,expect as CompiledEntry).failures.join('; ');
+};
+assert.equal(drinks(()=>({})),'');
+const costs=(actions:number,copies:number)=>()=>({costs:potion.actions[0].costs.map(c=>({...c,amount:c.resource==='actions'?actions:copies}))});
+assert.match(drinks(costs(2,1)),/illegal use was allowed|action cost is wrong/);
+assert.match(drinks(costs(1,2)),/illegal use was allowed|one copy was not spent/);
+const stronger=structuredClone(potionDoc);stronger.system.damage.formula='9d8+90';
+assert.match(drinks(a=>({effects:[{...a.effects[0],data:{...a.effects[0].data,formula:'9d8+90'}}]}),stronger),/published 99–162/);
+assert.match(drinks(()=>({}),stronger),/differs from the source field/);
+assert.deepEqual(checkReferences(potion,potionDoc),[]);
+for(const [bad,message] of [[{costs:potion.actions[0].costs.slice(0,1)},/not debited/],[{costs:potion.actions[0].costs.slice(1)},/action cost/],[{traits:{}},/traits differ/]] as const)
+ assert.ok(checkReferences({...potion,actions:[{...potion.actions[0],...bad}]},potionDoc).some(i=>message.test(i)),String(message));
 
 // Published costs, traits, pools and references.
 const ferocity=entry('feats:PlhPpdwIV0rIAJ8K'),source=docs.find(d=>d.id===ferocity.sourceId)!;

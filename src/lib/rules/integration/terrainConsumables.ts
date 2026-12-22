@@ -1,3 +1,4 @@
+import {spendItemUse} from '../resolution/itemUses';
 import type {Combatant} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,StateChange,Json} from '../core/contracts';
 import type {PreparedAction} from '../core/actionResolver';
@@ -26,7 +27,7 @@ function plan(state:readonly Combatant[],actorId:string,itemId:unknown,x:unknown
  const cells=[...getBurstCells(x,y,radius,g.encounter,g.tileMap)].map(k=>{const [x,y]=k.split(',').map(Number);return {x,y};});
  const grant=bindTemporaryTerrain({anchor:'cast-area',difficult:false,concealment:true,duration:{value:10,unit:'round'}},{id:JSON.stringify([rootId,'terrain-dose']),sourceId:item.equipmentSourceId!},g.encounter,g.tileMap,cells,{originId:a.id,recipientId:a.id,clock:{kind:'combat',encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId,phase:'during-turn',turnCapOnly:true}});
  if(!grant)return;
- return {next:{...a,...released,consumables:a.consumables!.map(c=>c.id===item.id?{...c,usedThisSession:c.usedThisSession+1}:c)},grant,itemId:item.id,x,y,rootId};
+ return {next:{...a,...released,consumables:spendItemUse(a,item.id).consumables},grant,itemId:item.id,x,y,rootId};
 }
 function read(state:readonly Combatant[],action:PreparedAction,g?:StrikeGeometry){
  const c=action.context;return plan(state,c.actorId,c.facts['terrain-dose.item'],c.facts['terrain-dose.x'],c.facts['terrain-dose.y'],c.instance?.rootId??'preview',g);

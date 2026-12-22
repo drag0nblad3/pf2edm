@@ -1,3 +1,4 @@
+import {spendItemUse} from '../resolution/itemUses';
 import {bindTinctureChoices} from './tinctureStock';
 import {readyAlchemistToolkit} from './combatToolkits';
 /**
@@ -295,7 +296,7 @@ export function planBombStrike(state: Combatant[], actorId: string, turnOwnerId:
     for (const c of splashRecipients(state, t, degree, selective, tiles)) {
       if (c.id !== targetId) damage.push({ targetId: c.id, amount: splash, type: typeFor(c), isCrit: false, splash: true });
     }
-  next = next.map(c => c.id !== actorId ? c : { ...c, conditions: consumeWhispersOfWeakness(c.conditions, targetId), consumables: c.consumables?.map(i => i.id === itemId ? { ...i, usedThisSession: i.usedThisSession + 1 } : i) });
+  next = next.map(c => c.id !== actorId ? c : { ...c, conditions: consumeWhispersOfWeakness(c.conditions, targetId), consumables: spendItemUse(c, itemId).consumables });
   if(owned)next=next.map(c=>c.id===actorId?releaseHeldConsumable(c,item):c);
   const eligibleRecipient=(c:Combatant)=>{
     const undead=!!c.traits?.some(x=>norm(x)==='undead');
@@ -358,7 +359,7 @@ export function planVialHeal(state: Combatant[], actorId: string, turnOwnerId: s
   if (!debit) return { ok: false, reason: 'Insufficient actions' };
   const dice = versatileVialTier(item.itemLevel ?? a.level).dice;
   const amount = rollFormula(`${dice}d6`, dieRollerFromRandom(random)).total;
-  const spent = applyCombatActionDebit(state, debit).map(c => c.id !== actorId ? c : { ...c, consumables: c.consumables?.map(i => i.id === itemId ? { ...i, usedThisSession: i.usedThisSession + 1 } : i) });
+  const spent = applyCombatActionDebit(state, debit).map(c => c.id !== actorId ? c : { ...c, consumables: spendItemUse(c, itemId).consumables });
   const healed = applyCombatHealing(spent, targetId, amount);
   // Soothing Vials: the healed creature's chosen mental effect gets a new Will save.
   const soothed = settleSoothingVials(healed.state, actorId, targetId, soothingEffect, healed.restored, dieRollerFromRandom(random));
