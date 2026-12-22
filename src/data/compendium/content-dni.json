@@ -20127,6 +20127,55 @@
       "status": "DNI",
       "reason": "campaign-suitability",
       "note": "Requires a ship or vehicle; not modeled."
+    },
+    {
+      "id": "equipment:4dSzBQPb68ik7ul8",
+      "name": "Majordomo Torc",
+      "status": "DNI",
+      "reason": "intelligent-item",
+      "note": "An intelligent item with its own personality and will, which the game does not model."
+    },
+    {
+      "id": "equipment:KSkIKaKM3n75BpUL",
+      "name": "Gaffe Glasses",
+      "status": "DNI",
+      "reason": "cursed-item",
+      "note": "Cursed: the bonus is a pretence that the GM secretly removes."
+    },
+    {
+      "id": "equipment:Y23lqGpVYNacdUUl",
+      "name": "Corruption Cassock",
+      "status": "DNI",
+      "reason": "cursed-item",
+      "note": "Cursed: it only pretends to grant its bonuses and works against the wearer through secret GM adjustments."
+    },
+    {
+      "id": "equipment:c9GaJKCxxqXKZokZ",
+      "name": "Broken Tusk Pendant",
+      "status": "DNI",
+      "reason": "narrative-requirement",
+      "note": "Only magical when gifted by a Broken Tusk follower, and tied to one kind of animal; neither is tracked."
+    },
+    {
+      "id": "equipment:hEIqSfSNBWwEkldc",
+      "name": "Broken Tusk Pendant (Greater)",
+      "status": "DNI",
+      "reason": "narrative-requirement",
+      "note": "Only magical when gifted by a Broken Tusk follower, and tied to one kind of animal; neither is tracked."
+    },
+    {
+      "id": "equipment:td9LuqG8jhQQloG7",
+      "name": "Sluggish Bracelet",
+      "status": "DNI",
+      "reason": "cursed-item",
+      "note": "Cursed: it poses as a Bracelet of Dashing and then slows the wearer."
+    },
+    {
+      "id": "equipment:uzNB9EVGujen0cnC",
+      "name": "Wrestler's Armbands",
+      "status": "DNI",
+      "reason": "intelligent-item",
+      "note": "An intelligent item with its own personality and will, which the game does not model."
     }
   ],
   "clauseExclusions": [
@@ -20351,6 +20400,196 @@
       "id": "equipment:ziESwPW9EostyeQn",
       "name": "Hero's Plate (Greater)",
       "note": "Authored Starstone Session 23 encounter reward; retain pending explicit user decision."
+    },
+    {
+      "id": "equipment:27huDHK9waL4V3jA",
+      "name": "Illusionist's Hat",
+      "note": "User-approved 2026-12-22: rare worn item within normal scope."
+    },
+    {
+      "id": "equipment:8x8zqH4pJKJRlyAj",
+      "name": "Moonstone Diadem",
+      "note": "User-approved 2026-12-22: rare worn item within normal scope."
+    },
+    {
+      "id": "equipment:Ak5bxEDdFMnpYD2L",
+      "name": "Silvanshee Collar",
+      "note": "User-approved 2026-12-22: rare worn item within normal scope."
+    },
+    {
+      "id": "equipment:Bax4gtWcjgmqzr1M",
+      "name": "Crown of the Master",
+      "note": "User-approved 2026-12-22: rare worn item within normal scope."
+    },
+    {
+      "id": "equipment:EHMGDwY0oSZAHz8Y",
+      "name": "Hairpin of Blooming Flowers",
+      "note": "User-approved 2026-12-22: rare worn item within normal scope."
+    },
+    {
+      "id": "equipment:Fc8uMYwTDQkeyeOF",
+      "name": "Cowl of Keys",
+      "note": "User-approved 2026-12-22: rare worn item within normal scope."
+    },
+    {
+      "id": "equipment:H51pp5uZGykILFyw",
+      "name": "Gaze of the Mantis",
+      "note": "User-approved 2026-12-22: rare worn item within normal scope."
+    },
+    {
+      "id": "equipment:IIG33n6yrNjz07Ir",
+      "name": "Uzunjati Storytelling Amulet",
+      "note": "User-approved 2026-12-22: rare worn item within normal scope."
+    },
+    {
+      "id": "equipment:KQxSa2AihDXJewBG",
+      "name": "Kinetic Wraps of Strength",
+      "note": "User-approved 2026-12-22: rare worn item within normal scope."
+    },
+    {
+      "id": "equipment:LfiGXU03Khb1o6fs",
+      "name": "Heedless Spurs",
+      "note": "User-approved 2026-12-22: rare worn item within normal scope."
+    },
+    {
+      "id": "equipment:Mi9zCb0x3M40C0kL",
+      "name": "Commander's Signet",
+      "note": "User-approved 2026-12-22: rare worn item within normal scope."
+    },
+    {
+      "id": "equipment:Mpx6IFq5xMOiZQZm",
+      "name": "Golden Gloves",
+      "note": "User-approved 2026-12-22: rare worn item within normal scope."
+    },
+    {
+      "id": "equipment:OX71iN2SXMWMeI5R",
+      "name": "Secret-Keeper's Mask (Gray Master)",
+      "note": "User-approved 2026-12-22: rare worn item within normal scope."
+    },
+    {
+      "id": "equipment:OXZHwDQVxDXxEYTv",
+      "name": "Token of Salt and Earth",
+      "note": "User-approved 2026-12-22: rare worn item within normal scope."
+    },
+    {
+      "id": "equipment:OsUMak2bLZ5H3lTY",
+      "name": "Angelic Opera Cloak",
+      "note": "User-approved 2026-12-22: rare worn item within normal scope."
+    },
+    {
+      "id": "equipment:Pa7wOKJfdSgMCtMg",
+      "name": "Gloves of Precision",
+      "note": "User-approved 2026-12-22: rare worn item within normal scope."
+    },
+    {
+      "id": "equipment:RF12ziGVG9YKGaqU",
+      "name": "Secret-Keeper's Mask (Blackfingers)",
+      "note": "User-approved 2026-12-22: rare worn item within normal scope."
+    },
+    {
+      "id": "equipment:RgftC5CQWI57S2RD",
+      "name": "Cloak of Social Graces",
+      "note": "User-approved 2026-12-22: rare worn item within normal scope."
+    },
+    {
+      "id": "equipment:StxHhiQ0FRWxJol6",
+      "name": "Crown of the Master (Greater)",
+      "note": "User-approved 2026-12-22: rare worn item within normal scope."
+    },
+    {
+      "id": "equipment:SxyhYuj3sl4CIxwJ",
+      "name": "General's Signet",
+      "note": "User-approved 2026-12-22: rare worn item within normal scope."
+    },
+    {
+      "id": "equipment:W4BRklZIp5c3Nv77",
+      "name": "Cloak of Social Graces (Major)",
+      "note": "User-approved 2026-12-22: rare worn item within normal scope."
+    },
+    {
+      "id": "equipment:WW8uv3Nhg56UTZ35",
+      "name": "Sun Wheel",
+      "note": "User-approved 2026-12-22: rare worn item within normal scope."
+    },
+    {
+      "id": "equipment:aiYkIeEfbuO8bvXx",
+      "name": "Kinetic Wraps of Strength (Greater)",
+      "note": "User-approved 2026-12-22: rare worn item within normal scope."
+    },
+    {
+      "id": "equipment:bQ68sHmEATwgmiyN",
+      "name": "Sash of Books",
+      "note": "User-approved 2026-12-22: rare worn item within normal scope."
+    },
+    {
+      "id": "equipment:fw1lODFkJJk3umz0",
+      "name": "Cape of the Open Sky",
+      "note": "User-approved 2026-12-22: rare worn item within normal scope."
+    },
+    {
+      "id": "equipment:gScuJzOR6B0D5sHV",
+      "name": "Secret-Keeper's Mask (Reaper of Reputation)",
+      "note": "User-approved 2026-12-22: rare worn item within normal scope."
+    },
+    {
+      "id": "equipment:gjigpt5xi68xm2ub",
+      "name": "Skirmisher's Coat",
+      "note": "User-approved 2026-12-22: rare worn item within normal scope."
+    },
+    {
+      "id": "equipment:glAmMnHZEmlK7PB0",
+      "name": "Orm Choker",
+      "note": "User-approved 2026-12-22: rare worn item within normal scope."
+    },
+    {
+      "id": "equipment:hKT6sixKQhu8f5zJ",
+      "name": "Mask of Shifting Monstrosity",
+      "note": "User-approved 2026-12-22: rare worn item within normal scope."
+    },
+    {
+      "id": "equipment:hXcKRAMkiaZSUvEh",
+      "name": "Gloves of Precision (Greater)",
+      "note": "User-approved 2026-12-22: rare worn item within normal scope."
+    },
+    {
+      "id": "equipment:iS7hAQMAaThHYE8g",
+      "name": "Bort's Blessing",
+      "note": "User-approved 2026-12-22: rare worn item within normal scope."
+    },
+    {
+      "id": "equipment:k8YWyDliEVj4iA0p",
+      "name": "Stag's Helm",
+      "note": "User-approved 2026-12-22: rare worn item within normal scope."
+    },
+    {
+      "id": "equipment:n6ZmkKhxd0iuS1RG",
+      "name": "Bangles of Crowns",
+      "note": "User-approved 2026-12-22: rare worn item within normal scope."
+    },
+    {
+      "id": "equipment:q3Eyp5ncO6lzvGnI",
+      "name": "Secret-Keeper's Mask (Father Skinsaw)",
+      "note": "User-approved 2026-12-22: rare worn item within normal scope."
+    },
+    {
+      "id": "equipment:sKyJDfHdKacfbNOG",
+      "name": "Whisper of the First Lie",
+      "note": "User-approved 2026-12-22: rare worn item within normal scope."
+    },
+    {
+      "id": "equipment:tIta1GNQK6sSWnr6",
+      "name": "Bracers of Hammers",
+      "note": "User-approved 2026-12-22: rare worn item within normal scope."
+    },
+    {
+      "id": "equipment:uHUQnRGSKy655bTt",
+      "name": "Spectacles of Piercing Sight",
+      "note": "User-approved 2026-12-22: rare worn item within normal scope."
+    },
+    {
+      "id": "equipment:urneQVi0N613KnwP",
+      "name": "Coronet of Stars",
+      "note": "User-approved 2026-12-22: rare worn item within normal scope."
     },
     {
       "id": "feats:3omfgwa6waDNj0Eg",

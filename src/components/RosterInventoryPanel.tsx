@@ -21,8 +21,8 @@ import {
   setAeonStoneSocket,
   recordInventoryPhysicalBulk,
 } from '../lib/inventoryState';
-import { formatMod } from '../lib/pf2eRules';
 import { weaponHands, weaponGripTraits } from '../lib/playerEquipmentRules';
+import { describeWornItem } from '../lib/rules/imports/wornCatalog';
 import { ownedWornItemSources } from '../lib/rules/imports/wornItemModifiers';
 import { AddInventoryGearForm, InventoryRulesFooter, PersonalCurrencyEditor } from './RosterInventoryExtras';
 import { RosterInventoryFacts } from './RosterCharacterFacts';
@@ -294,10 +294,7 @@ export const RosterInventoryPanel: React.FC<RosterInventoryPanelProps> = ({
                   {wornRule && (
                     <div className="text-[11px] text-[#62C38E]">
                       Verified rules:{' '}
-                      {[
-                        ...wornRule.modifiers.map((m) => `${formatMod(m.value)} ${m.selector}`),
-                        ...(wornRule.saveModifiers ?? []).map((m) => `${formatMod(m.value)} ${m.type} ${m.selectors.join('/')}`),
-                      ].join(', ')}
+                      {describeWornItem(wornRule).join(', ')}
                     </div>
                   )}
                   {talisman&&<RosterTalismanAffix selected={selected} item={item} items={summary.items} onUpdateCharacter={onUpdateCharacter} setNotice={setNotice}/>}

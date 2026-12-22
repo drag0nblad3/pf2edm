@@ -13,14 +13,47 @@
     "You lash out at a foe that leaves an opening."
    ]
   },
-  "equipment:fTQ5e4utVfgtXV1e": {"flavor": ["This thin, black liquid imparts a bone-deep chill while rapidly repairing an undead creature's physical or spiritual form."]},
-  "equipment:BSInwFNVBVkfFK0B": {"flavor": ["This thin, black liquid imparts a bone-deep chill while rapidly repairing an undead creature's physical or spiritual form."]},
-  "equipment:YHev1WJ2tOiTBg9o": {"flavor": ["This thin, black liquid imparts a bone-deep chill while rapidly repairing an undead creature's physical or spiritual form."]},
-  "equipment:RhOx5wenvlljzOku": {"flavor": ["This thin, black liquid imparts a bone-deep chill while rapidly repairing an undead creature's physical or spiritual form."]},
-  "equipment:obER4cKi8UbGhSg7": {"flavor": ["This thin, black liquid imparts a bone-deep chill while rapidly repairing an undead creature's physical or spiritual form."]},
+  "equipment:02q8s6sSicMkhs1l": {
+   "worn": [
+    {
+     "index": 0,
+     "text": "The force grants you a +1 item bonus to AC and saving throws, and a maximum Dexterity modifier of +5 as armor.",
+     "rule": {
+      "key": "FlatModifier",
+      "selector": [
+       "ac",
+       "saving-throw"
+      ],
+      "type": "item",
+      "value": 1
+     }
+    }
+   ]
+  },
+  "equipment:2APHVWkqnFvecrfx": {
+   "worn": [
+    {
+     "index": 0,
+     "text": "While wearing a bootstrap respirator, you gain a +1 item bonus to any saves that require you to smell or taste, such as inhaled poisons and airborne diseases."
+    }
+   ]
+  },
   "equipment:2RuepCemJhrpKKao": {
    "flavor": [
     "A healing potion is a vial of a ruby-red liquid that imparts a tingling sensation as the drinker's wounds heal rapidly."
+   ]
+  },
+  "equipment:3zgX1Uvwv3R262IV": {
+   "worn": [
+    {
+     "index": 0,
+     "text": "Resembling two hands clasped in friendship, this diplomat's badge is designed to be woven into the wearer's braided beard."
+    }
+   ]
+  },
+  "equipment:5RGNjhDxZ0yMhTds": {
+   "flavor": [
+    "This spider venom erodes a target's defenses."
    ]
   },
   "equipment:7D6ENmL3mRfUOMwf": {
@@ -38,54 +71,26 @@
     "After you drink this elixir, you notice subtle visual details."
    ]
   },
-  "equipment:5RGNjhDxZ0yMhTds": {
-   "flavor": [
-    "This spider venom erodes a target's defenses."
-   ]
-  },
-  "equipment:ALS7pobHFmOnR4yX": {
-   "flavor": [
-    "The nectar of a night-blooming desert flower attacks a victim's central nervous system and causes feelings of panic."
-   ]
-  },
-  "feats:3xik5W8vs6bPA9rA": {
-   "flavor": [
-    "You focus on your wings, allowing you to fly for a brief spurt."
-   ]
-  },
-  "feats:ER19TNTiYbNvkhw8": {
-   "flavor": [
-    "You have strengthened your wings and can now fly for short distances."
-   ]
-  },
-  "feats:UuVz1QY7QXD5cnLu": {
-   "flavor": [
-    "You can fly through the air in short bursts."
-   ]
-  },
-  "feats:agvMFNvvuQFAveP8": {
-   "flavor": [
-    "Though it's not fully effective, much of your ability to fly has stayed with you."
-   ]
-  },
-  "feats:ryRpqixE7cN8svwB": {
-   "flavor": [
-    "You've manifested wings that can flutter for brief spurts."
-   ]
-  },
-  "feats:zQgdTW7CPYw8km5F": {
-   "flavor": [
-    "You have grown a small pair of draconic wings or have honed your use of the wings you've had since birth."
-   ]
-  },
-  "feats:kBnsLuh3eBLjwGpN": {
-   "flavor": [
-    "Intense use and exercise have made your winglets more powerful."
-   ]
-  },
   "equipment:88pGCHV0uKMskTVO": {
    "flavor": [
     "After you drink this elixir, your sight becomes sharper in darkness."
+   ]
+  },
+  "equipment:8mhSUxEvNuXDP8Ki": {
+   "worn": [
+    {
+     "index": 0,
+     "text": "The force grants you a +2 item bonus to AC and saving throws, and a maximum Dexterity modifier of +5 as armor.",
+     "rule": {
+      "key": "FlatModifier",
+      "selector": [
+       "ac",
+       "saving-throw"
+      ],
+      "type": "item",
+      "value": 2
+     }
+    }
    ]
   },
   "equipment:9a7nJAErs4dfetFJ": {
@@ -103,6 +108,11 @@
     "An antidote protects you against toxins."
    ]
   },
+  "equipment:ALS7pobHFmOnR4yX": {
+   "flavor": [
+    "The nectar of a night-blooming desert flower attacks a victim's central nervous system and causes feelings of panic."
+   ]
+  },
   "equipment:AmxSqEoFhRLMYd1W": {
    "flavor": [
     "Elixirs of life accelerate a living creature's natural healing processes and immune system."
@@ -113,10 +123,55 @@
     "Enzymatic compounds in this elixir strengthen and excite the muscles in your legs."
    ]
   },
+  "equipment:BSInwFNVBVkfFK0B": {
+   "flavor": [
+    "This thin, black liquid imparts a bone-deep chill while rapidly repairing an undead creature's physical or spiritual form."
+   ]
+  },
+  "equipment:C7FeT7eVuwRnLhJy": {
+   "worn": [
+    {
+     "index": 0,
+     "text": "You receive a +3 item bonus to Religion and a +1 circumstance bonus to saves against holy and unholy effects.",
+     "rule": {
+      "key": "FlatModifier",
+      "selector": "religion",
+      "type": "item",
+      "value": 3
+     }
+    }
+   ]
+  },
   "equipment:CeKPffF0FaEyhLMp": {
    "flavor": [
     "Carefully harvested from the skin of the poisonous spear frog, this toxin causes a burning rash and weakness in the limbs.",
     "Each frog yields enough toxin to Craft one dose of spear frog poison."
+   ]
+  },
+  "equipment:D2CGb29g3ZUNZNWk": {
+   "worn": [
+    {
+     "index": 1,
+     "text": "When you breathe in, fragments of bizarre knowledge flow through you, granting you a +2 item bonus to Occultism checks."
+    }
+   ]
+  },
+  "equipment:DIBJnuEG85FYwqnM": {
+   "worn": [
+    {
+     "index": 0,
+     "text": "While wearing the mask, you gain a +1 item bonus to Fortitude saving throws against inhaled poisons.",
+     "rule": {
+      "key": "FlatModifier",
+      "selector": "fortitude",
+      "type": "item",
+      "value": 1,
+      "predicate": [
+       "item:trait:inhaled",
+       "item:trait:poison"
+      ]
+     }
+    }
    ]
   },
   "equipment:EAgWYY1C4mDRfwqo": {
@@ -139,6 +194,25 @@
     "A healing potion is a vial of a ruby-red liquid that imparts a tingling sensation as the drinker's wounds heal rapidly."
    ]
   },
+  "equipment:H51pp5uZGykILFyw": {
+   "worn": [
+    {
+     "index": 0,
+     "text": "You gain a +2 item bonus to visual Perception checks and cannot be flanked.",
+     "rule": {
+      "key": "FlatModifier",
+      "predicate": [
+       "item:trait:visual"
+      ],
+      "selector": [
+       "perception"
+      ],
+      "type": "item",
+      "value": 2
+     }
+    }
+   ]
+  },
   "equipment:HIPkTfJLlLu4bWE3": {
    "flavor": [
     "Soothing tonic is a pleasantly savory concoction that speeds your natural healing, so your wounds recover faster over time."
@@ -149,9 +223,82 @@
     "This gelatinous, sticky fluid is made from the silk glands of giant spiders."
    ]
   },
+  "equipment:IGgK7NAdfyAPm8V0": {
+   "worn": [
+    {
+     "index": 0,
+     "text": "While wearing the mask, you gain a +1 item bonus on any initial saves to avoid contracting airborne diseases, such as choking death or tuberculosis.",
+     "rule": {
+      "key": "FlatModifier",
+      "selector": [
+       "fortitude",
+       "will",
+       "reflex"
+      ],
+      "type": "item",
+      "value": 1,
+      "predicate": [
+       "item:trait:disease",
+       "item:trait:inhaled",
+       "initial-disease-exposure"
+      ]
+     }
+    }
+   ]
+  },
+  "equipment:JhDhFq2JGBGR2lwb": {
+   "worn": [
+    {
+     "index": 1,
+     "text": "Additionally, you gain resistance 5 to fire."
+    }
+   ]
+  },
+  "equipment:K1sodTXiNV4NumOS": {
+   "worn": [
+    {
+     "index": 0,
+     "text": "When you wear your name pendant, you gain a +1 bonus to saving throws against spells and magical effects with the mental trait."
+    }
+   ]
+  },
   "equipment:L4Db3CncPcZFPzGN": {
    "flavor": [
     "This gelatinous, sticky fluid is made from the silk glands of giant spiders."
+   ]
+  },
+  "equipment:LfiGXU03Khb1o6fs": {
+   "worn": [
+    {
+     "index": 0,
+     "text": "imposing a -1 item penalty on Stealth checks."
+    }
+   ]
+  },
+  "equipment:MNBnZn0b80Q7yHJM": {
+   "worn": [
+    {
+     "index": 0,
+     "text": "When you adjust the cloak's clasp (an Interact action), the cloak transforms to match the environment around you and muffles your sounds, granting you a +1 item bonus to Stealth checks."
+    }
+   ]
+  },
+  "equipment:MoL5LLA4Cuxz27h7": {
+   "worn": [
+    {
+     "index": 0,
+     "text": "The robe grants resistance 10 to acid, cold, electricity, and fire damage.",
+     "rule": {
+      "key": "Resistance",
+      "type": [
+       "acid",
+       "cold",
+       "electricity",
+       "fire"
+      ],
+      "value": 10
+     }
+    }
    ]
   },
   "equipment:OMJgFmy3jut79Iaj": {
@@ -164,6 +311,73 @@
     "Antiplague can fortify the body's defenses against diseases."
    ]
   },
+  "equipment:OXZHwDQVxDXxEYTv": {
+   "worn": [
+    {
+     "index": 0,
+     "text": "It grants the wearer a +1 item bonus to Stealth checks to Hide and Sneak from creatures with the unholy trait.",
+     "rule": {
+      "key": "FlatModifier",
+      "predicate": [
+       {
+        "or": [
+         "action:sneak",
+         "action:hide"
+        ]
+       },
+       "target:trait:unholy"
+      ],
+      "selector": [
+       "stealth"
+      ],
+      "type": "item",
+      "value": 1
+     }
+    }
+   ]
+  },
+  "equipment:Oudcra1CGDmUq0BH": {
+   "worn": [
+    {
+     "index": 0,
+     "text": "While wearing the cloak, you gain a +1 item bonus to Deception checks to Impersonate an individual and to Lie while in character as that individual.",
+     "rule": {
+      "key": "FlatModifier",
+      "selector": "deception",
+      "type": "item",
+      "value": 1,
+      "predicate": [
+       "action:impersonate"
+      ]
+     }
+    }
+   ]
+  },
+  "equipment:P9v4lpVpLlL7AGnw": {
+   "worn": [
+    {
+     "index": 1,
+     "text": "This bonus increases to +3 if the effect has the fear trait.",
+     "rule": {
+      "key": "FlatModifier",
+      "selector": "will",
+      "type": "item",
+      "value": 3,
+      "predicate": [
+       "item:trait:fear"
+      ]
+     }
+    }
+   ]
+  },
+  "equipment:Pa7wOKJfdSgMCtMg": {
+   "worn": [
+    {
+     "index": 0,
+     "text": "While wearing the gloves of precision, you gain a +2 item bonus to Athletics checks to [[/act climb]], and to Thievery checks to [[/act disable-device]] and [[/act pick-a-lock]]."
+    }
+   ]
+  },
   "equipment:QGXNqpP5KvSldoZz": {
    "flavor": [
     "The venom of a giant scorpion is excruciating and its effects are somewhat debilitating."
@@ -174,9 +388,57 @@
     "Soothing tonic is a pleasantly savory concoction that speeds your natural healing, so your wounds recover faster over time."
    ]
   },
+  "equipment:RSxLBjGTCADULQV3": {
+   "worn": [
+    {
+     "index": 1,
+     "text": "You gain a +1 item bonus to your Perception DC against Stealth checks to Hide or Sneak, and anyone attempting to Sneak doesn't benefit from the circumstance bonus from cover against your Perception DC.",
+     "rule": {
+      "key": "RollOption",
+      "selector": "perception-dc",
+      "option": "owned-option:ignores-sneak-cover",
+      "predicate": [
+       "action:sneak"
+      ]
+     }
+    }
+   ]
+  },
+  "equipment:RhOx5wenvlljzOku": {
+   "flavor": [
+    "This thin, black liquid imparts a bone-deep chill while rapidly repairing an undead creature's physical or spiritual form."
+   ]
+  },
+  "equipment:SUnKoeqNBsGvUAGe": {
+   "worn": [
+    {
+     "index": 1,
+     "text": "This bonus increases to +2 if the source of the effect is a fiend."
+    }
+   ]
+  },
   "equipment:ScclzFrjyB0YJlrb": {
    "flavor": [
     "Adder venom is a simple but effective way to enhance a weapon."
+   ]
+  },
+  "equipment:SxyhYuj3sl4CIxwJ": {
+   "worn": [
+    {
+     "index": 0,
+     "text": "The signet grants a +2 item bonus to Diplomacy checks made to Make an Impression or to Intimidation checks made to Coerce",
+     "rule": {
+      "key": "FlatModifier",
+      "predicate": [
+       "action:make-an-impression"
+      ],
+      "selector": [
+       "diplomacy"
+      ],
+      "type": "item",
+      "value": 2
+     }
+    }
    ]
   },
   "equipment:TSrbwHW8zm0mhkwb": {
@@ -214,6 +476,14 @@
     "Numbing tonic makes it easier to push through the pain of battle and shrug off otherwise debilitating blows."
    ]
   },
+  "equipment:XORmdC62imVhz1BD": {
+   "worn": [
+    {
+     "index": 0,
+     "text": "You gain a +3 item bonus to Occultism (though some entities might grant a bonus to a different skill, as determined by your GM)."
+    }
+   ]
+  },
   "equipment:XWkeL34yJK6t5qUE": {
    "flavor": [
     "An antidote protects you against toxins."
@@ -224,9 +494,70 @@
     "After you drink this elixir, your sight becomes sharper in darkness."
    ]
   },
+  "equipment:YBKhjWqFuvgkArba": {
+   "worn": [
+    {
+     "index": 0,
+     "text": "While wearing the cassisian helmet, you gain a +1 status bonus to AC and saves against unholy creatures and effects.",
+     "rule": {
+      "key": "FlatModifier",
+      "selector": [
+       "ac",
+       "saving-throw"
+      ],
+      "type": "status",
+      "value": 1,
+      "predicate": [
+       {
+        "or": [
+         "origin:trait:unholy",
+         "item:trait:unholy"
+        ]
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "equipment:YCjVrQnHfOtpmjYW": {
+   "worn": [
+    {
+     "index": 0,
+     "text": "You gain a +1 circumstance bonus to Diplomacy checks to Make an Impression with dwarves or make a Request from dwarves.",
+     "rule": {
+      "key": "FlatModifier",
+      "selector": "diplomacy",
+      "type": "circumstance",
+      "value": 1,
+      "predicate": [
+       "target:trait:dwarf",
+       {
+        "or": [
+         "action:make-an-impression",
+         "action:request"
+        ]
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "equipment:YHev1WJ2tOiTBg9o": {
+   "flavor": [
+    "This thin, black liquid imparts a bone-deep chill while rapidly repairing an undead creature's physical or spiritual form."
+   ]
+  },
   "equipment:ZCsksGf6NPUKz2Uw": {
    "flavor": [
     "This fluorite crystal glows with a strange phosphorescence."
+   ]
+  },
+  "equipment:ZelCRLDI6M5IfjAI": {
+   "worn": [
+    {
+     "index": 0,
+     "text": "When you adjust the cloak's clasp (an Interact action), the cloak transforms to match the environment around you and muffles your sounds, granting you a +2 item bonus to Stealth checks."
+    }
    ]
   },
   "equipment:aSRUX4WGfalK4A5J": {
@@ -254,14 +585,95 @@
     "Elixirs of life accelerate a living creature's natural healing processes and immune system."
    ]
   },
+  "equipment:cw3onzGfq0Ori5Mn": {
+   "worn": [
+    {
+     "index": 0,
+     "text": "While wearing the mask, you gain a +1 item bonus to Fortitude saving throws against inhaled poisons.",
+     "rule": {
+      "key": "FlatModifier",
+      "selector": "fortitude",
+      "type": "item",
+      "value": 1,
+      "predicate": [
+       "item:trait:inhaled",
+       "item:trait:poison"
+      ]
+     }
+    }
+   ]
+  },
   "equipment:e0vSAQfxhHauiAoD": {
    "flavor": [
     "A healing potion is a vial of a ruby-red liquid that imparts a tingling sensation as the drinker's wounds heal rapidly."
    ]
   },
+  "equipment:fTQ5e4utVfgtXV1e": {
+   "flavor": [
+    "This thin, black liquid imparts a bone-deep chill while rapidly repairing an undead creature's physical or spiritual form."
+   ]
+  },
+  "equipment:fw1lODFkJJk3umz0": {
+   "worn": [
+    {
+     "index": 0,
+     "text": "The beautiful cape grants you a +3 item bonus to checks to Lie and to Make an Impression."
+    },
+    {
+     "index": 1,
+     "text": "The beautiful cape grants you a +3 item bonus to checks to Lie and to Make an Impression."
+    }
+   ]
+  },
+  "equipment:glAmMnHZEmlK7PB0": {
+   "worn": [
+    {
+     "index": 0,
+     "text": "granting you a +1 item bonus to saving throws against detection, revelation, and scrying effects."
+    }
+   ]
+  },
+  "equipment:hAPCk1A2a4kJDzhV": {
+   "worn": [
+    {
+     "index": 0,
+     "text": "You gain a +2 item bonus when using the Seek action to find Hidden or Undetected incorporeal creatures within 30 feet of you.",
+     "rule": {
+      "key": "FlatModifier",
+      "selector": "perception",
+      "type": "item",
+      "value": 2,
+      "predicate": [
+       "action:seek",
+       "target:trait:incorporeal",
+       {
+        "or": [
+         "target:condition:hidden",
+         "target:condition:undetected"
+        ]
+       },
+       {
+        "lte": [
+         "target:distance",
+         30
+        ]
+       }
+      ]
+     }
+    }
+   ]
+  },
   "equipment:hDLbR56Id2OtU318": {
    "flavor": [
     "Elixirs of life accelerate a living creature's natural healing processes and immune system."
+   ]
+  },
+  "equipment:hXcKRAMkiaZSUvEh": {
+   "worn": [
+    {
+     "index": 0,
+     "text": "While wearing the gloves of precision, you gain a +3 item bonus to Athletics checks to [[/act climb]], and to Thievery checks to [[/act disable-device]] and [[/act pick-a-lock]]."
+    }
    ]
   },
   "equipment:iRDCa4OVSTGUD3vi": {
@@ -274,9 +686,44 @@
     "This long, hollow proboscis is harvested from the notorious bloodseeker beast and drips a trickle of blood."
    ]
   },
+  "equipment:kNJADasb0PatkMlc": {
+   "worn": [
+    {
+     "index": 0,
+     "text": "You gain a +2 item bonus to Perception checks and DCs against Hide, Sneak, and Steal actions."
+    }
+   ]
+  },
   "equipment:ktjFOp3U0wQD9t0Z": {
    "flavor": [
     "An antidote protects you against toxins."
+   ]
+  },
+  "equipment:l3oTBn5sVpkVhrWB": {
+   "worn": [
+    {
+     "index": 0,
+     "text": "While wearing the stud, you gain a +2 item bonus to Diplomacy checks to Bon Mot and to Performance checks while acting, orating, or performing comedy.",
+     "rule": {
+      "key": "FlatModifier",
+      "selector": [
+       "diplomacy",
+       "performance"
+      ],
+      "type": "item",
+      "value": 2,
+      "predicate": [
+       {
+        "or": [
+         "action:bon-mot",
+         "action:perform:acting",
+         "action:perform:orating",
+         "action:perform:comedy"
+        ]
+       }
+      ]
+     }
+    }
    ]
   },
   "equipment:lPcnDlBGz5QwCMYw": {
@@ -289,6 +736,24 @@
     "Elixirs of life accelerate a living creature's natural healing processes and immune system."
    ]
   },
+  "equipment:nZygpiYsx4AlQKle": {
+   "worn": [
+    {
+     "index": 0,
+     "text": "While wearing the mask, you gain a +1 item bonus to Fortitude saving throws against inhaled poisons.",
+     "rule": {
+      "key": "FlatModifier",
+      "selector": "fortitude",
+      "type": "item",
+      "value": 1,
+      "predicate": [
+       "item:trait:inhaled",
+       "item:trait:poison"
+      ]
+     }
+    }
+   ]
+  },
   "equipment:oCuwJ9IUDAuzsUwa": {
    "flavor": [
     "This flask of foaming beer grants courage."
@@ -299,9 +764,40 @@
     "This long, hollow proboscis is harvested from the notorious bloodseeker beast and drips a trickle of blood."
    ]
   },
+  "equipment:obER4cKi8UbGhSg7": {
+   "flavor": [
+    "This thin, black liquid imparts a bone-deep chill while rapidly repairing an undead creature's physical or spiritual form."
+   ]
+  },
   "equipment:p3ppzFSsZXFRe3H8": {
    "flavor": [
     "A healing potion is a vial of a ruby-red liquid that imparts a tingling sensation as the drinker's wounds heal rapidly."
+   ]
+  },
+  "equipment:pDw2wi0znVb8Dysg": {
+   "worn": [
+    {
+     "index": 0,
+     "text": "When tied over your eyes, this ragged strip of black linen gives you darkvision and a +3 item bonus to Intimidation checks."
+    }
+   ]
+  },
+  "equipment:pVjtw5KSQF1YF4Jp": {
+   "worn": [
+    {
+     "index": 0,
+     "text": "While wearing the mask, you gain a +1 item bonus to Fortitude saving throws against inhaled poisons.",
+     "rule": {
+      "key": "FlatModifier",
+      "selector": "fortitude",
+      "type": "item",
+      "value": 1,
+      "predicate": [
+       "item:trait:inhaled",
+       "item:trait:poison"
+      ]
+     }
+    }
    ]
   },
   "equipment:qK964kZz1ALcysOa": {
@@ -317,6 +813,31 @@
   "equipment:rJqth4cFwWnSiCr1": {
    "flavor": [
     "This sharp metal claw is used to inflict additional pain upon your enemies."
+   ]
+  },
+  "equipment:rikanygoG7zWhb59": {
+   "worn": [
+    {
+     "index": 0,
+     "text": "Little is known about the origins of this wintry cloak of snowflakes, which functions as a Living Mantle but with snow instead of plants."
+    }
+   ]
+  },
+  "equipment:rqJzQawe3CbXiWnG": {
+   "worn": [
+    {
+     "index": 0,
+     "text": "The force grants you a +3 item bonus to AC and saving throws, and a maximum Dexterity modifier of +5 as armor.",
+     "rule": {
+      "key": "FlatModifier",
+      "selector": [
+       "ac",
+       "saving-throw"
+      ],
+      "type": "item",
+      "value": 3
+     }
+    }
    ]
   },
   "equipment:sWPkbSlWAEAStBqD": {
@@ -369,6 +890,16 @@
     "This briny concoction alters the skin on your hands and feet."
    ]
   },
+  "feats:3xik5W8vs6bPA9rA": {
+   "flavor": [
+    "You focus on your wings, allowing you to fly for a brief spurt."
+   ]
+  },
+  "feats:ER19TNTiYbNvkhw8": {
+   "flavor": [
+    "You have strengthened your wings and can now fly for short distances."
+   ]
+  },
   "feats:Mj1KTiAwwovm7K9f": {
    "flavor": [
     "You strike out when your foe tries to flee."
@@ -389,14 +920,39 @@
     "Fierceness in battle runs through your blood, and you refuse to fall from your injuries no matter how terrible they may be."
    ]
   },
+  "feats:UuVz1QY7QXD5cnLu": {
+   "flavor": [
+    "You can fly through the air in short bursts."
+   ]
+  },
+  "feats:agvMFNvvuQFAveP8": {
+   "flavor": [
+    "Though it's not fully effective, much of your ability to fly has stayed with you."
+   ]
+  },
   "feats:jM72TjJ965jocBV8": {
    "flavor": [
     "You snap your shield in place to ward off a blow."
    ]
   },
+  "feats:kBnsLuh3eBLjwGpN": {
+   "flavor": [
+    "Intense use and exercise have made your winglets more powerful."
+   ]
+  },
+  "feats:ryRpqixE7cN8svwB": {
+   "flavor": [
+    "You've manifested wings that can flutter for brief spurts."
+   ]
+  },
   "feats:w8Ycgeq2zfyshtoS": {
    "flavor": [
     "You can snap your shield into place just as you would take a blow, avoiding the hit at the last second."
+   ]
+  },
+  "feats:zQgdTW7CPYw8km5F": {
+   "flavor": [
+    "You have grown a small pair of draconic wings or have honed your use of the wings you've had since birth."
    ]
   },
   "lost-omens-bestiary:TRmzCBwEeJFqiQ3D/item:Tyvqlk52FCpghLeW": {

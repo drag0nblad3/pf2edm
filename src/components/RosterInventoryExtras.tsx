@@ -10,6 +10,7 @@ import { addInventoryItem, setInventoryWornSource } from '../lib/inventoryState'
 import { searchEquipment, lookupEquipment, lookupEquipmentByName } from '../lib/equipmentCompendium';
 import { formatMod } from '../lib/pf2eRules';
 import { eligibleEidolonWeapon, ownedEidolonHandwraps } from '../lib/rules/imports/eidolonWeaponLink';
+import { describeWornItem } from '../lib/rules/imports/wornCatalog';
 import {
   ownedWornItemSources,
   resolveWornItemModifier,
@@ -316,12 +317,7 @@ export const InventoryRulesFooter: React.FC<InventoryRulesFooterProps> = ({
                     <strong className="text-[#F3F4F6]">{item.name}</strong> · {item.publication}
                     {item.invested ? ' · Invested' : ''}
                     <span className="block text-[#9CA3AF]">
-                      {[
-                        ...item.modifiers.map((m) => `${formatMod(m.value)} ${m.selector}`),
-                        ...(item.saveModifiers ?? []).map(
-                          (m) => `${formatMod(m.value)} ${m.type} ${m.selectors.join('/')}${m.predicate.length ? ' (conditional)' : ''}`
-                        ),
-                      ].join(', ')}
+                      {describeWornItem(item).join(', ')}
                     </span>
                   </span>
                 </label>
