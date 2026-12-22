@@ -6,7 +6,6 @@ import catalog from '../../../data/compendium/runtime-feat-rules.json';
 
 const bindings={
  'double-slice-second':{sourceId:'feats:onde0SxLoxLBTnvm',actionId:'activity:double-slice',selector:'attack',sourceSelector:'melee-strike-attack-roll',option:'double-slice-second',actions:2},
- 'nimble-dodge':{sourceId:'feats:dNH8OHEvx3vI9NBQ',actionId:'reaction:nimble-dodge',selector:'ac',sourceSelector:'ac',option:'nimble-dodge',actions:'reaction'},
 } as const;
 export type ScopedRuleOption=keyof typeof bindings;
 /** Called only by an accepted reaction or actual child attack. The window

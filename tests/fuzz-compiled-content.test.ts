@@ -5,6 +5,7 @@ import {certify,checkManualRefusal,checkReferences,fuzz} from '../scripts/fuzz-c
 import {checkPassiveRules,sourcePredicate,sourceValue} from '../scripts/fuzz-passive-rules';
 import {checkItemEntry} from '../scripts/fuzz-item-entries';
 import {checkDefenseEntry} from '../scripts/fuzz-defense-entries';
+import {checkPlayerDefense} from '../scripts/fuzz-player-defenses';
 import {checkReactionEntry} from '../scripts/fuzz-reaction-entries';
 import {checkSurvivalEntry} from '../scripts/fuzz-survival-entries';
 import overrides from '../src/data/compendium/ir-overrides.json';
@@ -87,6 +88,22 @@ assert.match(drinks(()=>({}),stronger),/differs from the source field/);
 assert.deepEqual(checkReferences(potion,potionDoc),[]);
 for(const [bad,message] of [[{costs:potion.actions[0].costs.slice(0,1)},/not debited/],[{costs:potion.actions[0].costs.slice(1)},/action cost/],[{traits:{}},/traits differ/]] as const)
  assert.ok(checkReferences({...potion,actions:[{...potion.actions[0],...bad}]},potionDoc).some(i=>message.test(i)),String(message));
+
+// Player defenses: a wrong trigger, bonus or prevention is caught.
+type Loose={triggers:{predicate:{all:{option?:string}[]}}[];actions:{effects:{data:Record<string,unknown>}[]}[]};
+const defends=(id:string,edit?:(e:Loose)=>void)=>{const expect=structuredClone(entry(id));edit?.(expect as unknown as Loose);return checkPlayerDefense(entry(id),rng(),120,expect).failures.join('; ');};
+const without=(option:string)=>(e:Loose)=>{for(const t of e.triggers)t.predicate.all=t.predicate.all.filter(p=>p.option!==option);};
+const [nimble,reactiveShield,block]=['feats:dNH8OHEvx3vI9NBQ','feats:w8Ycgeq2zfyshtoS','feats:jM72TjJ965jocBV8'];
+for(const id of [nimble,reactiveShield,block])assert.equal(defends(id),'');
+assert.match(defends(nimble,without('self:unencumbered')),/encumbered.*was not offered/);
+assert.match(defends(nimble,without('event:actor:visible')),/unseen.*was not offered/);
+assert.match(defends(nimble,e=>{e.actions[0].effects[0].data.value=1;}),/degree is/);
+assert.match(defends(reactiveShield,without('event:attack:melee-strike')),/ranged.*was not offered/);
+assert.match(defends(reactiveShield,without('self:shield-wielded')),/(?:stowed|broken).*was not offered/);
+assert.match(defends(reactiveShield,e=>{e.actions[0].effects[0].data.appliesTo='next-check';}),/degree is/);
+assert.match(defends(block,without('event:damage:physical-attack')),/fire.*was not offered/);
+assert.match(defends(block,without('self:shield-raised')),/was not offered/);
+assert.match(defends(block,e=>{e.actions[0].effects[0].data.prevents='nothing';}),/lost \d+ Hit Points/);
 
 // Timed drinks: the text, the pinned effect item and the live grant must agree.
 const tonic=(id:string,edit:(data:{seconds:number;grants:Record<string,unknown>[]})=>void,d=docs.find(x=>x.id===id)!)=>{

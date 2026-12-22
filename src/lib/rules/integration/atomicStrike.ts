@@ -76,7 +76,7 @@ import {creatureSizeRank,creatureDistanceFt,withinCreatureReach} from '../combat
 import type {DamageSourceContext} from '../imports/monsterDamageDefenses';
 import {weaponTurnId,countsAsWeaponStrike,strikeDamageType} from './weaponHistory';
 import {hasActionGrant} from '../imports/actionGrants';
-import {scopedModifierValue} from '../imports/scopedModifiers';
+import {nimbleDodgeBonus} from '../effects/compiledDefenses';
 import {criticalSpecializationActive,criticalSpecializationSupported,planCriticalSpecialization} from './criticalSpecialization';
 import {criticalChoice,planCriticalFollowup,type CriticalSpecializationChoice} from './criticalSpecializationFollowups';
 import {planPressMove,pressMoveChoice,type PressMoveChoice} from './strikePressMovement';
@@ -388,7 +388,7 @@ export function resolvePilotStrike(
    ranged:weapon.isRanged,
    ignoreLesserCover:aim,ignoreLesserCoverActorId:options.ignoreLesserCoverActorId,
    activityOffGuard:(mode==='subordinate'||mode==='reaction')&&options.activityOffGuard===true||stumblingSwingOffGuard(attacker,targetId,weapon),
-   extraCircumstanceAC:Math.max(options.l4AcBonus??0,options.deflectProjectile?DEFLECT_PROJECTILE_AC:options.fanBlock||options.flashyDodge?2:options.dodge?scopedModifierValue(target,'nimble-dodge'):0),
+   extraCircumstanceAC:Math.max(options.l4AcBonus??0,options.deflectProjectile?DEFLECT_PROJECTILE_AC:options.fanBlock||options.flashyDodge?2:options.dodge?nimbleDodgeBonus(target):0),
    extraModifiers:[...defensiveProjected.modifiers,...(defended?armedBonuses:[]),...classFeatMovementReactionDefense(target,mode==='reaction'&&options.movementReaction===true),...blessedSwiftnessReactionDefense(
      target,
      attacker,

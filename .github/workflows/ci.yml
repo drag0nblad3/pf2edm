@@ -1758,13 +1758,6 @@ jobs:
       env:
         GROUP_TEMP: ${{ runner.temp }}/reviewed-shield-acquisition
       timeout-minutes: 15
-    - name: 'reviewed-shield-acquisition: node --test tests/agent-e-reaction-triggers.test.mjs'
-      id: reviewed_shield_acquisition_3
-      if: ${{ steps.ci_deps.outcome == 'success' && !cancelled() && needs.changes.outputs.run_reviewed_shield_acquisition == 'true' && steps.reviewed_shield_acquisition_1.outcome != 'failure' && steps.reviewed_shield_acquisition_2.outcome != 'failure' }}
-      run: node --test tests/agent-e-reaction-triggers.test.mjs
-      env:
-        GROUP_TEMP: ${{ runner.temp }}/reviewed-shield-acquisition
-      timeout-minutes: 15
     - name: 'reviewed-weapon-category: fresh worktree'
       if: ${{ steps.ci_deps.outcome == 'success' && !cancelled() && needs.changes.outputs.run_reviewed_weapon_category == 'true' }}
       run: git reset -q --hard && git clean -ffdxq -e node_modules/ && mkdir -p "$RUNNER_TEMP/reviewed_weapon_category"

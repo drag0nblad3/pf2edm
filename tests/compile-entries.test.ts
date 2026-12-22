@@ -109,6 +109,11 @@ assert.ok(parseTrigger("A creature within the monster's reach uses a manipulate 
 const potion=compileEntry(doc({system:{uses:{max:1,autoDestroy:true},description:{value:'<p>Drink.</p>'}}}))!;
 assert.deepEqual(potion.resources.map(r=>[r.scope,r.max,r.recovery.kind]),[['source',1,'never']]);
 assert.equal(compileEntry(doc({system:{uses:{max:1,autoDestroy:false}}}))!.resources.length,0,'a wand is not a finite pool');
+// A readable Requirements line joins every trigger; an unread one blocks the ability.
+const needs=(line:string)=>compileEntry(doc({type:'feat',pack:'feats',id:'feats:x',system:{actionType:{value:'reaction'},description:{value:'<p><strong>Trigger</strong> A creature targets you with an attack and you can see the attacker.</p><p><strong>Requirements</strong> '+line+'</p><hr /><p>You gain a +2 circumstance bonus to AC against the triggering attack.</p>'}}}))!;
+assert.equal(needs('You are not encumbered.').actions[0].automation,'automated');
+assert.ok(JSON.stringify(needs('You are not encumbered.').triggers[0].predicate).includes(o.unencumbered));
+assert.equal(needs('You are doomed.').actions[0].automation,'manual');
 // Activate lines: cost, traits (older words included) and one use per copy.
 const dose=(line:string,text='')=>compileEntry(doc({type:'consumable',system:{traits:{value:['consumable']},uses:{max:1,autoDestroy:true},description:{value:'<p><strong>Activate</strong> '+line+'</p><hr /><p>'+text+'</p>'}}}))!;
 const uses=(line:string)=>{const [a]=dose(line).actions;return a&&[a.costs.map(c=>[c.resource,c.amount]),(a.traits.action??[]).map(t=>t.id)];};
