@@ -49,7 +49,7 @@ console.log('Both Bomber Eye tiers: owned activation, actual bomb Strike, cover-
 
 import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
 import {setWornItemRule,projectWornSkillState} from '../src/lib/rules/imports/wornItemModifiers';
-import {alchemistGogglesBombBonus} from '../src/lib/rules/integration/alchemistGoggles';
+import {wornBombs} from '../src/lib/rules/imports/wornBombs';
 import {bombWeaponProfile} from '../src/lib/rules/integration/alchemistActions';
 import {getEffectiveAttackBonus} from '../src/lib/rules/combat/statistics';
 import {routeNativeBomb} from '../src/lib/rules/integration/nativeBomb';
@@ -64,7 +64,7 @@ for(const [id,value] of [['equipment:7JVgLiNTAs4clEW8',1],['equipment:8XZqdeZStF
  const bystander:Combatant={...enemy,id:'bystander',x:1,y:0,size:'Medium',conditions:[],feats:[],shield:undefined};
  const tiles=new Map();
  const ac=(a:Combatant,t:Combatant,bombId?:string)=>getEffectiveAC(t,a,[a,t,bystander],tiles,{ranged:true,bombSourceId:bombId});
- assert.equal(alchemistGogglesBombBonus(owner,bombSource),value);
+ assert.deepEqual(wornBombs(owner,bombSource),{ignoresLesserCover:true,splashOnFailure:value});
  assert.equal(ac(plain,target,bombSource).coverBonus,1);
  assert.equal(ac(owner,target,bombSource).coverBonus,0);
  assert.equal(ac(owner,target).coverBonus,1);
@@ -76,7 +76,7 @@ for(const [id,value] of [['equipment:7JVgLiNTAs4clEW8',1],['equipment:8XZqdeZStF
  const shielded={...target,conditions:[{name:'Magic Shield'}]} as Combatant;
  assert.equal(ac(owner,shielded,bombSource).ac,ac(plain,shielded,bombSource).ac);
  for(const invalid of [plain,{...owner,wornSkillState:projectWornSkillState({...active,equipment:[]})},{...owner,wornSkillState:projectWornSkillState({...active,wornItemRules:[{sourceId:id,invested:false}]})},{...owner,wornSkillState:{...owner.wornSkillState!,revision:'stale'}},{...owner,sourceCharacterId:'foreign'}]){
-  assert.equal(alchemistGogglesBombBonus(invalid,bombSource),0);
+  assert.deepEqual(wornBombs(invalid,bombSource),{ignoresLesserCover:false,splashOnFailure:0});
  }
  const attack=getEffectiveAttackBonus(owner,bombWeaponProfile(owner,fire),target).bonus;
  const failureTarget={...target,ac:attack+15};
