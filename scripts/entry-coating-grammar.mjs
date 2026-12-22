@@ -5,6 +5,8 @@ const seconds={round:6,minute:60,hour:3600},time='([1-9][0-9]*) (round|minute|ho
 const runes=['vitalizing \\(greater\\)','vitalizing','wounding'].join('|');
 const key=rune=>rune.replace(/[()]/g,'').replace(/ /g,'-');
 const coat=(target,n,unit,grant)=>[{id:'coating',type:'item.coating',data:{target,seconds:Number(n)*seconds[unit],...grant}}];
+/** Used on an object outside battle. */
+const utility=(target,seconds,grant)=>[{id:'utility',type:'item.utility',data:{target,seconds,...grant}}];
 /** Works at once and leaves nothing behind. */
 const now=grant=>[{id:'coating',type:'item.coating',data:{target:'creature',seconds:0,...grant}}];
 const rows=[
@@ -23,6 +25,8 @@ const rows=[
  [`this thick, waxy gel erases the effects of flame\\. it restores @damage\\[([1-9][0-9]*d[0-9]+)\\[healing\\]\\] hit points to a creature when applied to their body\\. if the creature has taken fire damage within the last minute, it restores additional hit points equal to the amount of fire damage the creature took within the last minute \\(maximum \\+([1-9][0-9]*)\\)\\. finally, the creature becomes immune to the effects of severe heat for ${time}`,([,healing,most,n,unit])=>coat('creature',n,unit,{healing,recentFire:Number(most)})],
  ["applying this filmy salve to a creature helps it overcome magical paralysis\\. the salve attempts to counteract the paralysis \\(counteract rank ([1-9])(?:st|nd|rd|th), counteract modifier \\[\\[/r 1d20\\+([1-9][0-9]*) #counteract\\]\\]\\{\\+\\2\\}\\)",([,rank,modifier])=>now({rank:Number(rank),modifier:Number(modifier)})],
  ["applying this filmy salve to a creature helps it overcome magical paralysis\\. if the creature is petrified, it returns to normal, and for removing paralysis, the salve's counteract modifier is \\[\\[/r 1d20\\+([1-9][0-9]*) #counteract\\]\\]\\{\\+\\1\\} and its counteract rank is ([1-9])(?:st|nd|rd|th)",([,modifier,rank])=>now({rank:Number(rank),modifier:Number(modifier),petrified:true})],
+ [`you can spread this shimmering oil on an item of ([1-9]) bulk or less to make it feel weightless\\. it has negligible bulk for ${time}`,([,maxBulk,n,unit])=>utility('carried-item',Number(n)*seconds[unit],{maxBulk:Number(maxBulk)})],
+ ["applying this clear yellow oil on a lock makes it easier to pick\\. anyone attempting to pick the lock within the next minute gains a \\+([1-9]) status bonus to the thievery check\\. in addition, the first time during that minute that anyone gets a critical failure on the thievery check, they get a failure instead\\. there's only enough in this tiny vial for one lock",([,bonus])=>utility('lock',60,{statusBonus:Number(bonus),criticalFailure:'failure'})],
  [`this greenish, persistent grease can be applied to armor to make it extremely slippery for ${time}, granting the wearer an? \\+([1-9]) item bonus to acrobatics checks to escape or to squeeze`,([,n,unit,bonus])=>coat('armor',n,unit,{escapeBonus:Number(bonus)})],
  [`this vial contains a dark, silvery-gray salve\\. when you apply this salve to a willing creature, it congeals into an intricate mesh of lacy fractals that covers the target's body, granting the target resistance ([1-9][0-9]*) to (mental) damage for ${time}, after which the mesh flakes off into powdery crumbs`,
   ([,value,damageType,n,unit])=>coat('creature',n,unit,{resistance:Number(value),damageType})],
