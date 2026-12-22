@@ -133,6 +133,11 @@ raised.system.duration.value=20;
 const longer=structuredClone(entry(elixir)) as CompiledEntry;(longer.actions[0].effects[1].data as {seconds:number}).seconds=1200;
 assert.match(checkItemEntry(entry(elixir),docs.find(d=>d.id===elixir)!,rng(),40,longer,pinnedMore).failures[0]??'',/live grant is .*600.* published .*1200/);
 assert.deepEqual(checkItemEntry(entry(elixir),docs.find(d=>d.id===elixir)!,rng(),40).gaps,['no pinned effect item to compare with']);
+// Oil of Unlife heals undead and void healing only. Expecting it to heal anyone is caught.
+const oilId='equipment:fTQ5e4utVfgtXV1e',oil=entry(oilId),oilDoc=docs.find(d=>d.id===oilId)!;
+assert.deepEqual(checkItemEntry(oil,oilDoc,rng(),96).failures,[]);
+const anyone=structuredClone(oil) as unknown as {actions:{target:{kind:string}}[]};anyone.actions[0].target.kind='drinker';
+assert.ok(checkItemEntry(oil,oilDoc,rng(),64,anyone as unknown as CompiledEntry).failures.some(f=>/legal use was refused/.test(f)));
 
 // Weapon talismans: each published number changes the same Strike.
 const pinnedEffects=docs.filter(d=>d.pack==='equipment-effects');

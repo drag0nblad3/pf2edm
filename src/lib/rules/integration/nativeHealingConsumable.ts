@@ -1,3 +1,4 @@
+import {receivesVoidHealing} from '../../spellEffects';
 import {publishedNpcDoseStockValid} from './publishedNpcDoses';
 import {everflowingRevelry} from '../../ancestrySaveRules';
 import {conditionCounteractDose,planConditionCounteractDose,settleConditionCounteractDose} from './conditionCounteractDose';
@@ -52,7 +53,7 @@ registry.registerAction(definition);
 
 import {payEntryAction} from '../resolution/entryPayment';
 import {spendItemUse} from '../resolution/itemUses';
-import {compiledDrink,isOrdinaryHealingConsumable,isNativeDrinkConsumable,chirurgeonDiscoveryTempHp,mutagenistTempHp,mutagenistTempHpMarker,MUTAGENIST_TEMP_HP,healingDoseReadiness,publishedHealingActivationBound,itemFor,isVoidHealingOilSource,drinkPersistentRecovery} from './healingConsumableAdmission';
+import {compiledUse,isOrdinaryHealingConsumable,isNativeDrinkConsumable,chirurgeonDiscoveryTempHp,mutagenistTempHp,mutagenistTempHpMarker,MUTAGENIST_TEMP_HP,healingDoseReadiness,publishedHealingActivationBound,itemFor,isVoidHealingOilSource,drinkPersistentRecovery} from './healingConsumableAdmission';
 export {isOrdinaryHealingConsumable,isNativeDrinkConsumable,chirurgeonDiscoveryTempHp,healingDoseReadiness,publishedHealingActivationBound} from './healingConsumableAdmission';
 
 export function routeNativeHealingConsumable(snapshot:RuleSnapshot<Combatant[]>,id:string,actorId:string,itemId:string,g:StrikeGeometry,random:RandomSource,decision?:ReactionDecision,recipientId=actorId,mutagenSkill?:string,counteractCondition?:string){
@@ -93,7 +94,7 @@ export function routeNativeHealingConsumable(snapshot:RuleSnapshot<Combatant[]>,
   if(reviewedMutagen(item.equipmentSourceId)?.family==='juggernaut'&&(!Number.isSafeInteger(g.nowSeconds)||g.nowSeconds!<0||sharedHpPartner(state,recipient)))return 'Juggernaut requires a trusted elapsed clock and independent HP pool';
   if(reviewedMutagen(item.equipmentSourceId)&&(recipient.compiledEffects?.groups.length||recipient.conditions.some(c=>c.sizeChange)||hasUnreviewedEquipmentPolymorph(recipient.conditions)||activeReviewedMutagens(recipient.conditions).length>1))return 'Mutagen recipient requires reviewed polymorph authority';
   if(item.healFormula&&recipient.immunities?.includes('healing'))return 'Recipient is immune to healing';
-  if(item.healFormula&&(oil?recipient.voidHealing!==true:recipient.voidHealing===true))return 'Invalid healing recipient for this dose';
+  if(item.healFormula&&(oil?!receivesVoidHealing(recipient):recipient.voidHealing===true))return 'Invalid healing recipient for this dose';
   if(!healingDoseReadiness(a,item).held)return 'Draw the owned healing consumable before drinking it';
   if(cannotAct(a)||['Restrained','Confused','Fleeing','Controlled'].some(n=>hasCondition(a,n as Parameters<typeof hasCondition>[1]))||
    combatActionRestrictions(a,{id:source.id,traits:['manipulate'],willinglyIngests:!oil&&!remedy&&!permittedDrink&&recipientId===actorId}).length||!paid&&!planCombatActionDebit(state,a.id,1))return 'Cannot drink healing consumable';
@@ -125,7 +126,7 @@ export function routeNativeHealingConsumable(snapshot:RuleSnapshot<Combatant[]>,
   const paid=state.map(c=>{
    if(c.id!==actorId)return c;
    // The action was debited when the activation started.
-   const compiled=compiledDrink(item),next=compiled?payEntryAction({actor:c,entry:compiled.entry,actionId:compiled.action.id,applicationId:itemId,actionsPaid:true}):spendItemUse(c,itemId);
+   const compiled=compiledUse(item),next=compiled?payEntryAction({actor:c,entry:compiled.entry,actionId:compiled.action.id,applicationId:itemId,actionsPaid:true}):spendItemUse(c,itemId);
    // The carried link is a single currently drawn dose, never the whole
    // stack. Consuming it releases the hand even when further stock remains.
    const link=c.carriedItems!.find(i=>i.consumableId===itemId)!;

@@ -98,6 +98,8 @@ for(const [suffix,formula,amount] of [["fTQ5e4utVfgtXV1e","1d8",8],["BSInwFNVBVk
  assert.equal(after.actionsRemaining,2);
  assert.equal(after.consumables?.[0].usedThisSession,1);
  assert.equal(after.heldItemHands?.['owned-elixir'],undefined);
+ const undead=run({...owner,voidHealing:undefined,traits:['undead']},'undead-oil:'+suffix);
+ assert.equal(undead.kind,'native','any undead creature regains Hit Points');
  for(const invalid of [{...owner,voidHealing:false},{...owner,consumables:[{...dose,healFormula:'1d4'}]}]){
   const rejected=run(invalid,'invalid-oil:'+suffix);
   assert.equal(rejected.kind,'unsupported');

@@ -5,12 +5,16 @@ const span=(n,unit)=>Number(n)*seconds[unit];
 const damage={acid:'acid',cold:'cold',electrical:'electricity',fire:'fire',sonic:'sonic'};
 const plural={diseases:'disease',poisons:'poison'};
 const formula='@damage\\[\\(?([1-9][0-9]*d(?:4|6|8|10|12)(?:\\+[1-9][0-9]*)?)\\)?\\[healing\\]\\] hit points';
+/** Some items print the amount as the link's label, which must repeat the same dice. */
+const labelled=formula.replace(' hit points','\\{\\1 hit points\\}');
 const save=(kind,value,...traits)=>({kind:'save-modifier',save:kind,type:'item',value:Number(value),traits});
 const dose=(duration,...grants)=>[{id:'dose',type:'item.timed-effect',data:{target:'drinker',seconds:duration,grants}}];
-const heal=value=>({id:'heal',type:'item.heal',data:{target:'drinker',formula:value}});
+const heal=(value,target='drinker')=>({id:'heal',type:'item.heal',data:{target,formula:value}});
 
 const rows=[
  [`when you drink a healing potion, you regain ${formula}`,([,f])=>[heal(f)]],
+ // An oil is applied, not drunk, and this one heals only what void energy heals.
+ [`when you dash oil of unlife onto an undead creature, or a living creature with void healing, the oil absorbs quickly into its body, and the creature regains ${labelled}`,([,f])=>[heal(f,'void-healed-creature')]],
  [`upon drinking this elixir, you regain ${formula} and gain (?:an? )?\\+([1-9]) item bonus to saving throws against (diseases) and (poisons) for ${time}`,
   ([,f,value,a,b,n,unit])=>[heal(f),...dose(span(n,unit),save('all',value,plural[a],plural[b]))]],
  [`upon drinking an (?:antidote|antiplague), you gain an? \\+([1-9]) item bonus to fortitude saving throws against (poisons|diseases) for ${time}(?:; this applies to your daily save against a disease's progression)?`,
@@ -44,6 +48,10 @@ const riders=[
 export function doseEffects(sentence){
  for(const [pattern,build] of rows){const match=pattern.exec(sentence);if(match)return build(match);}
 }
+/** Text that only confirms the compiled use covers a case it already covers.
+ * @param {string} sentence @param {{data:{target?:unknown}}[]} effects */
+export const doseConfirmation=(sentence,effects)=>effects.some(e=>e.data.target==='void-healed-creature')&&
+ sentence==='you can pour oil of unlife on an incorporeal undead; in this case, the creature absorbs the oil into itself';
 /** @param {string} sentence @returns {object|undefined} */
 export function doseRider(sentence){
  for(const [pattern,build] of riders){const match=pattern.exec(sentence);if(match)return build(match);}
