@@ -238,7 +238,7 @@ export function CombatBoardMapOverlays({context,effectAreas,feedback}: {context:
 
               <CombatBoardObjectives context={context}/>
 
-              {!mapPresentation.aiming&&<CombatFeedPanel context={context} feedback={feedback}/>}
+              {(!mapPresentation.aiming||feedback.latestRefused)&&<CombatFeedPanel context={context} feedback={feedback}/>}
             </div>
   </>);
 }

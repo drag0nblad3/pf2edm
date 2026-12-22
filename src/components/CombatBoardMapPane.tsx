@@ -16,6 +16,7 @@ import { CombatBoardMapOverlays } from './CombatBoardMapOverlays';
 import { CombatBoardGridTiles } from './CombatBoardGridTiles';
 import { CombatBoardTokensLayer } from './CombatBoardTokensLayer';
 import { BattleMapSpriteBand, useBattleMapSpritePlacements } from './BattleMapSpriteLayer';
+import { CombatEffectsOverlay } from './CombatEffectsOverlay';
 import { CombatFeedbackLayer, ActingCreatureHud } from './CombatFeedbackLayer';
 import { useCombatFeedback } from './useCombatFeedback';
 import { shouldTriggerImpactShake } from '../lib/vfx/combatParticleEngine';
@@ -187,6 +188,7 @@ export function CombatBoardMapPane({context}: {context:TacticalBoardViewContext}
             </div>
             </div>
             {context.camera.tiltDeg>0&&<div aria-hidden="true" className="absolute inset-0 z-[5] pointer-events-none battle-lamp"/>}
+            <CombatEffectsOverlay context={context} richVfx={richVfx}/>
             <CombatFeedbackLayer context={context} feedback={feedback}/>
           </div>
         </div>

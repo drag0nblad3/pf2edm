@@ -112,7 +112,7 @@ function reactionLabel(choice:{id:string;actionId:string;reactorId:string},state
 function actionName(actionId:string,actor:Combatant|undefined,changes:readonly StateChange[]):string{
  const title=(slug:string)=>slug.split('-').filter(Boolean).map(x=>x[0].toUpperCase()+x.slice(1)).join(' ');
  if(/^(activity|basic):/.test(actionId))return title(actionId.split(':')[1]);
- const recorded=changes.find(c=>c.source.id===actionId)?.source.name;
+ const recorded=(changes.find(c=>c.source.id===actionId)??changes.find(c=>c.type==='spell.debit'))?.source.name;
  if(recorded)return recorded;
  const authored=/^[\w-]+:authored:(\[.*\])$/.exec(actionId);
  if(authored)try{const index=JSON.parse(authored[1])[1],name=actor?.abilities?.[index]?.name;if(name)return name;}catch{}

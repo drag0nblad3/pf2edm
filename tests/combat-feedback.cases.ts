@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {attachCues,feedbackEvent,mergeAreaEvents,messageCoversCue,projectUnitCues,shortNames,summarizeEffects,type FeedbackUnit} from '../src/lib/rules/combat/combatFeedback';
+import {activeEffects,attachCues,feedbackEvent,mergeAreaEvents,messageCoversCue,projectUnitCues,saveCue,shortNames,summarizeEffects,type FeedbackUnit} from '../src/lib/rules/combat/combatFeedback';
 import {routeDistanceFt} from '../src/lib/rules/integration/movementPresentation';
 import type {CombatLogEntry,ConditionInstance} from '../src/types/pf2e';
 
@@ -41,7 +41,17 @@ assert.equal(strike.refused,false);
 const wave=mergeAreaEvents(['p1','e2'].map(t=>({...strike,id:t,action:'Filth Wave',targetIds:[t]})));
 assert.deepEqual(wave.map(e=>e.targetIds),[['p1','e2']],'one area effect is one event');
 assert.equal(mergeAreaEvents([strike,strike]).length,2,'two attacks on one creature stay separate');
+// Timed spell effects are announced and listed like conditions.
+const bless={groups:[],conditions:[],modifiers:[{id:'m',groupId:'g',recipientId:'p1',source:{id:'spells:x',name:'Spell Effect: Bless'},member:{id:'b',kind:'modifier',selectors:['attack-roll'],type:'status',value:1,predicate:{all:[]},requiresEffectTraits:false}}]} as unknown as NonNullable<FeedbackUnit['compiledEffects']>;
+assert.deepEqual(activeEffects({compiledEffects:bless}),[{name:'Bless',helpful:true,detail:'+1 attacks'}]);
+assert.deepEqual(labels(kyra,{...kyra,compiledEffects:bless}),['gain:Bless']);
+assert.deepEqual(labels({...kyra,compiledEffects:bless},kyra),[],'a lapsing benefit is not news');
 const [hurt]=projectUnitCues([kyra],[{...kyra,currentHp:13}]);
+// A save belongs to the creature that rolled it, not to the caster.
+assert.equal(feedbackEvent(log({action:'Daze',detail:'Kyra: Failure',degree:'failure',check:'save'}),units)!.outcome,undefined);
+assert.equal(feedbackEvent(log({action:'Divine Lance',detail:'Kyra: Success',check:'attack'}),units)!.outcome?.label,'Hit');
+const daze=attachCues([strike],[hurt,saveCue(kyra,'failure')],new Set(['l1']),1,()=>'x');
+assert.deepEqual(daze[0].effects.map(e=>e.label),['Failed save','−7'],'the save reads before its result');
 let n=0;const id=()=>'c'+(++n);
 const paired=attachCues([strike],[hurt,hurt],new Set(['l1']),1,id);
 assert.deepEqual(paired[0].effects.map(e=>e.label),['−14'],'repeated hits add up');

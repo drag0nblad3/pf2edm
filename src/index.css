@@ -210,6 +210,7 @@
 .combat-arrow-line { stroke-dasharray: 1; animation: combatArrowDraw 0.26s ease-out both; }
 @keyframes combatHold { 0% { opacity: 0; } 9%, 80% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes combatArrowDraw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.vfx-area-flash { animation: combatHold 1.6s ease-out forwards; }
 .combat-feed-row { animation: vfxBannerPop 0.2s ease-out; }
 .token-hp { transition: width 160ms ease-out; }
 .token-hp-trail { transition: width 520ms ease-in 420ms; }
