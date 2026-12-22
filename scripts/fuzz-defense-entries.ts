@@ -75,7 +75,9 @@ export function checkDefenseEntry(entry:CompiledEntry,random:RandomSource,trials
 
 /** A published creature raises its own shield and is attacked. Its shield and
  * AC come from the stat block; damage and shield damage are worked out again
- * by comparing with the same dice against the same creature, not blocking. */
+ * by comparing with the same dice against the same creature, not blocking. It
+ * is made mindless, so it blocks whenever the rule allows; when a creature
+ * wants to is `enemyWantsShieldBlock`, which has its own tests. */
 export function checkCreatureBlock(entry:CompiledEntry,random:RandomSource,trials=120,expect:CompiledEntry=entry):ReactionResult{
  const none={trials:0,accepted:0,disrupted:0,gaps:[] as string[],failures:[] as string[]},root=/^(.+)\/item:/.exec(entry.sourceId)![1];
  const published=lookupCreature(root),gap=placementGap(root);
@@ -94,7 +96,7 @@ export function checkCreatureBlock(entry:CompiledEntry,random:RandomSource,trial
   const ranged=roll(3)===0,fire=roll(4)===0,raised=roll(4)!==0,available=roll(6)!==0,broken=roll(7)===0,accept=roll(4)!==0,big=roll(5)===0;
   const label=entry.sourceId+' #'+trial+[ranged?' ranged':' melee',fire?' fire':'',raised?' raised':'',available?'':' spent',broken?' broken':'',accept?' accept':' decline'].join('');
   try{
-   const start={...owner,x:1,y:1,zFt:0,currentHp:999,maxHp:999,reactionAvailable:available,shield:{...shield,currentHp:broken?shield.brokenThreshold!:shield.maxHp}} as Combatant;
+   const start={...owner,x:1,y:1,zFt:0,currentHp:999,maxHp:999,reactionAvailable:available,traits:[...owner.traits??[],'mindless'],shield:{...shield,currentHp:broken?shield.brokenThreshold!:shield.maxHp}} as Combatant;
    const attacker=person({id:'attacker',side:'pc',x:ranged?9:1+Math.max(1,owner.spaceSquares??({Large:2,Huge:3,Gargantuan:4} as Record<string,number>)[owner.size??'']??1),y:1,ac:60,
     weapons:[weapon({id:'arm',attackBonus:published.ac-4,damageDice:1,damageDie:8,damageBonus:big?shield.hardness+20:shield.hardness,damageType:fire?'fire':'slashing',...(ranged?{name:'Shortbow',group:'bow',attackAttribute:'dex',isRanged:true,rangeIncrementFt:60,loaded:true,handsRequired:2,attackHands:2}:{})})]});
    let snapshot=initialCombatantSnapshot([attacker,start]);
