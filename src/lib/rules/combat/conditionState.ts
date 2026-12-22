@@ -1,3 +1,4 @@
+import {quickstrikeWeapons} from '../effects/compiledCoatings';
 import {equipmentUsable} from '../resolution/equipmentDurability';
 import {embeddedTooth,embeddedBleedLocked} from '../integration/embeddedInjury';
 import {animalShieldReach} from '../integration/animalShield';
@@ -254,7 +255,8 @@ export function recoverLiveReaction(actor:Combatant):boolean{
 /** Called after end/start expiration, from the actual state being committed. */
 export function recoverLiveActorTurn(actor:Combatant):Combatant{
  const helpless=cannotAct(actor);
- const result=recoverLiveTurnActions(actor.conditions,helpless);
+ const own=recoverLiveTurnActions(actor.conditions,helpless);
+ const result={...own,quickened:own.quickened||!helpless&&quickstrikeWeapons(actor).length>0};
  const wait=Math.max(0,...result.conditions.filter(c=>c.name==='Compelled Wait'&&c.sourceId&&c.applicationId).map(c=>c.value??0));
  const recovered={...actor,conditions:result.conditions.filter(c=>c.name!=='Compelled Wait'),actionsRemaining:wait>=3?0:Math.max(0,result.regular-wait),quickenedAction:wait>=3?false:result.quickened};
  return {...recovered,reactionAvailable:recoverLiveReaction(recovered)};

@@ -122,7 +122,7 @@ export function fuzz(docs:readonly SourceDoc[],entries:readonly CompiledEntry[],
  const byId=new Map(entries.map(e=>[e.sourceId,e])),runtime=runtimeEntries(entries),failures:string[]=[...checkManualRefusal(entries)];
  const verified=new Set<string>(),gaps:Record<string,number>={},catalogs:Record<string,ReturnType<typeof catalogRow>>={};
  const passive={entries:0,rules:0,cases:0},executable={entries:0,run:0,trials:0,accepted:0,disrupted:0};
- const effects=docs.filter(d=>d.pack==='equipment-effects');
+ const effects=docs.filter(d=>d.pack==='equipment-effects'||String(d.system.usage?.value).startsWith('etched-onto-'));
  const dispositions={verified:0,text:0,data:0,engine:0};
  const live=new Set(runtime.map(e=>e.sourceId));
  let checked=0;
