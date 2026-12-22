@@ -59,8 +59,10 @@ export function CombatFeedbackLayer({context,feedback}:{context:TacticalBoardVie
   const from=actor&&at(actor);
   const targets=event&&!event.move&&actor?event.targetIds.flatMap(id=>{const t=storedCombatants.find(c=>c.id===id);return t?[t]:[];}):[];
 
-  const stacked=new Map<string,number>();
-  return <div ref={layerRef} className="absolute inset-0 z-[39] overflow-hidden pointer-events-none">
+  // The callout takes its place first, so results step around it.
+  const placed:{x:number;y:number;half:number;height:number}[]=event?.action&&from&&actor?[{x:Math.max(70,Math.min(size.w-70,from.x)),y:Math.max(64,from.y-headroom(actor)-14)+2,half:Math.min(80,event.action.length*3.7+12),height:28}]:[];
+  const zeros=floatingTexts.filter(t=>/^[-−+]0\b/.test(t.text)).length;
+  return <div ref={layerRef} className="absolute inset-0 z-[41] overflow-hidden pointer-events-none">
     {size.w>0&&<>
     {event&&from&&targets.length>0&&<svg key={'arrow-'+event.id} aria-hidden="true" className="absolute inset-0 w-full h-full combat-arrow">
       {targets.map(t=>{
@@ -85,17 +87,28 @@ export function CombatFeedbackLayer({context,feedback}:{context:TacticalBoardVie
       const unit=storedCombatants.find(c=>occupiesSquare(c,Math.round(ft.x),Math.round(ft.y)));
       // A zero is only worth saying when nothing else happened to the creature.
       const zero=/^[-−+]0\b/.test(ft.text);
+      if(zero&&zeros>2)return null;
       if(zero&&unit&&floatingTexts.some(o=>o.id!==ft.id&&!/^[-−+]0\b/.test(o.text)&&occupiesSquare(unit,Math.round(o.x),Math.round(o.y))))return null;
       // The callout above the actor already says it.
       if(unit&&unit.id===event?.actorId&&event.action.toLowerCase().includes(ft.text.toLowerCase().replace(/\W+$/,'')))return null;
-      const key=unit?.id??ft.x+','+ft.y,row=stacked.get(key)??0,acting=!!event?.action&&!!unit&&unit.id===event.actorId;
-      stacked.set(key,row+1);
+      const acting=!!event?.action&&!!unit&&unit.id===event.actorId;
       const p=unit?at(unit):project(ft.x,ft.y),big=/^[-−+][1-9]/.test(ft.text);
-      // Results sit above the creature, or below one whose action is named above it; anything off the visible map is held at its edge.
-      const half=big?ft.text.length*8+6:ft.text.length*4.2+6;
-      const x=Math.max(half,Math.min(size.w-half,p.x)),y=Math.max(70,Math.min(size.h-30,acting?p.y+headroom(unit)+22+row*24:p.y-headroom(unit)*.4-row*24));
+      const text=zero?'No effect':big?ft.text.replace('-','−').replace(/ HP$/,''):sentence(ft.text);
+      const half=big?text.length*8+6:text.length*4.2+6,height=big?28:19;
+      // Results sit above the creature, or below one whose action is named above it;
+      // anything off the visible map is held at its edge.
+      const x=Math.max(half,Math.min(size.w-half,p.x));
+      let y=Math.max(70,Math.min(size.h-30,acting?p.y+headroom(unit)+22:p.y-headroom(unit)*.4));
+      // Neighbours and repeated results step clear of each other.
+      const step=acting||y<140?1:-1;
+      for(let tries=0;tries<8;tries++){
+        const hit=placed.find(o=>Math.abs(o.x-x)<o.half+half&&y-height<o.y&&o.y-o.height<y);
+        if(!hit)break;
+        y=step>0?hit.y+height:hit.y-hit.height;
+      }
+      placed.push({x,y,half,height});
       return <div key={ft.id} className="absolute combat-float-slot" style={{left:x,top:y}}>
-        <span className={'combat-float '+FLOAT_CLASS[ft.tone]+(big?' combat-float-number':'')}>{zero?'No effect':big?ft.text.replace('-','−'):sentence(ft.text)}</span>
+        <span className={'combat-float '+FLOAT_CLASS[ft.tone]+(big?' combat-float-number':'')}>{text}</span>
       </div>;
     })}
     </>}

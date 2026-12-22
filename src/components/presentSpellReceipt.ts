@@ -53,7 +53,7 @@ export function presentSpellReceipt(receipt:RuleSnapshot<Combatant[]>['receipts'
           const save=receipt.events.find(e=>e.type==='check.degree'&&e.targetIds.includes(receipt.request.targetIds[0]));
           const degree=(attack?.data.degree??save?.data.degree) as DegreeOfSuccess|undefined;
           const conditions=receipt.changes.filter(c=>c.type==='primitive.native-condition'&&c.data.applied===true);
-          const granted=target?.conditions.filter(c=>conditions.some(k=>k.id===c.applicationId+':condition')).map(c=>c.name)??[];
+          const granted=target?.conditions.filter(c=>conditions.some(k=>k.id===c.applicationId+':condition')||c.applicationId===receipt.request.id).map(c=>c.name)??[];
           const healing=receipt.changes.find(c=>c.type==='primitive.native-healing');
           const restored=Number(healing?.data.restored??0);
           const temporary=receipt.changes.find(c=>c.type==='primitive.native-temporary-hp');
@@ -67,13 +67,13 @@ export function presentSpellReceipt(receipt:RuleSnapshot<Combatant[]>['receipts'
           if(target){
             if(damage){const col=vfxColorForDamageType(kind);spawnFloat(target.x,target.y,'-'+amount,degree==='criticalSuccess'?'crit':'hit');spawnVfx({kind:'damage_icons',fromX:actor.x,fromY:actor.y,toX:target.x,toY:target.y,color:col.primary,secondaryColor:col.secondary,damageType:kind,affectedCells:cellsForCombatant(target),isCrit:degree==='criticalSuccess',diceCount:effectiveVfxDiceCount(2,degree==='criticalSuccess')},760);}
             else if(healing)spawnFloat(target.x,target.y,'+'+restored+' HP','heal');
-            else if(!modifier&&!granted.length&&!save)spawnFloat(target.x,target.y,'MISS','miss');
+            else if(attack?degree==='failure'||degree==='criticalFailure':!save&&!receipt.changes.some(c=>c.type.startsWith('primitive.native-')))spawnFloat(target.x,target.y,'MISS','miss');
             if(save&&degree)spawnSaveOverlay(target,degree);
             for(const condition of granted)spawnFloat(target.x,target.y,condition,'condition');
             focusActionAndReturn([actor,target],900);
           }
           if(temporaryGranted&&temporaryOwner)spawnFloat(temporaryOwner.x,temporaryOwner.y,'+'+temporaryGranted+' temp HP','heal');
-          playSfx(healing?'heal':damage||modifier||granted.length||moved?'hit':'miss');pushLog({actorName:actor.name,side:actor.side,action:name,detail,degree});
+          playSfx(healing?'heal':damage||modifier||granted.length||moved?'hit':'miss');pushLog({actorName:actor.name,side:actor.side,action:name,detail,degree,check:attack?'attack':'save'});
           showResultBanner({actorName:actor.name,actionName:name,headline:degree?degreeLabel(degree):name+' resolved',detail,tone:healing?'heal':damage||modifier?'hit':'info'});
           return true;
         }
@@ -137,7 +137,7 @@ export function presentSpellReceipt(receipt:RuleSnapshot<Combatant[]>['receipts'
           focusActionAndReturn([actor,target],900);
         }
         playSfx(receipt.status==='disrupted'||immune||!degree?'miss':degree==='criticalFailure'?'crit':'hit');
-        pushLog({actorName:actor.name,side:actor.side,action:name,detail,degree});
+        pushLog({actorName:actor.name,side:actor.side,...(target?{actorId:actor.id,targetIds:[target.id]}:{}),action:name,detail,degree,check:'save'});
         showResultBanner({actorName:actor.name,actionName:name,headline:receipt.status==='disrupted'?'Spell disrupted':degree?degreeLabel(degree):immune?'Immune':'Missed',detail,tone:receipt.status==='disrupted'||immune||!degree?'info':'hit'});
         }
         return true;
