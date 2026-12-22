@@ -10,12 +10,12 @@ import {lookupCreature,ownedEnemyPlacement} from '../../bestiary';
 import {packTargetKnown} from './packAnimalSeek';
 import {projectEnemyTemplate} from '../../pf2eRules';
 import {templateSaveProfile} from '../core/creatureTemplate';
+import {saveAbilityKey} from './reviewedSaveAbilityDefinition';
 import {previewReviewedSaveAbility,executeReviewedSaveAbility,resumeReviewedSaveAbility,reviewedSaveAbilityRequest,planReviewedSaveAbilityTargets,type ReviewedSaveAbility,type SaveAbilityGeometry} from './reviewedSaveAbility';
 import {validateExplicitSaveOutcomes} from './spellSaveOutcomes';
 import {bindEnemySaveCantrip,enemySaveSpellId,isPreparedEnemySave,ENEMY_SAVE_PREPARED_PREFIX,ENEMY_SAVE_CANTRIP_PREFIX,ENEMY_SAVE_INNATE_PREFIX} from './publishedEnemySaveSpells';
 import {validAbilityFrequency} from './abilityResources';
 import {freshlyRechargedBreath} from './publishedCriticalRecharge';
-import {visualSaveProfiles} from './publishedVisualSaveProfiles';
 import dni from '../../../data/compendium/content-dni.json';
 import {temporaryImmunityActivity} from '../effects/temporaryImmunity';
 import {compiledSaveActivities,type SaveActivity} from '../imports/compiledSaveActivities';
@@ -48,9 +48,16 @@ const dustRow:CatalogRecord={id:draxieRoot+'/item:5eqtzIqWpDscyCIh',parentId:dra
   branch([{name:'Unconscious',magicalSleep:true,durationRounds:10}],[{name:'Unconscious',magicalSleep:true,durationRounds:600}]),
   branch([{name:'Stupefied',value:2,durationRounds:10},{name:'Slowed',value:1,durationRounds:10}])
  ]}};
-const records=[...compiledSaveActivities,shriekRow,lureRow,dustRow,...visualSaveProfiles];
+const records=[...compiledSaveActivities,shriekRow,lureRow,dustRow];
 const actionId=(r:CatalogRecord)=>PUBLISHED_MONSTER_SAVE_PREFIX+r.parentId+'/'+slug(r);
-const byAction=new Map(records.map(r=>[actionId(r),r]));
+/** Each action cost of a troop's attack is its own choice, dearest first.
+ * "@2" and "@3" name the higher costs of the ability with the bare id. */
+const byAction=new Map(records.flatMap(row=>[...(row.mechanics.damageByActions??[row.mechanics.damage]).keys()].reverse().map(i=>{
+ const base=actionId(row);
+ return [i?base+'@'+(i+1):base,{row,extra:i as 0|1|2}] as const;
+})));
+/** Below the lower of its two Hit Point thresholds a troop keeps two segments. */
+const twoSegments=(troop:Combatant)=>troop.currentHp*3<troop.maxHp;
 const swarmRows=[{root:'pathfinder-monster-core:NcYbJS5PWBGdNDqh',level:0,dc:14,formula:'1d4'},{root:'pathfinder-monster-core:6wPW2dvpt86Ou6bL',level:1,dc:17,formula:'1d6'}] as const;
 const swarmAction=(root:string)=>PUBLISHED_MONSTER_SAVE_PREFIX+root+'/swarming-bites';
 function bindSwarmSave(actor:Combatant,id:string,g:SaveAbilityGeometry):ReviewedSaveAbility|undefined{
@@ -86,8 +93,9 @@ export function bindPublishedMonsterSave(actor:Combatant,id:string,g:SaveAbility
  if(id.startsWith(AUTHORED_MONSTER_SAVE_PREFIX))return bindAuthoredMonsterSave(actor,id,g);
  if(id===FILTH_WAVE_ACTION)return bindPublishedPenaltySave(actor,id,g);
  if(swarmRows.some(r=>swarmAction(r.root)===id))return bindSwarmSave(actor,id,g);
- const row=byAction.get(id);
- if(!row)return;
+ const choice=byAction.get(id);
+ if(!choice)return;
+ const {row,extra}=choice;
  const placed=ownedEnemyPlacement(actor,g.encounter),root=lookupCreature(row.parentId);
  if(!placed||!root||placed.compendiumId!==row.parentId||root.level!==row.level)return;
  const projection=projectEnemyTemplate(actor,g.encounter,root.level);
@@ -98,7 +106,7 @@ export function bindPublishedMonsterSave(actor:Combatant,id:string,g:SaveAbility
  const authored=named(effective.abilities),owned=named(actor.abilities);
  if(authored.length!==1||owned.length!==1||!same(authored[0],owned[0]))return;
  const a=owned[0];
- if(m.requiresVisualOrigin||m.excludeRecipientTrait||m.immunity||m.randomOutcomes){
+ if(m.requiresVisualOrigin||m.excludeRecipientTrait||m.immunity||m.randomOutcomes||m.damageByActions||m.reducedSizeFt){
   const expected=root.abilities.filter(v=>v.name===row.name&&slug(v)===key&&v.action==='action'&&v.actions===m.actions);
   if(dni.entries.some(e=>e.status==='DNI'&&(e.id===root.id||('root' in e&&e.root===root.id&&'ability' in e&&e.ability===row.name&&!('clause' in e))))||
      expected.length!==1||a.description!=='Published rule (manual unless separately automated): '+expected[0].text||
@@ -107,12 +115,17 @@ export function bindPublishedMonsterSave(actor:Combatant,id:string,g:SaveAbility
  if(a.actions!==m.actions||a.type!=='manual'||a.spell!==undefined||!same([...(a.traits??[])].sort(),[...m.traits].sort()))return;
  // JSON numbers widen at import; use the shared four-degree validator before
  // narrowing, rather than accepting an unchecked multiplier or effect table.
- if(validateExplicitSaveOutcomes(m.outcomes))return;
+ if(validateExplicitSaveOutcomes(m.outcomes,undefined,true))return;
  // Canonical mechanics are projected once, before the native transaction.
- const {dc,damage}=templateSaveProfile(template,m.dc,m.damage,m.frequency);
+ const {dc,damage}=templateSaveProfile(template,m.dc,m.damageByActions?.[extra]??m.damage,m.frequency);
+ const target=structuredClone(m.target);
+ if(m.reducedSizeFt&&target.kind==='area'&&twoSegments(actor)){
+  if(target.shape!=='burst')target.rangeFt=m.reducedSizeFt;
+  target.sizeFt=m.reducedSizeFt;
+ }
  return {id,source:{id,kind:'creature',name:row.name,origin:row.parentId},revision:dni.archiveRevision,fingerprint:JSON.stringify(template!=='none'?[row.id,m,template,dc,damage]:[row.id,m]),creatureId:placed.id,nativeAbility:a,review:'complete',
-  actions:m.actions,traits:[...m.traits],save:m.save,dc,magical:m.magical,
-  target:structuredClone(m.target),damage,frequency:structuredClone(m.frequency),outcomes:structuredClone(m.outcomes),...(m.randomOutcomes?{randomOutcomes:structuredClone(m.randomOutcomes)}:{}),...(m.immunity?{immunity:structuredClone(m.immunity)}:{}),...(m.excludeSourceRoot?{excludeSourceRoot:m.excludeSourceRoot}:{}),...(m.requiresVisualOrigin?{requiresVisualOrigin:m.requiresVisualOrigin}:{}),...(m.excludeRecipientTrait?{excludeRecipientTrait:m.excludeRecipientTrait}:{}),...(m.hostileOnly?{hostileOnly:true as const}:{})};
+  actions:m.actions+extra as 1|2|3,traits:[...m.traits],save:m.save,dc,magical:m.magical,...(extra?{costOf:actionId(row)}:{}),
+  target,damage,frequency:structuredClone(m.frequency),outcomes:structuredClone(m.outcomes),...(m.randomOutcomes?{randomOutcomes:structuredClone(m.randomOutcomes)}:{}),...(m.immunity?{immunity:structuredClone(m.immunity)}:{}),...(m.excludeSourceRoot?{excludeSourceRoot:m.excludeSourceRoot}:{}),...(m.requiresVisualOrigin?{requiresVisualOrigin:m.requiresVisualOrigin}:{}),...(m.excludeRecipientTrait?{excludeRecipientTrait:m.excludeRecipientTrait}:{}),...(m.hostileOnly?{hostileOnly:true as const}:{}),...(m.livingOnly?{livingOnly:true as const}:{}),...(m.groundedOnly?{groundedOnly:true as const}:{}),...(m.sharesSpace?{sharesSpace:true as const}:{})};
 }
 
 /** Lower structured campaign ability data to the shared native save profile.
@@ -193,7 +206,7 @@ export function nativeSaveAbilityIndices(actor:Combatant,g:SaveAbilityGeometry):
 }
 
 const immune=(d:ReviewedSaveAbility,target:Combatant,actor:Combatant,g:SaveAbilityGeometry)=>!!d.immunity&&
- temporaryImmunityActivity(target.sourceScopedEffects??[],{sourceId:d.id,scope:d.immunity.scope},target.id,actor.id,{encounterId:g.encounter.id,nowSeconds:g.nowSeconds})===true;
+ temporaryImmunityActivity(target.sourceScopedEffects??[],{sourceId:saveAbilityKey(d),scope:d.immunity.scope},target.id,actor.id,{encounterId:g.encounter.id,nowSeconds:g.nowSeconds})===true;
 /** AI chooses an aim, not a damage amount or recipient list. Use the same
  * target plan and availability as execution; avoid friendly fire without
  * reading opponent HP, saves or damage defenses. */

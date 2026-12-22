@@ -186,7 +186,7 @@ function saveIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncount
   // A natural 11 (midRandom) plus this modifier lands exactly on the degree.
   const save=d.dc+DEGREE_SHIFT[degree];
   // Adjacent first, then one square out, level with the footprint's middle.
-  const fp=footprint(origin),spots=d.occupiedAffliction?[[origin.x,origin.y],[origin.x+fp-1,origin.y+fp-1]]:[[1+fp,6],[1+fp,6+Math.floor(fp/2)],[2+fp,6],[2+fp,6+Math.floor(fp/2)]];
+  const fp=footprint(origin),spots=d.occupiedAffliction||d.sharesSpace?[[origin.x,origin.y],[origin.x+fp-1,origin.y+fp-1]]:[[1+fp,6],[1+fp,6+Math.floor(fp/2)],[2+fp,6],[2+fp,6+Math.floor(fp/2)]];
   // Bursts can hit their own caster. Probe at a safe distance if possible,
   // rather than requiring the AI to accept friendly fire against one foe.
   if(d.target.kind==='area'&&d.target.shape==='burst'){

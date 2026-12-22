@@ -240,7 +240,7 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
  if(reading)reading.triggers.forEach((t,i)=>triggers.push({id:d.id+'/trigger:'+i,event:t.event,activation:'reaction',actionId:actions[0].id,predicate:t.predicate}));
  const effects=reading?reading.effects:!flight&&onlyToggle&&!parsedEffects?.some(states)?undefined:falling?.effects??parsedEffects;
  // An activity whose whole text is one save against its area or target.
- const activity=root?.type==='npc'&&activation==='action'&&actions.length&&!override&&!unresolved.length?readSaveActivity(d).mechanics:undefined;
+ const activity=root?.type==='npc'&&activation==='action'&&actions.length&&!override&&!unresolved.length?readSaveActivity(d,root).mechanics:undefined;
  if(activity){
   // Cost and traits are the action's own.
   const {actions:_cost,traits:_traits,magical:_magical,...data}=activity;

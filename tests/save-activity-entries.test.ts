@@ -3,13 +3,13 @@ import {readSaveActivity as readRaw} from '../scripts/extract-prose-ir.mjs';
 import {archiveDocs,compileEntry,type SourceDoc} from '../scripts/compile-entries';
 import {checkSaveEntry,publishedSave} from '../scripts/fuzz-save-entries';
 import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
-import {compiledSaveActivities} from '../src/lib/rules/imports/compiledSaveActivities';
+import {compiledSaveActivities,type SaveMechanics} from '../src/lib/rules/imports/compiledSaveActivities';
 import {findCompiledEntry} from '../src/lib/rules/imports/compiledEntries';
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
 import {grantTemporaryImmunity} from '../src/lib/rules/effects/temporaryImmunity';
 import type {ReviewedSaveAbility} from '../src/lib/rules/integration/reviewedSaveAbility';
-type Mechanics=Pick<ReviewedSaveAbility,'target'|'frequency'|'outcomes'|'magical'|'immunity'|'hostileOnly'|'requiresVisualOrigin'>;
-const readSaveActivity=(i:unknown)=>readRaw(i) as {mechanics?:Mechanics;reason?:string};
+type Mechanics=Pick<ReviewedSaveAbility,'target'|'frequency'|'outcomes'|'magical'|'immunity'|'hostileOnly'|'requiresVisualOrigin'|'livingOnly'|'groundedOnly'|'sharesSpace'|'excludeRecipientTrait'|'excludeSourceRoot'>&Pick<SaveMechanics,'damageByActions'|'reducedSizeFt'>;
+const readSaveActivity=(i:unknown,root?:unknown)=>readRaw(i,root) as {mechanics?:Mechanics;reason?:string};
 import {instantiateCreature,lookupCreature} from '../src/lib/bestiary';
 import {initializeCombatants} from '../src/lib/combatEngine';
 import {abilityGreenlightIssues} from '../src/lib/rules/integration/abilityGreenlight';
@@ -64,8 +64,9 @@ assert.deepEqual(display.mechanics?.frequency,{kind:'recharge',clock:'round',del
 for(const [html,extra,reason] of [
  ['<p><strong>Requirements</strong> The dockhand is adjacent to a crate</p><p>Each creature in a @Template[burst|distance:5] within 15 feet takes @Damage[2d6[bludgeoning]] damage (@Check[reflex|dc:13|basic] save).</p>',{},'requirement-or-trigger'],
  ["<p>Each creature in a @Template[cone|distance:15] takes @Damage[2d6[fire]] damage (@Check[reflex|dc:17|basic] save). It can't use Blast or its ray attack for [[/gmr 1d4 #Recharge Blast]]{1d4 rounds}.</p>",{},'unread-recharge'],
- ['<p>Each creature on the ground in a @Template[emanation|distance:10] takes @Damage[2d8[bludgeoning]] damage (@Check[reflex|dc:17|basic] save).</p>',{},'unread-sentence'],
- ['<p>Each living creature in a @Template[cone|distance:15] takes @Damage[2d6[void]] damage (@Check[reflex|dc:17|basic] save).</p>',{},'unread-sentence'],
+ ['<p>Each creature on the ceiling in a @Template[emanation|distance:10] takes @Damage[2d8[bludgeoning]] damage (@Check[reflex|dc:17|basic] save), or half if it can swim.</p>',{},'unread-sentence'],
+ ['<p>Each non-swimming creature in a @Template[cone|distance:15] takes @Damage[2d6[void]] damage (@Check[reflex|dc:17|basic] save).</p>',{},'unread-recipients'],
+ ['<p>Each creature in a @Template[cone|distance:15] takes @Damage[2d6[piercing]] damage plus test swarm venom (@Check[reflex|dc:17|basic] save).</p>',{},'unread-sentence'],
  ['<p>Each creature in a @Template[cone|distance:15] takes @Damage[2d6[fire]] damage (@Check[reflex|dc:17|basic] save). The area is difficult terrain for 1 minute.</p>',{},'unread-sentence'],
  [`<p>Each creature in a @Template[cone|distance:15] must succeed at a @Check[reflex|dc:17] save or take @Damage[1d4[acid]] damage.</p>`,{},'unread-sentence'],
  [`<p>Saving Throw @Check[fortitude|dc:14]</p>`,{actionType:{value:'passive'},actions:{value:null}},'not-an-activity'],
@@ -74,13 +75,38 @@ for(const [html,extra,reason] of [
  assert.equal(readSaveActivity(item(html,extra)).reason,reason,html);
 }
 
+// 1b. Whom an area leaves out, pushes, lingering damage and action costs.
+{
+ const kin={id:'pack:root',name:'Wolfkin',system:{traits:{value:['wolf','troop']}}},save='(@Check[reflex|dc:17|basic] save).</p>';
+ const area=(who:string)=>readSaveActivity(item('<p>'+who+' in a @Template[emanation|distance:10] takes @Damage[2d8[void]] damage '+save),kin).mechanics;
+ assert.equal(area('Each living creature')?.livingOnly,true);
+ assert.equal(area('Each creature on the ground')?.groundedOnly,true);
+ assert.equal(area('Each non-wolf creature')?.excludeRecipientTrait,'wolf');
+ assert.equal(area('Each non-wolfkin creature')?.excludeSourceRoot,'pack:root');
+ assert.deepEqual(Object.keys(area('Each creature')!).filter(k=>/Only|exclude|shares/.test(k)),[]);
+ const swarm=readSaveActivity(item("<p>Each enemy in the swarm's space takes @Damage[1d4[piercing]] damage (@Check[reflex|dc:16|basic] save). Creatures that fail this save also take @Damage[1[bleed]] damage.</p>"),kin).mechanics!;
+ assert.equal(swarm.sharesSpace,true);
+ assert.deepEqual(swarm.outcomes.failure.persistent,[{formula:'1',type:'bleed'}]);
+ assert.deepEqual(swarm.outcomes.failure.damageMultiplier,1);
+ // Persistent damage beside the first is halved and doubled with it.
+ const burn=readSaveActivity(item('<p>Each creature in a @Template[cone|distance:30] takes @Damage[7d6[fire],2d8[persistent,fire]] damage '+save)).mechanics!;
+ assert.deepEqual((['success','failure','criticalFailure'] as const).map(k=>burn.outcomes[k].persistent?.[0].persistentMultiplier),[0.5,undefined,2]);
+ const push=readSaveActivity(item('<p>Creatures in a @Template[line|distance:60] must succeed at a @Check[fortitude|dc:25] save or be pushed back 10 feet and knocked '+cond('Prone')+'.</p>')).mechanics!;
+ assert.deepEqual(push.outcomes.failure,{damageMultiplier:0,conditions:[{name:'Prone'}],forcedMovement:{direction:'away',feet:10}});
+ const glyph=(n:number)=>'<span class="action-glyph">'+n+'</span>',lines=(rows:readonly number[])=>'<p>'+glyph(1)+' to '+glyph(3)+'</p><p><strong>Frequency</strong> once per round</p><hr /><p><strong>Effect</strong> The troop attacks enemies in a @Template[emanation|distance:5], with a @Check[reflex|dc:23|basic] save. The damage depends on the number of actions.</p>'+rows.map(n=>'<p>'+glyph(n)+' @Damage['+n+'d6[void]] damage</p>').join('');
+ const troop=(rows:readonly number[])=>readSaveActivity(item(lines(rows),{actions:{value:1},frequency:{max:1,per:'round'}}),kin);
+ assert.deepEqual(troop([1,2,3]).mechanics?.damageByActions?.map(d=>d[0].formula),['1d6','2d6','3d6']);
+ assert.equal(troop([1,2]).reason,'unread-cost');
+ assert.equal(troop([1,3,2]).reason,'unread-damage');
+}
+
 // 2. Every played entry binds to a production-instantiated creature,
 // passes the runtime validator, and is greenlit by native execution of each
 // degree of success.
 let checked=0;
 for(const r of compiledSaveActivities){
  const root=lookupCreature(r.parentId);
- if(!root?.strikes.length)continue;
+ assert.ok(root,r.id);
  const placement=instantiateCreature({compendiumId:r.parentId,id:'probe',spawnX:1,spawnY:1});
  const encounter={id:'monster-save-catalog',gridWidth:8,gridHeight:8,enemies:[placement],terrainTiles:[],pcSpawns:[],flagEffects:[]} as never;
  const actor=initializeCombatants([],encounter,[]).find(c=>c.side==='enemy')!;
@@ -108,27 +134,36 @@ for(const r of compiledSaveActivities){
  assert.deepEqual(eliteDefinition.damage,expected,r.id+' single elite damage adjustment');
  checked++;
 }
-assert.ok(checked>=75,'catalog sample '+checked);
+assert.ok(checked>=145,'catalog sample '+checked);
 
 // 3. The headless check notices a compiled activity that differs from its text.
-const wanted=['pathfinder-monster-core:mEjCLVRt7iDiNZL6','pathfinder-monster-core:6IBevff4lJOFl539'],roots=new Map<string,SourceDoc>();
+const wanted=['pathfinder-monster-core:mEjCLVRt7iDiNZL6','pathfinder-monster-core:6IBevff4lJOFl539','pathfinder-monster-core:LN7MXD38Zs2bDoW6','pathfinder-monster-core:XgGeD4fz5m7nQQlN','pathfinder-monster-core-2:8ODfZdicnvx4iVjm','pathfinder-npc-core:1GaKFngjw3Fp93CV','pathfinder-monster-core:2mg30nJR6P3HJDSd'],roots=new Map<string,SourceDoc>();
 for(const d of archiveDocs('data/pf2e-source'))if(wanted.includes(d.id))roots.set(d.id,d);
 const find=(root:string,name:string)=>{const d=roots.get(root)!,i=d.items!.find(x=>x.name===name)!;return {doc:i,entry:compileEntry(i,d)!};};
 const run=(name:string,root:string,change:(s:ReturnType<typeof publishedSave>)=>ReturnType<typeof publishedSave>=x=>x)=>{const {doc,entry}=find(root,name);return checkSaveEntry(entry,doc,new SeededRandom(3),40,change(publishedSave(doc)));};
-const shown='Stunning Display',breathed='Spirit Breath';
-for(const [name,root] of [[shown,wanted[0]],[breathed,wanted[1]]] as const){
+const shown='Stunning Display',breathed='Spirit Breath',moaned='Frightful Moan',blown='Forceful Winds',mobbed='Clutching Hands',hurled='Kernel Barrage',bitten='Blood Feast';
+for(const [name,root] of [[shown,wanted[0]],[breathed,wanted[1]],[moaned,wanted[2]],[blown,wanted[3]],[mobbed,wanted[4]],[hurled,wanted[5]],[bitten,wanted[6]]] as const){
  const clean=run(name,root);
  assert.deepEqual([clean.failures,clean.gaps],[[],[]],name);
  assert.ok(findCompiledEntry(find(root,name).entry.sourceId),name+' is played');
 }
 for(const [what,result] of Object.entries({
  dc:run(breathed,wanted[1],s=>({...s,dc:s.dc+3})),
- damage:run(breathed,wanted[1],s=>({...s,damage:[{...s.damage[0],flat:1}]})),
+ damage:run(breathed,wanted[1],s=>({...s,damage:[[{...s.damage[0][0],flat:1}]]})),
  area:run(breathed,wanted[1],s=>({...s,feet:s.feet-15})),
  recharge:run(breathed,wanted[1],s=>({...s,wait:{sides:12}})),
  conditions:run(shown,wanted[0],s=>({...s,degrees:s.degrees.map(d=>({...d,conditions:{}}))})),
  immunity:run(shown,wanted[0],s=>({...s,immuneSeconds:120})),
  allies:run(shown,wanted[0],s=>({...s,enemiesOnly:true})),
+ living:run(breathed,wanted[1],s=>({...s,living:true})),
+ grounded:run(breathed,wanted[1],s=>({...s,grounded:true})),
+ kin:run(breathed,wanted[1],s=>({...s,spares:'demon'})),
+ 'immune degree':run(moaned,wanted[2],s=>({...s,immuneAfter:[3]})),
+ push:run(blown,wanted[3],s=>({...s,degrees:s.degrees.map(d=>d.moved?{...d,moved:d.moved+5}:d)})),
+ 'action cost':run(mobbed,wanted[4],s=>({...s,damage:s.damage.map(()=>s.damage[0])})),
+ 'smaller area':run(hurled,wanted[5],s=>({...s,smallerFeet:s.feet})),
+ 'own space':run(bitten,wanted[6],s=>({...s,shape:'emanation',feet:5})),
+ 'lingering damage':run(bitten,wanted[6],s=>({...s,degrees:s.degrees.map(d=>({...d,persistent:[]}))})),
 }))assert.ok(result.failures.length,'a wrong '+what+' is noticed');
 
 // 4. A creature does not spend its turn on foes who are all immune already.

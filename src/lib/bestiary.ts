@@ -5,6 +5,7 @@ import {reactionWeaponRestriction} from './rules/integration/reactionStrikeWeapo
 import {makeSedacthyJaws} from './rules/integration/sedacthy';
 import { normalizeCreatureSize } from './rules/combat/gridGeometry';
 import raw from '../data/compendium/creatures.json';
+import {embeddedEntries} from './rules/imports/compiledEntries';
 import {standaloneThrownProfile} from './rules/integration/standaloneThrownProfiles';
 import physicalModes from '../data/compendium/runtime-monster-physical-modes.json';
 import reloadCatalog from '../data/compendium/runtime-monster-reload.json';
@@ -76,6 +77,8 @@ export function publishedCreatureAbilities(compendiumId:string):EnemyStatblock['
 }
 export function hasSupportedCombatAction(c:CreatureRecord):boolean{
  if(c.strikes.length)return true;
+ // A troop or swarm may fight only with area attacks that ask for saves.
+ if(embeddedEntries.get(c.id)?.some(e=>e.actions[0]?.effects[0]?.type==='save.activity'))return true;
  // A reviewed occupied-space affliction action can be a creature's entire offense.
  const affliction=c.traits.includes('swarm')?publishedAffliction(c.id):undefined;
  return !!affliction&&'abilityItemId' in affliction.source;
