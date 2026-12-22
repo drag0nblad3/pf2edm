@@ -8,7 +8,7 @@ import {cannotAct} from '../combat/conditionState';
 /** A fan that is a weapon or a carried item, held in one hand. */
 export function hasHeldDancerFan(a:Combatant):boolean{
  return a.weapons.some(w=>publishedHandFan(w.equipmentSourceId)&&a.weapons.filter(v=>v.id===w.id).length===1&&(a.heldWeaponHands?.[w.id]??0)===1)||
-  !!a.carriedItems?.some(i=>!i.borrowed&&!i.affixedToWeaponId&&i.hands===1&&a.heldItemHands?.[i.id]===1&&(!i.initialContainerId||a.unpackedItemIds?.includes(i.id))&&
+  !!a.carriedItems?.some(i=>!i.borrowed&&!i.affixedSourceId&&i.hands===1&&a.heldItemHands?.[i.id]===1&&(!i.initialContainerId||a.unpackedItemIds?.includes(i.id))&&
    a.carriedItems?.filter(j=>j.id===i.id).length===1&&publishedHandFan(i.fanSourceId));
 }
 

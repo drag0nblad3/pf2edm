@@ -274,6 +274,12 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
       if(d.category==='persistent')persistentOnHit.push({formula:`${d.count}d${d.sides}`,type:d.type,category:'persistent'});
       else if(!d.weapon){baseDiceCount+=d.count;extraPackets.push({amount:formula(`${d.count}d${d.sides}`).total*immediateMultiplier,type:d.type});}
     }
+    for(const d of options?.activatedDamage??[])if(d.category==='ordinary'){
+      // More damage of the same Strike: the weapon's own source facts still cover the hit.
+      baseDiceCount+=countFormulaDice(d.formula!);
+      const amount=formula(d.formula!).total*immediateMultiplier;
+      extraPackets.push({amount,type:d.damageType!,...(d.trait?{tags:[d.trait]}:{})});weaponComponentPackets++;
+    }
     if(enemyRider?.category==='persistent')persistentOnHit.push({formula:enemyRider.formula,type:enemyRider.type,category:'persistent'});
     if(enemyRider?.category==='packet'){baseDiceCount+=countFormulaDice(enemyRider.formula);extraPackets.push({amount:formula(enemyRider.formula).total*immediateMultiplier,type:enemyRider.type});}
     if(rageProfile?.damageType&&rageProfile.damage)extraPackets.push({amount:rageProfile.damage*immediateMultiplier,type:rageProfile.damageType});

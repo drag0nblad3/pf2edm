@@ -26,6 +26,7 @@ import {checkPassiveRules} from './fuzz-passive-rules';
 import {checkItemEntry} from './fuzz-item-entries';
 import {checkPoisonEntry} from './fuzz-poison-entries';
 import {checkFlightEntry} from './fuzz-flight-entries';
+import {checkManeuverEntry} from './fuzz-maneuver-entries';
 import {checkPlayerDefense} from './fuzz-player-defenses';
 import {checkReactionEntry,placementGap} from './fuzz-reaction-entries';
 import {checkCreatureSurvival,checkSurvivalEntry} from './fuzz-survival-entries';
@@ -34,6 +35,8 @@ import {checkMutagenEntry} from './fuzz-mutagen-entries';
 import {checkTreatmentEntry} from './fuzz-treatment-entries';
 import {checkUtilityEntry} from './fuzz-utility-entries';
 import {checkSaveEntry} from './fuzz-save-entries';
+import {weaponTalismanEffects} from '../src/lib/rules/effects/compiledTalismans';
+import {checkMovementTalisman,checkSurvivalTalisman} from './fuzz-armor-talisman-entries';
 import {checkTalismanEntry} from './fuzz-talisman-entries';
 import {checkWornEntry} from './fuzz-worn-entries';
 import {wornSourceRules} from './entry-worn-rules';
@@ -122,7 +125,7 @@ export type GapKind='data'|'engine'|'harness';
 const dataGaps=new Set(['creature is not in the runtime bestiary','creature has no supported combat action','creature cannot be placed','creature has no ready melee Strike',
  'creature is placed without its shield','the only allowed attack is missing from the runtime bestiary','item has no live stock']);
 const engineGaps=new Set(['no live action plays these mechanics','no live action plays this defense','owner is not granted the live action',
- 'poison has no live delivery','no poisoned Strike','no poisoned Strike is native']);
+ 'poison has no live delivery','no poisoned Strike','no poisoned Strike is native','no melee Strike lists it','a Strike that lists it is not native']);
 export const gapKind=(gap:string):GapKind=>dataGaps.has(gap)?'data':engineGaps.has(gap)||gap.startsWith('owner Strike not native: ')?'engine':'harness';
 const catalogRow=()=>({sources:0,dni:0,nonMechanical:0,eligible:0,started:0,textComplete:0,verified:0});
 
@@ -153,7 +156,7 @@ export const sourceParts=(d:SourceDoc):SourceDoc[]=>d.type==='npc'||d.type==='ha
 export function playEntry(e:CompiledEntry,d:SourceDoc,seed:number,trials:number,runtime:readonly CompiledEntry[],effects:readonly SourceDoc[]):EntryPlay{
  const effect=e.actions[0].effects[0].type,rng=entryRandom(seed,e.sourceId);
  if(e.worn)return checkUseEntry(runtime.find(r=>r.sourceId===e.sourceId),d,rng);
- return effect==='movement.fly'?checkFlightEntry(e,rng,trials):effect==='save.activity'?checkSaveEntry(e,d,rng,Math.ceil(trials/4)):effect==='affliction.expose'?runtime.some(r=>r.sourceId===e.sourceId)?checkPoisonEntry(e,d,rng,Math.ceil(trials/2)):{trials:0,accepted:0,disrupted:0,gaps:['poison has no live delivery'],failures:[]}:['weapon.fundamental-runes','strike.extra-damage'].includes(effect)?checkTalismanEntry(e,d,rng,Math.ceil(trials/2),effects):effect==='item.treatment'?checkTreatmentEntry(e,d,rng,trials,effects):effect==='item.mutagen'?checkMutagenEntry(e,d,rng,Math.ceil(trials/2),effects):effect==='item.counteract'?checkCounteractEntry(e,d,rng,trials):effect==='strike.bomb'?checkBombEntry(e,d,rng,trials):effect==='item.rune'?checkRuneEntry(e,d,rng,trials):effect==='item.light'?checkLightEntry(e,d,rng,Math.ceil(trials/2)):effect==='item.utility'?checkUtilityEntry(e,d,rng,Math.ceil(trials/2)):effect==='item.coating'?checkCoatingEntry(e,d,rng,trials,effects):e.sourceKind==='item'?checkItemEntry(e,d,rng,trials,e,effects):effect==='reaction.survive'?(e.sourceKind==='creature'?checkCreatureSurvival:checkSurvivalEntry)(e,rng,trials):effect==='reaction.shield-block'&&e.sourceId.includes('/item:')?checkCreatureBlock(e,rng,trials):['reaction.raise-shield','reaction.shield-block'].includes(effect)||effect==='reaction.check-modifier'&&!e.sourceId.includes('/item:')?checkPlayerDefense(e,rng,trials):effect==='reaction.check-modifier'?checkDefenseEntry(e,rng,trials):checkReactionEntry(e,runtime,rng,trials);
+ return effect==='strike.maneuver'?checkManeuverEntry(e,d,rng,Math.ceil(trials/4)):effect==='movement.fly'?checkFlightEntry(e,rng,trials):effect==='save.activity'?checkSaveEntry(e,d,rng,Math.ceil(trials/4)):effect==='affliction.expose'?runtime.some(r=>r.sourceId===e.sourceId)?checkPoisonEntry(e,d,rng,Math.ceil(trials/2)):{trials:0,accepted:0,disrupted:0,gaps:['poison has no live delivery'],failures:[]}:e.sourceKind==='item'&&effect==='reaction.survive'?checkSurvivalTalisman(e,d,rng,trials*2):effect==='talisman.movement'?checkMovementTalisman(e,d,rng,trials,effects):weaponTalismanEffects.includes(effect)?checkTalismanEntry(e,d,rng,Math.ceil(trials/2),effects):effect==='item.treatment'?checkTreatmentEntry(e,d,rng,trials,effects):effect==='item.mutagen'?checkMutagenEntry(e,d,rng,Math.ceil(trials/2),effects):effect==='item.counteract'?checkCounteractEntry(e,d,rng,trials):effect==='strike.bomb'?checkBombEntry(e,d,rng,trials):effect==='item.rune'?checkRuneEntry(e,d,rng,trials):effect==='item.light'?checkLightEntry(e,d,rng,Math.ceil(trials/2)):effect==='item.utility'?checkUtilityEntry(e,d,rng,Math.ceil(trials/2)):effect==='item.coating'?checkCoatingEntry(e,d,rng,trials,effects):e.sourceKind==='item'?checkItemEntry(e,d,rng,trials,e,effects):effect==='reaction.survive'?(e.sourceKind==='creature'?checkCreatureSurvival:checkSurvivalEntry)(e,rng,trials):effect==='reaction.shield-block'&&e.sourceId.includes('/item:')?checkCreatureBlock(e,rng,trials):['reaction.raise-shield','reaction.shield-block'].includes(effect)||effect==='reaction.check-modifier'&&!e.sourceId.includes('/item:')?checkPlayerDefense(e,rng,trials):effect==='reaction.check-modifier'?checkDefenseEntry(e,rng,trials):checkReactionEntry(e,runtime,rng,trials);
 }
 export function fuzz(docs:readonly SourceDoc[],entries:readonly CompiledEntry[],seed=1,trials=96,corrections:EntryOverrides=overrideFile.entries as EntryOverrides,played?:ReadonlyMap<string,EntryPlay>):FuzzReport{
  const byId=new Map(entries.map(e=>[e.sourceId,e])),runtime=runtimeEntries(entries),failures:string[]=[...checkManualRefusal(entries)];

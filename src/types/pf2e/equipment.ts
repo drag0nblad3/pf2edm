@@ -3,7 +3,7 @@ import type {ConditionInstance,ConditionName} from './combat';
 
 export interface DamageComponent { formula: string; type: string; category?: string }
 export interface PersistentDamageComponent extends DamageComponent { persistentMultiplier?: 0.5 | 2; /** Status Speed penalty while this persistent damage lasts. */ speedPenaltyFt?: number; /** Removing the embedded material by Interact lowers the ongoing recovery DC. */ recoveryInteract?:true; expiresWithCondition?:ConditionInstance['expiresWithCondition']; counteractTarget?:ConditionInstance['counteractTarget'] }
-export interface DamagePacket { amount: number; type: string; precision?: number; defenseAlternative?:import('../../lib/rules/resolution/damage').ComponentDefenseAlternative }
+export interface DamagePacket { amount: number; type: string; precision?: number; /** Traits of this damage alone, such as holy. */ tags?:readonly string[]; defenseAlternative?:import('../../lib/rules/resolution/damage').ComponentDefenseAlternative }
 
 /** Actual weapon attempts, not the shared multiple attack penalty counter. */
 export interface TurnWeaponAttempt {
@@ -82,6 +82,8 @@ export type InventoryItemCategory =
 export interface InventoryItemEntry {
   /** Physical weapon hosting one source-bound talisman dose. Not an active effect. */
   affixedToWeaponId?:string;
+  /** Inventory entry of the armor hosting one source-bound talisman dose. */
+  affixedToArmorId?:string;
   id: string;
   name: string;
   quantity: number;

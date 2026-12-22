@@ -1,35 +1,29 @@
 import {spendItemUse} from '../resolution/itemUses';
 import {projectOwnedLengthMode} from '../../weaponEquipmentFacts';
 import {projectWornFundamentalMirror} from './handwrapsRunes';
-import type {Combatant,ConditionInstance} from '../../../types/pf2e';
+import type {Combatant,ConditionInstance,WeaponAttack} from '../../../types/pf2e';
 import type {ReactionChoice,RuleEvent,StateChange} from '../core/contracts';
 import type {StrikeGeometry} from './atomicStrike';
-import {combatActionRestrictions} from './combatConditionProjection';
+import {canActivateAffixed,unspentAffixed} from './affixedDose';
 import {weaponReady} from '../../playerEquipmentRules';
 import {runicWeaponEligible,effectiveRunicWeapon} from '../../playerRules';
 import {affixedActivation,affixedActivationTriggered} from '../effects/compiledTalismans';
 import {projectWeaponCoatings} from '../effects/compiledCoatings';
 import {talismanFits} from './talismanStock';
+import {criticalSpecializationActive,grantedCriticalSpecializationSupported} from './criticalSpecialization';
 
 export const AFFIXED_WEAPON_ACTIVATION='strike.affixed-weapon-activation';
 export const AFFIXED_WEAPON_WINDOW='affixed-weapon-activation';
 /** Opened on a hit, once the final degree is known. */
 export const AFFIXED_HIT_WINDOW='affixed-weapon-hit';
 const windows:Readonly<Record<string,RuleEvent['type']>>={[AFFIXED_WEAPON_WINDOW]:'check.before',[AFFIXED_HIT_WINDOW]:'check.degree'};
-const runeRank=(sourceId:string|undefined)=>affixedActivation(sourceId)?.runeRank;
 export function affixedWeaponDose(actor:Combatant,weaponId:string){
- if(actor.side!=='pc'||actor.masterCombatantId||actor.defeated||actor.mergedFamiliar||
-    combatActionRestrictions(actor,{id:AFFIXED_WEAPON_ACTIVATION,traits:['concentrate']}).length)return;
+ if(!canActivateAffixed(actor))return;
  const weapons=actor.weapons.filter(w=>w.id===weaponId),weapon=weapons[0];
  if(weapons.length!==1||!runicWeaponEligible(weapon)||!weaponReady(actor,weapon))return;
- const links=(actor.carriedItems??[]).filter(i=>i.affixedToWeaponId===weaponId),link=links[0];
- if(links.length!==1||!link.consumableId||link.drawAllowed||actor.heldItemHands?.[link.id]||
-    actor.reservedDose===link.consumableId||actor.gearLoans?.some(l=>l.item===link.id))return;
- const stocks=(actor.consumables??[]).filter(c=>c.id===link.consumableId),stock=stocks[0];
- if(stocks.length!==1||stock.category!=='talisman'||stock.name!==link.name||stock.equipmentSourceId!==link.affixedSourceId||
-    !talismanFits(stock.equipmentSourceId,weapon)||
-    !Number.isSafeInteger(stock.quantity)||!Number.isSafeInteger(stock.usedThisSession)||stock.usedThisSession<0||stock.quantity-stock.usedThisSession!==1||
-    stock.infused||stock.quickAlchemyExpiry)return;
+ const dose=unspentAffixed(actor,(actor.carriedItems??[]).filter(i=>i.affixedToWeaponId===weaponId));
+ if(!dose||!talismanFits(dose.stock.equipmentSourceId,weapon))return;
+ const {stock,link}=dose;
  return {stock,link,activation:affixedActivation(stock.equipmentSourceId)!,weapon};
 }
 export function affixedWeaponChoices(state:readonly Combatant[],trigger:RuleEvent,g:StrikeGeometry):ReactionChoice[]{
@@ -40,6 +34,8 @@ export function affixedWeaponChoices(state:readonly Combatant[],trigger:RuleEven
     !state.some(c=>c.id===trigger.targetIds[0]&&!c.defeated))return [];
  const dose=affixedWeaponDose(actor,weaponId);
  const {degree,offGuard}=trigger.data;
+ // Nothing to gain from an effect the critical hit already has, and one the game cannot settle is never sold.
+ if(dose?.activation.criticalSpecialization&&(criticalSpecializationActive(actor,dose.weapon,state.find(c=>c.id===trigger.targetIds[0]),offGuard===true)||!grantedCriticalSpecializationSupported(actor,dose.weapon)))return [];
  return dose&&affixedActivationTriggered(dose.activation,{actorId:actor.id,targetId:trigger.targetIds[0],event:trigger.type,...(typeof degree==='string'?{degree}:{}),offGuard:offGuard===true})?[{id:JSON.stringify([trigger.id,actor.id,dose.stock.id]),eventId:trigger.id,reactorId:actor.id,actionId:dose.stock.equipmentSourceId!}]:[];
 }
 export function affixedWeaponActivationChange(state:readonly Combatant[],choice:ReactionChoice,trigger:RuleEvent,g:StrikeGeometry):StateChange{
@@ -57,39 +53,52 @@ export function applyAffixedWeaponActivation(state:readonly Combatant[],change:S
  const dose=affixedWeaponDose(actor,d.weaponId);
  if(!dose||d.stockId!==dose.stock.id||d.previousUses!==dose.stock.usedThisSession||change.source.id!==dose.stock.equipmentSourceId||
     change.source.name!==dose.stock.name||change.id!==JSON.stringify([d.eventId,actor.id,dose.stock.id])+':activate')throw Error('Unbound affixed activation receipt');
- const consumables=spendItemUse(actor,dose.stock.id).consumables,rank=dose.activation.runeRank;
- if(!String(d.eventId).endsWith(':'+dose.activation.event+':'+(rank?AFFIXED_WEAPON_WINDOW:AFFIXED_HIT_WINDOW)))throw Error('Affixed activation answered the wrong window');
- // Extra damage belongs to the triggering hit; only runes stay on the weapon.
- if(!rank)return state.map(c=>c.id!==actor.id?c:{...c,consumables});
- const effect:ConditionInstance={name:'Runic Weapon',sourceId:change.source.id,applicationId:dose.stock.id,weaponId:d.weaponId,value:rank,
-   durationRounds:1,expiresOnId:actor.id,expiresAt:'end'};
+ const consumables=spendItemUse(actor,dose.stock.id).consumables,{runeRank:rank,weaponTraits,weakness}=dose.activation;
+ if(!String(d.eventId).endsWith(':'+dose.activation.event+':'+(dose.activation.event==='check.before'?AFFIXED_WEAPON_WINDOW:AFFIXED_HIT_WINDOW)))throw Error('Affixed activation answered the wrong window');
+ // Extra damage and specialization belong to the triggering hit; the rest stays.
+ const shared={sourceId:change.source.id,applicationId:dose.stock.id,expiresOnId:actor.id};
+ const effect:ConditionInstance|undefined=rank?{name:'Runic Weapon',...shared,weaponId:d.weaponId,value:rank,durationRounds:1,expiresAt:'end'}:
+  weaponTraits?{name:'Consumable Effect',...shared,weaponId:d.weaponId,durationRounds:10,expiresAt:'start'}:
+  weakness?{name:'Consumable Effect',...shared,value:weakness.value,durationRounds:2,expiresAt:'end'}:undefined;
+ if(!effect)return state.map(c=>c.id!==actor.id?c:{...c,consumables});
  return state.map(c=>c.id!==actor.id?c:{...c,consumables,
-  conditions:[...c.conditions.filter(k=>!(k.name==='Runic Weapon'&&k.sourceId===change.source.id&&k.weaponId===d.weaponId)),effect]});
+  conditions:[...c.conditions.filter(k=>!(k.name===effect.name&&k.sourceId===effect.sourceId&&k.weaponId===effect.weaponId)),effect]});
 }
 /** This marker is trusted only with matching immutable attachment and spent
  * stock. Existing turn duration logic removes it at the owner's end. */
-export function isAffixedRuneMarker(c:ConditionInstance){return c.name==='Runic Weapon'&&!!runeRank(c.sourceId);}
-export function activeAffixedRuneMarker(actor:Combatant,c:ConditionInstance){
- if(!isAffixedRuneMarker(c)||!c.applicationId||!c.weaponId||c.value!==runeRank(c.sourceId)||
-    c.durationRounds!==1||c.expiresAt!=='end'||c.expiresOnId!==actor.id||c.expiresAtSeconds!==undefined)return false;
- const links=(actor.carriedItems??[]).filter(i=>i.affixedToWeaponId===c.weaponId);
+export function isAffixedMarker(c:ConditionInstance){
+ const a=affixedActivation(c.sourceId);
+ return c.name==='Runic Weapon'?!!a?.runeRank:c.name==='Consumable Effect'&&!!(a?.weaponTraits||a?.weakness);
+}
+export function activeAffixedMarker(actor:Combatant,c:ConditionInstance){
+ if(!isAffixedMarker(c)||!c.applicationId||c.expiresOnId!==actor.id||c.expiresAtSeconds!==undefined)return false;
+ const a=affixedActivation(c.sourceId)!,rounds=a.runeRank?1:a.weaponTraits?10:2;
+ if(!c.weaponId!==!!a.weakness||c.value!==(a.runeRank??a.weakness?.value)||!Number.isSafeInteger(c.durationRounds)||c.durationRounds!<1||c.durationRounds!>rounds||
+    c.expiresAt!==(a.weaponTraits?'start':'end'))return false;
+ const links=(actor.carriedItems??[]).filter(i=>i.affixedToWeaponId!==undefined&&(c.weaponId?i.affixedToWeaponId===c.weaponId:i.consumableId===c.applicationId));
  const stocks=(actor.consumables??[]).filter(s=>s.id===c.applicationId);
  return links.length===1&&links[0].consumableId===c.applicationId&&links[0].affixedSourceId===c.sourceId&&stocks.length===1&&
   stocks[0].equipmentSourceId===c.sourceId&&stocks[0].category==='talisman'&&stocks[0].usedThisSession===stocks[0].quantity&&
   Number.isSafeInteger(stocks[0].quantity)&&stocks[0].quantity>0;
 }
+/** The weapon with the traits its own active talisman gives it. */
+export function withAffixedTraits(actor:Combatant,w:WeaponAttack):WeaponAttack{
+ const gained=actor.conditions.filter(c=>c.weaponId===w.id&&activeAffixedMarker(actor,c)).flatMap(c=>affixedActivation(c.sourceId)!.weaponTraits??[])
+  .filter(t=>!w.traits.some(x=>x.trim().toLowerCase()===t));
+ return gained.length?{...w,traits:[...w.traits,...gained]}:w;
+}
 export function projectAffixedWeaponRunes(state:readonly Combatant[]):Combatant[]{
  return state.map(raw=>{
   if(!raw.weapons?.length)return raw;
   const a=projectWeaponCoatings(raw);
-  const effects=a.conditions.filter(c=>activeAffixedRuneMarker(a,c));
+  const effects=a.conditions.filter(c=>c.weaponId&&activeAffixedMarker(a,c));
   if(!effects.length){
    const weapons=a.weapons.map(w=>projectOwnedLengthMode(a,w));
    return projectWornFundamentalMirror(weapons.every((w,i)=>w===a.weapons[i])?a:{...a,weapons});
   }
   return projectWornFundamentalMirror({...a,weapons:a.weapons.map(w=>{
-   const ranks=effects.filter(c=>c.weaponId===w.id).map(c=>c.value!);
-   return projectOwnedLengthMode(a,ranks.length?effectiveRunicWeapon(w,Math.max(...ranks)):w);
+   const ranks=effects.filter(c=>c.weaponId===w.id).flatMap(c=>c.value??[]),own=withAffixedTraits(a,w);
+   return projectOwnedLengthMode(a,ranks.length?effectiveRunicWeapon(own,Math.max(...ranks)):own);
   })});
  });
 }

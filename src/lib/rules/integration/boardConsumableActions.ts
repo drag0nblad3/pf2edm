@@ -2,7 +2,8 @@ import {isUtilityOil} from '../effects/compiledUtilityOils';
 import {spendItemUse} from '../resolution/itemUses';
 import {conditionCounteractDoseSource} from './conditionCounteractDose';
 import {externalRemedySource} from './externalRemedyDefinitions';
-import {activatesFromWeapon} from './talismanStock';
+import {armorTalisman} from '../effects/compiledTalismans';
+import {activatesWhenAffixed} from './talismanStock';
 import { objectItemReview } from '../../compendium/reviewedObjectItems';
 import {isVoidHealingOilSource} from './healingConsumableAdmission';
 import {isPreventiveDoseSource} from './timedConsumableEffects';
@@ -76,6 +77,8 @@ interface BoardConsumableContext {
   /** Apply Poison: put a held injury poison on a wielded weapon (native resolver). */
   tryApplyPoison?:(itemId:string)=>string|undefined;
   /** Apply an oil: choose a weapon or armor within reach (native resolver). */
+  /** Refusal reason, or undefined when the armor talisman was activated. */
+  tryActivateAffixed?:(itemId:string)=>string|undefined;
   tryApplyCoating?:(itemId:string)=>string|undefined;
   tryNativeDamageItem?:(itemId:string,targetId:string)=>boolean;
   activeCombatant: Combatant | null | undefined;
@@ -97,13 +100,14 @@ interface BoardConsumableContext {
 }
 
 /** Legacy consumable settlement. */
-export function executeBoardConsumable({ tryApplyCoating, tryApplyPoison, tryObjectItem, pendingHeroReroll, tryNativeDamageItem, tryNativeHealingItem, tryNativeBomb, activeCombatant, activeActionsRemaining, combatants, selectedTarget, showResultBanner, spendActions, focusActionAndReturn, spawnVfx, applyDamageToCombatant, pushLog, tileMap, recordEnemyAcDeduction, setCombatants, healCombatant, spawnFloat, setConsumablesUsedByPc }: BoardConsumableContext, itemId: string, mutagenSkill?:string): void {
+export function executeBoardConsumable({ tryActivateAffixed, tryApplyCoating, tryApplyPoison, tryObjectItem, pendingHeroReroll, tryNativeDamageItem, tryNativeHealingItem, tryNativeBomb, activeCombatant, activeActionsRemaining, combatants, selectedTarget, showResultBanner, spendActions, focusActionAndReturn, spawnVfx, applyDamageToCombatant, pushLog, tileMap, recordEnemyAcDeduction, setCombatants, healCombatant, spawnFloat, setConsumablesUsedByPc }: BoardConsumableContext, itemId: string, mutagenSkill?:string): void {
     if(pendingHeroReroll)return;
     if (!activeCombatant || activeCombatant.side !== 'pc' || activeActionsRemaining < 1) return;
     const item = activeCombatant.consumables?.find((i) => i.id === itemId && i.quantity > i.usedThisSession);
     if (!item||activeCombatant.reservedDose===itemId||item.equipmentSourceId===TORCH_SOURCE) return;
     if(compiledLight(item.equipmentSourceId)){showResultBanner({actorName:activeCombatant.name,actionName:item.name,headline:'Prepare light before battle',detail:'Use the expedition Light sources panel to activate this item.',tone:'info'});return;}
-    if(activatesFromWeapon(item)){showResultBanner({actorName:activeCombatant.name,actionName:item.name,headline:'Activate during Strike',detail:'Affix to a weapon in the roster, then choose the free activation before its ordinary Strike roll.',tone:'info'});return;}
+    if(armorTalisman(item.equipmentSourceId)?.movement){const reason=tryActivateAffixed?tryActivateAffixed(item.id):'Talismans are unavailable here';if(reason)showResultBanner({actorName:activeCombatant.name,actionName:item.name,headline:'Cannot activate talisman',detail:reason,tone:'info'});return;}
+    if(activatesWhenAffixed(item)){showResultBanner({actorName:activeCombatant.name,actionName:item.name,headline:'Offered when it applies',detail:'Affix it in the roster first. Its free activation is then offered as a choice when its trigger happens.',tone:'info'});return;}
     // A malformed reviewed timed drink must never reach a legacy damage route.
     if((isPreventiveDoseSource(item)||isVoidHealingOilSource(item)||externalRemedySource(item.equipmentSourceId)||conditionCounteractDoseSource(item.equipmentSourceId))&&item.damageFormula){showResultBanner({actorName:activeCombatant.name,actionName:item.name,headline:'Activation unavailable',detail:'This timed dose has an unsupported damage payload.',tone:'info'});return;}
     if(item.category==='bomb'&&item.equipmentSourceId&&item.riderManual){showResultBanner({actorName:activeCombatant.name,actionName:item.name,headline:'Activation unavailable',detail:item.riderManual,tone:'info'});return;}
