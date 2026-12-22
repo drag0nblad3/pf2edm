@@ -7,6 +7,7 @@ import {isVoidHealingOilSource} from './healingConsumableAdmission';
 import {isPreventiveDoseSource} from './timedConsumableEffects';
 import {consumableLightProfile} from './consumableLightDefinitions';
 import {TORCH_SOURCE} from './illumination';
+import {isCoatingDose} from '../effects/compiledCoatings';
 import {isPlayerInjuryPoison} from '../imports/playerInjuryPoisons';
 import {settleCombatConditionGrants,clearCombatConditions} from './combatConditionGrants';
 import {grantCombatTemporaryHp} from './combatTemporaryHp';
@@ -73,6 +74,8 @@ interface BoardConsumableContext {
   tryObjectItem?:(itemId:string)=>boolean;
   /** Apply Poison: put a held injury poison on a wielded weapon (native resolver). */
   tryApplyPoison?:(itemId:string)=>string|undefined;
+  /** Apply an oil: choose a weapon or armor within reach (native resolver). */
+  tryApplyCoating?:(itemId:string)=>string|undefined;
   tryNativeDamageItem?:(itemId:string,targetId:string)=>boolean;
   activeCombatant: Combatant | null | undefined;
   activeActionsRemaining: number;
@@ -93,7 +96,7 @@ interface BoardConsumableContext {
 }
 
 /** Legacy consumable settlement. */
-export function executeBoardConsumable({ tryApplyPoison, tryObjectItem, pendingHeroReroll, tryNativeDamageItem, tryNativeHealingItem, tryNativeBomb, activeCombatant, activeActionsRemaining, combatants, selectedTarget, showResultBanner, spendActions, focusActionAndReturn, spawnVfx, applyDamageToCombatant, pushLog, tileMap, recordEnemyAcDeduction, setCombatants, healCombatant, spawnFloat, setConsumablesUsedByPc }: BoardConsumableContext, itemId: string, mutagenSkill?:string): void {
+export function executeBoardConsumable({ tryApplyCoating, tryApplyPoison, tryObjectItem, pendingHeroReroll, tryNativeDamageItem, tryNativeHealingItem, tryNativeBomb, activeCombatant, activeActionsRemaining, combatants, selectedTarget, showResultBanner, spendActions, focusActionAndReturn, spawnVfx, applyDamageToCombatant, pushLog, tileMap, recordEnemyAcDeduction, setCombatants, healCombatant, spawnFloat, setConsumablesUsedByPc }: BoardConsumableContext, itemId: string, mutagenSkill?:string): void {
     if(pendingHeroReroll)return;
     if (!activeCombatant || activeCombatant.side !== 'pc' || activeActionsRemaining < 1) return;
     const item = activeCombatant.consumables?.find((i) => i.id === itemId && i.quantity > i.usedThisSession);
@@ -104,6 +107,7 @@ export function executeBoardConsumable({ tryApplyPoison, tryObjectItem, pendingH
     if((isPreventiveDoseSource(item)||isVoidHealingOilSource(item)||externalRemedySource(item.equipmentSourceId)||conditionCounteractDoseSource(item.equipmentSourceId))&&item.damageFormula){showResultBanner({actorName:activeCombatant.name,actionName:item.name,headline:'Activation unavailable',detail:'This timed dose has an unsupported damage payload.',tone:'info'});return;}
     if(item.category==='bomb'&&item.equipmentSourceId&&item.riderManual){showResultBanner({actorName:activeCombatant.name,actionName:item.name,headline:'Activation unavailable',detail:item.riderManual,tone:'info'});return;}
     if(objectItemReview(item.equipmentSourceId)){tryObjectItem?.(item.id);return;}
+    if(isCoatingDose(item)){const reason=tryApplyCoating?tryApplyCoating(item.id):'Oils are unavailable here';if(reason)showResultBanner({actorName:activeCombatant.name,actionName:item.name,headline:'Cannot apply oil',detail:reason,tone:'info'});return;}
     if(isPlayerInjuryPoison(item.equipmentSourceId)){const reason=tryApplyPoison?tryApplyPoison(item.id):'Apply Poison is unavailable here';if(reason)showResultBanner({actorName:activeCombatant.name,actionName:item.name,headline:'Cannot apply poison',detail:reason,tone:'info'});return;}
     if(item.category==='scroll'&&item.scrollSpell){showResultBanner({actorName:activeCombatant.name,actionName:item.name,headline:'Cast from scroll',detail:'Draw the scroll and use its entry in the Spells tab.',tone:'info'});return;}
 

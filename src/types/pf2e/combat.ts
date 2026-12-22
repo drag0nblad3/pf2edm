@@ -207,6 +207,8 @@ export type ConditionName =
   | 'Deferred Condition'
   | 'Terrifying Resistance'
   | 'Consumable Effect'
+  /** An oil on a weapon (weaponId) or on worn armor; sourceId names the oil. */
+  | 'Item Coating'
   | 'Sanctuary'
   | 'Cat Nap'
   | 'Saoc Astrology'
