@@ -1,3 +1,4 @@
+import {unsettledStationaryReactors} from '../src/lib/rules/integration/stationaryMoveReactions';
 import './rules-social-skill-actions.cases';
 import './rules-athletics-maneuvers.cases';
 import './movement-presentation.cases';
@@ -24,7 +25,7 @@ import { playerActionPayment, playerTurnActions } from '../src/lib/playerRules';
 import type { WeaponAttack } from '../src/types/pf2e';
 import assert from 'node:assert/strict';
 import type { Combatant } from '../src/types/pf2e';
-import { initialCombatantSnapshot, updateLegacyCombatants, previewBasicAction, executeBasicAction, shieldRequest, standRequest, moveRequest } from '../src/lib/rules/integration/basicCombatActions';
+import { initialCombatantSnapshot, updateLegacyCombatants, previewBasicAction, executeBasicAction, resumeCombatAction, shieldRequest, standRequest, moveRequest } from '../src/lib/rules/integration/basicCombatActions';
 import { tickConditionDurations } from '../src/lib/combatEngine';
 import { computeMAP, evaluateDegreeOfSuccess } from '../src/lib/pf2eRules';
 const base = { id:'hero', name:'Hero', side:'pc', actionsRemaining:3, reactionAvailable:true, conditions:[],
@@ -125,6 +126,36 @@ const ally={...foe,id:'ally',side:'ally' as const};
 const reactors=reactiveStrikeCandidates(subject,subject,[subject,foe,ally],'stationary',()=>true);
 assert.equal(reactors.length,1);
 assert.equal(reactors[0].weapon.id,'long');
+// Standing opens its reaction window when it is over: the mover is already on
+// its feet, a critical hit has nothing to disrupt, and a decline costs nothing.
+{
+ const claw={id:'claw',name:'Claw',group:'brawling',isRanged:false,reachFt:5,attackBonus:10,damageDice:1,damageDie:6,damageBonus:2,damageType:'slashing',reload:0,traits:['Unarmed'],propertyRunes:[]} as unknown as WeaponAttack;
+ const saves={fortitude:5,reflex:5,will:5};
+ const riser={...subject,conditions:[{name:'Prone'}],actionsRemaining:2,quickenedAction:false,currentHp:50,maxHp:50,tempHp:0,level:4,ac:15,weapons:[],saves} as Combatant;
+ const watcher={...foe,x:1,weapons:[claw],reactionAvailable:true,level:4,ac:15,saves} as Combatant;
+ const board={gridWidth:8,gridHeight:8,ambientLight:'bright'} as CombatEncounterData,tileMap=new Map();
+ const g={encounter:board,tileMap,strike:{encounter:board,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:riser.id,defensiveWindows:true,outcomeWindows:true}};
+ const top={next:()=>0.999},request=standRequest('stand-window',riser.id);
+ const opened=dispatchCombatAction(initialCombatantSnapshot([riser,watcher]),request,0,g,top).snapshot;
+ assert.deepEqual(opened.pending?.choices.map(c=>c.actionId),['reaction:reactive-strike']);
+ assert.deepEqual(opened.pending!.workingState.find(c=>c.id===riser.id)!.conditions,[]);
+ const answer=(choiceId:string|null)=>resumeCombatAction(structuredClone(opened),{id:'answer',transactionId:request.id,windowId:opened.pending!.windowId,choiceId},opened.revision,g,top).snapshot;
+ const actor=(s:typeof opened,id:string)=>s.state.find(c=>c.id===id)!;
+ const struck=answer(opened.pending!.choices[0].id),declined=answer(null);
+ assert.equal(struck.receipts[0].status,'completed');
+ assert.ok(actor(struck,riser.id).currentHp<50);
+ for(const s of [struck,declined])assert.deepEqual([actor(s,riser.id).conditions.length,actor(s,riser.id).actionsRemaining],[0,1]);
+ assert.deepEqual([struck,declined].map(s=>actor(s,watcher.id).reactionAvailable),[false,true]);
+ assert.deepEqual(unsettledStationaryReactors(struck.receipts[0].events),[],'the board must not Strike again');
+ const alone=dispatchCombatAction(initialCombatantSnapshot([riser]),request,0,g,top).snapshot.receipts[0];
+ assert.ok(!alone.events.some(e=>e.data.window),'an uneventful Stand keeps its old receipt');
+ // A Strike the resolver cannot run is named for the board, never dropped.
+ const unknown={...watcher,weapons:[{...claw,attackEffects:['unmigrated-effect']}]} as Combatant;
+ const left=dispatchCombatAction(initialCombatantSnapshot([riser,unknown]),request,0,g,top).snapshot;
+ assert.ok(!left.pending);
+ assert.deepEqual(unsettledStationaryReactors(left.receipts[0].events),[watcher.id]);
+ assert.equal(unsettledStationaryReactors(executeBasicAction(initialCombatantSnapshot([riser,watcher]),request,0).receipts[0].events),undefined,'no encounter authority');
+}
 assert.equal(reactiveStrikeCandidates(subject,subject,[foe],'stationary',()=>false).length,0);
 assert.equal(reactiveStrikeCandidates(subject,subject,[{...foe,reactionAvailable:false}],'manipulate',()=>true).length,0);
 assert.deepEqual(playerActionPayment(0,true,true,1,'stride',['stride','strike']),{regularCost:0,useQuickened:true,useTandem:false});
