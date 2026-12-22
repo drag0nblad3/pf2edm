@@ -20,9 +20,9 @@ function collectManeuvers(rows){
    const start=result.length;
    for(const weapon of candidates){
    const s=weapon.system,parts=Object.values(s.damageRolls??{});
-   // A grabbing Strike may also carry one of the creature's own poisons. One
+   // A grabbing Strike may also carry one of the creature's own staged poisons. One
    // without a live delivery still blocks the Strike (publishedMixedManeuver).
-   const venom=root.items.filter(i=>i.type==='action'&&i.system.actionType?.value==='passive'&&JSON.stringify(i.system.traits?.value)==='["poison"]').map(slugOf);
+   const venom=root.items.filter(i=>i.type==='action'&&i.system.actionType?.value==='passive'&&JSON.stringify(i.system.traits?.value)==='["poison"]'&&/<strong>Stage 1<\/strong>/.test(i.system.description?.value??'')).map(slugOf);
    const mixed=effect==='grab'&&s.attackEffects.value.length===2&&s.attackEffects.value.filter(x=>x!=='grab').every(x=>venom.includes(x));
    if(s.range!==null&&s.range!==undefined||(!mixed&&s.attackEffects.value.length!==1)||s.attackEffects.custom||s.description?.value!==''||s.rules?.length!==0||!parts.length||parts.some(p=>p.category)||!Number.isInteger(s.bonus?.value)||!Array.isArray(s.traits?.value))continue;
    const m=/^(\d+)d(\d+)([+-]\d+)?$/i.exec(String(parts[0].damage).replace(/\s+/g,''));

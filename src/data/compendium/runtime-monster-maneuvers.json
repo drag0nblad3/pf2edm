@@ -3100,32 +3100,6 @@
       ]
     },
     {
-      "parentId": "pathfinder-monster-core:H9CHNiW18cRFocNO",
-      "weaponId": "8cXuUewtlaWaE5MT",
-      "abilityId": "pathfinder-monster-core:H9CHNiW18cRFocNO/item:mfooCk9alzoismP0",
-      "effect": "grab",
-      "level": 5,
-      "name": "Tendril",
-      "reachFt": 5,
-      "attackBonus": 15,
-      "damageDice": 2,
-      "damageDie": 8,
-      "damageBonus": 6,
-      "damageType": "bludgeoning",
-      "formula": "2d8 + 6",
-      "traits": [],
-      "packets": [
-        {
-          "formula": "2d8 + 6",
-          "type": "bludgeoning"
-        }
-      ],
-      "attackEffects": [
-        "grab",
-        "nauseating-slap"
-      ]
-    },
-    {
       "parentId": "pathfinder-monster-core:Hl1Nnnda8KSf0Obp",
       "weaponId": "t8m638wy4P8pa4PZ",
       "abilityId": "pathfinder-monster-core:Hl1Nnnda8KSf0Obp/item:hegoW9J1eMFWn0I6",
