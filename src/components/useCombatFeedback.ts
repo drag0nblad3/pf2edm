@@ -1,6 +1,7 @@
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {attachCues,feedbackEvent,mergeAreaEvents,messageCoversCue,projectUnitCues,saveCue,type CombatFeedbackEvent,type UnitCue} from '../lib/rules/combat/combatFeedback';
 import {occupiesSquare} from '../lib/combatEngine';
+import {announcedTexts} from './createTacticalVfxActions';
 import type {FloatingText} from '../types/pf2e';
 import type {TacticalBoardViewContext} from './TacticalCombatBoard';
 
@@ -13,7 +14,7 @@ export const floatTone=(cue:UnitCue):FloatingText['tone']=>cue.kind==='save'?(cu
 
 /** Board-local narration of committed results. Never read by rules or saves. */
 export function useCombatFeedback(context:TacticalBoardViewContext){
-  const {logs,storedCombatants:units,floatingTexts,round,activeCombatant,spawnFloat,resultBanner,focusActionAndReturn,vfxEvents}=context;
+  const {logs,storedCombatants:units,round,activeCombatant,spawnFloat,resultBanner,focusActionAndReturn,vfxEvents}=context;
   const [events,setEvents]=useState<CombatFeedbackEvent[]>([]);
   const eventsRef=useRef(events);
   /** Refs move with every change: on a slow frame a timer can run before the next render. */
@@ -26,7 +27,6 @@ export function useCombatFeedback(context:TacticalBoardViewContext){
   const pending=useRef<UnitCue[]>([]);
   const timer=useRef<number|undefined>(undefined);
   const counter=useRef(0);
-  const messages=useRef(new Map<string,{text:FloatingText;at:number;used:boolean}>());
   const live=useRef({units,round,spawnFloat,focusActionAndReturn});
   live.current={units,round,spawnFloat,focusActionAndReturn};
 
@@ -35,13 +35,6 @@ export function useCombatFeedback(context:TacticalBoardViewContext){
   const boardBefore=useRef(units);
 
   const queueRef=useRef<(cues:readonly UnitCue[])=>void>(()=>{});
-
-  // Text spawned by the actions themselves, remembered so a cue is not repeated.
-  useEffect(()=>{
-    const now=Date.now();
-    for(const text of floatingTexts)if(!messages.current.has(text.id))messages.current.set(text.id,{text,at:now,used:false});
-    for(const [id,m] of messages.current)if(now-m.at>CAUSE_WINDOW_MS)messages.current.delete(id);
-  },[floatingTexts]);
 
   useEffect(()=>{
     const seen=seenLogs.current!;
@@ -88,9 +81,13 @@ export function useCombatFeedback(context:TacticalBoardViewContext){
     for(const cue of cues){
       const unit=current.find(u=>u.id===cue.unitId);
       if(!unit)continue;
-      const said=[...messages.current.values()].find(m=>!m.used&&messageCoversCue(m.text.text,cue)&&occupiesSquare(unit,Math.round(m.text.x),Math.round(m.text.y)));
+      const said=announcedTexts.find(m=>!m.used&&now-m.at<CAUSE_WINDOW_MS&&messageCoversCue(m.text.text,cue)&&occupiesSquare(unit,Math.round(m.text.x),Math.round(m.text.y)));
       if(said)said.used=true;
-      else show(unit.x,unit.y,cue.label,floatTone(cue));
+      else{
+        show(unit.x,unit.y,cue.label,floatTone(cue));
+        // Our own text must not stand in for the next change.
+        const own=announcedTexts.at(-1);if(own)own.used=true;
+      }
     }
     const fresh=new Set([...born.current].filter(([,at])=>now-at<CAUSE_WINDOW_MS).map(([id])=>id));
     for(const id of born.current.keys())if(!fresh.has(id))born.current.delete(id);

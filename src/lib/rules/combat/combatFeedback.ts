@@ -184,8 +184,8 @@ export function feedbackEvent(entry:CombatLogEntry,units:readonly (Pick<Combatan
   return {
     id:entry.id,round:entry.round,...(actorId?{actorId}:{}),actorName:entry.actorName,side:entry.side,action,
     ...(cost?{cost:digits?'◆'.repeat(Number(digits)):cost}:{}),
-    // The effect chips already carry damage; a zero there reads as a mistake.
-    detail:byHand?'Cost paid. Work out its effect yourself, then record it with the hammer button.':entry.detail.replace(/ · 0 [\w ]*damage/,''),outcome:byHand?{label:'Resolve by hand',tone:'neutral'}:refused?{label:'Not possible',tone:'neutral'}:entry.isSecret||entry.check==='save'?undefined:outcomeFor(entry.degree,entry.check==='attack'||ATTACK.test(entry.action+' '+entry.detail)||!!units.find(u=>u.id===actorId)?.weapons?.some(w=>w.name===action)),
+    // Effects that deal no damage log an untyped zero; a real zero means it was all prevented.
+    detail:byHand?'Cost paid. Work out its effect yourself, then record it with the hammer button.':entry.detail.replace(/ · 0 {2}damage/,'').replace(/ · 0 (\w+ )?damage/g,' · no $1damage'),outcome:byHand?{label:'Resolve by hand',tone:'neutral'}:refused?{label:'Not possible',tone:'neutral'}:entry.isSecret||entry.check==='save'?undefined:outcomeFor(entry.degree,entry.check==='attack'||ATTACK.test(entry.action+' '+entry.detail)||!!units.find(u=>u.id===actorId)?.weapons?.some(w=>w.name===action)),
     targetIds:refused?[]:[...new Set(targets)],move:!refused&&MOVES.test(action),refused,effects:[],
   };
 }
