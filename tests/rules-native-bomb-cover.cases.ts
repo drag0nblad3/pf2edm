@@ -158,7 +158,8 @@ import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
 console.log('Alchemist Goggles: native generated Quick Vial source, ordinary throw and Quick Bomber');
 
 // Published shrapnel material and Dread Ampoule rider, through owned native throws.
-import {publishedBombItem,publishedBombExtraMechanics} from '../src/lib/alchemistClass';
+import {publishedBombItem} from '../src/lib/alchemistClass';
+import {bombMechanics} from '../src/lib/rules/effects/compiledBombs';
 const extraBombRows=[
  ['equipment:ds0OdA989ZZw9km1','fear',1],['equipment:IvFEJqp2MUew65nQ','fear',3],
  ['equipment:kpJmjm843vaMZjIu','fear',11],['equipment:MCHYtxP8E7njLC3s','fear',17],
@@ -171,7 +172,7 @@ for(const [id,kind,level] of extraBombRows){
  const bound=publishedBombItem(source);
  assert.ok(bound&&!bound.riderManual,source.n);
  assert.equal(bound.itemLevel,level);
- const mechanic=publishedBombExtraMechanics(id);
+ const mechanic=bombMechanics(id);
  if(kind==='fear')assert.ok(mechanic?.effectTraits?.includes('mental'));
  else assert.equal(mechanic?.material,kind);
  if(level>4)continue; // Higher tiers share the same published contract.
@@ -213,7 +214,7 @@ for(const [id,kind,level] of extraBombRows){
  assert.ok(replay.kind==='native'&&replay.result.status==='replayed');
  assert.deepEqual(replay.result.snapshot.state,after);
 }
-assert.equal(publishedBombExtraMechanics('equipment:forged'),undefined);
+assert.equal(bombMechanics('equipment:forged'),undefined);
 console.log('Dread Ampoule, Nail Bomb and Silverscrap Bomb: source tiers, native stock, rider immunity, material weakness and splash');
 
 import {addInventoryItem,ensureCharacterInventory,setInventoryItemInvested} from '../src/lib/inventoryState';
@@ -249,7 +250,7 @@ for(const [id,kind,level,riderValue] of [
  const bound=publishedBombItem(lookupEquipment(id)!);
  assert.ok(bound&&!bound.riderManual,id);assert.equal(bound.itemLevel,level);
  assert.equal(bound.appliesConditionToTarget?.value,riderValue);
- assert.equal(publishedBombExtraMechanics(id)?.recipient,kind);
+ assert.equal(bombMechanics(id)?.recipient,kind);
  if(level>3)continue;
  const item:ConsumableItem={...bound,id:'energy-bomb',quantity:1,usedThisSession:0};
  const owner:Combatant={...hero,x:0,y:0,size:'Medium',level:3,playerAttributes:{str:0,dex:2,con:0,int:0,wis:0,cha:0},className:undefined,conditions:[],feats:[],consumables:[item],heldWeaponHands:{},heldItemHands:{dose:1},carriedItems:[{id:'dose',name:item.name,hands:1,drawAllowed:true,consumableId:item.id}],freeHands:1};
@@ -288,7 +289,7 @@ console.log('Ghost Charge and Atrophy Bomb: source tiers, eligible vitality/void
 
 // Secondary save riders reuse the native attack transaction and source-owned
 // recovery. Only the low-level tiers need an end-to-end fixture.
-import {bombAreaSaveProfile} from '../src/lib/rules/integration/bombAreaSaveProfiles';
+import {bombSave} from '../src/lib/rules/effects/compiledBombs';
 for(const [id,kind,level,dc] of [
  ['equipment:Xnqglykl3Cif8rN9','deafening',1,17],['equipment:JOaELkzLWTywhn5Z','deafening',3,20],
  ['equipment:dsMkvuLgpOOGLWDy','deafening',11,28],['equipment:IuGydh0En8LbfnWo','deafening',17,36],
@@ -297,7 +298,7 @@ for(const [id,kind,level,dc] of [
 ] as const){
  const bound=publishedBombItem(lookupEquipment(id)!);
  assert.ok(bound&&!bound.riderManual,id);
- assert.equal(bombAreaSaveProfile(id)?.dc,dc);
+ assert.equal(bombSave(id)?.dc,dc);
  if(level>3)continue;
  const item:ConsumableItem={...bound,id:'save-bomb',quantity:1,usedThisSession:0};
  const owner:Combatant={...hero,x:0,y:0,size:'Medium',level:3,playerAttributes:{str:0,dex:2,con:0,int:0,wis:0,cha:0},className:undefined,conditions:[],feats:[],consumables:[item],heldWeaponHands:{},heldItemHands:{dose:1},carriedItems:[{id:'dose',name:item.name,hands:1,drawAllowed:true,consumableId:item.id}],freeHands:1};

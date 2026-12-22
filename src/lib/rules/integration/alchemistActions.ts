@@ -20,7 +20,7 @@ import {readyAlchemistToolkit} from './combatToolkits';
  */
 import {explicitEffectTraitImmunities} from './creatureImmunity';
 import type {DamageSourceContext} from '../imports/monsterDamageDefenses';
-import {bombAreaSaveProfile} from './bombAreaSaveProfiles';
+import {bombMechanics,bombSave} from '../effects/compiledBombs';
 import {damageTypeImmunity} from '../../damagePackets';
 import {timedConsumableStrikeDamageModifiers} from './timedConsumableEffects';
 import {wornBombs} from '../imports/wornBombs';
@@ -46,7 +46,7 @@ import { consumeWhispersOfWeakness } from '../../oracleClass';
 import { lookupEquipment, isPublishedSplashVial } from '../../equipmentCompendium';
 import {
   ALCHEMIST_RESEARCH_FIELDS, alchemicalBombAttackBonus, alchemistResearchField, bestItemForFormula, bestTinctureForFormula, hasAlchemicalSciences, bombRangeIncrementFt,
-  formulaFamily, publishedBombExtraMechanics, versatileVialItem, versatileVialTier, type ResearchFieldName,
+  formulaFamily, versatileVialItem, versatileVialTier, type ResearchFieldName,
 } from '../../alchemistClass';
 
 const norm = (s: string | undefined) => (s ?? '').trim().toLowerCase();
@@ -249,7 +249,7 @@ export function planBombStrike(state: Combatant[], actorId: string, turnOwnerId:
   if (!t || t.defeated) return { ok: false, reason: 'Choose a target' };
   const item = a.consumables?.find(i => i.id === itemId && i.quantity > i.usedThisSession);
   if (!item?.damageFormula || item.category !== 'bomb') return { ok: false, reason: 'No bomb in hand' };
-  if(bombAreaSaveProfile(item.equipmentSourceId)&&!opts.nativeSaveRiders)return {ok:false,reason:'Bomb save rider requires the native attack route.'};
+  if(bombSave(item.equipmentSourceId)&&!opts.nativeSaveRiders)return {ok:false,reason:'Bomb save rider requires the native attack route.'};
   const owned=!!item.equipmentSourceId&&!item.infused&&!item.quickAlchemyExpiry;
   if(owned&&(item.riderManual||!heldConsumableLink(a,item)))return {ok:false,reason:item.riderManual??'Draw the owned bomb before throwing it.'};
   if (combatActionRestrictions(a, { id: 'strike', traits: ['attack', 'manipulate'] }).length) return { ok: false, reason: "You can't Strike now" };
@@ -266,7 +266,7 @@ export function planBombStrike(state: Combatant[], actorId: string, turnOwnerId:
   const attacker = state.find(c => c.id === actorId)!;
   const atk = getEffectiveAttackBonus(attacker, weapon, t);
   const bombSourceId=bombStrikeEquipmentSource(attacker,item);
-  const reviewed=publishedBombExtraMechanics(bombSourceId);
+  const reviewed=bombMechanics(bombSourceId);
   const ac = getEffectiveAC(t, attacker, state, tiles, { ranged: true, bombSourceId }).ac;
   const natural = roll(20), total = natural + atk.bonus, degree = evaluateDegreeOfSuccess(natural, total, ac);
   // Field vials: Bomber's energy choice; Toxicologist poison (acid against poison-immune foes).
