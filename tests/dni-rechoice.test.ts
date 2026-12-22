@@ -137,3 +137,13 @@ assert.equal(isDniCompendiumEquipment(allowedRareEquipment), false);
 assert.ok(searchEquipment().some((e) => e.id === allowedRareEquipment.id));
 assert.equal(isDniCompendiumEquipment({ n: allowedRareEquipment.n, id: 'equipment:otherPrinting', ra: 'rare' }), true);
 console.log('Rare-default DNI checks passed.');
+
+// Unsupported subsystems are excluded by exact source ID; ordinary neighbors stay available.
+for (const name of ['Captain Dedication', 'Trick Driver Dedication', 'Predispose Settlement', 'Homeward Bound']) {
+  assert.equal(isDniFeat(name), true, name);
+  assert.ok(!listCompendiumFeats().some((f) => f.n === name), name);
+}
+assert.equal(isDniSpell('Manifestation'), true);
+for (const name of ['Resurrect', 'Reincarnate', 'Contingency']) assert.equal(isDniSpell(name), false, name);
+assert.equal(isDniFeat('Cattle Speech'), false);
+console.log('Unsupported-subsystem DNI checks passed.');

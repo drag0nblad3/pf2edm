@@ -63,3 +63,9 @@ User-approved exception to the pinned-source rule. The pinned archive has no dom
 ## 2026-12-21 — Society boons, deity boons and deity curses are DNI
 
 User-directed. Pathfinder Society boons (157) depend on organized-play slotting and deity boons (120) and curses (120) on a divine intercession. None is ever active by default, so each is recorded DNI by exact source ID with no replacement.
+
+## 2026-12-21 — Unsupported subsystems and narrative content are DNI
+
+User-directed. 1,046 exact source IDs are recorded DNI with no replacement, so later slices skip them. Whole groups: Kingmaker kingdom and army rules, adventure-specific actions, campaign effects, leftover boon effects, the influence, infiltration, hexploration and duel actions, mythic rules, vehicles and their archetypes, remaining rituals, deviant classifications, psychic duel feats, the Stamina variant, the Captain archetype, and unplaced unique, artifact, relic, cursed, intelligent and mythic items. The other 36 are individual feats, actions and spells.
+
+Items already placed in a campaign or bound at runtime stay eligible, as do Resurrect, Reincarnate and the ancestry speech feats already in code. Creature abilities were not part of this review.
