@@ -19703,37 +19703,10 @@
       "note": "Physiology or household flavor with no encounter trigger."
     },
     {
-      "id": "age-of-ashes-bestiary:H0pP1GqpMfX1WEiQ#8dMHcMp0PP7ZO27V",
-      "root": "age-of-ashes-bestiary:H0pP1GqpMfX1WEiQ",
-      "ability": "Deep Breath",
-      "name": "Grauladon: Deep Breath",
-      "status": "DNI",
-      "reason": "campaign-irrelevant",
-      "note": "Physiology or household flavor with no encounter trigger."
-    },
-    {
-      "id": "age-of-ashes-bestiary:xXtGS9uBa9z43X7y#C9IfyXUudzvj3eop",
-      "root": "age-of-ashes-bestiary:xXtGS9uBa9z43X7y",
-      "ability": "Deep Breath",
-      "name": "Graveshell: Deep Breath",
-      "status": "DNI",
-      "reason": "campaign-irrelevant",
-      "note": "Physiology or household flavor with no encounter trigger."
-    },
-    {
       "id": "agents-of-edgewatch-bestiary:6c5CnrSxMYEgP6Fz#5hCSuILSsdP2wKtN",
       "root": "agents-of-edgewatch-bestiary:6c5CnrSxMYEgP6Fz",
       "ability": "Cheek Pouches",
       "name": "Kekker: Cheek Pouches",
-      "status": "DNI",
-      "reason": "campaign-irrelevant",
-      "note": "Physiology or household flavor with no encounter trigger."
-    },
-    {
-      "id": "agents-of-edgewatch-bestiary:DKReNCapWWubM3pm#7qqes4mzlHueunJX",
-      "root": "agents-of-edgewatch-bestiary:DKReNCapWWubM3pm",
-      "ability": "Deep Breath",
-      "name": "Shikwashim Mercenary: Deep Breath",
       "status": "DNI",
       "reason": "campaign-irrelevant",
       "note": "Physiology or household flavor with no encounter trigger."
@@ -19748,28 +19721,10 @@
       "note": "Physiology or household flavor with no encounter trigger."
     },
     {
-      "id": "agents-of-edgewatch-bestiary:aDgVmO3afhIgXQSN#mOEFev3A3LvUINAz",
-      "root": "agents-of-edgewatch-bestiary:aDgVmO3afhIgXQSN",
-      "ability": "Deep Breath",
-      "name": "Ravenile Rager: Deep Breath",
-      "status": "DNI",
-      "reason": "campaign-irrelevant",
-      "note": "Physiology or household flavor with no encounter trigger."
-    },
-    {
       "id": "agents-of-edgewatch-bestiary:pE5GxoB1FtXBqnF7#5hCSuILSsdP2wKtN",
       "root": "agents-of-edgewatch-bestiary:pE5GxoB1FtXBqnF7",
       "ability": "Cheek Pouches",
       "name": "Gref: Cheek Pouches",
-      "status": "DNI",
-      "reason": "campaign-irrelevant",
-      "note": "Physiology or household flavor with no encounter trigger."
-    },
-    {
-      "id": "feybound-bestiary:55RG6fwfmI6a3dsl#jPvk51LSiz97lGbH",
-      "root": "feybound-bestiary:55RG6fwfmI6a3dsl",
-      "ability": "Deep Breath",
-      "name": "Selkie: Deep Breath",
       "status": "DNI",
       "reason": "campaign-irrelevant",
       "note": "Physiology or household flavor with no encounter trigger."
@@ -19802,109 +19757,10 @@
       "note": "Physiology or household flavor with no encounter trigger."
     },
     {
-      "id": "fists-of-the-ruby-phoenix-bestiary:T5KMiSE8W1R8ChbV#oQcnbbUjvuJ6yIaK",
-      "root": "fists-of-the-ruby-phoenix-bestiary:T5KMiSE8W1R8ChbV",
-      "ability": "Deep Breath",
-      "name": "Grave Spinosaurus: Deep Breath",
-      "status": "DNI",
-      "reason": "campaign-irrelevant",
-      "note": "Physiology or household flavor with no encounter trigger."
-    },
-    {
-      "id": "fists-of-the-ruby-phoenix-bestiary:rAsJXFWr1IJatEUm#FcafMwq1Bll5o21K",
-      "root": "fists-of-the-ruby-phoenix-bestiary:rAsJXFWr1IJatEUm",
-      "ability": "Deep Breath",
-      "name": "Mammoth Turtle: Deep Breath",
-      "status": "DNI",
-      "reason": "campaign-irrelevant",
-      "note": "Physiology or household flavor with no encounter trigger."
-    },
-    {
       "id": "gatewalkers-bestiary:NeNIMJO0P1KA8KCM#NO59VkQbOQIqZLrI",
       "root": "gatewalkers-bestiary:NeNIMJO0P1KA8KCM",
       "ability": "Saturated",
       "name": "Demontangle: Saturated",
-      "status": "DNI",
-      "reason": "campaign-irrelevant",
-      "note": "Physiology or household flavor with no encounter trigger."
-    },
-    {
-      "id": "hellbreakers-bestiary:7Bi8RASEG7d3tJ3I#YXW8vAweitq3vR5X",
-      "root": "hellbreakers-bestiary:7Bi8RASEG7d3tJ3I",
-      "ability": "Deep Breath",
-      "name": "Gliding River Snake: Deep Breath",
-      "status": "DNI",
-      "reason": "campaign-irrelevant",
-      "note": "Physiology or household flavor with no encounter trigger."
-    },
-    {
-      "id": "howl-of-the-wild-bestiary:IjI9p8ZpS7LVBKJC#fT5rpQPJhWcOTfol",
-      "root": "howl-of-the-wild-bestiary:IjI9p8ZpS7LVBKJC",
-      "ability": "Deep Breath",
-      "name": "Leopard Seal: Deep Breath",
-      "status": "DNI",
-      "reason": "campaign-irrelevant",
-      "note": "Physiology or household flavor with no encounter trigger."
-    },
-    {
-      "id": "howl-of-the-wild-bestiary:bFRTPIDVo2tmmj9w#9dGAZ4GeQWPy0w5R",
-      "root": "howl-of-the-wild-bestiary:bFRTPIDVo2tmmj9w",
-      "ability": "Deep Breath",
-      "name": "Drthak: Deep Breath",
-      "status": "DNI",
-      "reason": "campaign-irrelevant",
-      "note": "Physiology or household flavor with no encounter trigger."
-    },
-    {
-      "id": "howl-of-the-wild-bestiary:ezjJIrMEQeLCk7jy#JjJHiAGKr8tAiS9a",
-      "root": "howl-of-the-wild-bestiary:ezjJIrMEQeLCk7jy",
-      "ability": "Deep Breath",
-      "name": "Harbor Seal: Deep Breath",
-      "status": "DNI",
-      "reason": "campaign-irrelevant",
-      "note": "Physiology or household flavor with no encounter trigger."
-    },
-    {
-      "id": "howl-of-the-wild-bestiary:kGqR8nFoGHB3iccK#AUuuQzN1AfvWUzGr",
-      "root": "howl-of-the-wild-bestiary:kGqR8nFoGHB3iccK",
-      "ability": "Deep Breath",
-      "name": "Giant Coppermouth: Deep Breath",
-      "status": "DNI",
-      "reason": "campaign-irrelevant",
-      "note": "Physiology or household flavor with no encounter trigger."
-    },
-    {
-      "id": "howl-of-the-wild-bestiary:y4Sh40MIaLp0JH7q#48vLPMzxvUYMyMDf",
-      "root": "howl-of-the-wild-bestiary:y4Sh40MIaLp0JH7q",
-      "ability": "Deep Breath",
-      "name": "Lightning Turtle: Deep Breath",
-      "status": "DNI",
-      "reason": "campaign-irrelevant",
-      "note": "Physiology or household flavor with no encounter trigger."
-    },
-    {
-      "id": "kingmaker-bestiary:3QkgiJJ0IS6oTT0t#bC1xvgHpQUnix9Bt",
-      "root": "kingmaker-bestiary:3QkgiJJ0IS6oTT0t",
-      "ability": "Deep Breath",
-      "name": "River Elasmosaurus: Deep Breath",
-      "status": "DNI",
-      "reason": "campaign-irrelevant",
-      "note": "Physiology or household flavor with no encounter trigger."
-    },
-    {
-      "id": "kingmaker-bestiary:dZEl1W8zV3rj5D9O#P0EyFCnT4og9udgU",
-      "root": "kingmaker-bestiary:dZEl1W8zV3rj5D9O",
-      "ability": "Deep Breath",
-      "name": "Old Crackjaw: Deep Breath",
-      "status": "DNI",
-      "reason": "campaign-irrelevant",
-      "note": "Physiology or household flavor with no encounter trigger."
-    },
-    {
-      "id": "kingmaker-bestiary:wD6nctHffSaMdyag#rk9Qa3TRqh7vnR4r",
-      "root": "kingmaker-bestiary:wD6nctHffSaMdyag",
-      "ability": "Deep Breath",
-      "name": "Lizardfolk Warrior: Deep Breath",
       "status": "DNI",
       "reason": "campaign-irrelevant",
       "note": "Physiology or household flavor with no encounter trigger."
@@ -19919,100 +19775,10 @@
       "note": "Physiology or household flavor with no encounter trigger."
     },
     {
-      "id": "lost-omens-bestiary:MQBH5svYUyhd3RsK#khgGPSxgTQcgev3o",
-      "root": "lost-omens-bestiary:MQBH5svYUyhd3RsK",
-      "ability": "Deep Breath",
-      "name": "Whalesteed: Deep Breath",
-      "status": "DNI",
-      "reason": "campaign-irrelevant",
-      "note": "Physiology or household flavor with no encounter trigger."
-    },
-    {
-      "id": "lost-omens-bestiary:NvyAvzxxfb8XEQr2#jAQWygxVNJjiKzIK",
-      "root": "lost-omens-bestiary:NvyAvzxxfb8XEQr2",
-      "ability": "Deep Breath",
-      "name": "Grootslang: Deep Breath",
-      "status": "DNI",
-      "reason": "campaign-irrelevant",
-      "note": "Physiology or household flavor with no encounter trigger."
-    },
-    {
-      "id": "lost-omens-bestiary:x2udXsqiLZachJHY#kPYpreLipQjheZzj",
-      "root": "lost-omens-bestiary:x2udXsqiLZachJHY",
-      "ability": "Deep Breath",
-      "name": "Maliadi: Deep Breath",
-      "status": "DNI",
-      "reason": "campaign-irrelevant",
-      "note": "Physiology or household flavor with no encounter trigger."
-    },
-    {
-      "id": "myth-speaker-bestiary:FHntBv0y5ymW1Ith#rovu9fUdbcISKxF1",
-      "root": "myth-speaker-bestiary:FHntBv0y5ymW1Ith",
-      "ability": "Deep Breath",
-      "name": "Ulshuk: Deep Breath",
-      "status": "DNI",
-      "reason": "campaign-irrelevant",
-      "note": "Physiology or household flavor with no encounter trigger."
-    },
-    {
-      "id": "pathfinder-bestiary-2:SG8fOxo4SS7bXpav#EguLo1LUzA4CQ1Qi",
-      "root": "pathfinder-bestiary-2:SG8fOxo4SS7bXpav",
-      "ability": "Deep Breath",
-      "name": "Bog Strider: Deep Breath",
-      "status": "DNI",
-      "reason": "campaign-irrelevant",
-      "note": "Physiology or household flavor with no encounter trigger."
-    },
-    {
-      "id": "pathfinder-bestiary-2:UcUlBj3brC80A8gq#P0EyFCnT4og9udgU",
-      "root": "pathfinder-bestiary-2:UcUlBj3brC80A8gq",
-      "ability": "Deep Breath",
-      "name": "Snapping Turtle: Deep Breath",
-      "status": "DNI",
-      "reason": "campaign-irrelevant",
-      "note": "Physiology or household flavor with no encounter trigger."
-    },
-    {
-      "id": "pathfinder-bestiary-2:fVvRASaKa6SkQkYG#FcafMwq1Bll5o21K",
-      "root": "pathfinder-bestiary-2:fVvRASaKa6SkQkYG",
-      "ability": "Deep Breath",
-      "name": "Giant Snapping Turtle: Deep Breath",
-      "status": "DNI",
-      "reason": "campaign-irrelevant",
-      "note": "Physiology or household flavor with no encounter trigger."
-    },
-    {
-      "id": "pathfinder-bestiary-3:AmkhY7NErzNgbsN0#Ym03EsvdVPymdBSB",
-      "root": "pathfinder-bestiary-3:AmkhY7NErzNgbsN0",
-      "ability": "Deep Breath",
-      "name": "Narwhal: Deep Breath",
-      "status": "DNI",
-      "reason": "campaign-irrelevant",
-      "note": "Physiology or household flavor with no encounter trigger."
-    },
-    {
       "id": "pathfinder-bestiary-3:RTTs4lvkcPz8u6IY#QBHI3WhGKrjBNZMq",
       "root": "pathfinder-bestiary-3:RTTs4lvkcPz8u6IY",
       "ability": "Hydration",
       "name": "Azarketi Explorer: Hydration",
-      "status": "DNI",
-      "reason": "campaign-irrelevant",
-      "note": "Physiology or household flavor with no encounter trigger."
-    },
-    {
-      "id": "pathfinder-bestiary-3:gQkqsdfkmws4oADW#lwULACd9cg2TzXz5",
-      "root": "pathfinder-bestiary-3:gQkqsdfkmws4oADW",
-      "ability": "Deep Breath",
-      "name": "Werecrocodile: Deep Breath",
-      "status": "DNI",
-      "reason": "campaign-irrelevant",
-      "note": "Physiology or household flavor with no encounter trigger."
-    },
-    {
-      "id": "pathfinder-monster-core:2rMLYkUR47ZCQMUg#A0HAbzH4Gjn59ZLw",
-      "root": "pathfinder-monster-core:2rMLYkUR47ZCQMUg",
-      "ability": "Deep Breath",
-      "name": "Crocodile: Deep Breath",
       "status": "DNI",
       "reason": "campaign-irrelevant",
       "note": "Physiology or household flavor with no encounter trigger."
@@ -20036,60 +19802,6 @@
       "note": "Physiology or household flavor with no encounter trigger."
     },
     {
-      "id": "pathfinder-monster-core:V8w4iOwUMPqYnqVE#rk9Qa3TRqh7vnR4r",
-      "root": "pathfinder-monster-core:V8w4iOwUMPqYnqVE",
-      "ability": "Deep Breath",
-      "name": "Lizardfolk Scout: Deep Breath",
-      "status": "DNI",
-      "reason": "campaign-irrelevant",
-      "note": "Physiology or household flavor with no encounter trigger."
-    },
-    {
-      "id": "pathfinder-monster-core:WZRHV2WU0SkpbtJI#nlnYY25ImmMf9WxI",
-      "root": "pathfinder-monster-core:WZRHV2WU0SkpbtJI",
-      "ability": "Deep Breath",
-      "name": "Lizardfolk Defender: Deep Breath",
-      "status": "DNI",
-      "reason": "campaign-irrelevant",
-      "note": "Physiology or household flavor with no encounter trigger."
-    },
-    {
-      "id": "pathfinder-monster-core:YZ4G7eRQ49dTVtjb#khgGPSxgTQcgev3o",
-      "root": "pathfinder-monster-core:YZ4G7eRQ49dTVtjb",
-      "ability": "Deep Breath",
-      "name": "Bottlenose Dolphin: Deep Breath",
-      "status": "DNI",
-      "reason": "campaign-irrelevant",
-      "note": "Physiology or household flavor with no encounter trigger."
-    },
-    {
-      "id": "pathfinder-monster-core:gGdIV6uUHzX23vz6#1N1JI8DtK2Tm842J",
-      "root": "pathfinder-monster-core:gGdIV6uUHzX23vz6",
-      "ability": "Deep Breath",
-      "name": "Lizardfolk Stargazer: Deep Breath",
-      "status": "DNI",
-      "reason": "campaign-irrelevant",
-      "note": "Physiology or household flavor with no encounter trigger."
-    },
-    {
-      "id": "pathfinder-monster-core:uco1YijAEotYjdnF#reVIS3aes83WAuF2",
-      "root": "pathfinder-monster-core:uco1YijAEotYjdnF",
-      "ability": "Deep Breath",
-      "name": "Orca: Deep Breath",
-      "status": "DNI",
-      "reason": "campaign-irrelevant",
-      "note": "Physiology or household flavor with no encounter trigger."
-    },
-    {
-      "id": "pathfinder-monster-core:xC6v5Ef8mDt05QFK#H7ILhQt7vbCdQYmv",
-      "root": "pathfinder-monster-core:xC6v5Ef8mDt05QFK",
-      "ability": "Deep Breath",
-      "name": "Deinosuchus: Deep Breath",
-      "status": "DNI",
-      "reason": "campaign-irrelevant",
-      "note": "Physiology or household flavor with no encounter trigger."
-    },
-    {
       "id": "pathfinder-monster-core-2:8uUkBJlMvKlJWtKx#VbANKIcBQPKu5ZhJ",
       "root": "pathfinder-monster-core-2:8uUkBJlMvKlJWtKx",
       "ability": "Master of the Granary",
@@ -20103,24 +19815,6 @@
       "root": "pathfinder-monster-core-2:AzYYP23uGecb0Jmw",
       "ability": "Master of the Home",
       "name": "Domovoi: Master of the Home",
-      "status": "DNI",
-      "reason": "campaign-irrelevant",
-      "note": "Physiology or household flavor with no encounter trigger."
-    },
-    {
-      "id": "pathfinder-monster-core-2:BiIAxNkNqSlDf8Mp#6CxEvaX1CFDQ7rOR",
-      "root": "pathfinder-monster-core-2:BiIAxNkNqSlDf8Mp",
-      "ability": "Deep Breath",
-      "name": "Platecarpus: Deep Breath",
-      "status": "DNI",
-      "reason": "campaign-irrelevant",
-      "note": "Physiology or household flavor with no encounter trigger."
-    },
-    {
-      "id": "pathfinder-monster-core-2:CNbPWUHtLgNIeft5#7U9m1FIcumFSBawO",
-      "root": "pathfinder-monster-core-2:CNbPWUHtLgNIeft5",
-      "ability": "Deep Breath",
-      "name": "Berberoka: Deep Breath",
       "status": "DNI",
       "reason": "campaign-irrelevant",
       "note": "Physiology or household flavor with no encounter trigger."
@@ -20148,78 +19842,6 @@
       "root": "pathfinder-monster-core-2:bm8t04PxMs5TYFS0",
       "ability": "Master of the Yard",
       "name": "Dvorovoi: Master of the Yard",
-      "status": "DNI",
-      "reason": "campaign-irrelevant",
-      "note": "Physiology or household flavor with no encounter trigger."
-    },
-    {
-      "id": "pathfinder-monster-core-2:c8kb958djPh4wXj5#QjJxCyo6LOYVqBaM",
-      "root": "pathfinder-monster-core-2:c8kb958djPh4wXj5",
-      "ability": "Deep Breath",
-      "name": "Behemoth Hippopotamus: Deep Breath",
-      "status": "DNI",
-      "reason": "campaign-irrelevant",
-      "note": "Physiology or household flavor with no encounter trigger."
-    },
-    {
-      "id": "pathfinder-monster-core-2:cbcNwxJAur5r7sr5#oQcnbbUjvuJ6yIaK",
-      "root": "pathfinder-monster-core-2:cbcNwxJAur5r7sr5",
-      "ability": "Deep Breath",
-      "name": "Spinosaurus: Deep Breath",
-      "status": "DNI",
-      "reason": "campaign-irrelevant",
-      "note": "Physiology or household flavor with no encounter trigger."
-    },
-    {
-      "id": "pathfinder-monster-core-2:czYNR3AktDDQYDUB#L5GhdONsHxHcPblV",
-      "root": "pathfinder-monster-core-2:czYNR3AktDDQYDUB",
-      "ability": "Deep Breath",
-      "name": "Elasmosaurus: Deep Breath",
-      "status": "DNI",
-      "reason": "campaign-irrelevant",
-      "note": "Physiology or household flavor with no encounter trigger."
-    },
-    {
-      "id": "pathfinder-monster-core-2:k6Qen3uOfNSh4FH9#sF9WtHVhfn1GjdG0",
-      "root": "pathfinder-monster-core-2:k6Qen3uOfNSh4FH9",
-      "ability": "Deep Breath",
-      "name": "Hippopotamus: Deep Breath",
-      "status": "DNI",
-      "reason": "campaign-irrelevant",
-      "note": "Physiology or household flavor with no encounter trigger."
-    },
-    {
-      "id": "pathfinder-monster-core-2:rVzdgqUn7slx2WSS#LDdp3KN9nZUH1y0c",
-      "root": "pathfinder-monster-core-2:rVzdgqUn7slx2WSS",
-      "ability": "Deep Breath",
-      "name": "Sea Snake: Deep Breath",
-      "status": "DNI",
-      "reason": "campaign-irrelevant",
-      "note": "Physiology or household flavor with no encounter trigger."
-    },
-    {
-      "id": "pathfinder-monster-core-2:s6A2tdZ3r3uOLca1#PDYDZKTsK9cr0dq7",
-      "root": "pathfinder-monster-core-2:s6A2tdZ3r3uOLca1",
-      "ability": "Deep Breath",
-      "name": "Tylosaurus: Deep Breath",
-      "status": "DNI",
-      "reason": "campaign-irrelevant",
-      "note": "Physiology or household flavor with no encounter trigger."
-    },
-    {
-      "id": "pathfinder-npc-core:3Hv0EXBkCOcSOTfp#RkcBwoznHV3Iui4W",
-      "root": "pathfinder-npc-core:3Hv0EXBkCOcSOTfp",
-      "ability": "Deep Breath",
-      "name": "Tidewater Guard: Deep Breath",
-      "status": "DNI",
-      "reason": "campaign-irrelevant",
-      "note": "Physiology or household flavor with no encounter trigger."
-    },
-    {
-      "id": "pathfinder-npc-core:cNXg1uiwM9Dafdko#JEEpnPA6ApcxWimd",
-      "root": "pathfinder-npc-core:cNXg1uiwM9Dafdko",
-      "ability": "Deep Breath",
-      "name": "Iruxi Masked Mummer: Deep Breath",
       "status": "DNI",
       "reason": "campaign-irrelevant",
       "note": "Physiology or household flavor with no encounter trigger."
@@ -20270,28 +19892,10 @@
       "note": "Physiology or household flavor with no encounter trigger."
     },
     {
-      "id": "pfs-season-5-bestiary:6H1jqrmwgQhOECTD#A0HAbzH4Gjn59ZLw",
-      "root": "pfs-season-5-bestiary:6H1jqrmwgQhOECTD",
-      "ability": "Deep Breath",
-      "name": "Pampla: Deep Breath",
-      "status": "DNI",
-      "reason": "campaign-irrelevant",
-      "note": "Physiology or household flavor with no encounter trigger."
-    },
-    {
       "id": "pfs-season-5-bestiary:DyCslG0OmFNRq7XP#Y6Gy3tHtrZry8mhp",
       "root": "pfs-season-5-bestiary:DyCslG0OmFNRq7XP",
       "ability": "Hydration",
       "name": "Azarketi Ruffian: Hydration",
-      "status": "DNI",
-      "reason": "campaign-irrelevant",
-      "note": "Physiology or household flavor with no encounter trigger."
-    },
-    {
-      "id": "pfs-season-5-bestiary:GJXz9twOPUjoCBsY#A0HAbzH4Gjn59ZLw",
-      "root": "pfs-season-5-bestiary:GJXz9twOPUjoCBsY",
-      "ability": "Deep Breath",
-      "name": "Carcaras: Deep Breath",
       "status": "DNI",
       "reason": "campaign-irrelevant",
       "note": "Physiology or household flavor with no encounter trigger."
@@ -20306,136 +19910,10 @@
       "note": "Physiology or household flavor with no encounter trigger."
     },
     {
-      "id": "pfs-season-6-bestiary:KTS6S6yZP9nwnUk3#khgGPSxgTQcgev3o",
-      "root": "pfs-season-6-bestiary:KTS6S6yZP9nwnUk3",
-      "ability": "Deep Breath",
-      "name": "Weak Bottlenose Dolphin: Deep Breath",
-      "status": "DNI",
-      "reason": "campaign-irrelevant",
-      "note": "Physiology or household flavor with no encounter trigger."
-    },
-    {
-      "id": "pfs-season-6-bestiary:sasMJfCAbcQYz9mn#khgGPSxgTQcgev3o",
-      "root": "pfs-season-6-bestiary:sasMJfCAbcQYz9mn",
-      "ability": "Deep Breath",
-      "name": "Demonbred Bottlenose Dolphin: Deep Breath",
-      "status": "DNI",
-      "reason": "campaign-irrelevant",
-      "note": "Physiology or household flavor with no encounter trigger."
-    },
-    {
-      "id": "quest-for-the-frozen-flame-bestiary:9LKXjZrmeSjeGseL#bs4g305ithupv627",
-      "root": "quest-for-the-frozen-flame-bestiary:9LKXjZrmeSjeGseL",
-      "ability": "Deep Breath",
-      "name": "Castoroides: Deep Breath",
-      "status": "DNI",
-      "reason": "campaign-irrelevant",
-      "note": "Physiology or household flavor with no encounter trigger."
-    },
-    {
-      "id": "quest-for-the-frozen-flame-bestiary:UFKiRCIj9ETec46r#c391ujl6fobhgn70",
-      "root": "quest-for-the-frozen-flame-bestiary:UFKiRCIj9ETec46r",
-      "ability": "Deep Breath",
-      "name": "Beaver: Deep Breath",
-      "status": "DNI",
-      "reason": "campaign-irrelevant",
-      "note": "Physiology or household flavor with no encounter trigger."
-    },
-    {
-      "id": "quest-for-the-frozen-flame-bestiary:jNv046Jhoq4yEMey#htrsfnvsve89j5sj",
-      "root": "quest-for-the-frozen-flame-bestiary:jNv046Jhoq4yEMey",
-      "ability": "Deep Breath",
-      "name": "Lagofir: Deep Breath",
-      "status": "DNI",
-      "reason": "campaign-irrelevant",
-      "note": "Physiology or household flavor with no encounter trigger."
-    },
-    {
-      "id": "standalone-adventures:rB5PGOKN1b8SukWs#MHugqfazMMYcRHt5",
-      "root": "standalone-adventures:rB5PGOKN1b8SukWs",
-      "ability": "Deep Breath",
-      "name": "Poppy: Deep Breath",
-      "status": "DNI",
-      "reason": "campaign-irrelevant",
-      "note": "Physiology or household flavor with no encounter trigger."
-    },
-    {
-      "id": "strength-of-thousands-bestiary:0Ve1reLmo36JXnCT#f16ibnyxkyqhovqo",
-      "root": "strength-of-thousands-bestiary:0Ve1reLmo36JXnCT",
-      "ability": "Deep Breath",
-      "name": "Gbahali: Deep Breath",
-      "status": "DNI",
-      "reason": "campaign-irrelevant",
-      "note": "Physiology or household flavor with no encounter trigger."
-    },
-    {
-      "id": "strength-of-thousands-bestiary:OC9ttUM3xalAJWSM#eespqlom7prrjvxz",
-      "root": "strength-of-thousands-bestiary:OC9ttUM3xalAJWSM",
-      "ability": "Deep Breath",
-      "name": "Damibwa: Deep Breath",
-      "status": "DNI",
-      "reason": "campaign-irrelevant",
-      "note": "Physiology or household flavor with no encounter trigger."
-    },
-    {
-      "id": "strength-of-thousands-bestiary:lJUypzAZrt4OQUjv#udqc7wyyetj7r9g4",
-      "root": "strength-of-thousands-bestiary:lJUypzAZrt4OQUjv",
-      "ability": "Deep Breath",
-      "name": "Terwa Chosen: Deep Breath",
-      "status": "DNI",
-      "reason": "campaign-irrelevant",
-      "note": "Physiology or household flavor with no encounter trigger."
-    },
-    {
-      "id": "strength-of-thousands-bestiary:np82jquWwQRzRdEp#kxzi9fot877vdfzq",
-      "root": "strength-of-thousands-bestiary:np82jquWwQRzRdEp",
-      "ability": "Deep Breath",
-      "name": "Terwa Star Reader: Deep Breath",
-      "status": "DNI",
-      "reason": "campaign-irrelevant",
-      "note": "Physiology or household flavor with no encounter trigger."
-    },
-    {
-      "id": "strength-of-thousands-bestiary:ooMCMjhvmIsOghH1#m6pv32msvyk8c3h9",
-      "root": "strength-of-thousands-bestiary:ooMCMjhvmIsOghH1",
-      "ability": "Deep Breath",
-      "name": "Reth: Deep Breath",
-      "status": "DNI",
-      "reason": "campaign-irrelevant",
-      "note": "Physiology or household flavor with no encounter trigger."
-    },
-    {
       "id": "strength-of-thousands-bestiary:rSCb5qmvljAHZ65d#vEzdmJYA2dCzlsPx",
       "root": "strength-of-thousands-bestiary:rSCb5qmvljAHZ65d",
       "ability": "Voracious Consumption",
       "name": "Silverfish Swarm: Voracious Consumption",
-      "status": "DNI",
-      "reason": "campaign-irrelevant",
-      "note": "Physiology or household flavor with no encounter trigger."
-    },
-    {
-      "id": "strength-of-thousands-bestiary:tvgIPWALeCP3DXOb#41wnvdbo0yfh9ho4",
-      "root": "strength-of-thousands-bestiary:tvgIPWALeCP3DXOb",
-      "ability": "Deep Breath",
-      "name": "Terwa Prodigy: Deep Breath",
-      "status": "DNI",
-      "reason": "campaign-irrelevant",
-      "note": "Physiology or household flavor with no encounter trigger."
-    },
-    {
-      "id": "strength-of-thousands-bestiary:uCmJpDlKY4s9CBiC#9t3xrtta75c0eu2d",
-      "root": "strength-of-thousands-bestiary:uCmJpDlKY4s9CBiC",
-      "ability": "Deep Breath",
-      "name": "Loakan: Deep Breath",
-      "status": "DNI",
-      "reason": "campaign-irrelevant",
-      "note": "Physiology or household flavor with no encounter trigger."
-    },
-    {
-      "id": "strength-of-thousands-bestiary:uO8X1xEciIBuiL1C#qf09eu3mnq3exeor",
-      "root": "strength-of-thousands-bestiary:uO8X1xEciIBuiL1C",
-      "ability": "Deep Breath",
-      "name": "Old Thrasher: Deep Breath",
       "status": "DNI",
       "reason": "campaign-irrelevant",
       "note": "Physiology or household flavor with no encounter trigger."

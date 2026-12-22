@@ -72,6 +72,6 @@ Items already placed in a campaign or bound at runtime stay eligible, as do Resu
 
 ## 2026-12-21 — Creature abilities without encounter use are DNI, communication stays
 
-User-directed. 893 embedded creature abilities are recorded DNI by exact source ID: delayed return after death, Mythic Point actions, covens, long-range sensing, wishes and contracts, place or faith bindings, lengthy crafting and rituals, planar, time and weather effects, disguise and personality flavor, physiology and ship-only actions.
+User-directed. 835 embedded creature abilities are recorded DNI by exact source ID: delayed return after death, Mythic Point actions, covens, long-range sensing, wishes and contracts, place or faith bindings, lengthy crafting and rituals, planar, time and weather effects, disguise and personality flavor, physiology and ship-only actions.
 
-Languages, telepathy and speech with animals or plants stay eligible because creatures can use them to communicate with allies in combat. Passive mythic defenses, short-range senses, immunities and returns within rounds also stay eligible. Creature spells were not part of this review.
+Languages, telepathy and speech with animals or plants stay eligible because creatures can use them to communicate with allies in combat. Deep Breath (underwater breathing is modeled), passive mythic defenses, short-range senses, immunities and returns within rounds also stay eligible. Creature spells were not part of this review.
