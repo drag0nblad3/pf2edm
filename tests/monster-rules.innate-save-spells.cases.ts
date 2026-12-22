@@ -482,7 +482,7 @@ import {objectStrikeActivityRequest} from '../src/lib/rules/integration/battlefi
  const mitflitRoot='pathfinder-monster-core:kkAllKGsVCZVGFpf';
  const mitflit=instantiateCreature({compendiumId:mitflitRoot,id:'mitflit-dni',spawnX:0,spawnY:0});
  assert.ok(lookupCreature(mitflitRoot)!.spells.some(s=>s.name.startsWith('Speak with Animals')));
- assert.ok(isDniMonsterAbility(mitflitRoot,mitflit.abilities.find(a=>a.name.startsWith('Speak with Animals'))!));
+ assert.ok(!isDniMonsterAbility(mitflitRoot,mitflit.abilities.find(a=>a.name.startsWith('Speak with Animals'))!));
  assert.ok(mitflit.abilities.some(a=>a.name==='Bane'));
  const holder:Combatant={...target,x:12,y:18,carriedItems:[{id:'mirror',name:'Mirror',equipmentSourceId:'equipment:6cyw0yK91cNsbvSK',hands:1,drawAllowed:true}],heldItemHands:{mirror:1}};
  assert.equal(heldItemVulnerability(stale,[stale,holder],{kind:'attack',attackerId:holder.id}),undefined);
@@ -511,18 +511,19 @@ import {enemyAbilityIssue} from '../src/lib/rules/combat/enemyAbilityLimits';
 import {defenseActor} from './monster-rules.traits-defenses-and-source-facts.cases';
 {
  const mitflit=defenseActor('Mitflit');
- const i=mitflit.abilities!.findIndex(a=>a.name==='Speak with Animals (Arthropods Only, At Will)');
+ const i=mitflit.abilities!.findIndex(a=>a.name==='Prestidigitation');
  const a=mitflit.abilities![i];
  assert.ok(a);
  assert.ok(isDniMonsterAbility(mitflit.monsterSaveRoot!.parentId,a));
  assert.equal(enemyAbilityIssue(mitflit,a,i,'test',1),'DNI: excluded from gameplay');
  assert.deepEqual(abilityGreenlightIssues(mitflit,a,enc),['DNI: excluded from gameplay; no replacement required']);
- // The exact embedded occurrence is itself DNI (root + ability name), so a
- // different declared spell id cannot bring it back into play.
- assert.equal(isDniMonsterAbility(mitflit.monsterSaveRoot!.parentId,{...a,publishedSpellSourceId:'spells:unrelated'}),true);
- assert.equal(isDniMonsterAbility('npc:unrelated',a),false);
- const cantrip=mitflit.abilities!.find(a=>a.name==='Prestidigitation')!;
- assert.ok(cantrip&&isDniMonsterAbility(mitflit.monsterSaveRoot!.parentId,cantrip));
+ // An embedded exclusion follows its exact root and ability name, so a declared
+ // spell id cannot bring it back and other creatures are unaffected.
+ const pact={...a,name:'Demonic Pact',publishedSpellSourceId:'spells:unrelated'};
+ assert.equal(isDniMonsterAbility('pathfinder-monster-core-2:zfy0YOxEAMaeHAWI',pact),true);
+ assert.equal(isDniMonsterAbility('npc:unrelated',pact),false);
+ const speech=mitflit.abilities!.find(a=>a.name.startsWith('Speak with Animals'))!;
+ assert.equal(isDniMonsterAbility(mitflit.monsterSaveRoot!.parentId,speech),false);
  assert.equal(isDniMonsterAbility(mitflit.monsterSaveRoot!.parentId,mitflit.abilities!.find(a=>a.name==='Bane')!),false);
 }
 

@@ -17,7 +17,7 @@ export const CLERIC_DEDICATION_DEITIES = [
 ] as const;
 
 /** Rank-one deity spell grants, pinned to the archive spell identity.
- * DNI entries Illusory Object and Mindlink are intentionally excluded. */
+ * DNI Illusory Object is excluded; Mindlink is eligible but not yet granted. */
 export const CLERIC_DEDICATION_RANK_ONE:Readonly<Record<string,{name:string;sourceId:string;rank:1}>>={
  'deities:22n3N47sqbqbDxbp':{name:'Goblin Pox',sourceId:'spells:zJQnkKEKbJqGB3iB',rank:1},
  'deities:9EKyWmjLUu42evxC':{name:'Force Barrage',sourceId:'spells:gKKqvLohtrSJj3BM',rank:1},
