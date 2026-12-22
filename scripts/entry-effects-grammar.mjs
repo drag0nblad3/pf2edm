@@ -3,6 +3,7 @@
 import {coatingEffects} from './entry-coating-grammar.mjs';
 import {parseAffliction} from './entry-affliction-grammar.mjs';
 import {doseConfirmation,doseEffects,doseRider} from './entry-dose-grammar.mjs';
+import {treatmentEffects,treatmentRider} from './entry-treatment-grammar.mjs';
 import {asSelf} from './entry-triggers-grammar.mjs';
 const subject="(?:you|they|it|the [a-z][a-z' -]*)";
 const possessive="(?:your|its|their|the [a-z][a-z' -]*'s?)";
@@ -38,7 +39,7 @@ const rows=[
   ([,formula,damageType])=>({effect:{id:'sneak-extra',type:'strike.extra-damage',data:{category:'persistent',damageType,formula,requires:'sneak-attack'}}})],
 ].map(([source,build])=>[new RegExp('^'+source+'$'),build]);
 const normal=s=>s.toLowerCase().replace(/[’‘]/g,"'").replace(/\s+/g,' ').trim().replace(/\.$/,'');
-const sentences=text=>text.replace(/^Effect /,'').split(/(?<=\.)\s+/).filter(Boolean);
+const sentences=text=>text.replace(/^Effect /,'').split(/(?<=\.["”]?)\s+/).filter(Boolean);
 
 /** @param {string} text @param {readonly string[]} [flavor] @param {string} [name]
  * Undefined unless the whole text is understood. `flavor` holds exact reviewed
@@ -63,20 +64,27 @@ export function parseEffects(text,flavor=[],name){
  return effects.map(e=>e.id===strikeId?{...e,data:{...e.data,...strike}}:e);
 }
 /** The effects of using an item, under the same rule: all of the text or none.
- * @param {string} text @param {readonly string[]} [flavor] */
-export function parseItemEffects(text,flavor=[]){
- const coating=flavor.length?undefined:coatingEffects(normal(text));
- if(coating)return coating;
- const unused=new Set(flavor),effects=[];
+ * `unplayed` holds exact reviewed sentences whose mechanics the game does not
+ * play; they come back with any the grammar itself leaves out.
+ * @param {string} text @param {{flavor?:readonly string[],unplayed?:readonly string[]}} [reviewed]
+ * @returns {{effects:any[],unplayed:string[]}|undefined} */
+export function parseItemEffects(text,{flavor=[],unplayed:reviewed=[]}={}){
+ const whole=flavor.length||reviewed.length?undefined:coatingEffects(normal(text));
+ if(whole)return {effects:whole,unplayed:[]};
+ const unused=new Set([...flavor,...reviewed]),effects=[],unplayed=[];
+ const keep=part=>part.unplayed?unplayed.push(part.unplayed):effects.push(part);
  for(const sentence of sentences(text)){
-  if(unused.delete(sentence))continue;
-  const found=doseEffects(normal(sentence)),rider=doseRider(normal(sentence)),timed=effects.find(e=>e.type==='item.timed-effect');
-  if(found&&!effects.length)effects.push(...found);
-  else if(rider&&timed)timed.data.grants.push(rider);
-  else if(doseConfirmation(normal(sentence),effects))continue;
-  else return;
+  if(unused.delete(sentence)){if(reviewed.includes(sentence))unplayed.push(sentence);continue;}
+  const line=normal(sentence),found=treatmentEffects(line)??doseEffects(line),timed=effects.find(e=>e.type==='item.timed-effect');
+  if(found&&!effects.length)found.forEach(keep);
+  else{
+   const rider=timed&&doseRider(line,timed.data)||treatmentRider(line,effects[0]);
+   if(rider?.unplayed)keep(rider);
+   else if(!rider&&!doseConfirmation(line,effects))return;
+  }
  }
- return unused.size||!effects.length?undefined:effects;
+ // A length or amount that no sentence stated leaves the item uncompiled.
+ return unused.size||!effects.length||effects.some(e=>e.data.seconds===0&&e.type==='item.timed-effect'||e.data.grants?.some(g=>g.kind==='retaliation'&&!g.formula))?undefined:{effects,unplayed};
 }
 /** @param {string} text @param {readonly string[]} [flavor] True when every sentence is reviewed flavor. */
 export const onlyFlavor=(text,flavor=[])=>sentences(text).every(s=>flavor.includes(s));

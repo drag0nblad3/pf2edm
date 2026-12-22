@@ -4,7 +4,10 @@
 // bonuses in every combination of circumstances, and nobody else any.
 import type {CharacterSheet,Combatant,InventoryItemEntry,SkillKey} from '../src/types/pf2e';
 import type {CompiledEntry} from '../src/lib/rules/core/contracts';
-import {expectedWornSaveAcquisitions,projectWornSaveState,projectWornSkillState,setWornItemRule,wornPerceptionDefense,wornSkillModifiers,type WornCheckContext} from '../src/lib/rules/imports/wornItemModifiers';
+import {expectedWornSaveAcquisitions,projectWornSaveState,projectWornSkillState,resolveWornItemModifier,setWornItemRule,wornPerceptionDefense,wornSkillModifiers,type WornCheckContext} from '../src/lib/rules/imports/wornItemModifiers';
+import {combatWornLoreModifiers,wornLoreItemSource,wornLoreModifiers} from '../src/lib/rules/imports/wornLoreModifiers';
+import {planBombStrike} from '../src/lib/rules/integration/alchemistActions';
+import {lookupEquipment} from '../src/lib/equipmentCompendium';
 import {wornSaveModifiers} from '../src/lib/rules/imports/wornSaveModifiers';
 import {resolveDamagePackets} from '../src/lib/damagePackets';
 import {wornContextualResistances,wornPassiveSource,wornPersistentResistance} from '../src/lib/rules/integration/wornResistanceEquipment';
@@ -18,7 +21,7 @@ import {sourcePredicate} from './fuzz-passive-rules';
 
 const skills=['acrobatics','arcana','athletics','crafting','deception','diplomacy','intimidation','medicine','nature','occultism','performance','religion','society','stealth','survival','thievery'];
 const saves=['fortitude','reflex','will'] as const;
-type Raw={key?:string;selector?:string|string[];type?:string|string[];exceptions?:string[];value?:number;predicate?:unknown;option?:string;toggleable?:boolean};
+type Raw={key?:string;selector?:string|string[];type?:string|string[];exceptions?:string[];value?:number;predicate?:unknown;option?:string;toggleable?:boolean;damageCategory?:string;selectors?:string};
 const names=(raw:unknown,out=new Set<string>()):Set<string>=>{
  if(typeof raw==='string')out.add(raw);
  else if(raw&&typeof raw==='object'&&!('lte' in raw))for(const v of Object.values(raw))names(v,out);
@@ -43,8 +46,11 @@ export function checkWornEntry(entry:CompiledEntry,doc:SourceDoc,corrections:rea
  const published=[...(doc.system.rules??[]) as Raw[]],toggles=new Set(published.filter(r=>r.key==='RollOption'&&r.toggleable).map(r=>r.option));
  for(const c of corrections)if(c.rule)published[c.index]=c.rule as Raw;
  const compiled=new Set(entry.rules.map(r=>Number(/\/rule:(\d+):/.exec(r.id)![1])));
- const played=published.flatMap((r,index)=>r.key==='FlatModifier'&&compiled.has(index)?[{...r,type:r.type as string|undefined,index}]:[]);
- const live=(r:Raw)=>r.key==='FlatModifier'&&[...skills,'perception','perception-dc',...saves,...saves.map(s=>s+'-dc')].some(s=>covers(r,s))||r.key==='FlatModifier'&&[r.selector].flat().some(s=>s==='ac'||/^(?:all|land|climb|swim)-speeds?$/.test(String(s)))||['BaseSpeed','DexterityModifierCap'].includes(String(r.key));
+ // "The resonant power grants you a +1 item bonus to Deception checks."
+ const text=doc.system.description?.value?.replace(/<[^>]*>/g,' ')??'',resonance=/resonant power grants you an? \+(\d+) item bonus to (\w+) checks/i.exec(text);
+ const resonates=(r:Raw)=>!!resonance&&r.key==='FlatModifier'&&r.predicate===undefined&&[r.selector].flat().join()===resonance[2].toLowerCase();
+ const played=published.flatMap((r,index)=>r.key==='FlatModifier'&&compiled.has(index)&&!resonates(r)?[{...r,type:r.type as string|undefined,index}]:[]);
+ const live=(r:Raw)=>r.key==='FlatModifier'&&[...skills,'perception','perception-dc',...saves,...saves.map(s=>s+'-dc')].some(s=>covers(r,s))||r.key==='FlatModifier'&&[r.selector].flat().some(s=>s==='ac'||/^(?:all|land|climb|swim)-speeds?$/.test(String(s)))||['BaseSpeed','DexterityModifierCap'].includes(String(r.key))||[r.selector].flat().some(s=>String(s).endsWith('-lore')||s==='alchemical-bomb-base-damage')||r.selectors==='alchemical-bomb-base-attack-roll';
  published.forEach((r,i)=>{if((live(r)||r.key==='Resistance')&&!compiled.has(i)&&!entry.unresolvedClauses.some(c=>c.startsWith('Rule '+i+' ')))fail('rule '+i+' is neither played nor listed');});
  if(entry.worn?.usage!==doc.system.usage?.value||entry.worn?.invested!==(doc.system.traits?.value??[]).includes('invested')||entry.worn?.publication!==doc.publication?.title)fail('worn use differs from the source');
 
@@ -78,6 +84,77 @@ export function checkWornEntry(entry:CompiledEntry,doc:SourceDoc,corrections:rea
    const label=statistic+' '+[action,...present,distance].join(',');
    compare(label,rules.filter(r=>covers(r,statistic)&&holds(r,on,distance)),c=>wornSkillModifiers(c,statistic as SkillKey|'perception',context)?.candidates??[]);
   }
+ }
+ function owned(changes:Partial<InventoryItemEntry>={}):InventoryItemEntry{
+  return {id:'owned-item',name:doc.name,equipmentSourceId:doc.id,quantity:1,carryState:'worn',invested:true,...changes} as InventoryItemEntry;
+ }
+ /** A named Lore, on the sheet and in combat, trained or not. */
+ function checkLore(){
+  const lores=[...new Set(played.flatMap(r=>[r.selector].flat().map(String).filter(s=>s.endsWith('-lore'))))];
+  if(!lores.length)return;
+  for(const lore of [...lores,'unrelated-lore'])for(const rank of [0,2,8] as const)for(const opaque of [false,true]){
+   const subject=lore.slice(0,-5).replace(/-/g,' ').replace(/\b./g,c=>c.toUpperCase()),statistic={profRank:rank,modifier:3+(rank?5+rank:0)+Number(opaque)};
+   // A total that does not show its parts may already hold the bonus.
+   const want=opaque?0:Math.max(0,...played.filter(r=>[r.selector].flat().includes(lore)&&holds(r,new Set())).map(r=>r.type==='item'?r.value??0:0));
+   const sum=(rows:readonly {type:string;value:number}[])=>rows.some(r=>r.type!=='item')||rows.length>1?NaN:rows[0]?.value??0;
+   const sheet=(item?:InventoryItemEntry)=>sum(wornLoreModifiers({level:5,attributes:{int:3},inventory:item?[item]:[]} as unknown as CharacterSheet,subject,statistic));
+   const fight=(item?:InventoryItemEntry,changes:object={})=>{const link=item&&wornLoreItemSource(item,[item]);
+    return sum(combatWornLoreModifiers({side:'pc',sourceCharacterId:'wearer',level:5,playerAttributes:{int:3},heldItemHands:{},carriedItems:item?[{id:item.id,name:item.name,hands:1,drawAllowed:false,...(link?{wornLoreSourceId:link}:{})}]:[],...changes} as unknown as Combatant,subject,statistic));};
+   cases++;
+   if(want)bonuses++;
+   const label=subject+' Lore, rank '+rank+(opaque?', opaque total':'');
+   if(sheet(owned())!==want||fight(owned())!==want)fail(label+': expected '+want+', got '+sheet(owned())+' on the sheet and '+fight(owned())+' in combat');
+   for(const other of [undefined,owned({carryState:'stowed'}),owned({name:'Another item'}),...(entry.worn?.invested?[owned({invested:false})]:[])])if(sheet(other)||fight(other))fail(label+': a creature not wearing it gains it');
+   if(fight(owned(),{masterCombatantId:'x'}))fail(label+': a companion gains it');
+  }
+ }
+ /** What a stone adds only while it sits, invested, in an invested wayfinder. */
+ function checkResonance(){
+  if(!resonance)return;
+  const index=published.findIndex(resonates),rule=published[index];
+  if(!rule||!compiled.has(index)||rule.value!==Number(resonance[1])||rule.type!=='item')return fail('the resonance differs from the text');
+  const wayfinder=(id:string,changes:object={})=>({id,name:'Wayfinder',equipmentSourceId:'equipment:gbwr57aT9ou8yKWT',quantity:1,carryState:'worn',invested:true,...changes}) as unknown as InventoryItemEntry;
+  const socketed=owned({aeonSocketId:'host'}),host=wayfinder('host');
+  const second=[wayfinder('host-2'),owned({id:'second',aeonSocketId:'host-2'})];
+  for(const [label,inventory,on] of [['in a wayfinder',[socketed,host],true],['orbiting',[owned(),host],false],['without a wayfinder',[socketed],false],
+   ['not invested',[{...socketed,invested:false},host],false],['in a wayfinder not invested',[socketed,wayfinder('host',{invested:false})],false],
+   ['in a stowed wayfinder',[socketed,wayfinder('host',{carryState:'stowed'})],false],['beside a second resonating wayfinder',[socketed,host,...second],false]] as [string,InventoryItemEntry[],boolean][])
+   for(const statistic of [...skills,'perception']){
+    cases++;
+    const want=on&&statistic===resonance[2].toLowerCase()?rule.value!:0,pc={...bare,equipment:inventory.map(i=>i.name),inventory};
+    if(want)bonuses++;
+    const sheet=resolveWornItemModifier(pc,statistic as SkillKey,10).total-10,fight=(wornSkillModifiers(place(pc),statistic as SkillKey)?.candidates??[]).reduce((n,m)=>n+m.value,0);
+    if(sheet!==want||fight!==want)fail(statistic+' '+label+': expected '+want+', got '+sheet+' on the sheet and '+fight+' in combat');
+   }
+ }
+ /** Strikes with alchemical bombs, at each degree of success and past each degree of cover. */
+ function checkBombs(){
+  const aims=published.some((r,i)=>r.selectors==='alchemical-bomb-base-attack-roll'&&compiled.has(i)&&JSON.stringify(r.predicate)==='["target:cover-level:lesser"]')&&/you ignore lesser cover/i.test(text);
+  const failed=published.filter((r,i)=>r.selector==='alchemical-bomb-base-damage'&&compiled.has(i)&&r.damageCategory==='splash'&&r.type==='item'&&sourcePredicate(r.predicate,toggles as Set<string>));
+  const splash=Math.max(0,...failed.map(r=>r.value??0));
+  if(!aims&&!splash)return;
+  if(splash&&!text.includes("fails (but doesn't critically fail), you gain a +"+splash+' item bonus to the splash damage'))fail('the splash bonus differs from the text');
+  const sourceId='equipment:yd3kEK21YknZLlcT',bomb={id:'bomb',name:lookupEquipment(sourceId)!.n,category:'bomb',equipmentSourceId:sourceId,quantity:1,usedThisSession:0,damageFormula:'1d8',damageType:'fire',splashDamage:1};
+  const thrower=(c:Combatant)=>({...c,name:'Thrower',level:5,ac:20,currentHp:50,maxHp:50,size:'Medium',x:0,y:0,zFt:0,speedFt:25,actionsRemaining:3,attacksThisTurn:0,conditions:[],feats:[],weapons:[],playerAttributes:{str:0,dex:3,con:0,int:0,wis:0,cha:0},
+   consumables:[bomb],heldItemHands:{'held-bomb':1},heldWeaponHands:{},freeHands:1,carriedItems:[{id:'held-bomb',name:bomb.name,hands:1,drawAllowed:true,consumableId:'bomb'}]}) as unknown as Combatant;
+  const foe=(id:string,x:number,changes:object={})=>({id,name:id,side:'enemy',level:5,ac:20,currentHp:50,maxHp:50,size:'Medium',x,y:0,zFt:0,conditions:[],feats:[],weapons:[],traits:[],...changes}) as unknown as Combatant;
+  const throwAt=(c:Combatant,ac:number,natural:number)=>{const a=thrower(c),plan=planBombStrike([a,foe('target',2,{ac}),foe('near',3)],a.id,a.id,'target','bomb',{next:()=>(natural-.5)/20},new Map());
+   if(!plan.ok)throw Error(entry.sourceId+': '+plan.reason);
+   const taken=(id:string)=>plan.plan.damage.filter(d=>d.targetId===id).reduce((n,d)=>n+d.amount,0);
+   return {degree:plan.plan.degree,target:taken('target'),near:taken('near')};};
+  for(const cover of ['none','lesser','standard','greater'])for(const thrown of [true,false]){
+   const between=cover==='lesser'?[foe('between',1)]:[],conditions=cover==='standard'?[{name:'Taking Cover'}]:cover==='greater'?[{name:'Taking Cover'},{name:'Prone'}]:[];
+   const guarded=(c:Combatant)=>{const a=thrower(c),t=foe('target',2,{conditions});return getEffectiveAC(t,a,[a,t,...between],new Map(),{ranged:true,...(thrown?{bombSourceId:sourceId}:{})}).coverBonus;};
+   const plain={none:0,lesser:1,standard:2,greater:4}[cover]!;
+   check(cover+' cover'+(thrown?' against a bomb':' against another attack'),aims&&thrown&&cover==='lesser'?0:plain,plain,guarded);
+  }
+  const degrees=new Set<string>();
+  for(const ac of [2,11,20,45]){
+   const plain=throwAt(others[0],ac,10);degrees.add(plain.degree);
+   check('bomb '+plain.degree+', target',plain.target+(plain.degree==='failure'?splash:0),plain.target,c=>throwAt(c,ac,10).target);
+   check('bomb '+plain.degree+', beside the target',plain.near,plain.near,c=>throwAt(c,ac,10).near);
+  }
+  if(degrees.size<4)fail('not every degree of success was thrown: '+[...degrees].join());
  }
  // Hide and Sneak roll against the wearer's Perception DC.
  const mark=corrections.some(c=>(c.rule as Raw|undefined)?.option===ignoresSneakCover);
@@ -163,6 +240,7 @@ export function checkWornEntry(entry:CompiledEntry,doc:SourceDoc,corrections:rea
    if(wornPersistentResistance(owner)!==lasting||without.some(c=>wornPersistentResistance(c)))fail('persistent damage: expected resistance '+lasting);
   }
  }
+ checkLore();checkResonance();checkBombs();
  if(!bonuses)fail('no situation grants a bonus');
  return {cases,bonuses,failures};
 }

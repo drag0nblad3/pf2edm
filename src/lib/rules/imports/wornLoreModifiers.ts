@@ -1,24 +1,16 @@
 import type {CharacterSheet,Combatant,InventoryItemEntry} from '../../../types/pf2e';
 import {lookupEquipment} from '../../equipmentCompendium';
+import {wornItem} from './wornCatalog';
 import type {NumericModifier} from '../resolution/modifiers';
 
-/** Text-backed named Lore clauses not represented by the generated standard
- * skill catalog. The ordinary item stack owns stacking, not this data. */
-const profiles:Readonly<Record<string,{subject:string;value:number;evidence:string}>>={
- 'equipment:SoafdwQVWhs26qsk':{subject:'warfare',value:1,evidence:'+1 item bonus to Society and Warfare Lore checks'},
- 'equipment:q6Wdgi5fE1zovsYh':{subject:'warfare',value:1,evidence:'+1 item bonus to Warfare Lore checks'},
- 'equipment:KpXVjLp5JroHDz4v':{subject:'sailing',value:1,evidence:'+1 item bonus to Sailing Lore and Survival checks'},
- 'equipment:Hrz5Uv7wG4UZCR4F':{subject:'sailing',value:2,evidence:'+2 item bonus to Intimidation and Sailing Lore checks'},
-};
+const bonuses=(id:string)=>wornItem(id)?.loreModifiers??[];
 /** Exact physical inventory evidence, shared by campaign checks and
  * encounter-start carried-item authority. No inferred name-only investment. */
 export function wornLoreItemSource(i:InventoryItemEntry,items:readonly InventoryItemEntry[]){
  const id=i.equipmentSourceId;
- if(!id||!Object.hasOwn(profiles,id)||i.quantity!==1||i.carryState!=='worn'||!i.invested||i.containerId||
+ if(!id||!bonuses(id).length||i.quantity!==1||i.carryState!=='worn'||wornItem(id)!.invested&&!i.invested||i.containerId||
     i.linkedConsumableId||i.linkedWeaponId||i.linkedShield||i.affixedToWeaponId||items.filter(x=>x.id===i.id).length!==1)return;
- const row=profiles[id],source=lookupEquipment(id);
- if(source?.type!=='equipment'||!source.usage?.startsWith('worn')||!source.t.includes('invested')||source.n!==i.name||!source.d.includes(row.evidence))return;
- return id;
+ return lookupEquipment(id)?.n===i.name?id:undefined;
 }
 type LoreStatistic={modifier:number;profRank?:CharacterSheet['lores'][number]['profRank']};
 function loreCandidates(level:number,int:number|undefined,subject:string|undefined,lore:LoreStatistic,ids:readonly string[]):NumericModifier[]{
@@ -26,10 +18,8 @@ function loreCandidates(level:number,int:number|undefined,subject:string|undefin
  // Never add an item bonus to an opaque imported Lore total.
  if(!subject||!Number.isSafeInteger(int)||!Number.isSafeInteger(level)||level<1||level>20||
     rank===undefined||![0,2,4,6,8].includes(rank)||lore.modifier!==int!+(rank?level+rank:0))return [];
- return [...new Set(ids)].flatMap(id=>{
-  const row=Object.hasOwn(profiles,id)?profiles[id]:undefined;
-  return row?.subject===subject?[{source:id+':lore',type:'item' as const,value:row.value}]:[];
- });
+ const selector=subject.trim().toLowerCase().replace(/ /g,'-')+'-lore';
+ return [...new Set(ids)].flatMap(id=>bonuses(id).filter(m=>m.selector===selector&&!m.predicate).map(m=>({source:id+':lore',type:m.type,value:m.value})));
 }
 export function wornLoreModifiers(actor:CharacterSheet,subject:string|undefined,lore:LoreStatistic):NumericModifier[]{
  const items=actor.inventory??[];
