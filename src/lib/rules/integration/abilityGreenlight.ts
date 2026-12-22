@@ -216,11 +216,11 @@ function saveIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncount
    const lost=target.currentHp-after.currentHp;
    const base=d.damage.map(p=>({type:p.type,amount:rollFormula(p.formula,sides=>Math.floor(sides/2)+1).total}));
    const expected=scaleAbilityDamage(base,outcome.damageMultiplier).reduce((sum,p)=>sum+p.amount,0);
-   const damageEvent=events.find(e=>e.type==='damage.after'&&e.targetIds[0]===target.id);
+   const exposureId=d.exposure?.sourceItemId;
+   const damageEvent=events.find(e=>e.type==='damage.after'&&e.targetIds[0]===target.id&&(!exposureId||e.actionId!==exposureId));
    // HP-changing conditions may independently reduce HP. Damage receipt
    // must match the table exactly even in that case.
    const hpChanging=outcome.conditions.some(c=>c.name==='Drained');
-   const exposureId=d.exposure?.sourceItemId;
    const secondary=exposureId?events.filter(e=>e.actionId===exposureId&&e.targetIds[0]===target.id):[];
    const afflictionLost=secondary.filter(e=>e.type==='damage.after').reduce((sum,e)=>sum+Number(e.data.hpLost??0),0);
    if((damageEvent?.data.amount??0)!==expected||(!hpChanging&&lost!==expected+afflictionLost))issues.push(degree+' HP loss '+lost+', damage receipt '+String(damageEvent?.data.amount??0)+', expected '+expected+' plus secondary HP loss '+afflictionLost);
