@@ -16,6 +16,8 @@ import { CombatBoardMapOverlays } from './CombatBoardMapOverlays';
 import { CombatBoardGridTiles } from './CombatBoardGridTiles';
 import { CombatBoardTokensLayer } from './CombatBoardTokensLayer';
 import { BattleMapSpriteBand, useBattleMapSpritePlacements } from './BattleMapSpriteLayer';
+import { CombatFeedbackLayer, ActingCreatureHud } from './CombatFeedbackLayer';
+import { useCombatFeedback } from './useCombatFeedback';
 import { shouldTriggerImpactShake } from '../lib/vfx/combatParticleEngine';
 
 export function CombatBoardMapPane({context}: {context:TacticalBoardViewContext}) {
@@ -30,6 +32,7 @@ export function CombatBoardMapPane({context}: {context:TacticalBoardViewContext}
   useEffect(()=>writeMapPreference('sight',showSight),[showSight]);
   useEffect(()=>writeMapPreference('richVfx',richVfx),[richVfx]);
   const spriteBands=useBattleMapSpritePlacements(context,areas,showEffectAreas,visualActors,visualLights);
+  const feedback=useCombatFeedback(context);
   const stageRef=useRef<HTMLDivElement|null>(null);
   const shakenVfxIds=useRef<Set<string>>(new Set());
   useEffect(()=>{
@@ -133,11 +136,11 @@ export function CombatBoardMapPane({context}: {context:TacticalBoardViewContext}
             onPointerLeave={cancel}
             className="relative flex-1 min-h-0 rounded-xl overflow-hidden border border-white/15 bg-[#0D1017] select-none touch-auto overscroll-contain cursor-grab active:cursor-grabbing"
           >
-              {context.mapPresentation.showTarget&&<CombatBoardTargetHud context={context}/>}
+              {context.activeCombatant&&context.activeCombatant.side!=='pc'?<ActingCreatureHud context={context}/>:context.mapPresentation.showTarget&&<CombatBoardTargetHud context={context}/>}
 
               <CombatBoardMapTools context={context} showEffects={showEffectAreas} toggleEffects={()=>setShowEffectAreas(v=>!v)} showSight={showSight} toggleSight={()=>setShowSight(v=>!v)} richVfx={richVfx} toggleRichVfx={()=>setRichVfx(v=>!v)}/>
 
-              <CombatBoardMapOverlays context={context} effectAreas={areas}/>
+              <CombatBoardMapOverlays context={context} effectAreas={areas} feedback={feedback}/>
 
             {/* Camera: a sheet of paper lying on a table, tilted away from the viewer. */}
             <div className="absolute inset-0" style={{perspective:context.camera.tiltDeg?context.camera.perspectivePx:undefined,perspectiveOrigin:'50% 50%'}}>
@@ -184,6 +187,7 @@ export function CombatBoardMapPane({context}: {context:TacticalBoardViewContext}
             </div>
             </div>
             {context.camera.tiltDeg>0&&<div aria-hidden="true" className="absolute inset-0 z-[5] pointer-events-none battle-lamp"/>}
+            <CombatFeedbackLayer context={context} feedback={feedback}/>
           </div>
         </div>
   </>);

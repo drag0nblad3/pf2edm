@@ -41,3 +41,13 @@ export function unseenMovementChanges(changes:readonly StateChange[],seen:Set<st
  for(const c of changes)seen.add(c.id);
  return fresh;
 }
+
+/** Grid distance of a drawn route: every second diagonal counts double. */
+export function routeDistanceFt(motion:RouteMotion|undefined):number{
+ let squares=0,diagonals=0;
+ for(let i=1;i<(motion?.points.length??0);i++){
+   const a=motion!.points[i-1],b=motion!.points[i],dx=Math.abs(a.x-b.x),dy=Math.abs(a.y-b.y),diagonal=Math.min(dx,dy);
+   squares+=Math.max(dx,dy)+Math.floor((diagonals+diagonal)/2)-Math.floor(diagonals/2);diagonals+=diagonal;
+ }
+ return squares*5;
+}

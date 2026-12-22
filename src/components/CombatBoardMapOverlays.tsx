@@ -15,11 +15,13 @@ import { spellTargetCount, resolveSpellTargetSelection } from '../lib/rules/inte
 import { forceBarrageProjectiles, planProjectileAllocation } from '../lib/rules/integration/spellAllocation';
 import { runicWeaponEligible } from '../lib/playerRules';
 import { planCastExecution } from '../lib/rules/integration/spellCastResources';
-import { CombatResultOverlay, SpellTargetPromptIcon } from './CombatVfxLayer';
+import {CombatFeedPanel} from './CombatFeedPanel';
+import type {CombatFeedback} from './useCombatFeedback';
+import { SpellTargetPromptIcon } from './CombatVfxLayer';
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
-export function CombatBoardMapOverlays({context,effectAreas}: {context:TacticalBoardViewContext;effectAreas:readonly BoardEffectArea[]}) {
-  const { spellshapeActive, encounter, inspect, storedCombatants, tileMap, pilotSequence, combatants, round, repositionDraft, setRepositionDraft, repositionAim, repositionChoices, repositionPreview, selectRepositionAim, forcedDraft, moveMode, setMoveMode, chargeDraft, setChargeDraft, runicTargetId, setRunicTargetId, multiSpellTargetIds, setMultiSpellTargetIds, objectiveProgress, completedObjectiveIds, onPointerDown, inspectedTile, setInspectedTile, resultBanner, setResultBanner, overtureSkill, setOvertureSkill, pendingSpellCast, setPendingSpellCast, bloodMagicSelection, setBloodMagicSelection, castChoiceRef, setSpellHoverTile, pendingReaction, pendingHeroReroll, setPendingHeroReroll, battleOutcome, activeCombatant, selectedTarget, boardStrikeGeometry, dispatchBoardTransaction, spellTargetingInfo, spellDraft, castResourcesReady, spellAimTargetId, selectSpellTargetId, abilityDraft, boardAim, selectSpellAim, spellAimReady, confirmSpellAim, movementPreview, drawnPath, canDrawMovement, confirmMovementAim, abilityAimDraft, setAbilityAimDraft, abilityAimReady, confirmAbilityAim, abilityAimPreview, handleAttemptObjective, executeSpellCast, handleTacticalSkill, handleResolveReaction, inspectTileDetail } = context;
+export function CombatBoardMapOverlays({context,effectAreas,feedback}: {context:TacticalBoardViewContext;effectAreas:readonly BoardEffectArea[];feedback:CombatFeedback}) {
+  const { spellshapeActive, encounter, inspect, storedCombatants, tileMap, pilotSequence, combatants, round, repositionDraft, setRepositionDraft, repositionAim, repositionChoices, repositionPreview, selectRepositionAim, forcedDraft, moveMode, setMoveMode, chargeDraft, setChargeDraft, runicTargetId, setRunicTargetId, multiSpellTargetIds, setMultiSpellTargetIds, objectiveProgress, completedObjectiveIds, onPointerDown, inspectedTile, setInspectedTile, overtureSkill, setOvertureSkill, pendingSpellCast, setPendingSpellCast, bloodMagicSelection, setBloodMagicSelection, castChoiceRef, setSpellHoverTile, pendingReaction, pendingHeroReroll, setPendingHeroReroll, battleOutcome, activeCombatant, selectedTarget, boardStrikeGeometry, dispatchBoardTransaction, spellTargetingInfo, spellDraft, castResourcesReady, spellAimTargetId, selectSpellTargetId, abilityDraft, boardAim, selectSpellAim, spellAimReady, confirmSpellAim, movementPreview, drawnPath, canDrawMovement, confirmMovementAim, abilityAimDraft, setAbilityAimDraft, abilityAimReady, confirmAbilityAim, abilityAimPreview, handleAttemptObjective, executeSpellCast, handleTacticalSkill, handleResolveReaction, inspectTileDetail } = context;
   const {mapFocus,mapPresentation}=context;
   return (<>
             {/* BOTTOM-RIM FLOATING OVERLAY STACK: Reactions, Spell Targets, Move Mode, Tile Info, & Non-Blocking Result Toast */}
@@ -236,10 +238,7 @@ export function CombatBoardMapOverlays({context,effectAreas}: {context:TacticalB
 
               <CombatBoardObjectives context={context}/>
 
-              {/* Non-Blocking Bottom-Rim Combat Result Toast (Tap to dismiss; never blocks center battlefield!) */}
-              {mapPresentation.showSecondary && (
-                <CombatResultOverlay banner={resultBanner} onDismiss={() => setResultBanner(null)} />
-              )}
+              {!mapPresentation.aiming&&<CombatFeedPanel context={context} feedback={feedback}/>}
             </div>
   </>);
 }
