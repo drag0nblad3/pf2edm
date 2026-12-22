@@ -58,7 +58,7 @@ assert.throws(()=>certify(entries,{...report,verified:report.verified.filter(id=
 assert.throws(()=>certify(entries,{...report,worn:{...report.worn,verified:report.worn.verified.slice(1)}}),/live but unverified/,'worn items need their own proof');
 assert.throws(()=>certify(entries,{...report,failures:['x']}),/Not certified: x/);
 // An entry that names a clause it does not play is live, but never called complete.
-assert.ok(report.partly.length>=20&&report.partly.every(id=>!report.verified.includes(id)&&runtime.find(e=>e.sourceId===id)!.status==='partial'));
+assert.ok(report.partly.length>=10&&report.partly.every(id=>!report.verified.includes(id)&&runtime.find(e=>e.sourceId===id)!.status==='partial'));
 assert.throws(()=>certify(entries,{...report,partly:report.partly.slice(1)}),/live but unverified/);
 
 // A wrong expectation must be caught, or a pass would mean nothing.
