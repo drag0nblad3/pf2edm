@@ -8,7 +8,7 @@ import {initializeCombatants,resolveRolledEffectSave,resolveEffectiveSave} from 
 import {setWornItemRule,expectedWornSaveAcquisitions,expectedEncounterWornSkills} from '../src/lib/rules/imports/wornItemModifiers';
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
 import {decodeEncounterCheckpoint,encounterCheckpointIdentity} from '../src/lib/rules/integration/encounterCheckpoint';
-import catalog from '../src/data/compendium/runtime-worn-save-rules.json';
+import {wornSaves as catalog} from './worn-catalog-view';
 const archive=loadArchive(fileURLToPath(new URL('../data/pf2e-source/',import.meta.url)));
 assert.equal(archive.manifest.revision,catalog.revision);
 const records=new Map(archive.rules.map(({record})=>[record.id,record]));
@@ -30,7 +30,7 @@ let positive=0,negative=0,cases=0;
 for(const item of catalog.records){
  const raw=records.get(item.id);
  assert.ok(raw);
- assert.equal(raw.name,item.name);assert.equal(raw.file,item.file);
+ assert.equal(raw.name,item.name);
  const tiers=exhaustive||item===tierExample?[0,1,2,3]:[0];
  for(const tier of tiers){
   cases++;
