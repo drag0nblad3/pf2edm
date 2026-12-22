@@ -115,7 +115,7 @@ export function createBoardEffectActions({ combatants, activeCombatant, setComba
         queueMicrotask(()=>{
           for(const {type,recovery} of checks){
             if(recovery.success)spawnFloat(target.x,target.y,'RECOVERED!','heal');
-            setLogs(logs=>[...logs,{id:'log-persistent-'+Date.now()+'-'+Math.random().toString(36).slice(2,7),round,actorName:target.name,side:target.side,action:'Persistent '+type+' recovery',detail:`Flat check ${recovery.natural} vs DC ${recovery.dc}: ${recovery.success?'Stopped':'Continues'}.`}]);
+            setLogs(logs=>[{id:'log-persistent-'+Date.now()+'-'+Math.random().toString(36).slice(2,7),round,actorName:target.name,side:target.side,action:'Persistent '+type+' recovery',detail:`Flat check ${recovery.natural} vs DC ${recovery.dc}: ${recovery.success?'Stopped':'Continues'}.`},...logs]);
           }
         });
       }
@@ -128,7 +128,7 @@ export function createBoardEffectActions({ combatants, activeCombatant, setComba
             if(actor)spawnFloat(actor.x,actor.y,h.amount>0?'-'+h.amount:'0',h.amount>0?'hit':'miss');
             return (actor?.name??'Creature')+': '+h.amount+' piercing ('+h.degree+')';
           });
-          setLogs(logs=>[...logs,{id:'log-bone-armor-'+Date.now()+'-'+Math.random().toString(36).slice(2,5),round,actorName:target.name,side:target.side,action:'Bone Armor',detail:hits.join('; ')}]);
+          setLogs(logs=>[{id:'log-bone-armor-'+Date.now()+'-'+Math.random().toString(36).slice(2,5),round,actorName:target.name,side:target.side,action:'Bone Armor',detail:hits.join('; ')},...logs]);
         });
       }
       if(initiativeShift){
@@ -136,8 +136,8 @@ export function createBoardEffectActions({ combatants, activeCombatant, setComba
         setTurnIndex(initiativeShift.ownerIndex);
         const dying=result.state.find(c=>c.id===initiativeShift.actorId);
         if(dying)spawnFloat(dying.x,dying.y,'INIT SHIFT','condition');
-        setLogs(prevLogs=>[...prevLogs,{id:'log-dying-init-'+Date.now()+'-'+Math.random().toString(36).slice(2,5),round,
-          actorName:initiativeShift.actorName,side:'system',action:'Initiative Shift (Dying)',detail:initiativeShift.detail}]);
+        setLogs(prevLogs=>[{id:'log-dying-init-'+Date.now()+'-'+Math.random().toString(36).slice(2,5),round,
+          actorName:initiativeShift.actorName,side:'system',action:'Initiative Shift (Dying)',detail:initiativeShift.detail},...prevLogs]);
       }
       return result.state;
     });

@@ -6,6 +6,9 @@ export interface CombatLogEntry {
   id: string;
   round: number;
   actorName: string;
+  /** Known participants, so the board can point at them. */
+  actorId?: string;
+  targetIds?: readonly string[];
   side: 'pc' | 'enemy' | 'ally' | 'system';
   action: string;
   detail: string;

@@ -6,8 +6,8 @@ import type { Combatant } from '../types/pf2e';
 import { hasCondition, footprintWidth } from '../lib/combatEngine';
 import { formatEnemyHpStatus, formatEnemyAcLabel, getEnemyWoundStatus } from '../lib/enemyIntel';
 import { getCharacterInitials, useTransparentTokenSrc } from '../lib/portraitRenderer';
-import { getCombatantConditionSummary } from '../lib/conditionBadges';
-import { PersistentDamageIcon, StatModifierIcon } from './CombatVfxLayer';
+import { Skull } from 'lucide-react';
+import { tokenConditions, type TokenCondition } from './conditionGlyphs';
 import { buildCombatantInspect, useInspect } from './InspectOverlay';
 import { WOOD_STAIN_DISC_HUE, WOOD_STAIN_HUE, tokenRimPx, tokenThicknessPx, woodStainFor, type WoodStain } from '../lib/tabletopView';
 import type { TokenImpactCue } from '../lib/vfx/combatParticleEngine';
@@ -53,6 +53,7 @@ interface CombatantStandeeTokenProps {
   routeMotion?:RouteMotion;
   isSpellTargetable?: boolean;
   highRules?:boolean;
+  tiltDeg?:number;
   spellTargetTone?: 'enemy' | 'ally';
   impactCue?: (TokenImpactCue & { id: string }) | null;
   isCasting?: boolean;
@@ -72,6 +73,7 @@ export const CombatantStandeeToken: React.FC<CombatantStandeeTokenProps> = ({
   routeMotion,
   isSpellTargetable,
   highRules=false,
+  tiltDeg=0,
   spellTargetTone,
   impactCue,
   isCasting=false,
@@ -90,11 +92,8 @@ export const CombatantStandeeToken: React.FC<CombatantStandeeTokenProps> = ({
   const isCompanionUnit = Boolean(c.masterCombatantId);
   const isDying = hasCondition(c, 'Dying');
   const airborne=isAirborne(c);
-  const condSummary = useMemo(() => getCombatantConditionSummary(c, flanked), [c, flanked]);
+  const conditions = useMemo(() => tokenConditions(c, flanked), [c, flanked]);
   const detail=mapTokenDetail(tilePx,isActive||isTarget,highRules);
-  const debuffs=condSummary.statBadges.filter(b=>b.polarity==='debuff');
-  const debuffBadges=debuffs.slice(0,Math.max(0,detail.badgeLimit-Math.min(1,condSummary.persistentDamages.length)));
-  const moreBadges=condSummary.persistentDamages.length+debuffs.length-Math.min(1,condSummary.persistentDamages.length)-debuffBadges.length;
 
   const tiny=c.size==='Tiny'&&!isMountedRider;
   const tokenW = isMountedRider ? Math.max(16, tilePx - 10) : tiny?tilePx*.46:tilePx * footprintWidth(c);
@@ -117,20 +116,6 @@ export const CombatantStandeeToken: React.FC<CombatantStandeeTokenProps> = ({
       : c.companionKind === 'familiar'
       ? 'FAM'
       : null;
-
-  const baseRingColor = isSpellTargetable
-    ? spellTargetTone === 'ally'
-      ? '#62C38E'
-      : '#F5C563'
-    : isActive
-    ? '#E5B85C'
-    : isTarget
-    ? '#F3F4F6'
-    : isCompanionUnit
-    ? '#60A5FA'
-    : c.side === 'pc'
-    ? '#62C38E'
-    : '#E26A66';
 
   const tokenRef=useRef<HTMLButtonElement>(null);
   const playedMotion=useRef<string|undefined>(undefined);
@@ -217,6 +202,7 @@ export const CombatantStandeeToken: React.FC<CombatantStandeeTokenProps> = ({
         isSpellTargetable ? 'z-35 cursor-crosshair' : isActive ? 'z-30 scale-[1.06]' : isTarget ? 'z-25' : isMountedRider || tiny ? 'z-20' : 'z-15'
       }`}
     >
+      <TokenBase tone={isSpellTargetable?(spellTargetTone==='ally'?'#5FD394':'#F5C563'):isCompanionUnit?'#60A5FA':c.side==='enemy'?'#F0716C':'#5FD394'} isActive={isActive} isTarget={isTarget} isCasting={isCasting} richVfx={richVfx}/>
       {/* Thick wooden piece cut to the token's shape, with the art on top. */}
       <WoodenTokenPiece
         src={transparentSrc}
@@ -241,58 +227,8 @@ export const CombatantStandeeToken: React.FC<CombatantStandeeTokenProps> = ({
         />
       )}
 
-      {/* Active Turn Painterly Compass Spotlight & Casting Channel Ring */}
-      {isActive && richVfx && (
-        <span
-          aria-hidden="true"
-          className="absolute -inset-2 rounded-full pointer-events-none vfx-active-spotlight"
-          style={{
-            background: isCasting
-              ? 'radial-gradient(circle, rgba(167,139,250,0.32) 0%, rgba(229,184,92,0.16) 52%, rgba(0,0,0,0) 74%)'
-              : 'radial-gradient(circle, rgba(229,184,92,0.28) 0%, rgba(212,162,76,0.12) 52%, rgba(0,0,0,0) 74%)',
-          }}
-        />
-      )}
-      {isActive && richVfx && (
-        <span
-          aria-hidden="true"
-          className={`absolute -inset-1 rounded-full border border-dashed pointer-events-none vfx-compass-spin ${
-            isCasting ? 'border-[#C4B5FD]/85' : 'border-[#E5B85C]/65'
-          }`}
-        />
-      )}
-
       {c.burrowDepthFt&&<span title="Underground — no exterior space" className="absolute right-0 bottom-[14%] z-20 rounded-full bg-[#473725] border border-[#CBA273] px-1 text-[9px] font-bold text-white pointer-events-none">↓</span>}
       {airborne&&<span title="Airborne — not touching the ground" className="absolute right-0 bottom-[14%] z-20 rounded-full bg-[#102B3A] border border-[#67E8F9] px-1 text-[9px] font-bold text-[#CFFAFE] pointer-events-none">↑</span>}
-
-      {/* Compact Stat Debuff & Persistent Damage Icon Strip Above Token */}
-      {tilePx >= 24 && (condSummary.persistentDamages.length > 0 || debuffBadges.length > 0) && (
-        <div className="absolute -top-4 left-1/2 -translate-x-1/2 flex items-center gap-0.5 whitespace-nowrap pointer-events-none z-20">
-          {condSummary.persistentDamages.slice(0, 1).map((pd) => (
-            <PersistentDamageIcon key={pd.id} item={pd} compact />
-          ))}
-          {debuffBadges.map((b) => (
-            <StatModifierIcon key={b.id} item={b} compact />
-          ))}
-          {moreBadges>0&&detail.showOverflow&&<span className="rounded bg-black/85 px-0.5 text-[8px] text-white/85">+{moreBadges}</span>}
-        </div>
-      )}
-
-      {/* Slim HP Bar Along Base */}
-      {tilePx >= 22 && !isMountedRider && (hpPct<100||detail.showFullHealth) && (
-        <div className="absolute -bottom-[2px] left-[10%] right-[10%] h-[4px] rounded-full bg-black/85 overflow-hidden border border-black/70 pointer-events-none">
-          <div
-            className={`h-full ${
-              isCompanionUnit
-                ? 'bg-[#60A5FA]'
-                : c.side === 'pc'
-                ? 'bg-[#62C38E]'
-                : 'bg-[#E26A66]'
-            }`}
-            style={{ width: `${hpPct}%` }}
-          />
-        </div>
-      )}
 
       {roleTag && detail.showRole && (
         <span className="absolute -bottom-3 left-1/2 -translate-x-1/2 text-[7px] font-mono bg-[#11141B]/95 text-[#E5B85C] border border-[#E5B85C]/60 px-1 rounded leading-tight pointer-events-none">
@@ -300,9 +236,57 @@ export const CombatantStandeeToken: React.FC<CombatantStandeeTokenProps> = ({
         </span>
       )}
       </span>
+      <TokenPlate combatant={c} tilePx={tilePx} tokenPx={tokenW} hpPct={hpPct} lift={thickness+1} tiltDeg={tiltDeg} conditions={conditions} limit={isActive||isTarget||highRules?4:Math.max(2,Math.floor(tokenW/16))} showBar={!isMountedRider&&(hpPct<100||detail.showFullHealth)} companion={isCompanionUnit}/>
     </button>
   );
 };
+
+/** Marks on the ground under a piece: its side, whose turn it is, and the chosen target. */
+function TokenBase({tone,isActive,isTarget,isCasting,richVfx}:{tone:string;isActive:boolean;isTarget:boolean;isCasting:boolean;richVfx:boolean}){
+  const turn=isCasting?'#C4B5FD':'#FFD166';
+  return <span aria-hidden="true" className="absolute inset-0 pointer-events-none" style={{transform:'translateZ(.1px)'}}>
+    <span className="absolute inset-[1%] rounded-full border-2" style={{borderColor:tone,backgroundColor:tone+'2E',boxShadow:'0 0 0 1px rgba(11,14,20,.75), inset 0 0 0 1px rgba(11,14,20,.5)'}}/>
+    {isActive&&<span className={'absolute -inset-[14%] rounded-full border-[3px] '+(richVfx?'token-turn-ring':'')} style={{borderColor:turn,boxShadow:`0 0 14px 3px ${turn}99, inset 0 0 12px ${turn}66`}}/>}
+    {isTarget&&<svg viewBox="0 0 40 40" className="absolute -inset-[16%] w-[132%] h-[132%]" fill="none" strokeLinecap="round">
+      {['#0B0E14','#FFFFFF'].map((stroke,i)=><path key={stroke} d="M3 12V3H12M28 3H37V12M37 28V37H28M12 37H3V28" stroke={stroke} strokeWidth={i?2.4:4.6}/>)}
+    </svg>}
+  </span>;
+}
+
+/** Health and conditions, stood upright so they stay readable on the tilted map. */
+function TokenPlate({combatant:c,tilePx,tokenPx,hpPct,lift,tiltDeg,conditions,limit,showBar,companion}:{
+  combatant:Combatant;tilePx:number;tokenPx:number;hpPct:number;lift:number;tiltDeg:number;conditions:readonly TokenCondition[];limit:number;showBar:boolean;companion:boolean;
+}){
+  if(tilePx<20)return null;
+  const shown=conditions.slice(0,conditions.length>limit?limit-1:limit),more=conditions.length-shown.length;
+  const badge=Math.max(13,Math.min(18,tilePx*.4)),upright=`translateZ(${lift}px) rotateX(${-tiltDeg}deg)`;
+  const color=companion?'#60A5FA':c.side==='enemy'?'#F0716C':hpPct<=35?'#F5B84B':'#5FD394';
+  return <>
+    {conditions.length>0&&<span className="absolute left-1/2 bottom-[92%] pointer-events-none z-20" style={{transform:`translateX(-50%) ${upright}`,transformOrigin:'50% 100%'}}>
+      <span className="flex items-center justify-center gap-[2px]">
+        {shown.map(({key,name,value,helpful,Icon})=><span key={key} title={name+(value?' '+value:'')} className={'relative inline-flex items-center justify-center rounded-full border shadow-[0_1px_3px_rgba(0,0,0,.8)] '+(helpful?'bg-[#12382B] border-[#5FD394] text-[#BBF7D0]':name.startsWith('Dying')?'bg-[#7F1D1D] border-[#FCA5A5] text-white':'bg-[#3B1D4F] border-[#D8A8FF] text-[#F5E8FF]')} style={{width:badge,height:badge}}>
+          <Icon strokeWidth={2.4} style={{width:badge*.62,height:badge*.62}}/>
+          {value!==undefined&&value>0&&<span className="absolute -right-[3px] -bottom-[3px] min-w-[9px] rounded-full bg-[#0B0E14] px-[2px] text-center text-[8px] font-bold leading-[9px] text-white">{value}</span>}
+        </span>)}
+        {more>0&&<span className="rounded-full bg-[#0B0E14]/90 px-1 text-[9px] font-bold leading-[13px] text-white">+{more}</span>}
+      </span>
+    </span>}
+    {showBar&&<span className="absolute left-1/2 top-[96%] pointer-events-none z-20 overflow-hidden rounded-full border border-[#0B0E14] bg-[#0B0E14]" style={{width:Math.max(24,tokenPx*.86),height:Math.max(5,Math.min(8,tilePx*.16)),transform:`translateX(-50%) ${upright}`,transformOrigin:'50% 0'}}>
+      {/* The pale strip lingers for a moment to show how much was just lost. */}
+      <span className="absolute inset-y-0 left-0 bg-[#FFF1C9] token-hp-trail" style={{width:hpPct+'%'}}/>
+      <span className="absolute inset-y-0 left-0 token-hp" style={{width:hpPct+'%',backgroundColor:color}}/>
+    </span>}
+  </>;
+}
+
+/** Where a creature fell. Purely a marker: it does not occupy the square. */
+export function FallenMarker({combatant:c,tilePx,tiltDeg}:{combatant:Combatant;tilePx:number;tiltDeg:number}){
+  const src=useTransparentTokenSrc(c.portraitUrl),w=tilePx*footprintWidth(c),mark=Math.max(14,Math.min(26,w*.42));
+  return <span aria-label={c.name+' fell here'} role="img" className="absolute z-[12] pointer-events-none token-fallen" style={{left:c.x*tilePx,top:c.y*tilePx,width:w,height:w,transformStyle:'preserve-3d'}}>
+    {src&&<img src={src} alt="" draggable={false} referrerPolicy="no-referrer" className="absolute inset-[10%] w-[80%] h-[80%] object-contain" style={{filter:'grayscale(1) brightness(.55)',opacity:.55,transform:'translateZ(.4px) rotate(72deg)'}}/>}
+    <span className="absolute left-1/2 top-1/2 flex items-center justify-center rounded-full border border-white/50 bg-[#0B0E14]/85 text-[#E5E7EB]" style={{width:mark,height:mark,transform:`translate(-50%,-50%) translateZ(2px) rotateX(${-tiltDeg}deg)`}}><Skull style={{width:mark*.62,height:mark*.62}}/></span>
+  </span>;
+}
 
 const dilate = (rim: number) => {
   // Grow the black silhouette by `rim` px in steps small enough to leave no gaps.
@@ -343,7 +327,7 @@ export function WoodenTokenPiece({src,name,color,stain,rim,thickness,isActive,is
     <span className="absolute inset-0 pointer-events-none" style={{transform:`translateZ(${thickness + 0.3}px)`, opacity: isDying ? 0.6 : undefined}}>
       {src
         ? <img src={src} alt={name} draggable={false} referrerPolicy="no-referrer" className={fit}
-            style={{filter:`${isActive||isTarget?`drop-shadow(0 0 2.5px ${glow}) `:''}${isDying?'grayscale(1)':''}`||undefined}}/>
+            style={{filter:`drop-shadow(0 0 .7px #0B0E14) drop-shadow(0 0 .7px #0B0E14) ${isActive||isTarget?`drop-shadow(0 0 1.5px ${glow}) `:''}${isDying?'grayscale(1)':'contrast(1.08) saturate(1.12)'}`}}/>
         : <span style={{backgroundColor: color, boxShadow: isActive||isTarget?`0 0 6px ${glow}`:undefined, filter: isDying?'grayscale(1)':undefined}}
             className="absolute inset-[14%] rounded-full flex items-center justify-center text-[10px] font-bold text-[#11141B] pointer-events-none">
             {getCharacterInitials(name)}

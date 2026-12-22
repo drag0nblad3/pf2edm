@@ -9,8 +9,8 @@ import {DOCTORS_VISITATION,DOCTORS_CONDITION_VISIT,DOCTORS_FIRST_AID_VISIT,DOCTO
 import {BATTLE_MEDICINE} from '../lib/rules/integration/nativeBattleMedicine';
 import {presentTacticalReceiptEvents} from './presentTacticalReceiptEvents';
 import {presentPlayerAbilityReceipt} from './presentPlayerAbilityReceipt';
-import {STRIKE_FOLLOWUP, IMPROVED_GRAB, IMPROVED_KNOCKDOWN, IMPROVED_PUSH } from '../lib/rules/integration/strikeFollowupDefinitions';
-import {movementMotions} from '../lib/rules/integration/movementPresentation';
+import { STRIKE_FOLLOWUP, IMPROVED_GRAB, IMPROVED_KNOCKDOWN, IMPROVED_PUSH } from '../lib/rules/integration/strikeFollowupDefinitions';
+import {movementMotions,routeDistanceFt} from '../lib/rules/integration/movementPresentation';
 import { presentSpellReceipt } from './presentSpellReceipt';
 import { EXPLOIT_VULNERABILITY, FLING_MAGIC, DRINK_CHALICE } from '../lib/rules/integration/thaumaturgeActions';
 import { cellsForCombatant, defenseOverlayItemsFromEventData } from '../lib/rules/combat/attackVfx';
@@ -50,12 +50,14 @@ type ReceiptPorts=ReturnType<typeof createTacticalVfxActions> & {
  combatants:Combatant[];
  triggerReactiveStrikes:(actor:Combatant,from:{x:number;y:number;zFt:number},reason:string,phase:LegacyTriggerPhase,strikeTarget?:Combatant,onlyReactorIds?:readonly string[])=>void;
 };
-export function presentTacticalReceipts({combatantSnapshot, presentedPilotReceipts, setReachSpellActive, pushLog, spawnFloat, spawnVfx, spawnSaveOverlay, spawnDefenseOverlay, spawnImmunityOverlay, focusActionAndReturn, showResultBanner, triggerUnitSlide, enemyStepDelayRef, combatants, triggerReactiveStrikes,setConsumablesUsedByPc}:ReceiptPorts){
+export function presentTacticalReceipts({combatantSnapshot, presentedPilotReceipts, setReachSpellActive, pushLog:writeLog, spawnFloat, spawnVfx, spawnSaveOverlay, spawnDefenseOverlay, spawnImmunityOverlay, focusActionAndReturn, showResultBanner, triggerUnitSlide, enemyStepDelayRef, combatants, triggerReactiveStrikes,setConsumablesUsedByPc}:ReceiptPorts){
     const receipts = combatantSnapshot.receipts.slice(presentedPilotReceipts.current);
     presentedPilotReceipts.current = combatantSnapshot.receipts.length;
     for (const receipt of receipts) {
       const actor = combatantSnapshot.state.find(c => c.id === receipt.request.actorId);
       if(!actor)continue;
+      // Tell the board who acted on whom; nested reactions name their own actor.
+      const pushLog:typeof writeLog=entry=>writeLog(entry.actorName===actor.name&&receipt.request.targetIds.length?{actorId:actor.id,targetIds:receipt.request.targetIds,...entry}:entry);
       for(const debit of receipt.changes.filter(c=>c.type==='spell.debit')){
         const key=debit.data.optionKey;
         const itemId=typeof key==='string'?key.match(/^scroll:\d+:(.+)$/)?.[1]:undefined;
@@ -159,7 +161,7 @@ export function presentTacticalReceipts({combatantSnapshot, presentedPilotReceip
         if(actor.side==='enemy')enemyStepDelayRef.current=ms+260;
         playSfx('move');
         pushLog({actorName:actor.name,side:actor.side,action:receipt.request.actionId==='basic:step'?'Step':receipt.request.actionId==='basic:fly'?'Fly':receipt.request.actionId==='basic:crawl'?'Crawl':receipt.request.actionId==='basic:tumble'?'Tumble Through':receipt.request.actionId==='basic:climb'?'Climb':receipt.request.actionId==='basic:sneak'?'Sneak':receipt.request.actionId==='basic:leap'?'Leap':receipt.request.actionId==='activity:quick-jump'?'Quick Jump':'Stride',
-          detail:(receipt.status==='disrupted'?'Interrupted at (':'Moved to (')+actor.x+', '+actor.y+')'+(actor.zFt?' · terrain '+actor.zFt+' ft':'')+'.'});
+          detail:(receipt.status==='disrupted'?'Interrupted after ':'Moved ')+routeDistanceFt(movementMotions(receipt.changes,receipt.events)[actor.id])+' ft'+(actor.zFt?' · terrain '+actor.zFt+' ft':'')+'.'});
       }
       else if(receipt.request.actionId===PACK_SEEK){
         const found=receipt.changes.filter(c=>c.type===DISCOVER_LOOSE_ITEM).map(c=>String(c.data.name));
