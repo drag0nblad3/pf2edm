@@ -16,7 +16,8 @@ import {hasSentence,onlyFlavor,parseAfflictionEffects,parseEffects,parseItemEffe
 import overrideFile from '../src/data/compendium/ir-overrides.json';
 import {parseActivation} from './entry-activation-grammar.mjs';
 import {readSaveActivity} from './extract-prose-ir.mjs';
-import {passiveParts} from './literal-passive-rules.mjs';
+import {degreeCheck,passiveParts} from './literal-passive-rules.mjs';
+import {parseCreaturePassive} from './entry-passive-grammar.mjs';
 import {isWornMark,wornOwnRule,wornSourceRules,type WornCorrection} from './entry-worn-rules';
 import {playsWhileWorn,targetDistanceFact,wornOptionDomain,wornSelectors} from '../src/lib/rules/imports/wornRules';
 import {translatePredicate} from '../src/lib/rules/imports/foundryTranslation.mjs';
@@ -121,14 +122,21 @@ function* factCases(value:unknown):Generator<Record<string,number>>{
 function passiveRules(raw:unknown,id:string,source:RuleSource,worn=false):RuleElement[]|undefined{
  if(!raw||typeof raw!=='object')return;
  // Label and hideIfDisabled only affect Foundry's own roll dialog.
- const {predicate:condition,label,hideIfDisabled,...rule}=raw as {predicate?:unknown;label?:unknown;hideIfDisabled?:unknown;value?:unknown};
+ const {predicate:condition,label,hideIfDisabled,...rule}=raw as {predicate?:unknown;label?:unknown;hideIfDisabled?:unknown;value?:unknown;key?:unknown};
  if(label!==undefined&&typeof label!=='string'||hideIfDisabled!==undefined&&typeof hideIfDisabled!=='boolean')return;
  const parts=passiveParts(rule,(v:unknown)=>v!==0&&admissibleOwnedValue(v),worn?[...wornSelectors]:[]);
  const conditional=Array.isArray(condition)?condition.length>0:condition!==undefined;
  const predicate=conditional?passivePredicate(condition,worn):undefined;
  if(!parts||conditional&&!predicate)return;
  const elements:RuleElement[]=parts.map((p:{key:string;type:string;data:RuleElement['data']})=>({id:id+':'+p.key,type:p.type,source,data:p.data}));
- for(const facts of factCases(rule.value)){
+ if(rule.key==='AdjustDegreeOfSuccess'){
+  // Each statistic is read on its own check.
+  for(const e of elements){
+   const selector=String(e.data.selector),out=registry.collect([e],{actorId:'owner',targetIds:[],actionId:id,source,traits:{},options:[],facts:{},
+    roll:{id,kind:degreeCheck(selector) as 'save',selector,subjectId:'owner'}});
+   if(out.issues.length||!out.degreeAdjustments.length)return;
+  }
+ }else for(const facts of factCases(rule.value)){
   const out=registry.collect(elements,{actorId:'owner',targetIds:[],actionId:id,source,traits:{},options:[],facts,
    roll:{id,kind:'damage',selector:'damage-mitigation',subjectId:'owner'}});
   if(out.issues.length||out.modifiers.length+out.damageDefenses.length!==elements.length)return;
@@ -254,6 +262,9 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
  const effects=reading?reading.effects:!flight&&onlyToggle&&!parsedEffects?.some(states)?undefined:falling?.effects??parsedEffects;
  // An activity whose whole text is one save against its area or target.
  const activity=root?.type==='npc'&&activation==='action'&&actions.length&&!override?.worn&&!unresolved.length?readSaveActivity(withGlossary(d,texts),root,override?.flavor).mechanics:undefined;
+ // What a stat block's passive ability always does to its Strikes or saves.
+ const constant=root?.type==='npc'&&activation==='passive'&&!override&&!actions.length&&!resources.length&&!rules.length?
+  parseCreaturePassive(text,root.name,(root.items??[]).filter(i=>i.type==='melee').map(i=>i.name),published) as Pick<RuleElement,'type'|'data'|'predicate'>[]|undefined:undefined;
  if(activity){
   // Cost and traits are the action's own.
   const {actions:_cost,traits:_traits,magical:_magical,...data}=activity;
@@ -262,6 +273,9 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
  }else if(effects){
   actions[0]={...actions[0],target:effects.some((e:EffectDefinition)=>e.data.target==='triggering-creature')?{min:1,max:1,kind:'triggering-creature'}:effects.some((e:EffectDefinition)=>e.data.target==='drinker')?{min:1,max:1,kind:'drinker'}:effects.some((e:EffectDefinition)=>e.data.target==='void-healed-creature')?{min:1,max:1,kind:'void-healed-creature'}:['item.coating','item.utility'].includes(effects[0].type)?{min:1,max:1,kind:String(effects[0].data.target)}:effects.some((e:EffectDefinition)=>e.data.target==='struck-creature')?{min:1,max:1,kind:'struck-creature'}:{min:0,max:0,kind:'self'},automation:'automated',
    effects:effects.map((e:EffectDefinition)=>({...e,id:d.id+'/'+e.id,...(e.when?{when:{...e.when,effectId:d.id+'/'+e.when.effectId}}:{})}))};
+  unresolved.splice(0,unresolved.length,awaitingVerification);
+ }else if(constant){
+  rules.push(...constant.map((p,i)=>({id:d.id+'/constant:'+i,source,...p})));
   unresolved.splice(0,unresolved.length,awaitingVerification);
  }else if(text)unresolved.push(text);
  // Empty rules or text never certify an entry as complete.
@@ -361,14 +375,16 @@ const wornLive=new Set<string>(wornSelectors),wornKinds=new Set(['Resistance','B
 /** A worn item plays its constant bonuses, Speeds and resistances only. Everything else it does stays
  * listed, so it is never mistaken for a complete item. */
 function runtimeWorn(e:CompiledEntry):CompiledEntry{
- const played=(r:RuleElement)=>wornKinds.has(r.type)||wornLive.has(String(r.data.selector)),other=e.rules.filter(r=>!played(r));
+ const played=(r:RuleElement)=>wornKinds.has(r.type)||r.type!=='AdjustDegreeOfSuccess'&&wornLive.has(String(r.data.selector)),other=e.rules.filter(r=>!played(r));
  return {...e,status:'partial',rules:e.rules.filter(played),actions:[],triggers:[],resources:[],
   unresolvedClauses:[...e.unresolvedClauses.filter(c=>/^(?:Rule |Excluded clause)/.test(c)),...other.map(r=>'Rule '+/\/rule:(\d+)/.exec(r.id)![1]+' not applied while worn: '+(r.data.selector??r.type+' '+r.data.type)),'Remaining text not compiled']};
 }
 export function runtimeEntries(entries:readonly CompiledEntry[]):CompiledEntry[]{
  const exposed=new Set(entries.filter(savesOnTurn).map(e=>(e.actions[0].effects[0].data.exposure as {sourceItemId?:string}|undefined)?.sourceItemId).filter(id=>id!==undefined));
- return entries.flatMap(e=>playsWhileWorn(e)?[runtimeWorn(e)]:playsFromUse(e,exposed)?[e]:[]);
+ return entries.flatMap(e=>playsWhileWorn(e)?[runtimeWorn(e)]:playsConstantly(e)||playsFromUse(e,exposed)?[e]:[]);
 }
+/** A creature's constant ability, for a creature the game can place. */
+export const playsConstantly=(e:CompiledEntry)=>!e.actions.length&&e.rules.some(r=>r.id.startsWith(e.sourceId+'/constant:'))&&placed.has(e.sourceId.split('/item:')[0]);
 const playsFromUse=(e:CompiledEntry,exposed:ReadonlySet<string>):boolean=>(!e.sourceId.includes('/item:')&&!e.sourceId.startsWith('bestiary-ability-glossary-srd:')||playsEmbedded(e,exposed))&&
  e.actions.some(a=>a.automation==='automated'&&(e.sourceKind==='item'?carried.has(e.sourceId):savesOnTurn(e)||a.effects[0]?.type==='movement.fly'||e.triggers.some(t=>(t.activation!=='automatic'||e.sourceId.includes('/item:'))&&t.actionId===a.id)));
 export const serializeEntries=(rows:readonly CompiledEntry[])=>'[\n'+rows.map(e=>JSON.stringify(e)).join(',\n')+'\n]\n';

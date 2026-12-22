@@ -42,7 +42,9 @@ import {innateTeleportGreenlightIssues} from './limitedActionGreenlight';
 import {isDniAbilityClause} from '../../compendium/contentDni';
 import {shadowStrikeLight,strikeDamageSource} from './strikeDamageSource';
 import {resolveCombatDamageMitigation} from './combatDamageMitigation';
-import {ownsSedacthyExploitWeakness,sedacthyExploitWeakness,sedacthySpeakerRoot} from './sedacthy';
+import type {Predicate,RandomSource} from '../core/contracts';
+import {resolveRolledEffectSave} from '../combat/statistics';
+import {constantAbilityRules} from '../imports/creatureConstants';
 import {ALLY_REACTION_STRIKE_PREFIX,bindAllyReactionStrike,chooseAllyReactionStrike} from './allyReactionStrike';
 import {initializeCombatants} from '../combat/encounterInitialization';
 import {ownsOpeningDemoralize,settleOpeningDemoralize} from './openingDemoralize';
@@ -57,11 +59,10 @@ import {ordinaryDemoralizeEligible,resolveDemoralizeCheck,settleDemoralize} from
 import {applyCombatDamage} from './combatDamage';
 import {monsterDamageHistoryModifiers} from './monsterDamageHistory';
 import type {Combatant,CombatEncounterData,EnemyAbility,WeaponAttack} from '../../../types/pf2e';
-import type {RandomSource} from '../core/contracts';
 import {initialCombatantSnapshot,strikeRequest,dispatchCombatAction} from './basicCombatActions';
 import {strikeGreenlightIssues} from './strikeGreenlight';
 import {publishedPhysicalWeaponIssue} from './publishedReloadStock';
-import {monsterAbilityRuleKey,monsterStrikeRiders,publishedMonsterStrikeRider,monsterStrikeRiderApplies} from '../../monsterRules';
+import {monsterAbilityRuleKey,monsterStrikeRiders,publishedMonsterStrikeRider} from '../../monsterRules';
 import {enemySaveSpellId,isPreparedEnemySave} from './publishedEnemySaveSpells';
 import {bindPublishedMonsterSave,publishedMonsterSaveCandidates,PUBLISHED_MONSTER_SAVE_PREFIX,authoredMonsterSaveId,routePublishedMonsterSave} from './publishedMonsterSaveAbilities';
 import {routeNativeDamageRequest} from './nativeDamageRequest';
@@ -140,9 +141,9 @@ function riderIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncoun
  const rider=publishedMonsterStrikeRider(ability);
  if(!rider)return ['Rider clause not recognized'];
  if(text.split(/\.\s+(?=\S)/).length!==1)return ['Text beyond the rider clause'];
- if(!monsterStrikeRiders(actor).some(r=>r.formula===rider.formula&&r.predicate===rider.predicate&&r.weaponScope===rider.weaponScope))return ['Rider not projected on the spawned actor'];
+ if(!monsterStrikeRiders(actor).some(r=>r.formula===rider.formula&&r.predicate===rider.predicate))return ['Rider not projected on the spawned actor'];
  const melee=actor.weapons.filter(w=>!w.isRanged);
- const weapons=(rider.predicate==='pack'?melee:actor.weapons).filter(w=>monsterStrikeRiderApplies(rider,w));
+ const weapons=rider.predicate==='pack'?melee:actor.weapons;
  if(!weapons.length)return ['No Strike carries the rider'];
  const [count,sides]=rider.formula.split('d').map(Number);
  const expected=2*count*sides;
@@ -469,34 +470,48 @@ function commandIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEnco
   return [...issues];
  }catch(e){return ['Command probe failed: '+String(e).slice(0,120)];}
 }
-/** Verify the complete, ordinary conditional Strike die through the
- * shared native damage path. Both predicates together must grant it once. */
-function conditionRiderIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncounterData):string[]{
- if(!ownsSedacthyExploitWeakness(actor))return ['Exact conditional Strike rider source unavailable'];
- const a:Combatant={...actor,x:1,y:1,zFt:0,actionsRemaining:3,attacksThisTurn:0,conditions:[]};
- const control={...a,abilities:a.abilities?.filter(v=>v.name!==ability.name)};
- const t:Combatant={...probeTarget(a,2,false),ac:5,size:'Medium',perception:0,skills:{},saves:{fortitude:0,reflex:0,will:0},immunities:[],resistances:[],weaknesses:[]};
- const issues=new Set<string>();
- if(!a.weapons.length)return ['No Strike carries the conditional rider'];
- for(const w of a.weapons){
+/** A constant ability from its compiled entry: every Strike it covers deals its
+ * dice exactly when the target qualifies, and its saves change degree only for
+ * the effects it names. Each probe runs beside the same creature without it. */
+function constantAbilityIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncounterData):string[]{
+ const a:Combatant={...actor,x:1,y:1,zFt:0,actionsRemaining:3,attacksThisTurn:0,conditions:[]},without:Combatant={...a,monsterSneakFormula:undefined,abilities:a.abilities?.filter(v=>v.name!==ability.name)};
+ const rules=constantAbilityRules(actor,ability),issues=new Set<string>(),dice=rules.filter(r=>r.type==='DamageDice');
+ const optionsOf=(p:Predicate|undefined):string[]=>!p?[]:'all' in p?p.all.flatMap(optionsOf):'any' in p?p.any.flatMap(optionsOf):'option' in p?[p.option]:[];
+ const target=(x:number,option?:string):Combatant=>{
+  const [,kind,name]=option?.split(':')??[],condition=kind==='condition'?name.split('-').map(s=>s[0].toUpperCase()+s.slice(1)).join('-'):undefined;
+  return {...probeTarget(a,x,name==='off-guard'),ac:5,size:'Medium',perception:0,skills:{},saves:{fortitude:0,reflex:0,will:0},immunities:[],resistances:[],weaknesses:[],
+   traits:kind==='mode'?[name==='undead'?'undead':'humanoid']:['construct',...(kind==='trait'?[name]:[])],
+   ...(condition&&name!=='off-guard'?{conditions:[{name:condition,value:1}]}:{})} as unknown as Combatant;
+ };
+ let carried=0;
+ for(const w of dice.length?a.weapons:[]){
+  const named=dice.flatMap(r=>optionsOf(r.predicate)).filter(o=>o.startsWith('item:slug:')),slug=w.name.toLowerCase().replace(/['’]/g,'').replace(/[^a-z0-9]+/g,'-');
+  const ranged=dice.flatMap(r=>optionsOf(r.predicate)).find(o=>o==='item:melee'||o==='item:ranged');
+  if(named.length&&!named.includes('item:slug:'+slug)||ranged&&ranged!==(w.isRanged?'item:ranged':'item:melee'))continue;
+  carried++;
   const gate=strikeGreenlightIssues(actor,w.id,encounter);
-  if(gate.length){issues.add(w.name+': '+gate[0]);continue;}
-  const target={...t,x:w.isRanged?3:2};
-  const baseline=strikeDamage(a,w,[],target,encounter);
-  if(typeof baseline!=='number'||baseline<=0){issues.add(w.name+': baseline native critical Strike unavailable');continue;}
-  const frightened={name:'Frightened' as const,value:1},sickened={name:'Sickened' as const,value:1};
-  // Zero-valued conditions are not legal live grants; check their predicate
-  // directly rather than injecting invalid condition state into a transaction.
-  if(sedacthyExploitWeakness(a,{...target,conditions:[{...frightened,value:0},{...sickened,value:0}]}))issues.add('Zero-valued conditions enabled rider');
-  const cases:[string,Combatant['conditions'],number][]=[
-   ['frightened',[frightened],12],['sickened',[sickened],12],['both',[frightened,sickened],12],
-   ['unrelated',[{name:'Clumsy',value:1}],0],
-  ];
-  for(const [label,conditions,delta] of cases){
-   const victim={...target,conditions};
-   const hit=strikeDamage(a,w,[],victim,encounter),without=strikeDamage(control,w,[],victim,encounter);
-   if(typeof hit!=='number'||typeof without!=='number'||hit-without!==delta||without!==baseline)
-    issues.add(w.name+' '+label+': conditional critical damage delta differs ('+hit+' vs '+without+', expected '+delta+')');
+  if(gate.length){issues.add('Carrying Strike not greenlit: '+gate[0]);continue;}
+  const x=w.isRanged?3:2,cases:[string|undefined,number][]=[[undefined,0]];
+  for(const r of dice)for(const o of optionsOf(r.predicate).filter(o=>o.startsWith('target:')))cases.push([o,r.data.category==='persistent'?0:2*Number(r.data.count)*Number(r.data.sides)]);
+  for(const [option,delta] of cases){
+   const hit=strikeDamage(a,w,[],target(x,option),encounter),plain=strikeDamage(without,w,[],target(x,option),encounter);
+   if(typeof hit!=='number'||typeof plain!=='number'){issues.add(typeof hit==='string'?hit:String(plain));continue;}
+   if(hit-plain!==delta)issues.add(w.name+' '+(option??'unqualified target')+': delta '+(hit-plain)+', expected '+delta);
+  }
+ }
+ if(dice.length&&!carried)issues.add('No Strike carries the ability');
+ for(const save of ['fortitude','reflex','will'] as const){
+  const mine=rules.filter(r=>r.type==='AdjustDegreeOfSuccess'&&r.data.selector===save);
+  if(!mine.length)continue;
+  const named=mine.flatMap(r=>optionsOf(r.predicate)).map(o=>o.replace('item:trait:','')),adjustment=mine[0].data.adjustment as Record<string,string>;
+  for(const traits of [[],['mental'],...named.map(t=>[t])]){
+   const total=resolveRolledEffectSave(a,save,10,10,traits).rollTotal;
+   for(const offset of [10,1,0,-10]){
+    const result=resolveRolledEffectSave(a,save,10,total+offset,traits),other=resolveRolledEffectSave(without,save,10,total+offset,traits);
+    const change=!named.length||named.some(t=>traits.includes(t))?adjustment[other.degree]:undefined;
+    const expected=change==='one-degree-better'?'criticalSuccess':change?.startsWith('to-')?change.slice(3).replace(/-(.)/g,(_,c:string)=>c.toUpperCase()):other.degree;
+    if(result.degree!==expected||result.rollTotal!==other.rollTotal)issues.add(save+' '+traits.join()+' '+other.degree+' became '+result.degree);
+   }
   }
  }
  return [...issues];
@@ -783,7 +798,6 @@ export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,enc
  if(key==='light-vulnerability')return magicalLightDefenseIssues(actor,ability,encounter);
  if(key==='self-loathing')return willDefenseIssues(actor,ability);
  if(key==='vengeful-anger')return damageHistoryIssues(actor,ability,encounter);
- if(key==='exploit-weakness'&&actor.monsterSaveRoot?.parentId===sedacthySpeakerRoot)return conditionRiderIssues(actor,ability,encounter);
  const maneuver=maneuverGreenlightIssues(actor,ability,encounter);
  if(maneuver!==undefined)return maneuver;
  if(key==='forest-passage')return forestPassageGreenlightIssues(actor,ability,encounter);
@@ -805,7 +819,8 @@ export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,enc
  if(affliction!==undefined)return affliction;
  const wispPassive=elementalWispPassiveGreenlightIssues(actor,ability,encounter);
  if(wispPassive!==undefined)return wispPassive;
- if(ability.type==='passive'&&(RIDER_FAMILY.has(key)||publishedMonsterStrikeRider(ability)?.weaponScope==='ranged'))return riderIssues(actor,ability,encounter,key);
+ if(ability.type==='passive'&&constantAbilityRules(actor,ability).length)return constantAbilityIssues(actor,ability,encounter);
+ if(ability.type==='passive'&&RIDER_FAMILY.has(key))return riderIssues(actor,ability,encounter,key);
  const placed=encounter.enemies.find(e=>e.id===actor.sourceEnemyId);
  if(placed){
   if(placed.compendiumId){

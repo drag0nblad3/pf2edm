@@ -3,6 +3,7 @@ import {projectEnemyTemplate} from '../../pf2eRules';
 import {templateStrike} from '../core/creatureTemplate';
 import {MONK_STANCES} from '../../earlyClassFeatures';
 import {ownedNaturalMagicStrike} from './publishedNaturalMagic';
+import {constantStrikeAttachment} from '../imports/creatureConstants';
 import {publishedEnemyStrikeAttachment,publishedEnemyMagicalRangedStrike} from './lowLevelMonsterPassives';
 import {ownedStrikeSaveRider} from './strikeSaveRider';
 import {ownedStrikeAfflictionWeapon} from './strikeAffliction';
@@ -43,7 +44,7 @@ import {authoredNpcAttackStock,validNpcThrownRange} from './npcAttackStock';
 export function strikeWeaponEffectIssue(a:Combatant,w:WeaponAttack,riderCovered=false):string|undefined{
  if(publishedMixedManeuver(a,w)&&!riderCovered)return 'Additional on-hit effect not migrated';
  if(w.appliedPoison&&a.side==='pc'&&!riderCovered)return 'Applied poison delivery not available for this Strike';
- return w.attackEffects?.length&&!publishedManeuverStrike(a,w)&&!reviewedWolfJaws(a,w)&&!reviewedGrabWeapon(a,w)&&!reviewedRadialFollowupWeapon(a,w)&&!publishedEnemyStrikeAttachment(a,w)&&!ownedStrikeSaveRider(a,w)&&!riderCovered?'On-hit effect not migrated':undefined;
+ return w.attackEffects?.length&&!publishedManeuverStrike(a,w)&&!reviewedWolfJaws(a,w)&&!reviewedGrabWeapon(a,w)&&!reviewedRadialFollowupWeapon(a,w)&&!publishedEnemyStrikeAttachment(a,w)&&!constantStrikeAttachment(a,w)&&!ownedStrikeSaveRider(a,w)&&!riderCovered?'On-hit effect not migrated':undefined;
 }
 /** A published injury poison on a physical Strike is settled by the separate
  * reviewed affliction rider, not by the piercing damage packet. Admit the
