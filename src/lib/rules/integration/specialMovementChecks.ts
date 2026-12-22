@@ -11,7 +11,7 @@ import {wornPerceptionDefense} from '../imports/wornItemModifiers';
 import {ropeRunnerDegreeAdjustments} from '../exploration/skillOutcomeRules';
 import {staffAcrobatJumpModifiers} from './staffAcrobat';
 import {bestCommanderWarfareCheck} from './commanderWarfareLore';
-import {classFeatAthleteSpeedFraction} from '../combat/classFeatPassives';
+import {derivedSpeedFraction} from '../combat/derivedSpeeds';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {constructClimbSpeed} from './constructCompanion';
 import {jumpCells,chooseJumpLanding,longJumpDistance,quickJumpAssurance,longJumpDC} from '../combat/jumping';
@@ -68,7 +68,7 @@ export function beforeSpecialMovementStep(state:readonly Combatant[],i:EffectInv
  const nowSeconds=checkClock?.()?.nowSeconds;
   const speed=climb?movementAllowanceFt(actor,state,'stride',undefined,5,nowSeconds):0;
  // Ordinary modeled surfaces do not require a check from a creature with an acquired climb Speed.
- if(climb&&(reviewedClimbSpeed(actor)!==undefined||classFeatAthleteSpeedFraction(actor)!==undefined))return {...result(),budgetFt:movementAllowanceFt(actor,state,'climb',undefined,5,nowSeconds)};
+ if(climb&&(reviewedClimbSpeed(actor)!==undefined||derivedSpeedFraction(actor,'climb')!==undefined))return {...result(),budgetFt:movementAllowanceFt(actor,state,'climb',undefined,5,nowSeconds)};
  if(climb&&!assured&&skillMovementHasFullSpeed(actor,'climb'))return {...result(),budgetFt:speed};
  const fixed=assured?resolveSkillAssurance(actor,skill,dc):undefined;
  if(assured&&!fixed)return result([],[],true);

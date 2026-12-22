@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {statedResistances,statesResistance,statesRule} from '../scripts/entry-worn-grammar.mjs';
+import {statedResistances,statesDexterityCap,statesResistance,statesRule,statesSpeed} from '../scripts/entry-worn-grammar.mjs';
 import { archiveGlossary, awaitingVerification, compileDocs, compileEntry, runtimeEntries, serializeEntries, type SourceDoc, type Glossary } from '../scripts/compile-entries';
 import {parseAfflictionEffects,parseEffects} from '../scripts/entry-effects-grammar.mjs';
 import overrides from '../src/data/compendium/ir-overrides.json';
@@ -257,6 +257,20 @@ console.log('Compiled entries from the archive: '+all.length+' actions, feats an
  const quote='You gain a +2 item bonus to Stealth checks to Hide and Sneak.';
  assert.deepEqual(cloak([{...hide,value:1}],[{index:0,text:quote,rule:hide}]).rules.map(r=>r.data.value),[2]);
  for(const stale of [{index:0,text:'You gain a +9 bonus.',rule:hide},{index:3,text:quote,rule:hide}])assert.throws(()=>cloak([{...hide,value:1}],[stale]),/Stale worn correction/);
+}
+// The same for Speeds and a Dexterity cap.
+{
+ const boots={key:'FlatModifier',selector:'land-speed',type:'item',value:5},half={selector:'climb',landFraction:.5};
+ for(const text of ['These boots give you a +5-foot item bonus to your Speed and a +2 item bonus to Athletics checks to High Jump and Long Jump.','You gain a +5-foot item bonus to your land Speed.'])assert.equal(statesRule(text,boots),true,text);
+ for(const text of ['That creature gains a +5-foot item bonus to its land Speed.','You gain a +10-foot item bonus to your Speed.','You gain a +5-foot item bonus to your Speed while moving across snow.','If you are hidden, you gain a +5-foot item bonus to your Speed.'])assert.equal(statesRule(text,boots),false,text);
+ assert.equal(statesSpeed('This ring grants you a climb Speed equal to half your land Speed.',half),true);
+ for(const text of ['This ring grants you a climb Speed equal to your land Speed.','This ring grants you a swim Speed equal to half your land Speed.','While raging, this ring grants you a climb Speed equal to half your land Speed.','This ring grants you a climb Speed equal to half your land Speed while climbing plants.'])assert.equal(statesSpeed(text,half),false,text);
+ assert.equal(statesDexterityCap('You gain a +1 item bonus to AC, and a maximum Dexterity modifier of +5 as armor.',5),true);
+ assert.equal(statesDexterityCap('You gain a +1 item bonus to AC, and a maximum Dexterity modifier of +5 as armor.',4),false);
+ const ring=(rule:object)=>compileEntry(doc({type:'equipment',system:{usage:{value:'worn'},description:{value:'<p>This ring grants you a climb Speed equal to half your land Speed.</p>'},rules:[rule]}}))!.rules.map(r=>r.data);
+ const land='@actor.system.movement.speeds.land.value*0.5';
+ assert.deepEqual(ring({key:'BaseSpeed',selector:'climb',value:land}),[{selector:'climb',landFraction:.5}]);
+ for(const rule of [{key:'BaseSpeed',selector:'climb',value:land,predicate:['raging']},{key:'BaseSpeed',selector:'climb',value:20},{key:'BaseSpeed',selector:'fly',value:land}])assert.deepEqual(ring(rule),[]);
 }
 // The same for a resistance, in either word order.
 {

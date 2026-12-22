@@ -5,6 +5,9 @@ import {wornSaves as catalog} from './worn-catalog-view';
 import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
 import {setWornItemRule,expectedWornSaveAcquisitions,expectedEncounterWornSkills} from '../src/lib/rules/imports/wornItemModifiers';
 import {initializeCombatants,resolveRolledEffectSave,getEffectiveSave} from '../src/lib/combatEngine';
+import {getEffectiveAC} from '../src/lib/rules/combat/armorClass';
+import {movementAllowanceFt} from '../src/lib/rules/combat/reachability';
+import {wornLandSpeedBonus} from '../src/lib/rules/imports/wornMovement';
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
 import {decodeEncounterCheckpoint,type EncounterCheckpoint} from '../src/lib/rules/integration/encounterCheckpoint';
 const base=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),name:'Worn source ownership'});
@@ -299,4 +302,27 @@ import {resolveCombatHide} from '../src/lib/rules/integration/combatHide';
  const wearer=spawn(setWornItemRule(sheet,'equipment:Oudcra1CGDmUq0BH',true)),plain=spawn(sheet);
  // No assertion of being in character exists for ordinary Lie; leave it unchanged.
  assert.equal(resolveCombatSkillCheck(wearer,'deception',[],'rolled-skill','lie').total,resolveCombatSkillCheck(plain,'deception',[],'rolled-skill','lie').total);
+}
+
+// Worn AC and Speed items, from the sheet through a saved fight and back.
+{
+ const ids={bands:'equipment:8mhSUxEvNuXDP8Ki',boots:'equipment:ecqz1iUGtyQEkZwy',ring:'equipment:GpuzMoZYehYvZ50E'};
+ const unarmored:CharacterSheet={...base,level:14,ac:10+base.attributes.dex+14+2,inventory:[],equipment:['Bands of Force (Greater)','Boots of Bounding','Ring of Climbing'],wornItemRules:[],
+  passiveItemBase:'pathbuilder-skill-perception-v1',passiveSaveBase:'pathbuilder-resilient-v1',armorPotency:0,armorResilient:0,
+  sheetDetails:{...base.sheetDetails,proficiencies:{...base.sheetDetails?.proficiencies,armor:{unarmored:2,light:2,medium:2,heavy:2}}}};
+ const equipped=Object.values(ids).reduce((pc,id)=>setWornItemRule(pc,id,true),unarmored);
+ const ac=(a:Combatant)=>getEffectiveAC(a,null,[a],new Map()).ac,plain=spawn(unarmored),wearer=spawn(equipped);
+ assert.ok(plain.armorClassBasis,'the unarmored basis is known');
+ for(const actor of [wearer,decode(wearer,equipped)]){
+  assert.equal(ac(actor),ac(plain)+2);
+  assert.equal(movementAllowanceFt(actor,[actor],'stride'),movementAllowanceFt(plain,[plain],'stride')+5);
+  assert.equal(movementAllowanceFt(actor,[actor],'climb'),Math.floor((plain.speedFt+5)/2));
+ }
+ assert.equal(wornLandSpeedBonus(equipped),5);
+ assert.equal(wornLandSpeedBonus(unarmored),0);
+ // Without its investment, or claimed by a sheet that does not own it, nothing changes.
+ const idle=spawn({...equipped,wornItemRules:equipped.wornItemRules!.map(r=>({...r,invested:false}))});
+ assert.equal(ac(idle),ac(plain));
+ assert.equal(movementAllowanceFt(idle,[idle],'stride'),plain.speedFt);
+ assert.throws(()=>decode(wearer,unarmored),/differs from character sheet/);
 }

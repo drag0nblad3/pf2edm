@@ -1,8 +1,9 @@
 // A worn item's published rules, normalized for the shared passive compiler:
 // one name per fact, no hand-operated toggles, and only what the item's own
 // text states. Reviewed corrections live in ir-overrides.json.
-import {canonicalWornOption,ignoresSneakCover,wornCheckSelectors,wornSaveSelectors} from '../src/lib/rules/imports/wornRules';
-import {statesResistance,statesRule,withoutExceptions} from './entry-worn-grammar.mjs';
+import type {RuleElement} from '../src/lib/rules/core/contracts';
+import {canonicalWornOption,ignoresSneakCover,wornSelectors} from '../src/lib/rules/imports/wornRules';
+import {statesDexterityCap,statesResistance,statesRule,statesSpeed,withoutExceptions} from './entry-worn-grammar.mjs';
 
 /** `text` is an exact sentence of the item. Without a `rule` it confirms the
  * published one; with a `rule` the sentence says something the archive's rule
@@ -12,7 +13,7 @@ export interface WornSourceRules {readonly rules:readonly unknown[];readonly rev
  /** Rules that wait on a toggle, so they say nothing about the item as worn. */
  readonly toggled:ReadonlySet<number>;readonly unread:readonly string[]}
 type Rule=Record<string,unknown>;
-const live=new Set([...wornCheckSelectors,...wornSaveSelectors,'saving-throw','skill-check']);
+const live=new Set([...wornSelectors,'saving-throw','skill-check']);
 
 /** Foundry's sheet toggles stand in for facts the player reports by hand. The
  * game knows the fact itself, so the toggle alternative is dropped. */
@@ -35,6 +36,8 @@ export function wornSourceRules(published:readonly unknown[],text:string,correct
    if(!reviewed.has(i)&&text&&!statesResistance(text,rule))unstated.add(i);
    return withoutExceptions(rule);
   }
+  const own=wornOwnRule(rule);
+  if(own&&!reviewed.has(i)&&!(own.type==='BaseSpeed'?statesSpeed(text,own.data):statesDexterityCap(text,own.data.value)))unstated.add(i);
   if(rule?.key!=='FlatModifier'||!list.some(s=>live.has(String(s))))return raw;
   const lore=list.filter(s=>String(s).endsWith('-lore')),kept=list.filter(s=>!lore.includes(s));
   const next:Rule={...rule,selector:list,...(rule.predicate===undefined?{}:{predicate:withoutToggles(rule.predicate,toggles)})};
@@ -45,3 +48,12 @@ export function wornSourceRules(published:readonly unknown[],text:string,correct
 }
 /** A reviewed mark that is not a number, such as seeing through cover. */
 export const isWornMark=(raw:unknown):raw is {selector:string;option:string;predicate:unknown}=>(raw as Rule|undefined)?.key==='RollOption'&&(raw as Rule).option===ignoresSneakCover;
+/** Rules no roll collects: a climb or swim Speed that follows the land Speed,
+ * and a Dexterity cap. Any predicate or other formula stays uncompiled. */
+export function wornOwnRule(raw:unknown):{key:string;type:'BaseSpeed'|'DexterityModifierCap';data:RuleElement['data']}|undefined{
+ const {key,selector,value,...rest}=(raw??{}) as Rule;
+ if(Object.keys(rest).length)return;
+ if(key==='DexterityModifierCap'&&selector===undefined&&Number.isSafeInteger(value)&&(value as number)>=0)return {key:'dexterity-cap',type:key,data:{value:value as number}};
+ const share=/^@actor\.system\.movement\.speeds\.land\.value(?:\*(0\.\d+))?$/.exec(String(value));
+ if(key==='BaseSpeed'&&(selector==='climb'||selector==='swim')&&share)return {key:selector+'-speed',type:key,data:{selector,landFraction:Number(share[1]??1)}};
+}

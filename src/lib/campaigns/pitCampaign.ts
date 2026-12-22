@@ -3,6 +3,7 @@ import {hazardCompanionRosterAllowed} from './hazardCampaignActors';
 import {characterAquaticPhysiology} from '../rules/combat/aquaticPhysiology';
 import {reviewedSwimSpeed} from '../rules/combat/waterMovement';
 import {reviewedClimbSpeed} from '../rules/combat/movementTraversal';
+import {derivedSpeedFraction} from '../rules/combat/derivedSpeeds';
 import {movementAllowanceFt} from '../rules/combat/reachability';
 import type {CharacterSheet,ConditionInstance,ExplorationScene,SessionModule} from '../../types/pf2e';
 import archive from '../../data/compendium/source-databases/hazards-001.json';
@@ -105,7 +106,7 @@ function pitStrikeActor(p:SavedSessionProgress,pc:CharacterSheet,e:PitEncounter)
  * speed modifiers; the hazard still owns vertical bounds and paid actions. */
 function pitAlternateMovement(p:SavedSessionProgress,pc:CharacterSheet,e:PitEncounter,mode:'swim'|'climb'){
  const actor=pitStrikeActor(p,pc,e);
- if(!actor||(mode==='swim'?reviewedSwimSpeed(actor):reviewedClimbSpeed(actor))===undefined)return;
+ if(!actor||(mode==='swim'?reviewedSwimSpeed(actor):reviewedClimbSpeed(actor))===undefined&&derivedSpeedFraction(actor,mode)===undefined)return;
  const distance=movementAllowanceFt(actor,[actor],mode,undefined,5,hazardEffectClock(pc,p.restClock));
  return Math.max(0,Math.floor(distance/5)*5);
 }

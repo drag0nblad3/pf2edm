@@ -2,13 +2,14 @@ import {coatedArmorTier} from '../effects/compiledCoatings';
 import type {Combatant,SaveKey,WornSaveAcquisition} from '../../../types/pf2e';
 import type {RuleIssue} from '../core/contracts';
 import type {NumericModifier} from '../resolution/modifiers';
+import type {DexterityCap} from '../resolution/armorClass';
 import {explicitRuneTier} from './equipmentProvenance';
-import {wornItem,wornMatches,wornRevision} from './wornCatalog';
-import {wornOriginTraits} from './wornRules';
+import {guardsWearer,wornItem,wornMatches,wornRevision} from './wornCatalog';
+import {flankedFact,movementReactionFact,wornOriginTraits} from './wornRules';
 
 type WornSaveOwner=Pick<Combatant,'id'|'side'|'sourceCharacterId'|'companionKind'|'masterCombatantId'|'wornSaveState'|'wornSaveAcquisition'>&Partial<Pick<Combatant,'conditions'>>;
 function sourceSet(ids:unknown):string[]|undefined{
- if(!Array.isArray(ids)||ids.some(id=>typeof id!=='string'||!wornItem(id)?.saveModifiers.length))return;
+ if(!Array.isArray(ids)||ids.some(id=>typeof id!=='string'||!guardsWearer(wornItem(id))))return;
  return [...new Set(ids as string[])].sort();
 }
 const same=(a:readonly string[],b:readonly string[])=>a.length===b.length&&a.every((v,i)=>v===b[i]);
@@ -62,4 +63,21 @@ export function wornSaveModifiers(actor:WornSaveOwner,save:SaveKey,traits?:reado
   for(const m of applies.filter((m,i)=>applies.findIndex(x=>x.index===m.index)===i))candidates.push({source:item.id+'/rule:'+m.index,type:m.type,value:m.value});
  }
  return {included,candidates,issues};
+}
+
+export interface WornArmorContext {flanked?:boolean;movementReaction?:boolean;originTraits?:readonly string[];effectTraits?:readonly string[]}
+/** AC from worn items. An item bonus competes with the armor's own, and a cap
+ * limits Dexterity, so both need the armor's verified components. */
+export function wornArmorClass(actor:WornSaveOwner,context:WornArmorContext={}){
+ const candidates:NumericModifier[]=[],competing:NumericModifier[]=[],caps:DexterityCap[]=[];
+ if(!actor.wornSaveAcquisition||wornSaveOwnershipIssue(actor))return {candidates,competing,caps};
+ const lower=(t:string)=>t.trim().toLowerCase().replace(/\s+/g,' ');
+ const options=[...(context.originTraits??[]).map(t=>'origin:trait:'+lower(t)),...(context.effectTraits??[]).map(t=>'item:trait:'+lower(t)),
+  ...(context.flanked?[flankedFact]:[]),...(context.movementReaction?[movementReactionFact]:[])];
+ for(const id of new Set(actor.wornSaveState!.sourceIds)){
+  const item=wornItem(id)!;
+  for(const m of item.armorModifiers)if(wornMatches(m.predicate,options,{}))(m.type==='item'?competing:candidates).push({source:id+'/rule:'+m.index,type:m.type,value:m.value});
+  if(item.dexterityCap!==undefined)caps.push({source:id,value:item.dexterityCap});
+ }
+ return {candidates,competing,caps};
 }
