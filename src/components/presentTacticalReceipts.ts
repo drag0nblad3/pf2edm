@@ -9,7 +9,7 @@ import {DOCTORS_VISITATION,DOCTORS_CONDITION_VISIT,DOCTORS_FIRST_AID_VISIT,DOCTO
 import {BATTLE_MEDICINE} from '../lib/rules/integration/nativeBattleMedicine';
 import {presentTacticalReceiptEvents} from './presentTacticalReceiptEvents';
 import {presentPlayerAbilityReceipt} from './presentPlayerAbilityReceipt';
-import {STRIKE_FOLLOWUP} from '../lib/rules/integration/strikeFollowupDefinitions';
+import { STRIKE_FOLLOWUP, IMPROVED_GRAB, IMPROVED_KNOCKDOWN, IMPROVED_PUSH } from '../lib/rules/integration/strikeFollowupDefinitions';
 import {movementMotions,routeDistanceFt} from '../lib/rules/integration/movementPresentation';
 import { presentSpellReceipt } from './presentSpellReceipt';
 import { EXPLOIT_VULNERABILITY, FLING_MAGIC, DRINK_CHALICE } from '../lib/rules/integration/thaumaturgeActions';
@@ -23,6 +23,7 @@ import { PACK_SEEK } from '../lib/rules/integration/packAnimalSeek';
 import { MIST_CONSTRICT, WOLF_WORRY } from '../lib/rules/integration/monsterConstrict';
 import { MORAY_PHARYNGEAL_JAWS } from '../lib/rules/integration/morayJaws';
 import { MONSTER_GRAB, heldStatisticModifier } from '../lib/rules/integration/monsterGrab';
+import { RADIAL_FOLLOWUP, isRadialFollowup } from '../lib/rules/integration/radialStrikeFollowup';
 import { WOLF_KNOCKDOWN } from '../lib/rules/integration/packAnimals';
 import { ASTRAL_POUNCE } from '../lib/rules/integration/astralPounce';
 import { ASTRAL_BLINK } from '../lib/rules/integration/astralBlink';
@@ -166,13 +167,13 @@ export function presentTacticalReceipts({combatantSnapshot, presentedPilotReceip
         const found=receipt.changes.filter(c=>c.type===DISCOVER_LOOSE_ITEM).map(c=>String(c.data.name));
         pushLog({actorName:actor.name,side:actor.side,action:'Seek (1◆)',detail:actor.side==='pc'&&found.length?'Found '+found.join(', ')+'.':'Searches the nearby area.',isSecret:true,gmDetail:[...receipt.changes.filter(c=>c.type==='pack.seek').map(c=>String(c.data.next)+' '+c.entityId),...found.map(n=>'Found '+n)].join('; ')||'No new detection.'});
       }
-      else if(receipt.request.actionId===MONSTER_GRAB){
+      else if(receipt.request.actionId===MONSTER_GRAB||receipt.request.actionId===IMPROVED_GRAB){
         const result=receipt.changes.find(c=>c.type===STRIKE_FOLLOWUP);
         const target=combatantSnapshot.state.find(c=>c.id===receipt.request.targetIds[0]);
         const outcome=String(result?.data.degree??'unresolved'),renew=result?.data.renew===true;
         const success=outcome==='success'||outcome==='criticalSuccess';
         if(target&&success)spawnFloat(target.x,target.y,renew?'HOLD RENEWED':outcome==='criticalSuccess'?'RESTRAINED':'GRABBED','condition');
-        pushLog({actorName:actor.name,side:actor.side,action:'Grab (1◆)',detail:(target?.name??'Creature')+': '+(renew?'hold renewed without a check':outcome)+'.'});
+        pushLog({actorName:actor.name,side:actor.side,action:receipt.request.actionId===IMPROVED_GRAB?'Improved Grab (free)':'Grab (1◆)',detail:(target?.name??'Creature')+': '+(renew?'hold renewed without a check':outcome)+'.'});
       }
       else if([MIST_CONSTRICT,WOLF_WORRY,MORAY_PHARYNGEAL_JAWS].includes(receipt.request.actionId)){
         const moray=receipt.request.actionId===MORAY_PHARYNGEAL_JAWS,worry=receipt.request.actionId===WOLF_WORRY;
@@ -189,9 +190,16 @@ export function presentTacticalReceipts({combatantSnapshot, presentedPilotReceip
         if(target)spawnFloat(target.x,target.y,'+2 AC','condition');
         pushLog({actorName:actor.name,side:actor.side,action:'Activate Defenses (1◆)',detail:(target?.name??actor.name)+' gains +2 circumstance AC until the source’s next turn or separation.'});
       }
-      else if(receipt.request.actionId===WOLF_KNOCKDOWN){
+      else if(receipt.request.actionId===WOLF_KNOCKDOWN||receipt.request.actionId===IMPROVED_KNOCKDOWN){
         const result=receipt.changes.find(c=>c.type===STRIKE_FOLLOWUP);
-        pushLog({actorName:actor.name,side:actor.side,action:'Knockdown (1◆)',detail:String(result?.data.degree??'Resolved')+'; '+String(result?.data.amount??0)+' rolled bludgeoning damage.'});
+        pushLog({actorName:actor.name,side:actor.side,action:receipt.request.actionId===IMPROVED_KNOCKDOWN?'Improved Knockdown (free)':'Knockdown (1◆)',detail:String(result?.data.degree??'Resolved')+'; '+String(result?.data.amount??0)+' rolled bludgeoning damage.'});
+      }
+      else if(isRadialFollowup(receipt.request.actionId)){
+        const change=receipt.changes.find(c=>c.type===RADIAL_FOLLOWUP),target=combatantSnapshot.state.find(c=>c.id===receipt.request.targetIds[0]);
+        const degree=String(change?.data.degree??'unresolved'),name=String(change?.source.name??'Push');
+        const landed=degree==='success'||degree==='criticalSuccess';
+        if(target&&landed&&change?.data.bladeBrake!==true)spawnFloat(target.x,target.y,name==='Pull'?'PULLED':'PUSHED','condition');
+        pushLog({actorName:actor.name,side:actor.side,action:name+(receipt.request.actionId===IMPROVED_PUSH?' (free)':' (1◆)'),detail:(target?.name??'Creature')+': '+degree+(target&&landed?'; now at ('+target.x+', '+target.y+')':'')+'.'});
       }
       else if(receipt.request.actionId===ASTRAL_POUNCE){
         const hits=receipt.events.filter(e=>e.type==='damage.after');
