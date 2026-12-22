@@ -18,7 +18,7 @@ import {activeClassStance} from '../../earlyClassFeatures';
 import {publishedEnemyMagicalRangedStrike} from './lowLevelMonsterPassives';
 import {constantGhostTouch} from '../imports/creatureConstants';
 import type {DamageSourceContext} from '../imports/monsterDamageDefenses';
-import {lookupWeaponPropertyRune,weaponHasPropertyRune} from './propertyRuneCatalog';
+import {lookupWeaponPropertyRune,weaponRuneGrants} from './propertyRuneCatalog';
 
 const runeKey=(name:string)=>name.trim().toLowerCase().replace(/\s+/g,'-');
 export const meleeDamageContextTraits=['magical','holy','unholy'] as const;
@@ -86,7 +86,7 @@ export function strikeDamageSource(attacker:Pick<Combatant,'conditions'>&Partial
    const magical=magicalStrike||(weapon.potency??0)>0||(weapon.striking??0)>0||weapon.propertyRunes.length>0||attacker.conditions.some(c=>c.name==='Runic Weapon'&&c.weaponId===weapon.id);
    return {magical:true,...(magical?{ghostTouch:true}:{})};
   }
-  const rangedGhostTouch=weaponHasPropertyRune(weapon,'ghost-touch')||weaponHasPropertyRune(weapon,'astral');
+  const rangedGhostTouch=weaponRuneGrants(weapon,'ghostTouch');
   const rangedMagicRune=weapon.propertyRunes.some(r=>!!lookupWeaponPropertyRune(r.name));
   const source=rangedGhostTouch?{magical:true,ghostTouch:true}:magicalStrike||rangedMagicRune?{magical:true}:alchemicalBombDamageSource(attacker,weapon);
   // Light Vulnerability changes this attack against the reviewed Shadow,
@@ -102,7 +102,7 @@ export function strikeDamageSource(attacker:Pick<Combatant,'conditions'>&Partial
  const inventory=weapon.damageSourceInventory;
  const runes=weapon.propertyRunes.map(r=>runeKey(r.name));
  const hasMagicPropertyRune=weapon.propertyRunes.some(r=>!!lookupWeaponPropertyRune(r.name));
- const ghostTouch=weaponHasPropertyRune(weapon,'ghost-touch')||weaponHasPropertyRune(weapon,'astral')||spiritRageGhostTouch(attacker,weapon)||attacker.side==='enemy'&&!!attacker.weapons&&constantGhostTouch(attacker as Combatant)?true:inventory?.propertyRunesKnown===true?false:undefined;
+ const ghostTouch=weaponRuneGrants(weapon,'ghostTouch')||spiritRageGhostTouch(attacker,weapon)||attacker.side==='enemy'&&!!attacker.weapons&&constantGhostTouch(attacker as Combatant)?true:inventory?.propertyRunesKnown===true?false:undefined;
  const runic=attacker.conditions.some(c=>c.name==='Runic Weapon'&&c.weaponId===weapon.id);
  // Arcane Cascade: melee Strikes gain the arcane trait, making them magical.
  const cascade=attacker.side==='pc'&&activeClassStance(attacker)==='Arcane Cascade';

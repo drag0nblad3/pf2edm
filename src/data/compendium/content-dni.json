@@ -20289,7 +20289,7 @@
     {
       "id": "equipment:25Otz4JdRm7Dus6N",
       "name": "One-Hour Flower",
-      "note": "Already implemented in src/lib/rules/integration/consumableLightDefinitions.ts; retain pending explicit user decision."
+      "note": "Plays from its compiled entry (src/lib/rules/effects/compiledLights.ts); retain pending explicit user decision."
     },
     {
       "id": "equipment:4cOXKB8NcL6JzGeI",
@@ -20765,6 +20765,11 @@
       "id": "spells:yuhhRjqBzFgkKYrq",
       "name": "Shining Starlight Attack",
       "note": "Paired focus spell choice in already-implemented Special Sentinel Technique in src/lib/archetypeDomainInnateFollowups.ts."
+    },
+    {
+      "id": "equipment:KnZL0xPWDzQx9vWQ",
+      "name": "Quickstrike",
+      "note": "Already plays through the engine, etched or from an oil; built content comes off DNI (user, 2026-12-16)."
     }
   ]
 }
