@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {awaitingVerification,compileDocs,compileEntry,runtimeEntries,serializeEntries,type Glossary,type SourceDoc} from '../scripts/compile-entries';
-import {parseEffects} from '../scripts/entry-effects-grammar.mjs';
+import { awaitingVerification, compileDocs, compileEntry, runtimeEntries, serializeEntries, type SourceDoc, type Glossary } from '../scripts/compile-entries';
+import {parseAfflictionEffects,parseEffects} from '../scripts/entry-effects-grammar.mjs';
 import overrides from '../src/data/compendium/ir-overrides.json';
 import {RuleRegistry} from '../src/lib/rules/core/ruleRegistry';
 import {nativeOptionDomain,projectNativeRollOptions} from '../src/lib/rules/core/nativeRollOptions';
@@ -73,6 +73,14 @@ assert.ok(shard.every(e=>e.status==='automated'),'run bun scripts/fuzz-compiled-
 assert.equal(serializeEntries(shard.map(e=>({...e,status:'partial',unresolvedClauses:[awaitingVerification]}))),
  serializeEntries(runtimeEntries(compileDocs(pinned.values(),reviewed))),'run bun scripts/compile-entries.ts --runtime');
 assert.equal(strike.actions[0].effects[0].data.multipleAttackPenalty,'ignored');
+// An affliction compiles whole or not at all.
+const poison=(stages:string,head='Saving Throw @Check[fortitude|dc:20] Maximum Duration 6 rounds ')=>(parseAfflictionEffects(head+stages) as {data:{stages:unknown}}[]|undefined)?.[0].data.stages;
+assert.deepEqual(poison('Stage 1 @Damage[1d6[poison]] damage (1 round) Stage 2 1d6 poison damage, Clumsy 1, and off-guard (1 round).'),
+ [{seconds:6,conditions:[],damage:'1d6'},{seconds:6,conditions:[{id:'clumsy',value:1},{id:'off-guard'}],damage:'1d6'}]);
+for(const [stages,head] of [['Stage 1 Drained 1 (1 round)'],['Stage 1 1d6 poison damage (1 minute)'],['Stage 1 1d6 fire damage (1 round)'],['Stage 1 clumsy (1 round)'],
+ ['Stage 2 1d6 poison (1 round)'],['Stage 1 1d6 poison and 1d4 poison (1 round)'],['Stage 1 1d6 poison (1 round) Stage 2 as stage 1'],
+ ['Stage 1 1d6 poison (1 round)','Saving Throw @Check[fortitude|dc:20] Onset 1 round Maximum Duration 6 rounds '],['Stage 1 1d6 poison (1 round)','It explodes. Saving Throw @Check[fortitude|dc:20] Maximum Duration 6 rounds ']] as const)
+ assert.equal(poison(stages,head),undefined,stages);
 // One unread sentence leaves the whole ability uncompiled; stale corrections fail.
 assert.equal(parseEffects('Make a melee Strike against the triggering creature. If it hits, you can Step.'),undefined);
 assert.equal(parseEffects('If the attack is a critical hit, you disrupt that action.'),undefined,'disruption needs its Strike');

@@ -3,7 +3,7 @@ import {ensureCharacterInventory} from '../../inventorySynthesis';
 import {accessibleInventoryItem,ownedToolkit} from '../../equipmentToolkits';
 import {runicWeaponEligible} from '../../playerRules';
 import {lookupEquipment} from '../../equipmentCompendium';
-import {POTENCY_CRYSTAL_SOURCE,potencyCrystalSource} from './talismanStock';
+import {talismanFits,weaponTalismanSource} from './talismanStock';
 
 type Result={ok:true;sheet:CharacterSheet}|{ok:false;reason:string};
 /** Single physical dose per attachment. Multiple-dose stacks must first
@@ -11,7 +11,7 @@ type Result={ok:true;sheet:CharacterSheet}|{ok:false;reason:string};
 export function affixableTalisman(sheet:CharacterSheet,itemId:string,items:readonly InventoryItemEntry[]=ensureCharacterInventory(sheet)){
  const matches=items.filter(i=>i.id===itemId),item=matches[0];
  if(matches.length!==1||!item.linkedConsumableId||item.quantity!==1||!accessibleInventoryItem(items,item)||item.containerId||
-    item.equipmentSourceId!==POTENCY_CRYSTAL_SOURCE||!potencyCrystalSource(lookupEquipment(item.equipmentSourceId)))return;
+    !item.equipmentSourceId||!weaponTalismanSource(lookupEquipment(item.equipmentSourceId)))return;
  const stock=sheet.consumables.filter(c=>c.id===item.linkedConsumableId);
  const c=stock[0];
  if(stock.length!==1||c.equipmentSourceId!==item.equipmentSourceId||c.category!=='talisman'||c.name!==item.name||
@@ -41,6 +41,7 @@ export function recordCompletedTalismanAffix(sheet:CharacterSheet,itemId:string,
  if(weaponId!==undefined){
   if(dose.item.affixedToWeaponId)return {ok:false,reason:'Remove the existing attachment first.'};
   if(!ownedAffixableWeapons(sheet,items).some(w=>w.id===weaponId))return {ok:false,reason:'Choose an accessible owned weapon, not an unarmed attack.'};
+  if(!talismanFits(dose.item.equipmentSourceId,sheet.weapons.find(w=>w.id===weaponId)!))return {ok:false,reason:'This talisman cannot be affixed to that weapon.'};
   if(items.some(i=>i.affixedToWeaponId===weaponId))return {ok:false,reason:'Only one talisman can be affixed to a weapon.'};
  }
  return {ok:true,sheet:{...sheet,inventory:items.map(i=>i.id===itemId?{...i,carryState:'stowed',wornSlot:undefined,invested:false,containerId:undefined,affixedToWeaponId:weaponId}:i)}};

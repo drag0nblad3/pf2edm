@@ -95,13 +95,6 @@ export function resolveConsumableReference(id:unknown,label:string):EquipmentRec
  const source=choose(exact(tier[2]+' ('+tier[1]+')'));
  return source&&['ORC','OGL'].includes(source.license)?source:undefined;
 }
-/** Potency Crystal's published activation is not an ordinary one-action
- * consumable. The old campaign reward spelling is recognized only to block
- * that incorrect route; this does not grant ownership or an affixed weapon. */
-export function requiresPotencyCrystalTrigger(item:{equipmentSourceId?:string;name:string}):boolean{
- if(item.equipmentSourceId!==undefined)return item.equipmentSourceId==='equipment:ZCsksGf6NPUKz2Uw';
- return ['potency crystal','potency crystal (talisman)'].includes(normalize(item.name));
-}
 export function equipmentUnitPrice(e:EquipmentRecord|undefined):number|undefined{
  if(!e||typeof e.priceGp!=='number'||!Number.isFinite(e.priceGp)||e.priceGp<0||!Number.isFinite(e.pricePer)||e.pricePer<=0)return undefined;
  return e.priceGp/e.pricePer;

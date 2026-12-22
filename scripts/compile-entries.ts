@@ -11,7 +11,7 @@ import dni from '../src/data/compendium/content-dni.json';
 import type {ActionDefinition,CompiledEntry,CompiledResource,CompiledTrigger,EffectDefinition,Predicate,RuleCost,RuleElement,RuleSource,SourceKind} from '../src/lib/rules/core/contracts';
 import {validateCompiledEntry} from '../src/lib/rules/core/compiledEntryValidation';
 import {loadArchive} from './foundry-content-automation.mjs';
-import {hasSentence,parseEffects,parseItemEffects,toggledModifier} from './entry-effects-grammar.mjs';
+import {hasSentence,onlyFlavor,parseAfflictionEffects,parseEffects,parseItemEffects,toggledModifier} from './entry-effects-grammar.mjs';
 import overrideFile from '../src/data/compendium/ir-overrides.json';
 import {parseActivation} from './entry-activation-grammar.mjs';
 import {passiveParts} from './literal-passive-rules.mjs';
@@ -22,6 +22,7 @@ import {formulaFacts} from '../src/lib/rules/core/foundryFormula';
 import creatureCatalog from '../src/data/compendium/creatures.json';
 import equipmentCatalog from '../src/data/compendium/equipment.json';
 import {RuleRegistry} from '../src/lib/rules/core/ruleRegistry';
+import {triggerOptions} from '../src/lib/rules/core/triggerOptions.mjs';
 import {parseRequirement,parseTrigger} from './entry-triggers-grammar.mjs';
 
 export interface SourceDoc {
@@ -185,13 +186,22 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
  }
  // Using a finite consumable costs its published actions and one of its uses.
  const stock=resources.find(r=>r.id===d.id+'/uses'),activate=!activation&&stock?section(html,'Activate'):undefined;
- const use=activate&&html.slice(0,activate.index).replace(/<[^>]*>/g,'').trim()===''?parseActivation(plain(activate[1])):undefined;
+ // Text before the line could qualify it, so only reviewed flavor may stand there.
+ const leading=activate?plain(html.slice(0,activate.index)):'';
+ const use=activate&&(!leading||onlyFlavor(leading,override?.flavor))?parseActivation(plain(activate[1])):undefined;
  if(use&&stock){
   const traits=[...new Set<string>([...system.traits?.value??[],...use.traits])].sort();
   actions.push({id:d.id+'/action',source,traits:{action:traits.map(id=>({id}))},target:{min:0,max:0,kind:'uncompiled'},effects:[],automation:'manual',
    costs:[...(use.kind==='free'?[]:[{id:d.id+'/cost',resource:use.kind==='reaction'?'reaction':'actions',amount:use.amount||1}]),{id:d.id+'/uses-cost',resource:stock.id,amount:1}]});
   cut(activate!);
  }
+ // A free activation or reaction names the event it answers.
+ const answers=use&&use.kind!=='action'?section(html,'Trigger'):undefined,answered=answers?parseTrigger(plain(answers[1])) as Pick<CompiledTrigger,'event'|'predicate'>[]|undefined:undefined;
+ if(answers&&answered){
+  answered.forEach((t,i)=>triggers.push({id:d.id+'/trigger:'+i,event:t.event,activation:use!.kind==='free'?'free-action':'reaction',actionId:d.id+'/action',predicate:t.predicate}));
+  cut(answers);
+ }
+ const poison=(own:string[])=>JSON.stringify([...system.traits?.value??[]].sort())===JSON.stringify(own);
  const rules:RuleElement[]=[],published:unknown[]=system.rules??[];
  for(const [i,rule] of published.entries()){
   // A sibling that names this rule's slug adjusts it; compile neither alone.
@@ -209,14 +219,22 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
  const onlyToggle=!!toggled&&JSON.stringify(unresolved)===JSON.stringify(pair);
  // A linked Foundry effect restates the text; the verifier compares the two.
  const itemText=plain(html.replace(/<p>\s*@UUID\[Compendium\.pf2e\.equipment-effects\.Item\.[^\]]*\](?:\{[^}]*\})?\s*<\/p>/g,''));
- const parsedEffects=(unresolved.length&&!onlyToggle?undefined:triggers.length?parseEffects(text,override?.flavor,root?.name):use?.kind==='action'?parseItemEffects(itemText,override?.flavor):undefined) as EffectDefinition[]|undefined;
+ const injury=use?.kind==='action'&&poison(['alchemical','consumable','injury','poison']);
+ // A creature's venom has no action of its own: its Strike delivers it.
+ const venom=!!root&&root.type==='npc'&&activation==='passive'&&!override&&!unresolved.length&&!published.length&&poison(['poison'])?parseAfflictionEffects(text) as EffectDefinition[]|undefined:undefined;
+ if(venom){
+  const action:ActionDefinition={id:d.id+'/action',source,traits:{action:[{id:'poison'}]},costs:[],target:{min:0,max:0,kind:'uncompiled'},effects:[],automation:'manual'};
+  actions.push(action);
+  triggers.push({id:d.id+'/trigger:0',event:'check.degree',activation:'automatic',actionId:action.id,predicate:{all:[{option:triggerOptions.self},{option:triggerOptions.meleeStrike},{option:triggerOptions.hit}]}});
+ }
+ const parsedEffects=(venom??(unresolved.length&&!onlyToggle?undefined:triggers.length?parseEffects(use?itemText:text,override?.flavor,root?.name):injury?parseAfflictionEffects(itemText,override?.flavor):use?.kind==='action'?parseItemEffects(itemText,override?.flavor):undefined)) as EffectDefinition[]|undefined;
  const states=(e:EffectDefinition)=>!!toggled&&e.type==='reaction.check-modifier'&&(['selector','type','value'] as const).every(k=>e.data[k]===toggled[k]);
  const link=root&&actions.length&&!triggers.length&&!unresolved.length?/^@Localize\[([\w.]+)\]$/.exec(text)?.[1]:undefined;
  const reading=link&&activation==='reaction'?glossary?.(link,d.name,root!):undefined;
  if(reading)reading.triggers.forEach((t,i)=>triggers.push({id:d.id+'/trigger:'+i,event:t.event,activation:'reaction',actionId:actions[0].id,predicate:t.predicate}));
  const effects=reading?reading.effects:onlyToggle&&!parsedEffects?.some(states)?undefined:parsedEffects;
  if(effects){
-  actions[0]={...actions[0],target:effects.some((e:EffectDefinition)=>e.data.target==='triggering-creature')?{min:1,max:1,kind:'triggering-creature'}:effects.some((e:EffectDefinition)=>e.data.target==='drinker')?{min:1,max:1,kind:'drinker'}:{min:0,max:0,kind:'self'},automation:'automated',
+  actions[0]={...actions[0],target:effects.some((e:EffectDefinition)=>e.data.target==='triggering-creature')?{min:1,max:1,kind:'triggering-creature'}:effects.some((e:EffectDefinition)=>e.data.target==='drinker')?{min:1,max:1,kind:'drinker'}:effects.some((e:EffectDefinition)=>e.data.target==='struck-creature')?{min:1,max:1,kind:'struck-creature'}:{min:0,max:0,kind:'self'},automation:'automated',
    effects:effects.map((e:EffectDefinition)=>({...e,id:d.id+'/'+e.id,...(e.when?{when:{...e.when,effectId:d.id+'/'+e.when.effectId}}:{})}))};
   unresolved.splice(0,unresolved.length,awaitingVerification);
  }else if(text)unresolved.push(text);
@@ -274,12 +292,21 @@ export function* archiveDocs(root:string):Generator<SourceDoc>{
 const carried=new Set(equipmentCatalog.map(e=>e.id)),placed=new Set(creatureCatalog.map(c=>c.id));
 /** An embedded ability plays from its own entry only when no shared action owns
  * all its mechanics (a restricted Reactive Strike adds its weapon), and only for creatures the game can place. */
-const playsEmbedded=(e:CompiledEntry)=>placed.has(e.sourceId.split('/item:')[0])&&e.actions.some(a=>a.effects.some(f=>f.type==='reaction.check-modifier'||f.type==='reaction.melee-strike'&&f.data.weapon!==undefined));
+const playsEmbedded=(e:CompiledEntry)=>placed.has(e.sourceId.split('/item:')[0])&&(e.actions.some(a=>a.effects.some(f=>f.type==='reaction.check-modifier'||f.type==='reaction.melee-strike'&&f.data.weapon!==undefined))||deliversVenom(e));
+/** A venom plays when the creature has just that one and one melee Strike whose
+ * only rider it is, Grab aside. */
+const creatureRows=new Map(creatureCatalog.map(c=>[c.id,c]));
+function deliversVenom(e:CompiledEntry):boolean{
+ if(e.actions[0]?.effects[0]?.type!=='affliction.expose')return false;
+ const c=creatureRows.get(e.sourceId.split('/item:')[0]),mine=c?.abilities.filter(a=>a.name===e.actions[0].source.name)??[],slug=mine.length===1&&'slug' in mine[0]?mine[0].slug:undefined;
+ const strikes=c?.strikes.filter(w=>!!slug&&(w.attackEffects as string[]).includes(slug))??[];
+ return strikes.length===1&&!strikes[0].isRanged&&(strikes[0].attackEffects as string[]).every(x=>x===slug||x==='grab');
+}
 /** The entries play reads: every ability whose offered reaction compiled in
  * full and that has its own live owner, and every item in the
  * equipment catalog whose use did. */
 export const runtimeEntries=(entries:readonly CompiledEntry[]):CompiledEntry[]=>entries.filter(e=>(!e.sourceId.includes('/item:')&&!e.sourceId.startsWith('bestiary-ability-glossary-srd:')||playsEmbedded(e))&&
- e.actions.some(a=>a.automation==='automated'&&(e.sourceKind==='item'?carried.has(e.sourceId):e.triggers.some(t=>t.activation!=='automatic'&&t.actionId===a.id))));
+ e.actions.some(a=>a.automation==='automated'&&(e.sourceKind==='item'?carried.has(e.sourceId):e.triggers.some(t=>(t.activation!=='automatic'||e.sourceId.includes('/item:'))&&t.actionId===a.id))));
 export const serializeEntries=(rows:readonly CompiledEntry[])=>'[\n'+rows.map(e=>JSON.stringify(e)).join(',\n')+'\n]\n';
 export const runtimeFile='src/data/compendium/compiled-entries.json';
 

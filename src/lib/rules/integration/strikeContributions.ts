@@ -9,7 +9,7 @@ import {bindCombatRuntimeContext} from './combatRuntimeContext';
 import {projectBeforeRollContributions} from '../core/beforeRollContributions';
 
 const strikeSource={id:'basic:strike',kind:'basic' as const,name:'Strike'};
-export type StrikeDamageContributions=Pick<StrikeDamageOptions,'diceOverrides'|'riderAlterations'|'extraDice'|'statusDamageBonus'|'baseDamageAdjustment'|'extraSpellDamage'>;
+export type StrikeDamageContributions=Pick<StrikeDamageOptions,'diceOverrides'|'riderAlterations'|'extraDice'|'statusDamageBonus'|'baseDamageAdjustment'|'extraSpellDamage'|'activatedDamage'>;
 export function snapshotStrikeDamageContributions(input?:StrikeDamageContributions):StrikeDamageContributions|undefined{
  if(!input)return;
  for(const n of [input.extraDice,input.statusDamageBonus])if(n!==undefined&&(!Number.isSafeInteger(n)||n<0||n>20))throw Error('Invalid activity damage contribution');
