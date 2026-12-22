@@ -3,7 +3,8 @@ import {readFileSync} from 'node:fs';
 import {archiveGlossary,compileDocs,compileEntry,type SourceDoc} from '../scripts/compile-entries';
 import {certify,checkManualRefusal,checkReferences,fuzz,gapKind} from '../scripts/fuzz-compiled-content';
 import {checkPassiveRules,sourcePredicate,sourceValue} from '../scripts/fuzz-passive-rules';
-import {checkCoatingEntry,pinnedCoating,type PinnedCoating} from '../scripts/fuzz-coating-entries';
+import {WEAPON_PROPERTY_RUNE_SPECS} from '../src/lib/rules/integration/propertyRuneCatalog';
+import {runeDisagreements,checkCoatingEntry,pinnedCoating,type PinnedCoating} from '../scripts/fuzz-coating-entries';
 import {linkedEffect} from '../scripts/fuzz-dose-grants';
 import {checkItemEntry} from '../scripts/fuzz-item-entries';
 import {checkCreatureBlock,checkDefenseEntry} from '../scripts/fuzz-defense-entries';
@@ -20,7 +21,7 @@ import type {CompiledEntry} from '../src/lib/rules/core/contracts';
 import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
 
 const runtime=runtimeFile as unknown as CompiledEntry[];
-const wanted=new Set(Object.keys(overrides.entries).concat('feats:PlhPpdwIV0rIAJ8K','pathfinder-monster-core:6mdq7UV9gFXAEOpJ'));
+const wanted=new Set(Object.keys(overrides.entries).concat('equipment:hnbbqvzYDyhDiJnf','equipment:hg3IogR8ue2IWwgS','equipment:oVrVzML63VFvVfKk','equipment:KnZL0xPWDzQx9vWQ','feats:PlhPpdwIV0rIAJ8K','pathfinder-monster-core:6mdq7UV9gFXAEOpJ'));
 const docs:SourceDoc[]=[];
 for(const file of ['actions-001','feats-001','feats-002','feats-003','equipment-001','equipment-002','equipment-003','equipment-effects-001','pathfinder-monster-core-001','pathfinder-monster-core-002','pathfinder-monster-core-003','pathfinder-monster-core-2-001','pathfinder-monster-core-2-002','pathfinder-monster-core-2-003','pathfinder-npc-core-001','pathfinder-npc-core-002'])
  for(const line of readFileSync(new URL('../data/pf2e-source/'+file+'.jsonl',import.meta.url),'utf8').split('\n'))
@@ -174,6 +175,15 @@ for(const [id,edit,message] of [
  assert.deepEqual(checkCoatingEntry(entry(id),d,rng(),96,docs).failures,[]);
  assert.match(checkCoatingEntry(entry(id),d,rng(),96,docs,{...pinned,...edit} as PinnedCoating).failures.join('; '),message);
 }
+// Oils without an effect item are held to the document of the rune they name.
+for(const id of ['equipment:F8jLnpBuvzM0nBp4','equipment:bVsNvqhfvDKGbRhd','equipment:TZJKwkvJD4NGXCG8','equipment:1DHjXJEdJ7GlGSzg','equipment:UOt1kd4ccF9sX9bt']){
+ const run=checkCoatingEntry(entry(id),docs.find(d=>d.id===id)!,rng(),96,docs.filter(d=>d.pack==='equipment-effects'||String(d.system.usage?.value).startsWith('etched-onto-')));
+ assert.deepEqual([run.failures,run.gaps],[[],[]],id);
+}
+const runeDocs=docs.filter(d=>String(d.system.usage?.value).startsWith('etched-onto-')),specs=WEAPON_PROPERTY_RUNE_SPECS;
+assert.deepEqual(runeDisagreements(runeDocs),[]);
+for(const [key,edit,message] of [['bane-dragon',{damageFormula:'1d4'},/damage is "1d4", published "1d6"/],['bane-dragon',{targetTraits:['humanoid']},/bane types/],['keen',{criticalOn19:undefined},/keen threshold/],['quickstrike',{quickened:undefined},/quickstrike is/],['vitalizing-greater',{critWhilePersistent:['Enfeebled']},/greater vitalizing critical/]] as const)
+ assert.match(runeDisagreements(runeDocs,{...specs,[key]:{...specs[key],...edit}} as typeof specs).join(),message);
 assert.deepEqual(checkCoatingEntry(entry('equipment:j2CHumvbjmlLQX2i'),docs.find(d=>d.id==='equipment:j2CHumvbjmlLQX2i')!,rng(),8).gaps,['no pinned effect item to compare with']);
 
 // Weapon talismans: each published number changes the same Strike.

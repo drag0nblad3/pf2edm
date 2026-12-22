@@ -1,7 +1,7 @@
 import {attackRetaliationModifiers} from './monsterDamageHistory';
 import {aquaticPredatorDamage} from './publishedDamagePassives';
 import {emblazonedWeaponDamage} from './emblazonArmament';
-import {propertyRunePersistent} from './propertyRuneRiders';
+import {propertyRunePersistent,propertyRuneExtraDamage} from './propertyRuneRiders';
 import {lookupWeaponPropertyRune,weaponHasPropertyRune} from './propertyRuneCatalog';
 import {rushingGoatDamage,type PreviousMovementEvidence} from './previousActionEvidence';
 import {volatileSparkSpellDefense} from './magusVolatileSpark';
@@ -313,13 +313,14 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     let shockArcDamage = 0;
     for (const rune of weapon.propertyRunes) {
       const spec = lookupWeaponPropertyRune(rune.name);
-      const dmgFormula = rune.damageFormula ?? spec?.damageFormula;
-      const dmgType = rune.damageType ?? spec?.damageType ?? weapon.damageType;
-      if (dmgFormula) {
+      const extra = propertyRuneExtraDamage(rune, weapon, target);
+      if (extra) {
+        const {formula: dmgFormula, type: dmgType} = extra;
         baseDiceCount += countFormulaDice(dmgFormula);
         const rDmg = formula(dmgFormula).total * immediateMultiplier;
-        extraPackets.push({amount:rDmg,type:dmgType});
-        propertyRunePackets++;
+        // More of the weapon's own damage is part of that damage, not a second source.
+        if (dmgType === weapon.damageType) baseDmg += rDmg;
+        else { extraPackets.push({amount:rDmg,type:dmgType}); propertyRunePackets++; }
         if (isCrit && spec?.shockArc) shockArcDamage += rDmg;
         runeNotes.push(`+${rDmg} ${dmgType}`);
       }

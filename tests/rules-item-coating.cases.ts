@@ -4,7 +4,9 @@ import {hero,enemy,sword,geometry} from './rules-atomic-strike.core-reactions-ch
 import {initialCombatantSnapshot,dispatchCombatAction,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
 import {applyCoatingRequest,applyCoatingIssue,coatingTargets,chooseCoatingTarget} from '../src/lib/rules/integration/itemCoating';
 import {reviewedOrdinaryDoseStock} from '../src/lib/rules/integration/healingConsumableAdmission';
-import {isCoatingDose} from '../src/lib/rules/effects/compiledCoatings';
+import {recoverLiveActorTurn} from '../src/lib/rules/combat/conditionState';
+import {removePersistentDamageType} from '../src/lib/rules/integration/persistentDamage';
+import {isCoatingDose,recordBaneType} from '../src/lib/rules/effects/compiledCoatings';
 import {ownedDrinkStack} from '../src/lib/inventoryContainers';
 import {hasLegacyDynamicEffects,projectCombatReadState} from '../src/lib/rules/integration/combatReadProjection';
 import {projectAffixedWeaponRunes} from '../src/lib/rules/integration/affixedWeaponActivation';
@@ -118,6 +120,55 @@ const victim={...find(slick.snapshot.state,'hero'),side:'enemy' as const,reactio
 const blow=dispatchCombatAction(initialCombatantSnapshot([attacker,victim]),strikeRequest('start-oil','striker','hero',w.id),0,{...g,strike:{...g.strike,turnOwnerId:'striker'}},{next:()=>.6});
 assert.ok(completed(blow),JSON.stringify(blow.route));
 assert.deepEqual(find(blow.snapshot.state,'hero').conditions.filter(c=>c.name==='Item Coating'),[{name:'Item Coating',sourceId:LIFE,value:3,durationRounds:4,expiresOnId:'hero',expiresAt:'end'}]);
+
+// Rune oils in a live Strike.
+const BANE='equipment:F8jLnpBuvzM0nBp4',FUNDAMENTAL='equipment:bVsNvqhfvDKGbRhd',KEEN='equipment:1DHjXJEdJ7GlGSzg',SWIFT='equipment:TZJKwkvJD4NGXCG8',GREATER='equipment:UOt1kd4ccF9sX9bt';
+const jar=(id:string,type?:string)=>recordBaneType([reviewedOrdinaryDoseStock(lookupEquipment(id),'oil',1)!],'oil',type??'');
+const coated=(id:string,type?:string,weapon=w)=>{
+ const run=dispatchCombatAction(initialCombatantSnapshot([owner(id,{consumables:jar(id,type),weapons:[weapon]})]),applyCoatingRequest('rune','hero','oil',{ownerId:'hero',weaponId:w.id}),0,g,{next:()=>.5});
+ assert.ok(completed(run),JSON.stringify(run.route));return {...find(run.snapshot.state,'hero'),heldWeaponHands:{[w.id]:1},actionsRemaining:3};};
+const hit=(a:Combatant,target:Partial<Combatant>,rolls:number[],fallback=.7)=>{
+ const run=dispatchCombatAction(initialCombatantSnapshot([a,{...enemy,currentHp:200,maxHp:200,ac:20,...target}]),strikeRequest('rune-strike','hero','enemy',w.id),0,g,{next:()=>rolls.shift()??fallback});
+ assert.ok(completed(run),JSON.stringify(run.route));return find(run.snapshot.state,'enemy');};
+const loss=(id:string,type:string|undefined,target:Partial<Combatant>)=>200-hit(coated(id,type),target,[.6]).currentHp;
+const plainLoss=(target:Partial<Combatant>)=>200-hit(owner(BANE,{heldItemHands:{},heldWeaponHands:{[w.id]:1}}),target,[.6]).currentHp;
+assert.equal(loss(BANE,'dragon',{traits:['dragon']}),plainLoss({})+5,'1d6 more against its own type');
+assert.equal(loss(BANE,'dragon',{traits:['giant']}),plainLoss({}));
+assert.equal(loss(BANE,'fungus-and-plant',{traits:['plant']}),plainLoss({})+5);
+// Extra damage of the weapon's own type meets a resistance once, not twice.
+const slashing={traits:['dragon'],resistances:[{type:w.damageType,value:3}]};
+assert.equal(loss(BANE,'dragon',slashing),plainLoss({})+5-3);
+// Fundamental Oil turns to the elemental's greatest weakness.
+const elemental=(weaknesses:{type:string;value:number}[])=>({traits:['elemental'],weaknesses});
+assert.equal(loss(FUNDAMENTAL,undefined,elemental([{type:'cold',value:3},{type:'fire',value:8}])),plainLoss({})+5+8);
+assert.equal(loss(FUNDAMENTAL,undefined,elemental([])),plainLoss({})+5);
+// A jar of unknown type is refused; the type is recorded once; one bane at a time.
+const unlabelled=jar(BANE);
+assert.match(applyCoatingIssue([owner(BANE,{consumables:unlabelled})],'hero','oil',{ownerId:'hero',weaponId:w.id},g.strike)!,/creature type/);
+assert.equal(recordBaneType(jar(BANE,'dragon'),'oil','ooze')[0].baneType,'dragon');
+assert.equal(recordBaneType(unlabelled,'oil','undead')[0].baneType,undefined,'undead is never a bane type');
+const twice=dispatchCombatAction(initialCombatantSnapshot([{...coated(BANE,'dragon'),...owner(FUNDAMENTAL),conditions:coated(BANE,'dragon').conditions}]),applyCoatingRequest('second','hero','oil',{ownerId:'hero',weaponId:w.id}),0,g,{next:()=>.5});
+assert.deepEqual(find(twice.snapshot.state,'hero').conditions.map(c=>c.sourceId),[FUNDAMENTAL]);
+// Keen: a 19 that hits is a critical hit; a 19 that misses is not.
+const nineteen=18.5/20,edge={...w,damageType:'slashing'};
+const crit=200-hit(coated(KEEN,undefined,edge),{ac:28},[nineteen]).currentHp,normal=200-hit({...coated(KEEN,undefined,edge),conditions:[]},{ac:28},[nineteen]).currentHp;
+assert.equal(crit,2*normal);
+assert.equal(hit(coated(KEEN,undefined,edge),{ac:40},[nineteen]).currentHp,200);
+assert.match(applyCoatingIssue([owner(KEEN,{weapons:[{...w,damageType:'bludgeoning'}]})],'hero','oil',{ownerId:'hero',weaponId:w.id},g.strike)!,/piercing or slashing/);
+// Greater vitalizing: its critical conditions last only as long as its damage.
+const burned=hit(coated(GREATER),{traits:['undead'],ac:15},[.99]);
+assert.deepEqual(burned.conditions.map(c=>[c.name,c.damageFormula??c.value]).sort(),[['Enfeebled',1],['Persistent Damage','4d6'],['Stupefied',1]]);
+assert.deepEqual(removePersistentDamageType(burned.conditions,'vitality'),[]);
+assert.deepEqual(hit(coated(GREATER),{ac:15},[.99]).conditions,[],'the living are unaffected');
+// Quickstrike: one extra action, and only for that weapon's Strike.
+const swift=recoverLiveActorTurn(coated(SWIFT));
+assert.ok(swift.quickenedAction&&swift.actionsRemaining===3);
+const second={...w,id:'other'},armed={...swift,actionsRemaining:0,weapons:[w,second],heldWeaponHands:{[w.id]:1,other:1}};
+const strikeWith=(weaponId:string)=>dispatchCombatAction(initialCombatantSnapshot([armed,{...enemy,currentHp:200,maxHp:200}]),strikeRequest('swift','hero','enemy',weaponId),0,g,{next:()=>.5});
+assert.ok(completed(strikeWith(w.id)));
+assert.equal(find(strikeWith(w.id).snapshot.state,'hero').quickenedAction,false);
+assert.ok(!completed(strikeWith('other')),'not for another weapon');
+assert.equal(recoverLiveActorTurn({...coated(SWIFT),heldWeaponHands:{}}).quickenedAction,false,'only while wielding it');
 
 // The shop and loot give the published oil, and it can be carried and drawn.
 const bought=matchLootToConsumable('Oil of Potency','test')!;

@@ -3,8 +3,9 @@ import type {Combatant,ConditionInstance,ConsumableItem,WeaponAttack} from '../.
 import type {RuleSource} from '../core/contracts';
 import {itemEntries} from '../imports/compiledEntries';
 import type {NumericModifier} from '../resolution/modifiers';
+import {weaponHeld} from '../../playerEquipmentRules';
 import {effectiveRunicWeapon} from '../../playerRules';
-import {lookupWeaponPropertyRune,weaponHasPropertyRune,weaponPropertyRuneEntry} from '../integration/propertyRuneCatalog';
+import {BANE_TYPES,lookupWeaponPropertyRune,weaponHasPropertyRune,weaponPropertyRuneEntry} from '../integration/propertyRuneCatalog';
 
 export const ITEM_COATING='item.coating';
 /** What one application grants the coated weapon, worn armor or creature. */
@@ -16,7 +17,11 @@ export interface CompiledCoating {source:RuleSource;seconds:number;
  /** Fast healing that waits for the first damage, then lasts this many rounds. */
  fastHealing?:{value:number;rounds:number};
  /** Fundamental runes: +N potency with N extra dice, or +N potency with +N resilient. */
- tier?:1|2|3;propertyRune?:string;trait?:'nonlethal'}
+ tier?:1|2|3;propertyRune?:string;trait?:'nonlethal';
+ /** A bane oil: only one may be on a weapon, and most name a chosen type. */
+ bane?:'chosen'|'fixed';
+ /** Only melee weapons that deal piercing or slashing damage. */
+ edged?:true}
 const ranks={1:1,2:6,3:9} as const;
 type BodyGrant=Pick<CompiledCoating,'on'|'resistance'|'escapeBonus'|'fastHealing'>;
 const positive=(v:unknown):v is number=>Number.isSafeInteger(v)&&Number(v)>0;
@@ -28,13 +33,13 @@ function bodyGrant(d:Readonly<Record<string,unknown>>):BodyGrant|undefined{
 const coatings=new Map<string,CompiledCoating>(itemEntries.flatMap(entry=>{
  const [action]=entry.actions,[effect]=action?.effects??[];
  if(!action?.effects.some(e=>e.type===ITEM_COATING))return [];
- const {target,seconds,tier,propertyRune,trait}=effect.data,body=bodyGrant(effect.data),costs=action.costs.find(c=>c.resource==='actions')?.amount;
+ const {target,seconds,tier,propertyRune:named,trait,edged}=effect.data,chosen=named==='bane',propertyRune=chosen?'bane-dragon':named,body=bodyGrant(effect.data),costs=action.costs.find(c=>c.resource==='actions')?.amount;
  const readable=action.effects.length===1&&costs===1&&(action.traits.action??[]).some(t=>t.id==='manipulate')&&Number.isSafeInteger(seconds)&&Number(seconds)>=6&&Number(seconds)%6===0&&
   (body?target===body.on:target==='weapon'||target==='weapon-or-armor'&&tier!==undefined)&&[tier,propertyRune,trait,body].filter(v=>v!==undefined).length===1&&
   (tier===undefined||tier===1||tier===2||tier===3)&&(propertyRune===undefined||!!lookupWeaponPropertyRune(String(propertyRune)))&&(trait===undefined||trait==='nonlethal');
  if(!readable)throw Error('Unsupported compiled coating: '+entry.sourceId);
  return [[entry.sourceId,{source:action.source,seconds:Number(seconds),...(body??{weapon:true as const,...(target==='weapon-or-armor'?{on:'armor' as const}:{})}),
-  ...(tier?{tier:tier as 1|2|3}:{}),...(propertyRune?{propertyRune:String(propertyRune)}:{}),...(trait?{trait:'nonlethal' as const}:{})}] as const];
+  ...(tier?{tier:tier as 1|2|3}:{}),...(propertyRune?{propertyRune:chosen?'bane':String(propertyRune),...(chosen?{bane:'chosen' as const}:String(propertyRune).startsWith('bane-')?{bane:'fixed' as const}:{})}:{}),...(edged===true?{edged:true as const}:{}),...(trait?{trait:'nonlethal' as const}:{})}] as const];
 }));
 export const compiledCoating=(sourceId:string|undefined):CompiledCoating|undefined=>sourceId===undefined?undefined:coatings.get(sourceId);
 
@@ -48,22 +53,42 @@ export function isCoatingDose(item:ConsumableItem|undefined):boolean{
  return !!item&&item.category==='other'&&!!compiledCoating(item.equipmentSourceId)&&!item.infused&&!item.quickAlchemyExpiry&&!item.healFormula&&!item.damageFormula&&
   !item.appliesConditionToSelf&&!item.appliesConditionToTarget&&!item.partyBuffCondition&&!item.riderManual;
 }
+/** A bane oil comes in one form per creature type. Shops and loot do not say
+ * which, so its owner records the type once, before it can be used. */
+export const needsBaneType=(item:ConsumableItem|undefined):boolean=>compiledCoating(item?.equipmentSourceId)?.bane==='chosen'&&!BANE_TYPES.includes(item!.baneType!);
+export function recordBaneType(items:readonly ConsumableItem[],id:string,type:string):ConsumableItem[]{
+ const chosen=BANE_TYPES.find(t=>t===type);
+ return items.map(i=>i.id===id&&chosen&&needsBaneType(i)?{...i,baneType:chosen}:i);
+}
+/** What this exact jar or marker grants, with its recorded type filled in. */
+export function boundCoating(sourceId:string|undefined,baneType:string|undefined):CompiledCoating|undefined{
+ const coating=compiledCoating(sourceId);
+ if(coating?.bane!=='chosen')return coating;
+ return BANE_TYPES.some(t=>t===baneType)?{...coating,propertyRune:'bane-'+baneType}:undefined;
+}
 
 /** A live coating names its published source; what it grants is always read
  * from that source, never from the marker. Without a weapon it is on armor. */
 function active(actor:Pick<Combatant,'conditions'>,on:(c:ConditionInstance)=>boolean):CompiledCoating[]{
- return actor.conditions.flatMap(c=>{const coating=c.name==='Item Coating'&&on(c)?compiledCoating(c.sourceId):undefined;return coating?[coating]:[];});
+ return actor.conditions.flatMap(c=>{const coating=c.name==='Item Coating'&&on(c)?boundCoating(c.sourceId,c.baneType):undefined;return coating?[coating]:[];});
 }
 export function coatWeapon(w:WeaponAttack,coating:CompiledCoating):WeaponAttack{
  if(coating.tier)return effectiveRunicWeapon(w,ranks[coating.tier]);
  if(coating.trait)return w.traits.some(t=>t.trim().toLowerCase()===coating.trait)?w:{...w,traits:[...w.traits,coating.trait]};
  const spec=lookupWeaponPropertyRune(coating.propertyRune!)!;
- // The benefits of a rune the weapon already bears do not apply twice.
- return weaponHasPropertyRune(w,spec.key)?w:{...w,propertyRunes:[...w.propertyRunes,weaponPropertyRuneEntry(spec)]};
+ // The benefits of a rune the weapon already bears do not apply twice, and
+ // two bane effects against the same creatures are one rune.
+ const same=w.propertyRunes.some(r=>{const other=lookupWeaponPropertyRune(r.name)?.targetTraits;return !!other&&other.join()===spec.targetTraits?.join();});
+ return same||weaponHasPropertyRune(w,spec.key)?w:{...w,propertyRunes:[...w.propertyRunes,weaponPropertyRuneEntry(spec)]};
 }
 export function projectWeaponCoatings(actor:Combatant):Combatant{
  if(!actor.conditions.some(c=>c.name==='Item Coating'&&c.weaponId))return actor;
  return {...actor,weapons:actor.weapons.map(w=>active(actor,c=>c.weaponId===w.id).reduce(coatWeapon,w))};
+}
+/** Weapons whose rune, etched or from an oil, quickens the one wielding them. */
+export function quickstrikeWeapons(actor:Combatant):string[]{
+ if(!actor.weapons?.length)return [];
+ return projectWeaponCoatings(actor).weapons.filter(w=>w.propertyRunes?.some(r=>lookupWeaponPropertyRune(r.name)?.quickened)&&weaponHeld(actor,w)).map(w=>w.id);
 }
 /** Potency and resilient tier a coating currently gives the worn armor. */
 export const coatedArmorTier=(actor:Partial<Pick<Combatant,'conditions'>>):number=>
