@@ -36,11 +36,13 @@ export const placementGap=(root:string):string|undefined=>{
  const c=lookupCreature(root);
  return !c?'creature is not in the runtime bestiary':hasSupportedCombatAction(c)?undefined:'creature has no supported combat action';
 };
-/** The mechanics alone, so equal abilities of different sources compare equal. */
+/** The attack a restricted reaction must use, checked separately. */
+const onlyWeapon=(entry:CompiledEntry)=>entry.actions[0].effects.find(e=>e.type==='reaction.melee-strike')?.data.weapon;
+/** The mechanics alone, without a weapon restriction, so equal abilities of different sources compare equal. */
 export function mechanics(entry:CompiledEntry):string{
  const local=(id:string)=>id.startsWith(entry.sourceId)?id.slice(entry.sourceId.length):id;
  return JSON.stringify({triggers:entry.triggers.map(t=>[t.event,t.activation,t.predicate]),
-  actions:entry.actions.map(a=>[a.costs.map(c=>[local(c.resource),c.amount]),a.target,a.effects.map(e=>[local(e.id),e.type,e.data,e.when&&[local(e.when.effectId),e.when.outcomes]])])});
+  actions:entry.actions.map(a=>[a.costs.map(c=>[local(c.resource),c.amount]),a.target,a.effects.map(e=>[local(e.id),e.type,{...e.data,weapon:undefined},e.when&&[local(e.when.effectId),e.when.outcomes]])])});
 }
 export interface Owner {readonly actor:Combatant;readonly encounter:CombatEncounterData;readonly actionId:string}
 /** A combatant whose own sheet or stat block grants the live action that plays
@@ -83,6 +85,8 @@ export function checkReactionEntry(entry:CompiledEntry,runtime:readonly Compiled
  if(!strike||foreign)return {...none,gaps:['no headless harness for '+(foreign?.type??'an action without a Strike')]};
  const owner=reactionOwner(entry,runtime);
  if('gap' in owner)return {...none,gaps:[owner.gap]};
+ const limit=onlyWeapon(expect);
+ if(limit!==undefined&&!owner.actor.weapons.some(w=>!w.isRanged&&w.name.toLowerCase()===limit))return {...none,gaps:['the only allowed attack is missing from the runtime bestiary']};
  const gaps=new Set<string>(),failures:string[]=[],reached=new Set<string>();
  const tileMap:GroundGeometry['tileMap']=new Map(),geometry={encounter:owner.encounter,tileMap,strike:{encounter:owner.encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:'mover',defensiveWindows:true,outcomeWindows:true}} as GroundGeometry;
  let accepted=0,disrupted=0,ran=0;
@@ -93,7 +97,7 @@ export function checkReactionEntry(entry:CompiledEntry,runtime:readonly Compiled
   const clear=Math.floor(trial/scenarioNames.length)%2===0;
   const accept=random.next()<0.75||clear,available=random.next()<0.85||clear,prey=random.next()<0.6||clear,near=random.next()<0.75||clear;
   const [dx,dy]=pick(random,[[1,0],[-1,0],[0,1],[0,-1]]),attacks=Math.floor(random.next()*3);
-  const melee=owner.actor.weapons.filter(w=>!w.isRanged),reach=Math.max(...melee.map(w=>w.reachFt??5))/5;
+  const only=onlyWeapon(expect),melee=owner.actor.weapons.filter(w=>!w.isRanged&&(only===undefined||w.name.toLowerCase()===only)),reach=Math.max(...melee.map(w=>w.reachFt??5))/5;
   const distance=near?1+Math.floor(random.next()*reach):reach+2;
   const far=(d:number)=>d>0?footprint(owner.actor.size)-1+distance:d*distance,at={x:30+far(dx),y:30+far(dy)},to={x:at.x+dx,y:at.y+dy};
   // The reactor uses its best attack among the weapons that reach.
@@ -135,6 +139,7 @@ export function checkReactionEntry(entry:CompiledEntry,runtime:readonly Compiled
    if(m.actionsRemaining!==2)throw Error('the triggering action was not paid exactly once');
    if(checks.length!==(took?1:0))throw Error('expected '+(took?1:0)+' reaction Strike checks, saw '+checks.length);
    if(took&&strike.data.multipleAttackPenalty==='ignored'&&receipt.events.some(e=>e.type==='check.before'&&e.actorId===reactor.id&&e.data.map!==0))throw Error('multiple attack penalty applied');
+   if(took&&only!==undefined&&String(checks[0].data.weaponName).toLowerCase()!==only)throw Error('struck with '+String(checks[0].data.weaponName));
    const degree=checks[0]?.data.degree,hit=degree==='success'||degree==='criticalSuccess';
    if((m.currentHp<mover.currentHp)!==hit)throw Error('damage does not follow the degree '+String(degree));
    const stops=took&&!!disrupt&&!!disrupt.when?.outcomes.includes(String(degree))&&name!=='stationary'&&['move','manipulate'].includes(scenario.trait)&&

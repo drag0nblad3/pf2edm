@@ -16,7 +16,8 @@ import {tickConditionDurations as clockworkTick} from '../src/lib/rules/combat/c
 import {giantMorayRootId} from '../src/lib/rules/integration/packAnimals';
 import {monsterGrabRequest,monsterGrabIssue} from '../src/lib/rules/integration/monsterGrab';
 import {mistConstrictRequest,chooseMistConstrict,applyHeldTargetDamage} from '../src/lib/rules/integration/monsterConstrict';
-import {kroothRoot,KROOTH_TAIL,painFrenzyActive,reviewedKroothTail} from '../src/lib/rules/integration/krooth';
+import {kroothRoot,painFrenzyActive} from '../src/lib/rules/integration/krooth';
+import {reactionWeaponAllowed} from '../src/lib/rules/integration/reactionStrikeWeapon';
 import {reactiveStrikeCandidates as kroothReactions} from '../src/lib/rules/integration/legacyReactiveStrike';
 import {canOfferReaction as kroothCanReact} from '../src/lib/playerRules';
 import {getEffectiveAttackBonus as kroothAttackBonus} from '../src/lib/rules/combat/statistics';
@@ -67,12 +68,14 @@ for(const template of ['none','elite'] as const){
  const fight={...packEncounter,enemies:[instantiateCreature({compendiumId:kroothRoot,id:'krooth',spawnX:1,spawnY:1,template})]};
  const a={...initializeCombatants([],fight,[]).find(c=>c.side==='enemy')!,x:1,y:1,zFt:0,reactionAvailable:true,actionsRemaining:3,attacksThisTurn:0};
  const p:Combatant={...guardTarget,id:'krooth-prey',x:5,y:1,zFt:0,currentHp:100,maxHp:100,conditions:[],reactionAvailable:false};
- const tail=a.weapons.find(w=>w.id===KROOTH_TAIL)!;
- assert.equal(tail.reachFt,15);assert.ok(reviewedKroothTail(a,tail));assert.equal(reviewedKroothTail({...a,monsterSaveRoot:undefined},tail),false);
+ const tail=a.weapons.find(w=>w.name==='Tail')!;
+ assert.equal(tail.reachFt,15);assert.deepEqual(a.weapons.filter(w=>reactionWeaponAllowed(a,w)),[tail]);
+ // Without its published source or ability, a restricted reaction allows nothing.
+ for(const lost of [{recallCreatureId:undefined},{abilities:[]}])assert.equal(reactionWeaponAllowed({...a,...lost},tail),false);
  const g={encounter:fight,tileMap:packTiles,strike:{...direG.strike,encounter:fight,tileMap:packTiles,turnOwnerId:p.id}};
- assert.equal(kroothReactions(p,p,[a,p],'departure',()=>true)[0]?.weapon.id,KROOTH_TAIL);
+ assert.equal(kroothReactions(p,p,[a,p],'departure',()=>true)[0]?.weapon.id,tail.id);
  assert.equal(kroothReactions({...p,x:6},{...p,x:6},[a,{...p,x:6}],'departure',()=>true).length,0);
- assert.equal(kroothReactions(p,p,[{...a,monsterSaveRoot:undefined},p],'departure',()=>true).length,0);
+ assert.equal(kroothReactions(p,p,[{...a,abilities:[]},p],'departure',()=>true).length,0);
  const hit=(actor:Combatant,isCrit:boolean,criticalAttack:boolean,turn:string,amount=4)=>applyCombatDamage([actor,p],{targetId:actor.id,rawDamage:amount,damageType:'slashing',isCrit,extra:{attackerId:p.id,criticalAttack}},turn,()=>1).state.find(c=>c.id===actor.id)!;
  assert.equal(painFrenzyActive(hit(a,true,false,p.id)),false);assert.equal(painFrenzyActive(hit(a,false,false,p.id)),false);assert.equal(painFrenzyActive(hit(a,true,true,p.id,0)),false);
  const frenzy=hit({...a,tempHp:10},true,true,p.id);
