@@ -1,3 +1,4 @@
+import {coatingSkillModifiers} from '../effects/compiledCoatings';
 import {combatRollFacts,combatRollSnapshot,weaponRollTraits} from '../integration/combatRuntimeContext';
 import {enemyUnlistedSkillBase} from './actorAttributes';
 import {mountainMovementDefense} from './monkFeatRules';
@@ -119,6 +120,7 @@ export function resolveCombatSkillCheck(
     ...combatConditionCandidates(c,skillPenaltyTag(skill)),
     ...timedConsumableSkillModifiers(c.conditions,skill,actionScope??action),
     ...armorPropertySkillCandidates(c.wornArmorPropertyRunes,skill,actionScope??action),
+    ...coatingSkillModifiers(c.conditions,skill,actionScope??action),
     ...kineticistSkillJunctionModifiers(c,skill),
     ...((skill==='athletics'||skill==='acrobatics')&&(actionScope??action)==='escape'?monsterContextCheckModifiers(c,'escape'):[])
   ],[

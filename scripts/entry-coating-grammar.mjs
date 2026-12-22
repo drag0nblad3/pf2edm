@@ -11,6 +11,11 @@ const rows=[
  ["when you apply this thick, viscous oil to a weapon or suit of armor, that item immediately becomes magically potent\\. if the item is a weapon, it temporarily becomes a \\+([123]) (greater |major )?striking weapon, or, if it's armor, it temporarily becomes \\+([123]) (greater |major )?resilient armor\\. this lasts for "+time,
   ([,potency,name='',armor,armorName='',n,unit])=>{const tier=['','greater ','major '].indexOf(name)+1;
    return potency===armor&&name===armorName&&Number(potency)===tier?coat('weapon-or-armor',n,unit,{tier}):undefined;}],
+ [`this greenish, persistent grease can be applied to armor to make it extremely slippery for ${time}, granting the wearer an? \\+([1-9]) item bonus to acrobatics checks to escape or to squeeze`,([,n,unit,bonus])=>coat('armor',n,unit,{escapeBonus:Number(bonus)})],
+ [`this vial contains a dark, silvery-gray salve\\. when you apply this salve to a willing creature, it congeals into an intricate mesh of lacy fractals that covers the target's body, granting the target resistance ([1-9][0-9]*) to (mental) damage for ${time}, after which the mesh flakes off into powdery crumbs`,
+  ([,value,damageType,n,unit])=>coat('creature',n,unit,{resistance:Number(value),damageType})],
+ [`when you apply [a-z, -]+ oil, you gain fast healing ([1-9][0-9]*) that starts the first time you take damage while the oil lasts\\. once the fast healing starts, the oil remains effective for ([1-9][0-9]*) rounds\\. however, the oil lasts only ([1-9][0-9]*) (hour)s, whether it provides fast healing or not`,
+  ([,value,rounds,n,unit])=>coat('self',n,unit,{fastHealing:Number(value),rounds:Number(rounds)})],
 ].map(([source,build])=>[new RegExp('^'+source+'$'),build]);
 
 /** @param {string} text The whole normalized text. @returns {object[]|undefined} */
