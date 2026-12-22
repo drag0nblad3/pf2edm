@@ -1,5 +1,5 @@
 import {timedConsumableRecurringGrants,timedConsumableFullHealthGrants} from './timedConsumableEffects';
-import {reviewedMutagen} from './reviewedMutagenLifecycle';
+import {compiledMutagen} from '../effects/compiledMutagens';
 import type {Combatant} from '../../../types/pf2e';
 import {grantTemporaryHp,expireTemporaryHp,effectiveMaxHp,type Vitality} from '../effects/vitality';
 import {advanceDuration,isValidEffectDuration,type Boundary,type EffectDuration} from '../effects/durations';
@@ -126,7 +126,7 @@ export function advanceFullHealthTemporaryHp(actor:Combatant,nowSeconds:number):
  for(const grant of timedConsumableFullHealthGrants(actor.conditions)){
   const c=grant.condition,since=c.fullHpSinceSeconds;
   if(c.expiresAtSeconds===undefined||c.expiresAtSeconds<=nowSeconds)continue;
-  const earliest=c.expiresAtSeconds-(reviewedMutagen(c.sourceId)?.seconds??0);
+  const earliest=c.expiresAtSeconds-(compiledMutagen(c.sourceId)?.seconds??0);
   if(!Number.isSafeInteger(since)||since!<Math.max(0,earliest)||since!>nowSeconds){next=setFullHealthClock(next,c.sourceId,nowSeconds);continue;}
   if(nowSeconds-since!>=grant.intervalSeconds){
    next=grantFullHealthPool(next,grant);

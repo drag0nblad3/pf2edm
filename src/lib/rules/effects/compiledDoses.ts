@@ -18,6 +18,8 @@ export interface DamageRow {readonly type:string;readonly value:number}
 type Grant=Readonly<Record<string,Json>>;
 type Benefit=Partial<Omit<CompiledDose,'seconds'|'category'|'formula'>>;
 export const ITEM_HEAL='item.heal',ITEM_TIMED='item.timed-effect';
+/** Uses that a separate owner plays whole: they carry no dose of their own. */
+const ownedElsewhere=['item.mutagen','item.counteract'];
 
 const cap=(s:string)=>s[0].toUpperCase()+s.slice(1);
 /** The whole benefit of each fixed-rank spell a drink can name. */
@@ -89,6 +91,7 @@ function live(grants:readonly Grant[]):Omit<CompiledDose,'seconds'|'category'>|u
 }
 /** Healing, timed grant or both, from an item's one compiled use. */
 export function compiledDose(effects:readonly EffectDefinition[],itemTraits:readonly string[]):{formula?:string;dose?:CompiledDose}|undefined{
+ if(effects.length===1&&ownedElsewhere.includes(effects[0].type))return {};
  const heal=effects.find(e=>e.type===ITEM_HEAL),timed=effects.find(e=>e.type===ITEM_TIMED);
  if(!effects.length||effects.some(e=>e!==heal&&e!==timed)||heal&&typeof heal.data.formula!=='string')return;
  const formula=heal?String(heal.data.formula):undefined,healing=formula?{formula}:{};

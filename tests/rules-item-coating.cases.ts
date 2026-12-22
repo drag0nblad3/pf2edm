@@ -17,7 +17,7 @@ import {tickConditionDurations,getEffectiveAC,getEffectiveSave} from '../src/lib
 import {lookupEquipment} from '../src/lib/equipmentCompendium';
 import {matchLootToConsumable} from '../src/data/outfitterCatalog';
 import {wornRevision} from '../src/lib/rules/imports/wornCatalog';
-import drakeheart from '../src/data/compendium/staged-drakeheart-rules.json';
+import {mutagensOf} from '../src/lib/rules/effects/compiledMutagens';
 
 const POTENCY='equipment:j2CHumvbjmlLQX2i',BURIAL='equipment:M1rX9EahXV9pa0Ui',WOUNDING='equipment:lvGSfPbpAd9lHeX5',BALM='equipment:tspcGx4OrZEv2gQX';
 const w={...sword,attackBonus:12,potency:0,striking:0 as const,damageDice:1,propertyRunes:[],traits:[]};
@@ -96,8 +96,8 @@ for(const [potency,resilient] of [[0,0],[1,0]] as const){
  assert.equal(a.weapons[0].attackBonus,projectAffixedWeaponRunes([a])[0].weapons[0].attackBonus,'only the armor changed');
  assert.ok(actorVerifiedArmorClassBasis(a),'the stored armor itself is untouched');
  // Drakeheart's higher item bonus replaces the armor's, potency included.
- const drake=drakeheart.items[0],value=drake.modifiers.find(m=>m.selector==='ac')!.value;
- const both={...a,conditions:[...a.conditions,{name:'Consumable Effect' as const,applicationId:'activation:preventive-dose',sourceId:drake.sourceId,value:drake.modifiers.find(m=>m.selector==='perception')!.value,expiresAtSeconds:600}]};
+ const [drakeId,drake]=Object.entries(mutagensOf('drakeheart')).find(([,m])=>m.level===1)!,value=drake.armorBonus!;
+ const both={...a,conditions:[...a.conditions,{name:'Consumable Effect' as const,applicationId:'activation:preventive-dose',sourceId:drakeId,value:drake.value,expiresAtSeconds:600}]};
  const composed=stagedEquipmentArmorClass(both,[])!;
  assert.equal(composed.total,Math.max(value,3));
  assert.equal(getEffectiveAC(both,null,[both],new Map()).ac,composed.ac);

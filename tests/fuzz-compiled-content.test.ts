@@ -6,6 +6,8 @@ import {fuzzAcrossCores} from '../scripts/fuzz-parallel';
 import {checkPassiveRules,sourcePredicate,sourceValue} from '../scripts/fuzz-passive-rules';
 import {WEAPON_PROPERTY_RUNE_SPECS} from '../src/lib/rules/integration/propertyRuneCatalog';
 import {runeDisagreements,checkCoatingEntry,pinnedCoating,type PinnedCoating} from '../scripts/fuzz-coating-entries';
+import {checkCounteractEntry,publishedCounteract} from '../scripts/fuzz-counteract-entries';
+import {checkMutagenEntry,entryMutagenTable} from '../scripts/fuzz-mutagen-entries';
 import {checkTreatmentEntry,publishedTreatment} from '../scripts/fuzz-treatment-entries';
 import {checkUtilityEntry,publishedUtility} from '../scripts/fuzz-utility-entries';
 import {linkedEffect} from '../scripts/fuzz-dose-grants';
@@ -192,6 +194,35 @@ for(const [id,edit,message] of [
  const d=docs.find(x=>x.id===id)!;
  assert.deepEqual(checkTreatmentEntry(entry(id),d,rng(),96,docs).failures,[]);
  assert.match(checkTreatmentEntry(entry(id),d,rng(),96,docs,{...publishedTreatment(d,docs),...edit}).failures.join('; '),message,id+' '+JSON.stringify(edit));
+}
+// Condition-removing drinks: each published number and name decides a result.
+{
+ const catharsis='equipment:8KbayiwrUJtvif0a',surging='equipment:tslVf3qtQE7V1YvG';
+ for(const [id,edit] of [[surging,{rank:2}],[surging,{modifier:20}],[surging,{conditions:['Clumsy']}],[surging,{conditions:['Clumsy','Enfeebled','Stupefied']}],[catharsis,{traits:[]}],[catharsis,{conditions:[]}],[surging,{traits:['emotion']}]] as const){
+  const d=docs.find(x=>x.id===id)!,real=checkCounteractEntry(entry(id),d,rng(),96);
+  assert.deepEqual([real.failures,real.gaps],[[],[]]);
+  assert.match(checkCounteractEntry(entry(id),d,rng(),96,{...publishedCounteract(d),...edit}).failures.join('; '),/should|rolled/,id+' '+JSON.stringify(edit));
+ }
+}
+// Mutagens: whichever number or grant the text and the effect item would both
+// change, play is then what differs. One item of every family, every grant.
+{
+ type Grant=Record<string,unknown>;
+ const strongest=(['equipment:cqTCg6C0lvYUKQmx','equipment:1kNp6yOS0aZPBPzZ','equipment:4GXzTN6iSDGfYEAi','equipment:I1GapZnTPSlbvX2Z','equipment:ZGojRKG1yYiVWemR','equipment:nS75vsM3x5jxlUqn','equipment:bvIVxDq1wh6IavHP','equipment:Yej7lnnDYDZybGqo','equipment:uD5vRYVOXNJ53sEE','equipment:M4ZOHOlne43ArjOC','equipment:Wx5WhSNOmeICgHSC','equipment:34MbgwW1SGlowyk2']);
+ for(const id of strongest){
+  const real=entry(id),d=docs.find(x=>x.id===id)!,data=real.actions[0].effects[0].data as {seconds:number;grants:Grant[];drawbacks:Grant[]};
+  assert.deepEqual(checkMutagenEntry(real,d,rng(),24,docs).failures,[]);
+  const caught=(change:(copy:typeof data)=>void,what:string)=>{
+   const copy=structuredClone(real) as CompiledEntry,altered=copy.actions[0].effects[0].data as typeof data;change(altered);
+   const table=(element:string,level:number)=>entryMutagenTable(altered as never,element,level);
+   assert.ok(checkMutagenEntry(copy,d,rng(),7,docs,table).failures.some(f=>/live play differs|ends at the wrong time|was refused|was allowed/.test(f)),id+' '+what);
+  };
+  caught(x=>{x.seconds+=60;},'duration');
+  for(const side of ['grants','drawbacks'] as const)for(const [i,grant] of data[side].entries()){
+   caught(x=>{x[side].splice(i,1);},'without '+JSON.stringify(grant));
+   for(const [key,value] of Object.entries(grant))if(typeof value==='number')caught(x=>{x[side][i][key]=value+(value<0?-1:1);},key+' of '+JSON.stringify(grant));
+  }
+ }
 }
 // When both published sources say more than play grants, play is what fails.
 const pinnedMore=docs.map(d=>d.name==='Effect: Elixir of Life'?structuredClone(d):d),raised=pinnedMore.find(d=>d.name==='Effect: Elixir of Life')!;

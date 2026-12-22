@@ -120,7 +120,7 @@ export function linkedEffect(item:SourceDoc,docs:readonly SourceDoc[]):SourceDoc
 // Raw upstream rules; each field is checked where it is read.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Raw=Record<string,any>;
-function holds(p:unknown,options:ReadonlySet<string>):boolean{
+export function holds(p:unknown,options:ReadonlySet<string>):boolean{
  if(typeof p==='string')return options.has(p);
  if(Array.isArray(p))return p.every(x=>holds(x,options));
  const o=p as Raw;

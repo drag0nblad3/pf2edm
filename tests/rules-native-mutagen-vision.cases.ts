@@ -1,9 +1,10 @@
+import {compiledMutagen} from '../src/lib/rules/effects/compiledMutagens';
 import assert from 'node:assert/strict';
 import type {Combatant,ConsumableItem} from '../src/types/pf2e';
 import {hero,enemy,defensiveGeometry} from './rules-atomic-strike.core-reactions-checkpoints.cases';
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatState';
 import {routeNativeHealingConsumable,isNativeDrinkConsumable} from '../src/lib/rules/integration/nativeHealingConsumable';
-import {reviewedMutagen,isPublishedMutagen} from '../src/lib/rules/integration/reviewedMutagenLifecycle';
+import {isPublishedMutagen} from '../src/lib/rules/integration/reviewedMutagenLifecycle';
 import {isPreventiveDoseSource,timedConsumableAllAroundVision} from '../src/lib/rules/integration/timedConsumableEffects';
 import {lookupEquipment,searchEquipment} from '../src/lib/equipmentCompendium';
 import {resolveCombatPerceptionCheck,resolveEffectSave} from '../src/lib/rules/combat/statistics';
@@ -47,7 +48,7 @@ for(const row of catalog){
  const dose={...item,equipmentSourceId:row.id,name:row.n};
  assert.equal(isPublishedMutagen(row.id),true);
  assert.equal(isPreventiveDoseSource(dose),true);
- if(!reviewedMutagen(row.id)){
+ if(!compiledMutagen(row.id)){
   assert.equal(isNativeDrinkConsumable(dose),false);
   assert.equal(isNativeDrinkConsumable({...dose,healFormula:'1d6'}),false);
  }
