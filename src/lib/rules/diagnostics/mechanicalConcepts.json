@@ -4001,11 +4001,11 @@
     ]
   },
   {
-    "id": "reaction.strike-profile-table",
+    "id": "reaction.compiled-strikes",
     "stage": "integrated",
     "implementation": {
       "path": "src/lib/rules/integration/legacyReactiveStrike.ts",
-      "symbol": "REACTION_STRIKE_PROFILES"
+      "symbol": "reactiveStrikeCandidates"
     },
     "testCandidate": "tests/rules-atomic-strike.test.ts",
     "integrationEvidence": [

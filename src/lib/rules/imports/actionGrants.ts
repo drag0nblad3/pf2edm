@@ -47,6 +47,14 @@ const classTargets:Partial<Record<GrantedActionId,string>>={
  'reaction:shield-block':'feats:jM72TjJ965jocBV8',
  'reaction:reactive-strike':'actions:KAVf7AmRnbCAHrkT',
 };
+/** Reactions played from their compiled entry instead of hand-written facts.
+ * Every way of owning the action (class, feat, archetype or stat block) shares
+ * its one published rule. Order is offer order. */
+export const compiledReactions=[
+ {actionId:'reaction:reactive-strike',entryId:classTargets['reaction:reactive-strike']!},
+ {actionId:'reaction:stand-still',entryId:'feats:Mj1KTiAwwovm7K9f'},
+ {actionId:'reaction:disrupt-prey',entryId:'feats:qav9ec9cR4lFcz3C'},
+] as const satisfies readonly {actionId:GrantedActionId;entryId:string}[];
 export function inheritedClassGrants(actor:GrantOwner){
  return classGrantInventory(actor.id,actor.side==='pc'?actor.className:undefined,actor.level);
 }
