@@ -46,6 +46,7 @@ import {batchAncestryActionIds, DRAGONET_BREATH, INVENTIVE_OFFENSIVE} from './an
 import {effectiveCombatSkillRank} from './temporaryMutagenSkills';
 import {SUSTAIN_TERRAIN} from './terrainSustain';
 import {APPLY_POISON} from './injuryPoison';
+import {APPLY_COATING} from './itemCoating';
 import {STAGGERING_FIRE} from './staggeringFire';
 import {ELBOW_BREAKER} from './wrestlerElbowBreaker';
 import {SUPLEX} from './wrestlerSuplex';
@@ -202,6 +203,7 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
     }
     if(d.effects.some(e=>e.type===EQUIPMENT_MODE_EFFECT)&&typeof r.choices?.weaponId==='string')facts['equipment.modeWeaponId']=r.choices.weaponId;
     if(d.id===SUSTAIN_TERRAIN&&typeof r.choices?.grantId==='string')facts['sustain.grantId']=r.choices.grantId;
+    if(d.id===APPLY_COATING)for(const key of ['itemId','ownerId','weaponId'])if(r.choices?.[key]!==undefined)facts['coating.'+key]=r.choices[key];
     if(d.id===APPLY_POISON){if(typeof r.choices?.itemId==='string')facts['poison.itemId']=r.choices.itemId;if(typeof r.choices?.weaponId==='string')facts['poison.weaponId']=r.choices.weaponId;}
     if(d.id===SCAMPER||d.id===MONSTER_SCAMPER){
       if(typeof r.choices?.x==='number')facts['scamper.x']=r.choices.x;

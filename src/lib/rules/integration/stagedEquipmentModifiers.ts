@@ -3,6 +3,7 @@ import {composeArmorClass,verifiedArmorClassBasis,type DexterityCap} from '../re
 import type {NumericModifier,NumericModifierAdjustment} from '../resolution/modifiers';
 import {activeReviewedMutagens} from './reviewedMutagenLifecycle';
 import {activeClassStance,isMonkStance,MONK_STANCES} from '../../earlyClassFeatures';
+import {coatedArmorTier} from '../effects/compiledCoatings';
 import data from '../../../data/compendium/staged-drakeheart-rules.json';
 
 const profiles=new Map(data.items.map(p=>[p.sourceId,p]));
@@ -33,14 +34,22 @@ export function actorVerifiedArmorClassBasis(actor:Combatant){
     b.ownerId!==actor.sourceCharacterId||b.level!==actor.level||b.dexterity!==actor.playerAttributes?.dex)return;
  return verifiedArmorClassBasis(b,actor.ac);
 }
+export const COATED_ARMOR='Item Coating (armor potency)';
+/** A potency rune is part of the armor's own item bonus, so a temporary one
+ * raises that bonus by the difference and never stacks beside it. */
+export function coatedArmorModifiers(actor:Combatant):NumericModifier[]{
+ const tier=coatedArmorTier(actor),basis=tier?actorVerifiedArmorClassBasis(actor):undefined;
+ return basis&&tier>basis.potency?[{source:COATED_ARMOR,type:'untyped',value:tier-basis.potency}]:[];
+}
 /** Rebuild the entire item candidate pool, not a delta that could stack
  * with potency or other item bonuses. Unsupported alternative stat bases
  * are excluded at future activation admission. */
 export function stagedEquipmentArmorClass(actor:Combatant,candidates:readonly NumericModifier[],adjustments?:readonly NumericModifierAdjustment[]){
- const caps=stagedEquipmentDexterityCaps(actor.conditions),basis=actorVerifiedArmorClassBasis(actor);
- if(!caps.length||!basis)return;
+ const caps=stagedEquipmentDexterityCaps(actor.conditions),verified=actorVerifiedArmorClassBasis(actor);
+ if(!caps.length||!verified)return;
+ const basis={...verified,potency:Math.max(verified.potency,coatedArmorTier(actor))};
  const stance=activeClassStance(actor),def=stance&&isMonkStance(stance)?MONK_STANCES[stance]:undefined;
- const numeric=candidates.filter(m=>m.source!=='Stance (item AC, Dex cap)');
+ const numeric=candidates.filter(m=>m.source!=='Stance (item AC, Dex cap)'&&m.source!==COATED_ARMOR);
  if(def?.acItemBonus!==undefined)numeric.push({source:def.sourceId,type:'item',value:def.acItemBonus});
  if(def?.dexCap!==undefined)caps.push({source:def.sourceId,value:def.dexCap});
  return composeArmorClass(basis,[...stagedEquipmentModifiers(actor.conditions,'ac'),...numeric],caps,adjustments);

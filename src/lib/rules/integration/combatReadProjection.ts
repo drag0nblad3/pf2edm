@@ -1,4 +1,5 @@
 import {projectOwnedLengthMode} from '../../weaponEquipmentFacts';
+import {projectWeaponCoatings} from '../effects/compiledCoatings';
 import {isAffixedRuneMarker,activeAffixedRuneMarker} from './affixedWeaponActivation';
 import type { Combatant, GridTile } from '../../../types/pf2e';
 import { hasCondition, creatureDistanceFt, checkCreatureLine } from '../../combatEngine';
@@ -36,8 +37,9 @@ function projectedSpellAura(state:readonly Combatant[],recipient:Combatant,name:
  * state. Never publish this view as authoritative state or apply it twice.
  * The source conditions remain owned by their existing lifetime paths. */
 export function projectCombatReadState(storedCombatants:readonly Combatant[],tileMap:Map<string,GridTile>):Combatant[]{
-  return storedCombatants.map(c=>{
-    if(c.defeated)return c;
+  return storedCombatants.map(raw=>{
+    if(raw.defeated)return raw;
+    const c=projectWeaponCoatings(raw);
     const inAura=(a:Combatant,r:number)=>withinSpellAura(r,creatureDistanceFt(a,c),checkCreatureLine(a,c,tileMap).blocked);
     const bane=!hasCondition(c,'Baned')&&projectedSpellAura(storedCombatants,c,'Bane Aura',inAura);
     if(c.side!=='pc')return bane?{...c,conditions:[...c.conditions,{name:'Baned' as const,value:1,sourceId:bane.id}]}:c;

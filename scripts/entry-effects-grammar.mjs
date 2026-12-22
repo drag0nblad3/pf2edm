@@ -1,5 +1,6 @@
 // Closed grammar for published effect text. An ability compiles only when every
 // sentence matches a row or is reviewed flavor; otherwise nothing compiles.
+import {coatingEffects} from './entry-coating-grammar.mjs';
 import {parseAffliction} from './entry-affliction-grammar.mjs';
 import {doseConfirmation,doseEffects,doseRider} from './entry-dose-grammar.mjs';
 import {asSelf} from './entry-triggers-grammar.mjs';
@@ -64,6 +65,8 @@ export function parseEffects(text,flavor=[],name){
 /** The effects of using an item, under the same rule: all of the text or none.
  * @param {string} text @param {readonly string[]} [flavor] */
 export function parseItemEffects(text,flavor=[]){
+ const coating=flavor.length?undefined:coatingEffects(normal(text));
+ if(coating)return coating;
  const unused=new Set(flavor),effects=[];
  for(const sentence of sentences(text)){
   if(unused.delete(sentence))continue;
