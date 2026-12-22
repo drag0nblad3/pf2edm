@@ -158,6 +158,7 @@ for(const tactics of ['ranged_skirmisher','brute'] as const){
 console.log('Enemy AI does not aim area abilities at allies passed');
 
 import {initializeCombatants} from '../src/lib/combatEngine';
+import {enemyWantsShieldBlock} from '../src/lib/rules/combat/enemyShieldJudgement';
 import {strikeWeaponTraitIssue} from '../src/lib/rules/integration/strikeWeaponCapability';
 
 for(const compendiumId of ['pathfinder-monster-core-2:AfubOmkdmPRctnLX','pathfinder-monster-core-2:zfy0YOxEAMaeHAWI']){
@@ -192,4 +193,22 @@ for(const compendiumId of ['pathfinder-monster-core-2:AfubOmkdmPRctnLX','pathfin
  assert.equal(decideEnemyAction({...actor,actionsRemaining:1,attacksThisTurn:2},[{...actor,actionsRemaining:1,attacksThisTurn:2},pc],board,tileMap,1,[],[],g,()=>0.5).type,'raise-shield');
  // Its shield is an arm that never takes the damage, so the plain numbers would be wrong.
  assert.equal(shielded('pathfinder-monster-core:NqbaJG3tPG0NGJud').actor.shield,undefined);
+}
+
+// Clever creatures spare the shield; dim ones block the big hits, or everything.
+{
+ const steel={name:'Steel Shield',acBonus:2,hardness:5,maxHp:20,currentHp:20,brokenThreshold:10};
+ const holder=(intelligenceMod:number,over:object={})=>({...body('holder',1,1,'enemy',{}),traits:['humanoid'],sentience:undefined,intelligenceMod,maxHp:60,currentHp:60,tempHp:0,shield:steel,...over}) as Parameters<typeof enemyWantsShieldBlock>[0];
+ const wants=(who:ReturnType<typeof holder>,damage:number,total=damage)=>enemyWantsShieldBlock(who,{physical:damage,total,hardness:5});
+ const table=(who:ReturnType<typeof holder>)=>[3,9,14,15,30].map(d=>wants(who,d));
+ assert.deepEqual(table(holder(-5,{traits:['mindless']})),[true,true,true,true,true]);
+ assert.deepEqual(table(holder(-4,{traits:['animal']})),[false,true,true,true,true]);
+ assert.deepEqual(table(holder(-2)),[false,true,true,true,true]);
+ assert.deepEqual(table(holder(0)),[true,true,true,false,false],'stops before the shield would break');
+ assert.deepEqual(table(holder(3)),[true,true,false,false,false],'spares it even more');
+ // Emergencies: about to drop, or left at a quarter of its Hit Points.
+ assert.equal(wants(holder(3,{currentHp:30}),30),true);
+ assert.equal(wants(holder(3,{currentHp:40}),26),true);
+ assert.equal(wants(holder(3,{currentHp:20}),30),false,'a block that cannot save it is not worth the shield');
+ assert.equal(wants(holder(3,{currentHp:20,tempHp:8}),30),true,'temporary Hit Points count');
 }
