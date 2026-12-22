@@ -1,3 +1,4 @@
+import {coatedArmorTier} from '../effects/compiledCoatings';
 import type {Combatant,SaveKey,WornSaveAcquisition} from '../../../types/pf2e';
 import type {RuleContext,RuleIssue,RuleSource} from '../core/contracts';
 import {isPredicate,matchesPredicate} from '../core/predicates';
@@ -11,7 +12,7 @@ import raw from '../../../data/compendium/runtime-worn-save-rules.json';
 const domain=['unholy','fear','emotion','mental','light','visual','detection','revelation','scrying','illusion','auditory','olfactory','inhaled','disease','poison'];
 const byId=new Map(raw.records.map(r=>[r.id,r]));
 
-type WornSaveOwner=Pick<Combatant,'id'|'side'|'sourceCharacterId'|'companionKind'|'masterCombatantId'|'wornSaveState'|'wornSaveAcquisition'>;
+type WornSaveOwner=Pick<Combatant,'id'|'side'|'sourceCharacterId'|'companionKind'|'masterCombatantId'|'wornSaveState'|'wornSaveAcquisition'>&Partial<Pick<Combatant,'conditions'>>;
 function sourceSet(ids:unknown):string[]|undefined{
  if(!Array.isArray(ids)||ids.some(id=>typeof id!=='string'||!byId.has(id)))return;
  return [...new Set(ids as string[])].sort();
@@ -51,7 +52,8 @@ export function wornSaveModifiers(actor:WornSaveOwner,save:SaveKey,traits?:reado
  if(ownershipIssue){issues.push({code:'worn-save-ownership',ruleId:actor.id,message:ownershipIssue});return {included:0,candidates,issues};}
  const included=explicitRuneTier(state?.resilient);
  if(included===undefined||!Array.isArray(state?.sourceIds))return {included:0,candidates,issues};
- if(included)candidates.push({source:'armor:resilient',type:'item',value:included});
+ const resilient=Math.max(included,coatedArmorTier(actor));
+ if(resilient)candidates.push({source:'armor:resilient',type:'item',value:resilient});
  const scope=effectTraitScope(context||originTraits!==undefined?traits??[]:traits,domain);
  // The source trait is independent of the effect's traits. Missing source
  // context never enables an origin predicate.
