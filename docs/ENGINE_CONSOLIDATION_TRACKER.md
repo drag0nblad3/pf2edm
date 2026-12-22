@@ -45,7 +45,7 @@ Use todo, in_progress, done or blocked. Done denotes delivered scope. Check requ
 | 3.1 | Compiler | scripts/compile-entries.ts, scripts/foundry-unified-compiler.mjs, compendium shards | in_progress | [#1186](https://github.com/drag0nblad3/pf2edm/pull/1186), [#1187](https://github.com/drag0nblad3/pf2edm/pull/1187), [#1188](https://github.com/drag0nblad3/pf2edm/pull/1188), [#1189](https://github.com/drag0nblad3/pf2edm/pull/1189), checkpoint 5 | DNI first, AST, links, one ir-overrides.json. Supplies entries to 2.2 and 2.3 | `compile-entries.test.ts`, two identical full-archive runs, lint |
 | 3.2 | Compiler | scripts/fuzz-compiled-content.ts, fuzz-passive-rules.ts, fuzz-reaction-entries.ts and tests | done | checkpoints 1–5 | Verify references, legal debits and state changes per entry | Full archive on five seeds with no contradiction and the same 232 verified; all 1,179 executable entries accounted for; `fuzz-compiled-content.test.ts` with mutations, lint |
 | 3.3 | Compiler | scripts/extract-prose-ir.mjs, scripts/fuzz-save-entries.ts | in_progress | checkpoint 1 | Creature save activities live from `compiled-entries.json`; `runtime-monster-save-abilities.json` and its builder deleted. Left: see the 3.3 handoff | `save-activity-entries.test.ts` with mutations, full archive, full Strike and monster suites, lint, census Δ0 |
-| 4.1 | Retirement | integration and equipment data; rules/imports/worn*; scripts/entry-worn-*, fuzz-worn-entries.ts | in_progress | checkpoint 2 | Equipment and consumables. Worn skill, Perception and save bonuses and resistances live from `compiled-entries.json`; both `runtime-worn-*` registries and their builders deleted. Left: see the 4.1 handoff | Full archive certified, every worn mutation caught, worn ownership, evidence, Strike and board suites, lint; census 725/234/548, Δ0 |
+| 4.1 | Retirement | integration and equipment data; rules/imports/worn*; scripts/entry-worn-*, fuzz-worn-entries.ts | in_progress | checkpoint 4 | Equipment and consumables. Worn bonuses, resistances, AC, Speeds, Lore, goggles and resonance, and timed drinks, foods, retaliation potions and remedies live from `compiled-entries.json`; both `runtime-worn-*` registries and their builders deleted. Left: see the 4.1 handoff | Full archive certified, every worn mutation caught, worn ownership, evidence, Strike and board suites, lint; census 725/234/548, Δ0 |
 | 4.2 | Retirement | spellcasting and spell data | todo | — | Spells and effects | — |
 | 4.3 | Retirement | combat, enemy AI and creature data | todo | — | Monster hooks and abilities | — |
 | 4.4 | Retirement | integration and character data | todo | — | Feats, features, archetypes and ancestry | — |
@@ -77,7 +77,10 @@ Mark active → migrated → deleted. Require schema, headless and campaign pari
 | --- | --- | --- | --- |
 | 4.1 | Worn skill, Perception and save bonuses | `runtime-worn-item-rules`, `runtime-worn-save-rules` | deleted |
 | 4.1 | worn resistance rows of `wornResistanceEquipment.ts` | none | deleted |
-| 4.1 | aeon stone resonance and alchemist goggles tables, other worn passives, activations, affix, poison, ammo and weapon adapters | `reviewed-item-spell-activations` | active |
+| 4.1 | `alchemistGoggles.ts`, aeon stone resonance table, `wornLoreModifiers.ts` profiles | none | deleted |
+| 4.1 | hand-typed rows of `timedConsumableDefinitions.ts` (except mutagens), `retaliationPotions.ts`, `externalRemedyDefinitions.ts` | none | deleted |
+| 4.1 | condition-counteract doses, mutagen tables, area-save bombs, light sources, tincture list, property runes, Fan Dancer items | none | active |
+| 4.1 | other worn passives, activations, affix, poison, ammo and weapon adapters | `reviewed-item-spell-activations` | active |
 | 4.2 | basicTimedBuffSpells and spell adapters | `primitive-spell-actions`, `runtime-spell-save-rules`, `reviewed-direct-save-admission`, `reviewed-restricted-spell-sources` | active |
 | 4.3 | wisp*, wrigglingRush, enemyThirdActionHooks and creature adapters | `runtime-monster-*` (`runtime-monster-save-abilities` deleted in 3.3), `runtime-creature-action-rules`, `reviewed-enemy-*` | active |
 | 4.4 | ancestryActions*, bard*, witch*, wrestler*, boardClassActions, abilityGreenlight | `primitive-feat-actions`, `runtime-feat-rules`, `runtime-*-feat-rules`, `runtime-class-grants`, `runtime-owned-statistic-rules`, `runtime-strike-rider-rules`, `reviewed-formula-grants` | active |
@@ -249,7 +252,15 @@ Recommended order: add the deities pack (fonts, domains, favored weapon, sanctif
 - Charms of Resistance ×3: the energy is fixed when the charm is made, so the owner records it once on the roster (`InventoryItemEntry.madeFor`, `recordWornForm`), like a bane oil. A charm without a recorded energy resists nothing. A ChoiceSet with literal choices compiles to one Resistance for each, under `item:made-for:<type>`.
 - Still waiting for a stored skill choice: Helm of Zeal ×2 (the deity's divine skill) and Eidolon Cape (the eidolon's tradition).
 - Not compiled: items for mounts and companions (Alacritous Horseshoes), Speeds that need a toggle or a terrain (Cloak of Waves & Clouds, Arboreal Boots, snowshoes), Supramarine and Land-delver's Chairs.
-- Next: the aeon stone resonance and alchemist goggles tables.
+
+**4.1, checkpoint 4 (2026-12-22).** Two groups moved to compiled entries, 65 items in all, and their tables are deleted. PR [#1233](https://github.com/drag0nblad3/pf2edm/pull/1233).
+- Doses (54 entries): the remaining timed drinks and foods, Potions of Retaliation and five condition remedies (`item.treatment`, `scripts/entry-treatment-grammar.mjs`). `effects/compiledDoses.ts` turns each grant into the live benefit. The eight Greater and Major Potions of Retaliation are new in play. Leaper's Elixir and Antivenom Potion had live code but are OGL and never in the catalog, so that code is deleted.
+- A dose whose main effect plays may leave a clause out only if the clause is listed: `unplayed` in `ir-overrides.json`, and any later activation (Tea Ceremony, Secondary Effect). It stays in the entry as "Not played: ...", and `--certify` keeps that entry `partial` (16 entries). Nothing else unread is allowed on a live dose.
+- A potion or lozenge printed without an Activate line is one Interact action (`impliedActivation`).
+- Worn: alchemist goggles ×3 (`wornBombs.ts`: lesser cover, splash on a failed Strike), aeon stone resonance ×2 (predicate `item:resonant`, a source of its own while the stone sits in a wayfinder), and any `<name>-lore` selector. Mariner's Mien (Greater) now also gives its Sailing Lore bonus.
+- `fuzz-dose-grants.ts` compares text, pinned effect item (or the named spell) and live play; `fuzz-treatment-entries.ts` uses each remedy; `fuzz-worn-entries.ts` rolls Lore on the sheet and in combat, sockets stones and throws bombs at every degree and cover.
+- Not compiled: Pactmaster's Grace (terrain and a legendary-Lore upgrade in one item), Tactician's Helm charges.
+- Next: `conditionCounteractDose.ts`, then the mutagen tables (`reviewedMutagenProfiles.ts`, `temporaryMutagenSkillRules.ts`, `deadweightMutagenProfiles.ts`, `energyMutagenProfiles.ts`, `staged-drakeheart-rules.json`), then `bombAreaSaveProfiles.ts`, `consumableLightDefinitions.ts`, `tinctureStock.ts`, `propertyRuneCatalog.ts`, `fanDancerEquipment.ts`, `wornDailyActivations.ts` and `reviewed-item-spell-activations.json`.
 
 **Active 1.3** (survey checkpoint, no code yet). Campaign GrantItem/ChoiceSet blockers: 14 sources, about 82 occurrences. They come in three shapes.
 
