@@ -67,7 +67,7 @@ export function parseSnare(html,reviewed=[]){
   else bodies.push(...sentences(text));
  }
  if(unused.size||table.some(t=>t.k==='Localize'||t.k==='X'&&t.body===undefined))return;
- let trigger,largest,check,damage,persistent=[],template,fail;
+ let trigger,largest,check,damage,persistent=[],template,fail,said=false;
  for(let s of bodies){
   if(/^On a critical failure, /.test(s)){
    if(fail)return;
@@ -80,14 +80,15 @@ export function parseSnare(html,reviewed=[]){
    if(!fail)return;
    continue;
   }
-  for(const said of colour)s=s.replace(said,'');
-  const near=beside.exec(s);
-  for(const found of near?[near]:entered.map(e=>e.exec(s))){
-   if(!found)continue;
+  for(const phrase of colour)s=s.replace(phrase,'');
+  const near=beside.exec(s);let found=false;
+  for(const match of near?[near]:entered.map(e=>e.exec(s))){
+   if(!match)continue;
+   found=true;
    const kind=near?'adjacent':'enter';
    if(trigger&&trigger!==kind)return;
-   trigger=kind;if(found[1])largest='medium';
-   s=s.replace(found[0],'');
+   trigger=kind;if(match[1])largest='medium';
+   s=s.replace(match[0],'');
   }
   if(/⟦[UX]\d+⟧/.test(s))return;
   const c=tokens(s,'C'),d=tokens(s,'D'),t=tokens(s,'T');
@@ -97,7 +98,10 @@ export function parseSnare(html,reviewed=[]){
   if(t.length&&(!(template=parseTemplate(table[t[0]].body))||template.shape!=='emanation'))return;
   s=s.replace(/⟦[CDT]\d+⟧/g,'').replace(/\b(?:the creature|that creature|the triggering creature|the targeted creature|the target|they|creatures in the area|everyone in a|those within the emanation|to the first creature entering the snare's square)\b/gi,'')
    .replace(/\b(?:damage|save|saving throw|basic|must (?:attempt|succeed at)|or take|when the snare is activated|of the snare's square)\b/gi,'');
-  if(BLOCKED.test(s))return;
+  // Colour comes first. Once the snare has said what it does, a sentence with
+  // nothing to read in it may be another rule.
+  if(said&&!near&&!found&&!c.length&&!d.length&&!t.length||BLOCKED.test(s))return;
+  said=!!(trigger||check);
  }
  if(!trigger||!check||persistent.length)return;
  const table4={},bounds={};let own;

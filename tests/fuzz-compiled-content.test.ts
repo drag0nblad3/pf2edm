@@ -23,6 +23,7 @@ import {checkPlayerDefense} from '../scripts/fuzz-player-defenses';
 import {checkReactionEntry} from '../scripts/fuzz-reaction-entries';
 import { checkSurvivalEntry, checkCreatureSurvival } from '../scripts/fuzz-survival-entries';
 import {checkManeuverEntry,publishedManeuver} from '../scripts/fuzz-maneuver-entries';
+import {checkSnareEntry,publishedSnare} from '../scripts/fuzz-snare-entries';
 import {checkMovementTalisman,checkSurvivalTalisman} from '../scripts/fuzz-armor-talisman-entries';
 import {checkTalismanEntry,pinnedTalisman,type PinnedTalisman} from '../scripts/fuzz-talisman-entries';
 import {checkWornEntry} from '../scripts/fuzz-worn-entries';
@@ -321,6 +322,19 @@ assert.deepEqual([rosePlay.failures,rosePlay.gaps,scalePlay.failures,scalePlay.g
 assert.match(checkSurvivalTalisman(armored(roseId),armorDoc(roseId),rng(),60,{...pinnedRose,bonus:25}).failures.join('; '),/left at/);
 assert.match(checkSurvivalTalisman(armored(roseId),armorDoc(roseId),rng(),60,{...pinnedRose,enfeebled:2}).failures.join('; '),/Enfeebled is/);
 assert.match(checkMovementTalisman(armored(scaleId),armorDoc(scaleId),rng(),60,pinnedEffects,land=>land).failures.join('; '),/swims 12 ft, published 25/);
+// Snares: a wrong number in the published table is noticed.
+{
+ const id='equipment:ulGv1u9BAqRYYe4H',snare=armored(id),text=armorDoc(id),table=publishedSnare(text)!;
+ assert.deepEqual([table.save,table.dc,table.feet,table.dice,table.degrees.map(d=>d.times)],['reflex',31,10,[[12,6]],[0,.5,1,2]]);
+ const played=checkSnareEntry(snare,text,rng(),288);
+ assert.deepEqual([played.failures,played.gaps],[[],[]]);
+ const wrong=(change:Partial<typeof table>)=>checkSnareEntry(snare,text,rng(),60,{...table,...change}).failures.join('; ');
+ assert.match(wrong({dc:30}),/has DC 31, published 30/);
+ assert.match(wrong({feet:5}),/reached/);
+ assert.match(wrong({degrees:table.degrees.map(d=>({...d,times:1}))}),/lost/);
+ assert.match(wrong({degrees:table.degrees.map(d=>({...d,persistent:[]}))}),/persistent damage/);
+ assert.match(wrong({degrees:table.degrees.map(d=>({...d,conditions:{}}))}),/has Deafened/);
+}
 
 // Grab, Knockdown and Push: a wrong maneuver, cost or distance is caught on the board.
 {
