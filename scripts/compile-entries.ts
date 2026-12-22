@@ -11,7 +11,7 @@ import dni from '../src/data/compendium/content-dni.json';
 import type {ActionDefinition,CompiledEntry,CompiledResource,CompiledTrigger,EffectDefinition,Predicate,RuleCost,RuleElement,RuleSource,SourceKind} from '../src/lib/rules/core/contracts';
 import {validateCompiledEntry} from '../src/lib/rules/core/compiledEntryValidation';
 import {loadArchive} from './foundry-content-automation.mjs';
-import {hasSentence,parseEffects,toggledModifier} from './entry-effects-grammar.mjs';
+import {hasSentence,parseEffects,parseItemEffects,toggledModifier} from './entry-effects-grammar.mjs';
 import overrideFile from '../src/data/compendium/ir-overrides.json';
 import {parseActivation} from './entry-activation-grammar.mjs';
 import {passiveParts} from './literal-passive-rules.mjs';
@@ -19,9 +19,10 @@ import {translatePredicate} from '../src/lib/rules/imports/foundryTranslation.mj
 import {admissibleOwnedValue} from '../src/lib/rules/imports/ownedValueFacts';
 import {nativeOptionDomain} from '../src/lib/rules/core/nativeRollOptions';
 import {formulaFacts} from '../src/lib/rules/core/foundryFormula';
-import {lookupCreature} from '../src/lib/bestiary';
+import creatureCatalog from '../src/data/compendium/creatures.json';
+import equipmentCatalog from '../src/data/compendium/equipment.json';
 import {RuleRegistry} from '../src/lib/rules/core/ruleRegistry';
-import {parseTrigger} from './entry-triggers-grammar.mjs';
+import {parseRequirement,parseTrigger} from './entry-triggers-grammar.mjs';
 
 export interface SourceDoc {
  id:string;sourceId:string;name:string;type:string;pack:string;items?:SourceDoc[];
@@ -173,6 +174,12 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
    if(parsed){
     parsed.forEach((t:Pick<CompiledTrigger,'event'|'predicate'>,i:number)=>triggers.push({id:d.id+'/trigger:'+i,event:t.event,activation:activation==='free'?'free-action':'reaction',actionId:action.id,predicate:t.predicate}));
     cut(line);
+    // A readable requirement joins every trigger; any other stays unresolved.
+    const needs=section(html,'Requirements?'),option=needs&&parseRequirement(plain(needs[1]),root?.name);
+    if(needs&&option){
+     for(const [i,t] of triggers.entries())triggers[i]={...t,predicate:{all:[...(t.predicate as {all:Predicate[]}).all,option]}};
+     cut(needs);
+    }
    }
   }
  }
@@ -200,9 +207,9 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
  // The toggle pair and the sentence state one bonus; both must agree on it.
  const toggled=toggledModifier(published),pair=published.map((r,i)=>'Rule '+i+' not compiled: '+String((r as {key?:unknown}|null)?.key));
  const onlyToggle=!!toggled&&JSON.stringify(unresolved)===JSON.stringify(pair);
- const parsedAll=(triggers.length||use?.kind==='action')&&(!unresolved.length||onlyToggle)?parseEffects(text,override?.flavor,root?.name) as EffectDefinition[]|undefined:undefined;
- // An item's own effect never answers a trigger, and a triggered one needs its trigger.
- const parsedEffects=parsedAll?.every(e=>e.type.startsWith('item.')===!triggers.length)?parsedAll:undefined;
+ // A linked Foundry effect restates the text; the verifier compares the two.
+ const itemText=plain(html.replace(/<p>\s*@UUID\[Compendium\.pf2e\.equipment-effects\.Item\.[^\]]*\](?:\{[^}]*\})?\s*<\/p>/g,''));
+ const parsedEffects=(unresolved.length&&!onlyToggle?undefined:triggers.length?parseEffects(text,override?.flavor,root?.name):use?.kind==='action'?parseItemEffects(itemText,override?.flavor):undefined) as EffectDefinition[]|undefined;
  const states=(e:EffectDefinition)=>!!toggled&&e.type==='reaction.check-modifier'&&(['selector','type','value'] as const).every(k=>e.data[k]===toggled[k]);
  const link=root&&actions.length&&!triggers.length&&!unresolved.length?/^@Localize\[([\w.]+)\]$/.exec(text)?.[1]:undefined;
  const reading=link&&activation==='reaction'?glossary?.(link,d.name):undefined;
@@ -253,13 +260,17 @@ export function* archiveDocs(root:string):Generator<SourceDoc>{
   for(const line of fs.readFileSync(path.join(root,file.file),'utf8').split('\n'))if(line)yield JSON.parse(line);
 }
 
+// Read as data: the live engine refuses to load without the entries this
+// script writes, so nothing here may import it.
+const carried=new Set(equipmentCatalog.map(e=>e.id)),placed=new Set(creatureCatalog.map(c=>c.id));
 /** An embedded ability plays from its own entry only when no shared action owns
  * its mechanics, and only for creatures the game can place. */
-const playsEmbedded=(e:CompiledEntry)=>!!lookupCreature(e.sourceId.split('/item:')[0])&&e.actions[0]?.effects[0]?.type==='reaction.check-modifier';
+const playsEmbedded=(e:CompiledEntry)=>placed.has(e.sourceId.split('/item:')[0])&&e.actions[0]?.effects[0]?.type==='reaction.check-modifier';
 /** The entries play reads: every ability whose offered reaction compiled in
- * full and that has its own live owner, and every item whose use did. */
-export const runtimeEntries=(entries:readonly CompiledEntry[]):CompiledEntry[]=>entries.filter(e=>(!e.sourceId.includes('/item:')||playsEmbedded(e))&&
- e.actions.some(a=>a.automation==='automated'&&(e.sourceKind==='item'||e.triggers.some(t=>t.activation!=='automatic'&&t.actionId===a.id))));
+ * full and that has its own live owner, and every item in the
+ * equipment catalog whose use did. */
+export const runtimeEntries=(entries:readonly CompiledEntry[]):CompiledEntry[]=>entries.filter(e=>(!e.sourceId.includes('/item:')&&!e.sourceId.startsWith('bestiary-ability-glossary-srd:')||playsEmbedded(e))&&
+ e.actions.some(a=>a.automation==='automated'&&(e.sourceKind==='item'?carried.has(e.sourceId):e.triggers.some(t=>t.activation!=='automatic'&&t.actionId===a.id))));
 export const serializeEntries=(rows:readonly CompiledEntry[])=>'[\n'+rows.map(e=>JSON.stringify(e)).join(',\n')+'\n]\n';
 export const runtimeFile='src/data/compendium/compiled-entries.json';
 

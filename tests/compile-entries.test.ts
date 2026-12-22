@@ -109,6 +109,11 @@ assert.ok(parseTrigger("A creature within the monster's reach uses a manipulate 
 const potion=compileEntry(doc({system:{uses:{max:1,autoDestroy:true},description:{value:'<p>Drink.</p>'}}}))!;
 assert.deepEqual(potion.resources.map(r=>[r.scope,r.max,r.recovery.kind]),[['source',1,'never']]);
 assert.equal(compileEntry(doc({system:{uses:{max:1,autoDestroy:false}}}))!.resources.length,0,'a wand is not a finite pool');
+// A readable Requirements line joins every trigger; an unread one blocks the ability.
+const needs=(line:string)=>compileEntry(doc({type:'feat',pack:'feats',id:'feats:x',system:{actionType:{value:'reaction'},description:{value:'<p><strong>Trigger</strong> A creature targets you with an attack and you can see the attacker.</p><p><strong>Requirements</strong> '+line+'</p><hr /><p>You gain a +2 circumstance bonus to AC against the triggering attack.</p>'}}}))!;
+assert.equal(needs('You are not encumbered.').actions[0].automation,'automated');
+assert.ok(JSON.stringify(needs('You are not encumbered.').triggers[0].predicate).includes(o.unencumbered));
+assert.equal(needs('You are doomed.').actions[0].automation,'manual');
 // Activate lines: cost, traits (older words included) and one use per copy.
 const dose=(line:string,text='')=>compileEntry(doc({type:'consumable',system:{traits:{value:['consumable']},uses:{max:1,autoDestroy:true},description:{value:'<p><strong>Activate</strong> '+line+'</p><hr /><p>'+text+'</p>'}}}))!;
 const uses=(line:string)=>{const [a]=dose(line).actions;return a&&[a.costs.map(c=>[c.resource,c.amount]),(a.traits.action??[]).map(t=>t.id)];};
@@ -119,6 +124,12 @@ assert.deepEqual(uses('<span class="action-glyph">R</span> (concentrate)')?.[0],
 for(const line of ['10 minutes (manipulate)','Cast a Spell','2 Strike','A (manipulate); <strong>Trigger</strong> You fall','A (dance)','A'])assert.equal(uses(line),undefined,line);
 const drink=dose('A (manipulate)','When you drink a healing potion, you regain @Damage[(2d8+5)[healing]] Hit Points.').actions[0];
 assert.deepEqual([drink.automation,drink.target.kind,drink.effects.map(e=>[e.type,e.data])],['automated','drinker',[['item.heal',{target:'drinker',formula:'2d8+5'}]]]);
+const timed=(text:string)=>dose('A (manipulate)',text).actions[0].effects.map(e=>e.data);
+assert.deepEqual(timed('Upon drinking an antidote, you gain a +2 item bonus to Fortitude saving throws against poisons for 6 hours.</p><p>@UUID[Compendium.pf2e.equipment-effects.Item.Effect: Antidote]'),
+ [{target:'drinker',seconds:21600,grants:[{kind:'save-modifier',save:'fortitude',type:'item',value:2,traits:['poison']}]}]);
+assert.equal(timed('You gain darkvision for 10 minutes. You gain darkvision for 1 hour.').length,0,'two benefits are not guessed at');
+assert.equal(timed('You gain darkvision for 10 minutes. You also glow.').length,0,'one unread sentence leaves the item uncompiled');
+assert.equal(timed('If you roll a success on a save against fear, you get a critical success instead.').length,0,'a rider needs its grant');
 assert.equal(dose('F (concentrate)','You avoid being knocked out and remain at 1 Hit Point, and your Wounded condition increases by 1.').actions[0].automation,'manual','a reaction effect needs its trigger');
 const every=(frequency:object,text='')=>compileEntry(doc({type:'equipment',system:{frequency,description:{value:text}}}))!;
 assert.deepEqual(every({max:2,per:'round'},'<p><strong>Frequency</strong> twice per round</p>').resources.map(r=>[r.max,r.recovery]),[[2,{kind:'round'}]]);

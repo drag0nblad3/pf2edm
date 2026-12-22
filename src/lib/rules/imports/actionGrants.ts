@@ -55,6 +55,13 @@ export const compiledReactions=[
  {actionId:'reaction:stand-still',entryId:'feats:Mj1KTiAwwovm7K9f'},
  {actionId:'reaction:disrupt-prey',entryId:'feats:qav9ec9cR4lFcz3C'},
 ] as const satisfies readonly {actionId:GrantedActionId;entryId:string}[];
+/** Defenses against one attack that play from their compiled entry. */
+export const compiledDefenseEntries=[
+ {actionId:'reaction:nimble-dodge',entryId:'feats:dNH8OHEvx3vI9NBQ'},
+ {actionId:'reaction:reactive-shield',entryId:'feats:w8Ycgeq2zfyshtoS'},
+ {actionId:'reaction:shield-block',entryId:classTargets['reaction:shield-block']!},
+] as const satisfies readonly {actionId:GrantedActionId;entryId:string}[];
+export type CompiledDefenseId=typeof compiledDefenseEntries[number]['actionId'];
 export function inheritedClassGrants(actor:GrantOwner){
  return classGrantInventory(actor.id,actor.side==='pc'?actor.className:undefined,actor.level);
 }
