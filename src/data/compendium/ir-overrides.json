@@ -194,6 +194,25 @@
     "A healing potion is a vial of a ruby-red liquid that imparts a tingling sensation as the drinker's wounds heal rapidly."
    ]
   },
+  "equipment:H51pp5uZGykILFyw": {
+   "worn": [
+    {
+     "index": 0,
+     "text": "You gain a +2 item bonus to visual Perception checks and cannot be flanked.",
+     "rule": {
+      "key": "FlatModifier",
+      "predicate": [
+       "item:trait:visual"
+      ],
+      "selector": [
+       "perception"
+      ],
+      "type": "item",
+      "value": 2
+     }
+    }
+   ]
+  },
   "equipment:HIPkTfJLlLu4bWE3": {
    "flavor": [
     "Soothing tonic is a pleasantly savory concoction that speeds your natural healing, so your wounds recover faster over time."
@@ -248,6 +267,14 @@
     "This gelatinous, sticky fluid is made from the silk glands of giant spiders."
    ]
   },
+  "equipment:LfiGXU03Khb1o6fs": {
+   "worn": [
+    {
+     "index": 0,
+     "text": "imposing a -1 item penalty on Stealth checks."
+    }
+   ]
+  },
   "equipment:MNBnZn0b80Q7yHJM": {
    "worn": [
     {
@@ -284,6 +311,31 @@
     "Antiplague can fortify the body's defenses against diseases."
    ]
   },
+  "equipment:OXZHwDQVxDXxEYTv": {
+   "worn": [
+    {
+     "index": 0,
+     "text": "It grants the wearer a +1 item bonus to Stealth checks to Hide and Sneak from creatures with the unholy trait.",
+     "rule": {
+      "key": "FlatModifier",
+      "predicate": [
+       {
+        "or": [
+         "action:sneak",
+         "action:hide"
+        ]
+       },
+       "target:trait:unholy"
+      ],
+      "selector": [
+       "stealth"
+      ],
+      "type": "item",
+      "value": 1
+     }
+    }
+   ]
+  },
   "equipment:Oudcra1CGDmUq0BH": {
    "worn": [
     {
@@ -315,6 +367,14 @@
        "item:trait:fear"
       ]
      }
+    }
+   ]
+  },
+  "equipment:Pa7wOKJfdSgMCtMg": {
+   "worn": [
+    {
+     "index": 0,
+     "text": "While wearing the gloves of precision, you gain a +2 item bonus to Athletics checks to [[/act climb]], and to Thievery checks to [[/act disable-device]] and [[/act pick-a-lock]]."
     }
    ]
   },
@@ -360,6 +420,25 @@
   "equipment:ScclzFrjyB0YJlrb": {
    "flavor": [
     "Adder venom is a simple but effective way to enhance a weapon."
+   ]
+  },
+  "equipment:SxyhYuj3sl4CIxwJ": {
+   "worn": [
+    {
+     "index": 0,
+     "text": "The signet grants a +2 item bonus to Diplomacy checks made to Make an Impression or to Intimidation checks made to Coerce",
+     "rule": {
+      "key": "FlatModifier",
+      "predicate": [
+       "action:make-an-impression"
+      ],
+      "selector": [
+       "diplomacy"
+      ],
+      "type": "item",
+      "value": 2
+     }
+    }
    ]
   },
   "equipment:TSrbwHW8zm0mhkwb": {
@@ -534,6 +613,26 @@
     "This thin, black liquid imparts a bone-deep chill while rapidly repairing an undead creature's physical or spiritual form."
    ]
   },
+  "equipment:fw1lODFkJJk3umz0": {
+   "worn": [
+    {
+     "index": 0,
+     "text": "The beautiful cape grants you a +3 item bonus to checks to Lie and to Make an Impression."
+    },
+    {
+     "index": 1,
+     "text": "The beautiful cape grants you a +3 item bonus to checks to Lie and to Make an Impression."
+    }
+   ]
+  },
+  "equipment:glAmMnHZEmlK7PB0": {
+   "worn": [
+    {
+     "index": 0,
+     "text": "granting you a +1 item bonus to saving throws against detection, revelation, and scrying effects."
+    }
+   ]
+  },
   "equipment:hAPCk1A2a4kJDzhV": {
    "worn": [
     {
@@ -567,6 +666,14 @@
   "equipment:hDLbR56Id2OtU318": {
    "flavor": [
     "Elixirs of life accelerate a living creature's natural healing processes and immune system."
+   ]
+  },
+  "equipment:hXcKRAMkiaZSUvEh": {
+   "worn": [
+    {
+     "index": 0,
+     "text": "While wearing the gloves of precision, you gain a +3 item bonus to Athletics checks to [[/act climb]], and to Thievery checks to [[/act disable-device]] and [[/act pick-a-lock]]."
+    }
    ]
   },
   "equipment:iRDCa4OVSTGUD3vi": {

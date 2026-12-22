@@ -141,7 +141,7 @@ console.log('Level-gated transitive class grants, lifecycle, deduplication and c
 import {projectWornSaveState,expectedWornSaveAcquisitions} from '../src/lib/rules/imports/wornItemModifiers';
 import {wornSaveModifiers} from '../src/lib/rules/imports/wornSaveModifiers';
 import {resolveEffectiveSave,resolveEffectSave,resolveRolledEffectSave} from '../src/lib/combatEngine';
-const savePc={...wornPc,equipment:['Bands of Force (Greater)','Amulet of Kinship\'s Strength','Fearless Sash','Quicksilver Cloak','Mantle of the Tikbalang','Mirror Goggles (Greater)','Bootstrap Respirator'],passiveSaveBase:'pathbuilder-resilient-v1' as const,armorResilient:1 as const,saves:{fortitude:10,reflex:11,will:12}};
+const savePc={...wornPc,equipment:['Bands of Force (Greater)','Amulet of Kinship\'s Strength','Fearless Sash','Quicksilver Cloak','Mantle of the Tikbalang','Mirror Goggles (Greater)','Orm Choker'],passiveSaveBase:'pathbuilder-resilient-v1' as const,armorResilient:1 as const,saves:{fortitude:10,reflex:11,will:12}};
 const activateSaveGear=(pc:CharacterSheet,name:string)=>{
  const source=ownedWornItemSources(pc).find(i=>i.name===name);
  assert.ok(source,name);
@@ -170,10 +170,10 @@ assert.equal(resolveEffectSave(mantleActor,'will',['light']).total,13);
 assert.equal(resolveEffectiveSave(mantleActor,'will').total,13);
 const visualGear=activateSaveGear(mantleGear,'Mirror Goggles (Greater)');
 assert.equal(resolveEffectSave({...saveActor,...saveProjection(visualGear)},'reflex',['visual']).total,13);
-const respiratorGear=activateSaveGear(savePc,'Bootstrap Respirator');
-assert.equal(resolveEffectSave({...saveActor,...saveProjection(respiratorGear)},'reflex',['inhaled']).total,11);
-assert.equal(wornSaveModifiers({...saveActor,...saveProjection(respiratorGear)},'reflex',['olfactory']).candidates.length,2);
-assert.equal(wornSaveModifiers({...saveActor,...saveProjection(respiratorGear)},'reflex',['mental']).candidates.length,1);
+const chokerGear=activateSaveGear(savePc,'Orm Choker');
+assert.equal(resolveEffectSave({...saveActor,...saveProjection(chokerGear)},'reflex',['scrying']).total,11);
+assert.equal(wornSaveModifiers({...saveActor,...saveProjection(chokerGear)},'reflex',['revelation']).candidates.length,2);
+assert.equal(wornSaveModifiers({...saveActor,...saveProjection(chokerGear)},'reflex',['mental']).candidates.length,1);
 assert.equal(projectWornSaveState({...gear,passiveSaveBase:undefined}),undefined);
 assert.equal(projectWornSaveState({...gear,armorResilient:undefined}),undefined);
 assert.equal(projectWornSaveState({...gear,equipment:[]})?.sourceIds.length,0);
@@ -243,15 +243,15 @@ assert.equal(resolveWornItemModifier({...waveGear,equipment:[]},'acrobatics',6).
 assert.equal(resolveWornItemModifier({...waveGear,passiveItemBase:undefined},'acrobatics',6).total,6);
 const sash=ownedWornItemSources(waveGear).find(i=>i.name==='Sash of Prowess')!;
 assert.equal(resolveWornItemModifier(setWornItemRule(waveGear,sash.id,false),'acrobatics',6).total,6);
-const waveCloaks={...wornPc,equipment:['Cloak of Social Graces (Greater)','Cultist Cowl','Cloak of Repute (Major)']};
+const waveCloaks={...wornPc,equipment:['Cloak of Social Graces','Cloak of Social Graces (Greater)','Cloak of Social Graces (Major)','Cultist Cowl']};
 const cloak=activateSaveGear(activateSaveGear(waveCloaks,'Cultist Cowl'),'Cloak of Social Graces (Greater)');
 assert.equal(resolveWornItemModifier(cloak,'religion',4).total,4);
 assert.equal(resolveWornItemModifier(cloak,'diplomacy',5).total,7);
-assert.equal(resolveWornItemModifier(activateSaveGear(cloak,'Cloak of Repute (Major)'),'diplomacy',5,[],{action:'make-an-impression'}).total,8);
+assert.equal(resolveWornItemModifier(activateSaveGear(cloak,'Cloak of Social Graces (Major)'),'diplomacy',5).total,8);
 assert.equal(ownedWornItemSources({...wornPc,equipment:['Aeon Stone (Western Star)']}).length,0);
-const eyes=activateSaveGear({...wornPc,equipment:['Eyes of the Cat']},'Eyes of the Cat');
-assert.equal(resolveWornItemModifier(eyes,'perception',5).total,5);
-assert.equal(resolveWornItemModifier(eyes,'perception',5,[],{visual:true}).total,7);
+const gaze=activateSaveGear({...wornPc,equipment:['Gaze of the Mantis']},'Gaze of the Mantis');
+assert.equal(resolveWornItemModifier(gaze,'perception',5).total,5);
+assert.equal(resolveWornItemModifier(gaze,'perception',5,[],{visual:true}).total,7);
 
 for(const className of ['Druid','Inventor','Guardian','Commander','Exemplar','Runesmith']){
  const actor={...empty,className,level:1};

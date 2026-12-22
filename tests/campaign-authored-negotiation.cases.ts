@@ -14,8 +14,8 @@ export function verifyNumericalWritingAndNegotiation(lockActor:CharacterSheet,de
  const check=(pc:CharacterSheet,skill:NonNullable<ExplorationHotspot['skill']>,checkAction:NonNullable<ExplorationHotspot['checkAction']>,targetTraits?:string[],performanceSpecialty?:ExplorationHotspot['performanceSpecialty'])=>
   resolveExplorationCheck({id:'worn-scoped',label:'Authored check',description:'Fixture',skill,checkAction,targetTraits,performanceSpecialty,isSecret:true,dc:20,outcomes:{success:'Pass'}},[pc],'auto')?.modifier;
  for(const [name,id,value] of [
-  ['Cloak of Repute','oC4ZMEdBJ3ia4ALm',1],['Cloak of Repute (Greater)','xzN8mFG2Z70SaXLa',2],['Cloak of Repute (Major)','NFFgDfLBkCjkj0dc',3],['Anima Robe','OKJYb2UuJ1aAKlJ3',2],
-  ['Shawl of Seasons','o8l0mvCHAnQUfD6o',2]
+  ["Commander's Signet","Mi9zCb0x3M40C0kL",1],['Cloak of Repute','oC4ZMEdBJ3ia4ALm',1],['Cloak of Repute (Greater)','xzN8mFG2Z70SaXLa',2],['Cloak of Repute (Major)','NFFgDfLBkCjkj0dc',3],['Anima Robe','OKJYb2UuJ1aAKlJ3',2],
+  ["Bort's Blessing","iS7hAQMAaThHYE8g",1],['Shawl of Seasons','o8l0mvCHAnQUfD6o',2],['Cape of the Open Sky','fw1lODFkJJk3umz0',3]
  ] as const){
   const pc=worn(name,id);
   assert.equal(check(pc,'diplomacy','make-impression'),8+value,name);
@@ -46,6 +46,7 @@ export function verifyNumericalWritingAndNegotiation(lockActor:CharacterSheet,de
  const plainLock=check(lockOwner,'thievery','pick-a-lock')!;
  assert.ok(Number.isFinite(plainLock));
  for(const [name,id,value] of [
+  ['Gloves of Precision','Pa7wOKJfdSgMCtMg',2],['Gloves of Precision (Greater)','hXcKRAMkiaZSUvEh',3],
   ['Ring of Maniacal Devices','nLvP7U50hLqz26Uy',2],['Ring of Maniacal Devices (Greater)','Wkm2VYPsfGjWBtQe',3]
  ] as const){
   const pc={...lockOwner,equipment:[...lockOwner.equipment,name],wornItemRules:[{sourceId:'equipment:'+id,invested:true}]};
@@ -56,6 +57,7 @@ export function verifyNumericalWritingAndNegotiation(lockActor:CharacterSheet,de
  const pryPlain=check(pryBase,'athletics','force-open-pry')!;
  assert.ok(Number.isFinite(pryPlain));
  for(const [name,id,value] of [
+  ['Kinetic Wraps of Strength','KQxSa2AihDXJewBG',2],['Kinetic Wraps of Strength (Greater)','aiYkIeEfbuO8bvXx',3],
   ["Magical Medal (Gorilla's Might)",'vcq8mSC6518uTTAi',1]
  ] as const){
   const pc={...pryBase,equipment:[name],wornItemRules:[{sourceId:'equipment:'+id,invested:true}]};
