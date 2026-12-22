@@ -19,7 +19,7 @@ import {heldItemVulnerability} from './heldItemVulnerability';
 import {burrowRequest,undergroundFastHealing} from './burrowMovement';
 import {projectConditionRecurringHealing} from './conditionRecurringHealing';
 import {publishedSwallowWhole} from './publishedSwallowWhole';
-import {monsterGrabRequest} from './monsterGrab';
+import {monsterGrabRequest,monsterHold,reviewedGrabWeapon} from './monsterGrab';
 import {containmentRequest} from './internalContainmentActions';
 import {containedById} from '../effects/internalContainment';
 import {publishedMonsterCriticalDC} from './publishedWeaponSpecialization';
@@ -68,7 +68,7 @@ import {routeNativeDamageRequest} from './nativeDamageRequest';
 import {authoredEnemyHealingIssues} from './authoredEnemyHealing';
 import {braveryGreenlightIssues,passiveVitalityGreenlightIssues} from './passiveVitalityGreenlight';
 import {rollFormula} from '../../pf2eRules';
-import {scaleSpellDamagePackets} from '../../spellEffects';
+import {scaleAbilityDamage} from './reviewedSaveAbilitySettlement';
 import {maneuverGreenlightIssues} from './maneuverGreenlight';
 import {ruggedTravelGreenlightIssues,forestPassageGreenlightIssues} from './ruggedTravelGreenlight';
 import {wispVisibilityGreenlightIssues} from './wispVisibilityGreenlight';
@@ -182,11 +182,14 @@ function saveIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncount
  const baseExposure=d.occupiedAffliction&&publishedAfflictionByItem(d.occupiedAffliction.sourceItemId);
  const exposure=baseExposure&&effectiveAfflictionSource(baseExposure,origin.effectiveCreatureTemplate??'none');
  if(d.occupiedAffliction&&!exposure)return ['Occupied-space affliction source unavailable'];
+ const holding=d.held&&origin.weapons.find(w=>reviewedGrabWeapon(origin,w));
+ if(d.held&&!holding)return ['Holding weapon unavailable'];
+ const grip=holding?[monsterHold(origin,holding,'Grabbed')]:[];
  for(const degree of Object.keys(DEGREE_SHIFT) as DegreeOfSuccess[]){
   // A natural 11 (midRandom) plus this modifier lands exactly on the degree.
   const save=d.dc+DEGREE_SHIFT[degree];
   // Adjacent first, then one square out, level with the footprint's middle.
-  const fp=footprint(origin),spots=d.occupiedAffliction||d.sharesSpace?[[origin.x,origin.y],[origin.x+fp-1,origin.y+fp-1]]:[[1+fp,6],[1+fp,6+Math.floor(fp/2)],[2+fp,6],[2+fp,6+Math.floor(fp/2)]];
+  const fp=footprint(origin),spots=d.held?[[1+fp,6]]:d.occupiedAffliction||d.sharesSpace?[[origin.x,origin.y],[origin.x+fp-1,origin.y+fp-1]]:[[1+fp,6],[1+fp,6+Math.floor(fp/2)],[2+fp,6],[2+fp,6+Math.floor(fp/2)]];
   // Bursts can hit their own caster. Probe at a safe distance if possible,
   // rather than requiring the AI to accept friendly fire against one foe.
   if(d.target.kind==='area'&&d.target.shape==='burst'){
@@ -195,7 +198,7 @@ function saveIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncount
   }
   let target:Combatant|undefined,snapshot,request;
   for(const [x,y] of spots){
-   target={...probeTarget(origin,x,false),y,saves:{fortitude:exposure?exposure.dc+DEGREE_SHIFT.failure:save,reflex:save,will:save},immunities:[],resistances:[],weaknesses:[]} as unknown as Combatant;
+   target={...probeTarget(origin,x,false),y,saves:{fortitude:exposure?exposure.dc+DEGREE_SHIFT.failure:save,reflex:save,will:save},immunities:[],resistances:[],weaknesses:[],...(d.held?{conditions:grip}:{})} as unknown as Combatant;
    snapshot=initialCombatantSnapshot([origin,target]);
    request=[...publishedMonsterSaveCandidates(snapshot,origin.id,'ability-greenlight:'+degree,g)].find(candidate=>candidate.actionId===id&&!candidate.choices?.deliveryWeaponId);
    if(request?.actionId===id)break;
@@ -211,7 +214,7 @@ function saveIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncount
    const after=routed.route.result.snapshot.state.find(c=>c.id===target.id)!;
    const lost=target.currentHp-after.currentHp;
    const base=d.damage.map(p=>({type:p.type,amount:rollFormula(p.formula,sides=>Math.floor(sides/2)+1).total}));
-   const expected=scaleSpellDamagePackets(base,outcome.damageMultiplier).reduce((sum,p)=>sum+p.amount,0);
+   const expected=scaleAbilityDamage(base,outcome.damageMultiplier).reduce((sum,p)=>sum+p.amount,0);
    const damageEvent=events.find(e=>e.type==='damage.after'&&e.targetIds[0]===target.id);
    // HP-changing conditions may independently reduce HP. Damage receipt
    // must match the table exactly even in that case.
@@ -786,7 +789,7 @@ export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,enc
  if(key==='forest-passage')return forestPassageGreenlightIssues(actor,ability,encounter);
  if(key==='rugged-travel')return ruggedTravelGreenlightIssues(actor,ability,encounter);
  if(key==='glow'||key==='go-dark')return wispVisibilityGreenlightIssues(actor,ability,encounter);
- if(key==='worry'||key==='constrict')return heldDamageGreenlightIssues(actor,ability,encounter);
+ if(key==='worry')return heldDamageGreenlightIssues(actor,ability,encounter);
  if(key==='jet')return jetGreenlightIssues(actor,ability,encounter);
  if(key==='wriggling-rush')return wrigglingRushGreenlightIssues(actor,ability,encounter);
  if(key==='astral-blink'||key==='feed-on-fear')return limitedActionGreenlightIssues(actor,ability,encounter);

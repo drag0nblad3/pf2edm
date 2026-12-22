@@ -8,6 +8,7 @@ import {buildTileMap,initializeCombatants} from '../src/lib/combatEngine';
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
 import {routeNativeDamageRequest} from '../src/lib/rules/integration/nativeDamageRequest';
 import {bindPublishedMonsterSave,PUBLISHED_MONSTER_SAVE_PREFIX} from '../src/lib/rules/integration/publishedMonsterSaveAbilities';
+import {monsterHold,reviewedGrabWeapon} from '../src/lib/rules/integration/monsterGrab';
 import {reviewedSaveAbilityRequest} from '../src/lib/rules/integration/reviewedSaveAbility';
 import type {CompiledEntry,RandomSource} from '../src/lib/rules/core/contracts';
 import type {Combatant,CombatEncounterData} from '../src/types/pf2e';
@@ -30,6 +31,8 @@ export interface PublishedSave {
  living:boolean;grounded:boolean;spares?:string;
  /** The size of the area once a troop has two segments left. */
  smallerFeet?:number;
+ /** Only creatures it is holding, and whether being restrained counts too. */
+ held?:'grabbed'|'either';
 }
 const names=['Drained','Doomed','Frightened','Slowed','Stunned','Clumsy','Enfeebled','Sickened','Stupefied','Dazzled','Blinded','Deafened','Fatigued','Fleeing','Prone','Off-Guard','Immobilized','Confused','Paralyzed'];
 const spans=/for (\d+) (round|minute)|until the start of (?!the target|the creature)the [\w -]+['’]s next turn/;
@@ -47,7 +50,9 @@ export function publishedSave(doc:SourceDoc):PublishedSave{
  const check=/@Check\[(?:type:)?(fortitude|reflex|will)([^\]]*)\]/.exec(text),dc=/dc:(\d+)/.exec(check?.[2]??''),basic=/\|basic\b/.test(check?.[2]??'');
  if(!check||!dc)throw Error('No published save');
  const drawn=/@Template\[(?:type:)?(\w+)\|distance:(\d+)/.exec(text),around=/(?:[Cc]reatures|[Ee]ach (?:enemy|creature)) within (\d+) feet/.exec(text);
- const template=/swarm['’]s (?:space|area)|in its space, dealing/.test(text)?['','space','0']:drawn??(around?['','emanation',around[1]]:null);
+ // Whoever is in its grip: one of them, or each of them.
+ const squeezes=/Glossary\.Constrict\]/.test(text),needs=/Requirements (?:The|An?) [\w '’-]+? has (?:an?|at least one)? ?(?:living )?(?:creature )?Grabbed( or Restrained)?/.exec(text),held=squeezes||needs?.[1]?'either':needs?'grabbed':undefined;
+ const template=squeezes||held&&/each of them/.test(text)?['','grip','0']:/swarm['’]s (?:space|area)|in its space, dealing/.test(text)?['','space','0']:drawn??(around?['','emanation',around[1]]:null);
  const packetsIn=(raw:string)=>[...raw.matchAll(/([\dd+ ]+)\)?\[([a-z, ]+)\]/g)].map(m=>({formula:m[1].replace(/ /g,''),types:m[2].split(',')}));
  // Bleed is persistent whether or not the text repeats it.
  const lingers=(p:{types:string[]})=>p.types.includes('persistent')||p.types.includes('bleed');
@@ -84,9 +89,9 @@ export function publishedSave(doc:SourceDoc):PublishedSave{
  // Read where it stands: under one degree, after a named result, or for all.
  const under=labels.findIndex(l=>/temporarily immune/.test(section(l)??'')),immuneAfter=!immune?[]:under>=0?[under]:/critically succeed are temporarily immune/.test(text)?[3]:/On a success, a creature is temporarily immune/.test(text)?[2,3]:[0,1,2,3];
  const small=/segments, this area decreases to a @Template\[(?:type:)?\w+\|distance:(\d+)/.exec(text),spared=/\b[Nn]on-([a-z]+)\b(?= creature| within| in)/.exec(text);
- return {save:check[1] as PublishedSave['save'],dc:Number(dc[1]),...(template?{shape:template[1]}:{}),feet:Number(template?.[2]??0),...(range?{range:Number(range[1])}:/an adjacent creature/.test(text)?{range:5}:{}),damage,degrees,
+ return {save:check[1] as PublishedSave['save'],dc:Number(dc[1]),...(template?{shape:template[1]}:{}),feet:Number(template?.[2]??0),...(range?{range:Number(range[1])}:held||/an adjacent creature/.test(text)?{range:5}:{}),damage,degrees,
   ...(wait?{wait}:{}),...(immune?{immuneSeconds:Number(immune[1])*(immune[2]==='hour'?3600:60)}:{}),immuneAfter,enemiesOnly:/\b(?:each enemy|enemies|enemy creatures)\b/i.test(text),
-  living:/\bliving creature/.test(text),grounded:/\bcreatures? on the ground\b/.test(text),...(spared?{spares:spared[1]}:{}),...(small?{smallerFeet:Number(small[1])}:{})};
+  living:/\bliving creature/.test(text),grounded:/\bcreatures? on the ground\b/.test(text),...(spared?{spares:spared[1]}:{}),...(small?{smallerFeet:Number(small[1])}:{}),...(held?{held}:{})};
 }
 /** The save's degree by the core rules. */
 const degreeOf=(natural:number,total:number,dc:number)=>Math.max(0,Math.min(3,(total>=dc+10?3:total>=dc?2:total<=dc-10?0:1)+(natural===20?1:natural===1?-1:0)));
@@ -103,15 +108,16 @@ export function checkSaveEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSo
  const [placed,twin]=initializeCombatants([],encounter,[]).filter(c=>c.side==='enemy'),tileMap=buildTileMap([]);
  const origin={...placed,x:1,y:20,zFt:0,actionsRemaining:3,attacksThisTurn:0,conditions:[],reactionAvailable:false} as Combatant;
  const at=(round:number,nowSeconds:number)=>({encounter,tileMap,lightSources:[],darknessZones:[],round,turnOwnerId:origin.id,nowSeconds,defensiveWindows:true,outcomeWindows:true}) as unknown as Parameters<typeof bindPublishedMonsterSave>[2];
+ const limb=origin.weapons.find(w=>reviewedGrabWeapon(origin,w));
  const id=PUBLISHED_MONSTER_SAVE_PREFIX+root+'/'+(own[0]?.slug??doc.name.trim().toLowerCase().replace(/[\s_]+/g,'-'));
  const paid=(n:number)=>n>1?id+'@'+n:id;
- if(own.length!==1||expect.damage.some((_,i)=>!bindPublishedMonsterSave(origin,paid(i+1),at(1,600))))return {...none,gaps:['no live action plays these mechanics']};
+ if(own.length!==1||expect.held&&!limb||expect.damage.some((_,i)=>!bindPublishedMonsterSave(origin,paid(i+1),at(1,600))))return {...none,gaps:['no live action plays these mechanics']};
  const traits:string[]=doc.system.traits?.value??[],least=Number(doc.system.actions.value),width=({large:2,huge:3,gargantuan:4} as Record<string,number>)[String(origin.size).toLowerCase()]??1;
- const edge=origin.x+width-1,burst=expect.shape==='burst',space=expect.shape==='space',area=!!expect.shape,
+ const edge=origin.x+width-1,burst=expect.shape==='burst',space=expect.shape==='space',grip=expect.shape==='grip',area=!!expect.shape,
   // Cones and lines leave from the middle of a large creature's side.
   row0=20+Math.floor(width/2),visual=area&&traits.includes('visual'),failures:string[]=[],seen=new Set<number>();
  // Creatures the text, or the effect's own sense, leaves out.
- const misses=[...(visual?['blind']:[]),...(area&&traits.includes('auditory')?['deaf']:[]),...(expect.living?['undead','construct']:[]),...(expect.grounded?['flying']:[]),...(expect.spares?['kin']:[])],kinTrait=!!expect.spares&&!!row.traits.includes(expect.spares);
+ const misses=[...(visual?['blind']:[]),...(area&&traits.includes('auditory')?['deaf']:[]),...(expect.living?['undead','construct']:[]),...(expect.grounded?['flying']:[]),...(expect.spares?['kin']:[]),...(expect.held?['free','held by another']:[]),...(expect.held==='grabbed'?['restrained']:[])],kinTrait=!!expect.spares&&!!row.traits.includes(expect.spares);
  let ran=0,accepted=0;
  // Past the usual count only until every degree was seen, whatever the seed.
  for(let trial=0;trial<trials||seen.size<4&&trial<trials*6;trial++){
@@ -122,19 +128,22 @@ export function checkSaveEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSo
   const spend=expect.damage.length>1?1+trial%expect.damage.length:1,cost=least+spend-1;
   // Exactly at the lower threshold it still has three segments.
   const hurt=expect.smallerFeet?trial%3:0,hp=[origin.maxHp,Math.ceil(origin.maxHp/3),Math.ceil(origin.maxHp/3)-1][hurt],squares=(hurt===2?expect.smallerFeet!:expect.feet)/5;
-  const far=space?-Math.floor(random.next()*width):burst||!area?Math.max(1,Math.min(expect.range!/5,burst?squares+3:8)):1+Math.floor(random.next()*squares),late=random.next()<0.2&&(space||expect.range!==undefined&&(burst||!area));
+  const far=expect.held?1:space?-Math.floor(random.next()*width):burst||!area?Math.max(1,Math.min(expect.range!/5,burst?squares+3:8)):1+Math.floor(random.next()*squares),late=random.next()<0.2&&!expect.held&&(space||expect.range!==undefined&&(burst||!area));
   const label=entry.sourceId+' #'+trial+' '+natural+(bonus<0?'':'+')+bonus;
   const x=edge+(late?space?1:expect.range!/5+(burst?squares:0)+1:far);
   const saves={fortitude:-50,reflex:-50,will:-50,[expect.save]:bonus} as Combatant['saves'];
   const kin=miss==='kin'&&!kinTrait?{...twin,x,y:row0,currentHp:5000,maxHp:5000}:undefined;
+  // The hold its own Grab would leave.
+  const hold=expect.held?[monsterHold(origin,limb!,miss==='restrained'||miss===undefined&&expect.held==='either'&&trial%5===4?'Restrained':'Grabbed')].map(c=>miss==='held by another'?{...c,sourceId:'ally',expiresOnId:'ally'}:c).filter(()=>miss!=='free'):[];
   const target=kin?{...kin,saves}:person({id:'target',name:'Target',side:'pc',x,y:row0,level:higher?origin.level+1:origin.level,currentHp:5000,maxHp:5000,saves,
    ...(weak?{weaknesses:[{type:weak,value:5}]}:{}),...(miss==='blind'||miss==='deaf'||miss==='flying'?{conditions:[{name:{blind:'Blinded',deaf:'Deafened',flying:'Flying'}[miss]}]}:{}),
+   ...(hold.length?{conditions:hold}:{}),
    ...(miss==='undead'||miss==='construct'?{traits:[miss]}:miss==='kin'&&kinTrait?{traits:[expect.spares!]}:{})} as unknown as Partial<Combatant>);
   // An ally of the creature beside the target, and a foe past the far edge.
   const ally=person({id:'ally',name:'Ally',side:'enemy',x,y:burst?row0-1:row0+1,level:origin.level,currentHp:5000,maxHp:5000,saves});
   const outside=person({id:'outside',name:'Outside',side:'pc',x:Math.min(69,(burst?x+squares+2:edge+(area?squares:expect.range!/5)+2)+(expect.degrees.some(d=>d.moved)?4:0)),y:row0,currentHp:5000,maxHp:5000,saves});
   const people=[{...origin,currentHp:hp,actionsRemaining:actions},target,...(late?[]:[ally]),outside];
-  const request=(n:string,times:number)=>reviewedSaveAbilityRequest(n,origin.id,paid(times),!area?{kind:'direct',targetId:'target'}:space||expect.shape==='emanation'?{kind:'area'}:{kind:'area',aim:{x,y:row0}});
+  const request=(n:string,times:number)=>reviewedSaveAbilityRequest(n,origin.id,paid(times),!area?{kind:'direct',targetId:'target'}:space||grip||expect.shape==='emanation'?{kind:'area'}:{kind:'area',aim:{x,y:row0}});
   const use=(state:readonly Combatant[],round:number,now:number,n='use-'+trial,times=spend)=>{const r=routeNativeDamageRequest(initialCombatantSnapshot([...state]),request(n,times),at(round,now),fixed);
    return r?.route.kind==='native'&&r.route.result.status==='completed'?r.route.result:undefined;};
   try{
@@ -154,9 +163,9 @@ export function checkSaveEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSo
    if(saved('target')!==degreeNames[degree])throw Error('save degree '+saved('target')+', by the rules '+degreeNames[degree]);
    seen.add(degree);
    const now=after('target'),table=expect.degrees[degree],amounts=expect.damage[spend-1].map(p=>p.flat+p.dice.reduce((n,[count,sides])=>n+count*rolled(sides),0));
-   const total=amounts.reduce((n,a)=>n+a,0),dealt=table.half===1?[amounts.reduce((n,a)=>n+Math.max(1,Math.floor(a/2)),0),Math.max(1,Math.floor(total/2))]:[total*table.half/2],extra=weak&&traits.includes(weak)&&dealt[0]>0?5:0;
+   const total=amounts.reduce((n,a)=>n+a,0),dealt=table.half===1?Math.max(1,Math.floor(total/2)):total*table.half/2,extra=weak&&traits.includes(weak)&&dealt>0?5:0;
    const hpLost=5000-now.currentHp;
-   if(!table.conditions.Drained&&!dealt.some(d=>d+extra===hpLost))throw Error(degreeNames[degree]+' cost '+hpLost+' HP, published '+dealt.join(' or ')+(extra?' plus weakness':''));
+   if(!table.conditions.Drained&&dealt+extra!==hpLost)throw Error(degreeNames[degree]+' cost '+hpLost+' HP, published '+dealt+(extra?' plus weakness':''));
    const got=Object.fromEntries(names.flatMap(n=>{const c=now.conditions.find(k=>k.name===n);return c?[[n,(c.value??'')+'/'+(c.durationRounds??'')]]:[];}));
    if(show(Object.entries(got).sort())!==show(Object.entries(table.conditions).sort()))throw Error(degreeNames[degree]+' gave '+show(got)+', published '+show(table.conditions));
    const burning=now.conditions.filter(c=>c.name==='Persistent Damage').map(c=>c.damageFormula+' '+c.damageType+(c.persistentMultiplier?' x'+c.persistentMultiplier:''));
@@ -164,7 +173,7 @@ export function checkSaveEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSo
    const from=Math.abs(now.x-x),across=Math.abs(now.y-row0),went=5*(Math.max(from,across)+Math.floor(Math.min(from,across)/2)),toward=now.x<x;
    if(space?went:went!==Math.abs(table.moved??0)&&!(table.moved!<0&&now.x===edge+1)||went&&toward!==table.moved!<0)throw Error(degreeNames[degree]+' moved it '+went+(toward?' closer':'')+' feet, published '+(table.moved??0));
    // The next use: refused until it is ready again, then allowed.
-   const again=(round:number,seconds:number,keep=true,from=state)=>use(from.map(c=>c.id===origin.id?{...c,actionsRemaining:3,conditions:[],...(keep?{}:{abilityResources:undefined})}:c.id==='target'?{...c,x,y:row0,conditions:[]}:{...c,conditions:[]}),round,seconds,'again-'+trial+'-'+round+'-'+seconds+'-'+from.find(c=>c.id===origin.id)!.abilityResources?.entries[0]?.uses.length,spend%expect.damage.length+1);
+   const again=(round:number,seconds:number,keep=true,from=state)=>use(from.map(c=>c.id===origin.id?{...c,actionsRemaining:3,conditions:[],...(keep?{}:{abilityResources:undefined})}:c.id==='target'?{...c,x,y:row0,conditions:hold}:{...c,conditions:[]}),round,seconds,'again-'+trial+'-'+round+'-'+seconds+'-'+from.find(c=>c.id===origin.id)!.abilityResources?.entries[0]?.uses.length,spend%expect.damage.length+1);
    const w=expect.wait;
    if(w&&'per' in w){
     // As many more uses as the text allows, at the same moment.

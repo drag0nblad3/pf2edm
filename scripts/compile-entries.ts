@@ -138,7 +138,7 @@ function passiveRules(raw:unknown,id:string,source:RuleSource,worn=false):RuleEl
 
 /** All of them, or nothing. */
 const everyRule=(parts:readonly (RuleElement[]|undefined)[]):RuleElement[]|undefined=>parts.every(p=>p!==undefined)?parts.flat():undefined;
-export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverrides[string],glossary?:(key:string,name:string,root:SourceDoc)=>Reading|undefined):CompiledEntry|undefined{
+export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverrides[string],glossary?:(key:string,name:string,root:SourceDoc)=>Reading|undefined,texts:Glossary={}):CompiledEntry|undefined{
  const kind=root?(root.type==='hazard'?'hazard':'creature'):sourceKind(d);
  if(!kind)return;
  const base={sourceId:d.id,sourceKind:kind};
@@ -253,7 +253,7 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
  if(reading)reading.triggers.forEach((t,i)=>triggers.push({id:d.id+'/trigger:'+i,event:t.event,activation:'reaction',actionId:actions[0].id,predicate:t.predicate}));
  const effects=reading?reading.effects:!flight&&onlyToggle&&!parsedEffects?.some(states)?undefined:falling?.effects??parsedEffects;
  // An activity whose whole text is one save against its area or target.
- const activity=root?.type==='npc'&&activation==='action'&&actions.length&&!override&&!unresolved.length?readSaveActivity(d,root).mechanics:undefined;
+ const activity=root?.type==='npc'&&activation==='action'&&actions.length&&!override&&!unresolved.length?readSaveActivity(withGlossary(d,texts),root).mechanics:undefined;
  if(activity){
   // Cost and traits are the action's own.
   const {actions:_cost,traits:_traits,magical:_magical,...data}=activity;
@@ -276,6 +276,11 @@ function settledBeforeFalling(triggers:readonly {readonly event:string}[],effect
  if(effects.length!==1||effects[0].type!=='reaction.survive'||triggers.some(t=>t.event!=='damage.after'))return;
  const {unusableAtWounded:limit,...data}=effects[0].data;
  return {triggers:insteadOfFalling(limit as number|undefined) as Reading['triggers'],effects:[{...effects[0],data}]};
+}
+/** The ability with every glossary link replaced by the text it shows. */
+function withGlossary(d:SourceDoc,texts:Glossary):SourceDoc{
+ const said=String(d.system.description?.value??''),value=said.replace(/@Localize\[([\w.]+)\]/g,(link,key)=>texts[key]??link);
+ return value===said?d:{...d,system:{...d.system,description:{...d.system.description,value}}};
 }
 function readGlossary(key:string,html:string,flavor?:readonly string[]):Reading|undefined{
  const trigger=section(html,'Trigger'),parsed=trigger&&parseTrigger(plain(trigger[1]),'Monster') as Reading['triggers']|undefined;
@@ -311,7 +316,7 @@ export function compileDocs(source:Iterable<SourceDoc>,overrides:EntryOverrides=
  };
  for(const d of docs){
   add(compileEntry(d,undefined,overrides[d.id]));
-  if(d.type==='npc'||d.type==='hazard')for(const item of d.items??[])if(item.type==='action')add(compileEntry(item,d,overrides[item.id],read));
+  if(d.type==='npc'||d.type==='hazard')for(const item of d.items??[])if(item.type==='action')add(compileEntry(item,d,overrides[item.id],read,glossary));
  }
  const orphan=Object.keys(overrides).find(id=>!seen.has(id));
  if(orphan)throw Error('Correction without a source: '+orphan);

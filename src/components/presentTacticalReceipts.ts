@@ -20,7 +20,7 @@ import { QUICK_DRAW } from '../lib/rules/integration/quickDraw';
 import { CROSSBOW_ACE_COVER, CROSSBOW_ACE_DIVERSION } from '../lib/rules/integration/equipmentActions';
 import { ACTIVATE_DEFENSES } from '../lib/rules/integration/clockworkSoldier';
 import { PACK_SEEK } from '../lib/rules/integration/packAnimalSeek';
-import { MIST_CONSTRICT, WOLF_WORRY } from '../lib/rules/integration/monsterConstrict';
+import { WOLF_WORRY } from '../lib/rules/integration/monsterConstrict';
 import { MORAY_PHARYNGEAL_JAWS } from '../lib/rules/integration/morayJaws';
 import { MONSTER_GRAB, heldStatisticModifier } from '../lib/rules/integration/monsterGrab';
 import { RADIAL_FOLLOWUP, isRadialFollowup } from '../lib/rules/integration/radialStrikeFollowup';
@@ -175,7 +175,7 @@ export function presentTacticalReceipts({combatantSnapshot, presentedPilotReceip
         if(target&&success)spawnFloat(target.x,target.y,renew?'HOLD RENEWED':outcome==='criticalSuccess'?'RESTRAINED':'GRABBED','condition');
         pushLog({actorName:actor.name,side:actor.side,action:receipt.request.actionId===IMPROVED_GRAB?'Improved Grab (free)':'Grab (1◆)',detail:(target?.name??'Creature')+': '+(renew?'hold renewed without a check':outcome)+'.'});
       }
-      else if([MIST_CONSTRICT,WOLF_WORRY,MORAY_PHARYNGEAL_JAWS].includes(receipt.request.actionId)){
+      else if([WOLF_WORRY,MORAY_PHARYNGEAL_JAWS].includes(receipt.request.actionId)){
         const moray=receipt.request.actionId===MORAY_PHARYNGEAL_JAWS,worry=receipt.request.actionId===WOLF_WORRY;
         const action=moray?'Pharyngeal Jaws (2◆)':worry?'Worry (1◆)':'Constrict (1◆)';
         const damageType=moray||worry?'piercing':'bludgeoning';
