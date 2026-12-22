@@ -14,6 +14,9 @@ export type ConditionName =
   | 'Preventative Treatment'
   | 'Resuscitate Immunity'
   | 'Affliction'
+  /** Granted by a stage of an affliction. */
+  | 'Speed Penalty'
+  | 'No Reactions'
   | 'Disease Inoculation'
   | 'Distracting Feint'
   | 'Intercepting Attack'
@@ -243,6 +246,8 @@ export interface ConditionInstance {
   effectTraits?: readonly string[];
   /** A reviewed status penalty to land Speed, owned by this exact condition grant. */
   conditionSpeedPenaltyFt?: number;
+  /** This penalty is to every Speed, not only the land Speed. */
+  penalizesAllSpeeds?: true;
   /** Source-owned persistent injury whose recovery DC is lowered by a self Interact. */
   persistentRecoveryInteract?: 'pending'|'removed';
   escapeBound?: true;

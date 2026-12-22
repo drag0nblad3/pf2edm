@@ -1,3 +1,4 @@
+import {traitDamageSource} from '../imports/monsterDamageDefenses';
 import {projectEnemyTemplate} from '../../pf2eRules';
 import {lookupCreature} from '../../bestiary';
 import {templateStrike} from '../core/creatureTemplate';
@@ -92,7 +93,7 @@ export function planStrikeAffliction(a:Combatant,w:WeaponAttack,t:Combatant,g:St
 }
 function eligible(t:Combatant,b:NonNullable<ReturnType<typeof sourceFor>>){
  return !t.defeated&&!explicitEffectTraitImmunities(t,b.traits).length&&
- (b.review.definition.kind==='poison'||!t.conditions.some(c=>c.affliction?.occurrence.lifecycle.definitionId===b.review.definition.id));
+ (b.review.definition.kind==='poison'&&b.review.definition.repeatExposure!=='ignored'||!t.conditions.some(c=>c.affliction?.occurrence.lifecycle.definitionId===b.review.definition.id));
 }
 export function exposureCheck(t:Combatant,a:Combatant,base:NonNullable<ReturnType<typeof publishedAfflictionByItem>>,natural:number,nowSeconds:number){
  const b=effectiveAfflictionSource(base,a.effectiveCreatureTemplate??'none');
@@ -105,7 +106,7 @@ export function settleExposure(state:readonly Combatant[],a:Combatant,t:Combatan
  const damagePort:AfflictionDamagePort=(stage,conditions)=>{
   next=next.map(c=>c.id===t.id?{...c,conditions}:c);
   if(stage.packets.length){
-  const type=stage.packets[0].type,damage=applyCombatDamage(next,{targetId:t.id,rawDamage:stage.packets.reduce((n,p)=>n+p.amount,0),damageType:type,extra:{packets:stage.packets,attackerId:a.id,criticalAttack:false,damageSource:{directEffectTraits:stage.traits}}},a.id,roll);
+  const type=stage.packets[0].type,damage=applyCombatDamage(next,{targetId:t.id,rawDamage:stage.packets.reduce((n,p)=>n+p.amount,0),damageType:type,extra:{packets:stage.packets,attackerId:a.id,criticalAttack:false,damageSource:traitDamageSource(stage.traits)}},a.id,roll);
   next=damage.state;
   hits.push({amount:damage.damage,hpLost:damage.hpDamage,...(type==='poison'?{}:{damageType:type})});
   }

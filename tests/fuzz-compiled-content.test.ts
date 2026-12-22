@@ -318,17 +318,33 @@ assert.match(flies(e=>{e.actions[0].effects[0].data.speedFt=30;}).failures.join(
 
 // Poisons: a creature's own venom and a character's dose, stage by stage.
 const adder='equipment:ScclzFrjyB0YJlrb',viper='pathfinder-monster-core:NRBgcu0LkXXp8mtp/item:PIjZTZsbQlriq5X3';
-for(const id of [adder,viper]){
+type PoisonEdit=(p:{dc:number;seconds:number;once?:boolean;stages:{seconds:number;die?:number;dice?:[number,number];slows?:{feet:number;all:boolean};noReactions?:boolean;conditions:Record<string,number>}[]})=>void;
+const poisonOf=(id:string)=>{
  const d=docs.flatMap(x=>[x,...x.items??[]]).find(x=>x.id===id)!,live=(runtimeFile as unknown as CompiledEntry[]).find(e=>e.sourceId===id)!,real=publishedPoison(d);
- const poison=(edit:(p:{dc:number;rounds:number;stages:{dice?:[number,number];conditions:Record<string,number>}[]})=>void)=>{const p=structuredClone(real);edit(p as never);return checkPoisonEntry(live,d,rng(),60,p as PublishedPoison).failures.join('; ');};
+ return {d,live,poison:(edit:PoisonEdit,doc=d)=>{const p=structuredClone(real);edit(p as never);return checkPoisonEntry(live,doc,rng(),60,p as PublishedPoison).failures.join('; ');}};
+};
+for(const id of [adder,viper]){
+ const {d,poison}=poisonOf(id);
  assert.equal(poison(()=>{}),'',id);
  assert.match(poison(p=>{p.dc+=2;}),/save degree|gave stage/);
- assert.match(poison(p=>{p.rounds++;}),/dealt \[\]/);
+ assert.match(poison(p=>{p.seconds+=6;}),/dealt \[\]/);
  assert.match(poison(p=>{p.stages[0].dice=[20,4];}),/published 20d4/);
  assert.match(poison(p=>{p.stages[2].dice=[20,4];}),/round 2 dealt .*20d4/);
  assert.match(poison(p=>{p.stages[1].conditions.Clumsy=3;}),/round 1 has/);
  assert.throws(()=>publishedPoison({...d,system:{...d.system,description:{value:String(d.system.description.value).replace('(1 round)','and can\'t speak (1 round)')}}}),/says more/);
 }
+// What the rarer stages print, each held to what the engine then does.
+const leadenleg='equipment:QJ1fTrX42PoEWpK5',lethargy='equipment:zo0ophqfKunJFxZN',shokasura='pathfinder-monster-core-2:K5ahJfASpyXA2WqM/item:sj9VbYqqHsDlLaRb',wasp='pathfinder-monster-core:6aaBmiOgqZ5h2IhW/item:K56mdzOHeveTvQ5D',scorpions='pathfinder-monster-core:5SFDHViyTCZ47TR5/item:APm9xzjMvRMHIYon';
+for(const id of [leadenleg,lethargy,shokasura,wasp,scorpions])assert.equal(poisonOf(id).poison(()=>{}),'',id);
+assert.match(poisonOf(leadenleg).poison(p=>{p.stages[0].slows!.feet=15;}),/land Speed lost 5 feet, published 15/);
+assert.match(poisonOf(leadenleg).poison(p=>{p.stages[0].slows!.all=false;}),/fly Speed lost 5 feet, published 0/);
+assert.match(poisonOf(shokasura).poison(p=>{for(const s of p.stages)delete s.noReactions;}),/reactions are refused/);
+assert.match(poisonOf(shokasura).poison(p=>{p.stages[0].noReactions=true;}),/reactions are still allowed/);
+assert.match(poisonOf(lethargy).poison(p=>{p.stages[1].seconds=6;}),/a stage lasts 60 seconds, published 6/);
+assert.match(poisonOf(lethargy).poison(p=>{p.stages[3].seconds=60;}),/seconds, published 1d4 times 60/);
+assert.match(poisonOf(lethargy).poison(p=>{delete p.stages[2].conditions.Unconscious;}),/has .*Unconscious/);
+assert.match(poisonOf(adder).poison(p=>{p.once=true;}),/a second dose changed the poison/);
+{const {d,poison}=poisonOf(wasp);assert.match(poison(()=>{},{...d,system:{...d.system,traits:{value:['poison']}}}),/higher.*save degree/);}
 
 // Published costs, traits, pools and references.
 const ferocity=entry('feats:PlhPpdwIV0rIAJ8K'),source=docs.find(d=>d.id===ferocity.sourceId)!;

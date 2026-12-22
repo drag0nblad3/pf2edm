@@ -199,7 +199,7 @@ function saveIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncount
   }
   let target:Combatant|undefined,snapshot,request;
   for(const [x,y] of spots){
-   target={...probeTarget(origin,x,false),y,saves:{fortitude:exposure?exposure.dc+DEGREE_SHIFT.failure:save,reflex:save,will:save},immunities:[],resistances:[],weaknesses:[],...(d.held?{conditions:grip}:{})} as unknown as Combatant;
+   target={...probeTarget(origin,x,false),y,saves:{fortitude:save,reflex:save,will:save,...(exposure?{[exposure.save]:exposure.dc+DEGREE_SHIFT.failure}:{})},immunities:[],resistances:[],weaknesses:[],...(d.held?{conditions:grip}:{})} as unknown as Combatant;
    snapshot=initialCombatantSnapshot([origin,target]);
    request=[...publishedMonsterSaveCandidates(snapshot,origin.id,'ability-greenlight:'+degree,g)].find(candidate=>candidate.actionId===id&&!candidate.choices?.deliveryWeaponId);
    if(request?.actionId===id)break;
@@ -216,20 +216,20 @@ function saveIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncount
    const lost=target.currentHp-after.currentHp;
    const base=d.damage.map(p=>({type:p.type,amount:rollFormula(p.formula,sides=>Math.floor(sides/2)+1).total}));
    const expected=scaleAbilityDamage(base,outcome.damageMultiplier).reduce((sum,p)=>sum+p.amount,0);
-   const damageEvent=events.find(e=>e.type==='damage.after'&&e.targetIds[0]===target.id);
+   const exposureId=d.exposure?.sourceItemId;
+   const damageEvent=events.find(e=>e.type==='damage.after'&&e.targetIds[0]===target.id&&(!exposureId||e.actionId!==exposureId));
    // HP-changing conditions may independently reduce HP. Damage receipt
    // must match the table exactly even in that case.
    const hpChanging=outcome.conditions.some(c=>c.name==='Drained');
-   const exposureId=d.exposure?.sourceItemId;
    const secondary=exposureId?events.filter(e=>e.actionId===exposureId&&e.targetIds[0]===target.id):[];
    const afflictionLost=secondary.filter(e=>e.type==='damage.after').reduce((sum,e)=>sum+Number(e.data.hpLost??0),0);
    if((damageEvent?.data.amount??0)!==expected||(!hpChanging&&lost!==expected+afflictionLost))issues.push(degree+' HP loss '+lost+', damage receipt '+String(damageEvent?.data.amount??0)+', expected '+expected+' plus secondary HP loss '+afflictionLost);
    if(exposureId){
-    const exposed=degree==='failure'||degree==='criticalFailure';
+    const exposed=d.exposure!.anyResult||degree==='failure'||degree==='criticalFailure';
     const checks=secondary.filter(e=>e.type==='check.degree');
     const carrier=after.conditions.find(c=>c.name==='Affliction'&&c.affliction?.sourceItemId===exposureId);
     if(exposed){
-     if(checks.length!==1||checks[0].data.degree!=='failure'||checks[0].data.saveType!=='fortitude'||carrier?.affliction?.occurrence.lifecycle.stage!==1)issues.push(degree+' missing exact secondary exposure and stage 1');
+     if(checks.length!==1||checks[0].data.degree!=='failure'||checks[0].data.saveType!==exposure!.save||carrier?.affliction?.occurrence.lifecycle.stage!==1)issues.push(degree+' missing exact secondary exposure and stage 1');
     }else if(checks.length||carrier||secondary.length)issues.push(degree+' unexpected secondary exposure');
    }
    const originAfter=routed.route.result.snapshot.state.find(c=>c.id===origin.id);

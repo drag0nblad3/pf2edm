@@ -1,3 +1,4 @@
+import {wakeFromAffliction} from './afflictionSleep';
 import {coatingWard,endCoatingWard,remembersFire,recentFireMarker,startCoatingFastHealing} from '../effects/compiledCoatings';
 import {timberInterception,settleTimberInterception} from './timberSentinelStock';
 import {triggerPyrophobia} from './monsterPyrophobia';
@@ -193,7 +194,7 @@ function settleDamagePacket(prev:Combatant[],input:CombatDamageInput,turnOwnerId
   let updatedList = prev.map((c) => {
     if (c.id !== targetId && c.id !== sharedPartnerId) return c;
     if(c.id===targetId&&dynamicRecipient!==target)c={...c,compiledEffects:dynamicRecipient.compiledEffects};
-    let nextConditions = c.id===targetId&&dmg>0?c.conditions.filter(grant=>!grant.magicalSleep):[...c.conditions];
+    let nextConditions = c.id===targetId&&dmg>0?wakeFromAffliction(c.conditions.filter(grant=>!grant.magicalSleep)):[...c.conditions];
     const grant=(condition:ConditionInstance)=>{
       const projected=projectCombatConditionGrants(c,[condition],undefined,nextConditions,extra?.nowSeconds);
       c=projected.actor;nextConditions=projected.conditions;

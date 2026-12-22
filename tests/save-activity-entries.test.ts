@@ -107,8 +107,12 @@ for(const [html,extra,reason] of [
  assert.equal(cloud('The smoke remains for 1 minute.').reason,'unread-lingering');
  assert.equal(cloud('The smoke remains for 1 minute.','This has the effects of '+mist.replace('Mist','Fireball')+", except it fills the cone's area.").reason,'unread-link');
  // A venom or disease printed beside the activity as its own passive.
- const stung=(name:string,traits:string[])=>readSaveActivity(item("<p>Each enemy in the swarm's space takes @Damage[1d4[piercing]] damage (@Check[reflex|dc:16|basic] save). A creature that fails its save is also exposed to test venom.</p>"),{...kin,items:[{id:'pack:root/item:v',name,type:'action',system:{actionType:{value:'passive'},traits:{value:traits}}}]});
+ const stung=(name:string,traits:string[],ending='save). A creature that fails its save is also exposed to test venom.')=>readSaveActivity(item("<p>Each enemy in the swarm's space takes @Damage[1d4[piercing]] damage (@Check[reflex|dc:16|basic] "+ending+"</p>"),{...kin,items:[{id:'pack:root/item:v',name,type:'action',system:{actionType:{value:'passive'},traits:{value:traits}}}]});
  assert.deepEqual(stung('Test Venom',['poison']).mechanics?.exposure,{sourceItemId:'pack:root/item:v'});
+ // Printed beside the damage, it exposes whatever the save against that damage was.
+ assert.deepEqual(stung('Test Venom',['poison'],'save) and is exposed to test venom.').mechanics?.exposure,{sourceItemId:'pack:root/item:v',anyResult:true});
+ assert.deepEqual(stung('Test Venom',['poison'],'save) plus test venom.').mechanics?.exposure,{sourceItemId:'pack:root/item:v',anyResult:true});
+ assert.equal(stung('Other Venom',['poison'],'save) plus test venom.').reason,'unread-exposure');
  assert.equal(stung('Other Venom',['poison']).reason,'unread-exposure');
  assert.equal(stung('Test Venom',['mental']).reason,'unread-exposure');
  // An unlisted critical result is the ordinary one; "as failure" may only last longer.
@@ -208,6 +212,7 @@ for(const [what,result] of Object.entries({
  'cloud that is not there':run(breathed,wanted[1],s=>({...s,stays:{hides:true,rounds:10}})),
  'missing cloud':run(smoked,wanted[9],s=>({...s,stays:undefined})),
  venom:run(stings,wanted[11],s=>({...s,exposes:undefined})),
+ 'venom on every result':run(stings,wanted[11],s=>({...s,exposesAll:true})),
  'kind of venom':run(stings,wanted[11],s=>({...s,exposes:'putrid plague'})),
  'lingering damage':run(bitten,wanted[6],s=>({...s,degrees:s.degrees.map(d=>({...d,persistent:[]}))})),
 }))assert.ok(result.failures.length,'a wrong '+what+' is noticed');

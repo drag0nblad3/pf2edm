@@ -42,6 +42,7 @@ type Carrier=ConditionInstance&{name:'Affliction';affliction:PersistentAfflictio
 const isCarrier=(c:ConditionInstance):c is Carrier=>c.name==='Affliction'&&!!c.affliction;
 export const persistentAfflictionCondition=(c:ConditionInstance)=>isCarrier(c)||!!c.afflictionGrant;
 export const afflictionRecoveryLocked=(c:ConditionInstance)=>c.afflictionGrant?.recoveryLocked===true;
+const penalty=(op:object):Pick<ConditionInstance,'conditionSpeedPenaltyFt'|'penalizesAllSpeeds'>=>'feet' in op?{conditionSpeedPenaltyFt:-Number(op.feet),...('speeds' in op&&op.speeds==='all'?{penalizesAllSpeeds:true as const}:{})}:{};
 const validId=(s:unknown):s is string=>typeof s==='string'&&s.trim().length>0&&s===s.trim();
 const time=(n:unknown):n is number=>typeof n==='number'&&Number.isSafeInteger(n)&&n>=0;
 
@@ -86,6 +87,11 @@ function groupsFor(conditions:readonly ConditionInstance[],carrier:Carrier,b:Bin
    if(op?.kind!=='condition')throw Error('Unbound affliction grant');
    const reduction=Object.hasOwn(reductions,e.effectId)?reductions[e.effectId]:undefined;
    let value=op.value;
+   // Damage woke the victim. The stage goes on without the sleep.
+   if(reduction!==undefined&&op.name==='Unconscious'){
+    if(e.locked||groupId!==o.stageGroupId||reduction!==1||rows.length)throw Error('Invalid waking from an affliction');
+    reducedEffects.add(e.effectId);continue;
+   }
    if(reduction!==undefined){
     if(e.locked||groupId!==o.stageGroupId||!['Clumsy','Enfeebled','Stupefied','Drained'].includes(op.name)||typeof value!=='number'||!Number.isSafeInteger(reduction)||reduction<1||reduction>value)throw Error('Invalid stage condition reduction');
     reducedEffects.add(e.effectId);value-=reduction;
@@ -96,7 +102,7 @@ function groupsFor(conditions:readonly ConditionInstance[],carrier:Carrier,b:Bin
    const c=rows[0];
    if(c.name!==op.name||c.value!==value||c.sourceId!==d.definition.id||
       afflictionRecoveryLocked(c)!==e.locked||c.durationRounds!==undefined||c.expiresAtSeconds!==undefined||c.affliction||
-      op.name==='Sickened'&&c.spellDC!==b.dc)
+      op.name==='Sickened'&&c.spellDC!==b.dc||c.conditionSpeedPenaltyFt!==penalty(op).conditionSpeedPenaltyFt||c.penalizesAllSpeeds!==penalty(op).penalizesAllSpeeds)
     throw Error('Affliction grant differs from source');
   }
   if(members.length!==materialized)throw Error('Missing or duplicate affliction grants');
@@ -162,12 +168,12 @@ function settle(conditions:readonly ConditionInstance[],sourceItemId:string,b:Bi
  for(const op of plan.operations){
   if(op.kind==='death'){dead=true;continue;}
   if(op.kind==='damage')continue;
-  if(op.lasting){lasting.push({name:op.name,value:op.value,sourceId:b.review.definition.id,...(op.name==='Sickened'?{spellDC:b.dc}:{})});continue;}
+  if(op.lasting){lasting.push({name:op.name,...(op.value===undefined?{}:{value:op.value}),sourceId:b.review.definition.id,...(op.name==='Sickened'?{spellDC:b.dc}:{})});continue;}
   const locked=plan.afflictionGroups?.find(g=>g.effectId===op.effectId);
   const groupId=locked?.groupId??plan.stageGroupId;
   if(!groupId)throw Error('Missing affliction grant group');
   next.push({name:op.name,...(op.value===undefined?{}:{value:op.value}),sourceId:b.review.definition.id,applicationId:groupId,
-   ...(op.name==='Sickened'?{spellDC:b.dc}:{}),afflictionGrant:{instanceId,effectId:op.effectId,...(locked?{recoveryLocked:true}:{})}});
+   ...penalty(op),...(op.name==='Sickened'?{spellDC:b.dc}:{}),afflictionGrant:{instanceId,effectId:op.effectId,...(locked?{recoveryLocked:true}:{})}});
  }
  const previous=command.kind!=='expose'?conditions.find((c):c is Carrier=>isCarrier(c)&&c.applicationId===instanceId)?.affliction:undefined;
  if(plan.next){
@@ -196,7 +202,7 @@ export function settlePersistentAfflictionExposure(conditions:readonly Condition
  if(!b||!['disease','poison'].includes(b.review.definition.kind))throw Error('Unsupported persistent exposure');
  const existing=conditions.find((c):c is Carrier=>isCarrier(c)&&c.affliction.occurrence.lifecycle.definitionId===b.review.definition.id);
  if(existing){
-  if(b.review.definition.kind==='disease')return {conditions:[...conditions],dead:false,reason:'unchanged' as const};
+  if(b.review.definition.kind==='disease'||b.review.definition.repeatExposure==='ignored')return {conditions:[...conditions],dead:false,reason:'unchanged' as const};
   const repeat:AfflictionBoundary={kind:'repeat-poison',occurrence:existing.affliction.occurrence,nowSeconds:command.nowSeconds};
   // A later dose changes the existing stage, not the original infection's
   // source, DC, damage or duration authority.
@@ -232,7 +238,7 @@ export function persistentPoisonChoices(conditions:readonly ConditionInstance[],
  });
 }
 const dueAt=(c:Carrier)=>{const b=bind(c,c.affliction.occurrence.recipientId),s=c.affliction.occurrence.lifecycle,d=b.review.definition;return Math.min(s.nextSaveAt,d.maximumSeconds===undefined?Infinity:s.startedAt+(d.onsetSeconds??0)+d.maximumSeconds);};
-type SaveAtBoundary=(input:{sourceLevel:number;conditions:readonly ConditionInstance[];save:'fortitude';dc:number;traits:readonly string[];originTraits:readonly string[];nowSeconds:number;modifiers:readonly NumericModifier[];affliction:import('./timedConsumableEffects').AfflictionSaveContext;movement:ReturnType<typeof afflictionSaveContext>})=>SaveDegree;
+type SaveAtBoundary=(input:{sourceLevel:number;conditions:readonly ConditionInstance[];save:'fortitude'|'will';dc:number;traits:readonly string[];originTraits:readonly string[];nowSeconds:number;modifiers:readonly NumericModifier[];affliction:import('./timedConsumableEffects').AfflictionSaveContext;movement:ReturnType<typeof afflictionSaveContext>})=>SaveDegree;
 /** Settle each due boundary against the CURRENT conditions, in chronological
  * order. The enclosing campaign or encounter transaction commits the result
  * atomically, including the returned terminal vitality intent. */

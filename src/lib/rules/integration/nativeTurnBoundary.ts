@@ -1,3 +1,4 @@
+import {traitDamageSource} from '../imports/monsterDamageDefenses';
 import {recoverControlSaveRetries} from './reviewedSaveRetry';
 import {activeApproachSource,compelledApproachAction,recoverApproachGrants} from './approachCompulsionLifecycle';
 import {heldItemVulnerability} from './heldItemVulnerability';
@@ -187,7 +188,7 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:NativeTurnGeometry,
     event('check.degree',actor.id,{label:'Poison save',natural,total:check.rollTotal,dc:input.dc,degree,saveType:input.save});return degree;
    },roll,'poison',(stage,conditions)=>{
     working=working.map(c=>c.id===actor.id?{...c,conditions}:c);
-    if(stage.packets.length)damage(actor.id,{targetId:actor.id,rawDamage:stage.packets.reduce((n,p)=>n+p.amount,0),damageType:stage.packets[0].type,extra:{packets:stage.packets,attackerId:stage.ownerId,criticalAttack:false,damageSource:{directEffectTraits:stage.traits}}},'Poison: '+stage.sourceItemId,nextId,now);
+    if(stage.packets.length)damage(actor.id,{targetId:actor.id,rawDamage:stage.packets.reduce((n,p)=>n+p.amount,0),damageType:stage.packets[0].type,extra:{packets:stage.packets,attackerId:stage.ownerId,criticalAttack:false,damageSource:traitDamageSource(stage.traits)}},'Poison: '+stage.sourceItemId,nextId,now);
     if(stage.lasting.length)working=settleCombatConditionGrants(working,actor.id,stage.lasting,undefined,false,now);
     const after=working.find(c=>c.id===actor.id)!;
     return {conditions:after.conditions,dead:after.defeated};
