@@ -2,7 +2,8 @@
 // against its pinned source, every passive rule against an independent reading,
 // and every executable action in the live engine. It reports three things and
 // never mixes them: failures (compiler, engine and source disagree), gaps
-// (nothing could run it) and verified entries.
+// (nothing could run it) and verified entries. Every executable entry ends in
+// exactly one disposition, and a gap that is the harness's own fault fails.
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -19,7 +20,7 @@ import {checkPassiveRules} from './fuzz-passive-rules';
 import {checkItemEntry} from './fuzz-item-entries';
 import {checkPoisonEntry} from './fuzz-poison-entries';
 import {checkPlayerDefense} from './fuzz-player-defenses';
-import {checkReactionEntry} from './fuzz-reaction-entries';
+import {checkReactionEntry,placementGap} from './fuzz-reaction-entries';
 import {checkCreatureSurvival,checkSurvivalEntry} from './fuzz-survival-entries';
 import {checkTalismanEntry} from './fuzz-talisman-entries';
 
@@ -94,13 +95,25 @@ export function catalogOf(d:SourceDoc):string|undefined{
  if(d.type==='npc')return level>=-1&&level<=5?'creatures L-1-5':undefined;
  return sourceKind(d)==='item'&&level<=4?'items L0-4':undefined;
 }
-const catalogRow=()=>({sources:0,dni:0,eligible:0,started:0,textComplete:0,verified:0});
+/** Why an entry could not be run, by who has to change something. `data`: the
+ * game cannot place its owner or item. `engine`: no live owner plays it yet.
+ * Any other reason means the harness did not look hard enough, so it fails the
+ * run: a new effect type cannot ship without a check of what it does. */
+export type GapKind='data'|'engine'|'harness';
+const dataGaps=new Set(['creature is not in the runtime bestiary','creature has no supported combat action','creature cannot be placed',
+ 'creature is placed without its shield','the only allowed attack is missing from the runtime bestiary','item has no live stock']);
+const engineGaps=new Set(['no live action plays these mechanics','no live action plays this defense','owner is not granted the live action',
+ 'poison has no live delivery','no single poisoned Strike']);
+export const gapKind=(gap:string):GapKind=>dataGaps.has(gap)?'data':engineGaps.has(gap)||gap.startsWith('owner Strike not native: ')?'engine':'harness';
+const catalogRow=()=>({sources:0,dni:0,nonMechanical:0,eligible:0,started:0,textComplete:0,verified:0});
 
 export interface FuzzReport {
  readonly seed:number;readonly entries:number;
  readonly passive:{readonly entries:number;readonly rules:number;readonly cases:number};
  readonly executable:{readonly entries:number;readonly run:number;readonly trials:number;readonly accepted:number;readonly disrupted:number};
  readonly verified:readonly string[];
+ /** Every executable entry once. `text`: ran clean, but part of its text is not compiled. */
+ readonly dispositions:Readonly<Record<'verified'|'text'|'data'|'engine',number>>;
  readonly gaps:Readonly<Record<string,number>>;
  readonly catalogs:Readonly<Record<string,ReturnType<typeof catalogRow>>>;
  readonly failures:readonly string[];
@@ -110,6 +123,7 @@ export function fuzz(docs:readonly SourceDoc[],entries:readonly CompiledEntry[],
  const verified=new Set<string>(),gaps:Record<string,number>={},catalogs:Record<string,ReturnType<typeof catalogRow>>={};
  const passive={entries:0,rules:0,cases:0},executable={entries:0,run:0,trials:0,accepted:0,disrupted:0};
  const effects=docs.filter(d=>d.pack==='equipment-effects');
+ const dispositions={verified:0,text:0,data:0,engine:0};
  const live=new Set(runtime.map(e=>e.sourceId));
  let checked=0;
  // Seeded per entry, so a result never depends on which other entries ran.
@@ -128,9 +142,14 @@ export function fuzz(docs:readonly SourceDoc[],entries:readonly CompiledEntry[],
   const r=effect==='affliction.expose'?live.has(e.sourceId)?checkPoisonEntry(e,d,rng,Math.ceil(trials/2)):{trials:0,accepted:0,disrupted:0,gaps:['poison has no live delivery'],failures:[]}:['weapon.fundamental-runes','strike.extra-damage'].includes(effect)?checkTalismanEntry(e,d,rng,Math.ceil(trials/2),effects):effect==='item.coating'?checkCoatingEntry(e,d,rng,trials,effects):e.sourceKind==='item'?checkItemEntry(e,d,rng,trials,e,effects):effect==='reaction.survive'?(e.sourceKind==='creature'?checkCreatureSurvival:checkSurvivalEntry)(e,rng,trials):['reaction.raise-shield','reaction.shield-block'].includes(effect)||effect==='reaction.check-modifier'&&!e.sourceId.includes('/item:')?checkPlayerDefense(e,rng,trials):effect==='reaction.check-modifier'?checkDefenseEntry(e,rng,trials):checkReactionEntry(e,runtime,rng,trials);
   executable.entries++;executable.run+=r.trials?1:0;executable.trials+=r.trials;executable.accepted+=r.accepted;executable.disrupted+=r.disrupted;
   failures.push(...r.failures);
-  for(const gap of r.gaps)gaps[gap]=(gaps[gap]??0)+1;
+  // An owner the game cannot place explains any other reason it did not run.
+  const root=/^(.+)\/item:/.exec(e.sourceId)?.[1],unplaced=r.gaps.length&&root?placementGap(root):undefined,open=unplaced?[unplaced]:r.gaps;
+  for(const gap of open)gaps[gap]=(gaps[gap]??0)+1;
+  const kinds=new Set(open.map(gapKind));
+  if(kinds.has('harness'))failures.push(e.sourceId+': not checked in full: '+open.filter(g=>gapKind(g)==='harness').join('; '));
   // Only the missing headless run may still be open.
   if(!r.failures.length&&!r.gaps.length&&e.unresolvedClauses.every(c=>c===awaitingVerification))verified.add(e.sourceId);
+  if(!r.failures.length&&!kinds.has('harness'))dispositions[verified.has(e.sourceId)?'verified':kinds.has('data')?'data':kinds.has('engine')?'engine':'text']++;
  };
  for(const d of docs){
   const parts=d.type==='npc'||d.type==='hazard'?[d,...(d.items??[]).filter(i=>i.type==='action')]:[d];
@@ -140,14 +159,18 @@ export function fuzz(docs:readonly SourceDoc[],entries:readonly CompiledEntry[],
   const row=catalogs[name]??=catalogRow(),mine=parts.flatMap(p=>byId.get(p.id)??[]).filter(e=>e.status!=='dni');
   row.sources++;
   if(isExcluded(d)){row.dni++;continue;}
+  // Coins, gems and art objects have a price and no mechanics to verify.
+  if(d.type==='treasure'){row.nonMechanical++;continue;}
   row.eligible++;
   if(mine.some(e=>e.status==='partial'))row.started++;
   if(mine.length&&mine.every(e=>e.unresolvedClauses.every(c=>c===awaitingVerification)))row.textComplete++;
   if(mine.length&&mine.every(e=>verified.has(e.sourceId)))row.verified++;
  }
  if(checked!==entries.length)failures.push('Checked '+checked+' of '+entries.length+' entries');
+ const accounted=Object.values(dispositions).reduce((n,x)=>n+x,0);
+ if(!failures.length&&accounted!==executable.entries)failures.push('Accounted for '+accounted+' of '+executable.entries+' executable entries');
  const sorted=<T>(o:Record<string,T>)=>Object.fromEntries(Object.entries(o).sort(([a],[b])=>a<b?-1:1));
- return {seed,entries:entries.length,passive,executable,verified:[...verified].sort(),gaps:sorted(gaps),catalogs:sorted(catalogs),failures};
+ return {seed,entries:entries.length,passive,executable,verified:[...verified].sort(),dispositions,gaps:sorted(gaps),catalogs:sorted(catalogs),failures};
 }
 /** The entries play reads, marked automated. Every one must have been verified
  * by this very report. A stat block's own ability that could not be is left out,
