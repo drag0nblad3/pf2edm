@@ -209,6 +209,9 @@ export type ConditionName =
   | 'Consumable Effect'
   /** An oil on a weapon (weaponId) or on worn armor; sourceId names the oil. */
   | 'Item Coating'
+  /** Lockpicker's oil on a lock, or an item made light; applicationId names it. */
+  | 'Oiled Lock'
+  | 'Weightless Item'
   /** Fire damage taken in the last minute, for salves that heal by it. */
   | 'Recent Fire Damage'
   | 'Sanctuary'

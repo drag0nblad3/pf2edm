@@ -1,3 +1,4 @@
+import {oiledLockDegrees,oiledLockModifiers} from '../effects/compiledUtilityOils';
 import {heritageAthleticsDegree} from '../../ancestryHeritageRules';
 import {practicedBrawn,strixDefenderCheckModifiers} from '../../ancestryCombatPassives';
 import {ownedFixedAncestrySource} from '../../ancestryAcquisition';
@@ -195,7 +196,7 @@ export function authoredSkillModifiers(h:ExplorationHotspot,actor:CharacterSheet
  const laborer=unassumingLaborerEligible(actor,h.checkAction,h.genericLaborer,skill);
  const spellmaster=(base==='identify-magic'||base==='identify-magic-item')&&
    (effectiveExplorationSkillRank(actor,skill)??0)>=2&&ownedArchetypeGrant({...actor,side:'pc'},'spellmaster');
- return [...(skill==='athletics'?practicedBrawn(owner,h.checkAction):[]),...(h.checkAction?strixDefenderCheckModifiers(owner,skill,h.targetTraits):[]),...baseAuthoredSkillModifiers(h,actor,skill),...ancestrySubjectModifiers(h,actor,skill),...(languageCipher?[{source:languageCipher.sourceId,type:'circumstance' as const,value:1}]:[]),...(laborer?[{source:'feats:tHORuuSEUZEE5S1N',type:'circumstance' as const,value:2}]:[]),...(spellmaster?[{source:spellmaster.sourceId,type:'circumstance' as const,value:2}]:[]),...socialClassFeatModifiers(actor,h,skill),...archetypeSocialCheckModifiers(owner,base,skill,h.targetTraits),...authoredCreatureModifiers(actor,skill,h.checkAction,h.targetTraits,!!h.elementalEmpathy),...ancestrySocialModifiers(actor,skill,baseAuthoredSkillAction(h.checkAction),h.targetTraits,h.socialContext),...access,...orcSocial,...contextualLowLevelSkillModifiers(actor,h,skill)];
+ return [...oiledLockModifiers(actor,h.id,h.checkAction,skill),...(skill==='athletics'?practicedBrawn(owner,h.checkAction):[]),...(h.checkAction?strixDefenderCheckModifiers(owner,skill,h.targetTraits):[]),...baseAuthoredSkillModifiers(h,actor,skill),...ancestrySubjectModifiers(h,actor,skill),...(languageCipher?[{source:languageCipher.sourceId,type:'circumstance' as const,value:1}]:[]),...(laborer?[{source:'feats:tHORuuSEUZEE5S1N',type:'circumstance' as const,value:2}]:[]),...(spellmaster?[{source:spellmaster.sourceId,type:'circumstance' as const,value:2}]:[]),...socialClassFeatModifiers(actor,h,skill),...archetypeSocialCheckModifiers(owner,base,skill,h.targetTraits),...authoredCreatureModifiers(actor,skill,h.checkAction,h.targetTraits,!!h.elementalEmpathy),...ancestrySocialModifiers(actor,skill,baseAuthoredSkillAction(h.checkAction),h.targetTraits,h.socialContext),...access,...orcSocial,...contextualLowLevelSkillModifiers(actor,h,skill)];
 }
 // Aurochs-Headed: source-owned, target-specific social clause only. The
 // combat-start initiative penalty needs separate observer/initiative authority.
@@ -269,7 +270,7 @@ export function authoredSkillLabel(h:ExplorationHotspot,skill:SkillKey){
 export function authoredDegreeAdjustments(h:ExplorationHotspot,actor:CharacterSheet,skill:SkillKey|undefined):DegreeAdjustment[]{
  if(!h.checkAction||!skill)return [];
  const rank=effectiveExplorationSkillRank(actor,skill);
- const shared=skillOutcomeContributions(actor,baseAuthoredSkillAction(h.checkAction)!,skill,rank).degreeAdjustments;
+ const shared=[...skillOutcomeContributions(actor,baseAuthoredSkillAction(h.checkAction)!,skill,rank).degreeAdjustments,...oiledLockDegrees(actor,h.id,h.checkAction,skill)];
  const woodcraft={feat:'Woodcraft',sourceId:'feats:Y1bEisU8jVCsIYk3'};
  if(['sense-direction','subsist','cover-tracks'].includes(h.checkAction)&&skill==='survival'&&h.terrain==='forest'&&h.inSettlement!==true&&matchesAncestryFeat(['elf'],actor.ancestry,actor.heritage)&&ownedFixedAncestrySource(actor.feats,actor.level,woodcraft,links.revision)){
   shared.push({source:woodcraft.sourceId,from:'criticalFailure',to:'failure'},{source:woodcraft.sourceId,from:'success',to:'criticalSuccess'});

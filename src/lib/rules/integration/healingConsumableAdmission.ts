@@ -1,3 +1,4 @@
+import {utilityOilStock} from '../effects/compiledUtilityOils';
 import {conditionCounteractDose,conditionCounteractDoseSource} from './conditionCounteractDose';
 import {externalRemedy,externalRemedySource} from './externalRemedyDefinitions';
 import {isReviewedTemporaryTincture} from './tinctureStock';
@@ -145,7 +146,7 @@ export function itemFor(actor:Combatant,itemId:string){
 /** Acquisition projects existing native activation authority into physical stock.
  * Never infer a usable dose from a name or an unsupported printed payload. */
 export function reviewedOrdinaryDoseStock(source:EquipmentRecord|undefined,id:string,quantity:number):ConsumableItem|undefined{
- const coating=coatingStock(source,id,quantity);if(coating)return coating;
+ const coating=coatingStock(source,id,quantity)??utilityOilStock(source,id,quantity);if(coating)return coating;
  if(!source||lookupEquipment(source.id)!==source||source.type!=='consumable'||source.usage!=='held-in-one-hand'||!source.t.includes('consumable')||
   (source.stats.uses as {max?:unknown}|undefined)?.max!==1||!Number.isSafeInteger(quantity)||quantity<1||(!/^Activate (?:A|◆|1) (?:\(manipulate\)|Interact)\n/.test(source.d)&&!reviewedTimedFoodSource(source.id)))return;
  const category=source.category==='potion'||source.category==='elixir'?source.category:source.category==='oil'||reviewedTimedFoodSource(source.id)||externalRemedySource(source.id)||conditionCounteractDoseSource(source.id)?'other':undefined;
