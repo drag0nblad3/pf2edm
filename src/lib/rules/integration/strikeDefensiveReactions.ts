@@ -36,7 +36,8 @@ import type {Combatant} from '../../../types/pf2e';
 import type {RandomSource,ReactionChoice,RuleEvent,StateChange} from '../core/contracts';
 import {matchReactionTrigger} from '../resolution/reactionTriggers.mjs';
 import {getTargetVisibilityState,hasCondition,isShieldBroken,cannotAct,getEffectiveAC} from '../../combatEngine';
-import {orcFerocityEligible,cringeEligible,cringeDamagePenalty} from '../../ancestryReactions';
+import {cringeEligible,cringeDamagePenalty} from '../../ancestryReactions';
+import {survivalReactionEligible} from '../effects/survivalReaction';
 import {CRINGE_IMMUNITY,sourceImmunityChange,combatImmunityClock} from './combatSourceImmunity';
 import {canOfferReaction,shieldBlockHardness} from '../../playerRules';
 import {physicalDamage} from '../../damagePackets';
@@ -149,7 +150,7 @@ export function defensiveCandidates(state:readonly Combatant[],trigger:RuleEvent
    if(cringeEligible(t,a,trigger.data.critical===true,Number(trigger.data.amount),aware,combatImmunityClock(geometry)))
      choices.push({id:JSON.stringify([trigger.id,t.id,'cringe']),eventId:trigger.id,reactorId:t.id,actionId:'reaction:cringe'});
  }
- if(trigger.data.window==='ferocity'&&orcFerocityEligible(t,Number(trigger.data.amount),trigger.data.critical===true,trigger.data.nonlethal===true))choices.push({id:JSON.stringify([trigger.id,t.id,'orc-ferocity']),eventId:trigger.id,reactorId:t.id,actionId:'reaction:orc-ferocity'});
+ if(trigger.data.window==='ferocity'&&survivalReactionEligible(t,Number(trigger.data.amount),trigger.data.critical===true,trigger.data.nonlethal===true))choices.push({id:JSON.stringify([trigger.id,t.id,'orc-ferocity']),eventId:trigger.id,reactorId:t.id,actionId:'reaction:orc-ferocity'});
  if(regular&&trigger.data.window==='damage'&&magicShieldHardnessFor(t)!==undefined&&Array.isArray(trigger.data.packets)&&
     (trigger.data.packets as unknown as PendingStrikeDamage['packets']).some(p=>p.amount>0&&(physicalDamage(p.type)||trigger.data.magical===true))){
    choices.push({id:JSON.stringify([trigger.id,t.id,'magic-shield-block']),eventId:trigger.id,reactorId:t.id,actionId:'reaction:magic-shield-block'});

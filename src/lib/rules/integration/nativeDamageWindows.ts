@@ -7,7 +7,7 @@ import {RESILIENT_CHASSIS,resilientChassisEligible,payResilientChassis} from './
 import {phaseFamiliarReactionChange,applyPhaseFamiliarReactionChange} from './witchHexEffects';
 import {consumeMagicShieldBlock,magicShieldHardnessFor} from './magicShieldBlock';
 import {reduceDamagePackets} from '../../damagePackets';
-import {orcFerocityEligible} from '../../ancestryReactions';
+import {survivalReactionEligible} from '../effects/survivalReaction';
 import {RAPID_RESPONSE_WINDOW,reducedAllyToZero,rapidResponsePlans,rapidResponseActionId,rapidResponseSquare,applyRapidResponse} from './rapidResponse';
 
 export type DamageDecision=Pick<ReactionDecision,'windowId'|'choiceId'>;
@@ -94,11 +94,11 @@ export function createDamageWindows(request:ActionRequest,decisions:readonly Dam
      }
     }
    }
-   // Orc Ferocity: offered after any declined protection, on the actual post-IWR amount (as in Strikes).
+   // Survival reactions (Orc Ferocity, Ferocity Mimicry): offered after any declined protection, on the actual post-IWR amount (as in Strikes).
    // Only owners that pass lethality also apply the accepted reaction to the damage.
    const after=working.find(c=>c.id===targetId);
    if(lethality&&mitigatedAmount!==undefined&&phaseFamiliarResistance===undefined&&magicShieldHardness===undefined&&after&&
-    orcFerocityEligible(after,amount,lethality.critical===true,lethality.nonlethal===true)&&
+    survivalReactionEligible(after,amount,lethality.critical===true,lethality.nonlethal===true)&&
     offer('damage',after.id,'reaction:orc-ferocity',targetId,'damage.before',{window:'ferocity',amount,critical:lethality.critical===true,nonlethal:lethality.nonlethal===true,label}))
     return {state:working,packets,orcFerocity:true as const};
    return {state:working,packets,phaseFamiliarResistance,magicShieldHardness};

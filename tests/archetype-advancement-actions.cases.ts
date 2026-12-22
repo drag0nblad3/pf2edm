@@ -303,6 +303,13 @@ export function runArchetypeAdvancementActions(fighter:CharacterSheet,wizard:Cha
  assert.equal(advancementFeatCandidates(levelFour,faFour,[stage],true)[0]?.status,'eligible');
  assert.equal(advancementFeatCandidates({...levelFour,feats:base.feats},faFour,[stage],true).length,0);
  assert.equal(advancementFeatCandidates({...levelFour,feats:[...base.feats,{...gladiator,publishedFeatSourceId:'feats:forged'}]},faFour,[stage],true).length,0);
+ // Ferocity Mimicry is listed at level 4 only with its real dedication.
+ const wildMimic:ImportedFeat={...acrobat,id:'wild-mimic-root',name:'Wild Mimic Dedication',publishedFeatSourceId:'feats:U9mK9TXbGriGeMOW'};
+ const mimicry=lookupCompendiumFeat('Ferocity Mimicry')!;
+ const mimicryStatus=(root?:ImportedFeat)=>advancementFeatCandidates({...levelFour,feats:root?[...base.feats,root]:base.feats},faFour,[mimicry],true)[0]?.status;
+ assert.equal(mimicryStatus(wildMimic),'prerequisite-unresolved','its story prerequisite is not on the sheet');
+ assert.equal(mimicryStatus(),undefined);
+ assert.equal(mimicryStatus({...wildMimic,publishedFeatSourceId:'feats:forged'}),undefined);
  // Wrestler acquisition grants Athletics expert and a child without consuming a slot.
  const wrestler=lookupCompendiumFeat('Wrestler Dedication')!;
  const athletic={...fighter,skills:{...fighter.skills,athletics:{...fighter.skills.athletics,profRank:2 as const}}};

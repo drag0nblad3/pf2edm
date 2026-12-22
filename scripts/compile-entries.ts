@@ -57,9 +57,10 @@ const section=(html:string,label:string)=>new RegExp('<strong>\\s*'+label+'\\s*<
 
 const recovery:Record<string,CompiledResource['recovery']>={
  day:{kind:'daily-preparations'},PT1M:{kind:'seconds',seconds:60},PT10M:{kind:'seconds',seconds:600},
+ round:{kind:'round'},turn:{kind:'turn'},
  PT1H:{kind:'seconds',seconds:3600},P1W:{kind:'seconds',seconds:604800},
 };
-const periodText:Record<string,string>={day:'day',PT1M:'(?:1 )?minute',PT10M:'10 minutes',PT1H:'(?:1 )?hour',P1W:'week'};
+const periodText:Record<string,string>={day:'day',round:'round',turn:'turn',PT1M:'(?:1 )?minute',PT10M:'10 minutes',PT1H:'(?:1 )?hour',P1W:'week'};
 const countText=['','once','twice','(?:three times|thrice)','four times','five times'];
 /** A published Frequency line that says anything else is a conflict. */
 const frequencyAgrees=(text:string,max:number,per:string)=>

@@ -4419,5 +4419,29 @@
     "integrationEvidence": [
       "src/lib/rules/imports/ownedValueFacts.ts"
     ]
+  },
+  {
+    "id": "resource.compiled-entry-payment",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/resolution/entryPayment.ts",
+      "symbol": "payEntryAction"
+    },
+    "testCandidate": "tests/entry-triggers.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/combatDamage.ts: Orc Ferocity and Ferocity Mimicry pay a reaction and a daily pool"
+    ]
+  },
+  {
+    "id": "reaction.survive-at-one-hit-point",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/effects/survivalReaction.ts",
+      "symbol": "paySurvivalReaction"
+    },
+    "testCandidate": "tests/rules-dying-state.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/strikeDefensiveReactions.ts and nativeDamageWindows.ts: ferocity window offer"
+    ]
   }
 ]

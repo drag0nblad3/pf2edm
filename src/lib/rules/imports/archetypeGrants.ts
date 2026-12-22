@@ -21,6 +21,7 @@ const bountyHunter={id:'feats:tKaesXO5nlZ2sspx',name:'Bounty Hunter Dedication',
 const beastmaster={id:'feats:wdmUH6hdat7jpEWt',name:'Beastmaster Dedication',level:2};
 const cavalier={id:'feats:5Q69PI8jdQVkb1ZT',name:'Cavalier Dedication',level:2};
 const dandy={id:'feats:4M5zIlJ8EvjQDtg9',name:'Dandy Dedication',level:2};
+const wildMimic={id:'feats:U9mK9TXbGriGeMOW',name:'Wild Mimic Dedication',level:2};
 const grants={
  fighter:{feat:{id:'feats:mvNa9KfQooHYEXoA',name:'Fighter Dedication',level:2}},
  monk:{feat:{id:'feats:renUpSO6MJXPSXow',name:'Monk Dedication',level:2}},
@@ -37,7 +38,8 @@ const grants={
  talismanDabbler:{feat:{id:'feats:1t5479E6bdvFs4E7',name:'Talisman Dabbler Dedication',level:2}},
  snarecrafter:{feat:{id:'feats:4MUbwilvb9dI0X59',name:'Snarecrafter Dedication',level:2}},
  scrollTrickster:{feat:{id:'feats:uxHWqFbYD0ZvkeF8',name:'Scroll Trickster Dedication',level:2}},
- wildMimic:{feat:{id:'feats:U9mK9TXbGriGeMOW',name:'Wild Mimic Dedication',level:2}},
+ wildMimic:{feat:wildMimic},
+ ferocityMimicry:{feat:{id:'feats:P10KdjTbRcgXG0JM',name:'Ferocity Mimicry',level:4},root:wildMimic},
  assassin:{feat:assassin},
  captivator:{feat:{id:'feats:IrxtH1BFlUOS0DnQ',name:'Captivator Dedication',level:2}},
  guerrilla:{feat:{id:'feats:EVgqBU9BsEdPlRxD',name:'Guerrilla Dedication',level:2}},

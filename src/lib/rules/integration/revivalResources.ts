@@ -2,6 +2,7 @@ import type {Combatant,DailyResources,SpellcasterProfile} from '../../../types/p
 import {hasRestrictedSpellCandidate} from './restrictedSpellAuthority';
 import {buildCastOptions} from '../../spellcasting';
 import {ownsAncestryAbility,type AncestryDailyUse} from '../../ancestryReactions';
+import {exhaustSurvivalReactions} from '../effects/survivalReaction';
 import {TOUGH_TO_KILL} from './guardianVitality';
 /** Exhaust the resource inventory that is currently represented by the
  * encounter and its settlement owner. Restricted preparation authorities,
@@ -20,10 +21,12 @@ function exhaustProfile(sc:SpellcasterProfile):SpellcasterProfile{
 }
 export function exhaustRevivedResources(actor:Combatant,nowSeconds:number):Combatant{
  const daily:DailyResources={...actor.daily};
- const known:AncestryDailyUse[]=['Halfling Luck',"Cat's Luck",'Orc Ferocity'];
+ const known:AncestryDailyUse[]=['Halfling Luck',"Cat's Luck"];
  const ancestry=known.filter(n=>ownsAncestryAbility(actor,n));
  if(ancestry.length)daily.ancestryUses=[...new Set([...(daily.ancestryUses??[]),...ancestry])];
- if(actor.className==='Guardian'&&actor.feats?.some(f=>f.publishedFeatSourceId===TOUGH_TO_KILL))daily.classFeatureDailyUses=[...new Set([...(daily.classFeatureDailyUses??[]),TOUGH_TO_KILL])];
+ const survival=exhaustSurvivalReactions(actor).filter(id=>!daily.classFeatureDailyUses?.includes(id));
+ if(survival.length)daily.classFeatureDailyUses=[...(daily.classFeatureDailyUses??[]),...survival];
+ if(actor.className==='Guardian'&&actor.feats?.some(f=>f.publishedFeatSourceId===TOUGH_TO_KILL))daily.classFeatureDailyUses=[...(daily.classFeatureDailyUses??[]).filter(id=>id!==TOUGH_TO_KILL),TOUGH_TO_KILL];
  if(actor.feats?.some(f=>f.publishedFeatSourceId==='feats:MJg24e9fJd7OASvF')){
   daily.medicOverrideUsed=true;daily.medicOverrideReadyAtSeconds=nowSeconds+3600;
  }

@@ -48,7 +48,7 @@ export function validateCompiledEntry(input:unknown):RuleIssue[]{
   const recovery=record(r)?r.recovery:undefined;
   if(!record(r)||!only(r,['id','scope','max','recovery'])||!str(r.id)||!['owner','source'].includes(String(r.scope))||!positive(r.max)||
     !record(recovery)||!(recovery.kind==='seconds'?only(recovery,['kind','seconds'])&&positive(recovery.seconds):
-      only(recovery,['kind'])&&['daily-preparations','encounter','never'].includes(String(recovery.kind))))fail('resources['+i+']');
+      only(recovery,['kind'])&&['daily-preparations','encounter','round','turn','never'].includes(String(recovery.kind))))fail('resources['+i+']');
   unique(r);
  }
  const count=rules.length+actions.length+triggers.length+resources.length;
