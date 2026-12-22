@@ -10,7 +10,7 @@ Baseline 2026-12-21 on main `1dd3db2`. Current column tracks the latest slice. A
 | --- | --- | --- | --- |
 | Sessions 1–6 automated / partial / manual | 701 / 216 / 590 | 725 / 234 / 548 (1.3 checkpoint 2) | No eligible gaps |
 | Eligible automated / eligible occurrences | 701/1,483 (47.27%) | 725/1,483 (48.89%) | 100% |
-| Core L0–4 equipment, legacy [Dec 20 table](CORE_LOW_LEVEL_EQUIPMENT_CENSUS.md) | 213/360 (59.2%) | 213/360 (59.2%) | Recheck after migration |
+| Core L0–4 equipment, legacy [Dec 20 table](CORE_LOW_LEVEL_EQUIPMENT_CENSUS.md) | 213/360 (59.2%) | 226/360 (62.8%) | Recheck after migration |
 | L1–5 feats / R0–3 spells compiled + verified | — / — | — / — | 100% eligible each |
 | L−1–5 bestiary fully playable | — | — | All eligible mechanics |
 | Automated Beyond Foundry | 0 | 0 | Verified prose actions or triggers |
