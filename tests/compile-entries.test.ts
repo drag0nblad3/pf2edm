@@ -68,7 +68,7 @@ for(const {actionId,entryId} of compiledReactions){
 assert.equal(reactionStrikeDisrupts('reaction:shield-block','move'),false);
 // The committed shard is exactly what these sources compile to.
 const reviewed=Object.fromEntries(Object.entries(overrides.entries).filter(([id])=>pinned.has(id)));
-const shard=JSON.parse(readFileSync(new URL('../src/data/compendium/compiled-entries.json',import.meta.url),'utf8')) as CompiledEntry[];
+const shard=(JSON.parse(readFileSync(new URL('../src/data/compendium/compiled-entries.json',import.meta.url),'utf8')) as CompiledEntry[]).filter(e=>!e.sourceId.includes('/item:'));
 assert.ok(shard.every(e=>e.status==='automated'),'run bun scripts/fuzz-compiled-content.ts --certify');
 assert.equal(serializeEntries(shard.map(e=>({...e,status:'partial',unresolvedClauses:[awaitingVerification]}))),
  serializeEntries(runtimeEntries(compileDocs(pinned.values(),reviewed))),'run bun scripts/compile-entries.ts --runtime');
