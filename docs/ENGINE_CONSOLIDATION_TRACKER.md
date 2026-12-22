@@ -11,8 +11,8 @@ Baseline 2026-12-21 on main `1dd3db2`. Current column tracks the latest slice. A
 | Sessions 1–6 automated / partial / manual | 701 / 216 / 590 | 725 / 234 / 548 (1.3 checkpoint 2) | No eligible gaps |
 | Eligible automated / eligible occurrences | 701/1,483 (47.27%) | 725/1,483 (48.89%) | 100% |
 | Core L0–4 equipment, legacy [Dec 20 table](CORE_LOW_LEVEL_EQUIPMENT_CENSUS.md) | 213/360 (59.2%) | 213/360 (59.2%) | Recheck after migration |
-| L1–5 feats / R0–3 spells compiled + verified | — / — | — / — | 100% eligible each |
-| L−1–5 bestiary fully playable | — | — | All eligible mechanics |
+| L1–5 feats / R0–3 spells compiled + verified | — / — | 0/2,400 / 0/945 (`fuzz-compiled-content.ts`) | 100% eligible each |
+| L−1–5 bestiary fully playable | — | 0/2,876 from compiled entries | All eligible mechanics |
 | Automated Beyond Foundry | 0 | 0 | Verified prose actions or triggers |
 | Integration files (TS + MJS) | 747 | 747 | <50 |
 | Runtime + reviewed JSON | 24 (18 + 6) | 24 (18 + 6) | 0, ≤1 override |
@@ -43,7 +43,7 @@ Use todo, in_progress, done or blocked. Done denotes delivered scope. Check requ
 | 2.3 | IR | rules transactions and inventory | in_progress | checkpoint 1 | Reaction and frequency payment live for Ferocity. Left: per-turn pools, action costs, item uses, charges, consumables, poisons, ammo riders | `entry-triggers.test.ts`, `rules-dying-state.test.ts`, full Strike suite, lint |
 | 2.4 | IR | components, enemy planner and appraisal | todo | — | Cards, previews and generic utility scoring | — |
 | 3.1 | Compiler | scripts/compile-entries.ts, scripts/foundry-unified-compiler.mjs, compendium shards | in_progress | [#1186](https://github.com/drag0nblad3/pf2edm/pull/1186), [#1187](https://github.com/drag0nblad3/pf2edm/pull/1187), [#1188](https://github.com/drag0nblad3/pf2edm/pull/1188), [#1189](https://github.com/drag0nblad3/pf2edm/pull/1189), checkpoint 5 | DNI first, AST, links, one ir-overrides.json. Supplies entries to 2.2 and 2.3 | `compile-entries.test.ts`, two identical full-archive runs, lint |
-| 3.2 | Compiler | scripts/fuzz-compiled-content.ts and tests | todo | — | Verify references, legal debits and state changes per entry | — |
+| 3.2 | Compiler | scripts/fuzz-compiled-content.ts, fuzz-passive-rules.ts, fuzz-reaction-entries.ts and tests | in_progress | checkpoint 1 | Verify references, legal debits and state changes per entry | Full archive on two seeds with no contradiction, `fuzz-compiled-content.test.ts` with mutations, lint |
 | 3.3 | Compiler | scripts/extract-prose-ir.mjs | todo | — | Scan DNI, validate prose against source, replay arena | — |
 | 4.1 | Retirement | integration and equipment data | todo | — | Equipment and consumables | — |
 | 4.2 | Retirement | spellcasting and spell data | todo | — | Spells and effects | — |
@@ -67,7 +67,7 @@ Baseline reflects general support in core RuleRegistry. Specialized adapters may
 | Effect item lifecycle | `effects/effectItems.ts` mounts literal FlatModifier spell effects by ID; other rule kinds, other packs, tiles and a gameplay caller pending | 1.4 |
 | Action pipeline / trigger bus / resource ledger | Native primitives and transactions exist, unified subscriptions and payments pending | 2.1–2.3 |
 | Self-describing UI/AI bridge | Manual cards and scoring hooks | 2.4 |
-| Offline compiler / headless fuzzer | Audit output and scoped probes, no full IR execution | 3.1–3.3 |
+| Offline compiler / headless fuzzer | Every entry checked against its source; reaction Strikes run in the live engine; other effects need a harness | 3.1–3.3 |
 
 ## Strangler Retirement Ledger
 
@@ -150,6 +150,15 @@ Recommended order: add the deities pack (fonts, domains, favored weapon, sanctif
 - Checkpoint 5: creature triggers. `asSelf` reads a creature's own name as "you" (whole name, "the" plus its last words, or a proper first name). Entries with triggers 78 → 404; fully compiled abilities 23 → 53, adding Nimble Dodge for 29 creatures. A Foundry toggle plus modifier compiles only when the effect sentence states the same bonus. New names for the 2.2 owner: `damageTypeOption`, `naturalReachOption` and `actorDistanceFact` (`core/triggerOptions.mjs`), which must be present whenever such a trigger is evaluated.
 - Player Nimble Dodge still waits on its "not encumbered" requirement sentence.
 - Next in 3.1: Requirements sentences, more effect sentences, then DamageDice, Note and AdjustDegreeOfSuccess rules. Creature Ferocity, Shield Block and Grab point to `@Localize` glossary text that the archive does not carry.
+
+**Active 3.2, checkpoint 1 (2026-12-21).** `bun scripts/fuzz-compiled-content.ts [--seed n]` checks the whole archive in about 20 seconds and runs in the existing CI step. Failures (compiler, engine and source disagree) exit 1. Gaps (nothing could run it) are counted by reason and never pass.
+- Every entry: names, action cost, traits, pool sizes, pool debits, effect order and trigger names are read again from the source. Every manual action is refused by the shared resolver before anything is paid.
+- Passive rules: 1,401 rules in 671 entries agree with a separate reader of the raw rule, over option sets, levels and ranks. This proves the registry result, not that a live owner applies it.
+- Executable actions: 53. Eight reaction Strikes run through `dispatchCombatAction` for an owner whose own sheet or stat block grants them. Offers, reaction debit, multiple attack penalty, damage, disruption and saved-window resume are all compared with the entry.
+- Verified: 0. Seven of those eight lack only the `action.completed` trigger: Stand opens no native window, so `presentTacticalReceipts.ts` still runs it through the legacy board Strike. Monster Hunter also needs its greataxe critical specialization.
+- Other gaps: 31 abilities no live action plays (30 of them creature AC reactions such as Nimble Dodge, which the live route offers only to PCs) and 14 on creatures outside the runtime bestiary.
+- Eligible catalogs (not DNI): L1–5 feats 2,400, R0–3 spells 945, L−1–5 creatures 2,876, L0–4 items 1,824. Non-mechanical items are still counted. A creature counts once, with all its embedded abilities.
+- Next: give Stand a native stationary window and delete the legacy branch, then let the compiler mark verified entries `automated`. A new effect type needs a harness here before its entries can be verified.
 
 **Active 1.3** (survey checkpoint, no code yet). Campaign GrantItem/ChoiceSet blockers: 14 sources, about 82 occurrences. They come in three shapes.
 
