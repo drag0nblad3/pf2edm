@@ -390,7 +390,7 @@ export interface CompiledResource {
   readonly scope: 'owner' | 'source';
   readonly max: number;
   readonly recovery:
-    | { readonly kind: 'daily-preparations' | 'encounter' | 'never' }
+    | { readonly kind: 'daily-preparations' | 'encounter' | 'round' | 'turn' | 'never' }
     | { readonly kind: 'seconds'; readonly seconds: number };
 }
 export interface CompiledEntry {

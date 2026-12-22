@@ -13,7 +13,7 @@ import type { EffectDefinition, RuleEventType, TraitRef } from '../core/contract
 import {entryReactionBindings,type EntryTriggerBinding} from '../core/entryTriggers';
 import {matchesPredicate} from '../core/predicates';
 import {triggerOptions as o} from '../core/triggerOptions.mjs';
-import compiledEntries from '../../../data/compendium/compiled-entries.json';
+import {compiledEntry} from '../imports/compiledEntries';
 import { weaponReady } from '../../playerRules';
 
 const SHIELDED_ATTRITION_SOURCE = 'feats:IQGx2nSNsyPGtzYt';
@@ -24,11 +24,9 @@ type Point = Pick<Combatant,'x'|'y'|'zFt'>;
  * This only discovers eligible reactions; the legacy Strike executor still
  * owns their execution and no new reaction resources are created. */
 type ReactionStrike={actionId:string;bindings:readonly EntryTriggerBinding[];disrupts:EffectDefinition|undefined};
-/** Read once from the compiled entries. An entry that stops compiling to a
- * reaction Strike is a build error, never a silently missing reaction. */
+/** Read once; an entry that is no longer a reaction Strike is a build error. */
 const reactionStrikes:readonly ReactionStrike[]=compiledReactions.map(({actionId,entryId},order)=>{
- const entry=compiledEntries.find(e=>e.sourceId===entryId);
- const bindings=entry?entryReactionBindings({entry,ownerId:actionId,applicationId:actionId,order}):[];
+ const bindings=entryReactionBindings({entry:compiledEntry(entryId),ownerId:actionId,applicationId:actionId,order});
  const effects=bindings[0]?.action.effects??[];
  if(!bindings.length||effects[0]?.type!=='reaction.melee-strike'||effects.slice(1).some(e=>e.type!=='action.disrupt')||effects.length>2)
   throw Error('Not a compiled reaction Strike: '+entryId);

@@ -62,18 +62,33 @@ assert.ok(ancestryAuthorityIssue({...scarredActor,heritageDiehard:undefined},anc
 assert.ok(ancestryAuthorityIssue({...scarredActor,playerHeritage:'Battle-Ready Orc'},ancestryAuthority));
 console.log('Exact heritage Diehard damage, recovery and ownership boundaries passed.');
 
-import {orcFerocityEligible} from '../src/lib/ancestryReactions';
+import {survivalReactionEligible} from '../src/lib/rules/effects/survivalReaction';
+import {refreshDailyResources} from '../src/lib/dailyResources';
 const ferocitySheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),ancestryName:'Orc',heritageName:'Hold-Scarred Orc',selectedFeats:['Orc Ferocity']});
 const ferocious=initializeCombatants([ferocitySheet],{id:'ferocity',title:'Ferocity',subtitle:'',description:'',severity:'Low',xpReward:0,gridWidth:8,gridHeight:8,terrainTiles:[],pcSpawns:[{x:1,y:1}],ambientLight:'bright',enemies:[]},[]).find(c=>c.side==='pc')!;
 const atOne={...ferocious,currentHp:1,conditions:[],reactionAvailable:true};
-assert.equal(orcFerocityEligible(atOne,1,false),true);
-assert.equal(orcFerocityEligible({...atOne,tempHp:2},1,false),false);
-assert.equal(orcFerocityEligible({...atOne,conditions:[condition('Wounded',4)]},1,false),false);
+assert.equal(survivalReactionEligible(atOne,1,false),true);
+assert.equal(survivalReactionEligible({...atOne,tempHp:2},1,false),false);
+assert.equal(survivalReactionEligible({...atOne,conditions:[condition('Wounded',4)]},1,false),false);
 const savedOrc=applyCombatDamage([atOne],{targetId:atOne.id,rawDamage:1,damageType:'fire',extra:{orcFerocity:true}},undefined,()=>1).state[0];
 assert.equal(savedOrc.currentHp,1);assert.equal(savedOrc.reactionAvailable,false);
-assert.equal(getConditionValue(savedOrc,'Wounded'),1);assert.deepEqual(savedOrc.daily?.ancestryUses,['Orc Ferocity']);
-assert.equal(orcFerocityEligible({...savedOrc,reactionAvailable:true},1,false),false);
+assert.equal(getConditionValue(savedOrc,'Wounded'),1);assert.deepEqual(savedOrc.daily?.classFeatureDailyUses,['feats:PlhPpdwIV0rIAJ8K/frequency']);
+assert.equal(survivalReactionEligible({...savedOrc,reactionAvailable:true},1,false),false);
 assert.equal(getConditionValue(applyCombatDamage([atOne],{targetId:atOne.id,rawDamage:1,damageType:'fire'},undefined,()=>1).state[0],'Dying'),1);
+
+assert.throws(()=>applyCombatDamage([{...savedOrc,reactionAvailable:true}],{targetId:atOne.id,rawDamage:1,damageType:'fire',extra:{orcFerocity:true}},undefined,()=>1),/no longer eligible/);
+assert.equal(survivalReactionEligible({...savedOrc,reactionAvailable:true,daily:refreshDailyResources(ferocitySheet,savedOrc.daily)},1,false),true,'daily preparations restore it');
+assert.equal(survivalReactionEligible({...atOne,daily:{...atOne.daily,ancestryUses:['Orc Ferocity']}},1,false),false,'a use recorded by an older save still counts');
+// Ferocity Mimicry: any ancestry, through its archetype, with its own daily use.
+const mimicFeat=(id:string,name:string,level:number)=>({id,name,category:'Archetype' as const,level,summary:name,ruleStatus:'automated' as const,publishedFeatSourceId:id});
+const mimic={...atOne,id:'comb-pc-mimic',playerAncestry:'Human',playerHeritage:'Versatile Human',level:4,
+ feats:[mimicFeat('feats:U9mK9TXbGriGeMOW','Wild Mimic Dedication',2),mimicFeat('feats:P10KdjTbRcgXG0JM','Ferocity Mimicry',4)]};
+assert.equal(survivalReactionEligible(mimic,1,false),true);
+assert.equal(survivalReactionEligible({...mimic,feats:mimic.feats.slice(1)},1,false),false,'needs its dedication');
+const survived=applyCombatDamage([mimic],{targetId:mimic.id,rawDamage:1,damageType:'fire',extra:{orcFerocity:true}},undefined,()=>1).state[0];
+assert.deepEqual([survived.currentHp,survived.reactionAvailable,getConditionValue(survived,'Wounded')],[1,false,1]);
+assert.deepEqual(survived.daily?.classFeatureDailyUses,['feats:P10KdjTbRcgXG0JM/frequency']);
+assert.equal(survivalReactionEligible({...survived,reactionAvailable:true},1,false),false);
 
 import {expectedDiehardAcquisitions,nativeDiehardAcquisition,diehardCheckpointIssue} from '../src/lib/rules/integration/dyingState';
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
