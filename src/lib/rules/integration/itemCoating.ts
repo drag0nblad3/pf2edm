@@ -2,7 +2,7 @@ import type {Combatant,ConditionInstance,ConsumableItem,WeaponAttack} from '../.
 import type {ActionDefinition,ActionRequest,StateChange} from '../core/contracts';
 import type {EffectHandler,EffectInvocation} from '../core/effectRegistry';
 import type {StrikeGeometry} from './atomicStrike';
-import {boundCoating,compiledCoating,coatWeapon,isCoatingDose} from '../effects/compiledCoatings';
+import {type CompiledCoating,boundCoating,compiledCoating,coatWeapon,isCoatingDose} from '../effects/compiledCoatings';
 import {findCompiledEntry} from '../imports/compiledEntries';
 import {payEntryAction} from '../resolution/entryPayment';
 import {heldConsumableLink,releaseHeldConsumable} from '../../combatCarriedItems';
@@ -12,6 +12,11 @@ import {lookupWeaponPropertyRune,weaponAcceptsPropertyRune} from './propertyRune
 import {cannotAct} from '../combat/conditionState';
 import {withinCreatureReach} from '../combat/gridGeometry';
 import {checkCreatureLine} from '../combat/visibility';
+import {applyCombatHealing} from './combatHealing';
+import {settleCombatConditionList} from './combatConditionGrants';
+import {planConditionCounteract,settleConditionCounteract,type DoseRow} from './conditionCounteractDose';
+import {rollReviewedFormula} from './reviewedPrimitiveValues';
+import {dieRollerFromRandom} from '../resolution/checks';
 import {manipulateSequenceEffect} from './manipulateSequenceDefinitions';
 import {actorVerifiedArmorClassBasis} from './stagedEquipmentModifiers';
 
@@ -41,11 +46,18 @@ function weaponIssue(owner:Combatant,w:WeaponAttack|undefined,item:ConsumableIte
  const next=coatWeapon(w,coating);
  if(next===w||coating.tier&&next.attackBonus===w.attackBonus&&next.damageDice===w.damageDice)return 'The weapon already has at least these benefits';
 }
+const paralysisRow=(p:NonNullable<CompiledCoating['paralysis']>):DoseRow=>({rank:p.rank,modifier:p.modifier,conditions:['Paralyzed']});
 /** Everything an oil can go on other than a weapon. */
-function bodyIssue(owner:Combatant,item:ConsumableItem,actorId:string):string|undefined{
+function bodyIssue(owner:Combatant,item:ConsumableItem,actorId:string,state:readonly Combatant[]):string|undefined{
  const coating=compiledCoating(item.equipmentSourceId)!,basis=actorVerifiedArmorClassBasis(owner);
  if(!coating.on)return 'This oil coats only a weapon';
  if(coating.on==='self')return owner.id===actorId?undefined:'This oil works only on the one applying it';
+ if(coating.healing)return owner.currentHp<=0&&owner.defeated||owner.voidHealing||owner.immunities?.includes('healing')?'That creature cannot be healed this way':undefined;
+ if(coating.paralysis){
+  if(coating.paralysis.petrified&&owner.conditions.some(c=>c.name==='Petrified'))return;
+  const plan=planConditionCounteract(paralysisRow(coating.paralysis),owner,undefined,state);
+  return plan.issue??(plan.groups.length?undefined:'That creature is not paralyzed');
+ }
  if(coating.on==='creature')return;
  if(!basis||basis.armorSource==='armor:unarmored')return 'That creature has no verified suit of armor';
  if(!coating.tier)return;
@@ -62,7 +74,7 @@ export function applyCoatingIssue(state:readonly Combatant[],actorId:string|unde
  const owner=state.find(c=>c.id===target.ownerId);
  if(!owner||owner.side!=='pc'||owner.defeated||owner.mergedFamiliar)return 'Choose a willing creature\'s item';
  if(owner.id!==a.id&&(!withinCreatureReach(a,owner,5)||checkCreatureLine(a,owner,g.tileMap,5,true).blocked))return 'The item must be within your reach';
- return target.weaponId===undefined?bodyIssue(owner,item,a.id):weaponIssue(owner,owner.weapons.find(w=>w.id===target.weaponId),item);
+ return target.weaponId===undefined?bodyIssue(owner,item,a.id,state):weaponIssue(owner,owner.weapons.find(w=>w.id===target.weaponId),item);
 }
 /** Every item this oil could coat right now, for the player to choose from. */
 export function coatingTargets(state:readonly Combatant[],actorId:string,itemId:string,g:Pick<StrikeGeometry,'turnOwnerId'|'tileMap'>|undefined):(CoatingTarget&{label:string})[]{
@@ -88,10 +100,13 @@ export function createApplyCoatingHandler(g?:StrikeGeometry):EffectHandler<Comba
  const issue=(state:readonly Combatant[],i:EffectInvocation)=>{const f=coatingFacts(i.action.context.facts);return applyCoatingIssue(state,i.action.context.actorId,f.itemId,f,g);};
  return {type:APPLY_COATING_CHANGE,
   validate(state,i){const m=i.action.definition.id===APPLY_COATING?issue(state,i):'Unbound oil';return m?[{code:'apply-coating-unavailable',ruleId:APPLY_COATING,message:m}]:[];},
-  begin(state,i){
+  begin(state,i,random){
    const m=issue(state,i);if(m)throw Error(m);
-   const {itemId,ownerId,weaponId}=coatingFacts(i.action.context.facts);
-   return {status:'continue',changes:[{id:i.occurrenceId,type:APPLY_COATING_CHANGE,entityId:i.action.context.actorId,source,data:{itemId:String(itemId),ownerId:String(ownerId),...(weaponId===undefined?{}:{weaponId:String(weaponId)})}}],events:[],trace:[]};
+   const {itemId,ownerId,weaponId}=coatingFacts(i.action.context.facts),dice:number[]=[],roll=dieRollerFromRandom(random),owner=state.find(c=>c.id===ownerId)!;
+   const coating=compiledCoating(state.find(c=>c.id===i.action.context.actorId)!.consumables!.find(c=>c.id===itemId)!.equipmentSourceId)!;
+   if(coating.healing)rollReviewedFormula(coating.healing.formula,sides=>{const n=roll(sides);dice.push(n);return n;});
+   if(coating.paralysis)for(const _ of planConditionCounteract(paralysisRow(coating.paralysis),owner,undefined,state).groups??[])dice.push(roll(20));
+   return {status:'continue',changes:[{id:i.occurrenceId,type:APPLY_COATING_CHANGE,entityId:i.action.context.actorId,source,data:{itemId:String(itemId),ownerId:String(ownerId),...(weaponId===undefined?{}:{weaponId:String(weaponId)}),...(dice.length?{dice}:{})}}],events:[],trace:[]};
   }};
 }
 export function applyCoatingChange(state:readonly Combatant[],change:StateChange,g?:StrikeGeometry):Combatant[]{
@@ -105,5 +120,20 @@ export function applyCoatingChange(state:readonly Combatant[],change:StateChange
  const same=(c:ConditionInstance)=>(c.sourceId===sourceId||!!coating.bane&&!!compiledCoating(c.sourceId)?.bane)&&(weaponId===undefined?onArmor(c):c.name==='Item Coating'&&c.weaponId===weaponId);
  const entry=findCompiledEntry(sourceId)!,action=entry.actions[0];
  const spent=payEntryAction({actor:releaseHeldConsumable(actor,item),entry,actionId:action.id,applicationId:item.id,actionsPaid:true});
- return state.map(c=>c.id===actor.id?spent:c).map(c=>c.id===ownerId?{...c,conditions:[...c.conditions.filter(k=>!same(k)),effect]}:c);
+ const dice=Array.isArray(change.data.dice)?change.data.dice as readonly number[]:[];
+ const paid=state.map(c=>c.id===actor.id?spent:c),owner=paid.find(c=>c.id===ownerId)!;
+ if(coating.paralysis){
+  const petrified=!!coating.paralysis.petrified&&owner.conditions.some(c=>c.name==='Petrified');
+  const treated=dice.length?settleConditionCounteract(paralysisRow(coating.paralysis),owner,dice,undefined,state):owner;
+  return paid.map(c=>c.id===ownerId?petrified?settleCombatConditionList(treated,treated.conditions.filter(k=>k.name!=='Petrified')):treated:c);
+ }
+ if(coating.healing){
+  let cursor=0;
+  const rolled=rollReviewedFormula(coating.healing.formula,sides=>{const n=dice[cursor++];if(!Number.isSafeInteger(n)||n<1||n>sides)throw Error('Invalid salve die');return n;});
+  const burned=owner.conditions.filter(c=>c.name==='Recent Fire Damage').reduce((n,c)=>n+(c.value??0),0);
+  if(cursor!==dice.length)throw Error('Invalid salve dice');
+  const healed=applyCombatHealing(paid,owner.id,rolled+Math.min(coating.healing.recentFire,burned),{magical:true}).state;
+  return healed.map(c=>c.id===ownerId?{...c,conditions:[...c.conditions.filter(k=>!same(k)),effect]}:c);
+ }
+ return paid.map(c=>c.id===ownerId?{...c,conditions:[...c.conditions.filter(k=>!same(k)),effect]}:c);
 }
