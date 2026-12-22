@@ -251,6 +251,12 @@ jobs:
           - src/lib/rules/integration/legacyReactiveStrike.ts
           - src/lib/rules/integration/manipulateReactionDriver.ts
           - src/lib/rules/integration/movementDepartureReactions.ts
+          - src/lib/rules/integration/stationaryMoveReactions.ts
+          - src/lib/rules/integration/strikeDefensiveReactions.ts
+          - src/lib/rules/integration/combatDamage.ts
+          - src/lib/rules/integration/dyingState.ts
+          - src/lib/rules/effects/survivalReaction.ts
+          - src/lib/rules/resolution/entryPayment.ts
           - src/lib/rules/imports/actionGrants.ts
           - tests/fuzz-compiled-content.test.ts
           - tests/compile-entries.test.ts
@@ -459,6 +465,7 @@ jobs:
           - scripts/player-*.ts
           - tests/player-*.test.ts
           - tests/foundry-ci-policy.test.mjs
+          - .github/workflows/ci-passed.yml
           - tests/automatic-integration-*.mjs
           - tests/automatic-integration-gate.test.ts
           - .github/workflows/ci.yml
@@ -492,6 +499,7 @@ jobs:
           - scripts/player-*.ts
           - tests/player-*.test.ts
           - tests/foundry-ci-policy.test.mjs
+          - .github/workflows/ci-passed.yml
           - tests/automatic-integration-*.mjs
           - tests/automatic-integration-gate.test.ts
           - .github/workflows/ci.yml
@@ -1415,7 +1423,7 @@ jobs:
     - name: 'foundry-unified-compiler: entry emission'
       id: foundry_unified_compiler_3
       if: ${{ steps.ci_deps.outcome == 'success' && !cancelled() && needs.changes.outputs.run_foundry_unified_compiler == 'true' && steps.foundry_unified_compiler_1.outcome != 'failure' }}
-      run: bun tests/compile-entries.test.ts && bun tests/entry-triggers.test.ts && bun tests/compiled-entry.test.ts && bun tests/fuzz-compiled-content.test.ts && bun scripts/compile-entries.ts --check && bun scripts/fuzz-compiled-content.ts
+      run: bun tests/compile-entries.test.ts && bun tests/entry-triggers.test.ts && bun tests/compiled-entry.test.ts && bun tests/fuzz-compiled-content.test.ts && bun scripts/fuzz-compiled-content.ts --check
       env:
         GROUP_TEMP: ${{ runner.temp }}/foundry-unified-compiler
       timeout-minutes: 5
