@@ -6,7 +6,7 @@ import {checkPassiveRules,sourcePredicate,sourceValue} from '../scripts/fuzz-pas
 import {checkCoatingEntry,pinnedCoating,type PinnedCoating} from '../scripts/fuzz-coating-entries';
 import {linkedEffect} from '../scripts/fuzz-dose-grants';
 import {checkItemEntry} from '../scripts/fuzz-item-entries';
-import {checkDefenseEntry} from '../scripts/fuzz-defense-entries';
+import {checkCreatureBlock,checkDefenseEntry} from '../scripts/fuzz-defense-entries';
 import {checkPoisonEntry,publishedPoison,type PublishedPoison} from '../scripts/fuzz-poison-entries';
 import {checkPlayerDefense} from '../scripts/fuzz-player-defenses';
 import {checkReactionEntry} from '../scripts/fuzz-reaction-entries';
@@ -118,6 +118,16 @@ assert.match(defends(reactiveShield,e=>{e.actions[0].effects[0].data.appliesTo='
 assert.match(defends(block,without('event:damage:physical-attack')),/fire.*was not offered/);
 assert.match(defends(block,without('self:shield-raised')),/was not offered/);
 assert.match(defends(block,e=>{e.actions[0].effects[0].data.prevents='nothing';}),/lost \d+ Hit Points/);
+
+// A creature blocks with the shield its stat block prints.
+const warrior='pathfinder-monster-core:IjFlp5eVVTEg902W/item:lVlVBDbI1hREH2cQ';
+const creatureBlocks=(edit?:(e:Loose)=>void)=>{const expect=structuredClone(entry(warrior));edit?.(expect as unknown as Loose);return checkCreatureBlock(entry(warrior),rng(),96,expect).failures.join('; ');};
+assert.equal(creatureBlocks(),'');
+assert.match(creatureBlocks(without('event:damage:physical-attack')),/fire.*was not offered/);
+assert.match(creatureBlocks(without('self:shield-raised')),/was not offered/);
+assert.match(creatureBlocks(e=>{e.actions[0].effects[0].data.prevents='nothing';}),/lost \d+ Hit Points/);
+// Not placed with a shield: it also carries a two-handed bow, which nothing would make it swap to.
+assert.deepEqual(checkCreatureBlock({...entry(warrior),sourceId:'pathfinder-monster-core:NW68bxCLC6oDHxL9/item:ZAfWR0kF2UEGEEDh'},rng()).gaps,['creature is placed without its shield']);
 
 // Timed drinks: the text, the pinned effect item and the live grant must agree.
 const tonic=(id:string,edit:(data:{seconds:number;grants:Record<string,unknown>[]})=>void,d=docs.find(x=>x.id===id)!)=>{
