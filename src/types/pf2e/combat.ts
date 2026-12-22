@@ -275,6 +275,8 @@ export interface ConditionInstance {
   sourceId?: string;
   /** Stable grant identity within the source actor; distinct grants never overwrite each other. */
   applicationId?: string;
+  /** The creature type of a bane oil on this weapon. */
+  baneType?: import('../../lib/rules/integration/propertyRuneCatalog').BaneType;
   /** Source-reviewed grant removable by its recipient's one-action Interact.
    * Checked removal uses the original spellDC and a normal Athletics check (not an attack). */
   interactRecovery?: 'self'|'self-athletics';

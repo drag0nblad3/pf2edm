@@ -2,12 +2,13 @@ import type {Combatant,ConditionInstance,ConsumableItem,WeaponAttack} from '../.
 import type {ActionDefinition,ActionRequest,StateChange} from '../core/contracts';
 import type {EffectHandler,EffectInvocation} from '../core/effectRegistry';
 import type {StrikeGeometry} from './atomicStrike';
-import {compiledCoating,coatWeapon,isCoatingDose} from '../effects/compiledCoatings';
+import {boundCoating,compiledCoating,coatWeapon,isCoatingDose} from '../effects/compiledCoatings';
 import {findCompiledEntry} from '../imports/compiledEntries';
 import {payEntryAction} from '../resolution/entryPayment';
 import {heldConsumableLink,releaseHeldConsumable} from '../../combatCarriedItems';
 import {availableHands} from '../../playerEquipmentRules';
 import {runicWeaponEligible} from '../../playerRules';
+import {lookupWeaponPropertyRune,weaponAcceptsPropertyRune} from './propertyRuneCatalog';
 import {cannotAct} from '../combat/conditionState';
 import {withinCreatureReach} from '../combat/gridGeometry';
 import {checkCreatureLine} from '../combat/visibility';
@@ -32,11 +33,14 @@ export function applyCoatingRequest(id:string,actorId:string,itemId:string,targe
 }
 const onArmor=(c:ConditionInstance)=>c.name==='Item Coating'&&!c.weaponId;
 function weaponIssue(owner:Combatant,w:WeaponAttack|undefined,item:ConsumableItem):string|undefined{
- if(!compiledCoating(item.equipmentSourceId)!.weapon)return 'This oil does not go on a weapon';
+ const coating=boundCoating(item.equipmentSourceId,item.baneType);
+ if(!coating)return 'Record this oil\'s creature type in the inventory first';
+ if(!coating.weapon)return 'This oil does not go on a weapon';
  if(!w||!runicWeaponEligible(w)||w.weaponCategory==='unarmed')return 'Choose a weapon to coat';
- if(coatWeapon(w,compiledCoating(item.equipmentSourceId)!)===w||compiledCoating(item.equipmentSourceId)!.tier&&unchanged(w,item))return 'The weapon already has at least these benefits';
+ if(coating.edged&&!weaponAcceptsPropertyRune(w,lookupWeaponPropertyRune('keen')!))return 'This oil needs a melee weapon that deals piercing or slashing damage';
+ const next=coatWeapon(w,coating);
+ if(next===w||coating.tier&&next.attackBonus===w.attackBonus&&next.damageDice===w.damageDice)return 'The weapon already has at least these benefits';
 }
-const unchanged=(w:WeaponAttack,item:ConsumableItem)=>{const next=coatWeapon(w,compiledCoating(item.equipmentSourceId)!);return next.attackBonus===w.attackBonus&&next.damageDice===w.damageDice;};
 /** Everything an oil can go on other than a weapon. */
 function bodyIssue(owner:Combatant,item:ConsumableItem,actorId:string):string|undefined{
  const coating=compiledCoating(item.equipmentSourceId)!,basis=actorVerifiedArmorClassBasis(owner);
@@ -95,9 +99,10 @@ export function applyCoatingChange(state:readonly Combatant[],change:StateChange
  if(change.source.id!==APPLY_COATING||applyCoatingIssue(state,change.entityId,itemId,{ownerId,weaponId},g))throw Error('Invalid oil application');
  const actor=state.find(c=>c.id===change.entityId)!,item=actor.consumables!.find(i=>i.id===itemId)!,sourceId=item.equipmentSourceId!,coating=compiledCoating(sourceId)!;
  const now=g?.nowSeconds,clock=coating.seconds>60&&Number.isSafeInteger(now)&&now!>=0;
- const effect:ConditionInstance={name:'Item Coating',sourceId,...(weaponId===undefined?{}:{weaponId:String(weaponId)}),
+ const effect:ConditionInstance={name:'Item Coating',sourceId,...(coating.bane==='chosen'?{baneType:item.baneType}:{}),...(weaponId===undefined?{}:{weaponId:String(weaponId)}),
   ...(clock?{expiresAtSeconds:now!+coating.seconds}:{durationRounds:coating.seconds/6,expiresOnId:actor.id,expiresAt:'start'})};
- const same=(c:ConditionInstance)=>c.sourceId===sourceId&&(weaponId===undefined?onArmor(c):c.name==='Item Coating'&&c.weaponId===weaponId);
+ // A new application replaces the last one; so does any other bane oil.
+ const same=(c:ConditionInstance)=>(c.sourceId===sourceId||!!coating.bane&&!!compiledCoating(c.sourceId)?.bane)&&(weaponId===undefined?onArmor(c):c.name==='Item Coating'&&c.weaponId===weaponId);
  const entry=findCompiledEntry(sourceId)!,action=entry.actions[0];
  const spent=payEntryAction({actor:releaseHeldConsumable(actor,item),entry,actionId:action.id,applicationId:item.id,actionsPaid:true});
  return state.map(c=>c.id===actor.id?spent:c).map(c=>c.id===ownerId?{...c,conditions:[...c.conditions.filter(k=>!same(k)),effect]}:c);
