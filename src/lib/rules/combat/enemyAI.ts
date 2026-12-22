@@ -25,6 +25,7 @@ import {scamperReachableCells,planScamperMove} from '../integration/ancestryActi
 import {ownsMonsterScamper} from '../integration/publishedScamper';
 import {isPreparedEnemySave} from '../integration/publishedEnemySaveSpells';
 import {choosePublishedStrikeSeries,type StrikeSeriesSelection} from '../integration/publishedStrikeSeries';
+import {chooseFreeStrikeFollowup} from '../integration/freeStrikeFollowup';
 import {chooseRadialFollowup} from '../integration/radialStrikeFollowup';
 import {chooseEnemyWeaponParry} from '../integration/weaponParryAction';
 import {enemyAbilityIssue,enemyMendingTargets,areaAimAcceptable,debuffTarget,ordinaryEnemyHostileTarget} from './enemyAbilityLimits';
@@ -44,7 +45,7 @@ import {chooseBosunCommand,type BosunCommandMode} from '../integration/bosunComm
 import {packTargetKnown,packSeekIssue} from '../integration/packAnimalSeek';
 import {chooseHeldDamageAction} from '../integration/monsterConstrict';
 import {planSwallowWhole} from '../integration/publishedSwallowWhole';
-import {isReviewedGrabWeapon,reviewedGrabWeapon,monsterGrabIssue,chooseGrabRenewal,chooseImprovedGrab} from '../integration/monsterGrab';
+import {isReviewedGrabWeapon,reviewedGrabWeapon,monsterGrabIssue,chooseGrabRenewal} from '../integration/monsterGrab';
 import {reviewedPackAttack,reviewedWolfJaws,wolfKnockdownIssue} from '../integration/packAnimals';
 import {countAlliesWithMeleeReach} from '../integration/meleeReach';
 import {chooseAstralPounce,type PounceSelection} from '../integration/astralPounce';
@@ -97,7 +98,7 @@ export interface EnemyDecision {
   burrowSurface?:boolean;
   swimTogether?:SwimTogetherSelection;
   rush?:RushSelection;
-  type: 'hide' | 'scamper' | 'stand' | 'retch' | 'escape' | 'regrip' | 'pickup' | 'parry' | 'raise-shield' | 'third-action' | 'move' | 'fly' | 'strike' | 'reload' | 'stow' | 'draw' | 'ability' | 'followup' | 'radial-followup' | 'strike-series' | 'diversion-sneak' | 'steal-shadow' | 'wriggling-rush' | 'burrow' | 'swallow-whole' | 'monster-grab' | 'improved-grab' | 'blood-drain' | 'blood-nourishment' | 'mist-constrict' | 'wolf-worry' | 'moray-jaws' | 'pike' | 'command' | 'swig' | 'draw-bottle' | 'heft-crate' | 'object-strike-series' | 'clockwork-defense' | 'poison-tooth' | 'swim-together' | 'animal-shield' | 'drench' | 'pack-seek' | 'astral-pounce' | 'astral-blink' | 'authored-charge' | 'terrain-consumable' | 'change-creature-form' | 'innate-self-size' | 'innate-teleport' | 'jet' | 'feed' | 'go-dark' | 'end';
+  type: 'hide' | 'scamper' | 'stand' | 'retch' | 'escape' | 'regrip' | 'pickup' | 'parry' | 'raise-shield' | 'third-action' | 'move' | 'fly' | 'strike' | 'reload' | 'stow' | 'draw' | 'ability' | 'followup' | 'radial-followup' | 'strike-series' | 'diversion-sneak' | 'steal-shadow' | 'wriggling-rush' | 'burrow' | 'swallow-whole' | 'monster-grab' | 'improved-grab' | 'improved-knockdown' | 'improved-push' | 'blood-drain' | 'blood-nourishment' | 'mist-constrict' | 'wolf-worry' | 'moray-jaws' | 'pike' | 'command' | 'swig' | 'draw-bottle' | 'heft-crate' | 'object-strike-series' | 'clockwork-defense' | 'poison-tooth' | 'swim-together' | 'animal-shield' | 'drench' | 'pack-seek' | 'astral-pounce' | 'astral-blink' | 'authored-charge' | 'terrain-consumable' | 'change-creature-form' | 'innate-self-size' | 'innate-teleport' | 'jet' | 'feed' | 'go-dark' | 'end';
   strikeSeries?:StrikeSeriesSelection;
   diversionSneak?:DiversionSneakSelection;
   followup?: 'grab'|'knockdown';
@@ -141,8 +142,8 @@ export function decideEnemyAction(
   random:()=>number=Math.random,
   battleMemory?: EnemyBattleMemory
 ): EnemyDecision {
-  const freeGrab=nativeGeometry?.strike&&chooseImprovedGrab(enemy,allCombatants,nativeGeometry.strike);
-  if(freeGrab)return {type:'improved-grab',targetId:freeGrab};
+  const free=nativeGeometry?.strike&&chooseFreeStrikeFollowup(enemy,allCombatants,nativeGeometry.strike);
+  if(free)return free;
   if (cannotAct(enemy) || combatActionRestrictions(enemy,{id:'enemy-turn',traits:[]}).length) return {type:'end'};
   if(enemy.actionsRemaining<=0){
     // The bonus pool is restricted, not a fourth unrestricted action. Use

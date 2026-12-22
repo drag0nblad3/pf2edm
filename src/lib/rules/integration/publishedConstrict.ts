@@ -4,7 +4,6 @@ import type {HeldDamagePolicy} from './heldDamageDefinitions';
 import {ownedSenseSource} from './publishedSenseSource';
 import {reviewedGrabWeapon} from './monsterGrab';
 import {publishedManeuverRecords} from './publishedManeuverSources';
-import catalog from '../../../data/compendium/runtime-monster-maneuvers.json';
 import dni from '../../../data/compendium/content-dni.json';
 
 /** Standard one-action Constrict, derived from the complete
@@ -13,7 +12,7 @@ import dni from '../../../data/compendium/content-dni.json';
  * creature-name dispatch or new held-damage executor. */
 export function publishedConstrictProfile(a:Combatant):(HeldDamagePolicy&{delta:number;weaponId:string})|undefined{
  const root=ownedSenseSource(a);
- if(!root||dni.archiveRevision!==catalog.revision||dni.entries.some(e=>e.status==='DNI'&&(e.id===root.id||('root' in e&&e.root===root.id&&'ability' in e&&e.ability==='Constrict'))))return;
+ if(!root||dni.entries.some(e=>e.status==='DNI'&&(e.id===root.id||('root' in e&&e.root===root.id&&'ability' in e&&e.ability==='Constrict'))))return;
  const records=root.abilities?.filter(v=>v.name==='Constrict'||v.slug==='constrict')??[];
  const owned=a.abilities?.filter(v=>v.name==='Constrict'||v.ruleSlug==='constrict')??[];
  if(records.length!==1||owned.length!==1)return;

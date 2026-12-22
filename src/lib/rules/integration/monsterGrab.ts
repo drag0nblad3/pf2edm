@@ -98,7 +98,7 @@ const held=(c:Combatant)=>c.conditions.filter(v=>v.name==='Grabbed'||v.name==='R
 const ownHold=(a:Combatant,t:Combatant)=>held(t).find(v=>v.sourceId===a.id);
 export const hasReviewedMultipleGrabLimbs=(a:Combatant)=>isPublishedMultiGrabRoot(a.monsterSaveRoot?.parentId??'');
 export function reviewedHoldWeapon(a:Combatant,c:ConditionInstance):WeaponAttack|undefined{
- if(hasReviewedMultipleGrabLimbs(a))return a.weapons.find(w=>w.id===c.holdingWeaponId&&publishedManeuverWeapon(a,w,'grab'));
+ if(hasReviewedMultipleGrabLimbs(a))return a.weapons.find(w=>w.id===c.holdingWeaponId&&reviewedGrabWeapon(a,w));
  if(c.holdingWeaponId!==undefined)return;
  return a.weapons.find(w=>reviewedGrabWeapon(a,w));
 }
@@ -117,7 +117,7 @@ function reviewedLimbInventoryValid(state:readonly Combatant[]){
 export function canAllocateReviewedHold(state:readonly Combatant[],a:Combatant,t:Combatant,w:WeaponAttack){
  const others=state.filter(c=>c.id!==t.id).flatMap(c=>held(c).filter(k=>k.sourceId===a.id));
  if(!others.length)return true;
- return hasReviewedMultipleGrabLimbs(a)&&publishedManeuverWeapon(a,w,'grab')&&reviewedLimbInventoryValid(state)&&
+ return hasReviewedMultipleGrabLimbs(a)&&reviewedGrabWeapon(a,w)&&reviewedLimbInventoryValid(state)&&
   others.every(c=>{const used=reviewedHoldWeapon(a,c);return !!used&&used.id!==w.id;});
 }
 /** Do not invent a second capacity for a singular published attack entry. */
