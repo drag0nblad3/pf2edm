@@ -15,7 +15,7 @@ import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
 const runtime=runtimeFile as unknown as CompiledEntry[];
 const wanted=new Set(Object.keys(overrides.entries).concat('feats:PlhPpdwIV0rIAJ8K','pathfinder-monster-core:6mdq7UV9gFXAEOpJ'));
 const docs:SourceDoc[]=[];
-for(const file of ['actions-001','feats-001','feats-002','feats-003','equipment-001','equipment-002','equipment-003','pathfinder-monster-core-001','pathfinder-monster-core-002','pathfinder-monster-core-003','pathfinder-npc-core-001','pathfinder-npc-core-002'])
+for(const file of ['actions-001','feats-001','feats-002','feats-003','equipment-001','equipment-002','equipment-003','pathfinder-monster-core-001','pathfinder-monster-core-002','pathfinder-monster-core-003','pathfinder-monster-core-2-001','pathfinder-monster-core-2-002','pathfinder-monster-core-2-003','pathfinder-npc-core-001','pathfinder-npc-core-002'])
  for(const line of readFileSync(new URL('../data/pf2e-source/'+file+'.jsonl',import.meta.url),'utf8').split('\n'))
   if(line){const d=JSON.parse(line) as SourceDoc;if(wanted.has(d.id)||runtime.some(e=>e.sourceId.split('/item:')[0]===d.id))docs.push(d);}
 const reviewed=Object.fromEntries(Object.entries(overrides.entries).filter(([id])=>docs.some(d=>d.id===id)));
@@ -47,6 +47,10 @@ caught(standStill,change(entry(standStill),e=>{e.triggers=structuredClone(entry(
 caught(disruptPrey,change(entry(disruptPrey),e=>{e.triggers=structuredClone(entry(reactive).triggers) as never;}),/was not offered/);
 caught(reactive,change(entry(reactive),e=>{e.actions[0].effects[1].data={};}),/departure.*did not disrupt/);
 caught(standStill,change(entry(standStill),e=>{e.actions[0].effects[1].when!.outcomes=['success'];}),/did not (?:disrupt|finish)/);
+// A weapon-limited reaction must Strike with that attack and no other.
+const limited=runtime.find(e=>e.actions[0].effects[0].data.weapon)!;
+assert.deepEqual(checkReactionEntry(entry(limited.sourceId),runtime,rng(),40).failures,[]);
+assert.ok(checkReactionEntry(entry(limited.sourceId),runtime,rng(),40,change(limited,e=>{e.actions[0].effects[0].data.weapon='claw';})).failures.length);
 // Survival: the published trigger, daily limit and result each matter.
 const survival=entry('feats:PlhPpdwIV0rIAJ8K');
 const survivalCaught=(expect:CompiledEntry,message:RegExp)=>{

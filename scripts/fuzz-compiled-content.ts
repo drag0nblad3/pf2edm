@@ -144,11 +144,13 @@ export function fuzz(docs:readonly SourceDoc[],entries:readonly CompiledEntry[],
  return {seed,entries:entries.length,passive,executable,verified:[...verified].sort(),gaps:sorted(gaps),catalogs:sorted(catalogs),failures};
 }
 /** The entries play reads, marked automated. Every one must have been verified
- * by this very report; a live entry nobody could verify stops the build. */
+ * by this very report. A stat block's own ability that could not be is left out,
+ * so play does not offer it; any other unverified entry stops the build, because
+ * a live owner depends on it. */
 export function certify(entries:readonly CompiledEntry[],report:Pick<FuzzReport,'verified'|'failures'>):CompiledEntry[]{
  if(report.failures.length)throw Error('Not certified: '+report.failures[0]);
  const verified=new Set(report.verified);
- return runtimeEntries(entries).map(e=>{
+ return runtimeEntries(entries).filter(e=>verified.has(e.sourceId)||!e.sourceId.includes('/item:')).map(e=>{
   if(!verified.has(e.sourceId))throw Error('Not certified: '+e.sourceId+' is live but unverified');
   return {...e,status:'automated' as const,unresolvedClauses:[]};
  });
