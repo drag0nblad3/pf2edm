@@ -919,7 +919,7 @@ console.log('Acid Grip: a pushed rider is moved off its mount; a pushed mount ca
  const kept=resumeCompiledEffectSpell(asked.snapshot,{id:'fb-orc-yes',transactionId:pending.request.id,windowId:pending.windowId!,choiceId:choice.id},asked.snapshot.revision,board,{next:()=>.5});
  assert.equal(kept.status,'completed',JSON.stringify(kept.status==='rejected'?kept.issues:kept.status));
  const up=kept.snapshot.state.find(c=>c.id===orc.id)!;
- assert.equal(up.currentHp,1);assert.equal(up.reactionAvailable,false);assert.ok(up.daily?.ancestryUses?.includes('Orc Ferocity'));
+ assert.equal(up.currentHp,1);assert.equal(up.reactionAvailable,false);assert.ok(up.daily?.classFeatureDailyUses?.includes('feats:PlhPpdwIV0rIAJ8K/frequency'));
  assert.ok(!up.conditions.some(c=>c.name==='Dying'||c.name==='Unconscious'));
  const down=resumeCompiledEffectSpell(asked.snapshot,{id:'fb-orc-no',transactionId:pending.request.id,windowId:pending.windowId!,choiceId:null},asked.snapshot.revision,board,{next:()=>.5});
  assert.equal(down.status,'completed');
