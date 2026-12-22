@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import { awaitingVerification, compileDocs, compileEntry, runtimeEntries, serializeEntries, type SourceDoc, type Glossary } from '../scripts/compile-entries';
+import { archiveGlossary, awaitingVerification, compileDocs, compileEntry, runtimeEntries, serializeEntries, type SourceDoc, type Glossary } from '../scripts/compile-entries';
 import {parseAfflictionEffects,parseEffects} from '../scripts/entry-effects-grammar.mjs';
 import overrides from '../src/data/compendium/ir-overrides.json';
 import {RuleRegistry} from '../src/lib/rules/core/ruleRegistry';
@@ -194,8 +194,9 @@ const all=compileDocs(pinned.values());
 assert.ok(all.every(e=>e.status!=='automated'));
 assert.deepEqual(compileDocs([...pinned.values()].reverse()),all,'input order does not matter');
 // A glossary link compiles only as the whole text, under its exact name.
+const glossaryReviewed=overrides.glossary;
 {
- const strike=pinned.get('actions:KAVf7AmRnbCAHrkT')!,key='PF2E.NPC.Abilities.Glossary.ReactiveStrike',table={[key]:{name:'Reactive Strike',source:strike.id}};
+ const strike=pinned.get('actions:KAVf7AmRnbCAHrkT')!,all=archiveGlossary('data/pf2e-source'),key='PF2E.NPC.Abilities.Glossary.ReactiveStrike',table={[key]:all[key]};
  const beast=(name:string,text:string,attacks:string[]=[])=>({id:'zoo:beast',sourceId:'beast',name:'Beast',type:'npc',pack:'zoo',system:{},items:[{id:'zoo:beast/item:a',sourceId:'a',name,type:'action',pack:'zoo',
   system:{actionType:{value:'reaction'},traits:{value:[]},rules:[],description:{value:text}}},...attacks.map((n,i)=>({id:'zoo:beast/item:m'+i,sourceId:'m'+i,name:n,type:'melee',pack:'zoo',system:{}}))]}) as unknown as SourceDoc;
  const compiled=(name:string,text:string,rows:object=table)=>compileDocs([strike,beast(name,text)],{[strike.id]:reviewed[strike.id]},rows as Glossary).find(e=>e.sourceId==='zoo:beast/item:a')!;
@@ -203,10 +204,22 @@ assert.deepEqual(compileDocs([...pinned.values()].reverse()),all,'input order do
  assert.deepEqual([full.actions[0].automation,full.triggers.length,full.actions[0].effects.map(e=>e.id)],['automated',4,['zoo:beast/item:a/strike','zoo:beast/item:a/disrupt']]);
  for(const [name,text,rows] of [['Reactive Strike (Jaws Only)',link],['Reactive Strike',link+'<p>Only with its jaws.</p>'],['Reactive Strike',link,{}]] as const)
   assert.equal(compiled(name,text,rows).actions[0].automation,'manual',name+text);
+ // The pinned text itself: a changed or qualified sentence compiles nothing.
+ for(const [from,to] of [['makes a ranged attack','casts a spell'],['disrupts that action','disrupts that action once'],['<strong>Trigger</strong>','<strong>Requirements</strong> It is raging.</p><p><strong>Trigger</strong>']]as const){
+  assert.ok(all[key].includes(from),from);
+  assert.equal(compiled('Reactive Strike',link,{[key]:all[key].replace(from,to)}).actions[0].automation,'manual',to);
+ }
+ const block='PF2E.NPC.Abilities.Glossary.ShieldBlock',shield=(rows:Glossary,flavor=glossaryReviewed)=>compileDocs([beast('Shield Block','<p>@Localize['+block+']</p>')],{},rows,flavor).find(e=>e.sourceId==='zoo:beast/item:a')!;
+ assert.deepEqual([shield(all).triggers.map(t=>t.event),shield(all).actions[0].effects.map(e=>e.data)],[['damage.before'],[{prevents:'hardness',remainder:'defender-and-shield'}]]);
+ assert.throws(()=>shield(all,{[block]:{flavor:['Not in the text.']}}),/Glossary correction does not compile/);
+ // The wrong text under this name, as one Foundry creature has, is not used.
+ assert.equal(compiled('Attack of Opportunity','<p>@Localize['+block+']</p>',all).actions[0].automation,'manual');
+ const ferocity=compileDocs([beast('Ferocity','<p>@Localize[PF2E.NPC.Abilities.Glossary.Ferocity]</p>')],{},all,glossaryReviewed).find(e=>e.sourceId==='zoo:beast/item:a')!;
+ assert.deepEqual([ferocity.triggers.map(t=>t.event),ferocity.actions[0].effects[0].data],[['damage.before'],{hitPoints:1,wounded:1}]);
+ assert.match(JSON.stringify(ferocity.triggers[0].predicate),/not-instant-death.*wounded.*3/);
  // "(Jaws Only)" needs exactly one published attack of that name.
  const limited=(attacks:string[])=>compileDocs([strike,beast('Reactive Strike (Jaws Only)',link,attacks)],{[strike.id]:reviewed[strike.id]},table).find(e=>e.sourceId==='zoo:beast/item:a')!.actions[0];
  assert.equal(limited(['Jaws','Tail']).effects[0].data.weapon,'jaws');
  for(const attacks of [['Tail'],['Jaws','Jaws']])assert.equal(limited(attacks).automation,'manual',attacks.join());
- assert.throws(()=>compileDocs([strike,beast('Reactive Strike',link)],{},table),/does not compile in full/);
 }
 console.log('Compiled entries from the archive: '+all.length+' actions, feats and items pass');

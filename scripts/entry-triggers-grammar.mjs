@@ -1,6 +1,6 @@
 // Closed grammar for published Trigger sentences. A sentence compiles only when
 // the whole of it matches; anything else stays in the entry's unresolved text.
-import {actorDistanceFact,damageTypeOption,naturalReachOption,triggerOptions} from '../src/lib/rules/core/triggerOptions.mjs';
+import {actorDistanceFact,selfWoundedFact,damageTypeOption,naturalReachOption,triggerOptions} from '../src/lib/rules/core/triggerOptions.mjs';
 const damageTypes='acid|bleed|bludgeoning|cold|electricity|fire|force|mental|piercing|poison|slashing|sonic|spirit|vitality|void';
 const within=feet=>({numeric:{operator:'lte',left:{fact:actorDistanceFact},right:{constant:Number(feet)}}});
 const o=triggerOptions,option=k=>({option:o[k]}),trait=id=>({trait:{domain:'action',id}});
@@ -40,9 +40,17 @@ const rows=[
  ['a creature targets you with an attack and you can see the attacker',()=>[when('check.before',option('attack'),option('targetsSelf'),option('seen'))]],
  ['an enemy hits you with a melee strike',()=>[when('check.degree',option('attack'),option('targetsSelf'),option('enemy'),option('meleeStrike'),option('hit'))]],
  ["(?:an enemy|a foe) critically hits you with a melee strike",()=>[when('check.degree',option('attack'),option('targetsSelf'),option('enemy'),option('meleeStrike'),option('criticalHit'))]],
+ ['you has (?:your|its) shield raised and takes damage from a physical attack',()=>[when('damage.before',option('targetsSelf'),option('physicalAttack'),option('shieldRaised'))]],
  ['while you have your shield raised, you would take (?:damage from a physical attack|physical damage \\(bludgeoning, piercing, or slashing\\) from an attack)',()=>[when('damage.before',option('targetsSelf'),option('physicalAttack'),option('shieldRaised'))]],
  ['you would be reduced to 0 hit points but not immediately killed',()=>[when('damage.before',option('targetsSelf'),option('toZero'),option('survivable'))]],
 ].map(([source,build])=>[new RegExp('^(?:'+source+')$'),build]);
+
+/** A reaction that stops its owner from falling must answer before the damage
+ * settles, and can never prevent an instant death. Its own text may also stop
+ * it from working at a Wounded value.
+ * @param {number} [limit] */
+export const insteadOfFalling=limit=>[when('damage.before',option('targetsSelf'),option('toZero'),option('survivable'),
+ ...(limit===undefined?[]:[{numeric:{operator:'lt',left:{fact:selfWoundedFact},right:{constant:limit}}}]))];
 
 // Requirements that a defender's own state settles at the trigger.
 const requirements=[
