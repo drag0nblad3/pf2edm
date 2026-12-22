@@ -1,5 +1,6 @@
 // Closed grammar for published effect text. An ability compiles only when every
 // sentence matches a row or is reviewed flavor; otherwise nothing compiles.
+import {doseEffects,doseRider} from './entry-dose-grammar.mjs';
 import {asSelf} from './entry-triggers-grammar.mjs';
 const subject="(?:you|they|it|the [a-z][a-z' -]*)";
 const possessive="(?:your|its|their|the [a-z][a-z' -]*'s?)";
@@ -13,8 +14,6 @@ const rows=[
   ()=>({strike:{multipleAttackPenalty:'ignored'}})],
  ["you gains? an? \\+([1-9]) (circumstance|status|item) bonus to (?:(?:your|its|their|his|her) )?(?:ac|armor class) against the triggering attack",
   ([,value,type])=>({effect:{id:'defend',type:'reaction.check-modifier',data:{selector:'ac',type,value:Number(value),scope:'triggering-check'}}})],
- ['when you drink a healing potion, you regain @damage\\[\\(?([1-9][0-9]*d(?:4|6|8|10|12)(?:\\+[1-9][0-9]*)?)\\)?\\[healing\\]\\] hit points',
-  ([,formula])=>({effect:{id:'heal',type:'item.heal',data:{target:'drinker',formula}}})],
  ['you avoid being knocked out and remain at 1 hit point, and your wounded condition increases by 1',
   ()=>({effect:{id:'survive',type:'reaction.survive',data:{hitPoints:1,wounded:1}}})],
 ].map(([source,build])=>[new RegExp('^'+source+'$'),build]);
@@ -38,6 +37,19 @@ export function parseEffects(text,flavor=[],name){
  }
  if(unused.size||!effects.length)return;
  return effects.map(e=>e.id===strikeId?{...e,data:{...e.data,...strike}}:e);
+}
+/** The effects of using an item, under the same rule: all of the text or none.
+ * @param {string} text @param {readonly string[]} [flavor] */
+export function parseItemEffects(text,flavor=[]){
+ const unused=new Set(flavor),effects=[];
+ for(const sentence of sentences(text)){
+  if(unused.delete(sentence))continue;
+  const found=doseEffects(normal(sentence)),rider=doseRider(normal(sentence)),timed=effects.find(e=>e.type==='item.timed-effect');
+  if(found&&!effects.length)effects.push(...found);
+  else if(rider&&timed)timed.data.grants.push(rider);
+  else return;
+ }
+ return unused.size||!effects.length?undefined:effects;
 }
 /** Foundry's manual form of a triggered bonus: a toggle and one modifier that
  * reads only that toggle. Returns the bonus so it can be matched to the text. */
