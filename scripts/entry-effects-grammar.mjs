@@ -39,6 +39,13 @@ const rows=[
   ([,formula])=>({effect:{id:'extra',type:'strike.extra-damage',data:{category:'precision',formula}}})],
  ['if you deal sneak attack damage to the creature, you also deal @damage\\[([1-9]d[468])\\[(bleed)\\]\\]',
   ([,formula,damageType])=>({effect:{id:'sneak-extra',type:'strike.extra-damage',data:{category:'persistent',damageType,formula,requires:'sneak-attack'}}})],
+ ['when you activate [a-z\' ]+, you deal an additional ([1-9]d[468]) (spirit) damage with the (holy) trait',
+  ([,formula,damageType,trait])=>({effect:{id:'extra',type:'strike.extra-damage',data:{category:'ordinary',damageType,formula,trait}}})],
+ ['you then gain weakness ([1-9]) to (unholy) until the end of your next turn',
+  ([,value,type])=>({effect:{id:'weakness',type:'self.weakness',data:{type,value:Number(value),until:'end-of-next-turn'}}})],
+ ["when you activate [a-z' ]+, the triggering attack gains the weapon's critical specialization effect",()=>({effect:{id:'specialization',type:'strike.critical-specialization',data:{}}})],
+ ["when you activate [a-z' ]+, the weapon gains the (forceful) and (sweep) traits on the triggering strike and all other strikes for 1 minute",
+  ([,first,second])=>({effect:{id:'traits',type:'weapon.traits',data:{traits:[first,second],seconds:60}}})],
 ].map(([source,build])=>[new RegExp('^'+source+'$'),build]);
 const normal=s=>s.toLowerCase().replace(/[’‘]/g,"'").replace(/\s+/g,' ').trim().replace(/\.$/,'');
 const sentences=text=>text.replace(/^Effect /,'').split(/(?<=\.["”]?)\s+/).filter(Boolean);
