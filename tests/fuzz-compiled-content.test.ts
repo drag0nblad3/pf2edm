@@ -1,26 +1,26 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {compileDocs,compileEntry,type SourceDoc} from '../scripts/compile-entries';
+import {compileDocs,compileEntry,type Glossary,type SourceDoc} from '../scripts/compile-entries';
 import {certify,checkManualRefusal,checkReferences,fuzz} from '../scripts/fuzz-compiled-content';
 import {checkPassiveRules,sourcePredicate,sourceValue} from '../scripts/fuzz-passive-rules';
 import {checkItemEntry} from '../scripts/fuzz-item-entries';
 import {checkDefenseEntry} from '../scripts/fuzz-defense-entries';
 import {checkPlayerDefense} from '../scripts/fuzz-player-defenses';
 import {checkReactionEntry} from '../scripts/fuzz-reaction-entries';
-import {checkSurvivalEntry} from '../scripts/fuzz-survival-entries';
+import {checkCreatureSurvival,checkSurvivalEntry} from '../scripts/fuzz-survival-entries';
 import overrides from '../src/data/compendium/ir-overrides.json';
 import runtimeFile from '../src/data/compendium/compiled-entries.json';
 import type {CompiledEntry} from '../src/lib/rules/core/contracts';
 import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
 
 const runtime=runtimeFile as unknown as CompiledEntry[];
-const wanted=new Set(Object.keys(overrides.entries).concat('feats:PlhPpdwIV0rIAJ8K'));
+const wanted=new Set(Object.keys(overrides.entries).concat('feats:PlhPpdwIV0rIAJ8K','pathfinder-monster-core:6mdq7UV9gFXAEOpJ'));
 const docs:SourceDoc[]=[];
 for(const file of ['actions-001','feats-001','feats-002','feats-003','equipment-001','equipment-002','equipment-003','equipment-effects-001','pathfinder-monster-core-001','pathfinder-monster-core-002','pathfinder-monster-core-003','pathfinder-npc-core-001','pathfinder-npc-core-002'])
  for(const line of readFileSync(new URL('../data/pf2e-source/'+file+'.jsonl',import.meta.url),'utf8').split('\n'))
   if(line){const d=JSON.parse(line) as SourceDoc;if(d.pack==='equipment-effects'||wanted.has(d.id)||runtime.some(e=>e.sourceId.split('/item:')[0]===d.id))docs.push(d);}
 const reviewed=Object.fromEntries(Object.entries(overrides.entries).filter(([id])=>docs.some(d=>d.id===id)));
-const entries=compileDocs(docs,reviewed),entry=(id:string)=>entries.find(e=>e.sourceId===id)!;
+const entries=compileDocs(docs,reviewed,overrides.glossary as unknown as Glossary),entry=(id:string)=>entries.find(e=>e.sourceId===id)!;
 const rng=()=>new SeededRandom(3);
 
 // The live reaction Strikes run with no contradiction, the same way every time.
@@ -59,6 +59,11 @@ survivalCaught(change(survival,e=>{e.triggers[0].predicate={all:[{option:'event:
 survivalCaught(change(survival,e=>{e.actions[0].effects[0].data.wounded=2;}),/Wounded is/);
 survivalCaught({...survival,resources:[{...survival.resources[0],id:'other/pool'}]},/daily use debit/);
 assert.deepEqual(checkSurvivalEntry({...survival,sourceId:'feats:unknown'},rng()).gaps,['owner is not granted the live action']);
+// A creature's Ferocity, read from the reviewed glossary: it stops at Wounded 3.
+const ferocious=entries.find(e=>e.sourceKind==='creature'&&e.actions[0]?.effects[0]?.type==='reaction.survive'&&report.verified.includes(e.sourceId))!;
+assert.ok(ferocious.unresolvedClauses.length===1);
+const always=change(ferocious,e=>{(e.triggers[0].predicate as {all:unknown[]}).all.pop();});
+assert.ok(checkCreatureSurvival(ferocious,rng(),96,always).failures.some(f=>/Wounded 3.*did not fire/.test(f)));
 // AC reactions: visibility, the size of the bonus and the trigger all matter.
 const dodge=entry('pathfinder-monster-core:2k0JX3RFTVRf0KS2/item:3HkWPtBVUhYiB7al');
 const dodgeCaught=(expect:CompiledEntry,message:RegExp)=>{

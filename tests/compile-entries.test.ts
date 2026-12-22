@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {awaitingVerification,compileDocs,compileEntry,runtimeEntries,serializeEntries,type SourceDoc} from '../scripts/compile-entries';
+import {awaitingVerification,compileDocs,compileEntry,runtimeEntries,serializeEntries,type Glossary,type SourceDoc} from '../scripts/compile-entries';
 import {parseEffects} from '../scripts/entry-effects-grammar.mjs';
 import overrides from '../src/data/compendium/ir-overrides.json';
 import {RuleRegistry} from '../src/lib/rules/core/ruleRegistry';
@@ -185,4 +185,16 @@ assert.throws(()=>compileDocs([doc({system:{}}),doc({system:{}})]),/duplicate so
 const all=compileDocs(pinned.values());
 assert.ok(all.every(e=>e.status!=='automated'));
 assert.deepEqual(compileDocs([...pinned.values()].reverse()),all,'input order does not matter');
+// A glossary link compiles only as the whole text, under its exact name.
+{
+ const strike=pinned.get('actions:KAVf7AmRnbCAHrkT')!,key='PF2E.NPC.Abilities.Glossary.ReactiveStrike',table={[key]:{name:'Reactive Strike',source:strike.id}};
+ const beast=(name:string,text:string)=>({id:'zoo:beast',sourceId:'beast',name:'Beast',type:'npc',pack:'zoo',system:{},items:[{id:'zoo:beast/item:a',sourceId:'a',name,type:'action',pack:'zoo',
+  system:{actionType:{value:'reaction'},traits:{value:[]},rules:[],description:{value:text}}}]}) as unknown as SourceDoc;
+ const compiled=(name:string,text:string,rows:object=table)=>compileDocs([strike,beast(name,text)],{[strike.id]:reviewed[strike.id]},rows as Glossary).find(e=>e.sourceId==='zoo:beast/item:a')!;
+ const link='<p>@Localize['+key+']</p>',full=compiled('Reactive Strike',link);
+ assert.deepEqual([full.actions[0].automation,full.triggers.length,full.actions[0].effects.map(e=>e.id)],['automated',4,['zoo:beast/item:a/strike','zoo:beast/item:a/disrupt']]);
+ for(const [name,text,rows] of [['Reactive Strike (Jaws Only)',link],['Reactive Strike',link+'<p>Only with its jaws.</p>'],['Reactive Strike',link,{}]] as const)
+  assert.equal(compiled(name,text,rows).actions[0].automation,'manual',name+text);
+ assert.throws(()=>compileDocs([strike,beast('Reactive Strike',link)],{},table),/does not compile in full/);
+}
 console.log('Compiled entries from the archive: '+all.length+' actions, feats and items pass');

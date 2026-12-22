@@ -1,5 +1,34 @@
 {
  "schemaVersion": 1,
+ "glossary": {
+  "PF2E.NPC.Abilities.Glossary.AttackOfOpportunity": {
+   "name": "Attack of Opportunity",
+   "source": "actions:KAVf7AmRnbCAHrkT"
+  },
+  "PF2E.NPC.Abilities.Glossary.Ferocity": {
+   "name": "Ferocity",
+   "triggers": [
+    {
+     "event": "damage.before",
+     "predicate": {
+      "all": [
+       {"option": "event:target:self"},
+       {"option": "event:damage:reduces-to-0"},
+       {"option": "event:damage:not-instant-death"},
+       {"numeric": {"operator": "lt", "left": {"fact": "self:condition:wounded"}, "right": {"constant": 3}}}
+      ]
+     }
+    }
+   ],
+   "effects": [
+    {"id": "survive", "type": "reaction.survive", "data": {"hitPoints": 1, "wounded": 1}}
+   ]
+  },
+  "PF2E.NPC.Abilities.Glossary.ReactiveStrike": {
+   "name": "Reactive Strike",
+   "source": "actions:KAVf7AmRnbCAHrkT"
+  }
+ },
  "entries": {
   "actions:KAVf7AmRnbCAHrkT": {
    "flavor": [
