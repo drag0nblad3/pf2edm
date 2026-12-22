@@ -1,3 +1,4 @@
+import {coatingWard} from '../effects/compiledCoatings';
 import {combatRollFacts,combatRollSnapshot} from '../integration/combatRuntimeContext';
 import {equipmentUsable,equipmentPatched,type EquipmentDurability} from '../resolution/equipmentDurability';
 import {animalShieldCover} from '../integration/animalShield';
@@ -53,7 +54,7 @@ export function getEffectiveAC(
   const candidates:NumericModifier[]=[
     ...constructSpellDefense(target,opts?.spell===true),...innovationArmorSpellDefense(target,opts?.spell===true),
     ...scopedClassModifiers(target,'ac',{ranged:opts?.area?undefined:opts?.ranged,originTraits:attacker?.traits}),
-    ...coatedArmorModifiers(target),...livingFortificationAC(target),...earthJunctionAC(target),...metalAuraACModifiers(target,allCombatants,tileMap),
+    ...coatedArmorModifiers(target),{source:'Item Coating (ward)',type:'circumstance',value:coatingWard(target.conditions)?.ac??0},...livingFortificationAC(target),...earthJunctionAC(target),...metalAuraACModifiers(target,allCombatants,tileMap),
     ...monsterOriginDefenseModifiers(target,'ac',opts?.trapAttack===true?[...(attacker?.traits??[]),'trap']:attacker?.traits,opts?.trapAttack===true?['trap']:undefined),
     ...combatConditionCandidates(target,'ac',undefined,attacker?.id).filter(m=>m.source!=='off-guard'),
     ...liveCompiledModifiers(target,'ac',undefined,opts?.effectClock),
