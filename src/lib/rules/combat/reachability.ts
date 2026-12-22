@@ -37,7 +37,7 @@ import {conditionOwnedSpeedModifiers} from '../integration/conditionDependencies
 import { panacheSpeedBonus,heldShieldSpeedPenalty } from '../../playerRules';
 import { panacheSpeed } from '../integration/dedicationCombatEffects';
 import { hasCondition, getConditionValue } from './conditionState';
-import { tileKey, getTileElevationFt, occupiedSquareKeys, footprintStepFits, canTransitCreature, canShareFootprint, diagonalSteps, creatureDistanceFt } from './gridGeometry';
+import { tileKey, getTileElevationFt, occupiedSquareKeys, canTransitCreature, canShareFootprint, diagonalSteps, creatureDistanceFt } from './gridGeometry';
 
 import {ownedMonsterFlySpeed,ownedFlyOnlySpeed} from '../integration/publishedMonsterSpeeds';
 import { hasReviewedWispImmunity } from '../integration/wispSpellImmunity';
@@ -219,7 +219,7 @@ export function computeReachableCells(
   }
 
   // The unused terrain allowance is part of path state, not a persistent resource.
-  const stateKey=(key:string,diag:number,enemy?:string,ruggedUsed=false)=>JSON.stringify([key,diag%2,enemy??'',ruggedUsed]);
+  const stateKey=(key:string,diag:number,enemy?:string,ruggedUsed=false)=>key+'|'+diag%2+'|'+ruggedUsed+'|'+(enemy??'');
   const visited=new Map<string,number>();
   const bestCost = new Map<string, number>();
   const passedEnemy = new Map<string, string | undefined>();
@@ -249,9 +249,9 @@ export function computeReachableCells(
     for (const [dx, dy] of dirs) {
       const nx = curr.x + dx;
       const ny = curr.y + dy;
-      const next={...actor,x:nx,y:ny};
-      if(!footprintStepFits({...actor,x:curr.x,y:curr.y},next,encounter,tileMap))continue;
-      const nk=tileKey(nx,ny),keys=occupiedSquareKeys(next);
+      const next={x:nx,y:ny};
+      if(!profile.footprint.stepFits(curr,next,encounter,tileMap))continue;
+      const nk=tileKey(nx,ny),keys=profile.footprint.keysAt(nx,ny);
       if(exactPath&&exactPath[curr.path.length]!==nk)continue;
       const enemyIds=[...new Set(keys.flatMap(k=>[...(occupiedByEnemy.get(k)??[])]))];
       if(enemyIds.length&&(mode!=='tumble'||enemyIds.length>1||(curr.enemyPassed&&curr.enemyPassed!==enemyIds[0])))continue;

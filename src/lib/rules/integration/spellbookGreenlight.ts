@@ -39,7 +39,7 @@ function withCastChoices(caster:Combatant,probes:SpellProbe[]):SpellProbe[]{
   const spell=caster.spellcasters?.[p.casterIndex??-1]?.spells.find(s=>s.name===p.name);
   const choices=spell&&primitiveCastChoices(spell);
   if(!choices?.length)return p;
-  const runs=choices.map(c=>probeCasterSpells(caster,c.key).find(x=>x.key===p.key));
+  const runs=choices.map(c=>probeCasterSpells(caster,c.key,o=>o.key===p.key)[0]);
   if(runs.some(r=>!r))return p;
   const issues=[...new Set(runs.flatMap((r,i)=>r!.issues.map(issue=>choices[i].key+':'+issue)))];
   const routes=new Set(runs.map(r=>r!.route));
@@ -57,7 +57,7 @@ export function probeCasterSpellbook(caster:Combatant):SpellProbe[]{
    if(!prepared)continue;
    const spellcasters=caster.spellcasters!.map((s,j)=>j===i?prepared:s);
    const variant={...caster,spellcasters};
-   const probes=withCastChoices(variant,probeCasterSpells(variant).filter(p=>p.casterIndex===i&&p.name===spell.name));
+   const probes=withCastChoices(variant,probeCasterSpells(variant,undefined,o=>o.casterIndex===i&&o.spell.name===spell.name));
    seen.add(i+':'+spell.name);
    results.push(...probes);
   }

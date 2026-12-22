@@ -11,9 +11,14 @@ import type {NumericModifier} from '../resolution/modifiers';
 /** A single live aura geometry check, independent of the relationship
  * policy for the particular junction. Source and recipient never acquire a
  * permanent defense mutation. */
-export function kineticAuraContains(owner:Combatant,target:Combatant,tiles:Map<string,GridTile>,element:'air'|'earth'|'fire'|'metal'|'water'|'wood'){
+type AuraElement='air'|'earth'|'fire'|'metal'|'water'|'wood';
+/** Source half of the check: nothing here depends on the recipient or squares. */
+function projectsKineticAura(owner:Combatant,element:AuraElement){
  return !owner.defeated&&owner.currentHp>0&&owner.kineticAuraActive&&!owner.conditions.some(c=>c.name==='Unconscious')&&
- ownsFirstThresholdJunction(owner,element,'aura')&&!junctionSuppressed(owner,element,'aura')&&!target.defeated&&!target.mergedFamiliar&&
+ ownsFirstThresholdJunction(owner,element,'aura')&&!junctionSuppressed(owner,element,'aura');
+}
+export function kineticAuraContains(owner:Combatant,target:Combatant,tiles:Map<string,GridTile>,element:AuraElement){
+ return projectsKineticAura(owner,element)&&!target.defeated&&!target.mergedFamiliar&&
  (owner.id===target.id||creatureDistanceFt(owner,target)<=10&&!checkCreatureLine(owner,target,tiles).blocked);
 }
 const metals=new Set(['metal','iron','steel','adamantine','orichalcum','cold-iron','silver','dawnsilver','djezet','siccatite','abysium','inubrix','noqual']);
@@ -93,12 +98,19 @@ export function kineticAuraDamageDefenses(state:readonly Combatant[],target:Comb
  const resistances:Array<{type:string;value:number}>=[...(totalFire?[{type:'fire',value:totalFire}]:[]),...(nimbusCold?[{type:'cold',value:nimbusCold}]:[])];
  return {weaknesses:fire?[{type:'fire',value:fire}]:[],resistances};
 }
+/** Opposing creatures whose earth aura could hinder this mover. A path search
+ * resolves them once; almost every encounter has none. */
+export function earthAuraOwners(actor:Combatant,state:readonly Combatant[]):Combatant[]{
+ return state.filter(owner=>owner.side!==actor.side&&projectsKineticAura(owner,'earth'));
+}
 /** Direction-sensitive terrain; evaluate the new footprint squares rather
  * than painting an unconditional difficult-terrain circle. */
 export function earthAuraDifficultStep(actor:Combatant,from:{x:number;y:number},to:{x:number;y:number},state:readonly Combatant[],tiles:Map<string,GridTile>):boolean{
+ const owners=earthAuraOwners(actor,state);
+ if(!owners.length)return false;
  const previous=new Set(occupiedSquareKeys({...actor,...from}));
  const entered=occupiedSquareKeys({...actor,...to}).filter(k=>!previous.has(k));
- return state.some(owner=>owner.side!==actor.side&&entered.some(key=>{
+ return owners.some(owner=>entered.some(key=>{
   const [x,y]=key.split(',').map(Number);
   const next={...actor,x,y,size:'Medium' as const,spaceSquares:1,mountedOnId:undefined,mountedWidth:undefined,zFt:getTileElevationFt(x,y,tiles)};
   const prior={...next,x:x+from.x-to.x,y:y+from.y-to.y,zFt:getTileElevationFt(x+from.x-to.x,y+from.y-to.y,tiles)};

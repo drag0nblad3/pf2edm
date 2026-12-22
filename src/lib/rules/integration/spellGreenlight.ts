@@ -55,8 +55,10 @@ export function missingRoute(spell:SpellEntry):string{
  return 'effect-or-utility';
 }
 /** Probe every castable option of one caster. The caster must be a real
- * combatant projected from its sheet (resources and spellcasters included). */
-export function probeCasterSpells(casterIn:Combatant,programChoice?:string):SpellProbe[]{
+ * combatant projected from its sheet (resources and spellcasters included).
+ * Every option runs on its own state and seeds, so a caller that needs only
+ * some of them passes `only` instead of discarding executed probes. */
+export function probeCasterSpells(casterIn:Combatant,programChoice?:string,only?:(option:CastOption)=>boolean):SpellProbe[]{
  const caster={...casterIn,x:0,y:0,zFt:0,actionsRemaining:3,conditions:[],heroPoints:0,reactionAvailable:false} as Combatant;
  const foe=probe('greenlight-foe','enemy',2,caster.level),ally={...probe('greenlight-ally','pc',1,caster.level),weapons:[PROBE_WEAPON]};
  const encounter=arena();
@@ -64,7 +66,7 @@ export function probeCasterSpells(casterIn:Combatant,programChoice?:string):Spel
  const geometry={encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:caster.id,defensiveWindows:true,outcomeWindows:true} as unknown as StrikeGeometry;
  const results:SpellProbe[]=[];
  for(const option of buildCastOptions(caster) as CastOption[]){
-  if(!option.usable)continue;
+  if(!option.usable||only&&!only(option))continue;
   const spell=option.spell as SpellEntry;
   const rank=option.defaultRank??spell.rank;
   const base={key:option.key,name:spell.name,sourceId:spell.publishedSpellSourceId,rank,casterIndex:option.casterIndex,kind:option.kind};
