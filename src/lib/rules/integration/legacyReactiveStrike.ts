@@ -3,7 +3,7 @@ import {unseenStateFor} from '../combat/conditionState';
 import {grindylowExtraReactionEligible} from './grindylowReaction';
 import {shieldedStrideActive} from '../combat/classFeatPassives';
 import {springTrapActive} from './gunslingerInitiativeDeeds';
-import {kroothTailRestricted,reviewedKroothTail} from './krooth';
+import {reactionWeaponAllowed} from './reactionStrikeWeapon';
 import { meleeReachFt } from '../combat/sizeEffects';
 import { withinCreatureReach } from '../combat/gridGeometry';
 import { combatReactionEligible } from './combatReactionDebit';
@@ -63,7 +63,7 @@ export function reactiveStrikeCandidates(actor:Combatant, from:Point, combatants
     const strikes=offered.filter(r=>hasActionGrant(reactor,r.actionId)&&r.bindings.some(b=>matchesPredicate(b.trigger.predicate,
       {source:b.action.source,actionId:r.actionId,actorId:actor.id,targetIds:[],traits:{action:traits},options,facts:{}})));
     if(!strikes.length)continue;
-    const weapon=reactor.weapons.filter(w=>!w.isRanged&&weaponReady(reactor,w)&&(combatReactionEligible(reactor,{id:'strike',traits:['attack']})||grindylowExtraReactionEligible(reactor,w,clock?.encounter?.id))&&(!kroothTailRestricted(reactor)||reviewedKroothTail(reactor,w))&&
+    const weapon=reactor.weapons.filter(w=>!w.isRanged&&weaponReady(reactor,w)&&(combatReactionEligible(reactor,{id:'strike',traits:['attack']})||grindylowExtraReactionEligible(reactor,w,clock?.encounter?.id))&&reactionWeaponAllowed(reactor,w)&&
       withinCreatureReach(reactor,{...actor,...from},meleeReachFt(reactor,w)))
       .sort((a,b)=>b.attackBonus-a.attackBonus)[0];
     if(!weapon)continue;
