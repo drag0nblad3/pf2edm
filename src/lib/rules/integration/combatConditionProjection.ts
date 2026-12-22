@@ -58,6 +58,7 @@ export function combatActionRestrictions(actor:ActingOwner,action:ConditionActio
  if(actor.defeated||isPrototypeConstruct(actor)&&actor.currentHp===0)return [{condition:'defeated',reason:'Cannot act'}];
  if(isPrototypeConstruct(actor)&&action.traits?.some(t=>t.toLowerCase()==='manipulate')&&action.id!=='actions:naKVqd8POxcnGclz'&&!(action.id===TURRET_ACTION&&turretEligible(actor)))return [{condition:'construct-limbs',reason:'Prototype construct lacks manual dexterity'}];
  const compiled=compiledActionRestrictions(actor,action,nowSeconds);if(compiled.length)return compiled;
+ if((action.reaction||action.id.trim().toLowerCase()==='reaction')&&actor.conditions.some(c=>c.name==='No Reactions'))return [{condition:'no-reactions',reason:'Cannot use reactions during this effect'}];
  if((action.reaction||action.id.trim().toLowerCase()==='reaction')&&painFrenzyActive(actor))return [{condition:'krooth-pain-frenzy',reason:'Cannot use reactions during Pain Frenzy'}];
  if((action.reaction||action.id.trim().toLowerCase()==='reaction')&&waterboundReactionBlocked(actor))return [{condition:'waterbound',reason:'Cannot use reactions while not touching water'}];
  return conditionRestrictions(projectCombatConditions(actor),action);

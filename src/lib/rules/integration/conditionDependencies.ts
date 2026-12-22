@@ -39,13 +39,14 @@ export function validConditionRecoveryRiders(c:ConditionInstance):boolean{
  if(c.persistentRecoveryInteract!==undefined&&(c.name!=='Persistent Damage'||c.damageType!=='bleed'||!c.sourceId||!c.applicationId||c.conditionSpeedPenaltyFt!==-5||
   (c.persistentRecoveryInteract==='pending'?c.interactRecovery!=='self':c.persistentRecoveryInteract==='removed'?c.interactRecovery!==undefined:true)))return false;
  if(c.conditionSpeedPenaltyFt===undefined&&c.automaticRetch===undefined)return true;
+ if(c.name==='Speed Penalty')return !!c.afflictionGrant&&c.automaticRetch===undefined&&[-5,-10,-15,-20,-25,-30].includes(c.conditionSpeedPenaltyFt!);
  // A source-owned persistent damage grant can carry its own status Speed penalty.
  if(c.name==='Persistent Damage')return c.automaticRetch===undefined&&!!c.sourceId&&!!c.applicationId&&!!c.damageType&&Number.isSafeInteger(c.conditionSpeedPenaltyFt)&&c.conditionSpeedPenaltyFt!<0&&c.conditionSpeedPenaltyFt!>=-30&&c.conditionSpeedPenaltyFt!%5===0;
  return c.name==='Sickened'&&!!c.sourceId&&!!c.applicationId&&(c.value===1||c.value===2)&&c.conditionSpeedPenaltyFt===-10&&c.durationRounds===undefined&&c.expiresAtSeconds===undefined&&(c.automaticRetch===undefined||c.automaticRetch===true&&c.value===1);
 }
 /** Land Speed riders of a source-owned condition (Sickened); `allSpeeds` selects persistent damage riders, which apply to every Speed. */
 export function conditionOwnedSpeedModifiers(conditions:readonly ConditionInstance[],allSpeeds=false):NumericModifier[]{
- return conditions.flatMap(c=>validConditionRecoveryRiders(c)&&c.conditionSpeedPenaltyFt!==undefined&&(c.name==='Persistent Damage'||c.escapeBound===true)===allSpeeds?[{source:JSON.stringify([c.sourceId,c.applicationId,'condition-speed']),type:c.escapeBound?'circumstance' as const:'status' as const,value:c.conditionSpeedPenaltyFt}]:[]);
+ return conditions.flatMap(c=>validConditionRecoveryRiders(c)&&c.conditionSpeedPenaltyFt!==undefined&&(c.name==='Persistent Damage'||c.escapeBound===true||c.penalizesAllSpeeds===true)===allSpeeds?[{source:JSON.stringify([c.sourceId,c.applicationId,'condition-speed']),type:c.escapeBound?'circumstance' as const:'status' as const,value:c.conditionSpeedPenaltyFt}]:[]);
 }
 
 /** A floor is an independent valued grant which remains irreducible while its

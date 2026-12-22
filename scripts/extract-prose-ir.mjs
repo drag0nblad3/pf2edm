@@ -351,7 +351,16 @@ export function readSaveActivity(item,root,flavor=[]){
  }
  if(byActions.length!==(most>1?most:0))return {reason:'unread-cost'};
  let exposure,leaves,check,damage,persistent=[],template,range,single=false,recharge,fail,conditional,shrunk,everyone=false,constrict=false;
- for(let s of body){
+ // A swarm's venom beside the damage it deals.
+ const beside=[];
+ for(const s of body){
+  const both=/^(A creature (?:that|who) fails the Reflex save also takes ⟦D\d+⟧ damage) and is (exposed to [\w' -]+\.)$/.exec(s),
+   each=/^(Each enemy in [^.]*? takes ⟦D\d+⟧ damage \(⟦C\d+⟧ save\)) (?:and is exposed to|plus) ([\w' -]+)\.$/.exec(s);
+  if(both)beside.push(both[1].replace('the Reflex save','its save')+'.','A creature that fails its save is '+both[2]);
+  else if(each)beside.push(each[1]+'.','Everyone is exposed to '+each[2]+'.');
+  else beside.push(s);
+ }
+ for(let s of beside){
   if(s==='The damage depends on the number of actions.'&&most>1)continue;
   const smaller=/^When the [a-z -]+ (?:is|are) reduced to 2 (?:or fewer )?segments, this area decreases to a ⟦T(\d+)⟧\.$/.exec(s);
   if(smaller){
@@ -389,11 +398,12 @@ export function readSaveActivity(item,root,flavor=[]){
    if(area.length&&(template||!(template=parseTemplate(table[area[0]].body))))return {reason:'unread-template'};
    continue;}
   // A swarm's venom or disease, printed beside it as its own passive.
-  const met=/^(?:A creature (?:that|who)|Creatures (?:that|who)) fails? (?:its|their|the|this) (?:save|saving throw) (?:is|are) (?:also )?exposed to ([\w' -]+)\.$/.exec(s);
+  const met=/^(?:(Everyone) is exposed|(?:A creature (?:that|who)|Creatures (?:that|who)) fails? (?:its|their|the|this) (?:save|saving throw) (?:is|are) (?:also )?exposed) to ([\w' -]+)\.$/.exec(s);
   if(met){
-   const named=(root?.items??[]).filter(i=>i.name.toLowerCase()===met[1].toLowerCase()&&i.system.actionType?.value==='passive'&&(i.system.traits?.value??[]).some(t=>t==='poison'||t==='disease'));
+   const named=(root?.items??[]).filter(i=>i.name.toLowerCase()===met[2].toLowerCase()&&i.system.actionType?.value==='passive'&&(i.system.traits?.value??[]).some(t=>t==='poison'||t==='disease'));
    if(exposure||named.length!==1)return {reason:'unread-exposure'};
-   exposure={sourceItemId:named[0].id};continue;
+   // Without a named result, the save is only against the damage.
+   exposure={sourceItemId:named[0].id,...(met[1]?{anyResult:true}:{})};continue;
   }
   // What stays in the area: smoke that conceals like mist, or slippery ground.
   if(!leaves&&/^The (?:smoke remains|area then fills with [a-z ]*smoke) for 1 minute\.$/.test(s)){leaves={terrain:'concealment',rounds:10,unsaid:true};continue;}
