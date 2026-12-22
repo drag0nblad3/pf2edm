@@ -2,6 +2,7 @@ import {reviewedAtomicDirectSaveRanks,reviewedDirectSaveProfileAdmitted,reviewed
 import {reviewedWispExceptionSource} from './rules/integration/wispSpellImmunity';
 import {linkSpellAcquisition} from './compendium/spellIdentity';
 import { sizeSpellPatch } from './rules/combat/sizeEffects';
+import { memoizeText, rulesNameKey } from './textKeys';
 /**
  * Bundled PF2e rules compendium: every feat (levels 1–20) and every spell (cantrips,
  * ranks 1–10 and focus spells), generated from the
@@ -88,12 +89,7 @@ const SPELLS = normalizedIndex(correctedSpellRecords,spellLinks.matches);
 
 /** Lower-cases, unifies apostrophes/dashes and trims a rules name for lookup. */
 export function normalizeRulesName(name: string): string {
-  return name
-    .trim()
-    .toLowerCase()
-    .replace(/[’‘`]/g, "'")
-    .replace(/[–—]/g, '-')
-    .replace(/\s+/g, ' ');
+  return rulesNameKey(name);
 }
 
 /** Legacy names Pathbuilder may still export, mapped to their remastered names. */
@@ -102,7 +98,7 @@ const LEGACY_FEAT_ALIASES: Record<string, string> = {
   'attack of opportunity': 'reactive strike',
 };
 
-function candidates(name: string): string[] {
+const candidates = memoizeText((name): readonly string[] => {
   const norm = normalizeRulesName(name);
   const out = [norm];
   // "Arcane School Spell (Battle Magic)" -> "arcane school spell"
@@ -112,7 +108,7 @@ function candidates(name: string): string[] {
   const noSuffix = norm.split(/\s+[-:]\s+|:\s*/)[0].trim();
   if (noSuffix && !out.includes(noSuffix)) out.push(noSuffix);
   return out;
-}
+});
 
 export function lookupCompendiumFeat(name: string): CompendiumFeat | null {
   for (const key of candidates(name)) {
@@ -133,9 +129,12 @@ export function lookupCompendiumSpell(name: string): CompendiumSpell | null {
 /** All compendium feats, for builder pickers. */
 /** Selection pools exclude Do Not Implement content unless a reference view
  * opts in. Name lookups still resolve DNI rows so legacy sheets stay readable. */
+/** DNI marks are fixed at load; computed once on first use. */
+let offeredFeats: readonly CompendiumFeat[] | undefined;
+let offeredSpells: readonly CompendiumSpell[] | undefined;
 export function listCompendiumFeats(filter?: (f: CompendiumFeat) => boolean, opts: { includeDni?: boolean } = {}): CompendiumFeat[] {
-  const all = Object.values(FEATS).filter((f) => opts.includeDni || !isDniCompendiumFeat(f));
-  return filter ? all.filter(filter) : all;
+  const all = opts.includeDni ? Object.values(FEATS) : (offeredFeats ??= Object.values(FEATS).filter((f) => !isDniCompendiumFeat(f)));
+  return filter ? all.filter(filter) : [...all];
 }
 
 export interface CompendiumFamiliarAbility {
@@ -194,8 +193,8 @@ export function lookupTactic(name: string): CompendiumTactic | undefined {
 
 /** All compendium spells, for spell browsers. */
 export function listCompendiumSpells(filter?: (s: CompendiumSpell) => boolean, opts: { includeDni?: boolean } = {}): CompendiumSpell[] {
-  const all = Object.values(SPELLS).filter((s) => opts.includeDni || !isDniCompendiumSpell(s));
-  return filter ? all.filter(filter) : all;
+  const all = opts.includeDni ? Object.values(SPELLS) : (offeredSpells ??= Object.values(SPELLS).filter((s) => !isDniCompendiumSpell(s)));
+  return filter ? all.filter(filter) : [...all];
 }
 
 import { CORE_FEAT_SOURCES } from './compendium/coreSources';

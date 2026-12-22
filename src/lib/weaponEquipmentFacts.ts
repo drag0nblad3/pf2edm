@@ -1,16 +1,15 @@
-import {lookupEquipment,searchEquipment} from './equipmentCompendium';
+import {lookupEquipment,offeredEquipmentNamed} from './equipmentCompendium';
 import type {Combatant,WeaponAttack} from '../types/pf2e';
 
 type EquipmentLinkedWeapon=WeaponAttack&{equipmentSourceId?:string};
-const normalize=(s:string)=>s.trim().toLowerCase().replace(/[’‘]/g,"'").replace(/\s+/g,' ');
 export function weaponEquipmentSource(weapon:EquipmentLinkedWeapon){
  if(weapon.equipmentSourceId){
   const source=lookupEquipment(weapon.equipmentSourceId);
   return source?.type==='weapon'?source:undefined;
  }
- const label=normalize(weapon.name.replace(/^\+[1-3]\s+/,'').replace(/^(?:(?:major|greater)\s+)?striking\s+/i,''));
+ const label=(weapon.name.replace(/^\+[1-3]\s+/,'').replace(/^(?:(?:major|greater)\s+)?striking\s+/i,'')).trim();
  if(!label)return undefined;
- const matches=searchEquipment({type:'weapon',query:label}).filter(e=>normalize(e.n)===label);
+ const matches=offeredEquipmentNamed(label,'weapon');
  const preferred=matches.filter(e=>e.rm);
  const candidates=preferred.length?preferred:matches;
  return candidates.length===1?candidates[0]:undefined;
