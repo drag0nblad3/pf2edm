@@ -111,6 +111,12 @@ function take(rule:Rule,clauses:Clause[]):boolean{
 /** Words that state something the game would have to do. Once every rule and the
  * length are taken out, a sentence that still has one says more than the effect. */
 const mechanical=/\d|@|\[\[|\b(?:you can|you aren't|you're|step|stride|terrain|off-guard|bonus|penalty|damage|resistan|weakness|immun|speed|condition|dcs?|attempt|reroll|actions?|reactions?|activat|lose|regain|restor|recover|hit points?|strikes?|attack|target|spells?|ranks?|invisib|conceal|hidden|undetected|senses?\b|vision|darkvision|sicken|frighten|stupef|slow|quicken|fatigue|clumsy|enfeebl|drained|doomed|dying|wounded|prone|grabbed|immobil|dazzl|blind|deafen|fascinat|confus|controll|paraly|petrif|stunned|unconscious|asleep|sleep|counteract|must|can't|cannot|instead|secondary|addicti|temporary|breathe?|light|reach|allies|ally|enem|adjacent|except|unless|until|only|if|once|first|each|every|whenever|fly|climb|swim|leap|fail|succe|critical|save|saves|saving|fortitude|reflex|willpower|perception|initiative|acrobatics|arcana|athletics|crafting|deception|diplomacy|intimidation|medicine|nature|occultism|performance|religion|society|stealth|survival|thievery|precious|weapon|armor|day|daily)/;
+/** A sentence that only describes the item: it speaks to nobody, states no
+ * amount and names no result. */
+const addressed=/\d|@|\[\[|\b(?:you\w*|creatures?|drinker|imbiber|user|wearer|target|effects?|ends?|lasts?|duration|benefits?|bonus|penalty|must|can't|cannot|become|becomes|gains?|takes?|grants?|imposes|suppress|remains?|until|unless|except|while|when|if|after|only)\b/;
+export const describes=(sentence:string)=>!addressed.test(sentence.toLowerCase());
+/** Whether the words state something the game would have to do. */
+export const saysMechanics=(text:string)=>mechanical.test(text.toLowerCase());
 const units2=(seconds:number)=>Object.entries(units).filter(([,n])=>seconds%n===0).flatMap(([u,n])=>{const k=seconds/n;return [k+' '+(k===1?u.slice(0,-1):u),...(k===1?['the next '+u.slice(0,-1)]:[])];}).join('|');
 /** The save, not the verb. */
 const willSave=/\bwill(?= (?:sav(?:es?|ing)|dcs?)\b|,? (?:and|or) (?:fortitude|reflex)\b)/g;
@@ -127,6 +133,7 @@ export function readLinkedEffect(item:LinkedSource,effect:LinkedSource,text:stri
  const time=new RegExp('\\b(?:up to )?(?:'+units2(seconds)+')\\b'),clauses:Clause[]=[];
  let timed=false;
  for(const line of lines){
+  if(describes(line))continue;
   const rest=line.replace(willSave,'willpower').replace(time,()=>{timed=true;return ' ';});
   // Each bonus or penalty starts a clause of its own.
   const starts=[...rest.matchAll(/(?<![\w+-])[+-]\d+(?:[ -]foot| feet)? (?:(?:item|status|circumstance) )?(?:bonus|penalty)/g)].map(m=>m.index);
