@@ -1,35 +1,12 @@
 import {lookupEquipment} from '../../equipmentCompendium';
+import {compiledDoses} from '../effects/compiledDoses';
 
 export type RetaliationElement='acid'|'cold'|'electricity'|'fire';
-type Tier='Minor'|'Lesser'|'Moderate';
-interface Row {element:RetaliationElement;tier:Tier;level:1|3|6;formula:string}
-const rows:Readonly<Record<string,Row>>={
- 'equipment:apGQcVMSRprFEeKt':{element:'acid',tier:'Minor',level:1,formula:'1'},
- 'equipment:zExWH2EsY9STTORq':{element:'cold',tier:'Minor',level:1,formula:'1'},
- 'equipment:w0S1SIRsHgGdRh1d':{element:'electricity',tier:'Minor',level:1,formula:'1'},
- 'equipment:ugIxgGIkJh2aXE2N':{element:'fire',tier:'Minor',level:1,formula:'1'},
- 'equipment:omRmCbkQoK5YmCGv':{element:'acid',tier:'Lesser',level:3,formula:'1d4'},
- 'equipment:Uq3rnsAHbLKyW49E':{element:'cold',tier:'Lesser',level:3,formula:'1d4'},
- 'equipment:TG4SnQCGOsgQfrE1':{element:'electricity',tier:'Lesser',level:3,formula:'1d4'},
- 'equipment:67KiGZtoTMbl7nv2':{element:'fire',tier:'Lesser',level:3,formula:'1d4'},
- 'equipment:OWPOTwMsrYma9d0v':{element:'acid',tier:'Moderate',level:6,formula:'2d4'},
- 'equipment:M6pES1Nck1S6SWX9':{element:'cold',tier:'Moderate',level:6,formula:'2d4'},
- 'equipment:oDfucsKeWpJmmWN1':{element:'electricity',tier:'Moderate',level:6,formula:'2d4'},
- 'equipment:AgBIZtwciSsCZeNN':{element:'fire',tier:'Moderate',level:6,formula:'2d4'},
-};
-export const retaliationPotionSourceIds=Object.keys(rows);
-export const isRetaliationPotionSource=(id:string|undefined)=>!!id&&Object.hasOwn(rows,id);
-const cap=(s:string)=>s[0].toUpperCase()+s.slice(1);
+interface Row {element:RetaliationElement;level:number;formula:string;adjacentMeleeHits:boolean}
+/** A retaliation potion as its compiled entry states it. */
 export function reviewedRetaliationPotion(sourceId:string):Row|undefined{
- if(!Object.hasOwn(rows,sourceId))return;
- const row=rows[sourceId],s=lookupEquipment(sourceId);
- if(!s||s.license!=='ORC'||s.type!=='consumable'||s.category!=='potion'||s.l!==row.level||
-    s.n!=='Potion of '+cap(row.element)+' Retaliation ('+row.tier+')'||
-    (s.stats.uses as {max?:unknown}|undefined)?.max!==1||
-    !s.d.includes('For 1 minute after drinking')||
-    !s.d.includes('@Damage['+row.formula+'['+row.element+']]')||
-    s.d.includes('adjacent to you and hits you with a melee weapon strike')!==(row.level===6))return;
- return row;
+ const grant=Object.hasOwn(compiledDoses,sourceId)?compiledDoses[sourceId].retaliation:undefined,source=grant&&lookupEquipment(sourceId);
+ return grant&&source?{...grant,element:grant.element as RetaliationElement,level:source.l}:undefined;
 }
 
 export interface RetaliationGrant {
@@ -72,7 +49,7 @@ export function planRetaliationDamage(grants:readonly RetaliationGrant[],event:R
   if(!row||!g.activationId||!Number.isSafeInteger(g.startsAtSeconds)||g.startsAtSeconds<0||
      !Number.isSafeInteger(g.expiresAtSeconds)||g.expiresAtSeconds!==g.startsAtSeconds+60||
      event.nowSeconds<g.startsAtSeconds||event.nowSeconds>=g.expiresAtSeconds||
-     !touch&&row.level!==6)continue;
+     !touch&&!row.adjacentMeleeHits)continue;
   const prev=winners.get(row.element);
   if(!prev||prev.row.level<row.level||
      prev.row.level===row.level&&g.activationId<prev.grant.activationId)winners.set(row.element,{row,grant:g});

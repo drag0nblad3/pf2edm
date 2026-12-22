@@ -10,7 +10,7 @@ import {earthJunctionAC} from '../integration/kineticistJunctions';
 import type {Combatant,GridTile} from '../../../types/pf2e';
 import {coatedArmorModifiers,stagedEquipmentArmorClass} from '../integration/stagedEquipmentModifiers';
 import {timedConsumableBombCoverReduction} from '../integration/timedConsumableEffects';
-import {alchemistGogglesBombBonus} from '../integration/alchemistGoggles';
+import {wornBombs} from '../imports/wornBombs';
 import {lookupEquipment,isPublishedBomb} from '../../equipmentCompendium';
 import {constructSpellDefense} from '../integration/constructCompanion';
 import {innovationArmorSpellDefense} from '../integration/inventorArmorInnovation';
@@ -127,7 +127,7 @@ export function getEffectiveAC(
     if(isPublishedBomb(bomb)&&bomb.t.includes('alchemical')){
       // Evaluate lesser cover before any separate Bomber's Eye reduction.
       // Standard/greater cover is not reclassified as lesser by that elixir.
-      if(coverBonus===1&&alchemistGogglesBombBonus(attacker,opts.bombSourceId)>0)coverBonus=0;
+      if(coverBonus===1&&wornBombs(attacker,opts.bombSourceId).ignoresLesserCover)coverBonus=0;
       coverBonus=Math.max(0,coverBonus-timedConsumableBombCoverReduction(attacker.conditions));
     }
   }

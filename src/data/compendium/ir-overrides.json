@@ -30,6 +30,11 @@
     }
    ]
   },
+  "equipment:0Y0fmvvKSgFvUtA2": {
+   "flavor": [
+    "This tangy gum cracks and pops in your mouth as you chew it."
+   ]
+  },
   "equipment:2APHVWkqnFvecrfx": {
    "worn": [
     {
@@ -41,6 +46,20 @@
   "equipment:2RuepCemJhrpKKao": {
    "flavor": [
     "A healing potion is a vial of a ruby-red liquid that imparts a tingling sensation as the drinker's wounds heal rapidly."
+   ]
+  },
+  "equipment:2Vd9v0TvEXdVyMTP": {
+   "flavor": [
+    "First created using the same principles as the antiplague and antivenom elixirs, an affliction suppressant is a broadly useful medicine, but sacrifices potency.",
+    "It applies to a wide variety of afflictions, but lasts a much shorter time."
+   ]
+  },
+  "equipment:3UXsXwUbvOdpPg6b": {
+   "flavor": [
+    "This elixir bolsters your body's natural defenses and ability to resist maladies that travel through or affect blood."
+   ],
+   "unplayed": [
+    "At the GM's discretion, blood booster elixirs can also automatically counteract non-magical effects that specifically rely on thinning the drinker's blood, such as a skull peeler's anticoagulant."
    ]
   },
   "equipment:3zgX1Uvwv3R262IV": {
@@ -69,6 +88,16 @@
     "Numbing tonic makes it easier to push through the pain of battle and shrug off otherwise debilitating blows."
    ]
   },
+  "equipment:7Sm8NhvQcwi84Nsh": {
+   "flavor": [
+    "Journeybread contains a mix of fruits, nuts, and grains with an alchemical boost."
+   ],
+   "unplayed": [
+    "Eating one journeybread provides all the food and water you need for a day.",
+    "If you subsist on nothing else for a week, you become temporarily immune to journeybread until you eat real food and drink water normally for 24 hours.",
+    "The number of minutes you can Hustle changes to your Constitution modifier × 20."
+   ]
+  },
   "equipment:7VDf5tQKh01XV6HQ": {
    "flavor": [
     "Numbing tonic makes it easier to push through the pain of battle and shrug off otherwise debilitating blows."
@@ -82,6 +111,14 @@
   "equipment:88pGCHV0uKMskTVO": {
    "flavor": [
     "After you drink this elixir, your sight becomes sharper in darkness."
+   ]
+  },
+  "equipment:8g2U2PMC0lkPZEvq": {
+   "flavor": [
+    "This elixir bolsters your body's natural defenses and ability to resist maladies that travel through or affect blood."
+   ],
+   "unplayed": [
+    "At the GM's discretion, blood booster elixirs can also automatically counteract non-magical effects that specifically rely on thinning the drinker's blood, such as a skull peeler's anticoagulant."
    ]
   },
   "equipment:8mhSUxEvNuXDP8Ki": {
@@ -136,6 +173,26 @@
     "This thin, black liquid imparts a bone-deep chill while rapidly repairing an undead creature's physical or spiritual form."
    ]
   },
+  "equipment:BqxcT008uwb8vWik": {
+   "flavor": [
+    "Silver shavings, purified through secret alchemical processes, gleam like a starry night sky suspended in this thick black oil, which grants some of silver's protection against devils."
+   ]
+  },
+  "equipment:ByaYlK0QmnqEbCE2": {
+   "flavor": [
+    "This green tea is often steeped in a pot with a dried persimmon.",
+    "Traditionally, all participants in a complex discussion start their conversation with a tea ceremony involving covenant tea, with each member of the group enjoying the covenant of the shared beverage.",
+    "Some have been known to use trickery and sleight of hand to ensure that only those whose goals align with the tea preparer's are served covenant tea, while others in the group are served non-magical (but still delicious) green tea, thus subtly tipping the balance in discussion toward those the tea server favors.",
+    "This practice has resulted in some regions referring to covenant tea as \"trickery tea.\""
+   ]
+  },
+  "equipment:C1mX0irc7zvLqDEs": {
+   "flavor": [
+    "Shaped like a pointed, gnarled finger on a stick, witch's finger is a frozen treat imbued with berries that lend it a blood-red hue.",
+    "A popular tale claims Irriseni winter witches created this dessert, but the story is apocryphal; an enterprising ice cream shop owner in New Stetven invented the treat and, as a marketing ploy, the myth surrounding it.",
+    "Taking a bite makes you feel warm."
+   ]
+  },
   "equipment:C7FeT7eVuwRnLhJy": {
    "worn": [
     {
@@ -154,6 +211,18 @@
    "flavor": [
     "Carefully harvested from the skin of the poisonous spear frog, this toxin causes a burning rash and weakness in the limbs.",
     "Each frog yields enough toxin to Craft one dose of spear frog poison."
+   ]
+  },
+  "equipment:CrOj1a997n9tku6x": {
+   "flavor": [
+    "First created using the same principles as the antiplague and antivenom elixirs, an affliction suppressant is a broadly useful medicine, but sacrifices potency.",
+    "It applies to a wide variety of afflictions, but lasts a much shorter time."
+   ]
+  },
+  "equipment:Cz0XxRVMma7cllCd": {
+   "flavor": [
+    "This creamy tea is made from warm soy milk steeped with whole, dried chrysanthemum flowers and honey and brewed from when the sun first touches the horizon to when it has fully set.",
+    "Consuming this tea causes mild drowsiness, aids in sleep, and protects from harmful mental effects."
    ]
   },
   "equipment:D2CGb29g3ZUNZNWk": {
@@ -197,6 +266,12 @@
     "This potion tastes like salt water, and sandy grit settles to the bottom of its container."
    ]
   },
+  "equipment:F9VX2CR9NaFmbTj4": {
+   "flavor": [
+    "First created using the same principles as the antiplague and antivenom elixirs, an affliction suppressant is a broadly useful medicine, but sacrifices potency.",
+    "It applies to a wide variety of afflictions, but lasts a much shorter time."
+   ]
+  },
   "equipment:G7haQ5gDt30ftJLC": {
    "flavor": [
     "A healing potion is a vial of a ruby-red liquid that imparts a tingling sensation as the drinker's wounds heal rapidly."
@@ -224,6 +299,11 @@
   "equipment:HIPkTfJLlLu4bWE3": {
    "flavor": [
     "Soothing tonic is a pleasantly savory concoction that speeds your natural healing, so your wounds recover faster over time."
+   ]
+  },
+  "equipment:Hm0dZYfXHMNcTCo3": {
+   "flavor": [
+    "Zippy, alchemically treated cinnamon suffuses cinnamon seers, a rock candy with a lively taste that provides a mental boost."
    ]
   },
   "equipment:HuyWiPnkDZoAVhW9": {
@@ -270,9 +350,22 @@
     }
    ]
   },
+  "equipment:KlI5oBAsPCL5OyH5": {
+   "flavor": [
+    "This mash of Cinderlands peppers has been fermented into a potent poultice to expel toxins from the body."
+   ]
+  },
   "equipment:L4Db3CncPcZFPzGN": {
    "flavor": [
     "This gelatinous, sticky fluid is made from the silk glands of giant spiders."
+   ]
+  },
+  "equipment:LNzJ2WwTg58g7vam": {
+   "flavor": [
+    "This elixir bolsters your body's natural defenses and ability to resist maladies that travel through or affect blood."
+   ],
+   "unplayed": [
+    "At the GM's discretion, blood booster elixirs can also automatically counteract non-magical effects that specifically rely on thinning the drinker's blood, such as a skull peeler's anticoagulant."
    ]
   },
   "equipment:LfiGXU03Khb1o6fs": {
@@ -315,6 +408,12 @@
      "index": 0,
      "text": "While wearing the necklace, you gain a +5-foot status bonus to your Speeds when you have the Fleeing condition."
     }
+   ]
+  },
+  "equipment:NZDZzVgW2Pu8blar": {
+   "flavor": [
+    "White, pillowy dough surrounds an interior containing minced meats, spices, and herbs.",
+    "The dough is steamed with elemental magic to make it light and airy while keeping the meaty center moist."
    ]
   },
   "equipment:OMJgFmy3jut79Iaj": {
@@ -418,6 +517,12 @@
     "The venom of a giant scorpion is excruciating and its effects are somewhat debilitating."
    ]
   },
+  "equipment:RK03uy9os4H0dUfS": {
+   "flavor": [
+    "This sweet and refreshing tea is made with a mixture of honey, lemon slices, and sliced ginger.",
+    "This is considered to be the bare minimum when serving energizing tea, and many go above and beyond by adding additional citrus fruits or berries to the mix or refusing to serve the tea at all without also serving a full platter of spiced pastries and sweets."
+   ]
+  },
   "equipment:RM7WoJYfd2edlNZ8": {
    "flavor": [
     "Soothing tonic is a pleasantly savory concoction that speeds your natural healing, so your wounds recover faster over time."
@@ -457,6 +562,12 @@
     "Adder venom is a simple but effective way to enhance a weapon."
    ]
   },
+  "equipment:SlQ6KsMUnmG6FhtW": {
+   "flavor": [
+    "Students in Katapesh first used scholar's drops to gain an academic edge, but this hard, sugar-coated candy has since spread across Golarion.",
+    "Its lemon and green tea flavor adds to its refreshing qualities."
+   ]
+  },
   "equipment:SxyhYuj3sl4CIxwJ": {
    "worn": [
     {
@@ -476,6 +587,11 @@
     }
    ]
   },
+  "equipment:T4ouD4mVFHA3EHs6": {
+   "flavor": [
+    "This tincture lets you pinpoint your foes."
+   ]
+  },
   "equipment:TSrbwHW8zm0mhkwb": {
    "flavor": [
     "A healing potion is a vial of a ruby-red liquid that imparts a tingling sensation as the drinker's wounds heal rapidly."
@@ -484,6 +600,17 @@
   "equipment:TZUskLT7yvP7N2co": {
    "flavor": [
     "Elixirs of life accelerate a living creature's natural healing processes and immune system."
+   ]
+  },
+  "equipment:TaC5Eln00j3PMyiu": {
+   "flavor": [
+    "This package of smelling salts has such a pungent stench, it can snap any creature out of a panicked state."
+   ]
+  },
+  "equipment:TioBntQv3VAnS7Wb": {
+   "flavor": [
+    "White, pillowy dough surrounds an interior containing minced meats, spices, and herbs.",
+    "The dough is steamed with elemental magic to make it light and airy while keeping the meaty center moist."
    ]
   },
   "equipment:UeUPNFw600HEdDgF": {
@@ -501,9 +628,19 @@
     "Numbing tonic makes it easier to push through the pain of battle and shrug off otherwise debilitating blows."
    ]
   },
+  "equipment:Vemy5QGbLRdPedcP": {
+   "flavor": [
+    "This robust porridge—made from a cockatrice distilled into a broth, hot peppers from a demonic source, and various toppings—causes diners to utter a ghostly wail from the intense heat."
+   ]
+  },
   "equipment:WL4O32qFifxnMj0H": {
    "flavor": [
     "Properly harvested, distilled, and preserved, the poison from a wyvern's sting is effective and direct."
+   ]
+  },
+  "equipment:WQhnfj1LbrEzvh8z": {
+   "flavor": [
+    "This filmy, gray potion smells of an old fish midden and tastes even worse."
    ]
   },
   "equipment:WnJwPbObxmTNvYJy": {
@@ -582,6 +719,11 @@
     "This thin, black liquid imparts a bone-deep chill while rapidly repairing an undead creature's physical or spiritual form."
    ]
   },
+  "equipment:YcvSw7Zn3oyqlJaw": {
+   "flavor": [
+    "Your fists become hard as stone."
+   ]
+  },
   "equipment:ZCsksGf6NPUKz2Uw": {
    "flavor": [
     "This fluorite crystal glows with a strange phosphorescence."
@@ -603,6 +745,11 @@
   "equipment:aZm1x9tpvBAT8YCd": {
    "flavor": [
     "This thick substance is distilled from the mind-robbing cytillesh fungus, though it lacks memory-altering capabilities."
+   ]
+  },
+  "equipment:bQPRKEpnLakJBAAh": {
+   "flavor": [
+    "After you consume this elixir, your vision sharpens and you become sensitive to even the most minute movements."
    ]
   },
   "equipment:biRbqKo2C97XLfQ0": {
@@ -676,6 +823,11 @@
     }
    ]
   },
+  "equipment:gtDdDx9zbpkMoyLV": {
+   "flavor": [
+    "Silver shavings, purified through secret alchemical processes, gleam like a starry night sky suspended in this thick black oil, which grants some of silver's protection against devils."
+   ]
+  },
   "equipment:hAPCk1A2a4kJDzhV": {
    "worn": [
     {
@@ -709,6 +861,11 @@
   "equipment:hDLbR56Id2OtU318": {
    "flavor": [
     "Elixirs of life accelerate a living creature's natural healing processes and immune system."
+   ]
+  },
+  "equipment:hGw7Q1y2IEXRGAfv": {
+   "flavor": [
+    "A gecko potion is a sticky, tawny brown liquid with flecks of sand suspended in it."
    ]
   },
   "equipment:hXcKRAMkiaZSUvEh": {
@@ -774,9 +931,32 @@
     "After you drink this elixir, you notice subtle visual details."
    ]
   },
+  "equipment:lasqzrPVEHI5MkQd": {
+   "flavor": [
+    "This tincture lets you pinpoint your foes."
+   ]
+  },
+  "equipment:mHTOxBHwCnChS12G": {
+   "flavor": [
+    "Silver shavings, purified through secret alchemical processes, gleam like a starry night sky suspended in this thick black oil, which grants some of silver's protection against devils."
+   ]
+  },
   "equipment:mYozcVg9fQY6zO7C": {
    "flavor": [
     "Elixirs of life accelerate a living creature's natural healing processes and immune system."
+   ]
+  },
+  "equipment:myLNiXRscRFPriDu": {
+   "flavor": [
+    "After eating a mud pie, your skin thickens and cracks slightly, resembling dried mud.",
+    "After the effects wear off, the extra skin flakes off and falls to the ground."
+   ]
+  },
+  "equipment:n5xlR7ApXgfJRkbF": {
+   "flavor": [
+    "This tea is brewed with a mixture of matcha, turmeric, and 10 drops of morning dew, creating a fragrant but mildly bitter tea.",
+    "The bitter aftertaste is said to be the most important element of longnight tea, for it's believed that this flavor lingers on the tongue and aids in keeping you awake and alert.",
+    "The tea is favored by scholars and soldiers alike, although the value to which each attributes the ability to endure long nights without sleeping varies—and is often the subject of unusually impassioned debate."
    ]
   },
   "equipment:nZygpiYsx4AlQKle": {
@@ -843,6 +1023,11 @@
     }
    ]
   },
+  "equipment:pufVrJqj63H7kvAZ": {
+   "flavor": [
+    "The light-brown liquid of a sure-step potion helps you find your footing."
+   ]
+  },
   "equipment:qK964kZz1ALcysOa": {
    "flavor": [
     "Elixirs of life accelerate a living creature's natural healing processes and immune system."
@@ -851,6 +1036,13 @@
   "equipment:qQqAY59NgGNoy2xr": {
    "flavor": [
     "The opaque white sap from the graveroot shrub clouds the mind."
+   ]
+  },
+  "equipment:qyjaueXduvCUeDbp": {
+   "flavor": [
+    "Resurrection tea was named for its repugnant taste, said to be \"strong enough to kill the living,\" and its incredible medicinal properties \"powerful enough to raise the dead.\"",
+    "The primary ingredients in this medicinal tea are ginseng and jujubes, enhanced with additional herbs, shaved deer antlers, sugi tree bark, and a variety of mushrooms stewed for several hours in a large pot to form a brown, pulpy, and viscous liquid.",
+    "The bitterness and earthy taste make the tea rather unappetizing."
    ]
   },
   "equipment:rJqth4cFwWnSiCr1": {
@@ -903,6 +1095,11 @@
     "Enzymatic compounds in this elixir strengthen and excite the muscles in your legs."
    ]
   },
+  "equipment:uPP678KODkgDy8UO": {
+   "flavor": [
+    "This chewy ginger candy aids digestion and soothes unsettled stomachs."
+   ]
+  },
   "equipment:wuVD3kolQaFAEeBK": {
    "flavor": [
     "Numbing tonic makes it easier to push through the pain of battle and shrug off otherwise debilitating blows."
@@ -921,6 +1118,11 @@
   "equipment:zA2UPGE9RYwlLPZJ": {
    "flavor": [
     "Soothing tonic is a pleasantly savory concoction that speeds your natural healing, so your wounds recover faster over time."
+   ]
+  },
+  "equipment:zC7LipQPHRYw2RXx": {
+   "flavor": [
+    "After you drink this bitter draft, your skin thickens like bark."
    ]
   },
   "equipment:zM9VX3QwM81DzDUA": {

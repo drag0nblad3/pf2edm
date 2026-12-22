@@ -3,7 +3,7 @@ import {isAeonStone,investedSocketPairs,resonantStone} from '../../aeonStoneSock
 import type { CharacterSheet,Combatant,SkillKey,WornSaveState,WornSaveAcquisition,WornSkillState,WeaponAttack } from '../../../types/pf2e';
 import { stackModifiers,type NumericModifier } from '../resolution/modifiers';
 import {targetDistanceFact} from './wornRules';
-import {aidsWearer,guardsWearer,wornCatalog,wornItem,wornMatches,wornRevision,type WornCatalogItem} from './wornCatalog';
+import {activeWornSource,aidsWearer,guardsWearer,wornCatalog,wornItem,wornMatches,wornResonance,wornRevision,type WornCatalogItem} from './wornCatalog';
 import {EIDOLON_PRESETS} from '../../pf2eCompanions';
 import {confirmedEidolonInvestment} from './eidolonInvestmentSource';
 import {sharedEidolonResilient} from './eidolonEquipment';
@@ -14,13 +14,6 @@ type WornOwner=Pick<CharacterSheet,'equipment'|'wornItemRules'|'passiveItemBase'
 export interface WornCheckTarget {traits?:readonly string[];state?:string;distanceFt?:number}
 export interface WornCheckContext {defense?:boolean;action?:string;auditory?:boolean;visual?:boolean;target?:WornCheckTarget;itemTraits?:readonly string[]}
 const norm=memoizeText(name=>name.trim().toLowerCase().replace(/[’‘]/g,"'").replace(/\s*\(×\d+\)$/,'').replace(/\s+/g,' '));
-// Resonance is a conditional contribution, never a separately investable source.
-const resonanceSkills:Record<string,Selector>={'equipment:V5kv7e1r2qV2k3lf':'deception','equipment:WvZkoHotuLzcoxrL':'diplomacy'};
-const resonances=new Map<string,WornCatalogItem>(Object.entries(resonanceSkills).map(([stone,selector])=>{
- const id=stone+':resonance';
- return [id,{id,name:'Aeon stone resonance',usage:'worn',invested:false,publication:'The Dead God\'s Hand',modifiers:[{id:id+'/rule:0',index:0,selector,value:1,type:'item'}],saveModifiers:[],armorModifiers:[],speedModifiers:[],speeds:[],unhandled:0}];
-}));
-const activeSource=(id:string)=>wornItem(id)??resonances.get(id);
 export const ownedWornItemSources=(pc:WornOwner)=>{
  const names=new Set(pc.equipment.map(norm));
  return wornCatalog.filter(x=>names.has(norm(x.name)));
@@ -45,7 +38,7 @@ export function activeWornItems(pc:WornOwner){
    usedNames.add(name);slots.add(item.usage);if(item.invested)invested++;
    active.push(item);
  }
- const stone=resonantStone(pc.inventory??[]),resonance=stone&&resonances.get(stone.equipmentSourceId+':resonance');
+ const stone=resonantStone(pc.inventory??[]),resonance=wornResonance(stone?.equipmentSourceId);
  if(resonance)active.push(resonance);
  return {active,issues};
 }
@@ -258,7 +251,7 @@ export function sharedEidolonSkillIssue(actor:SkillOwner,expected?:ReadonlyMap<s
     typeof p.companionId!=='string'||!p.companionId||actor.id!=='comb-comp-'+p.companionId||
     actor.masterCombatantId!=='comb-pc-'+p.characterId||p.revision!==wornRevision||!Array.isArray(s?.sourceIds)||
     new Set(s.sourceIds).size!==s.sourceIds.length||!s.included)return 'Invalid shared skill ownership';
- const items=s.sourceIds.map(id=>activeSource(id));
+ const items=s.sourceIds.map(id=>activeWornSource(id));
  if(items.some(i=>!i?.invested||!i.modifiers.length))return 'Invalid shared invested skill source';
  const selectors=['perception','athletics','acrobatics','intimidation'] as const;
  if(Object.keys(s.included).length!==selectors.length||selectors.some(k=>s.included[k]!==stackModifiers(wornCandidates(items as WornCatalogItem[],k)).total))return 'Invalid shared skill subtotal';
@@ -279,7 +272,7 @@ export function wornSkillModifiers(actor:Pick<Combatant,'wornSkillState'>&Partia
  if(!Number.isSafeInteger(included))return;
  const items:WornCatalogItem[]=[];
  for(const id of new Set(state.sourceIds)){
-  const item=activeSource(id);
+  const item=activeWornSource(id);
   if(!item||!aidsWearer(item))return;
   items.push(item);
  }

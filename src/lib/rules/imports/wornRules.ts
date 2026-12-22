@@ -10,6 +10,10 @@ export const wornArmorSelectors:readonly string[]=['ac'];
 export const wornSpeedSelectors:readonly string[]=['all-speeds','land-speed','climb-speed','swim-speed'];
 /** Every statistic a worn item's constant bonus can reach. */
 export const wornSelectors:readonly string[]=[...wornCheckSelectors,...wornSaveSelectors,...wornArmorSelectors,...wornSpeedSelectors];
+/** "warfare-lore": a bonus to one named Lore. */
+export const isLoreSelector=(selector:string)=>/^[a-z]+(?:-[a-z]+)*-lore$/.test(selector);
+/** The stone sits in the wearer's wayfinder, both invested. */
+export const resonantFact='item:resonant';
 /** Traits of the effect being saved against. */
 export const wornEffectTraits:readonly string[]=['unholy','fear','emotion','mental','light','visual','detection','revelation','scrying','illusion','auditory','olfactory','inhaled','disease','poison'];
 export const wornOriginTraits:readonly string[]=['unholy','fiend','swarm'];
@@ -19,7 +23,7 @@ export const movementReactionFact='reaction:movement';
 export const flankedFact='self:flanked';
 /** The form an item was made in, such as the energy a charm resists. */
 export const madeForFact='item:made-for:';
-const outcomes=new Set([movementReactionFact,flankedFact,'self:condition:fleeing','forced-movement','item:magical','initial-disease-exposure',...wornInflictedConditions.map(c=>'inflicts:'+c),...wornOriginTraits.map(t=>'origin:trait:'+t)]);
+const outcomes=new Set([resonantFact,movementReactionFact,flankedFact,'self:condition:fleeing','forced-movement','item:magical','initial-disease-exposure',...wornInflictedConditions.map(c=>'inflicts:'+c),...wornOriginTraits.map(t=>'origin:trait:'+t)]);
 export const targetDistanceFact='target:distance';
 /** Marks an observer against whom cover does not help a creature Sneak. */
 export const ignoresSneakCover='owned-option:ignores-sneak-cover';
@@ -40,24 +44,35 @@ export const wornOptionDomain=(option:string):'open'|undefined=>
 export interface WornRule {readonly id:string;readonly index:number;readonly selector:string;readonly type:'item'|'status'|'circumstance';readonly value:number;readonly predicate?:Predicate}
 const ruleIndex=(id:string)=>Number(/\/rule:(\d+):[^:]+$/.exec(id)?.[1]);
 /** The constant bonuses of one entry on the given statistics. */
-export function wornRules(entry:CompiledEntry,selectors:readonly string[]):WornRule[]{
+export function wornRules(entry:CompiledEntry,selectors:readonly string[]|((selector:string)=>boolean)):WornRule[]{
+ const wanted=typeof selectors==='function'?selectors:(s:string)=>selectors.includes(s);
  return entry.rules.flatMap(rule=>{
   const {selector,type,value}=rule.data;
-  if(rule.type!=='FlatModifier'||typeof selector!=='string'||!selectors.includes(selector))return [];
+  if(rule.type!=='FlatModifier'||typeof selector!=='string'||!wanted(selector))return [];
   if(!['item','status','circumstance'].includes(String(type))||!Number.isSafeInteger(value)||!Number.isSafeInteger(ruleIndex(rule.id)))throw Error('Unsupported worn rule: '+rule.id);
   return [{id:rule.id,index:ruleIndex(rule.id),selector,type:type as WornRule['type'],value:value as number,...(rule.predicate?{predicate:rule.predicate}:{})}];
  });
 }
+/** Rules about alchemical bombs that no roll collects. */
+export const ignoresBombCover='IgnoreLesserCover',bombSplashOnFailure='SplashOnFailure';
 /** A climb or swim Speed the item grants, as a share of the wearer's land Speed. */
 export interface WornSpeed {readonly mode:'climb'|'swim';readonly landFraction:number}
 export const wornSpeeds=(entry:CompiledEntry):WornSpeed[]=>entry.rules.flatMap(({type,data})=>
  type==='BaseSpeed'&&(data.selector==='climb'||data.selector==='swim')&&typeof data.landFraction==='number'?[{mode:data.selector,landFraction:data.landFraction}]:[]);
+/** What an item does for the wearer's Strikes with alchemical bombs. */
+export interface WornBombAim {readonly ignoresLesserCover:boolean;
+ /** Item bonus to the splash damage its target takes when the Strike fails, but not critically. */
+ readonly splashOnFailure:number}
+export function wornBombAim(entry:CompiledEntry):WornBombAim|undefined{
+ const cover=entry.rules.some(r=>r.type===ignoresBombCover),splash=entry.rules.find(r=>r.type===bombSplashOnFailure)?.data.value;
+ return cover||splash!==undefined?{ignoresLesserCover:cover,splashOnFailure:Number(splash??0)}:undefined;
+}
 /** The most Dexterity the wearer may add to AC. */
 export const wornDexterityCap=(entry:CompiledEntry):number|undefined=>{
  const value=entry.rules.find(r=>r.type==='DexterityModifierCap')?.data.value;
  return typeof value==='number'?value:undefined;
 };
-export const givesWornBonus=(entry:CompiledEntry):boolean=>!!entry.worn&&(wornRules(entry,wornSelectors).length>0||wornSpeeds(entry).length>0);
+export const givesWornBonus=(entry:CompiledEntry):boolean=>!!entry.worn&&(wornRules(entry,s=>wornSelectors.includes(s)||isLoreSelector(s)).length>0||!!wornBombAim(entry)||wornSpeeds(entry).length>0);
 export interface WornResistance {readonly type:string;readonly value:number;readonly predicate?:Predicate;
  /** Only for an item made against this. */
  readonly madeFor?:string}

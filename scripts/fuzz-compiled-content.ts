@@ -13,7 +13,7 @@ import type {CompiledEntry,Predicate} from '../src/lib/rules/core/contracts';
 import {RuleRegistry} from '../src/lib/rules/core/ruleRegistry';
 import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
 import {actorDistanceFact,selfWoundedFact,damageTypeOption,naturalReachOption,triggerOptions} from '../src/lib/rules/core/triggerOptions.mjs';
-import {archiveDocs,archiveGlossary,awaitingVerification,compileDocs,isExcluded,isWorn,plain,playsConstantly,runtimeEntries,runtimeFile,serializeEntries,sourceKind,type EntryOverrides,type SourceDoc} from './compile-entries';
+import { archiveDocs, archiveGlossary, awaitingVerification, compileDocs, isExcluded, isWorn, plain, playsConstantly, runtimeEntries, runtimeFile, serializeEntries, sourceKind, type EntryOverrides, type SourceDoc, isUnplayedClause } from './compile-entries';
 import {checkCreatureBlock,checkDefenseEntry} from './fuzz-defense-entries';
 import {checkCoatingEntry} from './fuzz-coating-entries';
 import {checkConstantEntry} from './fuzz-constant-entries';
@@ -24,6 +24,7 @@ import {checkFlightEntry} from './fuzz-flight-entries';
 import {checkPlayerDefense} from './fuzz-player-defenses';
 import {checkReactionEntry,placementGap} from './fuzz-reaction-entries';
 import {checkCreatureSurvival,checkSurvivalEntry} from './fuzz-survival-entries';
+import {checkTreatmentEntry} from './fuzz-treatment-entries';
 import {checkUtilityEntry} from './fuzz-utility-entries';
 import {checkSaveEntry} from './fuzz-save-entries';
 import {checkTalismanEntry} from './fuzz-talisman-entries';
@@ -44,6 +45,8 @@ function unknownNames(p:Predicate|undefined):string[]{
 }
 /** A consumable's Activate line, read without the compiler's grammar. */
 function publishedUse(system:SourceDoc['system']):{actions:number;reaction:number;traits:string[]}{
+ // A potion or lozenge without the line is used with one Interact action.
+ if(!/<strong>\s*Activat/.test(String(system.description?.value??''))&&system.traits?.value?.some((t:string)=>t==='potion'||t==='lozenge'))return {actions:1,reaction:0,traits:['manipulate']};
  const line=/<strong>\s*Activate\s*<\/strong>(.*?)<\/p>/s.exec(String(system.description?.value??''))?.[1].replace(/<[^>]*>/g,' ').toLowerCase()??'';
  const glyph=line.trim()[0],words=line.match(/[a-z]{4,}/g)??[];
  return {actions:({a:1,d:2,t:3} as Record<string,number>)[glyph]??(Number(glyph)||0),reaction:glyph==='r'?1:0,
@@ -119,6 +122,8 @@ export interface FuzzReport {
  readonly passive:{readonly entries:number;readonly rules:number;readonly cases:number};
  readonly executable:{readonly entries:number;readonly run:number;readonly trials:number;readonly accepted:number;readonly disrupted:number};
  readonly verified:readonly string[];
+ /** Ran clean and plays, but names mechanics that are not played. */
+ readonly partly:readonly string[];
  /** Worn items whose constant bonuses the live owner applied exactly. */
  readonly worn:{readonly cases:number;readonly bonuses:number;readonly verified:readonly string[]};
  /** A creature's constant abilities, each checked on its own Strikes and saves. */
@@ -133,16 +138,16 @@ export interface FuzzReport {
 export interface EntryPlay{readonly trials:number;readonly accepted:number;readonly disrupted:number;readonly gaps:readonly string[];readonly failures:readonly string[]}
 // Seeded per entry, so a result never depends on which other entries ran, or where.
 const entryRandom=(seed:number,id:string)=>{let h=seed>>>0;for(const ch of id)h=Math.imul(h^ch.charCodeAt(0),16777619)>>>0;return new SeededRandom(h);};
-export const effectDocs=(docs:readonly SourceDoc[])=>docs.filter(d=>d.pack==='equipment-effects'||String(d.system.usage?.value).startsWith('etched-onto-'));
+export const effectDocs=(docs:readonly SourceDoc[])=>docs.filter(d=>d.pack==='equipment-effects'||d.type==='spell'||String(d.system.usage?.value).startsWith('etched-onto-'));
 export const isExecutable=(e:CompiledEntry)=>e.actions.some(a=>a.automation==='automated');
 export const sourceParts=(d:SourceDoc):SourceDoc[]=>d.type==='npc'||d.type==='hazard'?[d,...(d.items??[]).filter(i=>i.type==='action')]:[d];
 export function playEntry(e:CompiledEntry,d:SourceDoc,seed:number,trials:number,runtime:readonly CompiledEntry[],effects:readonly SourceDoc[]):EntryPlay{
  const effect=e.actions[0].effects[0].type,rng=entryRandom(seed,e.sourceId);
- return effect==='movement.fly'?checkFlightEntry(e,rng,trials):effect==='save.activity'?checkSaveEntry(e,d,rng,Math.ceil(trials/4)):effect==='affliction.expose'?runtime.some(r=>r.sourceId===e.sourceId)?checkPoisonEntry(e,d,rng,Math.ceil(trials/2)):{trials:0,accepted:0,disrupted:0,gaps:['poison has no live delivery'],failures:[]}:['weapon.fundamental-runes','strike.extra-damage'].includes(effect)?checkTalismanEntry(e,d,rng,Math.ceil(trials/2),effects):effect==='item.utility'?checkUtilityEntry(e,d,rng,Math.ceil(trials/2)):effect==='item.coating'?checkCoatingEntry(e,d,rng,trials,effects):e.sourceKind==='item'?checkItemEntry(e,d,rng,trials,e,effects):effect==='reaction.survive'?(e.sourceKind==='creature'?checkCreatureSurvival:checkSurvivalEntry)(e,rng,trials):effect==='reaction.shield-block'&&e.sourceId.includes('/item:')?checkCreatureBlock(e,rng,trials):['reaction.raise-shield','reaction.shield-block'].includes(effect)||effect==='reaction.check-modifier'&&!e.sourceId.includes('/item:')?checkPlayerDefense(e,rng,trials):effect==='reaction.check-modifier'?checkDefenseEntry(e,rng,trials):checkReactionEntry(e,runtime,rng,trials);
+ return effect==='movement.fly'?checkFlightEntry(e,rng,trials):effect==='save.activity'?checkSaveEntry(e,d,rng,Math.ceil(trials/4)):effect==='affliction.expose'?runtime.some(r=>r.sourceId===e.sourceId)?checkPoisonEntry(e,d,rng,Math.ceil(trials/2)):{trials:0,accepted:0,disrupted:0,gaps:['poison has no live delivery'],failures:[]}:['weapon.fundamental-runes','strike.extra-damage'].includes(effect)?checkTalismanEntry(e,d,rng,Math.ceil(trials/2),effects):effect==='item.treatment'?checkTreatmentEntry(e,d,rng,trials,effects):effect==='item.utility'?checkUtilityEntry(e,d,rng,Math.ceil(trials/2)):effect==='item.coating'?checkCoatingEntry(e,d,rng,trials,effects):e.sourceKind==='item'?checkItemEntry(e,d,rng,trials,e,effects):effect==='reaction.survive'?(e.sourceKind==='creature'?checkCreatureSurvival:checkSurvivalEntry)(e,rng,trials):effect==='reaction.shield-block'&&e.sourceId.includes('/item:')?checkCreatureBlock(e,rng,trials):['reaction.raise-shield','reaction.shield-block'].includes(effect)||effect==='reaction.check-modifier'&&!e.sourceId.includes('/item:')?checkPlayerDefense(e,rng,trials):effect==='reaction.check-modifier'?checkDefenseEntry(e,rng,trials):checkReactionEntry(e,runtime,rng,trials);
 }
 export function fuzz(docs:readonly SourceDoc[],entries:readonly CompiledEntry[],seed=1,trials=96,corrections:EntryOverrides=overrideFile.entries as EntryOverrides,played?:ReadonlyMap<string,EntryPlay>):FuzzReport{
  const byId=new Map(entries.map(e=>[e.sourceId,e])),runtime=runtimeEntries(entries),failures:string[]=[...checkManualRefusal(entries)];
- const verified=new Set<string>(),gaps:Record<string,number>={},catalogs:Record<string,ReturnType<typeof catalogRow>>={};
+ const verified=new Set<string>(),partly=new Set<string>(),gaps:Record<string,number>={},catalogs:Record<string,ReturnType<typeof catalogRow>>={};
  const passive={entries:0,rules:0,cases:0},executable={entries:0,run:0,trials:0,accepted:0,disrupted:0};
  const effects=effectDocs(docs);
  const dispositions={verified:0,text:0,data:0,engine:0};
@@ -186,6 +191,7 @@ export function fuzz(docs:readonly SourceDoc[],entries:readonly CompiledEntry[],
   if(kinds.has('harness'))failures.push(e.sourceId+': not checked in full: '+open.filter(g=>gapKind(g)==='harness').join('; '));
   // Only the missing headless run may still be open.
   if(!r.failures.length&&!r.gaps.length&&e.unresolvedClauses.every(c=>c===awaitingVerification))verified.add(e.sourceId);
+  else if(!r.failures.length&&!r.gaps.length&&e.unresolvedClauses.every(c=>c===awaitingVerification||isUnplayedClause(c)))partly.add(e.sourceId);
   if(!r.failures.length&&!kinds.has('harness'))dispositions[verified.has(e.sourceId)?'verified':kinds.has('data')?'data':kinds.has('engine')?'engine':'text']++;
  };
  for(const d of docs){
@@ -207,19 +213,20 @@ export function fuzz(docs:readonly SourceDoc[],entries:readonly CompiledEntry[],
  const accounted=Object.values(dispositions).reduce((n,x)=>n+x,0);
  if(!failures.length&&accounted!==executable.entries)failures.push('Accounted for '+accounted+' of '+executable.entries+' executable entries');
  const sorted=<T>(o:Record<string,T>)=>Object.fromEntries(Object.entries(o).sort(([a],[b])=>a<b?-1:1));
- return {seed,entries:entries.length,passive,executable,verified:[...verified].sort(),worn:{...worn,verified:worn.verified.sort()},constant:{...constant,verified:constant.verified.sort()},dispositions,gaps:sorted(gaps),catalogs:sorted(catalogs),failures};
+ return {seed,entries:entries.length,passive,executable,verified:[...verified].sort(),partly:[...partly].sort(),worn:{...worn,verified:worn.verified.sort()},constant:{...constant,verified:constant.verified.sort()},dispositions,gaps:sorted(gaps),catalogs:sorted(catalogs),failures};
 }
 /** The entries play reads, marked automated. Every one must have been verified
  * by this very report. A stat block's own ability that could not be is left out,
  * so play does not offer it; any other unverified entry stops the build, because
  * a live owner depends on it. */
-export function certify(entries:readonly CompiledEntry[],report:Pick<FuzzReport,'verified'|'worn'|'failures'>):CompiledEntry[]{
+export function certify(entries:readonly CompiledEntry[],report:Pick<FuzzReport,'verified'|'partly'|'worn'|'failures'>):CompiledEntry[]{
  if(report.failures.length)throw Error('Not certified: '+report.failures[0]);
- const verified=new Set([...report.verified,...report.worn.verified]);
+ const verified=new Set([...report.verified,...report.partly,...report.worn.verified]),partly=new Set(report.partly);
  return runtimeEntries(entries).filter(e=>verified.has(e.sourceId)||!e.sourceId.includes('/item:')).map(e=>{
   if(!verified.has(e.sourceId))throw Error('Not certified: '+e.sourceId+' is live but unverified');
   // A worn item's bonuses play, but the rest of its text does not.
   if(e.worn)return e;
+  if(partly.has(e.sourceId))return {...e,unresolvedClauses:e.unresolvedClauses.filter(isUnplayedClause)};
   return {...e,status:'automated' as const,unresolvedClauses:[]};
  });
 }
