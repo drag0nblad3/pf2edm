@@ -82,7 +82,7 @@ export function presentTacticalReceiptEvents(receipt:RuleSnapshot<Combatant[]>['
         if(event.type==='check.after'&&event.actionId==='basic:strike'&&a&&t){
           const degree=event.data.degree as DegreeOfSuccess|undefined;
           const detail=degree?'Rolled '+event.data.total+' — '+degreeLabel(degree):'Visibility flat check failed.';
-          pushLog({actorName:a.name,side:a.side,action:event.instance?.mode==='reaction'?(receipt.request.actionId.startsWith('monster-activity:ally-reaction-strike:')?'Allied reaction Strike':'Reactive Strike'):'Strike',detail,degree});
+          pushLog({actorName:a.name,side:a.side,action:event.instance?.mode==='reaction'?(receipt.request.actionId.startsWith('monster-activity:ally-reaction-strike:')?'Allied reaction Strike':'Reactive Strike'):a.weapons.find(w=>w.id===event.data.weaponId)?.name??'Strike',detail,degree,actorId:a.id,targetIds:[t.id]});
           if(!degree||degree==='failure'||degree==='criticalFailure'){playSfx('miss');spawnFloat(t.x,t.y,'MISS','miss');}
         }
         if(event.actionId==='critical-specialization'&&event.type==='condition.apply'&&a&&t){
