@@ -1,20 +1,39 @@
 import riderData from '../../../data/compendium/reviewed-enemy-strike-save-riders.json';
 import {lookupCreature} from '../../bestiary';
 import {validateExplicitSaveOutcomes} from './spellSaveOutcomes';
+import {parseStrikeSaveRider} from './strikeSaveRiderGrammar';
+import raw from '../../../data/compendium/creatures.json';
+import dni from '../../../data/compendium/content-dni.json';
 import type {DegreeOfSuccess,SaveKey,SpellSaveOutcome} from '../../../types/pf2e';
 
-/** Reviewed published passives of the form "a creature hit by this Strike
- * must attempt a save or gain these conditions". Rows bind the exact source text to a
- * four-degree outcome table or a cumulative penalty on failed saves. */
+/** Published passives of the form "a creature hit by this Strike
+ * must attempt a save or gain these conditions". The grammar reads the pinned text;
+ * a reviewed row covers wording it cannot, such as a cumulative penalty. */
 export interface StrikeSaveRiderRow {
  root:string;item:string;name:string;level:number;text:string;traits:readonly string[];slug:string;
  weaponIds:readonly string[];save:SaveKey;dc:number;outcomes?:Readonly<Record<DegreeOfSuccess,SpellSaveOutcome>>;
+ /** Omitted: any hit. */
+ on?:'damage'|'critical';living?:true;
  failurePenalty?:{condition:'Loathsome Bite';maximum:number};
 }
-const rows=riderData.records as unknown as readonly StrikeSaveRiderRow[];
+type Compact={id:string;level:number;abilities:readonly {name:string;slug?:string;action:string;actions:number|null;traits:readonly string[];text:string}[];
+ strikes:readonly {id:string;isRanged:boolean;attackEffects:readonly string[]}[]};
+const reviewed=riderData.records as unknown as readonly StrikeSaveRiderRow[];
+const readRows=():StrikeSaveRiderRow[]=>(raw as unknown as readonly Compact[]).flatMap(c=>{
+ if(reviewed.some(r=>r.root===c.id))return [];
+ const found=c.abilities.flatMap(a=>{
+  if(!a.slug||a.action!=='passive'||a.actions!==null||!a.text.includes('@Check['))return [];
+  const strikes=c.strikes.filter(s=>s.attackEffects.includes(a.slug!));
+  if(!strikes.length||dni.entries.some(e=>e.status==='DNI'&&(e.id===c.id||('root' in e&&e.root===c.id&&'ability' in e&&e.ability===a.name))))return [];
+  const parsed=parseStrikeSaveRider(a.text);
+  return parsed?[{root:c.id,item:c.id+'/rider:'+a.slug,name:a.name,level:c.level,text:a.text,traits:a.traits,slug:a.slug,weaponIds:strikes.map(s=>s.id),...parsed}]:[];
+ });
+ // One rider owner per creature; two would need an order between their saves.
+ return found.length===1?found:[];
+});
 // Lazy: bestiary imports rule modules that import this one.
 let cache:Map<string,StrikeSaveRiderRow>|undefined;
-const active=()=>cache??=new Map(rows.filter(row=>{
+const active=()=>cache??=new Map([...reviewed,...readRows()].filter(row=>{
  const source=lookupCreature(row.root);
  if(!source||source.level!==row.level||(row.failurePenalty
     ?row.outcomes!==undefined||row.failurePenalty.condition!=='Loathsome Bite'||row.failurePenalty.maximum!==3
