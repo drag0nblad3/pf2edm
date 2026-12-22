@@ -4340,6 +4340,158 @@
     ]
   },
   {
+    "id": "equipment.worn-passive-value",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/wornResistanceEquipment.ts",
+      "symbol": "wornPassiveValue"
+    },
+    "testCandidate": "tests/rest-quick-repair.cases.ts",
+    "integrationEvidence": [
+      "Physical worn investment scopes Repair HP and authored exploration outcome values."
+    ]
+  },
+  {
+    "id": "equipment.fundamental-rune-mirror",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/handwrapsRunes.ts",
+      "symbol": "projectWornFundamentalMirror"
+    },
+    "testCandidate": "tests/equipment-compendium.test.ts",
+    "integrationEvidence": [
+      "Affixed-rune and combat read projections replicate only fundamental runes between two wielded melee weapon instances."
+    ]
+  },
+  {
+    "id": "equipment.raised-skill-activation",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/wornDailyActivations.ts",
+      "symbol": "raisedSkillActivation"
+    },
+    "testCandidate": "tests/rules-social-skill-actions.cases.ts",
+    "integrationEvidence": [
+      "Native social check settlement spends a daily raised-shield activation only on explicitly selected eligible attempts, including failure; ordinary checks leave the charge untouched."
+    ]
+  },
+  {
+    "id": "equipment.free-hand-worn-grip",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/playerEquipmentRules.ts",
+      "symbol": "weaponReady"
+    },
+    "testCandidate": "tests/equipment-compendium.test.ts",
+    "integrationEvidence": [
+      "Physical carried wear link requires a free hand while occupying no hand."
+    ]
+  },
+  {
+    "id": "equipment.fixed-base-weapon-damage",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/resolution/weaponDamage.ts",
+      "symbol": "rollWeaponDamage"
+    },
+    "testCandidate": "tests/equipment-compendium.test.ts",
+    "integrationEvidence": [
+      "One-point weapon units do not consume random dice; native Strike shares the fixed base profile."
+    ]
+  },
+  {
+    "id": "damage.persistent-interact-reduction",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/conditionInteractRecovery.ts",
+      "symbol": "applyConditionInteractChange"
+    },
+    "testCandidate": "tests/rules-atomic-strike.condition-interact.cases.ts",
+    "integrationEvidence": [
+      "Source-owned embedded injury Interact reduces persistent recovery DC without ending bleeding or its Speed rider."
+    ]
+  },
+  {
+    "id": "equipment.grip-length-mode",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/weaponEquipmentFacts.ts",
+      "symbol": "projectOwnedLengthMode"
+    },
+    "testCandidate": "tests/equipment-compendium.test.ts",
+    "integrationEvidence": [
+      "Paid grip change and shared projection change reach, hands, and thrown mode."
+    ]
+  },
+  {
+    "id": "damage.latest-attacker-weapon-reward",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/monsterDamageHistory.ts",
+      "symbol": "recordAttackRetaliation"
+    },
+    "testCandidate": "tests/rules-atomic-strike.sequential-and-equipment-actions.cases.ts",
+    "integrationEvidence": [
+      "Actual ordinary and subordinate native Strike damage rolls validate the matching weapon attempt and spend one scoped latest-attacker reward before combined or prevented damage settlement; miss and turn boundary coverage."
+    ]
+  },
+  {
+    "id": "equipment.fixed-daily-spell-save",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/spellcasting/itemSpellActivation.ts",
+      "symbol": "itemActivationDC"
+    },
+    "testCandidate": "tests/rules-item-spell-activation.cases.ts",
+    "integrationEvidence": [
+      "Printed DC and one daily use per exact carried item are resolved through native spell execution."
+    ]
+  },
+  {
+    "id": "weapon.ranged-trip-source",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/weaponEquipmentFacts.ts",
+      "symbol": "publishedRangedTrip"
+    },
+    "testCandidate": "tests/equipment-compendium.test.ts",
+    "integrationEvidence": [
+      "Source-reviewed ranged Trip supplies range to the shared Athletics maneuver and preserves the -2 circumstance modifier."
+    ]
+  },
+  {
+    "id": "equipment.modular-weapon-mode",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/weaponEquipmentFacts.ts",
+      "symbol": "changeModularWeaponMode"
+    },
+    "testCandidate": "tests/rules-atomic-strike.sequential-and-equipment-actions.cases.ts",
+    "integrationEvidence": "Shared paid Manipulate equipment transaction and native Strike capability use the source-bound physical damage mode; board offers eligible alternatives."
+  },
+  {
+    "id": "equipment.worn-passive-illumination",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/illumination.ts",
+      "symbol": "carriedIlluminationLights"
+    },
+    "testCandidate": "tests/rules-item-spell-activation.cases.ts",
+    "integrationEvidence": "Source-owned invested worn passive supplies a live bearer-attached dim light through the shared illumination projection."
+  },
+  {
+    "id": "strike.separate-action-trait-admission",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/strikeTraitAdmission.ts",
+      "symbol": "supportedStrikeTraits"
+    },
+    "testCandidate": "tests/rules-atomic-strike.sequential-and-equipment-actions.cases.ts",
+    "integrationEvidence": [
+      "Ordinary native Strike executes on wielded weapons whose independent action or skill trait does not affect the Strike itself; stowed profile remains denied."
+    ]
+  },
+  {
     "id": "composition.foundry-formula",
     "stage": "integrated",
     "implementation": {

@@ -82,7 +82,8 @@ import {spendCarriedThrow,SCAVENGER_DAGGER_ID,ORC_JAVELIN_ID,DOCKHAND_BOTTLE_ID}
 import {isReviewedWispShock} from './wispAbilities';
 import {revealWispShock} from './wispVisibility';
 import {consumeMonsterHunterReward} from './monsterHunter';
-import {recordWeaponAttempt} from './weaponHistory';
+import {recordWeaponAttempt,weaponTurnId} from './weaponHistory';
+import {attackRetaliationModifiers,consumeAttackRetaliation} from './monsterDamageHistory';
 import {hasCondition,isShieldBroken,removeCondition} from '../../combatEngine';
 import {consumeGuidance} from '../../playerRules';
 import {applyCombatDamage,type RegenerationDamageAuthority} from './combatDamage';
@@ -280,6 +281,16 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
    const entry:TurnWeaponAttempt={id:change.id,turnId:d.turnId,weaponId:d.weaponId,targetId:d.targetId,outcome};
    return state.map(c=>c.id===actor.id?{...c,...(c.lastRideFt?{lastRideFt:0}:{}),weaponAttemptsThisTurn:recordWeaponAttempt(c,entry)}:c);
  }
+ if(change.type==='strike.damage-roll-reward'){
+   const actor=state.find(c=>c.id===change.entityId),w=actor?.weapons.find(w=>w.id===d.weaponId);
+   const attemptId=change.id.replace(/:strike\.damage-roll-reward$/,':strike.attempt');
+   if(!actor||!w||!geometry||change.source.id!=='basic:strike'||Object.keys(d).length!==3||typeof d.targetId!=='string'||
+      typeof d.turnId!=='string'||d.turnId!==weaponTurnId(actor,geometry.turnOwnerId,geometry.round)||
+      !change.id.endsWith(':strike.damage-roll-reward')||
+      !actor.weaponAttemptsThisTurn?.some(h=>h.id===attemptId&&h.turnId===d.turnId&&h.weaponId===w.id&&h.targetId===d.targetId&&['success','criticalSuccess'].includes(h.outcome))||
+      !attackRetaliationModifiers(actor,w,d.targetId).length)throw Error('Unbound weapon damage roll reward');
+   return state.map(c=>c.id===actor.id?consumeAttackRetaliation(c,w.id,String(d.targetId)):c);
+ }
  if(change.type==='strike.crash-reverberation'){
    if(change.source.id!==CRASH_AGAINST_ME||typeof d.targetId!=='string'||typeof d.weaponId!=='string')throw Error('Invalid Crash Against Me receipt');
    return applyCrashReverberation(state,change.entityId,d.targetId,d.weaponId);
@@ -369,7 +380,15 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
    const authority=directRegenerationDamageAuthority(regeneration,change.entityId,d.boneArmor!==undefined);
    if((d.regenerationBound===true)!==!!authority)throw Error('Strike regeneration receipt authority mismatch');
    const tape=[...(d.recoveryDice as readonly number[])];
-   const input=strikeDamageInput({targetId:change.entityId,damageType:String(d.damageType),critical:d.critical===true,
+   if(d.strikeWeaponId!==undefined){
+    const attacker=state.find(c=>c.id===d.attackerId);
+    if(typeof d.strikeWeaponId!=='string'||!attacker||attacker.weapons.filter(w=>w.id===d.strikeWeaponId).length!==1)throw Error('Invalid Strike weapon receipt');
+    if(d.turnOwnerId===attacker.id||d.turnOwnerId===attacker.masterCombatantId){
+     const attemptId=change.id.replace(/:strike\.damage$/,':strike.attempt');
+     if(!attacker.weaponAttemptsThisTurn?.some(h=>h.id===attemptId&&h.weaponId===d.strikeWeaponId&&h.targetId===change.entityId&&['success','criticalSuccess'].includes(h.outcome)))throw Error('Strike damage weapon does not match its attempt');
+    }
+   }
+   const input=strikeDamageInput({targetId:change.entityId,damageType:String(d.damageType),critical:d.critical===true,strikeWeaponId:typeof d.strikeWeaponId==='string'?d.strikeWeaponId:undefined,
      aquaticResistance:d.aquaticResistance===true,lifelinkOwnerId:typeof d.lifelinkOwnerId==='string'?d.lifelinkOwnerId:undefined,packets:d.packets as unknown as DamagePacket[],persistent:d.persistent as unknown as DamageComponent[],attackerId:String(d.attackerId),turnOwnerId:String(d.turnOwnerId),criticalAttack:d.criticalAttack===true,nonlethal:d.nonlethal===true,orcFerocity:d.orcFerocity===true,boneArmor:d.boneArmor as unknown as BoneArmorPlan|undefined,damageSource:d.damageSource as unknown as DamageSourceContext|undefined,blockHardness:typeof d.blockHardness==='number'?d.blockHardness:undefined,magicShieldHardness:typeof d.magicShieldHardness==='number'?d.magicShieldHardness:undefined,phaseFamiliarResistance:typeof d.phaseFamiliarResistance==='number'?d.phaseFamiliarResistance:undefined,reactionResistance:typeof d.reactionResistance==='number'?d.reactionResistance:undefined,reactionDamageIncrease:typeof d.reactionDamageIncrease==='number'?d.reactionDamageIncrease:undefined,sacrifice:d.sacrifice as unknown as {casterId:string;amount:number}|undefined},geometry?.nowSeconds,geometry?.tileMap);
    if(input.rawDamage!==Number(d.amount))throw Error('Strike damage receipt amount differs from its packets');
    const interception=prepareAutomaticShieldBlock(state,input,geometry);

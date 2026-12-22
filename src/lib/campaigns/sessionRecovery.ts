@@ -266,7 +266,7 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
     const dc=getLevelDC(source?.l??0);
     const check=repairCheck(practitioner,dc,fixed,fixed?undefined:rollD20(),recoveryRepairModifier(practitioner,toolkit));
     if(!check)return;
-    const delta=repairHpDelta(check.rank,check.degree,shield.hardness,check.degree==='criticalFailure'?rollFormula('2d6').total:0);
+    const delta=repairHpDelta(check.rank,check.degree,shield.hardness,check.degree==='criticalFailure'?rollFormula('2d6').total:0,practitioner);
     const next=Math.max(0,Math.min(shield.maxHp,cur+delta));
     const minutes=repairMinutes(practitioner);
     setPartyShieldHp(prev=>({...prev,[patient.id]:next}));

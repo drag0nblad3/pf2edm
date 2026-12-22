@@ -236,6 +236,8 @@ export interface ConditionInstance {
   effectTraits?: readonly string[];
   /** A reviewed status penalty to land Speed, owned by this exact condition grant. */
   conditionSpeedPenaltyFt?: number;
+  /** Source-owned persistent injury whose recovery DC is lowered by a self Interact. */
+  persistentRecoveryInteract?: 'pending'|'removed';
   escapeBound?: true;
   /** This particular Sickened grant automatically ends on its paid Retch action. */
   automaticRetch?: true;

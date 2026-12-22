@@ -95,3 +95,18 @@ import {grantLodgedProjectile,planLodgedProjectileBursts,consumeLodgedProjectile
  const normal=grantLodgedProjectile(state,{...authority,degree:'success'})!;
  assert.equal(planLodgedProjectileBursts(normal,bearer.id,new Map(),()=>4)[0].amount,12);
 }
+
+import {persistentRecoveryDC} from '../src/lib/rules/integration/persistentDamage';
+{
+ const injury:ConditionInstance={name:'Persistent Damage',sourceId:'bomb-thrower',applicationId:'crystal-hit',damageFormula:'1',damageType:'bleed',conditionSpeedPenaltyFt:-5,persistentRecoveryInteract:'pending',interactRecovery:'self'};
+ const subject={...hero,conditions:[injury],actionsRemaining:3};
+ const g={...geometry,strike:{...geometry.strike,turnOwnerId:subject.id}};
+ assert.equal(persistentRecoveryDC(subject,'bleed'),15);
+ const removed=dispatchCombatAction(initialCombatantSnapshot([subject]),conditionInteractRequest('crystal-removal',subject.id,'crystal-hit'),0,g,{next:()=>.5});
+ const after=removed.snapshot.state[0];
+ assert.equal(after.actionsRemaining,2);
+ assert.equal(after.conditions[0].persistentRecoveryInteract,'removed');
+ assert.equal(after.conditions[0].conditionSpeedPenaltyFt,-5);
+ assert.equal(persistentRecoveryDC(after,'bleed'),10);
+ assert.equal(conditionInteractChoices(after).length,0);
+}

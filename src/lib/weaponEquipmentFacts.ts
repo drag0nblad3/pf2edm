@@ -1,16 +1,15 @@
-import {lookupEquipment,searchEquipment} from './equipmentCompendium';
+import {lookupEquipment,offeredEquipmentNamed} from './equipmentCompendium';
 import type {Combatant,WeaponAttack} from '../types/pf2e';
 
 type EquipmentLinkedWeapon=WeaponAttack&{equipmentSourceId?:string};
-const normalize=(s:string)=>s.trim().toLowerCase().replace(/[’‘]/g,"'").replace(/\s+/g,' ');
 export function weaponEquipmentSource(weapon:EquipmentLinkedWeapon){
  if(weapon.equipmentSourceId){
   const source=lookupEquipment(weapon.equipmentSourceId);
   return source?.type==='weapon'?source:undefined;
  }
- const label=normalize(weapon.name.replace(/^\+[1-3]\s+/,'').replace(/^(?:(?:major|greater)\s+)?striking\s+/i,''));
+ const label=(weapon.name.replace(/^\+[1-3]\s+/,'').replace(/^(?:(?:major|greater)\s+)?striking\s+/i,'')).trim();
  if(!label)return undefined;
- const matches=searchEquipment({type:'weapon',query:label}).filter(e=>normalize(e.n)===label);
+ const matches=offeredEquipmentNamed(label,'weapon');
  const preferred=matches.filter(e=>e.rm);
  const candidates=preferred.length?preferred:matches;
  return candidates.length===1?candidates[0]:undefined;
@@ -57,4 +56,49 @@ export function razingObjectDamage(actor:Combatant,w:WeaponAttack):number{
 export function razingShieldDamage(actor:Combatant,w:WeaponAttack|undefined,blockableDamage:number,hardness:number):number|undefined{
  const remaining=Math.max(0,blockableDamage-hardness),bonus=w?razingObjectDamage(actor,w):0;
  return remaining>0&&bonus>0?remaining+bonus:undefined;
+}
+
+
+/** Physically worn free-hand weapons do not occupy a grip, but a Strike
+ * still requires an available hand. Source and trait must agree. */
+export function publishedFreeHandWeapon(w:WeaponAttack):boolean{
+ const source=w.equipmentSourceId&&lookupEquipment(w.equipmentSourceId);
+ return !!source&&source.type==='weapon'&&source.usage==='held-in-one-hand'&&source.t.includes('free-hand')&&source.n===w.name&&w.traits.some(t=>/^free[- ]hand$/i.test(t));
+}
+export function publishedRangedTrip(w:WeaponAttack):number|undefined{
+ const source=w.equipmentSourceId&&lookupEquipment(w.equipmentSourceId);
+ if(!source||source.type!=='weapon'||source.n!==w.name||!source.t.includes('ranged-trip')||!w.traits.some(t=>/^ranged[- ]trip$/i.test(t))||w.reload!==0)return;
+ const thrown=source.t.find(t=>/^thrown-\d+$/.test(t));
+ return thrown?Number(thrown.slice(7)):w.isRanged&&source.t.includes('thrown')?w.rangeIncrementFt:undefined;
+}
+
+
+/** Reviewed one/two-handed reach mode. Its paid grip action is the activation;
+ * the source's extended profile removes Thrown and does not change its die. */
+export function publishedLengthMode(w:WeaponAttack):boolean{
+ const source=w.equipmentSourceId&&lookupEquipment(w.equipmentSourceId);
+ return !!source&&source.type==='weapon'&&source.n===w.name&&source.d.includes("extend or shorten the trident's haft")&&
+  source.d.includes('requires two hands to wield and gains the reach trait')&&source.d.includes("loses the trident's normal thrown trait");
+}
+export function projectOwnedLengthMode(actor:Pick<Combatant,'heldWeaponHands'>,w:WeaponAttack):WeaponAttack{
+ if(!publishedLengthMode(w)||actor.heldWeaponHands?.[w.id]!==2)return w;
+ return {...w,handsRequired:2,attackHands:2,reachFt:10,traits:[...w.traits.filter(t=>!/^thrown(?:[- ]|$)/i.test(t)&&t.toLowerCase()!=='reach'),'Reach']};
+}
+
+
+export const modularPhysicalDamageTypes=['bludgeoning','piercing','slashing'] as const;
+export type ModularDamageType=typeof modularPhysicalDamageTypes[number];
+/** Modular is a persistent weapon mode, not the free Versatile Strike choice. */
+export function publishedModularWeapon(w:WeaponAttack):boolean{
+ const source=w.equipmentSourceId&&lookupEquipment(w.equipmentSourceId);
+ return !!source&&source.type==='weapon'&&source.t.includes('modular')&&source.n===w.name&&
+  source.group===w.group&&!w.isRanged&&!w.damageComponents?.length&&w.traits.filter(t=>/^modular$/i.test(t.trim())).length===1&&modularPhysicalDamageTypes.some(t=>t===w.damageType);
+}
+export function ownedModularWeapon(actor:Combatant,w:WeaponAttack):boolean{
+ const owned=actor.weapons.filter(v=>v.id===w.id);
+ return actor.side==='pc'&&!actor.masterCombatantId&&owned.length===1&&owned[0].equipmentSourceId===w.equipmentSourceId&&owned[0].damageType===w.damageType&&publishedModularWeapon(w)&&publishedModularWeapon(owned[0]);
+}
+export function changeModularWeaponMode(actor:Combatant,w:WeaponAttack|undefined,type:ModularDamageType){
+ if(!w||!ownedModularWeapon(actor,w)||!actor.heldWeaponHands?.[w.id]||type===w.damageType||!modularPhysicalDamageTypes.includes(type))return null;
+ return {weapons:actor.weapons.map(v=>v.id===w.id?{...v,damageType:type}:v)};
 }
