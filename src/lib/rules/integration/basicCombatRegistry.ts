@@ -90,7 +90,7 @@ import {cleanPenaltyDefinition} from './compiledPenaltyInteract';
 import {conditionInteractDefinition} from './conditionInteractRecovery';
 import {ordinaryAthleticsDefinitions} from './ordinaryAthleticsActions';
 import {ordinaryTacticalDefinitions} from './ordinaryTacticalActions';
-import { wolfKnockdownDefinition } from './packAnimals';
+import { wolfKnockdownDefinition, improvedKnockdownDefinition } from './packAnimals';
 import { astralPounceDefinition } from './astralPounce';
 import {jetDefinition} from './grindylowJet';
 import { astralBlinkDefinition, innateTeleportDefinition } from './astralBlink';
@@ -344,6 +344,7 @@ export function getBasicCombatRegistry():RuleRegistry{
  registry.registerAction(jetDefinition);
  registry.registerAction(astralPounceDefinition);
  registry.registerAction(wolfKnockdownDefinition);
+ registry.registerAction(improvedKnockdownDefinition);
  registry.registerAction(monsterGrabDefinition);
  registry.registerAction(stealShadowDefinition);
  for(const d of radialFollowupDefinitions)registry.registerAction(d);

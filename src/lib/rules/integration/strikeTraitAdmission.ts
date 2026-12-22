@@ -25,13 +25,14 @@ const strikeProfileTraits=new Set(['deadly','fatal','fatal-aim','two-hand','voll
  * only names the item class. */
 const strikeDescriptorTraits=new Set(['arcane','divine','occult','primal','common','uncommon','rare','unique',
  'abjuration','conjuration','divination','enchantment','evocation','illusion','necromancy','transmutation','alchemical']);
-/** Energy traits that restate the damage type. Admitted only when every
- * damage part of the Strike is exactly that type, so the trait adds no
- * damage, packet or applicability the typed damage does not already carry. */
-const strikeDamageTypeTraits=new Set(['acid','cold','electricity','fire','sonic','force','vitality','void']);
-export function strikeDamageTypes(w:Pick<WeaponAttack,'damageType'|'damageComponents'>):string[]|undefined{
+/** Damage traits that restate a damage type. A Strike has one when it deals
+ * that damage at all, so it is admitted when any printed part has the type:
+ * each typed packet already carries its own immunity and weakness. A trait
+ * the printed damage does not explain stays closed. */
+const strikeDamageTypeTraits=new Set(['acid','cold','electricity','fire','sonic','force','vitality','void','poison']);
+export function strikeDamageTypes(w:Pick<WeaponAttack,'damageType'|'damageComponents'>,persistent=false):string[]|undefined{
  const parts=w.damageComponents?.length?w.damageComponents:undefined;
- if(parts?.some(p=>p.category||typeof p.type!=='string'))return undefined;
+ if(parts?.some(p=>p.category&&!(persistent&&p.category==='persistent')||typeof p.type!=='string'))return undefined;
  const types=parts?parts.map(p=>p.type):typeof w.damageType==='string'?[w.damageType]:[];
  return types.length?[...new Set(types.map(t=>t.trim().toLowerCase()))]:undefined;
 }
@@ -40,7 +41,7 @@ export function supportedStrikeTraits(raw:readonly string[],allowMeleeDamageCont
  if(set.conflicts.length)return false;
  return set.inputs.every(t=>t.id==='range'?t.status==='recognized'&&t.parameter?.kind==='feet':
   t.status==='recognized'&&(strikeDescriptorTraits.has(t.id)||strikeActionOnlyTraits.has(t.id))||
-  t.status==='recognized'&&strikeDamageTypeTraits.has(t.id)&&damageTypes?.length===1&&damageTypes[0]===t.id||
+  t.status==='recognized'&&strikeDamageTypeTraits.has(t.id)&&!!damageTypes?.includes(t.id)||
   allowPublishedRanged&&['brutal','propulsive','reload','thrown'].includes(t.id)?t.status==='recognized'&&(t.id!=='reload'||t.parameter?.kind==='count'&&t.parameter.value===verifiedReload):allowMeleeDamageContext&&(meleeDamageContextTraits as readonly string[]).includes(t.id)?t.status==='recognized':strikeProfileTraits.has(t.id)?t.status==='recognized':
  /^(agile|finesse|unarmed|monk|nonlethal|forceful|sweep|backswing|backstabber|reach(?:[- ]\d+)?|range(?: increment)? \d+|thrown \d+|trip|shove|disarm|grapple)$/i.test(t.raw.trim()));
 }

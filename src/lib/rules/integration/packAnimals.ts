@@ -6,7 +6,7 @@ import {publishedManeuverWeapon} from './publishedManeuverSources';
 import {publishedSenseSource,ownedSenseSource,impreciseRange} from './publishedSenseSource';
 import type {Combatant,WeaponAttack} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest} from '../core/contracts';
-import {strikeFollowupEffect,pronePolicy} from './strikeFollowupDefinitions';
+import {strikeFollowupEffect,pronePolicy,IMPROVED_KNOCKDOWN} from './strikeFollowupDefinitions';
 import type {StrikeGeometry} from './atomicStrike';
 import {cannotAct,hasCondition} from '../combat/conditionState';
 import {withinCreatureReach,creatureSizeRank} from '../combat/gridGeometry';
@@ -87,9 +87,11 @@ export const WOLF_KNOCKDOWN='creature:wolf-knockdown';
 const source={id:WOLF_KNOCKDOWN,kind:'creature' as const,name:'Knockdown'};
 export const wolfKnockdownDefinition:ActionDefinition={id:WOLF_KNOCKDOWN,source,automation:'automated',traits:{action:[]},costs:[{id:WOLF_KNOCKDOWN+':cost',resource:'actions',amount:1}],target:{min:1,max:1,kind:'creature'},effects:[strikeFollowupEffect(WOLF_KNOCKDOWN+':effect',pronePolicy)]};
 export function wolfKnockdownRequest(id:string,actorId:string,targetId:string):ActionRequest{return {id,actorId,actionId:WOLF_KNOCKDOWN,targetIds:[targetId]};}
-export function wolfKnockdownIssue(state:readonly Combatant[],actorId:string,targetId:string,g:StrikeGeometry):string|undefined{
+/** Improved Knockdown is the same check, free when the carrying Strike hits. */
+export const improvedKnockdownDefinition:ActionDefinition={...wolfKnockdownDefinition,id:IMPROVED_KNOCKDOWN,source:{id:IMPROVED_KNOCKDOWN,kind:'creature',name:'Improved Knockdown'},costs:[],effects:[strikeFollowupEffect(IMPROVED_KNOCKDOWN+':effect',pronePolicy)]};
+export function wolfKnockdownIssue(state:readonly Combatant[],actorId:string,targetId:string,g:StrikeGeometry,free=false):string|undefined{
  const a=state.find(c=>c.id===actorId),t=state.find(c=>c.id===targetId),w=a?.weapons.find(w=>w.id===a.lastStrikeHit?.weaponId);
- if(!a||!t||!w||!reviewedWolfJaws(a,w)||a.lastStrikeHit?.targetId!==t.id||g.turnOwnerId!==a.id||t.side==='enemy'||t.defeated||t.currentHp<=0||hasCondition(t,'Prone'))return 'Requires an exact reviewed preceding successful Knockdown Strike';
+ if(!a||!t||!w||!(free?publishedManeuverWeapon(a,w,'improved-knockdown'):reviewedWolfJaws(a,w))||a.lastStrikeHit?.targetId!==t.id||g.turnOwnerId!==a.id||t.side==='enemy'||t.defeated||t.currentHp<=0||hasCondition(t,'Prone'))return 'Requires an exact reviewed preceding successful Knockdown Strike';
  if(cannotAct(a)||combatActionRestrictions(a,{id:'trip',traits:['attack']}).length||!Number.isFinite(a.skills.athletics)||a.conditions.some(c=>['Confused','Fleeing','Controlled'].includes(c.name)))return 'Creature cannot attempt Knockdown';
  // Knockdown uses Trip, including its maximum target-size restriction.
  if(creatureSizeRank(t.size)>creatureSizeRank(a.size)+1||a.zFt!==t.zFt||a.mountedOnId||a.mountedRiderId||t.mountedOnId||t.mountedRiderId||t.companionKind==='eidolon'||state.some(c=>c.masterCombatantId===t.id&&c.companionKind==='eidolon'))return 'Unsupported Knockdown geometry or linked HP';

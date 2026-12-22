@@ -6,11 +6,11 @@ import type {EffectHandler,EffectInvocation} from '../core/effectRegistry';
 import {equalJson,isJson} from '../core/predicates';
 import type {StrikeGeometry} from './atomicStrike';
 import {MONSTER_GRAB,monsterGrabDefinition,improvedGrabDefinition,readGrab,reviewedGrabWeapon,validatedHoldModifiers,reviewedHoldWeapon,canAllocateReviewedHold,hasReviewedMultipleGrabLimbs} from './monsterGrab';
-import {WOLF_KNOCKDOWN,wolfKnockdownDefinition,wolfKnockdownIssue,reviewedWolfJaws} from './packAnimals';
-import {STRIKE_FOLLOWUP,IMPROVED_GRAB,holdPolicy,pronePolicy,type FollowupPolicy} from './strikeFollowupDefinitions';
+import {WOLF_KNOCKDOWN,wolfKnockdownDefinition,improvedKnockdownDefinition,wolfKnockdownIssue,reviewedWolfJaws} from './packAnimals';
+import {STRIKE_FOLLOWUP,IMPROVED_GRAB,IMPROVED_KNOCKDOWN,isFreeStrikeFollowup,holdPolicy,pronePolicy,type FollowupPolicy} from './strikeFollowupDefinitions';
 import {publishedManeuverWeapon,maneuverAthleticsActor} from './publishedManeuverSources';
 import {getTargetVisibilityState} from '../combat/visibility';
-import {getEffectiveSkill,getEffectiveSave,resolveAthleticsDefenseDC} from '../combat/statistics';
+import {getEffectiveSkill,maneuverDefenseDC,resolveAthleticsDefenseDC} from '../combat/statistics';
 import {applyCombatConditionGrants} from './combatConditionGrants';
 import {withinCreatureReach,creatureSizeRank} from '../combat/gridGeometry';
 import {meleeReachFt} from '../combat/sizeEffects';
@@ -22,14 +22,16 @@ import {applyCombatDamage,type RegenerationDamageAuthority} from './combatDamage
 type Plan={a:Combatant;t:Combatant;w:WeaponAttack;existing?:ConditionInstance};
 type Binding={definition:ActionDefinition;policy:FollowupPolicy;weapon:(a:Combatant,w:WeaponAttack)=>boolean;
  plan:(state:readonly Combatant[],actorId:string,targetId:string,g:StrikeGeometry)=>Plan|undefined};
+const knockdownPlan=(free:boolean):Binding['plan']=>(state,actorId,targetId,g)=>{
+ if(wolfKnockdownIssue(state,actorId,targetId,g,free))return;
+ const a=state.find(c=>c.id===actorId),t=state.find(c=>c.id===targetId),w=a?.weapons.find(v=>v.id===a.lastStrikeHit?.weaponId);
+ return a&&t&&w?{a,t,w}:undefined;
+};
 const binding=new Map<string,Binding>([
  [MONSTER_GRAB,{definition:monsterGrabDefinition,policy:holdPolicy,weapon:reviewedGrabWeapon,plan:readGrab}],
  [IMPROVED_GRAB,{definition:improvedGrabDefinition,policy:holdPolicy,weapon:(a,w)=>publishedManeuverWeapon(a,w,'improved-grab'),plan:(s,a,t,g)=>readGrab(s,a,t,g,true)}],
- [WOLF_KNOCKDOWN,{definition:wolfKnockdownDefinition,policy:pronePolicy,weapon:reviewedWolfJaws,plan(state,actorId,targetId,g){
-   if(wolfKnockdownIssue(state,actorId,targetId,g))return;
-   const a=state.find(c=>c.id===actorId),t=state.find(c=>c.id===targetId),w=a?.weapons.find(v=>v.id===a.lastStrikeHit?.weaponId);
-   return a&&t&&w?{a,t,w}:undefined;
- }}],
+ [WOLF_KNOCKDOWN,{definition:wolfKnockdownDefinition,policy:pronePolicy,weapon:reviewedWolfJaws,plan:knockdownPlan(false)}],
+ [IMPROVED_KNOCKDOWN,{definition:improvedKnockdownDefinition,policy:pronePolicy,weapon:(a,w)=>publishedManeuverWeapon(a,w,'improved-knockdown'),plan:knockdownPlan(true)}],
 ]);
 const degrees=new Set(['criticalSuccess','success','failure','criticalFailure','flatFailure']);
 const equal=(a:unknown,b:unknown)=>isJson(a)&&isJson(b)&&equalJson(a,b);
@@ -88,7 +90,7 @@ export function createStrikeFollowupHandler(g:StrikeGeometry):EffectHandler<Comb
   if(!b||!equal(i.action.definition,b.definition)||!equal(i.effect,b.definition.effects[0])||ctx.targetIds.length!==1||
      !ctx.instance||ctx.instance.mode!=='ordinary'||i.targetId!==undefined)return;
   const plan=b.plan(state,ctx.actorId,ctx.targetIds[0],g);
-  if(plan&&b.definition.id===IMPROVED_GRAB){
+  if(plan&&isFreeStrikeFollowup(b.definition.id)){
    const h=g.immediateFollowupHit;
    if(!h||h.actorId!==plan.a.id||h.targetId!==plan.t.id||h.weaponId!==plan.w.id)return;
   }
@@ -105,7 +107,7 @@ export function createStrikeFollowupHandler(g:StrikeGeometry):EffectHandler<Comb
   if(!existing){
    const visibility=getTargetVisibilityState(a,t,g.encounter,g.tileMap,g.lightSources,g.darknessZones);
    const flat=visibility.flatCheckDC?resolveFlatCheck(visibility.flatCheckDC,roll):undefined;
-   const natural=flat&&!flat.success?0:roll(20),dc=p.renewHold?resolveAthleticsDefenseDC(t,'fortitude'):10+getEffectiveSave(t,p.save),total=natural+getEffectiveSkill(p.renewHold?maneuverAthleticsActor(a):a,'athletics');
+   const natural=flat&&!flat.success?0:roll(20),dc=p.renewHold?resolveAthleticsDefenseDC(t,'fortitude'):maneuverDefenseDC(t,p.save,'trip'),total=natural+getEffectiveSkill(p.renewHold?maneuverAthleticsActor(a):a,'athletics');
    degree=natural?evaluateCheckDegree(natural,total,dc):'flatFailure';
    events.push(natural?event('check','check.degree',{degree,natural,total,dc}):event('flat','check.after',{kind:'flat',natural:flat!.natural,dc:flat!.dc,success:false}));
   }
