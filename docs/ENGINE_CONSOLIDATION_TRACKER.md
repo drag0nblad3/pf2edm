@@ -42,7 +42,7 @@ Use todo, in_progress, done or blocked. Done denotes delivered scope. Check requ
 | 2.2 | IR | rules event dispatch | in_progress | checkpoint 1 | Reactive Strike, Shield Block, Ferocity, talismans, snares, Grab/Knockdown/Push | `entry-triggers.test.ts`, lint |
 | 2.3 | IR | rules transactions and inventory | todo | — | Charges, frequency, consumables, poisons, ammo riders | — |
 | 2.4 | IR | components, enemy planner and appraisal | todo | — | Cards, previews and generic utility scoring | — |
-| 3.1 | Compiler | scripts/compile-entries.ts, scripts/foundry-unified-compiler.mjs, compendium shards | in_progress | checkpoint 1 | DNI first, AST, links, one ir-overrides.json. Supplies entries to 2.2 and 2.3 | `compile-entries.test.ts`, two identical full-archive runs, lint |
+| 3.1 | Compiler | scripts/compile-entries.ts, scripts/foundry-unified-compiler.mjs, compendium shards | in_progress | [#1186](https://github.com/drag0nblad3/pf2edm/pull/1186), checkpoint 2 | DNI first, AST, links, one ir-overrides.json. Supplies entries to 2.2 and 2.3 | `compile-entries.test.ts`, two identical full-archive runs, lint |
 | 3.2 | Compiler | scripts/fuzz-compiled-content.ts and tests | todo | — | Verify references, legal debits and state changes per entry | — |
 | 3.3 | Compiler | scripts/extract-prose-ir.mjs | todo | — | Scan DNI, validate prose against source, replay arena | — |
 | 4.1 | Retirement | integration and equipment data | todo | — | Equipment and consumables | — |
@@ -131,7 +131,9 @@ Recommended order: add the deities pack (fonts, domains, favored weapon, sanctif
 **Active 3.1, checkpoint 1 (2026-12-21).** Taken before the rest of 2.2 and 2.3 because both need compiled entries. `scripts/compile-entries.ts` turns the pinned archive into validated entries: 59,468 sources, 21,391 partial, 36,681 uncompiled, 1,396 DNI, none automated. It yields 19,836 action shells with costs and traits, 3,124 resource pools and 78 entries with triggers, including Reactive Strike, Stand Still, Disrupt Prey, Reactive Shield and Orc Ferocity. No shard is committed and no gameplay code reads one, so census is unaffected.
 - For 2.2: evaluate triggers with the `triggerOptions` names. Compiled Reactive Strike triggers match `matchReactionTrigger` on every tested phase. Actions stay `manual`, so `entryReactionBindings` skips them until effects compile.
 - For 2.3: pools recover daily, never, or after seconds. `CompiledResource` cannot express per-round and per-turn frequency (725 sources), so those stay unresolved. An action's frequency cost names its pool's ID.
-- Next in 3.1: action effects and targets for the reaction Strikes, passive Rule Elements the registry already handles, `ir-overrides.json`, more Trigger sentences. Creature Ferocity, Shield Block and Grab point to `@Localize` glossary text that the archive does not carry.
+- Checkpoint 2: `scripts/entry-effects-grammar.mjs` compiles an ability only when every sentence is understood or listed as exact flavor in `ir-overrides.json`. 23 reaction Strikes compile in full (Reactive Strike, Attack of Opportunity, Stand Still, Disrupt Prey), agree with `REACTION_STRIKE_PROFILES`, and are offered by `entryReactionBindings`. Entries stay `partial` until 3.2 verifies execution.
+- Handoff to 2.2: bind `reaction.melee-strike` to the native reaction Strike phase and `action.disrupt` to `markDisruptingReaction`, supply the trigger options from the board, then replace `REACTION_STRIKE_PROFILES` and commit the shard it reads in the same PR.
+- Next in 3.1: passive Rule Elements the registry already handles, then more Trigger and effect sentences. Creature Ferocity, Shield Block and Grab point to `@Localize` glossary text that the archive does not carry.
 
 **Active 1.3** (survey checkpoint, no code yet). Campaign GrantItem/ChoiceSet blockers: 14 sources, about 82 occurrences. They come in three shapes.
 

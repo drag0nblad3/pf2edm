@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {compileDocs,compileEntry,type SourceDoc} from '../scripts/compile-entries';
+import {awaitingVerification,compileDocs,compileEntry,type SourceDoc} from '../scripts/compile-entries';
+import {parseEffects} from '../scripts/entry-effects-grammar.mjs';
+import overrides from '../src/data/compendium/ir-overrides.json';
+import {REACTION_STRIKE_PROFILES} from '../src/lib/rules/integration/legacyReactiveStrike';
+import {entryReactionBindings} from '../src/lib/rules/core/entryTriggers';
 import {parseTrigger,triggerOptions} from '../scripts/entry-triggers-grammar.mjs';
 import {matchesPredicate} from '../src/lib/rules/core/predicates';
 import {matchReactionTrigger} from '../src/lib/rules/resolution/reactionTriggers.mjs';
@@ -10,7 +14,7 @@ const pinned=new Map<string,SourceDoc>();
 for(const file of ['actions-001','feats-001','feats-002','feats-003'])
  for(const line of readFileSync(new URL('../data/pf2e-source/'+file+'.jsonl',import.meta.url),'utf8').split('\n'))
   if(line){const d=JSON.parse(line) as SourceDoc;pinned.set(d.id,d);}
-const entry=(id:string)=>compileEntry(pinned.get(id)!)!;
+const entry=(id:string)=>compileEntry(pinned.get(id)!,undefined,(overrides.entries as Record<string,{flavor:string[]}>)[id])!;
 const events=(id:string)=>entry(id).triggers.map(t=>t.event);
 
 assert.deepEqual(events('actions:KAVf7AmRnbCAHrkT'),['action.started','check.before','movement.leave','action.completed']);
@@ -36,6 +40,30 @@ for(const type of ['action.started','check.before','movement.leave','action.comp
   const options=[o.attack,...inReach?[o.inReach]:[],...ranged?[o.ranged]:[],...voluntary?[o.voluntaryMove]:[],...left?[]:[o.stationary]];
   assert.equal(matches(strike.triggers,type,options,[trait]),shipped,[type,trait,inReach,ranged,voluntary,left].join());
  }
+
+// The three reaction Strikes compile in full and agree with the live profile
+// table on trigger phases and on what a critical hit disrupts.
+const live={'reaction:reactive-strike':'actions:KAVf7AmRnbCAHrkT','reaction:stand-still':'feats:Mj1KTiAwwovm7K9f','reaction:disrupt-prey':'feats:qav9ec9cR4lFcz3C'} as Record<string,string>;
+const phaseEvent={manipulate:'action.started',ranged:'check.before',departure:'movement.leave',stationary:'action.completed'};
+assert.equal(REACTION_STRIKE_PROFILES.length,Object.keys(live).length);
+for(const profile of REACTION_STRIKE_PROFILES){
+ const e=entry(live[profile.actionId]),[strikeEffect,disrupt]=e.actions[0].effects;
+ assert.equal(e.actions[0].automation,'automated',profile.actionId);
+ assert.deepEqual(e.unresolvedClauses,[awaitingVerification]);
+ assert.deepEqual([...e.triggers.map(t=>t.event)].sort(),profile.phases.map(p=>phaseEvent[p]).sort());
+ assert.equal(e.triggers.every(t=>JSON.stringify(t.predicate).includes(o.prey)),profile.preyOnly===true);
+ assert.deepEqual(disrupt.when,{effectId:strikeEffect.id,outcomes:['criticalSuccess']});
+ assert.deepEqual(disrupt.data.triggerTrait?[disrupt.data.triggerTrait]:['manipulate','move'],[...profile.disrupts]);
+ assert.equal(entryReactionBindings({entry:e,ownerId:'a',applicationId:'x',order:0}).length,e.triggers.length,'offered by shared dispatch');
+}
+assert.equal(strike.actions[0].effects[0].data.multipleAttackPenalty,'ignored');
+// One unread sentence leaves the whole ability uncompiled; stale corrections fail.
+assert.equal(parseEffects('Make a melee Strike against the triggering creature. If it hits, you can Step.'),undefined);
+assert.equal(parseEffects('If the attack is a critical hit, you disrupt that action.'),undefined,'disruption needs its Strike');
+assert.equal(compileEntry(pinned.get('actions:KAVf7AmRnbCAHrkT')!)!.actions[0].automation,'manual','unreviewed flavor blocks');
+assert.throws(()=>compileEntry(pinned.get('feats:qav9ec9cR4lFcz3C')!,undefined,{flavor:['Not there.']}),/Stale correction/);
+assert.throws(()=>compileEntry(pinned.get('actions:9pLCYNlHGvVdxN8w')!,undefined,{flavor:['x']}),/Invalid correction/,'never bypasses DNI');
+assert.throws(()=>compileDocs([],{'feats:gone':{flavor:['x']}}),/without a source/);
 
 // Only complete sentences compile.
 assert.equal(parseTrigger('Your turn begins and you are dying'),undefined);
