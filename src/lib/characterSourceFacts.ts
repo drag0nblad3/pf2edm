@@ -1,8 +1,9 @@
 import raw from '../data/compendium/character-source-facts.json';
+import {memoizeText} from './textKeys';
 
 // Older saves and partial check actors can lack identity labels. A missing
 // label never resolves to a source; explicit valid source IDs still work.
-const key=(value:string)=>typeof value==='string'?value.trim().toLowerCase().replace(/[-_]+/g,' ').replace(/\s+/g,' '):'';
+const key=memoizeText(value=>typeof value==='string'?value.trim().toLowerCase().replace(/[-_]+/g,' ').replace(/\s+/g,' '):'');
 const ancestryAliases:Readonly<Record<string,string>>={
  gnoll:'kholo',grippli:'tripkee',ysoki:'ratfolk',popppet:'poppet',
  'half elf':'aiuvarin','half orc':'dromaar',
@@ -28,10 +29,14 @@ export function classSourceFacts(label:string,sourceId?:string){
 }
 export const characterSourceRevision=raw.revision;
 
+// Each ancestry's own heritages plus the versatile pool, in archive order.
+const versatileHeritages=raw.heritages.filter(r=>r.ancestry===null);
+const heritagesByOwner=new Map([...new Set(raw.heritages.flatMap(r=>r.ancestry===null?[]:[ancestryIdentity(r.ancestry)]))]
+ .map(owner=>[owner,raw.heritages.filter(r=>r.ancestry===null||ancestryIdentity(r.ancestry)===owner)]));
 /** Resolve heritage only within its owning ancestry or the versatile pool. */
 export function heritageSourceFacts(ancestry:string,heritage:string,sourceId?:string){
  const owner=ancestryIdentity(ancestry);
- const candidates=raw.heritages.filter(r=>r.ancestry===null||ancestryIdentity(r.ancestry)===owner);
+ const candidates=heritagesByOwner.get(owner)??versatileHeritages;
  return exactSource(candidates,heritage,sourceId,ancestryIdentity);
 }
 
