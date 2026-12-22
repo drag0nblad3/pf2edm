@@ -4,6 +4,7 @@ import featLinks from '../../data/compendium/feats-source-links.json';
 import spellsData from '../../data/compendium/spells.json';
 import spellLinks from '../../data/compendium/spells-source-links.json';
 import equipmentData from '../../data/compendium/equipment.json';
+import {memoizeText,rulesNameKey as norm} from '../textKeys';
 
 /** Do Not Implement suitability gate (AGENTS.md "Content suitability gate").
  * Player-facing pickers never offer DNI feats, spells, familiar abilities,
@@ -11,11 +12,10 @@ import equipmentData from '../../data/compendium/equipment.json';
  * ID, then by normalized published name, because legacy sheets may carry only a
  * display name. */
 type Kind='feat'|'spell'|'familiar'|'equipment';
-const kindOf=(id:string):Kind|undefined=>{
+const kindOf=memoizeText((id):Kind|undefined=>{
  const pack=id.split(':')[0];
  return pack==='feats'||pack==='actions'?'feat':pack==='spells'?'spell':pack==='familiar-abilities'?'familiar':pack==='equipment'?'equipment':undefined;
-};
-const norm=(s:string)=>s.trim().toLowerCase().replace(/[’‘`]/g,"'").replace(/[–—]/g,'-').replace(/\s+/g,' ');
+});
 const ids=new Set<string>();
 const names:Record<Kind,Set<string>>={feat:new Set(),spell:new Set(),familiar:new Set(),equipment:new Set()};
 const reasons=new Map<string,string>();
@@ -67,8 +67,12 @@ for(const raw of equipmentData as unknown as {id:string;n:string;ra?:string}[]){
 }
 
 function isDni(kind:Kind,name:string|undefined,sourceIds:readonly (string|undefined)[]):boolean{
- const pinned=sourceIds.filter((id):id is string=>typeof id==='string'&&!!kindOf(id));
- if(pinned.length)return pinned.some(id=>ids.has(id)||rareIds.has(id));
+ let pinned=false;
+ for(const id of sourceIds)if(typeof id==='string'&&kindOf(id)){
+  if(ids.has(id)||rareIds.has(id))return true;
+  pinned=true;
+ }
+ if(pinned)return false;
  return !!name&&(names[kind].has(norm(name))||rareNames[kind].has(norm(name)));
 }
 export const isDniFeat=(name:string|undefined,...sourceIds:(string|undefined)[])=>isDni('feat',name,sourceIds);

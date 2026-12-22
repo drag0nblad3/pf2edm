@@ -6,6 +6,7 @@ import {ADVANCED_CONSTRUCT_COMPANION,INCREDIBLE_CONSTRUCT_COMPANION,PARAGON_CONS
 import { matchesAncestrySelection } from '../ancestryFeatSlots';
 import type { AttributeKey, CharacterSheet, ProficiencyRank, SkillKey } from '../../types/pf2e';
 import { type CompendiumFeat, listCompendiumFeats, lookupCompendiumFeat, normalizeRulesName } from '../pf2eRulesCompendium';
+import { memoizeText } from '../textKeys';
 import { CLASS_NAMES, actionCostKey, matchesSource, tokenizeSearch, searchScore, type ActionCostKey, type SourceFilter } from './searchVocabulary';
 import { classSourceFacts, classProficiencyFloor } from '../characterSourceFacts';
 
@@ -203,12 +204,12 @@ export function featArchetype(f: CompendiumFeat): string | null {
 }
 
 /** Mechanical identity for the two renamed feats already supported by the engine. */
-export function canonicalFeatName(name: string): string {
+export const canonicalFeatName = memoizeText((name): string => {
   const normalized = normalizeRulesName(name);
   if (normalized === 'power attack') return 'vicious swing';
   if (normalized === 'attack of opportunity') return 'reactive strike';
   return normalizeRulesName(lookupCompendiumFeat(name)?.n ?? name);
-}
+});
 
 export function isRepeatableFeat(f: CompendiumFeat): boolean {
   return /(?:can|may) (?:select|take|choose) this feat (?:more than once|multiple times|again|any number of times|up to \w+ times|twice|a second time)/i.test(f.d);
@@ -400,7 +401,8 @@ export function checkFeatEligibility(
 ): FeatEligibility {
   const reasons: string[] = [];
   const unknown: string[] = [];
-  const owned = ctx.owned.has(normalizeRulesName(f.n)) || [...ctx.owned].some(o => canonicalFeatName(o) === canonicalFeatName(f.n));
+  const identity = canonicalFeatName(f.n);
+  const owned = ctx.owned.has(normalizeRulesName(f.n)) || [...ctx.owned].some(o => canonicalFeatName(o) === identity);
   const maxLevel = opts.slotLevel ?? ctx.level;
   if (f.l > maxLevel) reasons.push(`Level ${f.l} (slot is ${maxLevel})`);
   if (owned && !isRepeatableFeat(f)) reasons.push('Already taken');
