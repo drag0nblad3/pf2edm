@@ -16,7 +16,7 @@ import type {CombatantSnapshot} from './basicCombatState';
 import type {ActionRequest} from '../core/contracts';
 import {nativeEnemyDecisionRequest} from './enemyDecisionRequest';
 import {chooseNativeEnemyActivity,routeNativeDamageRequest} from './nativeDamageRequest';
-import {chooseImprovedGrab} from './monsterGrab';
+import {chooseFreeStrikeFollowup} from './freeStrikeFollowup';
 import {canNativeEnemyRetch} from './enemyRetch';
 import {enemyPickupGeometry} from './enemyPhysicalPickup';
 export {nativeEnemyDecisionRequest} from './enemyDecisionRequest';
@@ -127,7 +127,7 @@ function probeEnemyTurn(snapshot:CombatantSnapshot,ownerId:string,encounter:Comb
     const geometry=encounter.unattendedItems?.length?looseItemGeometry(snapshot,baseGeometry):baseGeometry;
     // Match the board's pre-tactical selection, including free Grab and
     // Retch priority. No unsupported or unexecuted native route earns credit.
-    const authored=chooseImprovedGrab(actor,snapshot.state,strike)||canNativeEnemyRetch(actor,strike,snapshot.state)?undefined:
+    const authored=chooseFreeStrikeFollowup(actor,snapshot.state,strike)||canNativeEnemyRetch(actor,strike,snapshot.state)?undefined:
       chooseNativeEnemyActivity(snapshot,actor.id,'greenlight:'+seed+':'+(sequence+1),strike);
     if(authored){
      sequence++;

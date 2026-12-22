@@ -25,7 +25,8 @@ import {monsterHunterCandidates,consumeMonsterHunterReward} from '../lib/rules/i
 import { pairedActivityIssues } from '../lib/rules/integration/pairedActivities';
 
 
-import {improvedGrabRequest,chooseImprovedGrab,pharyngealJawsBonus} from '../lib/rules/integration/monsterGrab';
+import {pharyngealJawsBonus} from '../lib/rules/integration/monsterGrab';
+import {chooseFreeStrikeFollowup,freeStrikeFollowupRequest} from '../lib/rules/integration/freeStrikeFollowup';
 import {reviewedWolfJaws} from '../lib/rules/integration/packAnimals';
 
 
@@ -99,9 +100,9 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
 
     const timer = setTimeout(() => {
     const freeGeometry=boardStrikeGeometry();
-    const freeGrab=freeGeometry.strike&&chooseImprovedGrab(activeCombatant,combatants,freeGeometry.strike);
-    if(freeGrab){
-      if(!dispatchBoardTransaction(improvedGrabRequest('board:improved-grab:'+(++pilotSequence.current),activeCombatant.id,freeGrab),freeGeometry))handleEndTurn();return;
+    const freeFollowup=freeGeometry.strike&&chooseFreeStrikeFollowup(activeCombatant,combatants,freeGeometry.strike);
+    if(freeFollowup){
+      if(!dispatchBoardTransaction(freeStrikeFollowupRequest('board:'+freeFollowup.type+':'+(++pilotSequence.current),activeCombatant.id,freeFollowup),freeGeometry))handleEndTurn();return;
     }
     if(canNativeEnemyRetch(activeCombatant,freeGeometry.strike,combatants)){
       const request=nativeEnemyDecisionRequest('board:retch:'+(++pilotSequence.current),activeCombatant,{type:'retch'});
@@ -174,7 +175,7 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
     };
     const strict=!!boardStrikeGeometry().strike?.regeneration?.grants.length;
      if(decision.type==='burrow'||decision.type==='terrain-consumable'||decision.type==='change-creature-form'||decision.type==='innate-self-size'||decision.type==='authored-charge'||decision.type==='hide'||decision.type==='scamper'||decision.type==='radial-followup'||decision.type==='strike-series'||decision.type==='diversion-sneak'||decision.type==='jet'||decision.type==='steal-shadow'||decision.type==='wriggling-rush'){if(!dispatchDecision(decision.type))handleEndTurn();return;}
-    if(strict&&!['end','stand','move','fly','strike','parry','raise-shield','third-action','heft-crate','moray-jaws','wolf-worry','blood-drain','blood-nourishment','mist-constrict','swallow-whole','monster-grab','improved-grab','followup','feed','swig','pike','go-dark','clockwork-defense','poison-tooth','swim-together','animal-shield','drench','pack-seek','astral-pounce','astral-blink','innate-teleport','draw-bottle','reload','command','stow','draw','retch','escape','regrip','pickup'].includes(decision.type)){handleEndTurn();return;}
+    if(strict&&!['end','stand','move','fly','strike','parry','raise-shield','third-action','heft-crate','moray-jaws','wolf-worry','blood-drain','blood-nourishment','mist-constrict','swallow-whole','monster-grab','improved-grab','improved-knockdown','improved-push','followup','feed','swig','pike','go-dark','clockwork-defense','poison-tooth','swim-together','animal-shield','drench','pack-seek','astral-pounce','astral-blink','innate-teleport','draw-bottle','reload','command','stow','draw','retch','escape','regrip','pickup'].includes(decision.type)){handleEndTurn();return;}
     if(decision.type==='retch'||decision.type==='pickup'){if(!dispatchDecision(decision.type))handleEndTurn();return;}
     if (decision.type === 'end') {
       handleEndTurn();
@@ -290,8 +291,8 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
     if(decision.type==='mist-constrict'&&decision.targetId){
       if(!dispatchDecision('mist-constrict'))handleEndTurn();return;
     }
-    if(decision.type==='improved-grab'&&decision.targetId){
-      if(!dispatchDecision('improved-grab'))handleEndTurn();return;
+    if((decision.type==='improved-grab'||decision.type==='improved-knockdown'||decision.type==='improved-push')&&decision.targetId){
+      if(!dispatchDecision(decision.type))handleEndTurn();return;
     }
     if(decision.type==='swallow-whole'&&decision.targetId){if(!dispatchDecision('swallow-whole'))handleEndTurn();return;}
     if(decision.type==='monster-grab'&&decision.targetId){
