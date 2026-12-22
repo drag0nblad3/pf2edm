@@ -301,6 +301,8 @@ export type {StrikeDamageContributions,StrikeBeforeRollInput} from './strikeCont
 export interface PendingStrikeCheck {
  /** The hit's free activation was already offered and answered. */
  hitActivationSettled?:true;
+ /** An accepted activation gives this critical hit the weapon's specialization. */
+ grantedCriticalSpecialization?:true;
  circumstanceAC?:number;
  attacker:Combatant;target:Combatant;weaponId:string;map:number;bonus:number;ac:number;natural:number;criticalOn19?:true;useInt:boolean;offGuard:boolean;dodge:boolean;fanBlock?:boolean;flashyDodge?:boolean;deflectProjectile?:boolean;l4AcBonus?:number;retreatStep?:{x:number;y:number};sharedAllyId?:string;pressMove?:PressMoveChoice;fortune:boolean;heroPoints:number;
  /** Serializable action-local degree directives, reused after AC changes or rerolls. */
@@ -639,14 +641,14 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
      events.push({...event(instance,'condition.apply',targetId,{condition:'Prone'}),id:rider.id,actionId:WOLF_DRAG});
    }
    if(damage.hunterUpdate)append('strike.hunter',attacker.id,{round:damage.hunterUpdate.hunterHitRound,hits:damage.hunterUpdate.hunterHits});
-   const specialization=critical?planCriticalSpecialization(attacker,target,weapon,roll,plan.offGuard):undefined;
+   const ownSpecialization=critical&&criticalSpecializationActive(attacker,weapon,target,plan.offGuard),hasCritSpec=ownSpecialization||critical&&plan.grantedCriticalSpecialization===true;
+   const specialization=critical?planCriticalSpecialization(attacker,target,weapon,roll,plan.offGuard,hasCritSpec&&!ownSpecialization):undefined;
    const liveAttacker=working.find(c=>c.id===attacker.id)??attacker,liveTarget=working.find(c=>c.id===targetId)??target;
-   const criticalFollowup=critical&&criticalSpecializationActive(attacker,weapon,target,plan.offGuard)?planCriticalFollowup(working,liveAttacker,liveTarget,weapon,plan.natural+plan.bonus,damage.diceRolled,plan.criticalChoice,geometry):undefined;
+   const criticalFollowup=hasCritSpec?planCriticalFollowup(working,liveAttacker,liveTarget,weapon,plan.natural+plan.bonus,damage.diceRolled,plan.criticalChoice,geometry):undefined;
    if(specialization?.save){
      const save=specialization.save;
      events.push({...event(instance,'check.after',attacker.id,{kind:'save',saveType:save.type,natural:save.natural,total:save.total,dc:save.dc,degree:save.degree}),id:instance.id+':crit-spec:save',actorId:target.id,actionId:'critical-specialization'});
    }
-   const hasCritSpec=critical&&criticalSpecializationActive(attacker,weapon,target,plan.offGuard);
    const propertyRuneCrit=planPropertyRuneCriticalEffects(attacker,weapon,target,critical,roll,geometry.turnOwnerId,hasCritSpec);
    for(const [index,save] of propertyRuneCrit.saves.entries()){
      events.push({...event(instance,'check.after',attacker.id,{kind:'save',saveType:save.type,natural:save.natural,total:save.total,dc:save.dc,degree:save.degree,rune:save.rune}),id:instance.id+':property-rune:save:'+index,actorId:target.id,actionId:'property-rune:'+save.rune});

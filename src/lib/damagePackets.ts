@@ -18,8 +18,8 @@ export function groupDamage(packets: readonly DamagePacket[]): DamagePacket[] {
  for(const p of packets){
   const type=canonicalDamageType(p.type),amount=Math.max(0,p.amount);
   if(!amount)continue;
-  const key=p.defenseAlternative?JSON.stringify([type,p.defenseAlternative]):type;
-  const old=grouped.get(key)??{type,amount:0,precision:0,...(p.defenseAlternative?{defenseAlternative:p.defenseAlternative}:{})};
+  const key=p.defenseAlternative||p.tags?JSON.stringify([type,p.defenseAlternative,p.tags]):type;
+  const old=grouped.get(key)??{type,amount:0,precision:0,...(p.tags?{tags:p.tags}:{}),...(p.defenseAlternative?{defenseAlternative:p.defenseAlternative}:{})};
   grouped.set(key,{...old,amount:old.amount+amount,precision:(old.precision??0)+Math.min(amount,Math.max(0,p.precision??0))});
  }
  return [...grouped.values()];
@@ -40,7 +40,7 @@ export function resolveDamagePackets(target:Defenses, packets:readonly DamagePac
   const precision=Math.min(p.amount,Math.max(0,p.precision??0));
   const resistanceIgnores=localIgnores.get(i);
   // Material provenance applies to physical components, not unrelated energy riders.
-  const tags=physicalDamage(p.type)||context?.explicitMaterialDamage===true?(context?.materials??[]).map(m=>'material:'+m.trim().toLowerCase()):[];
+  const tags=[...p.tags??[],...(physicalDamage(p.type)||context?.explicitMaterialDamage===true?(context?.materials??[]).map(m=>'material:'+m.trim().toLowerCase()):[])];
   return [...(p.amount>precision?[{source:'packet:'+i,type:p.type,amount:p.amount-precision,resistanceIgnores,tags,defenseAlternative:p.defenseAlternative}]:[]),...(precision?[{source:'packet:'+i+':precision',type:p.type,amount:precision,category:'precision' as const,resistanceIgnores,tags,defenseAlternative:p.defenseAlternative}]:[])];
  });
  const weaknesses=valued('weakness',projectedDefenses.weaknesses);

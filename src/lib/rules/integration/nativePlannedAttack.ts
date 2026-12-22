@@ -1,3 +1,4 @@
+import {mayChooseSurvival} from '../effects/survivalReaction';
 import type {Combatant,ConditionInstance,DegreeOfSuccess} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,Json,RandomSource,RuleEvent,RuleSource,StateChange,ReactionDecision} from '../core/contracts';
 import {sameRequest,type RuleSnapshot} from '../core/transactions';
@@ -73,13 +74,13 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:StrikeGeometry,b:Na
    const victim=working.find(a=>a.id===d.targetId);
    if(!victim)throw Error('Missing attack recipient');
    if(!b.damageWindows&&damageReactionCandidate(working,victim.id,!!d.magical,d.amount))throw Error('Damage reaction became eligible');
-   const mitigated=victim.lifelink&&b.damageWindows?resolveCombatDamageMitigation(working,victim,{targetId:victim.id,rawDamage:d.amount,damageType:d.type,isCrit:d.isCrit,extra:{auraTileMap:g.tileMap,attackerId:actor.id,criticalAttack:d.isCrit,magical:d.magical,...(d.spell?{spell:true}:{}),damageSource:d.damageSource,alchemicalSplash:d.alchemicalSplash}}).total:undefined;
-   const protectedDamage=windows.protect(working,victim.id,!!d.magical,[{amount:d.amount,type:d.type}],plan.label,roll,mitigated);
+   const mitigated=(victim.lifelink||mayChooseSurvival(victim))&&b.damageWindows?resolveCombatDamageMitigation(working,victim,{targetId:victim.id,rawDamage:d.amount,damageType:d.type,isCrit:d.isCrit,extra:{auraTileMap:g.tileMap,attackerId:actor.id,criticalAttack:d.isCrit,magical:d.magical,...(d.spell?{spell:true}:{}),damageSource:d.damageSource,alchemicalSplash:d.alchemicalSplash}}).total:undefined;
+   const protectedDamage=windows.protect(working,victim.id,!!d.magical,[{amount:d.amount,type:d.type}],plan.label,roll,mitigated,{critical:d.isCrit});
    assertRegenerationMutation(working,protectedDamage.state,undefined,g.regeneration);
    working=protectedDamage.state;
    const amount=protectedDamage.packets.reduce((n,p)=>n+p.amount,0);
    const boneArmor=planDamageTriggeredRetaliation(working,d.targetId,[{type:d.type,amount}],g.tileMap);
-   const result=applyCombatDamage(working,{targetId:d.targetId,rawDamage:amount,damageType:d.type,isCrit:d.isCrit,extra:{auraTileMap:g.tileMap,lifelinkOwnerId:protectedDamage.lifelinkOwnerId,phaseFamiliarResistance:protectedDamage.phaseFamiliarResistance,attackerId:actor.id,criticalAttack:d.isCrit,magical:d.magical,...(d.spell?{spell:true}:{}),damageSource:d.damageSource,alchemicalSplash:d.alchemicalSplash,...(d.persistent?{persistent:[d.persistent],persistentOrigin:{sourceId:actor.id,applicationId:r.id}}:{}),boneArmor}},g.turnOwnerId,roll,directRegenerationDamageAuthority(g.regeneration,d.targetId,!!boneArmor));
+   const result=applyCombatDamage(working,{targetId:d.targetId,rawDamage:amount,damageType:d.type,isCrit:d.isCrit,extra:{auraTileMap:g.tileMap,lifelinkOwnerId:protectedDamage.lifelinkOwnerId,phaseFamiliarResistance:protectedDamage.phaseFamiliarResistance,attackerId:actor.id,criticalAttack:d.isCrit,magical:d.magical,...(d.spell?{spell:true}:{}),damageSource:d.damageSource,alchemicalSplash:d.alchemicalSplash,...(d.persistent?{persistent:[d.persistent],persistentOrigin:{sourceId:actor.id,applicationId:r.id}}:{}),...('orcFerocity' in protectedDamage?{orcFerocity:protectedDamage.orcFerocity}:{}),boneArmor}},g.turnOwnerId,roll,directRegenerationDamageAuthority(g.regeneration,d.targetId,!!boneArmor));
    working=result.state;
    if(result.damage>0)damagedTargets.add(d.targetId);
    event('damage.after',{amount:result.damage,hpLost:result.hpDamage,damageType:d.type,splash:!!d.splash,itemName:plan.label},protectedDamage.lifelinkOwnerId??d.targetId);

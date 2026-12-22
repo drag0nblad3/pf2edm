@@ -75,7 +75,7 @@ export function resolveReviewedMonsterDamage(target:Target,packets:readonly Dama
  const tags=[...damageSourceTraitTags(context),...(context?.ghostTouch===true?['ghost-touch']:[])];
  const components:DamageComponent[]=normalized.flatMap((p,i)=>{
   const precision=p.precision??0;
-  const partTags=isPhysical(p.type)||context?.explicitMaterialDamage===true?(materials??[]).map(sourceTag):[];
+  const partTags=[...p.tags??[],...(isPhysical(p.type)||context?.explicitMaterialDamage===true?(materials??[]).map(sourceTag):[])];
   return [...(p.amount>precision?[{source:'packet:'+i,type:p.type,amount:p.amount-precision,tags:partTags,resistanceIgnores:p.resistanceIgnores,defenseAlternative:p.defenseAlternative}]:[]),
    ...(precision?[{source:'packet:'+i+':precision',type:p.type,amount:precision,category:'precision' as const,tags:partTags,resistanceIgnores:p.resistanceIgnores,defenseAlternative:p.defenseAlternative}]:[])];
  });

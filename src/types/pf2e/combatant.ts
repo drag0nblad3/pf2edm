@@ -39,7 +39,8 @@ export interface Combatant {
   playerAncestry?: string;
   playerHeritage?: string;
   /** Transaction-local selected Ferocity response, cleared by damage settlement. */
-  orcFerocityChoice?: boolean;
+  /** An accepted survival response, until its damage settles. */
+  orcFerocityChoice?: true|string;
   /** Transaction-local selected Cringe damage penalty, cleared by damage settlement. */
   cringePenaltyAmount?: number;
   /** Deprecated compatibility field; current weapon modes use sourceScopedEffects. */
