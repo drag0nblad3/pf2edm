@@ -1,5 +1,6 @@
 import {lookupCreature} from '../../bestiary';
-import {lowVenomReview,playerInjuryPoison} from './playerInjuryPoisons';
+import {playerInjuryPoison} from './playerInjuryPoisons';
+import {compiledVenom,isCompiledVenomRoot,stagedPoison} from './compiledPoisons';
 export {playerInjuryPoison,isPlayerInjuryPoison} from './playerInjuryPoisons';
 import type {ReviewedAfflictionOperations} from '../integration/afflictionComposition';
 
@@ -51,30 +52,14 @@ const waspVenom:ReviewedAfflictionOperations={
 };
 const waspSource={rootId:'pathfinder-monster-core:6aaBmiOgqZ5h2IhW',itemId:'K56mdzOHeveTvQ5D',slug:'giant-wasp-venom',strikeId:'dIKN1uas299xNK54'} as const;
 const waspText='Saving Throw @Check[fortitude|dc:19]\n\n\nMaximum Duration 6 rounds\n\nStage 1 no effect (1 round)\n\nStage 2 Clumsy 2 (1 round)\n\nStage 3 @UUID[Compendium.pf2e.conditionitems.Item.Paralyzed] (1 round)';
-const lowVenoms=[
- {rootId:'pathfinder-monster-core:1uVwkGlqYzyWaDMy',itemId:'TnaXi3v3iBDjotwd',slug:'viper-venom',strikeId:'iHa81hIBKMF5eXxi',name:'Viper Venom',level:-1,dc:16,rounds:4,
-  text:'Saving Throw @Check[fortitude|dc:16]\n\n\nMaximum Duration 4 rounds\n\nStage 1 @Damage[1d8[poison]] (1 round).',
-  stages:[['d8']]},
- {rootId:'pathfinder-monster-core:NRBgcu0LkXXp8mtp',itemId:'PIjZTZsbQlriq5X3',slug:'giant-centipede-venom',strikeId:'1U37Lsr3NMgzLqLM',name:'Giant Centipede Venom',level:-1,dc:14,rounds:6,
-  text:'Saving Throw @Check[fortitude|dc:14]\nMaximum Duration 6 rounds\n\nStage 1 @Damage[1d4[poison]] damage (1 round)\n\nStage 2 1d4 poison damage and @UUID[Compendium.pf2e.conditionitems.Item.Off-Guard] (1 round)\n\nStage 3 1d4 poison damage, Clumsy 1, and @UUID[Compendium.pf2e.conditionitems.Item.Fatigued] (1 round)',
-  stages:[['d4'],['d4','off-guard'],['d4','clumsy','fatigued']]},
- {rootId:'pathfinder-monster-core:uzH85ifDz5GU525p',itemId:'BIjOxLctW7PgHsOt',slug:'compsognathus-venom',strikeId:'Pq25te8zoxBzUMRN',name:'Compsognathus Venom',level:-1,dc:16,rounds:4,
-  text:'Saving Throw @Check[fortitude|dc:16]\n\nMaximum Duration 4 rounds\n\nStage 1 @Damage[1d6[poison]] damage and Enfeebled 1 (1 round)\n\nStage 2 @Damage[1d8[poison]] damage and Enfeebled 1 (1 round)',
-  stages:[['d6','enfeebled'],['d8','enfeebled']]},
- {"rootId":"pathfinder-monster-core-2:4SfnQzORMdmBsp49","itemId":"wwU7A4TFUHjTgMDd","slug":"dream-spider-venom","strikeId":"j1ZFhictg9UH06TQ","name":"Dream Spider Venom","level":0,"dc":16,"rounds":4,"text":"Saving Throw @Check[fortitude|dc:16]\n\nMaximum Duration 4 rounds\n\nStage 1 Stupefied 1 (1 round)\n\nStage 2 @Damage[1d6[poison]] damage plus stupefied 1 (1 round)","stages":[["stupefied"],["d6","stupefied"]]},
- {"rootId":"pathfinder-monster-core-2:KIwZekBcdyBX8X9k","itemId":"4aOd9uHRN6guAjln","slug":"spear-frog-venom","strikeId":"78Xcy6Fmsou4ZZ8n","name":"Spear Frog Venom","level":0,"dc":15,"rounds":6,"text":"Saving Throw @Check[fortitude|dc:15]\n\nMaximum Duration 6 rounds\n\nStage 1 @Damage[1d4[poison]] damage (1 round)\n\nStage 2 @Damage[1d6[poison]] damage and Enfeebled 1 (1 round)","stages":[["d4"],["d6","enfeebled"]]},
- {"rootId":"pathfinder-monster-core-2:rVzdgqUn7slx2WSS","itemId":"1Uuz6LiipUf2zg6d","slug":"sea-snake-venom","strikeId":"aRNHWJGa3h80o7yX","name":"Sea Snake Venom","level":0,"dc":16,"rounds":4,"text":"Saving Throw @Check[fortitude|dc:16]\n\nMaximum Duration 4 rounds\n\nStage 1 @Damage[1d6[poison]] damage (1 round)\n\nStage 2 @Damage[1d6[poison]] damage and Enfeebled 1 (1 round)","stages":[["d6"],["d6","enfeebled"]]},
- {"rootId":"pathfinder-monster-core:A4VgQIHsqJKssQOM","itemId":"egV0y60X9Okkmuoc","slug":"hunting-spider-venom","strikeId":"IUA7ZWVTepsameDv","name":"Hunting Spider Venom","level":1,"dc":16,"rounds":6,"text":"Saving Throw @Check[fortitude|dc:16]\nMaximum Duration 6 rounds\n\nStage 1 @Damage[1d4[poison]] damage and @UUID[Compendium.pf2e.conditionitems.Item.Off-Guard] (1 round)\n\nStage 2 @Damage[1d6[poison]] damage, Clumsy 1, and off-guard (1 round)\n\nStage 3 1d6 poison damage, Clumsy 2, and off-guard (1 round)","stages":[["d4","off-guard"],["d6","clumsy","off-guard"],["d6","clumsy-2","off-guard"]]},
- {"rootId":"pathfinder-monster-core:nFhAJSpbJz1w71EU","itemId":"bgr9Qyvp6pX1W3KQ","slug":"raktavarna-venom","strikeId":"HeSYt5jeXQwluP8x","name":"Raktavarna Venom","level":1,"dc":16,"rounds":6,"text":"Saving Throw @Check[fortitude|dc:16]\n\n\nMaximum Duration 6 rounds\n\nStage 1 @Damage[1d4[poison]] damage and Stupefied 1 (1 round)\n\nStage 2 @Damage[1d4[poison]] damage and Stupefied 2 (1 round)","stages":[["d4","stupefied"],["d4","stupefied-2"]]},
- {"rootId":"pathfinder-monster-core-2:cneF8jYlvluvLkZM","itemId":"zVDg72KpqmTWTtgS","slug":"doru-venom","strikeId":"6jXWp7OM7AukkRT3","name":"Doru Venom","level":1,"dc":16,"rounds":6,"text":"Saving Throw @Check[fortitude|dc:16]\n\n\nMaximum Duration 6 rounds\n\nStage 1 @Damage[1d6[poison]] damage (1 round)\n\nStage 2 @Damage[1d6[poison]] damage and Stupefied 1 (1 round)\n\nStage 3 @Damage[1d6[poison]] damage and Stupefied 2 (1 round)","stages":[["d6"],["d6","stupefied"],["d6","stupefied-2"]]},
- {"rootId":"pathfinder-monster-core:Rr1u6WvZEdPw1s6v","itemId":"We6LladGR4C687q0","slug":"reefclaw-venom","strikeId":"oGR3hLNhUlAR66Kw","name":"Reefclaw Venom","level":1,"dc":17,"rounds":4,"text":"Saving Throw @Check[fortitude|dc:17]\n\n\nMaximum Duration 4 rounds\n\nStage 1 @Damage[1d6[poison]] damage and Enfeebled 1 (1 round)\n\nStage 2 @Damage[1d6[poison]] damage and Enfeebled 2 (1 round)","stages":[["d6","enfeebled"],["d6","enfeebled-2"]],"attackEffects":["grab","reefclaw-venom"]},
- {"rootId":"pathfinder-monster-core:9wNjq9BirBoxyJVH","itemId":"WhTbPOtlxlYvCpJ6","slug":"homunculus-poison","strikeId":"ICjSF2djJxtdnASi","name":"Homunculus Poison","level":0,"dc":15,"rounds":6,"text":"A homunculus has one dose of poison in a reservoir in its head. It can refill this poison from its reserves with an Interact action\n\nSaving Throw @Check[fortitude|dc:15]\n\n\nMaximum Duration 6 rounds\n\nStage 1 @Damage[1d6[poison]] and Enfeebled 1 (1 round).","stages":[["d6","enfeebled"]]},
- {"rootId":"pathfinder-monster-core:qDTbixJDMopR0ixh","itemId":"WhTbPOtlxlYvCpJ6","slug":"homunculus-poison","strikeId":"ICjSF2djJxtdnASi","name":"Homunculus Poison","level":0,"dc":15,"rounds":6,"text":"A homunculus has one dose of poison in a reservoir in its head. It can refill this poison from its reserves with an Interact action\n\nSaving Throw @Check[fortitude|dc:15]\n\n\nMaximum Duration 6 rounds\n\nStage 1 @Damage[1d6[poison]] and Enfeebled 1 (1 round).","stages":[["d6","enfeebled"]]},
- {"rootId":"pathfinder-monster-core-2:V96EY8vLy7alnun9","itemId":"wrisTXltKN2ggF1B","slug":"mandragora-venom","strikeId":"xqB9FvxJUsDUDs15","name":"Mandragora Venom","level":4,"dc":21,"rounds":6,"text":"Saving Throw @Check[fortitude|dc:21]\nMaximum Duration 6 rounds\n\nStage 1 @Damage[1d6[poison]] damage and Stupefied 1 (1 round)\n\nStage 2 1d6 poison damage, @UUID[Compendium.pf2e.conditionitems.Item.Confused], and stupefied 1 (1 round)\n\nStage 3 @Damage[2d6[poison]] damage, confused, and and stupefied 1 (1 round)","stages":[["d6","stupefied"],["d6","confused","stupefied"],["2d6","confused","stupefied"]]},
-] as const;
+/** One venom shared by both printings. Its reservoir sentence needs the reviewed
+ * refill action, so the text does not compile as a plain venom. */
+const reservoirVenom={itemId:'WhTbPOtlxlYvCpJ6',slug:'homunculus-poison',strikeId:'ICjSF2djJxtdnASi',name:'Homunculus Poison',level:0,dc:15,
+ text:'A homunculus has one dose of poison in a reservoir in its head. It can refill this poison from its reserves with an Interact action\n\nSaving Throw @Check[fortitude|dc:15]\n\n\nMaximum Duration 6 rounds\n\nStage 1 @Damage[1d6[poison]] and Enfeebled 1 (1 round).',
+ review:stagedPoison('homunculus-poison',36,[{seconds:6,damage:'1d6',conditions:[{id:'enfeebled',value:1}]}])} as const;
 export const homunculusReservoirRoots=["pathfinder-monster-core:9wNjq9BirBoxyJVH","pathfinder-monster-core:qDTbixJDMopR0ixh"] as readonly string[];
-export const isHomunculusReservoir=(rootId:string,weaponId:string)=>homunculusReservoirRoots.includes(rootId)&&weaponId==='ICjSF2djJxtdnASi';
-export const isLowVenomRoot=(rootId:string)=>lowVenoms.some(s=>s.rootId===rootId);
+export const isHomunculusReservoir=(rootId:string,weaponId:string)=>homunculusReservoirRoots.includes(rootId)&&weaponId===reservoirVenom.strikeId;
+export const isVenomRoot=(rootId:string)=>homunculusReservoirRoots.includes(rootId)||isCompiledVenomRoot(rootId);
 const spiderSwarm={rootId:'pathfinder-monster-core:NcYbJS5PWBGdNDqh',itemId:'NIgj8uAlgosxMdVf',abilityItemId:'bEsmMOS1PqhLHHbh'} as const;
 const swarmText="Each enemy in the spider swarm's space takes @Damage[1d4[piercing]|options:area-damage] damage with a @Check[reflex|dc:14|basic|options:area-effect] save.\n\nA creature that fails its save is exposed to spider swarm venom.";
 const swarmVenom:ReviewedAfflictionOperations={
@@ -92,13 +77,12 @@ export function publishedAffliction(rootId:string){
   if(!root||root.level!==0||root.abilities.filter(a=>a.name==='Spider Swarm Venom'&&a.action==='passive'&&a.actions===null&&JSON.stringify(a.traits)===JSON.stringify(['poison'])&&a.text==="Saving Throw @Check[fortitude|dc:14]\n\n\nMaximum Duration 4 rounds\n\nStage 1 @Damage[1[poison]] and Enfeebled 1 (1 round)\n\nStage 2 @Damage[1d4[poison]] and enfeebled 1 (1 round)").length!==1||root.abilities.filter(a=>a.name==='Swarming Bites'&&a.action==='action'&&a.actions===1&&a.text===swarmText&&a.traits.length===0).length!==1)return;
   return {source:{...spiderSwarm},save:'fortitude' as const,dc:14,review:structuredClone(swarmVenom),traits:['poison'] as readonly string[],sourceLevel:0,originTraits:[...root.traits]};
  }
- const venom=lowVenoms.find(s=>s.rootId===rootId);
- if(venom){
-  const root=lookupCreature(rootId);
-  const attackEffects='attackEffects' in venom?venom.attackEffects:[venom.slug];
-  if(!root||root.level!==venom.level||root.abilities.filter(a=>a.name===venom.name&&a.action==='passive'&&a.actions===null&&a.slug===venom.slug&&a.text===venom.text&&JSON.stringify(a.traits)===JSON.stringify(['poison'])).length!==1||root.strikes.filter(w=>w.id===venom.strikeId&&JSON.stringify(w.attackEffects)===JSON.stringify(attackEffects)).length!==1)return;
-  const {rootId:venomRootId,itemId,slug,strikeId}=venom;
-  return {source:{rootId:venomRootId,itemId,slug,strikeId,attackEffects},save:'fortitude' as const,dc:venom.dc,review:lowVenomReview(venom),traits:['poison'] as readonly string[],sourceLevel:venom.level,originTraits:[...root.traits]};
+ const compiled=compiledVenom(rootId);
+ if(compiled)return compiled;
+ if(homunculusReservoirRoots.includes(rootId)){
+  const v=reservoirVenom,root=lookupCreature(rootId);
+  if(!root||root.level!==v.level||root.abilities.filter(a=>a.name===v.name&&a.action==='passive'&&a.actions===null&&a.slug===v.slug&&a.text===v.text&&JSON.stringify(a.traits)===JSON.stringify(['poison'])).length!==1||root.strikes.filter(w=>w.id===v.strikeId&&JSON.stringify(w.attackEffects)===JSON.stringify([v.slug])).length!==1)return;
+  return {source:{rootId,itemId:v.itemId,slug:v.slug,strikeId:v.strikeId,attackEffects:[v.slug] as readonly string[]},save:'fortitude' as const,dc:v.dc,review:structuredClone(v.review),traits:['poison'] as readonly string[],sourceLevel:v.level,originTraits:[...root.traits]};
  }
  if(rootId===waspSource.rootId){
   const root=lookupCreature(rootId);
@@ -118,6 +102,6 @@ export function publishedAffliction(rootId:string){
 /** Rebind the exact source item after the exposing creature leaves combat. */
 export function publishedAfflictionByItem(sourceItemId:string){
  if(sourceItemId.startsWith('equipment:'))return playerInjuryPoison(sourceItemId);
- const source=[...sources,waspSource,spiderSwarm,...lowVenoms].find(s=>s.rootId+'/item:'+s.itemId===sourceItemId);
- return source&&publishedAffliction(source.rootId);
+ const rootId=sourceItemId.split('/item:')[0],found=publishedAffliction(rootId);
+ return found&&rootId+'/item:'+found.source.itemId===sourceItemId?found:undefined;
 }

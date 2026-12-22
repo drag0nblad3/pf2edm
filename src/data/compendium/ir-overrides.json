@@ -31,6 +31,11 @@
     "After you drink this elixir, your sight becomes sharper in darkness."
    ]
   },
+  "equipment:9hdT05ywPVyh9vQX": {
+   "flavor": [
+    "This poison is infamous for making the victim's blood vessels glow with a bright blue light before painfully bursting."
+   ]
+  },
   "equipment:AJ1dC7EtTIfBey0M": {
    "flavor": [
     "An antidote protects you against toxins."
@@ -44,6 +49,12 @@
   "equipment:AqLxu3ir4UGzdOaz": {
    "flavor": [
     "Enzymatic compounds in this elixir strengthen and excite the muscles in your legs."
+   ]
+  },
+  "equipment:CeKPffF0FaEyhLMp": {
+   "flavor": [
+    "Carefully harvested from the skin of the poisonous spear frog, this toxin causes a burning rash and weakness in the limbs.",
+    "Each frog yields enough toxin to Craft one dose of spear frog poison."
    ]
   },
   "equipment:EAgWYY1C4mDRfwqo": {
@@ -91,9 +102,19 @@
     "Antiplague can fortify the body's defenses against diseases."
    ]
   },
+  "equipment:QGXNqpP5KvSldoZz": {
+   "flavor": [
+    "The venom of a giant scorpion is excruciating and its effects are somewhat debilitating."
+   ]
+  },
   "equipment:RM7WoJYfd2edlNZ8": {
    "flavor": [
     "Soothing tonic is a pleasantly savory concoction that speeds your natural healing, so your wounds recover faster over time."
+   ]
+  },
+  "equipment:ScclzFrjyB0YJlrb": {
+   "flavor": [
+    "Adder venom is a simple but effective way to enhance a weapon."
    ]
   },
   "equipment:TSrbwHW8zm0mhkwb": {
@@ -121,6 +142,11 @@
     "Numbing tonic makes it easier to push through the pain of battle and shrug off otherwise debilitating blows."
    ]
   },
+  "equipment:WL4O32qFifxnMj0H": {
+   "flavor": [
+    "Properly harvested, distilled, and preserved, the poison from a wyvern's sting is effective and direct."
+   ]
+  },
   "equipment:WnJwPbObxmTNvYJy": {
    "flavor": [
     "Numbing tonic makes it easier to push through the pain of battle and shrug off otherwise debilitating blows."
@@ -134,6 +160,11 @@
   "equipment:Y8115p3cmQJBqk5d": {
    "flavor": [
     "After you drink this elixir, your sight becomes sharper in darkness."
+   ]
+  },
+  "equipment:aZm1x9tpvBAT8YCd": {
+   "flavor": [
+    "This thick substance is distilled from the mind-robbing cytillesh fungus, though it lacks memory-altering capabilities."
    ]
   },
   "equipment:biRbqKo2C97XLfQ0": {
@@ -159,6 +190,11 @@
   "equipment:hDLbR56Id2OtU318": {
    "flavor": [
     "Elixirs of life accelerate a living creature's natural healing processes and immune system."
+   ]
+  },
+  "equipment:iRDCa4OVSTGUD3vi": {
+   "flavor": [
+    "Venom from enormous cave worms leaves a victim weakened."
    ]
   },
   "equipment:ktjFOp3U0wQD9t0Z": {
@@ -191,6 +227,11 @@
     "Elixirs of life accelerate a living creature's natural healing processes and immune system."
    ]
   },
+  "equipment:qQqAY59NgGNoy2xr": {
+   "flavor": [
+    "The opaque white sap from the graveroot shrub clouds the mind."
+   ]
+  },
   "equipment:sWPkbSlWAEAStBqD": {
    "flavor": [
     "This flask of foaming beer grants courage."
@@ -201,6 +242,11 @@
     "Enzymatic compounds in this elixir strengthen and excite the muscles in your legs."
    ]
   },
+  "equipment:txmX5ghhPS72GKXy": {
+   "flavor": [
+    "Giant centipede venom causes severe muscle stiffness and general fatigue."
+   ]
+  },
   "equipment:tyt6rFtv32MZ4DT9": {
    "flavor": [
     "Enzymatic compounds in this elixir strengthen and excite the muscles in your legs."
@@ -209,6 +255,11 @@
   "equipment:wuVD3kolQaFAEeBK": {
    "flavor": [
     "Numbing tonic makes it easier to push through the pain of battle and shrug off otherwise debilitating blows."
+   ]
+  },
+  "equipment:xAgcrpDlBU77FNlf": {
+   "flavor": [
+    "This poison is extracted carefully from a mandragora's thorny vines in a process that, due to the mandragora's humanoid form, eerily mirrors drawing blood."
    ]
   },
   "equipment:xWCdsGSwLLTeX6tQ": {

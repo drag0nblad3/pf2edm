@@ -2,6 +2,7 @@ import {readFileSync,writeFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 // Grab, Improved Grab and Knockdown work the same at every creature level,
 // so the cohort is not level-capped; every other source check still applies.
+const slugOf=i=>i.system.slug??i.name.toLowerCase().replace(/['’]/g,'').replace(/[^a-z0-9]+/g,'-');
 function collectManeuvers(rows){
  const result=[];
  for(const root of rows){
@@ -19,8 +20,10 @@ function collectManeuvers(rows){
    const start=result.length;
    for(const weapon of candidates){
    const s=weapon.system,parts=Object.values(s.damageRolls??{});
-   // Exact mixed occurrence whose second effect is owned by the native affliction route.
-   const mixed=root.id==='pathfinder-monster-core:Rr1u6WvZEdPw1s6v'&&weapon.sourceId==='oGR3hLNhUlAR66Kw'&&effect==='grab'&&a.id==='pathfinder-monster-core:Rr1u6WvZEdPw1s6v/item:rXhfsoFPa9y2NdHs'&&JSON.stringify(s.attackEffects.value)===JSON.stringify(['grab','reefclaw-venom']);
+   // A grabbing Strike may also carry one of the creature's own poisons. One
+   // without a live delivery still blocks the Strike (publishedMixedManeuver).
+   const venom=root.items.filter(i=>i.type==='action'&&i.system.actionType?.value==='passive'&&JSON.stringify(i.system.traits?.value)==='["poison"]').map(slugOf);
+   const mixed=effect==='grab'&&s.attackEffects.value.length===2&&s.attackEffects.value.filter(x=>x!=='grab').every(x=>venom.includes(x));
    if(s.range!==null&&s.range!==undefined||(!mixed&&s.attackEffects.value.length!==1)||s.attackEffects.custom||s.description?.value!==''||s.rules?.length!==0||!parts.length||parts.some(p=>p.category)||!Number.isInteger(s.bonus?.value)||!Array.isArray(s.traits?.value))continue;
    const m=/^(\d+)d(\d+)([+-]\d+)?$/i.exec(String(parts[0].damage).replace(/\s+/g,''));
    if(!m||!['bludgeoning','piercing','slashing'].includes(parts[0].damageType))continue;

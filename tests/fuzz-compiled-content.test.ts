@@ -5,6 +5,7 @@ import {certify,checkManualRefusal,checkReferences,fuzz} from '../scripts/fuzz-c
 import {checkPassiveRules,sourcePredicate,sourceValue} from '../scripts/fuzz-passive-rules';
 import {checkItemEntry} from '../scripts/fuzz-item-entries';
 import {checkDefenseEntry} from '../scripts/fuzz-defense-entries';
+import {checkPoisonEntry,publishedPoison,type PublishedPoison} from '../scripts/fuzz-poison-entries';
 import {checkPlayerDefense} from '../scripts/fuzz-player-defenses';
 import {checkReactionEntry} from '../scripts/fuzz-reaction-entries';
 import {checkSurvivalEntry} from '../scripts/fuzz-survival-entries';
@@ -16,7 +17,7 @@ import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
 const runtime=runtimeFile as unknown as CompiledEntry[];
 const wanted=new Set(Object.keys(overrides.entries).concat('feats:PlhPpdwIV0rIAJ8K'));
 const docs:SourceDoc[]=[];
-for(const file of ['actions-001','feats-001','feats-002','feats-003','equipment-001','equipment-002','equipment-003','equipment-effects-001','pathfinder-monster-core-001','pathfinder-monster-core-002','pathfinder-monster-core-003','pathfinder-npc-core-001','pathfinder-npc-core-002'])
+for(const file of ['actions-001','feats-001','feats-002','feats-003','equipment-001','equipment-002','equipment-003','equipment-effects-001','pathfinder-monster-core-001','pathfinder-monster-core-002','pathfinder-monster-core-003','pathfinder-monster-core-2-001','pathfinder-monster-core-2-002','pathfinder-monster-core-2-003','pathfinder-npc-core-001','pathfinder-npc-core-002'])
  for(const line of readFileSync(new URL('../data/pf2e-source/'+file+'.jsonl',import.meta.url),'utf8').split('\n'))
   if(line){const d=JSON.parse(line) as SourceDoc;if(d.pack==='equipment-effects'||wanted.has(d.id)||runtime.some(e=>e.sourceId.split('/item:')[0]===d.id))docs.push(d);}
 const reviewed=Object.fromEntries(Object.entries(overrides.entries).filter(([id])=>docs.some(d=>d.id===id)));
@@ -121,6 +122,20 @@ raised.system.duration.value=20;
 const longer=structuredClone(entry(elixir)) as CompiledEntry;(longer.actions[0].effects[1].data as {seconds:number}).seconds=1200;
 assert.match(checkItemEntry(entry(elixir),docs.find(d=>d.id===elixir)!,rng(),40,longer,pinnedMore).failures[0]??'',/live grant is .*600.* published .*1200/);
 assert.deepEqual(checkItemEntry(entry(elixir),docs.find(d=>d.id===elixir)!,rng(),40).gaps,['no pinned effect item to compare with']);
+
+// Poisons: a creature's own venom and a character's dose, stage by stage.
+const adder='equipment:ScclzFrjyB0YJlrb',viper='pathfinder-monster-core:NRBgcu0LkXXp8mtp/item:PIjZTZsbQlriq5X3';
+for(const id of [adder,viper]){
+ const d=docs.flatMap(x=>[x,...x.items??[]]).find(x=>x.id===id)!,live=(runtimeFile as unknown as CompiledEntry[]).find(e=>e.sourceId===id)!,real=publishedPoison(d);
+ const poison=(edit:(p:{dc:number;rounds:number;stages:{dice?:[number,number];conditions:Record<string,number>}[]})=>void)=>{const p=structuredClone(real);edit(p as never);return checkPoisonEntry(live,d,rng(),60,p as PublishedPoison).failures.join('; ');};
+ assert.equal(poison(()=>{}),'',id);
+ assert.match(poison(p=>{p.dc+=2;}),/save degree|gave stage/);
+ assert.match(poison(p=>{p.rounds++;}),/dealt \[\]/);
+ assert.match(poison(p=>{p.stages[0].dice=[20,4];}),/published 20d4/);
+ assert.match(poison(p=>{p.stages[2].dice=[20,4];}),/round 2 dealt .*20d4/);
+ assert.match(poison(p=>{p.stages[1].conditions.Clumsy=3;}),/round 1 has/);
+ assert.throws(()=>publishedPoison({...d,system:{...d.system,description:{value:String(d.system.description.value).replace('(1 round)','and can\'t speak (1 round)')}}}),/says more/);
+}
 
 // Published costs, traits, pools and references.
 const ferocity=entry('feats:PlhPpdwIV0rIAJ8K'),source=docs.find(d=>d.id===ferocity.sourceId)!;
