@@ -45,13 +45,19 @@ const venomEntries=(rootId:string)=>(embeddedEntries.get(rootId)??[]).flatMap(en
 export const isCompiledVenomRoot=(rootId:string)=>venomEntries(rootId).length===1;
 /** A Strike names its rider by the ability's slug, or by its name in slug form. */
 export const venomSlug=(ability:{name:string;slug?:string}):string=>ability.slug??ability.name.toLowerCase().replace(/['’]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
-/** The one venom of a creature and every Strike that carries it. Read on
+/** The one venom of a creature and every Strike, or the one activity, that carries it. Read on
  * demand: the bestiary itself imports the affliction catalog. */
 export function compiledVenom(rootId:string){
  const found=venomEntries(rootId);
  if(found.length!==1)return;
  const [{entry,data}]=found,root=lookupCreature(rootId),abilities=root?.abilities.filter(a=>a.name===entry.actions[0].source.name&&a.action==='passive')??[],slug=abilities.length===1?venomSlug(abilities[0]):undefined,strikes=root?.strikes.filter(s=>slug!==undefined&&s.attackEffects.includes(slug))??[];
- if(!root||!slug||!strikes.length)throw Error('Compiled venom has no Strike: '+entry.sourceId);
- return {source:{rootId,itemId:entry.sourceId.slice(rootId.length+'/item:'.length),slug,strikeId:strikes[0].id,attackEffects:[...strikes[0].attackEffects] as readonly string[],
-  strikes:Object.fromEntries(strikes.map(s=>[s.id,[...s.attackEffects]])) as Readonly<Record<string,readonly string[]>>},...bound(slug,data,(entry.actions[0].traits.action??[]).map(t=>t.id).filter(t=>t!=='injury')),sourceLevel:root.level,originTraits:[...root.traits]};
+ if(!root||!slug)throw Error('Compiled venom has no creature: '+entry.sourceId);
+ const itemId=entry.sourceId.slice(rootId.length+'/item:'.length),rest={...bound(slug,data,(entry.actions[0].traits.action??[]).map(t=>t.id).filter(t=>t!=='injury')),sourceLevel:root.level,originTraits:[...root.traits]};
+ if(!strikes.length){
+  // A swarm's venom comes with the save activity that exposes to it.
+  const carrier=embeddedEntries.get(rootId)?.find(e=>(e.actions[0]?.effects[0]?.data.exposure as {sourceItemId?:string}|undefined)?.sourceItemId===entry.sourceId);
+  return carrier&&{source:{rootId,itemId,slug,abilityItemId:carrier.sourceId.slice(rootId.length+'/item:'.length)},...rest};
+ }
+ return {source:{rootId,itemId,slug,strikeId:strikes[0].id,attackEffects:[...strikes[0].attackEffects] as readonly string[],
+  strikes:Object.fromEntries(strikes.map(s=>[s.id,[...s.attackEffects]])) as Readonly<Record<string,readonly string[]>>},...rest};
 }

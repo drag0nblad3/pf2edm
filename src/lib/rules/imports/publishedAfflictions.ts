@@ -109,7 +109,7 @@ export function publishedAfflictionByItem(sourceItemId:string){
  * undefined for any other Strike. Only a compiled venom names several. */
 export function afflictionStrikeEffects(b:NonNullable<ReturnType<typeof publishedAffliction>>,weaponId:string):readonly string[]|undefined{
  const s=b.source;
- if('strikes' in s)return Object.hasOwn(s.strikes,weaponId)?s.strikes[weaponId]:undefined;
+ if('strikes' in s&&s.strikes)return Object.hasOwn(s.strikes,weaponId)?s.strikes[weaponId]:undefined;
  if(!('strikeId' in s)||s.strikeId!==weaponId)return;
  return 'attackEffects' in s?s.attackEffects??[s.slug]:[s.slug];
 }

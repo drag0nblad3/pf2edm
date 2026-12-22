@@ -5,7 +5,7 @@ import type {ActionDefinition,RuleEvent,StateChange} from '../core/contracts';
 import type {EffectHandler,EffectInvocation} from '../core/effectRegistry';
 import {equalJson,isJson} from '../core/predicates';
 import type {StrikeGeometry} from './atomicStrike';
-import {MONSTER_GRAB,monsterGrabDefinition,improvedGrabDefinition,readGrab,reviewedGrabWeapon,validatedHoldModifiers,reviewedHoldWeapon,canAllocateReviewedHold,hasReviewedMultipleGrabLimbs} from './monsterGrab';
+import {MONSTER_GRAB,monsterHold,monsterGrabDefinition,improvedGrabDefinition,readGrab,reviewedGrabWeapon,validatedHoldModifiers,reviewedHoldWeapon,canAllocateReviewedHold,hasReviewedMultipleGrabLimbs} from './monsterGrab';
 import {WOLF_KNOCKDOWN,wolfKnockdownDefinition,improvedKnockdownDefinition,wolfKnockdownIssue,reviewedWolfJaws} from './packAnimals';
 import {STRIKE_FOLLOWUP,IMPROVED_GRAB,IMPROVED_KNOCKDOWN,isFreeStrikeFollowup,holdPolicy,pronePolicy,type FollowupPolicy} from './strikeFollowupDefinitions';
 import {publishedManeuverWeapon,maneuverAthleticsActor} from './publishedManeuverSources';
@@ -69,7 +69,7 @@ export function applyStrikeFollowup(state:readonly Combatant[],change:StateChang
    if(name!=='Grabbed'&&name!=='Restrained')throw Error('Invalid hold outcome');
    const grants=old?validatedHoldModifiers(a,t,old):[];
    if(!grants)throw Error('Invalid renewed hold grants');
-   const condition:ConditionInstance={name,sourceId:a.id,holdingReachFt:meleeReachFt(a,w),...(name==='Grabbed'&&clingingHoldEligible(a,t,w)?{attachment:'clinging-suckers' as const}:{}),...(hasReviewedMultipleGrabLimbs(a)?{holdingWeaponId:w.id}:{}),durationRounds:p.holdRounds,expiresOnId:a.id,expiresAt:'end',...(grants.length?{holdModifiers:grants.map(m=>({...m}))}:{})};
+   const condition:ConditionInstance={...monsterHold(a,w,name,p.holdRounds),...(name==='Grabbed'&&clingingHoldEligible(a,t,w)?{attachment:'clinging-suckers' as const}:{}),...(grants.length?{holdModifiers:grants.map(m=>({...m}))}:{})};
    return {...c,conditions:[...c.conditions.filter(v=>v!==old),condition]};
   }
   return applyCombatConditionGrants(c,[{name:outcome}]);

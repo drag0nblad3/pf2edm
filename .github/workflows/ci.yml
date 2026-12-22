@@ -144,6 +144,8 @@ jobs:
           - scripts/build-heritage-passives.mjs
           - scripts/build-master-primitive-inventory.mjs
           - scripts/fuzz-save-entries.ts
+          - scripts/fuzz-constant-entries.ts
+          - scripts/entry-passive-grammar.mjs
           - scripts/compare-progression-evidence.mjs
           - scripts/integration-*.mjs
           - scripts/extract-prose-ir.mjs
@@ -180,6 +182,7 @@ jobs:
           - tests/progression-probe-ledger.test.mjs
           - tests/rest-tracking.test.ts
           - tests/save-activity-entries.test.ts
+          - tests/constant-ability-entries.test.ts
           - tests/source-databases.test.mjs
           - tests/trait-registry.test.ts
           atomic_strike_push:
@@ -195,6 +198,8 @@ jobs:
           - scripts/build-heritage-passives.mjs
           - scripts/build-master-primitive-inventory.mjs
           - scripts/fuzz-save-entries.ts
+          - scripts/fuzz-constant-entries.ts
+          - scripts/entry-passive-grammar.mjs
           - scripts/compare-progression-evidence.mjs
           - scripts/integration-*.mjs
           - scripts/extract-prose-ir.mjs
@@ -231,6 +236,7 @@ jobs:
           - tests/progression-probe-ledger.test.mjs
           - tests/rest-tracking.test.ts
           - tests/save-activity-entries.test.ts
+          - tests/constant-ability-entries.test.ts
           - tests/source-databases.test.mjs
           - tests/trait-registry.test.ts
           foundry_unified_compiler_pr:
@@ -894,7 +900,10 @@ jobs:
           - tests/foundry-content-automation.test.mjs
           - scripts/extract-prose-ir.mjs
           - scripts/fuzz-save-entries.ts
+          - scripts/fuzz-constant-entries.ts
+          - scripts/entry-passive-grammar.mjs
           - tests/save-activity-entries.test.ts
+          - tests/constant-ability-entries.test.ts
           - src/data/compendium/compiled-entries.json
           - src/lib/rules/**
           - scripts/build-master-primitive-inventory.mjs
@@ -2265,6 +2274,7 @@ jobs:
         bun tests/rules-runtime-adapter.test.ts
         node scripts/build-runtime-creature-action-rules.mjs --check
         bun tests/save-activity-entries.test.ts
+        bun tests/constant-ability-entries.test.ts
         bun tests/rules-published-spell-outcomes.test.ts
         bun tests/rules-source-scoped-effects.test.ts
         bun tests/rules-strike-planning.test.ts

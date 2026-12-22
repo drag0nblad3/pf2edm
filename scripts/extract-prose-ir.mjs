@@ -5,8 +5,8 @@
 // creature. compile-entries.ts decides DNI first and emits the result.
 //
 // Fail closed: every sentence of the description must be consumed by a
-// recognized clause, so an item is never run in part. Anything else (lingering
-// areas, Requirements, Strikes, afflictions, random tables, linked effect
+// recognized clause, so an item is never run in part. Anything else (areas that
+// keep harming, other Requirements, Strikes, afflictions, random tables, linked effect
 // items) returns {reason} and stays uncompiled.
 
 // Mirrors of the runtime validators (reviewedSaveAbility.ts, spellSaveOutcomes.ts);
@@ -23,7 +23,7 @@ const MAGIC=new Set(['arcane','divine','occult','primal','magical']);
 const DEGREES=[['Critical Success','criticalSuccess'],['Success','success'],['Failure','failure'],['Critical Failure','criticalFailure']];
 // Any of these in text that no clause consumed means the item says something
 // the reader cannot run.
-const BLOCKED=/\d|\b(?:on the ground|unattended|living|undead|terrain|start|end|turns?|lasts?|remains?|minutes?|hours?|days?|rounds?|persistent|if|unless|except|instead|additional(?:ly)?|also|half|double|strikes?|grab(?:bed)?|restrained|temporar(?:y|ily)|penalty|bonus|speeds?|enters?|begins?|chooses?|either|or|spells?|effects?|immun(?:e|ity)|can['’]t|cannot|only|doesn['’]t|don['’]t|not|no|critical(?:ly)?|success|succeeds?|fail(?:s|ed|ure)?|hits?|push(?:es|ed)?|pull(?:s|ed)?|knock(?:s|ed)?|moves?|teleports?|all(?:y|ies)|enem(?:y|ies)|non|other|another|again|sustain(?:s|ed)?|until|while|heal(?:s|ing)?|hp|hit points|dies|die|dead|destroyed|roll(?:s|ed)?|regardless|can|may|hears?|see|sees|sight|adjacent|touch(?:es|ing)?|one|two|three|four|once|twice|second|first|swarm|space|weapon|reach|aura|resist(?:ance)?|weakness|exposed|affliction|stage|onset|disease|curse|poison(?:ed)?|unconscious|dying|wounded|grappled?|reaction|trigger|requirements?|frequency|effect)\b|@|\[\[|⟦/i;
+const BLOCKED=/\d|\b(?:on the ground|unattended|living|undead|terrain|start|end|turns?|lasts?|remains?|minutes?|hours?|days?|rounds?|persistent|if|unless|except|instead|additional(?:ly)?|also|half|double|strikes?|grab(?:bed)?|restrained|temporar(?:y|ily)|penalty|bonus|speeds?|enters?|begins?|chooses?|either|or|spells?|effects?|immun(?:e|ity)|can['’]t|cannot|only|doesn['’]t|don['’]t|not|no|critical(?:ly)?|success|succeeds?|fail(?:s|ed|ure)?|hits?|push(?:es|ed)?|pull(?:s|ed)?|knock(?:s|ed)?|moves?|teleports?|all(?:y|ies)|enem(?:y|ies)|non|other|another|again|sustain(?:s|ed)?|until|while|heal(?:s|ing)?|hp|hit points|dies|die|dead|destroyed|roll(?:s|ed)?|regardless|can|may|hears?|see|sees|sight|adjacent|touch(?:es|ing)?|one|two|three|four|once|twice|second|first|swarm|space|weapon|reach|aura|resist(?:ance)?|weakness|exposed|affliction|stage|onset|disease|curse|poison(?:ed)?|unconscious|dying|wounded|grappled?|reaction|trigger|requirements?|frequency|effect|plus|venom)\b|@|\[\[|⟦/i;
 
 const strip=html=>String(html).replace(/<\/p>|<br\s*\/?>|<hr\s*\/?>|<\/li>/g,'\n').replace(/<[^>]+>/g,'').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').replace(/[ \t]+/g,' ').split('\n').map(s=>s.trim()).filter(Boolean);
 
@@ -52,15 +52,16 @@ function splitTop(s){const out=[];let depth=0,cur='';for(const c of s){if(c==='[
 function parseDamage(body){
  const [formulaPart,...opts]=body.split('|');
  if(opts.some(o=>!/^options:/.test(o)))return;
- const out=[];
+ const out=[],persistent=[];
  for(const raw of splitTop(formulaPart)){
-  const m=/^\(?([0-9d+ ]+)\)?\[([a-z]+)\]$/.exec(raw.trim());
-  if(!m||!DAMAGE_TYPES.has(m[2]))return;
+  const m=/^\(?([0-9d+ ]+)\)?\[(persistent,)?([a-z]+)\]$/.exec(raw.trim());
+  if(!m||!DAMAGE_TYPES.has(m[3]))return;
   const formula=m[1].replace(/\s/g,'');
   if(!/^(?:[1-9]\d?d(?:4|6|8|10|12|20)|\d{1,3})(?:\+(?:[1-9]\d?d(?:4|6|8|10|12|20)|\d{1,3})){0,3}$/.test(formula))return;
-  out.push({formula,type:m[2]});
+  // Bleed is always persistent, however it is written.
+  (m[2]||m[3]==='bleed'?persistent:out).push({formula,type:m[3]});
  }
- return out.length&&new Set(out.map(d=>d.type)).size===out.length?out:undefined;
+ return out.length+persistent.length&&[out,persistent].every(l=>new Set(l.map(d=>d.type)).size===l.length)?{now:out,persistent}:undefined;
 }
 function parseTemplate(body){
  const parts=body.split('|'),shape=parts.shift().replace(/^type:/,'');
@@ -81,6 +82,8 @@ function parseCondition(entry){
 }
 function duration(text){
  if(!text)return;
+ // Until this creature's next turn starts; "its next turn" would be the target's.
+ if(/^until the start of the (?!target|creature)[\w -]+['’]s next turn$/.test(text.trim()))return duration('for 1 round');
  const m=/^for (1 round|(\d+) rounds|1 minute)$/.exec(text.trim());
  if(!m)return null;
  const rounds=m[1]==='1 round'?1:m[1]==='1 minute'?10:Number(m[2]);
@@ -105,33 +108,70 @@ const escape=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 /** "Creatures are then temporarily immune for 1 minute." Unless the text limits
  * it to this creature's ability, it does not matter whose ability it was. */
 function immuneClause(s,name){
- const to='(?: to (?:the effect|this ability|(?:further )?'+escape(name)+'s?|(this|that) [a-z -]+[\'’]s? '+escape(name)+'))?';
- const all=new RegExp('^(?:Regardless of (?:the|its|their) (?:results?|outcomes?)(?: of (?:the|its|their) (?:save|saving throw))?, )?(?:a|the|each|any|affected )?(?: ?(?:affected )?(?:creatures?|targets?|enemy))(?: that attempts? (?:the|this) save)? (?:is|are) (?:then )?temporarily immune'+to+' for '+span+'\\.$','i').exec(s);
+ const to='(?: to (?:the effect|this ability|(?:further )?'+escape(name)+'s?|(this|that|the) [a-z -]+[\'’]s? '+escape(name)+'))?';
+ const all=new RegExp('^(?:Regardless of (?:the|its|their) (?:save )?(?:results?|outcomes?)(?: of (?:the|its|their) (?:save|saving throw))?, )?(?:a|the|each|any|affected )?(?: ?(?:affected )?(?:creatures?|targets?|enemy))(?: that attempts? (?:the|this) save)? (?:is|are) (?:then )?temporarily immune'+to+' for '+span+'\\.$','i').exec(s);
  if(all)return {seconds:spans[all[2]],scope:all[1]?'same-caster':'all-casters',degrees:everyDegree};
- const saved=new RegExp('^(?:A|Any) creature that (critically )?succeeds(?: (?:at|on) (?:its|the|this) save)? is temporarily immune'+to+' for '+span+'\\.$').exec(s);
+ const saved=new RegExp('^(?:A|Any) creature that (critically )?succeeds(?: (?:at|on) (?:its|the|this) save)? is temporarily immune'+to+' for '+span+'\\.$','i').exec(s);
  if(saved)return {seconds:spans[saved[3]],scope:saved[2]?'same-caster':'all-casters',degrees:saved[1]?['criticalSuccess']:['criticalSuccess','success']};
 }
-function degreeBody(body,table,hasDamage){
+const TIME='(?:for (?:1 round|\\d+ rounds|1 minute)|until the start of the (?!target|creature)[\\w -]+[\'’]s next turn)';
+/** "Dazzled for 1 minute and stunned 1": each list with its own duration. */
+function timedConditions(text,table){
+ const split=new RegExp('^(.+?) ('+TIME+') and (.+?)(?: ('+TIME+'))?$').exec(text);
+ if(!split){const m=new RegExp('^(.+?)(?: ('+TIME+'))?$').exec(text),list=m&&simpleConditionList(m[1],table);return list&&withDuration(list,duration(m[2]));}
+ const parts=[[split[1],split[2]],[split[3],split[4]]].map(([names,time])=>{const list=simpleConditionList(names,table);return list&&withDuration(list,duration(time));});
+ if(!parts.every(Boolean))return;
+ const all=parts.flat();
+ return new Set(all.map(c=>c.name)).size===all.length?all:undefined;
+}
+/** Take "pushed 10 feet (or 20 feet on a critical failure)" out of a list of
+ * results. The rest is an ordinary list of conditions, possibly empty. */
+function takeMovement(text){
+ const found=[...text.matchAll(/(?:^|(?: and|,) )(pushed|pulled)(?: back)? (\d+) feet(?: (?:directly )?(?:away from|toward) (?:it|them|the [\w '’-]+?))?(?: \((?:or )?(\d+) feet on a critical(?:ly)? fail(?:ure|ed save)\))?(?=$| and |,)/g)];
+ if(!found.length)return {text};
+ if(found.length>1)return;
+ const [all,verb,feet,more]=found[0],move=n=>({direction:verb==='pushed'?'away':'toward',feet:Number(n)});
+ if([feet,more??feet].some(n=>Number(n)<5||Number(n)>60||Number(n)%5))return;
+ return {text:text.replace(all,'').replace(/^ and (?:knocked )?/,''),failure:move(feet),criticalFailure:move(more??feet)};
+}
+const moved=(conditions,forcedMovement)=>({damageMultiplier:0,conditions,...(forcedMovement?{forcedMovement}:{})});
+function degreeBody(raw,table,hasDamage,failure){
+ const body=raw.replace(/\.?$/,'.');
  let m;
- if(new RegExp('^(?:'+SUBJECT+' is unaffected|No effect|'+SUBJECT+' takes no damage)\\.$').test(body))return {damageMultiplier:0,conditions:[]};
- if(hasDamage&&(m=new RegExp('^'+SUBJECT+' takes (half|full|double) damage\\.$').exec(body)))return {damageMultiplier:{half:0.5,full:1,double:2}[m[1]],conditions:[]};
- if(hasDamage&&(m=new RegExp('^'+SUBJECT+' takes (half|full|double) damage and (?:is|becomes|falls) (.+?)( for [^.]+)?\\.$').exec(body))){
-  const list=conditionList(m[2],table),conditions=list&&withDuration(list,duration(m[3]));
-  return conditions&&{damageMultiplier:{half:0.5,full:1,double:2}[m[1]],conditions};
+ if(new RegExp('^(?:'+SUBJECT+' is unaffected|No effect|'+SUBJECT+' takes no damage)\\.$').test(body))return moved([]);
+ if(/^As failure, but for 1 minute\.$/.test(body))return failure?.conditions.length&&failure.conditions.every(c=>c.durationRounds)?{...failure,conditions:failure.conditions.map(c=>({...c,durationRounds:10}))}:undefined;
+ // "As failure, but frightened 3" worsens or adds; everything else stays.
+ if((m=new RegExp('^As failure,? but (?:(?:'+SUBJECT+'|it) is |also )?(.+)\\.$','i').exec(body))){
+  if(!failure||!failure.conditions.length)return;
+  const more=timedConditions(m[1],table)??simpleConditionList(m[1],table);
+  if(!more)return;
+  const kept=failure.conditions.map(c=>{const n=more.find(x=>x.name===c.name);return n?{...c,...n}:c;}),added=more.filter(c=>!failure.conditions.some(x=>x.name===c.name));
+  return added.every(c=>c.durationRounds||SELF_ENDING.has(c.name))?{...failure,conditions:[...kept,...added]}:undefined;
  }
- if((m=new RegExp('^'+SUBJECT+' (?:is|becomes|falls) (.+?)( for [^.]+)?\\.$').exec(body))){
-  const list=conditionList(m[1],table),conditions=list&&withDuration(list,duration(m[2]));
-  // A conditions-only degree of a damaging non-basic save would be ambiguous.
-  return conditions&&!hasDamage?{damageMultiplier:0,conditions}:undefined;
- }
+ const damage=hasDamage?new RegExp('^'+SUBJECT+' takes (half|full|double) damage(?:\\.$| and (?:(?:is|becomes|falls) )?(.+)\\.$)').exec(body):null;
+ const said=damage?damage[2]??'':new RegExp('^'+SUBJECT+' (?:is|becomes|falls) (.+)\\.$').exec(body)?.[1];
+ // A conditions-only degree of a damaging non-basic save would be ambiguous.
+ if(said===undefined||hasDamage&&!damage)return;
+ const move=takeMovement(said);
+ if(!move)return;
+ const conditions=move.text?timedConditions(move.text.replace(/^knocked /,''),table):[];
+ return conditions&&{...moved(conditions,move.failure),damageMultiplier:damage?{half:0.5,full:1,double:2}[damage[1]]:0};
 }
 /** "A creature that fails its save is ⟦U⟧ (⟦U⟧ on a critical failure) for 1 minute." */
 /** "Prone (or 1 minute on a critical failure)": the same conditions for longer,
  * or other conditions with the first duration. */
-function degreePair(text,table){
- const split=/^(.+?)(?: \((?:or )?(.+?) on a critical failure\))?( for [^.()]+)?$/.exec(text);
+function degreePair(all,table){
+ const move=takeMovement(all);
+ if(!move)return;
+ const text=move.text,moves=move.failure?{failureMove:move.failure,criticalMove:move.criticalFailure}:{};
+ if(!text)return {failure:[],criticalFailure:[],...moves};
+ const pair=conditionPair(text.replace(/^knocked /,''),table);
+ return pair&&{...pair,...moves};
+}
+function conditionPair(text,table){
+ const split=/^(.+?)(?: \((?:or )?(.+?) on a critical failure\))?( (?:for|until) [^.()]+)?$/.exec(text);
  if(!split)return;
- const tail=split[3]?duration(split[3]):undefined,own=/^(.+?)( for (?:1 round|\d+ rounds|1 minute))?$/.exec(split[1]);
+ const tail=split[3]?duration(split[3]):undefined,own=new RegExp('^(.+?)( '+TIME+')?$').exec(split[1]);
  if(split[3]&&own[2])return;
  const d=own[2]?duration(own[2]):tail;
  const list=simpleConditionList(own[1],table),failure=list&&withDuration(list,d);
@@ -146,19 +186,21 @@ function degreePair(text,table){
  if(shared&&shared<worse.length)return;
  return {failure,criticalFailure:shared?failure.map(c=>worse.find(x=>x.name===c.name)??c):worse};
 }
-function failClause(s,table){
- const p=/^(?:A creature|Creatures|Each creature|Any creature|Those|A target|The target) (?:that|who) (fails?|critically fails?)(?: (?:its|their|the|this) save)? also takes? ⟦D(\d+)⟧ damage\.$/.exec(s);
+function failClause(raw,table){
+ // "... as they slip in the greasy blood": colour, when nothing in it is a rule.
+ const tail=/ (?:as (?:it|they) |from the )[^.⟦]+(?=\.$)/.exec(raw),s=tail&&!BLOCKED.test(tail[0])?raw.replace(tail[0],''):raw;
+ const p=/^(?:A creature|Creatures|Each creature|Any creature|Those|A target|The target) (?:that|who) (fails?|critically fails?)(?: (?:its|their|the|this)(?: (?:Fortitude|Reflex|Will))? (?:saves?|saving throws?)(?: against the [\w ’'-]+?(?= are | is ))?)? (?:also takes?|are covered in burning oil and take|catch fire, taking) ⟦D(\d+)⟧(?: damage)?\.$/.exec(s);
  if(p){
-  const entry=table[Number(p[2])],m=/^([1-9]\d?d(?:4|6|8|10|12)|\d{1,3})\[persistent,([a-z]+)\]$/.exec(entry.body);
-  if(!m||!DAMAGE_TYPES.has(m[2]))return;
-  const persistent=[{formula:m[1],type:m[2]}];
+  const read=parseDamage(table[Number(p[2])].body);
+  if(!read||read.now.length)return;
+  const persistent=read.persistent;
   return {failure:[],criticalFailure:[],failurePersistent:/critically/.test(p[1])?undefined:persistent,criticalPersistent:persistent};
  }
 
- const m=/^(?:A creature|Creatures|Each creature|Any creature|Those|A target|The target) (?:that|who) (fails?|critically fails?)(?: (?:its|their|the|this) save)? (?:also )?(?:is |are |becomes? |falls? )(?:also )?(?:knocked )?(.+)\.$/.exec(s);
+ const m=/^(?:A creature|Creatures|Each creature|Any creature|Those|A target|The target) (?:that|who) (fails?|critically fails?)(?: (?:its|their|the|this)(?: (?:Fortitude|Reflex|Will))? (?:saves?|saving throws?)(?: against the [\w ’'-]+?(?= are | is ))?)? (?:also )?(?:is |are |becomes? |falls? )(?:also )?(.+)\.$/.exec(s);
  const pair=m&&degreePair(m[2],table);
  if(!pair||/critically/.test(m[1])&&/ on a critical failure/.test(m[2]))return;
- return /critically/.test(m[1])?{failure:[],criticalFailure:pair.failure}:pair;
+ return /critically/.test(m[1])?{failure:[],criticalFailure:pair.failure,...(pair.failureMove?{criticalMove:pair.failureMove}:{})}:pair;
 }
 
 // A nonbasic save-or-condition clause is a complete four-degree table.
@@ -182,8 +224,11 @@ function simpleConditionDuration(text,table,defaultDuration){
  const list=simpleConditionList(match[1],table);
  return list&&withDuration(list,match[2]?duration(match[2]):defaultDuration);
 }
-function saveOrCondition(sentence,table){
- const m=/^(Each creature|All creatures|Creatures|Each enemy|All enemies|Enemies|The (?:target|creature)) ?(in the (?:area|line|cone|burst|emanation)|in this area|within the mist|(?:in|within) (?:an? )?⟦T\d+⟧)? must (?:each )?succeed(?: at)? (?:a )?⟦C(\d+)⟧ (?:save|saving throw) or (?:become |be |fall )(?:knocked )?(.+)\.$/.exec(sentence);
+function saveOrCondition(said,table){
+ // "Any creature within X becomes Y unless they succeed at a Z save" says the same.
+ const unless=/^Any creature within (⟦T\d+⟧) becomes (.+) unless (?:they|it) succeeds? at a (⟦C\d+⟧) save\.$/.exec(said);
+ const sentence=unless?'Each creature within '+unless[1]+' must succeed at a '+unless[3]+' save or become '+unless[2]+'.':said;
+ const m=/^(Each creature|All creatures|Creatures|Any creature|Each enemy|All enemies|Enemies|The (?:target|creature)) ?(in the (?:area|line|cone|burst|emanation)|in this area|within the mist|(?:in|within) (?:an? )?⟦T\d+⟧)? must (?:each )?(?:succeed(?: at)?|attempt) (?:a )?⟦C(\d+)⟧ (?:save|saving throw) or (?:become |be |fall )(.+)\.$/.exec(sentence);
  if(!m||!!m[2]===m[1].startsWith('The '))return;
  const check=parseCheck(table[Number(m[3])].body),pair=degreePair(m[4],table);
  if(!check||check.basic||!pair)return;
@@ -191,8 +236,55 @@ function saveOrCondition(sentence,table){
 }
 
 const fixed=rounds=>({kind:'recharge',clock:'round',delay:{kind:'fixed',rounds}});
-/** Read one Foundry creature action item. Returns {mechanics} or {reason}. */
-export function readSaveActivity(item){
+/** Whom the text leaves out. Each limit it names is recorded and removed, so
+ * the sentence then reads like one about every creature. */
+function takeRecipients(sentence,limits,item,root){
+ const traits=item.system.traits?.value??[],own=root?.system.traits?.value??[];
+ let unread=false;
+ const s=sentence
+  // A troop's or swarm's attack also reaches foes inside its own space.
+  .replace(/ in (?:its|their) space and (?=in a )/,' ').replace(/ in their squares or (?=within a )/,' ')
+  .replace(/ in (?:its|their|the (?:[\w-]+ )?swarm['’]s) (?:space|area)\b/,()=>{limits.sharesSpace=true;return '';})
+  .replace(/\b([Ee]ach|[Aa]ll|[Aa]ny) living (?=creature)/,(_,q)=>{limits.livingOnly=true;return q+' ';})
+  .replace(/\bto living creatures\b/,()=>{limits.livingOnly=true;return 'to creatures';})
+  .replace(/\b(?:([Ee]ach|[Aa]ll|[Aa]ny) )?([Nn])on-([a-z]+)( creatures?)?\b/,(_,q,n,kind,noun)=>{
+   // The creature's own trait, or else its own kind of creature.
+   const trait=own.includes(kind);
+   if(limits.excludeRecipientTrait||limits.excludeSourceRoot||!trait&&root?.name.toLowerCase()!==kind){unread=true;return '';}
+   if(trait)limits.excludeRecipientTrait=kind;else limits.excludeSourceRoot=root.id;
+   return q?q+(noun??' creature'):(n==='N'?'C':'c')+(noun??' creature').slice(2);
+  })
+  .replace(/\b(creatures?|enem(?:y|ies)) on the ground\b/,(_,noun)=>{limits.groundedOnly=true;return noun;})
+  .replace(/ each other creature (.+?), friend and foe,/,' each creature $1')
+  // Readying its own weapons is part of the volley and asks for nothing more.
+  .replace(/^(The [\w -]+?) draws? or reloads? their [\w, ]+?, then launch(?:es)? /,'$1 launch ')
+  // The auditory and visual traits already demand this of every recipient,
+  // and an unseen creature cannot be targeted.
+  .replace(/ (?:that|who) can (hear|see) (?:it|them|the [\w '’-]+?)(?= must\b|,|\.$)/,(all,sense)=>traits.includes(sense==='hear'?'auditory':'visual')?'':all)
+  .replace(/\b(an?|one|single) (creature|target) (?:it|they|he|she) can see (?=within \d)/,'$1 $2 ');
+ return unread?undefined:s;
+}
+const inHold=entry=>/^Compendium\.pf2e\.conditionitems\.Item\.(?:Grabbed|Restrained|kWc1fhmv9LBiTuei|VcDeM8A5oI6VqhbM)$/.test(entry.body)&&(/\.(Grabbed|Restrained)$/.exec(entry.body)?.[1]??entry.label);
+/** "The seraptis has at least one creature grabbed or restrained." Returns the
+ * grips that count, or nothing when it asks for more. A named limb is only
+ * known when the creature's one grabbing attack is that limb. */
+function holdRequirement(line,table,root){
+ const m=/^Requirements? (?:The|An?) [\w '’-]+? has (?:(?:an?|at least one) (living )?creature ⟦U(\d+)⟧(?: or ⟦U(\d+)⟧)?|⟦U(\d+)⟧ a creature)(?: (?:in|with) (?:its|their) ([a-z]+))?\.?$/.exec(line);
+ if(!m)return;
+ const grips=[m[2]??m[4],m[3]].filter(Boolean).map(i=>inHold(table[Number(i)]));
+ if(grips[0]!=='Grabbed'||grips.length>1&&grips[1]!=='Restrained')return;
+ if(m[5]){
+  const grabs=(root?.items??[]).filter(i=>i.type==='melee'&&(i.system.attackEffects?.value??[]).some(e=>/^(?:improved-)?grab$/.test(e)));
+  if(grabs.length!==1||!(m[5]==='jaws'?['jaws','bite']:[m[5]]).includes(grabs[0].name.toLowerCase()))return;
+ }
+ return {held:grips.length>1?'hold':'grabbed',...(m[1]?{livingOnly:true}:{})};
+}
+const glyph=/^([123]) ⟦D(\d+)⟧(?: damage)?$/;
+/** Read one Foundry creature action item. Returns {mechanics} or {reason}.
+ * `root` is the creature, for texts that spare its own kind; `flavor` lists
+ * whole sentences reviewed as no rule (ir-overrides.json).
+ * @param {readonly string[]} [flavor] */
+export function readSaveActivity(item,root,flavor=[]){
  const sys=item.system??{};
  if(item.type!=='action'||sys.actionType?.value!=='action'||![1,2,3].includes(sys.actions?.value))return {reason:'not-an-activity'};
  if(Array.isArray(sys.rules)&&sys.rules.length)return {reason:'has-rule-elements'};
@@ -200,18 +292,28 @@ export function readSaveActivity(item){
  if(!traits.every(t=>SAVE_TRAITS.has(t)))return {reason:'unsupported-trait'};
  // One use per period. Longer periods than a fight stay uncompiled except the
  // day, which has its own clock.
- const periods={round:{kind:'scope',scope:'round',limit:1},day:{kind:'scope',scope:'day',limit:1},PT1M:fixed(10),PT10M:fixed(100)};
- const spoken={round:'round',day:'day',PT1M:'minute',PT10M:'10 minutes'};
+ const periods={round:{kind:'scope',scope:'round',limit:1},day:{kind:'scope',scope:'day',limit:1},PT1M:fixed(10),PT10M:fixed(100),PT1H:fixed(600)};
+ const spoken={round:'round',day:'day',PT1M:'minute',PT10M:'10 minutes',PT1H:'hour'},times={1:'once',2:'twice',3:'three times'};
  let per=sys.frequency?.per,frequency='unlimited';
  if(sys.frequency){
-  if(sys.frequency.max!==1||!Object.hasOwn(periods,per))return {reason:'unsupported-frequency'};
-  frequency=periods[per];
+  const max=sys.frequency.max;
+  if(!Object.hasOwn(periods,per)||max!==1&&!(per==='day'&&times[max]))return {reason:'unsupported-frequency'};
+  frequency=max===1?periods[per]:{...periods[per],limit:max};
  }
  const table=[];
- const lines=strip(sys.description?.value??'').map(l=>tokenize(l,table));
+ const lines=strip(sys.description?.value??'').map(l=>sentences(l).filter(s=>!flavor.includes(s.replace(/@UUID\[[^\]]*\.([^.\]]+)\](?:\{([^}]*)\})?/g,(_,link,label)=>label??link))).join(' ')).filter(Boolean).map(l=>tokenize(l
+  // Two damage enrichers for one packet read as one.
+  .replace(/@Damage\[((?:[^\[\]|]|\[[^\[\]]*\])*)(?:\|[^\]]*)?\](?: damage)? (?:plus|and) @Damage\[((?:[^\[\]|]|\[[^\[\]]*\])*)(?:\|[^\]]*)?\]/,'@Damage[$1,$2]')
+  .replace(/ of venom(?= that deals )/,'').replace(/\bThis [a-z ]+ forces (each [^@.]+ in an? @Template\[[^\]]*\]) to attempt /,(_,who)=>who[0].toUpperCase()+who.slice(1)+' must attempt ')
+  .replace(/^They are then (?=temporarily immune)/,'Creatures are then ').replace(/\. They are then (?=temporarily immune)/,'. Creatures are then ')
+  .replace(/\bThe [a-z]+ can be heard for miles, but (each creature in an? @Template\[[^\]]*\] must) also /,(_,who)=>'E'+who.slice(1)+' ').replace(/ by fear(?=\.$)/,'')
+  .replace(/; those who critically succeed are (?=temporarily immune)/,'. A creature that critically succeeds is ')
+  .replace(/; regardless of/,'. Regardless of').replace(/\b(All) enemy creatures\b/,'$1 enemies')
+  .replace(/( an?| one) (creature|target) (within \d+ feet), (?:which|who) must /,'$1 $2 $3. The $2 must '),table));
  if(table.some(t=>t.k==='Localize'||t.k==='X'))return {reason:'unread-macro'};
  const outcomes={},body=[];
- let immunity,enemies=false;
+ let immunity,enemies=false,most=1;
+ const limits={},byActions=[];
  /** Several clauses may grant one immunity; two different ones are unread. */
  const grant=g=>{
   if(!immunity){immunity=g;return true;}
@@ -219,12 +321,26 @@ export function readSaveActivity(item){
   immunity={...immunity,degrees:everyDegree.filter(x=>immunity.degrees.includes(x)||g.degrees.includes(x))};return true;
  };
  for(let line of lines){
-  if(/^Frequency /.test(line)){
-   const said=Object.keys(periods).find(k=>line.replace(/\.$/,'')==='Frequency once per '+spoken[k]);
-   if(!said||per&&per!==said)return {reason:'unsupported-frequency'};
-   per=said;frequency=periods[said];continue;
+  // "[one-action] to [three-actions]", then one line of damage for each cost.
+  const spend=/^1 to ([23])$/.exec(line),row=glyph.exec(line);
+  if(spend){if(most>1||sys.actions.value!==1)return {reason:'unread-cost'};most=Number(spend[1]);continue;}
+  if(row){
+   const read=parseDamage(table[Number(row[2])].body);
+   if(!read||read.persistent.length||Number(row[1])!==byActions.length+1)return {reason:'unread-damage'};
+   byActions.push(read.now);continue;
   }
-  if(/^(Requirements?|Trigger) /.test(line))return {reason:'requirement-or-trigger'};
+  if(/^Frequency /.test(line)){
+   const max=sys.frequency?.max??1,said=Object.keys(periods).find(k=>line.replace(/\.$/,'')==='Frequency '+times[max]+' per '+spoken[k]);
+   if(!said||per&&per!==said)return {reason:'unsupported-frequency'};
+   if(!per)frequency=periods[said];
+   per=said;continue;
+  }
+  if(/^Requirements? /.test(line)){
+   const hold=holdRequirement(line,table,root);
+   if(!hold||limits.held)return {reason:'requirement-or-trigger'};
+   Object.assign(limits,hold);continue;
+  }
+  if(/^Trigger /.test(line))return {reason:'requirement-or-trigger'};
   line=line.replace(/^Effect /,'');
   const d=DEGREES.find(([label])=>line.startsWith(label+' '));
   if(d){if(outcomes[d[1]])return {reason:'duplicate-degree'};
@@ -233,21 +349,61 @@ export function readSaveActivity(item){
    outcomes[d[1]]=immune?immune[1]+'.':body;continue;}
   body.push(...sentences(line));
  }
- let check,damage,template,range,single=false,recharge,fail,conditional;
+ if(byActions.length!==(most>1?most:0))return {reason:'unread-cost'};
+ let exposure,leaves,check,damage,persistent=[],template,range,single=false,recharge,fail,conditional,shrunk,everyone=false,constrict=false;
  for(let s of body){
+  if(s==='The damage depends on the number of actions.'&&most>1)continue;
+  const smaller=/^When the [a-z -]+ (?:is|are) reduced to 2 (?:or fewer )?segments, this area decreases to a ⟦T(\d+)⟧\.$/.exec(s);
+  if(smaller){
+   const area=parseTemplate(table[Number(smaller[1])].body);
+   if(shrunk||!area||!root?.system.traits?.value?.includes('troop')||area.shape!==template?.shape||area.distance>=template.distance)return {reason:'unread-template'};
+   shrunk=area.distance;continue;
+  }
+  // The glossary's Constrict: everyone in its grip, and a basic Fortitude save.
+  const squeeze=/^The monster deals the listed amount of damage to any number of creatures ⟦U(\d+)⟧ or ⟦U(\d+)⟧ by it\.$/.exec(s);
+  if(squeeze){
+   if(limits.held||inHold(table[Number(squeeze[1])])!=='Grabbed'||inHold(table[Number(squeeze[2])])!=='Restrained')return {reason:'unread-sentence'};
+   limits.held='hold';everyone=true;continue;
+  }
+  if(s==='Each of those creatures can attempt a basic Fortitude save with the listed DC.'&&limits.held){constrict=true;continue;}
+  // The creature in its grip needs no other description.
+  if(limits.held)s=s.replace(/\bthe (?:grabbed creature|creature it has grabbed(?: or restrained)?)(?=[ ,.])/,'the creature')
+   .replace(/\bthose creatures, dealing each of them /,()=>{everyone=true;return 'them, dealing ';})
+   .replace(/^On a critical failure, creatures take /,'Creatures that critically fail also take ');
+  s=takeRecipients(s,limits,item,root);
+  if(s===undefined)return {reason:'unread-recipients'};
   // A separate direct-target introduction can supply the range for a
   // following nonbasic condition-only save. Only complete, simple throws
   // are admitted here; resource requirements or other clauses stay manual.
-  const direct=/^The [\w'’ -]+ throws (?:an?|the) [\w ,'-]+ at a creature within (\d+) feet\.$/.exec(s);
-  if(direct){if(range||single||template)return {reason:'ambiguous-target'};range=Number(direct[1]);single=true;continue;}
+  const direct=/^(The [\w'’ ,-]+? )(?:(?:a|one) (?:single )?(?:creature|target|foe) within (\d+) feet|an adjacent creature(?=['’, .]))([\w'’ ,-]*)\.$/.exec(s);
+  if(direct&&!BLOCKED.test(direct[1]+direct[3])){if(range||single||template)return {reason:'ambiguous-target'};range=Number(direct[2]??5);single=true;continue;}
+  // "Creatures within 30 feet" is an emanation written out.
+  const around=/^(?:(?:Each|All|Any) )?(?:creatures?|enem(?:y|ies)) (within (\d+) feet(?: of the [\w '’-]+?)?) (?=must|takes?)/i.exec(s);
+  if(around){if(template||Number(around[2])%5)return {reason:'multiple-enrichers'};table.push({k:'Template',body:'emanation|distance:'+around[2]});s=s.replace(around[1],'in a ⟦T'+(table.length-1)+'⟧');}
   const after=new RegExp('^(.+?), after which (?:they are|it is) (temporarily immune.+)$').exec(s);
   const immune=immuneClause(after?'The creature is '+after[2]:s,item.name);
   if(immune){if(!grant(immune))return {reason:'unread-immunity'};if(!after)continue;s=after[1]+'.';}
   const clause=saveOrCondition(s,table);
-  if(clause){if(check||conditional||Object.keys(outcomes).length)return {reason:'multiple-save-clauses'};check=clause.check;conditional=clause;enemies||=clause.enemies;
+  if(clause){if(check||conditional||fail||Object.keys(outcomes).length)return {reason:'multiple-save-clauses'};check=clause.check;conditional=clause;enemies||=clause.enemies;
    const area=tokens(s,'T');
    if(area.length&&(template||!(template=parseTemplate(table[area[0]].body))))return {reason:'unread-template'};
    continue;}
+  // A swarm's venom or disease, printed beside it as its own passive.
+  const met=/^(?:A creature (?:that|who)|Creatures (?:that|who)) fails? (?:its|their|the|this) (?:save|saving throw) (?:is|are) (?:also )?exposed to ([\w' -]+)\.$/.exec(s);
+  if(met){
+   const named=(root?.items??[]).filter(i=>i.name.toLowerCase()===met[1].toLowerCase()&&i.system.actionType?.value==='passive'&&(i.system.traits?.value??[]).some(t=>t==='poison'||t==='disease'));
+   if(exposure||named.length!==1)return {reason:'unread-exposure'};
+   exposure={sourceItemId:named[0].id};continue;
+  }
+  // What stays in the area: smoke that conceals like mist, or slippery ground.
+  if(!leaves&&/^The (?:smoke remains|area then fills with [a-z ]*smoke) for 1 minute\.$/.test(s)){leaves={terrain:'concealment',rounds:10,unsaid:true};continue;}
+  if(leaves?.unsaid&&(leaves.rounds===10?/^This has the effects of (?:⟦U\d+⟧|mist), except it fills the (?:cone|line|burst|emanation)['’]s area\.$/:/^This lingering [a-z]+ grants ⟦U\d+⟧ to everything within it and conceals everything outside from them\.$/).test(s)){
+   const link=tokens(s,'U')[0],named=link===undefined?undefined:table[link].body;
+   if(named!==undefined&&!(leaves.rounds===10?/\.spells-srd\.Item\.Mist$/:/\.conditionitems\.Item\.Concealed$/).test(named))return {reason:'unread-link'};
+   leaves={terrain:leaves.terrain,rounds:leaves.rounds};continue;
+  }
+  const during=/^(.+ for ⟦R\d+⟧), during which the (?:([a-z]+) lingers in the area|[a-z ]+ cakes all surfaces in the area with a sheet of slippery ice that turns the area into difficult terrain)\.$/.exec(s);
+  if(during){if(leaves)return {reason:'unread-sentence'};leaves=during[2]?{terrain:'concealment',rounds:'recharge',unsaid:true}:{terrain:'difficult',rounds:'recharge'};s=during[1]+'.';}
   if(/⟦R\d+⟧/.test(s)){
    const r=tokens(s,'R');
    // "Can't use Blast or its ray attack" also locks something else.
@@ -256,6 +412,10 @@ export function readSaveActivity(item){
   }
   const wait=/^[\w'’ ,()-]+? can(?:['’]t|not) (?:use )?[\w'’ -]+? again for (1 round|[2-9] rounds|1 minute)\.$/.exec(s);
   if(wait){if(frequency!=='unlimited'||/ or /.test(s))return {reason:'unread-recharge'};frequency=fixed(wait[1]==='1 minute'?10:Number(wait[1][0]));continue;}
+  // "On a failure, a creature becomes ..." is the same clause.
+  s=s.replace(/^On a (critical )?failure, (?:a|the) (?:creature|target) (?=is |becomes |falls )/,(_,critical)=>'A creature that '+(critical?'critically ':'')+'fails ').replace(/^On a (critical )?success, (?:a|the) (?:creature|target) (?=is )/,(_,critical)=>'A creature that '+(critical?'critically ':'')+'succeeds ');
+  const spared=immuneClause(s,item.name);
+  if(spared){if(!grant(spared))return {reason:'unread-immunity'};continue;}
   if(/^(?:A creature|Creatures|Each creature|Any creature|Those|A target|The target) (?:that|who) (?:critically )?fails?/.test(s)){
    if(fail)return {reason:'unread-sentence'};
    fail=failClause(s,table);if(!fail)return {reason:'unread-fail-clause'};continue;
@@ -266,9 +426,13 @@ export function readSaveActivity(item){
   if(c.length||dm.length||tp.length){
    if(c.length>1||dm.length>1||tp.length>1||c.length&&check||dm.length&&damage||tp.length&&template)return {reason:'multiple-enrichers'};
    if(c.length&&!(check=parseCheck(table[c[0]].body)))return {reason:'unread-check'};
-   if(dm.length&&!(damage=parseDamage(table[dm[0]].body)))return {reason:'unread-damage'};
+   if(dm.length){
+    const read=parseDamage(table[dm[0]].body);
+    if(!read||!read.now.length)return {reason:'unread-damage'};
+    damage=read.now;persistent=read.persistent;
+   }
    if(tp.length&&!(template=parseTemplate(table[tp[0]].body)))return {reason:'unread-template'};
-   const r=/\b(?:within|up to|to a range of|with a range of) (\d+) feet(?: of (?:it|itself|them|themself|him|her))?/.exec(rest);
+   const r=/\b(?:within|up to|to a range of|with a range of|within a range of) (\d+) feet(?: of (?:it|itself|them|themself|him|her))?/.exec(rest);
    if(r){if(range)return {reason:'multiple-ranges'};range=Number(r[1]);rest=rest.replace(r[0],'');}
    if(/\b(?:a|one) (?:creature|target)\b/.test(rest))single=true;
    rest=rest.replace(/⟦[CDT]\d+⟧/g,'').replace(/\b(?:damage|save|saving throw|basic)\b/gi,'').replace(/\bmust attempt\b/gi,'');
@@ -276,11 +440,25 @@ export function readSaveActivity(item){
   // The area spares allies when the text says whom it affects: "each enemy in".
   const foes=tp.length||dm.length?/\b(?:each enemy|all enemies|(?:^|[^a-z])enemies) (?:in (?:the area|a|an)|within)?/i.exec(rest):null;
   if(foes){if(/\ball(?:y|ies)\b|creatures?/i.test(rest))return {reason:'unread-sentence'};enemies=true;rest=rest.replace(foes[0],'');}
+  // Its own name may hold such a word (Living Whirlwind).
+  if(root)rest=rest.replace(new RegExp(' other than the '+escape(root.name)+'\\b','i'),'').replace(new RegExp('\\b'+escape(root.name)+'\\b','gi'),'');
   if(BLOCKED.test(rest))return {reason:'unread-sentence'};
  }
  if(!check)return {reason:'no-save'};
+ if(most>1){if(damage||conditional||!check.basic)return {reason:'unread-cost'};damage=byActions[0];}
+ // Its own space and nothing around it.
+ if(limits.sharesSpace){if(template||single||range)return {reason:'ambiguous-target'};template={shape:'emanation',distance:5};}
+ if(limits.held){
+  // Whoever it holds is within its reach, so the size of the area has no use.
+  if(template||single||range||limits.sharesSpace||limits.groundedOnly||limits.excludeRecipientTrait||limits.excludeSourceRoot)return {reason:'ambiguous-target'};
+  if(constrict&&!(check.basic&&check.save==='fortitude'))return {reason:'unread-check'};
+  if(everyone)template={shape:'emanation',distance:5};else{single=true;range=5;}
+ }
+ if(single&&Object.keys(limits).some(k=>k!=='held'&&!(limits.held&&k==='livingOnly')))return {reason:'unread-recipients'};
  if(conditional&&((conditional.area?!template:!single||!range||!!template)||damage||fail||Object.keys(outcomes).length))return {reason:'unsupported-conditional-target'};
  if(recharge){if(frequency!=='unlimited'||![4,6,8,10,12].includes(recharge))return {reason:'unsupported-frequency'};frequency={kind:'recharge',clock:'round',delay:{kind:'die',sides:recharge}};}
+ // Smoke whose effect the text never gave, or without an area to stay in.
+ if(leaves&&(leaves.unsaid||!template||limits.sharesSpace||leaves.rounds==='recharge'&&!recharge))return {reason:'unread-lingering'};
  // Target geometry
  let target;
  if(template){
@@ -294,22 +472,31 @@ export function readSaveActivity(item){
  // Degrees of success
  const none={damageMultiplier:0,conditions:[]};
  let table4;
+ const failing=(multiplier,conditions,forcedMovement,lingering)=>({...moved(conditions??[],forcedMovement),damageMultiplier:multiplier,...(lingering?.length?{persistent:lingering}:{})});
+ // Persistent damage is halved and doubled with the rest.
+ const scaled=multiplier=>persistent.map(p=>multiplier===1?p:{...p,persistentMultiplier:multiplier});
+ if(persistent.length&&(fail?.failurePersistent||fail?.criticalPersistent))return {reason:'multiple-enrichers'};
+ // "On a failure ..." may be all a save without damage says.
+ if(fail&&!check.basic&&!damage&&!conditional&&!Object.keys(outcomes).length&&!fail.criticalPersistent){conditional=fail;fail=undefined;}
  if(conditional){
-  table4={criticalSuccess:none,success:none,failure:{damageMultiplier:0,conditions:conditional.failure},criticalFailure:{damageMultiplier:0,conditions:conditional.criticalFailure}};
+  table4={criticalSuccess:none,success:none,failure:failing(0,conditional.failure,conditional.failureMove),criticalFailure:failing(0,conditional.criticalFailure,conditional.criticalMove)};
  }else if(check.basic){
   if(Object.keys(outcomes).length)return {reason:'basic-with-degrees'};
   if(!damage)return {reason:'basic-without-damage'};
-  table4={criticalSuccess:none,success:{damageMultiplier:0.5,conditions:[]},failure:{damageMultiplier:1,conditions:fail?.failure??[],...(fail?.failurePersistent?{persistent:fail.failurePersistent}:{})},criticalFailure:{damageMultiplier:2,conditions:fail?.criticalFailure??[],...(fail?.criticalPersistent?{persistent:fail.criticalPersistent}:{})}};
+  table4={criticalSuccess:none,success:failing(0.5,[],undefined,scaled(0.5)),failure:failing(1,fail?.failure,fail?.failureMove,fail?.failurePersistent??scaled(1)),criticalFailure:failing(2,fail?.criticalFailure,fail?.criticalMove,fail?.criticalPersistent??scaled(2))};
  }else{
   if(fail)return {reason:'fail-clause-on-non-basic'};
+  // An unlisted critical result is the ordinary one (Player Core, Degree of Success).
+  outcomes.criticalSuccess??=outcomes.success;outcomes.criticalFailure??=outcomes.failure;
   if(DEGREES.some(([,k])=>!outcomes[k]))return {reason:'missing-degrees'};
   table4={};
   for(const [,k] of DEGREES){
-   const o=degreeBody(outcomes[k],table,!!damage);
+   const o=degreeBody(outcomes[k],table,!!damage,table4.failure);
    if(!o)return {reason:'unread-degree'};
+   if(o.damageMultiplier&&persistent.length)o.persistent=scaled(o.damageMultiplier);
    table4[k]=o;
   }
-  if(DEGREES.every(([,k])=>table4[k].damageMultiplier===0&&!table4[k].conditions.length))return {reason:'no-outcome'};
+  if(DEGREES.every(([,k])=>table4[k].damageMultiplier===0&&!table4[k].conditions.length&&!table4[k].forcedMovement))return {reason:'no-outcome'};
  }
- return {mechanics:{actions:sys.actions.value,traits,save:check.save,dc:check.dc,magical:traits.some(t=>MAGIC.has(t)),target,damage:damage??[],frequency,outcomes:table4,...(immunity?{immunity}:{}),...(enemies?{hostileOnly:true}:{}),...(target.kind==='area'&&traits.includes('visual')?{requiresVisualOrigin:true}:{})}};
+ return {mechanics:{actions:sys.actions.value,traits,save:check.save,dc:check.dc,magical:traits.some(t=>MAGIC.has(t)),target,damage:damage??[],frequency,outcomes:table4,...(immunity?{immunity}:{}),...(enemies?{hostileOnly:true}:{}),...limits,...(leaves?{leaves}:{}),...(exposure?{exposure}:{}),...(most>1?{damageByActions:byActions}:{}),...(shrunk?{reducedSizeFt:shrunk}:{}),...(target.kind==='area'&&traits.includes('visual')?{requiresVisualOrigin:true}:{})}};
 }
