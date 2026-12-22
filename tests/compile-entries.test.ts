@@ -4,6 +4,8 @@ import {awaitingVerification,compileDocs,compileEntry,type SourceDoc} from '../s
 import {parseEffects} from '../scripts/entry-effects-grammar.mjs';
 import overrides from '../src/data/compendium/ir-overrides.json';
 import {REACTION_STRIKE_PROFILES} from '../src/lib/rules/integration/legacyReactiveStrike';
+import {RuleRegistry} from '../src/lib/rules/core/ruleRegistry';
+import {nativeOptionDomain,projectNativeRollOptions} from '../src/lib/rules/core/nativeRollOptions';
 import {entryReactionBindings} from '../src/lib/rules/core/entryTriggers';
 import {parseTrigger,triggerOptions} from '../scripts/entry-triggers-grammar.mjs';
 import {matchesPredicate} from '../src/lib/rules/core/predicates';
@@ -80,13 +82,30 @@ for(const bad of [every({max:1,per:'round'}),every({max:1,per:'P1M'}),every({max
  assert.equal(bad.resources.length,0);assert.equal(bad.status,'uncompiled');
  assert.ok(bad.unresolvedClauses.some(c=>c.startsWith('Frequency not compiled')));
 }
+// Conditions and level formulas compile when the native roll projection and
+// owner facts supply them, and then switch on and off through the registry.
+const reg=new RuleRegistry();
+const modifiers=(rule:object,options:string[],level=1)=>reg.collect(compileEntry(doc({type:'equipment',system:{rules:[rule]}}))!.rules,
+ {actorId:'a',targetIds:[],actionId:'x',source:{id:'x',kind:'item',name:'X'},traits:{},options,facts:{'self:level':level}}).modifiers.map(m=>m.value);
+const climb={key:'FlatModifier',selector:'athletics',type:'item',value:2,label:'Shown',predicate:['action:climb']};
+assert.deepEqual([modifiers(climb,['action:climb']),modifiers(climb,[])],[[2],[]]);
+const unarmored={...climb,predicate:[{not:'armor:category:heavy'}]};
+assert.deepEqual([modifiers(unarmored,['armor:category:light']),modifiers(unarmored,['armor:category:heavy'])],[[2],[]]);
+assert.deepEqual([4,17].map(level=>modifiers({...climb,predicate:[],value:'ternary(gte(@actor.level,17),3,2)'},[],level)),[[2],[3]]);
+// The declared option domains match what the projection really binds.
+const projected=projectNativeRollOptions({actionSlug:'climb',selfTraits:['elf'],targetTraits:['undead'],selfConditions:[],targetConditions:[],
+ weaponGroup:'sword',weaponCategory:'martial',armorCategory:'light',proficiency:2,terrain:'ice',coverBonus:1,flanking:true,flanked:false,offGuard:true,targetOffGuard:false,
+ traits:{weapon:[{id:'agile'}],spell:[{id:'fire'}],action:[{id:'move'}],effect:[{id:'fear'}],creature:[{id:'orc'}]}});
+for(const option of projected.knownOptions)assert.ok(nativeOptionDomain(option),option);
+for(const option of projected.knownOptions.filter(k=>!projected.options.includes(k)))assert.equal(nativeOptionDomain(option),'closed',option);
+for(const option of ['self:effect:rage','feature:x','playing','armor:category:cloth','self:condition:bored'])assert.equal(nativeOptionDomain(option),undefined,option);
 // Unconditional literal passives compile; anything conditional, temporary,
 // linked or unknown stays unresolved.
 const flat={key:'FlatModifier',selector:'saving-throw',type:'item',value:1};
 const worn=(...rules:object[])=>compileEntry(doc({type:'equipment',system:{rules}}))!;
 assert.deepEqual(worn(flat).rules.map(r=>r.data.selector),['fortitude','reflex','will']);
 assert.deepEqual(worn({key:'Resistance',type:'fire',value:5}).rules.map(r=>[r.type,r.data]),[['Resistance',{type:'fire',value:5}]]);
-for(const rules of [[{...flat,predicate:['x']}],[{...flat,selector:'hp'}],[{...flat,value:'@actor.level'}],[{key:'Resistance',type:'custom',value:5}],
+for(const rules of [[{...flat,predicate:['x']}],[{...flat,selector:'hp'}],[{...flat,value:'@item.system.runes.potency'}],[{...flat,predicate:[{not:'target:trait:undead'}]}],[{...flat,predicate:['self:effect:rage']}],[{key:'Resistance',type:'custom',value:5}],
  [{...flat,slug:'a-slug'},{key:'AdjustModifier',slug:'a-slug',mode:'add',value:1}]]){
  const e=worn(...rules);
  assert.equal(e.rules.length,0,JSON.stringify(rules));assert.ok(e.unresolvedClauses.some(c=>c.startsWith('Rule 0 not compiled')));

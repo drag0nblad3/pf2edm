@@ -7,12 +7,16 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import dni from '../src/data/compendium/content-dni.json';
-import type {ActionDefinition,CompiledEntry,CompiledResource,CompiledTrigger,EffectDefinition,RuleCost,RuleElement,RuleSource,SourceKind} from '../src/lib/rules/core/contracts';
+import type {ActionDefinition,CompiledEntry,CompiledResource,CompiledTrigger,EffectDefinition,Predicate,RuleCost,RuleElement,RuleSource,SourceKind} from '../src/lib/rules/core/contracts';
 import {validateCompiledEntry} from '../src/lib/rules/core/compiledEntryValidation';
 import {loadArchive} from './foundry-content-automation.mjs';
 import {hasSentence,parseEffects} from './entry-effects-grammar.mjs';
 import overrideFile from '../src/data/compendium/ir-overrides.json';
 import {passiveParts} from './literal-passive-rules.mjs';
+import {translatePredicate} from '../src/lib/rules/imports/foundryTranslation.mjs';
+import {admissibleOwnedValue} from '../src/lib/rules/imports/ownedValueFacts';
+import {nativeOptionDomain} from '../src/lib/rules/core/nativeRollOptions';
+import {formulaFacts} from '../src/lib/rules/core/foundryFormula';
 import {RuleRegistry} from '../src/lib/rules/core/ruleRegistry';
 import {parseTrigger} from './entry-triggers-grammar.mjs';
 
@@ -67,14 +71,49 @@ const frequencyAgrees=(text:string,max:number,per:string)=>
 const passiveSource=(d:SourceDoc,root?:SourceDoc)=>!root&&(d.type==='heritage'||d.type==='feat'&&['feats','class-features','ancestry-features'].includes(d.pack)&&d.system.actionType?.value==='passive'||
  ['equipment','armor','weapon','shield'].includes(d.type));
 const registry=new RuleRegistry();
-/** Compiled only if the shared registry really reads every part. */
-function passiveRules(rule:unknown,id:string,source:RuleSource):RuleElement[]|undefined{
- const parts=passiveParts(rule);
- if(!parts)return;
+/** Every option a source predicate names, mapped to itself when the native roll
+ * projection can supply it. */
+function optionMap(raw:unknown,map=new Map<string,string>()):Map<string,string>{
+ if(typeof raw==='string'){if(nativeOptionDomain(raw))map.set(raw,raw);}
+ else if(raw&&typeof raw==='object')for(const v of Object.values(raw))optionMap(v,map);
+ return map;
+}
+/** Under a negation an option nobody supplied would read as false and switch
+ * the rule on, so only options from a closed domain may appear there. */
+function negationSafe(p:Predicate,negated=false):boolean{
+ if('all' in p)return p.all.every(x=>negationSafe(x,negated));
+ if('any' in p)return p.any.every(x=>negationSafe(x,negated));
+ if('not' in p)return negationSafe(p.not,true);
+ return !negated||'option' in p&&nativeOptionDomain(p.option)==='closed';
+}
+function passivePredicate(raw:unknown):Predicate|undefined{
+ const translated=translatePredicate(raw,optionMap(raw)) as {status:string;predicate?:Predicate};
+ return translated.status==='candidate'&&translated.predicate&&negationSafe(translated.predicate)?translated.predicate:undefined;
+}
+/** Owner facts at every level, or for literals just once. */
+function* factCases(value:unknown):Generator<Record<string,number>>{
+ const keys=typeof value==='number'?[]:formulaFacts(value),ranks=keys.filter(k=>k!=='self:level');
+ for(let level=1;level<=(keys.includes('self:level')?20:1);level++)
+  for(let rank=0;rank<=(ranks.length?4:0);rank++)yield {'self:level':level,...Object.fromEntries(ranks.map(k=>[k,rank]))};
+}
+/** Compiled only if the shared registry really reads every part, at every
+ * level and rank its value depends on. */
+function passiveRules(raw:unknown,id:string,source:RuleSource):RuleElement[]|undefined{
+ if(!raw||typeof raw!=='object')return;
+ // Label and hideIfDisabled only affect Foundry's own roll dialog.
+ const {predicate:condition,label,hideIfDisabled,...rule}=raw as {predicate?:unknown;label?:unknown;hideIfDisabled?:unknown;value?:unknown};
+ if(label!==undefined&&typeof label!=='string'||hideIfDisabled!==undefined&&typeof hideIfDisabled!=='boolean')return;
+ const parts=passiveParts(rule,(v:unknown)=>v!==0&&admissibleOwnedValue(v));
+ const conditional=Array.isArray(condition)?condition.length>0:condition!==undefined;
+ const predicate=conditional?passivePredicate(condition):undefined;
+ if(!parts||conditional&&!predicate)return;
  const elements:RuleElement[]=parts.map((p:{key:string;type:string;data:RuleElement['data']})=>({id:id+':'+p.key,type:p.type,source,data:p.data}));
- const out=registry.collect(elements,{actorId:'owner',targetIds:[],actionId:id,source,traits:{},options:[],facts:{},
-  roll:{id,kind:'damage',selector:'damage-mitigation',subjectId:'owner'}});
- return !out.issues.length&&out.modifiers.length+out.damageDefenses.length===elements.length?elements:undefined;
+ for(const facts of factCases(rule.value)){
+  const out=registry.collect(elements,{actorId:'owner',targetIds:[],actionId:id,source,traits:{},options:[],facts,
+   roll:{id,kind:'damage',selector:'damage-mitigation',subjectId:'owner'}});
+  if(out.issues.length||out.modifiers.length+out.damageDefenses.length!==elements.length)return;
+ }
+ return predicate?elements.map(e=>({...e,predicate})):elements;
 }
 
 export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverrides[string]):CompiledEntry|undefined{
