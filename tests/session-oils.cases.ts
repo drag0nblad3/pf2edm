@@ -4,7 +4,7 @@ import {applySessionOil,sessionOilPlans} from '../src/lib/campaigns/sessionOils'
 import {reviewedOrdinaryDoseStock} from '../src/lib/rules/integration/healingConsumableAdmission';
 import {mendingRank,utilityOil} from '../src/lib/rules/effects/compiledUtilityOils';
 import {addInventoryItem} from '../src/lib/inventoryState';
-import {inventoryEncumbrance} from '../src/lib/inventoryEncumbrance';
+import {characterBulkProjection,inventoryEncumbrance} from '../src/lib/inventoryEncumbrance';
 import {lookupEquipment} from '../src/lib/equipmentCompendium';
 
 const MENDING='equipment:QN8UIz0nMcnLUWHu',LIGHT='equipment:6DmHDtIsGzH1s5JO';
@@ -26,7 +26,8 @@ assert.ok(added.ok);
 const item=added.sheet.inventory!.at(-1)!,laden={...added.sheet,inventory:added.sheet.inventory!.map(i=>({...i,bulk:i.bulk??0,bulkVerified:true})),attributes:{...added.sheet.attributes}};
 let relieved=0;
 for(let str=-3;str<=6;str++){const pc={...laden,attributes:{...laden.attributes,str}};
- if(!inventoryEncumbrance(pc)||inventoryEncumbrance({...pc,inventory:pc.inventory!.filter(i=>i.id!==item.id)}))continue;
+ const {bulk}=characterBulkProjection(pc);
+ if(!inventoryEncumbrance(pc)||bulk.totalBulk!==bulk.encumberedLimit+1)continue;
  const plan=sessionOilPlans(pc,[oil(LIGHT)],{party:[pc],nowSeconds:60,locks:[],shieldHp:{}}).find(p=>p.key.endsWith(':'+item.id))!;
  assert.ok(plan);
  assert.equal(inventoryEncumbrance({...pc,persistentConditions:applySessionOil({},plan)[pc.id]}),undefined,'no longer encumbered');relieved++;
