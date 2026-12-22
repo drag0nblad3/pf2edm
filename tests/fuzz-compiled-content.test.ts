@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {archiveGlossary,compileDocs,compileEntry,type SourceDoc} from '../scripts/compile-entries';
-import {certify,checkManualRefusal,checkReferences,fuzz} from '../scripts/fuzz-compiled-content';
+import {certify,checkManualRefusal,checkReferences,fuzz,gapKind} from '../scripts/fuzz-compiled-content';
 import {checkPassiveRules,sourcePredicate,sourceValue} from '../scripts/fuzz-passive-rules';
 import {checkCoatingEntry,pinnedCoating,type PinnedCoating} from '../scripts/fuzz-coating-entries';
 import {linkedEffect} from '../scripts/fuzz-dose-grants';
@@ -34,6 +34,15 @@ assert.deepEqual(fuzz([...docs].reverse(),entries,1,120).executable,report.execu
 assert.ok(report.executable.run>=runtime.length);
 assert.ok(report.executable.accepted&&report.executable.disrupted);
 assert.deepEqual(runtime.filter(e=>!report.verified.includes(e.sourceId)),[],'every live entry is verified');
+// Every executable entry has one disposition, and none is the harness's fault.
+assert.equal(Object.values(report.dispositions).reduce((n,x)=>n+x,0),report.executable.entries);
+assert.equal(report.dispositions.verified,report.verified.length);
+assert.deepEqual(['creature is not in the runtime bestiary','owner Strike not native: range','no headless harness for spell.new','never used','anything new'].map(gapKind),['data','engine','harness','harness','harness']);
+// An effect type nobody checks fails the run instead of being counted and forgotten.
+{
+ const id='actions:KAVf7AmRnbCAHrkT',real=entry(id),strange:CompiledEntry={...real,actions:[{...real.actions[0],effects:[...real.actions[0].effects,{id:id+'/new',type:'spell.new',data:{}}]}]};
+ assert.ok(fuzz(docs.filter(d=>d.id===id),[strange],1,8).failures.some(f=>f.startsWith(id)&&/not checked in full: no headless harness for spell\.new/.test(f)));
+}
 // Only this evidence makes an entry automated.
 assert.deepEqual(certify(entries,report),runtime);
 assert.throws(()=>certify(entries,{...report,verified:report.verified.filter(id=>id!==runtime[0].sourceId)}),/live but unverified/);
