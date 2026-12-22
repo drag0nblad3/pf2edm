@@ -7,7 +7,7 @@ import {applyCoatingRequest,chooseCoatingTarget} from '../lib/rules/integration/
 import {applyPoisonIssue,applyPoisonRequest,poisonableWeapons} from '../lib/rules/integration/injuryPoison';
 import type {GustingChoice} from '../lib/rules/integration/directGustingSpell';
 import {planCombatLightActivation} from '../lib/rules/integration/combatLightActivation';
-import {consumableLightProfile} from '../lib/rules/integration/consumableLightDefinitions';
+import {compiledLight} from '../lib/rules/effects/compiledLights';
 import {accompanist} from '../lib/rules/integration/familiarSupport';
 import type {GrappleDamageChoice} from '../lib/rules/combat/classFeatPassives';
 import {tryBoardObjectItem} from './boardObjectItems';
@@ -821,7 +821,7 @@ function useTacticalBoardController({
    */
   const handleUseConsumable = (itemId: string,mutagenSkill?:string) => {
     const item=activeCombatant?.consumables?.find(i=>i.id===itemId);
-    if(item?.quickAlchemyExpiry&&consumableLightProfile(item.equipmentSourceId)){
+    if(item?.quickAlchemyExpiry&&compiledLight(item.equipmentSourceId)){
       if(!activeCombatant||!turnOwner)return;
       const result=runEnginePlan('Activate '+item.name,s=>planCombatLightActivation(s,activeCombatant.id,turnOwner.id,itemId,round,encounterRoundSeconds(trustedStartSeconds,round)));
       if(result)pushLog({actorName:activeCombatant.name,side:activeCombatant.side,action:'Activate '+item.name,detail:result.detail});
