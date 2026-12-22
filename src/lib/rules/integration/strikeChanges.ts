@@ -68,7 +68,7 @@ import {validateStrikePhysicalDefenseReceipt} from './strikePhysicalDefense';
 import type {BoneArmorPlan} from './ruggedTravel';
 import {spendGuardianRestrictedReaction} from './guardianReactionTime';
 import {hasActionGrant} from '../imports/actionGrants';
-import {WORN_REACTION_SPEND,applyWornReactionSpend} from './wornDailyActivations';
+import {WORN_REACTION_SPEND,applyWornReactionSpend} from './wornUses';
 import {spendCombatReaction} from './combatReactionDebit';
 import {ownedStrikeFocusReroll} from '../imports/archetypeGrants';
 import {consumeWhispersOfWeakness} from '../../oracleClass';

@@ -1,6 +1,6 @@
 import {RESILIENT_CHASSIS,resilientChassisEligible} from './ancestryDamageReactions';
 import {SPEAKERS_PRIVILEGE,speakerPrivilegeCandidates,speakerPrivilegeChange} from './speakerPrivilege';
-import {MISSILE_DEFLECTION_ACTION,missileDeflectionReady,missileDeflectionPayment} from './wornDailyActivations';
+import {MISSILE_DEFLECTION_ACTION,missileDeflectionReady,missileDeflectionPayment} from './wornUses';
 import {reactiveStrikeCandidates} from './legacyReactiveStrike';
 import {checkCreatureLine} from '../combat/visibility';
 import {AFFIXED_WEAPON_WINDOW,AFFIXED_HIT_WINDOW,affixedWeaponChoices,affixedWeaponActivationChange} from './affixedWeaponActivation';
@@ -137,7 +137,7 @@ export function defensiveCandidates(state:readonly Combatant[],trigger:RuleEvent
    const offGuard=getEffectiveAC(t,a,[...state],geometry.tileMap,{ranged:true}).isOffGuard;
    if(deflectProjectileEligible(t,a,weapon,vis.state!=='hidden',offGuard))choices.push({id:JSON.stringify([trigger.id,t.id,'deflect-projectile']),eventId:trigger.id,reactorId:t.id,actionId:DEFLECT_PROJECTILE});
  }
- if(regular&&trigger.data.window==='reactive-shield'&&geometry.outcomeWindows&&trigger.data.degree==='success'&&trigger.data.rangedWeapon===true&&trigger.data.offGuard===false&&missileDeflectionReady(t)){
+ if(regular&&trigger.data.window==='reactive-shield'&&geometry.outcomeWindows&&trigger.data.degree==='success'&&trigger.data.rangedWeapon===true&&trigger.data.offGuard===false&&missileDeflectionReady(t,geometry.nowSeconds)){
    const vis=getTargetVisibilityState(t,a,geometry.encounter,geometry.tileMap,combatLightsForState(geometry.lightSources,state),geometry.darknessZones);
    // Until nested Manipulate reactions are supported here, admit only contexts
    // without a live interruptor. Never silently bypass an eligible interrupt.
@@ -183,7 +183,7 @@ export function applyDefensiveReaction(state:readonly Combatant[],choice:Reactio
  if(!defensiveCandidates(state,trigger,geometry).some(c=>c.id===choice.id&&c.actionId===choice.actionId&&c.reactorId===choice.reactorId))throw Error('Defensive reaction no longer eligible');
  if(trigger.data.window===AFFIXED_WEAPON_WINDOW||trigger.data.window===AFFIXED_HIT_WINDOW)return {status:'finished',changes:[affixedWeaponActivationChange(state,choice,trigger,geometry)],events:[],trace:[]};
  const t=target(state,choice.reactorId)!;
- if(choice.actionId===MISSILE_DEFLECTION_ACTION)return {status:'finished',changes:[missileDeflectionPayment(t,trigger.id)],events:[],trace:[]};
+ if(choice.actionId===MISSILE_DEFLECTION_ACTION)return {status:'finished',changes:[missileDeflectionPayment(t,trigger.id,geometry.nowSeconds)],events:[],trace:[]};
  if(choice.actionId===retaliationAction(trigger))return {status:'finished',changes:[change(choice.id+':spend','strike.reaction',t.id,{})],events:[],trace:[]};
  if(choice.actionId===INEVITABLE_RETURN)return {status:'finished',changes:[deathPlacementChange(choice,trigger)],events:[],trace:[]};
  if(choice.actionId===RAPID_RESPONSE)return {status:'finished',changes:[rapidResponseChange(choice,trigger)],events:[],trace:[]};

@@ -6,7 +6,7 @@ import {compiledActionRestrictions} from './combatConditionProjection';
 import {isTurnStartFreeAction} from './turnStartTriggers';
 import {isDeclaredFreeAction} from './declaredFreeActions';
 import {TWISTING_TREE_REGRIP,twistingTreeRegripOwner} from './magusTwistingTree';
-import {wornDailyActionIds,wornDailyIssue,wornDailyPayment} from './wornDailyActivations';
+import {wornUseActionIds,wornUseIssue,wornUsePayment} from './wornUses';
 import {monkDefenseActionIds} from './monkDefenseActions';
 import {ancestryDefenseActionIds,ASK_THE_BONES} from './ancestryActions';
 import {QUICK_SHAPE} from './ancestryActionsBatch';
@@ -47,7 +47,7 @@ export function validateBasicAction(state:Readonly<Combatant[]>,action:PreparedA
     if(actor&&action.context.targetIds.some(t=>t!==actor.id&&actorFor(state,t)?.burrowDepthFt))errors.push({code:'underground-target',ruleId:id,message:'Target is underground'});
     if(actor&&id!==CUT_FREE&&action.context.targetIds.some(t=>{const target=actorFor(state,t);return target&&target.id!==actor.id&&interiorLine(actor,target)===false;}))errors.push({code:'interior-target',ruleId:id,message:'Target is in a separate physical interior'});
     if(actor)for(const restriction of compiledActionRestrictions(actor,{id,traits:[...(action.context.traits.action??[]),...(action.context.traits.spell??[])].map(t=>t.id),reaction:action.context.instance?.mode==='reaction'},geometry?.strike?.nowSeconds??geometry?.nowSeconds))errors.push({code:'compiled-action-restricted',ruleId:id,source:action.definition.source,message:restriction.reason});
-    if(wornDailyActionIds.includes(id)){const issue=wornDailyIssue(state,action.context.actorId,action.context.targetIds[0],action.definition.source.id,geometry?.strike);if(issue)errors.push({code:'worn-daily-unavailable',ruleId:id,message:issue});}
+    if(wornUseActionIds.includes(id)){const issue=wornUseIssue(state,action.context.actorId,action.context.targetIds[0],id,geometry?.strike);if(issue)errors.push({code:'worn-use-unavailable',ruleId:id,message:issue});}
     if((id===TUNNEL_WALL||id===repelSource.id||monkDefenseActionIds.includes(id)||ancestryDefenseActionIds.includes(id)||tranceActions.some(d=>d.id===id))&&geometry?.strike?.turnOwnerId!==action.context.actorId)
       errors.push({code:'wrong-turn',ruleId:id,message:'This action requires your turn'});
     // Only the linked owner can address a tucked-away minion for bookkeeping.
@@ -78,7 +78,7 @@ export function validateBasicAction(state:Readonly<Combatant[]>,action:PreparedA
     if (actor && !(id===TWISTING_TREE_REGRIP&&action.costs.length===0) && !familiarFree.includes(id) && !openingMoveProfile(action.definition.id)&&action.definition.id!==KIP_UP && action.definition.id!==AUTONOMOUS_CONSTRUCT && action.definition.id!==INDEPENDENT_FAMILIAR && action.definition.id!==CONSUME_THRALL && action.definition.id!==ASK_THE_BONES && action.definition.id!==QUICK_SHAPE && !isTurnStartFreeAction(action.definition.id) && !isDeclaredFreeAction(action.definition.id) && action.definition.id!=='basic:release-grip' && action.definition.id!==RELEASE_ITEM && !isFreeStrikeFollowup(action.definition.id) && !payment(state,actor,action.definition.id,action.costs[0]?.amount,action.context.facts['strike.weaponId'])) errors.push({code:'no-actions',ruleId:action.definition.id,source:action.definition.source,message:'Insufficient eligible actions'});
     return errors;
 }
-export function payBasicAction(state:Readonly<Combatant[]>,action:PreparedAction):readonly StateChange[]{
+export function payBasicAction(state:Readonly<Combatant[]>,action:PreparedAction,nowSeconds?:number):readonly StateChange[]{
     if((familiarFree.includes(action.definition.id)||openingMoveProfile(action.definition.id)||action.definition.id===AUTONOMOUS_CONSTRUCT||action.definition.id===INDEPENDENT_FAMILIAR||action.definition.id===CONSUME_THRALL||action.definition.id===ASK_THE_BONES||action.definition.id===QUICK_SHAPE||isTurnStartFreeAction(action.definition.id)||isDeclaredFreeAction(action.definition.id)||action.definition.id==='basic:release-grip'||action.definition.id===RELEASE_ITEM||isFreeStrikeFollowup(action.definition.id))&&action.costs.length===0)return [];
     const actor = actorFor(state, action.context.actorId);
     if(action.definition.id===TWISTING_TREE_REGRIP&&action.costs.length===0&&actor&&twistingTreeRegripOwner(actor))return [];
@@ -95,7 +95,7 @@ export function payBasicAction(state:Readonly<Combatant[]>,action:PreparedAction
     return [
       { id: id + ':pool', type: 'actions.set', entityId: paid.ownerId, source, data: { remaining: paid.regular } },
       { id: id + ':spent', type: 'action.spent', entityId: actor.id, source, data: { tandem: paid.tandem,quickened:paid.quickened,paid:paid.tandem||paid.quickened||paid.regular<actorFor(state,paid.ownerId)!.actionsRemaining } },
-      ...(wornDailyActionIds.includes(action.definition.id)?[wornDailyPayment(actor,action.definition,id)]:[]),
+      ...(wornUseActionIds.includes(action.definition.id)?[wornUsePayment(actor,action.definition,id,nowSeconds)]:[]),
       ...(actionBreaksBoundDetection(action.definition.id,action.definition.effects.some(e=>e.type==='strike.resolve'))&&actor.conditions.some(c=>isActionBoundDetection(c,actor.id))?[{id:id+':detection-break',type:'detection.break-action',entityId:actor.id,source,data:{}}]:[]),
     ];
 }

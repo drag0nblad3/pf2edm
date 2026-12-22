@@ -6,13 +6,14 @@ const amounts={1:1,2:2,3:3,a:1,d:2,t:3},traits=new Set(['auditory','concentrate'
 const legacy={interact:'manipulate',envision:'concentrate'};
 
 /** @param {string} text The line after "Activate", as plain text.
+ * @param {readonly string[]} [more] Traits this kind of item may also print.
  * @returns {{kind:'action'|'reaction'|'free',amount:number,traits:string[]}|undefined} */
-export function parseActivation(text){
+export function parseActivation(text,more=[]){
  const match=/^([123adtrf]) (?:\(([a-z, ]+)\)|([a-z]+(?:, [a-z]+)*))$/.exec(text.toLowerCase().replace(/\s+/g,' ').trim());
  if(!match)return;
  const [,cost,listed,words]=match;
  const names=listed?listed.split(/, ?/):words.split(', ').map(w=>Object.hasOwn(legacy,w)?legacy[w]:'');
- if(!names.every(n=>traits.has(n)))return;
+ if(!names.every(n=>traits.has(n)||more.includes(n)))return;
  return {kind:cost==='r'?'reaction':cost==='f'?'free':'action',amount:amounts[cost]??0,traits:[...new Set(names)].sort()};
 }
 /** Using a potion or lozenge is one Interact action even when its entry omits
