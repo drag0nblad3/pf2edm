@@ -1,11 +1,12 @@
 import {recoverDailyPenalty} from '../rules/integration/elapsedConditions';
 import {resolveCombatDamageMitigation} from '../rules/integration/combatDamageMitigation';
-import {loseHp,isMassiveDamage} from '../rules/effects/vitality';
+import {loseHp,isMassiveDamage,setDrained} from '../rules/effects/vitality';
 import {projectSessionVitality,sessionVitality,sessionDeathMaximum} from '../rules/integration/sessionVitality';
 import type {CampaignState,CharacterSheet,Combatant,ConditionInstance} from '../../types/pf2e';
 import {campaignElapsedEvent,campaignElapsedSeconds} from './campaignElapsedTime';
 import type {RestClock} from '../restTracking';
-import {advancePersistentAfflictions,persistentAfflictionIssue} from '../rules/integration/afflictionConditions';
+import {explicitConditionImmunity} from '../rules/integration/creatureImmunity';
+import {advancePersistentAfflictions,persistentAfflictionCondition,persistentAfflictionIssue} from '../rules/integration/afflictionConditions';
 import {resolveRolledEffectSave} from '../rules/combat/statistics';
 import {expectedWornSaveAcquisitions,projectWornSaveState} from '../rules/imports/wornItemModifiers';
 import {playerClassFeatures} from '../playerRules';
@@ -58,8 +59,12 @@ export function planCampaignAfflictionAdvance(campaign:CampaignClock,active:Acti
   },roll,undefined,(stage,rows)=>{
    const owner=campaignSaveOwner(pc,rows,nextHp[pc.id]??pc.currentHp);
    const before=sessionVitality(pc,owner.currentHp,rows);
-   const amount=resolveCombatDamageMitigation([owner],owner,{targetId:id,rawDamage:stage.packets.reduce((n,p)=>n+p.amount,0),damageType:'poison',extra:{packets:stage.packets,criticalAttack:false,damageSource:{directEffectTraits:stage.traits}}}).total;
-   const damaged=isMassiveDamage(amount,before.maxHp)?{...before,hp:0,dying:0,dead:true}:loseHp(before,amount,false,true,sessionDeathMaximum(pc));
+   const type=stage.packets[0]?.type,amount=!type?0:resolveCombatDamageMitigation([owner],owner,{targetId:id,rawDamage:stage.packets.reduce((n,p)=>n+p.amount,0),damageType:type,extra:{packets:stage.packets,criticalAttack:false,damageSource:{directEffectTraits:stage.traits}}}).total;
+   const hurt=!type?before:isMassiveDamage(amount,before.maxHp)?{...before,hp:0,dying:0,dead:true}:loseHp(before,amount,false,true,sessionDeathMaximum(pc));
+   // Between encounters only Drained lasts; fear and nausea pass within the minute.
+   const drained=stage.lasting.find(c=>c.name==='Drained'&&(c.value??1)>hurt.drained&&!explicitConditionImmunity(owner,c));
+   const damaged=drained&&!hurt.dead?setDrained(hurt,drained.value!,pc.level):hurt;
+   if(drained&&!hurt.dead)rows=[...rows.filter(c=>c.name!=='Drained'||persistentAfflictionCondition(c)),drained];
    nextHp[pc.id]=damaged.dead?0:damaged.hp;
    return {conditions:projectSessionVitality(rows,damaged),dead:damaged.dead};
   },[pc]);

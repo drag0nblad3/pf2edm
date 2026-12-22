@@ -145,6 +145,43 @@ for(const [root,first,second,max] of fixtures){
   assert.equal(stageTotal(defended)-stageTotal(plain),expected);
  }
 }
+// Drained and frightened keep their own recovery: granted on entering a stage,
+// then left alone when the stage changes or the poison ends.
+{
+ const bite=(root:string,over:object={},faces=[0.6,0,0,0.8])=>{
+  const encounter={id:'lasting',title:'Venom',gridWidth:8,gridHeight:8,ambientLight:'bright',enemies:[instantiateCreature({compendiumId:root,id:'biter',spawnX:1,spawnY:1})],terrainTiles:[],pcSpawns:[],subtitle:'Test',description:'Venom fixture',severity:'Low',xpReward:10} satisfies CombatEncounterData;
+  const attacker=initializeCombatants([],encounter,[]).find(c=>c.side==='enemy')!,b=publishedAffliction(root)!,weapon=attacker.weapons.find(w=>'strikeId' in b.source&&w.id===b.source.strikeId)!;
+  const victim={id:'comb-pc-lasting',name:'Victim',side:'pc',level:5,size:'Medium',x:4,y:1,zFt:0,currentHp:500,maxHp:500,tempHp:0,conditions:[],weapons:[],attacksThisTurn:0,actionsRemaining:3,sneakAttackDice:0,reactionAvailable:false,defeated:false,heroPoints:0,ac:12,saves:{fortitude:-10,reflex:0,will:0},speedFt:25,vision:'normal',initiative:1,...over} as unknown as Combatant;
+  const at=[1,2,3,4].map(d=>({...victim,x:attacker.x+d})),tileMap=buildTileMap([]),g={encounter,tileMap,strike:{encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:attacker.id,nowSeconds:600,defensiveWindows:true,outcomeWindows:true}};
+  for(const target of at){
+   const dice=[...faces],out=dispatchCombatAction(initialCombatantSnapshot([{...attacker,actionsRemaining:3,attacksThisTurn:0},target]),strikeRequest('bite',attacker.id,target.id,weapon.id),0,g,{next:()=>dice.shift()??0.3});
+   if(out.route.route==='resolver'&&out.route.result.status==='completed')return {attacker,encounter,state:out.snapshot.state.find(c=>c.id===victim.id)!};
+  }
+  throw Error('No legal bite from '+root);
+ };
+ const has=(c:Combatant,name:string)=>c.conditions.filter(x=>x.name===name).map(x=>x.value);
+ const after=(s:ReturnType<typeof bite>,next:number)=>{
+  const run=executeEndTurn(initialCombatantSnapshot([s.attacker,s.state]),endTurnRequest('lasting-turn',s.state.id),{turnOwnerId:s.state.id,round:1,encounterStartSeconds:600,encounterId:s.encounter.id},0,{next:()=>next});
+  assert.equal(run.status,'completed',JSON.stringify(run));
+  return {victim:run.snapshot.state.find(c=>c.id===s.state.id)!,events:run.snapshot.receipts.at(-1)!.events};
+ };
+ const cobra=bite('pathfinder-monster-core-2:pzCgOvNPish9QlTC');
+ const stage=cobra.state.conditions.find(c=>c.affliction)!.affliction!.occurrence.lifecycle.stage;
+ assert.equal(stage,2);
+ assert.deepEqual(has(cobra.state,'Drained'),[1]);
+ assert.ok(cobra.state.conditions.every(c=>c.name!=='Drained'||!c.afflictionGrant),'the stage does not own it');
+ const worse=after(cobra,0.1).victim;
+ assert.deepEqual(has(worse,'Drained'),[2],'the higher value replaces the lower');
+ const better=after({...cobra,state:{...cobra.state,saves:{fortitude:60,reflex:0,will:0}}},0.6).victim;
+ assert.ok(!better.conditions.some(c=>c.affliction),'cured');
+ assert.deepEqual(has(better,'Drained'),[1],'and still drained');
+ // A linnorm's venom deals fire damage, on the hit and on the clock.
+ const linnorm=bite('pathfinder-monster-core:JRBUBgJymEeEE4hm',{currentHp:900,maxHp:900});
+ assert.ok(after(linnorm,0.1).events.some(e=>e.type==='damage.after'&&e.data.damageType==='fire'));
+ // Fear: nothing at all for a creature immune to it.
+ assert.deepEqual(has(bite('pathfinder-monster-core-2:NeKtvaz1jB7D6oti').state,'Frightened'),[2]);
+ assert.equal(bite('pathfinder-monster-core-2:NeKtvaz1jB7D6oti',{immunities:['fear']}).state.conditions.some(c=>c.affliction),false);
+}
 // Poison survives encounter settlement, and the elapsed campaign owner settles
 // every due packet separately rather than summing damage before mitigation.
 const pc=buildCharacterSheetFromDraft(createRecommendedDraft('Fighter',2)),id='comb-pc-'+pc.id;
