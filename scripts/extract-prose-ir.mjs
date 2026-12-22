@@ -263,6 +263,21 @@ function takeRecipients(sentence,limits,item,root){
   .replace(/\b(an?|one|single) (creature|target) (?:it|they|he|she) can see (?=within \d)/,'$1 $2 ');
  return unread?undefined:s;
 }
+const inHold=entry=>/^Compendium\.pf2e\.conditionitems\.Item\.(?:Grabbed|Restrained|kWc1fhmv9LBiTuei|VcDeM8A5oI6VqhbM)$/.test(entry.body)&&(/\.(Grabbed|Restrained)$/.exec(entry.body)?.[1]??entry.label);
+/** "The seraptis has at least one creature grabbed or restrained." Returns the
+ * grips that count, or nothing when it asks for more. A named limb is only
+ * known when the creature's one grabbing attack is that limb. */
+function holdRequirement(line,table,root){
+ const m=/^Requirements? (?:The|An?) [\w '’-]+? has (?:(?:an?|at least one) (living )?creature ⟦U(\d+)⟧(?: or ⟦U(\d+)⟧)?|⟦U(\d+)⟧ a creature)(?: (?:in|with) (?:its|their) ([a-z]+))?\.?$/.exec(line);
+ if(!m)return;
+ const grips=[m[2]??m[4],m[3]].filter(Boolean).map(i=>inHold(table[Number(i)]));
+ if(grips[0]!=='Grabbed'||grips.length>1&&grips[1]!=='Restrained')return;
+ if(m[5]){
+  const grabs=(root?.items??[]).filter(i=>i.type==='melee'&&(i.system.attackEffects?.value??[]).some(e=>/^(?:improved-)?grab$/.test(e)));
+  if(grabs.length!==1||!(m[5]==='jaws'?['jaws','bite']:[m[5]]).includes(grabs[0].name.toLowerCase()))return;
+ }
+ return {held:grips.length>1?'hold':'grabbed',...(m[1]?{livingOnly:true}:{})};
+}
 const glyph=/^([123]) ⟦D(\d+)⟧(?: damage)?$/;
 /** Read one Foundry creature action item. Returns {mechanics} or {reason}.
  * `root` is the creature, for texts that spare its own kind. */
@@ -314,7 +329,12 @@ export function readSaveActivity(item,root){
    if(!per)frequency=periods[said];
    per=said;continue;
   }
-  if(/^(Requirements?|Trigger) /.test(line))return {reason:'requirement-or-trigger'};
+  if(/^Requirements? /.test(line)){
+   const hold=holdRequirement(line,table,root);
+   if(!hold||limits.held)return {reason:'requirement-or-trigger'};
+   Object.assign(limits,hold);continue;
+  }
+  if(/^Trigger /.test(line))return {reason:'requirement-or-trigger'};
   line=line.replace(/^Effect /,'');
   const d=DEGREES.find(([label])=>line.startsWith(label+' '));
   if(d){if(outcomes[d[1]])return {reason:'duplicate-degree'};
@@ -324,7 +344,7 @@ export function readSaveActivity(item,root){
   body.push(...sentences(line));
  }
  if(byActions.length!==(most>1?most:0))return {reason:'unread-cost'};
- let check,damage,persistent=[],template,range,single=false,recharge,fail,conditional,shrunk;
+ let check,damage,persistent=[],template,range,single=false,recharge,fail,conditional,shrunk,everyone=false,constrict=false;
  for(let s of body){
   if(s==='The damage depends on the number of actions.'&&most>1)continue;
   const smaller=/^When the [a-z -]+ (?:is|are) reduced to 2 (?:or fewer )?segments, this area decreases to a ⟦T(\d+)⟧\.$/.exec(s);
@@ -333,6 +353,17 @@ export function readSaveActivity(item,root){
    if(shrunk||!area||!root?.system.traits?.value?.includes('troop')||area.shape!==template?.shape||area.distance>=template.distance)return {reason:'unread-template'};
    shrunk=area.distance;continue;
   }
+  // The glossary's Constrict: everyone in its grip, and a basic Fortitude save.
+  const squeeze=/^The monster deals the listed amount of damage to any number of creatures ⟦U(\d+)⟧ or ⟦U(\d+)⟧ by it\.$/.exec(s);
+  if(squeeze){
+   if(limits.held||inHold(table[Number(squeeze[1])])!=='Grabbed'||inHold(table[Number(squeeze[2])])!=='Restrained')return {reason:'unread-sentence'};
+   limits.held='hold';everyone=true;continue;
+  }
+  if(s==='Each of those creatures can attempt a basic Fortitude save with the listed DC.'&&limits.held){constrict=true;continue;}
+  // The creature in its grip needs no other description.
+  if(limits.held)s=s.replace(/\bthe (?:grabbed creature|creature it has grabbed(?: or restrained)?)(?=[ ,.])/,'the creature')
+   .replace(/\bthose creatures, dealing each of them /,()=>{everyone=true;return 'them, dealing ';})
+   .replace(/^On a critical failure, creatures take /,'Creatures that critically fail also take ');
   s=takeRecipients(s,limits,item,root);
   if(s===undefined)return {reason:'unread-recipients'};
   // A separate direct-target introduction can supply the range for a
@@ -395,7 +426,13 @@ export function readSaveActivity(item,root){
  if(most>1){if(damage||conditional||!check.basic)return {reason:'unread-cost'};damage=byActions[0];}
  // Its own space and nothing around it.
  if(limits.sharesSpace){if(template||single||range)return {reason:'ambiguous-target'};template={shape:'emanation',distance:5};}
- if(single&&Object.keys(limits).length)return {reason:'unread-recipients'};
+ if(limits.held){
+  // Whoever it holds is within its reach, so the size of the area has no use.
+  if(template||single||range||limits.sharesSpace||limits.groundedOnly||limits.excludeRecipientTrait||limits.excludeSourceRoot)return {reason:'ambiguous-target'};
+  if(constrict&&!(check.basic&&check.save==='fortitude'))return {reason:'unread-check'};
+  if(everyone)template={shape:'emanation',distance:5};else{single=true;range=5;}
+ }
+ if(single&&Object.keys(limits).some(k=>k!=='held'&&!(limits.held&&k==='livingOnly')))return {reason:'unread-recipients'};
  if(conditional&&((conditional.area?!template:!single||!range||!!template)||damage||fail||Object.keys(outcomes).length))return {reason:'unsupported-conditional-target'};
  if(recharge){if(frequency!=='unlimited'||![4,6,8,10,12].includes(recharge))return {reason:'unsupported-frequency'};frequency={kind:'recharge',clock:'round',delay:{kind:'die',sides:recharge}};}
  // Target geometry

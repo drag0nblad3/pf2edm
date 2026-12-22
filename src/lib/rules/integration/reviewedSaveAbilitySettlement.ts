@@ -3,7 +3,7 @@ import { withMentalEffectSave, withCounteractOrigin } from '../effects/effectSav
 import {settleRadialForcedMovement} from '../combat/legacyBoardMovement';
 import {BLADE_BRAKE,bladeBrakeEligible} from './bladeBrake';
 import {EXTRACT_ELEMENT,settleExtractElement} from './kineticistExtractElement';
-import {avoidsSaveDamage} from '../resolution/damage';
+import {avoidsSaveDamage,scaleDamageRoll} from '../resolution/damage';
 import type {Combatant,DamagePacket,DegreeOfSuccess} from '../../../types/pf2e';
 import type {ActionRequest} from '../core/contracts';
 import type {DieRoller} from '../resolution/checks';
@@ -18,9 +18,13 @@ import {settleExposure,exposureCheck} from './strikeAffliction';
 import {consumeMonsterHunterReward} from './monsterHunter';
 import type {createDamageWindows} from './nativeDamageWindows';
 
+/** One damage roll of several types is halved as one number, then divided. */
+export const scaleAbilityDamage=(base:readonly DamagePacket[],multiplier:0|0.5|1|2):DamagePacket[]=>
+ scaleDamageRoll(base.map((p,i)=>({...p,source:String(i)})),multiplier,'whole-roll').components.map(({source:_source,...p})=>p).filter(p=>p.amount>0);
 export function settleReviewedSaveAbilityOutcome(state:readonly Combatant[],d:SaveAbility,r:ActionRequest,targetId:string,degree:DegreeOfSuccess,base:DamagePacket[],g:SaveAbilityGeometry,roll:DieRoller,windows?:ReturnType<typeof createDamageWindows>){
  if(isEnemySaveSpell(d))return {...settleSpellSaveOutcome(state,d.nativeAbility.spell,r.actorId,targetId,degree,base,g,roll,d.dc,r.id,windows),affliction:undefined};
  const outcome=resolveExplicitSaveOutcome(d.outcomes,degree,base,{originId:r.actorId,targetId},saveAbilityMayMove(d));
+ if(base.length>1)outcome.packets=scaleAbilityDamage(base,d.outcomes[degree].damageMultiplier);
  const hasFloor=Object.values(d.outcomes).some(o=>o.conditions.some(c=>c.conditionFloor));
  if(hasFloor||outcome.conditions.some(c=>c.compelledApproach||c.name==='Charmed'||c.magicalSleep))outcome.conditions=outcome.conditions.map(c=>({...c,sourceId:r.actorId,applicationId:r.id,...(c.name==='Sickened'?{spellDC:d.dc}:{})}));
  outcome.conditions=withMentalEffectSave(outcome.conditions,d.dc,d.save,d.traits);

@@ -55,6 +55,9 @@ export interface ReviewedSaveAbility {
  groundedOnly?:true;
  /** Only creatures in the actor's own space, as a swarm attacks. */
  sharesSpace?:true;
+ /** Only creatures this one is holding: Grabbed, or either grip. The size and
+  * range of the target then have no use. */
+ held?:'grabbed'|'hold';
  /** The same activity at a higher action cost. The stat block prints one
   * ability, so every cost shares its uses and its immunity. */
  costOf?:string;
@@ -89,7 +92,7 @@ const json=(v:unknown)=>JSON.parse(JSON.stringify(v)) as Json;
 export function reviewedSaveAbilityIssue(d:SaveAbility):string|undefined{
  const raw:unknown=d;
  if(!record(raw))return 'Incomplete or unknown ability fields';
- const common=['id','source','frequency','actions','traits','save','dc','magical','target','damage','outcomes',...(Object.hasOwn(raw,'randomOutcomes')?['randomOutcomes']:[]),...(Object.hasOwn(raw,'immunity')?['immunity']:[]),...(Object.hasOwn(raw,'timedPenalty')?['timedPenalty']:[]),...(Object.hasOwn(raw,'occupiedAffliction')?['occupiedAffliction']:[]),...(Object.hasOwn(raw,'excludeSourceRoot')?['excludeSourceRoot']:[]),...(Object.hasOwn(raw,'requiresVisualOrigin')?['requiresVisualOrigin']:[]),...(Object.hasOwn(raw,'excludeRecipientTrait')?['excludeRecipientTrait']:[]),...['hostileOnly',...recipientLimits,'costOf'].filter(k=>Object.hasOwn(raw,k))];
+ const common=['id','source','frequency','actions','traits','save','dc','magical','target','damage','outcomes',...(Object.hasOwn(raw,'randomOutcomes')?['randomOutcomes']:[]),...(Object.hasOwn(raw,'immunity')?['immunity']:[]),...(Object.hasOwn(raw,'timedPenalty')?['timedPenalty']:[]),...(Object.hasOwn(raw,'occupiedAffliction')?['occupiedAffliction']:[]),...(Object.hasOwn(raw,'excludeSourceRoot')?['excludeSourceRoot']:[]),...(Object.hasOwn(raw,'requiresVisualOrigin')?['requiresVisualOrigin']:[]),...(Object.hasOwn(raw,'excludeRecipientTrait')?['excludeRecipientTrait']:[]),...['hostileOnly',...recipientLimits,'held','costOf'].filter(k=>Object.hasOwn(raw,k))];
  if(!exact(raw,isOwnedSaveAbility(d)?[...common,'owner',...(Object.hasOwn(raw,'consumeDose')?['consumeDose']:[]),...(Object.hasOwn(raw,'impulseJunction')?['impulseJunction']:[]),...(Object.hasOwn(raw,'metalJunctionType')?['metalJunctionType']:[])]:[...common,'revision','fingerprint','creatureId','nativeAbility','review',...(Object.hasOwn(d,'authoredIndex')?['authoredIndex']:[])]))return 'Incomplete or unknown ability fields';
  if(!str(d.id)||!d.source||!str(d.source.id)||!str(d.source.name)||d.id!==d.source.id)return 'Missing source provenance';
  if(isOwnedSaveAbility(d)?d.owner!=='player'||(d.consumeDose?d.source.kind!=='item':d.source.kind!=='feat'):!str(d.revision)||!str(d.fingerprint)||!str(d.creatureId)||d.source.kind!=='creature'||!str(d.source.origin)||d.review!=='complete')return 'Missing source provenance';
@@ -137,7 +140,8 @@ export function reviewedSaveAbilityIssue(d:SaveAbility):string|undefined{
  if(Object.hasOwn(raw,'excludeRecipientTrait')&&(isOwnedSaveAbility(d)||d.target.kind!=='area'||!str(d.excludeRecipientTrait)||!(/^[a-z][a-z-]*$/).test(d.excludeRecipientTrait)))return 'Invalid recipient trait exclusion';
  if(d.traits.includes('holy')&&d.traits.includes('unholy'))return 'Contradictory sanctification';
  if(Object.hasOwn(raw,'hostileOnly')&&(isOwnedSaveAbility(d)||d.hostileOnly!==true||d.target.kind!=='area'))return 'Invalid enemy-only area';
- for(const limit of recipientLimits)if(Object.hasOwn(raw,limit)&&(isOwnedSaveAbility(d)||d[limit]!==true||d.target.kind!=='area'))return 'Invalid recipient limit';
+ for(const limit of recipientLimits)if(Object.hasOwn(raw,limit)&&(isOwnedSaveAbility(d)||d[limit]!==true||d.target.kind!=='area'&&!(limit==='livingOnly'&&d.held)))return 'Invalid recipient limit';
+ if(Object.hasOwn(raw,'held')&&(isOwnedSaveAbility(d)||isEnemySaveSpell(d)||!['grabbed','hold'].includes(d.held!)||d.sharesSpace||(d.target.kind==='area'?d.target.shape!=='emanation'||d.target.includeOrigin:d.target.kind!=='single-hostile')))return 'Invalid held recipients';
  if(Object.hasOwn(raw,'sharesSpace')&&(d.target.kind!=='area'||d.target.shape!=='emanation'||d.target.sizeFt!==5||d.target.includeOrigin))return 'Invalid own-space area';
  if(d.randomOutcomes!==undefined&&(isEnemySaveSpell(d)||!Array.isArray(d.randomOutcomes)||![2,4,6,8,10,12,20].includes(d.randomOutcomes.length)||d.randomOutcomes.some(t=>validateExplicitSaveOutcomes(t)||Object.values(t as SpellSaveOutcomes).some(o=>o.damageMultiplier!==0||o.persistent?.length))))return 'Invalid random save outcome tables';
  const outcomeIssue=validateExplicitSaveOutcomes(d.outcomes,undefined,saveAbilityMayMove(d));

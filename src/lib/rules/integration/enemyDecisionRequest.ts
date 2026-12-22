@@ -33,7 +33,7 @@ import {burrowRequest} from './burrowMovement';
 import {containmentRequest} from './internalContainmentActions';
 import {monsterGrabRequest} from './monsterGrab';
 import {freeStrikeFollowupRequest} from './freeStrikeFollowup';
-import {bloodDrainRequest,mistConstrictRequest,wolfWorryRequest} from './monsterConstrict';
+import {bloodDrainRequest,wolfWorryRequest} from './monsterConstrict';
 import {morayJawsRequest} from './morayJaws';
 import {wispFeedRequest,wispGoDarkRequest} from './wispAbilities';
 import {astralPounceRequest} from './astralPounce';
@@ -150,7 +150,6 @@ export function nativeEnemyDecisionRequest(id:string,actor:Combatant,d:EnemyDeci
   case 'improved-grab':case 'improved-knockdown':case 'improved-push':return t?freeStrikeFollowupRequest(id,actor.id,{type:d.type,targetId:t}):undefined;
   case 'blood-drain':return t?bloodDrainRequest(id,actor.id,t):undefined;
   case 'blood-nourishment':return t?bloodNourishmentRequest(id,actor.id,t):undefined;
-  case 'mist-constrict':return t?mistConstrictRequest(id,actor.id,t):undefined;
   case 'wolf-worry':return t?wolfWorryRequest(id,actor.id,t):undefined;
   case 'moray-jaws':return t?morayJawsRequest(id,actor.id,t):undefined;
   case 'feed':return wispFeedRequest(id,actor.id);

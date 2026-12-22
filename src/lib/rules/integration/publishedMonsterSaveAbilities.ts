@@ -14,6 +14,7 @@ import {saveAbilityKey} from './reviewedSaveAbilityDefinition';
 import {previewReviewedSaveAbility,executeReviewedSaveAbility,resumeReviewedSaveAbility,reviewedSaveAbilityRequest,planReviewedSaveAbilityTargets,type ReviewedSaveAbility,type SaveAbilityGeometry} from './reviewedSaveAbility';
 import {validateExplicitSaveOutcomes} from './spellSaveOutcomes';
 import {bindEnemySaveCantrip,enemySaveSpellId,isPreparedEnemySave,ENEMY_SAVE_PREPARED_PREFIX,ENEMY_SAVE_CANTRIP_PREFIX,ENEMY_SAVE_INNATE_PREFIX} from './publishedEnemySaveSpells';
+import {chooseGrabRenewal} from './monsterGrab';
 import {validAbilityFrequency} from './abilityResources';
 import {freshlyRechargedBreath} from './publishedCriticalRecharge';
 import dni from '../../../data/compendium/content-dni.json';
@@ -56,6 +57,10 @@ const byAction=new Map(records.flatMap(row=>[...(row.mechanics.damageByActions??
  const base=actionId(row);
  return [i?base+'@'+(i+1):base,{row,extra:i as 0|1|2}] as const;
 })));
+/** Used on a creature already in its grip, so often after the Strike that led
+ * to the hold. A grip about to lapse is renewed first. */
+const heldKeys:readonly string[]=records.filter(r=>r.mechanics.held).map(actionId);
+const unheldKeys=[...byAction.keys()].filter(k=>!heldKeys.includes(k));
 /** Below the lower of its two Hit Point thresholds a troop keeps two segments. */
 const twoSegments=(troop:Combatant)=>troop.currentHp*3<troop.maxHp;
 const swarmRows=[{root:'pathfinder-monster-core:NcYbJS5PWBGdNDqh',level:0,dc:14,formula:'1d4'},{root:'pathfinder-monster-core:6wPW2dvpt86Ou6bL',level:1,dc:17,formula:'1d6'}] as const;
@@ -125,7 +130,7 @@ export function bindPublishedMonsterSave(actor:Combatant,id:string,g:SaveAbility
  }
  return {id,source:{id,kind:'creature',name:row.name,origin:row.parentId},revision:dni.archiveRevision,fingerprint:JSON.stringify(template!=='none'?[row.id,m,template,dc,damage]:[row.id,m]),creatureId:placed.id,nativeAbility:a,review:'complete',
   actions:m.actions+extra as 1|2|3,traits:[...m.traits],save:m.save,dc,magical:m.magical,...(extra?{costOf:actionId(row)}:{}),
-  target,damage,frequency:structuredClone(m.frequency),outcomes:structuredClone(m.outcomes),...(m.randomOutcomes?{randomOutcomes:structuredClone(m.randomOutcomes)}:{}),...(m.immunity?{immunity:structuredClone(m.immunity)}:{}),...(m.excludeSourceRoot?{excludeSourceRoot:m.excludeSourceRoot}:{}),...(m.requiresVisualOrigin?{requiresVisualOrigin:m.requiresVisualOrigin}:{}),...(m.excludeRecipientTrait?{excludeRecipientTrait:m.excludeRecipientTrait}:{}),...(m.hostileOnly?{hostileOnly:true as const}:{}),...(m.livingOnly?{livingOnly:true as const}:{}),...(m.groundedOnly?{groundedOnly:true as const}:{}),...(m.sharesSpace?{sharesSpace:true as const}:{})};
+  target,damage,frequency:structuredClone(m.frequency),outcomes:structuredClone(m.outcomes),...(m.randomOutcomes?{randomOutcomes:structuredClone(m.randomOutcomes)}:{}),...(m.immunity?{immunity:structuredClone(m.immunity)}:{}),...(m.excludeSourceRoot?{excludeSourceRoot:m.excludeSourceRoot}:{}),...(m.requiresVisualOrigin?{requiresVisualOrigin:m.requiresVisualOrigin}:{}),...(m.excludeRecipientTrait?{excludeRecipientTrait:m.excludeRecipientTrait}:{}),...(m.hostileOnly?{hostileOnly:true as const}:{}),...(m.livingOnly?{livingOnly:true as const}:{}),...(m.groundedOnly?{groundedOnly:true as const}:{}),...(m.sharesSpace?{sharesSpace:true as const}:{}),...(m.held?{held:m.held}:{})};
 }
 
 /** Lower structured campaign ability data to the shared native save profile.
@@ -231,7 +236,7 @@ export function* publishedMonsterSaveCandidates(snapshot:RuleSnapshot<Combatant[
   }
  }
  const risky:ActionRequest[]=[];
- for(const key of [...new Set([...(recharged?[recharged]:[]),...(actor.attacksThisTurn===0?[...byAction.keys(),...swarmRows.map(r=>swarmAction(r.root)),FILTH_WAVE_ACTION]:[]),...authored,...spells])]){
+ for(const key of [...new Set([...(recharged?[recharged]:[]),...(actor.attacksThisTurn===0?[...unheldKeys,...swarmRows.map(r=>swarmAction(r.root)),FILTH_WAVE_ACTION]:[]),...(chooseGrabRenewal(actor,snapshot.state,g)?[]:heldKeys),...authored,...spells])]){
   const d=bindPublishedMonsterSave(actor,key,g);
   if(!d)continue;
   for(const target of targets){
