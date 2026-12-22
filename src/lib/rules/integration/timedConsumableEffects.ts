@@ -42,7 +42,7 @@ export function timedConsumableGrant(item:ConsumableItem,nowSeconds:number|undef
  const def=healingDoseEffect(item)??preventiveDoseEffect(item);
  if(!def)return;
  const clock=typeof nowSeconds==='number'&&Number.isSafeInteger(nowSeconds)&&nowSeconds>=0&&Number.isSafeInteger(nowSeconds+def.seconds);
- if((def.drakeheart||def.deadweight||def.energy||def.retaliation||def.waterBreathing||def.flySpeed||def.stoneFist)&&!clock)return;
+ if((def.drakeheart||def.deadweight||def.energy||def.retaliation||def.waterBreathing||def.flySpeed||def.stoneFist||def.lentActivity)&&!clock)return;
  if(def.choice&&(!clock||!choice||choice.sourceId!==item.equipmentSourceId||choice.itemId!==item.id)||!def.choice&&choice)return;
  const energy=def.energy?bindEnergyGrant(item,recipientId):undefined;
  if(def.energy&&!energy)return;
@@ -59,7 +59,7 @@ function reviewedGrant(c:ConditionInstance){
  if(c.value!==def.bonus||c.applicationId!==(def.formula?'activation:healing-dose':'activation:preventive-dose'))return;
  const absolute=Number.isSafeInteger(c.expiresAtSeconds)&&c.expiresAtSeconds!>=0&&c.durationRounds===undefined&&c.expiresAt===undefined&&c.expiresOnId===undefined;
  const rounds=c.expiresAtSeconds===undefined&&Number.isSafeInteger(c.durationRounds)&&c.durationRounds!>0&&c.durationRounds!<=def.seconds/6&&c.expiresAt==='start'&&!!c.expiresOnId;
- if(absolute||rounds&&!def.drakeheart&&!def.deadweight&&!def.energy&&!def.retaliation&&!def.waterBreathing&&!def.flySpeed&&!def.stoneFist)return def;
+ if(absolute||rounds&&!def.drakeheart&&!def.deadweight&&!def.energy&&!def.retaliation&&!def.waterBreathing&&!def.flySpeed&&!def.stoneFist&&!def.lentActivity)return def;
 }
 /** The same physical mouth slot is shared by all reviewed active lozenges.
  * Source identity and the live grant are authoritative, not a mutable stock trait. */
@@ -162,6 +162,11 @@ export function timedConsumableSkillModifiers(conditions:readonly ConditionInsta
   return d.quicksilverSpeed&&['acrobatics','stealth','thievery'].includes(skill)?[{source:c.sourceId!,type:'item' as const,value:d.bonus}]:[];})];
 }
 
+/** Save activities a live dose lends its user, each until its own expiry. */
+export function lentSaveActivities(conditions:readonly ConditionInstance[],nowSeconds:number|undefined){
+ return conditions.flatMap(c=>{const lent=reviewedGrant(c)?.lentActivity;
+  return lent&&nowSeconds!==undefined&&c.expiresAtSeconds!==undefined&&c.expiresAtSeconds>nowSeconds?[{sourceId:c.sourceId!,expiresAtSeconds:c.expiresAtSeconds,...lent}]:[];});
+}
 export function timedConsumableStepIntoDifficult(conditions:readonly ConditionInstance[]):boolean{
  return conditions.some(c=>reviewedGrant(c)?.stepIntoDifficult===true);
 }
