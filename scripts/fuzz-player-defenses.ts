@@ -24,9 +24,11 @@ export function checkPlayerDefense(entry:CompiledEntry,random:RandomSource,trial
  const feat={id:entry.sourceId,publishedFeatSourceId:entry.sourceId,name:entry.actions[0].source.name,level:1,actions:'reaction',category:'Class',summary:'',ruleStatus:'automated'};
  const encounter={id:'fuzz',name:'Fuzz',gridWidth:12,gridHeight:12,ambientLight:'bright',enemies:[],pcSpawns:[],terrainTiles:[]} as unknown as CombatEncounterData,tileMap:GroundGeometry['tileMap']=new Map();
  const geometry={encounter,tileMap,strike:{encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:'attacker',defensiveWindows:true,outcomeWindows:true}} as GroundGeometry;
+ // A +2 bonus turns about one accepted roll in ten, so run enough to see it.
+ const rounds=trials*3;
  const failures:string[]=[],seen=new Set<string>(),dodging=effect.type===kinds[0],raising=effect.type===kinds[1],blocking=effect.type===kinds[2];
  let ran=0,accepted=0,turned=0;
- for(let trial=0;trial<trials;trial++){
+ for(let trial=0;trial<rounds;trial++){
   const roll=(n:number)=>Math.floor(random.next()*n);
   const ranged=roll(3)===0,unseen=dodging&&roll(5)===0,encumbered=dodging&&roll(5)===0,available=roll(7)!==0,accept=roll(4)!==0,held=dodging||roll(5)!==0,broken=!dodging&&roll(6)===0,raised=blocking&&roll(4)!==0,energy=roll(4)===0;
   const shield={name:'Fuzz shield',acBonus:shieldBonus,hardness,currentHp:broken?40:100,maxHp:100,brokenThreshold:50};
