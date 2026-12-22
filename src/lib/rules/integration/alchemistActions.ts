@@ -182,7 +182,7 @@ export function expireQuickAlchemy(c: Combatant, phase: 'start' | 'end', round: 
 
 // ---------------------------------------------------------------- Bomb Strikes
 
-export interface BombDamage { targetId: string; amount: number; type: string; isCrit: boolean; splash: boolean; damageSource?:DamageSourceContext; persistent?: { formula: string; type: string } }
+export interface BombDamage { targetId: string; amount: number; type: string; isCrit: boolean; splash: boolean; damageSource?:DamageSourceContext; persistent?: import('../../../types/pf2e').PersistentDamageComponent }
 export interface BombStrikePlan {
   natural: number; total: number; ac: number; degree: DegreeOfSuccess; targetName: string;
   damage: BombDamage[]; condition?: { targetId: string; condition: ConditionInstance; requiresDamage?:true };
@@ -285,7 +285,7 @@ export function planBombStrike(state: Combatant[], actorId: string, turnOwnerId:
     const penalty=stackModifiers(timedConsumableStrikeDamageModifiers(attacker.conditions,count)).total;
     const base=reviewed?.persistentOnly?0:penalty?Math.max(1,rolled+penalty):rolled;
     damage.push({ targetId, amount: (crit ? base * 2 : base) + splash, type: typeFor(t), isCrit: crit, splash: false,
-      ...(item.persistentDamage ? { persistent: { formula: crit ? doubleFormula(item.persistentDamage.formula) : item.persistentDamage.formula, type: item.persistentDamage.type } } : {}) });
+      ...(item.persistentDamage ? { persistent: { formula: crit ? doubleFormula(item.persistentDamage.formula) : item.persistentDamage.formula, type: item.persistentDamage.type,...(reviewed?.persistentRecoveryInteract?{recoveryInteract:true as const,speedPenaltyFt:reviewed.persistentSpeedPenaltyFt}:{}) } } : {}) });
   } else if (degree === 'failure' && splash > 0) {
     // Only the original target receives this item bonus, on a failure (not a
     // critical failure). Adjacent creatures keep the ordinary splash amount.

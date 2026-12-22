@@ -12854,6 +12854,20 @@
       "status": "DNI",
       "reason": "campaign-irrelevant",
       "note": "Shield rebuilding and destruction with the captain’s armor are part of the excluded cross-encounter Rejuvenation behavior. Retain the automatic Shield Block, printed durability, and ordinary Raise Shield."
+    },
+    {
+      "id": "equipment:MKupH1T018JubYJW",
+      "clause": "Assume Role activation (cosmetic appearance)",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "User-directed clause exclusion (2026-12-20): retain the mechanical passive without implementing cosmetic persona changes."
+    },
+    {
+      "id": "equipment:SswqJqeAWGtX3tTF",
+      "clause": "Prestidigitation innate spell grant",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "User-directed clause exclusion (2026-12-20): preserve the mechanical Arcana bonus; respect the existing Prestidigitation DNI."
     }
   ],
   "rareAllowed": [

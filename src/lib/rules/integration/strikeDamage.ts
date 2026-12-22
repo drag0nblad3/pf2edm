@@ -1,3 +1,4 @@
+import {attackRetaliationModifiers} from './monsterDamageHistory';
 import {aquaticPredatorDamage} from './publishedDamagePassives';
 import {emblazonedWeaponDamage} from './emblazonArmament';
 import {propertyRunePersistent} from './propertyRuneRiders';
@@ -72,6 +73,9 @@ export interface StrikeDamageOptions {
  baseDamageAdjustment?:number; extraDice?:number; gorillaPound?:boolean; statusDamageBonus?:number; unitedAssault?:boolean; mapOverride?:number; bonusPrecisionDice?:number; weaponHistoryTurnId?:string;
  firearmSpellstrike?:boolean;
  extraSpellDamage?:{formula:string;type:string;persistent?:DamageComponent;label?:string};
+ /** The current owner at the actual damage roll, after check-triggered reactions.
+  * Earlier check snapshots still own other pre-roll modifiers. */
+ damageRollOwner?:Combatant;
  /** Actual action-local lethality; default is the weapon's published trait. */
  nonlethal?:boolean;
 }
@@ -112,9 +116,9 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     const history=profile.history;
 
     let diceRolled = 0;
-    for (let i = 0; i < baseProfile.count; i++) diceRolled += roll(dieSides);
+    for (let i = 0; i < baseProfile.count; i++) diceRolled += dieSides===1?1:roll(dieSides);
     let baseDmg = weapon.damageBonus + diceRolled + (options?.baseDamageAdjustment??0);
-    for (let i = baseProfile.count; i < totalDice; i++) baseDmg += roll(dieSides);
+    for (let i = baseProfile.count; i < totalDice; i++) baseDmg += dieSides===1?1:roll(dieSides);
 
     // Status modifiers: Courageous (+1 status) and Enfeebled (status penalty to Str-based damage).
     const boost=hasCondition(attacker,'Boosted')&&weapon.traits.some(t=>t.toLowerCase()==='unarmed')?Math.min(8,weapon.damageDice*2):0;
@@ -132,6 +136,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
       {source:'Overdrive',type:'untyped',value:overdrive.base},
       ...publishedKickbackModifiers(attacker,weapon).damage,
       ...monsterDamageHistoryModifiers(attacker,target),
+      ...attackRetaliationModifiers(options?.damageRollOwner??attacker,weapon,target.id),
       ...maulerDamageModifiers(attacker,target),
       ...commonerMobModifiers(attacker,combatants,'damage'),
       ...elementalResonanceModifiers(attacker,combatants,weapon.traits,options?.tileMap),

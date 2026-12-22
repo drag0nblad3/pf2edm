@@ -1,3 +1,4 @@
+import {publishedRangedTrip} from '../../weaponEquipmentFacts';
 import {recallSubjectCheckModifiers,consumeRecallSubjectCheck} from './ancestryRecallRewards';
 import {lungeStrikeAvailable} from './strikeFeatEligibility';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
@@ -102,13 +103,12 @@ function readManeuver(state:readonly Combatant[],actorId:string,targetId:string,
  const renewing=kind==='grapple'&&heldByGrappler(target,actor.id).some(c=>c.combatGrabHold);
  const ranged=weaponId!==undefined&&!lunge;
  if(lunge&&(assured||crush!==undefined||kind==='grapple'||!weaponId))return;
- // Non-thrown, reload-0 innovations only. Loaded ammunition/physical throw
- // settlement must be composed before admitting other ranged Trip profiles.
- const weapon=lunge?actor.weapons.map(w=>projectTwistingTreeStaff(actor,w)).find(w=>w.id===weaponId&&lungeStrikeAvailable(actor,w)&&weaponReady(actor,w)&&w.traits.some(t=>t.trim().toLowerCase()===kind)):ranged?actor.weapons.find(w=>w.id===weaponId&&kind==='trip'&&ownedBluntShot(actor,w)&&weaponReady(actor,w)&&w.reload===0&&w.traits.some(t=>/^ranged[- ]trip$/i.test(t.trim()))):renewing?undefined:actor.weapons.map(w=>monkManeuverWeapon(actor,projectTwistingTreeStaff(actor,w),target,state,kind)).find(w=>!w.isRanged&&(construct?reviewedConstructWeapon(actor,w):weaponReady(actor,w))&&w.traits.some(t=>t.trim().toLowerCase()===kind));
+ // Reload-0 ranged Trip uses a reviewed published weapon or source-owned innovation.
+ const weapon=lunge?actor.weapons.map(w=>projectTwistingTreeStaff(actor,w)).find(w=>w.id===weaponId&&lungeStrikeAvailable(actor,w)&&weaponReady(actor,w)&&w.traits.some(t=>t.trim().toLowerCase()===kind)):ranged?actor.weapons.find(w=>w.id===weaponId&&kind==='trip'&&(ownedBluntShot(actor,w)||publishedRangedTrip(w)!==undefined)&&weaponReady(actor,w)&&w.reload===0&&w.traits.some(t=>/^ranged[- ]trip$/i.test(t.trim()))):renewing?undefined:actor.weapons.map(w=>monkManeuverWeapon(actor,projectTwistingTreeStaff(actor,w),target,state,kind)).find(w=>!w.isRanged&&(construct?reviewedConstructWeapon(actor,w):weaponReady(actor,w))&&w.traits.some(t=>t.trim().toLowerCase()===kind));
  if((ranged||lunge)&&!weapon)return;
  const devised=devisedEarly!==undefined&&(!weapon||investigatorWeapon(weapon,actor))?devisedEarly:undefined;
  if(rerollWindows&&devised===undefined)return;
- const reach=ranged?weapon!.rangeIncrementFt!:meleeReachFt(actor,weapon)+(lunge?5:0);
+ const reach=ranged?(publishedRangedTrip(weapon!)??weapon!.rangeIncrementFt!):meleeReachFt(actor,weapon)+(lunge?5:0);
  if(construct&&!weapon&&!renewing)return;
  if(!weapon&&!renewing&&availableHands(actor)<1&&!wingBounce&&!staffAcrobatWaivesHand(actor,kind)||(ranged?creatureDistanceFt(actor,target)>reach:!withinCreatureReach(actor,target,reach))||checkCreatureLine(actor,target,g.tileMap,reach,!ranged).blocked)return;
  if(!target.saves)return;
