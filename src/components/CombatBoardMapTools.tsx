@@ -1,11 +1,11 @@
 import {useEffect,useState} from 'react';
 import {isEnemyPace,readMapPreference,writeMapPreference,type EnemyPace} from '../lib/battleMapPreferences';
-import {Box,Timer,Eye,Layers,LocateFixed,Minus,Plus,Sparkles,Maximize,Wand2} from 'lucide-react';
+import {Box,Timer,Swords,Eye,Layers,LocateFixed,Minus,Plus,Sparkles,Maximize,Wand2} from 'lucide-react';
 import type {TacticalBoardViewContext} from './TacticalCombatBoard';
 
 /** Small visual footprint; zoom and detail controls expand only on demand. */
-export function CombatBoardMapTools({context,showEffects,toggleEffects,showSight,toggleSight,richVfx=true,toggleRichVfx}:{
- context:TacticalBoardViewContext;showEffects:boolean;toggleEffects:()=>void;showSight:boolean;toggleSight:()=>void;richVfx?:boolean;toggleRichVfx?:()=>void;
+export function CombatBoardMapTools({context,showEffects,toggleEffects,showSight,toggleSight,showThreat,toggleThreat,richVfx=true,toggleRichVfx}:{
+ context:TacticalBoardViewContext;showEffects:boolean;toggleEffects:()=>void;showSight:boolean;toggleSight:()=>void;showThreat:boolean;toggleThreat:()=>void;richVfx?:boolean;toggleRichVfx?:()=>void;
 }){
  const {tilePx,centerCameraOn,applyZoomAtPoint,handleFitFullMat,mapLayerMode,activeCombatant,cycleMapLayerMode}=context;
  const [pace,setPace]=useState<EnemyPace>(()=>readMapPreference('enemyPace','normal',isEnemyPace));
@@ -24,6 +24,7 @@ export function CombatBoardMapTools({context,showEffects,toggleEffects,showSight
        {toggleRichVfx&&<button type="button" aria-pressed={richVfx} onClick={toggleRichVfx} className={'w-full min-h-9 rounded px-2 flex items-center gap-2 '+(richVfx?'bg-violet-500/25 text-violet-200':'bg-white/5 text-white/60')}><Wand2 className="w-3 h-3"/>Rich VFX {richVfx?'on':'off'}</button>}
        <button type="button" aria-pressed={context.tabletop} onClick={()=>context.setTabletop(v=>!v)} className={'w-full min-h-9 rounded px-2 flex items-center gap-2 '+(context.tabletop?'bg-amber-500/25 text-amber-200':'bg-white/5 text-white/60')}><Box className="w-3 h-3"/>Tabletop 3D {context.tabletop?'on':'off'}</button>
        <button type="button" aria-pressed={showSight} onClick={toggleSight} className={'w-full min-h-9 rounded px-2 flex items-center gap-2 '+(showSight?'bg-cyan-500/25 text-cyan-200':'bg-white/5 text-white/60')}><Eye className="w-3 h-3"/>Sight {showSight?'on':'off'}</button>
+       <button type="button" aria-pressed={showThreat} title="While planning a move, mark where enemies could attack in melee" onClick={toggleThreat} className={'w-full min-h-9 rounded px-2 flex items-center gap-2 '+(showThreat?'bg-red-500/20 text-red-200':'bg-white/5 text-white/60')}><Swords className="w-3 h-3"/>Enemy reach {showThreat?'on':'off'}</button>
        <button type="button" title="How long enemy actions stay up before the next one" onClick={()=>setPace(p=>p==='quick'?'normal':p==='normal'?'slow':'quick')} className="w-full min-h-9 rounded px-2 flex items-center gap-2 bg-white/5 text-[#F3F4F6]"><Timer className="w-3 h-3"/>Enemy pace: {pace}</button>
      </div>
    </details>

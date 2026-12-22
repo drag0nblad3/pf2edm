@@ -76,7 +76,7 @@ export function resolveLegacySpellDamageAndHealing(ports:Ports,activeCombatant:C
         const immunity=spellEffectImmunity(target,spell,activeCombatant);
         if(immunity.length){spawnImmunityOverlay(target);spawnFloat(target.x,target.y,'IMMUNE','miss');notes.push(target.name+': immune');continue;}
         const visibility=getTargetVisibilityState(activeCombatant,target,encounter,tileMap,lightSources,darknessZones);
-        if(visibility.flatCheckDC&&rollD20()<visibility.flatCheckDC){notes.push(target.name+': missed (targeting flat check)');continue;}
+        if(visibility.flatCheckDC&&rollD20()<visibility.flatCheckDC){spawnFloat(target.x,target.y,'MISS','miss');notes.push(target.name+': missed (targeting flat check)');continue;}
         const projCol=vfxColorForDamageType(packet.type);
         spawnVfx({kind:'damage_icons',fromX:activeCombatant.x,fromY:activeCombatant.y,toX:target.x,toY:target.y,color:projCol.primary,secondaryColor:projCol.secondary,damageType:packet.type,affectedCells:cellsForCombatant(target),diceCount:countSpellDice(spell,count)},760);
         applyDamageToCombatant(target.id,packet.amount,packet.type,false,spell.name,{spell:true,packets:[packet],magical:true,attackerId:activeCombatant.id,damageSource:{magical:true,ghostTouch:false}});

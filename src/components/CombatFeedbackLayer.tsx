@@ -89,6 +89,8 @@ export function CombatFeedbackLayer({context,feedback}:{context:TacticalBoardVie
       const zero=/^[-−+]0\b/.test(ft.text);
       if(zero&&zeros>2)return null;
       if(zero&&unit&&floatingTexts.some(o=>o.id!==ft.id&&!/^[-−+]0\b/.test(o.text)&&occupiesSquare(unit,Math.round(o.x),Math.round(o.y))))return null;
+      // Its save already says so.
+      if(unit&&/^resisted$/i.test(ft.text)&&floatingTexts.some(o=>/saved$/i.test(o.text)&&occupiesSquare(unit,Math.round(o.x),Math.round(o.y))))return null;
       // The callout above the actor already says it.
       if(unit&&unit.id===event?.actorId&&event.action.toLowerCase().includes(ft.text.toLowerCase().replace(/\W+$/,'')))return null;
       const acting=!!event?.action&&!!unit&&unit.id===event.actorId;

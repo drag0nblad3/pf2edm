@@ -16,11 +16,13 @@ import { forceBarrageProjectiles, planProjectileAllocation } from '../lib/rules/
 import { runicWeaponEligible } from '../lib/playerRules';
 import { planCastExecution } from '../lib/rules/integration/spellCastResources';
 import {CombatFeedPanel} from './CombatFeedPanel';
+import type {ThreatRange} from '../lib/rules/combat/threatRange';
+import type {TurnReplay} from './useTurnReplay';
 import type {CombatFeedback} from './useCombatFeedback';
 import { SpellTargetPromptIcon } from './CombatVfxLayer';
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
-export function CombatBoardMapOverlays({context,effectAreas,feedback}: {context:TacticalBoardViewContext;effectAreas:readonly BoardEffectArea[];feedback:CombatFeedback}) {
+export function CombatBoardMapOverlays({context,effectAreas,feedback,threat,replay}: {replay:TurnReplay;threat?:ThreatRange;context:TacticalBoardViewContext;effectAreas:readonly BoardEffectArea[];feedback:CombatFeedback}) {
   const { spellshapeActive, encounter, inspect, storedCombatants, tileMap, pilotSequence, combatants, round, repositionDraft, setRepositionDraft, repositionAim, repositionChoices, repositionPreview, selectRepositionAim, forcedDraft, moveMode, setMoveMode, chargeDraft, setChargeDraft, runicTargetId, setRunicTargetId, multiSpellTargetIds, setMultiSpellTargetIds, objectiveProgress, completedObjectiveIds, onPointerDown, inspectedTile, setInspectedTile, overtureSkill, setOvertureSkill, pendingSpellCast, setPendingSpellCast, bloodMagicSelection, setBloodMagicSelection, castChoiceRef, setSpellHoverTile, pendingReaction, pendingHeroReroll, setPendingHeroReroll, battleOutcome, activeCombatant, selectedTarget, boardStrikeGeometry, dispatchBoardTransaction, spellTargetingInfo, spellDraft, castResourcesReady, spellAimTargetId, selectSpellTargetId, abilityDraft, boardAim, selectSpellAim, spellAimReady, confirmSpellAim, movementPreview, drawnPath, canDrawMovement, confirmMovementAim, abilityAimDraft, setAbilityAimDraft, abilityAimReady, confirmAbilityAim, abilityAimPreview, handleAttemptObjective, executeSpellCast, handleTacticalSkill, handleResolveReaction, inspectTileDetail } = context;
   const {mapFocus,mapPresentation}=context;
   return (<>
@@ -206,7 +208,7 @@ export function CombatBoardMapOverlays({context,effectAreas,feedback}: {context:
                 {abilityDraft&&<BoardActionConfirm draft={abilityDraft} onConfirm={confirmAbilityAim} verb="Confirm ability"/>}
                 <button type="button" onClick={()=>setAbilityAimDraft(null)} className="px-2 py-2 rounded bg-white/10">Cancel</button>
               </div>}
-              {mapPresentation.showMovement&&<CombatBoardMovementOverlay context={context}/>}
+              {mapPresentation.showMovement&&<CombatBoardMovementOverlay context={context} threat={threat}/>}
 
               {/* Compact Inspected Tile Chip */}
               {mapPresentation.showSecondary && inspectedTile && (() => {
@@ -238,7 +240,7 @@ export function CombatBoardMapOverlays({context,effectAreas,feedback}: {context:
 
               <CombatBoardObjectives context={context}/>
 
-              {(!mapPresentation.aiming||feedback.latestRefused)&&<CombatFeedPanel context={context} feedback={feedback}/>}
+              {(!mapPresentation.aiming||feedback.latestRefused)&&<CombatFeedPanel context={context} feedback={feedback} replay={replay}/>}
             </div>
   </>);
 }

@@ -9,7 +9,7 @@ const PAIRING_MS=130;
 /** An event older than this did not cause a new change. */
 const CAUSE_WINDOW_MS=2600;
 const KEPT_EVENTS=80;
-const floatTone=(cue:UnitCue):FloatingText['tone']=>cue.kind==='save'?(cue.helpful?'miss':'condition'):cue.kind==='damage'?'hit':cue.kind==='heal'||cue.kind==='temp'||cue.kind==='revived'?'heal':cue.kind==='down'||cue.kind==='defeated'?'crit':cue.kind==='loss'?'info':'condition';
+export const floatTone=(cue:UnitCue):FloatingText['tone']=>cue.kind==='save'?(cue.helpful?'miss':'condition'):cue.kind==='damage'?'hit':cue.kind==='heal'||cue.kind==='temp'||cue.kind==='revived'?'heal':cue.kind==='down'||cue.kind==='defeated'?'crit':cue.kind==='loss'?'info':'condition';
 
 /** Board-local narration of committed results. Never read by rules or saves. */
 export function useCombatFeedback(context:TacticalBoardViewContext){
@@ -29,6 +29,10 @@ export function useCombatFeedback(context:TacticalBoardViewContext){
   const messages=useRef(new Map<string,{text:FloatingText;at:number;used:boolean}>());
   const live=useRef({units,round,spawnFloat,focusActionAndReturn});
   live.current={units,round,spawnFloat,focusActionAndReturn};
+
+  /** The board as each event left it. State is immutable, so these are references, not copies. */
+  const boards=useRef(new Map<string,typeof units>());
+  const boardBefore=useRef(units);
 
   const queueRef=useRef<(cues:readonly UnitCue[])=>void>(()=>{});
 
@@ -50,7 +54,7 @@ export function useCombatFeedback(context:TacticalBoardViewContext){
     if(saves.length)queueRef.current(saves);
     if(!added.length)return;
     const now=Date.now();
-    for(const e of added)born.current.set(e.id,now);
+    for(const e of added){born.current.set(e.id,now);boards.current.set(e.id,live.current.units);}
     commit([...eventsRef.current,...added]);
     const newest=added[added.length-1];
     setLatest({id:newest.id,at:now});
@@ -93,7 +97,9 @@ export function useCombatFeedback(context:TacticalBoardViewContext){
     const id=()=>'cue-'+(++counter.current);
     const before=eventsRef.current,next=attachCues(before,cues,fresh,currentRound,id);
     const changed=next.findLast((e,i)=>e!==before[i]);
+    next.forEach((e,i)=>{if(e!==before[i])boards.current.set(e.id,current);});
     commit(next);
+    for(const id of boards.current.keys())if(!eventsRef.current.some(e=>e.id===id))boards.current.delete(id);
     // A result joining the event on show must not replay its arrow and callout.
     if(changed)setLatest(prev=>prev?.id===changed.id||before.some(e=>e.id===changed.id)?prev:{id:changed.id,at:now});
   },[commit]);
@@ -134,7 +140,7 @@ export function useCombatFeedback(context:TacticalBoardViewContext){
   const wasPlayerTurn=useRef(playerTurn);
   useEffect(()=>{
     const newest=eventsRef.current.at(-1)?.id??'';
-    if(wasPlayerTurn.current&&!playerTurn){setSinceIndexId(newest);setTurnStartId(null);}
+    if(wasPlayerTurn.current&&!playerTurn){setSinceIndexId(newest);setTurnStartId(null);boardBefore.current=live.current.units;}
     if(!wasPlayerTurn.current&&playerTurn)setTurnStartId(newest);
     wasPlayerTurn.current=playerTurn;
   },[playerTurn]);
@@ -148,6 +154,8 @@ export function useCombatFeedback(context:TacticalBoardViewContext){
   const playerHasActed=turnStartId!==null&&events.at(-1)?.id!==turnStartId;
   /** Shown even while aiming: the player needs to know why nothing happened. */
   const latestRefused=!!latest&&!!events.find(e=>e.id===latest.id)?.refused&&Date.now()-latest.at<5200;
-  return {latestRefused,events,latest,sinceLastTurn,playerTurn,playerHasActed};
+  /** Enemy actions since the players last acted, ready to play again. */
+  const recording=useCallback(()=>[{units:boardBefore.current},...sinceLastTurn.flatMap(event=>{const state=boards.current.get(event.id);return state?[{event,units:state}]:[];})],[sinceLastTurn]);
+  return {recording,latestRefused,events,latest,sinceLastTurn,playerTurn,playerHasActed};
 }
 export type CombatFeedback=ReturnType<typeof useCombatFeedback>;
