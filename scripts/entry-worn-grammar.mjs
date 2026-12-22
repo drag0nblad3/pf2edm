@@ -94,6 +94,12 @@ export function statesSpeed(text,{selector,landFraction}){
   return !!m&&!conditional.test(m.groups.before.replace(worn,''))&&m.groups.mode===selector&&landFraction===(m.groups.half?.5:1);
  });
 }
+/** "When making Strikes with alchemical bombs, you ignore lesser cover." */
+export const statesBombCover=text=>passiveSentences(text).includes('when making strikes with alchemical bombs, you ignore lesser cover.');
+export const statesBombSplash=(text,value)=>passiveSentences(text).includes("if your strike with an alchemical bomb fails (but doesn't critically fail), you gain a +"+value+' item bonus to the splash damage the target of the strike takes.');
+/** The same bonus, but only while the stone sits in a wayfinder.
+ * @param {string} text @param {object} rule */
+export const statesResonance=(text,rule)=>passiveSentences(text).some(s=>s.startsWith('the resonant power grants you ')&&statesRule(s.replace('the resonant power','it'),rule));
 export const statesDexterityCap=(text,value)=>passiveSentences(text).some(s=>!conditional.test(s)&&s.includes('a maximum dexterity modifier of +'+value+' as armor'));
 /** Whether one sentence states this Rule Element: its value, type, every
  * statistic, and exactly the circumstances its predicate names. */

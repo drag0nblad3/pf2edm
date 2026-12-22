@@ -29,7 +29,6 @@ import {sereneWillModifiers,sereneSaveDegree} from '../integration/sereneMutagen
 import {
   timedConsumableOutcomeSaveModifiers,
   timedConsumablePerceptionPenalties,
-  timedPersistentPoisonSaveModifiers,
   timedConsumableManeuverDefense,
   timedConsumableFearSuccessUpgrade,
   timedConsumablePerceptionModifiers,
@@ -478,16 +477,12 @@ export function resolveRolledEffectSave(
   traits?:readonly string[],
   extra:readonly NumericModifier[]=[],
   originTraits?:readonly string[],
-  contributions: {modifierAdjustments?:readonly NumericModifierAdjustment[];degreeAdjustments?:readonly DegreeAdjustment[];effectClock?:CompiledEffectClockContext;damaging?:boolean;affliction?:AfflictionSaveContext;movement?:MovementSaveContext;inflictsPersistentPoison?:boolean;magical?:boolean;hostileEffect?:boolean;spellOrigin?:WornDefenseContext['spellOrigin'];originId?:string;allCombatants?:readonly Combatant[]}={}
+  contributions: {modifierAdjustments?:readonly NumericModifierAdjustment[];degreeAdjustments?:readonly DegreeAdjustment[];effectClock?:CompiledEffectClockContext;damaging?:boolean;affliction?:AfflictionSaveContext;movement?:MovementSaveContext;magical?:boolean;hostileEffect?:boolean;spellOrigin?:WornDefenseContext['spellOrigin'];originId?:string;allCombatants?:readonly Combatant[]}={}
 ){
  const normalized=traits?.map(t=>t.trim().toLowerCase());
  const fear=normalized?.includes('fear')??false;
  const mental=normalized?.includes('mental')??false;
- const result=resolveEffectSave(c,save,normalized,[...extra,...investigationSaveModifiers(c,contributions.originId),...deadweightSaveModifiers(c.conditions,contributions.movement),...mountainMovementDefense(activeClassStance(c),contributions.movement?.forcedMovement===true||contributions.movement?.inflictsProne===true),...earthbondSaveModifiers(c,contributions.movement?.forcedMovement),...(contributions.movement?.inflictsProne?classFeatGroundDefense(c,'prone-save'):[]),...timedPersistentPoisonSaveModifiers(
-   c.conditions,
-   save,
-   contributions.inflictsPersistentPoison===true
- ),...armorSaveCandidates(
+ const result=resolveEffectSave(c,save,normalized,[...extra,...investigationSaveModifiers(c,contributions.originId),...deadweightSaveModifiers(c.conditions,contributions.movement),...mountainMovementDefense(activeClassStance(c),contributions.movement?.forcedMovement===true||contributions.movement?.inflictsProne===true),...earthbondSaveModifiers(c,contributions.movement?.forcedMovement),...(contributions.movement?.inflictsProne?classFeatGroundDefense(c,'prone-save'):[]),...armorSaveCandidates(
    c.armorCheck,
    c.playerAttributes?.dex,
    save,

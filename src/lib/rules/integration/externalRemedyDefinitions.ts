@@ -1,20 +1,22 @@
 import type {Combatant,ConditionInstance,ConsumableItem} from '../../../types/pf2e';
 import {lookupEquipment} from '../../equipmentCompendium';
+import {itemEntries} from '../imports/compiledEntries';
 import type {NumericModifier} from '../resolution/modifiers';
-type Remedy={condition:'Frightened'|'Sickened';target:'self'|'ally';requireCondition:boolean;evidence:string} & ({kind:'reduce';amount:1;immunitySeconds?:number}|{kind:'recovery-save';bonus:number;seconds:number});
-const rows:Readonly<Record<string,Remedy>>={
- 'equipment:TaC5Eln00j3PMyiu':{kind:'reduce',condition:'Frightened',amount:1,target:'ally',requireCondition:false,immunitySeconds:3600,evidence:'reduces the value of its frightened condition by 1 and becomes temporarily immune to any serene smelling salts for 1 hour.'},
- 'equipment:KlI5oBAsPCL5OyH5':{kind:'reduce',condition:'Sickened',amount:1,target:'self',requireCondition:true,evidence:'Sickened] value by 1.'},
- 'equipment:cHKqK8g9dS3GJ58F':{kind:'recovery-save',condition:'Sickened',target:'ally',requireCondition:true,bonus:2,seconds:3600,evidence:'+2 item bonus to that save and to all saving throws to reduce the sickened condition for 1 hour.'},
- 'equipment:HNacrCOSJKJ6zn5t':{kind:'recovery-save',condition:'Sickened',target:'ally',requireCondition:true,bonus:3,seconds:3600,evidence:'+3 item bonus to that save and to all saving throws to reduce the sickened condition for 1 hour.'},
- 'equipment:Qcla3yTa1MzcpMjb':{kind:'recovery-save',condition:'Sickened',target:'ally',requireCondition:true,bonus:4,seconds:3600,evidence:'+4 item bonus to that save and to all saving throws to reduce the sickened condition for 1 hour.'},
-};
-export function externalRemedySource(id:string|undefined){
- if(!id||!Object.hasOwn(rows,id))return;
- const source=lookupEquipment(id),row=rows[id];
- return source?.type==='consumable'&&source.category==='other'&&source.usage==='held-in-one-hand'&&source.t.includes('consumable')&&
-  (source.stats.uses as {max?:unknown}|undefined)?.max===1&&/^Activate 1 (?:\(manipulate\)|Interact)\n/.test(source.d)&&source.d.includes(row.evidence)?row:undefined;
-}
+type Remedy={condition:'Frightened'|'Sickened';target:'self'|'ally';requireCondition:boolean} & ({kind:'reduce';amount:number;immunitySeconds?:number}|{kind:'recovery-save';bonus:number;seconds:number});
+const count=(n:unknown):n is number=>Number.isSafeInteger(n)&&Number(n)>0;
+/** A salve or salts that ease one condition, as the compiled entry states it. */
+const remedies=new Map<string,Remedy>(itemEntries.flatMap((entry):[string,Remedy][]=>{
+ const effect=entry.actions[0]?.effects[0];
+ if(effect?.type!=='item.treatment')return [];
+ const {condition,target,needsCondition,reduce,immunitySeconds,immediateSave,itemBonus,seconds}=effect.data;
+ if(entry.actions[0].effects.length===1&&(condition==='Frightened'||condition==='Sickened')&&(target==='self'||target==='self-or-creature-in-reach')){
+  const base={condition,target:target==='self'?'self':'ally',requireCondition:needsCondition===true} as const;
+  if(count(reduce)&&immediateSave===undefined&&(immunitySeconds===undefined||count(immunitySeconds)))return [[entry.sourceId,{...base,kind:'reduce',amount:reduce,...(immunitySeconds===undefined?{}:{immunitySeconds})}]];
+  if(condition==='Sickened'&&immediateSave==='fortitude'&&reduce===undefined&&count(itemBonus)&&count(seconds))return [[entry.sourceId,{...base,kind:'recovery-save',bonus:itemBonus,seconds}]];
+ }
+ throw Error('Unsupported compiled treatment: '+entry.sourceId);
+}));
+export const externalRemedySource=(id:string|undefined)=>id&&lookupEquipment(id)?remedies.get(id):undefined;
 export function externalRemedy(item:ConsumableItem|undefined){
  const r=externalRemedySource(item?.equipmentSourceId);
  return r&&item&&item.category==='other'&&lookupEquipment(item.equipmentSourceId!)?.n===item.name&&!item.infused&&!item.quickAlchemyExpiry&&!item.healFormula?r:undefined;
