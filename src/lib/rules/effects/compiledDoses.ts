@@ -11,7 +11,7 @@ export interface CompiledDose {
  damageResistances?:readonly DamageRow[];damageWeaknesses?:readonly DamageRow[];bloodBooster?:true;retaliation?:{readonly element:string;readonly formula:string;readonly adjacentMeleeHits:boolean};
  landSpeed?:{readonly type:'status'|'item';readonly value:number};climbSpeed?:number;swimSpeed?:number;swimEqualsLand?:true;flySpeed?:number;flySpeedCappedByLand?:true;leapDistance?:number;stepIntoDifficult?:true;
  darkvision?:true;waterBreathing?:true;targetingRange?:number;targetingConcealment?:true;bombCoverReduction?:true;stoneFist?:true;
- temporaryHp?:true;fastHealing?:true;recoveryDCDecrease?:number;quickenedActions?:readonly string[];
+ temporaryHp?:true;/** Once, on use, until lost or until the time is up. */initialTemporaryHp?:number;fastHealing?:true;recoveryDCDecrease?:number;quickenedActions?:readonly string[];
  perceptionBonus?:true;discoveryBonus?:number;perceptionDCBonus?:true;disarmDCBonus?:number;
  /** A save activity the user may take while the dose lasts. */
  lentActivity?:LentActivity;
@@ -69,6 +69,7 @@ function benefit(g:Grant):Benefit|undefined{
   case 'targeting':return g.hiddenDC===5&&g.ignoresConcealed===true&&Number(g.rangeFt)>0?{targetingRange:Number(g.rangeFt)}:undefined;
   case 'cover-reduction':return g.attack==='alchemical-bomb'?{bonus:value,bombCoverReduction:true}:undefined;
   case 'fist':return g.formula==='1d6'&&g.damageType==='bludgeoning'&&g.removesTrait==='nonlethal'?{stoneFist:true}:undefined;
+  case 'temporary-hp':return {initialTemporaryHp:value};
   case 'temporary-hp-each-turn':return {bonus:value,temporaryHp:true};
   case 'fast-healing':return {bonus:value,fastHealing:true};
   case 'recovery-dc-decrease':return {recoveryDCDecrease:value};
