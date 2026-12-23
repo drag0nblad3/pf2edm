@@ -10,7 +10,7 @@ import type {ActionRequest} from '../core/contracts';
 import type {DieRoller} from '../resolution/checks';
 import type {SaveAbilityGeometry} from './reviewedSaveAbility';
 import {isEnemySaveSpell,saveAbilityKey,saveAbilityMayMove,type SaveAbility} from './reviewedSaveAbilityDefinition';
-import {resolveExplicitSaveOutcome} from './spellSaveOutcomes';
+import {resolveExplicitSaveOutcome,settleOutcomeDurations} from './spellSaveOutcomes';
 import {settleSaveOutcome,settleSpellSaveOutcome} from './saveOutcomeSettlement';
 import {applyLiveCompiledEffect} from './liveCompiledEffects';
 import {publishedAfflictionByItem} from '../imports/publishedAfflictions';
@@ -24,7 +24,9 @@ export const scaleAbilityDamage=(base:readonly DamagePacket[],multiplier:0|0.5|1
  scaleDamageRoll(base.map((p,i)=>({...p,source:String(i)})),multiplier,'whole-roll').components.map(({source:_source,...p})=>p).filter(p=>p.amount>0);
 export function settleReviewedSaveAbilityOutcome(state:readonly Combatant[],d:SaveAbility,r:ActionRequest,targetId:string,degree:DegreeOfSuccess,base:DamagePacket[],g:SaveAbilityGeometry,roll:DieRoller,windows?:ReturnType<typeof createDamageWindows>){
  if(isEnemySaveSpell(d))return {...settleSpellSaveOutcome(state,d.nativeAbility.spell,r.actorId,targetId,degree,base,g,roll,d.dc,r.id,windows),affliction:undefined};
- const outcome=resolveExplicitSaveOutcome(d.outcomes,degree,base,{originId:r.actorId,targetId},saveAbilityMayMove(d));
+ // Only the result this creature got rolls anything.
+ const settled=settleOutcomeDurations({...settleOutcomeDurations(d.outcomes,()=>1),[degree]:d.outcomes[degree]},roll);
+ const outcome=resolveExplicitSaveOutcome(settled,degree,base,{originId:r.actorId,targetId},saveAbilityMayMove(d));
  if(base.length>1)outcome.packets=scaleAbilityDamage(base,d.outcomes[degree].damageMultiplier);
  const hasFloor=Object.values(d.outcomes).some(o=>o.conditions.some(c=>c.conditionFloor));
  if(hasFloor||outcome.conditions.some(c=>c.compelledApproach||c.name==='Charmed'||c.magicalSleep))outcome.conditions=outcome.conditions.map(c=>({...c,sourceId:r.actorId,applicationId:r.id,...(c.name==='Sickened'?{spellDC:d.dc}:{})}));

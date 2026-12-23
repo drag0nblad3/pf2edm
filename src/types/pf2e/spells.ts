@@ -27,6 +27,8 @@ export interface SpellSaveOutcomeCondition {
   conditionFloor?:true;
   expiresWithConditionName?:ConditionName;
   durationRounds?: number;
+  /** Rounds rolled when the result is known; reviewed nonspell activities only. */
+  durationDie?: 4 | 6 | 8 | 10;
   expiresOn?: 'caster' | 'target';
   expiresAt?: 'start' | 'end';
 }

@@ -5,6 +5,7 @@ import {coatingEffects} from './entry-coating-grammar.mjs';
 import {ignoresRepeatDose,parseAffliction} from './entry-affliction-grammar.mjs';
 import {doseConfirmation,doseEffects,doseRider} from './entry-dose-grammar.mjs';
 import {counteractEffects} from './entry-counteract-grammar.mjs';
+import {parseAmmunition} from './entry-ammunition-grammar.mjs';
 import {parseBomb} from './entry-bomb-grammar.mjs';
 import {parseLight} from './entry-light-grammar.mjs';
 import {parseRune} from './entry-rune-grammar.mjs';
@@ -111,8 +112,8 @@ export function parseItemEffects(text,{flavor=[],unplayed:reviewed=[]}={}){
  return unused.size||!effects.length||effects.some(e=>e.data.seconds===0&&e.type==='item.timed-effect'||e.data.grants?.some(g=>g.kind==='retaliation'&&!g.formula))?undefined:{effects,unplayed};
 }
 /** An item that states facts rather than an activity: a bomb's Strike, a
- * rune's grant or a light. The whole text or nothing, as above.
- * @param {'bomb'|'rune'|'light'|'snare'} kind
+ * rune's grant, a light or a piece of ammunition. The whole text or nothing, as above.
+ * @param {'bomb'|'rune'|'light'|'ammunition'|'snare'} kind
  * @param {string} text @param {{flavor?:readonly string[],unplayed?:readonly string[]}} [reviewed]
  * @param {string} [html] The text with its links, for a snare.
  * @returns {{effects:any[],unplayed:string[]}|undefined} */
@@ -122,7 +123,7 @@ export function parseItemFacts(kind,text,{flavor=[],unplayed:reviewed=[]}={},htm
  if(unused.size||!list.length)return;
  const type=kind==='bomb'?'strike.bomb':'item.'+kind;
  if(kind!=='rune'){
-  const data=kind==='bomb'?parseBomb(list):parseLight(list);
+  const data=kind==='bomb'?parseBomb(list):kind==='ammunition'?parseAmmunition(list):parseLight(list);
   return data&&{effects:[{id:kind,type,data}],unplayed:[...reviewed]};
  }
  const rune=parseRune(list);

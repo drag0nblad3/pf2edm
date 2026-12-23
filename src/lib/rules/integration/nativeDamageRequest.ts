@@ -26,6 +26,7 @@ import {routeNativeAuthoredDamageItem,USE_AUTHORED_DAMAGE_ITEM} from './nativeAu
 import {routeNativeBlast,ELEMENTAL_BLAST,type BlastActionChoice} from './nativeElementalBlast';
 import {routeNativeBomb,THROW_BOMB,QUICK_BOMBER,type BombChoice} from './nativeBomb';
 import {routePlayerSaveAbility,ENERGY_MUTAGEN_BURST} from './playerSaveAbilities';
+import {ITEM_ACTIVITY} from '../effects/compiledItemActivities';
 import {LENT_ACTIVITY} from './reviewedSaveAbilityDefinition';
 import {DRAGONBLOOD_BREATH_KEY} from './ancestryAuthority';
 import type {ActionRequest,ReactionDecision,RandomSource} from '../core/contracts';
@@ -117,10 +118,10 @@ export function routeNativeDamageRequest(snapshot:RuleSnapshot<Combatant[]>,requ
    if((snapshot.state.find(a=>a.id===actorId)?.eidolonFeatureSourceId===DRAGON_EIDOLON)!==(actionId===DRAGON_BREATH))throw Error('Invalid breath source');
    if(typeof choices?.aimX!=='number'||typeof choices?.aimY!=='number')throw Error('Invalid pending breath aim');
    route=routePlayerSaveAbility(snapshot,id,actorId,{kind:'breath',aim:{x:choices.aimX,y:choices.aimY}},g,random,decision);
- }else if(actionId===ENERGY_MUTAGEN_BURST||actionId.startsWith(LENT_ACTIVITY)){
-   const aimed=typeof choices?.aimX==='number'&&typeof choices.aimY==='number'?{aim:{x:choices.aimX,y:choices.aimY}}:undefined,lent=actionId!==ENERGY_MUTAGEN_BURST;
+ }else if(actionId===ENERGY_MUTAGEN_BURST||actionId.startsWith(LENT_ACTIVITY)||actionId.startsWith(ITEM_ACTIVITY)){
+   const aimed=typeof choices?.aimX==='number'&&typeof choices.aimY==='number'?{aim:{x:choices.aimX,y:choices.aimY}}:undefined,lent=actionId!==ENERGY_MUTAGEN_BURST,spent=actionId.startsWith(ITEM_ACTIVITY);
    if(targetIds.length||Object.keys(choices??{}).length!==(aimed?2:0)||!aimed&&!lent)throw Error('Invalid pending area aim');
-   route=routePlayerSaveAbility(snapshot,id,actorId,lent?{kind:'lent-activity',sourceId:actionId.slice(LENT_ACTIVITY.length),...aimed}:{kind:'energy-mutagen',...aimed!},g,random,decision);
+   route=routePlayerSaveAbility(snapshot,id,actorId,spent?{kind:'item-activity',sourceId:actionId.slice(ITEM_ACTIVITY.length),...aimed}:lent?{kind:'lent-activity',sourceId:actionId.slice(LENT_ACTIVITY.length),...aimed}:{kind:'energy-mutagen',...aimed!},g,random,decision);
  }else if(actionId==='actions:dwA0wfUaRf4aT0eB'){
    const mode=choices?.damageMode;
    if(mode!=='piercing'&&mode!=='bludgeoning'&&mode!=='slashing')throw Error('Invalid dart mode');

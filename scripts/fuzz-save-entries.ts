@@ -42,8 +42,10 @@ export interface PublishedSave {
 const names=['Drained','Doomed','Frightened','Slowed','Stunned','Clumsy','Enfeebled','Sickened','Stupefied','Dazzled','Blinded','Deafened','Fatigued','Fleeing','Prone','Off-Guard','Immobilized','Confused','Paralyzed'];
 const spans=/for (\d+) (round|minute)|until the start of (?!the target|the creature)the [\w -]+['’]s next turn/;
 const lasting=(text:string)=>{const m=spans.exec(text);return !m?undefined:m[1]?Number(m[1])*(m[2]==='minute'?10:1):1;};
+/** "Frightened 3 and fleeing for 1 round": fear fades by itself, so the time is the other's. */
+const fades=/^frightened \d and [a-z]+ for /i;
 /** Name to "value/rounds". A condition lasts for the first time named after it. */
-const conditionsIn=(text:string,rounds?:number)=>Object.fromEntries(names.flatMap(n=>{const m=new RegExp('\\b'+n+'\\b(?: (\\d))?','i').exec(text);return m?[[n,(m[1]??'')+'/'+(rounds??lasting(text.slice(m.index))??'')]]:[];}));
+const conditionsIn=(text:string,rounds?:number)=>Object.fromEntries(names.flatMap(n=>{const m=new RegExp('\\b'+n+'\\b(?: (\\d))?','i').exec(text);return m?[[n,(m[1]??'')+'/'+(rounds??(fades.test(text.slice(m.index))?undefined:lasting(text.slice(m.index)))??'')]]:[];}));
 /** Feet moved, away from the creature or (negative) toward it. */
 const movedIn=(text:string)=>{const m=/\b(push|pull)ed (?:back )?(\d+) feet/.exec(text);return m?Number(m[2])*(m[1]==='push'?1:-1):undefined;};
 /** What the document's own markup says. */

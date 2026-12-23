@@ -97,6 +97,10 @@ export function strikeVariantRequest(id:string,actorId:string,actionId:string,ta
  return {id,actorId,actionId,targetIds:[targetId],choices:{weaponId}};
 }
 /** Merge a variant's damage contributions into the activity's. */
+/** Extra damage from what was activated for this Strike, on top of any before it. */
+export function withActivatedDamage(base:StrikeDamageContributions|undefined,extra:NonNullable<StrikeDamageContributions['activatedDamage']>):StrikeDamageContributions|undefined{
+ return extra.length?{...base,activatedDamage:[...base?.activatedDamage??[],...extra]}:base;
+}
 export function withVariantDamage(base:StrikeDamageContributions|undefined,extra:StrikeDamageContributions|undefined):StrikeDamageContributions|undefined{
  if(!extra)return base;
  return {...base,...extra,diceOverrides:[...base?.diceOverrides??[],...extra.diceOverrides??[]],
