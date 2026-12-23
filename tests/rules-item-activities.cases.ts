@@ -28,12 +28,12 @@ const use=(state:Combatant[],choice:PlayerSaveChoice,g=field(),roll=.5)=>routePl
 
 // The player sees who it would reach, and nothing is used up until they agree.
 {
- const state=[user(LAVA),foe,friend],shown:{text?:string;options:{label:string}[];onPick:(i:number)=>void}[]=[],used:PlayerSaveChoice[]=[];
+ const state=[user(LAVA),foe,friend],shown:{text?:string;options:{label:string}[];onPick:()=>void}[]=[],used:PlayerSaveChoice[]=[];
  const ask=(g=field(),aim:{x:number;y:number}|undefined={x:8,y:5})=>chooseItemActivity(state,state[0],'copy',aim,g,c=>shown.push(c),c=>used.push(c));
  assert.equal(ask(),undefined);
  assert.match(shown[0].text!,/5d6 fire · 20 ft burst within 70 ft · Reflex DC 21.*Foe, Friend/);
- shown[0].onPick(1);assert.equal(used.length,0);
- shown[0].onPick(0);assert.deepEqual(used,[{kind:'item-activity',sourceId:LAVA,aim:{x:8,y:5}}]);
+ assert.equal(used.length,0);
+ shown[0].onPick();assert.deepEqual(used,[{kind:'item-activity',sourceId:LAVA,aim:{x:8,y:5}}]);
  assert.match(chooseItemActivity(state,state[0],'copy',undefined,field(),()=>{},()=>{})!,/Select a square/);
  const walls=Array.from({length:12},(_,y)=>({x:5,y,terrain:'wall'}));
  assert.match(ask(field(walls))!,/out of range or blocked/);

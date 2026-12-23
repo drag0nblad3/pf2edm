@@ -43,11 +43,11 @@ export function heldItemActivity(actor:Combatant,sourceId:string):OwnedSaveAbili
 /** What an activity does, in one line for its button. */
 export function saveActivityLabel({damage,target,save,dc,outcomes}:Pick<OwnedSaveAbility,'damage'|'target'|'save'|'dc'|'outcomes'>):string{
  const suffers=outcomes.failure.conditions.map(c=>c.name+(c.value?' '+c.value:'')).join(', ');
- return [damage.map(d=>d.formula+' '+d.type).join(' + '),suffers?'failure: '+suffers:'',target.kind==='area'?target.sizeFt+' ft '+target.shape+(target.rangeFt>target.sizeFt||target.shape==='burst'?' within '+target.rangeFt+' ft':''):target.rangeFt+' ft',save[0].toUpperCase()+save.slice(1)+' DC '+dc].filter(Boolean).join(' · ');
+ return [damage.map(d=>d.formula+' '+d.type).join(' + '),suffers?'Failure: '+suffers:'',target.kind==='area'?target.sizeFt+' ft '+target.shape+(target.rangeFt>target.sizeFt||target.shape==='burst'?' within '+target.rangeFt+' ft':''):target.rangeFt+' ft',save[0].toUpperCase()+save.slice(1)+' DC '+dc].filter(Boolean).join(' · ');
 }
 /** Shows who a held item would reach before it is used up; its user decides. */
 export function chooseItemActivity(state:readonly Combatant[],actor:Combatant,itemId:string,aim:{x:number;y:number}|undefined,g:SaveAbilityGeometry|undefined,
- show:(choice:{title:string;text?:string;options:{label:string}[];onPick:(index:number)=>void})=>void,use:(choice:PlayerSaveChoice)=>void):string|undefined{
+ show:(choice:{title:string;text?:string;options:{label:string}[];onPick:()=>void})=>void,use:(choice:PlayerSaveChoice)=>void):string|undefined{
  const sourceId=actor.consumables?.find(i=>i.id===itemId)?.equipmentSourceId,d=sourceId?heldItemActivity(actor,sourceId):undefined;
  if(!sourceId||!itemSaveActivity(sourceId))return 'This item has no supported use here';
  if(!g||!d||d.target.kind!=='area')return 'Draw it before using it';
@@ -56,8 +56,8 @@ export function chooseItemActivity(state:readonly Combatant[],actor:Combatant,it
  const at=around?undefined:{x:aim!.x,y:aim!.y},targets=planReviewedSaveAbilityTargets(state,actor,d,reviewedSaveAbilityRequest('preview:item-activity',actor.id,d.id,{kind:'area',...(at?{aim:at}:{})}),g);
  if(!targets)return 'That square is out of range or blocked';
  const names=targets.map(t=>state.find(c=>c.id===t.id)?.name??t.id);
- show({title:'Use '+d.source.name+' ('+d.actions+' actions)?',text:saveActivityLabel(d)+'. It is used up and affects: '+(names.join(', ')||'no creatures')+'.',options:[{label:'Use it'},{label:'Keep it'}],
-  onPick:i=>{if(i===0)use({kind:'item-activity',sourceId,...(at?{aim:at}:{})});}});
+ show({title:'Use '+d.source.name+' ('+d.actions+' actions)?',text:saveActivityLabel(d)+'. It is used up and affects: '+(names.join(', ')||'no creatures')+'.',options:[{label:'Use it'}],
+  onPick:()=>use({kind:'item-activity',sourceId,...(at?{aim:at}:{})})});
 }
 /** Existing player ownership and dynamic DC projections feed the same native
  * save-batch transaction used for monster abilities. No caller-supplied dice,
