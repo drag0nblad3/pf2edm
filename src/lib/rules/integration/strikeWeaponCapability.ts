@@ -82,6 +82,11 @@ function reviewedWaterStanceWeapon(a:Combatant,w:WeaponAttack):boolean{
 export function strikeWeaponTraitIssue(a:Combatant,w:WeaponAttack,encounter:StrikeGeometry['encounter'],finiteRuntime=false):string|undefined{
  if(hasStrikeSplash(w)){
   const splash=ownedStrikeSplash(a,w,encounter);
+  if(a.side==='pc'&&!('issue' in splash)){
+   // The splash is the ammunition's; everything else about the weapon still counts.
+   const plain=(v:WeaponAttack)=>v.id===w.id?{...v,traits:v.traits.filter(t=>t!=='splash')}:v;
+   return strikeWeaponTraitIssue({...a,weapons:a.weapons.map(plain)},plain(w),encounter,finiteRuntime);
+  }
   return 'issue' in splash?splash.issue:strikeSplashAdmissionIssue(w,splash.packets);
  }
  const kickback=kickbackAdmissionTraits(a,w,encounter);

@@ -5,6 +5,7 @@ import { stackModifiers,type NumericModifier } from '../resolution/modifiers';
 import {targetDistanceFact} from './wornRules';
 import {activeWornSource,aidsWearer,guardsWearer,wornCatalog,wornItem,wornMatches,wornResonance,wornRevision,type WornCatalogItem} from './wornCatalog';
 import {EIDOLON_PRESETS} from '../../pf2eCompanions';
+import {armorSpellheart} from '../effects/spellhearts';
 import {confirmedEidolonInvestment} from './eidolonInvestmentSource';
 import {sharedEidolonResilient} from './eidolonEquipment';
 import { explicitRuneTier } from './equipmentProvenance';
@@ -40,6 +41,8 @@ export function activeWornItems(pc:WornOwner){
  }
  const stone=resonantStone(pc.inventory??[]),resonance=wornResonance(stone?.equipmentSourceId);
  if(resonance)active.push(resonance);
+ const heart=armorSpellheart(pc.inventory??[]),heartItem=heart&&wornItem(heart.equipmentSourceId!);
+ if(heartItem)active.push(heartItem);
  return {active,issues};
 }
 /** Existing valid worn items retain priority when restoring an older save.

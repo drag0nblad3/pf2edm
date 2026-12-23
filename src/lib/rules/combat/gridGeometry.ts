@@ -72,6 +72,11 @@ export function footprintCells(c:Footprint):{x:number;y:number}[] {
   for(let dy=0;dy<n;dy++)for(let dx=0;dx<n;dx++)out.push({x:c.x+dx,y:c.y+dy});
   return out;
 }
+/** The four corners of a creature's space as grid intersections. */
+export function footprintCorners(c:Footprint):{x:number;y:number}[]{
+ const n=footprintWidth(c);
+ return [{x:c.x,y:c.y},{x:c.x+n,y:c.y},{x:c.x,y:c.y+n},{x:c.x+n,y:c.y+n}];
+}
 export function occupiedSquareKeys(c:Footprint):string[]{return footprintCells(c).map(p=>tileKey(p.x,p.y));}
 /** One creature's footprint at any anchor. Its shape does not depend on the
  * anchor, so a path search resolves it once instead of copying the actor. */

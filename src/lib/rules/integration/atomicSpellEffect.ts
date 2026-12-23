@@ -48,6 +48,7 @@ import {effectiveSpellRank as castRank,resolveSpellDC} from './spellChecks';
 import {castigationKind,withCastigation,communalHealingIssue,planVitalityRiders,applyVitalityRider,VITALITY_RIDER} from './vitalityRiders';
 import {bloodMagicChoice,bloodMoveIssue,settleBloodMagicModifier} from './sorcererBloodMagic';
 import {devotionFeatChoice,devotionFeatIssue,withDevotionFeat,DEVOTION_FEAT_DEBIT} from './devotionFeats';
+import {afterSpellheartCast,grantSpellheart} from '../effects/spellhearts';
 import {shapeSpell,shapePrimitiveProfile,spellshapeIssue,spellshapeKind,payForSpellshape,spellshapeSource,SPELLSHAPE_DEBIT} from './spellshapes';
 export {compiledEffectSpellRequest,compiledAllocatedSpellRequest,compiledAreaSpellRequest,compiledMultiAreaSpellRequest,compiledEmanationSpellRequest} from './compiledSpellRequests';
 const source:RuleSource={id:'spell:compiled-effect',kind:'spell',name:'Cast a reviewed effect'};
@@ -281,6 +282,9 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
     changes.push(...spellDefenseChanges(state,request,actualSource));
    if(status==='completed'&&primitive&&spell&&witchHex(spell)&&openWitchPatronTrigger([...state],request.actorId,g.round).some((actor,i)=>actor!==state[i]))
     changes.push({id:request.id+':hex-patron',type:'spell.hex-patron',entityId:request.actorId,source:actualSource,data:{round:g.round}});
+   // A spellheart's own benefit follows the completed spell.
+   if(status==='completed'&&primitive&&spell&&caster&&afterSpellheartCast(caster,spell).length)
+    changes.push({id:request.id+':spellheart',type:'spell.spellheart',entityId:request.actorId,source:actualSource,data:{}});
    return changes;
   },
   mutate:(state,change)=>{
@@ -290,6 +294,10 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
     if(change.type==='spell.composition-replace'){
      if(!primitive||!spell||!isBardComposition(spell)||change.id!==request.id+':composition-replace'||change.entityId!==request.actorId||change.source.id!==actualSource.id)throw Error('Unbound composition replacement receipt');
      return clearBardComposition([...state],change.entityId);
+    }
+    if(change.type==='spell.spellheart'){
+     if(!primitive||!spell||change.id!==request.id+':spellheart'||change.entityId!==request.actorId||change.source.id!==actualSource.id)throw Error('Unbound spellheart receipt');
+     return state.map(a=>a.id===change.entityId?grantSpellheart(a,spell):a);
     }
     if(change.type==='spell.hex-patron'){
      if(!primitive||!spell||!witchHex(spell)||change.id!==request.id+':hex-patron'||change.entityId!==request.actorId||change.data.round!==g.round||change.source.id!==actualSource.id)throw Error('Unbound hex patron receipt');

@@ -15,7 +15,7 @@ export const isLoreSelector=(selector:string)=>/^[a-z]+(?:-[a-z]+)*-lore$/.test(
 /** The stone sits in the wearer's wayfinder, both invested. */
 export const resonantFact='item:resonant';
 /** Traits of the effect being saved against. */
-export const wornEffectTraits:readonly string[]=['unholy','fear','emotion','mental','light','visual','detection','revelation','scrying','illusion','auditory','olfactory','inhaled','disease','poison'];
+export const wornEffectTraits:readonly string[]=['unholy','fear','emotion','mental','light','visual','detection','revelation','scrying','illusion','auditory','olfactory','inhaled','disease','poison','death','void','morph','polymorph','sonic','linguistic'];
 export const wornOriginTraits:readonly string[]=['unholy','fiend','swarm'];
 export const wornInflictedConditions:readonly string[]=['prone','dazzled','confused','controlled','frightened','stupefied'];
 /** The attack is a reaction to the wearer's own movement. */

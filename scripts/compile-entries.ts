@@ -4,8 +4,10 @@
 // An entry whose text fully compiles still waits for headless verification
 // (3.2), so the compiler itself never emits one as automated: only
 // fuzz-compiled-content.ts --certify does, after running it.
+import {spellheartUsage} from '../src/lib/rules/imports/spellheartRules';
 import fs from 'node:fs';
 import path from 'node:path';
+import {OVERCHARGE,inscriptionEffect,readInscription} from './entry-inscription';
 import {fileURLToPath} from 'node:url';
 import dni from '../src/data/compendium/content-dni.json';
 import type {ActionDefinition,CompiledEntry,CompiledResource,CompiledTrigger,EffectDefinition,Predicate,RuleCost,RuleElement,RuleSource,SourceKind} from '../src/lib/rules/core/contracts';
@@ -15,7 +17,9 @@ import {loadLocalization} from './primitive-localization-source.mjs';
 import {hasSentence,onlyFlavor,parseAfflictionEffects,parseEffects,parseItemEffects,parseItemFacts,parseShortFlight,toggledModifier} from './entry-effects-grammar.mjs';
 import overrideFile from '../src/data/compendium/ir-overrides.json';
 import {readGrantedActivity} from './entry-granted-activity';
+import {readItemActivity} from './entry-item-activity';
 import {linkedGrants} from './entry-linked-effect';
+import {ammunitionFits} from './entry-ammunition-grammar.mjs';
 import {spellBenefit} from './entry-spell-effect';
 import {readSpellSave} from './entry-spell-save';
 import {impliedActivation,parseActivation} from './entry-activation-grammar.mjs';
@@ -35,10 +39,14 @@ import {nativeOptionDomain} from '../src/lib/rules/core/nativeRollOptions';
 import {formulaFacts} from '../src/lib/rules/core/foundryFormula';
 import creatureCatalog from '../src/data/compendium/creatures.json';
 import spellCatalog from '../src/data/compendium/spells.json';
+import spellPrograms from '../src/data/compendium/primitive-spell-actions.json';
+import {isSpellheart,readSpellheart,type SpellFacts} from './entry-spellheart';
+import {afterItemSpell} from '../src/lib/rules/imports/spellheartRules';
 import equipmentCatalog from '../src/data/compendium/equipment.json';
 import {RuleRegistry} from '../src/lib/rules/core/ruleRegistry';
 import {triggerOptions} from '../src/lib/rules/core/triggerOptions.mjs';
 import {parseUses} from './entry-use-grammar.mjs';
+import {linkedUse} from './entry-linked-use';
 import {trainedRequirement} from './entry-talisman-grammar.mjs';
 import {insteadOfFalling,parseRequirement,parseTrigger} from './entry-triggers-grammar.mjs';
 
@@ -104,6 +112,11 @@ const frequencyAgrees=(text:string,max:number,per:string)=>
  * curses apply only while slotted or active. */
 const passiveSource=(d:SourceDoc,root?:SourceDoc)=>!root&&(d.type==='heritage'||d.type==='feat'&&['feats','class-features','ancestry-features'].includes(d.pack)&&d.system.actionType?.value==='passive'||
  ['equipment','armor','weapon','shield'].includes(d.type));
+/** Where an owned item must be for its owner to activate it. */
+function usedFrom(d:SourceDoc):string|undefined{
+ const usage=String(d.system.usage?.value??'');
+ return d.type==='shield'?'held shield':d.type==='armor'?'worn armor':d.type==='equipment'&&/^(?:worn|tattooed-on-the-body$|held-in-(?:one|two)-hands?$)/.test(usage)?usage:undefined;
+}
 export const isWorn=(d:SourceDoc)=>d.type==='equipment'&&String(d.system.usage?.value).startsWith('worn');
 type OptionDomain=(option:string)=>'closed'|'open'|undefined;
 const registry=new RuleRegistry();
@@ -162,12 +175,12 @@ function passiveRules(raw:unknown,id:string,source:RuleSource,worn=false):RuleEl
 
 /** All of them, or nothing. */
 const everyRule=(parts:readonly (RuleElement[]|undefined)[]):RuleElement[]|undefined=>parts.every(p=>p!==undefined)?parts.flat():undefined;
-export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverrides[string],glossary?:(key:string,name:string,root:SourceDoc)=>Reading|undefined,texts:Glossary={},linked?:SourceDoc,forms:readonly SourceDoc[]=[]):CompiledEntry|undefined{
+export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverrides[string],glossary?:(key:string,name:string,root:SourceDoc)=>Reading|undefined,texts:Glossary={},linked?:SourceDoc,forms:readonly SourceDoc[]=[],effectNamed:(name:string)=>SourceDoc|undefined=()=>undefined,areaOf:(link:string)=>string|undefined=()=>undefined):CompiledEntry|undefined{
  const kind=root?(root.type==='hazard'?'hazard':'creature'):sourceKind(d);
  if(!kind)return;
  const base={sourceId:d.id,sourceKind:kind};
  const empty={rules:[],actions:[],triggers:[],resources:[]};
- if(override&&(Object.keys(override).some(k=>!['flavor','unplayed','worn','printed'].includes(k))||!override.flavor?.length&&!override.unplayed?.length&&!override.worn?.length&&!override.printed?.length||override.worn&&(root||!isWorn(d))||isExcluded(d,root)))throw Error('Invalid correction: '+d.id);
+ if(override&&(Object.keys(override).some(k=>!['flavor','unplayed','worn','printed'].includes(k))||!override.flavor?.length&&!override.unplayed?.length&&!override.worn?.length&&!override.printed?.length||override.worn&&(root||!isWorn(d)&&!isSpellheart(d))||isExcluded(d,root)))throw Error('Invalid correction: '+d.id);
  if(isExcluded(d,root))return {...base,status:'dni',unresolvedClauses:[],...empty};
  const system=d.system,unresolved:string[]=[],resources:CompiledResource[]=[],triggers:CompiledTrigger[]=[],actions:ActionDefinition[]=[];
  let html=typeof system.description?.value==='string'?system.description.value:'';
@@ -176,6 +189,13 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
 
  const benefit=d.type==='spell'?formSpell(d,forms,source,override,clauses.get(d.id)??[])??(linked?linkedSpell(d,linked,source,override,clauses.get(d.id)??[]):undefined)??saveSpell(d,source,override,clauses.get(d.id)??[]):undefined;
  if(benefit)return {...base,...benefit};
+ // A wand or scroll: its owner casts the spell in it, which owns every cost but the item's own use.
+ const held=!root&&!override&&!clauses.has(d.id)?readInscription(d):undefined;
+ if(held){
+  const daily=system.category==='wand',pool:CompiledResource={id:d.id+(daily?'/frequency':'/uses'),scope:'source',max:1,recovery:{kind:daily?'daily-preparations':'never'}};
+  return {...base,...empty,status:'partial',unresolvedClauses:[awaitingVerification,...(daily?[notPlayed+OVERCHARGE]:[])],resources:[pool],
+   actions:[{id:d.id+'/action',source,traits:{action:[...new Set<string>(system.traits?.value??[])].sort().map(id=>({id}))},costs:[{id:pool.id+'-cost',resource:pool.id,amount:1}],target:{min:0,max:0,kind:'inscribed-spell'},effects:[{id:d.id+'/spell',type:'item.inscribed-spell',data:inscriptionEffect(held)}],automation:'automated'}]};
+ }
  const f=system.frequency;
  if(f){
   const line=section(html,'Frequency'),text=line&&plain(line[1]),max=f.max;
@@ -186,7 +206,7 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
  }
  // A destroyed-when-empty consumable is a finite pool per copy. Anything else
  // with uses (such as a wand) recovers by its own rule, which stays unresolved.
- const uses=d.type==='consumable'?system.uses:undefined;
+ const uses=d.type==='consumable'||d.type==='ammo'?system.uses:undefined;
  if(uses){
   if(uses.autoDestroy===true&&Number.isSafeInteger(uses.max)&&uses.max>0)resources.push({id:d.id+'/uses',scope:'source',max:uses.max,recovery:{kind:'never'}});
   else unresolved.push('Item uses not compiled');
@@ -222,6 +242,9 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
  // Using a finite consumable costs its published actions and one of its uses.
  const stock=resources.find(r=>r.id===d.id+'/uses'),access=stock&&!activation?section(html,'Access'):undefined;
  if(access)cut(access); // says who may buy it
+ // The weapons a piece of ammunition fits are printed before its activation.
+ const loads=d.type==='ammo'?section(html,'Ammunition'):undefined,fits=d.type==='ammo'&&!system.baseItem?ammunitionFits(loads?plain(loads[1]):undefined,d.name):undefined;
+ if(loads&&fits)cut(loads);
  // The talisman's stock says where it goes; this line only repeats it.
  const usage=!activation&&stock&&system.traits?.value?.includes('talisman')?section(html,'Usage'):undefined;
  if(usage&&/^affixed to (?:a weapon|armor)$/.test(plain(usage[1])))cut(usage);
@@ -253,7 +276,9 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
  }
  // Traits a poison may print and the live exposure honors.
  const traitIds:string[]=[...system.traits?.value??[]],venomous=traitIds.includes('poison')&&traitIds.every(t=>['poison','injury','acid','cold','divine','emotion','fear','fire','holy','incapacitation','mental','spirit','unholy'].includes(t));
- const worn=!root&&isWorn(d)?wornSourceRules(system.rules??[],plain(html),override?.worn):undefined;
+ // A heart on armor helps whoever wears that armor, as a worn item does.
+ const heart=!root&&isSpellheart(d)?readSpellheart(d,effectNamed,plain,heartSpells(),source):undefined;
+ const worn=heart?wornSourceRules(heart.armor.rules,heart.armor.text,override?.worn):!root&&isWorn(d)?wornSourceRules(system.rules??[],plain(html),override?.worn):undefined;
  const rules:RuleElement[]=[],published:readonly unknown[]=worn?.rules??system.rules??[];
  for(const [i,rule] of published.entries()){
   // A sibling that names this rule's slug adjusts it; compile neither alone.
@@ -274,13 +299,13 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
  const onlyToggle=!!toggled&&JSON.stringify(unresolved)===JSON.stringify(pair);
  // A linked Foundry effect restates the text; the verifier compares the two.
  const itemText=plain(html.replace(linkOnly,''));
- const factual=root?undefined:bomb?'bomb':d.type==='equipment'&&String(system.usage?.value).startsWith('etched-onto-')?'rune':traitIds.includes('snare')?'snare':stock&&!triggers.length&&!later&&(!use||use.kind==='action')?'light':undefined;
+ const factual=root?undefined:fits&&use?.kind==='action'?'ammunition':d.type==='ammo'?undefined:bomb?'bomb':d.type==='equipment'&&String(system.usage?.value).startsWith('etched-onto-')?'rune':traitIds.includes('snare')?'snare':stock&&!triggers.length&&!later&&(!use||use.kind==='action')?'light':undefined;
  const facts=factual&&!clauses.has(d.id)?parseItemFacts(factual,itemText,override,html):undefined;
  if(facts){
   const [action={id:d.id+'/action',source,traits:{action:[...new Set<string>(system.traits?.value??[])].sort().map(id=>({id}))},costs:stock?[{id:d.id+'/uses-cost',resource:stock.id,amount:1}]:[]}]=actions;
   // The text states each fact, so Foundry's own rules only confirm it: the verifier compares the two.
   return {...base,status:'partial',unresolvedClauses:[awaitingVerification,...facts.unplayed.map(c=>notPlayed+c)],rules:[],triggers:[],resources,
-   actions:[{...action,target:bomb?{min:1,max:1,kind:'creature'}:{min:0,max:0,kind:'self'},effects:facts.effects.map(e=>({...e,id:d.id+'/'+e.id})),automation:'automated'}]};
+   actions:[{...action,target:bomb?{min:1,max:1,kind:'creature'}:{min:0,max:0,kind:'self'},effects:facts.effects.map(e=>({...e,...(fits?{data:{fits,...e.data}}:{}),id:d.id+'/'+e.id})),automation:'automated'}]};
  }
  const injury=use?.kind==='action'&&['alchemical','consumable','injury','poison'].every(t=>traitIds.includes(t))&&traitIds.every(t=>['alchemical','consumable','injury','poison','incapacitation','sleep'].includes(t));
  // A creature's venom has no action of its own: its Strike delivers it.
@@ -291,7 +316,14 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
   triggers.push({id:d.id+'/trigger:0',event:'check.degree',activation:'automatic',actionId:action.id,predicate:{all:[{option:triggerOptions.self},{option:triggerOptions.meleeStrike},{option:triggerOptions.hit}]}});
  }
  const flight=d.type==='feat'&&activation==='action'&&JSON.stringify(unresolved)===JSON.stringify(pair)?parseShortFlight(text,published,override?.flavor) as EffectDefinition[]|undefined:undefined;
- const used=use?.kind==='action'&&!triggers.length&&!injury&&(!unresolved.length||onlyToggle)?(linked&&!override?.unplayed?linkedUse(d,linked,withoutFlavor(itemText,override?.flavor)):undefined)??parseItemEffects(itemText,override)??lentUse(d,html.replace(linkOnly,'')):undefined;
+ const used=use?.kind==='action'&&!triggers.length&&!injury&&(!unresolved.length||onlyToggle)?(linked&&!override?.unplayed?linkedDose(d,linked,withoutFlavor(itemText,override?.flavor)):undefined)??parseItemEffects(itemText,override)??lentUse(d,html.replace(linkOnly,'')):undefined;
+ // A whole text that is one save against an area is an activity of its own.
+ const burst=use?.kind==='action'&&d.type==='consumable'&&!used&&!triggers.length&&!injury&&!unresolved.length&&!later&&!override?.unplayed?.length?readItemActivity(d,html,use.amount||1,areaOf,override?.flavor):undefined;
+ if(burst&&'data' in burst){
+  return {...base,status:'partial',unresolvedClauses:[awaitingVerification],rules:[],triggers:[],resources,
+   actions:[{...actions[0],traits:{action:[...new Set([...system.traits?.value??[],...use!.traits,...burst.traits])].sort().map(id=>({id}))},costs:actions[0].costs.map(c=>c.resource==='actions'?{...c,amount:burst.actions}:c),
+    target:{min:0,max:0,kind:'area'},effects:[{id:d.id+'/save',type:'save.activity',data:burst.data}],automation:'automated'}]};
+ }
  const parsedEffects=(flight??venom??(unresolved.length&&!onlyToggle?undefined:triggers.length?parseEffects(use?itemText:text,override?.flavor,root?.name):injury?parseAfflictionEffects(itemText,override?.flavor):used?.effects)) as EffectDefinition[]|undefined;
  const falling=triggers.length&&parsedEffects?settledBeforeFalling(triggers,parsedEffects):undefined;
  if(falling)triggers.splice(0,triggers.length,...falling.triggers.map((t,i)=>({...triggers[0],id:d.id+'/trigger:'+i,event:t.event,predicate:t.predicate})));
@@ -320,25 +352,42 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
  }else if(text||later)unresolved.push([text,later?plain(later[0]):''].filter(Boolean).join(' '));
  // Worn items and shields do one more thing: what their owner activates. The
  // text above stays listed, because only the uses read here are played.
- const activated=!root&&!actions.length&&(isWorn(d)||d.type==='shield')?itemUses(d,source):undefined;
+ const carry=root||actions.length?undefined:usedFrom(d),activated=carry?itemUses(d,source,effectNamed):undefined;
+ // Only a worn item's constant rules have a live owner.
+ if(activated?.actions.length&&!isWorn(d))for(const r of rules.splice(0))unresolved.push('Rule '+/\/rule:(\d+)/.exec(r.id)?.[1]+' not compiled: '+r.type);
+ if(heart){
+  for(const s of heart.spells){
+   const id=d.id+'/use:'+s.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+   if(s.daily)resources.push({id:id+'/frequency',scope:'source',max:1,recovery:recovery.day});
+   actions.push({id,source:{...source,name:s.name},traits:{action:s.traits.map(t=>({id:t}))},automation:'automated',target:{min:1,max:1,kind:'spell-target'},effects:[{...s.effect,id:id+'/'+s.effect.id}],
+    costs:[{id:id+'/cost',resource:'actions',amount:s.cost},...(s.daily?[{id:id+'/frequency-cost',resource:id+'/frequency',amount:1}]:[])]});
+  }
+  rules.push(...heart.after);unresolved.push(...heart.unplayed.map(c=>notPlayed+c));
+ }
  if(activated){actions.push(...activated.actions);triggers.push(...activated.triggers);resources.push(...activated.resources);unresolved.push(...activated.unplayed.map(c=>notPlayed+c));}
  // Empty rules or text never certify an entry as complete.
  if(!unresolved.length)unresolved.push('Effects not compiled');
  return {...base,status:actions.length||resources.length||rules.length?'partial':'uncompiled',unresolvedClauses:unresolved,rules,actions,triggers,resources,
-  ...(worn&&rules.length||activated?.actions.length?{worn:{usage:system.usage?.value??'held shield',invested:!!system.traits?.value?.includes('invested'),publication:String(d.publication?.title??'')}}:{})};
+  ...(worn&&rules.length||activated?.actions.length||heart?.spells.length?{worn:{usage:carry??system.usage?.value,invested:!!system.traits?.value?.includes('invested'),publication:String(d.publication?.title??'')}}:{})};
 }
 
 /** What a worn item or shield does when its owner activates it. A triggered use
  * needs a trigger, and any requirement, that the compiler can read. */
-function itemUses(d:SourceDoc,source:RuleSource):Pick<CompiledEntry,'actions'|'triggers'|'resources'>&{unplayed:string[]}{
+function itemUses(d:SourceDoc,source:RuleSource,effects:(name:string)=>SourceDoc|undefined):Pick<CompiledEntry,'actions'|'triggers'|'resources'>&{unplayed:string[]}{
  const actions:ActionDefinition[]=[],triggers:CompiledTrigger[]=[],resources:CompiledResource[]=[],unplayed:string[]=[];
- for(const use of parseUses(String(d.system.description?.value??''),plain)){
+ const linked=(block:string,text:string)=>{
+  const names=new Set([...block.matchAll(/@UUID\[Compendium\.pf2e\.equipment-effects\.Item\.([^\]]+)\]/g)].map(m=>m[1])),effect=names.size===1?effects([...names][0]):undefined,read=effect&&linkedUse(d,effect,text);
+  return read&&!('refused' in read)?read:undefined;
+ };
+ for(const use of parseUses(String(d.system.description?.value??''),plain,linked)){
   const id=d.id+'/use:'+use.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''),events=use.trigger?parseTrigger(use.trigger) as Pick<CompiledTrigger,'event'|'predicate'>[]|undefined:[],needs=use.requirements?parseRequirement(use.requirements):undefined;
+  // A cast's limit is kept by daily preparations alone.
+  if(use.per&&use.per!=='day'&&use.effects[0].type==='item.spell')continue;
   if(actions.some(a=>a.id===id)||!events||(use.kind==='action')!==!events.length||use.requirements&&(!needs||!events.length))continue;
   if(use.per)resources.push({id:id+'/frequency',scope:'source',max:1,recovery:recovery[use.per]});
   actions.push({id,source:{...source,name:use.name},traits:{action:use.traits.map(t=>({id:t}))},automation:'automated',
    costs:[...(use.kind==='free'||!use.amount&&use.kind==='action'?[]:[{id:id+'/cost',resource:use.kind==='reaction'?'reaction':'actions',amount:use.amount||1}]),...(use.per?[{id:id+'/frequency-cost',resource:id+'/frequency',amount:1}]:[])],
-   target:use.effects.some(e=>['adjacent-willing','touched'].includes(e.data.target)||e.data.on==='choice')?{min:1,max:1,kind:use.effects[0].type==='item.spell'?'spell-target':'willing-creature'}:{min:0,max:0,kind:'wearer'},
+   target:use.effects.some(e=>['adjacent-willing','touched'].includes(e.data.target)||e.data.on==='choice')?{min:1,max:1,kind:use.effects[0].type==='item.spell'?'spell-target':'willing-creature'}:{min:0,max:0,kind:use.effects.some(e=>e.data.target==='allies')?'allies':'wearer'},
    effects:use.effects.map(e=>({...e,id:id+'/'+e.id}))});
   events.forEach((t,i)=>triggers.push({id:id+'/trigger:'+i,event:t.event,activation:use.kind==='free'?'free-action':'reaction',actionId:id,predicate:needs?{all:[...(t.predicate as {all:Predicate[]}).all,...('all' in needs?needs.all:[needs])]}:t.predicate}));
   unplayed.push(...use.unplayed);
@@ -348,9 +397,9 @@ function itemUses(d:SourceDoc,source:RuleSource):Pick<CompiledEntry,'actions'|'t
 /** "Is reduced to 0 HP" with "avoids being knocked out" replaces the fall, so
  * both the trigger and a printed Wounded limit are settled before the damage. */
 /** A timed use whose linked effect and text agree in full. */
-function linkedUse(d:SourceDoc,effect:SourceDoc,text:string):{effects:EffectDefinition[];unplayed:string[]}|undefined{
+function linkedDose(d:SourceDoc,effect:SourceDoc,text:string):{effects:EffectDefinition[];unplayed:string[]}|undefined{
  const read=linkedGrants(d,effect,text);
- return 'refused' in read?undefined:{effects:[{id:'dose',type:'item.timed-effect',data:{target:'drinker',seconds:read.seconds,grants:read.grants}}],unplayed:[]};
+ return 'refused' in read||read.grants.some(g=>g.kind==='temporary-hp')?undefined:{effects:[{id:'dose',type:'item.timed-effect',data:{target:'drinker',seconds:read.seconds,grants:read.grants}}],unplayed:[]};
 }
 /** A spell that only gives its target what its linked effect grants. */
 function linkedSpell(d:SourceDoc,effect:SourceDoc,source:RuleSource,override:EntryOverrides[string]|undefined,excludedClauses:readonly string[]):Omit<CompiledEntry,'sourceId'|'sourceKind'>|undefined{
@@ -408,21 +457,29 @@ function saveSpell(d:SourceDoc,source:RuleSource,override:EntryOverrides[string]
 /** A timed use that lends its user a save activity, such as a breath. */
 function lentUse(d:SourceDoc,html:string):{effects:EffectDefinition[];unplayed:string[]}|undefined{
  const read=readGrantedActivity(d,html);
- return 'refused' in read?undefined:{effects:[{id:'dose',type:'item.timed-effect',data:{target:'drinker',seconds:read.seconds,grants:[{kind:'save-activity',name:read.name,activity:read.data}]}}],unplayed:[]};
+ return 'refused' in read?undefined:{effects:[{id:'dose',type:'item.timed-effect',data:{target:'drinker',seconds:read.seconds,grants:[{kind:'save-activity',name:read.name,activity:read.data}]}}],unplayed:[...read.unplayed]};
 }
 const withoutFlavor=(text:string,flavor:readonly string[]=[])=>flavor.reduce((t,s)=>t.replace(s,' '),text);
-/** The one effect item a consumable's text links to, by name or ID. */
-function effectLinks(docs:readonly SourceDoc[]):(d:SourceDoc)=>SourceDoc|undefined{
- const same=(s:string)=>s.replace(/[’‘]/g,"'"),of=(pack:string)=>new Map(docs.filter(d=>d.pack===pack).flatMap(d=>[[d.sourceId,d],[same(d.name),d]] as const));
- const effects=of('equipment-effects'),spells=of('spell-effects');
+const heartSpells=(()=>{
+ const battle=new Set(spellPrograms.records.filter(r=>['ally','area','enemy'].includes(r.target)).map(r=>r.name));
+ let rows:ReadonlyMap<string,SpellFacts>|undefined;
+ return ()=>rows??=new Map((Object.values(spellCatalog) as unknown as readonly SpellFacts[]).map(s=>[s.n,{...s,battle:battle.has(s.n)}]));
+})();
+/** Every item of one pack, by the name or ID a text links. */
+function linkedItems(docs:readonly SourceDoc[],pack:string):(name:string)=>SourceDoc|undefined{
+ const same=(s:string)=>s.replace(/[’‘]/g,"'"),items=new Map(docs.filter(d=>d.pack===pack).flatMap(d=>[[d.sourceId,d],[same(d.name),d]] as const));
+ return name=>items.get(same(name));
+}
+/** The one effect item a consumable's or spell's text links to. */
+function effectLinks(effects:(name:string)=>SourceDoc|undefined,spells:(name:string)=>SourceDoc|undefined):(d:SourceDoc)=>SourceDoc|undefined{
  return d=>{
   if(d.type==='spell'){
    // One effect, or copies that differ only in how long they last.
-   const all=[...new Set([...String(d.system.description?.value).matchAll(/@UUID\[Compendium\.pf2e\.spell-effects\.Item\.([^\]]+)\]/g)].map(m=>spells.get(same(m[1]))))];
+   const all=[...new Set([...String(d.system.description?.value).matchAll(/@UUID\[Compendium\.pf2e\.spell-effects\.Item\.([^\]]+)\]/g)].map(m=>spells(m[1])))];
    return all.every(e=>JSON.stringify(e?.system.rules)===JSON.stringify(all[0]?.system.rules))?all[0]:undefined;
   }
   const names=new Set([...String(d.system.description?.value).matchAll(/@UUID\[Compendium\.pf2e\.equipment-effects\.Item\.([^\]]+)\]/g)].map(m=>m[1]));
-  return d.type==='consumable'&&names.size===1?effects.get(same([...names][0])):undefined;
+  return d.type==='consumable'&&names.size===1?effects([...names][0]):undefined;
  };
 }
 function settledBeforeFalling(triggers:readonly {readonly event:string}[],effects:readonly EffectDefinition[]):Pick<Reading,'triggers'|'effects'>|undefined{
@@ -466,7 +523,9 @@ export function compileDocs(source:Iterable<SourceDoc>,overrides:EntryOverrides=
   if(!weapon||published.length!==1||!reading.effects.some(e=>e.type==='reaction.melee-strike'))return;
   return {...reading,effects:reading.effects.map(e=>e.type==='reaction.melee-strike'?{...e,data:{...e.data,weapon}}:e)};
  };
- const linkedTo=effectLinks(docs),formsOf=formLinks(docs),entries:CompiledEntry[]=[],seen=new Set<string>();
+ const areas=new Map(docs.filter(d=>d.type==='spell'&&d.system.area).map(d=>[d.name,'@Template['+d.system.area.type+'|distance:'+d.system.area.value+']']));
+ const areaOf=(link:string)=>areas.get(/\.Item\.([^\]]+)\]/.exec(link)?.[1]??'');
+ const effects=linkedItems(docs,'equipment-effects'),linkedTo=effectLinks(effects,linkedItems(docs,'spell-effects')),formsOf=formLinks(docs),entries:CompiledEntry[]=[],seen=new Set<string>();
  const add=(entry:CompiledEntry|undefined)=>{
   if(!entry)return;
   const issues=validateCompiledEntry(entry);
@@ -474,7 +533,7 @@ export function compileDocs(source:Iterable<SourceDoc>,overrides:EntryOverrides=
   seen.add(entry.sourceId);entries.push(entry);
  };
  for(const d of docs){
-  add(compileEntry(d,undefined,overrides[d.id],undefined,undefined,linkedTo(d),formsOf(d)));
+  add(compileEntry(d,undefined,overrides[d.id],undefined,undefined,linkedTo(d),formsOf(d),effects,areaOf));
   if(d.type==='npc'||d.type==='hazard')for(const item of d.items??[])if(item.type==='action')add(compileEntry(item,d,overrides[item.id],read,glossary));
  }
  const orphan=Object.keys(overrides).find(id=>!seen.has(id));
@@ -524,12 +583,13 @@ function deliversVenom(e:CompiledEntry,exposed:ReadonlySet<string>):boolean{
  * equipment catalog whose use did. */
 /** A spell that an item casts needs the item's own statistic. An innate cantrip
  * whose attack or save needs one its text never gives stays unplayed. */
-const spellRows=new Map((Object.values(spellCatalog) as unknown as readonly {n:string;t:string[];sv?:string}[]).map(s=>[s.n,s]));
+const spellRows=new Map((Object.values(spellCatalog) as unknown as readonly {n:string;t:string[];sv?:string;fo?:number}[]).map(s=>[s.n,s]));
 const castable=(a:ActionDefinition)=>a.effects.every(f=>{
  const s=f.type==='item.spell'?spellRows.get(String(f.data.spell)):undefined;
- return f.type!=='item.spell'||!!s&&(f.data.innate?!s.t.includes('attack')&&!s.sv:!s.t.includes('attack')||f.data.attack!==undefined);
+  // An item sets no rank for a focus spell, which has none of its own.
+ return f.type!=='item.spell'||!!s&&!(s.fo&&f.data.rank===undefined)&&(f.data.innate?!s.t.includes('attack')&&!s.sv:!s.t.includes('attack')||f.data.attack!==undefined);
 });
-const wornLive=new Set<string>(wornSelectors),wornKinds=new Set(['Resistance','BaseSpeed','DexterityModifierCap',ignoresBombCover,bombSplashOnFailure]);
+const wornLive=new Set<string>(wornSelectors),wornKinds=new Set(['Resistance','BaseSpeed','DexterityModifierCap',ignoresBombCover,bombSplashOnFailure,afterItemSpell]);
 /** A worn item plays its constant bonuses, Speeds and resistances, and the
  * activations read whole. Everything else it does stays
  * listed, so it is never mistaken for a complete item. */
@@ -544,7 +604,7 @@ export function runtimeEntries(entries:readonly CompiledEntry[]):CompiledEntry[]
  const venoms=new Set(entries.filter(e=>e.actions[0]?.effects[0]?.type==='affliction.expose').map(e=>e.sourceId));
  const carries=(e:CompiledEntry)=>{const id=exposureOf(e);return id===undefined||venoms.has(id)||publishedAfflictionByItem(id)?.review.definition.kind==='disease';};
  const exposed=new Set(entries.filter(savesOnTurn).map(exposureOf).filter(id=>id!==undefined));
- return entries.flatMap(e=>e.worn?playsWhileWorn(e)||e.actions.some(castable)&&carried.has(e.sourceId)?[runtimeWorn(e)]:[]:playsConstantly(e)||playsFromUse(e,exposed)&&carries(e)?[e]:[]);
+ return entries.flatMap(e=>e.worn?spellheartUsage(e.worn.usage)&&!carried.has(e.sourceId)?[]:playsWhileWorn(e)||e.actions.some(castable)&&carried.has(e.sourceId)?[runtimeWorn(e)]:[]:playsConstantly(e)||playsFromUse(e,exposed)&&carries(e)?[e]:[]);
 }
 /** A creature's constant ability, for a creature the game can place. */
 export const playsConstantly=(e:CompiledEntry)=>!e.actions.length&&e.rules.some(r=>r.id.startsWith(e.sourceId+'/constant:'))&&placed.has(e.sourceId.split('/item:')[0]);

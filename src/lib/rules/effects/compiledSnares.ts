@@ -21,7 +21,9 @@ export interface CompiledSnare {
 }
 const facts=['trigger','largest','save','dc','radiusFt','damage','outcomes','bound'],magic=['arcane','divine','magical','occult','primal'];
 const validBound=(b:SnareBound)=>Number.isSafeInteger(b.dc)&&b.dc>0&&(b.immobilized===true)!==(b.speedFt!==undefined&&b.penalty!==undefined&&b.rounds!==undefined);
-const snares=new Map<string,CompiledSnare>(itemEntries.flatMap(entry=>{
+let read:Map<string,CompiledSnare>|undefined;
+// Read on first use: the save outcome rules can still be loading when this module is.
+const snares=()=>read??=new Map<string,CompiledSnare>(itemEntries.flatMap(entry=>{
  const [action]=entry.actions,[effect]=action?.effects??[];
  if(effect?.type!==SNARE_SET)return [];
  const data=effect.data as unknown as Omit<CompiledSnare,'name'|'traits'|'magical'>,traits=(action.traits.action??[]).map(t=>t.id);
@@ -29,7 +31,7 @@ const snares=new Map<string,CompiledSnare>(itemEntries.flatMap(entry=>{
   validateExplicitSaveOutcomes(data.outcomes)||!Object.values(data.bound??{}).every(validBound))throw Error('Unsupported compiled snare: '+entry.sourceId);
  return [[entry.sourceId,{...data,name:action.source.name,traits,magical:traits.some(t=>magic.includes(t))}] as const];
 }));
-export const compiledSnare=(sourceId:string|undefined):CompiledSnare|undefined=>sourceId===undefined?undefined:snares.get(sourceId);
+export const compiledSnare=(sourceId:string|undefined):CompiledSnare|undefined=>sourceId===undefined?undefined:snares().get(sourceId);
 export function compiledSnareStock(source:EquipmentRecord|undefined,id:string,quantity:number):ConsumableItem|undefined{
  const snare=source&&lookupEquipment(source.id)===source?compiledSnare(source.id):undefined;
  if(!source||!snare||!id||!Number.isSafeInteger(quantity)||quantity<1)return;

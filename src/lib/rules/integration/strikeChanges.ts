@@ -52,6 +52,7 @@ import {settleTauntedHostileAction,applyGuardianRedirectChange} from './guardian
 import {consumeSuccessfulStrikeRiders} from '../imports/strikeDamageRiders';
 import {POISON_SPENT,spendAppliedPoison} from './injuryPoison';
 import {STRIKE_AFFLICTION,applyStrikeAfflictionChange,RESERVOIR_SPEND,applyReservoirSpend} from './strikeAffliction';
+import {STRIKE_AMMUNITION,applyStrikeAmmunition} from './strikeAmmunition';
 import {STRIKE_SAVE_RIDER,applyStrikeSaveRiderChange} from './strikeSaveRider';
 import {SPINNING_STAFF_DEBIT,applySpinningStaffDebit} from './magusSpinningStaff';
 import {INNER_UPHEAVAL_DEBIT,applyInnerUpheavalDebit} from './monkInnerUpheaval';
@@ -136,6 +137,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
  if(change.type===RESERVOIR_SPEND)return applyReservoirSpend(state,change);
  if(change.type===POISON_SPENT)return spendAppliedPoison(state,change);
  if(change.type===STRIKE_AFFLICTION)return applyStrikeAfflictionChange(state,change);
+ if(change.type===STRIKE_AMMUNITION){if(!geometry)throw Error('Missing ammunition geometry');return applyStrikeAmmunition(state,change,geometry);}
  if(change.type===STRIKE_SAVE_RIDER)return applyStrikeSaveRiderChange(state,change);
  if(change.type===SPINNING_STAFF_DEBIT)return applySpinningStaffDebit(state,change);
  if(change.type===INNER_UPHEAVAL_DEBIT)return applyInnerUpheavalDebit(state,change);

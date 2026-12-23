@@ -72,12 +72,15 @@ export function settleRetch(actor:Combatant,natural:number,floor=0){
  return {conditions:reconcileConditionDependencies(conditions),degree:check.degree,remaining,dc:plan.dc};
 }
 
+const sameEscapeHold=(a:ConditionInstance,b:ConditionInstance)=>a!==b&&a.escapeBound===true&&b.escapeBound===true&&a.sourceId===b.sourceId&&a.applicationId===b.applicationId;
 /** A restraint is selected by its live source, never by proximity to another
  * creature. Unknown DCs require adjudication rather than an invented value. */
 export function escapeChoices(actor:Pick<Combatant,'conditions'>,state:readonly Combatant[],
   sourceDC:(source:Combatant,target:Pick<Combatant,'conditions'>)=>number){
  return actor.conditions.flatMap((c,index)=>{
    if(c.name==='Impaled'){return impalementGrantValid(c)?[{condition:c,index,dc:c.spellDC!}]:[];}
+   // One hold can both slow and immobilize: it is a single Escape.
+   if(c.name==='Escape-bound Speed Penalty'&&actor.conditions.some(o=>sameEscapeHold(o,c)))return [];
    if(c.escapeBound||c.name==='Escape-bound Speed Penalty')return validConditionRecoveryRiders(c)?[{condition:c,index,dc:c.spellDC!}]:[];
    if(!['Grabbed','Restrained','Immobilized'].includes(c.name)||linkedImpalementParent(c,actor.conditions))return [];
    const source=state.find(x=>x.id===c.sourceId&&(!x.defeated||!!c.internalContainment));
@@ -123,6 +126,7 @@ export function settleEscapeConditions(actor:Combatant,selected:ConditionInstanc
  const effects:ConditionEffect[]=actor.conditions.map((c,i)=>({id:String(i),sourceId:c.sourceId??'unattributed',name:c.name.toLowerCase().replace(/\s+/g,'-'),duration:{kind:'until-removed'}}));
  const result=resolveEscape(effects,[String(chosen)],degree);
  const remaining=new Set(result.effects.map(c=>c.id));
+ if(!remaining.has(String(chosen)))actor.conditions.forEach((c,i)=>{if(sameEscapeHold(c,selectedGrant))remaining.delete(String(i));});
  let next=reconcileCombatTemporaryHp({...actor,conditions:actor.conditions.filter((c,i)=>remaining.has(String(i))),...(result.escapeLockedThisTurn?{escapeLockedThisTurn:true}:{})});
  const escapedCondition=actor.conditions[chosen];
  if(!remaining.has(String(chosen))&&context?.creatureId&&context.creatureId===escapedCondition.sourceId&&
