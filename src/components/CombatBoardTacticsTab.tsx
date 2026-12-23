@@ -10,6 +10,7 @@ import {TUNNEL_WALL,tunnelWallAvailable,TENACIOUS,tenaciousActive,tenaciousRequi
 import {tranceActions,tranceAvailable} from '../lib/rules/integration/spiritTrance';
 import {ambientDartModes} from '../lib/rules/integration/playerSaveAbilities';
 import {CombatBoardConsumables} from './CombatBoardConsumables';
+import {saveActivityLabel} from '../lib/rules/integration/playerSaveAbilities';
 import {lentSaveActivities} from '../lib/rules/integration/timedConsumableEffects';
 import {abilityResourceIssue} from '../lib/rules/integration/abilityResources';
 import {LENT_ACTIVITY} from '../lib/rules/integration/reviewedSaveAbilityDefinition';
@@ -103,10 +104,11 @@ export function CombatBoardTacticsTab({context}: {context:TacticalBoardViewConte
                                 onClick={()=>selectedTarget&&tryNativeAbility({kind:'dart',mode,targetId:selectedTarget.id})}>
                                 Spit Ambient Magic (1◆) · {mode} · 30 ft · basic Reflex
                               </button>)}
-                            {lent.map(({sourceId,name,activity:{actions,save,dc,damage,target,frequency}})=>{
+                            {lent.map(({sourceId,name,activity})=>{
+                              const {actions,target,frequency}=activity;
                               const waiting=!!abilityResourceIssue(activeCombatant.abilityResources,activeCombatant.id,LENT_ACTIVITY+sourceId,frequency,{encounterId:encounter.id,round});
                               const aroundSelf=target.kind==='area'&&target.shape==='emanation';
-                              return <div key={sourceId} className="rounded border border-[#62C38E]/40 p-2 text-xs space-y-1"><p className="font-semibold">{name} ({actions}◆)</p><p>{damage.map(d=>d.formula+' '+d.type).join(' + ')} · {target.rangeFt} ft {target.kind==='area'?target.shape:''} · {save} DC {dc}.{waiting?' Not ready yet.':''}</p><p>{aroundSelf?'':'Select a direction on the board. '}Allies in the area are affected.</p><button type="button" disabled={waiting||!aroundSelf&&!energyAim||!canPay(activeCombatant,actions)} className="w-full rounded border p-2 disabled:opacity-40" onClick={()=>tryNativeAbility({kind:'lent-activity',sourceId,...(!aroundSelf&&energyAim?{aim:{x:energyAim.x,y:energyAim.y}}:{})})}>Use {name}</button></div>;
+                              return <div key={sourceId} className="rounded border border-[#62C38E]/40 p-2 text-xs space-y-1"><p className="font-semibold">{name} ({actions}◆)</p><p>{saveActivityLabel(activity)}.{waiting?' Not ready yet.':''}</p><p>{aroundSelf?'':'Select a direction on the board. '}Allies in the area are affected.</p><button type="button" disabled={waiting||!aroundSelf&&!energyAim||!canPay(activeCombatant,actions)} className="w-full rounded border p-2 disabled:opacity-40" onClick={()=>tryNativeAbility({kind:'lent-activity',sourceId,...(!aroundSelf&&energyAim?{aim:{x:energyAim.x,y:energyAim.y}}:{})})}>Use {name}</button></div>;
                             })}
                             {energyBurst&&<div className="rounded border border-[#62C38E]/40 p-2 text-xs space-y-1"><p className="font-semibold">Energy Mutagen Burst (2◆)</p><p>{energyBurst.dice}d6 {energyBurst.type} · 30 ft cone · basic Reflex DC {energyBurst.dc}. Ends the dose.</p><p>Select a direction on the board. Allies in the cone are affected.</p><button type="button" disabled={!energyAim||!canPay(activeCombatant,2)} className="w-full rounded border p-2 disabled:opacity-40" onClick={()=>{if(energyAim)tryNativeAbility({kind:'energy-mutagen',aim:{x:energyAim.x,y:energyAim.y}});}}>Release energy</button></div>}
                             <div className="grid grid-cols-2 gap-1.5">
