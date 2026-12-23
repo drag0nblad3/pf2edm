@@ -91,7 +91,7 @@ import { spellProtectionArraySaveBonus, undyingConvictionSaveBonus } from '../in
 import { projectCombatConditions } from '../integration/combatConditionProjection';
 import { conditionModifiers } from '../effects/conditions';
 import { sensoryConsequences } from '../effects/conditionChecks';
-import {ownedCheckModifiers,ownedCheckDegree} from '../imports/ownedCheckRules';
+import {ownedCheckModifiers,liveUntrainedLevel,ownedCheckDegree} from '../imports/ownedCheckRules';
 import { ownedCombatFlatModifiers,resolveContextualFeatCheck,type ContextualFeatAction } from '../imports/runtimeModifiers';
 import {
   Combatant,
@@ -159,8 +159,9 @@ export function resolveCombatSkillCheck(
   const proficiency=action&&action!=='recall-knowledge'&&c.side==='pc'&&c.skills[skill]!==undefined?
     untrainedCheckBonus(c,skill,rank,base,c.playerAttributes):0;
   const thicket=action&&skill==='deception'&&c.side==='pc'&&rank===0&&base===c.playerAttributes?.cha&&thicketUntrainedDeception(c,effectClock)?c.level:0;
-  const untrained=Math.max(proficiency,thicket);
-  const applicable:NumericModifier[]=untrained?[...candidates,{source:thicket>=untrained?'Thicket of Knives':'Untrained Improvisation',type:'proficiency',value:untrained}]:candidates;
+  const spell=(action||actionScope)&&rank===0?liveUntrainedLevel(c,{kind:'skill',statistic:skill,action:actionScope??action}):0;
+  const untrained=Math.max(proficiency,thicket,spell);
+  const applicable:NumericModifier[]=untrained?[...candidates,{source:thicket>=untrained?'Thicket of Knives':spell>=untrained?'spell:untrained-level':'Untrained Improvisation',type:'proficiency',value:untrained}]:candidates;
   if(action&&action!=='rolled-skill'&&action!=='identify-magic'&&action!=='decipher-writing'&&action!=='recall-knowledge')return resolveContextualFeatCheck(c,action,skill,base,applicable);
   const result=stackModifiers(applicable);
   const normal={base,total:base+result.total,trace:result.trace,issues:[]};

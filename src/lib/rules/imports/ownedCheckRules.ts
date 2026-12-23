@@ -9,6 +9,7 @@ import {adoptedAncestryChoice,matchesAncestryFeat} from '../../ancestryFeatSlots
 import {admissibleOwnedValue,ownerFormulaFacts} from './ownedValueFacts';
 import {savedCopyChoices,type SavedCopyChoices} from './ownedChoiceGrants';
 import {ownedInventoryRevision,verifiedOwnedRecord} from './ownedRuleAdmission';
+import {liveEffectRules,type LiveEffectOwner} from './liveEffectRules';
 import type {FeatOwner,SourceRecord} from './runtimeModifiers';
 
 /** One reader for the check bonuses and degree of success changes that owned
@@ -51,7 +52,7 @@ export interface OwnedCheck {
  active?:ReadonlySet<string>;
  targetVoidHealing?:boolean;
 }
-export type OwnedCheckOwner=FeatOwner&{
+export type OwnedCheckOwner=FeatOwner&LiveEffectOwner&{
  traits?:readonly string[];
  conditions?:readonly {name:string;value?:number}[];
  persistentConditions?:readonly {name:string;value?:number}[];
@@ -62,7 +63,7 @@ export type OwnedCheckOwner=FeatOwner&{
  wearingArmor?:boolean;wornArmorCategory?:string;playerAttributes?:Partial<Record<string,number>>;
 };
 type Rule=Record<string,unknown>;
-export type OwnedRule={rule:Rule;index:number;record:SourceRecord;choices?:SavedCopyChoices};
+export type OwnedRule={rule:Rule;index:number;record:SourceRecord;choices?:SavedCopyChoices;/** From a spell that is still running, not from the creature's own build. */live?:true};
 type Truth=boolean|undefined;
 
 const registry=new RuleRegistry();
@@ -102,6 +103,8 @@ function optionTruth(option:string,owner:OwnedCheckOwner,check:OwnedCheck):Truth
  const [head,second,...rest]=option.split(':'),tail=rest.join(':');
  if(head==='action'&&second!=='trait'&&!tail)return action===undefined?undefined:action===second;
  if(option==='attack')return action===undefined||check.kind!=='skill'?undefined:attackActions.has(action);
+ if(option==='check:type:saving-throw')return check.kind==='save'||check.kind==='defense';
+ if(option==='unarmed')return check.weapon?(check.weapon.traits??[]).some(t=>slugify(t)==='unarmed'):undefined;
  if(check.weapon&&head==='item'){
   const w=check.weapon,traits=(w.traits??[]).map(slugify);
   const rank=/^item:proficiency:rank:(\d)$/.exec(option)?.[1];
@@ -219,9 +222,14 @@ const standing:OwnedCheck={kind:'skill',statistic:'athletics'};
 const holds=(r:OwnedRule,owner:OwnedCheckOwner,check:OwnedCheck):Truth=>truth([...list(r.rule.predicate??[]),...printedConditions[r.record.id]??[]],owner,r.choices?{...check,choices:r.choices}:check);
 const memo=new WeakMap<object,Map<string,readonly OwnedRule[]>>();
 const noFeats:NonNullable<FeatOwner['feats']>=[];
+/** The rules of every spell effect running on this creature, then its own. */
+function ownedRules(owner:OwnedCheckOwner):readonly OwnedRule[]{
+ const live=liveEffectRules(owner),own=passiveRules(owner);
+ return live.length?[...own,...live.map(({rule,index,id,name}):OwnedRule=>({rule,index,live:true,record:{id,name,type:'spell',file:'spells',parentId:null,publication:{title:'',license:'ORC',remaster:true},system:{actionType:{value:'passive'},rules:[]}}}))]:own;
+}
 /** Check rules of every passive source this player character owns: exact feat
  * identities plus the class features its class and level always grant. */
-function ownedRules(owner:OwnedCheckOwner):readonly OwnedRule[]{
+function passiveRules(owner:OwnedCheckOwner):readonly OwnedRule[]{
  if(owner.side!==undefined&&owner.side!=='pc'||owner.masterCombatantId)return [];
  const feats=owner.feats??noFeats,key=JSON.stringify([owner.className,owner.level,owner.playerSubclass,owner.playerSpecials,owner.playerAncestry??owner.ancestry,owner.playerHeritage??owner.heritage,ownerFormulaFacts(owner)]);
  const cache=memo.get(feats)??memo.set(feats,new Map()).get(feats)!;
@@ -267,7 +275,7 @@ function stated(owner:OwnedCheckOwner,value:unknown):unknown{
 export interface OwnedLiveRule {
  rule:Rule;
  /** Source document and rule position, for reviewed lists. */
- id:string;name:string;
+ id:string;name:string;live?:true;
  selectors:readonly unknown[];
  number:(value:unknown)=>number|undefined;
  /** Truth of a further statement of the same rule, such as a definition. */
@@ -276,7 +284,7 @@ export interface OwnedLiveRule {
 /** Rules of one element kind whose whole predicate is known and true, with
  * the selectors a saved choice supplies and a reader for its numbers. */
 export function ownedStandingRules(owner:OwnedCheckOwner,key:string,check:OwnedCheck=standing):OwnedLiveRule[]{
- return ownedRules(owner).filter(r=>r.rule.key===key&&holds(r,owner,check)===true).map(r=>({rule:r.rule,id:r.record.id,name:r.record.name,
+ return ownedRules(owner).filter(r=>r.rule.key===key&&holds(r,owner,check)===true).map(r=>({rule:r.rule,id:r.record.id,name:r.record.name,...(r.live?{live:true as const}:{}),
   selectors:selectors(r.rule),number:value=>settledValue(r,owner,stated(owner,value)),states:p=>truth(p,owner,r.choices?{...check,choices:r.choices}:check)}));
 }
 /** Rules that a feat publishes behind an option its own action turns on. The
@@ -297,7 +305,7 @@ export function ownedActivatedRules(owner:OwnedCheckOwner,id:string,check:OwnedC
 }
 /** Typed damage modifiers of one Strike, with adjustments of the same slug. */
 export function ownedStrikeModifiers(owner:OwnedCheckOwner,check:OwnedCheck,selectorsHeld:readonly string[],sources:ReadonlySet<string>):NumericModifier[]{
- return ownedModifiers(owner,check,ownedRules(owner).filter(r=>sources.has(r.record.id)&&list(r.rule.selector).some(x=>selectorsHeld.includes(String(x)))));
+ return ownedModifiers(owner,check,ownedRules(owner).filter(r=>(r.live||sources.has(r.record.id))&&list(r.rule.selector).some(x=>selectorsHeld.includes(String(x)))));
 }
 const domains=(check:OwnedCheck):readonly string[]=>check.kind==='save'?['saving-throw',check.statistic]:
  check.kind==='defense'?['saving-throw',check.statistic,check.statistic+'-dc']:
@@ -309,7 +317,7 @@ const reaches=(r:OwnedRule,check:OwnedCheck)=>{
  return selectors(r.rule).some(s=>typeof s==='string'&&names.includes(s));
 };
 const only=(rule:Rule,fields:readonly string[])=>Object.keys(rule).every(k=>fields.includes(k));
-const sourceOf=(r:SourceRecord):RuleSource=>({id:r.id,kind:'feat',name:r.name,edition:r.publication.remaster?'remaster':'legacy',origin:'foundryvtt/pf2e@'+ownedInventoryRevision+':'+r.file});
+const sourceOf=(r:SourceRecord):RuleSource=>({id:r.id,kind:r.type==='spell'?'spell':'feat',name:r.name,edition:r.publication.remaster?'remaster':'legacy',origin:'foundryvtt/pf2e@'+ownedInventoryRevision+':'+r.file});
 const modes=['add','subtract','multiply','upgrade','downgrade','override'];
 /** Settles a literal or owner-formula value through the shared handlers. */
 function settledValue(r:OwnedRule,owner:OwnedCheckOwner,value:unknown):number|undefined{
@@ -318,6 +326,10 @@ function settledValue(r:OwnedRule,owner:OwnedCheckOwner,value:unknown):number|un
  const element:RuleElement={id:r.record.id+'/rule:'+r.index,source:sourceOf(r.record),type:'FlatModifier',data:{selector:'owned-value',type:'untyped',value:value as string}};
  const context:RuleContext={actorId:owner.id,targetIds:[],actionId:'owned-value',source:{id:'owned-value',kind:'basic',name:'Owned value'},traits:{},options:[],facts:ownerFormulaFacts(owner)};
  return registry.collect([element],context).modifiers[0]?.value;
+}
+/** The level a running spell adds to an untrained check, such as Honeyed Words' to Lie. */
+export function liveUntrainedLevel(owner:OwnedCheckOwner,check:OwnedCheck):number{
+ return Math.max(0,...ownedRules(owner).flatMap(r=>r.live&&r.rule.key==='FlatModifier'&&r.rule.type==='proficiency'&&reaches(r,check)&&holds(r,owner,check)===true?settledValue(r,owner,r.rule.value)??[]:[]));
 }
 /** Conditional typed bonuses and penalties. Unconditional ones are already in
  * the sheet total and are never added again. Same-type bonuses do not stack,

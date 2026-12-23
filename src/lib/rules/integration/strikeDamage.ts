@@ -1,4 +1,4 @@
-import {ownedCriticalDice,ownedStrikeDamageModifiers,ownedTraitWeapon} from '../imports/ownedStrikeRules';
+import {ownedStrikeDice,ownedStrikeDamageModifiers,ownedTraitWeapon} from '../imports/ownedStrikeRules';
 import {affixedDamageModifiers} from './affixedWeaponActivation';
 import {attackRetaliationModifiers} from './monsterDamageHistory';
 import {aquaticPredatorDamage} from './publishedDamagePassives';
@@ -305,7 +305,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     if(intrinsicPersistent)persistentOnHit.push({...intrinsicPersistent,category:'persistent'});
     if(isCrit)persistentOnHit.push(...ancestryMeleeCriticalPersistent(attacker,weapon,baseProfile.count,!(options?.nonlethal??traitsLower.includes('nonlethal'))));
     const inheritedRiders=collectStrikeDamageRiders(attacker,target,weapon,combatants,{critical:isCrit,offGuard:isOffGuard,tileMap:options?.tileMap});
-    const riders=settleStrikeDamageRiders([...inheritedRiders.riders,...(isCrit?ownedCriticalDice(attacker,target,weapon,dieSides):[])],isCrit,roll,weapon.damageType,criticalImmune,options?.riderAlterations);
+    const riders=settleStrikeDamageRiders([...inheritedRiders.riders,...ownedStrikeDice(attacker,target,weapon,dieSides).filter(d=>isCrit||!d.criticalOnly)],isCrit,roll,weapon.damageType,criticalImmune,options?.riderAlterations);
     baseDmg+=riders.precision;
     precisionDmg+=riders.precision;
     extraPackets.push(...riders.packets);

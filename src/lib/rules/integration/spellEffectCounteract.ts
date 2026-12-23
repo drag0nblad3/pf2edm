@@ -1,3 +1,4 @@
+import {reconcileMutagenWeapons} from './mutagenWeapons';
 import type {Combatant} from '../../../types/pf2e';
 import {counteract,validCounteractTarget,type CounteractTarget} from '../effects/counteract';
 import {removeCompiledEffect} from '../effects/compiledEffects';
@@ -62,7 +63,7 @@ export function settleSpellCounteract(actor:Combatant,candidate:Candidate,rank:n
  if(!counteract(rank,candidate.target,evaluateDegreeOfSuccess(natural,natural+modifier,candidate.target.dc)).counteracted)return actor;
  if(candidate.kind==='compiled'&&actor.compiledEffects){
   const effects=removeCompiledEffect(actor.compiledEffects,candidate.id,candidate.ownerId).state;
-  return reconcileCompiledSustainTemporaryHp({...actor,compiledEffects:effects.groups.length?effects:undefined});
+  return reconcileMutagenWeapons(reconcileCompiledSustainTemporaryHp({...actor,compiledEffects:effects.groups.length?effects:undefined}));
  }
  const removedQuickened=actor.conditions.some(c=>c.applicationId===candidate.id&&c.sourceId===candidate.ownerId&&c.name==='Quickened');
  const next=settleCombatConditionList(actor,actor.conditions.filter(c=>c.applicationId!==candidate.id||c.sourceId!==candidate.ownerId));

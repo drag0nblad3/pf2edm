@@ -15,7 +15,7 @@ const types=new Set(['acid','bleed','bludgeoning','cold','electricity','fire','f
 export function validCompiledDefense(v:unknown):v is CompiledDefenseMember{
  return isRecord(v)&&Object.keys(v).length===(v.exceptMaterials===undefined?5:6)&&Object.keys(v).every(k=>['id','kind','defense','damageType','value','exceptMaterials'].includes(k))&&(v.exceptMaterials===undefined||v.defense==='resistance'&&v.damageType==='physical'&&Array.isArray(v.exceptMaterials)&&v.exceptMaterials.length===1&&['silver','adamantine'].includes(v.exceptMaterials[0]))&&typeof v.id==='string'&&v.id.length>0&&v.kind==='damage-defense'&&
   typeof v.damageType==='string'&&typeof v.value==='number'&&Number.isSafeInteger(v.value)&&
-  (v.defense==='immunity'?(types.has(v.damageType)||['precision','fall-damage'].includes(v.damageType))&&v.value===1:(v.defense==='resistance'||v.defense==='weakness')&&(types.has(v.damageType)||v.defense==='resistance'&&v.damageType==='physical'&&v.exceptMaterials!==undefined)&&v.value>0);
+  (v.defense==='immunity'?(types.has(v.damageType)||['precision','fall-damage'].includes(v.damageType))&&v.value===1:(v.defense==='resistance'||v.defense==='weakness')&&(types.has(v.damageType)||v.defense==='resistance'&&v.damageType==='physical')&&v.value>0);
 }
 /** Project only exact, live, source-owned members; same-type alternatives
  * use the highest value, not additive modifier stacking. */
