@@ -1053,7 +1053,7 @@ jobs:
         bun tests/rules-reviewed-derived.test.ts
         bun tests/rules-reviewed-items-suppression.test.ts
         PF2EDM_COMPILER_HANDOFF="$PWD/scripts/foundry-native-handoff.mjs" bun tests/rules-reviewed-roll-projection.test.ts
-        FOUNDRY_FULL_ARCHIVE=1 node --test tests/foundry-content-automation.test.mjs tests/foundry-unified-compiler.test.mjs tests/integration-compiler-crosscheck.test.mjs
+        node --test tests/foundry-content-automation.test.mjs tests/foundry-unified-compiler.test.mjs tests/integration-compiler-crosscheck.test.mjs
       env:
         GROUP_TEMP: ${{ runner.temp }}/compiler-runtime-baseline
         NODE_OPTIONS: --max-old-space-size=6144
@@ -2134,6 +2134,9 @@ jobs:
     - name: Certify every compiled entry with tonight's dice
       if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
       run: bun scripts/fuzz-compiled-content.ts --check --seed "$GITHUB_RUN_NUMBER"
+    - name: Full pinned archive coverage
+      if: ${{ !cancelled() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
+      run: FOUNDRY_FULL_ARCHIVE=1 node --test tests/foundry-capability-inventory.test.mjs
   content-checkers:
     name: Compiled content checkers
     if: needs.changes.outputs.run_foundry_unified_compiler == 'true'
@@ -2151,7 +2154,6 @@ jobs:
       run: bun install --frozen-lockfile
     - name: Compiler and entry contracts
       run: |
-        node --test tests/foundry-unified-compiler.test.mjs
         bun tests/compile-entries.test.ts
         bun tests/entry-triggers.test.ts
         bun tests/compiled-entry.test.ts
@@ -2233,4 +2235,5 @@ jobs:
         node scripts/integrability-scan.mjs --check
         node scripts/primitive-spell-programs.mjs --check
         node scripts/build-published-maneuver-sources.mjs --check
+        node scripts/build-regeneration-census.mjs --check
         bun scripts/primitive-reviewed-save-wiring.ts --check

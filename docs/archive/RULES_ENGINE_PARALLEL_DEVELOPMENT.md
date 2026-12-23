@@ -1,7 +1,7 @@
 # PF2EDM — Parallel rules-engine development
 
 Status: Proposed coordination plan, 2026-12-02.
-Companion to [Rules Engine Overhaul Roadmap](RULES_ENGINE_OVERHAUL.md). The roadmap remains the authority for mechanical requirements; this document defines parallel workstreams, ownership, dependencies and integration gates.
+Companion to [Rules Engine Overhaul Roadmap](../RULES_ENGINE_OVERHAUL.md). The roadmap remains the authority for mechanical requirements; this document defines parallel workstreams, ownership, dependencies and integration gates.
 
 ## 1. Approach
 

@@ -2,7 +2,7 @@
 
 **Status:** Active engineering plan, 2026-12-03.  
 **Scope:** Automatic integration, with levels 1–5 as the initial gameplay target.  
-**Authority:** This plan defines the next engineering sequence and acceptance gates. The existing [rules overhaul roadmap](RULES_ENGINE_OVERHAUL.md) remains authoritative for mechanical requirements, and audited native behavior remains protected. The [parallel development plan](RULES_ENGINE_PARALLEL_DEVELOPMENT.md) records the earlier foundational workstream assignments; the A–D assignments below refer specifically to the current automatic integration agents.
+**Authority:** This plan defines the next engineering sequence and acceptance gates. The existing [rules overhaul roadmap](RULES_ENGINE_OVERHAUL.md) remains authoritative for mechanical requirements, and audited native behavior remains protected. The [parallel development plan](archive/RULES_ENGINE_PARALLEL_DEVELOPMENT.md) records the earlier foundational workstream assignments; the A–D assignments below refer specifically to the current automatic integration agents.
 
 ## Objective
 
@@ -156,10 +156,10 @@ Agents should check current main, this roadmap and relevant PR/issue coordinatio
 
 ## References
 
-- [Rules integration status](RULES_INTEGRATION_STATUS.md)
-- [Rules engine parallel development](RULES_ENGINE_PARALLEL_DEVELOPMENT.md)
+- [Rules integration status](archive/RULES_INTEGRATION_STATUS.md)
+- [Rules engine parallel development](archive/RULES_ENGINE_PARALLEL_DEVELOPMENT.md)
 - [Compiler contract](FOUNDRY_UNIFIED_COMPILER.md)
-- [Runtime context](automatic-context-agent-a.md)
+- [Runtime context](archive/automatic-context-agent-a.md)
 - [Action composition](RULES_AUTOMATIC_ACTION_COMPOSITION.md)
 - [Ownership baseline #130](https://github.com/drag0nblad3/pf2edm/pull/130), [compiler/runtime baseline #131](https://github.com/drag0nblad3/pf2edm/pull/131), [action baseline #133](https://github.com/drag0nblad3/pf2edm/pull/133), [verification baseline #134](https://github.com/drag0nblad3/pf2edm/pull/134)
 - [Class progression #127](https://github.com/drag0nblad3/pf2edm/issues/127), [weapon and restricted slots #128](https://github.com/drag0nblad3/pf2edm/issues/128)
