@@ -1,3 +1,4 @@
+import {END_TURN} from '../effects/durations';
 import {mayChooseSurvival} from '../effects/survivalReaction';
 import {traitDamageSource} from '../imports/monsterDamageDefenses';
 import {recoverControlSaveRetries} from './reviewedSaveRetry';
@@ -38,7 +39,7 @@ import {settleDyingRecovery,settleHeroicRecovery,ownedRecoveryCheckDC} from './d
 import {hasCondition,getConditionValue} from '../combat/conditionState';
 import {evaluateDegreeOfSuccess} from '../../pf2eRules';
 
-export const END_TURN='basic:end-turn';
+export {END_TURN};
 const source={id:END_TURN,kind:'basic',name:'End Turn'} as const;
 const definition:ActionDefinition={id:END_TURN,source,automation:'automated',traits:{},costs:[],target:{min:0,max:0,kind:'self'},effects:[{id:END_TURN+':boundary',type:'lifecycle.turn-boundary',data:{}}]};
 export type NativeTurnGeometry=TurnBoundaryGeometry&{turnOwnerId:string;round:number;encounterId?:string;regeneration?:RegenerationDamageAuthority;approachGeometry?:GroundGeometry};

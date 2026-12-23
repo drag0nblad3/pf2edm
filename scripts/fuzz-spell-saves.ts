@@ -18,7 +18,7 @@ import type {SourceDoc} from './compile-entries';
 import {person,type ReactionResult} from './fuzz-reaction-entries';
 
 type Packet=readonly [amount:string,type:string];
-interface Degree{readonly half:number;readonly conditions:Readonly<Record<string,string>>;readonly persistent:readonly string[];readonly pushed:number}
+interface Degree{readonly half:number;readonly conditions:Readonly<Record<string,string>>;readonly persistent:readonly string[];readonly pushed:number;/** "land-speed status -10 until 10". */readonly penalties:readonly string[]}
 interface PublishedRank{readonly damage:readonly Packet[];readonly degrees:readonly Degree[];readonly targets:number}
 const names=['Drained','Doomed','Frightened','Slowed','Stunned','Clumsy','Enfeebled','Sickened','Stupefied','Dazzled','Blinded','Deafened','Fatigued','Fleeing','Prone','Off-Guard','Immobilized','Confused','Paralyzed'];
 /** A value of one of these goes down by itself, so a time said after the next condition is not its own. */
@@ -29,10 +29,24 @@ const words=(html:string)=>html.replace(/@UUID\[[^\]]*\.([^.\]]+)\](?:\{([^}]*)\
 function conditionsIn(text:string):Record<string,string>{
  const found=names.flatMap(name=>{const m=new RegExp('\\b'+name+'\\b(?: (\\d))?','i').exec(text.replace(/(?:as long as|while) it['’]s \w+/g,s=>s.replace(/\w/g,'_')));return m?[{name,value:m[1]??'',at:m.index,end:m.index+m[0].length}]:[];}).sort((a,b)=>a.at-b.at);
  return Object.fromEntries(found.map(({name,value,end},i)=>{
-  const time=/^(.*?)(?:for (\d+) (round|minute)|(until the start of your next turn)|as long as it['’]s (\w+))/.exec(text.slice(end)),next=found[i+1],own=time&&(!wane.has(name)||!value&&name!=='Prone'||!time[1].trim())&&(!next||time[1].length<next.at-end||!/\d/.test(text.slice(end,next.at)));
+  const time=/^(.*?)(?:for (\d+) (round|minute)|(until the (?:start|end) of your next turn)|as long as it['’]s (\w+))/.exec(text.slice(end)),next=found[i+1],own=time&&(!wane.has(name)||!value&&name!=='Prone'||!time[1].trim())&&(!next||time[1].length<next.at-end||!/\d/.test(text.slice(end,next.at)));
   const beside=new RegExp('while it[\'’]s (\\w+), it[\'’]s also '+name,'i').exec(text)?.[1]??(own?time[5]:undefined);
-  return [name,value+'/'+(beside?'while '+beside[0].toUpperCase()+beside.slice(1):own?time[4]?1:Number(time[2])*(time[3]==='minute'?10:1):'')];
+  return [name,value+'/'+(beside?'while '+beside[0].toUpperCase()+beside.slice(1):own?time[4]?time[4].includes('end')?2:1:Number(time[2])*(time[3]==='minute'?10:1):'')];
  }));
+}
+/** The statistics a penalty names. Longer names come first. */
+const penalized:Readonly<Record<string,readonly string[]>>={'its speeds':['all-speeds'],'all its speeds':['all-speeds'],'its speed':['land-speed'],attacks:['attack'],'attack rolls':['attack']};
+/** Every penalty and weakness in a degree's words, each with its end. `rise` is what the rank adds to a weakness. */
+function penaltiesIn(text:string,length:string,rise:number):string[]{
+ const end=(rest:string)=>{
+  const m=/^(?:for (\d+) (round|minute)|until the (start|end) of (your|its) next turn|while it['’]s)/.exec(rest);
+  if(!m||m[0].startsWith('while'))return /until the start of your next turn/.test(text)?'1':length;
+  return m[1]?String(Number(m[1])*(m[2]==='minute'?10:1)):m[4]==='your'?m[3]==='start'?'1':'the end of the next turn':'its own turn';
+ };
+ return [...[...text.matchAll(/[–-](\d+)(?:-foot)? (status|circumstance) penalty to ([a-z ]+?)(?: (?=for |until |while )|(?=[,.]))/gi)].map(m=>{
+  const to=penalized[m[3].toLowerCase()];if(!to)throw Error('No oracle for a penalty to '+m[3]);
+  return to.join()+' '+m[2]+' -'+m[1]+' until '+end(text.slice(m.index+m[0].length));
+ }),...[...text.matchAll(/weakness (?:(\d+) to (\w+)|to (\w+) (\d+)) ?/g)].map(m=>'weakness '+(m[2]??m[3])+' '+(Number(m[1]??m[4])+rise)+' until '+end(text.slice(m.index+m[0].length)))].sort();
 }
 const scale=(formula:string,by:string|undefined,times:number)=>{
  const terms=(s:string)=>s.replace(/\s/g,'').split('+').map(t=>t.includes('d')?t.split('d').map(Number):[Number(t),0]),sum=new Map<number,number>();
@@ -50,14 +64,15 @@ function published(doc:SourceDoc,rank:number):PublishedRank{
  const left=(half:number)=>half?lasting.map(p=>/d/.test(p.formula)?p.formula+' '+kind(p)+(half===2?'':' x'+half/2):Math.max(1,Math.floor(Number(p.formula)*half/2))+' '+kind(p)):[];
  const section=(label:string)=>new RegExp('<strong>'+label+'</strong>([\\s\\S]*?)(?=<strong>|<hr|$)').exec(html)?.[1];
  const graded=section('Failure')!==undefined,prose=words(main);
+ const plainly=words(html),step=/Heightened \(\+(\d+)\)[^(]*?weakness[^.(]*? increases by (\d+)/.exec(plainly),rise=step?Number(step[2])*Math.floor((rank-base)/Number(step[1])):0,span=/^(\d+) (round|minute)/.exec(String(system.duration?.value??'')),length=span?String(Number(span[1])*(span[2]==='minute'?10:1)):'no stated end';
  const degrees=labels.map((label,i):Degree=>{
   const basic=[4,2,1,0][i];
   if(!graded){
    const said=prose.split(/(?<=\.) /).filter(s=>i===0&&/^On a (?:critical )?failure/.test(s)||i===1&&/^On a failure/.test(s)).join(' ');
-   return {half:basic,conditions:conditionsIn(said),persistent:left(basic),pushed:0};
+   return {half:basic,conditions:conditionsIn(said),persistent:left(basic),pushed:0,penalties:penaltiesIn(said,length,rise)};
   }
-  const raw=section(label)??'',said=words(raw).replace(/@Damage\S+/g,''),half=/half (?:the initial )?damage/.test(said)?1:/full damage/.test(said)?2:/double (?:initial )?damage/.test(said)?4:0;
-  return {half,conditions:conditionsIn(said),persistent:[...(/no persistent/.test(said)?[]:left(half)),...inline(raw).map(p=>p.formula+' '+kind(p))],pushed:Number(/pushed (\d+) feet/.exec(said)?.[1]??0)};
+  const raw=section(label)??'',own=words(raw),like=/^As (success|failure)\b/i.exec(own)?.[1],said=((like?words(section(like[0].toUpperCase()+like.slice(1))??'')+' ':'')+own).replace(/@Damage\S+/g,''),half=/half (?:the initial )?damage/.test(said)?1:/double (?:initial )?damage/.test(said)?4:/full damage/.test(said)?2:0;
+  return {half,conditions:conditionsIn(said),persistent:[...(/no persistent/.test(said)?[]:left(half)),...inline(raw).map(p=>p.formula+' '+kind(p))],pushed:Number(/pushed (\d+) feet/.exec(said)?.[1]??0),penalties:penaltiesIn(said,length,rise)};
  });
  let targets=1;
  for(const [,at,n] of words(html).matchAll(/Heightened \((\d+)\w\w\) You can target up to (\w+) creatures/g))if(rank>=Number(at))targets=Number(n)||counts.indexOf(n)+1;
@@ -70,7 +85,7 @@ const show=(v:unknown)=>JSON.stringify(v),health=5000;
 export function checkSpellSaveEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,trials=96):ReactionResult{
  const {system}=doc,base=Number(system.level.value),traits:string[]=system.traits.value,focus=traits.includes('focus'),cantrip=traits.includes('cantrip'),listed=system.traits.traditions as string[]|undefined,tradition=(listed?.[0]??'occult') as 'occult';
  const cost=Number(system.time.value),area=system.area as {type:string;value:number}|null,reach=system.range.value==='touch'?5:parseInt(system.range.value,10)||0,burst=area?.type==='burst',save=system.defense.save.statistic as 'fortitude'|'reflex'|'will';
- const text=words(system.description.value),living=/\bliving\b/.test(system.target.value),foes=/\b(?:all |each )?enem(?:y|ies) in the area/i.test(text),squares=(area?.value??0)/5,dc=30;
+ const text=words(system.description.value),living=/\bliving\b/.test(system.target.value),chases=/with a land Speed greater than yours/.test(system.target.value),foes=/\b(?:all |each )?enem(?:y|ies) in the area/i.test(text),squares=(area?.value??0)/5,dc=30;
  const encounter={id:'fuzz',name:'Fuzz',gridWidth:120,gridHeight:41,ambientLight:'bright',enemies:[],pcSpawns:[],terrainTiles:[]} as unknown as CombatEncounterData;
  const geometry={encounter,tileMap:new Map(),lightSources:[],darknessZones:[],round:1,turnOwnerId:'comb-pc-caster',defensiveWindows:true,outcomeWindows:true,nowSeconds:600} as unknown as StrikeGeometry;
  // A cantrip on no tradition's list comes from a psychic's conscious mind.
@@ -80,8 +95,8 @@ export function checkSpellSaveEntry(entry:CompiledEntry,doc:SourceDoc,random:Ran
  for(let trial=0;trial<trials;trial++){
   const roll=(n:number)=>Math.floor(random.next()*n),span=11-base,rank=base+trial%span,wanted=Math.floor(trial/span)%4,level=rank*2-(psi?0:1),face=roll(20),natural=face+1,bonus=dc-10+[-15,-5,5,15][wanted]-roll(3);
   const fixed:RandomSource={next:()=>(face+.5)/20},rolled=(sides:number)=>Math.floor((face+.5)/20*sides)+1;
-  const actions=roll(6)?3:roll(cost),far=(!area||burst)&&!roll(8),undead=living&&!roll(6),spent=!cantrip&&!roll(8),higher=!roll(4),want=published(doc,rank),crowd=area?1:roll(want.targets>1?3:8)?1+roll(want.targets):want.targets+1;
-  const label=entry.sourceId+' #'+trial+' rank '+rank+', '+natural+'+'+bonus+(actions<3?', '+actions+' actions':'')+(far?', far':'')+(undead?', undead':'')+(spent?', nothing left to cast with':'')+(crowd>1?', '+crowd+' targets':'');
+  const actions=roll(6)?3:roll(cost),far=(!area||burst)&&!roll(8),undead=living&&!roll(6),slow=chases&&!roll(6),spent=!cantrip&&!roll(8),higher=!roll(4),want=published(doc,rank),crowd=area?1:roll(want.targets>1?3:8)?1+roll(want.targets):want.targets+1;
+  const label=entry.sourceId+' #'+trial+' rank '+rank+', '+natural+'+'+bonus+(actions<3?', '+actions+' actions':'')+(far?', far':'')+(undead?', undead':'')+(slow?', no faster':'')+(spent?', nothing left to cast with':'')+(crowd>1?', '+crowd+' targets':'');
   try{
    ran++;
    const spell=listed?.length||focus?resolveSpellEntry(doc.name,cantrip?0:focus?base:rank,focus?'focus':tradition,level,focus):resolvePsiAcquisition(doc.name,level);
@@ -93,14 +108,14 @@ export function checkSpellSaveEntry(entry:CompiledEntry,doc:SourceDoc,random:Ran
    // A burst lands clear of its caster; a cone, line or emanation starts beside them; a lone target may stand at the very end of the range.
    const near=burst?Math.min(reach/5,squares+2):area||crowd>1||roll(2)?1:reach/5,x=5+(far?reach/5+(burst?squares:0)+2:near),saves={fortitude:-50,reflex:-50,will:-50,[save]:bonus} as Combatant['saves'];
    const body=(id:string,side:'pc'|'enemy',over:Partial<Combatant>)=>person({id,name:id,side,level:higher?rank*2+1:rank*2,currentHp:health,maxHp:health,saves,x,y:20,...over} as Partial<Combatant>);
-   const hit=Array.from({length:crowd},(_,i)=>body('foe-'+i,'enemy',{y:20+(i%2?-1:1)*Math.ceil(i/2),...(crowd>1&&!far?{x:Math.min(x,5+Math.max(1,reach/5-6))}:{}),...(undead?{traits:['undead']}:{})})),ally=body('ally','pc',{x:area?.type==='emanation'?x:x+1,y:area?.type==='line'||burst?20:21}),outside=body('outside','enemy',{x:Math.min(119,x+2*squares+4),y:20});
+   const hit=Array.from({length:crowd},(_,i)=>body('foe-'+i,'enemy',{y:20+(i%2?-1:1)*Math.ceil(i/2),...(crowd>1&&!far?{x:Math.min(x,5+Math.max(1,reach/5-6))}:{}),...(undead?{traits:['undead']}:{}),...(chases&&!slow?{speedFt:40}:{})})),ally=body('ally','pc',{x:area?.type==='emanation'?x:x+1,y:area?.type==='line'||burst?20:21}),outside=body('outside','enemy',{x:Math.min(119,x+2*squares+4),y:20});
    const owner=caster({}),people=[owner,...hit,ally,outside],start=initialCombatantSnapshot(people),option=buildCastOptions(caster({focusPointsCurrent:focus?2:0})).find(o=>o.spell.name===doc.name);
    if(!option)throw Error('the spell cannot be chosen');
-   const selection={actorId:owner.id,optionKey:option.key,rank:cantrip?option.defaultRank??option.spell.rank:rank,actionCost:cost as 1|2|3},top=rank===10&&!open10,legal=actions>=cost&&!far&&!spent&&!undead&&!top&&crowd<=want.targets;
+   const selection={actorId:owner.id,optionKey:option.key,rank:cantrip?option.defaultRank??option.spell.rank:rank,actionCost:cost as 1|2|3},top=rank===10&&!open10,legal=actions>=cost&&!far&&!spent&&!undead&&!slow&&!top&&crowd<=want.targets;
    const request=area?compiledAreaSpellRequest('cast-'+trial,selection,area.type==='emanation'?undefined:{x,y:20},people,option.spell,geometry):compiledEffectSpellRequest('cast-'+trial,selection,hit.map(h=>h.id));
    const result=request&&executeCompiledEffectSpell(start,request,start.revision,geometry,fixed,option.spell);
    if((result?.status==='completed')!==legal)throw Error(legal?'a legal cast was refused: '+show(!result?'no area':'issues' in result?result.issues:result.status):'an illegal cast went through');
-   for(const [is,name] of [[actions<cost,'too few actions'],[far,'too far'],[spent,'nothing left'],[undead,'not living'],[crowd>want.targets,'too many targets']] as const)if(is)seen.add(name);
+   for(const [is,name] of [[actions<cost,'too few actions'],[far,'too far'],[spent,'nothing left'],[undead,'not living'],[slow,'not faster'],[crowd>want.targets,'too many targets']] as const)if(is)seen.add(name);
    if(result?.status!=='completed'){if(result&&show(result.snapshot.state)!==show(start.state))throw Error('a refused cast changed something');continue;}
    accepted++;
    const state=result.snapshot.state as Combatant[],find=(id:string)=>state.find(c=>c.id===id)!,paid=find(owner.id),untouched=(c:Combatant)=>c.currentHp===health&&!c.conditions.length&&c.x===people.find(p=>p.id===c.id)!.x;
@@ -119,11 +134,14 @@ export function checkSpellSaveEntry(entry:CompiledEntry,doc:SourceDoc,random:Ran
     if(sorted(got)!==sorted(table.conditions))throw Error(labels[degree]+' gave '+id+' '+sorted(got)+', published '+sorted(table.conditions));
     const burning=now.conditions.filter(c=>c.name==='Persistent Damage').map(c=>c.damageFormula+' '+c.damageType?.toLowerCase()+(c.persistentMultiplier?' x'+c.persistentMultiplier:''));
     if(show(burning)!==show(table.persistent))throw Error(labels[degree]+' left '+id+' persistent '+show(burning)+', published '+show(table.persistent));
+    const until=(groupId:string)=>{const d=now.compiledEffects!.groups.find(g=>g.id===groupId)!.duration;return d.kind!=='turns'?d.kind:d.actorId===owner.id?d.boundary==='start'?String(d.remaining):d.remaining<=2?'the end of the next turn':'later':d.actorId===id&&d.boundary==='start'&&d.remaining===1?'its own turn':'unknown';};
+    const held=[...(now.compiledEffects?.modifiers??[]).map(m=>{const x=m.member as {selectors:readonly string[];type:string;value:number};return x.selectors.join()+' '+x.type+' '+x.value+' until '+until(m.groupId);}),...(now.compiledEffects?.damageDefenses??[]).map(m=>m.member.defense+' '+m.member.damageType+' '+m.member.value+' until '+until(m.groupId))].sort();
+    if(show(held)!==show(table.penalties))throw Error(labels[degree]+' left '+id+' with '+show(held)+', published '+show(table.penalties));
     if((now.x-before.x)*5!==table.pushed)throw Error(labels[degree]+' pushed '+id+' '+(now.x-before.x)*5+' feet, published '+table.pushed);
    }
    seen.add('rank '+rank);seen.add(labels[degree]);if(crowd>1)seen.add('several targets');
   }catch(error){failures.push(label+': '+(error instanceof Error?error.message:String(error)));}
  }
- const must=[...Array.from({length:11-base},(_,i)=>'rank '+(base+i)).filter(r=>r!=='rank 10'||open10),...labels,'too few actions',...(cantrip?[]:['nothing left']),...(!area||burst?['too far']:[]),...(living?['not living']:[]),...(area?[]:['too many targets']),...(published(doc,10).targets>1?['several targets']:[])];
+ const must=[...Array.from({length:11-base},(_,i)=>'rank '+(base+i)).filter(r=>r!=='rank 10'||open10),...labels,'too few actions',...(cantrip?[]:['nothing left']),...(!area||burst?['too far']:[]),...(living?['not living']:[]),...(chases?['not faster']:[]),...(area?[]:['too many targets']),...(published(doc,10).targets>1?['several targets']:[])];
  return {trials:ran,accepted,disrupted:0,gaps:must.filter(k=>!seen.has(k)).map(k=>'case not exercised: '+k),failures};
 }

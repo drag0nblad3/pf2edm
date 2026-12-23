@@ -30,19 +30,33 @@ function lifetime({durationRounds,expiresOn,expiresAt}){
  if(expiresOn==='caster'&&expiresAt==='start')return {duration:{value:durationRounds,unit:'round'}};
  return durationRounds===1?{duration:{boundary:expiresAt,owner:expiresOn==='caster'?'origin':'recipient',turn:'next'}}:undefined;
 }
+/** When a penalty from a save ends, in the program's words. */
+const ending=until=>until.rounds?{value:until.rounds,unit:'round'}:until.turn==='origin-end'?{boundary:'end',owner:'origin',turn:'next'}:{boundary:'start',owner:'recipient',turn:'next'};
+/** Penalties a degree leaves behind. What shares one amount and one end is one penalty. */
+function penaltySteps(penalties){
+ const steps=[];
+ for(const p of penalties){
+  const duration=ending(p.until);
+  if(p.kind==='weakness'){steps.push({primitive:'effect.damage-defense',input:{recipient:'recipient',defenses:[{defense:'weakness',damageType:p.damageType,value:p.value}],duration}});continue;}
+  const same=steps.find(s=>s.primitive==='effect.check-modifier'&&s.input.type===p.type&&s.input.value===p.value&&JSON.stringify(s.input.duration)===JSON.stringify(duration));
+  if(same)same.input.selector=[same.input.selector,p.selector].flat();
+  else steps.push({primitive:'effect.check-modifier',input:{recipient:'recipient',value:p.value,type:p.type,selector:p.selector,duration}});
+ }
+ return steps;
+}
 /** What one degree of success does, after its damage. */
-function riders({conditions,forcedMovement},conditionIds){
+function riders({conditions,forcedMovement},conditionIds,penalties=[],escapes=[]){
  const apply=(c,extra={})=>{
   const time=lifetime(c),conditionId=conditionIds.get(c.name);
   if(!time||!conditionId)throw Error('No program for '+JSON.stringify(c));
-  return {primitive:'condition.apply',input:{recipient:'recipient',conditionId,name:c.name,value:c.value??null,...time,...extra}};
+  return {primitive:'condition.apply',input:{recipient:'recipient',conditionId,name:c.name,value:c.value??null,...time,...extra,...(escapes.includes(c.name)?{escapeDC:'spell-dc'}:{})}};
  };
  const leaves=conditions.map(c=>{
   const lead=c.expiresWhileCondition;
   if(!lead)return conditions.some(o=>o.expiresWhileCondition===c.name)?{...apply(c),result:'condition-grant'}:apply(c);
   return {...apply(c,{lifetimeBinding:{kind:'effective-condition',conditionId:conditionIds.get(lead),name:lead}}),using:'condition-grant'};
  });
- return [...leaves,...(forcedMovement?[{primitive:'movement.forced',input:{recipient:'recipient',...forcedMovement}}]:[])];
+ return [...leaves,...penaltySteps(penalties),...(forcedMovement?[{primitive:'movement.forced',input:{recipient:'recipient',...forcedMovement}}]:[])];
 }
 /** Persistent damage as a degree deals it. Half of 1 is still 1. */
 const lingering=packets=>packets?.length?{persistent:packets.map(({persistentMultiplier:times,...p})=>!times?p:/^\d+$/.test(p.formula)?{...p,formula:String(Math.max(1,Math.floor(Number(p.formula)*times)))}:{...p,persistentMultiplier:times})}:{};
@@ -58,8 +72,8 @@ export function compiledSaveRows(entries,sources,conditions,fingerprint,checkPro
   const hurts=ranks.some(r=>r.damage.length),lasting=ranks.some(r=>degrees.some(d=>r.outcomes[d].persistent)),check={primitive:'check.roll',result:'save-degree',input:{kind:'save',statistic:save,actor:'recipient',basic}};
   // One basic packet, or none, leaves only conditions to tell apart by degree.
   const conditionsOnly=!hurts&&!lasting,plain=!inArea&&basic&&!lasting&&ranks.every(r=>r.damage.length===1);
-  for(const {rank,damage,outcomes} of ranks){
-   const after=Object.fromEntries(degrees.map(d=>[d,riders(outcomes[d],conditionIds)])),steps=[];
+  for(const {rank,damage,outcomes,penalties,escapes} of ranks){
+   const after=Object.fromEntries(degrees.map(d=>[d,riders(outcomes[d],conditionIds,penalties?.[d],escapes?.[d])])),steps=[];
    if(conditionsOnly||plain){
     steps.push(check,...degrees.filter(d=>after[d].length).map(d=>({primitive:'composition.branch',input:{on:'save-degree',when:{degree:d},then:after[d]}})));
     if(plain)steps.push({primitive:'damage.combat-application',using:'save-degree',input:{recipient:'recipient',...damage[0],multiplierBinding:'basic-save-degree'}});

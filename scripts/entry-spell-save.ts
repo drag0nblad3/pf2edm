@@ -6,10 +6,15 @@ import type {Json} from '../src/lib/rules/core/contracts';
 import {resolveFoundryFormula} from '../src/lib/rules/core/foundryFormula';
 import {DAMAGE_TYPES,readSaveActivity,SAVE_TRAITS} from './extract-prose-ir.mjs';
 import type {LinkedSource} from './entry-linked-effect';
+import {literalModifier} from './literal-passive-rules.mjs';
 
 interface Damage {readonly formula:string;readonly type:string;readonly category:string|null;readonly kinds:readonly string[];readonly applyMod?:boolean;readonly materials?:readonly string[]}
 interface Heightening {readonly type:'interval'|'fixed';readonly interval?:number;readonly area?:number;readonly damage?:Readonly<Record<string,string>>;readonly levels?:Readonly<Record<string,Readonly<Record<string,any>>>>}
-export interface SpellSaveRank {readonly rank:number;readonly damage:readonly {readonly formula:string;readonly type:string}[];readonly sizeFt?:number;readonly targets?:number;readonly outcomes:Json}
+/** When a penalty ends: after a number of rounds, or at one turn's edge. */
+export type PenaltyEnd={readonly rounds:number}|{readonly turn:'origin-end'|'recipient-start'};
+/** A penalty or weakness one degree of the save leaves behind. */
+export type SavePenalty={readonly until:PenaltyEnd}&({readonly kind:'modifier';readonly selector:string;readonly type:'status'|'circumstance';readonly value:number}|{readonly kind:'weakness';readonly damageType:string;readonly value:number});
+export interface SpellSaveRank {readonly penalties?:Readonly<Record<string,readonly SavePenalty[]>>;/** Conditions of a degree that an Escape against the spell DC ends. */readonly escapes?:Readonly<Record<string,readonly string[]>>;readonly rank:number;readonly damage:readonly {readonly formula:string;readonly type:string}[];readonly sizeFt?:number;readonly targets?:number;readonly outcomes:Json}
 export interface SpellSave {
  readonly save:'fortitude'|'reflex'|'will';readonly basic:boolean;
  readonly target:{readonly kind:'creature';readonly rangeFt:number}|{readonly kind:'area';readonly shape:'burst'|'cone'|'line'|'emanation';readonly rangeFt:number};
@@ -49,7 +54,7 @@ function clause(sentence:string):{damage?:string;save?:string;who?:string}|undef
   who='(?:(?:to )?((?:[Ee]ach|[Aa]ll|[Aa]ny)?(?: ?living)? ?(?:creatures?|enem(?:y|ies)|foes?)) (?:in|within|caught in) the (?:area|cone|line|burst|emanation)|(?:to )?(?:the|your) (?:target|creature)|it|them)?';
  const whose=(said?:string)=>said?{who:'each '+(/living/.test(said)?'living ':'')+(/enem|foe/i.test(said)?'enemy':'creature')}:{};
  const kind=(basic?:string,name?:string)=>name?{save:name.toLowerCase()+(basic?' basic':'')}:{};
- const said=sentence.trim().replace(/, with the following (?:results|effects)\.$/,'.');
+ const said=sentence.trim().replace(/; they must each (attempt an? [^.]+)\.$/,' and must $1.').replace(/, with the following (?:results|effects)\.$/,'.');
  // "You ..., dealing 6d6 fire damage to creatures in the area (basic Reflex save)."
  let m=new RegExp('^(.+?)(?:,? (?:and )?|,? (?:which|that) )(dealing|deals?|takes?|taking) '+D+' ?'+who+tail+'\\.$','i').exec(said);
  const lone=new RegExp('^'+who+'$','i'),subject=m&&(lone.exec(m[1])??lone.exec(m[1].replace(/^.+?(?:, |: )(?:and )?/,'')));
@@ -67,6 +72,7 @@ function clause(sentence:string):{damage?:string;save?:string;who?:string}|undef
 const sentenceEnd=/(?<=[.!?])\s+(?=[A-Z@(])/;
 /** A sentence as the reviewed corrections quote it. */
 const labelled=(sentence:string)=>sentence.replace(/@UUID\[[^\]]*\.([^.\]]+)\](?:\{([^}]*)\})?/g,(_,name,label)=>label??name).trim();
+const DEGREE_KEYS:Readonly<Record<string,string>>={'Critical Success':'criticalSuccess',Success:'success',Failure:'failure','Critical Failure':'criticalFailure'};
 const degree=/^(?:Critical Success|Success|Failure|Critical Failure) /;
 
 const raising=new Set(['the','initial','persistent','damage','increases','increase','by','and','each','dealt','to','target','creatures','spell','spell’s','type','of','on','a','success','failure','critical','or']);
@@ -96,8 +102,78 @@ function heightenedBy(line:string,height:Heightening|undefined,base:number,told:
 }
 const spelled=(s:string)=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 
+/** What a penalty is to, as spells print it, by the name the rules program gives
+ * it, with the statistic Foundry's own rule names. */
+const penalized:readonly [RegExp,string,string][]=[
+ [/^(?:all )?(?:its|their) speeds$/i,'all Speeds','all-speeds'],[/^(?:its|their) speed$/i,'Speed','land-speed'],[/^ac$/i,'AC','ac'],
+ [/^(?:attacks|attack rolls)$/i,'attack rolls','attack'],[/^damage rolls$/i,'damage rolls','damage'],[/^perception(?: checks)?$/i,'Perception checks','perception'],
+ [/^will (?:saves|saving throws)$/i,'Will saves','will'],[/^reflex (?:saves|saving throws)$/i,'Reflex saves','reflex'],[/^fortitude (?:saves|saving throws)$/i,'Fortitude saves','fortitude'],
+ [/^(?:saves|saving throws|all saves|all saving throws)$/i,'saving throws','saving-throw'],[/^skill checks$/i,'skill checks','skill-check'],
+];
+const spans:Readonly<Record<string,number>>={round:1,minute:10};
+const until="(?: (for (\\d+) (round|minute)s?|until the (?:start|beginning|end) of (?:your|its|their|the caster’s) next turn|while it['’]s [a-z-]+))?";
+function endOf(said:string|undefined,count:string|undefined,unit:string|undefined,own:number|undefined,conditionEnd:PenaltyEnd|undefined):PenaltyEnd|undefined{
+ if(!said)return own?{rounds:own}:undefined;
+ if(count&&unit)return {rounds:Number(count)*spans[unit]};
+ if(said.startsWith('while'))return conditionEnd;
+ const start=/(?:start|beginning) of/.test(said),mine=/(?:your|caster’s) next turn/.test(said);
+ // A round that ends as the caster's next turn starts is one round.
+ return start?mine?{rounds:1}:{turn:'recipient-start'}:mine?{turn:'origin-end'}:undefined;
+}
+/** Take the penalties out of one degree's words. Undefined when a penalty is
+ * said in a way this file does not read. */
+function takePenalties(line:string,own:number|undefined):{line:string;penalties:SavePenalty[]}|undefined{
+ const penalties:SavePenalty[]=[];
+ let lost=false;
+ const holds=/\buntil the start of (?:your|the caster’s) next turn\b/.test(line)?{rounds:1}:own?{rounds:own}:undefined;
+ const lead='(?:,? (?:and|but) (?:the (?:target|creature) |it )?(?:also )?(?:(?:takes|has|gains) )?| (?:also )?(?:takes|has|gains) )';
+ // "is clumsy 1 and takes a –10-foot penalty for 1 minute": the one length is of both.
+ const both=(said:string|undefined,at:number)=>said&&/ (?:is|becomes) (?!unaffected)(?:(?! for \d| until |[.;]).)*$/.test(line.slice(0,at).replace(/@UUID\[[^\]]*\]/g,'@'))?' '+said:'';
+ let left=line.replace(new RegExp(lead+'an? [–-](\\d+)(?:-foot)? (status|circumstance) penalty to ([A-Za-z ]+?)'+until+'(?=[.,;]| and )','g'),(all,n,type,to,said,count,unit,at)=>{
+  const end=endOf(said,count,unit,own,holds),names=String(to).split(/,? and /).map(t=>penalized.find(([words])=>words.test(t.trim()))?.[1]);
+  if(!end||names.includes(undefined)){lost=true;return all;}
+  penalties.push(...names.map(selector=>({kind:'modifier' as const,selector:selector!,type,value:-Number(n),until:end})));return both(said,at);
+ }).replace(new RegExp(lead+'weakness (?:(\\d+) to ([a-z]+)|to ([a-z]+) (\\d+))'+until+'(?=[.,;]| and )','g'),(all,n,to,to2,n2,said,count,unit,at)=>{
+  const end=endOf(said,count,unit,own,holds),damageType=to??to2;
+  if(!end||!DAMAGE_TYPES.has(damageType)){lost=true;return all;}
+  penalties.push({kind:'weakness',damageType,value:Number(n??n2),until:end});return both(said,at);
+ });
+ if(lost)return;
+ left=left.replace(/^((?:Critical )?(?:Success|Failure) (?:The (?:target|creature)|It))\.$/,'$1 is unaffected.');
+ return {line:left,penalties};
+}
+/** Whether Foundry's linked effects say the same as the penalties read from
+ * the words: each of their numbers is one the words give, at the same rank. */
+function sameAsLinked(effects:readonly LinkedSource[],told:readonly SavePenalty[],rank:number):boolean{
+ for(const {system} of effects)for(const rule of (system.rules??[]) as Record<string,any>[]){
+  if(rule.key==='ChoiceSet'||rule.key==='GrantItem'||rule.key==='AdjustModifier')continue;
+  const flag=/^@item\.flags\.system\.rulesSelections\.(\w+)$/.exec(String(rule.value))?.[1],set=flag&&(system.rules as Record<string,any>[]).find(r=>r.key==='ChoiceSet'&&r.flag===flag);
+  const values:unknown[]=set?set.choices.map((c:{value:unknown})=>c.value):[rule.value];
+  for(const raw of values){
+   const value=typeof raw==='string'?resolveFoundryFormula(raw,{'item:level':rank,'item:rank':rank}):undefined,n=typeof raw==='number'?raw:value?.ok?value.value:undefined;
+   if(n===undefined)return false;
+   if(rule.key==='Weakness'){if(![rule.type].flat().every(t=>told.some(p=>p.kind==='weakness'&&p.damageType===t&&p.value===n)))return false;}
+   else if(rule.key==='FlatModifier'){
+    const known=literalModifier({...Object.fromEntries(Object.entries(rule).filter(([k])=>k!=='predicate')),value:n},undefined,['attack']);
+    if(!known||![rule.selector].flat().every(to=>told.some(p=>p.kind==='modifier'&&p.type===rule.type&&p.value===n&&penalized.some(([,name,statistic])=>name===p.selector&&(statistic===to||to==='attack-roll'&&statistic==='attack')))))return false;
+   }else return false;
+  }
+ }
+ return true;
+}
+/** "As failure, but the target takes double damage" repeats the other degree. */
+function repeated(line:string,said:ReadonlyMap<string,string>):string{
+ const m=/^((?:Critical )?(?:Success|Failure)) As (success|failure|critical failure), (?:but|except) (?:that )?(?:the (?:target|creature)|it) takes double damage\.$/i.exec(line),also=/^((?:Critical )?(?:Success|Failure)) As (success|failure|critical failure), (?:but|except|and) ((?:the (?:target|creature)|it) also (?:takes|has|gains) .+)$/i.exec(line),from=m&&said.get(m[2].toLowerCase());
+ return from&&/\btakes full damage\b/.test(from)?m![1]+' '+from.replace(/\btakes full damage\b/,'takes double damage'):also&&said.get(also[2].toLowerCase())?also[1]+' '+said.get(also[2].toLowerCase())!.replace(/\.$/,'')+', and '+also[3]:line;
+}
+
+/** "... and the weakness on a critical failure increases by 1", taken out of a Heightened line. */
+function weaknessStep(line:string):{line:string;every?:number;by?:number}{
+ const m=/^(Heightened \(\+(\d+)\) .+?),? and (?:the )?weakness(?: to [a-z]+)?(?: on a critical failure)? increases by (\d+)\.$/.exec(line);
+ return m?{line:m[1]+'.',every:Number(m[2]),by:Number(m[3])}:{line};
+}
 /** The spell as one save at every rank the text settles, or why not. */
-export function readSpellSave(spell:LinkedSource,flavor:readonly string[]=[],left:readonly string[]=[]):{data:SpellSave;unplayed:readonly string[]}|{refused:string}{
+export function readSpellSave(spell:LinkedSource,flavor:readonly string[]=[],left:readonly string[]=[],effects:readonly LinkedSource[]=[]):{data:SpellSave;unplayed:readonly string[]}|{refused:string}{
  const {system}=spell,save=system.defense?.save,traits:readonly string[]=system.traits?.value??[],height=system.heightening as Heightening|undefined;
  if(!save)return {refused:'no save'};
  if(![1,2,3].includes(Number(system.time?.value)))return {refused:'cost'};
@@ -114,17 +190,20 @@ export function readSpellSave(spell:LinkedSource,flavor:readonly string[]=[],lef
   if(area.details||aim||!['burst','cone','line','emanation'].includes(area.type)||area.type==='burst'!==!!feet||range&&area.type!=='burst')return {refused:'area'};
   target={kind:'area',shape:area.type as 'burst',rangeFt:area.type==='burst'?feet:area.value};
  }else{
-  const who=/^(?:1|up to (\d+)) (living )?(?:creatures?|enem(?:y|ies))$/.exec(aim);
+  const who=/^(?:1|up to (\d+)) (living )?(?:creatures?|enem(?:y|ies))(?: with a land Speed greater than yours)?$/.exec(aim);
   if(!who||!feet)return {refused:'target '+aim+' / '+range};
   living=!!who[2];most=Number(who[1]??1);target={kind:'creature',rangeFt:feet};
  }
  const base=Number(system.level.value),lines=plainText(String(system.description?.value??'')),rises=lines.filter(l=>l.startsWith('Heightened (')),told=lines.filter(l=>!l.startsWith('Heightened ('));
  let last=10;
  const unplayed:string[]=[],targetSteps:(readonly [number,number])[]=[];
- for(const line of rises){
+ let weaker:{readonly every:number;readonly by:number}|undefined;
+ for(const printed of rises){
+  const {line,every,by}=weaknessStep(printed);
+  if(every&&by)weaker={every,by};
   const read=heightenedBy(line,height,base,told.join('\n'));
   if(!read||read.upTo<base)return {refused:'heightening'};
-  if(read.upTo<10){last=Math.min(last,read.upTo);unplayed.push(line);}
+  if(read.upTo<10){last=Math.min(last,read.upTo);unplayed.push(printed);}
   if(read.targets)targetSteps.push(read.targets);
  }
  if(!rises.length&&height)return {refused:'heightening without text'};
@@ -141,8 +220,18 @@ export function readSpellSave(spell:LinkedSource,flavor:readonly string[]=[],lef
   const now=parts.map(([id,p])=>{const formula=raised(p.formula.replace(/\s/g,''),height?.damage?.[id],times);if(!formula)lost=true;return {...p,formula:formula??'',was:p.formula.replace(/\s/g,'')};});
   if(lost)return {refused:'damage heightening'};
   const spoken:{damage?:string;save?:string;who?:string}={};
-  let unclear=false;
-  const text=told.flatMap(line=>{
+  let unclear=false,lostPenalty=false;
+  const penalties:Record<string,readonly SavePenalty[]>={},saidAt=new Map<string,string>(),escapes:Record<string,readonly string[]>={};
+  const said=told.flatMap(line=>{
+   // "On a critical failure, the target also gains weakness 1 to bludgeoning."
+   const own:string[]=[],rest=line.split(sentenceEnd).filter(sentence=>{
+    const m=/^On a (critical failure|failure|success), (the target|the creature|it) (also .+\.)$/i.exec(sentence),taken=m&&takePenalties('Failure The target '+m[3],lasts?Number(/\d+/.exec(lasts)![0])*(lasts.endsWith('minute')?10:1):undefined);
+    if(!taken?.penalties.length||taken.line!=='Failure The target is unaffected.')return true;
+    own.push(m![1]);penalties[DEGREE_KEYS[m![1].replace(/\b[a-z]/g,c=>c.toUpperCase())]]=taken.penalties;return false;
+   });
+   return own.length?rest.length?[rest.join(' ')]:[]:[line];
+  });
+  const text=said.flatMap(line=>{
    let s=atRank(line,rank);
    for(const p of now){
     const kind=(p.category?'persistent,':'')+p.type,plain=p.was+' '+(p.category?'persistent ':'')+p.type+' damage',tagged=new RegExp('@Damage\\['+spelled(p.was)+'\\['+kind+'\\][^\\]]*\\](?:\\{[^}]*\\})?');
@@ -158,6 +247,15 @@ export function readSpellSave(spell:LinkedSource,flavor:readonly string[]=[],lef
    const reviewed=[...flavor,...left];
    s=s.split(sentenceEnd).filter(sentence=>!reviewed.includes(labelled(sentence.replace(degree,'')))).join(' ');
    if(!s)return [];
+   if(degree.test(s)){
+    const label=degree.exec(s)![0].trim(),full=repeated(s,saidAt);
+    saidAt.set(label.toLowerCase(),full.slice(label.length+1));
+    const held=/\bis (?:@UUID\[[^\]]*\.Immobilized\]|immobilized)(?:\{[^}]*\})? for \d+ (?:round|minute)s?( or until it (?:Escapes|@UUID\[[^\]]*\.Escape\](?:\{[^}]*\})?|\[\[\/act escape\]\](?:\{[^}]*\})?))/.exec(full);
+    if(held){escapes[DEGREE_KEYS[label]]=['Immobilized'];s=full.replace(held[1],'');}
+    const taken=takePenalties(held?s:full,lasts?Number(/\d+/.exec(lasts)![0])*(lasts.endsWith('minute')?10:1):undefined);
+    if(!taken)lostPenalty=true;
+    else if(taken.penalties.length){penalties[DEGREE_KEYS[label]]=taken.penalties;s=taken.line;}
+   }
    if(degree.test(s))return [s.replace(/ for (?:the spell['’]s duration|the duration(?: of the spell)?)\b/g,lasts?' for '+lasts:'$&').replace(/\bThe (?:affected )?enemy\b/g,'The creature').replace(/, and it (?=falls|is|becomes)/g,' and ')
      // "The target takes no damage, with a brief sensation of pain"; "babbles incoherently and is stunned 1".
      .replace(/^((?:Critical )?(?:Success|Failure) The (?:target|creature) takes no damage), with ([^.]*)\.$/,(all,kept,tale)=>story(tale)?kept+'.':all).replace(/, with no save to end early\.$/,'.')
@@ -172,6 +270,10 @@ export function readSpellSave(spell:LinkedSource,flavor:readonly string[]=[],lef
    return kept.length?[kept.join(' ')]:[];
   });
   if(unclear)return {refused:'unread damage or save'};
+  if(lostPenalty)return {refused:'unread penalty'};
+  if(weaker)for(const [d,list] of Object.entries(penalties))penalties[d]=list.map(p=>p.kind==='weakness'?{...p,value:p.value+weaker.by*Math.floor((rank-base)/weaker.every)}:p);
+  const every=Object.values(penalties).flat();
+  if(every.length&&!sameAsLinked(effects,every,rank))return {refused:'penalties differ from the linked effect'};
   const own=save.statistic+(save.basic?' basic':'');
   // The save is part of the spell's data; the text need not repeat it.
   if(spoken.save!==undefined&&spoken.save!==own&&spoken.save+' basic'!==own)return {refused:'another save'};
@@ -190,7 +292,7 @@ export function readSpellSave(spell:LinkedSource,flavor:readonly string[]=[],lef
   void at;
   shared={save:kind,basic:!!save.basic,target,...(hostileOnly?{hostileOnly}:{}),...(living||livingOnly?{livingOnly:true}:{}),...(immunity?{immunity}:{})};
   const targets=targetSteps.filter(([r])=>rank>=r).at(-1)?.[1]??most;
-  ranks.push({rank,damage,...(area?{sizeFt:area.value}:{}),...(targets>1?{targets}:{}),outcomes});
+  ranks.push({rank,damage,...(area?{sizeFt:area.value}:{}),...(targets>1?{targets}:{}),outcomes,...(every.length?{penalties}:{}),...(Object.keys(escapes).length?{escapes}:{})});
  }
  return shared?{data:{...shared,ranks},unplayed}:{refused:'no rank settled'};
 }

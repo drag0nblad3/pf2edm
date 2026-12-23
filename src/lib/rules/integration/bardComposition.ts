@@ -2,6 +2,7 @@ import type { Combatant, ConditionInstance, SpellEntry, SkillKey, DegreeOfSucces
 import { evaluateDegreeOfSuccess, getLevelDC } from '../../pf2eRules';
 import { ownsBardFeat } from './bardFeatures';
 import { footprintWidth } from '../combat/gridGeometry';
+import {isCompositionSource} from '../../compendium/compiledSpells';
 import {removeCompiledEffect} from '../effects/compiledEffects';
 import {reconcileCompiledSustainTemporaryHp} from './compiledSustainTemporaryHp';
 import {expireCombatTemporaryHp,reconcileCombatTemporaryHp} from './combatTemporaryHp';
@@ -21,7 +22,7 @@ export function clearBardComposition(units:Combatant[],sourceId:string):Combatan
     let next=c.conditions.some(k=>managed(k,sourceId))||ownsTemp?reconcileCombatTemporaryHp({...(ownsTemp?expireCombatTemporaryHp(c,'hymn:'+sourceId):c),conditions:c.conditions.filter(k=>!managed(k,sourceId))}):c;
     let compiled=next.compiledEffects;
     if(compiled){
-      for(const group of compiled.groups.filter(g=>g.ownerId===sourceId&&compiled!.recurringHealing?.some(r=>r.groupId===g.id&&r.member.composition===true)))
+      for(const group of compiled.groups.filter(g=>g.ownerId===sourceId&&(isCompositionSource(g.sourceId)||compiled!.recurringHealing?.some(r=>r.groupId===g.id&&r.member.composition===true))))
         compiled=removeCompiledEffect(compiled,group.id,sourceId).state;
       if(compiled!==next.compiledEffects)next=reconcileCompiledSustainTemporaryHp({...next,compiledEffects:compiled.groups.length?compiled:undefined});
     }

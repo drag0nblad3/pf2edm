@@ -188,6 +188,7 @@ export const FrontierPlayableDeck: React.FC<FrontierPlayableDeckProps> = ({
         <InspectProvider>
           <TacticalCombatBoard
             encounter={activeBattle.encounter}
+            encounterStartSeconds={0}
             party={activeBattle.party}
             worldFlags={[]}
             onComplete={() => concludeBattle(true)}

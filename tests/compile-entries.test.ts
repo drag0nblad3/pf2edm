@@ -389,8 +389,9 @@ console.log('Compiled entries from the archive: '+all.length+' actions, feats an
  const bonus=[{key:'FlatModifier',selector:'ac',type:'status',value:1}];
  assert.ok(read('The target gains a +1 status bonus to AC.',bonus,touch));
  assert.equal(read('You gain a +1 status bonus to AC.',bonus,touch),undefined);
- for(const over of [{target:{value:'1 enemy'},range:{value:'touch'}},{target:{value:'1 creature'},range:{value:''}},{duration:{value:'1 minute',sustained:true}},{defense:{save:{statistic:'will'}}},{publication:{remaster:false}},{traits:{value:['hex']}}])
+ for(const over of [{target:{value:'1 enemy'},range:{value:'touch'}},{target:{value:'1 creature'},range:{value:''}},{defense:{save:{statistic:'will'}}},{publication:{remaster:false}},{traits:{value:['hex']}}])
   assert.equal(read('The target gains a +1 status bonus to AC.',bonus,{...touch,...over}),undefined,JSON.stringify(over));
+ assert.equal((read('The target gains a +1 status bonus to AC.',bonus,{...touch,duration:{value:'1 minute',sustained:true}}) as {sustained?:boolean}).sustained,true);
  const heal=read('The target gains fast healing 3.',[{key:'FastHealing',value:3}],{...touch,target:{value:'1 willing undead creature'},traits:{value:['void']}})!;
  assert.deepEqual([heal.only,heal.ranks[0].grants[0].heals],['undead','undead']);
  // What the words do not say in a form the reader knows is named for a reviewer, never guessed.

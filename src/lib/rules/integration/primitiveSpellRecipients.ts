@@ -1,10 +1,12 @@
-import type {Combatant} from '../../../types/pf2e';
+import type {Combatant,SpellEntry} from '../../../types/pf2e';
 import type {StrikeGeometry} from './atomicStrike';
 import type {primitiveSpellRow} from './primitiveSpellProfile';
 import {resolveSpellArea,spellAreaTargets} from './spellTargeting';
 import {vitalityRecipientMode} from '../../spellEffects';
 import {selectRecipientGroup} from '../core/recipientGroups';
 import {isDniFeat} from '../../compendium/contentDni';
+import {compiledAllyArea} from '../../compendium/compiledSpells';
+import {directedAudienceConeFt} from './bardComposition';
 
 type BoundPlan=NonNullable<ReturnType<typeof primitiveSpellRow>>&{directedCone?:{x:number;y:number}};
 /** Directed Channel (PC1 cleric L4, feats:iojlXjVdbzi1fZGt): an area Heal or
@@ -47,6 +49,15 @@ export function primitiveEmanationTargets(state:readonly Combatant[],caster:Comb
  const omit=new Set(excluded??[]),energy=profile.vitality.energy;
  const ids=candidates.filter(target=>!omit.has(target.id)&&vitalityRecipientMode(energy,target,target.side===caster.side,true,profile.vitality!.castigation)!=='none').map(target=>target.id);
  return [...ids.filter(id=>id!==caster.id),...ids.filter(id=>id===caster.id)];
+}
+/** The allies a compiled benefit's emanation reaches, or its Directed Audience
+ * cone. Geometry owns the list; the caster comes last. */
+export function compiledAllyTargets(state:readonly Combatant[],caster:Combatant,spell:SpellEntry,g:Pick<StrikeGeometry,'encounter'|'tileMap'>,cone?:{x:number;y:number}):string[]|undefined{
+ const reach=compiledAllyArea(spell),coneFt=cone&&directedAudienceConeFt(caster,spell,spell.rangeFt);
+ if(!reach||cone&&!coneFt)return;
+ const area=resolveSpellArea(coneFt?{targetType:'aoeCone',rangeFt:coneFt,areaRadiusFt:coneFt}:{targetType:'emanation',rangeFt:spell.rangeFt},caster,cone,coneFt??spell.rangeFt,g.encounter,g.tileMap,true);
+ if(!area)return;
+ return [...spellAreaTargets(area,state,caster.id).filter(t=>t.id!==caster.id&&t.side===caster.side&&!t.mergedFamiliar).map(t=>t.id),...(reach.withSelf?[caster.id]:[])];
 }
 /** Exact owned linked recipient; a cast cannot nominate a different creature. */
 export function primitiveLinkedRecipient(state:readonly Combatant[],casterId:string,profile:Pick<BoundPlan,'linkedRecipient'>):Combatant|undefined{

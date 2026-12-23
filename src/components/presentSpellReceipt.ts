@@ -80,13 +80,16 @@ export function presentSpellReceipt(receipt:RuleSnapshot<Combatant[]>['receipts'
         }
         const applied=receipt.changes.find(c=>c.type==='spell.compiled-effect');
         const target=actors.find(c=>c.id===receipt.request.targetIds[0]);
+        // A spell with several targets names everyone who gains it.
+        const reached=receipt.changes.filter(c=>c.type==='spell.compiled-effect').flatMap(c=>actors.find(a=>a.id===c.entityId)??[]);
+        const names=reached.length>1?reached.slice(0,-1).map(c=>c.name).join(', ')+' and '+reached.at(-1)!.name+' gain ':(reached[0]??target)?.name+' gains ';
         const marked=receipt.status==='completed'&&receipt.changes.some(c=>c.type===SELF_CONDITION_CHANGE);
         const form=marked&&target?.battleForm?target.conditions.find(c=>c.applicationId===target.battleForm!.applicationId)?.note:undefined;
         const gained=applied?String(applied.data.effectName):marked?form??name:undefined;
         const immune=receipt.events.some(e=>e.data.immune===true);
-        const detail=receipt.status==='disrupted'?'Casting disrupted; actions and resources spent.':applied?(target?.name??'Target')+' gains '+String(applied.data.effectName)+' ('+String(applied.data.rounds)+' rounds).':marked?(target?.name??'Target')+(form?' takes the form: '+form+'.':' gains '+name+'.'):immune?'Target immune.':'Targeting flat check failed.';
+        const detail=receipt.status==='disrupted'?'Casting disrupted; actions and resources spent.':applied?names+String(applied.data.effectName)+' ('+String(applied.data.rounds)+(applied.data.rounds===1?' round).':' rounds).'):marked?(target?.name??'Target')+(form?' takes the form: '+form+'.':' gains '+name+'.'):immune?'Target immune.':'Targeting flat check failed.';
         if(gained&&target){
-          spawnFloat(target.x,target.y,gained,'condition');
+          for(const who of applied?reached:[target])spawnFloat(who.x,who.y,gained,'condition');
           spawnVfx({kind:'debuff_pulse',fromX:actor.x,fromY:actor.y,toX:target.x,toY:target.y,color:'#A78BFA',secondaryColor:'#EDE9FE'},760);
           focusActionAndReturn([actor,target],900);
         }else if(immune&&target){

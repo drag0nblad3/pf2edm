@@ -1,6 +1,6 @@
 import programs from '../../data/compendium/primitive-spell-actions.json';
 import type {CompendiumSpell} from '../pf2eRulesCompendium';
-import type {SpellEntry,SpellRankProfile} from '../../types/pf2e';
+import type {SaveKey,SpellEntry,SpellRankProfile} from '../../types/pf2e';
 import type {Json} from '../rules/core/contracts';
 import type {CompiledDefenseMember} from '../rules/effects/compiledDamageDefenses';
 import {PUBLISHED_RULE,baseSpeedSelector,landSpeedShareSelector,DARKVISION_GRANT,type CompiledEffectDefinition,type CompiledMember,type GrantedMovement} from '../rules/effects/compiledEffects';
@@ -20,7 +20,9 @@ export type TimedGrant=
  /** A rule of the published effect, played by the readers of owned feat rules. */
  |{readonly kind:'rule';readonly rule:Readonly<Record<string,unknown>>};
 export interface GrantChoice {readonly key:string;readonly label:string;readonly grants:readonly TimedGrant[]}
-interface Benefit {readonly target:'self'|'creature';readonly rangeFt:number;readonly only?:'living'|'undead';readonly ranks:readonly {readonly rank:number;readonly seconds:number;/** Who this rank reaches, where that differs from the spell's own Target line. */readonly reach?:{readonly target:'creature';readonly rangeFt:number};readonly grants:readonly TimedGrant[];/** What the caster picks one of. */readonly choices?:readonly GrantChoice[]}[]}
+interface Benefit {readonly target:'self'|'creature'|'allies';/** Of an ally emanation, its radius. */readonly rangeFt:number;readonly only?:'living'|'undead';
+ /** How many creatures the caster may pick, or one for each action spent. */readonly count?:number|'actions';/** Whether an ally emanation reaches the caster too. */readonly withSelf?:boolean;/** Lasts while the caster Sustains it. */readonly sustained?:true;
+ readonly ranks:readonly {readonly rank:number;readonly seconds:number;/** Who this rank reaches, where that differs from the spell's own Target line. */readonly reach?:{readonly target:'creature';readonly rangeFt:number;readonly count?:number};readonly grants:readonly TimedGrant[];/** What the caster picks one of. */readonly choices?:readonly GrantChoice[]}[]}
 
 /** Entries the primitive spell programs play; the rest carry their timed effect on the spell. */
 const played=new Set(programs.records.map(r=>r.sourceId));
@@ -31,14 +33,33 @@ function benefitOf(sourceId:string|undefined){
  const entry=findCompiledEntry(sourceId),action=entry?.actions[0],effect=action?.effects[0];
  return entry&&action&&effect?.type==='spell.timed-benefit'?{entry,action,data:effect.data as Json as unknown as Benefit}:undefined;
 }
+interface AuraDocument {readonly id:string;readonly name:string;readonly fingerprint:string}
+/** An aura around the caster: what it gives, to whom, and how Sustaining it grows it. */
+export interface SpellAura {readonly radiusFt:number;readonly seconds:number;/** Lasts while the caster Sustains it. */readonly sustained?:true;readonly affects:'allies'|'enemies';readonly save?:SaveKey;
+ readonly growth?:{readonly expandFt:number;readonly maximumRadiusFt:number;readonly frequency:'once-per-round'|'each-action'};/** The spell it can counteract, and that can counteract it. */readonly opposes?:string;
+ readonly immunities:readonly ('mental'|'poison'|'disease'|'death'|'sleep'|'fear')[];/** Fingerprint of the spell. */readonly spell:string;/** The document that states the aura, and the one whose rule its members get. */readonly source:AuraDocument&{readonly path:string;readonly rule:string};readonly effect:AuraDocument&{readonly rule:number};
+ readonly ranks:readonly {readonly rank:number;readonly grants:readonly TimedGrant[]}[]}
+/** The aura a spell's compiled entry plays. */
+export function auraOf(sourceId:string|undefined){
+ const action=findCompiledEntry(sourceId)?.actions[0],effect=action?.effects[0];
+ return action&&effect?.type==='spell.aura'?{action,data:effect.data as Json as unknown as SpellAura}:undefined;
+}
 /** Any spell whose cast is one timed effect, so a new cast replaces the old. */
 export const isTimedBuffSource=(sourceId:string|undefined):boolean=>benefitOf(sourceId)!==undefined||isBasicTimedBuffSource(sourceId);
 
 /** Any spell its compiled entry plays, so a saved copy marked manual is read again. */
-export const isPlayedFromEntry=(sourceId:string|undefined):boolean=>isTimedBuffSource(sourceId)||isBattleFormSpell({publishedSpellSourceId:sourceId});
+export const isPlayedFromEntry=(sourceId:string|undefined):boolean=>isTimedBuffSource(sourceId)||auraOf(sourceId)!==undefined||isBattleFormSpell({publishedSpellSourceId:sourceId});
 
 /** Whether another creature can receive this timed spell and its entry, not a primitive program, plays it. */
 export const isCompiledAllySpell=(sourceId:string|undefined):boolean=>!played.has(sourceId??'')&&benefitOf(sourceId)?.data.target==='creature';
+
+/** Who a cast on allies in an emanation reaches, or undefined for any other spell. */
+export const compiledAllyArea=(spell:Pick<SpellEntry,'publishedSpellSourceId'|'compiledEffect'>|undefined):{readonly withSelf:boolean}|undefined=>{
+ const data=spell?.compiledEffect&&benefitOf(spell.publishedSpellSourceId)?.data;
+ return data?.target==='allies'?{withSelf:data.withSelf===true}:undefined;
+};
+/** Whether this timed benefit comes from a bard's composition, which ends when that bard casts another. */
+export const isCompositionSource=(sourceId:string):boolean=>benefitOf(sourceId)?.action.traits.action?.some(t=>t.id==='composition')===true;
 
 export function membersOf(sourceId:string,grant:TimedGrant,index:number,rank?:number):CompiledMember[]{
  const id=sourceId+'/rule:'+index,fact=(selector:string,value=1):CompiledMember=>({id:id+'/'+selector,kind:'modifier',selectors:[selector],type:'untyped',value,predicate:{all:[]},requiresEffectTraits:false});
@@ -60,15 +81,20 @@ function choicesOf(sourceId:string,row:Benefit['ranks'][number]){
  * or the caster cannot have it this way. */
 export function compiledTimedSpell(hit:CompendiumSpell|null,rank:number,tradition:SpellEntry['tradition'],isFocus:boolean,isInnate:boolean,effectiveRank=rank):SpellEntry|undefined{
  const benefit=benefitOf(hit?.sourceId),sourceId=hit?.sourceId;
- if(!hit||!sourceId||!benefit||played.has(sourceId)||hit.rm!==1||hit.n!==benefit.action.source.name||isFocus!==!!hit.fo||isFocus&&isInnate||!isInnate&&!isFocus&&!hit.tr.includes(tradition))return;
+ if(!hit||!sourceId||!benefit||played.has(sourceId)||hit.rm!==1||hit.n!==benefit.action.source.name||isFocus&&isInnate)return;
+ // A class's own cantrip has no tradition: whoever learned it casts it with theirs.
+ const own=hit.t.includes('cantrip')&&!hit.tr.length;
+ if(!own&&(isFocus!==!!hit.fo||!isInnate&&!isFocus&&!hit.tr.includes(tradition)))return;
  // A cantrip is known at rank 0 and cast at half its caster's level.
  const cantrip=hit.t.includes('cantrip');
  if(cantrip&&rank!==0)return;
- const {action,data}=benefit,actions=action.costs[0].amount as 1|2|3,targetType=data.target==='self'?'self' as const:'singleAlly' as const;
+ const {action,data}=benefit,actions=action.costs[0].amount as 1|2|3,targetType=data.target==='self'?'self' as const:data.target==='allies'?'emanation' as const:'singleAlly' as const;
  const rankProfiles:SpellRankProfile[]=data.ranks.map(row=>{
   const compiledEffect:CompiledEffectDefinition={source:{id:sourceId,kind:'spell',name:hit.n,origin:hit.src},...(data.only?{recipient:data.only}:{}),
-   duration:{kind:'origin-start-or-elapsed',seconds:row.seconds,rounds:row.seconds/6},members:row.grants.flatMap((g,i)=>membersOf(sourceId,g,i,row.rank)),...(row.choices?{choices:choicesOf(sourceId,row)}:{})},reach=row.reach?{targetType:'singleAlly' as const,rangeFt:row.reach.rangeFt}:{targetType,rangeFt:data.rangeFt};
-  return {rank:row.rank,mode:'fixed',variants:[{actions,...reach,compiledEffect}]};
+   duration:data.sustained?{kind:'sustained',maximumSeconds:row.seconds}:{kind:'origin-start-or-elapsed',seconds:row.seconds,rounds:row.seconds/6},members:row.grants.flatMap((g,i)=>membersOf(sourceId,g,i,row.rank)),...(row.choices?{choices:choicesOf(sourceId,row)}:{})},reach=row.reach?{targetType:'singleAlly' as const,rangeFt:row.reach.rangeFt}:{targetType,rangeFt:data.rangeFt},count=row.reach?.count??data.count;
+  // One target for each action spent.
+  if(count==='actions')return {rank:row.rank,mode:'variable',variants:([1,2,3] as const).map(n=>({actions:n,...reach,...(n>1?{targetCount:{min:n,max:n}}:{}),compiledEffect}))};
+  return {rank:row.rank,mode:'fixed',variants:[{actions,...reach,...(count?{targetCount:{min:1,max:count}}:{}),compiledEffect}]};
  });
  const result=resolveSpellRankProfile({id:tradition+'-'+rank+'-'+hit.n.toLowerCase().replace(/[^a-z0-9]/g,'_'),name:hit.n,rank,tradition:isFocus?'focus':isInnate?'innate':tradition,isInnate,isFocus,isCantrip:cantrip,
   actions,targetType,rangeFt:data.rangeFt,description:hit.d,sourceBook:hit.src,publishedSpellSourceId:sourceId,traits:hit.t,rankProfiles,manualOnly:false,ruleStatus:'automated'},isFocus||cantrip?effectiveRank:rank);
@@ -80,6 +106,13 @@ export function compiledFormSpell(hit:CompendiumSpell|null,rank:number,tradition
  if(!hit||!sourceId||!action||!isBattleFormSpell({publishedSpellSourceId:sourceId})||hit.rm!==1||hit.n!==action.source.name||rank<hit.r||isFocus!==!!hit.fo||!isInnate&&!isFocus&&!hit.tr.includes(tradition))return;
  return {id:tradition+'-'+rank+'-'+hit.n.toLowerCase().replace(/[^a-z0-9]/g,'_'),name:hit.n,rank,tradition:isFocus?'focus':isInnate?'innate':tradition,isInnate,isFocus,isCantrip:false,
   actions:action.costs[0].amount as 1|2|3,targetType:'self',rangeFt:0,description:hit.d,sourceBook:hit.src,publishedSpellSourceId:sourceId,traits:hit.t,manualOnly:false,ruleStatus:'automated'};
+}
+/** A spell that is an aura around its caster; the paid aura cast plays it. */
+export function compiledAuraSpell(hit:CompendiumSpell|null,rank:number,tradition:SpellEntry['tradition'],isFocus:boolean,isInnate:boolean,effectiveRank=rank):SpellEntry|undefined{
+ const sourceId=hit?.sourceId,aura=auraOf(sourceId),cast=isFocus?effectiveRank:rank;
+ if(!hit||!sourceId||!aura||hit.rm!==1||hit.n!==aura.action.source.name||!aura.data.ranks.some(r=>r.rank===cast)||isFocus!==!!hit.fo)return;
+ return {id:tradition+'-'+rank+'-'+hit.n.toLowerCase().replace(/[^a-z0-9]/g,'_'),name:hit.n,rank:cast,tradition:isFocus?'focus':isInnate?'innate':tradition,isInnate,isFocus,isCantrip:false,
+  actions:aura.action.costs[0].amount as 1|2|3,targetType:'emanation',rangeFt:0,areaRadiusFt:aura.data.radiusFt,...(aura.data.save?{saveType:aura.data.save}:{}),description:hit.d,sourceBook:hit.src,publishedSpellSourceId:sourceId,traits:hit.t,manualOnly:false,ruleStatus:'automated'};
 }
 /** Text the entry lists as unplayed keeps the spell out of full coverage. */
 export function compiledSpellCoverageIssues(spell:SpellEntry):string[]{

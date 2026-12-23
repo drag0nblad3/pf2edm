@@ -44,14 +44,14 @@ function validateChild(actor:Combatant,intent:AuraMembershipIntent,app:ReviewedA
    parent.referenceId!==intent.target.referenceId||group.ownerId!==intent.originId||group.sourceId!==definition.source.id||
    group.duration.kind!=='until-removed'||group.members.length!==definition.members.length)
   throw Error('Missing or mismatched aura child application');
- const modifiers=state.modifiers.filter(m=>m.groupId===id);
- if(modifiers.length!==definition.members.length)throw Error('Incomplete aura child modifiers');
+ const members=[...state.modifiers.map(row=>({kind:'modifier',row})),...(state.damageDefenses??[]).map(row=>({kind:'damage-defense',row}))].filter(m=>m.row.groupId===id);
+ if(members.length!==definition.members.length)throw Error('Incomplete aura child members');
  for(const expected of definition.members){
   const occurrenceId=JSON.stringify([id,actor.id,expected.id]);
-  const matches=modifiers.filter(m=>m.id===occurrenceId);
+  const matches=members.filter(m=>m.kind===expected.kind&&m.row.id===occurrenceId).map(m=>m.row);
   if(matches.length!==1||matches[0].recipientId!==actor.id||canonical(matches[0].source)!==canonical(definition.source)||
    canonical(matches[0].member)!==canonical(expected)||
-   !group.members.some(m=>m.kind==='modifier'&&m.entityId===actor.id&&m.occurrenceId===occurrenceId))
+   !group.members.some(m=>m.kind===expected.kind&&m.entityId===actor.id&&m.occurrenceId===occurrenceId))
    throw Error('Stale or forged aura child member');
  }
 }
@@ -145,8 +145,8 @@ export function validateReviewedAuraRoster(actors:readonly Combatant[],encounter
     validateEffectGroups(state.groups))return 'Malformed aura recipient state';
    if(state.groups.some(g=>g.auraParent&&!parentIds.has(g.auraParent.groupId)))return 'Unknown aura parent';
    const links=state.groups.flatMap(g=>g.members);
-   if(state.modifiers.some(m=>links.filter(l=>l.kind==='modifier'&&l.entityId===actor.id&&l.occurrenceId===m.id).length!==1))
-    return 'Orphan aura recipient modifier';
+   const orphan=(kind:string,rows:readonly {id:string}[]=[])=>rows.some(m=>links.filter(l=>l.kind===kind&&l.entityId===actor.id&&l.occurrenceId===m.id).length!==1);
+   if(orphan('modifier',state.modifiers)||orphan('damage-defense',state.damageDefenses))return 'Orphan aura recipient modifier';
   }
   for(const {application,bindings} of apps){
    // An anchor-only parent has no child delta to expose a stale lifecycle.

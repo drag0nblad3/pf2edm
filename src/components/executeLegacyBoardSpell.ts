@@ -24,7 +24,8 @@ import {requiresPrimitiveCastChoice,requiresPrimitiveSecondaryRecipient,requires
 import {devotionFeatsFor,mercyConditions,securityAllies} from '../lib/rules/integration/devotionFeats';
 import {primitiveSpellRow,primitiveEmanationTargets,primitiveLinkedRecipient} from '../lib/rules/integration/primitiveSpellBinding';
 import {directedChannelAvailable,withDirectedChannel} from '../lib/rules/integration/primitiveSpellRecipients';
-import {compiledEmanationSpellRequest,compiledMultiAreaSpellRequest,compiledAreaSpellRequest,compiledAllocatedSpellRequest,compiledEffectSpellRequest,executeCompiledEffectSpell,previewCompiledEffectSpell} from '../lib/rules/integration/atomicSpellEffect';
+import {compiledAllySpellRequest,compiledEmanationSpellRequest,compiledMultiAreaSpellRequest,compiledAreaSpellRequest,compiledAllocatedSpellRequest,compiledEffectSpellRequest,executeCompiledEffectSpell,previewCompiledEffectSpell} from '../lib/rules/integration/atomicSpellEffect';
+import {compiledAllyArea} from '../lib/compendium/compiledSpells';
 import {hasSelfConditionSpellSource} from '../lib/rules/integration/selfConditionSpell';
 import { consumeFeintAttackEffects, consumeOverextendingFeint } from '../lib/rules/integration/feintAttackEffects';
 import { Combatant, ConditionInstance, SpellEntry } from '../types/pf2e';
@@ -49,8 +50,8 @@ import {spellTargetCount,validateSpellTargetCount,resolveSpellTargetSelection} f
 import { forceBarrageProjectiles, planProjectileAllocation } from '../lib/rules/integration/spellAllocation';
 import { championDevotionStatistic } from '../lib/rules/progression/champion';
 import { consumeGuidance, runicWeaponEligible } from '../lib/playerRules';
-import {paidAuraReview} from '../lib/rules/integration/paidAuraGreenlight';
-import {executeReviewedPaidAuraCast} from '../lib/rules/integration/reviewedAuraCast';
+import {paidAuraReview} from '../lib/rules/integration/compiledSpellAuras';
+import {auraSummary,executeReviewedPaidAuraCast} from '../lib/rules/integration/reviewedAuraCast';
 import { buildCastOptions } from '../lib/spellcasting';
 import {applyWidenSpell,spellshapeRange,applyConcealSpell,spellCastingObservable,spellEffectPrivate} from '../lib/rules/spellcasting/wizardSpellshape';
 import { planCastResources, planCastExecution } from '../lib/rules/integration/spellCastResources';
@@ -296,8 +297,8 @@ export function executeLegacyBoardSpell(ports:Ports,
     }
     // Exclusive reviewed effect route; never fall through after dispatch.
     if(!spell.manualOnly&&(spell.compiledEffect!==undefined||hasSelfConditionSpellSource(spell))){
-      const geometry=boardStrikeGeometry().strike,recipient=spell.targetType==='self'?activeCombatant:chosenTarget;
-      if(!castChoice||!castPlan?.ok||!recipient||!geometry||spellshapeActive||selection?.weaponId||selection?.targetIds){
+      const geometry=boardStrikeGeometry().strike,recipient=spell.targetType==='self'||compiledAllyArea(spell)?activeCombatant:chosenTarget;
+      if(!castChoice||!castPlan?.ok||!recipient||!geometry||spellshapeActive||selection?.weaponId||selection?.targetIds&&!selectedTargets){
         pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Reviewed effect cast requires a supported target and casting selection.'});return;
       }
       if(geometry.regeneration?.grants.length){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Compiled spell replay is not bound to regeneration.'});return;}
@@ -306,19 +307,22 @@ export function executeLegacyBoardSpell(ports:Ports,
        const allies=securityAllies(combatantSnapshot.state,activeCombatant);
        if(allies.length){ask(spell.name,[{label:'Cast with 1 action',value:null as CastPicks['devotionFeat']},...allies.map(a=>({label:'Security (2 actions): companion shield for '+a.name,value:{kind:'security' as const,allyId:a.id}}))],devotionFeat=>({devotionFeat}));return;}
       }
-      const plain=compiledEffectSpellRequest('board:spell-effect:'+(++pilotSequence.current),{...castChoice,actionCost:cost},recipient.id);
+      const effectId='board:spell-effect:'+(++pilotSequence.current),effectCast={...castChoice,actionCost:cost};
+      const plain=compiledAllyArea(spell)?compiledAllySpellRequest(effectId,effectCast,combatantSnapshot.state,spell,geometry,directedCone?.aim):compiledEffectSpellRequest(effectId,effectCast,selectedTargets?.map(t=>t.id)??recipient.id);
+      if(!plain){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'No ally is in the area.'});return;}
       const request=picks.devotionFeat?{...plain,choices:{...plain.choices,devotionFeat:picks.devotionFeat}}:plain;
       const expected=combatantSnapshot.revision;
       publishAtomic(executeCompiledEffectSpell(combatantSnapshot,request,expected,geometry,atomicRandom(),spell),expected);return;
     }
-    // Reviewed paid auras (Bless) publish the cast and the board's aura authority together.
+    // Paid auras publish the cast and the board's aura authority together. Fights with regeneration keep no such authority: Bless and Bane fall back to their condition markers there.
     const auraReview=paidAuraReview(spell),auraGround=auraReview?boardStrikeGeometry():undefined;
     if(auraReview&&castChoice&&castPlan?.ok&&auraGround?.strike&&!auraGround.strike.regeneration?.grants.length&&!spellshapeActive&&!reachSpellActive&&!widenSpellActive&&!bloodMagicSelection&&!selection?.weaponId&&!selection?.targetIds&&!selection?.areaAims&&!selection?.areaExcludedIds&&!selection?.deliveryId&&!selection?.gusting&&!selection?.gustingAfter&&!selection?.lingering){
       const result=executeReviewedPaidAuraCast({snapshot:combatantSnapshot,authority:reviewedAuras},combatantSnapshot.revision,'board:paid-aura:'+(pilotSequence.current+1),{...castChoice,actionCost:cost},auraReview,auraGround,atomicRandom(),selection?.counteractGroupId);
       if(result.status==='rejected'){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Cast refused: '+result.reason});return;}
       ++pilotSequence.current;castChoiceRef.current=null;setPendingSpellCast(null);setSpellHoverTile(null);setRunicTargetId(null);setMultiSpellTargetIds([]);setReachSpellActive(false);setCombatantSnapshot(result.value.snapshot);setReviewedAuras(result.value.authority);
-      pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:result.status==='disrupted'?'The spell was disrupted.':selection?.counteractGroupId?(result.value.authority.groups.some(g=>g.id===selection.counteractGroupId)?'Counteract failed.':'Opposing aura counteracted.'):'15-ft aura: you and allies inside gain +1 status to attack rolls.'});return;
+      pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:result.status==='disrupted'?'The spell was disrupted.':selection?.counteractGroupId?(result.value.authority.groups.some(g=>g.id===selection.counteractGroupId)?'Counteract failed.':'Opposing aura counteracted.'):auraSummary(auraReview,result.value)});return;
     }
+    if(auraReview&&auraGround?.strike?.regeneration?.grants.length&&!['bless','bane'].includes(lowerSpellName)){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'This aura is not supported in a fight with regeneration.'});return;}
     if(selection?.counteractGroupId!==undefined){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Counteract selection is no longer available.'});return;}
     // Declarative primitive spells enter the existing compiled cast owner.
     const primitiveProfile=primitiveSpellRow(spell,activeCombatant,cost,castChoice?.programChoice);

@@ -5,6 +5,7 @@ import {registerEffectGroup} from '../effects/effectGroups';
 import {equalJson} from '../core/predicates';
 import type {Json} from '../core/contracts';
 import {auraAnchor,type ReviewedAuraDefinition,type ReviewedAuraApplication} from './reviewedAuraMembership';
+import {withoutAuraChildren} from './liveCompiledEffects';
 import type {ReviewedAuraAuthority,ReviewedAuraChildBinding} from './reviewedAuraEffects';
 import {settleReviewedAuraBoundary} from './reviewedAuraBoundary';
 
@@ -94,7 +95,7 @@ export function withoutReviewedAuraChildren(actors:readonly Combatant[]):Combata
   if(!state)return actor;
   const childIds=new Set(state.groups.filter(g=>g.auraParent).map(g=>g.id));
   if(!childIds.size)return actor;
-  const groups=state.groups.filter(g=>!childIds.has(g.id)),modifiers=state.modifiers.filter(m=>!childIds.has(m.groupId));
-  return {...actor,compiledEffects:groups.length||modifiers.length||state.conditions.length?{...state,groups,modifiers}:undefined};
+  const bare=withoutAuraChildren(state);
+  return {...actor,compiledEffects:bare.groups.length||bare.modifiers.length||bare.conditions.length?bare:undefined};
  });
 }

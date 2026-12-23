@@ -32,7 +32,7 @@ import {eidolonArmorAuthorityIssue,type EidolonArmorAuthority} from '../imports/
 import {sharedEidolonSkillIssue,ordinaryWornSkillIssue,type EncounterWornSkillAuthority} from '../imports/wornItemModifiers';
 import {wornSaveOwnershipIssue} from '../imports/wornSaveModifiers';
 import {monsterSaveOwnershipIssue} from '../imports/monsterSaveModifiers';
-import {validateLiveCompiledEffects} from './liveCompiledEffects';
+import {validateLiveCompiledEffects,withoutAuraChildren} from './liveCompiledEffects';
 import {validateReviewedAuraRoster,type ReviewedAuraAuthority} from './reviewedAuraEffects';
 import {deriveIntrinsicAuraCheckpointAuthority,type IntrinsicAuraCheckpointAuthority} from './reviewedIntrinsicAuras';
 import {derivePaidAuraCheckpointAuthority,type PaidAuraCheckpointAuthority} from './reviewedPaidAuraCheckpoint';
@@ -138,8 +138,7 @@ export function checkState(value:unknown,expectedMonsterRoots?:ReadonlyMap<strin
    if(c.compiledEffects!==undefined){
      const state=c.compiledEffects;
      // Only the independently validated aura roster may authorize these children.
-     const auraIds=allowReviewedAuras?new Set(state.groups.filter((g:import('../effects/compiledEffects').CompiledEffectGroup)=>g.auraParent).map((g:import('../effects/compiledEffects').CompiledEffectGroup)=>g.id)):new Set<string>();
-     const ordinary=auraIds.size?{...state,groups:state.groups.filter((g:import('../effects/compiledEffects').CompiledEffectGroup)=>!auraIds.has(g.id)),modifiers:state.modifiers.filter((m:{groupId:string})=>!auraIds.has(m.groupId))}:state;
+     const ordinary=allowReviewedAuras?withoutAuraChildren(state):state;
      const issue=validateLiveCompiledEffects(ordinary,c.id,ids);if(issue)throw Error(issue);
    }
  }

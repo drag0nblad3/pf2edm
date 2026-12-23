@@ -17,10 +17,8 @@ export interface Program {
   areaHeightening?: { rank: number; value: number; };
   areaLivingOnly?: boolean;
   areaRecipients?: string;
-  areaSaveWeakness?: boolean;
   areaTerrain?: boolean;
   areaTerrainDamage?: boolean;
-  areaTimedModifiers?: boolean;
   areaTraitPersistent?: boolean;
   areaUndeadOnly?: boolean;
   areaWorseSaveTraits?: { all?: Array<string>; any?: Array<string>; };
@@ -28,7 +26,6 @@ export interface Program {
   cantrip: boolean;
   castChoice?: { alternatives: Array<{ key: string; sourceLabel: string; }>; flag?: string; prompt?: string; rankSource?: string; };
   castTraits?: Array<string>;
-  conditionTimedModifiers?: boolean;
   conditionalDice?: boolean;
   contiguousSquares?: number;
   cost: number;
@@ -36,7 +33,6 @@ export interface Program {
   directCondition?: boolean;
   directionChoice?: string;
   focus: boolean;
-  groupedTimedModifiers?: boolean;
   legacy?: boolean;
   lightCounteraction?: string;
   linkedRecipient?: string;

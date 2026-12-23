@@ -1,5 +1,5 @@
 import {validCompiledRecurringHealing,type CompiledRecurringHealingMember,type AppliedRecurringHealing} from './compiledRecurringHealing';
-import {validCompiledDefense,type CompiledDefenseMember,type AppliedDefense} from './compiledDamageDefenses';
+import {groupIsLive,validCompiledDefense,type CompiledDefenseMember,type AppliedDefense} from './compiledDamageDefenses';
 import type {Predicate,RuleSource,RuleContext} from '../core/contracts';
 import {isPredicate,matchesPredicate} from '../core/predicates';
 import {stackModifiers,type NumericModifier} from '../resolution/modifiers';
@@ -157,15 +157,15 @@ export function bindCompiledDuration(template:CompiledDuration,activation:Effect
  * Return a complete private state transition; do not persist partial members.
  * Reapplication of the same definition to one recipient is deliberately
  * refused until its replacement/stacking policy is reviewed. */
-/** Only finite, unconditional typed Speed penalties may overlap as independent
+/** Only finite, unconditional typed penalties may overlap as independent
  * applications. The shared numerical stack chooses the greatest penalty;
  * each application retains its own clock and caster identity. */
-export function independentSpeedPenalty(m:CompiledMember):boolean{
- return m.kind==='modifier'&&(m.type==='status'||m.type==='circumstance')&&m.value<0&&m.selectors.length===1&&m.selectors[0]==='all-speeds'&&!m.requiresEffectTraits&&'all' in m.predicate&&m.predicate.all.length===0;
+export function independentPenalty(m:CompiledMember):boolean{
+ return m.kind==='modifier'&&(m.type==='status'||m.type==='circumstance')&&m.value<0&&!m.requiresEffectTraits&&'all' in m.predicate&&m.predicate.all.length===0;
 }
-export function independentSpeedPenaltyGroup(state:CompiledEffectState,g:CompiledEffectGroup):boolean{
+export function independentPenaltyGroup(state:CompiledEffectState,g:CompiledEffectGroup):boolean{
  const rows=state.modifiers.filter(m=>m.groupId===g.id);
- return !g.auraParent&&(g.duration.kind==='elapsed'||g.duration.kind==='turns'&&(g.duration.boundary==='start'||g.duration.boundary==='end'&&g.duration.remaining<=2)&&g.duration.actorId===g.ownerId)&&g.members.length===1&&g.members[0].kind==='modifier'&&rows.length===1&&rows[0].source.kind==='spell'&&rows[0].source.id===g.sourceId&&rows[0].id===g.members[0].occurrenceId&&rows[0].recipientId===g.members[0].entityId&&independentSpeedPenalty(rows[0].member);
+ return !g.auraParent&&(g.duration.kind==='elapsed'||g.duration.kind==='turns'&&(g.duration.boundary==='start'||g.duration.boundary==='end'&&g.duration.remaining<=2)&&g.duration.actorId===g.ownerId)&&g.members.length===1&&g.members[0].kind==='modifier'&&rows.length===1&&rows[0].source.kind==='spell'&&rows[0].source.id===g.sourceId&&rows[0].id===g.members[0].occurrenceId&&rows[0].recipientId===g.members[0].entityId&&independentPenalty(rows[0].member);
 }
 /** Independently expiring spell weaknesses stack by maximum in compiledDamageDefenses. */
 export function independentWeaknessGroup(state:CompiledEffectState,g:CompiledEffectGroup):boolean{
@@ -181,7 +181,7 @@ export function independentTimedPropertyGroup(state:CompiledEffectState,g:Compil
  const rows=state.modifiers.filter(m=>m.groupId===g.id),link=g.members[0];
  return !g.auraParent&&(g.duration.kind==='elapsed'||g.duration.kind==='turns'&&g.duration.actorId===g.ownerId&&g.duration.boundary==='start'&&g.duration.remaining<=10)&&g.members.length===1&&link.kind==='modifier'&&rows.length===1&&rows[0].source.kind==='spell'&&rows[0].source.id===g.sourceId&&rows[0].id===link.occurrenceId&&rows[0].recipientId===link.entityId&&isCompiledTimedPropertyMember(rows[0].member);
 }
-export function activateCompiledEffect(state:CompiledEffectState,definition:CompiledEffectDefinition,a:EffectActivation,appendApplication=false,independentPenalty=false):CompiledEffectState{
+export function activateCompiledEffect(state:CompiledEffectState,definition:CompiledEffectDefinition,a:EffectActivation,appendApplication=false,mayOverlap=false):CompiledEffectState{
  const issue=validateCompiledEffect(definition)??validateEffectGroups(state.groups);
  if(issue)throw Error(issue);
  const duration=bindCompiledDuration(definition.duration,a);
@@ -191,11 +191,11 @@ export function activateCompiledEffect(state:CompiledEffectState,definition:Comp
     existing.members.some(m=>m.entityId!==a.recipientId)||definition.members.some(m=>m.kind==='condition'))throw Error('Incompatible compiled application extension');
   return installCompiledMembers(state,definition,a,duration,undefined,true);
  }
- const allowOverlap=independentPenalty&&definition.source.kind==='spell'&&(definition.duration.kind==='origin-start-or-elapsed'&&duration.kind==='turns'&&duration.boundary==='start'||definition.duration.kind==='next-turn-boundary'&&definition.duration.subject==='origin'&&definition.duration.boundary==='end'&&duration.kind==='turns'&&duration.boundary==='end'&&duration.remaining<=2)&&definition.members.length===1&&independentSpeedPenalty(definition.members[0]);
- const allowWeaknessOverlap=independentPenalty&&definition.source.kind==='spell'&&duration.kind==='turns'&&duration.boundary==='start'&&definition.members.length===1&&definition.members[0].kind==='damage-defense'&&definition.members[0].defense==='weakness';
+ const allowOverlap=mayOverlap&&definition.source.kind==='spell'&&(definition.duration.kind==='origin-start-or-elapsed'&&duration.kind==='turns'&&duration.boundary==='start'||definition.duration.kind==='next-turn-boundary'&&definition.duration.subject==='origin'&&definition.duration.boundary==='end'&&duration.kind==='turns'&&duration.boundary==='end'&&duration.remaining<=2)&&definition.members.length===1&&independentPenalty(definition.members[0]);
+ const allowWeaknessOverlap=mayOverlap&&definition.source.kind==='spell'&&duration.kind==='turns'&&duration.boundary==='start'&&definition.members.length===1&&definition.members[0].kind==='damage-defense'&&definition.members[0].defense==='weakness';
  const allowPropertyOverlap=definition.source.kind==='spell'&&definition.members.length===1&&isCompiledTimedPropertyMember(definition.members[0]);
  const allowRelativeOverlap=definition.source.kind==='spell'&&a.originId!==a.recipientId&&definition.members.length===1&&isCompiledRelativeAttackMember(definition.members[0]);
- if(state.groups.some(g=>g.id===a.id||g.sourceId===definition.source.id&&g.members.some(m=>m.entityId===a.recipientId)&&!(allowOverlap&&independentSpeedPenaltyGroup(state,g))&&!(allowWeaknessOverlap&&independentWeaknessGroup(state,g))&&!(allowRelativeOverlap&&independentRelativeAttackGroup(state,g))&&!(allowPropertyOverlap&&independentTimedPropertyGroup(state,g))))throw Error('Duplicate or overlapping effect application');
+ if(state.groups.some(g=>g.id===a.id||g.sourceId===definition.source.id&&g.members.some(m=>m.entityId===a.recipientId)&&!(allowOverlap&&independentPenaltyGroup(state,g))&&!(allowWeaknessOverlap&&independentWeaknessGroup(state,g))&&!(allowRelativeOverlap&&independentRelativeAttackGroup(state,g))&&!(allowPropertyOverlap&&independentTimedPropertyGroup(state,g))))throw Error('Duplicate or overlapping effect application');
  return installCompiledMembers(state,definition,a,duration);
 }
 /** Parent-managed aura children have no independent expiry clock. The
@@ -206,7 +206,7 @@ export function activateCompiledAuraChild(state:CompiledEffectState,definition:C
  if(issue)throw Error(issue);
  if(![a.originId,a.recipientId,parent.groupId,parent.sourceId,parent.referenceId].every(validId)||
   a.id!==JSON.stringify([parent.groupId,a.recipientId,parent.referenceId])||definition.duration.kind!=='until-removed'||
-  definition.members.some(m=>m.kind!=='modifier'||!['status','circumstance'].includes(m.type))||
+  definition.members.some(m=>m.kind!=='damage-defense'&&(m.kind!=='modifier'||!['status','circumstance'].includes(m.type)))||
   state.groups.some(g=>g.id===a.id))throw Error('Invalid or duplicate aura child application');
  return installCompiledMembers(state,definition,a,{kind:'until-removed'},parent);
 }
@@ -276,16 +276,7 @@ export function compiledEffectModifiers(state:CompiledEffectState,recipientId:st
  const options=(traits??[]).filter(t=>effectTraits.has(t)).map(t=>'effect:trait:'+t);
  // A persisted member cannot confer a modifier independently of its exact
  // parent application and a proven active duration.
- const parents=clock?.auraGroups;
- const validParents=parents&&!validateEffectGroups(parents)?parents:[];
- const groups=new Map(state.groups.filter(g=>{
-  if(!g.auraParent)return durationActivity(g.duration,clock)===true;
-  const link=g.auraParent;
-  if(g.duration.kind!=='until-removed'||g.id!==JSON.stringify([link.groupId,recipientId,link.referenceId]))return false;
-  const parent=validParents.find(p=>p.id===link.groupId&&p.ownerId===g.ownerId&&p.sourceId===link.sourceId);
-  return !!parent&&parent.members.some(m=>m.kind==='aura'&&m.entityId===g.ownerId)&&
-   parent.members.some(m=>m.kind==='other'&&m.entityId===recipientId&&m.occurrenceId===g.id)&&durationActivity(parent.duration,clock)===true;
- }).map(g=>[g.id,g]));
+ const groups=new Map(state.groups.filter(g=>groupIsLive(g,recipientId,clock)).map(g=>[g.id,g]));
  const counts=new Map<string,number>();
  for(const m of state.modifiers)counts.set(m.id,(counts.get(m.id)??0)+1);
  return state.modifiers.filter(m=>{

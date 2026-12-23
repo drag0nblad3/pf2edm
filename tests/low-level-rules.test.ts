@@ -3,7 +3,7 @@ import { classifyImportedFeat, resolveSpellEntry } from '../src/lib/pf2eCompendi
 import { heightenSpell, buildCastOptions } from '../src/lib/spellcasting';
 import { listCompendiumFeats, listCompendiumSpells } from '../src/lib/pf2eRulesCompendium';
 import type { SpellcasterProfile } from '../src/types/pf2e';
-import {publishedBlessPaidAuraCast} from '../src/lib/rules/integration/reviewedBlessSource';
+import {paidAuraReview} from '../src/lib/rules/integration/compiledSpellAuras';
 const spell = (name:string, rank=1, level=1) => resolveSpellEntry(name,rank,'arcane',level);
 assert.deepEqual(spell('Daze',0).saveOutcomes?.criticalFailure.conditions,[{name:'Stunned',value:1}]);
 assert.deepEqual(spell('Daze',0).saveOutcomes?.failure.conditions,[]);
@@ -11,7 +11,7 @@ assert.deepEqual(spell('Daze',0).saveOutcomes?.failure.conditions,[]);
 assert.equal(spell('Command').manualOnly,false);
 assert.notEqual(spell('Runic Weapon').manualOnly,true);
 assert.notEqual(spell('Bane').manualOnly,true);
-assert.equal(spell('Bane').rangeFt,10);
+assert.equal(spell('Bane').areaRadiusFt,10);
 assert.equal(spell('Counter Performance').actions,'reaction');
 assert.equal(spell('Heal Animal').actions,'variable');
 assert.equal(spell('Reinforce Eidolon',0,5).conditionApplied?.name,'Reinforced');
@@ -19,7 +19,7 @@ assert.notEqual(spell('Guidance',0).manualOnly,true);
 // Bless is now a paid native aura rather than a legacy condition marker.
 const blessing=resolveSpellEntry('Bless',1,'divine',1);
 assert.equal(blessing.conditionApplied,undefined);
-const blessReview=publishedBlessPaidAuraCast(blessing);
+const blessReview=paidAuraReview(blessing);
 assert.ok(blessReview);
 assert.equal(blessReview.definition.radiusFt,15);
 assert.equal(blessReview.durationSeconds,60);

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {createInitialCampaignState} from '../src/data/campaigns/starstone/initialState';
 import {initializeCombatants} from '../src/lib/combatEngine';
-import {publishedBlessPaidAuraCast,blessAuraSourceReview} from '../src/lib/rules/integration/reviewedBlessSource';
+import {paidAuraReview} from '../src/lib/rules/integration/compiledSpellAuras';
 import {buildCastOptions} from '../src/lib/spellcasting';
 import type {Combatant,SpellEntry} from '../src/types/pf2e';
 import {ownedInnateAura} from '../src/lib/rules/integration/reviewedInnateAura';
@@ -27,12 +27,12 @@ export function verifyInnateAura(){
   const tileMap=new Map(),g={encounter,tileMap,strike:{encounter,tileMap,lightSources:[],darknessZones:[],round:1,nowSeconds:6,turnOwnerId:caster.id}};
   const start={snapshot:initialCombatantSnapshot([caster,first,second,far,ally]),authority:{groups:[],applications:[],nowSeconds:6}};
   // A real source-reviewed Bless is paid before the enemy takes its turn.
-  const bless:SpellEntry={id:'fixture:bless',publishedSpellSourceId:blessAuraSourceReview.spell.id,name:'Bless',sourceBook:'Pathfinder Player Core',rank:1,actions:2,tradition:'divine',targetType:'emanation',rangeFt:0,areaRadiusFt:15,description:'Bless',ruleStatus:'automated',traits:['aura','concentrate','manipulate','mental']};
-  const blessReview=publishedBlessPaidAuraCast(bless)!;assert.ok(blessReview);
+  const bless:SpellEntry={id:'fixture:bless',publishedSpellSourceId:'spells:XSujb7EsSwKl19Uu',name:'Bless',sourceBook:'Pathfinder Player Core',rank:1,actions:2,tradition:'divine',targetType:'emanation',rangeFt:0,areaRadiusFt:15,description:'Bless',ruleStatus:'automated',traits:['aura','concentrate','manipulate','mental']};
+  const blessReview=paidAuraReview(bless)!;assert.ok(blessReview);
   const priest:Combatant={...first,spellcasters:[{name:'Fixture cleric',tradition:'divine',castingType:'spontaneous',ability:'wis',attackBonus:7,spellDC:17,slotsMax:{1:1},slotsUsed:{},spells:[bless]}]};
   const priestStart={...start,snapshot:initialCombatantSnapshot([caster,priest,second,far,ally])};
   const option=buildCastOptions(priest)[0];assert.ok(option?.usable);
-  const blessCast=executeReviewedPaidAuraCast(priestStart,0,'bless',{actorId:priest.id,optionKey:option.key,rank:1,actionCost:2},publishedBlessPaidAuraCast(option.spell)!,{...g,strike:{...g.strike,turnOwnerId:priest.id}},{next:()=>{throw Error('Unexpected die');}});
+  const blessCast=executeReviewedPaidAuraCast(priestStart,0,'bless',{actorId:priest.id,optionKey:option.key,rank:1,actionCost:2},paidAuraReview(option.spell)!,{...g,strike:{...g.strike,turnOwnerId:priest.id}},{next:()=>{throw Error('Unexpected die');}});
   assert.equal(blessCast.status,'completed','reason' in blessCast?blessCast.reason:'');
   const blessing=blessCast.value.authority.groups[0];
   assert.equal(blessCast.value.snapshot.receipts[0].changes[1].data.castDC,17);
@@ -66,7 +66,7 @@ export function verifyInnateAura(){
   const baneGroup=actualBane.value.authority.groups[0];
   const priestSelection={actorId:priest.id,optionKey:option.key,rank:1,actionCost:2 as const};
   const priestG={...g,strike:{...g.strike,turnOwnerId:priest.id}};
-  const chosenBless=publishedBlessPaidAuraCast(option.spell)!;
+  const chosenBless=paidAuraReview(option.spell)!;
   for(const [natural,success] of [[.999,true],[0,false]] as const){
    const dispel=executeReviewedPaidAuraCast(actualBane.value,1,'reverse-counteract',priestSelection,chosenBless,priestG,{next:()=>natural},baneGroup.id);
    assert.equal(dispel.status,'completed','reason' in dispel?dispel.reason:'');
