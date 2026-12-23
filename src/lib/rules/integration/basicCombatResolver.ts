@@ -323,7 +323,7 @@ localEffects.register(createConditionTransitionHandler(id=>registry.action(id),(
   return issue?[{code:'condition-transition-unavailable',ruleId:actionId,message:issue}]:[];
  },conditionTransitionWeapon));
 if(geometry?.strike){
- localEffects.register(reviewedOrdinaryHealing.contract.handler);
+ localEffects.register(reviewedOrdinaryHealing().contract.handler);
  localEffects.register(reviewedWornTimedModifier(geometry.strike).contract.handler);
  localEffects.register(createWornTimedGrantHandler(geometry.strike));
  localEffects.register(createAbilitySpendHandler(id=>registry.action(id),resourceSpendEligible,{encounterId:geometry.strike.encounter.id,round:geometry.strike.round},geometry.strike.turnOwnerId));
