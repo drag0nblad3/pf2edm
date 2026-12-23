@@ -12,7 +12,7 @@ export function DirectGustingSpellControls({context}:{context:TacticalBoardViewC
  if(!a||!ownedArchetypeGrant(a,'gustingSpell'))return null;
  const g=boardStrikeGeometry().strike;
  const choices=castOptions.flatMap(opt=>{
-  if(!opt.usable||opt.psiAmp||opt.bondedRecall||['item','staff','scroll'].includes(opt.kind))return [];
+  if(!opt.usable||opt.psiAmp||opt.bondedRecall||['item','staff','scroll','wand'].includes(opt.kind))return [];
   return (opt.ranks.length?opt.ranks.filter(r=>r.free>0).map(r=>r.rank):[opt.defaultRank??opt.spell.rank]).flatMap(rank=>
    availableCastCosts(opt.spell,a.level).filter((cost):cost is 1|2=>cost===1||cost===2).flatMap(cost=>{
     const selection={actorId:a.id,optionKey:opt.key,rank,actionCost:cost},plan=planCastExecution(a,selection);

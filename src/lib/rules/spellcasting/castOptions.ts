@@ -6,7 +6,7 @@ import {archetypeRankOneGrants} from './archetypeRankOneGrants';
 import {apparitionAccessSpells,bondedApparition} from './archetypeAnimist';
 import {chosenArchetypeFocusCasterIndex} from './archetypeChosenFocus';
 import {archetypeFocusCasterIndex} from './archetypeFocusGrants';
-import {scrollCastOptions,type ScrollHands} from './scrollCasting';
+import {scrollCastOptions,wandCastOptions,type ScrollHands} from './scrollCasting';
 import {itemActivationCastOptions} from './itemSpellActivation';
 import {isGraveSpell,refreshGraveSpell} from '../../necromancerGraveSpells';
 import { arcaneBondAvailable } from './wizardArcaneBond';
@@ -26,7 +26,7 @@ import { isPreparedCaster, slotRanks, freeSlots, rankedSpells, cantrips, ensureP
 // What can be cast right now
 // ---------------------------------------------------------------------------
 
-export type CastKind = 'cantrip' | 'prepared' | 'spontaneous' | 'focus' | 'innate' | 'staff' | 'scroll' | 'item';
+export type CastKind = 'cantrip' | 'prepared' | 'spontaneous' | 'focus' | 'innate' | 'staff' | 'scroll' | 'wand' | 'item';
 
 export interface CastRankChoice {
   rank: number;
@@ -57,6 +57,8 @@ export interface CastOption {
   /** Staff spells: charges this casting costs. */
   staffCost?: number;
   scrollItemId?: string;
+  /** The carried wand that holds the spell. */
+  wandItemId?: string;
   /** Reviewed item activation: the carried item that produces the spell. */
   activationItemId?: string;
   usable: boolean;
@@ -271,7 +273,7 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
       usable: (isFocusCantrip || fp > 0) && !(pc.hexCastThisTurn&&witchHex(sp)),
     });
   }
-  return [...out,...scrollCastOptions(pc),...itemActivationCastOptions(pc)];
+  return [...out,...scrollCastOptions(pc),...wandCastOptions(pc),...itemActivationCastOptions(pc)];
 }
 
 /** Spends the slot for casting `option` at `rank`. Returns the caster list unchanged if nothing applies. */

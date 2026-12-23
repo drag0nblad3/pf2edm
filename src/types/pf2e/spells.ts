@@ -98,6 +98,8 @@ export interface SpellRankProfile {
 export interface SpellEntry {
   /** Exact reviewed published spell root, not the caster-local option ID. */
   publishedSpellSourceId?: string;
+  /** Published ID of the wand it is cast from, when that wand adds to the spell. */
+  inscribedIn?: string;
   /** Fixed-rank spell produced by a reviewed item activation (not Cast a Spell). */
   itemActivation?: {equipmentId:string;useId:string;carriedItemId:string;activationName:string;rank:number;cost:1|2|3;traits:string[];recipient:'bearer'|'ally'|'enemy'|'area'|'utility';mode?:'innate-cantrip'|'spellheart';seconds?:number};
   /** Exclusive reviewed effect-only casting path; never execute as a legacy buff. */
