@@ -89,6 +89,9 @@ function duration(text){
  const own=/^until the (start|end) of (?:its|their|the (?:target|creature)['’]s) next turn$/.exec(text.trim());
  if(own)return {durationRounds:1,expiresOn:'target',expiresAt:own[1]};
  if(/^until the end of the (?!target|creature)[\w -]+['’]s next turn$/.test(text.trim()))return {durationRounds:1,expiresOn:'caster',expiresAt:'end'};
+ // Rolled when the creature fails, once for each creature.
+ const die=/^for 1d(\d+) rounds$/.exec(text.trim());
+ if(die)return {durationDie:Number(die[1]),expiresOn:'caster',expiresAt:'start'};
  const m=/^for (\d+) (round|minute|hour)s?$/.exec(text.trim());
  if(!m)return null;
  const rounds=Number(m[1])*{round:1,minute:10,hour:600}[m[2]];
@@ -122,7 +125,7 @@ function immuneClause(s,name){
  const saved=new RegExp('^(?:A|Any) creature that (critically )?succeeds(?: (?:at|on) (?:its|the|this) save)? is temporarily immune'+to+' for '+span+'\\.$','i').exec(s);
  if(saved)return {seconds:spans[saved[3]],scope:saved[2]?'same-caster':'all-casters',degrees:saved[1]?['criticalSuccess']:['criticalSuccess','success']};
 }
-const TIME='(?:for \\d+ (?:round|minute|hour)s?|until the (?:start|end) of (?:its|their|the [\\w -]+[\'’]s) next turn)';
+const TIME='(?:for (?:\\d+ (?:round|minute|hour)s?|1d\\d+ rounds)|until the (?:start|end) of (?:its|their|the [\\w -]+[\'’]s) next turn)';
 /** "Dazzled for 1 minute and stunned 1": each list with its own duration. */
 const LINK='(?:for )?as long as (?:it|they)[\'’](?:s|re) ([a-z-]+)';
 function timedConditions(text,table){
@@ -163,7 +166,7 @@ export function degreeBody(raw,table,hasDamage,failure){
   const more=timedConditions(m[1],table)??simpleConditionList(m[1],table);
   if(!more)return;
   const kept=failure.conditions.map(c=>{const n=more.find(x=>x.name===c.name);return n?{...c,...n}:c;}),added=more.filter(c=>!failure.conditions.some(x=>x.name===c.name));
-  return added.every(c=>c.durationRounds||selfEnding(c))?{...failure,conditions:[...kept,...added]}:undefined;
+  return added.every(c=>c.durationRounds||c.durationDie||selfEnding(c))?{...failure,conditions:[...kept,...added]}:undefined;
  }
  const multipliers={half:0.5,full:1,double:2};
  // "takes full damage and 1d6 persistent fire damage", "and no persistent damage".
@@ -328,7 +331,7 @@ export function readSaveActivity(item,root,flavor=[]){
   frequency=max===1?periods[per]:{...periods[per],limit:max};
  }
  const table=[];
- const lines=strip(sys.description?.value??'').map(l=>sentences(l).filter(s=>!flavor.includes(s.replace(/@UUID\[[^\]]*\.([^.\]]+)\](?:\{([^}]*)\})?/g,(_,link,label)=>label??link))).join(' ')).filter(Boolean).map(l=>tokenize(l
+ const lines=strip((sys.description?.value??'').replace(/(?<= for )\[\[\/(?:gm)?r (1d(?:4|6|8|10)) #rounds\]\]\{\1 rounds\}/g,'$1 rounds')).map(l=>sentences(l).filter(s=>!flavor.includes(s.replace(/@UUID\[[^\]]*\.([^.\]]+)\](?:\{([^}]*)\})?/g,(_,link,label)=>label??link))).join(' ')).filter(Boolean).map(l=>tokenize(l
   // Two damage enrichers for one packet read as one.
   .replace(/@Damage\[((?:[^\[\]|]|\[[^\[\]]*\])*)(?:\|[^\]]*)?\](?: damage)? (?:plus|and) @Damage\[((?:[^\[\]|]|\[[^\[\]]*\])*)(?:\|[^\]]*)?\]/,'@Damage[$1,$2]')
   .replace(/ of venom(?= that deals )/,'').replace(/\bThis [a-z ]+ forces (each [^@.]+ in an? @Template\[[^\]]*\]) to attempt /,(_,who)=>who[0].toUpperCase()+who.slice(1)+' must attempt ')

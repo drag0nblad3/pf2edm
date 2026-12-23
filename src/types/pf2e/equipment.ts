@@ -80,9 +80,9 @@ export type InventoryItemCategory =
 
 /** Structured PF2e inventory record tracking carry state, hands used, worn slot, bulk, and daily investment (attunement). */
 export interface InventoryItemEntry {
-  /** Physical weapon hosting one source-bound talisman dose. Not an active effect. */
+  /** Physical weapon hosting one talisman dose or spellheart. Not an active effect. */
   affixedToWeaponId?:string;
-  /** Inventory entry of the armor hosting one source-bound talisman dose. */
+  /** Inventory entry of the armor hosting one talisman dose or spellheart. */
   affixedToArmorId?:string;
   id: string;
   name: string;

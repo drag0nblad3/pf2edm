@@ -309,6 +309,9 @@ export function parseArmorPropertyRuneToken(raw: string): ParsedArmorPropertyRun
 
 const metalArmorGroups = new Set(['chain', 'plate', 'composite']);
 
+export const armorIsMetal = (armor: Pick<EquipmentRecord, 'group' | 't'> | undefined): boolean =>
+  !!armor && (!!armor.group && metalArmorGroups.has(armor.group) || armor.t.some((t) => t.trim().toLowerCase() === 'metal'));
+
 export function armorAcceptsPropertyRune(
   armor: Pick<EquipmentRecord, 'type' | 'category' | 'group' | 't'> | undefined,
   spec: ArmorPropertyRuneSpec
@@ -319,9 +322,7 @@ export function armorAcceptsPropertyRune(
   }
   // etched-onto-lm-nonmetal-armor: light or medium nonmetal armor only
   if (armor.category !== 'light' && armor.category !== 'medium') return false;
-  if (armor.group && metalArmorGroups.has(armor.group)) return false;
-  if (armor.t.some((t) => t.trim().toLowerCase() === 'metal')) return false;
-  return true;
+  return !armorIsMetal(armor);
 }
 
 /** Skill item bonuses granted by worn armor property runes. */

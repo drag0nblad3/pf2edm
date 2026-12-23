@@ -27,7 +27,7 @@ const saves=['fortitude','reflex','will'],skills=['acrobatics','arcana','athleti
 const statistics=['ac','attack','perception','land-speed',...saves,...skills],contexts=['','mental','fear','emotion','poison'];
 const damageTypes=['acid','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit','void'],materials=['','silver','adamantine'];
 const physical=new Set(['bludgeoning','piercing','slashing']),seconds:Readonly<Record<string,number>>={round:6,minute:60,hour:3600};
-type Table=Readonly<Record<string,number>>;
+export type Table=Readonly<Record<string,number>>;
 const cells=(rows:readonly (readonly [string,number])[]):Table=>Object.fromEntries(rows.filter(([,value])=>value));
 /** Damage tried is 100, so a resistance or weakness shows as the difference. */
 const dealt=100;
@@ -67,7 +67,8 @@ function speeds(actor:Combatant,now?:number):readonly (readonly [string,number])
  const flown=[...reviewedHorizontalFlightCells(actor,encounter,new Map(),[actor],undefined,now).keys()].map(k=>Math.abs(Number(k.split(',')[0])-actor.x)*5);
  return [['fly speed',Math.max(0,...flown)],['climb speed',reviewedClimbSpeed(actor)===undefined&&derivedSpeedFraction(actor,'climb')===undefined?0:movementAllowanceFt(actor,[actor],'climb')]];
 }
-const measured=(actor:Combatant,before:Combatant,clock?:CompiledEffectClockContext):Table=>cells([
+/** Everything a timed benefit can change, read off the live creature. */
+export const measured=(actor:Combatant,before:Combatant,clock?:CompiledEffectClockContext):Table=>cells([
  ...speeds(actor,clock?.nowSeconds),['darkvision',Number(effectiveRageVision(actor)==='darkvision')],
  ...statistics.flatMap(s=>contexts.map(c=>[s+' '+c,stackModifiers(liveCompiledModifiers(actor,s,c?[c]:[],clock)).total] as const)),
  ...damageTypes.flatMap(type=>materials.map(m=>{
@@ -82,7 +83,7 @@ function lengthAt(doc:SourceDoc,rank:number):number{
  for(const [,at,to] of plain(doc.system.description.value).matchAll(/Heightened \((\d+)\w\w\) (?:The spell's range is touch and it targets 1 willing creature\. )?The duration (?:increases to |is )(\d+ \w+|until [a-z ]+)/g))if(rank>=Number(at))length=read(to);
  return length;
 }
-const same=(a:Table,b:Table)=>{const keys=new Set([...Object.keys(a),...Object.keys(b)]);return [...keys].filter(k=>(a[k]??0)!==(b[k]??0)).map(k=>k.trim()+' is '+(a[k]??0)+', not '+(b[k]??0));};
+export const same=(a:Table,b:Table)=>{const keys=new Set([...Object.keys(a),...Object.keys(b)]);return [...keys].filter(k=>(a[k]??0)!==(b[k]??0)).map(k=>k.trim()+' is '+(a[k]??0)+', not '+(b[k]??0));};
 
 /** `expect` differs from the entry only in the harness's own tests. */
 export function checkSpellEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,trials=96,effects:readonly SourceDoc[]=[],stopAtFirst=false):ReactionResult{

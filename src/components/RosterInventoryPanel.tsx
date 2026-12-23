@@ -1,9 +1,9 @@
-import {needsBaneType,recordBaneType} from '../lib/rules/effects/compiledCoatings';
-import {BANE_TYPES} from '../lib/rules/integration/propertyRuneCatalog';
+import {baneTypeChoices,needsBaneType,recordBaneType} from '../lib/rules/effects/compiledCoatings';
+import {isSpecialAmmunition} from '../lib/rules/effects/compiledAmmunition';
 import {RosterTalismanAffix} from './RosterTalismanAffix';
 import {isAeonStone,isWayfinder} from '../lib/aeonStoneSockets';
 import {isAffixed} from '../lib/rules/integration/talismanStock';
-import {affixableTalisman} from '../lib/rules/integration/talismanAffix';
+import {affixableSpellheart,affixableTalisman} from '../lib/rules/integration/talismanAffix';
 import {bulkForCarrier} from '../lib/inventoryBulkSize';
 import {normalizeCreatureSize,defaultAncestrySize} from '../lib/rules/combat/gridGeometry';
 import {recordedCompendiumBulk} from '../lib/inventorySynthesis';
@@ -263,7 +263,7 @@ export const RosterInventoryPanel: React.FC<RosterInventoryPanelProps> = ({
           filteredItems.map((item) => {
             const wornRule = item.wornRuleSourceId ? wornSourceById.get(item.wornRuleSourceId) : undefined;
             const drink=ownedDrinkStack(selected,item);
-            const talisman=affixableTalisman(selected,item.id,summary.items);
+            const talisman=affixableTalisman(selected,item.id,summary.items)??affixableSpellheart(selected,item.id,summary.items);
             const canHold = !isAffixed(item)&&item.quantity>0&&(item.category === 'weapon' || item.category === 'shield' || item.category === 'held' || item.category === 'consumable' || item.category === 'adventuring');
             const canWear = !talisman&&!isAffixed(item)&&!drink&&(item.category === 'armor' || item.category === 'worn' || item.category === 'container' || item.category === 'adventuring' || Boolean(item.wornSlot));
             const canInvest = Boolean(item.investable || item.invested || wornRule?.invested);
@@ -305,7 +305,7 @@ export const RosterInventoryPanel: React.FC<RosterInventoryPanelProps> = ({
                   {item.madeFor&&<div className="text-[11px] text-[#E5B85C] capitalize">Resists: {item.madeFor}</div>}
                   {(()=>{
                     const jar=selected.consumables.find(c=>c.id===item.linkedConsumableId);
-                    if(needsBaneType(jar))return <label className="block text-[11px] text-amber-300">Which creature type is this oil for? It cannot be changed afterward. <select aria-label={'Creature type for '+item.name} value="" onChange={e=>onUpdateCharacter({...selected,consumables:recordBaneType(selected.consumables,jar!.id,e.target.value)})} className="rounded bg-[#1A1F2B] border border-white/15 px-1 py-0.5 text-[#F3F4F6]"><option value="">Choose…</option>{BANE_TYPES.map(t=><option key={t} value={t}>{t.replace(/-/g,' ')}</option>)}</select></label>;
+                    if(needsBaneType(jar))return <label className="block text-[11px] text-amber-300">Which creature type is this {isSpecialAmmunition(jar)?'ammunition':'oil'} for? It cannot be changed afterward. <select aria-label={'Creature type for '+item.name} value="" onChange={e=>onUpdateCharacter({...selected,consumables:recordBaneType(selected.consumables,jar!.id,e.target.value)})} className="rounded bg-[#1A1F2B] border border-white/15 px-1 py-0.5 text-[#F3F4F6]"><option value="">Choose…</option>{baneTypeChoices(jar).map(t=><option key={t} value={t}>{t.replace(/-/g,' ')}</option>)}</select></label>;
                     return jar?.baneType?<div className="text-[11px] text-[#E5B85C] capitalize">Against: {jar.baneType.replace(/-/g,' ')}</div>:null;
                   })()}
                   {item.armorRunes&&<div className="text-[11px] text-[#B4BAC6]">Armor runes: potency +{item.armorRunes.potency} · resilient {item.armorRunes.resilient}</div>}
