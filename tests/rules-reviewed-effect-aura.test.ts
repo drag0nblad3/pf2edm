@@ -263,4 +263,6 @@ import {verifyInnateAura} from './rules-innate-aura.cases';
 verifyInnateAura();
 
 import {spellAuraCases} from './spell-aura-board.cases';
+import {spellAreaBoardCases} from './spell-area-board.cases';
 spellAuraCases();
+spellAreaBoardCases();

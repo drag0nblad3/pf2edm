@@ -5,8 +5,10 @@ import {withinSpellAura} from '../../playerRules';
 import {isMarshal} from './dedicationCombatEffects';
 import {marshalAuraRadiusFt} from './marshalFollowups';
 import {championAuraActive} from '../progression/champion';
+import {boundSpellArea} from '../imports/compiledSpellAreas';
+import {followsCaster,terrainName} from './temporaryBattlefieldTerrain';
 
-export interface BoardEffectArea {id:string;label:string;kind:'aura'|'darkness';origin:{x:number;y:number};cells:string[];radiusFt:number;duration?:string;sourceName?:string}
+export interface BoardEffectArea {id:string;label:string;kind:'aura'|'darkness'|'zone';origin:{x:number;y:number};cells:string[];radiusFt:number;duration?:string;sourceName?:string}
 
 function auraCells(actor:Combatant,radius:number,encounter:CombatEncounterData,tiles:Map<string,GridTile>):string[]{
  const n=footprintWidth(actor),r=Math.ceil(radius/5)+n,cells:string[]=[];
@@ -20,10 +22,22 @@ function auraCells(actor:Combatant,radius:number,encounter:CombatEncounterData,t
  return cells;
 }
 
+/** The areas spells and abilities left on the battlefield. Everyone sees those,
+ * whoever made them, and they stay when their caster falls. */
+function lastingAreas(actors:readonly Combatant[],encounter:CombatEncounterData,tiles:Map<string,GridTile>):BoardEffectArea[]{
+ return actors.flatMap(actor=>(actor.temporaryTerrain??[]).flatMap((zone):BoardEffectArea[]=>{
+  const area=zone.contact&&boundSpellArea(zone.contact),moves=followsCaster(zone),named=area?.name??terrainName(actor,zone);
+  if(!named&&zone.concealment||moves&&actor.defeated)return [];
+  const xs=zone.cells.map(c=>c.x),ys=zone.cells.map(c=>c.y),left=Math.min(...xs),top=Math.min(...ys),wide=Math.max(...xs)-left+1,high=Math.max(...ys)-top+1,rounds=zone.duration.kind==='turns'?zone.duration.remaining:0;
+  return [{id:'terrain:'+zone.id,label:(named??(zone.difficult?'Difficult ground':'Hazardous ground'))+(zone.sustain?' · Sustain':''),kind:'zone',origin:moves?actor:{x:left+(wide-1)/2,y:top+(high-1)/2},
+   cells:moves?auraCells(actor,area!.rank.sizeFt,encounter,tiles):zone.cells.map(c=>tileKey(c.x,c.y)),radiusFt:moves?area!.rank.sizeFt:Math.min(wide,high)*2.5,duration:rounds+' round'+(rounds===1?'':'s'),sourceName:actor.name}];
+ }));
+}
+
 /** Project source-owned native auras from their current radius and position.
  * Membership remains the domain of the actual aura rules, not this overlay. */
 export function buildBoardEffectAreas(actors:readonly Combatant[],encounter:CombatEncounterData,tiles:Map<string,GridTile>,darkness:readonly DarknessZone[],showEnemyAuras=false):BoardEffectArea[]{
- const result:BoardEffectArea[]=[];
+ const result:BoardEffectArea[]=lastingAreas(actors,encounter,tiles),shown=new Set(result.map(a=>a.id));
  for(const actor of actors){
    if(actor.defeated||actor.side==='enemy'&&!showEnemyAuras)continue;
    // These auras are derived by the engine, not persisted as recipient conditions.
@@ -44,7 +58,8 @@ export function buildBoardEffectAreas(actors:readonly Combatant[],encounter:Comb
    }
  }
  for(const zone of darkness){
-   if(zone.concealCells){result.push({id:zone.id,label:'Smoke (concealment)',kind:'darkness',origin:zone,radiusFt:10,cells:[...zone.concealCells]});continue;}
+   if(shown.has(zone.id))continue;
+  if(zone.concealCells){result.push({id:zone.id,label:'Smoke (concealment)',kind:'darkness',origin:zone,radiusFt:10,cells:[...zone.concealCells]});continue;}
    const cells:string[]=[],r=Math.ceil(zone.radiusFt/5);
    for(let y=Math.max(0,zone.y-r);y<=Math.min(encounter.gridHeight-1,zone.y+r);y++){
      for(let x=Math.max(0,zone.x-r);x<=Math.min(encounter.gridWidth-1,zone.x+r);x++){

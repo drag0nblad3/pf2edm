@@ -3,7 +3,7 @@ import {reviewedClimbSpeed} from '../combat/movementTraversal';
 import {snaresSprung,snareTransition} from './snares';
 import {enterAuras} from './creatureSaveAuras';
 import type {StrikeGeometry} from './atomicStrike';
-import {combatTerrainRoster,planTemporaryTerrainDamage,type TerrainDamageContact} from './temporaryBattlefieldTerrain';
+import {combatTerrainRoster,planTemporaryTerrainDamage,terrainLabel,type TerrainDamageContact} from './temporaryBattlefieldTerrain';
 import {contactsGroundDuringMove} from '../combat/groundContact';
 import {rollReviewedFormula} from './reviewedPrimitiveValues';
 import {terrainContactDamageContext,terrainContactImmune} from './terrainContactResolution';
@@ -145,7 +145,7 @@ export function resolveMovementEntry(state:readonly Combatant[],invocation:Effec
   const hits=planTemporaryTerrainDamage(combatTerrainRoster(working,board),board,tiles,{kind:'movement-entry',previous:{...get()!,...from},actor:{...get()!,...to}});
   for(const [i,hit] of hits.entries()){
    if(terrainContactImmune(get()!,hit))continue;
-   const id=invocation.occurrenceId+':entry:'+index+':terrain:'+i,label='Temporary terrain: '+hit.sourceId,key=hit.cells.join(';');
+   const id=invocation.occurrenceId+':entry:'+index+':terrain:'+i,label=terrainLabel(working,hit),key=hit.cells.join(';');
    let multiplier:0|0.5|1|2=1,critical=false;
    if(hit.save){
     const natural=roll(20),save=resolveRolledEffectSave(get()!,hit.save.statistic,natural,hit.save.dc,hit.sourceTraits??[],[],undefined,{damaging:true,magical:true,effectClock:{nowSeconds}});

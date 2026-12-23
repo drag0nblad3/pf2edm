@@ -2947,6 +2947,83 @@
    "flavor": [
     "A protective aura emanates out from you, safeguarding you and your allies."
    ]
+  },
+  "spells:23cv1p49NFd0Onng": {
+   "unplayed": [
+    "The cloud is difficult terrain for flying creatures, and creatures in the cloud can't detect anything using their sense of smell."
+   ]
+  },
+  "spells:eob29LrDMH2IoeAj": {
+   "unplayed": [
+    "On subsequent rounds, the first time you Sustain the spell each round, you can expand the radius of the clockwork device by 5 feet."
+   ]
+  },
+  "spells:ZW8ovbu1etdfMre3": {
+   "flavor": [
+    "You evoke a storm of acid rain that pelts the area for the spell's duration."
+   ]
+  },
+  "spells:D31YX7zvRBvenTAz": {
+   "flavor": [
+    "At the end of the duration, the storm calms and the petals fall harmlessly to the ground."
+   ]
+  },
+  "spells:3E1p58MNQMO4GAxt": {
+   "flavor": [
+    "You examine the time stream in a particular area, then proceed to stick a few metaphorical pins into it, thickening and slowing down the flow of time until it rumbles along like a river of molasses."
+   ]
+  },
+  "spells:jBGAYmR0BkkbpJvG": {
+   "flavor": [
+    "The creatures look like Tiny swarming monsters with a specific appearance of your choice, such as fiendish flies or animated saw blades."
+   ],
+   "unplayed": [
+    "A creature that critically succeeds at its Will save can immediately attempt to disbelieve the illusion.",
+    "A creature that tries to Interact with the monsters or observes one with a Seek action can attempt to disbelieve the illusion.",
+    "Creatures that disbelieve the illusion take no damage from the illusion thereafter."
+   ]
+  },
+  "spells:wjJW9hWY5CkkMvY5": {
+   "unplayed": [
+    "The crystals scatter and refract light; if a light effect enters diamond dust's area, any creatures targeted by that effect gain a +2 status bonus to AC and saves against it.",
+    "While the spell persists, you can activate or deactivate this aura by Sustaining the spell."
+   ]
+  },
+  "spells:SAmyaiVKTDrUNjot": {
+   "unplayed": [
+    "While confused by this effect, the creature's confused actions never include harming you."
+   ]
+  },
+  "spells:yy2K51kK3a60rRIe": {
+   "flavor": [
+    "Metal that rusts off of a creature adds to the cloud."
+   ],
+   "unplayed": [
+    "When a metal creature takes damage from the cloud, the cloud's area increases by 5 feet (to a maximum of a @Template[burst|distance:40]), and the creature starts to rust, taking @Damage[(floor(@item.level/2)-1)d4[persistent,slashing]] damage."
+   ]
+  },
+  "spells:K1wmI4qPmRhFczmy": {
+   "flavor": [
+    "You call forth a swirling storm of dust."
+   ],
+   "unplayed": [
+    "The dust also makes the air unbreathable; creatures in the area must hold their breath, though wearing a scarf or similar clothing over the mouth increases the time the creature can hold its breath to 5 rounds.",
+    "Creatures that have the water trait or that are made primarily of liquid take double damage."
+   ]
+  },
+  "spells:yAiSNmz39qXOIlco": {
+   "flavor": [
+    "Thick, clinging mud covers the ground, 1 foot deep."
+   ]
+  },
+  "spells:w7BHU5rk5JKuIRCe": {
+   "flavor": [
+    "You conjure hundreds of magical toads to fill the area and hop around.",
+    ", and the magic reconstructs any toads destroyed by traps to keep the area full of toads for the duration of the spell"
+   ],
+   "unplayed": [
+    "The vast quantity of hopping toads provides enough weight and height for the creatures to trigger any potential trap in the area that could be triggered by the weight, movement, or position of a Medium creature."
+   ]
   }
  }
 }

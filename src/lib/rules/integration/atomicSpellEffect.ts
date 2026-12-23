@@ -124,7 +124,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
   const point=aim===null?undefined:{x:Number(aim.x),y:Number(aim.y)};
   if(profile.terrainOnly){
    const caster=state.find(a=>a.id===request.actorId&&!a.defeated);
-   if(!caster||!point||request.targetIds.length)return;
+   if(!caster||!point&&profile.area.type!=='emanation'||request.targetIds.length)return;
    const area=resolveSpellArea(castSpell!,caster,point,profile.rangeFt,g.encounter,g.tileMap);
    return area?{area,targets:[] as {id:string;coverBonus:number}[]}:undefined;
   }
@@ -134,7 +134,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
  };
  const areaPlan=areaPlanFor(snapshot.state);
  const areaCover=areaPlan&&new Map(areaPlan.targets.map(t=>[t.id,t.coverBonus]));
- const areaCells=profile?.areaTerrain?(state:readonly Combatant[])=>{const caster=state.find(a=>a.id===request.actorId&&!a.defeated);const area=caster&&spell&&isRecord(aim)&&Number.isSafeInteger(aim.x)&&Number.isSafeInteger(aim.y)?resolveSpellArea(spell,caster,{x:Number(aim.x),y:Number(aim.y)},profile.rangeFt,g.encounter,g.tileMap):undefined;return area&&[...area.cells].filter(k=>g.tileMap.get(k)?.terrain!=='wall').map(k=>{const [x,y]=k.split(',').map(Number);return {x,y};});}:undefined;
+ const areaCells=profile?.areaTerrain?(state:readonly Combatant[])=>{const caster=state.find(a=>a.id===request.actorId&&!a.defeated);const around=profile.area?.type==='emanation'&&aim===null,area=caster&&spell&&(around||isRecord(aim)&&Number.isSafeInteger(aim.x)&&Number.isSafeInteger(aim.y))?resolveSpellArea(spell,caster,around?undefined:{x:Number((aim as {x:unknown}).x),y:Number((aim as {y:unknown}).y)},profile.rangeFt,g.encounter,g.tileMap):undefined;return area&&[...area.cells].filter(k=>g.tileMap.get(k)?.terrain!=='wall').map(k=>{const [x,y]=k.split(',').map(Number);return {x,y};});}:undefined;
  const allyArea=!profile&&!marker?compiledAllyArea(spell):undefined,several=!profile&&!marker&&!!definition&&(!!allyArea||!!spell?.targetCount);
  const registry=profile?new RuleRegistry():several?severalRegistry:marker?(devotion&&selection?devotionConditionRegistry(selection.actionCost):conditionRegistry):compiledRegistry;
  const primitive=profile&&plan?.ok&&owner?bindPrimitiveSpellAction(registry,request.actionId,profile,plan,owner,g,allocatedCounts,areaCover,areaCells,courier?.id,gustingRequested&&selection&&selection.actionCost<=2?gustingFlightEffect:undefined,areaGroupCover,(shape?1:0)+(devotion?1:0)):undefined;
