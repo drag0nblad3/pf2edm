@@ -249,6 +249,7 @@ const printedConditions:Readonly<Record<string,readonly unknown[]>>={
  'feats:UChWjUmCHLTny5QA':['self:trait:unholy'], // Sister of the Golden Erinys Dedication
  'feats:MOAThpfl92zO5p08':[{not:'item:category:unarmed'}], // Sacred Armaments
  'feats:vuApM8xHOZs4o6oS':[{not:'proficiency:untrained'}], // Spellmaster Dedication
+ 'feats:RLBYJiGMVkaGL5w9':['trap:set-off-by-own-failed-disable'], // Wary Disarmament, which has a native rule (hazardDefenseFeats.ts)
  // Creature abilities.
  'pathfinder-npc-core:qQzry7keeMVUzfpt/item:KRLpKVZ3AZwkE4cj':['seek-traps'], // Saboteur: Perception +10 to Find Traps
  'pathfinder-monster-core-2:zGdsQWq6uHjE7TSx/item:n4dCJw5of5Z0w0Qs':['spell'], // Tikbalang: Believe the Lie
