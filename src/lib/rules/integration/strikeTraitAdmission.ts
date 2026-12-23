@@ -1,3 +1,4 @@
+import {ownedFormStrike} from './battleForms';
 import {prototypeProjectile} from './constructCompanion';
 import type {Combatant,CombatEncounterData,WeaponAttack} from '../../../types/pf2e';
 import {lookupCreature,ownedEnemyPlacement} from '../../bestiary';
@@ -70,6 +71,7 @@ export function exactPublishedRangedPlacement(a:Combatant,w:WeaponAttack,encount
 /** Exact ordinary ranged action traits, without inferring ammunition
  * properties. Reload-free published attacks carry their own source context. */
 export function publishedRangedDamageContext(a:Combatant,w:WeaponAttack,encounter:CombatEncounterData):boolean{
+ if(ownedFormStrike(a,w))return w.isRanged&&plainStrikeDamageContextSupported(w);
  return w.isRanged&&w.reload===0&&plainStrikeDamageContextSupported(w)&&w.traits.some(t=>['holy','unholy'].includes(t.trim().toLowerCase()))&&exactPublishedRangedPlacement(a,w,encounter);
 }
 type PublishedStrike=NonNullable<ReturnType<typeof lookupCreature>>['strikes'][number];

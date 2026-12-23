@@ -1,3 +1,4 @@
+import {gearAbsorbed} from './battleForms';
 import {receivesVoidHealing} from '../../spellEffects';
 import {publishedNpcDoseStockValid} from './publishedNpcDoses';
 import {everflowingRevelry} from '../../ancestrySaveRules';
@@ -98,7 +99,7 @@ export function routeNativeHealingConsumable(snapshot:RuleSnapshot<Combatant[]>,
   if(item.healFormula&&(oil?!receivesVoidHealing(recipient):recipient.voidHealing===true))return 'Invalid healing recipient for this dose';
   if(!healingDoseReadiness(a,item).held)return 'Draw the owned healing consumable before drinking it';
   if(cannotAct(a)||['Restrained','Confused','Fleeing','Controlled'].some(n=>hasCondition(a,n as Parameters<typeof hasCondition>[1]))||
-   combatActionRestrictions(a,{id:source.id,traits:['manipulate'],willinglyIngests:!oil&&!remedy&&!permittedDrink&&recipientId===actorId}).length||!paid&&!planCombatActionDebit(state,a.id,1))return 'Cannot drink healing consumable';
+   gearAbsorbed(a)||combatActionRestrictions(a,{id:source.id,traits:['manipulate'],willinglyIngests:!oil&&!remedy&&!permittedDrink&&recipientId===actorId}).length||!paid&&!planCombatActionDebit(state,a.id,1))return 'Cannot drink healing consumable';
   if(g.regeneration?.grants.some(grant=>grant.recipientId===recipientId||grant.recipientId===sharedHpPartner(state,recipient)?.id))return 'Healing consumable regeneration scope not migrated';
   if(!paid&&manipulateThreats(state,a,geometry).some(({reactor,weapon})=>strikePilotIssues(state,reactor.id,a.id,weapon.id,g,'reaction',0).length))return 'Unsupported Manipulate reaction';
  };

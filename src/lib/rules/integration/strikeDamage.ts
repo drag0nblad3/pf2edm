@@ -42,6 +42,7 @@ import {dockhandSwigModifiers,targetScopedRollModifiers} from './combatCondition
 import type {Combatant,WeaponAttack,DamagePacket,DamageComponent,ConditionName,GridTile} from '../../../types/pf2e';
 import {hasCondition,statusBonus,statusPenalty} from '../../combatEngine';
 import {countAlliesWithMeleeReach} from './meleeReach';
+import {formAttacker,formModifiers} from './battleForms';
 import {rogueSneakAttackWeaponEligible,sneakAttackProfile} from './sneakAttack';
 import {direWolfRootId,DIRE_WOLF_JAWS_ID} from './packAnimals';
 import {monsterStrikeRiders} from '../../monsterRules';
@@ -91,6 +92,7 @@ export function unitedAssaultBonus(attacker:Pick<Combatant,'id'>,target:Pick<Com
 }
 export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:WeaponAttack,combatants:readonly Combatant[],
  round:number,isCrit:boolean,isOffGuard:boolean,useInt:boolean,options:StrikeDamageOptions|undefined,die:DieRoller){
+ attacker=formAttacker(attacker,weapon);
  weapon=effectiveShieldWeapon(attacker,weapon);
  if(floodedRiverAttack(attacker,weapon)){
   const traits=weapon.traits.filter(t=>t.trim().toLowerCase()!=='forceful');
@@ -134,7 +136,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
       combatants.find(c=>c.id===attacker.mountedOnId&&c.mountedRiderId===attacker.id&&!c.defeated):undefined;
     const joust=mount&&traitsLower.some(t=>/^jousting(?:[- ]|$)/.test(t))?1:0;
     const support=mount?.supportBenefitActive&&mount.supportEffectKey==='horse_charge_bonus'?2:0;
-    const damageModifiers=stackModifiers([
+    const damageModifiers=stackModifiers(formModifiers(attacker,[
       ...((joust+support)?[{source:support?'Horse Support':'Jousting',type:'circumstance' as const,value:(joust+support)*baseProfile.count}]:[]),
       ...(options?.combination?kaijuOathDamage(attacker,target,weapon):[]),
       {source:'Overdrive',type:'untyped',value:overdrive.base},
@@ -164,7 +166,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
       ...inherited.candidates,
       ...ancestryTargetDamage(attacker,target,baseProfile.count),...kinHunterDamageModifiers(attacker,target,baseProfile.count),
       ...(!weapon.isRanged?dockhandSwigModifiers(attacker,'melee-damage'):[]),
-    ]);
+    ]));
     baseDmg += damageModifiers.total;
     const classFlats=collectClassStrikeFlats(attacker,weapon);
     baseDmg+=classFlats.filter(m=>m.type==='base').reduce((sum,m)=>sum+m.amount,0);

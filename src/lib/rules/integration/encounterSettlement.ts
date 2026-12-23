@@ -1,3 +1,4 @@
+import {beforeBattleForm} from './battleForms';
 import {completedVictoryObjective} from '../combat/encounterOutcome';
 import {withoutUnattendedItemLinks} from './unattendedItems';
 import {collectPortableCompiledEffects,type PartyCompiledEffects} from './portableCompiledEffects';
@@ -83,8 +84,10 @@ export function encounterConsumableInstances(initial:readonly ConsumableItem[],f
 }
 
 /** Validate restricted resources before producing any encounter completion payload. */
-export function settleEncounter({ party, combatants, initialRestrictedAuthority, encounter, completedObjectiveIds, battleOutcome, round, encounterStartSeconds, consumablesUsedByPc, adjudicationNotes }: EncounterSettlementContext):
+export function settleEncounter({ party, combatants:fought, initialRestrictedAuthority, encounter, completedObjectiveIds, battleOutcome, round, encounterStartSeconds, consumablesUsedByPc, adjudicationNotes }: EncounterSettlementContext):
   { ok: true; payload: CombatCompletionPayload } | { ok: false; reason: string } {
+    // A battle form ends with the fight, so the creature's own gear and statistics settle.
+    const combatants=fought.map(beforeBattleForm);
     // A kill-all victory must not discard a living dynamically created enemy.
     // Objective-driven escapes are a separate lifecycle (not persistent enemy
     // world state); the original objective semantics remain unchanged.

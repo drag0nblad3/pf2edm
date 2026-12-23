@@ -3,11 +3,12 @@ import {stackModifiers,type NumericModifier} from '../resolution/modifiers';
 import {projectWornSkillState} from './wornItemModifiers';
 import {wornItem,wornMatches,wornRevision} from './wornCatalog';
 
-type Mover=Pick<Combatant,'side'|'companionKind'|'masterCombatantId'|'wornSkillState'|'conditions'>;
+type Mover=Partial<Pick<Combatant,'battleForm'>>&Pick<Combatant,'side'|'companionKind'|'masterCombatantId'|'wornSkillState'|'conditions'>;
 /** The wearer's own items. An eidolon shares skill bonuses, never Speeds. */
 function movementItems(actor:Mover){
  const state=actor.wornSkillState;
- if(actor.side!=='pc'||actor.companionKind||actor.masterCombatantId||!state||state.sharedOwner!==undefined||state.revision!==wornRevision||!Array.isArray(state.sourceIds))return [];
+ // A battle form has its own Speeds, which items do not adjust.
+ if(actor.battleForm||actor.side!=='pc'||actor.companionKind||actor.masterCombatantId||!state||state.sharedOwner!==undefined||state.revision!==wornRevision||!Array.isArray(state.sourceIds))return [];
  return [...new Set(state.sourceIds)].flatMap(id=>wornItem(id)??[]);
 }
 /** Bonuses to one Speed. The caller stacks them with every other source. */

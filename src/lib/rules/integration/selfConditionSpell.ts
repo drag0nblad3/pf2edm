@@ -1,6 +1,8 @@
 import type {Combatant,ConditionInstance,SpellEntry} from '../../../types/pf2e';
 import type {EffectInvocation,EffectRegistry} from '../core/effectRegistry';
 import type {StateChange,Json,RuleIssue,RuleSource} from '../core/contracts';
+import {battleFormCast,battleFormIssue,enterBattleForm,isBattleFormSpell,type BattleFormCast} from './battleForms';
+import type {SizeGeometry} from '../combat/sizeEffects';
 import {equalJson} from '../core/predicates';
 import {settleCombatConditionGrants} from './combatConditionGrants';
 import {hasCondition,removeCondition} from '../combat/conditionState';
@@ -20,19 +22,25 @@ export interface SelfConditionSpellBinding {
  also?:readonly ConditionInstance[];
  /** Security: one ally's companion shield, replacing any earlier one from this caster. */
  companion?:{recipientId:string;condition:ConditionInstance};
+ /** The battle form this cast takes, and the ground it needs. */
+ form?:{cast:BattleFormCast;geometry:SizeGeometry};
 }
 export const SELF_CONDITION_GRANT='recipient.self-condition';
 export const SELF_CONDITION_CHANGE='spell.self-condition';
 const shieldSource='spells:TVKNbcgTee19PXZR';
 const hasteSource='spells:o6YCGx4lycsYpww4';
 export function hasSelfConditionSpellSource(spell:SpellEntry):boolean{
- return spell.publishedSpellSourceId===shieldSource||spell.publishedSpellSourceId===SHIELDS_OF_THE_SPIRIT||spell.publishedSpellSourceId===hasteSource&&spell.rank===3;
+ return isBattleFormSpell(spell)||spell.publishedSpellSourceId===shieldSource||spell.publishedSpellSourceId===SHIELDS_OF_THE_SPIRIT||spell.publishedSpellSourceId===hasteSource&&spell.rank===3;
 }
 /** Pinned Player Core, archive revision 7d3884d3ef447afbb4434ec4d0802cceaa615ac7.
  * Shield: +1 circumstance AC through the existing Magic Shield marker,
  * Hardness 5 (+5 per two ranks), until the caster's next turn starts.
  * The reaction/cooldown owner is magicShieldBlock.ts. */
-export function selfConditionSpellBinding(spell:SpellEntry,actor:Combatant,companionId?:string,recipientId?:string):SelfConditionSpellBinding|undefined{
+export function selfConditionSpellBinding(spell:SpellEntry,actor:Combatant,companionId?:string,recipientId?:string,shape?:{choice?:string;geometry:SizeGeometry}):SelfConditionSpellBinding|undefined{
+ if(isBattleFormSpell(spell)){
+  const cast=shape&&!companionId&&battleFormCast(spell,actor,effectiveSpellRank(spell,actor.level),shape.choice);
+  return cast?{source:cast.source,condition:cast.condition,prohibited:[],form:{cast,geometry:shape.geometry}}:undefined;
+ }
  // A rank-three direct condition grant uses the same acquisition/clock as
  // self markers, but retains the selected willing recipient and source.
  if(spell.publishedSpellSourceId===hasteSource){
@@ -81,6 +89,8 @@ function read(state:readonly Combatant[],v:EffectInvocation,binding:SelfConditio
    v.effect.type!==SELF_CONDITION_GRANT||Object.keys(v.effect.data).length!==0||
    binding.condition.expiresOnId!==actor.id||binding.prohibited.some(n=>hasCondition(actor,n)))
   throw Error('Self condition cast unavailable');
+ const form=binding.form&&battleFormIssue(state,actor,binding.form.cast,binding.form.geometry);
+ if(form)throw Error(form);
  return {actor,recipient,instance};
 }
 function changeFor(state:readonly Combatant[],v:EffectInvocation,binding:SelfConditionSpellBinding):StateChange{
@@ -96,6 +106,7 @@ export function registerSelfConditionSpellGrant(registry:EffectRegistry<Combatan
 export function applySelfConditionSpellGrant(state:readonly Combatant[],change:StateChange,v:EffectInvocation,binding:SelfConditionSpellBinding):Combatant[]{
  const expected=changeFor(state,v,binding);
  if(!equalJson(json(change),json(expected)))throw Error('Invalid self condition receipt');
+ if(binding.form)return enterBattleForm(state,change.entityId,binding.form.cast,{...binding.condition,applicationId:String(change.data.applicationId)},binding.form.geometry);
  // Replace this singleton marker; the spell cannot stack with itself.
  const without=binding.recipientId?state.map(c=>c.id===change.entityId?{...c,conditions:c.conditions.filter(x=>x.name!==binding.condition.name||x.sourceId!==v.action.context.actorId)}:c):state.map(c=>c.id===change.entityId?{...c,conditions:(binding.also??[]).reduce((list,x)=>removeCondition(list,x.name),removeCondition(c.conditions,binding.condition.name))}:c);
  const applicationId=String(change.data.applicationId);

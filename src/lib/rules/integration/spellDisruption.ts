@@ -24,6 +24,7 @@ export function spellActionTraits(spell:SpellTraits,assumeManipulateWhenUnknown=
 /** Shared casting permission, independent of targeting, cost and spell-slot ownership. */
 export function spellCastingIssue(caster:Pick<Combatant,'conditions'|'defeated'|'finisherUsed'>&Partial<Combatant>,spell:SpellTraits,tileMap?:Map<string,GridTile>):string|undefined{
  const traits=spellActionTraits(spell,true);
+ if(caster.battleForm)return 'A battle form cannot cast spells or activate items';
  if(compiledSoundSuppressed(caster)&&((!spell.itemActivation||spell.itemActivation.mode==='innate-cantrip')&&!traits.includes('subtle')||traits.includes('sonic')||spell.damageType==='sonic'||spell.damageComponents?.some(p=>p.type==='sonic')))return 'Silence prohibits verbal casting and sonic attacks';
  if(tileMap&&traits.includes('fire')&&typeof caster.x==='number'&&typeof caster.y==='number'&&submergedWaterFootprint(caster as Combatant,tileMap))return 'Fire spells cannot be cast underwater';
  if(combatActionRestrictions(caster,{id:spell.id,traits}).length)return 'Casting action restricted';
