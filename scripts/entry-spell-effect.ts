@@ -102,7 +102,7 @@ export function readSpellEffect(spell:LinkedSource,effect:LinkedSource,text:stri
 export type SpellGrant={readonly [key:string]:Json};
 const saves=['fortitude','reflex','will'];
 /** One rule as grants the live spell-effect owner knows, or undefined. */
-function grantsOf({predicate,...rule}:Readonly<Record<string,unknown>>):SpellGrant[]|undefined{
+export function grantsOf({predicate,...rule}:Readonly<Record<string,unknown>>):SpellGrant[]|undefined{
  const {key,value,type,exceptions}=rule;
  if(key==='Sense')return predicate===undefined&&rule.range===undefined&&rule.acuity===undefined&&rule.selector==='darkvision'?[{kind:'sense',sense:'darkvision'}]:undefined;
  if(key==='BaseSpeed'){

@@ -294,6 +294,7 @@ export function ensureCharacterInventory(sheet: CharacterSheet, legacyIndices?: 
       ...(prev?.weaponRunes ? { weaponRunes: prev.weaponRunes } : {}),
       bulkVerified:prev?.bulkVerified,
       containerId:prev?.containerId,
+      ...(prev?.affixedToWeaponId?{affixedToWeaponId:prev.affixedToWeaponId}:prev?.affixedToArmorId?{affixedToArmorId:prev.affixedToArmorId}:{}),
       aeonSocketId:prev?.aeonSocketId,
       ...(prev?.madeFor ? { madeFor: prev.madeFor } : {}),
     });
