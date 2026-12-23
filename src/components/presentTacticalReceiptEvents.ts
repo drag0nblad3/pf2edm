@@ -71,7 +71,7 @@ export function presentTacticalReceiptEvents(receipt:RuleSnapshot<Combatant[]>['
           const label=String(event.data.label??'Movement consequence');
           if(event.type==='check.degree'){
             const degree=event.data.degree as DegreeOfSuccess;
-            pushLog({actorName:a.name,side:a.side,action:label,detail:'Entered '+String(event.data.square)+' · Reflex '+String(event.data.total)+' — '+degreeLabel(degree),degree});
+            pushLog({actorName:a.name,side:a.side,action:label,detail:'Entered '+String(event.data.square)+' · '+(event.data.saveType==='will'?'Will ':event.data.saveType==='fortitude'?'Fortitude ':'Reflex ')+String(event.data.total)+' — '+degreeLabel(degree)+(event.data.gained?' · gains '+String(event.data.gained):''),degree});
           }
           if(event.type==='damage.after'){
             const amount=Number(event.data.amount),x=Number(event.data.x),y=Number(event.data.y);

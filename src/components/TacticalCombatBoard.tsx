@@ -60,6 +60,7 @@ import {ownsSoothingVials,mentalEffects} from '../lib/rules/integration/soothing
 import {planQuickAlchemy,planQuickBomber,planVialHeal,planImproviseAdmixture,combatResearchField,type QuickAlchemyChoice} from '../lib/rules/integration/alchemistActions';
 import {planNudgeTheScales,planWhispersOfWeakness} from '../lib/rules/integration/oracleActions';
 
+import {grantAuraRecovery} from '../lib/rules/integration/creatureSaveAuras';
 import {encounterRoundSeconds} from '../lib/rules/integration/encounterTime';
 import {useBoardReviewedAuras} from './useBoardReviewedAuras';
 import {compelledApproachAction} from '../lib/rules/integration/approachCompulsionLifecycle';
@@ -850,7 +851,7 @@ function useTacticalBoardController({
     const natural=rollD20();
     const result=planRetch(combatants,actor.id,turnOwner.id,natural,retchFloor);
     if(!result)return false;
-    setCombatants(prev=>planRetch(prev,actor.id,turnOwner.id,natural,retchFloor)?.state??prev);
+    setCombatants(prev=>{const next=planRetch(prev,actor.id,turnOwner.id,natural,retchFloor)?.state;return next?grantAuraRecovery(prev,next,encounterRoundSeconds(trustedStartSeconds,round)):prev;});
     pushLog({actorName:actor.name,side:actor.side,action:'Retch',degree:result.degree,detail:'Fortitude save vs DC '+result.dc+'; '+(result.remaining?'Sickened '+result.remaining+' remains.':'Sickened removed.')});
     return true;
   };

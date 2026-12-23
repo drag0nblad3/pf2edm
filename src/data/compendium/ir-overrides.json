@@ -1220,6 +1220,11 @@
     "You lash out at a foe that leaves an opening."
    ]
   },
+  "pathfinder-monster-core-2:440q9qZ4A7fDNQJQ/item:jEfZwLub2SXZ9ApN": {
+   "flavor": [
+    "The betobeto-san's footsteps seem to draw ever closer, yet the source remains difficult to pinpoint."
+   ]
+  },
   "pathfinder-monster-core-2:PC6i1eCbQgWBvi7U/item:W0DoijaFJM8QcTWL": {
    "flavor": [
     "You lash out at a foe that leaves an opening."
@@ -1240,6 +1245,11 @@
     "You lash out at a foe that leaves an opening."
    ]
   },
+  "pathfinder-monster-core:Ccjg08wVRO43YlTf/item:HxaBXnMAm5tCAkjg": {
+   "unplayed": [
+    "A genie (with the exception of another jann) takes a –4 circumstance penalty to its save."
+   ]
+  },
   "pathfinder-monster-core:KdW5UeZSqeTZZlo5/item:IZ5Q9oQE8jylYahf": {
    "flavor": [
     "The frequency of this sound is such that it is completely imperceptible to humanoids, but the damage it wreaks is all too evident."
@@ -1250,6 +1260,17 @@
     "The gongorinan opens its maw to reveal the forms Hidden there, making observers question their own bodies."
    ]
   },
+  "pathfinder-monster-core:VCYF0NAfPKwTHkK1/item:3XJEBmHGHfUj7TbN": {
+   "flavor": [
+    "A grothlut usually does not begin moaning until it senses the presence of a non-grothlut creature, and it usually stops once it doesn't sense any more such creatures."
+   ]
+  },
+  "pathfinder-monster-core:iy5XBb2u4BOVxjtz/item:28xyMG8bDPJrcRsP": {
+   "unplayed": [
+    "A creature that dies while it has drain from a vrolikai's gaze rises as a ghoul the next midnight.",
+    "The GM determines what kind of ghoul."
+   ]
+  },
   "pathfinder-monster-core:rmJItn5jMW7Af0Iy/item:lFFJEvkkHiFKVLEu": {
    "flavor": [
     "Tooth fairies pinch their victims' fingers, noses, ears, or similar protruding body parts."
@@ -1258,6 +1279,11 @@
   "pathfinder-npc-core:3qDYEHtyAobpCg5r/item:cFHJlVinmzogV39U": {
    "flavor": [
     "You lash out at a foe that leaves an opening."
+   ]
+  },
+  "pathfinder-npc-core:lqlrpoxzBoBH6Hw8/item:4u8iXfXC13rONcRj": {
+   "flavor": [
+    "The very earth and air around the curse monger are poisoned by the curses that burden their soul."
    ]
   },
   "pfs-season-3-bestiary:zzbBBSmjvCzJ6lyt/item:VVObZTiSm8X5qcPW": {
