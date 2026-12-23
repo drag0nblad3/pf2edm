@@ -15,7 +15,7 @@ import { resolveCheck, type DieRoller } from '../rules/resolution/checks';
 import {ALL_SKILLS} from '../pf2eRules';
 import {conditionModifiers,effectiveConditions} from '../rules/effects/conditions';
 import {projectCombatConditions} from '../rules/integration/combatConditionProjection';
-import {resolveWornItemModifier} from '../rules/imports/wornItemModifiers';
+import {activeWornItems,resolveWornItemModifier} from '../rules/imports/wornItemModifiers';
 import {stackModifiers} from '../rules/resolution/modifiers';
 import {ownedArchetypeGrant} from '../rules/imports/archetypeGrants';
 
@@ -41,7 +41,7 @@ export function challengePerceptionModifier(pc:CharacterSheet,action?:'sense-mot
  const owner={...pc,side:'pc' as const,sourceCharacterId:pc.id,playerAncestry:pc.ancestry,playerHeritage:pc.heritage};
  const scoped=action?[...forebearModifiers(owner,targetTraits),...ancestrySourceCheckModifiers(owner,targetTraits),...strixDefenderCheckModifiers(owner,'perception',targetTraits),...ancestrySenseMotiveModifiers(owner,action)]:[];
  const candidates=[...scoped,...conditionModifiers(effects(pc),{kind:'check',selector:'perception',attribute:'wis'}),...senseMotiveClassFeatModifiers(pc,action==='sense-motive'?action:undefined),...timedConsumablePerceptionModifiers(pc.persistentConditions??[],discovery),...explorationCompiledModifiers(pc,'perception'),...(oath?[{source:oath.sourceId,type:'circumstance' as const,value:4}]:[]),...extra];
- return pc.passiveItemBase==='pathbuilder-skill-perception-v1'&&pc.wornItemRules?.length
+ return activeWornItems(pc).active.length
   ?resolveWornItemModifier(pc,'perception',pc.perception,candidates,{action:action==='detect-shapechanged-disguise'?'seek':action}).total
   :pc.perception+stackModifiers(candidates).total;
 }
@@ -49,7 +49,7 @@ export function challengePerceptionModifier(pc:CharacterSheet,action?:'sense-mot
  * Search/Seek or Sense Motive check bonus. */
 export function challengePerceptionDC(pc:CharacterSheet,againstActorId?:string):number{
  const candidates=[...conditionModifiers(effects(pc),{kind:'dc',selector:'perception',attribute:'wis',againstActorId}),...timedConsumablePerceptionPenalties(pc.persistentConditions??[],true)];
- const total=pc.passiveItemBase==='pathbuilder-skill-perception-v1'&&pc.wornItemRules?.length
+ const total=activeWornItems(pc).active.length
   ?resolveWornItemModifier(pc,'perception',pc.perception,candidates).total
   :pc.perception+stackModifiers(candidates).total;
  return 10+total;

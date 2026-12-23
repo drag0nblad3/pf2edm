@@ -25,8 +25,17 @@ import type {StrikeGeometry} from '../src/lib/rules/integration/atomicStrike';
 import type {CharacterSheet,CombatEncounterData,Combatant} from '../src/types/pf2e';
 import type {SourceDoc} from './compile-entries';
 import {liveTable} from './fuzz-dose-grants';
+import {probeCasterSpells} from '../src/lib/rules/integration/spellGreenlight';
+import {primitiveCastChoices} from '../src/lib/compendium/primitiveSpellDisplay';
+import {itemSpellAttack,itemSpellDC} from '../src/lib/rules/integration/itemSpellStatistics';
+import {getLevelDC} from '../src/lib/pf2eRules';
 import type {ReactionResult} from './fuzz-reaction-entries';
+import {measured,same} from './fuzz-spell-entries';
+import {tickLiveCompiledEffects} from '../src/lib/rules/integration/liveCompiledEffects';
+import {reconcileCombatTemporaryHp} from '../src/lib/rules/integration/combatTemporaryHp';
 
+/** Spells whose whole result is read off one creature below. */
+const plainTargets=['Fear','Moonlight Ray','Figment','Heroism','Stabilize','Guidance','Light','Shield'];
 export interface PublishedUse {name:string;cost:string;traits:string[];every:'day'|number|undefined;text:string}
 const plain=(html:string)=>html.replace(/<table[\s\S]*?<\/table>/g,' ').replace(/@UUID\[Compendium\.[^\]]*\.Item\.([^\]]*)\](?:\{[^}]*\})?/g,'«$1»').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();
 /** Every Activate block, and the one spell an item lets its wearer cast. */
@@ -36,8 +45,8 @@ export function publishedUses(doc:SourceDoc):PublishedUse[]{
   const text=plain('<strong>Activate'+block),glyph=/action-glyph">\s*(\w)\s*</.exec(block)?.[1]?.toUpperCase();
   if(!glyph)continue;
   const often=/Frequency (.*?)(?= Trigger| Requirements| Effect)/.exec(text)?.[1];
-  out.push({name:/^[—–-]([^<]*)</.exec(block)?.[1].trim()??'Activate',cost:glyph==='A'?'1':glyph,traits:/\(([^)]*)\)/.exec(text.slice(0,text.search(/Frequency|Effect/)))?.[1].split(', ')??[],
-   every:often==='once per day'?'day':often==='once every 10 minutes'?600:undefined,text:text.slice(text.indexOf('Effect')+7)});
+  out.push({name:/^[—–-]([^<]*)</.exec(block)?.[1].trim()??'Activate',cost:glyph==='A'?'1':glyph,traits:/\(([^)]*)\)/.exec(text.slice(0,text.search(/Frequency|Effect/)))?.[1].replace('concentration','concentrate').split(', ')??[['envision','concentrate'],['Interact','manipulate']].flatMap(([word,trait])=>new RegExp('^Activate \\w [a-zA-Z, ]*\\b'+word+'\\b','i').test(text)?[trait]:[]),
+   every:often==='once per day'?'day':often==='once every 10 minutes'?600:often==='once per hour'?3600:often==='once per minute'?60:undefined,text:text.slice(text.indexOf('Effect')+7)});
  }
  const innate=/cast (?:the )?«([^»]+)»(?: cantrip)? as an? (?:innate \w+|\w+ innate) (?:cantrip|spell)/.exec(plain(before));
  return innate?[...out,{name:innate[1],cost:'cast',traits:[],every:undefined,text:plain(before)}]:out;
@@ -56,12 +65,13 @@ export function checkUseEntry(entry:CompiledEntry|undefined,doc:SourceDoc,random
  const pick=<T>(all:readonly T[])=>all[Math.floor(random.next()*all.length)],must=(ok:unknown,why:string)=>{if(!ok)throw Error(why);};
  // A stone that casts only while it resonates sits in an invested wayfinder.
  const resonant=/resonant power allows you to cast/.test(plain(doc.system.description.value));
+ const needsInvesting=resonant||(doc.system.traits?.value??[]).includes('invested');
  const wearer=(level:number,invested=true)=>{
-  const base=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',level),name:'Wearer'}),slot=source.usage!=='worn'&&source.usage;
+  const base=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',level),name:'Wearer'}),held=/^held-in-(one|two)-hand/.exec(source.usage??''),slot=doc.type==='armor'?'worn armor':source.usage!=='worn'&&source.usage;
   // Whatever fills the same place on the body comes off first.
-  const bare=computeInventorySummary(base).items.filter(i=>i.carryState==='worn'&&slot&&i.wornSlot===slot).reduce((s,i)=>{const r=setInventoryItemCarryState(s,i.id,'dropped');return r.ok?r.sheet:s;},base);
-  const bought=addInventoryItem(bare,{name:source.n,equipmentSourceId:source.id,carryState:'worn'});
-  must(bought.ok,'it cannot be bought');
+  const bare=computeInventorySummary(base).items.filter(i=>held?i.carryState==='held':i.carryState==='worn'&&slot&&i.wornSlot===slot).reduce((s,i)=>{const r=setInventoryItemCarryState(s,i.id,'dropped');return r.ok?r.sheet:s;},base);
+  const bought=addInventoryItem(bare,{name:source.n,equipmentSourceId:source.id,carryState:held?'held':'worn'});
+  must(bought.ok,'it cannot be bought'+('reason' in bought?': '+bought.reason:''));
   let sheet:CharacterSheet=(bought as {sheet:CharacterSheet}).sheet;
   const item=computeInventorySummary(sheet).items.find(i=>i.equipmentSourceId===source.id)!;
   let host=item.id;
@@ -71,7 +81,7 @@ export function checkUseEntry(entry:CompiledEntry|undefined,doc:SourceDoc,random
    host=computeInventorySummary(sheet).items.find(i=>i.equipmentSourceId==='equipment:gbwr57aT9ou8yKWT')!.id;
    apply(setAeonStoneSocket(sheet,item.id,host));
   }
-  if(invested)apply(setInventoryItemInvested(sheet,host,true));
+  if(invested&&needsInvesting)apply(setInventoryItemInvested(sheet,host,true));
   return {sheet,item,actor:{...initializeCombatants([sheet],encounter,[]).find(c=>c.side==='pc')!,x:2,y:4,actionsRemaining:3,conditions:[],currentHp:200,maxHp:200,heroPoints:0} as Combatant};
  };
  const at=(nowSeconds:number,turnOwnerId:string)=>({encounter,tileMap:new Map(),lightSources:[],darknessZones:[],round:1,turnOwnerId,defensiveWindows:true,outcomeWindows:true,nowSeconds}) as unknown as StrikeGeometry;
@@ -109,7 +119,7 @@ export function checkUseEntry(entry:CompiledEntry|undefined,doc:SourceDoc,random
    accepted++;
   }
   ran++;
-  must(!wornUseOptions(wearer(Number(source!.l),false).actor,start).length,use.name+': it works without being invested');
+  must(!needsInvesting||!wornUseOptions(wearer(Number(source!.l),false).actor,start).length,use.name+': it works without being invested');
  }
  function timed(use:PublishedUse,after:Combatant,before:Combatant){
   const lasts=/for (\d+) (minute|hour)s?\b/.exec(use.text)!,seconds=Number(lasts[1])*(lasts[2]==='hour'?3600:60),land=/\+(\d+)-foot (status|item) bonus to (?:your )?Speed/.exec(use.text),stealth=number(use.text,/\+(\d) item bonus to Stealth/),fly=number(use.text,/fly Speed of (\d+) feet/);
@@ -126,16 +136,72 @@ export function checkUseEntry(entry:CompiledEntry|undefined,doc:SourceDoc,random
    must(feet(live(at))-feet(before)===(on&&land?Number(land[1]):0),use.name+' moves the wearer '+(feet(live(at))-feet(before))+' feet farther after '+at+' s');
   }
  }
+ /** A timed benefit for the user or the allies around them, by the text alone. */
+ function benefit(use:PublishedUse,id:string){
+  const text=use.text.replace(/’/g,"'"),say=use.name+': ',{actor,sheet}=wearer(Number(source!.l));
+  const want:Record<string,number>={},give=(cell:string,value:number)=>{want[cell]=Math.max(want[cell]??0,value);},contexts=['','mental','fear','emotion','poison'];
+  for(const [,value,list] of text.matchAll(/\+(\d+) (?:status|circumstance) bonus to (.*?)(?= and resistance| until | for \d|\.)/g))for(const part of list.split(/, and |, | and /)){
+   const [what,against]=part.split(' against '),name=what.toLowerCase().replace(/ (?:checks|rolls|saves)$/,'');
+   for(const s of /^(?:saving throws|saves)$/.test(what)?['fortitude','reflex','will']:[name])for(const c of contexts)if(!against||against.startsWith(c)&&c)give(s+' '+c,Number(value));
+  }
+  const resisted=/resistance (\d+) to ([a-z, ]+?) damage/.exec(text),slower=number(text,/Speeds are reduced by (\d+) feet/),flies=number(text,/fly Speed of (\d+) feet/)||Number(/fly Speed equal to either your land Speed or (\d+) feet, whichever is greater/.exec(text)?.[1]??0),orLand=/land Speed or \d+ feet, whichever/.test(text),pool=number(text,/(\d+) temporary Hit Points/);
+  // Persistent damage has no resistance owner; the entry lists it as not played.
+  const unplayed=resisted?.[2]==='persistent';
+  must(!unplayed||entry!.unresolvedClauses.some(c=>/^Not played: resistance \d+ to persistent damage$/.test(c)),say+'a benefit left out is not listed');
+  if(resisted&&!unplayed)for(const type of resisted[2].split(/, and |, | and /))for(const m of ['','silver','adamantine'])give('damage '+type+' '+m,Number(resisted[1]));
+  const area=/(?:allies|allied creatures) (?:with)?in (?:a @Template\[type:emanation\|distance:(\d+)\]|(\d+) feet)/.exec(text),radius=Number(area?.[1]??area?.[2]??0),userToo=!area||/\byou and /i.test(text);
+  const sense=/who can see/.test(text)||use.traits.includes('visual')?'Blinded':use.traits.includes('auditory')?'Deafened':undefined;
+  must(Object.keys(want).length+flies+pool,say+'the text states nothing this can measure');
+  const wide={...encounter,gridWidth:40},ally=(key:string,feet:number,over:Partial<Combatant>={})=>person({id:key,x:2+feet/5,y:4,...over}),near=radius||5;
+  const others=[ally('near',5),ally('edge',near),ally('beyond',near+5),ally('foe',5,{side:'enemy',y:5}),ally('down',5,{y:3,defeated:true}),...(sense?[ally('senseless',5,{y:6,conditions:[{name:sense}]})]:[])];
+  const me={...actor,tempHp:0},cost=Number(use.cost),g={...at(start,me.id),encounter:wide},run=(state:Combatant[],to:string,key:string)=>{const s=initialCombatantSnapshot(state);return dispatchCombatAction(s,wornUseRequest(key,me.id,to,id),s.revision,{strike:g,encounter:wide,tileMap:new Map()} as never,dice);};
+  const refused=(state:Combatant[],to:string,why:string)=>{const r=run(state,to,why);ran++;must(!(r.route.route==='resolver'&&r.route.result.status==='completed'),say+why);};
+  refused([me,...others],'near','it can be aimed at someone else');
+  refused([{...me,actionsRemaining:cost-1},...others],me.id,'it works with too few actions');
+  if(/^held-in-/.test(source!.usage??''))refused([{...me,heldItemHands:{}},...others],me.id,'it works while it is not in hand');
+  if(needsInvesting){ran++;must(!wornUseOptions(wearer(Number(source!.l),false).actor,start).length,say+'it works without being invested');}
+  const used=run([me,...others],me.id,'benefit');
+  ran++;
+  must(used.route.route==='resolver'&&used.route.result.status==='completed',say+'a legal use was refused: '+JSON.stringify('result' in used.route&&'issues' in used.route.result?used.route.result.issues:used.route.route));
+  const state=used.snapshot.state,find=(key:string)=>state.find(c=>c.id===key)!,mine=find(me.id),clock={nowSeconds:start} as never;
+  must(mine.actionsRemaining===3-cost,say+'it cost '+(3-mine.actionsRemaining)+' actions, published '+cost);
+  const ready=(c:Combatant,now:number)=>wornUseOptions(c,now).find(o=>o.id===id)?.ready===true;
+  must(use.every===undefined?ready(mine,start):use.every==='day'?!ready(mine,start+86400):!ready(mine,start+use.every-1)&&ready(mine,start+use.every),say+'its frequency is wrong');
+  must(ready(rested(mine,sheet),start),say+'daily preparations did not renew it');
+  const table=(c:Combatant)=>flies?{...want,'fly speed':orLand?Math.max(flies,c.speedFt):flies}:want;
+  for(const before of [me,...others]){
+   const gets=before.id===me.id?userToo:!!area&&['near','edge'].includes(before.id),wrong=same(measured(find(before.id),before,clock),gets?table(before):{});
+   must(!wrong.length,say+(before.id===me.id?'the user':before.id)+': '+wrong.join('; '));
+   must(find(before.id).tempHp===(gets?pool:0),say+before.id+' has '+find(before.id).tempHp+' temporary Hit Points, published '+(gets?pool:0));
+   if(slower&&gets)must(movementAllowanceFt(find(before.id),[find(before.id)],'stride')===Math.max(5,movementAllowanceFt(before,[before],'stride')-slower),say+'the Speed penalty is missing');
+  }
+  const one=find(userToo?me.id:'near'),before=[me,...others].find(c=>c.id===one.id)!,gone=(c:Combatant,now:number)=>!same(measured(c,before,{nowSeconds:now} as never),{}).length&&c.tempHp===0;
+  const time=/(?:for|after) (?:the next )?(\d+) (round|minute|hour)/i.exec(text),seconds=time?Number(time[1])*{round:6,minute:60,hour:3600}[time[2] as 'round']:/until the start of your next turn/i.test(text)?6:0;
+  if(!seconds){
+   must(/until the end of your next turn/i.test(text),say+'the text states no length');
+   const later=tickLiveCompiledEffects(one,[me.id],'end');
+   must(!gone(later,start+6)&&gone(tickLiveCompiledEffects(later,[me.id],'end'),start+12),say+'it does not last until the end of the next turn');
+  }else if(one.compiledEffects){
+   let aged=one;
+   for(let i=1;i<seconds/6;i++)aged=tickLiveCompiledEffects(aged,[me.id],'start');
+   must(!gone(aged,start),say+'it ended before '+seconds+' seconds');
+   must(gone(tickLiveCompiledEffects(aged,[me.id],'start'),start),say+'it outlasted '+seconds+' seconds');
+  }else for(const [now,on] of [[seconds-1,true],[seconds,false]] as const){
+   const aged=reconcileCombatTemporaryHp({...one,conditions:advanceElapsedConditions(one.conditions,start+now)} as Combatant);
+   must(gone(aged,start+now)!==on,say+'after '+now+' s it is '+(on?'over':'still there')+', published '+seconds+' s');
+  }
+  accepted++;
+ }
  /** A spell the item casts, or a cantrip it lets its wearer cast. */
  function spell(use:PublishedUse){
   const name=/«([^»]+)»/.exec(use.cost==='cast'?'«'+use.name+'»':use.text)![1],facts=lookupCompendiumSpell(name)!,innate=use.cost==='cast',level=innate?pick([3,7,12]):Number(source!.l),{sheet,actor,item}=wearer(level);
-  const rank=innate?Math.ceil(level/2):number(use.text,/(\d)(?:st|nd|rd|th)-rank/)||Math.max(1,facts.r),cost=innate?Number(facts.a):Number(use.cost),say=use.name+' ('+name+'): ';
+  const rank=innate?Math.ceil(level/2):number(use.text,/(\d+)(?:st|nd|rd|th)[- ]rank/)||Math.max(1,facts.r),cost=innate?Number(facts.a):Number(use.cost),say=use.name+' ('+name+'): ';
   const offered=(pc:CharacterSheet|Combatant)=>buildCastOptions(pc).filter(o=>o.activationItemId===item.id&&o.spell.name===name),scene={names:[name],minRank:rank,minutes:1};
   const there=authoredUtilitySpellOptions(sheet,scene).filter(o=>o.option.activationItemId===item.id),fight=offered(actor);
   ran++;
   must(there.length===1&&!authoredUtilitySpellOptions(sheet,{...scene,minRank:rank+1}).some(o=>o.option.activationItemId===item.id),say+'a scene is not offered it at rank '+rank);
   const without=wearer(level,false);
-  must(!buildCastOptions(without.sheet).some(o=>o.kind==='item')&&!buildCastOptions(without.actor).some(o=>o.kind==='item'),say+'it works without being invested');
+  must(!needsInvesting||!buildCastOptions(without.sheet).some(o=>o.kind==='item')&&!buildCastOptions(without.actor).some(o=>o.kind==='item'),say+'it works without being invested');
   const [{option}]=there;
   must(option.spell.actions===cost&&effectiveSpellRank({...option.spell,rank},level)===rank,say+'its cost or rank differs from the text');
   const paid=planCastResources(sheet,{actorId:sheet.id,optionKey:option.key,rank});
@@ -145,9 +211,21 @@ export function checkUseEntry(entry:CompiledEntry|undefined,doc:SourceDoc,random
   must(offered({...spent,daily:refreshDailyResources(sheet,spent.daily)}).some(o=>o.usable),say+'daily preparations did not renew it');
   // Without a program of its own, only a scene that asks for the spell can use it.
   if(!fight.length){accepted++;return;}
-  const onWearer=/gain the effects|on you\b|is targeted by/.test(use.text)&&!innate,hostile=['Fear','Moonlight Ray','Figment'].includes(name),dc=number(use.text,/DC of (\d+)/),attack=number(use.text,/spell attack modifier of \+(\d+)/);
+  const onWearer=/gain the effects|on you(?:rself)?\b|is targeted by/.test(use.text)&&!innate,hostile=['Fear','Moonlight Ray','Figment'].includes(name),dc=number(use.text,/\b(?:DC (?:of )?|dc:|DC is )(\d+)/),attack=number(use.text,/spell attack modifier of \+(\d+)/);
   const cast=(target:Combatant,natural:number,key:string)=>{const s=initialCombatantSnapshot(target.id===actor.id?[target]:[actor,target]),selection={actorId:actor.id,optionKey:fight[0].key,rank,actionCost:cost as 1|2|3},request=compiledEffectSpellRequest(key,selection,target.id),g={...at(start,actor.id),defensiveWindows:false,outcomeWindows:false} as StrikeGeometry;
    return previewCompiledEffectSpell(s,request,g).allowed?executeCompiledEffectSpell(s,request,s.revision,g,{next:()=>(natural-.5)/20}):undefined;};
+  if(/^held-in-/.test(source!.usage??''))must(!buildCastOptions({...actor,heldItemHands:{}}).some(o=>o.activationItemId===item.id&&o.usable),say+'it works while it is not in hand');
+  if(!plainTargets.includes(name)){
+   // The shared probe casts it on every target and roll it allows.
+   if(facts.sv)must(itemSpellDC(fight[0].spell,actor,true)===(dc||getLevelDC(Number(source!.l))),say+'its DC is '+itemSpellDC(fight[0].spell,actor,true)+', published '+(dc||'by item level'));
+   if(attack)must(itemSpellAttack(fight[0].spell,actor)?.attackBonus===attack,say+'its attack modifier differs from the text');
+   must(fight[0].spell.itemActivation?.recipient!=='ally'||!onWearer,say+'it can be cast on someone else');
+   for(const choice of primitiveCastChoices(fight[0].spell)??[undefined])for(const probe of probeCasterSpells(actor,choice?.key,o=>o.key===fight[0].key)){
+    const issues=probe.issues.filter(i=>!i.endsWith('manual-followup'));
+    must(!issues.length,say+issues.join('; '));
+   }
+   accepted++;return;
+  }
   const ally=person({id:'ally',...(name==='Stabilize'?{currentHp:0,conditions:[{name:'Dying',value:2},{name:'Unconscious'}]}:{})}),foe=(over:object={})=>person({id:'foe',side:'enemy',perception:0,...over} as Partial<Combatant>);
   must(!cast(hostile?ally:foe(),10,'wrong-side'),say+'it can be cast on the wrong side');
   if(onWearer)must(!cast(ally,10,'not-wearer'),say+'it can be cast on someone else');
@@ -161,7 +239,7 @@ export function checkUseEntry(entry:CompiledEntry|undefined,doc:SourceDoc,random
    if(dc){const value=3-degree(natural,dc),seen=after.conditions.find(c=>c.name==='Frightened')?.value??0;must(seen===value,say+'a '+natural+' against DC '+dc+' left Frightened '+seen+', published '+value);}
    else if(attack){const hit=degree(natural+attack,ac)>=2;must(after.currentHp<200===hit,say+'a '+natural+' with +'+attack+' against AC '+ac+(hit?' missed':' hit'));}
    else if(name==='Heroism'){
-    const minutes=number(use.text,/for (\d+) minutes?/),value=rank>=9?3:rank>=6?2:1;
+    const minutes=number(use.text,/for (\d+) minutes?/)||number(facts.du??'',/^(\d+) minutes?$/),value=rank>=9?3:rank>=6?2:1;
     for(const selector of ['attack','perception','will','athletics']){
      const got=Math.max(0,...liveCompiledModifiers(after,selector,[],{nowSeconds:start} as never).filter(m=>m.applicable!==false).map(m=>m.value));
      must(got===value,say+selector+' +'+got+', published +'+value);
@@ -207,13 +285,13 @@ export function checkUseEntry(entry:CompiledEntry|undefined,doc:SourceDoc,random
    ['spent',{...holder,daily:{actionReadyAt:{[found!.key]:Number.MAX_SAFE_INTEGER}}},'feint']] as [string,Combatant,string][])must(!raisedSkillActivation(c,action),use.name+': it is offered while '+why);
   accepted++;
  }
- if(entry.worn?.usage!==(entry.worn?.usage==='held shield'?'held shield':doc.system.usage?.value)||entry.worn?.invested!==(doc.system.traits?.value??[]).includes('invested'))failures.push(entry.sourceId+' worn use differs from the source');
+ if(entry.worn?.usage!==(entry.worn?.usage==='held shield'?'held shield':doc.type==='armor'?'worn armor':doc.system.usage?.value)||entry.worn?.invested!==(doc.system.traits?.value??[]).includes('invested'))failures.push(entry.sourceId+' worn use differs from the source');
  for(const action of entry.actions){
   try{
-   const type=action.effects[0].type,use=expect.find(u=>type==='item.spell'&&action.effects[0].data.innate?u.cost==='cast':u.cost!=='cast'&&u.name.replace(/[’]/g,"'")===action.source.name);
+   const type=action.effects[0].type,use=expect.find(u=>type==='item.spell'&&action.effects[0].data.innate?u.cost==='cast':u.cost!=='cast'&&u.name.replace(/[’]/g,"'")===action.source.name&&(type!=='item.spell'||u.text.includes('«'+String(action.effects[0].data.spell)+'»')));
    must(use,'no published activation is called '+action.source.name);
    if(use!.cost!=='cast')must([...(action.traits.action??[]).map(t=>t.id)].sort().join()===[...use!.traits].sort().join(),use!.name+': its traits differ from the text');
-   if(type==='item.spell')spell(use!);else if(type==='reaction.check-modifier')deflect(use!);else if(type==='item.feint')feint(use!);else native(use!,action.id);
+   if(type==='item.spell')spell(use!);else if(type==='reaction.check-modifier')deflect(use!);else if(type==='item.feint')feint(use!);else if(type==='item.timed-benefit'||(action.effects[0].data.grants as {kind:string}[]|undefined)?.some(g=>['temporary-hp','resistance'].includes(g.kind))||doc.type==='armor')benefit(use!,action.id);else native(use!,action.id);
   }catch(error){failures.push(entry.sourceId+' '+(error instanceof Error?error.message:String(error)));}
  }
  return {trials:ran,accepted,disrupted:0,gaps:!accepted&&!failures.length?['never used']:gaps,failures};

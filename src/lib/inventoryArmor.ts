@@ -10,7 +10,7 @@ import {classProficiencyFloor} from './characterSourceFacts';
 import type { CharacterSheet, InventoryItemEntry, ProficiencyRank } from '../types/pf2e';
 import { ARMOR_CATALOG } from '../data/characterBuilder/equipment';
 import { normItemName, stripItemRunes, ensureCharacterInventory } from './inventorySynthesis';
-import { resolveEquipmentReference,mundaneArmorRecord } from './equipmentCompendium';
+import { resolveEquipmentReference,mundaneArmorRecord,specificArmorRecord } from './equipmentCompendium';
 import { parseArmorPropertyRuneToken } from './rules/integration/propertyRuneCatalog';
 
 type ArmorCategory = 'unarmored'|'light'|'medium'|'heavy';
@@ -19,7 +19,7 @@ function catalogArmor(item: InventoryItemEntry|undefined) {
   if (!item) return ARMOR_CATALOG.find(a=>a.id==='unarmored');
   if (item.quantity!==1 || normItemName(item.name)!==normItemName(stripItemRunes(item.name))) return undefined;
   if(item.equipmentSourceId){
-    const source=mundaneArmorRecord(resolveEquipmentReference(item.equipmentSourceId,[],'armor'));
+    const record=resolveEquipmentReference(item.equipmentSourceId,[],'armor'),source=mundaneArmorRecord(record)??specificArmorRecord(record)?.armor;
     return source&&normItemName(source.name)===normItemName(item.name)?source:undefined;
   }
   // Compatibility for older source-less inventory; do not infer a new ID.
