@@ -6,6 +6,7 @@ import {wornPassiveSource} from './rules/integration/wornResistanceEquipment';
 import {wornHandwrapsSource,type HandwrapsRuneProfile} from './rules/integration/handwrapsRunes';
 import {activeAffixedMarker,isAffixedMarker} from './rules/integration/affixedWeaponActivation';
 import {affixedTalismanForArmor,affixedTalismanForWeapon} from './rules/integration/talismanAffix';
+import {armorSpellheart,weaponSpellheart} from './rules/effects/spellhearts';
 import {isAffixed} from './rules/integration/talismanStock';
 import {activeArmorTalismanMarker,isArmorTalismanMarker} from './rules/integration/affixedArmorActivation';
 import {lookupEquipment} from './equipmentCompendium';
@@ -84,6 +85,11 @@ export function ordinaryCombatItems(pc:CharacterSheet):CombatCarriedItem[]{
  for(const weapon of pc.weapons){const dose=affixedTalismanForWeapon(pc,weapon.id);if(dose)physical.push({id:dose.item.id,name:dose.stock.name,hands:1,drawAllowed:false,consumableId:dose.stock.id,affixedToWeaponId:weapon.id,affixedSourceId:dose.stock.equipmentSourceId});}
  const armorDose=affixedTalismanForArmor(pc);
  if(armorDose)physical.push({id:armorDose.item.id,name:armorDose.stock.name,hands:1,drawAllowed:false,consumableId:armorDose.stock.id,affixedToArmor:true,affixedSourceId:armorDose.stock.equipmentSourceId});
+ for(const heart of [armorSpellheart(inventory),...pc.weapons.map(w=>weaponSpellheart(inventory,w.id))]){
+  if(!heart)continue;
+  const casts=itemSpellActivations(heart.equipmentSourceId).find(use=>use.recipient!=='utility');
+  physical.push({id:heart.id,name:heart.name,hands:1,drawAllowed:false,affixedSourceId:heart.equipmentSourceId,...(heart.affixedToWeaponId?{affixedToWeaponId:heart.affixedToWeaponId}:{affixedToArmor:true as const}),...(casts?{spellActivation:{equipmentId:casts.equipmentId}}:{})});
+ }
  for(const link of physical){const item=inventory.find(i=>i.id===link.id),staff=item&&ordinaryStaffSource(item);if(staff)link.staffSourceId=staff.id;
   const source=item?.equipmentSourceId&&lookupEquipment(item.equipmentSourceId);
   if(source&&source.type==='equipment'&&source.id==='equipment:6cyw0yK91cNsbvSK'&&source.usage==='held-in-one-hand'&&link.hands===1&&item?.quantity===1&&item.name===source.n)link.equipmentSourceId=source.id;

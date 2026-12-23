@@ -27,6 +27,8 @@ import {checkManeuverEntry,publishedManeuver} from '../scripts/fuzz-maneuver-ent
 import {checkMovementTalisman,checkSurvivalTalisman} from '../scripts/fuzz-armor-talisman-entries';
 import {checkTalismanEntry,pinnedTalisman,type PinnedTalisman} from '../scripts/fuzz-talisman-entries';
 import {checkWornEntry} from '../scripts/fuzz-worn-entries';
+import {checkSpellheartEntry,publishedHeart} from '../scripts/fuzz-spellheart-entries';
+import {spellheartUsage} from '../src/lib/rules/imports/spellheartRules';
 import overrides from '../src/data/compendium/ir-overrides.json';
 import runtimeFile from '../src/data/compendium/compiled-entries.json';
 import type {CompiledEntry} from '../src/lib/rules/core/contracts';
@@ -438,7 +440,7 @@ assert.throws(()=>sourcePredicate([{gte:['a',1]}],new Set()),/No oracle/);
 // Worn items: the live owner is compared with the raw source, so changing
 // either the published rule or its circumstances must be noticed.
 {
- const rows=runtime.filter(e=>e.worn&&e.rules.length&&!(reviewed[e.sourceId] as {worn?:unknown}|undefined)?.worn);
+ const rows=runtime.filter(e=>e.worn&&!spellheartUsage(e.worn.usage)&&e.rules.length&&!(reviewed[e.sourceId] as {worn?:unknown}|undefined)?.worn);
  let mutated=0;
  for(const row of rows){
   const source=docs.find(d=>d.id===row.sourceId)!,index=Number(/\/rule:(\d+):/.exec(row.rules[0].id)![1]);
@@ -455,5 +457,22 @@ assert.throws(()=>sourcePredicate([{gte:['a',1]}],new Set()),/No oracle/);
   const source=docs.find(d=>d.id===id)!,row=runtime.find(e=>e.sourceId===id)!,wrong={...source,system:{...source.system,rules:source.system.rules!.map((r:unknown,i:number)=>i===index?{...r as object,...change}:r)}} as SourceDoc;
   assert.ok(checkWornEntry(row,wrong).failures.length,id+' '+JSON.stringify(change));
  }
+}
+// Spellhearts: each number, limit and circumstance is read from the text again.
+{
+ const caught=(id:string,edits:readonly (readonly [string|RegExp,string])[],part:'armor'|'weapon')=>{
+  const row=runtime.find(e=>e.sourceId===id)!,source=docs.find(d=>d.id===id)!,said=publishedHeart(source);
+  assert.deepEqual(checkSpellheartEntry(row,source).failures,[]);
+  for(const [from,to] of edits){const text=said[part].replace(from,to);assert.notEqual(text,said[part]);assert.ok(checkSpellheartEntry(row,source,{...said,[part]:text}).failures.length,id+' '+to);}
+  return {row,source,said};
+ };
+ const fang=caught('equipment:0AxBSojJ2XhcqMvJ',[['resistance 10','resistance 5'],['persistent bleed','cold'],['+3','+2'],['void trait','fear trait']],'armor');
+ caught('equipment:0AxBSojJ2XhcqMvJ',[['2d6','1d6'],['2d6 persistent','2d6'],['the end of','the start of'],['a spell','a fire spell']],'weapon');
+ const star=caught('equipment:XJZTTkI3ERnu6iFf',[['1d8','1d6'],['fire damage','cold damage'],['a fire spell','a cold spell']],'weapon');
+ caught('equipment:5p4ORuCLOKePxUUR',[['+1','+2'],['Acrobatics','Stealth']],'armor');
+ for(const wrong of [{dc:30},{attack:20},{spells:star.said.spells.map(s=>({...s,daily:!s.daily}))},{spells:star.said.spells.map(s=>s.rank?{...s,rank:s.rank+1}:s)}])
+  assert.ok(checkSpellheartEntry(star.row,star.source,{...star.said,...wrong}).failures.length,JSON.stringify(wrong));
+ // A part that is neither played nor listed is noticed.
+ assert.ok(checkSpellheartEntry({...fang.row,rules:fang.row.rules.filter(r=>r.type!=='AfterItemSpell')},fang.source).failures.length);
 }
 console.log('Compiled content fuzzer: '+report.executable.trials+' live trials and every mutation caught');

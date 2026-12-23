@@ -3,7 +3,7 @@ import {BANE_TYPES} from '../lib/rules/integration/propertyRuneCatalog';
 import {RosterTalismanAffix} from './RosterTalismanAffix';
 import {isAeonStone,isWayfinder} from '../lib/aeonStoneSockets';
 import {isAffixed} from '../lib/rules/integration/talismanStock';
-import {affixableTalisman} from '../lib/rules/integration/talismanAffix';
+import {affixableSpellheart,affixableTalisman} from '../lib/rules/integration/talismanAffix';
 import {bulkForCarrier} from '../lib/inventoryBulkSize';
 import {normalizeCreatureSize,defaultAncestrySize} from '../lib/rules/combat/gridGeometry';
 import {recordedCompendiumBulk} from '../lib/inventorySynthesis';
@@ -263,7 +263,7 @@ export const RosterInventoryPanel: React.FC<RosterInventoryPanelProps> = ({
           filteredItems.map((item) => {
             const wornRule = item.wornRuleSourceId ? wornSourceById.get(item.wornRuleSourceId) : undefined;
             const drink=ownedDrinkStack(selected,item);
-            const talisman=affixableTalisman(selected,item.id,summary.items);
+            const talisman=affixableTalisman(selected,item.id,summary.items)??affixableSpellheart(selected,item.id,summary.items);
             const canHold = !isAffixed(item)&&item.quantity>0&&(item.category === 'weapon' || item.category === 'shield' || item.category === 'held' || item.category === 'consumable' || item.category === 'adventuring');
             const canWear = !talisman&&!isAffixed(item)&&!drink&&(item.category === 'armor' || item.category === 'worn' || item.category === 'container' || item.category === 'adventuring' || Boolean(item.wornSlot));
             const canInvest = Boolean(item.investable || item.invested || wornRule?.invested);

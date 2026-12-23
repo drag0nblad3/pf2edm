@@ -4,6 +4,7 @@
 // An entry whose text fully compiles still waits for headless verification
 // (3.2), so the compiler itself never emits one as automated: only
 // fuzz-compiled-content.ts --certify does, after running it.
+import {spellheartUsage} from '../src/lib/rules/imports/spellheartRules';
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -364,9 +365,9 @@ function lentUse(d:SourceDoc,html:string):{effects:EffectDefinition[];unplayed:s
 }
 const withoutFlavor=(text:string,flavor:readonly string[]=[])=>flavor.reduce((t,s)=>t.replace(s,' '),text);
 const heartSpells=(()=>{
- const battle=new Set(spellPrograms.records.filter(r=>['ally','area','enemy'].includes(r.target)).map(r=>r.sourceId));
+ const battle=new Set(spellPrograms.records.filter(r=>['ally','area','enemy'].includes(r.target)).map(r=>r.name));
  let rows:ReadonlyMap<string,SpellFacts>|undefined;
- return ()=>rows??=new Map((Object.values(spellCatalog) as unknown as readonly (SpellFacts&{sourceId?:string})[]).map(s=>[s.n,{...s,battle:battle.has(String(s.sourceId))}]));
+ return ()=>rows??=new Map((Object.values(spellCatalog) as unknown as readonly SpellFacts[]).map(s=>[s.n,{...s,battle:battle.has(s.n)}]));
 })();
 /** Every effect item, by the name or ID a text links. */
 function effectItems(docs:readonly SourceDoc[]):(name:string)=>SourceDoc|undefined{
@@ -499,7 +500,7 @@ export function runtimeEntries(entries:readonly CompiledEntry[]):CompiledEntry[]
  const venoms=new Set(entries.filter(e=>e.actions[0]?.effects[0]?.type==='affliction.expose').map(e=>e.sourceId));
  const carries=(e:CompiledEntry)=>{const id=exposureOf(e);return id===undefined||venoms.has(id)||publishedAfflictionByItem(id)?.review.definition.kind==='disease';};
  const exposed=new Set(entries.filter(savesOnTurn).map(exposureOf).filter(id=>id!==undefined));
- return entries.flatMap(e=>e.worn?playsWhileWorn(e)||e.actions.some(castable)&&carried.has(e.sourceId)?[runtimeWorn(e)]:[]:playsConstantly(e)||playsFromUse(e,exposed)&&carries(e)?[e]:[]);
+ return entries.flatMap(e=>e.worn?spellheartUsage(e.worn.usage)&&!carried.has(e.sourceId)?[]:playsWhileWorn(e)||e.actions.some(castable)&&carried.has(e.sourceId)?[runtimeWorn(e)]:[]:playsConstantly(e)||playsFromUse(e,exposed)&&carries(e)?[e]:[]);
 }
 /** A creature's constant ability, for a creature the game can place. */
 export const playsConstantly=(e:CompiledEntry)=>!e.actions.length&&e.rules.some(r=>r.id.startsWith(e.sourceId+'/constant:'))&&placed.has(e.sourceId.split('/item:')[0]);

@@ -2,6 +2,7 @@ import dni from '../../../data/compendium/content-dni.json';
 import type {CompiledEntry,Predicate,RuleContext} from '../core/contracts';
 import {matchesPredicate} from '../core/predicates';
 import {itemEntries} from './compiledEntries';
+import {spellheartUsage} from './spellheartRules';
 import {givesWornBonus,ignoresSneakCover,isLoreSelector,resonantFact,wornBombAim,wornArmorSelectors,wornCheckSelectors,wornDexterityCap,wornResistances,wornRules,wornSaveSelectors,wornSpeeds,wornSpeedSelectors,type WornResistance,type WornBombAim,type WornRule,type WornSpeed} from './wornRules';
 
 /** Archive revision the compiled items come from; stamped on saved projections. */
@@ -25,9 +26,12 @@ function catalogItem(entry:CompiledEntry):WornCatalogItem{
   armorModifiers:wornRules(entry,wornArmorSelectors),...(cap===undefined?{}:{dexterityCap:cap}),speedModifiers:wornRules(entry,wornSpeedSelectors),speeds:wornSpeeds(entry),
   ...(sight?{seesThroughCover:sight.predicate??{all:[]}}:{}),unhandled:entry.unresolvedClauses.filter(c=>c.startsWith('Rule ')).length};
 }
+/** A spellheart helps through the armor it is affixed to; nobody wears it. */
+const heart=(e:CompiledEntry)=>spellheartUsage(e.worn?.usage);
 /** Every worn item whose constant bonuses play, by source ID. */
-export const wornCatalog:readonly WornCatalogItem[]=itemEntries.filter(givesWornBonus).filter(e=>!e.rules.every(r=>wornRules(e,[String(r.data.selector)]).some(m=>m.id===r.id&&resonant(m)))).map(catalogItem).sort((a,b)=>a.id<b.id?-1:1);
-export const wornItem:(id:string)=>WornCatalogItem|undefined=(byId=>id=>byId.get(id))(new Map(wornCatalog.map(i=>[i.id,i])));
+export const wornCatalog:readonly WornCatalogItem[]=itemEntries.filter(e=>givesWornBonus(e)&&!heart(e)).filter(e=>!e.rules.every(r=>wornRules(e,[String(r.data.selector)]).some(m=>m.id===r.id&&resonant(m)))).map(catalogItem).sort((a,b)=>a.id<b.id?-1:1);
+/** The same item by its saved ID, or a spellheart on worn armor. */
+export const wornItem:(id:string)=>WornCatalogItem|undefined=(byId=>id=>byId.get(id))(new Map([...wornCatalog,...itemEntries.filter(e=>heart(e)&&givesWornBonus(e)).map(catalogItem)].map(i=>[i.id,i])));
 /** What an aeon stone adds while it sits in the wearer's wayfinder. A source of
  * its own, never separately worn or invested. */
 export const wornResonance:(stoneId:string|undefined)=>WornCatalogItem|undefined=(byId=>id=>id===undefined?undefined:byId.get(id))(new Map(itemEntries.filter(e=>!!e.worn).flatMap((e):[string,WornCatalogItem][]=>{
@@ -40,10 +44,10 @@ export const activeWornSource=(id:string):WornCatalogItem|undefined=>id.endsWith
  * Speeds share the other. */
 export const guardsWearer=(item:WornCatalogItem|undefined):boolean=>!!item&&item.saveModifiers.length+item.armorModifiers.length>0;
 export const aidsWearer=(item:WornCatalogItem|undefined):boolean=>!!item&&item.modifiers.length+item.speedModifiers.length+item.speeds.length>0||!!item?.bombs;
-export interface WornDefense {readonly id:string;readonly name:string;readonly invested:boolean;readonly resistances:readonly WornResistance[]}
+export interface WornDefense {readonly id:string;readonly name:string;readonly invested:boolean;/** It works while affixed to worn armor. */readonly affixed?:true;readonly resistances:readonly WornResistance[]}
 const defenses=new Map<string,WornDefense>(itemEntries.flatMap(e=>{
  const resistances=wornResistances(e);
- return resistances.length?[[e.sourceId,{id:e.sourceId,name:e.rules[0].source.name,invested:e.worn!.invested,resistances}] as const]:[];
+ return resistances.length?[[e.sourceId,{id:e.sourceId,name:e.rules[0].source.name,invested:e.worn!.invested,...(heart(e)?{affixed:true as const}:{}),resistances}] as const]:[];
 }));
 /** The constant resistances a worn item grants, from its compiled entry. */
 export const wornDefense=(id:string):WornDefense|undefined=>defenses.get(id);

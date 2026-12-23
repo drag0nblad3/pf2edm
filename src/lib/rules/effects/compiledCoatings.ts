@@ -5,6 +5,7 @@ import {itemEntries} from '../imports/compiledEntries';
 import type {NumericModifier} from '../resolution/modifiers';
 import {weaponHeld} from '../../playerEquipmentRules';
 import {effectiveRunicWeapon} from '../../playerRules';
+import {withSpellheart} from './spellhearts';
 import {BANE_TYPES,lookupWeaponPropertyRune,weaponHasPropertyRune,weaponPropertyRuneEntry} from '../integration/propertyRuneCatalog';
 
 export const ITEM_COATING='item.coating';
@@ -94,8 +95,8 @@ export function coatWeapon(w:WeaponAttack,coating:CompiledCoating):WeaponAttack{
  return same||weaponHasPropertyRune(w,spec.key)?w:{...w,propertyRunes:[...w.propertyRunes,weaponPropertyRuneEntry(spec)]};
 }
 export function projectWeaponCoatings(actor:Combatant):Combatant{
- if(!actor.conditions.some(c=>c.name==='Item Coating'&&c.weaponId))return actor;
- return {...actor,weapons:actor.weapons.map(w=>active(actor,c=>c.weaponId===w.id).reduce(coatWeapon,w))};
+ if(!actor.conditions.some(c=>(c.name==='Item Coating'||c.name==='Spellheart')&&c.weaponId))return actor;
+ return {...actor,weapons:actor.weapons.map(w=>withSpellheart(actor,active(actor,c=>c.weaponId===w.id).reduce(coatWeapon,w)))};
 }
 /** Weapons whose rune, etched or from an oil, quickens the one wielding them. */
 export function quickstrikeWeapons(actor:Combatant):string[]{
