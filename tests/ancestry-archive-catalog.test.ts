@@ -31,7 +31,7 @@ import rows from '../src/data/characterBuilder/ancestryNaturalStrikes.json';
 const mods={str:1,dex:4,con:0,int:0,wis:0,cha:0};
 for(const row of rows){
  const ancestry=row.ancestry??'Human',heritage=row.heritage??'';
- const weapons=heritageNaturalWeapons(ancestry,heritage,1,mods,2,0,true);
+ const weapons=heritageNaturalWeapons(ancestry,heritage,1,mods,2,0,true,[],'choice' in row?row.choice:undefined);
  const weapon=weapons.find(w=>w.id==='ancestry-heritage-'+row.id)!;
  assert.ok(weapon,row.sourceId);assert.equal(weapon.damageDie,row.die);assert.equal(weapon.damageType,row.type);assert.equal(weapon.group,row.group);assert.equal(weapon.attackHands,0);assert.ok(weapon.traits.includes('unarmed'));
  const ranged=!!('range' in row&&row.range);const finesse=row.traits.includes('finesse');

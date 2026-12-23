@@ -49,7 +49,7 @@ export function resolveGeneralTraining(feats:readonly ImportedFeat[],choice?:str
  const hit=lookupCompendiumFeat(choice);
  return hit&&generalTrainingOptions(feats.map(f=>f.name)).some(f=>f.n===hit.n)?hit:undefined;
 }
-export {ancestryMagicFeats,ancestryFeatMagicTradition,ancestryFeatCantripOptions,ancestryFeatInnateCasters,adaptedCantripSpell,tupilaqCarverSpellGrant,type AncestryMagicFeat,type AncestryMagicChoices} from './ancestryFeatMagic';
+export {ancestryMagicFeats,ancestryFeatMagicTradition,ancestryFeatCantripOptions,ancestryFeatInnateCasters,adaptedCantripSpell,withAdaptedCantrip,tupilaqCarverSpellGrant,type AncestryMagicFeat,type AncestryMagicChoices} from './ancestryFeatMagic';
 
 /** Reviewed native weapon familiarity, limited to actual granted feats.
  * The listed familiar weapons are the named exceptions to the ancestry-trait

@@ -28,6 +28,8 @@ export interface CharacterBuilderDraft {
   heritageName: string;
   heritageMagic?: HeritageMagicChoice;
   versatileChoices?: VersatileChoices;
+  /** Answers so far to each ancestry feat's choice, keyed by its source. */
+  ancestryFeatAnswers?: Record<string,string>;
   ancestryMagicChoices?: AncestryMagicChoices;
   generalTrainingChoice?: string;
   gnomeObsessionLore?: string;

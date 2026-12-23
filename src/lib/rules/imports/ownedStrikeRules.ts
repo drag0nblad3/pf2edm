@@ -3,6 +3,7 @@ import type {NumericModifier} from '../resolution/modifiers';
 import type {RuleDamageDice} from '../core/contracts';
 import {getClassWeaponRank} from '../../pf2eClassProgression';
 import {isBattleFormWeapon} from '../integration/battleFormState';
+import {weaponEquipmentSource} from '../../weaponEquipmentFacts';
 import {ownedStandingRules,ownedStrikeModifiers,type OwnedCheck,type OwnedCheckOwner} from './ownedCheckRules';
 
 /** Damage dice and materials add to a Strike instead of competing, so a source
@@ -22,9 +23,10 @@ const damageBonuses=new Set([
  'feats:W0JwZEe2uJnSGZRN', // Wild-Haired Fury
 ]);
 /** A critical hit has one specialization, so a source that also has a native
- * rule counts once and every published one plays. Aquatic Elf Warrior is left
- * out: its printed text gives none. The options of a class have native rules. */
-const noSpecialization=new Set(['feats:49u5KaKLi0v1WkEh']);
+ * rule counts once and every published one plays. Left out are Aquatic Elf
+ * Warrior, whose printed text gives none, and Viking Weapon Familiarity, whose
+ * native rule also checks the dedication. The options of a class have native rules. */
+const noSpecialization=new Set(['feats:49u5KaKLi0v1WkEh','feats:j9Rp4fOZIxizyvYy']);
 const classSpecializations=new Set(['class-features:Zp81uTBItG1xlH4O','class-features:rzuZSgunJCQqdOxv','class-features:vxOf4LXZcqUG3P7a']); // Doctrines and Lesser Creed
 /** A battle form's Strikes are the form's: feats add no dice, traits or metals to them. */
 const ownWeapon=(owner:Pick<OwnedCheckOwner,'side'>,w:WeaponAttack)=>owner.side==='pc'&&!isBattleFormWeapon(w);
@@ -59,7 +61,8 @@ export function ownedStrikeDamageModifiers(owner:Combatant,weapon:WeaponAttack,t
  return owner.side==='pc'?ownedStrikeModifiers(owner,strike(weapon,targetTraits),['strike-damage','damage',...(weapon.isRanged?[]:['melee-damage']),...(unarmed(weapon)?[slug(weapon.name)+'-damage']:[])],damageBonuses):[];
 }
 export function ownedCriticalSpecialization(owner:Combatant,weapon:WeaponAttack,offGuard?:boolean):boolean{
- if(!ownWeapon(owner,weapon))return false;
+ // A weapon linked to a source that does not exist is no known weapon.
+ if(!ownWeapon(owner,weapon)||weapon.equipmentSourceId&&!weaponEquipmentSource(weapon))return false;
  return ownedStandingRules(owner,'CriticalSpecialization',{...strike(weapon),weaponRank:weaponRank(owner,weapon),offGuard})
   .some(({rule,id})=>!noSpecialization.has(id)&&(!id.startsWith('class-features:')||classSpecializations.has(id))&&rule.alternate===undefined&&rule.text===undefined&&rule.damageDice===undefined);
 }

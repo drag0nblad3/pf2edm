@@ -11,6 +11,7 @@ import {ownedSkillDegree} from '../src/lib/rules/imports/ownedCheckRules';
 import {heritageChoice} from '../src/lib/heritageChoices';
 import {resolveVersatileChoices} from '../src/lib/versatileHeritageChoices';
 import {buildCharacterSheetFromDraft,createRecommendedDraft} from '../src/lib/pf2eBuilderData';
+import {ancestryCreationChoices,ancestryCreationNext} from '../src/lib/ancestryLevelUp';
 import {skilledHumanAdvance} from '../src/lib/campaigns/levelAdvancementDraft';
 import type {Combatant,WeaponAttack} from '../src/types/pf2e';
 
@@ -112,5 +113,34 @@ const weapon=(o:Partial<WeaponAttack>)=>({id:'w',name:'Longsword',group:'Sword',
  assert.deepEqual([rank('Ghoran','Ancient Ash','arcana'),rank('Ghoran','Ancient Ash','arcana','arcana',4),rank('Sarangay','Waning Moon Sarangay','performance'),rank('Sarangay','Waning Moon Sarangay','arcana')],[4,2,2,0]);
  const ash=build('Ghoran','Ancient Ash',undefined,{heritageSkillChoice:'arcana',trainedSkills:[],level:4}).sheet;
  assert.equal(skilledHumanAdvance(ash,5),'arcana');
+}
+// the builder asks an ancestry feat's choice one part at a time, and the answers complete the character.
+{
+ const cases:[string,string,string|undefined,string,string,string[]][]=[
+  ['Clan Lore','feats:AJHMnoK9Xp1DTj4g',undefined,'Dwarf','Fighter',[]],['Dualborn','feats:mmYAiK3x0UMcgiNv','Suli','Human','Fighter',['fire','air']],
+  ['Samsaran Weapon Memory','feats:5dOAR7OypjgUTz07',undefined,'Samsaran','Fighter',[]],['Free Heart','feats:hTdf9tpuImptkZLM',undefined,'Elf','Fighter',[]],
+  ['Native Waters','feats:AAYN41WtyMZaLV1N','Undine','Human','Fighter',['salt']],['Natural Mutagen','feats:UBAARc8Zo3Gzfhul',undefined,'Yaoguai','Fighter',[]],
+  ['Adapted Cantrip','feats:X9tKWtQrAcmn26Nv',undefined,'Human','Wizard',['divine','Guidance']],['Adapted Cantrip','feats:X9tKWtQrAcmn26Nv',undefined,'Human','Sorcerer',['divine','Guidance']],
+ ];
+ for(const [name,id,heritageName,ancestryName,className,wanted] of cases){
+  const base={...createRecommendedDraft(className,1),ancestryName,selectedFeats:[name],attachCompanion:false,...(heritageName?{heritageName}:{})};
+  let sheet=buildCharacterSheetFromDraft(base);
+  const before=sheet,open=()=>resolveVersatileChoices('',sheet.feats,sheet.versatileChoices).issues.length;
+  assert.equal(open()>0||name==='Dualborn',true,name+' waits for an answer');
+  const answers:string[]=[];
+  for(let next;(next=ancestryCreationNext(sheet,id,answers));){
+   assert.ok(next.length,name);
+   answers.push(wanted[answers.length]??next[0]);
+   sheet=buildCharacterSheetFromDraft({...base,versatileChoices:ancestryCreationChoices(sheet,id,answers)});
+  }
+  assert.ok(answers.length&&!open(),name);
+  if(name==='Adapted Cantrip'){
+   const cantrips=(s:typeof sheet)=>s.spellcasters.find(c=>c.castingSource==='class')!.spells.filter(x=>x.isCantrip).map(x=>x.name);
+   assert.ok(cantrips(sheet).includes('Guidance'));
+   // A repertoire gives up the named cantrip; a prepared caster only gains one.
+   assert.deepEqual([answers.length,cantrips(sheet).length-cantrips(before).length],className==='Sorcerer'?[3,0]:[2,1]);
+   if(className==='Sorcerer')assert.ok(!cantrips(sheet).includes(answers[2]));
+  }
+ }
 }
 console.log('Owned origin rules passed.');
