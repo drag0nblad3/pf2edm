@@ -1,4 +1,5 @@
 import type {CompiledEntry,EffectDefinition,Json} from '../core/contracts';
+import type {SaveMechanics} from '../imports/compiledSaveActivities';
 import {itemEntries} from '../imports/compiledEntries';
 
 /** What a compiled timed drink or food grants, in the shape the live dose owner
@@ -12,8 +13,11 @@ export interface CompiledDose {
  darkvision?:true;waterBreathing?:true;targetingRange?:number;targetingConcealment?:true;bombCoverReduction?:true;stoneFist?:true;
  temporaryHp?:true;fastHealing?:true;recoveryDCDecrease?:number;quickenedActions?:readonly string[];
  perceptionBonus?:true;discoveryBonus?:number;perceptionDCBonus?:true;disarmDCBonus?:number;
+ /** A save activity the user may take while the dose lasts. */
+ lentActivity?:LentActivity;
  skillBonuses?:readonly string[];scopedSkillBonuses?:readonly {skill?:string;actions:readonly string[]}[];
 }
+export interface LentActivity {readonly name:string;readonly activity:Pick<SaveMechanics,'actions'|'traits'|'magical'|'save'|'dc'|'target'|'damage'|'frequency'|'outcomes'>}
 export interface DamageRow {readonly type:string;readonly value:number}
 type Grant=Readonly<Record<string,Json>>;
 type Benefit=Partial<Omit<CompiledDose,'seconds'|'category'|'formula'>>;
@@ -29,6 +33,10 @@ const spellBenefits:Readonly<Record<string,Benefit>>={
  'jump:1':{leapDistance:30},
  'oaken-resilience:2':{damageResistances:[{type:'bludgeoning',value:2},{type:'piercing',value:2}],damageWeaknesses:[{type:'fire',value:3}]},
 };
+/** Everything a player's save activity can carry. The live definition validator
+ * checks each part before any use. */
+const activityParts=['actions','traits','magical','save','dc','target','damage','frequency','outcomes'];
+const lendable=(a:Grant)=>Object.keys(a).length===activityParts.length&&activityParts.every(k=>a[k]!==undefined);
 function saveBenefit(g:Grant,bonus:number):Benefit|undefined{
  const traits=(g.traits??[]) as readonly string[],scopes=['against','origin','inflicts'].filter(k=>g[k]!==undefined),scope=scopes[0];
  if(g.type!=='item'||scopes.length+Number(traits.length>0)>1)return;
@@ -68,6 +76,7 @@ function benefit(g:Grant):Benefit|undefined{
   case 'perception-dc-modifier':return {bonus:value,perceptionDCBonus:true};
   case 'reflex-dc-modifier':return g.against==='disarm'?{disarmDCBonus:value}:undefined;
   case 'skill-modifier':return g.type!=='item'?undefined:actions?{bonus:value,scopedSkillBonuses:[{...(skill==='any'?{}:{skill}),actions}]}:{bonus:value,skillBonuses:[skill]};
+  case 'save-activity':return typeof g.name==='string'&&g.activity&&lendable(g.activity as Grant)?{lentActivity:{name:g.name,activity:g.activity as unknown as LentActivity['activity']}}:undefined;
   case 'spell-effect':return spellBenefits[g.spell+(g.rank===undefined?'':':'+g.rank)];
  }
 }

@@ -70,6 +70,8 @@ export interface ReviewedSaveAbility {
 export const saveAbilityKey=(d:SaveAbility):string=>('costOf' in d?d.costOf:undefined)??d.id;
 /** Limits on who an area reaches, each printed in the ability's own text. */
 const recipientLimits=['livingOnly','groundedOnly','sharesSpace'] as const;
+/** Prefix of an activity that a consumed item lends; its item's ID follows. */
+export const LENT_ACTIVITY='item:lent-activity:';
 /** Trusted player-derived definition; only a native ownership binder may supply one. */
 export type OwnedDoseConsumption={sourceId:string;applicationId:string;expiresAtSeconds:number};
 export type OwnedSaveAbility=Omit<ReviewedSaveAbility,'revision'|'fingerprint'|'creatureId'|'nativeAbility'|'review'|'authoredIndex'>&{owner:'player';consumeDose?:OwnedDoseConsumption;impulseJunction?:'fire'|'earth'|'wood'|'metal';metalJunctionType?:MetalJunctionType};
@@ -99,7 +101,7 @@ export function reviewedSaveAbilityIssue(d:SaveAbility):string|undefined{
  const common=['id','source','frequency','actions','traits','save','dc','magical','target','damage','outcomes',...(Object.hasOwn(raw,'randomOutcomes')?['randomOutcomes']:[]),...(Object.hasOwn(raw,'immunity')?['immunity']:[]),...(Object.hasOwn(raw,'timedPenalty')?['timedPenalty']:[]),...(Object.hasOwn(raw,'exposure')?['exposure']:[]),...(Object.hasOwn(raw,'excludeSourceRoot')?['excludeSourceRoot']:[]),...(Object.hasOwn(raw,'requiresVisualOrigin')?['requiresVisualOrigin']:[]),...(Object.hasOwn(raw,'excludeRecipientTrait')?['excludeRecipientTrait']:[]),...['hostileOnly',...recipientLimits,'held','leaves','costOf'].filter(k=>Object.hasOwn(raw,k))];
  if(!exact(raw,isOwnedSaveAbility(d)?[...common,'owner',...(Object.hasOwn(raw,'consumeDose')?['consumeDose']:[]),...(Object.hasOwn(raw,'impulseJunction')?['impulseJunction']:[]),...(Object.hasOwn(raw,'metalJunctionType')?['metalJunctionType']:[])]:[...common,'revision','fingerprint','creatureId','nativeAbility','review',...(Object.hasOwn(d,'authoredIndex')?['authoredIndex']:[])]))return 'Incomplete or unknown ability fields';
  if(!str(d.id)||!d.source||!str(d.source.id)||!str(d.source.name)||d.id!==d.source.id)return 'Missing source provenance';
- if(isOwnedSaveAbility(d)?d.owner!=='player'||(d.consumeDose?d.source.kind!=='item':d.source.kind!=='feat'):!str(d.revision)||!str(d.fingerprint)||!str(d.creatureId)||d.source.kind!=='creature'||!str(d.source.origin)||d.review!=='complete')return 'Missing source provenance';
+ if(isOwnedSaveAbility(d)?d.owner!=='player'||(d.consumeDose||d.id.startsWith(LENT_ACTIVITY)?d.source.kind!=='item'||d.id.startsWith(LENT_ACTIVITY)&&d.id!==LENT_ACTIVITY+d.source.origin:d.source.kind!=='feat'):!str(d.revision)||!str(d.fingerprint)||!str(d.creatureId)||d.source.kind!=='creature'||!str(d.source.origin)||d.review!=='complete')return 'Missing source provenance';
  if(Object.hasOwn(raw,'costOf')&&(isOwnedSaveAbility(d)||!str(d.costOf)||d.actions<2||d.id!==d.costOf+'@'+d.actions||isEnemySaveSpell(d)||d.authoredIndex!==undefined))return 'Unbound action cost';
  if(isOwnedSaveAbility(d)&&d.consumeDose){const p=d.consumeDose;if(!record(p)||!exact(p,['sourceId','applicationId','expiresAtSeconds'])||!str(p.sourceId)||!str(p.applicationId)||!Number.isSafeInteger(p.expiresAtSeconds)||p.expiresAtSeconds<0||d.frequency!=='unlimited')return 'Invalid source-owned dose consumption';}
  if(d.traits?.includes('overflow')&&(!isOwnedSaveAbility(d)||!d.traits.includes('impulse')||!d.traits.includes('kineticist')))return 'Overflow requires a reviewed owned impulse';

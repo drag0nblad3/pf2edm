@@ -64,7 +64,7 @@ function targets(tail){
  }
  return groups;
 }
-const passiveSentences=text=>{
+export const passiveSentences=text=>{
  const passive=text.split(/\bActivate\b/)[0].toLowerCase().replace(/[–−]/g,'-').replace(/’/g,"'").replace(/\[\[\/act ([a-z-]+)[^\]]*\]\]/g,(_,a)=>a.replace(/-/g,' ')).replace(/\s+([,.])/g,'$1');
  return passive.split(/(?<=[.!?])\s+/);
 };

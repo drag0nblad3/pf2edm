@@ -2,7 +2,6 @@
 // it. Every Activate block is read whole: its cost, traits, Frequency, Trigger,
 // Requirements and each sentence of its Effect, or the block stays as text.
 import {parseActivation} from './entry-activation-grammar.mjs';
-import {doseEffects} from './entry-dose-grammar.mjs';
 const time='([1-9][0-9]*) (minute|hour)s?',units={minute:60,hour:3600},span=(n,unit)=>Number(n)*units[unit];
 /** Traits an activation may add to those a consumable prints. */
 const itemTraits=['air','mental','primal'];
@@ -18,6 +17,8 @@ const rows=[
  ["you can soothe the wounds of a willing, living, adjacent creature, restoring @damage\\[\\(([1-9][0-9]*d(?:4|6|8|10|12)(?:\\+[1-9][0-9]*)?)\\)\\[vitality,healing\\]\\|shortlabel:true\\] hit points to that creature",
   ([,formula])=>({effects:[{id:'heal',type:'item.heal',data:{target:'adjacent-willing',formula}}]})],
  [`you can breathe underwater for ${time}`,([,n,unit])=>timed(span(n,unit),{kind:'spell-effect',spell:'water-breathing',rank:2})],
+ [`(?:[a-z][a-z ]*, )?you gain darkvision for ${time}`,([,n,unit])=>timed(span(n,unit),{kind:'sense',sense:'darkvision'})],
+ [`(?:[a-z][a-z ]*, )?you gain an? \\+([1-9][0-9]*)-foot status bonus to (?:your )?speed for ${time}`,([,feet,n,unit])=>timed(span(n,unit),{kind:'speed-modifier',type:'status',value:Number(feet)})],
  [`${lead}granting you a fly speed of ([1-9][0-9]*) feet for ${time}`,([,feet,n,unit])=>timed(span(n,unit),{kind:'speed',movement:'fly',feet:Number(feet)})],
  [`you gain an? \\+([1-9]) item bonus to (stealth) checks and an? \\+([1-9][0-9]*)-foot item bonus to your speed for ${time}`,
   ([,value,skill,feet,n,unit])=>timed(span(n,unit),{kind:'skill-modifier',type:'item',value:Number(value),skill:skill.toLowerCase()},{kind:'speed-modifier',type:'item',value:Number(feet)})],
@@ -59,12 +60,9 @@ function readEffect(text){
    if(!rider||!rider[1](out.effects[0]))return;
    continue;
   }
-  const row=rows.find(([p])=>p.test(line)),dose=row?undefined:doseEffects(line.toLowerCase().replace(/^[a-z][a-z ]*, (?=you gain )/,'').replace(/(\+[0-9]+)-foot/,'$1 foot').replace('bonus to speed','bonus to your speed'));
-  if(row){
-   out=row[1](row[0].exec(line));
-   if(hedge.test(line.toLowerCase().slice(0,/\{\{|you gain|granting/i.exec(line)?.index??0)))return;
-  }else if(dose?.length===1&&dose[0].type==='item.timed-effect'&&dose[0].data.grants.every(g=>['sense','speed-modifier'].includes(g.kind)))out={effects:[{...dose[0],id:'grant',data:{...dose[0].data,target:'wearer'}}]};
-  else return;
+  const row=rows.find(([p])=>p.test(line));
+  if(!row||hedge.test(line.toLowerCase().slice(0,/\{\{|you gain|granting/i.exec(line)?.index??0)))return;
+  out=row[1](row[0].exec(line));
  }
  return out;
 }

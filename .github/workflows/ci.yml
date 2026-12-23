@@ -1247,15 +1247,17 @@ jobs:
     - name: 'foundry-unified-compiler: entry emission'
       id: foundry_unified_compiler_3
       if: ${{ steps.ci_deps.outcome == 'success' && !cancelled() && needs.changes.outputs.run_foundry_unified_compiler == 'true' && steps.foundry_unified_compiler_1.outcome != 'failure' }}
-      # The last test is mostly one thread, so the certificate check runs beside it.
-      run: |
-        bun tests/compile-entries.test.ts && bun tests/entry-triggers.test.ts && bun tests/compiled-entry.test.ts
-        bun scripts/fuzz-compiled-content.ts --check & check=$!
-        bun tests/fuzz-compiled-content.test.ts
-        wait "$check"
+      run: bun tests/compile-entries.test.ts && bun tests/entry-triggers.test.ts && bun tests/compiled-entry.test.ts && bun tests/fuzz-compiled-content.test.ts
       env:
         GROUP_TEMP: ${{ runner.temp }}/foundry-unified-compiler
-      timeout-minutes: 5
+      timeout-minutes: 10
+    - name: 'foundry-unified-compiler: certified content'
+      id: foundry_unified_compiler_4
+      if: ${{ steps.ci_deps.outcome == 'success' && !cancelled() && needs.changes.outputs.run_foundry_unified_compiler == 'true' && steps.foundry_unified_compiler_1.outcome != 'failure' }}
+      run: bun scripts/fuzz-compiled-content.ts --check
+      env:
+        GROUP_TEMP: ${{ runner.temp }}/foundry-unified-compiler
+      timeout-minutes: 10
   regressions-2:
     name: regressions 2 (agent-f-importer, archetype-acquisition, complete-archive-grants, enemy-data-audit, foundry-class-feature-review/pilot-packet, foundry-class-feature-review/review, integration-verification/behavior, integration-verification/typecheck, kickback-modifiers, monster-save-ownership, passive-composition-batch, ported-rules, published-initiative-pilot, reviewed-action-baseline, reviewed-doctrine-ranks, reviewed-doctrine-shield, reviewed-imported-doctrine, reviewed-investment-budget, reviewed-shield-acquisition, reviewed-weapon-category, rules-core, rules-numerics)
     if: needs.changes.outputs.run_agent_f_importer == 'true' || needs.changes.outputs.run_archetype_acquisition == 'true' || needs.changes.outputs.run_complete_archive_grants == 'true' || needs.changes.outputs.run_enemy_data_audit == 'true' || needs.changes.outputs.run_foundry_class_feature_review_pilot_packet == 'true' || needs.changes.outputs.run_foundry_class_feature_review_review == 'true' || needs.changes.outputs.run_integration_verification_behavior == 'true' || needs.changes.outputs.run_integration_verification_typecheck == 'true' || needs.changes.outputs.run_kickback_modifiers == 'true' || needs.changes.outputs.run_monster_save_ownership == 'true' || needs.changes.outputs.run_passive_composition_batch == 'true' || needs.changes.outputs.run_ported_rules == 'true' || needs.changes.outputs.run_published_initiative_pilot == 'true' || needs.changes.outputs.run_reviewed_action_baseline == 'true' || needs.changes.outputs.run_reviewed_doctrine_ranks == 'true' || needs.changes.outputs.run_reviewed_doctrine_shield == 'true' || needs.changes.outputs.run_reviewed_imported_doctrine == 'true' || needs.changes.outputs.run_reviewed_investment_budget == 'true' || needs.changes.outputs.run_reviewed_shield_acquisition == 'true' || needs.changes.outputs.run_reviewed_weapon_category == 'true' || needs.changes.outputs.run_rules_core == 'true' || needs.changes.outputs.run_rules_numerics == 'true'

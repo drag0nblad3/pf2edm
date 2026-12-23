@@ -44,7 +44,7 @@ export function wornItemGrant(sourceId:string,nowSeconds:number|undefined,recipi
  const def=Object.hasOwn(definitions,sourceId)?definitions[sourceId]:undefined;
  return def?.category==='worn'?grantFrom(def,sourceId,nowSeconds,recipientId):undefined;
 }
-const elapsedOnly=(def:(typeof definitions)[string])=>!!(def.drakeheart||def.deadweight||def.energy||def.retaliation||def.waterBreathing||def.flySpeed||def.stoneFist);
+const elapsedOnly=(def:(typeof definitions)[string])=>!!(def.drakeheart||def.deadweight||def.energy||def.retaliation||def.waterBreathing||def.flySpeed||def.stoneFist||def.lentActivity);
 const usableClock=(def:(typeof definitions)[string],now:number|undefined):now is number=>typeof now==='number'&&Number.isSafeInteger(now)&&now>=0&&Number.isSafeInteger(now+def.seconds);
 function grantFrom(def:(typeof definitions)[string],sourceId:string,nowSeconds:number|undefined,recipientId:string):ConditionInstance|undefined{
  const clock=usableClock(def,nowSeconds);
@@ -176,6 +176,11 @@ export function timedConsumableSkillModifiers(conditions:readonly ConditionInsta
   return d.quicksilverSpeed&&['acrobatics','stealth','thievery'].includes(skill)?[{source:c.sourceId!,type:'item' as const,value:d.bonus}]:[];})];
 }
 
+/** Save activities a live dose lends its user, each until its own expiry. */
+export function lentSaveActivities(conditions:readonly ConditionInstance[],nowSeconds:number|undefined){
+ return conditions.flatMap(c=>{const lent=reviewedGrant(c)?.lentActivity;
+  return lent&&nowSeconds!==undefined&&c.expiresAtSeconds!==undefined&&c.expiresAtSeconds>nowSeconds?[{sourceId:c.sourceId!,expiresAtSeconds:c.expiresAtSeconds,...lent}]:[];});
+}
 export function timedConsumableStepIntoDifficult(conditions:readonly ConditionInstance[]):boolean{
  return conditions.some(c=>reviewedGrant(c)?.stepIntoDifficult===true);
 }
