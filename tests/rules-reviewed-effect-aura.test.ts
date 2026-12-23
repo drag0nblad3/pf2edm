@@ -216,7 +216,9 @@ const auraMods=(state:readonly Combatant[],parents:readonly EffectGroup[],id:str
 const applied=execute(actors,groups);
 assert.equal(auraMods(applied.actors,applied.groups,ally.id)[0].value,2);
 assert.equal(auraMods(applied.actors,applied.groups,foe.id).length,0);
-assert.equal(liveCompiledModifiers(actorFor(applied.actors,ally.id),'fortitude').length,0);
+// A check settled far from the aura records still counts what the member has now, and nothing once it left.
+assert.equal(liveCompiledModifiers(actorFor(applied.actors,ally.id),'fortitude')[0].value,2);
+assert.equal(liveCompiledModifiers(actorFor(applied.actors,outside.id),'fortitude').length,0);
 assert.equal(execute(JSON.parse(JSON.stringify(applied.actors)),JSON.parse(JSON.stringify(applied.groups))).plan.enter.length,0);
 const movedApplied=execute(applied.actors.map(a=>a.id===ally.id?{...a,x:4}:a.id===outside.id?{...a,x:1}:a),applied.groups);
 assert.equal(actorFor(movedApplied.actors,ally.id).compiledEffects,undefined);
