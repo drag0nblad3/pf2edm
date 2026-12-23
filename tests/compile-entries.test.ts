@@ -125,6 +125,11 @@ const dragon=(text:string,needs="You're trained in Athletics",traits=['talisman'
 const swim='When you activate the scale, for 1 minute you gain a swim Speed equal to half your land Speed.';
 assert.deepEqual(dragon(swim).effects.map(e=>e.data),[{target:'wearer',mode:'swim',landSpeedShare:0.5,seconds:60,trained:'athletics'}]);
 for(const [text,needs] of [[swim,'You are a master in Athletics'],[swim,'You have a free hand'],[swim.replace('minute','hour')],[swim.replace('swim','fly')],[swim+' It glows.']] as const)assert.equal(dragon(text,needs).automation,'manual',text+needs);
+// An alloy orb needs its choice, its minute and its weapon level; one sentence missing or changed stops it.
+const orb=(text:string)=>compileEntry(doc({name:'Alloy Orb',system:{uses:{max:1,value:1,autoDestroy:true},traits:{value:['talisman']},description:{value:'<p><strong>Activate</strong> <span class="action-glyph">A</span> (concentrate)</p><hr /><p>'+text+'</p>'}}}))!.actions[0];
+const metals='When you activate the <em>alloy orb</em>, select cold iron or silver. The affixed weapon functions as the chosen material for 1 minute, suppressing its original material. This orb only works on weapons of 8th level or lower.';
+assert.deepEqual(orb(metals).effects.map(e=>e.data),[{options:['cold-iron','silver'],seconds:60,maxWeaponLevel:8}]);
+for(const text of [metals.replace('silver.','orichalcum.'),metals.replace('1 minute','1 hour'),metals.replace('only works','sings'),metals+' It glows.',metals+' This orb works on weapons of any level.'])assert.notEqual(orb(text).automation,'automated',text);
 // Snares: every sentence is read, or the snare is not played at all.
 const snare=(text:string,degrees='')=>compileEntry(doc({name:'Test Snare',system:{uses:{max:1,value:1,autoDestroy:true},traits:{value:['consumable','mechanical','snare']},description:{value:'<p>'+text+'</p>'+degrees}}}))!.actions[0];
 const spikes="A creature that enters the snare's square takes @Damage[2d8[piercing]] damage (@Check[reflex|dc:17|basic] save).";
