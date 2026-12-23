@@ -1247,7 +1247,12 @@ jobs:
     - name: 'foundry-unified-compiler: entry emission'
       id: foundry_unified_compiler_3
       if: ${{ steps.ci_deps.outcome == 'success' && !cancelled() && needs.changes.outputs.run_foundry_unified_compiler == 'true' && steps.foundry_unified_compiler_1.outcome != 'failure' }}
-      run: bun tests/compile-entries.test.ts && bun tests/entry-triggers.test.ts && bun tests/compiled-entry.test.ts && bun tests/fuzz-compiled-content.test.ts && bun scripts/fuzz-compiled-content.ts --check
+      # The last test is mostly one thread, so the certificate check runs beside it.
+      run: |
+        bun tests/compile-entries.test.ts && bun tests/entry-triggers.test.ts && bun tests/compiled-entry.test.ts
+        bun scripts/fuzz-compiled-content.ts --check & check=$!
+        bun tests/fuzz-compiled-content.test.ts
+        wait "$check"
       env:
         GROUP_TEMP: ${{ runner.temp }}/foundry-unified-compiler
       timeout-minutes: 5
