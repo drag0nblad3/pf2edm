@@ -5,18 +5,20 @@ import {findCompiledEntry} from '../imports/compiledEntries';
 import {canPlaceFootprint,getTileElevationFt,nearestLegalAnchor} from '../combat/gridGeometry';
 import {resizeAnchor,type SizeGeometry} from '../combat/sizeEffects';
 import {compiledMutagen} from '../effects/compiledMutagens';
+import {resolveSpellDC} from './spellChecks';
 import {grantCombatTemporaryHp} from './combatTemporaryHp';
 
 /** Battle forms, as `scripts/entry-battle-form.ts` compiled them. */
 interface FormStrike {readonly name:string;readonly ability:'str'|'dex';readonly attack:number;readonly dice:number;readonly die:number;readonly bonus:number;readonly type:string;readonly traits:readonly string[];readonly reachFt?:number;readonly rangeFt?:number;readonly rangeMaxFt?:number;readonly group:WeaponAttack['group'];readonly category:NonNullable<WeaponAttack['weaponCategory']>;readonly material?:string;
  readonly extra?:readonly {readonly formula:string;readonly type:string;readonly category?:'persistent'|'precision';readonly critical?:true}[]}
 interface FormDefense {readonly type:string;readonly value:number;readonly exceptions?:readonly string[]}
-interface FormRank {readonly rank:number;readonly ac:number;readonly temporaryHp:number;readonly size:NonNullable<Combatant['size']>;readonly speeds:Readonly<Partial<Record<'land'|'fly'|'climb'|'swim'|'burrow',number>>>;readonly skills:Readonly<Partial<Record<'acrobatics'|'athletics'|'stealth',number>>>;readonly fixedSkills?:readonly string[];readonly strikes:readonly FormStrike[];readonly resistances?:readonly FormDefense[];readonly weaknesses?:readonly FormDefense[]}
-interface Form {readonly key:string;readonly name:string;readonly traits:readonly string[];readonly hands:boolean;readonly senses:Readonly<Record<string,number>>;readonly ranks:readonly FormRank[]}
+interface FormRank {readonly rank:number;readonly ac:number;readonly temporaryHp:number;readonly size:NonNullable<Combatant['size']>;readonly speeds:Readonly<Partial<Record<'land'|'fly'|'climb'|'swim'|'burrow',number>>>;readonly skills:Readonly<Partial<Record<'acrobatics'|'athletics'|'stealth',number>>>;readonly fixedSkills?:readonly string[];readonly strikes:readonly FormStrike[];readonly resistances?:readonly FormDefense[];readonly weaknesses?:readonly FormDefense[];readonly breath?:FormBreath}
+interface FormBreath {readonly name:string;readonly actions:number;readonly shape:'cone'|'line';readonly feet:number;readonly dice:string;readonly type:string;readonly save:'fortitude'|'reflex'|'will';readonly traits:readonly string[];readonly recharge:string}
+interface Form {readonly matched?:{readonly tradition:string;readonly resistances:readonly FormDefense[]};readonly key:string;readonly name:string;readonly traits:readonly string[];readonly hands:boolean;readonly senses:Readonly<Record<string,number>>;readonly ranks:readonly FormRank[]}
 /** What the form replaced, put back when the form ends. */
 type Replaced=Pick<Combatant,typeof replaced[number]>;
 const replaced=['ac','armorClassBasis','speedFt','alternateSpeeds','size','spaceSquares','traits','vision','senseRanges','weapons','skills','resistances','weaknesses','shield','shieldHeld','freeHands','heldWeaponHands','nativeClassLandSpeed','armorCheck'] as const;
-export interface BattleFormState {readonly sourceId:string;readonly form:string;readonly rank:number;readonly applicationId:string;readonly hands:boolean;/** Skills that use the form's own modifier. */readonly skills:readonly string[];readonly materialResistances?:readonly {type:string;value:number;exceptMaterials:readonly string[]}[];readonly before:Replaced}
+export interface BattleFormState {readonly sourceId:string;readonly form:string;readonly rank:number;readonly applicationId:string;readonly hands:boolean;/** Skills that use the form's own modifier. */readonly skills:readonly string[];/** The caster entry it was cast from, whose spell DC its breath uses. */readonly casterIndex?:number;/** Cast from the form's own tradition, which adds resistances. */readonly matched?:true;readonly materialResistances?:readonly {type:string;value:number;exceptMaterials:readonly string[]}[];readonly before:Replaced}
 
 const formsOf=(sourceId:string|undefined)=>{
  const action=findCompiledEntry(sourceId)?.actions[0],effect=action?.effects[0];
@@ -28,13 +30,15 @@ export function battleFormChoices(spell:Partial<Pick<SpellEntry,'publishedSpellS
  const forms=isBattleFormSpell(spell)?formsOf(spell.publishedSpellSourceId)!.forms:[];
  return forms.length>1?forms.map(f=>({key:f.key,sourceLabel:f.name})):undefined;
 }
-export interface BattleFormCast {readonly source:RuleSource;readonly form:Form;readonly at:FormRank;readonly rank:number;readonly condition:ConditionInstance}
+export interface BattleFormCast {readonly source:RuleSource;readonly form:Form;readonly at:FormRank;readonly rank:number;readonly casterIndex?:number;readonly condition:ConditionInstance}
 /** The form a cast takes, or undefined when the choice is missing or not its own. */
-export function battleFormCast(spell:SpellEntry,caster:Combatant,rank:number,choice:string|undefined):BattleFormCast|undefined{
+export function battleFormCast(spell:SpellEntry,caster:Combatant,rank:number,choice:string|undefined,casterIndex?:number):BattleFormCast|undefined{
  const data=formsOf(spell.publishedSpellSourceId);
  if(!data||spell.name!==data.action.source.name||spell.manualOnly||spell.actions!==data.action.costs[0].amount||spell.targetType!=='self'||spell.rangeFt!==0)return;
  const form=data.forms.length===1?choice===undefined?data.forms[0]:undefined:data.forms.find(f=>f.key===choice),at=form?.ranks.filter(r=>r.rank<=rank).at(-1);
- return form&&at?{source:data.action.source,form,at,rank,condition:{name:'Battle Form',note:form.name,sourceId:caster.id,durationRounds:data.seconds/6,expiresOnId:caster.id,expiresAt:'start',dismissibleBy:'source'}}:undefined;
+ // A breath needs the spell DC of the entry it was cast from.
+ if(at?.breath&&(casterIndex===undefined||!caster.spellcasters?.[casterIndex]))return;
+ return form&&at?{source:data.action.source,form,at,rank,...(casterIndex===undefined?{}:{casterIndex}),condition:{name:'Battle Form',note:form.name,sourceId:caster.id,durationRounds:data.seconds/6,expiresOnId:caster.id,expiresAt:'start',dismissibleBy:'source'}}:undefined;
 }
 /** Another polymorph on the same creature would have to be counteracted first. */
 const polymorphs=new Set(['Battle Form','Enlarged','Shrunken','Pest Form','Mortal Shape','Phantom Visage']);
@@ -74,26 +78,26 @@ function weaponsOf(actor:Combatant,form:Form,at:FormRank):WeaponAttack[]{
  });
 }
 /** The statistics a creature has in the form, in place of its own. Gear is absorbed. */
-function statisticsIn(actor:Combatant,form:Form,at:FormRank):{statistics:Replaced;skills:string[];materialResistances?:BattleFormState['materialResistances']}{
+function statisticsIn(actor:Combatant,form:Form,at:FormRank,matched:boolean):{statistics:Replaced;skills:string[];materialResistances?:BattleFormState['materialResistances']}{
  const better=Object.entries(at.skills).filter(([k,v])=>at.fixedSkills?.includes(k)||v>(actor.skills[k as 'athletics']??0));
  const {land,burrow:_burrow,...other}=at.speeds,sight=form.senses.darkvision!==undefined||actor.vision==='darkvision'?'darkvision':form.senses['low-light-vision']!==undefined||actor.vision==='low-light'?'low-light':actor.vision;
  const ranges={...actor.senseRanges};for(const [k,v] of Object.entries(form.senses))if(v)ranges[k as 'scent']=Math.max(v,ranges[k as 'scent']??0);
- const except=(at.resistances??[]).flatMap(d=>d.exceptions?[{type:d.type,value:d.value,exceptMaterials:d.exceptions}]:[]);
+ const resists=[...(at.resistances??[]),...(matched?form.matched?.resistances??[]:[])],except=resists.flatMap(d=>d.exceptions?[{type:d.type,value:d.value,exceptMaterials:d.exceptions}]:[]);
  return {skills:better.map(([k])=>k),...(except.length?{materialResistances:except}:{}),statistics:{
   ac:at.ac+actor.level,armorClassBasis:undefined,armorCheck:undefined,speedFt:land??0,nativeClassLandSpeed:undefined,alternateSpeeds:other,size:at.size,spaceSquares:undefined,
   traits:[...new Set([...(actor.traits??[]),...form.traits])],vision:sight,senseRanges:ranges,weapons:weaponsOf(actor,form,at),skills:{...actor.skills,...Object.fromEntries(better)},
-  resistances:[...(actor.resistances??[]),...(at.resistances??[]).filter(d=>!d.exceptions)],weaknesses:[...(actor.weaknesses??[]),...(at.weaknesses??[])],
+  resistances:[...(actor.resistances??[]),...resists.filter(d=>!d.exceptions)],weaknesses:[...(actor.weaknesses??[]),...(at.weaknesses??[])],
   shield:undefined,shieldHeld:undefined,heldWeaponHands:undefined,freeHands:form.hands?2:0}};
 }
 /** Become the form: its statistics replace the creature's until its condition ends. */
 export function enterBattleForm(state:readonly Combatant[],casterId:string,cast:BattleFormCast,condition:ConditionInstance,geometry:SizeGeometry):Combatant[]{
  const actor=state.find(c=>c.id===casterId),place=actor&&resizeAnchor(actor,cast.at.size,undefined,state,geometry);
  if(!actor||!place||battleFormIssue(state,actor,cast,geometry)||!condition.applicationId)throw Error('Battle form unavailable');
- const {form,at}=cast,{statistics,...kept}=statisticsIn(actor,form,at);
+ const {form,at,casterIndex}=cast,matched=casterIndex!==undefined&&!!form.matched&&actor.spellcasters?.[casterIndex]?.tradition===form.matched.tradition,{statistics,...kept}=statisticsIn(actor,form,at,matched);
  const before=Object.fromEntries(replaced.filter(k=>actor[k]!==undefined).map(k=>[k,actor[k]])) as unknown as Replaced;
  const next:Combatant={...actor,...place,...statistics,zFt:actor.zFt+getTileElevationFt(place.x,place.y,geometry.tileMap)-getTileElevationFt(actor.x,actor.y,geometry.tileMap),
   conditions:[...actor.conditions.filter(c=>c.name!=='Shield Raised'),condition],
-  battleForm:{sourceId:cast.source.id,form:form.key,rank:cast.rank,applicationId:condition.applicationId,hands:form.hands,...kept,before}};
+  battleForm:{sourceId:cast.source.id,form:form.key,rank:cast.rank,applicationId:condition.applicationId,hands:form.hands,...(at.breath?{casterIndex}:{}),...(matched?{matched:true as const}:{}),...kept,before}};
  return state.map(c=>c.id!==casterId?c:at.temporaryHp?grantCombatTemporaryHp(next,at.temporaryHp,prefix+condition.applicationId,at.temporaryHp>next.tempHp,{name:condition.name,sourceId:condition.sourceId,applicationId:condition.applicationId}):next);
 }
 /** The creature with its own statistics, for whatever compares it with its sheet. */
@@ -106,8 +110,8 @@ export function battleFormCheckpointIssue(actor:Combatant):string|undefined{
  const saved=actor.battleForm,marks=actor.conditions.filter(c=>c.name==='Battle Form');
  if(!saved)return marks.length?'Battle Form condition without a form':undefined;
  const form=formsOf(saved.sourceId)?.forms.find(f=>f.key===saved.form),at=form?.ranks.filter(r=>r.rank<=saved.rank).at(-1);
- if(!form||!at||!saved.before||marks.length!==1||marks[0].applicationId!==saved.applicationId)return 'Battle form differs from its spell';
- const {statistics,...kept}=statisticsIn(beforeBattleForm(actor),form,at),plain=(v:unknown)=>JSON.stringify(v);
+ if(!form||!at||!saved.before||marks.length!==1||marks[0].applicationId!==saved.applicationId||(saved.casterIndex!==undefined)!==!!at.breath||at.breath&&!actor.spellcasters?.[saved.casterIndex!]||saved.matched&&actor.spellcasters?.[saved.casterIndex!]?.tradition!==form.matched?.tradition)return 'Battle form differs from its spell';
+ const {statistics,...kept}=statisticsIn(beforeBattleForm(actor),form,at,saved.matched===true),plain=(v:unknown)=>JSON.stringify(v);
  return saved.hands!==form.hands||plain(saved.skills)!==plain(kept.skills)||plain(saved.materialResistances)!==plain(kept.materialResistances)||replaced.some(k=>plain(actor[k])!==plain(statistics[k]))?'Battle form differs from its spell':undefined;
 }
 /** Every condition boundary calls this; the form ends with its condition. */
@@ -137,4 +141,14 @@ export function battleFormRestriction(actor:Partial<Pick<Combatant,'battleForm'>
  const traits=(action.traits??[]).map(t=>t.toLowerCase());
  if(traits.includes('linguistic'))return 'A battle form cannot speak';
  if(traits.includes('manipulate')&&!actor.battleForm.hands)return 'This battle form has no hands';
+}
+const basic=(damageMultiplier:0|0.5|1|2)=>({damageMultiplier,conditions:[]});
+/** The breath of the creature's form, with its own spell DC as it is now. */
+export function battleFormBreath(actor:Combatant){
+ const saved=actor.battleForm,breath=formsOf(saved?.sourceId)?.forms.find(f=>f.key===saved!.form)?.ranks.filter(r=>r.rank<=saved!.rank).at(-1)?.breath,sc=saved?.casterIndex===undefined?undefined:actor.spellcasters?.[saved.casterIndex];
+ if(!saved||!breath||!sc)return;
+ const sides:4|6|undefined=breath.recharge==='1d4'?4:breath.recharge==='1d6'?6:undefined;
+ return sides?{sourceId:saved.sourceId,name:breath.name,activity:{actions:breath.actions as 1|2|3,traits:[...breath.traits],save:breath.save,dc:resolveSpellDC(actor,sc.spellDC,sc.ability).total,magical:true,
+  target:{kind:'area' as const,shape:breath.shape,rangeFt:breath.feet,sizeFt:breath.feet,includeOrigin:false},damage:[{formula:breath.dice,type:breath.type}],
+  frequency:{kind:'recharge' as const,clock:'round' as const,delay:{kind:'die' as const,sides}},outcomes:{criticalSuccess:basic(0),success:basic(0.5),failure:basic(1),criticalFailure:basic(2)}}}:undefined;
 }

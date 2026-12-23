@@ -76,7 +76,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
  const gusting=gustingPoint(request.choices?.gustingAfter);
  // Cruelty/Mercy/Security: a 2-action devotion cast chosen by the player.
  const devotion=devotionFeatChoice(request.choices?.devotionFeat);
- const rawMarker=spell&&owner&&(request.choices?.devotionFeat===undefined||devotion)?selfConditionSpellBinding(spell,owner,devotion?.kind==='security'?devotion.allyId:undefined,request.targetIds[0],{choice:selection?.programChoice,geometry:g}):undefined;
+ const rawMarker=spell&&owner&&(request.choices?.devotionFeat===undefined||devotion)?selfConditionSpellBinding(spell,owner,devotion?.kind==='security'?devotion.allyId:undefined,request.targetIds[0],{choice:selection?.programChoice,casterIndex:plan?.ok?plan.casterIndex:undefined,geometry:g}):undefined;
  const marker=rawMarker&&counteractTarget&&!rawMarker.also&&!rawMarker.companion?{...rawMarker,condition:{...rawMarker.condition,counteractTarget}}:rawMarker;
  const rawProfile=spell&&owner&&selection?primitiveSpellRow(spell,owner,selection.actionCost,selection.programChoice):undefined;
  // A composed spellshape: the shaped spell drives range, area and traits;

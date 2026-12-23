@@ -36,9 +36,9 @@ export function hasSelfConditionSpellSource(spell:SpellEntry):boolean{
  * Shield: +1 circumstance AC through the existing Magic Shield marker,
  * Hardness 5 (+5 per two ranks), until the caster's next turn starts.
  * The reaction/cooldown owner is magicShieldBlock.ts. */
-export function selfConditionSpellBinding(spell:SpellEntry,actor:Combatant,companionId?:string,recipientId?:string,shape?:{choice?:string;geometry:SizeGeometry}):SelfConditionSpellBinding|undefined{
+export function selfConditionSpellBinding(spell:SpellEntry,actor:Combatant,companionId?:string,recipientId?:string,shape?:{choice?:string;casterIndex?:number;geometry:SizeGeometry}):SelfConditionSpellBinding|undefined{
  if(isBattleFormSpell(spell)){
-  const cast=shape&&!companionId&&battleFormCast(spell,actor,effectiveSpellRank(spell,actor.level),shape.choice);
+  const cast=shape&&!companionId&&battleFormCast(spell,actor,effectiveSpellRank(spell,actor.level),shape.choice,shape.casterIndex);
   return cast?{source:cast.source,condition:cast.condition,prohibited:[],form:{cast,geometry:shape.geometry}}:undefined;
  }
  // A rank-three direct condition grant uses the same acquisition/clock as
