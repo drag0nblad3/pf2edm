@@ -459,7 +459,8 @@ export function resolvePilotStrike(
   ]}).bonus;
  const ac=acInfo.ac;
  events.push(event(instance,'check.before',targetId,{kind:'attack',weaponId,map,bonus,ac,ephemeralModifierIds:json(projected.appliedIds),defensiveEphemeralModifierIds:json(defensiveProjected.appliedIds)}));
- const {fortune,misfortune,substitution,degreeAdjustments}=options.checkContributions??{};
+ const {misfortune,substitution,degreeAdjustments}=options.checkContributions??{};
+ const fortune=options.checkContributions?.fortune??(variant?.rollTwice?variant.source.name:undefined);
  // One attack roll compared against several ACs (Swipe): the first d20 is the shared result.
  let preset=mode==='subordinate'?options.presetNatural:undefined;
  const checkRoll:typeof roll=preset===undefined?roll:(sides:number)=>{if(sides===20&&preset!==undefined){const v=preset;preset=undefined;return v;}return roll(sides);};
@@ -698,6 +699,10 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
      working=applyStrikeChange(working,rider,undefined,undefined,geometry);changes.push(rider);
      events.push({...event(instance,'condition.apply',targetId,{condition:condition.name,...(condition.value===undefined?{}:{value:condition.value})}),id:rider.id,actionId:instance.actionId});
    }
+   {const variant=strikeVariant(instance.actionId);if(variant?.lowersOwn){
+     const rider:StateChange={id:instance.id+':variant:lowers-own',type:'strike.lower-own-condition',entityId:attacker.id,source:variant.source,data:{name:variant.lowersOwn}};
+     working=applyStrikeChange(working,rider,undefined,undefined,geometry);changes.push(rider);
+   }}
    if(!weapon.isRanged&&weapon.weaponCategory!=='unarmed'&&ownsRemorselessLash(attacker)&&hasCondition(target,'Frightened')){
      const condition:ConditionInstance={name:'Remorseless Lash',sourceId:attacker.id,durationRounds:1,expiresOnId:attacker.id,expiresAt:'start'};
      const rider:StateChange={id:instance.id+':remorseless-lash',type:'strike.condition',entityId:targetId,source:{id:'feats:iRztLGEK5OfjZTPg',kind:'feat',name:'Remorseless Lash'},data:{condition:json(condition)}};

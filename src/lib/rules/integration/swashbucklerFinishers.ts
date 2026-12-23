@@ -17,12 +17,14 @@ export const UNBALANCING_FINISHER='feat:unbalancing-finisher';
 export const RETREATING_FINISHER='feat:retreating-finisher';
 /** Twirling Throw (strikeVariants row) is a finisher Strike too. */
 export const TWIRLING_THROW='feat:twirling-throw';
-export const finisherIds:readonly string[]=[CONFIDENT_FINISHER,UNBALANCING_FINISHER,RETREATING_FINISHER,TWIRLING_THROW];
+/** Perfect Finisher (publishedStrikeVariants row): the attack roll is made twice. */
+export const PERFECT_FINISHER='feats:BuaTJxALqxM5EZav';
+export const finisherIds:readonly string[]=[CONFIDENT_FINISHER,UNBALANCING_FINISHER,RETREATING_FINISHER,TWIRLING_THROW,PERFECT_FINISHER];
 export const confidentFinisherSource={id:'actions:K878asDgf1EF0B9S',kind:'class' as const,name:'Confident Finisher'};
 export const unbalancingFinisherSource={id:'feats:VXA50vhIRCBt4vvP',kind:'feat' as const,name:'Unbalancing Finisher'};
 export const retreatingFinisherSource={id:'feats:HxMkvkxd8QMXcQ67',kind:'feat' as const,name:'Retreating Finisher'};
 const twirlingThrowSource={id:'feats:WGGLlrhV8cKFn1v0',kind:'feat' as const,name:'Twirling Throw'};
-const finisherSource=(id:string)=>id===CONFIDENT_FINISHER?confidentFinisherSource:id===UNBALANCING_FINISHER?unbalancingFinisherSource:id===TWIRLING_THROW?twirlingThrowSource:retreatingFinisherSource;
+const finisherSource=(id:string)=>id===CONFIDENT_FINISHER?confidentFinisherSource:id===UNBALANCING_FINISHER?unbalancingFinisherSource:id===TWIRLING_THROW?twirlingThrowSource:id===PERFECT_FINISHER?{id:PERFECT_FINISHER,kind:'feat' as const,name:'Perfect Finisher'}:retreatingFinisherSource;
 export const FINISHER_SPENT='strike.finisher-spent';
 export const FINISHER_AFTERMATH='strike.finisher-aftermath';
 const isSwashbuckler=(a:Combatant)=>a.side==='pc'&&a.className?.trim().toLowerCase()==='swashbuckler';

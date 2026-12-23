@@ -13,7 +13,7 @@ import {reconcileAnimistFeatRepertoire} from '../animistApparitions';
 import {classLoreFloors} from '../animistApparitions';
 import { seedAutomaticLevelDraft,suggestAutomaticSkillDraft } from './automaticLevelChoices';
 import { suggestAdvancementFeatChoices,applyOwnedDedicationSkillFloors } from '../advancementFeatChoices';
-import { levelDraftMatchesActor, stageLevelSkillChoices, stageDirectClassFeatures, stageLevelFeatChoices, type LevelAdvancementDraft } from './levelAdvancementDraft';
+import { skilledHumanAdvance, withSkilledHumanAdvance, levelDraftMatchesActor, stageLevelSkillChoices, stageDirectClassFeatures, stageLevelFeatChoices, type LevelAdvancementDraft } from './levelAdvancementDraft';
 import { resolveClassAdvancementChoices, fighterWeaponChoiceDelta } from './classAdvancementChoices';
 import { preserveHitPointDeficit } from '../characterSync';
 import { withLevelUpRecord } from '../characterBuildRecord';
@@ -190,10 +190,8 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
     will: pc.saves.will + 1 + willProfBump + attrDeltas.wis,
   };
 
-  const skilledHuman=pc.source==='builder'&&pc.ancestry==='Human'&&pc.heritage==='Skilled Human'&&toLevel===5
-    ? pc.specials.find(s=>s.startsWith('Skilled Human: '))?.slice('Skilled Human: '.length) as SkillKey|undefined:undefined;
-  const mandatorySkill=skilledHuman&&pc.skills[skilledHuman]?.profRank===2?skilledHuman:undefined;
-  const skillBase=draft&&mandatorySkill?{...pc,skills:{...pc.skills,[mandatorySkill]:{...pc.skills[mandatorySkill],profRank:4 as const,modifier:pc.skills[mandatorySkill].modifier+2}}}:pc;
+  const mandatorySkill=skilledHumanAdvance(pc,toLevel);
+  const skillBase=draft?withSkilledHumanAdvance(pc,toLevel):pc;
   let updatedSkills:CharacterSheet['skills'];
   let advancedLores:CharacterSheet['lores'];
   let languages=pc.languages;
