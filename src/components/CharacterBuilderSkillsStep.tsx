@@ -35,7 +35,7 @@ export function CharacterBuilderSkillsStep({context}: {context:CharacterBuilderV
                     {ROGUE_MASTERMIND_SKILLS.map(k=><option key={k} value={k}>{k}</option>)}
                   </select>
                 </label>}
-                {ancestrySkills.skilled&&<label className="block text-xs text-[#B4BAC6] mb-2">Skilled Human — trained skill
+                {ancestrySkills.skilled&&<label className="block text-xs text-[#B4BAC6] mb-2">{draft.heritageName} — trained skill
                   <select className="w-full mt-1 px-2 py-2 rounded bg-[#11141B] border border-white/15" value={draft.heritageSkillChoice??''} onChange={e=>{
                     const key=ALL_SKILLS.find(s=>s.key===e.target.value)?.key;
                     setDraft(prev=>({...prev,heritageSkillChoice:key,naturalSkillChoices:prev.naturalSkillChoices?.filter(k=>k!==key)}));

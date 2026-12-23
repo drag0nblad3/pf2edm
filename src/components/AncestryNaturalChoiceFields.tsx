@@ -1,12 +1,19 @@
 import {ownedNaturalAttackChoices} from '../lib/ancestryAcquisition';
 import {allowedExemplars,draconicResistanceOptions,VERSATILE_ATTACKS,ELF_ATAVISM_OPTIONS} from '../lib/versatileHeritageChoices';
 import {hasNativeAncestryFeat} from '../lib/ancestryFeatEffects';
+import {heritageChoice} from '../lib/heritageChoices';
 import type {CharacterBuilderViewContext} from './CharacterBuilder';
 
 /** Ancestry and versatile heritage choices share the builder's persisted choice projection. */
 export function AncestryNaturalChoiceFields({context}:{context:CharacterBuilderViewContext}){
  const {draft,setDraft,livePreview}=context;
+ const owned=livePreview.feats.filter(f=>f.slot!=='Heritage grant').map(f=>f.name),own=heritageChoice(draft.ancestryName,draft.heritageName,owned);
  return <>
+                {!!own?.options.length&&<label className="block text-xs text-[#B4BAC6]">{own.prompt}
+                  <select className="w-full mt-1 px-2 py-2 rounded bg-[#11141B] border border-white/15" value={draft.versatileChoices?.heritage??''} onChange={e=>{const value=e.target.value||undefined;setDraft(prev=>({...prev,versatileChoices:{...prev.versatileChoices,heritage:value}}));}}>
+                    <option value="">Choose</option>{own.options.map(o=><option key={o.value} value={o.value}>{o.label}</option>)}
+                  </select>
+                </label>}
                 {hasNativeAncestryFeat(livePreview.feats,'Elf Atavism')&&<label className="block text-xs text-[#B4BAC6]">Elf Atavism — GM-approved inherited heritage
                   <select className="w-full mt-1 px-2 py-2 rounded bg-[#11141B] border border-white/15" value={draft.versatileChoices?.elfAtavism??''} onChange={e=>setDraft(prev=>({...prev,versatileChoices:{...prev.versatileChoices,elfAtavism:e.target.value}}))}>
                     <option value="">Choose elf heritage</option>{ELF_ATAVISM_OPTIONS.map(h=><option key={h}>{h}</option>)}<option value="manual">Other elf heritage (manual)</option>

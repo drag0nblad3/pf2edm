@@ -40,6 +40,8 @@ export interface OwnedCheck extends CheckFacts {
  distanceFt?:number;
  /** Proficiency bonus (0, 2, 4, 6 or 8) of the statistic. */
  rank?:number;
+ /** This check is a roll for initiative. */
+ initiative?:true;
  /** The one weapon or unarmed attack a Strike uses. */
  weapon?:Pick<WeaponAttack,'name'|'traits'|'isRanged'|'group'|'weaponCategory'|'damageType'>;
  /** Class proficiency bonus with that weapon, the die's face, and whether the target is off-guard to this attack. */
@@ -94,6 +96,7 @@ const bareEffectTraits=new Set(['air','arcane','auditory','cold','curse','darkne
  'illusion','incapacitation','inhaled','light','linguistic','mental','occult','olfactory','poison','polymorph','possession','primal','shadow','sleep','sonic','visual','void','water']);
 const conditionSlugs=new Set(['blinded','clumsy','concealed','confused','controlled','dazzled','deafened','doomed','drained','dying','enfeebled','fascinated','fatigued','fleeing',
  'frightened','grabbed','hidden','immobilized','invisible','off-guard','paralyzed','petrified','prone','quickened','restrained','sickened','slowed','stunned','stupefied','unconscious','undetected','wounded']);
+const initiativeStatistics=new Set(['perception','stealth','deception','performance','survival','acrobatics','intimidation','diplomacy','athletics']);
 const rankNames=['untrained','trained','expert','master','legendary'];
 
 /** Truth of one roll option at this check; undefined when nobody states it. */
@@ -109,6 +112,10 @@ function optionTruth(option:string,owner:OwnedCheckOwner,check:OwnedCheck):Truth
  if(option==='attack')return action===undefined||check.kind!=='skill'?undefined:attackActions.has(action);
  if(option==='check:type:saving-throw')return check.kind==='save'||check.kind==='defense';
  if(option==='unarmed')return check.weapon?(check.weapon.traits??[]).some(t=>slugify(t)==='unarmed'):undefined;
+ if(option==='check:type:initiative')return check.initiative===true;
+ // An initiative roll also names its statistic by itself.
+ if(check.initiative&&!second&&initiativeStatistics.has(option))return check.statistic===option;
+ if(check.initiative&&option.startsWith('check:statistic:base:'))return check.statistic===rest[1];
  if(check.weapon&&head==='item'){
   const w=check.weapon,traits=(w.traits??[]).map(slugify);
   const rank=/^item:proficiency:rank:(\d)$/.exec(option)?.[1];
@@ -326,7 +333,7 @@ export function ownedActivatedRules(owner:OwnedCheckOwner,id:string,check:OwnedC
 export function ownedStrikeModifiers(owner:OwnedCheckOwner,check:OwnedCheck,selectorsHeld:readonly string[],sources:ReadonlySet<string>):NumericModifier[]{
  return ownedModifiers(owner,check,ownedRules(owner).filter(r=>(r.live||sources.has(r.record.id))&&list(r.rule.selector).some(x=>selectorsHeld.includes(String(x)))));
 }
-const domains=(check:OwnedCheck):readonly string[]=>check.kind==='save'?['saving-throw',check.statistic]:
+const domains=(check:OwnedCheck):readonly string[]=>check.initiative?['initiative',...domains({...check,initiative:undefined})]:check.kind==='save'?['saving-throw',check.statistic]:
  check.kind==='defense'&&check.statistic==='perception'?['perception-dc']:
  check.kind==='defense'?['saving-throw',check.statistic,check.statistic+'-dc']:
  check.kind==='perception'?['perception','perception-check','check']:

@@ -1,6 +1,7 @@
 import exemplars from '../data/characterBuilder/draconicExemplars.json';
 import {ancestryIdentity} from './ancestryFeatSlots';
 import {ownedNaturalAttackChoices,ownedFixedAncestrySource,DWARF_CLAN_LORE_TABLE,CONSULT_THE_STARS_SKILLS,NATURAL_MUTAGENS,type DwarfClanKey,type NaturalMutagenKey} from './ancestryAcquisition';
+import {heritageAnswer,heritageChoice} from './heritageChoices';
 import type {ImportedFeat,Combatant,SkillKey} from '../types/pf2e';
 // Source: heritages:cbbXIV4QBred4lM5 / rule:0. Exact selected values only.
 export const DRACONIC_EXEMPLARS=exemplars;
@@ -136,6 +137,11 @@ export function resolveVersatileChoices(heritage:string,feats:readonly ImportedF
   const kb=choices.koboldBreathBenefactor;
   if((kb.shape==='line'||kb.shape==='cone')&&['fortitude','reflex','will'].includes(kb.save)&&['arcane','divine','occult','primal'].includes(kb.tradition)&&kb.damageType?.trim())
     out.koboldBreathBenefactor={...kb,damageType:kb.damageType.trim().toLowerCase()};
+ }
+ const own=heritageChoice(undefined,heritage);
+ if(own?.options.length){
+  const answer=heritageAnswer(undefined,heritage,choices?.heritage);
+  if(answer)out.heritage=answer;else issues.push('Choose: '+own.prompt+'.');
  }
  return {choices:out,issues};
 }
