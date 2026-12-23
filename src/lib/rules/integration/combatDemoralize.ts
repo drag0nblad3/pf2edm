@@ -1,3 +1,4 @@
+import {ownedSkillDegree} from '../imports/ownedCheckRules';
 import {shareCreatureLanguage} from '../combat/creatureContextClassFeats';
 import type {Combatant,GridTile} from '../../../types/pf2e';
 import {resolveCombatSkillCheck,resolveWillDefenseDC} from '../combat/statistics';
@@ -37,8 +38,8 @@ export function ordinaryDemoralizeTarget(actor:Combatant,target:Combatant|undefi
 export function resolveDemoralizeCheck(state:readonly Combatant[],actor:Combatant,target:Combatant,roll:DieRoller,circumstanceBonus=0){
  const shared=shareCreatureLanguage(actor,target);
  const languagePenalty=demoralizeHasIntimidatingGlare(actor)||shared||threatDisplay(state,actor,target)?0:-4;
- const check=resolveCheck({baseModifier:resolveCombatSkillCheck(actor,'intimidation',[{source:'No shared language',type:'circumstance',value:languagePenalty},...(circumstanceBonus?[{source:'Demoralize bonus',type:'circumstance' as const,value:circumstanceBonus}]:[])],'rolled-skill').total,dc:resolveWillDefenseDC(target,'demoralize')},roll);
- return {...check,degree:temporaryMutagenRolledDegree(actor.conditions,'intimidation','demoralize',check.degree)};
+ const check=resolveCheck({baseModifier:resolveCombatSkillCheck(actor,'intimidation',[{source:'No shared language',type:'circumstance',value:languagePenalty},...(circumstanceBonus?[{source:'Demoralize bonus',type:'circumstance' as const,value:circumstanceBonus}]:[])],'rolled-skill','demoralize',{traits:target.traits}).total,dc:resolveWillDefenseDC(target,'demoralize')},roll);
+ return {...check,degree:ownedSkillDegree(actor,'intimidation','demoralize',check.degree,temporaryMutagenRolledDegree(actor.conditions,'intimidation','demoralize',check.degree),target)};
 }
 export function settleDemoralize(state:readonly Combatant[],actorId:string,targetId:string,natural:number,applicationId:string,circumstanceBonus=0){
  const actor=state.find(c=>c.id===actorId),target=state.find(c=>c.id===targetId);

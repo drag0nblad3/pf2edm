@@ -4,7 +4,8 @@ import {recordSharedStratagem} from './feintAttackEffects';
 import {STRATEGIC_ASSESSMENT_CHANGE,applyStrategicAssessment} from './strategicAssessment';
 import {HELD_ITEM_VULNERABILITY_DAMAGE,applyHeldItemAttackChange} from './heldItemVulnerability';
 import {settleContainmentDamageRupture,syncContainmentPositions} from './internalContainment';
-import {corrosiveShieldResult,ownsCorrosiveShieldEffect} from './propertyRuneRiders';
+import type {ResistanceIgnore} from '../resolution/damage';
+import {corrosiveShieldResult,corrosiveShieldDice,ownsCorrosiveShieldEffect} from './propertyRuneRiders';
 import {prepareAutomaticShieldBlock} from './automaticShieldBlock';
 import {strikeDamageInput} from './strikeDamageInput';
 import {payResilientChassis} from './ancestryDamageReactions';
@@ -98,8 +99,8 @@ import {reconcileReachBoundConditions} from '../combat/conditionState';
  * calls here. Damage reuses the same post-reaction state transition. */
 import {tauntOffGuard} from './guardianTaunt';
 
-export function shockArcDamageInput(targetId:string,amount:number,attackerId:string):import('./combatDamageInput').CombatDamageInput{
- return {targetId,rawDamage:amount,damageType:'electricity',isCrit:false,extra:{packets:[{amount,type:'electricity'}],attackerId,magical:true,damageSource:{magical:true}}};
+export function shockArcDamageInput(targetId:string,amount:number,attackerId:string,resistanceIgnores:readonly ResistanceIgnore[]=[]):import('./combatDamageInput').CombatDamageInput{
+ return {targetId,rawDamage:amount,damageType:'electricity',isCrit:false,extra:{packets:[{amount,type:'electricity'}],attackerId,magical:true,damageSource:{magical:true,...(resistanceIgnores.length?{resistanceIgnores}:{})}}};
 }
 export function applyStrikeChange(state:readonly Combatant[],change:StateChange,regeneration?:RegenerationDamageAuthority,encounterId?:string,geometry?:StrikeGeometry):Combatant[]{
  const next=reconcileReachBoundConditions(syncContainmentPositions(applyStrikeChangeUnchecked(state,change,regeneration,encounterId,geometry)));
@@ -346,7 +347,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
    if(change.id.endsWith(':corrosive:shield')||d.dice!==undefined){
      const attacker=state.find(c=>c.id===d.attackerId),weapon=attacker?.weapons.find(w=>w.id===d.weaponId);
      if(!attacker||!weapon||!ownsCorrosiveShieldEffect(attacker,weapon)||!Array.isArray(d.dice)||t.shieldHeld===false)throw Error('Invalid corrosive shield source');
-     const result=corrosiveShieldResult(t,d.dice as number[]);
+     const result=corrosiveShieldResult(t,d.dice as number[],corrosiveShieldDice(weapon));
      if(hp!==result.hp||d.broken!==result.broken)throw Error('Invalid corrosive shield durability result');
    }
    return state.map(c=>c.id===t.id?{...c,shield:settleEquipmentHp(t.shield!,hp)}:c);
@@ -355,8 +356,9 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
    const amount=Number(d.amount);
    if(!Number.isSafeInteger(amount)||amount<=0||typeof d.attackerId!=='string'||typeof d.turnOwnerId!=='string')throw Error('Invalid shock arc damage receipt');
    if(!Array.isArray(d.recoveryDice))throw Error('Missing shock arc recovery dice');
+   const ignores=(d.resistanceIgnores??[]) as unknown as ResistanceIgnore[];
    const tape=[...d.recoveryDice];
-   const result=applyCombatDamage([...state],shockArcDamageInput(change.entityId,amount,d.attackerId),d.turnOwnerId,sides=>{const n=tape.shift();if(typeof n!=='number'||!Number.isSafeInteger(n)||n<1||n>sides)throw Error('Invalid shock arc recovery die');return n;},directRegenerationDamageAuthority(regeneration,change.entityId,false));
+   const result=applyCombatDamage([...state],shockArcDamageInput(change.entityId,amount,d.attackerId,ignores),d.turnOwnerId,sides=>{const n=tape.shift();if(typeof n!=='number'||!Number.isSafeInteger(n)||n<1||n>sides)throw Error('Invalid shock arc recovery die');return n;},directRegenerationDamageAuthority(regeneration,change.entityId,false));
    if(tape.length)throw Error('Unused shock arc recovery die');
    return result.state;
  }

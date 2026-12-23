@@ -1,3 +1,4 @@
+import {ownedSkillDegree} from '../imports/ownedCheckRules';
 import {raisedSkillActivation} from './wornUses';
 /**
  * One native plan and settlement for Feint and Demoralize, shared by players
@@ -116,7 +117,8 @@ export function planSocialCheck(state:readonly Combatant[],actor:Combatant,targe
 
 export function socialDegree(plan:SocialPlan,natural:number):DegreeOfSuccess{
  if(plan.fixed)return plan.fixed.degree;
- return temporaryMutagenRolledDegree(plan.actor.conditions,plan.skill,plan.kind==='enjoy-the-show'?'perform':plan.kind,evaluateCheckDegree(natural,natural+plan.modifier,plan.dc));
+ const action=plan.kind==='enjoy-the-show'?'perform':plan.kind,rolled=evaluateCheckDegree(natural,natural+plan.modifier,plan.dc);
+ return ownedSkillDegree(plan.actor,plan.skill,action,rolled,temporaryMutagenRolledDegree(plan.actor.conditions,plan.skill,action,rolled),plan.target);
 }
 export const socialTotal=(plan:SocialPlan,natural:number)=>plan.fixed?.total??natural+plan.modifier;
 

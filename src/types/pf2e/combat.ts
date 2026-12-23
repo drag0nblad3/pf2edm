@@ -301,6 +301,8 @@ export interface ConditionInstance {
   /** Source-reviewed grant removable by its recipient's one-action Interact.
    * Checked removal uses the original spellDC and a normal Athletics check (not an attack). */
   interactRecovery?: 'self'|'self-athletics';
+  /** Persistent damage that ignores its target's resistance to its type. */
+  ignoresResistance?: true;
   /** Source-reviewed increase to Clumsy, independent of ordinary maximum-value grants. */
   conditionValueMode?: 'additive';
   /** Reviewed source-owned expiry when the source uses a hostile action against this recipient (optionally its allies). */

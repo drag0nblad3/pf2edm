@@ -9,8 +9,11 @@ export interface PinnedDeity {
   font: string[];
   weapons: string[];
   domains: string[];
+  alternateDomains: string[];
   spells: { rank: number; uuid: string }[];
 }
 
-declare const data: FeatRuleCatalog & { deities: PinnedDeity[] };
+interface DomainSpell { name: string; sourceId: string }
+
+declare const data: FeatRuleCatalog & { deities: PinnedDeity[]; domains: Record<string, { initial: DomainSpell; advanced: DomainSpell }> };
 export default data;

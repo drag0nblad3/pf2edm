@@ -19,7 +19,8 @@ import links from '../../../data/compendium/feats-source-links.json';
 import type {NumericModifier} from '../resolution/modifiers';
 import type {DegreeAdjustment} from '../resolution/checks';
 import {terrainExpertiseChoice,loreIdentity} from './skillTrainingFeats';
-import {skillOutcomeContributions} from './skillOutcomeRules';
+import {skillOutcomeContributions,skillOutcomeRuleBindings} from './skillOutcomeRules';
+import {withOwnedDegrees} from '../imports/ownedCheckRules';
 
 export const authoredSkillSources={"numericalWriting":"feats:0N8TtGSk5enoLBZ8","terrainExpertise":"feats:4tTkRyOQ0VuRBac3","trackFullSpeed":"feats:urQZwmzg2kS53vd5","faithTenets":"feats:x7EMZNMavris2aHY","identifyDegree":"feats:XmF4q4rzKWg55vG4"} as const;
 
@@ -267,8 +268,14 @@ function baseAuthoredSkillModifiers(h:ExplorationHotspot,actor:CharacterSheet,sk
 export function authoredSkillLabel(h:ExplorationHotspot,skill:SkillKey){
  return h.checkAction?skill.charAt(0).toUpperCase()+skill.slice(1)+' · '+actionRequirements[h.checkAction].label:skill;
 }
+const nativeDegreeSources:ReadonlySet<string>=new Set([...skillOutcomeRuleBindings.map(r=>r.source),authoredSkillSources.identifyDegree]);
 export function authoredDegreeAdjustments(h:ExplorationHotspot,actor:CharacterSheet,skill:SkillKey|undefined):DegreeAdjustment[]{
  if(!h.checkAction||!skill)return [];
+ return withOwnedDegrees({...actor,side:'pc'},{kind:'skill',statistic:skill,action:baseAuthoredSkillAction(h.checkAction),targetTraits:h.targetTraits,targetLevel:h.targetLevel,
+  rank:effectiveExplorationSkillRank(actor,skill)},nativeDegreeAdjustments(h,actor,skill),nativeDegreeSources);
+}
+function nativeDegreeAdjustments(h:ExplorationHotspot,actor:CharacterSheet,skill:SkillKey):DegreeAdjustment[]{
+ if(!h.checkAction)return [];
  const rank=effectiveExplorationSkillRank(actor,skill);
  const shared=[...skillOutcomeContributions(actor,baseAuthoredSkillAction(h.checkAction)!,skill,rank).degreeAdjustments,...oiledLockDegrees(actor,h.id,h.checkAction,skill)];
  const woodcraft={feat:'Woodcraft',sourceId:'feats:Y1bEisU8jVCsIYk3'};

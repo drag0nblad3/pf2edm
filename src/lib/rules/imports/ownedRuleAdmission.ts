@@ -321,6 +321,30 @@ export function isNativeAcquisitionRoot(id:string,context:SavedChoiceOwner):bool
  };
  return pure(id,[]);
 }
+type VerifiedOwned={id:string;record:SourceRecord}|{id:string;code:string;message:string};
+export const ownedInventoryRevision:string=catalog.revision;
+/** The pinned rule record behind one acquired feat or feature, after its
+ * identity, level, class choice and archetype facts agree. Undefined when
+ * the feat names no source that carries rules. */
+export function verifiedOwnedRecord(owner:FeatOwner,feat:NonNullable<FeatOwner['feats']>[number]):VerifiedOwned|undefined{
+ const id=feat.sourceLink?.documentId??feat.publishedFeatSourceId??(typeof feat.id==='string'&&feat.id.startsWith('feats:')?feat.id:undefined);
+ const record=id?records.get(id):undefined;
+ if(!id||!record)return undefined;
+ const invalid=(code:string,message:string)=>({id,code,message});
+ if(feat.sourceLink&&(feat.sourceLink.revision!==catalog.revision||feat.publishedFeatSourceId&&feat.publishedFeatSourceId!==id))
+  return invalid('owned-source-revision','Pinned source link revision or ID disagrees');
+ if(typeof feat.name!=='string'||norm(feat.name)!==norm(record.name)||feat.sourceBook&&(typeof feat.sourceBook!=='string'||book(feat.sourceBook)!==book(record.publication?.title??'')))
+  return invalid('owned-source-identity','Acquisition name or publication disagrees with pinned source');
+ if(owner.level!==undefined&&(feat.level>owner.level||(record.level??0)>owner.level))
+  return invalid('owned-source-level','Acquisition or published feature level exceeds current owner level');
+ const classChoice=classChoicePrerequisites.find(g=>g.id===id);
+ if(classChoice&&!classChoiceFeatEligible(owner,feat,classChoice))
+  return invalid('owned-source-prerequisite','Required class choice or feat acquisition is not present');
+ const archetypeRoot=archetypeRootPrerequisites.find(g=>g.id===id);
+ if(archetypeRoot&&!ownsArchetypeRoot(owner,archetypeRoot))
+  return invalid('owned-source-prerequisite','Required archetype dedication or skill rank is not present');
+ return {id,record};
+}
 /** Existing reviewed catalogs are transitional overrides, never required
  * for admission of a new source. Exact duplicate grants collapse by ID.
  * No name-only acquisition or partial-source activation. */
@@ -331,27 +355,12 @@ export function defaultOwnedRules(owner:FeatOwner,overrides:ReadonlySet<string>,
  const admitted:SourceRecord[]=[],issues:RuleIssue[]=[],seen=new Set<string>();
  const ruleIds=new Set<string>();
  for(const feat of owner.feats??[]){
-  const id=feat.sourceLink?.documentId??feat.publishedFeatSourceId??(typeof feat.id==='string'&&feat.id.startsWith('feats:')?feat.id:undefined);
-  if(!id||seen.has(id)||overrides.has(id))continue;
-  const record=records.get(id);if(!record)continue;
+  const found=verifiedOwnedRecord(owner,feat);
+  if(!found||seen.has(found.id)||overrides.has(found.id))continue;
+  const id=found.id;
+  if('code' in found){issues.push({code:found.code,ruleId:id,message:found.message});continue;}
+  const record=found.record;
   const invalid=(code:string,message:string)=>issues.push({code,ruleId:id,message});
-  if(feat.sourceLink&&(feat.sourceLink.revision!==revision||feat.publishedFeatSourceId&&feat.publishedFeatSourceId!==id)){
-   invalid('owned-source-revision','Pinned source link revision or ID disagrees');continue;
-  }
-  if(typeof feat.name!=='string'||norm(feat.name)!==norm(record.name)||feat.sourceBook&&(typeof feat.sourceBook!=='string'||book(feat.sourceBook)!==book(record.publication?.title??''))){
-   invalid('owned-source-identity','Acquisition name or publication disagrees with pinned source');continue;
-  }
-  if(owner.level!==undefined&&(feat.level>owner.level||(record.level??0)>owner.level)){
-   invalid('owned-source-level','Acquisition or published feature level exceeds current owner level');continue;
-  }
-  const classChoice=classChoicePrerequisites.find(g=>g.id===id);
-  if(classChoice&&!classChoiceFeatEligible(owner,feat,classChoice)){
-   invalid('owned-source-prerequisite','Required class choice or feat acquisition is not present');continue;
-  }
-  const archetypeRoot=archetypeRootPrerequisites.find(g=>g.id===id);
-  if(archetypeRoot&&!ownsArchetypeRoot(owner,archetypeRoot)){
-   invalid('owned-source-prerequisite','Required archetype dedication or skill rank is not present');continue;
-  }
   if(feat.actions!==undefined&&feat.actions!=='passive'){
    invalid('owned-source-activation','Owned action requires an activation consumer');continue;
   }

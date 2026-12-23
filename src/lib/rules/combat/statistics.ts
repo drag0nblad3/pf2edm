@@ -91,6 +91,7 @@ import { spellProtectionArraySaveBonus, undyingConvictionSaveBonus } from '../in
 import { projectCombatConditions } from '../integration/combatConditionProjection';
 import { conditionModifiers } from '../effects/conditions';
 import { sensoryConsequences } from '../effects/conditionChecks';
+import {ownedCheckModifiers,ownedCheckDegree} from '../imports/ownedCheckRules';
 import { ownedCombatFlatModifiers,resolveContextualFeatCheck,type ContextualFeatAction } from '../imports/runtimeModifiers';
 import {
   Combatant,
@@ -126,6 +127,7 @@ export function resolveCombatSkillCheck(
     ...((skill==='athletics'||skill==='acrobatics')&&(actionScope??action)==='escape'?monsterContextCheckModifiers(c,'escape'):[])
   ],[
     ...extra,
+    ...(action||actionScope?ownedCheckModifiers(c,{kind:'skill',statistic:skill,action:actionScope??action,targetTraits:target?.traits,targetState:target?.state,distanceFt:target?.distanceFt,rank:projectCombatTemporarySkill(c,skill,c.skills[skill]??0)?.rank??c.skillRanks?.[skill]}):[]),
     ...(action?lowHpSkillModifiers(c,skill):[]),
     ...(action?raisedShieldSkillCandidates(c,skill,actionScope??action):[]),
     ...(action||actionScope?ancestryConditionSkillModifiers(c,skill,c.conditions):[]),
@@ -221,6 +223,7 @@ export function resolveCombatPerceptionCheck(c:Combatant,context:PerceptionCheck
  const timed=timedConsumablePerceptionModifiers(c.conditions,!context.initiative&&(context.findingTrap===true||context.findingSecretDoor===true),context.requiresVision===true);
  const {base,candidates}=combatStatisticCandidates(c,'perception',[...conditions,...timed],[
    ...extra,
+   ...(context.initiative?[]:ownedCheckModifiers(c,{kind:'perception',statistic:'perception',action:context.action,targetTraits,effectTraits:context.effectTraits,targetState:state,distanceFt:distance})),
    ...seekModifiers,
    ...forebearModifiers(c,targetTraits),
    ...feyTrackerModifiers(c,seek?.traits,seek?'seek':undefined,seek?.state),
@@ -274,12 +277,15 @@ export function getEffectivePerception(c: Combatant): number {
   return resolveCombatPerceptionCheck(c,{hearingBased:true}).total;
 }
 
+type SaveCheckFacts={traits?:readonly string[];originTraits?:readonly string[];inflictedConditions?:readonly string[];magical?:boolean;spell?:boolean;damaging?:boolean};
+const saveCheck=(save:'fortitude'|'reflex'|'will',f:SaveCheckFacts={})=>({kind:'save' as const,statistic:save,effectTraits:f.traits,originTraits:f.originTraits,
+ inflicts:f.inflictedConditions,magical:f.magical,spell:f.spell,damaging:f.damaging});
 /** Bravery upgrades successful Will saves against fear. */
 export function applySaveFeatures(
   c: Combatant,
   save: 'fortitude' | 'reflex' | 'will',
   degree: DegreeOfSuccess,
-  opts?: { fear?: boolean; traits?: readonly string[]; originTraits?:readonly string[]; inflictedConditions?:readonly string[]; hostileEffect?:boolean }
+  opts?: { fear?: boolean; traits?: readonly string[]; originTraits?:readonly string[]; inflictedConditions?:readonly string[]; hostileEffect?:boolean; magical?:boolean; spell?:boolean; damaging?:boolean }
 ): DegreeOfSuccess {
   const serene=sereneSaveDegree(c.conditions,save,degree,opts?.traits);if(serene!==degree)return serene;
   if(save==='fortitude'){const upgraded=timedConsumableFortitudeDegree(c.conditions,degree);if(upgraded!==degree)return upgraded;}
@@ -290,6 +296,8 @@ export function applySaveFeatures(
   const inherited=inheritedEffectSaveDegree(c,save,degree,opts?.traits,opts?.originTraits).degree;
   // Degree upgrades never cascade.
   if(inherited!==degree)return inherited;
+  const owned=ownedCheckDegree(c,saveCheck(save,opts),degree).degree;
+  if(owned!==degree)return owned;
   const classDegree=classFeatSaveDegree(c,degree,opts?.traits);
   if(classDegree!==degree)return classDegree;
   const heritage=heritageSaveDegree(c,degree,opts?.traits);
@@ -387,6 +395,7 @@ export function songOfStrengthModifiers(c:Pick<Combatant,'conditions'>):NumericM
 export function resolveAthleticsDefenseDC(c:Combatant,save:'fortitude'|'reflex',action?:'grapple'):number{
  return 10+resolveEffectiveSave(c,save,[
    ...heritageManeuverDefense(c,action??''),
+   ...(action?ownedCheckModifiers(c,{kind:'defense',statistic:save,action}):[]),
    ...(action==='grapple'&&save==='fortitude'?monsterContextCheckModifiers(c,'fortitude-defense'):[]),
    ...songOfStrengthModifiers(c),
    ...(save==='fortitude'&&ownedArchetypeGrant(c,'wrestler')?[{source:'feats:5npovgLMUlvtot2J',type:'circumstance' as const,value:2}]:[])
@@ -406,12 +415,13 @@ export function maneuverDefenseDC(c:Combatant,save:'fortitude'|'reflex',action:'
    ...stanceManeuverDefense(c,save,action),
    ...timedConsumableManeuverDefense(c.conditions,save,action),
    ...heritageManeuverDefense(c,action),
+   ...ownedCheckModifiers(c,{kind:'defense',statistic:save,action}),
    ...songOfStrengthModifiers(c)
  ],undefined,undefined,undefined,{defenseDC:true,forcedMovement:action==='shove'||action==='reposition',inflictsProne:action==='trip'}).total;
 }
 /** Action-specific Will DC modifiers leave ordinary saves and DCs unchanged. */
 export function resolveWillDefenseDC(c:Combatant,action:MonsterWillDefenseAction,extra:readonly NumericModifier[]=[]):number{
- return 10+resolveEffectiveSave(c,'will',[...monsterWillDefenseModifiers(c,action),...ancestryWillDefenseModifiers(c,action),...extra]).total;
+ return 10+resolveEffectiveSave(c,'will',[...monsterWillDefenseModifiers(c,action),...ancestryWillDefenseModifiers(c,action),...ownedCheckModifiers(c,{kind:'defense',statistic:'will',action}),...extra]).total;
 }
 export function getEffectiveSave(c: Combatant, save: 'fortitude' | 'reflex' | 'will', context?:{trap?:boolean}): number {
   return resolveEffectiveSave(c,save,[],context?.trap===true?['trap']:undefined).total;
@@ -463,6 +473,7 @@ export function resolveEffectSave(
    value:save==='reflex'&&activeClassStance(c)==='Jellyfish Stance'?2:0
  },{source:'Tributary Circulation',type:'circumstance',value:hasCondition(c,'Tributary Circulation')&&(save==='will'||traits?.some(t=>t.trim().toLowerCase()==='poison'))?2:0},...entreatSaveModifiers(c,traits),...levelSixSaveModifiers(c,save,wornContext?.inflictedConditions),
    ...(save!=='reflex'&&inSpiritTrance(c)?[{source:'Spirit Trance',type:'status' as const,value:1}]:[]),
+   ...ownedCheckModifiers(c,saveCheck(save,{traits,originTraits,inflictedConditions:wornContext?.inflictedConditions,magical:wornContext?.magical,spell:wornContext?.spellOrigin?true:undefined})),
    ...archetypeCheckModifiers(c,'effect-save',{effect:traits,inflicts:wornContext?.inflictedConditions}),
    ...timedConsumableScopedSaveModifiers(c.conditions,originTraits,affliction,effectClock?.nowSeconds),...timedConsumableOutcomeSaveModifiers(c.conditions,wornContext?.inflictedConditions,save),...heritageSaveModifiers(c,traits,save,wornContext?.inflictedConditions),...versatileFeatSaveModifiers(c,save,traits),...reviewedAncestrySaveModifiers(c,save,traits,originTraits,wornContext?.inflictedConditions),...twitchyHazardDefenseModifiers(c,traits?.some(t=>['hazard','trap'].includes(t.trim().toLowerCase()))||originTraits?.some(t=>['hazard','trap'].includes(t.trim().toLowerCase()))),...ancestrySourceCheckModifiers(c,originTraits),...ancestryIllusionModifiers(c,save,traits),...liveCompiledModifiers(c,save,traits,effectClock),...monsterEffectSaveModifiers(c,save,traits,wornContext?.magical),...monsterOriginDefenseModifiers(c,save,traits?.includes('trap')?[...(originTraits??[]),'trap']:originTraits,traits),...(poison?[{source:'Poison Resistance',type:'status' as const,value:1}]:[]),{source:'barbarian:effect-save',type:'status',value:barbarianEffectSaveBonus(c,traits)}],traits,adjustments,originTraits,affliction?.kind==='exposure'?{...wornContext,initialDiseaseExposure:true}:wornContext);
  return {...result,issues:[...result.featIssues,...result.wornIssues]};
@@ -499,7 +510,7 @@ export function resolveRolledEffectSave(
  ],originTraits,contributions.modifierAdjustments,contributions.effectClock,contributions.affliction,{...contributions.movement,magical:contributions.magical,spellOrigin:contributions.spellOrigin});
  const rollTotal=natural+result.total;
  const rawDegree=evaluateDegreeOfSuccess(natural,rollTotal,dc);
- const degree=applySaveFeatures(c,save,rawDegree,{fear,traits:normalized,originTraits,inflictedConditions:contributions.movement?.inflictedConditions,hostileEffect:contributions.hostileEffect});
+ const degree=applySaveFeatures(c,save,rawDegree,{fear,traits:normalized,originTraits,inflictedConditions:contributions.movement?.inflictedConditions,hostileEffect:contributions.hostileEffect,magical:contributions.magical,spell:contributions.spellOrigin?true:undefined,damaging:contributions.damaging});
  return {...result,natural,rollTotal,dc,rawDegree,preAdjustmentDegree:degree,...applyDegreeAdjustments(degree,contributions.degreeAdjustments)};
 }
 

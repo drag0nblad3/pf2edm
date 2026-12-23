@@ -41,7 +41,7 @@ export function battleFormCast(spell:SpellEntry,caster:Combatant,rank:number,cho
  return form&&at?{source:data.action.source,form,at,rank,...(casterIndex===undefined?{}:{casterIndex}),condition:{name:'Battle Form',note:form.name,sourceId:caster.id,durationRounds:data.seconds/6,expiresOnId:caster.id,expiresAt:'start',dismissibleBy:'source'}}:undefined;
 }
 /** Another polymorph on the same creature would have to be counteracted first. */
-const polymorphs=new Set(['Battle Form','Enlarged','Shrunken','Pest Form','Mortal Shape','Phantom Visage']);
+const polymorphs=new Set(['Battle Form','Enlarged','Shrunken','Pest Form','Mortal Shape','Phantom Visage','Oni Form']);
 export function polymorphed(actor:Pick<Combatant,'conditions'|'battleForm'|'creatureForm'|'beastkinForm'>):boolean{
  return !!actor.battleForm||actor.beastkinForm==='hybrid'||actor.conditions.some(c=>c.sizeChange||polymorphs.has(c.name)||compiledMutagen(c.sourceId)?.family==='bestial');
 }
@@ -80,7 +80,7 @@ function weaponsOf(actor:Combatant,form:Form,at:FormRank):WeaponAttack[]{
 /** The statistics a creature has in the form, in place of its own. Gear is absorbed. */
 function statisticsIn(actor:Combatant,form:Form,at:FormRank,matched:boolean):{statistics:Replaced;skills:string[];materialResistances?:BattleFormState['materialResistances']}{
  const better=Object.entries(at.skills).filter(([k,v])=>at.fixedSkills?.includes(k)||v>(actor.skills[k as 'athletics']??0));
- const {land,burrow:_burrow,...other}=at.speeds,sight=form.senses.darkvision!==undefined||actor.vision==='darkvision'?'darkvision':form.senses['low-light-vision']!==undefined||actor.vision==='low-light'?'low-light':actor.vision;
+ const {land,/** Read from the form itself by the burrow owner. */burrow:_burrow,...other}=at.speeds,sight=form.senses.darkvision!==undefined||actor.vision==='darkvision'?'darkvision':form.senses['low-light-vision']!==undefined||actor.vision==='low-light'?'low-light':actor.vision;
  const ranges={...actor.senseRanges};for(const [k,v] of Object.entries(form.senses))if(v)ranges[k as 'scent']=Math.max(v,ranges[k as 'scent']??0);
  const resists=[...(at.resistances??[]),...(matched?form.matched?.resistances??[]:[])],except=resists.flatMap(d=>d.exceptions?[{type:d.type,value:d.value,exceptMaterials:d.exceptions}]:[]);
  return {skills:better.map(([k])=>k),...(except.length?{materialResistances:except}:{}),statistics:{
@@ -111,14 +111,15 @@ export function battleFormCheckpointIssue(actor:Combatant):string|undefined{
  if(!saved)return marks.length?'Battle Form condition without a form':undefined;
  const form=formsOf(saved.sourceId)?.forms.find(f=>f.key===saved.form),at=form?.ranks.filter(r=>r.rank<=saved.rank).at(-1);
  if(!form||!at||!saved.before||marks.length!==1||marks[0].applicationId!==saved.applicationId||(saved.casterIndex!==undefined)!==!!at.breath||at.breath&&!actor.spellcasters?.[saved.casterIndex!]||saved.matched&&actor.spellcasters?.[saved.casterIndex!]?.tradition!==form.matched?.tradition)return 'Battle form differs from its spell';
+ if(actor.burrowDepthFt!==undefined&&!at.speeds.burrow)return 'This battle form cannot burrow';
  const {statistics,...kept}=statisticsIn(beforeBattleForm(actor),form,at,saved.matched===true),plain=(v:unknown)=>JSON.stringify(v);
  return saved.hands!==form.hands||plain(saved.skills)!==plain(kept.skills)||plain(saved.materialResistances)!==plain(kept.materialResistances)||replaced.some(k=>plain(actor[k])!==plain(statistics[k]))?'Battle form differs from its spell':undefined;
 }
 /** Every condition boundary calls this; the form ends with its condition. */
-export function reconcileBattleForm<T extends Partial<Pick<Combatant,'battleForm'|'conditions'>>>(actor:T):T{
+export function reconcileBattleForm<T extends Partial<Pick<Combatant,'battleForm'|'conditions'|'burrowDepthFt'>>>(actor:T):T{
  const form=actor.battleForm;
  if(!form||actor.conditions?.some(c=>c.name==='Battle Form'&&c.applicationId===form.applicationId))return actor;
- return {...actor,...Object.fromEntries(replaced.map(k=>[k,form.before[k]])),battleForm:undefined};
+ return {...actor,...Object.fromEntries(replaced.map(k=>[k,form.before[k]])),battleForm:undefined,/** Without the form's burrow Speed the creature surfaces. */burrowDepthFt:undefined};
 }
 /** A creature that grows back may no longer fit where it stood. */
 export function settleRestoredSpace(before:Combatant,after:Combatant,state:readonly Combatant[],geometry?:SizeGeometry):Combatant{
@@ -139,13 +140,16 @@ export const gearAbsorbed=(actor:Pick<Combatant,'battleForm'>|undefined):boolean
 export function battleFormRestriction(actor:Partial<Pick<Combatant,'battleForm'>>,action:{readonly traits?:readonly string[]}):string|undefined{
  if(!actor.battleForm)return;
  const traits=(action.traits??[]).map(t=>t.toLowerCase());
+ if(traits.includes('polymorph'))return 'A battle form must end before another shape';
  if(traits.includes('linguistic'))return 'A battle form cannot speak';
  if(traits.includes('manipulate')&&!actor.battleForm.hands)return 'This battle form has no hands';
 }
+/** What the creature's current form lists at the rank it was cast. */
+export const battleFormRank=(actor:Pick<Combatant,'battleForm'>)=>{const saved=actor.battleForm;return formsOf(saved?.sourceId)?.forms.find(f=>f.key===saved!.form)?.ranks.filter(r=>r.rank<=saved!.rank).at(-1);};
 const basic=(damageMultiplier:0|0.5|1|2)=>({damageMultiplier,conditions:[]});
 /** The breath of the creature's form, with its own spell DC as it is now. */
 export function battleFormBreath(actor:Combatant){
- const saved=actor.battleForm,breath=formsOf(saved?.sourceId)?.forms.find(f=>f.key===saved!.form)?.ranks.filter(r=>r.rank<=saved!.rank).at(-1)?.breath,sc=saved?.casterIndex===undefined?undefined:actor.spellcasters?.[saved.casterIndex];
+ const saved=actor.battleForm,breath=battleFormRank(actor)?.breath,sc=saved?.casterIndex===undefined?undefined:actor.spellcasters?.[saved.casterIndex];
  if(!saved||!breath||!sc)return;
  const sides:4|6|undefined=breath.recharge==='1d4'?4:breath.recharge==='1d6'?6:undefined;
  return sides?{sourceId:saved.sourceId,name:breath.name,activity:{actions:breath.actions as 1|2|3,traits:[...breath.traits],save:breath.save,dc:resolveSpellDC(actor,sc.spellDC,sc.ability).total,magical:true,
