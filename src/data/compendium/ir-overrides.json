@@ -1955,6 +1955,108 @@
     "These talismans have saved the lives of many a soldier on the field of battle."
    ]
   },
+  "spells:KcLVELhCUcKXxiKE": {
+   "flavor": [
+    "The wind at your back pushes you to find new horizons."
+   ]
+  },
+  "spells:UGJzJRJDoonfWqqI": {
+   "flavor": [
+    "Your body fills with physical power and skill."
+   ],
+   "unplayed": [
+    "As a part of Casting this Spell, you can use a Stride, Leap, Climb, or Swim action.",
+    "The spell's bonuses apply during that action."
+   ]
+  },
+  "spells:YWrfKetOqDwVFut7": {
+   "flavor": [
+    "The target's skin becomes tough, with a consistency like bark or wood."
+   ],
+   "unplayed": [
+    "After the target takes fire damage, it can Dismiss the spell as a free action triggered by taking the damage; doing so doesn't reduce the fire damage the target was dealt."
+   ]
+  },
+  "spells:gMODOGamz88rgHuf": {
+   "flavor": [
+    "You ward a creature against harm."
+   ],
+   "unplayed": [
+    "Heightened (3rd) You can choose to have the benefits also affect all your allies in a @Template[emanation|distance:10] around the target."
+   ]
+  },
+  "spells:pSNLufPPsReKQtJR": {
+   "flavor": [
+    "You ossify your physical form, mimicking the durability of bone."
+   ]
+  },
+  "spells:qt35NBcFwQDGdNFO": {
+   "flavor": [
+    "You pray for a small blessing to keep your target safe."
+   ]
+  },
+  "spells:qzsQmpiQodHBBWYI": {
+   "flavor": [
+    "You embed a seed of void energy in an undead creature, restoring its unnatural vigor."
+   ]
+  },
+  "spells:tBC1QmB33KWIuBFX": {
+   "flavor": [
+    "You draw upon the restorative power of the spirits around you."
+   ]
+  },
+  "spells:B4p4cD9Q71mHTpOP": {
+   "flavor": [
+    "You assert your power over the target's own spirit as you reach deep into its soul in order to discover a moment of excruciating anguish, debilitating humiliation, or abject despair."
+   ]
+  },
+  "spells:Jmxru8zMdYMRuO5n": {
+   "unplayed": [
+    "If the target is reduced to 0 HP by this spell, its vision becomes reality and kills it instantly."
+   ]
+  },
+  "spells:LiGbewa9pO0yjbsY": {
+   "unplayed": [
+    "You can Dismiss the spell.",
+    "It can attempt a new save at the end of each of its turns to end the confusion."
+   ]
+  },
+  "spells:ZZTLWMXijRDgE66m": {
+   "flavor": [
+    "You attempt to forcibly remove a massive amount of blood or other vital fluids from a creature."
+   ],
+   "unplayed": [
+    "A nonliving creature with blood in its body (such as a vampire) can be affected, but a creature with no blood is immune.",
+    "The clumsy condition inflicted by this spell increases by 1 while the target is taking persistent bleed damage."
+   ]
+  },
+  "spells:HWJODX2zPg5cg34F": {
+   "unplayed": [
+    "If you're still flying when this spell's duration would end, you float to the ground, as with the effects of Gentle Landing."
+   ]
+  },
+  "spells:gSFg9zKwgcNZLMEs": {
+   "unplayed": [
+    "When this spell's duration would end, if you're still flying, you float to the ground, as Gentle Landing.",
+    "Heightened (6th) When you fly using stormwind flight, you ignore difficult terrain from wind."
+   ]
+  },
+  "spells:kRsmUlSWhi6PJvZ7": {
+   "unplayed": [
+    "Your wings cast bright light in a 30-foot radius.",
+    "When this spell's duration would end, if you're still flying, you float to the ground, as Gentle Landing."
+   ]
+  },
+  "spells:pZTqGY1MLRjgKasV": {
+   "flavor": [
+    "You grant yourself supernatural sight in areas of darkness."
+   ]
+  },
+  "spells:5KobTMrZeZxuXMgl": {
+   "flavor": [
+    "Tiny clinging hairs sprout across the creature's hands and feet, offering purchase on nearly any surface."
+   ]
+  },
   "equipment:SWqzv0hYCIczICeR": {
    "unplayed": [
     "If you want to create a trip snare to trip a larger creature, you must create a group of contiguous snares of a length equal to the edge of that larger creature's space, and the creature must be moving such that it moves into the full set of snares.",

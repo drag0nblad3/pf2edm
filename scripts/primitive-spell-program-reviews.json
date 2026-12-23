@@ -107,227 +107,6 @@
       "linkedModifiers": true
     },
     {
-      "sourceId": "spells:J7Y7tl0bbdz7TcCc",
-      "sourceFingerprint": "ae15defda2405e039072d551391ff0dc9cbb91883aa3b5232b4af7c29a217ac4",
-      "target": "enemy",
-      "saveBranches": {
-        "criticalFailure": [
-          {
-            "primitive": "condition.apply",
-            "input": {
-              "recipient": "recipient",
-              "conditionId": "conditions:MIRkyAjyBeXivMa7",
-              "name": "Enfeebled",
-              "value": 3,
-              "duration": {
-                "value": 10,
-                "unit": "round"
-              }
-            }
-          }
-        ],
-        "failure": [
-          {
-            "primitive": "condition.apply",
-            "input": {
-              "recipient": "recipient",
-              "conditionId": "conditions:MIRkyAjyBeXivMa7",
-              "name": "Enfeebled",
-              "value": 2,
-              "duration": {
-                "value": 10,
-                "unit": "round"
-              }
-            }
-          }
-        ],
-        "success": [
-          {
-            "primitive": "condition.apply",
-            "input": {
-              "recipient": "recipient",
-              "conditionId": "conditions:MIRkyAjyBeXivMa7",
-              "name": "Enfeebled",
-              "value": 1,
-              "duration": {
-                "value": 1,
-                "unit": "round"
-              }
-            }
-          }
-        ],
-        "criticalSuccess": []
-      }
-    },
-    {
-      "sourceId": "spells:CQb8HtQ1BPeZmu9h",
-      "sourceFingerprint": "f3f1fbee90384e79ef8ee2e37da8d76feac481502bcc53ea8fd7ee4e46eac6ad",
-      "target": "enemy",
-      "saveBranches": {
-        "criticalFailure": [
-          {
-            "primitive": "condition.apply",
-            "input": {
-              "recipient": "recipient",
-              "conditionId": "conditions:e1XGnhKNSQIm5IXg",
-              "name": "Stupefied",
-              "value": 3,
-              "duration": {
-                "value": 10,
-                "unit": "round"
-              }
-            }
-          }
-        ],
-        "failure": [
-          {
-            "primitive": "condition.apply",
-            "input": {
-              "recipient": "recipient",
-              "conditionId": "conditions:e1XGnhKNSQIm5IXg",
-              "name": "Stupefied",
-              "value": 2,
-              "duration": {
-                "value": 10,
-                "unit": "round"
-              }
-            }
-          }
-        ],
-        "success": [
-          {
-            "primitive": "condition.apply",
-            "input": {
-              "recipient": "recipient",
-              "conditionId": "conditions:e1XGnhKNSQIm5IXg",
-              "name": "Stupefied",
-              "value": 1,
-              "duration": {
-                "value": 1,
-                "unit": "round"
-              }
-            }
-          }
-        ],
-        "criticalSuccess": []
-      }
-    },
-    {
-      "sourceId": "spells:4koZzrnMXhhosn0D",
-      "sourceFingerprint": "f04d64e715e0fa96b04d4e6ef5514f268f959d817972c32f4080382424915cfa",
-      "target": "enemy",
-      "saveBranches": {
-        "criticalFailure": [
-          {
-            "primitive": "condition.apply",
-            "input": {
-              "recipient": "recipient",
-              "conditionId": "conditions:TBSHQspnbcqxsmjL",
-              "name": "Frightened",
-              "value": 3
-            }
-          },
-          {
-            "primitive": "condition.apply",
-            "input": {
-              "recipient": "recipient",
-              "conditionId": "conditions:sDPxOjQ9kx2RZE8D",
-              "name": "Fleeing",
-              "value": null,
-              "duration": {
-                "value": 1,
-                "unit": "round"
-              }
-            }
-          }
-        ],
-        "failure": [
-          {
-            "primitive": "condition.apply",
-            "input": {
-              "recipient": "recipient",
-              "conditionId": "conditions:TBSHQspnbcqxsmjL",
-              "name": "Frightened",
-              "value": 2
-            }
-          }
-        ],
-        "success": [
-          {
-            "primitive": "condition.apply",
-            "input": {
-              "recipient": "recipient",
-              "conditionId": "conditions:TBSHQspnbcqxsmjL",
-              "name": "Frightened",
-              "value": 1
-            }
-          }
-        ],
-        "criticalSuccess": []
-      },
-      "targetHeightening": {
-        "rank": 3,
-        "max": 5
-      }
-    },
-    {
-      "sourceId": "spells:WsUwpfmhKrKwoIe3",
-      "sourceFingerprint": "eeb6f970fc375e5768475f54d6a8f1665eabce7a82968d120e00071858d23677",
-      "target": "enemy",
-      "saveBranches": {
-        "criticalFailure": [
-          {
-            "primitive": "condition.apply",
-            "input": {
-              "recipient": "recipient",
-              "conditionId": "conditions:xYTAsEpcJE1Ccni3",
-              "name": "Slowed",
-              "value": 2,
-              "duration": {
-                "value": 10,
-                "unit": "round"
-              }
-            }
-          }
-        ],
-        "failure": [
-          {
-            "primitive": "condition.apply",
-            "input": {
-              "recipient": "recipient",
-              "conditionId": "conditions:xYTAsEpcJE1Ccni3",
-              "name": "Slowed",
-              "value": 1,
-              "duration": {
-                "value": 10,
-                "unit": "round"
-              }
-            }
-          }
-        ],
-        "success": [
-          {
-            "primitive": "condition.apply",
-            "input": {
-              "recipient": "recipient",
-              "conditionId": "conditions:xYTAsEpcJE1Ccni3",
-              "name": "Slowed",
-              "value": 1,
-              "duration": {
-                "value": 1,
-                "unit": "round"
-              }
-            }
-          }
-        ],
-        "criticalSuccess": []
-      },
-      "targetHeightening": {
-        "rank": 6,
-        "max": 10
-      }
-    },
-    {
       "sourceId": "spells:pBevG6bSQOiyflev",
       "sourceFingerprint": "73ee6ee454d327239ba77900c889075827f6d66646d7dc389c120974467e36a5",
       "target": "enemy",
@@ -429,48 +208,6 @@
             }
           }
         ],
-        "criticalSuccess": []
-      }
-    },
-    {
-      "sourceId": "spells:PHVHBbdHeQRfjLmE",
-      "sourceFingerprint": "fe8bd902a0c0f398f455255bdb8652ae01f152ec2a00a23ab820eaf471e546e5",
-      "target": "enemy",
-      "saveBranches": {
-        "criticalFailure": [],
-        "failure": [],
-        "success": [],
-        "criticalSuccess": []
-      }
-    },
-    {
-      "sourceId": "spells:QozxgBbcmktLKdBs",
-      "sourceFingerprint": "c7a85af8b62dec539e3277994587fb5c265f94099f1bfa139b2fa26f014d3d0e",
-      "target": "enemy",
-      "saveBranches": {
-        "criticalFailure": [
-          {
-            "primitive": "condition.apply",
-            "input": {
-              "recipient": "recipient",
-              "conditionId": "conditions:j91X7x0XSomq8d60",
-              "name": "Prone",
-              "value": null
-            }
-          }
-        ],
-        "failure": [
-          {
-            "primitive": "condition.apply",
-            "input": {
-              "recipient": "recipient",
-              "conditionId": "conditions:j91X7x0XSomq8d60",
-              "name": "Prone",
-              "value": null
-            }
-          }
-        ],
-        "success": [],
         "criticalSuccess": []
       }
     },
@@ -799,58 +536,13 @@
       }
     },
     {
-      "sourceId": "spells:mAMEt4FFbdqoRnkN",
-      "sourceFingerprint": "17c8d6b9fbf38d30cc05076798723c495c1f0801d91a6c4772dee47adb47ce43",
-      "target": "enemy",
-      "saveBranches": {
-        "criticalFailure": [
-          {
-            "primitive": "condition.apply",
-            "input": {
-              "recipient": "recipient",
-              "conditionId": "conditions:MIRkyAjyBeXivMa7",
-              "name": "Enfeebled",
-              "value": 1,
-              "duration": {
-                "value": 1,
-                "unit": "round"
-              }
-            }
-          }
-        ],
-        "failure": [],
-        "success": [],
-        "criticalSuccess": []
-      }
-    },
-    {
       "sourceId": "spells:Aap7nGpC7neTWm78",
       "sourceFingerprint": "f659ac33d70e683bd0bd6ce10ae76762f32cc8c4b236023736d3958ab74568bf",
       "target": "area"
     },
     {
-      "sourceId": "spells:rnNGALRtsjspFTws",
-      "sourceFingerprint": "7b1744f9f55e29e7f8d2689c47496f732e2396354a5ff1410203f5c1b2a33980",
-      "target": "area"
-    },
-    {
-      "sourceId": "spells:9AAkVUCwF6WVNNY2",
-      "sourceFingerprint": "4b228a406a590b043f64bcac6cdd561bddcb846ce83f88cde01a1f831189fa2d",
-      "target": "area"
-    },
-    {
       "sourceId": "spells:E80SrXuBdZViPGiH",
       "sourceFingerprint": "3636ac499256e5d61319255e6eb59bfc2012b49884ecb085e6c5bded08c44a87",
-      "target": "area"
-    },
-    {
-      "sourceId": "spells:y6rAdMK6EFlV6U0t",
-      "sourceFingerprint": "ba7cad55354853ba8e1fff8c98ee7f0ee43200e684ef8f0b1e71d34a2334e742",
-      "target": "area"
-    },
-    {
-      "sourceId": "spells:sxQZ6yqTn0czJxVd",
-      "sourceFingerprint": "57e7461ae1dfc2428cdbba8285eaf5ade4183e17d45e25774144d58685a9a9dc",
       "target": "area"
     },
     {
@@ -1023,36 +715,6 @@
     {
       "sourceId": "spells:dDiOnjcsBFbAvP6t",
       "sourceFingerprint": "88807c6a925dcee5df28316337fb05099ae708661a05d104748ec83895392ad2",
-      "target": "area",
-      "explicitDamageDegrees": true,
-      "saveBranches": {
-        "criticalFailure": [
-          {
-            "primitive": "movement.forced",
-            "input": {
-              "recipient": "recipient",
-              "direction": "away",
-              "feet": 10
-            }
-          }
-        ],
-        "failure": [
-          {
-            "primitive": "movement.forced",
-            "input": {
-              "recipient": "recipient",
-              "direction": "away",
-              "feet": 5
-            }
-          }
-        ],
-        "success": [],
-        "criticalSuccess": []
-      }
-    },
-    {
-      "sourceId": "spells:Rn2LkoSq1XhLsODV",
-      "sourceFingerprint": "d292d2c16ffa1c50aa566e9eb511590588ce45669fe4753997edf0a3cc3e401d",
       "target": "area",
       "explicitDamageDegrees": true,
       "saveBranches": {
@@ -1396,18 +1058,6 @@
       }
     },
     {
-      "sourceId": "spells:pSNLufPPsReKQtJR",
-      "sourceFingerprint": "75fefdf8ded4bb7ae8d58ce6f678ea9bf0eb6196f59cf86c04d78faca4aecec5",
-      "target": "self",
-      "linkedDefense": true,
-      "dependencies": [
-        {
-          "id": "spell-effects:6BjslHgY01cNbKp5",
-          "fingerprint": "4448e8a75e1fec1e19d6b24901a108667b4b8efc34f71a16e1bc81716eb21402"
-        }
-      ]
-    },
-    {
       "sourceId": "spells:dhpXpzt7TCm8TbHM",
       "sourceFingerprint": "d5bb4eb4eb260ca37af3532dccdf136f245a739b4c5a818ca647af6c63d9a940",
       "target": "ally",
@@ -1430,42 +1080,6 @@
           "fingerprint": "260b82c03eef9d0544ee02bb8f3bdda0645e2841be8357958c5dc090c0ca447c"
         }
       ]
-    },
-    {
-      "sourceId": "spells:qt35NBcFwQDGdNFO",
-      "sourceFingerprint": "8d09704efba8d3faff2ee8fc9055c425011f81c917d8fd6bd45f8c38ebcadbdd",
-      "dependencies": [
-        {
-          "id": "spell-effects:oEFDsVxDU9McwDvs",
-          "fingerprint": "7f511b4cf12e13b01de317da76509289deb526e89036a206a7eb0e3edb52b838"
-        }
-      ],
-      "target": "ally",
-      "recurringHealing": true
-    },
-    {
-      "sourceId": "spells:tBC1QmB33KWIuBFX",
-      "sourceFingerprint": "56181593754e93c4dcb7bf74bb38463705317029a4f68c35f10b2b9625811e14",
-      "dependencies": [
-        {
-          "id": "spell-effects:rtkSifnBQaf0TEPo",
-          "fingerprint": "d99289891d94033bfd60c310b9801280dfa3fe82c6e8881c3d0cd830c42496f6"
-        }
-      ],
-      "target": "ally",
-      "recurringHealing": true
-    },
-    {
-      "sourceId": "spells:qzsQmpiQodHBBWYI",
-      "sourceFingerprint": "a36b17689847526894b46a3e3cef30d7c88254033a8ae67d1cc5eeb034d8b0aa",
-      "dependencies": [
-        {
-          "id": "spell-effects:tjC6JeZgLDPIMHjG",
-          "fingerprint": "f87fa0a98c0101e57165be24860d2bf2cffb8c449cfae38b6eaa3edf4ae27218"
-        }
-      ],
-      "target": "ally",
-      "recurringHealing": true
     },
     {
       "sourceId": "spells:fAlzXtQAASaJx0mY",
@@ -1635,65 +1249,6 @@
         "failure": [],
         "success": [],
         "criticalSuccess": []
-      }
-    },
-    {
-      "sourceId": "spells:rwbL3oBniZZeJc2f",
-      "sourceFingerprint": "13b04fcde463c6f6d0d7b4a62c18228f7b2f675bf087494c848893b10e5f356b",
-      "target": "enemy",
-      "damageBranches": {
-        "criticalFailure": {
-          "packets": [
-            "yafoXOQNRmMdkbZ0"
-          ],
-          "multiplier": 2,
-          "after": [
-            {
-              "primitive": "condition.apply",
-              "input": {
-                "recipient": "recipient",
-                "conditionId": "conditions:fesd1n5eVhpCSS18",
-                "name": "Sickened",
-                "value": 3
-              }
-            }
-          ]
-        },
-        "failure": {
-          "packets": [
-            "yafoXOQNRmMdkbZ0"
-          ],
-          "multiplier": 1,
-          "after": [
-            {
-              "primitive": "condition.apply",
-              "input": {
-                "recipient": "recipient",
-                "conditionId": "conditions:fesd1n5eVhpCSS18",
-                "name": "Sickened",
-                "value": 2
-              }
-            }
-          ]
-        },
-        "success": {
-          "packets": [
-            "yafoXOQNRmMdkbZ0"
-          ],
-          "multiplier": 0.5,
-          "after": [
-            {
-              "primitive": "condition.apply",
-              "input": {
-                "recipient": "recipient",
-                "conditionId": "conditions:fesd1n5eVhpCSS18",
-                "name": "Sickened",
-                "value": 1
-              }
-            }
-          ]
-        },
-        "criticalSuccess": null
       }
     },
     {
@@ -1926,60 +1481,6 @@
       }
     },
     {
-      "sourceId": "spells:mlNYROcFrUF8nFgk",
-      "sourceFingerprint": "6e5abe4b6310500c5ee8980724ccc2765c5dbc4ceb083fc1e676cc3689a4ff8b",
-      "target": "area",
-      "explicitDamageDegrees": true,
-      "saveBranches": {
-        "criticalFailure": [
-          {
-            "primitive": "condition.apply",
-            "input": {
-              "recipient": "recipient",
-              "conditionId": "conditions:TkIyaNPgTZFBCCuh",
-              "name": "Dazzled",
-              "value": null,
-              "duration": {
-                "value": 10,
-                "unit": "round"
-              }
-            }
-          }
-        ],
-        "failure": [
-          {
-            "primitive": "condition.apply",
-            "input": {
-              "recipient": "recipient",
-              "conditionId": "conditions:TkIyaNPgTZFBCCuh",
-              "name": "Dazzled",
-              "value": null,
-              "duration": {
-                "value": 3,
-                "unit": "round"
-              }
-            }
-          }
-        ],
-        "success": [
-          {
-            "primitive": "condition.apply",
-            "input": {
-              "recipient": "recipient",
-              "conditionId": "conditions:TkIyaNPgTZFBCCuh",
-              "name": "Dazzled",
-              "value": null,
-              "duration": {
-                "value": 1,
-                "unit": "round"
-              }
-            }
-          }
-        ],
-        "criticalSuccess": []
-      }
-    },
-    {
       "sourceId": "spells:b5BQbwmuBhgPXTyi",
       "sourceFingerprint": "04bac6120432e125c7f314f047be57a0418d4ef47c5e8614881c05d14f0c763e",
       "target": "area",
@@ -2015,53 +1516,6 @@
         },
         "base": 1,
         "interval": 2
-      }
-    },
-    {
-      "sourceId": "spells:XcMObj2p9nIBp53b",
-      "sourceFingerprint": "1317c587a2a1cf264d52b60029cddf964d21592ef228b6245a58eecc666db507",
-      "target": "enemy",
-      "saveBranches": {
-        "criticalFailure": [
-          {
-            "primitive": "condition.apply",
-            "input": {
-              "recipient": "recipient",
-              "conditionId": "conditions:fesd1n5eVhpCSS18",
-              "name": "Sickened",
-              "value": 2
-            },
-            "result": "condition-grant"
-          },
-          {
-            "primitive": "condition.apply",
-            "using": "condition-grant",
-            "input": {
-              "recipient": "recipient",
-              "conditionId": "conditions:xYTAsEpcJE1Ccni3",
-              "name": "Slowed",
-              "value": 1,
-              "lifetimeBinding": {
-                "kind": "effective-condition",
-                "conditionId": "conditions:fesd1n5eVhpCSS18",
-                "name": "Sickened"
-              }
-            }
-          }
-        ],
-        "failure": [
-          {
-            "primitive": "condition.apply",
-            "input": {
-              "recipient": "recipient",
-              "conditionId": "conditions:fesd1n5eVhpCSS18",
-              "name": "Sickened",
-              "value": 1
-            }
-          }
-        ],
-        "success": [],
-        "criticalSuccess": []
       }
     },
     {
@@ -2137,114 +1591,6 @@
         "success": [],
         "criticalSuccess": []
       }
-    },
-    {
-      "sourceId": "spells:S708JF3E0kuhuRzG",
-      "sourceFingerprint": "db339f87185b5165fb1612930350fdb0c82403f76dcf55c837eb42972ab45675",
-      "target": "area",
-      "areaFlatPersistent": "1"
-    },
-    {
-      "sourceId": "spells:alG1y2mnNZGRywad",
-      "sourceFingerprint": "47b9238465405381d49b77a289c0a1bc87904d7c49fb98f58716c0d8c7dabb0b",
-      "target": "area",
-      "explicitDamageDegrees": true,
-      "saveBranches": {
-        "criticalFailure": [
-          {
-            "primitive": "condition.apply",
-            "input": {
-              "recipient": "recipient",
-              "conditionId": "conditions:j91X7x0XSomq8d60",
-              "name": "Prone",
-              "value": null
-            }
-          }
-        ],
-        "failure": [
-          {
-            "primitive": "condition.apply",
-            "input": {
-              "recipient": "recipient",
-              "conditionId": "conditions:j91X7x0XSomq8d60",
-              "name": "Prone",
-              "value": null
-            }
-          }
-        ],
-        "success": [],
-        "criticalSuccess": []
-      }
-    },
-    {
-      "sourceId": "spells:wzLkNU3AAqOSKFPR",
-      "sourceFingerprint": "9b5ce4fc5f3528d72164a84e08f96bc7ef58bfc9ffd9e554096e1930bee33809",
-      "target": "area",
-      "explicitDamageDegrees": true,
-      "saveBranches": {
-        "criticalFailure": [
-          {
-            "primitive": "condition.apply",
-            "input": {
-              "recipient": "recipient",
-              "conditionId": "conditions:9PR9y0bi4JPKnHPR",
-              "name": "Deafened",
-              "value": null,
-              "duration": {
-                "value": 10,
-                "unit": "round"
-              }
-            }
-          },
-          {
-            "primitive": "condition.apply",
-            "input": {
-              "recipient": "recipient",
-              "conditionId": "conditions:dfCMdR4wnpbYNTix",
-              "name": "Stunned",
-              "value": 1
-            }
-          }
-        ],
-        "failure": [
-          {
-            "primitive": "condition.apply",
-            "input": {
-              "recipient": "recipient",
-              "conditionId": "conditions:9PR9y0bi4JPKnHPR",
-              "name": "Deafened",
-              "value": null,
-              "duration": {
-                "value": 1,
-                "unit": "round"
-              }
-            }
-          }
-        ],
-        "success": [],
-        "criticalSuccess": []
-      }
-    },
-    {
-      "sourceId": "spells:YWrfKetOqDwVFut7",
-      "sourceFingerprint": "7609e71ea56bc6d7e10eb9aa0f0b6dd8b49e36dd871ecc5afd3d893019c089d3",
-      "target": "ally",
-      "dependencies": [
-        {
-          "id": "spell-effects:HoOujAdQWCN4E6sQ",
-          "fingerprint": "32b25205e53675ffd67e79d4f8e8e9d4bd5146ac2580ef150f07247b5dad7f14"
-        }
-      ],
-      "linkedDefense": true,
-      "manualFollowups": [
-        "The target's fire-triggered free Dismiss is not yet bound."
-      ]
-    },
-    {
-      "sourceId": "spells:BqJAOPimCq5uCcEJ",
-      "sourceFingerprint": "e7065d2336dd104c2d17068310afa74ea46876e8764e33dea06318009b0d19d3",
-      "target": "area",
-      "areaRecipients": "enemies"
     },
     {
       "sourceId": "spells:60sgbuMWN0268dB7",
@@ -3486,53 +2832,6 @@
               }
             }
           ]
-        },
-        "criticalSuccess": null
-      }
-    },
-    {
-      "sourceId": "spells:DnVTBGCsai6zqMwL",
-      "sourceFingerprint": "d959a79d1894560d613e30ee6ee8b21ae62e901065bad7f069bc786cc1bcfe54",
-      "target": "enemy",
-      "damageBranches": {
-        "criticalFailure": {
-          "packets": [
-            "5e13Bmfh1lyUsnsZ",
-            "KvRk6TYR4MxpkyHs"
-          ],
-          "multiplier": 2,
-          "persistent": [
-            {
-              "baseFlat": 1,
-              "incrementFlat": 2,
-              "interval": 2,
-              "multiplier": 2,
-              "type": "bleed"
-            }
-          ]
-        },
-        "failure": {
-          "packets": [
-            "5e13Bmfh1lyUsnsZ",
-            "KvRk6TYR4MxpkyHs"
-          ],
-          "multiplier": 1,
-          "persistent": [
-            {
-              "baseFlat": 1,
-              "incrementFlat": 2,
-              "interval": 2,
-              "multiplier": 1,
-              "type": "bleed"
-            }
-          ]
-        },
-        "success": {
-          "packets": [
-            "5e13Bmfh1lyUsnsZ",
-            "KvRk6TYR4MxpkyHs"
-          ],
-          "multiplier": 0.5
         },
         "criticalSuccess": null
       }
@@ -6954,18 +6253,6 @@
       ]
     },
     {
-      "sourceId": "spells:ilGsyGLGjjIPHbyP",
-      "sourceFingerprint": "4b738854bfe3fb34198497e02da9d0ebe3319e29f85ffe64a4aef3e66513080b",
-      "target": "self",
-      "linkedDefense": true,
-      "dependencies": [
-        {
-          "id": "spell-effects:gX8O0ArQXbEVDUbW",
-          "fingerprint": "a4c68b502f87e6d02d0fb2ae4d45d8497daec10078847c1cc3b6b7f02cec37d2"
-        }
-      ]
-    },
-    {
       "sourceId": "spells:VGK9s6LCMMS027zP",
       "sourceFingerprint": "aec89a659cb2be7f3c012cad97b4ee7d46eef654fffc8963bf0f29d03e94ac9f",
       "target": "enemy",
@@ -7090,63 +6377,6 @@
       "manualFollowups": [
         "Initial Fascinated condition only: chosen skill, Recall Knowledge early termination, resulting frightened condition and minimum frightened value are not bound."
       ]
-    },
-    {
-      "sourceId": "spells:KqvqNAfGIE5a9wSv",
-      "sourceFingerprint": "ada0342f35de5f6318bb7897999bed68a0038f641b2e75e23941086056ff4e72",
-      "target": "ally",
-      "dependencies": [
-        {
-          "id": "spell-effects:l9HRQggofFGIxEse",
-          "fingerprint": "3c9b54ad3a82f33ae1fc08a5cce7d8071ea7f6c5f102f771cfbbd2546dcc052a"
-        }
-      ],
-      "linkedCheckModifier": true,
-      "manualFollowups": [
-        "Lore-specific skill modifiers are not yet projected by the ordinary finite modifier selector."
-      ]
-    },
-    {
-      "sourceId": "spells:gMODOGamz88rgHuf",
-      "sourceFingerprint": "b78c8e36c94aef684c94633c220aab57772940fbe324804f7cf03f69eed05065",
-      "target": "ally",
-      "dependencies": [
-        {
-          "id": "spell-effects:RawLEPwyT5CtCZ4D",
-          "fingerprint": "7eb3214da6a629fd8bfee1d5b21fa7deb54dc1dbba78d9cea3e7c3603433b59b"
-        }
-      ],
-      "linkedCheckModifier": true,
-      "lastRank": 2
-    },
-    {
-      "sourceId": "spells:aEM2cttJ2eYcLssW",
-      "sourceFingerprint": "ec3e91bef280481dcbb5c24c8d9544a9830eb2d2cba06a075c28f08d2d8484b8",
-      "target": "self",
-      "linkedCheckModifier": true,
-      "dependencies": [
-        {
-          "id": "spell-effects:ThFug45WHkQQXcoF",
-          "fingerprint": "cda47a5fae9309d20e7768edf39540eea322b30dad10b0c874914648610ed927"
-        }
-      ]
-    },
-    {
-      "sourceId": "spells:KcLVELhCUcKXxiKE",
-      "sourceFingerprint": "899e4c51611a3694a98333d23ce1f85f87fd24f11d68ffa5b51806752ef8fe01",
-      "target": "self",
-      "linkedCheckModifier": true,
-      "dependencies": [
-        {
-          "id": "spell-effects:PQHP7Oph3BQX1GhF",
-          "fingerprint": "b2a4e2ebd81f07d5b8a69d11459018ba1c7f7fbc54b10266ba7600672369d593"
-        },
-        {
-          "id": "spell-effects:7vIUF5zbvHzVcJA0",
-          "fingerprint": "b10d4d5440346cd6d9ed935ea42bf8fde21709239424bcbf280d63a51729ed56"
-        }
-      ],
-      "durationRank": 2
     },
     {
       "sourceId": "spells:zDJS8E66UI0himqV",

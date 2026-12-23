@@ -30,13 +30,13 @@ export function projectGroupedSaveSpell(spell:SpellEntry,hit:CompendiumSpell,ste
    const leaf=branch[before?1:0];
    if(!isRecord(leaf)||leaf.primitive!=='damage.combat-application'||!isRecord(leaf.input))return spell;
    const {packets,multiplier,persistent}=leaf.input;
-   if(!Array.isArray(packets)||packets.length>1&&(!hit.dm||packets.length!==hit.dm.length||!packets.every((p,i)=>isRecord(p)&&typeof p.formula==='string'&&p.type===hit.dm![i].t&&!hit.dm![i].p&&!hit.dm![i].h))||packets.length>=1&&(!isRecord(packets[0])||packets[0].formula!==spell.damageFormula||packets[0].type!==spell.damageType)||!packets.length&&(spell.damageFormula||multiplier!==1||!Array.isArray(persistent)||!persistent.length)||!(multiplier===.5||multiplier===1||multiplier===2)||persistent!==undefined&&(!Array.isArray(persistent)||!persistent.every(p=>isRecord(p)&&typeof p.formula==='string'&&typeof p.type==='string'&&(p.persistentMultiplier===undefined||p.persistentMultiplier===.5))))return spell;
+   if(!Array.isArray(packets)||packets.length>1&&(!hit.dm||packets.length!==hit.dm.length||!packets.every((p,i)=>isRecord(p)&&typeof p.formula==='string'&&p.type===hit.dm![i].t&&!hit.dm![i].p&&!hit.dm![i].h))||packets.length>=1&&(!isRecord(packets[0])||packets[0].formula!==spell.damageFormula||packets[0].type!==spell.damageType)||!packets.length&&(spell.damageFormula||multiplier!==1||!Array.isArray(persistent)||!persistent.length)||!(multiplier===.5||multiplier===1||multiplier===2)||persistent!==undefined&&(!Array.isArray(persistent)||!persistent.every(p=>isRecord(p)&&typeof p.formula==='string'&&typeof p.type==='string'&&(p.persistentMultiplier===undefined||p.persistentMultiplier===.5||p.persistentMultiplier===2))))return spell;
    if(packets.length>1){
     const projected=packets.map(p=>({formula:String(p.formula),type:String(p.type)}));
     if(components&&JSON.stringify(components)!==JSON.stringify(projected))return spell;
     components=projected;
    }else if(components)return spell;
-   table[degree]={damageMultiplier:packets.length?multiplier:0,conditions:[],...(Array.isArray(persistent)?{persistent:persistent.map(p=>({formula:String(p.formula),type:String(p.type),...(p.persistentMultiplier===.5?{persistentMultiplier:.5 as const}:{})}))}:{})};
+   table[degree]={damageMultiplier:packets.length?multiplier:0,conditions:[],...(Array.isArray(persistent)?{persistent:persistent.map(p=>({formula:String(p.formula),type:String(p.type),...(p.persistentMultiplier===.5||p.persistentMultiplier===2?{persistentMultiplier:p.persistentMultiplier}:{})}))}:{})};
    const rider=branch[before?0:1],grant=branch.at(-1);
    const carriesLoss=branch.length===3;
    // A branch with only its damage leaf (e.g. mixed-packet basic saves) is

@@ -4620,5 +4620,17 @@
       "src/lib/rules/combat/statistics.ts: applySaveFeatures changes the degree of a save",
       "src/lib/rules/integration/strikeDamageSource.ts: strikeDamageSource treats a ghost touch ability as the rune"
     ]
+  },
+  {
+    "id": "effect.spell-linked-benefit",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/compendium/compiledSpells.ts",
+      "symbol": "compiledTimedSpell"
+    },
+    "testCandidate": "tests/fuzz-compiled-content.test.ts",
+    "integrationEvidence": [
+      "Linked Foundry effect of a spell, cast at every rank"
+    ]
   }
 ]

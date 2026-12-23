@@ -23,6 +23,8 @@ import {checkPoisonEntry,publishedPoison,type PublishedPoison} from '../scripts/
 import {checkPlayerDefense} from '../scripts/fuzz-player-defenses';
 import {checkReactionEntry} from '../scripts/fuzz-reaction-entries';
 import { checkSurvivalEntry, checkCreatureSurvival } from '../scripts/fuzz-survival-entries';
+import {checkSpellEntry} from '../scripts/fuzz-spell-entries';
+import {checkSpellSaveEntry} from '../scripts/fuzz-spell-saves';
 import {checkManeuverEntry,publishedManeuver} from '../scripts/fuzz-maneuver-entries';
 import {checkSnareEntry,publishedSnare} from '../scripts/fuzz-snare-entries';
 import {checkMovementTalisman,checkSurvivalTalisman} from '../scripts/fuzz-armor-talisman-entries';
@@ -41,9 +43,9 @@ const wanted=new Set(Object.keys(overrides.entries).concat('equipment:hnbbqvzYDy
 // Drinks that name a spell are held to that spell's own text.
 const spells=new Set(runtime.flatMap(e=>e.actions.flatMap(a=>a.effects.flatMap(f=>((f.data as {grants?:{spell?:string}[]}).grants??[]).flatMap(g=>g.spell??[])))));
 const docs:SourceDoc[]=[];
-for(const file of ['actions-001','feats-001','feats-002','feats-003','equipment-001','equipment-002','equipment-003','equipment-effects-001','spells-001','pathfinder-monster-core-001','pathfinder-monster-core-002','pathfinder-monster-core-003','pathfinder-monster-core-2-001','pathfinder-monster-core-2-002','pathfinder-monster-core-2-003','pathfinder-npc-core-001','pathfinder-npc-core-002'])
+for(const file of ['actions-001','feats-001','feats-002','feats-003','equipment-001','equipment-002','equipment-003','equipment-effects-001','spells-001','spell-effects-001','pathfinder-monster-core-001','pathfinder-monster-core-002','pathfinder-monster-core-003','pathfinder-monster-core-2-001','pathfinder-monster-core-2-002','pathfinder-monster-core-2-003','pathfinder-npc-core-001','pathfinder-npc-core-002'])
  for(const line of readFileSync(new URL('../data/pf2e-source/'+file+'.jsonl',import.meta.url),'utf8').split('\n'))
-  if(line){const d=JSON.parse(line) as SourceDoc;if(d.pack==='equipment-effects'||d.type==='spell'&&spells.has(d.name.toLowerCase().replace(/ /g,'-'))||wanted.has(d.id)||runtime.some(e=>e.sourceId.split('/item:')[0]===d.id))docs.push(d);}
+  if(line){const d=JSON.parse(line) as SourceDoc;if(d.pack==='equipment-effects'||d.pack==='spell-effects'||d.type==='spell'&&spells.has(d.name.toLowerCase().replace(/ /g,'-'))||wanted.has(d.id)||runtime.some(e=>e.sourceId.split('/item:')[0]===d.id))docs.push(d);}
 const reviewed=Object.fromEntries(Object.entries(overrides.entries).filter(([id])=>docs.some(d=>d.id===id.split('/item:')[0])));
 const entries=compileDocs(docs,reviewed,archiveGlossary('data/pf2e-source'),overrides.glossary),entry=(id:string)=>entries.find(e=>e.sourceId===id)!;
 const rng=()=>new SeededRandom(3);
@@ -53,7 +55,7 @@ const report=await fuzzAcrossCores(docs,entries,1,120);
 assert.deepEqual(report.failures,[]);
 // Every entry has its own seed, so order and neighbors change nothing. One doc in eight, both ways, shows it.
 {
- const some=docs.filter((d,i)=>i%8===0||d.pack==='equipment-effects'||d.type==='spell'),ids=new Set(some.map(d=>d.id)),mine=entries.filter(e=>ids.has(e.sourceId.split('/item:')[0]));
+ const some=docs.filter((d,i)=>i%8===0||d.pack==='equipment-effects'||d.pack==='spell-effects'||d.type==='spell'),ids=new Set(some.map(d=>d.id)),mine=entries.filter(e=>ids.has(e.sourceId.split('/item:')[0]));
  const [forward,backward]=[await fuzzAcrossCores(some,mine,1,120),await fuzzAcrossCores([...some].reverse(),mine,1,120)],ran=new Set(mine.map(e=>e.sourceId));
  assert.ok(forward.executable.run>=60,String(forward.executable.run));
  assert.deepEqual(backward.executable,forward.executable,'order does not matter');
@@ -502,3 +504,53 @@ assert.throws(()=>sourcePredicate([{gte:['a',1]}],new Set()),/No oracle/);
  assert.ok(checkSpellheartEntry({...fang.row,rules:fang.row.rules.filter(r=>r.type!=='AfterItemSpell')},fang.source).failures.length);
 }
 console.log('Compiled content fuzzer: '+report.executable.trials+' live trials and every mutation caught');
+
+// Timed spells: every number, the duration, the target and the price are held
+// to the pinned spell and its effect, so changing either is caught.
+{
+ const live=runtime.filter(e=>e.actions[0]?.effects[0]?.type==='spell.timed-benefit');
+ assert.ok(live.length>=17);
+ for(const e of live){
+  const spell=docs.find(d=>d.id===e.sourceId)!,all=docs.filter(d=>d.pack==='spell-effects'),linked=/spell-effects\.Item\.([^\]]+)\]/.exec(spell.system.description.value)![1];
+  const run=(d:SourceDoc,effects:readonly SourceDoc[]=all)=>checkSpellEntry(e,d,rng(),40,effects,true).failures.length;
+  assert.equal(run(spell),0,spell.name);
+  const edited=(edit:(system:SourceDoc['system'])=>void)=>{const d=structuredClone(spell);edit(d.system);return d;};
+  assert.ok(run(edited(s=>{s.duration.value='7 hours';})),spell.name+' duration');
+  assert.ok(run(edited(s=>{s.time.value=String(3-Number(s.time.value));})),spell.name+' cost');
+  const effect=all.find(d=>d.name===linked)!;
+  // A sense and a Speed differ by what they are, not by a bonus; light is listed as not played.
+  const changed=(rule:{key:string;value?:unknown;selector?:string}):object=>rule.key==='Sense'?{...rule,selector:'scent'}:rule.key==='BaseSpeed'?{...rule,selector:rule.selector==='fly'?'climb':'fly'}:{...rule,value:typeof rule.value==='string'?rule.value+'+1':Number(rule.value)+1};
+  for(const [i,rule] of effect.system.rules.entries())if(rule.key!=='TokenLight')for(const other of [changed(rule),undefined]){
+   const rules=[...effect.system.rules];
+   if(other)rules[i]=other;else rules.splice(i,1);
+   assert.ok(run(spell,[{...effect,system:{...effect.system,rules}}]),spell.name+' rule '+i);
+  }
+ }
+}
+
+// Spells that are one save: a wrong number, degree, condition, area or price in
+// the printed spell must not match what the game does.
+{
+ const live=runtime.filter(e=>e.actions[0]?.effects[0]?.type==='spell.save');
+ assert.ok(live.length>=30);
+ for(const e of live){
+  const spell=docs.find(d=>d.id===e.sourceId)!,base=spell.system,text=String(base.description.value);
+  const run=(edit:(system:SourceDoc['system'])=>void)=>{const d=structuredClone(spell);edit(d.system);return checkSpellSaveEntry(e,d,rng(),80).failures.length;};
+  assert.equal(run(()=>{}),0,spell.name);
+  const caught=(what:string,edit:(system:SourceDoc['system'])=>void)=>assert.ok(run(edit),spell.name+' '+what);
+  caught('cost',s=>{s.time.value=String(3-Number(s.time.value));});
+  caught('save',s=>{s.defense.save.statistic=s.defense.save.statistic==='will'?'reflex':'will';});
+  for(const id of Object.keys(base.damage??{})){
+   caught('damage',s=>{s.damage[id].formula=s.damage[id].formula.replace(/^\d+/,(n:string)=>String(Number(n)+1));});
+   if(base.heightening?.damage?.[id])caught('heightened damage',s=>{s.heightening.interval+=1;});
+  }
+  if(!base.area&&Number.parseInt(base.range.value))caught('range',s=>{s.range.value=Number.parseInt(s.range.value)+30+' feet';});
+  const reword=(what:string,from:RegExp,to:string)=>{if(from.test(text))caught(what,s=>{s.description.value=text.replace(from,to);});};
+  reword('half damage',/half damage/,'full damage');
+  reword('condition value',/(\{(?:Frightened|Stunned|Sickened|Drained|Slowed|Stupefied|Enfeebled) )1\}/,'$14}');
+  reword('duration',/for 1 minute/,'for 2 rounds');
+  reword('push',/pushed 5 feet/,'pushed 10 feet');
+  reword('targets',/up to (?:five|10) creatures/,'up to 3 creatures');
+  reword('recipients',/\b(?:all enemies|[Ee]nemies|[Ee]ach enemy) in the area/g,'creatures in the area');
+ }
+}
