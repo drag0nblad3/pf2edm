@@ -59,9 +59,11 @@ const rng=()=>new SeededRandom(3);
 const report=await fuzzAcrossCores(docs,entries,1,120);
 assert.deepEqual(report.failures,[]);
 // Every entry has its own seed, so order and neighbors change nothing. One doc in eight, both ways, shows it.
-// The effects, spells and runes that other entries name stay in, as in the full run.
+// The effects, spells and runes that other entries name stay in, as in the full run;
+// a spell outside the sample is there to be cast but is not played on its own again.
 {
- const reference=new Set(effectDocs(docs)),some=docs.filter((d,i)=>i%8===0||reference.has(d)),ids=new Set(some.map(d=>d.id)),mine=entries.filter(e=>ids.has(e.sourceId.split('/item:')[0]));
+ const reference=new Set(effectDocs(docs)),some=docs.filter((d,i)=>i%8===0||reference.has(d)),ids=new Set(some.map(d=>d.id)),sampled=new Set(docs.filter((_,i)=>i%8===0).map(d=>d.id));
+ const mine=entries.filter(e=>{const id=e.sourceId.split('/item:')[0];return sampled.has(id)||ids.has(id)&&!id.startsWith('spells:');});
  const [forward,backward]=[await fuzzAcrossCores(some,mine,1,120),await fuzzAcrossCores([...some].reverse(),mine,1,120)],ran=new Set(mine.map(e=>e.sourceId));
  assert.ok(forward.executable.run>=60,String(forward.executable.run));
  assert.deepEqual(backward.executable,forward.executable,'order does not matter');
