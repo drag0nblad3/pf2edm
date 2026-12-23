@@ -102,9 +102,10 @@ export function validateCompiledEffect(d:CompiledEffectDefinition):string|undefi
   if(!ordinary&&!penalty)return 'Unsupported creature effect definition';
  }
  if(d.source.kind==='item'){
-// What a worn item grants when activated: one finite bonus for each group.
-  if(!/^worn-item:equipment:\w+$/.test(d.source.origin)||!d.source.id.startsWith(d.source.origin.slice(10))||d.duration.kind!=='origin-start-or-elapsed'||d.duration.rounds>10||d.duration.seconds!==d.duration.rounds*6||
-   d.members.length!==1||d.members[0].kind!=='modifier'||!['status','circumstance'].includes(d.members[0].type)||d.members[0].value<=0)return 'Unsupported item effect definition';
+  // What an item grants when activated: finite bonuses, defenses, Speeds and
+  // sight, and a Speed penalty that comes with them.
+  if(!/^worn-item:equipment:\w+$/.test(d.source.origin)||!d.source.id.startsWith(d.source.origin.slice(10))||!(d.duration.kind==='origin-start-or-elapsed'&&d.duration.rounds<=4800&&d.duration.seconds===d.duration.rounds*6||d.duration.kind==='next-turn-boundary'&&d.duration.subject==='origin'&&d.duration.boundary==='end')||
+   !d.members.every(m=>m.kind==='damage-defense'||m.kind==='modifier'&&(['status','circumstance'].includes(m.type)&&m.value>0||isCompiledSpeedPenaltyMember(m)||isCompiledBaseSpeedMember(m)||isCompiledGrantedFactMember(m))))return 'Unsupported item effect definition';
  }
  if(d.members.filter(m=>m.kind==='recurring-healing'&&m.temporaryHpOnSustain!==undefined).length>1)return 'Ambiguous Sustain temporary HP benefit';
  if(d.duration.kind==='actor-boundary'&&!(d.duration.subject==='origin'&&d.duration.boundary==='end'&&d.members.every(m=>m.kind==='recurring-healing'&&m.family==='regeneration')))return 'Unsupported fixed actor-boundary effect';
@@ -121,8 +122,8 @@ export function validateCompiledEffect(d:CompiledEffectDefinition):string|undefi
    if(m.selectors.some((s:unknown)=>s===INVISIBILITY_SIGHT||s===SAVE_FORTUNE_GRANT||s===SOUND_SUPPRESSION||s===VITALITY_HEALING_INCREMENT||s===FRIGHTENED_ACQUISITION_REDUCTION)&&(!isCompiledSpellEventValueMember(m)||d.source.kind!=='spell'||d.duration.kind!=='origin-start-or-elapsed'||d.duration.rounds>(m.selectors.includes(INVISIBILITY_SIGHT)?4800:10)||d.duration.seconds!==d.duration.rounds*6))return 'Invalid spell event value';
    if(m.selectors.includes(TARGETING_CONCEALMENT_DC)&&(!isCompiledTargetingConcealmentMember(m)||d.source.id!==BLUR_SOURCE||d.source.kind!=='spell'||d.duration.kind!=='origin-start-or-elapsed'||d.duration.rounds>10||d.duration.seconds!==d.duration.rounds*6))return 'Invalid targeting concealment grant';
    const thisTurn=d.duration.kind==='next-turn-boundary'&&d.duration.subject==='origin'&&d.duration.boundary==='end',timed=d.duration.kind==='origin-start-or-elapsed'&&d.duration.seconds===d.duration.rounds*6;
-   if(m.selectors.some((s:unknown)=>baseSpeedSelectors.includes(String(s)))&&(!isCompiledBaseSpeedMember(m)||d.source.kind!=='spell'||!thisTurn&&!timed))return 'Invalid base Speed grant';
-   if(m.selectors.some((s:unknown)=>grantedFactSelectors.includes(String(s)))&&(!isCompiledGrantedFactMember(m)||d.source.kind!=='spell'||!timed))return 'Invalid granted fact';
+   if(m.selectors.some((s:unknown)=>baseSpeedSelectors.includes(String(s)))&&(!isCompiledBaseSpeedMember(m)||!['spell','item'].includes(d.source.kind)||!thisTurn&&!timed))return 'Invalid base Speed grant';
+   if(m.selectors.some((s:unknown)=>grantedFactSelectors.includes(String(s)))&&(!isCompiledGrantedFactMember(m)||!['spell','item'].includes(d.source.kind)||!timed))return 'Invalid granted fact';
    if(m.requiresEffectTraits?!m.selectors.every((s:unknown)=>typeof s==='string'&&['fortitude','reflex','will'].includes(s)):!('all' in m.predicate&&m.predicate.all.length===0))return 'Unbound effect predicate';
   }else if(m.kind==='damage-defense'){
    if(!validCompiledDefense(m))return 'Invalid damage defense member';

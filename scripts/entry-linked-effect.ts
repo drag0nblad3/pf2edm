@@ -50,12 +50,12 @@ export function variantRules(item:LinkedSource,effect:LinkedSource):readonly Rul
 }
 /** A number the text must state, in the words of its kind of rule. Every
  * pattern consumes what it read, so words left over are words nobody read. */
-type Clause={text:string};
+type Clause={text:string;/** Amounts already read, which one printed bonus may give to several statistics. */given?:string[]};
 const escape=(x:string)=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 const words=(x:string)=>x.split('-').map(escape).join('[ -]');
 /** "petrified" is also printed as "petrification", "poison" as "poisons". */
 const stem=(x:string)=>x==='electricity'?'electric(?:ity|al)':words(x.replace(/(?:ied|ed|y|e)$/,''))+'[a-z]*';
-const statistics:Readonly<Record<string,string>>={'saving-throw':'(?:all )?(?:saving throws?|saves?)','skill-check':'(?:all )?skill checks?','land-speed':'(?:land )?speeds?','all-speeds':'(?:all )?(?:your )?speeds?',ac:'ac'};
+const statistics:Readonly<Record<string,string>>={'saving-throw':'(?:all )?(?:saving throws?|saves?)','skill-check':'(?:all )?skill checks?','land-speed':'(?:land )?speeds?','all-speeds':'(?:all )?(?:your )?speeds?',ac:'ac','attack-roll':'attack rolls?',damage:'damage(?: rolls?)?'};
 const saveNames=['fortitude','reflex','will'];
 const statistic=(selector:string)=>new RegExp('\\b'+(statistics[selector]??words(selector.replace(/-dc$/,'').replace(/^will$/,'willpower'))+(selector.endsWith('-dc')?' dcs?':saveNames.includes(selector)?' (?:saving throws?|saves?)':''))+'\\b');
 /** What a predicate asks for, as alternatives the text prints. A shape this
@@ -81,10 +81,11 @@ const everyTurn=({events,predicate}:Rule)=>predicate===undefined&&JSON.stringify
 /** Takes the words of one rule out of the clauses, or fails. */
 export function take(rule:Rule,clauses:Clause[]):boolean{
  const {key,value,type}=rule;
- const cut=(patterns:readonly RegExp[]):boolean=>{
+ const cut=(patterns:readonly RegExp[],given?:string):boolean=>{
   const clause=clauses.find(c=>patterns.every(p=>p.test(c.text)));
   if(!clause)return false;
   for(const p of patterns)clause.text=clause.text.replace(p,' ');
+  if(given)clause.given=[...clause.given??[],given];
   return true;
  };
  if(typeof value!=='number'&&key!=='Sense'&&key!=='BaseSpeed')return false;
@@ -92,7 +93,13 @@ export function take(rule:Rule,clauses:Clause[]):boolean{
   const when=circumstances(rule.predicate);
   if(!when||value===0)return false;
   const amount=new RegExp('(?<![\\w+-])'+escape((value as number)>0?'+'+value:String(value))+'(?:[ -]foot| feet)? '+(type===undefined||type==='untyped'?'':type+' ')+(Number(value)>0?'bonus':'penalty')+'(?: (?:to|on|against))?\\b');
-  return cut([amount,...[rule.selector].flat().map(s=>statistic(String(s))),...when.map(w=>new RegExp('\\b'+stem(w)))]);
+  if(type===undefined&&rule.selector==='all-speeds'&&(value as number)<0&&!when.length&&cut([new RegExp('\\byour speeds are reduced by '+-(value as number)+' feet(?: \\(minimum 5 feet\\))?')]))return true;
+  const about=[...[rule.selector].flat().map(s=>statistic(String(s))),...when.map(w=>new RegExp('\\b'+stem(w)))],shared=value+' '+(type??'untyped');
+  if(cut([amount,...about],shared))return true;
+  // "A +1 status bonus to attack rolls, Fortitude saves, and Will saves against mental effects."
+  const same=clauses.find(c=>c.given?.includes(shared)&&about.every(p=>p.test(c.text)));
+  if(same)for(const p of about)same.text=same.text.replace(p,' ');
+  return !!same;
  }
  if(key==='Resistance'||key==='Weakness'){
   if(rule.predicate!==undefined)return false;
@@ -109,7 +116,7 @@ export function take(rule:Rule,clauses:Clause[]):boolean{
  if(key==='Sense')return rule.predicate===undefined&&rule.range===undefined&&rule.acuity===undefined&&['darkvision','low-light-vision'].includes(String(rule.selector))&&cut([new RegExp('\\b'+words(String(rule.selector))+'\\b')]);
  if(key==='BaseSpeed'){
   const speed=baseSpeed(rule);
-  return !!speed&&cut([new RegExp('\\b'+(rule.selector==='fly'?'(?:you can soar through the air, gaining an? )?':'')+rule.selector+' speed '+(speed.feet==='land-speed'?'equal to your (?:land )?speed':speed.atLeast?'(?:of '+speed.feet+' feet or your speed|equal to your speed or '+speed.feet+' feet), whichever is (?:greater|faster)':'of '+speed.feet+' feet'+(speed.atMost?' or your speed, whichever is lower':''))+'(?!,? or\\b)')]);
+  return !!speed&&cut([new RegExp('\\b'+(rule.selector==='fly'?'(?:you can soar through the air, gaining an? )?':'')+rule.selector+' speed '+(speed.feet==='land-speed'?'equal to your (?:land )?speed':speed.atLeast?'(?:of '+speed.feet+' feet or your speed|equal to your speed or '+speed.feet+' feet|equal to either your land speed or '+speed.feet+' feet), whichever is (?:greater|faster)':'of '+speed.feet+' feet'+(speed.atMost?' or your speed, whichever is lower':''))+'(?!,? or\\b)')]);
  }
  if(key==='TempHP'&&rule.events===undefined)return rule.predicate===undefined&&cut([new RegExp('(?<!\\d)'+value+' temporary hit points(?!,? when\\b)')]);
  if(key==='TempHP')return everyTurn(rule)&&cut([new RegExp('\\b'+value+' temporary hit points when you [a-z ]+, and again at the start of each of your turns\\b')]);
@@ -168,6 +175,7 @@ function grantsOf(rule:Rule):LinkedGrant[]|undefined{
   const speed=baseSpeed(rule);
   return speed&&!speed.atLeast&&['climb','swim','fly'].includes(String(rule.selector))?[{kind:'speed',movement:String(rule.selector),...speed}]:undefined;
  }
+ if(key==='TempHP'&&rule.events===undefined)return [{kind:'temporary-hp',value:number}];
  if(key==='TempHP')return !everyTurn(rule)?undefined:[{kind:'temporary-hp-each-turn',value:number}];
  if(key!=='FlatModifier')return;
  const selectors=[rule.selector].flat().map(String),when=rule.predicate===undefined?[]:options(rule.predicate);

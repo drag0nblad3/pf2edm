@@ -326,6 +326,11 @@ plays(checkLightEntry,publishedLight,[['equipment:Ti4gWILk69LPxKuU',{dim:20},/sh
   ['equipment:Mi9zCb0x3M40C0kL',text('+1 status','+2 status'),/expected 2/],['equipment:Mi9zCb0x3M40C0kL',text('doubled for saving throws made against fear','kept'),/against fear: expected 1/],
   ['equipment:P5nasaE0JgvkZyZp',text('+2 circumstance','+1 circumstance'),/missed/],['equipment:P5nasaE0JgvkZyZp',u=>({...u,every:'day'}),/frequency is wrong/],['equipment:eurAnvH8bK0ZctOR',u=>({...u,every:600}),/frequency is wrong/],['equipment:IxuDS3POB6EH8TVN',text('«Dazzled»','«Blinded»'),/not offered on a Feint/],
   ['equipment:2gYZiUw9yjtb0yJY',text('DC of 20','DC of 21'),/left Frightened/],['equipment:yzeZyRYOeyrpgwwO',text('+22','+24'),/against AC/],['equipment:yzeZyRYOeyrpgwwO',text('5th-rank','6th-rank'),/at rank 6/],['equipment:RgftC5CQWI57S2RD',text('1 minute','10 minutes'),/it lasts/],
+  // Timed benefits from linked effects: for the user, and for allies in an area.
+  ['equipment:JMp26rF8pRdL6osi',text('+1 status','+2 status'),/attack .*is 1, not 2/],['equipment:JMp26rF8pRdL6osi',text('within 30 feet','within 35 feet'),/edge/],['equipment:JMp26rF8pRdL6osi',text('against mental effects','against fear effects'),/will mental is 1, not 0/],['equipment:JMp26rF8pRdL6osi',text('1 round','2 rounds'),/ended before 12/],
+  ['equipment:gCzXitpdFG5hcvq7',text('You and all allies','All allies'),/the user: fortitude/],['equipment:5LCgBAYZmnVLm7xN',text('1 minute','1 round'),/outlasted 6/],
+  ['equipment:LTQDnvgZtY495c3x',text('resistance 5','resistance 4'),/damage bludgeoning .*is 5, not 4/],['equipment:LTQDnvgZtY495c3x',text('by 10 feet','by 15 feet'),/Speed penalty/],['equipment:LTQDnvgZtY495c3x',text('end of your next turn','start of your next turn'),/outlasted 6/],
+  ['equipment:aaua3vcUXyBFpRe9',text('20 feet','200 feet'),/fly speed is/],['equipment:oCwTZg3JuwLSA7Yj',u=>({...u,every:'day'}),/frequency is wrong/],['equipment:bpZjOL370dgKAO6Q',text('20 temporary','21 temporary'),/temporary Hit Points, published 21/],['equipment:bpZjOL370dgKAO6Q',text('1 hour','2 hours'),/after 7199 s it is over/],
  ] as [string,(u:PublishedUse)=>PublishedUse,RegExp][]){
   assert.equal(swap(id,u=>u),'',id);
   assert.match(swap(id,edit),message,id);
