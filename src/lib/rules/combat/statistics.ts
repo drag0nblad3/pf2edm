@@ -72,7 +72,8 @@ import { creatureDistanceFt } from './gridGeometry';
 import { checkCreatureLine } from './visibility';
 import {druidPoisonResistance} from '../../playerRules';
 import {liveCompiledModifiers,thicketUntrainedDeception} from '../integration/liveCompiledEffects';
-import { heritageSaveModifiers, heritageSaveDegree, heritageManeuverDefense, heritageAthleticsModifiers, heritageMagicSkillModifiers, heritageSeekModifiers } from '../../ancestryHeritageRules';
+import { heritageManeuverDefense } from '../../ancestryHeritageRules';
+import { practicedBrawn } from '../../ancestryCombatPassives';
 import { ancestryFeatSaveDegree, ancestrySourceCheckModifiers, ancestryIllusionModifiers, dragonsPresenceDemoralizeModifier, versatileFeatSaveModifiers } from '../../ancestryFeatEffects';
 import { inheritedEffectSaveModifiers,inheritedEffectSaveDegree } from '../imports/inheritedCheckEffects';
 import {reviewedAncestrySaveModifiers,reviewedAncestrySaveDegree,ancestryWillDefenseModifiers} from '../../ancestrySaveRules';
@@ -127,7 +128,7 @@ export function resolveCombatSkillCheck(
     ...((skill==='athletics'||skill==='acrobatics')&&(actionScope??action)==='escape'?monsterContextCheckModifiers(c,'escape'):[])
   ],[
     ...extra,
-    ...(action||actionScope?ownedCheckModifiers(c,{kind:'skill',statistic:skill,action:actionScope??action,targetTraits:target?.traits,targetState:target?.state,distanceFt:target?.distanceFt,rank:projectCombatTemporarySkill(c,skill,c.skills[skill]??0)?.rank??c.skillRanks?.[skill]}):[]),
+    ...ownedCheckModifiers(c,{kind:'skill',statistic:skill,action:actionScope??action,targetTraits:target?.traits,targetState:target?.state,distanceFt:target?.distanceFt,rank:projectCombatTemporarySkill(c,skill,c.skills[skill]??0)?.rank??c.skillRanks?.[skill]}),
     ...(action?lowHpSkillModifiers(c,skill):[]),
     ...(action?raisedShieldSkillCandidates(c,skill,actionScope??action):[]),
     ...(action||actionScope?ancestryConditionSkillModifiers(c,skill,c.conditions):[]),
@@ -135,7 +136,7 @@ export function resolveCombatSkillCheck(
     ...creatureSkillModifiers(c,skill,action||actionScope?target?.traits:undefined),
     ...(action?strixDefenderCheckModifiers(c,skill,target?.traits):[]),
     ...(action?armorSkillCandidates(c.armorCheck,c.playerAttributes?.str,skill,tenaciousActive(c),{inWater:['swim','basic:swim'].includes(actionScope??action??'')}):[]),
-    ...(skill==='athletics'?[...heritageAthleticsModifiers(c,actionScope??action),...stanceAthleticsModifiers(c,actionScope??action)]:[]),
+    ...(skill==='athletics'?[...practicedBrawn(c,actionScope??action),...stanceAthleticsModifiers(c,actionScope??action)]:[]),
     ...(['athletics','acrobatics'].includes(skill)?ancestryEscapeModifiers(c,actionScope??action):[]),
     ...(activeClassStance(c)==='Jellyfish Stance'&&(skill==='acrobatics'&&[
       'escape',
@@ -143,7 +144,6 @@ export function resolveCombatSkillCheck(
       'basic:escape',
       'basic:squeeze'
     ].includes(actionScope??action??'')||skill==='athletics'&&['escape','basic:escape'].includes(actionScope??action??''))?[{source:'feats:Jwq5o13uZF3ooln1',type:'circumstance' as const,value:2}]:[]),
-    ...(['arcana','nature','occultism','religion'].includes(skill)?heritageMagicSkillModifiers(c,action):[]),
     ...liveCompiledModifiers(c,skill,undefined,effectClock),
     ...(skill==='deception'?stanceDeceptionModifiers(c,actionScope??action):[]),
     ...entreatSkillModifiers(c,skill),
@@ -217,14 +217,14 @@ export function resolveCombatPerceptionCheck(c:Combatant,context:PerceptionCheck
  const targetTraits=context.initiative?undefined:seek?.traits??context.targetTraits;
  const state=seek?.state,distance=seek?.distanceFt;
  const seekModifiers=typeof distance==='number'&&(state==='hidden'||state==='undetected')
-   ?[...heritageSeekModifiers(c,distance,state),...keenEyesSeekModifiers(c,distance,state)]:[];
+   ?keenEyesSeekModifiers(c,distance,state):[];
  const effects=projectCombatConditions(c);
  const conditions=conditionModifiers(effects,{kind:'check',selector:'perception',attribute:'wis',
    initiative:context.initiative,hearingBased:context.hearingBased,visionOnlyPrecise:context.visionOnlyPrecise,againstActorId:context.againstActorId});
  const timed=timedConsumablePerceptionModifiers(c.conditions,!context.initiative&&(context.findingTrap===true||context.findingSecretDoor===true),context.requiresVision===true);
  const {base,candidates}=combatStatisticCandidates(c,'perception',[...conditions,...timed],[
    ...extra,
-   ...(context.initiative?[]:ownedCheckModifiers(c,{kind:'perception',statistic:'perception',action:context.action,targetTraits,effectTraits:context.effectTraits,targetState:state,distanceFt:distance})),
+   ...(context.initiative?[]:ownedCheckModifiers(c,{kind:'perception',statistic:'perception',searching:context.findingTrap?'trap':context.findingSecretDoor?'secret-door':undefined,hazard:context.findingTrap||undefined,action:context.action,targetTraits,effectTraits:context.effectTraits,targetState:state,distanceFt:distance})),
    ...seekModifiers,
    ...forebearModifiers(c,targetTraits),
    ...feyTrackerModifiers(c,seek?.traits,seek?'seek':undefined,seek?.state),
@@ -265,7 +265,7 @@ export function resolveSeekPerception(c:Combatant,targetId:string,sought?:{dista
 /** Check-only conditions do not reduce passive Perception DC. */
 export function resolveCombatPerceptionDC(c:Combatant,againstActorId?:string,extra:readonly NumericModifier[]=[]){
  const conditions=conditionModifiers(projectCombatConditions(c),{kind:'dc',selector:'perception',attribute:'wis',againstActorId});
- const {base,candidates}=combatStatisticCandidates(c,'perception',[...conditions,...timedConsumablePerceptionPenalties(c.conditions,true)],extra);
+ const {base,candidates}=combatStatisticCandidates(c,'perception',[...conditions,...timedConsumablePerceptionPenalties(c.conditions,true)],[...extra,...ownedCheckModifiers(c,{kind:'defense',statistic:'perception'})]);
  const result=stackModifiers(candidates);
  return {base,total:base+result.total,dc:10+base+result.total,trace:result.trace};
 }
@@ -301,8 +301,6 @@ export function applySaveFeatures(
   if(owned!==degree)return owned;
   const classDegree=classFeatSaveDegree(c,degree,opts?.traits);
   if(classDegree!==degree)return classDegree;
-  const heritage=heritageSaveDegree(c,degree,opts?.traits);
-  if(heritage!==degree)return heritage;
   const ancestry=ancestryFeatSaveDegree(c,degree,opts?.traits);
   if(ancestry!==degree)return ancestry;
   return reviewedAncestrySaveDegree(c,save,degree,opts?.traits,other=>applySaveFeatures(other,save,'success',opts)==='criticalSuccess',opts?.inflictedConditions,opts?.originTraits,opts?.hostileEffect===true);
@@ -476,7 +474,7 @@ export function resolveEffectSave(
    ...(save!=='reflex'&&inSpiritTrance(c)?[{source:'Spirit Trance',type:'status' as const,value:1}]:[]),
    ...ownedCheckModifiers(c,saveCheck(save,{traits,originTraits,inflictedConditions:wornContext?.inflictedConditions,magical:wornContext?.magical,spell:wornContext?.spellOrigin?true:undefined})),
    ...archetypeCheckModifiers(c,'effect-save',{effect:traits,inflicts:wornContext?.inflictedConditions}),
-   ...timedConsumableScopedSaveModifiers(c.conditions,originTraits,affliction,effectClock?.nowSeconds),...timedConsumableOutcomeSaveModifiers(c.conditions,wornContext?.inflictedConditions,save),...heritageSaveModifiers(c,traits,save,wornContext?.inflictedConditions),...versatileFeatSaveModifiers(c,save,traits),...reviewedAncestrySaveModifiers(c,save,traits,originTraits,wornContext?.inflictedConditions),...twitchyHazardDefenseModifiers(c,traits?.some(t=>['hazard','trap'].includes(t.trim().toLowerCase()))||originTraits?.some(t=>['hazard','trap'].includes(t.trim().toLowerCase()))),...ancestrySourceCheckModifiers(c,originTraits),...ancestryIllusionModifiers(c,save,traits),...liveCompiledModifiers(c,save,traits,effectClock),...monsterEffectSaveModifiers(c,save,traits,wornContext?.magical),...monsterOriginDefenseModifiers(c,save,traits?.includes('trap')?[...(originTraits??[]),'trap']:originTraits,traits),...(poison?[{source:'Poison Resistance',type:'status' as const,value:1}]:[]),{source:'barbarian:effect-save',type:'status',value:barbarianEffectSaveBonus(c,traits)}],traits,adjustments,originTraits,affliction?.kind==='exposure'?{...wornContext,initialDiseaseExposure:true}:wornContext);
+   ...timedConsumableScopedSaveModifiers(c.conditions,originTraits,affliction,effectClock?.nowSeconds),...timedConsumableOutcomeSaveModifiers(c.conditions,wornContext?.inflictedConditions,save),...versatileFeatSaveModifiers(c,save,traits),...reviewedAncestrySaveModifiers(c,save,traits,originTraits,wornContext?.inflictedConditions),...twitchyHazardDefenseModifiers(c,traits?.some(t=>['hazard','trap'].includes(t.trim().toLowerCase()))||originTraits?.some(t=>['hazard','trap'].includes(t.trim().toLowerCase()))),...ancestrySourceCheckModifiers(c,originTraits),...ancestryIllusionModifiers(c,save,traits),...liveCompiledModifiers(c,save,traits,effectClock),...monsterEffectSaveModifiers(c,save,traits,wornContext?.magical),...monsterOriginDefenseModifiers(c,save,traits?.includes('trap')?[...(originTraits??[]),'trap']:originTraits,traits),...(poison?[{source:'Poison Resistance',type:'status' as const,value:1}]:[]),{source:'barbarian:effect-save',type:'status',value:barbarianEffectSaveBonus(c,traits)}],traits,adjustments,originTraits,affliction?.kind==='exposure'?{...wornContext,initialDiseaseExposure:true}:wornContext);
  return {...result,issues:[...result.featIssues,...result.wornIssues]};
 }
 

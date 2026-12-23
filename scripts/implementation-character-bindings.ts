@@ -9,7 +9,8 @@ import {legacyAncestryLoreRows,fixedAncestrySkillGrants,fixedAncestryBonusGrants
 import {fixedAncestryCantrips,chosenAncestryCantrips,multiTraditionAncestryCantrips,rankedAncestryGrants} from '../src/lib/ancestryFeatMagic';
 import {fixedWeaponFamiliarity} from '../src/lib/ancestryWeaponFamiliarity';
 import {ARCHIVE_ANCESTRIES,ARCHIVE_HERITAGES,HERITAGE_PASSIVES} from '../src/data/characterBuilder/ancestryArchive';
-import {heritageNaturalStrikeBindings,heritageMagicBindings,heritageSaveRows,heritageSaveDegreeRows} from '../src/lib/ancestryHeritageRules';
+import ruleInventory from '../src/data/compendium/owned-rule-inventory.json';
+import {heritageNaturalStrikeBindings,heritageMagicBindings} from '../src/lib/ancestryHeritageRules';
 import {DEDICATIONS} from '../src/data/archetypes/dedications';
 import {archetypeGrantBindings,archetypeCheckBindings} from '../src/lib/rules/imports/archetypeGrants';
 import {classFeatFocusGrantBindings} from '../src/lib/rules/spellcasting/classFeatFocusGrants';
@@ -72,8 +73,13 @@ export function characterImplementationBindings(rows:readonly Row[]):Implementat
  }
  for(const r of heritageNaturalStrikeBindings)add(r.sourceId,'acquisition:heritage-natural-strike:'+r.id,'integrated');
  for(const r of heritageMagicBindings)add(heritageId(r.ancestry,r.heritage),'acquisition:heritage-innate-spell');
- for(const r of heritageSaveRows)add(heritageId(r.ancestry,r.heritage),'combat:heritage-save-modifier');
- for(const r of heritageSaveDegreeRows)add(r.sourceId,'combat:heritage-save-degree','integrated');
+ // Heritage and ancestry feature checks play from the published rules themselves.
+ const originFeatures=new Set(Object.values(ruleInventory.origins.ancestryFeatures).flat());
+ for(const r of ruleInventory.records)if(r.type==='heritage'||originFeatures.has(r.id))for(const rule of r.system.rules){
+  if(rule.key!=='FlatModifier'&&rule.key!=='AdjustDegreeOfSuccess'||rule.ignored===true)continue;
+  const save=[rule.selector].flat().some(s=>['saving-throw','fortitude','reflex','will'].includes(String(s)));
+  if(save)add(r.id,rule.key==='FlatModifier'?'combat:heritage-save-modifier':'combat:heritage-save-degree','integrated');
+ }
  // Count only fields with a modeled acquisition benefit, not options,
  // description/reminder text or dedication membership alone.
  for(const d of DEDICATIONS){

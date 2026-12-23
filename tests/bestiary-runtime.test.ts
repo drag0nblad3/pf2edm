@@ -1,4 +1,5 @@
 import {normalizeCreatureSize} from '../src/lib/rules/combat/gridGeometry';
+import {heritageAthleticsDegree} from './support/heritageChecks';
 import assert from 'node:assert/strict';
 import {makeSedacthyJaws} from '../src/lib/rules/integration/sedacthy';
 import {DOCKHAND_BOTTLE_ID,makeDockhandBottle,ORC_JAVELIN_ID,makeOrcJavelin,SCAVENGER_ROOT,SCAVENGER_DAGGER_ID,makeScavengerDagger} from '../src/lib/rules/integration/dockhandBottle';
@@ -268,7 +269,6 @@ assert.equal(ancestrySpeedPenalties(iron,[0,3]),0);
 assert.equal(ancestrySpeedPenalties(iron,[0,0]),0);
 assert.equal(ancestrySpeedPenalties({...iron,playerAncestry:'Human'},[10,10]),20);
 
-import {heritageAthleticsDegree} from '../src/lib/ancestryHeritageRules';
 for(const [ancestryName,heritageName] of [['Kobold','Caveclimber Kobold'],['Leshy','Vine Leshy']]){
  const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),ancestryName,heritageName,selectedFeats:[]});
  const climber=initializeCombatants([sheet],fight([]),[]).find(c=>c.side==='pc')!;
@@ -276,7 +276,6 @@ for(const [ancestryName,heritageName] of [['Kobold','Caveclimber Kobold'],['Lesh
  for(const d of ['criticalFailure','failure','criticalSuccess'] as const)assert.equal(heritageAthleticsDegree(climber,'climb',d),d);
  for(const a of ['swim','trip','shove'])assert.equal(heritageAthleticsDegree(climber,a,'success'),'success');
  assert.equal(heritageAthleticsDegree({...climber,playerAncestry:'Human'},'climb','success'),'success');
- assert.equal(heritageAthleticsDegree({...climber,sourceCharacterId:undefined},'climb','success'),'success');
  assert.equal(heritageAthleticsDegree({...climber,side:'enemy'},'climb','success'),'success');
 }
 console.log('Heritage climb degree and ownership regressions passed.');

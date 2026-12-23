@@ -152,18 +152,18 @@ const camel=(name:string)=>name.toLowerCase().replace(/['’]/g,'').replace(/[^a
 /** Reads the answers one copy of a feat saved, in the order the source asks.
  * An answer counts only while the source still offers it. Never picked for
  * the player: a choice nobody saved stays unknown. */
-export function savedCopyChoices(source:SourceRecord,extra:string|undefined):SavedCopyChoices|undefined{
+export function savedCopyChoices(source:SourceRecord,extra:string|undefined,recorded:Readonly<Record<string,string>>={}):SavedCopyChoices|undefined{
  const sets=source.system.rules.filter(r=>r.key==='ChoiceSet'&&r.ignored!==true);
  if(!sets.length)return undefined;
- const answers=extra?.split(' | ')??[],values=new Map<string,string>(),options=new Map<string,string|undefined>();
+ const answers=extra?.split(' | ')??[],values=new Map<string,string>(Object.entries(recorded)),options=new Map<string,string|undefined>();
  for(const [i,set] of sets.entries()){
-  const answer=answers[i],offered=Array.isArray(set.choices)&&set.choices.some(c=>(c as {value?:unknown}).value===answer);
+  const answer=answers[i]??(typeof set.flag==='string'?recorded[set.flag]:undefined),offered=Array.isArray(set.choices)&&set.choices.some(c=>(c as {value?:unknown}).value===answer);
   if(answer!==undefined&&offered)values.set(typeof set.flag==='string'?set.flag:camel(source.name),answer);
   if(typeof set.rollOption==='string')options.set(set.rollOption,offered?answer:undefined);
  }
  return {
   written:rule=>{
-   const text=JSON.stringify(rule).replace(/\{item\|flags\.system\.rulesSelections\.([A-Za-z0-9]+)\}/g,(all,flag:string)=>values.get(flag)??all);
+   const text=JSON.stringify(rule).replace(/\{item\|flags\.system\.rulesSelections\.([A-Za-z0-9.]+)\}/g,(all,flag:string)=>values.get(flag)??all);
    return text.includes('rulesSelections.')?undefined:JSON.parse(text);
   },
   reads:rule=>{const text=JSON.stringify(rule);return text.includes('rulesSelections.')||[...options.keys()].some(o=>text.includes(JSON.stringify(o).slice(0,-1)+':'));},

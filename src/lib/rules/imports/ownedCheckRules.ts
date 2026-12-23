@@ -1,4 +1,4 @@
-import type {DegreeOfSuccess,SaveKey,SkillKey,WeaponAttack} from '../../../types/pf2e';
+import type {Combatant,DegreeOfSuccess,SaveKey,SkillKey,WeaponAttack} from '../../../types/pf2e';
 import type {RuleContext,RuleElement,RuleSource} from '../core/contracts';
 import {RuleRegistry} from '../core/ruleRegistry';
 import type {DegreeAdjustment} from '../resolution/checks';
@@ -11,6 +11,8 @@ import {savedCopyChoices,type SavedCopyChoices} from './ownedChoiceGrants';
 import {ownedInventoryRevision,verifiedOwnedRecord} from './ownedRuleAdmission';
 import {liveEffectRules,type LiveEffectOwner} from './liveEffectRules';
 import type {FeatOwner,SourceRecord} from './runtimeModifiers';
+import {factQuantity,factTruth,type CheckFacts} from './ownedCheckFacts';
+import {originChoices,originConditions,originRecords,outsideSheetTotal,printedRules,type OriginOwner} from './ownedOriginRules';
 
 /** One reader for the check bonuses and degree of success changes that owned
  * feats and class features publish as Foundry rule elements.
@@ -19,7 +21,7 @@ import type {FeatOwner,SourceRecord} from './runtimeModifiers';
  * predicate is known at this check and the whole predicate is true. A fact
  * the caller cannot state is unknown, never false, so a rule that needs it
  * stays silent. Player-toggled options are never assumed. */
-export interface OwnedCheck {
+export interface OwnedCheck extends CheckFacts {
  /** 'defense' is the DC of a save that someone else's action rolls against. */
  kind:'save'|'defense'|'skill'|'perception';
  statistic:SaveKey|SkillKey|'perception'|'lore';
@@ -52,7 +54,9 @@ export interface OwnedCheck {
  active?:ReadonlySet<string>;
  targetVoidHealing?:boolean;
 }
-export type OwnedCheckOwner=FeatOwner&LiveEffectOwner&{
+export type OwnedCheckOwner=FeatOwner&LiveEffectOwner&Pick<OriginOwner,'subclass'|'specials'|'versatileChoices'>&{
+ spellcasting?:{fontAcquisition?:{deityId:string}};
+ size?:Combatant['size'];
  traits?:readonly string[];
  conditions?:readonly {name:string;value?:number}[];
  persistentConditions?:readonly {name:string;value?:number}[];
@@ -127,7 +131,7 @@ function optionTruth(option:string,owner:OwnedCheckOwner,check:OwnedCheck):Truth
  }
  if(head==='target'&&second==='trait')return among(check.targetTraits,tail);
  if(head==='origin'&&second==='trait')return among(check.originTraits,tail);
- if(head==='target'&&second==='condition')return check.targetState===undefined||!['hidden','undetected'].includes(tail)?undefined:check.targetState===tail;
+ if(head==='target'&&second==='condition'&&['hidden','undetected'].includes(tail))return check.targetState===undefined?undefined:check.targetState===tail;
  if(head==='item'&&second==='trait')return among(check.effectTraits,tail);
  if(head==='inflicts'&&conditionSlugs.has(second))return among(check.inflicts,second);
  if(option==='magical'||option==='item:magical'){
@@ -149,7 +153,7 @@ function optionTruth(option:string,owner:OwnedCheckOwner,check:OwnedCheck):Truth
  if(head==='class'&&second)return owner.className===undefined?undefined:slugify(owner.className)===second;
  if(head==='feat'&&second)return owner.feats?.some(f=>slugify(f.name)===second);
  if(head==='proficiency'&&rankNames.includes(second))return check.rank===undefined?undefined:rankNames[check.rank/2]===second;
- return undefined;
+ return factTruth(option,owner,check);
 }
 function quantity(value:unknown,owner:OwnedCheckOwner,check:OwnedCheck):number|undefined{
  if(typeof value==='number')return value;
@@ -159,7 +163,7 @@ function quantity(value:unknown,owner:OwnedCheckOwner,check:OwnedCheck):number|u
  const condition=typeof value==='string'&&/^self:condition:([a-z-]+)$/.exec(value);
  if(condition)return (owner.conditions??owner.persistentConditions)?.reduce((n,c)=>slugify(c.name)===condition[1]?Math.max(n,c.value??1):n,0);
  const skill=typeof value==='string'&&/^skill:([a-z]+):rank$/.exec(value);
- return skill?ownerFormulaFacts(owner)['self:skill:'+skill[1]+':rank']:undefined;
+ return skill?ownerFormulaFacts(owner)['self:skill:'+skill[1]+':rank']:factQuantity(value,owner,check);
 }
 /** Three-valued Foundry predicate: unknown facts never decide a statement. */
 function truth(p:unknown,owner:OwnedCheckOwner,check:OwnedCheck):Truth{
@@ -219,7 +223,7 @@ const printedConditions:Readonly<Record<string,readonly unknown[]>>={
  'feats:vuApM8xHOZs4o6oS':[{not:'proficiency:untrained'}], // Spellmaster Dedication
 };
 const standing:OwnedCheck={kind:'skill',statistic:'athletics'};
-const holds=(r:OwnedRule,owner:OwnedCheckOwner,check:OwnedCheck):Truth=>truth([...list(r.rule.predicate??[]),...printedConditions[r.record.id]??[]],owner,r.choices?{...check,choices:r.choices}:check);
+const holds=(r:OwnedRule,owner:OwnedCheckOwner,check:OwnedCheck):Truth=>truth([...list(r.rule.predicate??[]),...printedConditions[r.record.id]??originConditions[r.record.id]??originConditions[r.record.id+'/rule:'+r.index]??[]],owner,r.choices?{...check,choices:r.choices}:check);
 const memo=new WeakMap<object,Map<string,readonly OwnedRule[]>>();
 const noFeats:NonNullable<FeatOwner['feats']>=[];
 /** The rules of every spell effect running on this creature, then its own. */
@@ -231,11 +235,19 @@ function ownedRules(owner:OwnedCheckOwner):readonly OwnedRule[]{
  * identities plus the class features its class and level always grant. */
 function passiveRules(owner:OwnedCheckOwner):readonly OwnedRule[]{
  if(owner.side!==undefined&&owner.side!=='pc'||owner.masterCombatantId)return [];
- const feats=owner.feats??noFeats,key=JSON.stringify([owner.className,owner.level,owner.playerSubclass,owner.playerSpecials,owner.playerAncestry??owner.ancestry,owner.playerHeritage??owner.heritage,ownerFormulaFacts(owner)]);
+ const feats=owner.feats??noFeats,key=JSON.stringify([owner.className,owner.level,owner.playerSubclass,owner.playerSpecials,owner.playerAncestry??owner.ancestry,owner.playerHeritage??owner.heritage,owner.subclass,owner.specials,owner.versatileChoices,ownerFormulaFacts(owner)]);
  const cache=memo.get(feats)??memo.set(feats,new Map()).get(feats)!;
  const hit=cache.get(key);if(hit)return hit;
  const mandatory=owner.className&&owner.level!==undefined?acquiredClassFeatureEdges(owner.className,owner.level).flatMap(e=>passiveClassEdgeFeat(e)??[]):[];
  const seen=new Set<string>(),out:OwnedRule[]=[];
+ const add=(record:SourceRecord,choices:SavedCopyChoices|undefined,again:boolean)=>{
+  for(const [index,published] of record.system.rules.entries()){
+   const rule=Object.hasOwn(printedRules,record.id+'/rule:'+index)?{...published,...printedRules[record.id+'/rule:'+index]}:published;
+   if(rule.ignored===true||!kinds.has(String(rule.key))||again&&!choices!.reads(rule))continue;
+   const written=choices?choices.written(rule):rule;
+   if(written)out.push({rule:written,index,record,choices});
+  }
+ };
  for(const feat of [...feats,...mandatory]){
   const found=verifiedOwnedRecord(owner,feat);
   if(!found||'code' in found||!ancestryHolds(owner,feat))continue;
@@ -245,11 +257,12 @@ function passiveRules(owner:OwnedCheckOwner):readonly OwnedRule[]{
   if(again&&(!choices||!feat.extra||seen.has(copy)))continue;
   seen.add(record.id).add(copy);
   if(record.type!=='feat'||record.parentId||record.system.actionType.value!=='passive'||!['ORC','OGL'].includes(record.publication?.license))continue;
-  for(const [index,rule] of record.system.rules.entries()){
-   if(rule.ignored===true||!kinds.has(String(rule.key))||again&&!choices!.reads(rule))continue;
-   const written=choices?choices.written(rule):rule;
-   if(written)out.push({rule:written,index,record,choices});
-  }
+  add(record,choices,again);
+ }
+ for(const record of originRecords(owner)){
+  if(seen.has(record.id)||record.system.actionType.value!=='passive'&&record.type!=='heritage')continue;
+  seen.add(record.id);
+  add(record,originChoices(record,owner),false);
  }
  cache.set(key,out);
  return out;
@@ -263,14 +276,20 @@ function counter(owner:OwnedCheckOwner,path:string):number{
   return n+found.record.system.rules.reduce((sum,r)=>sum+(r.ignored!==true&&r.key==='ActiveEffectLike'&&r.mode==='add'&&r.path===path&&typeof r.value==='number'&&!r.predicate?r.value:0),0);
  },0);
 }
+/** The value that owned rules write into a shared flag, such as the size of a
+ * barbarian's Raging Resistance; an upgrade counts when it is larger. */
+function flagValue(owner:OwnedCheckOwner,path:string):string|undefined{
+ const written=ownedRules(owner).filter(r=>r.rule.key==='ActiveEffectLike'&&r.rule.path===path&&['override','upgrade'].includes(String(r.rule.mode))&&holds(r,owner,standing)===true).map(r=>'('+String(r.rule.value)+')');
+ return written.length?written.reduce((a,b)=>'max('+a+','+b+')'):undefined;
+}
 /** Writes the owner's counters, condition values and Constitution modifier
  * into a formula. A path nobody states stays, and the formula stays unknown. */
 function stated(owner:OwnedCheckOwner,value:unknown):unknown{
  if(typeof value!=='string')return value;
  const conditions=owner.conditions??owner.persistentConditions;
- return value.replace(/@actor\.(flags\.system\.[A-Za-z.]+)/g,(_,path:string)=>String(counter(owner,path)))
+ return value.replace(/@actor\.(flags\.system\.[A-Za-z.]+)/g,(_,path:string)=>flagValue(owner,path)??String(counter(owner,path)))
   .replace(/@actor\.conditions\.([a-z-]+)\.badge\.value/g,(all,name:string)=>conditions?String(conditions.reduce((n,c)=>slugify(c.name)===name?Math.max(n,c.value??1):n,0)):all)
-  .replace(/@actor\.abilities\.con\.mod/g,all=>Number.isSafeInteger(owner.playerAttributes?.con)?'('+owner.playerAttributes!.con+')':all);
+  .replace(/@actor\.(?:system\.)?abilities\.con\.mod/g,all=>Number.isSafeInteger(owner.playerAttributes?.con)?'('+owner.playerAttributes!.con+')':all);
 }
 export interface OwnedLiveRule {
  rule:Rule;
@@ -308,6 +327,7 @@ export function ownedStrikeModifiers(owner:OwnedCheckOwner,check:OwnedCheck,sele
  return ownedModifiers(owner,check,ownedRules(owner).filter(r=>(r.live||sources.has(r.record.id))&&list(r.rule.selector).some(x=>selectorsHeld.includes(String(x)))));
 }
 const domains=(check:OwnedCheck):readonly string[]=>check.kind==='save'?['saving-throw',check.statistic]:
+ check.kind==='defense'&&check.statistic==='perception'?['perception-dc']:
  check.kind==='defense'?['saving-throw',check.statistic,check.statistic+'-dc']:
  check.kind==='perception'?['perception','perception-check','check']:
  check.statistic==='lore'?['lore','lore-skill-check','skill-check','check']:[check.statistic,check.statistic+'-check','skill-check','check'];
@@ -335,7 +355,7 @@ export function liveUntrainedLevel(owner:OwnedCheckOwner,check:OwnedCheck):numbe
  * the sheet total and are never added again. Same-type bonuses do not stack,
  * so a feat that also has a native rule still counts once. */
 export function ownedCheckModifiers(owner:OwnedCheckOwner,check:OwnedCheck):NumericModifier[]{
- return ownedModifiers(owner,check,ownedRules(owner).filter(r=>(r.rule.key==='FlatModifier'||r.rule.key==='AdjustModifier')&&reaches(r,check)).filter(r=>r.rule.key!=='FlatModifier'||Array.isArray(r.rule.predicate)&&r.rule.predicate.length>0));
+ return ownedModifiers(owner,check,ownedRules(owner).filter(r=>(r.rule.key==='FlatModifier'||r.rule.key==='AdjustModifier')&&reaches(r,check)).filter(r=>r.rule.key!=='FlatModifier'||outsideSheetTotal(r.record.id)||Array.isArray(r.rule.predicate)&&r.rule.predicate.length>0));
 }
 function ownedModifiers(owner:OwnedCheckOwner,check:OwnedCheck,rules:readonly OwnedRule[]):NumericModifier[]{
  return rules.flatMap(r=>{
@@ -380,7 +400,7 @@ function shifted(adjustment:unknown,degree:DegreeOfSuccess):DegreeOfSuccess|unde
 export function ownedCheckDegree(owner:OwnedCheckOwner,check:OwnedCheck,rolled:DegreeOfSuccess):{degree:DegreeOfSuccess;source?:string}{
  let best:{degree:DegreeOfSuccess;source?:string}={degree:rolled};
  for(const r of ownedRules(owner)){
-  if(r.rule.key!=='AdjustDegreeOfSuccess'||!only(r.rule,['key','selector','adjustment','predicate','type','ignored'])||!reaches(r,check)||
+  if(r.rule.key!=='AdjustDegreeOfSuccess'||!only(r.rule,['key','selector','adjustment','predicate','type','ignored','outcome'])||!reaches(r,check)||
    holds(r,owner,check)!==true)continue;
   const degree=shifted(r.rule.adjustment,rolled);
   if(degree===undefined||degree===rolled)continue;
