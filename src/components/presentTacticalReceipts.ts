@@ -1,3 +1,4 @@
+import {BURROW} from '../lib/rules/integration/burrowMovement';
 import {DISCOVER_LOOSE_ITEM} from '../lib/rules/integration/unattendedItemIdentity';
 import {PICKUP_ITEM,RELEASE_ITEM} from '../lib/rules/integration/unattendedItemIdentity';
 import {PLAYER_AMMUNITION_CHANGE} from '../lib/rules/integration/playerAmmunition';
@@ -166,6 +167,10 @@ export function presentTacticalReceipts({combatantSnapshot, presentedPilotReceip
         playSfx('move');
         pushLog({actorName:actor.name,side:actor.side,action:receipt.request.actionId==='basic:step'?'Step':receipt.request.actionId==='basic:fly'?'Fly':receipt.request.actionId==='basic:crawl'?'Crawl':receipt.request.actionId==='basic:tumble'?'Tumble Through':receipt.request.actionId==='basic:climb'?'Climb':receipt.request.actionId==='basic:sneak'?'Sneak':receipt.request.actionId==='basic:leap'?'Leap':receipt.request.actionId==='activity:quick-jump'?'Quick Jump':'Stride',
           detail:(receipt.status==='disrupted'?'Interrupted after ':'Moved ')+routeDistanceFt(movementMotions(receipt.changes,receipt.events)[actor.id])+' ft'+(actor.zFt?' · terrain '+actor.zFt+' ft':'')+'.'});
+      }
+      else if(receipt.request.actionId===BURROW){
+        playSfx('move');
+        pushLog({actorName:actor.name,side:actor.side,action:'Burrow (1◆)',detail:receipt.status==='disrupted'?'Interrupted.':receipt.request.choices?.surface===true?'Comes back up to the surface.':'Moves underground.'});
       }
       else if(receipt.request.actionId===PACK_SEEK){
         const found=receipt.changes.filter(c=>c.type===DISCOVER_LOOSE_ITEM).map(c=>String(c.data.name));

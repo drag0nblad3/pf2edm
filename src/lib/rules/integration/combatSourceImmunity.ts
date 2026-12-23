@@ -1,3 +1,4 @@
+import {verifiedOwnedRecord} from '../imports/ownedRuleAdmission';
 import {ownsLowLevelSource} from '../exploration/lowLevelSkillFeats';
 import {effectiveCombatSkillRank} from './temporaryMutagenSkills';
 import {adoptedFeatAccess} from '../../generalAncestryAccess';
@@ -16,7 +17,7 @@ export const SQUAWK_IMMUNITY='feats:CCmiEmS7ZgyQUfhn';
 export const SUDDEN_TERROR_IMMUNITY='feats:tXn6fJO3Q2dAvCZC';
 export const DANCE_OF_THE_MOUSEDEER_IMMUNITY='feats:1sojLNzisrsw0dhW';
 export const PEARL_DRAGONET_BREATH_IMMUNITY='feats:RaqjaXp2miOq4Bis';
-import {ALARM_IMMUNITY} from './socialSkillSourceIds';
+import {ALARM_IMMUNITY,THINK_TWICE_IMMUNITY} from './socialSkillSourceIds';
 export {ALARM_IMMUNITY} from './socialSkillSourceIds';
 const policies:ReadonlyMap<string,{seconds:number;ancestry?:string;name:string;scope?:ImmunityBinding['scope']}>=new Map([
  [GOBLIN_SONG_IMMUNITY,{seconds:3600,ancestry:'goblin',name:'Goblin Song'}],
@@ -27,12 +28,14 @@ const policies:ReadonlyMap<string,{seconds:number;ancestry?:string;name:string;s
  [SUDDEN_TERROR_IMMUNITY,{seconds:86400,ancestry:'poppet',name:'Sudden Terror'}],
  [DANCE_OF_THE_MOUSEDEER_IMMUNITY,{seconds:86400,ancestry:'wayang',name:'Dance of the Mousedeer'}],
  [PEARL_DRAGONET_BREATH_IMMUNITY,{seconds:3600,ancestry:'dragonet',name:'Dragonet Breath'}],
+ [THINK_TWICE_IMMUNITY,{seconds:86400,name:'Think Twice'}],
  [ALARM_IMMUNITY,{seconds:3600,name:'No Cause for Alarm',scope:'all-casters'}],
 ]);
 /** Preserve acquisition prerequisites; use pinned identity rather than names. */
 export function ownsSourceImmunity(actor:Combatant,sourceId:string):boolean{
  const policy=policies.get(sourceId);
  if(sourceId===ALARM_IMMUNITY)return actor.side==='pc'&&ownsLowLevelSource(actor,sourceId,1,'Skill')&&(effectiveCombatSkillRank(actor,'diplomacy')??0)>=2;
+ if(sourceId===THINK_TWICE_IMMUNITY)return actor.side==='pc'&&!!actor.feats?.some(f=>{const found=verifiedOwnedRecord(actor,f);return !!found&&!('code' in found)&&found.id===sourceId;});
  return !!policy?.ancestry&&actor.side==='pc'&&!actor.masterCombatantId&&!!actor.sourceCharacterId&&
   !!actor.playerAncestry&&!!actor.playerHeritage&&(matchesAncestryFeat([policy.ancestry],actor.playerAncestry,actor.playerHeritage)||adoptedFeatAccess(actor.feats??[],actor.level,sourceId,[policy.ancestry]))&&
   !!actor.feats?.some(f=>f.category==='Ancestry'&&!!f.slot&&f.level<=actor.level&&
