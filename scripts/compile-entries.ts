@@ -16,6 +16,7 @@ import {hasSentence,onlyFlavor,parseAfflictionEffects,parseEffects,parseItemEffe
 import overrideFile from '../src/data/compendium/ir-overrides.json';
 import {readGrantedActivity} from './entry-granted-activity';
 import {linkedGrants} from './entry-linked-effect';
+import {ammunitionFits} from './entry-ammunition-grammar.mjs';
 import {impliedActivation,parseActivation} from './entry-activation-grammar.mjs';
 import {listedDistance,parseManeuver} from './entry-maneuver-grammar.mjs';
 import {maneuverAbility,STRIKE_MANEUVER} from '../src/lib/rules/imports/maneuverAbility';
@@ -178,7 +179,7 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
  }
  // A destroyed-when-empty consumable is a finite pool per copy. Anything else
  // with uses (such as a wand) recovers by its own rule, which stays unresolved.
- const uses=d.type==='consumable'?system.uses:undefined;
+ const uses=d.type==='consumable'||d.type==='ammo'?system.uses:undefined;
  if(uses){
   if(uses.autoDestroy===true&&Number.isSafeInteger(uses.max)&&uses.max>0)resources.push({id:d.id+'/uses',scope:'source',max:uses.max,recovery:{kind:'never'}});
   else unresolved.push('Item uses not compiled');
@@ -214,6 +215,9 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
  // Using a finite consumable costs its published actions and one of its uses.
  const stock=resources.find(r=>r.id===d.id+'/uses'),access=stock&&!activation?section(html,'Access'):undefined;
  if(access)cut(access); // says who may buy it
+ // The weapons a piece of ammunition fits are printed before its activation.
+ const loads=d.type==='ammo'?section(html,'Ammunition'):undefined,fits=d.type==='ammo'&&!system.baseItem?ammunitionFits(loads?plain(loads[1]):undefined,d.name):undefined;
+ if(loads&&fits)cut(loads);
  const activate=!activation&&stock?section(html,'Activate'):undefined;
  // Text before the line could qualify it, so only reviewed flavor may stand there.
  const leading=activate?plain(html.slice(0,activate.index)):'';
@@ -263,13 +267,13 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
  const onlyToggle=!!toggled&&JSON.stringify(unresolved)===JSON.stringify(pair);
  // A linked Foundry effect restates the text; the verifier compares the two.
  const itemText=plain(html.replace(linkOnly,''));
- const factual=root?undefined:bomb?'bomb':d.type==='equipment'&&String(system.usage?.value).startsWith('etched-onto-')?'rune':stock&&!triggers.length&&!later&&(!use||use.kind==='action')?'light':undefined;
+ const factual=root?undefined:fits&&use?.kind==='action'?'ammunition':d.type==='ammo'?undefined:bomb?'bomb':d.type==='equipment'&&String(system.usage?.value).startsWith('etched-onto-')?'rune':stock&&!triggers.length&&!later&&(!use||use.kind==='action')?'light':undefined;
  const facts=factual&&!clauses.has(d.id)?parseItemFacts(factual,itemText,override):undefined;
  if(facts){
   const [action={id:d.id+'/action',source,traits:{action:[...new Set<string>(system.traits?.value??[])].sort().map(id=>({id}))},costs:stock?[{id:d.id+'/uses-cost',resource:stock.id,amount:1}]:[]}]=actions;
   // The text states each fact, so Foundry's own rules only confirm it: the verifier compares the two.
   return {...base,status:'partial',unresolvedClauses:[awaitingVerification,...facts.unplayed.map(c=>notPlayed+c)],rules:[],triggers:[],resources,
-   actions:[{...action,target:bomb?{min:1,max:1,kind:'creature'}:{min:0,max:0,kind:'self'},effects:facts.effects.map(e=>({...e,id:d.id+'/'+e.id})),automation:'automated'}]};
+   actions:[{...action,target:bomb?{min:1,max:1,kind:'creature'}:{min:0,max:0,kind:'self'},effects:facts.effects.map(e=>({...e,...(fits?{data:{fits,...e.data}}:{}),id:d.id+'/'+e.id})),automation:'automated'}]};
  }
  const injury=use?.kind==='action'&&['alchemical','consumable','injury','poison'].every(t=>traitIds.includes(t))&&traitIds.every(t=>['alchemical','consumable','injury','poison','incapacitation','sleep'].includes(t));
  // A creature's venom has no action of its own: its Strike delivers it.

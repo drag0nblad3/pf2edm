@@ -70,7 +70,7 @@ export function checkReferences(entry:CompiledEntry,doc:SourceDoc):string[]{
   if(pool.max!==published)fail('pool size is not the published one');
  }
  for(const action of entry.actions){
-  const kind=system.actionType?.value,use=kind===undefined&&doc.type==='consumable'?publishedUse(system):undefined,spent=(resource:string)=>action.costs.filter(c=>c.resource===resource).reduce((n,c)=>n+c.amount,0);
+  const kind=system.actionType?.value,use=kind===undefined&&(doc.type==='consumable'||doc.type==='ammo')?publishedUse(system):undefined,spent=(resource:string)=>action.costs.filter(c=>c.resource===resource).reduce((n,c)=>n+c.amount,0);
   if(spent('reaction')!==(use?.reaction??(kind==='reaction'?1:0)))fail('reaction cost differs from the source');
   if(spent('actions')!==(use?.actions??(kind==='action'?system.actions?.value??0:0)))fail('action cost differs from the source');
   for(const c of action.costs)if(!['actions','reaction'].includes(c.resource)&&!pools.has(c.resource))fail('cost names a missing pool '+c.resource);
