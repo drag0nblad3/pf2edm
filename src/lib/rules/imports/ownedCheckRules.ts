@@ -208,6 +208,7 @@ const printedConditions:Readonly<Record<string,readonly unknown[]>>={
  'feats:PPSH5vdf90KC95jJ':['action:recall-knowledge'], // Reveal Beasts
  'feats:z5meCd4ZidBAPtUt':['target:trait:humanoid'], // You're So Cute!
  'feats:TGFbFyv0AUi5gAGO':[{not:'self:armored'}], // Monk Moves
+ 'feats:MKVwxBdeUicZ7daZ':['attack:not-adamantine'], // Hardened Chassis, which has a native rule
  'feats:xoB4RDYkdAALt0U4':['choice:energy'], // Magical Resistance: one type, or more with its enhancement
  'feats:UChWjUmCHLTny5QA':['self:trait:unholy'], // Sister of the Golden Erinys Dedication
  'feats:MOAThpfl92zO5p08':[{not:'item:category:unarmed'}], // Sacred Armaments
