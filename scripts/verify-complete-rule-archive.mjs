@@ -3,7 +3,7 @@ import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import {revision} from './build-pf2e-bestiary.mjs';
-import {loadLocalization} from './primitive-localization-source.mjs';
+import {PINNED_SIDE_FILES,loadPinnedSideFile} from './primitive-localization-source.mjs';
 const hash=x=>createHash('sha256').update(x).digest('hex');
 export function verifyCompleteArchive(dir){
  const manifest=JSON.parse(fs.readFileSync(path.join(dir,'manifest.json'),'utf8'));
@@ -47,10 +47,9 @@ export function verifyCompleteArchive(dir){
  const actual={packs:packs.size,rootDocuments:roots,documents,ruleElements:rules,exclusions};
  for(const [key,n] of Object.entries(actual))if(manifest.totals[key]!==n)throw Error('Archive total mismatch '+key);
  if(resolved!==manifest.grants.counts.resolvedSource||unresolved!==manifest.grants.counts.unresolved||disabled!==manifest.grants.counts.disabled)throw Error('Grant audit count mismatch');
- // Foundry's language file sits beside the archive, outside its manifest. It is
+ // A few Foundry files sit beside the archive, outside its manifest. Each is
  // pinned by its own Git blob, which this checks.
- const glossary='static-lang-en.json';
- if(fs.existsSync(path.join(dir,glossary))){loadLocalization(path.join(dir,glossary),manifest.revision);expected.add(glossary);}
+ for(const name of Object.keys(PINNED_SIDE_FILES))if(fs.existsSync(path.join(dir,name))){loadPinnedSideFile(path.join(dir,name),manifest.revision);expected.add(name);}
  for(const name of fs.readdirSync(dir))if(!expected.has(name))throw Error('Unexpected archive entry '+name);
  console.log('Verified archive '+JSON.stringify(actual)+'; '+resolved+' resolved grant references.');
  return actual;
