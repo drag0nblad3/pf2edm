@@ -1,6 +1,7 @@
 import type {Combatant,InventoryItemEntry,CharacterSheet} from '../../../types/pf2e';
 import {lookupEquipment} from '../../equipmentCompendium';
 import {resonantStone} from '../../aeonStoneSockets';
+import {armorSpellheart} from '../effects/spellhearts';
 import {wornDefense,wornMatches} from '../imports/wornCatalog';
 import {stackModifiers,type NumericModifier} from '../resolution/modifiers';
 
@@ -30,7 +31,7 @@ type Row=Partial<typeof profiles[string]>;
 function profile(id:string|undefined){
  if(!id)return;
  const defense=wornDefense(id);
- if(!Object.hasOwn(profiles,id))return defense?.invested?{source:{id,n:defense.name,d:''},row:{} as Row,resistances:defense.resistances}:undefined;
+ if(!Object.hasOwn(profiles,id))return defense?.invested||defense?.affixed?{source:{id,n:defense.name,d:''},row:{} as Row,resistances:defense.resistances}:undefined;
  const source=lookupEquipment(id),row:Row&{evidence:string}=profiles[id];
  if(source?.type!=='equipment'||!source.usage?.startsWith('worn')||!source.t.includes('invested')||!source.d.includes(row.evidence))return;
  return {source:{id:source.id,n:source.n,d:source.d},row:row as Row,resistances:defense?.resistances??[]};
@@ -41,6 +42,7 @@ export const wornForms=(id:string|undefined):string[]=>id?[...new Set((wornDefen
 export const needsWornForm=(item:InventoryItemEntry):boolean=>{const forms=wornForms(item.equipmentSourceId);return forms.length>0&&!forms.includes(item.madeFor!);};
 export function wornPassiveSource(item:InventoryItemEntry,items:readonly InventoryItemEntry[]){
  const p=profile(item.equipmentSourceId);
+ if(wornDefense(item.equipmentSourceId??'')?.affixed)return armorSpellheart(items)?.id===item.id?{id:item.equipmentSourceId!}:undefined;
  if(!p||item.name!==p.source.n||item.quantity!==1||item.carryState!=='worn'||!item.invested||item.containerId||item.linkedConsumableId||item.linkedWeaponId||item.linkedShield)return;
  const resonant=!!item.aeonSocketId&&resonantStone(items)?.id===item.id;
  if(item.aeonSocketId&&!resonant)return;

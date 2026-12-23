@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {archiveGlossary,compileDocs,compileEntry,type SourceDoc} from '../scripts/compile-entries';
-import {certify,checkManualRefusal,checkReferences,fuzz,gapKind} from '../scripts/fuzz-compiled-content';
+import {certify,checkManualRefusal,checkReferences,effectDocs,fuzz,gapKind} from '../scripts/fuzz-compiled-content';
 import {fuzzAcrossCores} from '../scripts/fuzz-parallel';
 import {checkPassiveRules,sourcePredicate,sourceValue} from '../scripts/fuzz-passive-rules';
 import {checkCoatingEntry,pinnedCoating,type PinnedCoating} from '../scripts/fuzz-coating-entries';
@@ -35,6 +35,8 @@ import {checkAmmunitionEntry} from '../scripts/fuzz-ammunition-entries';
 import {checkLastingTalisman,type PinnedLasting} from '../scripts/fuzz-lasting-talisman-entries';
 import {checkTalismanEntry,pinnedTalisman,type PinnedTalisman} from '../scripts/fuzz-talisman-entries';
 import {checkWornEntry} from '../scripts/fuzz-worn-entries';
+import {checkSpellheartEntry,publishedHeart} from '../scripts/fuzz-spellheart-entries';
+import {spellheartUsage} from '../src/lib/rules/imports/spellheartRules';
 import overrides from '../src/data/compendium/ir-overrides.json';
 import runtimeFile from '../src/data/compendium/compiled-entries.json';
 import type {CompiledEntry} from '../src/lib/rules/core/contracts';
@@ -56,8 +58,9 @@ const rng=()=>new SeededRandom(3);
 const report=await fuzzAcrossCores(docs,entries,1,120);
 assert.deepEqual(report.failures,[]);
 // Every entry has its own seed, so order and neighbors change nothing. One doc in eight, both ways, shows it.
+// The effects, spells and runes that other entries name stay in, as in the full run.
 {
- const some=docs.filter((d,i)=>i%8===0||d.pack==='equipment-effects'||d.pack==='spell-effects'||d.type==='spell'),ids=new Set(some.map(d=>d.id)),mine=entries.filter(e=>ids.has(e.sourceId.split('/item:')[0]));
+ const reference=new Set(effectDocs(docs)),some=docs.filter((d,i)=>i%8===0||reference.has(d)),ids=new Set(some.map(d=>d.id)),mine=entries.filter(e=>ids.has(e.sourceId.split('/item:')[0]));
  const [forward,backward]=[await fuzzAcrossCores(some,mine,1,120),await fuzzAcrossCores([...some].reverse(),mine,1,120)],ran=new Set(mine.map(e=>e.sourceId));
  assert.ok(forward.executable.run>=60,String(forward.executable.run));
  assert.deepEqual(backward.executable,forward.executable,'order does not matter');
@@ -328,6 +331,11 @@ plays(checkLightEntry,publishedLight,[['equipment:Ti4gWILk69LPxKuU',{dim:20},/sh
   ['equipment:Mi9zCb0x3M40C0kL',text('+1 status','+2 status'),/expected 2/],['equipment:Mi9zCb0x3M40C0kL',text('doubled for saving throws made against fear','kept'),/against fear: expected 1/],
   ['equipment:P5nasaE0JgvkZyZp',text('+2 circumstance','+1 circumstance'),/missed/],['equipment:P5nasaE0JgvkZyZp',u=>({...u,every:'day'}),/frequency is wrong/],['equipment:eurAnvH8bK0ZctOR',u=>({...u,every:600}),/frequency is wrong/],['equipment:IxuDS3POB6EH8TVN',text('«Dazzled»','«Blinded»'),/not offered on a Feint/],
   ['equipment:2gYZiUw9yjtb0yJY',text('DC of 20','DC of 21'),/left Frightened/],['equipment:yzeZyRYOeyrpgwwO',text('+22','+24'),/against AC/],['equipment:yzeZyRYOeyrpgwwO',text('5th-rank','6th-rank'),/at rank 6/],['equipment:RgftC5CQWI57S2RD',text('1 minute','10 minutes'),/it lasts/],
+  // Timed benefits from linked effects: for the user, and for allies in an area.
+  ['equipment:JMp26rF8pRdL6osi',text('+1 status','+2 status'),/attack .*is 1, not 2/],['equipment:JMp26rF8pRdL6osi',text('within 30 feet','within 35 feet'),/edge/],['equipment:JMp26rF8pRdL6osi',text('against mental effects','against fear effects'),/will mental is 1, not 0/],['equipment:JMp26rF8pRdL6osi',text('1 round','2 rounds'),/ended before 12/],
+  ['equipment:gCzXitpdFG5hcvq7',text('You and all allies','All allies'),/the user: fortitude/],['equipment:5LCgBAYZmnVLm7xN',text('1 minute','1 round'),/outlasted 6/],
+  ['equipment:LTQDnvgZtY495c3x',text('resistance 5','resistance 4'),/damage bludgeoning .*is 5, not 4/],['equipment:LTQDnvgZtY495c3x',text('by 10 feet','by 15 feet'),/Speed penalty/],['equipment:LTQDnvgZtY495c3x',text('end of your next turn','start of your next turn'),/outlasted 6/],
+  ['equipment:aaua3vcUXyBFpRe9',text('20 feet','200 feet'),/fly speed is/],['equipment:oCwTZg3JuwLSA7Yj',u=>({...u,every:'day'}),/frequency is wrong/],['equipment:bpZjOL370dgKAO6Q',text('20 temporary','21 temporary'),/temporary Hit Points, published 21/],['equipment:bpZjOL370dgKAO6Q',text('1 hour','2 hours'),/after 7199 s it is over/],
  ] as [string,(u:PublishedUse)=>PublishedUse,RegExp][]){
   assert.equal(swap(id,u=>u),'',id);
   assert.match(swap(id,edit),message,id);
@@ -487,7 +495,7 @@ assert.throws(()=>sourcePredicate([{gte:['a',1]}],new Set()),/No oracle/);
 // Worn items: the live owner is compared with the raw source, so changing
 // either the published rule or its circumstances must be noticed.
 {
- const rows=runtime.filter(e=>e.worn&&e.rules.length&&!(reviewed[e.sourceId] as {worn?:unknown}|undefined)?.worn);
+ const rows=runtime.filter(e=>e.worn&&!spellheartUsage(e.worn.usage)&&e.rules.length&&!(reviewed[e.sourceId] as {worn?:unknown}|undefined)?.worn);
  let mutated=0;
  for(const row of rows){
   const source=docs.find(d=>d.id===row.sourceId)!,index=Number(/\/rule:(\d+):/.exec(row.rules[0].id)![1]);
@@ -504,6 +512,23 @@ assert.throws(()=>sourcePredicate([{gte:['a',1]}],new Set()),/No oracle/);
   const source=docs.find(d=>d.id===id)!,row=runtime.find(e=>e.sourceId===id)!,wrong={...source,system:{...source.system,rules:source.system.rules!.map((r:unknown,i:number)=>i===index?{...r as object,...change}:r)}} as SourceDoc;
   assert.ok(checkWornEntry(row,wrong).failures.length,id+' '+JSON.stringify(change));
  }
+}
+// Spellhearts: each number, limit and circumstance is read from the text again.
+{
+ const caught=(id:string,edits:readonly (readonly [string|RegExp,string])[],part:'armor'|'weapon')=>{
+  const row=runtime.find(e=>e.sourceId===id)!,source=docs.find(d=>d.id===id)!,said=publishedHeart(source);
+  assert.deepEqual(checkSpellheartEntry(row,source).failures,[]);
+  for(const [from,to] of edits){const text=said[part].replace(from,to);assert.notEqual(text,said[part]);assert.ok(checkSpellheartEntry(row,source,{...said,[part]:text}).failures.length,id+' '+to);}
+  return {row,source,said};
+ };
+ const fang=caught('equipment:0AxBSojJ2XhcqMvJ',[['resistance 10','resistance 5'],['persistent bleed','cold'],['+3','+2'],['void trait','fear trait']],'armor');
+ caught('equipment:0AxBSojJ2XhcqMvJ',[['2d6','1d6'],['2d6 persistent','2d6'],['the end of','the start of'],['a spell','a fire spell']],'weapon');
+ const star=caught('equipment:XJZTTkI3ERnu6iFf',[['1d8','1d6'],['fire damage','cold damage'],['a fire spell','a cold spell']],'weapon');
+ caught('equipment:5p4ORuCLOKePxUUR',[['+1','+2'],['Acrobatics','Stealth']],'armor');
+ for(const wrong of [{dc:30},{attack:20},{spells:star.said.spells.map(s=>({...s,daily:!s.daily}))},{spells:star.said.spells.map(s=>s.rank?{...s,rank:s.rank+1}:s)}])
+  assert.ok(checkSpellheartEntry(star.row,star.source,{...star.said,...wrong}).failures.length,JSON.stringify(wrong));
+ // A part that is neither played nor listed is noticed.
+ assert.ok(checkSpellheartEntry({...fang.row,rules:fang.row.rules.filter(r=>r.type!=='AfterItemSpell')},fang.source).failures.length);
 }
 
 // Timed spells: every number, the duration, the target and the price are held

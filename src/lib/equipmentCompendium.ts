@@ -145,3 +145,17 @@ export function mundaneArmorRecord(e:EquipmentRecord|undefined){
     m?.grade!=null||m?.type!=null)return;
  return {id:e.id,name:e.n,category:e.category as 'unarmored'|'light'|'medium'|'heavy',acBonus,dexCap};
 }
+type RuneTier=0|1|2|3;
+const resilientNames=['','resilient ','greater resilient ','major resilient '];
+/** A specific magic suit. Its record gives the suit's own numbers and its
+ * fundamental runes; the runes count only when its text prints the same ones. */
+export function specificArmorRecord(e:EquipmentRecord|undefined):{armor:NonNullable<ReturnType<typeof mundaneArmorRecord>>;runes:{potency:RuneTier;resilient:RuneTier;property?:string[]}}|undefined{
+ const r=e?.stats.runes as {potency?:unknown;resilient?:unknown;property?:unknown}|undefined,potency=Number(r?.potency),resilient=Number(r?.resilient);
+ if(!e||![0,1,2,3].includes(potency)||![0,1,2,3].includes(resilient)||!Array.isArray(r?.property)||e.t.some(t=>t==='artifact'||t==='rune'))return;
+ // A suit without runes prints no "+1" beyond the bonuses it grants.
+ const printed=!potency&&!resilient?/^(?!.*\+[1-3] (?!item\b|status\b|circumstance\b))/i:new RegExp('\\+'+potency+' '+resilientNames[resilient]+'(?!(?:greater |major )?resilient)','i');
+ const armor=printed.test(e.d.replace(/\s+/g,' '))?mundaneArmorRecord({...e,t:e.t.filter(t=>t!=='magical'&&t!=='invested'),stats:{...e.stats,runes:{potency:0,resilient:0,property:[]},material:{grade:null,type:null}}}):undefined;
+ if(!armor)return;
+ const property=(r.property as unknown[]).map(p=>String(p).replace(/[A-Z]/g,c=>'-'+c.toLowerCase()));
+ return {armor,runes:{potency:potency as RuneTier,resilient:resilient as RuneTier,...(property.length?{property}:{})}};
+}
