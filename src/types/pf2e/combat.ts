@@ -289,6 +289,8 @@ export interface ConditionInstance {
   applicationId?: string;
   /** The creature type of a bane oil on this weapon. */
   baneType?: import('../../lib/rules/integration/propertyRuneCatalog').BaneType;
+  /** The precious material an alloy orb gives this weapon. */
+  weaponMaterial?: import('../../lib/rules/effects/compiledTalismans').PreciousMetal;
   /** Source-reviewed grant removable by its recipient's one-action Interact.
    * Checked removal uses the original spellDC and a normal Athletics check (not an attack). */
   interactRecovery?: 'self'|'self-athletics';

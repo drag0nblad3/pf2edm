@@ -16,6 +16,8 @@ export const triggerOptions=Object.freeze({
 export const damageTypeOption=type=>'event:damage:type:'+type;
 /** @param {string} part */
 export const naturalReachOption=part=>'event:actor:in-reach-of:'+part;
+/** @param {string} trait */
+export const targetTraitOption=trait=>'event:target:trait:'+trait;
 export const actorDistanceFact='event:actor:distance-feet';
 /** The reactor's own Wounded value, 0 when it has none. */
 export const selfWoundedFact='self:condition:wounded';

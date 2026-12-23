@@ -212,6 +212,9 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
  // Using a finite consumable costs its published actions and one of its uses.
  const stock=resources.find(r=>r.id===d.id+'/uses'),access=stock&&!activation?section(html,'Access'):undefined;
  if(access)cut(access); // says who may buy it
+ // The talisman's stock says where it goes; this line only repeats it.
+ const usage=!activation&&stock&&system.traits?.value?.includes('talisman')?section(html,'Usage'):undefined;
+ if(usage&&/^affixed to (?:a weapon|armor)$/.test(plain(usage[1])))cut(usage);
  const activate=!activation&&stock?section(html,'Activate'):undefined;
  // Text before the line could qualify it, so only reviewed flavor may stand there.
  const leading=activate?plain(html.slice(0,activate.index)):'';

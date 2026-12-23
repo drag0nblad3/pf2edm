@@ -202,8 +202,11 @@ export function resumeStrikePhase(state:readonly Combatant[],saved:Json,trigger:
  if(phase.kind==='affixed-weapon-hit'){
   if(trigger.data.window!==AFFIXED_HIT_WINDOW||trigger.data.weaponId!==phase.input.weaponId||trigger.type!=='check.degree')throw Error('Invalid affixed hit continuation');
   const paid=reactionChanges.filter(c=>c.type===AFFIXED_WEAPON_ACTIVATION),activation=affixedActivation(paid[0]?.source.id),damage=activation?.damage;
-  if(paid.length>1||paid.length&&(!damage&&!activation?.criticalSpecialization||paid[0].entityId!==phase.input.instance.actorId||paid[0].data.eventId!==trigger.id))throw Error('Invalid affixed hit receipt');
-  return settleCheck(state,phase.input,{...phase.plan,hitActivationSettled:true,...(activation?.criticalSpecialization?{grantedCriticalSpecialization:true as const}:{}),...(damage?{damageContributions:{...phase.plan.damageContributions,activatedDamage:damage}}:{})},geometry,random);
+  const attacks=paid[0]?.entityId===phase.input.instance.actorId,lent=attacks&&!!activation?.ghostTouch,grudge=paid[0]?.entityId===phase.input.targetId&&!!activation?.damageBonus;
+  if(paid.length>1||paid.length&&(!grudge&&!(attacks&&(damage||activation?.criticalSpecialization||lent))||paid[0].data.eventId!==trigger.id))throw Error('Invalid affixed hit receipt');
+  // The triggering hit already has the rune the talisman just lent its weapon.
+  const armed=lent?target(state,phase.input.instance.actorId):undefined;
+  return settleCheck(state,phase.input,{...phase.plan,hitActivationSettled:true,...(activation?.criticalSpecialization?{grantedCriticalSpecialization:true as const}:{}),...(armed?{attacker:{...phase.plan.attacker,conditions:armed.conditions,consumables:armed.consumables}}:{}),...(damage?{damageContributions:{...phase.plan.damageContributions,activatedDamage:damage}}:{})},geometry,random);
  }
  if(phase.kind==='dutiful-retaliation'){
   const retaliation=retaliationAction(trigger);
