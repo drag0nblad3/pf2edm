@@ -46,6 +46,7 @@ import {batchAncestryActionIds, DRAGONET_BREATH, INVENTIVE_OFFENSIVE} from './an
 import {effectiveCombatSkillRank} from './temporaryMutagenSkills';
 import {SUSTAIN_TERRAIN} from './terrainSustain';
 import {APPLY_POISON} from './injuryPoison';
+import {snareFacts} from './snares';
 import {ACTIVATE_AFFIXED} from './affixedArmorActivation';
 import {APPLY_COATING} from './itemCoating';
 import {STAGGERING_FIRE} from './staggeringFire';
@@ -167,6 +168,7 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
     if(d.id===GRINDYLOW_JET)for(const key of ['x','y'] as const){const v=r.choices?.[key];if(typeof v==='number')facts['jet.'+key]=v;}
     if(d.id===ASTRAL_BLINK||d.id===INNATE_TRANSLOCATE){for(const key of ['x','y'] as const){const v=r.choices?.[key];if(typeof v==='number')facts['blink.'+key]=v;}const actor=actorFor(state,r.actorId);if(actor)facts['trait.raging']=hasCondition(actor,'Raging');}
     if(d.id===ACTIVATE_OBJECT_ITEM)objectItemFacts(r.choices,facts);
+    snareFacts(d.id,r.choices,facts);
     if(d.id===OBJECT_STRIKE_ACTIVITY){for(const k of ['x','y'] as const){const v=r.choices?.[k];if(typeof v==='number')facts['object.'+k]=v;}}
     if(d.id===CLEAR_DEBRIS){for(const k of ['x','y'] as const){const v=r.choices?.[k];if(typeof v==='number')facts['debris.'+k]=v;}}
     if(d.id===HEFT_CRATE){for(const key of ['crateX','crateY','x','y'] as const){const v=r.choices?.[key];if(typeof v==='number')facts['crate.'+key]=v;}}
@@ -204,7 +206,7 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
     }
     if(d.effects.some(e=>e.type===EQUIPMENT_MODE_EFFECT)&&typeof r.choices?.weaponId==='string')facts['equipment.modeWeaponId']=r.choices.weaponId;
     if(d.id===SUSTAIN_TERRAIN&&typeof r.choices?.grantId==='string')facts['sustain.grantId']=r.choices.grantId;
-    if(d.id===ACTIVATE_AFFIXED&&r.choices?.itemId!==undefined)facts['affixed.itemId']=r.choices.itemId;
+    if(d.id===ACTIVATE_AFFIXED&&r.choices?.itemId!==undefined){facts['affixed.itemId']=r.choices.itemId;if(r.choices.material!==undefined)facts['affixed.material']=r.choices.material;}
     if(d.id===APPLY_COATING)for(const key of ['itemId','ownerId','weaponId'])if(r.choices?.[key]!==undefined)facts['coating.'+key]=r.choices[key];
     if(d.id===APPLY_POISON){if(typeof r.choices?.itemId==='string')facts['poison.itemId']=r.choices.itemId;if(typeof r.choices?.weaponId==='string')facts['poison.weaponId']=r.choices.weaponId;}
     if(d.id===SCAMPER||d.id===MONSTER_SCAMPER){

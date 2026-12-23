@@ -17,11 +17,12 @@ export interface ItemSpellActivation {useId:string;equipmentId:string;activation
 const targets=new Map<string|undefined,string>(programs.records.map(r=>[r.sourceId,r.target]));
 /** A timed spell from its compiled entry, as the item casts it: on the wearer
  * alone where the text says so, and for the time the text gives. */
-function timedSpell(base:SpellEntry,use:ItemSpellActivation):Partial<SpellEntry>{
+function timedSpell(base:SpellEntry,use:ItemSpellActivation,rank:number):Partial<SpellEntry>{
  const effect=base.compiledEffect;
  if(!effect||use.recipient==='utility')return {};
- return {rankProfiles:undefined,castVariants:undefined,...(use.recipient==='bearer'?{targetType:'self' as const,rangeFt:0}:{}),
-  ...(use.seconds?{compiledEffect:{...effect,duration:{kind:'origin-start-or-elapsed' as const,seconds:use.seconds,rounds:use.seconds/6}}}:{})};
+ const cast={targetType:base.targetType,rangeFt:base.rangeFt,...(use.recipient==='bearer'?{targetType:'self' as const,rangeFt:0}:{}),
+  compiledEffect:use.seconds?{...effect,duration:{kind:'origin-start-or-elapsed' as const,seconds:use.seconds,rounds:use.seconds/6}}:effect};
+ return {...cast,castVariants:undefined,rankProfiles:[{rank,mode:'fixed',variants:[{actions:use.cost,...cast}]}]};
 }
 /** How this use casts, or undefined when its spell cannot be cast this way. */
 function activation(u:CompiledUse):ItemSpellActivation|undefined{
@@ -76,7 +77,7 @@ export function itemActivationCastOptions(pc:CasterLike):CastOption[]{
    if(base.publishedSpellSourceId!==use.spellSourceId)return;
    const key=itemSpellKey(link.id,index,use);
    // The published program owns these spells, so its recipient and duration rules apply.
-   const spell:SpellEntry={...base,...(targets.has(use.spellSourceId)?{compiledEffect:undefined,rankProfiles:undefined,castVariants:undefined}:timedSpell(base,use)),id:base.id+'-item-'+link.id,rank,actions:use.cost,
+   const spell:SpellEntry={...base,...(targets.has(use.spellSourceId)?{compiledEffect:undefined,rankProfiles:undefined,castVariants:undefined}:timedSpell(base,use,rank)),id:base.id+'-item-'+link.id,rank,actions:use.cost,
     itemActivation:{equipmentId:use.equipmentId,useId:use.useId,carriedItemId:link.id,activationName:use.activationName,rank,cost:use.cost,traits:[...use.traits],recipient:use.recipient,...(use.mode?{mode:use.mode}:{}),...(use.seconds?{seconds:use.seconds}:{})}};
    const used=pc.daily?.innateUsed?.[key]??0,remaining=use.frequency==='daily'?(Number.isSafeInteger(used)&&used===0?1:0):Infinity;
    out.push({key,kind:'item',casterIndex:-1,spell,ranks:[],defaultRank:rank,remaining,usable:remaining>0,activationItemId:link.id});

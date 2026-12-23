@@ -25,6 +25,8 @@ export interface Combatant {
   /** Summoner/eidolon shared Hit Points: the greatest damage one effect has dealt the pair so far,
    * so a second hit from the same effect only adds the excess (the effect applies once). */
   sharedPoolDamage?: {effect:string;amount:number};
+  /** Snares this creature set in the current encounter that nothing has sprung. */
+  snares?: import('../../lib/rules/integration/snares').PlacedSnare[];
   temporaryTerrain?: import('../../lib/rules/integration/temporaryBattlefieldTerrain').TemporaryTerrainGrant[];
   /** Optional encounter-local reviewed action use history. */
   abilityResources?: import('../../lib/rules/integration/abilityResources').AbilityResourceState;
