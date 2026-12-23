@@ -15,6 +15,7 @@ import {loadLocalization} from './primitive-localization-source.mjs';
 import {hasSentence,onlyFlavor,parseAfflictionEffects,parseEffects,parseItemEffects,parseItemFacts,parseShortFlight,toggledModifier} from './entry-effects-grammar.mjs';
 import overrideFile from '../src/data/compendium/ir-overrides.json';
 import {readGrantedActivity} from './entry-granted-activity';
+import {readItemActivity} from './entry-item-activity';
 import {linkedGrants} from './entry-linked-effect';
 import {ammunitionFits} from './entry-ammunition-grammar.mjs';
 import {impliedActivation,parseActivation} from './entry-activation-grammar.mjs';
@@ -157,7 +158,7 @@ function passiveRules(raw:unknown,id:string,source:RuleSource,worn=false):RuleEl
 
 /** All of them, or nothing. */
 const everyRule=(parts:readonly (RuleElement[]|undefined)[]):RuleElement[]|undefined=>parts.every(p=>p!==undefined)?parts.flat():undefined;
-export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverrides[string],glossary?:(key:string,name:string,root:SourceDoc)=>Reading|undefined,texts:Glossary={},linked?:SourceDoc):CompiledEntry|undefined{
+export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverrides[string],glossary?:(key:string,name:string,root:SourceDoc)=>Reading|undefined,texts:Glossary={},linked?:SourceDoc,areaOf:(link:string)=>string|undefined=()=>undefined):CompiledEntry|undefined{
  const kind=root?(root.type==='hazard'?'hazard':'creature'):sourceKind(d);
  if(!kind)return;
  const base={sourceId:d.id,sourceKind:kind};
@@ -285,6 +286,13 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
  }
  const flight=d.type==='feat'&&activation==='action'&&JSON.stringify(unresolved)===JSON.stringify(pair)?parseShortFlight(text,published,override?.flavor) as EffectDefinition[]|undefined:undefined;
  const used=use?.kind==='action'&&!triggers.length&&!injury&&(!unresolved.length||onlyToggle)?(linked&&!override?.unplayed?linkedUse(d,linked,withoutFlavor(itemText,override?.flavor)):undefined)??parseItemEffects(itemText,override)??lentUse(d,html.replace(linkOnly,'')):undefined;
+ // A whole text that is one save against an area is an activity of its own.
+ const burst=use?.kind==='action'&&d.type==='consumable'&&!used&&!triggers.length&&!injury&&!unresolved.length&&!later&&!override?.unplayed?.length?readItemActivity(d,html,use.amount||1,areaOf,override?.flavor):undefined;
+ if(burst&&'data' in burst){
+  return {...base,status:'partial',unresolvedClauses:[awaitingVerification],rules:[],triggers:[],resources,
+   actions:[{...actions[0],traits:{action:[...new Set([...system.traits?.value??[],...use!.traits,...burst.traits])].sort().map(id=>({id}))},costs:actions[0].costs.map(c=>c.resource==='actions'?{...c,amount:burst.actions}:c),
+    target:{min:0,max:0,kind:'area'},effects:[{id:d.id+'/save',type:'save.activity',data:burst.data}],automation:'automated'}]};
+ }
  const parsedEffects=(flight??venom??(unresolved.length&&!onlyToggle?undefined:triggers.length?parseEffects(use?itemText:text,override?.flavor,root?.name):injury?parseAfflictionEffects(itemText,override?.flavor):used?.effects)) as EffectDefinition[]|undefined;
  const falling=triggers.length&&parsedEffects?settledBeforeFalling(triggers,parsedEffects):undefined;
  if(falling)triggers.splice(0,triggers.length,...falling.triggers.map((t,i)=>({...triggers[0],id:d.id+'/trigger:'+i,event:t.event,predicate:t.predicate})));
@@ -327,7 +335,7 @@ function linkedUse(d:SourceDoc,effect:SourceDoc,text:string):{effects:EffectDefi
 /** A timed use that lends its user a save activity, such as a breath. */
 function lentUse(d:SourceDoc,html:string):{effects:EffectDefinition[];unplayed:string[]}|undefined{
  const read=readGrantedActivity(d,html);
- return 'refused' in read?undefined:{effects:[{id:'dose',type:'item.timed-effect',data:{target:'drinker',seconds:read.seconds,grants:[{kind:'save-activity',name:read.name,activity:read.data}]}}],unplayed:[]};
+ return 'refused' in read?undefined:{effects:[{id:'dose',type:'item.timed-effect',data:{target:'drinker',seconds:read.seconds,grants:[{kind:'save-activity',name:read.name,activity:read.data}]}}],unplayed:[...read.unplayed]};
 }
 const withoutFlavor=(text:string,flavor:readonly string[]=[])=>flavor.reduce((t,s)=>t.replace(s,' '),text);
 /** The one effect item a consumable's text links to, by name or ID. */
@@ -379,6 +387,8 @@ export function compileDocs(source:Iterable<SourceDoc>,overrides:EntryOverrides=
   if(!weapon||published.length!==1||!reading.effects.some(e=>e.type==='reaction.melee-strike'))return;
   return {...reading,effects:reading.effects.map(e=>e.type==='reaction.melee-strike'?{...e,data:{...e.data,weapon}}:e)};
  };
+ const areas=new Map(docs.filter(d=>d.type==='spell'&&d.system.area).map(d=>[d.name,'@Template['+d.system.area.type+'|distance:'+d.system.area.value+']']));
+ const areaOf=(link:string)=>areas.get(/\.Item\.([^\]]+)\]/.exec(link)?.[1]??'');
  const linkedTo=effectLinks(docs),entries:CompiledEntry[]=[],seen=new Set<string>();
  const add=(entry:CompiledEntry|undefined)=>{
   if(!entry)return;
@@ -387,7 +397,7 @@ export function compileDocs(source:Iterable<SourceDoc>,overrides:EntryOverrides=
   seen.add(entry.sourceId);entries.push(entry);
  };
  for(const d of docs){
-  add(compileEntry(d,undefined,overrides[d.id],undefined,undefined,linkedTo(d)));
+  add(compileEntry(d,undefined,overrides[d.id],undefined,undefined,linkedTo(d),areaOf));
   if(d.type==='npc'||d.type==='hazard')for(const item of d.items??[])if(item.type==='action')add(compileEntry(item,d,overrides[item.id],read,glossary));
  }
  const orphan=Object.keys(overrides).find(id=>!seen.has(id));

@@ -84,8 +84,10 @@ function duration(text){
  if(!text)return;
  // Until this creature's next turn starts; "its next turn" would be the target's.
  if(/^until the start of the (?!target|creature)[\w -]+['’]s next turn$/.test(text.trim()))return duration('for 1 round');
- const m=/^for (1 round|(\d+) rounds|1 minute)$/.exec(text.trim());
+ const m=/^for (1 round|(\d+) rounds|1 minute|1d(\d+) rounds)$/.exec(text.trim());
  if(!m)return null;
+ // Rolled when the creature fails, once for each creature.
+ if(m[3])return {durationDie:Number(m[3]),expiresOn:'caster',expiresAt:'start'};
  const rounds=m[1]==='1 round'?1:m[1]==='1 minute'?10:Number(m[2]);
  // A duration in rounds ends at the start of the source's turn (Player Core).
  return {durationRounds:rounds,expiresOn:'caster',expiresAt:'start'};
@@ -99,7 +101,10 @@ function conditionList(s,table){
 }
 function withDuration(list,d){
  if(d===null)return;
- return list.map(c=>d?{...c,...d}:SELF_ENDING.has(c.name)?c:undefined).every(Boolean)?list.map(c=>d?{...c,...d}:c):undefined;
+ // "Frightened 3 and fleeing for 1 round": fear already fades by itself, so the
+ // time belongs to the other condition.
+ const timed=c=>d&&!(list.length>1&&c.name==='Frightened');
+ return list.map(c=>timed(c)?{...c,...d}:SELF_ENDING.has(c.name)?c:undefined).every(Boolean)?list.map(c=>timed(c)?{...c,...d}:c):undefined;
 }
 const SUBJECT='(?:The creature|The target|The affected creature)';
 const spans={'1 minute':60,'10 minutes':600,'1 hour':3600,'24 hours':86400},span='('+Object.keys(spans).join('|')+')';
@@ -114,7 +119,7 @@ function immuneClause(s,name){
  const saved=new RegExp('^(?:A|Any) creature that (critically )?succeeds(?: (?:at|on) (?:its|the|this) save)? is temporarily immune'+to+' for '+span+'\\.$','i').exec(s);
  if(saved)return {seconds:spans[saved[3]],scope:saved[2]?'same-caster':'all-casters',degrees:saved[1]?['criticalSuccess']:['criticalSuccess','success']};
 }
-const TIME='(?:for (?:1 round|\\d+ rounds|1 minute)|until the start of the (?!target|creature)[\\w -]+[\'’]s next turn)';
+const TIME='(?:for (?:1 round|\\d+ rounds|1d\\d+ rounds|1 minute)|until the start of the (?!target|creature)[\\w -]+[\'’]s next turn)';
 /** "Dazzled for 1 minute and stunned 1": each list with its own duration. */
 function timedConditions(text,table){
  const split=new RegExp('^(.+?) ('+TIME+') and (.+?)(?: ('+TIME+'))?$').exec(text);
@@ -146,7 +151,7 @@ function degreeBody(raw,table,hasDamage,failure){
   const more=timedConditions(m[1],table)??simpleConditionList(m[1],table);
   if(!more)return;
   const kept=failure.conditions.map(c=>{const n=more.find(x=>x.name===c.name);return n?{...c,...n}:c;}),added=more.filter(c=>!failure.conditions.some(x=>x.name===c.name));
-  return added.every(c=>c.durationRounds||SELF_ENDING.has(c.name))?{...failure,conditions:[...kept,...added]}:undefined;
+  return added.every(c=>c.durationRounds||c.durationDie||SELF_ENDING.has(c.name))?{...failure,conditions:[...kept,...added]}:undefined;
  }
  const damage=hasDamage?new RegExp('^'+SUBJECT+' takes (half|full|double) damage(?:\\.$| and (?:(?:is|becomes|falls) )?(.+)\\.$)').exec(body):null;
  const said=damage?damage[2]??'':new RegExp('^'+SUBJECT+' (?:is|becomes|falls) (.+)\\.$').exec(body)?.[1];
@@ -301,7 +306,7 @@ export function readSaveActivity(item,root,flavor=[]){
   frequency=max===1?periods[per]:{...periods[per],limit:max};
  }
  const table=[];
- const lines=strip(sys.description?.value??'').map(l=>sentences(l).filter(s=>!flavor.includes(s.replace(/@UUID\[[^\]]*\.([^.\]]+)\](?:\{([^}]*)\})?/g,(_,link,label)=>label??link))).join(' ')).filter(Boolean).map(l=>tokenize(l
+ const lines=strip((sys.description?.value??'').replace(/(?<= for )\[\[\/(?:gm)?r (1d(?:4|6|8|10)) #rounds\]\]\{\1 rounds\}/g,'$1 rounds')).map(l=>sentences(l).filter(s=>!flavor.includes(s.replace(/@UUID\[[^\]]*\.([^.\]]+)\](?:\{([^}]*)\})?/g,(_,link,label)=>label??link))).join(' ')).filter(Boolean).map(l=>tokenize(l
   // Two damage enrichers for one packet read as one.
   .replace(/@Damage\[((?:[^\[\]|]|\[[^\[\]]*\])*)(?:\|[^\]]*)?\](?: damage)? (?:plus|and) @Damage\[((?:[^\[\]|]|\[[^\[\]]*\])*)(?:\|[^\]]*)?\]/,'@Damage[$1,$2]')
   .replace(/ of venom(?= that deals )/,'').replace(/\bThis [a-z ]+ forces (each [^@.]+ in an? @Template\[[^\]]*\]) to attempt /,(_,who)=>who[0].toUpperCase()+who.slice(1)+' must attempt ')
