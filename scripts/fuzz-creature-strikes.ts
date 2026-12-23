@@ -9,6 +9,7 @@ import {strikeWeaponEffectIssue,strikeWeaponTraitIssue} from '../src/lib/rules/i
 import {strikePilotIssues,STRIKE} from '../src/lib/rules/integration/atomicStrike';
 import {bindPublishedStrikeSeries,choosePublishedStrikeSeries,publishedStrikeSeriesRequest,type StrikeSeriesSelection} from '../src/lib/rules/integration/publishedStrikeSeries';
 import {STRIKE_CRITICAL_RECHARGE} from '../src/lib/rules/integration/publishedCriticalRecharge';
+import {enemySaveSpellId} from '../src/lib/rules/integration/publishedEnemySaveSpells';
 import {bindPublishedMonsterSave} from '../src/lib/rules/integration/publishedMonsterSaveAbilities';
 import {abilityResourceIssue,spendAbilityResource} from '../src/lib/rules/integration/abilityResources';
 import type {CompiledEntry,RandomSource} from '../src/lib/rules/core/contracts';
@@ -97,12 +98,18 @@ export function checkRechargeEntry(entry:CompiledEntry,doc:SourceDoc,random:Rand
  if(!breath)return {...none(),gaps:['the ability it recharges has no live action']};
  const weapons=brute.weapons.filter(w=>!w.isRanged&&!strikeWeaponTraitIssue(brute,w,encounter)&&!strikeWeaponEffectIssue(brute,w));
  if(!weapons.length)return {...none(),gaps:['no melee Strike is native']};
+ // "Or regain one expended spontaneous spell slot": the spell it casts from them.
+ const choice=/\bchooses to either\b.*\bor regain one expended spontaneous spell slot\b/.test(textOf(doc)),cast=choice?brute.abilities?.find(a=>a.type==='spell'&&a.spell?.id.startsWith('prepared-')):undefined;
+ if(choice&&!cast)return {...none(),gaps:['no spell is cast from the slots it regains']};
+ const slot=cast&&enemySaveSpellId(brute.sourceEnemyId!,cast),cases=choice?8:4;
  const failures:string[]=[],seen=new Set<string>();
  let ran=0,accepted=0;
- for(let trial=0;trial<trials||trial<trials*8&&seen.size<4;trial++){
-  const roll=(n:number)=>Math.floor(random.next()*n),weapon=weapons[roll(weapons.length)],round=2+roll(3),cools=roll(4)>0,clock=(r:number)=>({encounterId:encounter.id,round:r});
-  const resources=cools?spendAbilityResource(undefined,brute.id,key,breath.frequency,clock(round-1),3):undefined;
-  const actor={...brute,actionsRemaining:3,...(resources?{abilityResources:resources}:{})} as Combatant,ac=weapon.attackBonus+[2,10,30][roll(3)];
+ for(let trial=0;trial<trials||trial<trials*(choice?16:8)&&seen.size<cases;trial++){
+  const roll=(n:number)=>Math.floor(random.next()*n),weapon=weapons[roll(weapons.length)],round=2+roll(3),cools=roll(4)>0,clock=(r:number)=>({encounterId:encounter.id,round:r,nowSeconds:600+6*r});
+  const used=slot?roll(3)>0:false,left=choice?1+roll(3):3,delay=choice&&roll(2)?2:3;
+  const cooled=cools?spendAbilityResource(undefined,brute.id,key,breath.frequency,clock(round-1),delay):undefined;
+  const resources=used?spendAbilityResource(cooled,brute.id,slot!,cast!.frequency!,clock(round-1)):cooled;
+  const actor={...brute,actionsRemaining:left,...(resources?{abilityResources:resources}:{})} as Combatant,ac=weapon.attackBonus+[2,10,30][roll(3)];
   const label=entry.sourceId+' #'+trial+' '+weapon.name+(cools?'':' ready');
   try{
    const run=dispatchCombatAction(initialCombatantSnapshot([actor,foe(0,ac)]),strikeRequest('strike-'+trial,brute.id,'foe-0',weapon.id),0,geometry(round),random);
@@ -110,10 +117,14 @@ export function checkRechargeEntry(entry:CompiledEntry,doc:SourceDoc,random:Rand
    ran++;
    const receipt=run.snapshot.receipts.at(-1)!,critical=receipt.events.some(e=>e.type==='check.after'&&e.data.kind==='attack'&&e.data.degree==='criticalSuccess'),after=run.snapshot.state.find(c=>c.id===brute.id)!;
    const waits=!!after.abilityResources&&!!abilityResourceIssue(after.abilityResources,brute.id,key,breath.frequency,clock(round));
-   if(waits!==(cools&&!critical))throw Error((critical?'a critical hit':'no critical hit')+' left it '+(waits?'recharging':'ready'));
-   if(receipt.changes.some(c=>c.type===STRIKE_CRITICAL_RECHARGE)!==(cools&&critical))throw Error('the receipt does not say so');
-   seen.add(critical+' '+cools);accepted++;
+   const spent=!!after.abilityResources?.entries.some(e=>e.key===slot);
+   // The breath, unless it is ready already, or there is no action left for it now and it is ready next turn.
+   const takesSlot=critical&&used&&(!cools||left-1<2&&delay===2),takesBreath=critical&&cools&&!takesSlot;
+   if(waits!==(cools&&!takesBreath))throw Error((critical?'a critical hit':'no critical hit')+' left it '+(waits?'recharging':'ready'));
+   if(spent!==(used&&!takesSlot))throw Error('its spell slot is '+(spent?'still spent':'back'));
+   if(receipt.changes.some(c=>c.type===STRIKE_CRITICAL_RECHARGE)!==(takesSlot||takesBreath))throw Error('the receipt does not say so');
+   seen.add(critical+' '+cools+(choice?' '+used:''));accepted++;
   }catch(error){failures.push(label+': '+(error instanceof Error?error.message:String(error)));}
  }
- return {...none(),trials:ran,accepted,gaps:failures.length||seen.size===4?[]:['critical hits were not reached'],failures};
+ return {...none(),trials:ran,accepted,gaps:failures.length||seen.size===cases?[]:['critical hits were not reached'],failures};
 }

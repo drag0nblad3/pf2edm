@@ -42,7 +42,7 @@ export function publishedAura(doc:SourceDoc):PublishedAura{
  const spared=/\bnon-?(?!grothlut creature,)([a-z]+)\b/.exec(rest.replace(/grothlut usually.*$/,''))?.[1];
  const {immuneSeconds:_s,immuneAfter:_a,spares:_k,...kept}=read;
  return {...kept,degrees,feet:Number(/^(\d+) feet/.exec(text)![1]),on,once,recovery:/recovers from being sickened/.test(text),immuneAfter:after,...(seconds?{immuneSeconds:seconds}:{}),...(spared?{spares:spared}:{}),
-  enemiesOnly:true,living:/\bliving creature/i.test(text)};
+  enemiesOnly:/\b(?:an|any|each) (?:enemy|opponent|foe)\b|\b(?:enemies|opponents|foes) (?:that|who)\b/i.test(rest),living:/\bliving creature/i.test(text)};
 }
 const names=['criticalFailure','failure','success','criticalSuccess'],show=(v:unknown)=>JSON.stringify(v);
 const degreeOf=(natural:number,total:number,dc:number)=>Math.max(0,Math.min(3,(total>=dc+10?3:total>=dc?2:total<=dc-10?0:1)+(natural===20?1:natural===1?-1:0)));
@@ -64,13 +64,13 @@ export function checkAuraEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSo
  for(let trial=0;trial<trials||seen.size<4&&trial<trials*6;trial++){
   const face=(trial*7)%20,fixed:RandomSource={next:()=>(face+0.5)/20},rolled=(sides:number)=>Math.floor((face+0.5)/20*sides)+1,natural=face+1;
   const bonus=expect.dc+[-15,-5,5,15][trial%4]-10-Math.floor(random.next()*3),miss=random.next()<0.2?misses[Math.floor(random.next()*misses.length)]:undefined;
-  const moment=random.next()<0.7?expect.on[Math.floor(random.next()*expect.on.length)]:moments[Math.floor(random.next()*3)],higher=random.next()<0.3;
-  const label=entry.sourceId+' #'+trial+' '+moment+' '+natural+(bonus<0?'':'+')+bonus+(miss?' '+miss:'');
+  const moment=random.next()<0.7?expect.on[Math.floor(random.next()*expect.on.length)]:moments[Math.floor(random.next()*3)],higher=random.next()<0.3,friend=random.next()<0.25;
+  const label=entry.sourceId+' #'+trial+' '+moment+' '+natural+(bonus<0?'':'+')+bonus+(miss?' '+miss:'')+(friend?' ally':'');
   const inside=edge+1+Math.floor(random.next()*squares),x=miss==='far'?edge+squares+1+Number(moment==='enter'):inside,saves={fortitude:-50,reflex:-50,will:-50,[expect.save]:bonus} as Combatant['saves'];
-  const walks=moment==='enter',target=person({id:'target',name:'Target',side:'pc',x:walks?edge+squares+1+Number(miss==='far'):x,y:row0,zFt:0,level:higher?origin.level+1:origin.level,currentHp:5000,maxHp:5000,saves,actionsRemaining:3,
+  const walks=moment==='enter',target=person({id:'target',name:'Target',side:friend?'enemy':'pc',x:walks?edge+squares+1+Number(miss==='far'):x,y:row0,zFt:0,level:higher?origin.level+1:origin.level,currentHp:5000,maxHp:5000,saves,actionsRemaining:3,
    ...(miss==='blind'||miss==='deaf'?{conditions:[{name:miss==='blind'?'Blinded':'Deafened'}]}:{}),...(miss==='undead'?{traits:['undead']}:miss==='kin'?{traits:[expect.spares!]}:{})} as unknown as Partial<Combatant>);
-  // An ally of the creature, well inside and out of the way of any pull.
-  const ally=person({id:'ally',name:'Ally',side:'enemy',x:1,y:row0-1,zFt:0,currentHp:5000,maxHp:5000,saves});
+  // Someone out of reach, whose turn comes before the target's.
+  const ally=person({id:'ally',name:'Ally',side:'enemy',x:88,y:row0,zFt:0,currentHp:5000,maxHp:5000,saves});
   const people=moment==='end'?[target,origin,ally]:[origin,ally,target];
   const strike=(owner:string,now:number)=>({encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:owner,nowSeconds:now});
   const pass=(state:readonly Combatant[],owner:string,start=600)=>{
@@ -89,8 +89,8 @@ export function checkAuraEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSo
   const saved=(events:ReturnType<typeof go>['events'],who='target')=>events.find(e=>e.type==='check.degree'&&e.targetIds[0]===who&&e.data.aura===entry.sourceId);
   try{
    ran++;
-   const run=go(people),hit=saved(run.events),after=run.state.find(c=>c.id==='target')!,meets=!miss&&(expect.on.includes(moment)||entryOnly);
-   if(saved(run.events,'ally'))throw Error('it acted on its own side');
+   const run=go(people),hit=saved(run.events),after=run.state.find(c=>c.id==='target')!,meets=!miss&&!(friend&&expect.enemiesOnly)&&(expect.on.includes(moment)||entryOnly&&!friend);
+   if(saved(run.events,'ally'))throw Error('it acted out of its reach');
    if(!!hit!==meets)throw Error(hit?'it acted when its text does not':'it did not act');
    if(!hit){if(after.currentHp!==5000)throw Error('it hurt a creature it does not reach');continue;}
    const degree=Math.min(3,degreeOf(natural,natural+bonus,expect.dc)+(traits.includes('incapacitation')&&higher?1:0));

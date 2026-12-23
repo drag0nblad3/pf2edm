@@ -1,6 +1,9 @@
 // Abilities that are nothing but the creature's own Strikes: several of them in
 // one activity (Draconic Frenzy), or what a critical hit restores (Draconic
 // Momentum). The whole text must fit; anything else said leaves it unread.
+import type {SourceDoc} from './compile-entries';
+import type {SpellSlots} from '../src/lib/rules/imports/compiledCreatureStrikes';
+
 const COUNT:Readonly<Record<string,number>>={one:1,two:2,three:3,four:4,five:5,six:6};
 const n='('+Object.keys(COUNT).join('|')+')',who='(?:The|An?) [\\w\' -]+?|They',map="(?:[Tt]heir |[Tt]he |[Ii]ts )?(?:[\\w' -]+['’]s? )?(?:current )?";
 /** Several Strikes with their weapons in printed order. */
@@ -62,8 +65,8 @@ function readSeries(text:string,strikes:readonly string[]):StrikeSeries|undefine
  if(one&&weapons&&count&&weapons.length>1)return {weapons,min:weapons.length,penalty:-Number(one[2]),count,timing:'deferred'};
 }
 /** What scoring a critical hit with any Strike makes ready again. A creature
- * that may take a spell slot instead always takes the recharge. */
-export function readCriticalRecharge(text:string,abilities:readonly string[],rules:readonly unknown[]=[]):{ability:string;unplayed:string[]}|undefined{
+ * may regain a spell slot instead when its stat block prints one pool of them. */
+export function readCriticalRecharge(text:string,abilities:readonly string[],rules:readonly unknown[]=[],slots?:SpellSlots):{ability:string;slots?:SpellSlots;unplayed:string[]}|undefined{
  const s=text.replace(/\s+/g,' ').trim();
  // Foundry only shows a note on a critical hit.
  const [note]=rules as readonly Rule[];
@@ -71,5 +74,18 @@ export function readCriticalRecharge(text:string,abilities:readonly string[],rul
  const plain=/^The \w+ recharges their ([\w ]+) whenever they score a critical hit with a Strike\.$/.exec(s)??/^When(?:ever)? the \w+ scores a critical hit with a Strike, they recharge (?:their )?([\w ]+)\.$/.exec(s);
  const either=/^Whenever they score a critical hit with a Strike, the \w+ chooses to either recharge ([\w ]+?) (or regain [\w ]+)\.$/.exec(s);
  const ability=(plain??either)?.[1];
- return ability&&abilities.filter(a=>a===ability).length===1?{ability,unplayed:either?[either[2]]:[]}:undefined;
+ return ability&&abilities.filter(a=>a===ability).length===1?{ability,...(either&&slots?{slots}:{}),unplayed:either&&!slots?[either[2]]:[]}:undefined;
+}
+/** A spontaneous caster's one pool of slots, all of one rank, and what it can cast from them. */
+export function readSpellSlots(items:readonly SourceDoc[]):SpellSlots|undefined{
+ const entries=items.filter(i=>i.type==='spellcastingEntry'&&i.system.prepared?.value==='spontaneous');
+ if(entries.length!==1)return;
+ const [entry]=entries,{spelldc,tradition}=entry.system,pools=Object.entries((entry.system.slots??{}) as Record<string,{max?:number}>).filter(([k,v])=>k!=='slot0'&&v.max);
+ const rank=Number(/^slot(\d+)$/.exec(pools[0]?.[0]??'')?.[1]),count=pools[0]?.[1].max;
+ if(pools.length!==1||!Number.isSafeInteger(rank)||!Number.isSafeInteger(count)||!Number.isSafeInteger(spelldc?.dc)||!Number.isSafeInteger(spelldc?.value)||!['arcane','divine','occult','primal'].includes(tradition?.value))return;
+ const spells=items.flatMap(i=>{
+  const id=/^Compendium\.pf2e\.spells-srd\.Item\.(\w+)$/.exec((i as {sourceIdReference?:string}).sourceIdReference??'')?.[1],at=i.system.location;
+  return i.type==='spell'&&id&&at?.value===entry.sourceId&&(at.heightenedLevel??i.system.level?.value)===rank&&!i.system.traits?.value?.includes('cantrip')?[{name:i.name,itemId:i.sourceId,spellSourceId:'spells:'+id}]:[];
+ });
+ return spells.length?{entryId:entry.sourceId,rank,count:count!,dc:spelldc.dc,attack:spelldc.value,tradition:tradition.value,spells}:undefined;
 }
