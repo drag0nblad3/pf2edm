@@ -139,11 +139,34 @@ export function resolveOwnerDependentRules(owner:SavedChoiceOwner,source:SourceR
 }
 export const ownedRecord=(id:string)=>records.get(id);
 
-/** The literal value the saved sheet records for one choice of an owned
- * source, only while the source still offers it. Never picked for the player. */
-export function ownedChoiceValue(owner:FeatOwner,source:SourceRecord,flag:string):string|undefined{
- const choice=source.system.rules.find(r=>r.key==='ChoiceSet'&&r.ignored!==true&&r.flag===flag);
- const matches=(owner.feats??[]).filter(f=>(f.sourceLink?.documentId??f.publishedFeatSourceId??f.id)===source.id);
- const value=matches.length===1?matches[0].extra:undefined;
- return typeof value==='string'&&Array.isArray(choice?.choices)&&choice.choices.some(c=>(c as {value?:unknown}).value===value)?value:undefined;
+/** What one owned copy of a source saved for its literal choices. */
+export interface SavedCopyChoices {
+ /** The rule with each saved value written in; undefined when one is missing. */
+ written(rule:Record<string,unknown>):Record<string,unknown>|undefined;
+ /** Whether a rule reads any of the choices. */
+ reads(rule:Record<string,unknown>):boolean;
+ /** Truth of a roll option that one of the choices sets. */
+ states(option:string):boolean|undefined;
+}
+const camel=(name:string)=>name.toLowerCase().replace(/['’]/g,'').replace(/[^a-z0-9]+(.)?/g,(_,c?:string)=>c?c.toUpperCase():'');
+/** Reads the answers one copy of a feat saved, in the order the source asks.
+ * An answer counts only while the source still offers it. Never picked for
+ * the player: a choice nobody saved stays unknown. */
+export function savedCopyChoices(source:SourceRecord,extra:string|undefined):SavedCopyChoices|undefined{
+ const sets=source.system.rules.filter(r=>r.key==='ChoiceSet'&&r.ignored!==true);
+ if(!sets.length)return undefined;
+ const answers=extra?.split(' | ')??[],values=new Map<string,string>(),options=new Map<string,string|undefined>();
+ for(const [i,set] of sets.entries()){
+  const answer=answers[i],offered=Array.isArray(set.choices)&&set.choices.some(c=>(c as {value?:unknown}).value===answer);
+  if(answer!==undefined&&offered)values.set(typeof set.flag==='string'?set.flag:camel(source.name),answer);
+  if(typeof set.rollOption==='string')options.set(set.rollOption,offered?answer:undefined);
+ }
+ return {
+  written:rule=>{
+   const text=JSON.stringify(rule).replace(/\{item\|flags\.system\.rulesSelections\.([A-Za-z0-9]+)\}/g,(all,flag:string)=>values.get(flag)??all);
+   return text.includes('rulesSelections.')?undefined:JSON.parse(text);
+  },
+  reads:rule=>{const text=JSON.stringify(rule);return text.includes('rulesSelections.')||[...options.keys()].some(o=>text.includes(JSON.stringify(o).slice(0,-1)+':'));},
+  states:option=>{const at=option.lastIndexOf(':'),saved=options.get(option.slice(0,at));return saved===undefined?undefined:saved===option.slice(at+1);},
+ };
 }
