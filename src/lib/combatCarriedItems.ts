@@ -6,6 +6,7 @@ import {wornPassiveSource} from './rules/integration/wornResistanceEquipment';
 import {wornHandwrapsSource,type HandwrapsRuneProfile} from './rules/integration/handwrapsRunes';
 import {activeAffixedMarker,isAffixedMarker} from './rules/integration/affixedWeaponActivation';
 import {affixedTalismanForArmor,affixedTalismanForWeapon} from './rules/integration/talismanAffix';
+import {armorSpellheart,weaponSpellheart} from './rules/effects/spellhearts';
 import {isAffixed} from './rules/integration/talismanStock';
 import {activeArmorTalismanMarker,isArmorTalismanMarker} from './rules/integration/affixedArmorActivation';
 import {lookupEquipment} from './equipmentCompendium';
@@ -29,10 +30,14 @@ import {ordinaryItemDrawable,packedDrinkItem,ownedDrinkStack,containerRule,conta
 import {advancedAlchemyConsumables} from './alchemistClass';
 import { ensureCharacterInventory } from './inventorySynthesis';
 import {projectCombatToolkit} from './rules/integration/combatToolkits';
+import {carriedForUse,usedInHand} from './rules/effects/usedItems';
 import {itemSpellActivations} from './rules/spellcasting/itemSpellActivation';
+import {wandInscription} from './rules/spellcasting/scrollCasting';
 import {ordinaryStaffSource} from './rules/spellcasting/staffEquipment';
 import { availableHands, weaponHands, weaponGripTraits } from './playerEquipmentRules';
-export interface CombatCarriedItem {wornFreeHandWeaponId?:string;equipmentSourceId?:string;freshProduce?:true;wornLoreSourceId?:string;affixedToWeaponId?:string;/** On the armor its owner wears. */affixedToArmor?:true;affixedSourceId?:string;wornUseSourceId?:string;wornPassiveSourceId?:string;wornPassiveMadeFor?:string;wornPassiveResonant?:true;handwrapsRunes?:HandwrapsRuneProfile;borrowed?:true;deliveryGear?:true;valetEligible?:true;lightDose?:true;id:string;name:string;hands:1|2;drawAllowed:boolean;initialContainerId?:string;consumableId?:string;packedDoseStack?:true;preparedDoseQuantity?:number;quickHealingDose?:true;toolkit?:import('./rules/integration/combatToolkits').CombatToolkitFacts;spellActivation?:{equipmentId:string};staffSourceId?:string;fanSourceId?:string}
+export interface CombatCarriedItem {wornFreeHandWeaponId?:string;equipmentSourceId?:string;freshProduce?:true;wornLoreSourceId?:string;affixedToWeaponId?:string;/** On the armor its owner wears. */affixedToArmor?:true;affixedSourceId?:string;wornUseSourceId?:string;wornPassiveSourceId?:string;wornPassiveMadeFor?:string;wornPassiveResonant?:true;handwrapsRunes?:HandwrapsRuneProfile;borrowed?:true;deliveryGear?:true;valetEligible?:true;lightDose?:true;id:string;name:string;hands:1|2;drawAllowed:boolean;initialContainerId?:string;consumableId?:string;packedDoseStack?:true;preparedDoseQuantity?:number;quickHealingDose?:true;toolkit?:import('./rules/integration/combatToolkits').CombatToolkitFacts;spellActivation?:{equipmentId:string};/** Its activation needs it in hand, so it is drawn and stowed like any held item. */usedInHand?:true;staffSourceId?:string;fanSourceId?:string;/** A wand and the spell in it. */wand?:{equipmentSourceId:string;sourceId:string;name:string;rank:number}}
+/** Worn, inked or strapped on: never in a hand, so never drawn, stowed or dropped. */
+const onTheBody=(i:CombatCarriedItem):boolean=>!!(i.toolkit?.worn||i.wornFreeHandWeaponId||i.wornPassiveSourceId||i.wornLoreSourceId||i.handwrapsRunes||!i.usedInHand&&(i.spellActivation||i.wornUseSourceId));
 /** Temporary healing doses are created in combat, never acquired from inventory.
  * Their links are derived from the live transient stock and removed on expiry. */
 export function quickHealingDoseLink(item:ConsumableItem):CombatCarriedItem|undefined{
@@ -84,7 +89,13 @@ export function ordinaryCombatItems(pc:CharacterSheet):CombatCarriedItem[]{
  for(const weapon of pc.weapons){const dose=affixedTalismanForWeapon(pc,weapon.id);if(dose)physical.push({id:dose.item.id,name:dose.stock.name,hands:1,drawAllowed:false,consumableId:dose.stock.id,affixedToWeaponId:weapon.id,affixedSourceId:dose.stock.equipmentSourceId});}
  const armorDose=affixedTalismanForArmor(pc);
  if(armorDose)physical.push({id:armorDose.item.id,name:armorDose.stock.name,hands:1,drawAllowed:false,consumableId:armorDose.stock.id,affixedToArmor:true,affixedSourceId:armorDose.stock.equipmentSourceId});
+ for(const heart of [armorSpellheart(inventory),...pc.weapons.map(w=>weaponSpellheart(inventory,w.id))]){
+  if(!heart)continue;
+  const casts=itemSpellActivations(heart.equipmentSourceId).find(use=>use.recipient!=='utility');
+  physical.push({id:heart.id,name:heart.name,hands:1,drawAllowed:false,affixedSourceId:heart.equipmentSourceId,...(heart.affixedToWeaponId?{affixedToWeaponId:heart.affixedToWeaponId}:{affixedToArmor:true as const}),...(casts?{spellActivation:{equipmentId:casts.equipmentId}}:{})});
+ }
  for(const link of physical){const item=inventory.find(i=>i.id===link.id),staff=item&&ordinaryStaffSource(item);if(staff)link.staffSourceId=staff.id;
+  const wand=item?.quantity===1&&link.hands===1?wandInscription(item):undefined;if(wand)link.wand=wand;
   const source=item?.equipmentSourceId&&lookupEquipment(item.equipmentSourceId);
   if(source&&source.type==='equipment'&&source.id==='equipment:6cyw0yK91cNsbvSK'&&source.usage==='held-in-one-hand'&&link.hands===1&&item?.quantity===1&&item.name===source.n)link.equipmentSourceId=source.id;
   if(source&&source.type==='equipment'&&publishedHandFan(source.id)&&link.hands===1&&item?.name===source.n)link.fanSourceId=source.id;
@@ -102,13 +113,13 @@ export function ordinaryCombatItems(pc:CharacterSheet):CombatCarriedItem[]{
  // the encounter, but only while invested when its source requires it.
  for(const item of inventory){
   const review=itemSpellActivations(item.equipmentSourceId).find(use=>use.recipient!=='utility');
-  if(!review||review.resonant&&resonantStone(inventory)?.id!==item.id||wayfinderInterference(inventory,item.id)||item.quantity!==1||item.carryState!=='worn'||review.invested&&!item.invested||item.linkedWeaponId||item.linkedShield)continue;
+  if(!review||review.resonant&&resonantStone(inventory)?.id!==item.id||wayfinderInterference(inventory,item.id)||item.quantity!==1||review.mode==='spellheart'||!carriedForUse(item,review.usage)||review.invested&&!item.invested||item.linkedWeaponId||item.linkedShield)continue;
   const existing=physical.find(i=>i.id===item.id);
-  if(existing)existing.spellActivation={equipmentId:review.equipmentId};
-  else physical.push({id:item.id,name:item.name,hands:1,drawAllowed:false,spellActivation:{equipmentId:review.equipmentId}});
+  if(existing)Object.assign(existing,{spellActivation:{equipmentId:review.equipmentId}},usedInHand(review.usage)?{usedInHand:true}:{});
+  else if(!usedInHand(review.usage))physical.push({id:item.id,name:item.name,hands:1,drawAllowed:false,spellActivation:{equipmentId:review.equipmentId}});
  }
  for(const item of inventory){const source=wornPassiveSource(item,inventory);if(source&&inventory.filter(i=>i.id===item.id).length===1){const facts={wornPassiveSourceId:source.id,...(source.madeFor?{wornPassiveMadeFor:source.madeFor}:{}),...(source.resonant?{wornPassiveResonant:true as const}:{})};const existing=physical.find(i=>i.id===item.id);if(existing)Object.assign(existing,facts);else physical.push({id:item.id,name:item.name,hands:1,drawAllowed:false,...facts});}}
- for(const item of inventory){const source=wornUseSource(item);if(source&&inventory.filter(i=>i.id===item.id).length===1){const existing=physical.find(i=>i.id===item.id);if(existing)existing.wornUseSourceId=source;else physical.push({id:item.id,name:item.name,hands:1,drawAllowed:false,wornUseSourceId:source});}}
+ for(const item of inventory){const use=wornUseSource(item);if(use&&inventory.filter(i=>i.id===item.id).length===1){const existing=physical.find(i=>i.id===item.id);if(existing)Object.assign(existing,{wornUseSourceId:use.sourceId},use.inHand?{usedInHand:true}:{});else if(!use.inHand)physical.push({id:item.id,name:item.name,hands:1,drawAllowed:false,wornUseSourceId:use.sourceId});}}
  for(const item of inventory){const handwraps=wornHandwrapsSource(item,inventory);if(handwraps){const existing=physical.find(i=>i.id===item.id);if(existing)existing.handwrapsRunes=handwraps;else physical.push({id:item.id,name:item.name,hands:1,drawAllowed:false,handwrapsRunes:handwraps});}}
  // Lore equipment uses the same physical checkpoint as other immutable
  // worn benefits. Require the explicit invested inventory row, not synthesis
@@ -136,7 +147,7 @@ import {publishedNpcDoses,publishedNpcDoseStockValid} from './rules/integration/
 export function changeOrdinaryHeldItem(actor:Combatant,itemId:string,draw:boolean){
  if(actor.masterCombatantId||actor.side!=='pc'&&!publishedNpcDoseStockValid(actor)||!actor.heldWeaponHands&&!publishedNpcDoseStockValid(actor))return null;
  const item=actor.carriedItems?.find(i=>i.id===itemId),held=actor.heldItemHands??{};
- if(!item||item.id.startsWith('battlefield-item:')||item.freshProduce||item.affixedSourceId||item.wornFreeHandWeaponId||item.wornUseSourceId||item.wornPassiveSourceId||item.wornLoreSourceId||item.handwrapsRunes||item.toolkit?.worn||item.spellActivation||draw===Object.prototype.hasOwnProperty.call(held,itemId)||draw&&(!item.drawAllowed||availableHands(actor)<item.hands))return null;
+ if(!item||item.id.startsWith('battlefield-item:')||item.freshProduce||item.affixedSourceId||onTheBody(item)||draw===Object.prototype.hasOwnProperty.call(held,itemId)||draw&&(!item.drawAllowed||availableHands(actor)<item.hands))return null;
  if(draw&&(actor.reservedDose==='gear:'+itemId||actor.gearLoans?.some(l=>l.item===itemId)))return null;
  if(draw&&item.consumableId){
   if(actor.reservedDose===item.consumableId)return null;
@@ -199,7 +210,7 @@ export function carriedItemCheckpointIssue(state:readonly Combatant[],authority:
   if(expected?.some(i=>i.consumableId&&held?.[i.id]&&exhaustedLinkedConsumable(actor,i.consumableId)))return 'Exhausted consumable occupies a hand.';
   if(items===undefined&&held===undefined){if(expected?.length)return 'Checkpoint lacks ordinary equipment ownership; restart or restore a compatible encounter.';continue;}
   if(!expected||actor.side!=='pc'&&!npc||actor.masterCombatantId||!Array.isArray(items)||JSON.stringify(items.filter(i=>!i.freshProduce))!==JSON.stringify(expected.filter(i=>!i.freshProduce))||JSON.stringify(items.filter(i=>i.freshProduce))!==JSON.stringify(expected.filter(i=>i.freshProduce))||items.some(i=>i.freshProduce&&held?.[i.id]!==1))return 'Ordinary equipment ownership differs from character sheet.';
-  if(held!==undefined&&(!held||typeof held!=='object'||Array.isArray(held)||Object.entries(held).some(([id,h])=>!expected.some(i=>i.id===id&&i.hands===h&&!i.toolkit?.worn&&!i.spellActivation&&!i.affixedSourceId&&!i.wornFreeHandWeaponId&&!i.wornUseSourceId&&!i.wornPassiveSourceId&&!i.wornLoreSourceId&&!i.handwrapsRunes))))return 'Invalid ordinary held item.';
+  if(held!==undefined&&(!held||typeof held!=='object'||Array.isArray(held)||Object.entries(held).some(([id,h])=>!expected.some(i=>i.id===id&&i.hands===h&&!i.affixedSourceId&&!onTheBody(i)))))return 'Invalid ordinary held item.';
   const used=Object.values(held??{}).reduce((n,h)=>n+h,0)+Object.values(actor.heldWeaponHands??{}).reduce((n,h)=>n+h,0)+Number(!!actor.shieldHeld)+(actor.combatGrabHands??0)+lightHandCount(actor.conditions);
   if((Object.keys(held??{}).length||lightHandCount(actor.conditions))&&used>2)return 'Ordinary equipment exceeds available hands.';
  }
@@ -208,13 +219,13 @@ export function carriedItemCheckpointIssue(state:readonly Combatant[],authority:
 export interface OrdinaryCarrySettlement {itemId:string;held:boolean;hands:1|2;unpacked?:true}
 export function ordinaryCarrySettlement(actor:Combatant):OrdinaryCarrySettlement[]|undefined{
  if(!actor.carriedItems)return;
- return actor.carriedItems.filter(i=>!i.affixedSourceId&&!i.borrowed&&i.preparedDoseQuantity===undefined&&!i.quickHealingDose&&!i.freshProduce&&!i.toolkit?.worn&&!i.spellActivation&&!i.wornFreeHandWeaponId&&!i.wornUseSourceId&&!i.wornPassiveSourceId&&!i.wornLoreSourceId&&!i.handwrapsRunes).map(i=>({itemId:i.id,held:Object.prototype.hasOwnProperty.call(actor.heldItemHands??{},i.id),hands:i.hands,...(actor.unpackedItemIds?.includes(i.id)?{unpacked:true as const}:{})}));
+ return actor.carriedItems.filter(i=>!i.affixedSourceId&&!i.borrowed&&i.preparedDoseQuantity===undefined&&!i.quickHealingDose&&!i.freshProduce&&!onTheBody(i)).map(i=>({itemId:i.id,held:Object.prototype.hasOwnProperty.call(actor.heldItemHands??{},i.id),hands:i.hands,...(actor.unpackedItemIds?.includes(i.id)?{unpacked:true as const}:{})}));
 }
 /** Apply a validated settlement to currently owned items, preserving unrelated
  * inventory and quantities. Never reconstruct equipment from a combat payload. */
 export function applyOrdinaryCarrySettlement(pc:CharacterSheet,changes:readonly OrdinaryCarrySettlement[]):CharacterSheet{
  const items=ensureCharacterInventory(pc),expected=ordinaryCombatItems(pc),byId=new Map(changes.map(c=>[c.itemId,c]));
- if(changes.length!==byId.size||changes.some(c=>!expected.some(i=>!i.affixedSourceId&&!i.wornFreeHandWeaponId&&!i.wornUseSourceId&&!i.wornPassiveSourceId&&!i.wornLoreSourceId&&!i.handwrapsRunes&&!i.toolkit?.worn&&!i.spellActivation&&i.id===c.itemId&&i.hands===c.hands&&(!c.unpacked||i.initialContainerId&&i.drawAllowed))||typeof c.held!=='boolean'))return pc;
+ if(changes.length!==byId.size||changes.some(c=>!expected.some(i=>!i.affixedSourceId&&!onTheBody(i)&&i.id===c.itemId&&i.hands===c.hands&&(!c.unpacked||i.initialContainerId&&i.drawAllowed))||typeof c.held!=='boolean'))return pc;
  const inventory=items.map(i=>{
   const change=byId.get(i.id);
   if(!change)return i;

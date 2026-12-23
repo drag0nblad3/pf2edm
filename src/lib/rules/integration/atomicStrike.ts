@@ -10,7 +10,7 @@ import {planPropertyRuneCriticalEffects,ownsCorrosiveShieldEffect} from './prope
 import {weaponRuneGrants} from './propertyRuneCatalog';
 import {DEFLECT_PROJECTILE_AC} from './deflectProjectile';
 import {flashyDodgePanacheChange,extravagantParryPanacheChange} from './swashbucklerReactions';
-import {strikeVariant,strikeVariantIssue,withVariantDamage} from './strikeVariants';
+import {strikeVariant,strikeVariantIssue,withActivatedDamage,withVariantDamage} from './strikeVariants';
 import {bespellStrikeDamage} from './bespellStrikes';
 import {preciseStrikeWeaponEligible} from '../../playerRules';
 import {finisherIds,finisherIssue,finisherPrecisionDice,confidentFailureDice,finisherSpentChange,planRetreatStep} from './swashbucklerFinishers';
@@ -32,6 +32,9 @@ import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {spiritCompanionBlessed} from './spiritCompanion';
 import {armedDefenseModifiers} from './armedDefense';
 import {PLAYER_AMMUNITION_CHANGE,ammunitionTracked,playerAmmunitionIssue,playerAmmunitionReceipt} from './playerAmmunition';
+import {readyAmmunitionIssue} from './ammunitionActivation';
+import {ammunitionStrikeDamage} from '../effects/compiledAmmunition';
+import {planStrikeAmmunition} from './strikeAmmunition';
 import {commonerMobModifiers,elementalResonanceModifiers} from './lowLevelMonsterPassives';
 import {springTrapActive} from './gunslingerInitiativeDeeds';
 import {STRIKE_CRITICAL_RECHARGE,planPublishedCriticalRecharge} from './publishedCriticalRecharge';
@@ -219,7 +222,7 @@ export function strikePilotIssues(state:readonly Combatant[],actorId:string,targ
  if(w.id===GUARD_CROSSBOW_ID&&(mode!=='ordinary'||reviewedGuardCrossbow(a)?.loaded!==true||guardBoltIssue(a,{encounterId:geometry.encounter.id,round:geometry.round})))return ['Loaded Crossbow or carried bolt unavailable'];
  const reloadBinding=publishedReloadBinding(a,w.id),carriedIssue=publishedCarriedStrikeIssue(a,w,mode,actionId,geometry);
  if(carriedIssue)return [carriedIssue];
- {const ammo=playerAmmunitionIssue(a,w,ammunitionTracked(geometry.encounter));if(ammo)return [ammo];}
+ {const ammo=playerAmmunitionIssue(a,w,ammunitionTracked(geometry.encounter))??readyAmmunitionIssue(state,a,t,w,mode,geometry.outcomeWindows===true);if(ammo)return [ammo];}
  if(isSedacthyJaws(w.id)&&!reviewedSedacthyJaws(a,w))return ['Exact Sedacthy Jaws source unavailable'];
  if(monkStrikeIds.includes(actionId)&&(mode!=='ordinary'||geometry.turnOwnerId!==a.id||!monkStrikeAvailable(a,w,actionId)))return ['Requires acquired Monk feat and eligible attack on own turn'];
  {const finisher=finisherIssue(a,t,w,actionId,mode,geometry.turnOwnerId);if(finisher)return [finisher];}
@@ -313,6 +316,8 @@ export interface PendingStrikeCheck {
  previousMovementEvidence?:import('./previousActionEvidence').PreviousMovementEvidence;
  nonlethal?:boolean;
  damageTypeChoice?:string;
+ /** Where the shooter centers a blast, chosen once the Strike has hit. */
+ blastCorner?:{x:number;y:number};
  /** Declared push distance/direction or axe recipient for a critical specialization. */
  criticalChoice?:CriticalSpecializationChoice;
 }
@@ -488,7 +493,7 @@ export function resolvePilotStrike(
    ...(options.damageTypeChoice===undefined?{}:{damageTypeChoice:options.damageTypeChoice}),
    ...(chosenCritical?{criticalChoice:chosenCritical}:{}),
    degreeAdjustments:degreeAdjustments?.map(d=>({...d})),
-   damageContributions:withVariantDamage(withVariantDamage(damageContributions,variant?.damage?.(attacker,weapon)),bespellStrikeDamage(attacker,weapon)),
+   damageContributions:withActivatedDamage(withVariantDamage(withVariantDamage(damageContributions,variant?.damage?.(attacker,weapon)),bespellStrikeDamage(attacker,weapon)),ammunitionStrikeDamage(attacker,weaponId,target)),
    ...(mode==='ordinary'&&instance.actionId===STRIKE&&geometry.turnOwnerId===attacker.id&&geometry.previousMovementEvidence?.actorId===attacker.id?{previousMovementEvidence:{...geometry.previousMovementEvidence}}:{})
  };
  if(options.deferCheck)return {status:'continue' as const,changes,events,trace:[],state:working,checkPlan:plan};
@@ -711,11 +716,13 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
    const planned=planStrikeAffliction(attacker,weapon,target,geometry,mode,instance.actionId);
    const affliction=planned&&attacker.side==='pc'?{...planned,injury:packets.some(p=>(p.type==='piercing'||p.type==='slashing')&&p.amount>0),critical}:planned;
    const saveRider=planStrikeSaveRider(attacker,weapon,geometry,critical);
+   const ammunition=planStrikeAmmunition(attacker,weaponId,targetId,critical,plan.blastCorner);
    const damagePlan:PendingStrikeDamage={
      ...(instance.actionId===TIGER_SLASH_PUSH?{tigerPushWeaponId:weaponId}:{}),
      ...(submergedWaterFootprint(target,geometry.tileMap)?{aquaticResistance:true}:{}),
      ...(affliction?{affliction}:{}),
      ...(saveRider?{saveRider}:{}),
+     ...(ammunition?{ammunition}:{}),
      ...(instance.actionId===STRIKE&&instance.mode!=='subordinate'&&!splash?{crashStrike:{weaponId,targetId}}:{}),
      targetId,
      damageType:primaryType,
@@ -750,11 +757,12 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
  // Failure effects that deal half of a precision dice pool: Certain
  // Stratagem and Confident Finisher (each halved separately).
  const missPools=[certainStratagemDice(attacker,useInt,check.degree),confidentFailureDice(attacker,instance.actionId,check.degree)].filter(n=>n>0);
- if(missPools.length&&!splash){
+ if(missPools.length&&(!splash||attacker.side==='pc')){
    const amount=missPools.reduce((sum,dice)=>sum+Math.floor(Array.from({length:dice},()=>roll(6)).reduce((n,v)=>n+v,0)/2),0);
    if(amount>0){
      const packets:DamagePacket[]=[{type:weapon.damageType,amount,precision:amount}];
      const damagePlan:PendingStrikeDamage={
+       ...(splashFollowup?{splashFollowup}:{}),
        targetId,
        damageType:weapon.damageType,
        packets,

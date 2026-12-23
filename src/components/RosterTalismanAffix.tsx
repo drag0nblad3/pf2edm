@@ -12,7 +12,7 @@ export function RosterTalismanAffix({selected,item,items,onUpdateCharacter,setNo
  const host=item.affixedToWeaponId?selected.weapons.find(w=>w.id===item.affixedToWeaponId)?.name??'unavailable weapon':items.find(i=>i.id===item.affixedToArmorId)?.name??'unavailable armor';
  return <div className="space-y-1 text-[11px] text-[#E5B85C]">
   {isAffixed(item)?<>
-   <div>Affixed to {host} (not activated)</div>
+   <div>Affixed to {host}{item.linkedConsumableId?' (not activated)':''}</div>
    <button type="button" className="border border-white/15 rounded px-2 py-1" onClick={()=>record(undefined,'Record a completed 10-minute removal activity?')}>Record completed removal (10 min)</button>
   </>:<label>Record completed Affix (10 min, manual time) <select value="" className="bg-[#11141B] border border-white/15 rounded" onChange={e=>{if(e.target.value)record(e.target.value,'Record a completed 10-minute Affix activity?');}}>
    <option value="">Choose item</option>{talismanHosts(selected,item,items).map(h=><option key={h.id} value={h.id}>{h.name}</option>)}

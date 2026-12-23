@@ -1,3 +1,5 @@
+import {isSpecialAmmunition} from './rules/effects/compiledAmmunition';
+import {isActivityItem} from './rules/effects/compiledItemActivities';
 import {isUtilityOil} from './rules/effects/compiledUtilityOils';
 import {isCoatingDose} from './rules/effects/compiledCoatings';
 import {conditionCounteractDose} from './rules/integration/conditionCounteractDose';
@@ -7,6 +9,7 @@ import {preventiveDoseEffect} from './rules/integration/timedConsumableEffects';
 import {isVoidHealingOilSource,publishedHealingActivationBound} from './rules/integration/healingConsumableAdmission';
 import type { CharacterSheet, InventoryItemEntry } from '../types/pf2e';
 import { lookupEquipment } from './equipmentCompendium';
+import {inscriptionOf} from './rules/effects/inscribedItems';
 import {ordinaryStaffSource} from './rules/spellcasting/staffEquipment';
 import {matchesAncestryFeat} from './ancestryFeatSlots';
 import {ownedFixedAncestrySource} from './ancestryAcquisition';
@@ -70,7 +73,7 @@ export function containerCapacityIssue(items:readonly InventoryItemEntry[],id:st
 /** Only ordinary single items currently have native Draw/Stow operations.
  * Linked weapons, shields and consumable stacks have distinct action paths. */
 export function ordinaryItemDrawable(i:InventoryItemEntry){
- return i.quantity===1&&!i.invested&&!i.linkedWeaponId&&!i.linkedShield&&!i.linkedConsumableId&&(!['armor','weapon','shield','consumable'].includes(i.category)||i.category==='weapon'&&!i.containerId&&!!ordinaryStaffSource(i));
+ return i.quantity===1&&!i.invested&&!i.linkedWeaponId&&!i.linkedShield&&!i.linkedConsumableId&&(!['armor','weapon','shield','consumable'].includes(i.category)||i.category==='consumable'&&!!inscriptionOf(i.equipmentSourceId)?.daily||i.category==='weapon'&&!i.containerId&&!!ordinaryStaffSource(i));
 }
 
 /** Structural eligibility for unpacking a drink dose. The caller must
@@ -85,7 +88,7 @@ export function packedDrinkItem(i:InventoryItemEntry){
 export function ownedDrinkStack(pc:Pick<CharacterSheet,'consumables'>,i:InventoryItemEntry){
  if(i.category!=='consumable'||!i.linkedConsumableId||!Number.isSafeInteger(i.quantity)||i.quantity<1||i.invested)return false;
  const matches=pc.consumables.filter(c=>c.id===i.linkedConsumableId),c=matches[0];
- return matches.length===1&&(c.category==='potion'||c.category==='elixir'||c.category==='scroll'&&!!c.scrollSpell||c.category==='bomb'&&!!c.equipmentSourceId&&!c.riderManual&&!!c.damageFormula||c.category==='other'&&(!!objectItemReview(c.equipmentSourceId)||!!preventiveDoseEffect(c)||!!externalRemedy(c)||isCoatingDose(c)||isUtilityOil(c)||!!conditionCounteractDose(c)||isVoidHealingOilSource(c)&&publishedHealingActivationBound(c)))&&!c.infused&&!c.quickAlchemyExpiry&&
+ return matches.length===1&&(c.category==='potion'||c.category==='elixir'||c.category==='scroll'&&!!c.scrollSpell||c.category==='bomb'&&!!c.equipmentSourceId&&!c.riderManual&&!!c.damageFormula||c.category==='other'&&(!!objectItemReview(c.equipmentSourceId)||!!preventiveDoseEffect(c)||!!externalRemedy(c)||isCoatingDose(c)||isSpecialAmmunition(c)||isActivityItem(c)||isUtilityOil(c)||!!conditionCounteractDose(c)||isVoidHealingOilSource(c)&&publishedHealingActivationBound(c)))&&!c.infused&&!c.quickAlchemyExpiry&&
   Number.isSafeInteger(c.quantity)&&Number.isSafeInteger(c.usedThisSession)&&c.usedThisSession>=0&&c.quantity-c.usedThisSession===i.quantity;
 }
 

@@ -212,6 +212,11 @@ export type ConditionName =
   | 'Consumable Effect'
   /** An oil on a weapon (weaponId) or on worn armor; sourceId names the oil. */
   | 'Item Coating'
+  /** What a spellheart gives after a spell; sourceId names the heart, applicationId the carried item. */
+  | 'Spellheart'
+  /** Special ammunition activated for the next Strike with a weapon (weaponId);
+   * applicationId names the piece, and value 1 means it was shot. */
+  | 'Activated Ammunition'
   /** Lockpicker's oil on a lock, or an item made light; applicationId names it. */
   | 'Oiled Lock'
   | 'Weightless Item'

@@ -3,6 +3,7 @@ import {ensureCharacterInventory} from '../../inventorySynthesis';
 import {accessibleInventoryItem,ownedToolkit} from '../../equipmentToolkits';
 import {runicWeaponEligible} from '../../playerRules';
 import {lookupEquipment} from '../../equipmentCompendium';
+import {spellheartFitsArmor,spellheartItem} from '../effects/spellhearts';
 import {armorTalismanSource,isAffixed,talismanFits,weaponTalismanSource} from './talismanStock';
 
 type Result={ok:true;sheet:CharacterSheet}|{ok:false;reason:string};
@@ -17,6 +18,12 @@ export function affixableTalisman(sheet:CharacterSheet,itemId:string,items:reado
  if(stock.length!==1||c.equipmentSourceId!==item.equipmentSourceId||c.category!=='talisman'||c.name!==item.name||
     !Number.isSafeInteger(c.quantity)||!Number.isSafeInteger(c.usedThisSession)||c.usedThisSession<0||c.quantity-c.usedThisSession!==1)return;
  return {item,stock:c};
+}
+/** A single accessible spellheart. It goes on and comes off like a talisman,
+ * but it is permanent, so there is no dose to count. */
+export function affixableSpellheart(sheet:CharacterSheet,itemId:string,items:readonly InventoryItemEntry[]=ensureCharacterInventory(sheet)){
+ const matches=items.filter(i=>i.id===itemId),item=matches[0],heart=spellheartItem(item);
+ return matches.length===1&&heart&&accessibleInventoryItem(items,item)&&item.carryState!=='held'&&item.carryState!=='dropped'?{item,heart}:undefined;
 }
 export function ownedAffixableWeapons(sheet:CharacterSheet,items:readonly InventoryItemEntry[]=ensureCharacterInventory(sheet)){
  return sheet.weapons.filter(w=>runicWeaponEligible(w)&&sheet.weapons.filter(x=>x.id===w.id).length===1&&
@@ -40,8 +47,11 @@ export function affixedTalismanForArmor(sheet:CharacterSheet){
  if(attached.length!==1||attached[0].carryState!=='stowed')return;
  return affixableTalisman(sheet,attached[0].id,items);
 }
-/** What this talisman could go on right now, by weapon or armor ID. */
+/** What this talisman or spellheart could go on right now, by weapon or armor ID. */
 export function talismanHosts(sheet:CharacterSheet,item:InventoryItemEntry,items:readonly InventoryItemEntry[]=ensureCharacterInventory(sheet)):{id:string;name:string}[]{
+ const heart=affixableSpellheart(sheet,item.id,items)?.heart;
+ if(heart)return [...ownedAffixableArmor(sheet,items).filter(a=>spellheartFitsArmor(heart,a.equipmentSourceId)&&!items.some(i=>i.affixedToArmorId===a.id)),
+  ...ownedAffixableWeapons(sheet,items).filter(w=>!items.some(i=>i.affixedToWeaponId===w.id))];
  return armorTalismanSource(lookupEquipment(item.equipmentSourceId??''))?ownedAffixableArmor(sheet,items).filter(a=>!items.some(i=>i.affixedToArmorId===a.id)):
   ownedAffixableWeapons(sheet,items).filter(w=>talismanFits(item.equipmentSourceId,w)&&!items.some(i=>i.affixedToWeaponId===w.id));
 }
@@ -49,20 +59,21 @@ export function talismanHosts(sheet:CharacterSheet,item:InventoryItemEntry,items
  * This is not combat activation. No stock is spent and no weapon stats change.
  * For this slice only the item's owner can perform the activity. */
 export function recordCompletedTalismanAffix(sheet:CharacterSheet,itemId:string,hostId:string|undefined,elapsedSeconds:number):Result{
- const items=ensureCharacterInventory(sheet),dose=affixableTalisman(sheet,itemId,items);
+ const items=ensureCharacterInventory(sheet),heart=affixableSpellheart(sheet,itemId,items),dose=affixableTalisman(sheet,itemId,items)??heart;
  if(!dose)return {ok:false,reason:'Choose a single accessible, source-bound talisman dose.'};
  if(!Number.isSafeInteger(elapsedSeconds)||elapsedSeconds<600)return {ok:false,reason:'Affix or remove a talisman after a 10-minute exploration activity.'};
  if(!ownedToolkit([sheet],'repair'))return {ok:false,reason:'An accessible repair toolkit is required.'};
- const armor=armorTalismanSource(lookupEquipment(dose.item.equipmentSourceId!));
+ const armor=heart?items.some(i=>i.id===hostId&&i.category==='armor'):armorTalismanSource(lookupEquipment(dose.item.equipmentSourceId!));
  if(hostId===undefined&&!isAffixed(dose.item))return {ok:false,reason:'This talisman is not affixed.'};
  if(hostId!==undefined){
   if(isAffixed(dose.item))return {ok:false,reason:'Remove the existing attachment first.'};
   if(armor){
    if(!ownedAffixableArmor(sheet,items).some(a=>a.id===hostId))return {ok:false,reason:'Choose an accessible owned suit of armor.'};
+   if(heart&&!spellheartFitsArmor(heart.heart,items.find(i=>i.id===hostId)!.equipmentSourceId))return {ok:false,reason:'This spellheart needs metal armor.'};
    if(items.some(i=>i.affixedToArmorId===hostId))return {ok:false,reason:'Only one talisman can be affixed to a suit of armor.'};
   }else{
   if(!ownedAffixableWeapons(sheet,items).some(w=>w.id===hostId))return {ok:false,reason:'Choose an accessible owned weapon, not an unarmed attack.'};
-  if(!talismanFits(dose.item.equipmentSourceId,sheet.weapons.find(w=>w.id===hostId)!))return {ok:false,reason:'This talisman cannot be affixed to that weapon.'};
+  if(!heart&&!talismanFits(dose.item.equipmentSourceId,sheet.weapons.find(w=>w.id===hostId)!))return {ok:false,reason:'This talisman cannot be affixed to that weapon.'};
   if(items.some(i=>i.affixedToWeaponId===hostId))return {ok:false,reason:'Only one talisman can be affixed to a weapon.'};
   }
  }

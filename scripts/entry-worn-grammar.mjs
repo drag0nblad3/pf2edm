@@ -18,12 +18,13 @@ const phrases=Object.entries({
  visual:trait('visual'),'involving sight':trait('visual'),'that involve sight':trait('visual'),'based on sight':trait('visual'),
  auditory:trait('auditory'),'involving sound':trait('auditory'),'with the auditory trait':trait('auditory'),olfactory:trait('olfactory'),light:trait('light'),
  emotion:trait('emotion'),fear:trait('fear'),mental:trait('mental'),illusions:trait('illusion'),disease:trait('disease'),poison:trait('poison'),
+ death:trait('death'),'void energy':trait('void'),void:trait('void'),morph:trait('morph'),polymorph:trait('polymorph'),sonic:trait('sonic'),linguistic:trait('linguistic'),
  'inhaled poisons':trait('inhaled','poison'),'inhaled diseases':trait('inhaled','disease'),'forced movement':only('forced-movement'),
  'knock you prone':only('inflicts:prone'),'could inflict the dazzled condition':only('inflicts:dazzled'),
  'make you confused':only('inflicts:confused'),controlled:only('inflicts:controlled'),frightened:only('inflicts:frightened'),stupefied:only('inflicts:stupefied'),
  undead:only('target:trait:undead'),dwarves:only('target:trait:dwarf'),humans:only('target:trait:human'),giants:only('target:trait:giant'),orcs:only('target:trait:orc'),
  'alchemical items':only('item:trait:alchemical'),
- ...Object.fromEntries(['checks','check','skill','dcs','your','all','any','the','made','to','for','on','against','while','when','attempting','effects','creatures','that','would','with','from','of',"regardless of the skill"].map(w=>[w,none])),
+ ...Object.fromEntries(['checks','check','skill','dcs','your','all','any','the','made','to','for','on','against','while','when','attempting','effects','creatures','that','would','with','from','of',"regardless of the skill",'trait','traits'].map(w=>[w,none])),
 }).sort(([a],[b])=>b.length-a.length);
 /** What may follow the last target without narrowing it. */
 const harmless=/^(?:while (?:wearing|you wear|the stone is invested)|as the \w+|, (?:such as|which)\b)/;
@@ -113,7 +114,7 @@ export function statesRule(text,rule){
  });
 }
 const physical=['bludgeoning','piercing','slashing'];
-const damage='(?:acid|bludgeoning|cold|electricity|fire|force|mental|persistent|physical|piercing|poison|slashing|sonic|spirit|vitality|void)';
+const damage='(?:acid|bludgeoning|cold|electricity|fire|force|mental|persistent bleed|persistent|physical|piercing|poison|precision|slashing|sonic|spirit|unholy|vitality|void)';
 const amounts=[new RegExp('\\bresistance (?<value>\\d+) to (?<types>'+damage+'(?:,? (?:and )?'+damage+')*)(?: damage)?(?<rest>.*)$'),
  new RegExp('\\b(?<types>'+damage+') resistance (?<value>\\d+)(?<rest>.*)$')];
 /** Every constant resistance the item states outside its activations. A
@@ -123,11 +124,11 @@ export function statedResistances(text){
   const found=[];
   for(let rest=sentence,m;m=amounts.map(a=>a.exec(rest)).filter(Boolean).sort((a,b)=>a.index-b.index)[0];rest=m.groups.rest){
    if(conditional.test(sentence.slice(0,sentence.length-rest.length+m.index).replace(worn,'')))return [];
-   const tail=/^(?<swarm> from swarm creatures)?(?: \(except (?<except>[a-z]+)\))?(?: when wearing this [a-z]+)?(?:[.;]|$|,? and (?:an? |you gain |gain |can |[a-z]+ resistance \d))/.exec(m.groups.rest);
+   const tail=/^(?<swarm> from swarm creatures)?(?: \(except (?<except>[a-z]+)\))?(?: when wearing this [a-z]+)?(?:[.;]|$|,? and (?:an? |you gain |gain |can |[a-z]+ resistance \d|attacks by [a-z]+\.))/.exec(m.groups.rest);
    if(!tail)return [];
    const {swarm,except}=tail.groups;
    if(except&&(m.groups.types!=='physical'||!physical.includes(except)))return [];
-   found.push({value:Number(m.groups.value),types:m.groups.types.match(/[a-z]+/g).filter(t=>t!=='and').map(t=>t==='persistent'?'persistent-damage':t),except,swarm:!!swarm});
+   found.push({value:Number(m.groups.value),types:m.groups.types.replace('persistent bleed','bleed').match(/[a-z]+/g).filter(t=>t!=='and').map(t=>t==='persistent'?'persistent-damage':t),except,swarm:!!swarm});
   }
   return found;
  });

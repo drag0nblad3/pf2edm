@@ -10,7 +10,7 @@ import {spendStaffCharges} from '../../dailyResources';
 import {spendArcaneBond} from '../spellcasting/wizardArcaneBond';
 import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
 import {curriculumChoices} from './curriculumResources';
-import {spendScrollDose} from '../spellcasting/scrollCasting';
+import {spendScrollDose,wandUseKey} from '../spellcasting/scrollCasting';
 import {allowsPrimitiveSpellEffectChoice,primitiveCastChoices,requiresPrimitiveCastChoice,requiresPrimitiveSecondaryRecipient,requiresPrimitiveWeaponChoice,requiresPrimitiveCasterWeaponChoice} from '../../compendium/primitiveSpellDisplay';
 import {resolveCastVariant} from './spellCastVariants';
 
@@ -93,6 +93,9 @@ export function planCastResources(actor:Actor,selection:CastSelection):CastResou
    const paid=option.scrollItemId&&spendScrollDose(actor,option.scrollItemId);
    if(!paid)return {ok:false,reason:'resource-mismatch'};
    Object.assign(resources,paid);
+ }else if(option.kind==='wand'){
+   if(!option.wandItemId||option.remaining!==1)return {ok:false,reason:'resource-mismatch'};
+   resources.daily={...actor.daily,innateUsed:{...actor.daily?.innateUsed,[wandUseKey(option.wandItemId)]:1}};
  }else if(option.kind==='staff'){
    const charges=actor.daily?.staff?.charges,cost=option.staffCost;
    if(typeof charges!=='number'||!Number.isSafeInteger(charges)||typeof cost!=='number'||!Number.isSafeInteger(cost)||cost<0||charges<cost)return {ok:false,reason:'resource-mismatch'};
@@ -124,5 +127,6 @@ export function castResourceLabel(plan:ReturnType<typeof planCastExecution>|unde
  if(option.kind==='staff')return (option.staffCost??0)+' staff charges';
  if(option.kind==='innate')return 'Innate casting';
  if(option.kind==='scroll')return '1 scroll';
+ if(option.kind==='wand')return "Today's use of the wand";
  if(option.kind==='item')return spell.itemActivation?.mode==='innate-cantrip'?'Innate cantrip (worn item)':'Activate '+(spell.itemActivation?.activationName??'item');
 }

@@ -1,4 +1,5 @@
 import type {Combatant,CombatEncounterData,DamagePacket,WeaponAttack} from '../../../types/pf2e';
+import {ammunitionSplash} from '../effects/compiledAmmunition';
 import {normalizeTraits} from '../traits/traitRegistry';
 import {exactPublishedRangedPlacement,supportedStrikeTraits} from './strikeTraitAdmission';
 import {canonicalDamageType} from '../../damagePackets';
@@ -14,6 +15,7 @@ export function hasStrikeSplash(w:WeaponAttack):boolean{
  * damage dice. Published placements must match their pinned source too. */
 export function ownedStrikeSplash(a:Combatant,w:WeaponAttack,enc:CombatEncounterData):{packets:DamagePacket[]}|{issue:string}{
  const fail=(issue:string)=>({issue});
+ if(a.side==='pc'){const splash=ammunitionSplash(a,w.id);return splash?{packets:[{...splash}]}:fail('Splash requires activated ammunition');}
  if(a.side!=='enemy'||!a.sourceEnemyId||!w.isRanged||w.propertyRunes.length||w.attackEffects?.length)return fail('Splash requires an owned ranged enemy Strike');
  const placements=enc.enemies.filter(e=>e.id===a.sourceEnemyId);
  if(placements.length!==1||a.id!=='comb-en-'+placements[0].id+'-'+enc.enemies.indexOf(placements[0]))return fail('Splash placement authority unavailable');

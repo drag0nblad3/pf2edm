@@ -358,10 +358,10 @@ export function matchLootToConsumable(lootName:string,idPrefix:string,supplyCata
   if(matches.length!==1){
     if(matches.length||supplyCatalogId)return null;
     // The authored inscription must name a published spell and explicit rank.
-    const canonical=/^Scroll of (.+) \(Rank ([1-3])\)$/i.exec(rawLabel);
-    const alternate=/^(?:Scroll of (1st|2nd|3rd)-Rank (.+)|Spell Scroll \((1st|2nd|3rd)-Rank (.+)\))$/i.exec(rawLabel);
+    const canonical=/^Scroll of (.+) \(Rank ([1-9]|10)\)$/i.exec(rawLabel);
+    const alternate=/^(?:Scroll of (\d+)(?:st|nd|rd|th)-Rank (.+)|Spell Scroll \((\d+)(?:st|nd|rd|th)-Rank (.+)\))$/i.exec(rawLabel);
     const name=canonical?.[1]??alternate?.[2]??alternate?.[4];
-    const rank=Number(canonical?.[2]??(alternate?.[1]??alternate?.[3])?.[0]);
+    const rank=Number(canonical?.[2]??(alternate?.[1]??alternate?.[3]));
     if(name&&Number.isSafeInteger(rank)){
       const acquisition=scrollAcquisition(name,rank);
       if(!acquisition)return null;
@@ -376,7 +376,7 @@ export function matchLootToConsumable(lootName:string,idPrefix:string,supplyCata
   const entry=matches[0];
   const item:ConsumableItem={id:`${idPrefix}-${entry.catalogId}`,quantity,usedThisSession:0,...entry.template};
   if(entry.catalogId==='shop-potency-crystal')return affixedTalismanStock(lookupEquipment(POTENCY_CRYSTAL_SOURCE),item.id,quantity)??null;
-  const inscription=entry.name.match(/^Scroll of (.+) \(Rank ([1-3])\)$/i);
+  const inscription=entry.name.match(/^Scroll of (.+) \(Rank ([1-9]|10)\)$/i);
   if(inscription)return bindAuthoredScroll(item,inscription[1],Number(inscription[2]));
   const source=resolveConsumableReference(item.equipmentSourceId,entry.name);
   const dose=reviewedOrdinaryDoseStock(source,item.id,quantity)??compiledLightStock(source,item.id,quantity);

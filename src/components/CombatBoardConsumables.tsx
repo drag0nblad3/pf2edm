@@ -1,3 +1,6 @@
+import {isActivityItem,itemSaveActivity,thrownEmanation} from '../lib/rules/effects/compiledItemActivities';
+import {saveActivityLabel} from '../lib/rules/integration/playerSaveAbilities';
+import {isSpecialAmmunition} from '../lib/rules/effects/compiledAmmunition';
 import {compiledSnare} from '../lib/rules/effects/compiledSnares';
 import {CombatBoardSnares} from './CombatBoardSnares';
 import {compiledLight} from '../lib/rules/effects/compiledLights';
@@ -45,7 +48,7 @@ export function CombatBoardConsumables({context,mutagenSelections,setMutagenSele
                                   .filter(usable)
                                   .map((item) => {
                                     const pendingAffix=activatesWhenAffixed(item)&&!(activatesAsAction(item.equipmentSourceId)&&activateAffixedOptions([activeCombatant],activeCombatant.id,item.id,activeCombatant.id).length);
-                                    const healing=isNativeDrinkConsumable(item),objectItem=!!objectItemReview(item.equipmentSourceId),lightTool=isCoatingDose(item)||!!item.quickAlchemyExpiry&&!!compiledLight(item.equipmentSourceId),ready=healing?healingDoseReadiness(activeCombatant,item):lightTool?{held:!!heldConsumableLink(activeCombatant,item),link:activeCombatant.carriedItems?.find(i=>i.consumableId===item.id)}:objectItem?{held:!!heldObjectItem(activeCombatant,item.id),link:activeCombatant.carriedItems?.find(i=>i.consumableId===item.id)}:undefined;
+                                    const healing=isNativeDrinkConsumable(item),objectItem=!!objectItemReview(item.equipmentSourceId),activity=isActivityItem(item)?itemSaveActivity(item.equipmentSourceId):undefined,lightTool=!!activity||isCoatingDose(item)||!!item.quickAlchemyExpiry&&!!compiledLight(item.equipmentSourceId),ready=healing?healingDoseReadiness(activeCombatant,item):lightTool?{held:!!heldConsumableLink(activeCombatant,item),link:activeCombatant.carriedItems?.find(i=>i.consumableId===item.id)}:objectItem?{held:!!heldObjectItem(activeCombatant,item.id),link:activeCombatant.carriedItems?.find(i=>i.consumableId===item.id)}:undefined;
                                     const link=ready?.link,selection=link?{kind:'item' as const,itemId:link.id}:undefined;
                                     const drawAllowed=!!selection&&canPay(activeCombatant,1)&&planEquipmentAction(storedCombatants,activeCombatant.id,'basic:draw',selection,boardStrikeGeometry()).route==='resolver';
                                     const recipient=selectedTarget&&selectedTarget.side!=='enemy'?selectedTarget:activeCombatant;
@@ -63,19 +66,21 @@ export function CombatBoardConsumables({context,mutagenSelections,setMutagenSele
                                       key={item.id}
                                       type="button"
                                       {...longPressProps(() => buildConsumableInspect(item))}
-                                      disabled={pendingAffix||!!energyProfile(item.equipmentSourceId)&&!healing||!!choiceRule&&(!healing||!prepareTemporaryMutagenGrant(item,recipient,choiceRule.phase==='activation'?selectedSkill||undefined:undefined))||activeActionsRemaining < 1||!!healing&&(!ready?.held||!availableRecipient)||(objectItem||lightTool)&&!ready?.held}
+                                      disabled={pendingAffix||!!energyProfile(item.equipmentSourceId)&&!healing||!!choiceRule&&(!healing||!prepareTemporaryMutagenGrant(item,recipient,choiceRule.phase==='activation'?selectedSkill||undefined:undefined))||activeActionsRemaining < (activity?.actions??1)||!!healing&&(!ready?.held||!availableRecipient)||(objectItem||lightTool)&&!ready?.held}
                                       onClick={() => handleUseConsumable(item.id,choiceRule?.phase==='activation'?selectedSkill:undefined)}
                                       className="w-full px-2.5 py-1.5 min-h-[38px] rounded-lg bg-[#62C38E]/15 border border-[#62C38E]/35 text-xs text-[#62C38E] flex items-center justify-between gap-2 disabled:opacity-40 cursor-pointer"
                                     >
                                       <span className="inline-flex items-center gap-1.5 truncate">
                                         <Heart className="w-3.5 h-3.5 shrink-0" />
-                                        <span className="truncate">{healing?(recipient.id===activeCombatant.id?'Drink ':'Administer ')+item.name:isCoatingDose(item)?'Apply '+item.name+(item.baneType?' ('+item.baneType.replace(/-/g,' ')+')':''):objectItem||lightTool?'Activate '+item.name:item.name}</span>
+                                        <span className="truncate">{healing?(recipient.id===activeCombatant.id?'Drink ':'Administer ')+item.name:isSpecialAmmunition(item)?'Activate '+item.name+(item.baneType?' ('+item.baneType.replace(/-/g,' ')+')':''):isCoatingDose(item)?'Apply '+item.name+(item.baneType?' ('+item.baneType.replace(/-/g,' ')+')':''):activity?'Use '+item.name+' ('+activity.actions+'◆)':objectItem||lightTool?'Activate '+item.name:item.name}</span>
                                       </span>
                                       <span className="font-mono shrink-0">×{item.quantity - item.usedThisSession}</span>
                                     </button>
+                                    {isSpecialAmmunition(item)&&<div className="text-[11px] text-[#9CA3AF]">{needsBaneType(item)?'Record its creature type in the roster first':activeCombatant.conditions.some(c=>c.name==='Activated Ammunition'&&c.applicationId===item.id&&c.value===undefined)?'Ready · shoot it this turn':'Activate, then shoot it this turn'}</div>}
                                     {pendingAffix&&<div className="text-[11px] text-amber-300">{activeCombatant.carriedItems?.some(i=>i.consumableId===item.id&&i.affixedSourceId)?activatesAsAction(item.equipmentSourceId)?'Cannot be activated now':'Affixed · offered when its trigger happens':'Affix it in the roster first (10 minutes)'}</div>}
-                                    {(healing||objectItem||isCoatingDose(item))&&<div className="flex items-center justify-between gap-2 text-[11px] text-[#9CA3AF]">
-                                      <span>{ready?.held?(isCoatingDose(item)?needsBaneType(item)?'Record its creature type in the roster first':'Ready · needs another free hand':objectItem?'Ready · tap an adjacent square first':'Ready · '+recipient.name):link?(link.initialContainerId?'Packed':'Stowed')+' · draw one dose first':'No accessible carried dose'}{healing&&ready?.held&&!availableRecipient?' · invalid recipient':''}</span>
+                                    {activity&&<div className="text-[11px] text-[#9CA3AF]">{saveActivityLabel(activity)}</div>}
+                                    {(healing||objectItem||lightTool)&&<div className="flex items-center justify-between gap-2 text-[11px] text-[#9CA3AF]">
+                                      <span>{ready?.held?(isCoatingDose(item)?needsBaneType(item)?'Record its creature type in the roster first':'Ready · needs another free hand':activity?activity.target.kind==='area'&&activity.target.shape==='emanation'&&!thrownEmanation(activity.target)?'Ready · surrounds you':'Ready · tap a square to aim':objectItem?'Ready · tap an adjacent square first':'Ready · '+recipient.name):link?(link.initialContainerId?'Packed':'Stowed')+' · draw one dose first':'No accessible carried dose'}{healing&&ready?.held&&!availableRecipient?' · invalid recipient':''}</span>
                                       {link&&!ready?.held&&selection&&<button type="button" disabled={!drawAllowed} className="border border-white/15 rounded px-2 py-1 min-h-[32px] disabled:opacity-40" onClick={()=>dispatchEquipment(activeCombatant,'basic:draw',selection)}>Draw 1◆</button>}
                                     </div>}
                                     </div>;

@@ -25,7 +25,7 @@ export function spellActionTraits(spell:SpellTraits,assumeManipulateWhenUnknown=
 export function spellCastingIssue(caster:Pick<Combatant,'conditions'|'defeated'|'finisherUsed'>&Partial<Combatant>,spell:SpellTraits,tileMap?:Map<string,GridTile>):string|undefined{
  const traits=spellActionTraits(spell,true);
  if(caster.battleForm)return 'A battle form cannot cast spells or activate items';
- if(compiledSoundSuppressed(caster)&&((!spell.itemActivation||spell.itemActivation.mode==='innate-cantrip')&&!traits.includes('subtle')||traits.includes('sonic')||spell.damageType==='sonic'||spell.damageComponents?.some(p=>p.type==='sonic')))return 'Silence prohibits verbal casting and sonic attacks';
+ if(compiledSoundSuppressed(caster)&&((!spell.itemActivation||!!spell.itemActivation.mode)&&!traits.includes('subtle')||traits.includes('sonic')||spell.damageType==='sonic'||spell.damageComponents?.some(p=>p.type==='sonic')))return 'Silence prohibits verbal casting and sonic attacks';
  if(tileMap&&traits.includes('fire')&&typeof caster.x==='number'&&typeof caster.y==='number'&&submergedWaterFootprint(caster as Combatant,tileMap))return 'Fire spells cannot be cast underwater';
  if(combatActionRestrictions(caster,{id:spell.id,traits}).length)return 'Casting action restricted';
  if(caster.finisherUsed&&traits.includes('attack'))return 'Attack prohibited after Finisher';
@@ -34,7 +34,7 @@ export function spellCastingIssue(caster:Pick<Combatant,'conditions'|'defeated'|
 /** Call after action and casting resource debit, before spell effects. The
  * shared flat-check rule chooses the highest DC for the same consequence. */
 export function spellDisruptionRequirement(caster:Pick<Combatant,'conditions'>,spell:SpellTraits,assumeManipulateWhenUnknown=false){
- return actionDisruption(projectCombatConditions(caster),{id:spell.id,traits:spellActionTraits(spell,assumeManipulateWhenUnknown),castsSpell:!spell.itemActivation||spell.itemActivation.mode==='innate-cantrip'});
+ return actionDisruption(projectCombatConditions(caster),{id:spell.id,traits:spellActionTraits(spell,assumeManipulateWhenUnknown),castsSpell:!spell.itemActivation||!!spell.itemActivation.mode});
 }
 export function rollSpellDisruption(caster:Pick<Combatant,'conditions'>,spell:SpellTraits,roll:DieRoller,assumeManipulateWhenUnknown=false){
  const requirement=spellDisruptionRequirement(caster,spell,assumeManipulateWhenUnknown);

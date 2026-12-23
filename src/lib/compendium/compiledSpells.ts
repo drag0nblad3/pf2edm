@@ -10,13 +10,14 @@ import {resolveSpellRankProfile} from '../rules/integration/spellRankProfiles';
 import {isBattleFormSpell} from '../rules/integration/battleForms';
 import {isBasicTimedBuffSource} from './basicTimedBuffSpells';
 
-type Grant=
+/** One thing a timed benefit gives, from a spell or an activated item. */
+export type TimedGrant=
  |{readonly kind:'modifier';readonly selectors:readonly string[];readonly type:'status'|'circumstance';readonly value:number;readonly traits?:readonly string[]}
  |{readonly kind:'damage-defense';readonly defense:'resistance'|'weakness';readonly damageType:string;readonly value:number;readonly exceptMaterials?:readonly string[]}
  |{readonly kind:'speed';readonly movement:GrantedMovement;readonly feet:number|'land-speed';readonly atLeast?:'land-speed'}
  |{readonly kind:'sense';readonly sense:'darkvision'}
  |{readonly kind:'fast-healing';readonly value:number;readonly heals:CompiledRecurringHealingMember['eligibility']};
-interface Benefit {readonly target:'self'|'creature';readonly rangeFt:number;readonly only?:'living'|'undead';readonly ranks:readonly {readonly rank:number;readonly seconds:number;/** Who this rank reaches, where that differs from the spell's own Target line. */readonly reach?:{readonly target:'creature';readonly rangeFt:number};readonly grants:readonly Grant[]}[]}
+interface Benefit {readonly target:'self'|'creature';readonly rangeFt:number;readonly only?:'living'|'undead';readonly ranks:readonly {readonly rank:number;readonly seconds:number;/** Who this rank reaches, where that differs from the spell's own Target line. */readonly reach?:{readonly target:'creature';readonly rangeFt:number};readonly grants:readonly TimedGrant[]}[]}
 
 /** Entries the primitive spell programs play; the rest carry their timed effect on the spell. */
 const played=new Set(programs.records.map(r=>r.sourceId));
@@ -36,7 +37,7 @@ export const isPlayedFromEntry=(sourceId:string|undefined):boolean=>isTimedBuffS
 /** Whether another creature can receive this timed spell and its entry, not a primitive program, plays it. */
 export const isCompiledAllySpell=(sourceId:string|undefined):boolean=>!played.has(sourceId??'')&&benefitOf(sourceId)?.data.target==='creature';
 
-function membersOf(sourceId:string,grant:Grant,index:number):CompiledMember[]{
+export function membersOf(sourceId:string,grant:TimedGrant,index:number):CompiledMember[]{
  const id=sourceId+'/rule:'+index,fact=(selector:string,value=1):CompiledMember=>({id:id+'/'+selector,kind:'modifier',selectors:[selector],type:'untyped',value,predicate:{all:[]},requiresEffectTraits:false});
  if(grant.kind==='sense')return [fact(DARKVISION_GRANT)];
  // Whichever is greater: the movement owner takes the best of the two.
