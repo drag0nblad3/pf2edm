@@ -24,6 +24,7 @@ import {checkReactionEntry} from '../scripts/fuzz-reaction-entries';
 import { checkSurvivalEntry, checkCreatureSurvival } from '../scripts/fuzz-survival-entries';
 import {checkManeuverEntry,publishedManeuver} from '../scripts/fuzz-maneuver-entries';
 import {checkMovementTalisman,checkSurvivalTalisman} from '../scripts/fuzz-armor-talisman-entries';
+import {checkAmmunitionEntry} from '../scripts/fuzz-ammunition-entries';
 import {checkTalismanEntry,pinnedTalisman,type PinnedTalisman} from '../scripts/fuzz-talisman-entries';
 import {checkWornEntry} from '../scripts/fuzz-worn-entries';
 import overrides from '../src/data/compendium/ir-overrides.json';
@@ -315,6 +316,15 @@ assert.match(talisman(thorn,{extra:[4,4,'spirit'],weakness:['unholy',1]}),/publi
 assert.match(talisman(thorn,{extra:[1,4,'spirit'],weakness:['unholy',2]}),/weakness is 1, published unholy 2/);
 assert.match(talisman(menuki,{traits:['agile']}),/no check for agile/);
 assert.throws(()=>pinnedTalisman(docs.find(d=>d.id===beak)!,{system:{rules:[{key:'Strike'}]}} as unknown as SourceDoc),/No oracle/);
+
+// Special ammunition: every published piece plays, and a wrong number is caught.
+const shot=(id:string,expect?:Parameters<typeof checkAmmunitionEntry>[4],trials=60)=>checkAmmunitionEntry(runtime.find(e=>e.sourceId===id)!,docs.find(d=>d.id===id)!,rng(),trials,expect).failures.join('; ');
+for(const [id,expect,problem] of [
+ ['equipment:CGmJzsdRb5aJ4eFn',{splash:9},/to splash/],['equipment:kR53wN4yZ30PxysG',{runes:{potency:3,striking:1}},/attack changed by/],
+ ['equipment:arNOPU7h8nNbnZ1N',{persistent:{formula:'5d6',type:'bleed'}},/persistent damage is/],['equipment:kIz1DYlJdkPc95zb',{push:15},/pushed to/],
+ ['equipment:Xnmx6SJ6OkJOfYxF',{save:{save:'fortitude',dc:40}},/wrong save/],['equipment:rKknk8odXDBpON5l',{radius:20},/blast caught/],
+ ['equipment:JMvp1ca4IhLy4cGj',{scatter:[0,0]},/moved/],['equipment:eEnzHpPEbdGgRETM',{escape:5},/hold is/]] as const)
+ assert.deepEqual([shot(id),problem.test(shot(id,expect as never))],['',true],id);
 
 // Armor talismans: a wrong number, trigger owner or Speed is caught in play.
 const armorDoc=(id:string)=>docs.find(d=>d.id===id)!,[roseId,scaleId]=['equipment:MBKnfr5EW60lpWBL','equipment:GnXKCkgZQG0UmuHz'],pinnedRose={dice:2,sides:8,bonus:5,enfeebled:1};

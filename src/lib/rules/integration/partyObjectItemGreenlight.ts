@@ -2,7 +2,10 @@ import {applyCoatingRequest,coatingTargets} from './itemCoating';
 import type {Combatant} from '../../../types/pf2e';
 import type {StrikeGeometry} from './atomicStrike';
 import type {RandomSource} from '../core/contracts';
-import {dispatchCombatAction,initialCombatantSnapshot} from './basicCombatActions';
+import {weaponAttackHands} from '../../playerEquipmentRules';
+import {dispatchCombatAction,initialCombatantSnapshot,resumeCombatAction,strikeRequest} from './basicCombatActions';
+import {combatPromptDecision,pendingCombatPrompt} from './combatPrompt';
+import {activateAmmunitionRequest,ammunitionWeapons} from './ammunitionActivation';
 import {projectBattlefieldTiles} from './battlefieldObjects';
 import {ladderClimbDc,objectItemRequest,objectItemReview,LADDER_CLIMB_DC} from './transformedObjectItems';
 import {tileKey} from '../combat/gridGeometry';
@@ -42,6 +45,26 @@ export function probeObjectItem(actor:Combatant,target:Combatant,item:NonNullabl
  }catch(e){issues.push('probe:object-item:'+(e instanceof Error?e.message:String(e)));return false;}
 }
 /** An owned oil must be drawn, coat something of its owner's and be spent. */
+/** Activate a piece for the owner's own fitting weapon and shoot it. */
+export function probeAmmunition(actor:Combatant,target:Combatant,item:NonNullable<Combatant['consumables']>[number],g:StrikeGeometry,issues:string[]){
+ const geometry={encounter:g.encounter,tileMap:g.tileMap,strike:g},random={next:()=>0.999999};
+ const armed=actor.weapons.map(w=>({...actor,heldWeaponHands:{[w.id]:Math.max(1,weaponAttackHands(w))},heldItemHands:{},freeHands:2-Math.max(1,weaponAttackHands(w)),shieldHeld:false,weapons:actor.weapons.map(x=>x.id===w.id?{...x,loaded:true}:x)}));
+ const foe={...target,saves:target.saves??{fortitude:0,reflex:0,will:0}};
+ const ready=armed.find(a=>ammunitionWeapons([a],a.id,item.id,g).length);
+ if(!ready){issues.push('probe:no-owned-weapon-shoots-it');return false;}
+ const [weapon]=ammunitionWeapons([ready],ready.id,item.id,g);
+ let run=dispatchCombatAction(initialCombatantSnapshot([ready,foe]),activateAmmunitionRequest('ammunition-probe',ready,item.id,weapon.id),0,geometry,random);
+ if(run.route.route!=='resolver'||run.route.result.status!=='completed'){issues.push('probe:ammunition-activation-unavailable');return false;}
+ run=dispatchCombatAction(run.snapshot,strikeRequest('ammunition-probe:strike',ready.id,target.id,weapon.id),run.snapshot.revision,geometry,random);
+ for(let i=0;run.snapshot.pending&&i<20;i++){
+  const prompt=pendingCombatPrompt(run.snapshot)!;
+  run=resumeCombatAction(run.snapshot,combatPromptDecision(prompt,prompt.requiredChoice?prompt.choices[0].id:null),run.snapshot.revision,geometry,random);
+ }
+ if(run.route.route!=='resolver'||run.route.result.status!=='completed'){issues.push('probe:ammunition-strike-unavailable');return false;}
+ const after=run.snapshot.state.find(c=>c.id===ready.id)!;
+ if(after.actionsRemaining!==ready.actionsRemaining-2||after.consumables?.find(i=>i.id===item.id)?.usedThisSession!==item.usedThisSession+1)issues.push('probe:ammunition-debit');
+ return !issues.length;
+}
 export function probeCoating(actor:Combatant,item:NonNullable<Combatant['consumables']>[number],g:StrikeGeometry,issues:string[]){
  const links=actor.carriedItems?.filter(i=>i.consumableId===item.id)??[],geometry={encounter:g.encounter,tileMap:g.tileMap,strike:g};
  if(links.length!==1){issues.push('bind:oil-physical-stock-unverified');return false;}

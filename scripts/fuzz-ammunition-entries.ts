@@ -33,11 +33,11 @@ const person=(over:Partial<Combatant>)=>({side:'enemy',level:5,size:'Medium',y:5
 export const shooters:readonly {name:string;group:string;reload:number;hands:1|2;kinds:readonly string[]}[]=[
  {name:'Shortbow',group:'bow',reload:0,hands:1,kinds:['any','arrows']},{name:'Crossbow',group:'crossbow',reload:1,hands:2,kinds:['any','bolts']},
  {name:'Flintlock Pistol',group:'firearm',reload:1,hands:1,kinds:['any','rounds']},{name:'Sling',group:'sling',reload:1,hands:1,kinds:['any','sling-bullets']}];
-export function checkAmmunitionEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,trials=48):ReactionResult{
+export function checkAmmunitionEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,trials=48,expect:Partial<ReturnType<typeof printedAmmunition>>={}):ReactionResult{
  const none={trials:0,accepted:0,disrupted:0,gaps:[] as string[],failures:[] as string[]};
  const source=lookupEquipment(entry.sourceId),stock=specialAmmunitionStock(source,'piece',2);
  if(!stock)return {...none,gaps:['item has no live stock']};
- const print=printedAmmunition(doc),line=/<strong>Ammunition<\/strong>\s*([^<]*)/.exec(String(doc.system.description.value))?.[1].trim().toLowerCase();
+ const print={...printedAmmunition(doc),...expect},line=/<strong>Ammunition<\/strong>\s*([^<]*)/.exec(String(doc.system.description.value))?.[1].trim().toLowerCase();
  const taken=(kind:string)=>line===undefined?/ Arrow$/.test(doc.name)?kind==='arrows':true:line==='any'||line.split(/, | or /).some(p=>kind.replace('-',' ').replace(/s$/,'')===p.replace(/s$/,''));
  const encounter={id:'ammunition',name:'Ammunition',gridWidth:16,gridHeight:12,ambientLight:'bright',enemies:[],pcSpawns:[],terrainTiles:[]} as unknown as CombatEncounterData,tileMap=buildTileMap([]);
  const geometry={encounter,tileMap,strike:{encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:'owner',nowSeconds:6,defensiveWindows:true,outcomeWindows:true}} as unknown as Parameters<typeof dispatchCombatAction>[3];
