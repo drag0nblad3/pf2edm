@@ -7,7 +7,8 @@ import {reviewedClimbSpeed} from '../src/lib/rules/combat/movementTraversal';
 import {reviewedSwimSpeed} from '../src/lib/rules/combat/waterMovement';
 import {ownedRuleSenseRange} from '../src/lib/rules/imports/ownedSenseRules';
 import {impreciseArchetypeSense} from '../src/lib/rules/combat/visibility';
-import {reviewedBurrowSpeed} from '../src/lib/rules/integration/burrowMovement';
+import {dispatchCombatAction,initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
+import {BURROW,burrowDestinations,burrowRequest,reviewedBurrowSpeed} from '../src/lib/rules/integration/burrowMovement';
 
 const records=(JSON.parse(readFileSync(new URL('../src/data/compendium/owned-rule-inventory.json',import.meta.url),'utf8')) as {records:{id:string;name:string}[]}).records;
 const live:Record<OwnedSpeedKind,(c:Combatant)=>number|undefined>={fly:reviewedFlySpeed,climb:reviewedClimbSpeed,swim:reviewedSwimSpeed,burrow:reviewedBurrowSpeed};
@@ -41,4 +42,16 @@ assert.equal(ownedRuleSpeed(pc('feats:S1Z5dFAkMKkFSofk',{},'climb'),'swim'),unde
  assert.deepEqual([sensed('feats:InTchkd50pzQok3f',3),sensed('feats:InTchkd50pzQok3f',4)],['tremorsense',undefined]);
  assert.deepEqual([sensed('feats:5JmzFpI488FXsnKP',6,['undead']),sensed('feats:5JmzFpI488FXsnKP',6,['construct'])],['lifesense',undefined]);
  assert.deepEqual([4,9,20].map(level=>ownedRuleSenseRange({...at('feats:CBJ3GZZsrAXioDNM'),level},'tremorsense')),[5,10,15],'the range grows by level');
+}
+// a character burrows on the board and surfaces again, one action each, and only with the feat.
+{
+ const encounter={id:'soil',gridWidth:8,gridHeight:8,ambientLight:'bright',tiles:[],enemies:[]} as never,tileMap=new Map();
+ const g={encounter,tileMap,strike:{encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:'pc',defensiveWindows:true,outcomeWindows:true,nowSeconds:0}} as never;
+ const digger=pc('feats:8H72RC7QI1i8wjJ1',{x:2,y:2,zFt:0,size:'Medium',currentHp:50,maxHp:50,tempHp:0,actionsRemaining:3,attacksThisTurn:0,reactionAvailable:true,defeated:false,saves:{fortitude:10,reflex:10,will:10},perception:10} as Partial<Combatant>);
+ assert.ok(burrowDestinations([digger],digger,g).every(d=>!d.surface&&d.cost<=15));
+ assert.deepEqual(burrowDestinations([{...digger,feats:[]}],{...digger,feats:[]},g),[]);
+ const start=initialCombatantSnapshot([digger]),down=dispatchCombatAction(start,burrowRequest(BURROW+'-down','pc',3,2,false),0,g,{next:()=>.5}).snapshot;
+ assert.deepEqual([down.state[0].x,down.state[0].burrowDepthFt,down.state[0].actionsRemaining],[3,5,2]);
+ const up=dispatchCombatAction(down,burrowRequest(BURROW+'-up','pc',4,2,true),down.revision,g,{next:()=>.5}).snapshot;
+ assert.deepEqual([up.state[0].x,up.state[0].burrowDepthFt,up.state[0].actionsRemaining],[4,undefined,1]);
 }
