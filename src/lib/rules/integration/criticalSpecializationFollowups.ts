@@ -12,7 +12,7 @@ import {applyCombatDamage} from './combatDamage';
 import {dieRollerFromRandom} from '../resolution/checks';
 import {submergedWaterFootprint} from '../combat/waterMovement';
 import {equalJson,isJson,isRecord} from '../core/predicates';
-import {settleForcedTerrainContacts} from './forcedTerrainContacts';
+import {mayTouchForced,settleForcedTerrainContacts} from './forcedTerrainContacts';
 import {checkedDie,type DieRoller} from '../resolution/checks';
 import type {Json} from '../core/contracts';
 
@@ -108,7 +108,7 @@ export function replayStrikePush(state:readonly Combatant[],actorId:string,targe
 function push(state:readonly Combatant[],actorId:string,targetId:string,p:NonNullable<CriticalFollowup['push']>,g:StrikeGeometry,roll:DieRoller){
  const result=settleRadialForcedMovement(state,actorId,targetId,{direction:'away',feet:p.feet},g.encounter,g.tileMap,{...(p.vector?{vector:p.vector}:{}),hazardsDisabled:false});
  const path=result.path??[];
- if(result.status!=='moved'||!state.some(c=>c.temporaryTerrain?.some(z=>z.damage)))return {...result,path,hits:[]};
+ if(result.status!=='moved'||!mayTouchForced(state))return {...result,path,hits:[]};
  // The same forced-path contact owner used by native movement leaves.
  // It stops traversal when damage defeats the moved creature.
  const settled=settleForcedTerrainContacts(state,targetId,path,g,roll);
@@ -151,8 +151,8 @@ export function settleCriticalFollowup(state:readonly Combatant[],instance:Actio
   if(result.status==='moved'&&moved){
    changes.push({id:instance.id+':critical-push',type:CRITICAL_PUSH,entityId:t.id,source,data:{...marker,actorId:a.id,instanceId:instance.id,weaponId:w.id,feet:f.push.feet,...(f.push.vector?{vector:[...f.push.vector]}:{}),distanceFt:result.distanceFt,x:moved.x,y:moved.y,...(result.hits.length?{terrain:json({path:result.path,dice,hits:result.hits})}:{})}});
    for(const [index,hit] of result.hits.entries()){
-    if(hit.check)events.push({...base,id:instance.id+':critical-push:terrain-save:'+index,type:'check.degree',targetIds:[t.id],data:{...hit.check,grantId:hit.grantId}});
-    events.push({...base,id:instance.id+':critical-push:terrain-damage:'+index,type:'damage.after',targetIds:[t.id],data:{amount:hit.amount,hpLost:hit.hpLost,damageType:hit.damageType,grantId:hit.grantId}});
+    if(hit.check)events.push({...base,id:instance.id+':critical-push:terrain-save:'+index,type:'check.degree',targetIds:[hit.recipientId??t.id],data:{...hit.check,grantId:hit.grantId}});
+    events.push({...base,id:instance.id+':critical-push:terrain-damage:'+index,type:'damage.after',targetIds:[hit.recipientId??t.id],data:{amount:hit.amount,hpLost:hit.hpLost,damageType:hit.damageType,grantId:hit.grantId}});
    }
    return {state:result.state,changes,events};
   }

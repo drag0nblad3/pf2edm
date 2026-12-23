@@ -12,7 +12,7 @@ import {ActionResolver} from '../src/lib/rules/core/actionResolver';
 import type {CompiledEntry,Predicate} from '../src/lib/rules/core/contracts';
 import {RuleRegistry} from '../src/lib/rules/core/ruleRegistry';
 import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
-import {actorDistanceFact,selfWoundedFact,damageTypeOption,naturalReachOption,triggerOptions} from '../src/lib/rules/core/triggerOptions.mjs';
+import {actorDistanceFact,selfWoundedFact,damageTypeOption,naturalReachOption,targetTraitOption,triggerOptions} from '../src/lib/rules/core/triggerOptions.mjs';
 import {checkUseEntry} from './fuzz-use-entries';
 import {playsWhileWorn} from '../src/lib/rules/imports/wornRules';
 import { archiveDocs, archiveGlossary, awaitingVerification, compileDocs, isExcluded, isWorn, plain, playsConstantly, runtimeEntries, runtimeFile, serializeEntries, sourceKind, type EntryOverrides, type SourceDoc, isUnplayedClause } from './compile-entries';
@@ -34,7 +34,9 @@ import {checkCounteractEntry} from './fuzz-counteract-entries';
 import {checkMutagenEntry} from './fuzz-mutagen-entries';
 import {checkTreatmentEntry} from './fuzz-treatment-entries';
 import {checkUtilityEntry} from './fuzz-utility-entries';
+import {checkSnareEntry} from './fuzz-snare-entries';
 import {checkSaveEntry} from './fuzz-save-entries';
+import {checkLastingTalisman} from './fuzz-lasting-talisman-entries';
 import {weaponTalismanEffects} from '../src/lib/rules/effects/compiledTalismans';
 import {checkMovementTalisman,checkSurvivalTalisman} from './fuzz-armor-talisman-entries';
 import {checkTalismanEntry} from './fuzz-talisman-entries';
@@ -43,7 +45,7 @@ import {wornSourceRules} from './entry-worn-rules';
 import {fuzzAcrossCores} from './fuzz-parallel';
 
 const vocabulary=new Set<string>(Object.values(triggerOptions));
-const parameterized=[damageTypeOption(''),naturalReachOption('')];
+const parameterized=[damageTypeOption(''),naturalReachOption(''),targetTraitOption('')];
 function unknownNames(p:Predicate|undefined):string[]{
  if(!p)return [];
  if('all' in p)return p.all.flatMap(unknownNames);
@@ -156,7 +158,7 @@ export const sourceParts=(d:SourceDoc):SourceDoc[]=>d.type==='npc'||d.type==='ha
 export function playEntry(e:CompiledEntry,d:SourceDoc,seed:number,trials:number,runtime:readonly CompiledEntry[],effects:readonly SourceDoc[]):EntryPlay{
  const effect=e.actions[0].effects[0].type,rng=entryRandom(seed,e.sourceId);
  if(e.worn)return checkUseEntry(runtime.find(r=>r.sourceId===e.sourceId),d,rng);
- return effect==='strike.maneuver'?checkManeuverEntry(e,d,rng,Math.ceil(trials/4)):effect==='movement.fly'?checkFlightEntry(e,rng,trials):effect==='save.activity'?checkSaveEntry(e,d,rng,Math.ceil(trials/4)):effect==='affliction.expose'?runtime.some(r=>r.sourceId===e.sourceId)?checkPoisonEntry(e,d,rng,Math.ceil(trials/2)):{trials:0,accepted:0,disrupted:0,gaps:['poison has no live delivery'],failures:[]}:e.sourceKind==='item'&&effect==='reaction.survive'?checkSurvivalTalisman(e,d,rng,trials*2):effect==='talisman.movement'?checkMovementTalisman(e,d,rng,trials,effects):weaponTalismanEffects.includes(effect)?checkTalismanEntry(e,d,rng,Math.ceil(trials/2),effects):effect==='item.treatment'?checkTreatmentEntry(e,d,rng,trials,effects):effect==='item.mutagen'?checkMutagenEntry(e,d,rng,Math.ceil(trials/2),effects):effect==='item.counteract'?checkCounteractEntry(e,d,rng,trials):effect==='strike.bomb'?checkBombEntry(e,d,rng,trials):effect==='item.rune'?checkRuneEntry(e,d,rng,trials):effect==='item.light'?checkLightEntry(e,d,rng,Math.ceil(trials/2)):effect==='item.utility'?checkUtilityEntry(e,d,rng,Math.ceil(trials/2)):effect==='item.coating'?checkCoatingEntry(e,d,rng,trials,effects):e.sourceKind==='item'?checkItemEntry(e,d,rng,trials,e,effects):effect==='reaction.survive'?(e.sourceKind==='creature'?checkCreatureSurvival:checkSurvivalEntry)(e,rng,trials):effect==='reaction.shield-block'&&e.sourceId.includes('/item:')?checkCreatureBlock(e,rng,trials):['reaction.raise-shield','reaction.shield-block'].includes(effect)||effect==='reaction.check-modifier'&&!e.sourceId.includes('/item:')?checkPlayerDefense(e,rng,trials):effect==='reaction.check-modifier'?checkDefenseEntry(e,rng,trials):checkReactionEntry(e,runtime,rng,trials);
+ return effect==='snare.set'?checkSnareEntry(e,d,rng,trials*3):effect==='strike.maneuver'?checkManeuverEntry(e,d,rng,Math.ceil(trials/4)):effect==='movement.fly'?checkFlightEntry(e,rng,trials):effect==='save.activity'?checkSaveEntry(e,d,rng,Math.ceil(trials/4)):effect==='affliction.expose'?runtime.some(r=>r.sourceId===e.sourceId)?checkPoisonEntry(e,d,rng,Math.ceil(trials/2)):{trials:0,accepted:0,disrupted:0,gaps:['poison has no live delivery'],failures:[]}:e.sourceKind==='item'&&effect==='reaction.survive'?checkSurvivalTalisman(e,d,rng,trials*2):effect==='talisman.movement'?checkMovementTalisman(e,d,rng,trials,effects):['weapon.property-rune','weapon.damage-bonus','weapon.material'].includes(effect)?checkLastingTalisman(e,d,rng,trials*2,effects):weaponTalismanEffects.includes(effect)?checkTalismanEntry(e,d,rng,Math.ceil(trials/2),effects):effect==='item.treatment'?checkTreatmentEntry(e,d,rng,trials,effects):effect==='item.mutagen'?checkMutagenEntry(e,d,rng,Math.ceil(trials/2),effects):effect==='item.counteract'?checkCounteractEntry(e,d,rng,trials):effect==='strike.bomb'?checkBombEntry(e,d,rng,trials):effect==='item.rune'?checkRuneEntry(e,d,rng,trials):effect==='item.light'?checkLightEntry(e,d,rng,Math.ceil(trials/2)):effect==='item.utility'?checkUtilityEntry(e,d,rng,Math.ceil(trials/2)):effect==='item.coating'?checkCoatingEntry(e,d,rng,trials,effects):e.sourceKind==='item'?checkItemEntry(e,d,rng,trials,e,effects):effect==='reaction.survive'?(e.sourceKind==='creature'?checkCreatureSurvival:checkSurvivalEntry)(e,rng,trials):effect==='reaction.shield-block'&&e.sourceId.includes('/item:')?checkCreatureBlock(e,rng,trials):['reaction.raise-shield','reaction.shield-block'].includes(effect)||effect==='reaction.check-modifier'&&!e.sourceId.includes('/item:')?checkPlayerDefense(e,rng,trials):effect==='reaction.check-modifier'?checkDefenseEntry(e,rng,trials):checkReactionEntry(e,runtime,rng,trials);
 }
 export function fuzz(docs:readonly SourceDoc[],entries:readonly CompiledEntry[],seed=1,trials=96,corrections:EntryOverrides=overrideFile.entries as EntryOverrides,played?:ReadonlyMap<string,EntryPlay>):FuzzReport{
  const byId=new Map(entries.map(e=>[e.sourceId,e])),runtime=runtimeEntries(entries),failures:string[]=[...checkManualRefusal(entries)];
