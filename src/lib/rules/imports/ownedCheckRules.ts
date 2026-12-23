@@ -19,7 +19,8 @@ import type {FeatOwner,SourceRecord} from './runtimeModifiers';
  * the caller cannot state is unknown, never false, so a rule that needs it
  * stays silent. Player-toggled options are never assumed. */
 export interface OwnedCheck {
- kind:'save'|'skill'|'perception';
+ /** 'defense' is the DC of a save that someone else's action rolls against. */
+ kind:'save'|'defense'|'skill'|'perception';
  statistic:SaveKey|SkillKey|'perception'|'lore';
  /** Native or authored action slug of the check being rolled. */
  action?:string;
@@ -198,6 +199,7 @@ export function ownedStandingRules(owner:OwnedCheckOwner,key:string):{rule:Rule;
  return ownedRules(owner).filter(r=>r.rule.key===key&&holds(r,owner,standing)===true).map(r=>({rule:r.rule,selectors:selectors(r.rule,r.record,owner),number:value=>settledValue(r,owner,value)}));
 }
 const domains=(check:OwnedCheck):readonly string[]=>check.kind==='save'?['saving-throw',check.statistic]:
+ check.kind==='defense'?['saving-throw',check.statistic,check.statistic+'-dc']:
  check.kind==='perception'?['perception','perception-check','check']:
  check.statistic==='lore'?['lore','lore-skill-check','skill-check','check']:[check.statistic,check.statistic+'-check','skill-check','check'];
 /** The one selector value a saved class choice supplies, such as Path to Perfection's save. */
