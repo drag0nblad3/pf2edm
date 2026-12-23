@@ -80,7 +80,7 @@ export function checkSpellSaveEntry(entry:CompiledEntry,doc:SourceDoc,random:Ran
  for(let trial=0;trial<trials;trial++){
   const roll=(n:number)=>Math.floor(random.next()*n),span=11-base,rank=base+trial%span,wanted=Math.floor(trial/span)%4,level=rank*2-(psi?0:1),face=roll(20),natural=face+1,bonus=dc-10+[-15,-5,5,15][wanted]-roll(3);
   const fixed:RandomSource={next:()=>(face+.5)/20},rolled=(sides:number)=>Math.floor((face+.5)/20*sides)+1;
-  const actions=roll(6)?3:roll(cost),far=(!area||burst)&&!roll(8),undead=living&&!roll(6),spent=!cantrip&&!roll(8),higher=!roll(4),want=published(doc,rank),crowd=area?1:roll(8)?1+roll(want.targets):want.targets+1;
+  const actions=roll(6)?3:roll(cost),far=(!area||burst)&&!roll(8),undead=living&&!roll(6),spent=!cantrip&&!roll(8),higher=!roll(4),want=published(doc,rank),crowd=area?1:roll(want.targets>1?3:8)?1+roll(want.targets):want.targets+1;
   const label=entry.sourceId+' #'+trial+' rank '+rank+', '+natural+'+'+bonus+(actions<3?', '+actions+' actions':'')+(far?', far':'')+(undead?', undead':'')+(spent?', nothing left to cast with':'')+(crowd>1?', '+crowd+' targets':'');
   try{
    ran++;

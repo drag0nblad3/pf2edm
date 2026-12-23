@@ -484,7 +484,6 @@ assert.throws(()=>sourcePredicate([{gte:['a',1]}],new Set()),/No oracle/);
   assert.ok(checkWornEntry(row,wrong).failures.length,id+' '+JSON.stringify(change));
  }
 }
-console.log('Compiled content fuzzer: '+report.executable.trials+' live trials and every mutation caught');
 
 // Timed spells: every number, the duration, the target and the price are held
 // to the pinned spell and its effect, so changing either is caught.
@@ -535,3 +534,4 @@ console.log('Compiled content fuzzer: '+report.executable.trials+' live trials a
   reword('recipients',/\b(?:all enemies|[Ee]nemies|[Ee]ach enemy) in the area/g,'creatures in the area');
  }
 }
+console.log('Compiled content fuzzer: '+report.executable.trials+' live trials and every mutation caught');
