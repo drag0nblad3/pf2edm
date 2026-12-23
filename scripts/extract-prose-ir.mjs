@@ -18,6 +18,8 @@ const VALUED=new Set(['Drained','Doomed','Frightened','Slowed','Stunned','Clumsy
 // Conditions that end or recover by their own core rule; any other condition
 // needs a stated duration, or the item stays manual.
 const SELF_ENDING=new Set(['Frightened','Sickened','Stunned','Prone','Drained','Doomed']);
+// "Stunned for 1 round" has no value and lasts as long as it says.
+const selfEnding=c=>SELF_ENDING.has(c.name)&&(c.name!=='Stunned'||c.value!==undefined);
 const MAGIC=new Set(['arcane','divine','occult','primal','magical']);
 
 const DEGREES=[['Critical Success','criticalSuccess'],['Success','success'],['Failure','failure'],['Critical Failure','criticalFailure']];
@@ -77,16 +79,20 @@ function parseCondition(entry){
  const label=(entry.label??m[1]).trim(),v=/^([A-Za-z-]+)(?: (\d+))?$/.exec(label);
  if(!v||v[1].toLowerCase()!==m[1].toLowerCase())return;
  const value=v[2]===undefined?undefined:Number(v[2]);
- if(VALUED.has(name)!==(value!==undefined))return;
+ if(VALUED.has(name)!==(value!==undefined)&&(name!=='Stunned'||value!==undefined))return;
  return value===undefined?{name}:{name,value};
 }
 function duration(text){
  if(!text)return;
  // Until this creature's next turn starts; "its next turn" would be the target's.
  if(/^until the start of the (?!target|creature)[\w -]+['’]s next turn$/.test(text.trim()))return duration('for 1 round');
- const m=/^for (1 round|(\d+) rounds|1 minute)$/.exec(text.trim());
+ const own=/^until the (start|end) of (?:its|their|the (?:target|creature)['’]s) next turn$/.exec(text.trim());
+ if(own)return {durationRounds:1,expiresOn:'target',expiresAt:own[1]};
+ if(/^until the end of the (?!target|creature)[\w -]+['’]s next turn$/.test(text.trim()))return {durationRounds:1,expiresOn:'caster',expiresAt:'end'};
+ const m=/^for (\d+) (round|minute|hour)s?$/.exec(text.trim());
  if(!m)return null;
- const rounds=m[1]==='1 round'?1:m[1]==='1 minute'?10:Number(m[2]);
+ const rounds=Number(m[1])*{round:1,minute:10,hour:600}[m[2]];
+ if(rounds>600)return null;
  // A duration in rounds ends at the start of the source's turn (Player Core).
  return {durationRounds:rounds,expiresOn:'caster',expiresAt:'start'};
 }
@@ -99,7 +105,9 @@ function conditionList(s,table){
 }
 function withDuration(list,d){
  if(d===null)return;
- return list.map(c=>d?{...c,...d}:SELF_ENDING.has(c.name)?c:undefined).every(Boolean)?list.map(c=>d?{...c,...d}:c):undefined;
+ // "Frightened 3 and fleeing for 1 round" times only the fleeing.
+ const timed=c=>d&&!(selfEnding(c)&&list.some(x=>!selfEnding(x)));
+ return list.every(c=>timed(c)||selfEnding(c))?list.map(c=>timed(c)?{...c,...d}:c):undefined;
 }
 const SUBJECT='(?:The creature|The target|The affected creature)';
 const spans={'1 minute':60,'10 minutes':600,'1 hour':3600,'24 hours':86400},span='('+Object.keys(spans).join('|')+')';
@@ -114,12 +122,14 @@ function immuneClause(s,name){
  const saved=new RegExp('^(?:A|Any) creature that (critically )?succeeds(?: (?:at|on) (?:its|the|this) save)? is temporarily immune'+to+' for '+span+'\\.$','i').exec(s);
  if(saved)return {seconds:spans[saved[3]],scope:saved[2]?'same-caster':'all-casters',degrees:saved[1]?['criticalSuccess']:['criticalSuccess','success']};
 }
-const TIME='(?:for (?:1 round|\\d+ rounds|1 minute)|until the start of the (?!target|creature)[\\w -]+[\'’]s next turn)';
+const TIME='(?:for \\d+ (?:round|minute|hour)s?|until the (?:start|end) of (?:its|their|the [\\w -]+[\'’]s) next turn)';
 /** "Dazzled for 1 minute and stunned 1": each list with its own duration. */
 function timedConditions(text,table){
- const split=new RegExp('^(.+?) ('+TIME+') and (.+?)(?: ('+TIME+'))?$').exec(text);
- if(!split){const m=new RegExp('^(.+?)(?: ('+TIME+'))?$').exec(text),list=m&&simpleConditionList(m[1],table);return list&&withDuration(list,duration(m[2]));}
- const parts=[[split[1],split[2]],[split[3],split[4]]].map(([names,time])=>{const list=simpleConditionList(names,table);return list&&withDuration(list,duration(time));});
+ // Cut after each time, so every list keeps its own.
+ const parts=text.split(new RegExp('(?<= '+TIME+')(?:,? and |, )(?:(?:is |are |becomes? |falls? )(?:also )?)?')).map(part=>{
+  const m=new RegExp('^(.+?)(?: ('+TIME+'))?$').exec(part),list=m&&simpleConditionList(m[1],table);
+  return list&&withDuration(list,duration(m[2]));
+ });
  if(!parts.every(Boolean))return;
  const all=parts.flat();
  return new Set(all.map(c=>c.name)).size===all.length?all:undefined;
@@ -127,7 +137,7 @@ function timedConditions(text,table){
 /** Take "pushed 10 feet (or 20 feet on a critical failure)" out of a list of
  * results. The rest is an ordinary list of conditions, possibly empty. */
 function takeMovement(text){
- const found=[...text.matchAll(/(?:^|(?: and|,) )(pushed|pulled)(?: back)? (\d+) feet(?: (?:directly )?(?:away from|toward) (?:it|them|the [\w '’-]+?))?(?: \((?:or )?(\d+) feet on a critical(?:ly)? fail(?:ure|ed save)\))?(?=$| and |,)/g)];
+ const found=[...text.matchAll(/(?:^|(?: and|,) )(pushed|pulled)(?: back)? (\d+) feet(?: (?:directly )?(?:away from|toward) (?:it|them|you|the [\w '’-]+?))?(?: \((?:or )?(\d+) feet on a critical(?:ly)? fail(?:ure|ed save)\))?(?=$| and |,)/g)];
  if(!found.length)return {text};
  if(found.length>1)return;
  const [all,verb,feet,more]=found[0],move=n=>({direction:verb==='pushed'?'away':'toward',feet:Number(n)});
@@ -141,21 +151,25 @@ function degreeBody(raw,table,hasDamage,failure){
  if(new RegExp('^(?:'+SUBJECT+' is unaffected|No effect|'+SUBJECT+' takes no damage)\\.$').test(body))return moved([]);
  if(/^As failure, but for 1 minute\.$/.test(body))return failure?.conditions.length&&failure.conditions.every(c=>c.durationRounds)?{...failure,conditions:failure.conditions.map(c=>({...c,durationRounds:10}))}:undefined;
  // "As failure, but frightened 3" worsens or adds; everything else stays.
- if((m=new RegExp('^As failure,? but (?:(?:'+SUBJECT+'|it) is |also )?(.+)\\.$','i').exec(body))){
+ if((m=new RegExp('^As failure,? (?:but|and|except|plus)(?: with)? (?:(?:'+SUBJECT+'|it) (?:is|becomes|falls) |also )?(?:also )?(.+)\\.$','i').exec(body))){
   if(!failure||!failure.conditions.length)return;
   const more=timedConditions(m[1],table)??simpleConditionList(m[1],table);
   if(!more)return;
   const kept=failure.conditions.map(c=>{const n=more.find(x=>x.name===c.name);return n?{...c,...n}:c;}),added=more.filter(c=>!failure.conditions.some(x=>x.name===c.name));
-  return added.every(c=>c.durationRounds||SELF_ENDING.has(c.name))?{...failure,conditions:[...kept,...added]}:undefined;
+  return added.every(c=>c.durationRounds||selfEnding(c))?{...failure,conditions:[...kept,...added]}:undefined;
  }
- const damage=hasDamage?new RegExp('^'+SUBJECT+' takes (half|full|double) damage(?:\\.$| and (?:(?:is|becomes|falls) )?(.+)\\.$)').exec(body):null;
- const said=damage?damage[2]??'':new RegExp('^'+SUBJECT+' (?:is|becomes|falls) (.+)\\.$').exec(body)?.[1];
+ const multipliers={half:0.5,full:1,double:2};
+ // "takes full damage and 1d6 persistent fire damage", "and no persistent damage".
+ const damage=hasDamage?new RegExp('^'+SUBJECT+' takes (half|full|double) (?:initial )?damage(?:(?:,? and|,|,? but|,? plus) (?:takes )?(?:(no|half|full|double) persistent (?:[a-z]+ )?damage|⟦D(\\d+)⟧(?: damage)?))?(?:\\.$|(?:,? and|,) (?:it )?(?:(?:is|becomes|falls) (?:also )?)?(.+)\\.$)').exec(body):null;
+ const said=damage?damage[4]??'':new RegExp('^'+SUBJECT+' (?:is|becomes|falls) (.+)\\.$').exec(body)?.[1];
  // A conditions-only degree of a damaging non-basic save would be ambiguous.
  if(said===undefined||hasDamage&&!damage)return;
+ const added=damage?.[3]&&parseDamage(table[Number(damage[3])].body);
+ if(damage?.[3]&&(!added||added.now.length))return;
  const move=takeMovement(said);
  if(!move)return;
- const conditions=move.text?timedConditions(move.text.replace(/^knocked /,''),table):[];
- return conditions&&{...moved(conditions,move.failure),damageMultiplier:damage?{half:0.5,full:1,double:2}[damage[1]]:0};
+ const conditions=move.text?timedConditions(move.text.replace(/^(?:knocked|falls|is|and is) /,''),table):[];
+ return conditions&&{...moved(conditions,move.failure),damageMultiplier:damage?multipliers[damage[1]]:0,...(damage?.[2]?{lingering:multipliers[damage[2]]??0}:{}),...(added?{persistent:added.persistent}:{})};
 }
 /** "A creature that fails its save is ⟦U⟧ (⟦U⟧ on a critical failure) for 1 minute." */
 /** "Prone (or 1 minute on a critical failure)": the same conditions for longer,
@@ -177,7 +191,7 @@ function conditionPair(text,table){
  const list=simpleConditionList(own[1],table),failure=list&&withDuration(list,d);
  if(!failure)return;
  if(!split[2])return {failure,criticalFailure:failure};
- const longer=/^(?:1 round|\d+ rounds|1 minute)$/.test(split[2]);
+ const longer=/^\d+ (?:round|minute|hour)s?$/.test(split[2]);
  const worse=longer?withDuration(list,duration('for '+split[2])):simpleConditionDuration(split[2],table,d);
  if(!worse)return;
  // "Dazzled and slowed 1 (or slowed 2 ...)" worsens one condition and keeps the
@@ -213,13 +227,13 @@ function simpleConditionList(text,table){
   if(token)return parseCondition(table[Number(token[1])]);
   const m=/^([A-Za-z-]+)(?: (\d+))?$/.exec(piece);
   const name=m&&CONDITIONS.get(m[1].toLowerCase());
-  if(!name||VALUED.has(name)!==(m[2]!==undefined))return;
+  if(!name||VALUED.has(name)!==(m[2]!==undefined)&&(name!=='Stunned'||m[2]!==undefined))return;
   return m[2]===undefined?{name}:{name,value:Number(m[2])};
  });
  return list.length&&list.every(Boolean)&&new Set(list.map(c=>c.name)).size===list.length?list:undefined;
 }
 function simpleConditionDuration(text,table,defaultDuration){
- const match=/^(.+?)( for (?:1 round|\d+ rounds|1 minute))?$/.exec(text);
+ const match=/^(.+?)( for \d+ (?:round|minute|hour)s?)?$/.exec(text);
  if(!match)return;
  const list=simpleConditionList(match[1],table);
  return list&&withDuration(list,match[2]?duration(match[2]):defaultDuration);
@@ -452,7 +466,7 @@ export function readSaveActivity(item,root,flavor=[]){
   if(foes){if(/\ball(?:y|ies)\b|creatures?/i.test(rest))return {reason:'unread-sentence'};enemies=true;rest=rest.replace(foes[0],'');}
   // Its own name may hold such a word (Living Whirlwind).
   if(root)rest=rest.replace(new RegExp(' other than the '+escape(root.name)+'\\b','i'),'').replace(new RegExp('\\b'+escape(root.name)+'\\b','gi'),'');
-  if(BLOCKED.test(rest))return {reason:'unread-sentence'};
+  if(BLOCKED.test(rest))return {reason:'unread-sentence',said:s};
  }
  if(!check)return {reason:'no-save'};
  if(most>1){if(damage||conditional||!check.basic)return {reason:'unread-cost'};damage=byActions[0];}
@@ -502,9 +516,11 @@ export function readSaveActivity(item,root,flavor=[]){
   table4={};
   for(const [,k] of DEGREES){
    const o=degreeBody(outcomes[k],table,!!damage,table4.failure);
-   if(!o)return {reason:'unread-degree'};
-   if(o.damageMultiplier&&persistent.length)o.persistent=scaled(o.damageMultiplier);
-   table4[k]=o;
+   if(!o)return {reason:'unread-degree',said:k+': '+outcomes[k]};
+   const {lingering=o.damageMultiplier,...result}=o;
+   if(o.lingering!==undefined&&!persistent.length||o.persistent&&persistent.length)return {reason:'multiple-enrichers'};
+   if(lingering&&persistent.length)result.persistent=scaled(lingering);
+   table4[k]=result;
   }
   if(DEGREES.every(([,k])=>table4[k].damageMultiplier===0&&!table4[k].conditions.length&&!table4[k].forcedMovement))return {reason:'no-outcome'};
  }
