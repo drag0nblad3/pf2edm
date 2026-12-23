@@ -8,7 +8,8 @@ import {hasCondition,unseenStateFor} from '../combat/conditionState';
 import type {AbilityClock} from './abilityResources';
 import {applyCombatConditionGrants} from './combatConditionGrants';
 import {combatReactionEligible,spendCombatReaction} from './combatReactionDebit';
-import {sourceImmunityBlocks,sourceImmunityChange,THINK_TWICE_IMMUNITY} from './combatSourceImmunity';
+import {sourceImmunityBlocks,sourceImmunityChange} from './combatSourceImmunity';
+import {THINK_TWICE_IMMUNITY} from './socialSkillSourceIds';
 import {explicitEffectTraitImmunities} from './creatureImmunity';
 import {spendTimedAction,timedActionReady} from './timedActionCooldown';
 

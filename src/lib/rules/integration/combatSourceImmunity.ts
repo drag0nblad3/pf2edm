@@ -17,8 +17,7 @@ export const SQUAWK_IMMUNITY='feats:CCmiEmS7ZgyQUfhn';
 export const SUDDEN_TERROR_IMMUNITY='feats:tXn6fJO3Q2dAvCZC';
 export const DANCE_OF_THE_MOUSEDEER_IMMUNITY='feats:1sojLNzisrsw0dhW';
 export const PEARL_DRAGONET_BREATH_IMMUNITY='feats:RaqjaXp2miOq4Bis';
-export const THINK_TWICE_IMMUNITY='feats:MpnYABI76mi1DlmQ';
-import {ALARM_IMMUNITY} from './socialSkillSourceIds';
+import {ALARM_IMMUNITY,THINK_TWICE_IMMUNITY} from './socialSkillSourceIds';
 export {ALARM_IMMUNITY} from './socialSkillSourceIds';
 const policies:ReadonlyMap<string,{seconds:number;ancestry?:string;name:string;scope?:ImmunityBinding['scope']}>=new Map([
  [GOBLIN_SONG_IMMUNITY,{seconds:3600,ancestry:'goblin',name:'Goblin Song'}],

@@ -45,7 +45,7 @@ const rows:readonly PublishedStrike[]=[
   needs:(a,_t,w)=>w.isRanged?'Grudge Strike is a melee Strike':
    !(a.animistApparitions??[]).some(id=>animistApparitions.find(x=>x.id===id)?.lores.some(l=>/^(heraldry|underworld) lore$/i.test(l)))?
     'An attuned apparition must grant Heraldry Lore or Underworld Lore':undefined},
- {id:'feats:4bKTV1UHBP3qSjzr',name:'Piercing Doom',boardKey:'piercing_doom',cost:1,traits:['archetype'],rest:{lowersOwn:'Doomed'},
+ {id:'feats:4bKTV1UHBP3qSjzr',name:'Piercing Doom',boardKey:'piercing_doom',cost:2,traits:['archetype'],rest:{lowersOwn:'Doomed'},
   needs:(a,_t,w)=>w.isRanged?'Piercing Doom is a melee Strike':(a.conditions.find(c=>c.name==='Doomed')?.value??0)<2?'You must be doomed 2 or greater':undefined},
  // The finisher rules (panache, a Precise Strike weapon, the dice, the lost panache) are the shared ones.
  {id:PERFECT_FINISHER,name:'Perfect Finisher',boardKey:'perfect_finisher',cost:1,traits:['finisher','fortune','swashbuckler'],rest:{rollTwice:true},needs:()=>undefined},
