@@ -29,7 +29,7 @@ import type {RuleSnapshot} from '../core/transactions';
 import type {StrikeGeometry} from './atomicStrike';
 import {planSpellCastDebit} from './spellCastDebit';
 import type {CastExecutionSelection} from './spellCastResources';
-import {MAGIC_HIDE_SOURCE} from '../effects/compiledEffects';
+import {MAGIC_HIDE_SOURCE,chosenEffect} from '../effects/compiledEffects';
 import {applyLiveCompiledEffect,liveCompiledEffectIssue} from './liveCompiledEffects';
 import {spellActionTraits,spellEffectImmunity,rollSpellDisruption,spellCastingIssue} from './spellDisruption';
 import {planProjectileAllocation} from './spellAllocation';
@@ -71,7 +71,8 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
  const counteractTarget=owner&&spell&&castStatistic?{kind:'spell' as const,rank:castRank(spell,owner.level),dc:resolveSpellDC(owner,castStatistic.spellDC,castStatistic.ability).total}:undefined;
  // An item states its own DC, or uses the one for its level.
  const itemDC=spell?.itemActivation&&itemActivationDC(spell.itemActivation),effectTarget=counteractTarget??(spell&&owner&&itemDC?{kind:'spell' as const,rank:castRank(spell,owner.level),dc:itemDC}:undefined);
- const definition=spell?.compiledEffect&&{...spell.compiledEffect,...(effectTarget?{counteractTarget:effectTarget}:{})};
+ const chosen=spell?.compiledEffect&&chosenEffect(spell.compiledEffect,selection?.programChoice);
+ const definition=chosen&&{...chosen,...(effectTarget?{counteractTarget:effectTarget}:{})};
  const gustingRequested=request.choices?.gustingAfter!==undefined;
  const gusting=gustingPoint(request.choices?.gustingAfter);
  // Cruelty/Mercy/Security: a 2-action devotion cast chosen by the player.
@@ -201,7 +202,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
   if(primitive&&rangedAttackCast&&!spellActionTraits(spell).includes('manipulate')&&rangedAttackThreats(state,caster,ground).length&&!rootReactionWindowsEnabled(g))return 'Ranged casting reaction requires manual resolution';
   if(primitive)return;
   if(marker)return marker.prohibited.some(n=>caster.conditions.some(c=>c.name===n))?'Self condition spell on cooldown':marker.form?battleFormIssue(state,caster,marker.form.cast,marker.form.geometry):undefined;
-  if(!definition)return 'Missing compiled effect';
+  if(!definition)return spell.compiledEffect?'Choose what the spell grants':'Missing compiled effect';
   const issue=liveCompiledEffectIssue(definition);
   if(issue)return issue;
   try{applyLiveCompiledEffect(state,definition,application);}catch(e){return e instanceof Error?e.message:'Invalid effect application';}

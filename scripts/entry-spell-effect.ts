@@ -5,7 +5,7 @@
 import type {Json} from '../src/lib/rules/core/contracts';
 import {literalModifier} from './literal-passive-rules.mjs';
 import {resolveFoundryFormula} from '../src/lib/rules/core/foundryFormula';
-import {baseSpeed,readLinkedEffect,variantRules,type LinkedEffect,type LinkedSource} from './entry-linked-effect';
+import {baseSpeed,canonical,mentions,unstated,variantHolds,variantRules,type LinkedSource} from './entry-linked-effect';
 
 /** Who may receive it, as the Target line prints it. */
 const recipients:Readonly<Record<string,{readonly target:'self'|'creature';readonly only?:'living'|'undead'}>>={
@@ -42,7 +42,7 @@ function changesOf(line:string):Step['changes']|undefined{
   verb=/ (increases?) (?:to|by) /.exec(clause)?.[1]??'';
   // Foundry's own effect for this length runs 24 hours.
   if(clause==='the duration is until the next time you make your daily preparations'){out.push({to:seconds.day});continue;}
-  const length=/^the duration increases to (\d+) (round|minute|hour)s?$/.exec(clause);
+  const length=/^the (?:spell's )?duration (?:increases to|is) (\d+) (round|minute|hour)s?$/.exec(clause);
   if(length){out.push({to:Number(length[1])*seconds[length[2]]});continue;}
   const plainer=clause.replace(/^increase (the .+) by (\d+)$/,'$1 increases by $2');
   const raised=/^(?:the )?(.+?) (?:(increases?) (?:(to|by) )|is )\+?(\d+)(?:-foot|-point)?$/.exec(plainer),pattern=raised&&(oneResistance(raised[1])??printed.find(([name])=>name.test(raised[1]))?.[1]);
@@ -53,24 +53,97 @@ function changesOf(line:string):Step['changes']|undefined{
 }
 /** Who a rank reaches when a Heightened line changes that. */
 interface Reach {readonly target:'creature';readonly rangeFt:number}
-export type SpellRank={readonly rank:number;readonly effect:LinkedEffect;readonly reach?:Reach};
-/** What the spell grants at every rank the text settles. A Heightened (Nth)
- * line nobody can read stops the ranks below it and stays listed. */
-export function readSpellEffect(spell:LinkedSource,effect:LinkedSource,text:string):{ranks:readonly SpellRank[];unplayed:readonly string[]}|{refused:string}{
- const [main,...lines]=text.replace(/\bArmor Class\b/g,'AC').split(/(?=Heightened \()/).map(t=>t.trim()),base=Number(spell.system.level?.value),steps:Step[]=[],unplayed:string[]=[];
- const self=recipients[String(spell.system.target?.value??'').trim()]?.target==='self',told=self?main:toRecipient(main);
+type Rule=Readonly<Record<string,unknown>>;
+/** One rule at one rank: as Foundry writes it, and in the words the text reader uses. */
+interface Settled {readonly raw:Rule;readonly rule:Rule;/** Foundry's own formula, which stays the same at every rank. */readonly said:string}
+export interface SpellRank {readonly rank:number;readonly seconds:number;readonly rules:readonly Settled[];readonly choices?:readonly {readonly key:string;readonly label:string;readonly rules:readonly Settled[]}[];readonly reach?:Reach}
+
+/** Whether a statement about the rank of the cast holds; undefined for any other. */
+function rankHolds(p:unknown,rank:number):boolean|undefined{
+ if(!p||typeof p!=='object'||Object.keys(p).length!==1)return;
+ const [op,args]=Object.entries(p)[0] as [string,unknown[]];
+ if(!Array.isArray(args)||!['parent:level','{item|level}'].includes(String(args[0]))||typeof args[1]!=='number')return;
+ return op==='gte'?rank>=args[1]:op==='lt'?rank<args[1]:op==='lte'?rank<=args[1]:op==='gt'?rank>args[1]:undefined;
+}
+interface Option {readonly key:string;readonly label:string;readonly value:unknown;readonly when:readonly unknown[]}
+interface Choice {readonly flag:string;readonly option:string;readonly options:readonly Option[]}
+const spaced=(s:string)=>{const t=s.replace(/([a-z])([A-Z])/g,'$1 $2').replace(/-/g,' ');return t.charAt(0).toUpperCase()+t.slice(1);};
+/** The one thing the caster picks, or why its options cannot be offered. */
+function choiceOf(rules:readonly Rule[]):Choice|undefined|{refused:string}{
+ const sets=rules.filter(r=>r.key==='ChoiceSet');
+ if(!sets.length)return;
+ const [set]=sets,listed=set.choices;
+ if(sets.length>1)return {refused:'several choices'};
+ if(!Array.isArray(listed)||listed.length<2||set.predicate!==undefined)return {refused:'a choice the player makes'};
+ return {flag:String(set.flag??''),option:String(set.rollOption??''),options:listed.map(({label,value,predicate})=>{
+  const name=String(label).split('.').pop()!.replace(/^(?:Trait|Skill)(?=[A-Z])/,''),key=typeof value==='string'?value:name.toLowerCase();
+  return {key,label:spaced(typeof value==='string'?value:name),value,when:predicate===undefined?[]:[predicate].flat()};
+ })};
+}
+const selection=/\{item\|flags\.system\.rulesSelections\.([A-Za-z0-9]+)(?:\.([A-Za-z0-9]+))?\}/g;
+/** A rule with the caster's pick and the rank filled in, or undefined when it does not apply. */
+function settle({slug,img:_img,...raw}:Rule,rank:number,choice:Choice|undefined,option:Option|undefined):Rule|undefined{
+ const fill=(v:unknown):unknown=>typeof v==='string'?v.replace(selection,(all,flag,part)=>{
+  const value=option&&flag===choice!.flag?part?(option.value as Record<string,unknown>)[part]:option.value:undefined;
+  return typeof value==='string'?value:all;
+ }):Array.isArray(v)?v.map(fill):v;
+ const out:Record<string,unknown>={...(raw.key==='Strike'&&slug!==undefined?{slug}:{})};
+ for(const [k,v] of Object.entries(raw)){
+  if(k==='predicate'){
+   const parts=[v].flat(),known=parts.map(p=>rankHolds(p,rank)??(choice?.option&&option&&mentions(p,choice.option)?variantHolds(p,choice.option+':'+option.key,choice.option):undefined));
+   if(known.includes(false))return;
+   const rest=parts.filter((_,i)=>known[i]===undefined);
+   if(rest.length)out.predicate=rest;
+   continue;
+  }
+  const filled=fill(v),number=['value','diceNumber','range'].includes(k)&&typeof filled==='string'&&!filled.includes('@actor')?resolveFoundryFormula(filled,{'item:level':rank}):undefined;
+  out[k]=number?.ok?number.value:filled;
+  // A formula that comes to nothing at this rank is a benefit not gained yet.
+  if(number?.ok&&number.value===0)return;
+ }
+ return out;
+}
+/** The type the words give a bonus, or a new Strike's damage, that Foundry types otherwise. */
+function printedType(rule:Rule,said:string,length:number):{name:string;change:Rule}|undefined{
+ if(rule.key==='FlatModifier')for(const type of ['status','circumstance','item'])
+  if(type!==rule.type&&!unstated([{...rule,type}],length,said).rules.length)return {name:type,change:{type}};
+ const base=rule.key==='Strike'?(rule.damage as {base?:{dice?:number;die?:string;damageType?:string}}|undefined)?.base:undefined;
+ if(!base)return;
+ const names=[...said.matchAll(new RegExp('\\b'+base.dice+base.die+' (bludgeoning|piercing|slashing) damage','g'))].map(m=>m[1]);
+ return names.length===1&&names[0]!==base.damageType?{name:names[0],change:{damage:{base:{...base,damageType:names[0]}}}}:undefined;
+}
+const saying=({slug:_slug,img:_img,label:_label,...rule}:Rule)=>JSON.stringify(rule);
+/** What the spell grants at every rank the text settles, and what a reviewer
+ * must accept by name: rules the words do not state in a form this file reads,
+ * words no rule covers, and Heightened lines nobody could read. */
+export function readSpellEffect(spell:LinkedSource,effect:LinkedSource,text:string,accepted:readonly string[]=[]):{ranks:readonly SpellRank[];unplayed:readonly string[];differs:readonly string[]}|{refused:string}{
+ const [main,...lines]=text.replace(/\bArmor Class\b/g,'AC').split(/(?=Heightened \()/).map(t=>t.trim()),lowest=Number(spell.system.level?.value),steps:Step[]=[],unplayed:string[]=[];
+ const base=Math.max(1,lowest),self=recipients[String(spell.system.target?.value??'').trim()]?.target==='self',told=self?main:toRecipient(main);
  if(told===undefined)return {refused:'the caster gains something'};
- const own=/^(\d+) (round|minute|hour)s?$/.exec(String(spell.system.duration?.value));
+ // A round that ends at the start of the caster's next turn is one round.
+ const own=/^(\d+) (round|minute|hour)s?$/.exec(String(spell.system.duration?.value).replace(/^until the start of your next turn$/,'1 round'));
  if(!own||spell.system.duration.sustained)return {refused:'duration'};
+ const differs=new Set<string>();
  let last=10;
  for(const line of lines){
   const m=/^Heightened \((?:\+(\d+)|(\d+)(?:st|nd|rd|th))\) (.+)$/.exec(line),raises=m?.[3].toLowerCase()??'',rest=raises.replace(touching,'');
   const reach=rest===raises||!m?.[2]?undefined:{target:'creature' as const,rangeFt:5},changes=m&&(reach&&!rest?[]:changesOf(reach?rest:raises));
   if(m&&changes)steps.push({...(m[1]?{every:Number(m[1])}:{at:Number(m[2])}),changes,...(reach?{reach}:{})});
-  else{last=Math.min(last,m?m[2]?Number(m[2])-1:base+Number(m[1])-1:base-1);unplayed.push(line);}
+  else if(m&&accepted.includes(line)){
+   // The rules hold its numbers; a new length is only in the words.
+   const length=/\bthe (?:spell's )?duration (?:increases to|is) (\d+) (round|minute|hour)s?\b/.exec(raises);
+   if(!length&&/\bduration\b/.test(raises))return {refused:'duration in '+line};
+   differs.add(line);
+   if(length)steps.push({at:Number(m[2]),changes:[{to:Number(length[1])*seconds[length[2]]}]});
+  }else{last=Math.min(last,m?m[2]?Number(m[2])-1:base+Number(m[1])-1:base-1);unplayed.push(line);}
  }
- const shared=variantRules(spell,effect);
- if('refused' in shared)return shared;
+ const all=(effect.system.rules??[]) as Rule[],choice=choiceOf(all);
+ if(choice&&'refused' in choice)return choice;
+ // Upgrades of a named bonus are merged into it first.
+ const merged=choice?undefined:variantRules(spell,effect);
+ if(merged&&'refused' in merged)return merged;
+ const kept=all.filter(r=>r.key!=='ChoiceSet'&&r.key!=='AdjustModifier');
+ if(choice&&kept.length+1!==all.length)return {refused:'upgrade within a choice'};
  const ranks:SpellRank[]=[];
  for(let rank=base;rank<=last;rank++){
   let words=told,length=Number(own[1])*seconds[own[2]];
@@ -85,18 +158,30 @@ export function readSpellEffect(spell:LinkedSource,effect:LinkedSource,text:stri
     words=words.replace(new RegExp(pattern,'gi'),(all,n)=>all.replace(n,String(by===undefined?to:Number(n)+more)));
    }
   }
-  const rules=shared.map(r=>{
-   if(typeof r.value!=='string'||r.value.includes('@actor'))return r;
-   const value=resolveFoundryFormula(r.value,{'item:level':rank});
-   return value.ok?{...r,value:value.value}:r;
+  const at=(from:readonly Rule[],option?:Option)=>from.flatMap((r,i):Settled[]=>{
+   const raw=settle(merged?{...kept[i],...(r.value===undefined?{}:{value:r.value})}:r,rank,choice,option),rule=raw&&(merged?settle(r,rank,undefined,undefined):{...raw,...(raw.predicate===undefined?{}:{predicate:canonical(raw.predicate)})});
+   return raw&&rule?[{raw,rule:Object.fromEntries(Object.entries(rule).filter(([,v])=>v!==undefined)),said:saying(all.length===from.length&&!merged?all[i]:kept[i])}]:[];
   });
-  const settled={name:effect.name,system:{...effect.system,rules,duration:{value:length/6,unit:'rounds',sustained:false}}};
-  const minutes=length%3600===0?length/3600+' hours':length%60===0?length/60+' minutes':length/6+' rounds';
-  const read=readLinkedEffect(spell,settled,words+' This lasts for '+minutes.replace(/^1 (\w+)s$/,'1 $1')+'.');
-  if('refused' in read)return {refused:'rank '+rank+': '+read.refused};
-  ranks.push({rank,effect:read.effect,...(reach?{reach}:{})});
+  const open=choice?.options.filter(o=>o.when.every(p=>rankHolds(p,rank)===true||rankHolds(p,rank)===undefined));
+  if(open?.some(o=>o.when.some(p=>rankHolds(p,rank)===undefined)))return {refused:'a choice only some casters have'};
+  const mine=(r:Rule)=>!!choice&&JSON.stringify(r).match(selection)===null&&!mentions(r.predicate,choice.option);
+  const shared=at((choice?kept.filter(mine):merged!)),choices=open?.map(o=>({key:o.key,label:o.label,rules:at(kept.filter(r=>!mine(r)),o)}));
+  const settledRules=[...shared,...(choices??[]).flatMap(c=>c.rules)],minutes=length%3600===0?length/3600+' hours':length%60===0?length/60+' minutes':length/6+' rounds';
+  const said=words+' This lasts for '+minutes.replace(/^1 (\w+)s$/,'1 $1')+'.',read=()=>unstated(settledRules.map(r=>r.rule),length,said),retyped=new Set<string>();
+  let left=read();
+  // The words win where they name another type of bonus or damage.
+  for(const r of left.rules){
+   const from=settledRules.find(s=>s.rule===r)!,fix=printedType(r,said,length);
+   if(!fix)continue;
+   for(const rules of [shared,...(choices??[]).map(c=>c.rules),settledRules])rules.forEach((s,i)=>{if(s===from)rules[i]={raw:{...s.raw,...fix.change},rule:{...s.rule,...fix.change},said:s.said};});
+   differs.add('printed as '+fix.name+': '+from.said);retyped.add(from.said);
+  }
+  if(retyped.size)left=read();
+  for(const r of left.rules){const s=settledRules.find(s=>s.rule===r)!;if(!retyped.has(s.said))differs.add(s.said);}
+  if(rank===base)for(const c of left.clauses)differs.add('says: '+c);
+  ranks.push({rank,seconds:length,rules:shared,...(choices?{choices}:{}),...(reach?{reach}:{})});
  }
- return ranks.length?{ranks,unplayed}:{refused:'no rank settled'};
+ return ranks.length?{ranks,unplayed,differs:[...differs]}:{refused:'no rank settled'};
 }
 
 export type SpellGrant={readonly [key:string]:Json};
@@ -104,6 +189,7 @@ const saves=['fortitude','reflex','will'];
 /** One rule as grants the live spell-effect owner knows, or undefined. */
 export function grantsOf({predicate,...rule}:Readonly<Record<string,unknown>>):SpellGrant[]|undefined{
  const {key,value,type,exceptions}=rule;
+ if(rule.selector==='cha-based')return grantsOf({...rule,predicate,selector:['deception','diplomacy','intimidation','performance']});
  if(key==='Sense')return predicate===undefined&&rule.range===undefined&&rule.acuity===undefined&&rule.selector==='darkvision'?[{kind:'sense',sense:'darkvision'}]:undefined;
  if(key==='BaseSpeed'){
   const speed=baseSpeed({value,predicate});
@@ -120,22 +206,52 @@ export function grantsOf({predicate,...rule}:Readonly<Record<string,unknown>>):S
  const traits=options.map(o=>/^item:trait:([a-z-]+)$/.exec(String(o))?.[1]);
  return traits.includes(undefined)||!selectors.every(s=>saves.includes(s))?undefined:[{kind:'modifier',selectors:[...selectors],type,value,traits:traits as string[]}];
 }
-/** The whole benefit as one effect of the spell's own cast, or why not. */
-export function spellBenefit(spell:LinkedSource,effect:LinkedSource,text:string):{data:SpellGrant;unplayed:readonly string[]}|{refused:string}{
+/** Statistics whose conditional bonuses the owned check reader adds. */
+const checks=[...saves,...saves.map(s=>s+'-dc'),'saving-throw','perception','acrobatics','arcana','athletics','crafting','deception','diplomacy','intimidation','lore-skill-check','medicine','nature','occultism','performance','religion','society','stealth','survival','thievery'];
+/** Whether every fact a predicate asks for is one those readers can know. */
+const knowable=(p:unknown):boolean=>typeof p==='string'?/^(?:action|item:trait|inflicts):[a-z-]+$|^(?:unarmed|item:category:unarmed|check:type:saving-throw)$/.test(p):
+ Array.isArray(p)?p.every(knowable):!!p&&typeof p==='object'&&Object.entries(p).every(([op,x])=>['or','and','not','nor'].includes(op)&&knowable(x));
+/** The parts of an altered weapon the granted-Strike owner reads. */
+const alters=['traits','damage-dice-faces','runes-potency','runes-striking'];
+/** Whether the readers that play owned feats' rules, or the owners of granted
+ * Strikes and temporary Hit Points, play this rule as Foundry writes it. */
+function playedAsPublished(rule:Rule):boolean{
+ const {key,value,predicate,type}=rule,to=[rule.selector].flat().map(String);
+ if(key==='ItemAlteration')return alters.includes(String(rule.property))&&(rule.itemId==='xxxxxxFISTxxxxxx'||rule.itemId==='{item|id}'||['["item:category:unarmed"]','["item:slug:xxxxxxFISTxxxxxx"]'].includes(JSON.stringify(predicate)));
+ if(predicate!==undefined&&!knowable(predicate))return false;
+ if(key==='Sense')return ['scent','tremorsense'].includes(to[0])?typeof rule.range==='number'&&rule.acuity==='imprecise':rule.range===undefined&&['low-light-vision','greater-darkvision'].includes(to[0]);
+ if(key==='BaseSpeed')return ['climb','swim','fly'].includes(to[0])&&/^(?:floor|round)\(@actor\.system\.movement\.speeds\.land\.value\/2\)$/.test(String(value));
+ if(key==='FlatModifier'){
+  if(type==='proficiency')return value==='@actor.level'&&predicate!==undefined&&to.every(s=>checks.includes(s));
+  return typeof value==='number'&&(type==='status'||type==='circumstance')&&(predicate!==undefined&&to.every(s=>checks.includes(s))||to.every(s=>s==='damage'));
+ }
+ if(key==='DamageDice')return typeof rule.diceNumber==='number'&&/^d(?:4|6|8|10|12)$/.test(String(rule.dieSize))&&typeof rule.damageType==='string'&&(rule.category===undefined||rule.category==='persistent')&&/^(?:[a-z-]+-)?(?:strike-)?damage$/.test(to[0]);
+ if(key==='Strike')return rule.fist===true||rule.category==='unarmed'&&!rule.range;
+ return key==='TempHP'&&rule.events===undefined&&(typeof value==='number'||value==='@actor.level');
+}
+/** The whole benefit as one effect of the spell's own cast, or why not. What a
+ * reviewer must accept by name is in `differs`. */
+export function spellBenefit(spell:LinkedSource,effect:LinkedSource,text:string,accepted:readonly string[]=[]):{data:SpellGrant;unplayed:readonly string[];differs:readonly string[]}|{refused:string}{
  const {system}=spell,recipient=recipients[String(system.target?.value??'').trim()],range=String(system.range?.value??'').trim(),feet=range==='touch'?5:Number(/^(\d+) feet$/.exec(range)?.[1]);
  if(!recipient||recipient.target==='self'?range!=='':!Number.isSafeInteger(feet))return {refused:'target or range'};
  if(system.publication?.remaster!==true)return {refused:'not a Remaster spell'};
  // One hex a turn, and what a new one ends, belong to the hexes' own live owner.
  if(system.traits?.value?.includes('hex'))return {refused:'hex'};
  if(system.defense||system.area||Object.keys(system.damage??{}).length||(system.traits?.value??[]).some((t:string)=>t==='attack'||t==='polymorph'))return {refused:'does more than grant a benefit'};
- const read=readSpellEffect(spell,effect,text);
+ const read=readSpellEffect(spell,effect,text,accepted);
  if('refused' in read)return read;
  // Vitality heals only the living, and void only those it can heal.
- const heals=system.traits.value.includes('vitality')?'living':system.traits.value.includes('void')?'void-healing':'any',ranks:Json[]=[];
- for(const {rank,effect:at,reach} of read.ranks){
-  const grants=at.rules.map(r=>grantsOf(r)),odd=grants.indexOf(undefined);
-  if(odd>=0)return {refused:'no live grant: '+JSON.stringify(at.rules[odd])};
-  ranks.push({rank,seconds:at.seconds,...(reach?{reach:{...reach}}:{}),grants:(grants.flat() as SpellGrant[]).map(g=>g.kind==='fast-healing'?{...g,heals:recipient.only??heals}:g)});
- }
- return {data:{target:recipient.target,rangeFt:recipient.target==='self'?0:feet,...(recipient.only?{only:recipient.only}:{}),ranks},unplayed:read.unplayed};
+ const heals=system.traits.value.includes('vitality')?'living':system.traits.value.includes('void')?'void-healing':'any',ranks:Json[]=[],differs=new Set(read.differs);
+ const give=(rules:readonly Settled[])=>rules.flatMap(({raw,rule,said}):SpellGrant[]=>{
+  const grants=grantsOf(rule)??(playedAsPublished(raw)?[{kind:'rule',rule:raw as Json}]:undefined);
+  if(grants)return grants.map(g=>g.kind==='fast-healing'?{...g,heals:recipient.only??heals}:g);
+  differs.delete(said);differs.add('left out: '+said);
+  return [];
+ });
+ for(const {rank,seconds:length,rules,choices,reach} of read.ranks)
+  ranks.push({rank,seconds:length,...(reach?{reach:{...reach}}:{}),grants:give(rules),...(choices?{choices:choices.map(c=>({key:c.key,label:c.label,grants:give(c.rules)}))}:{})});
+ if(ranks.some(r=>{const at=r as unknown as {grants:[];choices?:{grants:[]}[]};return !at.grants.length&&!at.choices||at.choices?.some(c=>!c.grants.length&&!at.grants.length);}))return {refused:'grants nothing: '+[...differs].join(' ')};
+ // The primitive spell programs already play a spell that only gives temporary Hit Points.
+ if(ranks.every(r=>JSON.stringify(r).split('"kind":').slice(1).every(g=>g.startsWith('"rule","rule":{"key":"TempHP"'))))return {refused:'only temporary Hit Points'};
+ return {data:{target:recipient.target,rangeFt:recipient.target==='self'?0:feet,...(recipient.only?{only:recipient.only}:{}),ranks},unplayed:read.unplayed,differs:[...differs]};
 }

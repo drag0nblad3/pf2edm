@@ -407,11 +407,14 @@ function linkedSpell(d:SourceDoc,effect:SourceDoc,source:RuleSource,override:Ent
  if(![1,2,3].includes(cost)||system.duration?.sustained||system.ritual||system.rules?.length)return;
  const text=plain(String(system.description?.value).replace(/<p>\s*@UUID\[Compendium\.pf2e\.spell-effects\.Item\.[^\]]*\](?:\{[^}]*\})?\s*<\/p>/g,'')),reviewed=override?.unplayed??[];
  const said=[...override?.flavor??[],...reviewed];
- for(const sentence of said)if(!hasSentence(text,sentence))throw Error('Stale correction: '+d.id);
+ for(const sentence of said)if(!(override?.printed?text.includes(sentence):hasSentence(text,sentence)))throw Error('Stale correction: '+d.id);
  // Light a review leaves out of play is left out of the effect and the words too.
  const unlit=reviewed.some(s=>/\bcasts? (?:bright|dim) light\b/.test(s)),words=withoutFlavor(text,said).replace(unlit?/\blight\b/g:/(?!)/,' ').replace(/\s+/g,' ').trim();
- const read=spellBenefit(d,unlit?{...effect,system:{...effect.system,rules:effect.system.rules.filter((r:{key?:unknown})=>r.key!=='TokenLight')}}:effect,words);
+ const read=spellBenefit(d,unlit?{...effect,system:{...effect.system,rules:effect.system.rules.filter((r:{key?:unknown})=>r.key!=='TokenLight')}}:effect,words,override?.printed);
  if('refused' in read)return;
+ // A spell nobody reviewed stays out; a review settles each difference by name.
+ if(!override?.printed&&read.differs.length)return;
+ if(JSON.stringify([...read.differs].sort())!==JSON.stringify([...override?.printed??[]].sort()))throw Error('Unreviewed spell effect difference: '+d.id+' '+JSON.stringify(read.differs));
  return {status:'partial',rules:[],triggers:[],resources:[],
   unresolvedClauses:[awaitingVerification,...excludedClauses.map(c=>'Excluded clause (DNI): '+c),...[...read.unplayed,...reviewed].map(c=>notPlayed+c)],
   actions:[{id:d.id+'/action',source,traits:{action:[...new Set<string>(system.traits?.value??[])].sort().map(id=>({id}))},automation:'automated',
