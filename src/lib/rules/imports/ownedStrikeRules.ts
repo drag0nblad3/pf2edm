@@ -1,6 +1,7 @@
 import type {Combatant,WeaponAttack} from '../../../types/pf2e';
 import type {NumericModifier} from '../resolution/modifiers';
 import type {RuleDamageDice} from '../core/contracts';
+import {getClassWeaponRank} from '../../pf2eClassProgression';
 import {ownedStandingRules,ownedStrikeModifiers,type OwnedCheck,type OwnedCheckOwner} from './ownedCheckRules';
 
 /** Damage dice and materials add to a Strike instead of competing, so a source
@@ -49,6 +50,31 @@ export function ownedStrikeDamageModifiers(owner:Combatant,weapon:WeaponAttack):
 export function ownedCriticalSpecialization(owner:Combatant,weapon:WeaponAttack):boolean{
  if(owner.side!=='pc')return false;
  return ownedStandingRules(owner,'CriticalSpecialization',strike(weapon)).some(r=>criticalSpecializations.has(r.id));
+}
+/** Savage Critical, Piercing Critical and Keen Flair: a success on a natural 19
+ * is a critical success with a weapon of the printed proficiency. */
+const natural19=new Set(['feats:v88bFLoJEF3YfJKb','feats:G8iGrx1qBDwLk1HO','class-features:Pk3Ht0KZyFxSeL07']);
+export function ownedCriticalOn19(owner:Combatant,weapon:WeaponAttack):boolean{
+ if(owner.side!=='pc'||!owner.className)return false;
+ const category=unarmed(weapon)?'unarmed':weapon.weaponCategory;
+ const weaponRank=category?getClassWeaponRank(owner.className.toLowerCase(),owner.level,category,weapon.group,owner.playerFighterWeaponGroup,owner.playerSubclass):undefined;
+ return ownedStandingRules(owner,'AdjustDegreeOfSuccess',{...strike(weapon),weaponRank,natural:19}).some(({rule,id})=>
+  natural19.has(id)&&rule.selector==='strike-attack-roll'&&(rule.adjustment as {success?:string}|undefined)?.success==='to-critical-success');
+}
+/** Traits that feats add to an attack and that change only its damage. */
+const damageTraits:Readonly<Record<string,string>>={
+ 'feats:zL6zUrt44tZYyuh4':'backstabber', // Between the Scales
+ 'feats:uwp7Y4LNtPbhELjS':'deadly-d12', // Golden Body
+};
+export function ownedTraitWeapon(owner:Combatant,weapon:WeaponAttack,offGuard:boolean):WeaponAttack{
+ if(owner.side!=='pc'||!weapon.traits)return weapon;
+ const check={...strike(weapon),offGuard},added=(['AdjustStrike','ItemAlteration'] as const).flatMap(key=>ownedStandingRules(owner,key,check))
+  .flatMap(({rule,id,states})=>damageTraits[id]===rule.value&&rule.mode==='add'&&(rule.definition===undefined||states(rule.definition)===true)?[damageTraits[id]]:[])
+  .filter(t=>!weapon.traits.some(x=>slug(x)===t));
+ if(!added.length)return weapon;
+ // One deadly die at a time: Golden Body's d12 replaces a smaller one.
+ const kept=added.some(t=>t.startsWith('deadly-'))?weapon.traits.filter(t=>!slug(t).startsWith('deadly')):weapon.traits;
+ return {...weapon,traits:[...kept,...added.map(t=>t.replace('-',' '))]};
 }
 /** Mystic Strikes has its own native rule, which also checks the class. */
 const nativeFacts=new Set(['class-features:D2AE8RfMlZ3D1FuV']);

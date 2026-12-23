@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import type {Combatant,WeaponAttack} from '../src/types/pf2e';
+import type {CharacterSheet,Combatant,WeaponAttack} from '../src/types/pf2e';
+import {ownedCriticalOn19,ownedTraitWeapon} from '../src/lib/rules/imports/ownedStrikeRules';
+import {settleConditionRecurringHealing} from '../src/lib/rules/integration/conditionRecurringHealing';
+import {ownedArmorSpecializationResistances} from '../src/lib/rules/progression/armorSpecialization';
+import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
 import {projectPacketDefenses} from '../src/lib/packetDefenseProjection';
 import {ownedMaximumHpBonus,ownedRecoveryDcReduction} from '../src/lib/rules/imports/ownedVitalityRuntime';
 import {movementAllowanceFt} from '../src/lib/rules/combat/reachability';
@@ -79,5 +83,37 @@ const sword=attack('Longsword',{group:'sword',weaponCategory:'martial',traits:['
  const bow=attack('Longbow',{group:'bow',weaponCategory:'martial',traits:[],isRanged:true});
  assert.deepEqual([criticalSpecializationActive(caster(['feats:m2C99WJ3ms0d7ZQr']),bow),criticalSpecializationActive(caster(['feats:m2C99WJ3ms0d7ZQr']),sword),criticalSpecializationActive(caster([]),bow)],[true,false,false]);
  assert.deepEqual([criticalSpecializationActive(caster(['feats:PWKFdaNghx1YMKlA']),attack('Fangs')),criticalSpecializationActive(caster(['feats:PWKFdaNghx1YMKlA'],'Human'),attack('Fangs'))],[true,false]);
+}
+// a natural 19 is critical with a mastered weapon only.
+{
+ const sharp=(ids:string[],w:WeaponAttack,over={})=>ownedCriticalOn19(pc(ids,over),w);
+ const chosen={playerFighterWeaponGroup:'sword'};
+ assert.deepEqual([sharp(['feats:v88bFLoJEF3YfJKb'],sword,chosen),sharp(['feats:v88bFLoJEF3YfJKb'],sword,{playerFighterWeaponGroup:'axe',level:18}),sharp([],sword,chosen)],[true,false,false]);
+ assert.equal(sharp(['feats:G8iGrx1qBDwLk1HO'],sword,chosen),false,'firearms and crossbows only');
+ assert.equal(sharp([],sword,{className:'Swashbuckler'}),true);
+ assert.equal(sharp([],sword,{className:'Swashbuckler',level:14}),false);
+}
+// traits that feats add change damage once, and only for the printed attacks.
+{
+ const traits=(id:string,w:WeaponAttack,offGuard:boolean)=>ownedTraitWeapon(pc([id]),w,offGuard).traits;
+ const dagger=attack('Dagger',{group:'knife',weaponCategory:'simple',traits:['Agile','Finesse','Thrown 10 ft']});
+ assert.deepEqual([traits('feats:zL6zUrt44tZYyuh4',dagger,true).includes('backstabber'),traits('feats:zL6zUrt44tZYyuh4',dagger,false).includes('backstabber'),traits('feats:zL6zUrt44tZYyuh4',sword,true).includes('backstabber')],[true,false,false]);
+ assert.deepEqual(traits('feats:uwp7Y4LNtPbhELjS',attack('Claw',{traits:['Unarmed','deadly d8']}),false),['Unarmed','deadly d12']);
+ const plan=(ids:string[],w:WeaponAttack,crit:boolean)=>planStrikeDamage(pc(ids),foe(),w,[],1,crit,true,false,undefined,sides=>sides).baseDmg;
+ assert.equal(plan(['feats:zL6zUrt44tZYyuh4'],dagger,false)-plan([],dagger,false),1);
+ assert.equal(plan(['feats:uwp7Y4LNtPbhELjS'],attack('Fist'),true)-plan([],attack('Fist'),true),12);
+}
+// fast healing 20 each turn, never from 0 Hit Points or above the maximum.
+{
+ const healed=(currentHp:number)=>{const c=pc(['feats:uwp7Y4LNtPbhELjS'],{currentHp});return settleConditionRecurringHealing([c],['pc'],'after-duration')[0].currentHp;};
+ assert.deepEqual([healed(100),healed(190),healed(0)],[120,200,0]);
+}
+// Armor Specialist needs the armor's proficiency.
+{
+ const built=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',7),armorId:'half_plate',selectedFeats:[],attachCompanion:false});
+ const own={...built,feats:[...built.feats,feat('feats:7NdMHszAiiveihoW')]} as unknown as CharacterSheet;
+ assert.deepEqual([ownedArmorSpecializationResistances(built),ownedArmorSpecializationResistances(own)],[[],[{type:'slashing',value:2}]]);
+ const untrained={...own,sheetDetails:{...own.sheetDetails!,proficiencies:{...own.sheetDetails!.proficiencies,armor:{...own.sheetDetails!.proficiencies!.armor,heavy:0}}}} as CharacterSheet;
+ assert.deepEqual(ownedArmorSpecializationResistances(untrained),[]);
 }
 console.log('Owned body and Strike rules passed.');
