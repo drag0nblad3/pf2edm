@@ -15,5 +15,5 @@ export interface PinnedDeity {
 
 interface DomainSpell { name: string; sourceId: string }
 
-declare const data: FeatRuleCatalog & { deities: PinnedDeity[]; domains: Record<string, { initial: DomainSpell; advanced: DomainSpell }> };
+declare const data: FeatRuleCatalog & { origins: { ancestryFeatures: Record<string, string[]>; classChoices: Record<string, string[]> }; deities: PinnedDeity[]; domains: Record<string, { initial: DomainSpell; advanced: DomainSpell }> };
 export default data;

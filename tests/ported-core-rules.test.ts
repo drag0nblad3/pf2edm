@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {heritageSeekModifiers} from './support/heritageChecks';
 import { calculateFallingDamage } from '../src/lib/pf2eRules';
 import { DAILY_PREPARATION_MINUTES, takeDailyRest, type RestClock } from '../src/lib/restTracking';
 
@@ -105,7 +106,6 @@ assert.equal(resolveSpellEntry('Slow', 3, 'arcane', 5).targetType, 'singleEnemy'
 assert.deepEqual(spellTargetCount(resolveSpellEntry('Slow', 6, 'arcane', 11)), { min: 1, max: 10 });
 console.log('Heightened Fear and Slow targets passed');
 
-import { heritageSeekModifiers } from '../src/lib/ancestryHeritageRules';
 import { keenEyesTargetDC } from '../src/lib/rules/integration/keenEyes';
 // Whisper Elf and Sensate Gnome senses.
 const whisper = { side: 'pc', sourceCharacterId: 'e', playerAncestry: 'Elf', playerHeritage: 'Whisper Elf', conditions: [] } as unknown as Combatant;

@@ -1,3 +1,4 @@
+import {heritageSkillChoice} from '../heritageChoices';
 import {projectClassSkillFloors} from '../classSkillFloors';
 import type { AttributeKey, CharacterSheet, ImportedFeat, SkillKey } from '../../types/pf2e';
 import { classLevelFeatureRequirements, classSubclassGrantTargets, classLiteralActionGrantTargets, classSourceFacts, characterSourceRevision } from '../characterSourceFacts';
@@ -66,11 +67,12 @@ export function levelDraftMatchesActor(pc:CharacterSheet,draft:LevelAdvancementD
     draft.sourceRevision===expected.sourceRevision&&Array.isArray(draft.boosts)&&Array.isArray(draft.skillChoices)&&Array.isArray(draft.featChoices);
 }
 
-/** Skilled Human's chosen skill becomes expert at level 5 by itself, before
+/** The skill a heritage lets the player choose (Skilled Human, Ancient Ash)
+ * becomes expert at level 5 by itself, before
  * the level's own skill increase is chosen. */
 export function skilledHumanAdvance(pc:CharacterSheet,toLevel:number):SkillKey|undefined{
- if(pc.source!=='builder'||pc.ancestry!=='Human'||pc.heritage!=='Skilled Human'||toLevel!==5)return;
- const skill=pc.specials.find(s=>s.startsWith('Skilled Human: '))?.slice('Skilled Human: '.length) as SkillKey|undefined;
+ if(pc.source!=='builder'||toLevel!==5||!heritageSkillChoice(pc.ancestry,pc.heritage)?.expertAt5)return;
+ const skill=pc.specials.find(s=>s.startsWith(pc.heritage+': '))?.slice(pc.heritage.length+2) as SkillKey|undefined;
  return skill&&pc.skills[skill]?.profRank===2?skill:undefined;
 }
 export function withSkilledHumanAdvance(pc:CharacterSheet,toLevel:number):CharacterSheet{

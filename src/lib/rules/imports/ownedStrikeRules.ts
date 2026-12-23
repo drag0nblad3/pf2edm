@@ -3,6 +3,7 @@ import type {NumericModifier} from '../resolution/modifiers';
 import type {RuleDamageDice} from '../core/contracts';
 import {getClassWeaponRank} from '../../pf2eClassProgression';
 import {isBattleFormWeapon} from '../integration/battleFormState';
+import {weaponEquipmentSource} from '../../weaponEquipmentFacts';
 import {creatureRuleRecords} from './creatureRules';
 import {ownedStandingRules,ownedStrikeModifiers,type OwnedCheck,type OwnedCheckOwner} from './ownedCheckRules';
 
@@ -18,18 +19,26 @@ const criticalDice=new Set([
  'feats:oNHmfpe8ezZ3eKDD', // Brutal Critical
 ]);
 const damageBonuses=new Set([
+ 'heritages:8oqAuez98yqAgteo', // House Drake
  'feats:Ih85PWZSVTwU0xkI', // Lifeblood's Call
  'feats:W0JwZEe2uJnSGZRN', // Wild-Haired Fury
 ]);
-const criticalSpecializations=new Set([
- 'feats:PWKFdaNghx1YMKlA', // Hunter's Fangs
- 'feats:m2C99WJ3ms0d7ZQr', // Garuda's Squall
-]);
+/** A critical hit has one specialization, so a source that also has a native
+ * rule counts once and every published one plays. Left out are Aquatic Elf
+ * Warrior, whose printed text gives none, and Viking Weapon Familiarity, whose
+ * native rule also checks the dedication. The options of a class have native rules. */
+const noSpecialization=new Set(['feats:49u5KaKLi0v1WkEh','feats:j9Rp4fOZIxizyvYy']);
+const classSpecializations=new Set(['class-features:Zp81uTBItG1xlH4O','class-features:rzuZSgunJCQqdOxv','class-features:vxOf4LXZcqUG3P7a']); // Doctrines and Lesser Creed
 /** A battle form's Strikes are the form's: feats add no dice, traits or metals to them. */
 const ownWeapon=(owner:Pick<OwnedCheckOwner,'side'>,w:WeaponAttack)=>owner.side==='pc'&&!isBattleFormWeapon(w);
 const slug=(s:string)=>s.trim().toLowerCase().replace(/[^a-z0-9]+/g,'-');
 const singular=(s:string)=>s.replace(/s$/,'');
 const strike=(weapon:WeaponAttack,targetTraits?:readonly string[]):OwnedCheck=>({kind:'skill',statistic:'athletics',body:true,weapon,targetTraits});
+/** Class proficiency bonus with this weapon. */
+function weaponRank(owner:Pick<Combatant,'className'|'level'|'playerFighterWeaponGroup'|'playerSubclass'>,weapon:WeaponAttack):number|undefined{
+ const category=unarmed(weapon)?'unarmed':weapon.weaponCategory;
+ return category&&owner.className?getClassWeaponRank(owner.className.toLowerCase(),owner.level,category,weapon.group,owner.playerFighterWeaponGroup,owner.playerSubclass):undefined;
+}
 const unarmed=(w:WeaponAttack)=>w.weaponCategory==='unarmed'||!!w.traits?.some(t=>slug(t)==='unarmed');
 /** Named unarmed attacks, such as `claw-damage`, match the attack's own name. */
 const reaches=(selector:unknown,w:WeaponAttack)=>selector==='strike-damage'||(selector==='melee-damage'||selector==='melee-strike-damage')&&!w.isRanged||
@@ -49,12 +58,14 @@ export function ownedStrikeDice(owner:Combatant,target:Pick<Combatant,'traits'>,
    category:rule.category==='persistent'||type==='bleed'?'persistent':'ordinary',criticalOnly:rule.critical===true}];
  });
 }
-export function ownedStrikeDamageModifiers(owner:Combatant,weapon:WeaponAttack):NumericModifier[]{
- return owner.side==='pc'?ownedStrikeModifiers(owner,strike(weapon),['strike-damage','damage',...(weapon.isRanged?[]:['melee-damage'])],damageBonuses):[];
+export function ownedStrikeDamageModifiers(owner:Combatant,weapon:WeaponAttack,targetTraits?:readonly string[]):NumericModifier[]{
+ return owner.side==='pc'?ownedStrikeModifiers(owner,strike(weapon,targetTraits),['strike-damage','damage',...(weapon.isRanged?[]:['melee-damage']),...(unarmed(weapon)?[slug(weapon.name)+'-damage']:[])],damageBonuses):[];
 }
-export function ownedCriticalSpecialization(owner:Combatant,weapon:WeaponAttack):boolean{
- if(!ownWeapon(owner,weapon))return false;
- return ownedStandingRules(owner,'CriticalSpecialization',strike(weapon)).some(r=>criticalSpecializations.has(r.id));
+export function ownedCriticalSpecialization(owner:Combatant,weapon:WeaponAttack,offGuard?:boolean):boolean{
+ // A weapon linked to a source that does not exist is no known weapon.
+ if(!ownWeapon(owner,weapon)||weapon.equipmentSourceId&&!weaponEquipmentSource(weapon))return false;
+ return ownedStandingRules(owner,'CriticalSpecialization',{...strike(weapon),weaponRank:weaponRank(owner,weapon),offGuard})
+  .some(({rule,id})=>!noSpecialization.has(id)&&(!id.startsWith('class-features:')||classSpecializations.has(id))&&rule.alternate===undefined&&rule.text===undefined&&rule.damageDice===undefined);
 }
 const creature19=new Set(['pathfinder-monster-core-2:iOYLNPBikuBfVBDu/item:FHYUjs1iNFgXMFd5','pathfinder-monster-core:BPznJcLvfkpfeQ2q/item:v8RLawIxRUNc3rnR']); // Ravener, Guthallath
 /** Savage Critical, Piercing Critical and Keen Flair: a success on a natural 19
@@ -63,9 +74,7 @@ const natural19=new Set(['feats:v88bFLoJEF3YfJKb','feats:G8iGrx1qBDwLk1HO','clas
 export function ownedCriticalOn19(owner:Combatant,weapon:WeaponAttack):boolean{
  if(owner.side==='enemy')return creatureRuleRecords(owner).some(r=>creature19.has(r.id));
  if(!ownWeapon(owner,weapon)||!owner.className)return false;
- const category=unarmed(weapon)?'unarmed':weapon.weaponCategory;
- const weaponRank=category?getClassWeaponRank(owner.className.toLowerCase(),owner.level,category,weapon.group,owner.playerFighterWeaponGroup,owner.playerSubclass):undefined;
- return ownedStandingRules(owner,'AdjustDegreeOfSuccess',{...strike(weapon),weaponRank,natural:19}).some(({rule,id})=>
+ return ownedStandingRules(owner,'AdjustDegreeOfSuccess',{...strike(weapon),weaponRank:weaponRank(owner,weapon),natural:19}).some(({rule,id})=>
   natural19.has(id)&&rule.selector==='strike-attack-roll'&&(rule.adjustment as {success?:string}|undefined)?.success==='to-critical-success');
 }
 /** Traits that feats add to an attack and that change only its damage. */

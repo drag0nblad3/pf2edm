@@ -76,6 +76,7 @@ import { findOpenTileNear } from './areaGeometry';
 import { advancedAlchemyConsumables, knownAlchemicalFormulas, hasAlchemicalSciences } from '../../alchemistClass';
 import { buildChronicleBoonCondition } from '../../../data/campaigns/starstone/chronicleBoon';
 
+import {ownedCheckModifiers} from '../imports/ownedCheckRules';
 import type {EncounterInitResult} from './encounterInitResult';
 export type {EncounterInitResult} from './encounterInitResult';
 
@@ -164,7 +165,7 @@ export function initializeEncounterWithExploration(
       const dose=statistic==='perception'?timedConsumablePerceptionModifiers(conditions,false):timedConsumableSkillModifiers(conditions,skill??'lore','initiative');
       const armorRuneCandidates=statistic==='stealth'?armorPropertySkillCandidates(armorPropertyRunes,'stealth'):[];
       const included=(dose.some(m=>m.type==='item')||contextualItems.some(m=>m.type==='item')||conditionCandidates.some(m=>m.type==='item')||armorRuneCandidates.some(m=>m.type==='item'))&&statistic!=='warfare-lore'?(wornSkillStates.get(pc.id)?.included[statistic]??0):0;
-      return resolveInitiativeModifier(pc,base-included,[...region,...lastwallBonus,...conditionCandidates,...dose,...contextualItems,...armorRuneCandidates,...(included?[{source:'worn:'+statistic,type:'item' as const,value:included}]:[]),{source:'encounter:initiative',type:'circumstance',value:circ},...(cute?[cute]:[]),...twitchy,...(statistic==='stealth'?armorSkillCandidates(armorCheck,pc.attributes.str,'stealth'):[])],statistic);
+      return resolveInitiativeModifier(pc,base-included,[...region,...lastwallBonus,...conditionCandidates,...dose,...contextualItems,...armorRuneCandidates,...(included?[{source:'worn:'+statistic,type:'item' as const,value:included}]:[]),{source:'encounter:initiative',type:'circumstance',value:circ},...(cute?[cute]:[]),...twitchy,...ownedCheckModifiers({...pc,side:'pc'},{kind:statistic==='perception'?'perception':'skill',statistic:statistic==='warfare-lore'?'lore':statistic,initiative:true}),...(statistic==='stealth'?armorSkillCandidates(armorCheck,pc.attributes.str,'stealth'):[])],statistic);
     };
     const initiative=(base:number,circ:number,statistic:InitiativeStatistic='perception',contextualItems:readonly NumericModifier[]=[])=>{
       initiativeStatistic=statistic;
