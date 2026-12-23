@@ -288,7 +288,7 @@ export function ownedActivatedRules(owner:OwnedCheckOwner,id:string,check:OwnedC
  return record.system.rules.flatMap((rule,index)=>{
   const r:OwnedRule={rule,index,record};
   // Only what the option turns on: a standing rule has its own route.
-  if(rule.ignored===true||rule.key==='RollOption'||!options.some(o=>JSON.stringify(rule.predicate??[]).includes(JSON.stringify(o)))||holds(r,owner,active)!==true)return [];
+  if(rule.ignored===true||rule.key==='RollOption'||![...active.active!].some(o=>JSON.stringify(rule.predicate??[]).includes(JSON.stringify(o)))||holds(r,owner,active)!==true)return [];
   return [{rule,id:record.id,name:record.name,selectors:selectors(rule),states:(p:unknown)=>truth(p,owner,active),
    number:(value:unknown)=>settledValue(r,owner,stated(owner,typeof value==='string'&&check.weaponDice?value.replace(/@weapon\.system\.damage\.dice/g,String(check.weaponDice)):value))}];
  });

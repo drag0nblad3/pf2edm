@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import type {Combatant,WeaponAttack} from '../src/types/pf2e';
 import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
+import {lookupCompendiumFeat} from '../src/lib/pf2eRulesCompendium';
 import {animistApparitions} from '../src/lib/animistApparitions';
 import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
 import {dispatchCombatAction,initialCombatantSnapshot,previewBasicAction} from '../src/lib/rules/integration/basicCombatActions';
@@ -8,6 +9,11 @@ import {PUBLISHED_STRIKE_VARIANTS} from '../src/lib/rules/integration/publishedS
 import {strikeVariantRequest,variantFlatCheckDC,withVariantDamage} from '../src/lib/rules/integration/strikeVariants';
 import {geometry,hero,enemy} from './rules-atomic-strike.core-reactions-checkpoints.cases';
 
+for(const v of PUBLISHED_STRIKE_VARIANTS){
+ const feat=lookupCompendiumFeat(v.source.name)!;
+ assert.deepEqual([feat.sourceId,Number(feat.a),['attack',...feat.t]],[v.id,v.cost,[...v.traits]],v.source.name);
+ assert.equal(classifyImportedFeat(feat.n,'Class',feat.l).combatActionKey,v.boardKey,'the board offers '+feat.n);
+}
 const variant=(name:string)=>PUBLISHED_STRIKE_VARIANTS.find(v=>v.source.name===name)!;
 const w=(patch:Partial<WeaponAttack>)=>({id:'w',name:'Weapon',attackBonus:20,damageDice:1,damageDie:8,damageBonus:0,damageType:'piercing',isRanged:true,rangeIncrementFt:60,reachFt:5,reload:0,traits:[],propertyRunes:[],weaponCategory:'martial',...patch}) as WeaponAttack;
 const bow=w({group:'bow'}),sword=w({group:'sword',isRanged:false,damageType:'slashing'}),gun=w({group:'firearm',damageDice:2});
@@ -76,7 +82,13 @@ assert.equal(withVariantDamage({activatedDamage:[{category:'ordinary',damageType
  assert.deepEqual([after.actionsRemaining,after.attacksThisTurn,after.flourishUsed],[1,2,true]);
  const packets=JSON.stringify(run.snapshot.receipts.at(-1)!.changes.find(c=>c.type==='strike.damage')?.data);
  assert.equal(packets.split('"type":"spirit"').length-1,1,packets);
- assert.ok(packets.includes('holy'),packets);
+ // The holy trait reaches a weakness to it, and an ordinary Strike does not.
+ const hp=(actionId:string,weaknesses:{type:string;value:number}[])=>{
+  const r=dispatchCombatAction(initialCombatantSnapshot([a,{...enemy,currentHp:200,maxHp:200,weaknesses}]),strikeVariantRequest('h','hero',actionId,'enemy','w'),0,geometry,new SeededRandom(42));
+  return r.snapshot.state.find(c=>c.id==='enemy')!.currentHp;
+ };
+ assert.equal(hp(id,[])-hp(id,[{type:'holy',value:5}]),5);
+ assert.equal(hp('basic:strike',[])-hp('basic:strike',[{type:'holy',value:5}]),0);
  const none=previewBasicAction(initialCombatantSnapshot([{...a,feats:[]},enemy]),strikeVariantRequest('bs2','hero',id,'enemy','w'),geometry);
  assert.ok(none.route==='resolver'&&!none.result.allowed,'feat required');
 }
