@@ -1,0 +1,119 @@
+// Headless execution of the abilities that are made of a creature's own Strikes
+// (slice 4.3): several in one activity, and what a critical hit recharges. The
+// text is read again here by counting words, not with entry-creature-strikes.ts.
+import {instantiateCreature,lookupCreature} from '../src/lib/bestiary';
+import {buildTileMap,initializeCombatants} from '../src/lib/combatEngine';
+import {footprintWidth} from '../src/lib/rules/combat/gridGeometry';
+import {dispatchCombatAction,initialCombatantSnapshot,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
+import {strikeWeaponEffectIssue,strikeWeaponTraitIssue} from '../src/lib/rules/integration/strikeWeaponCapability';
+import {strikePilotIssues,STRIKE} from '../src/lib/rules/integration/atomicStrike';
+import {bindPublishedStrikeSeries,choosePublishedStrikeSeries,publishedStrikeSeriesRequest,type StrikeSeriesSelection} from '../src/lib/rules/integration/publishedStrikeSeries';
+import {STRIKE_CRITICAL_RECHARGE} from '../src/lib/rules/integration/publishedCriticalRecharge';
+import {bindPublishedMonsterSave} from '../src/lib/rules/integration/publishedMonsterSaveAbilities';
+import {abilityResourceIssue,spendAbilityResource} from '../src/lib/rules/integration/abilityResources';
+import type {CompiledEntry,RandomSource} from '../src/lib/rules/core/contracts';
+import type {Combatant,CombatEncounterData} from '../src/types/pf2e';
+import type {SourceDoc} from './compile-entries';
+import {person,placementGap,type ReactionResult} from './fuzz-reaction-entries';
+
+const none=()=>({trials:0,accepted:0,disrupted:0,gaps:[] as string[],failures:[] as string[]});
+const textOf=(d:SourceDoc)=>String(d.system.description?.value).replace(/<[^>]*>/g,' ').replace(/[–—−]/g,'-').replace(/\s+/g,' ').trim();
+const words=['','one','two','three','four'],show=(v:unknown)=>JSON.stringify(v);
+export interface PublishedSeries {names:string[];upTo:boolean;penalty:number;apart:boolean;later:boolean;asOne:boolean}
+export function publishedSeries(d:SourceDoc):PublishedSeries{
+ const text=textOf(d),first=text.split('.')[0],names=[...first.matchAll(/\b(one|two|three|four) ([a-z ]+?) strikes?\b/gi)].flatMap(m=>Array<string>(words.indexOf(m[1].toLowerCase())).fill(m[2].toLowerCase()));
+ const listed=/Strike with (?:its|their) ([a-z, ]+?), each/.exec(first)?.[1].split(/,(?: and)? | and /);
+ return {names:names.length?names:listed??[],upTo:/\bup to\b/.test(first),penalty:-Number(/at a -(\d) penalty/.exec(first)?.[1]??0),apart:/\bdiff?erent (?:target|creature)/.test(first),later:/penalty doesn['’]t increase until/.test(text),asOne:/as (?:only )?one attack/.test(text)};
+}
+/** The creature alone on a board, and four people in reach around it. */
+function board(root:string){
+ const encounter={id:'strikes',title:'Strikes',gridWidth:40,gridHeight:40,ambientLight:'bright',enemies:[instantiateCreature({compendiumId:root,id:'brute',spawnX:15,spawnY:15})],terrainTiles:[],pcSpawns:[]} as unknown as CombatEncounterData;
+ const made=initializeCombatants([],encounter,[]).find(c=>c.side==='enemy')!,brute={...made,x:15,y:15,zFt:0} as Combatant,tileMap=buildTileMap([]),edge=footprintWidth(brute);
+ const geometry=(round=1,owner=brute.id)=>({encounter,tileMap,strike:{encounter,tileMap,lightSources:[],darknessZones:[],round,turnOwnerId:owner,nowSeconds:600+6*round,defensiveWindows:true,outcomeWindows:true}});
+ const at=[{x:15+edge,y:15},{x:14,y:15},{x:15,y:14},{x:15,y:15+edge}];
+ const foe=(i:number,ac:number)=>person({id:'foe-'+i,name:'Foe '+i,side:'pc',...at[i],level:brute.level,ac,currentHp:5000,maxHp:5000,immunities:['poison','bleed'],saves:{fortitude:90,reflex:90,will:90}} as Partial<Combatant>);
+ return {brute,geometry,foe,encounter};
+}
+type Run=ReturnType<typeof dispatchCombatAction>;
+const settled=(r:Run)=>r.route.route==='resolver'&&r.route.result.status==='completed';
+const refusal=(r:Run)=>r.route.route==='resolver'&&r.route.result.status==='rejected'?show(r.route.result.issues.map(i=>i.message)):r.route.route;
+
+export function checkSeriesEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,trials=32,expect:PublishedSeries=publishedSeries(doc)):ReactionResult{
+ const root=entry.sourceId.split('/item:')[0],published=lookupCreature(root),gap=placementGap(root);
+ if(!published||gap)return {...none(),gaps:[gap??'creature is not in the runtime bestiary']};
+ const {brute,geometry,foe,encounter}=board(root),bare=(s:string)=>s.toLowerCase().replace(/s$/,'');
+ const strikes=expect.names.map(n=>published.strikes.filter(s=>bare(s.name)===bare(n)));
+ if(strikes.some(s=>s.length!==1))return {...none(),gaps:['a named Strike is not in the stat block']};
+ const rows=strikes.map(s=>s[0]),weapons=rows.map(s=>brute.weapons.find(w=>w.id===s.id)!);
+ if(weapons.some(w=>strikeWeaponTraitIssue(brute,w,encounter)||strikeWeaponEffectIssue(brute,w))||weapons.some(w=>strikePilotIssues([brute,foe(0,1)],brute.id,'foe-0',w.id,geometry().strike,'subordinate',0,false,STRIKE,true).length))return {...none(),gaps:['a Strike it makes is not native']};
+ if(!bindPublishedStrikeSeries(brute,geometry().strike))return {...none(),gaps:['no live action plays these mechanics']};
+ const failures:string[]=[],ids=weapons.map(w=>w.id);
+ let ran=0,accepted=0;
+ for(let trial=0;trial<trials;trial++){
+  const roll=(n:number)=>Math.floor(random.next()*n),before=roll(3),count=expect.upTo?2+roll(ids.length-1):ids.length,foes=[0,1,2,3].map(i=>foe(i,brute.level+12+roll(16)));
+  const start=(over:Partial<Combatant>={})=>initialCombatantSnapshot([{...brute,actionsRemaining:3,attacksThisTurn:before,...over} as Combatant,...foes]);
+  const order=expect.apart?ids.slice(0,count):[...ids].sort(()=>random.next()-.5),shared=!expect.apart&&roll(2)===0;
+  const steps=order.map((_,i)=>expect.apart?'foe-'+i:shared?'foe-0':'foe-'+roll(4)),targets=[...new Set(steps)];
+  const pick:StrikeSeriesSelection={targetIds:targets,weaponIds:order,...(expect.apart||targets.length===1?{}:{stepTargetIds:steps})};
+  const label=entry.sourceId+' #'+trial+' '+order.length+' Strikes after '+before,go=(s:StrikeSeriesSelection,from=start(),g=geometry())=>dispatchCombatAction(from,publishedStrikeSeriesRequest('series-'+trial,brute.id,s),0,g,random);
+  try{
+   ran++;
+   const run=go(pick);
+   if(!settled(run))throw Error('was refused: '+refusal(run));
+   const events=run.snapshot.receipts.at(-1)!.events,attacks=events.filter(e=>e.type==='check.after'&&e.data.kind==='attack'),after=run.snapshot.state.find(c=>c.id===brute.id)!;
+   if(show(attacks.map(e=>e.data.weaponId))!==show(order)||show(attacks.map(e=>e.targetIds[0]))!==show(steps))throw Error('struck '+show(attacks.map(e=>[e.data.weaponId,e.targetIds[0]])));
+   attacks.forEach((e,i)=>{
+    const row=rows.find(r=>r.id===order[i])!,made=Math.min(2,expect.later?before:before+i),map=-made*(row.traits.some(t=>/^agile$/i.test(t))?4:5),want=Number(e.data.natural)+row.attackBonus+expect.penalty+map;
+    if(e.data.total!==want)throw Error('Strike '+(i+1)+' totals '+e.data.total+', by the rules '+want);
+   });
+   for(const f of foes){
+    const hit=attacks.some(e=>e.targetIds[0]===f.id&&/success/i.test(String(e.data.degree))),lost=f.currentHp-run.snapshot.state.find(c=>c.id===f.id)!.currentHp;
+    if(!hit&&lost)throw Error(f.id+' lost '+lost+' HP to a miss');
+    if(hit&&!lost)throw Error(f.id+' was hit for nothing');
+   }
+   if(after.actionsRemaining!==1||after.attacksThisTurn!==before+(expect.asOne?1:order.length))throw Error('left '+after.actionsRemaining+' actions and '+after.attacksThisTurn+' attacks');
+   // Each of these breaks one stated limit.
+   const wrong:Record<string,Run>={'one action':go(pick,start({actionsRemaining:1})),'another turn':go(pick,start(),geometry(1,'foe-0')),'a Strike too many':go({...pick,weaponIds:[...order,ids[0]]})};
+   if(expect.apart)wrong['the same target twice']=go({targetIds:steps.map(()=>'foe-0'),weaponIds:order});
+   if(!expect.upTo&&order.length>1)wrong['a Strike too few']=go({targetIds:targets.slice(0,order.length-1),weaponIds:order.slice(1)});
+   for(const [name,r] of Object.entries(wrong))if(settled(r))throw Error('was allowed with '+name);
+   if(trial===0){
+    const chosen=choosePublishedStrikeSeries({...brute,actionsRemaining:3,attacksThisTurn:0},start().state,geometry().strike);
+    if(!chosen||!settled(go(chosen)))throw Error('the creature never chooses it');
+   }
+   accepted++;
+  }catch(error){failures.push(label+': '+(error instanceof Error?error.message:String(error)));}
+ }
+ return {...none(),trials:ran,accepted,failures};
+}
+
+/** The ability a critical hit makes ready, as the text names it. */
+export const publishedRecharge=(d:SourceDoc)=>/recharges? (?:their )?((?:[A-Z][\w']* ?)+)/.exec(textOf(d))?.[1].trim();
+export function checkRechargeEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,trials=32,expect=publishedRecharge(doc)):ReactionResult{
+ const root=entry.sourceId.split('/item:')[0],published=lookupCreature(root),gap=placementGap(root);
+ if(!published||gap)return {...none(),gaps:[gap??'creature is not in the runtime bestiary']};
+ const {brute,geometry,foe,encounter}=board(root),ability=published.abilities.find(a=>a.name===expect),slug=ability&&('slug' in ability&&ability.slug||ability.name.toLowerCase().replace(/ /g,'-')),key='monster-save:'+root+'/'+slug;
+ const breath=ability&&bindPublishedMonsterSave(brute,key,geometry().strike);
+ if(!breath)return {...none(),gaps:['the ability it recharges has no live action']};
+ const weapons=brute.weapons.filter(w=>!w.isRanged&&!strikeWeaponTraitIssue(brute,w,encounter)&&!strikeWeaponEffectIssue(brute,w));
+ if(!weapons.length)return {...none(),gaps:['no melee Strike is native']};
+ const failures:string[]=[],seen=new Set<string>();
+ let ran=0,accepted=0;
+ for(let trial=0;trial<trials||trial<trials*8&&seen.size<4;trial++){
+  const roll=(n:number)=>Math.floor(random.next()*n),weapon=weapons[roll(weapons.length)],round=2+roll(3),cools=roll(4)>0,clock=(r:number)=>({encounterId:encounter.id,round:r});
+  const resources=cools?spendAbilityResource(undefined,brute.id,key,breath.frequency,clock(round-1),3):undefined;
+  const actor={...brute,actionsRemaining:3,...(resources?{abilityResources:resources}:{})} as Combatant,ac=weapon.attackBonus+[2,10,30][roll(3)];
+  const label=entry.sourceId+' #'+trial+' '+weapon.name+(cools?'':' ready');
+  try{
+   const run=dispatchCombatAction(initialCombatantSnapshot([actor,foe(0,ac)]),strikeRequest('strike-'+trial,brute.id,'foe-0',weapon.id),0,geometry(round),random);
+   if(!settled(run))throw Error('the Strike was refused: '+refusal(run));
+   ran++;
+   const receipt=run.snapshot.receipts.at(-1)!,critical=receipt.events.some(e=>e.type==='check.after'&&e.data.kind==='attack'&&e.data.degree==='criticalSuccess'),after=run.snapshot.state.find(c=>c.id===brute.id)!;
+   const waits=!!after.abilityResources&&!!abilityResourceIssue(after.abilityResources,brute.id,key,breath.frequency,clock(round));
+   if(waits!==(cools&&!critical))throw Error((critical?'a critical hit':'no critical hit')+' left it '+(waits?'recharging':'ready'));
+   if(receipt.changes.some(c=>c.type===STRIKE_CRITICAL_RECHARGE)!==(cools&&critical))throw Error('the receipt does not say so');
+   seen.add(critical+' '+cools);accepted++;
+  }catch(error){failures.push(label+': '+(error instanceof Error?error.message:String(error)));}
+ }
+ return {...none(),trials:ran,accepted,gaps:failures.length||seen.size===4?[]:['critical hits were not reached'],failures};
+}

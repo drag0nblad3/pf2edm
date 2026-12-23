@@ -1,0 +1,75 @@
+// Abilities that are nothing but the creature's own Strikes: several of them in
+// one activity (Draconic Frenzy), or what a critical hit restores (Draconic
+// Momentum). The whole text must fit; anything else said leaves it unread.
+const COUNT:Readonly<Record<string,number>>={one:1,two:2,three:3,four:4,five:5,six:6};
+const n='('+Object.keys(COUNT).join('|')+')',who='(?:The|An?) [\\w\' -]+?|They',map="(?:[Tt]heir |[Tt]he |[Ii]ts )?(?:[\\w' -]+['’]s? )?(?:current )?";
+/** Several Strikes with their weapons in printed order. */
+export interface StrikeSeries {
+ weapons:string[];
+ /** Fewer are allowed after "up to". */
+ min:number;
+ penalty:number;
+ /** `each` Strike counts toward the multiple attack penalty, or all count as `one`. */
+ count:'each'|'one';
+ /** `deferred`: the penalty grows only once every Strike is made, each at another creature. */
+ timing:'sequential'|'deferred';
+}
+const stem=(s:string)=>s.toLowerCase().replace(/s$/,'');
+/** The Strike a text means: "claw" is the one named Claw or Claws. */
+function named(name:string,strikes:readonly string[]):string|undefined{
+ const own=strikes.filter(s=>stem(s)===stem(name));
+ return own.length===1?own[0]:undefined;
+}
+const repeated=(name:string|undefined,times:number)=>name===undefined?undefined:Array<string>(times).fill(name);
+const flat=(rows:(string[]|undefined)[])=>rows.every(r=>r!==undefined)?rows.flat() as string[]:undefined;
+type Rule={key?:unknown;selector?:unknown;value?:unknown;predicate?:unknown;domain?:unknown;option?:unknown;toggleable?:unknown;outcome?:unknown};
+/** Foundry's switch for the printed penalty: it must name the same Strikes and number. */
+function agrees(series:StrikeSeries|undefined,rules:readonly Rule[]){
+ if(!series||!rules.length)return series;
+ const [toggle,...modifiers]=rules,slug=(w:string)=>w.toLowerCase().replace(/\s+/g,'-')+'-attack';
+ return toggle.key==='RollOption'&&toggle.toggleable===true&&modifiers.every(m=>m.key==='FlatModifier'&&m.value===series.penalty&&JSON.stringify(m.predicate)===JSON.stringify([toggle.option]))&&
+  JSON.stringify(modifiers.map(m=>m.selector).sort())===JSON.stringify([...new Set(series.weapons.map(slug))].sort())?series:undefined;
+}
+export const readStrikeSeries=(text:string,strikes:readonly string[],rules:readonly unknown[]=[])=>agrees(readSeries(text,strikes),rules as readonly Rule[]);
+function readSeries(text:string,strikes:readonly string[]):StrikeSeries|undefined{
+ const s=text.replace(/\s+/g,' ').replace(/[–—−]/g,'-').trim();
+ // "Makes two claw Strikes and one tail Strike in any order."
+ const mixed=new RegExp('^(?:'+who+') makes? ((?:'+n+' [\\w ]+? strikes?(?:,? and |, )?)+) in any order\\.$','i').exec(s);
+ if(mixed){
+  const parts=mixed[1].split(/,? and |, /).map(p=>new RegExp('^'+n+' ([\\w ]+?) strikes?$','i').exec(p));
+  const weapons=flat(parts.map(p=>p?repeated(named(p[2],strikes),COUNT[p[1].toLowerCase()]):undefined));
+  return weapons&&weapons.length>1?{weapons,min:weapons.length,penalty:0,count:'each',timing:'sequential'}:undefined;
+ }
+ // "Makes four fist Strikes", and nothing about the penalty but that it grows.
+ const same=new RegExp('^(?:'+who+') makes '+n+" ([\\w ]+?) Strikes\\.(?: (?:Its|Their|The [\\w' -]+['’]s?) multiple attack penalty increases normally with each attack\\.)?$").exec(s);
+ if(same){
+  const weapons=repeated(named(same[2],strikes),COUNT[same[1]]);
+  return weapons&&weapons.length>1?{weapons,min:weapons.length,penalty:0,count:'each',timing:'sequential'}:undefined;
+ }
+ const later="(?:, but|,? and) (?:the|its|their) (?:multiple attack )?penalty doesn['’]t increase until after [^.]+\\.";
+ const mapEach=new RegExp('^(?:These|Both|All) (?:(?:four )?(?:attacks|Strikes) )?(?:all |both )?count toward '+map+'multiple attack penalty'+later+'$');
+ const mapOne=new RegExp('^(?:These (?:attacks|Strikes) count|This counts) as (?:only )?one attack for '+map+'multiple attack penalty(?:'+later+'|, increasing only after all the attacks are made\\.)$');
+ const counted=(rest:string):'each'|'one'|undefined=>mapEach.test(rest)?'each':mapOne.test(rest)?'one':undefined;
+ // "Makes up to four vine Strikes, each against a different target." ("Diferent" is printed.)
+ const spread=new RegExp('^(?:'+who+') makes? (up to )?'+n+' ([\\w ]+?) Strikes(?: at a -(\\d) penalty)?, each against a diff?erent (?:target|creature)(?:\\.|;) (.+)$').exec(s);
+ if(spread){
+  const weapons=repeated(named(spread[3],strikes),COUNT[spread[2]]),count=counted(spread[5].replace(/^this/,'This'));
+  return weapons&&count&&weapons.length>1?{weapons,min:spread[1]?1:weapons.length,penalty:spread[4]?-Number(spread[4]):0,count,timing:'deferred'}:undefined;
+ }
+ // "Makes a Strike with its dragon jaws, lion jaws, and goat horns, each at a -2 penalty and targeting a different creature."
+ const one=new RegExp('^(?:'+who+') makes a Strike with (?:its|their) ([\\w, ]+?), each at a -(\\d) penalty and targeting a different creature\\. (.+)$').exec(s);
+ const weapons=one&&flat(one[1].split(/,? and |, /).map(w=>repeated(named(w,strikes),1))),count=one&&counted(one[3]);
+ if(one&&weapons&&count&&weapons.length>1)return {weapons,min:weapons.length,penalty:-Number(one[2]),count,timing:'deferred'};
+}
+/** What scoring a critical hit with any Strike makes ready again. A creature
+ * that may take a spell slot instead always takes the recharge. */
+export function readCriticalRecharge(text:string,abilities:readonly string[],rules:readonly unknown[]=[]):{ability:string;unplayed:string[]}|undefined{
+ const s=text.replace(/\s+/g,' ').trim();
+ // Foundry only shows a note on a critical hit.
+ const [note]=rules as readonly Rule[];
+ if(rules.length&&(rules.length>1||note.key!=='Note'||note.selector!=='strike-attack-roll'||JSON.stringify(note.outcome)!=='["criticalSuccess"]'))return;
+ const plain=/^The \w+ recharges their ([\w ]+) whenever they score a critical hit with a Strike\.$/.exec(s)??/^When(?:ever)? the \w+ scores a critical hit with a Strike, they recharge (?:their )?([\w ]+)\.$/.exec(s);
+ const either=/^Whenever they score a critical hit with a Strike, the \w+ chooses to either recharge ([\w ]+?) (or regain [\w ]+)\.$/.exec(s);
+ const ability=(plain??either)?.[1];
+ return ability&&abilities.filter(a=>a===ability).length===1?{ability,unplayed:either?[either[2]]:[]}:undefined;
+}
