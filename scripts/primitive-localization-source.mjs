@@ -1,5 +1,6 @@
 // Pinned source lookup. No runtime Foundry or arbitrary localization expansion.
 import fs from 'node:fs';
+import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {translateProse,proseRequirements} from './primitive-prose-translation.mjs';
 const revision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
@@ -18,6 +19,22 @@ export function loadLocalization(file,archiveRevision){
   if(!/^[A-Za-z][A-Za-z0-9]*$/.test(key)||typeof value!=='string'||!value.trim())throw Error('Invalid glossary entry '+key);
   return [prefix+key,value];
  }))};
+}
+/** Foundry files kept whole beside the archive, outside its manifest. Each is
+ * pinned by the Git blob it has at the archive's revision. */
+export const PINNED_SIDE_FILES={
+ 'static-lang-en.json':{blob,path:'static/lang/en.json'},
+ // The text of Note rules: what a hit or critical hit with a weapon, bomb or feat adds.
+ 'static-lang-re-en.json':{blob:'9bbc6589ef31ff20da5c0e2f678bc48d9ae5a7d0',path:'static/lang/re-en.json'},
+ // Every domain with its initial and advanced domain spell.
+ 'journal-domains.json':{blob:'9faa8304458451236dfb62fedd65298ddca378b9',path:'packs/pf2e/journals/domains.json'},
+};
+export function loadPinnedSideFile(file,archiveRevision){
+ const pin=PINNED_SIDE_FILES[path.basename(file)];
+ if(!pin||archiveRevision!==revision)throw Error('No pinned side file '+path.basename(file)+' for archive revision '+archiveRevision);
+ const bytes=fs.readFileSync(file);
+ if(gitBlob(bytes)!==pin.blob)throw Error('Pinned side file blob mismatch '+path.basename(file));
+ return JSON.parse(bytes.toString('utf8'));
 }
 export function makeLocalizationIndex(source,context){
  const cache=new Map(),counts=new Map();

@@ -1,3 +1,4 @@
+import {ownedSkillDegree} from '../imports/ownedCheckRules';
 import {skatingBonus} from '../effects/compiledCoatings';
 import type {Combatant,DegreeOfSuccess} from '../../../types/pf2e';
 import type {RandomSource,RuleEvent,StateChange} from '../core/contracts';
@@ -52,7 +53,7 @@ export function beforeTerrainBalance(state:readonly Combatant[],i:EffectInvocati
  const acrobatics=natural+resolveCombatSkillCheck(actor,'acrobatics',[],'rolled-skill','balance',undefined,effectClock).total;
  // Oiled feet make an Acrobatics result one degree worse, so the save may serve better.
  const order:readonly DegreeOfSuccess[]=['criticalFailure','failure','success','criticalSuccess'],slippery=skatingBonus(actor.conditions)>0;
- const skillDegree=((d:DegreeOfSuccess)=>slippery?order[Math.max(0,order.indexOf(d)-1)]:d)(evaluateCheckDegree(natural,acrobatics,contact.dc));
+ const skillDegree=((d:DegreeOfSuccess)=>slippery?order[Math.max(0,order.indexOf(d)-1)]:d)(ownedSkillDegree(actor,'acrobatics','balance',evaluateCheckDegree(natural,acrobatics,contact.dc)));
  const useSkill=slippery?order.indexOf(skillDegree)>order.indexOf(save.degree):acrobatics>save.rollTotal;
  const total=useSkill?acrobatics:save.rollTotal;
  const degree:DegreeOfSuccess=useSkill?skillDegree:save.degree;

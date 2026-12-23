@@ -83,6 +83,9 @@ export function resolveCombatDamageMitigation(prev:readonly Combatant[],target:C
   const interception=timberInterception(prev,target,input);
   const packets=interception?.overflow ?? extra?.packets ?? [{amount:rawDamage,type:damageType,precision:extra?.precision}];
   const incoming=extra?.falling&&damageTypeImmunity(target,'fall-damage',{nowSeconds:extra?.nowSeconds})?packets.map(p=>({...p,amount:0,precision:0})):packets;
-  const result = resolveDamagePackets(defenseTarget,incoming,exploit,extra?.damageSource,{nowSeconds:extra?.nowSeconds});
+  // Persistent damage from a rune that ignores resistance keeps ignoring it.
+  const ignoring=(extra?.persistentRecovery??[]).filter(c=>c.ignoresResistance).map(c=>({sourceId:'persistent-damage',defenseType:canonicalDamageType(c.damageType??'bleed')}));
+  const damageSource=ignoring.length?{...extra?.damageSource,resistanceIgnores:[...extra?.damageSource?.resistanceIgnores??[],...ignoring]}:extra?.damageSource;
+  const result = resolveDamagePackets(defenseTarget,incoming,exploit,damageSource,{nowSeconds:extra?.nowSeconds});
  return result;
 }

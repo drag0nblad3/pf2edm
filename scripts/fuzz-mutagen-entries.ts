@@ -203,7 +203,8 @@ export function liveMutagenTable(before:Combatant,drunk:Combatant,sourceId:strin
   },
   skillDegree:outcome,save:(s,t)=>gain(c=>resolveEffectSave(c,s,t?[t]:[]).total),
   saveAgainst:o=>gain(c=>resolveRolledEffectSave(c,'will',10,20,[],[],[],{movement:o==='prone'?{inflictsProne:true}:{forcedMovement:true}}).total),
-  saveDegree:(s,t,d)=>degrees.indexOf(applySaveFeatures(is,s,d,{traits:t?[t]:[]}))-degrees.indexOf(d),
+  // Class save features upgrade the same results, so the drink is read without a class.
+  saveDegree:(s,t,d)=>degrees.indexOf(applySaveFeatures({...is,className:undefined},s,d,{traits:t?[t]:[]}))-degrees.indexOf(d),
   perception:v=>gain(c=>resolveCombatPerceptionCheck(c,v?{requiresVision:true}:{}).total),initiative:by=>gain(c=>by==='Perception'?resolveCombatPerceptionCheck(c,{initiative:true}).total:resolveCombatSkillCheck(c,'stealth',[],undefined,'initiative').total)-(by==='Stealth'?trained('stealth'):0),
   attack:k=>gain(c=>k==='spell'?resolveSpellAttackModifier(c,10,{onOwnTurn:true}).total:getEffectiveAttackBonus(c,weapons[k],null,0).bonus),defense:(s,a)=>gain(c=>maneuverDefenseDC(c,s as 'fortitude'|'reflex',a)),
   spellDC:()=>gain(c=>resolveSpellDC(c,20,undefined,[],true).total),speed:k=>gain(c=>movementAllowanceFt(c,[c],k==='land'?'stride':'climb')),

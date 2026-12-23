@@ -30,6 +30,7 @@ import {performanceChoice,performanceSpecialties,wildernessSpotterChoice,ownsLow
 import {assuranceSkill,hasSkillAssurance} from './rules/exploration/medicineFeats';
 import type {CompendiumFeat} from './pf2eRulesCompendium';
 import {isWardenFeatChoice,wardenFeatOptions,acquireWardenFeatChoice} from './rules/spellcasting/classFeatFocusGrants';
+import {domainFeat,domainFeatOptions,acquireDomainFeat} from './rules/spellcasting/domainFeats';
 import {sorcererBloodline} from './rules/spellcasting/sorcererAcquisition';
 import {MERCY_OPTIONS} from './mercyOptions';
 import {FAVORED_PREY_OPTIONS} from './favoredPreyOptions';
@@ -150,7 +151,7 @@ function gladiatorExtraLore(pc:CharacterSheet,extra:string){
  const id=additionalLoreChoice('Additional Lore',extra);
  return id&&gladiatorHasLore(pc)&&!['gladiatorial','loremaster','gossip','bardic','esoteric','wild mimic'].includes(id)&&!pc.lores.some(l=>loreIdentity(l.name)===id)&&!pc.feats.some(f=>additionalLoreChoice(f.name,f.extra)===id)?id:undefined;
 }
-type ParameterKind='class-feat-option'|'warden-spell'|'evolution-skill'|'past-life'|'ancestral-paragon'|'adopted-ancestry'|'canny-acumen'|'pirate-training'|'ancestry-resistance'|'spirit-companion'|'hybrid-focus'|'casting-dedication'|'martial-class-dedication'|'utility-choice-dedication'|'specialist-choice-dedication'|'expanded-choice-dedication'|'expanded-followup'|'basic-class-feat'|'domain-innate-archetype'|'level4-archetype-followup'|'combat-utility-batch'|'assurance'|'additional-lore'|'skill-training'|'automatic-knowledge'|'specialty-crafting'|'terrain-expertise'|'terrain-stalker'|'wilderness-spotter'|'virtuosic-performer'|'know-the-beat'|'ancestry-skill'|'gladiator-lore'|'undead-lore'|'linguist-languages'|'pirate-lore'|'settlement-scholastics'|'animal-dedication'|'marshal-skill';
+type ParameterKind='class-feat-option'|'warden-spell'|'domain-spell'|'evolution-skill'|'past-life'|'ancestral-paragon'|'adopted-ancestry'|'canny-acumen'|'pirate-training'|'ancestry-resistance'|'spirit-companion'|'hybrid-focus'|'casting-dedication'|'martial-class-dedication'|'utility-choice-dedication'|'specialist-choice-dedication'|'expanded-choice-dedication'|'expanded-followup'|'basic-class-feat'|'domain-innate-archetype'|'level4-archetype-followup'|'combat-utility-batch'|'assurance'|'additional-lore'|'skill-training'|'automatic-knowledge'|'specialty-crafting'|'terrain-expertise'|'terrain-stalker'|'wilderness-spotter'|'virtuosic-performer'|'know-the-beat'|'ancestry-skill'|'gladiator-lore'|'undead-lore'|'linguist-languages'|'pirate-lore'|'settlement-scholastics'|'animal-dedication'|'marshal-skill';
 /** Exact pinned published identities; a same-name legacy record is not
  * sufficient to grant training. Other ChoiceSets remain unresolved. */
 const supported:Readonly<Record<string,ParameterKind>>={
@@ -260,6 +261,7 @@ function acquireSettlement(pc:CharacterSheet,record:ImportedFeat):CharacterSheet
 export function advancementParameterKind(feat:CompendiumFeat):ParameterKind|undefined{
  if(classFeatOption(feat))return 'class-feat-option';
  if(isWardenFeatChoice(feat))return 'warden-spell';
+ if(domainFeat(feat))return 'domain-spell';
  if(evolutionSkill(feat))return 'evolution-skill';
  if(chosenAncestrySkillGrant(feat))return 'ancestry-skill';
  if(isPastLife(feat))return 'past-life';
@@ -310,6 +312,7 @@ export function advancementParameterOptions(pc:CharacterSheet,feat:CompendiumFea
  if(!kind)return undefined;
  if(kind==='class-feat-option')return {options:classFeatOptionOptions(pc,feat),allowNewLore:false};
  if(kind==='warden-spell')return {options:wardenFeatOptions(pc,feat),allowNewLore:false};
+ if(kind==='domain-spell')return {options:domainFeatOptions(pc,feat).map(o=>o.label),allowNewLore:false};
  if(kind==='evolution-skill')return {options:evolutionSkillOptions(pc,feat),allowNewLore:false};
  if(kind==='ancestry-skill'){
   const row=chosenAncestrySkillGrant(feat);
@@ -359,7 +362,7 @@ export function validateAdvancementParameter(pc:CharacterSheet,feat:CompendiumFe
  const kind=advancementParameterKind(feat);
  if(!kind||typeof value!=='string'||!value.trim())return {ok:false,reason:'Explicit feat choice required'};
  const extra=value.trim();
- if(kind==='class-feat-option'||kind==='warden-spell'||kind==='evolution-skill')return advancementParameterOptions(pc,feat)?.options.includes(extra)?{ok:true,extra,identity:extra}:{ok:false,reason:'Choose an eligible unowned option'};
+ if(kind==='class-feat-option'||kind==='warden-spell'||kind==='domain-spell'||kind==='evolution-skill')return advancementParameterOptions(pc,feat)?.options.includes(extra)?{ok:true,extra,identity:extra}:{ok:false,reason:'Choose an eligible unowned option'};
  if(kind==='ancestry-skill')return advancementParameterOptions(pc,feat)?.options.includes(extra)?{ok:true,extra,identity:feat.sourceId!}:{ok:false,reason:'Choose a published ancestry skill option'};
  if(kind==='past-life'){
   const choice=pastLifeSelection(pc,extra);
@@ -425,6 +428,7 @@ export function applyAdvancementParameter(pc:CharacterSheet,feat:CompendiumFeat,
   const before={...pc,feats:pc.feats.filter(f=>f.id!==record.id)};
   return record.publishedFeatSourceId===feat.sourceId&&!!record.extra&&classFeatOptionOptions(before,feat).includes(record.extra)?pc:undefined;
  }
+ if(kind==='domain-spell')return acquireDomainFeat(pc,feat,record);
  if(kind==='warden-spell')return acquireWardenFeatChoice(pc,feat,record);
  if(kind==='evolution-skill'){
   const before={...pc,feats:pc.feats.filter(f=>f.id!==record.id)};

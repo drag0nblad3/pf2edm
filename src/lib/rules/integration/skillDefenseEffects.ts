@@ -1,3 +1,4 @@
+import {ownedSkillDegree} from '../imports/ownedCheckRules';
 import {sourceImmunityChange,combatImmunityClock} from './combatSourceImmunity';
 import {cooperationModifiers} from '../imports/archetypeGrants';
 import {planPreparedAid} from './preparedAid';
@@ -172,7 +173,7 @@ export function createSkillDefenseHandler(geometry:StrikeGeometry,bindings:Reado
         const rolledDegree=evaluateCheckDegree(natural,total,dc);
         const initialDegree:DegreeOfSuccess=policy.totalThreshold?(total>=dc?(rolledDegree==='criticalSuccess'?'criticalSuccess':'success'):'failure'):rolledDegree;
         const traitDegree=policy.incapacitation&&target.level>actor.level?applyDegreeAdjustments(initialDegree,[{source:'trait:incapacitation',shift:-1}]).degree:initialDegree;
-        const degree=policy.totalThreshold?traitDegree:temporaryMutagenRolledDegree(actor.conditions,policy.skill,definition.id,traitDegree);
+        const degree=policy.totalThreshold?traitDegree:ownedSkillDegree(actor,policy.skill,definition.id,traitDegree,temporaryMutagenRolledDegree(actor.conditions,policy.skill,definition.id,traitDegree),target);
         const singleSuccess=policy.singleTargetSuccessSource&&c.targetIds.length===1&&actor.feats?.some(f=>f.level<=actor.level&&(f.sourceLink?f.sourceLink.revision===links.revision&&f.sourceLink.documentId===policy.singleTargetSuccessSource: (f.publishedFeatSourceId??f.id)===policy.singleTargetSuccessSource));
         lastDc=dc;lastDegree=degree;
         const event=(suffix:string,type:RuleEvent['type'],data:RuleEvent['data']):RuleEvent=>({

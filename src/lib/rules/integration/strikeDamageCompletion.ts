@@ -74,12 +74,13 @@ export function finishStrikeDamage(state:readonly Combatant[],instance:ActionIns
      const primaryTarget=settled.find(c=>c.id===plan.targetId)??state.find(c=>c.id===plan.targetId);
      const attacker=settled.find(c=>c.id===plan.attackerId)??state.find(c=>c.id===plan.attackerId);
      if(primaryTarget&&attacker){
+       const arcIgnores=(plan.damageSource?.resistanceIgnores??[]).filter(i=>i.defenseType==='electricity');
        const arcTargets=shockArcTargets(settled,attacker,primaryTarget,plan.shockArcTargetIds);
        for(const [idx,arcTarget] of arcTargets.entries()){
          const hpBefore=arcTarget.currentHp;
          const arcDice:number[]=[];
-         const arc=applyCombatDamage(settled,shockArcDamageInput(arcTarget.id,plan.shockArcDamage,plan.attackerId),plan.turnOwnerId,sides=>{const n=roll(sides);arcDice.push(n);return n;},directRegenerationDamageAuthority(regeneration,arcTarget.id,false));
-         const delta:StateChange={id:instance.id+':shock:arc:'+idx,type:'strike.shock-arc',entityId:arcTarget.id,source:strikeSource,data:{amount:plan.shockArcDamage,attackerId:plan.attackerId,turnOwnerId:plan.turnOwnerId,recoveryDice:arcDice}};
+         const arc=applyCombatDamage(settled,shockArcDamageInput(arcTarget.id,plan.shockArcDamage,plan.attackerId,arcIgnores),plan.turnOwnerId,sides=>{const n=roll(sides);arcDice.push(n);return n;},directRegenerationDamageAuthority(regeneration,arcTarget.id,false));
+         const delta:StateChange={id:instance.id+':shock:arc:'+idx,type:'strike.shock-arc',entityId:arcTarget.id,source:strikeSource,data:{amount:plan.shockArcDamage,attackerId:plan.attackerId,turnOwnerId:plan.turnOwnerId,recoveryDice:arcDice,...(arcIgnores.length?{resistanceIgnores:arcIgnores.map(i=>({...i}))}:{})}};
          settled=arc.state;
          const hpAfter=settled.find(c=>c.id===arcTarget.id)?.currentHp??hpBefore;
          changes=[...changes,delta];
