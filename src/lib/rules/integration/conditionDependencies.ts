@@ -35,9 +35,12 @@ export function reconcileConditionDependencies(conditions:ConditionInstance[]):C
 
 /** Rider data must belong to an actual positive, source-owned Sickened grant. */
 export function validConditionRecoveryRiders(c:ConditionInstance):boolean{
- if(c.escapeBound!==undefined||c.name==='Escape-bound Speed Penalty')return c.escapeBound===true&&['Escape-bound Speed Penalty','Immobilized'].includes(c.name)&&!!c.sourceId&&!!c.applicationId&&Number.isSafeInteger(c.spellDC)&&c.spellDC!>0&&
-  // An immobilization can last until it is escaped, beside a separate Speed penalty.
-  (c.name==='Immobilized'&&[c.durationRounds,c.expiresOnId,c.expiresAt,c.conditionSpeedPenaltyFt].every(v=>v===undefined)||Number.isSafeInteger(c.durationRounds)&&c.durationRounds!>0&&!!c.expiresOnId&&!!c.expiresAt&&[-5,-10,-15,-20,-25,-30].includes(c.conditionSpeedPenaltyFt!))&&c.automaticRetch===undefined;
+ if(c.escapeBound!==undefined||c.name==='Escape-bound Speed Penalty'){
+  const held=c.name==='Immobilized',timed=Number.isSafeInteger(c.durationRounds)&&c.durationRounds!>0&&!!c.expiresOnId&&!!c.expiresAt;
+  return c.escapeBound===true&&['Escape-bound Speed Penalty','Immobilized'].includes(c.name)&&!!c.sourceId&&!!c.applicationId&&Number.isSafeInteger(c.spellDC)&&c.spellDC!>0&&c.automaticRetch===undefined&&
+   // A snare's hold has no Speed penalty of its own, and may last until the Escape.
+   (timed||held&&c.durationRounds===undefined&&c.conditionSpeedPenaltyFt===undefined)&&([-5,-10,-15,-20,-25,-30].includes(c.conditionSpeedPenaltyFt!)||held&&c.conditionSpeedPenaltyFt===undefined);
+ }
  if(c.persistentRecoveryInteract!==undefined&&(c.name!=='Persistent Damage'||c.damageType!=='bleed'||!c.sourceId||!c.applicationId||c.conditionSpeedPenaltyFt!==-5||
   (c.persistentRecoveryInteract==='pending'?c.interactRecovery!=='self':c.persistentRecoveryInteract==='removed'?c.interactRecovery!==undefined:true)))return false;
  if(c.conditionSpeedPenaltyFt===undefined&&c.automaticRetch===undefined)return true;
@@ -48,7 +51,7 @@ export function validConditionRecoveryRiders(c:ConditionInstance):boolean{
 }
 /** Land Speed riders of a source-owned condition (Sickened); `allSpeeds` selects persistent damage riders, which apply to every Speed. */
 export function conditionOwnedSpeedModifiers(conditions:readonly ConditionInstance[],allSpeeds=false):NumericModifier[]{
- return conditions.flatMap(c=>validConditionRecoveryRiders(c)&&c.conditionSpeedPenaltyFt!==undefined&&(c.name==='Persistent Damage'||c.escapeBound===true||c.penalizesAllSpeeds===true)===allSpeeds?[{source:JSON.stringify([c.sourceId,c.applicationId,'condition-speed']),type:c.escapeBound?'circumstance' as const:'status' as const,value:c.conditionSpeedPenaltyFt}]:[]);
+ return conditions.flatMap(c=>validConditionRecoveryRiders(c)&&c.conditionSpeedPenaltyFt!==undefined&&(c.name==='Persistent Damage'||c.escapeBound===true||c.penalizesAllSpeeds===true)===allSpeeds?[{source:JSON.stringify([c.sourceId,c.applicationId,'condition-speed']),type:c.escapeBound?c.speedPenaltyType??'circumstance' as const:'status' as const,value:c.conditionSpeedPenaltyFt}]:[]);
 }
 
 /** A floor is an independent valued grant which remains irreducible while its

@@ -2,6 +2,7 @@
 import './rules-atomic-strike.core-reactions-checkpoints.cases';
 import './rules-affixed-weapon-activation.cases';
 import './rules-affixed-armor-activation.cases';
+import './rules-snares.cases';
 import './rules-item-coating.cases';
 import './rules-special-ammunition.cases';
 import './rules-item-activities.cases';

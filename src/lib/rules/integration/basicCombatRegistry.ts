@@ -101,6 +101,7 @@ import { publishedReloadDefinitions } from './publishedReloadStock';
 import { dockhandBottleDrawDefinition } from './dockhandBottle';
 import { dockhandSwigDefinition,dockhandLooseSwigDefinition } from './dockhandSwig';
 import { applyPoisonDefinition } from './injuryPoison';
+import {snareDefinitions} from './snares';
 import {activateAffixedDefinition} from './affixedArmorActivation';
 import { applyCoatingDefinition } from './itemCoating';
 import { activateAmmunitionDefinitions } from './ammunitionActivation';
@@ -407,6 +408,7 @@ export function getBasicCombatRegistry():RuleRegistry{
  registry.registerAction(drenchDefinition);
 
  registry.registerAction(terrainConsumableDefinition);
+ for(const d of snareDefinitions)registry.registerAction(d);
  for(const def of l4ClassFeatActionDefinitions)registry.registerAction(def);
  basicRegistry=registry;
  return registry;

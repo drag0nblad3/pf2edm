@@ -1,12 +1,13 @@
 import {isActivityItem,itemSaveActivity,thrownEmanation} from '../lib/rules/effects/compiledItemActivities';
 import {saveActivityLabel} from '../lib/rules/integration/playerSaveAbilities';
 import {isSpecialAmmunition} from '../lib/rules/effects/compiledAmmunition';
+import {compiledSnare} from '../lib/rules/effects/compiledSnares';
+import {CombatBoardSnares} from './CombatBoardSnares';
 import {compiledLight} from '../lib/rules/effects/compiledLights';
 import {heldConsumableLink} from '../lib/combatCarriedItems';
 import type {Dispatch,SetStateAction} from 'react';
 import {Heart} from 'lucide-react';
-import {armorTalisman} from '../lib/rules/effects/compiledTalismans';
-import {activateAffixedIssue} from '../lib/rules/integration/affixedArmorActivation';
+import {activateAffixedOptions,activatesAsAction} from '../lib/rules/integration/affixedArmorActivation';
 import {activatesWhenAffixed} from '../lib/rules/integration/talismanStock';
 import type {TacticalBoardViewContext} from './TacticalCombatBoard';
 import {mutagenSkillRule} from '../lib/rules/effects/compiledMutagens';
@@ -27,7 +28,7 @@ export function CombatBoardConsumables({context,mutagenSelections,setMutagenSele
  if(!activeCombatant)return null;
  const ammo=(activeCombatant.consumables??[]).filter(i=>ammunitionBaseItem(i));
  const tracked=ammunitionTracked(boardStrikeGeometry()?.encounter);
- const usable=(i:{id:string;quantity:number;usedThisSession:number})=>i.quantity>i.usedThisSession&&!ammo.some(a=>a.id===i.id);
+ const usable=(i:{id:string;equipmentSourceId?:string;quantity:number;usedThisSession:number})=>i.quantity>i.usedThisSession&&!ammo.some(a=>a.id===i.id)&&!compiledSnare(i.equipmentSourceId);
  return (<>
                             {tracked&&activeCombatant.side==='pc'&&ammo.length>0&&(
                               <div className="space-y-1">
@@ -46,7 +47,7 @@ export function CombatBoardConsumables({context,mutagenSelections,setMutagenSele
                                 {activeCombatant.consumables
                                   .filter(usable)
                                   .map((item) => {
-                                    const pendingAffix=activatesWhenAffixed(item)&&!(armorTalisman(item.equipmentSourceId)?.movement&&!activateAffixedIssue([activeCombatant],activeCombatant.id,item.id,activeCombatant.id));
+                                    const pendingAffix=activatesWhenAffixed(item)&&!(activatesAsAction(item.equipmentSourceId)&&activateAffixedOptions([activeCombatant],activeCombatant.id,item.id,activeCombatant.id).length);
                                     const healing=isNativeDrinkConsumable(item),objectItem=!!objectItemReview(item.equipmentSourceId),activity=isActivityItem(item)?itemSaveActivity(item.equipmentSourceId):undefined,lightTool=!!activity||isCoatingDose(item)||!!item.quickAlchemyExpiry&&!!compiledLight(item.equipmentSourceId),ready=healing?healingDoseReadiness(activeCombatant,item):lightTool?{held:!!heldConsumableLink(activeCombatant,item),link:activeCombatant.carriedItems?.find(i=>i.consumableId===item.id)}:objectItem?{held:!!heldObjectItem(activeCombatant,item.id),link:activeCombatant.carriedItems?.find(i=>i.consumableId===item.id)}:undefined;
                                     const link=ready?.link,selection=link?{kind:'item' as const,itemId:link.id}:undefined;
                                     const drawAllowed=!!selection&&canPay(activeCombatant,1)&&planEquipmentAction(storedCombatants,activeCombatant.id,'basic:draw',selection,boardStrikeGeometry()).route==='resolver';
@@ -76,7 +77,7 @@ export function CombatBoardConsumables({context,mutagenSelections,setMutagenSele
                                       <span className="font-mono shrink-0">×{item.quantity - item.usedThisSession}</span>
                                     </button>
                                     {isSpecialAmmunition(item)&&<div className="text-[11px] text-[#9CA3AF]">{needsBaneType(item)?'Record its creature type in the roster first':activeCombatant.conditions.some(c=>c.name==='Activated Ammunition'&&c.applicationId===item.id&&c.value===undefined)?'Ready · shoot it this turn':'Activate, then shoot it this turn'}</div>}
-                                    {pendingAffix&&<div className="text-[11px] text-amber-300">{activeCombatant.carriedItems?.some(i=>i.consumableId===item.id&&i.affixedSourceId)?armorTalisman(item.equipmentSourceId)?.movement?'Cannot be activated now':'Affixed · offered when its trigger happens':'Affix it in the roster first (10 minutes)'}</div>}
+                                    {pendingAffix&&<div className="text-[11px] text-amber-300">{activeCombatant.carriedItems?.some(i=>i.consumableId===item.id&&i.affixedSourceId)?activatesAsAction(item.equipmentSourceId)?'Cannot be activated now':'Affixed · offered when its trigger happens':'Affix it in the roster first (10 minutes)'}</div>}
                                     {activity&&<div className="text-[11px] text-[#9CA3AF]">{saveActivityLabel(activity)}</div>}
                                     {(healing||objectItem||lightTool)&&<div className="flex items-center justify-between gap-2 text-[11px] text-[#9CA3AF]">
                                       <span>{ready?.held?(isCoatingDose(item)?needsBaneType(item)?'Record its creature type in the roster first':'Ready · needs another free hand':activity?activity.target.kind==='area'&&activity.target.shape==='emanation'&&!thrownEmanation(activity.target)?'Ready · surrounds you':'Ready · tap a square to aim':objectItem?'Ready · tap an adjacent square first':'Ready · '+recipient.name):link?(link.initialContainerId?'Packed':'Stowed')+' · draw one dose first':'No accessible carried dose'}{healing&&ready?.held&&!availableRecipient?' · invalid recipient':''}</span>
@@ -86,5 +87,6 @@ export function CombatBoardConsumables({context,mutagenSelections,setMutagenSele
                                   })}
                               </div>
                             )}
+                            <CombatBoardSnares context={context}/>
  </>);
 }

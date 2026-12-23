@@ -1,6 +1,6 @@
 // Closed grammar for published Trigger sentences. A sentence compiles only when
 // the whole of it matches; anything else stays in the entry's unresolved text.
-import {actorDistanceFact,selfWoundedFact,damageTypeOption,naturalReachOption,triggerOptions} from '../src/lib/rules/core/triggerOptions.mjs';
+import {actorDistanceFact,selfWoundedFact,damageTypeOption,naturalReachOption,targetTraitOption,triggerOptions} from '../src/lib/rules/core/triggerOptions.mjs';
 const damageTypes='acid|bleed|bludgeoning|cold|electricity|fire|force|mental|piercing|poison|slashing|sonic|spirit|vitality|void';
 const within=feet=>({numeric:{operator:'lte',left:{fact:actorDistanceFact},right:{constant:Number(feet)}}});
 const o=triggerOptions,option=k=>({option:o[k]}),trait=id=>({trait:{domain:'action',id}});
@@ -39,6 +39,9 @@ const rows=[
  ['you strike with the affixed weapon',()=>[when('check.before',option('self'),option('attack'),option('affixedWeapon'))]],
  ['you critically succeed at an attack roll with the affixed weapon',()=>[when('check.degree',option('self'),option('attack'),option('affixedWeapon'),option('criticalHit'))]],
  ['you hit an off-guard creature with the affixed weapon',()=>[when('check.degree',option('self'),option('attack'),option('affixedWeapon'),option('offGuard'),option('hit'))]],
+ ["you successfully strike an (incorporeal) creature with the weapon to which the fulu is affixed, but you haven't rolled damage",
+  ([,id])=>[when('check.degree',option('self'),option('attack'),option('affixedWeapon'),{option:targetTraitOption(id)},option('hit'))]],
+ ['a creature critically hits you',()=>[when('check.degree',option('attack'),option('targetsSelf'),option('criticalHit'))]],
  ['your turn begins',()=>[when('turn.start',option('self'))]],
  ['your turn ends|you end your turn',()=>[when('turn.end',option('self'))]],
  ['a creature targets you with an attack and you can see the attacker',()=>[when('check.before',option('attack'),option('targetsSelf'),option('seen'))]],
