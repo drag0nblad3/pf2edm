@@ -20,7 +20,9 @@ export type TimedGrant=
  /** A rule of the published effect, played by the readers of owned feat rules. */
  |{readonly kind:'rule';readonly rule:Readonly<Record<string,unknown>>};
 export interface GrantChoice {readonly key:string;readonly label:string;readonly grants:readonly TimedGrant[]}
-interface Benefit {readonly target:'self'|'creature';readonly rangeFt:number;readonly only?:'living'|'undead';readonly ranks:readonly {readonly rank:number;readonly seconds:number;/** Who this rank reaches, where that differs from the spell's own Target line. */readonly reach?:{readonly target:'creature';readonly rangeFt:number};readonly grants:readonly TimedGrant[];/** What the caster picks one of. */readonly choices?:readonly GrantChoice[]}[]}
+interface Benefit {readonly target:'self'|'creature'|'allies';/** Of an ally emanation, its radius. */readonly rangeFt:number;readonly only?:'living'|'undead';
+ /** How many creatures the caster may pick, or one for each action spent. */readonly count?:number|'actions';/** Whether an ally emanation reaches the caster too. */readonly withSelf?:boolean;/** Lasts while the caster Sustains it. */readonly sustained?:true;
+ readonly ranks:readonly {readonly rank:number;readonly seconds:number;/** Who this rank reaches, where that differs from the spell's own Target line. */readonly reach?:{readonly target:'creature';readonly rangeFt:number;readonly count?:number};readonly grants:readonly TimedGrant[];/** What the caster picks one of. */readonly choices?:readonly GrantChoice[]}[]}
 
 /** Entries the primitive spell programs play; the rest carry their timed effect on the spell. */
 const played=new Set(programs.records.map(r=>r.sourceId));
@@ -39,6 +41,14 @@ export const isPlayedFromEntry=(sourceId:string|undefined):boolean=>isTimedBuffS
 
 /** Whether another creature can receive this timed spell and its entry, not a primitive program, plays it. */
 export const isCompiledAllySpell=(sourceId:string|undefined):boolean=>!played.has(sourceId??'')&&benefitOf(sourceId)?.data.target==='creature';
+
+/** Who a cast on allies in an emanation reaches, or undefined for any other spell. */
+export const compiledAllyArea=(spell:Pick<SpellEntry,'publishedSpellSourceId'|'compiledEffect'>|undefined):{readonly withSelf:boolean}|undefined=>{
+ const data=spell?.compiledEffect&&benefitOf(spell.publishedSpellSourceId)?.data;
+ return data?.target==='allies'?{withSelf:data.withSelf===true}:undefined;
+};
+/** Whether this timed benefit comes from a bard's composition, which ends when that bard casts another. */
+export const isCompositionSource=(sourceId:string):boolean=>benefitOf(sourceId)?.action.traits.action?.some(t=>t.id==='composition')===true;
 
 export function membersOf(sourceId:string,grant:TimedGrant,index:number,rank?:number):CompiledMember[]{
  const id=sourceId+'/rule:'+index,fact=(selector:string,value=1):CompiledMember=>({id:id+'/'+selector,kind:'modifier',selectors:[selector],type:'untyped',value,predicate:{all:[]},requiresEffectTraits:false});
@@ -60,15 +70,20 @@ function choicesOf(sourceId:string,row:Benefit['ranks'][number]){
  * or the caster cannot have it this way. */
 export function compiledTimedSpell(hit:CompendiumSpell|null,rank:number,tradition:SpellEntry['tradition'],isFocus:boolean,isInnate:boolean,effectiveRank=rank):SpellEntry|undefined{
  const benefit=benefitOf(hit?.sourceId),sourceId=hit?.sourceId;
- if(!hit||!sourceId||!benefit||played.has(sourceId)||hit.rm!==1||hit.n!==benefit.action.source.name||isFocus!==!!hit.fo||isFocus&&isInnate||!isInnate&&!isFocus&&!hit.tr.includes(tradition))return;
+ if(!hit||!sourceId||!benefit||played.has(sourceId)||hit.rm!==1||hit.n!==benefit.action.source.name||isFocus&&isInnate)return;
+ // A class's own cantrip has no tradition: whoever learned it casts it with theirs.
+ const own=hit.t.includes('cantrip')&&!hit.tr.length;
+ if(!own&&(isFocus!==!!hit.fo||!isInnate&&!isFocus&&!hit.tr.includes(tradition)))return;
  // A cantrip is known at rank 0 and cast at half its caster's level.
  const cantrip=hit.t.includes('cantrip');
  if(cantrip&&rank!==0)return;
- const {action,data}=benefit,actions=action.costs[0].amount as 1|2|3,targetType=data.target==='self'?'self' as const:'singleAlly' as const;
+ const {action,data}=benefit,actions=action.costs[0].amount as 1|2|3,targetType=data.target==='self'?'self' as const:data.target==='allies'?'emanation' as const:'singleAlly' as const;
  const rankProfiles:SpellRankProfile[]=data.ranks.map(row=>{
   const compiledEffect:CompiledEffectDefinition={source:{id:sourceId,kind:'spell',name:hit.n,origin:hit.src},...(data.only?{recipient:data.only}:{}),
-   duration:{kind:'origin-start-or-elapsed',seconds:row.seconds,rounds:row.seconds/6},members:row.grants.flatMap((g,i)=>membersOf(sourceId,g,i,row.rank)),...(row.choices?{choices:choicesOf(sourceId,row)}:{})},reach=row.reach?{targetType:'singleAlly' as const,rangeFt:row.reach.rangeFt}:{targetType,rangeFt:data.rangeFt};
-  return {rank:row.rank,mode:'fixed',variants:[{actions,...reach,compiledEffect}]};
+   duration:data.sustained?{kind:'sustained',maximumSeconds:row.seconds}:{kind:'origin-start-or-elapsed',seconds:row.seconds,rounds:row.seconds/6},members:row.grants.flatMap((g,i)=>membersOf(sourceId,g,i,row.rank)),...(row.choices?{choices:choicesOf(sourceId,row)}:{})},reach=row.reach?{targetType:'singleAlly' as const,rangeFt:row.reach.rangeFt}:{targetType,rangeFt:data.rangeFt},count=row.reach?.count??data.count;
+  // One target for each action spent.
+  if(count==='actions')return {rank:row.rank,mode:'variable',variants:([1,2,3] as const).map(n=>({actions:n,...reach,...(n>1?{targetCount:{min:n,max:n}}:{}),compiledEffect}))};
+  return {rank:row.rank,mode:'fixed',variants:[{actions,...reach,...(count?{targetCount:{min:1,max:count}}:{}),compiledEffect}]};
  });
  const result=resolveSpellRankProfile({id:tradition+'-'+rank+'-'+hit.n.toLowerCase().replace(/[^a-z0-9]/g,'_'),name:hit.n,rank,tradition:isFocus?'focus':isInnate?'innate':tradition,isInnate,isFocus,isCantrip:cantrip,
   actions,targetType,rangeFt:data.rangeFt,description:hit.d,sourceBook:hit.src,publishedSpellSourceId:sourceId,traits:hit.t,rankProfiles,manualOnly:false,ruleStatus:'automated'},isFocus||cantrip?effectiveRank:rank);

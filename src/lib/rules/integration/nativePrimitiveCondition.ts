@@ -56,7 +56,7 @@ function withOriginClassDC(v:unknown,state:readonly Combatant[],originId:string)
  return validDC(dc)?{...v,recoveryDC:dc}:undefined;
 }
 function policy(v:unknown){
- const escapeSpeed=isRecord(v)&&validDC(v.escapeDC)&&v.recipient==='recipient'&&['Escape-bound Speed Penalty','Immobilized'].includes(String(v.name))&&v.value===null&&[-5,-10,-15,-20,-25,-30].includes(Number(v.conditionSpeedPenaltyFt))&&typeof v.conditionSpeedPenaltyFt==='number'&&turnTemplate(v.duration)&&v.lifetime===undefined&&v.automaticRetch===undefined;
+ const escapeSpeed=isRecord(v)&&validDC(v.escapeDC)&&v.recipient==='recipient'&&['Escape-bound Speed Penalty','Immobilized'].includes(String(v.name))&&v.value===null&&(typeof v.conditionSpeedPenaltyFt==='number'&&[-5,-10,-15,-20,-25,-30].includes(v.conditionSpeedPenaltyFt)||v.name==='Immobilized'&&!Object.hasOwn(v,'conditionSpeedPenaltyFt'))&&turnTemplate(v.duration)&&v.lifetime===undefined&&v.automaticRetch===undefined;
  if(!isRecord(v)||!exact(v,['recipient','conditionId','name','value',...(Object.hasOwn(v,'recoveryDC')?['recoveryDC']:[]),...(Object.hasOwn(v,'counteractTarget')?['counteractTarget']:[]),...(Object.hasOwn(v,'duration')?['duration']:[]),...(Object.hasOwn(v,'lifetime')?['lifetime']:[]),...(Object.hasOwn(v,'carryHpLoss')?['carryHpLoss']:[]),...(Object.hasOwn(v,'hostileExpiry')?['hostileExpiry']:[]),...(Object.hasOwn(v,'interactRecovery')?['interactRecovery']:[]),...(Object.hasOwn(v,'conditionValueMode')?['conditionValueMode']:[]),...(Object.hasOwn(v,'conditionSpeedPenaltyFt')?['conditionSpeedPenaltyFt']:[]),...(Object.hasOwn(v,'automaticRetch')?['automaticRetch']:[]),...(Object.hasOwn(v,'escapeDC')?['escapeDC']:[])])||
   v.name==='Compelled Wait'&&(v.conditionId!=='native:compelled-wait'||v.recipient!=='recipient'||![1,3].includes(Number(v.value))||v.duration!==undefined||v.lifetime!==undefined||v.carryHpLoss!==undefined)||
   Object.hasOwn(v,'escapeDC')&&!escapeSpeed||v.name==='Escape-bound Speed Penalty'&&!escapeSpeed||
@@ -72,7 +72,7 @@ function policy(v:unknown){
   (v.name==='Sickened'||v.interactRecovery==='self-athletics'?!validDC(v.recoveryDC):Object.hasOwn(v,'recoveryDC'))||
   Object.hasOwn(v,'counteractTarget')&&(!validCounteractTarget(v.counteractTarget)||v.value!==null&&(!nonnegative(v.value)||v.value===0)||v.name==='Sickened'&&v.recoveryDC!==v.counteractTarget.dc)||
   !(v.value===null||typeof v.value==='number'&&Number.isSafeInteger(v.value)&&v.value>0))return;
- const condition={name:v.name,...(v.value===null?{}:{value:v.value}),...(escapeSpeed?{conditionSpeedPenaltyFt:v.conditionSpeedPenaltyFt as number,escapeBound:true as const,spellDC:v.escapeDC as number}:v.conditionSpeedPenaltyFt===-10?{conditionSpeedPenaltyFt:-10}:{}),...(v.automaticRetch===true?{automaticRetch:true as const}:{})} as ConditionInstance;
+ const condition={name:v.name,...(v.value===null?{}:{value:v.value}),...(escapeSpeed?{...(v.conditionSpeedPenaltyFt===undefined?{}:{conditionSpeedPenaltyFt:v.conditionSpeedPenaltyFt as number}),escapeBound:true as const,spellDC:v.escapeDC as number}:v.conditionSpeedPenaltyFt===-10?{conditionSpeedPenaltyFt:-10}:{}),...(v.automaticRetch===true?{automaticRetch:true as const}:{})} as ConditionInstance;
  // Reuse the existing explicit-outcome condition validation, including
  // valued/unvalued rules; do not create a separate condition taxonomy.
  // Validate the unvalued Stunned form only when a real, bound finite clock exists.

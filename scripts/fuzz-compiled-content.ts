@@ -93,7 +93,7 @@ export function checkReferences(entry:CompiledEntry,doc:SourceDoc):string[]{
  for(const action of entry.actions){
   const kind=system.actionType?.value,use=kind===undefined&&(doc.type==='consumable'||doc.type==='ammo')?publishedUse(system,action.effects[0]?.type==='save.activity'):undefined,spent=(resource:string)=>action.costs.filter(c=>c.resource===resource).reduce((n,c)=>n+c.amount,0);
   if(spent('reaction')!==(use?.reaction??(kind==='reaction'?1:0)))fail('reaction cost differs from the source');
-  if(spent('actions')!==(use?.actions??(doc.type==='spell'?Number(system.time?.value):kind==='action'?system.actions?.value??0:0)))fail('action cost differs from the source');
+  if(spent('actions')!==(use?.actions??(doc.type==='spell'?parseInt(system.time?.value):kind==='action'?system.actions?.value??0:0)))fail('action cost differs from the source');
   for(const c of action.costs)if(!['actions','reaction'].includes(c.resource)&&!pools.has(c.resource))fail('cost names a missing pool '+c.resource);
   for(const pool of entry.resources)if((use||pool.id.endsWith('/frequency'))&&spent(pool.id)!==1)fail('limited use is not debited');
   const traits=(action.traits.action??[]).map(t=>t.id);
