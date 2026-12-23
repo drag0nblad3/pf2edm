@@ -1,3 +1,4 @@
+import {ownedCriticalOn19} from '../imports/ownedStrikeRules';
 import {weaponCriticalOn19} from './propertyRuneRiders';
 import {attackRetaliationModifiers} from './monsterDamageHistory';
 import {npcPocketGrip} from './publishedNpcDoses';
@@ -476,7 +477,7 @@ export function resolvePilotStrike(
    circumstanceAC:acInfo.circumstanceBonus,
    ...(options.sharedDamageRolls?{sharedDamageRolls:[...options.sharedDamageRolls]}:{}),
    natural:check.nat,
-   ...(weaponCriticalOn19(weapon)?{criticalOn19:true as const}:{}),
+   ...(weaponCriticalOn19(weapon)||ownedCriticalOn19(attacker,weapon)?{criticalOn19:true as const}:{}),
    useInt,
    offGuard:acInfo.isOffGuard,
    dodge:!!options.dodge,

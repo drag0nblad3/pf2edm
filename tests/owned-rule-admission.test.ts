@@ -151,6 +151,7 @@ import './owned-passive-grants.cases';
 import './owned-choice-grants.cases';
 import './owned-check-rules.cases';
 import './owned-speed-rules.cases';
+import './owned-body-rules.cases';
 
 import './owned-actor-projection.cases';
 import './gang-up-campaign.cases';
