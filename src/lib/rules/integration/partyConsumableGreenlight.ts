@@ -17,6 +17,8 @@ import {routeNativeAuthoredDamageItem} from './nativeAuthoredDamageItem';
 import {routeNativeDamageRequest} from './nativeDamageRequest';
 import {isOrdinaryHealingConsumable,isNativeDrinkConsumable,routeNativeHealingConsumable,publishedHealingActivationBound} from './nativeHealingConsumable';
 import {isCoatingDose} from '../effects/compiledCoatings';
+import {probeAmmunition} from './partyObjectItemGreenlight';
+import {isSpecialAmmunition} from '../effects/compiledAmmunition';
 import {probeCoating} from './partyObjectItemGreenlight';
 import {probeObjectItem,objectItemReview} from './partyObjectItemGreenlight';
 import {freeHandAndDraw,probeScrollCast} from './partyConsumableDraw';
@@ -42,6 +44,7 @@ export function probePartyConsumables(actorIn:Combatant,encounter:CombatEncounte
   const issues:string[]=[];
   const healing=isOrdinaryHealingConsumable(item),drink=isNativeDrinkConsumable(item),bomb=item.category==='bomb',scroll=item.category==='scroll'&&!!item.scrollSpell,result:ConsumableProbe={itemId:item.id,sourceId:item.equipmentSourceId,
    route:healing?'native-healing-consumable':drink?'native-preventive-consumable':bomb?'native-bomb':scroll?'native-scroll-cast':item.damageFormula?'native-authored-damage-item':'native-consumable-activation',activationVerified:false,issues};
+  if(isSpecialAmmunition(item)){result.route='native-special-ammunition';result.activationVerified=probeAmmunition(actor,target,item,g,issues);return result;}
   const source=item.equipmentSourceId&&lookupEquipment(item.equipmentSourceId);
   if(!source||source.type!=='consumable'&&!(bomb&&(isPublishedBomb(source)||isPublishedSplashVial(source)))||actor.consumables?.filter(i=>i.id===item.id).length!==1){
    issues.push('bind:consumable-source-or-instance-unverified');return result;

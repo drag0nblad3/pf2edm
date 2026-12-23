@@ -3,6 +3,7 @@ import './rules-atomic-strike.core-reactions-checkpoints.cases';
 import './rules-affixed-weapon-activation.cases';
 import './rules-affixed-armor-activation.cases';
 import './rules-item-coating.cases';
+import './rules-special-ammunition.cases';
 import './rules-atomic-strike.outcome-and-paired-actions.cases';
 import './rules-atomic-strike.dual-thrower.cases';
 import './rules-atomic-strike.scouts-charge.cases';
