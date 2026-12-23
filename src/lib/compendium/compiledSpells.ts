@@ -29,6 +29,9 @@ function benefitOf(sourceId:string|undefined){
 /** Any spell whose cast is one timed effect, so a new cast replaces the old. */
 export const isTimedBuffSource=(sourceId:string|undefined):boolean=>benefitOf(sourceId)!==undefined||isBasicTimedBuffSource(sourceId);
 
+/** Whether another creature can receive this timed spell and its entry, not a primitive program, plays it. */
+export const isCompiledAllySpell=(sourceId:string|undefined):boolean=>!played.has(sourceId??'')&&benefitOf(sourceId)?.data.target==='creature';
+
 function membersOf(sourceId:string,grant:Grant,index:number):CompiledMember[]{
  const id=sourceId+'/rule:'+index,fact=(selector:string,value=1):CompiledMember=>({id:id+'/'+selector,kind:'modifier',selectors:[selector],type:'untyped',value,predicate:{all:[]},requiresEffectTraits:false});
  if(grant.kind==='sense')return [fact(DARKVISION_GRANT)];

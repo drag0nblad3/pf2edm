@@ -51,7 +51,7 @@ const report=await fuzzAcrossCores(docs,entries,1,120);
 assert.deepEqual(report.failures,[]);
 // Every entry has its own seed, so order and neighbors change nothing. One doc in eight, both ways, shows it.
 {
- const some=docs.filter((d,i)=>i%8===0||d.pack==='equipment-effects'||d.type==='spell'),ids=new Set(some.map(d=>d.id)),mine=entries.filter(e=>ids.has(e.sourceId.split('/item:')[0]));
+ const some=docs.filter((d,i)=>i%8===0||d.pack==='equipment-effects'||d.pack==='spell-effects'||d.type==='spell'),ids=new Set(some.map(d=>d.id)),mine=entries.filter(e=>ids.has(e.sourceId.split('/item:')[0]));
  const [forward,backward]=[await fuzzAcrossCores(some,mine,1,120),await fuzzAcrossCores([...some].reverse(),mine,1,120)],ran=new Set(mine.map(e=>e.sourceId));
  assert.ok(forward.executable.run>=60,String(forward.executable.run));
  assert.deepEqual(backward.executable,forward.executable,'order does not matter');
