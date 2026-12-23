@@ -514,8 +514,8 @@ import {advanceCombatOwnedEffects as advancePitEffects} from '../src/lib/rules/i
  const spell=resolvePrimitiveSpell('Embrace the Pit',3,'focus',5,true);
  const caster={...spellHero,level:5,heroPoints:0,focusPointsCurrent:1,focusPointsMax:1,focusSpells:[spell],resistances:[],weaknesses:[],immunities:[],spellcasters:[{...directCaster,tradition:'arcane' as const,slotsMax:{},slotsUsed:{},spells:[]}]};
  const initial=initialCombatantSnapshot([caster]),option=buildCastOptions(caster).find(o=>o.spell.name===spell.name)!;
- // The compiled-effect route owns this cast; the primitive binder must not also admit it.
- assert.ok(option?.usable);assert.equal(primitiveSpellRow(option.spell,caster,1),undefined);
+ // Its compiled entry supplies the primitive program, and no second effect rides on the spell.
+ assert.ok(option?.usable);assert.ok(primitiveSpellRow(option.spell,caster,1)?.nativeOnly);assert.equal(option.spell.compiledEffect,undefined);
  const request=compiledEffectSpellRequest('pit:material',{actorId:caster.id,optionKey:option.key,rank:3,actionCost:1},caster.id);
  const geometry={...spellGeometry,nowSeconds:100};
  assert.ok(previewCompiledEffectSpell(initial,request,geometry).allowed);

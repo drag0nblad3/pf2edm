@@ -1,3 +1,4 @@
+import programs from '../../data/compendium/primitive-spell-actions.json';
 import type {CompendiumSpell} from '../pf2eRulesCompendium';
 import type {SpellEntry,SpellRankProfile} from '../../types/pf2e';
 import type {Json} from '../rules/core/contracts';
@@ -14,6 +15,8 @@ type Grant=
  |{readonly kind:'fast-healing';readonly value:number;readonly heals:CompiledRecurringHealingMember['eligibility']};
 interface Benefit {readonly target:'self'|'creature';readonly rangeFt:number;readonly only?:'living'|'undead';readonly ranks:readonly {readonly rank:number;readonly seconds:number;readonly grants:readonly Grant[]}[]}
 
+/** Entries the primitive spell programs play; the rest carry their timed effect on the spell. */
+const played=new Set(programs.records.map(r=>r.sourceId));
 const unplayed='Not played: ';
 /** The entry of a spell that gives its target a timed benefit, compiled from
  * the pinned Foundry spell and its linked effect. */
@@ -35,7 +38,7 @@ function memberOf(sourceId:string,grant:Grant,index:number):CompiledMember{
  * or the caster cannot have it this way. */
 export function compiledTimedSpell(hit:CompendiumSpell|null,rank:number,tradition:SpellEntry['tradition'],isFocus:boolean,isInnate:boolean,effectiveRank=rank):SpellEntry|undefined{
  const benefit=benefitOf(hit?.sourceId),sourceId=hit?.sourceId;
- if(!hit||!sourceId||!benefit||hit.rm!==1||hit.n!==benefit.action.source.name||isFocus!==!!hit.fo||isFocus&&isInnate||!isInnate&&!isFocus&&!hit.tr.includes(tradition))return;
+ if(!hit||!sourceId||!benefit||played.has(sourceId)||hit.rm!==1||hit.n!==benefit.action.source.name||isFocus!==!!hit.fo||isFocus&&isInnate||!isInnate&&!isFocus&&!hit.tr.includes(tradition))return;
  const {action,data}=benefit,actions=action.costs[0].amount as 1|2|3,targetType=data.target==='self'?'self' as const:'singleAlly' as const;
  const rankProfiles:SpellRankProfile[]=data.ranks.map(row=>{
   const compiledEffect:CompiledEffectDefinition={source:{id:sourceId,kind:'spell',name:hit.n,origin:hit.src},...(data.only?{recipient:data.only}:{}),

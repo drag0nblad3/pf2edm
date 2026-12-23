@@ -86,7 +86,7 @@ Mark active → migrated → deleted. Require schema, headless and campaign pari
 | 2.2 | hand-written Grab, Knockdown and Push glossary table and rows of `publishedManeuverSources.ts`, Wolf and Dire Wolf Knockdown rows | none | deleted |
 | 4.1 | Fan Dancer items (`fanDancerEquipment.ts`), `wornDailyActivations.ts` | none | active |
 | 4.1 | other worn passives, activations, affix, poison, ammo and weapon adapters | `reviewed-item-spell-activations` | active |
-| 4.2 | six rows of `basicTimedBuffSpells.ts` (Heroism, Protection, Fleet Step, Tailwind, Athletic Rush, Embrace the Pit), `effectItems.ts` | `effect-item-inventory` | deleted |
+| 4.2 | six rows of `basicTimedBuffSpells.ts` (Heroism, Protection, Fleet Step, Tailwind, Athletic Rush, Embrace the Pit), `effectItems.ts` | `effect-item-inventory`, 10 records of `primitive-spell-program-reviews`, `compileLinkedCheckModifier` | deleted |
 | 4.2 | other basicTimedBuffSpells rows and spell adapters | `primitive-spell-actions`, `runtime-spell-save-rules`, `reviewed-direct-save-admission`, `reviewed-restricted-spell-sources` | active |
 | 4.3 | wisp*, wrigglingRush, enemyThirdActionHooks and creature adapters | `runtime-monster-*` (`runtime-monster-save-abilities` deleted in 3.3), `runtime-creature-action-rules`, `reviewed-enemy-*` | active |
 | 4.4 | ancestryActions*, bard*, witch*, wrestler*, boardClassActions, abilityGreenlight | `primitive-feat-actions`, `runtime-feat-rules`, `runtime-*-feat-rules`, `runtime-class-grants`, `runtime-owned-statistic-rules`, `runtime-strike-rider-rules`, `reviewed-formula-grants` | active |
@@ -318,12 +318,14 @@ Recommended order: add the deities pack (fonts, domains, favored weapon, sanctif
 - Automatic choices that should become prompts: Shock arcs to the two nearest enemies, and a merciful weapon always uses the critical specialization when its wielder has it.
 - Next: `fanDancerEquipment.ts`, `wornDailyActivations.ts`, `reviewed-item-spell-activations.json`, Helm of Zeal and Eidolon Cape (stored skill choice), greater energy runes ("ignores resistance"), other bombs (Glue, Durian, Tenderizer).
 
-**4.2, checkpoint 1 (2026-12-22).** Eleven spells play from compiled entries: Heroism, Protection, Fleet Step, Tailwind, Athletic Rush and Embrace the Pit (their hand-typed rows are deleted), and new in play Oaken Resilience, Armor of Bones, Blessing of Vigor, Malignant Sustenance and Spiritual Renewal.
+**4.2, checkpoint 1 (2026-12-22).** Eleven spells play from compiled entries: Heroism, Protection, Fleet Step, Tailwind, Athletic Rush and Embrace the Pit (their hand-typed rows are deleted), Oaken Resilience, Armor of Bones, Blessing of Vigor, Malignant Sustenance and Spiritual Renewal. None is new in play: the last five ran from hand-reviewed records in `primitive-spell-program-reviews.json`, and ten of the eleven had one. Those ten records are deleted.
+- One route per spell. `scripts/primitive-spell-compiled.mjs` turns an entry that grants only defenses or healing into its primitive program (six spells), so spellshapes still work on them; an entry with a modifier rides on the spell as its timed effect (five spells). The generator refuses a reviewed record for a spell an entry already supplies. Order of the scripts: `compile-entries --runtime`, `fuzz-compiled-content --certify`, `primitive-spell-programs`.
+- Before adding a spell, look in `primitive-spell-program-reviews.json` (216 records left): "manual" in the audit below was counted without it, so part of those 329 already play.
 - `scripts/entry-spell-effect.ts` reads a spell's linked effect at every rank with the shared `entry-linked-effect.ts`. It adds only what belongs to spells: rank, Heightened lines, the Duration line and who is targeted. A rank whose text and effect disagree is refused.
 - `compendium/compiledSpells.ts` turns the entry into the spell play casts. `CompiledEffectDefinition.recipient` (living or undead) replaces the Healer's Blessing name check, and Embrace the Pit's own damage code is gone: its resistance is an ordinary one with a material exception.
 - `scripts/fuzz-spell-entries.ts` casts each spell at every rank and compares about 150 statistics with the pinned effect, then checks price, range, healing, duration, recasting and that time left survives the end of a fight. Every rule and duration changed on purpose is caught.
 - Not played, and listed on the entry: Protection's optional rank 3 area, Athletic Rush's movement during the cast, Oaken Resilience's Dismiss after fire damage.
-- Found on the way: healing over time stops when a fight ends, whatever time it had left (coverage issue on the three healing spells).
+- Found on the way: healing over time stops when a fight ends, whatever time it had left (three healing spells).
 
 **Audit: where Foundry has the data and play does not use it (2026-12-22, eligible content after DNI).**
 
@@ -339,7 +341,7 @@ Recommended order: add the deities pack (fonts, domains, favored weapon, sanctif
 
 - Separately, only 66 of 2,690 passive feats and features with rules of their own pass the generic admission (4.4).
 - Why other linked spells are refused: about 164 also have a save, area or longer casting time; 75 have a duration the live clock does not take (sustained, until preparations); 44 need a player's choice, which needs a prompt; the rest say more than their effect does or use a rule kind with no live owner.
-- Next in 4.2, rule kinds first: temporary Hit Points granted once (Endure, False Vitality, Untwisting Iron Pillar), climb and fly Speeds with a minimum (Fly, Gecko Grip), darkvision (Darkvision). The shared reader already reads the first two. Then a prompt for ChoiceSet effects (Resist Energy), then linked effects behind a save.
+- Next in 4.2, rule kinds first: temporary Hit Points granted once (Endure, False Vitality and Untwisting Iron Buffer already play from reviewed records, so this replaces them), climb and fly Speeds with a minimum (Fly, Gecko Grip), darkvision (Darkvision). The shared reader already reads the first two. Then a prompt for ChoiceSet effects (Resist Energy), then linked effects behind a save.
 
 **Active 1.3** (survey checkpoint, no code yet). Campaign GrantItem/ChoiceSet blockers: 14 sources, about 82 occurrences. They come in three shapes.
 

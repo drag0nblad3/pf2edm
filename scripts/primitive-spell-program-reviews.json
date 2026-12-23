@@ -1396,18 +1396,6 @@
       }
     },
     {
-      "sourceId": "spells:pSNLufPPsReKQtJR",
-      "sourceFingerprint": "75fefdf8ded4bb7ae8d58ce6f678ea9bf0eb6196f59cf86c04d78faca4aecec5",
-      "target": "self",
-      "linkedDefense": true,
-      "dependencies": [
-        {
-          "id": "spell-effects:6BjslHgY01cNbKp5",
-          "fingerprint": "4448e8a75e1fec1e19d6b24901a108667b4b8efc34f71a16e1bc81716eb21402"
-        }
-      ]
-    },
-    {
       "sourceId": "spells:dhpXpzt7TCm8TbHM",
       "sourceFingerprint": "d5bb4eb4eb260ca37af3532dccdf136f245a739b4c5a818ca647af6c63d9a940",
       "target": "ally",
@@ -1430,42 +1418,6 @@
           "fingerprint": "260b82c03eef9d0544ee02bb8f3bdda0645e2841be8357958c5dc090c0ca447c"
         }
       ]
-    },
-    {
-      "sourceId": "spells:qt35NBcFwQDGdNFO",
-      "sourceFingerprint": "8d09704efba8d3faff2ee8fc9055c425011f81c917d8fd6bd45f8c38ebcadbdd",
-      "dependencies": [
-        {
-          "id": "spell-effects:oEFDsVxDU9McwDvs",
-          "fingerprint": "7f511b4cf12e13b01de317da76509289deb526e89036a206a7eb0e3edb52b838"
-        }
-      ],
-      "target": "ally",
-      "recurringHealing": true
-    },
-    {
-      "sourceId": "spells:tBC1QmB33KWIuBFX",
-      "sourceFingerprint": "56181593754e93c4dcb7bf74bb38463705317029a4f68c35f10b2b9625811e14",
-      "dependencies": [
-        {
-          "id": "spell-effects:rtkSifnBQaf0TEPo",
-          "fingerprint": "d99289891d94033bfd60c310b9801280dfa3fe82c6e8881c3d0cd830c42496f6"
-        }
-      ],
-      "target": "ally",
-      "recurringHealing": true
-    },
-    {
-      "sourceId": "spells:qzsQmpiQodHBBWYI",
-      "sourceFingerprint": "a36b17689847526894b46a3e3cef30d7c88254033a8ae67d1cc5eeb034d8b0aa",
-      "dependencies": [
-        {
-          "id": "spell-effects:tjC6JeZgLDPIMHjG",
-          "fingerprint": "f87fa0a98c0101e57165be24860d2bf2cffb8c449cfae38b6eaa3edf4ae27218"
-        }
-      ],
-      "target": "ally",
-      "recurringHealing": true
     },
     {
       "sourceId": "spells:fAlzXtQAASaJx0mY",
@@ -2224,21 +2176,6 @@
         "success": [],
         "criticalSuccess": []
       }
-    },
-    {
-      "sourceId": "spells:YWrfKetOqDwVFut7",
-      "sourceFingerprint": "7609e71ea56bc6d7e10eb9aa0f0b6dd8b49e36dd871ecc5afd3d893019c089d3",
-      "target": "ally",
-      "dependencies": [
-        {
-          "id": "spell-effects:HoOujAdQWCN4E6sQ",
-          "fingerprint": "32b25205e53675ffd67e79d4f8e8e9d4bd5146ac2580ef150f07247b5dad7f14"
-        }
-      ],
-      "linkedDefense": true,
-      "manualFollowups": [
-        "The target's fire-triggered free Dismiss is not yet bound."
-      ]
     },
     {
       "sourceId": "spells:BqJAOPimCq5uCcEJ",
@@ -6954,18 +6891,6 @@
       ]
     },
     {
-      "sourceId": "spells:ilGsyGLGjjIPHbyP",
-      "sourceFingerprint": "4b738854bfe3fb34198497e02da9d0ebe3319e29f85ffe64a4aef3e66513080b",
-      "target": "self",
-      "linkedDefense": true,
-      "dependencies": [
-        {
-          "id": "spell-effects:gX8O0ArQXbEVDUbW",
-          "fingerprint": "a4c68b502f87e6d02d0fb2ae4d45d8497daec10078847c1cc3b6b7f02cec37d2"
-        }
-      ]
-    },
-    {
       "sourceId": "spells:VGK9s6LCMMS027zP",
       "sourceFingerprint": "aec89a659cb2be7f3c012cad97b4ee7d46eef654fffc8963bf0f29d03e94ac9f",
       "target": "enemy",
@@ -7090,63 +7015,6 @@
       "manualFollowups": [
         "Initial Fascinated condition only: chosen skill, Recall Knowledge early termination, resulting frightened condition and minimum frightened value are not bound."
       ]
-    },
-    {
-      "sourceId": "spells:KqvqNAfGIE5a9wSv",
-      "sourceFingerprint": "ada0342f35de5f6318bb7897999bed68a0038f641b2e75e23941086056ff4e72",
-      "target": "ally",
-      "dependencies": [
-        {
-          "id": "spell-effects:l9HRQggofFGIxEse",
-          "fingerprint": "3c9b54ad3a82f33ae1fc08a5cce7d8071ea7f6c5f102f771cfbbd2546dcc052a"
-        }
-      ],
-      "linkedCheckModifier": true,
-      "manualFollowups": [
-        "Lore-specific skill modifiers are not yet projected by the ordinary finite modifier selector."
-      ]
-    },
-    {
-      "sourceId": "spells:gMODOGamz88rgHuf",
-      "sourceFingerprint": "b78c8e36c94aef684c94633c220aab57772940fbe324804f7cf03f69eed05065",
-      "target": "ally",
-      "dependencies": [
-        {
-          "id": "spell-effects:RawLEPwyT5CtCZ4D",
-          "fingerprint": "7eb3214da6a629fd8bfee1d5b21fa7deb54dc1dbba78d9cea3e7c3603433b59b"
-        }
-      ],
-      "linkedCheckModifier": true,
-      "lastRank": 2
-    },
-    {
-      "sourceId": "spells:aEM2cttJ2eYcLssW",
-      "sourceFingerprint": "ec3e91bef280481dcbb5c24c8d9544a9830eb2d2cba06a075c28f08d2d8484b8",
-      "target": "self",
-      "linkedCheckModifier": true,
-      "dependencies": [
-        {
-          "id": "spell-effects:ThFug45WHkQQXcoF",
-          "fingerprint": "cda47a5fae9309d20e7768edf39540eea322b30dad10b0c874914648610ed927"
-        }
-      ]
-    },
-    {
-      "sourceId": "spells:KcLVELhCUcKXxiKE",
-      "sourceFingerprint": "899e4c51611a3694a98333d23ce1f85f87fd24f11d68ffa5b51806752ef8fe01",
-      "target": "self",
-      "linkedCheckModifier": true,
-      "dependencies": [
-        {
-          "id": "spell-effects:PQHP7Oph3BQX1GhF",
-          "fingerprint": "b2a4e2ebd81f07d5b8a69d11459018ba1c7f7fbc54b10266ba7600672369d593"
-        },
-        {
-          "id": "spell-effects:7vIUF5zbvHzVcJA0",
-          "fingerprint": "b10d4d5440346cd6d9ed935ea42bf8fde21709239424bcbf280d63a51729ed56"
-        }
-      ],
-      "durationRank": 2
     },
     {
       "sourceId": "spells:zDJS8E66UI0himqV",
