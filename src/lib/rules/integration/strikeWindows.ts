@@ -9,6 +9,7 @@ import {FLASHY_DODGE_PAYMENT} from './swashbucklerReactions';
 import {SCARS_OF_STEEL_PAYMENT} from './scarsOfSteel';
 import {ENTRY_DEFENSE_PAYMENT,entryDefenseValues} from './entryDefenseReactions';
 import {L4_DEFENSIVE_REACTION_PAYMENT} from './l4DefensiveReactions';
+import {PUBLISHED_REACTION_PAYMENT} from './publishedReactions';
 import {GUARDIANS_DEFLECTION_PAYMENT} from './guardiansDeflection';
 import {DEFLECT_PROJECTILE_PAYMENT,DEFLECT_PROJECTILE_AC} from './deflectProjectile';
 import {RETREATING_FINISHER} from './swashbucklerFinishers';
@@ -348,7 +349,7 @@ export function resumeStrikePhase(state:readonly Combatant[],saved:Json,trigger:
    if(flashy.length>1||flashy.length&&(fan.length||!accepted||!attacker||flashy[0].entityId!==t.id||flashy[0].data.attackerId!==attacker.id||flashy[0].data.eventId!==trigger.id))throw Error('Invalid Flashy Dodge receipt');
    const deflect=reactionChanges.filter(c=>c.type===DEFLECT_PROJECTILE_PAYMENT);
    if(deflect.length>1||deflect.length&&(fan.length||flashy.length||!accepted||!attacker||deflect[0].entityId!==t.id||deflect[0].data.attackerId!==attacker.id||deflect[0].data.eventId!==trigger.id))throw Error('Invalid Deflect Projectile receipt');
-   const l4=reactionChanges.filter(c=>c.type===L4_DEFENSIVE_REACTION_PAYMENT);
+   const l4=reactionChanges.filter(c=>c.type===L4_DEFENSIVE_REACTION_PAYMENT||c.type===PUBLISHED_REACTION_PAYMENT);
    if(l4.length>1||l4.length&&(fan.length||flashy.length||deflect.length||!accepted||l4[0].entityId!==t.id||l4[0].data.eventId!==trigger.id))throw Error('Invalid L4 defensive reaction receipt');
    const l4AcBonus=l4.length?Number(l4[0].data.value??0):0;
    return rollPhase(state,phase.input,geometry,random,!phase.defender&&accepted&&!fan.length&&!flashy.length&&!deflect.length&&!l4.length,phase.reactionPaid,false,fan.length===1,flashy.length===1,deflect.length===1,l4AcBonus);
@@ -397,7 +398,7 @@ export function resumeStrikePhase(state:readonly Combatant[],saved:Json,trigger:
  if(phase.kind!=='damage'||trigger.data.window!=='damage')throw Error('Invalid damage continuation');
  const scars=reactionChanges.filter(c=>c.type===SCARS_OF_STEEL_PAYMENT);
  if(scars.length>1||scars.length&&(scars[0].entityId!==t.id||scars[0].data.eventId!==trigger.id||trigger.data.critical!==true))throw Error('Invalid Scars of Steel receipt');
- const l4Dmg=reactionChanges.filter(c=>c.type===L4_DEFENSIVE_REACTION_PAYMENT);
+ const l4Dmg=reactionChanges.filter(c=>c.type===L4_DEFENSIVE_REACTION_PAYMENT||c.type===PUBLISHED_REACTION_PAYMENT);
  if(l4Dmg.length>1||l4Dmg.length&&(l4Dmg[0].entityId!==t.id||l4Dmg[0].data.eventId!==trigger.id))throw Error('Invalid L4 damage reaction receipt');
  const extraResistance=Math.max(phase.plan.reactionResistance??0,scars.length?Number(scars[0].data.resistance):0,l4Dmg.length?Number(l4Dmg[0].data.value??0):0);
  // Scars of Steel / Deflecting Wave / Void Siphon: resistance to the triggering attack.

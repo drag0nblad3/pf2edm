@@ -37,6 +37,10 @@ export interface StrikeVariant {
  weapon?(weapon:WeaponAttack):WeaponAttack;
  /** Conditions placed on the target by a hit (critical when the Strike crits). */
  onHit?(attacker:Combatant,critical:boolean,turnOwnerId:string):ConditionInstance[];
+ /** Roll the attack twice and keep the better result. */
+ rollTwice?:true;
+ /** A condition of the attacker's own that a hit lowers by 1. */
+ lowersOwn?:ConditionInstance['name'];
  /** Board key (characterRules combatActionKey) that dispatches this variant. */
  boardKey:string;
 }
