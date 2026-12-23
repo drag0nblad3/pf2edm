@@ -143,6 +143,14 @@ export function resetCoolingAbilityResource(state:AbilityResourceState|undefined
  return {...state,entries:state.entries.map(e=>e.key===key?{...e,reset}:e)};
 }
 
+/** Give back the latest use of a daily resource, such as an expended spell slot. */
+export function regainDailyUse(state:AbilityResourceState|undefined,key:string,policy:AbilityFrequency):AbilityResourceState|undefined{
+ const entry=state?.entries.find(e=>e.key===key);
+ if(!state||!entry?.uses.length||policy==='unlimited'||policy.kind!=='scope'||policy.scope!=='day'||!samePolicy(entry.policy,policy))return undefined;
+ const uses=entry.uses.slice(0,-1);
+ return {...state,entries:uses.length?state.entries.map(e=>e===entry?{...e,uses}:e):state.entries.filter(e=>e!==entry)};
+}
+
 /** Restore against the encounter's trusted round and, when available, exact
  * encounter identity. The shape validator alone cannot detect a future debit
  * or a correctly shaped resource ledger from another encounter. */

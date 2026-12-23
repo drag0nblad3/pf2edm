@@ -3,25 +3,42 @@ import {grantTemporaryImmunity} from '../effects/temporaryImmunity';
 import { withMentalEffectSave, withCounteractOrigin } from '../effects/effectSaveOrigin';
 import {settleRadialForcedMovement} from '../combat/legacyBoardMovement';
 import {BLADE_BRAKE,bladeBrakeEligible} from './bladeBrake';
-import {EXTRACT_ELEMENT,settleExtractElement} from './kineticistExtractElement';
+import {EXTRACT_ELEMENT,extractedImpulseDefense,settleExtractElement} from './kineticistExtractElement';
 import {avoidsSaveDamage,scaleDamageRoll} from '../resolution/damage';
 import type {Combatant,DamagePacket,DegreeOfSuccess} from '../../../types/pf2e';
 import type {ActionRequest} from '../core/contracts';
 import type {DieRoller} from '../resolution/checks';
 import type {SaveAbilityGeometry} from './reviewedSaveAbility';
-import {isEnemySaveSpell,saveAbilityKey,saveAbilityMayMove,type SaveAbility} from './reviewedSaveAbilityDefinition';
+import {isEnemySaveSpell,isOwnedSaveAbility,saveAbilityKey,saveAbilityMayMove,type SaveAbility} from './reviewedSaveAbilityDefinition';
 import {resolveExplicitSaveOutcome,settleOutcomeDurations} from './spellSaveOutcomes';
 import {settleSaveOutcome,settleSpellSaveOutcome} from './saveOutcomeSettlement';
 import {applyLiveCompiledEffect} from './liveCompiledEffects';
 import {publishedAfflictionByItem} from '../imports/publishedAfflictions';
 import {explicitEffectTraitImmunities} from './creatureImmunity';
 import {settleExposure,exposureCheck} from './strikeAffliction';
-import {consumeMonsterHunterReward} from './monsterHunter';
+import {consumeMonsterHunterReward,monsterHunterCandidates} from './monsterHunter';
+import {ancestryRecallSaveModifiers} from './ancestryRecallRewards';
+import {commanderBannerFearModifiers} from './commanderBannerAura';
+import {movementSaveContext} from './deadweightMutagenRules';
+import {classFeatSpatialSaveModifiers} from '../combat/classFeatPassives';
+import {checkCreatureLine} from '../combat/visibility';
+import {resolveRolledEffectSave} from '../combat/statistics';
+import {applyDegreeAdjustments} from '../resolution/checks';
+import type {NumericModifier} from '../resolution/modifiers';
+import type {StrikeGeometry} from './atomicStrike';
+import type {combatEffectClock} from './reviewedAuraBoundary';
 import type {createDamageWindows} from './nativeDamageWindows';
 
 /** One damage roll of several types is halved as one number, then divided. */
 export const scaleAbilityDamage=(base:readonly DamagePacket[],multiplier:0|0.5|1|2):DamagePacket[]=>
  scaleDamageRoll(base.map((p,i)=>({...p,source:String(i)})),multiplier,'whole-roll').components.map(({source:_source,...p})=>p).filter(p=>p.amount>0);
+/** One creature's save against an ability that is not a spell, with everything
+ * that depends on who made the effect and who stands nearby. */
+export function resolveAbilitySave(state:readonly Combatant[],d:SaveAbility,origin:Combatant,subject:Combatant,natural:number,coverBonus:number,extra:readonly NumericModifier[],g:StrikeGeometry,effectClock:ReturnType<typeof combatEffectClock>){
+ const clear=(a:Combatant,b:Combatant)=>!checkCreatureLine(a,b,g.tileMap).blocked;
+ const check=resolveRolledEffectSave(subject,d.save,natural,d.dc,d.traits,[{source:'area:cover',type:'circumstance',value:coverBonus},...monsterHunterCandidates(subject,'Monster Warden',origin.id),...(isOwnedSaveAbility(d)&&d.traits.includes('impulse')?extractedImpulseDefense(origin,subject):[]),...ancestryRecallSaveModifiers(subject,origin),...commanderBannerFearModifiers(state,subject,d.save,d.traits,g),...classFeatSpatialSaveModifiers(state,subject,d.save,d.traits,d.target.kind==='area',clear),...extra],origin.traits,{effectClock,damaging:d.damage.length>0||Object.values(d.outcomes).some(o=>!!o.persistent?.length),magical:d.magical,movement:movementSaveContext(d.outcomes)});
+ return {...check,...applyDegreeAdjustments(check.degree,d.traits.includes('incapacitation')&&subject.level>origin.level?[{source:'trait:incapacitation',shift:1}]:[])};
+}
 export function settleReviewedSaveAbilityOutcome(state:readonly Combatant[],d:SaveAbility,r:ActionRequest,targetId:string,degree:DegreeOfSuccess,base:DamagePacket[],g:SaveAbilityGeometry,roll:DieRoller,windows?:ReturnType<typeof createDamageWindows>){
  if(isEnemySaveSpell(d))return {...settleSpellSaveOutcome(state,d.nativeAbility.spell,r.actorId,targetId,degree,base,g,roll,d.dc,r.id,windows),affliction:undefined};
  // Only the result this creature got rolls anything.

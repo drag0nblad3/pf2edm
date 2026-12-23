@@ -11,7 +11,7 @@ import {settleRadialForcedMovement} from '../combat/legacyBoardMovement';
 import {bindTemporaryTerrain,grantCombatTerrain,LINGERING_AREA,LINGERING_AREA_CHANGE,type TemporaryTerrainGrant} from './temporaryBattlefieldTerrain';
 import {getTileElevationFt,occupiedSquareKeys,footprintWidth} from '../combat/gridGeometry';
 import {settleBlastJunction,availableBlastJunction,OVERFLOW_USE} from './kineticistJunctions';
-import {reconcileExtractElement,extractedImpulseDefense} from './kineticistExtractElement';
+import {reconcileExtractElement} from './kineticistExtractElement';
 import {classFeatSpatialSaveModifiers} from '../combat/classFeatPassives';
 import {planHostileSaveActionExpiry} from './hostileConditionExpiry';
 import {checkCreatureLine} from '../combat/visibility';
@@ -34,28 +34,25 @@ import type {RuleSnapshot} from '../core/transactions';
 import {equalJson} from '../core/predicates';
 
 import {nativeRegenerationIssue,regenerationPhaseKind} from './nativeRegenerationAuthority';
-import {settleReviewedSaveAbilityOutcome as settle} from './reviewedSaveAbilitySettlement';
+import {settleReviewedSaveAbilityOutcome as settle,resolveAbilitySave} from './reviewedSaveAbilitySettlement';
 import {footprintsOverlap} from '../combat/gridGeometry';
 import {publishedAfflictionByItem} from '../imports/publishedAfflictions';
 import {persistentAfflictionIssue} from './afflictionConditions';
 import {composeSaveBatch,replaySaveBatchRecipient,type SaveBatchRecipient,type SaveBatchCheck} from './saveOutcomeBatch';
 import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
 import {combatActionRestrictions} from './combatConditionProjection';
-import {applyDegreeAdjustments,dieRollerFromRandom,resolveFlatCheck} from '../resolution/checks';
+import {dieRollerFromRandom,resolveFlatCheck} from '../resolution/checks';
 import {spellEffectImmunity,spellCastingIssue} from './spellDisruption';
 import {counterspellOptions,settleCounterspell,counterspellJson,COUNTERSPELL_CHANGE,COUNTERSPELL_REACTION,COUNTERSPELL_SOURCE,type CounterspellOutcome} from './counterspell';
 import {resolveNativeSaveResponses,saveResponsePossible,saveResponseData,applyNativeSaveResponses,type SaveResponseReceipt,type SaveResponseContext} from './nativeSaveResponses';
 import {explicitEffectTraitImmunities} from './creatureImmunity';
-import {ancestryRecallSaveModifiers} from './ancestryRecallRewards';
-import {monsterHunterCandidates} from './monsterHunter';
 import {resolveSpellSave} from './spellChecks';
 import {unresolvedDamageReaction} from './damageReactionEligibility';
 import {createDamageWindows,damagePhase,resumeDamagePhase,type DamageDecision} from './nativeDamageWindows';
 import {COMBAT_RULESET_VERSION} from './encounterCheckpoint';
 import {planAtomicSaveTargets} from './atomicSpellTargetPlan';
 import {validateSpellPoint,resolveSpellArea,spellAreaTargets} from './spellTargeting';
-import {movementSaveContext} from './deadweightMutagenRules';
-import {getAreaCoverBonus,getTargetVisibilityState,hasCondition,resolveRolledEffectSave} from '../../combatEngine';
+import {getAreaCoverBonus,getTargetVisibilityState,hasCondition} from '../../combatEngine';
 import {saveAbilityReactionIssue,createSaveAbilityStart} from './reviewedSaveAbilityStart';
 import {mutate as combatMutate} from './basicCombatState';
 import {unseenStateFor} from '../combat/conditionState';
@@ -330,8 +327,7 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
         if(d.traits.includes('auditory')&&hasCondition(target,'Deafened'))return {kind:'skipped',detail:'cannot-hear'};
         return {kind:'resolved',check:resolveNativeSaveResponses(target,responseContext(d,state,origin,target,g),(subject,natural,extra)=>{
           if(isEnemySaveSpell(d))return resolveSpellSave(origin,subject,d.nativeAbility.spell,d.save,natural,d.dc,[{source:'area:cover',type:'circumstance',value:recipient.coverBonus},...commanderBannerFearModifiers(state,subject,d.save,d.traits,g),...classFeatSpatialSaveModifiers(state,subject,d.save,d.traits,false,(a,b)=>!checkCreatureLine(a,b,g.tileMap).blocked),...extra],{effectClock});
-          const check=resolveRolledEffectSave(subject,d.save,natural,d.dc,d.traits,[{source:'area:cover',type:'circumstance',value:recipient.coverBonus},...monsterHunterCandidates(subject,'Monster Warden',origin.id),...(isOwnedSaveAbility(d)&&d.traits.includes('impulse')?extractedImpulseDefense(origin,subject):[]),...ancestryRecallSaveModifiers(subject,origin),...commanderBannerFearModifiers(state,subject,d.save,d.traits,g),...classFeatSpatialSaveModifiers(state,subject,d.save,d.traits,d.target.kind==='area',(a,b)=>!checkCreatureLine(a,b,g.tileMap).blocked),...extra],origin.traits,{effectClock,damaging:d.damage.length>0||Object.values(d.outcomes).some(o=>!!o.persistent?.length),magical:d.magical,movement:movementSaveContext(d.outcomes)});
-          return {...check,...applyDegreeAdjustments(check.degree,d.traits.includes('incapacitation')&&subject.level>origin.level?[{source:'trait:incapacitation',shift:1}]:[])};
+          return resolveAbilitySave(state,d,origin,subject,natural,recipient.coverBonus,extra,g,effectClock);
         },roll,windows,fortuneEnabled)};
       },
       rollDamage:roll=>{
