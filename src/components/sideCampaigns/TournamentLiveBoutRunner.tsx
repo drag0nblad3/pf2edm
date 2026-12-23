@@ -148,6 +148,7 @@ export const TournamentLiveBoutRunner: React.FC<TournamentLiveBoutRunnerProps> =
       <InspectProvider>
         <TacticalCombatBoard
           encounter={activeBout.encounter}
+          encounterStartSeconds={0}
           party={party}
           worldFlags={[]}
           onComplete={onSettleCombat}

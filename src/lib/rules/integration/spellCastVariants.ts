@@ -39,8 +39,8 @@ function validVariant(v:unknown):v is SpellCastVariant{
  if(v.saveType!==undefined&&!['singleEnemy','multiEnemy','aoeBurst','aoeCone','aoeLine','emanation'].includes(v.targetType))return false;
  if(v.saveType!==undefined&&v.saveOutcomes===undefined)return false;
  if(v.compiledEffect!==undefined){
-  if(!['self','singleAlly'].includes(v.targetType)||v.targetType==='self'&&v.rangeFt!==0||v.targetType==='singleAlly'&&v.rangeFt<=0||
-    ['saveType','isSpellAttack','damageFormula','damageComponents','damageType','healFormula','persistentDamage','saveOutcomes','saveModifiers','saveImmunity','conditionApplied','targetCount','areaRadiusFt'].some(k=>Object.hasOwn(v,k)))return false;
+  if(!['self','singleAlly','emanation'].includes(v.targetType)||(v.targetType==='self')!==(v.rangeFt===0)||v.targetCount!==undefined&&v.targetType!=='singleAlly'||
+    ['saveType','isSpellAttack','damageFormula','damageComponents','damageType','healFormula','persistentDamage','saveOutcomes','saveModifiers','saveImmunity','conditionApplied','areaRadiusFt'].some(k=>Object.hasOwn(v,k)))return false;
   try{return !liveCompiledEffectIssue(v.compiledEffect as SpellCastVariant['compiledEffect']&{});}catch{return false;}
  }
  return !!(v.saveType||v.isSpellAttack||v.healFormula);

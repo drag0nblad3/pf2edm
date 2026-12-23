@@ -187,6 +187,7 @@ export const WorldBeneathPlayableBar: React.FC<WorldBeneathPlayableBarProps> = (
         <InspectProvider>
           <TacticalCombatBoard
             encounter={activeCombat.encounter}
+            encounterStartSeconds={0}
             party={state.party}
             worldFlags={[]}
             onComplete={() => concludeCombat(true)}

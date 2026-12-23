@@ -15,7 +15,7 @@ export function verifyAuraCounteract(actors:readonly Combatant[],encounter:Comba
  const parent=(app:ReviewedAuraApplication):EffectGroup=>({id:app.groupId,ownerId:owner,sourceId:app.definition.occurrence.source.id,duration:{kind:'elapsed',expiresAtSeconds:60},members:[auraAnchor(app)]});
  const initial=settleReviewedAuraBoundary(actors,encounter,tiles,{groups:[parent(a),parent(b)],applications:[{application:a,bindings},{application:b,bindings}],nowSeconds:6});
  const stamp=(id:string,fingerprint:string)=>({id,revision:template.source.revision,fingerprint});
- const policy:ReviewedAuraCounteractPolicy={reviewId:'synthetic opposing spell policy',sourceSpell:stamp('spells:counteract-source','b'.repeat(64)),targetSpell:stamp('spells:counteract-target','c'.repeat(64)),targetParent:stamp(template.definition.occurrence.source.id,template.definition.sourceFingerprint)};
+ const policy:ReviewedAuraCounteractPolicy={reviewId:'synthetic opposing spell policy',sourceSpell:stamp('spells:counteract-source','b'.repeat(64)),sourceParent:stamp('spells:counteract-source','b'.repeat(64)),targetSpell:stamp('spells:counteract-target','c'.repeat(64)),targetParent:stamp(template.definition.occurrence.source.id,template.definition.sourceFingerprint)};
  const source:NativeCounteractCastFacts={actorId:foe.id,spell:policy.sourceSpell,rank:1,modifier:7};
  const target:NativeAuraCounteractTargetFacts={groupId:a.groupId,originId:owner,spell:policy.targetSpell,parent:policy.targetParent,rank:2,dc:17};
  const apply=(n:number,s=source,t=target)=>settleReviewedAuraCounteract(initial.actors,encounter,tiles,initial.authority,policy,s,t,()=>n);

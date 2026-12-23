@@ -76,6 +76,8 @@ export function buildSpellTargetingPreview({ programChoice,pendingSpellCast, act
         ? `${effectiveRangeFt}-ft Line`
         : spell.targetType === 'aoeBurst'
         ? `${spell.areaRadiusFt ?? 15}-ft Burst`
+        : spell.targetType === 'emanation' && spell.areaRadiusFt
+        ? `${spell.areaRadiusFt}-ft Emanation`
         : spell.targetType === 'self'
         ? 'Self'
         : '';

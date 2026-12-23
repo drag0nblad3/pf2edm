@@ -2,7 +2,7 @@ import {executeDirectSaveSpell,previewDirectSaveSpell} from './atomicSpellSave';
 import {settleGroupedEffectAction} from '../effects/effectGroups';
 import {canSustainCombatEffect,planSustainDebit} from './combatSustain';
 import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
-import {reviewedAuraRadius} from './reviewedAuraMembership';
+import {auraGrowsNow,reviewedAuraRadius} from './reviewedAuraMembership';
 import {removeReviewedAuraApplication} from './reviewedAuraEffects';
 import type {Combatant} from '../../../types/pf2e';
 import type {ActionRequest,Json,RuleEventType,RandomSource} from '../core/contracts';
@@ -81,7 +81,7 @@ export function executeReviewedAuraLifecycle(value:ReviewedAuraEncounter,expecte
   const app=entry.application,d=app.definition,exp=app.expansion,radius=reviewedAuraRadius(app),growth=d.growth;
   if(radius===undefined||kind==='dismiss'&&!d.ownerMayDismiss)return reject(value,'Unreviewed lifecycle action');
   if(exp&&(clock.round<exp.castRound||exp.lastRound!==undefined&&clock.round<exp.lastRound))return reject(value,'Reversed aura round');
-  const grow=kind==='sustain'&&!!growth&&!!exp&&clock.round>exp.castRound&&radius<growth.maximumRadiusFt&&(growth.frequency==='each-action'||exp.lastRound!==clock.round);
+  const grow=kind==='sustain'&&auraGrowsNow(app,clock.round);
   const renewal=group.duration.kind==='sustained'?group.duration.remaining===1:group.duration.kind==='sustained-turn'?group.duration.remainingEnds===1:false;
   if(kind==='sustain'&&!grow&&!renewal)return reject(value,'No available Sustain benefit');
   const outcome=settleGroupedEffectAction(value.authority.groups,{effectId:groupId,actorId,action:kind,outcome:'completed',nowSeconds:clock.nowSeconds,duringOwnerTurn:true},{effectId:groupId,ownerId:actorId,specialSustain:grow,dismissActors:d.ownerMayDismiss?[actorId]:undefined});

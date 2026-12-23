@@ -197,19 +197,29 @@ export function advanceSummonSustain(target:Combatant,ownerId:string,phase:'star
 }
 
 export interface CompiledSustainChoice {recipientId:string;recipientName:string;groupId:string;sourceId:string;name:string;key:string}
+/** A cast on several creatures gives each its own group; one Sustain renews them all. */
+function castOf(groupId:string):string{
+ try{const key:unknown=JSON.parse(groupId);if(Array.isArray(key)&&key.length===3)return JSON.stringify(key.slice(0,2));}catch{/* a plain identity */}
+ return groupId;
+}
 /** Only live encounter-bound clocks are exposed here. Absolute elapsed clocks
  * need an authoritative time from their own action transaction. */
 export function compiledSustainChoices(state:readonly Combatant[],ownerId:string):CompiledSustainChoice[]{
- return state.flatMap(target=>target.defeated?[]:(target.compiledEffects?.groups??[]).flatMap(group=>{
+ const choices=state.flatMap(target=>target.defeated?[]:(target.compiledEffects?.groups??[]).flatMap((group):CompiledSustainChoice[]=>{
   if(group.ownerId!==ownerId||group.duration.kind!=='sustained-turn'||group.duration.remainingEnds!==1)return [];
-  const member=target.compiledEffects!.modifiers.find(m=>m.groupId===group.id)??target.compiledEffects!.recurringHealing?.find(m=>m.groupId===group.id);
+  const member=target.compiledEffects!.modifiers.find(m=>m.groupId===group.id)??target.compiledEffects!.damageDefenses?.find(m=>m.groupId===group.id)??target.compiledEffects!.recurringHealing?.find(m=>m.groupId===group.id);
   if(!member)return [];
   return [{recipientId:target.id,recipientName:target.name,groupId:group.id,sourceId:group.sourceId,name:member.source.name,key:JSON.stringify([target.id,group.id])}];
  }));
+ return choices.filter((c,i)=>choices.findIndex(o=>castOf(o.groupId)===castOf(c.groupId))===i).map(c=>{
+  const others=choices.filter(o=>castOf(o.groupId)===castOf(c.groupId)).length;
+  return others>1?{...c,recipientName:others+' targets'}:c;
+ });
 }
 export function refreshLiveCompiledSustain(state:readonly Combatant[],ownerId:string,choice:CompiledSustainChoice,outcome:'completed'|'disrupted'='completed'):Combatant[]|null{
  if(!compiledSustainChoices(state,ownerId).some(c=>c.recipientId===choice.recipientId&&c.groupId===choice.groupId&&c.sourceId===choice.sourceId))return null;
- return settleLiveCompiledLifecycle(state,choice.recipientId,choice.sourceId,{effectId:choice.groupId,actorId:ownerId,action:'sustain',outcome,duringOwnerTurn:true},{effectId:choice.groupId,ownerId});
+ const cast=castOf(choice.groupId),members=state.flatMap(c=>c.defeated?[]:(c.compiledEffects?.groups??[]).filter(g=>g.ownerId===ownerId&&g.sourceId===choice.sourceId&&castOf(g.id)===cast).map(g=>({recipientId:c.id,groupId:g.id})));
+ return members.reduce<Combatant[]|null>((next,m)=>next&&settleLiveCompiledLifecycle(next,m.recipientId,choice.sourceId,{effectId:m.groupId,actorId:ownerId,action:'sustain',outcome,duringOwnerTurn:true},{effectId:m.groupId,ownerId}),[...state]);
 }
 
 export function planLiveCompiledSustain(state:readonly Combatant[],ownerId:string,turnOwnerId:string,choice:CompiledSustainChoice,outcome:'completed'|'disrupted'='completed'):Combatant[]|null{

@@ -83,7 +83,7 @@ export function checkInscriptionEntry(entry:CompiledEntry,doc:SourceDoc,random:R
    must(link,'nobody can carry it into a fight');
    if(flaw!=='stowed'){const held=changeOrdinaryHeldItem(owner,link!.id,true);must(held,'it cannot be drawn');owner={...owner,...held};}
    const share=random.next(),level=pick([1,20]),bonus=pick([-20,-5,0,5,20]),near=chosen.area&&chosen.area!=='burst'?1:Math.min(4,Math.max(1,chosen.reach/5));
-   const foe={id:'foe',name:'Foe',side:'enemy',size:'Medium',x:5+near,y:20,zFt:0,level,actionsRemaining:0,currentHp:health,maxHp:health,tempHp:0,conditions:[],weapons:[],attacksThisTurn:0,sneakAttackDice:0,feats:[],traits:['humanoid'],skills:{acrobatics:0,athletics:0},reactionAvailable:false,defeated:false,heroPoints:0,ac:20,speedFt:25,vision:'normal',initiative:1,saves:{fortitude:dc-10+bonus,reflex:dc-10+bonus,will:dc-10+bonus}} as unknown as Combatant;
+   const foe={id:'foe',name:'Foe',side:'enemy',size:'Medium',x:5+near,y:20,zFt:0,level,actionsRemaining:0,currentHp:health,maxHp:health,tempHp:0,conditions:[],weapons:[],attacksThisTurn:0,sneakAttackDice:0,feats:[],traits:['humanoid'],skills:{acrobatics:0,athletics:0},reactionAvailable:false,defeated:false,heroPoints:0,ac:20,speedFt:40,vision:'normal',initiative:1,saves:{fortitude:dc-10+bonus,reflex:dc-10+bonus,will:dc-10+bonus}} as unknown as Combatant;
    const cast=(actor:Combatant,find:(o:CastOption)=>boolean,id='cast')=>{
     const people=[actor,foe],start=initialCombatantSnapshot(people),option=buildCastOptions(actor).find(find);
     if(!option)return {option,after:undefined,start};

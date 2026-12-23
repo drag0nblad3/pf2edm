@@ -70,8 +70,13 @@ export function auraAnchor(application:ReviewedAuraApplication):EffectMember{
 export function reviewedAuraRadius(app:ReviewedAuraApplication):number|undefined{
  const {definition:d,expansion:e}=app,g=d.growth;
  if(!g)return e===undefined?d.radiusFt:undefined;
- if(!Number.isSafeInteger(g.expandFt)||g.expandFt<=0||g.expandFt%5!==0||!Number.isSafeInteger(g.maximumRadiusFt)||g.maximumRadiusFt<=d.radiusFt||g.maximumRadiusFt>500||g.maximumRadiusFt%5!==0||!['once-per-round','each-action'].includes(g.frequency)||!e||!Number.isSafeInteger(e.count)||e.count<0||e.count>Math.ceil((g.maximumRadiusFt-d.radiusFt)/g.expandFt)||!Number.isSafeInteger(e.castRound)||e.castRound<1|| (e.count===0?e.lastRound!==undefined:!Number.isSafeInteger(e.lastRound)||e.lastRound!<=e.castRound)||g.frequency==='once-per-round'&&e.count>0&&e.count>e.lastRound!-e.castRound)return;
+ if(!Number.isSafeInteger(g.expandFt)||g.expandFt<=0||g.expandFt%5!==0||!Number.isSafeInteger(g.maximumRadiusFt)||g.maximumRadiusFt<=d.radiusFt||g.maximumRadiusFt>500||g.maximumRadiusFt%5!==0||!['once-per-round','each-action'].includes(g.frequency)||!e||!Number.isSafeInteger(e.count)||e.count<0||e.count>Math.ceil((g.maximumRadiusFt-d.radiusFt)/g.expandFt)||!Number.isSafeInteger(e.castRound)||e.castRound<1|| (e.count===0?e.lastRound!==undefined:!Number.isSafeInteger(e.lastRound)||e.lastRound!<e.castRound||e.lastRound===e.castRound&&g.frequency!=='each-action')||g.frequency==='once-per-round'&&e.count>0&&e.count>e.lastRound!-e.castRound)return;
  return Math.min(g.maximumRadiusFt,d.radiusFt+e.count*g.expandFt);
+}
+/** Whether Sustaining it in this round makes it larger. */
+export function auraGrowsNow(app:ReviewedAuraApplication,round:number):boolean{
+ const {expansion:e,definition:{growth:g}}=app,radius=reviewedAuraRadius(app);
+ return !!g&&!!e&&radius!==undefined&&radius<g.maximumRadiusFt&&(g.frequency==='each-action'?round>=e.castRound:round>e.castRound&&e.lastRound!==round);
 }
 function memberFor(app:ReviewedAuraApplication,e:ReviewedAuraDefinition['effects'][number],recipientId:string):AuraMembershipIntent{
  return {groupId:app.groupId,originId:app.originId,recipientId,target:e.target,

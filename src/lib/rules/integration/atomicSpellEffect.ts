@@ -10,7 +10,8 @@ import {isBardComposition,clearBardComposition} from './bardComposition';
 import {witchHex} from './witchPatrons';
 import {openWitchPatronTrigger} from './witchPatronEffects';
 import {primitiveSpellRow,primitiveSpellIssue,bindPrimitiveSpellAction,primitiveEmanationTargets,supportsNativeSpellAttackWard} from './primitiveSpellBinding';
-import {withDirectedChannel} from './primitiveSpellRecipients';
+import {compiledAllyTargets,withDirectedChannel} from './primitiveSpellRecipients';
+import {compiledAllyArea} from '../../compendium/compiledSpells';
 import {applyAttackWardSave,attackWardTurnId,planAttackWardSave} from './attackWard';
 import {planMidTurnStunSettlement,applyMidTurnStunSettlement} from './combatTurnSettlement';
 import {combatLightsForState} from './wispAbilities';
@@ -22,7 +23,7 @@ import {createCastReactionStart} from './spellCastReaction';
 import {mutate as combatMutate} from './basicCombatState';
 import {planHostileConditionExpiry} from './hostileConditionExpiry';
 import {RuleRegistry} from '../core/ruleRegistry';
-import {EffectRegistry,type EffectInvocation} from '../core/effectRegistry';
+import {EffectRegistry,effectOccurrenceKey,type EffectInvocation} from '../core/effectRegistry';
 import {buildRecipientEffectPlan} from './recipientEffectPlan.mjs';
 import {registerCompiledRecipientPrimitives,applyCompiledRecipientChange,type CompiledRecipientBinding} from './compiledRecipientEffect';
 import type {RuleSnapshot} from '../core/transactions';
@@ -37,8 +38,7 @@ import {resolveSpellTargetSelection} from './spellTargetSelection';
 import {validateSpellPoint,resolveSpellArea} from './spellTargeting';
 import {planAtomicSaveTargets,planReviewedMultiAreaCast} from './atomicSpellTargetPlan';
 import {isRecord} from '../core/predicates';
-import {reactiveStrikeCandidates} from './legacyReactiveStrike';
-import {checkLineAndCover,getTargetVisibilityState} from '../../combatEngine';
+import {getTargetVisibilityState} from '../../combatEngine';
 import {dieRollerFromRandom,resolveFlatCheck} from '../resolution/checks';
 import {battleFormIssue} from './battleForms';
 import {selfConditionSpellBinding,registerSelfConditionSpellGrant,applySelfConditionSpellGrant,SELF_CONDITION_CHANGE,SELF_CONDITION_GRANT} from './selfConditionSpell';
@@ -50,7 +50,7 @@ import {bloodMagicChoice,bloodMoveIssue,settleBloodMagicModifier} from './sorcer
 import {devotionFeatChoice,devotionFeatIssue,withDevotionFeat,DEVOTION_FEAT_DEBIT} from './devotionFeats';
 import {afterSpellheartCast,grantSpellheart} from '../effects/spellhearts';
 import {shapeSpell,shapePrimitiveProfile,spellshapeIssue,spellshapeKind,payForSpellshape,spellshapeSource,SPELLSHAPE_DEBIT} from './spellshapes';
-export {compiledEffectSpellRequest,compiledAllocatedSpellRequest,compiledAreaSpellRequest,compiledMultiAreaSpellRequest,compiledEmanationSpellRequest} from './compiledSpellRequests';
+export {compiledEffectSpellRequest,compiledAllocatedSpellRequest,compiledAllySpellRequest,compiledAreaSpellRequest,compiledMultiAreaSpellRequest,compiledEmanationSpellRequest} from './compiledSpellRequests';
 const source:RuleSource={id:'spell:compiled-effect',kind:'spell',name:'Cast a reviewed effect'};
 const compiledRegistry=new RuleRegistry();
 const conditionRegistry=new RuleRegistry();
@@ -58,6 +58,11 @@ const applyEffectId='apply';
 for(const cost of costs)compiledRegistry.registerAction({id:actionId(cost),source,automation:'automated',traits:{},
  costs:[{id:actionId(cost)+':actions',resource:'actions',amount:cost}],target:{min:1,max:1,kind:'creature'},
  effects:buildRecipientEffectPlan({applyId:applyEffectId})});
+/** The same cast on several creatures applies the benefit to each of them. */
+const severalRegistry=new RuleRegistry();
+for(const cost of costs)severalRegistry.registerAction({id:actionId(cost),source,automation:'automated',traits:{},
+ costs:[{id:actionId(cost)+':actions',resource:'actions',amount:cost}],target:{min:1,max:128,kind:'creature'},
+ effects:buildRecipientEffectPlan({applyId:applyEffectId,scope:'target'})});
 const conditionAction=(cost:number,amount:number)=>({id:actionId(cost),source,automation:'automated' as const,traits:{},costs:[{id:actionId(cost)+':actions',resource:'actions',amount}],target:{min:1,max:1,kind:'creature' as const},effects:buildRecipientEffectPlan({applyId:applyEffectId}).map((effect,index)=>index===1?{...effect,type:SELF_CONDITION_GRANT,data:{}}:effect)});
 for(const cost of costs)conditionRegistry.registerAction(conditionAction(cost,cost));
 /** Security: the self-condition cast paid with one extra action. */
@@ -130,7 +135,8 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
  const areaPlan=areaPlanFor(snapshot.state);
  const areaCover=areaPlan&&new Map(areaPlan.targets.map(t=>[t.id,t.coverBonus]));
  const areaCells=profile?.areaTerrain?(state:readonly Combatant[])=>{const caster=state.find(a=>a.id===request.actorId&&!a.defeated);const area=caster&&spell&&isRecord(aim)&&Number.isSafeInteger(aim.x)&&Number.isSafeInteger(aim.y)?resolveSpellArea(spell,caster,{x:Number(aim.x),y:Number(aim.y)},profile.rangeFt,g.encounter,g.tileMap):undefined;return area&&[...area.cells].filter(k=>g.tileMap.get(k)?.terrain!=='wall').map(k=>{const [x,y]=k.split(',').map(Number);return {x,y};});}:undefined;
- const registry=profile?new RuleRegistry():marker?(devotion&&selection?devotionConditionRegistry(selection.actionCost):conditionRegistry):compiledRegistry;
+ const allyArea=!profile&&!marker?compiledAllyArea(spell):undefined,several=!profile&&!marker&&!!definition&&(!!allyArea||!!spell?.targetCount);
+ const registry=profile?new RuleRegistry():several?severalRegistry:marker?(devotion&&selection?devotionConditionRegistry(selection.actionCost):conditionRegistry):compiledRegistry;
  const primitive=profile&&plan?.ok&&owner?bindPrimitiveSpellAction(registry,request.actionId,profile,plan,owner,g,allocatedCounts,areaCover,areaCells,courier?.id,gustingRequested&&selection&&selection.actionCost<=2?gustingFlightEffect:undefined,areaGroupCover,(shape?1:0)+(devotion?1:0)):undefined;
  const actualSource:RuleSource=primitive?registry.action(request.actionId)!.source:spell?{id:spell.id,kind:'spell',name:spell.name,...(spell.sourceBook?{origin:spell.sourceBook}:{})}:source;
  const application={id:request.id+':effect',originId:request.actorId,recipientId:profile?.areaTerrain?request.actorId:request.targetIds[0],encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId,nowSeconds:g.nowSeconds};
@@ -138,6 +144,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
  // A ranged spell attack is a ranged attack for Reactive Strike's trigger.
  const rangedAttackCast=!!profile&&JSON.stringify(profile.steps).includes('"rangeMode":"ranged"');
  const getActors=(state:readonly Combatant[],recipientId=application.recipientId)=>({caster:state.find(c=>c.id===request.actorId),target:state.find(c=>c.id===recipientId)});
+ const hiddenFrom=(state:readonly Combatant[],caster:Combatant,target:Combatant)=>getTargetVisibilityState(caster,target,g.encounter,g.tileMap,combatLightsForState(g.lightSources,state),g.darknessZones).state==='hidden';
  const issueFor=(state:readonly Combatant[])=>{
   if(!selection||!plan?.ok||!spell||(!definition&&!marker&&!primitive))return 'Invalid or unavailable reviewed effect cast';
   if(plan.publishedStatistic&&counterspellOptions(state,request.actorId,spell,g).length)return 'Shared cast-start Counterspell window not migrated';
@@ -162,15 +169,15 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
   }
   if(projectileTargets!==undefined&&!profile?.allocation)return 'Unexpected projectile allocation';
   if(excluded!==undefined&&(!profile?.emanation||!Array.isArray(excluded)||!excluded.every(id=>typeof id==='string')||gustingRequested||deliveryId!==undefined))return 'Invalid area exclusions';
-  if(aim!==undefined&&(!profile?.area||profile.multiArea)||aims!==undefined&&!profile?.multiArea)return 'Unexpected area aim';
+  if(aim!==undefined&&!allyArea&&(!profile?.area||profile.multiArea)||aims!==undefined&&!profile?.multiArea)return 'Unexpected area aim';
   if(profile?.multiArea&&(gustingRequested||deliveryId!==undefined||!multiAreaPlanFor(state)))return 'Invalid reviewed multiple area placements';
-  if(request.targetIds.length<(primitive&&profile?.areaTerrain?0:1)||request.targetIds.length>(primitive&&profile?profile.maxTargets:1)||new Set(request.targetIds).size!==request.targetIds.length||new Set(state.map(c=>c.id)).size!==state.length)return 'Invalid target identity';
+  if(request.targetIds.length<(primitive&&profile?.areaTerrain?0:1)||request.targetIds.length>(primitive&&profile?profile.maxTargets:several?severalRegistry.action(request.actionId)!.target.max:1)||new Set(request.targetIds).size!==request.targetIds.length||new Set(state.map(c=>c.id)).size!==state.length)return 'Invalid target identity';
   const {caster,target}=getActors(state);
   const ownAnimal=definition?.source.id===MAGIC_HIDE_SOURCE&&target?.companionKind==='animal_companion'&&target.masterCombatantId===caster?.id;
-  if(!caster||!target||target.mergedFamiliar||caster.side!=='pc'&&!plan.publishedStatistic||(!primitive&&target.side!==caster.side)||target.defeated||caster.defeated||caster.id!==g.turnOwnerId||caster.masterCombatantId||caster.companionKind||(!primitive&&!profile?.linkedRecipient&&!profile?.area&&!profile?.emanation&&!ownAnimal&&(target.masterCombatantId||target.companionKind)))return 'Unsupported recipient or caster';
+  if(!caster||!target||target.mergedFamiliar||caster.side!=='pc'&&!plan.publishedStatistic||(!primitive&&target.side!==caster.side)||target.defeated||caster.defeated||caster.id!==g.turnOwnerId||caster.masterCombatantId||caster.companionKind||(!primitive&&!definition&&(target.masterCombatantId||target.companionKind)||definition?.source.id===MAGIC_HIDE_SOURCE&&!ownAnimal))return 'Unsupported recipient or caster';
   if(deliveryId!==undefined&&(!primitive||!courier||deliveryId!==courier.id||request.targetIds.length!==1||
      !deliveryRoute(state,caster,courier,target,g.encounter,g.tileMap)))return 'Spell Delivery requires an unused familiar in your space and a clear Stride to the target';
-  if(!marker&&!primitive&&(spell.manualOnly||spell.ruleStatus==='resolved'||!spell.rankProfiles||spell.castVariants||!Array.isArray(spell.traits)||spell.saveType||spell.isSpellAttack||spell.damageFormula||spell.damageComponents||spell.damageType||spell.healFormula||spell.persistentDamage||spell.conditionApplied||spell.saveOutcomes||spell.saveImmunity||spell.targetCount||spell.areaRadiusFt||spell.lightEffect||spell.summonSubtype))return 'Only explicit rank-profile effect-only casts supported';
+  if(!marker&&!primitive&&(spell.manualOnly||spell.ruleStatus==='resolved'||!spell.rankProfiles||spell.castVariants||!Array.isArray(spell.traits)||spell.saveType||spell.isSpellAttack||spell.damageFormula||spell.damageComponents||spell.damageType||spell.healFormula||spell.persistentDamage||spell.conditionApplied||spell.saveOutcomes||spell.saveImmunity||spell.areaRadiusFt||spell.lightEffect||spell.summonSubtype))return 'Only explicit rank-profile effect-only casts supported';
   if(primitive&&profile){
    if(profile.areaTerrain&&!areaCells?.(state)?.length)return 'Invalid ground area caster or placement';
    if(profile.allocation?!allocationFor(state):projectileTargets!==undefined)return 'Invalid projectile allocation';
@@ -188,6 +195,13 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
     const issue=primitiveSpellIssue(state,caster,recipient,spell,plan,profile,g,courier?.id);if(issue)return issue;
     if(!profile.linkedRecipient&&!profile.emanation&&!profile.area&&caster.id!==id&&getTargetVisibilityState(caster,recipient,g.encounter,g.tileMap,combatLightsForState(g.lightSources,state),g.darknessZones).state==='hidden')return 'Hidden target not migrated';
    }
+  }else if(allyArea){
+   const cone=isRecord(aim)&&Object.keys(aim).length===2&&Number.isSafeInteger(aim.x)&&Number.isSafeInteger(aim.y)?{x:Number(aim.x),y:Number(aim.y)}:undefined;
+   if(aim!==undefined&&!cone||JSON.stringify(compiledAllyTargets(state,caster,spell,g,cone))!==JSON.stringify(request.targetIds))return 'Invalid allies in the area';
+  }else if(several){
+   const targets=resolveSpellTargetSelection(caster,spell,request.targetIds,state,spell.rangeFt,g.encounter,g.tileMap);
+   if(!targets.ok)return 'Invalid target selection: '+targets.reason;
+   if(targets.targets.some(t=>t.id!==caster.id&&(t.side!==caster.side||hiddenFrom(state,caster,t))))return 'Hidden target not migrated';
   }else if(spell.targetType==='self'){
    if(caster.id!==target.id||spell.rangeFt!==0)return 'Self target required';
   }else if(spell.targetType==='singleAlly'){
@@ -196,16 +210,16 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
   if(castingSpell){const issue=spellCastingIssue(caster,castingSpell,g.tileMap);if(issue)return issue;}
   if((spell.traits??[]).some(t=>['flourish','finisher','stance',...(!primitive?['attack']:[])].includes(t.trim().toLowerCase())))return 'Unsupported casting trait';
   if(caster.conditions.some(c=>['Hidden','Undetected','Confused','Fleeing','Guidance',...(primitive?[]:['Sure Strike'])].includes(c.name)))return 'Unsupported caster condition';
-  if(!profile?.linkedRecipient&&!profile?.emanation&&!profile?.area&&caster.id!==target.id&&getTargetVisibilityState(caster,target,g.encounter,g.tileMap,combatLightsForState(g.lightSources,state),g.darknessZones).state==='hidden')return 'Hidden target not migrated';
-  // Primitive and self-condition casts open the shared Reactive Strike window (castReactionWindow); others fail closed.
-  if(spellActionTraits(spell).includes('manipulate')&&(primitive||marker||plan.publishedStatistic?rootManipulateReactionIssue(state,caster,ground):reactiveStrikeCandidates(caster,caster,state,'manipulate',(a,p)=>!checkLineAndCover(a.x,a.y,p.x,p.y,g.tileMap).blocked).length))return 'Casting reaction requires manual resolution';
+  if(!profile?.linkedRecipient&&!profile?.emanation&&!profile?.area&&!allyArea&&caster.id!==target.id&&hiddenFrom(state,caster,target))return 'Hidden target not migrated';
+  // Every cast opens the shared Reactive Strike window (castReactionWindow).
+  if(spellActionTraits(spell).includes('manipulate')&&rootManipulateReactionIssue(state,caster,ground))return 'Casting reaction requires manual resolution';
   if(primitive&&rangedAttackCast&&!spellActionTraits(spell).includes('manipulate')&&rangedAttackThreats(state,caster,ground).length&&!rootReactionWindowsEnabled(g))return 'Ranged casting reaction requires manual resolution';
   if(primitive)return;
   if(marker)return marker.prohibited.some(n=>caster.conditions.some(c=>c.name===n))?'Self condition spell on cooldown':marker.form?battleFormIssue(state,caster,marker.form.cast,marker.form.geometry):undefined;
   if(!definition)return spell.compiledEffect?'Choose what the spell grants':'Missing compiled effect';
   const issue=liveCompiledEffectIssue(definition);
   if(issue)return issue;
-  try{applyLiveCompiledEffect(state,definition,application);}catch(e){return e instanceof Error?e.message:'Invalid effect application';}
+  try{for(const recipientId of request.targetIds)applyLiveCompiledEffect(state,definition,{...application,recipientId});}catch(e){return e instanceof Error?e.message:'Invalid effect application';}
  };
  const validate=(state:readonly Combatant[])=>{const issue=issueFor(state);return issue?[{code:'compiled-effect-cast',ruleId:request.actionId,message:issue,source:actualSource}]:[];};
  const event=(suffix:string,data:RuleEvent['data'],recipientId?:string):RuleEvent=>({id:request.id+':'+suffix+(recipientId?':'+recipientId:''),type:'check.after',transactionId:request.id,actorId:request.actorId,actionId:request.actionId,targetIds:recipientId?[recipientId]:request.targetIds,data});
@@ -215,19 +229,19 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
  };
  // The shared primitive owns the change payload. Retain the exact legacy
  // application and receipt identity; mutation revalidates the same invocation.
- const effectInvocation=():EffectInvocation=>{
+ const effectInvocation=(targetId?:string):EffectInvocation=>{
   const d=registry.action(request.actionId);if(!d)throw Error('Unknown effect action');
-  return {action:{definition:d,context:{source:d.source,actionId:d.id,actorId:request.actorId,targetIds:request.targetIds,traits:{},options:[],facts:{},instance:{id:request.id,rootId:request.id,actionId:d.id,actorId:request.actorId,mode:'ordinary'}},costs:d.costs,modifiers:[],exceptions:[]},effect:d.effects[1],index:1,occurrenceId:JSON.stringify([request.id,applyEffectId])};
+  return {action:{definition:d,context:{source:d.source,actionId:d.id,actorId:request.actorId,targetIds:request.targetIds,traits:{},options:[],facts:{},instance:{id:request.id,rootId:request.id,actionId:d.id,actorId:request.actorId,mode:'ordinary'}},costs:d.costs,modifiers:[],exceptions:[]},effect:d.effects[1],index:1,...(targetId===undefined?{}:{targetId}),occurrenceId:effectOccurrenceKey(request.id,applyEffectId,targetId)};
  };
  const effects=primitive?.effects??new EffectRegistry<Combatant[]>();
  if(gustingRequested&&primitive&&gusting)effects.register(createGustingFlightHandler(ground,request,gusting));
  if(marker)registerSelfConditionSpellGrant(effects,marker);
- registerCompiledRecipientPrimitives(effects,{bind,...(primitive?{targetScoped:true as const}:{}),eligibility:(state,v,random)=>{
+ registerCompiledRecipientPrimitives(effects,{bind,...(primitive||several?{targetScoped:true as const}:{}),eligibility:(state,v,random)=>{
    if(!spell)throw Error('Effect spell unavailable');
    const {caster,target}=getActors(state,v.targetId),events:RuleEvent[]=[];
    if(!caster||!target||target.mergedFamiliar||caster.defeated||target.defeated)throw Error('Effect recipient no longer eligible');
    if(spellEffectImmunity(target,spell,caster).length||profile?.row.allDegreeImmunity&&isImmuneToSpell(target,spell,caster.id,g.encounter.id))return {outcome:'immune',events:[event('immune',{immune:true},v.targetId)]};
-   if(!profile?.linkedRecipient&&!profile?.emanation&&!profile?.area&&caster.id!==target.id){
+   if(!profile?.linkedRecipient&&!profile?.emanation&&!profile?.area&&!allyArea&&caster.id!==target.id){
     const visibility=getTargetVisibilityState(caster,target,g.encounter,g.tileMap,combatLightsForState(g.lightSources,state),g.darknessZones);
     if(visibility.flatCheckDC){
      const flat=resolveFlatCheck(visibility.flatCheckDC,dieRollerFromRandom(random));
@@ -261,11 +275,11 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
         return {status:ward.proceeds?'continue':'disrupted',changes,events:[...castingEvents,wardEvent],trace:[]};
       }
     }
-    return {status:interruption.success?'continue':'disrupted',changes:interruption.success&&primitive&&isBardComposition(spell)?[{id:request.id+':composition-replace',type:'spell.composition-replace',entityId:request.actorId,source:actualSource,data:{}}]:[],events:castingEvents,trace:[]};
+    return {status:interruption.success?'continue':'disrupted',changes:interruption.success&&(primitive||definition)&&isBardComposition(spell)?[{id:request.id+':composition-replace',type:'spell.composition-replace',entityId:request.actorId,source:actualSource,data:{}}]:[],events:castingEvents,trace:[]};
  };
  const counterstat=owner&&plan?.ok?plan.publishedStatistic??owner.spellcasters?.[plan.casterIndex]:undefined;
  const countercast:Countercast|undefined=primitive&&castingSpell&&selection&&counterstat&&owner?{rank:selection.rank,dc:resolveSpellDC(owner,counterstat.spellDC,counterstat.ability).total,traits:castingSpell.traits??[],actions:castingSpell.actions}:undefined;
- const castStart=(primitive||marker||plan?.ok&&plan.publishedStatistic)&&castingSpell?createCastReactionStart(ground,request,castingSpell,rangedAttackCast,(state,change)=>ports.mutate(state,change),disruptionStart,countercast):undefined;
+ const castStart=(primitive||marker||definition)&&castingSpell?createCastReactionStart(ground,request,castingSpell,rangedAttackCast,(state,change)=>ports.mutate(state,change),disruptionStart,countercast):undefined;
  const ports:ResolverPorts<Combatant[]>={
   context:(_state,d,r)=>({actorId:r.actorId,targetIds:r.targetIds,...(multiAreaPlan&&profile?.multiArea?{recipientGroups:{...Object.fromEntries(profile.multiArea.keys.map(k=>[k,[] as string[]])),...multiAreaPlan.recipientGroups}}:{}),source:d.source,actionId:d.id,traits:castingSpell?{action:spellActionTraits(castingSpell).map(id=>({id}))}:{},options:[],facts:{}}),
   validate,
@@ -293,7 +307,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
     if(change.type===CONSUME_SPELL_DEFENSE)return consumeSpellDefense(state,change,request,actualSource);
     if(change.type==='combat.midturn-stun')return applyMidTurnStunSettlement(state,change);
     if(change.type==='spell.composition-replace'){
-     if(!primitive||!spell||!isBardComposition(spell)||change.id!==request.id+':composition-replace'||change.entityId!==request.actorId||change.source.id!==actualSource.id)throw Error('Unbound composition replacement receipt');
+     if(!primitive&&!definition||!spell||!isBardComposition(spell)||change.id!==request.id+':composition-replace'||change.entityId!==request.actorId||change.source.id!==actualSource.id)throw Error('Unbound composition replacement receipt');
      return clearBardComposition([...state],change.entityId);
     }
     if(change.type==='spell.spellheart'){
@@ -345,8 +359,8 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
    if(primitive&&!change.type.startsWith('primitive.'))return combatMutate(state,change,g.regeneration,g);
    if(primitive)return primitive.mutate(state,change);
    if(marker&&change.type===SELF_CONDITION_CHANGE)return applySelfConditionSpellGrant(state,change,effectInvocation(),marker);
-   if(marker&&castStart)return combatMutate(state,change,g.regeneration,g);
-   if(!marker&&change.type==='spell.compiled-effect')return applyCompiledRecipientChange(state,change,effectInvocation(),bind());
+   if(!marker&&change.type==='spell.compiled-effect')return applyCompiledRecipientChange(state,change,effectInvocation(several?change.entityId:undefined),bind());
+   if(castStart)return combatMutate(state,change,g.regeneration,g);
    throw Error('Unknown effect state change');
   },
   onStart:(state,action,_event,random)=>castStart?castStart.open(state,action,random):disruptionStart(state,random),

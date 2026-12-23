@@ -84,15 +84,15 @@ export function timedSpellCases(runtime:readonly CompiledEntry[],docs:readonly S
   assert.equal(run(spell,all,40),0,spell.name);
   const edited=(edit:(system:SourceDoc['system'])=>void)=>{const d=structuredClone(spell);edit(d.system);return d;};
   assert.ok(run(edited(s=>{s.duration.value='7 hours';})),spell.name+' duration');
-  assert.ok(run(edited(s=>{s.time.value=String(3-Number(s.time.value));})),spell.name+' cost');
+  assert.ok(run(edited(s=>{s.time.value=String(3-(Number.parseInt(s.time.value)||0));})),spell.name+' cost');
   const effect=all.find(d=>d.name===linked)!;
   // A sense and a Speed differ by what they are, not by a bonus; light is listed as not played.
   interface Changed {key:string;value?:unknown;selector?:string;diceNumber?:unknown;property?:string;choices?:unknown[];fist?:boolean;damage?:object}
   const more=(v:unknown)=>typeof v==='string'?v+'+1':Number(v)+1,changed=(rule:Changed):object|undefined=>rule.key==='Sense'?{...rule,range:30,selector:rule.selector==='scent'?'tremorsense':'scent'}:
    rule.key==='BaseSpeed'?{...rule,selector:rule.selector==='fly'?'climb':'fly'}:rule.key==='ChoiceSet'?{...rule,choices:rule.choices!.slice(1)}:rule.key==='DamageDice'?{...rule,diceNumber:more(rule.diceNumber)}:
    rule.key==='Strike'?rule.fist?undefined:{...rule,damage:{base:{dice:3,die:'d12',damageType:'slashing'}}}:rule.property==='traits'?{...rule,value:'sweep'}:rule.property==='damage-dice-faces'?undefined:{...rule,value:more(rule.value)};
-  // Not played: light, the magical trait of a fist and a bonus that depends on the venue.
-  const unheld=(rule:Changed)=>rule.key==='TokenLight'||rule.value==='magical'||JSON.stringify(rule).includes('terrain:');
+  // Not played: light, the magical trait of a fist, a bonus that depends on the venue, a holy caster's trait and labels that change nothing alone.
+  const unheld=(rule:Changed)=>rule.key==='TokenLight'||rule.key==='RollOption'||rule.value==='magical'||/terrain:|parent:origin:/.test(JSON.stringify(rule));
   for(const [i,rule] of effect.system.rules.entries())if(!unheld(rule))for(const other of new Set([changed(rule),undefined])){
    const rules=[...effect.system.rules];
    if(other)rules[i]=other;else rules.splice(i,1);

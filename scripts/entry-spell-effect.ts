@@ -7,17 +7,38 @@ import {literalModifier} from './literal-passive-rules.mjs';
 import {resolveFoundryFormula} from '../src/lib/rules/core/foundryFormula';
 import {baseSpeed,canonical,mentions,unstated,variantHolds,variantRules,type LinkedSource} from './entry-linked-effect';
 
+/** Who receives it. `count` is how many creatures the caster may pick, or
+ * 'actions' for one for each action spent. 'allies' is everyone on the caster's
+ * side in an emanation; `withSelf` says whether the caster is among them. */
+interface Recipient {readonly target:'self'|'creature'|'allies';readonly only?:'living'|'undead';readonly count?:number|'actions';readonly withSelf?:boolean}
 /** Who may receive it, as the Target line prints it. */
-const recipients:Readonly<Record<string,{readonly target:'self'|'creature';readonly only?:'living'|'undead'}>>={
+const recipients:Readonly<Record<string,Recipient>>={
  '':{target:'self'},'1 creature':{target:'creature'},'1 willing creature':{target:'creature'},'you or 1 ally':{target:'creature'},
  '1 living creature':{target:'creature',only:'living'},'1 living creature touched':{target:'creature',only:'living'},'1 willing living creature':{target:'creature',only:'living'},
  '1 willing undead creature':{target:'creature',only:'undead'},
 };
+const numbers=['one','two','three','four','five','six','seven','eight','nine','ten'];
+const counted=(s:string)=>numbers.indexOf(s.toLowerCase())+1||Number(s);
+const several=/^up to (\d+|[a-z]+) (?:willing )?(?:(living|undead) )?creatures$/i;
+/** The recipients of a spell: its Target line, or the allies in its emanation. */
+function recipientOf({target,area,range}:LinkedSource['system'],text:string):Recipient&{readonly rangeFt:number}|undefined{
+ const line=String(target?.value??'').trim(),far=String(range?.value??'').trim(),feet=far==='touch'?5:Number(/^(\d+) feet$/.exec(far)?.[1]);
+ if(area){
+  // The words say who in the area gains it; a creature is named once for each.
+  const who=/^(?:.*?[.!] )*?(you and (?:all|any|your) )?(?:all |your )*allies in the area\b/i.exec(text);
+  return !line&&!far&&area.type==='emanation'&&Number.isSafeInteger(area.value)&&who?{target:'allies',withSelf:!!who[1],rangeFt:area.value}:undefined;
+ }
+ const many=several.exec(line),one=recipients[line],only=many?.[2]?.toLowerCase() as 'living'|'undead'|undefined,
+  found:Recipient|undefined=many&&counted(many[1])>1?{target:'creature',count:counted(many[1]),...(only?{only}:{})}:line==='1 to 3 willing creatures'?{target:'creature',count:'actions'}:one;
+ return !found||(found.target==='self'?far!=='':!Number.isSafeInteger(feet))?undefined:{...found,rangeFt:found.target==='self'?0:feet};
+}
 /** The shared reader speaks to the user of an item. A spell's recipient is
  * that user here, so text about the caster's own gain cannot be read. */
 function toRecipient(text:string):string|undefined{
- if(/\byou (?:also )?(?:gain|recover|regain|take|lose)\b/i.test(text))return;
- return text.replace(/\b(?:the|this) (?:targeted |touched )?(?:target|creature)(?:'s|’s)\b/gi,'your').replace(/\b(?:the|this) (?:targeted |touched )?(?:target|creature)\b/gi,'you').replace(/\bits (?=(?:land )?speed\b)/gi,'your ');
+ // Several recipients each gain it; an ally in the area is one of them.
+ const each=text.replace(/\b(?:you and )?(?:all |any |your )*allies in the area\b/gi,'the target').replace(/\beach (?:affected creature|(?:of the )?targets?)\b|\b(?:the )?targets(?: each)?\b(?!['’])/gi,'the target').replace(/\btheir (?=(?:land )?speeds?\b)/gi,'your ');
+ if(/\byou (?:also )?(?:gain|recover|regain|take|lose)\b/i.test(each))return;
+ return each.replace(/\b(?:the|this) (?:targeted |touched )?(?:target|creature)(?:'s|’s)\b/gi,'your').replace(/\b(?:the|this) (?:targeted |touched )?(?:target|creature)\b/gi,'you').replace(/\bits (?=(?:land )?speed\b)/gi,'your ');
 }
 const seconds:Readonly<Record<string,number>>={round:6,minute:60,hour:3600,day:86400};
 /** Words for a value a Heightened line raises, as the main text prints it. */
@@ -27,12 +48,14 @@ const printed:readonly [RegExp,string][]=[
  [/^weakness(?:es)?$/,'(?<=\\bweakness )(\\d+)'],
  [/^temporary hit points$/i,'(\\d+)(?= temporary hit points)'],
  [/^fast healing$/,'(?<=\\bfast healing )(\\d+)'],
+ [/^damage$/,'(\\d+)(?=d\\d+ [a-z]+ damage)'],
 ];
-interface Step {readonly every?:number;readonly at?:number;readonly reach?:Reach;readonly changes:readonly {readonly pattern?:string;readonly by?:number;readonly to:number}[]}
+interface Step {readonly every?:number;readonly at?:number;readonly reach?:Partial<Reach>;readonly changes:readonly {readonly pattern?:string;readonly by?:number;readonly to:number}[]}
 const touching=/^the spell's range is touch and it targets 1 willing creature\.\s*/;
+const targeting=/^you can target up to (\d+|[a-z]+) (?:willing )?creatures(?: with the same gift)?\.\s*/;
 const escaped=(s:string)=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
-/** One raised resistance among several, named by what it resists. */
-const oneResistance=(name:string)=>{const to=/^resistance to (.+)$/.exec(name)?.[1];return to&&'(?<=\\bresistance )(\\d+)(?= to '+escaped(to)+')';};
+/** One bonus or resistance among several, named by what it is to. */
+const oneOfSeveral=(name:string)=>{const bonus=/^status bonus to (.+)$/.exec(name)?.[1];if(bonus)return '\\+(\\d+)(?=(?:-foot)? status bonus to '+escaped(bonus)+')';const to=/^resistance to (.+)$/.exec(name)?.[1];return to&&'(?<=\\bresistance )(\\d+)(?= to '+escaped(to)+')';};
 function changesOf(line:string):Step['changes']|undefined{
  const out:Step['changes'][number][]=[];
  let verb='';
@@ -45,14 +68,14 @@ function changesOf(line:string):Step['changes']|undefined{
   const length=/^the (?:spell's )?duration (?:increases to|is) (\d+) (round|minute|hour)s?$/.exec(clause);
   if(length){out.push({to:Number(length[1])*seconds[length[2]]});continue;}
   const plainer=clause.replace(/^increase (the .+) by (\d+)$/,'$1 increases by $2');
-  const raised=/^(?:the )?(.+?) (?:(increases?) (?:(to|by) )|is )\+?(\d+)(?:-foot|-point)?$/.exec(plainer),pattern=raised&&(oneResistance(raised[1])??printed.find(([name])=>name.test(raised[1]))?.[1]);
+  const raised=/^(?:the )?(.+?) (?:(increases?) (?:(to|by) )|is )\+?(\d+)(?:-foot|-point|d\d+(?: damage)?)?$/.exec(plainer),pattern=raised&&(oneOfSeveral(raised[1])??printed.find(([name])=>name.test(raised[1]))?.[1]);
   if(!raised||!pattern)return;
   out.push(raised[3]==='by'?{pattern,by:Number(raised[4]),to:0}:{pattern,to:Number(raised[4])});
  }
  return out;
 }
 /** Who a rank reaches when a Heightened line changes that. */
-interface Reach {readonly target:'creature';readonly rangeFt:number}
+interface Reach {readonly target:'creature';readonly rangeFt:number;readonly count?:number}
 type Rule=Readonly<Record<string,unknown>>;
 /** One rule at one rank: as Foundry writes it, and in the words the text reader uses. */
 interface Settled {readonly raw:Rule;readonly rule:Rule;/** Foundry's own formula, which stays the same at every rank. */readonly said:string}
@@ -118,23 +141,24 @@ const saying=({slug:_slug,img:_img,label:_label,...rule}:Rule)=>JSON.stringify(r
  * words no rule covers, and Heightened lines nobody could read. */
 export function readSpellEffect(spell:LinkedSource,effect:LinkedSource,text:string,accepted:readonly string[]=[]):{ranks:readonly SpellRank[];unplayed:readonly string[];differs:readonly string[]}|{refused:string}{
  const [main,...lines]=text.replace(/\bArmor Class\b/g,'AC').split(/(?=Heightened \()/).map(t=>t.trim()),lowest=Number(spell.system.level?.value),steps:Step[]=[],unplayed:string[]=[];
- const base=Math.max(1,lowest),self=recipients[String(spell.system.target?.value??'').trim()]?.target==='self',told=self?main:toRecipient(main);
+ const base=Math.max(1,lowest),self=recipientOf(spell.system,main)?.target==='self',told=self?main:toRecipient(main);
  if(told===undefined)return {refused:'the caster gains something'};
  // A round that ends at the start of the caster's next turn is one round.
  const own=/^(\d+) (round|minute|hour)s?$/.exec(String(spell.system.duration?.value).replace(/^until the start of your next turn$/,'1 round'));
- if(!own||spell.system.duration.sustained)return {refused:'duration'};
+ if(!own)return {refused:'duration'};
  const differs=new Set<string>();
  let last=10;
  for(const line of lines){
-  const m=/^Heightened \((?:\+(\d+)|(\d+)(?:st|nd|rd|th))\) (.+)$/.exec(line),raises=m?.[3].toLowerCase()??'',rest=raises.replace(touching,'');
-  const reach=rest===raises||!m?.[2]?undefined:{target:'creature' as const,rangeFt:5},changes=m&&(reach&&!rest?[]:changesOf(reach?rest:raises));
+  const m=/^Heightened \((?:\+(\d+)|(\d+)(?:st|nd|rd|th))\) (.+)$/.exec(line),raises=m?.[3].toLowerCase()??'',rest=raises.replace(touching,'').replace(targeting,'');
+  const count=counted(targeting.exec(raises)?.[1]??''),reach:Partial<Reach>|undefined=rest===raises||!m?.[2]?undefined:count?{count}:{target:'creature',rangeFt:5},changes=m&&(reach&&!rest?[]:changesOf(reach?rest:raises));
   if(m&&changes)steps.push({...(m[1]?{every:Number(m[1])}:{at:Number(m[2])}),changes,...(reach?{reach}:{})});
   else if(m&&accepted.includes(line)){
+   if(/\btarget up to\b/.test(raises)&&!reach)return {refused:'targets in '+line};
    // The rules hold its numbers; a new length is only in the words.
    const length=/\bthe (?:spell's )?duration (?:increases to|is) (\d+) (round|minute|hour)s?\b/.exec(raises);
    if(!length&&/\bduration\b/.test(raises))return {refused:'duration in '+line};
    differs.add(line);
-   if(length)steps.push({at:Number(m[2]),changes:[{to:Number(length[1])*seconds[length[2]]}]});
+   if(length||reach)steps.push({at:Number(m[2]),changes:length?[{to:Number(length[1])*seconds[length[2]]}]:[],...(reach?{reach}:{})});
   }else{last=Math.min(last,m?m[2]?Number(m[2])-1:base+Number(m[1])-1:base-1);unplayed.push(line);}
  }
  const all=(effect.system.rules??[]) as Rule[],choice=choiceOf(all);
@@ -147,7 +171,7 @@ export function readSpellEffect(spell:LinkedSource,effect:LinkedSource,text:stri
  const ranks:SpellRank[]=[];
  for(let rank=base;rank<=last;rank++){
   let words=told,length=Number(own[1])*seconds[own[2]];
-  const reach=steps.filter(s=>s.reach&&rank>=s.at!).at(-1)?.reach;
+  const gained=steps.flatMap(s=>s.reach&&rank>=s.at!?[s.reach]:[]),printed=recipientOf(spell.system,main),reach:Reach|undefined=gained.length?{target:'creature',rangeFt:printed?.rangeFt??0,...Object.assign({},...gained)}:undefined;
   for(const step of steps)for(const {pattern,by,to} of step.changes){
    if(step.at!==undefined&&rank<step.at)continue;
    const more=(by??0)*Math.floor((rank-base)/(step.every??1));
@@ -167,7 +191,7 @@ export function readSpellEffect(spell:LinkedSource,effect:LinkedSource,text:stri
   const mine=(r:Rule)=>!!choice&&JSON.stringify(r).match(selection)===null&&!mentions(r.predicate,choice.option);
   const shared=at((choice?kept.filter(mine):merged!)),choices=open?.map(o=>({key:o.key,label:o.label,rules:at(kept.filter(r=>!mine(r)),o)}));
   const settledRules=[...shared,...(choices??[]).flatMap(c=>c.rules)],minutes=length%3600===0?length/3600+' hours':length%60===0?length/60+' minutes':length/6+' rounds';
-  const said=words+' This lasts for '+minutes.replace(/^1 (\w+)s$/,'1 $1')+'.',read=()=>unstated(settledRules.map(r=>r.rule),length,said),retyped=new Set<string>();
+  const said=words.replace(/,? as long as you sustain the spell/i,'')+' This lasts for '+minutes.replace(/^1 (\w+)s$/,'1 $1')+'.',read=()=>unstated(settledRules.map(r=>r.rule),length,said),retyped=new Set<string>();
   let left=read();
   // The words win where they name another type of bonus or damage.
   for(const r of left.rules){
@@ -232,12 +256,12 @@ function playedAsPublished(rule:Rule):boolean{
 /** The whole benefit as one effect of the spell's own cast, or why not. What a
  * reviewer must accept by name is in `differs`. */
 export function spellBenefit(spell:LinkedSource,effect:LinkedSource,text:string,accepted:readonly string[]=[]):{data:SpellGrant;unplayed:readonly string[];differs:readonly string[]}|{refused:string}{
- const {system}=spell,recipient=recipients[String(system.target?.value??'').trim()],range=String(system.range?.value??'').trim(),feet=range==='touch'?5:Number(/^(\d+) feet$/.exec(range)?.[1]);
- if(!recipient||recipient.target==='self'?range!=='':!Number.isSafeInteger(feet))return {refused:'target or range'};
+ const {system}=spell,recipient=recipientOf(system,text);
+ if(!recipient)return {refused:'target or range'};
  if(system.publication?.remaster!==true)return {refused:'not a Remaster spell'};
  // One hex a turn, and what a new one ends, belong to the hexes' own live owner.
  if(system.traits?.value?.includes('hex'))return {refused:'hex'};
- if(system.defense||system.area||Object.keys(system.damage??{}).length||(system.traits?.value??[]).some((t:string)=>t==='attack'||t==='polymorph'))return {refused:'does more than grant a benefit'};
+ if(system.defense||Object.keys(system.damage??{}).length||(system.traits?.value??[]).some((t:string)=>t==='attack'||t==='polymorph'))return {refused:'does more than grant a benefit'};
  const read=readSpellEffect(spell,effect,text,accepted);
  if('refused' in read)return read;
  // Vitality heals only the living, and void only those it can heal.
@@ -253,5 +277,5 @@ export function spellBenefit(spell:LinkedSource,effect:LinkedSource,text:string,
  if(ranks.some(r=>{const at=r as unknown as {grants:[];choices?:{grants:[]}[]};return !at.grants.length&&!at.choices||at.choices?.some(c=>!c.grants.length&&!at.grants.length);}))return {refused:'grants nothing: '+[...differs].join(' ')};
  // The primitive spell programs already play a spell that only gives temporary Hit Points.
  if(ranks.every(r=>JSON.stringify(r).split('"kind":').slice(1).every(g=>g.startsWith('"rule","rule":{"key":"TempHP"'))))return {refused:'only temporary Hit Points'};
- return {data:{target:recipient.target,rangeFt:recipient.target==='self'?0:feet,...(recipient.only?{only:recipient.only}:{}),ranks},unplayed:read.unplayed,differs:[...differs]};
+ return {data:{...recipient,...(system.duration.sustained?{sustained:true}:{}),ranks},unplayed:read.unplayed,differs:[...differs]};
 }

@@ -1,10 +1,9 @@
 import {projectPrimitiveSaveSpell,requiresPrimitiveCastChoice,isPrimitiveInnateSaveSource} from './primitiveSpellDisplay';
 import {basicTimedBuffSpell} from './basicTimedBuffSpells';
-import {compiledFormSpell,compiledTimedSpell} from './compiledSpells';
+import {compiledAuraSpell,compiledFormSpell,compiledTimedSpell} from './compiledSpells';
 import {basicDruidOrderSpell} from './basicDruidOrderSpell';
 import {basicRecoverySpell} from './basicRecoverySpells';
 import {reviewedWispExceptionSource} from '../rules/integration/wispSpellImmunity';
-import {blessAuraSourceReview} from '../rules/integration/reviewedBlessSource';
 import { isSizeSpell, sizeSpellPatch } from '../rules/combat/sizeEffects';
 import type { SpellEntry } from '../../types/pf2e';
 import { lookupCompendiumSpell, spellFromCompendium, hasReviewedPrimitiveSaveProfile } from '../pf2eRulesCompendium';
@@ -30,7 +29,7 @@ export function resolveSpellEntry(
   const timedRank=rank===0||isFocus?Math.max(1,rank,Math.ceil(casterLevel/2)):rank;
   const timed=compiledTimedSpell(hit,rank,tradition,isFocus,isInnate,timedRank)??basicTimedBuffSpell(hit,rawName,rank,tradition,isFocus,isInnate,timedRank);
   if(timed)return timed;
-  const shape=compiledFormSpell(hit,rank,tradition,isFocus,isInnate);
+  const shape=compiledFormSpell(hit,rank,tradition,isFocus,isInnate)??compiledAuraSpell(hit,rank,tradition,isFocus,isInnate,timedRank);
   if(shape)return shape;
   const display=linkSpellAcquisition(resolveSpellDisplay(rawName,rank,tradition,casterLevel,isFocus,isInnate),hit);
   const effectiveRank=rank===0||isFocus?Math.max(rank,Math.ceil(casterLevel/2),1):rank;
@@ -224,11 +223,6 @@ function resolveSpellDisplay(
   if (norm === 'sure strike' || norm === 'true strike') {
     return { ...base, actions: 1, targetType: 'self', rangeFt: 0, conditionApplied: { name: 'Sure Strike', durationRounds: 1 }, description: 'Roll twice on your next attack roll this turn and take the higher result (Fortune).' };
   }
-  if (norm === 'bless') {
-    // The pinned remaster source runs as a native paid aura (reviewedBlessSource.ts); other rows keep the legacy aura marker.
-    if (compendiumHit?.sourceId === blessAuraSourceReview.spell.id) return { ...base, actions: 2, targetType: 'emanation', rangeFt: 0, areaRadiusFt: 15, description: '15-ft aura granting you and allies +1 status bonus to attack rolls.' };
-    return { ...base, actions: 2, targetType: 'emanation', rangeFt: 15, conditionApplied: { name: 'Bless Aura', durationRounds: 10 }, description: '15-ft aura granting allies +1 status bonus to attack rolls.' };
-  }
   if (norm === 'runic weapon' || norm === 'magic weapon') {
     return { ...base, actions: 2, targetType: 'singleAlly', rangeFt: 5, description: compendiumHit?.d ?? 'Temporarily improves a chosen weapon to +1 striking (or better when heightened).' };
   }
@@ -271,9 +265,6 @@ function resolveSpellDisplay(
   }
   if (norm === 'thunderstrike') {
     return { ...base, actions: 2, targetType: 'singleEnemy', rangeFt: 120, saveType: 'reflex', damageFormula: `${effRank}d12`, damageComponents:[{formula:`${effRank}d12`,type:'electricity'},{formula:`${effRank}d4`,type:'sonic'}], damageType: 'electricity', description: `Calls down lightning for ${effRank}d12 electricity + ${effRank}d4 sonic (basic Reflex).` };
-  }
-  if (norm === 'bane') {
-    return { ...base, actions: 2, targetType: 'emanation', rangeFt: 10, saveType: 'will', conditionApplied:{name:'Bane Aura',durationRounds:10,expiresAt:'start'},description: compendiumHit?.d ?? '10-ft emanation imposing a -1 status penalty to attacks on foes who fail Will save.' };
   }
   if (norm === 'hydraulic push') {
     return {...base,actions:2,targetType:'singleEnemy',rangeFt:60,isSpellAttack:true,damageFormula:`${effRank*2+1}d6`,damageType:'bludgeoning',description:compendiumHit?.d??'Spell attack and push.'};
@@ -358,12 +349,6 @@ function resolveSpellDisplay(
   }
   if (norm === 'counter performance') {
     return { ...base, traits:['bard','composition','concentrate','focus','fortune','manipulate','mental'],actions: 'reaction', targetType: 'utility', rangeFt: 60,manualOnly:true,ruleStatus:'resolved',description:compendiumHit?.d??'Reaction to an auditory or visual saving throw: substitute an eligible Performance result.' };
-  }
-  // These school spells require live weapon selection / sustained aura support.
-  // Do not let generic compendium heuristics invent an attack or an effect.
-  if (norm === 'protective wards' || norm === 'protective ward') {
-    return { ...base, actions: 1, targetType: 'utility', rangeFt: 0, manualOnly: true,
-      ruleStatus: 'resolved', description: compendiumHit?.d ?? 'Sustained protective aura grants allies a +1 status bonus to AC; its radius grows with Sustain.' };
   }
   if (norm === 'hand of the apprentice') {
     // Runs as the declarative weapon Strike program (weaponStrikeProgram.ts);

@@ -1,4 +1,5 @@
-import {blessAuraSourceReview,reviewedBlessAuraMembers} from '../src/lib/rules/integration/reviewedBlessSource';
+import {paidAuraReview} from '../src/lib/rules/integration/compiledSpellAuras';
+import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
 import {auraAnchor} from '../src/lib/rules/integration/reviewedAuraMembership';
 import {stackModifiers} from '../src/lib/rules/resolution/modifiers';
 import assert from 'node:assert/strict';
@@ -31,8 +32,8 @@ export function verifyAuraImmunity(actors:Combatant[],encounter:CombatEncounterD
   const unsupported={...app,definition:{...app.definition,immunityTraits:traits as unknown as ['mental']}};
   assert.throws(()=>settleReviewedAuraBoundary(actors,encounter,tileMap,{groups,applications:[{application:unsupported,bindings}]}),/unsupported-aura-review/);
  }
- // Exact pinned member policy, without admitting a published cast.
- const reviewed=reviewedBlessAuraMembers(),stamp=blessAuraSourceReview;
+ // The published members, without paying for a cast.
+ const reviewed=paidAuraReview(resolveSpellEntry('Bless',1,'divine',1))!,{occurrence,sourceFingerprint}=reviewed.definition,stamp={revision:occurrence.revision,effect:{id:occurrence.source.id,fingerprint:sourceFingerprint}};
  const bless:ReviewedAuraApplication={groupId:'reviewed-bless:fixture',originId:hero.id,definition:reviewed.definition,
   source:{revision:stamp.revision,fingerprint:stamp.effect.fingerprint,acquisition:{ownerId:hero.id,originId:hero.id,documentId:stamp.effect.id,instanceId:'reviewed-bless:fixture',kind:'effect',activation:'active'}},
   expansion:{count:0,castRound:1}};

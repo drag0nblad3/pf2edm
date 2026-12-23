@@ -2576,17 +2576,18 @@
    "flavor": [
     "You create an illusion that causes the target to appear as another creature of the same body shape, and with roughly similar height (within 6 inches) and weight (within 50 pounds).",
     "You can change the appearance of its clothing and worn items, such as making its armor look like a dress.",
-    "Heightened (3rd) The target can appear as any creature of the same size, even a specific individual. You must have seen an individual to replicate its appearance, and must have heard its voice to replicate its voice."
+    "Heightened (3rd) The target can appear as any creature of the same size, even a specific individual. You must have seen an individual to replicate its appearance, and must have heard its voice to replicate its voice.",
+    "If you target multiple creatures, you can choose a different disguise for each target, but none can impersonate a specific individual.",
+    "Heightened (7th) As 4th, but you can choose disguises that impersonate specific individuals. You must have seen an individual to replicate its appearance, and must have heard its voice to replicate its voice."
    ],
    "unplayed": [
     "it ignores any circumstance penalties the target might take for disguising itself as a dissimilar creature,",
-    "You can Dismiss this spell.",
-    "Heightened (4th) You can target up to 10 willing creatures. If you target multiple creatures, you can choose a different disguise for each target, but none can impersonate a specific individual. You can Dismiss each disguise individually or all collectively.",
-    "Heightened (7th) As 4th, but you can choose disguises that impersonate specific individuals. You must have seen an individual to replicate its appearance, and must have heard its voice to replicate its voice."
+    "You can Dismiss each disguise individually or all collectively.",
+    "You can Dismiss this spell."
    ],
    "printed": [
-    "says: casting illusory disguise counts as setting up a disguise for the use of ; gives a deception checks to prevent others from seeing through the disguise, and lets you add its level to such deception checks even if untrained.",
-    "{\"key\":\"FlatModifier\",\"predicate\":[\"action:impersonate\"],\"selector\":\"deception\",\"type\":\"proficiency\",\"value\":\"@actor.level\"}"
+    "{\"key\":\"FlatModifier\",\"predicate\":[\"action:impersonate\"],\"selector\":\"deception\",\"type\":\"proficiency\",\"value\":\"@actor.level\"}",
+    "says: casting illusory disguise counts as setting up a disguise for the use of ; gives a deception checks to prevent others from seeing through the disguise, and lets you add its level to such deception checks even if untrained."
    ]
   },
   "spells:WUNZizIe6rnVHGcr": {
@@ -2828,6 +2829,123 @@
    ],
    "printed": [
     "{\"key\":\"FlatModifier\",\"selector\":\"{item|flags.system.rulesSelections.infectiousEnthusiasm}\",\"type\":\"status\",\"value\":1}"
+   ]
+  },
+  "spells:2iQKhCQBijhj5Rf3": {
+   "flavor": [
+    "You empower attacks with vital energy.",
+    "(This damage typically damages only undead)."
+   ],
+   "unplayed": [
+    "If you have the holy trait, you can add that trait to this spell and to the Strikes affected by the spell."
+   ],
+   "printed": [
+    "{\"damageType\":\"vitality\",\"diceNumber\":\"ternary(gte(@item.level,5),3,ternary(gte(@item.level,3),2,1))\",\"dieSize\":\"d4\",\"key\":\"DamageDice\",\"selector\":\"strike-damage\"}",
+    "says: the number of you is equal to the number of actions you spent casting this spell.",
+    "says: your unarmed and weapon strikes deal an extra 1d4 vitality damage.",
+    "left out: {\"key\":\"AdjustStrike\",\"mode\":\"add\",\"predicate\":[\"parent:origin:trait:holy\"],\"property\":\"traits\",\"value\":\"holy\"}"
+   ]
+  },
+  "spells:GYD0XZ4t3tQq6shc": {
+   "flavor": [
+    "You bypass your targets' rational minds, instilling them with unshakable conviction and zeal."
+   ],
+   "unplayed": [
+    "If you tell a target to do something, it must comply with your request, though if it would normally find the task repugnant, it can attempt a Will save at the end of its turn each round due to the cognitive dissonance.",
+    "On a success, it ends the spell's effects on itself entirely."
+   ]
+  },
+  "spells:PIdXUPtE6ZGpFpXV": {
+   "unplayed": [
+    "While the replica persists, a target can use the Shield Block reaction with the replica.",
+    "The replica has Hardness 15 (or Hardness 20 against fire damage).",
+    "They can use this reaction to reduce damage from any spell or magical effect, even if it doesn't deal physical damage.",
+    "After a target uses Shield Block, the replica dissipates."
+   ],
+   "printed": [
+    "says: when you cast this spell, a watery replica of the eidolon dyzad appears in front of you, granting them a and .",
+    "says: the spell ends when you no longer sustain it or if all three replicas have dissipated, whichever happens first."
+   ]
+  },
+  "spells:aF7RiG7c8GzSQLYt": {
+   "flavor": [
+    "You speak a statement you believe to be true and that is free of any attempt to deceive through twisting words, omission, and so on.",
+    "The statement must be 25 words or fewer.",
+    "A symbol of your deity glows above your head and lasts for the spell's duration, and anyone who sees you and hears you speak knows that you believe what you say is true."
+   ],
+   "unplayed": [
+    "You can Dismiss the spell, and if you say something that you don't believe is entirely true, the spell ends before you complete your statement."
+   ]
+  },
+  "spells:bH0kPuf7UKxRvi2P": {
+   "flavor": [
+    "Your song moves allies to protect themselves more effectively."
+   ],
+   "printed": [
+    "{\"key\":\"Resistance\",\"type\":\"physical\",\"value\":\"floor(( @item.level ) / 2 )\"}",
+    "says: you gain a and , as well as resistance equal to half the spell's rank to physical damage.",
+    "left out: {\"key\":\"RollOption\",\"option\":\"rallying-anthem:origin:signature:{item|origin.signature}\"}"
+   ]
+  },
+  "spells:c8R2fpk88fBwJ1ie": {
+   "printed": [
+    "left out: {\"key\":\"RollOption\",\"option\":\"triple-time:origin:signature:{item|origin.signature}\"}"
+   ]
+  },
+  "spells:nRsBM1zkhMmV3VST": {
+   "flavor": [
+    "You chant a rallying cry to bolster your allies."
+   ]
+  },
+  "spells:OTd17oXwJH9qb1cS": {
+   "unplayed": [
+    "If the creature is killed by fire during this time it's reduced to ashes, though its gear remains."
+   ]
+  },
+  "spells:3ZNuJm5LDA8GkFsH": {
+   "flavor": [
+    "You've obtained your abilities through sheer mental effort, unaided by any higher powers, and now you drain away what the undeserving have gained through divine shortcuts."
+   ],
+   "unplayed": [
+    "If the target has the divine, holy, or unholy trait and becomes drained by this spell, you gain resistance 15 to holy and unholy for 1 minute."
+   ]
+  },
+  "spells:Z2oSFY2fT8zLkK4P": {
+   "flavor": [
+    "You level the field between yourself and another creature, hampering its movements if it's quicker than you."
+   ],
+   "unplayed": [
+    "During this time, it can't benefit from bonuses to its Speeds or take other penalties to its Speeds."
+   ]
+  },
+  "spells:7ZinJNzxq0XF0oMx": {
+   "flavor": [
+    "You fill the minds of your enemies with doubt."
+   ]
+  },
+  "spells:XSujb7EsSwKl19Uu": {
+   "flavor": [
+    "Blessings from beyond help your companions strike true."
+   ]
+  },
+  "spells:HGSCofGACf1TVH55": {
+   "flavor": [
+    "Divine protection helps protect your companions."
+   ]
+  },
+  "spells:AdZ2rWJStZ5unxzq": {
+   "flavor": [
+    "You incite distress in the minds of your enemies, making it more difficult for them to defend themselves."
+   ]
+  },
+  "spells:lY9fOk1qBDDhBT8s": {
+   "flavor": [
+    "You expand a ring of glyphs that shields your allies."
+   ]
+  },
+  "spells:DH9Y3RQGWO0GzXGU": {
+   "flavor": [
+    "A protective aura emanates out from you, safeguarding you and your allies."
    ]
   }
  }

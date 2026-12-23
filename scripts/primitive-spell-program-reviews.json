@@ -1956,27 +1956,6 @@
       ]
     },
     {
-      "sourceId": "spells:IxhGEKl63R4QBvkj",
-      "sourceFingerprint": "d764b7233a6f8678f25a13de1d70e624345343eb80dbcafdca5d7bc3bad5f479",
-      "target": "enemy",
-      "saveBranches": {
-        "criticalFailure": [],
-        "failure": [],
-        "success": [],
-        "criticalSuccess": []
-      },
-      "dependencies": [
-        {
-          "id": "spell-effects:DdqWMj7cuf4S1bgr",
-          "fingerprint": "a98dcc70c2c205f2bfb52069375cf5b4c11c01202c2d6a8ff29f353a01a971d5"
-        }
-      ],
-      "linkedSaveDefense": {
-        "degree": "criticalFailure",
-        "durationText": "until the start of your next turn"
-      }
-    },
-    {
       "sourceId": "spells:fZPCv2VHuM2yPbC8",
       "sourceFingerprint": "8e7be06f34016d7e45cef96dfe4eccfe40061a9caf8bbe3fdea7cb4d26d75ccf",
       "target": "enemy",
@@ -2078,47 +2057,6 @@
         "criticalSuccess": []
       },
       "allDegreeImmunity": true
-    },
-    {
-      "sourceId": "spells:8TQiFzGf4feoHeH0",
-      "sourceFingerprint": "a013a6ad7022804209170b791bd2b6351fef0b4363552f946ff265c3f0e4af8e",
-      "target": "area",
-      "explicitDamageDegrees": true,
-      "areaTimedModifiers": true,
-      "saveBranches": {
-        "criticalFailure": [
-          {
-            "primitive": "effect.check-modifier",
-            "input": {
-              "recipient": "recipient",
-              "selector": "all Speeds",
-              "value": -10,
-              "type": "status",
-              "duration": {
-                "value": 2,
-                "unit": "round"
-              }
-            }
-          }
-        ],
-        "failure": [
-          {
-            "primitive": "effect.check-modifier",
-            "input": {
-              "recipient": "recipient",
-              "selector": "all Speeds",
-              "value": -5,
-              "type": "status",
-              "duration": {
-                "value": 2,
-                "unit": "round"
-              }
-            }
-          }
-        ],
-        "success": [],
-        "criticalSuccess": []
-      }
     },
     {
       "sourceId": "spells:8ViwItUgwT4lOvvb",
@@ -2759,84 +2697,6 @@
       }
     },
     {
-      "sourceId": "spells:EzB9i7R6aBRAtJCh",
-      "sourceFingerprint": "719e5e65a5c3f4dcfb54a92b0cec3f40b910ccbae63cf6e321a9a00b3f41dae1",
-      "target": "enemy",
-      "groupedTimedModifiers": true,
-      "damageBranches": {
-        "criticalFailure": {
-          "packets": [
-            "0",
-            "fl86wl21hskrqrcy"
-          ],
-          "multiplier": 2,
-          "after": [
-            {
-              "primitive": "effect.check-modifier",
-              "input": {
-                "recipient": "recipient",
-                "selector": "all Speeds",
-                "value": -10,
-                "type": "circumstance",
-                "duration": {
-                  "boundary": "end",
-                  "owner": "origin",
-                  "turn": "next"
-                }
-              }
-            }
-          ]
-        },
-        "failure": {
-          "packets": [
-            "0",
-            "fl86wl21hskrqrcy"
-          ],
-          "multiplier": 1,
-          "after": [
-            {
-              "primitive": "effect.check-modifier",
-              "input": {
-                "recipient": "recipient",
-                "selector": "all Speeds",
-                "value": -10,
-                "type": "circumstance",
-                "duration": {
-                  "boundary": "end",
-                  "owner": "origin",
-                  "turn": "next"
-                }
-              }
-            }
-          ]
-        },
-        "success": {
-          "packets": [
-            "0",
-            "fl86wl21hskrqrcy"
-          ],
-          "multiplier": 0.5,
-          "after": [
-            {
-              "primitive": "effect.check-modifier",
-              "input": {
-                "recipient": "recipient",
-                "selector": "all Speeds",
-                "value": -5,
-                "type": "circumstance",
-                "duration": {
-                  "boundary": "end",
-                  "owner": "origin",
-                  "turn": "next"
-                }
-              }
-            }
-          ]
-        },
-        "criticalSuccess": null
-      }
-    },
-    {
       "sourceId": "spells:nplNt08TvokZUxtR",
       "sourceFingerprint": "328dd13612c4f7a5f3af7b8011ad5a3a2657df526f1c54a63603346607481d7f",
       "target": "enemy",
@@ -3414,65 +3274,6 @@
           "multiplier": 0.5
         },
         "criticalSuccess": null
-      }
-    },
-    {
-      "sourceId": "spells:z8bHh8KVttslQIU9",
-      "sourceFingerprint": "5cf124b7524bf8120e6b58212449b9faa917f1036da96824307b100db88f67e6",
-      "target": "enemy",
-      "dependencies": [
-        {
-          "id": "spell-effects:iwzKtzNV5t1op2xs",
-          "fingerprint": "70359f081deee201e7291db061747d72c144988dd1af5d175d72938dcdaa2455"
-        }
-      ],
-      "conditionTimedModifiers": true,
-      "saveBranches": {
-        "criticalFailure": [
-          {
-            "primitive": "condition.apply",
-            "input": {
-              "recipient": "recipient",
-              "conditionId": "conditions:AJh5ex99aV6VTggg",
-              "name": "Off-Guard",
-              "value": null,
-              "duration": {
-                "value": 1,
-                "unit": "round"
-              }
-            }
-          },
-          {
-            "primitive": "effect.check-modifier",
-            "input": {
-              "recipient": "recipient",
-              "selector": "attack rolls",
-              "value": -2,
-              "type": "circumstance",
-              "duration": {
-                "value": 1,
-                "unit": "round"
-              }
-            }
-          }
-        ],
-        "failure": [
-          {
-            "primitive": "condition.apply",
-            "input": {
-              "recipient": "recipient",
-              "conditionId": "conditions:AJh5ex99aV6VTggg",
-              "name": "Off-Guard",
-              "value": null,
-              "duration": {
-                "value": 1,
-                "unit": "round"
-              }
-            }
-          }
-        ],
-        "success": [],
-        "criticalSuccess": []
       }
     },
     {
@@ -5410,19 +5211,6 @@
         "Vitality healing outside the native healing transaction, including recurring healing, requires review."
       ],
       "groupedTimedModifiers": true
-    },
-    {
-      "sourceId": "spells:OTd17oXwJH9qb1cS",
-      "sourceFingerprint": "3a303b82ba38e056f01499e609a9a3784e3e4bcd169c77991a8a6f43666d6677",
-      "target": "area",
-      "explicitDamageDegrees": true,
-      "manualFollowups": [
-        "On failure or critical failure, a creature killed by fire while affected is reduced to ashes, leaving its gear; resolve that manually."
-      ],
-      "areaSaveWeakness": {
-        "type": "fire",
-        "base": 3
-      }
     },
     {
       "sourceId": "spells:1INVZLR5tMzSPZVZ",

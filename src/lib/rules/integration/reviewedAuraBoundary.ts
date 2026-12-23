@@ -2,6 +2,8 @@ import type {Combatant,CombatEncounterData,GridTile} from '../../../types/pf2e';
 import {advanceEffectGroups,validateEffectGroups,type EffectGroup} from '../effects/effectGroups';
 import {isValidDurationEvent,durationActivity,type DurationEvent} from '../effects/durations';
 import type {CompiledEffectClockContext} from '../effects/compiledEffects';
+import type {TransactionReceipt} from '../core/transactions';
+import {END_TURN} from '../effects/durations';
 import {removeReviewedAuraApplication,settleReviewedAuraChildren,validateReviewedAuraRoster,type ReviewedAuraAuthority} from './reviewedAuraEffects';
 
 /** The enclosing native transaction owns boundary identity and replay.
@@ -47,6 +49,22 @@ export function settleReviewedAuraBoundary(actors:readonly Combatant[],encounter
  const invalid=validateReviewedAuraRoster(next,encounter,tiles,groups,result);
  if(invalid)throw Error(invalid);
  return {actors:next,authority:result};
+}
+/** How many of its owner's turns ended since an aura was cast or last Sustained. */
+export function auraTurnEnds(receipts:readonly TransactionReceipt[],groupId:string,ownerId:string):number{
+ const renewed=Math.max(0,...receipts.filter(r=>r.changes.some(c=>(c.type==='aura.cast'||c.type==='aura.lifecycle')&&c.data.groupId===groupId)).map(r=>r.revision));
+ return receipts.filter(r=>r.request.actionId===END_TURN&&r.request.actorId===ownerId&&r.status==='completed'&&r.revision>renewed).length;
+}
+/** Sustained auras count their caster's turn ends from the committed receipts,
+ * so the live board and a restored one agree. A lapsed one gets a past deadline,
+ * and the next settlement removes it with its members. */
+export function withAuraTurnEnds(authority:ReviewedAuraAuthority,receipts:readonly TransactionReceipt[]):ReviewedAuraAuthority{
+ if(!authority.groups.some(g=>g.duration.kind==='sustained'))return authority;
+ return {...authority,groups:authority.groups.map(g=>{
+  if(g.duration.kind!=='sustained')return g;
+  const ends=auraTurnEnds(receipts,g.id,g.ownerId);
+  return ends?{...g,duration:{...g.duration,remaining:1 as const,...(ends>1?{expiresAtSeconds:Math.min(g.duration.expiresAtSeconds,authority.nowSeconds??0)}:{})}}:g;
+ })};
 }
 /** A check adapter may consume aura modifiers only after validating the
  * complete current graph, including the exact reviewed child payload. */
