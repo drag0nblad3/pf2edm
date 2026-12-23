@@ -1,3 +1,4 @@
+import {isSpecialAmmunition} from '../effects/compiledAmmunition';
 import {isUtilityOil} from '../effects/compiledUtilityOils';
 import {spendItemUse} from '../resolution/itemUses';
 import {conditionCounteractDoseSource} from './conditionCounteractDose';
@@ -80,6 +81,8 @@ interface BoardConsumableContext {
   /** Refusal reason, or undefined when the armor talisman was activated. */
   tryActivateAffixed?:(itemId:string)=>string|undefined;
   tryApplyCoating?:(itemId:string)=>string|undefined;
+  /** Activate a piece of ammunition for the next shot of a held weapon. */
+  tryActivateAmmunition?:(itemId:string)=>string|undefined;
   tryNativeDamageItem?:(itemId:string,targetId:string)=>boolean;
   activeCombatant: Combatant | null | undefined;
   activeActionsRemaining: number;
@@ -100,7 +103,7 @@ interface BoardConsumableContext {
 }
 
 /** Legacy consumable settlement. */
-export function executeBoardConsumable({ tryActivateAffixed, tryApplyCoating, tryApplyPoison, tryObjectItem, pendingHeroReroll, tryNativeDamageItem, tryNativeHealingItem, tryNativeBomb, activeCombatant, activeActionsRemaining, combatants, selectedTarget, showResultBanner, spendActions, focusActionAndReturn, spawnVfx, applyDamageToCombatant, pushLog, tileMap, recordEnemyAcDeduction, setCombatants, healCombatant, spawnFloat, setConsumablesUsedByPc }: BoardConsumableContext, itemId: string, mutagenSkill?:string): void {
+export function executeBoardConsumable({ tryActivateAffixed, tryActivateAmmunition, tryApplyCoating, tryApplyPoison, tryObjectItem, pendingHeroReroll, tryNativeDamageItem, tryNativeHealingItem, tryNativeBomb, activeCombatant, activeActionsRemaining, combatants, selectedTarget, showResultBanner, spendActions, focusActionAndReturn, spawnVfx, applyDamageToCombatant, pushLog, tileMap, recordEnemyAcDeduction, setCombatants, healCombatant, spawnFloat, setConsumablesUsedByPc }: BoardConsumableContext, itemId: string, mutagenSkill?:string): void {
     if(pendingHeroReroll)return;
     if (!activeCombatant || activeCombatant.side !== 'pc' || activeActionsRemaining < 1) return;
     const item = activeCombatant.consumables?.find((i) => i.id === itemId && i.quantity > i.usedThisSession);
@@ -114,6 +117,7 @@ export function executeBoardConsumable({ tryActivateAffixed, tryApplyCoating, tr
     if(objectItemReview(item.equipmentSourceId)){tryObjectItem?.(item.id);return;}
     if(isUtilityOil(item)){showResultBanner({actorName:activeCombatant.name,actionName:item.name,headline:'Use between battles',detail:'Apply this oil from the Oils panel while exploring.',tone:'info'});return;}
     if(isCoatingDose(item)){const reason=tryApplyCoating?tryApplyCoating(item.id):'Oils are unavailable here';if(reason)showResultBanner({actorName:activeCombatant.name,actionName:item.name,headline:'Cannot apply oil',detail:reason,tone:'info'});return;}
+    if(isSpecialAmmunition(item)){const reason=tryActivateAmmunition?tryActivateAmmunition(item.id):'Ammunition is unavailable here';if(reason)showResultBanner({actorName:activeCombatant.name,actionName:item.name,headline:'Cannot activate ammunition',detail:reason,tone:'info'});return;}
     if(isPlayerInjuryPoison(item.equipmentSourceId)){const reason=tryApplyPoison?tryApplyPoison(item.id):'Apply Poison is unavailable here';if(reason)showResultBanner({actorName:activeCombatant.name,actionName:item.name,headline:'Cannot apply poison',detail:reason,tone:'info'});return;}
     if(item.category==='scroll'&&item.scrollSpell){showResultBanner({actorName:activeCombatant.name,actionName:item.name,headline:'Cast from scroll',detail:'Draw the scroll and use its entry in the Spells tab.',tone:'info'});return;}
 

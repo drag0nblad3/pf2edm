@@ -8,6 +8,7 @@ import {canActivateAffixed,unspentAffixed} from './affixedDose';
 import {weaponReady} from '../../playerEquipmentRules';
 import {runicWeaponEligible,effectiveRunicWeapon} from '../../playerRules';
 import {affixedActivation,affixedActivationTriggered} from '../effects/compiledTalismans';
+import {projectReadyAmmunition} from '../effects/compiledAmmunition';
 import {projectWeaponCoatings} from '../effects/compiledCoatings';
 import {talismanFits} from './talismanStock';
 import {criticalSpecializationActive,grantedCriticalSpecializationSupported} from './criticalSpecialization';
@@ -94,11 +95,11 @@ export function projectAffixedWeaponRunes(state:readonly Combatant[]):Combatant[
   const effects=a.conditions.filter(c=>c.weaponId&&activeAffixedMarker(a,c));
   if(!effects.length){
    const weapons=a.weapons.map(w=>projectOwnedLengthMode(a,w));
-   return projectWornFundamentalMirror(weapons.every((w,i)=>w===a.weapons[i])?a:{...a,weapons});
+   return projectReadyAmmunition(projectWornFundamentalMirror(weapons.every((w,i)=>w===a.weapons[i])?a:{...a,weapons}));
   }
-  return projectWornFundamentalMirror({...a,weapons:a.weapons.map(w=>{
+  return projectReadyAmmunition(projectWornFundamentalMirror({...a,weapons:a.weapons.map(w=>{
    const ranks=effects.filter(c=>c.weaponId===w.id).flatMap(c=>c.value??[]),own=withAffixedTraits(a,w);
    return projectOwnedLengthMode(a,ranks.length?effectiveRunicWeapon(own,Math.max(...ranks)):own);
-  })});
+  })}));
  });
 }

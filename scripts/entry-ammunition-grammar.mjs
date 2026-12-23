@@ -13,6 +13,8 @@ const rows=[
  // One printed text covers every variant's damage type.
  ['when activated, the reservoir of alchemical reagents in elemental ammunition atomizes on impact, dealing ([1-9](?:d[468])?) persistent ('+energies+') damage to the target and ([1-9]) splash \\2 damage in addition to the damage the attack normally deals',
   ([,formula,damageType,splash])=>({damage:[{category:'persistent',damageType,formula}],splash:{amount:n(splash),type:damageType}})],
+ ['monster hunters favor bane ammunition that contains a capsule of reagents tailored to a particular type of creature.(aberration, animal, beast, dragon, fey, giant, ooze), or both (fungus and plant)',
+  ([,list,both])=>({types:[...list.split(', '),both.replace(/ /g,'-')]})],
  ['each (?:damage )?type requires a different formula(?:, and the ammunition gains a trait matching the damage type)?',()=>({})],
  ['when activated bane ammunition hits a target that has a trait matching the selected type, it takes @damage\\[('+dice+')\\[persistent,(poison)\\]\\] damage in addition to the damage the attack normally deals',
   ([,formula,damageType])=>({damage:[{category:'persistent',damageType,formula}],against:'recorded-type'})],

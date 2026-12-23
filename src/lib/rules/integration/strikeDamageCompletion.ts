@@ -14,6 +14,7 @@ import type {StrikeSplashFollowup} from './strikeSplashSettlement';
 import {settleCriticalFollowup,type CriticalFollowup} from './criticalSpecializationFollowups';
 import {settlePressMove,type PressMovePlan} from './strikePressMovement';
 import {settleStrikeAffliction,type StrikeAfflictionPlan} from './strikeAffliction';
+import {settleStrikeAmmunition,type StrikeAmmunitionPlan} from './strikeAmmunition';
 import {settleStrikeSaveRider,type StrikeSaveRiderPlan} from './strikeSaveRider';
 import {crashHitChange} from './exemplarCrash';
 import {applyCombatDamage,type RegenerationDamageAuthority} from './combatDamage';
@@ -32,7 +33,7 @@ const json=(value:unknown)=>JSON.parse(JSON.stringify(value)) as Json;
 function event(instance:ActionInstance,phase:RuleEvent['type'],targetId:string,data:RuleEvent['data']):RuleEvent{
  return {id:instance.id+':'+phase,type:phase,transactionId:instance.rootId,actorId:instance.actorId,actionId:STRIKE,targetIds:[targetId],instance,data};
 }
-export interface PendingStrikeDamage { strikeWeaponId?:string; criticalEquipmentWeaponId?:string; shockArcDamage?:number; tigerPushWeaponId?:string; aquaticResistance?:boolean; lifelinkOwnerId?:string; saveRider?:StrikeSaveRiderPlan; crashStrike?:{weaponId:string;targetId:string}; targetId:string; damageType:string; packets:DamagePacket[]; persistent:DamageComponent[]; critical:boolean; attackerId:string; turnOwnerId:string; blockHardness?:number; magicShieldHardness?:number; phaseFamiliarResistance?:number; reactionResistance?:number; reactionDamageIncrease?:number; criticalAttack?:boolean; nonlethal?:boolean; orcFerocity?:true|string; damageSource?:DamageSourceContext; boneArmor?:BoneArmorPlan; splashFollowup?:StrikeSplashFollowup; criticalFollowup?:CriticalFollowup; pressMove?:PressMovePlan; affliction?:StrikeAfflictionPlan; sacrifice?:{casterId:string;amount:number} }
+export interface PendingStrikeDamage { strikeWeaponId?:string; criticalEquipmentWeaponId?:string; shockArcDamage?:number; tigerPushWeaponId?:string; aquaticResistance?:boolean; lifelinkOwnerId?:string; saveRider?:StrikeSaveRiderPlan; ammunition?:StrikeAmmunitionPlan; crashStrike?:{weaponId:string;targetId:string}; targetId:string; damageType:string; packets:DamagePacket[]; persistent:DamageComponent[]; critical:boolean; attackerId:string; turnOwnerId:string; blockHardness?:number; magicShieldHardness?:number; phaseFamiliarResistance?:number; reactionResistance?:number; reactionDamageIncrease?:number; criticalAttack?:boolean; nonlethal?:boolean; orcFerocity?:true|string; damageSource?:DamageSourceContext; boneArmor?:BoneArmorPlan; splashFollowup?:StrikeSplashFollowup; criticalFollowup?:CriticalFollowup; pressMove?:PressMovePlan; affliction?:StrikeAfflictionPlan; sacrifice?:{casterId:string;amount:number} }
 export function finishStrikeDamage(state:readonly Combatant[],instance:ActionInstance,plan:PendingStrikeDamage,random:RandomSource,regeneration?:RegenerationDamageAuthority,geometry?:StrikeGeometry){
  const amount=plan.packets.reduce((n,p)=>n+p.amount,0),recoveryDice:number[]=[];
  const roll=dieRollerFromRandom(random);
@@ -133,6 +134,11 @@ export function finishStrikeDamage(state:readonly Combatant[],instance:ActionIns
    settled=applyStrikeChange(settled,sapChange,undefined,undefined,geometry);
    changes.push(sapChange);
    events.push({...event(instance,'condition.apply',plan.attackerId,{condition:'Ambersoul Sap',value:1}),id:sapChange.id,actionId:'feats:4fK5Ydicz76coNkj'});
+ }
+ if(plan.ammunition&&geometry){
+  const vitality=!!preview.mitigation?.mitigatedPackets?.some(p=>p.type==='vitality'&&p.amount>0);
+  const shot=settleStrikeAmmunition(settled,instance,plan.ammunition,vitality,geometry,random);
+  changes.push(...shot.changes);events.push(...shot.events);settled=shot.state;
  }
  if(plan.saveRider){const rider=settleStrikeSaveRider(settled,instance,plan.targetId,plan.saveRider,random,plan.turnOwnerId,preview.damage);return complete([...changes,...rider.changes],[...events,...rider.events],rider.state);}
  if(plan.affliction){const affliction=settleStrikeAffliction(settled,instance,plan.targetId,plan.affliction,random,preview.damage);return complete([...changes,...affliction.changes],[...events,...affliction.events],affliction.state);}

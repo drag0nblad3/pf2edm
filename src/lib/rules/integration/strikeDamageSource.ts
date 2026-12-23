@@ -1,3 +1,4 @@
+import {ammunitionIsMagical} from '../effects/compiledAmmunition';
 import {ownedNaturalMagicStrike} from './publishedNaturalMagic';
 import {hallowedStrike} from './eidolonFeatures';
 import {innovationWeaponMaterialGrants} from './inventorInnovation';
@@ -80,7 +81,7 @@ export function strikeDamageSource(attacker:Pick<Combatant,'conditions'>&Partial
   }
   if(ownedNaturalMagicStrike(attacker,weapon))return {magical:true,ghostTouch:false,materials:[]};
   if(reviewedFoxfire(attacker,weapon))return {magical:true,ghostTouch:false,materials:[]};
-  const magicalStrike=mysticStrikeIsMagical(attacker,weapon)||exploitMakesStrikeMagical(attacker,options.targetId)||attacker.side==='enemy'&&!!attacker.weapons&&publishedEnemyMagicalRangedStrike(attacker as Combatant,weapon);
+  const magicalStrike=mysticStrikeIsMagical(attacker,weapon)||ammunitionIsMagical(attacker,weapon.id)||exploitMakesStrikeMagical(attacker,options.targetId)||attacker.side==='enemy'&&!!attacker.weapons&&publishedEnemyMagicalRangedStrike(attacker as Combatant,weapon);
   if(options.targetTraits?.includes('incorporeal')&&(ownsAncestryFeat(attacker,'duskwalker','Ghost Hunter')||ownsSpiritCoffin(attacker))){
    // Positive facts only: unknown ammunition materials and runes are not closed.
    const magical=magicalStrike||(weapon.potency??0)>0||(weapon.striking??0)>0||weapon.propertyRunes.length>0||attacker.conditions.some(c=>c.name==='Runic Weapon'&&c.weaponId===weapon.id);

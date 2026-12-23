@@ -35,7 +35,9 @@ export function reconcileConditionDependencies(conditions:ConditionInstance[]):C
 
 /** Rider data must belong to an actual positive, source-owned Sickened grant. */
 export function validConditionRecoveryRiders(c:ConditionInstance):boolean{
- if(c.escapeBound!==undefined||c.name==='Escape-bound Speed Penalty')return c.escapeBound===true&&['Escape-bound Speed Penalty','Immobilized'].includes(c.name)&&!!c.sourceId&&!!c.applicationId&&Number.isSafeInteger(c.spellDC)&&c.spellDC!>0&&Number.isSafeInteger(c.durationRounds)&&c.durationRounds!>0&&!!c.expiresOnId&&!!c.expiresAt&&[-5,-10,-15,-20,-25,-30].includes(c.conditionSpeedPenaltyFt!)&&c.automaticRetch===undefined;
+ if(c.escapeBound!==undefined||c.name==='Escape-bound Speed Penalty')return c.escapeBound===true&&['Escape-bound Speed Penalty','Immobilized'].includes(c.name)&&!!c.sourceId&&!!c.applicationId&&Number.isSafeInteger(c.spellDC)&&c.spellDC!>0&&
+  // An immobilization can last until it is escaped, beside a separate Speed penalty.
+  (c.name==='Immobilized'&&[c.durationRounds,c.expiresOnId,c.expiresAt,c.conditionSpeedPenaltyFt].every(v=>v===undefined)||Number.isSafeInteger(c.durationRounds)&&c.durationRounds!>0&&!!c.expiresOnId&&!!c.expiresAt&&[-5,-10,-15,-20,-25,-30].includes(c.conditionSpeedPenaltyFt!))&&c.automaticRetch===undefined;
  if(c.persistentRecoveryInteract!==undefined&&(c.name!=='Persistent Damage'||c.damageType!=='bleed'||!c.sourceId||!c.applicationId||c.conditionSpeedPenaltyFt!==-5||
   (c.persistentRecoveryInteract==='pending'?c.interactRecovery!=='self':c.persistentRecoveryInteract==='removed'?c.interactRecovery!==undefined:true)))return false;
  if(c.conditionSpeedPenaltyFt===undefined&&c.automaticRetch===undefined)return true;
