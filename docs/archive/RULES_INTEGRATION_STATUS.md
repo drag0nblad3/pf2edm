@@ -2,7 +2,7 @@
 
 ## Active automatic integration roadmap — 2026-12-03
 
-Follow [Automatic Content Engineering Roadmap](AUTOMATIC_CONTENT_ENGINEERING_ROADMAP.md) for the next engineering milestones, A–D automatic integration assignments and acceptance gates. Prioritize reliable level 1–5 progression and the first actual automatic published-content vertical slice in parallel. The existing log below is historical; check current main/CI and the new roadmap before assuming older status statements are current.
+Follow [Automatic Content Engineering Roadmap](../AUTOMATIC_CONTENT_ENGINEERING_ROADMAP.md) for the next engineering milestones, A–D automatic integration assignments and acceptance gates. Prioritize reliable level 1–5 progression and the first actual automatic published-content vertical slice in parallel. The existing log below is historical; check current main/CI and the new roadmap before assuming older status statements are current.
 
 ## Current checkpoint and content-unlock roadmap — 2026-12-02
 

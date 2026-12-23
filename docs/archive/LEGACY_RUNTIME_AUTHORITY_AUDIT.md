@@ -1,6 +1,6 @@
 # Legacy runtime authority audit
 
-Baseline: main `3d5ad5e42d79bfcb46ebb3c6b5640315e2bc5b65`, 2026-12-06. This is a source inspection and retirement plan, not runtime parity certification. It complements the existing [composition-first roadmap](archive/COMPOSITION_FIRST_EXECUTION_ROADMAP.md) and [native reuse contract](PRIMITIVE_ENGINE_NATIVE_REUSE.md). No gameplay behavior, source data, or coverage stage is changed.
+Baseline: main `3d5ad5e42d79bfcb46ebb3c6b5640315e2bc5b65`, 2026-12-06. This is a source inspection and retirement plan, not runtime parity certification. It complements the existing [composition-first roadmap](COMPOSITION_FIRST_EXECUTION_ROADMAP.md) and [native reuse contract](../PRIMITIVE_ENGINE_NATIVE_REUSE.md). No gameplay behavior, source data, or coverage stage is changed.
 
 ## Executive decision
 

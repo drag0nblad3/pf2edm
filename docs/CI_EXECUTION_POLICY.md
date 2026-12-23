@@ -10,6 +10,14 @@ The original consolidation did not alter branch protection or source-size thresh
 
 Primitive verification: the targeted suite runs on every existing primitive workflow trigger. Full archive materialization, archive-wide gameplay sweeps and dependent semantic reconciliation run on source archive, generated compendium, primitive/compiler tooling, semantic review, dependency or workflow changes, and nightly/manual runs. Runtime-only combat changes retain all existing targeted tests; broad cross-content sweeps are deferred to the nightly run. The pinned semantic baseline and all existing verification commands are retained. A routing regression checks this policy.
 
+## Current layout (2026-12-23, engine slice 4.5)
+
+- `ci.yml` jobs: `shared-regressions`, `regressions-1` (everything that reads the archive compiler's report), `regressions-2`, `regressions-3`, `content-sweep`, `content-checkers` and `standalone-tests`. Trait and automatic-context checks are groups here too; their own workflows are gone.
+- **One sweep.** `content-sweep` plays every compiled entry once and compares the certificate with `compiled-entries.json`. `content-checkers` holds the compiler contracts and the deliberate errors. Never add a second play of the archive to a PR.
+- **One build per runner.** `unified.json`, `passive-composition.json` and `compiler-crosscheck.json` are written to `RUNNER_TEMP` by the first group that needs them. Put a new consumer in the same job.
+- **Nightly.** `content-sweep` repeats the certificate with the run number as its seed and runs the full archive coverage test. `primitive-content-database.yml` and `session-enemy-completion.yml` stay nightly. Nothing reports a red nightly run by itself, so look at the last one before starting engine work.
+- **No forgotten tests.** `tests/foundry-ci-policy.test.mjs` fails when no workflow, package script or suite runs a test file. A path filter does not count as running it.
+
 ## CI consolidation policy
 Historical integration pilots duplicated many regression fixtures. When consolidating equivalent checks, keep the union of applicable triggers and distinct behavioral assertions, environment and required evidence. Do not expand the routine PR scope merely for convenience; separate diagnostic reports and full sweeps from correctness gates. Preserve full coverage on appropriate relevant changes and manual/scheduled verification. Run the candidate on its exact PR revision and compare results before retiring a legacy workflow, and record any required-check migration and rollback path. Keep required checks and release/deployment workflows until branch protection and equivalent checks are verified. Never retire a workflow based on its name or an unrelated passing suite.
 

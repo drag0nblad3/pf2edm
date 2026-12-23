@@ -10,3 +10,5 @@ campaign-census.json
 dev-dist/
 docs/MASTER_PRIMITIVE_INVENTORY.md
 .typecheck/
+__pycache__/
+*.tokconf

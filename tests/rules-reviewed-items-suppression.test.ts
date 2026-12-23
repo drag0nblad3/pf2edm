@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
-import {resolve} from 'node:path';
 import type {WeaponAttack,ConditionInstance,ImportedFeat} from '../src/types/pf2e';
 import type {RuleSource} from '../src/lib/rules/core/contracts';
 import type {RuntimeContext} from '../src/lib/rules/core/runtimeOwnership';
@@ -77,9 +76,8 @@ assert.deepEqual(collectReviewedFeatSuppression(JSON.parse(JSON.stringify(linked
 assert.equal(collectReviewedFeatSuppression({...linked,id:'copied-character'},approvals,catalog).issues[0].code,'stale-feat-source');
 assert.deepEqual(collectReviewedFeatSuppression({...linked,feats:linked.feats.slice(1,3)},approvals,catalog).suppressed,removed.suppressed);
 
-const dir=process.env.PF2EDM_DERIVED_REFERENCE;
-if(dir){
- const raw=JSON.parse(readFileSync(resolve(dir,'runtime-equipment-pilot-rules.json'),'utf8')) as {revision:string;records:{id:string;name:string;file:string;system:{rules:Record<string,unknown>[]}}[]};
+{
+ const raw=JSON.parse(readFileSync(new URL('./pinned-derived-rules.fixture.json',import.meta.url),'utf8')) as {revision:string;records:{id:string;name:string;file:string;system:{rules:Record<string,unknown>[]}}[]};
  const rec=raw.records.find(r=>r.id==='spell-effects:GnWkI3T3LYRlm3X8')!;
  assert.equal(raw.revision,'7d3884d3ef447afbb4434ec4d0802cceaa615ac7');
  const digest=(x:unknown)=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
