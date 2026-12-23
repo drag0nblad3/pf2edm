@@ -14,6 +14,7 @@ import {checkMutagenEntry,entryMutagenTable} from '../scripts/fuzz-mutagen-entri
 import {checkTreatmentEntry,publishedTreatment} from '../scripts/fuzz-treatment-entries';
 import {checkUtilityEntry,publishedUtility} from '../scripts/fuzz-utility-entries';
 import {battleFormCases} from './battle-forms.cases';
+import {publishedSpellRuleCases} from './published-spell-rules.cases';
 import {linkedEffect} from '../scripts/fuzz-dose-grants';
 import {checkItemEntry} from '../scripts/fuzz-item-entries';
 import {checkCreatureBlock,checkDefenseEntry} from '../scripts/fuzz-defense-entries';
@@ -538,18 +539,24 @@ assert.throws(()=>sourcePredicate([{gte:['a',1]}],new Set()),/No oracle/);
 // to the pinned spell and its effect, so changing either is caught.
 {
  const live=runtime.filter(e=>e.actions[0]?.effects[0]?.type==='spell.timed-benefit');
- assert.ok(live.length>=17);
+ assert.ok(live.length>=39);
  for(const e of live){
   const spell=docs.find(d=>d.id===e.sourceId)!,all=docs.filter(d=>d.pack==='spell-effects'),linked=/spell-effects\.Item\.([^\]]+)\]/.exec(spell.system.description.value)![1];
-  const run=(d:SourceDoc,effects:readonly SourceDoc[]=all)=>checkSpellEntry(e,d,rng(),40,effects,true).failures.length;
+  const options=((e.actions[0].effects[0].data.ranks as unknown as {choices?:unknown[]}[]).at(-1)!.choices??[]).length;
+  const run=(d:SourceDoc,effects:readonly SourceDoc[]=all)=>checkSpellEntry(e,d,rng(),options>1?70*options:40,effects,true).failures.length;
   assert.equal(run(spell),0,spell.name);
   const edited=(edit:(system:SourceDoc['system'])=>void)=>{const d=structuredClone(spell);edit(d.system);return d;};
   assert.ok(run(edited(s=>{s.duration.value='7 hours';})),spell.name+' duration');
   assert.ok(run(edited(s=>{s.time.value=String(3-Number(s.time.value));})),spell.name+' cost');
   const effect=all.find(d=>d.name===linked)!;
   // A sense and a Speed differ by what they are, not by a bonus; light is listed as not played.
-  const changed=(rule:{key:string;value?:unknown;selector?:string}):object=>rule.key==='Sense'?{...rule,selector:'scent'}:rule.key==='BaseSpeed'?{...rule,selector:rule.selector==='fly'?'climb':'fly'}:{...rule,value:typeof rule.value==='string'?rule.value+'+1':Number(rule.value)+1};
-  for(const [i,rule] of effect.system.rules.entries())if(rule.key!=='TokenLight')for(const other of [changed(rule),undefined]){
+  interface Changed {key:string;value?:unknown;selector?:string;diceNumber?:unknown;property?:string;choices?:unknown[];fist?:boolean;damage?:object}
+  const more=(v:unknown)=>typeof v==='string'?v+'+1':Number(v)+1,changed=(rule:Changed):object|undefined=>rule.key==='Sense'?{...rule,range:30,selector:rule.selector==='scent'?'tremorsense':'scent'}:
+   rule.key==='BaseSpeed'?{...rule,selector:rule.selector==='fly'?'climb':'fly'}:rule.key==='ChoiceSet'?{...rule,choices:rule.choices!.slice(1)}:rule.key==='DamageDice'?{...rule,diceNumber:more(rule.diceNumber)}:
+   rule.key==='Strike'?rule.fist?undefined:{...rule,damage:{base:{dice:3,die:'d12',damageType:'slashing'}}}:rule.property==='traits'?{...rule,value:'sweep'}:rule.property==='damage-dice-faces'?undefined:{...rule,value:more(rule.value)};
+  // Not played: light, the magical trait of a fist and a bonus that depends on the venue.
+  const unheld=(rule:Changed)=>rule.key==='TokenLight'||rule.value==='magical'||JSON.stringify(rule).includes('terrain:');
+  for(const [i,rule] of effect.system.rules.entries())if(!unheld(rule))for(const other of new Set([changed(rule),undefined])){
    const rules=[...effect.system.rules];
    if(other)rules[i]=other;else rules.splice(i,1);
    assert.ok(run(spell,[{...effect,system:{...effect.system,rules}}]),spell.name+' rule '+i);
@@ -599,4 +606,5 @@ assert.throws(()=>sourcePredicate([{gte:['a',1]}],new Set()),/No oracle/);
  }
 }
 battleFormCases(runtime,docs,rng);
+publishedSpellRuleCases();
 console.log('Compiled content fuzzer: '+report.executable.trials+' live trials and every mutation caught');

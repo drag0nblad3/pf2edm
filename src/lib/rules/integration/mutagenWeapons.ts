@@ -1,6 +1,7 @@
 import type {Combatant,ConditionInstance,WeaponAttack} from '../../../types/pf2e';
 import {getClassWeaponRank,getWeaponSpecializationBonus} from '../../pf2eClassProgression';
 import {compiledMutagen} from '../effects/compiledMutagens';
+import {actorHandwrapsRunes} from './handwrapsRunes';
 import {liveEffectRules,type LiveEffectOwner,type LiveEffectRule} from '../imports/liveEffectRules';
 import {activeReviewedMutagens} from './reviewedMutagenLifecycle';
 
@@ -18,6 +19,18 @@ function bestialEffect(conditions:readonly ConditionInstance[]){
  const active=activeReviewedMutagens(conditions);
  return active.length===1&&compiledMutagen(active[0].sourceId)?.family==='bestial'?active[0]:undefined;
 }
+/** Everyone can punch: the ordinary Fist of a character whose sheet lists no
+ * unarmed attack, with the runes of the handwraps they wear. */
+function plainFist(a:Combatant){
+ const {str,dex}=a.playerAttributes!,runes=actorHandwrapsRunes(a);
+ if(!Number.isSafeInteger(str)||!Number.isSafeInteger(dex)||runes?.propertyRunes.length)return;
+ const rank=getClassWeaponRank(a.className!,a.level,'unarmed','brawling',a.playerFighterWeaponGroup,a.playerSubclass);
+ if(rank!==2&&rank!==4&&rank!==6&&rank!==8)return;
+ const specialization=getWeaponSpecializationBonus(a.className!,a.level,rank),potency=runes?.potency??0,striking=runes?.striking??0,better=dex>str;
+ const fist:WeaponAttack={id:spellPrefix+'fist',name:'Fist',group:'brawling',weaponCategory:'unarmed',attackAttribute:better?'dex':'str',attackBonus:(better?dex:str)+a.level+rank+potency,potency,striking,
+  damageDice:1+striking,damageDie:4,damageBonus:str+specialization,damageType:'bludgeoning',propertyRunes:[],damageSourceInventory:{materials:[],propertyRunesKnown:true},isRanged:false,reachFt:5,reload:0,loaded:true,handsRequired:0,attackHands:0,traits:['agile','finesse','nonlethal','unarmed']};
+ return {fist,rank,potency,str,dex,specialization};
+}
 /** Exact unarmed baseline, not a weapon-name guess. Refuse ambiguous potency,
  * unknown or special damage, property runes, alternate proficiency, and
  * unverified NPC attacks. Class progression supplies independent rank/spec. */
@@ -26,6 +39,7 @@ function baseline(a:Combatant){
  if(!Array.isArray(a.weapons))return;
  const all=a.weapons.filter(w=>!isGrant(w)&&unarmed(w));
  const ordinary=all.filter(w=>w.weaponCategory==='unarmed'&&w.group==='brawling'&&!w.isRanged&&!w.requiresStance&&!w.requiresBeastkinHybrid&&!w.bestialRageAttack&&!w.damageComponents?.length&&!w.attackEffects?.length&&w.damageType==='bludgeoning');
+ if(!all.length)return plainFist(a);
  if(!ordinary.length)return;
  const w=ordinary[0],potency=w.potency;
  if(!Number.isSafeInteger(potency)||potency!<0||potency!>4||all.some(x=>x.potency!==potency||x.propertyRunes.length>0))return;
@@ -57,12 +71,16 @@ function alteredFist(fist:WeaponAttack,rules:readonly LiveEffectRule[]):Partial<
  }
  return {damageDie,traits,striking,reachFt,damageDice:Math.max(fist.damageDice,1+striking)};
 }
-const title=(slug:string)=>slug.split('-').map(w=>w.charAt(0).toUpperCase()+w.slice(1)).join(' ');
+/** Whether a running spell improves unarmed attacks the creature already has. */
+const improvesUnarmed=(a:Combatant)=>liveEffectRules(a).some(({rule})=>['["item:category:unarmed"]','["unarmed"]'].includes(JSON.stringify(rule.predicate)));
+const title=(slug:string)=>slug.split('-').map((w,i)=>i&&['of','the'].includes(w)?w:w.charAt(0).toUpperCase()+w.slice(1)).join(' ');
 /** The unarmed attacks running spells give, built on the creature's own unarmed
  * proficiency, specialization and handwraps like any other unarmed attack. */
 function spellStrikes(a:Combatant&LiveEffectOwner,b:NonNullable<ReturnType<typeof baseline>>):WeaponAttack[]{
  const live=liveEffectRules(a);
- return live.filter(r=>r.rule.key==='Strike').flatMap(({rule,id,name,index,groupId}):WeaponAttack[]=>{
+ // A sheet that lists no unarmed attack still has the Fist such a spell improves.
+ const listed=b.fist.id===spellPrefix+'fist'&&improvesUnarmed(a)?[b.fist]:[];
+ return [...listed,...live.filter(r=>r.rule.key==='Strike').flatMap(({rule,id,name,index,groupId}):WeaponAttack[]=>{
   const own={requiresStance:undefined,id:spellPrefix+id+':'+index};
   if(rule.fist===true)return [{...b.fist,...alteredFist(b.fist,live.filter(r=>r.groupId===groupId)),...own,name:name.replace(/s$/,'')}];
   const base=(rule.damage as {base?:{dice?:number;die?:string;damageType?:string}}|undefined)?.base,die=Number(base?.die?.slice(1)),traits=(rule.traits??[]) as string[];
@@ -73,7 +91,7 @@ function spellStrikes(a:Combatant&LiveEffectOwner,b:NonNullable<ReturnType<typeo
   return [{...own,name:typeof rule.slug==='string'?title(rule.slug):label.charAt(0).toUpperCase()+label.slice(1),group:'brawling',weaponCategory:'unarmed',attackAttribute:dex?'dex':'str',
    attackBonus:(dex?b.dex:b.str)+a.level+b.rank+potency,potency,striking,damageDice:base.dice+striking,damageDie:die,damageBonus:b.str+b.specialization,damageType:base.damageType,
    propertyRunes:[],damageSourceInventory:{materials:[],propertyRunesKnown:true},isRanged:false,reachFt:5,reload:0,loaded:true,handsRequired:0,attackHands:0,traits:[...new Set(['unarmed',...traits])]}];
- });
+ })];
 }
 /** Why a spell that gives a Strike cannot give it to this creature. */
 export function grantedStrikeIssue(a:Combatant):string|undefined{
@@ -86,7 +104,7 @@ export function reconcileMutagenWeapons(a:Combatant):Combatant{
  if(!Array.isArray(a.weapons))return a;
  // A battle form has only the Strikes it lists.
  if(a.battleForm)return a;
- const effect=bestialEffect(a.conditions??[]),strikes=liveEffectRules(a).some(r=>r.rule.key==='Strike');
+ const effect=bestialEffect(a.conditions??[]),strikes=liveEffectRules(a).some(r=>r.rule.key==='Strike')||improvesUnarmed(a);
  if(!effect&&!strikes&&!a.weapons.some(isGrant))return a;
  const ordinary=a.weapons.filter(w=>!isGrant(w));
  const d=compiledMutagen(effect?.sourceId),b=effect||strikes?baseline(a):undefined;

@@ -114,7 +114,7 @@ export function checkSpellheartEntry(entry:CompiledEntry|undefined,doc:SourceDoc
    must(!offered({...actor,spellcasters:[]}).length,name+' is cast by someone who is no spellcaster');
    for(const choice of primitiveCastChoices(option.spell)??[undefined])for(const probe of probeCasterSpells(actor,choice?.key,o=>o.key===option.key)){
     // Some spells leave a step to the players however they are cast.
-    const issues=probe.issues.filter(i=>!i.endsWith('manual-followup'));
+    const issues=probe.issues.filter(i=>!i.endsWith('manual-followup')&&!i.startsWith('bind:Not played: '));
     must(!issues.length,name+': '+issues.join('; '));
    }
    const paid=planCastResources(actor,{actorId:actor.id,optionKey:option.key,rank:option.defaultRank!});
