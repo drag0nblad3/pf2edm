@@ -1,3 +1,4 @@
+import type {NumericModifier} from '../resolution/modifiers';
 import {ownedStandingRules,type OwnedCheckOwner} from './ownedCheckRules';
 
 export type OwnedSpeedKind='burrow'|'climb'|'fly'|'swim';
@@ -21,4 +22,21 @@ export function ownedRuleSpeed(owner:SpeedOwner,kind:OwnedSpeedKind):number|unde
  const speeds=ownedStandingRules(owner,'BaseSpeed').flatMap(({rule,selectors})=>
   selectors.some(s=>s===kind||s===kind+'-speed')?publishedSpeed(rule.value,owner.speedFt)??[]:[]);
  return speeds.length?Math.max(...speeds):undefined;
+}
+/** Feats whose status bonus to Speed has no other route. The sheet total of
+ * an imported character may already hold it, so only a native one adds it. */
+const speedBonuses=new Set([
+ 'feats:TGFbFyv0AUi5gAGO', // Monk Moves
+ 'feats:0Gao1ez4dGH6dIZ2', // Expeditious Advance
+ 'feats:dwL0Y0P2x4pn2cft', // Bellflower Tiller Dedication
+ 'feats:Wo0HNBh6CCgPN3Co', // Swift Sower
+ 'feats:Qc1ffiQRocCUD1JH', // Reinforced Skeleton
+]);
+export function ownedRuleSpeedModifiers(owner:SpeedOwner&{nativeArchetypeSpeedBaseline?:true},land:boolean):NumericModifier[]{
+ if(!owner.sourceCharacterId||!owner.nativeArchetypeSpeedBaseline)return [];
+ return ownedStandingRules(owner,'FlatModifier',{kind:'skill',statistic:'athletics',body:true}).flatMap(({rule,id,selectors,number})=>{
+  if(!speedBonuses.has(id)||rule.type!=='status'||!selectors.some(s=>s==='all-speeds'||land&&s==='land-speed'))return [];
+  const value=number(rule.value);
+  return value?[{source:id,type:'status' as const,value}]:[];
+ });
 }

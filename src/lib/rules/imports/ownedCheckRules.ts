@@ -1,4 +1,4 @@
-import type {DegreeOfSuccess,SaveKey,SkillKey} from '../../../types/pf2e';
+import type {DegreeOfSuccess,SaveKey,SkillKey,WeaponAttack} from '../../../types/pf2e';
 import type {RuleContext,RuleElement,RuleSource} from '../core/contracts';
 import {RuleRegistry} from '../core/ruleRegistry';
 import type {DegreeAdjustment} from '../resolution/checks';
@@ -37,6 +37,12 @@ export interface OwnedCheck {
  distanceFt?:number;
  /** Proficiency bonus (0, 2, 4, 6 or 8) of the statistic. */
  rank?:number;
+ /** The one weapon or unarmed attack a Strike uses. */
+ weapon?:Pick<WeaponAttack,'name'|'traits'|'isRanged'|'group'|'weaponCategory'|'damageType'>;
+ /** One damage type of an incoming hit. */
+ damageType?:string;
+ /** The caller reads a live body: worn armor and Rage are facts, not unknowns. */
+ body?:true;
 }
 export type OwnedCheckOwner=FeatOwner&{
  traits?:readonly string[];
@@ -46,6 +52,7 @@ export type OwnedCheckOwner=FeatOwner&{
  skills?:Partial<Record<string,number|{profRank?:number}>>;
  shieldRaised?:boolean;
  ancestry?:string;heritage?:string;playerAncestry?:string;playerHeritage?:string;
+ wearingArmor?:boolean;wornArmorCategory?:string;playerAttributes?:Partial<Record<string,number>>;
 };
 type Rule=Record<string,unknown>;
 export type OwnedRule={rule:Rule;index:number;record:SourceRecord};
@@ -84,6 +91,21 @@ function optionTruth(option:string,owner:OwnedCheckOwner,check:OwnedCheck):Truth
  const [head,second,...rest]=option.split(':'),tail=rest.join(':');
  if(head==='action'&&second!=='trait'&&!tail)return action===undefined?undefined:action===second;
  if(option==='attack')return action===undefined||check.kind!=='skill'?undefined:attackActions.has(action);
+ if(check.weapon&&head==='item'){
+  const w=check.weapon,traits=w.traits.map(slugify);
+  if(option==='item:melee')return !w.isRanged;
+  if(option==='item:ranged')return w.isRanged===true;
+  if(second==='trait')return traits.some(t=>t===tail||t.startsWith(tail+'-'));
+  if(option==='item:tag:anadi-fangs')return traits.includes('unarmed')&&lower(w.name)==='fangs'&&lower(owner.playerAncestry??owner.ancestry??'')==='anadi';
+  if(second==='group')return w.group===undefined?undefined:w.group===tail;
+  if(second==='category')return traits.includes('unarmed')?tail==='unarmed':w.weaponCategory===undefined?undefined:w.weaponCategory===tail;
+ }
+ if(check.damageType&&head==='damage')return second==='type'?check.damageType===tail:option==='damage:category:physical'?['bludgeoning','piercing','slashing'].includes(check.damageType):undefined;
+ if(check.body){
+  if(option==='self:armored')return owner.wearingArmor;
+  if(head==='armor'&&second==='category')return owner.wearingArmor===false?tail==='unarmored':owner.wornArmorCategory===undefined?undefined:owner.wornArmorCategory===tail;
+  if(option==='self:effect:rage')return (owner.conditions??owner.persistentConditions)?.some(c=>c.name==='Raging');
+ }
  if(head==='target'&&second==='trait')return among(check.targetTraits,tail);
  if(head==='origin'&&second==='trait')return among(check.originTraits,tail);
  if(head==='target'&&second==='condition')return check.targetState===undefined||!['hidden','undetected'].includes(tail)?undefined:check.targetState===tail;
@@ -99,6 +121,8 @@ function optionTruth(option:string,owner:OwnedCheckOwner,check:OwnedCheck):Truth
  const conditions=owner.conditions??owner.persistentConditions;
  if(head==='self'&&second==='condition'){
   if(tail==='persistent-damage')return conditions?.some(c=>/^persistent\b/i.test(c.name));
+  const [,exact,value]=/^([a-z-]+):(\d+)$/.exec(tail)??[];
+  if(exact)return conditionSlugs.has(exact)?conditions?.some(c=>slugify(c.name)===exact&&(c.value??1)===Number(value)):undefined;
   return conditionSlugs.has(tail)?conditions?.some(c=>slugify(c.name)===tail&&(c.value??1)>0):undefined;
  }
  if(option==='self:effect:raise-a-shield')return owner.shieldRaised;
@@ -151,7 +175,8 @@ function ancestryHolds(owner:OwnedCheckOwner,feat:NonNullable<FeatOwner['feats']
  return !traits||matchesAncestryFeat(traits,ancestry,owner.playerHeritage??owner.heritage??'')||
   (owner.feats??[]).some(f=>{const adopted=adoptedAncestryChoice(f.name)??(/^adopted ancestry$/i.test(f.name.trim())?f.extra:undefined);return !!adopted&&traits.some(t=>lower(t)===lower(adopted));});
 }
-const kinds=new Set(['FlatModifier','AdjustModifier','AdjustDegreeOfSuccess','BaseSpeed','Sense']);
+const kinds=new Set(['FlatModifier','AdjustModifier','AdjustDegreeOfSuccess','BaseSpeed','Sense','ActiveEffectLike',
+ 'Resistance','Weakness','Immunity','DamageDice','AdjustStrike','ItemAlteration','CriticalSpecialization']);
 /** Conditions the printed text states but the Foundry predicate leaves to the
  * table. They join the predicate, so one that no consumer can state yet keeps
  * the source silent instead of granting more than the text does. */
@@ -167,6 +192,10 @@ const printedConditions:Readonly<Record<string,readonly unknown[]>>={
  'feats:KNMKhrpOLb5X6RaX':['self:horse-companion'], // Horselord's Bond
  'feats:PPSH5vdf90KC95jJ':['action:recall-knowledge'], // Reveal Beasts
  'feats:z5meCd4ZidBAPtUt':['target:trait:humanoid'], // You're So Cute!
+ 'feats:TGFbFyv0AUi5gAGO':[{not:'self:armored'}], // Monk Moves
+ 'feats:xoB4RDYkdAALt0U4':['choice:energy'], // Magical Resistance: one type, or more with its enhancement
+ 'feats:UChWjUmCHLTny5QA':['self:trait:unholy'], // Sister of the Golden Erinys Dedication
+ 'feats:MOAThpfl92zO5p08':[{not:'item:category:unarmed'}], // Sacred Armaments
  'feats:vuApM8xHOZs4o6oS':[{not:'proficiency:untrained'}], // Spellmaster Dedication
 };
 const standing:OwnedCheck={kind:'skill',statistic:'athletics'};
@@ -192,11 +221,42 @@ function ownedRules(owner:OwnedCheckOwner):readonly OwnedRule[]{
  cache.set(key,out);
  return out;
 }
-/** Rules of one element kind whose whole predicate is known and true outside
- * any check, with the selectors a saved choice supplies and a reader for its
- * numbers. */
-export function ownedStandingRules(owner:OwnedCheckOwner,key:string):{rule:Rule;selectors:readonly unknown[];number:(value:unknown)=>number|undefined}[]{
- return ownedRules(owner).filter(r=>r.rule.key===key&&holds(r,owner,standing)===true).map(r=>({rule:r.rule,selectors:selectors(r.rule,r.record,owner),number:value=>settledValue(r,owner,value)}));
+/** How often the owned feats of every action type raise one shared counter,
+ * such as the number of feats from an archetype. */
+function counter(owner:OwnedCheckOwner,path:string):number{
+ return (owner.feats??[]).reduce((n,feat)=>{
+  const found=verifiedOwnedRecord(owner,feat);
+  if(!found||'code' in found)return n;
+  return n+found.record.system.rules.reduce((sum,r)=>sum+(r.ignored!==true&&r.key==='ActiveEffectLike'&&r.mode==='add'&&r.path===path&&typeof r.value==='number'&&!r.predicate?r.value:0),0);
+ },0);
+}
+/** Writes the owner's counters, condition values and Constitution modifier
+ * into a formula. A path nobody states stays, and the formula stays unknown. */
+function stated(owner:OwnedCheckOwner,value:unknown):unknown{
+ if(typeof value!=='string')return value;
+ const conditions=owner.conditions??owner.persistentConditions;
+ return value.replace(/@actor\.(flags\.system\.[A-Za-z.]+)/g,(_,path:string)=>String(counter(owner,path)))
+  .replace(/@actor\.conditions\.([a-z-]+)\.badge\.value/g,(all,name:string)=>conditions?String(conditions.reduce((n,c)=>slugify(c.name)===name?Math.max(n,c.value??1):n,0)):all)
+  .replace(/@actor\.abilities\.con\.mod/g,all=>Number.isSafeInteger(owner.playerAttributes?.con)?'('+owner.playerAttributes!.con+')':all);
+}
+export interface OwnedLiveRule {
+ rule:Rule;
+ /** Source document and rule position, for reviewed lists. */
+ id:string;name:string;
+ selectors:readonly unknown[];
+ number:(value:unknown)=>number|undefined;
+ /** Truth of a further statement of the same rule, such as a definition. */
+ states:(predicate:unknown)=>boolean|undefined;
+}
+/** Rules of one element kind whose whole predicate is known and true, with
+ * the selectors a saved choice supplies and a reader for its numbers. */
+export function ownedStandingRules(owner:OwnedCheckOwner,key:string,check:OwnedCheck=standing):OwnedLiveRule[]{
+ return ownedRules(owner).filter(r=>r.rule.key===key&&holds(r,owner,check)===true).map(r=>({rule:r.rule,id:r.record.id,name:r.record.name,
+  selectors:selectors(r.rule,r.record,owner),number:value=>settledValue(r,owner,stated(owner,value)),states:p=>truth(p,owner,check)}));
+}
+/** Typed damage modifiers of one Strike, with adjustments of the same slug. */
+export function ownedStrikeModifiers(owner:OwnedCheckOwner,check:OwnedCheck,selectorsHeld:readonly string[],sources:ReadonlySet<string>):NumericModifier[]{
+ return ownedModifiers(owner,check,ownedRules(owner).filter(r=>sources.has(r.record.id)&&list(r.rule.selector).some(x=>selectorsHeld.includes(String(x)))));
 }
 const domains=(check:OwnedCheck):readonly string[]=>check.kind==='save'?['saving-throw',check.statistic]:
  check.kind==='defense'?['saving-throw',check.statistic,check.statistic+'-dc']:
@@ -226,12 +286,14 @@ function settledValue(r:OwnedRule,owner:OwnedCheckOwner,value:unknown):number|un
  * the sheet total and are never added again. Same-type bonuses do not stack,
  * so a feat that also has a native rule still counts once. */
 export function ownedCheckModifiers(owner:OwnedCheckOwner,check:OwnedCheck):NumericModifier[]{
- const rules=ownedRules(owner).filter(r=>(r.rule.key==='FlatModifier'||r.rule.key==='AdjustModifier')&&reaches(r,owner,check));
+ return ownedModifiers(owner,check,ownedRules(owner).filter(r=>(r.rule.key==='FlatModifier'||r.rule.key==='AdjustModifier')&&reaches(r,owner,check)).filter(r=>r.rule.key!=='FlatModifier'||Array.isArray(r.rule.predicate)&&r.rule.predicate.length>0));
+}
+function ownedModifiers(owner:OwnedCheckOwner,check:OwnedCheck,rules:readonly OwnedRule[]):NumericModifier[]{
  return rules.flatMap(r=>{
   const {rule}=r;
   if(rule.key!=='FlatModifier'||!only(rule,['key','selector','type','value','predicate','slug','label','hideIfDisabled','ignored'])||
-   !['circumstance','status','item'].includes(String(rule.type))||!Array.isArray(rule.predicate)||!rule.predicate.length||holds(r,owner,check)!==true)return [];
-  const value=settledValue(r,owner,rule.value);
+   !['circumstance','status','item'].includes(String(rule.type))||holds(r,owner,check)!==true)return [];
+  const value=settledValue(r,owner,stated(owner,rule.value));
   if(!value)return [];
   const modifier:NumericModifier={source:r.record.id,type:rule.type as NumericModifier['type'],value};
   const adjusting=typeof rule.slug==='string'?rules.filter(a=>a.rule.key==='AdjustModifier'&&a.rule.slug===rule.slug):[];

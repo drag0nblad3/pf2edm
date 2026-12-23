@@ -1,3 +1,4 @@
+import {ownedStandingRules} from './ownedCheckRules';
 import type {RuleContext,RuleElement} from '../core/contracts';
 import {RuleRegistry} from '../core/ruleRegistry';
 import {stackModifiers} from '../resolution/modifiers';
@@ -8,6 +9,20 @@ import {translateVitalityRule,translateBreathCapacityRule} from './ownedVitality
 import {archetypeVitalityElements,type VitalityOwner} from './archetypeVitality';
 
 const registry=new RuleRegistry();
+/** Sources with other rules that no combat reader plays yet; the Hit Points
+ * and recovery DC they print do not depend on those. Gremlin Hide is left out:
+ * Foundry has no rule for the cold iron weakness its text adds. */
+const vitalitySources=new Set([
+ 'feats:COP89tjrNhEucuRW', // Mountain's Stoutness
+ 'feats:MxNb97qr1yMhbjiP', // Golem Grafter Dedication
+ 'feats:hSHteYr1g1gKHcwM', // Fey Skin
+ 'feats:2fUO5XltBN7oV6m8', // Thick Skin
+]);
+function ruledVitality(owner:VitalityOwner,played:ReadonlySet<string>){
+ const own=(key:string)=>ownedStandingRules(owner,key).filter(r=>vitalitySources.has(r.id)&&!played.has(r.id));
+ return {hp:own('FlatModifier').reduce((sum,{rule,selectors,number})=>sum+(rule.type===undefined&&selectors.includes('hp')?number(rule.value)??0:0),0),
+  recovery:Math.max(0,...own('ActiveEffectLike').flatMap(({rule})=>rule.path==='system.attributes.dying.recoveryDC'&&rule.mode==='downgrade'&&typeof rule.value==='number'?[10-rule.value]:[]))};
+}
 /** Read-only contributions; the HP caller owns whether the base already
  * includes them. No actor or imported sheet is mutated by collection. */
 export function ownedVitality(owner:VitalityOwner){
@@ -31,8 +46,9 @@ export function ownedVitality(owner:VitalityOwner){
  const hp=collect('maximum-hp'),recovery=collect('recovery-dc-base');
  const issues=[...hp.issues,...recovery.issues];
  if(issues.length)return {...empty,issues};
- return {hp:stackModifiers(hp.modifiers.map(m=>({source:m.id,type:m.type,value:m.value}))).total,
-  recoveryReduction:recovery.actorValues.reduce((sum,v)=>sum+v.value,0),issues};
+ const ruled=ruledVitality(owner,new Set([...admitted.ruleIds].map(id=>id.split('/rule:')[0])));
+ return {hp:ruled.hp+stackModifiers(hp.modifiers.map(m=>({source:m.id,type:m.type,value:m.value}))).total,
+  recoveryReduction:Math.max(ruled.recovery,recovery.actorValues.reduce((sum,v)=>sum+v.value,0)),issues};
 }
 
 /** Compatibility for old, genuinely unlinked saved sheets only. An explicit
