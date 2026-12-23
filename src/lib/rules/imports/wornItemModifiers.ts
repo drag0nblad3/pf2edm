@@ -267,9 +267,11 @@ export function sharedEidolonSkillIssue(actor:SkillOwner,expected?:ReadonlyMap<s
 }
 /** Rebuild the typed contributions only when the saved subtotal matches the
  * verified catalog. A stale or malformed checkpoint keeps its baked total. */
-export function wornSkillModifiers(actor:Pick<Combatant,'wornSkillState'>&Partial<SkillOwner>,selector:Selector,context:WornCheckContext={}){
+export function wornSkillModifiers(actor:Pick<Combatant,'wornSkillState'>&Partial<SkillOwner&Pick<Combatant,'battleForm'>>,selector:Selector,context:WornCheckContext={}){
  const state=actor.wornSkillState;
  if(!state||!Array.isArray(state.sourceIds)||!state.included)return;
+ // A battle form's own modifier takes no item bonus.
+ if(actor.battleForm?.skills.includes(selector))return;
  if((state.sharedOwner!==undefined||actor.companionKind==='eidolon')&&sharedEidolonSkillIssue(actor as SkillOwner))return;
  const included=state.included[selector];
  if(!Number.isSafeInteger(included))return;

@@ -106,7 +106,7 @@ export function CombatBoardMapOverlays({context,effectAreas,feedback}: {context:
                           : spellTargetingInfo.mode === 'tile'
                           ? 'Drag or tap to aim'
                           : spellTargetingInfo.mode==='fixed'?'Review effect':'Choose target'}
-                        {spellTargetingInfo.previewCells.size > 0 && (
+                        {spellTargetingInfo.previewCells.size > 0 && pendingSpellCast.spell.targetType !== 'self' && (
                           <span className="ml-1.5 font-mono text-[11px] tabular-nums">
                             ({spellTargetingInfo.previewEnemyCount} foe{spellTargetingInfo.previewEnemyCount === 1 ? '' : 's'}
                             {spellTargetingInfo.previewAllyCount > 0 && (

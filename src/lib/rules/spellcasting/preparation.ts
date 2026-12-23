@@ -1,4 +1,4 @@
-import {isTimedBuffSource} from '../../compendium/compiledSpells';
+import {isPlayedFromEntry} from '../../compendium/compiledSpells';
 import { fontChoiceShapeValid } from '../integration/fontChoice';
 import { curriculumShapeValid, curriculumSlot, isCurriculumChoice } from '../integration/curriculumResources';
 import type { CharacterSheet, SpellEntry, SpellcasterProfile, PreparedSlot } from '../../../types/pf2e';
@@ -252,22 +252,22 @@ export function refreshCantrip(spell: SpellEntry, level: number): SpellEntry {
   if(spell.rankProfiles!==undefined)return materializeSpellRankProfile(spell,effectiveSpellRank(spell,level));
   if (spell.ruleStatus === 'custom' || (spell.ruleStatus === 'resolved'&&!lookupCompendiumSpell(spell.name))) return spell;
   const refreshed = resolveSpellEntry(spell.name, 0, spell.tradition, level, Boolean(spell.isFocus), spell.isInnate);
-  return { ...preserveAcquiredSpellIdentity(spell,refreshed), id: spell.id, isFocus: spell.isFocus, isCantrip: true,innateUsesPerDay:spell.innateUsesPerDay, ...(spell.manualOnly&&!((refreshed.publishedSpellSourceId==='spells:SnjhtQYexDtNDdEg'||isTimedBuffSource(refreshed.publishedSpellSourceId)||isPrimitiveInnateSaveSource(refreshed)&&!!refreshed.saveOutcomes)&&refreshed.manualOnly===false&&(!spell.publishedSpellSourceId||spell.publishedSpellSourceId===refreshed.publishedSpellSourceId))?{manualOnly:true}: {}) };
+  return { ...preserveAcquiredSpellIdentity(spell,refreshed), id: spell.id, isFocus: spell.isFocus, isCantrip: true,innateUsesPerDay:spell.innateUsesPerDay, ...(spell.manualOnly&&!((refreshed.publishedSpellSourceId==='spells:SnjhtQYexDtNDdEg'||isPlayedFromEntry(refreshed.publishedSpellSourceId)||isPrimitiveInnateSaveSource(refreshed)&&!!refreshed.saveOutcomes)&&refreshed.manualOnly===false&&(!spell.publishedSpellSourceId||spell.publishedSpellSourceId===refreshed.publishedSpellSourceId))?{manualOnly:true}: {}) };
 }
 
 export function refreshPublishedRanked(spell:SpellEntry,level:number):SpellEntry{
   // Re-resolve only exact published timed-buff roots. A stored manual flag
   // must not override a now-supported canonical rank profile. Other custom
   // or malformed profiles retain their existing fail-closed handling.
-  if(spell.ruleStatus!=='custom'&&spell.manualOnly&&(isTimedBuffSource(spell.publishedSpellSourceId)||requiresPrimitiveCastChoice(spell)||requiresPrimitiveActionTargets(spell))){
+  if(spell.ruleStatus!=='custom'&&spell.manualOnly&&(isPlayedFromEntry(spell.publishedSpellSourceId)||requiresPrimitiveCastChoice(spell)||requiresPrimitiveActionTargets(spell))){
     const canonical=resolveSpellEntry(spell.name,spell.rank,spell.tradition,level,spell.isFocus,spell.isInnate);
-    if(canonical.manualOnly===false&&canonical.publishedSpellSourceId===spell.publishedSpellSourceId&&canonical.sourceBook===spell.sourceBook&&(canonical.rankProfiles||requiresPrimitiveCastChoice(canonical)||requiresPrimitiveActionTargets(canonical)))
+    if(canonical.manualOnly===false&&canonical.publishedSpellSourceId===spell.publishedSpellSourceId&&canonical.sourceBook===spell.sourceBook&&(canonical.rankProfiles||isPlayedFromEntry(canonical.publishedSpellSourceId)||requiresPrimitiveCastChoice(canonical)||requiresPrimitiveActionTargets(canonical)))
       return {...canonical,id:spell.id,innateUsesPerDay:spell.innateUsesPerDay};
   }
   if(spell.rankProfiles!==undefined)return materializeSpellRankProfile(spell,effectiveSpellRank(spell,level));
   if(spell.ruleStatus==='custom'||!lookupCompendiumSpell(spell.name))return spell;
   const refreshed=resolveSpellEntry(spell.name,spell.rank,spell.tradition,level,spell.isFocus,spell.isInnate);
-  return {...preserveAcquiredSpellIdentity(spell,refreshed),id:spell.id,innateUsesPerDay:spell.innateUsesPerDay,...(spell.manualOnly&&!((isTimedBuffSource(refreshed.publishedSpellSourceId)||isPrimitiveInnateSaveSource(refreshed)&&!!refreshed.saveOutcomes)&&refreshed.manualOnly===false&&(!spell.publishedSpellSourceId||spell.publishedSpellSourceId===refreshed.publishedSpellSourceId))?{manualOnly:true}: {})};
+  return {...preserveAcquiredSpellIdentity(spell,refreshed),id:spell.id,innateUsesPerDay:spell.innateUsesPerDay,...(spell.manualOnly&&!((isPlayedFromEntry(refreshed.publishedSpellSourceId)||isPrimitiveInnateSaveSource(refreshed)&&!!refreshed.saveOutcomes)&&refreshed.manualOnly===false&&(!spell.publishedSpellSourceId||spell.publishedSpellSourceId===refreshed.publishedSpellSourceId))?{manualOnly:true}: {})};
 }
 
 /** Finds a spell by name in the caster's list, or resolves it from the rules compendium. */

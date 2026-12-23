@@ -15,6 +15,7 @@ import {buildCastOptions,type CastOption} from '../spellcasting/castOptions';
 import {availableCastCosts} from './spellCastVariants';
 import {planCastResources,planCastExecution} from './spellCastResources';
 import {primitiveSpellRow,primitiveEmanationTargets} from './primitiveSpellBinding';
+import {battleFormChoices,isBattleFormSpell} from './battleFormState';
 import {compiledMultiAreaSpellRequest,compiledAreaSpellRequest,compiledAllocatedSpellRequest,compiledEffectSpellRequest,executeCompiledEffectSpell,previewCompiledEffectSpell,resumeCompiledEffectSpell} from './atomicSpellEffect';
 import {HERO_POINT} from './nativePrimitiveSpellAttack';
 import {hasSelfConditionSpellSource,selfConditionSpellBinding} from './selfConditionSpell';
@@ -80,8 +81,8 @@ export function probeCasterSpells(casterIn:Combatant,programChoice?:string,only?
    const costs=availableCastCosts(resources.spell,caster.level);
    if(!costs.length){issues.add('bind:no-supported-action-cost');continue;}
    for(const cost of costs){
-    const secondary=requiresPrimitiveSecondaryRecipient(resources.spell);
-    const selection={actorId:caster.id,optionKey:option.key,rank:actualRank,actionCost:cost,...(secondary?{programChoice:ally.id}:programChoice?{programChoice}:requiresPrimitiveWeaponChoice(resources.spell)?{programChoice:PROBE_WEAPON.id}:requiresPrimitiveDirectionChoice(resources.spell)?{programChoice:DEFAULT_FORCED_DIRECTION}:requiresPrimitiveCasterWeaponChoice(resources.spell)&&weaponStrikeChoices(caster).length?{programChoice:weaponStrikeChoices(caster)[0].key}:{})};
+    const forms=battleFormChoices(resources.spell),secondary=requiresPrimitiveSecondaryRecipient(resources.spell);
+    const selection={actorId:caster.id,optionKey:option.key,rank:actualRank,actionCost:cost,...(secondary?{programChoice:ally.id}:programChoice?{programChoice}:forms?{programChoice:forms[0].key}:requiresPrimitiveWeaponChoice(resources.spell)?{programChoice:PROBE_WEAPON.id}:requiresPrimitiveDirectionChoice(resources.spell)?{programChoice:DEFAULT_FORCED_DIRECTION}:requiresPrimitiveCasterWeaponChoice(resources.spell)&&weaponStrikeChoices(caster).length?{programChoice:weaponStrikeChoices(caster)[0].key}:{})};
     const plan=planCastExecution(caster,selection);
     const modeIssues=new Set<string>();let route:SpellProbe['route'];
     if(!plan.ok)modeIssues.add('bind:'+plan.reason);
@@ -135,6 +136,15 @@ export function probeCasterSpells(casterIn:Combatant,programChoice?:string,only?
          if(recast.status==='rejected'&&recast.snapshot.revision!==retry.revision)modeIssues.add('probe:magic-shield-rejected-recast-mutated');
         }
         modeIssues.add('bind:magic-shield-remaining-damage-routes-unverified');
+        continue;
+       }
+       if(isBattleFormSpell(resolved)){
+        route='compiled-effect';
+        for(const form of forms?.map(f=>f.key)??[undefined]){
+         const alone=initialCombatantSnapshot([caster]),cast=executeCompiledEffectSpell(alone,compiledEffectSpellRequest('greenlight:form:'+seed+':'+form,{...selection,...(form?{programChoice:form}:{})},caster.id),alone.revision,geometry,random,resolved),after=cast.snapshot.state.find(c=>c.id===caster.id);
+         if(cast.status!=='completed')modeIssues.add('probe:battle-form-'+cast.status+(('issues' in cast&&cast.issues?.[0])?': '+cast.issues[0].message:''));
+         else if(!after?.battleForm||form&&after.battleForm.form!==form||after.actionsRemaining!==caster.actionsRemaining-cost)modeIssues.add('probe:battle-form-settlement');
+        }
         continue;
        }
        const primitiveProfile=primitiveSpellRow(resolved,caster,cost,selection.programChoice);

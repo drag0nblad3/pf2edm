@@ -28,6 +28,8 @@ import {maneuverAbility,STRIKE_MANEUVER} from '../src/lib/rules/imports/maneuver
 import {readSaveActivity} from './extract-prose-ir.mjs';
 import {degreeCheck,passiveParts} from './literal-passive-rules.mjs';
 import {parseCreaturePassive} from './entry-passive-grammar.mjs';
+import {settledForms} from './entry-battle-form';
+import {printedForms} from './entry-battle-form-text';
 import {isWornMark,wornOwnRule,wornSourceRules,type WornCorrection} from './entry-worn-rules';
 import {bombSplashOnFailure,ignoresBombCover,isLoreSelector,playsWhileWorn,targetDistanceFact,wornOptionDomain,wornSelectors} from '../src/lib/rules/imports/wornRules';
 import {publishedAfflictionByItem} from '../src/lib/rules/imports/publishedAfflictions';
@@ -64,7 +66,7 @@ for(const c of dni.clauseExclusions)if(c.status==='DNI')clauses.set(c.id,[...(cl
  * that carry no mechanics; `unplayed` lists a used item's exact sentences whose
  * mechanics the game does not play, which stay on its entry; `worn` settles a worn item's rule by its own text.
  * A correction that no longer applies is an error. */
-export type EntryOverrides=Readonly<Record<string,{readonly flavor?:readonly string[];readonly unplayed?:readonly string[];readonly worn?:readonly WornCorrection[]}>>;
+export type EntryOverrides=Readonly<Record<string,{readonly flavor?:readonly string[];readonly unplayed?:readonly string[];readonly worn?:readonly WornCorrection[];readonly printed?:readonly string[]}>>;
 /** What one glossary text says, for creature abilities whose whole text is a
  * link to it. The text comes from Foundry's own language file, pinned beside
  * the archive, and goes through the same grammar as any other ability. */
@@ -173,19 +175,19 @@ function passiveRules(raw:unknown,id:string,source:RuleSource,worn=false):RuleEl
 
 /** All of them, or nothing. */
 const everyRule=(parts:readonly (RuleElement[]|undefined)[]):RuleElement[]|undefined=>parts.every(p=>p!==undefined)?parts.flat():undefined;
-export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverrides[string],glossary?:(key:string,name:string,root:SourceDoc)=>Reading|undefined,texts:Glossary={},linked?:SourceDoc,effectNamed:(name:string)=>SourceDoc|undefined=()=>undefined,areaOf:(link:string)=>string|undefined=()=>undefined):CompiledEntry|undefined{
+export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverrides[string],glossary?:(key:string,name:string,root:SourceDoc)=>Reading|undefined,texts:Glossary={},linked?:SourceDoc,forms:readonly SourceDoc[]=[],effectNamed:(name:string)=>SourceDoc|undefined=()=>undefined,areaOf:(link:string)=>string|undefined=()=>undefined):CompiledEntry|undefined{
  const kind=root?(root.type==='hazard'?'hazard':'creature'):sourceKind(d);
  if(!kind)return;
  const base={sourceId:d.id,sourceKind:kind};
  const empty={rules:[],actions:[],triggers:[],resources:[]};
- if(override&&(Object.keys(override).some(k=>!['flavor','unplayed','worn'].includes(k))||!override.flavor?.length&&!override.unplayed?.length&&!override.worn?.length||override.worn&&(root||!isWorn(d)&&!isSpellheart(d))||isExcluded(d,root)))throw Error('Invalid correction: '+d.id);
+ if(override&&(Object.keys(override).some(k=>!['flavor','unplayed','worn','printed'].includes(k))||!override.flavor?.length&&!override.unplayed?.length&&!override.worn?.length&&!override.printed?.length||override.worn&&(root||!isWorn(d)&&!isSpellheart(d))||isExcluded(d,root)))throw Error('Invalid correction: '+d.id);
  if(isExcluded(d,root))return {...base,status:'dni',unresolvedClauses:[],...empty};
  const system=d.system,unresolved:string[]=[],resources:CompiledResource[]=[],triggers:CompiledTrigger[]=[],actions:ActionDefinition[]=[];
  let html=typeof system.description?.value==='string'?system.description.value:'';
  const source={id:d.id,kind,name:d.name,...(d.publication?.remaster===undefined?{}:{edition:d.publication.remaster?'remaster' as const:'legacy' as const})};
  const cut=(match:RegExpExecArray)=>{html=html.replace(match[0],()=>'');};
 
- const benefit=d.type==='spell'?(linked?linkedSpell(d,linked,source,override,clauses.get(d.id)??[]):undefined)??saveSpell(d,source,override,clauses.get(d.id)??[]):undefined;
+ const benefit=d.type==='spell'?formSpell(d,forms,source,override,clauses.get(d.id)??[])??(linked?linkedSpell(d,linked,source,override,clauses.get(d.id)??[]):undefined)??saveSpell(d,source,override,clauses.get(d.id)??[]):undefined;
  if(benefit)return {...base,...benefit};
  // A wand or scroll: its owner casts the spell in it, which owns every cost but the item's own use.
  const held=!root&&!override&&!clauses.has(d.id)?readInscription(d):undefined;
@@ -416,6 +418,32 @@ function linkedSpell(d:SourceDoc,effect:SourceDoc,source:RuleSource,override:Ent
    costs:[{id:d.id+'/cost',resource:'actions',amount:cost}],target:read.data.target==='self'?{min:0,max:0,kind:'self'}:{min:1,max:1,kind:'creature'},
    effects:[{id:d.id+'/benefit',type:'spell.timed-benefit',data:read.data}]}]};
 }
+/** A spell that turns its caster into a battle form. Its linked effects hold the
+ * forms; the printed text settles every number. */
+function formSpell(d:SourceDoc,effects:readonly SourceDoc[],source:RuleSource,override:EntryOverrides[string]|undefined,excludedClauses:readonly string[]):Omit<CompiledEntry,'sourceId'|'sourceKind'>|undefined{
+ const {system}=d,cost=Number(system.time?.value),lasts=/^(\d+) minutes?$/.exec(String(system.duration?.value)),reviewed=override?.unplayed??[],said=[...override?.flavor??[],...reviewed];
+ if(!effects.length||![1,2,3].includes(cost)||!lasts||system.duration?.sustained||system.target?.value||system.range?.value||system.publication?.remaster!==true||!system.traits?.value?.includes('polymorph'))return;
+ const text=plain(String(system.description?.value).replace(/<p>\s*@UUID\[Compendium\.pf2e\.spell-effects\.Item\.[^\]]*\](?:\{[^}]*\})?\s*<\/p>/g,'')),settled=settledForms(d,effects);
+ if(settled.refused.length||!settled.forms.length)return;
+ const left=said.reduce((t,s)=>{if(!t.includes(s))throw Error('Stale correction: '+d.id);return t.replace(s,' ');},text).replace(/\s+/g,' '),read=printedForms(left,settled.forms),accepted=override?.printed??[];
+ if(read.unread.length)return;
+ // A spell nobody reviewed stays out.
+ if(!override&&read.differs.length)return;
+ // Each difference from Foundry's effect was settled by a reviewer, by name.
+ if(JSON.stringify([...read.differs].sort())!==JSON.stringify([...accepted].sort()))throw Error('Unreviewed battle form difference: '+d.id+' '+JSON.stringify(read.differs));
+ return {status:'partial',rules:[],triggers:[],resources:[],
+  unresolvedClauses:[awaitingVerification,...excludedClauses.map(c=>'Excluded clause (DNI): '+c),...reviewed.map(c=>notPlayed+c)],
+  actions:[{id:d.id+'/action',source,traits:{action:[...new Set<string>(system.traits?.value??[])].sort().map(id=>({id}))},automation:'automated',
+   costs:[{id:d.id+'/cost',resource:'actions',amount:cost}],target:{min:0,max:0,kind:'self'},
+   effects:[{id:d.id+'/form',type:'spell.battle-form',data:{seconds:Number(lasts[1])*60,
+    // Only the ranks at which something changes; a cast uses the last one it reaches.
+    forms:read.forms.map(f=>({...f,ranks:f.ranks.filter((r,i,all)=>!i||JSON.stringify({...r,rank:0})!==JSON.stringify({...all[i-1],rank:0}))}))} as unknown as EffectDefinition['data']}]}]};
+}
+/** The effects a spell links that hold battle form statistics. */
+function formLinks(docs:readonly SourceDoc[]):(d:SourceDoc)=>readonly SourceDoc[]{
+ const effects=new Map(docs.filter(d=>d.pack==='spell-effects'&&d.system.rules?.some((r:{key?:unknown})=>r.key==='BattleForm')).flatMap(d=>[[d.sourceId,d],[d.name,d]] as const));
+ return d=>d.type==='spell'&&effects.size?[...new Set([...String(d.system.description?.value).matchAll(/@UUID\[Compendium\.pf2e\.spell-effects\.Item\.([^\]]+)\]/g)].map(m=>effects.get(m[1])))].filter(e=>e!==undefined):[];
+}
 /** A spell that is one save against its target or area. */
 function saveSpell(d:SourceDoc,source:RuleSource,override:EntryOverrides[string]|undefined,excludedClauses:readonly string[]):Omit<CompiledEntry,'sourceId'|'sourceKind'>|undefined{
  const {system}=d,reviewed=override?.unplayed??[],read=readSpellSave(d,override?.flavor,reviewed);
@@ -497,7 +525,7 @@ export function compileDocs(source:Iterable<SourceDoc>,overrides:EntryOverrides=
  };
  const areas=new Map(docs.filter(d=>d.type==='spell'&&d.system.area).map(d=>[d.name,'@Template['+d.system.area.type+'|distance:'+d.system.area.value+']']));
  const areaOf=(link:string)=>areas.get(/\.Item\.([^\]]+)\]/.exec(link)?.[1]??'');
- const effects=linkedItems(docs,'equipment-effects'),linkedTo=effectLinks(effects,linkedItems(docs,'spell-effects')),entries:CompiledEntry[]=[],seen=new Set<string>();
+ const effects=linkedItems(docs,'equipment-effects'),linkedTo=effectLinks(effects,linkedItems(docs,'spell-effects')),formsOf=formLinks(docs),entries:CompiledEntry[]=[],seen=new Set<string>();
  const add=(entry:CompiledEntry|undefined)=>{
   if(!entry)return;
   const issues=validateCompiledEntry(entry);
@@ -505,7 +533,7 @@ export function compileDocs(source:Iterable<SourceDoc>,overrides:EntryOverrides=
   seen.add(entry.sourceId);entries.push(entry);
  };
  for(const d of docs){
-  add(compileEntry(d,undefined,overrides[d.id],undefined,undefined,linkedTo(d),effects,areaOf));
+  add(compileEntry(d,undefined,overrides[d.id],undefined,undefined,linkedTo(d),formsOf(d),effects,areaOf));
   if(d.type==='npc'||d.type==='hazard')for(const item of d.items??[])if(item.type==='action')add(compileEntry(item,d,overrides[item.id],read,glossary));
  }
  const orphan=Object.keys(overrides).find(id=>!seen.has(id));
@@ -581,7 +609,7 @@ export function runtimeEntries(entries:readonly CompiledEntry[]):CompiledEntry[]
 /** A creature's constant ability, for a creature the game can place. */
 export const playsConstantly=(e:CompiledEntry)=>!e.actions.length&&e.rules.some(r=>r.id.startsWith(e.sourceId+'/constant:'))&&placed.has(e.sourceId.split('/item:')[0]);
 const playsFromUse=(e:CompiledEntry,exposed:ReadonlySet<string>):boolean=>(!e.sourceId.includes('/item:')&&!e.sourceId.startsWith('bestiary-ability-glossary-srd:')||playsEmbedded(e,exposed))&&
- e.actions.some(a=>a.automation==='automated'&&(e.sourceKind==='item'?carried.has(e.sourceId):savesOnTurn(e)||['movement.fly','spell.timed-benefit','spell.save',STRIKE_MANEUVER].includes(a.effects[0]?.type)||e.triggers.some(t=>(t.activation!=='automatic'||e.sourceId.includes('/item:'))&&t.actionId===a.id)));
+ e.actions.some(a=>a.automation==='automated'&&(e.sourceKind==='item'?carried.has(e.sourceId):savesOnTurn(e)||['movement.fly','spell.timed-benefit','spell.save','spell.battle-form',STRIKE_MANEUVER].includes(a.effects[0]?.type)||e.triggers.some(t=>(t.activation!=='automatic'||e.sourceId.includes('/item:'))&&t.actionId===a.id)));
 export const serializeEntries=(rows:readonly CompiledEntry[])=>'[\n'+rows.map(e=>JSON.stringify(e)).join(',\n')+'\n]\n';
 export const runtimeFile='src/data/compendium/compiled-entries.json';
 

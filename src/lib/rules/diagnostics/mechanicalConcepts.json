@@ -4632,5 +4632,17 @@
     "integrationEvidence": [
       "Linked Foundry effect of a spell, cast at every rank"
     ]
+  },
+  {
+    "id": "composition.battle-form",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/battleForms.ts",
+      "symbol": "enterBattleForm"
+    },
+    "testCandidate": "tests/battle-forms.cases.ts",
+    "integrationEvidence": [
+      "Every compiled battle form at every rank is cast, fought in, saved, dismissed and expired by scripts/fuzz-battle-forms.ts"
+    ]
   }
 ]
