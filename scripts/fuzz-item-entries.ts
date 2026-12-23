@@ -6,7 +6,7 @@ import {reviewedOrdinaryDoseStock} from '../src/lib/rules/integration/healingCon
 import {routeNativeHealingConsumable} from '../src/lib/rules/integration/nativeHealingConsumable';
 import type {StrikeGeometry} from '../src/lib/rules/integration/atomicStrike';
 import {lookupEquipment} from '../src/lib/equipmentCompendium';
-import type {CompiledEntry,RandomSource,StateChange} from '../src/lib/rules/core/contracts';
+import type {CompiledEntry,EffectDefinition,RandomSource,StateChange} from '../src/lib/rules/core/contracts';
 import type {Combatant,CombatEncounterData} from '../src/types/pf2e';
 import type {SourceDoc} from './compile-entries';
 import {entryTable,linkedEffect,liveTable,pinnedTable} from './fuzz-dose-grants';
@@ -23,6 +23,8 @@ const person=(over:Partial<Combatant>)=>({name:'Fuzz creature',side:'pc',size:'M
  conditions:[],weapons:[],attacksThisTurn:0,sneakAttackDice:0,reactionAvailable:false,defeated:false,heroPoints:0,ac:15,speedFt:25,vision:'normal',initiative:1,
  saves:{fortitude:10,reflex:10,will:10},...over}) as Combatant;
 
+/** Whether a dose's own damage field restates the activity it lends. */
+const lends=(timed:EffectDefinition|undefined,stated:{kind?:string;formula?:string;type?:string})=>stated.kind==='damage'&&(timed?.data.grants as readonly {activity?:{damage:readonly {formula:string;type:string}[]}}[]|undefined)?.some(g=>g.activity?.damage.length===1&&g.activity.damage[0].formula===stated.formula&&g.activity.damage[0].type===stated.type);
 /** `expect` differs from the entry only in the harness's own tests. */
 export function checkItemEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,trials=96,expect:CompiledEntry=entry,effects:readonly SourceDoc[]=[]):ReactionResult{
  const none={trials:0,accepted:0,disrupted:0,gaps:[] as string[],failures:[] as string[]};
@@ -33,7 +35,7 @@ export function checkItemEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSo
  // The amount must also be the one in the pinned document's own damage field,
  // or in its only healing roll when it has no such field.
  const stated=doc.system.damage??(heal?{kind:'healing',formula:/@Damage\[\((\S+)\)\[healing\]\]/.exec(String(doc.system.description.value))?.[1]}:undefined);
- if(heal?stated.kind!=='healing'||stated.formula!==heal.data.formula:stated)return {...none,failures:[entry.sourceId+': healing differs from the source field']};
+ if(heal?stated.kind!=='healing'||stated.formula!==heal.data.formula:stated&&!lends(timed,stated))return {...none,failures:[entry.sourceId+': healing differs from the source field']};
  // The pinned effect item states the timed benefit a second time.
  const effect=timed&&linkedEffect(doc,effects),granted=timed?entryTable(timed.data,effects):undefined;
  if(timed){

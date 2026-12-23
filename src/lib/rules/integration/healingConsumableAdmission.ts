@@ -136,6 +136,11 @@ export function itemFor(actor:Combatant,itemId:string){
   item.usedThisSession>=0&&item.quantity>item.usedThisSession?item:undefined;
 }
 
+/** The source's own damage field restates the activity that the dose lends. */
+function lentDamage(dose:ConsumableItem,damage:{kind?:unknown;formula?:unknown;type?:unknown}){
+ const dealt=preventiveDoseEffect(dose)?.lentActivity?.activity.damage;
+ return damage.kind==='damage'&&dealt?.length===1&&dealt[0].formula===damage.formula&&dealt[0].type===damage.type;
+}
 /** Acquisition projects existing native activation authority into physical stock.
  * Never infer a usable dose from a name or an unsupported printed payload. */
 export function reviewedOrdinaryDoseStock(source:EquipmentRecord|undefined,id:string,quantity:number):ConsumableItem|undefined{
@@ -148,5 +153,5 @@ export function reviewedOrdinaryDoseStock(source:EquipmentRecord|undefined,id:st
  const formula=damage?.kind==='healing'&&typeof damage.formula==='string'?damage.formula:compiledUse({equipmentSourceId:source.id})?.formula;
  const dose:ConsumableItem={id,name:source.n,equipmentSourceId:source.id,category,quantity,usedThisSession:0,itemLevel:source.l,traits:source.t,
   ...(formula?{healFormula:formula}:{})};
- if(dose.healFormula?publishedHealingActivationBound(dose):!damage&&!!(preventiveDoseEffect(dose)||externalRemedy(dose)||conditionCounteractDose(dose)))return dose;
+ if(dose.healFormula?publishedHealingActivationBound(dose):(!damage||lentDamage(dose,damage))&&!!(preventiveDoseEffect(dose)||externalRemedy(dose)||conditionCounteractDose(dose)))return dose;
 }

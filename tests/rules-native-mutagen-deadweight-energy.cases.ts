@@ -8,6 +8,9 @@ import {mutagensOf} from '../src/lib/rules/effects/compiledMutagens';
 import {deadweightSaveModifiers,movementSaveContext} from '../src/lib/rules/integration/deadweightMutagenRules';
 import {ENERGY_TYPES,createdEnergyChoice} from '../src/lib/rules/integration/energyMutagenProfiles';
 import {energyDefenses,energyWeaponDamage,energyBurstPlan} from '../src/lib/rules/integration/energyMutagenRules';
+import {lentSaveActivities} from '../src/lib/rules/integration/timedConsumableEffects';
+import {itemEntries} from '../src/lib/rules/imports/compiledEntries';
+import {routeNativeDamageRequest} from '../src/lib/rules/integration/nativeDamageRequest';
 import {routePlayerSaveAbility} from '../src/lib/rules/integration/playerSaveAbilities';
 import {athleticsTargetSizeAllowed} from '../src/lib/rules/combat/athleticsManeuvers';
 import {resolveCombatSkillCheck,resolveTargetedCombatSkillCheck,resolveRolledEffectSave,maneuverDefenseDC} from '../src/lib/rules/combat/statistics';
@@ -91,12 +94,41 @@ for(const [index,[id,p]] of Object.entries(mutagensOf('energy')).sort(([,a],[,b]
   assert.equal(energyBurstPlan(after,120+p.seconds-599)?.dice,0);
   const r=routePlayerSaveAbility(snapshot,'release:'+id,after.id,{kind:'energy-mutagen',aim:{x:3,y:0}},g,{next:()=>0.5});
   if(r.kind!=='native'||r.result.status!=='completed')throw Error('Energy cone unavailable: '+id);
+  const replay=routeNativeDamageRequest(snapshot,r.result.snapshot.receipts.at(-1)!.request,g,{next:()=>0.5})?.route;
+  assert.deepEqual(replay?.kind==='native'&&replay.result.snapshot.state,r.result.snapshot.state);
   assert.equal(r.result.snapshot.state[0].actionsRemaining,0);
   assert.equal(energyDefenses(r.result.snapshot.state[0]).resistances.length,0);
   assert.equal(routePlayerSaveAbility(r.result.snapshot,'repeat:'+id,after.id,{kind:'energy-mutagen',aim:{x:3,y:0}},g,noRoll).kind,'unsupported');
  }else assert.equal(energyBurstPlan(after,120),undefined);
  const expired=advanceCombatOwnedEffects(after,{kind:'time',nowSeconds:120+p.seconds});
  assert.equal(energyDefenses(expired).resistances.length,0);
+}
+// Every dose that lends a save activity: drink it, use the activity, wait for it
+// to recharge, and lose it when the dose ends.
+{
+ const at={...g,round:1,encounter:{...g.encounter,id:'lent-activity'}};
+ const lenders=itemEntries.flatMap(e=>e.actions.flatMap(x=>x.effects).some(x=>JSON.stringify(x.data).includes('"save-activity"'))?[e.sourceId]:[]);
+ assert.equal(lenders.length,17);
+ for(const sourceId of lenders){
+  const {after,snapshot}=drink(dose(sourceId,'potion'),[{...foe,x:base.x+1,y:base.y,maxHp:500,currentHp:500}]);
+  const [lent]=lentSaveActivities(after.conditions,120);
+  assert.ok(lent,sourceId);
+  const aroundSelf=lent.activity.target.kind==='area'&&lent.activity.target.shape==='emanation',choice={kind:'lent-activity' as const,sourceId,...(aroundSelf?{}:{aim:{x:after.x+1,y:after.y}})};
+  assert.equal(routePlayerSaveAbility(snapshot,'other:'+sourceId,after.id,{...choice,sourceId:'equipment:other'},at,noRoll).kind,'unsupported');
+  const used=routePlayerSaveAbility(snapshot,'lent:'+sourceId,after.id,choice,at,{next:()=>0});
+  if(used.kind!=='native'||used.result.status!=='completed')throw Error('Lent activity unavailable: '+sourceId+' '+JSON.stringify('reason' in used?used.reason:used.result.status));
+  // The same request rebuilt after a reaction pause or a reload settles alike.
+  const replay=routeNativeDamageRequest(snapshot,used.result.snapshot.receipts.at(-1)!.request,at,{next:()=>0})?.route;
+  assert.deepEqual(replay?.kind==='native'&&replay.result.snapshot.state,used.result.snapshot.state);
+  const [user,hit]=used.result.snapshot.state;
+  assert.equal(user.actionsRemaining,1);
+  // Lowest dice against a natural 1: double the number of dice.
+  assert.equal(hit.currentHp,500-2*Number(lent.activity.damage[0].formula.split('d')[0]),sourceId);
+  for(const c of lent.activity.outcomes.criticalFailure.conditions)assert.ok(hasCondition(hit,c.name),sourceId+' '+c.name);
+  assert.equal(routePlayerSaveAbility(used.result.snapshot,'again:'+sourceId,user.id,choice,at,noRoll).kind,'unsupported');
+  assert.equal(routePlayerSaveAbility(used.result.snapshot,'later:'+sourceId,user.id,choice,{...at,round:2,nowSeconds:126},{next:()=>0}).kind,'native');
+  assert.equal(routePlayerSaveAbility(snapshot,'expired:'+sourceId,after.id,choice,{...at,nowSeconds:120+3600},noRoll).kind,'unsupported');
+ }
 }
 {
  const {a,after}=drink(dose('equipment:hGw7Q1y2IEXRGAfv','potion'));
