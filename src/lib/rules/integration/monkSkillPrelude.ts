@@ -35,7 +35,7 @@ export function monkPreludeCheck(a:Combatant,t:Combatant,kind:Kind,natural:numbe
  const intimidation=skillActionContributions(a,context);
  const language=kind==='demoralize'&&!intimidation.ignoreLanguagePenalty&&!demoralizeHasIntimidatingGlare(a)&&!!t.languages?.length&&!t.languages.some(l=>(a.languages??['Common']).some(k=>k.toLowerCase()===l.toLowerCase()));
  const bonus=resolveTargetedCombatSkillCheck(a,kind==='feint'?'deception':'intimidation',t,kind,kind==='feint'?[]:[...intimidation.modifiers,...(language?[{source:'Demoralize language',type:'circumstance' as const,value:-4}]:[])]).total;
- const dc=kind==='feint'?resolveCombatPerceptionDC(t,a.id,stanceFeintDefense(t)).dc:resolveWillDefenseDC(t,'demoralize');
+ const dc=kind==='feint'?resolveCombatPerceptionDC(t,a.id,stanceFeintDefense(t),'deception').dc:resolveWillDefenseDC(t,'demoralize');
  const total=natural+bonus,degree=evaluateCheckDegree(natural,total,dc);
  return {natural,total,dc,degree,immune:immune(a,t,kind)};
 }

@@ -34,10 +34,13 @@ const speedBonuses=new Set([
  'feats:Qc1ffiQRocCUD1JH', // Reinforced Skeleton
 ]);
 export function ownedRuleSpeedModifiers(owner:SpeedOwner&{nativeArchetypeSpeedBaseline?:true},land:boolean):NumericModifier[]{
- if(!owner.sourceCharacterId||!owner.nativeArchetypeSpeedBaseline)return [];
+ const creature=owner.side==='enemy';
+ if(!creature&&(!owner.sourceCharacterId||!owner.nativeArchetypeSpeedBaseline))return [];
  return ownedStandingRules(owner,'FlatModifier',{kind:'skill',statistic:'athletics',body:true}).flatMap(({rule,id,selectors,number})=>{
-  if(!speedBonuses.has(id)||rule.type!=='status'||!selectors.some(s=>s==='all-speeds'||land&&s==='land-speed'))return [];
+  // A creature's printed Speed already holds what it always has.
+  if(creature?!Array.isArray(rule.predicate)||!rule.predicate.length||rule.type!=='status'&&rule.type!=='circumstance':!speedBonuses.has(id)||rule.type!=='status')return [];
+  if(!selectors.some(s=>s==='all-speeds'||s==='speed'||land&&s==='land-speed'))return [];
   const value=number(rule.value);
-  return value?[{source:id,type:'status' as const,value}]:[];
+  return value?[{source:id,type:rule.type as 'status'|'circumstance',value}]:[];
  });
 }

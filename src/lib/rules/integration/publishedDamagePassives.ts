@@ -2,6 +2,7 @@ import type {Combatant,WeaponAttack,GridTile} from '../../../types/pf2e';
 import creatures from '../../../data/compendium/creatures.json';
 import catalog from '../../../data/compendium/runtime-monster-save-rules.json';
 import dni from '../../../data/compendium/content-dni.json';
+import {creatureRuleRecords} from '../imports/creatureRules';
 import {submergedWaterFootprint} from '../combat/waterMovement';
 
 type SourceAbility={name:string;slug?:string;action:string;actions:number|null;traits:readonly string[];text:string};
@@ -52,3 +53,11 @@ export function aquaticPredatorDamage(a:Combatant,w:WeaponAttack,tiles:Map<strin
  if(matches.length!==1||row.name!==w.name||row.isRanged!==w.isRanged||row.damageType!==w.damageType||row.traits.includes('unarmed')||w.traits.includes('unarmed')||a.weapons.filter(v=>v.id===w.id).length!==1)return;
  return p.formula;
 }
+const constructArmor=/^Construct Armor \(Hardness ([1-9]\d?)\)$/;
+/** Hardness a published construct still has: its armor breaks once damage
+ * takes it below half its Hit Points or a critical hit damages it. */
+export function constructArmorHardness(a:Combatant):number{
+ if(a.side!=='enemy'||a.conditions.some(c=>c.name==='Broken Construct Armor'))return 0;
+ return Math.max(0,...creatureRuleRecords(a).map(r=>Number(constructArmor.exec(r.name)?.[1]??0)));
+}
+export const constructArmorBreaks=(a:Combatant,hpAfter:number,critical:boolean):boolean=>constructArmorHardness(a)>0&&(critical||hpAfter*2<a.maxHp);

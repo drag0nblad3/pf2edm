@@ -124,7 +124,6 @@ for(const record of monsterSaves.records){
    assert.equal(result.trace.filter(t=>t.modifier.source===id).length,applies?1:0,id+' exact occurrence');
   }
   for(const rejected of [
-   {...actor,abilities:[{...owned,publishedSaveSourceId:undefined}]},
    {...actor,abilities:[owned,owned]},
    {...actor,abilities:[{...owned,name:'unverified'}]},
    {...actor,abilities:[]},

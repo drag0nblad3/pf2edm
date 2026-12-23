@@ -11,13 +11,14 @@ export interface OwnedDefenses {
  immunities:string[];
  materialResistances:{type:string;value:number;exceptMaterials:readonly string[]}[];
 }
-/** Permanent defenses that the character's own feats and features publish.
+/** Permanent defenses that a character's feats and features, or a creature's
+ * passive abilities, publish.
  * Each joins the same strongest-of-a-kind choice as every other defense, so a
  * source that also has a native rule counts once. A type, exception or value
  * this reader does not know is left out. */
 export function ownedRuleDefenses(owner:OwnedCheckOwner):OwnedDefenses{
  const out:OwnedDefenses={resistances:[],weaknesses:[],immunities:[],materialResistances:[]};
- if(owner.side!=='pc')return out;
+ if(owner.side!=='pc'&&owner.side!=='enemy')return out;
  for(const key of ['Resistance','Weakness'] as const)for(const {rule,number} of ownedStandingRules(owner,key,body)){
   const types=listed(rule.type),known=key==='Weakness'?weaknessTypes:damageTypes,value=number(rule.value);
   if(!types.length||!types.every(t=>known.has(t))||!value||value<0||rule.definition!==undefined||rule.override!==undefined||rule.applyOnce!==undefined||rule.doubleVs!==undefined)continue;

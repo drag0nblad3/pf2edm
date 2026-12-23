@@ -10,6 +10,7 @@ import {admissibleOwnedValue,ownerFormulaFacts} from './ownedValueFacts';
 import {ownedChoiceValue} from './ownedChoiceGrants';
 import {ownedInventoryRevision,verifiedOwnedRecord} from './ownedRuleAdmission';
 import type {FeatOwner,SourceRecord} from './runtimeModifiers';
+import {creatureRuleRecords,type CreatureOwner} from './creatureRules';
 
 /** One reader for the check bonuses and degree of success changes that owned
  * feats and class features publish as Foundry rule elements.
@@ -20,8 +21,10 @@ import type {FeatOwner,SourceRecord} from './runtimeModifiers';
  * stays silent. Player-toggled options are never assumed. */
 export interface OwnedCheck {
  /** 'defense' is the DC of a save that someone else's action rolls against. */
- kind:'save'|'defense'|'skill'|'perception';
- statistic:SaveKey|SkillKey|'perception'|'lore';
+ kind:'save'|'defense'|'skill'|'perception'|'ac';
+ statistic:SaveKey|SkillKey|'perception'|'lore'|'ac';
+ /** The skill someone rolls against this DC. */
+ against?:SkillKey;
  /** Native or authored action slug of the check being rolled. */
  action?:string;
  targetTraits?:readonly string[];
@@ -43,10 +46,14 @@ export interface OwnedCheck {
  weaponRank?:number;natural?:number;offGuard?:boolean;
  /** One damage type of an incoming hit. */
  damageType?:string;
+ /** This check is a roll for initiative. */
+ initiative?:true;
+ /** Perception to find a trap, or an object that is concealed. */
+ finding?:'trap'|'concealed-object';
  /** The caller reads a live body: worn armor and Rage are facts, not unknowns. */
  body?:true;
 }
-export type OwnedCheckOwner=FeatOwner&{
+export type OwnedCheckOwner=FeatOwner&Omit<CreatureOwner,'id'|'side'>&{
  traits?:readonly string[];
  conditions?:readonly {name:string;value?:number}[];
  persistentConditions?:readonly {name:string;value?:number}[];
@@ -54,10 +61,21 @@ export type OwnedCheckOwner=FeatOwner&{
  skills?:Partial<Record<string,number|{profRank?:number}>>;
  shieldRaised?:boolean;
  ancestry?:string;heritage?:string;playerAncestry?:string;playerHeritage?:string;
+ currentHp?:number;maxHp?:number;
  wearingArmor?:boolean;wornArmorCategory?:string;playerAttributes?:Partial<Record<string,number>>;
 };
 type Rule=Record<string,unknown>;
 export type OwnedRule={rule:Rule;index:number;record:SourceRecord};
+const noRules:readonly OwnedRule[]=[],creatureMemo=new WeakMap<object,readonly OwnedRule[]>();
+/** The passive abilities of a published creature, for the same reader. */
+function creatureRules(owner:OwnedCheckOwner):readonly OwnedRule[]{
+ const records=creatureRuleRecords(owner as CreatureOwner);
+ if(!records.length)return noRules;
+ const hit=creatureMemo.get(records);if(hit)return hit;
+ const out=records.flatMap(record=>record.system.rules.flatMap((rule,index)=>rule.ignored!==true&&kinds.has(String(rule.key))?[{rule,index,record:record as unknown as SourceRecord}]:[]));
+ creatureMemo.set(records,out);
+ return out;
+}
 type Truth=boolean|undefined;
 
 const registry=new RuleRegistry();
@@ -81,15 +99,23 @@ const attackActions=new Set(['disarm','escape','force-open','grapple','repositio
 const traditions=['arcane','divine','occult','primal'];
 /** Bare roll options that Foundry copies from the traits of the effect. */
 const bareEffectTraits=new Set(['air','arcane','auditory','cold','curse','darkness','death','disease','divine','earth','electricity','emotion','fear','fire','force',
- 'illusion','incapacitation','inhaled','light','linguistic','mental','occult','olfactory','poison','polymorph','possession','primal','shadow','sleep','sonic','visual','void','water']);
+ 'dream','illusion','incapacitation','inhaled','light','linguistic','mental','occult','olfactory','poison','polymorph','possession','primal','shadow','sleep','sonic','trap','visual','vitality','void','water']);
 const conditionSlugs=new Set(['blinded','clumsy','concealed','confused','controlled','dazzled','deafened','doomed','drained','dying','enfeebled','fascinated','fatigued','fleeing',
  'frightened','grabbed','hidden','immobilized','invisible','off-guard','paralyzed','petrified','prone','quickened','restrained','sickened','slowed','stunned','stupefied','unconscious','undetected','wounded']);
 const rankNames=['untrained','trained','expert','master','legendary'];
 
+/** Foundry toggles of a creature's own state, and the condition that holds it
+ * here. The last two have no way to begin, so they are simply not the case. */
+const creatureStates=new Map<string,string|undefined>([
+ ['construct-armor','Broken Construct Armor'],
+ ['self:effect:lost-red-cap',undefined],
+ ['turn-to-mist',undefined],
+]);
 /** Truth of one roll option at this check; undefined when nobody states it. */
 function optionTruth(option:string,owner:OwnedCheckOwner,check:OwnedCheck):Truth{
  const among=(values:readonly string[]|undefined,value:string):Truth=>values?.some(v=>slugify(v)===value||lower(v)===value)??(values?false:undefined);
- const action=foundryActionSlug(check.action);
+ // Looking for a trap or a concealed object is Seeking it.
+ const action=foundryActionSlug(check.action)??(check.finding?'seek':undefined);
  const [head,second,...rest]=option.split(':'),tail=rest.join(':');
  if(head==='action'&&second!=='trait'&&!tail)return action===undefined?undefined:action===second;
  if(option==='attack')return action===undefined||check.kind!=='skill'?undefined:attackActions.has(action);
@@ -103,6 +129,14 @@ function optionTruth(option:string,owner:OwnedCheckOwner,check:OwnedCheck):Truth
   if(option==='item:tag:anadi-fangs')return traits.includes('unarmed')&&lower(w.name)==='fangs'&&lower(owner.playerAncestry??owner.ancestry??'')==='anadi';
   if(second==='group')return w.group===undefined?undefined:w.group===tail;
   if(second==='category')return traits.includes('unarmed')?tail==='unarmed':w.weaponCategory===undefined?undefined:w.weaponCategory===tail;
+ }
+ if(option==='check:type:initiative')return check.initiative===true;
+ if(option==='check:statistic:base:perception')return check.kind==='perception';
+ if(head==='check'&&second==='statistic'&&check.against)return check.against===tail;
+ if(owner.side==='enemy'&&creatureStates.has(option))return (owner.conditions??owner.persistentConditions)?.some(c=>c.name===creatureStates.get(option));
+ if(check.finding){
+  if(['origin:trait:trap','target:trait:trap','seek-traps'].includes(option))return check.finding==='trap';
+  if(['target:condition:concealed','item:tag:object'].includes(option))return check.finding==='concealed-object';
  }
  if(option==='target:condition:off-guard'&&check.offGuard!==undefined)return check.offGuard;
  if(head==='check'&&check.natural!==undefined)return option==='check:roll:total:natural:'+check.natural;
@@ -141,6 +175,8 @@ function optionTruth(option:string,owner:OwnedCheckOwner,check:OwnedCheck):Truth
 function quantity(value:unknown,owner:OwnedCheckOwner,check:OwnedCheck):number|undefined{
  if(typeof value==='number')return value;
  if(value==='self:level')return owner.level;
+ if(value==='hp-remaining')return owner.currentHp;
+ if(value==='hp-percent')return owner.currentHp===undefined||!owner.maxHp?undefined:100*owner.currentHp/owner.maxHp;
  if(value==='target:level')return check.targetLevel;
  if(value==='target:distance')return check.distanceFt;
  const condition=typeof value==='string'&&/^self:condition:([a-z-]+)$/.exec(value);
@@ -203,6 +239,10 @@ const printedConditions:Readonly<Record<string,readonly unknown[]>>={
  'feats:UChWjUmCHLTny5QA':['self:trait:unholy'], // Sister of the Golden Erinys Dedication
  'feats:MOAThpfl92zO5p08':[{not:'item:category:unarmed'}], // Sacred Armaments
  'feats:vuApM8xHOZs4o6oS':[{not:'proficiency:untrained'}], // Spellmaster Dedication
+ // Creature abilities.
+ 'pathfinder-npc-core:qQzry7keeMVUzfpt/item:KRLpKVZ3AZwkE4cj':['seek-traps'], // Saboteur: Perception +10 to Find Traps
+ 'pathfinder-monster-core-2:zGdsQWq6uHjE7TSx/item:n4dCJw5of5Z0w0Qs':['spell'], // Tikbalang: Believe the Lie
+ 'pathfinder-npc-core:dkUu1Ua71kWcZBMd/item:hCwfJTcBjN8WoLif':['self:observed'], // Flamboyant Thief: Flamboyant Performance
 };
 const standing:OwnedCheck={kind:'skill',statistic:'athletics'};
 const holds=(r:OwnedRule,owner:OwnedCheckOwner,check:OwnedCheck):Truth=>truth([...list(r.rule.predicate??[]),...printedConditions[r.record.id]??[]],owner,check);
@@ -211,6 +251,7 @@ const noFeats:NonNullable<FeatOwner['feats']>=[];
 /** Check rules of every passive source this player character owns: exact feat
  * identities plus the class features its class and level always grant. */
 function ownedRules(owner:OwnedCheckOwner):readonly OwnedRule[]{
+ if(owner.side==='enemy')return creatureRules(owner);
  if(owner.side!==undefined&&owner.side!=='pc'||owner.masterCombatantId)return [];
  const feats=owner.feats??noFeats,key=JSON.stringify([owner.className,owner.level,owner.playerSubclass,owner.playerSpecials,owner.playerAncestry??owner.ancestry,owner.playerHeritage??owner.heritage,ownerFormulaFacts(owner)]);
  const cache=memo.get(feats)??memo.set(feats,new Map()).get(feats)!;
@@ -265,8 +306,10 @@ export function ownedStrikeModifiers(owner:OwnedCheckOwner,check:OwnedCheck,sele
  return ownedModifiers(owner,check,ownedRules(owner).filter(r=>sources.has(r.record.id)&&list(r.rule.selector).some(x=>selectorsHeld.includes(String(x)))));
 }
 const domains=(check:OwnedCheck):readonly string[]=>check.kind==='save'?['saving-throw',check.statistic]:
+ check.kind==='defense'&&check.statistic==='perception'?['perception-dc']:
  check.kind==='defense'?['saving-throw',check.statistic,check.statistic+'-dc']:
- check.kind==='perception'?['perception','perception-check','check']:
+ check.kind==='ac'?['ac']:
+ check.kind==='perception'?['perception','perception-check','check',...(check.initiative?['initiative']:[])]:
  check.statistic==='lore'?['lore','lore-skill-check','skill-check','check']:[check.statistic,check.statistic+'-check','skill-check','check'];
 /** The one selector value a saved class choice supplies, such as Path to Perfection's save. */
 const selectors=(rule:Rule,record:SourceRecord,owner:FeatOwner)=>list(rule.selector??rule.selectors).map(s=>{
@@ -298,10 +341,10 @@ function ownedModifiers(owner:OwnedCheckOwner,check:OwnedCheck,rules:readonly Ow
  return rules.flatMap(r=>{
   const {rule}=r;
   if(rule.key!=='FlatModifier'||!only(rule,['key','selector','type','value','predicate','slug','label','hideIfDisabled','ignored'])||
-   !['circumstance','status','item'].includes(String(rule.type))||holds(r,owner,check)!==true)return [];
+   !(['circumstance','status','item'].includes(String(rule.type))||rule.type===undefined&&owner.side==='enemy')||holds(r,owner,check)!==true)return [];
   const value=settledValue(r,owner,stated(owner,rule.value));
   if(!value)return [];
-  const modifier:NumericModifier={source:r.record.id,type:rule.type as NumericModifier['type'],value};
+  const modifier:NumericModifier={source:owner.side==='enemy'?r.record.id+'/rule:'+r.index:r.record.id,type:(rule.type??'untyped') as NumericModifier['type'],value};
   const adjusting=typeof rule.slug==='string'?rules.filter(a=>a.rule.key==='AdjustModifier'&&a.rule.slug===rule.slug):[];
   const adjustments:NumericModifierAdjustment[]=[];
   for(const a of adjusting){

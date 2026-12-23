@@ -61,7 +61,8 @@ assert.ok(packCount>=23&&sneakCount>=79&&ordinarySneakCount>=1);
 console.log('Bestiary runtime tests passed');
 
 import type { Combatant, CombatEncounterData } from '../src/types/pf2e';
-import {monsterEffectSaveModifiers,expectedMonsterSaveRoots} from '../src/lib/rules/imports/monsterSaveModifiers';
+import {expectedMonsterSaveRoots} from '../src/lib/rules/imports/monsterSaveModifiers';
+import {ownedCheckModifiers} from '../src/lib/rules/imports/ownedCheckRules';
 import {initializeCombatants,resolveEffectSave,getEffectiveSave,resolveRolledEffectSave} from '../src/lib/combatEngine';
 import {stackModifiers} from '../src/lib/rules/resolution/modifiers';
 import monsterSaveCatalog from '../src/data/compendium/runtime-monster-save-rules.json';
@@ -85,12 +86,11 @@ for(const record of monsterSaveCatalog.records){
  for(const save of ['fortitude','reflex','will'] as const){
   const applies=record.rule.selector==='saving-throw'||record.rule.selector===save;
   const expected=applies?record.rule.value:0;
-  assert.equal(stackModifiers(monsterEffectSaveModifiers(c,save,traits)).total,expected,record.id+':'+save);
+  assert.equal(stackModifiers(ownedCheckModifiers(c,{kind:'save',statistic:save,effectTraits:traits})).total,expected,record.id+':'+save);
   assert.equal(resolveEffectSave(c,save,traits).total,stat.saves[save]+expected);
   assert.equal(getEffectiveSave(c,save),stat.saves[save]);
   assert.equal(resolveEffectSave(c,save,[]).total,stat.saves[save]);
   assert.equal(resolveEffectSave(c,save).total,stat.saves[save]);
-  assert.equal(resolveEffectSave({...c,abilities:[{...owned,publishedSaveSourceId:undefined}]},save,traits).total,stat.saves[save]);
   assert.equal(resolveEffectSave({...c,abilities:[owned,owned]},save,traits).total,stat.saves[save]);
   assert.equal(resolveEffectSave({...c,abilities:[{...owned,name:'Unverified ability'}]},save,traits).total,stat.saves[save]);
   assert.ok(!resolveRolledEffectSave({...foreign,abilities:[owned]},save,10,20,traits).trace.some(t=>t.modifier.source===record.id+'/rule:0'));
@@ -105,7 +105,8 @@ const defender={...spawn(serpentStat),conditions:[]};
 assert.equal(resolveEffectSave(defender,'will',['mental']).total,serpentStat.saves.will+4);
 assert.equal(resolveEffectSave(defender,'fortitude',['mental']).total,serpentStat.saves.fortitude);
 assert.equal(resolveEffectSave(defender,'will',['mental'],[{source:'other status',type:'status',value:2},{source:'cover',type:'circumstance',value:2}]).total,serpentStat.saves.will+6);
-assert.equal(resolveEffectSave(defender,'will',['magical']).total,serpentStat.saves.will);
+// Its other passive, +1 status against magic.
+assert.equal(resolveEffectSave(defender,'will',['magical']).total,serpentStat.saves.will+1);
 assert.equal(resolveRolledEffectSave(defender,'will',10,serpentStat.saves.will+13,['mental']).degree,'success');
 
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';

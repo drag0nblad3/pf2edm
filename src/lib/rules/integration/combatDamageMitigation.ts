@@ -22,7 +22,8 @@ import {oracleCurseDefenses} from '../../oracleClass';
 import {actorDraconicResistance} from '../../versatileHeritageChoices';
 import { strikeExploit } from './thaumaturge';
 import {arcaneCascadeSpellResistance,stancePoisonResistance,stanceFireResistance} from '../../earlyClassFeatures';
-import { canonicalDamageType, damageTypeImmunity, physicalDamage, resolveDamagePackets } from '../../damagePackets';
+import {constructArmorHardness} from './publishedDamagePassives';
+import { canonicalDamageType, damageTypeImmunity, physicalDamage, reduceDamagePackets, resolveDamagePackets } from '../../damagePackets';
 import { breachedDefenseForTargetLeaf as breachedDefenseForTarget } from './priorityClassDefenses';
 import { marshalUndeadStrikeResistance } from './marshalFollowups';
 /** A validated transfer carries an already-resolved amount, not a new hit.
@@ -89,5 +90,11 @@ export function resolveCombatDamageMitigation(prev:readonly Combatant[],target:C
   const ignoring=(extra?.persistentRecovery??[]).filter(c=>c.ignoresResistance).map(c=>({sourceId:'persistent-damage',defenseType:canonicalDamageType(c.damageType??'bleed')}));
   const damageSource=ignoring.length?{...extra?.damageSource,resistanceIgnores:[...extra?.damageSource?.resistanceIgnores??[],...ignoring]}:extra?.damageSource;
   const result = resolveDamagePackets(defenseTarget,incoming,exploit,damageSource,{nowSeconds:extra?.nowSeconds});
+  // Construct armor: Hardness takes from what is left after the other defenses.
+  const hardness=constructArmorHardness(target);
+  if(hardness&&result.total>0){
+   const mitigatedPackets=reduceDamagePackets(result.mitigatedPackets,hardness);
+   return {...result,mitigatedPackets,total:Math.max(0,result.total-hardness),resistances:[...result.resistances,{type:'hardness',value:Math.min(hardness,result.total)}]};
+  }
  return result;
 }
