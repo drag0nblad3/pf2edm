@@ -23,7 +23,7 @@ import {timedConsumableFlySpeed,timedConsumableSpeedModifiers,timedConsumableSwi
 import {constructFlySpeed} from '../integration/constructCompanion';
 import {innovationArmorModifiers} from '../integration/inventorArmorInnovation';
 import {hasSuccessfulOverdrive} from '../integration/inventorOverdriveState';
-import {liveCompiledModifiers} from '../integration/liveCompiledEffects';
+import {liveGrantedSpeed,liveSpeedEqualsLand,liveCompiledModifiers} from '../integration/liveCompiledEffects';
 import {stackModifiers} from '../resolution/modifiers';
 import {timedConsumableWaterBreathing} from '../integration/timedConsumableEffects';
 import {reviewedSwimSpeed,waterFootprint,canUseSwim} from './waterMovement';
@@ -50,8 +50,7 @@ import { hasReviewedWispImmunity } from '../integration/wispSpellImmunity';
  * and fly Speed 50. Only acquired, source-verified actors receive it. */
 export function reviewedFlySpeed(actor:Combatant,nowSeconds?:number):number|undefined{
   const base=ownedMonsterFlySpeed(actor)??(hasReviewedWispImmunity(actor)?50:actor.alternateSpeeds?.fly??constructFlySpeed(actor)??ancestryFlight(actor)?.speed);
-  const granted=liveCompiledModifiers(actor,'base-fly-speed',undefined,{nowSeconds}).filter(m=>m.applicable!==false&&m.value>0).map(m=>m.value);
-  const best=Math.max(base??0,timedConsumableFlySpeed(actor.conditions,actor.speedFt)??0,...granted);
+  const best=Math.max(base??0,timedConsumableFlySpeed(actor.conditions,actor.speedFt)??0,liveGrantedSpeed(actor,'fly',nowSeconds)??0,liveSpeedEqualsLand(actor,'fly',nowSeconds)?actor.speedFt:0);
   return best>0?best:undefined;
 }
 /** Binary airborne movement: terrain reference follows the map, without an altitude field.
@@ -134,8 +133,8 @@ export function movementAllowanceFt(actor:Combatant,allCombatants:readonly Comba
   const effects=projectCombatConditions(actor);
   const alternate=mode==='swim'?reviewedSwimSpeed(actor):mode==='climb'?reviewedClimbSpeed(actor):customSpeedFt;
   if(mode==='swim'&&!canUseSwim(actor))return 0;
-  // The derived Swim Speed already includes live land modifiers; do not apply them twice.
-  const fraction=mode==='climb'||mode==='swim'?derivedSpeedFraction(actor,mode):undefined;
+  // A derived Speed already includes live land modifiers; do not apply them twice.
+  const fraction=mode==='climb'||mode==='swim'||mode==='fly'?derivedSpeedFraction(actor,mode):undefined;
   const derivedSpeed=fraction===undefined?undefined:Math.floor(movementAllowanceFt(actor,allCombatants,'stride',undefined,5,nowSeconds)*fraction);
   if(derivedSpeed!==undefined&&alternate===undefined)return derivedSpeed;
   // Encounter speed already includes the Strength reduction. Restore only
