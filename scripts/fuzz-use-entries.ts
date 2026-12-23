@@ -176,7 +176,7 @@ export function checkUseEntry(entry:CompiledEntry|undefined,doc:SourceDoc,random
    if(slower&&gets)must(movementAllowanceFt(find(before.id),[find(before.id)],'stride')===Math.max(5,movementAllowanceFt(before,[before],'stride')-slower),say+'the Speed penalty is missing');
   }
   const one=find(userToo?me.id:'near'),before=[me,...others].find(c=>c.id===one.id)!,gone=(c:Combatant,now:number)=>!same(measured(c,before,{nowSeconds:now} as never),{}).length&&c.tempHp===0;
-  const time=/(?:for|after) (?:the next )?(\d+) (round|minute|hour)/i.exec(text),seconds=time?Number(time[1])*{round:6,minute:60,hour:3600}[time[2] as 'round']:/until the start of your next turn/.test(text)?6:0;
+  const time=/(?:for|after) (?:the next )?(\d+) (round|minute|hour)/i.exec(text),seconds=time?Number(time[1])*{round:6,minute:60,hour:3600}[time[2] as 'round']:/until the start of your next turn/i.test(text)?6:0;
   if(!seconds){
    must(/until the end of your next turn/i.test(text),say+'the text states no length');
    const later=tickLiveCompiledEffects(one,[me.id],'end');
