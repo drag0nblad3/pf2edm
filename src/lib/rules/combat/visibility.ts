@@ -2,7 +2,7 @@ import {interiorLine} from '../effects/internalContainment';
 import {preciseWavesenseReaches} from '../integration/impreciseWaterSense';
 import {groundSenseReaches,preciseTremorsenseReaches} from '../integration/impreciseGroundSense';
 import {ownedRuleSenseRange} from '../imports/ownedSenseRules';
-import {ancestryScentRange} from '../../ancestryCombatPassives';
+import {ancestryEcholocationRange,ancestryScentRange} from '../../ancestryCombatPassives';
 import {classFeatRangedStrikeTargetDC} from './classFeatPassives';
 import {compiledSeeUnseen,hasCompiledTargetingConcealment} from '../effects/compiledEffects';
 import {nocturnalScentRange} from './levelSixClassFeats';
@@ -172,6 +172,9 @@ export function impreciseArchetypeSense(observer:Combatant,target:Combatant,tile
     !checkCreatureLine(observer,target,tiles,scent).blocked)return 'scent';
  const tremor=ownedRuleSenseRange(observer,'tremorsense');
  if(tremor!==undefined&&groundSenseReaches(observer,target,tiles,tremor))return 'tremorsense';
+ // Echolocation reads returning sound, so a deafened creature gets nothing.
+ const echo=Math.max(ownedRuleSenseRange(observer,'echolocation')??0,ancestryEcholocationRange(observer)??0);
+ if(echo&&!observer.conditions.some(c=>c.name==='Deafened')&&!checkCreatureLine(observer,target,tiles,echo).blocked)return 'echolocation';
  // Living and undead creatures both have the energy this sense reads.
  const life=ownedRuleSenseRange(observer,'lifesense');
  if(life!==undefined&&!target.traits?.some(t=>t.toLowerCase()==='construct')&&!checkCreatureLine(observer,target,tiles,life).blocked)return 'lifesense';

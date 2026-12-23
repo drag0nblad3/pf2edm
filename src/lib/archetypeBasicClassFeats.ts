@@ -120,7 +120,7 @@ function ownsDedicationRoot(pc: CharacterSheet, row: ResolvedClassFeatRow): bool
   return pc.feats.some((f) => f.publishedFeatSourceId === row.basicId || canonicalFeatName(f.name) === canonicalFeatName(row.basicName!));
 }
 
-function childNeedsSubChoice(feat: CompendiumFeat): boolean {
+export function childNeedsSubChoice(feat: CompendiumFeat): boolean {
   const rules = feat.sourceId ? lookupArchivedFeatMechanics(feat.sourceId)?.system.rules : undefined;
   if (Array.isArray(rules) && rules.some((rule) => rule && typeof rule === 'object' && rule.key === 'ChoiceSet')) return true;
   return /\b(?:choose|select|pick) (?:one|a|an|two|three|four|five|up to) (?:skill|spell|cantrip|feat|language|ancestry|weapon group|archetype|heritage|familiar ability|alchemical item|formula|lesson|deity|domain)\b/i.test(feat.d);

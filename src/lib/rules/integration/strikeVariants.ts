@@ -26,7 +26,15 @@ export interface StrikeVariant {
  /** Requirement and ownership; undefined when the Strike may proceed. */
  issue(attacker:Combatant,target:Combatant,weapon:WeaponAttack):string|undefined;
  attackModifiers?(attacker:Combatant,target:Combatant,weapon:WeaponAttack):NumericModifier[];
- damage?(attacker:Combatant,weapon:WeaponAttack):StrikeDamageContributions;
+ damage?(attacker:Combatant,weapon:WeaponAttack,target:Combatant):StrikeDamageContributions;
+ /** How many attacks it counts as for the multiple attack penalty. */
+ attacks?:2;
+ /** What the aim ignores. `hiddenDC` replaces the flat check against a hidden target. */
+ ignores?:{concealed?:true;hiddenDC?:5;lesserCover?:true};
+ /** Attack modifiers, by source, that do not apply to this Strike. */
+ suppresses?:readonly string[];
+ /** The weapon as this one Strike uses it. */
+ weapon?(weapon:WeaponAttack):WeaponAttack;
  /** Conditions placed on the target by a hit (critical when the Strike crits). */
  onHit?(attacker:Combatant,critical:boolean,turnOwnerId:string):ConditionInstance[];
  /** Board key (characterRules combatActionKey) that dispatches this variant. */
@@ -41,6 +49,7 @@ export const SYMPATHETIC_STRIKE='feat:sympathetic-strike';
 export const DUAL_HANDED_ASSAULT='feat:dual-handed-assault';
 import {TWIRLING_THROW} from './swashbucklerFinishers';
 export {TWIRLING_THROW};
+import {PUBLISHED_STRIKE_VARIANTS} from './publishedStrikeVariants';
 export const STRIKE_VARIANTS:readonly StrikeVariant[]=[
  // Head Stomp (PC1 rogue L4): unarmed melee Strike against a prone target;
  // a hit makes it stupefied 1 (2 on a crit) and off-guard until the end of your next turn.
@@ -78,9 +87,16 @@ export const STRIKE_VARIANTS:readonly StrikeVariant[]=[
   issue:(a,_t,w)=>!acquiredClassFeat(a,'witch','sympathetic strike',4)?'Acquired Sympathetic Strike required':!w.id.startsWith('witch-armament-')?"Sympathetic Strike uses one of your witch's armaments":undefined,
   onHit:(a,critical)=>{const value=critical?-2:-1;return [{name:'Sympathetic Strike',value:-value,vsId:a.id,sourceId:a.id,durationRounds:1,expiresOnId:a.id,expiresAt:'start',
    checkModifiers:(['save','reflex'] as const).map(selector=>({kind:'check' as const,selector,type:'circumstance' as const,value,anyEffectTraits:['hex']}))}];}},
+ ...PUBLISHED_STRIKE_VARIANTS,
 ];
 export const strikeVariantIds:readonly string[]=STRIKE_VARIANTS.map(v=>v.id);
 export const strikeVariant=(id:string)=>STRIKE_VARIANTS.find(v=>v.id===id);
+/** The flat check a Strike needs once the variant's aim is taken into account. */
+export function variantFlatCheckDC(id:string,state:string,dc:number):number{
+ const ignores=strikeVariant(id)?.ignores;
+ return state==='concealed'&&ignores?.concealed?0:state==='hidden'&&dc>5&&ignores?.hiddenDC?ignores.hiddenDC:dc;
+}
+export const variantIgnoresLesserCover=(id:string)=>strikeVariant(id)?.ignores?.lesserCover===true;
 export const strikeVariantByKey=(key:string)=>STRIKE_VARIANTS.find(v=>v.boardKey===key);
 export function strikeVariantIssue(id:string,attacker:Combatant,target:Combatant,weapon:WeaponAttack,mode:string,turnOwnerId:string|undefined):string|undefined{
  const v=strikeVariant(id);
@@ -103,6 +119,7 @@ export function withActivatedDamage(base:StrikeDamageContributions|undefined,ext
 }
 export function withVariantDamage(base:StrikeDamageContributions|undefined,extra:StrikeDamageContributions|undefined):StrikeDamageContributions|undefined{
  if(!extra)return base;
- return {...base,...extra,diceOverrides:[...base?.diceOverrides??[],...extra.diceOverrides??[]],
+ const damageModifiers=[...base?.damageModifiers??[],...extra.damageModifiers??[]],activatedDamage=[...base?.activatedDamage??[],...extra.activatedDamage??[]];
+ return {...base,...extra,...(damageModifiers.length?{damageModifiers}:{}),...(activatedDamage.length?{activatedDamage}:{}),diceOverrides:[...base?.diceOverrides??[],...extra.diceOverrides??[]],
   ...(base?.baseDamageAdjustment!==undefined||extra.baseDamageAdjustment!==undefined?{baseDamageAdjustment:(base?.baseDamageAdjustment??0)+(extra.baseDamageAdjustment??0)}:{})};
 }
