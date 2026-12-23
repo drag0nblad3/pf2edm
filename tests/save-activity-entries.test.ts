@@ -2,6 +2,9 @@ import assert from 'node:assert/strict';
 import {readSaveActivity as readRaw} from '../scripts/extract-prose-ir.mjs';
 import {archiveDocs,archiveGlossary,compileEntry,type SourceDoc} from '../scripts/compile-entries';
 import {checkSaveEntry,publishedSave} from '../scripts/fuzz-save-entries';
+import {readCriticalRecharge,readStrikeSeries} from '../scripts/entry-creature-strikes';
+import {checkRechargeEntry,checkSeriesEntry,publishedRecharge,publishedSeries,type PublishedSeries} from '../scripts/fuzz-creature-strikes';
+import {compiledStrikeSeries} from '../src/lib/rules/imports/compiledCreatureStrikes';
 import {checkAuraEntry,publishedAura,type PublishedAura} from '../scripts/fuzz-aura-entries';
 import {applyAuraMet,auraContacts,enterAuras,grantAuraRecovery,settleAuraContact} from '../src/lib/rules/integration/creatureSaveAuras';
 import {settleRetch} from '../src/lib/rules/integration/conditionRecoveryActions';
@@ -276,5 +279,32 @@ for(const [what,result] of Object.entries({
  assert.deepEqual(applyAuraMet(arrived,met.changes[0],g),met.state,'the receipt replays');
  const forged={...met.changes[0],data:{...met.changes[0].data as object,degree:'success'}} as typeof met.changes[0];
  assert.throws(()=>applyAuraMet(arrived,forged,g),/differs from its receipt/);
+}
+// 6. A creature's own Strikes, several in one activity or recharging a breath.
+{
+ const strikes=['Claw','Tail','Horn'],frenzy='The dragon makes two claw Strikes and one tail Strike in any order.';
+ assert.deepEqual(readStrikeSeries(frenzy,strikes),{weapons:['Claw','Claw','Tail'],min:3,penalty:0,count:'each',timing:'sequential'});
+ for(const [text,own] of [[frenzy,['Claw']],[frenzy,['Claw','Claws','Tail']],[frenzy+' The target is then Prone.',strikes],['The dragon makes two claw Strikes, each targeting a different creature. Its reach increases to 20 feet for these Strikes.',strikes]] as const)assert.equal(readStrikeSeries(text,own),undefined,text);
+ const toggle={key:'RollOption',toggleable:true,option:'flurry'},minus=(value:number)=>[toggle,{key:'FlatModifier',predicate:['flurry'],selector:'claw-attack',value}];
+ const flurry="The beast makes up to three claw Strikes at a -2 penalty, each against a different target. These attacks count toward the beast's multiple attack penalty, but the multiple attack penalty doesn't increase until after it makes all its attacks.";
+ assert.deepEqual(readStrikeSeries(flurry,strikes,minus(-2)),{weapons:['Claw','Claw','Claw'],min:1,penalty:-2,count:'each',timing:'deferred'});
+ assert.equal(readStrikeSeries(flurry,strikes,minus(-1)),undefined,'text and rule must agree');
+ assert.deepEqual(readCriticalRecharge('Whenever they score a critical hit with a Strike, the dragon chooses to either recharge Disruptive Breath or regain one expended spontaneous spell slot.',['Disruptive Breath']),{ability:'Disruptive Breath',unplayed:['or regain one expended spontaneous spell slot']});
+ assert.equal(readCriticalRecharge('The dragon recharges their Poison Breath whenever they score a critical hit with a Strike.',['Fire Breath']),undefined);
+
+ const horned='pathfinder-monster-core:5lbXQ6MSn4AndglU',gug=[...compiledStrikeSeries].find(([,s])=>s.name==='Furious Claws')![0],flytrap='pathfinder-monster-core:vRAdYovWcy2euwuL';
+ for(const d of archiveDocs('data/pf2e-source'))if([horned,gug,flytrap].includes(d.id))roots.set(d.id,d);
+ const series=(root:string,name:string,change:Partial<PublishedSeries>={})=>{const doc=roots.get(root)!.items!.find(i=>i.name===name)!;return checkSeriesEntry(findCompiledEntry(doc.id!)!,doc,new SeededRandom(5),12,{...publishedSeries(doc),...change});};
+ for(const [root,name] of [[horned,'Draconic Frenzy'],[gug,'Furious Claws'],[flytrap,'Hungry Flurry']])assert.deepEqual([series(root,name).failures,series(root,name).gaps],[[],[]],name);
+ for(const [what,result] of Object.entries({
+  weapons:series(horned,'Draconic Frenzy',{names:['claw','horn','horn']}),
+  penalty:series(flytrap,'Hungry Flurry',{penalty:0}),
+  timing:series(horned,'Draconic Frenzy',{later:true}),
+  count:series(gug,'Furious Claws',{asOne:true}),
+  targets:series(flytrap,'Hungry Flurry',{apart:false}),
+ }))assert.ok(result.failures.length,'a wrong series '+what+' is noticed');
+ const momentum=roots.get(horned)!.items!.find(i=>i.name==='Draconic Momentum')!,recharged=checkRechargeEntry(findCompiledEntry(momentum.id!)!,momentum,new SeededRandom(5),16);
+ assert.deepEqual([recharged.failures,recharged.gaps],[[],[]]);
+ assert.equal(publishedRecharge(momentum),'Poison Breath');
 }
 console.log('Monster save abilities: '+compiledSaveActivities.length+' compiled from creature text; '+checked+' bound and greenlit by native execution; fail-closed shapes rejected passed');

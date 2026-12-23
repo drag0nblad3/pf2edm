@@ -5,16 +5,10 @@ import {lookupCreature} from '../../bestiary';
 import {projectEnemyTemplate} from '../../pf2eRules';
 import {creatureTemplateAdjustment,validCreatureTemplate} from '../core/creatureTemplate';
 import {abilityResourceIssue,resetCoolingAbilityResource,validAbilityFrequency} from './abilityResources';
+import {compiledCriticalRecharges} from '../imports/compiledCreatureStrikes';
 import {compiledSaveActivities} from '../imports/compiledSaveActivities';
 
 export const STRIKE_CRITICAL_RECHARGE='strike.critical-recharge';
-// Exact embedded passive and breath occurrences, reviewed against the pinned
-// archive. The source Note itself is not execution; its complete prose is.
-const cohorts=[
- {roots:['pathfinder-monster-core:5lbXQ6MSn4AndglU','pathfinder-monster-core:ioi5L2CAM6q9aWKJ','pathfinder-monster-core:DZoKH4IXR4zeNxoa'],item:'XhU4mCNUkX4dqLS7',breathItem:'VPryni3E3RGw5MdV',breath:'Poison Breath'},
- {roots:['pathfinder-monster-core:CXoAvRxBt3bJ5IZQ','pathfinder-monster-core:hybmXlTxljL9L1dW','pathfinder-monster-core:KdUMMd6ol83JpP62'],item:'EkcaWZenNTH0adjS',breathItem:'S1Ztj3jcXHNboSRl',breath:'Avalanche Breath'},
- {roots:['pathfinder-monster-core-2:X4zhNBhgxE74TPb5','pathfinder-monster-core-2:0CCsMvCrYxTCMYrh','pathfinder-monster-core-2:XOmx4kDjRW47dc9Z'],item:'gnFWINeBp8o39lnC',breathItem:'WdFNthO0BdxIqruL',breath:'Cogitation Breath'},
-];
 const prefix='Published rule (manual unless separately automated): ';
 const slug=(a:{name:string;slug?:string|null})=>a.slug??a.name.trim().toLowerCase().replace(/[\s_]+/g,'-');
 type CompactAbility=NonNullable<ReturnType<typeof lookupCreature>>['abilities'][number];
@@ -26,16 +20,15 @@ function exactAbility(list:readonly EnemyAbility[]|undefined,a:CompactAbility):b
   v.description===prefix+a.text&&JSON.stringify([...(v.traits??[])].sort())===JSON.stringify([...a.traits].sort());
 }
 function profile(rootId:string,abilities:readonly EnemyAbility[]|undefined){
- const c=cohorts.find(v=>v.roots.includes(rootId)),root=lookupCreature(rootId);
+ const c=compiledCriticalRecharges.get(rootId),root=lookupCreature(rootId);
  if(!c||!root)return;
- const passive=root.abilities.filter(a=>a.name==='Draconic Momentum'&&a.action==='passive'&&a.actions===null&&!a.traits.length&&a.text==='The dragon recharges their '+c.breath+' whenever they score a critical hit with a Strike.');
- const breath=root.abilities.filter(a=>a.name===c.breath&&a.action==='action');
+ const passive=root.abilities.filter(a=>a.name===c.name&&a.action==='passive'),breath=root.abilities.filter(a=>a.name===c.ability&&a.action==='action');
  if(passive.length!==1||breath.length!==1||!exactAbility(abilities,passive[0])||!exactAbility(abilities,breath[0]))return;
- const rows=compiledSaveActivities.filter(v=>v.id===rootId+'/item:'+c.breathItem&&v.parentId===rootId&&v.name===c.breath&&v.level===root.level);
+ const rows=compiledSaveActivities.filter(v=>v.parentId===rootId&&v.name===c.ability);
  if(rows.length!==1)return;
  const row=rows[0],policy:unknown=row.mechanics.frequency;
  if(!validAbilityFrequency(policy)||policy==='unlimited'||policy.kind!=='recharge'||policy.clock!=='round')return;
- return {sourceId:rootId+'/item:'+c.item,key:'monster-save:'+rootId+'/'+slug(row),policy,level:root.level};
+ return {sourceId:c.sourceId,key:'monster-save:'+rootId+'/'+slug(row),policy,level:root.level};
 }
 /** The encounter placement independently authorizes the source; a copied
  * passive is inert. Shared by the event planner and AI availability query. */
