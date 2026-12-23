@@ -29,7 +29,7 @@ import {extinguishSubmergedFire} from './persistentDamage';
 import {waterSprintRank} from '../combat/waterSprint';
 import {REFILL_RESERVOIR,reservoirWeapon,reservoirRefillIssue} from './strikeAffliction';
 import {nativePrimitiveTimedModifier} from './nativePrimitiveTimedModifier';
-import {wornDailyDefinitions,wornDailyHealingEligible,wornDailyTimedEligible,applyWornDailySpend,WORN_DAILY_SPEND} from './wornDailyActivations';
+import {wornModifierSource,wornUseOf,wornUseEligible,applyWornUseSpend,applyWornTimedGrant,WORN_TIMED_GRANT,WORN_USE_SPEND} from './wornUses';
 import {TUNNEL_WALL} from './fighterStances';
 import {tranceActions,bindTranceAction} from './spiritTrance';
 import {repelSource} from './armedDefense';
@@ -173,7 +173,7 @@ export const reviewedOrdinaryHealing=nativePrimitiveHealing(id=>getBasicCombatRe
    origin,
    recipient,
    source
- )=>wornDailyDefinitions.some(d=>d.source.id===source.id)?wornDailyHealingEligible(state,origin,recipient,source.id):source.id===MEDIC?medicEligible(state,origin,recipient):source.id===RESTORATIVE_FAMILIAR?restorativeEligible(state,origin,recipient):origin===recipient&&state.some(a=>a.id===origin&&
+ )=>wornUseOf(source.id)?wornUseEligible(state,origin,recipient,wornUseOf(source.id)!):source.id===MEDIC?medicEligible(state,origin,recipient):source.id===RESTORATIVE_FAMILIAR?restorativeEligible(state,origin,recipient):origin===recipient&&state.some(a=>a.id===origin&&
    (source.id===ADMINISTER_AMBIENT?ownsRecovery(a):source.id===REVIVIFYING_MUTAGEN?ownsRevivifyingMutagen(a):source.id===WISP_FEED&&resourceSpendEligible(a,source))),
  undefined,undefined,(state,origin,_recipient,source,formula)=>source.id===MEDIC?state.find(a=>a.id===origin)!.medicRank+'d8':
  source.id===RESTORATIVE_FAMILIAR?state.find(a=>a.id===origin)!.restorativeFamiliarDice+'d8':source.id===ADMINISTER_AMBIENT?
@@ -181,11 +181,12 @@ export const reviewedOrdinaryHealing=nativePrimitiveHealing(id=>getBasicCombatRe
 import {applyFanFeintChange,FAN_FEINT_CHANGE} from './fanDancerFeint';
 import {applyScoutFeintChange,SCOUT_FEINT_CHANGE} from './scoutsCharge';
 export function reviewedWornTimedModifier(g:RetchGeometry){
- return nativePrimitiveTimedModifier(id=>getBasicCombatRegistry().action(id),(state,origin,recipient,source)=>wornDailyTimedEligible(state,origin,recipient,source.id,g),{encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId});
+ return nativePrimitiveTimedModifier(id=>getBasicCombatRegistry().action(id),(state,origin,recipient,source)=>!!wornUseOf(source.id)&&wornUseEligible(state,origin,recipient,wornUseOf(source.id)!,g),{encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId,...(g.nowSeconds===undefined?{}:{nowSeconds:g.nowSeconds})},false,wornModifierSource);
 }
 function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneration?:RegenerationDamageAuthority,geometry?:RetchGeometry,tiles:Map<string,GridTile>|undefined=geometry?.tileMap,board:import('../../../types/pf2e').CombatEncounterData|undefined=geometry?.encounter): Combatant[] {
   if(change.type===AREA_FIRE_EXTINGUISH)return applyAreaFireExtinguish(state,change,geometry);
-  if(change.type===WORN_DAILY_SPEND)return applyWornDailySpend(state,change,geometry);
+  if(change.type===WORN_USE_SPEND)return applyWornUseSpend(state,change,geometry);
+  if(change.type===WORN_TIMED_GRANT)return applyWornTimedGrant(state,change,geometry);
   if(change.type==='primitive.native-timed-modifier'){
    if(!geometry)throw Error('Missing worn modifier clock');
    return reviewedWornTimedModifier(geometry).mutate([...state],change);
@@ -216,7 +217,7 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
   if(change.type===USE_INTERVAL||change.type===RECOVERY_CHECK)return applyRecoveryChange(state,change,id=>getBasicCombatRegistry().action(id),geometry);
   if(change.type===MUTAGEN_END)return applyMutagenEnd(state,change);
   if(change.type===reviewedOrdinaryHealing.contract.handler.type){
-    if(wornDailyDefinitions.some(d=>d.source.id===change.source.id)&&(!geometry||!wornDailyHealingEligible(state,String(change.data.originId),change.entityId,change.source.id,geometry)))throw Error('Worn healing target unavailable');
+    if(wornUseOf(change.source.id)&&(!geometry||!wornUseEligible(state,String(change.data.originId),change.entityId,wornUseOf(change.source.id)!,geometry)))throw Error('Worn healing target unavailable');
     const healed=reviewedOrdinaryHealing.mutate([...state],change);
     if(change.source.id===MEDIC){
       if(geometry?.turnOwnerId!==change.entityId)throw Error('Medic requires the master’s turn');

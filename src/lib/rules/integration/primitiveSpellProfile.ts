@@ -19,6 +19,10 @@ const illuminationRow=(row:{profiles:unknown})=>Object.values(row.profiles as Re
 // A next-attack fortune row replaces the legacy self-condition marker of the same name.
 const fortuneRow=(row:{profiles:unknown},name:string)=>Object.values(row.profiles as Record<string,unknown>).every(p=>Array.isArray(p)&&p.length===1&&isRecord(p[0])&&p[0].primitive==='effect.next-attack-fortune'&&isRecord(p[0].input)&&p[0].input.grant===name);
 /** Select a pinned declarative program by source, rank and mode. */
+/** An item that gives a spell's effects for its own time replaces the spell's
+ * duration; a program with an effect that states none is not run. */
+const withDuration=(steps:unknown,seconds:number):unknown=>Array.isArray(steps)&&steps.every(s=>isRecord(s)&&isRecord(s.input)&&isRecord(s.input.duration))&&seconds%60===0?
+ steps.map(s=>({...s,input:{...s.input,duration:{value:seconds/60,unit:'minute'}}})):undefined;
 export function primitiveSpellRow(spell:SpellEntry,caster:Combatant,cost:number,programChoice?:string){
  const row=rows.find(r=>r.sourceId===spell.publishedSpellSourceId),hit=lookupCompendiumSpell(spell.name);
  const allocated=row&&'allocation' in row?row.allocation:undefined;
@@ -52,7 +56,8 @@ export function primitiveSpellRow(spell:SpellEntry,caster:Combatant,cost:number,
  const spellEffectCounteract='spellEffectCounteract' in row&&row.spellEffectCounteract===true;
  const counteractEffectId=spellEffectCounteract&&typeof programChoice==='string'&&programChoice.length>0?programChoice:undefined;
  const template=selected?selectPrimitiveSpellProgram(row,rank,programChoice):(programChoice===undefined||secondaryRecipientId||chosenWeaponId||strikeWeaponId||directionKey||counteractEffectId)?((vital&&cost===3&&'areaProfiles' in row?row.areaProfiles:vital&&cost===2&&'rangedProfiles' in row?row.rangedProfiles:row.profiles) as Record<string,unknown>)[String(rank)]:undefined;
- const steps='weaponStrike' in row&&row.weaponStrike==='spellcasting'?Array.isArray(template)?lowerWeaponStrikeSteps(template,caster,strikeWeaponId,caster.spellcasters?.find(sc=>sc.castingType!=='innate')?.ability):undefined:directionKey?lowerChosenDirection(template,directionKey):template;
+ const lowered='weaponStrike' in row&&row.weaponStrike==='spellcasting'?Array.isArray(template)?lowerWeaponStrikeSteps(template,caster,strikeWeaponId,caster.spellcasters?.find(sc=>sc.castingType!=='innate')?.ability):undefined:directionKey?lowerChosenDirection(template,directionKey):template;
+ const steps=activation?.seconds===undefined?lowered:withDuration(lowered,activation.seconds);
  // A hostile attack variant (Ignition melee/ranged) is chosen per cast and
  // carries its own range; it has no ally target maximum.
  const variantRange=selected&&row.target==='enemy'&&'variantRanges' in row?(row.variantRanges as unknown as Record<string,number|undefined>)[programChoice??'']:undefined;

@@ -1,5 +1,5 @@
 import {settleContainmentDamageRupture} from './internalContainment';
-import {corrosiveCriticalShieldDamage} from './propertyRuneRiders';
+import {corrosiveCriticalShieldDamage,shockArcTargets} from './propertyRuneRiders';
 import {prepareAutomaticShieldBlock} from './automaticShieldBlock';
 import {strikeDamageInput} from './strikeDamageInput';
 import {settleInnerFireStrike} from './innerFireContact';
@@ -26,13 +26,12 @@ import {settleStrikeContactRetaliation} from './strikeContactRetaliation';
 import type {StrikeGeometry} from './atomicStrike';
 import {strikeSource,INTIMIDATING_STRIKE,LEECH_CLIP,STRIKE} from './atomicStrike';
 import {ownsAmbersoul} from '../../ancestryCombatPassives';
-import {creatureDistanceFt} from '../combat/gridGeometry';
 
 const json=(value:unknown)=>JSON.parse(JSON.stringify(value)) as Json;
 function event(instance:ActionInstance,phase:RuleEvent['type'],targetId:string,data:RuleEvent['data']):RuleEvent{
  return {id:instance.id+':'+phase,type:phase,transactionId:instance.rootId,actorId:instance.actorId,actionId:STRIKE,targetIds:[targetId],instance,data};
 }
-export interface PendingStrikeDamage { strikeWeaponId?:string; criticalEquipmentWeaponId?:string; shockArcDamage?:number; tigerPushWeaponId?:string; aquaticResistance?:boolean; lifelinkOwnerId?:string; saveRider?:StrikeSaveRiderPlan; crashStrike?:{weaponId:string;targetId:string}; targetId:string; damageType:string; packets:DamagePacket[]; persistent:DamageComponent[]; critical:boolean; attackerId:string; turnOwnerId:string; blockHardness?:number; magicShieldHardness?:number; phaseFamiliarResistance?:number; reactionResistance?:number; reactionDamageIncrease?:number; criticalAttack?:boolean; nonlethal?:boolean; orcFerocity?:true|string; damageSource?:DamageSourceContext; boneArmor?:BoneArmorPlan; splashFollowup?:StrikeSplashFollowup; criticalFollowup?:CriticalFollowup; pressMove?:PressMovePlan; affliction?:StrikeAfflictionPlan; sacrifice?:{casterId:string;amount:number} }
+export interface PendingStrikeDamage { strikeWeaponId?:string; criticalEquipmentWeaponId?:string; shockArcDamage?:number; shockArcTargetIds?:readonly string[]; tigerPushWeaponId?:string; aquaticResistance?:boolean; lifelinkOwnerId?:string; saveRider?:StrikeSaveRiderPlan; crashStrike?:{weaponId:string;targetId:string}; targetId:string; damageType:string; packets:DamagePacket[]; persistent:DamageComponent[]; critical:boolean; attackerId:string; turnOwnerId:string; blockHardness?:number; magicShieldHardness?:number; phaseFamiliarResistance?:number; reactionResistance?:number; reactionDamageIncrease?:number; criticalAttack?:boolean; nonlethal?:boolean; orcFerocity?:true|string; damageSource?:DamageSourceContext; boneArmor?:BoneArmorPlan; splashFollowup?:StrikeSplashFollowup; criticalFollowup?:CriticalFollowup; pressMove?:PressMovePlan; affliction?:StrikeAfflictionPlan; sacrifice?:{casterId:string;amount:number} }
 export function finishStrikeDamage(state:readonly Combatant[],instance:ActionInstance,plan:PendingStrikeDamage,random:RandomSource,regeneration?:RegenerationDamageAuthority,geometry?:StrikeGeometry){
  const amount=plan.packets.reduce((n,p)=>n+p.amount,0),recoveryDice:number[]=[];
  const roll=dieRollerFromRandom(random);
@@ -74,10 +73,7 @@ export function finishStrikeDamage(state:readonly Combatant[],instance:ActionIns
      const primaryTarget=settled.find(c=>c.id===plan.targetId)??state.find(c=>c.id===plan.targetId);
      const attacker=settled.find(c=>c.id===plan.attackerId)??state.find(c=>c.id===plan.attackerId);
      if(primaryTarget&&attacker){
-       const arcTargets=settled
-         .filter(c=>c.id!==primaryTarget.id&&c.id!==attacker.id&&!c.defeated&&!c.mergedFamiliar&&(c.side==='enemy')!==(attacker.side==='enemy')&&creatureDistanceFt(primaryTarget,c)<=10)
-         .sort((a,b)=>creatureDistanceFt(primaryTarget,a)-creatureDistanceFt(primaryTarget,b)||a.id.localeCompare(b.id))
-         .slice(0,2);
+       const arcTargets=shockArcTargets(settled,attacker,primaryTarget,plan.shockArcTargetIds);
        for(const [idx,arcTarget] of arcTargets.entries()){
          const hpBefore=arcTarget.currentHp;
          const arcDice:number[]=[];
