@@ -105,7 +105,7 @@ export function useTacticalBoardPresentationState(encounter: CombatEncounterData
   const castChoiceRef = useRef<CastSelection | null>(null);
   const [actionQuery, setActionQuery] = useState<ActionListQuery>(DEFAULT_ACTION_LIST_QUERY);
   const [pinnedActions, setPinnedActions] = useState<Record<string, string[]>>(() => loadPinnedActions());
-  const [abilityAimDraft,setAbilityAimDraft]=useState<{kind:'breath'|'psi'|'area';mode?:PsiBurstMode;ability?:AreaAbility;aim:{x:number;y:number}|null}|null>(null);
+  const [abilityAimDraft,setAbilityAimDraft]=useState<{kind:'breath'|'psi'|'area';mode?:PsiBurstMode;ability?:AreaAbility;aim:{x:number;y:number}|null;first?:{x:number;y:number};path?:readonly {x:number;y:number}[]}|null>(null);
   const [boardAim,setBoardAim]=useState<{x:number;y:number}|null>(null);
   const [spellAimTargetId,setSpellAimTargetId]=useState<string|null>(null);
   const [spellHoverTile, setSpellHoverTile] = useState<{ x: number; y: number } | null>(null);

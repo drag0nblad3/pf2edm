@@ -31,7 +31,7 @@ const use=(state:Combatant[],choice:PlayerSaveChoice,g=field(),roll=.5)=>routePl
 {
  const state=[user(LAVA),foe,friend],held=heldAreaAbility(state[0],'copy');
  assert.deepEqual(held,{kind:'item-activity',sourceId:LAVA});
- const lava={kind:'item-activity',sourceId:LAVA} as const,aim=(at?:{x:number;y:number},g=field())=>aimAreaAbility(state,state[0],lava,at,g)!;
+ const lava={kind:'item-activity',sourceId:LAVA} as const,aim=(at?:{x:number;y:number},g=field())=>aimAreaAbility(state,state[0],lava,{aim:at},g)!;
  const shown=aim({x:8,y:5});
  assert.equal(shown.summary,'20-foot burst within 70 ft · 5d6 fire · basic Reflex DC 21');
  assert.equal(shown.usesUp,'Uses it up');
@@ -47,7 +47,7 @@ const use=(state:Combatant[],choice:PlayerSaveChoice,g=field(),roll=.5)=>routePl
  assert.match(aim({x:8,y:5},field(walls)).issue!,/out of range or blocked/);
  assert.match(String(heldAreaAbility({...state[0],heldItemHands:{}},'copy')),/Draw it/);
  // It surrounds its user, so there is nothing to aim.
- const egg=user(EGG),around=aimAreaAbility([egg,foe],egg,{kind:'item-activity',sourceId:EGG},undefined,field())!;
+ const egg=user(EGG),around=aimAreaAbility([egg,foe],egg,{kind:'item-activity',sourceId:EGG},{},field())!;
  assert.ok(around.around&&around.targetIds.includes('foe')&&around.choice&&!('aim' in around.choice));
 }
 // A repeated request neither rolls nor spends: the copy it named is gone.

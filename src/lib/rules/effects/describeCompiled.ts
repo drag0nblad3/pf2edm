@@ -45,11 +45,11 @@ function outcome(o:Data,harms:boolean):string{
  return [harms&&share(o.damageMultiplier),...(o.persistent??[]).map((p:Data)=>(p.persistentMultiplier===0.5?'half of ':p.persistentMultiplier===2?'double ':'')+p.formula+' persistent '+p.type),
   ...(o.conditions??[]).map(condition),push&&(push.direction==='away'?'pushed ':'pulled ')+push.feet+' ft'].filter(Boolean).join(', ');
 }
+const isBasic=(table:Data)=>!table.criticalSuccess?.damageMultiplier&&table.success?.damageMultiplier===0.5&&table.failure?.damageMultiplier===1&&table.criticalFailure?.damageMultiplier===2;
+/** What each result brings; a basic save's own damage steps go without saying. */
 function outcomes(table:Data,ds:readonly unknown[]):string[]{
- const at=(k:string)=>outcome(table[k]??{},ds.length>0),basic=at('criticalSuccess')===''&&at('success')==='half damage'&&at('failure')==='full damage'&&at('criticalFailure')==='double damage';
- return basic?[]:Object.keys(degrees).map(k=>({k,text:at(k)})).filter(x=>x.text).map(x=>upper(degrees[x.k])+': '+x.text);
+ return Object.keys(degrees).map(k=>({k,text:outcome(table[k]??{},ds.length>0&&!isBasic(table))})).filter(x=>x.text).map(x=>upper(degrees[x.k])+': '+x.text);
 }
-const isBasic=(table:Data)=>table.success?.damageMultiplier===0.5&&table.failure?.damageMultiplier===1&&table.criticalFailure?.damageMultiplier===2;
 function area(t:Data):string{
  if(t.kind!=='area')return (t.upTo?'Up to '+t.upTo+' creatures':'1 creature')+' within '+t.rangeFt+' ft';
  const away=t.shape==='burst'||t.rangeFt>t.sizeFt;
@@ -326,5 +326,5 @@ export function describeCreatureAbility(root:string|undefined,name:string):strin
 }
 /** The same cards as sections of an inspect sheet. */
 export const cardSections=(cards:readonly ActivityCard[])=>cards.map(c=>({
- heading:(cards.length>1?c.title:'What it does')+(c.cost?' · '+c.cost:''),body:c.lines.join('\n'),
+ heading:cards.length>1?c.title+(c.cost?' · '+c.cost:''):'What it does',body:c.lines.join('\n'),
 }));

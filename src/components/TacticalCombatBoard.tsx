@@ -3,7 +3,7 @@ import {looseItemGeometry} from '../lib/rules/integration/basicCombatActions';
 import {PICKUP_ITEM,RELEASE_ITEM} from '../lib/rules/integration/unattendedItems';
 import {containedById} from '../lib/rules/effects/internalContainment';
 import {projectLinkedCombatantEncounter} from '../lib/rules/integration/linkedCombatants';
-import {aimAreaAbility,heldAreaAbility,type AreaAbility} from '../lib/rules/integration/playerSaveAbilities';
+import {aimAreaAbility,drawFlight,heldAreaAbility,type AreaAbility} from '../lib/rules/integration/playerSaveAbilities';
 import {activateAmmunitionRequest,chooseAmmunitionWeapon} from '../lib/rules/integration/ammunitionActivation';
 import {applyCoatingRequest,chooseCoatingTarget} from '../lib/rules/integration/itemCoating';
 import {activateAffixedIssue,activateAffixedOptions,activateAffixedRequest} from '../lib/rules/integration/affixedArmorActivation';
@@ -692,12 +692,13 @@ function useTacticalBoardController({
   const {resolveDragonbloodBreath,resolvePsiBurst}=createBoardPlayerSaveActions({activeCombatant,turnOwner,combatants,round,nowSeconds:encounterRoundSeconds(trustedStartSeconds,round),encounter,tileMap,lightSources,darknessZones,blocked:()=>interactionBlocked()||!!pendingSpellCast,tryNativeAbility,setCombatants,setReachSpellActive,applyDamageToCombatant,pushLog});
   const selectAbilityAim=(x:number,y:number)=>{
     if(interactionBlocked()||!abilityAimDraft)return;
+    if(abilityAimDraft.ability?.kind==='flying-flame'){if(activeCombatant){const path=drawFlight(activeCombatant,abilityAimDraft.path??[],{x,y});setAbilityAimDraft({...abilityAimDraft,path,aim:path.at(-1)??null});}return;}
     setAbilityAimDraft({...abilityAimDraft,aim:{x,y}});
   };
   const abilityAimTarget=abilityAimDraft?.aim&&activeCombatant?combatants.find(c=>visiblePlanningTarget(activeCombatant,c)&&occupiesSquare(c,abilityAimDraft.aim!.x,abilityAimDraft.aim!.y)):undefined;
   const dragonBreath=activeCombatant?.eidolonFeatureSourceId===DRAGON_EIDOLON;
   const areaGeometry=abilityAimDraft?.kind==='area'?boardStrikeGeometry().strike:undefined;
-  const areaAim=abilityAimDraft?.ability&&areaGeometry&&activeCombatant?aimAreaAbility(combatants,activeCombatant,abilityAimDraft.ability,abilityAimDraft.aim,areaGeometry):undefined;
+  const areaAim=abilityAimDraft?.ability&&areaGeometry&&activeCombatant?aimAreaAbility(combatants,activeCombatant,abilityAimDraft.ability,abilityAimDraft,areaGeometry):undefined;
   const abilityAimPreview=areaAim?{area:{cells:areaAim.cells??new Set<string>()},targets:areaAim.targetIds.map(id=>({id}))}:abilityAimDraft?.aim&&activeCombatant&&turnOwner?
     abilityAimDraft.kind==='breath'?(dragonBreath?planEidolonDragonBreath:planDragonbloodBreath)(combatants,activeCombatant.id,turnOwner.id,round,abilityAimDraft.aim,encounter,tileMap):undefined:undefined;
   const abilityAimReady=!!abilityAimDraft&&!!activeCombatant&&!!turnOwner&&(abilityAimDraft.kind==='area'?!!areaAim?.choice&&canPay(activeCombatant,areaAim.actions):abilityAimDraft.kind==='breath'?!!abilityAimPreview:!!abilityAimTarget&&!!abilityAimDraft.mode&&!!planPsiBurst(combatants,activeCombatant.id,abilityAimTarget.id,turnOwner.id,round,abilityAimDraft.mode,encounter,tileMap));
@@ -717,7 +718,7 @@ function useTacticalBoardController({
   /** Puts an area ability on the map to aim; nothing is spent until it is confirmed. */
   const startAreaAim=(ability:AreaAbility)=>{
     if(interactionBlocked()||!activeCombatant||pendingSpellCast)return;
-    const aim=selectedTarget??inspectedTile;
+    const aim=ability.kind==='flying-flame'?null:selectedTarget??inspectedTile;
     setMoveMode('none');setAbilityAimDraft({kind:'area',ability,aim:aim?{x:aim.x,y:aim.y}:null});
   };
   const handleDragonbloodBreath=()=>{
@@ -792,7 +793,7 @@ function useTacticalBoardController({
     const r=runEnginePlan('Whispers of Weakness (1◆)',s=>planWhispersOfWeakness(s,activeCombatant.id,turnOwner.id,target.id));
     if(r)pushLog({actorName:activeCombatant.name,side:activeCombatant.side,action:'Whispers of Weakness (1◆)',detail:r.detail+' Cursebound +1.'});
   };
-  const { castElementalBlast, startRage, handleClassFeat } = createBoardClassActions({ setBoardChoice, activeCombatant, blastChoice, tryNativeBlast, tryNativeDamageFeat, tryNativeAbility, canPay, combatants, tileMap, setAdjNote, setShowAdjudicate, spendActions, setCombatants, setBlastChoice, encounter, lightSources, darknessZones, applyDamageToCombatant, pushLog, setRageChoice, pendingHeroReroll, initiateSpellCast, selectedTarget, activeActionsRemaining, boardStrikeGeometry, setChargeDraft, setMoveMode, spellshapeActive, setSpellshapeActive, medicineChoice, setMedicineChoice, healCombatant, storedCombatants, dispatchBoardTransaction, pilotSequence, executeStrike, round, nowSeconds:encounterRoundSeconds(trustedStartSeconds,round), setSpellstrikeTarget, setActionQuery, setActionTab, openHuntRecall:(actorId,targetId)=>setRecallSelection({targetId,hunterId:actorId}), spawnVfx });
+  const { castElementalBlast, startRage, handleClassFeat } = createBoardClassActions({ setBoardChoice, startAreaAim, activeCombatant, blastChoice, tryNativeBlast, tryNativeDamageFeat, tryNativeAbility, canPay, combatants, tileMap, setAdjNote, setShowAdjudicate, spendActions, setCombatants, setBlastChoice, encounter, lightSources, darknessZones, applyDamageToCombatant, pushLog, setRageChoice, pendingHeroReroll, initiateSpellCast, selectedTarget, activeActionsRemaining, boardStrikeGeometry, setChargeDraft, setMoveMode, spellshapeActive, setSpellshapeActive, medicineChoice, setMedicineChoice, healCombatant, storedCombatants, dispatchBoardTransaction, pilotSequence, executeStrike, round, nowSeconds:encounterRoundSeconds(trustedStartSeconds,round), setSpellstrikeTarget, setActionQuery, setActionTab, openHuntRecall:(actorId,targetId)=>setRecallSelection({targetId,hunterId:actorId}), spawnVfx });
 
   /**
    * PF2e Remastered / Organized Play Recall Knowledge confirmation handler

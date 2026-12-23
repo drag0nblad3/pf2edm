@@ -83,7 +83,7 @@ export function buildConsumableInspect(item: ConsumableItem): InspectDetail {
 
   // What the engine plays comes from the item's compiled rules when it has them.
   const cards = describeSource(item.equipmentSourceId);
-  const cost = cards[0]?.cost ?? '1 action';
+  const cost = cards.length > 1 ? '' : cards[0]?.cost ?? '1 action';
   const sections: Array<{ heading?: string; body: string }> =
     cards.length > 0 ? cardSections(cards) : [{ heading: 'Effect', body: item.effectNote || 'Activate in combat for 1 Action (1◆).' }];
   if (!cards.length && item.persistentDamage) {
@@ -114,8 +114,8 @@ export function buildConsumableInspect(item: ConsumableItem): InspectDetail {
 
   return {
     title: item.name,
-    subtitle: `Expedition Consumable${cost ? ` (${cost})` : ''}`,
-    badge: item.priceGp ? `${item.priceGp} gp` : cost || undefined,
+    subtitle: 'Expedition Consumable',
+    badge: cost || undefined,
     accent: item.damageFormula ? 'red' : 'green',
     stats,
     sections,
