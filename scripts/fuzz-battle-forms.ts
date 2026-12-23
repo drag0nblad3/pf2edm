@@ -11,6 +11,7 @@ import {dispatchCombatAction,initialCombatantSnapshot,strikeRequest} from '../sr
 import {battleFormCheckpointIssue} from '../src/lib/rules/integration/battleForms';
 import {combatActionRestrictions} from '../src/lib/rules/integration/combatConditionProjection';
 import {dismissSustainChoices,planNativeEffectLifecycle} from '../src/lib/rules/integration/combatSustain';
+import {lentActivities,routePlayerSaveAbility} from '../src/lib/rules/integration/playerSaveAbilities';
 import {planEquipmentAction} from '../src/lib/rules/integration/equipmentActionPlan';
 import {spellCastingIssue} from '../src/lib/rules/integration/spellDisruption';
 import {planStrikeDamage} from '../src/lib/rules/integration/strikeDamage';
@@ -29,10 +30,15 @@ const encounter={id:'fuzz',name:'Fuzz',gridWidth:24,gridHeight:24,ambientLight:'
 const widths:Readonly<Record<string,number>>={Tiny:1,Small:1,Medium:1,Large:2,Huge:3,Gargantuan:4};
 interface Attack {readonly name:string;readonly ranged:boolean;readonly dice:number;readonly die:number;readonly bonus?:number;readonly type:string;readonly reach:number;readonly range:number;readonly extra:readonly string[];readonly volley:boolean}
 /** One form as the book prints it at one rank. */
-interface Expected {readonly ac:number;readonly temporaryHp:number;readonly attack:number;readonly bonus:number;readonly skill?:number;readonly size:string;readonly speeds:Readonly<Record<string,number>>;readonly attacks:readonly Attack[];readonly double:boolean;readonly own:string;readonly hands:boolean}
+interface Expected {readonly row?:{readonly tradition:string;readonly shape:string;readonly type:string;readonly save:string};readonly ac:number;readonly temporaryHp:number;readonly attack:number;readonly bonus:number;readonly skill?:number;readonly size:string;readonly speeds:Readonly<Record<string,number>>;readonly attacks:readonly Attack[];readonly double:boolean;readonly own:string;readonly hands:boolean}
 const last=(texts:readonly string[],pattern:RegExp)=>texts.flatMap(t=>[pattern.exec(t)?.[1]??[]].flat()).at(-1);
 function expected(doc:SourceDoc,name:string,names:readonly string[],rank:number):Expected{
- const text=plain(String(doc.system.description.value)).replace(/’/g,"'"),[body,...steps]=text.split(/(?=Heightened \(\d)/),at=[body,...steps.filter(s=>rank>=Number(/\((\d+)/.exec(s)![1]))];
+ let text=plain(String(doc.system.description.value)).replace(/’/g,"'");
+ // A table of forms: the row says which of the shared Speeds, damage and save apply.
+ const cells=/Saving Throw [A-Z]/.test(text)?new RegExp(' '+name+' (Arcane|Divine|Occult|Primal) (—|[A-Z][a-z]+) (Cone|Line) of ([a-z]+) (Reflex|Fortitude|Will)').exec(text):null;
+ if(cells)text=text.replace(/You gain any of the following Speeds.*?swim 60 feet\./,s=>cells[2]==='—'?'':new RegExp(cells[2].toLowerCase()+' \\d+ feet').exec(s)![0]+'.').replace('damage of the same damage type as your Dragon Breath (see below)',cells[4]).replace(/Dragon Tradition Speeds.*?(?=Heightened)/,'').replace(/Tradition Resistance .*?physical damage\./,'').replace('Resistance 10 against the damage type of your Dragon Breath (see below)','resistance 10 to '+cells[4]);
+ const row=cells?{tradition:cells[1].toLowerCase(),shape:cells[3].toLowerCase(),type:cells[4],save:cells[5].toLowerCase()}:undefined;
+ const [body,...steps]=text.split(/(?=Heightened \(\d)/),at=[body,...steps.filter(s=>rank>=Number(/\((\d+)/.exec(s)![1]))];
  const cut=body.search(/You also gain specific abilities/),common=cut<0?body:body.slice(0,cut),lines=cut<0?'':body.slice(cut);
  const from=(n:string)=>lines.search(new RegExp('[ .;]'+n+' (?=Speed|fly|swim|climb)')),start=from(name),end=Math.min(lines.length,...names.map(from).filter(i=>i>start)),own=cut<0?common:lines.slice(start,end);
  const number=(p:RegExp,fallback=0)=>Number(last([common,...at.slice(1)],p)??fallback);
@@ -45,15 +51,15 @@ function expected(doc:SourceDoc,name:string,names:readonly string[],rank:number)
  }
  const speeds:Record<string,number>={};
  for(const [,mode,,feet] of own.matchAll(/\b(Speed|fly|swim|climb)( Speed)? (\d+) feet/g))speeds[mode==='Speed'?'land':mode]??=Number(feet);
- const flown=last(at.slice(1),/fly Speed gains a \+(\d+)-foot/),bird=last(at.slice(1),/grants you a fly Speed of (\d+)/);
+ const flown=last(at.slice(1),/(?:fly Speed gains|you gain) a \+(\d+)-foot/),bird=last(at.slice(1),/grants you a fly Speed of (\d+)/);
  if(flown&&speeds.fly)speeds.fly+=Number(flown);if(bird)speeds.fly=Number(bird);
- const reachAll=last(at.slice(1),/attacks have (\d+)-foot reach/),reachLong=last(at.slice(1),/or (\d+)-foot reach if/),reachMore=at.slice(1).reduce((n,t)=>n+Number(/reach of your attacks increases by (\d+)/.exec(t)?.[1]??0),0);
+ const reachAll=last(at.slice(1),/attacks have (\d+)-foot reach/),reachLong=last(at.slice(1),/or (\d+)-foot reach if/),longFrom=Number(last(at.slice(1),/(?:started with|previously had) (\d+)-foot reach/)??0),reachMore=at.slice(1).reduce((n,t)=>n+Number(/reach of your attacks increases by (\d+)/.exec(t)?.[1]??0),0);
  const attacks=[...own.matchAll(/(Melee|Ranged) (?:1|a|an) ([a-z ]+?)(?: \(([^)]*)\))?,? Damage (\d+)d(\d+)(?:\+(\d+))? ([a-z]+)((?:,? (?:plus|and) \d+(?:d\d+)? (?:persistent )?[a-z]+(?: on a critical hit)?)*)/g)].map(([,kind,title,traits='',dice,die,bonus,type,more]):Attack=>{
   const reach=Number(/reach (\d+)/.exec(traits)?.[1]??5);
   return {name:title,ranged:kind==='Ranged',dice:Number(dice),die:Number(die),bonus:bonus===undefined?undefined:Number(bonus),type,volley:/volley/.test(traits),range:Number(/(?:range|thrown)(?: increment)? (\d+)/.exec(traits)?.[1]??0),
-   reach:reach>=15&&reachLong?Number(reachLong):Math.max(reach+reachMore,Number(reachAll??0)),extra:more.split(/,? (?:plus|and) (?=\d)/).slice(1)};
+   reach:reachLong&&reach>=longFrom?Number(reachLong):Math.max(reach+reachMore,Number(reachAll??0)),extra:more.split(/,? (?:plus|and) (?=\d)/).slice(1)};
  });
- return {ac:number(/AC = (\d+)/),temporaryHp:Number(/temporary HP gained increases to (\d+)/.exec(own)?.[1]??number(/(\d+) temporary (?:HP|Hit)/i)),attack:number(/attack modifier (?:is |of )?\+(\d+)/),bonus:number(/damage bonus (?:is |of )?\+(\d+)/),
+ return {...(row?{row}:{}),ac:number(/AC = (\d+)/),temporaryHp:Number(/temporary HP gained increases to (\d+)/.exec(own)?.[1]??number(/(\d+) temporary (?:HP|Hit)/i)),attack:number(/attack modifier (?:is |of )?\+(\d+)/),bonus:number(/damage bonus (?:is |of )?\+(\d+)/),
   skill:number(/(?:Acrobatics|Athletics)(?: and Stealth)?(?: modifiers?| \([^)]*\))*(?: or Athletics \([^)]*\) modifier)?(?: of)? \+(\d+)/),size,speeds,attacks,double:/double (?:the )?(?:number of )?damage dice/.test(at.slice(1).join(' ')),own,
   hands:/you have hands in this battle form/i.test(common)&&!new RegExp('Unless you choose [^.]*\\b'+name+'\\b[^.]*you have hands','i').test(common)};
 }
@@ -63,11 +69,11 @@ export function checkFormEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSo
  const {system}=doc,base=Number(system.level.value),failures:string[]=[],seen=new Set<string>(),forms=(entry.actions[0].effects[0].data as unknown as {forms:{key:string;name:string}[]}).forms,names=forms.map(f=>f.name);
  // Every form the book prints is offered, or its absence is a failure.
  for(const m of plain(String(system.description.value)).split(/You also gain specific abilities[^:]*:/)[1]?.split('Heightened (')[0].matchAll(/(?:^|[.;] )\s*([A-Z][a-z]+(?: [A-Z][a-z]+)?) (?=Speed|fly|swim|climb)/g)??[])if(!names.includes(m[1]))failures.push(entry.sourceId+': no form '+m[1]);
- const minutes=parseInt(system.duration.value,10),tradition=system.traits.traditions[0] as 'primal',geometry=(tileMap:Map<string,GridTile>)=>({encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:'comb-pc-caster',nowSeconds:600}) as unknown as StrikeGeometry;
+ const minutes=parseInt(system.duration.value,10),geometry=(tileMap:Map<string,GridTile>)=>({encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:'comb-pc-caster',nowSeconds:600}) as unknown as StrikeGeometry;
  const cases=forms.flatMap(f=>Array.from({length:Math.max(1,10-base)},(_,i)=>({form:f,rank:base===10?10:base+i})));
  let ran=0,accepted=0;
  for(let trial=0;trial<Math.max(trials,cases.length*3)&&!(stopAtFirst&&failures.length);trial++){
-  const roll=(n:number)=>Math.floor(random.next()*n),{form,rank}=cases[trial%cases.length],level=Math.min(20,rank*2-1+roll(2)),first=trial<cases.length;
+  const roll=(n:number)=>Math.floor(random.next()*n),{form,rank}=cases[trial%cases.length],tradition=system.traits.traditions[(trial+(trial/cases.length|0))%system.traits.traditions.length] as 'primal',level=Math.min(20,rank*2-1+roll(2)),first=trial<cases.length;
   const cramped=!first&&!roll(5),poor=!first&&!roll(6),already=!first&&!roll(6),wrongForm=!first&&!roll(7),strong=roll(2)===1,frail=!roll(3),pool=roll(3)*10;
   const label=entry.sourceId+' #'+trial+' '+form.key+' rank '+rank;
   try{
@@ -133,6 +139,23 @@ export function checkFormEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSo
    const saved=JSON.parse(JSON.stringify(me)) as Combatant,issue=battleFormCheckpointIssue(saved);
    if(issue)throw Error('a saved form is refused: '+issue);
    if(!battleFormCheckpointIssue({...saved,ac:saved.ac+1})||!battleFormCheckpointIssue({...saved,battleForm:undefined}))throw Error('an altered form loads');
+   // Resistances, and what a spell from the form's own tradition adds.
+   const said=plain(String(system.description.value)).replace(/’/g,"'"),matches=want.row?.tradition===tradition,extra=want.row&&matches?new RegExp(want.row.tradition+' resistance (\\d+) (?:to|against) ([a-z, ]+?)(?: damage)?[;.]','i').exec(said):null;
+   for(const m of [...want.own.matchAll(/resistance (\d+) to ([a-z]+)/g),...(extra&&extra[2]!=='magic'?[...extra[2].matchAll(/[a-z]+/g)].filter(t=>t[0]!=='and').map(t=>['',extra[1],t[0]]):[])]){
+    const type=m[2]==='physical'?'slashing':m[2],got=resolveDamagePackets(me,[{type:type as 'fire',amount:40}]).total;
+    if(got>40-Number(m[1]))throw Error('resistance to '+m[2]+' leaves '+got+' of 40');
+   }
+   if(want.row){
+    const magic=resolveDamagePackets(me,[{type:'cold',amount:40}],undefined,{magical:true}).total,cold=resolveDamagePackets(me,[{type:'cold',amount:40}]).total;
+    if(want.row.type!=='cold')same('cold magic',cold-magic,extra?.[2]==='magic'?5:0);
+    // The breath, on a creature that rolls a natural 1, then not again at once.
+    const dice=10+(rank>=8?4:0),[lent]=lentActivities(me,600),mid=me.y+Math.floor(footprintWidth(me)/2),near=state.map(c=>c.id==='foe'?{...c,x:me.x+footprintWidth(me),y:mid}:c.id===me.id?{...c,actionsRemaining:3}:c),choice={kind:'lent-activity' as const,sourceId:entry.sourceId,aim:{x:me.x+footprintWidth(me),y:mid}},at={...g,tileMap:open,turnOwnerId:me.id} as never;
+    same('breath',[lent.activity.actions,lent.activity.target,lent.activity.save,lent.activity.damage,lent.activity.dc],[2,{kind:'area',shape:want.row.shape,rangeFt:want.row.shape==='cone'?30:100,sizeFt:want.row.shape==='cone'?30:100,includeOrigin:false},want.row.save,[{formula:dice+'d6',type:want.row.type}],20-fear]);
+    const blown=routePlayerSaveAbility(initialCombatantSnapshot(near),'breath-'+trial,me.id,choice,at,{next:()=>0});
+    if(blown.kind!=='native'||blown.result.status!=='completed')throw Error('its breath fails: '+JSON.stringify('reason' in blown?blown.reason:blown.result.status));
+    same('breath damage',900-blown.result.snapshot.state.find(c=>c.id==='foe')!.currentHp,2*dice);
+    if(routePlayerSaveAbility(blown.result.snapshot,'again-'+trial,me.id,choice,at,{next:()=>0}).kind==='native')throw Error('it breathes twice at once');
+   }
    // Dismiss, or the end of the duration, gives everything back.
    const back=(after:Combatant,how:string)=>{
     const {actionsRemaining:_a,conditions:_c,spellcasters:_s,tempHp,temporaryHpSource:_t,temporaryHpExpiresWith:_e,temporaryHpTurnDuration:_d,rageTempHp:_r,hymnTempHpSourceId:_h,...rest}=after,{actionsRemaining:_a2,conditions:_c2,spellcasters:_s2,tempHp:_p2,temporaryHpSource:_t2,...were}=caster;

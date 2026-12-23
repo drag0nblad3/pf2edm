@@ -8,6 +8,7 @@ import {DRAGON_BREATH,DRAGON_EIDOLON,EIDOLON_BREATH_FREQUENCY} from './eidolonBr
 import {eidolonDragonBreathSpec,canEidolonDragonBreath} from './eidolonDragonBreath';
 import type {Combatant,ConsumableItem,SpellSaveOutcomes} from '../../../types/pf2e';
 import {lentSaveActivities} from './timedConsumableEffects';
+import {battleFormBreath} from './battleForms';
 import {isActivityItem,itemSaveActivity,thrownEmanation} from '../effects/compiledItemActivities';
 import {itemUsesLeft} from '../resolution/itemUses';
 import {heldConsumableLink} from '../../combatCarriedItems';
@@ -22,6 +23,8 @@ import {planReviewedSaveAbilityTargets,previewReviewedSaveAbility,executeReviewe
 import {sameRequest,type RuleSnapshot} from '../core/transactions';
 import type {RandomSource,ReactionDecision} from '../core/contracts';
 
+/** Save activities a live dose or a battle form lends its user. */
+export const lentActivities=(actor:Combatant,nowSeconds:number|undefined)=>{const breath=battleFormBreath(actor);return [...lentSaveActivities(actor.conditions,nowSeconds),...(breath?[breath]:[])];};
 export const ENERGY_MUTAGEN_BURST='item:energy-mutagen-burst';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 type DartMode='piercing'|'slashing'|'bludgeoning';
@@ -88,7 +91,7 @@ function binderFor(choice:PlayerSaveChoice,g:SaveAbilityGeometry):PlayerAbilityB
   }
   if(choice.kind==='item-activity')return heldItemActivity(a,choice.sourceId);
   if(choice.kind==='lent-activity'){
-   const lent=lentSaveActivities(a.conditions,g.nowSeconds).filter(l=>l.sourceId===choice.sourceId);
+   const lent=lentActivities(a,g.nowSeconds).filter(l=>l.sourceId===choice.sourceId);
    if(lent.length!==1||lent[0].activity.target.kind!=='area')return;
    const id=LENT_ACTIVITY+choice.sourceId;
    return {owner:'player',id,source:{id,kind:'item',name:lent[0].name,origin:choice.sourceId},...lent[0].activity};

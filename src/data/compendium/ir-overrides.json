@@ -2441,18 +2441,6 @@
     "Stegosaurus speeds land 25, printed land 30"
    ]
   },
-  "spells:NzXpEzcZAjuDTZjK": {
-   "printed": [
-    "Bat at rank 5 speeds fly 30, land 20, printed fly 40, land 20",
-    "Bat at rank 6 speeds fly 30, land 20, printed fly 45, land 20",
-    "Bird at rank 5 speeds fly 50, land 10, printed fly 60, land 10",
-    "Bird at rank 6 speeds fly 50, land 10, printed fly 65, land 10",
-    "Pterosaur at rank 5 speeds fly 40, land 10, printed fly 50, land 10",
-    "Pterosaur at rank 6 speeds fly 40, land 10, printed fly 55, land 10",
-    "Wasp at rank 5 speeds fly 40, land 20, printed fly 50, land 20",
-    "Wasp at rank 6 speeds fly 40, land 20, printed fly 55, land 20"
-   ]
-  },
   "spells:1K6AYGisvo9gqdhs": {
    "unplayed": [
     "movement doesn't trigger reactions",
@@ -2463,6 +2451,11 @@
     "Metal Blade traits versatile-s, printed versatile-p",
     "Metal hands false, printed true",
     "Water hands false, printed true"
+   ]
+  },
+  "spells:5c692cCcTDXjSEzk": {
+   "printed": [
+    "Despair breath cone and reflex and sonic, printed cone and sonic and will"
    ]
   }
  }
