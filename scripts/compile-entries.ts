@@ -16,7 +16,9 @@ import {loadLocalization} from './primitive-localization-source.mjs';
 import {hasSentence,onlyFlavor,parseAfflictionEffects,parseEffects,parseItemEffects,parseItemFacts,parseShortFlight,toggledModifier} from './entry-effects-grammar.mjs';
 import overrideFile from '../src/data/compendium/ir-overrides.json';
 import {readGrantedActivity} from './entry-granted-activity';
+import {readItemActivity} from './entry-item-activity';
 import {linkedGrants} from './entry-linked-effect';
+import {ammunitionFits} from './entry-ammunition-grammar.mjs';
 import {spellBenefit} from './entry-spell-effect';
 import {readSpellSave} from './entry-spell-save';
 import {impliedActivation,parseActivation} from './entry-activation-grammar.mjs';
@@ -170,7 +172,7 @@ function passiveRules(raw:unknown,id:string,source:RuleSource,worn=false):RuleEl
 
 /** All of them, or nothing. */
 const everyRule=(parts:readonly (RuleElement[]|undefined)[]):RuleElement[]|undefined=>parts.every(p=>p!==undefined)?parts.flat():undefined;
-export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverrides[string],glossary?:(key:string,name:string,root:SourceDoc)=>Reading|undefined,texts:Glossary={},linked?:SourceDoc,effectNamed:(name:string)=>SourceDoc|undefined=()=>undefined):CompiledEntry|undefined{
+export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverrides[string],glossary?:(key:string,name:string,root:SourceDoc)=>Reading|undefined,texts:Glossary={},linked?:SourceDoc,effectNamed:(name:string)=>SourceDoc|undefined=()=>undefined,areaOf:(link:string)=>string|undefined=()=>undefined):CompiledEntry|undefined{
  const kind=root?(root.type==='hazard'?'hazard':'creature'):sourceKind(d);
  if(!kind)return;
  const base={sourceId:d.id,sourceKind:kind};
@@ -194,7 +196,7 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
  }
  // A destroyed-when-empty consumable is a finite pool per copy. Anything else
  // with uses (such as a wand) recovers by its own rule, which stays unresolved.
- const uses=d.type==='consumable'?system.uses:undefined;
+ const uses=d.type==='consumable'||d.type==='ammo'?system.uses:undefined;
  if(uses){
   if(uses.autoDestroy===true&&Number.isSafeInteger(uses.max)&&uses.max>0)resources.push({id:d.id+'/uses',scope:'source',max:uses.max,recovery:{kind:'never'}});
   else unresolved.push('Item uses not compiled');
@@ -230,6 +232,9 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
  // Using a finite consumable costs its published actions and one of its uses.
  const stock=resources.find(r=>r.id===d.id+'/uses'),access=stock&&!activation?section(html,'Access'):undefined;
  if(access)cut(access); // says who may buy it
+ // The weapons a piece of ammunition fits are printed before its activation.
+ const loads=d.type==='ammo'?section(html,'Ammunition'):undefined,fits=d.type==='ammo'&&!system.baseItem?ammunitionFits(loads?plain(loads[1]):undefined,d.name):undefined;
+ if(loads&&fits)cut(loads);
  // The talisman's stock says where it goes; this line only repeats it.
  const usage=!activation&&stock&&system.traits?.value?.includes('talisman')?section(html,'Usage'):undefined;
  if(usage&&/^affixed to (?:a weapon|armor)$/.test(plain(usage[1])))cut(usage);
@@ -284,13 +289,13 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
  const onlyToggle=!!toggled&&JSON.stringify(unresolved)===JSON.stringify(pair);
  // A linked Foundry effect restates the text; the verifier compares the two.
  const itemText=plain(html.replace(linkOnly,''));
- const factual=root?undefined:bomb?'bomb':d.type==='equipment'&&String(system.usage?.value).startsWith('etched-onto-')?'rune':traitIds.includes('snare')?'snare':stock&&!triggers.length&&!later&&(!use||use.kind==='action')?'light':undefined;
+ const factual=root?undefined:fits&&use?.kind==='action'?'ammunition':d.type==='ammo'?undefined:bomb?'bomb':d.type==='equipment'&&String(system.usage?.value).startsWith('etched-onto-')?'rune':traitIds.includes('snare')?'snare':stock&&!triggers.length&&!later&&(!use||use.kind==='action')?'light':undefined;
  const facts=factual&&!clauses.has(d.id)?parseItemFacts(factual,itemText,override,html):undefined;
  if(facts){
   const [action={id:d.id+'/action',source,traits:{action:[...new Set<string>(system.traits?.value??[])].sort().map(id=>({id}))},costs:stock?[{id:d.id+'/uses-cost',resource:stock.id,amount:1}]:[]}]=actions;
   // The text states each fact, so Foundry's own rules only confirm it: the verifier compares the two.
   return {...base,status:'partial',unresolvedClauses:[awaitingVerification,...facts.unplayed.map(c=>notPlayed+c)],rules:[],triggers:[],resources,
-   actions:[{...action,target:bomb?{min:1,max:1,kind:'creature'}:{min:0,max:0,kind:'self'},effects:facts.effects.map(e=>({...e,id:d.id+'/'+e.id})),automation:'automated'}]};
+   actions:[{...action,target:bomb?{min:1,max:1,kind:'creature'}:{min:0,max:0,kind:'self'},effects:facts.effects.map(e=>({...e,...(fits?{data:{fits,...e.data}}:{}),id:d.id+'/'+e.id})),automation:'automated'}]};
  }
  const injury=use?.kind==='action'&&['alchemical','consumable','injury','poison'].every(t=>traitIds.includes(t))&&traitIds.every(t=>['alchemical','consumable','injury','poison','incapacitation','sleep'].includes(t));
  // A creature's venom has no action of its own: its Strike delivers it.
@@ -302,6 +307,13 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
  }
  const flight=d.type==='feat'&&activation==='action'&&JSON.stringify(unresolved)===JSON.stringify(pair)?parseShortFlight(text,published,override?.flavor) as EffectDefinition[]|undefined:undefined;
  const used=use?.kind==='action'&&!triggers.length&&!injury&&(!unresolved.length||onlyToggle)?(linked&&!override?.unplayed?linkedDose(d,linked,withoutFlavor(itemText,override?.flavor)):undefined)??parseItemEffects(itemText,override)??lentUse(d,html.replace(linkOnly,'')):undefined;
+ // A whole text that is one save against an area is an activity of its own.
+ const burst=use?.kind==='action'&&d.type==='consumable'&&!used&&!triggers.length&&!injury&&!unresolved.length&&!later&&!override?.unplayed?.length?readItemActivity(d,html,use.amount||1,areaOf,override?.flavor):undefined;
+ if(burst&&'data' in burst){
+  return {...base,status:'partial',unresolvedClauses:[awaitingVerification],rules:[],triggers:[],resources,
+   actions:[{...actions[0],traits:{action:[...new Set([...system.traits?.value??[],...use!.traits,...burst.traits])].sort().map(id=>({id}))},costs:actions[0].costs.map(c=>c.resource==='actions'?{...c,amount:burst.actions}:c),
+    target:{min:0,max:0,kind:'area'},effects:[{id:d.id+'/save',type:'save.activity',data:burst.data}],automation:'automated'}]};
+ }
  const parsedEffects=(flight??venom??(unresolved.length&&!onlyToggle?undefined:triggers.length?parseEffects(use?itemText:text,override?.flavor,root?.name):injury?parseAfflictionEffects(itemText,override?.flavor):used?.effects)) as EffectDefinition[]|undefined;
  const falling=triggers.length&&parsedEffects?settledBeforeFalling(triggers,parsedEffects):undefined;
  if(falling)triggers.splice(0,triggers.length,...falling.triggers.map((t,i)=>({...triggers[0],id:d.id+'/trigger:'+i,event:t.event,predicate:t.predicate})));
@@ -409,7 +421,7 @@ function saveSpell(d:SourceDoc,source:RuleSource,override:EntryOverrides[string]
 /** A timed use that lends its user a save activity, such as a breath. */
 function lentUse(d:SourceDoc,html:string):{effects:EffectDefinition[];unplayed:string[]}|undefined{
  const read=readGrantedActivity(d,html);
- return 'refused' in read?undefined:{effects:[{id:'dose',type:'item.timed-effect',data:{target:'drinker',seconds:read.seconds,grants:[{kind:'save-activity',name:read.name,activity:read.data}]}}],unplayed:[]};
+ return 'refused' in read?undefined:{effects:[{id:'dose',type:'item.timed-effect',data:{target:'drinker',seconds:read.seconds,grants:[{kind:'save-activity',name:read.name,activity:read.data}]}}],unplayed:[...read.unplayed]};
 }
 const withoutFlavor=(text:string,flavor:readonly string[]=[])=>flavor.reduce((t,s)=>t.replace(s,' '),text);
 const heartSpells=(()=>{
@@ -475,6 +487,8 @@ export function compileDocs(source:Iterable<SourceDoc>,overrides:EntryOverrides=
   if(!weapon||published.length!==1||!reading.effects.some(e=>e.type==='reaction.melee-strike'))return;
   return {...reading,effects:reading.effects.map(e=>e.type==='reaction.melee-strike'?{...e,data:{...e.data,weapon}}:e)};
  };
+ const areas=new Map(docs.filter(d=>d.type==='spell'&&d.system.area).map(d=>[d.name,'@Template['+d.system.area.type+'|distance:'+d.system.area.value+']']));
+ const areaOf=(link:string)=>areas.get(/\.Item\.([^\]]+)\]/.exec(link)?.[1]??'');
  const effects=linkedItems(docs,'equipment-effects'),linkedTo=effectLinks(effects,linkedItems(docs,'spell-effects')),entries:CompiledEntry[]=[],seen=new Set<string>();
  const add=(entry:CompiledEntry|undefined)=>{
   if(!entry)return;
@@ -483,7 +497,7 @@ export function compileDocs(source:Iterable<SourceDoc>,overrides:EntryOverrides=
   seen.add(entry.sourceId);entries.push(entry);
  };
  for(const d of docs){
-  add(compileEntry(d,undefined,overrides[d.id],undefined,undefined,linkedTo(d),effects));
+  add(compileEntry(d,undefined,overrides[d.id],undefined,undefined,linkedTo(d),effects,areaOf));
   if(d.type==='npc'||d.type==='hazard')for(const item of d.items??[])if(item.type==='action')add(compileEntry(item,d,overrides[item.id],read,glossary));
  }
  const orphan=Object.keys(overrides).find(id=>!seen.has(id));

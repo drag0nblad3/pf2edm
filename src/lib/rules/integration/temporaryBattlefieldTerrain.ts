@@ -1,3 +1,4 @@
+import {ITEM_ACTIVITY} from '../effects/compiledItemActivities';
 import {TERRAIN_CONSUMABLE,TERRAIN_CONSUMABLE_EFFECT,smokeBallRadius} from './terrainConsumableSources';
 import type {Combatant,CombatEncounterData,DarknessZone,GridTile,SaveKey} from '../../../types/pf2e';
 import {footprintCells,getTileElevationFt,tileKey,type Footprint} from '../combat/gridGeometry';
@@ -267,9 +268,9 @@ export function validateCombatTerrainHistory(state:readonly Combatant[],receipts
    active=[...active,grant];validateRoster(active,board);
   }else if(change.type===LINGERING_AREA_CHANGE){
    const grant=change.data.terrainGrant as unknown as TemporaryTerrainGrant;
-   if(receipt.status!=='completed'||change.source.kind!=='creature'||change.source.id!==receipt.request.actionId||change.entityId!==receipt.request.actorId||change.id!==receipt.request.id+':'+LINGERING_AREA||
+   if(receipt.status!=='completed'||change.source.kind!==(receipt.request.actionId.startsWith(ITEM_ACTIVITY)?'item':'creature')||change.source.id!==receipt.request.actionId||change.entityId!==receipt.request.actorId||change.id!==receipt.request.id+':'+LINGERING_AREA||
     !isRecord(grant)||grant.id!==JSON.stringify([receipt.request.id,LINGERING_AREA])||grant.sourceId!==change.source.id||grant.originId!==change.entityId||grant.difficult===(grant.concealment===true)||grant.damage!==undefined||grant.balance!==undefined||grant.saveDC!==undefined||
-    grant.sustain!==undefined||grant.heightFt!==undefined||grant.snow!==undefined||grant.sourceTraits!==undefined||grant.duration.kind!=='turns'||grant.duration.actorId!==grant.originId||grant.duration.remaining>10)throw Error('Invalid lingering area history');
+    grant.sustain!==undefined||grant.heightFt!==undefined||grant.snow!==undefined||grant.sourceTraits!==undefined||grant.duration.kind!=='turns'||grant.duration.actorId!==grant.originId||grant.duration.remaining>(change.source.kind==='item'?600:10))throw Error('Invalid lingering area history');
    active=[...active,grant];validateRoster(active,board);
   }else if(change.type==='attack.planned'&&Object.hasOwn(change.data,'terrainGrant')){
    // Smoke Bomb cloud: a fixed concealment cloud owned by the thrower.
