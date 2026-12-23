@@ -22,7 +22,7 @@ import {lookupCompendiumSpell,spellFromCompendium,reviewedAtomicDirectSaveSource
 import {strikeRequest} from '../src/lib/rules/integration/basicCombatActions.ts';
 import {expandGrantGraph} from '../src/lib/rules/imports/grantGraph.ts';
 import {equipmentModeProfile,equipmentModeAction} from '../src/lib/rules/integration/equipmentModeDefinitions.ts';
-import {registry as combatRegistry} from '../src/lib/rules/integration/basicCombatRegistry.ts';
+import {getBasicCombatRegistry} from '../src/lib/rules/integration/basicCombatRegistry.ts';
 import {lookupArchivedFeatMechanics} from '../src/data/compendium/feat-facts/index.ts';
 import {equalJson} from '../src/lib/rules/core/predicates.ts';
 import {readSourcePacks} from './audit-content-fidelity.mjs';
@@ -126,7 +126,7 @@ export function equipmentModeSourceWitness(id){
 /** Exact structured occurrences corroborate an already registered native
  * action. Never infer selection, requirements, traits, or full source
  * coverage from a toggleable RollOption alone. */
-export function probeEquipmentMode(row,lookup=id=>combatRegistry.action(id)){
+export function probeEquipmentMode(row,lookup=id=>getBasicCombatRegistry().action(id)){
  const profile=equipmentModeProfile(row.id);
  if(!profile)return null;
  const owner='equipment.mode-toggle';

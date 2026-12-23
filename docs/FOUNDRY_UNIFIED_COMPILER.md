@@ -28,13 +28,15 @@ bun scripts/fuzz-compiled-content.ts --seed 2
 bun scripts/compile-entries.ts --runtime && bun scripts/fuzz-compiled-content.ts --certify   # rebuild what play reads
 ```
 
+CI makes this run once per PR, inside `tests/fuzz-compiled-content.test.ts`, and once a night with the run number as its seed. An entry whose run was clean but never met a rare result, such as a critical success, is played again for four times as long before that counts as a gap.
+
 It reports failures, gaps and verified entries separately. An entry is verified only when its text compiled in full and every published trigger ran in the live engine without a contradiction. A gap names what stopped a run. Expectations come from the compiled entry and the pinned source, never from engine output.
 
 ## Current diagnostic commands
 
 ```sh
 node --test tests/foundry-unified-compiler.test.mjs
-FOUNDRY_FULL_ARCHIVE=1 node --test tests/foundry-unified-compiler.test.mjs
+FOUNDRY_FULL_ARCHIVE=1 node --test tests/foundry-capability-inventory.test.mjs   # nightly in CI
 node scripts/foundry-unified-compiler.mjs --out /tmp/foundry-unified.json
 node scripts/foundry-unified-compiler.mjs --previous /tmp/foundry-unified.json --out /tmp/foundry-next.json --delta-out /tmp/foundry-delta.json
 ```

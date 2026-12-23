@@ -168,7 +168,9 @@ export function resourceSpendEligible(actor:Combatant,source:RuleSource):boolean
    source.id===WISP_FEED&&ownsFeed(actor)&&hasReviewedWispGlow(actor);
 }
 // Reuse the compiler's native healing port, not a second dice/HP implementation.
-export const reviewedOrdinaryHealing=nativePrimitiveHealing(id=>getBasicCombatRegistry().action(id),
+// Built on first use: this module and the port import each other.
+let ordinaryHealing:ReturnType<typeof nativePrimitiveHealing>|undefined;
+export const reviewedOrdinaryHealing=()=>ordinaryHealing??=nativePrimitiveHealing(id=>getBasicCombatRegistry().action(id),
  (
    state,
    origin,
@@ -217,9 +219,9 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
   if(change.type===SOURCE_IMMUNITY_EFFECT)return applySourceImmunity(state,change);
   if(change.type===USE_INTERVAL||change.type===RECOVERY_CHECK)return applyRecoveryChange(state,change,id=>getBasicCombatRegistry().action(id),geometry);
   if(change.type===MUTAGEN_END)return applyMutagenEnd(state,change);
-  if(change.type===reviewedOrdinaryHealing.contract.handler.type){
+  if(change.type===reviewedOrdinaryHealing().contract.handler.type){
     if(wornUseOf(change.source.id)&&(!geometry||!wornUseEligible(state,String(change.data.originId),change.entityId,wornUseOf(change.source.id)!,geometry)))throw Error('Worn healing target unavailable');
-    const healed=reviewedOrdinaryHealing.mutate([...state],change);
+    const healed=reviewedOrdinaryHealing().mutate([...state],change);
     if(change.source.id===MEDIC){
       if(geometry?.turnOwnerId!==change.entityId)throw Error('Medic requires the master’s turn');
       return healed.map(c=>c.id===change.entityId?{...c,daily:{...c.daily,familiarMedicUsed:true}}:c);

@@ -1,6 +1,6 @@
 # Agent H — Runtime integration inventory and migration contract requirements
 
-Status: Wave 1 inventory, 2026-12-02. Owner: H. This is a proposed integration sequence, not an implementation or a RAW certification. See [parallel development plan](RULES_ENGINE_PARALLEL_DEVELOPMENT.md) and [overhaul roadmap](RULES_ENGINE_OVERHAUL.md). References below are approximate line numbers on the inspected main snapshot (7,382-line board; 1,737-line combat engine); use symbol names when rebasing.
+Status: Wave 1 inventory, 2026-12-02. Owner: H. This is a proposed integration sequence, not an implementation or a RAW certification. See [parallel development plan](RULES_ENGINE_PARALLEL_DEVELOPMENT.md) and [overhaul roadmap](../RULES_ENGINE_OVERHAUL.md). References below are approximate line numbers on the inspected main snapshot (7,382-line board; 1,737-line combat engine); use symbol names when rebasing.
 
 ## Observed execution paths
 
