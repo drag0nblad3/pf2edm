@@ -3,6 +3,8 @@ import {readFileSync} from 'node:fs';
 import {statedResistances,statesChosenResistance,statesDexterityCap,statesResistance,statesRule,statesSpeed} from '../scripts/entry-worn-grammar.mjs';
 import { archiveGlossary, awaitingVerification, compileDocs, compileEntry, isUnplayedClause, runtimeEntries, serializeEntries, type SourceDoc, type Glossary } from '../scripts/compile-entries';
 import {parseAfflictionEffects,parseEffects} from '../scripts/entry-effects-grammar.mjs';
+import {linkedGrants} from '../scripts/entry-linked-effect';
+import {readGrantedActivity} from '../scripts/entry-granted-activity';
 import overrides from '../src/data/compendium/ir-overrides.json';
 import {RuleRegistry} from '../src/lib/rules/core/ruleRegistry';
 import {nativeOptionDomain,projectNativeRollOptions} from '../src/lib/rules/core/nativeRollOptions';
@@ -15,7 +17,7 @@ import {matchesPredicate} from '../src/lib/rules/core/predicates';
 import type {CompiledEntry,CompiledTrigger,RuleContext} from '../src/lib/rules/core/contracts';
 
 const pinned=new Map<string,SourceDoc>();
-for(const file of ['actions-001','feats-001','feats-002','feats-003','equipment-001','equipment-002','equipment-003'])
+for(const file of ['actions-001','feats-001','feats-002','feats-003','equipment-001','equipment-002','equipment-003','equipment-effects-001'])
  for(const line of readFileSync(new URL('../data/pf2e-source/'+file+'.jsonl',import.meta.url),'utf8').split('\n'))
   if(line){const d=JSON.parse(line) as SourceDoc;pinned.set(d.id,d);}
 const entry=(id:string)=>compileEntry(pinned.get(id)!,undefined,(overrides.entries as Record<string,{flavor?:string[]}>)[id])!;
@@ -75,6 +77,25 @@ assert.ok(shard.every(e=>e.status===(e.worn||e.unresolvedClauses.length&&e.unres
 assert.equal(serializeEntries(shard.map(e=>e.worn?e:{...e,status:'partial',unresolvedClauses:[awaitingVerification,...e.unresolvedClauses]})),
  serializeEntries(runtimeEntries(compileDocs(pinned.values(),reviewed))),'run bun scripts/compile-entries.ts --runtime');
 assert.equal(strike.actions[0].effects[0].data.multipleAttackPenalty,'ignored');
+// A linked effect plays only when the item's text states all of it and nothing more.
+{
+ const drink=(name:string,rules:readonly object[],text:string,badge?:number)=>linkedGrants({name,system:{}},{name:'Effect: '+name,system:{rules,duration:{unit:'minutes',value:10},...(badge===undefined?{}:{badge:{value:badge}})}},text);
+ const fear={key:'FlatModifier',selector:'saving-throw',type:'item',value:1,predicate:['item:trait:fear'],slug:'brew'},good='For 10 minutes, you have a +1 item bonus to saving throws against fear effects.';
+ const granted={seconds:600,grants:[{kind:'save-modifier',save:'all',type:'item',value:1,traits:['fear']}]};
+ assert.deepEqual(drink('Brew',[fear],good),granted);
+ assert.deepEqual(drink('Brew',[{...fear,value:'@item.badge.value'}],good,1),granted);
+ for(const [why,rules,text] of [
+  ['another amount',[fear],good.replace('+1','+2')],['another length',[fear],good.replace('10 minutes','1 hour')],
+  ['another trait',[fear],good.replace('fear','sleep')],['a narrower save',[fear],good.replace('saving','Will saving')],
+  ['an extra drawback',[fear],good+' You are also Sickened 1.'],['an option of its own',[fear],good+' You can Step into difficult terrain.'],
+  ['a rule the text leaves out',[fear,{key:'Resistance',type:'fire',value:5}],good],['a rule kind nobody reads',[fear,{key:'RollTwice',selector:'will',keep:'higher'}],good],
+  ['a choice the player makes',[{key:'ChoiceSet',rollOption:'brew',choices:[{value:'sweet'},{value:'sour'}]},fear],good],
+ ] as const)assert.ok('refused' in drink('Brew',rules,text),why);
+ const strengths={key:'ChoiceSet',rollOption:'brew',choices:['Lesser','Greater'].map(s=>({value:'Compendium.pf2e.equipment-srd.Item.Brew ('+s+')'}))},upgrade={key:'AdjustModifier',selector:'saving-throw',slug:'brew',mode:'upgrade',value:3,predicate:['brew:brew-greater']};
+ assert.deepEqual(drink('Brew (Lesser)',[strengths,fear,upgrade],good),granted);
+ assert.deepEqual(drink('Brew (Greater)',[strengths,fear,upgrade],good.replace('+1','+3')),{...granted,grants:[{...granted.grants[0],value:3}]});
+ assert.ok('refused' in drink('Brew (Greater)',[strengths,fear,upgrade],good),'the strength printed is the strength granted');
+}
 // An affliction compiles whole or not at all.
 const poison=(stages:string,head='Saving Throw @Check[fortitude|dc:20] Maximum Duration 6 rounds ')=>(parseAfflictionEffects(head+stages) as {data:{stages:unknown}}[]|undefined)?.[0].data.stages;
 assert.deepEqual(poison('Stage 1 @Damage[1d6[poison]] damage (1 round) Stage 2 1d6 poison damage, Clumsy 1, and off-guard (1 round).'),
@@ -159,10 +180,10 @@ assert.deepEqual(coated('When you apply sticky, stinging <em>life-boosting oil</
 assert.deepEqual(coated('This greenish, persistent grease can be applied to armor to make it extremely slippery for 8 hours, granting the wearer a +2 item bonus to Acrobatics checks to Escape.'),['uncompiled'],'half the text is not enough');
 for(const [a,b] of [['+2 striking','+2 resilient'],['+1 striking','+2 greater resilient']])assert.deepEqual(potent(a,b),['uncompiled'],a+' / '+b);
 const timed=(text:string)=>dose('A (manipulate)',text).actions[0].effects.map(e=>e.data);
-assert.deepEqual(timed('Upon drinking an antidote, you gain a +2 item bonus to Fortitude saving throws against poisons for 6 hours.</p><p>@UUID[Compendium.pf2e.equipment-effects.Item.Effect: Antidote]'),
- [{target:'drinker',seconds:21600,grants:[{kind:'save-modifier',save:'fortitude',type:'item',value:2,traits:['poison']}]}]);
-assert.equal(timed('You gain darkvision for 10 minutes. You gain darkvision for 1 hour.').length,0,'two benefits are not guessed at');
-assert.equal(timed('You gain darkvision for 10 minutes. You also glow.').length,0,'one unread sentence leaves the item uncompiled');
+assert.deepEqual(timed('You gain fast healing 3 for 1 minute.</p><p>@UUID[Compendium.pf2e.equipment-effects.Item.Effect: Tonic]'),
+ [{target:'drinker',seconds:60,grants:[{kind:'fast-healing',value:3}]}]);
+assert.equal(timed('You gain fast healing 3 for 10 minutes. You gain fast healing 3 for 1 hour.').length,0,'two benefits are not guessed at');
+assert.equal(timed('You gain fast healing 3 for 10 minutes. You also glow.').length,0,'one unread sentence leaves the item uncompiled');
 assert.equal(timed('If you roll a success on a save against fear, you get a critical success instead.').length,0,'a rider needs its grant');
 assert.equal(dose('F (concentrate)','You avoid being knocked out and remain at 1 Hit Point, and your Wounded condition increases by 1.').actions[0].automation,'manual','a reaction effect needs its trigger');
 const every=(frequency:object,text='')=>compileEntry(doc({type:'equipment',system:{frequency,description:{value:text}}}))!;
@@ -271,6 +292,17 @@ console.log('Compiled entries from the archive: '+all.length+' actions, feats an
  const quote='You gain a +2 item bonus to Stealth checks to Hide and Sneak.';
  assert.deepEqual(cloak([{...hide,value:1}],[{index:0,text:quote,rule:hide}]).rules.map(r=>r.data.value),[2]);
  for(const stale of [{index:0,text:'You gain a +9 bonus.',rule:hide},{index:3,text:quote,rule:hide}])assert.throws(()=>cloak([{...hide,value:1}],[stale]),/Stale worn correction/);
+}
+// A drink that lends an action: all of its text is read, or none of it.
+{
+ const lend=(intro:string,rest='',recharge='[[/gmr 1d4 #Recharge Ember Song]]{1d4 rounds}')=>readGrantedActivity({name:'Ember Draft',system:{traits:{value:['consumable','magical','potion']}}},
+  '<p>'+intro+'</p>\n<p><strong>Ember Song</strong> <span class="action-glyph">2</span> You create a @Template[cone|distance:15] of fire which deals @Damage[4d6[fire]|options:area-damage] damage. All creatures in the area must attempt a @Check[reflex|dc:23|basic|options:area-effect] save.</p>\n<p>After you use Ember Song, you can\'t do so again for '+recharge+'.'+rest+'</p>');
+ const given='You gain the Ember Song action for 10 minutes after you imbibe this concoction.',read=lend(given);
+ if('refused' in read)throw Error(read.refused);
+ assert.deepEqual([read.seconds,read.name,read.data.actions,read.data.save,read.data.dc,read.data.damage,read.data.frequency],[600,'Ember Song',2,'reflex',23,[{formula:'4d6',type:'fire'}],{kind:'recharge',clock:'round',delay:{kind:'die',sides:4}}]);
+ assert.deepEqual(lend(given,'','[[/r 1d4 #Recharge Ember Song]]{1d4 rounds}'),read);
+ assert.ok(!('refused' in lend('Sparks drift in the bottle. '+given)));
+ for(const [intro,rest] of [['You gain the Other Song action for 10 minutes.',''],['You gain the Ember Song action.',''],[given+' You also take a -1 penalty to Will saves.',''],[given,' A creature that fails is pushed 10 feet and its armor melts.']])assert.ok('refused' in lend(intro,rest),intro+rest);
 }
 // The same for Speeds and a Dexterity cap.
 {

@@ -1,0 +1,197 @@
+// A consumable whose linked Foundry effect only changes numbers. The effect's
+// own rules supply the grants; the item's text must state every one of them,
+// and nothing else that the effect leaves out.
+import type {Json} from '../src/lib/rules/core/contracts';
+import {canonicalWornOption,wornCheckSelectors} from '../src/lib/rules/imports/wornRules';
+import {passiveSentences} from './entry-worn-grammar.mjs';
+
+type Rule=Record<string,unknown>;
+interface LinkedSource {readonly name:string;readonly system:Readonly<Record<string,any>>} // eslint-disable-line @typescript-eslint/no-explicit-any
+export interface LinkedEffect {readonly seconds:number;readonly rules:readonly Rule[]}
+export type LinkedReading={readonly effect:LinkedEffect;readonly unplayed?:readonly string[]}|{readonly refused:string};
+
+const units:Readonly<Record<string,number>>={rounds:6,minutes:60,hours:3600,days:86400};
+const slug=(name:string)=>name.toLowerCase().replace(/['’]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+/** Whether a predicate about the item's own variant holds; undefined when it
+ * asks about anything else. */
+function variantHolds(p:unknown,chosen:string,flag:string):boolean|undefined{
+ if(typeof p==='string')return p.startsWith(flag+':')?p===chosen:undefined;
+ if(Array.isArray(p)){const all=p.map(x=>variantHolds(x,chosen,flag));return all.includes(false)?false:all.includes(undefined)?undefined:true;}
+ if(!p||typeof p!=='object')return;
+ if('or' in p&&Array.isArray(p.or)){const all=p.or.map(x=>variantHolds(x,chosen,flag));return all.includes(true)?true:all.includes(undefined)?undefined:false;}
+ if('not' in p){const v=variantHolds(p.not,chosen,flag);return v===undefined?undefined:!v;}
+}
+const mentions=(p:unknown,flag:string)=>flag!==''&&JSON.stringify(p??[]).includes('"'+flag+':');
+const canonical=(raw:unknown):unknown=>typeof raw==='string'?canonicalWornOption(raw):Array.isArray(raw)?raw.map(canonical):raw&&typeof raw==='object'?Object.fromEntries(Object.entries(raw).map(([k,v])=>[k,canonical(v)])):raw;
+
+/** The effect as this item applies it: a choice between the item's own
+ * strengths is settled by its name, and upgrades by the strength. */
+export function variantRules(item:LinkedSource,effect:LinkedSource):readonly Rule[]|{refused:string}{
+ const all=(effect.system.rules??[]) as Rule[],choices=all.filter(r=>r.key==='ChoiceSet');
+ if(choices.length>1)return {refused:'several choices'};
+ const [choice]=choices,listed=Array.isArray(choice?.choices)?choice.choices as {value?:unknown}[]:undefined;
+ if(choice&&(typeof choice.rollOption!=='string'||!listed?.some(c=>String(c?.value).split('.').pop()===item.name)))return {refused:'a choice the player makes'};
+ const flag=choice?String(choice.rollOption):'',chosen=flag+':'+slug(item.name),rules:Rule[]=[];
+ const active=all.flatMap(r=>{
+  if(r.key==='ChoiceSet')return [];
+  if(!mentions(r.predicate,flag))return [r];
+  const parts=[r.predicate].flat(),mine=parts.filter(p=>mentions(p,flag)).map(p=>variantHolds(p,chosen,flag)),rest=parts.filter(p=>!mentions(p,flag));
+  return mine.includes(undefined)?[{...r,key:'unreadable variant'}]:mine.includes(false)?[]:[{...r,predicate:rest.length?rest:undefined}];
+ });
+ for(const {slug:own,...rule} of active){
+  if(rule.key==='AdjustModifier')continue;
+  const upgrades=active.filter(r=>r.key==='AdjustModifier'&&r.slug!==undefined&&r.slug===own);
+  if(upgrades.some(u=>u.mode!=='upgrade'||typeof u.value!=='number'||u.predicate!==undefined&&JSON.stringify(u.predicate)!==JSON.stringify(rule.predicate)))return {refused:'conditional upgrade'};
+  const base=rule.value==='@item.badge.value'?effect.system.badge?.value:rule.value;
+  rules.push({...rule,...(base===undefined?{}:{value:typeof base==='number'?upgrades.reduce((n,u)=>Math.max(n,u.value as number),base):base}),...(rule.predicate===undefined?{}:{predicate:canonical(rule.predicate)})});
+ }
+ if(active.some(a=>a.key==='AdjustModifier'&&!active.some(r=>r.key!=='AdjustModifier'&&r.slug===a.slug)))return {refused:'upgrade of nothing'};
+ return rules;
+}
+/** A number the text must state, in the words of its kind of rule. Every
+ * pattern consumes what it read, so words left over are words nobody read. */
+type Clause={text:string};
+const escape=(x:string)=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+const words=(x:string)=>x.split('-').map(escape).join('[ -]');
+/** "petrified" is also printed as "petrification", "poison" as "poisons". */
+const stem=(x:string)=>x==='electricity'?'electric(?:ity|al)':words(x.replace(/(?:ied|ed|y|e)$/,''))+'[a-z]*';
+const statistics:Readonly<Record<string,string>>={'saving-throw':'(?:all )?(?:saving throws?|saves?)','skill-check':'(?:all )?skill checks?','land-speed':'(?:land )?speeds?','all-speeds':'(?:all )?(?:your )?speeds?',ac:'ac'};
+const saveNames=['fortitude','reflex','will'];
+const statistic=(selector:string)=>new RegExp('\\b'+(statistics[selector]??words(selector.replace(/-dc$/,'').replace(/^will$/,'willpower'))+(selector.endsWith('-dc')?' dcs?':saveNames.includes(selector)?' (?:saving throws?|saves?)':''))+'\\b');
+/** What a predicate asks for, as alternatives the text prints. A shape this
+ * does not know refuses the item. */
+function circumstances(p:unknown):readonly string[]|undefined{
+ if(p===undefined)return [];
+ if(typeof p==='string'){
+  const m=/^(?:item:trait|origin:trait|target:trait|inflicts|action):([a-z-]+)$/.exec(p);
+  return m?[m[1]]:undefined;
+ }
+ const list=Array.isArray(p)?p:p&&typeof p==='object'&&'or' in p&&Object.keys(p).length===1&&Array.isArray(p.or)?p.or:undefined,all=list?.map(circumstances);
+ return all&&!all.includes(undefined)?all.flat() as string[]:undefined;
+}
+/** A Speed in feet, the land Speed, or feet that the land Speed limits. */
+function baseSpeed({value,predicate}:Rule):{feet:number|'land-speed';atMost?:'land-speed'}|undefined{
+ const land='@actor.system.movement.speeds.land.value',most=/^min\((\d+),(.+)\)$/.exec(String(value));
+ if(predicate!==undefined)return;
+ return typeof value==='number'?{feet:value}:value===land?{feet:'land-speed'}:most?.[2]===land?{feet:Number(most[1]),atMost:'land-speed'}:undefined;
+}
+/** Temporary Hit Points on use and again on each of the user's turns. */
+const everyTurn=({events,predicate}:Rule)=>predicate===undefined&&JSON.stringify(events)==='{"onCreate":true,"onTurnStart":true}';
+/** Takes the words of one rule out of the clauses, or fails. */
+function take(rule:Rule,clauses:Clause[]):boolean{
+ const {key,value,type}=rule;
+ const cut=(patterns:readonly RegExp[]):boolean=>{
+  const clause=clauses.find(c=>patterns.every(p=>p.test(c.text)));
+  if(!clause)return false;
+  for(const p of patterns)clause.text=clause.text.replace(p,' ');
+  return true;
+ };
+ if(typeof value!=='number'&&key!=='Sense'&&key!=='BaseSpeed')return false;
+ if(key==='FlatModifier'){
+  const when=circumstances(rule.predicate);
+  if(!when||value===0)return false;
+  const amount=new RegExp('(?<![\\w+-])'+escape((value as number)>0?'+'+value:String(value))+'(?:[ -]foot| feet)? '+(type===undefined||type==='untyped'?'':type+' ')+(Number(value)>0?'bonus':'penalty')+'(?: (?:to|on|against))?\\b');
+  return cut([amount,...[rule.selector].flat().map(s=>statistic(String(s))),...when.map(w=>new RegExp('\\b'+stem(w)))]);
+ }
+ if(key==='Resistance'||key==='Weakness'){
+  if(rule.predicate!==undefined||rule.exceptions!==undefined)return false;
+  const word=key.toLowerCase(),types=[type].flat().map(String);
+  return cut([new RegExp('\\b'+word+' '+value+'(?: (?:to|against))?\\b'),...types.map(t=>new RegExp('\\b'+(t==='electricity'?stem(t):words(t))+'(?: damage)?\\b'))])||
+   types.length===1&&cut([new RegExp('\\b'+words(types[0])+' '+word+' '+value+'\\b')]);
+ }
+ if(key==='FastHealing')return rule.predicate===undefined&&rule.type===undefined&&cut([new RegExp('\\bfast healing '+value+'\\b')]);
+ if(key==='Sense')return rule.predicate===undefined&&rule.range===undefined&&rule.acuity===undefined&&['darkvision','low-light-vision'].includes(String(rule.selector))&&cut([new RegExp('\\b'+words(String(rule.selector))+'\\b')]);
+ if(key==='BaseSpeed'){
+  const speed=baseSpeed(rule);
+  return !!speed&&cut([new RegExp('\\b'+rule.selector+' speed '+(speed.feet==='land-speed'?'equal to your land speed':'of '+speed.feet+' feet'+(speed.atMost?' or your speed, whichever is lower':''))+'(?!,? or\\b)')]);
+ }
+ if(key==='TempHP')return everyTurn(rule)&&cut([new RegExp('\\b'+value+' temporary hit points when you [a-z ]+, and again at the start of each of your turns\\b')]);
+ return false;
+}
+/** Words that state something the game would have to do. Once every rule and the
+ * length are taken out, a sentence that still has one says more than the effect. */
+const mechanical=/\d|@|\[\[|\b(?:you can|you aren't|you're|step|stride|terrain|off-guard|bonus|penalty|damage|resistan|weakness|immun|speed|condition|dcs?|attempt|reroll|actions?|reactions?|activat|lose|regain|restor|recover|hit points?|strikes?|attack|target|spells?|ranks?|invisib|conceal|hidden|undetected|senses?\b|vision|darkvision|sicken|frighten|stupef|slow|quicken|fatigue|clumsy|enfeebl|drained|doomed|dying|wounded|prone|grabbed|immobil|dazzl|blind|deafen|fascinat|confus|controll|paraly|petrif|stunned|unconscious|asleep|sleep|counteract|must|can't|cannot|instead|secondary|addicti|temporary|breathe?|light|reach|allies|ally|enem|adjacent|except|unless|until|only|if|once|first|each|every|whenever|fly|climb|swim|leap|fail|succe|critical|save|saves|saving|fortitude|reflex|willpower|perception|initiative|acrobatics|arcana|athletics|crafting|deception|diplomacy|intimidation|medicine|nature|occultism|performance|religion|society|stealth|survival|thievery|precious|weapon|armor|day|daily)/;
+/** A sentence that only describes the item: it speaks to nobody, states no
+ * amount and names no result. */
+const addressed=/\d|@|\[\[|\b(?:you\w*|creatures?|drinker|imbiber|user|wearer|target|effects?|ends?|lasts?|duration|benefits?|bonus|penalty|must|can't|cannot|become|becomes|gains?|takes?|grants?|imposes|suppress|remains?|until|unless|except|while|when|if|after|only)\b/;
+export const describes=(sentence:string)=>!addressed.test(sentence.toLowerCase());
+/** Whether the words state something the game would have to do. */
+export const saysMechanics=(text:string)=>mechanical.test(text.toLowerCase());
+const units2=(seconds:number)=>Object.entries(units).filter(([,n])=>seconds%n===0).flatMap(([u,n])=>{const k=seconds/n;return [k+' '+(k===1?u.slice(0,-1):u),...(k===1?['the next '+u.slice(0,-1)]:[])];}).join('|');
+/** The save, not the verb. */
+const willSave=/\bwill(?= (?:sav(?:es?|ing)|dcs?)\b|,? (?:and|or) (?:fortitude|reflex)\b)/g;
+/** An activation of its own, printed after the benefit. It is the player's
+ * option, so leaving it out takes nothing for free; it stays listed. */
+const separate=/\b(?:Secondary Effect\b|Activate\b|Activate—)/;
+export function readLinkedEffect(item:LinkedSource,effect:LinkedSource,text:string):LinkedReading{
+ const rules=variantRules(item,effect);
+ if('refused' in rules)return rules;
+ const {duration}=effect.system,seconds=Number(duration?.value)*(units[duration?.unit]??NaN);
+ if(!Number.isSafeInteger(seconds)||seconds<=0||duration.sustained)return {refused:'duration'};
+ if(!rules.length)return {refused:'no rules'};
+ const at=text.search(separate),main=at<0?text:text.slice(0,at),lines=passiveSentences(main);
+ const time=new RegExp('\\b(?:up to )?(?:'+units2(seconds)+')\\b'),clauses:Clause[]=[];
+ let timed=false;
+ for(const line of lines){
+  if(describes(line))continue;
+  const rest=line.replace(willSave,'willpower').replace(time,()=>{timed=true;return ' ';});
+  // Each bonus or penalty starts a clause of its own.
+  const starts=[...rest.matchAll(/(?<![\w+-])[+-]\d+(?:[ -]foot| feet)? (?:(?:item|status|circumstance) )?(?:bonus|penalty)/g)].map(m=>m.index);
+  [0,...starts.slice(1)].forEach((from,i)=>clauses.push({text:rest.slice(from,starts[i+1])}));
+ }
+ if(!timed)return {refused:'length not stated'};
+ // "Climb Speed" before "checks to Climb", which is only part of it.
+ const unread=[...rules].sort((a,b)=>Number(a.key==='FlatModifier')-Number(b.key==='FlatModifier')).find(r=>!take(r,clauses));
+ if(unread)return {refused:'not stated: '+JSON.stringify(unread)};
+ const extra=clauses.map(c=>c.text.replace(/\buntil you make your next daily preparations, whichever comes first\b/,'').replace(/; this applies to your daily save against a disease's progression/,'').replace(/\s+/g,' ').trim()).find(c=>mechanical.test(c));
+ if(extra)return {refused:'unread: '+(mechanical.exec(extra)?.[0])+' in '+extra};
+ return {effect:{seconds,rules},...(at<0?{}:{unplayed:[text.slice(at)]})};
+}
+
+export type LinkedGrant=Readonly<Record<string,Json>>;
+const skills=wornCheckSelectors.filter(s=>!s.startsWith('perception'));
+/** One rule as the grants the live dose owner reads, or undefined. */
+function grantsOf(rule:Rule):LinkedGrant[]|undefined{
+ const {key,value,type}=rule,number=Number(value);
+ if(key==='Resistance'||key==='Weakness')return [type].flat().map(damageType=>({kind:key.toLowerCase(),damageType:String(damageType),value:number}));
+ if(key==='FastHealing')return [{kind:'fast-healing',value:number}];
+ if(key==='Sense')return rule.selector==='darkvision'?[{kind:'sense',sense:'darkvision'}]:undefined;
+ if(key==='BaseSpeed'){
+  const speed=baseSpeed(rule);
+  return speed&&['climb','swim','fly'].includes(String(rule.selector))?[{kind:'speed',movement:String(rule.selector),...speed}]:undefined;
+ }
+ if(key==='TempHP')return [{kind:'temporary-hp-each-turn',value:number}];
+ if(key!=='FlatModifier')return;
+ const selectors=[rule.selector].flat().map(String),when=rule.predicate===undefined?[]:options(rule.predicate);
+ if(!when||selectors.length>1&&when.length)return;
+ const having=(prefix:string)=>when.filter(o=>o.startsWith(prefix)).map(o=>o.slice(prefix.length)),grants=selectors.map((selector):LinkedGrant[]|undefined=>{
+  if(selector==='saving-throw'||saveNames.includes(selector)){
+   if(type!=='item')return;
+   const base={kind:'save-modifier',save:selector==='saving-throw'?'all':selector,type,value:number},traits=having('item:trait:'),inflicts=having('inflicts:'),origins=having('origin:trait:');
+   if(traits.length+inflicts.length+origins.length!==when.length)return;
+   return [...(traits.length||!when.length?[{...base,traits}]:[]),...inflicts.map(c=>({...base,traits:[],inflicts:c})),...origins.map(origin=>({...base,traits:[],origin}))];
+  }
+  if(skills.includes(selector)){
+   const actions=having('action:');
+   return type==='item'&&actions.length===when.length?[{kind:'skill-modifier',type,value:number,skill:selector,...(actions.length?{actions}:{})}]:undefined;
+  }
+  if(when.length)return;
+  if(selector==='perception'&&type==='item')return [{kind:'perception-modifier',type,value:number}];
+  return selector==='land-speed'&&type==='status'?[{kind:'speed-modifier',type,value:number}]:undefined;
+ });
+ return grants.includes(undefined)?undefined:grants.flat() as LinkedGrant[];
+}
+/** The options of a predicate that any one of them satisfies. */
+function options(p:unknown):string[]|undefined{
+ if(typeof p==='string')return [p];
+ if(Array.isArray(p))return p.length===1?options(p[0]):p.length?undefined:[];
+ return p&&typeof p==='object'&&'or' in p&&Object.keys(p).length===1&&Array.isArray(p.or)&&p.or.every(x=>typeof x==='string')?p.or as string[]:undefined;
+}
+/** What using the item grants and for how long, when its effect and its text
+ * agree in full and the live owner knows every kind of grant. */
+export function linkedGrants(item:LinkedSource,effect:LinkedSource,text:string):{seconds:number;grants:readonly LinkedGrant[]}|{refused:string}{
+ const read=readLinkedEffect(item,effect,text);
+ if('refused' in read)return read;
+ const grants=read.effect.rules.map(grantsOf),odd=grants.indexOf(undefined);
+ return odd<0?{seconds:read.effect.seconds,grants:grants.flat() as LinkedGrant[]}:{refused:'no live grant: '+JSON.stringify(read.effect.rules[odd])};
+}
