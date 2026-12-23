@@ -1,3 +1,4 @@
+import {SELF_CONDITION_CHANGE} from '../lib/rules/integration/selfConditionSpell';
 import type {Combatant,CombatLogEntry,DegreeOfSuccess,FloatingText} from '../types/pf2e';
 import type {RuleSnapshot} from '../lib/rules/core/transactions';
 import {degreeLabel} from '../lib/pf2eRules';
@@ -79,10 +80,13 @@ export function presentSpellReceipt(receipt:RuleSnapshot<Combatant[]>['receipts'
         }
         const applied=receipt.changes.find(c=>c.type==='spell.compiled-effect');
         const target=actors.find(c=>c.id===receipt.request.targetIds[0]);
+        const marked=receipt.status==='completed'&&receipt.changes.some(c=>c.type===SELF_CONDITION_CHANGE);
+        const form=marked&&target?.battleForm?target.conditions.find(c=>c.applicationId===target.battleForm!.applicationId)?.note:undefined;
+        const gained=applied?String(applied.data.effectName):marked?form??name:undefined;
         const immune=receipt.events.some(e=>e.data.immune===true);
-        const detail=receipt.status==='disrupted'?'Casting disrupted; actions and resources spent.':applied?(target?.name??'Target')+' gains '+String(applied.data.effectName)+' ('+String(applied.data.rounds)+' rounds).':immune?'Target immune.':'Targeting flat check failed.';
-        if(applied&&target){
-          spawnFloat(target.x,target.y,String(applied.data.effectName),'condition');
+        const detail=receipt.status==='disrupted'?'Casting disrupted; actions and resources spent.':applied?(target?.name??'Target')+' gains '+String(applied.data.effectName)+' ('+String(applied.data.rounds)+' rounds).':marked?(target?.name??'Target')+(form?' takes the form: '+form+'.':' gains '+name+'.'):immune?'Target immune.':'Targeting flat check failed.';
+        if(gained&&target){
+          spawnFloat(target.x,target.y,gained,'condition');
           spawnVfx({kind:'debuff_pulse',fromX:actor.x,fromY:actor.y,toX:target.x,toY:target.y,color:'#A78BFA',secondaryColor:'#EDE9FE'},760);
           focusActionAndReturn([actor,target],900);
         }else if(immune&&target){
@@ -90,9 +94,9 @@ export function presentSpellReceipt(receipt:RuleSnapshot<Combatant[]>['receipts'
           spawnFloat(target.x,target.y,'IMMUNE','miss');
           focusActionAndReturn([actor,target],900);
         }
-        playSfx(applied?'hit':'miss');
+        playSfx(gained?'hit':'miss');
         pushLog({actorName:actor.name,side:actor.side,action:name,detail});
-        showResultBanner({actorName:actor.name,actionName:name,headline:applied?'Effect applied':receipt.status==='disrupted'?'Spell disrupted':immune?'Immune':'No effect',detail,tone:applied?'hit':'info'});
+        showResultBanner({actorName:actor.name,actionName:name,headline:form?name+' resolved':gained?'Effect applied':receipt.status==='disrupted'?'Spell disrupted':immune?'Immune':'No effect',detail,tone:gained?'hit':'info'});
         return true;
       }
       if(receipt.request.actionId.startsWith('spell:direct-save:')){
