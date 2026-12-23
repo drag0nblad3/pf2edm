@@ -20,7 +20,7 @@ export function canonicalDamageType(type:string):string {
  const t=type.trim().toLowerCase();
  return t==='positive'?'vitality':t==='negative'?'void':t;
 }
-export type Defenses=Pick<Combatant,'weaknesses'|'resistances'|'immunities'|'hasPrecisionImmunity'|'voidHealing'> & {conditions?:Combatant['conditions']} & Partial<Pick<Combatant,'battleForm'|'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'|'className'|'level'|'feats'|'psychicPsyche'|'playerSubclass'|'playerSpecials'|'kineticAuraActive'|'wearingArmor'|'wornArmorCategory'|'wornArmorPropertyRunes'|'compiledEffects'|'armorCheck'|'constructRevolutionary'|'constructRevolution'|'constructPrototype'|'familiarEarthResistance'|'familiarMetalResistance'|'companionKind'|'masterCombatantId'|'isSummoned'|'sourceCharacterId'|'playerAncestry'|'playerHeritage'|'carriedItems'|'heldItemHands'>>;
+export type Defenses=Pick<Combatant,'weaknesses'|'resistances'|'immunities'|'hasPrecisionImmunity'|'voidHealing'> & {conditions?:Combatant['conditions']} & Partial<Pick<Combatant,'abilities'|'currentHp'|'maxHp'|'battleForm'|'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'|'className'|'level'|'feats'|'psychicPsyche'|'playerSubclass'|'playerSpecials'|'kineticAuraActive'|'wearingArmor'|'wornArmorCategory'|'wornArmorPropertyRunes'|'compiledEffects'|'armorCheck'|'constructRevolutionary'|'constructRevolution'|'constructPrototype'|'familiarEarthResistance'|'familiarMetalResistance'|'companionKind'|'masterCombatantId'|'isSummoned'|'sourceCharacterId'|'playerAncestry'|'playerHeritage'|'carriedItems'|'heldItemHands'>>;
 /** Shared damage-type matching for direct and persistent damage. */
 export function damageTypeMatches(defense:string,type:string):boolean{
  const d=canonicalDamageType(defense),t=canonicalDamageType(type);

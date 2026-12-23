@@ -14,8 +14,6 @@ import type {OwnedCheck,OwnedCheckOwner} from './ownedCheckRules';
 export interface CheckFacts {
  /** The saving throw is against a hazard. */
  hazard?:boolean;
- /** An action that searches for a trap or a secret door. */
- searching?:'trap'|'secret-door';
 }
 type Truth=boolean|undefined;
 export type FactOwner=OwnedCheckOwner&OriginOwner;
@@ -65,7 +63,7 @@ export function factTruth(option:string,owner:FactOwner,check:OwnedCheck&CheckFa
  if(option==='target:mode:undead')return undead(check.targetTraits);
  if(option==='origin:mode:undead')return undead(check.originTraits);
  if(option==='origin:type:hazard'||option==='hazard')return check.hazard??check.effectTraits?.some(t=>['hazard','trap'].includes(slug(t)));
- if(option==='secret-doors-or-traps')return check.kind==='perception'?check.searching!==undefined:undefined;
+ if(option==='secret-doors-or-traps')return check.kind==='perception'?check.finding==='trap'||check.finding==='secret-door':undefined;
  if(option==='target:audible')return (owner.conditions??owner.persistentConditions)?.every(c=>c.name!=='Deafened');
  if(head==='self'&&second==='size'){const size=sizeRank(owner.size);return size===undefined?undefined:size===Number(third);}
  if(head==='item'&&check.weapon){

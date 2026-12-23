@@ -35,7 +35,7 @@ import {stackModifiers,type NumericModifierAdjustment,type NumericModifier} from
 import {combatConditionCandidates} from '../integration/combatConditionModifiers';
 import {ownedCombatFlatModifiers} from '../imports/runtimeModifiers';
 import {hasCondition,conditionWithinSourceReach} from './conditionState';
-import {monsterOriginDefenseModifiers} from '../integration/lowLevelMonsterPassives';
+import {ownedCheckModifiers} from '../imports/ownedCheckRules';
 import {trapFinderModifiers} from './trapFinderModifiers';
 import {publishedTerrainAdvantageOffGuard} from '../integration/publishedTerrainAdvantage';
 import {coveringStanceAcBonusLeaf as coveringStanceAcBonus,spellParryBonusLeaf as spellParryBonus,esotericWardenBonusLeaf as esotericWardenBonus,defendSummonerAcBonusLeaf as defendSummonerAcBonus} from '../integration/priorityClassDefenses';
@@ -58,7 +58,7 @@ export function getEffectiveAC(
     ...constructSpellDefense(target,opts?.spell===true),...innovationArmorSpellDefense(target,opts?.spell===true),
     ...scopedClassModifiers(target,'ac',{ranged:opts?.area?undefined:opts?.ranged,originTraits:attacker?.traits}),
     ...worn.candidates,...coatedArmorModifiers(target),{source:'Item Coating (ward)',type:'circumstance',value:coatingWard(target.conditions)?.ac??0},...livingFortificationAC(target),...earthJunctionAC(target),...metalAuraACModifiers(target,allCombatants,tileMap),
-    ...monsterOriginDefenseModifiers(target,'ac',opts?.trapAttack===true?[...(attacker?.traits??[]),'trap']:attacker?.traits,opts?.trapAttack===true?['trap']:undefined),
+    ...(target.side==='enemy'?ownedCheckModifiers(target,{kind:'ac',statistic:'ac',originTraits:opts?.trapAttack===true?[...(attacker?.traits??[]),'trap']:attacker?.traits,effectTraits:opts?.trapAttack===true?['trap']:opts?.effectTraits}):[]),
     ...combatConditionCandidates(target,'ac',undefined,attacker?.id).filter(m=>m.source!=='off-guard'),
     ...liveCompiledModifiers(target,'ac',undefined,opts?.effectClock),
     ...(!opts?.area?monsterHunterCandidates(target,'Monster Warden',attacker?.id):[]),

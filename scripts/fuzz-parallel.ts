@@ -35,13 +35,15 @@ function playJobs(jobs:readonly Job[],shared:Shared,count:number):Promise<Map<st
   }
  });
 }
-export async function fuzzAcrossCores(docs:readonly SourceDoc[],entries:readonly CompiledEntry[],seed=1,trials=96,cores=Math.min(4,availableParallelism())):Promise<FuzzReport>{
+/** What the live engine did with every executable entry, or undefined where one core plays them all. */
+export async function playAcrossCores(docs:readonly SourceDoc[],entries:readonly CompiledEntry[],seed=1,trials=96,cores=Math.min(4,availableParallelism())):Promise<Map<string,EntryPlay>|undefined>{
  const byId=new Map(entries.map(e=>[e.sourceId,e]));
  const jobs=docs.flatMap(sourceParts).flatMap(doc=>{const entry=byId.get(doc.id);return entry&&isExecutable(entry)?[{entry,doc}]:[];});
  const count=Math.min(cores,jobs.length);
- if(count<2)return fuzz(docs,entries,seed,trials);
- const played=await playJobs(jobs,{fuzzWorker:true,seed,trials,runtime:runtimeEntries(entries),effects:effectDocs(docs)},count);
- return fuzz(docs,entries,seed,trials,undefined,played);
+ return count<2?undefined:playJobs(jobs,{fuzzWorker:true,seed,trials,runtime:runtimeEntries(entries),effects:effectDocs(docs)},count);
+}
+export async function fuzzAcrossCores(docs:readonly SourceDoc[],entries:readonly CompiledEntry[],seed=1,trials=96,cores=Math.min(4,availableParallelism())):Promise<FuzzReport>{
+ return fuzz(docs,entries,seed,trials,undefined,await playAcrossCores(docs,entries,seed,trials,cores));
 }
 
 const shared=workerData as Shared|null;

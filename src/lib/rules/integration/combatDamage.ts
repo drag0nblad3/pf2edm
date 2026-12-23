@@ -9,6 +9,7 @@ import {isPrototypeConstruct} from './constructCompanion';
 import {settleConstructZeroHp} from './constructVitality';
 import {recordEncounterDamageSource,recordAttackRetaliation,consumeAttackRetaliation} from './monsterDamageHistory';
 import {resolveCombatDamageMitigation,resolveTransferredDamageAmount} from './combatDamageMitigation';
+import {constructArmorBreaks} from './publishedDamagePassives';
 import {projectCombatConditionGrants} from './combatConditionGrants';
 export {resolveCombatDamageMitigation} from './combatDamageMitigation';
 import {compiledRegenerationGrants,compiledRegenerationPreventsDeath,suppressCompiledRegeneration} from './compiledRegeneration';
@@ -214,6 +215,7 @@ function settleDamagePacket(prev:Combatant[],input:CombatDamageInput,turnOwnerId
       grant({name:'Persistent Damage',damageFormula:p.formula,damageType:p.type,...(p.persistentMultiplier!==undefined?{persistentMultiplier:p.persistentMultiplier}:{}),...(p.speedPenaltyFt!==undefined&&origin?{conditionSpeedPenaltyFt:p.speedPenaltyFt}:{}),...(p.recoveryInteract===true&&origin?{persistentRecoveryInteract:'pending' as const,interactRecovery:'self' as const}:{}),...(p.ignoresResistance?{ignoresResistance:true as const}:{}),...(p.expiresWithCondition?{expiresWithCondition:p.expiresWithCondition}:{}),...(p.counteractTarget?{counteractTarget:structuredClone(p.counteractTarget)}:{}),...origin});
     }
     if(c.id===targetId&&extra?.falling&&fallRequiresProne(dmg))grant({name:'Prone'});
+    if(c.id===targetId&&dmg>0&&constructArmorBreaks(target,newHp,extra?.criticalAttack===true||extra?.criticalAttack===undefined&&isCrit&&(extra?.strike===true||extra?.physicalAttack===true)))nextConditions=[...nextConditions,{name:'Broken Construct Armor'}];
     if(c.id===targetId&&newHp>0&&remDmg>0){
       const fireAmount=result.mitigatedPackets.filter(p=>canonicalDamageType(p.type)==='fire').reduce((n,p)=>n+p.amount,0);
       if(fireAmount>0&&remembersFire(prev))nextConditions=[...nextConditions,recentFireMarker(c.id,Math.min(dmg,fireAmount))];

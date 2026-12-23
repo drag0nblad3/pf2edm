@@ -39,18 +39,18 @@ for(const root of ['pathfinder-monster-core:nMC9d7ORMz3cdaHa','pathfinder-monste
  const t={...hero,id:'frenzy-target',x:a.x-1,y:a.y,currentHp:999,maxHp:999,ac:8,reactionAvailable:false,heroPoints:0,conditions:[],weapons:[],saves:{fortitude:0,reflex:0,will:0}} as Combatant;
  const tileMap=buildTileMap([]),g={encounter,tileMap,strike:{encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:a.id,defensiveWindows:true,outcomeWindows:true}};
  const b=bindPublishedStrikeSeries(a,g.strike);
- assert.equal(b?.mapTiming,'sequential',root);
  const state=[a,t],selection=choosePublishedStrikeSeries(a,state,g.strike);
- // The printed venom and Predatory Grab riders are not ordinary damage.
- // Preserve exact source binding while refusing execution until both riders work.
+ // The printed venom and Predatory Grab riders are not ordinary damage, so
+ // its activity is not certified for play until both riders work.
  if(root==='pathfinder-monster-core:aYDbWuOj66nve8r4'){
   assert.ok(a.weapons.some(w=>w.attackEffects?.includes('predatory-grab')));
   assert.ok(a.weapons.some(w=>w.attackEffects?.includes('jungle-drake-venom')));
-  assert.equal(selection,undefined);
-  const start=initialCombatantSnapshot(state),req=publishedStrikeSeriesRequest('blocked-frenzy',a.id,{targetIds:[t.id],weaponIds:b!.weaponIds});
+  assert.equal(b,undefined);assert.equal(selection,undefined);
+  const start=initialCombatantSnapshot(state),named=(n:string)=>a.weapons.find(w=>w.name===n)!.id,req=publishedStrikeSeriesRequest('blocked-frenzy',a.id,{targetIds:[t.id],weaponIds:[named('Fangs'),named('Stinger'),named('Stinger')]});
   assert.equal(dispatchCombatAction(start,req,0,g,{next:()=>{throw Error('Unsupported rider rolled');}}).snapshot.revision,0);
   continue;
  }
+ assert.equal(b?.mapTiming,'sequential',root);
  assert.ok(selection,root+' native same-target selection');
  assert.deepEqual(selection.targetIds,[t.id]);
  const start=initialCombatantSnapshot(state),done=dispatchCombatAction(start,publishedStrikeSeriesRequest('frenzy',a.id,selection),0,g,{next:()=>0.75});
