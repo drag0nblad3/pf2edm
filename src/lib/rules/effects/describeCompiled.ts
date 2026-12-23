@@ -12,7 +12,7 @@ type Data=any;
 type Lines=(string|undefined|false)[];
 
 const words=(s:string)=>s.replace(/([a-z])([A-Z])/g,'$1 $2').replace(/-/g,' ').toLowerCase();
-const upper=(s:string)=>s.charAt(0).toUpperCase()+s.slice(1);
+const upper=(s:string)=>s==='ac'?'AC':s.charAt(0).toUpperCase()+s.slice(1);
 const list=(xs:readonly string[],last='and')=>xs.length<2?xs.join(''):xs.slice(0,-1).join(', ')+' '+last+' '+xs[xs.length-1];
 const signed=(n:number)=>n<0?'−'+-n:'+'+n;
 const plural=(n:number,one:string)=>n+' '+one+(n===1?'':'s');
@@ -98,7 +98,7 @@ const against=(m:Data)=>[
  m.maxStageSeconds&&'with stages up to '+spanText(m.maxStageSeconds),m.dailySaves===false&&'not on daily saves',
 ].filter(Boolean).map(x=>' '+x).join('');
 const every=(s:string)=>s==='all'||s==='any'?'all':words(s);
-const energy=(s:string)=>s==='attuned'?'the chosen energy':s==='not-attuned'?'the energies not chosen':words(s);
+const energy=(s:string)=>s==='all-damage'?'all damage':s==='attuned'?'the chosen energy':s==='not-attuned'?'the energies not chosen':words(s);
 const defends=(g:Data)=>(g.except?' (except '+list(g.except.map(words))+')':'')+(g.exceptMaterials?' (except '+list(g.exceptMaterials.map(words))+')':'');
 const speedValue=(v:Data)=>typeof v==='number'?v+' ft':v==='land-speed'?'your land Speed':'half your land Speed';
 const readable=(s:string)=>words(s.replace(/^.*\.(?=[^.]+$)/,''));
@@ -178,6 +178,9 @@ const grants:Record<string,(g:Data)=>string|string[]>={
  'action':g=>'You can use '+upper(words(g.action))+(g.ends?', which ends the effect':''),
  'spell-effect':g=>'The effect of '+upper(words(g.spell))+(g.rank?' (rank '+g.rank+')':''),
 };
+/** A penalty or weakness that a failed save leaves for a while. */
+const penalty=(p:Data)=>(p.kind==='weakness'?'weakness '+p.value+' to '+words(p.damageType):amount(p.type,p.value)+' to '+p.selector)+' '+
+ (p.until.rounds?'for '+spanText(p.until.rounds*6):p.until.turn==='recipient-start'?'until the start of its next turn':'until the end of the user’s next turn');
 const grantLines=(gs:readonly Data[]):string[]=>[...new Set(gs.flatMap(g=>(grants[g.kind]??(()=>upper(words(g.kind))))(g)))];
 
 /** What a spell does at one rank; without a rank, at its lowest. */
@@ -194,12 +197,21 @@ export const effectText:Record<string,(d:Data,rank?:number)=>Lines>={
  'save.aura':d=>['Aura '+d.radiusFt+' ft, on '+list(d.on.map((o:string)=>o==='enter'?'entering':o+'ing a turn there'),'or'),...saveLines(d)],
  'spell.save':(d,rank)=>{
   const r=atRank(d.ranks,rank),target=d.target.kind==='area'?{...d.target,sizeFt:r.sizeFt??d.target.rangeFt}:d.target;
-  return ['Rank '+r.rank,...saveLines({save:d.save,target:{...target,upTo:r.targets},livingOnly:d.livingOnly,hostileOnly:d.hostileOnly,damage:r.damage,outcomes:r.outcomes}),d.basic&&!r.damage.length&&'Basic save'];
+  const penalties=Object.keys(degrees).filter(k=>r.penalties?.[k]?.length).map(k=>upper(degrees[k])+': '+r.penalties[k].map(penalty).join(', '));
+  const escapes=Object.keys(degrees).filter(k=>r.escapes?.[k]?.length).map(k=>upper(degrees[k])+': can Escape to end '+list(r.escapes[k]));
+  return ['Rank '+r.rank,...saveLines({save:d.save,target:{...target,upTo:r.targets},livingOnly:d.livingOnly,hostileOnly:d.hostileOnly,damage:r.damage,outcomes:r.outcomes}),...penalties,...escapes,d.basic&&!r.damage.length&&'Basic save'];
  },
  'spell.timed-benefit':(d,rank)=>{
-  const r=atRank(d.ranks,rank),range=r.reach?.rangeFt??d.rangeFt,who=r.reach?.target??d.target;
-  return ['Rank '+r.rank+' · '+(who==='self'||!range?'yourself':'1 '+(d.only?d.only+' ':'')+who+' within '+range+' ft')+' · '+spanText(r.seconds),...grantLines(r.grants),
+  const r=atRank(d.ranks,rank),range=r.reach?.rangeFt??d.rangeFt,who=r.reach?.target??d.target,count=r.reach?.count??d.count;
+  const many=count>1?'up to '+count+' ':'',one=(d.only?d.only+' ':'')+words(who),reached=count==='actions'?'1 '+one+' per action spent':count?many+(who==='allies'?one:one+'s'):who==='allies'?'allies':'1 '+one;
+  return ['Rank '+r.rank+' · '+(who==='self'||!range?'yourself':reached+' within '+range+' ft'+(d.withSelf===undefined?'':d.withSelf?', yourself included':', not yourself'))+' · '+(d.sustained?'sustained up to ':'')+spanText(r.seconds),...grantLines(r.grants),
    ...(r.choices?.length?['Choose one',...r.choices.map((c:Data)=>'• '+(c.label??c.key)+': '+grantLines(c.grants).join('; '))]:[])];
+ },
+ 'spell.aura':(d,rank)=>{
+  const r=atRank(d.ranks,rank);
+  return ['Rank '+r.rank+' · aura '+d.radiusFt+' ft · '+(d.sustained?'sustained up to ':'')+spanText(d.seconds),upper(d.affects)+' in it: '+grantLines(r.grants).join('; ')+(d.save?', unless they succeed at a '+upper(d.save)+' save':''),
+   d.immunities?.length&&'No effect on creatures immune to '+list(d.immunities,'or')+' effects',
+   d.growth&&'Grows by '+d.growth.expandFt+' ft '+(d.growth.frequency==='once-per-round'?'once per round when Sustained':'each time you Sustain it')+', up to '+d.growth.maximumRadiusFt+' ft',d.opposes&&'Counteracts and is counteracted by '+d.opposes];
  },
  'spell.battle-form':(d,rank)=>['Lasts '+spanText(d.seconds),...d.forms.flatMap((f:Data)=>{
   const r=atRank(f.ranks,rank),skills=Object.entries({...r.skills}).map(([k,v])=>upper(words(k))+' '+signed(v as number)+(r.fixedSkills?.includes(k)?' (fixed)':''));

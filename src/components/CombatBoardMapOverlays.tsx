@@ -1,10 +1,10 @@
-import {reachedText} from '../lib/rules/integration/boardActionPlanning';
 import {paidAuraReview} from '../lib/rules/integration/paidAuraGreenlight';
 import {opposingPolicyForReview,opposingAuraTarget} from '../lib/rules/integration/reviewedOpposingAura';
 import {projectBattlefieldTiles} from '../lib/rules/integration/battlefieldObjects';
 import type {BoardEffectArea} from '../lib/rules/integration/boardEffectPreview';
 import {CombatBoardObjectives} from './CombatBoardObjectives';
 import {BoardActionConfirm} from './BoardActionConfirm';
+import {reachedText} from '../lib/rules/integration/boardActionPlanning';
 import {CombatBoardMovementOverlay} from './CombatBoardMovementOverlay';
 import { RotateCcw, X } from 'lucide-react';
 import { SkillKey } from '../types/pf2e';
