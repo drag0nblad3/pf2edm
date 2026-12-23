@@ -1,3 +1,4 @@
+import {ownedOriginResistances} from '../imports/ownedDefenseRules';
 import {timberInterception} from './timberSentinelStock';
 import {produceResistance} from './freshProduceStock';
 import {energyAblationResistances,elementalDefenseResistances} from './spellshapes';
@@ -63,12 +64,13 @@ export function resolveCombatDamageMitigation(prev:readonly Combatant[],target:C
   const cascadeResistances=cascade>0?[...new Set((extra?.packets?.map(p=>p.type)??[damageType]).map(t=>t.trim().toLowerCase()))].map(type=>({type,value:cascade})):[];
   const wornContext=wornContextualResistances(target,source,{alchemicalSplash:extra?.alchemicalSplash,direct,damageType:firstType,spellSourceId:extra?.spellSourceId});
   const marshalUndeadRes=extra?.strike===true||extra?.physicalAttack===true?marshalUndeadStrikeResistance(target,originTraits):0;
+  const ruledOrigin=direct&&source?ownedOriginResistances(target,originTraits,extra?.packets?.map(p=>p.type)??[damageType]):[];
   const elementalDef=kept(elementalDefenseResistances(target));
   const elementalTraitRes=elementalDef.filter(r=>originTraits.some(t=>t.trim().toLowerCase()===r.type)).reduce((best,r)=>Math.max(best,r.value),0);
   const reacted={...target,
     ...(curse.suppressed.length?{immunities:(target.immunities??[]).filter(i=>!curse.suppressed.includes(i.toLowerCase()))}:{}),
     weaknesses:[...(target.weaknesses??[]),...curseWeak,...energy.weaknesses,...kineticAura.weaknesses],
-    resistances:[...kept(extra?.aquaticResistance===true?[{type:'acid',value:5},{type:'fire',value:5}]:[]),...kept(target.resistances),...kept(oceansBalmResistances(target,extra?.nowSeconds)),...kept(produceResistance(target,extra?.nowSeconds)),...kept(energyAblationResistances(target)),...elementalDef,...kept(levelSixResistances(target)),...kept(energy.resistances),...kept(persistentResistances),...kept(innovationArmorResistances(target,hasSuccessfulOverdrive(target))),...kept(originResistances),...kept(kineticAura.resistances),...kept(cascadeResistances),...kept(wornContext),...kept(spellheartResistances(target,source,extra?.damageSource,direct)),
+    resistances:[...kept(extra?.aquaticResistance===true?[{type:'acid',value:5},{type:'fire',value:5}]:[]),...kept(target.resistances),...kept(oceansBalmResistances(target,extra?.nowSeconds)),...kept(produceResistance(target,extra?.nowSeconds)),...kept(energyAblationResistances(target)),...elementalDef,...kept(levelSixResistances(target)),...kept(energy.resistances),...kept(persistentResistances),...kept(innovationArmorResistances(target,hasSuccessfulOverdrive(target))),...kept(originResistances),...kept(ruledOrigin),...kept(kineticAura.resistances),...kept(cascadeResistances),...kept(wornContext),...kept(spellheartResistances(target,source,extra?.damageSource,direct)),
     ...(skin?[skin]:[]),
     ...(dragonResistance?[dragonResistance]:[]),
     ...(marshalUndeadRes>0?[{type:'all',value:marshalUndeadRes}]:[]),
