@@ -1,3 +1,6 @@
+import {thrownEmanation} from '../effects/compiledItemActivities';
+import {spendItemUse} from '../resolution/itemUses';
+import {heldConsumableLink,releaseHeldConsumable} from '../../combatCarriedItems';
 import {bindWeaponDeliveredSave,requestedWeaponDelivery} from './weaponDeliveredSave';
 import {createPaidWeaponEffect} from './paidWeaponEffect';
 import {strikePilotIssues,STRIKE} from './atomicStrike';
@@ -85,13 +88,18 @@ export function reviewedSaveAbilityRequest(id:string,actorId:string,actionId:str
  return {id,actorId,actionId,targetIds:choice.kind==='direct'?[choice.targetId]:[],...(choice.kind==='area'&&choice.aim?{choices:{aimX:choice.aim.x,aimY:choice.aim.y,...(choice.aim2?{aim2X:choice.aim2.x,aim2Y:choice.aim2.y}:{}),...(choice.path?{path:choice.path.map(p=>({x:p.x,y:p.y}))}:{})}}:choice.kind==='direct'&&choice.damageMode?{choices:{damageMode:choice.damageMode}}:{})};
 }
 function saveAbilityArea(t:Extract<SaveAbility['target'],{kind:'area'}>,actor:Combatant,aim:{x:number;y:number}|undefined,g:SaveAbilityGeometry){
+ if(thrownEmanation(t)){
+  // It lands in a square the actor can throw to and spreads from there.
+  const floor=aim&&{x:aim.x,y:aim.y,zFt:getTileElevationFt(aim.x,aim.y,g.tileMap)};
+  return floor&&validateSpellPoint(actor,floor,t.rangeFt,g.encounter,g.tileMap).ok?resolveSpellArea({targetType:'emanation',rangeFt:t.sizeFt,areaRadiusFt:t.sizeFt},floor,undefined,t.sizeFt,g.encounter,g.tileMap,true):undefined;
+ }
  const shapes={burst:'aoeBurst',cone:'aoeCone',line:'aoeLine',emanation:'emanation'} as const;
  return resolveSpellArea({targetType:shapes[t.shape],rangeFt:t.rangeFt,areaRadiusFt:t.sizeFt},actor,aim,t.rangeFt,g.encounter,g.tileMap,t.includeOrigin);
 }
-/** The smoke or ice a creature's activity leaves over its own area. */
+/** The smoke or ice an activity leaves over its own area. */
 function lingeringTerrainGrant(state:readonly Combatant[],d:SaveAbility,r:ActionRequest,g:SaveAbilityGeometry):TemporaryTerrainGrant|undefined{
  const actor=state.find(a=>a.id===r.actorId&&!a.defeated);
- if(isOwnedSaveAbility(d)||!d.leaves||d.target.kind!=='area'||!actor)return;
+ if(!d.leaves||d.target.kind!=='area'||!actor)return;
  const x=r.choices?.aimX,y=r.choices?.aimY,area=saveAbilityArea(d.target,actor,typeof x==='number'&&typeof y==='number'?{x,y}:undefined,g);
  const cells=[...area?.cells??[]].filter(k=>g.tileMap.get(k)?.terrain!=='wall').map(k=>{const [cx,cy]=k.split(',').map(Number);return {x:cx,y:cy};});
  if(!cells.length)return;
@@ -152,7 +160,7 @@ export function planReviewedSaveAbilityTargets(state:readonly Combatant[],actor:
   return state.filter(t=>t.id!==actor.id&&!t.defeated&&!t.mergedFamiliar&&(t.zFt??0)===(actor.zFt??0)&&footprintsOverlap(actor,t)&&reaches(t)).map(t=>({id:t.id,coverBonus:0}));
  }
  const split=isOwnedSaveAbility(d)&&d.id==='kineticist:tidal-hands-split';
- const x=r.choices?.aimX,y=r.choices?.aimY,emanation=d.target.shape==='emanation';
+ const x=r.choices?.aimX,y=r.choices?.aimY,emanation=d.target.shape==='emanation'&&!thrownEmanation(d.target);
  if(emanation?Object.keys(r.choices??{}).length!==0:Object.keys(r.choices??{}).length!==(split?4:2)||typeof x!=='number'||typeof y!=='number'||!Number.isSafeInteger(x)||!Number.isSafeInteger(y))return;
  const area=saveAbilityArea(d.target,actor,emanation?undefined:{x:x as number,y:y as number},g);
  if(!area||isOwnedSaveAbility(d)&&!area.cells.size)return;
@@ -413,6 +421,11 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
       if(!actor||matches.length!==1)throw Error('Missing exact consumed dose');
       return state.map(a=>a.id===actor.id?{...a,conditions:a.conditions.filter(c=>c!==matches[0])}:a);
     }
+    if(change.type==='ability.consume-item'){
+      const actor=state.find(a=>a.id===r.actorId),spent=isOwnedSaveAbility(d)?d.consumeItem:undefined,item=actor?.consumables?.find(i=>i.id===spent?.itemId&&i.equipmentSourceId===spent.sourceId);
+      if(!spent||!actor||!item||change.entityId!==r.actorId||change.source.id!==d.source.id||!equalJson(json(change.data),json(spent))||!heldConsumableLink(actor,item))throw Error('Unbound item use');
+      return state.map(a=>a.id===actor.id?spendItemUse(releaseHeldConsumable(actor,item),item.id):a);
+    }
     if(change.type==='ability.authored-use'){
       if(isOwnedSaveAbility(d)||d.authoredIndex===undefined)throw Error('Unbound authored ability use');
       const actor=state.find(a=>a.id===r.actorId)!;
@@ -450,11 +463,11 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
     if(status!=='completed')return [];
     const initialActor=_initial.find(a=>a.id===r.actorId);
     const recipients=initialActor&&planReviewedSaveAbilityTargets(_initial,initialActor,d,r,g);
-    const expiry=planHostileSaveActionExpiry(state,r.id,r.actorId,recipients?recipients.map(t=>t.id):r.targetIds,d.source,true);
-    if(!isOwnedSaveAbility(d)){
-      const grant=lingeringTerrainGrant(state,d,r,g);
-      return grant?[...expiry,{id:r.id+':'+LINGERING_AREA,entityId:r.actorId,type:LINGERING_AREA_CHANGE,source:d.source,data:{terrainGrant:json(grant)}}]:expiry;
-    }
+    const expiry=[...planHostileSaveActionExpiry(state,r.id,r.actorId,recipients?recipients.map(t=>t.id):r.targetIds,d.source,true)];
+    const lingering=lingeringTerrainGrant(state,d,r,g);
+    if(lingering)expiry.push({id:r.id+':'+LINGERING_AREA,entityId:r.actorId,type:LINGERING_AREA_CHANGE,source:d.source,data:{terrainGrant:json(lingering)}});
+    if(!isOwnedSaveAbility(d))return expiry;
+    if(d.consumeItem)return [...expiry,{id:r.id+':consume-item',entityId:r.actorId,type:'ability.consume-item',source:d.source,data:{...d.consumeItem}}];
     if(d.traits.includes('impulse')&&(d.impulseJunction||d.traits.includes('overflow')||d.id==='kineticist:winters-clutch')){
       const grant=impulseTerrainGrant(state,d,r,g),changes:StateChange[]=[...expiry];
       if(grant)changes.push({id:r.id+':impulse-terrain',entityId:r.actorId,type:'ability.impulse-terrain',source:d.source,data:{terrainGrant:json(grant)}});

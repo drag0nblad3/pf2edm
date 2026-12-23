@@ -31,7 +31,7 @@ const wielder={...a,weapons:[profile]};
 assert.equal(strikeWeaponTraitIssue(wielder,profile,encounter),undefined);
 // Parry only grants its own action (wielding checked there); it never blocks a Strike.
 assert.equal(strikeWeaponTraitIssue({...wielder,heldWeaponHands:undefined},profile,encounter),undefined);
-assert.equal(strikeWeaponTraitIssue({...wielder,weapons:[{...profile,traits:['parry','splash']}]},{...profile,traits:['parry','splash']},encounter),'Splash requires an owned ranged enemy Strike');
+assert.equal(strikeWeaponTraitIssue({...wielder,weapons:[{...profile,traits:['parry','splash']}]},{...profile,traits:['parry','splash']},encounter),'Splash requires activated ammunition');
 
 import {heritageNaturalWeapons} from '../src/lib/ancestryNaturalWeapons';
 import {classifyImportedFeat} from '../src/lib/pf2eCompendium';

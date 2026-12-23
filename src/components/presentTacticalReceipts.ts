@@ -68,6 +68,10 @@ export function presentTacticalReceipts({combatantSnapshot, presentedPilotReceip
         const item=actor.consumables?.find(i=>i.id===spent.data.itemId),n=Number(spent.data.quantity);
         if(item&&actor.sourceCharacterId&&Number.isSafeInteger(n)&&n>0)setConsumablesUsedByPc(prev=>({...prev,[actor.sourceCharacterId!]:[...(prev[actor.sourceCharacterId!]??[]),...Array(n).fill(item.name)]}));
       }
+      for(const spent of receipt.changes.filter(c=>c.type==='ability.consume-item')){
+        const item=actor.consumables?.find(i=>i.id===spent.data.itemId);
+        if(item&&actor.sourceCharacterId)setConsumablesUsedByPc(prev=>({...prev,[actor.sourceCharacterId!]:[...(prev[actor.sourceCharacterId!]??[]),item.name]}));
+      }
       setReachSpellActive(false);
       presentTacticalReceiptEvents(receipt,combatantSnapshot,{pushLog,spawnFloat,spawnVfx,spawnDefenseOverlay,showResultBanner});
       if(presentPlayerAbilityReceipt(receipt,actor,combatantSnapshot.state,pushLog,spawnFloat))continue;

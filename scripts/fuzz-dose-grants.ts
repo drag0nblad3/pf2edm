@@ -80,7 +80,7 @@ export function entryTable(data:Readonly<Record<string,Json>>,docs:readonly Sour
 /** One lent activity in words, so every reading of it can be compared. */
 export function activityCell(name:string,{actions,target,save,dc,damage,frequency,outcomes}:LentActivity['activity']):string{
  const basic=[outcomes.criticalSuccess,outcomes.success,outcomes.failure,outcomes.criticalFailure].map(o=>o.damageMultiplier).join()==='0,0.5,1,2',recharge=typeof frequency==='object'&&frequency.kind==='recharge'&&frequency.delay.kind==='die'?'1d'+frequency.delay.sides:'?';
- const worse=(['failure','criticalFailure'] as const).flatMap(k=>(outcomes[k].conditions as readonly {name:string;durationRounds?:number}[]).map(c=>', '+(k==='failure'?'failure ':'critical failure ')+c.name+' '+c.durationRounds));
+ const worse=([['success','success'],['failure','failure'],['criticalFailure','critical failure']] as const).flatMap(([k,label])=>[...outcomes[k].conditions].map(c=>', '+label+' '+c.name+(c.value?' '+c.value:'')+' '+(c.durationRounds??(c.durationDie?'1d'+c.durationDie:'on'))).sort());
  return name+': '+actions+' action, '+(target.kind==='area'?target.shape+' '+target.sizeFt:target.kind)+', '+(basic?'basic ':'')+save+' '+dc+', '+damage.map(d=>d.formula+' '+d.type).join(' + ')+', again after '+recharge+worse.join('');
 }
 /** What a fixed-rank spell does, from the spell's own published text. */
@@ -109,14 +109,21 @@ export function proseTable(item:SourceDoc,docs:readonly SourceDoc[]):GrantTable{
  if(aura&&/a creature that touches you/.test(text))cells[(/adjacent to you and hits you with a melee weapon/.test(text)?'touch or adjacent melee hit: ':'touch: ')+aura[1]+' '+aura[2]]=1;
  // A lent action: its cost, area, save, damage and recharge, each from its own tag.
  const area=/@Template\[(?:type:)?(\w+)\|distance:(\d+)\]/.exec(text),check=/@Check\[(\w+)\|dc:(\d+)/.exec(text),hurt=/@Damage\[(\w+)\[(\w+)\]/.exec(text),again=/you can't do so again for \[\[\/(?:gm)?r 1(d\d+)/.exec(text);
- if(area&&check&&hurt&&again&&/\|basic/.test(text)){
+ // The same with its four results printed apart.
+ const apart=/Critical Success The creature is unaffected\. Success (.*?) Failure (.*?) Critical Failure (.*)$/.exec(text),pause=again?.[1]??/once every \[\[\/r 1(d\d)/.exec(text)?.[1];
+ if(area&&check&&pause&&apart){
+  const spans=/for (?:\[\[\/gmr (1d4)|1 (round|minute))/,rows=apart.slice(1).flatMap((said,i)=>[...said.matchAll(/(stupefied|slowed|frightened) (\d)/gi)].map(m=>{const s=spans.exec(said.slice(m.index)),name=m[1][0].toUpperCase()+m[1].slice(1).toLowerCase();return ', '+['success','failure','critical failure'][i]+' '+name+' '+m[2]+' '+(s?.[1]??(s?s[2]==='minute'?10:1:'on'));}).sort());
+  if(hurt&&!['half','full','double'].every((w,i)=>apart[i+1].includes(w+' damage')))throw Error('No oracle for '+item.name);
+  cells[item.name+': 1 action, '+area[1]+' '+area[2]+', '+(hurt?'basic ':'')+check[1]+' '+check[2]+', '+(hurt?hurt[1]+' '+hurt[2]:'')+', again after 1'+pause+rows.join('')]=1;
+ }else if(area&&check&&hurt&&again&&/\|basic/.test(text)){
   const name=/\b(?:the|the) ([A-Z][\w ]+?) action for/.exec(text)?.[1]??item.name;
   if(!/uses a single action|use a single action/.test(text)&&!new RegExp(name+' 1 ').test(text))throw Error('No oracle for the cost of '+name);
   const worse=/A creature that fails the saving throw is also (\w+) for 1 round \(or 1 minute on a critical failure\)/.exec(text)?.[1];
   cells[name+': 1 action, '+area[1]+' '+area[2]+', basic '+check[1]+' '+check[2]+', '+hurt[1]+' '+hurt[2]+', again after 1'+again[1]+(worse?', failure '+worse+' 1, critical failure '+worse+' 10':'')]=1;
  }
  const spell=/effects? of (?:an? |the )?(?:(\d)\w\w-rank )?([A-Z][a-z]+(?: [A-Z][a-z]+)?)/.exec(text);
- if(spell){
+ // The spell that comes with a scream is listed as not played.
+ if(spell&&!/access to two other activations/.test(text)){
   const doc=docs.find(d=>d.type==='spell'&&d.name===spell[2]);
   if(!doc||spell[1]&&Number(spell[1])!==doc.system.level.value)throw Error('No oracle for '+spell[0]);
   Object.assign(cells,spellCells(spell[2].toLowerCase().replace(/ /g,'-'),docs));

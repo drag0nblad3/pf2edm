@@ -3,7 +3,8 @@ import {EXTRACT_ELEMENT} from './kineticistExtractElement';
 import type {Combatant,EnemyAbility,SaveKey,SpellSaveOutcomes,SpellEntry} from '../../../types/pf2e';
 import type {Json,RuleSource} from '../core/contracts';
 import {equalJson} from '../core/predicates';
-import {validateExplicitSaveOutcomes} from './spellSaveOutcomes';
+import {validateExplicitSaveOutcomes,settleOutcomeDurations} from './spellSaveOutcomes';
+import {ITEM_ACTIVITY,thrownEmanation} from '../effects/compiledItemActivities';
 import {validAbilityFrequency,type AbilityFrequency} from './abilityResources';
 import {isCompiledSpeedPenaltyMember,type CompiledEffectDefinition} from '../effects/compiledEffects';
 import {liveCompiledEffectIssue} from './liveCompiledEffects';
@@ -74,7 +75,7 @@ const recipientLimits=['livingOnly','groundedOnly','sharesSpace'] as const;
 export const LENT_ACTIVITY='item:lent-activity:';
 /** Trusted player-derived definition; only a native ownership binder may supply one. */
 export type OwnedDoseConsumption={sourceId:string;applicationId:string;expiresAtSeconds:number};
-export type OwnedSaveAbility=Omit<ReviewedSaveAbility,'revision'|'fingerprint'|'creatureId'|'nativeAbility'|'review'|'authoredIndex'>&{owner:'player';consumeDose?:OwnedDoseConsumption;impulseJunction?:'fire'|'earth'|'wood'|'metal';metalJunctionType?:MetalJunctionType};
+export type OwnedSaveAbility=Omit<ReviewedSaveAbility,'revision'|'fingerprint'|'creatureId'|'nativeAbility'|'review'|'authoredIndex'>&{owner:'player';consumeDose?:OwnedDoseConsumption;/** The held item that this use spends. */consumeItem?:{itemId:string;sourceId:string};impulseJunction?:'fire'|'earth'|'wood'|'metal';metalJunctionType?:MetalJunctionType};
 export type SaveAbility=ReviewedSaveAbility|OwnedSaveAbility;
 export const isEnemySaveSpell=(d:SaveAbility):d is ReviewedSaveAbility & {nativeAbility:EnemyAbility & {type:'spell';spell:SpellEntry}}=>'nativeAbility' in d&&!!d.nativeAbility&&d.nativeAbility.type==='spell'&&!!d.nativeAbility.spell;
 /** Creature abilities may push or pull; of the player's, only Tidal Hands does. */
@@ -99,10 +100,12 @@ export function reviewedSaveAbilityIssue(d:SaveAbility):string|undefined{
  const raw:unknown=d;
  if(!record(raw))return 'Incomplete or unknown ability fields';
  const common=['id','source','frequency','actions','traits','save','dc','magical','target','damage','outcomes',...(Object.hasOwn(raw,'randomOutcomes')?['randomOutcomes']:[]),...(Object.hasOwn(raw,'immunity')?['immunity']:[]),...(Object.hasOwn(raw,'timedPenalty')?['timedPenalty']:[]),...(Object.hasOwn(raw,'exposure')?['exposure']:[]),...(Object.hasOwn(raw,'excludeSourceRoot')?['excludeSourceRoot']:[]),...(Object.hasOwn(raw,'requiresVisualOrigin')?['requiresVisualOrigin']:[]),...(Object.hasOwn(raw,'excludeRecipientTrait')?['excludeRecipientTrait']:[]),...['hostileOnly',...recipientLimits,'held','leaves','costOf'].filter(k=>Object.hasOwn(raw,k))];
- if(!exact(raw,isOwnedSaveAbility(d)?[...common,'owner',...(Object.hasOwn(raw,'consumeDose')?['consumeDose']:[]),...(Object.hasOwn(raw,'impulseJunction')?['impulseJunction']:[]),...(Object.hasOwn(raw,'metalJunctionType')?['metalJunctionType']:[])]:[...common,'revision','fingerprint','creatureId','nativeAbility','review',...(Object.hasOwn(d,'authoredIndex')?['authoredIndex']:[])]))return 'Incomplete or unknown ability fields';
+ if(!exact(raw,isOwnedSaveAbility(d)?[...common,'owner',...['consumeDose','consumeItem'].filter(k=>Object.hasOwn(raw,k)),...(Object.hasOwn(raw,'impulseJunction')?['impulseJunction']:[]),...(Object.hasOwn(raw,'metalJunctionType')?['metalJunctionType']:[])]:[...common,'revision','fingerprint','creatureId','nativeAbility','review',...(Object.hasOwn(d,'authoredIndex')?['authoredIndex']:[])]))return 'Incomplete or unknown ability fields';
  if(!str(d.id)||!d.source||!str(d.source.id)||!str(d.source.name)||d.id!==d.source.id)return 'Missing source provenance';
- if(isOwnedSaveAbility(d)?d.owner!=='player'||(d.consumeDose||d.id.startsWith(LENT_ACTIVITY)?d.source.kind!=='item'||d.id.startsWith(LENT_ACTIVITY)&&d.id!==LENT_ACTIVITY+d.source.origin:d.source.kind!=='feat'):!str(d.revision)||!str(d.fingerprint)||!str(d.creatureId)||d.source.kind!=='creature'||!str(d.source.origin)||d.review!=='complete')return 'Missing source provenance';
+ if(isOwnedSaveAbility(d)?d.owner!=='player'||(d.consumeDose||d.consumeItem||d.id.startsWith(LENT_ACTIVITY)?d.source.kind!=='item'||d.id.startsWith(LENT_ACTIVITY)&&d.id!==LENT_ACTIVITY+d.source.origin:d.source.kind!=='feat'):!str(d.revision)||!str(d.fingerprint)||!str(d.creatureId)||d.source.kind!=='creature'||!str(d.source.origin)||d.review!=='complete')return 'Missing source provenance';
  if(Object.hasOwn(raw,'costOf')&&(isOwnedSaveAbility(d)||!str(d.costOf)||d.actions<2||d.id!==d.costOf+'@'+d.actions||isEnemySaveSpell(d)||d.authoredIndex!==undefined))return 'Unbound action cost';
+ const spendsItem=isOwnedSaveAbility(d)&&d.consumeItem!==undefined;
+ if(isOwnedSaveAbility(d)&&(spendsItem||d.id.startsWith(ITEM_ACTIVITY))){const p=d.consumeItem;if(!record(p)||!exact(p,['itemId','sourceId'])||!str(p.itemId)||!str(p.sourceId)||d.id!==ITEM_ACTIVITY+p.sourceId||d.source.origin!==p.sourceId||d.consumeDose||d.frequency!=='unlimited')return 'Invalid source-owned item use';}
  if(isOwnedSaveAbility(d)&&d.consumeDose){const p=d.consumeDose;if(!record(p)||!exact(p,['sourceId','applicationId','expiresAtSeconds'])||!str(p.sourceId)||!str(p.applicationId)||!Number.isSafeInteger(p.expiresAtSeconds)||p.expiresAtSeconds<0||d.frequency!=='unlimited')return 'Invalid source-owned dose consumption';}
  if(d.traits?.includes('overflow')&&(!isOwnedSaveAbility(d)||!d.traits.includes('impulse')||!d.traits.includes('kineticist')))return 'Overflow requires a reviewed owned impulse';
  if(isOwnedSaveAbility(d)&&d.impulseJunction!==undefined&&(!['fire','earth','wood','metal'].includes(d.impulseJunction)||!d.traits?.includes('impulse')||!d.traits.includes(d.impulseJunction)||d.actions<2))return 'Invalid owned impulse junction';
@@ -122,7 +125,7 @@ export function reviewedSaveAbilityIssue(d:SaveAbility):string|undefined{
  if(d.target.kind==='single-hostile'){if(!exact(d.target,['kind','rangeFt']))return 'Unknown direct target fields';}
  else if(d.target.kind==='multi-hostile'){if(!isEnemySaveSpell(d)||!exact(d.target,['kind','rangeFt','min','max'])||d.target.min!==1||!positive(d.target.max)||d.target.max<2||d.target.max>5)return 'Unsupported multi-hostile geometry';}
  else if(d.target.kind==='area'){
-   if(!exact(d.target,['kind','shape','rangeFt','sizeFt','includeOrigin'])||!['burst','cone','line','emanation'].includes(d.target.shape)||!positive(d.target.sizeFt)||typeof d.target.includeOrigin!=='boolean'||d.target.shape!=='burst'&&d.target.rangeFt!==d.target.sizeFt||['cone','line'].includes(d.target.shape)&&d.target.includeOrigin)return 'Unsupported area geometry';
+   if(!exact(d.target,['kind','shape','rangeFt','sizeFt','includeOrigin'])||!['burst','cone','line','emanation'].includes(d.target.shape)||!positive(d.target.sizeFt)||typeof d.target.includeOrigin!=='boolean'||d.target.shape!=='burst'&&d.target.rangeFt!==d.target.sizeFt&&!(spendsItem&&thrownEmanation(d.target)&&d.target.rangeFt>d.target.sizeFt)||['cone','line'].includes(d.target.shape)&&d.target.includeOrigin)return 'Unsupported area geometry';
  }else return 'Unsupported target kind';
  if(!Array.isArray(d.damage)||d.damage.length>8||d.damage.some(x=>!record(x)||!exact(x,['formula','type'])||!formula(x.formula)||!(types.has(x.type)||isOwnedSaveAbility(d)&&d.id===EXTRACT_ELEMENT&&x.type==='untyped'))||new Set(d.damage.map(x=>x.type)).size!==d.damage.length)return 'Unsupported damage component';
  if(Object.hasOwn(raw,'immunity')){
@@ -145,12 +148,12 @@ export function reviewedSaveAbilityIssue(d:SaveAbility):string|undefined{
  if(Object.hasOwn(raw,'excludeRecipientTrait')&&(isOwnedSaveAbility(d)||d.target.kind!=='area'||!str(d.excludeRecipientTrait)||!(/^[a-z][a-z-]*$/).test(d.excludeRecipientTrait)))return 'Invalid recipient trait exclusion';
  if(d.traits.includes('holy')&&d.traits.includes('unholy'))return 'Contradictory sanctification';
  if(Object.hasOwn(raw,'hostileOnly')&&(isOwnedSaveAbility(d)||d.hostileOnly!==true||d.target.kind!=='area'))return 'Invalid enemy-only area';
- for(const limit of recipientLimits)if(Object.hasOwn(raw,limit)&&(isOwnedSaveAbility(d)||d[limit]!==true||d.target.kind!=='area'&&!(limit==='livingOnly'&&d.held)))return 'Invalid recipient limit';
+ for(const limit of recipientLimits)if(Object.hasOwn(raw,limit)&&(isOwnedSaveAbility(d)&&!(spendsItem&&limit==='livingOnly')||d[limit]!==true||d.target.kind!=='area'&&!(limit==='livingOnly'&&d.held)))return 'Invalid recipient limit';
  if(Object.hasOwn(raw,'held')&&(isOwnedSaveAbility(d)||isEnemySaveSpell(d)||!['grabbed','hold'].includes(d.held!)||d.sharesSpace||(d.target.kind==='area'?d.target.shape!=='emanation'||d.target.includeOrigin:d.target.kind!=='single-hostile')))return 'Invalid held recipients';
- if(Object.hasOwn(raw,'leaves')&&(isOwnedSaveAbility(d)||isEnemySaveSpell(d)||d.target.kind!=='area'||d.held||d.sharesSpace||!record(d.leaves)||!exact(d.leaves,['terrain','rounds'])||!['concealment','difficult'].includes(d.leaves.terrain)||(d.leaves.rounds==='recharge'?d.frequency==='unlimited'||d.frequency.kind!=='recharge'||d.frequency.clock!=='round':!positive(d.leaves.rounds)||d.leaves.rounds>10)))return 'Invalid lingering area';
+ if(Object.hasOwn(raw,'leaves')&&(isOwnedSaveAbility(d)&&!spendsItem||isEnemySaveSpell(d)||d.target.kind!=='area'||d.held||d.sharesSpace||!record(d.leaves)||!exact(d.leaves,['terrain','rounds'])||!['concealment','difficult'].includes(d.leaves.terrain)||(d.leaves.rounds==='recharge'?d.frequency==='unlimited'||d.frequency.kind!=='recharge'||d.frequency.clock!=='round':!positive(d.leaves.rounds)||d.leaves.rounds>(spendsItem?600:10))))return 'Invalid lingering area';
  if(Object.hasOwn(raw,'sharesSpace')&&(d.target.kind!=='area'||d.target.shape!=='emanation'||d.target.sizeFt!==5||d.target.includeOrigin))return 'Invalid own-space area';
  if(d.randomOutcomes!==undefined&&(isEnemySaveSpell(d)||!Array.isArray(d.randomOutcomes)||![2,4,6,8,10,12,20].includes(d.randomOutcomes.length)||d.randomOutcomes.some(t=>validateExplicitSaveOutcomes(t)||Object.values(t as SpellSaveOutcomes).some(o=>o.damageMultiplier!==0||o.persistent?.length))))return 'Invalid random save outcome tables';
- const outcomeIssue=validateExplicitSaveOutcomes(d.outcomes,undefined,saveAbilityMayMove(d));
+ const outcomeIssue=validateExplicitSaveOutcomes(settleOutcomeDurations(d.outcomes,()=>1),undefined,saveAbilityMayMove(d));
  if(outcomeIssue)return outcomeIssue;
  if(!d.damage.length&&Object.values(d.outcomes).some(o=>o.damageMultiplier!==0))return 'Missing outcome damage';
 }
