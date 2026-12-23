@@ -23,7 +23,7 @@ export function CombatBoardMovementTab({context}: {context:TacticalBoardViewCont
   const burst=ancestryFlight(activeCombatant);
   const canFly=reviewedFlySpeed(activeCombatant,context.inspectionNowSeconds)!==undefined&&
     (!burst||!roundUseIssue(activeCombatant,burst.key,{encounterId:context.encounter.id,round:context.round}));
-  const canWalk=activeCombatant.companionKind==="familiar"||!!burst||!canFly||isPrototypeConstruct(activeCombatant);
+  const canWalk=activeCombatant.companionKind==="familiar"||!!burst||!canFly||activeCombatant.speedFt>0||isPrototypeConstruct(activeCombatant);
   return (<>
                         {/* TAB: Movement */}
                         {actionTab === 'move' && (

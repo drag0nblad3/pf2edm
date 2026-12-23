@@ -434,8 +434,9 @@ export function spellFromCompendium(
 ): SpellEntry {
   const traits = hit.t ?? [];
   const isHealing = traits.includes('healing');
-  const damageIdx = (hit.dm ?? []).findIndex((d) => !d.h && !d.p);
-  const persistentIdx = (hit.dm ?? []).findIndex((d) => d.p);
+  // Bleed is always persistent, however the source marks it.
+  const damageIdx = (hit.dm ?? []).findIndex((d) => !d.h && !d.p && d.t !== 'bleed');
+  const persistentIdx = (hit.dm ?? []).findIndex((d) => d.p || d.t === 'bleed');
   const healIdx = (hit.dm ?? []).findIndex((d) => d.h);
   const damageFormula = damageIdx >= 0 ? heightenedFormula(hit, damageIdx, effRank) : undefined;
   const healFormula =

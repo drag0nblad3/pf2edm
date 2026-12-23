@@ -1,3 +1,4 @@
+import {liveGrantedSpeed,liveSpeedEqualsLand} from '../integration/liveCompiledEffects';
 import {floodedRiverAttack} from '../../earlyClassFeatures';
 import {classFeatSwimSpeed,ownsStudentOfWater} from './classFeatPassives';
 import {derivedSpeedFraction} from './derivedSpeeds';
@@ -113,7 +114,7 @@ export function permanentPcSwimSpeed(actor:SwimOwner):number|undefined{
 export function reviewedSwimSpeed(actor:Combatant):number|undefined{
  const construct=actor.side==='pc'&&isPrototypeConstruct(actor)&&hasModification(actor,'amphibious-construction')?25:undefined;
  const native=ownedMonsterSwimSpeed(actor);
- const speeds=[actor.alternateSpeeds?.swim,permanentPcSwimSpeed(actor),timedConsumableSwimSpeed(actor.conditions),commanderTrainingSpeed(actor,NAVAL_TRAINING)].filter((n):n is number=>n!==undefined);
+ const speeds=[actor.alternateSpeeds?.swim,permanentPcSwimSpeed(actor),timedConsumableSwimSpeed(actor.conditions),liveGrantedSpeed(actor,'swim'),commanderTrainingSpeed(actor,NAVAL_TRAINING)].filter((n):n is number=>n!==undefined);
  const granted=speeds.length?Math.max(...speeds):undefined;
  const intrinsic=construct??native;
  return intrinsic===undefined?granted:Math.max(intrinsic,granted??0);
@@ -133,7 +134,7 @@ export function waterFootprint(actor:Combatant,tiles:Map<string,GridTile>):boole
 /** Players can Swim in ordinary water without an acquired swim Speed.
  * Enemy movement remains limited to the reviewed native speed sources. */
 export function canUseSwim(actor:Combatant):boolean{
- return actor.side==='pc'&&!isPrototypeConstruct(actor)||reviewedSwimSpeed(actor)!==undefined||(!isPrototypeConstruct(actor)&&timedConsumableSwimEqualsLand(actor.conditions));
+ return actor.side==='pc'&&!isPrototypeConstruct(actor)||reviewedSwimSpeed(actor)!==undefined||(!isPrototypeConstruct(actor)&&(timedConsumableSwimEqualsLand(actor.conditions)||liveSpeedEqualsLand(actor,'swim')));
 }
 
 /** The horizontal board treats non-fordable water as its submerged space.

@@ -1,3 +1,4 @@
+import {itemActivationDC} from '../spellcasting/itemSpellActivation';
 import {counterspellOptions} from './counterspell';
 import {applyPreparedCounteractChange,PREPARED_COUNTERACT_CHANGE,type Countercast} from './preparedCounteractReaction';
 import {gustingPoint,gustingCastDebit,planGustingFlight,gustingFlightEffect,createGustingFlightHandler,GUSTING_PAYMENT,gustingSource} from './gustingSpell';
@@ -67,7 +68,9 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
  const owner=snapshot.state.find(c=>c.id===request.actorId);
  const castStatistic=owner&&plan?.ok?plan.publishedStatistic??owner.spellcasters?.[plan.casterIndex]:undefined;
  const counteractTarget=owner&&spell&&castStatistic?{kind:'spell' as const,rank:castRank(spell,owner.level),dc:resolveSpellDC(owner,castStatistic.spellDC,castStatistic.ability).total}:undefined;
- const definition=spell?.compiledEffect&&{...spell.compiledEffect,...(counteractTarget?{counteractTarget}:{})};
+ // An item states its own DC, or uses the one for its level.
+ const itemDC=spell?.itemActivation&&itemActivationDC(spell.itemActivation),effectTarget=counteractTarget??(spell&&owner&&itemDC?{kind:'spell' as const,rank:castRank(spell,owner.level),dc:itemDC}:undefined);
+ const definition=spell?.compiledEffect&&{...spell.compiledEffect,...(effectTarget?{counteractTarget:effectTarget}:{})};
  const gustingRequested=request.choices?.gustingAfter!==undefined;
  const gusting=gustingPoint(request.choices?.gustingAfter);
  // Cruelty/Mercy/Security: a 2-action devotion cast chosen by the player.
