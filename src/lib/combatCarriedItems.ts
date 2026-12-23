@@ -30,6 +30,7 @@ import {ordinaryItemDrawable,packedDrinkItem,ownedDrinkStack,containerRule,conta
 import {advancedAlchemyConsumables} from './alchemistClass';
 import { ensureCharacterInventory } from './inventorySynthesis';
 import {projectCombatToolkit} from './rules/integration/combatToolkits';
+import {carriedForUse,usedInHand} from './rules/effects/usedItems';
 import {itemSpellActivations} from './rules/spellcasting/itemSpellActivation';
 import {ordinaryStaffSource} from './rules/spellcasting/staffEquipment';
 import { availableHands, weaponHands, weaponGripTraits } from './playerEquipmentRules';
@@ -108,10 +109,10 @@ export function ordinaryCombatItems(pc:CharacterSheet):CombatCarriedItem[]{
  // the encounter, but only while invested when its source requires it.
  for(const item of inventory){
   const review=itemSpellActivations(item.equipmentSourceId).find(use=>use.recipient!=='utility');
-  if(!review||review.resonant&&resonantStone(inventory)?.id!==item.id||wayfinderInterference(inventory,item.id)||item.quantity!==1||item.carryState!=='worn'||review.invested&&!item.invested||item.linkedWeaponId||item.linkedShield)continue;
+  if(!review||review.resonant&&resonantStone(inventory)?.id!==item.id||wayfinderInterference(inventory,item.id)||item.quantity!==1||review.mode==='spellheart'||!carriedForUse(item,review.usage)||review.invested&&!item.invested||item.linkedWeaponId||item.linkedShield)continue;
   const existing=physical.find(i=>i.id===item.id);
   if(existing)existing.spellActivation={equipmentId:review.equipmentId};
-  else physical.push({id:item.id,name:item.name,hands:1,drawAllowed:false,spellActivation:{equipmentId:review.equipmentId}});
+  else if(!usedInHand(review.usage))physical.push({id:item.id,name:item.name,hands:1,drawAllowed:false,spellActivation:{equipmentId:review.equipmentId}});
  }
  for(const item of inventory){const source=wornPassiveSource(item,inventory);if(source&&inventory.filter(i=>i.id===item.id).length===1){const facts={wornPassiveSourceId:source.id,...(source.madeFor?{wornPassiveMadeFor:source.madeFor}:{}),...(source.resonant?{wornPassiveResonant:true as const}:{})};const existing=physical.find(i=>i.id===item.id);if(existing)Object.assign(existing,facts);else physical.push({id:item.id,name:item.name,hands:1,drawAllowed:false,...facts});}}
  for(const item of inventory){const source=wornUseSource(item);if(source&&inventory.filter(i=>i.id===item.id).length===1){const existing=physical.find(i=>i.id===item.id);if(existing)existing.wornUseSourceId=source;else physical.push({id:item.id,name:item.name,hands:1,drawAllowed:false,wornUseSourceId:source});}}
@@ -142,7 +143,7 @@ import {publishedNpcDoses,publishedNpcDoseStockValid} from './rules/integration/
 export function changeOrdinaryHeldItem(actor:Combatant,itemId:string,draw:boolean){
  if(actor.masterCombatantId||actor.side!=='pc'&&!publishedNpcDoseStockValid(actor)||!actor.heldWeaponHands&&!publishedNpcDoseStockValid(actor))return null;
  const item=actor.carriedItems?.find(i=>i.id===itemId),held=actor.heldItemHands??{};
- if(!item||item.id.startsWith('battlefield-item:')||item.freshProduce||item.affixedSourceId||item.wornFreeHandWeaponId||item.wornUseSourceId||item.wornPassiveSourceId||item.wornLoreSourceId||item.handwrapsRunes||item.toolkit?.worn||item.spellActivation||draw===Object.prototype.hasOwnProperty.call(held,itemId)||draw&&(!item.drawAllowed||availableHands(actor)<item.hands))return null;
+ if(!item||item.id.startsWith('battlefield-item:')||item.freshProduce||item.affixedSourceId||item.wornFreeHandWeaponId||item.wornUseSourceId||item.wornPassiveSourceId||item.wornLoreSourceId||item.handwrapsRunes||item.toolkit?.worn||item.spellActivation&&!Object.prototype.hasOwnProperty.call(held,itemId)&&!item.drawAllowed||draw===Object.prototype.hasOwnProperty.call(held,itemId)||draw&&(!item.drawAllowed||availableHands(actor)<item.hands))return null;
  if(draw&&(actor.reservedDose==='gear:'+itemId||actor.gearLoans?.some(l=>l.item===itemId)))return null;
  if(draw&&item.consumableId){
   if(actor.reservedDose===item.consumableId)return null;
