@@ -17,7 +17,13 @@ export function ownsGeneralRankFeat(f:ImportedFeat,level:number,source:string){
  return f.category==='General'&&!!f.slot&&f.level>=1&&f.level<=level&&!isDniFeat(f.name,source)&&
  (f.sourceLink?f.sourceLink.revision===links.revision&&f.sourceLink.documentId===source&&(!f.publishedFeatSourceId||f.publishedFeatSourceId===source):f.publishedFeatSourceId===source||f.id===source);
 }
+/** Perfection's Path raises one chosen expert save to master. */
+const perfectionsPath='feats:1ZbLYY5m2YALrrgA';
+function ownsPerfectionsPath(f:ImportedFeat,level:number){
+ return f.category==='Archetype'&&!!f.slot&&f.level>=12&&f.level<=level&&!isDniFeat(f.name,perfectionsPath)&&(f.sourceLink?.documentId??f.publishedFeatSourceId)===perfectionsPath;
+}
 export function cannyRankFloor(feats:readonly ImportedFeat[],level:number,key:CannyStatistic):ProficiencyRank{
+ if(feats.some(f=>ownsPerfectionsPath(f,level)&&f.extra===key))return 6;
  return feats.some(f=>ownsGeneralRankFeat(f,level,generalRankSources.canny)&&cannyAcumenChoice(f.name,f.extra)===key)?(level>=17?6:4):0;
 }
 export function cannyRecordedRank(pc:CharacterSheet,key:CannyStatistic):ProficiencyRank|undefined{
