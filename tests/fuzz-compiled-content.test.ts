@@ -25,6 +25,7 @@ import { checkSurvivalEntry, checkCreatureSurvival } from '../scripts/fuzz-survi
 import {checkManeuverEntry,publishedManeuver} from '../scripts/fuzz-maneuver-entries';
 import {checkSnareEntry,publishedSnare} from '../scripts/fuzz-snare-entries';
 import {checkMovementTalisman,checkSurvivalTalisman} from '../scripts/fuzz-armor-talisman-entries';
+import {checkLastingTalisman,type PinnedLasting} from '../scripts/fuzz-lasting-talisman-entries';
 import {checkTalismanEntry,pinnedTalisman,type PinnedTalisman} from '../scripts/fuzz-talisman-entries';
 import {checkWornEntry} from '../scripts/fuzz-worn-entries';
 import overrides from '../src/data/compendium/ir-overrides.json';
@@ -316,6 +317,17 @@ assert.match(talisman(thorn,{extra:[4,4,'spirit'],weakness:['unholy',1]}),/publi
 assert.match(talisman(thorn,{extra:[1,4,'spirit'],weakness:['unholy',2]}),/weakness is 1, published unholy 2/);
 assert.match(talisman(menuki,{traits:['agile']}),/no check for agile/);
 assert.throws(()=>pinnedTalisman(docs.find(d=>d.id===beak)!,{system:{rules:[{key:'Strike'}]}} as unknown as SourceDoc),/No oracle/);
+
+// Talismans whose effect stays on the weapon for a minute.
+const lasting=(id:string,expect?:PinnedLasting)=>{const played=checkLastingTalisman(runtime.find(e=>e.sourceId===id)!,docs.find(d=>d.id===id)!,rng(),192,pinnedEffects,expect);return [...played.failures,...played.gaps].join('; ');};
+const [orb,grudge,ghostbane]=['equipment:X345VfEx9DZwO47G','equipment:SH0WmAdjIaNN3OiN','equipment:Uzf9hqwec8fY2j4G'];
+for(const id of [orb,grudge,ghostbane])assert.equal(lasting(id),'',id);
+assert.match(lasting(orb,{kind:'material',materials:['adamantine','cold-iron'],maxLevel:8}),/offers cold-iron,silver, published adamantine,cold-iron/);
+assert.match(lasting(orb,{kind:'material',materials:['cold-iron','silver'],maxLevel:4}),/offered cold-iron/);
+assert.match(lasting(orb,{kind:'material',materials:['cold-iron','silver']}),/offers , published/);
+assert.match(lasting(grudge,{kind:'bonus',value:9}),/dealt \d+ to foe, expected/);
+assert.match(lasting(ghostbane,{kind:'bonus',value:3}),/was not offered/);
+assert.match(lasting('equipment:ZCsksGf6NPUKz2Uw'),/no headless harness for this lasting effect/);
 
 // Armor talismans: a wrong number, trigger owner or Speed is caught in play.
 const armorDoc=(id:string)=>docs.find(d=>d.id===id)!,[roseId,scaleId]=['equipment:MBKnfr5EW60lpWBL','equipment:GnXKCkgZQG0UmuHz'],pinnedRose={dice:2,sides:8,bonus:5,enfeebled:1};
