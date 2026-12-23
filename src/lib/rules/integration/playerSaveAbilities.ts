@@ -19,7 +19,8 @@ import {DRAGONBLOOD_BREATH_KEY,DRAGONBLOOD_BREATH_FREQUENCY} from './ancestryAut
 import {canPsiBurst,type PsiBurstMode} from './psychicFeats';
 import {isPsychicMainCaster} from '../spellcasting/psychicCantrips';
 import {resolveSpellDC} from './spellChecks';
-import {planReviewedSaveAbilityTargets,previewReviewedSaveAbility,executeReviewedSaveAbility,resumeReviewedSaveAbility,reviewedSaveAbilityRequest,type OwnedSaveAbility,type SaveAbilityGeometry,type PlayerAbilityBinder} from './reviewedSaveAbility';
+import {saveSummary} from '../effects/describeCompiled';
+import {planReviewedSaveAbilityTargets,saveAbilityArea,previewReviewedSaveAbility,executeReviewedSaveAbility,resumeReviewedSaveAbility,reviewedSaveAbilityRequest,type OwnedSaveAbility,type SaveAbilityGeometry,type PlayerAbilityBinder} from './reviewedSaveAbility';
 import {sameRequest,type RuleSnapshot} from '../core/transactions';
 import type {RandomSource,ReactionDecision} from '../core/contracts';
 
@@ -43,24 +44,28 @@ export function heldItemActivity(actor:Combatant,sourceId:string):OwnedSaveAbili
  const activity=itemSaveActivity(sourceId),item=heldActivityItem(actor,sourceId);
  return activity&&item?{...structuredClone(activity),owner:'player',consumeItem:{itemId:item.id,sourceId}}:undefined;
 }
-/** What an activity does, in one line for its button. */
-export function saveActivityLabel({damage,target,save,dc,outcomes}:Pick<OwnedSaveAbility,'damage'|'target'|'save'|'dc'|'outcomes'>):string{
- const suffers=outcomes.failure.conditions.map(c=>c.name+(c.value?' '+c.value:'')).join(', ');
- return [damage.map(d=>d.formula+' '+d.type).join(' + '),suffers?'Failure: '+suffers:'',target.kind==='area'?target.sizeFt+' ft '+target.shape+(target.rangeFt>target.sizeFt||target.shape==='burst'?' within '+target.rangeFt+' ft':''):target.rangeFt+' ft',save[0].toUpperCase()+save.slice(1)+' DC '+dc].filter(Boolean).join(' · ');
+/** An area its user aims, or that surrounds them, before anything is spent. */
+export type AreaAbility={kind:'energy-mutagen'}|{kind:'lent-activity'|'item-activity';sourceId:string};
+export interface AreaAbilityAim {label:string;actions:number;summary:string;usesUp?:string;
+ /** It surrounds its user, so there is nothing to aim. */
+ around:boolean;cells?:ReadonlySet<string>;targetIds:readonly string[];issue?:string;choice?:PlayerSaveChoice}
+/** What an area ability would reach from here, read from the same definition and target planner its use runs. */
+export function aimAreaAbility(state:readonly Combatant[],actor:Combatant,ability:AreaAbility,aim:{x:number;y:number}|null|undefined,g:SaveAbilityGeometry):AreaAbilityAim|undefined{
+ const at=aim?{x:aim.x,y:aim.y}:undefined,d=binderFor({...ability,aim:at??{x:actor.x,y:actor.y}} as PlayerSaveChoice,g)(actor,state);
+ if(!d||d.target.kind!=='area')return;
+ const around=d.target.shape==='emanation'&&!thrownEmanation(d.target),spot=around?undefined:at;
+ const base={label:d.source.name,actions:d.actions,summary:saveSummary(d),around,targetIds:[],...(d.consumeItem?{usesUp:'Uses it up'}:d.consumeDose?{usesUp:'Ends the dose'}:{})};
+ if(!around&&!spot)return {...base,issue:'Tap a square to aim'};
+ const targets=planReviewedSaveAbilityTargets(state,actor,d,reviewedSaveAbilityRequest('preview:area-ability',actor.id,d.id,{kind:'area',...(spot?{aim:spot}:{})}),g);
+ if(!targets)return {...base,issue:'That square is out of range or blocked'};
+ return {...base,cells:saveAbilityArea(d.target,actor,spot,g)?.cells,targetIds:targets.map(t=>t.id),
+  choice:(spot?{...ability,aim:spot}:{...ability}) as PlayerSaveChoice};
 }
-/** Shows who a held item would reach before it is used up; its user decides. */
-export function chooseItemActivity(state:readonly Combatant[],actor:Combatant,itemId:string,aim:{x:number;y:number}|undefined,g:SaveAbilityGeometry|undefined,
- show:(choice:{title:string;text?:string;options:{label:string}[];onPick:()=>void})=>void,use:(choice:PlayerSaveChoice)=>void):string|undefined{
- const sourceId=actor.consumables?.find(i=>i.id===itemId)?.equipmentSourceId,d=sourceId?heldItemActivity(actor,sourceId):undefined;
+/** A held item's area ability, or why it cannot be aimed now. */
+export function heldAreaAbility(actor:Combatant,itemId:string):AreaAbility|string{
+ const sourceId=actor.consumables?.find(i=>i.id===itemId)?.equipmentSourceId;
  if(!sourceId||!itemSaveActivity(sourceId))return 'This item has no supported use here';
- if(!g||!d||d.target.kind!=='area')return 'Draw it before using it';
- const around=d.target.shape==='emanation'&&!thrownEmanation(d.target);
- if(!around&&!aim)return 'Select a square on the board first';
- const at=around?undefined:{x:aim!.x,y:aim!.y},targets=planReviewedSaveAbilityTargets(state,actor,d,reviewedSaveAbilityRequest('preview:item-activity',actor.id,d.id,{kind:'area',...(at?{aim:at}:{})}),g);
- if(!targets)return 'That square is out of range or blocked';
- const names=targets.map(t=>state.find(c=>c.id===t.id)?.name??t.id);
- show({title:'Use '+d.source.name+' ('+d.actions+' actions)?',text:saveActivityLabel(d)+'. It is used up and affects: '+(names.join(', ')||'no creatures')+'.',options:[{label:'Use it'}],
-  onPick:()=>use({kind:'item-activity',sourceId,...(at?{aim:at}:{})})});
+ return heldItemActivity(actor,sourceId)?.target.kind==='area'?{kind:'item-activity',sourceId}:'Draw it before using it';
 }
 /** Existing player ownership and dynamic DC projections feed the same native
  * save-batch transaction used for monster abilities. No caller-supplied dice,

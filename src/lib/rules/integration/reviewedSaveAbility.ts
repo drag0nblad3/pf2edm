@@ -84,7 +84,7 @@ function saveResponseContext(d:SaveAbility,g:StrikeGeometry,state:readonly Comba
 export function reviewedSaveAbilityRequest(id:string,actorId:string,actionId:string,choice:{kind:'direct';targetId:string;damageMode?:string}|{kind:'area';aim?:{x:number;y:number};aim2?:{x:number;y:number};path?:{x:number;y:number}[]}):ActionRequest{
  return {id,actorId,actionId,targetIds:choice.kind==='direct'?[choice.targetId]:[],...(choice.kind==='area'&&choice.aim?{choices:{aimX:choice.aim.x,aimY:choice.aim.y,...(choice.aim2?{aim2X:choice.aim2.x,aim2Y:choice.aim2.y}:{}),...(choice.path?{path:choice.path.map(p=>({x:p.x,y:p.y}))}:{})}}:choice.kind==='direct'&&choice.damageMode?{choices:{damageMode:choice.damageMode}}:{})};
 }
-function saveAbilityArea(t:Extract<SaveAbility['target'],{kind:'area'}>,actor:Combatant,aim:{x:number;y:number}|undefined,g:SaveAbilityGeometry){
+export function saveAbilityArea(t:Extract<SaveAbility['target'],{kind:'area'}>,actor:Combatant,aim:{x:number;y:number}|undefined,g:SaveAbilityGeometry){
  if(thrownEmanation(t)){
   // It lands in a square the actor can throw to and spreads from there.
   const floor=aim&&{x:aim.x,y:aim.y,zFt:getTileElevationFt(aim.x,aim.y,g.tileMap)};

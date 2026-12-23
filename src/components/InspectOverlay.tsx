@@ -13,6 +13,8 @@ import {
   getEnemyKnowledge,
   getRecallEscalationInfo,
 } from '../lib/enemyIntel';
+import { describeCreatureAbility } from '../lib/rules/effects/describeCompiled';
+import { publishedRoot } from '../lib/rules/imports/creatureRevision';
 import { DM_DIM_CLASS, DmTag, useDmMode } from '../lib/dmMode';
 
 export interface InspectDetail {
@@ -296,7 +298,8 @@ function buildEnemyDmStatblock(c: Combatant): string {
     lines.push(`Strike: ${w.name} ${formatMod(w.attackBonus)} (${dmg}${w.traits.length > 0 ? `; ${w.traits.join(', ')}` : ''})`);
   }
   for (const a of c.abilities ?? []) {
-    lines.push(`Ability: ${a.name} [${a.actions}] — ${a.description}`);
+    const played = describeCreatureAbility(publishedRoot(c), a.name);
+    lines.push(`Ability: ${a.name} [${a.actions}] — ${played.length > 0 ? played.join(' · ') : a.description}`);
   }
   if (c.weaknesses && c.weaknesses.length > 0) {
     lines.push(`Weaknesses: ${c.weaknesses.map((w) => `${w.type} ${w.value}`).join(', ')}`);

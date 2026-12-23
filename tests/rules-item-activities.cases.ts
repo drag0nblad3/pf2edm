@@ -4,8 +4,9 @@ import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombat
 import {reviewedOrdinaryDoseStock} from '../src/lib/rules/integration/healingConsumableAdmission';
 import {routeNativeDamageRequest} from '../src/lib/rules/integration/nativeDamageRequest';
 import {probePartyConsumables} from '../src/lib/rules/integration/partyConsumableGreenlight';
-import {chooseItemActivity,heldItemActivity,routePlayerSaveAbility,type PlayerSaveChoice} from '../src/lib/rules/integration/playerSaveAbilities';
+import {aimAreaAbility,heldAreaAbility,heldItemActivity,routePlayerSaveAbility,type PlayerSaveChoice} from '../src/lib/rules/integration/playerSaveAbilities';
 import {reviewedSaveAbilityIssue} from '../src/lib/rules/integration/reviewedSaveAbilityDefinition';
+import {reachedText} from '../src/lib/rules/integration/boardActionPlanning';
 import {settleOutcomeDurations} from '../src/lib/rules/integration/spellSaveOutcomes';
 import {compiledDoses} from '../src/lib/rules/effects/compiledDoses';
 import {ownedDrinkStack} from '../src/lib/inventoryContainers';
@@ -26,22 +27,28 @@ const field=(tiles:{x:number;y:number;terrain:string}[]=[])=>{
 };
 const use=(state:Combatant[],choice:PlayerSaveChoice,g=field(),roll=.5)=>routePlayerSaveAbility(initialCombatantSnapshot(state),'use','user',choice,g,{next:()=>roll});
 
-// The player sees who it would reach, and nothing is used up until they agree.
+// The player aims on the map and sees who it would reach before anything is spent.
 {
- const state=[user(LAVA),foe,friend],shown:{text?:string;options:{label:string}[];onPick:()=>void}[]=[],used:PlayerSaveChoice[]=[];
- const ask=(g=field(),aim:{x:number;y:number}|undefined={x:8,y:5})=>chooseItemActivity(state,state[0],'copy',aim,g,c=>shown.push(c),c=>used.push(c));
- assert.equal(ask(),undefined);
- assert.match(shown[0].text!,/5d6 fire · 20 ft burst within 70 ft · Reflex DC 21.*Foe, Friend/);
- assert.equal(used.length,0);
- shown[0].onPick();assert.deepEqual(used,[{kind:'item-activity',sourceId:LAVA,aim:{x:8,y:5}}]);
- assert.match(chooseItemActivity(state,state[0],'copy',undefined,field(),()=>{},()=>{})!,/Select a square/);
+ const state=[user(LAVA),foe,friend],held=heldAreaAbility(state[0],'copy');
+ assert.deepEqual(held,{kind:'item-activity',sourceId:LAVA});
+ const lava={kind:'item-activity',sourceId:LAVA} as const,aim=(at?:{x:number;y:number},g=field())=>aimAreaAbility(state,state[0],lava,at,g)!;
+ const shown=aim({x:8,y:5});
+ assert.equal(shown.summary,'20-foot burst within 70 ft · 5d6 fire · basic Reflex DC 21');
+ assert.equal(shown.usesUp,'Uses it up');
+ assert.equal(reachedText(state,state[0],shown.targetIds),'Reaches Foe, Friend (ally)');
+ assert.ok(shown.cells!.has('8,5')&&!shown.cells!.has('2,5'));
+ // Confirming uses exactly what was shown.
+ const used=use(state,shown.choice!);
+ assert.ok(used.kind==='native'&&used.result.status==='completed',JSON.stringify(used));
+ const hurt=used.result.snapshot.state.filter(c=>c.currentHp<300).map(c=>c.id);
+ assert.deepEqual(hurt,[...shown.targetIds]);
+ assert.equal(aim().choice,undefined);assert.match(aim().issue!,/Tap a square/);
  const walls=Array.from({length:12},(_,y)=>({x:5,y,terrain:'wall'}));
- assert.match(ask(field(walls))!,/out of range or blocked/);
- assert.match(chooseItemActivity(state,{...state[0],heldItemHands:{}},'copy',{x:8,y:5},field(),()=>{},()=>{})!,/Draw it/);
+ assert.match(aim({x:8,y:5},field(walls)).issue!,/out of range or blocked/);
+ assert.match(String(heldAreaAbility({...state[0],heldItemHands:{}},'copy')),/Draw it/);
  // It surrounds its user, so there is nothing to aim.
- const egg=user(EGG);
- assert.equal(chooseItemActivity([egg,foe],egg,'copy',undefined,field(),c=>shown.push(c),()=>{}),undefined);
- assert.match(shown.at(-1)!.text!,/Foe/);
+ const egg=user(EGG),around=aimAreaAbility([egg,foe],egg,{kind:'item-activity',sourceId:EGG},undefined,field())!;
+ assert.ok(around.around&&around.targetIds.includes('foe')&&around.choice&&!('aim' in around.choice));
 }
 // A repeated request neither rolls nor spends: the copy it named is gone.
 {

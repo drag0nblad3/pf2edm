@@ -1,3 +1,4 @@
+import {reachedText} from '../lib/rules/integration/boardActionPlanning';
 import {paidAuraReview} from '../lib/rules/integration/paidAuraGreenlight';
 import {opposingPolicyForReview,opposingAuraTarget} from '../lib/rules/integration/reviewedOpposingAura';
 import {projectBattlefieldTiles} from '../lib/rules/integration/battlefieldObjects';
@@ -201,8 +202,9 @@ export function CombatBoardMapOverlays({context,effectAreas,feedback}: {context:
               )}
 
               {mapFocus==='ability'&&abilityAimDraft&&<div className="pointer-events-auto rounded-lg border border-[#F5C563]/75 bg-[#1A160E]/95 p-2 text-xs flex flex-wrap gap-2 items-center">
-                <strong>{abilityAimDraft.kind==='breath'?'Breath of the Dragon':'Psi Burst'} · Tap or drag to aim</strong>
-                {abilityDraft&&<span>{abilityDraft.targetIds?.length??0} known targets</span>}
+                <strong>{abilityDraft?.label}{context.areaAim?.around?' · surrounds you':' · Tap or drag to aim'}</strong>
+                {context.areaAim&&<span className="w-full text-[#D1D5DB]">{context.areaAim.summary}</span>}
+                {abilityDraft&&<span>{reachedText(combatants,activeCombatant,abilityDraft.targetIds??[])}</span>}
                 {abilityDraft&&<BoardActionConfirm draft={abilityDraft} onConfirm={confirmAbilityAim} verb="Confirm ability"/>}
                 <button type="button" onClick={()=>setAbilityAimDraft(null)} className="px-2 py-2 rounded bg-white/10">Cancel</button>
               </div>}
