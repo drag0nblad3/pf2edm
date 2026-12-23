@@ -223,6 +223,8 @@ export type ConditionName =
   | 'Phantom Visage'
   | 'Mortal Shape'
   | 'Pest Form'
+  /** A battle form spell; `Combatant.battleForm` holds what it replaced. */
+  | 'Battle Form'
   | 'Inventive Offensive'
   | 'Dragonet Luck'
   | "Clan's Edge Parry";

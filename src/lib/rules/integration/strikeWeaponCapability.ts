@@ -34,6 +34,7 @@ import {reviewedFoxfire} from '../../ancestryRangedStrikes';
 import {ownedBluntShot} from './inventorInnovation';
 import {concussiveAdmissionTraits} from './strikePhysicalDefense';
 import {kickbackAdmissionTraits} from '../imports/publishedKickback';
+import {ownedFormStrike} from './battleForms';
 import {normalizeTraits} from '../traits/traitRegistry';
 import {hasStrikeSplash,ownedStrikeSplash,strikeSplashAdmissionIssue} from './strikeSplashSource';
 import {authoredNpcAttackStock,validNpcThrownRange} from './npcAttackStock';
@@ -108,7 +109,7 @@ export function strikeWeaponTraitIssue(a:Combatant,w:WeaponAttack,encounter:Stri
    w.damageComponents[1].type==='acid'&&w.damageComponents[1].formula==='1d6'&&!w.damageComponents[1].category)
   admitted=admitted.filter(t=>t!=='acid');
  if(foxfire||magicalRanged||naturalMagic)admitted=admitted.filter(t=>t.toLowerCase()!=='magical');
- if(reviewedWaterStanceWeapon(a,w))admitted=admitted.filter(t=>t.trim().toLowerCase()!=='water');
+ if(reviewedWaterStanceWeapon(a,w)||ownedFormStrike(a,w))admitted=admitted.filter(t=>t.trim().toLowerCase()!=='water');
  if(publishedInjuryPoisonTrait(a,w,encounter))admitted=admitted.filter(t=>!normalizeTraits([t],'weapon').inputs.some(v=>v.id==='poison'&&v.status==='recognized'));
  if(a.side==='enemy'&&w.isRanged&&normalizeTraits(w.traits,'weapon').inputs.some(t=>t.id==='thrown')&&!isReviewedThrownWeaponId(w.id)){
   const stock=authoredNpcAttackStock(a,w,encounter);

@@ -62,7 +62,7 @@ export function planSizeSpell(state:readonly Combatant[],caster:Combatant,ids:re
     const target=projected.find(c=>c.id===id);
     if(!target||target.defeated||(target.side==='enemy')!==(caster.side==='enemy'))return {ok:false,reason:'Choose willing allies only.'};
     if(mode==='Tiny'?target.size==='Tiny':creatureSizeRank(target.size)>=creatureSizeRank(mode))continue;
-    if(sizeEffect(target))return {ok:false,reason:'Existing polymorph requires counteract adjudication.'};
+    if(sizeEffect(target)||target.battleForm)return {ok:false,reason:'Existing polymorph requires counteract adjudication.'};
     if(target.mountedOnId||target.mountedRiderId)return {ok:false,reason:'Dismount before changing size.'};
     const pos=resizeAnchor(target,mode,undefined,projected,geometry);
     if(!pos)return {ok:false,reason:'Not enough legal space for '+target.name+' to become '+mode+'.'};

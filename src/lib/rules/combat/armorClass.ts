@@ -1,3 +1,4 @@
+import {formModifiers} from '../integration/battleForms';
 import {coatingWard} from '../effects/compiledCoatings';
 import {combatRollFacts,combatRollSnapshot} from '../integration/combatRuntimeContext';
 import {equipmentUsable,equipmentPatched,type EquipmentDurability} from '../resolution/equipmentDurability';
@@ -137,8 +138,9 @@ export function getEffectiveAC(
   });
   candidates.unshift(...owned.candidates);
   if(coverBonus>0)candidates.push({source:'Cover',type:'circumstance',value:coverBonus});
-  const composed=stagedEquipmentArmorClass(target,[...candidates,...(opts?.extraModifiers??[])],opts?.modifierAdjustments,worn);
-  const resolved=composed??stackModifiers([...candidates,...(opts?.extraModifiers??[])],opts?.modifierAdjustments);
+  const allowed=formModifiers(target,[...candidates,...(opts?.extraModifiers??[])]);
+  const composed=target.battleForm?undefined:stagedEquipmentArmorClass(target,allowed,opts?.modifierAdjustments,worn);
+  const resolved=composed??stackModifiers(allowed,opts?.modifierAdjustments);
   const applied=resolved.trace.filter(t=>t.applied).map(t=>t.modifier);
   const circumstanceBonus=applied.filter(m=>m.type==='circumstance'&&m.value>0).reduce((n,m)=>n+m.value,0);
   const baseAC=composed?.base??target.ac;

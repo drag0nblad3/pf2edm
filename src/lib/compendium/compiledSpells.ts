@@ -7,6 +7,7 @@ import {baseSpeedSelector,landSpeedShareSelector,DARKVISION_GRANT,type CompiledE
 import type {CompiledRecurringHealingMember} from '../rules/effects/compiledRecurringHealing';
 import {findCompiledEntry} from '../rules/imports/compiledEntries';
 import {resolveSpellRankProfile} from '../rules/integration/spellRankProfiles';
+import {isBattleFormSpell} from '../rules/integration/battleForms';
 import {isBasicTimedBuffSource} from './basicTimedBuffSpells';
 
 type Grant=
@@ -28,6 +29,9 @@ function benefitOf(sourceId:string|undefined){
 }
 /** Any spell whose cast is one timed effect, so a new cast replaces the old. */
 export const isTimedBuffSource=(sourceId:string|undefined):boolean=>benefitOf(sourceId)!==undefined||isBasicTimedBuffSource(sourceId);
+
+/** Any spell its compiled entry plays, so a saved copy marked manual is read again. */
+export const isPlayedFromEntry=(sourceId:string|undefined):boolean=>isTimedBuffSource(sourceId)||isBattleFormSpell({publishedSpellSourceId:sourceId});
 
 /** Whether another creature can receive this timed spell and its entry, not a primitive program, plays it. */
 export const isCompiledAllySpell=(sourceId:string|undefined):boolean=>!played.has(sourceId??'')&&benefitOf(sourceId)?.data.target==='creature';
@@ -57,9 +61,16 @@ export function compiledTimedSpell(hit:CompendiumSpell|null,rank:number,traditio
   actions,targetType,rangeFt:data.rangeFt,description:hit.d,sourceBook:hit.src,publishedSpellSourceId:sourceId,traits:hit.t,rankProfiles,manualOnly:false,ruleStatus:'automated'},isFocus?effectiveRank:rank);
  return result.ok?result.spell:undefined;
 }
+/** A battle form spell. The cast asks which form; `battleForms.ts` plays it. */
+export function compiledFormSpell(hit:CompendiumSpell|null,rank:number,tradition:SpellEntry['tradition'],isFocus:boolean,isInnate:boolean):SpellEntry|undefined{
+ const sourceId=hit?.sourceId,action=findCompiledEntry(sourceId)?.actions[0];
+ if(!hit||!sourceId||!action||!isBattleFormSpell({publishedSpellSourceId:sourceId})||hit.rm!==1||hit.n!==action.source.name||rank<hit.r||isFocus!==!!hit.fo||!isInnate&&!isFocus&&!hit.tr.includes(tradition))return;
+ return {id:tradition+'-'+rank+'-'+hit.n.toLowerCase().replace(/[^a-z0-9]/g,'_'),name:hit.n,rank,tradition:isFocus?'focus':isInnate?'innate':tradition,isInnate,isFocus,isCantrip:false,
+  actions:action.costs[0].amount as 1|2|3,targetType:'self',rangeFt:0,description:hit.d,sourceBook:hit.src,publishedSpellSourceId:sourceId,traits:hit.t,manualOnly:false,ruleStatus:'automated'};
+}
 /** Text the entry lists as unplayed keeps the spell out of full coverage. */
 export function compiledSpellCoverageIssues(spell:SpellEntry):string[]{
- const {entry,data}=benefitOf(spell.publishedSpellSourceId)??{};
+ const {entry,data}=benefitOf(spell.publishedSpellSourceId)??{entry:isBattleFormSpell(spell)?findCompiledEntry(spell.publishedSpellSourceId):undefined,data:undefined};
  // Healing over time stops at the end of an encounter, whatever time it had left.
  return [...(data?.ranks.some(r=>r.grants.some(g=>g.kind==='fast-healing'))?['bind:timed-buff-campaign-duration-unverified']:[]),...(entry?.unresolvedClauses??[]).filter(c=>c.startsWith(unplayed)).map(c=>'bind:'+c),...(entry&&spell.traits?.includes('morph')?['bind:morph-conflicts-unverified']:[])];
 }
