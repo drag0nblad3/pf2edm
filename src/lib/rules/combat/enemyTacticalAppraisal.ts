@@ -17,6 +17,7 @@ import {
   type EnemyBattleMemory,
 } from './enemyBattleMemory';
 import type { EnemyAIProfile } from './enemyCognition';
+import { abilityEffect, areaWorth, STRIKE_SCORE } from './activityUtility';
 import { creatureDistanceFt, tileKey, withinCreatureReach } from './gridGeometry';
 import { isFlankedBy } from './defensiveGeometry';
 import { meleeReachFt } from './sizeEffects';
@@ -434,7 +435,11 @@ export function evaluateAbilityTacticalScore(
   const saveType: SaveKey | undefined = ability.saveType ?? ability.spell?.saveType;
   const damageType = (ability.damageType ?? ability.spell?.damageType)?.toLowerCase();
 
-  let score = 4 + targets.length * 3.5;
+  // On the planner's scale a first Strike is worth about 14 and 14 more is
+  // added for any ability, so an effect that states itself is put in Strikes.
+  // What has been witnessed of each target is added below.
+  const effect = abilityEffect(ability);
+  let score = effect ? areaWorth(enemy, targets, effect) * STRIKE_SCORE - 14 : 4 + targets.length * 3.5;
   let insight: TacticalInsight | undefined;
   const consider = (next: TacticalInsight) => {
     if (!insight || next.priority > insight.priority) insight = next;

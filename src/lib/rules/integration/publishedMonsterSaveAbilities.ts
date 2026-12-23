@@ -15,7 +15,9 @@ import {validateExplicitSaveOutcomes} from './spellSaveOutcomes';
 import {bindEnemySaveCantrip,enemySaveSpellId,isPreparedEnemySave,ENEMY_SAVE_PREPARED_PREFIX,ENEMY_SAVE_CANTRIP_PREFIX,ENEMY_SAVE_INNATE_PREFIX} from './publishedEnemySaveSpells';
 import {chooseGrabRenewal} from './monsterGrab';
 import {validAbilityFrequency} from './abilityResources';
-import {freshlyRechargedBreath} from './publishedCriticalRecharge';
+import {enemyAIProfile} from '../combat/enemyCognition';
+import {areaWorth,strikesWorth,strikeWorth,type ActivityEffect,type Knowledge} from '../combat/activityUtility';
+import {bindPublishedStrikeSeries,choosePublishedStrikeSeries} from './publishedStrikeSeries';
 import dni from '../../../data/compendium/content-dni.json';
 import {temporaryImmunityActivity} from '../effects/temporaryImmunity';
 import {compiledSaveActivities,type SaveActivity} from '../imports/compiledSaveActivities';
@@ -195,11 +197,15 @@ const immune=(d:ReviewedSaveAbility,target:Combatant,actor:Combatant,g:SaveAbili
  * target plan and availability as execution; avoid friendly fire without
  * reading opponent HP, saves or damage defenses. */
 export function* publishedMonsterSaveCandidates(snapshot:RuleSnapshot<Combatant[]>,actorId:string,id:string,g:SaveAbilityGeometry):Generator<ActionRequest>{
+ for(const {d,request} of plannedMonsterSaves(snapshot,actorId,id,g))if(previewReviewedSaveAbility(snapshot,d,request,g).allowed)yield request;
+}
+interface PlannedSave {d:ReviewedSaveAbility;request:ActionRequest;reached:readonly Combatant[]}
+function* plannedMonsterSaves(snapshot:RuleSnapshot<Combatant[]>,actorId:string,id:string,g:SaveAbilityGeometry):Generator<PlannedSave>{
  const actor=snapshot.state.find(a=>a.id===actorId);
  if(!actor)return;
- const recharged=actor.attacksThisTurn!==0?freshlyRechargedBreath(actor,g):undefined;
- // Save-based activities do not increment MAP and remain legal after a Strike.
- // The source and remaining action/resource checks still apply.
+ const who=(ids:readonly {id:string}[])=>ids.map(p=>snapshot.state.find(a=>a.id===p.id)!);
+ // A save activity takes no multiple attack penalty, so it stays legal after a
+ // Strike while its actions and uses last.
  const targets=snapshot.state.filter(a=>ordinaryEnemyHostileTarget(a)&&packTargetKnown(actor,a)).sort((a,b)=>Math.hypot(a.x-actor.x,a.y-actor.y)-Math.hypot(b.x-actor.x,b.y-actor.y));
  const placed=g.encounter.enemies.find(e=>e.id===actor.sourceEnemyId);
  const authored=placed&&!placed.compendiumId?placed.abilities.map((_,i)=>authoredMonsterSaveId(placed.id,i)):[];
@@ -211,11 +217,11 @@ export function* publishedMonsterSaveCandidates(snapshot:RuleSnapshot<Combatant[
   for(const target of targets){
    if(d.outcomes.failure.conditions.length&&d.outcomes.failure.conditions.every(c=>target.conditions.some(k=>k.name===c.name)))continue;
    const request=weaponDeliveredSaveRequest(reviewedSaveAbilityRequest(id,actor.id,key,{kind:'direct',targetId:target.id}),delivery.weaponId);
-   if(!planIssue(snapshot,d,request,g)&&previewReviewedSaveAbility(snapshot,d,request,g).allowed)yield request;
+   if(!planIssue(snapshot,d,request,g))yield {d,request,reached:[target]};
   }
  }
- const risky:ActionRequest[]=[];
- for(const key of [...new Set([...(recharged?[recharged]:[]),...(actor.attacksThisTurn===0?[...unheldKeys,FILTH_WAVE_ACTION]:[]),...(chooseGrabRenewal(actor,snapshot.state,g)?[]:heldKeys),...authored,...spells])]){
+ const risky:PlannedSave[]=[],between:PlannedSave[]=[];
+ for(const key of [...new Set([...unheldKeys,FILTH_WAVE_ACTION,...(chooseGrabRenewal(actor,snapshot.state,g)?[]:heldKeys),...authored,...spells])]){
   const d=bindPublishedMonsterSave(actor,key,g);
   if(!d)continue;
   for(const target of targets){
@@ -232,25 +238,66 @@ export function* publishedMonsterSaveCandidates(snapshot:RuleSnapshot<Combatant[
      const next={...group,targetIds:[...group.targetIds,other.id]};
      if(planReviewedSaveAbilityTargets(snapshot.state,actor,d,next,g)&&previewReviewedSaveAbility(snapshot,d,next,g).allowed)group=next;
     }
-    if(group.targetIds.length>1)yield group;
+    if(group.targetIds.length>1)yield {d,request:group,reached:who(group.targetIds.map(id=>({id})))};
    }
    const plan=planReviewedSaveAbilityTargets(snapshot.state,actor,d,r,g);
    if(!plan?.some(p=>p.id===target.id)||planIssue(snapshot,d,r,g))continue;
    // Temporarily immune creatures gain nothing from another exposure, so they
    // are no reason to use it.
    if(immune(d,target,actor,g))continue;
-   const reached=plan.filter(p=>!immune(d,snapshot.state.find(a=>a.id===p.id)!,actor,g));
-   const allies=reached.filter(p=>snapshot.state.some(a=>a.id===p.id&&a.side===actor.side)).length;
-   if(!areaAllyRiskAcceptable(reached.length-allies,allies)||!previewReviewedSaveAbility(snapshot,d,r,g).allowed)continue;
+   const reached=who(plan).filter(t=>!immune(d,t,actor,g)),allies=reached.filter(t=>t.side===actor.side).length;
+   if(!areaAllyRiskAcceptable(reached.length-allies,allies))continue;
    // Discouraged: an aim that also catches allies waits behind every clean one.
-   if(allies)risky.push(r);else yield r;
+   if(allies)risky.push({d,request:r,reached});else yield {d,request:r,reached};
+  }
+  // A square between two foes can catch both where neither foe's own does.
+  if(d.target.kind==='area'&&d.target.shape!=='emanation'&&!d.held&&enemyAIProfile(actor).sentience!=='mindless')for(const aim of midpoints(targets)){
+   const request=reviewedSaveAbilityRequest(id,actor.id,d.id,{kind:'area',aim}),plan=planReviewedSaveAbilityTargets(snapshot.state,actor,d,request,g);
+   if(!plan||planIssue(snapshot,d,request,g))continue;
+   const reached=who(plan).filter(t=>!immune(d,t,actor,g)),allies=reached.filter(t=>t.side===actor.side).length;
+   if(reached.length-allies>1&&areaAllyRiskAcceptable(reached.length-allies,allies))between.push({d,request,reached});
   }
  }
+ yield* between;
  yield* risky;
 }
+function midpoints(foes:readonly Combatant[]):{x:number;y:number}[]{
+ const taken=new Set(foes.map(f=>f.x+','+f.y)),out:{x:number;y:number}[]=[];
+ for(const [i,a] of foes.entries())for(const b of foes.slice(i+1)){
+  const x=Math.round((a.x+b.x)/2),y=Math.round((a.y+b.y)/2),key=x+','+y;
+  if(!taken.has(key)){taken.add(key);out.push({x,y});}
+ }
+ return out;
+}
 
-/** Keep the current tactical priority; enumeration is shared with the census
- * so one available ability cannot mask another valid authored action. */
-export function choosePublishedMonsterSave(snapshot:RuleSnapshot<Combatant[]>,actorId:string,id:string,g:SaveAbilityGeometry):ActionRequest|undefined{
- return publishedMonsterSaveCandidates(snapshot,actorId,id,g).next().value;
+/** The use that makes the most of this turn, counting the Strikes that the
+ * actions left over still allow. None, when Strikes alone would do more: the
+ * ability stays available for a later action or turn. A mindless creature
+ * weighs nothing and uses the first that works on whoever is nearest. */
+export function choosePublishedMonsterSave(snapshot:RuleSnapshot<Combatant[]>,actorId:string,id:string,g:SaveAbilityGeometry,known:Knowledge={}):ActionRequest|undefined{
+ const actor=snapshot.state.find(a=>a.id===actorId),plans=[...plannedMonsterSaves(snapshot,actorId,id,g)];
+ if(!actor||!plans.length)return;
+ const usable=(p:PlannedSave)=>previewReviewedSaveAbility(snapshot,p.d,p.request,g).allowed;
+ // A spell sent through a weapon keeps its place ahead of both.
+ const delivered=plans.find(p=>p.request.choices?.deliveryWeaponId&&usable(p));
+ if(delivered)return delivered.request;
+ const told:Knowledge={difficulty:g.encounter.enemyDifficulty,round:g.round,...known};
+ if(enemyAIProfile(actor,told.difficulty).sentience==='mindless')return plans.find(usable)?.request;
+ const foes=snapshot.state.filter(a=>ordinaryEnemyHostileTarget(a)&&packTargetKnown(actor,a)),series=seriesWorth(actor,snapshot.state,g);
+ const strikes=(actions:number)=>strikesWorth(actor,foes,actions,told,series);
+ const alone=strikes(actor.actionsRemaining);
+ return plans.flatMap(p=>{
+  const own=areaWorth(actor,p.reached,saveEffect(p.d),told)*(recharges(p.d)?1.1:1),turn=own+strikes(actor.actionsRemaining-p.d.actions);
+  return own>0&&turn>=alone?[{p,turn}]:[];
+ }).sort((a,b)=>b.turn-a.turn).find(c=>usable(c.p))?.p.request;
+}
+/** An ability that recharges is better used early: waiting wastes its clock. */
+const recharges=(d:ReviewedSaveAbility)=>d.frequency!=='unlimited'&&d.frequency.kind==='recharge';
+const saveEffect=(d:ReviewedSaveAbility):ActivityEffect=>({save:d.save,damage:d.damage,outcomes:d.randomOutcomes??[d.outcomes],exposure:!!d.exposure,leaves:!!d.leaves});
+/** A Strike activity the creature could use now, as `strikesWorth` counts it. */
+function seriesWorth(actor:Combatant,state:readonly Combatant[],g:SaveAbilityGeometry){
+ const series=choosePublishedStrikeSeries(actor,state,g),bound=series&&bindPublishedStrikeSeries(actor,g);
+ if(!series||!bound)return;
+ const weapons=series.weaponIds.map(id=>actor.weapons.find(w=>w.id===id)!);
+ return {cost:2,attacks:weapons.length,worth:weapons.reduce((sum,w,i)=>sum+strikeWorth(actor,w,bound.mapTiming==='sequential'?i:0),0)};
 }

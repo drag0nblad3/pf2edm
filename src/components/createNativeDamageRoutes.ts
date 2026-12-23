@@ -22,6 +22,7 @@ import {routeNativeBomb,type BombChoice} from '../lib/rules/integration/nativeBo
 import {routePlayerSaveAbility,type PlayerSaveChoice} from '../lib/rules/integration/playerSaveAbilities';
 import {isAlchemistInfusion} from '../lib/rules/integration/boardConsumableActions';
 import {counteractDoseChoices} from '../lib/rules/integration/conditionCounteractDose';
+import type {EnemyBattleMemory} from '../lib/rules/combat/enemyBattleMemory';
 import type {BoardChoice} from './useTacticalBoardPresentationState';
 interface Ports {
  activeCombatant:Combatant|null|undefined;turnOwner:Combatant|undefined;
@@ -31,8 +32,10 @@ interface Ports {
  setCombatantSnapshot:(fn:(prev:RuleSnapshot<Combatant[]>)=>RuleSnapshot<Combatant[]>)=>void;
  setConsumablesUsedByPc:(fn:(prev:Record<string,string[]>)=>Record<string,string[]>)=>void;
  setBoardChoice?:(choice:BoardChoice)=>void;
+ /** What the enemies have seen of the party so far. */
+ enemyBattleMemoryRef?:{readonly current:EnemyBattleMemory};
 }
-export function createNativeDamageRoutes({activeCombatant,turnOwner,combatantSnapshot,boardStrikeGeometry,blocked,pilotSequence,pilotBusyRef,pilotOwnerRef,setPilotError,setSpellshapeActive,setCombatantSnapshot,setConsumablesUsedByPc,setBoardChoice}:Ports){
+export function createNativeDamageRoutes({activeCombatant,turnOwner,combatantSnapshot,boardStrikeGeometry,blocked,pilotSequence,pilotBusyRef,pilotOwnerRef,setPilotError,setSpellshapeActive,setCombatantSnapshot,setConsumablesUsedByPc,setBoardChoice,enemyBattleMemoryRef}:Ports){
   const publishNativeActivity=(result:import('../lib/rules/core/resolverContracts').ExecutionResult<Combatant[]>)=>{
     if(result.status!=='completed'&&result.status!=='disrupted'&&result.status!=='pending'){setPilotError('Native activity was not committed.');return false;}
     pilotBusyRef.current=true;pilotOwnerRef.current=turnOwner?.id;setPilotError('');setSpellshapeActive(null);
@@ -128,7 +131,7 @@ export function createNativeDamageRoutes({activeCombatant,turnOwner,combatantSna
     const g=boardStrikeGeometry().strike;
     if(!g||!activeCombatant||activeCombatant.side!=='enemy'||blocked())return false;
     const id='board:monster-ability:'+(pilotSequence.current+1);
-    const request=chooseNativeEnemyActivity(combatantSnapshot,activeCombatant.id,id,g);
+    const request=chooseNativeEnemyActivity(combatantSnapshot,activeCombatant.id,id,g,{memory:enemyBattleMemoryRef?.current});
     if(!request)return false;
     ++pilotSequence.current;
     const native=routeNativeDamageRequest(combatantSnapshot,request,g,new SeededRandom(Math.floor(Math.random()*0x100000000)));

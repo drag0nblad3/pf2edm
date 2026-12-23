@@ -211,7 +211,8 @@ import {rollFormula} from '../src/lib/pf2eRules';
   const sign=template==='elite'?1:-1;
   assert.equal(d.dc,17+2*sign);
   assert.equal(rollFormula(d.damage[0].formula,()=>4).total,8+4*sign);
-  const start=initialCombatantSnapshot([actor,recipient]),request=choosePublishedMonsterSave(start,actor.id,'template-cast-'+template,g);
+  // Against one foe the weak breath does less than two Strikes, so the choice is not asked for here.
+  const start=initialCombatantSnapshot([actor,recipient]),request=publishedMonsterSaveCandidates(start,actor.id,'template-cast-'+template,g).next().value;
   assert.ok(request);assert.equal(request.actionId,id);
   const result=routeNativeDamageRequest(start,request,g,{next:()=>0.5});
   assert.ok(result?.route.kind==='native'&&result.route.result.status==='completed',JSON.stringify(result));
