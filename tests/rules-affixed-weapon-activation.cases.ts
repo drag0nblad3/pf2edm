@@ -5,7 +5,8 @@ import {initialCombatantSnapshot,dispatchCombatAction,resumeCombatAction,strikeR
 import {pendingCombatPrompt,combatPromptDecision} from '../src/lib/rules/integration/combatPrompt';
 import {affixedTalismanStock,POTENCY_CRYSTAL_SOURCE} from '../src/lib/rules/integration/talismanStock';
 import {lookupEquipment} from '../src/lib/equipmentCompendium';
-import {projectAffixedWeaponRunes,activeAffixedMarker} from '../src/lib/rules/integration/affixedWeaponActivation';
+import {projectAffixedWeaponRunes,activeAffixedMarker,affixedDamageModifiers,affixedGhostTouch} from '../src/lib/rules/integration/affixedWeaponActivation';
+import {activateAffixedOptions,activateAffixedRequest} from '../src/lib/rules/integration/affixedArmorActivation';
 import {tickConditionDurations} from '../src/lib/combatEngine';
 
 const dose=affixedTalismanStock(lookupEquipment(POTENCY_CRYSTAL_SOURCE),'crystal-1',1)!;
@@ -67,5 +68,30 @@ assert.equal(projectAffixedWeaponRunes([{...used,consumables:[dose]}])[0].weapon
  assert.deepEqual(strike(23,true),[true,25,'failure',false]);
  assert.deepEqual(strike(13,false),[true,15,'success',false],'a critical hit becomes a hit');
  assert.deepEqual(strike(22,false,false),[true,22,'success',true],'declined');
+}
+// Talismans that stay on the weapon for a minute.
+{
+ const ORB='equipment:X345VfEx9DZwO47G',GRUDGE='equipment:SH0WmAdjIaNN3OiN',GHOST='equipment:Uzf9hqwec8fY2j4G';
+ const bearing=(source:string,weapon=w):Combatant=>{const stock=affixedTalismanStock(lookupEquipment(source),'lasting-1',1)!;return {...owner,weapons:[weapon],consumables:[stock],carriedItems:[{...owner.carriedItems![0],name:stock.name,consumableId:stock.id,affixedSourceId:source}]};};
+ const adamantine={...w,group:'sword' as const,damageSourceInventory:{materials:['adamantine'],propertyRunesKnown:true as const}},holder=bearing(ORB,adamantine);
+ const use=(state:Combatant[],material:Parameters<typeof activateAffixedRequest>[3])=>dispatchCombatAction(initialCombatantSnapshot(state),activateAffixedRequest('orb','hero','lasting-1',material),0,g,{next:()=>.5});
+ // The player names the metal; it replaces the weapon's own.
+ assert.deepEqual(activateAffixedOptions([holder,defender],'hero','lasting-1','hero').map(o=>o.label),['Cold iron','Silver']);
+ for(const wrong of [undefined,'adamantine'] as const){const refused=use([holder,defender],wrong);assert.ok(refused.snapshot.state[0].consumables![0].usedThisSession===0&&refused.snapshot.state[0].actionsRemaining===3,'refused: '+wrong);}
+ const silvered=use([holder,defender],'silver').snapshot.state[0],mark=silvered.conditions.find(c=>c.sourceId===ORB)!;
+ const metal=(c:Combatant)=>projectAffixedWeaponRunes([c])[0].weapons[0].damageSourceInventory?.materials;
+ assert.deepEqual(metal(silvered),['silver']);
+ assert.deepEqual(silvered.weapons,holder.weapons);
+ // Ten of the owner's turns later the weapon is adamantine again.
+ let later=[silvered];
+ for(let round=1;round<=10;round++){assert.deepEqual(metal(later[0]),['silver'],'round '+round);later=tickConditionDurations(later,['hero'],'start').combatants;}
+ assert.deepEqual(metal(later[0]),['adamantine']);
+ // A saved fight cannot invent a metal, a creature or an unspent talisman.
+ for(const forged of [{...mark,weaponMaterial:'adamantine' as const},{...mark,weaponMaterial:undefined},{...mark,vsId:'enemy'},{...mark,durationRounds:11}])assert.equal(activeAffixedMarker(silvered,forged),false);
+ assert.equal(activeAffixedMarker({...silvered,consumables:holder.consumables},mark),false);
+ // Grudgestone and Ghostbane Fulu count only against the creature that set them off.
+ const marked=(source:string)=>{const a=bearing(source);return {...a,consumables:[{...a.consumables![0],usedThisSession:1}],conditions:[{name:'Consumable Effect',sourceId:source,applicationId:'lasting-1',expiresOnId:'hero',weaponId:w.id,vsId:'enemy',durationRounds:10,expiresAt:'start' as const}]} as Combatant;};
+ assert.deepEqual(['enemy','other'].map(id=>affixedDamageModifiers(marked(GRUDGE),w.id,id).map(m=>[m.type,m.value])),[[['status',3]],[]]);
+ assert.deepEqual(['enemy','other',undefined].map(id=>affixedGhostTouch(marked(GHOST),w.id,id)),[true,false,false]);
 }
 console.log('Potency Crystal: pre-roll accept/decline, native damage, stock, replay and end-of-turn expiry.');

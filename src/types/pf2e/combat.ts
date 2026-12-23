@@ -254,6 +254,8 @@ export interface ConditionInstance {
   /** Source-owned persistent injury whose recovery DC is lowered by a self Interact. */
   persistentRecoveryInteract?: 'pending'|'removed';
   escapeBound?: true;
+  /** The printed type of an Escape-bound Speed penalty; circumstance when absent. */
+  speedPenaltyType?: 'status';
   /** This particular Sickened grant automatically ends on its paid Retch action. */
   automaticRetch?: true;
   /** Source-owned allowlist; absence means no additional action restriction. */
@@ -290,6 +292,8 @@ export interface ConditionInstance {
   applicationId?: string;
   /** The creature type of a bane oil on this weapon. */
   baneType?: import('../../lib/rules/integration/propertyRuneCatalog').BaneType;
+  /** The precious material an alloy orb gives this weapon. */
+  weaponMaterial?: import('../../lib/rules/effects/compiledTalismans').PreciousMetal;
   /** Source-reviewed grant removable by its recipient's one-action Interact.
    * Checked removal uses the original spellDC and a normal Athletics check (not an attack). */
   interactRecovery?: 'self'|'self-athletics';

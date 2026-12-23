@@ -221,6 +221,9 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
  // The weapons a piece of ammunition fits are printed before its activation.
  const loads=d.type==='ammo'?section(html,'Ammunition'):undefined,fits=d.type==='ammo'&&!system.baseItem?ammunitionFits(loads?plain(loads[1]):undefined,d.name):undefined;
  if(loads&&fits)cut(loads);
+ // The talisman's stock says where it goes; this line only repeats it.
+ const usage=!activation&&stock&&system.traits?.value?.includes('talisman')?section(html,'Usage'):undefined;
+ if(usage&&/^affixed to (?:a weapon|armor)$/.test(plain(usage[1])))cut(usage);
  const activate=!activation&&stock?section(html,'Activate'):undefined;
  // Text before the line could qualify it, so only reviewed flavor may stand there.
  const leading=activate?plain(html.slice(0,activate.index)):'';
@@ -270,8 +273,8 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
  const onlyToggle=!!toggled&&JSON.stringify(unresolved)===JSON.stringify(pair);
  // A linked Foundry effect restates the text; the verifier compares the two.
  const itemText=plain(html.replace(linkOnly,''));
- const factual=root?undefined:fits&&use?.kind==='action'?'ammunition':d.type==='ammo'?undefined:bomb?'bomb':d.type==='equipment'&&String(system.usage?.value).startsWith('etched-onto-')?'rune':stock&&!triggers.length&&!later&&(!use||use.kind==='action')?'light':undefined;
- const facts=factual&&!clauses.has(d.id)?parseItemFacts(factual,itemText,override):undefined;
+ const factual=root?undefined:fits&&use?.kind==='action'?'ammunition':d.type==='ammo'?undefined:bomb?'bomb':d.type==='equipment'&&String(system.usage?.value).startsWith('etched-onto-')?'rune':traitIds.includes('snare')?'snare':stock&&!triggers.length&&!later&&(!use||use.kind==='action')?'light':undefined;
+ const facts=factual&&!clauses.has(d.id)?parseItemFacts(factual,itemText,override,html):undefined;
  if(facts){
   const [action={id:d.id+'/action',source,traits:{action:[...new Set<string>(system.traits?.value??[])].sort().map(id=>({id}))},costs:stock?[{id:d.id+'/uses-cost',resource:stock.id,amount:1}]:[]}]=actions;
   // The text states each fact, so Foundry's own rules only confirm it: the verifier compares the two.

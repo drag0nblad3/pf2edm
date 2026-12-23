@@ -1,5 +1,6 @@
 // Closed grammar for published effect text. An ability compiles only when every
 // sentence matches a row or is reviewed flavor; otherwise nothing compiles.
+import {parseSnare} from './entry-snare-grammar.mjs';
 import {coatingEffects} from './entry-coating-grammar.mjs';
 import {ignoresRepeatDose,parseAffliction} from './entry-affliction-grammar.mjs';
 import {doseConfirmation,doseEffects,doseRider} from './entry-dose-grammar.mjs';
@@ -9,7 +10,7 @@ import {parseBomb} from './entry-bomb-grammar.mjs';
 import {parseLight} from './entry-light-grammar.mjs';
 import {parseRune} from './entry-rune-grammar.mjs';
 import {parseMutagen} from './entry-mutagen-grammar.mjs';
-import {talismanEffects} from './entry-talisman-grammar.mjs';
+import {talismanEffects,talismanRider} from './entry-talisman-grammar.mjs';
 import {treatmentEffects,treatmentRider} from './entry-treatment-grammar.mjs';
 import {asSelf} from './entry-triggers-grammar.mjs';
 const subject="(?:you|they|it|the [a-z][a-z' -]*)";
@@ -55,6 +56,10 @@ const rows=[
  ["when you activate [a-z' ]+, the triggering attack gains the weapon's critical specialization effect",()=>({effect:{id:'specialization',type:'strike.critical-specialization',data:{}}})],
  ["when you activate [a-z' ]+, the weapon gains the (forceful) and (sweep) traits on the triggering strike and all other strikes for 1 minute",
   ([,first,second])=>({effect:{id:'traits',type:'weapon.traits',data:{traits:[first,second],seconds:60}}})],
+ ['upon activation, the weapon gains the benefit of the (ghost touch) property rune against the triggering (incorporeal) creature for 1 minute',
+  ([,rune,trait])=>({effect:{id:'rune',type:'weapon.property-rune',data:{rune:rune.replace(' ','-'),against:'triggering-creature',trait,seconds:60}}})],
+ ["when you activate [a-z' ]+, your strikes with the affixed weapon against the triggering creature gain a \\+([1-9]) (status) bonus to damage rolls for 1 minute or until the target dies, whichever comes first",
+  ([,value,type])=>({effect:{id:'damage',type:'weapon.damage-bonus',data:{bonus:type,value:Number(value),against:'triggering-creature',seconds:60}}})],
 ].map(([source,build])=>[new RegExp('^'+source+'$'),build]);
 const normal=s=>s.toLowerCase().replace(/[’‘]/g,"'").replace(/\s+/g,' ').trim().replace(/\.$/,'');
 const sentences=text=>text.replace(/^Effect /,'').split(/(?<=\.["”]?)\s+/).filter(Boolean);
@@ -98,7 +103,7 @@ export function parseItemEffects(text,{flavor=[],unplayed:reviewed=[]}={}){
   const line=normal(sentence),found=treatmentEffects(line)??counteractEffects(line)??doseEffects(line)??talismanEffects(line),timed=effects.find(e=>e.type==='item.timed-effect');
   if(found&&!effects.length)found.forEach(keep);
   else{
-   const rider=timed&&doseRider(line,timed.data)||treatmentRider(line,effects[0]);
+   const rider=timed&&doseRider(line,timed.data)||treatmentRider(line,effects[0])||talismanRider(line,effects[0]);
    if(rider?.unplayed)keep(rider);
    else if(!rider&&!doseConfirmation(line,effects))return;
   }
@@ -108,10 +113,12 @@ export function parseItemEffects(text,{flavor=[],unplayed:reviewed=[]}={}){
 }
 /** An item that states facts rather than an activity: a bomb's Strike, a
  * rune's grant, a light or a piece of ammunition. The whole text or nothing, as above.
- * @param {'bomb'|'rune'|'light'|'ammunition'} kind
+ * @param {'bomb'|'rune'|'light'|'ammunition'|'snare'} kind
  * @param {string} text @param {{flavor?:readonly string[],unplayed?:readonly string[]}} [reviewed]
+ * @param {string} [html] The text with its links, for a snare.
  * @returns {{effects:any[],unplayed:string[]}|undefined} */
-export function parseItemFacts(kind,text,{flavor=[],unplayed:reviewed=[]}={}){
+export function parseItemFacts(kind,text,{flavor=[],unplayed:reviewed=[]}={},html=text){
+ if(kind==='snare'){const data=parseSnare(html,[...flavor,...reviewed]);return data&&{effects:[{id:kind,type:'snare.set',data}],unplayed:[...reviewed]};}
  const unused=new Set([...flavor,...reviewed]),list=sentences(text).filter(s=>!unused.delete(s)).map(s=>normal(s).replaceAll('–','-'));
  if(unused.size||!list.length)return;
  const type=kind==='bomb'?'strike.bomb':'item.'+kind;
