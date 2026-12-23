@@ -5,6 +5,7 @@ import {lookupCompendiumSpell} from '../../pf2eRulesCompendium';
 import {resolveSpellEntry} from '../../pf2eCompendium';
 import {resonantStone,wayfinderInterference} from '../../aeonStoneSockets';
 import {getLevelDC} from '../../pf2eRules';
+import {carriedForUse,usedInHand} from '../effects/usedItems';
 import {weaponReady} from '../../playerEquipmentRules';
 import {armorSpellheart,weaponSpellheart} from '../effects/spellhearts';
 import {compiledUses,type CompiledUse} from '../effects/compiledUses';
@@ -14,14 +15,14 @@ import type {CastOption,CasterLike} from './castOptions';
  * wearer cast a cantrip as an innate spell. Both reuse the published spell
  * program; an innate cantrip keeps normal casting traits, targeting and
  * automatic heightening. */
-export interface ItemSpellActivation {useId:string;equipmentId:string;activationName:string;cost:1|2|3;traits:string[];spellSourceId:string;spellName:string;rank:number;recipient:'bearer'|'ally'|'enemy'|'area'|'utility';invested:boolean;frequency?:'daily';dc?:number;attack?:number;seconds?:number;mode?:'innate-cantrip'|'spellheart';/** A cantrip that heightens to half its caster's level. */heightens?:true;tradition?:'arcane'|'divine'|'occult'|'primal';resonant?:true}
+export interface ItemSpellActivation {useId:string;equipmentId:string;activationName:string;cost:1|2|3;traits:string[];spellSourceId:string;spellName:string;rank:number;recipient:'bearer'|'ally'|'enemy'|'area'|'utility';invested:boolean;/** Where the item must be. */usage:string;frequency?:'daily';dc?:number;attack?:number;seconds?:number;mode?:'innate-cantrip'|'spellheart';/** A cantrip that heightens to half its caster's level. */heightens?:true;tradition?:'arcane'|'divine'|'occult'|'primal';resonant?:true}
 const targets=new Map<string|undefined,string>(programs.records.map(r=>[r.sourceId,r.target]));
 /** How this use casts, or undefined when its spell cannot be cast this way. */
 function activation(u:CompiledUse):ItemSpellActivation|undefined{
  const s=u.spell,spell=s&&lookupCompendiumSpell(s.spell);
  if(!s||!spell?.sourceId||u.kind!=='action'||u.every!==undefined&&u.every!=='day')return;
  const target=targets.get(spell.sourceId),battlefield=target==='ally'||target==='enemy'||target==='area';
- const common={useId:u.id,equipmentId:u.sourceId,spellSourceId:spell.sourceId,spellName:spell.n,invested:u.invested};
+ const common={useId:u.id,equipmentId:u.sourceId,spellSourceId:spell.sourceId,spellName:spell.n,invested:u.invested,usage:u.usage};
  if(s.innate){
   // The item states no statistic, so an innate spell that needs one is left out.
   const cost=Number(spell.a);
@@ -52,6 +53,8 @@ const heartReady=(pc:CasterLike,itemId:string)=>{
  const on=pc.carriedItems?.find(i=>i.id===itemId)?.affixedToWeaponId,weapon=on===undefined?undefined:pc.weapons?.find(w=>w.id===on);
  return on===undefined||!!weapon&&weaponReady(pc,weapon);
 };
+/** A held item's spell needs the item in hand. */
+const inHand=(pc:CasterLike,itemId:string,use:ItemSpellActivation)=>!usedInHand(use.usage)||!!pc.heldItemHands?.[itemId];
 /** The first use keeps the item's own key; another use of the same item adds its name. */
 export const itemSpellKey=(itemId:string,index:number,use:ItemSpellActivation)=>'item:'+itemId+(index?':'+use.useId.split('/use:')[1]:'');
 /** One option per spell of each worn item. The spell keeps its published
@@ -64,7 +67,7 @@ export function itemActivationCastOptions(pc:CasterLike):CastOption[]{
  // Outside combat a sheet carries no battlefield links, so it offers every use.
  const inventory=pc.inventory??[],worn=inventory.filter(item=>{
   const [first]=itemSpellActivations(item.equipmentSourceId),source=first&&lookupEquipment(first.equipmentId);
-  return !!first&&(first.resonant?resonantStone(inventory)?.id===item.id:!item.aeonSocketId)&&!wayfinderInterference(inventory,item.id)&&source?.n===item.name&&item.quantity===1&&item.carryState==='worn'&&(!first.invested||item.invested)&&!item.containerId&&!item.linkedWeaponId&&!item.linkedConsumableId&&!item.linkedShield&&inventory.filter(i=>i.id===item.id).length===1;
+  return !!first&&(first.resonant?resonantStone(inventory)?.id===item.id:!item.aeonSocketId)&&!wayfinderInterference(inventory,item.id)&&source?.n===item.name&&item.quantity===1&&first.mode!=='spellheart'&&carriedForUse(item,first.usage)&&(!first.invested||item.invested)&&!item.containerId&&!item.linkedWeaponId&&!item.linkedConsumableId&&!item.linkedShield&&inventory.filter(i=>i.id===item.id).length===1;
  });
  const hearts=inventory.filter(i=>armorSpellheart(inventory)===i||!!i.affixedToWeaponId&&weaponSpellheart(inventory,i.affixedToWeaponId)===i);
  const links=[...(pc.carriedItems??[]).flatMap(i=>i.spellActivation?[{id:i.id,equipmentId:i.spellActivation.equipmentId,utility:false}]:[]),...[...worn,...hearts].map(i=>({id:i.id,equipmentId:i.equipmentSourceId!,utility:true}))];
@@ -82,7 +85,7 @@ export function itemActivationCastOptions(pc:CasterLike):CastOption[]{
    const spell:SpellEntry={...base,...(targets.has(use.spellSourceId)?{compiledEffect:undefined,rankProfiles:undefined,castVariants:undefined}:{}),id:base.id+'-item-'+link.id,...(use.mode==='spellheart'&&use.heightens?{}:{rank}),actions:use.cost,
     itemActivation:{equipmentId:use.equipmentId,useId:use.useId,carriedItemId:link.id,activationName:use.activationName,rank,cost:use.cost,traits:[...use.traits],recipient:use.recipient,...(use.mode?{mode:use.mode}:{}),...(use.seconds?{seconds:use.seconds}:{})}};
    const used=pc.daily?.innateUsed?.[key]??0,remaining=use.frequency==='daily'?(Number.isSafeInteger(used)&&used===0?1:0):Infinity;
-   out.push({key,kind:'item',casterIndex:-1,spell,ranks:[],defaultRank:rank,remaining,usable:remaining>0&&(use.mode!=='spellheart'||heartReady(pc,link.id)),activationItemId:link.id});
+   out.push({key,kind:'item',casterIndex:-1,spell,ranks:[],defaultRank:rank,remaining,usable:remaining>0&&(use.mode!=='spellheart'||heartReady(pc,link.id))&&(link.utility||inHand(pc,link.id,use)),activationItemId:link.id});
   });
  }
  return out;
@@ -93,6 +96,7 @@ export function itemActivationBound(spell:SpellEntry,row:{sourceId:string;target
  const a=spell.itemActivation,use=activationOf(a);
  return !!a&&!!use&&use.recipient!=='utility'&&!!row&&row.target===(use.recipient==='bearer'?'ally':use.recipient)&&use.spellSourceId===row.sourceId&&castRank(use,caster.level)===a.rank&&use.cost===a.cost&&use.recipient===a.recipient&&use.mode===a.mode&&use.seconds===a.seconds&&use.activationName===a.activationName&&
   (use.mode!=='spellheart'||ownSpellcasting(caster).length>0&&heartReady(caster,a.carriedItemId))&&
+  inHand(caster,a.carriedItemId,use)&&
   (use.mode!=='innate-cantrip'||spell.tradition===use.tradition&&spell.isCantrip===true)&&
   JSON.stringify(use.traits)===JSON.stringify(a.traits)&&caster.carriedItems?.filter(i=>i.id===a.carriedItemId).length===1&&caster.carriedItems.some(i=>i.id===a.carriedItemId&&i.spellActivation?.equipmentId===use.equipmentId);
 }

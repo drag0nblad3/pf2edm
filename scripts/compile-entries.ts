@@ -104,6 +104,11 @@ const frequencyAgrees=(text:string,max:number,per:string)=>
  * curses apply only while slotted or active. */
 const passiveSource=(d:SourceDoc,root?:SourceDoc)=>!root&&(d.type==='heritage'||d.type==='feat'&&['feats','class-features','ancestry-features'].includes(d.pack)&&d.system.actionType?.value==='passive'||
  ['equipment','armor','weapon','shield'].includes(d.type));
+/** Where an owned item must be for its owner to activate it. */
+function usedFrom(d:SourceDoc):string|undefined{
+ const usage=String(d.system.usage?.value??'');
+ return d.type==='shield'?'held shield':d.type==='armor'?'worn armor':d.type==='equipment'&&/^(?:worn|tattooed-on-the-body$|held-in-(?:one|two)-hands?$)/.test(usage)?usage:undefined;
+}
 export const isWorn=(d:SourceDoc)=>d.type==='equipment'&&String(d.system.usage?.value).startsWith('worn');
 type OptionDomain=(option:string)=>'closed'|'open'|undefined;
 const registry=new RuleRegistry();
@@ -320,7 +325,9 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
  }else if(text||later)unresolved.push([text,later?plain(later[0]):''].filter(Boolean).join(' '));
  // Worn items and shields do one more thing: what their owner activates. The
  // text above stays listed, because only the uses read here are played.
- const activated=!root&&!actions.length&&(isWorn(d)||d.type==='shield')?itemUses(d,source):undefined;
+ const carry=root||actions.length?undefined:usedFrom(d),activated=carry?itemUses(d,source):undefined;
+ // Only a worn item's constant rules have a live owner.
+ if(activated?.actions.length&&!isWorn(d))for(const r of rules.splice(0))unresolved.push('Rule '+/\/rule:(\d+)/.exec(r.id)?.[1]+' not compiled: '+r.type);
  if(heart){
   for(const s of heart.spells){
    const id=d.id+'/use:'+s.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
@@ -334,7 +341,7 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
  // Empty rules or text never certify an entry as complete.
  if(!unresolved.length)unresolved.push('Effects not compiled');
  return {...base,status:actions.length||resources.length||rules.length?'partial':'uncompiled',unresolvedClauses:unresolved,rules,actions,triggers,resources,
-  ...(worn&&rules.length||activated?.actions.length||heart?.spells.length?{worn:{usage:system.usage?.value??'held shield',invested:!!system.traits?.value?.includes('invested'),publication:String(d.publication?.title??'')}}:{})};
+  ...(worn&&rules.length||activated?.actions.length||heart?.spells.length?{worn:{usage:carry??system.usage?.value,invested:!!system.traits?.value?.includes('invested'),publication:String(d.publication?.title??'')}}:{})};
 }
 
 /** What a worn item or shield does when its owner activates it. A triggered use
@@ -343,6 +350,8 @@ function itemUses(d:SourceDoc,source:RuleSource):Pick<CompiledEntry,'actions'|'t
  const actions:ActionDefinition[]=[],triggers:CompiledTrigger[]=[],resources:CompiledResource[]=[],unplayed:string[]=[];
  for(const use of parseUses(String(d.system.description?.value??''),plain)){
   const id=d.id+'/use:'+use.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''),events=use.trigger?parseTrigger(use.trigger) as Pick<CompiledTrigger,'event'|'predicate'>[]|undefined:[],needs=use.requirements?parseRequirement(use.requirements):undefined;
+  // A cast's limit is kept by daily preparations alone.
+  if(use.per&&use.per!=='day'&&use.effects[0].type==='item.spell')continue;
   if(actions.some(a=>a.id===id)||!events||(use.kind==='action')!==!events.length||use.requirements&&(!needs||!events.length))continue;
   if(use.per)resources.push({id:id+'/frequency',scope:'source',max:1,recovery:recovery[use.per]});
   actions.push({id,source:{...source,name:use.name},traits:{action:use.traits.map(t=>({id:t}))},automation:'automated',
@@ -483,10 +492,11 @@ function deliversVenom(e:CompiledEntry,exposed:ReadonlySet<string>):boolean{
  * equipment catalog whose use did. */
 /** A spell that an item casts needs the item's own statistic. An innate cantrip
  * whose attack or save needs one its text never gives stays unplayed. */
-const spellRows=new Map((Object.values(spellCatalog) as unknown as readonly {n:string;t:string[];sv?:string}[]).map(s=>[s.n,s]));
+const spellRows=new Map((Object.values(spellCatalog) as unknown as readonly {n:string;t:string[];sv?:string;fo?:number}[]).map(s=>[s.n,s]));
 const castable=(a:ActionDefinition)=>a.effects.every(f=>{
  const s=f.type==='item.spell'?spellRows.get(String(f.data.spell)):undefined;
- return f.type!=='item.spell'||!!s&&(f.data.innate?!s.t.includes('attack')&&!s.sv:!s.t.includes('attack')||f.data.attack!==undefined);
+  // An item sets no rank for a focus spell, which has none of its own.
+ return f.type!=='item.spell'||!!s&&!(s.fo&&f.data.rank===undefined)&&(f.data.innate?!s.t.includes('attack')&&!s.sv:!s.t.includes('attack')||f.data.attack!==undefined);
 });
 const wornLive=new Set<string>(wornSelectors),wornKinds=new Set(['Resistance','BaseSpeed','DexterityModifierCap',ignoresBombCover,bombSplashOnFailure,afterItemSpell]);
 /** A worn item plays its constant bonuses, Speeds and resistances, and the

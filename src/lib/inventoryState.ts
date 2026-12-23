@@ -11,7 +11,7 @@ import {compiledLightStock,compiledLight} from './rules/effects/compiledLights';
 import {isReplacedAdventuringGear} from '../data/campaigns/adventurersKit';
 import {torchStock} from './torchStock';
 import {TORCH_SOURCE} from './rules/integration/illumination';
-import {mundaneArmorRecord} from './equipmentCompendium';
+import {mundaneArmorRecord,specificArmorRecord} from './equipmentCompendium';
 import { characterBulkProjection } from './inventoryEncumbrance';
 import { containerCapacityIssue, containerReservedCapacityIssue, containerRule, ownedDrinkStack } from './inventoryContainers';
 import { equipmentUnitPrice, isPublishedSplashVial, lookupEquipmentByName, resolveEquipmentReference } from './equipmentCompendium';
@@ -333,7 +333,7 @@ export function addInventoryItem(sheet: CharacterSheet, input: AddInventoryItemI
     priceGp: equipmentUnitPrice(rec),
     traits: rec?.t,
     equipmentSourceId: rec?.id,
-    armorRunes: category==='armor'&&mundaneArmorRecord(exact)&&normItemName(cleanName)===normItemName(stripItemRunes(cleanName))?{potency:0,resilient:0}:undefined,
+    armorRunes: category==='armor'&&mundaneArmorRecord(exact)&&normItemName(cleanName)===normItemName(stripItemRunes(cleanName))?{potency:0,resilient:0}:category==='armor'?specificArmorRecord(exact)?.runes:undefined,
     weaponRunes: isHandwraps?{potency:1,striking:0,property:[]}:undefined,
     wornRuleSourceId: wornSource?.id,
     notes: input.notes?.trim() || undefined,
