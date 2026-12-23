@@ -25,7 +25,7 @@ const criticalSpecializations=new Set([
 const slug=(s:string)=>s.trim().toLowerCase().replace(/[^a-z0-9]+/g,'-');
 const singular=(s:string)=>s.replace(/s$/,'');
 const strike=(weapon:WeaponAttack,targetTraits?:readonly string[]):OwnedCheck=>({kind:'skill',statistic:'athletics',body:true,weapon,targetTraits});
-const unarmed=(w:WeaponAttack)=>w.weaponCategory==='unarmed'||w.traits.some(t=>slug(t)==='unarmed');
+const unarmed=(w:WeaponAttack)=>w.weaponCategory==='unarmed'||!!w.traits?.some(t=>slug(t)==='unarmed');
 /** Named unarmed attacks, such as `claw-damage`, match the attack's own name. */
 const reaches=(selector:unknown,w:WeaponAttack)=>selector==='strike-damage'||selector==='melee-damage'&&!w.isRanged||
  typeof selector==='string'&&selector.endsWith('-damage')&&unarmed(w)&&singular(selector.slice(0,-7))===singular(slug(w.name));
@@ -50,6 +50,8 @@ export function ownedCriticalSpecialization(owner:Combatant,weapon:WeaponAttack)
  if(owner.side!=='pc')return false;
  return ownedStandingRules(owner,'CriticalSpecialization',strike(weapon)).some(r=>criticalSpecializations.has(r.id));
 }
+/** Mystic Strikes has its own native rule, which also checks the class. */
+const nativeFacts=new Set(['class-features:D2AE8RfMlZ3D1FuV']);
 const materials=new Set(['adamantine','cold-iron','silver']);
 export interface OwnedStrikeFacts {magical?:true;ghostTouch?:true;sanctification?:'holy'|'unholy';materials:string[]}
 /** What the owner's feats make of every Strike with this weapon: magical, holy
@@ -65,9 +67,9 @@ export function ownedStrikeFacts(owner:OwnedCheckOwner,weapon:WeaponAttack,targe
   if(value==='magical')facts.magical=true;
   if(value==='holy'||value==='unholy')facts.sanctification=value;
  };
- for(const {rule,states} of ownedStandingRules(owner,'AdjustStrike',check))
-  if(rule.mode==='add'&&(rule.definition===undefined||states(rule.definition)===true))add(rule.property,rule.value);
- for(const {rule} of ownedStandingRules(owner,'ItemAlteration',check))
-  if(rule.mode==='add'&&rule.itemType==='weapon'&&rule.itemId===undefined&&rule.property==='traits')add('traits',rule.value);
+ for(const {rule,id,states} of ownedStandingRules(owner,'AdjustStrike',check))
+  if(!nativeFacts.has(id)&&rule.mode==='add'&&(rule.definition===undefined||states(rule.definition)===true))add(rule.property,rule.value);
+ for(const {rule,id} of ownedStandingRules(owner,'ItemAlteration',check))
+  if(!nativeFacts.has(id)&&rule.mode==='add'&&rule.itemType==='weapon'&&rule.itemId===undefined&&rule.property==='traits')add('traits',rule.value);
  return facts;
 }

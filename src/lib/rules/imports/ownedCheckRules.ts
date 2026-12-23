@@ -92,7 +92,7 @@ function optionTruth(option:string,owner:OwnedCheckOwner,check:OwnedCheck):Truth
  if(head==='action'&&second!=='trait'&&!tail)return action===undefined?undefined:action===second;
  if(option==='attack')return action===undefined||check.kind!=='skill'?undefined:attackActions.has(action);
  if(check.weapon&&head==='item'){
-  const w=check.weapon,traits=w.traits.map(slugify);
+  const w=check.weapon,traits=(w.traits??[]).map(slugify);
   if(option==='item:melee')return !w.isRanged;
   if(option==='item:ranged')return w.isRanged===true;
   if(second==='trait')return traits.some(t=>t===tail||t.startsWith(tail+'-'));
