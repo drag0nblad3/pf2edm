@@ -265,6 +265,8 @@ jobs:
           - src/lib/rules/resolution/entryPayment.ts
           - src/lib/rules/imports/actionGrants.ts
           - tests/fuzz-compiled-content.test.ts
+          - tests/fuzz-compiled-mutations.test.ts
+          - tests/compiled-content.fixture.ts
           - tests/compile-entries.test.ts
           - tests/entry-triggers.test.ts
           - tests/compiled-entry.test.ts
@@ -1247,14 +1249,21 @@ jobs:
     - name: 'foundry-unified-compiler: entry emission'
       id: foundry_unified_compiler_3
       if: ${{ steps.ci_deps.outcome == 'success' && !cancelled() && needs.changes.outputs.run_foundry_unified_compiler == 'true' && steps.foundry_unified_compiler_1.outcome != 'failure' }}
-      run: bun tests/compile-entries.test.ts && bun tests/entry-triggers.test.ts && bun tests/compiled-entry.test.ts && bun tests/fuzz-compiled-content.test.ts
+      run: bun tests/fuzz-compiled-content.test.ts
       env:
         GROUP_TEMP: ${{ runner.temp }}/foundry-unified-compiler
       timeout-minutes: 10
     - name: 'foundry-unified-compiler: certified content'
       id: foundry_unified_compiler_4
       if: ${{ steps.ci_deps.outcome == 'success' && !cancelled() && needs.changes.outputs.run_foundry_unified_compiler == 'true' && steps.foundry_unified_compiler_1.outcome != 'failure' }}
-      run: bun scripts/fuzz-compiled-content.ts --check
+      run: bun tests/compile-entries.test.ts && bun tests/entry-triggers.test.ts && bun tests/compiled-entry.test.ts && bun scripts/fuzz-compiled-content.ts --check
+      env:
+        GROUP_TEMP: ${{ runner.temp }}/foundry-unified-compiler
+      timeout-minutes: 10
+    - name: 'foundry-unified-compiler: deliberate errors'
+      id: foundry_unified_compiler_5
+      if: ${{ steps.ci_deps.outcome == 'success' && !cancelled() && needs.changes.outputs.run_foundry_unified_compiler == 'true' && steps.foundry_unified_compiler_1.outcome != 'failure' }}
+      run: bun tests/fuzz-compiled-mutations.test.ts
       env:
         GROUP_TEMP: ${{ runner.temp }}/foundry-unified-compiler
       timeout-minutes: 10
