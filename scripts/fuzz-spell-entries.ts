@@ -13,6 +13,10 @@ import type {CompiledEffectClockContext} from '../src/lib/rules/effects/compiled
 import {liveCompiledModifiers,tickLiveCompiledEffects} from '../src/lib/rules/integration/liveCompiledEffects';
 import {collectPortableCompiledEffects,restorePortableCompiledEffects} from '../src/lib/rules/integration/portableCompiledEffects';
 import {stackModifiers} from '../src/lib/rules/resolution/modifiers';
+import {movementAllowanceFt,reviewedHorizontalFlightCells} from '../src/lib/rules/combat/reachability';
+import {reviewedClimbSpeed} from '../src/lib/rules/combat/movementTraversal';
+import {derivedSpeedFraction} from '../src/lib/rules/combat/derivedSpeeds';
+import {effectiveRageVision} from '../src/lib/playerBarbarianRules';
 import {resolveDamagePackets} from '../src/lib/damagePackets';
 import {buildCastOptions} from '../src/lib/spellcasting';
 import type {Combatant,CombatEncounterData,SpellcasterProfile,SpellEntry} from '../src/types/pf2e';
@@ -30,11 +34,19 @@ const dealt=100;
 
 interface PinnedRule{readonly key:string;readonly value:unknown;readonly selector?:string|readonly string[];readonly type?:string|readonly string[];readonly predicate?:unknown;readonly exceptions?:string|readonly string[]}
 /** What the pinned effect grants at a rank, or undefined for a rule this file cannot state. */
-function pinned(effect:SourceDoc,rank:number):{table:Table;healing:number}|undefined{
+function pinned(effect:SourceDoc,rank:number,land:number):{table:Table;healing:number}|undefined{
  const sums=new Map<string,number>();
  let healing=0;
  const best=(cell:string,value:number)=>sums.set(cell,Math.max(sums.get(cell)??0,value));
  for(const rule of effect.system.rules as PinnedRule[]){
+  // Sight and light have no value; what light a spell gives off is listed as not played.
+  if(rule.key==='TokenLight')continue;
+  if(rule.key==='Sense'){if(rule.predicate!==undefined||rule.selector!=='darkvision')return;best('darkvision',1);continue;}
+  if(rule.key==='BaseSpeed'){
+   const said=/^(?:max\((\d+),)?@actor\.system\.movement\.speeds\.land\.value\)?$/.exec(String(rule.value));
+   if(rule.predicate!==undefined||!said||!['fly','climb'].includes(String(rule.selector)))return;
+   best(rule.selector+' speed',Math.max(Number(said[1]??0),land));continue;
+  }
   const amount=typeof rule.value==='number'?rule.value:resolveFoundryFormula(String(rule.value),{'item:level':rank}),value=typeof amount==='number'?amount:amount.ok?amount.value:NaN;
   if(!Number.isFinite(value)||rule.predicate!==undefined)return;
   if(rule.key==='FastHealing')healing=value;
@@ -49,7 +61,14 @@ function pinned(effect:SourceDoc,rank:number):{table:Table;healing:number}|undef
  }
  return {table:cells([...sums]),healing};
 }
+const encounter={id:'fuzz',name:'Fuzz',gridWidth:20,gridHeight:5,ambientLight:'bright',enemies:[],pcSpawns:[],terrainTiles:[]} as unknown as CombatEncounterData;
+/** How far one Fly action really gets on the board, and the Climb Speed if the target has one. */
+function speeds(actor:Combatant,now?:number):readonly (readonly [string,number])[]{
+ const flown=[...reviewedHorizontalFlightCells(actor,encounter,new Map(),[actor],undefined,now).keys()].map(k=>Math.abs(Number(k.split(',')[0])-actor.x)*5);
+ return [['fly speed',Math.max(0,...flown)],['climb speed',reviewedClimbSpeed(actor)===undefined&&derivedSpeedFraction(actor,'climb')===undefined?0:movementAllowanceFt(actor,[actor],'climb')]];
+}
 const measured=(actor:Combatant,before:Combatant,clock?:CompiledEffectClockContext):Table=>cells([
+ ...speeds(actor,clock?.nowSeconds),['darkvision',Number(effectiveRageVision(actor)==='darkvision')],
  ...statistics.flatMap(s=>contexts.map(c=>[s+' '+c,stackModifiers(liveCompiledModifiers(actor,s,c?[c]:[],clock)).total] as const)),
  ...damageTypes.flatMap(type=>materials.map(m=>{
   const hit=(who:Combatant)=>resolveDamagePackets(who,[{type,amount:dealt}],undefined,{materials:m?[m]:[]},clock).total;
@@ -58,22 +77,21 @@ const measured=(actor:Combatant,before:Combatant,clock?:CompiledEffectClockConte
 ]);
 /** The printed length at a rank: the Duration line, then "(Nth) The duration increases to …". */
 function lengthAt(doc:SourceDoc,rank:number):number{
- const read=(text:string)=>{const m=/^(\d+) (round|minute|hour)s?/.exec(text);if(!m)throw Error('No oracle for '+text);return Number(m[1])*seconds[m[2]];};
+ const read=(text:string)=>{if(/^until the next time you make your daily preparations/.test(text))return 86400;const m=/^(\d+) (round|minute|hour)s?/.exec(text);if(!m)throw Error('No oracle for '+text);return Number(m[1])*seconds[m[2]];};
  let length=read(doc.system.duration.value);
- for(const [,at,to] of plain(doc.system.description.value).matchAll(/Heightened \((\d+)\w\w\) The duration increases to (\d+ \w+)/g))if(rank>=Number(at))length=read(to);
+ for(const [,at,to] of plain(doc.system.description.value).matchAll(/Heightened \((\d+)\w\w\) (?:The spell's range is touch and it targets 1 willing creature\. )?The duration (?:increases to |is )(\d+ \w+|until [a-z ]+)/g))if(rank>=Number(at))length=read(to);
  return length;
 }
 const same=(a:Table,b:Table)=>{const keys=new Set([...Object.keys(a),...Object.keys(b)]);return [...keys].filter(k=>(a[k]??0)!==(b[k]??0)).map(k=>k.trim()+' is '+(a[k]??0)+', not '+(b[k]??0));};
 
 /** `expect` differs from the entry only in the harness's own tests. */
-export function checkSpellEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,trials=96,effects:readonly SourceDoc[]=[]):ReactionResult{
+export function checkSpellEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,trials=96,effects:readonly SourceDoc[]=[],stopAtFirst=false):ReactionResult{
  const none={trials:0,accepted:0,disrupted:0,gaps:[] as string[],failures:[] as string[]},{system}=doc,base=Number(system.level.value);
  const linked=/spell-effects\.Item\.([^\]]+)\]/.exec(String(system.description.value))?.[1].replace(/’/g,"'"),effect=effects.find(e=>e.pack==='spell-effects'&&(e.name.replace(/’/g,"'")===linked||e.sourceId===linked));
  if(!effect)return {...none,failures:[entry.sourceId+': no pinned effect']};
  const traits:string[]=system.traits.value,focus=traits.includes('focus'),tradition=(system.traits.traditions?.[0]??'divine') as SpellEntry['tradition'] as 'divine';
- const wanted=String(system.target?.value??''),toSelf=!wanted,cost=Number(system.time.value),reach=toSelf?0:system.range.value==='touch'?5:parseInt(system.range.value,10);
+ const wanted=String(system.target?.value??''),cost=Number(system.time.value),others=Number(/Heightened \((\d)\w\w\) The spell's range is touch and it targets 1 willing creature/.exec(plain(system.description.value))?.[1]??11);
  const only=/\b(living|undead)\b/.exec(wanted)?.[1],healed=only==='undead'?'undead':traits.includes('vitality')?'living':'any';
- const encounter={id:'fuzz',name:'Fuzz',gridWidth:20,gridHeight:5,ambientLight:'bright',enemies:[],pcSpawns:[],terrainTiles:[]} as unknown as CombatEncounterData;
  const geometry={encounter,tileMap:new Map(),lightSources:[],darknessZones:[],round:1,turnOwnerId:'comb-pc-caster',defensiveWindows:true,outcomeWindows:true,nowSeconds:600} as unknown as StrikeGeometry;
  const failures:string[]=[],seen=new Set<string>();
  // Healing over time asks for a target it can heal, or the action would be spent for nothing.
@@ -81,18 +99,18 @@ export function checkSpellEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomS
  // A 10th-rank slot holds only a 10th-rank spell; a focus spell has no slot.
  const open10=focus||base===10;
  let ran=0,accepted=0;
- for(let trial=0;trial<trials;trial++){
-  const rank=base+trial%(11-base),level=rank*2-1,roll=(n:number)=>Math.floor(random.next()*n);
-  const actions=roll(6)?3:roll(cost),far=!toSelf&&!roll(6),undead=!roll(only==='undead'?1.2:4),spent=!roll(8),id='cast-'+trial;
+ for(let trial=0;trial<trials&&!(stopAtFirst&&failures.length);trial++){
+  const rank=base+trial%(11-base),level=rank*2-1,toSelf=!wanted&&rank<others,reach=toSelf?0:!wanted||system.range.value==='touch'?5:parseInt(system.range.value,10),roll=(n:number)=>Math.floor(random.next()*n);
+  const actions=roll(6)?3:roll(cost),far=!toSelf&&!roll(6),undead=!roll(only==='undead'?1.2:4),spent=!roll(8),land=[15,25,40,70][roll(4)],id='cast-'+trial;
   const label=entry.sourceId+' #'+trial+' rank '+rank+', '+actions+' actions'+(far?', far':'')+(undead?', undead':'')+(spent?', nothing left to cast with':'');
   try{
    ran++;
    const spell=resolveSpellEntry(doc.name,focus?base:rank,focus?'focus':tradition,level,focus);
    if(spell.manualOnly)throw Error('the game has no live spell');
-   const caster=(over:Partial<Combatant>)=>person({id:'comb-pc-caster',sourceCharacterId:'caster',side:'pc',level,x:0,y:2,actionsRemaining:actions,freeHands:2,attacksThisTurn:0,
+   const caster=(over:Partial<Combatant>)=>person({id:'comb-pc-caster',sourceCharacterId:'caster',side:'pc',level,x:0,y:2,speedFt:land,actionsRemaining:actions,freeHands:2,attacksThisTurn:0,
     spellcasters:[{name:'Fuzz',tradition:tradition,castingType:'spontaneous',ability:'wis',attackBonus:10,spellDC:20,slotsMax:focus?{}:{[rank]:2},slotsUsed:spent&&!focus?{[rank]:2}:{},spells:focus?[]:[spell]} as unknown as SpellcasterProfile],
     focusPointsCurrent:focus&&!spent?2:0,focusPointsMax:focus?2:0,focusSpells:focus?[spell]:[],...over});
-   const body=undead?{traits:['undead']}:{},owner=caster(toSelf?body:{}),ally=person({id:'comb-pc-ally',sourceCharacterId:'ally',side:'pc',level,x:far?reach/5+2:1,y:2,...(toSelf?{}:body)});
+   const body=undead?{traits:['undead']}:{},owner=caster(toSelf?body:{}),ally=person({id:'comb-pc-ally',sourceCharacterId:'ally',side:'pc',level,x:far?reach/5+2:1,y:2,speedFt:land,...(toSelf?{}:body)});
    const before=toSelf?owner:ally,helped=healed==='any'||(healed==='undead')===undead,fits=(!only||(only==='undead')===undead)&&(helped||!healsOnly),top=rank===10&&!open10,legal=actions>=cost&&!far&&!spent&&fits&&!top;
    const option=buildCastOptions(caster({focusPointsCurrent:focus?2:0})).find(o=>o.spell.name===doc.name);
    if(!option)throw Error('the spell cannot be chosen');
@@ -105,7 +123,7 @@ export function checkSpellEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomS
    const state=result.snapshot.state as Combatant[],after=find(state,before.id),paid=find(state,owner.id);
    if(paid.actionsRemaining!==actions-cost)throw Error('action cost is wrong');
    if(focus?paid.focusPointsCurrent!==1:paid.spellcasters![0].slotsUsed[rank]!==1)throw Error('the spell was not paid for');
-   const want=pinned(effect,rank);
+   const want=pinned(effect,rank,land);
    if(!want)throw Error('no oracle for the pinned effect');
    const differs=(actor:Combatant,table:Table,clock?:CompiledEffectClockContext)=>same(measured(actor,before,clock),table);
    let wrong=differs(after,want.table);
@@ -136,6 +154,6 @@ export function checkSpellEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomS
    seen.add('rank '+rank);
   }catch(error){failures.push(label+': '+(error instanceof Error?error.message:String(error)));}
  }
- const must=[...Array.from({length:11-base},(_,i)=>'rank '+(base+i)+(base+i===10&&!open10?' slot':'')),'too few actions','nothing left',...(toSelf?[]:['too far']),...(only||healsOnly&&healed!=='any'?['wrong kind of creature']:[])];
+ const must=[...Array.from({length:11-base},(_,i)=>'rank '+(base+i)+(base+i===10&&!open10?' slot':'')),'too few actions','nothing left',...(!wanted&&others>10?[]:['too far']),...(only||healsOnly&&healed!=='any'?['wrong kind of creature']:[])];
  return {trials:ran,accepted,disrupted:0,gaps:must.filter(k=>!seen.has(k)).map(k=>'case not exercised: '+k),failures};
 }

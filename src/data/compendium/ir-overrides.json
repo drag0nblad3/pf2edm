@@ -2032,6 +2032,33 @@
     "A nonliving creature with blood in its body (such as a vampire) can be affected, but a creature with no blood is immune.",
     "The clumsy condition inflicted by this spell increases by 1 while the target is taking persistent bleed damage."
    ]
+  },
+  "spells:HWJODX2zPg5cg34F": {
+   "unplayed": [
+    "If you're still flying when this spell's duration would end, you float to the ground, as with the effects of Gentle Landing."
+   ]
+  },
+  "spells:gSFg9zKwgcNZLMEs": {
+   "unplayed": [
+    "When this spell's duration would end, if you're still flying, you float to the ground, as Gentle Landing.",
+    "Heightened (6th) When you fly using stormwind flight, you ignore difficult terrain from wind."
+   ]
+  },
+  "spells:kRsmUlSWhi6PJvZ7": {
+   "unplayed": [
+    "Your wings cast bright light in a 30-foot radius.",
+    "When this spell's duration would end, if you're still flying, you float to the ground, as Gentle Landing."
+   ]
+  },
+  "spells:pZTqGY1MLRjgKasV": {
+   "flavor": [
+    "You grant yourself supernatural sight in areas of darkness."
+   ]
+  },
+  "spells:5KobTMrZeZxuXMgl": {
+   "flavor": [
+    "Tiny clinging hairs sprout across the creature's hands and feet, offering purchase on nearly any surface."
+   ]
   }
  }
 }
