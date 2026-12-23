@@ -637,6 +637,7 @@ function createShapeToggleHandler(
       return `${source.name} requires an eligible actor on their own turn`;
     if (hasCondition(actor, 'Confused') || hasCondition(actor, 'Fleeing')) return `Actor cannot use ${source.name} right now`;
     const active = actor.conditions.some((c) => c.name === conditionName && (!opts.note || c.note === opts.note));
+    if (!active && actor.battleForm) return 'A battle form must end before another shape';
     if (!active && opts.cooldownSeconds) {
       if (abilityResourceIssue(actor.abilityResources, actor.id, actionId, ONCE_PER_ENCOUNTER_POLICY, { encounterId: opts.geometry.encounter.id, round: opts.geometry.round }))
         return `${source.name} is on cooldown`;
@@ -705,6 +706,7 @@ export function createQuickShapeHandler(geometry: StrikeGeometry | undefined): E
     const actor = find(state, actorId);
     if (!actor || !geometry || !ownsAncestryBatchFeat(actor, 'beastkin', 'Quick Shape', QUICK_SHAPE))
       return 'Quick Shape requires an eligible Beastkin';
+    if (actor.battleForm) return 'A battle form must end before another shape';
     if (form === 'critter' && !ownsAncestryBatchFeat(actor, 'beastkin', 'Critter Shape', CRITTER_SHAPE))
       return 'Quick Shape critter form requires Critter Shape';
     return undefined;

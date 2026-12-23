@@ -2,6 +2,7 @@ import type {Combatant,WeaponAttack} from '../../../types/pf2e';
 import type {NumericModifier} from '../resolution/modifiers';
 import type {RuleDamageDice} from '../core/contracts';
 import {getClassWeaponRank} from '../../pf2eClassProgression';
+import {isBattleFormWeapon} from '../integration/battleFormState';
 import {ownedStandingRules,ownedStrikeModifiers,type OwnedCheck,type OwnedCheckOwner} from './ownedCheckRules';
 
 /** Damage dice and materials add to a Strike instead of competing, so a source
@@ -23,6 +24,8 @@ const criticalSpecializations=new Set([
  'feats:PWKFdaNghx1YMKlA', // Hunter's Fangs
  'feats:m2C99WJ3ms0d7ZQr', // Garuda's Squall
 ]);
+/** A battle form's Strikes are the form's: feats add no dice, traits or metals to them. */
+const ownWeapon=(owner:Pick<OwnedCheckOwner,'side'>,w:WeaponAttack)=>owner.side==='pc'&&!isBattleFormWeapon(w);
 const slug=(s:string)=>s.trim().toLowerCase().replace(/[^a-z0-9]+/g,'-');
 const singular=(s:string)=>s.replace(/s$/,'');
 const strike=(weapon:WeaponAttack,targetTraits?:readonly string[]):OwnedCheck=>({kind:'skill',statistic:'athletics',body:true,weapon,targetTraits});
@@ -34,7 +37,7 @@ const reaches=(selector:unknown,w:WeaponAttack)=>selector==='strike-damage'||sel
 /** Extra dice of a critical hit. A rule without a die size adds the weapon's
  * own damage die, which on a critical hit with a fatal weapon is its fatal die. */
 export function ownedCriticalDice(owner:Combatant,target:Pick<Combatant,'traits'>,weapon:WeaponAttack,weaponDie:number):RuleDamageDice[]{
- if(owner.side!=='pc')return [];
+ if(!ownWeapon(owner,weapon))return [];
  return ownedStandingRules(owner,'DamageDice',strike(weapon,target.traits)).flatMap(({rule,id,name,selectors,number},i)=>{
   if(!criticalDice.has(id)||rule.critical!==true||!selectors.some(s=>reaches(s,weapon)))return [];
   const count=number(rule.diceNumber),sides=rule.dieSize===undefined?weaponDie:Number(/^d(4|6|8|10|12)$/.exec(String(rule.dieSize))?.[1]);
@@ -48,14 +51,14 @@ export function ownedStrikeDamageModifiers(owner:Combatant,weapon:WeaponAttack):
  return owner.side==='pc'?ownedStrikeModifiers(owner,strike(weapon),['strike-damage',...(weapon.isRanged?[]:['melee-damage'])],damageBonuses):[];
 }
 export function ownedCriticalSpecialization(owner:Combatant,weapon:WeaponAttack):boolean{
- if(owner.side!=='pc')return false;
+ if(!ownWeapon(owner,weapon))return false;
  return ownedStandingRules(owner,'CriticalSpecialization',strike(weapon)).some(r=>criticalSpecializations.has(r.id));
 }
 /** Savage Critical, Piercing Critical and Keen Flair: a success on a natural 19
  * is a critical success with a weapon of the printed proficiency. */
 const natural19=new Set(['feats:v88bFLoJEF3YfJKb','feats:G8iGrx1qBDwLk1HO','class-features:Pk3Ht0KZyFxSeL07']);
 export function ownedCriticalOn19(owner:Combatant,weapon:WeaponAttack):boolean{
- if(owner.side!=='pc'||!owner.className)return false;
+ if(!ownWeapon(owner,weapon)||!owner.className)return false;
  const category=unarmed(weapon)?'unarmed':weapon.weaponCategory;
  const weaponRank=category?getClassWeaponRank(owner.className.toLowerCase(),owner.level,category,weapon.group,owner.playerFighterWeaponGroup,owner.playerSubclass):undefined;
  return ownedStandingRules(owner,'AdjustDegreeOfSuccess',{...strike(weapon),weaponRank,natural:19}).some(({rule,id})=>
@@ -67,7 +70,7 @@ const damageTraits:Readonly<Record<string,string>>={
  'feats:uwp7Y4LNtPbhELjS':'deadly-d12', // Golden Body
 };
 export function ownedTraitWeapon(owner:Combatant,weapon:WeaponAttack,offGuard:boolean):WeaponAttack{
- if(owner.side!=='pc'||!weapon.traits)return weapon;
+ if(!ownWeapon(owner,weapon)||!weapon.traits)return weapon;
  const check={...strike(weapon),offGuard},added=(['AdjustStrike','ItemAlteration'] as const).flatMap(key=>ownedStandingRules(owner,key,check))
   .flatMap(({rule,id,states})=>damageTraits[id]===rule.value&&rule.mode==='add'&&(rule.definition===undefined||states(rule.definition)===true)?[damageTraits[id]]:[])
   .filter(t=>!weapon.traits.some(x=>slug(x)===t));
@@ -84,7 +87,7 @@ export interface OwnedStrikeFacts {magical?:true;ghostTouch?:true;sanctification
  * or unholy, ghost touch, and the metals it counts as. */
 export function ownedStrikeFacts(owner:OwnedCheckOwner,weapon:WeaponAttack,targetTraits?:readonly string[]):OwnedStrikeFacts{
  const facts:OwnedStrikeFacts={materials:[]};
- if(owner.side!=='pc')return facts;
+ if(!ownWeapon(owner,weapon))return facts;
  const check=strike(weapon,targetTraits);
  const add=(property:unknown,value:unknown)=>{
   if(property==='materials'&&typeof value==='string'&&materials.has(value))facts.materials.push(value);

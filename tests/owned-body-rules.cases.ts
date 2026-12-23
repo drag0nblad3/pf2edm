@@ -84,6 +84,15 @@ const sword=attack('Longsword',{group:'sword',weaponCategory:'martial',traits:['
  assert.deepEqual([criticalSpecializationActive(caster(['feats:m2C99WJ3ms0d7ZQr']),bow),criticalSpecializationActive(caster(['feats:m2C99WJ3ms0d7ZQr']),sword),criticalSpecializationActive(caster([]),bow)],[true,false,false]);
  assert.deepEqual([criticalSpecializationActive(caster(['feats:PWKFdaNghx1YMKlA']),attack('Fangs')),criticalSpecializationActive(caster(['feats:PWKFdaNghx1YMKlA'],'Human'),attack('Fangs'))],[true,false]);
 }
+// a battle form's own Strikes take no feat dice, traits or natural 19s, but keep a circumstance or status bonus.
+{
+ const claw=attack('Claw',{id:'battle-form:bear:0',traits:['unarmed']}),own=attack('Claw',{traits:['unarmed']}),battleForm={} as never,hurt={conditions:[{name:'Doomed',value:1},{name:'Wounded',value:2}]};
+ const plan=(ids:string[],w:WeaponAttack,over={})=>planStrikeDamage(pc(ids,over),foe(),w,[],1,true,false,false,undefined,()=>1);
+ assert.deepEqual([plan(['feats:oNHmfpe8ezZ3eKDD'],own).persistentOnHit.length,plan(['feats:oNHmfpe8ezZ3eKDD'],claw,{battleForm}).persistentOnHit.length],[1,0]);
+ assert.deepEqual(ownedTraitWeapon(pc(['feats:uwp7Y4LNtPbhELjS']),claw,false).traits,['unarmed']);
+ assert.equal(ownedCriticalOn19(pc([],{className:'Swashbuckler'}),claw),false);
+ assert.ok(plan(['feats:W0JwZEe2uJnSGZRN'],claw,{battleForm,...hurt}).baseDmg>plan([],claw,{battleForm,...hurt}).baseDmg);
+}
 // a natural 19 is critical with a mastered weapon only.
 {
  const sharp=(ids:string[],w:WeaponAttack,over={})=>ownedCriticalOn19(pc(ids,over),w);

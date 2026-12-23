@@ -1,3 +1,4 @@
+import {gearAbsorbed} from './battleFormState';
 import {spendItemUse} from '../resolution/itemUses';
 import {bindTinctureChoices} from './tinctureStock';
 import {readyAlchemistToolkit} from './combatToolkits';
@@ -81,7 +82,7 @@ export function quickAlchemyProblem(a: Combatant | undefined, turnOwnerId: strin
   if (!a || a.id !== turnOwnerId) return 'Not your turn';
   if(tincture){if(!hasAlchemicalSciences(a)||!readyAlchemistToolkit(a))return 'Quick Tincture requires Alchemical Sciences, a worn or held alchemist toolkit and a free hand';}
   else if (!hasQuickAlchemy(a)) return 'Quick Alchemy unavailable';
-  if (cannotAct(a) || combatActionRestrictions(a, { id: 'quick-alchemy', traits: ['manipulate', 'alchemist'] }).length) return "You can't use manipulate actions now";
+  if (cannotAct(a) || gearAbsorbed(a) || combatActionRestrictions(a, { id: 'quick-alchemy', traits: ['manipulate', 'alchemist'] }).length) return "You can't use manipulate actions now";
   if (availableHands(a) < 1) return 'Quick Alchemy needs a free hand';
   return undefined;
 }
@@ -252,7 +253,7 @@ export function planBombStrike(state: Combatant[], actorId: string, turnOwnerId:
   if(bombSave(item.equipmentSourceId)&&!opts.nativeSaveRiders)return {ok:false,reason:'Bomb save rider requires the native attack route.'};
   const owned=!!item.equipmentSourceId&&!item.infused&&!item.quickAlchemyExpiry;
   if(owned&&(item.riderManual||!heldConsumableLink(a,item)))return {ok:false,reason:item.riderManual??'Draw the owned bomb before throwing it.'};
-  if (combatActionRestrictions(a, { id: 'strike', traits: ['attack', 'manipulate'] }).length) return { ok: false, reason: "You can't Strike now" };
+  if (gearAbsorbed(a) || combatActionRestrictions(a, { id: 'strike', traits: ['attack', 'manipulate'] }).length) return { ok: false, reason: "You can't Strike now" };
   const weapon = bombWeaponProfile(a, item);
   const dist = creatureDistanceFt(a, t);
   if (dist > 6 * (weapon.rangeIncrementFt ?? 20)) return { ok: false, reason: `Out of range (${6 * (weapon.rangeIncrementFt ?? 20)} ft max)` };

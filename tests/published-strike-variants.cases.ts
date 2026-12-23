@@ -1,0 +1,89 @@
+import assert from 'node:assert/strict';
+import type {Combatant,WeaponAttack} from '../src/types/pf2e';
+import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
+import {animistApparitions} from '../src/lib/animistApparitions';
+import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
+import {dispatchCombatAction,initialCombatantSnapshot,previewBasicAction} from '../src/lib/rules/integration/basicCombatActions';
+import {PUBLISHED_STRIKE_VARIANTS} from '../src/lib/rules/integration/publishedStrikeVariants';
+import {strikeVariantRequest,variantFlatCheckDC,withVariantDamage} from '../src/lib/rules/integration/strikeVariants';
+import {geometry,hero,enemy} from './rules-atomic-strike.core-reactions-checkpoints.cases';
+
+const variant=(name:string)=>PUBLISHED_STRIKE_VARIANTS.find(v=>v.source.name===name)!;
+const w=(patch:Partial<WeaponAttack>)=>({id:'w',name:'Weapon',attackBonus:20,damageDice:1,damageDie:8,damageBonus:0,damageType:'piercing',isRanged:true,rangeIncrementFt:60,reachFt:5,reload:0,traits:[],propertyRunes:[],weaponCategory:'martial',...patch}) as WeaponAttack;
+const bow=w({group:'bow'}),sword=w({group:'sword',isRanged:false,damageType:'slashing'}),gun=w({group:'firearm',damageDice:2});
+const who=(name:string,className:string,level:number,category:'Class'|'Archetype',weapon:WeaponAttack,patch:Partial<Combatant>={}):Combatant=>
+ ({...hero,className,level,weapons:[weapon],feats:[{...classifyImportedFeat(name,category,level),slot:'Test'}],...patch}) as Combatant;
+const mods=(name:string,a:Combatant,t:Combatant,x:WeaponAttack)=>variant(name).attackModifiers!(a,t,x).map(m=>[m.type,m.value]);
+const damage=(name:string,a:Combatant,t:Combatant,x:WeaponAttack)=>variant(name).damage!(a,x,t);
+
+for(const [name,cls,level,cat] of [['Incredible Aim','Fighter',8,'Class'],["Sniper's Aim",'Gunslinger',6,'Class'],["Archer's Aim",'Fighter',8,'Archetype']] as const){
+ const a=who(name,cls,level,cat,bow,name.startsWith('Sniper')?{playerSubclass:'Way of the Sniper'}:{});
+ assert.equal(variant(name).issue(a,enemy,bow),undefined,name);
+ assert.deepEqual(mods(name,a,enemy,bow),[['circumstance',2]],name);
+ assert.ok(variant(name).issue(a,enemy,sword),name+' needs a ranged weapon');
+ assert.ok(variant(name).issue({...a,feats:[]},enemy,bow),name+' must be owned');
+ assert.deepEqual(damage(name,a,enemy,bow),{},name);
+ assert.equal(variantFlatCheckDC(variant(name).id,'concealed',5),0);
+ assert.equal(variantFlatCheckDC(variant(name).id,'hidden',11),name.startsWith('Archer')?5:11);
+}
+assert.equal(variantFlatCheckDC('basic:strike','concealed',5),5,'an ordinary Strike keeps its flat check');
+
+{
+ for(const [level,bonus] of [[8,4],[11,6],[15,8]]){
+  const a=who('Deadly Aim','Ranger',level,'Class',bow,{huntedPreyId:enemy.id} as Partial<Combatant>);
+  assert.equal(variant('Deadly Aim').issue(a,enemy,bow),undefined);
+  assert.deepEqual(mods('Deadly Aim',a,enemy,bow),[['circumstance',-2]]);
+  assert.deepEqual(damage('Deadly Aim',a,enemy,bow).damageModifiers?.map(m=>[m.type,m.value]),[['circumstance',bonus]]);
+ }
+ assert.ok(variant('Deadly Aim').issue(who('Deadly Aim','Ranger',8,'Class',bow),enemy,bow),'only against the hunted prey');
+}
+{
+ const a=who('Enchanting Shot','Fighter',8,'Archetype',bow);
+ assert.deepEqual([1,2,3,4].map(n=>damage('Enchanting Shot',a,enemy,{...bow,damageDice:n}).activatedDamage![0].formula),['2d6','2d6','3d6','4d6']);
+ assert.equal(variant('Enchanting Shot').onHit!(a,false,a.id).length,0);
+ assert.equal(variant('Enchanting Shot').onHit!(a,true,a.id)[0].name,'Stunned');
+}
+{
+ const a=who('Blessed Sentinel','Fighter',6,'Archetype',sword),v=variant('Blessed Sentinel');
+ assert.deepEqual(damage(v.source.name,a,enemy,sword).activatedDamage,[{category:'ordinary',damageType:'spirit',formula:'1d4'}]);
+ assert.equal(damage(v.source.name,a,{...enemy,traits:['Fiend']},sword).activatedDamage![0].formula,'2d4');
+ assert.ok(v.weapon!(sword).traits.includes('Holy')&&!sword.traits.includes('Holy'),'holy for this Strike only');
+ assert.equal(v.attacks,2);
+}
+{
+ const a=who('Hell-Lancer Shot','Fighter',10,'Archetype',gun),fiend={...enemy,traits:['Fiend']};
+ assert.ok(variant('Hell-Lancer Shot').issue(a,enemy,gun),'fiends only');
+ assert.equal(variant('Hell-Lancer Shot').issue(a,fiend,gun),undefined);
+ assert.deepEqual(damage('Hell-Lancer Shot',a,fiend,gun).damageModifiers?.map(m=>[m.type,m.value]),[['circumstance',4]]);
+}
+{
+ const witness=animistApparitions.find(x=>x.lores.includes('Heraldry Lore'))!,other=animistApparitions.find(x=>x.lores.includes('Ocean Lore'))!;
+ const a=who('Grudge Strike','Animist',6,'Class',sword,{animistApparitions:[witness.id,other.id]});
+ assert.equal(variant('Grudge Strike').issue(a,enemy,sword),undefined);
+ assert.ok(variant('Grudge Strike').issue({...a,animistApparitions:[other.id]},enemy,sword));
+ assert.equal(damage('Grudge Strike',a,enemy,sword).activatedDamage![0].damageType,'void');
+ assert.deepEqual(damage('Grudge Strike',a,{...enemy,traits:['undead']},sword).activatedDamage,[{category:'ordinary',damageType:'vitality',formula:'2d6'}]);
+ assert.deepEqual(mods('Grudge Strike',a,enemy,sword),[['circumstance',2]]);
+}
+// Extra damage from the action joins what the Strike already had.
+assert.equal(withVariantDamage({activatedDamage:[{category:'ordinary',damageType:'fire',formula:'1d6'}]},{activatedDamage:[{category:'ordinary',damageType:'mental',formula:'2d6'}]})!.activatedDamage!.length,2);
+// Through the ordinary Strike route: cost, attacks counted, damage dealt once.
+{
+ const id=variant('Blessed Sentinel').id,a=who('Blessed Sentinel','Fighter',6,'Archetype',sword);
+ const run=dispatchCombatAction(initialCombatantSnapshot([a,enemy]),strikeVariantRequest('bs','hero',id,'enemy','w'),0,geometry,new SeededRandom(42));
+ assert.ok(run.route.route==='resolver'&&run.route.result.status==='completed',JSON.stringify(run.route).slice(0,600));
+ const after=run.snapshot.state.find(c=>c.id==='hero')!;
+ assert.deepEqual([after.actionsRemaining,after.attacksThisTurn,after.flourishUsed],[1,2,true]);
+ const packets=JSON.stringify(run.snapshot.receipts.at(-1)!.changes.find(c=>c.type==='strike.damage')?.data);
+ assert.equal(packets.split('"type":"spirit"').length-1,1,packets);
+ assert.ok(packets.includes('holy'),packets);
+ const none=previewBasicAction(initialCombatantSnapshot([{...a,feats:[]},enemy]),strikeVariantRequest('bs2','hero',id,'enemy','w'),geometry);
+ assert.ok(none.route==='resolver'&&!none.result.allowed,'feat required');
+}
+{
+ const id=variant('Enchanting Shot').id,a=who('Enchanting Shot','Fighter',8,'Archetype',bow);
+ const run=dispatchCombatAction(initialCombatantSnapshot([a,enemy]),strikeVariantRequest('es','hero',id,'enemy','w'),0,geometry,new SeededRandom(42));
+ assert.ok(run.route.route==='resolver'&&run.route.result.status==='completed',JSON.stringify(run.route).slice(0,600));
+ assert.ok(JSON.stringify(run.snapshot.receipts.at(-1)!.changes).includes('"mental"'));
+}
+console.log('Published Strike variants: numbers, requirements, attacks counted and one payment passed');

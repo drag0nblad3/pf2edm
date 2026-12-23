@@ -2323,6 +2323,195 @@
    "flavor": [
     "Acid sizzles across the surface of the weapon."
    ]
+  },
+  "spells:aSDfGcUOUVGU5m1g": {
+   "unplayed": [
+    "A +2 status bonus to all saving throws against death effects.",
+    "+2 status bonus to saves against diseases",
+    "and after a successful Strike, you can spend an action to attempt to Grab the target.",
+    "sense magical items and active spells within 60 feet as an imprecise sense"
+   ],
+   "printed": [
+    "Lacridaemon temporaryHp 15, printed 20",
+    "Lacridaemon traits none, printed daemon and fiend and unholy",
+    "Leukodaemon Claw traits agile and unholy, printed agile and magical and unholy",
+    "Leukodaemon Composite Longbow traits deadly-d10 and magical and propulsive and unholy and volley-30, printed deadly-d10 and magical and unholy and volley-30",
+    "Leukodaemon temporaryHp 15, printed 20",
+    "Leukodaemon traits none, printed daemon and fiend and unholy",
+    "Meladaemon Claw bonus 0, printed 12",
+    "Meladaemon Claw die 8, printed 6",
+    "Meladaemon Claw extra formula 1d6, type spirit and formula 1d6, type void, printed formula 1d6, type void",
+    "Meladaemon Claw traits agile, printed agile and magical and unholy and void",
+    "Meladaemon Jaws bonus 10, printed 12",
+    "Meladaemon Jaws extra formula 1d6, type spirit, printed none",
+    "Meladaemon Jaws traits none, printed magical and unholy",
+    "Meladaemon temporaryHp 15, printed 20",
+    "Meladaemon traits none, printed daemon and fiend and unholy",
+    "Venedaemon temporaryHp 15, printed 20",
+    "Venedaemon traits none, printed daemon and fiend and unholy"
+   ]
+  },
+  "spells:XI6Lzd2B5pernkPd": {
+   "unplayed": [
+    "Ranged 1 web (range increment 20 feet), Damage Immobilizes the target for 1 round or until it [[/act escape]]{Escapes}."
+   ],
+   "printed": [
+    "Spider also has Web"
+   ]
+  },
+  "spells:Fu8Ml47ZfXpSYe7E": {
+   "flavor": [
+    "Channeling the power of vile otherworldly entities into your body, you take a new grotesque form, allowing you to wade into the battlefield while spreading pain and terror in your wake."
+   ],
+   "unplayed": [
+    "and after a successful Strike, you can spend an action to attempt to Grab the target",
+    "and after a successful Strike, you can spend an action to attempt to Grab the target",
+    "your multiple joints allow you to fit through tight spaces as if you were a Medium creature.",
+    "+2 circumstance bonus on saves against disease and poison"
+   ],
+   "printed": [
+    "Gogiteth Jaws reachFt 10, printed 5",
+    "Gogiteth at rank 6 Jaws reachFt 15, printed 10"
+   ]
+  },
+  "spells:wp09USMB3GIW1qbp": {
+   "unplayed": [
+    "can hold your breath for the duration of the transformation",
+    "can hold your breath for the duration of the transformation",
+    "can hold your breath for the duration of the transformation",
+    "breathe underwater but not in air"
+   ]
+  },
+  "spells:zCcfPS4y5SrZzU2x": {
+   "unplayed": [
+    "You can speak in this form.",
+    "and you can spend an action after a hit to Grab the target."
+   ],
+   "printed": [
+    "Arboreal at rank 6 Foot reachFt 5, printed 10"
+   ]
+  },
+  "spells:E3zIZ4pjlOuWeGRz": {
+   "unplayed": [
+    "Perception modifier of +26 to detect lies and illusions unless your own modifier is higher",
+    "+1 status bonus to AC and saves against auditory and sonic",
+    "and Deafened for 1 round on a critical hit.",
+    "can Step into difficult terrain and use land and fly Speeds to Step"
+   ],
+   "printed": [
+    "Balisse at rank 9 Scimitar bonus 12, printed 20",
+    "Choral Piercing Hymn traits holy and magical and sonic, printed holy and magical",
+    "Choral at rank 9 Fist bonus 12, printed 20",
+    "Choral at rank 9 Piercing Hymn bonus 12, printed 20",
+    "Choral at rank 9 size Large, printed Small",
+    "Kuribu Composite Shortbow ability str, printed dex",
+    "Kuribu at rank 9 Composite Shortbow bonus 12, printed 20",
+    "Kuribu at rank 9 Fist bonus 12, printed 20",
+    "Kuribu at rank 9 size Large, printed Small",
+    "Tennin at rank 9 Fist bonus 12, printed 20",
+    "Tennin temporaryHp 0, printed 40"
+   ]
+  },
+  "spells:8AMvNVOUEtxBCDvJ": {
+   "unplayed": [
+    "Inexorable You automatically recover from the Paralyzed, Slowed, and Stunned conditions at the end of each of your turns.",
+    "You're also immune to being Immobilized and ignore difficult terrain and greater difficult terrain.",
+    "Shroud of Flame (aura, fire, primal) 20 feet. You gain an aura of fire that extends out from you. A creature that enters or ends its turn within the aura takes 2d6 fire damage. A creature can take this damage only once per turn. You can activate or deactivate this aura with a Sustain action.",
+    "Spine Rake 2 (move) You extend your spines and Swim or Stride. Each creature you're adjacent to at any point during your movement takes 4d8+10 slashing damage (basic Reflex against your spell DC)."
+   ]
+  },
+  "spells:Qu4IThrk1wpONwjT": {
+   "unplayed": [
+    "all Strikes have the effects of a Ghost Touch property rune."
+   ],
+   "printed": [
+    "Elananx Jaws extra none, printed formula 1d6, type fire",
+    "Redcap hands false, printed true",
+    "Unicorn Horn traits none, printed holy",
+    "Unicorn traits beast and fey, printed beast and fey and holy"
+   ]
+  },
+  "spells:IHUs4qn27RrdFQ5Y": {
+   "flavor": [
+    "this form's fire damage is silver for resistances, weaknesses, and the like"
+   ],
+   "unplayed": [
+    "On a critical hit with either Strike, the target is Stupefied 2 for 1 round.",
+    "On a critical hit with either Strike, the target is Dazzled for 1 round."
+   ]
+  },
+  "spells:dKbv80rlAWVpz83C": {
+   "unplayed": [
+    "and Clumsy 1 for 1 minute on a critical hit",
+    "and after a successful Strike you can spend an action to attempt to Grab (Monster Core 359) the target",
+    "all melee Strikes deal an additional 2d6 precision damage to animals."
+   ],
+   "printed": [
+    "Abrikandilu also has Hurled Debris",
+    "Abrikandilu has no Hurled Debris",
+    "Abrikandilu traits demon and fiend, printed demon and fiend and unholy",
+    "Brimorak Flaming Sword bonus 10, printed 12",
+    "Brimorak Hoof bonus 10, printed 12",
+    "Brimorak Hoof traits agile and magical and unholy, printed agile and unholy",
+    "Brimorak speeds land 25, printed land 30",
+    "Brimorak traits demon and fiend, printed demon and fiend and unholy",
+    "Kithangian speeds land 25, printed land 30",
+    "Kithangian traits demon and fiend, printed demon and fiend and unholy",
+    "Vloriak Claw traits agile and magical and unholy, printed unholy",
+    "Vloriak Claw type slashing, printed piercing",
+    "Vloriak traits demon and fiend, printed demon and fiend and unholy"
+   ]
+  },
+  "spells:dR53f0p15EW7D0xC": {
+   "unplayed": [
+    "+2 circumstance bonus to Fortitude DC against being Shoved and to other saving throws to resist being moved against your will",
+    "all melee Strikes deal an additional 2d6 precision damage to clumsy, enfeebled, immobilized, or restrained creatures."
+   ],
+   "printed": [
+    "Coarti Morningstar extra none, printed formula 1d6, type spirit",
+    "Coarti Wing attack 22, printed 20",
+    "Coarti Wing extra none, printed formula 1d6, type fire",
+    "Coarti traits devil and fiend, printed devil and fiend and unholy",
+    "Levaloch Trident bonus 10, printed 12",
+    "Levaloch Trident traits magical and thrown-20 and unholy, printed magical and unholy",
+    "Levaloch has no Trident",
+    "Levaloch traits devil and fiend, printed devil and fiend and unholy",
+    "Sarglagon Fangs bonus 10, printed 12",
+    "Sarglagon Fangs traits none, printed magical and unholy",
+    "Sarglagon Tentacle Arm bonus 10, printed 12",
+    "Sarglagon Tentacle Arm traits agile, printed agile and magical and unholy",
+    "Sarglagon traits devil and fiend, printed devil and fiend and unholy",
+    "Vordine Hoof attack 22, printed 20",
+    "Vordine Trident traits magical and thrown-20 and unholy, printed magical and unholy",
+    "Vordine Whip bonus 10, printed 12",
+    "Vordine has no Trident",
+    "Vordine speeds climb 30, land 30, printed land 25",
+    "Vordine traits devil and fiend, printed devil and fiend and unholy"
+   ]
+  },
+  "spells:KhM8MhoUgoUjBMIz": {
+   "printed": [
+    "Deinonychus speeds land 25, printed land 40",
+    "Stegosaurus Tail type bludgeoning, printed piercing",
+    "Stegosaurus speeds land 25, printed land 30"
+   ]
+  },
+  "spells:1K6AYGisvo9gqdhs": {
+   "unplayed": [
+    "movement doesn't trigger reactions",
+    "and you can spend an action immediately after a hit to push the target 5 feet with the effects of a successful Shove."
+   ],
+   "printed": [
+    "Fire hands false, printed true",
+    "Metal Blade traits versatile-s, printed versatile-p",
+    "Metal hands false, printed true",
+    "Water hands false, printed true"
+   ]
+  },
+  "spells:5c692cCcTDXjSEzk": {
+   "printed": [
+    "Despair breath cone and reflex and sonic, printed cone and sonic and will"
+   ]
   }
  }
 }

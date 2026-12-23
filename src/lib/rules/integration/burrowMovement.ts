@@ -1,6 +1,7 @@
 import type {Combatant} from '../../../types/pf2e';
 import type {GroundGeometry} from './groundMovement';
 import type {ActionDefinition,ActionRequest,StateChange} from '../core/contracts';
+import {battleFormRank} from './battleFormState';
 import {ownedMonsterBurrowSpeed} from './publishedMonsterSpeeds';
 import {ownedRuleSpeed} from '../imports/ownedSpeedRules';
 import {ownedSenseSource} from './publishedSenseSource';
@@ -23,8 +24,8 @@ export function undergroundFastHealing(a:Combatant):number|undefined{
  const amount=Number(/^Fast Healing (\d+) \(While Underground\)$/.exec(r.name)?.[1]);
  return Number.isSafeInteger(amount)&&amount>0?amount:undefined;
 }
-/** Burrow Speed of a published creature, or of a character's own feats. */
-export const reviewedBurrowSpeed=(a:Combatant)=>ownedMonsterBurrowSpeed(a)??ownedRuleSpeed(a,'burrow');
+/** Burrow Speed of a published creature, of a battle form, or of a character's own feats. */
+export const reviewedBurrowSpeed=(a:Combatant)=>a.battleForm?battleFormRank(a)?.speeds.burrow:ownedMonsterBurrowSpeed(a)??ownedRuleSpeed(a,'burrow');
 type Destination={x:number;y:number;surface:boolean;cost:number};
 /** Shallow soil only: full swept footprint, level floor, no water, stone,
  * structures or uncertain hazardous substrate. Vertical transition costs 5 ft.

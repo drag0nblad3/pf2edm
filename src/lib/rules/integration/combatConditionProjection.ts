@@ -1,3 +1,4 @@
+import {battleFormRestriction} from './battleFormState';
 import {nimbleCrawlRank} from '../exploration/lowLevelSkillFeats';
 import {compiledSoundSuppressed} from '../effects/compiledEffects';
 import {activeDeadweight} from './deadweightMutagenRules';
@@ -12,7 +13,7 @@ import { conditionRestrictions, effectiveConditions, type ConditionAction, type 
 
 type ProjectedOwner = Pick<Combatant,'conditions'>&Partial<Pick<Combatant,'side'|'className'|'playerSubclass'|'playerSpecials'|'weapons'|'heldWeaponHands'|'constructPrototype'|'constructBreakthrough'|'sourceScopedEffects'|'compiledEffects'|'id'|'level'|'companionKind'|'masterCombatantId'|'isSummoned'|'feats'|'skillRanks'>>;
 type ConditionOwner = ProjectedOwner&Pick<Combatant,'id'>;
-type ActingOwner = ProjectedOwner&Pick<Combatant,'defeated'>&Partial<Pick<Combatant,'currentHp'|'burrowDepthFt'>>;
+type ActingOwner = ProjectedOwner&Pick<Combatant,'defeated'>&Partial<Pick<Combatant,'battleForm'|'currentHp'|'burrowDepthFt'>>;
 
 /** Read-only bridge: the legacy list remains the persistence owner. The
  * synthetic IDs are local to this projection, not durable effect identities.
@@ -49,6 +50,7 @@ export function projectCombatConditions(actor:ProjectedOwner):ConditionEffect[]{
 /** The same inherited restrictions govern preview, execution, and resume.
  * Conditions with an observer-specific scope must not become global. */
 export function compiledActionRestrictions(actor:ActingOwner,action:ConditionAction,nowSeconds?:number):ConditionRestriction[]{
+ const form=battleFormRestriction(actor,action);if(form)return [{condition:'battle-form',reason:form}];
  if((action.reaction||action.id.trim().toLowerCase()==='reaction')&&hasLiveTimedProperty(actor,'reactions-prohibited',{nowSeconds}))return [{condition:'timed-reaction-prohibition',reason:'Cannot use reactions during this effect'}];
  if(compiledSoundSuppressed(actor,{nowSeconds})&&action.traits.some(t=>['auditory','sonic'].includes(t.trim().toLowerCase())))return [{condition:'silence',reason:'Silence prohibits auditory actions and sonic attacks'}];
  return [];
