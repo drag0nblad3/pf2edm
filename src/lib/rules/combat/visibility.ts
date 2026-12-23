@@ -1,6 +1,7 @@
 import {interiorLine} from '../effects/internalContainment';
 import {preciseWavesenseReaches} from '../integration/impreciseWaterSense';
-import {preciseTremorsenseReaches} from '../integration/impreciseGroundSense';
+import {groundSenseReaches,preciseTremorsenseReaches} from '../integration/impreciseGroundSense';
+import {ownedRuleSenseRange} from '../imports/ownedSenseRules';
 import {ancestryScentRange} from '../../ancestryCombatPassives';
 import {classFeatRangedStrikeTargetDC} from './classFeatPassives';
 import {compiledSeeUnseen,hasCompiledTargetingConcealment} from '../effects/compiledEffects';
@@ -164,11 +165,16 @@ export function impreciseArchetypeSense(observer:Combatant,target:Combatant,tile
      target.abilities?.some(a=>a.type==='spell'&&a.spell))&&!checkCreatureLine(observer,target,tiles,60).blocked)return 'spellsense';
  const native=ancestryScentRange(observer,target);
  const draconic=ownedArchetypeGrant(observer,'draconicScent')?30:undefined;
- const baseline=Math.max(native??0,draconic??0)||undefined;
+ const baseline=Math.max(native??0,draconic??0,ownedRuleSenseRange(observer,'scent')??0)||undefined;
  const scent=nocturnalScentRange(observer,baseline);
  if(scent!==undefined&&
     !target.traits?.some(t=>['construct','undead','spirit','incorporeal','elemental'].includes(t.toLowerCase()))&&
     !checkCreatureLine(observer,target,tiles,scent).blocked)return 'scent';
+ const tremor=ownedRuleSenseRange(observer,'tremorsense');
+ if(tremor!==undefined&&groundSenseReaches(observer,target,tiles,tremor))return 'tremorsense';
+ // Living and undead creatures both have the energy this sense reads.
+ const life=ownedRuleSenseRange(observer,'lifesense');
+ if(life!==undefined&&!target.traits?.some(t=>t.toLowerCase()==='construct')&&!checkCreatureLine(observer,target,tiles,life).blocked)return 'lifesense';
 }
 export function spellsenseDetects(observer:Combatant,target:Combatant,tiles:Map<string,GridTile>){
  return detectionFor(target.conditions,observer.id)!=='undetected'&&invisibleUnseenFor(target,observer)!=='undetected'&&

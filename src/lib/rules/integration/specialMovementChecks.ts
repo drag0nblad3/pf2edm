@@ -1,3 +1,5 @@
+import type {SkillKey} from '../../../types/pf2e';
+import {ownedSkillDegree} from '../imports/ownedCheckRules';
 import {terrainStalkerSneak} from '../combat/terrainStalker';
 import {preservesActivityHidden} from './astralBlink';
 import {encounterHideShelter} from './combatHide';
@@ -81,7 +83,8 @@ export function beforeSpecialMovementStep(state:readonly Combatant[],i:EffectInv
  const natural=fixed?10:dieRollerFromRandom(random)(20);
  const total=fixed?.total??natural+selected.total;
  const rolled=fixed?.degree??evaluateCheckDegree(natural,total,dc);
- const degree=climb?applyDegreeAdjustments(heritageAthleticsDegree(actor,'climb',rolled),ropeRunnerDegreeAdjustments(actor,action,selected.skill)).degree:rolled;
+ const native=climb?applyDegreeAdjustments(heritageAthleticsDegree(actor,'climb',rolled),ropeRunnerDegreeAdjustments(actor,action,selected.skill)).degree:rolled;
+ const degree=fixed?native:ownedSkillDegree(actor,selected.skill as SkillKey,action,rolled,native,foe);
  const id='step-check:'+index;
  const change=mutation(i,id,'movement.skill-result',{degree,assured,swash,...(tumble?{targetId:foe!.id}:{})});
  const resolved=result([change],[checkEvent(i,id+':event',{kind:'movement-skill',label:tumble?'Tumble Through':'Climb',skill:selected.skill,degree,total,dc,natural,assured,square:to.x+','+to.y})],!success(degree));
@@ -135,7 +138,7 @@ export function finishSpecialMovement(state:readonly Combatant[],i:EffectInvocat
    const stealthExtra=[...extra,...(ownedArchetypeGrant(actor,'petalStep')?[{source:'Petal Step',type:'circumstance' as const,value:1}]:[])];
    const selected=fixed===undefined?bestCommanderWarfareCheck(actor,'sneak',{skill:'stealth',total:resolveCombatSkillCheck(actor,'stealth',stealthExtra,'rolled-skill','sneak',{traits:foe.traits},combatEffectClock(state,geometry.strike!)).total},extra):{skill:'stealth',total:0};
    const total=fixed??natural+selected.total;
-   const degree=evaluateCheckDegree(natural,total,dc);
+   const rolled=evaluateCheckDegree(natural,total,dc),degree=fixed===undefined?ownedSkillDegree(actor,'stealth','sneak',rolled,rolled,foe):rolled;
    return {observerId:foe.id,next:forced?sneakOutcome('hidden',degree,true):sneakOutcome(detectionFor(actor.conditions,foe.id),degree,sheltered(shelter)),total,dc,degree};
  });
  return result([mutation(i,'sneak','movement.sneak',{rows,observerIds:foes.map(c=>c.id),assured})],[checkEvent(i,'sneak:event',{kind:'movement-secret',label:'Sneak',rows,...(assured?{assured:true}:{natural})})]);

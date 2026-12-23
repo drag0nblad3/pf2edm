@@ -3,7 +3,9 @@ import {ownedFixedAncestrySource} from '../../ancestryAcquisition';
 import {matchesAncestryFeat} from '../../ancestryFeatSlots';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {stagedChoiceSkillDegrees} from '../integration/temporaryMutagenSkills';
-import type {ConditionInstance,ImportedFeat} from '../../../types/pf2e';
+import {withOwnedDegrees} from '../imports/ownedCheckRules';
+import {ALL_SKILLS} from '../../pf2eRules';
+import type {ConditionInstance,ImportedFeat,SkillKey} from '../../../types/pf2e';
 import type {DegreeAdjustment} from '../resolution/checks';
 
 type SkillOwner={side?:string;level:number;ancestry?:string;heritage?:string;playerAncestry?:string;playerHeritage?:string;masterCombatantId?:string;feats?:readonly ImportedFeat[];conditions?:readonly ConditionInstance[];persistentConditions?:readonly ConditionInstance[]};
@@ -45,6 +47,7 @@ const rules:readonly SkillOutcomeRule[]=[{
  source:'feats:KIK2Eza9TK47MEb2',minimumLevel:7,action:'request',skill:'diplomacy',minimumRank:6,
  degreeAdjustments:[{source:'feats:KIK2Eza9TK47MEb2',from:'criticalFailure',to:'failure'}],
 }];
+const ruleSources:ReadonlySet<string>=new Set(rules.map(r=>r.source));
 const ancestryLoreRules=[{feat:'Ancestral Insight',sourceId:'feats:n7JXquVGxQOfrCsf',trait:'azarketi',lores:['alghollthu','azlanti']}] as const;
 export function skillOutcomeContributions(owner:SkillOwner,action:string,skill:string,rank:number|undefined,context?:{loreName?:string;rolled?:boolean}){
  const conditions=owner.conditions??owner.persistentConditions??[],lore=context?.loreName?.trim().toLowerCase().replace(/\s+lore$/,'').trim();
@@ -59,7 +62,9 @@ export function skillOutcomeContributions(owner:SkillOwner,action:string,skill:s
     (f.publishedFeatSourceId??f.id)===rule.source)));
  const rope=ropeRunnerDegreeAdjustments(owner,action,skill);
  const swim=action==='swim'&&skill==='athletics'&&ownedArchetypeGrant({...owner,side:owner.side??'pc'},'marineMarauder')?[{source:'feats:3tddWriePr7etTOt',from:'success' as const,to:'criticalSuccess' as const}]:[];
- return {degreeAdjustments:[...applicable.flatMap(r=>r.degreeAdjustments??[]),...rope,...swim,...ancestryDegrees,...stagedChoiceSkillDegrees(conditions,skill,action),...(action==='recall-knowledge'?timedConsumableRecallDegreeAdjustments(conditions):[])],
+ const published=[...applicable.flatMap(r=>r.degreeAdjustments??[]),...rope,...swim,...ancestryDegrees,...stagedChoiceSkillDegrees(conditions,skill,action),...(action==='recall-knowledge'?timedConsumableRecallDegreeAdjustments(conditions):[])];
+ const statistic=skill==='lore'||ALL_SKILLS.some(s=>s.key===skill)?skill as SkillKey|'lore':undefined;
+ return {degreeAdjustments:statistic?withOwnedDegrees({id:'skill-owner',...owner},{kind:'skill',statistic,action,rank},published,ruleSources):published,
   extraCriticalFacts:Math.max(0,...applicable.map(r=>r.extraCriticalFacts&&rank!>=r.extraCriticalFacts.minimumRank?r.extraCriticalFacts.count:0))};
 }
 

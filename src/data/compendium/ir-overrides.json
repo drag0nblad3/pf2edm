@@ -2268,6 +2268,61 @@
    "flavor": [
     "This white paper fulu bears red ink and attunes a weapon to the spiritual essence of an incorporeal creature."
    ]
+  },
+  "equipment:DH0kB9Wbr5pDeunX": {
+   "flavor": [
+    "A holy weapon commands powerful celestial energy."
+   ],
+   "unplayed": [
+    "If you are unholy, you are Enfeebled 2 while carrying or wielding this weapon.",
+    "Activate—Holy Healing R (concentrate, healing, vitality) Frequency once per day Trigger You critically succeed at a Strike against an unholy creature with the weapon Effect You regain HP equal to double the unholy creature's level."
+   ]
+  },
+  "equipment:gmMrJREf4JSHd2dZ": {
+   "flavor": [
+    "An unholy rune instills fiendish power into the etched weapon."
+   ],
+   "unplayed": [
+    "If you are holy, you are Enfeebled 2 while carrying or wielding this weapon.",
+    "Activate—Unholy Bloodshed R (concentrate) Frequency once per day Trigger You critically succeed at an attack roll against a holy creature with the weapon Effect The target takes Persistent Bleed Damage equal to 1d8 per weapon damage die of the etched weapon."
+   ]
+  },
+  "equipment:LbdnZFlyLFdAE617": {
+   "flavor": [
+    "This rune causes a weapon to transform into pure, brilliant energy."
+   ],
+   "unplayed": [
+    "Activate—Shine Bright! 1 (concentrate, light) Effect You plunge your weapon into darkness to return the light.",
+    "Attempt a counteract check with a counteract rank of 5 and a [[/r 1d20+19 #Counteract]]{+19} counteract modifier to end a magical darkness effect whose area is within reach of the weapon."
+   ]
+  },
+  "equipment:n8MonEa4ZBdvEovc": {
+   "flavor": [
+    "This rune causes a weapon to transform into pure, brilliant energy."
+   ],
+   "unplayed": [
+    "Activate—Shine Bright! 1 (concentrate, light) Effect You plunge your weapon into darkness to return the light.",
+    "Attempt a counteract check with a counteract rank of 9 and a [[/r 1d20+31 #Counteract]]{+31} counteract modifier to end a magical darkness effect whose area is within reach of the weapon."
+   ]
+  },
+  "equipment:fyiW23MFe8p06KL5": {
+   "flavor": [
+    "Eerie waves of purplish energy dance across the surface of a weapon etched with this rune."
+   ]
+  },
+  "equipment:hebf5k3cd7LO6luX": {
+   "flavor": [
+    "Astral weapons command powerful spiritual energy from the Astral Plane."
+   ],
+   "unplayed": [
+    "If used to attack a creature that's possessing another creature, this weapon deals no damage to the possessed creature.",
+    "On a critical hit against a creature possessing another creature, the possessing creature must succeed at a @Check[will|dc:36] save or be expelled and unable to possess a creature for [[/gmr 1d4 #rounds]]{1d4 rounds}."
+   ]
+  },
+  "equipment:vQUIUAFOTOWj3ohh": {
+   "flavor": [
+    "Acid sizzles across the surface of the weapon."
+   ]
   }
  }
 }

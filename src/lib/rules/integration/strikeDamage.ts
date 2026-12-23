@@ -333,9 +333,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     let shockArcDamage = 0;
     for (const rune of weapon.propertyRunes) {
       const spec = lookupWeaponPropertyRune(rune.name);
-      const extra = propertyRuneExtraDamage(rune, weapon, target);
-      if (extra) {
-        const {formula: dmgFormula, type: dmgType} = extra;
+      for (const {formula: dmgFormula, type: dmgType} of propertyRuneExtraDamage(rune, weapon, target)) {
         baseDiceCount += countFormulaDice(dmgFormula);
         const rDmg = formula(dmgFormula).total * immediateMultiplier;
         // More of the weapon's own damage is part of that damage, not a second source.

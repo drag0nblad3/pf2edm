@@ -43,6 +43,7 @@ import { panacheSpeed } from '../integration/dedicationCombatEffects';
 import { hasCondition, getConditionValue } from './conditionState';
 import { tileKey, getTileElevationFt, occupiedSquareKeys, canTransitCreature, canShareFootprint, diagonalSteps, creatureDistanceFt } from './gridGeometry';
 
+import {ownedRuleSpeed} from '../imports/ownedSpeedRules';
 import {ownedMonsterFlySpeed,ownedFlyOnlySpeed} from '../integration/publishedMonsterSpeeds';
 import { hasReviewedWispImmunity } from '../integration/wispSpellImmunity';
 
@@ -50,7 +51,7 @@ import { hasReviewedWispImmunity } from '../integration/wispSpellImmunity';
  * and fly Speed 50. Only acquired, source-verified actors receive it. */
 export function reviewedFlySpeed(actor:Combatant,nowSeconds?:number):number|undefined{
   const base=ownedMonsterFlySpeed(actor)??(hasReviewedWispImmunity(actor)?50:actor.alternateSpeeds?.fly??constructFlySpeed(actor)??ancestryFlight(actor)?.speed);
-  const best=Math.max(base??0,timedConsumableFlySpeed(actor.conditions,actor.speedFt)??0,liveGrantedSpeed(actor,'fly',nowSeconds)??0,liveSpeedEqualsLand(actor,'fly',nowSeconds)?actor.speedFt:0);
+  const best=Math.max(base??0,timedConsumableFlySpeed(actor.conditions,actor.speedFt)??0,liveGrantedSpeed(actor,'fly',nowSeconds)??0,ownedRuleSpeed(actor,'fly')??0,liveSpeedEqualsLand(actor,'fly',nowSeconds)?actor.speedFt:0);
   return best>0?best:undefined;
 }
 /** Binary airborne movement: terrain reference follows the map, without an altitude field.
