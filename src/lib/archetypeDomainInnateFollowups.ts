@@ -1,6 +1,7 @@
 import type { AttributeKey, CharacterSheet, ImportedFeat, ProficiencyRank, SkillKey, SpellcasterProfile, SpellEntry } from '../types/pf2e';
 import featLinks from '../data/compendium/feats-source-links.json';
 import type { RuleElement } from './rules/core/contracts';
+import { DOMAIN_INITIAL_SPELLS } from './rules/progression/domainSpells';
 import type { FeatOwner } from './rules/imports/runtimeModifiers';
 import { isDniCompendiumFeat, isDniCompendiumSpell, isDniFeat } from './compendium/contentDni';
 import { listCompendiumFeats, listCompendiumSpells, lookupCompendiumSpell, normalizeRulesName, type CompendiumFeat } from './pf2eRulesCompendium';
@@ -26,28 +27,6 @@ import {
 } from './archetypeClassDedicationL4';
 
 type Tradition = 'arcane' | 'divine' | 'occult' | 'primal';
-
-const DOMAIN_INITIAL_SPELLS: Readonly<Record<string, string>> = {
-  ambition: 'Ignite Ambition',
-  cities: 'Face in the Crowd',
-  darkness: 'Cloak of Shadow',
-  dreams: 'Sweet Dream',
-  family: 'Soothing Words',
-  fire: 'Fire Ray',
-  freedom: 'Unimpeded Stride',
-  healing: "Healer's Blessing",
-  knowledge: 'Scholarly Recollection',
-  moon: 'Moonbeam',
-  passion: 'Charming Touch',
-  protection: "Protector's Sacrifice",
-  secrecy: 'Forced Quiet',
-  sun: 'Dazzling Flash',
-  travel: 'Agile Feet',
-  trickery: 'Sudden Shift',
-  truth: 'Word of Truth',
-  tyranny: 'Touch of Obedience',
-  zeal: 'Weapon Surge',
-};
 
 const ACTION_NOTES: Readonly<Record<string, { actions: 1 | 2 | 3 | 'reaction' | 'free' | 'passive'; summary: string }>> = {
   'Offer Story': { actions: 2, summary: 'Share a tale tied to your exploration or encounter to bolster allies with Isthralei\'s aid.' },
@@ -638,7 +617,7 @@ export function domainInnateFollowupOptions(pc: CharacterSheet, feat: Compendium
     if (ownedCount >= domainSpec.maxPicks || !ownsRoot(pc, domainSpec.rootId, domainSpec.rootName)) return { options: [], allowNewLore: false };
     const options = domainSpec.domains
       .filter((d) => {
-        const sp = DOMAIN_INITIAL_SPELLS[d];
+        const sp = DOMAIN_INITIAL_SPELLS[d]?.name;
         return !!sp && !pc.focusSpells.some((fs) => normalizeRulesName(fs.name) === normalizeRulesName(sp));
       })
       .map((d) => 'Domain: ' + d);
@@ -755,7 +734,7 @@ export function applyDomainInnateChoice(pc: CharacterSheet, feat: CompendiumFeat
   const domainSpec = DOMAIN_FEAT_SPECS.find((s) => s.id === feat.sourceId);
   if (domainSpec) {
     const dom = record.extra.replace(/^Domain:\s*/i, '').trim().toLowerCase();
-    const spellName = DOMAIN_INITIAL_SPELLS[dom];
+    const spellName = DOMAIN_INITIAL_SPELLS[dom]?.name;
     if (!spellName) return;
     let tradition: Tradition = domainSpec.tradition ?? 'arcane';
     if (domainSpec.id === 'feats:vVqOBzWTpWirPbrK') {

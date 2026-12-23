@@ -1,6 +1,6 @@
 # Where the Foundry mechanics live (2026-12-08)
 
-Read this before deciding that a mechanic "has no Foundry data". Everything below is in the pinned archive `data/pf2e-source/` (revision in `manifest.json`), one JSON document per line; embedded items of an actor are in its `items` array, other children carry `parentId`. Foundry's game code is not vendored: sparse-clone `src/module/` from `foundryvtt/pf2e` at the manifest revision when needed.
+Read this before deciding that a mechanic "has no Foundry data". Nearly everything below is in the pinned archive `data/pf2e-source/` (revision in `manifest.json`), one JSON document per line; embedded items of an actor are in its `items` array, other children carry `parentId`. Foundry's game code is not vendored: sparse-clone `src/module/` from `foundryvtt/pf2e` at the manifest revision when needed.
 
 An earlier count looked only at `system.rules` on the owned item itself and badly undercounted. Check all of the places below.
 
@@ -24,6 +24,10 @@ In Foundry these are click-to-apply buttons for a person. Here they are inputs t
 ## 4. Standard abilities and actions
 - `bestiary-ability-glossary-srd-001.jsonl` and `bestiary-family-ability-glossary-001.jsonl`: Grab, Knockdown, Ferocity, Wavesense, Tremorsense, Telepathy, Swarm Mind and similar. **Text only**: no rule elements and no inline links.
 - `static-lang-en.json`: Foundry's English language file, verbatim. `PF2E.NPC.Abilities.Glossary` holds the remaster text behind the `@Localize` links in stat blocks (Grab, Knockdown, Push, Shield Block, Ferocity, Reactive Strike, ...). Read it through `archiveGlossary` in `scripts/compile-entries.ts`. The older copies of these abilities in the glossary pack above have pre-remaster wording.
+- `static-lang-re-en.json`: the text behind `Note` rules (`PF2E.BombNotes.*`, `PF2E.AmmunitionNotes.*`, `PF2E.SpecificRule.*`, ...), with `@Damage`, `@Check` and condition tags. The rule's `outcome` says on which degree of success each one applies. 420 non-DNI items other than creatures refer to it. 286 of those texts carry tags: 98 feats, 96 weapons (mostly bombs), 59 effects and 25 ammunition.
+- `journal-domains.json`: Foundry's Domains journal, which pairs each of the 61 domains with its initial and advanced domain spell. `build-owned-rule-inventory.mjs` writes them to `domains`. The other journals are not vendored; `archetypes.json` there lists the extra feats of 88 archetypes.
+- These three files are outside `manifest.json` and pinned by Git blob in `scripts/primitive-localization-source.mjs` (`PINNED_SIDE_FILES`).
+- Foundry code `src/module/item/physical/runes.ts`: the mechanics of property runes (dice, damage types, ignored resistances, notes). Rune items have no rule elements of their own. Our rune reader works from the item text; use this file to check it.
 - `actions-001.jsonl`: basic and skill actions (Reactive Strike, Grapple, Trip, Shove, Escape, Raise a Shield, Seek, Aid, Demoralize, ...). Mostly text, some links.
 - Foundry code `src/module/system/action-macros/` (`athletics/grapple.ts`, `trip.ts`, `shove.ts`, `disarm.ts`, `reposition.ts`, `basic/`, ...): builds the check with the right modifiers and DC and attaches per-degree **notes**; it does not apply Grabbed, Prone and so on. Only `basic/stand.ts` and `basic/drop-prone.ts` toggle a condition. There is no Foundry code for Grab, Knockdown, Ferocity or Reactive Strike. These are written once in our engine and reused.
 

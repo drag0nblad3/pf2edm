@@ -63,6 +63,8 @@ User-directed. Class, feat, deity and other build rules must work for any charac
 
 User-approved exception to the pinned-source rule. The pinned archive has no domain-to-spell table, so which initial spell belongs to which domain may be read from [Archives of Nethys](https://2e.aonprd.com). The spell itself must be a pinned record, referenced by stable ID, and DNI still applies. The exception covers this pairing only. A domain whose spell is not pinned stays unavailable.
 
+Superseded 2026-12-23: Foundry does have this table, in its Domains journal. It is now pinned as `data/pf2e-source/journal-domains.json`, matches every pairing taken from Archives of Nethys, and adds the advanced domain spells. No pairing is entered by hand any more.
+
 ## 2026-12-21 — Society boons, deity boons and deity curses are DNI
 
 User-directed. Pathfinder Society boons (157) depend on organized-play slotting and deity boons (120) and curses (120) on a divine intercession. None is ever active by default, so each is recorded DNI by exact source ID with no replacement.
