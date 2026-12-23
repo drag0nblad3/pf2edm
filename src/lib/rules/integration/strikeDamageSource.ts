@@ -1,3 +1,4 @@
+import {ownedStrikeFacts} from '../imports/ownedStrikeRules';
 import {ammunitionIsMagical} from '../effects/compiledAmmunition';
 import {ownedNaturalMagicStrike} from './publishedNaturalMagic';
 import {hallowedStrike} from './eidolonFeatures';
@@ -63,7 +64,7 @@ export function alchemicalBombDamageSource(attacker:Pick<Combatant,'conditions'>
 /** Closed source facts belong to the actual weapon, not to an actor's other
  * inventory, display label, or the damage type. Ranged ammunition, mixed
  * damage riders and magical-light exposure require separate projections. */
-export function strikeDamageSource(attacker:Pick<Combatant,'conditions'>&Partial<Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'|'weapons'|'abilities'|'className'|'level'|'feats'|'rageDamageMode'|'playerSubclass'|'playerSpecials'|'exploitedVulnerability'|'exploitPending'|'stanceState'|'sourceCharacterId'|'playerAncestry'|'playerHeritage'|'masterCombatantId'|'name'|'constructPrototype'|'constructAdvanced'|'constructStage'|'constructBreakthrough'|'constructRevolutionary'|'constructRevolution'|'sourceScopedEffects'|'weaponInnovation'|'heldWeaponHands'|'defeated'|'companionKind'|'isSummoned'|'versatileChoices'|'eidolonFeatureSourceId'>>,weapon:WeaponAttack,options:{mixed?:boolean;requireCompleteContext?:boolean;verifiedPublishedRangedContext?:boolean;magicalLight?:boolean;targetId?:string;targetTraits?:readonly string[]}={}):DamageSourceContext|undefined{
+function weaponDamageSource(attacker:Pick<Combatant,'conditions'>&Partial<Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'|'weapons'|'abilities'|'className'|'level'|'feats'|'rageDamageMode'|'playerSubclass'|'playerSpecials'|'exploitedVulnerability'|'exploitPending'|'stanceState'|'sourceCharacterId'|'playerAncestry'|'playerHeritage'|'masterCombatantId'|'name'|'constructPrototype'|'constructAdvanced'|'constructStage'|'constructBreakthrough'|'constructRevolutionary'|'constructRevolution'|'sourceScopedEffects'|'weaponInnovation'|'heldWeaponHands'|'defeated'|'companionKind'|'isSummoned'|'versatileChoices'|'eidolonFeatureSourceId'>>,weapon:WeaponAttack,options:{mixed?:boolean;requireCompleteContext?:boolean;verifiedPublishedRangedContext?:boolean;magicalLight?:boolean;targetId?:string;targetTraits?:readonly string[]}={}):DamageSourceContext|undefined{
  const hasContext=hasMeleeDamageContextTrait(weapon.traits);
  if(hasContext&&!weapon.isRanged&&(options.mixed||!meleeDamageContextSupported(weapon))){
   if(options.requireCompleteContext)throw Error('Mixed or conflicting melee damage source traits require packet ownership');
@@ -125,6 +126,17 @@ export function strikeDamageSource(attacker:Pick<Combatant,'conditions'>&Partial
  if(hunter)return {...metalSource,magical:true,...(sanctification?{sanctification}:{}),...(magical===true?{ghostTouch:true}:ghostTouch===undefined?{}:{ghostTouch}),...(knownMaterials===undefined?{}:{materials:knownMaterials})};
  if(magical===undefined&&ghostTouch===undefined&&knownMaterials===undefined&&!sanctification&&!metal)return;
  return {...metalSource,...(sanctification?{sanctification}:{}),...(magical===undefined?{}:{magical}),...(ghostTouch===undefined?{}:{ghostTouch}),...(knownMaterials===undefined?{}:{materials:knownMaterials})};
+}
+/** The weapon's own source facts plus what the attacker's feats make of its
+ * Strikes. Feats only add facts; they never close an unknown inventory. */
+export function strikeDamageSource(...args:Parameters<typeof weaponDamageSource>):DamageSourceContext|undefined{
+ const [attacker,weapon,options]=args,base=weaponDamageSource(...args);
+ if(attacker.side!=='pc'||options?.mixed||!attacker.feats||!attacker.id)return base;
+ const facts=ownedStrikeFacts({...attacker,id:attacker.id},weapon,options?.targetTraits);
+ if(!facts.magical&&!facts.ghostTouch&&!facts.sanctification&&!facts.materials.length)return base;
+ return {...base,...(facts.magical?{magical:true}:{}),...(facts.ghostTouch?{ghostTouch:true}:{}),
+  ...(facts.sanctification&&!base?.sanctification?{sanctification:facts.sanctification}:{}),
+  ...(facts.materials.length?{materials:[...new Set([...base?.materials??[],...facts.materials])]}:{})};
 }
 
 /** Monster Core Shadow: a melee attack made by a creature in magical

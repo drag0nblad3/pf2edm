@@ -1,7 +1,7 @@
 import {pilgrimTokenInitiativePriority} from '../exploration/pilgrimToken';
 import {applyAfterYou} from '../integration/swashbucklerReactions';
 import {chosenInitiativeCircumstance,applySwaggeringPanache,applyFavoredPrey} from '../integration/initiativeFreeActions';
-import {championArmorSpecializationResistances} from '../progression/armorSpecialization';
+import {ownedArmorSpecializationResistances} from '../progression/armorSpecialization';
 import {projectOwnedAncestrySize} from '../../ancestryMovement';
 import {warfareExpertiseInitiativeStatistic} from '../integration/commanderWarfareLore';
 import {assignDefaultInvestigation} from '../integration/investigatorLead';
@@ -348,7 +348,7 @@ export function initializeEncounterWithExploration(
       speedFt: nativeArmorSpeed(pc,armorCheck),
       ...(armorCheck?{armorCheck}:{}),
       ...(armorPropertyRunes.length?{wornArmorPropertyRunes:armorPropertyRunes}:{}),
-      resistances: [...characterAncestryResistances(pc),...championArmorSpecializationResistances(pc)],
+      resistances: [...characterAncestryResistances(pc),...ownedArmorSpecializationResistances(pc)],
       perception: pc.perception,
       initiative: rolledInitTotal,
       initiativeStatistic,
