@@ -1,4 +1,4 @@
-import type {CharacterSheet,ImportedFeat,ProficiencyRank,SpellcasterProfile} from '../types/pf2e';
+import type {SpellEntry,CharacterSheet,ImportedFeat,ProficiencyRank,SpellcasterProfile} from '../types/pf2e';
 import {ancestryIdentity} from './ancestryFeatSlots';
 import {heritageCantripOptions,resolveHeritageMagic,type HeritageMagicChoice} from './ancestryHeritageRules';
 import {normalizeRulesName,lookupCompendiumSpell} from './pf2eRulesCompendium';
@@ -207,6 +207,14 @@ export function adaptedCantripSpell(
   const hit=lookupCompendiumSpell(choice.spell);
   if(!hit||isDniCompendiumSpell(hit)||hit.fo||!(hit.r===0||hit.t.includes('cantrip'))||!hit.tr.includes(choice.tradition))return undefined;
   return resolveSpellEntry(hit.n,0,classTradition,level,false,false);
+}
+/** A prepared caster may also prepare the adapted cantrip. A repertoire gives
+ * up the known cantrip the player named for it. */
+export function withAdaptedCantrip(spells:readonly SpellEntry[],castingType:string,adapted:SpellEntry|undefined,replaces?:string):SpellEntry[]{
+ const same=(s:SpellEntry,name:string|undefined)=>s.name.toLowerCase()===name?.toLowerCase();
+ if(!adapted||spells.some(s=>same(s,adapted.name)))return [...spells];
+ if(castingType!=='spontaneous')return [...spells,adapted];
+ return spells.some(s=>s.isCantrip&&same(s,replaces))?[...spells.filter(s=>!(s.isCantrip&&same(s,replaces))),adapted]:[...spells];
 }
 /** Tupilaq Carver (feats:m9tKNsZQQjHdsmEN): add Summon Construct to a divine
  * or primal spellcaster's spell list (summoned constructs also gain +4 status

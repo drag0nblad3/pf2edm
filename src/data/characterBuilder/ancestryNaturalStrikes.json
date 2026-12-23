@@ -259,6 +259,66 @@
     ]
   },
   {
+    "sourceId": "heritages:wB8xiQB4RDbzOOvR",
+    "ancestry": "Skeleton",
+    "heritage": "Monstrous Skeleton",
+    "id": "wB8xiQB4RDbzOOvR",
+    "name": "Claw",
+    "die": 6,
+    "type": "slashing",
+    "group": "brawling",
+    "traits": [
+      "finesse",
+      "unarmed"
+    ],
+    "choice": "claw"
+  },
+  {
+    "sourceId": "heritages:wB8xiQB4RDbzOOvR",
+    "ancestry": "Skeleton",
+    "heritage": "Monstrous Skeleton",
+    "id": "wB8xiQB4RDbzOOvR",
+    "name": "Horn",
+    "die": 6,
+    "type": "piercing",
+    "group": "brawling",
+    "traits": [
+      "finesse",
+      "unarmed"
+    ],
+    "choice": "horn"
+  },
+  {
+    "sourceId": "heritages:wB8xiQB4RDbzOOvR",
+    "ancestry": "Skeleton",
+    "heritage": "Monstrous Skeleton",
+    "id": "wB8xiQB4RDbzOOvR",
+    "name": "Tail",
+    "die": 6,
+    "type": "bludgeoning",
+    "group": "brawling",
+    "traits": [
+      "finesse",
+      "unarmed"
+    ],
+    "choice": "tail"
+  },
+  {
+    "sourceId": "heritages:wB8xiQB4RDbzOOvR",
+    "ancestry": "Skeleton",
+    "heritage": "Monstrous Skeleton",
+    "id": "wB8xiQB4RDbzOOvR",
+    "name": "Wing",
+    "die": 6,
+    "type": "bludgeoning",
+    "group": "brawling",
+    "traits": [
+      "finesse",
+      "unarmed"
+    ],
+    "choice": "wing"
+  },
+  {
     "sourceId": "ancestry-features:LhgVj9GhPsXGfwAM",
     "ancestry": "Sarangay",
     "heritage": null,

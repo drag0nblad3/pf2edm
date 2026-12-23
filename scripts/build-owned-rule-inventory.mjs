@@ -6,7 +6,7 @@ import {loadPinnedSideFile} from './primitive-localization-source.mjs';
 const root=new URL('../',import.meta.url);
 const read=p=>readFileSync(new URL(p,root));
 const manifest=JSON.parse(read('data/pf2e-source/manifest.json'));
-const packs=new Set(['feats','class-features','ancestry-features','equipment','actions']);
+const packs=new Set(['feats','class-features','ancestry-features','heritages','equipment','actions']);
 const records=[],candidatePool=[],actionNames={};
 for(const pack of manifest.packs.filter(p=>packs.has(p.pack))){
  for(const shard of pack.source.files){
@@ -95,7 +95,22 @@ const domains=Object.fromEntries(loadPinnedSideFile(fileURLToPath(new URL('data/
  };
  return [[domain,{initial:spell('Domain Spell'),advanced:spell('Advanced Domain Spell')}]];
 }).sort((a,b)=>a[0]<b[0]?-1:1));
-const content=JSON.stringify({schemaVersion:1,upstream:'foundryvtt/pf2e',revision:manifest.revision,records,choiceCandidates,actionNames,deities,domains})+'\n';
+// What a character owns without a feat entry: the features its ancestry always
+// has, and the published options of each class choice, such as `rogue-racket`.
+const source=pack=>manifest.packs.filter(p=>p.pack===pack).flatMap(p=>p.source.files.flatMap(f=>read('data/pf2e-source/'+f.file).toString('utf8').trim().split('\n').map(l=>JSON.parse(l)))).filter(d=>d.parentId===null);
+const ruled=new Set(records.map(r=>r.id));
+const idsByName=new Map(source('ancestry-features').map(d=>[d.name,d.id]));
+const ancestryFeatures=Object.fromEntries(source('ancestries').map(d=>[d.name,Object.values(d.system.items??{}).map(i=>{
+ const id=idsByName.get(/^Compendium\.pf2e\.ancestryfeatures\.Item\.(.+)$/.exec(i.uuid)?.[1]);
+ if(!id)throw Error('Unresolved ancestry feature '+i.uuid);
+ return id;
+}).filter(id=>ruled.has(id)).sort()]).filter(([,ids])=>ids.length).sort((a,b)=>a[0]<b[0]?-1:1));
+const classSlugs=source('classes').map(slug),classChoices={};
+for(const d of source('class-features'))for(const tag of d.system?.traits?.otherTags??[])
+ if(ruled.has(d.id)&&classSlugs.some(c=>tag.startsWith(c+'-')))(classChoices[tag]??=[]).push(d.id);
+for(const ids of Object.values(classChoices))ids.sort();
+const origins={ancestryFeatures,classChoices:Object.fromEntries(Object.entries(classChoices).sort((a,b)=>a[0]<b[0]?-1:1))};
+const content=JSON.stringify({schemaVersion:1,upstream:'foundryvtt/pf2e',revision:manifest.revision,records,choiceCandidates,actionNames,deities,domains,origins})+'\n';
 const dest=new URL('src/data/compendium/owned-rule-inventory.json',root);
 if(process.argv.includes('--check')){
  if(readFileSync(dest,'utf8')!==content)throw Error('Stale owned rule inventory; regenerate from pinned archive');

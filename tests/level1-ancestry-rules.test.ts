@@ -1,4 +1,5 @@
 import {sourceImmunityBlocks,GOBLIN_SONG_IMMUNITY,CRINGE_IMMUNITY} from '../src/lib/rules/integration/combatSourceImmunity';
+import {heritageMagicSkillModifiers,heritageAthleticsModifiers,heritageSeekModifiers} from './support/heritageChecks';
 import assert from 'node:assert/strict';
 import type { Combatant, CombatEncounterData, GridTile, WeaponAttack } from '../src/types/pf2e';
 import { buildCharacterSheetFromDraft, createRecommendedDraft } from '../src/lib/pf2eBuilderData';
@@ -19,7 +20,7 @@ import {
   dragonsPresenceDemoralizeModifier,
   harmlesslyCuteInitiativeModifier,
 } from '../src/lib/ancestryFeatEffects';
-import { heritageAthleticsDegree, heritageMagicSkillModifiers } from '../src/lib/ancestryHeritageRules';
+import { heritageAthleticsDegree} from '../src/lib/ancestryHeritageRules';
 import { ancestryMagicSaveReactions, applyAncestryMagicSaveReaction, cringeEligible, cringeDamagePenalty } from '../src/lib/ancestryReactions';
 import { burnItSpellBonus, addSpellStatusDamage } from '../src/lib/spellEffects';
 import { meleeReachFt } from '../src/lib/rules/combat/sizeEffects';
@@ -665,7 +666,7 @@ for(const type of ['fire','cold','electricity','precision']){
 }
 
 // Level-1 ancestry batch: magic, heritages, natural strikes/upgrades, senses/speed/AC/grants, and combat actions/passives.
-import { resolveHeritageMagic, heritageCantripOptions, heritageAthleticsModifiers, heritageSeekModifiers } from '../src/lib/ancestryHeritageRules';
+import { resolveHeritageMagic, heritageCantripOptions} from '../src/lib/ancestryHeritageRules';
 import { ancestryScentRange, twitchyInitiativeModifiers } from '../src/lib/ancestryCombatPassives';
 import { strikeDamageSource } from '../src/lib/rules/integration/strikeDamageSource';
 import { isFlankedBy } from '../src/lib/rules/combat/defensiveGeometry';

@@ -4,7 +4,7 @@ import {ownedFixedAncestrySource} from './ancestryAcquisition';
 import {VERSATILE_ATTACKS} from './versatileHeritageChoices';
 import type { Combatant, WeaponAttack, AttributeKey, ProficiencyRank, ImportedFeat } from '../types/pf2e';
 
-interface NaturalStrikeRow {sourceId:string;ancestry:string|null;heritage:string|null;id:string;name:string;type:string;die:number;group:'brawling'|'dart';traits:string[];range?:number;excludeHeritage?:string}
+interface NaturalStrikeRow {sourceId:string;ancestry:string|null;heritage:string|null;id:string;name:string;type:string;die:number;group:'brawling'|'dart';traits:string[];range?:number;excludeHeritage?:string;/** Offered only as this answer of the heritage. */choice?:string}
 const naturalRows=naturalStrikeArchive as NaturalStrikeRow[];
 const revision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
 const crown={feat:'Crown of Bone',sourceId:'feats:pC9sGxKBOGWQLOuw'};
@@ -58,8 +58,8 @@ export function projectAncestryNaturalUpgrade(weapon:WeaponAttack,ancestry:strin
 }
 /** Native builder only. Exact source ancestry/heritage pairing, no unconditional
  * activation of choice/form-dependent strikes. Imported weapon totals remain authoritative. */
-export function heritageNaturalWeapons(ancestry:string,heritage:string,level:number,mods:Record<AttributeKey,number>,rank:ProficiencyRank,specialization:number,thief=false,feats:readonly ImportedFeat[]=[]):WeaponAttack[]{
- return naturalRows.filter(r=>(r.ancestry===null||ancestryIdentity(ancestry)===ancestryIdentity(r.ancestry))&&
+export function heritageNaturalWeapons(ancestry:string,heritage:string,level:number,mods:Record<AttributeKey,number>,rank:ProficiencyRank,specialization:number,thief=false,feats:readonly ImportedFeat[]=[],choice?:string):WeaponAttack[]{
+ return naturalRows.filter(r=>(r.choice===undefined||r.choice===choice)&&(r.ancestry===null||ancestryIdentity(ancestry)===ancestryIdentity(r.ancestry))&&
   (r.heritage===null||ancestryIdentity(heritage)===ancestryIdentity(r.heritage))&&
   (!r.excludeHeritage||ancestryIdentity(heritage)!==ancestryIdentity(r.excludeHeritage))).map(r=>{
     const littlehorn=ancestryIdentity(ancestry)==='minotaur'&&ancestryIdentity(heritage)==='littlehorn minotaur'&&r.sourceId==='ancestry-features:hUpYTsbLcBg4UcVp';

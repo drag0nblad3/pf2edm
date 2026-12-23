@@ -61,7 +61,7 @@ const matchesWeaponChoice=(choice:string,source:Source,weaponName:string)=>{
  return !!key&&(key===normWeaponKey(weaponName)||(!!source.baseItem&&key===normWeaponKey(source.baseItem))||(!!source.n&&key===normWeaponKey(source.n)));
 };
 const NON_ANCESTRY_WEAPON_TRAITS=new Set(['agile','attached','backstabber','backswing','brace','climbing','cobbled','combination','concealable','concussive','critical-fusion','deadly','disarm','double-barrel','fatal','fatal-aim','finesse','forceful','free-hand','grapple','hampering','injection','jousting','kickback','modular','monk','mounted','nonlethal','parry','portable','propulsive','ranged-trip','razing','reach','recovery','repeating','resonant','scatter','shove','splash','sweep','tearing','tethered','thrown','training','trip','twin','two-hand','unarmed','vehicular','versatile','volley','common','uncommon','rare','unique','magical','alchemical','clockwork','tech']);
-function weaponAncestryTraits(traits:readonly string[]):string[]{
+export function weaponAncestryTraits(traits:readonly string[]):string[]{
  return traits.map(t=>t.toLowerCase()).filter(t=>!NON_ANCESTRY_WEAPON_TRAITS.has(t)&&!/^(?:deadly|fatal|thrown|two-hand|versatile|volley|scatter|capacity|area|range)-/.test(t));
 }
 type Weapon={name:string;category:WeaponProficiencyCategory;group:WeaponGroup;equipmentSourceId?:string};

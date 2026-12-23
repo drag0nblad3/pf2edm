@@ -1,13 +1,14 @@
 import exemplars from '../data/characterBuilder/draconicExemplars.json';
 import {ancestryIdentity} from './ancestryFeatSlots';
 import {ownedNaturalAttackChoices,ownedFixedAncestrySource,DWARF_CLAN_LORE_TABLE,CONSULT_THE_STARS_SKILLS,NATURAL_MUTAGENS,type DwarfClanKey,type NaturalMutagenKey} from './ancestryAcquisition';
+import {heritageAnswer,heritageChoice} from './heritageChoices';
 import type {ImportedFeat,Combatant,SkillKey} from '../types/pf2e';
 // Source: heritages:cbbXIV4QBred4lM5 / rule:0. Exact selected values only.
 export const DRACONIC_EXEMPLARS=exemplars;
 export type DongunLoreOption='Engineering Lore'|'Explosive Lore'|'Firearm Lore';
 export type HoldMarkEmblem='burning-sun'|'deaths-head'|'defiled-corpse'|'empty-hand';
 export interface KoboldBenefactorChoice { shape:'line'|'cone'; damageType:string; save:'fortitude'|'reflex'|'will'; tradition:'arcane'|'divine'|'occult'|'primal' }
-export interface VersatileChoices {exemplar?:string;resistance?:string;draconicAspect?:string;bestialManifestation?:string;inherentAnimal?:string;elfAtavism?:string;morphicDamage?:string;automatonArmament?:string;ceremonyOfTheEvenedHand?:string;firstWorldArmaments?:string;iruxiArmaments?:string;sublimeMobility?:'climb'|'swim';foxfireDamage?:'fire'|'electricity';livingWeapon?:string;madeForCombat?:string;toothAndClaw?:string;elementalWrathDamage?:'acid'|'cold'|'electricity'|'fire';animalSense?:'darkvision'|'low-light-vision'|'scent';naturalSense?:'darkvision'|'low-light-vision'|'scent'|'tremorsense'|'echolocation';dualbornElements?:readonly ('air'|'earth'|'fire'|'water')[];benefactorDamage?:'acid'|'cold'|'electricity'|'fire'|'sonic'|'poison'|'spirit'|'mental';dongunLores?:readonly DongunLoreOption[];holdMark?:HoldMarkEmblem;clanLore?:DwarfClanKey;freeHeartBackground?:string;adaptedCantrip?:{tradition:'arcane'|'divine'|'occult'|'primal';spell:string};unconventionalWeapon?:string;samsaranWeapons?:readonly string[];dreamingHeirloomLores?:readonly [string,string];naturalMutagen?:NaturalMutagenKey;nativeWaters?:'fresh'|'salt';ancestralLinguisticsLanguage?:string;consultTheStarsSkill?:SkillKey;koboldBreathBenefactor?:KoboldBenefactorChoice}
+export interface VersatileChoices {exemplar?:string;resistance?:string;draconicAspect?:string;bestialManifestation?:string;inherentAnimal?:string;elfAtavism?:string;morphicDamage?:string;automatonArmament?:string;ceremonyOfTheEvenedHand?:string;firstWorldArmaments?:string;iruxiArmaments?:string;sublimeMobility?:'climb'|'swim';foxfireDamage?:'fire'|'electricity';livingWeapon?:string;madeForCombat?:string;toothAndClaw?:string;elementalWrathDamage?:'acid'|'cold'|'electricity'|'fire';animalSense?:'darkvision'|'low-light-vision'|'scent';naturalSense?:'darkvision'|'low-light-vision'|'scent'|'tremorsense'|'echolocation';dualbornElements?:readonly ('air'|'earth'|'fire'|'water')[];benefactorDamage?:'acid'|'cold'|'electricity'|'fire'|'sonic'|'poison'|'spirit'|'mental';dongunLores?:readonly DongunLoreOption[];holdMark?:HoldMarkEmblem;clanLore?:DwarfClanKey;freeHeartBackground?:string;adaptedCantrip?:{tradition:'arcane'|'divine'|'occult'|'primal';spell:string;/** The known cantrip a repertoire gives up for it. */replaces?:string};unconventionalWeapon?:string;samsaranWeapons?:readonly string[];dreamingHeirloomLores?:readonly [string,string];naturalMutagen?:NaturalMutagenKey;nativeWaters?:'fresh'|'salt';ancestralLinguisticsLanguage?:string;consultTheStarsSkill?:SkillKey;koboldBreathBenefactor?:KoboldBenefactorChoice;/** Answers to the choices the heritage publishes, joined as a feat's saved choices are. */heritage?:string}
 export const ELF_ATAVISM_OPTIONS=['Cavern Elf','Arctic Elf','Desert Elf','Seer Elf','Whisper Elf'] as const;
 export const VERSATILE_ATTACKS={
  'Draconic Aspect':[{name:'Claw',die:4,type:'slashing',traits:['agile','finesse','unarmed']},{name:'Jaws',die:6,type:'piercing',traits:['forceful','unarmed']},{name:'Tail',die:6,type:'bludgeoning',traits:['sweep','trip','unarmed']}],
@@ -102,7 +103,7 @@ export function resolveVersatileChoices(heritage:string,feats:readonly ImportedF
  }
  if(ownedFixedAncestrySource(feats,20,{feat:'Adapted Cantrip',sourceId:'feats:X9tKWtQrAcmn26Nv'},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')){
   const ac=choices?.adaptedCantrip;
-  if(ac&&['arcane','divine','occult','primal'].includes(ac.tradition)&&ac.spell?.trim())out.adaptedCantrip={tradition:ac.tradition,spell:ac.spell.trim()};
+  if(ac&&['arcane','divine','occult','primal'].includes(ac.tradition)&&ac.spell?.trim())out.adaptedCantrip={tradition:ac.tradition,spell:ac.spell.trim(),...(ac.replaces?.trim()?{replaces:ac.replaces.trim()}:{})};
   else issues.push('Choose an Adapted Cantrip spell and tradition.');
  }
  if(ownedFixedAncestrySource(feats,20,{feat:'Unconventional Weaponry',sourceId:'feats:49mBVNF4SK6iYdJm'},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')){
@@ -136,6 +137,11 @@ export function resolveVersatileChoices(heritage:string,feats:readonly ImportedF
   const kb=choices.koboldBreathBenefactor;
   if((kb.shape==='line'||kb.shape==='cone')&&['fortitude','reflex','will'].includes(kb.save)&&['arcane','divine','occult','primal'].includes(kb.tradition)&&kb.damageType?.trim())
     out.koboldBreathBenefactor={...kb,damageType:kb.damageType.trim().toLowerCase()};
+ }
+ const own=heritageChoice(undefined,heritage);
+ if(own?.options.length){
+  const answer=heritageAnswer(undefined,heritage,choices?.heritage);
+  if(answer)out.heritage=answer;else issues.push('Choose: '+own.prompt+'.');
  }
  return {choices:out,issues};
 }

@@ -49,7 +49,8 @@ export function challengePerceptionModifier(pc:CharacterSheet,action?:'sense-mot
 /** Opposed checks use the patient's actual Perception DC, not a
  * Search/Seek or Sense Motive check bonus. */
 export function challengePerceptionDC(pc:CharacterSheet,againstActorId?:string):number{
- const candidates=[...conditionModifiers(effects(pc),{kind:'dc',selector:'perception',attribute:'wis',againstActorId}),...timedConsumablePerceptionPenalties(pc.persistentConditions??[],true)];
+ const candidates=[...conditionModifiers(effects(pc),{kind:'dc',selector:'perception',attribute:'wis',againstActorId}),...timedConsumablePerceptionPenalties(pc.persistentConditions??[],true),
+  ...ownedCheckModifiers({...pc,side:'pc',playerAncestry:pc.ancestry,playerHeritage:pc.heritage},{kind:'defense',statistic:'perception'})];
  const total=activeWornItems(pc).active.length
   ?resolveWornItemModifier(pc,'perception',pc.perception,candidates).total
   :pc.perception+stackModifiers(candidates).total;

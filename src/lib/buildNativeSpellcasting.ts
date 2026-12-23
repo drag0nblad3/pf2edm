@@ -22,7 +22,7 @@ import { sorcererBloodline, sorcererGiftRepertoire, sorcererSignatureSpells } fr
 import { WIZARD_INITIAL_CANTRIPS, wizardBookChoices, wizardInitialRankedBudget } from './rules/spellcasting/wizardSpellbook';
 import { bardMuseSpell, bardRepertoireChoices, bardFocusGrants, bardSignatureSpells, resolveAdditionalMuse } from './rules/spellcasting/bardAcquisition';
 import { canonicalFeatName } from './rulesFilter';
-import { ancestryFeatInnateCasters, adaptedCantripSpell, tupilaqCarverSpellGrant } from './ancestryFeatEffects';
+import { ancestryFeatInnateCasters, adaptedCantripSpell, withAdaptedCantrip, tupilaqCarverSpellGrant } from './ancestryFeatEffects';
 import { heritageInnateCaster } from './ancestryHeritageRules';
 import { type DedicationResult } from './archetypeDedications';
 import { ORACLE_MYSTERIES, oracleMysteryName, oracleRepertoireChoices } from './oracleClass';
@@ -149,7 +149,7 @@ export function buildNativeSpellcasting({draft,cls,anc,heritage,lvl,prog,rankAt,
       }
     }
     const adapted=adaptedCantripSpell(feats,lvl,tradition,versatile.choices.adaptedCantrip);
-    if(adapted&&!spells.some(s=>s.name.toLowerCase()===adapted.name.toLowerCase()))spells.push(adapted);
+    spells.splice(0,spells.length,...withAdaptedCantrip(spells,cls.castingType,adapted,versatile.choices.adaptedCantrip?.replaces));
     const tupilaq=tupilaqCarverSpellGrant(feats,lvl,tradition);
     if(tupilaq&&!spells.some(s=>s.name.toLowerCase()===tupilaq.name.toLowerCase()))spells.push(tupilaq);
     spellcasters.push({
