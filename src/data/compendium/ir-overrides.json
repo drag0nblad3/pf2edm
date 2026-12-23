@@ -2538,6 +2538,297 @@
    "printed": [
     "Despair breath cone and reflex and sonic, printed cone and sonic and will"
    ]
+  },
+  "spells:EAYViUegegttJF1u": {
+   "flavor": [
+    "You become aware of vibrations in the ground around you."
+   ],
+   "printed": [
+    "says: as normal for tremorsense, you can detect a creature only if it's on the same surface as you and only if the subject is moving along (or burrowing through) the surface."
+   ]
+  },
+  "spells:SXmEI4kVWVSagK4H": {
+   "flavor": [
+    "Your nose becomes more sensitive to the scents of the wild, the better for you to track your quarry."
+   ],
+   "unplayed": [
+    "Your hunted prey can't be undetected by you as long as it's within your scent range."
+   ],
+   "printed": [
+    "Heightened (3rd) Your scent range increases to 60 feet.",
+    "says: for the spell's duration, you gain .",
+    "{\"acuity\":\"imprecise\",\"key\":\"Sense\",\"range\":\"ternary(gte(@item.level,3),60,30)\",\"selector\":\"scent\"}"
+   ]
+  },
+  "spells:JyxTmqjYYn63V5LY": {
+   "flavor": [
+    "Falsehoods pass your lips as smoothly as silk."
+   ],
+   "unplayed": [
+    "If the implausibility of your lies prompts a circumstance penalty or a DC increase, reduce that penalty by half or increase it by half."
+   ],
+   "printed": [
+    "says: you gain a checks to and against perception checks to discern if you are telling the truth, and you add your level even if untrained.",
+    "{\"key\":\"FlatModifier\",\"predicate\":[\"action:lie\"],\"selector\":\"deception\",\"type\":\"proficiency\",\"value\":\"@actor.level\"}"
+   ]
+  },
+  "spells:i35dpZFI7jZcRoBo": {
+   "flavor": [
+    "You create an illusion that causes the target to appear as another creature of the same body shape, and with roughly similar height (within 6 inches) and weight (within 50 pounds).",
+    "You can change the appearance of its clothing and worn items, such as making its armor look like a dress.",
+    "Heightened (3rd) The target can appear as any creature of the same size, even a specific individual. You must have seen an individual to replicate its appearance, and must have heard its voice to replicate its voice."
+   ],
+   "unplayed": [
+    "it ignores any circumstance penalties the target might take for disguising itself as a dissimilar creature,",
+    "You can Dismiss this spell.",
+    "Heightened (4th) You can target up to 10 willing creatures. If you target multiple creatures, you can choose a different disguise for each target, but none can impersonate a specific individual. You can Dismiss each disguise individually or all collectively.",
+    "Heightened (7th) As 4th, but you can choose disguises that impersonate specific individuals. You must have seen an individual to replicate its appearance, and must have heard its voice to replicate its voice."
+   ],
+   "printed": [
+    "says: casting illusory disguise counts as setting up a disguise for the use of ; gives a deception checks to prevent others from seeing through the disguise, and lets you add its level to such deception checks even if untrained.",
+    "{\"key\":\"FlatModifier\",\"predicate\":[\"action:impersonate\"],\"selector\":\"deception\",\"type\":\"proficiency\",\"value\":\"@actor.level\"}"
+   ]
+  },
+  "spells:WUNZizIe6rnVHGcr": {
+   "unplayed": [
+    "This bonus also applies to saving throws against spells or effects that would attempt to remove a held item from their grasp."
+   ],
+   "printed": [
+    "says: +1 circumstance bonus to their reflex dc against attempts to disarm or trip them.",
+    "says: you gains a +1 circumstance bonus to their fortitude dc against attempts to shove them and a",
+    "{\"key\":\"FlatModifier\",\"predicate\":[{\"or\":[\"action:disarm\",\"action:shove\",\"action:trip\"]}],\"selector\":[\"fortitude\",\"reflex\"],\"type\":\"circumstance\",\"value\":1}"
+   ]
+  },
+  "spells:mnhuvqTIELcpJOFX": {
+   "flavor": [
+    "You're surrounded by orchestral music that shifts and changes to match your behavior.",
+    "You can't control the exact music this spell creates, and the music doesn't create intelligible words or singing."
+   ],
+   "unplayed": [
+    "At the GM's discretion, it provides this bonus to Deception, Diplomacy, and Intimidation checks as the music changes to support you in social situations, though some creatures are unaffected by such obvious attempts to use music to elicit specific emotions.",
+    "You can Dismiss this spell."
+   ],
+   "printed": [
+    "printed as circumstance: {\"key\":\"FlatModifier\",\"selector\":\"stealth\",\"type\":\"status\",\"value\":-4}"
+   ]
+  },
+  "spells:W02bHXylIpoXbO4e": {
+   "unplayed": [
+    "For the duration, your voice can be heard loudly and clearly by all listeners within 500 feet, even if other ambient noise would otherwise block the sound.",
+    "and auditory Performance checks to Perform at a large venue",
+    "You can Dismiss the spell.",
+    "Heightened (5th) Your voice can be heard clearly up to 1,200 feet away.",
+    "Heightened (7th) Your voice can be heard clearly up to 1 mile away."
+   ],
+   "printed": [
+    "left out: {\"key\":\"FlatModifier\",\"predicate\":[\"auditory\",\"action:perform\",\"terrain:large-venue\"],\"selector\":\"performance\",\"type\":\"status\",\"value\":1}",
+    "says: you gain a +1 status bonus to checks to coerce.",
+    "{\"key\":\"FlatModifier\",\"predicate\":[\"action:coerce\"],\"selector\":\"intimidation\",\"type\":\"status\",\"value\":1}"
+   ]
+  },
+  "spells:wLWMswY7aBHEFTRb": {
+   "flavor": [
+    "Your jaw unhinges as your teeth extend into wicked fangs."
+   ],
+   "unplayed": [
+    "If you have a creature at least one size smaller than you Grabbed with your fangs, you can use the Swallow Whole ability that deals @Damage[4d6[bludgeoning]] damage and has a Rupture value of 17.",
+    "A swallowed creature is transported to an extraplanar space that resembles the inside of a snake's stomach, so when it gets free, it appears in a space adjacent to you.",
+    "If you're killed or the spell ends, the swallowed creature is immediately freed."
+   ],
+   "printed": [
+    "Heightened (+3) The extra poison damage of your fangs unarmed attack increases by 1d10, the damage dealt by the Swallow Whole ability increases by 6d6, and the Rupture value increases by 9.",
+    "printed as piercing: {\"category\":\"unarmed\",\"damage\":{\"base\":{\"damageType\":\"slashing\",\"dice\":1,\"die\":\"d8\"}},\"key\":\"Strike\",\"traits\":[\"finesse\",\"grapple\",\"unarmed\"]}",
+    "says: for the spell's duration, you gain a fangs unarmed attack.",
+    "says: they're a finesse, grapple, unarmed attack that deals 1d8 piercing damage and an extra 2d10 poison damage.",
+    "{\"damageType\":\"poison\",\"diceNumber\":\"ternary(gte(@item.level,10),4,ternary(gte(@item.level,7),3,2))\",\"dieSize\":\"d10\",\"key\":\"DamageDice\",\"selector\":\"snake-fangs-damage\"}"
+   ]
+  },
+  "spells:yNTfght6fu9WYKmx": {
+   "flavor": [
+    "Webbing grows between your fingers and your nails extend into vicious claws."
+   ],
+   "printed": [
+    "Heightened (+3) The additional cold damage increases by 1d6.",
+    "says: for the spell's duration, you gain a checks to and you gain a claws unarmed attack.",
+    "says: they're an agile, finesse, unarmed attack that deals 1d4 slashing damage and an additional 1d6 cold damage.",
+    "{\"category\":\"unarmed\",\"damage\":{\"base\":{\"damageType\":\"slashing\",\"dice\":1,\"die\":\"d4\"}},\"key\":\"Strike\",\"traits\":[\"agile\",\"finesse\",\"unarmed\"]}",
+    "{\"damageType\":\"cold\",\"diceNumber\":\"ternary(gte(@item.level,8),3,ternary(gte(@item.level,5),2,1))\",\"dieSize\":\"d6\",\"key\":\"DamageDice\",\"selector\":\"claws-of-the-otter-damage\"}"
+   ]
+  },
+  "spells:IHjiWCouSacC5b3g": {
+   "flavor": [
+    "Your arms and hands swell with new growth, transforming into tree trunks twice as big as their current size."
+   ],
+   "printed": [
+    "Heightened (3rd) Your fists gain the magical trait and become a striking weapon, increasing the damage your fists deal to 2d6 bludgeoning.",
+    "Heightened (7th) Your fists gain the magical trait and become a greater striking weapon, increasing the damage your fists deal to 3d6 bludgeoning. The duration is 10 minutes.",
+    "Heightened (9th) Your fists gain the magical trait and become a major striking weapon, increasing the damage your fists deal to 4d6 bludgeoning. The duration is 1 hour.",
+    "says: your fists deal 1d6 bludgeoning damage, lose the nonlethal trait, and have reach.",
+    "{\"fist\":true,\"key\":\"Strike\"}",
+    "{\"itemId\":\"xxxxxxFISTxxxxxx\",\"key\":\"ItemAlteration\",\"mode\":\"add\",\"predicate\":[{\"gte\":[\"parent:level\",3]}],\"property\":\"traits\",\"value\":\"magical\"}",
+    "{\"itemId\":\"xxxxxxFISTxxxxxx\",\"key\":\"ItemAlteration\",\"mode\":\"add\",\"property\":\"traits\",\"value\":\"reach\"}",
+    "{\"itemId\":\"xxxxxxFISTxxxxxx\",\"key\":\"ItemAlteration\",\"mode\":\"remove\",\"property\":\"traits\",\"value\":\"nonlethal\"}",
+    "{\"itemId\":\"xxxxxxFISTxxxxxx\",\"key\":\"ItemAlteration\",\"mode\":\"upgrade\",\"property\":\"damage-dice-faces\"}",
+    "{\"itemType\":\"weapon\",\"key\":\"ItemAlteration\",\"mode\":\"upgrade\",\"predicate\":[\"item:slug:xxxxxxFISTxxxxxx\"],\"property\":\"runes-striking\",\"value\":\"ternary(gte(@item.level,9),3,ternary(gte(@item.level,7),2,ternary(gte(@item.level,3),1,0)))\"}"
+   ]
+  },
+  "spells:p6ebe2PliRkGbmiV": {
+   "flavor": [
+    "Fire encircles the target's hands and feet, and its eyes and hair catch ablaze."
+   ],
+   "unplayed": [
+    "Additionally, when the target attempts to Demoralize a foe, they can use Performance instead of Intimidation; when using Performance to Demoralize, the action loses the auditory trait but gains the visual trait, and the target doesn't take a penalty when attempting to Demoralize a creature that doesn't understand its language.",
+    "If the target gets a critical success on a Demoralize check using Performance, the target of the Demoralize check becomes Fleeing from the target of flame dancer for 1 round."
+   ],
+   "printed": [
+    "Heightened (7th) The fire damage increases to 3d6, and the persistent fire damage increases to 3d4.",
+    "says: critical hits with these strikes also deal 2d4 persistent fire damage.",
+    "says: your unarmed strikes deal an additional 2d6 fire damage.",
+    "{\"category\":\"persistent\",\"critical\":true,\"damageType\":\"fire\",\"diceNumber\":\"ternary(gte(@item.level,7),3,2)\",\"dieSize\":\"d4\",\"key\":\"DamageDice\",\"predicate\":[\"unarmed\"],\"selector\":\"strike-damage\"}",
+    "{\"damageType\":\"fire\",\"diceNumber\":\"ternary(gte(@item.level,7),3,2)\",\"dieSize\":\"d6\",\"key\":\"DamageDice\",\"predicate\":[\"unarmed\"],\"selector\":\"strike-damage\"}"
+   ]
+  },
+  "spells:EE7Q5BHIrfWNCPtT": {
+   "flavor": [
+    "Glowing runes appear on the target's body."
+   ],
+   "printed": [
+    "Heightened (6th) The unarmed attacks are +2 greater striking.",
+    "Heightened (9th) The unarmed attacks are +3 major striking.",
+    "says: all its unarmed attacks become +1 striking unarmed attacks, gaining a +1 item bonus to attack rolls and increasing the number of damage dice to two.",
+    "{\"fromEquipment\":false,\"itemType\":\"weapon\",\"key\":\"ItemAlteration\",\"mode\":\"upgrade\",\"predicate\":[\"item:category:unarmed\"],\"property\":\"runes-potency\",\"value\":\"ternary(gte(@item.level,9),3,ternary(gte(@item.level,6),2,1))\"}",
+    "{\"fromEquipment\":false,\"itemType\":\"weapon\",\"key\":\"ItemAlteration\",\"mode\":\"upgrade\",\"predicate\":[\"item:category:unarmed\"],\"property\":\"runes-striking\",\"value\":\"ternary(gte(@item.level,9),3,ternary(gte(@item.level,6),2,1))\"}"
+   ]
+  },
+  "spells:z9pIChNg9PmPmn31": {
+   "flavor": [
+    "You howl with passion for your cause, empowering yourself to push beyond your limits."
+   ],
+   "unplayed": [
+    "If you reduce a fiend to 0 Hit Points during this duration, you regain a number of Hit Points equal to the creature's level."
+   ],
+   "printed": [
+    "says: you gain a number of temporary hit points equal to your level and a .",
+    "{\"key\":\"TempHP\",\"value\":\"@actor.level\"}"
+   ]
+  },
+  "spells:9ZwpT9RDwCxhYQXd": {
+   "unplayed": [
+    "You can use these wings to attempt to Shove a creature; you don't need a free hand to do so, and you can roll using your spell attack modifier instead of your Athletics skill for the check.",
+    "When this spell's duration ends, if you're still flying, you float to the ground, as Gentle Landing."
+   ],
+   "printed": []
+  },
+  "spells:2WNFbvToMsEGxmeK": {
+   "flavor": [
+    "You infuse a creature's vision with darkness."
+   ],
+   "unplayed": [
+    "allowing it to see even in magical darkness"
+   ],
+   "printed": [
+    "{\"key\":\"Sense\",\"selector\":\"greater-darkvision\"}"
+   ]
+  },
+  "spells:LrhTFHUtSS9ahogL": {
+   "flavor": [
+    "You add power to your muscles, allowing you to swim or climb walls with ease."
+   ],
+   "printed": [
+    "Heightened (5th) You can choose to gain a fly Speed.",
+    "says: the speed is equal to your land speed.",
+    "says: when you cast this spell, you gain either a climb speed or a swim speed.",
+    "{\"key\":\"BaseSpeed\",\"selector\":\"{item|flags.system.rulesSelections.traveler}\",\"value\":\"@actor.system.movement.speeds.land.value\"}"
+   ]
+  },
+  "spells:SDkIFrrO1PsE02Kd": {
+   "flavor": [
+    "You change your body to better suit the moment."
+   ],
+   "unplayed": [
+    "You can Dismiss this spell."
+   ],
+   "printed": [
+    "says: these are agile finesse unarmed attacks that deal 1d8 slashing damage.",
+    "says: you gain a 20-foot status bonus to your speed.",
+    "says: you gain a climb or swim speed equal to half your speed.",
+    "{\"baseType\":\"claw\",\"category\":\"unarmed\",\"damage\":{\"base\":{\"damageType\":\"slashing\",\"dice\":1,\"die\":\"d8\"}},\"key\":\"Strike\",\"predicate\":[\"shifting-form:claw\"],\"range\":null,\"traits\":[\"agile\",\"finesse\",\"unarmed\",\"magical\"]}",
+    "{\"key\":\"BaseSpeed\",\"predicate\":[\"shifting-form:climb\"],\"selector\":\"climb\",\"value\":\"floor(@actor.system.movement.speeds.land.value/2)\"}",
+    "{\"key\":\"BaseSpeed\",\"predicate\":[\"shifting-form:swim\"],\"selector\":\"swim\",\"value\":\"floor(@actor.system.movement.speeds.land.value/2)\"}",
+    "{\"key\":\"FlatModifier\",\"predicate\":[\"shifting-form:speed\"],\"selector\":\"land-speed\",\"type\":\"status\",\"value\":20}"
+   ]
+  },
+  "spells:vGEgI8e7AW6FQ3tP": {
+   "printed": [
+    "Heightened (4th) Add the following options to the list. Fish Tail You gain a swim Speed equal to your land Speed. Owl Eyes You gain darkvision. Wings You gain a fly Speed equal to your land Speed.",
+    "says: claws you gain a claw attack that deals 1d6 slashing damage and has the agile, finesse, and unarmed traits.",
+    "says: jaws you gain a jaws attack that deals 1d8 piercing damage and has the unarmed trait.",
+    "says: without fully transforming your body, you gain one animalistic feature, which you select from the list below each time you cast the spell.",
+    "{\"baseType\":\"claw\",\"category\":\"unarmed\",\"damage\":{\"base\":{\"damageType\":\"slashing\",\"dice\":1,\"die\":\"d6\"}},\"key\":\"Strike\",\"predicate\":[\"animal-feature:claw\"],\"range\":null,\"traits\":[\"agile\",\"finesse\",\"magical\",\"unarmed\"]}",
+    "{\"baseType\":\"jaws\",\"category\":\"unarmed\",\"damage\":{\"base\":{\"damageType\":\"piercing\",\"dice\":1,\"die\":\"d8\"}},\"key\":\"Strike\",\"predicate\":[\"animal-feature:jaws\"],\"range\":null,\"traits\":[\"magical\",\"unarmed\"]}",
+    "{\"key\":\"BaseSpeed\",\"predicate\":[\"animal-feature:fish-tail\"],\"selector\":\"swim\",\"value\":\"@actor.system.movement.speeds.land.value\"}",
+    "{\"key\":\"BaseSpeed\",\"predicate\":[\"animal-feature:wings\"],\"selector\":\"fly\",\"value\":\"@actor.system.movement.speeds.land.value\"}",
+    "{\"key\":\"Sense\",\"predicate\":[\"animal-feature:owl-eyes\"],\"selector\":\"darkvision\"}"
+   ]
+  },
+  "spells:WkqamCF8r4O5Gh0n": {
+   "flavor": [
+    "You coat yourself in nature's power."
+   ],
+   "unplayed": [
+    "the spell gains that trait"
+   ],
+   "printed": [
+    "says: you become completely covered by armor formed from that element, gaining a and resistance 5 to two types of damage based on the element you choose.",
+    "{\"key\":\"FlatModifier\",\"selector\":\"ac\",\"type\":\"circumstance\",\"value\":1}",
+    "{\"key\":\"Resistance\",\"type\":\"{item|flags.system.rulesSelections.element.firstResistance}\",\"value\":\"5 * floor((@item.level - 2) / 2)\"}"
+   ]
+  },
+  "spells:GUnw9YXaW3YyaCAU": {
+   "flavor": [
+    "You make subtle changes to your body to adapt to the situation."
+   ],
+   "unplayed": [
+    "If you are in water, you become able to breathe water.",
+    "If you are in an environment of severe heat or severe cold, you are protected from the effects of severe heat or severe cold, and the spell lasts 10 minutes."
+   ],
+   "printed": [
+    "says: if it's too dark for you to see, you gain .",
+    "says: if you are in water, you gain a swim speed equal to half your speed.",
+    "{\"key\":\"BaseSpeed\",\"predicate\":[\"adapt-self:swim\"],\"selector\":\"swim\",\"value\":\"round(@actor.system.movement.speeds.land.value/2)\"}"
+   ]
+  },
+  "spells:pSepsfCrrAKuwA0N": {
+   "flavor": [
+    "You magically augment your body with clockwork parts and magitech innovations."
+   ],
+   "unplayed": [
+    "You can Dismiss the spell.",
+    "and double the distance you Leap"
+   ],
+   "printed": [
+    "Heightened (3rd) The ablative plating's resistance increases to 2. The clockwork fist is a +1 striking weapon.",
+    "Heightened (5th) The ablative plating's resistance increases to 3, and the clockwork fist is a +2 striking weapon.",
+    "Heightened (7th) The ablative plating's resistance increases to 4, and the clockwork fist is a +2 greater striking weapon.",
+    "Heightened (9th) The ablative plating's resistance increases to 5 and the clockwork fist is a +3 major striking weapon.",
+    "says: you gain a clockwork fist unarmed attack, which has the agile, finesse, and free-hand traits and deals 1d6 bludgeoning damage.",
+    "{\"category\":\"unarmed\",\"damage\":{\"base\":{\"damageType\":\"bludgeoning\",\"dice\":1,\"die\":\"d6\"}},\"key\":\"Strike\",\"predicate\":[\"augmented-body:clockwork-arm\"],\"traits\":[\"agile\",\"finesse\",\"free-hand\",\"unarmed\"]}",
+    "{\"itemId\":\"{item|id}\",\"key\":\"ItemAlteration\",\"mode\":\"upgrade\",\"predicate\":[\"augmented-body:clockwork-arm\"],\"property\":\"runes-potency\",\"value\":\"ternary(gte(@item.level,9),3,ternary(gte(@item.level,5),2,ternary(gte(@item.level,3),1,0)))\"}",
+    "{\"itemId\":\"{item|id}\",\"key\":\"ItemAlteration\",\"mode\":\"upgrade\",\"predicate\":[\"augmented-body:clockwork-arm\"],\"property\":\"runes-striking\",\"value\":\"ternary(gte(@item.level,9),3,ternary(gte(@item.level,7),2,ternary(gte(@item.level,3),1,0)))\"}",
+    "{\"key\":\"Resistance\",\"predicate\":[\"augmented-body:ablative-plating\"],\"type\":\"physical\",\"value\":\"ceil(@item.level/2)\"}"
+   ]
+  },
+  "spells:VACvA5VRbddjt5s9": {
+   "flavor": [
+    "With enchanted gusto, you encourage yourself to get things done and share your motivation with your allies."
+   ],
+   "unplayed": [
+    "During the spell's duration, an ally who observed you Casting this Spell and was within 30 feet when you did so can take a single action, which has the concentrate trait, to gain the same bonus you chose until the start of their next turn.",
+    "Using this spell to influence someone in a social situation is typically considered a faux pas, negating the benefit on Charisma-based skills if the subject of the check observed you casting the spell."
+   ],
+   "printed": [
+    "{\"key\":\"FlatModifier\",\"selector\":\"{item|flags.system.rulesSelections.infectiousEnthusiasm}\",\"type\":\"status\",\"value\":1}"
+   ]
   }
  }
 }

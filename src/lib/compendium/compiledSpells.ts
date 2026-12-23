@@ -3,7 +3,7 @@ import type {CompendiumSpell} from '../pf2eRulesCompendium';
 import type {SpellEntry,SpellRankProfile} from '../../types/pf2e';
 import type {Json} from '../rules/core/contracts';
 import type {CompiledDefenseMember} from '../rules/effects/compiledDamageDefenses';
-import {baseSpeedSelector,landSpeedShareSelector,DARKVISION_GRANT,type CompiledEffectDefinition,type CompiledMember,type GrantedMovement} from '../rules/effects/compiledEffects';
+import {PUBLISHED_RULE,baseSpeedSelector,landSpeedShareSelector,DARKVISION_GRANT,type CompiledEffectDefinition,type CompiledMember,type GrantedMovement} from '../rules/effects/compiledEffects';
 import type {CompiledRecurringHealingMember} from '../rules/effects/compiledRecurringHealing';
 import {findCompiledEntry} from '../rules/imports/compiledEntries';
 import {resolveSpellRankProfile} from '../rules/integration/spellRankProfiles';
@@ -16,8 +16,11 @@ export type TimedGrant=
  |{readonly kind:'damage-defense';readonly defense:'resistance'|'weakness';readonly damageType:string;readonly value:number;readonly exceptMaterials?:readonly string[]}
  |{readonly kind:'speed';readonly movement:GrantedMovement;readonly feet:number|'land-speed';readonly atLeast?:'land-speed'}
  |{readonly kind:'sense';readonly sense:'darkvision'}
- |{readonly kind:'fast-healing';readonly value:number;readonly heals:CompiledRecurringHealingMember['eligibility']};
-interface Benefit {readonly target:'self'|'creature';readonly rangeFt:number;readonly only?:'living'|'undead';readonly ranks:readonly {readonly rank:number;readonly seconds:number;/** Who this rank reaches, where that differs from the spell's own Target line. */readonly reach?:{readonly target:'creature';readonly rangeFt:number};readonly grants:readonly TimedGrant[]}[]}
+ |{readonly kind:'fast-healing';readonly value:number;readonly heals:CompiledRecurringHealingMember['eligibility']}
+ /** A rule of the published effect, played by the readers of owned feat rules. */
+ |{readonly kind:'rule';readonly rule:Readonly<Record<string,unknown>>};
+export interface GrantChoice {readonly key:string;readonly label:string;readonly grants:readonly TimedGrant[]}
+interface Benefit {readonly target:'self'|'creature';readonly rangeFt:number;readonly only?:'living'|'undead';readonly ranks:readonly {readonly rank:number;readonly seconds:number;/** Who this rank reaches, where that differs from the spell's own Target line. */readonly reach?:{readonly target:'creature';readonly rangeFt:number};readonly grants:readonly TimedGrant[];/** What the caster picks one of. */readonly choices?:readonly GrantChoice[]}[]}
 
 /** Entries the primitive spell programs play; the rest carry their timed effect on the spell. */
 const played=new Set(programs.records.map(r=>r.sourceId));
@@ -37,8 +40,9 @@ export const isPlayedFromEntry=(sourceId:string|undefined):boolean=>isTimedBuffS
 /** Whether another creature can receive this timed spell and its entry, not a primitive program, plays it. */
 export const isCompiledAllySpell=(sourceId:string|undefined):boolean=>!played.has(sourceId??'')&&benefitOf(sourceId)?.data.target==='creature';
 
-export function membersOf(sourceId:string,grant:TimedGrant,index:number):CompiledMember[]{
+export function membersOf(sourceId:string,grant:TimedGrant,index:number,rank?:number):CompiledMember[]{
  const id=sourceId+'/rule:'+index,fact=(selector:string,value=1):CompiledMember=>({id:id+'/'+selector,kind:'modifier',selectors:[selector],type:'untyped',value,predicate:{all:[]},requiresEffectTraits:false});
+ if(grant.kind==='rule'){if(!rank)throw Error('A published rule needs the rank of its cast');return [fact(PUBLISHED_RULE,rank)];}
  if(grant.kind==='sense')return [fact(DARKVISION_GRANT)];
  // Whichever is greater: the movement owner takes the best of the two.
  if(grant.kind==='speed')return [...(grant.feet==='land-speed'?[]:[fact(baseSpeedSelector(grant.movement),grant.feet)]),...(grant.feet==='land-speed'||grant.atLeast?[fact(landSpeedShareSelector(grant.movement))]:[])];
@@ -47,19 +51,27 @@ export function membersOf(sourceId:string,grant:TimedGrant,index:number):Compile
  const {traits,...modifier}=grant;
  return [{id,...modifier,predicate:traits?{any:traits.map(t=>({option:'effect:trait:'+t}))}:{all:[]},requiresEffectTraits:!!traits}];
 }
+/** Each choice's members, numbered on after what the spell always gives. */
+function choicesOf(sourceId:string,row:Benefit['ranks'][number]){
+ let at=row.grants.length;
+ return row.choices!.map(({key,label,grants})=>({key,label,members:grants.flatMap(g=>membersOf(sourceId,g,at++,row.rank))}));
+}
 /** The spell as its compiled entry plays it, or undefined when it has none
  * or the caster cannot have it this way. */
 export function compiledTimedSpell(hit:CompendiumSpell|null,rank:number,tradition:SpellEntry['tradition'],isFocus:boolean,isInnate:boolean,effectiveRank=rank):SpellEntry|undefined{
  const benefit=benefitOf(hit?.sourceId),sourceId=hit?.sourceId;
  if(!hit||!sourceId||!benefit||played.has(sourceId)||hit.rm!==1||hit.n!==benefit.action.source.name||isFocus!==!!hit.fo||isFocus&&isInnate||!isInnate&&!isFocus&&!hit.tr.includes(tradition))return;
+ // A cantrip is known at rank 0 and cast at half its caster's level.
+ const cantrip=hit.t.includes('cantrip');
+ if(cantrip&&rank!==0)return;
  const {action,data}=benefit,actions=action.costs[0].amount as 1|2|3,targetType=data.target==='self'?'self' as const:'singleAlly' as const;
  const rankProfiles:SpellRankProfile[]=data.ranks.map(row=>{
   const compiledEffect:CompiledEffectDefinition={source:{id:sourceId,kind:'spell',name:hit.n,origin:hit.src},...(data.only?{recipient:data.only}:{}),
-   duration:{kind:'origin-start-or-elapsed',seconds:row.seconds,rounds:row.seconds/6},members:row.grants.flatMap((g,i)=>membersOf(sourceId,g,i))},reach=row.reach?{targetType:'singleAlly' as const,rangeFt:row.reach.rangeFt}:{targetType,rangeFt:data.rangeFt};
+   duration:{kind:'origin-start-or-elapsed',seconds:row.seconds,rounds:row.seconds/6},members:row.grants.flatMap((g,i)=>membersOf(sourceId,g,i,row.rank)),...(row.choices?{choices:choicesOf(sourceId,row)}:{})},reach=row.reach?{targetType:'singleAlly' as const,rangeFt:row.reach.rangeFt}:{targetType,rangeFt:data.rangeFt};
   return {rank:row.rank,mode:'fixed',variants:[{actions,...reach,compiledEffect}]};
  });
- const result=resolveSpellRankProfile({id:tradition+'-'+rank+'-'+hit.n.toLowerCase().replace(/[^a-z0-9]/g,'_'),name:hit.n,rank,tradition:isFocus?'focus':isInnate?'innate':tradition,isInnate,isFocus,isCantrip:false,
-  actions,targetType,rangeFt:data.rangeFt,description:hit.d,sourceBook:hit.src,publishedSpellSourceId:sourceId,traits:hit.t,rankProfiles,manualOnly:false,ruleStatus:'automated'},isFocus?effectiveRank:rank);
+ const result=resolveSpellRankProfile({id:tradition+'-'+rank+'-'+hit.n.toLowerCase().replace(/[^a-z0-9]/g,'_'),name:hit.n,rank,tradition:isFocus?'focus':isInnate?'innate':tradition,isInnate,isFocus,isCantrip:cantrip,
+  actions,targetType,rangeFt:data.rangeFt,description:hit.d,sourceBook:hit.src,publishedSpellSourceId:sourceId,traits:hit.t,rankProfiles,manualOnly:false,ruleStatus:'automated'},isFocus||cantrip?effectiveRank:rank);
  return result.ok?result.spell:undefined;
 }
 /** A battle form spell. The cast asks which form; `battleForms.ts` plays it. */
