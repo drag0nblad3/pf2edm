@@ -2,7 +2,8 @@
 // Strikes with the etched weapon, or wears the etched armor, with every die
 // known. What a rune must do comes from its raw text (and its pinned Foundry
 // rule where it has one), read separately from the compiler.
-import {dispatchCombatAction,initialCombatantSnapshot,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
+import {dispatchCombatAction,initialCombatantSnapshot,resumeCombatAction,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
+import {combatPromptDecision,pendingCombatPrompt} from '../src/lib/rules/integration/combatPrompt';
 import {ARMOR_PROPERTY_RUNE_SPECS,WEAPON_PROPERTY_RUNE_SPECS,armorAcceptsPropertyRune,weaponAcceptsPropertyRune,weaponPropertyRuneEntry} from '../src/lib/rules/integration/propertyRuneCatalog';
 import {settleCombatConditionList} from '../src/lib/rules/integration/combatConditionGrants';
 import {applyCombatDamage} from '../src/lib/rules/integration/combatDamage';
@@ -22,7 +23,7 @@ export interface PublishedRune {
  extra?:[string,string|undefined];types?:readonly (readonly string[])[];
  persistent?:{formula:string;type:string;undead:boolean;criticalOnly:boolean};
  critical?:readonly Condition[];save?:{dc:number;fail:Condition;worse?:number};
- on19?:boolean;quickened?:boolean;touch?:boolean;merciful?:boolean;returning?:boolean;arc?:number;shield?:string;mental?:boolean;
+ on19?:boolean;quickened?:boolean;touch?:boolean;merciful?:boolean;returning?:boolean;/** Its wielder picks between the rune's effect and the specialization. */either?:boolean;arc?:number;shield?:string;mental?:boolean;
  skill?:{name:string;value:number;only?:readonly string[]};recovery?:{ordinary:number;assisted:number|'automatic'};resistance?:number;
 }
 export function publishedRune(doc:SourceDoc):PublishedRune{
@@ -42,6 +43,7 @@ export function publishedRune(doc:SourceDoc):PublishedRune{
  if(/can harm creatures without physical form|same effects as a ghost touch rune/i.test(text))set({touch:true});
  if(/has the nonlethal trait and can't be used to make a lethal attack/.test(text))set({merciful:true});
  if(/flies back to your hand after the Strike/.test(text))set({returning:true});
+ if(/you choose whether to use it or the merciful effect/.test(text))set({either:true});
  if(/arcs out to deal an equal amount of electricity damage to up to two other creatures/.test(text))set({arc:2});
  const shield=/takes (\d+d\d+) acid damage.*shield raised, the shield takes this damage instead/.exec(text);
  if(shield)set({shield:shield[1]});
@@ -85,12 +87,13 @@ function checkWeaponRune(entry:CompiledEntry,random:RandomSource,trials:number,e
  try{facts();}catch(error){return {trials:1,accepted:0,disrupted:0,gaps:[],failures:[entry.sourceId+': '+(error instanceof Error?error.message:String(error))]};}
  for(let trial=0;trial<trials;trial++){
   const natural=1+pick(20),face=pick(2),saved=1+pick(20),ac=[20,24,29,37][pick(4)],spec=specs[pick(specs.length)],raised=random.next()<0.5,brave=random.next()<0.2,ghost=random.next()<0.3,etched=!!expect.returning||random.next()<0.85;
+  const specialized=!!expect.either&&random.next()<0.6;
   const nature=pick(4),traits=nature===0?['undead']:nature===1&&expect.types?[...spec.targetTraits!].slice(0,1):nature===2?['humanoid']:['animal'];
   // Only a thrown weapon can show that it comes back. Play has no way to throw one without the rune.
   const thrown=!!expect.returning,runes=etched?[weaponPropertyRuneEntry(spec),...(expect.merciful?[weaponPropertyRuneEntry(WEAPON_PROPERTY_RUNE_SPECS.wounding)]:[])]:[];
   const weapon={id:'blade',name:thrown?'Dagger':'Longsword',...(thrown?{equipmentSourceId:dagger.id,rangeIncrementFt:10}:{}),group:thrown?'knife':'sword',weaponCategory:thrown?'simple':'martial',attackBonus:18,potency:1,striking:0,attackAttribute:'str',damageDice:1,damageDie:thrown?4:8,damageBonus:4,
    damageType:thrown?'piercing':'slashing',propertyRunes:runes,isRanged:thrown,reachFt:5,reload:0,loaded:true,traits:thrown?['Agile','Finesse','Thrown 10 ft.','Versatile S']:['Versatile P']} as unknown as WeaponAttack;
-  const owner=person({id:'owner',side:'pc',x:2,weapons:[weapon],heldWeaponHands:{blade:1},freeHands:1,className:'Fighter',playerAttributes:{str:4,dex:3,con:2,int:0,wis:1,cha:0},hasCritSpecialization:false} as Partial<Combatant>);
+  const owner=person({id:'owner',side:'pc',x:2,weapons:[weapon],heldWeaponHands:{blade:1},freeHands:1,className:'Fighter',playerAttributes:{str:4,dex:3,con:2,int:0,wis:1,cha:0},hasCritSpecialization:specialized} as Partial<Combatant>);
   const foe=person({id:'foe',x:3,ac,traits:[...traits,...(ghost?['incorporeal']:[])],...(ghost?{resistances:[{type:'all',value:5}]}:{}),...(brave?{immunities:['mental']}:{}),...(raised?{shieldHeld:true,shield:{name:'Steel Shield',acBonus:2,hardness:5,maxHp:200,currentHp:200,brokenThreshold:100},conditions:[{name:'Shield Raised'}]}:{})} as Partial<Combatant>);
   const state=[owner,foe,person({id:'near',x:4}),person({id:'aside',x:3,y:2}),person({id:'friend',side:'pc',x:3,y:5}),person({id:'far',x:7})];
   const [count,die]=etched&&expect.extra?sides(expect.extra[0]):[0,0],matches=!!count&&(!expect.types||spec.targetTraits!.some(t=>traits.includes(t))),faces=[[weapon.damageDie,1] as const,...(matches?[[die,count] as const]:[])];
@@ -99,12 +102,23 @@ function checkWeaponRune(entry:CompiledEntry,random:RandomSource,trials:number,e
   const weaponDice=faces.reduce((sum,[,n])=>sum+n,0);let rolled=0;
   const next=()=>{const at=rolled++;return at===0?(natural-0.5)/20:at<=weaponDice?(face?0.999:0):etched&&expect.save?(saved-0.5)/20:face?0.999:0;};
   try{
-   const run=dispatchCombatAction(initialCombatantSnapshot(state),strikeRequest('fuzz-'+trial,'owner','foe','blade',expect.merciful?false:undefined),0,geometry,{next});
+   let run=dispatchCombatAction(initialCombatantSnapshot(state),strikeRequest('fuzz-'+trial,'owner','foe','blade',expect.merciful?false:undefined),0,geometry,{next}),mercy=!specialized,asked=0;
+   const arced:string[]=[];
+   for(;run.snapshot.pending&&asked<6;asked++){
+    const prompt=pendingCombatPrompt(run.snapshot)!,choice=prompt.choices[pick(prompt.choices.length)];
+    if(!prompt.requiredChoice||prompt.reactorId!=='owner')throw Error('asked the wrong thing');
+    if(expect.arc){
+     same('creatures offered',prompt.choices.flatMap(c=>c.targetId??[]).sort(),['aside','friend','near'].filter(id=>!arced.includes(id)));
+     if(choice.targetId)arced.push(choice.targetId);
+    }else mercy=/merciful/.test(choice.label);
+    run=resumeCombatAction(JSON.parse(JSON.stringify(run.snapshot)),combatPromptDecision(prompt,choice.id),run.snapshot.revision,geometry,{next});
+   }
    ran++;
    if(run.route.route!=='resolver'||run.route.result.status!=='completed')throw Error('Strike did not settle');
    const defended=ac+(raised?2:0),plain=degreeOf(natural,natural+18,defended),degree=etched&&expect.on19&&natural===19&&plain===2?3:plain,hit=degree>1,critical=degree===3;
    const after=run.snapshot.state,of=(id:string)=>after.find(c=>c.id===id)!,target=of('foe');
    seen.add(degree);
+   if(asked>0!==(etched&&critical&&(!!expect.arc||specialized)))throw Error(asked?'asked without a reason':'the choice was made for the player');
    const change=run.snapshot.receipts.at(-1)!.changes.find(c=>c.type==='strike.damage')?.data as {nonlethal?:boolean;damageSource?:{ghostTouch?:boolean}}|undefined;
    if(hit){
     same('ghost touch',change?.damageSource?.ghostTouch===true,etched&&!!expect.touch);
@@ -116,8 +130,10 @@ function checkWeaponRune(entry:CompiledEntry,random:RandomSource,trials:number,e
    const undead=nature===0,want:string[]=[],show=(name:string,value?:number)=>name+(value?' '+value:'');
    const p=etched?expect.persistent:undefined;
    if(p&&hit&&(critical||!p.criticalOnly)&&(!p.undead||undead))want.push('Persistent Damage '+(critical&&!p.criticalOnly?doubled(p.formula):p.formula)+' '+p.type);
-   const suffers=!etched||!critical||expect.mental&&brave?[]:[...expect.critical??[],...(expect.save&&degreeOf(saved,saved+10,expect.save.dc)<2?[{...expect.save.fail,...(expect.save.worse&&degreeOf(saved,saved+10,expect.save.dc)===0?{rounds:expect.save.worse}:{})}]:[])].filter(c=>!c.undead||undead);
+   const suffers=!etched||!critical||!mercy||expect.mental&&brave?[]:[...expect.critical??[],...(expect.save&&degreeOf(saved,saved+10,expect.save.dc)<2?[{...expect.save.fail,...(expect.save.worse&&degreeOf(saved,saved+10,expect.save.dc)===0?{rounds:expect.save.worse}:{})}]:[])].filter(c=>!c.undead||undead);
    want.push(...suffers.map(c=>show(c.name,c.value)));
+   // The sword specialization.
+   if(critical&&specialized&&!(etched&&mercy))want.push('Off-Guard');
    const shown=(c:Combatant)=>c.conditions.filter(k=>k.name!=='Shield Raised').map(k=>k.name==='Persistent Damage'?k.name+' '+k.damageFormula+' '+k.damageType:show(k.name,k.value)).sort().join('; ');
    same('target',shown(target),want.sort().join('; '));
    for(const c of suffers){
@@ -130,9 +146,8 @@ function checkWeaponRune(entry:CompiledEntry,random:RandomSource,trials:number,e
      if(has(tickConditionDurations(later,['owner'],'end').combatants))throw Error(c.name+' outlasted the next turn');
     }
    }
-   const lost=(id:string)=>900-of(id).currentHp,arcs=['near','aside'].filter(id=>lost(id));
-   same('friend and distant creature',[lost('friend'),lost('far')],[0,0]);
-   same('arcs',arcs.map(lost),etched&&critical&&expect.arc?Array.from({length:expect.arc},()=>bonus*times):[]);
+   if(arced.length>(expect.arc??0))throw Error('arcs to '+arced.length+' creatures');
+   for(const id of ['near','aside','friend','far'])same('damage to '+id,900-of(id).currentHp,arced.includes(id)?bonus*times:0);
    const [dice,size]=sides(expect.shield??'0d1');
    if(raised)same('shield damage',200-target.shield!.currentHp,etched&&critical&&expect.shield?Math.max(0,dice*(face?size:1)-5):0);
    if(thrown)same('thrown weapon in hand',of('owner').heldWeaponHands?.blade===1&&of('owner').weapons[0].loaded!==false,true);

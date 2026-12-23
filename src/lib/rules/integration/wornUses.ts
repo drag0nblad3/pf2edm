@@ -1,0 +1,165 @@
+import type {Combatant,InventoryItemEntry} from '../../../types/pf2e';
+import type {ActionDefinition,ActionRequest,EffectDefinition,RuleSource,StateChange} from '../core/contracts';
+import type {EffectHandler} from '../core/effectRegistry';
+import {lookupEquipment} from '../../equipmentCompendium';
+import {allCompiledUses,compiledUses,type CompiledUse} from '../effects/compiledUses';
+import {combatActionRestrictions} from './combatConditionProjection';
+import {settleCombatConditionGrants} from './combatConditionGrants';
+import {reconcileAquaticBreath} from './aquaticBreath';
+import {ALL_SKILLS} from '../../pf2eRules';
+import {cannotAct} from '../../combatEngine';
+import {withinCreatureReach} from '../combat/gridGeometry';
+import {checkCreatureLine} from '../combat/visibility';
+import {vitalityEffectMode} from '../../spellEffects';
+import {manipulateSequenceEffect} from './manipulateSequenceDefinitions';
+import {combatReactionEligible,spendCombatReaction} from './combatReactionDebit';
+import {absoluteActionReady} from './timedActionCooldown';
+import {wornItemGrant} from './timedConsumableEffects';
+import type {StrikeGeometry} from './atomicStrike';
+
+/** What worn items do when activated. Each comes from the item's compiled
+ * entry and composes the ordinary action debit, Manipulate sequence, healing,
+ * modifier and timed-grant owners; spells an item casts belong to
+ * itemSpellActivation.ts. */
+type Row=Pick<StrikeGeometry,'turnOwnerId'>&Partial<StrikeGeometry>;
+export const WORN_TIMED_GRANT='worn.timed-grant';
+const combatUse=(u:CompiledUse)=>u.kind==='action'&&!u.spell;
+const uses:readonly CompiledUse[]=allCompiledUses.filter(combatUse),byId=new Map(uses.map(u=>[u.id,u]));
+export const wornUseActionIds:readonly string[]=uses.map(u=>u.id);
+const bySource=new Map(uses.map(u=>[u.sourceId,u.id]));
+if(bySource.size!==uses.length)throw Error('An item has two combat uses');
+/** The healing and modifier owners know only the source; it names one use. */
+export const wornUseOf=(sourceId:string):string|undefined=>bySource.get(sourceId);
+const itemName=(u:CompiledUse)=>lookupEquipment(u.sourceId)?.n;
+function useEffects(u:CompiledUse):EffectDefinition[]{
+ const steps=u.traits.includes('manipulate')?[manipulateSequenceEffect(u.id+':touch',['interact'])]:[];
+ if(u.heal)return [...steps,{id:u.id+':heal',type:'primitive.native-healing',scope:'target',data:{recipient:'recipient',formula:u.heal,magical:true,healingPolarity:'vitality'}}];
+ if(u.timed)return [...steps,{id:u.id+':grant',type:WORN_TIMED_GRANT,scope:'target',data:{}}];
+ const {value,againstFear,seconds}=u.checkBonus!,bonus=(id:string,selectors:string[],amount:number,effectTrait:string|null):EffectDefinition=>
+  ({id:u.id+':'+id,type:'primitive.native-timed-modifier',scope:'target',data:{recipient:'recipient',selectors,value:amount,type:'status',rounds:seconds/6,effectTrait}});
+ return [...steps,bonus('bonus',['attack','fortitude','reflex','will','perception',...ALL_SKILLS.map(s=>s.key)],value,null),...(againstFear?[bonus('fear',['fortitude','reflex','will'],againstFear,'fear')]:[])];
+}
+/** The healing itself carries the healing and vitality traits. */
+const useTraits=(u:CompiledUse)=>[...new Set([...u.traits,...(u.heal?['healing','vitality']:[])])];
+export const wornUseDefinitions:readonly ActionDefinition[]=uses.map(u=>({id:u.id,source:{id:u.sourceId,name:u.name,kind:'item',origin:'worn-item:'+u.sourceId},automation:'automated',
+ traits:{action:useTraits(u).map(id=>({id}))},costs:[{id:u.id+':action',resource:'actions',amount:u.cost}],target:{kind:'creature',min:1,max:1},effects:useEffects(u)}));
+
+/** Two bonuses of one use, such as one doubled against fear, are kept as two
+ * groups: a live source holds one group. */
+export function wornModifierSource(action:ActionDefinition,effect:EffectDefinition):{source:RuleSource;memberId:string}{
+ const id=effect.data.effectTrait===null?action.source.id:action.source.id+'#'+effect.data.effectTrait;
+ return {source:{...action.source,id},memberId:id+'/rule:'+effect.id};
+}
+/** The item, when it is worn and ready to be activated in an encounter. */
+export function wornUseSource(item:InventoryItemEntry):string|undefined{
+ const all=compiledUses(item.equipmentSourceId).filter(u=>!u.spell&&!u.feint),source=lookupEquipment(item.equipmentSourceId??'');
+ return all.length&&item.name===source?.n&&item.quantity===1&&item.carryState==='worn'&&(item.invested||!all[0].invested)&&!item.containerId&&!item.linkedWeaponId&&!item.linkedShield&&!item.linkedConsumableId?item.equipmentSourceId:undefined;
+}
+function links(actor:Combatant,sourceId:string){
+ if(actor.side!=='pc'||actor.masterCombatantId||!compiledUses(sourceId).length)return [];
+ const items=actor.carriedItems??[],name=lookupEquipment(sourceId)?.n;
+ return items.filter(i=>i.wornUseSourceId===sourceId&&i.name===name&&!i.drawAllowed&&!i.borrowed&&!i.initialContainerId&&!actor.heldItemHands?.[i.id]&&items.filter(k=>k.id===i.id).length===1);
+}
+/** One matching item. Two worn copies are ambiguous, so neither is offered. */
+function link(actor:Combatant,sourceId:string){const found=links(actor,sourceId);return found.length===1?found[0]:undefined;}
+/** The actor's cooldown ledger persists across encounters and is cleared by
+ * committed daily preparations. A key names one physical item and one use. */
+const useKey=(id:string,u:CompiledUse)=>'worn-item:'+JSON.stringify([id,u.id]);
+const untilPreparations=Number.MAX_SAFE_INTEGER;
+export const WORN_USE_SPEND='resource.worn-item-use';
+function ready(actor:Combatant,u:CompiledUse,now:number|undefined){
+ const item=link(actor,u.sourceId);
+ if(!item||u.every===undefined)return item;
+ const key=useKey(item.id,u);
+ return (u.every==='day'?actor.daily?.actionReadyAt?.[key]===undefined:absoluteActionReady(actor.daily,key,now,u.every,true))?item:undefined;
+}
+function spent(actor:Combatant,u:CompiledUse,itemId:string,now:number|undefined):Combatant{
+ // Without a clock a timed use waits for daily preparations rather than renew early.
+ return u.every===undefined?actor:{...actor,daily:{...actor.daily,actionReadyAt:{...actor.daily?.actionReadyAt,[useKey(itemId,u)]:u.every==='day'||now===undefined?untilPreparations:now+u.every}}};
+}
+/** Whether this use can affect this creature now. Payment also checks that the
+ * use is ready; the effect stage runs after it was spent. */
+export function wornUseEligible(state:readonly Combatant[],originId:string,targetId:string,actionId:string,g?:Row):boolean{
+ const u=byId.get(actionId),a=state.find(c=>c.id===originId),t=state.find(c=>c.id===targetId);
+ if(!u||!a||!t||g&&g.turnOwnerId!==a.id||!link(a,u.sourceId)||cannotAct(a)||a.conditions.some(c=>['Confused','Fleeing','Controlled'].includes(c.name))||combatActionRestrictions(a,{id:u.id,traits:useTraits(u)}).length)return false;
+ if(u.timed)return a.id===t.id&&!!wornItemGrant(u.sourceId,g?.nowSeconds,a.id);
+ if(t.side==='enemy'||t.defeated||t.mergedFamiliar||!withinCreatureReach(a,t,5)||a.id!==t.id&&!!g?.tileMap&&checkCreatureLine(a,t,g.tileMap,5,true).blocked)return false;
+ return u.heal?!t.immunities?.includes('healing')&&vitalityEffectMode('vitality',t,true)==='heal':!t.masterCombatantId&&!t.immunities?.some(i=>u.traits.includes(i.toLowerCase()));
+}
+export function wornUseIssue(state:readonly Combatant[],actorId:string,targetId:string,actionId:string,g?:StrikeGeometry):string|undefined{
+ const a=state.find(c=>c.id===actorId),u=byId.get(actionId);
+ if(!a||!g||!u||!ready(a,u,g.nowSeconds))return 'Requires an unused worn item on your turn';
+ if(!wornUseEligible(state,actorId,targetId,actionId,g))return u.timed?'Requires the wearer as target on your turn':u.heal?'Requires a willing living adjacent ally on your turn':'Requires a willing creature within reach on your turn';
+}
+export function wornUsePayment(actor:Combatant,definition:ActionDefinition,transactionId:string,now?:number):StateChange{
+ const u=byId.get(definition.id),item=u&&ready(actor,u,now);
+ if(!item)throw Error('Worn item use unavailable');
+ return {id:transactionId+':item-use',type:WORN_USE_SPEND,entityId:actor.id,source:definition.source,data:{itemId:item.id,actionId:definition.id,transactionId}};
+}
+export function applyWornUseSpend(state:readonly Combatant[],change:StateChange,g?:StrikeGeometry):Combatant[]{
+ const a=state.find(c=>c.id===change.entityId),u=byId.get(String(change.data.actionId)),item=a&&u&&ready(a,u,g?.nowSeconds);
+ if(!a||!u||!item||g?.turnOwnerId!==a.id||change.source.kind!=='item'||change.source.id!==u.sourceId||
+  change.data.itemId!==item.id||typeof change.data.transactionId!=='string'||change.id!==change.data.transactionId+':item-use')throw Error('Unbound worn item use');
+ return state.map(c=>c.id===a.id?spent(a,u,item.id,g.nowSeconds):c);
+}
+/** The wearer's own timed grant, such as a Speed bonus or darkvision. */
+export function createWornTimedGrantHandler(g:StrikeGeometry):EffectHandler<Combatant[]>{
+ const bound=(state:readonly Combatant[],actorId:string,targetId:string|undefined,actionId:string)=>targetId===actorId&&!!byId.get(actionId)?.timed&&wornUseEligible(state,actorId,actorId,actionId,g);
+ return {type:WORN_TIMED_GRANT,targetScoped:true,
+  validate(state,i){return bound(state,i.action.context.actorId,i.targetId,i.action.definition.id)?[]:[{code:'worn-grant-unavailable',ruleId:i.effect.id,message:'Requires the wearer on their turn'}];},
+  begin(state,i){
+   const actorId=i.action.context.actorId;
+   if(!bound(state,actorId,i.targetId,i.action.definition.id))throw Error('Unbound worn item grant');
+   return {status:'continue',events:[],trace:[],changes:[{id:i.occurrenceId+':grant',type:WORN_TIMED_GRANT,entityId:actorId,source:i.action.definition.source,data:{actionId:i.action.definition.id}}]};
+  }};
+}
+export function applyWornTimedGrant(state:readonly Combatant[],change:StateChange,g?:StrikeGeometry):Combatant[]{
+ const actionId=String(change.data.actionId),u=byId.get(actionId);
+ if(!g||!u?.timed||change.source.id!==u.sourceId||!wornUseEligible(state,change.entityId,change.entityId,actionId,g))throw Error('Unbound worn item grant');
+ const next=settleCombatConditionGrants([...state],change.entityId,[wornItemGrant(u.sourceId,g.nowSeconds,change.entityId)!]);
+ return u.timed.waterBreathing?next.map(c=>c.id===change.entityId?reconcileAquaticBreath(c,g.tileMap):c):next;
+}
+export function wornUseOptions(actor:Combatant,now?:number){
+ return uses.flatMap(u=>{const item=link(actor,u.sourceId);return item?[{id:u.id,name:itemName(u)??u.name,activationName:u.name,selfOnly:!!u.timed,itemId:item.id,cost:u.cost as 1|2|3,ready:!!ready(actor,u,now),sourceId:u.sourceId}]:[];});
+}
+export function wornUseRequest(id:string,actorId:string,targetId:string,activationId:string):ActionRequest{
+ return {id,actorId,actionId:activationId,targetIds:[targetId]};
+}
+
+/** A worn item that turns aside an ordinary ranged weapon hit. */
+export const MISSILE_DEFLECTION_ACTION='reaction:missile-deflection';
+export const WORN_REACTION_SPEND='strike.worn-item-reaction';
+const missileAction={id:MISSILE_DEFLECTION_ACTION,traits:['manipulate']};
+const deflections=allCompiledUses.filter(u=>u.deflect);
+/** The one the wearer would use. Copies do the same, so a use that returns in
+ * minutes goes before one that waits for tomorrow. */
+const deflection=(actor:Combatant,now:number|undefined)=>[...deflections].sort((a,b)=>Number(a.every==='day')-Number(b.every==='day')).find(u=>ready(actor,u,now));
+export function missileDeflectionReady(actor:Combatant,now?:number){
+ return !!deflection(actor,now)&&!actor.defeated&&!cannotAct(actor)&&
+  !actor.conditions.some(c=>['Grabbed','Confused','Controlled','Off-Guard'].includes(c.name))&&combatReactionEligible(actor,missileAction);
+}
+export function missileDeflectionPayment(actor:Combatant,eventId:string,now?:number):StateChange{
+ const u=deflection(actor,now),item=u&&ready(actor,u,now);
+ if(!item||!missileDeflectionReady(actor,now))throw Error('Missile deflection unavailable');
+ return {id:JSON.stringify([eventId,actor.id,MISSILE_DEFLECTION_ACTION])+':spend',type:WORN_REACTION_SPEND,entityId:actor.id,
+  source:{id:u.sourceId,name:u.name,kind:'item'},data:{itemId:item.id,eventId,...(now===undefined?{}:{nowSeconds:now})}};
+}
+export function applyWornReactionSpend(state:readonly Combatant[],change:StateChange):Combatant[]{
+ const actor=state.find(a=>a.id===change.entityId),d=change.data,now=typeof d.nowSeconds==='number'?d.nowSeconds:undefined;
+ if(!actor||!missileDeflectionReady(actor,now)||typeof d.eventId!=='string'||!d.eventId.endsWith(':window:check.degree:reactive-shield')||
+  JSON.stringify(missileDeflectionPayment(actor,d.eventId,now))!==JSON.stringify(change))throw Error('Unbound worn reaction debit');
+ const used=spent(actor,deflection(actor,now)!,String(d.itemId),now),paid=spendCombatReaction(actor,missileAction);
+ return state.map(a=>a.id===actor.id?{...paid,daily:used.daily}:a);
+}
+
+/** Free activations that join a Feint rather than take an action of their own.
+ * The shield must be held, raised and unbroken. */
+export function raisedSkillActivation(actor:Combatant,action:string){
+ const shield=actor.shield,u=action==='feint'?compiledUses(shield?.equipmentSourceId).find(x=>x.feint):undefined;
+ if(!u||itemName(u)!==shield!.name||actor.shieldHeld!==true||
+   shield!.currentHp<=(shield!.brokenThreshold??Math.floor(shield!.maxHp/2))||!actor.conditions.some(c=>c.name==='Shield Raised')||
+   combatActionRestrictions(actor,{id:u.id,traits:[...u.traits]}).length)return;
+ const key='worn-shield:'+u.sourceId+':'+action;
+ if(actor.daily?.actionReadyAt?.[key]!==undefined)return;
+ return {key,name:u.name,condition:u.feint!.condition};
+}

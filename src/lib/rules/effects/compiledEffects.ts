@@ -102,8 +102,9 @@ export function validateCompiledEffect(d:CompiledEffectDefinition):string|undefi
   if(!ordinary&&!penalty)return 'Unsupported creature effect definition';
  }
  if(d.source.kind==='item'){
-  const member=d.members[0];
-  if(d.source.id!=='equipment:BKdzb8hu3kZtKH3Z'||d.source.name!=='Bracelet of Dashing'||d.source.origin!=='reviewed-worn-daily:equipment:BKdzb8hu3kZtKH3Z'||d.duration.kind!=='origin-start-or-elapsed'||d.duration.rounds>10||d.duration.seconds!==d.duration.rounds*6||d.members.length!==1||member.kind!=='modifier'||member.id!==d.source.id+'/rule:'+d.source.id+':jangling-dash:speed'||member.type!=='status'||member.value!==10||member.selectors.length!==1||member.selectors[0]!=='land-speed'||member.requiresEffectTraits)return 'Unsupported item effect definition';
+// What a worn item grants when activated: one finite bonus for each group.
+  if(!/^worn-item:equipment:\w+$/.test(d.source.origin)||!d.source.id.startsWith(d.source.origin.slice(10))||d.duration.kind!=='origin-start-or-elapsed'||d.duration.rounds>10||d.duration.seconds!==d.duration.rounds*6||
+   d.members.length!==1||d.members[0].kind!=='modifier'||!['status','circumstance'].includes(d.members[0].type)||d.members[0].value<=0)return 'Unsupported item effect definition';
  }
  if(d.members.filter(m=>m.kind==='recurring-healing'&&m.temporaryHpOnSustain!==undefined).length>1)return 'Ambiguous Sustain temporary HP benefit';
  if(d.duration.kind==='actor-boundary'&&!(d.duration.subject==='origin'&&d.duration.boundary==='end'&&d.members.every(m=>m.kind==='recurring-healing'&&m.family==='regeneration')))return 'Unsupported fixed actor-boundary effect';

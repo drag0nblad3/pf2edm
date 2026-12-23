@@ -234,7 +234,7 @@
       "src/lib/ancestryReactions.ts: magic save reactions",
       "src/lib/rules/integration/combatDamage.ts: bone armor reaction",
       "src/lib/rules/integration/nativePrimitiveDamage.ts: native spell damage supplies geometry, publishes reaction save and damage events",
-      "src/lib/rules/integration/wornDailyActivations.ts: physical worn daily reaction spends the common reaction and daily ledger"
+      "src/lib/rules/integration/wornUses.ts: a worn item's compiled reaction spends the common reaction and its own daily or timed ledger"
     ]
   },
   {
@@ -1565,7 +1565,7 @@
     },
     "testCandidate": "tests/rules-effects-lifecycle.test.ts",
     "integrationEvidence": [
-      "src/lib/rules/integration/wornDailyActivations.ts: physical instance daily use for Healer's Touch and Jangling Dash"
+      "src/lib/rules/integration/wornUses.ts: one physical item's compiled use, limited by the day or by the clock"
     ]
   },
   {
@@ -4366,7 +4366,7 @@
     "id": "equipment.raised-skill-activation",
     "stage": "integrated",
     "implementation": {
-      "path": "src/lib/rules/integration/wornDailyActivations.ts",
+      "path": "src/lib/rules/integration/wornUses.ts",
       "symbol": "raisedSkillActivation"
     },
     "testCandidate": "tests/rules-social-skill-actions.cases.ts",
