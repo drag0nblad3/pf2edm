@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import {ownedCheckDegree,ownedCheckModifiers,ownedSkillDegree,withOwnedDegrees,type OwnedCheckOwner} from '../src/lib/rules/imports/ownedCheckRules';
-import {getEffectiveSave,resolveCombatSkillCheck,resolveRolledEffectSave} from '../src/lib/rules/combat/statistics';
+import {getEffectiveSave,maneuverDefenseDC,resolveCombatSkillCheck,resolveRolledEffectSave} from '../src/lib/rules/combat/statistics';
 import type {Combatant,DegreeOfSuccess,SaveKey} from '../src/types/pf2e';
 
-const OCCULT='feats:zPJ2NyMv97AfkN3P',ANKLE='feats:ifiaewasPbc091BQ',SNEAK='feats:2Nu4ZdKQM8hx8x5D';
+const OCCULT='feats:zPJ2NyMv97AfkN3P',ANKLE='feats:ifiaewasPbc091BQ',SNEAK='feats:2Nu4ZdKQM8hx8x5D',LEGS='feats:PeBz8f9h8Y4OFdws';
 const feat=(id:string,name:string,level:number,extra?:string)=>({id,publishedFeatSourceId:id,name,level,actions:'passive' as const,...(extra?{extra}:{})});
 const owner=(o:Partial<OwnedCheckOwner>):OwnedCheckOwner=>({id:'pc',side:'pc',level:20,feats:[],...o});
 const pc=(className:string,level:number,feats:readonly unknown[]=[])=>({id:'pc',name:'Hero',side:'pc',className,level,feats,conditions:[],weapons:[],skills:{athletics:10,stealth:10},skillRanks:{athletics:4,stealth:4},perception:5,saves:{fortitude:10,reflex:10,will:10}}) as unknown as Combatant;
@@ -64,6 +64,11 @@ const degree=(c:Combatant,save:SaveKey,natural:number,dc:number,traits:string[]=
  assert.equal(ownedSkillDegree(sneak,'stealth','sneak','failure','criticalFailure'),'criticalFailure');
  const existing=[{source:'native',from:'failure' as DegreeOfSuccess,to:'criticalSuccess' as DegreeOfSuccess}];
  assert.deepEqual(withOwnedDegrees(sneak,{kind:'skill',statistic:'stealth',action:'sneak'},existing),existing);
+}
+// a feat that protects against one action raises only the DC that action rolls against.
+{
+ const legs=pc('Fighter',12,[feat(LEGS,'Legs of Stone',12)]),plain=pc('Fighter',12);
+ for(const [save,action,more] of [['fortitude','shove',2],['reflex','trip',2],['reflex','disarm',0]] as const)assert.equal(maneuverDefenseDC(legs,save,action)-maneuverDefenseDC(plain,save,action),more,action);
 }
 // a condition only the printed text states keeps the source silent.
 {
