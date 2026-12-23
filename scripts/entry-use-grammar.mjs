@@ -6,7 +6,7 @@ import {saysMechanics} from './entry-linked-effect.ts';
 const time='([1-9][0-9]*) (minute|hour)s?',units={minute:60,hour:3600},span=(n,unit)=>Number(n)*units[unit];
 /** Traits an activation may add to those a consumable prints. */
 const itemTraits=['air','arcane','aura','cold','detection','divine','earth','electricity','emotion','fear','fire','force','healing','illusion','light','linguistic','mental','occult','olfactory','plant','polymorph','primal','teleportation','visual','vitality','water','wood'];
-const frequencies={'once per day':'day','once every 10 minutes':'PT10M','any number of times per day':undefined};
+const frequencies={'once per day':'day','once per hour':'PT1H','once per minute':'PT1M','once every 10 minutes':'PT10M','any number of times per day':undefined};
 /** Words before the effect that only describe it. None may set a condition. */
 const lead="(?:[a-z][a-z', -]*?(?:,| and) )?",hedge=/\b(?:if|unless|when|while|until|instead|except|but|only|can't|cannot|must)\b/;
 const spell='\\{\\{([^}]+)\\}\\}',rank='(?:an? |a )?(?:([1-9])(?:st|nd|rd|th)-rank )?';
@@ -90,8 +90,10 @@ function readEffect(text){
  return out;
 }
 /** @typedef {{name:string,kind:'action'|'reaction'|'free',amount:number,traits:string[],per?:string,trigger?:string,requirements?:string,effects:any[],unplayed:string[]}} ItemUse */
-/** @param {string} html @param {(html:string)=>string} plain @returns {ItemUse[]} */
-export function parseUses(html,plain){
+/** @param {string} html @param {(html:string)=>string} plain
+ * @param {(block:string,text:string)=>{effects:any[],unplayed:string[]}|undefined} [linked] reads a block that links an effect item
+ * @returns {ItemUse[]} */
+export function parseUses(html,plain,linked){
  const [passive,...blocks]=marked(html).split(/(?=<p>\s*<strong>\s*Activat)/),uses=[];
  for(const block of blocks){
   const head=/^<p>\s*<strong>\s*Activate(?:[—–-]([^<]*))?\s*<\/strong>([\s\S]*?)<\/p>/.exec(block);
@@ -102,7 +104,7 @@ export function parseUses(html,plain){
   if(plain(rest.slice(0,labels[0]?.index))||[...parts.keys()].some(k=>!['Frequency','Trigger','Requirements','Effect'].includes(k))||parts.size!==labels.length||!parts.get('Effect'))continue;
   const cost=parseActivation(plain(head[2]).replace(/^([123]|[adt])$/i,'$1 ()'),itemTraits),often=parts.get('Frequency'),line=often&&often.toLowerCase().replace(/[.;]$/,'');
   if(!cost||line!==undefined&&!Object.hasOwn(frequencies,line))continue;
-  const found=readEffect(parts.get('Effect'));
+  const found=readEffect(parts.get('Effect'))??(cost.kind==='action'?linked?.(block,parts.get('Effect')):undefined);
   if(found)uses.push({name:tidy(head[1]??'Activate'),...cost,...(line&&frequencies[line]?{per:frequencies[line]}:{}),trigger:parts.get('Trigger'),requirements:parts.get('Requirements'),effects:found.effects,unplayed:found.unplayed??[]});
  }
  const cantrip=innateCantrip(plain(passive));

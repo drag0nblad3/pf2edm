@@ -41,6 +41,7 @@ import equipmentCatalog from '../src/data/compendium/equipment.json';
 import {RuleRegistry} from '../src/lib/rules/core/ruleRegistry';
 import {triggerOptions} from '../src/lib/rules/core/triggerOptions.mjs';
 import {parseUses} from './entry-use-grammar.mjs';
+import {linkedUse} from './entry-linked-use';
 import {trainedRequirement} from './entry-talisman-grammar.mjs';
 import {insteadOfFalling,parseRequirement,parseTrigger} from './entry-triggers-grammar.mjs';
 
@@ -300,7 +301,7 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
   triggers.push({id:d.id+'/trigger:0',event:'check.degree',activation:'automatic',actionId:action.id,predicate:{all:[{option:triggerOptions.self},{option:triggerOptions.meleeStrike},{option:triggerOptions.hit}]}});
  }
  const flight=d.type==='feat'&&activation==='action'&&JSON.stringify(unresolved)===JSON.stringify(pair)?parseShortFlight(text,published,override?.flavor) as EffectDefinition[]|undefined:undefined;
- const used=use?.kind==='action'&&!triggers.length&&!injury&&(!unresolved.length||onlyToggle)?(linked&&!override?.unplayed?linkedUse(d,linked,withoutFlavor(itemText,override?.flavor)):undefined)??parseItemEffects(itemText,override)??lentUse(d,html.replace(linkOnly,'')):undefined;
+ const used=use?.kind==='action'&&!triggers.length&&!injury&&(!unresolved.length||onlyToggle)?(linked&&!override?.unplayed?linkedDose(d,linked,withoutFlavor(itemText,override?.flavor)):undefined)??parseItemEffects(itemText,override)??lentUse(d,html.replace(linkOnly,'')):undefined;
  const parsedEffects=(flight??venom??(unresolved.length&&!onlyToggle?undefined:triggers.length?parseEffects(use?itemText:text,override?.flavor,root?.name):injury?parseAfflictionEffects(itemText,override?.flavor):used?.effects)) as EffectDefinition[]|undefined;
  const falling=triggers.length&&parsedEffects?settledBeforeFalling(triggers,parsedEffects):undefined;
  if(falling)triggers.splice(0,triggers.length,...falling.triggers.map((t,i)=>({...triggers[0],id:d.id+'/trigger:'+i,event:t.event,predicate:t.predicate})));
@@ -329,7 +330,7 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
  }else if(text||later)unresolved.push([text,later?plain(later[0]):''].filter(Boolean).join(' '));
  // Worn items and shields do one more thing: what their owner activates. The
  // text above stays listed, because only the uses read here are played.
- const carry=root||actions.length?undefined:usedFrom(d),activated=carry?itemUses(d,source):undefined;
+ const carry=root||actions.length?undefined:usedFrom(d),activated=carry?itemUses(d,source,effectNamed):undefined;
  // Only a worn item's constant rules have a live owner.
  if(activated?.actions.length&&!isWorn(d))for(const r of rules.splice(0))unresolved.push('Rule '+/\/rule:(\d+)/.exec(r.id)?.[1]+' not compiled: '+r.type);
  if(heart){
@@ -350,9 +351,13 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
 
 /** What a worn item or shield does when its owner activates it. A triggered use
  * needs a trigger, and any requirement, that the compiler can read. */
-function itemUses(d:SourceDoc,source:RuleSource):Pick<CompiledEntry,'actions'|'triggers'|'resources'>&{unplayed:string[]}{
+function itemUses(d:SourceDoc,source:RuleSource,effects:(name:string)=>SourceDoc|undefined):Pick<CompiledEntry,'actions'|'triggers'|'resources'>&{unplayed:string[]}{
  const actions:ActionDefinition[]=[],triggers:CompiledTrigger[]=[],resources:CompiledResource[]=[],unplayed:string[]=[];
- for(const use of parseUses(String(d.system.description?.value??''),plain)){
+ const linked=(block:string,text:string)=>{
+  const names=new Set([...block.matchAll(/@UUID\[Compendium\.pf2e\.equipment-effects\.Item\.([^\]]+)\]/g)].map(m=>m[1])),effect=names.size===1?effects([...names][0]):undefined,read=effect&&linkedUse(d,effect,text);
+  return read&&!('refused' in read)?read:undefined;
+ };
+ for(const use of parseUses(String(d.system.description?.value??''),plain,linked)){
   const id=d.id+'/use:'+use.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''),events=use.trigger?parseTrigger(use.trigger) as Pick<CompiledTrigger,'event'|'predicate'>[]|undefined:[],needs=use.requirements?parseRequirement(use.requirements):undefined;
   // A cast's limit is kept by daily preparations alone.
   if(use.per&&use.per!=='day'&&use.effects[0].type==='item.spell')continue;
@@ -360,7 +365,7 @@ function itemUses(d:SourceDoc,source:RuleSource):Pick<CompiledEntry,'actions'|'t
   if(use.per)resources.push({id:id+'/frequency',scope:'source',max:1,recovery:recovery[use.per]});
   actions.push({id,source:{...source,name:use.name},traits:{action:use.traits.map(t=>({id:t}))},automation:'automated',
    costs:[...(use.kind==='free'||!use.amount&&use.kind==='action'?[]:[{id:id+'/cost',resource:use.kind==='reaction'?'reaction':'actions',amount:use.amount||1}]),...(use.per?[{id:id+'/frequency-cost',resource:id+'/frequency',amount:1}]:[])],
-   target:use.effects.some(e=>['adjacent-willing','touched'].includes(e.data.target)||e.data.on==='choice')?{min:1,max:1,kind:use.effects[0].type==='item.spell'?'spell-target':'willing-creature'}:{min:0,max:0,kind:'wearer'},
+   target:use.effects.some(e=>['adjacent-willing','touched'].includes(e.data.target)||e.data.on==='choice')?{min:1,max:1,kind:use.effects[0].type==='item.spell'?'spell-target':'willing-creature'}:{min:0,max:0,kind:use.effects.some(e=>e.data.target==='allies')?'allies':'wearer'},
    effects:use.effects.map(e=>({...e,id:id+'/'+e.id}))});
   events.forEach((t,i)=>triggers.push({id:id+'/trigger:'+i,event:t.event,activation:use.kind==='free'?'free-action':'reaction',actionId:id,predicate:needs?{all:[...(t.predicate as {all:Predicate[]}).all,...('all' in needs?needs.all:[needs])]}:t.predicate}));
   unplayed.push(...use.unplayed);
@@ -370,9 +375,9 @@ function itemUses(d:SourceDoc,source:RuleSource):Pick<CompiledEntry,'actions'|'t
 /** "Is reduced to 0 HP" with "avoids being knocked out" replaces the fall, so
  * both the trigger and a printed Wounded limit are settled before the damage. */
 /** A timed use whose linked effect and text agree in full. */
-function linkedUse(d:SourceDoc,effect:SourceDoc,text:string):{effects:EffectDefinition[];unplayed:string[]}|undefined{
+function linkedDose(d:SourceDoc,effect:SourceDoc,text:string):{effects:EffectDefinition[];unplayed:string[]}|undefined{
  const read=linkedGrants(d,effect,text);
- return 'refused' in read?undefined:{effects:[{id:'dose',type:'item.timed-effect',data:{target:'drinker',seconds:read.seconds,grants:read.grants}}],unplayed:[]};
+ return 'refused' in read||read.grants.some(g=>g.kind==='temporary-hp')?undefined:{effects:[{id:'dose',type:'item.timed-effect',data:{target:'drinker',seconds:read.seconds,grants:read.grants}}],unplayed:[]};
 }
 /** A spell that only gives its target what its linked effect grants. */
 function linkedSpell(d:SourceDoc,effect:SourceDoc,source:RuleSource,override:EntryOverrides[string]|undefined,excludedClauses:readonly string[]):Omit<CompiledEntry,'sourceId'|'sourceKind'>|undefined{

@@ -1,8 +1,11 @@
 import type {EffectDefinition,Json} from '../core/contracts';
+import type {TimedGrant} from '../../compendium/compiledSpells';
 import {itemEntries} from '../imports/compiledEntries';
 import {ITEM_HEAL,ITEM_TIMED,compiledGrants,type CompiledDose} from './compiledDoses';
 
-export const ITEM_SPELL='item.spell',ITEM_CHECK_BONUS='item.check-bonus',ITEM_FEINT='item.feint',ITEM_DEFLECT='reaction.check-modifier';
+export const ITEM_SPELL='item.spell',ITEM_CHECK_BONUS='item.check-bonus',ITEM_FEINT='item.feint',ITEM_DEFLECT='reaction.check-modifier',ITEM_BENEFIT='item.timed-benefit';
+/** What an activation gives its user or the allies around them, and until when. */
+export interface ItemBenefit {readonly recipients:{readonly to:'self'}|{readonly to:'allies';readonly areaFt:number;readonly self:boolean;readonly sense?:'see'|'hear'};readonly seconds?:number;readonly until?:'end-of-next-turn';readonly grants:readonly TimedGrant[]}
 /** A spell that an item casts, or lets its owner cast. */
 export interface ItemSpell {readonly spell:string;readonly rank?:number;readonly on:'wearer'|'choice';readonly dc?:number;readonly attack?:number;readonly seconds?:number;readonly innate?:true;readonly tradition?:'arcane'|'divine'|'occult'|'primal';readonly resonant?:true;
  /** Activated with the Cast a Spell activity, by a spellcaster only. */
@@ -15,15 +18,16 @@ export interface CompiledUse {
  readonly every?:'day'|number;readonly invested:boolean;
  /** Where the item is worn or held, as its entry prints it. */
  readonly usage:string;
- readonly heal?:string;readonly timed?:CompiledDose;readonly spell?:ItemSpell;
+ readonly heal?:string;readonly benefit?:ItemBenefit;readonly timed?:CompiledDose;readonly spell?:ItemSpell;
  readonly checkBonus?:{readonly value:number;readonly againstFear?:number;readonly seconds:number};
  readonly deflect?:number;readonly feint?:{readonly condition:'Dazzled';readonly rounds:number};
 }
-function benefit(effect:EffectDefinition,id:string):Pick<CompiledUse,'heal'|'timed'|'spell'|'checkBonus'|'deflect'|'feint'>{
+function benefit(effect:EffectDefinition,id:string):Pick<CompiledUse,'heal'|'timed'|'benefit'|'spell'|'checkBonus'|'deflect'|'feint'>{
  const d=effect.data as Readonly<Record<string,Json>>;
  switch(effect.type){
   case ITEM_HEAL:if(d.target==='adjacent-willing')return {heal:String(d.formula)};break;
   case ITEM_TIMED:{const grants=d.target==='wearer'?compiledGrants(d.grants):undefined;if(grants)return {timed:{...grants,seconds:Number(d.seconds),category:'worn'}};break;}
+  case ITEM_BENEFIT:return {benefit:d as unknown as ItemBenefit};
   case ITEM_SPELL:return {spell:d as unknown as ItemSpell};
   case ITEM_CHECK_BONUS:if(d.target==='touched'&&d.type==='status'&&JSON.stringify(d.checks)==='["attack","perception","save","skill"]')return {checkBonus:{value:Number(d.value),seconds:Number(d.seconds),...(d.againstFear?{againstFear:Number(d.againstFear)}:{})}};break;
   case ITEM_DEFLECT:if(d.selector==='ac'&&d.type==='circumstance'&&d.scope==='triggering-check')return {deflect:Number(d.value)};break;
