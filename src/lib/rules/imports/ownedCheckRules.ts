@@ -40,13 +40,16 @@ export interface OwnedCheck {
  /** The one weapon or unarmed attack a Strike uses. */
  weapon?:Pick<WeaponAttack,'name'|'traits'|'isRanged'|'group'|'weaponCategory'|'damageType'>;
  /** Class proficiency bonus with that weapon, the die's face, and whether the target is off-guard to this attack. */
- weaponRank?:number;natural?:number;offGuard?:boolean;
+ weaponRank?:number;weaponDice?:number;natural?:number;offGuard?:boolean;
  /** One damage type of an incoming hit. */
  damageType?:string;
  /** The caller reads a live body: worn armor and Rage are facts, not unknowns. */
  body?:true;
  /** What the owned copy whose rule is being read saved for its choices. */
  choices?:SavedCopyChoices;
+ /** Options that the action being used turns on. */
+ active?:ReadonlySet<string>;
+ targetVoidHealing?:boolean;
 }
 export type OwnedCheckOwner=FeatOwner&{
  traits?:readonly string[];
@@ -90,6 +93,8 @@ const rankNames=['untrained','trained','expert','master','legendary'];
 
 /** Truth of one roll option at this check; undefined when nobody states it. */
 function optionTruth(option:string,owner:OwnedCheckOwner,check:OwnedCheck):Truth{
+ if(check.active?.has(option))return true;
+ if(option==='target:negative-healing')return check.targetVoidHealing;
  const chosen=check.choices?.states(option);
  if(chosen!==undefined)return chosen;
  const among=(values:readonly string[]|undefined,value:string):Truth=>values?.some(v=>slugify(v)===value||lower(v)===value)??(values?false:undefined);
@@ -271,6 +276,22 @@ export interface OwnedLiveRule {
 export function ownedStandingRules(owner:OwnedCheckOwner,key:string,check:OwnedCheck=standing):OwnedLiveRule[]{
  return ownedRules(owner).filter(r=>r.rule.key===key&&holds(r,owner,check)===true).map(r=>({rule:r.rule,id:r.record.id,name:r.record.name,
   selectors:selectors(r.rule),number:value=>settledValue(r,owner,stated(owner,value)),states:p=>truth(p,owner,r.choices?{...check,choices:r.choices}:check)}));
+}
+/** Rules that a feat publishes behind an option its own action turns on. The
+ * caller is that action: nothing here assumes the option is on otherwise. */
+export function ownedActivatedRules(owner:OwnedCheckOwner,id:string,check:OwnedCheck):OwnedLiveRule[]|undefined{
+ const found=(owner.feats??[]).map(f=>verifiedOwnedRecord(owner,f)).find(f=>f&&!('code' in f)&&f.id===id);
+ if(!found||'code' in found)return undefined;
+ const {record}=found;
+ const options=record.system.rules.flatMap(r=>r.key==='RollOption'&&r.ignored!==true&&r.toggleable===true&&typeof r.option==='string'?[r.option]:[]);
+ const active:OwnedCheck={...check,active:new Set([...options,...check.active??[]])};
+ return record.system.rules.flatMap((rule,index)=>{
+  const r:OwnedRule={rule,index,record};
+  // Only what the option turns on: a standing rule has its own route.
+  if(rule.ignored===true||rule.key==='RollOption'||!options.some(o=>JSON.stringify(rule.predicate??[]).includes(JSON.stringify(o)))||holds(r,owner,active)!==true)return [];
+  return [{rule,id:record.id,name:record.name,selectors:selectors(rule),states:(p:unknown)=>truth(p,owner,active),
+   number:(value:unknown)=>settledValue(r,owner,stated(owner,typeof value==='string'&&check.weaponDice?value.replace(/@weapon\.system\.damage\.dice/g,String(check.weaponDice)):value))}];
+ });
 }
 /** Typed damage modifiers of one Strike, with adjustments of the same slug. */
 export function ownedStrikeModifiers(owner:OwnedCheckOwner,check:OwnedCheck,selectorsHeld:readonly string[],sources:ReadonlySet<string>):NumericModifier[]{
