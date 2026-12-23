@@ -11,7 +11,6 @@ export const VERSATILE_HERITAGES=[
     ],
     "requiresHumanoid": false,
     "voidHealing": false,
-    "fearSuccess": false,
     "extraLanguages": [],
     "additionalFeatTraits": []
   },
@@ -23,7 +22,6 @@ export const VERSATILE_HERITAGES=[
     ],
     "requiresHumanoid": false,
     "voidHealing": false,
-    "fearSuccess": false,
     "extraLanguages": [],
     "additionalFeatTraits": []
   },
@@ -35,7 +33,6 @@ export const VERSATILE_HERITAGES=[
     ],
     "requiresHumanoid": false,
     "voidHealing": false,
-    "fearSuccess": false,
     "extraLanguages": [],
     "additionalFeatTraits": []
   },
@@ -47,7 +44,6 @@ export const VERSATILE_HERITAGES=[
     ],
     "requiresHumanoid": false,
     "voidHealing": false,
-    "fearSuccess": false,
     "extraLanguages": [],
     "additionalFeatTraits": []
   },
@@ -60,7 +56,6 @@ export const VERSATILE_HERITAGES=[
     ],
     "requiresHumanoid": true,
     "voidHealing": false,
-    "fearSuccess": false,
     "extraLanguages": [],
     "additionalFeatTraits": []
   },
@@ -72,7 +67,6 @@ export const VERSATILE_HERITAGES=[
     ],
     "requiresHumanoid": false,
     "voidHealing": false,
-    "fearSuccess": false,
     "extraLanguages": [],
     "additionalFeatTraits": [
       "geniekin"
@@ -87,7 +81,6 @@ export const VERSATILE_HERITAGES=[
     ],
     "requiresHumanoid": false,
     "voidHealing": false,
-    "fearSuccess": false,
     "extraLanguages": [],
     "additionalFeatTraits": []
   },
@@ -99,7 +92,6 @@ export const VERSATILE_HERITAGES=[
     ],
     "requiresHumanoid": false,
     "voidHealing": false,
-    "fearSuccess": false,
     "extraLanguages": [],
     "additionalFeatTraits": []
   },
@@ -112,7 +104,6 @@ export const VERSATILE_HERITAGES=[
     ],
     "requiresHumanoid": false,
     "voidHealing": false,
-    "fearSuccess": false,
     "extraLanguages": [],
     "additionalFeatTraits": []
   },
@@ -125,7 +116,6 @@ export const VERSATILE_HERITAGES=[
     ],
     "requiresHumanoid": false,
     "voidHealing": false,
-    "fearSuccess": false,
     "extraLanguages": [],
     "additionalFeatTraits": [
       "geniekin"
@@ -139,7 +129,6 @@ export const VERSATILE_HERITAGES=[
     ],
     "requiresHumanoid": false,
     "voidHealing": false,
-    "fearSuccess": false,
     "extraLanguages": [],
     "additionalFeatTraits": []
   },
@@ -151,7 +140,6 @@ export const VERSATILE_HERITAGES=[
     ],
     "requiresHumanoid": false,
     "voidHealing": true,
-    "fearSuccess": false,
     "extraLanguages": [],
     "additionalFeatTraits": []
   },
@@ -163,7 +151,6 @@ export const VERSATILE_HERITAGES=[
     ],
     "requiresHumanoid": false,
     "voidHealing": false,
-    "fearSuccess": false,
     "extraLanguages": [],
     "additionalFeatTraits": []
   },
@@ -175,7 +162,6 @@ export const VERSATILE_HERITAGES=[
     ],
     "requiresHumanoid": false,
     "voidHealing": false,
-    "fearSuccess": true,
     "extraLanguages": [
       "Draconic"
     ],
@@ -189,7 +175,6 @@ export const VERSATILE_HERITAGES=[
     ],
     "requiresHumanoid": false,
     "voidHealing": false,
-    "fearSuccess": false,
     "extraLanguages": [],
     "additionalFeatTraits": []
   },
@@ -201,7 +186,6 @@ export const VERSATILE_HERITAGES=[
     ],
     "requiresHumanoid": false,
     "voidHealing": false,
-    "fearSuccess": false,
     "extraLanguages": [],
     "additionalFeatTraits": [
       "geniekin"
@@ -215,7 +199,6 @@ export const VERSATILE_HERITAGES=[
     ],
     "requiresHumanoid": false,
     "voidHealing": false,
-    "fearSuccess": false,
     "extraLanguages": [],
     "additionalFeatTraits": []
   },
@@ -228,7 +211,6 @@ export const VERSATILE_HERITAGES=[
     ],
     "requiresHumanoid": false,
     "voidHealing": false,
-    "fearSuccess": false,
     "extraLanguages": [],
     "additionalFeatTraits": []
   }

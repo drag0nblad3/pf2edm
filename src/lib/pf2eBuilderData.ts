@@ -64,6 +64,7 @@ import { resolveAdditionalMuse } from './rules/spellcasting/bardAcquisition';
 import { additionalArchetypeFeat, canonicalFeatName, featKind } from './rulesFilter';
 import {higherAncestryBonusRecords} from './higherAncestryBonusGrants';
 import { ancestryFeatWeapons, nativeAncestryWeaponRank, ancestryTrainingPlan, ancestryFeatBonusGrants, resolveAncestrySkillChoices, mergeAncestryLores, ownedFixedAncestryLore, resolveGeneralTraining, resolveGnomeObsession, versatileFeatLanguages } from './ancestryFeatEffects';
+import {chosenHeritageFeat,chosenHeritageLandSpeed,chosenHeritageTraits,heritageSkillChoice} from './heritageChoices';
 import { fixedHeritageFeats, fixedHeritageSkills, replaceableHeritageSkills, heritageAncestryHp, heritageNaturalWeapons } from './ancestryHeritageRules';
 import { auditAncestryFeatSlots, ancestryLanguagePlan, multilingualAllowance, resolveAncestryVision, projectOwnedAncestryVision } from './ancestryFeatSlots';
 import { defaultAncestrySize } from './rules/combat/gridGeometry';
@@ -208,6 +209,8 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   }
   addFeat(bg.bonusFeat, 'Skill', 1, 'Background grant');
   for(const name of fixedHeritageFeats(anc.name,heritage.name))addFeat(name,'Feature',1,'Heritage grant');
+  const heritageFeat=chosenHeritageFeat(anc.name,heritage.name,draft.versatileChoices?.heritage);
+  if(heritageFeat)addFeat(heritageFeat.name,heritageFeat.category,1,'Heritage grant');
   const generalAudit = auditGeneralFeatSlots({...draft,trainedSkills:Array.from(new Set([...builderLockedSkills(draft),...draft.trainedSkills])),trainedLores:[bg.loreName,...(draft.trainedLores??[])],intelligence:mods.int},feats.map(f=>f.name));
   const archetypeAudit = auditDraftArchetypes(draft);
   const paragon = [...generalAudit.assigned.keys()].some(i=>canonicalFeatName(draft.selectedFeats[i])==='ancestral paragon');
@@ -337,7 +340,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   const baseSkillRanks = {} as Record<SkillKey, ProficiencyRank>;
   for (const sk of ALL_SKILLS) {
     const isTrained=baseTrained.has(sk.key);
-    const heritageExpert=lvl>=5&&ancestrySkills.heritageChoice===sk.key;
+    const heritageExpert=lvl>=5&&heritageSkillChoice(anc.name,heritage.name)?.expertAt5&&ancestrySkills.heritageChoice===sk.key;
     const rangerIncrease = cls.name==='Ranger' && lvl>=3 && (draft.rangerLevelThreeSkill ?? 'survival')===sk.key;
     baseSkillRanks[sk.key] = (rogueRanks ? Math.max(rogueRanks[sk.key],heritageExpert?4:0)
       : cls.name==='Ranger' ? Math.max(rangerIncrease ? (isTrained?4:2) : isTrained?2:0, isTrained&&heritageExpert?4:0)
@@ -547,7 +550,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     if(!existing)weapons.push(attack);
   }
   weapons.push(...archetypeNaturalWeapons(feats,cls.name,lvl,mods,fighterWeaponGroup,draft.subclassName,isThief));
-  weapons.push(...heritageNaturalWeapons(anc.name,heritage.name,lvl,mods,naturalRank,getWeaponSpecializationBonus(cls.name,lvl,naturalRank),isThief,feats));
+  weapons.push(...heritageNaturalWeapons(anc.name,heritage.name,lvl,mods,naturalRank,getWeaponSpecializationBonus(cls.name,lvl,naturalRank),isThief,feats,draft.versatileChoices?.heritage));
 
   const versatile=resolveVersatileChoices(heritage.name,feats,draft.versatileChoices);
   if(iruxiClawUpgrade(feats,lvl,anc.name.toLowerCase(),versatile.choices.iruxiArmaments)){
@@ -625,7 +628,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   ];
 
   const specials: string[] = [
-    ...(ancestrySkills.heritageChoice ? ['Skilled Human: '+ancestrySkills.heritageChoice] : []),
+    ...(ancestrySkills.heritageChoice ? [heritage.name+': '+ancestrySkills.heritageChoice] : []),
     ...(draft.subclassName ? [draft.subclassName] : []),
     ...(exploration?[exploration.orderName]:[]),
     ...(wizardThesis?[wizardThesis]:[]),
@@ -652,7 +655,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     name: cleanName,
     ancestry: anc.name,
     versatileChoices: versatile.choices,
-    ancestryTraits: versatileActorTraits(anc.name,heritage.name,ancestrySourceFacts(anc.name)?.traits??[]),
+    ancestryTraits: [...versatileActorTraits(anc.name,heritage.name,ancestrySourceFacts(anc.name)?.traits??[]),...chosenHeritageTraits(anc.name,heritage.name,versatile.choices.heritage)],
     ancestryManualReview: [...(versatile.choices.elfAtavism==='manual'?['Elf Atavism: GM-adjudicated heritage']:[]),...(anc.manualReview??[]),...(heritage.manualReview?['Review heritage: '+heritage.name]:[])],
     size: projectOwnedAncestrySize(anc.name,feats,lvl,archiveHeritageSize(anc.name,heritage.name)??defaultAncestrySize(anc.name)),
     heritage: heritage.name,
@@ -677,7 +680,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     ac,
     armorPotency,
     armorResilient: 0,
-    speedFt: projectOwnedAncestryBaseSpeed(anc.name,feats,lvl,archiveHeritageLandSpeed(anc.name,heritage.name,anc.speedFt),heritage.name) + nativeBuilderSpeedBonus(feats),
+    speedFt: projectOwnedAncestryBaseSpeed(anc.name,feats,lvl,chosenHeritageLandSpeed(anc.name,heritage.name,versatile.choices.heritage,archiveHeritageLandSpeed(anc.name,heritage.name,anc.speedFt)),heritage.name) + nativeBuilderSpeedBonus(feats),
     perception,
     classDC,
     saves,
@@ -735,7 +738,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   if(draft.startingKit)sheet=linkNewAuthoredEquipment(sheet);
   else sheet=authoredTorchStock({...sheet,equipmentSourceIds:{...sheet.equipmentSourceIds,Torch:TORCH_SOURCE}});
   if(draft.bondedItemName)sheet={...sheet,daily:selectArcaneBond(sheet,sheet.daily??{},draft.bondedItemName)};
-  onLandSpeed?.(observeBuilderLandSpeed(sheet.id,anc.name,archiveHeritageLandSpeed(anc.name,heritage.name,anc.speedFt),feats,sheet.speedFt));
+  onLandSpeed?.(observeBuilderLandSpeed(sheet.id,anc.name,chosenHeritageLandSpeed(anc.name,heritage.name,versatile.choices.heritage,archiveHeritageLandSpeed(anc.name,heritage.name,anc.speedFt)),feats,sheet.speedFt));
   sheet.lores=classLoreFloors(sheet);
   const creationRecord = buildCreationRecordFromDraft(draft, sheet);
   const levelHistory = buildInitialLevelHistoryFromDraft(draft, sheet);

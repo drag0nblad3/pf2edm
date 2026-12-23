@@ -1,0 +1,65 @@
+import {ancestryIdentity,heritageSourceFacts} from './characterSourceFacts';
+import {listCompendiumFeats,normalizeRulesName} from './pf2eRulesCompendium';
+import {isDniFeat} from './compendium/contentDni';
+import sourceFacts from '../data/compendium/character-source-facts.json';
+import type {SkillKey} from '../types/pf2e';
+
+export interface HeritageOption {value:string;label:string}
+/** The answers of a heritage's published ChoiceSet, with the printed name of
+ * each. Listed only when every answer changes something in play. */
+const answers:Readonly<Record<string,{prompt:string;options:readonly HeritageOption[]}>>={
+ 'heritages:8Uw1E3L2Mgo6PxwB':{prompt:'Kijimuna Gnome — benefit',options:[{value:'climb',label:'Climb any banyan (Combat Climber, better Climbs)'},{value:'swim',label:'Catch any fish (swim Speed 15 feet)'}]},
+ 'heritages:dbj1cbkYeAAdkDSM':{prompt:'Elementheart Kobold — elemental benefactor',options:[{value:'cold',label:'Air (cold resistance)'},{value:'electricity',label:'Earth (electricity resistance)'},{value:'fire',label:'Fire (fire resistance)'},{value:'sonic',label:'Metal (sonic resistance)'},{value:'acid',label:'Water (acid resistance)'},{value:'poison',label:'Wood (poison resistance)'}]},
+ 'heritages:k4AU5tjtngDOIqrB':{prompt:'Deep Fetchling — resistance',options:[{value:'cold',label:'Cold'},{value:'void',label:'Void'}]},
+ 'heritages:cKgxEWnRVazFPi3M':{prompt:'Tsukumogami Poppet — body',options:[{value:'fire',label:'Wood or cloth (weakness to fire)'},{value:'electricity',label:'Metal (weakness to electricity)'},{value:'cold',label:'Ceramic (weakness to cold)'}]},
+ 'heritages:nlhVoQDfLKYM3j1l':{prompt:'Swimming Animal — way of life',options:[{value:'aquatic',label:'Aquatic (breathes water, swim Speed 30 feet)'},{value:'water-dwelling',label:'Water-dwelling (swim and land Speed 20 feet)'}]},
+ 'heritages:wB8xiQB4RDbzOOvR':{prompt:'Monstrous Skeleton — unarmed attack',options:[{value:'claw',label:'Claw (1d6 slashing)'},{value:'horn',label:'Horn (1d6 piercing)'},{value:'tail',label:'Tail (1d6 bludgeoning)'},{value:'wing',label:'Wing (1d6 bludgeoning)'}]},
+};
+/** Heritages that give one feat of the player's choice. */
+const oldBlood='heritages:PbXqlzRdQbKLQx1R',steadfast='heritages:5gqcEsJ4gkE6W5jj',nascent='heritages:pJ395g22dKNoufIK';
+const feats:Readonly<Record<string,readonly string[]>>={[oldBlood]:['Courtly Graces','Streetwise'],[steadfast]:['Everyday Form','Teakettle Form']};
+const kijimuna='heritages:8Uw1E3L2Mgo6PxwB';
+
+/** Without an ancestry, the one heritage of that name. */
+const heritageId=(ancestry:string|undefined,heritage:string)=>{
+ if(ancestry!==undefined)return heritageSourceFacts(ancestry,heritage)?.id??'';
+ const named=sourceFacts.heritages.filter(h=>ancestryIdentity(h.name)===ancestryIdentity(heritage));
+ return named.length===1?named[0].id:'';
+};
+const featOptions=(id:string):readonly string[]=>id===nascent
+ // The two with a prerequisite need another kashrishi heritage.
+ ?listCompendiumFeats(f=>f.l===1&&f.t.includes('kashrishi')&&!f.pre&&!isDniFeat(f.n,f.sourceId)).map(f=>f.n).sort()
+ :feats[id]??[];
+/** What the builder asks for this heritage; undefined when it has no choice. */
+export function heritageChoice(ancestry:string|undefined,heritage:string,owned:readonly string[]=[]):{prompt:string;options:readonly HeritageOption[]}|undefined{
+ const id=heritageId(ancestry,heritage);
+ if(answers[id])return answers[id];
+ const taken=new Set(owned.map(normalizeRulesName)),names=featOptions(id);
+ return names.length?{prompt:heritage+' — bonus feat',options:names.filter(n=>!taken.has(normalizeRulesName(n))).map(n=>({value:n,label:n}))}:undefined;
+}
+/** The saved answer, while the heritage still offers it. */
+export function heritageAnswer(ancestry:string|undefined,heritage:string,saved:string|undefined):string|undefined{
+ return heritageChoice(ancestry,heritage)?.options.find(o=>o.value===saved)?.value;
+}
+/** The feat that answer gives, and the category it is owned under. */
+export function chosenHeritageFeat(ancestry:string,heritage:string,saved:string|undefined):{name:string;category:'Ancestry'|'Feature'}|undefined{
+ const id=heritageId(ancestry,heritage),answer=heritageAnswer(ancestry,heritage,saved);
+ if(id===kijimuna)return answer==='climb'?{name:'Combat Climber',category:'Feature'}:undefined;
+ return answer&&featOptions(id).includes(answer)?{name:answer,category:id===oldBlood?'Feature':'Ancestry'}:undefined;
+}
+/** Traits and land Speed that the answer gives. */
+export function chosenHeritageTraits(ancestry:string,heritage:string,saved:string|undefined):string[]{
+ return ancestryIdentity(ancestry)==='awakened animal'&&heritageAnswer(ancestry,heritage,saved)==='aquatic'?['aquatic']:[];
+}
+export function chosenHeritageLandSpeed(ancestry:string,heritage:string,saved:string|undefined,base:number):number{
+ return heritageAnswer(ancestry,heritage,saved)==='water-dwelling'?20:base;
+}
+
+/** Heritages that train one skill of the player's choice, and whether it
+ * becomes expert at level 5. */
+const skillHeritages:Readonly<Record<string,{options?:readonly SkillKey[];expertAt5:boolean}>>={
+ 'heritages:zVf0Hlp5xG0Q7kmc':{expertAt5:true}, // Skilled Human
+ 'heritages:CMf0qluB0LXWReew':{expertAt5:true}, // Ancient Ash
+ 'heritages:MNeg7vI854rB6fmz':{options:['acrobatics','crafting','performance'],expertAt5:false}, // Waning Moon Sarangay
+};
+export const heritageSkillChoice=(ancestry:string,heritage:string)=>skillHeritages[heritageId(ancestry,heritage)] as typeof skillHeritages[string]|undefined;
