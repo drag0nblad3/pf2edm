@@ -326,6 +326,7 @@ Recommended order: add the deities pack (fonts, domains, favored weapon, sanctif
 - `scripts/entry-spell-effect.ts` reads a spell's linked effect at every rank with the shared `entry-linked-effect.ts`. It adds only what belongs to spells: rank, Heightened lines, the Duration line and who is targeted. A rank whose text and effect disagree is refused.
 - `compendium/compiledSpells.ts` turns the entry into the spell play casts. `CompiledEffectDefinition.recipient` (living or undead) replaces the Healer's Blessing name check, and Embrace the Pit's own damage code is gone: its resistance is an ordinary one with a material exception.
 - `scripts/fuzz-spell-entries.ts` casts each spell at every rank and compares about 150 statistics with the pinned effect, then checks price, range, healing, duration, recasting and that time left survives the end of a fight. Every rule and duration changed on purpose is caught.
+- Census: 727 automated, 234 partial, 546 manual of 1,507 (last recorded 725/234/548). This branch also contains the merged 2.2 work and #1239, so the two are not credited to these spells.
 - Not played, and listed on the entry: Protection's optional rank 3 area, Athletic Rush's movement during the cast, Oaken Resilience's Dismiss after fire damage.
 - Found on the way: healing over time stops when a fight ends, whatever time it had left (three healing spells).
 
