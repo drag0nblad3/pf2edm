@@ -29,6 +29,8 @@ import {checkManeuverEntry,publishedManeuver} from '../scripts/fuzz-maneuver-ent
 import {checkSnareEntry,publishedSnare} from '../scripts/fuzz-snare-entries';
 import {checkMovementTalisman,checkSurvivalTalisman} from '../scripts/fuzz-armor-talisman-entries';
 import {checkItemActivity} from '../scripts/fuzz-item-activities';
+import {checkInscriptionEntry,printedInscription} from '../scripts/fuzz-inscription-entries';
+import {INSCRIBED_SPELL} from '../src/lib/rules/effects/inscribedItems';
 import {checkAmmunitionEntry} from '../scripts/fuzz-ammunition-entries';
 import {checkLastingTalisman,type PinnedLasting} from '../scripts/fuzz-lasting-talisman-entries';
 import {checkTalismanEntry,pinnedTalisman,type PinnedTalisman} from '../scripts/fuzz-talisman-entries';
@@ -576,6 +578,21 @@ assert.throws(()=>sourcePredicate([{gte:['a',1]}],new Set()),/No oracle/);
   reword('push',/pushed 5 feet/,'pushed 10 feet');
   reword('targets',/up to (?:five|10) creatures/,'up to 3 creatures');
   reword('recipients',/\b(?:all enemies|[Ee]nemies|[Ee]ach enemy) in the area/g,'creatures in the area');
+ }
+}
+
+// Wands and scrolls: the rank, the daily use, the spell and what the wand adds
+// are held to the printed item.
+{
+ const live=runtime.filter(e=>e.actions[0]?.effects[0]?.type===INSCRIBED_SPELL);
+ assert.equal(live.length,23);
+ for(const e of live){
+  const item=docs.find(d=>d.id===e.sourceId)!,said=printedInscription(item),run=(expect:Partial<typeof said>)=>checkInscriptionEntry(e,item,rng(),40,expect).failures.length;
+  assert.equal(run({}),0,item.name);
+  assert.ok(run({rank:said.rank===1?2:said.rank-1}),item.name+' rank');
+  assert.ok(run({daily:!said.daily}),item.name+' daily');
+  if(said.spell)assert.ok(run({spell:'Breathe Fire'}),item.name+' spell');
+  assert.ok(run({burn:said.burn?said.burn.replace(/^\d/,'9'):'1d6 fire'}),item.name+' persistent damage');
  }
 }
 console.log('Compiled content fuzzer: '+report.executable.trials+' live trials and every mutation caught');
