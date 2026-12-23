@@ -99,6 +99,7 @@ export function checkInscriptionEntry(entry:CompiledEntry,doc:SourceDoc,random:R
    const spell=resolveSpellEntry(chosen.name,print.rank,chosen.tradition,20),plain=cast({...owner,spellcasters:[profile(tradition,{castingType:'prepared',slotsMax:{[print.rank]:1},spells:[spell]})]},o=>!fromItem(o));
    must(plain.after,'the same spell cannot be cast from a slot: '+plain.why);
    must(used.after,'it was refused: '+(used.why??'no such choice'));
+   must(used.option!.spell.name===chosen.name&&used.option!.spell.rank===print.rank,'it holds '+used.option!.spell.name+' at rank '+used.option!.spell.rank);
    const mine=used.after!.find(c=>c.id===owner.id)!,theirs=plain.after!.find(c=>c.id===owner.id)!,hit=used.after!.find(c=>c.id==='foe')!,same=plain.after!.find(c=>c.id==='foe')!;
    must(mine.actionsRemaining===3-chosen.cost&&theirs.actionsRemaining===mine.actionsRemaining,'it cost '+(3-mine.actionsRemaining)+' actions, published '+chosen.cost);
    // Only the spell's own changes are compared; each condition is named after the cast.
