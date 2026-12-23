@@ -418,3 +418,15 @@ console.log('Compiled entries from the archive: '+all.length+' actions, feats an
  const area={target:{value:''},range:{value:''},area:{type:'cone',value:15}},two={a:{formula:'2d6',type:'mental',category:null,kinds:['damage']},b:{formula:'1d6',type:'fire',category:null,kinds:['damage']}};
  refused(plain,{...area,damage:two});
 }
+// A wand or scroll is read whole, or it stays as text.
+{
+ const line=(label:string,text:string)=>'<p><strong>'+label+'</strong> '+text+'</p>',spell={name:'Fireball',system:{location:{heightenedLevel:3}}};
+ const wand=(effect:string,over:object={})=>doc({name:'Wand of Test (3rd-Rank Spell)',system:{category:'wand',usage:{value:'held-in-one-hand'},uses:{max:1,autoDestroy:false},level:{value:8},traits:{value:['magical','wand']},rules:[],spell,
+  description:{value:'<p>It is warm.</p>'+line('Activate','Cast a Spell')+line('Frequency','once per day, plus overcharge')+line('Effect',effect)+line('Craft Requirements','Supply a casting of the spell.')},...over}} as never);
+ const cast='You cast @UUID[Compendium.pf2e.spells-srd.Item.Fireball] at 3rd-rank. ',burn='Each creature that fails its save takes @Damage[1d6[persistent,fire]] damage.';
+ const made=compileEntry(wand(cast+burn))!;
+ assert.deepEqual(made.actions[0]?.effects[0],{id:made.actions[0].effects[0].id,type:'item.inscribed-spell',data:{rank:3,spell:'Fireball',rider:{on:'failed-save',persistent:{formula:'1d6',type:'fire'}}}});
+ assert.deepEqual([made.resources[0].max,made.resources[0].recovery.kind],[1,'daily-preparations']);
+ for(const [effect,over] of [[cast+burn+' It also hums.',{}],[cast+burn.replace('takes','and is on fire takes'),{}],[cast.replace('3rd','4th')+burn,{}],[cast+burn,{spell:{...spell,name:'Fear'}}],[cast+burn,{uses:{max:2,autoDestroy:false}}],[cast+burn,{usage:{value:'held-in-two-hands'}}]] as const)
+  assert.ok(!compileEntry(wand(effect,over))!.actions.some(a=>a.effects[0]?.type==='item.inscribed-spell'),effect+JSON.stringify(over));
+}

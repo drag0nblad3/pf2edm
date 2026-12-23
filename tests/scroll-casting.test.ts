@@ -60,3 +60,45 @@ test('session six restorative reward uses native healing and its published rider
  assert.equal(item.equipmentSourceId,'equipment:TZUskLT7yvP7N2co');
  assert.ok(publishedHealingActivationBound(item));
 });
+
+import {addInventoryItem,ensureCharacterInventory} from '../src/lib/inventoryState';
+import {recordWandSpell} from '../src/lib/inventoryPhysicalMutations';
+import {ordinaryCombatItems} from '../src/lib/combatCarriedItems';
+import {needsWandSpell,wandSpellChoices,wandCastOptions} from '../src/lib/rules/spellcasting/scrollCasting';
+import {buildCharacterSheetFromDraft,createRecommendedDraft} from '../src/lib/pf2eBuilderData';
+import {preserveCampaignCharacterState} from '../src/lib/characterSync';
+
+test('scrolls of every rank can be owned, and none below the spell',()=>{
+ for(let rank=3;rank<=10;rank++)assert.equal(matchLootToConsumable('Scroll of Fireball (Rank '+rank+')','reward')?.scrollSpell?.rank,rank);
+ assert.equal(scrollAcquisition('Fireball',2),undefined);
+ assert.equal(scrollAcquisition('Fireball',11),undefined);
+});
+
+test('a wand asks once for its spell, casts it once a day and survives a reimport',()=>{
+ const base=buildCharacterSheetFromDraft({...createRecommendedDraft('Wizard',5),name:'Reader'});
+ const bought=addInventoryItem(base,{name:'Magic Wand (2nd-Rank Spell)',carryState:'stowed'});
+ assert.ok(bought.ok);
+ const wand=ensureCharacterInventory(bought.sheet).find(i=>i.name==='Magic Wand (2nd-Rank Spell)')!;
+ assert.ok(needsWandSpell(wand));
+ assert.equal(ordinaryCombatItems(bought.sheet).find(i=>i.id===wand.id)?.wand,undefined);
+ const choices=wandSpellChoices(wand);
+ assert.ok(choices.includes('Invisibility')&&!choices.includes('Fireball')&&!choices.includes('Shield'));
+ assert.equal(recordWandSpell(bought.sheet,wand.id,'Fireball').ok,false);
+ const told=recordWandSpell(bought.sheet,wand.id,'Invisibility');
+ assert.ok(told.ok);
+ assert.equal(recordWandSpell(told.sheet,wand.id,'Fear').ok,false);
+ const link=ordinaryCombatItems(told.sheet).find(i=>i.id===wand.id)!;
+ assert.equal(link.wand?.rank,2);
+ const caster={id:'pc',level:5,spellcasters:[{name:'Arcane',tradition:'arcane',castingType:'prepared',ability:'int',spellDC:21,spells:[]}],carriedItems:[link],heldWeaponHands:{},heldItemHands:{[wand.id]:1}} as unknown as CasterLike;
+ const option=wandCastOptions(caster)[0];
+ assert.equal(option.usable,true);
+ assert.equal(wandCastOptions({...caster,heldItemHands:{}})[0].usable,false);
+ const plan=planCastResources(caster as Parameters<typeof planCastResources>[0],{actorId:'pc',optionKey:option.key,rank:2});
+ assert.ok(plan.ok);
+ const spent={...caster,...plan.resources} as CasterLike;
+ assert.equal(wandCastOptions(spent)[0].usable,false);
+ // A reimport must not refresh the wand.
+ const used={...told.sheet,daily:{...told.sheet.daily,innateUsed:{['wand:'+wand.id]:1}}},next=preserveCampaignCharacterState(used,base);
+ assert.equal(next.daily?.innateUsed?.['wand:'+wand.id],1);
+ assert.equal(next.inventory?.find(i=>i.id===wand.id)?.madeFor,'Invisibility');
+});
