@@ -1,0 +1,73 @@
+import type {Combatant,WeaponAttack} from '../../../types/pf2e';
+import type {NumericModifier} from '../resolution/modifiers';
+import type {RuleDamageDice} from '../core/contracts';
+import {ownedStandingRules,ownedStrikeModifiers,type OwnedCheck,type OwnedCheckOwner} from './ownedCheckRules';
+
+/** Damage dice and materials add to a Strike instead of competing, so a source
+ * plays here only after its printed text was read and it has no other route. */
+const criticalDice=new Set([
+ 'feats:IZupJre7o5We2VrK', // Vicious Fangs
+ 'feats:G6rCbMrHacYWNu1K', // Aggravating Scratch
+ 'feats:KsFrWhIPVLOqxV07', // Accursed Claws
+ 'feats:TRC4DgVq07cZO65B', // Thorned Seedpod
+ 'feats:YDHr12qVA3XRjkLP', // Bloodletting Fangs
+ 'feats:qwnyuCsl5YvX0fdY', // Fatal Bullet
+ 'feats:oNHmfpe8ezZ3eKDD', // Brutal Critical
+]);
+const damageBonuses=new Set([
+ 'feats:Ih85PWZSVTwU0xkI', // Lifeblood's Call
+ 'feats:W0JwZEe2uJnSGZRN', // Wild-Haired Fury
+]);
+const criticalSpecializations=new Set([
+ 'feats:PWKFdaNghx1YMKlA', // Hunter's Fangs
+ 'feats:m2C99WJ3ms0d7ZQr', // Garuda's Squall
+]);
+const slug=(s:string)=>s.trim().toLowerCase().replace(/[^a-z0-9]+/g,'-');
+const singular=(s:string)=>s.replace(/s$/,'');
+const strike=(weapon:WeaponAttack,targetTraits?:readonly string[]):OwnedCheck=>({kind:'skill',statistic:'athletics',body:true,weapon,targetTraits});
+const unarmed=(w:WeaponAttack)=>w.weaponCategory==='unarmed'||w.traits.some(t=>slug(t)==='unarmed');
+/** Named unarmed attacks, such as `claw-damage`, match the attack's own name. */
+const reaches=(selector:unknown,w:WeaponAttack)=>selector==='strike-damage'||selector==='melee-damage'&&!w.isRanged||
+ typeof selector==='string'&&selector.endsWith('-damage')&&unarmed(w)&&singular(selector.slice(0,-7))===singular(slug(w.name));
+
+/** Extra dice of a critical hit. A rule without a die size adds the weapon's
+ * own damage die, which on a critical hit with a fatal weapon is its fatal die. */
+export function ownedCriticalDice(owner:Combatant,target:Pick<Combatant,'traits'>,weapon:WeaponAttack,weaponDie:number):RuleDamageDice[]{
+ if(owner.side!=='pc')return [];
+ return ownedStandingRules(owner,'DamageDice',strike(weapon,target.traits)).flatMap(({rule,id,name,selectors,number},i)=>{
+  if(!criticalDice.has(id)||rule.critical!==true||!selectors.some(s=>reaches(s,weapon)))return [];
+  const count=number(rule.diceNumber),sides=rule.dieSize===undefined?weaponDie:Number(/^d(4|6|8|10|12)$/.exec(String(rule.dieSize))?.[1]);
+  const type=typeof rule.damageType==='string'?rule.damageType:weapon.damageType;
+  if(!count||count<1||![4,6,8,10,12].includes(sides))return [];
+  return [{id:JSON.stringify([owner.id,id,i]),source:{id,kind:'feat',name},count,sides,type,
+   category:rule.category==='persistent'||type==='bleed'?'persistent':'ordinary',criticalOnly:true}];
+ });
+}
+export function ownedStrikeDamageModifiers(owner:Combatant,weapon:WeaponAttack):NumericModifier[]{
+ return owner.side==='pc'?ownedStrikeModifiers(owner,strike(weapon),['strike-damage',...(weapon.isRanged?[]:['melee-damage'])],damageBonuses):[];
+}
+export function ownedCriticalSpecialization(owner:Combatant,weapon:WeaponAttack):boolean{
+ if(owner.side!=='pc')return false;
+ return ownedStandingRules(owner,'CriticalSpecialization',strike(weapon)).some(r=>criticalSpecializations.has(r.id));
+}
+const materials=new Set(['adamantine','cold-iron','silver']);
+export interface OwnedStrikeFacts {magical?:true;ghostTouch?:true;sanctification?:'holy'|'unholy';materials:string[]}
+/** What the owner's feats make of every Strike with this weapon: magical, holy
+ * or unholy, ghost touch, and the metals it counts as. */
+export function ownedStrikeFacts(owner:OwnedCheckOwner,weapon:WeaponAttack,targetTraits?:readonly string[]):OwnedStrikeFacts{
+ const facts:OwnedStrikeFacts={materials:[]};
+ if(owner.side!=='pc')return facts;
+ const check=strike(weapon,targetTraits);
+ const add=(property:unknown,value:unknown)=>{
+  if(property==='materials'&&typeof value==='string'&&materials.has(value))facts.materials.push(value);
+  if(property==='property-runes'&&value==='ghost-touch')facts.ghostTouch=facts.magical=true;
+  if(property!=='traits'&&property!=='weapon-traits')return;
+  if(value==='magical')facts.magical=true;
+  if(value==='holy'||value==='unholy')facts.sanctification=value;
+ };
+ for(const {rule,states} of ownedStandingRules(owner,'AdjustStrike',check))
+  if(rule.mode==='add'&&(rule.definition===undefined||states(rule.definition)===true))add(rule.property,rule.value);
+ for(const {rule} of ownedStandingRules(owner,'ItemAlteration',check))
+  if(rule.mode==='add'&&rule.itemType==='weapon'&&rule.itemId===undefined&&rule.property==='traits')add('traits',rule.value);
+ return facts;
+}
