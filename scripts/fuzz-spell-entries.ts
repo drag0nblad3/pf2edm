@@ -9,8 +9,9 @@ import {compiledEffectSpellRequest,executeCompiledEffectSpell} from '../src/lib/
 import type {StrikeGeometry} from '../src/lib/rules/integration/atomicStrike';
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
 import {settleCompiledRecurringHealing} from '../src/lib/rules/integration/compiledRecurringHealing';
-import type {CompiledEffectClockContext} from '../src/lib/rules/effects/compiledEffects';
-import {liveCompiledModifiers,tickLiveCompiledEffects} from '../src/lib/rules/integration/liveCompiledEffects';
+import {effectChoices,type CompiledEffectClockContext} from '../src/lib/rules/effects/compiledEffects';
+import {reconcileMutagenWeapons} from '../src/lib/rules/integration/mutagenWeapons';
+import {liveCompiledModifiers,tickCombatOwnedEffects} from '../src/lib/rules/integration/liveCompiledEffects';
 import {reconcileCompiledSustainTemporaryHp} from '../src/lib/rules/integration/compiledSustainTemporaryHp';
 import {collectPortableCompiledEffects,restorePortableCompiledEffects} from '../src/lib/rules/integration/portableCompiledEffects';
 import {stackModifiers} from '../src/lib/rules/resolution/modifiers';
@@ -120,6 +121,7 @@ export function checkSpellEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomS
    const before=toSelf?owner:ally,helped=healed==='any'||(healed==='undead')===undead,fits=(!only||(only==='undead')===undead)&&(helped||!healsOnly),top=rank===10&&!open10,legal=actions>=cost&&!far&&!spent&&fits&&!top&&!unpicked;
    const option=buildCastOptions(caster({focusPointsCurrent:focus?2:0})).find(o=>o.spell.name===doc.name);
    if(!option)throw Error('the spell cannot be chosen');
+   if(String(effectChoices(option.spell.compiledEffect)?.map(c=>c.key)??'')!==String(options.map(o=>o.key)))throw Error('the caster is offered other choices');
    const cast=(from:ReturnType<typeof initialCombatantSnapshot>,name:string)=>executeCompiledEffectSpell(from,compiledEffectSpellRequest(name,{actorId:owner.id,optionKey:option.key,rank:cantrip?option.defaultRank??0:rank,actionCost:cost as 1|2|3,...(picked.key&&!unpicked?{programChoice:picked.key}:unpicked&&roll(2)?{programChoice:'nothing the spell lists'}:{})},before.id),from.revision,geometry,random,option.spell);
    const start=initialCombatantSnapshot([owner,ally]),result=cast(start,id),find=(state:readonly Combatant[],who:string)=>state.find(c=>c.id===who)!;
    if((result.status==='completed')!==legal)throw Error(legal?'a legal cast was refused: '+JSON.stringify('issues' in result?result.issues:result.status):'an illegal cast went through');
@@ -141,9 +143,9 @@ export function checkSpellEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomS
    // Its last round ends at the start of the caster's turn.
    const length=lengthAt(doc,rank),rounds=length/6;
    let aged=after;
-   for(let i=0;i<rounds-1;i++)aged=tickLiveCompiledEffects(aged,[owner.id],'start');
+   for(let i=0;i<rounds-1;i++)aged=tickCombatOwnedEffects(aged,[owner.id],'start');
    if(!aged.compiledEffects)throw Error('ended early');
-   const ended=tickLiveCompiledEffects(aged,[owner.id],'start');
+   const ended=tickCombatOwnedEffects(aged,[owner.id],'start');
    if(ended.compiledEffects)throw Error('outlasted '+length+' seconds');
    const stays=Object.keys(publishedChanges(reconcileCompiledSustainTemporaryHp(ended),before));
    if(stays.length)throw Error('left behind: '+stays.join('; '));
@@ -157,7 +159,7 @@ export function checkSpellEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomS
    if(!want.healing){
     const party=[{id:'caster'},{id:'ally'}],key=after.sourceCharacterId!,left=(now:number)=>restorePortableCompiledEffects(collectPortableCompiledEffects(party,state,encounter.id,606),party,key,now);
     const later=length>6?left(600+length-1):undefined;
-    if(length>6&&(!later||differs({...after,compiledEffects:later},want.table,{nowSeconds:600+length-1}).length))throw Error('lost at the end of the fight');
+    if(length>6&&(!later||differs(reconcileMutagenWeapons({...after,compiledEffects:later}),want.table,{nowSeconds:600+length-1}).length))throw Error('lost at the end of the fight');
     if(length>6&&left(600+length))throw Error('outlasted its time after the fight');
    }
    seen.add('rank '+rank);if(picked.key)seen.add('option '+picked.key);

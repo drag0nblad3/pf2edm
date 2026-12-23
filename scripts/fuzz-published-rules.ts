@@ -73,7 +73,8 @@ const target={traits:['humanoid']};
 /** What the creature has now that it did not have before. */
 export function publishedChanges(actor:Combatant,before:Combatant,clock?:CompiledEffectClockContext):Rows{
  const read=(c:Combatant):Rows=>{
-  const armed=projectWornFundamentalMirror(reconcileMutagenWeapons(c)),rows:Rows={'temporary Hit Points':c.tempHp,'low-light vision':Number(effectiveRageVision(c)==='low-light'),'swim speed':reviewedSwimSpeed(c)===undefined&&derivedSpeedFraction(c,'swim')===undefined?0:movementAllowanceFt(c,[c],'swim')};
+  if(reconcileMutagenWeapons(c)!==c)throw Error('its Strikes do not match its running spells');
+  const armed=projectWornFundamentalMirror(c),rows:Rows={'temporary Hit Points':c.tempHp,'low-light vision':Number(effectiveRageVision(c)==='low-light'),'swim speed':reviewedSwimSpeed(c)===undefined&&derivedSpeedFraction(c,'swim')===undefined?0:movementAllowanceFt(c,[c],'swim')};
   for(const sense of ['scent','tremorsense'] as const)rows[sense]=ownedRuleSenseRange(c,sense)??0;
   for(const [skill,action] of checks)rows['check '+skill+' '+action]=resolveCombatSkillCheck(c,skill,[],'rolled-skill',action,undefined,clock).total;
   for(const [save,action] of defenses)rows['dc '+save+' '+action]=maneuverDefenseDC(c,save,action);
