@@ -1,3 +1,4 @@
+import {ownedFastHealing} from '../imports/ownedVitalityRuntime';
 import {coatingFastHealing} from '../effects/compiledCoatings';
 import {undergroundFastHealing} from './burrowMovement';
 import {timedConsumableRecurringGrants} from './timedConsumableEffects';
@@ -49,6 +50,8 @@ export function projectConditionRecurringHealing(state:readonly Combatant[],star
    grants.push({recipientId:actor.id,sourceId:g.condition.sourceId!,familyId:'fast-healing',amount:g.amount});
   if(phase==='after-duration'&&(familyId===undefined||familyId==='fast-healing'))for(const g of coatingFastHealing(actor.conditions))
    grants.push({recipientId:actor.id,...g,familyId:'fast-healing'});
+  const permanent=phase==='after-duration'&&(familyId===undefined||familyId==='fast-healing')?ownedFastHealing(actor):undefined;
+  if(permanent)grants.push({recipientId:actor.id,...permanent,familyId:'fast-healing'});
   for(const c of actor.conditions){
    const e=byCondition.get(c.name);
    if(!e||e.phase!==phase||familyId!==undefined&&e.familyId!==familyId||!Number.isSafeInteger(c.value)||c.value!<=0)continue;
