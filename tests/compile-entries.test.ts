@@ -405,7 +405,7 @@ console.log('Compiled entries from the archive: '+all.length+' actions, feats an
  const bite=(type:string)=>[{key:'Strike',category:'unarmed',slug:'bite',damage:{base:{dice:1,die:'d8',damageType:type}},traits:['unarmed']}];
  assert.equal((review('You gain a bite unarmed attack that deals 1d8 piercing damage.',bite('slashing')).data.ranks[0].grants[0].rule!.damage as {base:{damageType:string}}).base.damageType,'piercing');
  // A fact no check can state leaves the rule out, also by name.
- assert.throws(()=>review('You gain a +1 status bonus to Performance.',[{key:'FlatModifier',selector:'performance',type:'status',value:1,predicate:['terrain:large-venue']}]),/grants nothing: left out/);
+ assert.throws(()=>review('You gain a +1 status bonus to Performance.',[{key:'FlatModifier',selector:'performance',type:'status',value:1,predicate:['terrain:large-venue']}]),/grants nothing: .*left out: /);
  // One of several: each option has its own rules, and only the ranks that offer it.
  const set={key:'ChoiceSet',flag:'pick',choices:[{label:'Climb',value:'climb'},{label:'Fly',value:'fly',predicate:[{gte:['{item|level}',5]}]},{label:'Swim',value:'swim'}]},moves=review('You gain one of these.',[set,{key:'BaseSpeed',selector:'{item|flags.system.rulesSelections.pick}',value:land}]);
  assert.deepEqual([0,4].map(i=>moves.data.ranks[i].choices!.map(c=>c.key)),[['climb','swim'],['climb','fly','swim']]);

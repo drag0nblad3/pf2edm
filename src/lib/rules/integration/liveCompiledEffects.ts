@@ -107,7 +107,7 @@ export function applyLiveCompiledEffect(actors:readonly Combatant[],definition:C
  }):actors;
  const strike=grantedStrikeIssue({...recipient,compiledEffects:next});
  if(strike)throw Error(strike);
- return priorRemoved.map(a=>a.id===recipient.id?grantCompiledSustainTemporaryHp(grantCompiledTemporaryHp(reconcileCompiledSustainTemporaryHp({...a,compiledEffects:next,...(immunity?{sourceScopedEffects:immunity}:{}),...(definition.source.id===VEIL_OF_CONFIDENCE_SOURCE?{conditions:reduceLiveCondition(a.conditions,'Frightened',1)}:{})}),application.id),application.id):a);
+ return priorRemoved.map(a=>a.id===recipient.id?grantCompiledSustainTemporaryHp(grantCompiledTemporaryHp(reconcileCompiledSustainTemporaryHp(reconcileMutagenWeapons({...a,compiledEffects:next,...(immunity?{sourceScopedEffects:immunity}:{}),...(definition.source.id===VEIL_OF_CONFIDENCE_SOURCE?{conditions:reduceLiveCondition(a.conditions,'Frightened',1)}:{})})),application.id),application.id):a);
 }
 /** The non-aura part of a recipient's compiled state. */
 export function withoutAuraChildren(state:CompiledEffectState):CompiledEffectState{
@@ -166,7 +166,7 @@ export function settleLiveCompiledLifecycle(state:readonly Combatant[],recipient
  if(!result.ok||result.specialSustain)return null;
  return state.map(a=>{
   if(a.id!==recipientId)return a;
-  const next=reconcileCompiledSustainTemporaryHp({...a,compiledEffects:result.state.groups.length?result.state:undefined});
+  const next=reconcileMutagenWeapons(reconcileCompiledSustainTemporaryHp({...a,compiledEffects:result.state.groups.length?result.state:undefined}));
   // remainingEnds=1 is the existing once-per-owner-turn renewal gate.
   // Repeated calls during an already renewed turn cannot refresh the pool.
   return request.action==='sustain'&&request.outcome==='completed'&&group.duration.kind==='sustained-turn'&&group.duration.remainingEnds===1?
