@@ -149,6 +149,8 @@ console.log('Default owned damage defenses: literal/scaled resistances, combined
 
 import './owned-passive-grants.cases';
 import './owned-choice-grants.cases';
+import './owned-check-rules.cases';
+import './owned-speed-rules.cases';
 
 import './owned-actor-projection.cases';
 import './gang-up-campaign.cases';

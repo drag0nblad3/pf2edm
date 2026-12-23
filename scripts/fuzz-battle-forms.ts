@@ -5,13 +5,14 @@
 import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
 import {resolveDamagePackets} from '../src/lib/damagePackets';
 import type {CompiledEntry,RandomSource} from '../src/lib/rules/core/contracts';
-import {compiledEffectSpellRequest,executeCompiledEffectSpell} from '../src/lib/rules/integration/atomicSpellEffect';
+import {compiledEffectSpellRequest,executeCompiledEffectSpell,resumeCompiledEffectSpell} from '../src/lib/rules/integration/atomicSpellEffect';
 import type {StrikeGeometry} from '../src/lib/rules/integration/atomicStrike';
 import {dispatchCombatAction,initialCombatantSnapshot,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
 import {battleFormCheckpointIssue} from '../src/lib/rules/integration/battleForms';
 import {combatActionRestrictions} from '../src/lib/rules/integration/combatConditionProjection';
 import {dismissSustainChoices,planNativeEffectLifecycle} from '../src/lib/rules/integration/combatSustain';
 import {lentActivities,routePlayerSaveAbility} from '../src/lib/rules/integration/playerSaveAbilities';
+import {reviewedBurrowSpeed} from '../src/lib/rules/integration/burrowMovement';
 import {planEquipmentAction} from '../src/lib/rules/integration/equipmentActionPlan';
 import {spellCastingIssue} from '../src/lib/rules/integration/spellDisruption';
 import {planStrikeDamage} from '../src/lib/rules/integration/strikeDamage';
@@ -50,7 +51,7 @@ function expected(doc:SourceDoc,name:string,names:readonly string[],rank:number)
   size=some?.[1]??some?.[4]??general??size;
  }
  const speeds:Record<string,number>={};
- for(const [,mode,,feet] of own.matchAll(/\b(Speed|fly|swim|climb)( Speed)? (\d+) feet/g))speeds[mode==='Speed'?'land':mode]??=Number(feet);
+ for(const [,mode,,feet] of own.matchAll(/\b(Speed|fly|swim|climb|burrow)( Speed)? (\d+) feet/g))speeds[mode==='Speed'?'land':mode]??=Number(feet);
  const flown=last(at.slice(1),/(?:fly Speed gains|you gain) a \+(\d+)-foot/),bird=last(at.slice(1),/grants you a fly Speed of (\d+)/);
  if(flown&&speeds.fly)speeds.fly+=Number(flown);if(bird)speeds.fly=Number(bird);
  const reachAll=last(at.slice(1),/attacks have (\d+)-foot reach/),reachLong=last(at.slice(1),/or (\d+)-foot reach if/),longFrom=Number(last(at.slice(1),/(?:started with|previously had) (\d+)-foot reach/)??0),reachMore=at.slice(1).reduce((n,t)=>n+Number(/reach of your attacks increases by (\d+)/.exec(t)?.[1]??0),0);
@@ -65,6 +66,24 @@ function expected(doc:SourceDoc,name:string,names:readonly string[],rank:number)
 }
 const same=(what:string,is:unknown,want:unknown)=>{if(JSON.stringify(is)!==JSON.stringify(want))throw Error(what+' is '+JSON.stringify(is)+', not '+JSON.stringify(want));};
 
+/** Beside a foe with Reactive Strike the cast stops for its choice. A critical
+ * hit takes the spell with its actions and slot; without one the form comes. */
+function threatened(start:ReturnType<typeof initialCombatantSnapshot>,request:ReturnType<typeof compiledEffectSpellRequest>,g:StrikeGeometry){
+ const caster=start.state[0],blade=weapon({id:'near',name:'Longsword',attackBonus:99,traits:[],isRanged:false,reachFt:5}),near=initialCombatantSnapshot([{...caster,maxHp:900,currentHp:900,tempHp:0,temporaryHpSource:undefined},{...start.state[1],x:caster.x+1,y:caster.y,weapons:[blade],hasReactiveStrike:true,reactionAvailable:true}]);
+ const at={...g,defensiveWindows:true,outcomeWindows:true} as StrikeGeometry;
+ for(const strikes of [true,false]){
+  let run=executeCompiledEffectSpell(near,request,0,at,{next:()=>0.99}),offered=false;
+  for(let n=0;run.snapshot.pending&&n<8;n++){
+   const wait=run.snapshot.pending,choice=wait.choices.find(c=>c.reactorId==='foe'&&c.actionId==='reaction:reactive-strike');offered||=!!choice;
+   run=resumeCompiledEffectSpell(JSON.parse(JSON.stringify(run.snapshot)),{id:request.id+':'+n,transactionId:request.id,windowId:wait.windowId,choiceId:strikes?choice?.id??null:null},run.snapshot.revision,at,{next:()=>0.99});
+  }
+  if(!offered)throw Error('no Reactive Strike against the cast: '+JSON.stringify('issues' in run?run.issues:run.status).slice(0,300));
+  const me=run.snapshot.state[0];
+  same('changed beside a foe that '+(strikes?'strikes':'waits'),!!me.battleForm,!strikes);
+  same('slot spent beside a foe',Object.values(me.spellcasters![0].slotsUsed),[1]);
+  same('hurt by the reaction',me.currentHp<900,strikes);
+ }
+}
 export function checkFormEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,trials=60,stopAtFirst=false):ReactionResult{
  const {system}=doc,base=Number(system.level.value),failures:string[]=[],seen=new Set<string>(),forms=(entry.actions[0].effects[0].data as unknown as {forms:{key:string;name:string}[]}).forms,names=forms.map(f=>f.name);
  // Every form the book prints is offered, or its absence is a failure.
@@ -93,6 +112,7 @@ export function checkFormEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSo
    const result=executeCompiledEffectSpell(start,compiledEffectSpellRequest('cast-'+trial,selection,caster.id),0,g,random,option.spell),legal=!poor&&!already&&!(cramped&&widths[want.size]>1)&&(!wrongForm||forms.length===1);
    if((result.status==='completed')!==legal)throw Error(legal?'a legal cast was refused: '+JSON.stringify('issues' in result?result.issues:result.status):'an illegal cast went through');
    for(const [is,said] of [[poor,'too few actions'],[already,'already polymorphed'],[cramped&&widths[want.size]>1,'no space'],[wrongForm&&forms.length>1,'no such form']] as const)if(is)seen.add(said);
+   if(first&&/manipulate/.test(system.traits.value.join(' ')))threatened(start,compiledEffectSpellRequest('cast-near-'+trial,selection,caster.id),g);
    if(result.status!=='completed'){if(JSON.stringify(result.snapshot.state)!==JSON.stringify(start.state))throw Error('a refused cast changed something');continue;}
    accepted++;
    const state=result.snapshot.state as Combatant[],me=state.find(c=>c.id===caster.id)!,fear=frail?1:0;
@@ -101,6 +121,7 @@ export function checkFormEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSo
    same('temporary Hit Points',me.tempHp,Math.max(pool,want.temporaryHp));
    same('size',[me.size,footprintWidth(me)],[want.size,widths[want.size]]);
    for(const mode of ['land','fly','climb','swim'] as const)same(mode+' Speed',mode==='land'?me.speedFt:me.alternateSpeeds?.[mode]??0,want.speeds[mode]??0);
+   same('burrow Speed',reviewedBurrowSpeed(me)??0,want.speeds.burrow??0);
    if(want.speeds.land&&movementAllowanceFt(me,state,'stride')!==want.speeds.land)throw Error('Stride covers '+movementAllowanceFt(me,state,'stride'));
    for(const k of ['athletics','acrobatics','stealth'] as const){
     const named=new RegExp('\\b'+k,'i').test(plain(system.description.value).split('You also gain')[0]),either=/Acrobatics \(([^)]*)\)/.exec(plain(system.description.value))?.[1],given=named&&(!either||either.includes(form.name.toLowerCase())===(k==='acrobatics')),penalty=new RegExp(k+' modifier -(\\d+)','i').exec(plain(system.description.value))?.[1];

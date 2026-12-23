@@ -3,6 +3,7 @@ import links from '../../../data/compendium/feats-source-links.json';
 import {ownedFixedAncestrySource} from '../../ancestryAcquisition';
 import {matchesAncestryFeat,ancestryIdentity} from '../../ancestryFeatSlots';
 import {compiledEntry} from '../imports/compiledEntries';
+import {ownedRuleSpeed} from '../imports/ownedSpeedRules';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 
 /** Feats that let their ancestry Fly for one action, once per round. Speed,
@@ -26,9 +27,9 @@ const compiled=flights.map(row=>{
 });
 
 /** These grants last for one Fly action. They never confer ongoing airborne
- * status. An owner of several uses the fastest. */
+ * status. An owner of several uses the fastest; one who can always Fly needs none. */
 export function ancestryFlight(actor:Combatant):{key:string;name:string;speed:number}|undefined{
- if(actor.side!=='pc'||actor.masterCombatantId||!actor.sourceCharacterId||!actor.playerAncestry||!actor.playerHeritage)return;
+ if(actor.side!=='pc'||actor.masterCombatantId||!actor.sourceCharacterId||!actor.playerAncestry||!actor.playerHeritage||ownedRuleSpeed(actor,'fly'))return;
  const owned=(feat:string,sourceId:string)=>ownedFixedAncestrySource(actor.feats??[],actor.level,{feat,sourceId},links.revision);
  let best:ReturnType<typeof ancestryFlight>;
  for(const {id,ancestry,heritages,upgrade,name,speedFt} of compiled){

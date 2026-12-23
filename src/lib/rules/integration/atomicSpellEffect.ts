@@ -196,8 +196,8 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
   if((spell.traits??[]).some(t=>['flourish','finisher','stance',...(!primitive?['attack']:[])].includes(t.trim().toLowerCase())))return 'Unsupported casting trait';
   if(caster.conditions.some(c=>['Hidden','Undetected','Confused','Fleeing','Guidance',...(primitive?[]:['Sure Strike'])].includes(c.name)))return 'Unsupported caster condition';
   if(!profile?.linkedRecipient&&!profile?.emanation&&!profile?.area&&caster.id!==target.id&&getTargetVisibilityState(caster,target,g.encounter,g.tileMap,combatLightsForState(g.lightSources,state),g.darknessZones).state==='hidden')return 'Hidden target not migrated';
-  // Primitive casts open the shared Reactive Strike window (castReactionWindow); others fail closed.
-  if(spellActionTraits(spell).includes('manipulate')&&(primitive||plan.publishedStatistic?rootManipulateReactionIssue(state,caster,ground):reactiveStrikeCandidates(caster,caster,state,'manipulate',(a,p)=>!checkLineAndCover(a.x,a.y,p.x,p.y,g.tileMap).blocked).length))return 'Casting reaction requires manual resolution';
+  // Primitive and self-condition casts open the shared Reactive Strike window (castReactionWindow); others fail closed.
+  if(spellActionTraits(spell).includes('manipulate')&&(primitive||marker||plan.publishedStatistic?rootManipulateReactionIssue(state,caster,ground):reactiveStrikeCandidates(caster,caster,state,'manipulate',(a,p)=>!checkLineAndCover(a.x,a.y,p.x,p.y,g.tileMap).blocked).length))return 'Casting reaction requires manual resolution';
   if(primitive&&rangedAttackCast&&!spellActionTraits(spell).includes('manipulate')&&rangedAttackThreats(state,caster,ground).length&&!rootReactionWindowsEnabled(g))return 'Ranged casting reaction requires manual resolution';
   if(primitive)return;
   if(marker)return marker.prohibited.some(n=>caster.conditions.some(c=>c.name===n))?'Self condition spell on cooldown':marker.form?battleFormIssue(state,caster,marker.form.cast,marker.form.geometry):undefined;
@@ -264,7 +264,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
  };
  const counterstat=owner&&plan?.ok?plan.publishedStatistic??owner.spellcasters?.[plan.casterIndex]:undefined;
  const countercast:Countercast|undefined=primitive&&castingSpell&&selection&&counterstat&&owner?{rank:selection.rank,dc:resolveSpellDC(owner,counterstat.spellDC,counterstat.ability).total,traits:castingSpell.traits??[],actions:castingSpell.actions}:undefined;
- const castStart=(primitive||plan?.ok&&plan.publishedStatistic)&&castingSpell?createCastReactionStart(ground,request,castingSpell,rangedAttackCast,(state,change)=>ports.mutate(state,change),disruptionStart,countercast):undefined;
+ const castStart=(primitive||marker||plan?.ok&&plan.publishedStatistic)&&castingSpell?createCastReactionStart(ground,request,castingSpell,rangedAttackCast,(state,change)=>ports.mutate(state,change),disruptionStart,countercast):undefined;
  const ports:ResolverPorts<Combatant[]>={
   context:(_state,d,r)=>({actorId:r.actorId,targetIds:r.targetIds,...(multiAreaPlan&&profile?.multiArea?{recipientGroups:{...Object.fromEntries(profile.multiArea.keys.map(k=>[k,[] as string[]])),...multiAreaPlan.recipientGroups}}:{}),source:d.source,actionId:d.id,traits:castingSpell?{action:spellActionTraits(castingSpell).map(id=>({id}))}:{},options:[],facts:{}}),
   validate,
@@ -344,6 +344,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
    if(primitive&&!change.type.startsWith('primitive.'))return combatMutate(state,change,g.regeneration,g);
    if(primitive)return primitive.mutate(state,change);
    if(marker&&change.type===SELF_CONDITION_CHANGE)return applySelfConditionSpellGrant(state,change,effectInvocation(),marker);
+   if(marker&&castStart)return combatMutate(state,change,g.regeneration,g);
    if(!marker&&change.type==='spell.compiled-effect')return applyCompiledRecipientChange(state,change,effectInvocation(),bind());
    throw Error('Unknown effect state change');
   },

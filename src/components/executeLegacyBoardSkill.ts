@@ -63,6 +63,7 @@ import {
 import { playSfx } from '../lib/sfx';
 import { bardSkillForAction,bestBamboozlingSkill } from '../lib/rules/integration/bardFeatures';
 import { maneuverWeaponItemModifier } from '../lib/rules/imports/wornItemModifiers';
+import {ownedSkillDegree} from '../lib/rules/imports/ownedCheckRules';
 import { inheritedActionCheckDegree } from '../lib/rules/imports/inheritedCheckEffects';
 import {guidanceBonus,consumeGuidance,panacheAfterBravado,swashbucklerBravado,stylishBonus,activeSkillStratagem,weaponReady,availableHands} from '../lib/playerRules';
 import { assuranceResult, resolveSkillAssurance } from '../lib/rules/exploration/medicineFeats';
@@ -452,7 +453,8 @@ export function executeLegacyBoardSkill(ports:Ports,
     const rolledDegreeOf=(n:number)=>{
       const raw=evaluateDegreeOfSuccess(n,n+effectiveMod,skillMap.dc);
       const degree=temporaryMutagenRolledDegree(maneuverActor.conditions,maneuverSkill,kind,raw);
-      return kind==='shove'&&raw==='success'?heritageAthleticsDegree(maneuverActor,kind,degree):degree;
+      const native=kind==='shove'&&raw==='success'?heritageAthleticsDegree(maneuverActor,kind,degree):degree;
+      return ownedSkillDegree(maneuverActor,maneuverSkill,kind,raw,native,target);
     };
     if(fixed)finishManeuver(10);
     else runChecksWithHeroPoints([{
