@@ -48,6 +48,8 @@ export function activeEffects(unit:Pick<Combatant,'compiledEffects'>):{name:stri
   return [...found].map(([name,{helpful,details}])=>({name,helpful,detail:[...details].join('; ')}));
 }
 
+/** Conditions whose number matters; others may carry one internally. */
+export const VALUED:ReadonlySet<string>=new Set(['Frightened','Sickened','Slowed','Stunned','Clumsy','Enfeebled','Stupefied','Drained','Doomed','Dying','Wounded','Aided']);
 const conditionKey=(c:ConditionInstance)=>c.name==='Persistent Damage'?c.name+':'+(c.damageType??''):c.name;
 function conditionLevels(conditions:readonly ConditionInstance[]){
   const levels=new Map<string,{instance:ConditionInstance;value:number}>();
@@ -60,7 +62,7 @@ function conditionLevels(conditions:readonly ConditionInstance[]){
 }
 function conditionLabel(c:ConditionInstance,value:number){
   if(c.name==='Persistent Damage')return (c.damageFormula?c.damageFormula+' ':'')+(c.damageType??'persistent')+' (ongoing)';
-  return c.name+(value>0?' '+value:'');
+  return c.name+(value>0&&VALUED.has(c.name)?' '+value:'');
 }
 
 /** A saving throw's result, worded from the side of the creature that rolled it. */
@@ -176,12 +178,14 @@ export function feedbackEvent(entry:CombatLogEntry,units:readonly (Pick<Combatan
   const digits=/\((\d)◆\)/.exec(entry.action)?.[1];
   const action=entry.action.replace(/\s*\(\d?[◆◇↺]+\)/g,'').replace(/\s*[◆◇↺]+/g,'').trim();
   const targets=entry.isSecret?[]:[...(entry.targetIds??namedTargets(entry.action+' '+entry.detail,actorId,units))].filter(id=>id!==actorId);
+  // The app spent the cost but leaves the effect to the table; the rules text stays in the log.
+  const byHand=entry.detail.startsWith('Manual cast');
   const refused=!entry.degree&&!entry.isSecret&&(REFUSED.test(entry.detail)||/\b(unavailable|rejected)$/i.test(entry.action));
   return {
     id:entry.id,round:entry.round,...(actorId?{actorId}:{}),actorName:entry.actorName,side:entry.side,action,
     ...(cost?{cost:digits?'◆'.repeat(Number(digits)):cost}:{}),
-    // The effect chips already carry damage; a zero there reads as a mistake.
-    detail:entry.detail.replace(/ · 0 [\w ]*damage/,''),outcome:refused?{label:'Not possible',tone:'neutral'}:entry.isSecret||entry.check==='save'?undefined:outcomeFor(entry.degree,entry.check==='attack'||ATTACK.test(entry.action+' '+entry.detail)||!!units.find(u=>u.id===actorId)?.weapons?.some(w=>w.name===action)),
+    // Effects that deal no damage log an untyped zero; a real zero means it was all prevented.
+    detail:byHand?'Cost paid. Work out its effect yourself, then record it with the hammer button.':entry.detail.replace(/ · 0 {2}damage/,'').replace(/ · 0 (\w+ )?damage/g,' · no $1damage'),outcome:byHand?{label:'Resolve by hand',tone:'neutral'}:refused?{label:'Not possible',tone:'neutral'}:entry.isSecret||entry.check==='save'?undefined:outcomeFor(entry.degree,entry.check==='attack'||ATTACK.test(entry.action+' '+entry.detail)||!!units.find(u=>u.id===actorId)?.weapons?.some(w=>w.name===action)),
     targetIds:refused?[]:[...new Set(targets)],move:!refused&&MOVES.test(action),refused,effects:[],
   };
 }
@@ -250,7 +254,7 @@ export function summarizeEffects(events:readonly CombatFeedbackEvent[]):{unitId:
 /** Shortest name that tells creatures apart: "Kyra", "Enforcer", "Rat (North)". */
 export function shortNames(units:readonly Pick<Combatant,'id'|'name'|'side'>[]):Map<string,string>{
   const parts=(u:Pick<Combatant,'name'|'side'>)=>{
-    const [,plain,tag]=/^(.*?)\s*(\([^)]*\)|#?\d+)?$/.exec(u.name.trim())??['',u.name,undefined],words=plain.split(/\s+/);
+    const [,plain,tag]=/^(.*?)\s*(\([^)]*\)|#?\d+)?$/.exec(u.name.trim())??['',u.name,undefined],words=plain.split(/,| of | the | from /)[0].trim().split(/\s+/);
     // People go by first name; creatures by what they are.
     return {word:(u.side==='pc'?words[0]:words[words.length-1])||u.name,tag};
   };

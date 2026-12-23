@@ -15,6 +15,8 @@ interface SpellReceiptPorts {
  focusActionAndReturn:(points:{x:number;y:number}[],durationMs:number)=>void;
  showResultBanner:(banner:Omit<CombatResultBanner,'id'>,durationMs?:number)=>void;
 }
+/** Combat rounds in the units players track them by. */
+const roundsText=(rounds:number)=>rounds>=10&&rounds%10===0?rounds/10+(rounds===10?' minute':' minutes'):rounds+(rounds===1?' round':' rounds');
 /** Presentation consumes committed receipts only. It never settles or pays for a cast. */
 export function presentSpellReceipt(receipt:RuleSnapshot<Combatant[]>['receipts'][number],actor:Combatant,actors:Combatant[],ports:SpellReceiptPorts):boolean{
  const {pushLog,spawnFloat,spawnVfx,spawnSaveOverlay,spawnDefenseOverlay,spawnImmunityOverlay,focusActionAndReturn,showResultBanner}=ports;
@@ -80,7 +82,9 @@ export function presentSpellReceipt(receipt:RuleSnapshot<Combatant[]>['receipts'
         const applied=receipt.changes.find(c=>c.type==='spell.compiled-effect');
         const target=actors.find(c=>c.id===receipt.request.targetIds[0]);
         const immune=receipt.events.some(e=>e.data.immune===true);
-        const detail=receipt.status==='disrupted'?'Casting disrupted; actions and resources spent.':applied?(target?.name??'Target')+' gains '+String(applied.data.effectName)+' ('+String(applied.data.rounds)+' rounds).':immune?'Target immune.':'Targeting flat check failed.';
+        // Some effects (Haste, Shield) land as an ordinary condition of this cast.
+        const landed=target?.conditions.filter(c=>c.applicationId?.includes(receipt.request.id)).map(c=>c.name)??[];
+        const detail=receipt.status==='disrupted'?'Casting disrupted; actions and resources spent.':applied?(target?.name??'Target')+' gains '+String(applied.data.effectName)+' ('+roundsText(Number(applied.data.rounds))+').':immune?'Target immune.':landed.length?target!.name+' gains '+[...new Set(landed)].join(', ')+'.':target&&target.id!==actor.id?'Targeting flat check failed.':'No lasting effect.';
         if(applied&&target){
           spawnFloat(target.x,target.y,String(applied.data.effectName),'condition');
           spawnVfx({kind:'debuff_pulse',fromX:actor.x,fromY:actor.y,toX:target.x,toY:target.y,color:'#A78BFA',secondaryColor:'#EDE9FE'},760);
@@ -90,9 +94,10 @@ export function presentSpellReceipt(receipt:RuleSnapshot<Combatant[]>['receipts'
           spawnFloat(target.x,target.y,'IMMUNE','miss');
           focusActionAndReturn([actor,target],900);
         }
-        playSfx(applied?'hit':'miss');
+        if(!applied&&!immune&&!landed.length&&target&&target.id!==actor.id&&receipt.status==='completed')spawnFloat(target.x,target.y,'MISS','miss');
+        playSfx(applied||landed.length?'hit':'miss');
         pushLog({actorName:actor.name,side:actor.side,action:name,detail});
-        showResultBanner({actorName:actor.name,actionName:name,headline:applied?'Effect applied':receipt.status==='disrupted'?'Spell disrupted':immune?'Immune':'No effect',detail,tone:applied?'hit':'info'});
+        showResultBanner({actorName:actor.name,actionName:name,headline:applied||landed.length?'Effect applied':receipt.status==='disrupted'?'Spell disrupted':immune?'Immune':'No effect',detail,tone:applied||landed.length?'hit':'info'});
         return true;
       }
       if(receipt.request.actionId.startsWith('spell:direct-save:')){

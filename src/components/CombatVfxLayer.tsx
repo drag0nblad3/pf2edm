@@ -370,9 +370,9 @@ export const CombatVfxLayer: React.FC<CombatVfxLayerProps> = ({
             <g key={fx.id} className="vfx-area-flash">
               {/* The scale sits inside the animated group; the other way round, browsers clip it. */}
               <g transform={`scale(${tilePx})`}>
-                <path d={fill} fill={fx.color} fillOpacity={0.34} />
-                <path d={boundary} fill="none" stroke="#0B0E14" strokeOpacity={0.7} strokeWidth={5} vectorEffect="non-scaling-stroke" />
-                <path d={boundary} fill="none" stroke={fx.color} strokeWidth={2.5} vectorEffect="non-scaling-stroke" />
+                <path d={fill} fill={fx.color} fillOpacity={0.14} />
+                <path d={boundary} fill="none" stroke="#0B0E14" strokeOpacity={0.35} strokeWidth={3.5} vectorEffect="non-scaling-stroke" />
+                <path d={boundary} fill="none" stroke={fx.color} strokeOpacity={0.65} strokeWidth={1.75} vectorEffect="non-scaling-stroke" />
               </g>
             </g>
           );

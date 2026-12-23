@@ -27,6 +27,12 @@ export const CombatParticleCanvas: React.FC<CombatParticleCanvasProps> = ({
   const rafRef = useRef<number | null>(null);
   const lastTimeRef = useRef<number>(0);
 
+  // Particles keep the square size they were born with; drawing scales them to the
+  // current zoom, so they stay on their squares while the camera moves.
+  const bornTilePxRef = useRef(tilePx);
+  const tilePxRef = useRef(tilePx);
+  tilePxRef.current = tilePx;
+
   const widthPx = Math.max(1, Math.round(gridWidth * tilePx));
   const heightPx = Math.max(1, Math.round(gridHeight * tilePx));
 
@@ -53,11 +59,12 @@ export const CombatParticleCanvas: React.FC<CombatParticleCanvasProps> = ({
       if (!activeIds.has(id)) seenIdsRef.current.delete(id);
     }
 
+    if (!sim.isActive) bornTilePxRef.current = tilePx;
     let ingested = false;
     for (const fx of effects) {
       if (seenIdsRef.current.has(fx.id)) continue;
       seenIdsRef.current.add(fx.id);
-      sim.ingestEvent(fx, tilePx, { reducedMotion });
+      sim.ingestEvent(fx, bornTilePxRef.current, { reducedMotion });
       ingested = true;
     }
 
@@ -74,21 +81,23 @@ export const CombatParticleCanvas: React.FC<CombatParticleCanvasProps> = ({
         sim.step(dt);
         if (ctx) {
           const dpr = Math.min(2, window.devicePixelRatio || 1);
-          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-          sim.render(ctx, widthPx, heightPx);
+          const born = bornTilePxRef.current;
+          const scale = (dpr * tilePxRef.current) / born;
+          ctx.setTransform(scale, 0, 0, scale, 0, 0);
+          sim.render(ctx, gridWidth * born, gridHeight * born);
         }
         if (sim.isActive) {
           rafRef.current = window.requestAnimationFrame(tick);
         } else {
           rafRef.current = null;
-          if (ctx) ctx.clearRect(0, 0, widthPx, heightPx);
+          if (ctx) ctx.clearRect(0, 0, gridWidth * bornTilePxRef.current, gridHeight * bornTilePxRef.current);
         }
       };
       rafRef.current = window.requestAnimationFrame(tick);
     };
 
     ensureLoop();
-  }, [effects, tilePx, widthPx, heightPx, richVfx]);
+  }, [effects, tilePx, gridWidth, gridHeight, richVfx]);
 
   useEffect(() => {
     return () => {

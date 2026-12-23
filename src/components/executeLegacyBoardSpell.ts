@@ -73,6 +73,12 @@ export function executeLegacyBoardSpell(ports:Ports,
     // A line that names no creature still has the target the player picked.
     const pushLog:typeof writeLog=entry=>writeLog(chosenTarget&&activeCombatant&&!entry.targetIds&&!combatants.some(c=>entry.detail.includes(c.name))?{actorId:activeCombatant.id,targetIds:[chosenTarget.id],...entry}:entry);
     let areaCovered:{cells:Iterable<string>;origin:{x:number;y:number}}|undefined;
+    const flashArea=()=>{
+      if(areaCovered){
+        const color=vfxColorForDamageType(spell.damageType);
+        spawnVfx({kind:'area_flash',fromX:activeCombatant.x,fromY:activeCombatant.y,toX:areaCovered.origin.x,toY:areaCovered.origin.y,color:color.primary,secondaryColor:color.secondary,affectedCells:cellsFromKeys(areaCovered.cells).map(c=>({...c,delayMs:0}))},1300);
+      }
+    };
     // Ask the player for one missing pick, then cast again with it.
     const picks=selection?.picks??{};
     const ask=<T,>(title:string,options:readonly {label:string;value:T}[],apply:(v:T)=>CastPicks)=>ports.setBoardChoice({title,options,onPick:i=>ports.recastSpell(spell,cost,chosenTarget,chosenTile,{...selection,picks:{...picks,...apply(options[i].value)}})});
@@ -111,10 +117,7 @@ export function executeLegacyBoardSpell(ports:Ports,
       if(result.status!=='completed'&&result.status!=='disrupted'&&result.status!=='pending'){
         pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:result.status==='rejected'?result.issues.map(i=>i.message).join('; '):'Cast was not committed.'});return;
       }
-      if(areaCovered){
-        const color=vfxColorForDamageType(spell.damageType);
-        spawnVfx({kind:'area_flash',fromX:activeCombatant.x,fromY:activeCombatant.y,toX:areaCovered.origin.x,toY:areaCovered.origin.y,color:color.primary,secondaryColor:color.secondary,affectedCells:cellsFromKeys(areaCovered.cells).map(c=>({...c,delayMs:0}))},1300);
-      }
+      flashArea();
       pilotBusyRef.current=true;pilotOwnerRef.current=turnOwner?.id;setPilotError('');
       setCombatantSnapshot(previous=>previous.revision===expected?result.snapshot:previous);
       castChoiceRef.current=null;setPendingSpellCast(null);setSpellHoverTile(null);setRunicTargetId(null);setMultiSpellTargetIds([]);setReachSpellActive(false);
@@ -134,7 +137,7 @@ export function executeLegacyBoardSpell(ports:Ports,
     if(selection?.areaAims!==undefined||multiAreaProfile?.multiArea){
       const geometry=boardStrikeGeometry().strike;
       if(!castChoice||!castPlan?.ok||!geometry||!multiAreaProfile?.multiArea||!selection?.areaAims||spellshapeActive||reachSpellActive||widenSpellActive||bloodMagicSelection||castPlan.option.psiAmp||selection.deliveryId||selection.weaponId||selection.targetIds||selection.gusting||selection.gustingAfter){
-        pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Requires a supported reviewed multi-area selection.'});return;
+        pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Cast unavailable: choose the marked areas again. Nothing was spent.'});return;
       }
       const request=compiledMultiAreaSpellRequest('board:multi-area:'+(pilotSequence.current+1),{...castChoice,actionCost:cost},selection.areaAims,combatantSnapshot.state,spell,geometry);
       if(!request){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Invalid or incomplete area placements.'});return;}
@@ -362,7 +365,7 @@ export function executeLegacyBoardSpell(ports:Ports,
     }
     // A grouped source cannot fall back to legacy single-packet attack behavior.
     if(requiresPrimitiveCastChoice(spell)||requiresPrimitiveSecondaryRecipient(spell)||requiresPrimitiveActionTargets(spell)||weaponPick||primitiveProfile?.nativeOnly){
-      pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'This cast requires its reviewed native effect route; current targeting or reaction state is unsupported.'});return;
+      pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Cast unavailable: the app cannot resolve this target or timing yet. Nothing was spent.'});return;
     }
     // Preflight before costs; unsupported circumstances keep the existing route.
     if(castChoice&&castPlan?.ok&&!(spellshapeActive&&bloodMagicSelection)&&!selection?.weaponId&&(!selection?.targetIds||selectedTargets)){
@@ -515,6 +518,7 @@ export function executeLegacyBoardSpell(ports:Ports,
     if(!originTile)return;
     let targets:Combatant[]=primaryTarget?[primaryTarget]:[];
     if(preparedArea){
+      flashArea();
       targets=spellAreaTargets(preparedArea,combatants,activeCombatant.id);
     }else if(spell.targetType==='multiEnemy'){
       const others=combatants.filter(c=>c.side==='enemy'&&!c.defeated&&c.id!==primaryTarget?.id&&
@@ -756,7 +760,7 @@ export function executeLegacyBoardSpell(ports:Ports,
       // Area effects do not target a concealed/hidden creature individually.
       if(!isArea){
         const visibility=getTargetVisibilityState(activeCombatant,foe,encounter,tileMap,lightSources,darknessZones);
-        if(visibility.flatCheckDC&&rollD20()<visibility.flatCheckDC){summaryParts.push(foe.name+': missed (targeting flat check)');continue;}
+        if(visibility.flatCheckDC&&rollD20()<visibility.flatCheckDC){spawnFloat(foe.x,foe.y,'MISS','miss');summaryParts.push(foe.name+': missed (targeting flat check)');continue;}
       }
       const nat = rollD20();
       const {total:saveMod,rawDegree,degree:deg}=resolveSpellSave(activeCombatant,foe,spell,saveKey,nat,spellDC,[{source:'area:cover',type:'circumstance',value:coverBonus},...commanderBannerFearModifiers(combatants,foe,saveKey,spell.traits,{encounter,tileMap,lightSources,darknessZones})],{effectClock:{encounterId:encounter.id,nowSeconds:boardStrikeGeometry().strike?.nowSeconds}});

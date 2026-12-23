@@ -173,7 +173,7 @@ export function presentTacticalReceipts({combatantSnapshot, presentedPilotReceip
         const outcome=String(result?.data.degree??'unresolved'),renew=result?.data.renew===true;
         const success=outcome==='success'||outcome==='criticalSuccess';
         if(target&&success)spawnFloat(target.x,target.y,renew?'HOLD RENEWED':outcome==='criticalSuccess'?'RESTRAINED':'GRABBED','condition');
-        pushLog({actorName:actor.name,side:actor.side,action:receipt.request.actionId===IMPROVED_GRAB?'Improved Grab (free)':'Grab (1◆)',detail:(target?.name??'Creature')+': '+(renew?'hold renewed without a check':outcome)+'.'});
+        pushLog({actorName:actor.name,side:actor.side,action:receipt.request.actionId===IMPROVED_GRAB?'Improved Grab (free)':'Grab (1◆)',detail:(target?.name??'Creature')+': '+(renew?'hold renewed without a check':outcome==='unresolved'?'interrupted':degreeLabel(outcome as DegreeOfSuccess))+'.'});
       }
       else if([WOLF_WORRY,MORAY_PHARYNGEAL_JAWS].includes(receipt.request.actionId)){
         const moray=receipt.request.actionId===MORAY_PHARYNGEAL_JAWS,worry=receipt.request.actionId===WOLF_WORRY;
@@ -183,7 +183,7 @@ export function presentTacticalReceipts({combatantSnapshot, presentedPilotReceip
         const amount=Number(receipt.events.find(e=>e.type==='damage.after')?.data.amount??0);
         const save=receipt.events.find(e=>e.type==='check.degree')?.data.degree;
         if(target){const col=vfxColorForDamageType(damageType);spawnVfx({kind:'damage_icons',fromX:actor.x,fromY:actor.y,toX:target.x,toY:target.y,color:col.primary,secondaryColor:col.secondary,damageType,affectedCells:cellsForCombatant(target),diceCount:1},760);spawnFloat(target.x,target.y,'-'+amount,amount?'hit':'miss');}
-        pushLog({actorName:actor.name,side:actor.side,action,detail:(target?.name??'Creature')+' takes '+amount+' '+damageType+' damage.'+(save?' Fortitude: '+String(save)+'.':'')+(moray&&target&&heldStatisticModifier(actor,target,'escape-dc')?' Escape DC increases by 2 while held.':'')});
+        pushLog({actorName:actor.name,side:actor.side,action,detail:(target?.name??'Creature')+' takes '+amount+' '+damageType+' damage.'+(save?' Fortitude: '+degreeLabel(save as DegreeOfSuccess)+'.':'')+(moray&&target&&heldStatisticModifier(actor,target,'escape-dc')?' Escape DC increases by 2 while held.':'')});
       }
       else if(receipt.request.actionId===ACTIVATE_DEFENSES){
         const target=combatantSnapshot.state.find(c=>c.id===(receipt.request.targetIds[0]??actor.id));
@@ -192,7 +192,7 @@ export function presentTacticalReceipts({combatantSnapshot, presentedPilotReceip
       }
       else if(receipt.request.actionId===WOLF_KNOCKDOWN||receipt.request.actionId===IMPROVED_KNOCKDOWN){
         const result=receipt.changes.find(c=>c.type===STRIKE_FOLLOWUP);
-        pushLog({actorName:actor.name,side:actor.side,action:receipt.request.actionId===IMPROVED_KNOCKDOWN?'Improved Knockdown (free)':'Knockdown (1◆)',detail:String(result?.data.degree??'Resolved')+'; '+String(result?.data.amount??0)+' rolled bludgeoning damage.'});
+        pushLog({actorName:actor.name,side:actor.side,action:receipt.request.actionId===IMPROVED_KNOCKDOWN?'Improved Knockdown (free)':'Knockdown (1◆)',detail:(result?.data.degree?degreeLabel(result.data.degree as DegreeOfSuccess):'Resolved')+'; '+String(result?.data.amount??0)+' rolled bludgeoning damage.'});
       }
       else if(isRadialFollowup(receipt.request.actionId)){
         const change=receipt.changes.find(c=>c.type===RADIAL_FOLLOWUP),target=combatantSnapshot.state.find(c=>c.id===receipt.request.targetIds[0]);
