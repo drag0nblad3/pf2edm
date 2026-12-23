@@ -278,7 +278,7 @@ export interface Combatant {
   isMount?: boolean;
   creatureForm?: 'equine' | 'humanoid';
   /** The battle form this creature has taken, and the statistics to give back. */
-  battleForm?: import('../../lib/rules/integration/battleForms').BattleFormState;
+  battleForm?: import('../../lib/rules/integration/battleFormState').BattleFormState;
   mountedWidth?:number;
   galloping?:boolean;
   chargeStrides?:boolean;

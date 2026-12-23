@@ -1,4 +1,4 @@
-import {formModifiers} from '../integration/battleForms';
+import {formModifiers} from '../integration/battleFormState';
 import {coatingWard} from '../effects/compiledCoatings';
 import {combatRollFacts,combatRollSnapshot} from '../integration/combatRuntimeContext';
 import {equipmentUsable,equipmentPatched,type EquipmentDurability} from '../resolution/equipmentDurability';

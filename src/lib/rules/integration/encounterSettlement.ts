@@ -1,4 +1,4 @@
-import {beforeBattleForm} from './battleForms';
+import {beforeBattleForm} from './battleFormState';
 import {completedVictoryObjective} from '../combat/encounterOutcome';
 import {withoutUnattendedItemLinks} from './unattendedItems';
 import {collectPortableCompiledEffects,type PartyCompiledEffects} from './portableCompiledEffects';

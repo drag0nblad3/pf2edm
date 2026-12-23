@@ -1,4 +1,4 @@
-import {gearAbsorbed} from './battleForms';
+import {gearAbsorbed} from './battleFormState';
 import type {Combatant,InventoryItemEntry} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,EffectDefinition,RuleSource,StateChange} from '../core/contracts';
 import type {EffectHandler} from '../core/effectRegistry';

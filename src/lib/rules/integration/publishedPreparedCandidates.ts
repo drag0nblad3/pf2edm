@@ -6,7 +6,7 @@ import {combatLightsForState} from './wispAbilities';
 import {creatureDistanceFt} from '../combat/gridGeometry';
 import {invisibleState} from './wispVisibility';
 import {packTargetKnown} from './packAnimalSeek';
-import {isBattleFormSpell} from './battleForms';
+import {isBattleFormSpell} from './battleFormState';
 import {hasSelfConditionSpellSource} from './selfConditionSpell';
 import type {Combatant} from '../../../types/pf2e';
 import type {RuleSnapshot} from '../core/transactions';

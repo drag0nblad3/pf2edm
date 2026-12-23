@@ -1,4 +1,4 @@
-import {gearAbsorbed} from './battleForms';
+import {gearAbsorbed} from './battleFormState';
 import {receivesVoidHealing} from '../../spellEffects';
 import {publishedNpcDoseStockValid} from './publishedNpcDoses';
 import {everflowingRevelry} from '../../ancestrySaveRules';

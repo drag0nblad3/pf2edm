@@ -1,4 +1,4 @@
-import {gearAbsorbed} from './battleForms';
+import {gearAbsorbed} from './battleFormState';
 import {spendItemUse} from '../resolution/itemUses';
 import {bindTinctureChoices} from './tinctureStock';
 import {readyAlchemistToolkit} from './combatToolkits';

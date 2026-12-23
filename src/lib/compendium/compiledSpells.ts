@@ -7,7 +7,7 @@ import {baseSpeedSelector,landSpeedShareSelector,DARKVISION_GRANT,type CompiledE
 import type {CompiledRecurringHealingMember} from '../rules/effects/compiledRecurringHealing';
 import {findCompiledEntry} from '../rules/imports/compiledEntries';
 import {resolveSpellRankProfile} from '../rules/integration/spellRankProfiles';
-import {isBattleFormSpell} from '../rules/integration/battleForms';
+import {isBattleFormSpell} from '../rules/integration/battleFormState';
 import {isBasicTimedBuffSource} from './basicTimedBuffSpells';
 
 /** One thing a timed benefit gives, from a spell or an activated item. */

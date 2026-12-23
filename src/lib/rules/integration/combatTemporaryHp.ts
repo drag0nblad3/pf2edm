@@ -1,6 +1,6 @@
 import {timedConsumableRecurringGrants,timedConsumableFullHealthGrants} from './timedConsumableEffects';
 import {compiledMutagen} from '../effects/compiledMutagens';
-import {reconcileBattleForm} from './battleForms';
+import {reconcileBattleForm} from './battleFormState';
 import type {Combatant} from '../../../types/pf2e';
 import {grantTemporaryHp,expireTemporaryHp,effectiveMaxHp,type Vitality} from '../effects/vitality';
 import {advanceDuration,isValidEffectDuration,type Boundary,type EffectDuration} from '../effects/durations';

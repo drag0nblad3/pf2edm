@@ -1,4 +1,4 @@
-import {formModifiers,isBattleFormWeapon} from '../integration/battleForms';
+import {formModifiers,isBattleFormWeapon} from '../integration/battleFormState';
 import {constantSaveDegree} from '../imports/creatureConstants';
 import {coatingSkillModifiers} from '../effects/compiledCoatings';
 import {combatRollFacts,combatRollSnapshot,weaponRollTraits} from '../integration/combatRuntimeContext';
