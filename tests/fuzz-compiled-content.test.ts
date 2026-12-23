@@ -13,6 +13,7 @@ import {checkCounteractEntry,publishedCounteract} from '../scripts/fuzz-countera
 import {checkMutagenEntry,entryMutagenTable} from '../scripts/fuzz-mutagen-entries';
 import {checkTreatmentEntry,publishedTreatment} from '../scripts/fuzz-treatment-entries';
 import {checkUtilityEntry,publishedUtility} from '../scripts/fuzz-utility-entries';
+import {battleFormCases} from './battle-forms.cases';
 import {linkedEffect} from '../scripts/fuzz-dose-grants';
 import {checkItemEntry} from '../scripts/fuzz-item-entries';
 import {checkCreatureBlock,checkDefenseEntry} from '../scripts/fuzz-defense-entries';
@@ -597,4 +598,5 @@ assert.throws(()=>sourcePredicate([{gte:['a',1]}],new Set()),/No oracle/);
   assert.ok(run({burn:said.burn?said.burn.replace(/^\d/,'9'):'1d6 fire'}),item.name+' persistent damage');
  }
 }
+battleFormCases(runtime,docs,rng);
 console.log('Compiled content fuzzer: '+report.executable.trials+' live trials and every mutation caught');

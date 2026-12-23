@@ -1,3 +1,4 @@
+import {battleFormChoices} from '../rules/integration/battleFormState';
 import {FORCED_DIRECTION_CHOICES} from './primitiveDirectionChoice';
 import {projectGroupedSaveSpell} from './primitiveGroupedSaveDisplay';
 import {projectConditionTiming} from './primitiveConditionTiming';
@@ -85,9 +86,11 @@ function directionRow(spell:ChoiceSpell){
  return programs.records.find(r=>'directionChoice' in r&&r.directionChoice==='forced-movement'&&r.sourceId===spell.publishedSpellSourceId&&r.name===spell.name&&r.publication===spell.sourceBook&&spell.ruleStatus!=='custom'&&!spell.isInnate);
 }
 export function requiresPrimitiveDirectionChoice(spell:ChoiceSpell):boolean{return !!directionRow(spell);}
-export function requiresPrimitiveCastChoice(spell:ChoiceSpell):boolean{return !!choiceRow(spell)||!!directionRow(spell);}
+export function requiresPrimitiveCastChoice(spell:ChoiceSpell):boolean{return !!choiceRow(spell)||!!directionRow(spell)||!!battleFormChoices(spell);}
 export function primitiveCastChoices(spell:ChoiceSpell):{key:string;sourceLabel:string}[]|undefined{
  if(directionRow(spell))return FORCED_DIRECTION_CHOICES.map(({key,sourceLabel})=>({key,sourceLabel}));
+ const forms=battleFormChoices(spell);
+ if(forms)return forms;
  // A cantrip's variants are the same at every rank; its programs start at rank 1.
  const row=choiceRow(spell);return row&&primitiveProgramChoices(row,spell.isCantrip?Math.max(1,spell.rank??0):spell.rank!);
 }

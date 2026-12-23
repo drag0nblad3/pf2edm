@@ -6,6 +6,7 @@ import {combatLightsForState} from './wispAbilities';
 import {creatureDistanceFt} from '../combat/gridGeometry';
 import {invisibleState} from './wispVisibility';
 import {packTargetKnown} from './packAnimalSeek';
+import {isBattleFormSpell} from './battleFormState';
 import {hasSelfConditionSpellSource} from './selfConditionSpell';
 import type {Combatant} from '../../../types/pf2e';
 import type {RuleSnapshot} from '../core/transactions';
@@ -25,6 +26,8 @@ export function* publishedPreparedCandidates(snapshot:RuleSnapshot<Combatant[]>,
  const foes=snapshot.state.filter(a=>ordinaryEnemyHostileTarget(a)&&packTargetKnown(actor,a)).sort((a,b)=>Math.hypot(a.x-actor.x,a.y-actor.y)-Math.hypot(b.x-actor.x,b.y-actor.y));
  for(const row of [...ownedPreparedCasts(actor,g)].sort((a,b)=>Number(b.spell.conditionApplied?.name==='Quickened')-Number(a.spell.conditionApplied?.name==='Quickened'))){
   if(probeName&&row.spell.name!==probeName||!probeName&&row.spell.isCantrip&&!(row.spell.isSpellAttack&&!row.spell.damageFormula&&!row.spell.damageComponents?.length)&&actor.abilities?.some(a=>a.name===row.spell.name&&a.type==='spell'))continue;
+  // A creature does not weigh giving up its own statblock for a form.
+  if(isBattleFormSpell(row.spell))continue;
   for(const cost of [...availableCastCosts(row.spell,actor.level)].reverse()){
    if(cost>actor.actionsRemaining)continue;
    for(const programChoice of primitiveCastChoices(row.spell)?.map(c=>c.key)??[undefined]){
