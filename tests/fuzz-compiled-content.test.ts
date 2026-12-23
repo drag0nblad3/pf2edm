@@ -24,6 +24,7 @@ import {checkReactionEntry} from '../scripts/fuzz-reaction-entries';
 import { checkSurvivalEntry, checkCreatureSurvival } from '../scripts/fuzz-survival-entries';
 import {checkManeuverEntry,publishedManeuver} from '../scripts/fuzz-maneuver-entries';
 import {checkMovementTalisman,checkSurvivalTalisman} from '../scripts/fuzz-armor-talisman-entries';
+import {checkItemActivity} from '../scripts/fuzz-item-activities';
 import {checkAmmunitionEntry} from '../scripts/fuzz-ammunition-entries';
 import {checkTalismanEntry,pinnedTalisman,type PinnedTalisman} from '../scripts/fuzz-talisman-entries';
 import {checkWornEntry} from '../scripts/fuzz-worn-entries';
@@ -34,8 +35,8 @@ import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
 
 const runtime=runtimeFile as unknown as CompiledEntry[];
 const wanted=new Set(Object.keys(overrides.entries).concat('equipment:hnbbqvzYDyhDiJnf','equipment:hg3IogR8ue2IWwgS','equipment:oVrVzML63VFvVfKk','equipment:KnZL0xPWDzQx9vWQ','feats:PlhPpdwIV0rIAJ8K','pathfinder-monster-core:6mdq7UV9gFXAEOpJ'));
-// Drinks that name a spell are held to that spell's own text.
-const spells=new Set(runtime.flatMap(e=>e.actions.flatMap(a=>a.effects.flatMap(f=>((f.data as {grants?:{spell?:string}[]}).grants??[]).flatMap(g=>g.spell??[])))));
+// Drinks that name a spell are held to that spell's own text, and frozen lava to its fireball.
+const spells=new Set(['fireball'].concat(runtime.flatMap(e=>e.actions.flatMap(a=>a.effects.flatMap(f=>((f.data as {grants?:{spell?:string}[]}).grants??[]).flatMap(g=>g.spell??[]))))));
 const docs:SourceDoc[]=[];
 for(const file of ['actions-001','feats-001','feats-002','feats-003','equipment-001','equipment-002','equipment-003','equipment-effects-001','spells-001','pathfinder-monster-core-001','pathfinder-monster-core-002','pathfinder-monster-core-003','pathfinder-monster-core-2-001','pathfinder-monster-core-2-002','pathfinder-monster-core-2-003','pathfinder-npc-core-001','pathfinder-npc-core-002'])
  for(const line of readFileSync(new URL('../data/pf2e-source/'+file+'.jsonl',import.meta.url),'utf8').split('\n'))
@@ -187,8 +188,8 @@ assert.match(tonic(brew,d=>{d.grants.pop();}).failures[0]??'',/effect item .*suc
   const edits:((d:{seconds:number;grants:Record<string,unknown>[]})=>void)[]=[d=>{d.seconds*=2;},d=>{d.grants.pop();}];
   data.grants.forEach((g,i)=>{if(typeof g.value==='number')edits.push(d=>{d.grants[i].value=g.value as number+1;});if(typeof g.formula==='string')edits.push(d=>{d.grants[i].formula='9d9';});
    // A lent activity: each published part of it decides something.
-   const lent=g.activity as {dc:number;save:string;actions:number;damage:{formula:string;type:string}[];target:{sizeFt:number;shape:string};frequency:{delay:{sides:number}};outcomes:{success:{damageMultiplier:number}}}|undefined;
-   for(const edit of lent?[(a:NonNullable<typeof lent>)=>{a.dc++;},(a:NonNullable<typeof lent>)=>{a.save='will';},(a:NonNullable<typeof lent>)=>{a.actions=2;},(a:NonNullable<typeof lent>)=>{a.damage[0].formula='9d9';},(a:NonNullable<typeof lent>)=>{a.damage[0].type='force';},(a:NonNullable<typeof lent>)=>{a.target.sizeFt+=5;},(a:NonNullable<typeof lent>)=>{a.target.shape='burst';},(a:NonNullable<typeof lent>)=>{a.frequency.delay.sides=6;},(a:NonNullable<typeof lent>)=>{a.outcomes.success.damageMultiplier=1;}]:[])edits.push(d=>edit(d.grants[i].activity as NonNullable<typeof lent>));});
+   const lent=g.activity as {dc:number;save:string;actions:number;damage:{formula:string;type:string}[];target:{sizeFt:number;shape:string};frequency:{delay:{sides:number}};outcomes:{success:{damageMultiplier:number};failure:{conditions:{value?:number;durationRounds?:number}[]}}}|undefined;
+   for(const edit of lent?[(a:NonNullable<typeof lent>)=>{a.dc++;},(a:NonNullable<typeof lent>)=>{a.save=a.save==='will'?'reflex':'will';},(a:NonNullable<typeof lent>)=>{a.actions=2;},...lent.damage.length?[(a:NonNullable<typeof lent>)=>{a.damage[0].formula='9d9';},(a:NonNullable<typeof lent>)=>{a.damage[0].type='force';},(a:NonNullable<typeof lent>)=>{a.outcomes.success.damageMultiplier=1;}]:[],...lent.outcomes.failure.conditions.length?[(a:NonNullable<typeof lent>)=>{a.outcomes.failure.conditions[0].value=4;},(a:NonNullable<typeof lent>)=>{a.outcomes.failure.conditions.at(-1)!.durationRounds=7;}]:[],(a:NonNullable<typeof lent>)=>{a.target.sizeFt+=5;},(a:NonNullable<typeof lent>)=>{a.target.shape='burst';},(a:NonNullable<typeof lent>)=>{a.frequency.delay.sides=6;}]:[])edits.push(d=>edit(d.grants[i].activity as NonNullable<typeof lent>));});
   for(const edit of edits){assert.ok(tonic(e.sourceId,edit).failures.length,e.sourceId+' '+String(edit));mutated++;}
  }
  assert.ok(mutated>200,String(mutated));
@@ -325,6 +326,14 @@ for(const [id,expect,problem] of [
  ['equipment:Xnmx6SJ6OkJOfYxF',{save:{save:'fortitude',dc:40}},/wrong save/],['equipment:rKknk8odXDBpON5l',{radius:20},/blast caught/],
  ['equipment:JMvp1ca4IhLy4cGj',{scatter:[0,0]},/moved/],['equipment:eEnzHpPEbdGgRETM',{escape:5},/hold is/]] as const)
  assert.deepEqual([shot(id),problem.test(shot(id,expect as never))],['',true],id);
+
+// Items that are one save against an area: a wrong number or shape is caught.
+const thrown=(id:string,change?:Parameters<typeof checkItemActivity>[5])=>checkItemActivity(runtime.find(e=>e.sourceId===id)!,docs.find(d=>d.id===id)!,rng(),docs,24,change).failures.join('; ');
+const lava='equipment:5lpBiEqrxiyj48JB',ampoule='equipment:553H2rzgaHeY1VB4',egg='equipment:mAgIN0A0ywnhtefw',flask='equipment:mGo2ZlzeSfDdGRrJ';
+for(const [id,change,problem] of [
+ [lava,{dc:31},/save degree/],[lava,{feet:10},/it hit its user/],[lava,{throwFeet:80},/legal use was refused/],[lava,{actions:1},/action cost|legal use/],[lava,{sparesUser:true},/it hit its user/],
+ [ampoule,{living:false},/save degree/],[ampoule,{feet:25},/outside|legal/],[egg,{immuneSeconds:120},/immunity/],[flask,{ice:10},/ground afterwards/],[flask,{ice:undefined},/ground afterwards/]] as const)
+ assert.deepEqual([thrown(id),problem.test(thrown(id,change as never))],['',true],id+' '+JSON.stringify(change)+thrown(id,change as never).slice(0,200));
 
 // Armor talismans: a wrong number, trigger owner or Speed is caught in play.
 const armorDoc=(id:string)=>docs.find(d=>d.id===id)!,[roseId,scaleId]=['equipment:MBKnfr5EW60lpWBL','equipment:GnXKCkgZQG0UmuHz'],pinnedRose={dice:2,sides:8,bonus:5,enfeebled:1};

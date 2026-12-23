@@ -1,4 +1,6 @@
 import {applyCoatingRequest,coatingTargets} from './itemCoating';
+import {itemSaveActivity,thrownEmanation} from '../effects/compiledItemActivities';
+import {routePlayerSaveAbility} from './playerSaveAbilities';
 import type {Combatant} from '../../../types/pf2e';
 import type {StrikeGeometry} from './atomicStrike';
 import type {RandomSource} from '../core/contracts';
@@ -44,7 +46,20 @@ export function probeObjectItem(actor:Combatant,target:Combatant,item:NonNullabl
   return issues.length===0;
  }catch(e){issues.push('probe:object-item:'+(e instanceof Error?e.message:String(e)));return false;}
 }
-/** An owned oil must be drawn, coat something of its owner's and be spent. */
+/** Draw the item, use it where its area reaches a foe, and see it spent. */
+export function probeItemActivity(actor:Combatant,target:Combatant,item:NonNullable<Combatant['consumables']>[number],g:StrikeGeometry,issues:string[],draw:Draw,rng:RandomSource){
+ const links=actor.carriedItems?.filter(i=>i.consumableId===item.id)??[],activity=itemSaveActivity(item.equipmentSourceId),foe={...target,saves:target.saves??{fortitude:0,reflex:0,will:0}};
+ if(links.length!==1||!activity||!item.equipmentSourceId){issues.push('bind:activity-item-physical-stock-unverified');return false;}
+ const start=actor.heldItemHands?.[links[0].id]?initialCombatantSnapshot([actor,foe]):draw(initialCombatantSnapshot([actor,foe]),actor,links[0],g,issues,'activity-item');
+ if(!start)return false;
+ const ready=start.state.map(c=>c.id===actor.id?{...c,actionsRemaining:3}:c),aimed=activity.target.kind==='area'&&(activity.target.shape!=='emanation'||thrownEmanation(activity.target));
+ const run=routePlayerSaveAbility(initialCombatantSnapshot(ready),'activity-item-probe',actor.id,{kind:'item-activity',sourceId:item.equipmentSourceId,...(aimed?{aim:{x:foe.x,y:foe.y}}:{})},g,rng);
+ if(run.kind!=='native'||run.result.status!=='completed'){issues.push('probe:activity-item:'+(run.kind==='native'?run.result.status:run.reason));return false;}
+ const after=run.result.snapshot.state.find(c=>c.id===actor.id)!;
+ if(after.actionsRemaining!==3-activity.actions||after.consumables?.find(i=>i.id===item.id)?.usedThisSession!==item.usedThisSession+1||after.heldItemHands?.[links[0].id])issues.push('probe:activity-item-debit');
+ if(!run.result.receipt.events.some(e=>e.type==='check.degree'&&e.targetIds[0]===foe.id))issues.push('probe:activity-item-save');
+ return !issues.length;
+}
 /** Activate a piece for the owner's own fitting weapon and shoot it. */
 export function probeAmmunition(actor:Combatant,target:Combatant,item:NonNullable<Combatant['consumables']>[number],g:StrikeGeometry,issues:string[]){
  const geometry={encounter:g.encounter,tileMap:g.tileMap,strike:g},random={next:()=>0.999999};
@@ -65,6 +80,7 @@ export function probeAmmunition(actor:Combatant,target:Combatant,item:NonNullabl
  if(after.actionsRemaining!==ready.actionsRemaining-2||after.consumables?.find(i=>i.id===item.id)?.usedThisSession!==item.usedThisSession+1)issues.push('probe:ammunition-debit');
  return !issues.length;
 }
+/** An owned oil must be drawn, coat something of its owner's and be spent. */
 export function probeCoating(actor:Combatant,item:NonNullable<Combatant['consumables']>[number],g:StrikeGeometry,issues:string[]){
  const links=actor.carriedItems?.filter(i=>i.consumableId===item.id)??[],geometry={encounter:g.encounter,tileMap:g.tileMap,strike:g};
  if(links.length!==1){issues.push('bind:oil-physical-stock-unverified');return false;}
