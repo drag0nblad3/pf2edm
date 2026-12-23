@@ -2,7 +2,7 @@ import {routeTimberStrike,type TimberStrikeChoice} from './nativeTimberStrike';
 import {routeTimberSentinel} from './nativeTimberSentinel';
 import {routeFreshProduce,type ProduceChoice} from './nativeFreshProduce';
 import {routeOceansBalm} from './nativeOceansBalm';
-import {saveImpulseDefinition,isSaveImpulseKind,type SaveImpulseChoice} from './kineticistSaveImpulses';
+import {saveImpulseDefinition,isSaveImpulseKind,type SaveImpulseChoice,type SaveImpulseKind} from './kineticistSaveImpulses';
 import {EXTRACT_ELEMENT,canExtractElement} from './kineticistExtractElement';
 import {DRAGON_BREATH,DRAGON_EIDOLON,EIDOLON_BREATH_FREQUENCY} from './eidolonBreathChoice';
 import {eidolonDragonBreathSpec,canEidolonDragonBreath} from './eidolonDragonBreath';
@@ -18,8 +18,11 @@ import {dragonbloodBreathSpec,canDragonbloodBreath} from './dragonbloodBreath';
 import {DRAGONBLOOD_BREATH_KEY,DRAGONBLOOD_BREATH_FREQUENCY} from './ancestryAuthority';
 import {canPsiBurst,type PsiBurstMode} from './psychicFeats';
 import {isPsychicMainCaster} from '../spellcasting/psychicCantrips';
+import {validateSpellPoint} from './spellTargeting';
+import {getTileElevationFt} from '../combat/gridGeometry';
 import {resolveSpellDC} from './spellChecks';
-import {planReviewedSaveAbilityTargets,previewReviewedSaveAbility,executeReviewedSaveAbility,resumeReviewedSaveAbility,reviewedSaveAbilityRequest,type OwnedSaveAbility,type SaveAbilityGeometry,type PlayerAbilityBinder} from './reviewedSaveAbility';
+import {saveSummary} from '../effects/describeCompiled';
+import {planReviewedSaveAbilityTargets,saveAbilityArea,previewReviewedSaveAbility,executeReviewedSaveAbility,resumeReviewedSaveAbility,reviewedSaveAbilityRequest,type OwnedSaveAbility,type SaveAbilityGeometry,type PlayerAbilityBinder} from './reviewedSaveAbility';
 import {sameRequest,type RuleSnapshot} from '../core/transactions';
 import type {RandomSource,ReactionDecision} from '../core/contracts';
 
@@ -43,24 +46,53 @@ export function heldItemActivity(actor:Combatant,sourceId:string):OwnedSaveAbili
  const activity=itemSaveActivity(sourceId),item=heldActivityItem(actor,sourceId);
  return activity&&item?{...structuredClone(activity),owner:'player',consumeItem:{itemId:item.id,sourceId}}:undefined;
 }
-/** What an activity does, in one line for its button. */
-export function saveActivityLabel({damage,target,save,dc,outcomes}:Pick<OwnedSaveAbility,'damage'|'target'|'save'|'dc'|'outcomes'>):string{
- const suffers=outcomes.failure.conditions.map(c=>c.name+(c.value?' '+c.value:'')).join(', ');
- return [damage.map(d=>d.formula+' '+d.type).join(' + '),suffers?'Failure: '+suffers:'',target.kind==='area'?target.sizeFt+' ft '+target.shape+(target.rangeFt>target.sizeFt||target.shape==='burst'?' within '+target.rangeFt+' ft':''):target.rangeFt+' ft',save[0].toUpperCase()+save.slice(1)+' DC '+dc].filter(Boolean).join(' · ');
+type Square={x:number;y:number};
+/** An area its user aims, or that surrounds them, before anything is spent. */
+export type AreaAbility={kind:'energy-mutagen'|'timber-sentinel'}|{kind:'lent-activity'|'item-activity';sourceId:string}|{kind:SaveImpulseKind;metalType?:SaveImpulseChoice['metalType']};
+/** Where the player has pointed so far: one square, a first cone, or a path. */
+export interface AreaAim {aim?:Square|null;first?:Square;path?:readonly Square[]}
+export interface AreaAbilityAim {label:string;actions:number;summary:string;usesUp?:string;
+ /** It surrounds its user, so there is nothing to aim. */
+ around:boolean;cells?:ReadonlySet<string>;targetIds:readonly string[];issue?:string;choice?:PlayerSaveChoice;
+ /** The first of two cones is aimed and can be fixed in place. */
+ canFixFirst?:true}
+export const FLIGHT_SQUARES=6;
+/** Adds a square to a drawn flight path; the square before the last takes a step back. */
+export function drawFlight(actor:Square,path:readonly Square[],to:Square):readonly Square[]{
+ const last=path.at(-1)??actor,before=path.length>1?path[path.length-2]:path.length?actor:undefined,gap=Math.max(Math.abs(to.x-last.x),Math.abs(to.y-last.y));
+ if(before&&before.x===to.x&&before.y===to.y)return path.slice(0,-1);
+ return gap!==1||path.length>=FLIGHT_SQUARES?path:[...path,{x:to.x,y:to.y}];
 }
-/** Shows who a held item would reach before it is used up; its user decides. */
-export function chooseItemActivity(state:readonly Combatant[],actor:Combatant,itemId:string,aim:{x:number;y:number}|undefined,g:SaveAbilityGeometry|undefined,
- show:(choice:{title:string;text?:string;options:{label:string}[];onPick:()=>void})=>void,use:(choice:PlayerSaveChoice)=>void):string|undefined{
- const sourceId=actor.consumables?.find(i=>i.id===itemId)?.equipmentSourceId,d=sourceId?heldItemActivity(actor,sourceId):undefined;
+/** What an area ability would reach from here, read from the same definition and target planner its use runs. */
+export function aimAreaAbility(state:readonly Combatant[],actor:Combatant,ability:AreaAbility,aimed:AreaAim,g:SaveAbilityGeometry):AreaAbilityAim|undefined{
+ const flight=ability.kind==='flying-flame',split=ability.kind==='tidal-hands-split',path=flight?aimed.path??[]:undefined;
+ const pointed=flight?path!.at(-1):aimed.aim,at=pointed?{x:pointed.x,y:pointed.y}:undefined;
+ if(ability.kind==='timber-sentinel'){
+  const base={label:'Timber Sentinel',actions:2,summary:'Grows a tree in an empty square within 30 ft',around:false,targetIds:[]};
+  if(!at)return {...base,issue:'Tap a square to aim'};
+  const open=validateSpellPoint(actor,{...at,zFt:getTileElevationFt(at.x,at.y,g.tileMap)},30,g.encounter,g.tileMap).ok;
+  return open?{...base,cells:new Set([at.x+','+at.y]),choice:{kind:'timber-sentinel',aim:at}}:{...base,issue:'That square is out of range or blocked'};
+ }
+ const d=binderFor({...ability,aim:at??{x:actor.x,y:actor.y}} as PlayerSaveChoice,g)(actor,state);
+ if(!d||d.target.kind!=='area')return;
+ const around=d.target.shape==='emanation'&&!thrownEmanation(d.target),spot=around?undefined:at;
+ const base={label:d.source.name,actions:d.actions,summary:flight?saveSummary({...d,target:undefined})+' · along a path of up to 30 ft':(split?'Two cones, each a ':'')+saveSummary(d),around,targetIds:[],
+  ...(d.consumeItem?{usesUp:'Uses it up'}:d.consumeDose?{usesUp:'Ends the dose'}:d.traits.includes('overflow')?{usesUp:'Ends your kinetic aura'}:{})};
+ if(split&&aimed.first&&!spot)return {...base,cells:saveAbilityArea(d.target,actor,aimed.first,g)?.cells,issue:'Aim the second cone'};
+ if(!around&&!spot)return {...base,issue:flight?'Draw the path square by square':'Tap a square to aim'};
+ const cells=new Set(flight?path!.map(p=>p.x+','+p.y):saveAbilityArea(d.target,actor,spot,g)?.cells);
+ if(split&&!aimed.first)return cells.size?{...base,cells,canFixFirst:true,issue:'Fix this cone, then aim the second'}:{...base,issue:'That square is out of range or blocked'};
+ if(split)for(const k of saveAbilityArea(d.target,actor,aimed.first,g)?.cells??[])cells.add(k);
+ const spots={aim:split?aimed.first:spot,...(split?{aim2:spot}:{}),...(flight?{path:path!.map(p=>({x:p.x,y:p.y}))}:{})};
+ const targets=planReviewedSaveAbilityTargets(state,actor,d,reviewedSaveAbilityRequest('preview:area-ability',actor.id,d.id,{kind:'area',...(spot?spots:{})}),g);
+ if(!targets)return {...base,...(split?{cells}:{}),issue:split?'The second cone must not overlap the first':flight?'That path is blocked or longer than 30 ft':'That square is out of range or blocked'};
+ return {...base,cells,targetIds:targets.map(t=>t.id),choice:(spot?{...ability,...spots}:{...ability}) as PlayerSaveChoice};
+}
+/** A held item's area ability, or why it cannot be aimed now. */
+export function heldAreaAbility(actor:Combatant,itemId:string):AreaAbility|string{
+ const sourceId=actor.consumables?.find(i=>i.id===itemId)?.equipmentSourceId;
  if(!sourceId||!itemSaveActivity(sourceId))return 'This item has no supported use here';
- if(!g||!d||d.target.kind!=='area')return 'Draw it before using it';
- const around=d.target.shape==='emanation'&&!thrownEmanation(d.target);
- if(!around&&!aim)return 'Select a square on the board first';
- const at=around?undefined:{x:aim!.x,y:aim!.y},targets=planReviewedSaveAbilityTargets(state,actor,d,reviewedSaveAbilityRequest('preview:item-activity',actor.id,d.id,{kind:'area',...(at?{aim:at}:{})}),g);
- if(!targets)return 'That square is out of range or blocked';
- const names=targets.map(t=>state.find(c=>c.id===t.id)?.name??t.id);
- show({title:'Use '+d.source.name+' ('+d.actions+' actions)?',text:saveActivityLabel(d)+'. It is used up and affects: '+(names.join(', ')||'no creatures')+'.',options:[{label:'Use it'}],
-  onPick:()=>use({kind:'item-activity',sourceId,...(at?{aim:at}:{})})});
+ return heldItemActivity(actor,sourceId)?.target.kind==='area'?{kind:'item-activity',sourceId}:'Draw it before using it';
 }
 /** Existing player ownership and dynamic DC projections feed the same native
  * save-batch transaction used for monster abilities. No caller-supplied dice,

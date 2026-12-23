@@ -1,5 +1,6 @@
 import type { ConditionInstance, ConsumableItem, ImportedFeat, SpellEntry } from '../types/pf2e';
 import type { InspectDetail } from './InspectOverlay';
+import { cardSections, describeSource } from '../lib/rules/effects/describeCompiled';
 
 // Inspect builders for spells, feats, consumables and conditions (split from InspectOverlay for the source-size budget).
 
@@ -14,14 +15,16 @@ export function buildSpellInspect(sp: SpellEntry): InspectDetail {
   if (sp.damageFormula) stats.push({ label: 'Damage', value: `${sp.damageFormula} ${sp.damageType ?? ''}` });
   if (sp.healFormula) stats.push({ label: 'Healing', value: sp.healFormula });
 
-  const sections: Array<{ heading?: string; body: string }> = [{ heading: 'Spell Effect', body: sp.description }];
-  if (sp.persistentDamage) {
+  // What the engine plays comes from the spell's compiled rules when it has them.
+  const cards = describeSource(sp.publishedSpellSourceId, sp.rank);
+  const sections: Array<{ heading?: string; body: string }> = [...cardSections(cards), { heading: cards.length > 0 ? 'Spell Text' : 'Spell Effect', body: sp.description }];
+  if (!cards.length && sp.persistentDamage) {
     sections.push({
       heading: 'Persistent Damage',
       body: `Inflicts ${sp.persistentDamage.formula} persistent ${sp.persistentDamage.type} damage (DC 15 flat check at end of afflicted creature's turn to end).`,
     });
   }
-  if (sp.conditionApplied) {
+  if (!cards.length && sp.conditionApplied) {
     sections.push({
       heading: 'Condition Applied',
       body: `${sp.conditionApplied.name}${sp.conditionApplied.value ? ` ${sp.conditionApplied.value}` : ''}${
@@ -78,29 +81,31 @@ export function buildConsumableInspect(item: ConsumableItem): InspectDetail {
   if (item.splashDamage) stats.push({ label: 'Splash', value: `${item.splashDamage} ${item.damageType ?? ''}` });
   if (item.healFormula) stats.push({ label: 'Restores', value: `${item.healFormula} HP` });
 
-  const sections: Array<{ heading?: string; body: string }> = [
-    { heading: 'Effect', body: item.effectNote || 'Activate in combat for 1 Action (1◆).' },
-  ];
-  if (item.persistentDamage) {
+  // What the engine plays comes from the item's compiled rules when it has them.
+  const cards = describeSource(item.equipmentSourceId);
+  const cost = cards.length > 1 ? '' : cards[0]?.cost ?? '1 action';
+  const sections: Array<{ heading?: string; body: string }> =
+    cards.length > 0 ? cardSections(cards) : [{ heading: 'Effect', body: item.effectNote || 'Activate in combat for 1 Action (1◆).' }];
+  if (!cards.length && item.persistentDamage) {
     sections.push({
       heading: 'Persistent Damage',
       body: `Deals ${item.persistentDamage.formula} persistent ${item.persistentDamage.type} on a hit.`,
     });
   }
-  if (item.appliesConditionToTarget) {
+  if (!cards.length && item.appliesConditionToTarget) {
     sections.push({
       heading: 'Target Debuff',
       body: `Applies ${item.appliesConditionToTarget.name}${item.appliesConditionToTarget.value ? ` ${item.appliesConditionToTarget.value}` : ''} on hit.`,
     });
   }
-  if (item.appliesConditionToSelf || item.partyBuffCondition) {
+  if (!cards.length && (item.appliesConditionToSelf || item.partyBuffCondition)) {
     const buff = item.partyBuffCondition ?? item.appliesConditionToSelf!;
     sections.push({
       heading: item.partyBuffCondition ? 'Party Aura Buff' : 'Self Buff',
       body: `Grants ${buff.name}${buff.value ? ` ${buff.value}` : ''}.`,
     });
   }
-  if (item.removesConditions && item.removesConditions.length > 0) {
+  if (!cards.length && item.removesConditions && item.removesConditions.length > 0) {
     sections.push({
       heading: 'Clears Conditions',
       body: `Immediately removes ${item.removesConditions.join(', ')}.`,
@@ -109,8 +114,8 @@ export function buildConsumableInspect(item: ConsumableItem): InspectDetail {
 
   return {
     title: item.name,
-    subtitle: 'Expedition Consumable (1◆)',
-    badge: item.priceGp ? `${item.priceGp} gp` : '1◆',
+    subtitle: 'Expedition Consumable',
+    badge: cost || undefined,
     accent: item.damageFormula ? 'red' : 'green',
     stats,
     sections,

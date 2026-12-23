@@ -67,17 +67,6 @@ export function planPublishedCriticalRecharge(actor:Combatant,g:StrikeGeometry){
  if(!resetCoolingAbilityResource(actor.abilityResources,actor.id,p.key,p.policy,clock))return;
  return {rootId:p.rootId,sourceId:p.sourceId,...clock};
 }
-/** After an attack the tactical selector may consider ONLY the exact breath
- * recharged during this round, not all ordinary save abilities. Preview still
- * checks costs, geometry, conditions, reactions, and target availability. */
-export function freshlyRechargedBreath(actor:Combatant,g:StrikeGeometry):string|undefined{
- const p=boundCriticalRecharge(actor,g);
- if(!p)return;
- const clock={encounterId:g.encounter.id,round:g.round};
- const ledger=actor.abilityResources;
- if(!ledger||abilityResourceIssue(ledger,actor.id,p.key,p.policy,clock))return;
- return ledger.entries.find(e=>e.key===p.key)?.reset?.round===g.round?p.key:undefined;
-}
 /** Replay the exact resource delta, not the critical check or recharge dice.
  * Full checkpoint regeneration also repeats the placement and degree checks. */
 export function applyPublishedCriticalRecharge(state:readonly Combatant[],change:StateChange):Combatant[]{
