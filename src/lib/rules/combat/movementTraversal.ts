@@ -1,3 +1,4 @@
+import {liveGrantedSpeed} from '../integration/liveCompiledEffects';
 import {coatingSpeedModifiers} from '../effects/compiledCoatings';
 import {ownsFeatherStep} from '../exploration/lowLevelSkillFeats';
 import {ownedMonsterClimbSpeed} from '../integration/publishedMonsterSpeeds';
@@ -27,7 +28,7 @@ import type {ReachableMovementMode} from './reachability';
 
 /** Shared fixed Climb Speed alternatives used by preview, execution and descent. */
 export function reviewedClimbSpeed(actor:Combatant):number|undefined{
- const speeds=[gorillaPoundClimbSpeed(actor,activeClassStance(actor)),actor.alternateSpeeds?.climb,ownedMonsterClimbSpeed(actor),constructClimbSpeed(actor),commanderTrainingSpeed(actor,MOUNTAINEERING_TRAINING),timedConsumableClimbSpeed(actor.conditions),ancestryClimbSpeed(actor),ownedArchetypeGrant(actor,'clingingClimber')?15:undefined].filter((n):n is number=>n!==undefined);
+ const speeds=[gorillaPoundClimbSpeed(actor,activeClassStance(actor)),actor.alternateSpeeds?.climb,ownedMonsterClimbSpeed(actor),constructClimbSpeed(actor),commanderTrainingSpeed(actor,MOUNTAINEERING_TRAINING),timedConsumableClimbSpeed(actor.conditions),liveGrantedSpeed(actor,'climb'),ancestryClimbSpeed(actor),ownedArchetypeGrant(actor,'clingingClimber')?15:undefined].filter((n):n is number=>n!==undefined);
  return speeds.length?Math.max(...speeds):undefined;
 }
 export interface MovementTraversalProfile {

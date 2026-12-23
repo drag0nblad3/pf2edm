@@ -11,7 +11,7 @@ Baseline 2026-12-21 on main `1dd3db2`. Current column tracks the latest slice. A
 | Sessions 1–6 automated / partial / manual | 701 / 216 / 590 | 725 / 234 / 548 (1.3 checkpoint 2) | No eligible gaps |
 | Eligible automated / eligible occurrences | 701/1,483 (47.27%) | 725/1,483 (48.89%) | 100% |
 | Core L0–4 equipment, legacy [Dec 20 table](CORE_LOW_LEVEL_EQUIPMENT_CENSUS.md) | 213/360 (59.2%) | 213/360 (59.2%) | Recheck after migration |
-| L1–5 feats / R0–3 spells compiled + verified | — / — | 14/2,407 / 0/948 (`fuzz-compiled-content.ts`) | 100% eligible each |
+| L1–5 feats / R0–3 spells compiled + verified | — / — | 14/2,407 / 6/948 (`fuzz-compiled-content.ts`) | 100% eligible each |
 | L−1–5 bestiary fully playable | — | 0/2,876 from compiled entries | All eligible mechanics |
 | Automated Beyond Foundry | 0 | 221 creature save activities (3.3) and 98 constant abilities (3.1) from prose | Verified prose actions or triggers |
 | Integration files (TS + MJS) | 747 | 750 | <50 |
@@ -28,6 +28,8 @@ Baseline 2026-12-21 on main `1dd3db2`. Current column tracks the latest slice. A
 
 ## Phase & Slice Checklist
 
+**Order set by the user, 2026-12-22: automated content first.** Everything shared code can run from Foundry's own data (rules on the entry, a linked effect, or damage, save and area tags) goes in before any content that needs its own hand-written pattern or rule. Read the linked data before writing a wording pattern. This applies to every slice.
+
 Use todo, in_progress, done or blocked. Done denotes delivered scope. Check required ci-passed on the PR head before merge.
 
 | Slice ID | Phase | Scope & Owned Paths | Status | PR / Head SHA | Unlocks / Deletions | Verification Observed |
@@ -37,8 +39,8 @@ Use todo, in_progress, done or blocked. Done denotes delivered scope. Check requ
 | 1.1 | Rules | rules/core expressions and roll context | done | [#1170](https://github.com/drag0nblad3/pf2edm/pull/1170) (supersedes #1169) | Safe brackets, clamp and common options for rolls and defenses; three ad hoc level-formula switches now share one evaluator | Lint, context and numeric contracts, owned grants/admission, ancestry catalog, bestiary runtime, full Strike suite, census Δ0 (701/216/590) |
 | 1.2 | Rules | core/ruleRegistry.ts and consumers | done | [#1171](https://github.com/drag0nblad3/pf2edm/pull/1171) | Formula values and slugs, defenses with exceptions, Immunity, every degree shape, AdjustModifier, Note. Closed level-formula admission sets removed. Owned admission 68 → 69 sources (Unyielding Force). Toggles and dice formulas deferred | Lint, registry and owned-pipeline contracts, inherited checks, admission, context, statistics, full Strike suite, census Δ0 (701/216/590) |
 | 1.3 | Rules | core preparation and ownership | blocked | [#1172](https://github.com/drag0nblad3/pf2edm/pull/1172) merged (shapes 1–2) | Saved-sheet choices, recursive grants, class-feature and action targets; Rest deferred by the user 2026-12-21; see "What is left in 1.3" | Lint, owned admission with choice-grant cases, acquisition and grant suites, census-test, census 725/234/548 |
-| 1.4 | Rules | rules/effects and clocks | blocked | [#1182](https://github.com/drag0nblad3/pf2edm/pull/1182), rest deferred by the user 2026-12-21 | Mount and expire effect UUIDs on actors and tiles | `effect-item-mount.test.ts`, lint |
-| 2.1 | IR | core/contracts.ts, schema, resolver and effects | done | checkpoints 1–2 | One validated CompiledEntry pipeline | `compiled-entry.test.ts`, `effect-item-mount.test.ts`, lint |
+| 1.4 | Rules | rules/effects and clocks | in_progress | [#1182](https://github.com/drag0nblad3/pf2edm/pull/1182); reopened by the user's 2026-12-22 request | Linked effects compile with the item or spell that applies them (`entry-linked-effect.ts`), so the separate effect list and mount are deleted. Left: effects placed on tiles, and rule kinds no live owner plays | `compile-entries.test.ts`, `fuzz-compiled-content.test.ts`, lint |
+| 2.1 | IR | core/contracts.ts, schema, resolver and effects | done | checkpoints 1–2 | One validated CompiledEntry pipeline | `compiled-entry.test.ts`, lint |
 | 2.2 | IR | rules event dispatch | in_progress | [#1191](https://github.com/drag0nblad3/pf2edm/pull/1191), [#1206](https://github.com/drag0nblad3/pf2edm/pull/1206), checkpoints 1–9 ([#1236](https://github.com/drag0nblad3/pf2edm/pull/1236)), checkpoints 10–11 ([#1242](https://github.com/drag0nblad3/pf2edm/pull/1242)) | Reactive Strike, Stand Still, Disrupt Prey and Ferocity live from `compiled-entries.json`. Nimble Dodge, Reactive Shield, Shield Block (11 creatures too), Grab/Knockdown/Push and 21 talismans (18 weapon, 3 armor) too. 20 of 48 snares too. The other talismans, snares and shield bearers need rules of their own and are on hold (checkpoint 11) | `entry-triggers.test.ts`, `compile-entries.test.ts`, full Strike, movement and monster suites, lint |
 | 2.3 | IR | rules transactions and inventory | in_progress | [#1194](https://github.com/drag0nblad3/pf2edm/pull/1194), [#1197](https://github.com/drag0nblad3/pf2edm/pull/1197), [#1206](https://github.com/drag0nblad3/pf2edm/pull/1206), checkpoints 1–17 (16–17 in [#1243](https://github.com/drag0nblad3/pf2edm/pull/1243)) | Reaction, frequency and single-use item payment live for Ferocity, healing potions, 5 healing oils, timed drinks (23 lend a breath or song), 15 injury poisons, 32 special ammunition items and 11 items used on an area; 61 creature venoms. Left: per-turn pools, multi-use copies, charges, other oils and consumables, poisons without a live delivery | `entry-triggers.test.ts`, `rules-dying-state.test.ts`, full Strike suite, lint |
 | 2.4 | IR | components, enemy planner and appraisal | todo | — | Cards, previews and generic utility scoring | — |
@@ -46,7 +48,7 @@ Use todo, in_progress, done or blocked. Done denotes delivered scope. Check requ
 | 3.2 | Compiler | scripts/fuzz-compiled-content.ts, fuzz-passive-rules.ts, fuzz-reaction-entries.ts and tests | done | checkpoints 1–5 | Verify references, legal debits and state changes per entry | Full archive on five seeds with no contradiction and the same 232 verified; all 1,179 executable entries accounted for; `fuzz-compiled-content.test.ts` with mutations, lint |
 | 3.3 | Compiler | scripts/extract-prose-ir.mjs, scripts/fuzz-save-entries.ts | done | checkpoint 2 | Creature save activities live from `compiled-entries.json`; `runtime-monster-save-abilities.json` and its builder deleted. Abilities that need new engine rules are listed in the 3.3 handoff | `save-activity-entries.test.ts` with mutations, full archive, full Strike and monster suites, lint, census Δ0 |
 | 4.1 | Retirement | integration and equipment data; rules/imports/worn*; scripts/entry-worn-*, fuzz-worn-entries.ts | in_progress | checkpoints 1–7, [#1240](https://github.com/drag0nblad3/pf2edm/pull/1240) | Equipment and consumables. Worn bonuses, resistances, AC, Speeds, Lore, goggles and resonance, timed drinks, foods, retaliation potions, remedies and mutagens, and bombs, light sources and property runes, and what worn items do when activated live from `compiled-entries.json`; both `runtime-worn-*` registries and their builders deleted. Left: see the 4.1 handoff | Full archive certified, every worn mutation caught, worn ownership, evidence, Strike and board suites, lint; census 725/234/548, Δ0 |
-| 4.2 | Retirement | spellcasting and spell data | todo | — | Spells and effects | — |
+| 4.2 | Retirement | spellcasting and spell data; compendium/compiledSpells.ts; scripts/entry-spell-effect.ts, entry-spell-save.ts, fuzz-spell-entries.ts, fuzz-spell-saves.ts | in_progress | checkpoint 3 | Spells that only grant a linked timed effect (17) or are one save against a creature or area (30) live from `compiled-entries.json`. Left: see the 4.2 handoff | Every spell cast at every rank with mutations, basic spell suite, lint |
 | 4.3 | Retirement | combat, enemy AI and creature data | todo | — | Monster hooks and abilities | — |
 | 4.4 | Retirement | integration and character data | todo | — | Feats, features, archetypes and ancestry | — |
 | 4.5 | Retirement | tests, scripts, docs, .github/workflows | todo | — | Consolidate checks, preserve regressions and nightly sweep | — |
@@ -64,7 +66,7 @@ Baseline reflects general support in core RuleRegistry. Specialized adapters may
 | EphemeralEffect / RollOption / Note | Note handler emits scoped notes with outcome filters but has no roll-card consumer yet. Toggleable RollOption still needs a player prompt | 1.2 partial; notes UI and toggles in 2.4 |
 | GrantItem / ChoiceSet | Owner-aware acquisition in `ownedChoiceGrants.ts` + `ownedAcquisition`: saved-sheet ChoiceSet selections (static candidate lists in the owned inventory), selected and actor-flag GrantItems, class-feature targets, whole-target recursion. Action-pack grants and deity/proficiency choices pending | 1.3 in progress |
 | ItemAlteration / Strike / ActiveEffectLike | First two outside registry, narrow actor properties | 1.3 |
-| Effect item lifecycle | `effects/effectItems.ts` mounts literal FlatModifier spell effects by ID; other rule kinds, other packs, tiles and a gameplay caller pending | 1.4 |
+| Effect item lifecycle | `entry-linked-effect.ts` reads a linked effect's rules against the text that applies it, for consumables and spells; effects on tiles and rule kinds without a live owner pending | 1.4 |
 | Action pipeline / trigger bus / resource ledger | Native primitives and transactions exist, unified subscriptions and payments pending | 2.1–2.3 |
 | Self-describing UI/AI bridge | Manual cards and scoring hooks | 2.4 |
 | Offline compiler / headless fuzzer | Every entry checked against its source; every executable entry runs in the live engine or is counted against the data or the engine; a new effect type without a harness fails CI | 3.1–3.3 |
@@ -84,7 +86,8 @@ Mark active → migrated → deleted. Require schema, headless and campaign pari
 | 2.2 | hand-written Grab, Knockdown and Push glossary table and rows of `publishedManeuverSources.ts`, Wolf and Dire Wolf Knockdown rows | none | deleted |
 | 4.1 | Fan Dancer item lists, `wornDailyActivations.ts`, item spell activations | `reviewed-item-spell-activations` | deleted |
 | 4.1 | other worn passives, affix, poison, ammo and weapon adapters | none | active |
-| 4.2 | basicTimedBuffSpells and spell adapters | `primitive-spell-actions`, `runtime-spell-save-rules`, `reviewed-direct-save-admission`, `reviewed-restricted-spell-sources` | active |
+| 4.2 | six rows of `basicTimedBuffSpells.ts` (Heroism, Protection, Fleet Step, Tailwind, Athletic Rush, Embrace the Pit), `effectItems.ts` | `effect-item-inventory`, 30 records of `primitive-spell-program-reviews`, `compileLinkedCheckModifier` | deleted |
+| 4.2 | other basicTimedBuffSpells rows and spell adapters | `primitive-spell-actions`, `runtime-spell-save-rules`, `reviewed-direct-save-admission`, `reviewed-restricted-spell-sources` | active |
 | 4.3 | wisp*, wrigglingRush, enemyThirdActionHooks and creature adapters | `runtime-monster-*` (`runtime-monster-save-abilities` deleted in 3.3), `runtime-creature-action-rules`, `reviewed-enemy-*` | active |
 | 4.4 | ancestryActions*, bard*, witch*, wrestler*, boardClassActions, abilityGreenlight | `primitive-feat-actions`, `runtime-feat-rules`, `runtime-*-feat-rules`, `runtime-class-grants`, `runtime-owned-statistic-rules`, `runtime-strike-rider-rules`, `reviewed-formula-grants` | active |
 
@@ -130,7 +133,7 @@ Recommended order: add the deities pack (fonts, domains, favored weapon, sanctif
 - The remaining deities need weapon mechanics the builder lacks (tearing, modular, thrown melee and sling weapons, firearm ammunition, advanced-weapon training) or a weapon record.
 - Delirium's domain spell is not pinned.
 
-**Active 1.4, checkpoint 1 (2026-12-21).** `scripts/build-effect-item-inventory.mjs` lists the 33 pinned spell Effect items (32 after DNI) whose rules are only literal typed FlatModifiers on a mappable duration. `rules/effects/effectItems.ts` turns one into a compiled effect (DNI checked against its spell), so apply, expiry and removal use the existing lifecycle. Nothing in play calls it yet, so census is unaffected. Before a caller does, check each effect's prose for mechanics its rules do not carry. Of 553 spell effects, 428 use other rule kinds; 72 rules also need predicates. `basicTimedBuffSpells.ts` already applies six of the listed spells (Protection, Tailwind, Fleet Step, Athletic Rush, Magic Hide, Musical Accompaniment), so a caller must replace that owner's rows, not add a second route.
+**1.4, checkpoint 1 (2026-12-21), replaced by 4.2 checkpoint 1; the files named here are deleted.** `scripts/build-effect-item-inventory.mjs` lists the 33 pinned spell Effect items (32 after DNI) whose rules are only literal typed FlatModifiers on a mappable duration. `rules/effects/effectItems.ts` turns one into a compiled effect (DNI checked against its spell), so apply, expiry and removal use the existing lifecycle. Nothing in play calls it yet, so census is unaffected. Before a caller does, check each effect's prose for mechanics its rules do not carry. Of 553 spell effects, 428 use other rule kinds; 72 rules also need predicates. `basicTimedBuffSpells.ts` already applies six of the listed spells (Protection, Tailwind, Fleet Step, Athletic Rush, Magic Hide, Musical Accompaniment), so a caller must replace that owner's rows, not add a second route.
 
 **Active 2.1, checkpoint 1 (2026-12-21).** `CompiledEntry`, its triggers and resources are in `core/contracts.ts`; `core/compiledEntryValidation.ts` checks schema, source ownership and internal references. Effect items now compile to entries and mount through the shared FlatModifier handler. Checkpoint 2: `RuleRegistry.registerEntries` publishes entry actions, all or none, and refuses an automated entry with an unreadable rule. 2.1 is done: entries validate, their rules collect and their actions run through the shared resolver. Not in 2.1: executing triggers (2.2) and resources (2.3), producing entries from the archive (3.1), and any gameplay caller.
 
@@ -347,6 +350,51 @@ Recommended order: add the deities pack (fonts, domains, favored weapon, sanctif
   3. Proof: `scripts/fuzz-use-entries.ts` reads the raw text on its own; teach it the same grant kinds and add planted errors to `tests/fuzz-compiled-content.test.ts`.
   4. Most item texts say more than their effect data. Count what `{refused}` says over all 221 first, and fix the largest shared reason, not single items.
 - On hold until all content with usable data is in (user, 2026-12-22), because each needs its own pattern: Helm of Zeal and Eidolon Cape (stored skill choice), greater energy runes ("ignores resistance"), other bombs (Glue, Durian, Tenderizer).
+
+**4.2, checkpoint 1 (2026-12-22).** Eleven spells play from compiled entries: Heroism, Protection, Fleet Step, Tailwind, Athletic Rush and Embrace the Pit (their hand-typed rows are deleted), Oaken Resilience, Armor of Bones, Blessing of Vigor, Malignant Sustenance and Spiritual Renewal. None is new in play: the last five ran from hand-reviewed records in `primitive-spell-program-reviews.json`, and ten of the eleven had one. Those ten records are deleted.
+- One route per spell. `scripts/primitive-spell-compiled.mjs` turns an entry that grants only defenses or healing into its primitive program (six spells), so spellshapes still work on them; an entry with a modifier rides on the spell as its timed effect (five spells). The generator refuses a reviewed record for a spell an entry already supplies. Order of the scripts: `compile-entries --runtime`, `fuzz-compiled-content --certify`, `primitive-spell-programs`.
+- Before adding a spell, look in `primitive-spell-program-reviews.json` (216 records left): "manual" in the audit below was counted without it, so part of those 329 already play.
+- `scripts/entry-spell-effect.ts` reads a spell's linked effect at every rank with the shared `entry-linked-effect.ts`. It adds only what belongs to spells: rank, Heightened lines, the Duration line and who is targeted. A rank whose text and effect disagree is refused.
+- `compendium/compiledSpells.ts` turns the entry into the spell play casts. `CompiledEffectDefinition.recipient` (living or undead) replaces the Healer's Blessing name check, and Embrace the Pit's own damage code is gone: its resistance is an ordinary one with a material exception.
+- `scripts/fuzz-spell-entries.ts` casts each spell at every rank and compares about 150 statistics with the pinned effect, then checks price, range, healing, duration, recasting and that time left survives the end of a fight. Every rule and duration changed on purpose is caught.
+- Census: 727 automated, 234 partial, 546 manual of 1,507 (last recorded 725/234/548). This branch also contains the merged 2.2 work and #1239, so the two are not credited to these spells.
+- Not played, and listed on the entry: Protection's optional rank 3 area, Athletic Rush's movement during the cast, Oaken Resilience's Dismiss after fire damage.
+- Found on the way: healing over time stops when a fight ends, whatever time it had left (three healing spells).
+
+**4.2, checkpoint 2 (2026-12-23).** Thirty spells that are one save play from compiled entries. Ten are new in play: Weight of the World, Attacked from Within, Synaptic Pulse, Whispers of the Void, Vision of Death, Confusion, Shock and Awe, Expunge Blood, Divine Wrath and Calcium Rain. The other 20 ran from hand-reviewed records; the generated programs are identical to those at every rank, so the records are deleted.
+- `scripts/entry-spell-save.ts` restates a spell, at every rank, in the wording of the creature save reader (`readSaveActivity` in `extract-prose-ir.mjs`), so spells and creature abilities share one grammar for damage, conditions, times and pushes by degree. That reader learned times up to an hour, a separate time for each condition in a list, one condition lasting as long as another, and persistent damage that differs by degree. No creature entry changed.
+- `compiledSaveRows` in `scripts/primitive-spell-compiled.mjs` turns the entry into the primitive program. Order of the scripts: `compile-entries --runtime`, `primitive-spell-programs`, `fuzz-compiled-content --certify`, `primitive-spell-programs --check`.
+- `scripts/fuzz-spell-saves.ts` casts each spell at every rank and degree and compares it with the printed spell: damage, conditions and how long they last, persistent damage, pushes, who is caught, price, range, number of targets, incapacitation.
+- Fixed on the way: bleed that the source does not mark persistent counted as the spell's main damage (Weight of the World, Blossoming Gore).
+- Listed as not played: Vision of Death killing at 0 HP; Confusion's Dismiss and its new save each turn; Expunge Blood's bloodless creatures and the extra clumsy while bleeding.
+- `runtime-spell-save-rules` and `reviewed-direct-save-admission` stay: creatures cast their save spells through them (`monsterSpells.ts`, `publishedEnemySaveSpells.ts`). Move creature casting to the primitive programs first, then delete both.
+- Most other save spells are one of a kind (areas that stay, curses with their own rules, random results), so each would need its own pattern and waits for the automated content. Shared rules that would unlock several: two damage types in one area (Thunderburst, Blazing Fissure, Explosive Barrage, Frigid Flurry, Shadow Army, Blazing Dive, Cast into Time), areas that grow with rank (Thunderburst, Shockwave), and a new save at the end of each turn (Confusing Cry, Appeal to Authority).
+
+**4.2, checkpoint 3 (2026-12-23).** Six more timed spells, all new in play: Fly, Gecko Grip, Dragon Wings, Stormwind Flight, Angelic Wings and Darkvision.
+- Two new grants in `entry-spell-effect.ts`: a base Speed (a number, the land Speed, or the greater of the two) and darkvision. `compiledSpells.ts` turns them into effect members the movement and sight owners ask for by name (`liveGrantedSpeed`, `liveSpeedEqualsLand`, `hasLiveDarkvision` in `liveCompiledEffects.ts`). A Speed equal to the land Speed goes through `derivedSpeedFraction`, like the items that give one, so it follows bonuses and penalties.
+- A Heightened line may now change who is reached (Darkvision touches an ally from rank 3) and may last until daily preparations, which counts as 24 hours like Foundry's own effect.
+- Fixed on the way: a player character with a fly Speed lost the Stride, Step and other ground buttons.
+- Worn items that cast a compiled timed spell (`timedSpell` in `itemSpellActivation.ts`) keep the item's rank, cost, time and wearer-only target. When a spell leaves `primitive-spell-actions.json`, check the items that cast it: the three Cloaks of Social Graces lost Heroism in combat until this was added.
+- Listed as not played: floating down when a flight spell ends (the board has no height in the air), Angelic Wings' light, Stormwind Flight ignoring wind terrain at rank 6.
+- Not added: Darkened Sight (greater darkvision; the board does not tell magical darkness apart).
+- What is left of the linked spells is not one shared rule. Effects with a player's choice print each option in a layout of their own (Traveler's Transit, Elemental Sheath, Entreat Spirit, Sweet Dream), so each needs its own pattern and waits.
+- Next, as shared rules over Foundry data: battle forms (about 20 polymorph spells carry a full `BattleForm` rule with AC, temporary Hit Points, Speeds and Strikes for each form; needs one battle-form owner), then summons (about 18 spells that place a published creature), then the item bonuses of Mystic Armor.
+
+**Audit: where Foundry has the data and play does not use it (2026-12-22, eligible content after DNI).**
+
+| Content | Eligible | Links an effect | Slice |
+| --- | --- | --- | --- |
+| Spells | 1,669 | 429 (329 still manual at the start of 4.2) | 4.2 |
+| Feats | 5,982 | 539 | 4.4 |
+| Class features | 847 | 31 | 4.4 |
+| Ancestry features / heritages | 56 / 354 | 2 / 0 | 4.4 |
+| Actions | 545 | 95 | 4.4 |
+| Equipment | 5,157 | 813 | 4.1, 2.3 |
+| Creature abilities | 32,208 | 1,040 | 4.3 |
+
+- Separately, only 66 of 2,690 passive feats and features with rules of their own pass the generic admission (4.4).
+- Why other linked spells are refused: about 164 also have a save, area or longer casting time; 75 have a duration the live clock does not take (sustained, until preparations); 44 need a player's choice, which needs a prompt; the rest say more than their effect does or use a rule kind with no live owner.
+- Next in 4.2, rule kinds first: temporary Hit Points granted once (Endure, False Vitality and Untwisting Iron Buffer already play from reviewed records, so this replaces them), climb and fly Speeds with a minimum (Fly, Gecko Grip), darkvision (Darkvision). The shared reader already reads the first two. Then a prompt for ChoiceSet effects (Resist Energy), then linked effects behind a save.
 
 **Active 1.3** (survey checkpoint, no code yet). Campaign GrantItem/ChoiceSet blockers: 14 sources, about 82 occurrences. They come in three shapes.
 
