@@ -2007,6 +2007,31 @@
    "flavor": [
     "You draw upon the restorative power of the spirits around you."
    ]
+  },
+  "spells:B4p4cD9Q71mHTpOP": {
+   "flavor": [
+    "You assert your power over the target's own spirit as you reach deep into its soul in order to discover a moment of excruciating anguish, debilitating humiliation, or abject despair."
+   ]
+  },
+  "spells:Jmxru8zMdYMRuO5n": {
+   "unplayed": [
+    "If the target is reduced to 0 HP by this spell, its vision becomes reality and kills it instantly."
+   ]
+  },
+  "spells:LiGbewa9pO0yjbsY": {
+   "unplayed": [
+    "You can Dismiss the spell.",
+    "It can attempt a new save at the end of each of its turns to end the confusion."
+   ]
+  },
+  "spells:ZZTLWMXijRDgE66m": {
+   "flavor": [
+    "You attempt to forcibly remove a massive amount of blood or other vital fluids from a creature."
+   ],
+   "unplayed": [
+    "A nonliving creature with blood in its body (such as a vampire) can be affected, but a creature with no blood is immune.",
+    "The clumsy condition inflicted by this spell increases by 1 while the target is taking persistent bleed damage."
+   ]
   }
  }
 }

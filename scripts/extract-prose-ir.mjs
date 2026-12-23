@@ -124,9 +124,16 @@ function immuneClause(s,name){
 }
 const TIME='(?:for \\d+ (?:round|minute|hour)s?|until the (?:start|end) of (?:its|their|the [\\w -]+[\'’]s) next turn)';
 /** "Dazzled for 1 minute and stunned 1": each list with its own duration. */
+const LINK='(?:for )?as long as (?:it|they)[\'’](?:s|re) ([a-z-]+)';
 function timedConditions(text,table){
  // Cut after each time, so every list keeps its own.
  const parts=text.split(new RegExp('(?<= '+TIME+')(?:,? and |, )(?:(?:is |are |becomes? |falls? )(?:also )?)?')).map(part=>{
+  // "Frightened 4 and fleeing for as long as it's frightened": one condition carries the others.
+  const link=new RegExp('^(.+?) '+LINK+'$').exec(part);
+  if(link){
+   const list=simpleConditionList(link[1].replace(/ and (?:is|becomes) /g,' and '),table),parent=CONDITIONS.get(link[2]);
+   return list?.length>1&&selfEnding(list[0])&&list[0].name===parent?list.map((c,i)=>i?{...c,expiresWhileCondition:parent}:c):undefined;
+  }
   const m=new RegExp('^(.+?)(?: ('+TIME+'))?$').exec(part),list=m&&simpleConditionList(m[1],table);
   return list&&withDuration(list,duration(m[2]));
  });
@@ -161,6 +168,12 @@ function degreeBody(raw,table,hasDamage,failure){
  const multipliers={half:0.5,full:1,double:2};
  // "takes full damage and 1d6 persistent fire damage", "and no persistent damage".
  const damage=hasDamage?new RegExp('^'+SUBJECT+' takes (half|full|double) (?:initial )?damage(?:(?:,? and|,|,? but|,? plus) (?:takes )?(?:(no|half|full|double) persistent (?:[a-z]+ )?damage|⟦D(\\d+)⟧(?: damage)?))?(?:\\.$|(?:,? and|,) (?:it )?(?:(?:is|becomes|falls) (?:also )?)?(.+)\\.$)').exec(body):null;
+ // "takes 2d8 persistent void damage and becomes drained 1", with no other damage.
+ const lasting=!hasDamage&&new RegExp('^'+SUBJECT+' takes ⟦D(\\d+)⟧(?: damage)?(?:\\.$| and (?:(?:is|becomes|falls) )?(.+)\\.$)').exec(body);
+ if(lasting){
+  const read=parseDamage(table[Number(lasting[1])].body),conditions=lasting[2]?timedConditions(lasting[2],table):[];
+  return read&&!read.now.length&&conditions?{...moved(conditions),persistent:read.persistent}:undefined;
+ }
  const said=damage?damage[4]??'':new RegExp('^'+SUBJECT+' (?:is|becomes|falls) (.+)\\.$').exec(body)?.[1];
  // A conditions-only degree of a damaging non-basic save would be ambiguous.
  if(said===undefined||hasDamage&&!damage)return;
@@ -522,7 +535,7 @@ export function readSaveActivity(item,root,flavor=[]){
    if(lingering&&persistent.length)result.persistent=scaled(lingering);
    table4[k]=result;
   }
-  if(DEGREES.every(([,k])=>table4[k].damageMultiplier===0&&!table4[k].conditions.length&&!table4[k].forcedMovement))return {reason:'no-outcome'};
+  if(DEGREES.every(([,k])=>table4[k].damageMultiplier===0&&!table4[k].conditions.length&&!table4[k].forcedMovement&&!table4[k].persistent))return {reason:'no-outcome'};
  }
  return {mechanics:{actions:sys.actions.value,traits,save:check.save,dc:check.dc,magical:traits.some(t=>MAGIC.has(t)),target,damage:damage??[],frequency,outcomes:table4,...(immunity?{immunity}:{}),...(enemies?{hostileOnly:true}:{}),...limits,...(leaves?{leaves}:{}),...(exposure?{exposure}:{}),...(most>1?{damageByActions:byActions}:{}),...(shrunk?{reducedSizeFt:shrunk}:{}),...(target.kind==='area'&&traits.includes('visual')?{requiresVisualOrigin:true}:{})}};
 }
