@@ -3,17 +3,17 @@ import {reconcileFreshProduceLinks} from '../../combatCarriedItems';
 import {grantTemporaryImmunity,temporaryImmunityActivity} from '../effects/temporaryImmunity';
 import {reduceLiveCondition} from '../combat/conditionState';
 import {isLiving} from '../../spellEffects';
-import {reconcileMutagenWeapons} from './mutagenWeapons';
+import {grantedStrikeIssue,reconcileMutagenWeapons} from './mutagenWeapons';
 import {reconcileCombatInventoryBulk} from '../../inventoryEncumbrance';
 import {reconcileCombatTemporaryHp,advanceFullHealthTemporaryHp} from './combatTemporaryHp';
 import {availableHands} from '../../playerEquipmentRules';
 import {lightHandCount} from './illumination';
-import {grantCompiledSustainTemporaryHp,reconcileCompiledSustainTemporaryHp} from './compiledSustainTemporaryHp';
+import {grantCompiledTemporaryHp,grantCompiledSustainTemporaryHp,reconcileCompiledSustainTemporaryHp} from './compiledSustainTemporaryHp';
 import {THICKET_SOURCE} from '../../compendium/basicTimedBuffSpells';
 import {isTimedBuffSource} from '../../compendium/compiledSpells';
 import {advanceElapsedConditions} from './elapsedConditions';
 import type {Combatant} from '../../../types/pf2e';
-import {baseSpeedSelector,baseSpeedSelectors,grantedFactSelectors,isCompiledGrantedFactMember,landSpeedShareSelector,DARKVISION_GRANT,type GrantedMovement,removeCompiledEffect,activateCompiledEffect,advanceCompiledEffects,compiledEffectModifiers,isCompiledBaseSpeedMember,isCompiledSpeedPenaltyMember,independentSpeedPenaltyGroup,independentWeaknessGroup,independentRelativeAttackGroup,isCompiledRelativeAttackMember,independentTimedPropertyGroup,isCompiledTimedPropertyMember,timedPropertySelectors,type TimedProperty,emptyCompiledEffects,validateCompiledEffect,settleCompiledEffectAction,type CompiledEffectDefinition,type CompiledEffectState,type CompiledEffectClockContext,isCompiledSpellEventValueMember,INVISIBILITY_SIGHT,MAGIC_HIDE_SOURCE,BIT_OF_LUCK_SOURCE,SAVE_FORTUNE_GRANT,SOUND_SUPPRESSION,VEIL_OF_CONFIDENCE_SOURCE,VITALITY_HEALING_INCREMENT,FRIGHTENED_ACQUISITION_REDUCTION,isCompiledTargetingConcealmentMember,TARGETING_CONCEALMENT_DC} from '../effects/compiledEffects';
+import {baseSpeedSelector,baseSpeedSelectors,grantedFactSelectors,isCompiledGrantedFactMember,landSpeedShareSelector,DARKVISION_GRANT,type GrantedMovement,removeCompiledEffect,activateCompiledEffect,advanceCompiledEffects,compiledEffectModifiers,isCompiledBaseSpeedMember,isCompiledSpeedPenaltyMember,independentSpeedPenaltyGroup,independentWeaknessGroup,independentRelativeAttackGroup,isCompiledRelativeAttackMember,independentTimedPropertyGroup,isCompiledTimedPropertyMember,timedPropertySelectors,type TimedProperty,emptyCompiledEffects,validateCompiledEffect,chosenEffect,settleCompiledEffectAction,type CompiledEffectDefinition,type CompiledEffectState,type CompiledEffectClockContext,isCompiledSpellEventValueMember,INVISIBILITY_SIGHT,MAGIC_HIDE_SOURCE,BIT_OF_LUCK_SOURCE,SAVE_FORTUNE_GRANT,SOUND_SUPPRESSION,VEIL_OF_CONFIDENCE_SOURCE,VITALITY_HEALING_INCREMENT,FRIGHTENED_ACQUISITION_REDUCTION,isCompiledTargetingConcealmentMember,TARGETING_CONCEALMENT_DC} from '../effects/compiledEffects';
 import {validCompiledRegenerationSuppression} from '../effects/compiledRecurringHealing';
 import {validateEffectGroups} from '../effects/effectGroups';
 import {advanceScopedEffects} from '../effects/sourceScopedEffects';
@@ -25,6 +25,7 @@ const liveSelectors=new Set([...timedPropertySelectors,'attack-other-than-origin
 /** No item or proficiency changes until base provenance is known; bounded untyped Speed penalties are supported;
  * no conditions until legacy condition ownership is unified. */
 export function liveCompiledEffectIssue(def:CompiledEffectDefinition):string|undefined{
+ if(def.choices)return validateCompiledEffect(def)??def.choices.map(c=>liveCompiledEffectIssue(chosenEffect(def,c.key)!)).find(issue=>issue);
  const issue=validateCompiledEffect(def);
  if(issue)return issue;
  if(def.duration.kind!=='origin-start-or-elapsed'&&!(def.duration.kind==='next-turn-boundary'&&def.duration.subject==='origin'&&def.duration.boundary==='end')&&!(def.duration.kind==='next-turn-boundary'&&def.duration.subject==='recipient'&&def.duration.boundary==='start'&&def.members.every(m=>m.kind==='damage-defense'))&&!(def.duration.kind==='next-turn-boundary'&&def.duration.subject==='recipient'&&def.duration.boundary==='end'&&def.members.length===1&&isCompiledRelativeAttackMember(def.members[0]))&&!(def.duration.kind==='sustained'&&Number.isSafeInteger(def.duration.maximumSeconds/6))&&!(def.duration.kind==='actor-boundary'&&def.duration.subject==='origin'&&def.duration.boundary==='end'&&def.members.every(m=>m.kind==='recurring-healing'&&m.family==='regeneration')))return 'Only finite origin-start or encounter-round sustained durations are migrated';
@@ -71,7 +72,7 @@ function validateCompiledModifierState(state:CompiledEffectState,recipientId:str
  * transaction owner still owes resource payment, targeting and interruption.
  * Do not call after a legacy handler applied the same source. */
 export function applyLiveCompiledEffect(actors:readonly Combatant[],definition:CompiledEffectDefinition,application:{id:string;originId:string;recipientId:string;encounterId:string;turnOwnerId:string;nowSeconds?:number;appendApplication?:boolean;independentPenalty?:boolean;allowDefeatedOrigin?:boolean}):Combatant[]{
- const issue=liveCompiledEffectIssue(definition);
+ const issue=definition.choices?'Choose what the spell grants':liveCompiledEffectIssue(definition);
  if(issue)throw Error(issue);
  const ids=new Set(actors.map(a=>a.id));
  if(ids.size!==actors.length||!ids.has(application.originId)||!ids.has(application.recipientId))throw Error('Invalid actor identity');
@@ -104,7 +105,9 @@ export function applyLiveCompiledEffect(actors:readonly Combatant[],definition:C
   for(const group of effects.groups.filter(g=>g.sourceId===BIT_OF_LUCK_SOURCE&&g.ownerId===origin.id&&!g.auraParent))effects=removeCompiledEffect(effects,group.id,group.ownerId).state;
   return effects===a.compiledEffects?a:{...a,compiledEffects:effects.groups.length?effects:undefined};
  }):actors;
- return priorRemoved.map(a=>a.id===recipient.id?grantCompiledSustainTemporaryHp(reconcileCompiledSustainTemporaryHp({...a,compiledEffects:next,...(immunity?{sourceScopedEffects:immunity}:{}),...(definition.source.id===VEIL_OF_CONFIDENCE_SOURCE?{conditions:reduceLiveCondition(a.conditions,'Frightened',1)}:{})}),application.id):a);
+ const strike=grantedStrikeIssue({...recipient,compiledEffects:next});
+ if(strike)throw Error(strike);
+ return priorRemoved.map(a=>a.id===recipient.id?grantCompiledSustainTemporaryHp(grantCompiledTemporaryHp(reconcileCompiledSustainTemporaryHp({...a,compiledEffects:next,...(immunity?{sourceScopedEffects:immunity}:{}),...(definition.source.id===VEIL_OF_CONFIDENCE_SOURCE?{conditions:reduceLiveCondition(a.conditions,'Frightened',1)}:{})}),application.id),application.id):a);
 }
 /** The non-aura part of a recipient's compiled state. */
 export function withoutAuraChildren(state:CompiledEffectState):CompiledEffectState{

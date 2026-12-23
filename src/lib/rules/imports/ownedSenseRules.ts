@@ -6,4 +6,5 @@ export function ownedRuleSenseRange(owner:OwnedCheckOwner,sense:'lifesense'|'sce
  const ranges=ownedStandingRules(owner,'Sense').flatMap(({rule,selectors,number})=>selectors.includes(sense)&&rule.acuity!=='precise'?number(rule.range)??[]:[]);
  return ranges.length?Math.max(...ranges):undefined;
 }
-export const ownedRuleDarkvision=(owner:OwnedCheckOwner):boolean=>ownedStandingRules(owner,'Sense').some(({selectors})=>selectors.includes('darkvision'));
+export const ownedRuleDarkvision=(owner:OwnedCheckOwner):boolean=>ownedStandingRules(owner,'Sense').some(({selectors})=>selectors.includes('darkvision')||selectors.includes('greater-darkvision'));
+export const ownedRuleLowLight=(owner:OwnedCheckOwner):boolean=>ownedStandingRules(owner,'Sense').some(({selectors})=>selectors.includes('low-light-vision'));

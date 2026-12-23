@@ -1,3 +1,4 @@
+import {ownedRuleSenseRange} from '../imports/ownedSenseRules';
 import {PACK_SEEK,DISCOVER_LOOSE_ITEM} from './unattendedItemIdentity';
 import {looseItemKnownTo,looseObjectSearchRange} from './unattendedItems';
 import type {GroundGeometry} from './groundMovement';
@@ -33,6 +34,8 @@ const reviewedSeekActor=(actor:Combatant,state:readonly Combatant[])=>hasReviewe
 export function packSeekIssue(actor:Combatant,g:StrikeGeometry,state:readonly Combatant[]=[actor]):string|undefined{
  if(actor.mergedFamiliar||!reviewedSeekActor(actor,state)||!(familiarObserver(actor,state)?actor.masterCombatantId===g.turnOwnerId:actsOnOwnerTurn(actor,g.turnOwnerId))||actor.side==='pc'&&!!actor.masterCombatantId&&!eidolonSenseObserver(actor,state)&&!actor.commandedThisTurn&&!independentActionActive(actor)||cannotAct(actor)||combatActionRestrictions(actor,{id:PACK_SEEK,traits:['concentrate']}).length||actor.conditions.some(c=>['Raging','Confused','Fleeing','Controlled'].includes(c.name)))return 'Actor cannot Seek';
 }
+/** A creature's own sense or one a feat or running spell gives it, whichever reaches farther. */
+const farther=(a:number|undefined,b:number|undefined)=>Math.max(a??0,b??0)||undefined;
 type Detection='undetected'|'hidden';
 type Candidate={target:Combatant;previous:Detection;precise:boolean;nonvisual:boolean;hearingOnly:boolean};
 /** Use a GM-selected self-centered search area, 30 ft across. No choice of
@@ -47,7 +50,7 @@ export function packSeekCandidates(actor:Combatant,state:readonly Combatant[],g:
  const motion=publishedMotionSenseRange(actor),blood=publishedBloodScentRange(actor);
  const senses=actor.senseRanges;
  const echo=hasCondition(actor,'Deafened')?undefined:senses?.echolocation;
- const wavesense=senses?.wavesense??publishedWavesenseRange(actor),scent=senses?.scent??publishedScentRange(actor),tremor=senses?.tremorsense??publishedTremorsenseRange(actor)??constructTremorsenseRange(actor,state);
+ const wavesense=senses?.wavesense??publishedWavesenseRange(actor),scent=farther(senses?.scent??publishedScentRange(actor),ownedRuleSenseRange(actor,'scent')),tremor=farther(senses?.tremorsense??publishedTremorsenseRange(actor)??constructTremorsenseRange(actor,state),ownedRuleSenseRange(actor,'tremorsense'));
  for(const t of state){
   if(t.side===actor.side||t.defeated||t.currentHp<=0||t.companionKind||t.masterCombatantId||t.zFt!==actor.zFt||!Number.isFinite(t.skills?.stealth))continue;
   const rows=t.conditions.filter(c=>(c.name==='Hidden'||c.name==='Undetected')&&(!c.vsId||c.vsId===actor.id));

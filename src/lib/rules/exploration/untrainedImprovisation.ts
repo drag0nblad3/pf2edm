@@ -1,4 +1,4 @@
-import {ownedCheckModifiers} from '../imports/ownedCheckRules';
+import {liveUntrainedLevel,ownedCheckModifiers} from '../imports/ownedCheckRules';
 import {ancestryConditionSkillModifiers,ancestrySkillActionModifiers} from '../../ancestryCombatPassives';
 import {explorationCompiledModifiers} from '../integration/portableCompiledEffects';
 import {adrenalineRushBonus} from '../../playerBarbarianRules';
@@ -57,7 +57,8 @@ export function explorationSkillModifier(actor:CharacterSheet,skill:SkillKey,act
  const rank=projection?.rank??stat.profRank;
  const ordinary=untrainedCheckBonus(actor,skill,rank,raw,actor.attributes);
  const keen=action==='recall-knowledge'||action?.startsWith('recall-knowledge-')?keenRecollectionProficiency(actor,skill,rank,raw,actor.attributes):0;
- const base=raw+Math.max(ordinary,keen)+(skill==='medicine'?classFeatMedicineAttributeDelta({...actor,side:'pc'},raw,rank,actor.attributes):0);
+ const spell=rank===0?liveUntrainedLevel({...actor,side:'pc'},{kind:'skill',statistic:skill,action}):0;
+ const base=raw+Math.max(ordinary,keen,spell)+(skill==='medicine'?classFeatMedicineAttributeDelta({...actor,side:'pc'},raw,rank,actor.attributes):0);
  // Source-native sheets expose an unprojected item base for correct stacking.
  // Actual authored Track/Lie/etc. provide the scope, not the hotspot prose.
  const rageBonus=adrenalineRushBonus({...actor,side:'pc',conditions:actor.persistentConditions??[]},skill,action);
