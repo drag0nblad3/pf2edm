@@ -1,0 +1,65 @@
+import programs from '../../data/compendium/primitive-spell-actions.json';
+import type {CompendiumSpell} from '../pf2eRulesCompendium';
+import type {SpellEntry,SpellRankProfile} from '../../types/pf2e';
+import type {Json} from '../rules/core/contracts';
+import type {CompiledDefenseMember} from '../rules/effects/compiledDamageDefenses';
+import {baseSpeedSelector,landSpeedShareSelector,DARKVISION_GRANT,type CompiledEffectDefinition,type CompiledMember,type GrantedMovement} from '../rules/effects/compiledEffects';
+import type {CompiledRecurringHealingMember} from '../rules/effects/compiledRecurringHealing';
+import {findCompiledEntry} from '../rules/imports/compiledEntries';
+import {resolveSpellRankProfile} from '../rules/integration/spellRankProfiles';
+import {isBasicTimedBuffSource} from './basicTimedBuffSpells';
+
+type Grant=
+ |{readonly kind:'modifier';readonly selectors:readonly string[];readonly type:'status'|'circumstance';readonly value:number;readonly traits?:readonly string[]}
+ |{readonly kind:'damage-defense';readonly defense:'resistance'|'weakness';readonly damageType:string;readonly value:number;readonly exceptMaterials?:readonly string[]}
+ |{readonly kind:'speed';readonly movement:GrantedMovement;readonly feet:number|'land-speed';readonly atLeast?:'land-speed'}
+ |{readonly kind:'sense';readonly sense:'darkvision'}
+ |{readonly kind:'fast-healing';readonly value:number;readonly heals:CompiledRecurringHealingMember['eligibility']};
+interface Benefit {readonly target:'self'|'creature';readonly rangeFt:number;readonly only?:'living'|'undead';readonly ranks:readonly {readonly rank:number;readonly seconds:number;/** Who this rank reaches, where that differs from the spell's own Target line. */readonly reach?:{readonly target:'creature';readonly rangeFt:number};readonly grants:readonly Grant[]}[]}
+
+/** Entries the primitive spell programs play; the rest carry their timed effect on the spell. */
+const played=new Set(programs.records.map(r=>r.sourceId));
+const unplayed='Not played: ';
+/** The entry of a spell that gives its target a timed benefit, compiled from
+ * the pinned Foundry spell and its linked effect. */
+function benefitOf(sourceId:string|undefined){
+ const entry=findCompiledEntry(sourceId),action=entry?.actions[0],effect=action?.effects[0];
+ return entry&&action&&effect?.type==='spell.timed-benefit'?{entry,action,data:effect.data as Json as unknown as Benefit}:undefined;
+}
+/** Any spell whose cast is one timed effect, so a new cast replaces the old. */
+export const isTimedBuffSource=(sourceId:string|undefined):boolean=>benefitOf(sourceId)!==undefined||isBasicTimedBuffSource(sourceId);
+
+/** Whether another creature can receive this timed spell and its entry, not a primitive program, plays it. */
+export const isCompiledAllySpell=(sourceId:string|undefined):boolean=>!played.has(sourceId??'')&&benefitOf(sourceId)?.data.target==='creature';
+
+function membersOf(sourceId:string,grant:Grant,index:number):CompiledMember[]{
+ const id=sourceId+'/rule:'+index,fact=(selector:string,value=1):CompiledMember=>({id:id+'/'+selector,kind:'modifier',selectors:[selector],type:'untyped',value,predicate:{all:[]},requiresEffectTraits:false});
+ if(grant.kind==='sense')return [fact(DARKVISION_GRANT)];
+ // Whichever is greater: the movement owner takes the best of the two.
+ if(grant.kind==='speed')return [...(grant.feet==='land-speed'?[]:[fact(baseSpeedSelector(grant.movement),grant.feet)]),...(grant.feet==='land-speed'||grant.atLeast?[fact(landSpeedShareSelector(grant.movement))]:[])];
+ if(grant.kind==='damage-defense')return [{id,...grant} satisfies CompiledDefenseMember];
+ if(grant.kind==='fast-healing')return [{id,kind:'recurring-healing',family:'fast-healing',amount:grant.value,eligibility:grant.heals}];
+ const {traits,...modifier}=grant;
+ return [{id,...modifier,predicate:traits?{any:traits.map(t=>({option:'effect:trait:'+t}))}:{all:[]},requiresEffectTraits:!!traits}];
+}
+/** The spell as its compiled entry plays it, or undefined when it has none
+ * or the caster cannot have it this way. */
+export function compiledTimedSpell(hit:CompendiumSpell|null,rank:number,tradition:SpellEntry['tradition'],isFocus:boolean,isInnate:boolean,effectiveRank=rank):SpellEntry|undefined{
+ const benefit=benefitOf(hit?.sourceId),sourceId=hit?.sourceId;
+ if(!hit||!sourceId||!benefit||played.has(sourceId)||hit.rm!==1||hit.n!==benefit.action.source.name||isFocus!==!!hit.fo||isFocus&&isInnate||!isInnate&&!isFocus&&!hit.tr.includes(tradition))return;
+ const {action,data}=benefit,actions=action.costs[0].amount as 1|2|3,targetType=data.target==='self'?'self' as const:'singleAlly' as const;
+ const rankProfiles:SpellRankProfile[]=data.ranks.map(row=>{
+  const compiledEffect:CompiledEffectDefinition={source:{id:sourceId,kind:'spell',name:hit.n,origin:hit.src},...(data.only?{recipient:data.only}:{}),
+   duration:{kind:'origin-start-or-elapsed',seconds:row.seconds,rounds:row.seconds/6},members:row.grants.flatMap((g,i)=>membersOf(sourceId,g,i))},reach=row.reach?{targetType:'singleAlly' as const,rangeFt:row.reach.rangeFt}:{targetType,rangeFt:data.rangeFt};
+  return {rank:row.rank,mode:'fixed',variants:[{actions,...reach,compiledEffect}]};
+ });
+ const result=resolveSpellRankProfile({id:tradition+'-'+rank+'-'+hit.n.toLowerCase().replace(/[^a-z0-9]/g,'_'),name:hit.n,rank,tradition:isFocus?'focus':isInnate?'innate':tradition,isInnate,isFocus,isCantrip:false,
+  actions,targetType,rangeFt:data.rangeFt,description:hit.d,sourceBook:hit.src,publishedSpellSourceId:sourceId,traits:hit.t,rankProfiles,manualOnly:false,ruleStatus:'automated'},isFocus?effectiveRank:rank);
+ return result.ok?result.spell:undefined;
+}
+/** Text the entry lists as unplayed keeps the spell out of full coverage. */
+export function compiledSpellCoverageIssues(spell:SpellEntry):string[]{
+ const {entry,data}=benefitOf(spell.publishedSpellSourceId)??{};
+ // Healing over time stops at the end of an encounter, whatever time it had left.
+ return [...(data?.ranks.some(r=>r.grants.some(g=>g.kind==='fast-healing'))?['bind:timed-buff-campaign-duration-unverified']:[]),...(entry?.unresolvedClauses??[]).filter(c=>c.startsWith(unplayed)).map(c=>'bind:'+c),...(entry&&spell.traits?.includes('morph')?['bind:morph-conflicts-unverified']:[])];
+}

@@ -1,4 +1,6 @@
 import {readItemActivity} from '../scripts/entry-item-activity';
+import {spellBenefit} from '../scripts/entry-spell-effect';
+import {readSpellSave} from '../scripts/entry-spell-save';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {statedResistances,statesChosenResistance,statesDexterityCap,statesResistance,statesRule,statesSpeed} from '../scripts/entry-worn-grammar.mjs';
@@ -18,7 +20,7 @@ import {matchesPredicate} from '../src/lib/rules/core/predicates';
 import type {CompiledEntry,CompiledTrigger,RuleContext} from '../src/lib/rules/core/contracts';
 
 const pinned=new Map<string,SourceDoc>();
-for(const file of ['actions-001','feats-001','feats-002','feats-003','equipment-001','equipment-002','equipment-003','equipment-effects-001'])
+for(const file of ['actions-001','feats-001','feats-002','feats-003','equipment-001','equipment-002','equipment-003','equipment-effects-001','spells-001','spell-effects-001'])
  for(const line of readFileSync(new URL('../data/pf2e-source/'+file+'.jsonl',import.meta.url),'utf8').split('\n'))
   if(line){const d=JSON.parse(line) as SourceDoc;pinned.set(d.id,d);}
 // The area of an item that "detonates as a fireball" is the spell's.
@@ -360,4 +362,59 @@ console.log('Compiled entries from the archive: '+all.length+' actions, feats an
  const drink=pinned.get('equipment:CtePdUJWKgjwpatZ')!,lent=(text:string)=>readGrantedActivity(drink,text.replace(/^<p>.*?<\/p>/,'')),printed=String(drink.system.description.value);
  assert.match(JSON.stringify(lent(printed)),/"name":"Slowed","value":1,"durationDie":4/);
  assert.ok('refused' in lent(printed.replace('gmr 1d4 #rounds]]{1d4 rounds}','gmr 1d12 #rounds]]{1d12 rounds}')));
+}
+// A spell takes its benefit from its linked effect only when its whole text,
+// target, duration and Heightened lines agree with that effect.
+{
+ const effect=(rules:object[])=>({name:'Spell Effect: X',system:{level:{value:1},rules,duration:{value:1,unit:'minutes',expiry:'turn-start',sustained:false}}});
+ const spell=(text:string,over:object={})=>({name:'X',system:{level:{value:1},target:{value:''},range:{value:''},duration:{value:'1 minute',sustained:false},time:{value:'2'},traits:{value:['concentrate']},publication:{remaster:true},description:{value:text},...over}});
+ const read=(text:string,rules:object[],over:object={})=>{const r=spellBenefit(spell(text,over) as never,effect(rules) as never,text);return 'refused' in r?undefined:{...r.data,unplayed:r.unplayed} as unknown as {only?:string;unplayed:string[];ranks:{rank:number;seconds:number;grants:{value:number;heals?:string}[]}[]};};
+ const fire=[{key:'Resistance',type:'fire',value:'5*@item.level'}],touch={target:{value:'1 creature'},range:{value:'touch'}};
+ const grown=read('You gain resistance 5 to fire. Heightened (+1) The resistance increases by 5. Heightened (3rd) The duration increases to 1 hour.',fire)!;
+ assert.deepEqual([grown.ranks.length,grown.ranks[1].seconds,grown.ranks[2].seconds,grown.ranks[9].grants[0].value],[10,60,3600,50]);
+ // Text and effect must grow alike, at every rank.
+ for(const text of ['You gain resistance 5 to fire. Heightened (+1) The resistance increases by 4.','You gain resistance 5 to cold. Heightened (+1) The resistance increases by 5.','You gain resistance 5 to fire.','You gain resistance 5 to fire. You can breathe water. Heightened (+1) The resistance increases by 5.'])assert.equal(read(text,fire),undefined,text);
+ // A Heightened line nobody can read keeps the ranks below it.
+ const odd=read('You gain resistance 5 to fire. Heightened (4th) You also glow.',[{key:'Resistance',type:'fire',value:5}])!;
+ assert.deepEqual([odd.ranks.map(r=>r.rank),odd.unplayed.length],[[1,2,3],1]);
+ // Speeds and sight are settled in words, not numbers, and a later rank may reach someone else.
+ const land='@actor.system.movement.speeds.land.value',fly=(value:unknown)=>[{key:'BaseSpeed',selector:'fly',value}],wings='You gain a fly Speed of 60 feet or your Speed, whichever is faster.';
+ assert.deepEqual(read(wings,fly('max(60,'+land+')'))!.ranks[0].grants,[{kind:'speed',movement:'fly',feet:60,atLeast:'land-speed'}]);
+ assert.deepEqual(read('The target gains a fly Speed equal to its Speed.',fly(land),touch)!.ranks[0].grants,[{kind:'speed',movement:'fly',feet:'land-speed'}]);
+ for(const [text,value] of [[wings,'max(50,'+land+')'],[wings,'min(60,'+land+')'],['You gain a climb Speed equal to your Speed.',land]] as const)assert.equal(read(text,fly(value)),undefined,text+value);
+ const sight=read("You gain darkvision. Heightened (3rd) The spell's range is touch and it targets 1 willing creature. Heightened (5th) The spell's range is touch and it targets 1 willing creature. The duration is until the next time you make your daily preparations.",[{key:'Sense',selector:'darkvision'}])! as unknown as {ranks:{seconds:number;reach?:object}[]};
+ assert.deepEqual([1,2,3,4].map(i=>[sight.ranks[i].seconds,sight.ranks[i].reach]),[[60,undefined],[60,{target:'creature',rangeFt:5}],[60,{target:'creature',rangeFt:5}],[86400,{target:'creature',rangeFt:5}]]);
+ assert.equal(read('You gain darkvision.',[{key:'Sense',selector:'scent'}]),undefined);
+ // The target's gain is not the caster's.
+ const bonus=[{key:'FlatModifier',selector:'ac',type:'status',value:1}];
+ assert.ok(read('The target gains a +1 status bonus to AC.',bonus,touch));
+ assert.equal(read('You gain a +1 status bonus to AC.',bonus,touch),undefined);
+ for(const over of [{target:{value:'1 enemy'},range:{value:'touch'}},{target:{value:'1 creature'},range:{value:''}},{duration:{value:'1 minute',sustained:true}},{defense:{save:{statistic:'will'}}},{publication:{remaster:false}},{traits:{value:['hex']}}])
+  assert.equal(read('The target gains a +1 status bonus to AC.',bonus,{...touch,...over}),undefined,JSON.stringify(over));
+ const heal=read('The target gains fast healing 3.',[{key:'FastHealing',value:3}],{...touch,target:{value:'1 willing undead creature'},traits:{value:['void']}})!;
+ assert.deepEqual([heal.only,heal.ranks[0].grants[0].heals],['undead','undead']);
+}
+// A spell is one save only when its data and its whole text say the same, at
+// every rank, and nothing in the text is left unread.
+{
+ const C=(name:string)=>'@UUID[Compendium.pf2e.conditionitems.Item.'+name+']',line=(label:string,text:string)=>'<p><strong>'+label+'</strong> '+text+'</p>';
+ const graded=(fail:string,worse:string)=>line('Critical Success','The target is unaffected.')+line('Success','The target takes half damage.')+line('Failure',fail)+line('Critical Failure',worse);
+ const read=(text:string,over:object={})=>readSpellSave({name:'X',system:{level:{value:1},target:{value:'1 creature'},range:{value:'30 feet'},duration:{value:'',sustained:false},time:{value:'2'},traits:{value:['concentrate']},publication:{remaster:true},
+  defense:{save:{statistic:'will',basic:false}},damage:{a:{formula:'2d6',type:'mental',category:null,kinds:['damage']}},heightening:{type:'interval',interval:1,damage:{a:'1d6'}},description:{value:text},...over}} as never);
+ const opening='<p>The target takes 2d6 mental damage with a Will save.</p>',more=line('Heightened (+1)','The damage increases by 1d6.');
+ const plain=opening+graded('The target takes full damage and is '+C('Frightened')+'{Frightened 1}.','The target takes double damage and is '+C('Dazzled')+' for 1 minute.')+more,got=read(plain);
+ assert.ok('data' in got,JSON.stringify(got));
+ assert.deepEqual([got.data.ranks.length,got.data.ranks[9].damage,got.unplayed],[10,[{formula:'11d6',type:'mental'}],[]]);
+ // A Heightened line that does not match the numbers keeps only the ranks below it, and says so.
+ const odd=read(plain.replace('by 1d6','by 2d6'));
+ assert.ok('data' in odd);assert.deepEqual([odd.data.ranks.length,odd.unplayed.length],[1,1]);
+ const refused=(text:string,over:object={})=>assert.ok('refused' in read(text,over),text+JSON.stringify(over));
+ refused(plain.replace('2d6 mental','3d6 mental'));
+ refused(plain.replace('Will save','Reflex save'));
+ refused(plain.replace('</p>',' The target can\'t fly until it rests.</p>'));
+ refused(plain.replace('Frightened 1}.','Frightened 1} and its nose falls off.'));
+ for(const over of [{duration:{value:'1 minute',sustained:true}},{publication:{remaster:false}},{counteraction:true},{traits:{value:['attack']}},{target:{value:'1 door'}},{overlays:{a:{}}},{time:{value:'reaction'}}])refused(plain,over);
+ // An area rolls one type of damage once for everyone.
+ const area={target:{value:''},range:{value:''},area:{type:'cone',value:15}},two={a:{formula:'2d6',type:'mental',category:null,kinds:['damage']},b:{formula:'1d6',type:'fire',category:null,kinds:['damage']}};
+ refused(plain,{...area,damage:two});
 }
