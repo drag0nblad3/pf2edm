@@ -26,7 +26,7 @@ const rows=[
  ['on a critical hit, the undead creature is (enfeebled) 1 and (stupefied) 1 as long as it has the persistent damage from this rune',([,a,b])=>({critWhilePersistent:[cap(a),cap(b)]})],
  ["on a critical hit, the target is also (slowed) ([1-3]) until the end of your next turn unless it succeeds at a @check\\[(fortitude)\\|dc:([1-9][0-9])[^\\]]*\\] save",([,name,value,save,dc])=>({critSave:{save,dc:Number(dc),failureCondition:{name:cap(name),value:Number(value),...until}}})],
  ['on a critical hit, the target must succeed at a @check\\[(fortitude)\\|dc:([1-9][0-9])\\] save or be (deafened) for 1 minute \\(or 1 hour on a critical failure\\)',([,save,dc,name])=>({critSave:{save,dc:Number(dc),failureCondition:{name:cap(name),durationRounds:10,critFailureDurationRounds:600}}})],
- ['on a critical hit, electricity arcs out to deal an equal amount of electricity damage to up to two other creatures of your choice within 10 feet of the target',()=>({shockArc:true,unplayed:'The attacker chooses which creatures the electricity arcs to'})],
+ ['on a critical hit, electricity arcs out to deal an equal amount of electricity damage to up to two other creatures of your choice within 10 feet of the target',()=>({shockArc:true})],
  // Worn armor has no hit points in play; a raised shield does.
  ["in addition, on a critical hit, the target's armor \\(if any\\) takes 3d6 acid damage \\(before applying hardness\\); if the target has a shield raised, the shield takes this damage instead",()=>({corrosiveShield:true,unplayed:"On a critical hit, the target's armor (if any) takes 3d6 acid damage (before applying Hardness)"})],
  ['attacks with this weapon are a critical hit on a 19 on the die as long as that result is a success',()=>({criticalOn19:true})],
@@ -36,6 +36,7 @@ const rows=[
  ['a merciful weapon has the nonlethal trait and can\'t be used to make a lethal attack',()=>({merciful:true})],
  ['any persistent damage the weapon would deal is negated',()=>({})],
  ["on a critical hit, a merciful weapon causes the target to become (fascinated) with the weapon's wielder for 1 minute, as the target is bombarded with feelings of guilt and remorse",([,name])=>onCritical(name,undefined,{durationRounds:10})],
+ ["if you have access to the weapon's critical specialization effect, you choose whether to use it or the merciful effect",()=>({})],
  ['this is a (mental) effect',([,trait])=>({conditionTraits:[trait]})],
  ['when you make a thrown strike with this weapon, it flies back to your hand after the strike is complete',()=>({returning:true})],
  // The hand that threw it is still free when it comes back.
