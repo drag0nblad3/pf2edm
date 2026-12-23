@@ -2,7 +2,7 @@ import type {RuleSource} from '../core/contracts';
 import {isRecord} from '../core/predicates';
 import {validateEffectGroups} from './effectGroups';
 import {durationActivity} from './durations';
-import type {CompiledEffectState,CompiledEffectClockContext} from './compiledEffects';
+import type {CompiledEffectGroup,CompiledEffectState,CompiledEffectClockContext} from './compiledEffects';
 
 /** Fixed typed defenses and bounded physical material exceptions. */
 export interface CompiledDefenseMember {
@@ -11,14 +11,26 @@ export interface CompiledDefenseMember {
 export interface AppliedDefense {
  id:string;groupId:string;recipientId:string;source:RuleSource;member:CompiledDefenseMember;
 }
+/** Whether a group runs now. What an aura gives its members runs only while its
+ * exact parent does, which the check's clock has to supply. */
+export function groupIsLive(group:CompiledEffectGroup,recipientId:string,clock?:CompiledEffectClockContext):boolean{
+ const link=group.auraParent,parents=clock?.auraGroups;
+ if(!link)return durationActivity(group.duration,clock)===true;
+ if(!parents||validateEffectGroups(parents)||group.duration.kind!=='until-removed'||group.id!==JSON.stringify([link.groupId,recipientId,link.referenceId]))return false;
+ const parent=parents.find(p=>p.id===link.groupId&&p.ownerId===group.ownerId&&p.sourceId===link.sourceId);
+ return !!parent&&parent.members.some(m=>m.kind==='aura'&&m.entityId===group.ownerId)&&
+  parent.members.some(m=>m.kind==='other'&&m.entityId===recipientId&&m.occurrenceId===group.id)&&durationActivity(parent.duration,clock)===true;
+}
 const types=new Set(['acid','bleed','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit','vitality','void']);
 export function validCompiledDefense(v:unknown):v is CompiledDefenseMember{
  return isRecord(v)&&Object.keys(v).length===(v.exceptMaterials===undefined?5:6)&&Object.keys(v).every(k=>['id','kind','defense','damageType','value','exceptMaterials'].includes(k))&&(v.exceptMaterials===undefined||v.defense==='resistance'&&v.damageType==='physical'&&Array.isArray(v.exceptMaterials)&&v.exceptMaterials.length===1&&['silver','adamantine'].includes(v.exceptMaterials[0]))&&typeof v.id==='string'&&v.id.length>0&&v.kind==='damage-defense'&&
   typeof v.damageType==='string'&&typeof v.value==='number'&&Number.isSafeInteger(v.value)&&
-  (v.defense==='immunity'?(types.has(v.damageType)||['precision','fall-damage'].includes(v.damageType))&&v.value===1:(v.defense==='resistance'||v.defense==='weakness')&&(types.has(v.damageType)||v.defense==='resistance'&&v.damageType==='physical')&&v.value>0);
+  (v.defense==='immunity'?(types.has(v.damageType)||['precision','fall-damage'].includes(v.damageType))&&v.value===1:(v.defense==='resistance'||v.defense==='weakness')&&(types.has(v.damageType)||v.defense==='resistance'&&['physical','all-damage'].includes(v.damageType))&&v.value>0);
 }
 /** Project only exact, live, source-owned members; same-type alternatives
- * use the highest value, not additive modifier stacking. */
+ * use the highest value, not additive modifier stacking. Damage is settled far
+ * from the aura records, so without them a member's own group stands: it is
+ * added and removed as creatures enter, leave and the aura ends. */
 export function compiledDamageDefenses(state:CompiledEffectState|undefined,recipientId:string|undefined,clock?:CompiledEffectClockContext){
  const resistance=new Map<string,number>(),weakness=new Map<string,number>(),immunity=new Set<string>();
  const material=new Map<string,{type:string;value:number;exceptMaterials:readonly string[]}>();
@@ -28,7 +40,7 @@ export function compiledDamageDefenses(state:CompiledEffectState|undefined,recip
  for(const m of state.damageDefenses)counts.set(m.id,(counts.get(m.id)??0)+1);
  for(const row of state.damageDefenses){
   if(row.recipientId!==recipientId||counts.get(row.id)!==1||!validCompiledDefense(row.member)||!row.source?.id||!row.member.id.startsWith(row.source.id+'/rule:'))continue;
-  const group=state.groups.find(g=>g.id===row.groupId&&g.sourceId===row.source.id&&!g.auraParent&&durationActivity(g.duration,clock)===true);
+  const group=state.groups.find(g=>g.id===row.groupId&&g.sourceId===row.source.id&&(g.auraParent&&!clock?.auraGroups?g.id===JSON.stringify([g.auraParent.groupId,recipientId,g.auraParent.referenceId]):groupIsLive(g,recipientId,clock)));
   if(!group||row.id!==JSON.stringify([group.id,recipientId,row.member.id])||!group.members.some(l=>l.kind==='damage-defense'&&l.entityId===recipientId&&l.occurrenceId===row.id))continue;
   if(row.member.exceptMaterials){
    const key=JSON.stringify([row.member.damageType,row.member.exceptMaterials]);

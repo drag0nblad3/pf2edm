@@ -8,7 +8,8 @@ import type {PaidAuraGrowthProof} from './reviewedPaidAuraCheckpoint';
 import type {ReviewedAuraCastProof} from './reviewedAuraCast';
 import type {ReviewedAuraAuthority} from './reviewedAuraEffects';
 import {ownedInnateAura} from './reviewedInnateAura';
-import {paidAuraReview} from './paidAuraGreenlight';
+import {paidAuraReview} from './compiledSpellAuras';
+import {auraTurnEnds} from './reviewedAuraBoundary';
 import {buildCastOptions} from '../spellcasting/castOptions';
 import {encounterRoundSeconds} from './encounterTime';
 
@@ -36,9 +37,9 @@ export function boardPaidAuraCensus(snapshot:RuleSnapshot<Combatant[]>,round:num
   if(!review)throw Error('Paid aura cast has no current source review');
   const groupId=String(activation.data.groupId),owner=snapshot.state.find(a=>a.id===receipt.request.actorId);
   const lifecycle=snapshot.receipts.flatMap(r=>r.changes.filter(x=>x.type==='aura.lifecycle'&&x.data.groupId===groupId).map(x=>({r,x})));
-  if(ended.has(groupId)||!owner||owner.defeated||Number(activation.data.castSeconds)+review.durationSeconds<=nowSeconds||lifecycle.some(l=>l.x.data.kind==='dismiss'))continue;
+  if(ended.has(groupId)||!owner||owner.defeated||Number(activation.data.castSeconds)+review.durationSeconds<=nowSeconds||review.sustained&&auraTurnEnds(snapshot.receipts,groupId,owner.id)>1||lifecycle.some(l=>l.x.data.kind==='dismiss'))continue;
   active.push({cast:{requestId:receipt.request.id,selection:{actorId:receipt.request.actorId,optionKey:c.optionKey,rank:Number(c.rank),actionCost:Number(c.cost) as 1|2|3},castRound:Number(activation.data.castRound),castSeconds:Number(activation.data.castSeconds),review,...(activation.data.castDC===undefined?{}:{castDC:Number(activation.data.castDC)}),...(review.definition.saveGate?{saveResults:decodeAuraSaveResults(activation.data.saveResults)}:{})},
-   growths:lifecycle.map(l=>({requestId:l.r.request.id,round:Number(l.x.data.round),nowSeconds:Number(l.x.data.nowSeconds),...(review.definition.saveGate?{saveResults:decodeAuraSaveResults(l.x.data.saveResults)}:{})}))});
+   growths:lifecycle.map(l=>({requestId:l.r.request.id,round:Number(l.x.data.round),nowSeconds:Number(l.x.data.nowSeconds),...(l.x.data.saveResults!==undefined?{saveResults:decodeAuraSaveResults(l.x.data.saveResults)}:{})}))});
  }
  return {kind:'paid-aura-census',nowSeconds,round,active};
 }

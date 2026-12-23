@@ -1,5 +1,5 @@
 import {validCompiledRecurringHealing,type CompiledRecurringHealingMember,type AppliedRecurringHealing} from './compiledRecurringHealing';
-import {validCompiledDefense,type CompiledDefenseMember,type AppliedDefense} from './compiledDamageDefenses';
+import {groupIsLive,validCompiledDefense,type CompiledDefenseMember,type AppliedDefense} from './compiledDamageDefenses';
 import type {Predicate,RuleSource,RuleContext} from '../core/contracts';
 import {isPredicate,matchesPredicate} from '../core/predicates';
 import {stackModifiers,type NumericModifier} from '../resolution/modifiers';
@@ -206,7 +206,7 @@ export function activateCompiledAuraChild(state:CompiledEffectState,definition:C
  if(issue)throw Error(issue);
  if(![a.originId,a.recipientId,parent.groupId,parent.sourceId,parent.referenceId].every(validId)||
   a.id!==JSON.stringify([parent.groupId,a.recipientId,parent.referenceId])||definition.duration.kind!=='until-removed'||
-  definition.members.some(m=>m.kind!=='modifier'||!['status','circumstance'].includes(m.type))||
+  definition.members.some(m=>m.kind!=='damage-defense'&&(m.kind!=='modifier'||!['status','circumstance'].includes(m.type)))||
   state.groups.some(g=>g.id===a.id))throw Error('Invalid or duplicate aura child application');
  return installCompiledMembers(state,definition,a,{kind:'until-removed'},parent);
 }
@@ -276,16 +276,7 @@ export function compiledEffectModifiers(state:CompiledEffectState,recipientId:st
  const options=(traits??[]).filter(t=>effectTraits.has(t)).map(t=>'effect:trait:'+t);
  // A persisted member cannot confer a modifier independently of its exact
  // parent application and a proven active duration.
- const parents=clock?.auraGroups;
- const validParents=parents&&!validateEffectGroups(parents)?parents:[];
- const groups=new Map(state.groups.filter(g=>{
-  if(!g.auraParent)return durationActivity(g.duration,clock)===true;
-  const link=g.auraParent;
-  if(g.duration.kind!=='until-removed'||g.id!==JSON.stringify([link.groupId,recipientId,link.referenceId]))return false;
-  const parent=validParents.find(p=>p.id===link.groupId&&p.ownerId===g.ownerId&&p.sourceId===link.sourceId);
-  return !!parent&&parent.members.some(m=>m.kind==='aura'&&m.entityId===g.ownerId)&&
-   parent.members.some(m=>m.kind==='other'&&m.entityId===recipientId&&m.occurrenceId===g.id)&&durationActivity(parent.duration,clock)===true;
- }).map(g=>[g.id,g]));
+ const groups=new Map(state.groups.filter(g=>groupIsLive(g,recipientId,clock)).map(g=>[g.id,g]));
  const counts=new Map<string,number>();
  for(const m of state.modifiers)counts.set(m.id,(counts.get(m.id)??0)+1);
  return state.modifiers.filter(m=>{

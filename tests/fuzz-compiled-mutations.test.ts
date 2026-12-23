@@ -13,6 +13,7 @@ import {checkMutagenEntry,entryMutagenTable} from '../scripts/fuzz-mutagen-entri
 import {checkTreatmentEntry,publishedTreatment} from '../scripts/fuzz-treatment-entries';
 import {checkUtilityEntry,publishedUtility} from '../scripts/fuzz-utility-entries';
 import {battleFormCases} from './battle-forms.cases';
+import {spellAuraOracleCases} from './spell-aura-oracle.cases';
 import {savePenaltyCases,severalTargetSpellCases} from './several-target-spells.cases';
 import {publishedSpellRuleCases,timedSpellCases} from './published-spell-rules.cases';
 import {linkedEffect} from '../scripts/fuzz-dose-grants';
@@ -525,6 +526,7 @@ assert.throws(()=>sourcePredicate([{gte:['a',1]}],new Set()),/No oracle/);
 }
 battleFormCases(runtime,docs,rng);
 publishedSpellRuleCases();
+spellAuraOracleCases(docs);
 severalTargetSpellCases();
 savePenaltyCases();
 timedSpellCases(runtime,docs,rng);

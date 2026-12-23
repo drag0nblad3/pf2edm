@@ -50,8 +50,8 @@ import {spellTargetCount,validateSpellTargetCount,resolveSpellTargetSelection} f
 import { forceBarrageProjectiles, planProjectileAllocation } from '../lib/rules/integration/spellAllocation';
 import { championDevotionStatistic } from '../lib/rules/progression/champion';
 import { consumeGuidance, runicWeaponEligible } from '../lib/playerRules';
-import {paidAuraReview} from '../lib/rules/integration/paidAuraGreenlight';
-import {executeReviewedPaidAuraCast} from '../lib/rules/integration/reviewedAuraCast';
+import {paidAuraReview} from '../lib/rules/integration/compiledSpellAuras';
+import {auraSummary,executeReviewedPaidAuraCast} from '../lib/rules/integration/reviewedAuraCast';
 import { buildCastOptions } from '../lib/spellcasting';
 import {applyWidenSpell,spellshapeRange,applyConcealSpell,spellCastingObservable,spellEffectPrivate} from '../lib/rules/spellcasting/wizardSpellshape';
 import { planCastResources, planCastExecution } from '../lib/rules/integration/spellCastResources';
@@ -314,14 +314,15 @@ export function executeLegacyBoardSpell(ports:Ports,
       const expected=combatantSnapshot.revision;
       publishAtomic(executeCompiledEffectSpell(combatantSnapshot,request,expected,geometry,atomicRandom(),spell),expected);return;
     }
-    // Reviewed paid auras (Bless) publish the cast and the board's aura authority together.
+    // Paid auras publish the cast and the board's aura authority together. Fights with regeneration keep no such authority: Bless and Bane fall back to their condition markers there.
     const auraReview=paidAuraReview(spell),auraGround=auraReview?boardStrikeGeometry():undefined;
     if(auraReview&&castChoice&&castPlan?.ok&&auraGround?.strike&&!auraGround.strike.regeneration?.grants.length&&!spellshapeActive&&!reachSpellActive&&!widenSpellActive&&!bloodMagicSelection&&!selection?.weaponId&&!selection?.targetIds&&!selection?.areaAims&&!selection?.areaExcludedIds&&!selection?.deliveryId&&!selection?.gusting&&!selection?.gustingAfter&&!selection?.lingering){
       const result=executeReviewedPaidAuraCast({snapshot:combatantSnapshot,authority:reviewedAuras},combatantSnapshot.revision,'board:paid-aura:'+(pilotSequence.current+1),{...castChoice,actionCost:cost},auraReview,auraGround,atomicRandom(),selection?.counteractGroupId);
       if(result.status==='rejected'){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Cast refused: '+result.reason});return;}
       ++pilotSequence.current;castChoiceRef.current=null;setPendingSpellCast(null);setSpellHoverTile(null);setRunicTargetId(null);setMultiSpellTargetIds([]);setReachSpellActive(false);setCombatantSnapshot(result.value.snapshot);setReviewedAuras(result.value.authority);
-      pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:result.status==='disrupted'?'The spell was disrupted.':selection?.counteractGroupId?(result.value.authority.groups.some(g=>g.id===selection.counteractGroupId)?'Counteract failed.':'Opposing aura counteracted.'):'15-ft aura: you and allies inside gain +1 status to attack rolls.'});return;
+      pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:result.status==='disrupted'?'The spell was disrupted.':selection?.counteractGroupId?(result.value.authority.groups.some(g=>g.id===selection.counteractGroupId)?'Counteract failed.':'Opposing aura counteracted.'):auraSummary(auraReview,result.value)});return;
     }
+    if(auraReview&&auraGround?.strike?.regeneration?.grants.length&&!['bless','bane'].includes(lowerSpellName)){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'This aura is not supported in a fight with regeneration.'});return;}
     if(selection?.counteractGroupId!==undefined){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Counteract selection is no longer available.'});return;}
     // Declarative primitive spells enter the existing compiled cast owner.
     const primitiveProfile=primitiveSpellRow(spell,activeCombatant,cost,castChoice?.programChoice);

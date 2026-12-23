@@ -259,3 +259,6 @@ testTargetRecipientEffects({hero,ally,foe,encounter,source,definition});
 
 import {verifyInnateAura} from './rules-innate-aura.cases';
 verifyInnateAura();
+
+import {spellAuraCases} from './spell-aura-board.cases';
+spellAuraCases();

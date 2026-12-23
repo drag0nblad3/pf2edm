@@ -1,4 +1,4 @@
-import {paidAuraReview} from '../lib/rules/integration/paidAuraGreenlight';
+import {paidAuraReview} from '../lib/rules/integration/compiledSpellAuras';
 import {opposingPolicyForReview,opposingAuraTarget} from '../lib/rules/integration/reviewedOpposingAura';
 import {projectBattlefieldTiles} from '../lib/rules/integration/battlefieldObjects';
 import type {BoardEffectArea} from '../lib/rules/integration/boardEffectPreview';
