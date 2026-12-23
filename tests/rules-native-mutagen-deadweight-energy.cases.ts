@@ -108,7 +108,7 @@ for(const [index,[id,p]] of Object.entries(mutagensOf('energy')).sort(([,a],[,b]
 {
  const at={...g,round:1,encounter:{...g.encounter,id:'lent-activity'}};
  const lenders=itemEntries.flatMap(e=>e.actions.flatMap(x=>x.effects).some(x=>JSON.stringify(x.data).includes('"save-activity"'))?[e.sourceId]:[]);
- assert.equal(lenders.length,17);
+ assert.equal(lenders.length,23);
  for(const sourceId of lenders){
   const {after,snapshot}=drink(dose(sourceId,'potion'),[{...foe,x:base.x+1,y:base.y,maxHp:500,currentHp:500}]);
   const [lent]=lentSaveActivities(after.conditions,120);
@@ -123,7 +123,7 @@ for(const [index,[id,p]] of Object.entries(mutagensOf('energy')).sort(([,a],[,b]
   const [user,hit]=used.result.snapshot.state;
   assert.equal(user.actionsRemaining,1);
   // Lowest dice against a natural 1: double the number of dice.
-  assert.equal(hit.currentHp,500-2*Number(lent.activity.damage[0].formula.split('d')[0]),sourceId);
+  assert.equal(hit.currentHp,500-2*Number(lent.activity.damage[0]?.formula.split('d')[0]??0),sourceId);
   for(const c of lent.activity.outcomes.criticalFailure.conditions)assert.ok(hasCondition(hit,c.name),sourceId+' '+c.name);
   assert.equal(routePlayerSaveAbility(used.result.snapshot,'again:'+sourceId,user.id,choice,at,noRoll).kind,'unsupported');
   assert.equal(routePlayerSaveAbility(used.result.snapshot,'later:'+sourceId,user.id,choice,{...at,round:2,nowSeconds:126},{next:()=>0}).kind,'native');

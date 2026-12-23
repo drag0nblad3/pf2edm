@@ -1,3 +1,4 @@
+import {isActivityItem} from '../effects/compiledItemActivities';
 import {isVoidHealingOilSource} from './healingConsumableAdmission';
 import {resolveSpellDC,resolveSpellAttackModifier} from './spellChecks';
 import {sereneSharedSpellDamage} from './sereneMutagenRules';
@@ -17,7 +18,7 @@ import {routeNativeAuthoredDamageItem} from './nativeAuthoredDamageItem';
 import {routeNativeDamageRequest} from './nativeDamageRequest';
 import {isOrdinaryHealingConsumable,isNativeDrinkConsumable,routeNativeHealingConsumable,publishedHealingActivationBound} from './nativeHealingConsumable';
 import {isCoatingDose} from '../effects/compiledCoatings';
-import {probeAmmunition} from './partyObjectItemGreenlight';
+import {probeAmmunition,probeItemActivity} from './partyObjectItemGreenlight';
 import {isSpecialAmmunition} from '../effects/compiledAmmunition';
 import {probeCoating} from './partyObjectItemGreenlight';
 import {probeObjectItem,objectItemReview} from './partyObjectItemGreenlight';
@@ -50,6 +51,7 @@ export function probePartyConsumables(actorIn:Combatant,encounter:CombatEncounte
    issues.push('bind:consumable-source-or-instance-unverified');return result;
   }
   if(scroll){result.activationVerified=probeScrollCast(actor,item,g,issues);return result;}
+  if(isActivityItem(item)){result.route='native-item-activity';result.activationVerified=probeItemActivity(actor,target,item,g,issues,freeHandAndDraw,rng);return result;}
   if(isCoatingDose(item)){result.route='native-item-coating';result.activationVerified=probeCoating(actor,item,g,issues);return result;}
   if(objectItemReview(item.equipmentSourceId)){result.route='native-object-item';result.activationVerified=probeObjectItem(actor,target,item,g,issues,freeHandAndDraw,rng);return result;}
   if(drink){

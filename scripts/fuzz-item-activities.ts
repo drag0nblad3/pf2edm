@@ -40,8 +40,8 @@ export function checkItemActivity(entry:CompiledEntry,doc:SourceDoc,random:Rando
  let ran=0,accepted=0;
  for(let trial=0;trial<trials||seen.size<4&&trial<trials*6;trial++){
   const face=(trial*7)%20,fixed:RandomSource={next:()=>(face+0.5)/20},rolled=(sides:number)=>Math.floor((face+0.5)/20*sides)+1,natural=face+1,bonus=print.dc+[-15,-5,5,15][trial%4]-10-Math.floor(random.next()*3);
-  const mode=trial%4===3?(['late','empty','stowed','tired','spared','user'] as const)[Math.floor(random.next()*6)]:'plain',actions=mode==='tired'?print.actions-1:print.actions;
-  const reach=thrown?print.throwFeet!/5:0,far=!thrown?0:mode==='late'?reach+1:mode==='user'?1:Math.max(squares+2,Math.floor(random.next()*reach)+1),aim={x:2+far,y:20};
+  const mode=trial%4===3?(['late','empty','stowed','tired','spared','user'] as const)[Math.floor(trial/4)%6]:'plain',actions=mode==='tired'?print.actions-1:print.actions;
+  const reach=thrown?print.throwFeet!/5:0,far=!thrown?0:mode==='late'?reach+1:mode==='user'?1:trial%8===1?reach:Math.max(squares+2,Math.floor(random.next()*reach)+1),aim={x:2+far,y:20};
   if(mode==='late'&&!thrown)continue;
   const saves={fortitude:-50,reflex:-50,will:-50,[print.save]:bonus} as Combatant['saves'],body=(id:string,side:'pc'|'enemy',x:number,y:number,more:Partial<Combatant>={})=>person({id,name:id,side,x,y,level:5,currentHp:5000,maxHp:5000,saves,...more} as Partial<Combatant>);
   const user=body('user','pc',2,20,{actionsRemaining:actions,attacksThisTurn:0,weapons:[],reactionAvailable:false,consumables:[{...stock,usedThisSession:mode==='empty'?2:0}],

@@ -1,3 +1,4 @@
+import {readItemActivity} from '../scripts/entry-item-activity';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {statedResistances,statesChosenResistance,statesDexterityCap,statesResistance,statesRule,statesSpeed} from '../scripts/entry-worn-grammar.mjs';
@@ -20,6 +21,9 @@ const pinned=new Map<string,SourceDoc>();
 for(const file of ['actions-001','feats-001','feats-002','feats-003','equipment-001','equipment-002','equipment-003','equipment-effects-001'])
  for(const line of readFileSync(new URL('../data/pf2e-source/'+file+'.jsonl',import.meta.url),'utf8').split('\n'))
   if(line){const d=JSON.parse(line) as SourceDoc;pinned.set(d.id,d);}
+// The area of an item that "detonates as a fireball" is the spell's.
+for(const line of readFileSync(new URL('../data/pf2e-source/spells-001.jsonl',import.meta.url),'utf8').split('\n'))
+ if(line.includes('"name":"Fireball"')){const d=JSON.parse(line) as SourceDoc;pinned.set(d.id,d);}
 const entry=(id:string)=>compileEntry(pinned.get(id)!,undefined,(overrides.entries as Record<string,{flavor?:string[]}>)[id])!;
 const events=(id:string)=>entry(id).triggers.map(t=>t.event);
 
@@ -332,4 +336,18 @@ console.log('Compiled entries from the archive: '+all.length+' actions, feats an
  assert.deepEqual(made('{item|flags.system.rulesSelections.other}'),[]);
  const mantle=compileEntry(doc({type:'equipment',system:{usage:{value:'worncloak'},description:{value:'<p>You gain physical resistance 5 (except bludgeoning).</p>'},rules:[{key:'Resistance',type:'physical',value:5,exceptions:['bludgeoning']}]}}))!;
  assert.deepEqual(mantle.rules.map(r=>[r.data.type,r.data.value]).sort(),[['bleed',5],['piercing',5],['slashing',5]]);
+}
+// An area item is read whole or not at all, and never without its spell's area.
+{
+ const lava=pinned.get('equipment:5lpBiEqrxiyj48JB')!,html=String(lava.system.description.value),flavor=(overrides.entries as Record<string,{flavor?:string[]}>)[lava.id].flavor,area=()=>'@Template[burst|distance:20]';
+ const read=(text:string,areaOf:(link:string)=>string|undefined=area)=>readItemActivity(lava,text.replace(/^<p>.*?<\/p>/,''),1,areaOf,flavor);
+ const whole=read(html);
+ assert.ok('data' in whole&&whole.actions===2,JSON.stringify(whole));
+ assert.ok('refused' in read(html,()=>undefined));
+ assert.ok('refused' in read(html.replace('</p>\n','</p>\n<p>Creatures that fail are also dazzled for 1 round.</p>')));
+ assert.ok('refused' in read(html.replace('|basic','')));
+ // A rolled duration is kept as its die, and a die the engine does not roll is not read.
+ const drink=pinned.get('equipment:CtePdUJWKgjwpatZ')!,lent=(text:string)=>readGrantedActivity(drink,text.replace(/^<p>.*?<\/p>/,'')),printed=String(drink.system.description.value);
+ assert.match(JSON.stringify(lent(printed)),/"name":"Slowed","value":1,"durationDie":4/);
+ assert.ok('refused' in lent(printed.replace('gmr 1d4 #rounds]]{1d4 rounds}','gmr 1d12 #rounds]]{1d12 rounds}')));
 }
