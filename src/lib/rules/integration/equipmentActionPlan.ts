@@ -1,3 +1,4 @@
+import {gearAbsorbed} from './battleFormState';
 import {changeModularWeaponMode,modularPhysicalDamageTypes,type ModularDamageType} from '../../weaponEquipmentFacts';
 import {NPC_POCKET_ROUND,npcPocketDraw} from './publishedNpcDoses';
 import {roundUseIssue} from './abilityResources';
@@ -109,7 +110,7 @@ export function hasCrossbowAce(actor:Combatant):boolean{
 export function planEquipmentAction(state:readonly Combatant[],actorId:string,id:EquipmentActionId,requested:EquipmentSelection,geometry?:GroundGeometry):Plan{
  const actor=state.find(c=>c.id===actorId);
  if(!actor||!equipmentActionIds.includes(id))return {route:'rejected',reason:'Equipment owner unavailable'};
- if(combatActionRestrictions(actor,{id:'interact',traits:['manipulate']}).length||hasCondition(actor,'Confused')||hasCondition(actor,'Fleeing'))
+ if(gearAbsorbed(actor)||combatActionRestrictions(actor,{id:'interact',traits:['manipulate']}).length||hasCondition(actor,'Confused')||hasCondition(actor,'Fleeing'))
    return {route:'rejected',reason:'Actor cannot voluntarily Interact'};
  if(id===PICKUP_ITEM||id===RELEASE_ITEM){
   const loose=requested.kind==='ground-item'&&planLooseItem(actor,id,requested,geometry);

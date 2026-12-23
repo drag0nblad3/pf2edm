@@ -1,3 +1,4 @@
+import {formModifiers,isBattleFormWeapon} from '../integration/battleFormState';
 import {constantSaveDegree} from '../imports/creatureConstants';
 import {coatingSkillModifiers} from '../effects/compiledCoatings';
 import {combatRollFacts,combatRollSnapshot,weaponRollTraits} from '../integration/combatRuntimeContext';
@@ -382,7 +383,7 @@ export function getEffectiveAttackBonus(
     const volley=normalizeTraits(weapon.traits,'weapon').active.find(t=>t.id==='volley')?.parameter;
     if(volley?.kind==='feet'&&dist<=volley.value&&!pointBlankActive(attacker,weapon))candidates.push({source:'Volley',type:'untyped',value:-2});
   }
-  const resolved=stackModifiers(candidates,[...circumstancePenaltyAdjustments(opts?.ignoreCircumstancePenalties),...(opts?.modifierAdjustments??[])]);
+  const resolved=stackModifiers(isBattleFormWeapon(weapon)?formModifiers(attacker,candidates):candidates,[...circumstancePenaltyAdjustments(opts?.ignoreCircumstancePenalties),...(opts?.modifierAdjustments??[])]);
   const breakdown=[`Base +${base}`,...resolved.trace.filter(t=>t.applied).map(({modifier:m})=>`${m.value>0?'+':''}${m.value} ${m.source}`)];
   return {bonus:base+resolved.total,mapPenalty,breakdown,modifierTrace:resolved.trace,modifierAdjustmentTrace:resolved.adjustmentTrace,baseStatisticSource:alternate?.sourceId,featIssues:owned.issues};
 }

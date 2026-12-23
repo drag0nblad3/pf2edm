@@ -10,6 +10,7 @@ import {isElapsedRecoveryLocked} from '../effects/elapsedRecoveryLock';
 import {turretActive} from '../integration/constructCompanion';
 import {isPrototypeConstruct} from '../integration/constructCompanion';
 import {advanceFirstActionCondition} from '../effects/firstActionCondition';
+import {settleRestoredSpace} from './sizeEffects';
 import {reconcileCombatTemporaryHp,advanceCombatTemporaryHp} from '../integration/combatTemporaryHp';
 import {detectionFor} from './stealthDetection';
 import {availableHands} from '../../playerRules';
@@ -200,7 +201,7 @@ export function tickConditionDurations(
     return reconcileTrance(c,reconcileCombatTemporaryHp(advanceCombatTemporaryHp(ticked,owners,phase)));
   });
   const restored=[...next];
-  for(let i=0;i<restored.length;i++)restored[i]=restoreExpiredSize(combatants[i],restored[i],restored,sizeGeometry);
+  for(let i=0;i<restored.length;i++)restored[i]=settleRestoredSpace(combatants[i],restoreExpiredSize(combatants[i],restored[i],restored,sizeGeometry),restored,sizeGeometry);
   return { combatants: reconcileReachBoundConditions(restored), expired:expired.filter(e=>!restored.find(c=>c.id===e.combatantId)?.conditions.some(c=>c.name===e.name&&c.sizeChange)) };
 }
 

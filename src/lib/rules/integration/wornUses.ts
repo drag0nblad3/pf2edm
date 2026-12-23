@@ -1,3 +1,4 @@
+import {gearAbsorbed} from './battleFormState';
 import type {Combatant,InventoryItemEntry} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,EffectDefinition,RuleSource,StateChange} from '../core/contracts';
 import type {EffectHandler} from '../core/effectRegistry';
@@ -97,7 +98,7 @@ function benefiting(state:readonly Combatant[],a:Combatant,u:CompiledUse,g:Strik
  * use is ready; the effect stage runs after it was spent. */
 export function wornUseEligible(state:readonly Combatant[],originId:string,targetId:string,actionId:string,g?:Row):boolean{
  const u=byId.get(actionId),a=state.find(c=>c.id===originId),t=state.find(c=>c.id===targetId);
- if(!u||!a||!t||g&&g.turnOwnerId!==a.id||!link(a,u.sourceId)||cannotAct(a)||a.conditions.some(c=>['Confused','Fleeing','Controlled'].includes(c.name))||combatActionRestrictions(a,{id:u.id,traits:useTraits(u)}).length)return false;
+ if(!u||!a||!t||g&&g.turnOwnerId!==a.id||!link(a,u.sourceId)||cannotAct(a)||a.conditions.some(c=>['Confused','Fleeing','Controlled'].includes(c.name))||gearAbsorbed(a)||combatActionRestrictions(a,{id:u.id,traits:useTraits(u)}).length)return false;
  if(u.benefit)return a.id===t.id&&(!g?.encounter||!g.tileMap||benefiting(state,a,u,g as StrikeGeometry).length>0);
  if(u.timed)return a.id===t.id&&!!wornItemGrant(u.sourceId,g?.nowSeconds,a.id);
  if(t.side==='enemy'||t.defeated||t.mergedFamiliar||!withinCreatureReach(a,t,5)||a.id!==t.id&&!!g?.tileMap&&checkCreatureLine(a,t,g.tileMap,5,true).blocked)return false;
@@ -183,7 +184,7 @@ export function raisedSkillActivation(actor:Combatant,action:string){
  const shield=actor.shield,u=action==='feint'?compiledUses(shield?.equipmentSourceId).find(x=>x.feint):undefined;
  if(!u||itemName(u)!==shield!.name||actor.shieldHeld!==true||
    shield!.currentHp<=(shield!.brokenThreshold??Math.floor(shield!.maxHp/2))||!actor.conditions.some(c=>c.name==='Shield Raised')||
-   combatActionRestrictions(actor,{id:u.id,traits:[...u.traits]}).length)return;
+   gearAbsorbed(actor)||combatActionRestrictions(actor,{id:u.id,traits:[...u.traits]}).length)return;
  const key='worn-shield:'+u.sourceId+':'+action;
  if(actor.daily?.actionReadyAt?.[key]!==undefined)return;
  return {key,name:u.name,condition:u.feint!.condition};

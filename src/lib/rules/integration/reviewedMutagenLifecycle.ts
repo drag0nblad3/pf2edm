@@ -41,7 +41,7 @@ export function planReviewedMutagenReplacement(conditions:readonly ConditionInst
 
 /** Unknown equipment polymorphs are not silently cleared or stacked. */
 export function hasUnreviewedEquipmentPolymorph(conditions:readonly ConditionInstance[]):boolean{
- return conditions.some(c=>!!c.sourceId&&lookupEquipment(c.sourceId)?.t.includes('polymorph')===true&&!activeReviewedMutagens([c]).length);
+ return conditions.some(c=>c.name==='Battle Form'||!!c.sourceId&&lookupEquipment(c.sourceId)?.t.includes('polymorph')===true&&!activeReviewedMutagens([c]).length);
 }
 
 /** Lock only the actual loss from the paid activation, not nominal damage,

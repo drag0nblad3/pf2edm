@@ -1,5 +1,6 @@
 import {timedConsumableRecurringGrants,timedConsumableFullHealthGrants} from './timedConsumableEffects';
 import {compiledMutagen} from '../effects/compiledMutagens';
+import {reconcileBattleForm} from './battleFormState';
 import type {Combatant} from '../../../types/pf2e';
 import {grantTemporaryHp,expireTemporaryHp,effectiveMaxHp,type Vitality} from '../effects/vitality';
 import {advanceDuration,isValidEffectDuration,type Boundary,type EffectDuration} from '../effects/durations';
@@ -27,7 +28,8 @@ export function settleCombatTemporaryHp<T extends Pool>(actor:T,remaining:number
 }
 
 /** One generic condition-bound expiration, used at live condition boundaries. */
-export function reconcileCombatTemporaryHp<T extends Pool & Pick<Combatant,'conditions'>>(actor:T):T{
+export function reconcileCombatTemporaryHp<T extends Pool & Pick<Combatant,'conditions'>&Partial<Pick<Combatant,'battleForm'>>>(actor:T):T{
+ actor=reconcileBattleForm(actor);
  const expires=actor.temporaryHpExpiresWith;
  if(!expires||!actor.temporaryHpSource||actor.conditions.some(c=>c.name===expires.name&&c.sourceId===expires.sourceId&&c.applicationId===expires.applicationId))return actor;
  return expireCombatTemporaryHp(actor,actor.temporaryHpSource);

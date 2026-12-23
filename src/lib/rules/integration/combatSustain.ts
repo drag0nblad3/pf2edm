@@ -2,7 +2,7 @@ import type {Combatant,ConditionInstance,ConditionName} from '../../../types/pf2
 import {cannotAct,hasCondition} from '../combat/conditionState';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
-import {advanceTurnSustainClock,conditionSustainClock,writeConditionSustainClock,type TurnSustainClock} from '../effects/durations';
+import {advanceTurnSustainClock,conditionSustainClock,hasConditionSustainClock,writeConditionSustainClock,type TurnSustainClock} from '../effects/durations';
 import {settleEffectAction} from '../effects/effectActions';
 import {settleLiveCompiledLifecycle} from './liveCompiledEffects';
 import {grantSustainedTemporaryHp,reconcileCombatTemporaryHp,type TemporaryHpSelection} from './combatTemporaryHp';
@@ -107,6 +107,9 @@ export function refreshSustainApplication(state:readonly Combatant[],sourceId:st
   return refreshed.length?refreshed.reduce<Combatant>((actor,condition)=>grantSustainedTemporaryHp(actor,condition,condition.sustainBenefit==='refresh-temporary-hp'?selections?.get(c.id):undefined),{...c,conditions}):c;
  });
 }
+/** A dismissible effect with a plain countdown needs no Sustain clock to end. */
+const dismissClock=(c:ConditionInstance):boolean=>!hasConditionSustainClock(c)&&Number.isSafeInteger(c.durationRounds)&&c.durationRounds!>0&&!!c.expiresOnId;
+const endClock=(c:ConditionInstance,kind:'sustain'|'dismiss')=>{const clock=conditionSustainClock(c);return clock?{...clock,kind:'sustained-turn' as const}:kind==='dismiss'&&dismissClock(c)?{kind:'turns' as const,actorId:c.expiresOnId!,boundary:c.expiresAt??'end' as const,remaining:c.durationRounds!}:undefined;};
 const sourceMayDismiss=(c:ConditionInstance)=>c.dismissibleBy==='source'||c.dismissibleBy==='source-or-recipient';
 const recipientMayDismiss=(c:ConditionInstance)=>c.dismissibleBy==='recipient'||c.dismissibleBy==='source-or-recipient';
 /** Collect the exact owned native application. Source-authorized Dismiss
@@ -115,7 +118,7 @@ const recipientMayDismiss=(c:ConditionInstance)=>c.dismissibleBy==='recipient'||
 function endingMembers(state:readonly Combatant[],actorId:string,targetId:string,name:ConditionName,applicationId:string|null|undefined,kind:'sustain'|'dismiss'){
  const target=state.find(c=>c.id===targetId);
  if(!target||target.defeated)return null;
- const eligible=(c:ConditionInstance)=>c.name===name&&(applicationId===undefined||(c.applicationId??null)===applicationId)&&!!conditionSustainClock(c)&&
+ const eligible=(c:ConditionInstance)=>c.name===name&&(applicationId===undefined||(c.applicationId??null)===applicationId)&&!!endClock(c,kind)&&
    (kind==='sustain'?c.sourceId===actorId&&!!renewConditionSustain(c,actorId):
      c.sourceId===actorId&&sourceMayDismiss(c)||targetId===actorId&&recipientMayDismiss(c));
  const matches=target.conditions.filter(eligible);
@@ -124,11 +127,10 @@ function endingMembers(state:readonly Combatant[],actorId:string,targetId:string
  const wholeApplication=kind==='sustain'||sourceId===actorId&&sourceMayDismiss(selected);
  const members=state.flatMap(c=>!wholeApplication&&c.id!==targetId?[]:
    c.conditions.filter(k=>group?sameSustainApplication(k,sourceId,group):c.id===targetId&&k===selected).map(k=>({actorId:c.id,condition:k})));
- if(!members.length||members.some(m=>!conditionSustainClock(m.condition)||kind==='dismiss'&&!(wholeApplication?sourceMayDismiss(m.condition):recipientMayDismiss(m.condition))))return null;
+ if(!members.length||members.some(m=>!endClock(m.condition,kind)||kind==='dismiss'&&!(wholeApplication?sourceMayDismiss(m.condition):recipientMayDismiss(m.condition))))return null;
  // The shared lifecycle authority verifies every owned clock before removal.
  for(const m of members){
-  const clock=conditionSustainClock(m.condition)!;
-  const effect={id:'member',duration:{...clock,kind:'sustained-turn' as const}};
+  const effect={id:'member',duration:endClock(m.condition,kind)!};
   const settled=settleEffectAction([effect],{effectId:effect.id,actorId,action:kind,outcome:kind==='dismiss'?'completed':'disrupted',duringOwnerTurn:actorId===sourceId},{effectId:effect.id,ownerId:sourceId,dismissActors:kind==='dismiss'?[actorId]:undefined});
   if(!settled.ok||settled.removed.length!==1)return null;
  }
