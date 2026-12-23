@@ -137,6 +137,7 @@ function optionTruth(option:string,owner:OwnedCheckOwner,check:OwnedCheck):Truth
   if(second==='trait')return traits.some(t=>t===tail||t.startsWith(tail+'-'));
   if(option==='item:tag:anadi-fangs')return traits.includes('unarmed')&&lower(w.name)==='fangs'&&lower(owner.playerAncestry??owner.ancestry??'')==='anadi';
   if(second==='group')return w.group===undefined?undefined:w.group===tail;
+  if(second==='damage'){const type=tail.replace(/^(category|type):/,''),physical=['bludgeoning','piercing','slashing'];return tail.startsWith('type:')?lower(w.damageType)===type:tail==='category:physical'?physical.includes(lower(w.damageType)):undefined;}
   if(second==='category')return traits.includes('unarmed')?tail==='unarmed':w.weaponCategory===undefined?undefined:w.weaponCategory===tail;
  }
  if(option==='check:type:initiative')return check.initiative===true;
@@ -323,7 +324,7 @@ export function ownedStandingRules(owner:OwnedCheckOwner,key:string,check:OwnedC
 /** Rules that a feat publishes behind an option its own action turns on. The
  * caller is that action: nothing here assumes the option is on otherwise. */
 export function ownedActivatedRules(owner:OwnedCheckOwner,id:string,check:OwnedCheck):OwnedLiveRule[]|undefined{
- const found=(owner.feats??[]).map(f=>verifiedOwnedRecord(owner,f)).find(f=>f&&!('code' in f)&&f.id===id);
+ const found=(owner.feats??[]).filter(f=>ancestryHolds(owner,f)).map(f=>verifiedOwnedRecord(owner,f)).find(f=>f&&!('code' in f)&&f.id===id);
  if(!found||'code' in found)return undefined;
  const {record}=found;
  const options=record.system.rules.flatMap(r=>r.key==='RollOption'&&r.ignored!==true&&r.toggleable===true&&typeof r.option==='string'?[r.option]:[]);

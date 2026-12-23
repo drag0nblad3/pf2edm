@@ -78,6 +78,8 @@ export interface ImportedFeat {
     | 'blessed_sentinel'
     | 'enchanting_shot'
     | 'grudge_strike'
+    | 'piercing_doom'
+    | 'perfect_finisher'
     | 'dual_handed_assault'
     | 'twirling_throw'
     | 'bespell_strikes'
