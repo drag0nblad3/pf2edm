@@ -3,6 +3,7 @@ import type { Combatant } from '../../../types/pf2e';
 import {talismanActivationLabel} from './talismanStock';
 import type { RuleSnapshot } from '../core/transactions';
 import type { ReactionDecision, StateChange } from '../core/contracts';
+import {publishedReactionLabel} from './publishedReactions';
 const labels:Record<string,string>={
  'actions:KyKXp599tK9BgodC':'Dutiful Retaliation',
  'reaction:approach-strike:moray':'Ambush — Swim and jaws Strike',
@@ -65,7 +66,7 @@ const labels:Record<string,string>={
 /** Decode only the server-created Intercept choice for display. The
  * authoritative reaction window still validates the opaque ID on resume. */
 function reactionLabel(choice:{id:string;actionId:string;reactorId:string},state:readonly Combatant[]){
- const base=labels[choice.actionId]??talismanActivationLabel(choice.actionId)??choice.actionId;
+ const base=labels[choice.actionId]??publishedReactionLabel(choice.actionId)??talismanActivationLabel(choice.actionId)??choice.actionId;
  if(choice.actionId==='reaction:no-escape'||choice.actionId==='reaction:reactive-pursuit'){
   try{const [, ,x,y]=JSON.parse(choice.id) as unknown[];if(typeof x==='number'&&typeof y==='number')return base+' to square '+(x+1)+', '+(y+1);}catch{}
  }
