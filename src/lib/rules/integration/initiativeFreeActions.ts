@@ -7,13 +7,15 @@ import {getTargetVisibilityState} from '../combat/visibility';
  * player chooses them in the start-of-combat prompt; the choices are recorded
  * in the encounter-start evidence as sorted "key:characterId" entries and
  * replayed with the seed. Add a new initiative trigger as a profile here. */
-type SheetLike={id:string;name?:string;className?:string;level:number;explorationActivity?:string;feats?:readonly {category?:string;level:number;name:string;extra?:string}[]};
+type SheetLike={id:string;name?:string;className?:string;level:number;explorationActivity?:string;feats?:readonly {category?:string;level:number;name:string;extra?:string;slot?:string|null}[];daily?:{classFeatureDailyUses?:readonly string[]}};
 export interface InitiativeFreeActionProfile {
  key:string;
  label:string;
  /** One-line rules summary shown in the prompt. */
  summary:(pc:SheetLike)=>string;
  owns:(pc:SheetLike)=>boolean;
+ /** Circumstance bonus to this character's own initiative roll. */
+ bonus?:number;
  /** Targeted actions designate one enemy the player picks (by authored enemy
   * index); the entry is then "key:characterId@index". */
  target?:(pc:SheetLike,enemyTraits:readonly string[])=>boolean;
@@ -30,6 +32,14 @@ export const SWAGGERING_INITIATIVE='swaggering-initiative';
  * Survival for initiative, each ally gains a +1 circumstance bonus to
  * initiative, +2 if you are using the Scout exploration activity. */
 export const SCOUTS_WARNING='scouts-warning';
+/** Duelist's Edge (Aldori Duelist archetype L4, feats:Bk07joho2dUG3lVw): +2
+ * circumstance bonus to initiative. Its free draw is not modeled, as above. */
+export const DUELISTS_EDGE='duelists-edge';
+/** All This Has Happened Before (samsaran L5, feats:A2X3EBf8s5XSCYG0): once per
+ * day, a reaction for a +4 circumstance bonus to initiative; quickened for 1
+ * round, with the extra action only for Recall Knowledge or a Step. */
+export const HAPPENED_BEFORE='happened-before';
+const HAPPENED_BEFORE_SOURCE='feats:A2X3EBf8s5XSCYG0';
 /** Favored Prey (PC1 ranger L4, feats:oGu9AtUAx0SpRXy8): when you roll
  * initiative and can see an enemy of your chosen category (the feat's choice,
  * recorded on the feat), Hunt Prey as a free action designating it. */
@@ -39,8 +49,14 @@ export const INITIATIVE_FREE_ACTIONS:readonly InitiativeFreeActionProfile[]=[
  {key:FAVORED_PREY,label:'Favored Prey',owns:pc=>ownsFeat(pc,'favored prey',4,['ranger'])&&!!favoredPreyTraits(pc),
   target:(pc,traits)=>!!favoredPreyTraits(pc)?.some(t=>traits.some(x=>x.trim().toLowerCase()===t)),
   summary:pc=>'Hunt Prey as a free action against a visible '+(pc.feats?.find(f=>f.name.trim().toLowerCase()==='favored prey')?.extra??'').toLowerCase()+' enemy.'},
- {key:SWAGGERING_INITIATIVE,label:'Swaggering Initiative',owns:pc=>ownsFeat(pc,'swaggering initiative',4,['swashbuckler']),
+ {key:SWAGGERING_INITIATIVE,label:'Swaggering Initiative',owns:pc=>ownsFeat(pc,'swaggering initiative',4,['swashbuckler']),bonus:2,
   summary:()=>'+2 circumstance bonus to your initiative; panache if you act first.'},
+ {key:DUELISTS_EDGE,label:"Duelist's Edge",owns:pc=>ownsFeat(pc,"duelist's edge",4),bonus:2,
+  summary:()=>'+2 circumstance bonus to your initiative.'},
+ {key:HAPPENED_BEFORE,label:'All This Has Happened Before',bonus:4,
+  owns:pc=>pc.level>=5&&!!pc.feats?.some(f=>f.category==='Ancestry'&&!!f.slot&&f.level<=pc.level&&f.name.trim().toLowerCase()==='all this has happened before')&&
+   !pc.daily?.classFeatureDailyUses?.includes(HAPPENED_BEFORE_SOURCE),
+  summary:()=>'Once per day, as a reaction: +4 circumstance bonus to your initiative, and quickened for 1 round (Recall Knowledge or Step only).'},
  {key:SCOUTS_WARNING,label:"Scout's Warning",owns:pc=>ownsFeat(pc,"scout's warning",4)&&scoutsWarningStatistic(pc),
   summary:pc=>'Allies gain a +'+(pc.explorationActivity==='Scout'?2:1)+' circumstance bonus to initiative.'},
 ];
@@ -86,9 +102,20 @@ export function chosenInitiativeAction(entries:readonly string[]|undefined,key:s
 /** Circumstance bonus to this character's own initiative roll from chosen
  * free actions (its own Swaggering Initiative, an ally's Scout's Warning). */
 export function chosenInitiativeCircumstance(party:readonly SheetLike[],entries:readonly string[]|undefined,pc:SheetLike):number{
- const own=chosenInitiativeAction(entries,SWAGGERING_INITIATIVE,pc)?2:0;
+ const own=Math.max(0,...INITIATIVE_FREE_ACTIONS.filter(p=>p.bonus&&chosenInitiativeAction(entries,p.key,pc)).map(p=>p.bonus!));
  const warned=Math.max(0,...party.filter(ally=>ally.id!==pc.id&&chosenInitiativeAction(entries,SCOUTS_WARNING,ally)).map(ally=>ally.explorationActivity==='Scout'?2:1));
  return Math.max(own,warned);
+}
+/** After ordering: what All This Has Happened Before costs and leaves behind.
+ * The first to act has already recovered actions, so its extra one is added here. */
+export function applyHappenedBefore(combatants:Combatant[],party:readonly SheetLike[],entries:readonly string[]|undefined,logs:{actorName:string;summary:string;detail:string}[]):Combatant[]{
+ return combatants.map(c=>{
+  const pc=c.side==='pc'&&!c.masterCombatantId&&!c.defeated?party.find(p=>'comb-pc-'+p.id===c.id):undefined;
+  if(!pc||!chosenInitiativeAction(entries,HAPPENED_BEFORE,pc))return c;
+  logs.push({actorName:c.name,summary:'All This Has Happened Before',detail:'Quickened for 1 round (Recall Knowledge or Step only).'});
+  return {...c,...(c.firstTurnStarted?{quickenedAction:true}:{reactionAvailable:false}),daily:{...c.daily,classFeatureDailyUses:[...c.daily?.classFeatureDailyUses??[],HAPPENED_BEFORE_SOURCE]},
+   conditions:[...c.conditions,{name:'Quickened' as const,value:1,extraActions:['recall-knowledge','step'],sourceId:c.id,durationRounds:1,expiresOnId:c.id,expiresAt:'end' as const}]};
+ });
 }
 /** After ordering: a swaggering swashbuckler who acts first gains panache. */
 export function applySwaggeringPanache(combatants:Combatant[],party:readonly SheetLike[],entries:readonly string[]|undefined,logs:{actorName:string;summary:string;detail:string}[]):Combatant[]{

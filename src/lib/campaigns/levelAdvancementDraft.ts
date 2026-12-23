@@ -1,5 +1,5 @@
 import {projectClassSkillFloors} from '../classSkillFloors';
-import type { AttributeKey, CharacterSheet, ImportedFeat } from '../../types/pf2e';
+import type { AttributeKey, CharacterSheet, ImportedFeat, SkillKey } from '../../types/pf2e';
 import { classLevelFeatureRequirements, classSubclassGrantTargets, classLiteralActionGrantTargets, classSourceFacts, characterSourceRevision } from '../characterSourceFacts';
 import { advanceCharacterSkillChoices, trainIntelligenceSkill, type SkillAdvancementChoice } from '../skillAdvancement';
 import { advancementFeatSlots,settleAdvancementFeatChoices, type AdvancementFeatPick } from '../advancementFeatChoices';
@@ -66,7 +66,19 @@ export function levelDraftMatchesActor(pc:CharacterSheet,draft:LevelAdvancementD
     draft.sourceRevision===expected.sourceRevision&&Array.isArray(draft.boosts)&&Array.isArray(draft.skillChoices)&&Array.isArray(draft.featChoices);
 }
 
+/** Skilled Human's chosen skill becomes expert at level 5 by itself, before
+ * the level's own skill increase is chosen. */
+export function skilledHumanAdvance(pc:CharacterSheet,toLevel:number):SkillKey|undefined{
+ if(pc.source!=='builder'||pc.ancestry!=='Human'||pc.heritage!=='Skilled Human'||toLevel!==5)return;
+ const skill=pc.specials.find(s=>s.startsWith('Skilled Human: '))?.slice('Skilled Human: '.length) as SkillKey|undefined;
+ return skill&&pc.skills[skill]?.profRank===2?skill:undefined;
+}
+export function withSkilledHumanAdvance(pc:CharacterSheet,toLevel:number):CharacterSheet{
+ const skill=skilledHumanAdvance(pc,toLevel);
+ return skill?{...pc,skills:{...pc.skills,[skill]:{...pc.skills[skill],profRank:4,modifier:pc.skills[skill].modifier+2}}}:pc;
+}
 function classSkillBase(pc:CharacterSheet,draft:LevelAdvancementDraft){
+ pc=withSkilledHumanAdvance(pc,draft.toLevel);
  const choice=resolveClassAdvancementChoices(pc,draft.toLevel,draft.classChoices);
  return projectClassSkillFloors(pc,draft.toLevel,choice.ok?[...choice.tagged.values()].flat():[]);
 }
