@@ -1,5 +1,6 @@
 import {ownedConstructClimb,isPrototypeConstruct} from './constructCompanion';
 import {reviewedClimbSpeed} from '../combat/movementTraversal';
+import {snaresSprung,snareTransition} from './snares';
 import {combatTerrainRoster,planTemporaryTerrainDamage,type TerrainDamageContact} from './temporaryBattlefieldTerrain';
 import {contactsGroundDuringMove} from '../combat/groundContact';
 import {rollReviewedFormula} from './reviewedPrimitiveValues';
@@ -152,6 +153,17 @@ export function resolveMovementEntry(state:readonly Combatant[],invocation:Effec
    const raw=scaleDamage(rollReviewedFormula(hit.formula,roll),multiplier);
    damage(id,raw,hit.damageType,critical,false,label,key,hit);
    if(get()!.defeated||get()!.currentHp<=0)break;
+  }
+ }
+ // A snare is set by a creature, so the authored-hazard toggle does not reach it.
+ if(board&&get()&&!get()!.defeated&&get()!.currentHp>0&&contactsGroundDuringMove(get()!,moveMode)){
+  const geometry={encounter:board,tileMap:tiles,turnOwnerId:authority.turnOwnerId,nowSeconds,regeneration};
+  for(const {snare} of snaresSprung(working,board,tiles,get()!,from,to)){
+   // An earlier snare may have changed whom this one can still reach.
+   const live=snaresSprung(working,board,tiles,get()!,from,to).find(s=>s.snare.id===snare.id);
+   if(!live||get()!.defeated||get()!.currentHp<=0)break;
+   const sprung=snareTransition(working,{id:actorId,mode:moveMode,from,to},live,geometry,{id:invocation.occurrenceId+':entry:'+index,transactionId:instance.rootId,source:invocation.action.definition.source,instance},roll);
+   working=sprung.state;changes.push(sprung.change);events.push(...sprung.events);
   }
  }
  const passenger=climber?.mountedRiderId&&working.find(c=>c.id===climber.mountedRiderId);

@@ -24,7 +24,9 @@ import {checkPlayerDefense} from '../scripts/fuzz-player-defenses';
 import {checkReactionEntry} from '../scripts/fuzz-reaction-entries';
 import { checkSurvivalEntry, checkCreatureSurvival } from '../scripts/fuzz-survival-entries';
 import {checkManeuverEntry,publishedManeuver} from '../scripts/fuzz-maneuver-entries';
+import {checkSnareEntry,publishedSnare} from '../scripts/fuzz-snare-entries';
 import {checkMovementTalisman,checkSurvivalTalisman} from '../scripts/fuzz-armor-talisman-entries';
+import {checkLastingTalisman,type PinnedLasting} from '../scripts/fuzz-lasting-talisman-entries';
 import {checkTalismanEntry,pinnedTalisman,type PinnedTalisman} from '../scripts/fuzz-talisman-entries';
 import {checkWornEntry} from '../scripts/fuzz-worn-entries';
 import overrides from '../src/data/compendium/ir-overrides.json';
@@ -343,6 +345,17 @@ assert.match(talisman(thorn,{extra:[1,4,'spirit'],weakness:['unholy',2]}),/weakn
 assert.match(talisman(menuki,{traits:['agile']}),/no check for agile/);
 assert.throws(()=>pinnedTalisman(docs.find(d=>d.id===beak)!,{system:{rules:[{key:'Strike'}]}} as unknown as SourceDoc),/No oracle/);
 
+// Talismans whose effect stays on the weapon for a minute.
+const lasting=(id:string,expect?:PinnedLasting)=>{const played=checkLastingTalisman(runtime.find(e=>e.sourceId===id)!,docs.find(d=>d.id===id)!,rng(),192,pinnedEffects,expect);return [...played.failures,...played.gaps].join('; ');};
+const [orb,grudge,ghostbane]=['equipment:X345VfEx9DZwO47G','equipment:SH0WmAdjIaNN3OiN','equipment:Uzf9hqwec8fY2j4G'];
+for(const id of [orb,grudge,ghostbane])assert.equal(lasting(id),'',id);
+assert.match(lasting(orb,{kind:'material',materials:['adamantine','cold-iron'],maxLevel:8}),/offers cold-iron,silver, published adamantine,cold-iron/);
+assert.match(lasting(orb,{kind:'material',materials:['cold-iron','silver'],maxLevel:4}),/offered cold-iron/);
+assert.match(lasting(orb,{kind:'material',materials:['cold-iron','silver']}),/offers , published/);
+assert.match(lasting(grudge,{kind:'bonus',value:9}),/dealt \d+ to foe, expected/);
+assert.match(lasting(ghostbane,{kind:'bonus',value:3}),/was not offered/);
+assert.match(lasting('equipment:ZCsksGf6NPUKz2Uw'),/no headless harness for this lasting effect/);
+
 // Armor talismans: a wrong number, trigger owner or Speed is caught in play.
 const armorDoc=(id:string)=>docs.find(d=>d.id===id)!,[roseId,scaleId]=['equipment:MBKnfr5EW60lpWBL','equipment:GnXKCkgZQG0UmuHz'],pinnedRose={dice:2,sides:8,bonus:5,enfeebled:1};
 const armored=(id:string)=>runtime.find(e=>e.sourceId===id)!;
@@ -351,6 +364,19 @@ assert.deepEqual([rosePlay.failures,rosePlay.gaps,scalePlay.failures,scalePlay.g
 assert.match(checkSurvivalTalisman(armored(roseId),armorDoc(roseId),rng(),60,{...pinnedRose,bonus:25}).failures.join('; '),/left at/);
 assert.match(checkSurvivalTalisman(armored(roseId),armorDoc(roseId),rng(),60,{...pinnedRose,enfeebled:2}).failures.join('; '),/Enfeebled is/);
 assert.match(checkMovementTalisman(armored(scaleId),armorDoc(scaleId),rng(),60,pinnedEffects,land=>land).failures.join('; '),/swims 12 ft, published 25/);
+// Snares: a wrong number in the published table is noticed.
+{
+ const id='equipment:ulGv1u9BAqRYYe4H',snare=armored(id),text=armorDoc(id),table=publishedSnare(text)!;
+ assert.deepEqual([table.save,table.dc,table.feet,table.dice,table.degrees.map(d=>d.times)],['reflex',31,10,[[12,6]],[0,.5,1,2]]);
+ const played=checkSnareEntry(snare,text,rng(),288);
+ assert.deepEqual([played.failures,played.gaps],[[],[]]);
+ const wrong=(change:Partial<typeof table>)=>checkSnareEntry(snare,text,rng(),60,{...table,...change}).failures.join('; ');
+ assert.match(wrong({dc:30}),/has DC 31, published 30/);
+ assert.match(wrong({feet:5}),/reached/);
+ assert.match(wrong({degrees:table.degrees.map(d=>({...d,times:1}))}),/lost/);
+ assert.match(wrong({degrees:table.degrees.map(d=>({...d,persistent:[]}))}),/persistent damage/);
+ assert.match(wrong({degrees:table.degrees.map(d=>({...d,conditions:{}}))}),/has Deafened/);
+}
 
 // Grab, Knockdown and Push: a wrong maneuver, cost or distance is caught on the board.
 {

@@ -216,6 +216,9 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
  // Using a finite consumable costs its published actions and one of its uses.
  const stock=resources.find(r=>r.id===d.id+'/uses'),access=stock&&!activation?section(html,'Access'):undefined;
  if(access)cut(access); // says who may buy it
+ // The talisman's stock says where it goes; this line only repeats it.
+ const usage=!activation&&stock&&system.traits?.value?.includes('talisman')?section(html,'Usage'):undefined;
+ if(usage&&/^affixed to (?:a weapon|armor)$/.test(plain(usage[1])))cut(usage);
  const activate=!activation&&stock?section(html,'Activate'):undefined;
  // Text before the line could qualify it, so only reviewed flavor may stand there.
  const leading=activate?plain(html.slice(0,activate.index)):'';
@@ -265,8 +268,8 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
  const onlyToggle=!!toggled&&JSON.stringify(unresolved)===JSON.stringify(pair);
  // A linked Foundry effect restates the text; the verifier compares the two.
  const itemText=plain(html.replace(linkOnly,''));
- const factual=root?undefined:bomb?'bomb':d.type==='equipment'&&String(system.usage?.value).startsWith('etched-onto-')?'rune':stock&&!triggers.length&&!later&&(!use||use.kind==='action')?'light':undefined;
- const facts=factual&&!clauses.has(d.id)?parseItemFacts(factual,itemText,override):undefined;
+ const factual=root?undefined:bomb?'bomb':d.type==='equipment'&&String(system.usage?.value).startsWith('etched-onto-')?'rune':traitIds.includes('snare')?'snare':stock&&!triggers.length&&!later&&(!use||use.kind==='action')?'light':undefined;
+ const facts=factual&&!clauses.has(d.id)?parseItemFacts(factual,itemText,override,html):undefined;
  if(facts){
   const [action={id:d.id+'/action',source,traits:{action:[...new Set<string>(system.traits?.value??[])].sort().map(id=>({id}))},costs:stock?[{id:d.id+'/uses-cost',resource:stock.id,amount:1}]:[]}]=actions;
   // The text states each fact, so Foundry's own rules only confirm it: the verifier compares the two.
