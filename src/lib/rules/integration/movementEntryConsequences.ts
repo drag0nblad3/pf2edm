@@ -1,6 +1,8 @@
 import {ownedConstructClimb,isPrototypeConstruct} from './constructCompanion';
 import {reviewedClimbSpeed} from '../combat/movementTraversal';
 import {snaresSprung,snareTransition} from './snares';
+import {enterAuras} from './creatureSaveAuras';
+import type {StrikeGeometry} from './atomicStrike';
 import {combatTerrainRoster,planTemporaryTerrainDamage,type TerrainDamageContact} from './temporaryBattlefieldTerrain';
 import {contactsGroundDuringMove} from '../combat/groundContact';
 import {rollReviewedFormula} from './reviewedPrimitiveValues';
@@ -88,7 +90,7 @@ export function applyMovementEntryDamage(state:readonly Combatant[],change:State
  return result.state;
 }
 /** Settle each entered tile before any subsequent departure. */
-export function resolveMovementEntry(state:readonly Combatant[],invocation:EffectInvocation,from:MovementPoint,to:MovementPoint,index:number,tiles:Map<string,GridTile>,authority:MovementConsequenceAuthority,random:RandomSource,regeneration?:RegenerationDamageAuthority,board?:CombatEncounterData,nowSeconds?:number){
+export function resolveMovementEntry(state:readonly Combatant[],invocation:EffectInvocation,from:MovementPoint,to:MovementPoint,index:number,tiles:Map<string,GridTile>,authority:MovementConsequenceAuthority,random:RandomSource,regeneration?:RegenerationDamageAuthority,board?:CombatEncounterData,nowSeconds?:number,strike?:StrikeGeometry){
  const instance=invocation.action.context.instance!,actorId=instance.actorId;
  let working=[...state];
  const changes:StateChange[]=[],events:RuleEvent[]=[];
@@ -166,7 +168,19 @@ export function resolveMovementEntry(state:readonly Combatant[],invocation:Effec
    working=sprung.state;changes.push(sprung.change);events.push(...sprung.events);
   }
  }
+ // An aura reaches a flier as well, and whoever rides along.
+ let displaced=false;
+ if(strike)for(const id of [actorId,climber?.mountedRiderId]){
+  const a=working.find(c=>c.id===id);
+  if(!a||a.defeated||id!==actorId&&a.mountedOnId!==actorId)continue;
+  const met=enterAuras(working,a.id,{...a,...from},{...a,...to},strike,{id:invocation.occurrenceId+':entry:'+index,transactionId:instance.rootId,source:invocation.action.definition.source,instance},roll);
+  working=met.state;changes.push(...met.changes);events.push(...met.events);
+  const now=working.find(c=>c.id===a.id)!;
+  displaced||=now.x!==a.x||now.y!==a.y;
+ }
  const passenger=climber?.mountedRiderId&&working.find(c=>c.id===climber.mountedRiderId);
  const lostRider=passenger&&(passenger.defeated||passenger.currentHp<=0||passenger.conditions.some(k=>k.name==='Prone'||k.name==='Unconscious'));
- return {status:able()&&!lostRider?'continue' as const:'disrupted' as const,changes,events,trace:[]};
+ // Flight meets nothing here but auras, so only one of those can end it.
+ if(moveMode==='fly'&&!changes.length)return {status:'continue' as const,changes,events,trace:[]};
+ return {status:able()&&!lostRider&&!displaced?'continue' as const:'disrupted' as const,changes,events,trace:[]};
 }
