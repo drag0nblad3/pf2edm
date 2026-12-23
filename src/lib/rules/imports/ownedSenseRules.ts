@@ -2,7 +2,7 @@ import {ownedStandingRules,type OwnedCheckOwner} from './ownedCheckRules';
 
 /** Range in feet of a sense that the character's own feats publish. An entry
  * without a range has none to state and is not a ranged sense. */
-export function ownedRuleSenseRange(owner:OwnedCheckOwner,sense:'lifesense'|'scent'|'tremorsense'):number|undefined{
+export function ownedRuleSenseRange(owner:OwnedCheckOwner,sense:'echolocation'|'lifesense'|'scent'|'tremorsense'):number|undefined{
  const ranges=ownedStandingRules(owner,'Sense').flatMap(({rule,selectors,number})=>selectors.includes(sense)&&rule.acuity!=='precise'?number(rule.range)??[]:[]);
  return ranges.length?Math.max(...ranges):undefined;
 }

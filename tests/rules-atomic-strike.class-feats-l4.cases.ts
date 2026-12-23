@@ -119,9 +119,9 @@ const feat=(name:string,level=4)=>classifyImportedFeat(name,'Class',level);
 
  const sword=hero.weapons[0];
  const fighter={...hero,className:'Fighter',level:4,feats:[feat('Dual-Handed Assault')],heldWeaponHands:{sword:1},freeHands:1} as Combatant;
- assert.deepEqual(strikeVariant(DUAL_HANDED_ASSAULT)!.damage!(fighter,sword),{diceOverrides:[{id:'dual-handed-assault/die-step',priority:0,mode:'upgrade'}]},'die step without two-hand');
+ assert.deepEqual(strikeVariant(DUAL_HANDED_ASSAULT)!.damage!(fighter,sword,enemy),{diceOverrides:[{id:'dual-handed-assault/die-step',priority:0,mode:'upgrade'}]},'die step without two-hand');
  const bastard={...sword,id:'bastard',traits:['Two-Hand d12']} as typeof sword;
- assert.deepEqual(strikeVariant(DUAL_HANDED_ASSAULT)!.damage!(fighter,bastard),{diceOverrides:[{id:'dual-handed-assault/two-hand',priority:0,mode:'faces',value:12}],baseDamageAdjustment:1},'two-hand die plus dice-count bonus');
+ assert.deepEqual(strikeVariant(DUAL_HANDED_ASSAULT)!.damage!(fighter,bastard,enemy),{diceOverrides:[{id:'dual-handed-assault/two-hand',priority:0,mode:'faces',value:12}],baseDamageAdjustment:1},'two-hand die plus dice-count bonus');
  const noHand=previewBasicAction(initialCombatantSnapshot([{...fighter,freeHands:0},enemy]),strikeVariantRequest('dha-0','hero',DUAL_HANDED_ASSAULT,'enemy','sword'),geometry);
  assert.ok(noHand.route==='resolver'&&!noHand.result.allowed,'needs a free hand');
  const dha=dispatchCombatAction(initialCombatantSnapshot([fighter,enemy]),strikeVariantRequest('dha','hero',DUAL_HANDED_ASSAULT,'enemy','sword'),0,geometry,new SeededRandom(42));
