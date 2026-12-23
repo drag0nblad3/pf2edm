@@ -7,7 +7,7 @@ import {acquiredClassFeatureEdges,passiveClassEdgeFeat} from '../../compendium/c
 import {lookupCompendiumFeat} from '../../pf2eRulesCompendium';
 import {adoptedAncestryChoice,matchesAncestryFeat} from '../../ancestryFeatSlots';
 import {admissibleOwnedValue,ownerFormulaFacts} from './ownedValueFacts';
-import {ownedChoiceValue} from './ownedChoiceGrants';
+import {savedCopyChoices,type SavedCopyChoices} from './ownedChoiceGrants';
 import {ownedInventoryRevision,verifiedOwnedRecord} from './ownedRuleAdmission';
 import type {FeatOwner,SourceRecord} from './runtimeModifiers';
 
@@ -40,11 +40,16 @@ export interface OwnedCheck {
  /** The one weapon or unarmed attack a Strike uses. */
  weapon?:Pick<WeaponAttack,'name'|'traits'|'isRanged'|'group'|'weaponCategory'|'damageType'>;
  /** Class proficiency bonus with that weapon, the die's face, and whether the target is off-guard to this attack. */
- weaponRank?:number;natural?:number;offGuard?:boolean;
+ weaponRank?:number;weaponDice?:number;natural?:number;offGuard?:boolean;
  /** One damage type of an incoming hit. */
  damageType?:string;
  /** The caller reads a live body: worn armor and Rage are facts, not unknowns. */
  body?:true;
+ /** What the owned copy whose rule is being read saved for its choices. */
+ choices?:SavedCopyChoices;
+ /** Options that the action being used turns on. */
+ active?:ReadonlySet<string>;
+ targetVoidHealing?:boolean;
 }
 export type OwnedCheckOwner=FeatOwner&{
  traits?:readonly string[];
@@ -57,7 +62,7 @@ export type OwnedCheckOwner=FeatOwner&{
  wearingArmor?:boolean;wornArmorCategory?:string;playerAttributes?:Partial<Record<string,number>>;
 };
 type Rule=Record<string,unknown>;
-export type OwnedRule={rule:Rule;index:number;record:SourceRecord};
+export type OwnedRule={rule:Rule;index:number;record:SourceRecord;choices?:SavedCopyChoices};
 type Truth=boolean|undefined;
 
 const registry=new RuleRegistry();
@@ -88,6 +93,10 @@ const rankNames=['untrained','trained','expert','master','legendary'];
 
 /** Truth of one roll option at this check; undefined when nobody states it. */
 function optionTruth(option:string,owner:OwnedCheckOwner,check:OwnedCheck):Truth{
+ if(check.active?.has(option))return true;
+ if(option==='target:negative-healing')return check.targetVoidHealing;
+ const chosen=check.choices?.states(option);
+ if(chosen!==undefined)return chosen;
  const among=(values:readonly string[]|undefined,value:string):Truth=>values?.some(v=>slugify(v)===value||lower(v)===value)??(values?false:undefined);
  const action=foundryActionSlug(check.action);
  const [head,second,...rest]=option.split(':'),tail=rest.join(':');
@@ -199,13 +208,14 @@ const printedConditions:Readonly<Record<string,readonly unknown[]>>={
  'feats:PPSH5vdf90KC95jJ':['action:recall-knowledge'], // Reveal Beasts
  'feats:z5meCd4ZidBAPtUt':['target:trait:humanoid'], // You're So Cute!
  'feats:TGFbFyv0AUi5gAGO':[{not:'self:armored'}], // Monk Moves
+ 'feats:MKVwxBdeUicZ7daZ':['attack:not-adamantine'], // Hardened Chassis, which has a native rule
  'feats:xoB4RDYkdAALt0U4':['choice:energy'], // Magical Resistance: one type, or more with its enhancement
  'feats:UChWjUmCHLTny5QA':['self:trait:unholy'], // Sister of the Golden Erinys Dedication
  'feats:MOAThpfl92zO5p08':[{not:'item:category:unarmed'}], // Sacred Armaments
  'feats:vuApM8xHOZs4o6oS':[{not:'proficiency:untrained'}], // Spellmaster Dedication
 };
 const standing:OwnedCheck={kind:'skill',statistic:'athletics'};
-const holds=(r:OwnedRule,owner:OwnedCheckOwner,check:OwnedCheck):Truth=>truth([...list(r.rule.predicate??[]),...printedConditions[r.record.id]??[]],owner,check);
+const holds=(r:OwnedRule,owner:OwnedCheckOwner,check:OwnedCheck):Truth=>truth([...list(r.rule.predicate??[]),...printedConditions[r.record.id]??[]],owner,r.choices?{...check,choices:r.choices}:check);
 const memo=new WeakMap<object,Map<string,readonly OwnedRule[]>>();
 const noFeats:NonNullable<FeatOwner['feats']>=[];
 /** Check rules of every passive source this player character owns: exact feat
@@ -219,10 +229,18 @@ function ownedRules(owner:OwnedCheckOwner):readonly OwnedRule[]{
  const seen=new Set<string>(),out:OwnedRule[]=[];
  for(const feat of [...feats,...mandatory]){
   const found=verifiedOwnedRecord(owner,feat);
-  if(!found||'code' in found||seen.has(found.record.id)||!ancestryHolds(owner,feat))continue;
-  const record=found.record;seen.add(record.id);
+  if(!found||'code' in found||!ancestryHolds(owner,feat))continue;
+  const record=found.record,choices=savedCopyChoices(record,feat.extra),copy=record.id+' '+feat.extra;
+  // A feat taken again for another choice adds only what that choice changes.
+  const again=seen.has(record.id);
+  if(again&&(!choices||!feat.extra||seen.has(copy)))continue;
+  seen.add(record.id).add(copy);
   if(record.type!=='feat'||record.parentId||record.system.actionType.value!=='passive'||!['ORC','OGL'].includes(record.publication?.license))continue;
-  for(const [index,rule] of record.system.rules.entries())if(rule.ignored!==true&&kinds.has(String(rule.key)))out.push({rule,index,record});
+  for(const [index,rule] of record.system.rules.entries()){
+   if(rule.ignored===true||!kinds.has(String(rule.key))||again&&!choices!.reads(rule))continue;
+   const written=choices?choices.written(rule):rule;
+   if(written)out.push({rule:written,index,record,choices});
+  }
  }
  cache.set(key,out);
  return out;
@@ -258,7 +276,23 @@ export interface OwnedLiveRule {
  * the selectors a saved choice supplies and a reader for its numbers. */
 export function ownedStandingRules(owner:OwnedCheckOwner,key:string,check:OwnedCheck=standing):OwnedLiveRule[]{
  return ownedRules(owner).filter(r=>r.rule.key===key&&holds(r,owner,check)===true).map(r=>({rule:r.rule,id:r.record.id,name:r.record.name,
-  selectors:selectors(r.rule,r.record,owner),number:value=>settledValue(r,owner,stated(owner,value)),states:p=>truth(p,owner,check)}));
+  selectors:selectors(r.rule),number:value=>settledValue(r,owner,stated(owner,value)),states:p=>truth(p,owner,r.choices?{...check,choices:r.choices}:check)}));
+}
+/** Rules that a feat publishes behind an option its own action turns on. The
+ * caller is that action: nothing here assumes the option is on otherwise. */
+export function ownedActivatedRules(owner:OwnedCheckOwner,id:string,check:OwnedCheck):OwnedLiveRule[]|undefined{
+ const found=(owner.feats??[]).map(f=>verifiedOwnedRecord(owner,f)).find(f=>f&&!('code' in f)&&f.id===id);
+ if(!found||'code' in found)return undefined;
+ const {record}=found;
+ const options=record.system.rules.flatMap(r=>r.key==='RollOption'&&r.ignored!==true&&r.toggleable===true&&typeof r.option==='string'?[r.option]:[]);
+ const active:OwnedCheck={...check,active:new Set([...options,...check.active??[]])};
+ return record.system.rules.flatMap((rule,index)=>{
+  const r:OwnedRule={rule,index,record};
+  // Only what the option turns on: a standing rule has its own route.
+  if(rule.ignored===true||rule.key==='RollOption'||![...active.active!].some(o=>JSON.stringify(rule.predicate??[]).includes(JSON.stringify(o)))||holds(r,owner,active)!==true)return [];
+  return [{rule,id:record.id,name:record.name,selectors:selectors(rule),states:(p:unknown)=>truth(p,owner,active),
+   number:(value:unknown)=>settledValue(r,owner,stated(owner,typeof value==='string'&&check.weaponDice?value.replace(/@weapon\.system\.damage\.dice/g,String(check.weaponDice)):value))}];
+ });
 }
 /** Typed damage modifiers of one Strike, with adjustments of the same slug. */
 export function ownedStrikeModifiers(owner:OwnedCheckOwner,check:OwnedCheck,selectorsHeld:readonly string[],sources:ReadonlySet<string>):NumericModifier[]{
@@ -268,14 +302,10 @@ const domains=(check:OwnedCheck):readonly string[]=>check.kind==='save'?['saving
  check.kind==='defense'?['saving-throw',check.statistic,check.statistic+'-dc']:
  check.kind==='perception'?['perception','perception-check','check']:
  check.statistic==='lore'?['lore','lore-skill-check','skill-check','check']:[check.statistic,check.statistic+'-check','skill-check','check'];
-/** The one selector value a saved class choice supplies, such as Path to Perfection's save. */
-const selectors=(rule:Rule,record:SourceRecord,owner:FeatOwner)=>list(rule.selector??rule.selectors).map(s=>{
- const flag=typeof s==='string'&&/^\{item\|flags\.system\.rulesSelections\.([A-Za-z0-9]+)\}$/.exec(s);
- return flag?ownedChoiceValue(owner,record,flag[1]):s;
-});
-const reaches=(r:OwnedRule,owner:OwnedCheckOwner,check:OwnedCheck)=>{
+const selectors=(rule:Rule)=>list(rule.selector??rule.selectors);
+const reaches=(r:OwnedRule,check:OwnedCheck)=>{
  const names=domains(check);
- return selectors(r.rule,r.record,owner).some(s=>typeof s==='string'&&names.includes(s));
+ return selectors(r.rule).some(s=>typeof s==='string'&&names.includes(s));
 };
 const only=(rule:Rule,fields:readonly string[])=>Object.keys(rule).every(k=>fields.includes(k));
 const sourceOf=(r:SourceRecord):RuleSource=>({id:r.id,kind:'feat',name:r.name,edition:r.publication.remaster?'remaster':'legacy',origin:'foundryvtt/pf2e@'+ownedInventoryRevision+':'+r.file});
@@ -292,7 +322,7 @@ function settledValue(r:OwnedRule,owner:OwnedCheckOwner,value:unknown):number|un
  * the sheet total and are never added again. Same-type bonuses do not stack,
  * so a feat that also has a native rule still counts once. */
 export function ownedCheckModifiers(owner:OwnedCheckOwner,check:OwnedCheck):NumericModifier[]{
- return ownedModifiers(owner,check,ownedRules(owner).filter(r=>(r.rule.key==='FlatModifier'||r.rule.key==='AdjustModifier')&&reaches(r,owner,check)).filter(r=>r.rule.key!=='FlatModifier'||Array.isArray(r.rule.predicate)&&r.rule.predicate.length>0));
+ return ownedModifiers(owner,check,ownedRules(owner).filter(r=>(r.rule.key==='FlatModifier'||r.rule.key==='AdjustModifier')&&reaches(r,check)).filter(r=>r.rule.key!=='FlatModifier'||Array.isArray(r.rule.predicate)&&r.rule.predicate.length>0));
 }
 function ownedModifiers(owner:OwnedCheckOwner,check:OwnedCheck,rules:readonly OwnedRule[]):NumericModifier[]{
  return rules.flatMap(r=>{
@@ -337,7 +367,7 @@ function shifted(adjustment:unknown,degree:DegreeOfSuccess):DegreeOfSuccess|unde
 export function ownedCheckDegree(owner:OwnedCheckOwner,check:OwnedCheck,rolled:DegreeOfSuccess):{degree:DegreeOfSuccess;source?:string}{
  let best:{degree:DegreeOfSuccess;source?:string}={degree:rolled};
  for(const r of ownedRules(owner)){
-  if(r.rule.key!=='AdjustDegreeOfSuccess'||!only(r.rule,['key','selector','adjustment','predicate','type','ignored'])||!reaches(r,owner,check)||
+  if(r.rule.key!=='AdjustDegreeOfSuccess'||!only(r.rule,['key','selector','adjustment','predicate','type','ignored'])||!reaches(r,check)||
    holds(r,owner,check)!==true)continue;
   const degree=shifted(r.rule.adjustment,rolled);
   if(degree===undefined||degree===rolled)continue;

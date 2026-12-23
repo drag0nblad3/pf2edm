@@ -51,6 +51,7 @@ import {rollFormula} from '../../pf2eRules';
 import {hasCriticalHitImmunity,supportedAdditionalDamage} from '../../damagePackets';
 import {effectiveShieldWeapon,rageDamageProfile,strategicDice,swashbucklerPrecision,rangerPrecisionDice,rangerPreyActive,rageAppliesToWeapon,preciseStrikeWeaponEligible,furiousFinishBonus,titanMaulerWeapon,witnessedSpellcaster} from '../../playerRules';
 import {rageInstinctText} from './dedicationCombatEffects';
+import type {NumericModifier} from '../resolution/modifiers';
 import type {ActivatedStrikeDamage} from '../effects/compiledTalismans';
 import {doubledDamageFormula} from '../resolution/damageFormula';
 import type {DamageDiceAlteration} from '../resolution/damageAlterations';
@@ -79,6 +80,8 @@ export interface StrikeDamageOptions {
  extraSpellDamage?:{formula:string;type:string;persistent?:DamageComponent;label?:string};
  /** Damage a free activation adds to this hit, as its entry publishes it. */
  activatedDamage?:readonly ActivatedStrikeDamage[];
+ /** Typed bonuses and penalties to damage that the action itself states. */
+ damageModifiers?:readonly NumericModifier[];
  /** The current owner at the actual damage roll, after check-triggered reactions.
   * Earlier check snapshots still own other pre-roll modifiers. */
  damageRollOwner?:Combatant;
@@ -167,6 +170,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
       {source:'feat:united-assault',type:'circumstance',value:options?.unitedAssault?unitedAssaultBonus(attacker,target):0},
       ...inherited.candidates,
       /** A form keeps the bonuses of the creature's own feats that may adjust it. */...ownedStrikeDamageModifiers(owner,weapon),
+      ...(options?.damageModifiers??[]),
       ...ancestryTargetDamage(attacker,target,baseProfile.count),...kinHunterDamageModifiers(attacker,target,baseProfile.count),
       ...(!weapon.isRanged?dockhandSwigModifiers(attacker,'melee-damage'):[]),
     ]));
