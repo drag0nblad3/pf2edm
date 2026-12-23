@@ -1,6 +1,6 @@
 # Player automation coverage
 
-Generated from input revision [`0efa566419`](https://github.com/drag0nblad3/pf2edm/commit/0efa5664191fbf22b7b7323c6ff4dd1e6586bad8). Do not edit this report; update the evidence ledger or runtime code.
+Generated from input revision [`d67c491db7`](https://github.com/drag0nblad3/pf2edm/commit/d67c491db70b02483c046762be66a732d9b7f714). Do not edit this report; update the evidence ledger or runtime code.
 
 Scope: playable feat catalog through level 5, spell catalog through rank 3, familiar abilities, and separate archived class/ancestry roots. Includes legacy and expansion sources; availability is not proof of legal acquisition. Archive printings are not added to the playable total.
 
@@ -25,7 +25,7 @@ Engine/legacy require reviewed whole-entry evidence, partial means a reviewed or
 
 Scoped source/route bindings, not complete mechanical clauses or verification. Catalog membership is not runtime execution. Undiscovered is not unimplemented.
 
-DNI excluded from implementation groups: 2611 exact source IDs, 22 additional rows and 1 source/route bindings. Runtime catalog inventory below is raw.
+DNI excluded from implementation groups: 2618 exact source IDs, 22 additional rows and 1 source/route bindings. Runtime catalog inventory below is raw.
 
 | Group | Total | Integrated slice | Code-linked only | Catalogued only | Undiscovered | Whole reviewed | Prior credited | Any evidence | Newly discovered | Source/route bindings |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -220,7 +220,7 @@ DNI excluded from implementation groups: 2611 exact source IDs, 22 additional ro
 | Archive / heritages / group Yaksha | 6 | 2 | 1 | 0 | 3 | 0 | 0 | 3 | 3 | 4 |
 | Archive / heritages / group Yaoguai | 5 | 0 | 2 | 0 | 3 | 0 | 0 | 2 | 2 | 2 |
 | Archive / heritages / level unlevelled | 357 | 122 | 29 | 0 | 206 | 0 | 0 | 151 | 151 | 180 |
-| Playable / All | 3439 | 213 | 445 | 316 | 2465 | 4 | 328 | 1043 | 715 | 3605 |
+| Playable / All | 3439 | 213 | 445 | 312 | 2469 | 4 | 328 | 1039 | 711 | 3571 |
 | Playable / ancestry | 970 | 130 | 128 | 84 | 628 | 0 | 99 | 398 | 299 | 477 |
 | Playable / ancestry / group aiuvarin | 6 | 1 | 3 | 0 | 2 | 0 | 0 | 4 | 4 | 6 |
 | Playable / ancestry / group anadi | 9 | 2 | 0 | 1 | 6 | 0 | 0 | 3 | 3 | 3 |
@@ -351,28 +351,26 @@ DNI excluded from implementation groups: 2611 exact source IDs, 22 additional ro
 | Playable / general / level 3 | 10 | 0 | 2 | 0 | 8 | 0 | 1 | 2 | 1 | 3 |
 | Playable / master | 6 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 |
 | Playable / master / level unlevelled | 6 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 |
-| Playable / ranked | 550 | 0 | 1 | 115 | 434 | 0 | 68 | 119 | 51 | 1252 |
-| Playable / ranked / group arcane | 382 | 0 | 1 | 85 | 296 | 0 | 55 | 88 | 33 | 971 |
-| Playable / ranked / group divine | 199 | 0 | 0 | 33 | 166 | 0 | 19 | 34 | 15 | 366 |
-| Playable / ranked / group occult | 306 | 0 | 0 | 53 | 253 | 0 | 37 | 56 | 19 | 577 |
-| Playable / ranked / group primal | 326 | 0 | 1 | 71 | 254 | 0 | 39 | 72 | 33 | 773 |
-| Playable / ranked / level 1 | 180 | 0 | 0 | 44 | 136 | 0 | 21 | 47 | 26 | 521 |
+| Playable / ranked | 550 | 0 | 1 | 111 | 438 | 0 | 68 | 115 | 47 | 1218 |
+| Playable / ranked / group arcane | 382 | 0 | 1 | 83 | 298 | 0 | 55 | 86 | 31 | 949 |
+| Playable / ranked / group divine | 199 | 0 | 0 | 31 | 168 | 0 | 19 | 32 | 13 | 354 |
+| Playable / ranked / group occult | 306 | 0 | 0 | 51 | 255 | 0 | 37 | 54 | 17 | 565 |
+| Playable / ranked / group primal | 326 | 0 | 1 | 69 | 256 | 0 | 39 | 70 | 31 | 751 |
+| Playable / ranked / level 1 | 180 | 0 | 0 | 41 | 139 | 0 | 21 | 44 | 23 | 496 |
 | Playable / ranked / level 2 | 202 | 0 | 1 | 36 | 165 | 0 | 23 | 37 | 14 | 381 |
-| Playable / ranked / level 3 | 168 | 0 | 0 | 35 | 133 | 0 | 24 | 35 | 11 | 350 |
+| Playable / ranked / level 3 | 168 | 0 | 0 | 34 | 134 | 0 | 24 | 34 | 10 | 341 |
 | Playable / skill | 136 | 22 | 22 | 5 | 87 | 0 | 5 | 54 | 49 | 85 |
 | Playable / skill / level 1 | 78 | 17 | 17 | 2 | 42 | 0 | 4 | 40 | 36 | 63 |
 | Playable / skill / level 2 | 53 | 5 | 5 | 2 | 41 | 0 | 1 | 13 | 12 | 21 |
 | Playable / skill / level 3 | 2 | 0 | 0 | 1 | 1 | 0 | 0 | 1 | 1 | 1 |
 | Playable / skill / level 4 | 3 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 |
 
-Mechanical concept ledger (exclusive stages; not content counts): defined 56, implemented 81, integrated 267, exclusive 0, verified 0.
+Mechanical concept ledger (exclusive stages; not content counts): defined 56, implemented 81, integrated 270, exclusive 0, verified 0.
 
 ### Generated runtime catalogs (overlapping; do not sum)
 | Catalog | Records | Exact source IDs | Parent sources | Rank profiles |
 |---|---:|---:|---:|---:|
-| primitive-spell-actions | 226 | 226 | 0 | 1976 |
-| runtime-worn-item-rules | 280 | 280 | 0 | 0 |
-| runtime-worn-save-rules | 35 | 35 | 0 | 0 |
+| primitive-spell-actions | 232 | 232 | 0 | 2007 |
 | runtime-creature-action-rules | 835 | 835 | 608 | 0 |
 | runtime-monster-save-rules | 83 | 83 | 83 | 0 |
 | runtime-monster-maneuvers | 179 | 174 | 166 | 0 |
@@ -391,10 +389,9 @@ Mechanical concept ledger (exclusive stages; not content counts): defined 56, im
 | ancestry-fixed-strikes | 10 | 10 | 0 | 0 |
 | ancestry-fixed-lore-grants | 40 | 40 | 0 | 0 |
 | reviewed-direct-save-admission | 24 | 24 | 0 | 173 |
-| reviewed-enemy-strike-riders | 11 | 11 | 11 | 0 |
+| reviewed-enemy-strike-riders | 8 | 8 | 8 | 0 |
 | reviewed-enemy-strike-save-riders | 1 | 1 | 1 | 0 |
 | reviewed-formula-grants | 13 | 13 | 0 | 0 |
-| reviewed-item-spell-activations | 8 | 8 | 0 | 0 |
 
 ## Per-class and ancestry/heritage groups (non-additive)
 | Group | Total | Engine | Legacy | Partial | Manual | Unimplemented | Unverified |
@@ -743,21 +740,21 @@ The JSON includes candidate source IDs for each tier; start with low scoped dept
 - dedication-reminder: 28
 - import:automated: 70
 - import:resolved: 2337
-- manual-fallback: 1200
+- manual-fallback: 1194
 - mixed-manual-fallback: 2
-- rank-1:automated: 49
-- rank-1:manual-fallback: 310
-- rank-1:resolved: 441
+- rank-1:automated: 50
+- rank-1:manual-fallback: 309
+- rank-1:resolved: 440
 - rank-1:reviewed-atomic-direct-save: 4
 - rank-1:save-outcomes: 59
-- rank-2:automated: 57
-- rank-2:manual-fallback: 472
-- rank-2:resolved: 656
+- rank-2:automated: 61
+- rank-2:manual-fallback: 468
+- rank-2:resolved: 652
 - rank-2:reviewed-atomic-direct-save: 10
 - rank-2:save-outcomes: 82
-- rank-3:automated: 62
-- rank-3:manual-fallback: 626
-- rank-3:resolved: 885
+- rank-3:automated: 67
+- rank-3:manual-fallback: 620
+- rank-3:resolved: 880
 - rank-3:reviewed-atomic-direct-save: 16
 - rank-3:save-outcomes: 121
 - registered-stance: 15
