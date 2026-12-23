@@ -35,9 +35,10 @@ import { classifyImportedFeat } from './pf2eCompendium';
 import {applyHigherAncestryBonusAcquisition} from './higherAncestryBonusGrants';
 import {applyRankedAncestryInnateAcquisition} from './ancestryFeatMagic';
 import {projectOwnedAncestryVision} from './ancestryFeatSlots';
+import {acquiredSpeedBonus} from './ancestryLevelUp';
 import {projectAncestryNaturalUpgrade,projectDraconicNaturalUpgrade} from './ancestryNaturalWeapons';
 import { ownedMaximumHpDelta } from './rules/imports/ownedVitalityRuntime';
-import { reviewedLoreLanguageDedication, reviewedPirateDedication, advancementParameterKind, advancementParameterOptions, validateAdvancementParameter, applyAdvancementParameter } from './advancementFeatParameters';
+import { reviewedLoreLanguageDedication, reviewedPirateDedication, advancementChoiceSettled, advancementEligibilityFeat, advancementParameterKind, advancementParameterOptions, validateAdvancementParameter, applyAdvancementParameter } from './advancementFeatParameters';
 import { additionalArchetypeFeat, checkFeatEligibility, contextFromCharacter, featKind, canonicalFeatName } from './rulesFilter';
 import {knownKineticElements,blastElements} from './playerRules';
 
@@ -153,12 +154,12 @@ export function advancementFeatCandidates(
     }
     const eligibilityContext=actionDedicationContext(pc,feat,ctx);
     if(!eligibilityContext)return [];
-    const result=checkFeatEligibility(parameterPre?{...feat,pre:undefined}:feat,eligibilityContext,{slotLevel:pc.level});
+    const result=checkFeatEligibility(parameterPre?{...feat,pre:undefined}:advancementEligibilityFeat(feat),eligibilityContext,{slotLevel:pc.level});
     if(result.status==='blocked')return [];
     const status:AdvancementFeatCandidate['status']=!feat.sourceId||
       identities.get(feat.sourceId)!==1?'identity-unresolved':
       feat.ra&&feat.ra!=='common'?'access-required':result.status==='check'?'prerequisite-unresolved':
-      (parameter||!chosenFocus&&!graveGrant&&featNeedsSelection(feat))?'choice-required':'eligible';
+      (parameter||!chosenFocus&&!graveGrant&&featNeedsSelection(feat)&&!advancementChoiceSettled(pc,feat))?'choice-required':'eligible';
     return [{feat,status,...(parameter&&status==='choice-required'?{parameterChoices:parameter}:{})}];
   }).sort((a,b)=>b.feat.l-a.feat.l||normalizeRulesName(a.feat.n).localeCompare(normalizeRulesName(b.feat.n)));
 }
@@ -290,7 +291,7 @@ export function acquireAdvancementFeat(character:CharacterSheet,pick:Advancement
       feat.sourceId==='feats:chmQgMamyaZX90Tc'?acquireArchetypeInnate(ancestryProjected,'magicalEdification'):ancestryProjected);
     if(!next)return {ok:false,reason:'Feat acquisition effect unresolved'};
     const hp=ownedMaximumHpDelta(character,next,true);
-    const projected={...next,...(record.category==='Ancestry'?{size:projectOwnedAncestrySize(next.ancestry,next.feats,next.level,next.size),vision:projectOwnedAncestryVision(next.ancestry,next.heritage,next.feats,next.level,next.vision??'normal'),weapons:next.weapons.map(w=>projectDraconicNaturalUpgrade(projectAncestryNaturalUpgrade(w,next.ancestry,[record],next.level,next.heritage),next.heritage,next.feats,next.level,next.versatileChoices?.draconicAspect))}:{}),maxHp:next.maxHp+hp,currentHp:next.currentHp<=0?0:Math.min(next.maxHp+hp,next.currentHp+hp)};
+    const projected={...next,...(record.category==='Ancestry'?{size:projectOwnedAncestrySize(next.ancestry,next.feats,next.level,next.size),vision:projectOwnedAncestryVision(next.ancestry,next.heritage,next.feats,next.level,next.vision??'normal',next.versatileChoices),weapons:next.weapons.map(w=>projectDraconicNaturalUpgrade(projectAncestryNaturalUpgrade(w,next.ancestry,[record],next.level,next.heritage),next.heritage,next.feats,next.level,next.versatileChoices?.draconicAspect))}:{}),speedFt:next.speedFt+(next.source==='builder'?acquiredSpeedBonus(character.feats,[...character.feats,record]):0),maxHp:next.maxHp+hp,currentHp:next.currentHp<=0?0:Math.min(next.maxHp+hp,next.currentHp+hp)};
     return {ok:true,character:reconcileArcaneSense(record.publishedFeatSourceId===PILGRIM_TOKEN_SOURCE?grantPilgrimToken(projected):projected),record,highlight:slot.kind+' feat: '+record.name};
 }
 
