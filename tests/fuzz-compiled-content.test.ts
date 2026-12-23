@@ -6,6 +6,7 @@ import {fuzzAcrossCores} from '../scripts/fuzz-parallel';
 import {checkPassiveRules,sourcePredicate,sourceValue} from '../scripts/fuzz-passive-rules';
 import {checkCoatingEntry,pinnedCoating,type PinnedCoating} from '../scripts/fuzz-coating-entries';
 import {checkBombEntry,publishedBomb} from '../scripts/fuzz-bomb-entries';
+import {checkUseEntry,publishedUses,type PublishedUse} from '../scripts/fuzz-use-entries';
 import {checkLightEntry,publishedLight} from '../scripts/fuzz-light-entries';
 import {checkRuneEntry,publishedRune} from '../scripts/fuzz-rune-entries';
 import {checkCounteractEntry,publishedCounteract} from '../scripts/fuzz-counteract-entries';
@@ -48,7 +49,14 @@ const rng=()=>new SeededRandom(3);
 // The live reaction Strikes run with no contradiction, the same way every time.
 const report=await fuzzAcrossCores(docs,entries,1,120);
 assert.deepEqual(report.failures,[]);
-assert.deepEqual((await fuzzAcrossCores([...docs].reverse(),entries,1,120)).executable,report.executable,'order does not matter');
+// Every entry has its own seed, so order and neighbors change nothing. One doc in eight, both ways, shows it.
+{
+ const some=docs.filter((d,i)=>i%8===0||d.pack==='equipment-effects'||d.type==='spell'),ids=new Set(some.map(d=>d.id)),mine=entries.filter(e=>ids.has(e.sourceId.split('/item:')[0]));
+ const [forward,backward]=[await fuzzAcrossCores(some,mine,1,120),await fuzzAcrossCores([...some].reverse(),mine,1,120)],ran=new Set(mine.map(e=>e.sourceId));
+ assert.ok(forward.executable.run>=60,String(forward.executable.run));
+ assert.deepEqual(backward.executable,forward.executable,'order does not matter');
+ for(const list of ['verified','partly'] as const)assert.deepEqual(backward[list],report[list].filter(id=>ran.has(id)),'neighbors do not matter');
+}
 const constantOnly=(e:CompiledEntry)=>!e.worn&&!e.actions.length;
 assert.ok(report.executable.run>=runtime.filter(e=>!e.worn&&!constantOnly(e)).length);
 assert.deepEqual(report.constant.verified,runtime.filter(constantOnly).map(e=>e.sourceId).sort());
@@ -184,7 +192,8 @@ assert.match(tonic(brew,d=>{d.grants.pop();}).failures[0]??'',/effect item .*suc
  let mutated=0;
  for(const e of runtime){
   const timed=e.actions[0]?.effects.find(f=>f.type==='item.timed-effect'),data=timed?.data as {seconds:number;grants:Record<string,unknown>[]};
-  if(!timed||!data.grants)continue;
+  // A worn item's grant is mutated against its Activate line instead.
+  if(!timed||!data.grants||e.worn)continue;
   const edits:((d:{seconds:number;grants:Record<string,unknown>[]})=>void)[]=[d=>{d.seconds*=2;},d=>{d.grants.pop();}];
   data.grants.forEach((g,i)=>{if(typeof g.value==='number')edits.push(d=>{d.grants[i].value=g.value as number+1;});if(typeof g.formula==='string')edits.push(d=>{d.grants[i].formula='9d9';});
    // A lent activity: each published part of it decides something.
@@ -295,11 +304,29 @@ plays(checkBombEntry,publishedBomb,[
 plays(checkRuneEntry,publishedRune,[
  ['equipment:hnbbqvzYDyhDiJnf',{extra:['1d4',undefined]},/damage is/],['equipment:hnbbqvzYDyhDiJnf',{types:[['humanoid']]},/creature types/],['equipment:hg3IogR8ue2IWwgS',{on19:undefined},/damage is/],['equipment:KnZL0xPWDzQx9vWQ',{quickened:undefined},/quickened by it/],
  ['equipment:oVrVzML63VFvVfKk',{critical:[{name:'Enfeebled',value:1,undead:true}]},/target is/],['equipment:LwQb7ryTC8FlOXgX',{persistent:{formula:'1d6',type:'vitality',undead:false,criticalOnly:false}},/target is/],['equipment:JQdwHECogcTzdd8R',{touch:undefined},/ghost touch is true/],
- ['equipment:r28DjJEjF6jvCcfb',{merciful:undefined},/nonlethal is true/],['equipment:NVst7e69agGG9Qwd',{arc:1},/arcs is/],['equipment:Wm0X7Pfd1bfocPSv',{shield:'4d6'},/shield damage/],['equipment:M5M1WJ5KzbYfRGsY',{save:{dc:30,fail:{name:'Slowed',value:1,next:true}}},/target is/],
+ ['equipment:r28DjJEjF6jvCcfb',{merciful:undefined},/nonlethal is true/],['equipment:NVst7e69agGG9Qwd',{arc:1},/arcs to 2 creatures/],['equipment:NVst7e69agGG9Qwd',{arc:undefined},/asked without a reason/],['equipment:r28DjJEjF6jvCcfb',{critical:[]},/target is/],['equipment:Wm0X7Pfd1bfocPSv',{shield:'4d6'},/shield damage/],['equipment:M5M1WJ5KzbYfRGsY',{save:{dc:30,fail:{name:'Slowed',value:1,next:true}}},/target is/],
  ['equipment:QyR2zHM3tChs6I6M',{skill:{name:'diplomacy',value:3,only:['request','make-an-impression']}},/to request is 2, published 3/],['equipment:QyR2zHM3tChs6I6M',{skill:{name:'diplomacy',value:2}},/diplomacy is 0, published 2/],
  ['equipment:hGZNrPMdxsabNFLx',{recovery:{ordinary:5,assisted:1}},/assistance ends acid/],['equipment:9CAWAKkZE7dr4FlJ',{resistance:5},/damage from 20 acid is 10, published 15/],['equipment:kEy7Uc1VisizGgtf',{usage:'etched-onto-armor'},/whether it fits Chain Mail/],
 ]);
 plays(checkLightEntry,publishedLight,[['equipment:Ti4gWILk69LPxKuU',{dim:20},/sheds/],['equipment:Ti4gWILk69LPxKuU',{flame:false},/legal use was refused/],['equipment:25Otz4JdRm7Dus6N',{shrinks:undefined},/sheds/],['equipment:hd8D1Dm6aVhMYpEL',{seconds:120},/sheds/]]);
+
+// What worn items do when activated: a wrong cost, limit, number or time in any
+// published Activate line fails.
+{
+ const swap=(id:string,edit:(u:PublishedUse)=>PublishedUse)=>{const d=docs.find(x=>x.id===id)!;return checkUseEntry(entry(id),d,rng(),publishedUses(d).map(edit)).failures.join('; ');};
+ const text=(from:string,to:string)=>(u:PublishedUse)=>({...u,text:u.text.replace(from,to)});
+ for(const [id,edit,message] of [
+  ['equipment:o1zKhvYUUc1hE2AE',text('2d6+7','2d6+8'),/it healed/],['equipment:o1zKhvYUUc1hE2AE',u=>({...u,cost:'2'}),/it cost 1 actions, published 2/],['equipment:o1zKhvYUUc1hE2AE',u=>({...u,every:undefined}),/frequency is wrong/],['equipment:o1zKhvYUUc1hE2AE',u=>({...u,traits:['concentrate']}),/traits differ/],
+  ['equipment:BKdzb8hu3kZtKH3Z',text('+10-foot','+5-foot'),/gives .*published/],['equipment:BKdzb8hu3kZtKH3Z',text('status bonus','item bonus'),/another type/],['equipment:BKdzb8hu3kZtKH3Z',text('1 minute','2 minutes'),/gives .*published/],
+  ['equipment:LmveO9fSuEnkMKAH',text('+1 item bonus to Stealth','+2 item bonus to Stealth'),/gives Stealth \+1/],['equipment:aKoMqPDmVzPI7Q20',text('30 feet','40 feet'),/published/],['equipment:bdbBRucjvg0eYazY',text('land Speed','fly Speed'),/published/],['equipment:K7VHhUamFz3kTnm5',text('darkvision','low-light vision'),/published/],
+  ['equipment:Mi9zCb0x3M40C0kL',text('+1 status','+2 status'),/expected 2/],['equipment:Mi9zCb0x3M40C0kL',text('doubled for saving throws made against fear','kept'),/against fear: expected 1/],
+  ['equipment:P5nasaE0JgvkZyZp',text('+2 circumstance','+1 circumstance'),/missed/],['equipment:P5nasaE0JgvkZyZp',u=>({...u,every:'day'}),/frequency is wrong/],['equipment:eurAnvH8bK0ZctOR',u=>({...u,every:600}),/frequency is wrong/],['equipment:IxuDS3POB6EH8TVN',text('«Dazzled»','«Blinded»'),/not offered on a Feint/],
+  ['equipment:2gYZiUw9yjtb0yJY',text('DC of 20','DC of 21'),/left Frightened/],['equipment:yzeZyRYOeyrpgwwO',text('+22','+24'),/against AC/],['equipment:yzeZyRYOeyrpgwwO',text('5th-rank','6th-rank'),/at rank 6/],['equipment:RgftC5CQWI57S2RD',text('1 minute','10 minutes'),/it lasts/],
+ ] as [string,(u:PublishedUse)=>PublishedUse,RegExp][]){
+  assert.equal(swap(id,u=>u),'',id);
+  assert.match(swap(id,edit),message,id);
+ }
+}
 
 // Weapon talismans: each published number changes the same Strike.
 const pinnedEffects=docs.filter(d=>d.pack==='equipment-effects');
@@ -437,7 +464,7 @@ assert.throws(()=>sourcePredicate([{gte:['a',1]}],new Set()),/No oracle/);
 // Worn items: the live owner is compared with the raw source, so changing
 // either the published rule or its circumstances must be noticed.
 {
- const rows=runtime.filter(e=>e.worn&&!(reviewed[e.sourceId] as {worn?:unknown}|undefined)?.worn);
+ const rows=runtime.filter(e=>e.worn&&e.rules.length&&!(reviewed[e.sourceId] as {worn?:unknown}|undefined)?.worn);
  let mutated=0;
  for(const row of rows){
   const source=docs.find(d=>d.id===row.sourceId)!,index=Number(/\/rule:(\d+):/.exec(row.rules[0].id)![1]);

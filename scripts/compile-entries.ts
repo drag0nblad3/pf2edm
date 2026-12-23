@@ -30,9 +30,11 @@ import {admissibleOwnedValue} from '../src/lib/rules/imports/ownedValueFacts';
 import {nativeOptionDomain} from '../src/lib/rules/core/nativeRollOptions';
 import {formulaFacts} from '../src/lib/rules/core/foundryFormula';
 import creatureCatalog from '../src/data/compendium/creatures.json';
+import spellCatalog from '../src/data/compendium/spells.json';
 import equipmentCatalog from '../src/data/compendium/equipment.json';
 import {RuleRegistry} from '../src/lib/rules/core/ruleRegistry';
 import {triggerOptions} from '../src/lib/rules/core/triggerOptions.mjs';
+import {parseUses} from './entry-use-grammar.mjs';
 import {trainedRequirement} from './entry-talisman-grammar.mjs';
 import {insteadOfFalling,parseRequirement,parseTrigger} from './entry-triggers-grammar.mjs';
 
@@ -310,12 +312,33 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
   rules.push(...constant.map((p,i)=>({id:d.id+'/constant:'+i,source,...p})));
   unresolved.splice(0,unresolved.length,awaitingVerification);
  }else if(text||later)unresolved.push([text,later?plain(later[0]):''].filter(Boolean).join(' '));
+ // Worn items and shields do one more thing: what their owner activates. The
+ // text above stays listed, because only the uses read here are played.
+ const activated=!root&&!actions.length&&(isWorn(d)||d.type==='shield')?itemUses(d,source):undefined;
+ if(activated){actions.push(...activated.actions);triggers.push(...activated.triggers);resources.push(...activated.resources);unresolved.push(...activated.unplayed.map(c=>notPlayed+c));}
  // Empty rules or text never certify an entry as complete.
  if(!unresolved.length)unresolved.push('Effects not compiled');
  return {...base,status:actions.length||resources.length||rules.length?'partial':'uncompiled',unresolvedClauses:unresolved,rules,actions,triggers,resources,
-  ...(worn&&rules.length?{worn:{usage:system.usage.value,invested:!!system.traits?.value?.includes('invested'),publication:String(d.publication?.title??'')}}:{})};
+  ...(worn&&rules.length||activated?.actions.length?{worn:{usage:system.usage?.value??'held shield',invested:!!system.traits?.value?.includes('invested'),publication:String(d.publication?.title??'')}}:{})};
 }
 
+/** What a worn item or shield does when its owner activates it. A triggered use
+ * needs a trigger, and any requirement, that the compiler can read. */
+function itemUses(d:SourceDoc,source:RuleSource):Pick<CompiledEntry,'actions'|'triggers'|'resources'>&{unplayed:string[]}{
+ const actions:ActionDefinition[]=[],triggers:CompiledTrigger[]=[],resources:CompiledResource[]=[],unplayed:string[]=[];
+ for(const use of parseUses(String(d.system.description?.value??''),plain)){
+  const id=d.id+'/use:'+use.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''),events=use.trigger?parseTrigger(use.trigger) as Pick<CompiledTrigger,'event'|'predicate'>[]|undefined:[],needs=use.requirements?parseRequirement(use.requirements):undefined;
+  if(actions.some(a=>a.id===id)||!events||(use.kind==='action')!==!events.length||use.requirements&&(!needs||!events.length))continue;
+  if(use.per)resources.push({id:id+'/frequency',scope:'source',max:1,recovery:recovery[use.per]});
+  actions.push({id,source:{...source,name:use.name},traits:{action:use.traits.map(t=>({id:t}))},automation:'automated',
+   costs:[...(use.kind==='free'||!use.amount&&use.kind==='action'?[]:[{id:id+'/cost',resource:use.kind==='reaction'?'reaction':'actions',amount:use.amount||1}]),...(use.per?[{id:id+'/frequency-cost',resource:id+'/frequency',amount:1}]:[])],
+   target:use.effects.some(e=>['adjacent-willing','touched'].includes(e.data.target)||e.data.on==='choice')?{min:1,max:1,kind:use.effects[0].type==='item.spell'?'spell-target':'willing-creature'}:{min:0,max:0,kind:'wearer'},
+   effects:use.effects.map(e=>({...e,id:id+'/'+e.id}))});
+  events.forEach((t,i)=>triggers.push({id:id+'/trigger:'+i,event:t.event,activation:use.kind==='free'?'free-action':'reaction',actionId:id,predicate:needs?{all:[...(t.predicate as {all:Predicate[]}).all,...('all' in needs?needs.all:[needs])]}:t.predicate}));
+  unplayed.push(...use.unplayed);
+ }
+ return {actions,triggers,resources,unplayed};
+}
 /** "Is reduced to 0 HP" with "avoids being knocked out" replaces the fall, so
  * both the trigger and a printed Wounded limit are settled before the damage. */
 /** A timed use whose linked effect and text agree in full. */
@@ -434,20 +457,29 @@ function deliversVenom(e:CompiledEntry,exposed:ReadonlySet<string>):boolean{
 /** The entries play reads: every ability whose offered reaction compiled in
  * full and that has its own live owner, and every item in the
  * equipment catalog whose use did. */
+/** A spell that an item casts needs the item's own statistic. An innate cantrip
+ * whose attack or save needs one its text never gives stays unplayed. */
+const spellRows=new Map((Object.values(spellCatalog) as unknown as readonly {n:string;t:string[];sv?:string}[]).map(s=>[s.n,s]));
+const castable=(a:ActionDefinition)=>a.effects.every(f=>{
+ const s=f.type==='item.spell'?spellRows.get(String(f.data.spell)):undefined;
+ return f.type!=='item.spell'||!!s&&(f.data.innate?!s.t.includes('attack')&&!s.sv:!s.t.includes('attack')||f.data.attack!==undefined);
+});
 const wornLive=new Set<string>(wornSelectors),wornKinds=new Set(['Resistance','BaseSpeed','DexterityModifierCap',ignoresBombCover,bombSplashOnFailure]);
-/** A worn item plays its constant bonuses, Speeds and resistances only. Everything else it does stays
+/** A worn item plays its constant bonuses, Speeds and resistances, and the
+ * activations read whole. Everything else it does stays
  * listed, so it is never mistaken for a complete item. */
 function runtimeWorn(e:CompiledEntry):CompiledEntry{
  const played=(r:RuleElement)=>wornKinds.has(r.type)||r.type!=='AdjustDegreeOfSuccess'&&(wornLive.has(String(r.data.selector))||isLoreSelector(String(r.data.selector))),other=e.rules.filter(r=>!played(r));
- return {...e,status:'partial',rules:e.rules.filter(played),actions:[],triggers:[],resources:[],
-  unresolvedClauses:[...e.unresolvedClauses.filter(c=>/^(?:Rule |Excluded clause)/.test(c)),...other.map(r=>'Rule '+/\/rule:(\d+)/.exec(r.id)![1]+' not applied while worn: '+(r.data.selector??r.type+' '+r.data.type)),'Remaining text not compiled']};
+ const actions=carried.has(e.sourceId)?e.actions.filter(castable):[],idle=e.actions.filter(a=>!actions.includes(a)),kept=new Set(actions.map(a=>a.id));
+ return {...e,status:'partial',rules:e.rules.filter(played),actions,triggers:e.triggers.filter(t=>kept.has(t.actionId)),resources:e.resources.filter(r=>actions.some(a=>a.costs.some(c=>c.resource===r.id))),
+  unresolvedClauses:[...e.unresolvedClauses.filter(c=>/^(?:Rule |Excluded clause)/.test(c)||isUnplayedClause(c)),...idle.map(a=>notPlayed+a.source.name+(carried.has(e.sourceId)?' needs a spell attack or DC that the item never states.':' belongs to an item the game does not stock.')),...other.map(r=>'Rule '+/\/rule:(\d+)/.exec(r.id)![1]+' not applied while worn: '+(r.data.selector??r.type+' '+r.data.type)),'Remaining text not compiled']};
 }
 export function runtimeEntries(entries:readonly CompiledEntry[]):CompiledEntry[]{
  // Without its live disease, an activity would silently leave half its text out.
  const venoms=new Set(entries.filter(e=>e.actions[0]?.effects[0]?.type==='affliction.expose').map(e=>e.sourceId));
  const carries=(e:CompiledEntry)=>{const id=exposureOf(e);return id===undefined||venoms.has(id)||publishedAfflictionByItem(id)?.review.definition.kind==='disease';};
  const exposed=new Set(entries.filter(savesOnTurn).map(exposureOf).filter(id=>id!==undefined));
- return entries.flatMap(e=>playsWhileWorn(e)?[runtimeWorn(e)]:playsConstantly(e)||playsFromUse(e,exposed)&&carries(e)?[e]:[]);
+ return entries.flatMap(e=>e.worn?playsWhileWorn(e)||e.actions.some(castable)&&carried.has(e.sourceId)?[runtimeWorn(e)]:[]:playsConstantly(e)||playsFromUse(e,exposed)&&carries(e)?[e]:[]);
 }
 /** A creature's constant ability, for a creature the game can place. */
 export const playsConstantly=(e:CompiledEntry)=>!e.actions.length&&e.rules.some(r=>r.id.startsWith(e.sourceId+'/constant:'))&&placed.has(e.sourceId.split('/item:')[0]);
