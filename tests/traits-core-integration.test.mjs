@@ -1,9 +1,8 @@
 import assert from 'node:assert/strict';
-// These imports use the real sibling PR implementations, checked out at pinned
-// commits by rules-traits.yml. No duplicate core or resource implementations.
-import { ActionResolver } from '../.rules-deps/core/src/lib/rules/core/actionResolver.ts';
-import { RuleRegistry } from '../.rules-deps/core/src/lib/rules/core/ruleRegistry.ts';
-import { recordUse } from '../.rules-deps/effects/src/lib/rules/resolution/resources.ts';
+// The live resolver, registry and resource history, with no stand-ins.
+import { ActionResolver } from '../src/lib/rules/core/actionResolver.ts';
+import { RuleRegistry } from '../src/lib/rules/core/ruleRegistry.ts';
+import { recordUse } from '../src/lib/rules/resolution/resources.ts';
 import { contributeActionTraits, flourishUse } from '../src/lib/rules/traits/coreContributions.ts';
 
 const registry=new RuleRegistry();
@@ -86,4 +85,4 @@ assert.equal(disrupted.status,'disrupted');
 assert.equal(disrupted.snapshot.state.actions,2);
 assert.equal(disrupted.snapshot.state.history.length,1);
 assert.equal(draws,2);
-console.log('Real Agent A resolver + Agent D frequency helper + Agent B inherited restrictions integration passed.');
+console.log('Action traits, frequencies and inherited restrictions pass through the live resolver.');

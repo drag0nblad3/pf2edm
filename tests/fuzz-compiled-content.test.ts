@@ -1,12 +1,20 @@
+// Plays the whole archive once: this run is both the certificate for
+// compiled-entries.json and the fuzzer's own regression test.
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {archiveDocs,archiveGlossary,compileDocs,runtimeFile,serializeEntries} from '../scripts/compile-entries';
+import overrides from '../src/data/compendium/ir-overrides.json';
 import {certify,effectDocs,fuzz,gapKind} from '../scripts/fuzz-compiled-content';
 import {fuzzAcrossCores,playAcrossCores} from '../scripts/fuzz-parallel';
 import type {CompiledEntry} from '../src/lib/rules/core/contracts';
 import {runtime,docs,entries,entry} from './compiled-content.fixture';
 
 // The live reaction Strikes run with no contradiction, the same way every time.
-const played=await playAcrossCores(docs,entries,1,120),report=fuzz(docs,entries,1,120,undefined,played);
+const archive=[...archiveDocs('data/pf2e-source')],compiled=compileDocs(archive,overrides.entries,archiveGlossary('data/pf2e-source'),overrides.glossary);
+const played=await playAcrossCores(archive,compiled),report=fuzz(archive,compiled,1,96,undefined,played);
 assert.deepEqual(report.failures,[]);
+// Only this evidence makes an entry automated, and play reads exactly what it certified.
+assert.ok(readFileSync(runtimeFile,'utf8')===serializeEntries(certify(compiled,report)),runtimeFile+' is stale; run bun scripts/compile-entries.ts --runtime, then bun scripts/fuzz-compiled-content.ts --certify');
 // Every entry has its own seed, so order and neighbors change nothing. One doc in eight, both ways, shows it.
 // The effects, spells and runes that other entries name stay in, as in the full run;
 // a spell outside the sample is there to be cast but is not played on its own again.
@@ -14,7 +22,7 @@ assert.deepEqual(report.failures,[]);
  const reference=new Set(effectDocs(docs)),some=docs.filter((d,i)=>i%8===0||reference.has(d)),ids=new Set(some.map(d=>d.id)),sampled=new Set(docs.filter((_,i)=>i%8===0).map(d=>d.id));
  const mine=entries.filter(e=>{const id=e.sourceId.split('/item:')[0];return sampled.has(id)||ids.has(id)&&!id.startsWith('spells:');});
  // The run above is the forward pass: each entry must have played there exactly as it does here.
- const reversed=[...some].reverse(),replayed=await playAcrossCores(reversed,mine,1,120),backward=fuzz(reversed,mine,1,120,undefined,replayed),ran=new Set(mine.map(e=>e.sourceId));
+ const reversed=[...some].reverse(),replayed=await playAcrossCores(reversed,mine),backward=fuzz(reversed,mine,1,96,undefined,replayed),ran=new Set(mine.map(e=>e.sourceId));
  if(played&&replayed){
   assert.ok(replayed.size>=60,String(replayed.size));
   for(const [id,play] of replayed)assert.deepEqual(play,played.get(id),id+': order does not matter');
@@ -43,12 +51,11 @@ assert.deepEqual(['creature is not in the runtime bestiary','owner Strike not na
  const id='actions:KAVf7AmRnbCAHrkT',real=entry(id),strange:CompiledEntry={...real,actions:[{...real.actions[0],effects:[...real.actions[0].effects,{id:id+'/new',type:'spell.new',data:{}}]}]};
  assert.ok(fuzz(docs.filter(d=>d.id===id),[strange],1,8).failures.some(f=>f.startsWith(id)&&/not checked in full: no headless harness for spell\.new/.test(f)));
 }
-// Only this evidence makes an entry automated.
-assert.deepEqual(certify(entries,report),runtime);
-assert.throws(()=>certify(entries,{...report,verified:report.verified.filter(id=>id!==runtime[0].sourceId)}),/live but unverified/);
-assert.throws(()=>certify(entries,{...report,worn:{...report.worn,verified:report.worn.verified.slice(1)}}),/live but unverified/,'worn items need their own proof');
-assert.throws(()=>certify(entries,{...report,failures:['x']}),/Not certified: x/);
+// Certification needs proof for each live entry.
+assert.throws(()=>certify(compiled,{...report,verified:report.verified.filter(id=>id!==runtime[0].sourceId)}),/live but unverified/);
+assert.throws(()=>certify(compiled,{...report,worn:{...report.worn,verified:report.worn.verified.slice(1)}}),/live but unverified/,'worn items need their own proof');
+assert.throws(()=>certify(compiled,{...report,failures:['x']}),/Not certified: x/);
 // An entry that names a clause it does not play is live, but never called complete.
 assert.ok(report.partly.length>=10&&report.partly.every(id=>!report.verified.includes(id)&&runtime.find(e=>e.sourceId===id)!.status==='partial'));
-assert.throws(()=>certify(entries,{...report,partly:report.partly.slice(1)}),/live but unverified/);
-console.log('Compiled content fuzzer: '+report.executable.trials+' live trials');
+assert.throws(()=>certify(compiled,{...report,partly:report.partly.slice(1)}),/live but unverified/);
+console.log('Compiled content certified: '+report.executable.run+' entries, '+report.executable.trials+' live trials');

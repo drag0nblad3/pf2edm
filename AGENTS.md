@@ -1,6 +1,6 @@
 # PF2EDM development instructions
 
-Read this file, [WORK_IN_PROGRESS.md](WORK_IN_PROGRESS.md) and [engine consolidation tracker](docs/ENGINE_CONSOLIDATION_TRACKER.md) at the start of every task. Read only the contract in [ARCHITECTURE.md](ARCHITECTURE.md) that applies to your task. Load [VERIFICATION.md](VERIFICATION.md) only when running verification/CI checks, and [ROADMAP.md](ROADMAP.md) only for milestone planning. Dated rationale and historical context live in [docs/DECISIONS.md](docs/DECISIONS.md). The user's latest instructions take precedence over everything here.
+Read this file, [WORK_IN_PROGRESS.md](WORK_IN_PROGRESS.md) and [engine consolidation tracker](docs/ENGINE_CONSOLIDATION_TRACKER.md) at the start of every task. Read only the contract in [ARCHITECTURE.md](ARCHITECTURE.md) that applies to your task. Load [VERIFICATION.md](VERIFICATION.md) only when running verification/CI checks, and [ROADMAP.md](ROADMAP.md) only for milestone planning. Dated rationale and historical context live in [docs/DECISIONS.md](docs/DECISIONS.md), and [docs/README.md](docs/README.md) indexes the rest. The user's latest instructions take precedence over everything here.
 
 ## Query tools (use instead of reading large JSONs)
 Never load generated compendiums, whole diffs, archives, or giant JSON registries into context. Follow [docs/TOKEN_EFFICIENT_WORK.md](docs/TOKEN_EFFICIENT_WORK.md):

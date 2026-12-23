@@ -170,7 +170,15 @@ const entryRandom=(seed:number,id:string)=>{let h=seed>>>0;for(const ch of id)h=
 export const effectDocs=(docs:readonly SourceDoc[])=>docs.filter(d=>d.pack==='equipment-effects'||d.pack==='spell-effects'||d.type==='spell'||String(d.system.usage?.value).startsWith('etched-onto-'));
 export const isExecutable=(e:CompiledEntry)=>e.actions.some(a=>a.automation==='automated');
 export const sourceParts=(d:SourceDoc):SourceDoc[]=>d.type==='npc'||d.type==='hazard'?[d,...(d.items??[]).filter(i=>i.type==='action')]:[d];
+/** Dice can miss a rare case, such as one critical success, in one short run.
+ * An entry whose play was clean but left a case unmet is played for longer. */
 export function playEntry(e:CompiledEntry,d:SourceDoc,seed:number,trials:number,runtime:readonly CompiledEntry[],effects:readonly SourceDoc[]):EntryPlay{
+ for(let n=trials;;n*=4){
+  const r=playOnce(e,d,seed,n,runtime,effects);
+  if(n>trials*4||!r.trials||r.failures.length||!r.gaps.some(g=>gapKind(g)==='harness'))return r;
+ }
+}
+function playOnce(e:CompiledEntry,d:SourceDoc,seed:number,trials:number,runtime:readonly CompiledEntry[],effects:readonly SourceDoc[]):EntryPlay{
  const effect=e.actions[0].effects[0].type,rng=entryRandom(seed,e.sourceId);
  if(spellheartUsage(e.worn?.usage))return checkSpellheartEntry(runtime.find(r=>r.sourceId===e.sourceId),d);
  if(e.worn)return checkUseEntry(runtime.find(r=>r.sourceId===e.sourceId),d,rng);

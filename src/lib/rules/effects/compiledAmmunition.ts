@@ -67,7 +67,9 @@ function read(d:Raw):Omit<CompiledAmmunition,'source'|'traits'|'concentrate'>|un
  }
  return Object.keys(out).length>1?out:undefined;
 }
-const pieces=new Map<string,CompiledAmmunition>(itemEntries.flatMap(entry=>{
+// Read on first use: the outcome validator imports this module back.
+let pieces:ReadonlyMap<string,CompiledAmmunition>|undefined;
+const readPieces=()=>new Map<string,CompiledAmmunition>(itemEntries.flatMap(entry=>{
  const [action]=entry.actions,[effect]=action?.effects??[];
  if(!action?.effects.some(e=>e.type===ITEM_AMMUNITION))return [];
  const traits=(action.traits.action??[]).map(t=>t.id),facts=read(effect.data),record=lookupEquipment(entry.sourceId);
@@ -75,7 +77,7 @@ const pieces=new Map<string,CompiledAmmunition>(itemEntries.flatMap(entry=>{
  if(!facts||!record||action.effects.length!==1||costs!==1||concentrate===traits.includes('manipulate'))throw Error('Unsupported compiled ammunition: '+entry.sourceId);
  return [[entry.sourceId,{source:action.source,traits:record.t.map(t=>t.toLowerCase()),concentrate,...facts}] as const];
 }));
-export const compiledAmmunition=(sourceId:string|undefined):CompiledAmmunition|undefined=>sourceId===undefined?undefined:pieces.get(sourceId);
+export const compiledAmmunition=(sourceId:string|undefined):CompiledAmmunition|undefined=>sourceId===undefined?undefined:(pieces??=readPieces()).get(sourceId);
 
 /** Physical stock of published ammunition whose activation compiled in full. */
 export function specialAmmunitionStock(record:EquipmentRecord|undefined,id:string,quantity:number):ConsumableItem|undefined{

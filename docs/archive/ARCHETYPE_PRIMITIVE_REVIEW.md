@@ -2,7 +2,7 @@
 
 **Decision** — Keep the bounded mechanics. No new whole-feat DNI decisions. The existing Consult the Spirits (Rivethun Emissary) `feats:8cy4XIaSoL3UtpFq` exclusion covers open-ended questions, not the dedication or its focus spell. Never turn arbitrary questions into a generated answer or silently substitute a canned one.
 
-Reviewed against the pinned PF2e archive at `7d3884d3ef44`, [DNI register](../src/data/compendium/content-dni.json), [scan](INTEGRABILITY_SCAN.md) and [primitive inventory](https://github.com/drag0nblad3/pf2edm/blob/automation-reports/docs/MASTER_PRIMITIVE_INVENTORY.md). Scope is the residual work in #743, including the related already-registered options. This is a design review. Rows describe required behavior, not new registrations or executable coverage.
+Reviewed against the pinned PF2e archive at `7d3884d3ef44`, [DNI register](../../src/data/compendium/content-dni.json), [scan](../INTEGRABILITY_SCAN.md) and [primitive inventory](https://github.com/drag0nblad3/pf2edm/blob/automation-reports/docs/MASTER_PRIMITIVE_INVENTORY.md). Scope is the residual work in #743, including the related already-registered options. This is a design review. Rows describe required behavior, not new registrations or executable coverage.
 
 Of 68 distinct records, 54 were unflagged, nine suspect, three flagged for a ruling, one likely not integrable and one already DNI. The high-risk scan hit for Bond with Spirit reflects missing state and social language. A persisted relationship with an explicit willing target is bounded. Venture-Gossip uses a fixed week of downtime. Use published dragon choices and ordinary scent distance unless an authored variation exists. None of these requires inventing a narrative response.
 

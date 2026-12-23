@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
-import {resolve} from 'node:path';
 import type {ImportedFeat,CharacterSheet,CombatEncounterData} from '../src/types/pf2e';
 import type {RuleSource} from '../src/lib/rules/core/contracts';
 import type {RuntimeContext} from '../src/lib/rules/core/runtimeOwnership';
@@ -62,17 +61,14 @@ assert.equal(resolveContextualNumber({...ternary,args:[{constant:3},{fact:'missi
 assert.equal(resolveContextualNumber({...ternary,args:[{constant:3},{op:'divide',args:[{constant:1},{constant:0}]}]},scope).ok,false);
 assert.equal(resolveContextualNumber({...ternary,test:{operator:'unknown',args:[{constant:1},{constant:2}]}},scope).ok,false);
 
-// Real source slice from the independently pinned experiment. Local runs
-// without the optional sparse checkout still exercise the core above.
-const dir=process.env.PF2EDM_DERIVED_REFERENCE;
-if(dir){
+// Real source slice, pinned at the revision these cases were reviewed against.
+{
  type SourceRecord={id:string;name:string;file:string;system:{rules:Record<string,unknown>[]}};
- const load=(name:string)=>JSON.parse(readFileSync(resolve(dir,name),'utf8')) as {revision:string;records:SourceRecord[]};
- const builder=load('runtime-builder-derived-rules.json'),dying=load('runtime-dying-derived-rules.json');
- assert.equal(builder.revision,'7d3884d3ef447afbb4434ec4d0802cceaa615ac7');assert.equal(dying.revision,builder.revision);
+ const builder=JSON.parse(readFileSync(new URL('./pinned-derived-rules.fixture.json',import.meta.url),'utf8')) as {revision:string;records:SourceRecord[]};
+ assert.equal(builder.revision,'7d3884d3ef447afbb4434ec4d0802cceaa615ac7');
  const canny=builder.records.find(r=>r.id==='feats:i4yRvVwvXbGZDsD1')!;
- const toughness=dying.records.find(r=>r.id==='feats:AmP0qu7c5dlBSath')!;
- const diehard=dying.records.find(r=>r.id==='feats:I0BhPWqYf1bbzEYg')!;
+ const toughness=builder.records.find(r=>r.id==='feats:AmP0qu7c5dlBSath')!;
+ const diehard=builder.records.find(r=>r.id==='feats:I0BhPWqYf1bbzEYg')!;
  const hash=(x:unknown)=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
  const inventory=(r:SourceRecord)=>r.system.rules.map((raw,i)=>({id:r.id+'/rule:'+i,rawFingerprint:hash(raw)}));
  const sourceFor=(r:SourceRecord):RuleSource=>({id:r.id,name:r.name,kind:'feat',edition:'remaster',origin:'foundryvtt/pf2e@'+builder.revision+':'+r.file});
