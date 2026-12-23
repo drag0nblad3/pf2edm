@@ -43,7 +43,14 @@ export const SAVE_FORTUNE_GRANT='save-fortune-grant';
 export const SEE_UNSEEN_SOURCE='spells:jwK43yKsHTkJQvQ9';
 export const MAGIC_HIDE_SOURCE='spells:u2uSeH6YSbK1ajTy';
 export const INVISIBILITY_SIGHT='invisibility-sight';
-const concrete=new Set([...timedPropertySelectors,'attack-other-than-origin',INVISIBILITY_SIGHT,SAVE_FORTUNE_GRANT,SOUND_SUPPRESSION,VITALITY_HEALING_INCREMENT,FRIGHTENED_ACQUISITION_REDUCTION,TARGETING_CONCEALMENT_DC,'base-fly-speed','ac','perception','initiative','fortitude','reflex','will','attack','damage','land-speed','all-speeds','acrobatics','arcana','athletics','crafting','deception','diplomacy','intimidation','medicine','nature','occultism','performance','religion','society','stealth','survival','thievery']);
+export const DARKVISION_GRANT='darkvision-grant';
+export type GrantedMovement='fly'|'climb'|'swim';
+export const baseSpeedSelector=(mode:GrantedMovement)=>'base-'+mode+'-speed';
+export const landSpeedShareSelector=(mode:GrantedMovement)=>mode+'-speed-equals-land';
+export const baseSpeedSelectors=(['fly','climb','swim'] as const).map(baseSpeedSelector);
+/** Facts a spell grants for as long as it lasts: the owner of movement or sight asks for them by name. */
+export const grantedFactSelectors=[...(['fly','climb','swim'] as const).map(landSpeedShareSelector),DARKVISION_GRANT];
+const concrete=new Set([...timedPropertySelectors,'attack-other-than-origin',INVISIBILITY_SIGHT,SAVE_FORTUNE_GRANT,SOUND_SUPPRESSION,VITALITY_HEALING_INCREMENT,FRIGHTENED_ACQUISITION_REDUCTION,TARGETING_CONCEALMENT_DC,...baseSpeedSelectors,...grantedFactSelectors,'ac','perception','initiative','fortitude','reflex','will','attack','damage','land-speed','all-speeds','acrobatics','arcana','athletics','crafting','deception','diplomacy','intimidation','medicine','nature','occultism','performance','religion','society','stealth','survival','thievery']);
 const simpleConditions=new Set(['dazzled','blinded','deafened','fatigued','immobilized','fleeing']);
 const effectTraits=new Set(['emotion','fear','mental','poison','plant','wood','air','electricity','inhaled','light','visual','auditory','detection','revelation','scrying','illusion']);
 function boundPredicate(p:Predicate):boolean{
@@ -57,7 +64,11 @@ export function isCompiledSpeedPenaltyMember(m:CompiledMember):boolean{
 }
 /** A base Speed is a floor, not an additive bonus. Only the movement owner reads this selector. */
 export function isCompiledBaseSpeedMember(m:CompiledMember):boolean{
- return m?.kind==='modifier'&&m.type==='untyped'&&Number.isSafeInteger(m.value)&&m.value>=5&&m.value<=120&&m.value%5===0&&Array.isArray(m.selectors)&&m.selectors.length===1&&m.selectors[0]==='base-fly-speed'&&m.requiresEffectTraits===false&&'all' in m.predicate&&m.predicate.all.length===0;
+ return m?.kind==='modifier'&&m.type==='untyped'&&Number.isSafeInteger(m.value)&&m.value>=5&&m.value<=120&&m.value%5===0&&Array.isArray(m.selectors)&&m.selectors.length===1&&baseSpeedSelectors.includes(m.selectors[0])&&m.requiresEffectTraits===false&&'all' in m.predicate&&m.predicate.all.length===0;
+}
+/** A granted fact is there or not; it is no bonus to anything. */
+export function isCompiledGrantedFactMember(m:CompiledMember):boolean{
+ return m?.kind==='modifier'&&m.type==='untyped'&&m.value===1&&Array.isArray(m.selectors)&&m.selectors.length===1&&grantedFactSelectors.includes(m.selectors[0])&&m.requiresEffectTraits===false&&'all' in m.predicate&&m.predicate.all.length===0;
 }
 /** Typed penalty applies only when the actual opposing actor is not the grant's origin. */
 export function isCompiledRelativeAttackMember(m:CompiledMember):boolean{
@@ -108,7 +119,9 @@ export function validateCompiledEffect(d:CompiledEffectDefinition):string|undefi
    if(m.selectors.some(timedProperty)&&(!isCompiledTimedPropertyMember(m)||d.source.kind!=='spell'||d.members.length!==1||d.duration.kind!=='origin-start-or-elapsed'||d.duration.rounds>10))return 'Invalid finite property grant';
    if(m.selectors.some((s:unknown)=>s===INVISIBILITY_SIGHT||s===SAVE_FORTUNE_GRANT||s===SOUND_SUPPRESSION||s===VITALITY_HEALING_INCREMENT||s===FRIGHTENED_ACQUISITION_REDUCTION)&&(!isCompiledSpellEventValueMember(m)||d.source.kind!=='spell'||d.duration.kind!=='origin-start-or-elapsed'||d.duration.rounds>(m.selectors.includes(INVISIBILITY_SIGHT)?4800:10)||d.duration.seconds!==d.duration.rounds*6))return 'Invalid spell event value';
    if(m.selectors.includes(TARGETING_CONCEALMENT_DC)&&(!isCompiledTargetingConcealmentMember(m)||d.source.id!==BLUR_SOURCE||d.source.kind!=='spell'||d.duration.kind!=='origin-start-or-elapsed'||d.duration.rounds>10||d.duration.seconds!==d.duration.rounds*6))return 'Invalid targeting concealment grant';
-   if(m.selectors.includes('base-fly-speed')&&(!isCompiledBaseSpeedMember(m)||d.source.kind!=='spell'||d.duration.kind!=='next-turn-boundary'||d.duration.subject!=='origin'||d.duration.boundary!=='end'))return 'Invalid base Speed grant';
+   const thisTurn=d.duration.kind==='next-turn-boundary'&&d.duration.subject==='origin'&&d.duration.boundary==='end',timed=d.duration.kind==='origin-start-or-elapsed'&&d.duration.seconds===d.duration.rounds*6;
+   if(m.selectors.some((s:unknown)=>baseSpeedSelectors.includes(String(s)))&&(!isCompiledBaseSpeedMember(m)||d.source.kind!=='spell'||!thisTurn&&!timed))return 'Invalid base Speed grant';
+   if(m.selectors.some((s:unknown)=>grantedFactSelectors.includes(String(s)))&&(!isCompiledGrantedFactMember(m)||d.source.kind!=='spell'||!timed))return 'Invalid granted fact';
    if(m.requiresEffectTraits?!m.selectors.every((s:unknown)=>typeof s==='string'&&['fortitude','reflex','will'].includes(s)):!('all' in m.predicate&&m.predicate.all.length===0))return 'Unbound effect predicate';
   }else if(m.kind==='damage-defense'){
    if(!validCompiledDefense(m))return 'Invalid damage defense member';

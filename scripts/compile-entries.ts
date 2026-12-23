@@ -331,7 +331,9 @@ function linkedSpell(d:SourceDoc,effect:SourceDoc,source:RuleSource,override:Ent
  const text=plain(String(system.description?.value).replace(/<p>\s*@UUID\[Compendium\.pf2e\.spell-effects\.Item\.[^\]]*\](?:\{[^}]*\})?\s*<\/p>/g,'')),reviewed=override?.unplayed??[];
  const said=[...override?.flavor??[],...reviewed];
  for(const sentence of said)if(!hasSentence(text,sentence))throw Error('Stale correction: '+d.id);
- const read=spellBenefit(d,effect,withoutFlavor(text,said).replace(/\s+/g,' ').trim());
+ // Light a review leaves out of play is left out of the effect and the words too.
+ const unlit=reviewed.some(s=>/\bcasts? (?:bright|dim) light\b/.test(s)),words=withoutFlavor(text,said).replace(unlit?/\blight\b/g:/(?!)/,' ').replace(/\s+/g,' ').trim();
+ const read=spellBenefit(d,unlit?{...effect,system:{...effect.system,rules:effect.system.rules.filter((r:{key?:unknown})=>r.key!=='TokenLight')}}:effect,words);
  if('refused' in read)return;
  return {status:'partial',rules:[],triggers:[],resources:[],
   unresolvedClauses:[awaitingVerification,...excludedClauses.map(c=>'Excluded clause (DNI): '+c),...[...read.unplayed,...reviewed].map(c=>notPlayed+c)],

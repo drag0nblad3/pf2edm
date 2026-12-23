@@ -109,7 +109,7 @@ export function take(rule:Rule,clauses:Clause[]):boolean{
  if(key==='Sense')return rule.predicate===undefined&&rule.range===undefined&&rule.acuity===undefined&&['darkvision','low-light-vision'].includes(String(rule.selector))&&cut([new RegExp('\\b'+words(String(rule.selector))+'\\b')]);
  if(key==='BaseSpeed'){
   const speed=baseSpeed(rule);
-  return !!speed&&cut([new RegExp('\\b'+rule.selector+' speed '+(speed.feet==='land-speed'?'equal to your (?:land )?speed':speed.atLeast?'(?:of '+speed.feet+' feet or your speed|equal to your speed or '+speed.feet+' feet), whichever is (?:greater|faster)':'of '+speed.feet+' feet'+(speed.atMost?' or your speed, whichever is lower':''))+'(?!,? or\\b)')]);
+  return !!speed&&cut([new RegExp('\\b'+(rule.selector==='fly'?'(?:you can soar through the air, gaining an? )?':'')+rule.selector+' speed '+(speed.feet==='land-speed'?'equal to your (?:land )?speed':speed.atLeast?'(?:of '+speed.feet+' feet or your speed|equal to your speed or '+speed.feet+' feet), whichever is (?:greater|faster)':'of '+speed.feet+' feet'+(speed.atMost?' or your speed, whichever is lower':''))+'(?!,? or\\b)')]);
  }
  if(key==='TempHP'&&rule.events===undefined)return rule.predicate===undefined&&cut([new RegExp('(?<!\\d)'+value+' temporary hit points(?!,? when\\b)')]);
  if(key==='TempHP')return everyTurn(rule)&&cut([new RegExp('\\b'+value+' temporary hit points when you [a-z ]+, and again at the start of each of your turns\\b')]);

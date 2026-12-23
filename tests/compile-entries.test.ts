@@ -349,6 +349,14 @@ console.log('Compiled entries from the archive: '+all.length+' actions, feats an
  // A Heightened line nobody can read keeps the ranks below it.
  const odd=read('You gain resistance 5 to fire. Heightened (4th) You also glow.',[{key:'Resistance',type:'fire',value:5}])!;
  assert.deepEqual([odd.ranks.map(r=>r.rank),odd.unplayed.length],[[1,2,3],1]);
+ // Speeds and sight are settled in words, not numbers, and a later rank may reach someone else.
+ const land='@actor.system.movement.speeds.land.value',fly=(value:unknown)=>[{key:'BaseSpeed',selector:'fly',value}],wings='You gain a fly Speed of 60 feet or your Speed, whichever is faster.';
+ assert.deepEqual(read(wings,fly('max(60,'+land+')'))!.ranks[0].grants,[{kind:'speed',movement:'fly',feet:60,atLeast:'land-speed'}]);
+ assert.deepEqual(read('The target gains a fly Speed equal to its Speed.',fly(land),touch)!.ranks[0].grants,[{kind:'speed',movement:'fly',feet:'land-speed'}]);
+ for(const [text,value] of [[wings,'max(50,'+land+')'],[wings,'min(60,'+land+')'],['You gain a climb Speed equal to your Speed.',land]] as const)assert.equal(read(text,fly(value)),undefined,text+value);
+ const sight=read("You gain darkvision. Heightened (3rd) The spell's range is touch and it targets 1 willing creature. Heightened (5th) The spell's range is touch and it targets 1 willing creature. The duration is until the next time you make your daily preparations.",[{key:'Sense',selector:'darkvision'}])! as unknown as {ranks:{seconds:number;reach?:object}[]};
+ assert.deepEqual([1,2,3,4].map(i=>[sight.ranks[i].seconds,sight.ranks[i].reach]),[[60,undefined],[60,{target:'creature',rangeFt:5}],[60,{target:'creature',rangeFt:5}],[86400,{target:'creature',rangeFt:5}]]);
+ assert.equal(read('You gain darkvision.',[{key:'Sense',selector:'scent'}]),undefined);
  // The target's gain is not the caster's.
  const bonus=[{key:'FlatModifier',selector:'ac',type:'status',value:1}];
  assert.ok(read('The target gains a +1 status bonus to AC.',bonus,touch));

@@ -437,16 +437,18 @@ console.log('Compiled content fuzzer: '+report.executable.trials+' live trials a
 // to the pinned spell and its effect, so changing either is caught.
 {
  const live=runtime.filter(e=>e.actions[0]?.effects[0]?.type==='spell.timed-benefit');
- assert.ok(live.length>=11);
+ assert.ok(live.length>=17);
  for(const e of live){
   const spell=docs.find(d=>d.id===e.sourceId)!,all=docs.filter(d=>d.pack==='spell-effects'),linked=/spell-effects\.Item\.([^\]]+)\]/.exec(spell.system.description.value)![1];
-  const run=(d:SourceDoc,effects:readonly SourceDoc[]=all)=>checkSpellEntry(e,d,rng(),40,effects).failures.length;
+  const run=(d:SourceDoc,effects:readonly SourceDoc[]=all)=>checkSpellEntry(e,d,rng(),40,effects,true).failures.length;
   assert.equal(run(spell),0,spell.name);
   const edited=(edit:(system:SourceDoc['system'])=>void)=>{const d=structuredClone(spell);edit(d.system);return d;};
   assert.ok(run(edited(s=>{s.duration.value='7 hours';})),spell.name+' duration');
   assert.ok(run(edited(s=>{s.time.value=String(3-Number(s.time.value));})),spell.name+' cost');
   const effect=all.find(d=>d.name===linked)!;
-  for(const [i,rule] of effect.system.rules.entries())for(const other of [{...rule,value:rule.value+(typeof rule.value==='string'?'+1':1)},undefined]){
+  // A sense and a Speed differ by what they are, not by a bonus; light is listed as not played.
+  const changed=(rule:{key:string;value?:unknown;selector?:string}):object=>rule.key==='Sense'?{...rule,selector:'scent'}:rule.key==='BaseSpeed'?{...rule,selector:rule.selector==='fly'?'climb':'fly'}:{...rule,value:typeof rule.value==='string'?rule.value+'+1':Number(rule.value)+1};
+  for(const [i,rule] of effect.system.rules.entries())if(rule.key!=='TokenLight')for(const other of [changed(rule),undefined]){
    const rules=[...effect.system.rules];
    if(other)rules[i]=other;else rules.splice(i,1);
    assert.ok(run(spell,[{...effect,system:{...effect.system,rules}}]),spell.name+' rule '+i);
