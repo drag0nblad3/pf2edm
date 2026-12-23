@@ -1,0 +1,287 @@
+import type {DegreeOfSuccess,SaveKey,SkillKey} from '../../../types/pf2e';
+import type {RuleContext,RuleElement,RuleSource} from '../core/contracts';
+import {RuleRegistry} from '../core/ruleRegistry';
+import type {DegreeAdjustment} from '../resolution/checks';
+import {adjustNumericModifiers,type NumericModifier,type NumericModifierAdjustment} from '../resolution/modifiers';
+import {acquiredClassFeatureEdges,passiveClassEdgeFeat} from '../../compendium/classFeatureIdentity';
+import {lookupCompendiumFeat} from '../../pf2eRulesCompendium';
+import {adoptedAncestryChoice,matchesAncestryFeat} from '../../ancestryFeatSlots';
+import {admissibleOwnedValue,ownerFormulaFacts} from './ownedValueFacts';
+import {ownedChoiceValue} from './ownedChoiceGrants';
+import {ownedInventoryRevision,verifiedOwnedRecord} from './ownedRuleAdmission';
+import type {FeatOwner,SourceRecord} from './runtimeModifiers';
+
+/** One reader for the check bonuses and degree of success changes that owned
+ * feats and class features publish as Foundry rule elements.
+ *
+ * Every rule is judged on its own: it plays only when each part of its
+ * predicate is known at this check and the whole predicate is true. A fact
+ * the caller cannot state is unknown, never false, so a rule that needs it
+ * stays silent. Player-toggled options are never assumed. */
+export interface OwnedCheck {
+ kind:'save'|'skill'|'perception';
+ statistic:SaveKey|SkillKey|'perception'|'lore';
+ /** Native or authored action slug of the check being rolled. */
+ action?:string;
+ targetTraits?:readonly string[];
+ originTraits?:readonly string[];
+ /** Traits of the effect being resisted or examined. */
+ effectTraits?:readonly string[];
+ inflicts?:readonly string[];
+ magical?:boolean;
+ spell?:boolean;
+ damaging?:boolean;
+ targetLevel?:number;
+ targetState?:string;
+ distanceFt?:number;
+ /** Proficiency bonus (0, 2, 4, 6 or 8) of the statistic. */
+ rank?:number;
+}
+export type OwnedCheckOwner=FeatOwner&{
+ traits?:readonly string[];
+ conditions?:readonly {name:string;value?:number}[];
+ persistentConditions?:readonly {name:string;value?:number}[];
+ skillRanks?:Partial<Record<string,number>>;
+ skills?:Partial<Record<string,number|{profRank?:number}>>;
+ shieldRaised?:boolean;
+ ancestry?:string;heritage?:string;playerAncestry?:string;playerHeritage?:string;
+};
+type Rule=Record<string,unknown>;
+type OwnedRule={rule:Rule;index:number;record:SourceRecord};
+type Truth=boolean|undefined;
+
+const registry=new RuleRegistry();
+const lower=(s:string)=>s.trim().toLowerCase();
+const slugify=(s:string)=>lower(s).replace(/['’]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+const list=(v:unknown):readonly unknown[]=>Array.isArray(v)?v:[v];
+
+/** Authored and board names of an action, as Foundry spells it. */
+const actionAliases:Readonly<Record<string,string>>={
+ 'make-impression':'make-an-impression','make-impression-noble':'make-an-impression',
+ 'identify-magic-item':'identify-magic','identify-magic-oddity':'identify-magic',
+ 'track-settlement':'track','track-full-speed':'track','force-open-pry':'force-open',
+ 'lie-faith-membership':'lie','first-aid':'administer-first-aid',
+};
+export function foundryActionSlug(action:string|undefined):string|undefined{
+ if(!action||action==='rolled-skill')return undefined;
+ const a=action.replace(/^basic:/,'');
+ return actionAliases[a]??a.replace(/^(recall-knowledge|decipher-writing|gather-information|impersonate)-.+$/,'$1');
+}
+const attackActions=new Set(['disarm','escape','force-open','grapple','reposition','shove','trip']);
+const traditions=['arcane','divine','occult','primal'];
+/** Bare roll options that Foundry copies from the traits of the effect. */
+const bareEffectTraits=new Set(['air','arcane','auditory','cold','curse','darkness','death','disease','divine','earth','electricity','emotion','fear','fire','force',
+ 'illusion','incapacitation','inhaled','light','linguistic','mental','occult','olfactory','poison','polymorph','possession','primal','shadow','sleep','sonic','visual','void','water']);
+const conditionSlugs=new Set(['blinded','clumsy','concealed','confused','controlled','dazzled','deafened','doomed','drained','dying','enfeebled','fascinated','fatigued','fleeing',
+ 'frightened','grabbed','hidden','immobilized','invisible','off-guard','paralyzed','petrified','prone','quickened','restrained','sickened','slowed','stunned','stupefied','unconscious','undetected','wounded']);
+const rankNames=['untrained','trained','expert','master','legendary'];
+
+/** Truth of one roll option at this check; undefined when nobody states it. */
+function optionTruth(option:string,owner:OwnedCheckOwner,check:OwnedCheck):Truth{
+ const among=(values:readonly string[]|undefined,value:string):Truth=>values?.some(v=>slugify(v)===value||lower(v)===value)??(values?false:undefined);
+ const action=foundryActionSlug(check.action);
+ const [head,second,...rest]=option.split(':'),tail=rest.join(':');
+ if(head==='action'&&second!=='trait'&&!tail)return action===undefined?undefined:action===second;
+ if(option==='attack')return action===undefined||check.kind!=='skill'?undefined:attackActions.has(action);
+ if(head==='target'&&second==='trait')return among(check.targetTraits,tail);
+ if(head==='origin'&&second==='trait')return among(check.originTraits,tail);
+ if(head==='target'&&second==='condition')return check.targetState===undefined||!['hidden','undetected'].includes(tail)?undefined:check.targetState===tail;
+ if(head==='item'&&second==='trait')return among(check.effectTraits,tail);
+ if(head==='inflicts'&&conditionSlugs.has(second))return among(check.inflicts,second);
+ if(option==='magical'||option==='item:magical'){
+  if(check.magical!==undefined||check.spell===true)return check.magical===true||check.spell===true;
+  return check.effectTraits?.some(t=>lower(t)==='magical'||traditions.includes(lower(t)))||undefined;
+ }
+ if(option==='spell'||option==='item:type:spell')return check.spell;
+ if(option==='damaging-effect')return check.damaging;
+ if(bareEffectTraits.has(option))return among(check.effectTraits,option);
+ const conditions=owner.conditions??owner.persistentConditions;
+ if(head==='self'&&second==='condition'){
+  if(tail==='persistent-damage')return conditions?.some(c=>/^persistent\b/i.test(c.name));
+  return conditionSlugs.has(tail)?conditions?.some(c=>slugify(c.name)===tail&&(c.value??1)>0):undefined;
+ }
+ if(option==='self:effect:raise-a-shield')return owner.shieldRaised;
+ if(head==='self'&&second==='trait')return among(owner.traits,tail);
+ if(head==='class'&&second)return owner.className===undefined?undefined:slugify(owner.className)===second;
+ if(head==='feat'&&second)return owner.feats?.some(f=>slugify(f.name)===second);
+ if(head==='proficiency'&&rankNames.includes(second))return check.rank===undefined?undefined:rankNames[check.rank/2]===second;
+ return undefined;
+}
+function quantity(value:unknown,owner:OwnedCheckOwner,check:OwnedCheck):number|undefined{
+ if(typeof value==='number')return value;
+ if(value==='self:level')return owner.level;
+ if(value==='target:level')return check.targetLevel;
+ if(value==='target:distance')return check.distanceFt;
+ const skill=typeof value==='string'&&/^skill:([a-z]+):rank$/.exec(value);
+ return skill?ownerFormulaFacts(owner)['self:skill:'+skill[1]+':rank']:undefined;
+}
+/** Three-valued Foundry predicate: unknown facts never decide a statement. */
+function truth(p:unknown,owner:OwnedCheckOwner,check:OwnedCheck):Truth{
+ const all=(xs:readonly unknown[]):Truth=>{const v=xs.map(x=>truth(x,owner,check));return v.includes(false)?false:v.includes(undefined)?undefined:true;};
+ const any=(xs:readonly unknown[]):Truth=>{const v=xs.map(x=>truth(x,owner,check));return v.includes(true)?true:v.includes(undefined)?undefined:false;};
+ const no=(v:Truth):Truth=>v===undefined?undefined:!v;
+ if(typeof p==='string')return optionTruth(p,owner,check);
+ if(Array.isArray(p))return all(p);
+ if(!p||typeof p!=='object'||Object.keys(p).length!==1)return undefined;
+ const [op,arg]=Object.entries(p)[0];
+ if(op==='not')return no(truth(arg,owner,check));
+ if(!Array.isArray(arg))return undefined;
+ if(op==='and')return all(arg);
+ if(op==='or')return any(arg);
+ if(op==='nor')return no(any(arg));
+ if(op==='nand')return no(all(arg));
+ if(['gte','gt','lte','lt','eq'].includes(op)&&arg.length===2){
+  const [a,b]=arg.map(x=>quantity(x,owner,check));
+  if(a===undefined||b===undefined)return undefined;
+  return op==='gte'?a>=b:op==='gt'?a>b:op==='lte'?a<=b:op==='lt'?a<b:a===b;
+ }
+ return undefined;
+}
+/** An ancestry feat works only for a creature of that ancestry or one that
+ * adopted it, and only from an assigned ancestry slot. A sheet that states no
+ * ancestry is not judged. */
+function ancestryHolds(owner:OwnedCheckOwner,feat:NonNullable<FeatOwner['feats']>[number]):boolean{
+ const ancestry=owner.playerAncestry??owner.ancestry;
+ if(feat.category!=='Ancestry'||!ancestry)return true;
+ if(!('slot' in feat&&feat.slot))return false;
+ const traits=lookupCompendiumFeat(feat.name)?.t;
+ return !traits||matchesAncestryFeat(traits,ancestry,owner.playerHeritage??owner.heritage??'')||
+  (owner.feats??[]).some(f=>{const adopted=adoptedAncestryChoice(f.name)??(/^adopted ancestry$/i.test(f.name.trim())?f.extra:undefined);return !!adopted&&traits.some(t=>lower(t)===lower(adopted));});
+}
+const kinds=new Set(['FlatModifier','AdjustModifier','AdjustDegreeOfSuccess']);
+/** Conditions the printed text states but the Foundry predicate leaves to the
+ * table. They join the predicate, so one that no consumer can state yet keeps
+ * the source silent instead of granting more than the text does. */
+const printedConditions:Readonly<Record<string,readonly unknown[]>>={
+ 'feats:wbS8f7R7KqHkwOzM':['self:in-claimed-territory'], // Sacral Lord
+ 'feats:YhnzFJpIxcYb3Va3':['self:wearing-sharkskin'], // Sharkskin Grip
+ 'feats:lLYn6GtAbyns0ENC':['self:underwater'], // Slippery As An Eel
+ 'feats:ELdUj5ihdivlgb3H':['self:meditating-with-crystal'], // Crystal Keeper Dedication
+ 'feats:0Bu48kn3Deq9gHQE':['target:crop-member'], // Practiced Guidance
+ 'feats:GhBZU3qjq4JnVKjB':['check:requires-training'], // Innate Understanding
+ 'feats:X4T7pO25YgW5lHWJ':['self:using-own-blood'], // Vasodilation
+ 'feats:cgtVYaZRVaTIW4sk':['self:eidolon'], // Spell-Repelling Form
+ 'feats:KNMKhrpOLb5X6RaX':['self:horse-companion'], // Horselord's Bond
+ 'feats:PPSH5vdf90KC95jJ':['action:recall-knowledge'], // Reveal Beasts
+ 'feats:z5meCd4ZidBAPtUt':['target:trait:humanoid'], // You're So Cute!
+ 'feats:vuApM8xHOZs4o6oS':[{not:'proficiency:untrained'}], // Spellmaster Dedication
+};
+const holds=(r:OwnedRule,owner:OwnedCheckOwner,check:OwnedCheck):Truth=>truth([...list(r.rule.predicate??[]),...printedConditions[r.record.id]??[]],owner,check);
+const memo=new WeakMap<object,Map<string,readonly OwnedRule[]>>();
+const noFeats:NonNullable<FeatOwner['feats']>=[];
+/** Check rules of every passive source this player character owns: exact feat
+ * identities plus the class features its class and level always grant. */
+function ownedRules(owner:OwnedCheckOwner):readonly OwnedRule[]{
+ if(owner.side!==undefined&&owner.side!=='pc'||owner.masterCombatantId)return [];
+ const feats=owner.feats??noFeats,key=JSON.stringify([owner.className,owner.level,owner.playerSubclass,owner.playerSpecials,owner.playerAncestry??owner.ancestry,owner.playerHeritage??owner.heritage,ownerFormulaFacts(owner)]);
+ const cache=memo.get(feats)??memo.set(feats,new Map()).get(feats)!;
+ const hit=cache.get(key);if(hit)return hit;
+ const mandatory=owner.className&&owner.level!==undefined?acquiredClassFeatureEdges(owner.className,owner.level).flatMap(e=>passiveClassEdgeFeat(e)??[]):[];
+ const seen=new Set<string>(),out:OwnedRule[]=[];
+ for(const feat of [...feats,...mandatory]){
+  const found=verifiedOwnedRecord(owner,feat);
+  if(!found||'code' in found||seen.has(found.record.id)||!ancestryHolds(owner,feat))continue;
+  const record=found.record;seen.add(record.id);
+  if(record.type!=='feat'||record.parentId||record.system.actionType.value!=='passive'||!['ORC','OGL'].includes(record.publication?.license))continue;
+  for(const [index,rule] of record.system.rules.entries())if(rule.ignored!==true&&kinds.has(String(rule.key)))out.push({rule,index,record});
+ }
+ cache.set(key,out);
+ return out;
+}
+const domains=(check:OwnedCheck):readonly string[]=>check.kind==='save'?['saving-throw',check.statistic]:
+ check.kind==='perception'?['perception','perception-check','check']:
+ check.statistic==='lore'?['lore','lore-skill-check','skill-check','check']:[check.statistic,check.statistic+'-check','skill-check','check'];
+/** The one selector value a saved class choice supplies, such as Path to Perfection's save. */
+const selectors=(rule:Rule,record:SourceRecord,owner:FeatOwner)=>list(rule.selector??rule.selectors).map(s=>{
+ const flag=typeof s==='string'&&/^\{item\|flags\.system\.rulesSelections\.([A-Za-z0-9]+)\}$/.exec(s);
+ return flag?ownedChoiceValue(owner,record,flag[1]):s;
+});
+const reaches=(r:OwnedRule,owner:OwnedCheckOwner,check:OwnedCheck)=>{
+ const names=domains(check);
+ return selectors(r.rule,r.record,owner).some(s=>typeof s==='string'&&names.includes(s));
+};
+const only=(rule:Rule,fields:readonly string[])=>Object.keys(rule).every(k=>fields.includes(k));
+const sourceOf=(r:SourceRecord):RuleSource=>({id:r.id,kind:'feat',name:r.name,edition:r.publication.remaster?'remaster':'legacy',origin:'foundryvtt/pf2e@'+ownedInventoryRevision+':'+r.file});
+const modes=['add','subtract','multiply','upgrade','downgrade','override'];
+/** Settles a literal or owner-formula value through the shared handlers. */
+function settledValue(r:OwnedRule,owner:OwnedCheckOwner,value:unknown):number|undefined{
+ if(typeof value==='number')return Number.isSafeInteger(value)?value:undefined;
+ if(!admissibleOwnedValue(value))return undefined;
+ const element:RuleElement={id:r.record.id+'/rule:'+r.index,source:sourceOf(r.record),type:'FlatModifier',data:{selector:'owned-value',type:'untyped',value:value as string}};
+ const context:RuleContext={actorId:owner.id,targetIds:[],actionId:'owned-value',source:{id:'owned-value',kind:'basic',name:'Owned value'},traits:{},options:[],facts:ownerFormulaFacts(owner)};
+ return registry.collect([element],context).modifiers[0]?.value;
+}
+/** Conditional typed bonuses and penalties. Unconditional ones are already in
+ * the sheet total and are never added again. Same-type bonuses do not stack,
+ * so a feat that also has a native rule still counts once. */
+export function ownedCheckModifiers(owner:OwnedCheckOwner,check:OwnedCheck):NumericModifier[]{
+ const rules=ownedRules(owner).filter(r=>(r.rule.key==='FlatModifier'||r.rule.key==='AdjustModifier')&&reaches(r,owner,check));
+ return rules.flatMap(r=>{
+  const {rule}=r;
+  if(rule.key!=='FlatModifier'||!only(rule,['key','selector','type','value','predicate','slug','label','hideIfDisabled','ignored'])||
+   !['circumstance','status','item'].includes(String(rule.type))||!Array.isArray(rule.predicate)||!rule.predicate.length||holds(r,owner,check)!==true)return [];
+  const value=settledValue(r,owner,rule.value);
+  if(!value)return [];
+  const modifier:NumericModifier={source:r.record.id,type:rule.type as NumericModifier['type'],value};
+  const adjusting=typeof rule.slug==='string'?rules.filter(a=>a.rule.key==='AdjustModifier'&&a.rule.slug===rule.slug):[];
+  const adjustments:NumericModifierAdjustment[]=[];
+  for(const a of adjusting){
+   const applies=holds(a,owner,check);
+   if(applies===false)continue;
+   const amount=settledValue(a,owner,a.rule.value);
+   // An adjustment nobody can settle leaves the bonus unknown.
+   if(applies===undefined||amount===undefined||!modes.includes(String(a.rule.mode)))return [];
+   adjustments.push({id:a.record.id+'/rule:'+a.index,priority:0,target:{source:modifier.source},mode:a.rule.mode,value:amount,reason:a.record.name} as NumericModifierAdjustment);
+  }
+  return adjustments.length?adjustNumericModifiers([modifier],adjustments).candidates.map(m=>({source:m.source,type:m.type,value:m.value})):[modifier];
+ });
+}
+const ladder:readonly DegreeOfSuccess[]=['criticalFailure','failure','success','criticalSuccess'];
+function shifted(adjustment:unknown,degree:DegreeOfSuccess):DegreeOfSuccess|undefined{
+ if(!adjustment||typeof adjustment!=='object')return undefined;
+ const change=(adjustment as Record<string,unknown>)[degree]??(adjustment as Record<string,unknown>).all,at=ladder.indexOf(degree);
+ switch(change){
+  case 'one-degree-better':return ladder[Math.min(3,at+1)];
+  case 'one-degree-worse':return ladder[Math.max(0,at-1)];
+  case 'two-degrees-better':return ladder[Math.min(3,at+2)];
+  case 'two-degrees-worse':return ladder[Math.max(0,at-2)];
+  case 'to-critical-success':return 'criticalSuccess';
+  case 'to-success':return 'success';
+  case 'to-failure':return 'failure';
+  case 'to-critical-failure':return 'criticalFailure';
+  default:return undefined;
+ }
+}
+/** The degree owned rules turn the rolled degree into. Changes read the
+ * original roll and never build on each other; the best one stands, except
+ * that a published drawback applies when nothing improves the result. */
+export function ownedCheckDegree(owner:OwnedCheckOwner,check:OwnedCheck,rolled:DegreeOfSuccess):{degree:DegreeOfSuccess;source?:string}{
+ let best:{degree:DegreeOfSuccess;source?:string}={degree:rolled};
+ for(const r of ownedRules(owner)){
+  if(r.rule.key!=='AdjustDegreeOfSuccess'||!only(r.rule,['key','selector','adjustment','predicate','type','ignored'])||!reaches(r,owner,check)||
+   holds(r,owner,check)!==true)continue;
+  const degree=shifted(r.rule.adjustment,rolled);
+  if(degree===undefined||degree===rolled)continue;
+  const better=ladder.indexOf(degree)>ladder.indexOf(rolled),bestBetter=ladder.indexOf(best.degree)>ladder.indexOf(rolled);
+  if(best.source===undefined||better&&(!bestBetter||ladder.indexOf(degree)>ladder.indexOf(best.degree)))best={degree,source:r.record.id};
+ }
+ return best;
+}
+/** A rolled skill check whose native changes are already settled: owned rules
+ * read the original roll, and only when nothing else changed it. */
+export function ownedSkillDegree(owner:OwnedCheckOwner,statistic:SkillKey,action:string,rolled:DegreeOfSuccess,settled=rolled,target?:{traits?:readonly string[];level?:number}):DegreeOfSuccess{
+ return settled!==rolled?settled:ownedCheckDegree(owner,{kind:'skill',statistic,action,rank:owner.skillRanks?.[statistic],targetTraits:target?.traits,targetLevel:target?.level},rolled).degree;
+}
+/** The same changes for a consumer that settles a list of adjustments, best
+ * starting result first so that one change never feeds the next. A row the
+ * consumer already has for a starting result is kept as it is, and so are
+ * `settled` sources, whose own rows read more of the printed text. */
+export function withOwnedDegrees(owner:OwnedCheckOwner,check:OwnedCheck,existing:readonly DegreeAdjustment[],settled:ReadonlySet<string>=new Set()):DegreeAdjustment[]{
+ const added=[...ladder].reverse().flatMap<DegreeAdjustment>(from=>{
+  const {degree,source}=ownedCheckDegree(owner,check,from);
+  return source&&!settled.has(source)&&!existing.some(a=>a.from===undefined||a.from===from)?[{source,from,to:degree}]:[];
+ });
+ if(!added.length)return [...existing];
+ const at=(a:DegreeAdjustment)=>a.from===undefined?-1:ladder.indexOf(a.from);
+ return [...existing,...added].sort((a,b)=>at(b)-at(a));
+}
