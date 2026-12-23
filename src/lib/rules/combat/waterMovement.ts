@@ -1,3 +1,4 @@
+import {ownedRuleSpeed} from '../imports/ownedSpeedRules';
 import {liveGrantedSpeed,liveSpeedEqualsLand} from '../integration/liveCompiledEffects';
 import {floodedRiverAttack} from '../../earlyClassFeatures';
 import {classFeatSwimSpeed,ownsStudentOfWater} from './classFeatPassives';
@@ -114,7 +115,7 @@ export function permanentPcSwimSpeed(actor:SwimOwner):number|undefined{
 export function reviewedSwimSpeed(actor:Combatant):number|undefined{
  const construct=actor.side==='pc'&&isPrototypeConstruct(actor)&&hasModification(actor,'amphibious-construction')?25:undefined;
  const native=ownedMonsterSwimSpeed(actor);
- const speeds=[actor.alternateSpeeds?.swim,permanentPcSwimSpeed(actor),timedConsumableSwimSpeed(actor.conditions),liveGrantedSpeed(actor,'swim'),commanderTrainingSpeed(actor,NAVAL_TRAINING)].filter((n):n is number=>n!==undefined);
+ const speeds=[actor.alternateSpeeds?.swim,permanentPcSwimSpeed(actor),ownedRuleSpeed(actor,'swim'),timedConsumableSwimSpeed(actor.conditions),liveGrantedSpeed(actor,'swim'),commanderTrainingSpeed(actor,NAVAL_TRAINING)].filter((n):n is number=>n!==undefined);
  const granted=speeds.length?Math.max(...speeds):undefined;
  const intrinsic=construct??native;
  return intrinsic===undefined?granted:Math.max(intrinsic,granted??0);

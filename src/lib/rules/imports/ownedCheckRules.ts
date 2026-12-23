@@ -47,7 +47,7 @@ export type OwnedCheckOwner=FeatOwner&{
  ancestry?:string;heritage?:string;playerAncestry?:string;playerHeritage?:string;
 };
 type Rule=Record<string,unknown>;
-type OwnedRule={rule:Rule;index:number;record:SourceRecord};
+export type OwnedRule={rule:Rule;index:number;record:SourceRecord};
 type Truth=boolean|undefined;
 
 const registry=new RuleRegistry();
@@ -112,6 +112,8 @@ function quantity(value:unknown,owner:OwnedCheckOwner,check:OwnedCheck):number|u
  if(value==='self:level')return owner.level;
  if(value==='target:level')return check.targetLevel;
  if(value==='target:distance')return check.distanceFt;
+ const condition=typeof value==='string'&&/^self:condition:([a-z-]+)$/.exec(value);
+ if(condition)return (owner.conditions??owner.persistentConditions)?.reduce((n,c)=>slugify(c.name)===condition[1]?Math.max(n,c.value??1):n,0);
  const skill=typeof value==='string'&&/^skill:([a-z]+):rank$/.exec(value);
  return skill?ownerFormulaFacts(owner)['self:skill:'+skill[1]+':rank']:undefined;
 }
@@ -148,7 +150,7 @@ function ancestryHolds(owner:OwnedCheckOwner,feat:NonNullable<FeatOwner['feats']
  return !traits||matchesAncestryFeat(traits,ancestry,owner.playerHeritage??owner.heritage??'')||
   (owner.feats??[]).some(f=>{const adopted=adoptedAncestryChoice(f.name)??(/^adopted ancestry$/i.test(f.name.trim())?f.extra:undefined);return !!adopted&&traits.some(t=>lower(t)===lower(adopted));});
 }
-const kinds=new Set(['FlatModifier','AdjustModifier','AdjustDegreeOfSuccess']);
+const kinds=new Set(['FlatModifier','AdjustModifier','AdjustDegreeOfSuccess','BaseSpeed','Sense']);
 /** Conditions the printed text states but the Foundry predicate leaves to the
  * table. They join the predicate, so one that no consumer can state yet keeps
  * the source silent instead of granting more than the text does. */
@@ -166,6 +168,7 @@ const printedConditions:Readonly<Record<string,readonly unknown[]>>={
  'feats:z5meCd4ZidBAPtUt':['target:trait:humanoid'], // You're So Cute!
  'feats:vuApM8xHOZs4o6oS':[{not:'proficiency:untrained'}], // Spellmaster Dedication
 };
+const standing:OwnedCheck={kind:'skill',statistic:'athletics'};
 const holds=(r:OwnedRule,owner:OwnedCheckOwner,check:OwnedCheck):Truth=>truth([...list(r.rule.predicate??[]),...printedConditions[r.record.id]??[]],owner,check);
 const memo=new WeakMap<object,Map<string,readonly OwnedRule[]>>();
 const noFeats:NonNullable<FeatOwner['feats']>=[];
@@ -187,6 +190,12 @@ function ownedRules(owner:OwnedCheckOwner):readonly OwnedRule[]{
  }
  cache.set(key,out);
  return out;
+}
+/** Rules of one element kind whose whole predicate is known and true outside
+ * any check, with the selectors a saved choice supplies and a reader for its
+ * numbers. */
+export function ownedStandingRules(owner:OwnedCheckOwner,key:string):{rule:Rule;selectors:readonly unknown[];number:(value:unknown)=>number|undefined}[]{
+ return ownedRules(owner).filter(r=>r.rule.key===key&&holds(r,owner,standing)===true).map(r=>({rule:r.rule,selectors:selectors(r.rule,r.record,owner),number:value=>settledValue(r,owner,value)}));
 }
 const domains=(check:OwnedCheck):readonly string[]=>check.kind==='save'?['saving-throw',check.statistic]:
  check.kind==='perception'?['perception','perception-check','check']:

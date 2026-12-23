@@ -51,9 +51,10 @@ const rng=()=>new SeededRandom(3);
 // The live reaction Strikes run with no contradiction, the same way every time.
 const report=await fuzzAcrossCores(docs,entries,1,120);
 assert.deepEqual(report.failures,[]);
-// Every entry has its own seed, so order and neighbors change nothing. One doc in eight, both ways, shows it.
+// Every entry has its own seed, so order and neighbors change nothing. One doc in eight, both ways, shows it;
+// linked effects and runes stay, because items that name them are held to their text.
 {
- const some=docs.filter((d,i)=>i%8===0||d.pack==='equipment-effects'||d.pack==='spell-effects'||d.type==='spell'),ids=new Set(some.map(d=>d.id)),mine=entries.filter(e=>ids.has(e.sourceId.split('/item:')[0]));
+ const some=docs.filter((d,i)=>i%8===0||d.pack==='equipment-effects'||d.pack==='spell-effects'||d.type==='spell'||String((d.system as {usage?:{value?:unknown}}).usage?.value).startsWith('etched-onto-')),ids=new Set(some.map(d=>d.id)),mine=entries.filter(e=>ids.has(e.sourceId.split('/item:')[0]));
  const [forward,backward]=[await fuzzAcrossCores(some,mine,1,120),await fuzzAcrossCores([...some].reverse(),mine,1,120)],ran=new Set(mine.map(e=>e.sourceId));
  assert.ok(forward.executable.run>=60,String(forward.executable.run));
  assert.deepEqual(backward.executable,forward.executable,'order does not matter');
@@ -307,7 +308,7 @@ plays(checkRuneEntry,publishedRune,[
  ['equipment:hnbbqvzYDyhDiJnf',{extra:['1d4',undefined]},/damage is/],['equipment:hnbbqvzYDyhDiJnf',{types:[['humanoid']]},/creature types/],['equipment:hg3IogR8ue2IWwgS',{on19:undefined},/damage is/],['equipment:KnZL0xPWDzQx9vWQ',{quickened:undefined},/quickened by it/],
  ['equipment:oVrVzML63VFvVfKk',{critical:[{name:'Enfeebled',value:1,undead:true}]},/target is/],['equipment:LwQb7ryTC8FlOXgX',{persistent:{formula:'1d6',type:'vitality',undead:false,criticalOnly:false}},/target is/],['equipment:JQdwHECogcTzdd8R',{touch:undefined},/ghost touch is true/],
  ['equipment:r28DjJEjF6jvCcfb',{merciful:undefined},/nonlethal is true/],['equipment:NVst7e69agGG9Qwd',{arc:1},/arcs to 2 creatures/],['equipment:NVst7e69agGG9Qwd',{arc:undefined},/asked without a reason/],['equipment:r28DjJEjF6jvCcfb',{critical:[]},/target is/],['equipment:Wm0X7Pfd1bfocPSv',{shield:'4d6'},/shield damage/],['equipment:M5M1WJ5KzbYfRGsY',{save:{dc:30,fail:{name:'Slowed',value:1,next:true}}},/target is/],
- ['equipment:DH0kB9Wbr5pDeunX',{gains:'unholy'},/whether it fits/],['equipment:DH0kB9Wbr5pDeunX',{special:[]},/damage is/],['equipment:LbdnZFlyLFdAE617',{special:[{trait:'fiend',formula:'1d4',type:'spirit'}]},/damage is/],['equipment:LbdnZFlyLFdAE617',{save:{dc:29,fail:{name:'Blinded',rounds:2,start:true}}},/Blinded rounds/],
+ ['equipment:DH0kB9Wbr5pDeunX',{gains:'unholy'},/whether it fits/],['equipment:DH0kB9Wbr5pDeunX',{special:[{trait:'unholy',formula:'1d4',type:'spirit',instead:true}]},/damage is/],['equipment:LbdnZFlyLFdAE617',{special:[{trait:'fiend',formula:'1d4',type:'spirit'}]},/damage is/],['equipment:LbdnZFlyLFdAE617',{save:{dc:29,fail:{name:'Blinded',rounds:2,start:true}}},/Blinded rounds/],
  ['equipment:RSZwUlCzUX7Nb4UA',{ignores:undefined},/damage is/],['equipment:TEa1oKZbwsOvC6TZ',{ignores:undefined},/damage/],['equipment:vQUIUAFOTOWj3ohh',{shield:'3d6'},/shield damage/],['equipment:Lb7F2BR9X9TF1vjX',{save:{dc:30,fail:{name:'Deafened',forever:true}}},/target is/],['equipment:fyiW23MFe8p06KL5',{persistent:{formula:'2d4',type:'void',undead:false,criticalOnly:false}},/target is/],
  ['equipment:QyR2zHM3tChs6I6M',{skill:{name:'diplomacy',value:3,only:['request','make-an-impression']}},/to request is 2, published 3/],['equipment:QyR2zHM3tChs6I6M',{skill:{name:'diplomacy',value:2}},/diplomacy is 0, published 2/],
  ['equipment:hGZNrPMdxsabNFLx',{recovery:{ordinary:5,assisted:1}},/assistance ends acid/],['equipment:9CAWAKkZE7dr4FlJ',{resistance:5},/damage from 20 acid is 10, published 15/],['equipment:kEy7Uc1VisizGgtf',{usage:'etched-onto-armor'},/whether it fits Chain Mail/],
