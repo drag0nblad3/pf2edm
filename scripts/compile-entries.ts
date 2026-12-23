@@ -10,7 +10,7 @@ import path from 'node:path';
 import {OVERCHARGE,inscriptionEffect,readInscription} from './entry-inscription';
 import {fileURLToPath} from 'node:url';
 import dni from '../src/data/compendium/content-dni.json';
-import type {ActionDefinition,CompiledEntry,CompiledResource,CompiledTrigger,EffectDefinition,Predicate,RuleCost,RuleElement,RuleSource,SourceKind} from '../src/lib/rules/core/contracts';
+import type {ActionDefinition,CompiledEntry,CompiledResource,CompiledTrigger,EffectDefinition,Json,Predicate,RuleCost,RuleElement,RuleSource,SourceKind} from '../src/lib/rules/core/contracts';
 import {validateCompiledEntry} from '../src/lib/rules/core/compiledEntryValidation';
 import {loadArchive} from './foundry-content-automation.mjs';
 import {loadLocalization} from './primitive-localization-source.mjs';
@@ -27,7 +27,7 @@ import {listedDistance,parseManeuver} from './entry-maneuver-grammar.mjs';
 import {maneuverAbility,STRIKE_MANEUVER} from '../src/lib/rules/imports/maneuverAbility';
 import {readSaveActivity} from './extract-prose-ir.mjs';
 import {readSaveAura} from './entry-save-aura';
-import {readCriticalRecharge,readStrikeSeries} from './entry-creature-strikes';
+import {readCriticalRecharge,readSpellSlots,readStrikeSeries} from './entry-creature-strikes';
 import {degreeCheck,passiveParts} from './literal-passive-rules.mjs';
 import {parseCreaturePassive} from './entry-passive-grammar.mjs';
 import {settledForms} from './entry-battle-form';
@@ -345,12 +345,12 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
  // Several of the creature's own Strikes in one activity, or what its critical hits recharge.
  const bare=root?.type==='npc'&&!override&&!traitIds.length&&JSON.stringify(unresolved)===JSON.stringify(pair)&&!resources.length&&!rules.length;
  const series=bare&&activation==='action'&&actions.length===1&&actions[0].costs.length===1&&actions[0].costs[0].amount===2?readStrikeSeries(text,(root.items??[]).filter(i=>i.type==='melee').map(i=>i.name),published):undefined;
- const recharge=bare&&activation==='passive'&&!actions.length?readCriticalRecharge(text,(root.items??[]).filter(i=>i.type==='action').map(i=>i.name),published):undefined;
+ const recharge=bare&&activation==='passive'&&!actions.length?readCriticalRecharge(text,(root.items??[]).filter(i=>i.type==='action').map(i=>i.name),published,readSpellSlots(root.items??[])):undefined;
  if(series){
   actions[0]={...actions[0],automation:'automated',target:{min:1,max:series.weapons.length,kind:'hostile-creature'},effects:[{id:d.id+'/strikes',type:'strike.series',data:{...series}}]};
   unresolved.splice(0,unresolved.length,awaitingVerification);
  }else if(recharge){
-  actions.push({id:d.id+'/action',source,traits:{action:[]},costs:[],automation:'automated',target:{min:0,max:0,kind:'self'},effects:[{id:d.id+'/recharge',type:'strike.critical-recharge',data:{ability:recharge.ability}}]});
+  actions.push({id:d.id+'/action',source,traits:{action:[]},costs:[],automation:'automated',target:{min:0,max:0,kind:'self'},effects:[{id:d.id+'/recharge',type:'strike.critical-recharge',data:{ability:recharge.ability,...(recharge.slots?{slots:recharge.slots as unknown as Json}:{})}}]});
   unresolved.splice(0,unresolved.length,awaitingVerification,...recharge.unplayed.map(c=>notPlayed+c));
  }else if(aura){
   const {mechanics,unplayed,...timing}=aura;

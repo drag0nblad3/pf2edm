@@ -12,7 +12,12 @@ export interface StrikeSeries {
  timing:'sequential'|'deferred';
 }
 /** What the creature's critical hits with a Strike make ready again. */
-export interface CriticalRecharge {sourceId:string;name:string;ability:string}
+export interface CriticalRecharge {sourceId:string;name:string;ability:string;
+ /** What it may regain a slot of instead. */
+ slots?:SpellSlots;
+}
+/** One pool of spontaneous slots of one rank: any use of one spell counts against all. */
+export interface SpellSlots {entryId:string;rank:number;count:number;dc:number;attack:number;tradition:string;spells:readonly {name:string;itemId:string;spellSourceId:string}[]}
 const read=<T>(type:string)=>new Map([...embeddedEntries].flatMap(([root,entries])=>{
  const rows=entries.flatMap(e=>{
   const action=e.actions[0],effect=action?.effects[0];

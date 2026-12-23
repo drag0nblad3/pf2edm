@@ -24,9 +24,11 @@ import {resolveAbilitySave,settleReviewedSaveAbilityOutcome} from './reviewedSav
 /** Auras that call for a save (Monster Core "Aura"): they cost no action and
  * act when a creature enters, or starts or ends its turn, inside them.
  *
- * Rulings. The creature's own side is used to it, as the glossary allows. An
- * aura met only on entry also reaches a creature it came to, at that creature's
- * next turn start or end, once in each fight. */
+ * An aura reaches whoever its text names: "a creature" includes the creature's
+ * own allies, "an enemy" does not. Rulings: allies of its own kind are used to
+ * it, as the glossary allows. An aura met only on entry also reaches an opponent
+ * it came to, at that opponent's next turn start or end, once in each fight;
+ * allies came with it and meet it only by entering. */
 export type AuraMoment='enter'|'start'|'end';
 export const AURA_MET='aura.met';
 type Geometry=SaveAbilityGeometry;
@@ -47,12 +49,17 @@ export function creatureSaveAuras(owner:Combatant,g:Pick<Geometry,'encounter'>):
    target:{kind:'area' as const,shape:'emanation' as const,rangeFt:m.radiusFt,sizeFt:m.radiusFt,includeOrigin:false}}];
  });
 }
+/** The glossary's exception: "its own kind or other creatures accustomed to the
+ * aura". Those are allies of the same stat block, or that give off the same aura. */
+const accustomed=(owner:Combatant,ally:Combatant,aura:SaveAura)=>publishedRoot(ally)===publishedRoot(owner)||!!ally.abilities?.some(a=>a.type==='passive'&&a.name===aura.name);
+const reaches=(owner:Combatant,c:Combatant,aura:SaveAura)=>owner.id!==c.id&&(owner.side!==c.side||!aura.mechanics.hostileOnly&&!accustomed(owner,c,aura));
 export interface AuraContact {readonly ownerId:string;readonly recipientId:string;readonly aura:Definition}
 /** Whose auras this creature meets now. `from` is the square a mover left. */
 export function auraContacts(state:readonly Combatant[],recipient:Combatant,moment:AuraMoment,g:Geometry,from?:Footprint):AuraContact[]{
  if(recipient.defeated||recipient.mergedFamiliar||recipient.currentHp<=0&&recipient.side!=='pc')return [];
- return state.flatMap(owner=>owner.side===recipient.side||owner.id===recipient.id?[]:creatureSaveAuras(owner,g).flatMap(aura=>{
-  const m=aura.aura.mechanics,entryOnly=m.on.every(x=>x==='enter');
+ return state.flatMap(owner=>owner.id===recipient.id?[]:creatureSaveAuras(owner,g).flatMap(aura=>{
+  if(!reaches(owner,recipient,aura.aura))return [];
+  const m=aura.aura.mechanics,entryOnly=owner.side!==recipient.side&&m.on.every(x=>x==='enter');
   const inside=(at:Footprint)=>creatureDistanceFt(owner,at)<=m.radiusFt&&!checkCreatureLine(owner,at,g.tileMap).blocked;
   if(!inside(recipient)||(moment==='enter'?!m.on.includes('enter')||!from||inside({...recipient,...from}):!m.on.includes(moment)&&!entryOnly))return [];
   const effects=recipient.sourceScopedEffects??[],clock={encounterId:g.encounter.id,nowSeconds:g.nowSeconds};
@@ -110,15 +117,15 @@ export function applyAuraMet(state:readonly Combatant[],change:StateChange,g:Geo
 /** "Or recovers from being sickened": immune like a creature that saved. */
 export function grantAuraRecovery(before:readonly Combatant[],after:Combatant[],nowSeconds:number|undefined):Combatant[]{
  if(nowSeconds===undefined)return after;
- const auras=after.flatMap(owner=>{const root=publishedRoot(owner);return root===undefined?[]:(compiledSaveAuras.get(root)??[]).filter(a=>a.mechanics.recovered&&a.mechanics.family&&a.mechanics.immunity).map(a=>({owner,m:a.mechanics}));});
+ const auras=after.flatMap(owner=>{const root=publishedRoot(owner);return root===undefined?[]:(compiledSaveAuras.get(root)??[]).filter(a=>a.mechanics.recovered&&a.mechanics.family&&a.mechanics.immunity).map(a=>({owner,a,m:a.mechanics}));});
  if(!auras.length)return after;
  return after.map(c=>{
   const was=before.find(b=>b.id===c.id);
   if(!was||c.defeated)return c;
   let effects=c.sourceScopedEffects;
-  for(const {owner,m} of auras){
+  for(const {owner,a,m} of auras){
    const name=m.recovered as ConditionName;
-   if(owner.side===c.side||!hasCondition(was,name)||hasCondition(c,name))continue;
+   if(!reaches(owner,c,a)||!hasCondition(was,name)||hasCondition(c,name))continue;
    effects=grantTemporaryImmunity(effects??[],{sourceId:familyId(m.family!),scope:m.immunity!.scope},c.id,owner.id,{kind:'elapsed',expiresAtSeconds:nowSeconds+m.immunity!.seconds},{nowSeconds});
   }
   return effects===c.sourceScopedEffects?c:{...c,sourceScopedEffects:effects};
