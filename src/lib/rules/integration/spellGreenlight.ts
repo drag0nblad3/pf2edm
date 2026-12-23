@@ -3,7 +3,7 @@ import {DEFAULT_FORCED_DIRECTION} from '../../compendium/primitiveDirectionChoic
 import {requiresPrimitiveDirectionChoice,requiresPrimitiveSecondaryRecipient,requiresPrimitiveActionTargets,requiresPrimitiveWeaponChoice,requiresPrimitiveCasterWeaponChoice,publishedCastChoices} from '../../compendium/primitiveSpellDisplay';
 import {weaponStrikeChoices} from './weaponStrikeProgram';
 import {basicTimedBuffCoverageIssues} from '../../compendium/basicTimedBuffSpells';
-import {compiledSpellCoverageIssues} from '../../compendium/compiledSpells';
+import {compiledAllyArea,compiledSpellCoverageIssues} from '../../compendium/compiledSpells';
 import type {Combatant,CombatEncounterData,SpellEntry} from '../../../types/pf2e';
 import type {ActionRequest} from '../core/contracts';
 import {SeededRandom} from '../core/transactionSupport';
@@ -16,7 +16,7 @@ import {availableCastCosts} from './spellCastVariants';
 import {planCastResources,planCastExecution} from './spellCastResources';
 import {primitiveSpellRow,primitiveEmanationTargets} from './primitiveSpellBinding';
 import {isBattleFormSpell} from './battleFormState';
-import {compiledMultiAreaSpellRequest,compiledAreaSpellRequest,compiledAllocatedSpellRequest,compiledEffectSpellRequest,executeCompiledEffectSpell,previewCompiledEffectSpell,resumeCompiledEffectSpell} from './atomicSpellEffect';
+import {compiledAllySpellRequest,compiledMultiAreaSpellRequest,compiledAreaSpellRequest,compiledAllocatedSpellRequest,compiledEffectSpellRequest,executeCompiledEffectSpell,previewCompiledEffectSpell,resumeCompiledEffectSpell} from './atomicSpellEffect';
 import {HERO_POINT} from './nativePrimitiveSpellAttack';
 import {hasSelfConditionSpellSource,selfConditionSpellBinding} from './selfConditionSpell';
 import {magicShieldHardnessFor} from './magicShieldBlock';
@@ -250,8 +250,12 @@ export function probeCasterSpells(casterIn:Combatant,programChoice?:string,only?
        if(primitiveProfile?.nativeOnly){modeIssues.add('bind:reviewed-primitive-preflight-rejected');break;}
        if(resolved.compiledEffect!==undefined){
         route='compiled-effect';
-        const recipient=resolved.targetType==='self'?caster:resolved.targetType==='singleAlly'?ally:foe;
-        const result=executeCompiledEffectSpell(snapshot,compiledEffectSpellRequest('greenlight:'+seed,selection,recipient.id),snapshot.revision,geometry,random,resolved);
+        // A cast that must name several creatures gets as many allies.
+        const recipient=resolved.targetType==='self'?caster:resolved.targetType==='singleAlly'?ally:foe,crowd=[ally,{...ally,id:'greenlight-ally-2',x:0,y:1},{...ally,id:'greenlight-ally-3',x:1,y:1}].slice(0,resolved.targetCount?.min??1),
+         held=crowd.length>1?initialCombatantSnapshot([caster,...crowd,foe]):snapshot,
+         request=compiledAllyArea(resolved)?compiledAllySpellRequest('greenlight:'+seed,selection,held.state,resolved,geometry):compiledEffectSpellRequest('greenlight:'+seed,selection,crowd.length>1?crowd.map(a=>a.id):recipient.id);
+        if(!request){modeIssues.add('probe:compiled-effect-no-ally-in-area');continue;}
+        const result=executeCompiledEffectSpell(held,request,held.revision,geometry,random,resolved);
         if(!ok(result.status))modeIssues.add('probe:compiled-effect-'+result.status+(('issues' in result&&result.issues?.[0])?': '+result.issues[0].message:''));
         else if(result.status==='completed'&&result.snapshot.state.find(c=>c.id===caster.id)?.actionsRemaining!==caster.actionsRemaining-cost)modeIssues.add('probe:incorrect-action-debit');
         for(const issue of [...compiledSpellCoverageIssues(resolved),...basicTimedBuffCoverageIssues(resolved,actualRank)])modeIssues.add(issue);

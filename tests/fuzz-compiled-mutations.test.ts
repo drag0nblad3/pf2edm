@@ -13,6 +13,7 @@ import {checkMutagenEntry,entryMutagenTable} from '../scripts/fuzz-mutagen-entri
 import {checkTreatmentEntry,publishedTreatment} from '../scripts/fuzz-treatment-entries';
 import {checkUtilityEntry,publishedUtility} from '../scripts/fuzz-utility-entries';
 import {battleFormCases} from './battle-forms.cases';
+import {savePenaltyCases,severalTargetSpellCases} from './several-target-spells.cases';
 import {publishedSpellRuleCases,timedSpellCases} from './published-spell-rules.cases';
 import {linkedEffect} from '../scripts/fuzz-dose-grants';
 import {checkItemEntry} from '../scripts/fuzz-item-entries';
@@ -500,7 +501,8 @@ assert.throws(()=>sourcePredicate([{gte:['a',1]}],new Set()),/No oracle/);
   const reword=(what:string,from:RegExp,to:string)=>{if(from.test(text))caught(what,s=>{s.description.value=text.replace(from,to);});};
   reword('half damage',/half damage/,'full damage');
   reword('condition value',/(\{(?:Frightened|Stunned|Sickened|Drained|Slowed|Stupefied|Enfeebled) )1\}/,'$14}');
-  reword('duration',/for 1 minute/,'for 2 rounds');
+  // In the degrees, not in what the caster gains.
+  reword('duration',/for 1 minute(?![^]*Critical Success)/,'for 2 rounds');
   reword('push',/pushed 5 feet/,'pushed 10 feet');
   reword('targets',/up to (?:five|10) creatures/,'up to 3 creatures');
   reword('recipients',/\b(?:all enemies|[Ee]nemies|[Ee]ach enemy) in the area/g,'creatures in the area');
@@ -523,5 +525,7 @@ assert.throws(()=>sourcePredicate([{gte:['a',1]}],new Set()),/No oracle/);
 }
 battleFormCases(runtime,docs,rng);
 publishedSpellRuleCases();
+severalTargetSpellCases();
+savePenaltyCases();
 timedSpellCases(runtime,docs,rng);
 console.log('Compiled content: every mutation caught');
