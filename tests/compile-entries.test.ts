@@ -1,4 +1,5 @@
 import {spellBenefit} from '../scripts/entry-spell-effect';
+import {readSpellSave} from '../scripts/entry-spell-save';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {statedResistances,statesChosenResistance,statesDexterityCap,statesResistance,statesRule,statesSpeed} from '../scripts/entry-worn-grammar.mjs';
@@ -356,4 +357,28 @@ console.log('Compiled entries from the archive: '+all.length+' actions, feats an
   assert.equal(read('The target gains a +1 status bonus to AC.',bonus,{...touch,...over}),undefined,JSON.stringify(over));
  const heal=read('The target gains fast healing 3.',[{key:'FastHealing',value:3}],{...touch,target:{value:'1 willing undead creature'},traits:{value:['void']}})!;
  assert.deepEqual([heal.only,heal.ranks[0].grants[0].heals],['undead','undead']);
+}
+// A spell is one save only when its data and its whole text say the same, at
+// every rank, and nothing in the text is left unread.
+{
+ const C=(name:string)=>'@UUID[Compendium.pf2e.conditionitems.Item.'+name+']',line=(label:string,text:string)=>'<p><strong>'+label+'</strong> '+text+'</p>';
+ const graded=(fail:string,worse:string)=>line('Critical Success','The target is unaffected.')+line('Success','The target takes half damage.')+line('Failure',fail)+line('Critical Failure',worse);
+ const read=(text:string,over:object={})=>readSpellSave({name:'X',system:{level:{value:1},target:{value:'1 creature'},range:{value:'30 feet'},duration:{value:'',sustained:false},time:{value:'2'},traits:{value:['concentrate']},publication:{remaster:true},
+  defense:{save:{statistic:'will',basic:false}},damage:{a:{formula:'2d6',type:'mental',category:null,kinds:['damage']}},heightening:{type:'interval',interval:1,damage:{a:'1d6'}},description:{value:text},...over}} as never);
+ const opening='<p>The target takes 2d6 mental damage with a Will save.</p>',more=line('Heightened (+1)','The damage increases by 1d6.');
+ const plain=opening+graded('The target takes full damage and is '+C('Frightened')+'{Frightened 1}.','The target takes double damage and is '+C('Dazzled')+' for 1 minute.')+more,got=read(plain);
+ assert.ok('data' in got,JSON.stringify(got));
+ assert.deepEqual([got.data.ranks.length,got.data.ranks[9].damage,got.unplayed],[10,[{formula:'11d6',type:'mental'}],[]]);
+ // A Heightened line that does not match the numbers keeps only the ranks below it, and says so.
+ const odd=read(plain.replace('by 1d6','by 2d6'));
+ assert.ok('data' in odd);assert.deepEqual([odd.data.ranks.length,odd.unplayed.length],[1,1]);
+ const refused=(text:string,over:object={})=>assert.ok('refused' in read(text,over),text+JSON.stringify(over));
+ refused(plain.replace('2d6 mental','3d6 mental'));
+ refused(plain.replace('Will save','Reflex save'));
+ refused(plain.replace('</p>',' The target can\'t fly until it rests.</p>'));
+ refused(plain.replace('Frightened 1}.','Frightened 1} and its nose falls off.'));
+ for(const over of [{duration:{value:'1 minute',sustained:true}},{publication:{remaster:false}},{counteraction:true},{traits:{value:['attack']}},{target:{value:'1 door'}},{overlays:{a:{}}},{time:{value:'reaction'}}])refused(plain,over);
+ // An area rolls one type of damage once for everyone.
+ const area={target:{value:''},range:{value:''},area:{type:'cone',value:15}},two={a:{formula:'2d6',type:'mental',category:null,kinds:['damage']},b:{formula:'1d6',type:'fire',category:null,kinds:['damage']}};
+ refused(plain,{...area,damage:two});
 }

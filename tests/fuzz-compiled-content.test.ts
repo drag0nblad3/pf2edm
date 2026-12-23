@@ -23,6 +23,7 @@ import {checkPlayerDefense} from '../scripts/fuzz-player-defenses';
 import {checkReactionEntry} from '../scripts/fuzz-reaction-entries';
 import { checkSurvivalEntry, checkCreatureSurvival } from '../scripts/fuzz-survival-entries';
 import {checkSpellEntry} from '../scripts/fuzz-spell-entries';
+import {checkSpellSaveEntry} from '../scripts/fuzz-spell-saves';
 import {checkManeuverEntry,publishedManeuver} from '../scripts/fuzz-maneuver-entries';
 import {checkMovementTalisman,checkSurvivalTalisman} from '../scripts/fuzz-armor-talisman-entries';
 import {checkTalismanEntry,pinnedTalisman,type PinnedTalisman} from '../scripts/fuzz-talisman-entries';
@@ -450,5 +451,32 @@ console.log('Compiled content fuzzer: '+report.executable.trials+' live trials a
    if(other)rules[i]=other;else rules.splice(i,1);
    assert.ok(run(spell,[{...effect,system:{...effect.system,rules}}]),spell.name+' rule '+i);
   }
+ }
+}
+
+// Spells that are one save: a wrong number, degree, condition, area or price in
+// the printed spell must not match what the game does.
+{
+ const live=runtime.filter(e=>e.actions[0]?.effects[0]?.type==='spell.save');
+ assert.ok(live.length>=30);
+ for(const e of live){
+  const spell=docs.find(d=>d.id===e.sourceId)!,base=spell.system,text=String(base.description.value);
+  const run=(edit:(system:SourceDoc['system'])=>void)=>{const d=structuredClone(spell);edit(d.system);return checkSpellSaveEntry(e,d,rng(),80).failures.length;};
+  assert.equal(run(()=>{}),0,spell.name);
+  const caught=(what:string,edit:(system:SourceDoc['system'])=>void)=>assert.ok(run(edit),spell.name+' '+what);
+  caught('cost',s=>{s.time.value=String(3-Number(s.time.value));});
+  caught('save',s=>{s.defense.save.statistic=s.defense.save.statistic==='will'?'reflex':'will';});
+  for(const id of Object.keys(base.damage??{})){
+   caught('damage',s=>{s.damage[id].formula=s.damage[id].formula.replace(/^\d+/,(n:string)=>String(Number(n)+1));});
+   if(base.heightening?.damage?.[id])caught('heightened damage',s=>{s.heightening.interval+=1;});
+  }
+  if(!base.area&&Number.parseInt(base.range.value))caught('range',s=>{s.range.value=Number.parseInt(s.range.value)+30+' feet';});
+  const reword=(what:string,from:RegExp,to:string)=>{if(from.test(text))caught(what,s=>{s.description.value=text.replace(from,to);});};
+  reword('half damage',/half damage/,'full damage');
+  reword('condition value',/(\{(?:Frightened|Stunned|Sickened|Drained|Slowed|Stupefied|Enfeebled) )1\}/,'$14}');
+  reword('duration',/for 1 minute/,'for 2 rounds');
+  reword('push',/pushed 5 feet/,'pushed 10 feet');
+  reword('targets',/up to (?:five|10) creatures/,'up to 3 creatures');
+  reword('recipients',/\b(?:all enemies|[Ee]nemies|[Ee]ach enemy) in the area/g,'creatures in the area');
  }
 }
