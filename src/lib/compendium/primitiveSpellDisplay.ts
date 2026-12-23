@@ -10,6 +10,15 @@ import {isDniSpell} from './contentDni';
 /** Casting mode is an acquisition/resource concern, not a different save
  * program. Limit this bridge to the ordinary fixed-cost published save
  * programs with a spell-list source; special modes keep their existing gates. */
+interface GrantedCondition {readonly id:unknown;readonly name:ConditionName}
+/** The earlier condition this one lasts with, none, or undefined when it can't be shown. */
+function conditionDependency(leaf:Record<string,unknown>,c:Record<string,unknown>,granted:Map<string,GrantedCondition>):Pick<import('../../types/pf2e').SpellSaveOutcomeCondition,'expiresWhileCondition'|'expiresWithConditionName'>|undefined{
+ const link=c.lifetimeBinding,parent=typeof leaf.using==='string'?granted.get(leaf.using):undefined;
+ if(typeof leaf.result==='string')granted.set(leaf.result,{id:c.conditionId,name:c.name as ConditionName});
+ if(link===undefined)return leaf.using===undefined?{}:undefined;
+ if(c.duration!==undefined||!isRecord(link)||!parent||parent.id!==link.conditionId||parent.name!==link.name||parent.name===c.name)return;
+ return link.kind==='effective-condition'?{expiresWhileCondition:parent.name}:link.kind==='prior-condition'?{expiresWithConditionName:parent.name}:undefined;
+}
 export function isPrimitiveInnateSaveSource(spell:SpellEntry):boolean{
  if(!spell.isInnate||spell.isFocus||spell.tradition!=='innate'||spell.ruleStatus==='custom'||!spell.saveType||isDniSpell(spell.name,spell.publishedSpellSourceId))return false;
  return programs.records.some(r=>r.sourceId===spell.publishedSpellSourceId&&r.name===spell.name&&r.publication===spell.sourceBook&&!r.focus&&r.cantrip===!!spell.isCantrip&&r.traditions.length>0&&(r.target==='enemy'||r.target==='area')&&typeof r.cost==='number'&&r.cost===spell.actions&&!('castChoice' in r)&&!('secondaryRecipient' in r)&&!('allocation' in r)&&!('vitality' in r));
@@ -180,7 +189,7 @@ export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,r
  if(max>1)spell={...spell,targetType:'multiEnemy',targetCount:{min:1,max}};
  const groupedSave=projectGroupedSaveSpell(spell,hit,steps,row,isPrimitiveGroupedAttack);if(groupedSave)return groupedSave!==spell&&row.manualFollowups?.length?{...groupedSave,description:groupedSave.description+'\nManual adjudication: '+row.manualFollowups.join(' ')}:groupedSave;
  if(area&&hit.sv&&!row.areaConditionOnly){
-  const table:SpellSaveOutcomes={criticalFailure:{damageMultiplier:2,conditions:[]},failure:{damageMultiplier:1,conditions:[]},success:{damageMultiplier:.5,conditions:[]},criticalSuccess:{damageMultiplier:0,conditions:[]}};
+  const table:SpellSaveOutcomes={criticalFailure:{damageMultiplier:0,conditions:[]},failure:{damageMultiplier:0,conditions:[]},success:{damageMultiplier:0,conditions:[]},criticalSuccess:{damageMultiplier:0,conditions:[]}};
   // A reviewed living-only wrapper holds the save and its outcome table.
   const wrapper=steps[1],living=steps.length===2&&isRecord(wrapper)&&wrapper.primitive==='composition.branch'&&isRecord(wrapper.input)&&isRecord(wrapper.input.when)&&
    isRecord(wrapper.input.when.recipient)&&(wrapper.input.when.recipient.trait==='living'||row.areaBreathingOnly===true&&wrapper.input.when.recipient.trait==='breathes'||row.areaUndeadOnly===true&&wrapper.input.when.recipient.trait==='undead-trait')&&Object.keys(wrapper.input.when.recipient).length===1&&Array.isArray(wrapper.input.then)&&wrapper.input.then.length===2&&wrapper.input.otherwise===undefined;
@@ -189,8 +198,10 @@ export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,r
   for(const degree of degrees){
    const leaves=branch.input.branches[degree];
    if(!Array.isArray(leaves))return spell;
+   const granted=new Map<string,GrantedCondition>();
    for(const leaf of leaves){
-    if(isRecord(leaf)&&leaf.primitive==='damage.combat-application'&&leaf.using==='shared-amount'&&isRecord(leaf.input)&&leaf.input.multiplier===table[degree].damageMultiplier){
+    if(isRecord(leaf)&&leaf.primitive==='damage.combat-application'&&leaf.using==='shared-amount'&&isRecord(leaf.input)&&(leaf.input.multiplier===.5||leaf.input.multiplier===1||leaf.input.multiplier===2)){
+     table[degree].damageMultiplier=leaf.input.multiplier;
      // Each recipient's persistent rider rides on its shared damage leaf.
      const rider=leaf.input.persistent;
      if(rider!==undefined){
@@ -209,14 +220,9 @@ export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,r
     if(row.areaTimedModifiers&&isRecord(leaf)&&leaf.primitive==='effect.check-modifier'&&isRecord(leaf.input)&&leaf.input.recipient==='recipient'&&leaf.input.selector==='all Speeds'&&leaf.input.type==='status'&&typeof leaf.input.value==='number'&&leaf.input.value<0&&isRecord(leaf.input.duration)&&leaf.input.duration.unit==='round'&&Number.isSafeInteger(leaf.input.duration.value))continue;
     if(!isRecord(leaf)||leaf.primitive!=='condition.apply'||!isRecord(leaf.input)||leaf.input.recipient!=='recipient'||typeof leaf.input.name!=='string'||!(leaf.input.value===null||typeof leaf.input.value==='number'&&Number.isSafeInteger(leaf.input.value)))return spell;
     const c=leaf.input,d=c.duration;
-    const timing=projectConditionTiming(d);if(!timing||leaf.using!==undefined||c.lifetimeBinding!==undefined)return spell;
-    table[degree].conditions.push({name:c.name as ConditionName,...(c.value===null?{}:{value:Number(c.value)}),...timing});
+    const timing=projectConditionTiming(d),dependency=conditionDependency(leaf,c,granted);if(!timing||!dependency)return spell;
+    table[degree].conditions.push({name:c.name as ConditionName,...(c.value===null?{}:{value:Number(c.value)}),...timing,...dependency});
    }
-  }
-  if(row.areaRecipients==='enemies'){
-   const roll=steps[0],leaf=(branch.input.branches.failure as unknown[])[0];
-   if(!isRecord(roll)||!isRecord(roll.input)||typeof roll.input.formula!=='string'||!isRecord(leaf)||!isRecord(leaf.input)||typeof leaf.input.type!=='string')return spell;
-   spell={...spell,damageFormula:roll.input.formula,damageType:leaf.input.type,damageComponents:undefined};
   }
   if(row.areaRecipients==='enemies'){
    const roll=steps[0],leaf=(branch.input.branches.failure as unknown[])[0];
@@ -246,7 +252,7 @@ export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,r
   }
   if(step.primitive!=='composition.branch'||input.on!=='save-degree'||!isRecord(input.when)||!degrees.includes(input.when.degree as typeof degrees[number])||!Array.isArray(input.then))return spell;
   const outcome=table[input.when.degree as typeof degrees[number]];
-  const conditionResults=new Map<string,{id:unknown;name:ConditionName}>();
+  const conditionResults=new Map<string,GrantedCondition>();
   for(const leaf of input.then){
    const move=projectedMovement(leaf);if(move){outcome.forcedMovement=move;continue;}
    // Native-only properties are not flattened into a legacy condition table.
@@ -256,15 +262,7 @@ export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,r
    if(!isRecord(leaf)||leaf.primitive!=='condition.apply'||!isRecord(leaf.input)||leaf.input.recipient!=='recipient'||typeof leaf.input.name!=='string'||!(leaf.input.value===null||typeof leaf.input.value==='number'&&Number.isSafeInteger(leaf.input.value)))return spell;
    const c=leaf.input,d=c.duration;
    const timing=row.allDegreeImmunity&&d===null?{}:projectConditionTiming(d);if(!timing)return spell;
-   const link=c.lifetimeBinding;
-   let dependency:Pick<import('../../types/pf2e').SpellSaveOutcomeCondition,'expiresWhileCondition'|'expiresWithConditionName'>={};
-   if(link!==undefined){
-    if(d!==undefined||typeof leaf.using!=='string'||!isRecord(link)||(link.kind!=='effective-condition'&&link.kind!=='prior-condition'))return spell;
-    const parent=conditionResults.get(leaf.using);
-    if(!parent||parent.id!==link.conditionId||parent.name!==link.name||parent.name===c.name)return spell;
-    dependency=link.kind==='effective-condition'?{expiresWhileCondition:parent.name}:{expiresWithConditionName:parent.name};
-   }else if(leaf.using!==undefined)return spell;
-   if(typeof leaf.result==='string')conditionResults.set(leaf.result,{id:c.conditionId,name:c.name as ConditionName});
+   const dependency=conditionDependency(leaf,c,conditionResults);if(!dependency)return spell;
    outcome.conditions.push({name:c.name as ConditionName,...(c.value===null?{}:{value:Number(c.value)}),...timing,...dependency});
   }
  }

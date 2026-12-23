@@ -1,3 +1,4 @@
+import {hasLiveDarkvision} from './rules/integration/liveCompiledEffects';
 import {ownedFixedAncestrySource} from './ancestryAcquisition';
 import {ownsReviewedClassFeat} from './rules/imports/reviewedClassFeatOwnership';
 import {nocturnalDarkvision} from './rules/combat/levelSixClassFeats';
@@ -78,7 +79,7 @@ export function elementalRageChoices(actor:ClassFeatActor&Pick<Combatant,'player
 export function elementalRageConceals(actor:Pick<Combatant,'conditions'|'side'|'className'|'rageDamageMode'>):boolean{
  return actor.side==='pc'&&actor.className?.toLowerCase()==='barbarian'&&actor.rageDamageMode==='elemental'&&actor.conditions.some(c=>c.name==='Raging');
 }
-type VisionOwner=ClassFeatActor&Pick<Combatant,'conditions'|'vision'>&Partial<Pick<Combatant,'sourceCharacterId'|'masterCombatantId'|'playerAncestry'|'playerHeritage'>>;
+type VisionOwner=ClassFeatActor&Pick<Combatant,'conditions'|'vision'>&Partial<Pick<Combatant,'id'|'compiledEffects'|'sourceCharacterId'|'masterCombatantId'|'playerAncestry'|'playerHeritage'>>;
 /** Permanent, source-owned ancestry vision is independent of Rage and temporary effects. */
 function ownedAncestryDarkvision(actor:VisionOwner):boolean{
  if(actor.side!=='pc'||actor.masterCombatantId||!actor.sourceCharacterId||!actor.playerHeritage)return false;
@@ -90,7 +91,7 @@ function ownedAncestryDarkvision(actor:VisionOwner):boolean{
  });
 }
 export function effectiveRageVision(actor:VisionOwner):Combatant['vision']{
- return ownedAncestryDarkvision(actor)||nocturnalDarkvision(actor)||timedConsumableDarkvision(actor.conditions)||actor.conditions.some(c=>c.name==='Raging')&&hasBarbarianFeat(actor,'acute vision')?'darkvision':timedConsumableAllAroundVision(actor.conditions)&&actor.vision!=='darkvision'?'low-light':actor.vision;
+ return ownedAncestryDarkvision(actor)||nocturnalDarkvision(actor)||timedConsumableDarkvision(actor.conditions)||hasLiveDarkvision(actor)||actor.conditions.some(c=>c.name==='Raging')&&hasBarbarianFeat(actor,'acute vision')?'darkvision':timedConsumableAllAroundVision(actor.conditions)&&actor.vision!=='darkvision'?'low-light':actor.vision;
 }
 export function furiousFinishBonus(actor:ClassFeatActor&Pick<Combatant,'conditions'>):number{
  const rage=actor.conditions.find(c=>c.name==='Raging');

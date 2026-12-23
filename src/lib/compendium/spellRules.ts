@@ -1,5 +1,6 @@
 import {projectPrimitiveSaveSpell,requiresPrimitiveCastChoice,isPrimitiveInnateSaveSource} from './primitiveSpellDisplay';
 import {basicTimedBuffSpell} from './basicTimedBuffSpells';
+import {compiledTimedSpell} from './compiledSpells';
 import {basicDruidOrderSpell} from './basicDruidOrderSpell';
 import {basicRecoverySpell} from './basicRecoverySpells';
 import {reviewedWispExceptionSource} from '../rules/integration/wispSpellImmunity';
@@ -26,7 +27,8 @@ export function resolveSpellEntry(
   isInnate = false
 ): SpellEntry {
   const hit=lookupCompendiumSpell(rawName);
-  const timed=basicTimedBuffSpell(hit,rawName,rank,tradition,isFocus,isInnate,rank===0||isFocus?Math.max(1,rank,Math.ceil(casterLevel/2)):rank);
+  const timedRank=rank===0||isFocus?Math.max(1,rank,Math.ceil(casterLevel/2)):rank;
+  const timed=compiledTimedSpell(hit,rank,tradition,isFocus,isInnate,timedRank)??basicTimedBuffSpell(hit,rawName,rank,tradition,isFocus,isInnate,timedRank);
   if(timed)return timed;
   const display=linkSpellAcquisition(resolveSpellDisplay(rawName,rank,tradition,casterLevel,isFocus,isInnate),hit);
   const effectiveRank=rank===0||isFocus?Math.max(rank,Math.ceil(casterLevel/2),1):rank;
