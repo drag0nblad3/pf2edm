@@ -1,6 +1,7 @@
 import {wornPassiveValue} from './wornResistanceEquipment';
 import {weaponHands,weaponReady,isShieldAttachment} from '../../playerEquipmentRules';
 import type { Combatant, InventoryItemEntry, WeaponAttack } from '../../../types/pf2e';
+import {liveEffectRules} from '../imports/liveEffectRules';
 import { explicitRuneTier } from '../imports/equipmentProvenance';
 import { handwrapsFundamentalRunes } from '../imports/eidolonInvestmentSource';
 
@@ -125,10 +126,19 @@ export function applyHandwrapsToUnarmedWeapon(
   };
 }
 
+const tier=(value:unknown)=>typeof value==='number'?explicitRuneTier(value)??0:0;
+/** Runes that a running spell puts on every unarmed attack, such as Runic Body's. */
+function withSpellRunes(actor:Combatant):Combatant{
+ const rules=liveEffectRules(actor).flatMap(({rule})=>rule.key==='ItemAlteration'&&rule.itemId===undefined&&rule.mode==='upgrade'&&JSON.stringify(rule.predicate)==='["item:category:unarmed"]'?[rule]:[]);
+ if(!rules.length||actor.battleForm)return actor;
+ const best=(property:string)=>Math.max(0,...rules.map(r=>r.property===property?tier(r.value):0)) as 0|1|2|3;
+ return {...actor,weapons:actor.weapons.map(w=>applyHandwrapsToUnarmedWeapon(w,{potency:best('runes-potency'),striking:best('runes-striking'),propertyRunes:[]}))};
+}
 /** Replicate exactly the primary hand's fundamental runes onto the off-hand
  * melee weapon while both are wielded. Never persist the projected change
  * or mirror property runes, unarmed attacks, thrown modes or held-only stock. */
 export function projectWornFundamentalMirror(actor:Combatant):Combatant{
+ actor=withSpellRunes(actor);
  if(!wornPassiveValue(actor,'fundamentalMirror')||actor.shieldHeld||!actor.heldWeaponHands)return actor;
  const held=actor.weapons.filter(w=>!w.isRanged&&!isUnarmedWeapon(w)&&!isShieldAttachment(w)&&weaponHands(w)===1&&actor.heldWeaponHands?.[w.id]===1&&weaponReady(actor,w));
  if(held.length!==2||held[0].id===held[1].id||Object.values(actor.heldWeaponHands).reduce((n,h)=>n+h,0)!==2)return actor;

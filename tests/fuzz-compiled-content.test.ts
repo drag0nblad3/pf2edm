@@ -14,6 +14,7 @@ import {checkMutagenEntry,entryMutagenTable} from '../scripts/fuzz-mutagen-entri
 import {checkTreatmentEntry,publishedTreatment} from '../scripts/fuzz-treatment-entries';
 import {checkUtilityEntry,publishedUtility} from '../scripts/fuzz-utility-entries';
 import {battleFormCases} from './battle-forms.cases';
+import {publishedSpellRuleCases,timedSpellCases} from './published-spell-rules.cases';
 import {linkedEffect} from '../scripts/fuzz-dose-grants';
 import {checkItemEntry} from '../scripts/fuzz-item-entries';
 import {checkCreatureBlock,checkDefenseEntry} from '../scripts/fuzz-defense-entries';
@@ -24,7 +25,6 @@ import {checkPoisonEntry,publishedPoison,type PublishedPoison} from '../scripts/
 import {checkPlayerDefense} from '../scripts/fuzz-player-defenses';
 import {checkReactionEntry} from '../scripts/fuzz-reaction-entries';
 import { checkSurvivalEntry, checkCreatureSurvival } from '../scripts/fuzz-survival-entries';
-import {checkSpellEntry} from '../scripts/fuzz-spell-entries';
 import {checkSpellSaveEntry} from '../scripts/fuzz-spell-saves';
 import {checkManeuverEntry,publishedManeuver} from '../scripts/fuzz-maneuver-entries';
 import {checkSnareEntry,publishedSnare} from '../scripts/fuzz-snare-entries';
@@ -59,9 +59,11 @@ const rng=()=>new SeededRandom(3);
 const report=await fuzzAcrossCores(docs,entries,1,120);
 assert.deepEqual(report.failures,[]);
 // Every entry has its own seed, so order and neighbors change nothing. One doc in eight, both ways, shows it.
-// The effects, spells and runes that other entries name stay in, as in the full run.
+// The effects, spells and runes that other entries name stay in, as in the full run;
+// a spell outside the sample is there to be cast but is not played on its own again.
 {
- const reference=new Set(effectDocs(docs)),some=docs.filter((d,i)=>i%8===0||reference.has(d)),ids=new Set(some.map(d=>d.id)),mine=entries.filter(e=>ids.has(e.sourceId.split('/item:')[0]));
+ const reference=new Set(effectDocs(docs)),some=docs.filter((d,i)=>i%8===0||reference.has(d)),ids=new Set(some.map(d=>d.id)),sampled=new Set(docs.filter((_,i)=>i%8===0).map(d=>d.id));
+ const mine=entries.filter(e=>{const id=e.sourceId.split('/item:')[0];return sampled.has(id)||ids.has(id)&&!id.startsWith('spells:');});
  const [forward,backward]=[await fuzzAcrossCores(some,mine,1,120),await fuzzAcrossCores([...some].reverse(),mine,1,120)],ran=new Set(mine.map(e=>e.sourceId));
  assert.ok(forward.executable.run>=60,String(forward.executable.run));
  assert.deepEqual(backward.executable,forward.executable,'order does not matter');
@@ -534,29 +536,6 @@ assert.throws(()=>sourcePredicate([{gte:['a',1]}],new Set()),/No oracle/);
  assert.ok(checkSpellheartEntry({...fang.row,rules:fang.row.rules.filter(r=>r.type!=='AfterItemSpell')},fang.source).failures.length);
 }
 
-// Timed spells: every number, the duration, the target and the price are held
-// to the pinned spell and its effect, so changing either is caught.
-{
- const live=runtime.filter(e=>e.actions[0]?.effects[0]?.type==='spell.timed-benefit');
- assert.ok(live.length>=17);
- for(const e of live){
-  const spell=docs.find(d=>d.id===e.sourceId)!,all=docs.filter(d=>d.pack==='spell-effects'),linked=/spell-effects\.Item\.([^\]]+)\]/.exec(spell.system.description.value)![1];
-  const run=(d:SourceDoc,effects:readonly SourceDoc[]=all)=>checkSpellEntry(e,d,rng(),40,effects,true).failures.length;
-  assert.equal(run(spell),0,spell.name);
-  const edited=(edit:(system:SourceDoc['system'])=>void)=>{const d=structuredClone(spell);edit(d.system);return d;};
-  assert.ok(run(edited(s=>{s.duration.value='7 hours';})),spell.name+' duration');
-  assert.ok(run(edited(s=>{s.time.value=String(3-Number(s.time.value));})),spell.name+' cost');
-  const effect=all.find(d=>d.name===linked)!;
-  // A sense and a Speed differ by what they are, not by a bonus; light is listed as not played.
-  const changed=(rule:{key:string;value?:unknown;selector?:string}):object=>rule.key==='Sense'?{...rule,selector:'scent'}:rule.key==='BaseSpeed'?{...rule,selector:rule.selector==='fly'?'climb':'fly'}:{...rule,value:typeof rule.value==='string'?rule.value+'+1':Number(rule.value)+1};
-  for(const [i,rule] of effect.system.rules.entries())if(rule.key!=='TokenLight')for(const other of [changed(rule),undefined]){
-   const rules=[...effect.system.rules];
-   if(other)rules[i]=other;else rules.splice(i,1);
-   assert.ok(run(spell,[{...effect,system:{...effect.system,rules}}]),spell.name+' rule '+i);
-  }
- }
-}
-
 // Spells that are one save: a wrong number, degree, condition, area or price in
 // the printed spell must not match what the game does.
 {
@@ -599,4 +578,6 @@ assert.throws(()=>sourcePredicate([{gte:['a',1]}],new Set()),/No oracle/);
  }
 }
 battleFormCases(runtime,docs,rng);
+publishedSpellRuleCases();
+timedSpellCases(runtime,docs,rng);
 console.log('Compiled content fuzzer: '+report.executable.trials+' live trials and every mutation caught');
