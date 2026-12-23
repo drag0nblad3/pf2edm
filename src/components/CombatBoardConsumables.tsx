@@ -1,5 +1,5 @@
 import {isActivityItem,itemSaveActivity,thrownEmanation} from '../lib/rules/effects/compiledItemActivities';
-import {saveActivityLabel} from '../lib/rules/integration/playerSaveAbilities';
+import {saveSummary} from '../lib/rules/effects/describeCompiled';
 import {isSpecialAmmunition} from '../lib/rules/effects/compiledAmmunition';
 import {compiledSnare} from '../lib/rules/effects/compiledSnares';
 import {CombatBoardSnares} from './CombatBoardSnares';
@@ -78,9 +78,9 @@ export function CombatBoardConsumables({context,mutagenSelections,setMutagenSele
                                     </button>
                                     {isSpecialAmmunition(item)&&<div className="text-[11px] text-[#9CA3AF]">{needsBaneType(item)?'Record its creature type in the roster first':activeCombatant.conditions.some(c=>c.name==='Activated Ammunition'&&c.applicationId===item.id&&c.value===undefined)?'Ready · shoot it this turn':'Activate, then shoot it this turn'}</div>}
                                     {pendingAffix&&<div className="text-[11px] text-amber-300">{activeCombatant.carriedItems?.some(i=>i.consumableId===item.id&&i.affixedSourceId)?activatesAsAction(item.equipmentSourceId)?'Cannot be activated now':'Affixed · offered when its trigger happens':'Affix it in the roster first (10 minutes)'}</div>}
-                                    {activity&&<div className="text-[11px] text-[#9CA3AF]">{saveActivityLabel(activity)}</div>}
+                                    {activity&&<div className="text-[11px] text-[#9CA3AF]">{saveSummary(activity)}</div>}
                                     {(healing||objectItem||lightTool)&&<div className="flex items-center justify-between gap-2 text-[11px] text-[#9CA3AF]">
-                                      <span>{ready?.held?(isCoatingDose(item)?needsBaneType(item)?'Record its creature type in the roster first':'Ready · needs another free hand':activity?activity.target.kind==='area'&&activity.target.shape==='emanation'&&!thrownEmanation(activity.target)?'Ready · surrounds you':'Ready · tap a square to aim':objectItem?'Ready · tap an adjacent square first':'Ready · '+recipient.name):link?(link.initialContainerId?'Packed':'Stowed')+' · draw one dose first':'No accessible carried dose'}{healing&&ready?.held&&!availableRecipient?' · invalid recipient':''}</span>
+                                      <span>{ready?.held?(isCoatingDose(item)?needsBaneType(item)?'Record its creature type in the roster first':'Ready · needs another free hand':activity?activity.target.kind==='area'&&activity.target.shape==='emanation'&&!thrownEmanation(activity.target)?'Ready · surrounds you':'Ready · aim it on the map next':objectItem?'Ready · tap an adjacent square first':'Ready · '+recipient.name):link?(link.initialContainerId?'Packed':'Stowed')+' · draw one dose first':'No accessible carried dose'}{healing&&ready?.held&&!availableRecipient?' · invalid recipient':''}</span>
                                       {link&&!ready?.held&&selection&&<button type="button" disabled={!drawAllowed} className="border border-white/15 rounded px-2 py-1 min-h-[32px] disabled:opacity-40" onClick={()=>dispatchEquipment(activeCombatant,'basic:draw',selection)}>Draw 1◆</button>}
                                     </div>}
                                     </div>;

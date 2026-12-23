@@ -19,6 +19,11 @@ export type BoardActionDraft={
 export function visiblePlanningTarget(observer:Combatant,target:Combatant):boolean{
  return !target.defeated&&((observer.side==='enemy')===(target.side==='enemy')||detectionFor(target.conditions,observer.id)!=='undetected');
 }
+/** Everyone an aimed area reaches that its user can see, allies marked. */
+export function reachedText(state:readonly Combatant[],actor:Combatant|null|undefined,ids:readonly string[]):string{
+ const names=ids.flatMap(id=>{const c=state.find(x=>x.id===id);return c?[c.name+(c.id===actor?.id?' (yourself)':actor&&(c.side==='enemy')===(actor.side==='enemy')?' (ally)':'')]:[];});
+ return names.length?'Reaches '+names.join(', '):'Reaches no one you can see';
+}
 export type RouteWarning={kind:'hazard'|'reaction';key:string;label:string};
 /** Project the already validated route, without spending resources or rolling. */
 export function previewMovementRoute(actor:Combatant,mode:BoardMoveMode,cell:ReachableCell,actors:readonly Combatant[],tiles:Map<string,GridTile>,hazardsDisabled=false,knownTrapKeys:ReadonlySet<string>=new Set(),dmMode=false){

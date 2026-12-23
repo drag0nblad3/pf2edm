@@ -2230,6 +2230,7 @@ jobs:
         bun tests/shielded-attrition-and-esoteric-warden.test.ts
         bun test tests/scroll-casting.test.ts
         bun tests/enemy-ai-tactics-and-barks.test.ts
+        bun tests/describe-compiled.test.ts
         bun tests/dni-rechoice.test.ts
         node --test tests/integrability-scan.test.mjs tests/session-enemy-inventory.test.mjs
         node scripts/integrability-scan.mjs --check

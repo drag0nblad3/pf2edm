@@ -25,12 +25,7 @@ import {chooseOffensiveSpell,executeOffensiveSpell} from './spells';
 import {isOrdinaryHealingConsumable,healingDoseReadiness,routeNativeHealingConsumable} from '../../src/lib/rules/integration/nativeHealingConsumable';
 import {battleMedicineRequest} from '../../src/lib/rules/integration/nativeBattleMedicine';
 import {previewBattleMedicine} from '../../src/lib/rules/integration/battleMedicinePlan';
-import {chooseAuthoredEnemyHealing} from '../../src/lib/rules/integration/authoredEnemyHealing';
-import {chooseEnemyModifier} from '../../src/lib/rules/integration/enemyModifierActivity';
-import {chooseStrikeSave} from '../../src/lib/rules/integration/strikeSaveActivity';
-import {chooseAllyReactionStrike} from '../../src/lib/rules/integration/allyReactionStrike';
-import {choosePublishedMonsterSave} from '../../src/lib/rules/integration/publishedMonsterSaveAbilities';
-import {routeNativeDamageRequest} from '../../src/lib/rules/integration/nativeDamageRequest';
+import {chooseNativeEnemyActivity,routeNativeDamageRequest} from '../../src/lib/rules/integration/nativeDamageRequest';
 
 export type EncounterRun={status:'victory'|'defeat'|'blocked'|'limit';seed:number;round:number;actions:number;spellCasts:Record<string,number>;itemUses:Record<string,string[]>;settlement?:CombatCompletionPayload;completedObjectiveIds?:string[];reason?:string;actor?:string;hp:Record<string,number>;enemyHp:Record<string,number>};
 const live=(a:Combatant)=>!a.defeated&&a.currentHp>0;
@@ -106,7 +101,7 @@ export function simulateEncounter(campaign:CampaignState,party:CharacterSheet[],
    if(live(actor)&&!cannotAct(actor)&&actor.actionsRemaining>0){
     if(actor.side==='enemy'){
      const activityId=id(),g=geometry.strike!;
-     const candidate=chooseAuthoredEnemyHealing(snapshot,actor.id,activityId,g)??chooseEnemyModifier(snapshot,actor.id,activityId,g)??choosePublishedMonsterSave(snapshot,actor.id,activityId,g)??chooseAllyReactionStrike(snapshot,actor.id,activityId,g)??chooseStrikeSave(snapshot,actor.id,activityId,g);
+     const candidate=chooseNativeEnemyActivity(snapshot,actor.id,activityId,g);
      if(candidate){
       let routed=routeNativeDamageRequest(snapshot,candidate,g,rng)?.route;
       for(let n=0;routed?.kind==='native'&&routed.result.snapshot.pending&&n<12;n++){

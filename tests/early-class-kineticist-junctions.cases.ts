@@ -99,7 +99,7 @@ import {resolveCombatDamageMitigation} from '../src/lib/rules/integration/combat
 }
 
 import {EXTRACT_ELEMENT,ownsExtractElement,canExtractElement,extractedElementActive,extractedImpulseDefense,extractedBlastDamageSource,reconcileExtractElement,extractElementCheckpointIssue} from '../src/lib/rules/integration/kineticistExtractElement';
-import {routePlayerSaveAbility} from '../src/lib/rules/integration/playerSaveAbilities';
+import {aimAreaAbility,drawFlight,routePlayerSaveAbility} from '../src/lib/rules/integration/playerSaveAbilities';
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatState';
 import {resolveDamagePackets} from '../src/lib/damagePackets';
 {
@@ -698,6 +698,13 @@ for(const element of ['earth','water'] as const){
   assert.equal(def.damage[0].formula,'2d8');
   assert.equal(def.save,element==='earth'?'fortitude':'reflex');
   const state=element==='water'?[actor,foe,other]:[actor,foe];
+  // Aimed on the map, two cones one after the other, it is the same use.
+  if(kind==='tidal-hands-split'){
+   const first=aimAreaAbility(state,actor,{kind},{aim:choice.aim},g)!;
+   assert.ok(first.canFixFirst&&!first.choice&&first.cells?.size);
+   assert.match(aimAreaAbility(state,actor,{kind},{first:choice.aim,aim:choice.aim},g)!.issue!,/overlap/);
+   assert.deepEqual(aimAreaAbility(state,actor,{kind},{first:choice.aim,aim:{x:1,y:3}},g)!.choice,choice);
+  }else assert.deepEqual(aimAreaAbility(state,actor,{kind},{aim:choice.aim},g)!.choice,choice);
   const result=routePlayerSaveAbility(initialCombatantSnapshot(state),'area-'+kind,actor.id,choice,g,{next:()=>0});
   if(result.kind!=='native')throw Error(result.reason);
   assert.equal(result.result.status,'completed');
@@ -737,6 +744,13 @@ import {OVERFLOW_USE} from '../src/lib/rules/integration/kineticistJunctions';
  const g={encounter,tileMap:new Map<string,import('../src/types/pf2e').GridTile>(),lightSources:[],darknessZones:[],round:1,turnOwnerId:actor.id};
  const choice={kind:'flying-flame' as const,aim:{x:3,y:2},path:[{x:2,y:1},{x:2,y:2},{x:2,y:1},{x:2,y:2},{x:3,y:2}]};
  const state=[actor,foe,second,outside];
+ // Drawn square by square; stepping back undoes, and squares apart are ignored.
+ const draw=(...to:{x:number;y:number}[])=>to.reduce((path,p)=>drawFlight(actor,path,p),[] as readonly {x:number;y:number}[]);
+ assert.deepEqual(draw({x:2,y:1},{x:2,y:2},{x:5,y:5},{x:3,y:2}),[{x:2,y:1},{x:2,y:2},{x:3,y:2}]);
+ assert.deepEqual(draw({x:2,y:1},{x:2,y:2},{x:2,y:1}),[{x:2,y:1}]);assert.deepEqual(draw({x:2,y:1},{x:1,y:1}),[]);
+ const flown=aimAreaAbility(state,actor,{kind:'flying-flame'},{path:draw({x:2,y:1},{x:2,y:2},{x:3,y:2})},g)!;
+ assert.deepEqual([flown.targetIds,flown.actions,!!flown.choice],[[foe.id,second.id],2,true]);
+ assert.match(aimAreaAbility(state,actor,{kind:'flying-flame'},{},g)!.issue!,/square by square/);
  const def=saveImpulseDefinition(actor,clock,choice);assert.ok(def);
  assert.equal(def.damage[0].formula,'2d8');assert.ok(def.traits.includes('concentrate'));assert.ok(!def.traits.includes('manipulate'));
  const result=routePlayerSaveAbility(initialCombatantSnapshot(state),'flying-flame-path',actor.id,choice,g,{next:()=>0});

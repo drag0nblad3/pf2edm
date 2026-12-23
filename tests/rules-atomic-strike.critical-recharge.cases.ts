@@ -5,7 +5,7 @@ import {dispatchCombatAction,initialCombatantSnapshot,strikeRequest} from '../sr
 import {bindPublishedMonsterSave,choosePublishedMonsterSave} from '../src/lib/rules/integration/publishedMonsterSaveAbilities';
 import {routeNativeDamageRequest} from '../src/lib/rules/integration/nativeDamageRequest';
 import {abilityResourceIssue,spendAbilityResource,resetCoolingAbilityResource,validateAbilityResourceState,abilityResourceCheckpointIssue} from '../src/lib/rules/integration/abilityResources';
-import {planPublishedCriticalRecharge,applyPublishedCriticalRecharge,STRIKE_CRITICAL_RECHARGE,freshlyRechargedBreath} from '../src/lib/rules/integration/publishedCriticalRecharge';
+import {planPublishedCriticalRecharge,applyPublishedCriticalRecharge,STRIKE_CRITICAL_RECHARGE} from '../src/lib/rules/integration/publishedCriticalRecharge';
 import {hero,geometry} from './rules-atomic-strike.core-reactions-checkpoints.cases';
 
 for(const [root,key,item] of [
@@ -98,9 +98,6 @@ for(const [root,key,item] of [
  const recharged=critical.snapshot.state.find(a=>a.id===actor.id)!;
  assert.equal(recharged.actionsRemaining,2);
  assert.equal(recharged.attacksThisTurn,1);
- assert.equal(freshlyRechargedBreath(recharged,nextGeometry),id);
- assert.equal(freshlyRechargedBreath(recharged,{...nextGeometry,round:3}),undefined);
- assert.equal(freshlyRechargedBreath({...recharged,abilities:[]},nextGeometry),undefined);
  const again=choosePublishedMonsterSave(critical.snapshot,actor.id,'recharged-breath',nextGeometry);
  assert.ok(again);
  assert.equal(again.actionId,id);
@@ -108,7 +105,6 @@ for(const [root,key,item] of [
  assert.ok(recast?.route.kind==='native'&&recast.route.result.status==='completed');
  const spent=recast.route.result.snapshot.state.find(a=>a.id===actor.id)!;
  assert.equal(spent.actionsRemaining,0);
- assert.equal(freshlyRechargedBreath(spent,nextGeometry),undefined);
  assert.equal(choosePublishedMonsterSave(recast.route.result.snapshot,actor.id,'no-extra-breath',nextGeometry),undefined);
  const ordinary=dispatchCombatAction(nextStart,strikeRequest('first-miss',actor.id,t.id,tail.id),nextStart.revision,nextGround,{next:()=>0});
  assert.ok(ordinary.route.route==='resolver'&&ordinary.route.result.status==='completed');

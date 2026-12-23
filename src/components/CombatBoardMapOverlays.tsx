@@ -4,6 +4,7 @@ import {projectBattlefieldTiles} from '../lib/rules/integration/battlefieldObjec
 import type {BoardEffectArea} from '../lib/rules/integration/boardEffectPreview';
 import {CombatBoardObjectives} from './CombatBoardObjectives';
 import {BoardActionConfirm} from './BoardActionConfirm';
+import {reachedText} from '../lib/rules/integration/boardActionPlanning';
 import {CombatBoardMovementOverlay} from './CombatBoardMovementOverlay';
 import { RotateCcw, X } from 'lucide-react';
 import { SkillKey } from '../types/pf2e';
@@ -201,8 +202,11 @@ export function CombatBoardMapOverlays({context,effectAreas,feedback}: {context:
               )}
 
               {mapFocus==='ability'&&abilityAimDraft&&<div className="pointer-events-auto rounded-lg border border-[#F5C563]/75 bg-[#1A160E]/95 p-2 text-xs flex flex-wrap gap-2 items-center">
-                <strong>{abilityAimDraft.kind==='breath'?'Breath of the Dragon':'Psi Burst'} · Tap or drag to aim</strong>
-                {abilityDraft&&<span>{abilityDraft.targetIds?.length??0} known targets</span>}
+                <strong>{abilityDraft?.label}{context.areaAim?.around?' · surrounds you':' · Tap or drag to aim'}</strong>
+                {context.areaAim&&<span className="w-full text-[#D1D5DB]">{context.areaAim.summary}</span>}
+                {abilityDraft&&!abilityDraft.issue&&<span>{reachedText(combatants,activeCombatant,abilityDraft.targetIds??[])}</span>}
+                {context.areaAim?.canFixFirst&&<button type="button" onClick={()=>setAbilityAimDraft({...abilityAimDraft,first:abilityAimDraft.aim??undefined,aim:null})} className="px-2 py-2 rounded bg-white/10">Fix this cone</button>}
+                {!!abilityAimDraft.path?.length&&<button type="button" onClick={()=>setAbilityAimDraft({...abilityAimDraft,path:[],aim:null})} className="px-2 py-2 rounded bg-white/10">Redraw path</button>}
                 {abilityDraft&&<BoardActionConfirm draft={abilityDraft} onConfirm={confirmAbilityAim} verb="Confirm ability"/>}
                 <button type="button" onClick={()=>setAbilityAimDraft(null)} className="px-2 py-2 rounded bg-white/10">Cancel</button>
               </div>}
