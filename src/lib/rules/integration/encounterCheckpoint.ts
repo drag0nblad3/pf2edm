@@ -16,6 +16,7 @@ import {validateEffectCheckpointInventory,type EffectComponentState,type EffectC
 import {holdModifiersCheckpointIssue} from './monsterGrab';
 import {ancestryAuthorityIssue,type AncestryAuthority} from './ancestryAuthority';
 import {battlefieldTerrainReceipt,projectBattlefieldTiles,pendingCrateTerrainIssue} from './battlefieldObjects';
+import {validateSnareHistory} from './snares';
 import {validateCombatTerrainHistory} from './temporaryBattlefieldTerrain';
 import type { CombatEncounterData, Combatant, CombatLogEntry, MapLightSource, DarknessZone, MonsterSaveRoot, WornSaveAcquisition, EidolonWeaponLink } from '../../../types/pf2e';
 import type { RuleSnapshot } from '../core/transactions';
@@ -109,6 +110,7 @@ export function decodeEncounterCheckpoint(raw:string,identity:string,expectedMon
    projectBattlefieldTiles(expectedBattlefield,s.receipts,s.state);
  }
  validateCombatTerrainHistory(s.state,s.receipts,expectedBattlefield);
+ validateSnareHistory(s.state,s.receipts);
  validateTimberTreeHistory(s.state,s.receipts);
  // Require independent aura authority.
  let auraAuthority:ReviewedAuraAuthority|undefined;

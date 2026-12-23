@@ -1,3 +1,5 @@
+import {isAirborne} from './groundContact';
+import {knownSnareKeys} from '../integration/snares';
 import {coatingSpeedModifiers,skatingAt,skatingBonus} from '../effects/compiledCoatings';
 import {independentPassenger} from './mountedPair';
 import {scamperUnderfoot,smokeThroughBamboo} from '../../ancestryMovement';
@@ -262,6 +264,10 @@ export function computeReachableCells(
   visited.set(stateKey(startKey,initialDiagonalCount),0);
   bestCost.set(startKey, 0);
 
+  // A route the player did not draw never runs through a snare their side set.
+  // They may still choose that square, or draw a route across it.
+  const avoid=exactPath||mode==='fly'||flightSneak||isAirborne(actor)?undefined:knownSnareKeys(allCombatants,encounter.id,actor);
+
   const queue: Array<{ x: number; y: number; cost: number; diagCount: number; enemyPassed?: string; path:readonly string[]; dropFt:number; ruggedUsed:boolean }> = [
     { x: actor.x, y: actor.y, cost: 0, diagCount: initialDiagonalCount, path:[startKey], dropFt:0, ruggedUsed:false },
   ];
@@ -274,6 +280,7 @@ export function computeReachableCells(
   while (queue.length > 0) {
     queue.sort((a, b) => a.cost - b.cost);
     const curr = queue.shift()!;
+    if(curr.path.length>1&&avoid?.size&&profile.footprint.keysAt(curr.x,curr.y).some(k=>avoid.has(k)))continue;
     if(curr.cost!==visited.get(stateKey(tileKey(curr.x,curr.y),curr.diagCount,curr.enemyPassed,curr.ruggedUsed)))continue;
 
     for (const [dx, dy] of dirs) {
