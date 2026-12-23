@@ -8,7 +8,8 @@ export function compiledBenefitRows(entries,sources,fingerprint,checkProgram){
   if(effect?.type!=='spell.timed-benefit')return [];
   const {target,rangeFt,only,ranks}=effect.data,grants=ranks.flatMap(r=>r.grants);
   // The healing step refuses a target it cannot heal; nothing else limits a recipient here.
-  if(grants.some(g=>g.kind!=='damage-defense'&&g.kind!=='fast-healing')||only&&!grants.some(g=>g.kind==='fast-healing'&&g.heals===only))return [];
+  // What the caster picks is settled by the timed effect.
+  if(ranks.some(r=>r.choices)||grants.some(g=>g.kind!=='damage-defense'&&g.kind!=='fast-healing')||only&&!grants.some(g=>g.kind==='fast-healing'&&g.heals===only))return [];
   const s=sources.get(entry.sourceId),sys=s.system,traits=sys.traits.value,profiles={};
   for(const {rank,seconds,grants} of ranks){
    const duration={value:seconds/6,unit:'round'},defenses=grants.filter(g=>g.kind==='damage-defense').map(({kind:_,...defense})=>defense);

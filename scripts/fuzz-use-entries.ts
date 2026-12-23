@@ -221,7 +221,7 @@ export function checkUseEntry(entry:CompiledEntry|undefined,doc:SourceDoc,random
    if(attack)must(itemSpellAttack(fight[0].spell,actor)?.attackBonus===attack,say+'its attack modifier differs from the text');
    must(fight[0].spell.itemActivation?.recipient!=='ally'||!onWearer,say+'it can be cast on someone else');
    for(const choice of primitiveCastChoices(fight[0].spell)??[undefined])for(const probe of probeCasterSpells(actor,choice?.key,o=>o.key===fight[0].key)){
-    const issues=probe.issues.filter(i=>!i.endsWith('manual-followup'));
+    const issues=probe.issues.filter(i=>!i.endsWith('manual-followup')&&!i.startsWith('bind:Not played: '));
     must(!issues.length,say+issues.join('; '));
    }
    accepted++;return;

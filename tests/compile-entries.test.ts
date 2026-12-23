@@ -368,7 +368,7 @@ console.log('Compiled entries from the archive: '+all.length+' actions, feats an
 {
  const effect=(rules:object[])=>({name:'Spell Effect: X',system:{level:{value:1},rules,duration:{value:1,unit:'minutes',expiry:'turn-start',sustained:false}}});
  const spell=(text:string,over:object={})=>({name:'X',system:{level:{value:1},target:{value:''},range:{value:''},duration:{value:'1 minute',sustained:false},time:{value:'2'},traits:{value:['concentrate']},publication:{remaster:true},description:{value:text},...over}});
- const read=(text:string,rules:object[],over:object={})=>{const r=spellBenefit(spell(text,over) as never,effect(rules) as never,text);return 'refused' in r?undefined:{...r.data,unplayed:r.unplayed} as unknown as {only?:string;unplayed:string[];ranks:{rank:number;seconds:number;grants:{value:number;heals?:string}[]}[]};};
+ const read=(text:string,rules:object[],over:object={})=>{const r=spellBenefit(spell(text,over) as never,effect(rules) as never,text);return 'refused' in r||r.differs.length?undefined:{...r.data,unplayed:r.unplayed} as unknown as {only?:string;unplayed:string[];ranks:{rank:number;seconds:number;grants:{value:number;heals?:string}[]}[]};};
  const fire=[{key:'Resistance',type:'fire',value:'5*@item.level'}],touch={target:{value:'1 creature'},range:{value:'touch'}};
  const grown=read('You gain resistance 5 to fire. Heightened (+1) The resistance increases by 5. Heightened (3rd) The duration increases to 1 hour.',fire)!;
  assert.deepEqual([grown.ranks.length,grown.ranks[1].seconds,grown.ranks[2].seconds,grown.ranks[9].grants[0].value],[10,60,3600,50]);
@@ -393,6 +393,29 @@ console.log('Compiled entries from the archive: '+all.length+' actions, feats an
   assert.equal(read('The target gains a +1 status bonus to AC.',bonus,{...touch,...over}),undefined,JSON.stringify(over));
  const heal=read('The target gains fast healing 3.',[{key:'FastHealing',value:3}],{...touch,target:{value:'1 willing undead creature'},traits:{value:['void']}})!;
  assert.deepEqual([heal.only,heal.ranks[0].grants[0].heals],['undead','undead']);
+ // What the words do not say in a form the reader knows is named for a reviewer, never guessed.
+ const review=(text:string,rules:object[],accepted:string[]=[],over:object={})=>{const r=spellBenefit(spell(text,over) as never,effect(rules) as never,text,accepted);if('refused' in r)throw Error(r.refused);return r as unknown as {differs:string[];data:{ranks:{rank:number;seconds:number;grants:{rule?:Record<string,unknown>;type?:string}[];choices?:{key:string;grants:{movement?:string;damageType?:string}[]}[]}[]}};};
+ const lie={key:'FlatModifier',selector:'deception',type:'status',value:4,predicate:['action:lie']},level={key:'FlatModifier',selector:'deception',type:'proficiency',value:'@actor.level',predicate:['action:lie']};
+ const words=review('You gain a +4 status bonus to Deception checks to Lie, and you add your level even if untrained.',[lie,level]);
+ assert.deepEqual(words.data.ranks[0].grants.map(g=>g.rule),[lie,level]);
+ assert.ok(words.differs.includes(JSON.stringify(level))&&words.differs.some(d=>d.startsWith('says: ')));
+ // The printed type wins over Foundry's, by name.
+ const music=review('You take a -4 circumstance penalty to Stealth checks.',[{key:'FlatModifier',selector:'stealth',type:'status',value:-4}]);
+ assert.deepEqual([music.data.ranks[0].grants[0].type,music.differs],['circumstance',['printed as circumstance: {"key":"FlatModifier","selector":"stealth","type":"status","value":-4}']]);
+ const bite=(type:string)=>[{key:'Strike',category:'unarmed',slug:'bite',damage:{base:{dice:1,die:'d8',damageType:type}},traits:['unarmed']}];
+ assert.equal((review('You gain a bite unarmed attack that deals 1d8 piercing damage.',bite('slashing')).data.ranks[0].grants[0].rule!.damage as {base:{damageType:string}}).base.damageType,'piercing');
+ // A fact no check can state leaves the rule out, also by name.
+ assert.throws(()=>review('You gain a +1 status bonus to Performance.',[{key:'FlatModifier',selector:'performance',type:'status',value:1,predicate:['terrain:large-venue']}]),/grants nothing: left out/);
+ // One of several: each option has its own rules, and only the ranks that offer it.
+ const set={key:'ChoiceSet',flag:'pick',choices:[{label:'Climb',value:'climb'},{label:'Fly',value:'fly',predicate:[{gte:['{item|level}',5]}]},{label:'Swim',value:'swim'}]},moves=review('You gain one of these.',[set,{key:'BaseSpeed',selector:'{item|flags.system.rulesSelections.pick}',value:land}]);
+ assert.deepEqual([0,4].map(i=>moves.data.ranks[i].choices!.map(c=>c.key)),[['climb','swim'],['climb','fly','swim']]);
+ assert.deepEqual(moves.data.ranks[4].choices!.map(c=>c.grants[0].movement),['climb','fly','swim']);
+ const pairs=review('You gain one of these.',[{key:'ChoiceSet',flag:'pick',choices:[{label:'PF2E.TraitAir',value:{one:'cold'}},{label:'PF2E.TraitEarth',value:{one:'poison'}}]},{key:'Resistance',type:'{item|flags.system.rulesSelections.pick.one}',value:5}]);
+ assert.deepEqual(pairs.data.ranks[0].choices!.map(c=>[c.key,c.grants[0].damageType]),[['air','cold'],['earth','poison']]);
+ // Upgrades that depend on what the caster is, and a longer duration nobody can read, stay refused.
+ assert.throws(()=>review('You gain one of these.',[{...set,choices:[{label:'Climb',value:'climb'},{label:'Swim',value:'swim',predicate:['feature:gills']}]},{key:'BaseSpeed',selector:'{item|flags.system.rulesSelections.pick}',value:land}]),/only some casters/);
+ const longer='Heightened (3rd) The duration doubles.';
+ assert.throws(()=>review('You gain darkvision. '+longer,[{key:'Sense',selector:'darkvision'}],[longer]),/duration in/);
 }
 // A spell is one save only when its data and its whole text say the same, at
 // every rank, and nothing in the text is left unread.
