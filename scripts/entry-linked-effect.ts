@@ -14,15 +14,15 @@ const units:Readonly<Record<string,number>>={rounds:6,minutes:60,hours:3600,days
 const slug=(name:string)=>name.toLowerCase().replace(/['’]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 /** Whether a predicate about the item's own variant holds; undefined when it
  * asks about anything else. */
-function variantHolds(p:unknown,chosen:string,flag:string):boolean|undefined{
+export function variantHolds(p:unknown,chosen:string,flag:string):boolean|undefined{
  if(typeof p==='string')return p.startsWith(flag+':')?p===chosen:undefined;
  if(Array.isArray(p)){const all=p.map(x=>variantHolds(x,chosen,flag));return all.includes(false)?false:all.includes(undefined)?undefined:true;}
  if(!p||typeof p!=='object')return;
  if('or' in p&&Array.isArray(p.or)){const all=p.or.map(x=>variantHolds(x,chosen,flag));return all.includes(true)?true:all.includes(undefined)?undefined:false;}
  if('not' in p){const v=variantHolds(p.not,chosen,flag);return v===undefined?undefined:!v;}
 }
-const mentions=(p:unknown,flag:string)=>flag!==''&&JSON.stringify(p??[]).includes('"'+flag+':');
-const canonical=(raw:unknown):unknown=>typeof raw==='string'?canonicalWornOption(raw):Array.isArray(raw)?raw.map(canonical):raw&&typeof raw==='object'?Object.fromEntries(Object.entries(raw).map(([k,v])=>[k,canonical(v)])):raw;
+export const mentions=(p:unknown,flag:string)=>flag!==''&&JSON.stringify(p??[]).includes('"'+flag+':');
+export const canonical=(raw:unknown):unknown=>typeof raw==='string'?canonicalWornOption(raw):Array.isArray(raw)?raw.map(canonical):raw&&typeof raw==='object'?Object.fromEntries(Object.entries(raw).map(([k,v])=>[k,canonical(v)])):raw;
 
 /** The effect as this item applies it: a choice between the item's own
  * strengths is settled by its name, and upgrades by the strength. */
@@ -113,6 +113,8 @@ export function take(rule:Rule,clauses:Clause[]):boolean{
    types.length===1&&cut([new RegExp('\\b'+words(types[0])+' '+word+' '+value+'\\b')]);
  }
  if(key==='FastHealing')return rule.predicate===undefined&&rule.type===undefined&&cut([new RegExp('\\bfast healing '+value+'\\b')]);
+ if(key==='Sense'&&rule.range!==undefined)return rule.predicate===undefined&&rule.acuity==='imprecise'&&typeof rule.range==='number'&&
+  cut([new RegExp('\\b'+words(String(rule.selector))+' (?:as an imprecise sense with a range of '+rule.range+' feet|'+rule.range+' feet \\(imprecise\\))')]);
  if(key==='Sense')return rule.predicate===undefined&&rule.range===undefined&&rule.acuity===undefined&&['darkvision','low-light-vision'].includes(String(rule.selector))&&cut([new RegExp('\\b'+words(String(rule.selector))+'\\b')]);
  if(key==='BaseSpeed'){
   const speed=baseSpeed(rule);
@@ -137,28 +139,32 @@ const willSave=/\bwill(?= (?:sav(?:es?|ing)|dcs?)\b|,? (?:and|or) (?:fortitude|r
 /** An activation of its own, printed after the benefit. It is the player's
  * option, so leaving it out takes nothing for free; it stays listed. */
 const separate=/\b(?:Secondary Effect\b|Activate\b|Activate—)/;
-export function readLinkedEffect(item:LinkedSource,effect:LinkedSource,text:string):LinkedReading{
- const rules=variantRules(item,effect);
- if('refused' in rules)return rules;
- const {duration}=effect.system,seconds=Number(duration?.value)*(units[duration?.unit]??NaN);
- if(!Number.isSafeInteger(seconds)||seconds<=0||duration.sustained)return {refused:'duration'};
- if(!rules.length)return {refused:'no rules'};
- const at=text.search(separate),main=at<0?text:text.slice(0,at),lines=passiveSentences(main);
+/** What the words leave open: rules they do not state, and clauses that state
+ * something no rule covers. */
+export function unstated(rules:readonly Rule[],seconds:number,main:string):{timed:boolean;rules:Rule[];clauses:string[]}{
  const time=new RegExp('\\b(?:up to )?(?:'+units2(seconds)+')\\b'),clauses:Clause[]=[];
  let timed=false;
- for(const line of lines){
+ for(const line of passiveSentences(main)){
   if(describes(line))continue;
   const rest=line.replace(willSave,'willpower').replace(time,()=>{timed=true;return ' ';});
   // Each bonus or penalty starts a clause of its own.
   const starts=[...rest.matchAll(/(?<![\w+-])[+-]\d+(?:[ -]foot| feet)? (?:(?:item|status|circumstance) )?(?:bonus|penalty)/g)].map(m=>m.index);
   [0,...starts.slice(1)].forEach((from,i)=>clauses.push({text:rest.slice(from,starts[i+1])}));
  }
- if(!timed)return {refused:'length not stated'};
  // "Climb Speed" before "checks to Climb", which is only part of it.
- const unread=[...rules].sort((a,b)=>Number(a.key==='FlatModifier')-Number(b.key==='FlatModifier')).find(r=>!take(r,clauses));
- if(unread)return {refused:'not stated: '+JSON.stringify(unread)};
- const extra=clauses.map(c=>c.text.replace(/\buntil you make your next daily preparations, whichever comes first\b/,'').replace(/; this applies to your daily save against a disease's progression/,'').replace(/\s+/g,' ').trim()).find(c=>mechanical.test(c));
- if(extra)return {refused:'unread: '+(mechanical.exec(extra)?.[0])+' in '+extra};
+ const unread=[...rules].sort((a,b)=>Number(a.key==='FlatModifier')-Number(b.key==='FlatModifier')).filter(r=>!take(r,clauses));
+ return {timed,rules:unread,clauses:clauses.map(c=>c.text.replace(/\buntil you make your next daily preparations, whichever comes first\b/,'').replace(/; this applies to your daily save against a disease's progression/,'').replace(/\s+/g,' ').trim()).filter(c=>mechanical.test(c))};
+}
+export function readLinkedEffect(item:LinkedSource,effect:LinkedSource,text:string):LinkedReading{
+ const rules=variantRules(item,effect);
+ if('refused' in rules)return rules;
+ const {duration}=effect.system,seconds=Number(duration?.value)*(units[duration?.unit]??NaN);
+ if(!Number.isSafeInteger(seconds)||seconds<=0||duration.sustained)return {refused:'duration'};
+ if(!rules.length)return {refused:'no rules'};
+ const at=text.search(separate),open=unstated(rules,seconds,at<0?text:text.slice(0,at));
+ if(!open.timed)return {refused:'length not stated'};
+ if(open.rules.length)return {refused:'not stated: '+JSON.stringify(open.rules[0])};
+ if(open.clauses.length)return {refused:'unread: '+(mechanical.exec(open.clauses[0])?.[0])+' in '+open.clauses[0]};
  return {effect:{seconds,rules},...(at<0?{}:{unplayed:[text.slice(at)]})};
 }
 

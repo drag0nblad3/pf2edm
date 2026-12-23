@@ -4644,5 +4644,17 @@
     "integrationEvidence": [
       "Every compiled battle form at every rank is cast, fought in, saved, dismissed and expired by scripts/fuzz-battle-forms.ts"
     ]
+  },
+  {
+    "id": "effect.running-published-rules",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/imports/liveEffectRules.ts",
+      "symbol": "liveEffectRules"
+    },
+    "testCandidate": "tests/published-spell-rules.cases.ts",
+    "integrationEvidence": [
+      "Every rule and choice of a running compiled spell is checked against the pinned data by scripts/fuzz-published-rules.ts"
+    ]
   }
 ]

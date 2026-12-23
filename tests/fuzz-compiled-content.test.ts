@@ -8,9 +8,11 @@ import {runtime,docs,entries,entry} from './compiled-content.fixture';
 const played=await playAcrossCores(docs,entries,1,120),report=fuzz(docs,entries,1,120,undefined,played);
 assert.deepEqual(report.failures,[]);
 // Every entry has its own seed, so order and neighbors change nothing. One doc in eight, both ways, shows it.
-// The effects, spells and runes that other entries name stay in, as in the full run.
+// The effects, spells and runes that other entries name stay in, as in the full run;
+// a spell outside the sample is there to be cast but is not played on its own again.
 {
- const reference=new Set(effectDocs(docs)),some=docs.filter((d,i)=>i%8===0||reference.has(d)),ids=new Set(some.map(d=>d.id)),mine=entries.filter(e=>ids.has(e.sourceId.split('/item:')[0]));
+ const reference=new Set(effectDocs(docs)),some=docs.filter((d,i)=>i%8===0||reference.has(d)),ids=new Set(some.map(d=>d.id)),sampled=new Set(docs.filter((_,i)=>i%8===0).map(d=>d.id));
+ const mine=entries.filter(e=>{const id=e.sourceId.split('/item:')[0];return sampled.has(id)||ids.has(id)&&!id.startsWith('spells:');});
  // The run above is the forward pass: each entry must have played there exactly as it does here.
  const reversed=[...some].reverse(),replayed=await playAcrossCores(reversed,mine,1,120),backward=fuzz(reversed,mine,1,120,undefined,replayed),ran=new Set(mine.map(e=>e.sourceId));
  if(played&&replayed){

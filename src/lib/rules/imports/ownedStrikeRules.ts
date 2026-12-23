@@ -32,24 +32,25 @@ const singular=(s:string)=>s.replace(/s$/,'');
 const strike=(weapon:WeaponAttack,targetTraits?:readonly string[]):OwnedCheck=>({kind:'skill',statistic:'athletics',body:true,weapon,targetTraits});
 const unarmed=(w:WeaponAttack)=>w.weaponCategory==='unarmed'||!!w.traits?.some(t=>slug(t)==='unarmed');
 /** Named unarmed attacks, such as `claw-damage`, match the attack's own name. */
-const reaches=(selector:unknown,w:WeaponAttack)=>selector==='strike-damage'||selector==='melee-damage'&&!w.isRanged||
+const reaches=(selector:unknown,w:WeaponAttack)=>selector==='strike-damage'||(selector==='melee-damage'||selector==='melee-strike-damage')&&!w.isRanged||
  typeof selector==='string'&&selector.endsWith('-damage')&&unarmed(w)&&singular(selector.slice(0,-7))===singular(slug(w.name));
 
-/** Extra dice of a critical hit. A rule without a die size adds the weapon's
- * own damage die, which on a critical hit with a fatal weapon is its fatal die. */
-export function ownedCriticalDice(owner:Combatant,target:Pick<Combatant,'traits'>,weapon:WeaponAttack,weaponDie:number):RuleDamageDice[]{
+/** Extra dice of a hit: those a running spell adds, and on a critical hit those
+ * of the owner's feats. A rule without a die size adds the weapon's own damage
+ * die, which on a critical hit with a fatal weapon is its fatal die. */
+export function ownedStrikeDice(owner:Combatant,target:Pick<Combatant,'traits'>,weapon:WeaponAttack,weaponDie:number):RuleDamageDice[]{
  if(!ownWeapon(owner,weapon))return [];
- return ownedStandingRules(owner,'DamageDice',strike(weapon,target.traits)).flatMap(({rule,id,name,selectors,number},i)=>{
-  if(!criticalDice.has(id)||rule.critical!==true||!selectors.some(s=>reaches(s,weapon)))return [];
+ return ownedStandingRules(owner,'DamageDice',strike(weapon,target.traits)).flatMap(({rule,id,name,live,selectors,number},i)=>{
+  if(!live&&(!criticalDice.has(id)||rule.critical!==true)||!selectors.some(s=>reaches(s,weapon)))return [];
   const count=number(rule.diceNumber),sides=rule.dieSize===undefined?weaponDie:Number(/^d(4|6|8|10|12)$/.exec(String(rule.dieSize))?.[1]);
   const type=typeof rule.damageType==='string'?rule.damageType:weapon.damageType;
   if(!count||count<1||![4,6,8,10,12].includes(sides))return [];
-  return [{id:JSON.stringify([owner.id,id,i]),source:{id,kind:'feat',name},count,sides,type,
-   category:rule.category==='persistent'||type==='bleed'?'persistent':'ordinary',criticalOnly:true}];
+  return [{id:JSON.stringify([owner.id,id,i]),source:{id,kind:live?'spell':'feat',name},count,sides,type,
+   category:rule.category==='persistent'||type==='bleed'?'persistent':'ordinary',criticalOnly:rule.critical===true}];
  });
 }
 export function ownedStrikeDamageModifiers(owner:Combatant,weapon:WeaponAttack):NumericModifier[]{
- return owner.side==='pc'?ownedStrikeModifiers(owner,strike(weapon),['strike-damage',...(weapon.isRanged?[]:['melee-damage'])],damageBonuses):[];
+ return owner.side==='pc'?ownedStrikeModifiers(owner,strike(weapon),['strike-damage','damage',...(weapon.isRanged?[]:['melee-damage'])],damageBonuses):[];
 }
 export function ownedCriticalSpecialization(owner:Combatant,weapon:WeaponAttack):boolean{
  if(!ownWeapon(owner,weapon))return false;

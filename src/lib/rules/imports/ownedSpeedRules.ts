@@ -12,7 +12,7 @@ function publishedSpeed(value:unknown,landFt:number|undefined):number|undefined{
  const text=value.replace(/\s+/g,'').replace(/@actor\.system\.movement\.speeds\.land\.value0?/g,'land');
  const [,atLeast,part]=/^max\((\d+),(.+)\)$/.exec(text)??[,'0',text];
  if(landFt===undefined||!Number.isSafeInteger(landFt)||landFt<0)return undefined;
- const speed=part==='land'?landFt:part==='floor(land/2)'?Math.floor(landFt/2):undefined;
+ const speed=part==='land'?landFt:part==='floor(land/2)'||part==='round(land/2)'?Math.floor(landFt/2):undefined;
  return speed===undefined?undefined:Math.max(Number(atLeast),speed)||undefined;
 }
 /** The fastest permanent Speed of this kind that the character's own feats
