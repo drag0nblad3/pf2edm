@@ -30,7 +30,7 @@ const strip=html=>String(html).replace(/<\/p>|<br\s*\/?>|<hr\s*\/?>|<\/li>/g,'\n
 /** Replace enrichers with ⟦Kn⟧ tokens so sentence splitting never cuts one. */
 function tokenize(text,table){
  return text
-  .replace(/\[\[\/gmr (1d(\d+)) #Recharge [^\]]*\]\](?:\{1d\d+ rounds?\}| rounds(?=\.))/g,(_,f,s)=>{table.push({k:'R',sides:Number(s)});return '⟦R'+(table.length-1)+'⟧';})
+  .replace(/\[\[\/(?:gm)?r (1d(\d+)) #Recharge [^\]]*\]\](?:\{1d\d+ rounds?\}| rounds(?=\.))/g,(_,f,s)=>{table.push({k:'R',sides:Number(s)});return '⟦R'+(table.length-1)+'⟧';})
   .replace(/@(Check|Damage|Template|UUID|Localize)\[((?:[^\[\]]|\[[^\[\]]*\])*)\](?:\{([^}]*)\})?/g,(_,k,body,label)=>{table.push({k,body,label});return '⟦'+k[0]+(table.length-1)+'⟧';})
   .replace(/\[\[[^\]]*\]\](?:\{[^}]*\})?/g,()=>{table.push({k:'X'});return '⟦X'+(table.length-1)+'⟧';});
 }
@@ -44,7 +44,7 @@ function parseCheck(body){
  for(const p of parts){
   if(p==='basic')basic=true;
   else if(/^dc:\d+$/.test(p))dc=Number(p.slice(3));
-  else if(!/^(options|traits|name):/.test(p))return;
+  else if(!/^(options|traits|name|showDC):/.test(p))return;
  }
  return dc?{save:head,dc,basic}:undefined;
 }
