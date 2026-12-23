@@ -1,4 +1,4 @@
-import {ownedCriticalDice,ownedStrikeDamageModifiers} from '../imports/ownedStrikeRules';
+import {ownedCriticalDice,ownedStrikeDamageModifiers,ownedTraitWeapon} from '../imports/ownedStrikeRules';
 import {affixedDamageModifiers} from './affixedWeaponActivation';
 import {attackRetaliationModifiers} from './monsterDamageHistory';
 import {aquaticPredatorDamage} from './publishedDamagePassives';
@@ -92,7 +92,7 @@ export function unitedAssaultBonus(attacker:Pick<Combatant,'id'>,target:Pick<Com
 }
 export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:WeaponAttack,combatants:readonly Combatant[],
  round:number,isCrit:boolean,isOffGuard:boolean,useInt:boolean,options:StrikeDamageOptions|undefined,die:DieRoller){
- weapon=effectiveShieldWeapon(attacker,weapon);
+ weapon=ownedTraitWeapon(attacker,effectiveShieldWeapon(attacker,weapon),isOffGuard);
  if(floodedRiverAttack(attacker,weapon)){
   const traits=weapon.traits.filter(t=>t.trim().toLowerCase()!=='forceful');
   weapon={...weapon,traits:options?.tileMap&&submergedWaterFootprint(attacker,options.tileMap)?[...traits,'Forceful']:traits};

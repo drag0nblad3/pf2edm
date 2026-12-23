@@ -39,6 +39,8 @@ export interface OwnedCheck {
  rank?:number;
  /** The one weapon or unarmed attack a Strike uses. */
  weapon?:Pick<WeaponAttack,'name'|'traits'|'isRanged'|'group'|'weaponCategory'|'damageType'>;
+ /** Class proficiency bonus with that weapon, the die's face, and whether the target is off-guard to this attack. */
+ weaponRank?:number;natural?:number;offGuard?:boolean;
  /** One damage type of an incoming hit. */
  damageType?:string;
  /** The caller reads a live body: worn armor and Rage are facts, not unknowns. */
@@ -93,6 +95,8 @@ function optionTruth(option:string,owner:OwnedCheckOwner,check:OwnedCheck):Truth
  if(option==='attack')return action===undefined||check.kind!=='skill'?undefined:attackActions.has(action);
  if(check.weapon&&head==='item'){
   const w=check.weapon,traits=(w.traits??[]).map(slugify);
+  const rank=/^item:proficiency:rank:(\d)$/.exec(option)?.[1];
+  if(rank)return check.weaponRank===undefined?undefined:check.weaponRank/2===Number(rank);
   if(option==='item:melee')return !w.isRanged;
   if(option==='item:ranged')return w.isRanged===true;
   if(second==='trait')return traits.some(t=>t===tail||t.startsWith(tail+'-'));
@@ -100,6 +104,8 @@ function optionTruth(option:string,owner:OwnedCheckOwner,check:OwnedCheck):Truth
   if(second==='group')return w.group===undefined?undefined:w.group===tail;
   if(second==='category')return traits.includes('unarmed')?tail==='unarmed':w.weaponCategory===undefined?undefined:w.weaponCategory===tail;
  }
+ if(option==='target:condition:off-guard'&&check.offGuard!==undefined)return check.offGuard;
+ if(head==='check'&&check.natural!==undefined)return option==='check:roll:total:natural:'+check.natural;
  if(check.damageType&&head==='damage')return second==='type'?check.damageType===tail:option==='damage:category:physical'?['bludgeoning','piercing','slashing'].includes(check.damageType):undefined;
  if(check.body){
   if(option==='self:armored')return owner.wearingArmor;
@@ -176,7 +182,7 @@ function ancestryHolds(owner:OwnedCheckOwner,feat:NonNullable<FeatOwner['feats']
   (owner.feats??[]).some(f=>{const adopted=adoptedAncestryChoice(f.name)??(/^adopted ancestry$/i.test(f.name.trim())?f.extra:undefined);return !!adopted&&traits.some(t=>lower(t)===lower(adopted));});
 }
 const kinds=new Set(['FlatModifier','AdjustModifier','AdjustDegreeOfSuccess','BaseSpeed','Sense','ActiveEffectLike',
- 'Resistance','Weakness','Immunity','DamageDice','AdjustStrike','ItemAlteration','CriticalSpecialization']);
+ 'Resistance','Weakness','Immunity','DamageDice','AdjustStrike','ItemAlteration','CriticalSpecialization','FastHealing']);
 /** Conditions the printed text states but the Foundry predicate leaves to the
  * table. They join the predicate, so one that no consumer can state yet keeps
  * the source silent instead of granting more than the text does. */

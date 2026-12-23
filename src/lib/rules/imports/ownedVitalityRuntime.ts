@@ -51,6 +51,15 @@ export function ownedVitality(owner:VitalityOwner){
   recoveryReduction:Math.max(ruled.recovery,recovery.actorValues.reduce((sum,v)=>sum+v.value,0)),issues};
 }
 
+/** Permanent fast healing, such as Golden Body's, while the owner has Hit Points. */
+export function ownedFastHealing(owner:VitalityOwner&{currentHp:number}):{sourceId:string;amount:number}|undefined{
+ if(owner.side!=='pc'||owner.currentHp<1)return undefined;
+ const rows=ownedStandingRules(owner,'FastHealing').flatMap(({rule,id,number})=>{
+  const amount=rule.type===undefined&&rule.deactivatedBy===undefined?number(rule.value):undefined;
+  return amount&&amount>0?[{sourceId:id,amount}]:[];
+ });
+ return rows.sort((a,b)=>b.amount-a.amount)[0];
+}
 /** Compatibility for old, genuinely unlinked saved sheets only. An explicit
  * rejected source must never fall back to a display-name grant. */
 function legacyToughness(owner:FeatOwner){
