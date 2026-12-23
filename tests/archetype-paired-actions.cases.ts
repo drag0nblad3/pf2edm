@@ -187,6 +187,8 @@ assert.equal(landed.actionsRemaining,2);
 assert.equal(fly(landed,6,1).snapshot.revision,0);
 assert.equal(fly(landed,6,2).snapshot.state[0].x,6);
 
+import {searchEquipment} from '../src/lib/equipmentCompendium';
+import {publishedHandFan} from '../src/lib/weaponEquipmentFacts';
 import {fanFeintRequest,hasHeldDancerFan,planFanFeint} from '../src/lib/rules/integration/fanDancerFeint';
 {
  const fan:WeaponAttack={...sword,id:'fan',name:'Fighting Fan',equipmentSourceId:'equipment:76AqNZB5xuFWxgJI',handsRequired:1,attackHands:1};
@@ -223,6 +225,9 @@ import {fanFeintRequest,hasHeldDancerFan,planFanFeint} from '../src/lib/rules/in
  assert.ok(!hasHeldDancerFan({...magicFan,carriedItems:magicFan.carriedItems!.map(i=>({...i,initialContainerId:'pack'}))}));
  assert.ok(!hasHeldDancerFan({...magicFan,carriedItems:magicFan.carriedItems!.map(i=>({...i,fanSourceId:undefined}))}));
  assert.ok(planFanFeint([magicFan,target],stationary,g).ok);
+ // Every fan is read from its published record: weapons, magic fans, and no
+ // consumable, treasure or shield that shares the name.
+ assert.deepEqual(searchEquipment({query:'fan',includeDni:true}).filter(e=>publishedHandFan(e.id)).map(e=>e.n).sort(),["Alisendra's Fan",'Fan of Falling Words','Fan of the Four Winds','Fighting Fan','Spirit Fan','Tengu Feather Fan']);
 
 }
 

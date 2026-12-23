@@ -1,7 +1,7 @@
 import type {CharacterSheet,CombatEncounterData} from '../../../types/pf2e';
 import {computeInventorySummary,setInventoryItemInvested} from '../../inventoryState';
 import {initializeCombatants} from '../combat/encounterInitialization';
-import {reviewedItemSpellActivation} from '../spellcasting/itemSpellActivation';
+import {itemSpellActivations,itemSpellKey} from '../spellcasting/itemSpellActivation';
 import {probeCasterSpells} from './spellGreenlight';
 
 export interface ItemActivationProbe {sourceId:string;name:string;verified:boolean;issues:string[]}
@@ -12,8 +12,8 @@ export interface ItemActivationProbe {sourceId:string;name:string;verified:boole
 export function probePartyItemActivations(sheet:CharacterSheet,arena:CombatEncounterData):ItemActivationProbe[]{
  const out:ItemActivationProbe[]=[];
  for(const item of computeInventorySummary(sheet).items){
-  const review=reviewedItemSpellActivation(item.equipmentSourceId);
-  if(!review||review.recipient==='utility')continue;
+  for(const [index,review] of itemSpellActivations(item.equipmentSourceId).entries()){
+  if(review.recipient==='utility')continue;
   const issues:string[]=[],result:ItemActivationProbe={sourceId:review.equipmentId,name:item.name,verified:false,issues};
   out.push(result);
   let owner=sheet;
@@ -29,11 +29,12 @@ export function probePartyItemActivations(sheet:CharacterSheet,arena:CombatEncou
    const plain=initializeCombatants([sheet],arena,[]).find(c=>c.side==='pc'&&c.sourceCharacterId===sheet.id);
    if(plain?.carriedItems?.some(i=>i.id===item.id&&i.spellActivation?.equipmentId===review.equipmentId))issues.push('probe:item-activation-without-investment');
   }
-  const casts=probeCasterSpells(actor,undefined,o=>o.kind==='item'&&o.key==='item:'+item.id);
+  const casts=probeCasterSpells(actor,undefined,o=>o.kind==='item'&&o.key===itemSpellKey(item.id,index,review));
   if(casts.length!==1){issues.push('probe:item-activation-option-unavailable');continue;}
   for(const issue of casts[0].issues)issues.push('probe:item-activation:'+issue);
   if(!casts[0].testedModes?.length)issues.push('probe:item-activation-untested');
   result.verified=!issues.length;
+  }
  }
  return out;
 }

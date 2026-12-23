@@ -52,7 +52,7 @@ import type {ReviewedAuraAuthority} from './reviewedAuraEffects';
 import {STAGGERING_FIRE,staggeringFireAvailable,staggeringFireCondition,staggeringFireSource} from './staggeringFire';
 import {ELBOW_BREAKER,elbowBreakerAvailable,elbowBreakerSettlement} from './wrestlerElbowBreaker';
 import {SUPLEX,suplexAvailable,suplexSettlement} from './wrestlerSuplex';
-import {missileDeflectionReady} from './wornDailyActivations';
+import {missileDeflectionReady} from './wornUses';
 import {projectAffixedWeaponRunes} from './affixedWeaponActivation';
 import {applyStrikeChange} from './strikeChanges';
 export {applyStrikeChange} from './strikeChanges';
@@ -264,7 +264,7 @@ export function strikePilotIssues(state:readonly Combatant[],actorId:string,targ
  if(a.conditions.some(c=>['Confused','Fleeing'].includes(c.name)))return ['Forced action not migrated'];
  if(!geometry.outcomeWindows&&a.heroPoints>0&&a.side==='pc'&&devisedForStrike(a,t.id,w)===undefined&&!hasCondition(a,'Sure Strike'))return ['Hero Point decision window not migrated'];
  if(!geometry.outcomeWindows&&hasReactiveShield(t)&&canOfferReaction(t))return ['Reactive Shield window not migrated'];
- if(w.isRanged&&missileDeflectionReady(t)&&(!geometry.outcomeWindows||!geometry.defensiveWindows))return ['Missile Deflection outcome window not migrated'];
+ if(w.isRanged&&missileDeflectionReady(t,geometry.nowSeconds)&&(!geometry.outcomeWindows||!geometry.defensiveWindows))return ['Missile Deflection outcome window not migrated'];
  if(findPreparedAider(state,a)&& (mode!=='ordinary'||actionId!==STRIKE||geometry.reviewedAuras))return ['Aid window not migrated'];
  const damageWindows=geometry.defensiveWindows&&(mode==='ordinary'||mode==='subordinate'&&individualDamageWindow);
  if(phaseFamiliarCandidate(state,t.id)&&!damageWindows)return ['Phase Familiar reaction window not migrated'];
@@ -641,8 +641,10 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
      events.push({...event(instance,'condition.apply',targetId,{condition:'Prone'}),id:rider.id,actionId:WOLF_DRAG});
    }
    if(damage.hunterUpdate)append('strike.hunter',attacker.id,{round:damage.hunterUpdate.hunterHitRound,hits:damage.hunterUpdate.hunterHits});
-   const ownSpecialization=critical&&criticalSpecializationActive(attacker,weapon,target,plan.offGuard),hasCritSpec=ownSpecialization||critical&&plan.grantedCriticalSpecialization===true;
-   const specialization=critical?planCriticalSpecialization(attacker,target,weapon,roll,plan.offGuard,hasCritSpec&&!ownSpecialization):undefined;
+   // A merciful weapon's wielder may give up the specialization effect for the rune's.
+   const declined=plan.criticalChoice?.effect==='merciful'&&weaponRuneGrants(weapon,'merciful'),special=critical&&!declined;
+   const ownSpecialization=special&&criticalSpecializationActive(attacker,weapon,target,plan.offGuard),hasCritSpec=ownSpecialization||special&&plan.grantedCriticalSpecialization===true;
+   const specialization=special?planCriticalSpecialization(attacker,target,weapon,roll,plan.offGuard,hasCritSpec&&!ownSpecialization):undefined;
    const liveAttacker=working.find(c=>c.id===attacker.id)??attacker,liveTarget=working.find(c=>c.id===targetId)??target;
    const criticalFollowup=hasCritSpec?planCriticalFollowup(working,liveAttacker,liveTarget,weapon,plan.natural+plan.bonus,damage.diceRolled,plan.criticalChoice,geometry):undefined;
    if(specialization?.save){
@@ -727,7 +729,7 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
      ...(criticalFollowup?{criticalFollowup}:{}),
      ...(()=>{const press=planPressMove(instance.actionId,attacker,target,weaponId,check.degree,plan.pressMove);return press?{pressMove:press}:{};})(),
      ...(critical&&ownsCorrosiveShieldEffect(attacker,weapon)?{criticalEquipmentWeaponId:weaponId}:{}),
-     ...(critical&&damage.shockArcDamage>0?{shockArcDamage:damage.shockArcDamage}:{}),
+     ...(critical&&damage.shockArcDamage>0?{shockArcDamage:damage.shockArcDamage,...(plan.criticalChoice?.arcTargetIds?{shockArcTargetIds:plan.criticalChoice.arcTargetIds}:{})}:{}),
      boneArmor:packets.some(p=>p.type==='bludgeoning')?planBoneArmor(target,working,geometry.tileMap):undefined,
      nonlethal:weaponRuneGrants(weapon,'merciful')||(strikeLethality(weapon,plan.nonlethal,attacker).nonlethal&&(!damage.extraPackets.length||damage.hallowedOnly||damage.cascadeOnly)&&damage.runeBonus===0&&damage.persistentOnHit.length===0&&!(specialization?.persistent?.length)),
      damageSource:instance.actionId===FORCE_FLING?{magical:true}:bindStrikePhysicalDefense(attacker,weapon,packets,strikeDamageSource(attacker,weapon,{requireCompleteContext:true,verifiedPublishedRangedContext:publishedRangedDamageContext(attacker,weapon,geometry.encounter),targetId:target.id,mixed:(suplexExtra.length>0&&primaryType!=='bludgeoning')||(damage.extraPackets.length>damage.weaponComponentPackets&&!damage.hallowedOnly&&!damage.enemyRiderOnly&&!(damage.extraPackets.length===1&&damage.extraPackets[0].type==='spirit'&&spiritRageGhostTouch(attacker,weapon))&&!(damage.extraPackets.length>0&&damage.extraPackets.length===damage.propertyRunePackets&&weaponRuneGrants(weapon,'ghostTouch')))||damage.runeBonus>0||damage.supportConditionsToApply.length>0,magicalLight:shadowStrikeLight(

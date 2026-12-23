@@ -1,4 +1,4 @@
-import {raisedSkillActivation} from './wornDailyActivations';
+import {raisedSkillActivation} from './wornUses';
 /**
  * One native plan and settlement for Feint and Demoralize, shared by players
  * and enemies. The plan owns skill choice (Performance substitutes, Assurance),
