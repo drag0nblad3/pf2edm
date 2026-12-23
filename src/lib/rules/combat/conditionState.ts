@@ -10,7 +10,7 @@ import {isElapsedRecoveryLocked} from '../effects/elapsedRecoveryLock';
 import {turretActive} from '../integration/constructCompanion';
 import {isPrototypeConstruct} from '../integration/constructCompanion';
 import {advanceFirstActionCondition} from '../effects/firstActionCondition';
-import {settleRestoredSpace} from '../integration/battleForms';
+import {settleRestoredSpace} from './sizeEffects';
 import {reconcileCombatTemporaryHp,advanceCombatTemporaryHp} from '../integration/combatTemporaryHp';
 import {detectionFor} from './stealthDetection';
 import {availableHands} from '../../playerRules';

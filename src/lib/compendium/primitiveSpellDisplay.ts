@@ -1,4 +1,4 @@
-import {battleFormChoices} from '../rules/integration/battleForms';
+import {battleFormChoices} from '../rules/integration/battleFormState';
 import {FORCED_DIRECTION_CHOICES} from './primitiveDirectionChoice';
 import {projectGroupedSaveSpell} from './primitiveGroupedSaveDisplay';
 import {projectConditionTiming} from './primitiveConditionTiming';

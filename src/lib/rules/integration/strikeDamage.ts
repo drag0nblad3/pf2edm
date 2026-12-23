@@ -42,7 +42,7 @@ import {dockhandSwigModifiers,targetScopedRollModifiers} from './combatCondition
 import type {Combatant,WeaponAttack,DamagePacket,DamageComponent,ConditionName,GridTile} from '../../../types/pf2e';
 import {hasCondition,statusBonus,statusPenalty} from '../../combatEngine';
 import {countAlliesWithMeleeReach} from './meleeReach';
-import {formAttacker,formModifiers} from './battleForms';
+import {formAttacker,formModifiers} from './battleFormState';
 import {rogueSneakAttackWeaponEligible,sneakAttackProfile} from './sneakAttack';
 import {direWolfRootId,DIRE_WOLF_JAWS_ID} from './packAnimals';
 import {monsterStrikeRiders} from '../../monsterRules';

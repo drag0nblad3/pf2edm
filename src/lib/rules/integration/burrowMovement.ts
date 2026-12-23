@@ -1,7 +1,7 @@
 import type {Combatant} from '../../../types/pf2e';
 import type {GroundGeometry} from './groundMovement';
 import type {ActionDefinition,ActionRequest,StateChange} from '../core/contracts';
-import {battleFormRank} from './battleForms';
+import {battleFormRank} from './battleFormState';
 import {ownedMonsterBurrowSpeed} from './publishedMonsterSpeeds';
 import {ownedRuleSpeed} from '../imports/ownedSpeedRules';
 import {ownedSenseSource} from './publishedSenseSource';

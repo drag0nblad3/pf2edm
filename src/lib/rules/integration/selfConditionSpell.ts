@@ -1,7 +1,8 @@
 import type {Combatant,ConditionInstance,SpellEntry} from '../../../types/pf2e';
 import type {EffectInvocation,EffectRegistry} from '../core/effectRegistry';
 import type {StateChange,Json,RuleIssue,RuleSource} from '../core/contracts';
-import {battleFormCast,battleFormIssue,enterBattleForm,isBattleFormSpell,type BattleFormCast} from './battleForms';
+import {battleFormCast,battleFormIssue,enterBattleForm,type BattleFormCast} from './battleForms';
+import {isBattleFormSpell} from './battleFormState';
 import type {SizeGeometry} from '../combat/sizeEffects';
 import {equalJson} from '../core/predicates';
 import {settleCombatConditionGrants} from './combatConditionGrants';

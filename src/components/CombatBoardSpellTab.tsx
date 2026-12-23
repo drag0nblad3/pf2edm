@@ -9,7 +9,7 @@ import {isSpinningStaff,spinningStaffChoices} from '../lib/rules/integration/mag
 import {isInnerUpheaval,innerUpheavalChoices} from '../lib/rules/integration/monkInnerUpheaval';
 import {isDimensionalAssault,dimensionalAssaultDestinations} from '../lib/rules/integration/magusDimensionalAssault';
 import {isShieldingStrike,shieldingStrikeChoices} from '../lib/rules/integration/magusShieldingStrike';
-import {battleFormChoices} from '../lib/rules/integration/battleForms';
+import {battleFormChoices} from '../lib/rules/integration/battleFormState';
 import {primitiveCastChoices,requiresPrimitiveCastChoice,requiresPrimitiveSecondaryRecipient,requiresPrimitiveCasterWeaponChoice,requiresPrimitiveDirectionChoice} from '../lib/compendium/primitiveSpellDisplay';
 import { supportsLingeringComposition } from '../lib/rules/integration/bardComposition';
 import {eligibleSpellstrike} from '../lib/playerRules';

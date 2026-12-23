@@ -1,4 +1,4 @@
-import {ownedFormStrike} from './battleForms';
+import {ownedFormStrike} from './battleFormState';
 import {prototypeProjectile} from './constructCompanion';
 import type {Combatant,CombatEncounterData,WeaponAttack} from '../../../types/pf2e';
 import {lookupCreature,ownedEnemyPlacement} from '../../bestiary';

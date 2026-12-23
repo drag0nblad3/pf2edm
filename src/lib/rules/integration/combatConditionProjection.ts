@@ -1,4 +1,4 @@
-import {battleFormRestriction} from './battleForms';
+import {battleFormRestriction} from './battleFormState';
 import {nimbleCrawlRank} from '../exploration/lowLevelSkillFeats';
 import {compiledSoundSuppressed} from '../effects/compiledEffects';
 import {activeDeadweight} from './deadweightMutagenRules';

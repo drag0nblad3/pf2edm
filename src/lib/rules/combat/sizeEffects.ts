@@ -95,3 +95,9 @@ export function restoreExpiredSize(before:Combatant,after:Combatant,state:readon
   if(!pos||after.mountedOnId||after.mountedRiderId)return {...after,conditions:[...after.conditions,{...effect,durationRounds:1,expiresOnId:after.id,expiresAt:'start'}]};
   return {...original,...pos,zFt:after.zFt+getTileElevationFt(pos.x,pos.y,geometry.tileMap)-getTileElevationFt(after.x,after.y,geometry.tileMap)};
 }
+/** A creature that grows back may no longer fit where it stood. */
+export function settleRestoredSpace(before:Combatant,after:Combatant,state:readonly Combatant[],geometry?:SizeGeometry):Combatant{
+ if(!before.battleForm||after.battleForm||after.defeated||!geometry||canPlaceFootprint(after,geometry.encounter,geometry.tileMap,state))return after;
+ const place=resizeAnchor({...after,size:before.size,spaceSquares:before.spaceSquares},after.size,after.spaceSquares,state,geometry)??nearestLegalAnchor(after,geometry.encounter,geometry.tileMap,state);
+ return place?{...after,...place,zFt:after.zFt+getTileElevationFt(place.x,place.y,geometry.tileMap)-getTileElevationFt(after.x,after.y,geometry.tileMap)}:after;
+}

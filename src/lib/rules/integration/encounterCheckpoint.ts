@@ -1,4 +1,5 @@
-import {battleFormCheckpointIssue,beforeBattleForm} from './battleForms';
+import {battleFormCheckpointIssue} from './battleForms';
+import {beforeBattleForm} from './battleFormState';
 import {getBasicCombatRegistry} from './basicCombatRegistry';
 import {validateUnattendedItemHistory,withoutUnattendedItemLinks} from './unattendedItems';
 import {linkedCombatantCheckpoint} from './linkedCombatants';

@@ -1,4 +1,4 @@
-import {gearAbsorbed} from './battleForms';
+import {gearAbsorbed} from './battleFormState';
 import {changeModularWeaponMode,modularPhysicalDamageTypes,type ModularDamageType} from '../../weaponEquipmentFacts';
 import {NPC_POCKET_ROUND,npcPocketDraw} from './publishedNpcDoses';
 import {roundUseIssue} from './abilityResources';

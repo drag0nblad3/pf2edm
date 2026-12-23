@@ -1,4 +1,4 @@
-import {gearAbsorbed} from './battleForms';
+import {gearAbsorbed} from './battleFormState';
 import {lookupEquipment,isPublishedBomb,isPublishedSplashVial} from '../../equipmentCompendium';
 import {bombSave} from '../effects/compiledBombs';
 import {shootingStarIgnoresConcealment} from './magusShootingStar';

@@ -34,7 +34,7 @@ import {reviewedFoxfire} from '../../ancestryRangedStrikes';
 import {ownedBluntShot} from './inventorInnovation';
 import {concussiveAdmissionTraits} from './strikePhysicalDefense';
 import {kickbackAdmissionTraits} from '../imports/publishedKickback';
-import {ownedFormStrike} from './battleForms';
+import {ownedFormStrike} from './battleFormState';
 import {normalizeTraits} from '../traits/traitRegistry';
 import {hasStrikeSplash,ownedStrikeSplash,strikeSplashAdmissionIssue} from './strikeSplashSource';
 import {authoredNpcAttackStock,validNpcThrownRange} from './npcAttackStock';
