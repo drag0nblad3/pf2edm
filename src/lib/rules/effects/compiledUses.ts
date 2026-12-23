@@ -4,7 +4,9 @@ import {ITEM_HEAL,ITEM_TIMED,compiledGrants,type CompiledDose} from './compiledD
 
 export const ITEM_SPELL='item.spell',ITEM_CHECK_BONUS='item.check-bonus',ITEM_FEINT='item.feint',ITEM_DEFLECT='reaction.check-modifier';
 /** A spell that an item casts, or lets its owner cast. */
-export interface ItemSpell {readonly spell:string;readonly rank?:number;readonly on:'wearer'|'choice';readonly dc?:number;readonly attack?:number;readonly seconds?:number;readonly innate?:true;readonly tradition?:'arcane'|'divine'|'occult'|'primal';readonly resonant?:true}
+export interface ItemSpell {readonly spell:string;readonly rank?:number;readonly on:'wearer'|'choice';readonly dc?:number;readonly attack?:number;readonly seconds?:number;readonly innate?:true;readonly tradition?:'arcane'|'divine'|'occult'|'primal';readonly resonant?:true;
+ /** Activated with the Cast a Spell activity, by a spellcaster only. */
+ readonly spellheart?:true}
 /** One thing an owned item does when its owner activates it. */
 export interface CompiledUse {
  readonly id:string;readonly sourceId:string;readonly name:string;

@@ -63,7 +63,7 @@ function afterCast(host:'armor'|'weapon',text:string):SpellheartGrant|undefined{
  const scope=/^attacks and effects from (undead) creatures$/.exec(m[2]),except=/^(?:all )?physical damage \(except (adamantine|«?ghost touch»?)\)$/.exec(m[2]),types=listed(m[2]);
  const ghost=!!except&&except[1]!=='adamantine';
  if(ghost!==(spared!==all))return;
- const resistance=scope?{types:['all'],origin:scope[1]}:except?{types:['physical'],except:ghost?'ghost-touch':except[1]}:types.every(t=>new RegExp('^'+damage+'$').test(t))?{types}:undefined;
+ const resistance:Omit<NonNullable<SpellheartGrant['resistance']>,'value'>|undefined=scope?{types:['all'],origin:scope[1]}:except?{types:['physical'],except:ghost?'ghost-touch':'adamantine'}:types.every(t=>new RegExp('^'+damage+'$').test(t))?{types}:undefined;
  return resistance?{...base,resistance:{value:Number(m[1]),...resistance,...(doubled?{doubled:true as const}:{})}}:undefined;
 }
 /** Whether the linked effect gives the same numbers as the sentence. */
@@ -85,8 +85,8 @@ function agrees(grant:SpellheartGrant,rules:readonly Rule[]|undefined,all:readon
  return !!grant.concealed;
 }
 /** The same rules, read from the text of a heart that links no effect. */
-const statedRules=(text:string):readonly Rule[]=>[...statedResistances(text).map(r=>({key:'Resistance',type:r.types,value:r.value})),
- ...statedBonuses(text).flatMap(b=>b.groups.map(g=>({key:'FlatModifier',selector:[...g.selectors],type:b.type,value:b.value,...(g.options.size?{predicate:[{or:[...g.options]}]}:{})})))];
+const statedRules=(text:string):readonly Rule[]=>[...(statedResistances(text) as {types:string[];value:number}[]).map(r=>({key:'Resistance',type:r.types,value:r.value})),
+ ...(statedBonuses(text) as {type:string;value:number;groups:{selectors:Iterable<string>;options:Set<string>}[]}[]).flatMap(b=>b.groups.map(g=>({key:'FlatModifier',selector:[...g.selectors],type:b.type,value:b.value,...(g.options.size?{predicate:[{or:[...g.options]}]}:{})})))];
 const label=/<strong>\s*(Armor|Weapon|Melee(?: Weapon)?|Ranged Weapon)\s*<\/strong>/g;
 export function readSpellheart(d:Doc,effects:(name:string)=>Doc|undefined,plain:(html:string)=>string,spells:ReadonlyMap<string,SpellFacts>,source:RuleSource):Spellheart{
  const html=String(d.system.description?.value??''),[head,...blocks]=html.split(/(?=<p>\s*<strong>\s*Activate)/),unplayed:string[]=[];
