@@ -40,7 +40,7 @@ import {spellheartUsage} from '../src/lib/rules/imports/spellheartRules';
 import runtimeFile from '../src/data/compendium/compiled-entries.json';
 import type {CompiledEntry} from '../src/lib/rules/core/contracts';
 import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
-import {runtime,docs,entries,entry,rng} from './compiled-content.fixture';
+import {runtime,docs,entries,entry,rng,reviewed} from './compiled-content.fixture';
 
 // A wrong expectation must be caught, or a pass would mean nothing.
 const change=(e:CompiledEntry,edit:(copy:{triggers:{event:string;predicate:unknown}[];actions:{effects:{type:string;when?:{outcomes:string[]};data:Record<string,unknown>}[]}[]})=>void)=>{const copy=structuredClone(e);edit(copy as never);return copy;};
