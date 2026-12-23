@@ -1,3 +1,4 @@
+import {isSpecialAmmunition} from '../lib/rules/effects/compiledAmmunition';
 import {compiledLight} from '../lib/rules/effects/compiledLights';
 import {heldConsumableLink} from '../lib/combatCarriedItems';
 import type {Dispatch,SetStateAction} from 'react';
@@ -68,10 +69,11 @@ export function CombatBoardConsumables({context,mutagenSelections,setMutagenSele
                                     >
                                       <span className="inline-flex items-center gap-1.5 truncate">
                                         <Heart className="w-3.5 h-3.5 shrink-0" />
-                                        <span className="truncate">{healing?(recipient.id===activeCombatant.id?'Drink ':'Administer ')+item.name:isCoatingDose(item)?'Apply '+item.name+(item.baneType?' ('+item.baneType.replace(/-/g,' ')+')':''):objectItem||lightTool?'Activate '+item.name:item.name}</span>
+                                        <span className="truncate">{healing?(recipient.id===activeCombatant.id?'Drink ':'Administer ')+item.name:isSpecialAmmunition(item)?'Activate '+item.name+(item.baneType?' ('+item.baneType.replace(/-/g,' ')+')':''):isCoatingDose(item)?'Apply '+item.name+(item.baneType?' ('+item.baneType.replace(/-/g,' ')+')':''):objectItem||lightTool?'Activate '+item.name:item.name}</span>
                                       </span>
                                       <span className="font-mono shrink-0">×{item.quantity - item.usedThisSession}</span>
                                     </button>
+                                    {isSpecialAmmunition(item)&&<div className="text-[11px] text-[#9CA3AF]">{needsBaneType(item)?'Record its creature type in the roster first':activeCombatant.conditions.some(c=>c.name==='Activated Ammunition'&&c.applicationId===item.id&&c.value===undefined)?'Ready · shoot it this turn':'Activate, then shoot it this turn'}</div>}
                                     {pendingAffix&&<div className="text-[11px] text-amber-300">{activeCombatant.carriedItems?.some(i=>i.consumableId===item.id&&i.affixedSourceId)?armorTalisman(item.equipmentSourceId)?.movement?'Cannot be activated now':'Affixed · offered when its trigger happens':'Affix it in the roster first (10 minutes)'}</div>}
                                     {(healing||objectItem||isCoatingDose(item))&&<div className="flex items-center justify-between gap-2 text-[11px] text-[#9CA3AF]">
                                       <span>{ready?.held?(isCoatingDose(item)?needsBaneType(item)?'Record its creature type in the roster first':'Ready · needs another free hand':objectItem?'Ready · tap an adjacent square first':'Ready · '+recipient.name):link?(link.initialContainerId?'Packed':'Stowed')+' · draw one dose first':'No accessible carried dose'}{healing&&ready?.held&&!availableRecipient?' · invalid recipient':''}</span>

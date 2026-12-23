@@ -1,3 +1,6 @@
+import {readyAmmunition} from '../effects/compiledAmmunition';
+import {footprintCorners} from '../combat/gridGeometry';
+import {withActivatedDamage} from './strikeVariants';
 import {mayChooseSurvival} from '../effects/survivalReaction';
 import {CHAMPION_WINDOW,CHAMPION_REACTION_CHANGE,championDamageAdjustment,retributiveStrikeWeapons} from './championStrikeReaction';
 import {strikeDamageInput} from './strikeDamageInput';
@@ -52,7 +55,8 @@ import { STRIKE,HUNTERS_AIM,strikeSource,resolvePilotStrike,settlePendingStrikeR
 
 export type StrikeInput={decisionWindows?:true;instance:ActionInstance;targetId:string;weaponId:string;sharedAllyId?:string;retreatStep?:{x:number;y:number};pressMove?:import('../core/contracts').Json;nonlethal?:boolean;damageTypeChoice?:string;criticalChoice?:import('../core/contracts').Json;parentEventId?:string;movementReaction?:boolean;activity?:{combination?:boolean;map:number;deferMap:boolean;penalty:number;circumstanceAttackBonus?:number;attackModifiers?:import('../resolution/modifiers').NumericModifier[];collectDamage:boolean;combinedDamageWindow?:boolean;offGuard?:boolean;presetNatural?:number;sharedDamageRolls?:readonly number[];ignoreLesserCoverActorId?:string;damageContributions?:import('./strikeContributions').StrikeDamageContributions}};
 type SplashPhase={input:StrikeInput;followup:StrikeSplashFollowup;reactorId:string};
-type Phase={kind:'critical-choice'|'retreat-step'|'press-move';input:StrikeInput;plan:PendingStrikeCheck}|{kind:'affixed-weapon-hit';input:StrikeInput;plan:PendingStrikeCheck}|{kind:'affixed-weapon-activation';input:StrikeInput;dodge:boolean;reactionPaid:boolean;fanBlock?:boolean;flashyDodge?:boolean;deflectProjectile?:boolean;l4AcBonus?:number}|{kind:'death-placement';input:StrikeInput}|{kind:'youre-next';input:StrikeInput}|{kind:'rapid-response';input:StrikeInput}|{kind:'clever-gambit';input:StrikeInput}|{kind:'exploit-blunder';input:StrikeInput}|{kind:'dutiful-retaliation';input:StrikeInput}|(SplashPhase&{kind:'splash-familiar'})|(SplashPhase&{kind:'splash-ferocity'})|{kind:'targeting';input:StrikeInput;reactionPaid:boolean;defender?:string}|{kind:'intercept'|'redirect'|'cringe'|'protectors-sacrifice';input:StrikeInput;plan:PendingStrikeDamage}|{kind:'phase-familiar';input:StrikeInput;plan:PendingStrikeDamage;reactorId:string}|{kind:'champion';input:StrikeInput;plan:PendingStrikeDamage}|{kind:'damage';input:StrikeInput;plan:PendingStrikeDamage;blockHardness?:number;magicShieldHardness?:number}|{kind:'hero'|'reactive-shield';input:StrikeInput;plan:PendingStrikeCheck};
+type ChoiceKind=keyof typeof choicePurpose;
+type Phase={kind:ChoiceKind;input:StrikeInput;plan:PendingStrikeCheck}|{kind:'affixed-weapon-hit';input:StrikeInput;plan:PendingStrikeCheck}|{kind:'affixed-weapon-activation';input:StrikeInput;dodge:boolean;reactionPaid:boolean;fanBlock?:boolean;flashyDodge?:boolean;deflectProjectile?:boolean;l4AcBonus?:number}|{kind:'death-placement';input:StrikeInput}|{kind:'youre-next';input:StrikeInput}|{kind:'rapid-response';input:StrikeInput}|{kind:'clever-gambit';input:StrikeInput}|{kind:'exploit-blunder';input:StrikeInput}|{kind:'dutiful-retaliation';input:StrikeInput}|(SplashPhase&{kind:'splash-familiar'})|(SplashPhase&{kind:'splash-ferocity'})|{kind:'targeting';input:StrikeInput;reactionPaid:boolean;defender?:string}|{kind:'intercept'|'redirect'|'cringe'|'protectors-sacrifice';input:StrikeInput;plan:PendingStrikeDamage}|{kind:'phase-familiar';input:StrikeInput;plan:PendingStrikeDamage;reactorId:string}|{kind:'champion';input:StrikeInput;plan:PendingStrikeDamage}|{kind:'damage';input:StrikeInput;plan:PendingStrikeDamage;blockHardness?:number;magicShieldHardness?:number}|{kind:'hero'|'reactive-shield';input:StrikeInput;plan:PendingStrikeCheck};
 export type PhaseResult={status:'finished';changes:readonly StateChange[];events:readonly RuleEvent[];trace:readonly [];collected?:PendingStrikeDamage}|{status:'window';event:RuleEvent;continuation:Json;changes:readonly StateChange[];events:readonly RuleEvent[];trace:readonly [];collected?:PendingStrikeDamage};
 import {target,json,event} from './strikeWindowEvents';
 const mutateStrike=(s:readonly Combatant[],c:StateChange,geometry?:StrikeGeometry)=>{
@@ -102,7 +106,7 @@ function criticalOptions(state:readonly Combatant[],input:StrikeInput,check:Pend
 }
 /** Retreating Finisher's failure Step: the player picks the square after the
  * failure is known (any legal safe Step). Pre-declared requests keep theirs. */
-const choicePurpose={'critical-choice':'choice:critical-specialization','retreat-step':'choice:retreating-finisher-step','press-move':'choice:press-movement'} as const;
+const choicePurpose={'critical-choice':'choice:critical-specialization','retreat-step':'choice:retreating-finisher-step','press-move':'choice:press-movement','blast-corner':'choice:blast-corner'} as const;
 function retreatOptions(state:readonly Combatant[],input:StrikeInput,check:PendingStrikeCheck,geometry:StrikeGeometry):ActionOption[]{
  if(!geometry.outcomeWindows||input.instance.actionId!==RETREATING_FINISHER||check.retreatStep||settlePendingStrikeRoll(check).degree!=='failure')return [];
  const actor=target(state,input.instance.actorId);
@@ -128,6 +132,13 @@ function pressOptions(state:readonly Combatant[],input:StrikeInput,check:Pending
  const feet=plan.critical?[5,10]:[5];
  return [o('none','Do not Shove',{feet:0}),...feet.flatMap(f=>[o('shove-'+f,'Shove '+f+' ft',{feet:f,follow:false}),o('shove-follow-'+f,'Shove '+f+' ft and follow',{feet:f,follow:true})])];
 }
+/** A burst from activated ammunition starts at a corner of the target's space. */
+function blastOptions(check:PendingStrikeCheck,geometry:StrikeGeometry):ActionOption[]{
+ const degree=settlePendingStrikeRoll(check).degree;
+ if(!geometry.outcomeWindows||check.blastCorner||degree!=='success'&&degree!=='criticalSuccess'||readyAmmunition(check.attacker,check.weaponId)?.piece.area?.shape!=='burst')return [];
+ const [nw,ne,sw,se]=footprintCorners(check.target),o=(name:string,p:{x:number;y:number}):ActionOption=>({key:p.x+','+p.y,label:'Blast from the '+name+' corner of the target',value:{x:p.x,y:p.y}});
+ return [o('upper left',nw),o('upper right',ne),o('lower left',sw),o('lower right',se)];
+}
 function settleCheck(state:readonly Combatant[],input:StrikeInput,check:PendingStrikeCheck,geometry:StrikeGeometry,random:RandomSource):PhaseResult{
  const hit=settlePendingStrikeRoll(check).degree;
  if(!check.hitActivationSettled&&!input.activity&&(hit==='success'||hit==='criticalSuccess')){
@@ -137,6 +148,7 @@ function settleCheck(state:readonly Combatant[],input:StrikeInput,check:PendingS
  const options=criticalOptions(state,input,check,geometry);
  if(options.length)return {status:'window',event:event(input,'check.degree',{window:'critical-choice',degree:'criticalSuccess'}),continuation:json({kind:'critical-choice',input,plan:check}),changes:[],events:[],trace:[]};
  if(pressOptions(state,input,check,geometry).length)return {status:'window',event:event(input,'check.degree',{window:'press-move',degree:settlePendingStrikeRoll(check).degree}),continuation:json({kind:'press-move',input,plan:check}),changes:[],events:[],trace:[]};
+ if(blastOptions(check,geometry).length)return {status:'window',event:event(input,'check.degree',{window:'blast-corner',degree:hit}),continuation:json({kind:'blast-corner',input,plan:check}),changes:[],events:[],trace:[]};
  if(retreatOptions(state,input,check,geometry).length)return {status:'window',event:event(input,'check.degree',{window:'retreat-step',degree:'failure'}),continuation:json({kind:'retreat-step',input,plan:check}),changes:[],events:[],trace:[]};
  const result=finishStrikeCheck(state,input.instance,check,geometry,random,true);
  const plan=result.damagePlan;
@@ -203,7 +215,7 @@ export function resumeStrikePhase(state:readonly Combatant[],saved:Json,trigger:
   if(trigger.data.window!==AFFIXED_HIT_WINDOW||trigger.data.weaponId!==phase.input.weaponId||trigger.type!=='check.degree')throw Error('Invalid affixed hit continuation');
   const paid=reactionChanges.filter(c=>c.type===AFFIXED_WEAPON_ACTIVATION),activation=affixedActivation(paid[0]?.source.id),damage=activation?.damage;
   if(paid.length>1||paid.length&&(!damage&&!activation?.criticalSpecialization||paid[0].entityId!==phase.input.instance.actorId||paid[0].data.eventId!==trigger.id))throw Error('Invalid affixed hit receipt');
-  return settleCheck(state,phase.input,{...phase.plan,hitActivationSettled:true,...(activation?.criticalSpecialization?{grantedCriticalSpecialization:true as const}:{}),...(damage?{damageContributions:{...phase.plan.damageContributions,activatedDamage:damage}}:{})},geometry,random);
+  return settleCheck(state,phase.input,{...phase.plan,hitActivationSettled:true,...(activation?.criticalSpecialization?{grantedCriticalSpecialization:true as const}:{}),...(damage?{damageContributions:withActivatedDamage(phase.plan.damageContributions,damage)}:{})},geometry,random);
  }
  if(phase.kind==='dutiful-retaliation'){
   const retaliation=retaliationAction(trigger);
@@ -418,9 +430,9 @@ export function createStrikeWindows(geometry:StrikeGeometry){
      if(current.collected){if(collected)throw Error('Duplicate collected Strike damage');collected=current.collected;}
      if(current.status==='finished')return {status:'continue',changes,events,trace,...(collected?{collected}:{})};
      events.push(current.event);
-     if(current.event.data.window==='critical-choice'||current.event.data.window==='retreat-step'||current.event.data.window==='press-move'){
-       const phase=current.continuation as unknown as Extract<Phase,{kind:'critical-choice'|'retreat-step'|'press-move'}>;
-       const options=phase.kind==='retreat-step'?retreatOptions(working,phase.input,phase.plan,geometry):phase.kind==='press-move'?pressOptions(working,phase.input,phase.plan,geometry):criticalOptions(working,phase.input,phase.plan,geometry);
+     if(typeof current.event.data.window==='string'&&Object.hasOwn(choicePurpose,current.event.data.window)){
+       const phase=current.continuation as unknown as Extract<Phase,{kind:ChoiceKind}>;
+       const options=phase.kind==='blast-corner'?blastOptions(phase.plan,geometry):phase.kind==='retreat-step'?retreatOptions(working,phase.input,phase.plan,geometry):phase.kind==='press-move'?pressOptions(working,phase.input,phase.plan,geometry):criticalOptions(working,phase.input,phase.plan,geometry);
        const decision=openActionDecision({event:current.event,actorId:phase.input.instance.actorId,purpose:choicePurpose[phase.kind],options});
        return {...decision,changes,events,trace,continuation:json({kind:'strike-action-choice-v1',phase,event:current.event,offer:decision.continuation,...(regenerationKey?{regenerationKey}:{})})};
      }
@@ -467,6 +479,12 @@ export function createStrikeWindows(geometry:StrikeGeometry){
        const {input,plan}=saved.phase;
        const step=resolveActionDecision({event:saved.event,actorId:input.instance.actorId,purpose:choicePurpose['retreat-step'],options:retreatOptions(state,input,plan,geometry)},saved.offer,decision) as {x:number;y:number};
        return run(state,action,random,settleCheck(state,input,{...plan,retreatStep:{x:step.x,y:step.y}},geometry,random));
+     }
+     if(saved?.kind==='strike-action-choice-v1'&&saved.phase?.kind==='blast-corner'){
+       if(saved.regenerationKey!==regenerationKey||saved.event?.data.window!=='blast-corner'||saved.offer===undefined||saved.phase.input.instance.id!==action.context.instance?.id)throw Error('Invalid blast corner continuation');
+       const {input,plan}=saved.phase;
+       const corner=resolveActionDecision({event:saved.event,actorId:input.instance.actorId,purpose:choicePurpose['blast-corner'],options:blastOptions(plan,geometry)},saved.offer,decision) as {x:number;y:number};
+       return run(state,action,random,settleCheck(state,input,{...plan,blastCorner:{x:corner.x,y:corner.y}},geometry,random));
      }
      if(saved?.kind==='strike-action-choice-v1'){
        if(saved.regenerationKey!==regenerationKey||saved.phase?.kind!=='critical-choice'||saved.event?.data.window!=='critical-choice'||saved.offer===undefined||saved.phase.input.instance.id!==action.context.instance?.id)throw Error('Invalid critical choice continuation');

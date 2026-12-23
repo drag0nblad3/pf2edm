@@ -1,5 +1,5 @@
-import {needsBaneType,recordBaneType} from '../lib/rules/effects/compiledCoatings';
-import {BANE_TYPES} from '../lib/rules/integration/propertyRuneCatalog';
+import {baneTypeChoices,needsBaneType,recordBaneType} from '../lib/rules/effects/compiledCoatings';
+import {isSpecialAmmunition} from '../lib/rules/effects/compiledAmmunition';
 import {RosterTalismanAffix} from './RosterTalismanAffix';
 import {isAeonStone,isWayfinder} from '../lib/aeonStoneSockets';
 import {isAffixed} from '../lib/rules/integration/talismanStock';
@@ -305,7 +305,7 @@ export const RosterInventoryPanel: React.FC<RosterInventoryPanelProps> = ({
                   {item.madeFor&&<div className="text-[11px] text-[#E5B85C] capitalize">Resists: {item.madeFor}</div>}
                   {(()=>{
                     const jar=selected.consumables.find(c=>c.id===item.linkedConsumableId);
-                    if(needsBaneType(jar))return <label className="block text-[11px] text-amber-300">Which creature type is this oil for? It cannot be changed afterward. <select aria-label={'Creature type for '+item.name} value="" onChange={e=>onUpdateCharacter({...selected,consumables:recordBaneType(selected.consumables,jar!.id,e.target.value)})} className="rounded bg-[#1A1F2B] border border-white/15 px-1 py-0.5 text-[#F3F4F6]"><option value="">Choose…</option>{BANE_TYPES.map(t=><option key={t} value={t}>{t.replace(/-/g,' ')}</option>)}</select></label>;
+                    if(needsBaneType(jar))return <label className="block text-[11px] text-amber-300">Which creature type is this {isSpecialAmmunition(jar)?'ammunition':'oil'} for? It cannot be changed afterward. <select aria-label={'Creature type for '+item.name} value="" onChange={e=>onUpdateCharacter({...selected,consumables:recordBaneType(selected.consumables,jar!.id,e.target.value)})} className="rounded bg-[#1A1F2B] border border-white/15 px-1 py-0.5 text-[#F3F4F6]"><option value="">Choose…</option>{baneTypeChoices(jar).map(t=><option key={t} value={t}>{t.replace(/-/g,' ')}</option>)}</select></label>;
                     return jar?.baneType?<div className="text-[11px] text-[#E5B85C] capitalize">Against: {jar.baneType.replace(/-/g,' ')}</div>:null;
                   })()}
                   {item.armorRunes&&<div className="text-[11px] text-[#B4BAC6]">Armor runes: potency +{item.armorRunes.potency} · resilient {item.armorRunes.resilient}</div>}

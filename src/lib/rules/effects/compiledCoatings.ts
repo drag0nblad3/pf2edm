@@ -1,6 +1,7 @@
 import {lookupEquipment,type EquipmentRecord} from '../../equipmentCompendium';
 import type {Combatant,ConditionInstance,ConsumableItem,WeaponAttack} from '../../../types/pf2e';
 import type {RuleSource} from '../core/contracts';
+import {ammunitionBaneTypes} from './compiledAmmunition';
 import {itemEntries} from '../imports/compiledEntries';
 import type {NumericModifier} from '../resolution/modifiers';
 import {weaponHeld} from '../../playerEquipmentRules';
@@ -65,12 +66,16 @@ export function isCoatingDose(item:ConsumableItem|undefined):boolean{
  return !!item&&item.category==='other'&&!!compiledCoating(item.equipmentSourceId)&&!item.infused&&!item.quickAlchemyExpiry&&!item.healFormula&&!item.damageFormula&&
   !item.appliesConditionToSelf&&!item.appliesConditionToTarget&&!item.partyBuffCondition&&!item.riderManual;
 }
-/** A bane oil comes in one form per creature type. Shops and loot do not say
+/** A bane oil or bane ammunition comes in one form per creature type. Shops and loot do not say
  * which, so its owner records the type once, before it can be used. */
-export const needsBaneType=(item:ConsumableItem|undefined):boolean=>compiledCoating(item?.equipmentSourceId)?.bane==='chosen'&&!BANE_TYPES.includes(item!.baneType!);
+export const baneTypeChoices=(item:ConsumableItem|undefined):readonly string[]=>compiledCoating(item?.equipmentSourceId)?.bane==='chosen'?BANE_TYPES:ammunitionBaneTypes(item)??[];
+export function needsBaneType(item:ConsumableItem|undefined):boolean{
+ const types=baneTypeChoices(item);
+ return types.length>0&&!types.includes(item!.baneType??'');
+}
 export function recordBaneType(items:readonly ConsumableItem[],id:string,type:string):ConsumableItem[]{
  const chosen=BANE_TYPES.find(t=>t===type);
- return items.map(i=>i.id===id&&chosen&&needsBaneType(i)?{...i,baneType:chosen}:i);
+ return items.map(i=>i.id===id&&chosen&&baneTypeChoices(i).includes(chosen)&&needsBaneType(i)?{...i,baneType:chosen}:i);
 }
 /** What this exact jar or marker grants, with its recorded type filled in. */
 export function boundCoating(sourceId:string|undefined,baneType:string|undefined):CompiledCoating|undefined{
