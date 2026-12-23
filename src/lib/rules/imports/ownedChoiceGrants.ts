@@ -138,3 +138,12 @@ export function resolveOwnerDependentRules(owner:SavedChoiceOwner,source:SourceR
  return {edges,issues};
 }
 export const ownedRecord=(id:string)=>records.get(id);
+
+/** The literal value the saved sheet records for one choice of an owned
+ * source, only while the source still offers it. Never picked for the player. */
+export function ownedChoiceValue(owner:FeatOwner,source:SourceRecord,flag:string):string|undefined{
+ const choice=source.system.rules.find(r=>r.key==='ChoiceSet'&&r.ignored!==true&&r.flag===flag);
+ const matches=(owner.feats??[]).filter(f=>(f.sourceLink?.documentId??f.publishedFeatSourceId??f.id)===source.id);
+ const value=matches.length===1?matches[0].extra:undefined;
+ return typeof value==='string'&&Array.isArray(choice?.choices)&&choice.choices.some(c=>(c as {value?:unknown}).value===value)?value:undefined;
+}
