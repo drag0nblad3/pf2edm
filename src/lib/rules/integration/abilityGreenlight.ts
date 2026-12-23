@@ -11,7 +11,7 @@ import {chooseDiversionThenSneak,diversionThenSneakRequest,ownsDiversionThenSnea
 import {backstabberPrecision} from './archetypePrecision';
 import {isDniMonsterAbility} from '../../monsterSpells';
 import {packSeekRequest} from './packAnimalSeek';
-import {monsterContextCheckModifiers} from './monsterContextChecks';
+import {ownedCheckModifiers} from '../imports/ownedCheckRules';
 import {looseItemGeometry} from './basicCombatActions';
 import {resolveCombatPerceptionCheck} from '../combat/statistics';
 import {bindPublishedObjectStrikeActivity} from './publishedObjectStrikeActivity';
@@ -623,7 +623,7 @@ export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,enc
  }
  if(ability.name==='+1 Bonus on Perception to Find Concealed Objects'){
   const a={...actor,x:1,y:1,zFt:0,conditions:[],actionsRemaining:3};
-  if(!monsterContextCheckModifiers(a,'concealed-object').some(m=>m.value===1))return ['Exact source of concealed-object modifier unavailable'];
+  if(!ownedCheckModifiers(a,{kind:'perception',statistic:'perception',action:'seek',finding:'concealed-object'}).some(m=>m.value===1))return ['Exact source of concealed-object modifier unavailable'];
   const control={...a,abilities:a.abilities?.filter(v=>v.name!==ability.name)};
   const dc=10+resolveCombatPerceptionCheck(control,{action:'seek',findingConcealedObject:true}).total+1;
   const fixture={...encounter,terrainTiles:[],unattendedItems:[{id:'concealed-object-probe',name:'Concealed object',hands:1 as const,x:2,y:1,zFt:0,concealmentDC:dc}]};

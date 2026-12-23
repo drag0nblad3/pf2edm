@@ -17,6 +17,7 @@ export function publishedEnemyCantrip(name:string,level:number,notes:readonly st
 
 /** Owner entry and embedded spell occurrence, rather than the display name
  * of the creature's spellcasting entry, determine rank and daily stock. */
+import {compiledCriticalRecharges} from './rules/imports/compiledCreatureStrikes';
 import innate from '../data/compendium/creature-innate-spells.json';
 import {reviewedAtomicDirectSaveSource} from './pf2eRulesCompendium';
 type InnateSpellFact={name:string;itemId:string;entryId:string;spellSourceId:string;rank:number;dc:number;attack:number;dailyUses:number|null;tradition:string|null};
@@ -42,10 +43,24 @@ const preparedSaveFacts:Readonly<Record<string,readonly InnateSpellFact[]>>={
  ]
 };
 export const publishedPreparedSpellFacts=(root:string)=>preparedSaveFacts[root]??[];
+/** Spells cast from one pool of spontaneous slots. The stock is the pool's. */
+function pooledSpellFacts(root:string):readonly InnateSpellFact[]{
+ const slots=compiledCriticalRecharges.get(root)?.slots;
+ return slots?slots.spells.map(s=>({name:s.name,itemId:s.itemId,entryId:slots.entryId,spellSourceId:s.spellSourceId,rank:slots.rank,dc:slots.dc,attack:slots.attack,dailyUses:slots.count,tradition:slots.tradition})):[];
+}
 export function publishedPreparedSaveFact(root:string,name:string):InnateSpellFact|undefined{
- const rows=preparedSaveFacts[root]?.filter(s=>s.name===name);return rows?.length===1?rows[0]:undefined;
+ const rows=(preparedSaveFacts[root]??pooledSpellFacts(root)).filter(s=>s.name===name);return rows.length===1?rows[0]:undefined;
+}
+/** The one spell the live game casts from the pool. Uses are counted by spell, so
+ * a second one would double the slots; then none is cast. */
+export function publishedPooledSpell(root:string,level:number):string|undefined{
+ const playable=pooledSpellFacts(root).filter(f=>preparedSaveSpell(root,f.name,level));
+ return playable.length===1?playable[0].name:undefined;
 }
 export function publishedEnemyPreparedSaveSpell(root:string,name:string,level:number):EnemyAbility|undefined{
+ return preparedSaveFacts[root]||publishedPooledSpell(root,level)===name?preparedSaveSpell(root,name,level):undefined;
+}
+function preparedSaveSpell(root:string,name:string,level:number):EnemyAbility|undefined{
  const fact=publishedPreparedSaveFact(root,name),hit=lookupCompendiumSpell(name);
  if(!fact||!hit||hit.sourceId!==fact.spellSourceId||!fact.dailyUses||isDniSpell(undefined,fact.spellSourceId))return;
  const tradition=traditionOf(fact.tradition);if(!tradition)return;

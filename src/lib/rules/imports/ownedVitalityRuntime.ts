@@ -1,4 +1,5 @@
 import {ownedStandingRules} from './ownedCheckRules';
+import type {CreatureOwner} from './creatureRules';
 import type {RuleContext,RuleElement} from '../core/contracts';
 import {RuleRegistry} from '../core/ruleRegistry';
 import {stackModifiers} from '../resolution/modifiers';
@@ -51,11 +52,11 @@ export function ownedVitality(owner:VitalityOwner){
   recoveryReduction:Math.max(ruled.recovery,recovery.actorValues.reduce((sum,v)=>sum+v.value,0)),issues};
 }
 
-/** Permanent fast healing, such as Golden Body's, while the owner has Hit Points. */
-export function ownedFastHealing(owner:VitalityOwner&{currentHp:number}):{sourceId:string;amount:number}|undefined{
- if(owner.side!=='pc'||owner.currentHp<1)return undefined;
+/** Permanent fast healing, such as Golden Body's, or a creature's own, while the owner has Hit Points. */
+export function ownedFastHealing(owner:VitalityOwner&Omit<CreatureOwner,'id'|'side'>&{currentHp:number}):{sourceId:string;amount:number}|undefined{
+ if(owner.currentHp<1)return undefined;
  const rows=ownedStandingRules(owner,'FastHealing').flatMap(({rule,id,number})=>{
-  const amount=rule.type===undefined&&rule.deactivatedBy===undefined?number(rule.value):undefined;
+  const amount=(rule.type===undefined||rule.type==='fast-healing')&&rule.deactivatedBy===undefined?number(rule.value):undefined;
   return amount&&amount>0?[{sourceId:id,amount}]:[];
  });
  return rows.sort((a,b)=>b.amount-a.amount)[0];

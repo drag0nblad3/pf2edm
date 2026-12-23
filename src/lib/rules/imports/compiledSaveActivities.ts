@@ -25,3 +25,25 @@ export const compiledSaveActivities:readonly SaveActivity[]=[...embeddedEntries]
   // Checked in full by the live definition validator before any use.
   ...effect.data as unknown as Omit<SaveMechanics,'actions'|'traits'|'magical'>}}];
 }));
+
+export type AuraMechanics=Omit<SaveMechanics,'actions'|'traits'|'magical'|'frequency'|'target'>&{
+ /** When a creature meets the aura. `enter` alone waits for the first meeting. */
+ on:readonly ('enter'|'start'|'end')[];radiusFt:number;
+ /** Every aura of this family shares one immunity. */
+ family?:string;
+ /** Whoever rids itself of this condition is immune as after a success. */
+ recovered?:string;
+};
+export interface SaveAura {id:string;parentId:string;name:string;text:string;level:number;traits:readonly string[];magical:boolean;mechanics:AuraMechanics}
+/** Auras that call for a save, by creature. */
+export const compiledSaveAuras:ReadonlyMap<string,readonly SaveAura[]>=new Map([...embeddedEntries].flatMap(([parentId,entries])=>{
+ const auras=entries.flatMap(entry=>{
+  const action=entry.actions[0],effect=action?.effects[0];
+  if(effect?.type!=='save.aura')return [];
+  const root=byId.get(parentId),own=root?.abilities.filter(a=>a.name===action.source.name)??[];
+  if(!root||own.length!==1)throw Error('Save aura without its creature: '+entry.sourceId);
+  const traits=(action.traits.action??[]).map(t=>t.id).filter(t=>t!=='aura');
+  return [{id:entry.sourceId,parentId,name:action.source.name,text:own[0].text,level:root.level,traits,magical:traits.some(t=>magic.includes(t)),mechanics:effect.data as unknown as AuraMechanics}];
+ });
+ return auras.length?[[parentId,auras] as const]:[];
+}));

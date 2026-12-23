@@ -6,6 +6,7 @@ import {heldItemVulnerability} from './heldItemVulnerability';
 import {containmentDamage} from './internalContainment';
 import {settleAquaticBreathTurn} from './aquaticBreath';
 import {constructSparking,settleConstructRecovery} from './constructVitality';
+import {auraContacts,settleAuraContact} from './creatureSaveAuras';
 import {resolveTerrainContact,terrainContactDamageContext} from './terrainContactResolution';
 import {unresolvedDamageReaction} from './damageReactionEligibility';
 import type {GroundGeometry} from './groundMovement';
@@ -125,6 +126,19 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:NativeTurnGeometry,
    if(contact.amount>0)damage(actorId,{targetId:actorId,rawDamage:contact.amount,damageType:hit.damageType,isCrit:contact.critical,extra:terrainContactDamageContext(hit)},label,turnOwnerId,nowSeconds);
   }
  };
+ const auras=(actorId:string,moment:'start'|'end',turnOwnerId:string,round:number,nowSeconds?:number)=>{
+  const a=working.find(c=>c.id===actorId);
+  if(!a||!g.auraGeometry||!g.sizeGeometry||nowSeconds===undefined)return;
+  const geometry={...g.auraGeometry,tileMap:g.sizeGeometry.tileMap,round,turnOwnerId,nowSeconds,regeneration:g.regeneration};
+  for(const {aura,ownerId} of auraContacts(working,a,moment,geometry)){
+   const live=auraContacts(working,working.find(c=>c.id===actorId)!,moment,geometry).find(c=>c.aura.fingerprint===aura.fingerprint&&c.ownerId===ownerId);
+   if(!live)continue;
+   const result=settleAuraContact(working,live,geometry,r.id+':aura:'+moment+':'+actorId+':'+ownerId+':'+aura.fingerprint,roll,windows);
+   working=result.state;
+   event('check.degree',actorId,result.facts.save);
+   if(result.facts.damage)event('damage.after',actorId,result.facts.damage);
+  }
+ };
  for(const unit of units){
    const current=working.find(c=>c.id===unit.id);
    if(!current||current.defeated)continue;
@@ -167,7 +181,10 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:NativeTurnGeometry,
  if(curse>0&&!owner.defeated)damage(owner.id,{targetId:owner.id,rawDamage:curse,damageType:'fire'},'Curse of Engulfing Flames');
  event('turn.end',r.actorId,{round:g.round});
  const boundary=settleTurnBoundary(regeneration.end(working),r.actorId,g.round,ids,g,(actors,nextId,skipped,now)=>{
-  const retried=recoverControlSaveRetries(regeneration.beforeStart(actors,nextId,skipped),nextId,roll,(natural,total,dc,degree)=>event('check.degree',nextId,{label:'Control recovery',natural,total,dc,degree,saveType:'will'}),now);
+  // After the turn's own end ticks, so that what an aura leaves lasts into the next turn.
+  working=actors;
+  for(const unit of units)auras(unit.id,'end',r.actorId,g.round,encounterRoundSeconds(g.encounterStartSeconds,g.round));
+  const retried=recoverControlSaveRetries(regeneration.beforeStart(working,nextId,skipped),nextId,roll,(natural,total,dc,degree)=>event('check.degree',nextId,{label:'Control recovery',natural,total,dc,degree,saveType:'will'}),now);
   const ready=recoverApproachGrants(retried,nextId,roll,(natural,total,dc,degree)=>event('check.degree',nextId,{label:'Compulsion recovery',natural,total,dc,degree})).map(unit=>{
    const stage=unit.masterCombatantId===nextId?constructSparking(unit):0;
    if(!stage)return unit;
@@ -200,7 +217,7 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:NativeTurnGeometry,
   return working;
  }, (state,nextId,startIds,nowSeconds)=>{
   working=state;
-  for(const id of startIds)terrain(id,'turn-start',nextId,nowSeconds);
+  for(const id of startIds){terrain(id,'turn-start',nextId,nowSeconds);auras(id,'start',nextId,nowSeconds===encounterRoundSeconds(g.encounterStartSeconds,g.round)?g.round:g.round+1,nowSeconds);}
   return working;
  });
  windows.finish();

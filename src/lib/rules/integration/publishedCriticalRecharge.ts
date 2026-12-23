@@ -4,17 +4,13 @@ import type {StrikeGeometry} from './atomicStrike';
 import {lookupCreature} from '../../bestiary';
 import {projectEnemyTemplate} from '../../pf2eRules';
 import {creatureTemplateAdjustment,validCreatureTemplate} from '../core/creatureTemplate';
-import {abilityResourceIssue,resetCoolingAbilityResource,validAbilityFrequency} from './abilityResources';
+import {abilityResourceIssue,regainDailyUse,resetCoolingAbilityResource,validAbilityFrequency,type AbilityFrequency} from './abilityResources';
+import {compiledCriticalRecharges} from '../imports/compiledCreatureStrikes';
+import {publishedPooledSpell} from '../../monsterSpells';
+import {ENEMY_SAVE_PREPARED_PREFIX} from './publishedEnemySaveSpells';
 import {compiledSaveActivities} from '../imports/compiledSaveActivities';
 
 export const STRIKE_CRITICAL_RECHARGE='strike.critical-recharge';
-// Exact embedded passive and breath occurrences, reviewed against the pinned
-// archive. The source Note itself is not execution; its complete prose is.
-const cohorts=[
- {roots:['pathfinder-monster-core:5lbXQ6MSn4AndglU','pathfinder-monster-core:ioi5L2CAM6q9aWKJ','pathfinder-monster-core:DZoKH4IXR4zeNxoa'],item:'XhU4mCNUkX4dqLS7',breathItem:'VPryni3E3RGw5MdV',breath:'Poison Breath'},
- {roots:['pathfinder-monster-core:CXoAvRxBt3bJ5IZQ','pathfinder-monster-core:hybmXlTxljL9L1dW','pathfinder-monster-core:KdUMMd6ol83JpP62'],item:'EkcaWZenNTH0adjS',breathItem:'S1Ztj3jcXHNboSRl',breath:'Avalanche Breath'},
- {roots:['pathfinder-monster-core-2:X4zhNBhgxE74TPb5','pathfinder-monster-core-2:0CCsMvCrYxTCMYrh','pathfinder-monster-core-2:XOmx4kDjRW47dc9Z'],item:'gnFWINeBp8o39lnC',breathItem:'WdFNthO0BdxIqruL',breath:'Cogitation Breath'},
-];
 const prefix='Published rule (manual unless separately automated): ';
 const slug=(a:{name:string;slug?:string|null})=>a.slug??a.name.trim().toLowerCase().replace(/[\s_]+/g,'-');
 type CompactAbility=NonNullable<ReturnType<typeof lookupCreature>>['abilities'][number];
@@ -26,16 +22,27 @@ function exactAbility(list:readonly EnemyAbility[]|undefined,a:CompactAbility):b
   v.description===prefix+a.text&&JSON.stringify([...(v.traits??[])].sort())===JSON.stringify([...a.traits].sort());
 }
 function profile(rootId:string,abilities:readonly EnemyAbility[]|undefined){
- const c=cohorts.find(v=>v.roots.includes(rootId)),root=lookupCreature(rootId);
+ const c=compiledCriticalRecharges.get(rootId),root=lookupCreature(rootId);
  if(!c||!root)return;
- const passive=root.abilities.filter(a=>a.name==='Draconic Momentum'&&a.action==='passive'&&a.actions===null&&!a.traits.length&&a.text==='The dragon recharges their '+c.breath+' whenever they score a critical hit with a Strike.');
- const breath=root.abilities.filter(a=>a.name===c.breath&&a.action==='action');
+ const passive=root.abilities.filter(a=>a.name===c.name&&a.action==='passive'),breath=root.abilities.filter(a=>a.name===c.ability&&a.action==='action');
  if(passive.length!==1||breath.length!==1||!exactAbility(abilities,passive[0])||!exactAbility(abilities,breath[0]))return;
- const rows=compiledSaveActivities.filter(v=>v.id===rootId+'/item:'+c.breathItem&&v.parentId===rootId&&v.name===c.breath&&v.level===root.level);
+ const rows=compiledSaveActivities.filter(v=>v.parentId===rootId&&v.name===c.ability);
  if(rows.length!==1)return;
  const row=rows[0],policy:unknown=row.mechanics.frequency;
  if(!validAbilityFrequency(policy)||policy==='unlimited'||policy.kind!=='recharge'||policy.clock!=='round')return;
- return {sourceId:rootId+'/item:'+c.item,key:'monster-save:'+rootId+'/'+slug(row),policy,level:root.level};
+ const spell=c.slots&&publishedPooledSpell(rootId,root.level);
+ return {sourceId:c.sourceId,key:'monster-save:'+rootId+'/'+slug(row),policy,level:root.level,actions:row.mechanics.actions,...(spell?{slot:{spell,policy:{kind:'scope',scope:'day',limit:c.slots!.count} as AbilityFrequency}}:{})};
+}
+const slotKey=(actor:Combatant,spell:string)=>ENEMY_SAVE_PREPARED_PREFIX+JSON.stringify([actor.sourceEnemyId,spell]);
+/** "Chooses to either recharge its breath or regain a spell slot": only what it
+ * has used can come back. With both to choose from the breath comes first, unless
+ * it gains nothing: too few actions are left for it now, and it will be ready by
+ * the creature's next turn anyway. */
+function takesSlot(actor:Combatant,p:NonNullable<ReturnType<typeof profile>>,g:StrikeGeometry):boolean{
+ if(!p.slot||!regainDailyUse(actor.abilityResources,slotKey(actor,p.slot.spell),p.slot.policy))return false;
+ const breath=actor.abilityResources!.entries.find(e=>e.key===p.key);
+ if(!breath||!abilityResourceIssue(actor.abilityResources,actor.id,p.key,p.policy,{encounterId:g.encounter.id,round:g.round}))return true;
+ return g.turnOwnerId===actor.id&&actor.actionsRemaining<p.actions&&breath.readyRound!==undefined&&breath.readyRound<=g.round+1;
 }
 /** The encounter placement independently authorizes the source; a copied
  * passive is inert. Shared by the event planner and AI availability query. */
@@ -56,6 +63,7 @@ export function planPublishedCriticalRecharge(actor:Combatant,g:StrikeGeometry){
  const p=boundCriticalRecharge(actor,g);
  if(!p)return;
  const clock={encounterId:g.encounter.id,round:g.round};
+ if(takesSlot(actor,p,g))return {rootId:p.rootId,sourceId:p.sourceId,...clock,regained:p.slot!.spell};
  if(!resetCoolingAbilityResource(actor.abilityResources,actor.id,p.key,p.policy,clock))return;
  return {rootId:p.rootId,sourceId:p.sourceId,...clock};
 }
@@ -75,11 +83,13 @@ export function freshlyRechargedBreath(actor:Combatant,g:StrikeGeometry):string|
 export function applyPublishedCriticalRecharge(state:readonly Combatant[],change:StateChange):Combatant[]{
  const d=change.data,actor=state.find(a=>a.id===change.entityId);
  if(change.type!==STRIKE_CRITICAL_RECHARGE||change.source.id!=='basic:strike'||!change.id.endsWith(':'+STRIKE_CRITICAL_RECHARGE)||
-  Object.keys(d).length!==4||typeof d.rootId!=='string'||typeof d.sourceId!=='string'||typeof d.encounterId!=='string'||typeof d.round!=='number'||!actor||actor.side!=='enemy'||!actor.sourceEnemyId)
+  Object.keys(d).length!==(d.regained===undefined?4:5)||typeof d.rootId!=='string'||typeof d.sourceId!=='string'||typeof d.encounterId!=='string'||typeof d.round!=='number'||!actor||actor.side!=='enemy'||!actor.sourceEnemyId)
   throw Error('Invalid critical recharge receipt');
  const p=profile(d.rootId,actor.abilities);
  if(!p||p.sourceId!==d.sourceId||(actor.effectiveCreatureTemplate===undefined?Math.abs(actor.level-p.level)>1:!validCreatureTemplate(actor.effectiveCreatureTemplate)||actor.level!==creatureTemplateAdjustment(actor.effectiveCreatureTemplate,p.level).level)||actor.monsterSaveRoot&&actor.monsterSaveRoot.parentId!==d.rootId)throw Error('Unbound critical recharge source');
- const abilityResources=resetCoolingAbilityResource(actor.abilityResources,actor.id,p.key,p.policy,{encounterId:d.encounterId,round:d.round});
+ if(d.regained!==undefined&&d.regained!==p.slot?.spell)throw Error('Unbound regained spell slot');
+ const abilityResources=d.regained!==undefined?regainDailyUse(actor.abilityResources,slotKey(actor,p.slot!.spell),p.slot!.policy):
+  resetCoolingAbilityResource(actor.abilityResources,actor.id,p.key,p.policy,{encounterId:d.encounterId,round:d.round});
  if(!abilityResources)throw Error('No matching active recharge');
  return state.map(a=>a.id===actor.id?{...a,abilityResources}:a);
 }

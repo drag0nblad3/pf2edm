@@ -2,8 +2,16 @@ import assert from 'node:assert/strict';
 import {readSaveActivity as readRaw} from '../scripts/extract-prose-ir.mjs';
 import {archiveDocs,archiveGlossary,compileEntry,type SourceDoc} from '../scripts/compile-entries';
 import {checkSaveEntry,publishedSave} from '../scripts/fuzz-save-entries';
+import {STRIKE_CRITICAL_RECHARGE,applyPublishedCriticalRecharge,planPublishedCriticalRecharge} from '../src/lib/rules/integration/publishedCriticalRecharge';
+import {enemySaveSpellId} from '../src/lib/rules/integration/publishedEnemySaveSpells';
+import {readCriticalRecharge,readSpellSlots,readStrikeSeries} from '../scripts/entry-creature-strikes';
+import {checkRechargeEntry,checkSeriesEntry,publishedRecharge,publishedSeries,type PublishedSeries} from '../scripts/fuzz-creature-strikes';
+import {compiledStrikeSeries} from '../src/lib/rules/imports/compiledCreatureStrikes';
+import {checkAuraEntry,publishedAura,type PublishedAura} from '../scripts/fuzz-aura-entries';
+import {applyAuraMet,auraContacts,enterAuras,grantAuraRecovery,settleAuraContact} from '../src/lib/rules/integration/creatureSaveAuras';
+import {settleRetch} from '../src/lib/rules/integration/conditionRecoveryActions';
 import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
-import {compiledSaveActivities,type SaveMechanics} from '../src/lib/rules/imports/compiledSaveActivities';
+import {compiledSaveActivities,compiledSaveAuras,type SaveMechanics} from '../src/lib/rules/imports/compiledSaveActivities';
 import {findCompiledEntry} from '../src/lib/rules/imports/compiledEntries';
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
 import {grantTemporaryImmunity} from '../src/lib/rules/effects/temporaryImmunity';
@@ -13,6 +21,7 @@ const readSaveActivity=(i:unknown,root?:unknown,flavor?:readonly string[])=>read
 import {instantiateCreature,lookupCreature} from '../src/lib/bestiary';
 import {initializeCombatants} from '../src/lib/combatEngine';
 import {abilityGreenlightIssues} from '../src/lib/rules/integration/abilityGreenlight';
+import {spendAbilityResource} from '../src/lib/rules/integration/abilityResources';
 import {bindPublishedMonsterSave,publishedMonsterSaveCandidates} from '../src/lib/rules/integration/publishedMonsterSaveAbilities';
 import {reviewedSaveAbilityIssue} from '../src/lib/rules/integration/reviewedSaveAbility';
 
@@ -229,5 +238,106 @@ for(const [what,result] of Object.entries({
  const offers=(...foes:(typeof actor)[])=>[...publishedMonsterSaveCandidates(initialCombatantSnapshot([actor,...foes]),actor.id,'turn',g)].filter(r=>r.actionId===id).length;
  assert.ok(offers(foe('a',false),foe('b',true))>0,'one foe can still be affected');
  assert.equal(offers(foe('a',true),foe('b',true)),0,'everyone is immune');
+}
+// 5. Save auras: the headless check notices a wrong one, a family of auras
+// shares its immunity, and an aura met on the way in replays exactly.
+{
+ const ghoul='pathfinder-monster-core:2KUe0AMwqswKivRo',flame='pathfinder-monster-core-2:Iy3DchRS4K7yEBDT',urveth='pathfinder-monster-core-2:Loyg6crVl1LcdZ6c';
+ for(const d of archiveDocs('data/pf2e-source'))if([ghoul,flame,urveth].includes(d.id))roots.set(d.id,d);
+ const play=(root:string,name:string,change:Partial<PublishedAura>|((a:PublishedAura)=>Partial<PublishedAura>)={})=>{
+  const {doc}=find(root,name),entry=findCompiledEntry(doc.id!)!,said=publishedAura(doc);
+  return checkAuraEntry(entry,doc,new SeededRandom(3),32,{...said,...(typeof change==='function'?change(said):change)});
+ };
+ for(const [root,name] of [[ghoul,'Stench'],[flame,'Solar Flare'],[urveth,"Entropy's Shadow"]])assert.deepEqual([play(root,name).failures,play(root,name).gaps],[[],[]],name);
+ for(const [what,result] of Object.entries({
+  dc:play(ghoul,'Stench',a=>({dc:a.dc+3})),
+  radius:play(ghoul,'Stench',a=>({feet:a.feet+5})),
+  moment:play(flame,'Solar Flare',{on:['start']}),
+  conditions:play(ghoul,'Stench',a=>({degrees:a.degrees.map(d=>({...d,conditions:{}}))})),
+  damage:play(flame,'Solar Flare',a=>({degrees:a.degrees.map(d=>({...d,half:2}))})),
+  immunity:play(ghoul,'Stench',{immuneSeconds:120}),
+  'immune degree':play(ghoul,'Stench',{immuneAfter:[3]}),
+  'reach of allies':play(ghoul,'Stench',{enemiesOnly:true}),
+  pull:play(urveth,"Entropy's Shadow",a=>({degrees:a.degrees.map(d=>d.moved?{...d,moved:-d.moved}:d)})),
+ }))assert.ok(result.failures.length,'a wrong aura '+what+' is noticed');
+
+ const enemies=[instantiateCreature({compendiumId:ghoul,id:'one',spawnX:4,spawnY:4}),instantiateCreature({compendiumId:ghoul,id:'two',spawnX:4,spawnY:8})];
+ const encounter={id:'stench',gridWidth:20,gridHeight:14,ambientLight:'bright',enemies,terrainTiles:[],pcSpawns:[],flagEffects:[]} as never;
+ const [one,two]=initializeCombatants([],encounter,[]).filter(c=>c.side==='enemy'),g={encounter,tileMap:new Map(),lightSources:[],darknessZones:[],round:1,turnOwnerId:'pc',nowSeconds:600} as never;
+ const pc={id:'pc',name:'Hero',side:'pc',level:4,size:'Medium',x:5,y:6,zFt:0,currentHp:90,maxHp:90,tempHp:0,conditions:[],weapons:[],ac:20,saves:{fortitude:0,reflex:0,will:0},defeated:false,actionsRemaining:3} as unknown as typeof one;
+ const contacts=(state:readonly(typeof one)[])=>auraContacts(state,state.find(c=>c.id==='pc')!,'start',g);
+ const board=[one,two,pc],[first]=contacts(board);
+ assert.deepEqual(contacts(board).map(c=>c.ownerId),[one.id,two.id],'both auras reach the hero');
+ const fail=settleAuraContact(board,first,g,'met',()=>8),sick=fail.state.find(c=>c.id==='pc')!;
+ assert.equal(fail.degree,'failure');assert.deepEqual(sick.conditions.map(c=>[c.name,c.value]),[['Sickened',1]]);
+ assert.equal(contacts(fail.state).length,2,'a failed save gives no immunity');
+ assert.equal(contacts(settleAuraContact(board,first,g,'met',()=>20).state).length,0,'a success is immune to every stench aura');
+ // "Or recovers from being sickened": recovery gives the same immunity.
+ const well=grantAuraRecovery(fail.state,fail.state.map(c=>c.id==='pc'?{...c,conditions:[]}:c),600);
+ assert.equal(contacts(well).length,0,'recovery is immune too');
+ assert.ok(settleRetch(sick,20),'the hero can retch against the aura');
+
+ // "Any creature" is any: the ghasts' ally too, but not each other. "An enemy" is not.
+ const ally={...pc,id:'friend',side:'enemy'} as typeof pc;
+ assert.deepEqual(auraContacts([...board,ally],ally,'start',g).map(c=>c.ownerId),[one.id,two.id],'an ally smells it as well');
+ assert.equal(auraContacts(board,one,'start',g).length,0,'its own kind is used to it');
+ assert.ok([...compiledSaveAuras.values()].flat().some(a=>a.mechanics.hostileOnly)&&[...compiledSaveAuras.values()].flat().some(a=>!a.mechanics.hostileOnly));
+
+ const from={size:'Medium',x:9,y:4,zFt:0} as const,to={size:'Medium',x:6,y:4,zFt:0} as const,arrived=[one,two,{...pc,...to}];
+ const met=enterAuras(arrived,'pc',from,to,g,{id:'walk',transactionId:'t',source:{id:'basic:stride',kind:'basic',name:'Stride'}},()=>8);
+ assert.deepEqual([met.changes.length,met.events[0]?.data.degree],[1,'failure']);
+ assert.deepEqual(applyAuraMet(arrived,met.changes[0],g),met.state,'the receipt replays');
+ const forged={...met.changes[0],data:{...met.changes[0].data as object,degree:'success'}} as typeof met.changes[0];
+ assert.throws(()=>applyAuraMet(arrived,forged,g),/differs from its receipt/);
+}
+// 6. A creature's own Strikes, several in one activity or recharging a breath.
+{
+ const strikes=['Claw','Tail','Horn'],frenzy='The dragon makes two claw Strikes and one tail Strike in any order.';
+ assert.deepEqual(readStrikeSeries(frenzy,strikes),{weapons:['Claw','Claw','Tail'],min:3,penalty:0,count:'each',timing:'sequential'});
+ for(const [text,own] of [[frenzy,['Claw']],[frenzy,['Claw','Claws','Tail']],[frenzy+' The target is then Prone.',strikes],['The dragon makes two claw Strikes, each targeting a different creature. Its reach increases to 20 feet for these Strikes.',strikes]] as const)assert.equal(readStrikeSeries(text,own),undefined,text);
+ const toggle={key:'RollOption',toggleable:true,option:'flurry'},minus=(value:number)=>[toggle,{key:'FlatModifier',predicate:['flurry'],selector:'claw-attack',value}];
+ const flurry="The beast makes up to three claw Strikes at a -2 penalty, each against a different target. These attacks count toward the beast's multiple attack penalty, but the multiple attack penalty doesn't increase until after it makes all its attacks.";
+ assert.deepEqual(readStrikeSeries(flurry,strikes,minus(-2)),{weapons:['Claw','Claw','Claw'],min:1,penalty:-2,count:'each',timing:'deferred'});
+ assert.equal(readStrikeSeries(flurry,strikes,minus(-1)),undefined,'text and rule must agree');
+ assert.deepEqual(readCriticalRecharge('Whenever they score a critical hit with a Strike, the dragon chooses to either recharge Disruptive Breath or regain one expended spontaneous spell slot.',['Disruptive Breath']),{ability:'Disruptive Breath',unplayed:['or regain one expended spontaneous spell slot']});
+ assert.equal(readCriticalRecharge('The dragon recharges their Poison Breath whenever they score a critical hit with a Strike.',['Fire Breath']),undefined);
+
+ const horned='pathfinder-monster-core:5lbXQ6MSn4AndglU',gug=[...compiledStrikeSeries].find(([,s])=>s.name==='Furious Claws')![0],flytrap='pathfinder-monster-core:vRAdYovWcy2euwuL';
+ for(const d of archiveDocs('data/pf2e-source'))if([horned,gug,flytrap].includes(d.id))roots.set(d.id,d);
+ const series=(root:string,name:string,change:Partial<PublishedSeries>={})=>{const doc=roots.get(root)!.items!.find(i=>i.name===name)!;return checkSeriesEntry(findCompiledEntry(doc.id!)!,doc,new SeededRandom(5),12,{...publishedSeries(doc),...change});};
+ for(const [root,name] of [[horned,'Draconic Frenzy'],[gug,'Furious Claws'],[flytrap,'Hungry Flurry']])assert.deepEqual([series(root,name).failures,series(root,name).gaps],[[],[]],name);
+ for(const [what,result] of Object.entries({
+  weapons:series(horned,'Draconic Frenzy',{names:['claw','horn','horn']}),
+  penalty:series(flytrap,'Hungry Flurry',{penalty:0}),
+  timing:series(horned,'Draconic Frenzy',{later:true}),
+  count:series(gug,'Furious Claws',{asOne:true}),
+  targets:series(flytrap,'Hungry Flurry',{apart:false}),
+ }))assert.ok(result.failures.length,'a wrong series '+what+' is noticed');
+ const momentum=roots.get(horned)!.items!.find(i=>i.name==='Draconic Momentum')!,recharged=checkRechargeEntry(findCompiledEntry(momentum.id!)!,momentum,new SeededRandom(5),16);
+ assert.deepEqual([recharged.failures,recharged.gaps],[[],[]]);
+ assert.equal(publishedRecharge(momentum),'Poison Breath');
+
+ // A dragon that chooses: what it has not used cannot come back, and the breath
+ // comes first unless it is out of actions for it and ready next turn anyway.
+ const fortune='pathfinder-monster-core:TdhUDXvkKBctIpH8';
+ for(const d of archiveDocs('data/pf2e-source'))if(d.id===fortune)roots.set(d.id,d);
+ const pool=readSpellSlots(roots.get(fortune)!.items!)!;
+ assert.deepEqual([pool.rank,pool.count,pool.dc,pool.spells.some(s=>s.name==='Fireball'),pool.spells.some(s=>s.name==='Detect Magic')],[7,2,36,true,false]);
+ const placed=instantiateCreature({compendiumId:fortune,id:'fortune',spawnX:4,spawnY:4}),arena={id:'choice',gridWidth:30,gridHeight:30,ambientLight:'bright',enemies:[placed],terrainTiles:[],pcSpawns:[],flagEffects:[]} as never;
+ const dragon=initializeCombatants([],arena,[]).find(c=>c.side==='enemy')!,sg=(round:number,turnOwnerId=dragon.id)=>({encounter:arena,tileMap:new Map(),lightSources:[],darknessZones:[],round,turnOwnerId,nowSeconds:600+6*round}) as never;
+ const breath='monster-save:'+fortune+'/disruptive-breath',fireball=enemySaveSpellId('fortune',dragon.abilities!.find(a=>a.name==='Fireball')!),clock=(round:number)=>({encounterId:'choice',round,nowSeconds:600+6*round});
+ const cooling=(delay:number)=>spendAbilityResource(undefined,dragon.id,breath,bindPublishedMonsterSave(dragon,breath,sg(1))!.frequency,clock(1),delay);
+ const cast=(state:ReturnType<typeof cooling>)=>spendAbilityResource(state,dragon.id,fireball,bindPublishedMonsterSave(dragon,fireball,sg(1))!.frequency,clock(1));
+ const picks=(abilityResources:ReturnType<typeof cooling>,actionsRemaining:number,owner?:string)=>{const p=planPublishedCriticalRecharge({...dragon,abilityResources,actionsRemaining},sg(2,owner));return p&&('regained' in p?p.regained:'breath');};
+ assert.equal(picks(undefined,1),undefined,'nothing is used');
+ assert.equal(picks(cooling(4),1),'breath','no slot is spent');
+ assert.equal(picks(cast(undefined),2),'Fireball','the breath is ready');
+ assert.equal(picks(cast(cooling(4)),1),'breath','the breath is far off');
+ assert.equal(picks(cast(cooling(2)),2),'breath','it can breathe now');
+ assert.equal(picks(cast(cooling(2)),1),'Fireball','the breath is ready next turn anyway');
+ assert.equal(picks(cast(cooling(2)),1,'someone'),'breath','not its turn');
+ const spent={...dragon,abilityResources:cast(cast(undefined))},delta=planPublishedCriticalRecharge(spent,sg(2))!,change={id:'x:'+STRIKE_CRITICAL_RECHARGE,type:STRIKE_CRITICAL_RECHARGE,entityId:dragon.id,source:{id:'basic:strike',kind:'basic' as const,name:'Strike'},data:delta};
+ assert.equal(applyPublishedCriticalRecharge([spent],change)[0].abilityResources!.entries[0].uses.length,1,'one slot of two');
+ assert.throws(()=>applyPublishedCriticalRecharge([spent],{...change,data:{...delta,regained:'Warp Mind'}}),/Unbound/);
 }
 console.log('Monster save abilities: '+compiledSaveActivities.length+' compiled from creature text; '+checked+' bound and greenlit by native execution; fail-closed shapes rejected passed');

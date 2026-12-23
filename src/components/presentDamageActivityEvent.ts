@@ -23,6 +23,8 @@ export function presentDamageActivityEvent(event:RuleEvent,a:Combatant|undefined
       const amount=Number(event.data.amount);
       spawnFloat(a.x,a.y,'-'+amount,amount?'hit':'miss');
       pushLog({actorName:a.name,side:a.side,action:String(event.data.label),detail:amount+' damage after mitigation.'});
+    }else if(event.type==='check.degree'&&event.data.aura){
+      pushLog({actorName:a.name,side:a.side,action:String(event.data.label),detail:String(event.data.saveType)+' '+String(event.data.total)+' — '+degreeLabel(event.data.degree as DegreeOfSuccess)+(event.data.gained?' · gains '+String(event.data.gained):''),degree:event.data.degree as DegreeOfSuccess});
     }else if(event.type==='check.after'&&event.data.label){
       pushLog({actorName:a.name,side:a.side,action:String(event.data.label),detail:'Flat check '+event.data.natural+' vs DC '+event.data.dc+': '+(event.data.success?'Stopped':'Continues')+'.'});
     }else if(event.type==='creature.dying')pushLog({actorName:a.name,side:'system',action:String(event.data.label),detail:String(event.data.detail)});

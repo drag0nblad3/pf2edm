@@ -207,12 +207,13 @@ function conditionPair(text,table){
  const list=simpleConditionList(own[1],table),failure=list&&withDuration(list,d);
  if(!failure)return;
  if(!split[2])return {failure,criticalFailure:failure};
- const longer=/^\d+ (?:round|minute|hour)s?$/.test(split[2]);
- const worse=longer?withDuration(list,duration('for '+split[2])):simpleConditionDuration(split[2],table,d);
+ const longer=/^(?:\d+ (?:round|minute|hour)s?|1d\d+ rounds)$/.test(split[2]);
+ const worse=longer?withDuration(list,duration('for '+split[2])):simpleConditionDuration(split[2],table,d)??timedConditions(split[2],table);
  if(!worse)return;
  // "Dazzled and slowed 1 (or slowed 2 ...)" worsens one condition and keeps the
  // other. A list that shares only some names could mean either, so it is unread.
  const shared=worse.filter(c=>failure.some(x=>x.name===c.name)).length;
+ if(shared===failure.length&&worse.length>shared)return {failure,criticalFailure:worse};
  if(shared&&shared<worse.length)return;
  return {failure,criticalFailure:shared?failure.map(c=>worse.find(x=>x.name===c.name)??c):worse};
 }

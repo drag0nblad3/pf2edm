@@ -3,6 +3,7 @@ import type {NumericModifier} from '../resolution/modifiers';
 import type {RuleDamageDice} from '../core/contracts';
 import {getClassWeaponRank} from '../../pf2eClassProgression';
 import {isBattleFormWeapon} from '../integration/battleFormState';
+import {creatureRuleRecords} from './creatureRules';
 import {ownedStandingRules,ownedStrikeModifiers,type OwnedCheck,type OwnedCheckOwner} from './ownedCheckRules';
 
 /** Damage dice and materials add to a Strike instead of competing, so a source
@@ -55,10 +56,12 @@ export function ownedCriticalSpecialization(owner:Combatant,weapon:WeaponAttack)
  if(!ownWeapon(owner,weapon))return false;
  return ownedStandingRules(owner,'CriticalSpecialization',strike(weapon)).some(r=>criticalSpecializations.has(r.id));
 }
+const creature19=new Set(['pathfinder-monster-core-2:iOYLNPBikuBfVBDu/item:FHYUjs1iNFgXMFd5','pathfinder-monster-core:BPznJcLvfkpfeQ2q/item:v8RLawIxRUNc3rnR']); // Ravener, Guthallath
 /** Savage Critical, Piercing Critical and Keen Flair: a success on a natural 19
  * is a critical success with a weapon of the printed proficiency. */
 const natural19=new Set(['feats:v88bFLoJEF3YfJKb','feats:G8iGrx1qBDwLk1HO','class-features:Pk3Ht0KZyFxSeL07']);
 export function ownedCriticalOn19(owner:Combatant,weapon:WeaponAttack):boolean{
+ if(owner.side==='enemy')return creatureRuleRecords(owner).some(r=>creature19.has(r.id));
  if(!ownWeapon(owner,weapon)||!owner.className)return false;
  const category=unarmed(weapon)?'unarmed':weapon.weaponCategory;
  const weaponRank=category?getClassWeaponRank(owner.className.toLowerCase(),owner.level,category,weapon.group,owner.playerFighterWeaponGroup,owner.playerSubclass):undefined;
