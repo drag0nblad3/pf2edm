@@ -90,8 +90,8 @@ export function checkSpellSaveEntry(entry:CompiledEntry,doc:SourceDoc,random:Ran
    const caster=(over:Partial<Combatant>)=>person({id:'comb-pc-caster',sourceCharacterId:'caster',side:'pc',level,...(psi?{className:'Psychic',playerSubclass:psi}:{}),x:5,y:20,actionsRemaining:actions,freeHands:2,attacksThisTurn:0,currentHp:health,maxHp:health,
     spellcasters:[{name:psi?'Psychic':'Fuzz',tradition,castingType:'spontaneous',ability:'wis',attackBonus:10,spellDC:dc,slotsMax:pool,slotsUsed:spent&&!focus&&!cantrip?{[rank]:2}:{},spells:focus?[]:[spell]} as unknown as SpellcasterProfile],
     focusPointsCurrent:focus&&!spent?2:0,focusPointsMax:focus?2:0,focusSpells:focus?[spell]:[],...over});
-   // A burst lands clear of its caster; a cone, line or emanation starts beside them.
-   const near=burst?Math.min(reach/5,squares+2):1,x=5+(far?reach/5+(burst?squares:0)+2:near),saves={fortitude:-50,reflex:-50,will:-50,[save]:bonus} as Combatant['saves'];
+   // A burst lands clear of its caster; a cone, line or emanation starts beside them; a lone target may stand at the very end of the range.
+   const near=burst?Math.min(reach/5,squares+2):area||crowd>1||roll(2)?1:reach/5,x=5+(far?reach/5+(burst?squares:0)+2:near),saves={fortitude:-50,reflex:-50,will:-50,[save]:bonus} as Combatant['saves'];
    const body=(id:string,side:'pc'|'enemy',over:Partial<Combatant>)=>person({id,name:id,side,level:higher?rank*2+1:rank*2,currentHp:health,maxHp:health,saves,x,y:20,...over} as Partial<Combatant>);
    const hit=Array.from({length:crowd},(_,i)=>body('foe-'+i,'enemy',{y:20+(i%2?-1:1)*Math.ceil(i/2),...(crowd>1&&!far?{x:Math.min(x,5+Math.max(1,reach/5-6))}:{}),...(undead?{traits:['undead']}:{})})),ally=body('ally','pc',{x:area?.type==='emanation'?x:x+1,y:area?.type==='line'||burst?20:21}),outside=body('outside','enemy',{x:Math.min(119,x+2*squares+4),y:20});
    const owner=caster({}),people=[owner,...hit,ally,outside],start=initialCombatantSnapshot(people),option=buildCastOptions(caster({focusPointsCurrent:focus?2:0})).find(o=>o.spell.name===doc.name);
