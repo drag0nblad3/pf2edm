@@ -1,4 +1,4 @@
-import {settleForcedTerrainContacts} from './forcedTerrainContacts';
+import {mayTouchForced,settleForcedTerrainContacts} from './forcedTerrainContacts';
 import {checkedDie,dieRollerFromRandom,type DieRoller} from '../resolution/checks';
 import type {Combatant,SpellForcedMovement} from '../../../types/pf2e';
 import type {ActionDefinition,Json,RuleSource,RuleEvent} from '../core/contracts';
@@ -44,7 +44,7 @@ export function nativePrimitiveForcedMovement(lookup:(id:string)=>ActionDefiniti
   const result=authored?settleAuthoredForcedMovement(state,recipientId,route!,g.encounter,g.tileMap):settleRadialForcedMovement(state,originId,recipientId,{direction:movement.direction,feet:movement.feet},g.encounter,g.tileMap,movement.vector?{vector:movement.vector}:{});
   if(result.status==='manual'||result.status==='absent')throw Error(result.reason??'Forced movement requires adjudication');
   const path=result.path??[];
-  return state.some(a=>a.temporaryTerrain?.length)?settleForcedTerrainContacts(('startState' in result&&result.startState)||state,recipientId,path,g,roll):{state:result.state,distanceFt:result.distanceFt,path,hits:[]};
+  return mayTouchForced(state)?settleForcedTerrainContacts(('startState' in result&&result.startState)||state,recipientId,path,g,roll):{state:result.state,distanceFt:result.distanceFt,path,hits:[]};
  }
  function invocation(state:readonly Combatant[],v:EffectInvocation,settling=false,roll?:DieRoller){
   const action=v.action.definition,context=v.action.context,instance=context.instance,registered=lookup(action.id),movement=policy(v.effect.data);
@@ -59,7 +59,7 @@ export function nativePrimitiveForcedMovement(lookup:(id:string)=>ActionDefiniti
    const evidence:Record<string,Json>=result.hits.length?{terrain:{path:json(result.path),dice:json(dice),hits:json(result.hits)}}:{};
    const events:RuleEvent[]=[];
    for(const [i,hit] of result.hits.entries()){
-    const event={transactionId:instance.rootId,actorId:originId,actionId:instance.actionId,instance,targetIds:[targetId]};
+    const event={transactionId:instance.rootId,actorId:originId,actionId:instance.actionId,instance,targetIds:[hit.recipientId??targetId]};
     if(hit.check)events.push({...event,id:v.occurrenceId+':terrain-save:'+i,type:'check.degree',data:{...hit.check,grantId:hit.grantId}});
     events.push({...event,id:v.occurrenceId+':terrain-damage:'+i,type:'damage.after',data:{amount:hit.amount,hpLost:hit.hpLost,damageType:hit.damageType,grantId:hit.grantId}});
    }

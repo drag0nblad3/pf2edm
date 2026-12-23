@@ -124,6 +124,8 @@ export function regenerationPhaseKind(kind:string,authority?:RegenerationDamageA
 // Admission follows the registered effect contract, not the display name of
 // the source. Only effects using the shared damage mutation and replay
 // contract are admitted; unbound damage remains rejected.
+// Named here because snares.ts settles damage through this module.
+const SNARE_SPRUNG_CHANGE='snare.sprung';
 const regenerationBasicEffects=new Set(['strike.resolve','condition.transition','stance.enter','shield.agile-grip','ground.move','action.stationary-move-window','activity.paired-strikes','equipment.interact','activity.quick-draw','activity.sudden-charge','activity.run-up-jump','activity.running-reload','primitive.native-healing','primitive.native-save','primitive.native-condition','resource.spend-ability','activity.manipulate-sequence','compiled-effect.recover-penalty','item.repair','damage.held-target','check.strike-followup','injury.embed-tooth','weapon.ready','movement.teleport','creature:pack-animal-seek','creature:wisp-go-dark','creature:bosun-command','class:exploit-vulnerability','class:fling-magic','class:drink-from-the-chalice','feat:goblin-song','feat:catfolk-dance','feat:grasping-reach','feat:scamper','creature:stalker-astral-pounce','basic:enemy-retch','basic:enemy-escape']);
 export function regenerationBasicActionSupported(definition:ActionDefinition|undefined):boolean{
  return !!definition&&definition.effects.length>0&&definition.effects.every(e=>regenerationBasicEffects.has(e.type));
@@ -137,6 +139,7 @@ export function regenerationDamageChangeCovers(change:StateChange,id:string):boo
  if(change.data.regenerationBound!==true)return false;
  if(change.type==='damage.held-target'||change.type==='thaumaturge.wand-damage')return change.entityId===id;
  if(change.type==='check.strike-followup')return change.data.targetId===id;
+ if(change.type===SNARE_SPRUNG_CHANGE)return Array.isArray(change.data.hits)&&change.data.hits.some(h=>!!h&&typeof h==='object'&&!Array.isArray(h)&&h.recipientId===id);
  if(change.type!=='strike.damage'&&change.type!=='movement.entry-damage')return false;
  if(change.entityId===id)return true;
  const plan=change.data.boneArmor as unknown as import('./ruggedTravel').BoneArmorPlan|undefined;

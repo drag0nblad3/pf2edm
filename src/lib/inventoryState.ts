@@ -6,6 +6,7 @@ import {reviewedOrdinaryDoseStock} from './rules/integration/healingConsumableAd
 import {energyProfile,createdEnergyChoice} from './rules/integration/energyMutagenProfiles';
 import {createdMutagenChoice} from './rules/integration/temporaryMutagenSkills';
 import type {ConsumableItem} from '../types/pf2e';
+import {compiledSnareStock} from './rules/effects/compiledSnares';
 import {compiledLightStock,compiledLight} from './rules/effects/compiledLights';
 import {isReplacedAdventuringGear} from '../data/campaigns/adventurersKit';
 import {torchStock} from './torchStock';
@@ -284,7 +285,7 @@ export function addInventoryItem(sheet: CharacterSheet, input: AddInventoryItemI
   const ordinaryDose=mutagenDose?undefined:reviewedOrdinaryDoseStock(exact,'dose-'+entryId,quantity);
   const talisman=affixedTalismanStock(exact,'talisman-'+entryId,quantity);
   if(talisman&&(input.category&&input.category!=='consumable'||input.carryState==='worn'||input.investable))return {ok:false,reason:'A talisman must be affixed to equipment, not worn or invested independently.'};
-  const lightDose=compiledLightStock(exact,'light-'+entryId,quantity);
+  const lightDose=compiledLightStock(exact,'light-'+entryId,quantity)??compiledSnareStock(exact,'snare-'+entryId,quantity);
   const splashVialData=isPublishedSplashVial(exact)?publishedBombItem(exact):undefined;
   const splashVialDose:ConsumableItem|undefined=splashVialData?{...splashVialData,id:'dose-'+entryId,quantity,usedThisSession:0}:undefined;
   const nativeDose=mutagenDose||!!ordinaryDose||!!talisman||!!lightDose||!!splashVialDose;
