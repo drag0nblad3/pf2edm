@@ -1,5 +1,6 @@
 import {projectPacketDefenses} from '../../packetDefenseProjection';
-import type {Combatant,ConditionInstance,DamageComponent,WeaponAttack} from '../../../types/pf2e';
+import type {Combatant,ConditionInstance,PersistentDamageComponent,WeaponAttack} from '../../../types/pf2e';
+import type {DamageSourceContext} from '../imports/monsterDamageDefenses';
 import {explicitEffectTraitImmunities,explicitConditionImmunity} from './creatureImmunity';
 import {damageTypeImmunity} from '../../damagePackets';
 import {lookupWeaponPropertyRune,weaponRuneGrants,type WeaponPropertyRuneSpec} from './propertyRuneCatalog';
@@ -12,7 +13,8 @@ import {resolveObjectDamage} from '../resolution/objectDurability';
 import {effectiveShieldHardness} from '../../playerEquipmentRules';
 import {checkedDie,evaluateCheckDegree,type DieRoller} from '../resolution/checks';
 
-const undead=(target:Combatant)=>(target.traits??[]).some(t=>t.toLowerCase()==='undead');
+const hasTrait=(target:Combatant,traits:readonly string[])=>(target.traits??[]).some(t=>traits.includes(t.trim().toLowerCase()));
+const spared=(target:Combatant,rider:{onlyTraits?:readonly string[]})=>!!rider.onlyTraits&&!hasTrait(target,rider.onlyTraits);
 const traitBlocked=(target:Combatant,traits:readonly string[]|undefined):boolean=>{
  if(!traits?.length)return false;
  const lowerTraits=traits.map(t=>t.toLowerCase());
@@ -35,25 +37,32 @@ function resolvedWeaponRunes(weapon:WeaponAttack):WeaponPropertyRuneSpec[]{
 /** Ordinary persistent damage packets granted by weapon property runes (Vitalizing, Wounding, Flaming).
  * Merciful negates any persistent damage the weapon would deal. */
 const elementalWeaknesses=['acid','cold','electricity','fire','sonic'];
-/** The type and dice of a rune's extra damage against this target, if any. */
-export function propertyRuneExtraDamage(rune:WeaponAttack['propertyRunes'][number],weapon:WeaponAttack,target:Combatant):{formula:string;type:string}|undefined{
+/** The type and dice of each kind of extra damage a rune deals to this target. */
+export function propertyRuneExtraDamage(rune:WeaponAttack['propertyRunes'][number],weapon:WeaponAttack,target:Combatant):{formula:string;type:string}[]{
  const spec=lookupWeaponPropertyRune(rune.name),formula=rune.damageFormula??spec?.damageFormula;
- if(!formula||spec?.targetTraits&&!spec.targetTraits.some(t=>target.traits?.some(x=>x.trim().toLowerCase()===t)))return;
+ const special=(spec?.traitDamage??[]).filter(d=>hasTrait(target,d.traits)),extra=special.map(({formula,type})=>({formula,type}));
+ if(!formula||special.some(d=>d.instead)||spec?.targetTraits&&!hasTrait(target,spec.targetTraits))return extra;
  const weakest=spec?.weaknessDamage?[...projectPacketDefenses(target).weaknesses].filter(w=>elementalWeaknesses.includes(w.type)).sort((a,b)=>b.value-a.value)[0]:undefined;
- return {formula,type:weakest?.type??rune.damageType??spec?.damageType??weapon.damageType};
+ return [{formula,type:weakest?.type??rune.damageType??spec?.damageType??weapon.damageType},...extra];
 }
-export function propertyRunePersistent(weapon:WeaponAttack,target:Combatant,critical:boolean):DamageComponent[]{
+/** What the weapon's runes say about all damage of a Strike with it. */
+export function propertyRuneDamageSource(weapon:WeaponAttack,context:DamageSourceContext|undefined):DamageSourceContext|undefined{
+ const runes=resolvedWeaponRunes(weapon),resistanceIgnores=runes.flatMap(s=>(s.ignoresResistance??[]).map(defenseType=>({sourceId:s.sourceId+':'+defenseType,defenseType})));
+ const sanctification=runes.find(s=>s.sanctification)?.sanctification;
+ return sanctification||resistanceIgnores.length?{...context,...(sanctification?{sanctification}:{}),...(resistanceIgnores.length?{resistanceIgnores:[...context?.resistanceIgnores??[],...resistanceIgnores]}:{})}:context;
+}
+export function propertyRunePersistent(weapon:WeaponAttack,target:Combatant,critical:boolean):PersistentDamageComponent[]{
  if(weaponRuneGrants(weapon,'merciful'))return [];
- const out:DamageComponent[]=[];
+ const out:PersistentDamageComponent[]=[];
  for(const spec of resolvedWeaponRunes(weapon)){
   const p=spec.persistent;
   if(!p)continue;
   if(p.critOnly&&!critical)continue;
   // On a critical hit this damage comes with the conditions that depend on it.
   if(critical&&spec.critWhilePersistent)continue;
-  if(p.undeadOnly&&!undead(target))continue;
+  if(spared(target,p))continue;
   if(damageTypeImmunity(target,p.type))continue;
-  out.push({type:p.type,formula:critical&&p.critFormula?p.critFormula:p.formula,category:'persistent'});
+  out.push({type:p.type,formula:critical&&p.critFormula?p.critFormula:p.formula,category:'persistent',...(spec.ignoresResistance?.includes(p.type)?{ignoresResistance:true as const}:{})});
  }
  return out;
 }
@@ -80,7 +89,7 @@ export function propertyRuneCriticalConditions(
  if(!critical)return [];
  const conditions:ConditionInstance[]=[];
  for(const spec of resolvedWeaponRunes(weapon)){
-  if(spec.critWhilePersistent&&spec.persistent&&!weaponRuneGrants(weapon,'merciful')&&(!spec.persistent.undeadOnly||undead(target))){
+  if(spec.critWhilePersistent&&spec.persistent&&!weaponRuneGrants(weapon,'merciful')&&!spared(target,spec.persistent)){
    const link={sourceId:attacker.id,applicationId:'rune:'+spec.key+':'+weapon.id},{type,formula,critFormula}=spec.persistent;
    conditions.push({name:'Persistent Damage',damageType:type,damageFormula:critFormula??formula,...link},
     ...spec.critWhilePersistent.map(name=>({name,value:1,sourceId:attacker.id,expiresWithCondition:{name:'Persistent Damage' as const,damageType:type,...link}})));
@@ -88,7 +97,7 @@ export function propertyRuneCriticalConditions(
   const c=spec.critCondition;
   if(!c)continue;
   if(spec.merciful&&hasCritSpec)continue;
-  if(c.undeadOnly&&!undead(target))continue;
+  if(spared(target,c))continue;
   if(traitBlocked(target,c.traits))continue;
   const duration=c.untilEndOfAttackerNextTurn
    ?{durationRounds:attacker.id===turnOwnerId?2:1,expiresOnId:attacker.id,expiresAt:'end' as const}
@@ -144,6 +153,9 @@ export function planPropertyRuneCriticalEffects(
    const fc=cs.failureCondition;
    const duration=fc.untilEndOfAttackerNextTurn
     ?{durationRounds:attacker.id===turnOwnerId?2:1,expiresOnId:attacker.id,expiresAt:'end' as const}
+    :fc.oneRound?{durationRounds:1,expiresOnId:attacker.id,expiresAt:'start' as const}
+    // Neither a length nor an end: the condition is permanent.
+    :fc.durationRounds===undefined?{}
     :{durationRounds:degree==='criticalFailure'&&fc.critFailureDurationRounds!==undefined?fc.critFailureDurationRounds:fc.durationRounds};
    const cond:ConditionInstance={
     name:fc.name,
@@ -174,21 +186,24 @@ export function ownsCorrosiveShieldEffect(attacker:Combatant,weapon:WeaponAttack
  return ownsRuinousCorrosive(attacker,weapon)||weaponRuneGrants(weapon,'corrosiveShield');
 }
 
-/** A raised physical shield receives the rune's 3d6 separate object damage
+/** Dice of acid damage: the greatest of the weapon's runes, or 3 for the Graveknight's. */
+export const corrosiveShieldDice=(weapon:WeaponAttack)=>Math.max(3,...resolvedWeaponRunes(weapon).map(s=>s.corrosiveShield??0));
+
+/** A raised physical shield receives the rune's separate object damage
  * after the hit (including any Shield Block); Hardness applies once. Worn
  * armor durability is not modeled and is not replaced with creature damage. */
 export function corrosiveCriticalShieldDamage(attacker:Combatant,weapon:WeaponAttack,before:Combatant,after:Combatant,roll:DieRoller){
  if(!ownsCorrosiveShieldEffect(attacker,weapon)||!before.shield||before.shieldHeld===false||
   !hasCondition(before,'Shield Raised')||!after.shield||after.shield.currentHp<=0||
   after.shield.equipmentSourceId!==before.shield.equipmentSourceId||after.shield.name!==before.shield.name)return;
- const dice=Array.from({length:3},()=>checkedDie(roll,6));
- return {...corrosiveShieldResult(after,dice),dice};
+ const dice=Array.from({length:corrosiveShieldDice(weapon)},()=>checkedDie(roll,6));
+ return {...corrosiveShieldResult(after,dice,dice.length),dice};
 }
 
 /** A deterministic shield item impact, not a creature damage packet. */
-export function corrosiveShieldResult(actor:Combatant,dice:readonly number[]){
+export function corrosiveShieldResult(actor:Combatant,dice:readonly number[],count:number){
  const shield=actor.shield;
- if(!shield||dice.length!==3||dice.some(d=>!Number.isSafeInteger(d)||d<1||d>6))throw Error('Invalid corrosive shield damage');
+ if(!shield||dice.length!==count||dice.some(d=>!Number.isSafeInteger(d)||d<1||d>6))throw Error('Invalid corrosive shield damage');
  const result=resolveObjectDamage({hp:shield.currentHp,maxHp:shield.maxHp,hardness:effectiveShieldHardness(actor),brokenThreshold:shield.brokenThreshold??Math.floor(shield.maxHp/2)},dice.reduce((n,d)=>n+d,0));
  return {hp:result.object.hp,broken:result.broken};
 }

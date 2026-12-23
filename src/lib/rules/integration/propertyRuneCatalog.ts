@@ -8,7 +8,7 @@ export type BaneType=CreatureType;
 /** A rune's published name as a slug, such as "fearsome-greater". */
 export type WeaponPropertyRuneKey=string;
 
-export type WeaponPropertyRuneUsage = 'weapon' | 'thrown' | 'melee-piercing-slashing';
+export type WeaponPropertyRuneUsage = 'weapon' | 'thrown' | 'melee-piercing-slashing' | 'sanctified';
 
 export interface WeaponPropertyRuneSpec {
   key: WeaponPropertyRuneKey;
@@ -26,6 +26,13 @@ export interface WeaponPropertyRuneSpec {
   damageType?: string;
   /** The extra damage applies only to creatures with one of these traits. */
   targetTraits?: readonly string[];
+  /** Extra damage only against creatures with one of these traits, as well as
+   * the damage above or, where `instead` is set, in its place. */
+  traitDamage?: readonly { traits: readonly string[]; formula: string; type: string; instead?: true }[];
+  /** Damage of these types from the weapon ignores the target's resistance to them. */
+  ignoresResistance?: readonly string[];
+  /** Strikes with the weapon gain this trait. */
+  sanctification?: 'holy' | 'unholy';
   /** The extra damage takes the type of the target's greatest elemental weakness. */
   weaknessDamage?: true;
   /** A 19 on the die is a critical hit when the attack would hit. */
@@ -38,8 +45,8 @@ export interface WeaponPropertyRuneSpec {
   merciful?: true;
   /** Auto-returns weapon to hand after a thrown Strike. */
   returning?: true;
-  /** Deals 3d6 acid object damage to target's raised shield on critical hit. */
-  corrosiveShield?: true;
+  /** This many d6 of acid object damage to the target's raised shield on a critical hit. */
+  corrosiveShield?: number;
   /** On critical hit, arcs equal electricity damage to up to 2 other enemies within 10 ft. */
   shockArc?: true;
   /** Persistent damage added on hit (or only on critical hit). */
@@ -48,17 +55,18 @@ export interface WeaponPropertyRuneSpec {
     critFormula?: string;
     type: string;
     critOnly?: true;
-    undeadOnly?: true;
+    /** Only against creatures with one of these traits. */
+    onlyTraits?: readonly string[];
   };
-  /** Condition applied automatically on critical hit (no save). */
   /** Critical-hit conditions that last only while this rune's own persistent damage does. */
   critWhilePersistent?: readonly ('Enfeebled' | 'Stupefied')[];
+  /** Condition applied automatically on a critical hit (no save). */
   critCondition?: {
     name: 'Frightened' | 'Enfeebled' | 'Fascinated';
     value?: number;
     durationRounds?: number;
     untilEndOfAttackerNextTurn?: true;
-    undeadOnly?: true;
+    onlyTraits?: readonly string[];
     traits?: readonly string[];
   };
   /** Saving throw triggered on critical hit. */
@@ -67,10 +75,12 @@ export interface WeaponPropertyRuneSpec {
     dc: number;
     traits: readonly string[];
     failureCondition: {
-      name: 'Slowed' | 'Deafened';
+      name: 'Slowed' | 'Deafened' | 'Blinded';
       value?: number;
       durationRounds?: number;
       critFailureDurationRounds?: number;
+      /** For 1 round: until the start of the attacker's next turn. */
+      oneRound?: true;
       untilEndOfAttackerNextTurn?: true;
     };
   };
@@ -90,11 +100,12 @@ const compiled=itemEntries.flatMap(entry=>{
 // Only grades of one rune replace each other; two bane runes for different
 // creatures do not.
 const graded=new Set(compiled.filter(r=>r.base.tier>1).map(r=>r.base.family));
-const weaponUsage:Readonly<Record<string,WeaponPropertyRuneUsage>>={'etched-onto-a-weapon':'weapon','etched-onto-thrown-weapon':'thrown','etched-onto-piercing-or-slashing-melee-weapon':'melee-piercing-slashing'};
+const weaponUsage:Readonly<Record<string,WeaponPropertyRuneUsage>>={'etched-onto-a-weapon':'weapon','etched-onto-thrown-weapon':'thrown','etched-onto-piercing-or-slashing-melee-weapon':'melee-piercing-slashing',
+ 'etched-onto-weapon-wo-holy-rune':'sanctified','etched-onto-weapon-wo-unholy-rune':'sanctified'};
 const armorUsage:Readonly<Record<string,ArmorPropertyRuneUsage>>={'etched-onto-armor':'armor','etched-onto-lm-nonmetal-armor':'lm-nonmetal'};
 // Facts with a live owner. One that is missing here is a build error, never a
 // silently dropped benefit.
-const weaponFacts=new Set(['damageFormula','damageType','targetChoices','criticalOn19','quickened','ghostTouch','merciful','returning','corrosiveShield','shockArc','persistent','critWhilePersistent','critCondition','critSave']);
+const weaponFacts=new Set(['damageFormula','damageType','traitDamage','ignoresResistance','sanctification','targetChoices','criticalOn19','quickened','ghostTouch','merciful','returning','corrosiveShield','shockArc','persistent','critWhilePersistent','critCondition','critSave']);
 const title=(type:string)=>type.split('-').map(w=>w==='and'?w:w[0].toUpperCase()+w.slice(1)).join(' ');
 const weaponSpecs=compiled.filter(r=>Object.hasOwn(weaponUsage,r.usage)).flatMap(({base,grant,usage,traits}):WeaponPropertyRuneSpec[]=>{
  if(Object.keys(grant).some(k=>!weaponFacts.has(k)))throw Error('Unsupported compiled rune: '+base.sourceId);
@@ -153,12 +164,20 @@ export const weaponRuneGrants=(weapon:Pick<WeaponAttack,'propertyRunes'>,grant:'
  weapon.propertyRunes.some(r=>lookupWeaponPropertyRune(r.name)?.[grant]);
 
 export function weaponAcceptsPropertyRune(
-  weapon: Pick<WeaponAttack, 'isRanged' | 'damageType' | 'traits'>,
+  weapon: Pick<WeaponAttack, 'isRanged' | 'damageType' | 'traits'> & Partial<Pick<WeaponAttack, 'propertyRunes'>>,
   spec: WeaponPropertyRuneSpec
 ): boolean {
   if (spec.usage === 'weapon') return true;
   if (spec.usage === 'thrown') {
     return weapon.traits.some((t) => /\bthrown\b/i.test(t));
+  }
+  if (spec.usage === 'sanctified') {
+    // A holy weapon cannot be unholy too. Foundry's two usage ids read the
+    // other way around, but its labels say this.
+    return !(weapon.propertyRunes ?? []).some((r) => {
+      const other = lookupWeaponPropertyRune(r.name)?.sanctification;
+      return !!other && other !== spec.sanctification;
+    });
   }
   if (spec.usage === 'melee-piercing-slashing') {
     if (weapon.isRanged) return false;
@@ -170,7 +189,7 @@ export function weaponAcceptsPropertyRune(
 }
 
 export function handwrapsAcceptsPropertyRune(spec: WeaponPropertyRuneSpec): boolean {
-  return spec.usage === 'weapon';
+  return spec.usage === 'weapon' || spec.usage === 'sanctified';
 }
 
 export function supportedHandwrapsPropertyRune(name: string): WeaponPropertyRuneSpec | undefined {

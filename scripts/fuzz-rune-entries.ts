@@ -17,26 +17,35 @@ import type {Combatant,CombatEncounterData,SkillKey,WeaponAttack} from '../src/t
 import type {SourceDoc} from './compile-entries';
 import type {ReactionResult} from './fuzz-reaction-entries';
 
-type Condition={name:string;value?:number;undead?:boolean;/** Rounds, or the end of the attacker's next turn. */rounds?:number;next?:boolean;/** Only as long as the rune's own persistent damage. */linked?:boolean};
+type Condition={name:string;value?:number;undead?:boolean;/** Rounds, the end of the attacker's next turn, the start of it, or for good. */rounds?:number;next?:boolean;start?:boolean;forever?:boolean;/** Only as long as the rune's own persistent damage. */linked?:boolean};
 export interface PublishedRune {
  usage:string;level:number;price:number;
  extra?:[string,string|undefined];types?:readonly (readonly string[])[];
  persistent?:{formula:string;type:string;undead:boolean;criticalOnly:boolean};
  critical?:readonly Condition[];save?:{dc:number;fail:Condition;worse?:number};
+ /** Extra damage to creatures with this trait, as well as or instead of the ordinary extra damage. */special?:readonly {trait:string;formula:string;type:string;instead?:boolean}[];/** Resistance to these types does not count. */ignores?:readonly string[];gains?:'holy'|'unholy';
  on19?:boolean;quickened?:boolean;touch?:boolean;merciful?:boolean;returning?:boolean;/** Its wielder picks between the rune's effect and the specialization. */either?:boolean;arc?:number;shield?:string;mental?:boolean;
  skill?:{name:string;value:number;only?:readonly string[]};recovery?:{ordinary:number;assisted:number|'automatic'};resistance?:number;
 }
 export function publishedRune(doc:SourceDoc):PublishedRune{
  const text=String(doc.system.description.value).replace(/@UUID\[[^\]]*\.([A-Za-z -]+)\](?:\{([^}]*)\})?/g,(_,name,label)=>label??name).replace(/\[\[\/act ([a-z-]+)\]\]/g,'$1').replace(/<[^>]+>/g,'').replace(/\s+/g,' ');
  const out:PublishedRune={usage:String(doc.system.usage.value),level:doc.system.level.value,price:doc.system.price.value.gp},set=(part:Partial<PublishedRune>)=>{Object.assign(out,part);};
- const extra=/(?:additional|extra|add) (\d+d\d+) (?:additional )?(acid|cold|electricity|fire|sonic|spirit) damage/.exec(text),bane=/deals (\d+d\d+) additional damage of the weapon's damage type/.exec(text);
+ const extra=/(?:additional|extra|add) (\d+d\d+) (?:additional )?(acid|cold|electricity|fire|sonic|spirit|void) damage/.exec(text),bane=/deals (\d+d\d+) additional damage of the weapon's damage type/.exec(text);
  if(extra)set({extra:[extra[1],extra[2]]});
  if(bane){const [,singles,a,b]=/chooses ([a-z, ]+), or both (\w+) and (\w+)\./.exec(text)!;set({extra:[bane[1],undefined],types:[...singles.split(', ').map(t=>[t]),[a,b]]});}
  const lasting=/(?:extra|plus) (\d+d\d+) persistent (\w+) damage( to undead)?( on a critical hit)?/.exec(text);
  if(lasting)set({persistent:{formula:lasting[1],type:lasting[2],undead:!!lasting[3],criticalOnly:!!lasting[4]}});
+ const worn=/On a critical hit, the target takes (\d+d\d+) persistent (\w+) damage/i.exec(text);
+ if(worn)set({persistent:{formula:worn[1],type:worn[2],undead:false,criticalOnly:true}});
+ const only=/or an extra (\d+d\d+) against an? (\w+) target/.exec(text),also=/as well as (\d+d\d+) (\w+) damage to (\w+)s and (\d+d\d+) (\w+) damage to (\w+)\./.exec(text);
+ if(only)set({special:[{trait:only[2],formula:only[1],type:extra![2],instead:true}]});
+ if(also)set({special:[{trait:also[3],formula:also[1],type:also[2]},{trait:also[6],formula:also[4],type:also[5]}]});
+ const gains=/Strikes made with it gain the (holy|unholy) trait/.exec(text),ignored=/ignores the target's (?:(\w+) resistance|resistances to ([a-z, ]+)\.)/.exec(text);
+ if(gains)set({gains:gains[1] as 'holy'|'unholy'});
+ if(ignored)set({ignores:ignored[1]?[ignored[1]]:ignored[2].replace('and ','').split(', ')});
  const undead=/On a critical hit, the undead/.test(text),linked=/as long as it has the persistent damage from this rune/.test(text),after=/critically hit|On a critical hit/.exec(text),rest=after?text.slice(after.index):'';
  const save=/@Check\[fortitude\|dc:(\d+)/.exec(rest),next=/until the end of your next turn/.test(rest);
- const conditions=[...rest.matchAll(/(Frightened|Enfeebled|Stupefied|Slowed|Fascinated|Deafened)(?: (\d))?/g)].map(([,name,value]):Condition=>({name,...(value?{value:Number(value)}:{}),...(undead?{undead}:{}),...(linked?{linked}:next?{next}:/for 1 minute/.test(rest)?{rounds:10}:{})}));
+ const conditions=[...rest.matchAll(/(Frightened|Enfeebled|Stupefied|Slowed|Fascinated|Deafened|Blinded)(?: (\d))?/g)].map(([,name,value]):Condition=>({name,...(value?{value:Number(value)}:{}),...(undead?{undead}:{}),...(linked?{linked}:next?{next}:/for 1 minute/.test(rest)?{rounds:10}:/for 1 round/.test(rest)?{rounds:1,start:true}:/permanently/.test(rest)?{forever:true}:{})}));
  if(save&&conditions.length)set({save:{dc:Number(save[1]),fail:conditions[0],...(/1 hour on a critical failure/.test(rest)?{worse:600}:{})}});else if(conditions.length)set({critical:conditions});
  if(/critical hit on a 19 on the die as long as that result is a success/.test(text))set({on19:true});
  if(/you gain the quickened condition.*only to make a Strike with the etched weapon/.test(text))set({quickened:true});
@@ -81,23 +90,25 @@ function checkWeaponRune(entry:CompiledEntry,random:RandomSource,trials:number,e
    same('level and price',[s.itemLevel,s.priceGp],[expect.level,expect.price]);
    for(const [ranged,type,traits] of [[false,'slashing',[]],[false,'piercing',['Agile','Thrown 10 ft.']],[false,'bludgeoning',[]],[true,'piercing',['Deadly d10']],[false,'bludgeoning',['Versatile P']]] as const)
     same('whether it fits a '+(ranged?'ranged ':'')+type+' weapon',weaponAcceptsPropertyRune({isRanged:ranged,damageType:type,traits:[...traits]},s),
-     expect.usage==='etched-onto-a-weapon'||(expect.usage==='etched-onto-thrown-weapon'?traits.some(t=>t.startsWith('Thrown')):!ranged&&(type!=='bludgeoning'||traits.some(t=>t==='Versatile P'))));
+     expect.usage==='etched-onto-a-weapon'||!!expect.gains||(expect.usage==='etched-onto-thrown-weapon'?traits.some(t=>t.startsWith('Thrown')):!ranged&&(type!=='bludgeoning'||traits.some(t=>t==='Versatile P'))));
+   if(expect.gains)for(const other of ['holy','unholy'] as const)same('whether it fits a weapon with the '+other+' rune',weaponAcceptsPropertyRune({isRanged:false,damageType:'slashing',traits:[],propertyRunes:[weaponPropertyRuneEntry(WEAPON_PROPERTY_RUNE_SPECS[other])]},s),other===expect.gains);
   }
  };
  try{facts();}catch(error){return {trials:1,accepted:0,disrupted:0,gaps:[],failures:[entry.sourceId+': '+(error instanceof Error?error.message:String(error))]};}
  for(let trial=0;trial<trials;trial++){
   const natural=1+pick(20),face=pick(2),saved=1+pick(20),ac=[20,24,29,37][pick(4)],spec=specs[pick(specs.length)],raised=random.next()<0.5,brave=random.next()<0.2,ghost=random.next()<0.3,etched=!!expect.returning||random.next()<0.85;
   const specialized=!!expect.either&&random.next()<0.6;
-  const nature=pick(4),traits=nature===0?['undead']:nature===1&&expect.types?[...spec.targetTraits!].slice(0,1):nature===2?['humanoid']:['animal'];
+  const proof=!ghost&&!!expect.extra?.[1]&&random.next()<0.4;
+  const nature=pick(4),traits=nature===0?['undead']:nature===1&&expect.types?[...spec.targetTraits!].slice(0,1):nature===1&&expect.special?[expect.special[0].trait]:nature===2?['humanoid']:['animal'];
   // Only a thrown weapon can show that it comes back. Play has no way to throw one without the rune.
   const thrown=!!expect.returning,runes=etched?[weaponPropertyRuneEntry(spec),...(expect.merciful?[weaponPropertyRuneEntry(WEAPON_PROPERTY_RUNE_SPECS.wounding)]:[])]:[];
   const weapon={id:'blade',name:thrown?'Dagger':'Longsword',...(thrown?{equipmentSourceId:dagger.id,rangeIncrementFt:10}:{}),group:thrown?'knife':'sword',weaponCategory:thrown?'simple':'martial',attackBonus:18,potency:1,striking:0,attackAttribute:'str',damageDice:1,damageDie:thrown?4:8,damageBonus:4,
    damageType:thrown?'piercing':'slashing',propertyRunes:runes,isRanged:thrown,reachFt:5,reload:0,loaded:true,traits:thrown?['Agile','Finesse','Thrown 10 ft.','Versatile S']:['Versatile P']} as unknown as WeaponAttack;
   const owner=person({id:'owner',side:'pc',x:2,weapons:[weapon],heldWeaponHands:{blade:1},freeHands:1,className:'Fighter',playerAttributes:{str:4,dex:3,con:2,int:0,wis:1,cha:0},hasCritSpecialization:specialized} as Partial<Combatant>);
-  const foe=person({id:'foe',x:3,ac,traits:[...traits,...(ghost?['incorporeal']:[])],...(ghost?{resistances:[{type:'all',value:5}]}:{}),...(brave?{immunities:['mental']}:{}),...(raised?{shieldHeld:true,shield:{name:'Steel Shield',acBonus:2,hardness:5,maxHp:200,currentHp:200,brokenThreshold:100},conditions:[{name:'Shield Raised'}]}:{})} as Partial<Combatant>);
-  const state=[owner,foe,person({id:'near',x:4}),person({id:'aside',x:3,y:2}),person({id:'friend',side:'pc',x:3,y:5}),person({id:'far',x:7})];
-  const [count,die]=etched&&expect.extra?sides(expect.extra[0]):[0,0],matches=!!count&&(!expect.types||spec.targetTraits!.some(t=>traits.includes(t))),faces=[[weapon.damageDie,1] as const,...(matches?[[die,count] as const]:[])];
-  const base=face?weapon.damageDie as number:1,bonus=matches?count*(face?die:1):0,label=entry.sourceId+' #'+trial+(etched?'':' without the rune')+' rolls '+natural+' against AC '+ac+(raised?' and a shield':'')+' on '+traits[0]+(ghost?' ghost':'')+' save '+saved;
+  const foe=person({id:'foe',x:3,ac,traits:[...traits,...(ghost?['incorporeal']:[])],...(ghost?{resistances:[{type:'all',value:5}]}:proof?{resistances:[{type:expect.extra![1]!,value:3}]}:{}),...(expect.gains?{weaknesses:[{type:expect.gains,value:2}]}:{}),...(brave?{immunities:['mental']}:{}),...(raised?{shieldHeld:true,shield:{name:'Steel Shield',acBonus:2,hardness:5,maxHp:200,currentHp:200,brokenThreshold:100},conditions:[{name:'Shield Raised'}]}:{})} as Partial<Combatant>);
+  const state=[owner,foe,person({id:'near',x:4,...(proof?{resistances:[{type:expect.extra![1]!,value:3}]}:{})}),person({id:'aside',x:3,y:2}),person({id:'friend',side:'pc',x:3,y:5}),person({id:'far',x:7})];
+  const [count,die]=etched&&expect.extra?sides(expect.extra[0]):[0,0],special=etched?(expect.special??[]).filter(d=>traits.includes(d.trait)):[],matches=!!count&&!special.some(d=>d.instead)&&(!expect.types||spec.targetTraits!.some(t=>traits.includes(t))),faces=[[weapon.damageDie,1] as const,...(matches?[[die,count] as const]:[]),...special.map(d=>[sides(d.formula)[1],sides(d.formula)[0]] as const)];
+  const base=face?weapon.damageDie as number:1,bonus=matches?count*(face?die:1):0,others=special.map(d=>({type:d.type,amount:sides(d.formula)[0]*(face?sides(d.formula)[1]:1)})),stopped=proof&&!(etched&&expect.ignores?.includes(expect.extra![1]!))?3:0,label=entry.sourceId+' #'+trial+(etched?'':' without the rune')+' rolls '+natural+' against AC '+ac+(raised?' and a shield':'')+' on '+traits[0]+(ghost?' ghost':'')+' save '+saved+(proof?' resisting '+expect.extra![1]:'');
   // The attack, then damage dice, then whatever a critical hit rolls.
   const weaponDice=faces.reduce((sum,[,n])=>sum+n,0);let rolled=0;
   const next=()=>{const at=rolled++;return at===0?(natural-0.5)/20:at<=weaponDice?(face?0.999:0):etched&&expect.save?(saved-0.5)/20:face?0.999:0;};
@@ -122,10 +133,12 @@ function checkWeaponRune(entry:CompiledEntry,random:RandomSource,trials:number,e
    const change=run.snapshot.receipts.at(-1)!.changes.find(c=>c.type==='strike.damage')?.data as {nonlethal?:boolean;damageSource?:{ghostTouch?:boolean}}|undefined;
    if(hit){
     same('ghost touch',change?.damageSource?.ghostTouch===true,etched&&!!expect.touch);
+    same('sanctification',(change?.damageSource as {sanctification?:string}|undefined)?.sanctification,etched?expect.gains:undefined);
     same('nonlethal',change?.nonlethal===true,etched&&!!expect.merciful);
    }
    // A Strike is one effect, so resistance to all damage applies once, to the type it lowers most.
-   const times=critical?2:1,parts=!hit?[]:expect.types||!bonus?[(base+4+bonus)*times]:[(base+4)*times,bonus*times],dealt=parts.reduce((sum,x)=>sum+x,0)-(ghost?Math.min(5,Math.max(0,...parts)):0);
+   const times=critical?2:1,parts=!hit?[]:expect.types?[(base+4+bonus)*times]:[(base+4)*times,...[...(bonus?[{type:expect.extra![1]!,amount:bonus}]:[]),...others].map(d=>Math.max(0,d.amount*times-(d.type===expect.extra![1]?stopped:0)))],
+    dealt=parts.reduce((sum,x)=>sum+x,0)-(ghost?Math.min(5,Math.max(0,...parts)):0)+(hit&&etched&&expect.gains?2:0);
    same('damage',900-target.currentHp,dealt);
    const undead=nature===0,want:string[]=[],show=(name:string,value?:number)=>name+(value?' '+value:'');
    const p=etched?expect.persistent:undefined;
@@ -136,9 +149,20 @@ function checkWeaponRune(entry:CompiledEntry,random:RandomSource,trials:number,e
    if(critical&&specialized&&!(etched&&mercy))want.push('Off-Guard');
    const shown=(c:Combatant)=>c.conditions.filter(k=>k.name!=='Shield Raised').map(k=>k.name==='Persistent Damage'?k.name+' '+k.damageFormula+' '+k.damageType:show(k.name,k.value)).sort().join('; ');
    same('target',shown(target),want.sort().join('; '));
+   if(p&&hit&&critical){
+    // The persistent damage itself, against the same resistance.
+    const lasting=target.conditions.find(k=>k.name==='Persistent Damage'&&k.damageType===p.type);
+    if(lasting)same('persistent damage taken',target.currentHp-applyCombatDamage(after,{targetId:'foe',rawDamage:9,damageType:p.type,extra:{packets:[{type:p.type,amount:9}],persistentRecovery:[lasting]}},'foe',()=>1).state.find(c=>c.id==='foe')!.currentHp,ghost?4:9-(proof&&p.type===expect.extra?.[1]&&!expect.ignores?.includes(p.type)?3:0));
+   }
    for(const c of suffers){
     const live=target.conditions.find(k=>k.name===c.name)!,has=(list:readonly Combatant[])=>list.find(x=>x.id==='foe')!.conditions.some(k=>k.name===c.name);
     if(c.rounds)same(c.name+' rounds',live.durationRounds,c.rounds);
+    if(c.forever)same(c.name+' lasts',[live.durationRounds,live.expiresAt,live.expiresAtSeconds],[undefined,undefined,undefined]);
+    if(c.start){
+     let later=[...after];
+     for(const [id,phase] of [['owner','end'],['foe','start'],['foe','end']] as const){later=tickConditionDurations(later,[id],phase).combatants;if(!has(later))throw Error(c.name+' ended early');}
+     if(has(tickConditionDurations(later,['owner'],'start').combatants))throw Error(c.name+' outlasted the round');
+    }
     if(c.linked)same(c.name+' without the persistent damage',settleCombatConditionList(target,target.conditions.filter(k=>k.name!=='Persistent Damage')).conditions.some(k=>k.name===c.name),false);
     if(c.next){
      let later=[...after];
@@ -147,7 +171,7 @@ function checkWeaponRune(entry:CompiledEntry,random:RandomSource,trials:number,e
     }
    }
    if(arced.length>(expect.arc??0))throw Error('arcs to '+arced.length+' creatures');
-   for(const id of ['near','aside','friend','far'])same('damage to '+id,900-of(id).currentHp,arced.includes(id)?bonus*times:0);
+   for(const id of ['near','aside','friend','far'])same('damage to '+id,900-of(id).currentHp,arced.includes(id)?Math.max(0,bonus*times-(id==='near'?stopped:0)):0);
    const [dice,size]=sides(expect.shield??'0d1');
    if(raised)same('shield damage',200-target.shield!.currentHp,etched&&critical&&expect.shield?Math.max(0,dice*(face?size:1)-5):0);
    if(thrown)same('thrown weapon in hand',of('owner').heldWeaponHands?.blade===1&&of('owner').weapons[0].loaded!==false,true);
