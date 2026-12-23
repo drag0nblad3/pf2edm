@@ -85,7 +85,7 @@ export function planSocialCheck(state:readonly Combatant[],actor:Combatant,targe
  const skill=choice.tapIntoBlood?'nature':choice.assured||kind==='enjoy-the-show'?ordinary:bestBamboozlingSkill(actor,kind,bardSkillForAction(actor,kind,ordinary,!!choice.performance));
  if(choice.performance&&skill!=='performance')return;
  const banner=kind==='demoralize'?commanderBannerFearModifiers(state,target,'will',['fear'],g):[];
- const dc=kind==='demoralize'?resolveWillDefenseDC(target,'demoralize',banner):kind==='feint'?resolveCombatPerceptionDC(target,actor.id,stanceFeintDefense(target)).dc:10+resolveEffectiveSave(target,'will').total;
+ const dc=kind==='demoralize'?resolveWillDefenseDC(target,'demoralize',banner):kind==='feint'?resolveCombatPerceptionDC(target,actor.id,stanceFeintDefense(target),'deception').dc:10+resolveEffectiveSave(target,'will').total;
  if(!Number.isSafeInteger(dc))return;
  const fixed=choice.assured?resolveSkillAssurance(actor,skill,dc):undefined;
  if(choice.assured&&!fixed)return;

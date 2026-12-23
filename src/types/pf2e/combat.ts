@@ -7,6 +7,7 @@ export type { Combatant } from './combatant';
 // ---------- Tactical Combat & 24x30 Flip-Mat Types ----------
 
 export type ConditionName =
+  | 'Broken Construct Armor'
   | 'Lodged Projectile'
   | 'Impaled'
   | 'Escape-bound Speed Penalty'
