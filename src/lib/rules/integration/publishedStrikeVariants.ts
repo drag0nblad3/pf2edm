@@ -6,6 +6,7 @@ import {verifiedOwnedRecord} from '../imports/ownedRuleAdmission';
 import {ownedActivatedRules,type OwnedCheck} from '../imports/ownedCheckRules';
 import type {NumericModifier} from '../resolution/modifiers';
 import type {StrikeDamageContributions} from './strikeContributions';
+import {PERFECT_FINISHER} from './swashbucklerFinishers';
 import type {StrikeVariant} from './strikeVariants';
 
 /** Feats that read "make a Strike" and publish what it gains behind a switch
@@ -16,7 +17,7 @@ interface PublishedStrike {
  id:string;name:string;boardKey:string;cost:1|2;traits:readonly string[];
  /** What the text requires of the weapon and target; undefined when met. */
  needs(attacker:Combatant,target:Combatant,weapon:WeaponAttack):string|undefined;
- rest?:Partial<Pick<StrikeVariant,'attacks'|'ignores'|'suppresses'|'weapon'|'onHit'>>;
+ rest?:Partial<Pick<StrikeVariant,'attacks'|'ignores'|'suppresses'|'weapon'|'onHit'|'rollTwice'|'lowersOwn'>>;
 }
 const has=(w:WeaponAttack,trait:string)=>w.traits.some(t=>t.trim().toLowerCase()===trait);
 const unarmed=(w:WeaponAttack)=>w.weaponCategory==='unarmed'||has(w,'unarmed');
@@ -44,6 +45,10 @@ const rows:readonly PublishedStrike[]=[
   needs:(a,_t,w)=>w.isRanged?'Grudge Strike is a melee Strike':
    !(a.animistApparitions??[]).some(id=>animistApparitions.find(x=>x.id===id)?.lores.some(l=>/^(heraldry|underworld) lore$/i.test(l)))?
     'An attuned apparition must grant Heraldry Lore or Underworld Lore':undefined},
+ {id:'feats:4bKTV1UHBP3qSjzr',name:'Piercing Doom',boardKey:'piercing_doom',cost:1,traits:['archetype'],rest:{lowersOwn:'Doomed'},
+  needs:(a,_t,w)=>w.isRanged?'Piercing Doom is a melee Strike':(a.conditions.find(c=>c.name==='Doomed')?.value??0)<2?'You must be doomed 2 or greater':undefined},
+ // The finisher rules (panache, a Precise Strike weapon, the dice, the lost panache) are the shared ones.
+ {id:PERFECT_FINISHER,name:'Perfect Finisher',boardKey:'perfect_finisher',cost:1,traits:['finisher','fortune','swashbuckler'],rest:{rollTwice:true},needs:()=>undefined},
 ];
 const slugged=(s:string)=>s.toLowerCase().replace(/['’]/g,'').replace(/[^a-z0-9]+/g,'-');
 const checkOf=(w:WeaponAttack,t:Combatant):OwnedCheck=>({kind:'skill',statistic:'athletics',body:true,weapon:w,weaponDice:w.damageDice,targetTraits:t.traits??[],targetVoidHealing:receivesVoidHealing(t)});

@@ -25,6 +25,7 @@ import {FINISHER_SPENT,FINISHER_AFTERMATH,RETREAT_STEP,applyFinisherSpent,applyF
 import {GUARDIANS_DEFLECTION_PAYMENT,applyGuardiansDeflectionPayment} from './guardiansDeflection';
 import {SCARS_OF_STEEL_PAYMENT,applyScarsOfSteelPayment} from './scarsOfSteel';
 import {ENTRY_DEFENSE_PAYMENT,applyEntryDefensePayment} from './entryDefenseReactions';
+import {PUBLISHED_REACTION_PAYMENT,applyPublishedReaction} from './publishedReactions';
 import {L4_DEFENSIVE_REACTION_PAYMENT,applyL4DefensiveReactionPayment} from './l4DefensiveReactions';
 import {DEFLECT_PROJECTILE_PAYMENT,applyDeflectProjectilePayment} from './deflectProjectile';
 import {FLASHY_DODGE_PAYMENT,FLASHY_DODGE_PANACHE,EXTRAVAGANT_PARRY_PANACHE,applyFlashyDodgePayment,applyFlashyDodgePanache,applyExtravagantParryPanache} from './swashbucklerReactions';
@@ -119,6 +120,11 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
  if(change.type===SCARS_OF_STEEL_PAYMENT)return applyScarsOfSteelPayment(state,change);
  if(change.type===ENTRY_DEFENSE_PAYMENT)return applyEntryDefensePayment(state,change);
  if(change.type===L4_DEFENSIVE_REACTION_PAYMENT)return applyL4DefensiveReactionPayment(state,change);
+ if(change.type==='strike.lower-own-condition'){
+  if(!state.some(c=>c.id===change.entityId&&c.conditions.some(k=>k.name===change.data.name&&(k.value??0)>0)))throw Error('Invalid condition reduction');
+  return state.map(c=>c.id!==change.entityId?c:{...c,conditions:c.conditions.flatMap(k=>k.name!==change.data.name?[k]:(k.value??1)>1?[{...k,value:(k.value??1)-1}]:[])});
+ }
+ if(change.type===PUBLISHED_REACTION_PAYMENT)return applyPublishedReaction(state,change);
  if(change.type===DEFLECT_PROJECTILE_PAYMENT)return applyDeflectProjectilePayment(state,change);
  if(change.type===FLASHY_DODGE_PANACHE)return applyFlashyDodgePanache(state,change);
  if(change.type===EXTRAVAGANT_PARRY_PANACHE)return applyExtravagantParryPanache(state,change);
