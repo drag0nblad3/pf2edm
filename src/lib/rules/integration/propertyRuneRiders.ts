@@ -5,6 +5,7 @@ import {damageTypeImmunity} from '../../damagePackets';
 import {lookupWeaponPropertyRune,weaponRuneGrants,type WeaponPropertyRuneSpec} from './propertyRuneCatalog';
 import {ownedSenseSource} from './publishedSenseSource';
 import {ruinousAcidStrike} from '../../bestiary';
+import {creatureDistanceFt} from '../combat/gridGeometry';
 import {hasCondition} from '../combat/conditionState';
 import {getEffectiveSave} from '../../combatEngine';
 import {resolveObjectDamage} from '../resolution/objectDurability';
@@ -103,6 +104,19 @@ export function propertyRuneCriticalConditions(
   });
  }
  return conditions.filter(c=>!explicitConditionImmunity(target,c));
+}
+
+/** A shock weapon's critical hit arcs to this many other creatures, within 10 feet of the target. */
+export const SHOCK_ARCS=2;
+/** Creatures an arc can reach, enemies first and the nearest of them first. */
+export function shockArcCandidates(state:readonly Combatant[],attacker:Combatant,target:Combatant):{creature:Combatant;hostile:boolean}[]{
+ return state.filter(c=>c.id!==target.id&&c.id!==attacker.id&&!c.defeated&&!c.mergedFamiliar&&creatureDistanceFt(target,c)<=10)
+  .map(creature=>({creature,hostile:(creature.side==='enemy')!==(attacker.side==='enemy')}))
+  .sort((a,b)=>Number(b.hostile)-Number(a.hostile)||creatureDistanceFt(target,a.creature)-creatureDistanceFt(target,b.creature)||a.creature.id.localeCompare(b.creature.id));
+}
+/** The chosen creatures that can still be reached, or the nearest enemies when nobody chose. */
+export function shockArcTargets(state:readonly Combatant[],attacker:Combatant,target:Combatant,chosen:readonly string[]|undefined):Combatant[]{
+ return shockArcCandidates(state,attacker,target).filter(c=>chosen?chosen.includes(c.creature.id):c.hostile).slice(0,SHOCK_ARCS).map(c=>c.creature);
 }
 
 /** Full critical-hit property rune resolution including saving-throw runes (Frost, Thundering). */

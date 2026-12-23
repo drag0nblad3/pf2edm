@@ -33,21 +33,35 @@ export function isPreventiveDoseSource(item:ConsumableItem){
  const id=item.equipmentSourceId;
  // Major variants have an additional immediate poison/disease cure save;
  // do not silently consume them or execute only their bonus.
- return !!id&&(isPublishedMutagen(id)||id==='equipment:njXFDv63y1w0qvz0'||id==='equipment:kicNrnZz1KjJYRVI'||id==='equipment:ANzB9WzlGQXDn76G'||id==='equipment:kajpTXg3oHIJStQa'||Object.hasOwn(definitions,id)&&!definitions[id].formula);
+ return !!id&&(isPublishedMutagen(id)||id==='equipment:njXFDv63y1w0qvz0'||id==='equipment:kicNrnZz1KjJYRVI'||id==='equipment:ANzB9WzlGQXDn76G'||id==='equipment:kajpTXg3oHIJStQa'||Object.hasOwn(definitions,id)&&!definitions[id].formula&&definitions[id].category!=='worn');
 }
 export function hasReviewedHealingDoseEffectSource(item:ConsumableItem){
  return !!item.equipmentSourceId&&Object.hasOwn(definitions,item.equipmentSourceId);
 }
+const doseApplication=(def:(typeof definitions)[string])=>def.category==='worn'?'activation:worn-item':def.formula?'activation:healing-dose':'activation:preventive-dose';
+/** The grant a worn item gives its wearer, kept by the same clock as a drink's. */
+export function wornItemGrant(sourceId:string,nowSeconds:number|undefined,recipientId:string):ConditionInstance|undefined{
+ const def=Object.hasOwn(definitions,sourceId)?definitions[sourceId]:undefined;
+ return def?.category==='worn'?grantFrom(def,sourceId,nowSeconds,recipientId):undefined;
+}
+const elapsedOnly=(def:(typeof definitions)[string])=>!!(def.drakeheart||def.deadweight||def.energy||def.retaliation||def.waterBreathing||def.flySpeed||def.stoneFist||def.lentActivity);
+const usableClock=(def:(typeof definitions)[string],now:number|undefined):now is number=>typeof now==='number'&&Number.isSafeInteger(now)&&now>=0&&Number.isSafeInteger(now+def.seconds);
+function grantFrom(def:(typeof definitions)[string],sourceId:string,nowSeconds:number|undefined,recipientId:string):ConditionInstance|undefined{
+ const clock=usableClock(def,nowSeconds);
+ if(elapsedOnly(def)&&!clock)return;
+ return {name:def.quickenedActions?'Quickened':'Consumable Effect',...(def.quickenedActions?{extraActions:[...def.quickenedActions]}:{}),sourceId,applicationId:doseApplication(def),value:def.bonus,
+  ...(clock?{expiresAtSeconds:nowSeconds+def.seconds}:{durationRounds:def.seconds/6,expiresAt:'start' as const,expiresOnId:recipientId})};
+}
 export function timedConsumableGrant(item:ConsumableItem,nowSeconds:number|undefined,recipientId:string,choice?:TemporaryMutagenSkillGrant):ConditionInstance|undefined{
  const def=healingDoseEffect(item)??preventiveDoseEffect(item);
  if(!def)return;
- const clock=typeof nowSeconds==='number'&&Number.isSafeInteger(nowSeconds)&&nowSeconds>=0&&Number.isSafeInteger(nowSeconds+def.seconds);
- if((def.drakeheart||def.deadweight||def.energy||def.retaliation||def.waterBreathing||def.flySpeed||def.stoneFist||def.lentActivity)&&!clock)return;
+ const clock=usableClock(def,nowSeconds);
  if(def.choice&&(!clock||!choice||choice.sourceId!==item.equipmentSourceId||choice.itemId!==item.id)||!def.choice&&choice)return;
  const energy=def.energy?bindEnergyGrant(item,recipientId):undefined;
  if(def.energy&&!energy)return;
- const result:ConditionInstance={name:def.quickenedActions?'Quickened':'Consumable Effect',...(def.quickenedActions?{extraActions:[...def.quickenedActions]}:{}),sourceId:item.equipmentSourceId,applicationId:def.formula?'activation:healing-dose':'activation:preventive-dose',value:def.bonus,
-  ...(clock?{expiresAtSeconds:nowSeconds+def.seconds}:{durationRounds:def.seconds/6,expiresAt:'start',expiresOnId:recipientId}),...(choice?{temporaryMutagenSkill:choice}:{}),...(energy?{mutagenEnergy:energy}:{})};
+ const grant=grantFrom(def,item.equipmentSourceId!,nowSeconds,recipientId);
+ if(!grant)return;
+ const result:ConditionInstance={...grant,...(choice?{temporaryMutagenSkill:choice}:{}),...(energy?{mutagenEnergy:energy}:{})};
  return !def.choice||validTemporaryMutagenGrant(result)?result:undefined;
 }
 function reviewedGrant(c:ConditionInstance){
@@ -56,10 +70,10 @@ function reviewedGrant(c:ConditionInstance){
  if(c.name!==(def.quickenedActions?'Quickened':'Consumable Effect')||def.quickenedActions&&JSON.stringify(c.extraActions)!==JSON.stringify(def.quickenedActions))return;
  if(!def.formula&&!lookupEquipment(c.sourceId))return;
  if(def.choice&&!validTemporaryMutagenGrant(c)||def.energy&&!validEnergyGrant(c))return;
- if(c.value!==def.bonus||c.applicationId!==(def.formula?'activation:healing-dose':'activation:preventive-dose'))return;
+ if(c.value!==def.bonus||c.applicationId!==doseApplication(def))return;
  const absolute=Number.isSafeInteger(c.expiresAtSeconds)&&c.expiresAtSeconds!>=0&&c.durationRounds===undefined&&c.expiresAt===undefined&&c.expiresOnId===undefined;
  const rounds=c.expiresAtSeconds===undefined&&Number.isSafeInteger(c.durationRounds)&&c.durationRounds!>0&&c.durationRounds!<=def.seconds/6&&c.expiresAt==='start'&&!!c.expiresOnId;
- if(absolute||rounds&&!def.drakeheart&&!def.deadweight&&!def.energy&&!def.retaliation&&!def.waterBreathing&&!def.flySpeed&&!def.stoneFist&&!def.lentActivity)return def;
+ if(absolute||rounds&&!elapsedOnly(def))return def;
 }
 /** The same physical mouth slot is shared by all reviewed active lozenges.
  * Source identity and the live grant are authoritative, not a mutable stock trait. */
@@ -94,7 +108,7 @@ export function timedConsumableCheckModifiers(c:ConditionInstance):readonly Effe
 
 /** Only read validated live source grants; never write baked Speed or IWR. */
 export function timedConsumableSpeedModifiers(conditions:readonly ConditionInstance[]):NumericModifier[]{
- return conditions.flatMap(c=>{const def=reviewedGrant(c);const value=def?.quicksilverSpeed??(def?.landSpeed?def.bonus:0);return value?[{source:c.sourceId!,type:'status' as const,value}]:[];});
+ return conditions.flatMap(c=>{const def=reviewedGrant(c),bonus=def?.quicksilverSpeed?{type:'status' as const,value:def.quicksilverSpeed}:def?.landSpeed;return bonus?[{source:c.sourceId!,...bonus}]:[];});
 }
 export function timedConsumableResistances(conditions:readonly ConditionInstance[]){
  return conditions.flatMap(c=>{const def=reviewedGrant(c);return def?.stoneBody?['piercing','slashing','bleed'].map(type=>({type,value:def.bonus})):[...def?.damageResistances??[]];});

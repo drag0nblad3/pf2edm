@@ -110,7 +110,7 @@ import { GUARD_RELOAD, guardReloadIssue,npcRangedThreat } from './guardWeapons';
 import {publishedReloadIssue} from './publishedReloadStock';
 import { DOCKHAND_DRAW_BOTTLE, bottleDrawIssue } from './dockhandBottle';
 import { DOCKHAND_SWIG,DOCKHAND_SWIG_LOOSE,ownsSwig,dockhandSwigIssue } from './dockhandSwig';
-import {wornDailyActionIds,wornDailyHealingEligible} from './wornDailyActivations';
+import {createWornTimedGrantHandler,wornUseActionIds,wornUseEligible} from './wornUses';
 import {createManipulateSequenceHandler} from './manipulateSequence';
 import {PERSON_OF_INTEREST,personOfInterestReady} from './personOfInterest';
 import {MEDDLING_FUTURES_CHANGE,applyMeddlingFutures,createMeddlingFuturesHandler} from './meddlingFutures';
@@ -234,7 +234,7 @@ localEffects.register(createWeaponParryHandler(geometry?.strike&&{encounterId:ge
  localEffects.register(createStationaryMoveHandler(geometry,mutate));
 localEffects.register(createManipulateSequenceHandler(geometry,mutate,id=>registry.action(id),(state,i)=>{
  const actor=actorFor(state,i.action.context.actorId),g=geometry?.strike;
- if(wornDailyActionIds.includes(i.action.definition.id))return !!g&&wornDailyHealingEligible(state,i.action.context.actorId,i.action.context.targetIds[0],i.action.definition.source.id,g);
+ if(wornUseActionIds.includes(i.action.definition.id))return !!g&&wornUseEligible(state,i.action.context.actorId,i.action.context.targetIds[0],i.action.definition.id,g);
  if(i.action.definition.id===RESUSCITATE)return nativeResuscitateEligible(state,i,g);
  if(i.action.definition.id===TREAT_POISON)return nativePoisonTreatmentEligible(state,i,g);
  if(i.action.definition.id===FIRST_AID)return nativeFirstAidEligible(state,i,g);
@@ -322,6 +322,7 @@ localEffects.register(createConditionTransitionHandler(id=>registry.action(id),(
 if(geometry?.strike){
  localEffects.register(reviewedOrdinaryHealing.contract.handler);
  localEffects.register(reviewedWornTimedModifier(geometry.strike).contract.handler);
+ localEffects.register(createWornTimedGrantHandler(geometry.strike));
  localEffects.register(createAbilitySpendHandler(id=>registry.action(id),resourceSpendEligible,{encounterId:geometry.strike.encounter.id,round:geometry.strike.round},geometry.strike.turnOwnerId));
  for(const d of containmentActionDefinitions)localEffects.register(createContainmentActionHandler(d.id,geometry.strike));
  localEffects.register(createPackSeekHandler(geometry.strike,geometry));
@@ -458,7 +459,7 @@ const ports: ResolverPorts<Combatant[]> = {
   context: (state,d,r,_instance,phase)=>basicCombatContext(state,d,r,geometry,phase),
   contribute: (_state, _d, context, phase) => contributeActionTraits(context, phase),
   validate:(state,action)=>validateBasicAction(state,action,geometry),
-  pay:payBasicAction,
+  pay:(state,action)=>payBasicAction(state,action,geometry?.strike?.nowSeconds),
   mutate:(state,change)=>riderOwner?.ownsChange(change)?riderOwner.apply(state,change):mutate(state,change),
   ...(riderOwner?{settleLifecycle:riderOwner.settle}:{}),
   finalize:(initial,state,request,action)=>[

@@ -23,7 +23,7 @@ import {combatConditionCandidates} from './combatConditionModifiers';
 import {stackModifiers} from '../resolution/modifiers';
 import {primitiveSpellRow} from './primitiveSpellProfile';
 export {primitiveSpellRow} from './primitiveSpellProfile';
-import type {Combatant,SpellEntry} from '../../../types/pf2e';
+import type {Combatant,SpellEntry,SpellcasterProfile} from '../../../types/pf2e';
 import type {ActionDefinition,EffectDefinition,StateChange} from '../core/contracts';
 import type {RuleRegistry} from '../core/ruleRegistry';
 import {PrimitiveNativeRegistry,type PrimitiveActionReview} from '../core/primitiveNativeBinding';
@@ -32,7 +32,7 @@ import {nativeTargetSelection} from '../core/nativeTargetSelection';
 import {creatureDistanceFt as chainDistanceFt} from '../combat/gridGeometry';
 import {compilePrimitiveSteps} from '../core/primitiveCompositionCompiler.mjs';
 import {isRecord} from '../core/predicates';
-import {itemActivationTraits,itemActivationDC} from '../spellcasting/itemSpellActivation';
+import {itemActivationTraits,itemActivationDC,itemActivationAttack} from '../spellcasting/itemSpellActivation';
 import {hasPrimitiveRecurringHealing,isPrimitiveGroupedAttack} from '../../compendium/primitiveSpellDisplay';
 import {resolveSpellDC,spellAttackAC} from './spellChecks';
 import {nativePrimitiveConditionCounteract,CONDITION_COUNTERACT_CHANGE,type NativeConditionCounteractReview} from './nativePrimitiveConditionCounteract';
@@ -79,7 +79,9 @@ type Review=NativeConditionCounteractReview&NativeWeaponStrikeDamageReview&Nativ
 type BoundPlan=NonNullable<ReturnType<typeof primitiveSpellRow>>;
 type Debit=Extract<SpellCastDebitResult,{ok:true}>;
 /** Focus casts use the primary or class-owned devotion statistic; never fabricate a DC. */
-function ownedSpellStatistic(actor:Combatant,plan:Debit){
+function ownedSpellStatistic(actor:Combatant,plan:Debit):{attackBonus:number;ability?:SpellcasterProfile['ability'];spellDC?:number}|undefined{
+ const stated=itemActivationAttack(plan.spell.itemActivation);if(stated!==undefined)return {attackBonus:stated};
+ if(plan.spell.itemActivation)return;
  if(plan.publishedStatistic)return plan.publishedStatistic;
  if(plan.spell.isInnate){
   const sc=actor.spellcasters?.[plan.casterIndex];
@@ -157,7 +159,7 @@ export function primitiveSpellIssue(state:readonly Combatant[],caster:Combatant,
 export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,profile:BoundPlan,plan:Debit,owner:Combatant,g:StrikeGeometry,allocatedCounts?:ReadonlyMap<string,number>,areaCover?:ReadonlyMap<string,number>,areaCells?:NativeTerrainArea,deliveryId?:string,gustingTail?:EffectDefinition,areaGroupCover?:ReadonlyMap<string,ReadonlyMap<string,number>>,extraActions=0){
  const {row,rank,steps}=profile,spell=plan.spell;
  const statistic=spell.itemActivation?undefined:ownedSpellStatistic(owner,plan);
- const castDC=spell.itemActivation?itemActivationDC(spell.itemActivation):statistic?resolveSpellDC(owner,statistic.spellDC,statistic.ability,[],row.target==='enemy'||!!profile.area&&!profile.vitality).total:undefined;
+ const castDC=spell.itemActivation?itemActivationDC(spell.itemActivation):statistic?.spellDC!==undefined?resolveSpellDC(owner,statistic.spellDC,statistic.ability,[],row.target==='enemy'||!!profile.area&&!profile.vitality).total:undefined;
  const sharedStep=steps.find(s=>isRecord(s)&&s.primitive==='check.roll'&&isRecord(s.input)&&s.input.kind==='amount');
  const sharedFormula=sharedStep&&isRecord(sharedStep)&&isRecord(sharedStep.input)&&typeof sharedStep.input.formula==='string'?sharedStep.input.formula:undefined;
  const traits=spell.itemActivation?itemActivationTraits(row.traits,spell.itemActivation):[...new Set([...row.traits,...(row.castTraits??[]),...(profile.vitality&&profile.cost>=2?['concentrate']:[]),...(sanctifiedTrait(row.traits,owner)?[sanctifiedTrait(row.traits,owner)!]:[])])];
@@ -172,7 +174,7 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
   const sc=ownedSpellStatistic(origin,plan);if(!sc)return;
   const effectClock=g.reviewedAuras?reviewedAuraCheckClock(state,g.encounter,g.tileMap,g.reviewedAuras):{encounterId:g.encounter.id,nowSeconds:g.nowSeconds};
   const ac=spellAttackAC(target,origin,[...state],g.tileMap,spell,effectClock,rangeMode==='ranged',armedDefenseModifiers(target,'targeted-spell'));
-  return {ordinaryRollAuthorized:true,attackBonus:sc.attackBonus,attribute:sc.ability,ac:ac.ac,circumstanceBonus:ac.circumstanceBonus,context:{onOwnTurn:true,effectClock,extra:elementalResonanceModifiers(origin,state,traits,g.tileMap)}};
+  return {ordinaryRollAuthorized:true,attackBonus:sc.attackBonus,...(sc.ability?{attribute:sc.ability}:{}),ac:ac.ac,circumstanceBonus:ac.circumstanceBonus,context:{onOwnTurn:true,effectClock,extra:elementalResonanceModifiers(origin,state,traits,g.tileMap)}};
  });
  const damage=nativePrimitiveDamage(lookup,(state,origin,target)=>{
   if(!eligible(state,origin.id,target.id))return;
@@ -228,7 +230,7 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
  const save=nativePrimitiveSave(lookup,(state,origin,target,_source,_statistic,invocation)=>{
   if(!eligible(state,origin.id,target.id))return;
   if(castDC===undefined)return;
-  const dc=profile.vitality&&statistic?resolveSpellDC(origin,statistic.spellDC,statistic.ability,[],vitalityRecipientMode(profile.vitality.energy,target,target.side===origin.side,profile.emanation,profile.vitality.castigation)==='damage').total:castDC;
+  const dc=profile.vitality&&statistic?.spellDC!==undefined?resolveSpellDC(origin,statistic.spellDC,statistic.ability,[],vitalityRecipientMode(profile.vitality.energy,target,target.side===origin.side,profile.emanation,profile.vitality.castigation)==='damage').total:castDC;
   const groupCover=invocation.effect.recipientGroup&&areaGroupCover?.get(invocation.effect.recipientGroup);
   if(profile.multiArea&&(!groupCover||!groupCover.has(target.id)))return;
   const cover=groupCover||areaCover;
