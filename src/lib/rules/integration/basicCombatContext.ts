@@ -323,7 +323,7 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
       if(actor)facts['trait.attackLocked']=!!actor.finisherUsed;
     }
     if(monkStrikeIds.includes(d.id)||d.id===STRIKE||d.id===STAGGERING_FIRE||d.id===ELBOW_BREAKER||d.id===SUPLEX||d.id===EXACTING_STRIKE||d.id===HUNTERS_AIM||d.id===ASSISTING_SHOT||d.id===COMBAT_GRAB||d.id===COMBAT_ASSESSMENT||d.id===UNITED_ASSAULT||d.id===BRUTISH_SHOVE||d.id===DRAGGING_STRIKE||d.id===SLEEK_REPOSITION||d.id===VICIOUS_SWING||d.id===INTIMIDATING_STRIKE||d.id===LEECH_CLIP||d.id===SNAGGING_STRIKE||d.id===LUNGE_STRIKE||finisherIds.includes(d.id)||strikeVariantIds.includes(d.id)){
-      if(d.id===HUNTERS_AIM){const actor=actorFor(state,r.actorId);if(actor)facts['trait.raging']=hasCondition(actor,'Raging');}
+      if(d.id===HUNTERS_AIM||strikeVariantIds.includes(d.id)&&d.traits.action?.some(t=>t.id==='concentrate')){const actor=actorFor(state,r.actorId);if(actor)facts['trait.raging']=hasCondition(actor,'Raging');}
       if(finisherIds.includes(d.id)){const actor=actorFor(state,r.actorId);if(actor)facts['trait.hasPanache']=hasCondition(actor,'Panache');}
       if(typeof r.choices?.weaponId==='string')facts['strike.weaponId']=r.choices.weaponId;
       if(r.choices?.groundLanding!==undefined&&(!geometry||d.id!==STRIKE||physicalLandingChoiceIssue(actorFor(state,r.actorId),r.choices.weaponId,r.choices.groundLanding,geometry.encounter,geometry.tileMap)))facts['strike.invalidChoice']=true;

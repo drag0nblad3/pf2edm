@@ -6,6 +6,7 @@ import {levelAdvancementRequirements,resumeLevelAdvancementDraft,type LevelAdvan
 import {projectLevelFeatStage,type LevelUpPreview} from '../lib/campaigns/characterAdvancement';
 import {nextAdvancementFeatOptions} from '../lib/advancementFeatChoices';
 import {trainIntelligenceSkill,type SkillAdvancementChoice} from '../lib/skillAdvancement';
+import {FeatChoiceFields} from './FeatChoiceFields';
 import {OracleAccessFields} from './OracleAccessFields';
 import {PreparedBookAdvancementFields} from './PreparedBookAdvancementFields';
 import {RepertoireAdvancementFields} from './RepertoireAdvancementFields';
@@ -35,6 +36,7 @@ export function LevelAdvancementEditor({pc,campaign,initial,onSave,onApply,onClo
  const [message,setMessage]=useState('');
  const [featId,setFeatId]=useState('');
  const [extra,setExtra]=useState('');
+ const [choiceComplete,setChoiceComplete]=useState(false);
  const freeArchetype=!!campaign.variantRules?.freeArchetype;
  const requirements=draft?levelAdvancementRequirements(pc,draft,freeArchetype):undefined;
  const training=useMemo(()=>draft?.intelligenceTraining?trainIntelligenceSkill(pc,draft.intelligenceTraining):undefined,[pc,draft?.intelligenceTraining]);
@@ -87,8 +89,9 @@ export function LevelAdvancementEditor({pc,campaign,initial,onSave,onApply,onClo
    {options?.ok&&!options.complete&&<>
      <label className="block text-xs text-[#B4BAC6]">{requirements.featSlots[options.slotIndex]?.kind} feat<select aria-label="Next advancement feat" className={field} value={featId} onChange={e=>{setFeatId(e.target.value);setExtra('');setMessage('');}}><option value="">Choose feat</option>{eligible.map(c=><option key={c.feat.sourceId} value={c.feat.sourceId}>{c.feat.n} (level {c.feat.l})</option>)}</select></label>
      {!eligible.length&&<p className="text-xs text-[#E5B85C]">No supported eligible choices. Unsupported requirements are not silently bypassed.</p>}
-     {parameter&&<label className="block text-xs text-[#B4BAC6]">Feat option<select className={field} value={parameter.options.includes(extra)?extra:parameter.allowNewLore?'__lore':''} onChange={e=>setExtra(e.target.value==='__lore'?'':e.target.value)}><option value="">Choose option</option>{parameter.options.map(v=><option key={v} value={v}>{v}</option>)}{parameter.allowNewLore&&<option value="__lore">{featId==='feats:R7BO8br4BjCmpjit'?'Settlement and local language':featId==='feats:l1eCHNahsBb7rUkT'?'Connected coastal city Lore':featId==='feats:u6SDVWbzHnBBPNMo'?'New languages':'Specific Lore'}</option>}</select>{parameter.allowNewLore&&!parameter.options.includes(extra)&&<input className={field} aria-label={featId==='feats:R7BO8br4BjCmpjit'?'Settlement and local language':featId==='feats:l1eCHNahsBb7rUkT'?'Connected coastal city Lore':featId==='feats:u6SDVWbzHnBBPNMo'?'New languages':'Specific Lore'} placeholder={featId==='feats:R7BO8br4BjCmpjit'?'Settlement | prevalent language':featId==='feats:l1eCHNahsBb7rUkT'?'Coastal city (e.g. Port Peril)':featId==='feats:u6SDVWbzHnBBPNMo'?'Four new languages, separated by | (more with master/legendary Society)':'Lore category'} value={extra} onChange={e=>setExtra(e.target.value)}/>}</label>}
-     <button type="button" className={button} disabled={!candidate||!!parameter&&!extra.trim()} onClick={pickFeat}>Add feat choice</button>
+     {candidate&&parameter&&!parameter.allowNewLore&&<FeatChoiceFields key={featId} pc={options.character} feat={candidate.feat} value={extra} className={field} onChange={(value,complete)=>{setExtra(value);setChoiceComplete(complete);}}/>}
+     {parameter?.allowNewLore&&<label className="block text-xs text-[#B4BAC6]">Feat option<select className={field} value={parameter.options.includes(extra)?extra:parameter.allowNewLore?'__lore':''} onChange={e=>setExtra(e.target.value==='__lore'?'':e.target.value)}><option value="">Choose option</option>{parameter.options.map(v=><option key={v} value={v}>{v}</option>)}{parameter.allowNewLore&&<option value="__lore">{featId==='feats:R7BO8br4BjCmpjit'?'Settlement and local language':featId==='feats:l1eCHNahsBb7rUkT'?'Connected coastal city Lore':featId==='feats:u6SDVWbzHnBBPNMo'?'New languages':'Specific Lore'}</option>}</select>{parameter.allowNewLore&&!parameter.options.includes(extra)&&<input className={field} aria-label={featId==='feats:R7BO8br4BjCmpjit'?'Settlement and local language':featId==='feats:l1eCHNahsBb7rUkT'?'Connected coastal city Lore':featId==='feats:u6SDVWbzHnBBPNMo'?'New languages':'Specific Lore'} placeholder={featId==='feats:R7BO8br4BjCmpjit'?'Settlement | prevalent language':featId==='feats:l1eCHNahsBb7rUkT'?'Coastal city (e.g. Port Peril)':featId==='feats:u6SDVWbzHnBBPNMo'?'Four new languages, separated by | (more with master/legendary Society)':'Lore category'} value={extra} onChange={e=>setExtra(e.target.value)}/>}</label>}
+     <button type="button" className={button} disabled={!candidate||!!parameter&&(!extra.trim()||!parameter.allowNewLore&&!choiceComplete)} onClick={pickFeat}>Add feat choice</button>
    </>}
   </div>
   {message&&<p role="status" className="text-xs text-[#E5B85C]">{message}</p>}
