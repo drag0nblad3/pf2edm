@@ -64,7 +64,7 @@ export function presentSpellReceipt(receipt:RuleSnapshot<Combatant[]>['receipts'
           const moved=Number(receipt.changes.find(c=>c.type==='primitive.native-forced-movement')?.data.distanceFt??0);
           const amount=Number(damage?.data.amount??0),kind=String(damage?.data.damageType??'force');
           const kinds=Array.isArray(damage?.data.damageTypes)?damage.data.damageTypes.join('/'):kind;
-          const detail=(target?.name??'Target')+(degree?': '+degreeLabel(degree):'')+(damage?' · '+amount+' '+kinds+' damage':'')+(healing?' · restored '+restored+' HP':'')+(temporaryGranted?' · '+temporaryGranted+' temporary HP to '+(temporaryOwner?.name??'caster'):'')+(modifier?' · modifier applied':'')+(granted.length?' · '+granted.join(', '):'')+(moved?' · moved '+moved+' ft':'');
+          const detail=(target?.name??(receipt.request.targetIds.length?'Target':'Area placed'))+(degree?': '+degreeLabel(degree):'')+(damage?' · '+amount+' '+kinds+' damage':'')+(healing?' · restored '+restored+' HP':'')+(temporaryGranted?' · '+temporaryGranted+' temporary HP to '+(temporaryOwner?.name??'caster'):'')+(modifier?' · modifier applied':'')+(granted.length?' · '+granted.join(', '):'')+(moved?' · moved '+moved+' ft':'');
           if(target){
             if(damage){const col=vfxColorForDamageType(kind);spawnFloat(target.x,target.y,'-'+amount,degree==='criticalSuccess'?'crit':'hit');spawnVfx({kind:'damage_icons',fromX:actor.x,fromY:actor.y,toX:target.x,toY:target.y,color:col.primary,secondaryColor:col.secondary,damageType:kind,affectedCells:cellsForCombatant(target),isCrit:degree==='criticalSuccess',diceCount:effectiveVfxDiceCount(2,degree==='criticalSuccess')},760);}
             else if(healing)spawnFloat(target.x,target.y,'+'+restored+' HP','heal');

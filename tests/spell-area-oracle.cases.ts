@@ -1,0 +1,32 @@
+// The headless check of spells whose area stays: every spell passes it, and any
+// number or word changed in the source text is noticed.
+import assert from 'node:assert/strict';
+import type {SourceDoc} from '../scripts/compile-entries';
+import {checkSpellAreaEntry} from '../scripts/fuzz-spell-areas';
+import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
+import {findCompiledEntry} from '../src/lib/rules/imports/compiledEntries';
+
+export function spellAreaOracleCases(docs:readonly SourceDoc[]){
+ const areas=docs.filter(d=>d.type==='spell'&&['spell.area','spell.ground'].includes(findCompiledEntry(d.id)?.actions[0]?.effects[0]?.type??'')),names=areas.map(d=>d.name).sort();
+ assert.deepEqual(names,['500 Toads','Acid Storm','Ash Cloud','Conjured Clockwork','Diamond Dust','Dust Storm','Mist','Mud Pit',"Nymph's Grace",'Petal Storm','Rust Cloud','Stagnate Time',"The Queen's Rainbow",'Visions of Danger']);
+ // Certification has already played each spell unchanged.
+ const run=(name:string,edit:(d:SourceDoc)=>void)=>{
+  const doc=structuredClone(areas.find(d=>d.name===name)!),was=JSON.stringify(doc);edit(doc);
+  assert.notEqual(JSON.stringify(doc),was,name+': the change found nothing');
+  return checkSpellAreaEntry(findCompiledEntry(doc.id)!,doc,new SeededRandom(7),16).failures.join('\n');
+ };
+ const says=(from:RegExp,to:string)=>(d:SourceDoc)=>{d.system.description.value=d.system.description.value.replace(from,to);};
+ for(const name of ['Acid Storm',"The Queen's Rainbow","Nymph's Grace",'Mist'])for(const edit of [(d:SourceDoc)=>{d.system.area.value+=5;},(d:SourceDoc)=>{d.system.time.value=String(Number(d.system.time.value)%3+1);}])assert.notEqual(run(name,edit),'',name+' '+edit);
+ assert.match(run("Nymph's Grace",d=>{d.system.duration.sustained=false;}),/the area ended early/);
+ assert.match(run('Petal Storm',says(/enters the storm or starts/,'starts')),/had to save/);
+ assert.match(run('Petal Storm',says(/A creature can take damage from the petals only once per round\./,'')),/had to save/);
+ assert.match(run('Acid Storm',says(/begins its turn/,'ends its turn')),/had to save/);
+ assert.match(run('Acid Storm',d=>{(Object.values(d.system.damage)[0] as {formula:string}).formula='4d8';}),/published/);
+ assert.match(run('Conjured Clockwork',says(/The area is difficult terrain\./,'')),/ground is difficult/);
+ assert.match(run('Visions of Danger',says(/that['’]s inside the burst when it['’]s created, /,'that ')),/the cast cost/);
+ assert.match(run('Diamond Dust',says(/other than you/,'')),/had to save/);
+ assert.match(run('Dust Storm',says(/entering or starting/,'starting')),/HP, published/);
+ assert.match(run('Dust Storm',d=>{Object.assign(d.system.heightening.damage,{0:'2d6'});}),/HP, published/);
+ assert.match(run('Mist',says(/become/,'are not')),/it hides creatures/);
+ assert.match(run('Mud Pit',says(/difficult terrain/,'easy going')),/ground is difficult/);
+}

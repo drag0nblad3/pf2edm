@@ -45,7 +45,7 @@ const plainText=(html:string)=>html.replace(/<\/p>|<br\s*\/?>|<hr\s*\/?>|<\/li>/
 /** Words with which a sentence would do something. Without them, a sentence
  * before the result only tells what the magic looks like. */
 const mechanics=/\d|@|\[\[|\b(?:if|unless|immun\w*|choos\w*|chosen|choice|terrain|bonus|penalt\w+|speeds?|temporar\w+|hit points?|heal\w*|can['’]t|cannot|can|may|must|only|gains?|loses?|save|attempts?|until|turns?|rounds?|minutes?|actions?|reactions?|fly|teleport\w*|unattended|objects?|obscur\w+|lights?|except|instead|spaces?|squares?|ends?|duration|living|undead|damage|resist\w*|weakness|extinguish\w*|adjacent|feet|foot|heal\w*|move[sd]?|conceal\w*|when\w*|while|first|subsequent\w*|each|every|all|other than|disbelieve|counteract\w*|dispel\w*|willing|size|incorporeal|summon\w*|control\w*|drop\w*|knock\w*|push\w*|pull\w*|effects? (?!of)|worse|better|degree)\b/i;
-const story=(sentence:string)=>!mechanics.test(sentence);
+export const story=(sentence:string)=>!mechanics.test(sentence);
 const clean=(tale:string)=>story(tale.replace(/\b(?:each|all) (?:nearby )?(?:creatures?|enem(?:y|ies)|foes?)(?: in the area)?\b/i,''));
 /** Who, how much and against which save, in one sentence of a spell. */
 function clause(sentence:string):{damage?:string;save?:string;who?:string}|undefined{

@@ -20,7 +20,7 @@ import {applyIncapacitation,dieRollerFromRandom,type DieRoller} from '../resolut
 import {submergedWaterFootprint} from '../combat/waterMovement';
 import {planPersistentDamageBatch,extinguishSubmergedFire} from './persistentDamage';
 import {isAirborne} from '../combat/groundContact';
-import {combatTerrainRoster,planTemporaryTerrainDamage} from './temporaryBattlefieldTerrain';
+import {combatTerrainRoster,planTemporaryTerrainDamage,terrainLabel} from './temporaryBattlefieldTerrain';
 import {planEnvironmentalRestraintDamage} from './environmentalRestraint';
 import {planLodgedProjectileBursts,consumeLodgedProjectileBurst,lodgedProjectileGrantValid} from './lodgedProjectile';
 import {nativeRegenerationIssue,createNativeRegenerationLifecycle,staticRegenerationAuthorityKey} from './nativeRegenerationAuthority';
@@ -121,7 +121,7 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:NativeTurnGeometry,
   const zones=combatTerrainRoster(working,g.auraGeometry.encounter);
   for(const hit of planTemporaryTerrainDamage(zones,g.auraGeometry.encounter,g.sizeGeometry.tileMap,{kind,actor:current})){
    if(working.find(a=>a.id===actorId)?.defeated)break;
-   const contact=resolveTerrainContact(working,hit,roll,windows,nowSeconds),label='Temporary terrain: '+hit.sourceId;
+   const contact=resolveTerrainContact(working,hit,roll,windows,nowSeconds),label=terrainLabel(working,hit);
    working=[...contact.state];
    if(contact.check)event('check.degree',actorId,{...contact.check,label,grantId:hit.grantId});
    if(contact.amount>0)damage(actorId,{targetId:actorId,rawDamage:contact.amount,damageType:hit.damageType,isCrit:contact.critical,extra:terrainContactDamageContext(hit)},label,turnOwnerId,nowSeconds);

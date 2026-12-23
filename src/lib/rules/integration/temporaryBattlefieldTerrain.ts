@@ -6,6 +6,7 @@ import {bindDurationTemplate,type DurationBindingContext} from '../effects/durat
 import {advanceDuration,isValidDurationEvent,isValidEffectDuration,type DurationEvent,type EffectDuration} from '../effects/durations';
 import {lowerReviewedDuration} from '../effects/reviewedDurationTranslation';
 import {isReviewedAmountFormula} from './reviewedPrimitiveValues';
+import {boundSpellArea,type SpellAreaBinding} from '../imports/compiledSpellAreas';
 import type {TransactionReceipt} from '../core/transactions';
 import {equalJson,isJson,isRecord} from '../core/predicates';
 
@@ -26,6 +27,8 @@ export interface TemporaryTerrainPolicy {
  readonly balance?:TerrainBalancePolicy;
  /** A cloud (smoke): creatures inside are concealed and everything is concealed to them. */
  readonly concealment?:true;
+ /** Creatures that meet the area save against this spell (creatureSaveAuras.ts). */
+ readonly contact?:SpellAreaBinding;
  readonly duration:{readonly boundary:'start'|'end';readonly owner:'origin'|'recipient';readonly turn:'next'}|{readonly value:number;readonly unit:'round'};
  /** Sustained cast area: the round value is the spell's cap and the zone also needs Sustain. */
  readonly sustained?:true;
@@ -45,6 +48,7 @@ export interface TemporaryTerrainGrant {
  readonly damage?:TerrainDamagePolicy;
  readonly balance?:TerrainBalancePolicy;
  readonly concealment?:true;
+ readonly contact?:SpellAreaBinding;
  readonly saveDC?:number;
  readonly sourceTraits?:readonly string[];
  readonly duration:TurnDuration;
@@ -62,9 +66,12 @@ const int=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v);
 const types=['acid','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit','vitality','void'];
 const validDamage=(d:TerrainDamagePolicy|undefined)=>!d||isReviewedAmountFormula(d.formula)&&types.includes(d.type)&&['enter-square','enter-area','start-turn','end-turn','enter-area-or-start-turn','sustain'].includes(d.trigger)&&(!d.save||d.save.basic===true&&['fortitude','reflex','will'].includes(d.save.statistic));
 const validBalance=(b:TerrainBalancePolicy|undefined)=>!b||isRecord(b)&&Object.keys(b).length===2&&b.statistic==='reflex'&&b.alternativeSkill==='acrobatics';
-const validSustain=(g:{damage?:TerrainDamagePolicy;sustain?:TerrainSustainWindow;difficult:boolean;balance?:TerrainBalancePolicy})=>g.sustain===undefined?g.damage?.trigger!=='sustain':
- (g.damage?.trigger==='sustain'&&!!g.damage.save||g.damage?.trigger==='enter-square'&&!g.damage.save)&&!g.difficult&&!g.balance&&isRecord(g.sustain)&&Object.keys(g.sustain).length===2&&(g.sustain.remainingEnds===1||g.sustain.remainingEnds===2)&&typeof g.sustain.spent==='boolean';
-const needsDC=(p:{damage?:TerrainDamagePolicy;balance?:TerrainBalancePolicy})=>!!p.damage?.save||!!p.balance;
+const validWindow=(w:unknown)=>exactKeys(w,['remainingEnds','spent'])&&isRecord(w)&&(w.remainingEnds===1||w.remainingEnds===2)&&typeof w.spent==='boolean';
+const validContact=(c:SpellAreaBinding|undefined,sourceId?:string)=>c===undefined||exactKeys(c,['entry','rank'])&&(sourceId===undefined||c.entry===sourceId)&&!!boundSpellArea(c);
+/** A spell's own area ends unless Sustained when its text says so. */
+const validSustain=(g:{damage?:TerrainDamagePolicy;contact?:SpellAreaBinding;sustain?:TerrainSustainWindow;difficult:boolean;balance?:TerrainBalancePolicy})=>g.contact?!g.damage&&!g.balance&&!!boundSpellArea(g.contact)?.data.sustained===!!g.sustain&&(!g.sustain||validWindow(g.sustain)):g.sustain===undefined?g.damage?.trigger!=='sustain':
+ (g.damage?.trigger==='sustain'&&!!g.damage.save||g.damage?.trigger==='enter-square'&&!g.damage.save)&&!g.difficult&&!g.balance&&validWindow(g.sustain);
+const needsDC=(p:{damage?:TerrainDamagePolicy;balance?:TerrainBalancePolicy;contact?:SpellAreaBinding})=>!!p.damage?.save||!!p.balance||!!p.contact;
 const inside=(c:{x:number;y:number},b:Board)=>int(c.x)&&int(c.y)&&c.x>=0&&c.y>=0&&c.x<b.gridWidth&&c.y<b.gridHeight;
 /** Snapshot the target footprint and all adjacent ground cells, clipped to legal board cells. */
 export function adjacentTerrainCells(target:Footprint,board:Board,tiles:Map<string,GridTile>){
@@ -84,7 +91,7 @@ export function bindTemporaryTerrain(policy:TemporaryTerrainPolicy,owner:{id:str
  board:Board,tiles:Map<string,GridTile>,cells:readonly {x:number;y:number}[],context:DurationBindingContext):TemporaryTerrainGrant{
  if(!validId(owner.id)||!validId(owner.sourceId)||!validTraits(owner.sourceTraits)||!validId(board.id)||!int(board.gridWidth)||!int(board.gridHeight)||board.gridWidth<1||board.gridHeight<1||
   context.clock.kind!=='combat'||context.clock.encounterId!==board.id||!validId(context.originId)||!['target-space','target-and-adjacent','cast-area'].includes(policy.anchor)||typeof policy.difficult!=='boolean'||
-  !policy.difficult&&!policy.damage&&!policy.balance&&policy.concealment!==true||policy.concealment!==undefined&&policy.concealment!==true||!validDamage(policy.damage)||!validBalance(policy.balance)||(needsDC(policy)?!validDC(owner.saveDC):owner.saveDC!==undefined)||
+  !policy.difficult&&!policy.damage&&!policy.balance&&!policy.contact&&policy.concealment!==true||!validContact(policy.contact,owner.sourceId)||policy.contact&&policy.anchor!=='cast-area'||policy.concealment!==undefined&&policy.concealment!==true||!validDamage(policy.damage)||!validBalance(policy.balance)||(needsDC(policy)?!validDC(owner.saveDC):owner.saveDC!==undefined)||
   !cells.length||cells.length>512||cells.some(c=>!inside(c,board)||tiles.get(tileKey(c.x,c.y))?.terrain==='wall')||
   new Set(cells.map(c=>tileKey(c.x,c.y))).size!==cells.length)throw Error('Invalid temporary terrain authority or geometry');
  if(policy.anchor==='cast-area'&&'owner' in policy.duration&&policy.duration.owner!=='origin')throw Error('Area clock requires origin or separately reviewed recipient');
@@ -98,14 +105,21 @@ export function bindTemporaryTerrain(policy:TemporaryTerrainPolicy,owner:{id:str
  const ground=cells.map(c=>({x:c.x,y:c.y,elevationFt:getTileElevationFt(c.x,c.y,tiles)})).sort((a,b)=>a.y-b.y||a.x-b.x);
  if(ground.some(c=>!Number.isFinite(c.elevationFt)))throw Error('Unknown terrain floor');
  return {id:owner.id,sourceId:owner.sourceId,originId:context.originId,encounterId:board.id,cells:ground,difficult:policy.difficult,
-  ...(policy.damage?{damage:policy.damage}:{}),...(policy.balance?{balance:{...policy.balance}}:{}),...(policy.concealment?{concealment:true as const}:{}),...(owner.saveDC!==undefined?{saveDC:owner.saveDC}:{}),...(owner.sourceTraits?.length?{sourceTraits:[...owner.sourceTraits]}:{}),duration,...(sustain?{sustain}:{})};
+  ...(policy.damage?{damage:policy.damage}:{}),...(policy.balance?{balance:{...policy.balance}}:{}),...(policy.concealment?{concealment:true as const}:{}),...(policy.contact?{contact:{...policy.contact}}:{}),...(owner.saveDC!==undefined?{saveDC:owner.saveDC}:{}),...(owner.sourceTraits?.length?{sourceTraits:[...owner.sourceTraits]}:{}),duration,...(sustain?{sustain}:{})};
 }
 function validateRoster(grants:readonly TemporaryTerrainGrant[],board:Board){
  if(new Set(grants.map(g=>g.id)).size!==grants.length||grants.some(g=>!validId(g.id)||!validId(g.sourceId)||!validId(g.originId)||g.encounterId!==board.id||
-   !isValidEffectDuration(g.duration)||g.duration.kind!=='turns'||g.duration.remaining>600||typeof g.difficult!=='boolean'||!g.difficult&&!g.damage&&!g.balance&&g.concealment!==true||g.concealment!==undefined&&g.concealment!==true||
+   !isValidEffectDuration(g.duration)||g.duration.kind!=='turns'||g.duration.remaining>600||typeof g.difficult!=='boolean'||!g.difficult&&!g.damage&&!g.balance&&!g.contact&&g.concealment!==true||!validContact(g.contact,g.sourceId)||g.concealment!==undefined&&g.concealment!==true||
    !validDamage(g.damage)||!validBalance(g.balance)||!validSustain(g)||g.heightFt!==undefined&&(g.sourceId!=='kineticist:scorching-column'||g.heightFt!==30)||g.snow!==undefined&&(g.snow!==true||g.sourceId!=='kineticist:winters-clutch'||!g.difficult||!!g.damage)||!validTraits(g.sourceTraits)||(needsDC(g)?!validDC(g.saveDC):g.saveDC!==undefined)||!g.cells.length||g.cells.length>512||
    g.cells.some(c=>!inside(c,board)||!Number.isFinite(c.elevationFt))||new Set(g.cells.map(c=>tileKey(c.x,c.y))).size!==g.cells.length))
   throw Error('Invalid temporary terrain roster');
+}
+/** An emanation around its caster moves along; its cells are only where it began. */
+export const followsCaster=(grant:Pick<TemporaryTerrainGrant,'contact'>):boolean=>!!grant.contact&&boundSpellArea(grant.contact)?.data.target.shape==='emanation';
+/** Whether a footprint is in a spell's area. A cloud is as high as it is wide. */
+export function insideTerrain(grant:TemporaryTerrainGrant,actor:Footprint,tiles:Map<string,GridTile>,heightFt:number):boolean{
+ const occupied=new Set(footprintCells(actor).map(c=>tileKey(c.x,c.y))),elevation=actor.zFt??getTileElevationFt(actor.x,actor.y,tiles);
+ return grant.cells.some(c=>occupied.has(tileKey(c.x,c.y))&&elevation>=c.elevationFt&&elevation<c.elevationFt+heightFt);
 }
 function contacts(grant:TemporaryTerrainGrant,actor:Footprint,tiles:Map<string,GridTile>):TemporaryTerrainCell[]{
  const occupied=new Set(footprintCells(actor).map(c=>tileKey(c.x,c.y)));
@@ -205,7 +219,7 @@ export function renewTerrainSustain(grant:TemporaryTerrainGrant):TemporaryTerrai
  * Concealment-only clouds leave movement alone, so movement planners that
  * cannot yet settle terrain contacts need not refuse them. */
 export function hasMovementTerrain(state:readonly Combatant[]){
- return state.some(c=>c.temporaryTerrain?.some(g=>g.difficult||!!g.damage||!!g.balance));
+ return state.some(c=>c.temporaryTerrain?.some(g=>g.difficult||!!g.damage||!!g.balance||!!g.contact));
 }
 /** Concealing clouds as derived visibility zones (never stored with map darkness). */
 export function terrainConcealmentZones(state:readonly Combatant[]):DarknessZone[]{
@@ -255,7 +269,7 @@ export function validateCombatTerrainHistory(state:readonly Combatant[],receipts
    const area=d.anchor==='cast-area',aim=receipt.request.choices?.areaAim;
    if(receipt.status!=='completed'||!isRecord(grant)||d.transactionId!==receipt.request.id||d.originId!==receipt.request.actorId||
     grant.originId!==d.originId||grant.sourceId!==change.source.id||change.source.kind!=='spell'||
-    (area?change.entityId!==d.originId||!isRecord(aim)||!int(aim.x)||!int(aim.y)||!inside({x:aim.x,y:aim.y},board):d.anchor!==undefined||!receipt.request.targetIds.includes(change.entityId))||
+    (area?change.entityId!==d.originId||!(followsCaster(grant)&&aim===null)&&(!isRecord(aim)||!int(aim.x)||!int(aim.y)||!inside({x:aim.x,y:aim.y},board)):d.anchor!==undefined||!receipt.request.targetIds.includes(change.entityId))||
     grant.id!==JSON.stringify(area?[d.transactionId,d.effectId]:[d.transactionId,d.effectId,change.entityId])||change.id!==grant.id+':terrain')throw Error('Invalid terrain cast history');
    active=[...active,grant];validateRoster(active,board);
   }else if(change.type==='ability.impulse-terrain'){
@@ -322,4 +336,14 @@ export function validateCombatTerrainHistory(state:readonly Combatant[],receipts
 export function temporaryTerrainMovementKeys(state:readonly Combatant[],board:Board,tiles:Map<string,GridTile>):ReadonlySet<string>|undefined{
  if(!state.some(a=>a.temporaryTerrain?.some(g=>g.difficult)))return;
  return new Set(temporaryDifficultTerrainCells(combatTerrainRoster(state,board),board,tiles).map(c=>tileKey(c.x,c.y)));
+}
+/** The spell or ability that made a zone, from its owner's own lists. */
+export function terrainName(owner:Combatant|undefined,zone:{readonly sourceId:string}):string|undefined{
+ if(zone.sourceId==='kineticist:scorching-column')return 'Scorching Column';
+ return [...(owner?.spellcasters??[]).flatMap(c=>c.spells),...(owner?.focusSpells??[])].find(s=>s.publishedSpellSourceId===zone.sourceId||s.id===zone.sourceId)?.name;
+}
+/** What the log calls a zone that hurts someone: "Kyra: Dust Storm". */
+export function terrainLabel(state:readonly Combatant[],hit:{readonly sourceId:string;readonly originId:string}):string{
+ const owner=state.find(c=>c.id===hit.originId),name=terrainName(owner,hit);
+ return owner&&name?owner.name+': '+name:'Temporary terrain: '+hit.sourceId;
 }

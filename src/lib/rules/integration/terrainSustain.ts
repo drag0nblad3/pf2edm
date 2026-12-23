@@ -34,16 +34,11 @@ export function sustainTerrainRequest(id:string,actorId:string,grantId:string):A
  return {id,actorId,actionId:SUSTAIN_TERRAIN,targetIds:[],choices:{grantId}};
 }
 type Board=GroundGeometry['encounter'];
-/** Sustained zones this creature owns, for the board and the simulator. */
+/** Sustained zones this creature owns, for the board and the simulator. One Sustain a round already
+ * keeps a zone that does nothing more when Sustained, so it isn't offered twice. */
 export function sustainableTerrain(state:readonly Combatant[],board:Board,ownerId:string):TemporaryTerrainGrant[]{
  if(!state.some(a=>a.temporaryTerrain?.some(g=>g.sustain)))return [];
- return combatTerrainRoster(state,board).filter(g=>g.originId===ownerId&&g.sustain);
-}
-/** Display name of the spell that made the zone, from the owner's own spell list. */
-export function sustainedZoneName(owner:Combatant,grant:TemporaryTerrainGrant):string{
- if(grant.sourceId==='kineticist:scorching-column')return 'Scorching Column';
- const spells=[...(owner.spellcasters??[]).flatMap(c=>c.spells),...(owner.focusSpells??[])];
- return spells.find(s=>s.publishedSpellSourceId===grant.sourceId||s.id===grant.sourceId)?.name??'area spell';
+ return combatTerrainRoster(state,board).filter(g=>g.originId===ownerId&&g.sustain&&!(g.contact&&g.sustain.spent));
 }
 function owned(state:readonly Combatant[],g:GroundGeometry,actorId:string,grantId:unknown){
  return typeof grantId==='string'?sustainableTerrain(state,g.encounter,actorId).find(z=>z.id===grantId):undefined;

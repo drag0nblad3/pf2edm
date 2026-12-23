@@ -187,6 +187,9 @@ const grantLines=(gs:readonly Data[]):string[]=>[...new Set(gs.flatMap(g=>(grant
 const atRank=(ranks:readonly Data[],rank?:number)=>ranks.filter(r=>rank===undefined||r.rank<=rank).at(rank===undefined?0:-1)??ranks[0];
 const bombOutcomes=(o:Data)=>Object.keys(degrees).filter(k=>o[k]?.length).map(k=>upper(degrees[k])+': '+o[k].map(condition).join(', '));
 
+/** What a lasting area is like to move and see in. */
+const leaves=(d:Data)=>[d.difficult&&'Difficult terrain',d.concealment&&'Conceals those inside, and everyone else from them'];
+
 /** Each effect type the compiler can emit, in the reader's words. */
 export const effectText:Record<string,(d:Data,rank?:number)=>Lines>={
  'item.spell':d=>['Casts '+d.spell+(d.rank?' at rank '+d.rank:'')+(d.on==='wearer'?' on yourself':''),
@@ -200,6 +203,16 @@ export const effectText:Record<string,(d:Data,rank?:number)=>Lines>={
   const penalties=Object.keys(degrees).filter(k=>r.penalties?.[k]?.length).map(k=>upper(degrees[k])+': '+r.penalties[k].map(penalty).join(', '));
   const escapes=Object.keys(degrees).filter(k=>r.escapes?.[k]?.length).map(k=>upper(degrees[k])+': can Escape to end '+list(r.escapes[k]));
   return ['Rank '+r.rank,...saveLines({save:d.save,target:{...target,upTo:r.targets},livingOnly:d.livingOnly,hostileOnly:d.hostileOnly,damage:r.damage,outcomes:r.outcomes}),...penalties,...escapes,d.basic&&!r.damage.length&&'Basic save'];
+ },
+ 'spell.area':(d,rank)=>{
+  const r=atRank(d.ranks,rank),when=[...d.on.map((o:string)=>o==='enter'?'enters':o+'s a turn there'),d.initial&&'is there when it is cast'].filter(Boolean);
+  return ['Rank '+r.rank+' · stays '+(d.sustained?'while sustained, up to ':'')+spanText(d.rounds*6),...leaves(d),'Saves when a creature '+list(when,'or')+(d.once?', '+({turn:'once per turn',round:'once per round',entry:'entering counts once per round'} as Record<string,string>)[d.once]:''),
+   ...saveLines({save:d.save,target:{...d.target,sizeFt:r.sizeFt},livingOnly:d.livingOnly,hostileOnly:d.hostileOnly,damage:r.damage,outcomes:r.outcomes,immunity:d.immunity}),d.excludeCaster&&'Not you',d.basic&&!r.damage.length&&'Basic save'];
+ },
+ 'spell.ground':(d,rank)=>{
+  const r=atRank(d.ranks,rank);
+  return ['Rank '+r.rank+' · '+area({...d.target,sizeFt:r.sizeFt})+' · stays '+spanText(d.rounds*6),...leaves(d),
+   d.damage&&r.formula+' '+d.damage.type+' damage to a creature that '+({'start-turn':'starts its turn there','end-turn':'ends its turn there','enter-area-or-start-turn':'enters or starts its turn there'} as Record<string,string>)[d.damage.trigger]];
  },
  'spell.timed-benefit':(d,rank)=>{
   const r=atRank(d.ranks,rank),range=r.reach?.rangeFt??d.rangeFt,who=r.reach?.target??d.target,count=r.reach?.count??d.count;

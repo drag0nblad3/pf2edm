@@ -30443,166 +30443,6 @@
    }
   },
   {
-   "sourceId": "spells:yAiSNmz39qXOIlco",
-   "sourceFingerprint": "73418b220ff75dbf36cb7137cff84c07841c92ec1c6541a3b5b6acb0c5d8057a",
-   "name": "Mud Pit",
-   "publication": "Pathfinder Player Core 2",
-   "baseRank": 1,
-   "cost": 3,
-   "rangeFt": 60,
-   "cantrip": false,
-   "focus": false,
-   "traits": [
-    "concentrate",
-    "earth",
-    "manipulate",
-    "water"
-   ],
-   "traditions": [
-    "arcane",
-    "primal"
-   ],
-   "target": "area",
-   "targetText": "",
-   "profiles": {
-    "1": [
-     {
-      "primitive": "effect.terrain-zone",
-      "input": {
-       "anchor": "cast-area",
-       "difficult": true,
-       "duration": {
-        "value": 10,
-        "unit": "round"
-       }
-      }
-     }
-    ],
-    "2": [
-     {
-      "primitive": "effect.terrain-zone",
-      "input": {
-       "anchor": "cast-area",
-       "difficult": true,
-       "duration": {
-        "value": 10,
-        "unit": "round"
-       }
-      }
-     }
-    ],
-    "3": [
-     {
-      "primitive": "effect.terrain-zone",
-      "input": {
-       "anchor": "cast-area",
-       "difficult": true,
-       "duration": {
-        "value": 10,
-        "unit": "round"
-       }
-      }
-     }
-    ],
-    "4": [
-     {
-      "primitive": "effect.terrain-zone",
-      "input": {
-       "anchor": "cast-area",
-       "difficult": true,
-       "duration": {
-        "value": 10,
-        "unit": "round"
-       }
-      }
-     }
-    ],
-    "5": [
-     {
-      "primitive": "effect.terrain-zone",
-      "input": {
-       "anchor": "cast-area",
-       "difficult": true,
-       "duration": {
-        "value": 10,
-        "unit": "round"
-       }
-      }
-     }
-    ],
-    "6": [
-     {
-      "primitive": "effect.terrain-zone",
-      "input": {
-       "anchor": "cast-area",
-       "difficult": true,
-       "duration": {
-        "value": 10,
-        "unit": "round"
-       }
-      }
-     }
-    ],
-    "7": [
-     {
-      "primitive": "effect.terrain-zone",
-      "input": {
-       "anchor": "cast-area",
-       "difficult": true,
-       "duration": {
-        "value": 10,
-        "unit": "round"
-       }
-      }
-     }
-    ],
-    "8": [
-     {
-      "primitive": "effect.terrain-zone",
-      "input": {
-       "anchor": "cast-area",
-       "difficult": true,
-       "duration": {
-        "value": 10,
-        "unit": "round"
-       }
-      }
-     }
-    ],
-    "9": [
-     {
-      "primitive": "effect.terrain-zone",
-      "input": {
-       "anchor": "cast-area",
-       "difficult": true,
-       "duration": {
-        "value": 10,
-        "unit": "round"
-       }
-      }
-     }
-    ],
-    "10": [
-     {
-      "primitive": "effect.terrain-zone",
-      "input": {
-       "anchor": "cast-area",
-       "difficult": true,
-       "duration": {
-        "value": 10,
-        "unit": "round"
-       }
-      }
-     }
-    ]
-   },
-   "area": {
-    "type": "burst",
-    "value": 15
-   },
-   "areaTerrain": true
-  },
-  {
    "sourceId": "spells:sRfSBHWHdbIa0aGc",
    "sourceFingerprint": "9861a2d61a6089106c70d74e246b367e52d799ffbc9d2914ac587af5ecdb69a8",
    "name": "Chilling Darkness",
@@ -119342,167 +119182,6 @@
    ]
   },
   {
-   "sourceId": "spells:w7BHU5rk5JKuIRCe",
-   "sourceFingerprint": "16a3312f3a62417bdd6b00f6e3d75302840e399d78b39e6027da3a574a3291ce",
-   "name": "500 Toads",
-   "publication": "Pathfinder NPC Core",
-   "baseRank": 1,
-   "cost": 2,
-   "rangeFt": 30,
-   "cantrip": false,
-   "focus": false,
-   "traits": [
-    "concentrate",
-    "manipulate"
-   ],
-   "traditions": [
-    "arcane",
-    "primal"
-   ],
-   "target": "area",
-   "targetText": "",
-   "profiles": {
-    "1": [
-     {
-      "primitive": "effect.terrain-zone",
-      "input": {
-       "anchor": "cast-area",
-       "difficult": true,
-       "duration": {
-        "value": 1,
-        "unit": "round"
-       }
-      }
-     }
-    ],
-    "2": [
-     {
-      "primitive": "effect.terrain-zone",
-      "input": {
-       "anchor": "cast-area",
-       "difficult": true,
-       "duration": {
-        "value": 1,
-        "unit": "round"
-       }
-      }
-     }
-    ],
-    "3": [
-     {
-      "primitive": "effect.terrain-zone",
-      "input": {
-       "anchor": "cast-area",
-       "difficult": true,
-       "duration": {
-        "value": 1,
-        "unit": "round"
-       }
-      }
-     }
-    ],
-    "4": [
-     {
-      "primitive": "effect.terrain-zone",
-      "input": {
-       "anchor": "cast-area",
-       "difficult": true,
-       "duration": {
-        "value": 1,
-        "unit": "round"
-       }
-      }
-     }
-    ],
-    "5": [
-     {
-      "primitive": "effect.terrain-zone",
-      "input": {
-       "anchor": "cast-area",
-       "difficult": true,
-       "duration": {
-        "value": 1,
-        "unit": "round"
-       }
-      }
-     }
-    ],
-    "6": [
-     {
-      "primitive": "effect.terrain-zone",
-      "input": {
-       "anchor": "cast-area",
-       "difficult": true,
-       "duration": {
-        "value": 1,
-        "unit": "round"
-       }
-      }
-     }
-    ],
-    "7": [
-     {
-      "primitive": "effect.terrain-zone",
-      "input": {
-       "anchor": "cast-area",
-       "difficult": true,
-       "duration": {
-        "value": 1,
-        "unit": "round"
-       }
-      }
-     }
-    ],
-    "8": [
-     {
-      "primitive": "effect.terrain-zone",
-      "input": {
-       "anchor": "cast-area",
-       "difficult": true,
-       "duration": {
-        "value": 1,
-        "unit": "round"
-       }
-      }
-     }
-    ],
-    "9": [
-     {
-      "primitive": "effect.terrain-zone",
-      "input": {
-       "anchor": "cast-area",
-       "difficult": true,
-       "duration": {
-        "value": 1,
-        "unit": "round"
-       }
-      }
-     }
-    ],
-    "10": [
-     {
-      "primitive": "effect.terrain-zone",
-      "input": {
-       "anchor": "cast-area",
-       "difficult": true,
-       "duration": {
-        "value": 1,
-        "unit": "round"
-       }
-      }
-     }
-    ]
-   },
-   "area": {
-    "type": "burst",
-    "value": 15
-   },
-   "areaTerrain": true,
-   "manualFollowups": [
-    "Manually trigger traps that react to the weight, movement or position of a Medium creature within the area, including subsequent triggering by regenerated toads. Trap triggering itself is not automated."
-   ]
-  },
-  {
    "sourceId": "spells:xCfOskoogDf9LBlD",
    "sourceFingerprint": "9aa9fb285ebabb4fbb538f3065da8ec70198b0e2c5ac10ac8cb459a714d701d7",
    "name": "Mushroom Patch",
@@ -127536,6 +127215,193 @@
    "rangeText": "touch"
   },
   {
+   "sourceId": "spells:23cv1p49NFd0Onng",
+   "sourceFingerprint": "253385163d185732f6ec297483049c6a0e287d2280ff0e8f5994f8381c90efad",
+   "name": "Ash Cloud",
+   "publication": "Pathfinder Impossible Magic",
+   "baseRank": 2,
+   "cost": 3,
+   "rangeFt": 120,
+   "cantrip": false,
+   "focus": false,
+   "traits": [
+    "air",
+    "concentrate",
+    "fire",
+    "manipulate"
+   ],
+   "traditions": [
+    "arcane",
+    "primal"
+   ],
+   "target": "area",
+   "targetText": "",
+   "profiles": {
+    "2": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:23cv1p49NFd0Onng",
+        "rank": 2
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "3": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:23cv1p49NFd0Onng",
+        "rank": 3
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "4": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:23cv1p49NFd0Onng",
+        "rank": 4
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:23cv1p49NFd0Onng",
+        "rank": 5
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:23cv1p49NFd0Onng",
+        "rank": 6
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:23cv1p49NFd0Onng",
+        "rank": 7
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:23cv1p49NFd0Onng",
+        "rank": 8
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:23cv1p49NFd0Onng",
+        "rank": 9
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:23cv1p49NFd0Onng",
+        "rank": 10
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ]
+   },
+   "area": {
+    "type": "burst",
+    "value": 20
+   },
+   "areaTerrain": true,
+   "delayedAreaSaves": true,
+   "manualFollowups": [
+    "The cloud is difficult terrain for flying creatures, and creatures in the cloud can't detect anything using their sense of smell."
+   ]
+  },
+  {
    "sourceId": "spells:2YIr0S2Gt14PMMQp",
    "sourceFingerprint": "a20e8697866877fc59ace626afe527e5b5a7bcdcf8fd83512f0631ff5a840778",
    "name": "Grasping Grave",
@@ -128124,6 +127990,137 @@
     "type": "burst",
     "value": 20
    }
+  },
+  {
+   "sourceId": "spells:3E1p58MNQMO4GAxt",
+   "sourceFingerprint": "4b57818b08c7f527917d9dcaa55134f3a60490f8a4c69e4e3773c7c05f33c320",
+   "name": "Stagnate Time",
+   "publication": "Pathfinder Dark Archive (Remastered)",
+   "baseRank": 5,
+   "cost": 2,
+   "rangeFt": 120,
+   "cantrip": false,
+   "focus": false,
+   "traits": [
+    "concentrate",
+    "manipulate"
+   ],
+   "traditions": [
+    "arcane",
+    "occult"
+   ],
+   "target": "area",
+   "targetText": "",
+   "profiles": {
+    "5": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:3E1p58MNQMO4GAxt",
+        "rank": 5
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:3E1p58MNQMO4GAxt",
+        "rank": 6
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:3E1p58MNQMO4GAxt",
+        "rank": 7
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:3E1p58MNQMO4GAxt",
+        "rank": 8
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:3E1p58MNQMO4GAxt",
+        "rank": 9
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:3E1p58MNQMO4GAxt",
+        "rank": 10
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ]
+   },
+   "area": {
+    "type": "burst",
+    "value": 20
+   },
+   "areaTerrain": true,
+   "delayedAreaSaves": true
   },
   {
    "sourceId": "spells:3ZNuJm5LDA8GkFsH",
@@ -134237,6 +134234,156 @@
      }
     ]
    }
+  },
+  {
+   "sourceId": "spells:D31YX7zvRBvenTAz",
+   "sourceFingerprint": "133c0b8ccae610f8404353f6a0a3f5416b506d703f0c3a80fa3efa5cf26bff4f",
+   "name": "Petal Storm",
+   "publication": "Pathfinder Impossible Magic",
+   "baseRank": 4,
+   "cost": 2,
+   "rangeFt": 120,
+   "cantrip": false,
+   "focus": false,
+   "traits": [
+    "air",
+    "concentrate",
+    "manipulate",
+    "plant",
+    "wood"
+   ],
+   "traditions": [
+    "primal"
+   ],
+   "target": "area",
+   "targetText": "",
+   "profiles": {
+    "4": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:D31YX7zvRBvenTAz",
+        "rank": 4
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:D31YX7zvRBvenTAz",
+        "rank": 5
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:D31YX7zvRBvenTAz",
+        "rank": 6
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:D31YX7zvRBvenTAz",
+        "rank": 7
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:D31YX7zvRBvenTAz",
+        "rank": 8
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:D31YX7zvRBvenTAz",
+        "rank": 9
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:D31YX7zvRBvenTAz",
+        "rank": 10
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ]
+   },
+   "area": {
+    "type": "burst",
+    "value": 15
+   },
+   "areaTerrain": true,
+   "delayedAreaSaves": true
   },
   {
    "sourceId": "spells:DnVTBGCsai6zqMwL",
@@ -143374,6 +143521,406 @@
    }
   },
   {
+   "sourceId": "spells:SAmyaiVKTDrUNjot",
+   "sourceFingerprint": "45304b5a360b88a7868fa31c9941149463c6eb3e60d3188f317bb7d4f2a968a5",
+   "name": "Nymph's Grace",
+   "publication": "Pathfinder War of Immortals",
+   "baseRank": 1,
+   "cost": 1,
+   "rangeFt": 10,
+   "cantrip": false,
+   "focus": true,
+   "traits": [
+    "animist",
+    "aura",
+    "emotion",
+    "focus",
+    "incapacitation",
+    "mental",
+    "visual"
+   ],
+   "traditions": [],
+   "target": "area",
+   "targetText": "",
+   "profiles": {
+    "1": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:SAmyaiVKTDrUNjot",
+        "rank": 1
+       },
+       "duration": {
+        "sustained": true,
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "2": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:SAmyaiVKTDrUNjot",
+        "rank": 2
+       },
+       "duration": {
+        "sustained": true,
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "3": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:SAmyaiVKTDrUNjot",
+        "rank": 3
+       },
+       "duration": {
+        "sustained": true,
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "4": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:SAmyaiVKTDrUNjot",
+        "rank": 4
+       },
+       "duration": {
+        "sustained": true,
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:SAmyaiVKTDrUNjot",
+        "rank": 5
+       },
+       "duration": {
+        "sustained": true,
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:SAmyaiVKTDrUNjot",
+        "rank": 6
+       },
+       "duration": {
+        "sustained": true,
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:SAmyaiVKTDrUNjot",
+        "rank": 7
+       },
+       "duration": {
+        "sustained": true,
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:SAmyaiVKTDrUNjot",
+        "rank": 8
+       },
+       "duration": {
+        "sustained": true,
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:SAmyaiVKTDrUNjot",
+        "rank": 9
+       },
+       "duration": {
+        "sustained": true,
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:SAmyaiVKTDrUNjot",
+        "rank": 10
+       },
+       "duration": {
+        "sustained": true,
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ]
+   },
+   "area": {
+    "type": "emanation",
+    "value": 10
+   },
+   "areaTerrain": true,
+   "delayedAreaSaves": true,
+   "areaRecipients": "enemies",
+   "manualFollowups": [
+    "While confused by this effect, the creature's confused actions never include harming you."
+   ]
+  },
+  {
+   "sourceId": "spells:V05lB4VsSMiMMsZJ",
+   "sourceFingerprint": "fb1ca8ba8d084dc32206707c6ddbac240deb235d2fe96fb8b7e7db571e3e8ab1",
+   "name": "The Queen's Rainbow",
+   "publication": "Pathfinder Lost Omens Rival Academies",
+   "baseRank": 2,
+   "cost": 3,
+   "rangeFt": 60,
+   "cantrip": false,
+   "focus": false,
+   "traits": [
+    "auditory",
+    "concentrate",
+    "linguistic",
+    "manipulate"
+   ],
+   "traditions": [
+    "arcane",
+    "occult",
+    "primal"
+   ],
+   "target": "area",
+   "targetText": "",
+   "profiles": {
+    "2": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:V05lB4VsSMiMMsZJ",
+        "rank": 2
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "3": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:V05lB4VsSMiMMsZJ",
+        "rank": 3
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "4": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:V05lB4VsSMiMMsZJ",
+        "rank": 4
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:V05lB4VsSMiMMsZJ",
+        "rank": 5
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:V05lB4VsSMiMMsZJ",
+        "rank": 6
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:V05lB4VsSMiMMsZJ",
+        "rank": 7
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:V05lB4VsSMiMMsZJ",
+        "rank": 8
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:V05lB4VsSMiMMsZJ",
+        "rank": 9
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:V05lB4VsSMiMMsZJ",
+        "rank": 10
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ]
+   },
+   "area": {
+    "type": "line",
+    "value": 60
+   },
+   "areaTerrain": true,
+   "delayedAreaSaves": true
+  },
+  {
    "sourceId": "spells:WsUwpfmhKrKwoIe3",
    "sourceFingerprint": "eeb6f970fc375e5768475f54d6a8f1665eabce7a82968d120e00071858d23677",
    "name": "Slow",
@@ -146629,6 +147176,138 @@
    ]
   },
   {
+   "sourceId": "spells:ZW8ovbu1etdfMre3",
+   "sourceFingerprint": "627aad94c6ecb13f517009938d539db29814d4325d161f6088919ba3884e5d22",
+   "name": "Acid Storm",
+   "publication": "Pathfinder Lost Omens Divine Mysteries",
+   "baseRank": 5,
+   "cost": 2,
+   "rangeFt": 120,
+   "cantrip": false,
+   "focus": false,
+   "traits": [
+    "acid",
+    "concentrate",
+    "manipulate"
+   ],
+   "traditions": [
+    "arcane",
+    "primal"
+   ],
+   "target": "area",
+   "targetText": "",
+   "profiles": {
+    "5": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:ZW8ovbu1etdfMre3",
+        "rank": 5
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:ZW8ovbu1etdfMre3",
+        "rank": 6
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:ZW8ovbu1etdfMre3",
+        "rank": 7
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:ZW8ovbu1etdfMre3",
+        "rank": 8
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:ZW8ovbu1etdfMre3",
+        "rank": 9
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:ZW8ovbu1etdfMre3",
+        "rank": 10
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ]
+   },
+   "area": {
+    "type": "burst",
+    "value": 20
+   },
+   "areaTerrain": true,
+   "delayedAreaSaves": true
+  },
+  {
    "sourceId": "spells:ZZTLWMXijRDgE66m",
    "sourceFingerprint": "db24de691ad8041d3eb0f94ece58ea5bebefdc832192d8d393b1393874b0ab76",
    "name": "Expunge Blood",
@@ -147917,6 +148596,163 @@
    }
   },
   {
+   "sourceId": "spells:eob29LrDMH2IoeAj",
+   "sourceFingerprint": "32d551e9d4417fb1ec069f1823e6bf78b6ab71acd51a3b43a620237e72e208d3",
+   "name": "Conjured Clockwork",
+   "publication": "Pathfinder #215: To Blot Out the Sun",
+   "baseRank": 4,
+   "cost": 2,
+   "rangeFt": 60,
+   "cantrip": false,
+   "focus": true,
+   "traits": [
+    "concentrate",
+    "focus",
+    "manipulate",
+    "wizard"
+   ],
+   "traditions": [],
+   "target": "area",
+   "targetText": "",
+   "profiles": {
+    "4": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": true,
+       "contact": {
+        "entry": "spells:eob29LrDMH2IoeAj",
+        "rank": 4
+       },
+       "duration": {
+        "sustained": true,
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": true,
+       "contact": {
+        "entry": "spells:eob29LrDMH2IoeAj",
+        "rank": 5
+       },
+       "duration": {
+        "sustained": true,
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": true,
+       "contact": {
+        "entry": "spells:eob29LrDMH2IoeAj",
+        "rank": 6
+       },
+       "duration": {
+        "sustained": true,
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": true,
+       "contact": {
+        "entry": "spells:eob29LrDMH2IoeAj",
+        "rank": 7
+       },
+       "duration": {
+        "sustained": true,
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": true,
+       "contact": {
+        "entry": "spells:eob29LrDMH2IoeAj",
+        "rank": 8
+       },
+       "duration": {
+        "sustained": true,
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": true,
+       "contact": {
+        "entry": "spells:eob29LrDMH2IoeAj",
+        "rank": 9
+       },
+       "duration": {
+        "sustained": true,
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": true,
+       "contact": {
+        "entry": "spells:eob29LrDMH2IoeAj",
+        "rank": 10
+       },
+       "duration": {
+        "sustained": true,
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ]
+   },
+   "area": {
+    "type": "burst",
+    "value": 10
+   },
+   "areaTerrain": true,
+   "delayedAreaSaves": true,
+   "manualFollowups": [
+    "On subsequent rounds, the first time you Sustain the spell each round, you can expand the radius of the clockwork device by 5 feet."
+   ]
+  },
+  {
    "sourceId": "spells:hVU9msO9yGkxKZ3J",
    "sourceFingerprint": "067ef98cd7e71bc2f101f740d1836aee7c56f7d3ab07837b82049e80f51172a6",
    "name": "Divine Wrath",
@@ -148651,6 +149487,370 @@
     "value": 20
    },
    "areaRecipients": "enemies"
+  },
+  {
+   "sourceId": "spells:jBGAYmR0BkkbpJvG",
+   "sourceFingerprint": "7ee932f85a371b21f794cb3905da7fc937adcbab27da3a8a4850e7ed94d82ead",
+   "name": "Visions of Danger",
+   "publication": "Pathfinder Player Core 2",
+   "baseRank": 7,
+   "cost": 3,
+   "rangeFt": 500,
+   "cantrip": false,
+   "focus": false,
+   "traits": [
+    "auditory",
+    "concentrate",
+    "illusion",
+    "manipulate",
+    "visual"
+   ],
+   "traditions": [
+    "occult"
+   ],
+   "target": "area",
+   "targetText": "",
+   "profiles": {
+    "7": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:jBGAYmR0BkkbpJvG",
+        "rank": 7
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formula": "8d8",
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": true
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "mental",
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "mental",
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "mental",
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:jBGAYmR0BkkbpJvG",
+        "rank": 8
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formula": "9d8",
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": true
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "mental",
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "mental",
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "mental",
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:jBGAYmR0BkkbpJvG",
+        "rank": 9
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formula": "10d8",
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": true
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "mental",
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "mental",
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "mental",
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:jBGAYmR0BkkbpJvG",
+        "rank": 10
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "shared-amount",
+      "input": {
+       "kind": "amount",
+       "actor": "origin",
+       "formula": "11d8",
+       "rollPolicy": "shared-action"
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "will",
+       "actor": "recipient",
+       "basic": true
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "branches": {
+        "criticalFailure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "mental",
+           "multiplier": 2,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "failure": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "mental",
+           "multiplier": 1,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "using": "shared-amount",
+          "input": {
+           "recipient": "recipient",
+           "type": "mental",
+           "multiplier": 0.5,
+           "valueBinding": "prior-shared-roll"
+          }
+         }
+        ],
+        "criticalSuccess": []
+       }
+      }
+     }
+    ]
+   },
+   "area": {
+    "type": "burst",
+    "value": 30
+   },
+   "areaTerrain": true,
+   "areaTerrainDamage": true,
+   "manualFollowups": [
+    "A creature that critically succeeds at its Will save can immediately attempt to disbelieve the illusion.",
+    "A creature that tries to Interact with the monsters or observes one with a Seek action can attempt to disbelieve the illusion.",
+    "Creatures that disbelieve the illusion take no damage from the illusion thereafter."
+   ]
   },
   {
    "sourceId": "spells:mAMEt4FFbdqoRnkN",
@@ -151803,6 +153003,160 @@
    }
   },
   {
+   "sourceId": "spells:wjJW9hWY5CkkMvY5",
+   "sourceFingerprint": "2be53159f96943a233777b2c4a0380fc5b7a624a6e7cf69f8181f433fb48d69f",
+   "name": "Diamond Dust",
+   "publication": "Pathfinder Lost Omens Divine Mysteries",
+   "baseRank": 4,
+   "cost": 2,
+   "rangeFt": 15,
+   "cantrip": false,
+   "focus": true,
+   "traits": [
+    "aura",
+    "cleric",
+    "cold",
+    "concentrate",
+    "focus",
+    "manipulate"
+   ],
+   "traditions": [],
+   "target": "area",
+   "targetText": "",
+   "profiles": {
+    "4": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:wjJW9hWY5CkkMvY5",
+        "rank": 4
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:wjJW9hWY5CkkMvY5",
+        "rank": 5
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:wjJW9hWY5CkkMvY5",
+        "rank": 6
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:wjJW9hWY5CkkMvY5",
+        "rank": 7
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:wjJW9hWY5CkkMvY5",
+        "rank": 8
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:wjJW9hWY5CkkMvY5",
+        "rank": 9
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "contact": {
+        "entry": "spells:wjJW9hWY5CkkMvY5",
+        "rank": 10
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ]
+   },
+   "area": {
+    "type": "emanation",
+    "value": 15
+   },
+   "areaTerrain": true,
+   "delayedAreaSaves": true,
+   "manualFollowups": [
+    "You can Dismiss this spell.",
+    "The crystals scatter and refract light; if a light effect enters diamond dust's area, any creatures targeted by that effect gain a +2 status bonus to AC and saves against it.",
+    "While the spell persists, you can activate or deactivate this aura by Sustaining the spell."
+   ]
+  },
+  {
    "sourceId": "spells:wzLkNU3AAqOSKFPR",
    "sourceFingerprint": "9b5ce4fc5f3528d72164a84e08f96bc7ef58bfc9ffd9e554096e1930bee33809",
    "name": "Noise Blast",
@@ -153986,6 +155340,166 @@
    }
   },
   {
+   "sourceId": "spells:yy2K51kK3a60rRIe",
+   "sourceFingerprint": "1922d693d1ac9edbceca6f80b97b1091e1239b7823d88e23d04a7c74974fe034",
+   "name": "Rust Cloud",
+   "publication": "Pathfinder Rage of Elements",
+   "baseRank": 4,
+   "cost": 3,
+   "rangeFt": 120,
+   "cantrip": false,
+   "focus": false,
+   "traits": [
+    "concentrate",
+    "manipulate",
+    "metal"
+   ],
+   "traditions": [
+    "arcane",
+    "primal"
+   ],
+   "target": "area",
+   "targetText": "",
+   "profiles": {
+    "4": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "concealment": true,
+       "contact": {
+        "entry": "spells:yy2K51kK3a60rRIe",
+        "rank": 4
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "concealment": true,
+       "contact": {
+        "entry": "spells:yy2K51kK3a60rRIe",
+        "rank": 5
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "concealment": true,
+       "contact": {
+        "entry": "spells:yy2K51kK3a60rRIe",
+        "rank": 6
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "concealment": true,
+       "contact": {
+        "entry": "spells:yy2K51kK3a60rRIe",
+        "rank": 7
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "concealment": true,
+       "contact": {
+        "entry": "spells:yy2K51kK3a60rRIe",
+        "rank": 8
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "concealment": true,
+       "contact": {
+        "entry": "spells:yy2K51kK3a60rRIe",
+        "rank": 9
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "concealment": true,
+       "contact": {
+        "entry": "spells:yy2K51kK3a60rRIe",
+        "rank": 10
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ]
+   },
+   "area": {
+    "type": "burst",
+    "value": 20
+   },
+   "areaTerrain": true,
+   "delayedAreaSaves": true,
+   "manualFollowups": [
+    "You can Dismiss the cloud.",
+    "When a metal creature takes damage from the cloud, the cloud's area increases by 5 feet (to a maximum of a @Template[burst|distance:40]), and the creature starts to rust, taking @Damage[(floor(@item.level/2)-1)d4[persistent,slashing]] damage."
+   ]
+  },
+  {
    "sourceId": "spells:z8bHh8KVttslQIU9",
    "sourceFingerprint": "5cf124b7524bf8120e6b58212449b9faa917f1036da96824307b100db88f67e6",
    "name": "Distracting Decoy",
@@ -154736,6 +156250,651 @@
      }
     ]
    }
+  },
+  {
+   "sourceId": "spells:9XHmC2JgTUIQ1CCm",
+   "sourceFingerprint": "c4e49791a44ddb636ff0c058d416df9c6af3740d580b00ff55c48cc9d5275d8e",
+   "name": "Mist",
+   "publication": "Pathfinder Player Core",
+   "baseRank": 2,
+   "cost": 3,
+   "rangeFt": 120,
+   "cantrip": false,
+   "focus": false,
+   "traits": [
+    "concentrate",
+    "manipulate",
+    "water"
+   ],
+   "traditions": [
+    "arcane",
+    "primal"
+   ],
+   "target": "area",
+   "targetText": "",
+   "profiles": {
+    "2": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "concealment": true,
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "3": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "concealment": true,
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "4": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "concealment": true,
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "concealment": true,
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "concealment": true,
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "concealment": true,
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "concealment": true,
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "concealment": true,
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "concealment": true,
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ]
+   },
+   "area": {
+    "type": "burst",
+    "value": 20
+   },
+   "areaTerrain": true,
+   "manualFollowups": [
+    "You can Dismiss the cloud."
+   ]
+  },
+  {
+   "sourceId": "spells:K1wmI4qPmRhFczmy",
+   "sourceFingerprint": "1ddb20bea144f8ac2f41cc64f5f8266ff34528ec2e0f3c6522c71f5ef20f44a0",
+   "name": "Dust Storm",
+   "publication": "Pathfinder Lost Omens Divine Mysteries",
+   "baseRank": 4,
+   "cost": 2,
+   "rangeFt": 120,
+   "cantrip": false,
+   "focus": true,
+   "traits": [
+    "air",
+    "cleric",
+    "concentrate",
+    "focus",
+    "manipulate",
+    "nonlethal"
+   ],
+   "traditions": [],
+   "target": "area",
+   "targetText": "",
+   "profiles": {
+    "4": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "concealment": true,
+       "damage": {
+        "formula": "1d6",
+        "type": "slashing",
+        "trigger": "enter-area-or-start-turn"
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "concealment": true,
+       "damage": {
+        "formula": "1d6",
+        "type": "slashing",
+        "trigger": "enter-area-or-start-turn"
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "concealment": true,
+       "damage": {
+        "formula": "2d6",
+        "type": "slashing",
+        "trigger": "enter-area-or-start-turn"
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "concealment": true,
+       "damage": {
+        "formula": "2d6",
+        "type": "slashing",
+        "trigger": "enter-area-or-start-turn"
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "concealment": true,
+       "damage": {
+        "formula": "3d6",
+        "type": "slashing",
+        "trigger": "enter-area-or-start-turn"
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "concealment": true,
+       "damage": {
+        "formula": "3d6",
+        "type": "slashing",
+        "trigger": "enter-area-or-start-turn"
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": false,
+       "concealment": true,
+       "damage": {
+        "formula": "4d6",
+        "type": "slashing",
+        "trigger": "enter-area-or-start-turn"
+       },
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ]
+   },
+   "area": {
+    "type": "burst",
+    "value": 20
+   },
+   "areaTerrain": true,
+   "manualFollowups": [
+    "The dust also makes the air unbreathable; creatures in the area must hold their breath, though wearing a scarf or similar clothing over the mouth increases the time the creature can hold its breath to 5 rounds.",
+    "Creatures that have the water trait or that are made primarily of liquid take double damage."
+   ]
+  },
+  {
+   "sourceId": "spells:w7BHU5rk5JKuIRCe",
+   "sourceFingerprint": "16a3312f3a62417bdd6b00f6e3d75302840e399d78b39e6027da3a574a3291ce",
+   "name": "500 Toads",
+   "publication": "Pathfinder NPC Core",
+   "baseRank": 1,
+   "cost": 2,
+   "rangeFt": 30,
+   "cantrip": false,
+   "focus": false,
+   "traits": [
+    "concentrate",
+    "manipulate"
+   ],
+   "traditions": [
+    "arcane",
+    "primal"
+   ],
+   "target": "area",
+   "targetText": "",
+   "profiles": {
+    "1": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": true,
+       "duration": {
+        "value": 1,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "2": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": true,
+       "duration": {
+        "value": 1,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "3": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": true,
+       "duration": {
+        "value": 1,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "4": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": true,
+       "duration": {
+        "value": 1,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": true,
+       "duration": {
+        "value": 1,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": true,
+       "duration": {
+        "value": 1,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": true,
+       "duration": {
+        "value": 1,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": true,
+       "duration": {
+        "value": 1,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": true,
+       "duration": {
+        "value": 1,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": true,
+       "duration": {
+        "value": 1,
+        "unit": "round"
+       }
+      }
+     }
+    ]
+   },
+   "area": {
+    "type": "burst",
+    "value": 15
+   },
+   "areaTerrain": true,
+   "manualFollowups": [
+    "The vast quantity of hopping toads provides enough weight and height for the creatures to trigger any potential trap in the area that could be triggered by the weight, movement, or position of a Medium creature."
+   ]
+  },
+  {
+   "sourceId": "spells:yAiSNmz39qXOIlco",
+   "sourceFingerprint": "73418b220ff75dbf36cb7137cff84c07841c92ec1c6541a3b5b6acb0c5d8057a",
+   "name": "Mud Pit",
+   "publication": "Pathfinder Player Core 2",
+   "baseRank": 1,
+   "cost": 3,
+   "rangeFt": 60,
+   "cantrip": false,
+   "focus": false,
+   "traits": [
+    "concentrate",
+    "earth",
+    "manipulate",
+    "water"
+   ],
+   "traditions": [
+    "arcane",
+    "primal"
+   ],
+   "target": "area",
+   "targetText": "",
+   "profiles": {
+    "1": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": true,
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "2": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": true,
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "3": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": true,
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "4": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": true,
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": true,
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": true,
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": true,
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": true,
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": true,
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": true,
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ]
+   },
+   "area": {
+    "type": "burst",
+    "value": 15
+   },
+   "areaTerrain": true
   }
  ]
 }
