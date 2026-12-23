@@ -18,7 +18,7 @@ import {repositionOptions} from '../combat/reposition';
 import {meleeReachFt} from '../combat/sizeEffects';
 import {FAN_BLOCK_PAYMENT,sweepingFanBlockEligible} from './sweepingFanBlock';
 import {retaliationAction,retaliationEligible,retaliationStrikeAction} from './retaliatoryStrike';
-import {WORN_REACTION_SPEND} from './wornDailyActivations';
+import {WORN_REACTION_SPEND} from './wornUses';
 import {grindylowReactionDebit} from './grindylowReaction';
 import {AFFIXED_WEAPON_WINDOW,AFFIXED_HIT_WINDOW,AFFIXED_WEAPON_ACTIVATION} from './affixedWeaponActivation';
 import {classFeatMovementReactionDefense} from '../combat/classFeatPassives';
@@ -27,6 +27,8 @@ import {INTERCEPT_CHANGE,INTERCEPT_CLEAR,applyInterceptChange,interceptRecipient
 import {planHostileConditionExpiry} from './hostileConditionExpiry';
 import {openActionDecision,resolveActionDecision,type ActionOption} from '../core/actionDecision';
 import {criticalSpecializationActive,criticalDisplacementOptions} from './criticalSpecialization';
+import {SHOCK_ARCS,shockArcCandidates} from './propertyRuneRiders';
+import {lookupWeaponPropertyRune,weaponRuneGrants} from './propertyRuneCatalog';
 import {criticalAxeOptions,criticalChoice as criticalChoiceValue} from './criticalSpecializationFollowups';
 import {applyAttackWardSave,attackWardTurnId,planAttackWardSave} from './attackWard';
 import {redirectDamageRecipient,rawPhysicalRedirectPackets} from './damageRedirection';
@@ -96,13 +98,26 @@ function outcomePhase(state:readonly Combatant[],input:StrikeInput,plan:PendingS
 }
 /** Only ordinary, interactive root Strikes opt in. Child and headless
  * callers retain their explicit/preexisting automatic choice policies. */
-function criticalOptions(state:readonly Combatant[],input:StrikeInput,check:PendingStrikeCheck,geometry:StrikeGeometry):ActionOption[]{
- if(!input.decisionWindows||input.activity||input.instance.mode!=='ordinary'||input.criticalChoice!==undefined||check.criticalChoice!==undefined||settlePendingStrikeRoll(check).degree!=='criticalSuccess')return [];
+interface CriticalStep {step:string;options:ActionOption[]}
+/** The next thing a critical hit still leaves to the player, one question at a time. */
+function criticalStep(state:readonly Combatant[],input:StrikeInput,check:PendingStrikeCheck,geometry:StrikeGeometry):CriticalStep|undefined{
+ if(!input.decisionWindows||input.activity||input.instance.mode!=='ordinary'||settlePendingStrikeRoll(check).degree!=='criticalSuccess')return;
  const actor=target(state,input.instance.actorId),recipient=target(state,input.targetId),weapon=actor?.weapons.find(w=>w.id===input.weaponId);
- if(!actor||actor.side!=='pc'||!recipient||!weapon||!criticalSpecializationActive(check.attacker,weapon,check.target,check.offGuard)&&!check.grantedCriticalSpecialization)return [];
- if(weapon.group==='club'||weapon.group==='polearm')return criticalDisplacementOptions(weapon.group);
- if(weapon.group==='axe')return criticalAxeOptions(state,actor,recipient,weapon,check.natural+check.bonus,geometry);
- return [];
+ if(!actor||actor.side!=='pc'||!recipient||!weapon)return;
+ const made=check.criticalChoice??{},special=criticalSpecializationActive(check.attacker,weapon,check.target,check.offGuard)||check.grantedCriticalSpecialization===true;
+ if(special&&!made.effect&&weaponRuneGrants(weapon,'merciful'))return {step:'effect',options:[
+  {key:'specialization',label:'Use the critical specialization effect',value:{effect:'specialization'}},{key:'merciful',label:'Use the merciful rune: Fascinated for 1 minute',value:{effect:'merciful'}}]};
+ if(special&&made.effect!=='merciful'&&made.pushFt===undefined&&!made.direction&&!made.splashTargetId){
+  const options=weapon.group==='axe'?criticalAxeOptions(state,actor,recipient,weapon,check.natural+check.bonus,geometry):criticalDisplacementOptions(weapon.group);
+  if(options.length)return {step:'specialization',options};
+ }
+ const arcs=made.arcTargetIds??[];
+ if(made.arcsChosen||arcs.length>=SHOCK_ARCS||!weapon.propertyRunes.some(r=>lookupWeaponPropertyRune(r.name)?.shockArc))return;
+ // With only friends near the target there is nothing worth asking about.
+ const near=shockArcCandidates(state,actor,recipient),left=near.filter(c=>!arcs.includes(c.creature.id));
+ if(!near.some(c=>c.hostile)||!left.length)return;
+ return {step:'arc-'+(arcs.length+1),options:[...left.map(({creature:c,hostile})=>({key:c.id,label:'Electricity arcs to '+c.name+(hostile?'':' (ally)'),value:{arcTargetIds:[...arcs,c.id]},targetId:c.id})),
+  {key:'none',label:arcs.length?'No second arc':'No arc',value:{arcTargetIds:[...arcs],arcsChosen:true}}]};
 }
 /** Retreating Finisher's failure Step: the player picks the square after the
  * failure is known (any legal safe Step). Pre-declared requests keep theirs. */
@@ -145,8 +160,8 @@ function settleCheck(state:readonly Combatant[],input:StrikeInput,check:PendingS
   const trigger=event(input,'check.degree',{window:AFFIXED_HIT_WINDOW,degree:hit,offGuard:check.offGuard,weaponId:input.weaponId});
   if(defensiveCandidates(state,trigger,geometry).length)return {status:'window',event:trigger,continuation:json({kind:'affixed-weapon-hit',input,plan:check}),changes:[],events:[],trace:[]};
  }
- const options=criticalOptions(state,input,check,geometry);
- if(options.length)return {status:'window',event:event(input,'check.degree',{window:'critical-choice',degree:'criticalSuccess'}),continuation:json({kind:'critical-choice',input,plan:check}),changes:[],events:[],trace:[]};
+ const asked=criticalStep(state,input,check,geometry),opened=event(input,'check.degree',{window:'critical-choice',degree:'criticalSuccess'});
+ if(asked)return {status:'window',event:{...opened,id:opened.id+':'+asked.step},continuation:json({kind:'critical-choice',input,plan:check}),changes:[],events:[],trace:[]};
  if(pressOptions(state,input,check,geometry).length)return {status:'window',event:event(input,'check.degree',{window:'press-move',degree:settlePendingStrikeRoll(check).degree}),continuation:json({kind:'press-move',input,plan:check}),changes:[],events:[],trace:[]};
  if(blastOptions(check,geometry).length)return {status:'window',event:event(input,'check.degree',{window:'blast-corner',degree:hit}),continuation:json({kind:'blast-corner',input,plan:check}),changes:[],events:[],trace:[]};
  if(retreatOptions(state,input,check,geometry).length)return {status:'window',event:event(input,'check.degree',{window:'retreat-step',degree:'failure'}),continuation:json({kind:'retreat-step',input,plan:check}),changes:[],events:[],trace:[]};
@@ -432,7 +447,7 @@ export function createStrikeWindows(geometry:StrikeGeometry){
      events.push(current.event);
      if(typeof current.event.data.window==='string'&&Object.hasOwn(choicePurpose,current.event.data.window)){
        const phase=current.continuation as unknown as Extract<Phase,{kind:ChoiceKind}>;
-       const options=phase.kind==='blast-corner'?blastOptions(phase.plan,geometry):phase.kind==='retreat-step'?retreatOptions(working,phase.input,phase.plan,geometry):phase.kind==='press-move'?pressOptions(working,phase.input,phase.plan,geometry):criticalOptions(working,phase.input,phase.plan,geometry);
+       const options=phase.kind==='blast-corner'?blastOptions(phase.plan,geometry):phase.kind==='retreat-step'?retreatOptions(working,phase.input,phase.plan,geometry):phase.kind==='press-move'?pressOptions(working,phase.input,phase.plan,geometry):criticalStep(working,phase.input,phase.plan,geometry)?.options??[];
        const decision=openActionDecision({event:current.event,actorId:phase.input.instance.actorId,purpose:choicePurpose[phase.kind],options});
        return {...decision,changes,events,trace,continuation:json({kind:'strike-action-choice-v1',phase,event:current.event,offer:decision.continuation,...(regenerationKey?{regenerationKey}:{})})};
      }
@@ -489,14 +504,13 @@ export function createStrikeWindows(geometry:StrikeGeometry){
      if(saved?.kind==='strike-action-choice-v1'){
        if(saved.regenerationKey!==regenerationKey||saved.phase?.kind!=='critical-choice'||saved.event?.data.window!=='critical-choice'||saved.offer===undefined||saved.phase.input.instance.id!==action.context.instance?.id)throw Error('Invalid critical choice continuation');
        const {input,plan}=saved.phase;
-       const options=criticalOptions(state,input,plan,geometry);
+       const options=criticalStep(state,input,plan,geometry)?.options??[];
        const selected=resolveActionDecision({event:saved.event,actorId:input.instance.actorId,purpose:'choice:critical-specialization',options},saved.offer,decision);
-       const chosen={...input,criticalChoice:selected};
        // Check, fortune and defensive AC are already settled; resume at
        // damage planning without rolling the attack or charging again.
-       const choice=criticalChoiceValue(selected);
+       const choice=criticalChoiceValue({...plan.criticalChoice,...selected as object});
        if(!choice)throw Error('Invalid specialization choice');
-       return run(state,action,random,settleCheck(state,chosen,{...plan,criticalChoice:choice},geometry,random));
+       return run(state,action,random,settleCheck(state,{...input,criticalChoice:json(choice)},{...plan,criticalChoice:choice},geometry,random));
      }
      if(saved?.kind!=='strike-window-v1'||saved.regenerationKey!==regenerationKey)throw Error('Invalid Strike window or regeneration authority changed');
      const resumed=driver.resume([...state],action,saved.driver,decision,random);

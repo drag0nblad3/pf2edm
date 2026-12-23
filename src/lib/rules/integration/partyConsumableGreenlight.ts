@@ -145,7 +145,7 @@ function probeOwnedHealing(actor:Combatant,item:NonNullable<Combatant['consumabl
     if(def.landSpeed){
      const baseline={...t,conditions:[],speedFt:25,side:'ally' as const,compiledEffects:undefined};
      const withDose={...baseline,conditions:[expected]};
-     if(movementAllowanceFt(withDose,[withDose],'stride')!==movementAllowanceFt(baseline,[baseline],'stride')+def.bonus)issues.push('probe:timed-dose-speed');
+     if(movementAllowanceFt(withDose,[withDose],'stride')!==movementAllowanceFt(baseline,[baseline],'stride')+def.landSpeed.value)issues.push('probe:timed-dose-speed');
     }
     if(def.damageResistances?.some(d=>!projectPacketDefenses(t).resistances.some(r=>r.type===d.type&&r.value>=d.value)))issues.push('probe:timed-dose-resistance');
     if(def.darkvision&&effectiveRageVision({...t,vision:'normal'})!=='darkvision')issues.push('probe:timed-dose-darkvision');

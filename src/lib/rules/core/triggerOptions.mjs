@@ -10,6 +10,7 @@ export const triggerOptions=Object.freeze({
  melee:'event:attack:melee',reducedToZero:'event:damage:reduced-to-0',
  toZero:'event:damage:reduces-to-0',survivable:'event:damage:not-instant-death',shieldRaised:'self:shield-raised',shieldWielded:'self:shield-wielded',unencumbered:'self:unencumbered',
  affixedWeapon:'event:attack:affixed-weapon',listedAbility:'event:attack:lists-ability',offGuard:'event:target:off-guard',
+ plainHit:'event:degree:success',weaponAttack:'event:attack:weapon',onGuard:'event:target:on-guard',awareOfAttack:'event:actor:noticed',feint:'event:action:feint',
 });
 /** Parameterized options and facts an owner supplies beside the fixed ones. */
 /** @param {string} type */

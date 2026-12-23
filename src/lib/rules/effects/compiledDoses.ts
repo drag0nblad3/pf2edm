@@ -5,11 +5,11 @@ import {itemEntries} from '../imports/compiledEntries';
 /** What a compiled timed drink or food grants, in the shape the live dose owner
  * reads. `bonus` is the one number that the live condition also carries. */
 export interface CompiledDose {
- formula?:string;bonus:number;seconds:number;traits:readonly string[];category:'potion'|'elixir'|'other';
+ formula?:string;bonus:number;seconds:number;traits:readonly string[];category:'potion'|'elixir'|'other'|'worn';
  fortitudeOnly?:true;willBonus?:true;fearBonus?:number;fearSuccessUpgrade?:true;afflictionSave?:true;devilSave?:true;
  saveConditions?:readonly string[];conditionSave?:'fortitude'|'reflex'|'will';
  damageResistances?:readonly DamageRow[];damageWeaknesses?:readonly DamageRow[];bloodBooster?:true;retaliation?:{readonly element:string;readonly formula:string;readonly adjacentMeleeHits:boolean};
- landSpeed?:true;climbSpeed?:number;swimSpeed?:number;swimEqualsLand?:true;flySpeed?:number;flySpeedCappedByLand?:true;leapDistance?:number;stepIntoDifficult?:true;
+ landSpeed?:{readonly type:'status'|'item';readonly value:number};climbSpeed?:number;swimSpeed?:number;swimEqualsLand?:true;flySpeed?:number;flySpeedCappedByLand?:true;leapDistance?:number;stepIntoDifficult?:true;
  darkvision?:true;waterBreathing?:true;targetingRange?:number;targetingConcealment?:true;bombCoverReduction?:true;stoneFist?:true;
  temporaryHp?:true;fastHealing?:true;recoveryDCDecrease?:number;quickenedActions?:readonly string[];
  perceptionBonus?:true;discoveryBonus?:number;perceptionDCBonus?:true;disarmDCBonus?:number;
@@ -57,7 +57,7 @@ function benefit(g:Grant):Benefit|undefined{
   case 'weakness':return {damageWeaknesses:[{type:String(g.damageType),value}]};
   case 'persistent-damage-defense':return JSON.stringify(g.damageTypes)==='["bleed","poison"]'&&g.recovery==='appropriate-aid'?{bonus:value,bloodBooster:true}:undefined;
   case 'retaliation':return {retaliation:{element:String(g.damageType),formula:String(g.formula),adjacentMeleeHits:g.adjacentMeleeHits===true}};
-  case 'speed-modifier':return g.type==='status'?{bonus:value,landSpeed:true}:undefined;
+  case 'speed-modifier':return g.type==='status'||g.type==='item'?{landSpeed:{type:g.type,value}}:undefined;
   case 'speed':{
    const feet=Number(g.feet);
    if(g.movement==='swim')return g.feet==='land-speed'?{swimEqualsLand:true}:{swimSpeed:feet};
@@ -96,8 +96,10 @@ function live(grants:readonly Grant[]):Omit<CompiledDose,'seconds'|'category'>|u
  }
  const dose=all as Benefit,values=new Set(dose.damageResistances?.map(r=>r.value));
  if(!grants.length||(dose.fearBonus!==undefined||dose.fearSuccessUpgrade)&&!dose.willBonus||dose.discoveryBonus!==undefined&&!dose.perceptionBonus)return;
- return {traits:[],...dose,bonus:dose.bonus??dose.swimSpeed??(dose.flySpeedCappedByLand?undefined:dose.flySpeed)??(values.size===1?[...values][0]:1)};
+ return {traits:[],...dose,bonus:dose.bonus??dose.landSpeed?.value??dose.swimSpeed??(dose.flySpeedCappedByLand?undefined:dose.flySpeed)??(values.size===1?[...values][0]:1)};
 }
+/** What a timed effect's grants do together, when the live owner can play them all. */
+export const compiledGrants=(grants:Json|undefined)=>Array.isArray(grants)?live(grants as readonly Grant[]):undefined;
 /** Healing, timed grant or both, from an item's one compiled use. */
 export function compiledDose(effects:readonly EffectDefinition[],itemTraits:readonly string[]):{formula?:string;dose?:CompiledDose}|undefined{
  if(effects.length===1&&ownedElsewhere.includes(effects[0].type))return {};
@@ -105,7 +107,7 @@ export function compiledDose(effects:readonly EffectDefinition[],itemTraits:read
  if(!effects.length||effects.some(e=>e!==heal&&e!==timed)||heal&&typeof heal.data.formula!=='string')return;
  const formula=heal?String(heal.data.formula):undefined,healing=formula?{formula}:{};
  if(!timed)return healing;
- const grants=Array.isArray(timed.data.grants)?live(timed.data.grants as readonly Grant[]):undefined,category=(['potion','elixir'] as const).filter(t=>itemTraits.includes(t));
+ const grants=compiledGrants(timed.data.grants),category=(['potion','elixir'] as const).filter(t=>itemTraits.includes(t));
  if(!grants||category.length>1||!Number.isSafeInteger(timed.data.seconds))return;
  return {...healing,dose:{...healing,...grants,seconds:Number(timed.data.seconds),category:category[0]??'other'}};
 }

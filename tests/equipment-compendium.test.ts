@@ -741,7 +741,7 @@ for(const name of ['Bola','Gauntlet','Spiked Gauntlet','Blowgun','Capturing Spet
  assert.ok(acquired,name);
 }
 import {publishedFreeHandWeapon,publishedRangedTrip} from '../src/lib/weaponEquipmentFacts';
-import {raisedSkillActivation} from '../src/lib/rules/integration/wornDailyActivations';
+import {raisedSkillActivation} from '../src/lib/rules/integration/wornUses';
 import {projectWornFundamentalMirror} from '../src/lib/rules/integration/handwrapsRunes';
 {
  const record=lookupEquipmentByName('Gauntlet')!;
