@@ -1,8 +1,9 @@
 import {sharedSaveSteps as buildSharedSaveSteps} from './primitive-spell-area-programs.mjs';
 import {conditionOnlyProgramRow} from './primitive-spell-condition-only.mjs';
 import {specialSpellProgramRow} from './primitive-spell-special-modes.mjs';
-import {compileLinkedModifiers,compileLinkedCheckModifier} from './primitive-spell-linked-modifiers.mjs';
+import {compileLinkedModifiers} from './primitive-spell-linked-modifiers.mjs';
 import {combinedVitalityDefenseRow,actionTargetHealingRow} from './primitive-spell-combined-vitality.mjs';
+import {compiledBenefitRows} from './primitive-spell-compiled.mjs';
 import {recurringHealingSpellRow} from './primitive-spell-recurring.mjs';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
@@ -30,9 +31,10 @@ function saveProgram(save,branches,packet){
  return steps;
 }
 const sharedSaveSteps=(formula,type,statistic,riders,basic=true)=>buildSharedSaveSteps(formula,type,statistic,riders,basic,requireThat);
-export function generatePrimitiveSpellPrograms(sources,effects,reviews){
- const rows=[];
+export function generatePrimitiveSpellPrograms(sources,effects,reviews,entries=[]){
+ const rows=[],compiledRows=compiledBenefitRows(entries,sources,hash,checkProgram),compiled=new Set(compiledRows.map(r=>r.sourceId));
  requireThat(reviews.schemaVersion===1&&Array.isArray(reviews.records)&&new Set(reviews.records.map(r=>r.sourceId)).size===reviews.records.length,'Invalid review inventory');
+ requireThat(!reviews.records.some(r=>compiled.has(r.sourceId)),'A compiled entry already supplies a reviewed spell');
  for(const review of reviews.records){
   const s=sources.get(review.sourceId);
   requireThat(s?.type==='spell'&&s.parentId===null&&hash(s)===review.sourceFingerprint&&(s.publication.remaster?review.legacy!==true:review.legacy===true&&s.publication.license==='OGL'&&s.license==='OGL'),'Stale or unreviewed spell source '+review.sourceId);
@@ -86,15 +88,6 @@ export function generatePrimitiveSpellPrograms(sources,effects,reviews){
   if(review.weaponRunes===true){rows.push(weaponRuneProgramRow(s,review,{cantrip,focus,traits,cost,rangeFt,attack,baseRank},requireThat,checkProgram));continue;}
   if(review.illumination===true){rows.push(illuminationProgramRow(s,review,{cantrip,focus,traits,cost,rangeFt,attack,baseRank},requireThat,checkProgram));continue;}
   if(review.stabilize===true){rows.push(stabilizeProgramRow(s,review,{cantrip,focus,traits,cost,rangeFt,attack,baseRank},requireThat,checkProgram));continue;}
-  if(review.linkedCheckModifier===true){
-   const self=review.target==='self'&&sys.target.value===''&&sys.range.value===''&&!cantrip;
-   const ally=review.target==='ally'&&['1 creature','1 willing creature'].includes(sys.target.value)&&rangeFt>0&&(sys.range.value==='touch'||sys.range.value===rangeFt+' feet');
-   requireThat((self||ally)&&!attack&&!sys.defense&&!sys.area&&!sys.requirements&&!Object.keys(sys.damage??{}).length&&[1,2,3].includes(cost)&&!sys.duration?.sustained&&!Object.keys(sys.overlays??{}).length,'Unsupported ordinary linked check spell');
-   const end=review.lastRank??10,profiles={};
-   requireThat(Number.isSafeInteger(end)&&end>=baseRank&&end<=10,'Invalid linked modifier rank limit');
-   for(let rank=baseRank;rank<=end;rank++){const steps=compileLinkedCheckModifier(review,effects,sys,rank,requireThat);checkProgram(steps,review.sourceId,rank);profiles[String(rank)]=steps;}
-   rows.push({sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank:cantrip?0:baseRank,cost,rangeFt:self?0:rangeFt,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles,...(self?{rangeText:''}:rangeMeta),...(review.manualFollowups?{manualFollowups:review.manualFollowups}:{})});continue;
-  }
   if(review.linkedDefense){
    const self=review.target==='self'&&sys.target.value===''&&sys.range.value===''&&!cantrip;
    const ally=review.target==='ally'&&['1 creature','1 willing creature'].includes(sys.target.value)&&rangeFt>0&&(sys.range.value==='touch'||sys.range.value===rangeFt+' feet');
@@ -244,13 +237,13 @@ export function generatePrimitiveSpellPrograms(sources,effects,reviews){
   }
   rows.push({sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank:cantrip?0:baseRank,cost,rangeFt,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles,...rangeMeta,...(review.manualFollowups?{manualFollowups:review.manualFollowups}:{})});
  }
- return {schemaVersion:1,archiveRevision:reviews.archiveRevision,records:rows.map(row=>sources.get(row.sourceId).publication.remaster?row:{...row,legacy:true})};
+ return {schemaVersion:1,archiveRevision:reviews.archiveRevision,records:[...rows,...compiledRows].map(row=>sources.get(row.sourceId).publication.remaster?row:{...row,legacy:true})};
 }
 const reviews=JSON.parse(read('./primitive-spell-program-reviews.json'));
 const manifest=JSON.parse(read('../data/pf2e-source/manifest.json'));
 requireThat(manifest.revision===reviews.archiveRevision,'Pinned archive changed');
 const index=xs=>new Map(xs.map(x=>[x.id,x]));
-const generated=generatePrimitiveSpellPrograms(index(archive('../data/pf2e-source/spells-001.jsonl')),index(archive('../data/pf2e-source/spell-effects-001.jsonl')),reviews);
+const generated=generatePrimitiveSpellPrograms(index(archive('../data/pf2e-source/spells-001.jsonl')),index(archive('../data/pf2e-source/spell-effects-001.jsonl')),reviews,JSON.parse(read('../src/data/compendium/compiled-entries.json')));
 const destination=new URL('../src/data/compendium/primitive-spell-actions.json',import.meta.url),output=JSON.stringify(generated,null,1)+'\n';
 if(process.argv.includes('--check'))requireThat(readFileSync(destination,'utf8')===output,'Published spell programs differ from compiled reviewed source');
 else writeFileSync(destination,output);

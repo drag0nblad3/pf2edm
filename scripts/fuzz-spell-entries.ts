@@ -76,6 +76,8 @@ export function checkSpellEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomS
  const encounter={id:'fuzz',name:'Fuzz',gridWidth:20,gridHeight:5,ambientLight:'bright',enemies:[],pcSpawns:[],terrainTiles:[]} as unknown as CombatEncounterData;
  const geometry={encounter,tileMap:new Map(),lightSources:[],darknessZones:[],round:1,turnOwnerId:'comb-pc-caster',defensiveWindows:true,outcomeWindows:true,nowSeconds:600} as unknown as StrikeGeometry;
  const failures:string[]=[],seen=new Set<string>();
+ // Healing over time asks for a target it can heal, or the action would be spent for nothing.
+ const healsOnly=(effect.system.rules as PinnedRule[]).every(r=>r.key==='FastHealing');
  // A 10th-rank slot holds only a 10th-rank spell; a focus spell has no slot.
  const open10=focus||base===10;
  let ran=0,accepted=0;
@@ -86,12 +88,12 @@ export function checkSpellEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomS
   try{
    ran++;
    const spell=resolveSpellEntry(doc.name,focus?base:rank,focus?'focus':tradition,level,focus);
-   if(spell.manualOnly||!spell.compiledEffect)throw Error('the game has no live spell');
+   if(spell.manualOnly)throw Error('the game has no live spell');
    const caster=(over:Partial<Combatant>)=>person({id:'comb-pc-caster',sourceCharacterId:'caster',side:'pc',level,x:0,y:2,actionsRemaining:actions,freeHands:2,attacksThisTurn:0,
     spellcasters:[{name:'Fuzz',tradition:tradition,castingType:'spontaneous',ability:'wis',attackBonus:10,spellDC:20,slotsMax:focus?{}:{[rank]:2},slotsUsed:spent&&!focus?{[rank]:2}:{},spells:focus?[]:[spell]} as unknown as SpellcasterProfile],
     focusPointsCurrent:focus&&!spent?2:0,focusPointsMax:focus?2:0,focusSpells:focus?[spell]:[],...over});
    const body=undead?{traits:['undead']}:{},owner=caster(toSelf?body:{}),ally=person({id:'comb-pc-ally',sourceCharacterId:'ally',side:'pc',level,x:far?reach/5+2:1,y:2,...(toSelf?{}:body)});
-   const before=toSelf?owner:ally,fits=!only||(only==='undead')===undead,top=rank===10&&!open10,legal=actions>=cost&&!far&&!spent&&fits&&!top;
+   const before=toSelf?owner:ally,helped=healed==='any'||(healed==='undead')===undead,fits=(!only||(only==='undead')===undead)&&(helped||!healsOnly),top=rank===10&&!open10,legal=actions>=cost&&!far&&!spent&&fits&&!top;
    const option=buildCastOptions(caster({focusPointsCurrent:focus?2:0})).find(o=>o.spell.name===doc.name);
    if(!option)throw Error('the spell cannot be chosen');
    const cast=(from:ReturnType<typeof initialCombatantSnapshot>,name:string)=>executeCompiledEffectSpell(from,compiledEffectSpellRequest(name,{actorId:owner.id,optionKey:option.key,rank,actionCost:cost as 1|2|3},before.id),from.revision,geometry,random,option.spell);
@@ -109,7 +111,7 @@ export function checkSpellEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomS
    let wrong=differs(after,want.table);
    if(wrong.length)throw Error(wrong.join('; '));
    // Healing comes at the start of each of the target's turns, and only to a body it can heal.
-   const heals=want.healing&&(healed==='any'||(healed==='undead')===undead)?want.healing:0;
+   const heals=want.healing&&helped?want.healing:0;
    const hurt=state.map(c=>c.id===after.id?{...c,currentHp:1}:c),healedTo=find(settleCompiledRecurringHealing(hurt,[after.id],{encounterId:encounter.id,nowSeconds:600}),after.id).currentHp;
    if(healedTo!==Math.min(before.maxHp,1+heals))throw Error('healed '+(healedTo-1)+', not '+heals);
    // Its last round ends at the start of the caster's turn.
@@ -134,6 +136,6 @@ export function checkSpellEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomS
    seen.add('rank '+rank);
   }catch(error){failures.push(label+': '+(error instanceof Error?error.message:String(error)));}
  }
- const must=[...Array.from({length:11-base},(_,i)=>'rank '+(base+i)+(base+i===10&&!open10?' slot':'')),'too few actions','nothing left',...(toSelf?[]:['too far']),...(only?['wrong kind of creature']:[])];
+ const must=[...Array.from({length:11-base},(_,i)=>'rank '+(base+i)+(base+i===10&&!open10?' slot':'')),'too few actions','nothing left',...(toSelf?[]:['too far']),...(only||healsOnly&&healed!=='any'?['wrong kind of creature']:[])];
  return {trials:ran,accepted,disrupted:0,gaps:must.filter(k=>!seen.has(k)).map(k=>'case not exercised: '+k),failures};
 }

@@ -32120,340 +32120,6 @@
    }
   },
   {
-   "sourceId": "spells:pSNLufPPsReKQtJR",
-   "sourceFingerprint": "75fefdf8ded4bb7ae8d58ce6f678ea9bf0eb6196f59cf86c04d78faca4aecec5",
-   "name": "Armor of Bones",
-   "publication": "Pathfinder Player Core 2",
-   "baseRank": 3,
-   "cost": 1,
-   "rangeFt": 0,
-   "cantrip": false,
-   "focus": true,
-   "traits": [
-    "focus",
-    "manipulate",
-    "oracle"
-   ],
-   "traditions": [],
-   "target": "self",
-   "targetText": "",
-   "profiles": {
-    "3": [
-     {
-      "primitive": "effect.damage-defense",
-      "input": {
-       "recipient": "recipient",
-       "defenses": [
-        {
-         "defense": "resistance",
-         "damageType": "cold",
-         "value": 3
-        },
-        {
-         "defense": "resistance",
-         "damageType": "electricity",
-         "value": 3
-        },
-        {
-         "defense": "resistance",
-         "damageType": "fire",
-         "value": 3
-        },
-        {
-         "defense": "resistance",
-         "damageType": "piercing",
-         "value": 3
-        },
-        {
-         "defense": "resistance",
-         "damageType": "slashing",
-         "value": 3
-        }
-       ],
-       "duration": {
-        "value": 1,
-        "unit": "minute"
-       }
-      }
-     }
-    ],
-    "4": [
-     {
-      "primitive": "effect.damage-defense",
-      "input": {
-       "recipient": "recipient",
-       "defenses": [
-        {
-         "defense": "resistance",
-         "damageType": "cold",
-         "value": 4
-        },
-        {
-         "defense": "resistance",
-         "damageType": "electricity",
-         "value": 4
-        },
-        {
-         "defense": "resistance",
-         "damageType": "fire",
-         "value": 4
-        },
-        {
-         "defense": "resistance",
-         "damageType": "piercing",
-         "value": 4
-        },
-        {
-         "defense": "resistance",
-         "damageType": "slashing",
-         "value": 4
-        }
-       ],
-       "duration": {
-        "value": 1,
-        "unit": "minute"
-       }
-      }
-     }
-    ],
-    "5": [
-     {
-      "primitive": "effect.damage-defense",
-      "input": {
-       "recipient": "recipient",
-       "defenses": [
-        {
-         "defense": "resistance",
-         "damageType": "cold",
-         "value": 5
-        },
-        {
-         "defense": "resistance",
-         "damageType": "electricity",
-         "value": 5
-        },
-        {
-         "defense": "resistance",
-         "damageType": "fire",
-         "value": 5
-        },
-        {
-         "defense": "resistance",
-         "damageType": "piercing",
-         "value": 5
-        },
-        {
-         "defense": "resistance",
-         "damageType": "slashing",
-         "value": 5
-        }
-       ],
-       "duration": {
-        "value": 1,
-        "unit": "minute"
-       }
-      }
-     }
-    ],
-    "6": [
-     {
-      "primitive": "effect.damage-defense",
-      "input": {
-       "recipient": "recipient",
-       "defenses": [
-        {
-         "defense": "resistance",
-         "damageType": "cold",
-         "value": 6
-        },
-        {
-         "defense": "resistance",
-         "damageType": "electricity",
-         "value": 6
-        },
-        {
-         "defense": "resistance",
-         "damageType": "fire",
-         "value": 6
-        },
-        {
-         "defense": "resistance",
-         "damageType": "piercing",
-         "value": 6
-        },
-        {
-         "defense": "resistance",
-         "damageType": "slashing",
-         "value": 6
-        }
-       ],
-       "duration": {
-        "value": 1,
-        "unit": "minute"
-       }
-      }
-     }
-    ],
-    "7": [
-     {
-      "primitive": "effect.damage-defense",
-      "input": {
-       "recipient": "recipient",
-       "defenses": [
-        {
-         "defense": "resistance",
-         "damageType": "cold",
-         "value": 7
-        },
-        {
-         "defense": "resistance",
-         "damageType": "electricity",
-         "value": 7
-        },
-        {
-         "defense": "resistance",
-         "damageType": "fire",
-         "value": 7
-        },
-        {
-         "defense": "resistance",
-         "damageType": "piercing",
-         "value": 7
-        },
-        {
-         "defense": "resistance",
-         "damageType": "slashing",
-         "value": 7
-        }
-       ],
-       "duration": {
-        "value": 1,
-        "unit": "minute"
-       }
-      }
-     }
-    ],
-    "8": [
-     {
-      "primitive": "effect.damage-defense",
-      "input": {
-       "recipient": "recipient",
-       "defenses": [
-        {
-         "defense": "resistance",
-         "damageType": "cold",
-         "value": 8
-        },
-        {
-         "defense": "resistance",
-         "damageType": "electricity",
-         "value": 8
-        },
-        {
-         "defense": "resistance",
-         "damageType": "fire",
-         "value": 8
-        },
-        {
-         "defense": "resistance",
-         "damageType": "piercing",
-         "value": 8
-        },
-        {
-         "defense": "resistance",
-         "damageType": "slashing",
-         "value": 8
-        }
-       ],
-       "duration": {
-        "value": 1,
-        "unit": "minute"
-       }
-      }
-     }
-    ],
-    "9": [
-     {
-      "primitive": "effect.damage-defense",
-      "input": {
-       "recipient": "recipient",
-       "defenses": [
-        {
-         "defense": "resistance",
-         "damageType": "cold",
-         "value": 9
-        },
-        {
-         "defense": "resistance",
-         "damageType": "electricity",
-         "value": 9
-        },
-        {
-         "defense": "resistance",
-         "damageType": "fire",
-         "value": 9
-        },
-        {
-         "defense": "resistance",
-         "damageType": "piercing",
-         "value": 9
-        },
-        {
-         "defense": "resistance",
-         "damageType": "slashing",
-         "value": 9
-        }
-       ],
-       "duration": {
-        "value": 1,
-        "unit": "minute"
-       }
-      }
-     }
-    ],
-    "10": [
-     {
-      "primitive": "effect.damage-defense",
-      "input": {
-       "recipient": "recipient",
-       "defenses": [
-        {
-         "defense": "resistance",
-         "damageType": "cold",
-         "value": 10
-        },
-        {
-         "defense": "resistance",
-         "damageType": "electricity",
-         "value": 10
-        },
-        {
-         "defense": "resistance",
-         "damageType": "fire",
-         "value": 10
-        },
-        {
-         "defense": "resistance",
-         "damageType": "piercing",
-         "value": 10
-        },
-        {
-         "defense": "resistance",
-         "damageType": "slashing",
-         "value": 10
-        }
-       ],
-       "duration": {
-        "value": 1,
-        "unit": "minute"
-       }
-      }
-     }
-    ]
-   },
-   "rangeText": ""
-  },
-  {
    "sourceId": "spells:dhpXpzt7TCm8TbHM",
    "sourceFingerprint": "d5bb4eb4eb260ca37af3532dccdf136f245a739b4c5a818ca647af6c63d9a940",
    "name": "Thermal Stasis",
@@ -33668,415 +33334,6 @@
     "9": 5,
     "10": 5
    }
-  },
-  {
-   "sourceId": "spells:qt35NBcFwQDGdNFO",
-   "sourceFingerprint": "8d09704efba8d3faff2ee8fc9055c425011f81c917d8fd6bd45f8c38ebcadbdd",
-   "name": "Blessing of Vigor",
-   "publication": "Pathfinder Impossible Magic",
-   "baseRank": 1,
-   "cost": 2,
-   "rangeFt": 30,
-   "cantrip": false,
-   "focus": false,
-   "traits": [
-    "concentrate",
-    "healing",
-    "manipulate",
-    "vitality"
-   ],
-   "traditions": [
-    "divine"
-   ],
-   "target": "ally",
-   "targetText": "you or 1 ally",
-   "profiles": {
-    "1": [
-     {
-      "primitive": "effect.recurring-healing",
-      "input": {
-       "recipient": "recipient",
-       "amount": 3,
-       "eligibility": "living",
-       "duration": {
-        "value": 3,
-        "unit": "round"
-       }
-      }
-     }
-    ],
-    "2": [
-     {
-      "primitive": "effect.recurring-healing",
-      "input": {
-       "recipient": "recipient",
-       "amount": 6,
-       "eligibility": "living",
-       "duration": {
-        "value": 3,
-        "unit": "round"
-       }
-      }
-     }
-    ],
-    "3": [
-     {
-      "primitive": "effect.recurring-healing",
-      "input": {
-       "recipient": "recipient",
-       "amount": 9,
-       "eligibility": "living",
-       "duration": {
-        "value": 3,
-        "unit": "round"
-       }
-      }
-     }
-    ],
-    "4": [
-     {
-      "primitive": "effect.recurring-healing",
-      "input": {
-       "recipient": "recipient",
-       "amount": 12,
-       "eligibility": "living",
-       "duration": {
-        "value": 3,
-        "unit": "round"
-       }
-      }
-     }
-    ],
-    "5": [
-     {
-      "primitive": "effect.recurring-healing",
-      "input": {
-       "recipient": "recipient",
-       "amount": 15,
-       "eligibility": "living",
-       "duration": {
-        "value": 3,
-        "unit": "round"
-       }
-      }
-     }
-    ],
-    "6": [
-     {
-      "primitive": "effect.recurring-healing",
-      "input": {
-       "recipient": "recipient",
-       "amount": 18,
-       "eligibility": "living",
-       "duration": {
-        "value": 3,
-        "unit": "round"
-       }
-      }
-     }
-    ],
-    "7": [
-     {
-      "primitive": "effect.recurring-healing",
-      "input": {
-       "recipient": "recipient",
-       "amount": 21,
-       "eligibility": "living",
-       "duration": {
-        "value": 3,
-        "unit": "round"
-       }
-      }
-     }
-    ],
-    "8": [
-     {
-      "primitive": "effect.recurring-healing",
-      "input": {
-       "recipient": "recipient",
-       "amount": 24,
-       "eligibility": "living",
-       "duration": {
-        "value": 3,
-        "unit": "round"
-       }
-      }
-     }
-    ],
-    "9": [
-     {
-      "primitive": "effect.recurring-healing",
-      "input": {
-       "recipient": "recipient",
-       "amount": 27,
-       "eligibility": "living",
-       "duration": {
-        "value": 3,
-        "unit": "round"
-       }
-      }
-     }
-    ],
-    "10": [
-     {
-      "primitive": "effect.recurring-healing",
-      "input": {
-       "recipient": "recipient",
-       "amount": 30,
-       "eligibility": "living",
-       "duration": {
-        "value": 3,
-        "unit": "round"
-       }
-      }
-     }
-    ]
-   }
-  },
-  {
-   "sourceId": "spells:tBC1QmB33KWIuBFX",
-   "sourceFingerprint": "56181593754e93c4dcb7bf74bb38463705317029a4f68c35f10b2b9625811e14",
-   "name": "Spiritual Renewal",
-   "publication": "Pathfinder Lost Omens Shining Kingdoms",
-   "baseRank": 4,
-   "cost": 2,
-   "rangeFt": 5,
-   "cantrip": false,
-   "focus": false,
-   "traits": [
-    "concentrate",
-    "healing",
-    "manipulate",
-    "vitality"
-   ],
-   "traditions": [
-    "divine"
-   ],
-   "target": "ally",
-   "targetText": "1 living creature",
-   "profiles": {
-    "4": [
-     {
-      "primitive": "effect.recurring-healing",
-      "input": {
-       "recipient": "recipient",
-       "amount": 8,
-       "eligibility": "living",
-       "duration": {
-        "value": 4,
-        "unit": "round"
-       }
-      }
-     }
-    ],
-    "5": [
-     {
-      "primitive": "effect.recurring-healing",
-      "input": {
-       "recipient": "recipient",
-       "amount": 10,
-       "eligibility": "living",
-       "duration": {
-        "value": 4,
-        "unit": "round"
-       }
-      }
-     }
-    ],
-    "6": [
-     {
-      "primitive": "effect.recurring-healing",
-      "input": {
-       "recipient": "recipient",
-       "amount": 12,
-       "eligibility": "living",
-       "duration": {
-        "value": 4,
-        "unit": "round"
-       }
-      }
-     }
-    ],
-    "7": [
-     {
-      "primitive": "effect.recurring-healing",
-      "input": {
-       "recipient": "recipient",
-       "amount": 14,
-       "eligibility": "living",
-       "duration": {
-        "value": 4,
-        "unit": "round"
-       }
-      }
-     }
-    ],
-    "8": [
-     {
-      "primitive": "effect.recurring-healing",
-      "input": {
-       "recipient": "recipient",
-       "amount": 16,
-       "eligibility": "living",
-       "duration": {
-        "value": 4,
-        "unit": "round"
-       }
-      }
-     }
-    ],
-    "9": [
-     {
-      "primitive": "effect.recurring-healing",
-      "input": {
-       "recipient": "recipient",
-       "amount": 18,
-       "eligibility": "living",
-       "duration": {
-        "value": 4,
-        "unit": "round"
-       }
-      }
-     }
-    ],
-    "10": [
-     {
-      "primitive": "effect.recurring-healing",
-      "input": {
-       "recipient": "recipient",
-       "amount": 20,
-       "eligibility": "living",
-       "duration": {
-        "value": 4,
-        "unit": "round"
-       }
-      }
-     }
-    ]
-   },
-   "rangeText": "touch"
-  },
-  {
-   "sourceId": "spells:qzsQmpiQodHBBWYI",
-   "sourceFingerprint": "a36b17689847526894b46a3e3cef30d7c88254033a8ae67d1cc5eeb034d8b0aa",
-   "name": "Malignant Sustenance",
-   "publication": "Pathfinder Player Core",
-   "baseRank": 4,
-   "cost": 2,
-   "rangeFt": 5,
-   "cantrip": false,
-   "focus": true,
-   "traits": [
-    "cleric",
-    "concentrate",
-    "focus",
-    "manipulate",
-    "void"
-   ],
-   "traditions": [],
-   "target": "ally",
-   "targetText": "1 willing undead creature",
-   "profiles": {
-    "4": [
-     {
-      "primitive": "effect.recurring-healing",
-      "input": {
-       "recipient": "recipient",
-       "amount": 7,
-       "eligibility": "undead",
-       "duration": {
-        "value": 10,
-        "unit": "round"
-       }
-      }
-     }
-    ],
-    "5": [
-     {
-      "primitive": "effect.recurring-healing",
-      "input": {
-       "recipient": "recipient",
-       "amount": 9,
-       "eligibility": "undead",
-       "duration": {
-        "value": 10,
-        "unit": "round"
-       }
-      }
-     }
-    ],
-    "6": [
-     {
-      "primitive": "effect.recurring-healing",
-      "input": {
-       "recipient": "recipient",
-       "amount": 11,
-       "eligibility": "undead",
-       "duration": {
-        "value": 10,
-        "unit": "round"
-       }
-      }
-     }
-    ],
-    "7": [
-     {
-      "primitive": "effect.recurring-healing",
-      "input": {
-       "recipient": "recipient",
-       "amount": 13,
-       "eligibility": "undead",
-       "duration": {
-        "value": 10,
-        "unit": "round"
-       }
-      }
-     }
-    ],
-    "8": [
-     {
-      "primitive": "effect.recurring-healing",
-      "input": {
-       "recipient": "recipient",
-       "amount": 15,
-       "eligibility": "undead",
-       "duration": {
-        "value": 10,
-        "unit": "round"
-       }
-      }
-     }
-    ],
-    "9": [
-     {
-      "primitive": "effect.recurring-healing",
-      "input": {
-       "recipient": "recipient",
-       "amount": 17,
-       "eligibility": "undead",
-       "duration": {
-        "value": 10,
-        "unit": "round"
-       }
-      }
-     }
-    ],
-    "10": [
-     {
-      "primitive": "effect.recurring-healing",
-      "input": {
-       "recipient": "recipient",
-       "amount": 19,
-       "eligibility": "undead",
-       "duration": {
-        "value": 10,
-        "unit": "round"
-       }
-      }
-     }
-    ]
-   },
-   "rangeText": "touch"
   },
   {
    "sourceId": "spells:fAlzXtQAASaJx0mY",
@@ -49947,296 +49204,6 @@
     "type": "burst",
     "value": 10
    }
-  },
-  {
-   "sourceId": "spells:YWrfKetOqDwVFut7",
-   "sourceFingerprint": "7609e71ea56bc6d7e10eb9aa0f0b6dd8b49e36dd871ecc5afd3d893019c089d3",
-   "name": "Oaken Resilience",
-   "publication": "Pathfinder Player Core",
-   "baseRank": 2,
-   "cost": 2,
-   "rangeFt": 5,
-   "cantrip": false,
-   "focus": false,
-   "traits": [
-    "concentrate",
-    "manipulate",
-    "plant",
-    "wood"
-   ],
-   "traditions": [
-    "arcane",
-    "primal"
-   ],
-   "target": "ally",
-   "targetText": "1 willing creature",
-   "profiles": {
-    "2": [
-     {
-      "primitive": "effect.damage-defense",
-      "input": {
-       "recipient": "recipient",
-       "defenses": [
-        {
-         "defense": "resistance",
-         "damageType": "bludgeoning",
-         "value": 2
-        },
-        {
-         "defense": "resistance",
-         "damageType": "piercing",
-         "value": 2
-        },
-        {
-         "defense": "weakness",
-         "damageType": "fire",
-         "value": 3
-        }
-       ],
-       "duration": {
-        "value": 10,
-        "unit": "minute"
-       }
-      }
-     }
-    ],
-    "3": [
-     {
-      "primitive": "effect.damage-defense",
-      "input": {
-       "recipient": "recipient",
-       "defenses": [
-        {
-         "defense": "resistance",
-         "damageType": "bludgeoning",
-         "value": 2
-        },
-        {
-         "defense": "resistance",
-         "damageType": "piercing",
-         "value": 2
-        },
-        {
-         "defense": "weakness",
-         "damageType": "fire",
-         "value": 3
-        }
-       ],
-       "duration": {
-        "value": 10,
-        "unit": "minute"
-       }
-      }
-     }
-    ],
-    "4": [
-     {
-      "primitive": "effect.damage-defense",
-      "input": {
-       "recipient": "recipient",
-       "defenses": [
-        {
-         "defense": "resistance",
-         "damageType": "bludgeoning",
-         "value": 4
-        },
-        {
-         "defense": "resistance",
-         "damageType": "piercing",
-         "value": 4
-        },
-        {
-         "defense": "weakness",
-         "damageType": "fire",
-         "value": 6
-        }
-       ],
-       "duration": {
-        "value": 10,
-        "unit": "minute"
-       }
-      }
-     }
-    ],
-    "5": [
-     {
-      "primitive": "effect.damage-defense",
-      "input": {
-       "recipient": "recipient",
-       "defenses": [
-        {
-         "defense": "resistance",
-         "damageType": "bludgeoning",
-         "value": 4
-        },
-        {
-         "defense": "resistance",
-         "damageType": "piercing",
-         "value": 4
-        },
-        {
-         "defense": "weakness",
-         "damageType": "fire",
-         "value": 6
-        }
-       ],
-       "duration": {
-        "value": 10,
-        "unit": "minute"
-       }
-      }
-     }
-    ],
-    "6": [
-     {
-      "primitive": "effect.damage-defense",
-      "input": {
-       "recipient": "recipient",
-       "defenses": [
-        {
-         "defense": "resistance",
-         "damageType": "bludgeoning",
-         "value": 6
-        },
-        {
-         "defense": "resistance",
-         "damageType": "piercing",
-         "value": 6
-        },
-        {
-         "defense": "weakness",
-         "damageType": "fire",
-         "value": 9
-        }
-       ],
-       "duration": {
-        "value": 10,
-        "unit": "minute"
-       }
-      }
-     }
-    ],
-    "7": [
-     {
-      "primitive": "effect.damage-defense",
-      "input": {
-       "recipient": "recipient",
-       "defenses": [
-        {
-         "defense": "resistance",
-         "damageType": "bludgeoning",
-         "value": 6
-        },
-        {
-         "defense": "resistance",
-         "damageType": "piercing",
-         "value": 6
-        },
-        {
-         "defense": "weakness",
-         "damageType": "fire",
-         "value": 9
-        }
-       ],
-       "duration": {
-        "value": 10,
-        "unit": "minute"
-       }
-      }
-     }
-    ],
-    "8": [
-     {
-      "primitive": "effect.damage-defense",
-      "input": {
-       "recipient": "recipient",
-       "defenses": [
-        {
-         "defense": "resistance",
-         "damageType": "bludgeoning",
-         "value": 8
-        },
-        {
-         "defense": "resistance",
-         "damageType": "piercing",
-         "value": 8
-        },
-        {
-         "defense": "weakness",
-         "damageType": "fire",
-         "value": 12
-        }
-       ],
-       "duration": {
-        "value": 10,
-        "unit": "minute"
-       }
-      }
-     }
-    ],
-    "9": [
-     {
-      "primitive": "effect.damage-defense",
-      "input": {
-       "recipient": "recipient",
-       "defenses": [
-        {
-         "defense": "resistance",
-         "damageType": "bludgeoning",
-         "value": 8
-        },
-        {
-         "defense": "resistance",
-         "damageType": "piercing",
-         "value": 8
-        },
-        {
-         "defense": "weakness",
-         "damageType": "fire",
-         "value": 12
-        }
-       ],
-       "duration": {
-        "value": 10,
-        "unit": "minute"
-       }
-      }
-     }
-    ],
-    "10": [
-     {
-      "primitive": "effect.damage-defense",
-      "input": {
-       "recipient": "recipient",
-       "defenses": [
-        {
-         "defense": "resistance",
-         "damageType": "bludgeoning",
-         "value": 10
-        },
-        {
-         "defense": "resistance",
-         "damageType": "piercing",
-         "value": 10
-        },
-        {
-         "defense": "weakness",
-         "damageType": "fire",
-         "value": 15
-        }
-       ],
-       "duration": {
-        "value": 10,
-        "unit": "minute"
-       }
-      }
-     }
-    ]
-   },
-   "rangeText": "touch",
-   "manualFollowups": [
-    "The target's fire-triggered free Dismiss is not yet bound."
-   ]
   },
   {
    "sourceId": "spells:BqJAOPimCq5uCcEJ",
@@ -125212,285 +124179,6 @@
    ]
   },
   {
-   "sourceId": "spells:ilGsyGLGjjIPHbyP",
-   "sourceFingerprint": "4b738854bfe3fb34198497e02da9d0ebe3319e29f85ffe64a4aef3e66513080b",
-   "name": "Embrace the Pit",
-   "publication": "Pathfinder Player Core 2",
-   "baseRank": 3,
-   "cost": 1,
-   "rangeFt": 0,
-   "cantrip": false,
-   "focus": true,
-   "traits": [
-    "concentrate",
-    "focus",
-    "morph",
-    "sorcerer"
-   ],
-   "traditions": [],
-   "target": "self",
-   "targetText": "",
-   "profiles": {
-    "3": [
-     {
-      "primitive": "effect.damage-defense",
-      "input": {
-       "recipient": "recipient",
-       "defenses": [
-        {
-         "defense": "resistance",
-         "damageType": "fire",
-         "value": 5
-        },
-        {
-         "defense": "resistance",
-         "damageType": "poison",
-         "value": 5
-        },
-        {
-         "defense": "resistance",
-         "damageType": "physical",
-         "value": 1,
-         "exceptMaterials": [
-          "silver"
-         ]
-        }
-       ],
-       "duration": {
-        "value": 1,
-        "unit": "minute"
-       }
-      }
-     }
-    ],
-    "4": [
-     {
-      "primitive": "effect.damage-defense",
-      "input": {
-       "recipient": "recipient",
-       "defenses": [
-        {
-         "defense": "resistance",
-         "damageType": "fire",
-         "value": 5
-        },
-        {
-         "defense": "resistance",
-         "damageType": "poison",
-         "value": 5
-        },
-        {
-         "defense": "resistance",
-         "damageType": "physical",
-         "value": 1,
-         "exceptMaterials": [
-          "silver"
-         ]
-        }
-       ],
-       "duration": {
-        "value": 1,
-        "unit": "minute"
-       }
-      }
-     }
-    ],
-    "5": [
-     {
-      "primitive": "effect.damage-defense",
-      "input": {
-       "recipient": "recipient",
-       "defenses": [
-        {
-         "defense": "resistance",
-         "damageType": "fire",
-         "value": 10
-        },
-        {
-         "defense": "resistance",
-         "damageType": "poison",
-         "value": 10
-        },
-        {
-         "defense": "resistance",
-         "damageType": "physical",
-         "value": 3,
-         "exceptMaterials": [
-          "silver"
-         ]
-        }
-       ],
-       "duration": {
-        "value": 1,
-        "unit": "minute"
-       }
-      }
-     }
-    ],
-    "6": [
-     {
-      "primitive": "effect.damage-defense",
-      "input": {
-       "recipient": "recipient",
-       "defenses": [
-        {
-         "defense": "resistance",
-         "damageType": "fire",
-         "value": 10
-        },
-        {
-         "defense": "resistance",
-         "damageType": "poison",
-         "value": 10
-        },
-        {
-         "defense": "resistance",
-         "damageType": "physical",
-         "value": 3,
-         "exceptMaterials": [
-          "silver"
-         ]
-        }
-       ],
-       "duration": {
-        "value": 1,
-        "unit": "minute"
-       }
-      }
-     }
-    ],
-    "7": [
-     {
-      "primitive": "effect.damage-defense",
-      "input": {
-       "recipient": "recipient",
-       "defenses": [
-        {
-         "defense": "resistance",
-         "damageType": "fire",
-         "value": 15
-        },
-        {
-         "defense": "resistance",
-         "damageType": "poison",
-         "value": 15
-        },
-        {
-         "defense": "resistance",
-         "damageType": "physical",
-         "value": 5,
-         "exceptMaterials": [
-          "silver"
-         ]
-        }
-       ],
-       "duration": {
-        "value": 1,
-        "unit": "minute"
-       }
-      }
-     }
-    ],
-    "8": [
-     {
-      "primitive": "effect.damage-defense",
-      "input": {
-       "recipient": "recipient",
-       "defenses": [
-        {
-         "defense": "resistance",
-         "damageType": "fire",
-         "value": 15
-        },
-        {
-         "defense": "resistance",
-         "damageType": "poison",
-         "value": 15
-        },
-        {
-         "defense": "resistance",
-         "damageType": "physical",
-         "value": 5,
-         "exceptMaterials": [
-          "silver"
-         ]
-        }
-       ],
-       "duration": {
-        "value": 1,
-        "unit": "minute"
-       }
-      }
-     }
-    ],
-    "9": [
-     {
-      "primitive": "effect.damage-defense",
-      "input": {
-       "recipient": "recipient",
-       "defenses": [
-        {
-         "defense": "resistance",
-         "damageType": "fire",
-         "value": 20
-        },
-        {
-         "defense": "resistance",
-         "damageType": "poison",
-         "value": 20
-        },
-        {
-         "defense": "resistance",
-         "damageType": "physical",
-         "value": 7,
-         "exceptMaterials": [
-          "silver"
-         ]
-        }
-       ],
-       "duration": {
-        "value": 1,
-        "unit": "minute"
-       }
-      }
-     }
-    ],
-    "10": [
-     {
-      "primitive": "effect.damage-defense",
-      "input": {
-       "recipient": "recipient",
-       "defenses": [
-        {
-         "defense": "resistance",
-         "damageType": "fire",
-         "value": 20
-        },
-        {
-         "defense": "resistance",
-         "damageType": "poison",
-         "value": 20
-        },
-        {
-         "defense": "resistance",
-         "damageType": "physical",
-         "value": 7,
-         "exceptMaterials": [
-          "silver"
-         ]
-        }
-       ],
-       "duration": {
-        "value": 1,
-        "unit": "minute"
-       }
-      }
-     }
-    ]
-   },
-   "rangeText": ""
-  },
-  {
    "sourceId": "spells:VGK9s6LCMMS027zP",
    "sourceFingerprint": "aec89a659cb2be7f3c012cad97b4ee7d46eef654fffc8963bf0f29d03e94ac9f",
    "name": "Confront Selves",
@@ -126966,643 +125654,6 @@
    "manualFollowups": [
     "Initial Fascinated condition only: chosen skill, Recall Knowledge early termination, resulting frightened condition and minimum frightened value are not bound."
    ]
-  },
-  {
-   "sourceId": "spells:KqvqNAfGIE5a9wSv",
-   "sourceFingerprint": "ada0342f35de5f6318bb7897999bed68a0038f641b2e75e23941086056ff4e72",
-   "name": "Heroism",
-   "publication": "Pathfinder Player Core",
-   "baseRank": 3,
-   "cost": 2,
-   "rangeFt": 5,
-   "cantrip": false,
-   "focus": false,
-   "traits": [
-    "concentrate",
-    "manipulate",
-    "mental"
-   ],
-   "traditions": [
-    "divine",
-    "occult"
-   ],
-   "target": "ally",
-   "targetText": "1 creature",
-   "profiles": {
-    "3": [
-     {
-      "primitive": "effect.check-modifier",
-      "input": {
-       "recipient": "recipient",
-       "value": 1,
-       "type": "status",
-       "selector": [
-        "attack rolls",
-        "saving throws",
-        "skill checks",
-        "Perception checks"
-       ],
-       "duration": {
-        "value": 10,
-        "unit": "minute"
-       }
-      }
-     }
-    ],
-    "4": [
-     {
-      "primitive": "effect.check-modifier",
-      "input": {
-       "recipient": "recipient",
-       "value": 1,
-       "type": "status",
-       "selector": [
-        "attack rolls",
-        "saving throws",
-        "skill checks",
-        "Perception checks"
-       ],
-       "duration": {
-        "value": 10,
-        "unit": "minute"
-       }
-      }
-     }
-    ],
-    "5": [
-     {
-      "primitive": "effect.check-modifier",
-      "input": {
-       "recipient": "recipient",
-       "value": 1,
-       "type": "status",
-       "selector": [
-        "attack rolls",
-        "saving throws",
-        "skill checks",
-        "Perception checks"
-       ],
-       "duration": {
-        "value": 10,
-        "unit": "minute"
-       }
-      }
-     }
-    ],
-    "6": [
-     {
-      "primitive": "effect.check-modifier",
-      "input": {
-       "recipient": "recipient",
-       "value": 2,
-       "type": "status",
-       "selector": [
-        "attack rolls",
-        "saving throws",
-        "skill checks",
-        "Perception checks"
-       ],
-       "duration": {
-        "value": 10,
-        "unit": "minute"
-       }
-      }
-     }
-    ],
-    "7": [
-     {
-      "primitive": "effect.check-modifier",
-      "input": {
-       "recipient": "recipient",
-       "value": 2,
-       "type": "status",
-       "selector": [
-        "attack rolls",
-        "saving throws",
-        "skill checks",
-        "Perception checks"
-       ],
-       "duration": {
-        "value": 10,
-        "unit": "minute"
-       }
-      }
-     }
-    ],
-    "8": [
-     {
-      "primitive": "effect.check-modifier",
-      "input": {
-       "recipient": "recipient",
-       "value": 2,
-       "type": "status",
-       "selector": [
-        "attack rolls",
-        "saving throws",
-        "skill checks",
-        "Perception checks"
-       ],
-       "duration": {
-        "value": 10,
-        "unit": "minute"
-       }
-      }
-     }
-    ],
-    "9": [
-     {
-      "primitive": "effect.check-modifier",
-      "input": {
-       "recipient": "recipient",
-       "value": 3,
-       "type": "status",
-       "selector": [
-        "attack rolls",
-        "saving throws",
-        "skill checks",
-        "Perception checks"
-       ],
-       "duration": {
-        "value": 10,
-        "unit": "minute"
-       }
-      }
-     }
-    ],
-    "10": [
-     {
-      "primitive": "effect.check-modifier",
-      "input": {
-       "recipient": "recipient",
-       "value": 3,
-       "type": "status",
-       "selector": [
-        "attack rolls",
-        "saving throws",
-        "skill checks",
-        "Perception checks"
-       ],
-       "duration": {
-        "value": 10,
-        "unit": "minute"
-       }
-      }
-     }
-    ]
-   },
-   "rangeText": "touch",
-   "manualFollowups": [
-    "Lore-specific skill modifiers are not yet projected by the ordinary finite modifier selector."
-   ]
-  },
-  {
-   "sourceId": "spells:gMODOGamz88rgHuf",
-   "sourceFingerprint": "b78c8e36c94aef684c94633c220aab57772940fbe324804f7cf03f69eed05065",
-   "name": "Protection",
-   "publication": "Pathfinder Player Core",
-   "baseRank": 1,
-   "cost": 2,
-   "rangeFt": 5,
-   "cantrip": false,
-   "focus": false,
-   "traits": [
-    "concentrate",
-    "manipulate"
-   ],
-   "traditions": [
-    "divine",
-    "occult"
-   ],
-   "target": "ally",
-   "targetText": "1 willing creature",
-   "profiles": {
-    "1": [
-     {
-      "primitive": "effect.check-modifier",
-      "input": {
-       "recipient": "recipient",
-       "value": 1,
-       "type": "status",
-       "selector": [
-        "AC",
-        "saving throws"
-       ],
-       "duration": {
-        "value": 1,
-        "unit": "minute"
-       }
-      }
-     }
-    ],
-    "2": [
-     {
-      "primitive": "effect.check-modifier",
-      "input": {
-       "recipient": "recipient",
-       "value": 1,
-       "type": "status",
-       "selector": [
-        "AC",
-        "saving throws"
-       ],
-       "duration": {
-        "value": 1,
-        "unit": "minute"
-       }
-      }
-     }
-    ]
-   },
-   "rangeText": "touch"
-  },
-  {
-   "sourceId": "spells:aEM2cttJ2eYcLssW",
-   "sourceFingerprint": "ec3e91bef280481dcbb5c24c8d9544a9830eb2d2cba06a075c28f08d2d8484b8",
-   "name": "Fleet Step",
-   "publication": "Pathfinder Player Core",
-   "baseRank": 1,
-   "cost": 2,
-   "rangeFt": 0,
-   "cantrip": false,
-   "focus": false,
-   "traits": [
-    "concentrate",
-    "manipulate"
-   ],
-   "traditions": [
-    "arcane",
-    "primal"
-   ],
-   "target": "self",
-   "targetText": "",
-   "profiles": {
-    "1": [
-     {
-      "primitive": "effect.check-modifier",
-      "input": {
-       "recipient": "recipient",
-       "value": 30,
-       "type": "status",
-       "selector": [
-        "Speed"
-       ],
-       "duration": {
-        "value": 1,
-        "unit": "minute"
-       }
-      }
-     }
-    ],
-    "2": [
-     {
-      "primitive": "effect.check-modifier",
-      "input": {
-       "recipient": "recipient",
-       "value": 30,
-       "type": "status",
-       "selector": [
-        "Speed"
-       ],
-       "duration": {
-        "value": 1,
-        "unit": "minute"
-       }
-      }
-     }
-    ],
-    "3": [
-     {
-      "primitive": "effect.check-modifier",
-      "input": {
-       "recipient": "recipient",
-       "value": 30,
-       "type": "status",
-       "selector": [
-        "Speed"
-       ],
-       "duration": {
-        "value": 1,
-        "unit": "minute"
-       }
-      }
-     }
-    ],
-    "4": [
-     {
-      "primitive": "effect.check-modifier",
-      "input": {
-       "recipient": "recipient",
-       "value": 30,
-       "type": "status",
-       "selector": [
-        "Speed"
-       ],
-       "duration": {
-        "value": 1,
-        "unit": "minute"
-       }
-      }
-     }
-    ],
-    "5": [
-     {
-      "primitive": "effect.check-modifier",
-      "input": {
-       "recipient": "recipient",
-       "value": 30,
-       "type": "status",
-       "selector": [
-        "Speed"
-       ],
-       "duration": {
-        "value": 1,
-        "unit": "minute"
-       }
-      }
-     }
-    ],
-    "6": [
-     {
-      "primitive": "effect.check-modifier",
-      "input": {
-       "recipient": "recipient",
-       "value": 30,
-       "type": "status",
-       "selector": [
-        "Speed"
-       ],
-       "duration": {
-        "value": 1,
-        "unit": "minute"
-       }
-      }
-     }
-    ],
-    "7": [
-     {
-      "primitive": "effect.check-modifier",
-      "input": {
-       "recipient": "recipient",
-       "value": 30,
-       "type": "status",
-       "selector": [
-        "Speed"
-       ],
-       "duration": {
-        "value": 1,
-        "unit": "minute"
-       }
-      }
-     }
-    ],
-    "8": [
-     {
-      "primitive": "effect.check-modifier",
-      "input": {
-       "recipient": "recipient",
-       "value": 30,
-       "type": "status",
-       "selector": [
-        "Speed"
-       ],
-       "duration": {
-        "value": 1,
-        "unit": "minute"
-       }
-      }
-     }
-    ],
-    "9": [
-     {
-      "primitive": "effect.check-modifier",
-      "input": {
-       "recipient": "recipient",
-       "value": 30,
-       "type": "status",
-       "selector": [
-        "Speed"
-       ],
-       "duration": {
-        "value": 1,
-        "unit": "minute"
-       }
-      }
-     }
-    ],
-    "10": [
-     {
-      "primitive": "effect.check-modifier",
-      "input": {
-       "recipient": "recipient",
-       "value": 30,
-       "type": "status",
-       "selector": [
-        "Speed"
-       ],
-       "duration": {
-        "value": 1,
-        "unit": "minute"
-       }
-      }
-     }
-    ]
-   },
-   "rangeText": ""
-  },
-  {
-   "sourceId": "spells:KcLVELhCUcKXxiKE",
-   "sourceFingerprint": "899e4c51611a3694a98333d23ce1f85f87fd24f11d68ffa5b51806752ef8fe01",
-   "name": "Tailwind",
-   "publication": "Pathfinder Player Core",
-   "baseRank": 1,
-   "cost": 2,
-   "rangeFt": 0,
-   "cantrip": false,
-   "focus": false,
-   "traits": [
-    "air",
-    "concentrate",
-    "manipulate"
-   ],
-   "traditions": [
-    "arcane",
-    "primal"
-   ],
-   "target": "self",
-   "targetText": "",
-   "profiles": {
-    "1": [
-     {
-      "primitive": "effect.check-modifier",
-      "input": {
-       "recipient": "recipient",
-       "value": 10,
-       "type": "status",
-       "selector": [
-        "Speed"
-       ],
-       "duration": {
-        "value": 1,
-        "unit": "hour"
-       }
-      }
-     }
-    ],
-    "2": [
-     {
-      "primitive": "effect.check-modifier",
-      "input": {
-       "recipient": "recipient",
-       "value": 10,
-       "type": "status",
-       "selector": [
-        "Speed"
-       ],
-       "duration": {
-        "value": 8,
-        "unit": "hour"
-       }
-      }
-     }
-    ],
-    "3": [
-     {
-      "primitive": "effect.check-modifier",
-      "input": {
-       "recipient": "recipient",
-       "value": 10,
-       "type": "status",
-       "selector": [
-        "Speed"
-       ],
-       "duration": {
-        "value": 8,
-        "unit": "hour"
-       }
-      }
-     }
-    ],
-    "4": [
-     {
-      "primitive": "effect.check-modifier",
-      "input": {
-       "recipient": "recipient",
-       "value": 10,
-       "type": "status",
-       "selector": [
-        "Speed"
-       ],
-       "duration": {
-        "value": 8,
-        "unit": "hour"
-       }
-      }
-     }
-    ],
-    "5": [
-     {
-      "primitive": "effect.check-modifier",
-      "input": {
-       "recipient": "recipient",
-       "value": 10,
-       "type": "status",
-       "selector": [
-        "Speed"
-       ],
-       "duration": {
-        "value": 8,
-        "unit": "hour"
-       }
-      }
-     }
-    ],
-    "6": [
-     {
-      "primitive": "effect.check-modifier",
-      "input": {
-       "recipient": "recipient",
-       "value": 10,
-       "type": "status",
-       "selector": [
-        "Speed"
-       ],
-       "duration": {
-        "value": 8,
-        "unit": "hour"
-       }
-      }
-     }
-    ],
-    "7": [
-     {
-      "primitive": "effect.check-modifier",
-      "input": {
-       "recipient": "recipient",
-       "value": 10,
-       "type": "status",
-       "selector": [
-        "Speed"
-       ],
-       "duration": {
-        "value": 8,
-        "unit": "hour"
-       }
-      }
-     }
-    ],
-    "8": [
-     {
-      "primitive": "effect.check-modifier",
-      "input": {
-       "recipient": "recipient",
-       "value": 10,
-       "type": "status",
-       "selector": [
-        "Speed"
-       ],
-       "duration": {
-        "value": 8,
-        "unit": "hour"
-       }
-      }
-     }
-    ],
-    "9": [
-     {
-      "primitive": "effect.check-modifier",
-      "input": {
-       "recipient": "recipient",
-       "value": 10,
-       "type": "status",
-       "selector": [
-        "Speed"
-       ],
-       "duration": {
-        "value": 8,
-        "unit": "hour"
-       }
-      }
-     }
-    ],
-    "10": [
-     {
-      "primitive": "effect.check-modifier",
-      "input": {
-       "recipient": "recipient",
-       "value": 10,
-       "type": "status",
-       "selector": [
-        "Speed"
-       ],
-       "duration": {
-        "value": 8,
-        "unit": "hour"
-       }
-      }
-     }
-    ]
-   },
-   "rangeText": ""
   },
   {
    "sourceId": "spells:zDJS8E66UI0himqV",
@@ -146589,6 +144640,1321 @@
     ]
    },
    "skillDiversion": true
+  },
+  {
+   "sourceId": "spells:YWrfKetOqDwVFut7",
+   "sourceFingerprint": "7609e71ea56bc6d7e10eb9aa0f0b6dd8b49e36dd871ecc5afd3d893019c089d3",
+   "name": "Oaken Resilience",
+   "publication": "Pathfinder Player Core",
+   "baseRank": 2,
+   "cost": 2,
+   "rangeFt": 5,
+   "cantrip": false,
+   "focus": false,
+   "traits": [
+    "concentrate",
+    "manipulate",
+    "plant",
+    "wood"
+   ],
+   "traditions": [
+    "arcane",
+    "primal"
+   ],
+   "target": "ally",
+   "targetText": "1 willing creature",
+   "profiles": {
+    "2": [
+     {
+      "primitive": "effect.damage-defense",
+      "input": {
+       "recipient": "recipient",
+       "defenses": [
+        {
+         "defense": "resistance",
+         "damageType": "bludgeoning",
+         "value": 2
+        },
+        {
+         "defense": "resistance",
+         "damageType": "piercing",
+         "value": 2
+        },
+        {
+         "defense": "weakness",
+         "damageType": "fire",
+         "value": 3
+        }
+       ],
+       "duration": {
+        "value": 100,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "3": [
+     {
+      "primitive": "effect.damage-defense",
+      "input": {
+       "recipient": "recipient",
+       "defenses": [
+        {
+         "defense": "resistance",
+         "damageType": "bludgeoning",
+         "value": 2
+        },
+        {
+         "defense": "resistance",
+         "damageType": "piercing",
+         "value": 2
+        },
+        {
+         "defense": "weakness",
+         "damageType": "fire",
+         "value": 3
+        }
+       ],
+       "duration": {
+        "value": 100,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "4": [
+     {
+      "primitive": "effect.damage-defense",
+      "input": {
+       "recipient": "recipient",
+       "defenses": [
+        {
+         "defense": "resistance",
+         "damageType": "bludgeoning",
+         "value": 4
+        },
+        {
+         "defense": "resistance",
+         "damageType": "piercing",
+         "value": 4
+        },
+        {
+         "defense": "weakness",
+         "damageType": "fire",
+         "value": 6
+        }
+       ],
+       "duration": {
+        "value": 100,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "effect.damage-defense",
+      "input": {
+       "recipient": "recipient",
+       "defenses": [
+        {
+         "defense": "resistance",
+         "damageType": "bludgeoning",
+         "value": 4
+        },
+        {
+         "defense": "resistance",
+         "damageType": "piercing",
+         "value": 4
+        },
+        {
+         "defense": "weakness",
+         "damageType": "fire",
+         "value": 6
+        }
+       ],
+       "duration": {
+        "value": 100,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "effect.damage-defense",
+      "input": {
+       "recipient": "recipient",
+       "defenses": [
+        {
+         "defense": "resistance",
+         "damageType": "bludgeoning",
+         "value": 6
+        },
+        {
+         "defense": "resistance",
+         "damageType": "piercing",
+         "value": 6
+        },
+        {
+         "defense": "weakness",
+         "damageType": "fire",
+         "value": 9
+        }
+       ],
+       "duration": {
+        "value": 100,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "effect.damage-defense",
+      "input": {
+       "recipient": "recipient",
+       "defenses": [
+        {
+         "defense": "resistance",
+         "damageType": "bludgeoning",
+         "value": 6
+        },
+        {
+         "defense": "resistance",
+         "damageType": "piercing",
+         "value": 6
+        },
+        {
+         "defense": "weakness",
+         "damageType": "fire",
+         "value": 9
+        }
+       ],
+       "duration": {
+        "value": 100,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "effect.damage-defense",
+      "input": {
+       "recipient": "recipient",
+       "defenses": [
+        {
+         "defense": "resistance",
+         "damageType": "bludgeoning",
+         "value": 8
+        },
+        {
+         "defense": "resistance",
+         "damageType": "piercing",
+         "value": 8
+        },
+        {
+         "defense": "weakness",
+         "damageType": "fire",
+         "value": 12
+        }
+       ],
+       "duration": {
+        "value": 100,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "effect.damage-defense",
+      "input": {
+       "recipient": "recipient",
+       "defenses": [
+        {
+         "defense": "resistance",
+         "damageType": "bludgeoning",
+         "value": 8
+        },
+        {
+         "defense": "resistance",
+         "damageType": "piercing",
+         "value": 8
+        },
+        {
+         "defense": "weakness",
+         "damageType": "fire",
+         "value": 12
+        }
+       ],
+       "duration": {
+        "value": 100,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "effect.damage-defense",
+      "input": {
+       "recipient": "recipient",
+       "defenses": [
+        {
+         "defense": "resistance",
+         "damageType": "bludgeoning",
+         "value": 10
+        },
+        {
+         "defense": "resistance",
+         "damageType": "piercing",
+         "value": 10
+        },
+        {
+         "defense": "weakness",
+         "damageType": "fire",
+         "value": 15
+        }
+       ],
+       "duration": {
+        "value": 100,
+        "unit": "round"
+       }
+      }
+     }
+    ]
+   },
+   "rangeText": "touch",
+   "manualFollowups": [
+    "After the target takes fire damage, it can Dismiss the spell as a free action triggered by taking the damage; doing so doesn't reduce the fire damage the target was dealt."
+   ]
+  },
+  {
+   "sourceId": "spells:ilGsyGLGjjIPHbyP",
+   "sourceFingerprint": "4b738854bfe3fb34198497e02da9d0ebe3319e29f85ffe64a4aef3e66513080b",
+   "name": "Embrace the Pit",
+   "publication": "Pathfinder Player Core 2",
+   "baseRank": 3,
+   "cost": 1,
+   "rangeFt": 0,
+   "cantrip": false,
+   "focus": true,
+   "traits": [
+    "concentrate",
+    "focus",
+    "morph",
+    "sorcerer"
+   ],
+   "traditions": [],
+   "target": "self",
+   "targetText": "",
+   "profiles": {
+    "3": [
+     {
+      "primitive": "effect.damage-defense",
+      "input": {
+       "recipient": "recipient",
+       "defenses": [
+        {
+         "defense": "resistance",
+         "damageType": "fire",
+         "value": 5
+        },
+        {
+         "defense": "resistance",
+         "damageType": "poison",
+         "value": 5
+        },
+        {
+         "defense": "resistance",
+         "damageType": "physical",
+         "value": 1,
+         "exceptMaterials": [
+          "silver"
+         ]
+        }
+       ],
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "4": [
+     {
+      "primitive": "effect.damage-defense",
+      "input": {
+       "recipient": "recipient",
+       "defenses": [
+        {
+         "defense": "resistance",
+         "damageType": "fire",
+         "value": 5
+        },
+        {
+         "defense": "resistance",
+         "damageType": "poison",
+         "value": 5
+        },
+        {
+         "defense": "resistance",
+         "damageType": "physical",
+         "value": 1,
+         "exceptMaterials": [
+          "silver"
+         ]
+        }
+       ],
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "effect.damage-defense",
+      "input": {
+       "recipient": "recipient",
+       "defenses": [
+        {
+         "defense": "resistance",
+         "damageType": "fire",
+         "value": 10
+        },
+        {
+         "defense": "resistance",
+         "damageType": "poison",
+         "value": 10
+        },
+        {
+         "defense": "resistance",
+         "damageType": "physical",
+         "value": 3,
+         "exceptMaterials": [
+          "silver"
+         ]
+        }
+       ],
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "effect.damage-defense",
+      "input": {
+       "recipient": "recipient",
+       "defenses": [
+        {
+         "defense": "resistance",
+         "damageType": "fire",
+         "value": 10
+        },
+        {
+         "defense": "resistance",
+         "damageType": "poison",
+         "value": 10
+        },
+        {
+         "defense": "resistance",
+         "damageType": "physical",
+         "value": 3,
+         "exceptMaterials": [
+          "silver"
+         ]
+        }
+       ],
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "effect.damage-defense",
+      "input": {
+       "recipient": "recipient",
+       "defenses": [
+        {
+         "defense": "resistance",
+         "damageType": "fire",
+         "value": 15
+        },
+        {
+         "defense": "resistance",
+         "damageType": "poison",
+         "value": 15
+        },
+        {
+         "defense": "resistance",
+         "damageType": "physical",
+         "value": 5,
+         "exceptMaterials": [
+          "silver"
+         ]
+        }
+       ],
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "effect.damage-defense",
+      "input": {
+       "recipient": "recipient",
+       "defenses": [
+        {
+         "defense": "resistance",
+         "damageType": "fire",
+         "value": 15
+        },
+        {
+         "defense": "resistance",
+         "damageType": "poison",
+         "value": 15
+        },
+        {
+         "defense": "resistance",
+         "damageType": "physical",
+         "value": 5,
+         "exceptMaterials": [
+          "silver"
+         ]
+        }
+       ],
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "effect.damage-defense",
+      "input": {
+       "recipient": "recipient",
+       "defenses": [
+        {
+         "defense": "resistance",
+         "damageType": "fire",
+         "value": 20
+        },
+        {
+         "defense": "resistance",
+         "damageType": "poison",
+         "value": 20
+        },
+        {
+         "defense": "resistance",
+         "damageType": "physical",
+         "value": 7,
+         "exceptMaterials": [
+          "silver"
+         ]
+        }
+       ],
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "effect.damage-defense",
+      "input": {
+       "recipient": "recipient",
+       "defenses": [
+        {
+         "defense": "resistance",
+         "damageType": "fire",
+         "value": 20
+        },
+        {
+         "defense": "resistance",
+         "damageType": "poison",
+         "value": 20
+        },
+        {
+         "defense": "resistance",
+         "damageType": "physical",
+         "value": 7,
+         "exceptMaterials": [
+          "silver"
+         ]
+        }
+       ],
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ]
+   },
+   "rangeText": "",
+   "manualFollowups": [
+    "Conflicts with other morph effects are not checked."
+   ]
+  },
+  {
+   "sourceId": "spells:pSNLufPPsReKQtJR",
+   "sourceFingerprint": "75fefdf8ded4bb7ae8d58ce6f678ea9bf0eb6196f59cf86c04d78faca4aecec5",
+   "name": "Armor of Bones",
+   "publication": "Pathfinder Player Core 2",
+   "baseRank": 3,
+   "cost": 1,
+   "rangeFt": 0,
+   "cantrip": false,
+   "focus": true,
+   "traits": [
+    "focus",
+    "manipulate",
+    "oracle"
+   ],
+   "traditions": [],
+   "target": "self",
+   "targetText": "",
+   "profiles": {
+    "3": [
+     {
+      "primitive": "effect.damage-defense",
+      "input": {
+       "recipient": "recipient",
+       "defenses": [
+        {
+         "defense": "resistance",
+         "damageType": "cold",
+         "value": 3
+        },
+        {
+         "defense": "resistance",
+         "damageType": "electricity",
+         "value": 3
+        },
+        {
+         "defense": "resistance",
+         "damageType": "fire",
+         "value": 3
+        },
+        {
+         "defense": "resistance",
+         "damageType": "piercing",
+         "value": 3
+        },
+        {
+         "defense": "resistance",
+         "damageType": "slashing",
+         "value": 3
+        }
+       ],
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "4": [
+     {
+      "primitive": "effect.damage-defense",
+      "input": {
+       "recipient": "recipient",
+       "defenses": [
+        {
+         "defense": "resistance",
+         "damageType": "cold",
+         "value": 4
+        },
+        {
+         "defense": "resistance",
+         "damageType": "electricity",
+         "value": 4
+        },
+        {
+         "defense": "resistance",
+         "damageType": "fire",
+         "value": 4
+        },
+        {
+         "defense": "resistance",
+         "damageType": "piercing",
+         "value": 4
+        },
+        {
+         "defense": "resistance",
+         "damageType": "slashing",
+         "value": 4
+        }
+       ],
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "effect.damage-defense",
+      "input": {
+       "recipient": "recipient",
+       "defenses": [
+        {
+         "defense": "resistance",
+         "damageType": "cold",
+         "value": 5
+        },
+        {
+         "defense": "resistance",
+         "damageType": "electricity",
+         "value": 5
+        },
+        {
+         "defense": "resistance",
+         "damageType": "fire",
+         "value": 5
+        },
+        {
+         "defense": "resistance",
+         "damageType": "piercing",
+         "value": 5
+        },
+        {
+         "defense": "resistance",
+         "damageType": "slashing",
+         "value": 5
+        }
+       ],
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "effect.damage-defense",
+      "input": {
+       "recipient": "recipient",
+       "defenses": [
+        {
+         "defense": "resistance",
+         "damageType": "cold",
+         "value": 6
+        },
+        {
+         "defense": "resistance",
+         "damageType": "electricity",
+         "value": 6
+        },
+        {
+         "defense": "resistance",
+         "damageType": "fire",
+         "value": 6
+        },
+        {
+         "defense": "resistance",
+         "damageType": "piercing",
+         "value": 6
+        },
+        {
+         "defense": "resistance",
+         "damageType": "slashing",
+         "value": 6
+        }
+       ],
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "effect.damage-defense",
+      "input": {
+       "recipient": "recipient",
+       "defenses": [
+        {
+         "defense": "resistance",
+         "damageType": "cold",
+         "value": 7
+        },
+        {
+         "defense": "resistance",
+         "damageType": "electricity",
+         "value": 7
+        },
+        {
+         "defense": "resistance",
+         "damageType": "fire",
+         "value": 7
+        },
+        {
+         "defense": "resistance",
+         "damageType": "piercing",
+         "value": 7
+        },
+        {
+         "defense": "resistance",
+         "damageType": "slashing",
+         "value": 7
+        }
+       ],
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "effect.damage-defense",
+      "input": {
+       "recipient": "recipient",
+       "defenses": [
+        {
+         "defense": "resistance",
+         "damageType": "cold",
+         "value": 8
+        },
+        {
+         "defense": "resistance",
+         "damageType": "electricity",
+         "value": 8
+        },
+        {
+         "defense": "resistance",
+         "damageType": "fire",
+         "value": 8
+        },
+        {
+         "defense": "resistance",
+         "damageType": "piercing",
+         "value": 8
+        },
+        {
+         "defense": "resistance",
+         "damageType": "slashing",
+         "value": 8
+        }
+       ],
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "effect.damage-defense",
+      "input": {
+       "recipient": "recipient",
+       "defenses": [
+        {
+         "defense": "resistance",
+         "damageType": "cold",
+         "value": 9
+        },
+        {
+         "defense": "resistance",
+         "damageType": "electricity",
+         "value": 9
+        },
+        {
+         "defense": "resistance",
+         "damageType": "fire",
+         "value": 9
+        },
+        {
+         "defense": "resistance",
+         "damageType": "piercing",
+         "value": 9
+        },
+        {
+         "defense": "resistance",
+         "damageType": "slashing",
+         "value": 9
+        }
+       ],
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "effect.damage-defense",
+      "input": {
+       "recipient": "recipient",
+       "defenses": [
+        {
+         "defense": "resistance",
+         "damageType": "cold",
+         "value": 10
+        },
+        {
+         "defense": "resistance",
+         "damageType": "electricity",
+         "value": 10
+        },
+        {
+         "defense": "resistance",
+         "damageType": "fire",
+         "value": 10
+        },
+        {
+         "defense": "resistance",
+         "damageType": "piercing",
+         "value": 10
+        },
+        {
+         "defense": "resistance",
+         "damageType": "slashing",
+         "value": 10
+        }
+       ],
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ]
+   },
+   "rangeText": ""
+  },
+  {
+   "sourceId": "spells:qt35NBcFwQDGdNFO",
+   "sourceFingerprint": "8d09704efba8d3faff2ee8fc9055c425011f81c917d8fd6bd45f8c38ebcadbdd",
+   "name": "Blessing of Vigor",
+   "publication": "Pathfinder Impossible Magic",
+   "baseRank": 1,
+   "cost": 2,
+   "rangeFt": 30,
+   "cantrip": false,
+   "focus": false,
+   "traits": [
+    "concentrate",
+    "healing",
+    "manipulate",
+    "vitality"
+   ],
+   "traditions": [
+    "divine"
+   ],
+   "target": "ally",
+   "targetText": "you or 1 ally",
+   "profiles": {
+    "1": [
+     {
+      "primitive": "effect.recurring-healing",
+      "input": {
+       "recipient": "recipient",
+       "amount": 3,
+       "eligibility": "living",
+       "duration": {
+        "value": 3,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "2": [
+     {
+      "primitive": "effect.recurring-healing",
+      "input": {
+       "recipient": "recipient",
+       "amount": 6,
+       "eligibility": "living",
+       "duration": {
+        "value": 3,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "3": [
+     {
+      "primitive": "effect.recurring-healing",
+      "input": {
+       "recipient": "recipient",
+       "amount": 9,
+       "eligibility": "living",
+       "duration": {
+        "value": 3,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "4": [
+     {
+      "primitive": "effect.recurring-healing",
+      "input": {
+       "recipient": "recipient",
+       "amount": 12,
+       "eligibility": "living",
+       "duration": {
+        "value": 3,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "effect.recurring-healing",
+      "input": {
+       "recipient": "recipient",
+       "amount": 15,
+       "eligibility": "living",
+       "duration": {
+        "value": 3,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "effect.recurring-healing",
+      "input": {
+       "recipient": "recipient",
+       "amount": 18,
+       "eligibility": "living",
+       "duration": {
+        "value": 3,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "effect.recurring-healing",
+      "input": {
+       "recipient": "recipient",
+       "amount": 21,
+       "eligibility": "living",
+       "duration": {
+        "value": 3,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "effect.recurring-healing",
+      "input": {
+       "recipient": "recipient",
+       "amount": 24,
+       "eligibility": "living",
+       "duration": {
+        "value": 3,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "effect.recurring-healing",
+      "input": {
+       "recipient": "recipient",
+       "amount": 27,
+       "eligibility": "living",
+       "duration": {
+        "value": 3,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "effect.recurring-healing",
+      "input": {
+       "recipient": "recipient",
+       "amount": 30,
+       "eligibility": "living",
+       "duration": {
+        "value": 3,
+        "unit": "round"
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "sourceId": "spells:qzsQmpiQodHBBWYI",
+   "sourceFingerprint": "a36b17689847526894b46a3e3cef30d7c88254033a8ae67d1cc5eeb034d8b0aa",
+   "name": "Malignant Sustenance",
+   "publication": "Pathfinder Player Core",
+   "baseRank": 4,
+   "cost": 2,
+   "rangeFt": 5,
+   "cantrip": false,
+   "focus": true,
+   "traits": [
+    "cleric",
+    "concentrate",
+    "focus",
+    "manipulate",
+    "void"
+   ],
+   "traditions": [],
+   "target": "ally",
+   "targetText": "1 willing undead creature",
+   "profiles": {
+    "4": [
+     {
+      "primitive": "effect.recurring-healing",
+      "input": {
+       "recipient": "recipient",
+       "amount": 7,
+       "eligibility": "undead",
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "effect.recurring-healing",
+      "input": {
+       "recipient": "recipient",
+       "amount": 9,
+       "eligibility": "undead",
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "effect.recurring-healing",
+      "input": {
+       "recipient": "recipient",
+       "amount": 11,
+       "eligibility": "undead",
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "effect.recurring-healing",
+      "input": {
+       "recipient": "recipient",
+       "amount": 13,
+       "eligibility": "undead",
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "effect.recurring-healing",
+      "input": {
+       "recipient": "recipient",
+       "amount": 15,
+       "eligibility": "undead",
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "effect.recurring-healing",
+      "input": {
+       "recipient": "recipient",
+       "amount": 17,
+       "eligibility": "undead",
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "effect.recurring-healing",
+      "input": {
+       "recipient": "recipient",
+       "amount": 19,
+       "eligibility": "undead",
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ]
+   },
+   "rangeText": "touch"
+  },
+  {
+   "sourceId": "spells:tBC1QmB33KWIuBFX",
+   "sourceFingerprint": "56181593754e93c4dcb7bf74bb38463705317029a4f68c35f10b2b9625811e14",
+   "name": "Spiritual Renewal",
+   "publication": "Pathfinder Lost Omens Shining Kingdoms",
+   "baseRank": 4,
+   "cost": 2,
+   "rangeFt": 5,
+   "cantrip": false,
+   "focus": false,
+   "traits": [
+    "concentrate",
+    "healing",
+    "manipulate",
+    "vitality"
+   ],
+   "traditions": [
+    "divine"
+   ],
+   "target": "ally",
+   "targetText": "1 living creature",
+   "profiles": {
+    "4": [
+     {
+      "primitive": "effect.recurring-healing",
+      "input": {
+       "recipient": "recipient",
+       "amount": 8,
+       "eligibility": "living",
+       "duration": {
+        "value": 4,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "effect.recurring-healing",
+      "input": {
+       "recipient": "recipient",
+       "amount": 10,
+       "eligibility": "living",
+       "duration": {
+        "value": 4,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "effect.recurring-healing",
+      "input": {
+       "recipient": "recipient",
+       "amount": 12,
+       "eligibility": "living",
+       "duration": {
+        "value": 4,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "effect.recurring-healing",
+      "input": {
+       "recipient": "recipient",
+       "amount": 14,
+       "eligibility": "living",
+       "duration": {
+        "value": 4,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "effect.recurring-healing",
+      "input": {
+       "recipient": "recipient",
+       "amount": 16,
+       "eligibility": "living",
+       "duration": {
+        "value": 4,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "effect.recurring-healing",
+      "input": {
+       "recipient": "recipient",
+       "amount": 18,
+       "eligibility": "living",
+       "duration": {
+        "value": 4,
+        "unit": "round"
+       }
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "effect.recurring-healing",
+      "input": {
+       "recipient": "recipient",
+       "amount": 20,
+       "eligibility": "living",
+       "duration": {
+        "value": 4,
+        "unit": "round"
+       }
+      }
+     }
+    ]
+   },
+   "rangeText": "touch"
   }
  ]
 }
