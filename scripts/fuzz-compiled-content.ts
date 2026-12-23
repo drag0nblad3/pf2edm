@@ -14,15 +14,19 @@ import {RuleRegistry} from '../src/lib/rules/core/ruleRegistry';
 import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
 import {actorDistanceFact,selfWoundedFact,damageTypeOption,naturalReachOption,targetTraitOption,triggerOptions} from '../src/lib/rules/core/triggerOptions.mjs';
 import {checkUseEntry} from './fuzz-use-entries';
+import {checkSpellheartEntry} from './fuzz-spellheart-entries';
+import {spellheartUsage} from '../src/lib/rules/imports/spellheartRules';
 import {playsWhileWorn} from '../src/lib/rules/imports/wornRules';
 import { archiveDocs, archiveGlossary, awaitingVerification, compileDocs, isExcluded, isWorn, plain, playsConstantly, runtimeEntries, runtimeFile, serializeEntries, sourceKind, type EntryOverrides, type SourceDoc, isUnplayedClause } from './compile-entries';
 import {checkBombEntry} from './fuzz-bomb-entries';
 import {checkLightEntry} from './fuzz-light-entries';
 import {checkRuneEntry} from './fuzz-rune-entries';
 import {checkCreatureBlock,checkDefenseEntry} from './fuzz-defense-entries';
+import {checkAmmunitionEntry} from './fuzz-ammunition-entries';
 import {checkCoatingEntry} from './fuzz-coating-entries';
 import {checkConstantEntry} from './fuzz-constant-entries';
 import {checkPassiveRules} from './fuzz-passive-rules';
+import {checkItemActivity} from './fuzz-item-activities';
 import {checkItemEntry} from './fuzz-item-entries';
 import {checkPoisonEntry} from './fuzz-poison-entries';
 import {checkFlightEntry} from './fuzz-flight-entries';
@@ -58,13 +62,15 @@ function unknownNames(p:Predicate|undefined):string[]{
  return 'fact' in p?[p.fact]:[];
 }
 /** A consumable's Activate line, read without the compiler's grammar. */
-function publishedUse(system:SourceDoc['system']):{actions:number;reaction:number;traits:string[]}{
+function publishedUse(system:SourceDoc['system'],explodes=false):{actions:number;reaction:number;traits:string[]}{
  // A potion or lozenge without the line is used with one Interact action.
  if(!/<strong>\s*Activat/.test(String(system.description?.value??''))&&system.traits?.value?.some((t:string)=>t==='potion'||t==='lozenge'))return {actions:1,reaction:0,traits:['manipulate']};
  const line=/<strong>\s*Activate\s*<\/strong>(.*?)<\/p>/s.exec(String(system.description?.value??''))?.[1].replace(/<[^>]*>/g,' ').toLowerCase()??'';
  const glyph=line.trim()[0],words=line.match(/[a-z]{4,}/g)??[];
- return {actions:({a:1,d:2,t:3} as Record<string,number>)[glyph]??(Number(glyph)||0),reaction:glyph==='r'?1:0,
-  traits:words.map(w=>w==='interact'?'manipulate':w==='envision'?'concentrate':w)};
+ // Readied with this action, then hurled with another; the blast has traits of its own.
+ const text=plain(String(system.description?.value??'')),hurled=explodes&&/hurls [\w ]+ \((?:an|another) Interact action\)/.test(text)?1:0,blast=(explodes?/explodes in [^.]*, which has the (\w+)(?: and (\w+))? traits?/.exec(text):null)?.slice(1).filter(Boolean)??[];
+ return {actions:hurled+(({a:1,d:2,t:3} as Record<string,number>)[glyph]??(Number(glyph)||0)),reaction:glyph==='r'?1:0,
+  traits:[...blast,...words].map(w=>w==='interact'?'manipulate':w==='envision'?'concentrate':w)};
 }
 /** References and published debits, read again from the source document. */
 export function checkReferences(entry:CompiledEntry,doc:SourceDoc):string[]{
@@ -78,7 +84,7 @@ export function checkReferences(entry:CompiledEntry,doc:SourceDoc):string[]{
   if(pool.max!==published)fail('pool size is not the published one');
  }
  for(const action of entry.actions){
-  const kind=system.actionType?.value,use=kind===undefined&&doc.type==='consumable'?publishedUse(system):undefined,spent=(resource:string)=>action.costs.filter(c=>c.resource===resource).reduce((n,c)=>n+c.amount,0);
+  const kind=system.actionType?.value,use=kind===undefined&&(doc.type==='consumable'||doc.type==='ammo')?publishedUse(system,action.effects[0]?.type==='save.activity'):undefined,spent=(resource:string)=>action.costs.filter(c=>c.resource===resource).reduce((n,c)=>n+c.amount,0);
   if(spent('reaction')!==(use?.reaction??(kind==='reaction'?1:0)))fail('reaction cost differs from the source');
   if(spent('actions')!==(use?.actions??(doc.type==='spell'?Number(system.time?.value):kind==='action'?system.actions?.value??0:0)))fail('action cost differs from the source');
   for(const c of action.costs)if(!['actions','reaction'].includes(c.resource)&&!pools.has(c.resource))fail('cost names a missing pool '+c.resource);
@@ -159,8 +165,9 @@ export const isExecutable=(e:CompiledEntry)=>e.actions.some(a=>a.automation==='a
 export const sourceParts=(d:SourceDoc):SourceDoc[]=>d.type==='npc'||d.type==='hazard'?[d,...(d.items??[]).filter(i=>i.type==='action')]:[d];
 export function playEntry(e:CompiledEntry,d:SourceDoc,seed:number,trials:number,runtime:readonly CompiledEntry[],effects:readonly SourceDoc[]):EntryPlay{
  const effect=e.actions[0].effects[0].type,rng=entryRandom(seed,e.sourceId);
+ if(spellheartUsage(e.worn?.usage))return checkSpellheartEntry(runtime.find(r=>r.sourceId===e.sourceId),d);
  if(e.worn)return checkUseEntry(runtime.find(r=>r.sourceId===e.sourceId),d,rng);
- return effect==='snare.set'?checkSnareEntry(e,d,rng,trials*3):effect==='spell.timed-benefit'?checkSpellEntry(e,d,rng,trials,effects):effect==='spell.save'?checkSpellSaveEntry(e,d,rng,trials):effect==='strike.maneuver'?checkManeuverEntry(e,d,rng,Math.ceil(trials/4)):effect==='movement.fly'?checkFlightEntry(e,rng,trials):effect==='save.activity'?checkSaveEntry(e,d,rng,Math.ceil(trials/4)):effect==='affliction.expose'?runtime.some(r=>r.sourceId===e.sourceId)?checkPoisonEntry(e,d,rng,Math.ceil(trials/2)):{trials:0,accepted:0,disrupted:0,gaps:['poison has no live delivery'],failures:[]}:e.sourceKind==='item'&&effect==='reaction.survive'?checkSurvivalTalisman(e,d,rng,trials*2):effect==='talisman.movement'?checkMovementTalisman(e,d,rng,trials,effects):['weapon.property-rune','weapon.damage-bonus','weapon.material'].includes(effect)?checkLastingTalisman(e,d,rng,trials*2,effects):weaponTalismanEffects.includes(effect)?checkTalismanEntry(e,d,rng,Math.ceil(trials/2),effects):effect==='item.treatment'?checkTreatmentEntry(e,d,rng,trials,effects):effect==='item.mutagen'?checkMutagenEntry(e,d,rng,Math.ceil(trials/2),effects):effect==='item.counteract'?checkCounteractEntry(e,d,rng,trials):effect==='strike.bomb'?checkBombEntry(e,d,rng,trials):effect==='item.rune'?checkRuneEntry(e,d,rng,trials):effect==='item.light'?checkLightEntry(e,d,rng,Math.ceil(trials/2)):effect==='item.utility'?checkUtilityEntry(e,d,rng,Math.ceil(trials/2)):effect==='item.coating'?checkCoatingEntry(e,d,rng,trials,effects):e.sourceKind==='item'?checkItemEntry(e,d,rng,trials,e,effects):effect==='reaction.survive'?(e.sourceKind==='creature'?checkCreatureSurvival:checkSurvivalEntry)(e,rng,trials):effect==='reaction.shield-block'&&e.sourceId.includes('/item:')?checkCreatureBlock(e,rng,trials):['reaction.raise-shield','reaction.shield-block'].includes(effect)||effect==='reaction.check-modifier'&&!e.sourceId.includes('/item:')?checkPlayerDefense(e,rng,trials):effect==='reaction.check-modifier'?checkDefenseEntry(e,rng,trials):checkReactionEntry(e,runtime,rng,trials);
+ return effect==='snare.set'?checkSnareEntry(e,d,rng,trials*3):effect==='spell.timed-benefit'?checkSpellEntry(e,d,rng,trials,effects):effect==='spell.save'?checkSpellSaveEntry(e,d,rng,trials):effect==='strike.maneuver'?checkManeuverEntry(e,d,rng,Math.ceil(trials/4)):effect==='movement.fly'?checkFlightEntry(e,rng,trials):effect==='save.activity'&&e.sourceKind==='item'?checkItemActivity(e,d,rng,effects,Math.ceil(trials/4)):effect==='save.activity'?checkSaveEntry(e,d,rng,Math.ceil(trials/4)):effect==='affliction.expose'?runtime.some(r=>r.sourceId===e.sourceId)?checkPoisonEntry(e,d,rng,Math.ceil(trials/2)):{trials:0,accepted:0,disrupted:0,gaps:['poison has no live delivery'],failures:[]}:e.sourceKind==='item'&&effect==='reaction.survive'?checkSurvivalTalisman(e,d,rng,trials*2):effect==='talisman.movement'?checkMovementTalisman(e,d,rng,trials,effects):effect==='item.ammunition'?checkAmmunitionEntry(e,d,rng,trials):['weapon.property-rune','weapon.damage-bonus','weapon.material'].includes(effect)?checkLastingTalisman(e,d,rng,trials*2,effects):weaponTalismanEffects.includes(effect)?checkTalismanEntry(e,d,rng,Math.ceil(trials/2),effects):effect==='item.treatment'?checkTreatmentEntry(e,d,rng,trials,effects):effect==='item.mutagen'?checkMutagenEntry(e,d,rng,Math.ceil(trials/2),effects):effect==='item.counteract'?checkCounteractEntry(e,d,rng,trials):effect==='strike.bomb'?checkBombEntry(e,d,rng,trials):effect==='item.rune'?checkRuneEntry(e,d,rng,trials):effect==='item.light'?checkLightEntry(e,d,rng,Math.ceil(trials/2)):effect==='item.utility'?checkUtilityEntry(e,d,rng,Math.ceil(trials/2)):effect==='item.coating'?checkCoatingEntry(e,d,rng,trials,effects):e.sourceKind==='item'?checkItemEntry(e,d,rng,trials,e,effects):effect==='reaction.survive'?(e.sourceKind==='creature'?checkCreatureSurvival:checkSurvivalEntry)(e,rng,trials):effect==='reaction.shield-block'&&e.sourceId.includes('/item:')?checkCreatureBlock(e,rng,trials):['reaction.raise-shield','reaction.shield-block'].includes(effect)||effect==='reaction.check-modifier'&&!e.sourceId.includes('/item:')?checkPlayerDefense(e,rng,trials):effect==='reaction.check-modifier'?checkDefenseEntry(e,rng,trials):checkReactionEntry(e,runtime,rng,trials);
 }
 export function fuzz(docs:readonly SourceDoc[],entries:readonly CompiledEntry[],seed=1,trials=96,corrections:EntryOverrides=overrideFile.entries as EntryOverrides,played?:ReadonlyMap<string,EntryPlay>):FuzzReport{
  const byId=new Map(entries.map(e=>[e.sourceId,e])),runtime=runtimeEntries(entries),failures:string[]=[...checkManualRefusal(entries)];
@@ -184,14 +191,19 @@ export function fuzz(docs:readonly SourceDoc[],entries:readonly CompiledEntry[],
     if(r.gap)gaps[r.gap]=(gaps[r.gap]??0)+1;
     else if(!r.failures.length){constant.verified.push(e.sourceId);verified.add(e.sourceId);}
    }
-  }else if(e.rules.length){
+  }else if(e.rules.length&&!spellheartUsage(e.worn?.usage)){
    // Worn rules are compared after the reviewed corrections; the check below reads the raw ones.
    const source=isWorn(d)?{...d,system:{...d.system,rules:wornSourceRules(d.system.rules??[],plain(d.system.description?.value??''),corrections[d.id]?.worn).rules}}:d;
    const r=checkPassiveRules(e,source,random(e.sourceId));
    passive.entries++;passive.rules+=r.rules;passive.cases+=r.cases;failures.push(...r.failures);
   }
   const row=wornRows.get(e.sourceId);
-  if(row&&playsWhileWorn(row)){
+  const heart=spellheartUsage(e.worn?.usage);
+  if(row&&heart&&!isExecutable(e)){
+   const r=checkSpellheartEntry(row,d);
+   failures.push(...r.failures);
+   if(!r.failures.length)worn.verified.push(e.sourceId);
+  }else if(row&&!heart&&playsWhileWorn(row)){
    const r=checkWornEntry(row,d,corrections[d.id]?.worn);
    worn.cases+=r.cases;worn.bonuses+=r.bonuses;failures.push(...r.failures);
    if(!r.failures.length)worn.verified.push(e.sourceId);
@@ -201,7 +213,7 @@ export function fuzz(docs:readonly SourceDoc[],entries:readonly CompiledEntry[],
   if(!r)throw Error(e.sourceId+' was never played');
   executable.entries++;executable.run+=r.trials?1:0;executable.trials+=r.trials;executable.accepted+=r.accepted;executable.disrupted+=r.disrupted;
   failures.push(...r.failures);
-  if(row&&!playsWhileWorn(row)&&!r.failures.length&&!r.gaps.length)worn.verified.push(e.sourceId);
+  if(row&&(heart||!playsWhileWorn(row))&&!r.failures.length&&!r.gaps.length)worn.verified.push(e.sourceId);
   // An owner the game cannot place explains any other reason it did not run.
   const root=/^(.+)\/item:/.exec(e.sourceId)?.[1],unplaced=r.gaps.length&&root?placementGap(root):undefined,open=unplaced?[unplaced]:r.gaps;
   for(const gap of open)gaps[gap]=(gaps[gap]??0)+1;

@@ -32,7 +32,8 @@ import {nativeTargetSelection} from '../core/nativeTargetSelection';
 import {creatureDistanceFt as chainDistanceFt} from '../combat/gridGeometry';
 import {compilePrimitiveSteps} from '../core/primitiveCompositionCompiler.mjs';
 import {isRecord} from '../core/predicates';
-import {itemActivationTraits,itemActivationDC,itemActivationAttack} from '../spellcasting/itemSpellActivation';
+import {itemActivationTraits} from '../spellcasting/itemSpellActivation';
+import {itemSpellAttack,itemSpellDC} from './itemSpellStatistics';
 import {hasPrimitiveRecurringHealing,isPrimitiveGroupedAttack} from '../../compendium/primitiveSpellDisplay';
 import {resolveSpellDC,spellAttackAC} from './spellChecks';
 import {nativePrimitiveConditionCounteract,CONDITION_COUNTERACT_CHANGE,type NativeConditionCounteractReview} from './nativePrimitiveConditionCounteract';
@@ -80,8 +81,7 @@ type BoundPlan=NonNullable<ReturnType<typeof primitiveSpellRow>>;
 type Debit=Extract<SpellCastDebitResult,{ok:true}>;
 /** Focus casts use the primary or class-owned devotion statistic; never fabricate a DC. */
 function ownedSpellStatistic(actor:Combatant,plan:Debit):{attackBonus:number;ability?:SpellcasterProfile['ability'];spellDC?:number}|undefined{
- const stated=itemActivationAttack(plan.spell.itemActivation);if(stated!==undefined)return {attackBonus:stated};
- if(plan.spell.itemActivation)return;
+ if(plan.spell.itemActivation)return itemSpellAttack(plan.spell,actor);
  if(plan.publishedStatistic)return plan.publishedStatistic;
  if(plan.spell.isInnate){
   const sc=actor.spellcasters?.[plan.casterIndex];
@@ -159,10 +159,10 @@ export function primitiveSpellIssue(state:readonly Combatant[],caster:Combatant,
 export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,profile:BoundPlan,plan:Debit,owner:Combatant,g:StrikeGeometry,allocatedCounts?:ReadonlyMap<string,number>,areaCover?:ReadonlyMap<string,number>,areaCells?:NativeTerrainArea,deliveryId?:string,gustingTail?:EffectDefinition,areaGroupCover?:ReadonlyMap<string,ReadonlyMap<string,number>>,extraActions=0){
  const {row,rank,steps}=profile,spell=plan.spell;
  const statistic=spell.itemActivation?undefined:ownedSpellStatistic(owner,plan);
- const castDC=spell.itemActivation?itemActivationDC(spell.itemActivation):statistic?.spellDC!==undefined?resolveSpellDC(owner,statistic.spellDC,statistic.ability,[],row.target==='enemy'||!!profile.area&&!profile.vitality).total:undefined;
+ const castDC=spell.itemActivation?itemSpellDC(spell,owner,row.target==='enemy'||!!profile.area&&!profile.vitality):statistic?.spellDC!==undefined?resolveSpellDC(owner,statistic.spellDC,statistic.ability,[],row.target==='enemy'||!!profile.area&&!profile.vitality).total:undefined;
  const sharedStep=steps.find(s=>isRecord(s)&&s.primitive==='check.roll'&&isRecord(s.input)&&s.input.kind==='amount');
  const sharedFormula=sharedStep&&isRecord(sharedStep)&&isRecord(sharedStep.input)&&typeof sharedStep.input.formula==='string'?sharedStep.input.formula:undefined;
- const traits=spell.itemActivation?itemActivationTraits(row.traits,spell.itemActivation):[...new Set([...row.traits,...(row.castTraits??[]),...(profile.vitality&&profile.cost>=2?['concentrate']:[]),...(sanctifiedTrait(row.traits,owner)?[sanctifiedTrait(row.traits,owner)!]:[])])];
+ const traits=spell.itemActivation&&spell.itemActivation.mode!=='spellheart'?itemActivationTraits(row.traits,spell.itemActivation):[...new Set([...row.traits,...(row.castTraits??[]),...(profile.vitality&&profile.cost>=2?['concentrate']:[]),...(sanctifiedTrait(row.traits,owner)?[sanctifiedTrait(row.traits,owner)!]:[])])];
  const action:PrimitiveActionReview['action']={id:actionId,source:{id:row.sourceId,kind:'spell',name:row.name,origin:row.publication},traits:{spell:traits.map(id=>({id})),action:traits.map(id=>({id}))},target:{kind:profile.areaTerrain||profile.area||profile.emanation?'area':'creature',min:profile.minTargets,max:profile.maxTargets,...(profile.multiArea?{groups:profile.multiArea.keys.map(key=>({key,min:0,max:128})),groupOverlap:profile.multiArea.overlap}:{})},costs:[{id:actionId+':actions',resource:'actions',amount:profile.cost}]};
  const lookup=(id:string)=>rules.action(id);
  const eligible=(state:readonly Combatant[],originId:string,targetId:string)=>{
@@ -281,8 +281,7 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
  const review:PrimitiveActionReview={sourceId:row.sourceId,sourceFingerprint:row.sourceFingerprint,fullActionReview:'approved',steps,action,...(profile.maxTargets>1?{targetFanout:'independent' as const,...(profile.shared||profile.areaTerrain||profile.multiArea&&operations.some(o=>o.scope==='action')||compilePrimitiveSteps(steps).operations.some(o=>o.type==='choice.select'||o.type==='target.select')?{targetOrder:'effect-major' as const}:{})}:{})};
  const permanentConditions=operations.filter(o=>o.type==='condition.apply'&&o.data.duration===null&&row.allDegreeImmunity).map(o=>o.id);
  const interactRecoveryConditions=operations.filter(o=>o.type==='condition.apply'&&(o.data.interactRecovery==='self'||row.sourceId==='spells:dQ7LrD2HxJoCzi2M'&&o.data.interactRecovery==='self-athletics')).map(o=>o.id);
- const itemDC=spell.itemActivation&&spell.itemActivation.mode!=='innate-cantrip'?itemActivationDC(spell.itemActivation):undefined;
- const result=native.bind({sourceId:row.sourceId,sourceFingerprint:row.sourceFingerprint,steps},review,{sharedAmountRoll:true,...(profile.shared?{sharedDamage:true as const,sharedHealing:true as const}:{}),recipientPredicates:true,ordinaryForcedMovement:true,ordinaryTemporaryHp:true,ordinaryStabilize:true,ordinaryIllumination:true,ordinaryArmedCheckBonus:true,ordinaryAttackWard:true,ordinaryWeaponStrikeDamage:true,ordinaryNextAttackFortune:true,ordinaryWeaponRuneUpgrade:true,...(profile.chosenWeaponId?{chosenWeaponId:profile.chosenWeaponId}:{}),...(row.lightCounteraction==='ray'?{ordinaryLightCounteract:true as const}:{}),ordinaryConditionCounteract:true,ordinaryTargetTerrain:true,...(profile.areaTerrain?{ordinaryAreaTerrain:true as const}:{}),ordinaryTimedModifier:true,ordinaryTimedDefense:true,ordinaryRecurringHealing:true,...(profile.secondaryRecipientId?{secondaryRecipientId:profile.secondaryRecipientId}:{}),ordinarySpellAttack:true,castRank:rank,ordinaryDamage:true,...(profile.allocation?{allocatedDamage:true as const}:{}),ordinaryHealing:true,normalSpellSave:true,rollPolicy:'individual',magical:true,identities:spellConditionIdentities,durations,permanentConditions,interactRecoveryConditions,...(row.allDegreeImmunity?{ordinarySpellImmunity:true as const}:{}),...(castDC!==undefined?{recoveryDC:castDC,counteractTarget:{kind:'spell' as const,rank,dc:castDC}}:spell.itemActivation&&spell.itemActivation.mode!=='innate-cantrip'?{recoveryDC:itemActivationDC(spell.itemActivation),...(itemDC!==undefined?{counteractTarget:{kind:'spell' as const,rank,dc:itemDC}}:{})}:{})});
+ const result=native.bind({sourceId:row.sourceId,sourceFingerprint:row.sourceFingerprint,steps},review,{sharedAmountRoll:true,...(profile.shared?{sharedDamage:true as const,sharedHealing:true as const}:{}),recipientPredicates:true,ordinaryForcedMovement:true,ordinaryTemporaryHp:true,ordinaryStabilize:true,ordinaryIllumination:true,ordinaryArmedCheckBonus:true,ordinaryAttackWard:true,ordinaryWeaponStrikeDamage:true,ordinaryNextAttackFortune:true,ordinaryWeaponRuneUpgrade:true,...(profile.chosenWeaponId?{chosenWeaponId:profile.chosenWeaponId}:{}),...(row.lightCounteraction==='ray'?{ordinaryLightCounteract:true as const}:{}),ordinaryConditionCounteract:true,ordinaryTargetTerrain:true,...(profile.areaTerrain?{ordinaryAreaTerrain:true as const}:{}),ordinaryTimedModifier:true,ordinaryTimedDefense:true,ordinaryRecurringHealing:true,...(profile.secondaryRecipientId?{secondaryRecipientId:profile.secondaryRecipientId}:{}),ordinarySpellAttack:true,castRank:rank,ordinaryDamage:true,...(profile.allocation?{allocatedDamage:true as const}:{}),ordinaryHealing:true,normalSpellSave:true,rollPolicy:'individual',magical:true,identities:spellConditionIdentities,durations,permanentConditions,interactRecoveryConditions,...(row.allDegreeImmunity?{ordinarySpellImmunity:true as const}:{}),...(castDC!==undefined?{recoveryDC:castDC,counteractTarget:{kind:'spell' as const,rank,dc:castDC}}:{})});
  if(!result.ok)return;
  // Creature leaves retain the existing eligibility dependency.
  const gate:EffectDefinition={id:'recipient',type:'recipient.eligibility',scope:'target',data:{}};

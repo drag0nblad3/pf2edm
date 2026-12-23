@@ -1,7 +1,7 @@
 import {withMentalEffectSave,withCounteractOrigin} from '../effects/effectSaveOrigin';
 import {applyCombatConditionGrants,type ConditionGrantOrigin} from './combatConditionGrants';
 import {settleLinkedVitality} from './dyingState';
-import type {Combatant,ConditionInstance,PersistentDamageComponent,DamagePacket,DegreeOfSuccess,SpellEntry,SpellSaveOutcome,SpellSaveOutcomeCondition,SpellForcedMovement} from '../../../types/pf2e';
+import type {Combatant,ConditionInstance,PersistentDamageComponent,DamagePacket,DegreeOfSuccess,SpellEntry,SpellSaveOutcome,SpellSaveOutcomes,SpellSaveOutcomeCondition,SpellForcedMovement} from '../../../types/pf2e';
 import {explicitConditionImmunity} from './creatureImmunity';
 import {scaleBasicPackets,scaleSpellDamagePackets} from '../../spellEffects';
 import {effectiveSpellRank,validateSpellSaveModifiers} from './spellChecks';
@@ -79,6 +79,15 @@ export function validateExplicitSaveOutcomes(table:unknown,rank?:number,allowFor
  if(!record(table)||!keys(table,degrees)||!degrees.every(d=>validOutcome(table[d],allowForcedMovement)))return 'Invalid or incomplete four-degree spell outcome table';
  if(rank!==undefined&&(!positive(rank)||rank>10))return 'Invalid effective cast rank';
  if(rank===undefined&&degrees.some(d=>(table[d] as SpellSaveOutcome).conditions.some(c=>c.valuePerRank!==undefined)))return 'Explicit scale rank required';
+}
+/** A nonspell activity's "for 1d4 rounds", rolled when the creature's result is
+ * known. A die the table may not hold stays, and its validation then fails. */
+export function settleOutcomeDurations(table:SpellSaveOutcomes,roll:(sides:number)=>number):SpellSaveOutcomes{
+ const settle=(c:SpellSaveOutcomeCondition):SpellSaveOutcomeCondition=>{
+  const {durationDie,...rest}=c;
+  return durationDie===undefined||![4,6,8,10].includes(durationDie)||c.durationRounds!==undefined?c:{...rest,durationRounds:roll(durationDie)};
+ };
+ return Object.fromEntries(Object.entries(table).map(([d,o])=>[d,{...o,conditions:o.conditions.map(settle)}])) as unknown as SpellSaveOutcomes;
 }
 /** Same defender-oriented outcome grammar for spells and reviewed monster
  * or class abilities. Caller owns targeting, check, payment and immunity. */

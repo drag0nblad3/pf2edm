@@ -10,7 +10,7 @@ import {SMOKE_BOMB_ADDITIVE,planBombStrike,planQuickBomber,quickAlchemyItem,quic
 import {planCombatActionDebit} from './combatActionDebit';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {cannotAct,hasCondition} from '../combat/conditionState';
-import {creatureDistanceFt,footprintWidth} from '../combat/gridGeometry';
+import {footprintCorners,creatureDistanceFt,footprintWidth} from '../combat/gridGeometry';
 import {getBurstCells} from '../combat/areaGeometry';
 import {bindTemporaryTerrain,type TemporaryTerrainGrant} from './temporaryBattlefieldTerrain';
 import {splashRecipients} from '../combat/splashTargets';
@@ -25,13 +25,8 @@ export const THROW_BOMB='basic:throw-bomb', QUICK_BOMBER='feats:xbg1scOIT7RI9Fij
  * Smoke Bomb cloud is centered on; defaults to the corner nearest the thrower. */
 export type BombChoice=({kind:'held';itemId:string}|{kind:'quick';choice:QuickAlchemyChoice})&{smokeCorner?:{x:number;y:number}};
 export const SMOKE_CLOUD_DURATION_ROUNDS=10;
-/** The four corners of the target's space as grid intersections. */
-export function smokeCorners(target:Combatant){
- const n=footprintWidth(target);
- return [{x:target.x,y:target.y},{x:target.x+n,y:target.y},{x:target.x,y:target.y+n},{x:target.x+n,y:target.y+n}];
-}
 function smokeCorner(actor:Combatant,target:Combatant,chosen:BombChoice['smokeCorner']){
- const corners=smokeCorners(target);
+ const corners=footprintCorners(target);
  if(chosen)return corners.find(c=>c.x===chosen.x&&c.y===chosen.y);
  const m=footprintWidth(actor)/2,ax=actor.x+m,ay=actor.y+m;
  return [...corners].sort((a,b)=>Math.hypot(a.x-ax,a.y-ay)-Math.hypot(b.x-ax,b.y-ay))[0];
@@ -61,7 +56,7 @@ function issue(state:readonly Combatant[],r:ActionRequest,c:BombChoice,g:StrikeG
  if(c.kind==='quick'&&(!actor.feats?.some(f=>f.name.trim().toLowerCase()==='quick bomber')||quickAlchemyProblem(actor,g.turnOwnerId)||actor.consumables?.some(i=>i.id===createdId(r))))return 'Quick Bomber unavailable';
  const item=itemFor(actor,c,r,g);
  if(!item||item.category!=='bomb'||!item.damageFormula||item.autoHit)return 'Unsupported bomb item';
- if(item.additive!==undefined&&item.additive!==SMOKE_BOMB_ADDITIVE||c.smokeCorner!==undefined&&(item.additive!==SMOKE_BOMB_ADDITIVE||!smokeCorners(target).some(p=>p.x===c.smokeCorner!.x&&p.y===c.smokeCorner!.y)))return 'Invalid bomb additive choice';
+ if(item.additive!==undefined&&item.additive!==SMOKE_BOMB_ADDITIVE||c.smokeCorner!==undefined&&(item.additive!==SMOKE_BOMB_ADDITIVE||!footprintCorners(target).some(p=>p.x===c.smokeCorner!.x&&p.y===c.smokeCorner!.y)))return 'Invalid bomb additive choice';
  if(c.kind==='held'&&item.equipmentSourceId&&!item.infused&&!item.quickAlchemyExpiry&&(item.riderManual||!heldConsumableLink(actor,item)))return item.riderManual??'Draw the owned bomb before throwing it.';
  if(creatureDistanceFt(actor,target)>6*(bombWeaponProfile(actor,item).rangeIncrementFt??20)||checkLineAndCover(actor.x,actor.y,target.x,target.y,g.tileMap).blocked)return 'Bomb target out of reach';
  const visibility=getTargetVisibilityState(actor,target,g.encounter,g.tileMap,g.lightSources,g.darknessZones);
