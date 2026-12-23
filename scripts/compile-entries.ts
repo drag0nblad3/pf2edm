@@ -14,6 +14,8 @@ import {loadArchive} from './foundry-content-automation.mjs';
 import {loadLocalization} from './primitive-localization-source.mjs';
 import {hasSentence,onlyFlavor,parseAfflictionEffects,parseEffects,parseItemEffects,parseItemFacts,parseShortFlight,toggledModifier} from './entry-effects-grammar.mjs';
 import overrideFile from '../src/data/compendium/ir-overrides.json';
+import {readGrantedActivity} from './entry-granted-activity';
+import {linkedGrants} from './entry-linked-effect';
 import {impliedActivation,parseActivation} from './entry-activation-grammar.mjs';
 import {listedDistance,parseManeuver} from './entry-maneuver-grammar.mjs';
 import {maneuverAbility,STRIKE_MANEUVER} from '../src/lib/rules/imports/maneuverAbility';
@@ -154,7 +156,7 @@ function passiveRules(raw:unknown,id:string,source:RuleSource,worn=false):RuleEl
 
 /** All of them, or nothing. */
 const everyRule=(parts:readonly (RuleElement[]|undefined)[]):RuleElement[]|undefined=>parts.every(p=>p!==undefined)?parts.flat():undefined;
-export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverrides[string],glossary?:(key:string,name:string,root:SourceDoc)=>Reading|undefined,texts:Glossary={}):CompiledEntry|undefined{
+export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverrides[string],glossary?:(key:string,name:string,root:SourceDoc)=>Reading|undefined,texts:Glossary={},linked?:SourceDoc):CompiledEntry|undefined{
  const kind=root?(root.type==='hazard'?'hazard':'creature'):sourceKind(d);
  if(!kind)return;
  const base={sourceId:d.id,sourceKind:kind};
@@ -281,7 +283,7 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
   triggers.push({id:d.id+'/trigger:0',event:'check.degree',activation:'automatic',actionId:action.id,predicate:{all:[{option:triggerOptions.self},{option:triggerOptions.meleeStrike},{option:triggerOptions.hit}]}});
  }
  const flight=d.type==='feat'&&activation==='action'&&JSON.stringify(unresolved)===JSON.stringify(pair)?parseShortFlight(text,published,override?.flavor) as EffectDefinition[]|undefined:undefined;
- const used=use?.kind==='action'&&!triggers.length&&!injury&&(!unresolved.length||onlyToggle)?parseItemEffects(itemText,override):undefined;
+ const used=use?.kind==='action'&&!triggers.length&&!injury&&(!unresolved.length||onlyToggle)?(linked&&!override?.unplayed?linkedUse(d,linked,withoutFlavor(itemText,override?.flavor)):undefined)??parseItemEffects(itemText,override)??lentUse(d,html.replace(linkOnly,'')):undefined;
  const parsedEffects=(flight??venom??(unresolved.length&&!onlyToggle?undefined:triggers.length?parseEffects(use?itemText:text,override?.flavor,root?.name):injury?parseAfflictionEffects(itemText,override?.flavor):used?.effects)) as EffectDefinition[]|undefined;
  const falling=triggers.length&&parsedEffects?settledBeforeFalling(triggers,parsedEffects):undefined;
  if(falling)triggers.splice(0,triggers.length,...falling.triggers.map((t,i)=>({...triggers[0],id:d.id+'/trigger:'+i,event:t.event,predicate:t.predicate})));
@@ -316,6 +318,25 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
 
 /** "Is reduced to 0 HP" with "avoids being knocked out" replaces the fall, so
  * both the trigger and a printed Wounded limit are settled before the damage. */
+/** A timed use whose linked effect and text agree in full. */
+function linkedUse(d:SourceDoc,effect:SourceDoc,text:string):{effects:EffectDefinition[];unplayed:string[]}|undefined{
+ const read=linkedGrants(d,effect,text);
+ return 'refused' in read?undefined:{effects:[{id:'dose',type:'item.timed-effect',data:{target:'drinker',seconds:read.seconds,grants:read.grants}}],unplayed:[]};
+}
+/** A timed use that lends its user a save activity, such as a breath. */
+function lentUse(d:SourceDoc,html:string):{effects:EffectDefinition[];unplayed:string[]}|undefined{
+ const read=readGrantedActivity(d,html);
+ return 'refused' in read?undefined:{effects:[{id:'dose',type:'item.timed-effect',data:{target:'drinker',seconds:read.seconds,grants:[{kind:'save-activity',name:read.name,activity:read.data}]}}],unplayed:[]};
+}
+const withoutFlavor=(text:string,flavor:readonly string[]=[])=>flavor.reduce((t,s)=>t.replace(s,' '),text);
+/** The one effect item a consumable's text links to, by name or ID. */
+function effectLinks(docs:readonly SourceDoc[]):(d:SourceDoc)=>SourceDoc|undefined{
+ const same=(s:string)=>s.replace(/[’‘]/g,"'"),effects=new Map(docs.filter(d=>d.pack==='equipment-effects').flatMap(d=>[[d.sourceId,d],[same(d.name),d]] as const));
+ return d=>{
+  const names=new Set([...String(d.system.description?.value).matchAll(/@UUID\[Compendium\.pf2e\.equipment-effects\.Item\.([^\]]+)\]/g)].map(m=>m[1]));
+  return d.type==='consumable'&&names.size===1?effects.get(same([...names][0])):undefined;
+ };
+}
 function settledBeforeFalling(triggers:readonly {readonly event:string}[],effects:readonly EffectDefinition[]):Pick<Reading,'triggers'|'effects'>|undefined{
  if(effects.length!==1||effects[0].type!=='reaction.survive'||triggers.some(t=>t.event!=='damage.after'))return;
  const {unusableAtWounded:limit,...data}=effects[0].data;
@@ -357,7 +378,7 @@ export function compileDocs(source:Iterable<SourceDoc>,overrides:EntryOverrides=
   if(!weapon||published.length!==1||!reading.effects.some(e=>e.type==='reaction.melee-strike'))return;
   return {...reading,effects:reading.effects.map(e=>e.type==='reaction.melee-strike'?{...e,data:{...e.data,weapon}}:e)};
  };
- const entries:CompiledEntry[]=[],seen=new Set<string>();
+ const linkedTo=effectLinks(docs),entries:CompiledEntry[]=[],seen=new Set<string>();
  const add=(entry:CompiledEntry|undefined)=>{
   if(!entry)return;
   const issues=validateCompiledEntry(entry);
@@ -365,7 +386,7 @@ export function compileDocs(source:Iterable<SourceDoc>,overrides:EntryOverrides=
   seen.add(entry.sourceId);entries.push(entry);
  };
  for(const d of docs){
-  add(compileEntry(d,undefined,overrides[d.id]));
+  add(compileEntry(d,undefined,overrides[d.id],undefined,undefined,linkedTo(d)));
   if(d.type==='npc'||d.type==='hazard')for(const item of d.items??[])if(item.type==='action')add(compileEntry(item,d,overrides[item.id],read,glossary));
  }
  const orphan=Object.keys(overrides).find(id=>!seen.has(id));
