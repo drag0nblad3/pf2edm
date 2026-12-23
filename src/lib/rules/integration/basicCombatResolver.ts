@@ -114,6 +114,8 @@ import {createWornTimedGrantHandler,wornUseActionIds,wornUseEligible} from './wo
 import {createManipulateSequenceHandler} from './manipulateSequence';
 import {PERSON_OF_INTEREST,personOfInterestReady} from './personOfInterest';
 import {MEDDLING_FUTURES_CHANGE,applyMeddlingFutures,createMeddlingFuturesHandler} from './meddlingFutures';
+import type {PreparedAction} from '../core/actionResolver';
+import {snareActionIssue,snareDefinitions,snareHandlers} from './snares';
 import {ACTIVATE_AFFIXED,ACTIVATE_AFFIXED_CHANGE,activateAffixedIssue,applyActivateAffixed,createActivateAffixedHandler} from './affixedArmorActivation';
 import {APPLY_COATING,APPLY_COATING_CHANGE,applyCoatingChange,applyCoatingIssue,coatingFacts,createApplyCoatingHandler} from './itemCoating';
 import {APPLY_POISON,APPLY_POISON_CHANGE,applyPoisonChange,applyPoisonIssue,createApplyPoisonHandler} from './injuryPoison';
@@ -212,6 +214,7 @@ localEffects.register(createBurrowHandler(geometry,mutate));
 localEffects.register(mountHandler(geometry?.strike));
 localEffects.register(creatureFormHandler(geometry?.strike));
 localEffects.register(terrainConsumableHandler(geometry?.strike));
+for(const h of snareHandlers(geometry?.strike))localEffects.register(h);
 localEffects.register(createMaskTransformHandler(geometry?.strike));
 localEffects.register(createFocusGrantHandler(geometry?.strike?.turnOwnerId));
 localEffects.register(createRestrictedFocusHandler(geometry?.strike?.turnOwnerId));
@@ -247,7 +250,7 @@ localEffects.register(createManipulateSequenceHandler(geometry,mutate,id=>regist
  if(i.action.definition.id===RECOVER_CONDITION_INTERACT)return conditionInteractEligible(state,i,g);
  if(i.action.definition.id===BATTLE_MEDICINE)return nativeBattleMedicineEligible(state,i,g);
  if(combatRepairIds.includes(i.action.definition.id))return combatRepairEligible(state,i.action.context.actorId,i.action.context.targetIds[0],i.action.definition.id,i.action.context.facts['repair.assured']===true,g);
- if(i.action.definition.id===ACTIVATE_AFFIXED)return !activateAffixedIssue(state,i.action.context.actorId,i.action.context.facts['affixed.itemId'],g?.turnOwnerId);
+ if(i.action.definition.id===ACTIVATE_AFFIXED)return !activateAffixedIssue(state,i.action.context.actorId,i.action.context.facts['affixed.itemId'],g?.turnOwnerId,i.action.context.facts['affixed.material']);
  if(i.action.definition.id===APPLY_COATING){const f=coatingFacts(i.action.context.facts);return !applyCoatingIssue(state,i.action.context.actorId,f.itemId,f,g);}
  if(i.action.definition.id===APPLY_POISON)return !applyPoisonIssue(actor,i.action.context.facts['poison.itemId'],i.action.context.facts['poison.weaponId'],g?.turnOwnerId);
  const id=i.action.definition.id,groundId=i.action.context.facts['looseConsumable.id'];
@@ -283,7 +286,7 @@ localEffects.register(composedClass.damage.contract.handler);
 localEffects.register(createUnstableHandler(geometry?.strike));
 localEffects.register(composedClass.condition.contract.handler);
 localEffects.register(createCommanderTacticHandler(geometry?.strike,id=>registry.action(id)));
-const rangedStart=createRangedStrikeStart(geometry,mutate,{[TERRAIN_CONSUMABLE]:(state,action)=>terrainConsumableReady(state,action,geometry?.strike),[CLEAR_DEBRIS]:(state,action)=>clearDebrisReady(state,action,geometry),[HEFT_CRATE]:(state,action)=>!!geometry?.strike&&!!readHeftCratePlan(state,action,geometry.strike),[ACTIVATE_OBJECT_ITEM]:(state,action)=>!!geometry?.strike&&objectItemReady(state,action,geometry.strike)});
+const rangedStart=createRangedStrikeStart(geometry,mutate,{...Object.fromEntries(snareDefinitions.map(d=>[d.id,(state:readonly Combatant[],action:PreparedAction)=>!snareActionIssue(state,d.id,action.context.actorId,action.context.facts,geometry?.strike)])),[TERRAIN_CONSUMABLE]:(state,action)=>terrainConsumableReady(state,action,geometry?.strike),[CLEAR_DEBRIS]:(state,action)=>clearDebrisReady(state,action,geometry),[HEFT_CRATE]:(state,action)=>!!geometry?.strike&&!!readHeftCratePlan(state,action,geometry.strike),[ACTIVATE_OBJECT_ITEM]:(state,action)=>!!geometry?.strike&&objectItemReady(state,action,geometry.strike)});
 const strikeWindows=geometry?.strike?createStrikeWindows(rangedStart.strikeGeometry!):undefined;
 localEffects.register(createConditionTransitionHandler(id=>registry.action(id),(state,actionId,actorId,targetId,phase)=>{
   const actor=actorFor(state,actorId);

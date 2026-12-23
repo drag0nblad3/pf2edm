@@ -1,3 +1,4 @@
+import {affixedDamageModifiers} from './affixedWeaponActivation';
 import {attackRetaliationModifiers} from './monsterDamageHistory';
 import {aquaticPredatorDamage} from './publishedDamagePassives';
 import {emblazonedWeaponDamage} from './emblazonArmament';
@@ -139,6 +140,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
       {source:'Overdrive',type:'untyped',value:overdrive.base},
       ...publishedKickbackModifiers(attacker,weapon).damage,
       ...monsterDamageHistoryModifiers(attacker,target),
+      ...affixedDamageModifiers(attacker,weapon.id,target.id),
       ...attackRetaliationModifiers(options?.damageRollOwner??attacker,weapon,target.id),
       ...maulerDamageModifiers(attacker,target),
       ...commonerMobModifiers(attacker,combatants,'damage'),

@@ -2,7 +2,7 @@ import {isUtilityOil} from '../effects/compiledUtilityOils';
 import {spendItemUse} from '../resolution/itemUses';
 import {conditionCounteractDoseSource} from './conditionCounteractDose';
 import {externalRemedySource} from './externalRemedyDefinitions';
-import {armorTalisman} from '../effects/compiledTalismans';
+import {activatesAsAction} from './affixedArmorActivation';
 import {activatesWhenAffixed} from './talismanStock';
 import { objectItemReview } from '../../compendium/reviewedObjectItems';
 import {isVoidHealingOilSource} from './healingConsumableAdmission';
@@ -106,7 +106,7 @@ export function executeBoardConsumable({ tryActivateAffixed, tryApplyCoating, tr
     const item = activeCombatant.consumables?.find((i) => i.id === itemId && i.quantity > i.usedThisSession);
     if (!item||activeCombatant.reservedDose===itemId||item.equipmentSourceId===TORCH_SOURCE) return;
     if(compiledLight(item.equipmentSourceId)){showResultBanner({actorName:activeCombatant.name,actionName:item.name,headline:'Prepare light before battle',detail:'Use the expedition Light sources panel to activate this item.',tone:'info'});return;}
-    if(armorTalisman(item.equipmentSourceId)?.movement){const reason=tryActivateAffixed?tryActivateAffixed(item.id):'Talismans are unavailable here';if(reason)showResultBanner({actorName:activeCombatant.name,actionName:item.name,headline:'Cannot activate talisman',detail:reason,tone:'info'});return;}
+    if(activatesAsAction(item.equipmentSourceId)){const reason=tryActivateAffixed?tryActivateAffixed(item.id):'Talismans are unavailable here';if(reason)showResultBanner({actorName:activeCombatant.name,actionName:item.name,headline:'Cannot activate talisman',detail:reason,tone:'info'});return;}
     if(activatesWhenAffixed(item)){showResultBanner({actorName:activeCombatant.name,actionName:item.name,headline:'Offered when it applies',detail:'Affix it in the roster first. Its free activation is then offered as a choice when its trigger happens.',tone:'info'});return;}
     // A malformed reviewed timed drink must never reach a legacy damage route.
     if((isPreventiveDoseSource(item)||isVoidHealingOilSource(item)||externalRemedySource(item.equipmentSourceId)||conditionCounteractDoseSource(item.equipmentSourceId))&&item.damageFormula){showResultBanner({actorName:activeCombatant.name,actionName:item.name,headline:'Activation unavailable',detail:'This timed dose has an unsupported damage payload.',tone:'info'});return;}

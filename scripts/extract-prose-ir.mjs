@@ -22,24 +22,24 @@ const SELF_ENDING=new Set(['Frightened','Sickened','Stunned','Prone','Drained','
 const selfEnding=c=>SELF_ENDING.has(c.name)&&(c.name!=='Stunned'||c.value!==undefined);
 const MAGIC=new Set(['arcane','divine','occult','primal','magical']);
 
-const DEGREES=[['Critical Success','criticalSuccess'],['Success','success'],['Failure','failure'],['Critical Failure','criticalFailure']];
+export const DEGREES=[['Critical Success','criticalSuccess'],['Success','success'],['Failure','failure'],['Critical Failure','criticalFailure']];
 // Any of these in text that no clause consumed means the item says something
 // the reader cannot run.
-const BLOCKED=/\d|\b(?:on the ground|unattended|living|undead|terrain|start|end|turns?|lasts?|remains?|minutes?|hours?|days?|rounds?|persistent|if|unless|except|instead|additional(?:ly)?|also|half|double|strikes?|grab(?:bed)?|restrained|temporar(?:y|ily)|penalty|bonus|speeds?|enters?|begins?|chooses?|either|or|spells?|effects?|immun(?:e|ity)|can['’]t|cannot|only|doesn['’]t|don['’]t|not|no|critical(?:ly)?|success|succeeds?|fail(?:s|ed|ure)?|hits?|push(?:es|ed)?|pull(?:s|ed)?|knock(?:s|ed)?|moves?|teleports?|all(?:y|ies)|enem(?:y|ies)|non|other|another|again|sustain(?:s|ed)?|until|while|heal(?:s|ing)?|hp|hit points|dies|die|dead|destroyed|roll(?:s|ed)?|regardless|can|may|hears?|see|sees|sight|adjacent|touch(?:es|ing)?|one|two|three|four|once|twice|second|first|swarm|space|weapon|reach|aura|resist(?:ance)?|weakness|exposed|affliction|stage|onset|disease|curse|poison(?:ed)?|unconscious|dying|wounded|grappled?|reaction|trigger|requirements?|frequency|effect|plus|venom)\b|@|\[\[|⟦/i;
+export const BLOCKED=/\d|\b(?:on the ground|unattended|living|undead|terrain|start|end|turns?|lasts?|remains?|minutes?|hours?|days?|rounds?|persistent|if|unless|except|instead|additional(?:ly)?|also|half|double|strikes?|grab(?:bed)?|restrained|temporar(?:y|ily)|penalty|bonus|speeds?|enters?|begins?|chooses?|either|or|spells?|effects?|immun(?:e|ity)|can['’]t|cannot|only|doesn['’]t|don['’]t|not|no|critical(?:ly)?|success|succeeds?|fail(?:s|ed|ure)?|hits?|push(?:es|ed)?|pull(?:s|ed)?|knock(?:s|ed)?|moves?|teleports?|all(?:y|ies)|enem(?:y|ies)|non|other|another|again|sustain(?:s|ed)?|until|while|heal(?:s|ing)?|hp|hit points|dies|die|dead|destroyed|roll(?:s|ed)?|regardless|can|may|hears?|see|sees|sight|adjacent|touch(?:es|ing)?|one|two|three|four|once|twice|second|first|swarm|space|weapon|reach|aura|resist(?:ance)?|weakness|exposed|affliction|stage|onset|disease|curse|poison(?:ed)?|unconscious|dying|wounded|grappled?|reaction|trigger|requirements?|frequency|effect|plus|venom)\b|@|\[\[|⟦/i;
 
-const strip=html=>String(html).replace(/<\/p>|<br\s*\/?>|<hr\s*\/?>|<\/li>/g,'\n').replace(/<[^>]+>/g,'').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').replace(/[ \t]+/g,' ').split('\n').map(s=>s.trim()).filter(Boolean);
+export const strip=html=>String(html).replace(/<\/p>|<br\s*\/?>|<hr\s*\/?>|<\/li>/g,'\n').replace(/<[^>]+>/g,'').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').replace(/[ \t]+/g,' ').split('\n').map(s=>s.trim()).filter(Boolean);
 
 /** Replace enrichers with ⟦Kn⟧ tokens so sentence splitting never cuts one. */
-function tokenize(text,table){
+export function tokenize(text,table){
  return text
   .replace(/\[\[\/(?:gm)?r (1d(\d+)) #Recharge [^\]]*\]\](?:\{1d\d+ rounds?\}| rounds(?=\.))/g,(_,f,s)=>{table.push({k:'R',sides:Number(s)});return '⟦R'+(table.length-1)+'⟧';})
   .replace(/@(Check|Damage|Template|UUID|Localize)\[((?:[^\[\]]|\[[^\[\]]*\])*)\](?:\{([^}]*)\})?/g,(_,k,body,label)=>{table.push({k,body,label});return '⟦'+k[0]+(table.length-1)+'⟧';})
   .replace(/\[\[[^\]]*\]\](?:\{[^}]*\})?/g,()=>{table.push({k:'X'});return '⟦X'+(table.length-1)+'⟧';});
 }
-const sentences=line=>line.split(/(?<=[.!?])\s+(?=[A-Z⟦(])/).map(s=>s.trim()).filter(Boolean);
-const tokens=(s,k)=>[...s.matchAll(new RegExp('⟦'+k+'(\\d+)⟧','g'))].map(m=>Number(m[1]));
+export const sentences=line=>line.split(/(?<=[.!?])\s+(?=[A-Z⟦(])/).map(s=>s.trim()).filter(Boolean);
+export const tokens=(s,k)=>[...s.matchAll(new RegExp('⟦'+k+'(\\d+)⟧','g'))].map(m=>Number(m[1]));
 
-function parseCheck(body){
+export function parseCheck(body){
  const parts=body.split('|'),head=parts.shift().replace(/^type:/,'');
  if(!['fortitude','reflex','will'].includes(head))return;
  let dc,basic=false;
@@ -51,7 +51,7 @@ function parseCheck(body){
  return dc?{save:head,dc,basic}:undefined;
 }
 function splitTop(s){const out=[];let depth=0,cur='';for(const c of s){if(c==='['||c==='(')depth++;if(c===']'||c===')')depth--;if(c===','&&depth===0){out.push(cur);cur='';}else cur+=c;}out.push(cur);return out;}
-function parseDamage(body){
+export function parseDamage(body){
  const [formulaPart,...opts]=body.split('|');
  if(opts.some(o=>!/^options:/.test(o)))return;
  const out=[],persistent=[];
@@ -65,7 +65,7 @@ function parseDamage(body){
  }
  return out.length+persistent.length&&[out,persistent].every(l=>new Set(l.map(d=>d.type)).size===l.length)?{now:out,persistent}:undefined;
 }
-function parseTemplate(body){
+export function parseTemplate(body){
  const parts=body.split('|'),shape=parts.shift().replace(/^type:/,'');
  if(!['burst','cone','line','emanation'].includes(shape))return;
  let distance;
@@ -152,7 +152,7 @@ function takeMovement(text){
  return {text:text.replace(all,'').replace(/^ and (?:knocked )?/,''),failure:move(feet),criticalFailure:move(more??feet)};
 }
 const moved=(conditions,forcedMovement)=>({damageMultiplier:0,conditions,...(forcedMovement?{forcedMovement}:{})});
-function degreeBody(raw,table,hasDamage,failure){
+export function degreeBody(raw,table,hasDamage,failure){
  const body=raw.replace(/\.?$/,'.');
  let m;
  if(new RegExp('^(?:'+SUBJECT+' is unaffected|No effect|'+SUBJECT+' takes no damage)\\.$').test(body))return moved([]);
@@ -213,7 +213,7 @@ function conditionPair(text,table){
  if(shared&&shared<worse.length)return;
  return {failure,criticalFailure:shared?failure.map(c=>worse.find(x=>x.name===c.name)??c):worse};
 }
-function failClause(raw,table){
+export function failClause(raw,table){
  // "... as they slip in the greasy blood": colour, when nothing in it is a rule.
  const tail=/ (?:as (?:it|they) |from the )[^.⟦]+(?=\.$)/.exec(raw),s=tail&&!BLOCKED.test(tail[0])?raw.replace(tail[0],''):raw;
  const p=/^(?:A creature|Creatures|Each creature|Any creature|Those|A target|The target) (?:that|who) (fails?|critically fails?)(?: (?:its|their|the|this)(?: (?:Fortitude|Reflex|Will))? (?:saves?|saving throws?)(?: against the [\w ’'-]+?(?= are | is ))?)? (?:also takes?|are covered in burning oil and take|catch fire, taking) ⟦D(\d+)⟧(?: damage)?\.$/.exec(s);

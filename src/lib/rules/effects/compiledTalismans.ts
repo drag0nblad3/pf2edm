@@ -1,23 +1,30 @@
 import type {EffectDefinition,Predicate,RuleSource} from '../core/contracts';
 import type {ConditionInstance,SkillKey} from '../../../types/pf2e';
 import {matchesPredicate} from '../core/predicates';
-import {triggerOptions as o} from '../core/triggerOptions.mjs';
+import {targetTraitOption,triggerOptions as o} from '../core/triggerOptions.mjs';
 import {itemEntries} from '../imports/compiledEntries';
 
 /** Extra damage one accepted activation adds to its own hit. */
 export interface ActivatedStrikeDamage {category:'precision'|'persistent'|'ordinary';damageType?:string;formula?:string;/** A trait this damage alone carries. */trait?:'holy';perWeaponDie?:number;perWeaponDieOnCritical?:number;requires?:'sneak-attack'}
-/** A talisman affixed to a weapon and activated for free during a Strike. */
-export interface AffixedActivation {source:RuleSource;event:'check.before'|'check.degree';predicate:Predicate|undefined;
+export type PreciousMetal='adamantine'|'cold-iron'|'dawnsilver'|'silver';
+const preciousMetals:readonly unknown[]=['adamantine','cold-iron','dawnsilver','silver'];
+/** A talisman affixed to a weapon and activated for free around a Strike, or
+ * as an action of its own. */
+export interface AffixedActivation {source:RuleSource;event:'check.before'|'check.degree'|'action';predicate:Predicate|undefined;
  /** Runic Weapon rank that grants the published fundamental runes. */
  runeRank?:number;damage?:readonly ActivatedStrikeDamage[];
  /** Traits the weapon gains on this Strike and all others for a minute. */
  weaponTraits?:readonly string[];criticalSpecialization?:true;
+ /** What the weapon gains for a minute against the creature that set it off. */
+ ghostTouch?:{targetTrait:string};damageBonus?:number;
+ /** An action: the weapon counts as the material its player selects. */
+ material?:{options:readonly PreciousMetal[];maxWeaponLevel?:number};
  /** What using it costs the owner until the end of their next turn. */
  weakness?:{type:string;value:number}}
 const runeRanks:Readonly<Record<number,number>>={1:1,2:6,3:9};
-const RUNES='weapon.fundamental-runes',DAMAGE='strike.extra-damage',TRAITS='weapon.traits',SPECIALIZATION='strike.critical-specialization',WEAKNESS='self.weakness';
+const RUNES='weapon.fundamental-runes',DAMAGE='strike.extra-damage',TRAITS='weapon.traits',SPECIALIZATION='strike.critical-specialization',WEAKNESS='self.weakness',RUNE='weapon.property-rune',BONUS='weapon.damage-bonus',MATERIAL='weapon.material';
 /** Everything a talisman affixed to a weapon can do; one of these comes first. */
-export const weaponTalismanEffects:readonly string[]=[RUNES,DAMAGE,TRAITS,SPECIALIZATION];
+export const weaponTalismanEffects:readonly string[]=[RUNES,DAMAGE,TRAITS,SPECIALIZATION,RUNE,BONUS,MATERIAL];
 function read(effects:readonly EffectDefinition[]):Omit<AffixedActivation,'source'|'event'|'predicate'>|undefined{
  const [first]=effects;
  if(first?.type===RUNES){
@@ -27,6 +34,19 @@ function read(effects:readonly EffectDefinition[]):Omit<AffixedActivation,'sourc
  if(first?.type===TRAITS){
   const {traits,seconds}=first.data;
   return effects.length===1&&seconds===60&&JSON.stringify(traits)==='["forceful","sweep"]'?{weaponTraits:['forceful','sweep']}:undefined;
+ }
+ if(first?.type===RUNE){
+  const {rune,against,trait,seconds}=first.data;
+  return effects.length===1&&rune==='ghost-touch'&&against==='triggering-creature'&&typeof trait==='string'&&seconds===60?{ghostTouch:{targetTrait:trait}}:undefined;
+ }
+ if(first?.type===BONUS){
+  const {bonus,value,against,seconds}=first.data;
+  return effects.length===1&&bonus==='status'&&Number.isSafeInteger(value)&&Number(value)>0&&against==='triggering-creature'&&seconds===60?{damageBonus:Number(value)}:undefined;
+ }
+ if(first?.type===MATERIAL){
+  const {options,maxWeaponLevel,seconds}=first.data;
+  return effects.length===1&&seconds===60&&Array.isArray(options)&&options.length>1&&options.every(m=>preciousMetals.includes(m))&&(maxWeaponLevel===null||Number.isSafeInteger(maxWeaponLevel))?
+   {material:{options:options as PreciousMetal[],...(maxWeaponLevel===null?{}:{maxWeaponLevel:Number(maxWeaponLevel)})}}:undefined;
  }
  if(first?.type===SPECIALIZATION)return effects.length===1?{criticalSpecialization:true}:undefined;
  const last=effects.at(-1);
@@ -43,14 +63,20 @@ const activations=new Map<string,AffixedActivation>(itemEntries.flatMap(entry=>{
  const [action]=entry.actions,[trigger]=entry.triggers;
  if(!action?.effects.some(e=>weaponTalismanEffects.includes(e.type)))return [];
  const effect=read(action.effects),event=trigger?.event;
+ if(effect?.material){
+  if(entry.triggers.length||action.costs.find(c=>c.resource==='actions')?.amount!==1)throw Error('Unsupported weapon talisman: '+entry.sourceId);
+  return [[entry.sourceId,{source:action.source,event:'action' as const,predicate:undefined,...effect}] as const];
+ }
  if(!effect||entry.triggers.length!==1||trigger.activation!=='free-action'||(effect.runeRank||effect.weaponTraits?event!=='check.before':event!=='check.degree'))throw Error('Unsupported weapon talisman: '+entry.sourceId);
  return [[entry.sourceId,{source:action.source,event:event as AffixedActivation['event'],predicate:trigger.predicate,...effect}] as const];
 }));
 export const affixedActivation=(sourceId:string|undefined):AffixedActivation|undefined=>sourceId===undefined?undefined:activations.get(sourceId);
-/** Whether the published trigger holds for this owner's own Strike. */
-export function affixedActivationTriggered(a:AffixedActivation,strike:{actorId:string;targetId:string;event:string;degree?:string;offGuard?:boolean}):boolean{
- const hit=strike.degree==='success'||strike.degree==='criticalSuccess';
- const options=[o.self,o.attack,o.affixedWeapon,...(hit?[o.hit]:[]),...(strike.degree==='criticalSuccess'?[o.criticalHit]:[]),...(strike.offGuard?[o.offGuard]:[])];
+/** Whether the published trigger holds: for its owner's own Strike with the
+ * weapon, or for one Strike against its owner. */
+export function affixedActivationTriggered(a:AffixedActivation,strike:{actorId:string;targetId:string;ownerId:string;event:string;degree?:string;offGuard?:boolean;targetTraits?:readonly string[]}):boolean{
+ const hit=strike.degree==='success'||strike.degree==='criticalSuccess',own=strike.ownerId===strike.actorId;
+ const options=[...(own?[o.self,o.affixedWeapon]:strike.ownerId===strike.targetId?[o.targetsSelf]:[]),o.attack,...(hit?[o.hit]:[]),...(strike.degree==='criticalSuccess'?[o.criticalHit]:[]),...(strike.offGuard?[o.offGuard]:[]),
+  ...(strike.targetTraits??[]).map(t=>targetTraitOption(t.trim().toLowerCase()))];
  return a.event===strike.event&&matchesPredicate(a.predicate,{source:a.source,actionId:a.source.id,actorId:strike.actorId,targetIds:[strike.targetId],traits:{},options,facts:{}});
 }
 /** The price some talismans leave on their owner. The marker names its source;
