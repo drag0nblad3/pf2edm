@@ -1957,6 +1957,122 @@
     "This rose-shaped crystal brooch is a translucent bloodred.",
     "These talismans have saved the lives of many a soldier on the field of battle."
    ]
+  },
+  "equipment:9Brjb8WQMVCT0P2v": {
+   "flavor": [
+    "The body of a weapon shot is translucent and filled with quicksilver.",
+    "It imparts its magic to the weapon used to fire it or it summons a translucent weapon, made of force, to fire it.",
+    "It's a favorite of killers and sharpshooters who need just one shot in a situation where carrying ammunition is easier than carrying a weapon."
+   ],
+   "unplayed": [
+    "Activate 2 (concentrate, manipulate) Effect A ghostly weapon made of force appears, wielded by you and loaded with the weapon shot you activated.",
+    "The conjured weapon sublimates into motes of briefly luminous dust if the weapon shot deactivates without you using it or just after you use the activated shot.",
+    "For the Strike with which it functions, the weapon is a +2 striking weapon."
+   ]
+  },
+  "equipment:JMvp1ca4IhLy4cGj": {
+   "flavor": [
+    "The end of this ammunition is a metallic tuning fork with magical etchings."
+   ]
+  },
+  "equipment:KvRuh3yhNiTRunnV": {
+   "flavor": [
+    "First made to deal with a wicked necromancer's encroaching horde, gravebane ammunition is crafted with materials soaked in blessed waters."
+   ]
+  },
+  "equipment:L1tqtTYU8kk7G7h6": {
+   "flavor": [
+    "These cartridges are filled with sticky clear glue.",
+    "When a glue bullet hits, a syrupy webbing coats the target and sticks to the ground or a nearby surface, hindering their movement."
+   ]
+  },
+  "equipment:Pp4JyxzRSqpOiQyL": {
+   "flavor": [
+    "The body of a weapon shot is translucent and filled with quicksilver.",
+    "It imparts its magic to the weapon used to fire it or it summons a translucent weapon, made of force, to fire it.",
+    "It's a favorite of killers and sharpshooters who need just one shot in a situation where carrying ammunition is easier than carrying a weapon."
+   ],
+   "unplayed": [
+    "Activate 2 (concentrate, manipulate) Effect A ghostly weapon made of force appears, wielded by you and loaded with the weapon shot you activated.",
+    "The conjured weapon sublimates into motes of briefly luminous dust if the weapon shot deactivates without you using it or just after you use the activated shot.",
+    "For the Strike with which it functions, the weapon is a +2 greater striking weapon."
+   ]
+  },
+  "equipment:RL2VI9IGuOtXsEX6": {
+   "flavor": [
+    "Monster hunters favor bane ammunition that contains a capsule of reagents tailored to a particular type of creature—aberration, animal, beast, dragon, fey, giant, ooze, or both fungus and plant."
+   ]
+  },
+  "equipment:Xnmx6SJ6OkJOfYxF": {
+   "flavor": [
+    "This chilly ammunition is dark blue and cold to the touch."
+   ]
+  },
+  "equipment:arNOPU7h8nNbnZ1N": {
+   "flavor": [
+    "Monster hunters favor bane ammunition that contains a capsule of reagents tailored to a particular type of creature—aberration, animal, beast, dragon, fey, giant, ooze, or both fungus and plant."
+   ]
+  },
+  "equipment:eEnzHpPEbdGgRETM": {
+   "flavor": [
+    "Leafy stalks protrude from the shaft of this rustic arrow.",
+    "When an activated vine arrow hits a target, the arrow's shaft splits and grows, wrapping the target in vines."
+   ]
+  },
+  "equipment:f7swvmM1zeGNzO02": {
+   "flavor": [
+    "First made to deal with a wicked necromancer's encroaching horde, gravebane ammunition is crafted with materials soaked in blessed waters."
+   ]
+  },
+  "equipment:g27kK39Nzqphl1Tb": {
+   "flavor": [
+    "This piece of ammunition is coated in gritty black soot."
+   ]
+  },
+  "equipment:j3Pe1dyszbOT9c6Y": {
+   "flavor": [
+    "The metals used to forge this lead ball were taken from a variety of continents and barely stay together.",
+    "When an activated dispersing bullet hits a target, the bullet scatters into a sphere of metal shards as the metals try to return to their places of origin."
+   ]
+  },
+  "equipment:jOuY6D1XmtHeax9H": {
+   "flavor": [
+    "The body of a weapon shot is translucent and filled with quicksilver.",
+    "It imparts its magic to the weapon used to fire it or it summons a translucent weapon, made of force, to fire it.",
+    "It's a favorite of killers and sharpshooters who need just one shot in a situation where carrying ammunition is easier than carrying a weapon."
+   ],
+   "unplayed": [
+    "Activate 2 (concentrate, manipulate) Effect A ghostly weapon made of force appears, wielded by you and loaded with the weapon shot you activated.",
+    "The conjured weapon sublimates into motes of briefly luminous dust if the weapon shot deactivates without you using it or just after you use the activated shot.",
+    "For the Strike with which it functions, the weapon is a +3 greater striking weapon."
+   ]
+  },
+  "equipment:kIz1DYlJdkPc95zb": {
+   "flavor": [
+    "Etched with the symbol of a ram's head, activated battering ammunition magically gathers momentum as it flies, imparting this momentum to its target on a successful Strike."
+   ]
+  },
+  "equipment:kR53wN4yZ30PxysG": {
+   "flavor": [
+    "The body of a weapon shot is translucent and filled with quicksilver.",
+    "It imparts its magic to the weapon used to fire it or it summons a translucent weapon, made of force, to fire it.",
+    "It's a favorite of killers and sharpshooters who need just one shot in a situation where carrying ammunition is easier than carrying a weapon."
+   ],
+   "unplayed": [
+    "Activate 2 (concentrate, manipulate) Effect A ghostly weapon made of force appears, wielded by you and loaded with the weapon shot you activated.",
+    "The conjured weapon sublimates into motes of briefly luminous dust if the weapon shot deactivates without you using it or just after you use the activated shot.",
+    "For the Strike with which it functions, the weapon is a +1 striking weapon."
+   ]
+  },
+  "equipment:qZvCxp4noVqYGkT0": {
+   "flavor": [
+    "Monster hunters favor bane ammunition that contains a capsule of reagents tailored to a particular type of creature—aberration, animal, beast, dragon, fey, giant, ooze, or both fungus and plant."
+   ]
+  },
+  "equipment:rKknk8odXDBpON5l": {
+   "flavor": [
+    "This piece of ammunition is coated in gritty black soot."
+   ]
   }
  }
 }
