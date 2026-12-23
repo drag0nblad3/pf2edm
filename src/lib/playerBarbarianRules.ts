@@ -1,3 +1,4 @@
+import {ownedRuleDarkvision} from './rules/imports/ownedSenseRules';
 import {hasLiveDarkvision} from './rules/integration/liveCompiledEffects';
 import {ownedFixedAncestrySource} from './ancestryAcquisition';
 import {ownsReviewedClassFeat} from './rules/imports/reviewedClassFeatOwnership';
@@ -91,7 +92,7 @@ function ownedAncestryDarkvision(actor:VisionOwner):boolean{
  });
 }
 export function effectiveRageVision(actor:VisionOwner):Combatant['vision']{
- return ownedAncestryDarkvision(actor)||nocturnalDarkvision(actor)||timedConsumableDarkvision(actor.conditions)||hasLiveDarkvision(actor)||actor.conditions.some(c=>c.name==='Raging')&&hasBarbarianFeat(actor,'acute vision')?'darkvision':timedConsumableAllAroundVision(actor.conditions)&&actor.vision!=='darkvision'?'low-light':actor.vision;
+ return ownedAncestryDarkvision(actor)||ownedRuleDarkvision({...actor,id:actor.id??''})||nocturnalDarkvision(actor)||timedConsumableDarkvision(actor.conditions)||hasLiveDarkvision(actor)||actor.conditions.some(c=>c.name==='Raging')&&hasBarbarianFeat(actor,'acute vision')?'darkvision':timedConsumableAllAroundVision(actor.conditions)&&actor.vision!=='darkvision'?'low-light':actor.vision;
 }
 export function furiousFinishBonus(actor:ClassFeatActor&Pick<Combatant,'conditions'>):number{
  const rage=actor.conditions.find(c=>c.name==='Raging');
