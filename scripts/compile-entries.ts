@@ -22,6 +22,7 @@ import {linkedGrants} from './entry-linked-effect';
 import {ammunitionFits} from './entry-ammunition-grammar.mjs';
 import {spellBenefit} from './entry-spell-effect';
 import {readSpellSave} from './entry-spell-save';
+import {readSpellArea,readSpellGround} from './entry-spell-area';
 import {readSpellAura} from './entry-spell-aura';
 import {impliedActivation,parseActivation} from './entry-activation-grammar.mjs';
 import {listedDistance,parseManeuver} from './entry-maneuver-grammar.mjs';
@@ -478,15 +479,16 @@ function auraSpell(d:SourceDoc,source:RuleSource,override:EntryOverrides[string]
   actions:[{id:d.id+'/action',source,traits:{action:[...new Set<string>(d.system.traits?.value??[])].sort().map(id=>({id}))},automation:'automated',
    costs:[{id:d.id+'/cost',resource:'actions',amount:Number(d.system.time.value)}],target:{min:0,max:0,kind:'aura'},effects:[{id:d.id+'/aura',type:'spell.aura',data:read}]}]};
 }
-/** A spell that is one save against its target or area. */
+/** A spell that is one save against its target or area, asked again of who meets an area that stays, or an area that stays without one. */
 function saveSpell(d:SourceDoc,source:RuleSource,override:EntryOverrides[string]|undefined,excludedClauses:readonly string[],effects:readonly SourceDoc[]):Omit<CompiledEntry,'sourceId'|'sourceKind'>|undefined{
- const {system}=d,reviewed=override?.unplayed??[],read=readSpellSave(d,override?.flavor,reviewed,effects);
+ const {system}=d,reviewed=override?.unplayed??[],once=readSpellSave(d,override?.flavor,reviewed,effects),met='refused' in once?readSpellArea(d,override?.flavor,reviewed,effects):once,read='refused' in met?readSpellGround(d,override?.flavor,reviewed):met;
  if('refused' in read)return;
+ const kind=!('save' in read.data)?'ground':'on' in read.data?'area':'save';
  return {status:'partial',rules:[],triggers:[],resources:[],
   unresolvedClauses:[awaitingVerification,...excludedClauses.map(c=>'Excluded clause (DNI): '+c),...[...read.unplayed,...reviewed].map(c=>notPlayed+c)],
   actions:[{id:d.id+'/action',source,traits:{action:[...new Set<string>(system.traits?.value??[])].sort().map(id=>({id}))},automation:'automated',
    costs:[{id:d.id+'/cost',resource:'actions',amount:Number(system.time.value)}],target:read.data.target.kind==='area'?{min:0,max:0,kind:'area'}:{min:1,max:1,kind:'hostile-creature'},
-   effects:[{id:d.id+'/save',type:'spell.save',data:read.data as unknown as EffectDefinition['data']}]}]};
+   effects:[{id:d.id+'/'+kind,type:'spell.'+kind,data:read.data as unknown as EffectDefinition['data']}]}]};
 }
 /** A timed use that lends its user a save activity, such as a breath. */
 function lentUse(d:SourceDoc,html:string):{effects:EffectDefinition[];unplayed:string[]}|undefined{
@@ -643,7 +645,7 @@ export function runtimeEntries(entries:readonly CompiledEntry[]):CompiledEntry[]
 /** A creature's constant ability, for a creature the game can place. */
 export const playsConstantly=(e:CompiledEntry)=>!e.actions.length&&e.rules.some(r=>r.id.startsWith(e.sourceId+'/constant:'))&&placed.has(e.sourceId.split('/item:')[0]);
 const playsFromUse=(e:CompiledEntry,exposed:ReadonlySet<string>):boolean=>(!e.sourceId.includes('/item:')&&!e.sourceId.startsWith('bestiary-ability-glossary-srd:')||playsEmbedded(e,exposed))&&
- e.actions.some(a=>a.automation==='automated'&&(e.sourceKind==='item'?carried.has(e.sourceId):savesOnTurn(e)||['movement.fly','spell.timed-benefit','spell.save','spell.aura','spell.battle-form',STRIKE_MANEUVER].includes(a.effects[0]?.type)||e.triggers.some(t=>(t.activation!=='automatic'||e.sourceId.includes('/item:'))&&t.actionId===a.id)));
+ e.actions.some(a=>a.automation==='automated'&&(e.sourceKind==='item'?carried.has(e.sourceId):savesOnTurn(e)||['movement.fly','spell.timed-benefit','spell.save','spell.area','spell.ground','spell.aura','spell.battle-form',STRIKE_MANEUVER].includes(a.effects[0]?.type)||e.triggers.some(t=>(t.activation!=='automatic'||e.sourceId.includes('/item:'))&&t.actionId===a.id)));
 export const serializeEntries=(rows:readonly CompiledEntry[])=>'[\n'+rows.map(e=>JSON.stringify(e)).join(',\n')+'\n]\n';
 export const runtimeFile='src/data/compendium/compiled-entries.json';
 

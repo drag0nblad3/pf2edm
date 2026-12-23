@@ -19,7 +19,7 @@ import {person,type ReactionResult} from './fuzz-reaction-entries';
 
 type Packet=readonly [amount:string,type:string];
 interface Degree{readonly half:number;readonly conditions:Readonly<Record<string,string>>;readonly persistent:readonly string[];readonly pushed:number;/** "land-speed status -10 until 10". */readonly penalties:readonly string[]}
-interface PublishedRank{readonly damage:readonly Packet[];readonly degrees:readonly Degree[];readonly targets:number}
+export interface PublishedRank{readonly damage:readonly Packet[];readonly degrees:readonly Degree[];readonly targets:number}
 const names=['Drained','Doomed','Frightened','Slowed','Stunned','Clumsy','Enfeebled','Sickened','Stupefied','Dazzled','Blinded','Deafened','Fatigued','Fleeing','Prone','Off-Guard','Immobilized','Confused','Paralyzed'];
 /** A value of one of these goes down by itself, so a time said after the next condition is not its own. */
 const wane=new Set(['Drained','Doomed','Frightened','Sickened','Stunned','Prone']);
@@ -55,7 +55,7 @@ const scale=(formula:string,by:string|undefined,times:number)=>{
  return [...sum].filter(([,n])=>n).map(([die,n])=>die?n+'d'+die:String(n)).join('+');
 };
 /** What the pinned spell does at a rank. */
-function published(doc:SourceDoc,rank:number):PublishedRank{
+export function published(doc:SourceDoc,rank:number):PublishedRank{
  const {system}=doc,html=String(system.description.value),base=Number(system.level.value),height=system.heightening,times=height?.type==='interval'?Math.floor((rank-base)/height.interval):0;
  const inline=(raw:string)=>[...raw.matchAll(/@Damage\[(\(.*?\)|\d+)(d\d+)?\[([a-z, ]+)\]\]/g)].map(([,amount,die,types])=>{const n=resolveFoundryFormula(amount,{'item:rank':rank,'item:level':rank});return {formula:(n.ok?n.value:NaN)+(die??''),types:types.split(',').map(t=>t.trim())};});
  const structured=Object.entries(system.damage??{} as Record<string,{formula:string;type:string;category:string|null}>).map(([id,p])=>({formula:scale((p as {formula:string}).formula,height?.damage?.[id],times),types:[(p as {type:string}).type,...((p as {category:string|null}).category?['persistent']:[])]}));
@@ -78,7 +78,7 @@ function published(doc:SourceDoc,rank:number):PublishedRank{
  for(const [,at,n] of words(html).matchAll(/Heightened \((\d+)\w\w\) You can target up to (\w+) creatures/g))if(rank>=Number(at))targets=Number(n)||counts.indexOf(n)+1;
  return {damage,degrees,targets};
 }
-const degreeOf=(natural:number,total:number,dc:number)=>Math.max(0,Math.min(3,(total>=dc+10?3:total>=dc?2:total<=dc-10?0:1)+(natural===20?1:natural===1?-1:0)));
+export const degreeOf=(natural:number,total:number,dc:number)=>Math.max(0,Math.min(3,(total>=dc+10?3:total>=dc?2:total<=dc-10?0:1)+(natural===20?1:natural===1?-1:0)));
 const show=(v:unknown)=>JSON.stringify(v),health=5000;
 
 /** The harness's own tests change the document, never the entry. */

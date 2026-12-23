@@ -24,7 +24,8 @@ import { rollD20 } from '../lib/pf2eRules';
 import { canPsiBurst } from '../lib/rules/integration/psychicFeats';
 import { ownedPsycheAction, canUsePsycheAction, restoreMindEligible } from '../lib/rules/integration/psychicActions';
 import { canUnleashPsyche, unleashPsyche } from '../lib/rules/integration/psychicPsyche';
-import {sustainableTerrain,sustainTerrainRequest,sustainedZoneName} from '../lib/rules/integration/terrainSustain';
+import {sustainableTerrain,sustainTerrainRequest} from '../lib/rules/integration/terrainSustain';
+import {terrainName} from '../lib/rules/integration/temporaryBattlefieldTerrain';
 import { summonSustainReady, sustainConditionChoices, planSustainCondition, dismissSustainChoices, planNativeEffectLifecycle, compiledSustainChoices, planLiveCompiledSustain, eligibleAuraSustain } from '../lib/rules/integration/combatSustain';
 import { medicineChoices, knownKineticElements, blastDamageTypes } from '../lib/playerRules';
 import { assuranceResult } from '../lib/rules/exploration/medicineFeats';
@@ -127,7 +128,7 @@ export function CombatBoardActiveHeader({context}: {context:TacticalBoardViewCon
                       setCombatants(prev=>{const next=planFreeWitchHex(prev,activeCombatant.id,turnOwner.id,'puppet',fam.id,undefined,natural);return next?(next.disrupted?next.state:openWitchPatronTrigger(next.state,activeCombatant.id,round)):prev;});
                       pushLog({actorName:activeCombatant.name,side:'pc',action:'Patron’s Puppet',detail:result.disrupted?'Hex disrupted; Focus Point spent.':fam.name+' gains two minion actions.'});
                     }}>Patron’s Puppet · {fam.name} (free, 1 FP)</button>)}
-                    {sustainableTerrain(combatants,encounter,activeCombatant.id).map(zone=><button key={'zone:'+zone.id} type="button" className="px-2 py-1 rounded border border-[#E5B85C]/60 text-xs text-[#E5B85C] disabled:opacity-40" disabled={!turnOwner||!canPay(activeCombatant,1)||checkpointBlocked||!!resolverPending||!!pendingReaction||!!pendingHeroReroll||!!pendingSpellCast} onClick={()=>dispatchBoardTransaction(sustainTerrainRequest('board:sustain-zone:'+(++pilotSequence.current),activeCombatant.id,zone.id),boardStrikeGeometry())}>Sustain {sustainedZoneName(activeCombatant,zone)}{zone.sustain?.spent?'':' (repeat damage)'} (1◆)</button>)}
+                    {sustainableTerrain(combatants,encounter,activeCombatant.id).map(zone=><button key={'zone:'+zone.id} type="button" className="px-2 py-1 rounded border border-[#E5B85C]/60 text-xs text-[#E5B85C] disabled:opacity-40" disabled={!turnOwner||!canPay(activeCombatant,1)||checkpointBlocked||!!resolverPending||!!pendingReaction||!!pendingHeroReroll||!!pendingSpellCast} onClick={()=>dispatchBoardTransaction(sustainTerrainRequest('board:sustain-zone:'+(++pilotSequence.current),activeCombatant.id,zone.id),boardStrikeGeometry())}>Sustain {terrainName(activeCombatant,zone)??'area spell'}{zone.sustain?.spent||zone.contact?'':' (repeat damage)'} (1◆)</button>)}
                     {compiledSustainChoices(combatants,activeCombatant.id).map(choice=><button key={choice.key} type="button" className="px-2 py-1 rounded border border-[#E5B85C]/60 text-xs text-[#E5B85C] disabled:opacity-40" disabled={!turnOwner||!planLiveCompiledSustain(combatants,activeCombatant.id,turnOwner.id,choice)||checkpointBlocked||!!resolverPending||!!pendingReaction||!!pendingHeroReroll} onClick={()=>{
                       if(checkpointBlocked||resolverPending||pilotBusyRef.current||pendingReaction||pendingHeroReroll||battleOutcome!=='active'||!turnOwner)return;
                       if(!planLiveCompiledSustain(combatants,activeCombatant.id,turnOwner.id,choice))return;

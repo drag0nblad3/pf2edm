@@ -25,9 +25,10 @@ export function compiledAreaSpellRequest(id:string,selection:CastExecutionSelect
  const shapeKind=shape&&spellshapeKind(shape),spell=shape?shapeKind&&shapeSpell(published,shapeKind,selection.actionCost):published;
  if(!spell)return;
  if(caster&&profile?.terrainOnly){
-  if(!aim||!resolveSpellArea(spell,caster,aim,profile.rangeFt,g.encounter,g.tileMap))return;
+  const around=profile.area?.type==='emanation';
+  if(!around&&!aim||!resolveSpellArea(spell,caster,around?undefined:aim,profile.rangeFt,g.encounter,g.tileMap))return;
   const request=compiledEffectSpellRequest(id,selection,[]);
-  return {...request,choices:{...request.choices,areaAim:{x:aim.x,y:aim.y},...(shape?{spellshape:shape}:{})}};
+  return {...request,choices:{...request.choices,areaAim:around?null:{x:aim!.x,y:aim!.y},...(shape?{spellshape:shape}:{})}};
  }
  const plan=planAtomicSaveTargets(state,selection.actorId,spell,{kind:'area',aim},g.encounter,g.tileMap);
  if(!plan.ok||!plan.plan.targets.length&&!profile?.areaTerrain)return;
