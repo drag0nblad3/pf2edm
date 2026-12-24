@@ -525,6 +525,7 @@ Recommended order: add the deities pack (fonts, domains, favored weapon, sanctif
 - **Which type gets the bonus.** `spellStatusBonus.ts` works out the bonus and the types a spell deals. The player is asked on the board; a creature uses the first type. This opens every spell with two damage types to a caster with Sorcerous Potency or Burn It!. The older direct-save route (`atomicSpellSave.ts`) still adds no bonus to mixed damage.
 - Areas for living creatures spare the others as they are cast (`areaSparesNonliving`). A half of two damage types is now taken of the whole roll on a later save too.
 - `scripts/fuzz-moved-areas.ts` plays each spell over four rounds against its text alone: legal and illegal moves, a second Sustain in a round, a flier, an undead, allies, and the end of an area nobody Sustains. All six spells and the damage prompt were used on the real board in a browser.
+- Certified with 1,908 live entries, no failures, nothing lost. Census unchanged (727/234/546).
 - **Limits:** Freezing Rain's putting out of fires is said on the cast. An area moves in a straight jump, so nothing between the two spots is met.
 - **Held, the path matters:** Flame Vortex, Hungry Depths and Living Terrain harm what the area passes over (once a round), and grow or are placed anew.
 - **Held, rules of their own:** Shifting Sand, Elemental Confluence, Helpful Wood Spirits, Mad Monkeys, Zombie Horde, Magnetic Dominion. Sacred Nimbus is rare (DNI).
