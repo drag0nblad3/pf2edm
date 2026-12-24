@@ -4,14 +4,15 @@ import assert from 'node:assert/strict';
 import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
 import {buildCastOptions} from '../src/lib/spellcasting';
 import {compiledAreaSpellRequest,executeCompiledEffectSpell} from '../src/lib/rules/integration/atomicSpellEffect';
-import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
+import {dispatchCombatAction,initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
 import {buildBoardEffectAreas} from '../src/lib/rules/integration/boardEffectPreview';
 import {settleForcedTerrainContacts} from '../src/lib/rules/integration/forcedTerrainContacts';
 import {endTurnRequest,executeEndTurn} from '../src/lib/rules/integration/nativeTurnBoundary';
 import {getConditionValue} from '../src/lib/rules/combat/conditionState';
 import {movementAllowanceFt} from '../src/lib/rules/combat/reachability';
 import {terrainConcealmentZones,validateCombatTerrainHistory} from '../src/lib/rules/integration/temporaryBattlefieldTerrain';
-import {sustainableTerrain} from '../src/lib/rules/integration/terrainSustain';
+import {sustainableTerrain,sustainTerrainRequest,type SustainChoice} from '../src/lib/rules/integration/terrainSustain';
+import {aimAreaAbility,type AreaAbility} from '../src/lib/rules/integration/playerSaveAbilities';
 import {person} from '../scripts/fuzz-reaction-entries';
 import type {Combatant,CombatEncounterData,SpellcasterProfile} from '../src/types/pf2e';
 
@@ -65,4 +66,33 @@ export function spellAreaBoardCases(){
  const altered=(edit:object)=>state.map(c=>c.temporaryTerrain?{...c,temporaryTerrain:c.temporaryTerrain.map(z=>({...z,...edit}))}:c);
  for(const edit of [{saveDC:40},{contact:{entry:'spells:ZW8ovbu1etdfMre3',rank:5}},{contact:{entry:state[0].temporaryTerrain![0].contact!.entry,rank:10}}])assert.throws(()=>validateCombatTerrainHistory(altered(edit),saved.receipts,encounter));
  assert.throws(()=>validateCombatTerrainHistory(state,[],encounter));
+ // The map aims a move the way the Sustain settles it: the spot, who is caught, and why a spot won't do.
+ const ready=(state:readonly Combatant[])=>state.map(c=>c.temporaryTerrain?.[0].sustain?{...c,actionsRemaining:3,temporaryTerrain:c.temporaryTerrain.map(z=>({...z,sustain:{remainingEnds:1 as const,spent:false}}))}:c);
+ const aimed=(state:readonly Combatant[],at:{x:number;y:number}|undefined,asks?:true)=>aimAreaAbility(state,state[0],{kind:'moved-area',grantId:state[0].temporaryTerrain![0].id,...(asks?{asks}:{})} as AreaAbility,{aim:at},strike as never)!;
+ const sustain=(state:readonly Combatant[],choice:SustainChoice)=>dispatchCombatAction(initialCombatantSnapshot(state as Combatant[]),sustainTerrainRequest('move','caster',state[0].temporaryTerrain![0].id,choice),0,{encounter,tileMap,nowSeconds:600,strike} as never,{next:()=>.4} as never);
+ const choir=ready(cast('Phantom Orchestra',6,'arcane',{x:30}).state as Combatant[]);
+ assert.equal(aimed(choir,undefined).issue,'Tap a square to aim');
+ assert.match(aimed(choir,{x:39,y:10}).issue!,/within 120 ft of you/);
+ const struck=aimed(choir,{x:25,y:10});
+ assert.deepEqual(struck.targetIds,[]);assert.equal(struck.cells!.size,12);
+ assert.deepEqual(aimed(choir,{x:26,y:10}).targetIds,[]);
+ const near=ready(cast('Phantom Orchestra',6,'arcane',{x:25}).state as Combatant[]),caught=aimed(near,{x:25,y:10});
+ assert.equal(caught.label,'Move Phantom Orchestra');assert.deepEqual(caught.targetIds,['foe']);assert.deepEqual(caught.sustain?.choice,{to:{x:25,y:10},asks:true});
+ const played=sustain(near,caught.sustain!.choice).snapshot.state as Combatant[];
+ assert.ok(played[1].currentHp<500);assert.deepEqual(played[0].temporaryTerrain![0].place,{x:25,y:10});assert.deepEqual(sustainableTerrain(played,encounter,'caster'),[]);
+ // Freezing Rain freezes only when its caster wants it to, and drifts 20 feet at most.
+ const rain=ready(cast('Freezing Rain',5,'primal').state as Combatant[]);
+ assert.equal(aimed(rain,{x:19,y:10}).issue,'It can move up to 20 ft');
+ assert.deepEqual(aimed(rain,{x:18,y:10}).targetIds,[]);assert.deepEqual(aimed(rain,{x:18,y:10},true).targetIds,['foe']);
+ assert.equal((sustain(rain,aimed(rain,{x:18,y:10}).sustain!.choice).snapshot.state as Combatant[])[1].currentHp,500);
+ assert.ok((sustain(rain,aimed(rain,{x:18,y:10},true).sustain!.choice).snapshot.state as Combatant[])[1].currentHp<500);
+ // Frozen Fog keeps going by itself; it can already drift in the round it is cast, and a saved fight holds that move.
+ const fogged=cast('Frozen Fog',6,'primal'),fog=fogged.state as Combatant[],drift=aimed(fog,{x:16,y:10});
+ assert.deepEqual(drift.sustain?.choice,{to:{x:16,y:10}});
+ const moved=dispatchCombatAction(fogged,sustainTerrainRequest('drift','caster',fog[0].temporaryTerrain![0].id,drift.sustain!.choice),fogged.revision,{encounter,tileMap,nowSeconds:600,strike} as never,{next:()=>.4} as never).snapshot;
+ const now=moved.state as Combatant[];
+ assert.deepEqual(now[0].temporaryTerrain![0].place,{x:16,y:10,used:true});assert.equal(aimed(now,{x:16,y:10}),undefined);
+ validateCombatTerrainHistory(now,moved.receipts,encounter);
+ assert.throws(()=>validateCombatTerrainHistory(fog,moved.receipts,encounter));
+ assert.throws(()=>validateCombatTerrainHistory(now.map(c=>c.temporaryTerrain?{...c,temporaryTerrain:c.temporaryTerrain.map(z=>({...z,place:{x:17,y:10,used:true as const}}))}:c),moved.receipts,encounter));
 }

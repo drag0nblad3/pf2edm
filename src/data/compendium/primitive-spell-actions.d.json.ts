@@ -15,6 +15,7 @@ export interface Program {
   areaBreathingOnly?: boolean;
   areaConditionOnly?: boolean;
   areaGroundedOnly?: boolean;
+  areaSparesNonliving?: boolean;
   areaHeightening?: { rank: number; value: number; } | { every: number; by: number; };
   areaLivingOnly?: boolean;
   areaRecipients?: string;

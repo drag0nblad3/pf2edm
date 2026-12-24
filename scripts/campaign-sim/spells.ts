@@ -6,7 +6,7 @@ import type {StrikeGeometry} from '../../src/lib/rules/integration/atomicStrike'
 import {buildCastOptions} from '../../src/lib/spellcasting';
 import {planCastExecution} from '../../src/lib/rules/integration/spellCastResources';
 import {availableCastCosts} from '../../src/lib/rules/integration/spellCastVariants';
-import {compiledEffectSpellRequest,compiledAllocatedSpellRequest,previewCompiledEffectSpell,executeCompiledEffectSpell,resumeCompiledEffectSpell,isCompiledEffectSpellAction} from '../../src/lib/rules/integration/atomicSpellEffect';
+import {anyBonusType,compiledEffectSpellRequest,compiledAllocatedSpellRequest,previewCompiledEffectSpell,executeCompiledEffectSpell,resumeCompiledEffectSpell,isCompiledEffectSpellAction} from '../../src/lib/rules/integration/atomicSpellEffect';
 import {requiresPrimitiveCasterWeaponChoice,requiresPrimitiveDirectionChoice} from '../../src/lib/compendium/primitiveSpellDisplay';
 import {DEFAULT_FORCED_DIRECTION} from '../../src/lib/compendium/primitiveDirectionChoice';
 import {weaponStrikeChoices} from '../../src/lib/rules/integration/weaponStrikeProgram';
@@ -56,7 +56,7 @@ export function chooseOffensiveSpell(s:CombatantSnapshot,a:Combatant,g:StrikeGeo
     }
     const req=requests.sort((x,y)=>y.targetIds.length-x.targetIds.length).find(r=>previewDirectSaveSpell(s,r,g).allowed);
     if(req)choices.push({request:req,name:spell.name,rank,kind:o.kind,priority:0});
-    const compiledReq=compiled.find(r=>previewCompiledEffectSpell(s,r,g,spell).allowed);
+    const compiledReq=compiled.map(r=>anyBonusType(s.state,r,g,spell)).find(r=>previewCompiledEffectSpell(s,r,g,spell).allowed);
     if(compiledReq)choices.push({request:compiledReq,name:spell.name,rank,kind:o.kind,priority:healing?1:0});
    }
   }

@@ -1,3 +1,4 @@
+import {mixedDamageTypes,spellStatusBonus} from './spellStatusBonus';
 import {itemActivationDC} from '../spellcasting/itemSpellActivation';
 import {counterspellOptions} from './counterspell';
 import {applyPreparedCounteractChange,PREPARED_COUNTERACT_CHANGE,type Countercast} from './preparedCounteractReaction';
@@ -43,7 +44,7 @@ import {dieRollerFromRandom,resolveFlatCheck} from '../resolution/checks';
 import {battleFormIssue} from './battleForms';
 import {selfConditionSpellBinding,registerSelfConditionSpellGrant,applySelfConditionSpellGrant,SELF_CONDITION_CHANGE,SELF_CONDITION_GRANT} from './selfConditionSpell';
 
-import {costs,actionId,selectionFor} from './compiledSpellRequests';
+import {costs,actionId,selectionFor,withBonusType} from './compiledSpellRequests';
 import {effectiveSpellRank as castRank,resolveSpellDC} from './spellChecks';
 import {planSpellshapeRiders,applySpellshapeRider,spellshapeTargetIssue,inTuneOrigin,SPELLSHAPE_RIDER} from './spellshapeRiders';
 import {grantCombatTemporaryHp} from './combatTemporaryHp';
@@ -52,7 +53,7 @@ import {bloodMagicChoice,bloodMoveIssue,settleBloodMagicModifier} from './sorcer
 import {devotionFeatChoice,devotionFeatIssue,withDevotionFeat,DEVOTION_FEAT_DEBIT} from './devotionFeats';
 import {afterSpellheartCast,grantSpellheart} from '../effects/spellhearts';
 import {shapeSpell,shapePrimitiveProfile,spellshapeIssue,spellshapeKind,payForSpellshape,spellshapeSource,spellshapeCost,SPELLSHAPE_DEBIT,VAMPIRIC_SPELL_TEMP_HP} from './spellshapes';
-export {compiledEffectSpellRequest,compiledAllocatedSpellRequest,compiledAllySpellRequest,compiledAreaSpellRequest,compiledMultiAreaSpellRequest,compiledEmanationSpellRequest} from './compiledSpellRequests';
+export {compiledEffectSpellRequest,compiledAllocatedSpellRequest,compiledAllySpellRequest,compiledAreaSpellRequest,compiledMultiAreaSpellRequest,compiledEmanationSpellRequest,withBonusType} from './compiledSpellRequests';
 const source:RuleSource={id:'spell:compiled-effect',kind:'spell',name:'Cast a reviewed effect'};
 const compiledRegistry=new RuleRegistry();
 const conditionRegistry=new RuleRegistry();
@@ -143,7 +144,8 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
  const areaCells=profile?.areaTerrain?(state:readonly Combatant[])=>{const caster=state.find(a=>a.id===request.actorId&&!a.defeated);const around=profile.area?.type==='emanation'&&aim===null,area=caster&&spell&&(around||isRecord(aim)&&Number.isSafeInteger(aim.x)&&Number.isSafeInteger(aim.y))?resolveSpellArea(spell,caster,around?undefined:{x:Number((aim as {x:unknown}).x),y:Number((aim as {y:unknown}).y)},profile.rangeFt,g.encounter,g.tileMap):undefined;return area&&[...area.cells].filter(k=>g.tileMap.get(k)?.terrain!=='wall').map(k=>{const [x,y]=k.split(',').map(Number);return {x,y};});}:undefined;
  const allyArea=!profile&&!marker?compiledAllyArea(spell):undefined,several=!profile&&!marker&&!!definition&&(!!allyArea||!!spell?.targetCount);
  const registry=profile?new RuleRegistry():several?(shapeActions&&selection?shapedSeveralRegistry(selection.actionCost):severalRegistry):marker?(devotion&&selection?devotionConditionRegistry(selection.actionCost):conditionRegistry):compiledRegistry;
- const primitive=profile&&plan?.ok&&owner?bindPrimitiveSpellAction(registry,request.actionId,profile,plan,owner,g,allocatedCounts,areaCover,areaCells,courier?.id,gustingRequested&&selection&&selection.actionCost<=2?gustingFlightEffect:undefined,areaGroupCover,shapeActions+(devotion?1:0)):undefined;
+ const mixed=mixedDamageTypes(profile?.steps),bonusType=mixed.length===1||owner?.side!=='pc'?mixed[0]:mixed.find(t=>t===request.choices?.bonusType);
+ const primitive=profile&&plan?.ok&&owner?bindPrimitiveSpellAction(registry,request.actionId,profile,plan,owner,g,allocatedCounts,areaCover,areaCells,courier?.id,gustingRequested&&selection&&selection.actionCost<=2?gustingFlightEffect:undefined,areaGroupCover,shapeActions+(devotion?1:0),{bonusType,...(isRecord(aim)?{aim:{x:Number(aim.x),y:Number(aim.y)}}:{})}):undefined;
  const actualSource:RuleSource=primitive?registry.action(request.actionId)!.source:spell?{id:spell.id,kind:'spell',name:spell.name,...(spell.sourceBook?{origin:spell.sourceBook}:{})}:source;
  const application={id:request.id+':effect',originId:request.actorId,recipientId:profile?.areaTerrain?request.actorId:request.targetIds[0],encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId,nowSeconds:g.nowSeconds};
  const ground={encounter:g.encounter,tileMap:g.tileMap,strike:g};
@@ -162,6 +164,8 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
    if(issue)return issue;
   }
   if(request.choices?.castigation!==undefined&&(request.choices.castigation!==true||!castigation||!primitive))return 'Divine Castigation unavailable';
+  if(request.choices?.bonusType!==undefined&&!mixed.includes(String(request.choices.bonusType)))return 'Invalid damage type for the bonus';
+  if(mixed.length&&!bonusType&&owner&&profile&&spellStatusBonus(state,owner,spell,plan,profile.rank,profile.row.traits,g.tileMap)>0)return 'Choose the damage type that gets the bonus';
   {const issue=devotionFeatIssue(state,request.actorId,spell.publishedSpellSourceId,request.targetIds,request.choices?.devotionFeat,selection.actionCost)??(devotion&&!planCombatActionDebit(state,request.actorId,selection.actionCost+1)?'Not enough actions for the 2-action devotion cast':undefined);if(issue)return issue;}
   {const issue=communalHealingIssue(state,request.actorId,spell.publishedSpellSourceId,request.targetIds,request.choices?.communalHealingId,profile?.rangeFt??0,!!primitive&&!profile?.area&&!profile?.emanation);if(issue)return issue;}
   if(bloodMagic!==undefined){
@@ -393,6 +397,18 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
   return {...inner,changes:[...inner.changes,change]};
  };
  return new ActionResolver(registry,{...ports,...effectPorts,settleLifecycle});
+}
+/** The damage types the caster chooses between for the status bonus of this cast; empty when nothing is to be chosen. */
+export function spellBonusTypeOptions(state:readonly Combatant[],request:ActionRequest,g:StrikeGeometry,expectedSpell?:SpellEntry):{amount:number;types:readonly string[]}{
+ const selection=selectionFor(request),caster=state.find(c=>c.id===request.actorId),plan=selection&&planSpellCastDebit(state,selection,expectedSpell,g);
+ const profile=plan?.ok&&caster?.side==='pc'?primitiveSpellRow(plan.spell,caster,selection!.actionCost,selection!.programChoice):undefined,types=mixedDamageTypes(profile?.steps);
+ const amount=profile&&plan?.ok&&types.length>1?spellStatusBonus(state,caster!,plan.spell,plan,profile.rank,profile.row.traits,g.tileMap):0;
+ return amount>0?{amount,types}:{amount:0,types:[]};
+}
+/** The cast with the first of those types, to ask whether it is legal before its caster has chosen. */
+export function anyBonusType(state:readonly Combatant[],request:ActionRequest,g:StrikeGeometry,expectedSpell?:SpellEntry):ActionRequest{
+ const {types}=spellBonusTypeOptions(state,request,g,expectedSpell);
+ return types.length?withBonusType(request,types[0]):request;
 }
 export function previewCompiledEffectSpell(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:StrikeGeometry,expectedSpell?:SpellEntry){
  return makeResolver(snapshot,request,g,expectedSpell).availability(snapshot,request);
