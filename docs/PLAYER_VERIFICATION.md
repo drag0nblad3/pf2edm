@@ -2,31 +2,21 @@
 
 Independent of automation classifications: fresh baseline/scoped passes still need a dedicated whole-entry case. Stale or failed results are never counted as a current reviewed pass.
 
-Input revision: d67c491db70b02483c046762be66a732d9b7f714
+Input revision: 8f75cb30dd6d43277d97adb9909d5c955569259a
 
 | Outcome / freshness | Playable | Archive |
 |---|---:|---:|
-| baseline-pass-needs-case | 24 | 8 |
-| dedicated-scoped-pass-needs-case | 2 | 0 |
-| failed | 11 | 0 |
+| baseline-pass-needs-case | 43 | 0 |
+| changed | 62 | 0 |
+| failed | 1 | 0 |
 | never | 84 | 684 |
-| scoped-pass-needs-case | 19 | 0 |
-| stale | 3299 | 306 |
+| scoped-pass-needs-case | 20 | 0 |
+| stale | 3229 | 314 |
 
-Pending direct changes: 0
+Pending direct changes: 62
 
 ## Current failures and source-review blockers
-- feat:blood like water: Error: Unsafe test path tests/ancestry-resistance-choices.cases.ts
-- feat:chemical trail: Error: Unsafe test path tests/campaign-ancestry-skill-access.cases.ts
-- feat:elucidating vision: Error: Unsafe test path tests/ancestry-resistance-choices.cases.ts
-- feat:esteemed visitor: Error: Unsafe test path tests/campaign-ancestry-skill-access.cases.ts
-- feat:feather step: Error: Unsafe test path tests/rules-ground-movement-consequences.cases.ts
-- feat:jotun's eyes: Error: Unsafe test path tests/ancestry-resistance-choices.cases.ts
-- feat:nocturnal tripkee: Error: Unsafe test path tests/ancestry-resistance-choices.cases.ts
-- feat:orc ferocity: Error: Unsafe test path tests/rules-atomic-strike.monster-and-press-actions.cases.ts
-- feat:practiced paddler: Error: Unsafe test path tests/ancestry-resistance-choices.cases.ts
-- feat:woodcraft: Error: Unsafe test path tests/campaign-ancestry-skill-access.cases.ts
-- spell:gravity weapon: Error: Unsafe test path tests/rules-atomic-strike.ranger-and-sustain.cases.ts
+- feat:ambush awareness: Error: Unsafe test path tests/ancestry-resistance-choices.cases.ts
 
 ## How to read this
 - A baseline pass checks real materialization or archive identity, not complete gameplay.

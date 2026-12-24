@@ -1,6 +1,6 @@
 # Player automation coverage
 
-Generated from input revision [`d67c491db7`](https://github.com/drag0nblad3/pf2edm/commit/d67c491db70b02483c046762be66a732d9b7f714). Do not edit this report; update the evidence ledger or runtime code.
+Generated from input revision [`8f75cb30dd`](https://github.com/drag0nblad3/pf2edm/commit/8f75cb30dd6d43277d97adb9909d5c955569259a). Do not edit this report; update the evidence ledger or runtime code.
 
 Scope: playable feat catalog through level 5, spell catalog through rank 3, familiar abilities, and separate archived class/ancestry roots. Includes legacy and expansion sources; availability is not proof of legal acquisition. Archive printings are not added to the playable total.
 
@@ -9,7 +9,7 @@ Engine/legacy require reviewed whole-entry evidence, partial means a reviewed or
 ## Playable catalog by category
 | Group | Total | Engine | Legacy | Partial | Manual | Unimplemented | Unverified |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| All playable | 3439 | 4 | 0 | 324 | 3 | 2 | 3106 |
+| All playable | 3439 | 4 | 0 | 330 | 3 | 2 | 3100 |
 | familiar/familiar | 79 | 0 | 0 | 0 | 0 | 0 | 79 |
 | familiar/master | 6 | 0 | 0 | 0 | 0 | 0 | 6 |
 | feat/ancestry | 970 | 0 | 0 | 99 | 0 | 0 | 871 |
@@ -18,18 +18,18 @@ Engine/legacy require reviewed whole-entry evidence, partial means a reviewed or
 | feat/general | 25 | 1 | 0 | 2 | 0 | 0 | 22 |
 | feat/skill | 136 | 0 | 0 | 5 | 0 | 0 | 131 |
 | spell/cantrip | 110 | 0 | 0 | 12 | 0 | 0 | 98 |
-| spell/focus | 287 | 0 | 0 | 44 | 3 | 0 | 240 |
-| spell/ranked | 550 | 0 | 0 | 68 | 0 | 0 | 482 |
+| spell/focus | 287 | 0 | 0 | 46 | 3 | 0 | 238 |
+| spell/ranked | 550 | 0 | 0 | 72 | 0 | 0 | 478 |
 
 ## Production implementation discovery (independent of verification)
 
 Scoped source/route bindings, not complete mechanical clauses or verification. Catalog membership is not runtime execution. Undiscovered is not unimplemented.
 
-DNI excluded from implementation groups: 2618 exact source IDs, 22 additional rows and 1 source/route bindings. Runtime catalog inventory below is raw.
+DNI excluded from implementation groups: 2618 exact source IDs, 22 additional rows and 2 source/route bindings. Runtime catalog inventory below is raw.
 
 | Group | Total | Integrated slice | Code-linked only | Catalogued only | Undiscovered | Whole reviewed | Prior credited | Any evidence | Newly discovered | Source/route bindings |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Archive / All | 976 | 154 | 129 | 1 | 692 | 0 | 0 | 284 | 284 | 617 |
+| Archive / All | 976 | 181 | 120 | 1 | 674 | 0 | 0 | 302 | 302 | 642 |
 | Archive / ancestries | 54 | 0 | 54 | 0 | 0 | 0 | 0 | 54 | 54 | 324 |
 | Archive / ancestries / group anadi | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 1 | 1 | 6 |
 | Archive / ancestries / group android | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 1 | 1 | 6 |
@@ -83,9 +83,9 @@ DNI excluded from implementation groups: 2618 exact source IDs, 22 additional ro
 | Archive / ancestries / group yaksha | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 1 | 1 | 6 |
 | Archive / ancestries / group yaoguai | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 1 | 1 | 6 |
 | Archive / ancestries / level unlevelled | 54 | 0 | 54 | 0 | 0 | 0 | 0 | 54 | 54 | 324 |
-| Archive / ancestry-features | 56 | 8 | 0 | 0 | 48 | 0 | 0 | 8 | 8 | 8 |
+| Archive / ancestry-features | 56 | 14 | 0 | 0 | 42 | 0 | 0 | 14 | 14 | 14 |
 | Archive / ancestry-features / group anadi | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
-| Archive / ancestry-features / group android | 2 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Archive / ancestry-features / group android | 2 | 1 | 0 | 0 | 1 | 0 | 0 | 1 | 1 | 1 |
 | Archive / ancestry-features / group automaton | 2 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 | Archive / ancestry-features / group azarketi | 2 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 | Archive / ancestry-features / group catfolk | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
@@ -93,7 +93,7 @@ DNI excluded from implementation groups: 2618 exact source IDs, 22 additional ro
 | Archive / ancestry-features / group conrasu | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
 | Archive / ancestry-features / group dragonet | 2 | 1 | 0 | 0 | 1 | 0 | 0 | 1 | 1 | 1 |
 | Archive / ancestry-features / group dwarf | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
-| Archive / ancestry-features / group fleshwarp | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
+| Archive / ancestry-features / group fleshwarp | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 1 | 1 | 1 |
 | Archive / ancestry-features / group goloma | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
 | Archive / ancestry-features / group halfling | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
 | Archive / ancestry-features / group jotunborn | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
@@ -103,14 +103,14 @@ DNI excluded from implementation groups: 2618 exact source IDs, 22 additional ro
 | Archive / ancestry-features / group lizardfolk | 2 | 1 | 0 | 0 | 1 | 0 | 0 | 1 | 1 | 1 |
 | Archive / ancestry-features / group minotaur | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 1 | 1 | 1 |
 | Archive / ancestry-features / group nymph | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
-| Archive / ancestry-features / group poppet | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
+| Archive / ancestry-features / group poppet | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 1 | 1 | 1 |
 | Archive / ancestry-features / group ratfolk | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 1 | 1 | 1 |
 | Archive / ancestry-features / group samsaran | 2 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 | Archive / ancestry-features / group sarangay | 2 | 1 | 0 | 0 | 1 | 0 | 0 | 1 | 1 | 1 |
-| Archive / ancestry-features / group shoony | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
+| Archive / ancestry-features / group shoony | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 1 | 1 | 1 |
 | Archive / ancestry-features / group sprite | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
 | Archive / ancestry-features / group strix | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
-| Archive / ancestry-features / level 0 | 39 | 5 | 0 | 0 | 34 | 0 | 0 | 5 | 5 | 5 |
+| Archive / ancestry-features / level 0 | 39 | 11 | 0 | 0 | 28 | 0 | 0 | 11 | 11 | 11 |
 | Archive / ancestry-features / level 1 | 17 | 3 | 0 | 0 | 14 | 0 | 0 | 3 | 3 | 3 |
 | Archive / class-features | 509 | 24 | 46 | 1 | 438 | 0 | 0 | 71 | 71 | 105 |
 | Archive / class-features / group alchemist | 19 | 2 | 0 | 0 | 17 | 0 | 0 | 2 | 2 | 2 |
@@ -147,7 +147,7 @@ DNI excluded from implementation groups: 2618 exact source IDs, 22 additional ro
 | Archive / class-features / level 2 | 8 | 0 | 1 | 0 | 7 | 0 | 0 | 1 | 1 | 1 |
 | Archive / class-features / level 3 | 39 | 10 | 11 | 0 | 18 | 0 | 0 | 21 | 21 | 22 |
 | Archive / class-features / level 5 | 26 | 11 | 1 | 0 | 14 | 0 | 0 | 12 | 12 | 36 |
-| Archive / heritages | 357 | 122 | 29 | 0 | 206 | 0 | 0 | 151 | 151 | 180 |
+| Archive / heritages | 357 | 143 | 20 | 0 | 194 | 0 | 0 | 163 | 163 | 199 |
 | Archive / heritages / group aiuvarin | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
 | Archive / heritages / group Anadi | 5 | 1 | 0 | 0 | 4 | 0 | 0 | 1 | 1 | 2 |
 | Archive / heritages / group Android | 5 | 3 | 0 | 0 | 2 | 0 | 0 | 3 | 3 | 4 |
@@ -163,22 +163,22 @@ DNI excluded from implementation groups: 2618 exact source IDs, 22 additional ro
 | Archive / heritages / group changeling | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
 | Archive / heritages / group Conrasu | 5 | 0 | 1 | 0 | 4 | 0 | 0 | 1 | 1 | 1 |
 | Archive / heritages / group dhampir | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
-| Archive / heritages / group dragonblood | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
+| Archive / heritages / group dragonblood | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 1 | 1 | 1 |
 | Archive / heritages / group Dragonet | 5 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 |
 | Archive / heritages / group dromaar | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
 | Archive / heritages / group duskwalker | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
-| Archive / heritages / group Dwarf | 9 | 3 | 0 | 0 | 6 | 0 | 0 | 3 | 3 | 3 |
+| Archive / heritages / group Dwarf | 9 | 5 | 0 | 0 | 4 | 0 | 0 | 5 | 5 | 5 |
 | Archive / heritages / group Elf | 8 | 2 | 1 | 0 | 5 | 0 | 0 | 3 | 3 | 3 |
 | Archive / heritages / group fadrim | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
-| Archive / heritages / group Faun | 7 | 1 | 1 | 0 | 5 | 0 | 0 | 2 | 2 | 2 |
+| Archive / heritages / group Faun | 7 | 3 | 0 | 0 | 4 | 0 | 0 | 3 | 3 | 3 |
 | Archive / heritages / group Fetchling | 5 | 2 | 1 | 0 | 2 | 0 | 0 | 3 | 3 | 5 |
-| Archive / heritages / group Fleshwarp | 7 | 4 | 1 | 0 | 2 | 0 | 0 | 5 | 5 | 6 |
-| Archive / heritages / group Ghoran | 4 | 1 | 0 | 0 | 3 | 0 | 0 | 1 | 1 | 1 |
+| Archive / heritages / group Fleshwarp | 7 | 5 | 0 | 0 | 2 | 0 | 0 | 5 | 5 | 6 |
+| Archive / heritages / group Ghoran | 4 | 2 | 0 | 0 | 2 | 0 | 0 | 2 | 2 | 2 |
 | Archive / heritages / group Gnome | 7 | 1 | 2 | 0 | 4 | 0 | 0 | 3 | 3 | 3 |
-| Archive / heritages / group Goblin | 8 | 5 | 1 | 0 | 2 | 0 | 0 | 6 | 6 | 7 |
+| Archive / heritages / group Goblin | 8 | 7 | 0 | 0 | 1 | 0 | 0 | 7 | 7 | 9 |
 | Archive / heritages / group Goloma | 5 | 2 | 1 | 0 | 2 | 0 | 0 | 3 | 3 | 4 |
 | Archive / heritages / group Gremlin | 6 | 3 | 0 | 0 | 3 | 0 | 0 | 3 | 3 | 5 |
-| Archive / heritages / group Halfling | 7 | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 0 |
+| Archive / heritages / group Halfling | 7 | 1 | 0 | 0 | 6 | 0 | 0 | 1 | 1 | 1 |
 | Archive / heritages / group Hobgoblin | 7 | 3 | 0 | 0 | 4 | 0 | 0 | 3 | 3 | 3 |
 | Archive / heritages / group Human | 6 | 1 | 0 | 0 | 5 | 0 | 0 | 1 | 1 | 1 |
 | Archive / heritages / group Jotunborn | 5 | 4 | 0 | 0 | 1 | 0 | 0 | 4 | 4 | 6 |
@@ -186,42 +186,42 @@ DNI excluded from implementation groups: 2618 exact source IDs, 22 additional ro
 | Archive / heritages / group Kholo | 7 | 4 | 1 | 0 | 2 | 0 | 0 | 5 | 5 | 6 |
 | Archive / heritages / group Kitsune | 6 | 3 | 0 | 0 | 3 | 0 | 0 | 3 | 3 | 3 |
 | Archive / heritages / group Kobold | 10 | 4 | 1 | 0 | 5 | 0 | 0 | 5 | 5 | 6 |
-| Archive / heritages / group Leshy | 12 | 3 | 1 | 0 | 8 | 0 | 0 | 4 | 4 | 4 |
+| Archive / heritages / group Leshy | 12 | 4 | 0 | 0 | 8 | 0 | 0 | 4 | 4 | 6 |
 | Archive / heritages / group Lizardfolk | 9 | 2 | 0 | 0 | 7 | 0 | 0 | 2 | 2 | 2 |
 | Archive / heritages / group Merfolk | 6 | 2 | 0 | 0 | 4 | 0 | 0 | 2 | 2 | 2 |
-| Archive / heritages / group Minotaur | 6 | 4 | 0 | 0 | 2 | 0 | 0 | 4 | 4 | 4 |
+| Archive / heritages / group Minotaur | 6 | 5 | 0 | 0 | 1 | 0 | 0 | 5 | 5 | 5 |
 | Archive / heritages / group naari | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 1 | 1 | 1 |
-| Archive / heritages / group Nagaji | 6 | 2 | 0 | 0 | 4 | 0 | 0 | 2 | 2 | 3 |
+| Archive / heritages / group Nagaji | 6 | 2 | 0 | 0 | 4 | 0 | 0 | 2 | 2 | 4 |
 | Archive / heritages / group nephilim | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
-| Archive / heritages / group Nymph | 6 | 0 | 1 | 0 | 5 | 0 | 0 | 1 | 1 | 1 |
-| Archive / heritages / group Orc | 7 | 5 | 1 | 0 | 1 | 0 | 0 | 6 | 6 | 9 |
+| Archive / heritages / group Nymph | 6 | 1 | 0 | 0 | 5 | 0 | 0 | 1 | 1 | 1 |
+| Archive / heritages / group Orc | 7 | 6 | 0 | 0 | 1 | 0 | 0 | 6 | 6 | 9 |
 | Archive / heritages / group oread | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
 | Archive / heritages / group Poppet | 6 | 3 | 0 | 0 | 3 | 0 | 0 | 3 | 3 | 3 |
-| Archive / heritages / group Ratfolk | 7 | 3 | 1 | 0 | 3 | 0 | 0 | 4 | 4 | 4 |
+| Archive / heritages / group Ratfolk | 7 | 4 | 0 | 0 | 3 | 0 | 0 | 4 | 4 | 5 |
 | Archive / heritages / group reflection | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
 | Archive / heritages / group Samsaran | 5 | 3 | 1 | 0 | 1 | 0 | 0 | 4 | 4 | 4 |
 | Archive / heritages / group Sarangay | 5 | 1 | 0 | 0 | 4 | 0 | 0 | 1 | 1 | 2 |
 | Archive / heritages / group Shisk | 5 | 0 | 1 | 0 | 4 | 0 | 0 | 1 | 1 | 1 |
-| Archive / heritages / group Shoony | 4 | 1 | 0 | 0 | 3 | 0 | 0 | 1 | 1 | 1 |
-| Archive / heritages / group Skeleton | 5 | 3 | 0 | 0 | 2 | 0 | 0 | 3 | 3 | 5 |
+| Archive / heritages / group Shoony | 4 | 2 | 0 | 0 | 2 | 0 | 0 | 2 | 2 | 2 |
+| Archive / heritages / group Skeleton | 5 | 4 | 0 | 0 | 1 | 0 | 0 | 4 | 4 | 6 |
 | Archive / heritages / group Sprite | 13 | 5 | 1 | 0 | 7 | 0 | 0 | 6 | 6 | 6 |
 | Archive / heritages / group Strix | 5 | 3 | 0 | 0 | 2 | 0 | 0 | 3 | 3 | 5 |
 | Archive / heritages / group suli | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
 | Archive / heritages / group Surki | 4 | 1 | 0 | 0 | 3 | 0 | 0 | 1 | 1 | 1 |
 | Archive / heritages / group sylph | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
 | Archive / heritages / group talos | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 1 | 1 | 2 |
-| Archive / heritages / group Tanuki | 5 | 1 | 1 | 0 | 3 | 0 | 0 | 2 | 2 | 2 |
+| Archive / heritages / group Tanuki | 5 | 2 | 0 | 0 | 3 | 0 | 0 | 2 | 2 | 3 |
 | Archive / heritages / group Tengu | 7 | 3 | 1 | 0 | 3 | 0 | 0 | 4 | 4 | 4 |
 | Archive / heritages / group Tripkee | 7 | 1 | 0 | 0 | 6 | 0 | 0 | 1 | 1 | 2 |
 | Archive / heritages / group undine | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
-| Archive / heritages / group Vanara | 4 | 1 | 2 | 0 | 1 | 0 | 0 | 3 | 3 | 3 |
+| Archive / heritages / group Vanara | 4 | 2 | 1 | 0 | 1 | 0 | 0 | 3 | 3 | 4 |
 | Archive / heritages / group Vishkanya | 6 | 2 | 0 | 0 | 4 | 0 | 0 | 2 | 2 | 3 |
 | Archive / heritages / group Wayang | 5 | 1 | 1 | 0 | 3 | 0 | 0 | 2 | 2 | 2 |
-| Archive / heritages / group Yaksha | 6 | 2 | 1 | 0 | 3 | 0 | 0 | 3 | 3 | 4 |
-| Archive / heritages / group Yaoguai | 5 | 0 | 2 | 0 | 3 | 0 | 0 | 2 | 2 | 2 |
-| Archive / heritages / level unlevelled | 357 | 122 | 29 | 0 | 206 | 0 | 0 | 151 | 151 | 180 |
-| Playable / All | 3439 | 213 | 445 | 312 | 2469 | 4 | 328 | 1039 | 711 | 3571 |
-| Playable / ancestry | 970 | 130 | 128 | 84 | 628 | 0 | 99 | 398 | 299 | 477 |
+| Archive / heritages / group Yaksha | 6 | 3 | 1 | 0 | 2 | 0 | 0 | 4 | 4 | 5 |
+| Archive / heritages / group Yaoguai | 5 | 1 | 2 | 0 | 2 | 0 | 0 | 3 | 3 | 3 |
+| Archive / heritages / level unlevelled | 357 | 143 | 20 | 0 | 194 | 0 | 0 | 163 | 163 | 199 |
+| Playable / All | 3439 | 213 | 489 | 322 | 2415 | 4 | 334 | 1093 | 759 | 3784 |
+| Playable / ancestry | 970 | 130 | 127 | 84 | 629 | 0 | 99 | 397 | 298 | 475 |
 | Playable / ancestry / group aiuvarin | 6 | 1 | 3 | 0 | 2 | 0 | 0 | 4 | 4 | 6 |
 | Playable / ancestry / group anadi | 9 | 2 | 0 | 1 | 6 | 0 | 0 | 3 | 3 | 3 |
 | Playable / ancestry / group android | 12 | 1 | 2 | 3 | 6 | 0 | 0 | 6 | 6 | 8 |
@@ -260,7 +260,7 @@ DNI excluded from implementation groups: 2618 exact source IDs, 22 additional ro
 | Playable / ancestry / group kashrishi | 13 | 1 | 1 | 2 | 9 | 0 | 0 | 4 | 4 | 5 |
 | Playable / ancestry / group kholo | 14 | 2 | 1 | 1 | 10 | 0 | 0 | 4 | 4 | 6 |
 | Playable / ancestry / group kitsune | 13 | 2 | 0 | 2 | 9 | 0 | 0 | 4 | 4 | 4 |
-| Playable / ancestry / group kobold | 22 | 2 | 4 | 1 | 15 | 0 | 8 | 10 | 2 | 14 |
+| Playable / ancestry / group kobold | 22 | 2 | 3 | 1 | 16 | 0 | 8 | 9 | 1 | 12 |
 | Playable / ancestry / group leshy | 18 | 1 | 6 | 1 | 10 | 0 | 7 | 9 | 2 | 11 |
 | Playable / ancestry / group lizardfolk | 19 | 4 | 2 | 0 | 13 | 0 | 0 | 6 | 6 | 7 |
 | Playable / ancestry / group merfolk | 13 | 3 | 0 | 2 | 8 | 0 | 1 | 6 | 5 | 8 |
@@ -294,12 +294,12 @@ DNI excluded from implementation groups: 2618 exact source IDs, 22 additional ro
 | Playable / ancestry / group wayang | 8 | 2 | 1 | 2 | 3 | 0 | 1 | 6 | 5 | 9 |
 | Playable / ancestry / group yaksha | 12 | 2 | 1 | 2 | 7 | 0 | 1 | 6 | 5 | 7 |
 | Playable / ancestry / group yaoguai | 12 | 0 | 1 | 1 | 10 | 0 | 0 | 2 | 2 | 3 |
-| Playable / ancestry / level 1 | 599 | 106 | 128 | 76 | 289 | 0 | 84 | 352 | 268 | 445 |
+| Playable / ancestry / level 1 | 599 | 106 | 127 | 76 | 290 | 0 | 84 | 351 | 267 | 443 |
 | Playable / ancestry / level 5 | 371 | 24 | 0 | 8 | 339 | 0 | 15 | 46 | 31 | 32 |
-| Playable / archetype | 632 | 30 | 169 | 0 | 433 | 0 | 75 | 199 | 124 | 401 |
+| Playable / archetype | 632 | 30 | 185 | 0 | 417 | 0 | 75 | 215 | 140 | 433 |
 | Playable / archetype / level 2 | 198 | 7 | 79 | 0 | 112 | 0 | 73 | 86 | 13 | 230 |
 | Playable / archetype / level 3 | 2 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
-| Playable / archetype / level 4 | 431 | 23 | 90 | 0 | 318 | 0 | 2 | 113 | 111 | 171 |
+| Playable / archetype / level 4 | 431 | 23 | 106 | 0 | 302 | 0 | 2 | 129 | 127 | 203 |
 | Playable / archetype / level 5 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
 | Playable / cantrip | 110 | 0 | 2 | 29 | 79 | 0 | 12 | 31 | 19 | 373 |
 | Playable / cantrip / group arcane | 52 | 0 | 0 | 18 | 34 | 0 | 8 | 18 | 10 | 245 |
@@ -307,71 +307,71 @@ DNI excluded from implementation groups: 2618 exact source IDs, 22 additional ro
 | Playable / cantrip / group occult | 35 | 0 | 0 | 9 | 26 | 0 | 3 | 9 | 6 | 116 |
 | Playable / cantrip / group primal | 41 | 0 | 0 | 16 | 25 | 0 | 7 | 16 | 9 | 211 |
 | Playable / cantrip / level 0 | 110 | 0 | 2 | 29 | 79 | 0 | 12 | 31 | 19 | 373 |
-| Playable / class | 644 | 28 | 113 | 11 | 492 | 3 | 22 | 153 | 131 | 268 |
-| Playable / class / group alchemist | 24 | 0 | 3 | 0 | 21 | 0 | 0 | 3 | 3 | 12 |
-| Playable / class / group animist | 13 | 0 | 1 | 0 | 12 | 0 | 0 | 1 | 1 | 2 |
-| Playable / class / group barbarian | 28 | 1 | 3 | 0 | 24 | 0 | 0 | 4 | 4 | 6 |
-| Playable / class / group bard | 30 | 7 | 3 | 0 | 20 | 0 | 0 | 10 | 10 | 13 |
-| Playable / class / group champion | 36 | 2 | 8 | 0 | 26 | 0 | 0 | 10 | 10 | 17 |
-| Playable / class / group cleric | 29 | 0 | 2 | 0 | 27 | 0 | 0 | 2 | 2 | 3 |
-| Playable / class / group commander | 17 | 2 | 3 | 0 | 12 | 0 | 0 | 5 | 5 | 11 |
-| Playable / class / group druid | 31 | 0 | 6 | 0 | 25 | 0 | 0 | 6 | 6 | 10 |
-| Playable / class / group exemplar | 13 | 0 | 1 | 0 | 12 | 0 | 0 | 1 | 1 | 2 |
-| Playable / class / group fighter | 40 | 0 | 22 | 1 | 17 | 1 | 5 | 23 | 18 | 50 |
-| Playable / class / group guardian | 23 | 0 | 10 | 0 | 13 | 0 | 0 | 10 | 10 | 17 |
-| Playable / class / group gunslinger | 21 | 2 | 2 | 0 | 17 | 0 | 0 | 4 | 4 | 7 |
-| Playable / class / group inventor | 19 | 1 | 2 | 1 | 15 | 0 | 0 | 4 | 4 | 6 |
+| Playable / class | 644 | 28 | 141 | 11 | 464 | 3 | 22 | 181 | 159 | 340 |
+| Playable / class / group alchemist | 24 | 0 | 4 | 0 | 20 | 0 | 0 | 4 | 4 | 14 |
+| Playable / class / group animist | 13 | 0 | 4 | 0 | 9 | 0 | 0 | 4 | 4 | 8 |
+| Playable / class / group barbarian | 28 | 1 | 7 | 0 | 20 | 0 | 0 | 8 | 8 | 14 |
+| Playable / class / group bard | 30 | 7 | 4 | 0 | 19 | 0 | 0 | 11 | 11 | 15 |
+| Playable / class / group champion | 36 | 2 | 9 | 0 | 25 | 0 | 0 | 11 | 11 | 19 |
+| Playable / class / group cleric | 29 | 0 | 4 | 0 | 25 | 0 | 0 | 4 | 4 | 7 |
+| Playable / class / group commander | 17 | 2 | 7 | 0 | 8 | 0 | 0 | 9 | 9 | 19 |
+| Playable / class / group druid | 31 | 0 | 8 | 0 | 23 | 0 | 0 | 8 | 8 | 14 |
+| Playable / class / group exemplar | 13 | 0 | 2 | 0 | 11 | 0 | 0 | 2 | 2 | 4 |
+| Playable / class / group fighter | 40 | 0 | 24 | 1 | 15 | 1 | 5 | 25 | 20 | 54 |
+| Playable / class / group guardian | 23 | 0 | 8 | 0 | 15 | 0 | 0 | 8 | 8 | 15 |
+| Playable / class / group gunslinger | 21 | 2 | 4 | 0 | 15 | 0 | 0 | 6 | 6 | 13 |
+| Playable / class / group inventor | 19 | 1 | 7 | 1 | 10 | 0 | 0 | 9 | 9 | 23 |
 | Playable / class / group investigator | 22 | 1 | 3 | 1 | 17 | 0 | 0 | 5 | 5 | 8 |
 | Playable / class / group kineticist | 49 | 0 | 1 | 0 | 48 | 0 | 0 | 1 | 1 | 2 |
-| Playable / class / group magus | 25 | 2 | 6 | 0 | 17 | 0 | 0 | 8 | 8 | 13 |
-| Playable / class / group monk | 35 | 2 | 19 | 0 | 14 | 0 | 15 | 21 | 6 | 42 |
-| Playable / class / group necromancer | 23 | 0 | 0 | 0 | 23 | 0 | 0 | 0 | 0 | 0 |
-| Playable / class / group oracle | 17 | 0 | 2 | 0 | 15 | 0 | 0 | 2 | 2 | 4 |
+| Playable / class / group magus | 25 | 2 | 4 | 0 | 19 | 0 | 0 | 6 | 6 | 9 |
+| Playable / class / group monk | 35 | 2 | 20 | 0 | 13 | 0 | 15 | 22 | 7 | 44 |
+| Playable / class / group necromancer | 23 | 0 | 1 | 0 | 22 | 0 | 0 | 1 | 1 | 2 |
+| Playable / class / group oracle | 17 | 0 | 3 | 0 | 14 | 0 | 0 | 3 | 3 | 6 |
 | Playable / class / group psychic | 13 | 0 | 1 | 1 | 11 | 0 | 0 | 2 | 2 | 3 |
 | Playable / class / group ranger | 31 | 4 | 4 | 3 | 20 | 2 | 2 | 12 | 10 | 17 |
-| Playable / class / group rogue | 31 | 0 | 4 | 2 | 25 | 1 | 1 | 6 | 5 | 8 |
+| Playable / class / group rogue | 31 | 0 | 7 | 2 | 22 | 1 | 1 | 9 | 8 | 15 |
 | Playable / class / group runesmith | 19 | 0 | 1 | 0 | 18 | 0 | 0 | 1 | 1 | 1 |
 | Playable / class / group sorcerer | 21 | 1 | 3 | 0 | 17 | 0 | 0 | 4 | 4 | 7 |
 | Playable / class / group summoner | 23 | 4 | 0 | 0 | 19 | 0 | 0 | 4 | 4 | 4 |
-| Playable / class / group swashbuckler | 30 | 1 | 10 | 0 | 19 | 0 | 0 | 11 | 11 | 20 |
-| Playable / class / group thaumaturge | 16 | 1 | 4 | 1 | 10 | 0 | 0 | 6 | 6 | 9 |
+| Playable / class / group swashbuckler | 30 | 1 | 12 | 0 | 17 | 0 | 0 | 13 | 13 | 24 |
+| Playable / class / group thaumaturge | 16 | 1 | 4 | 1 | 10 | 0 | 0 | 6 | 6 | 11 |
 | Playable / class / group witch | 18 | 0 | 2 | 1 | 15 | 0 | 0 | 3 | 3 | 5 |
-| Playable / class / group wizard | 17 | 2 | 2 | 0 | 13 | 0 | 0 | 4 | 4 | 7 |
-| Playable / class / level 1 | 222 | 12 | 39 | 6 | 165 | 0 | 13 | 57 | 44 | 95 |
-| Playable / class / level 2 | 176 | 9 | 40 | 1 | 126 | 0 | 5 | 50 | 45 | 93 |
-| Playable / class / level 4 | 246 | 7 | 34 | 4 | 201 | 3 | 4 | 46 | 42 | 80 |
+| Playable / class / group wizard | 17 | 2 | 2 | 0 | 13 | 0 | 0 | 4 | 4 | 9 |
+| Playable / class / level 1 | 222 | 12 | 41 | 6 | 163 | 0 | 13 | 59 | 46 | 102 |
+| Playable / class / level 2 | 176 | 9 | 45 | 1 | 121 | 0 | 5 | 55 | 50 | 108 |
+| Playable / class / level 4 | 246 | 7 | 55 | 4 | 180 | 3 | 4 | 67 | 63 | 130 |
 | Playable / familiar | 79 | 3 | 0 | 0 | 76 | 0 | 0 | 3 | 3 | 3 |
 | Playable / familiar / level unlevelled | 79 | 3 | 0 | 0 | 76 | 0 | 0 | 3 | 3 | 3 |
-| Playable / focus | 287 | 0 | 8 | 68 | 211 | 0 | 44 | 78 | 34 | 738 |
-| Playable / focus / level 1 | 200 | 0 | 8 | 43 | 149 | 0 | 28 | 53 | 25 | 509 |
+| Playable / focus | 287 | 0 | 8 | 71 | 208 | 0 | 46 | 81 | 35 | 767 |
+| Playable / focus / level 1 | 200 | 0 | 8 | 44 | 148 | 0 | 28 | 54 | 26 | 520 |
 | Playable / focus / level 2 | 21 | 0 | 0 | 3 | 18 | 0 | 0 | 3 | 3 | 30 |
-| Playable / focus / level 3 | 66 | 0 | 0 | 22 | 44 | 0 | 16 | 22 | 6 | 199 |
+| Playable / focus / level 3 | 66 | 0 | 0 | 24 | 42 | 0 | 18 | 24 | 6 | 217 |
 | Playable / general | 25 | 0 | 2 | 4 | 19 | 1 | 3 | 8 | 5 | 8 |
 | Playable / general / level 1 | 15 | 0 | 0 | 4 | 11 | 1 | 2 | 6 | 4 | 5 |
 | Playable / general / level 3 | 10 | 0 | 2 | 0 | 8 | 0 | 1 | 2 | 1 | 3 |
 | Playable / master | 6 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 |
 | Playable / master / level unlevelled | 6 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 |
-| Playable / ranked | 550 | 0 | 1 | 111 | 438 | 0 | 68 | 115 | 47 | 1218 |
-| Playable / ranked / group arcane | 382 | 0 | 1 | 83 | 298 | 0 | 55 | 86 | 31 | 949 |
-| Playable / ranked / group divine | 199 | 0 | 0 | 31 | 168 | 0 | 19 | 32 | 13 | 354 |
-| Playable / ranked / group occult | 306 | 0 | 0 | 51 | 255 | 0 | 37 | 54 | 17 | 565 |
-| Playable / ranked / group primal | 326 | 0 | 1 | 69 | 256 | 0 | 39 | 70 | 31 | 751 |
-| Playable / ranked / level 1 | 180 | 0 | 0 | 41 | 139 | 0 | 21 | 44 | 23 | 496 |
-| Playable / ranked / level 2 | 202 | 0 | 1 | 36 | 165 | 0 | 23 | 37 | 14 | 381 |
-| Playable / ranked / level 3 | 168 | 0 | 0 | 34 | 134 | 0 | 24 | 34 | 10 | 341 |
-| Playable / skill | 136 | 22 | 22 | 5 | 87 | 0 | 5 | 54 | 49 | 85 |
+| Playable / ranked | 550 | 0 | 1 | 118 | 431 | 0 | 72 | 122 | 50 | 1298 |
+| Playable / ranked / group arcane | 382 | 0 | 1 | 89 | 292 | 0 | 58 | 92 | 34 | 1019 |
+| Playable / ranked / group divine | 199 | 0 | 0 | 34 | 165 | 0 | 21 | 35 | 14 | 383 |
+| Playable / ranked / group occult | 306 | 0 | 0 | 56 | 250 | 0 | 41 | 59 | 18 | 615 |
+| Playable / ranked / group primal | 326 | 0 | 1 | 73 | 252 | 0 | 40 | 74 | 34 | 802 |
+| Playable / ranked / level 1 | 180 | 0 | 0 | 42 | 138 | 0 | 23 | 45 | 22 | 507 |
+| Playable / ranked / level 2 | 202 | 0 | 1 | 41 | 160 | 0 | 24 | 42 | 18 | 441 |
+| Playable / ranked / level 3 | 168 | 0 | 0 | 35 | 133 | 0 | 25 | 35 | 10 | 350 |
+| Playable / skill | 136 | 22 | 23 | 5 | 86 | 0 | 5 | 55 | 50 | 87 |
 | Playable / skill / level 1 | 78 | 17 | 17 | 2 | 42 | 0 | 4 | 40 | 36 | 63 |
-| Playable / skill / level 2 | 53 | 5 | 5 | 2 | 41 | 0 | 1 | 13 | 12 | 21 |
+| Playable / skill / level 2 | 53 | 5 | 6 | 2 | 40 | 0 | 1 | 14 | 13 | 23 |
 | Playable / skill / level 3 | 2 | 0 | 0 | 1 | 1 | 0 | 0 | 1 | 1 | 1 |
 | Playable / skill / level 4 | 3 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 |
 
-Mechanical concept ledger (exclusive stages; not content counts): defined 56, implemented 81, integrated 270, exclusive 0, verified 0.
+Mechanical concept ledger (exclusive stages; not content counts): defined 56, implemented 81, integrated 280, exclusive 0, verified 0.
 
 ### Generated runtime catalogs (overlapping; do not sum)
 | Catalog | Records | Exact source IDs | Parent sources | Rank profiles |
 |---|---:|---:|---:|---:|
-| primitive-spell-actions | 232 | 232 | 0 | 2007 |
-| runtime-creature-action-rules | 835 | 835 | 608 | 0 |
+| primitive-spell-actions | 263 | 263 | 0 | 2225 |
+| runtime-creature-action-rules | 1002 | 1002 | 691 | 0 |
 | runtime-monster-save-rules | 83 | 83 | 83 | 0 |
 | runtime-monster-maneuvers | 179 | 174 | 166 | 0 |
 | runtime-monster-physical-modes | 44 | 0 | 44 | 0 |
@@ -501,10 +501,10 @@ Mechanical concept ledger (exclusive stages; not content counts): defined 56, im
 | class/thaumaturge | 16 | 0 | 0 | 0 | 0 | 0 | 16 |
 | class/witch | 18 | 0 | 0 | 0 | 0 | 0 | 18 |
 | class/wizard | 17 | 0 | 0 | 0 | 0 | 0 | 17 |
-| ranked/arcane | 382 | 0 | 0 | 55 | 0 | 0 | 327 |
-| ranked/divine | 199 | 0 | 0 | 19 | 0 | 0 | 180 |
-| ranked/occult | 306 | 0 | 0 | 37 | 0 | 0 | 269 |
-| ranked/primal | 326 | 0 | 0 | 39 | 0 | 0 | 287 |
+| ranked/arcane | 382 | 0 | 0 | 58 | 0 | 0 | 324 |
+| ranked/divine | 199 | 0 | 0 | 21 | 0 | 0 | 178 |
+| ranked/occult | 306 | 0 | 0 | 41 | 0 | 0 | 265 |
+| ranked/primal | 326 | 0 | 0 | 40 | 0 | 0 | 286 |
 
 ## Ancestry choice depth — goal: three distinct options at each printed feat tier
 
@@ -560,7 +560,7 @@ Levels 1 and 5 first. Exact eligible source IDs only; whole reviewed is the stri
 | Hobgoblin | 1 | 9 | 0 | 3 | 3 | 0 | 0 |
 | Human | 1 | 19 | 0 | 7 | 3 | 0 | 0 |
 | Jotunborn | 1 | 7 | 0 | 5 | 3 | 0 | 0 |
-| Kobold | 1 | 13 | 0 | 9 | 3 | 0 | 0 |
+| Kobold | 1 | 13 | 0 | 8 | 3 | 0 | 0 |
 | Leshy | 1 | 10 | 0 | 8 | 3 | 0 | 0 |
 | Lizardfolk | 1 | 11 | 0 | 5 | 3 | 0 | 0 |
 | Merfolk | 1 | 8 | 0 | 3 | 3 | 0 | 0 |
@@ -682,15 +682,17 @@ The JSON includes candidate source IDs for each tier; start with low scoped dept
 - action:combat_assessment: 1
 - action:combat_grab: 1
 - action:conceal_spell: 1
-- action:custom_active: 576
+- action:custom_active: 565
 - action:desperate_prayer: 1
 - action:devoted_guardian: 1
 - action:dirty_trick: 1
+- action:divine_infusion: 1
 - action:double_shot: 1
 - action:double_slice: 1
 - action:dragging_strike: 1
 - action:dual_handed_assault: 1
 - action:dueling_parry: 1
+- action:elemental_defense: 1
 - action:energy_ablation: 1
 - action:even_the_odds: 1
 - action:everstand_stance: 1
@@ -703,7 +705,10 @@ The JSON includes candidate source IDs for each tier; start with low scoped dept
 - action:head_stomp: 1
 - action:hunted_shot: 2
 - action:hunters_aim: 1
+- action:impaling_finisher: 1
+- action:in_tune: 1
 - action:intimidating_strike: 1
+- action:knowledge_of_shapes: 1
 - action:lightning_swap: 1
 - action:lunge_strike: 1
 - action:melodious_spell: 1
@@ -712,13 +717,16 @@ The JSON includes candidate source IDs for each tier; start with low scoped dept
 - action:nimble_dodge: 1
 - action:no_cause_for_alarm: 1
 - action:nonlethal_spell: 1
+- action:oversized_throw: 1
 - action:person_of_interest: 1
 - action:point_blank_stance: 1
+- action:poison_weapon: 1
 - action:quick_reversal: 1
 - action:raise_symbol: 1
 - action:reach_spell: 1
 - action:rebounding_toss: 1
 - action:regurgitate_mutagen: 1
+- action:restorative_strike: 1
 - action:retreating_finisher: 1
 - action:revivifying_mutagen: 1
 - action:scamper: 1
@@ -727,6 +735,7 @@ The JSON includes candidate source IDs for each tier; start with low scoped dept
 - action:slam_down: 1
 - action:sleek_reposition: 1
 - action:snagging_strike: 1
+- action:snowdrift_spell: 1
 - action:sudden_charge: 1
 - action:swipe: 1
 - action:sympathetic_strike: 1
@@ -735,70 +744,71 @@ The JSON includes candidate source IDs for each tier; start with low scoped dept
 - action:twirling_throw: 1
 - action:unbalancing_finisher: 1
 - action:united_assault: 1
+- action:vampiric_spell: 1
 - action:vicious_swing: 1
-- action:widen_spell: 1
+- action:widen_spell: 2
 - dedication-reminder: 28
-- import:automated: 70
-- import:resolved: 2337
-- manual-fallback: 1194
-- mixed-manual-fallback: 2
-- rank-1:automated: 50
-- rank-1:manual-fallback: 309
-- rank-1:resolved: 440
+- import:automated: 81
+- import:resolved: 2326
+- manual-fallback: 1151
+- mixed-manual-fallback: 4
+- rank-1:automated: 65
+- rank-1:manual-fallback: 291
+- rank-1:resolved: 425
 - rank-1:reviewed-atomic-direct-save: 4
-- rank-1:save-outcomes: 59
-- rank-2:automated: 61
-- rank-2:manual-fallback: 468
-- rank-2:resolved: 652
+- rank-1:save-outcomes: 61
+- rank-2:automated: 82
+- rank-2:manual-fallback: 439
+- rank-2:resolved: 631
 - rank-2:reviewed-atomic-direct-save: 10
-- rank-2:save-outcomes: 82
-- rank-3:automated: 67
-- rank-3:manual-fallback: 620
-- rank-3:resolved: 880
+- rank-2:save-outcomes: 85
+- rank-3:automated: 89
+- rank-3:manual-fallback: 588
+- rank-3:resolved: 858
 - rank-3:reviewed-atomic-direct-save: 16
-- rank-3:save-outcomes: 121
+- rank-3:save-outcomes: 127
 - registered-stance: 15
-- scoped-spell-evidence: 122
+- scoped-spell-evidence: 128
 - structured-dedication: 75
 
 ## Catalog-wide rule registry structural readiness (not coverage)
 
-Pinned rule-bearing roots: 4651; shape-admissible 69; shape-blocked 4582. 10274 active declarative elements. Runtime ownership and actual execution evidence remain separate.
+Pinned rule-bearing roots: 4964; shape-admissible 69; shape-blocked 4895. 10861 active declarative elements. Runtime ownership and actual execution evidence remain separate.
 
 | Rule key | Registered | Roots | Shape-admissible roots | Sole blocking key roots |
 |---|---|---:|---:|---:|
-| ItemAlteration | no | 897 | 0 | 365 |
-| GrantItem | yes | 857 | 2 | 284 |
-| ActiveEffectLike | yes | 782 | 7 | 210 |
-| FlatModifier | yes | 1580 | 38 | 185 |
-| Note | yes | 414 | 0 | 77 |
-| AdjustDegreeOfSuccess | yes | 200 | 15 | 75 |
-| BaseSpeed | no | 120 | 0 | 59 |
-| Resistance | yes | 232 | 16 | 27 |
-| AdjustModifier | yes | 169 | 0 | 26 |
-| Strike | no | 97 | 0 | 23 |
-| DamageDice | yes | 225 | 2 | 20 |
+| ItemAlteration | no | 924 | 0 | 365 |
+| GrantItem | yes | 945 | 2 | 284 |
+| ActiveEffectLike | yes | 846 | 7 | 210 |
+| FlatModifier | yes | 1673 | 38 | 185 |
+| Note | yes | 426 | 0 | 77 |
+| AdjustDegreeOfSuccess | yes | 230 | 15 | 75 |
+| BaseSpeed | no | 142 | 0 | 59 |
+| Resistance | yes | 266 | 16 | 27 |
+| AdjustModifier | yes | 171 | 0 | 26 |
+| Strike | no | 121 | 0 | 23 |
+| DamageDice | yes | 227 | 2 | 20 |
 | CriticalSpecialization | no | 89 | 0 | 19 |
-| Aura | no | 87 | 0 | 18 |
-| ChoiceSet | no | 418 | 0 | 17 |
-| RollOption | yes | 977 | 0 | 15 |
-| AdjustStrike | no | 77 | 0 | 14 |
-| Sense | no | 43 | 0 | 13 |
+| Aura | no | 88 | 0 | 18 |
+| ChoiceSet | no | 440 | 0 | 17 |
+| RollOption | yes | 998 | 0 | 15 |
+| AdjustStrike | no | 78 | 0 | 14 |
+| Sense | no | 74 | 0 | 13 |
 | CraftingAbility | no | 21 | 0 | 10 |
 | MartialProficiency | no | 66 | 0 | 7 |
-| ActorTraits | no | 38 | 0 | 7 |
-| Weakness | yes | 18 | 1 | 3 |
+| ActorTraits | no | 50 | 0 | 7 |
+| Weakness | yes | 20 | 1 | 3 |
 | RollTwice | no | 7 | 0 | 3 |
 | FastHealing | no | 6 | 0 | 3 |
 | MultipleAttackPenalty | no | 5 | 0 | 3 |
 | DamageAlteration | no | 69 | 0 | 2 |
 | EphemeralEffect | yes | 26 | 4 | 2 |
 | SpecialStatistic | no | 12 | 0 | 2 |
+| CreatureSize | no | 24 | 0 | 1 |
 | Immunity | yes | 22 | 0 | 1 |
-| CreatureSize | no | 12 | 0 | 1 |
 | SpecialResource | no | 6 | 0 | 1 |
 | SubstituteRoll | no | 6 | 0 | 1 |
-| TokenLight | no | 85 | 0 | 0 |
+| TokenLight | no | 91 | 0 | 0 |
 | TokenEffectIcon | no | 55 | 0 | 0 |
 | DexterityModifierCap | no | 12 | 0 | 0 |
 | TempHP | no | 2 | 0 | 0 |
