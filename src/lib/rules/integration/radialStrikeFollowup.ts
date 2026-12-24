@@ -51,7 +51,7 @@ export function improvedPushRequest(id:string,actorId:string,targetId:string):Ac
 function read(state:readonly Combatant[],actorId:string,targetId:string,id:string,g:StrikeGeometry){
  const a=state.find(c=>c.id===actorId),t=state.find(c=>c.id===targetId);
  if(!a||!t||!isRadialFollowup(id)||a.id!==g.turnOwnerId||a.side!=='enemy'||t.side==='enemy'||a.defeated||t.defeated||t.currentHp<=0||
-  a.mountedOnId||a.mountedRiderId||t.zFt!==a.zFt||combatActionRestrictions(a,{id:'shove',traits:['attack']}).length||a.conditions.some(c=>['Confused','Fleeing','Controlled'].includes(c.name))||
+  a.mountedOnId||a.mountedRiderId||combatActionRestrictions(a,{id:'shove',traits:['attack']}).length||a.conditions.some(c=>['Confused','Fleeing','Controlled'].includes(c.name))||
   maneuverAthleticsBase(a)===undefined||!Number.isFinite(t.saves?.fortitude)||creatureSizeRank(t.size)>creatureSizeRank(a.size)+1||
   forcedMovementPermission(state,t).status!=='allowed'||state.some(c=>c.masterCombatantId===t.id&&c.companionKind==='eidolon'))return;
  const w=a.weapons.find(w=>w.id===a.lastStrikeHit?.weaponId&&a.lastStrikeHit.targetId===t.id),feet=w&&distances(a,w,id);

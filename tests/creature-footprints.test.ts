@@ -27,7 +27,8 @@ assert.equal(footprintFits({...large,x:11},encounter,tiles),false);
 assert.equal(creatureDistanceFt(large,actor('target',5,4)),5);
 assert.equal(creatureDistanceFt(large,actor('target',4,4)),0);
 assert.equal(creatureDistanceFt(large,actor('target',6,6)),15);
-assert.equal(creatureDistanceFt(large,{...actor('target',5,4),zFt:10}),10);
+assert.equal(creatureDistanceFt(large,{...actor('target',5,4),zFt:10}),5,'a Large creature is 10 feet tall');
+assert.equal(creatureDistanceFt(large,{...actor('target',5,4),zFt:15}),10);
 assert.equal(oppositeSides(actor('west',2,4),actor('east',5,4),large),true);
 assert.equal(oppositeSides(actor('west',2,3),actor('north',3,2),large),false);
 assert.equal(canPlaceFootprint(actor('small',4,4),encounter,tiles,[large]),false);
@@ -198,6 +199,27 @@ assert.equal(withinCreatureReach(large,{...diagonalTarget,x:7},10),false);
 assert.equal(withinCreatureReach(large,{...diagonalTarget,zFt:10},10),false);
 assert.equal(checkCreatureLine(large,diagonalTarget,new Map(),10).blocked,true);
 assert.equal(checkCreatureLine(large,diagonalTarget,new Map(),10,true).blocked,false);
+// Reach is one rule in all three directions, measured from the edge of each space.
+{
+ const at=(size:string,zFt:number,x=1)=>({x,y:0,zFt,size}),reaches=(a:string,z:number,feet:number,b='Medium',x?:number)=>withinCreatureReach({x:0,y:0,zFt:0,size:a},at(b,z,x??({Large:2,Huge:3} as Record<string,number>)[a]??1),feet);
+ // attacker, feet of reach, highest base of a Medium creature beside it that it reaches
+ for(const [size,feet,top] of [['Medium',5,5],['Medium',10,10],['Large',5,10],['Large',10,15],['Huge',15,25]] as const){
+  assert.ok(reaches(size,top,feet),`${size} reaches ${top} with ${feet}`);
+  assert.ok(!reaches(size,top+5,feet),`${size} does not reach ${top+5} with ${feet}`);
+  // The same pair, seen from above.
+  assert.ok(withinCreatureReach(at('Medium',top),{x:size==='Huge'?-2:size==='Large'?-1:0,y:0,zFt:0,size},feet));
+ }
+ assert.ok(reaches('Medium',2.5,5)&&reaches('Medium',5,5,'Medium',0),'a low step, and straight overhead');
+ assert.ok(reaches('Medium',-10,5,'Large'),'the head of a Large creature below');
+ assert.ok(!reaches('Medium',-15,5,'Large'));
+ assert.ok(reaches('Medium',10,10,'Medium',2),'10 feet reaches the second square of a rising diagonal');
+ assert.ok(!reaches('Medium',10,10,'Medium',3));
+ for(const z of [0,5,10,15])for(const feet of [5,10])assert.equal(!checkCreatureLine({x:0,y:0,zFt:0,size:'Large'},at('Medium',z,2),new Map(),feet,true).blocked,reaches('Large',z,feet),'the melee line agrees with the rule');
+ // Nobody adds a same-height test to a statement that already asks for reach (d.zFt is where a push ends).
+ const {readFileSync,readdirSync}=await import('node:fs'),dir='src/lib/rules/integration/';
+ const again=readdirSync(dir).filter(f=>f.endsWith('.ts')).flatMap(f=>readFileSync(dir+f,'utf8').split(';').filter(s=>/withinCreatureReach\(/.test(s)&&/(?<!\bd\.)zFt(\s*\?\?\s*0\))?\s*[!=]==\s*\(?\w+\.zFt/.test(s)).map(()=>f));
+ assert.deepEqual(again,[],'reach already measures height');
+}
 console.log('10-foot diagonal melee reach is distinct from movement and ranged distance.');
 
 import {chooseEnemyMovementDestination,enemyAIProfile} from '../src/lib/rules/combat/enemyCognition';

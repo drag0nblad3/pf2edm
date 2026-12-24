@@ -1,3 +1,4 @@
+import {creatureDistanceFt} from '../combat/gridGeometry';
 import {shootingStarIgnoresConcealment} from './magusShootingStar';
 import {extractedImpulseDefense,extractedBlastDamageSource,reconcileExtractElement} from './kineticistExtractElement';
 import {availableBlastJunction,blastJunctionDie,settleBlastJunction,criticalBlastPersistent,ownsCriticalBlastJunction,type MetalJunctionType} from './kineticistJunctions';
@@ -5,7 +6,7 @@ import {validCriticalBlastChoice,type CriticalBlastChoice} from './nativeElement
 import type {MovementJunctionChoice} from './kineticistMovementJunctions';
 import type {BlastElement} from '../../playerRules';
 import {knownKineticElements,blastElements,blastDamageTypes,blastDamageDice,consumeGuidance,guidanceBonus} from '../../playerRules';
-import {cannotAct,hasCondition,getPf2eDistanceFt3D,checkLineAndCover,getTargetVisibilityState,statusPenalty,statusBonus,getEffectiveAC} from '../../combatEngine';
+import {cannotAct,hasCondition,checkLineAndCover,getTargetVisibilityState,statusPenalty,statusBonus,getEffectiveAC} from '../../combatEngine';
 import {rollD20,rollFormula,computeMAP,evaluateDegreeOfSuccess,degreeLabel} from '../../pf2eRules';
 import {impulseAttackModifier,elementalBlastDice} from './dedicationCombatEffects';
 import {consumeMonsterHunterReward,monsterHunterCandidates} from './monsterHunter';
@@ -24,7 +25,7 @@ export function createBoardBlast({activeCombatant,blastChoice,tryNativeBlast,can
       setAdjNote('This movement junction needs a supported native movement path and legal Blast target. Choose another destination or use the ordinary Blast.');setShowAdjudicate(true);return;
     }
     const range=mode==='melee'?5:profile.range;
-    if(getPf2eDistanceFt3D(a.x,a.y,a.zFt,target.x,target.y,target.zFt)>range||checkLineAndCover(a.x,a.y,target.x,target.y,tileMap).blocked)return;
+    if(creatureDistanceFt(a,target)>range||checkLineAndCover(a.x,a.y,target.x,target.y,tileMap).blocked)return;
     const impulseMod=impulseAttackModifier(a);
     if(impulseMod===undefined){setAdjNote('Kineticist class DC is missing. Check the imported build.');setShowAdjudicate(true);return;}
     const clock={encounterId:encounter.id,round},junction=availableBlastJunction(a,element,type,cost,clock,metalType);
