@@ -12,6 +12,8 @@ const OWN_CONTROL = new Set<string | undefined>([
   EXTRACT_ELEMENT, TAUNT, SHIFT_IMMANENCE, NO_SCAR, MOMENT_UNENDING, ...MOVE_ACTIVITIES.map((row) => row.id),
   'feats:HXjDDIannDMNxMIz', // Wing Bounce
   'feats:4PvmSnyp3URIqJUM', // Parting Shot
+  'feats:zgljg4gVI6i1Fpb5', // Paired Shots
+  'feats:8uyo7y5zqRUT1kbt', // Recharging Flurry
   'feats:117d4Me9nAn1GMry', // Defensive Advance
   'feats:eoDDjIGAA67Z7rQt', // Underhanded Assault
   'feats:6CE1nVGxt192AUGk', // Scout's Charge

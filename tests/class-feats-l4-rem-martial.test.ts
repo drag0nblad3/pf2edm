@@ -4,7 +4,6 @@ import {
   NONCORE_MARTIAL_FEAT_SPECS,
   ownsNonCoreMartialFeat,
   flyingTackleTripDegree,
-  resolveRechargingFlurry,
   tacticalExpansionExtraTactics,
   settleSetUpStrike,
   hurlAtTheHorizonRangeFt,
@@ -58,8 +57,6 @@ for (const [key, spec] of Object.entries(NONCORE_MARTIAL_FEAT_SPECS)) {
 }
 
 assert.equal(flyingTackleTripDegree(mkActor({ className: 'Guardian', feats: [mkFeat(NONCORE_MARTIAL_FEAT_SPECS.flyingTackle)] }), 'success'), 'criticalSuccess');
-const magus = mkActor({ className: 'Magus', spellstrikeSpent: true, feats: [mkFeat(NONCORE_MARTIAL_FEAT_SPECS.rechargingFlurry)] });
-assert.equal(resolveRechargingFlurry([magus], 'pc1')![0].spellstrikeSpent, false);
 
 const cmd = mkActor({ className: 'Commander', feats: [mkFeat(NONCORE_MARTIAL_FEAT_SPECS.bannersInspiration), mkFeat(NONCORE_MARTIAL_FEAT_SPECS.plantBanner), mkFeat(NONCORE_MARTIAL_FEAT_SPECS.tacticalExpansion), mkFeat(NONCORE_MARTIAL_FEAT_SPECS.setUpStrike)] });
 const ally = mkActor({ id: 'a1', x: 2, y: 1, conditions: [{ name: 'Frightened', value: 2 }] });

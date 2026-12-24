@@ -21,7 +21,6 @@ export const NONCORE_MARTIAL_FEAT_SPECS = {
   emergencyTarge: { id: 'feats:uY03kVQBA81gbTj9', name: 'Emergency Targe', level: 4, classes: ['magus'] },
   explodingBullet: { id: 'feats:REkmAk9D1JREM6nj', name: 'Exploding Bullet', level: 4, classes: ['magus'] },
   heavenEarthEncompassingSleeves: { id: 'feats:ndjGUomHdBdyEhwZ', name: 'Heaven-Earth Encompassing Sleeves', level: 4, classes: ['magus'] },
-  rechargingFlurry: { id: 'feats:8uyo7y5zqRUT1kbt', name: 'Recharging Flurry', level: 4, classes: ['magus'] },
   shatteringSpellstrike: { id: 'feats:0PiyHEuxpB5zPctX', name: 'Shattering Spellstrike', level: 4, classes: ['magus'] },
   strikersScroll: { id: 'feats:Gz9NQBjSDRQP8YTY', name: "Striker's Scroll", level: 4, classes: ['magus'] },
   // Commander (11)
@@ -61,7 +60,6 @@ export const NONCORE_MARTIAL_FEAT_SPECS = {
   alchemicalShot: { id: 'feats:Q1O4P1YIkCfeedHH', name: 'Alchemical Shot', level: 4, classes: ['gunslinger'] },
   blackPowderBoost: { id: 'feats:vPZxFpq7XkRmE3Uc', name: 'Black Powder Boost', level: 4, classes: ['gunslinger'] },
   instantBackup: { id: 'feats:dC14a0DZqDBA9B8g', name: 'Instant Backup', level: 4, classes: ['gunslinger'] },
-  pairedShots: { id: 'feats:zgljg4gVI6i1Fpb5', name: 'Paired Shots', level: 4, classes: ['gunslinger'] },
   ostentatiousReload: { id: 'feats:KU6nyh8DyQ7NoRQj', name: 'Ostentatious Reload', level: 4, classes: ['gunslinger'] },
   // Inventor (13)
   builtInTools: { id: 'feats:gFQFgREm3HaFx1mf', name: 'Built-In Tools', level: 1, classes: ['inventor'] },
@@ -101,15 +99,6 @@ export function ownsNonCoreMartialFeat(actor: Partial<Combatant>, key: NonCoreMa
 export function flyingTackleTripDegree(actor: Combatant, degree: DegreeOfSuccess): DegreeOfSuccess {
   if (!ownsNonCoreMartialFeat(actor, 'flyingTackle')) return degree;
   return degree === 'success' ? 'criticalSuccess' : degree;
-}
-
-// --- Magus: Recharging Flurry ---
-export function resolveRechargingFlurry(state: readonly Combatant[], magusId: string): Combatant[] | undefined {
-  const actor = state.find((c) => c.id === magusId);
-  if (!actor || !ownsNonCoreMartialFeat(actor, 'rechargingFlurry')) return undefined;
-  const debit = planCombatActionDebit(state, magusId, 2);
-  if (!debit) return undefined;
-  return applyCombatActionDebit(state, debit).map((c) => (c.id === magusId ? { ...c, spellstrikeSpent: false } : c));
 }
 
 // --- Commander: Plant Banner ---

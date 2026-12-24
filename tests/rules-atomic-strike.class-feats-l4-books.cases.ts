@@ -1,3 +1,5 @@
+import {equipmentWeaponRange,equipmentWeaponReload,lookupEquipmentByName} from '../src/lib/equipmentCompendium';
+import type {ActionRequest} from '../src/lib/rules/core/contracts';
 import {scopedEffectId} from '../src/lib/rules/effects/sourceScopedEffects';
 import assert from 'node:assert/strict';
 import type {Combatant,WeaponAttack} from '../src/types/pf2e';
@@ -5,7 +7,7 @@ import {dispatchCombatAction,initialCombatantSnapshot,previewBasicAction} from '
 import {strikeVariantRequest,strikeVariantsOf} from '../src/lib/rules/integration/strikeVariants';
 import {buildCharacterSheetFromDraft,createRecommendedDraft} from '../src/lib/pf2eBuilderData';
 import {BLUNT_SHOT,MEGATON_STRIKE,WUKONG_EXTENSION,projectWeaponInnovation,weaponModificationChoices} from '../src/lib/rules/integration/inventorInnovation';
-import {strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
+import {pairedActivityRequest,rechargingFlurryRequest,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
 import {getEffectiveAC} from '../src/lib/rules/combat/armorClass';
 import {maneuverDefenseDC,resolveAthleticsDefenseDC} from '../src/lib/rules/combat/statistics';
 import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
@@ -144,4 +146,25 @@ const blade=hero.weapons[0];
  assert.ok(me.flourishUsed!==undefined);
  assert.ok(hit.conditions.some(c=>c.nextAttack),JSON.stringify(hit.conditions));
  console.log('Guiding Shot');
+}
+// Paired Shots: both at the same penalty, one lot of damage, two attacks spent.
+// Recharging Flurry: one Strike each, a gentler second at a fresh foe, Spellstrike ready.
+{
+ const arm=(name:string,id:string)=>{const item=lookupEquipmentByName(name)!;return {...blade,id,name,equipmentSourceId:item.id,group:item.group,weaponCategory:item.category,isRanged:true,rangeIncrementFt:equipmentWeaponRange(item),reload:equipmentWeaponReload(item),loaded:true,handsRequired:1,attackHands:1,traits:[],damageType:'piercing'} as WeaponAttack;};
+ const guns=[arm('Hand Crossbow','left'),arm('Hand Crossbow','right')];
+ const slinger=base('Gunslinger',['Paired Shots'],{weapons:guns,heldWeaponHands:{left:1,right:1}});
+ const run=(state:Combatant[],r:ActionRequest,roll=.6)=>{const d=dispatchCombatAction(initialCombatantSnapshot(state),r,0,geometry,{next:()=>roll});return {route:d.route,me:d.snapshot.state.find(c=>c.id==='hero')!,events:d.route.route==='resolver'&&d.route.result.status==='completed'?d.route.result.receipt.events:[]};};
+ const shots=run([slinger,{...foe,x:4}],pairedActivityRequest('ps','paired-shots','hero','e1',['left','right']));
+ assert.ok(shots.events.length,JSON.stringify(shots.route).slice(-500));
+ assert.deepEqual(shots.events.filter(e=>e.type==='check.after').map(e=>e.data.total),[33,33]);
+ assert.equal(shots.events.filter(e=>e.type==='damage.after').length,1,'damage is combined');
+ assert.deepEqual([shots.me.actionsRemaining,shots.me.attacksThisTurn,shots.me.weapons.map(w=>w.loaded)],[1,2,[false,false]]);
+ assert.equal(run([{...slinger,weapons:[guns[0],{...guns[1],loaded:false}]},{...foe,x:4}],pairedActivityRequest('ps','paired-shots','hero','e1',['left','right'])).events.length,0,'both must be loaded');
+ const swords=['one','two'].map(id=>({...blade,id,traits:[],handsRequired:1,attackHands:1}) as WeaponAttack);
+ const magus=base('Magus',['Recharging Flurry'],{weapons:swords,heldWeaponHands:{one:1,two:1},spellstrikeSpent:true}),second={...foe,id:'e2',x:1,y:1} as Combatant;
+ const attacks=(targets:string[],a:Combatant)=>{const r=run([a,foe,second],rechargingFlurryRequest('rf','hero',targets,['one','two']),.1);assert.ok(r.events.length,JSON.stringify(r.route).slice(-500));return {me:r.me,totals:r.events.filter(e=>e.type==='check.after').map(e=>Number(e.data.total))};};
+ const same=attacks(['e1'],magus),split=attacks(['e1','e2'],magus),third=attacks(['e1','e2'],{...magus,attacksThisTurn:1});
+ assert.deepEqual([same.me.spellstrikeSpent,same.me.actionsRemaining,same.me.attacksThisTurn],[false,1,2],'recharged though both missed');
+ assert.deepEqual([same,split,third].map(r=>r.totals[1]-same.totals[0]),[-5,-4,-8]);
+ console.log('Paired Shots and Recharging Flurry');
 }

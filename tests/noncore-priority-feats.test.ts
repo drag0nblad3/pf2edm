@@ -291,7 +291,6 @@ const magus = makeActor({
     feat('Burning Cascade', MAGUS_FEAT_IDS.burningCascade, 4),
     feat('Devastating Spellstrike', MAGUS_FEAT_IDS.devastatingSpellstrike, 4),
     feat('Distracting Spellstrike', MAGUS_FEAT_IDS.distractingSpellstrike, 4),
-    feat('Running Recharge', MAGUS_FEAT_IDS.runningRecharge, 4),
     feat('Student of the Staff', MAGUS_FEAT_IDS.studentOfTheStaff, 4),
   ],
 });
