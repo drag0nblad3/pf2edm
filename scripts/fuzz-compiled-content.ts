@@ -81,7 +81,8 @@ function publishedUse(system:SourceDoc['system'],explodes=false):{actions:number
  // Readied with this action, then hurled with another; the blast has traits of its own.
  const text=plain(String(system.description?.value??'')),hurled=explodes&&/hurls [\w ]+ \((?:an|another) Interact action\)/.test(text)?1:0,blast=(explodes?/explodes in [^.]*, which has the (\w+)(?: and (\w+))? traits?/.exec(text):null)?.slice(1).filter(Boolean)??[];
  return {actions:hurled+(({a:1,d:2,t:3} as Record<string,number>)[glyph]??(Number(glyph)||0)),reaction:glyph==='r'?1:0,
-  traits:[...blast,...words].map(w=>w==='interact'?'manipulate':w==='envision'?'concentrate':w)};
+  // Activated by making a Strike, it has the attack trait.
+  traits:[...blast,...words].map(w=>w==='interact'?'manipulate':w==='envision'?'concentrate':w==='strike'?'attack':w)};
 }
 /** References and published debits, read again from the source document. */
 export function checkReferences(entry:CompiledEntry,doc:SourceDoc):string[]{
