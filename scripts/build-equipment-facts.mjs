@@ -14,7 +14,7 @@ if(display.length!==snap.count||byId.size!==display.length)throw Error('Equipmen
 const projected=new Set(["description","publication","level","traits","price","bulk","usage","category","group","baseItem","damage","acBonus","dexCap","checkPenalty","speedPenalty","strength","hardness","hp","range","reload","runes","uses","splashDamage","bonusDamage","material","capacity"]);
 for(const r of sources){
  const c=byId.get(r.id);if(!c)continue;
- if(r.name!==c.n||r.license!=='ORC'||r.type!==c.type)throw Error('Equipment source mismatch '+r.id);
+ if(r.name!==c.n||r.license!==c.license||r.type!==c.type)throw Error('Equipment source mismatch '+r.id);
  const s=r.system,system=Object.fromEntries(Object.entries(s).filter(([k])=>!projected.has(k)));
  const sourceReferences=[...new Set(String(s.description?.value??'').match(/@(?:UUID|Localize|Check|Damage|Template)\[[^\]]+\]/g)??[])];
  facts.push([r.id,{system,...(sourceReferences.length?{sourceReferences}:{})}]);
