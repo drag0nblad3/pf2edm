@@ -163,7 +163,12 @@ export function probeCasterSpells(casterIn:Combatant,programChoice?:string,only?
        const illuminates=!!primitiveProfile&&(primitiveProfile.steps as {primitive?:unknown}[]).some(step=>step?.primitive==='effect.illumination');
        const stabilizes=!!primitiveProfile&&(primitiveProfile.steps as {primitive?:unknown}[]).some(step=>step?.primitive==='vitality.stabilize');
        const dyingAlly={...ally,currentHp:0,conditions:[{name:'Dying',value:2},{name:'Unconscious'}]} as Combatant;
-       const primitiveSnapshot=stabilizes?initialCombatantSnapshot([caster,dyingAlly,foe]):actionTargets?initialCombatantSnapshot([caster,...selectedAllies,foe]):closeArea?initialCombatantSnapshot([caster,{...foe,x:1},{...ally,x:0,y:1}]):vital?initialCombatantSnapshot([caster,vitalAlly,vitalFoe]):multi?initialCombatantSnapshot([caster,ally,foe,second]):primitiveProfile?.rangeFt===5?initialCombatantSnapshot([caster,ally,{...foe,x:0,y:1}]):primitiveProfile?.row.targetText==='1 creature that is undead or otherwise has void healing'?initialCombatantSnapshot([caster,ally,{...foe,voidHealing:true}]):snapshot;
+       // Clearing a condition needs an ally who has it, and echoing a weapon one of the chosen damage type.
+       const cleared=(primitiveProfile?.steps as {primitive?:unknown;input?:{condition?:unknown;suppresses?:unknown}}[]|undefined)?.find(step=>step?.primitive==='effect.counteract-condition'&&step.input?.suppresses===true)?.input?.condition;
+       const afflicted={...ally,conditions:[{name:cleared,value:1,sourceId:foe.id}]} as Combatant;
+       const echoes=primitiveProfile&&'weaponEcho' in primitiveProfile.row&&primitiveProfile.row.weaponEcho===true,echoed=selection.programChoice;
+       const armed={...caster,weapons:[...caster.weapons,{...PROBE_WEAPON,...(echoed&&echoed!=='spirit'?{damageType:echoed}:{})}]};
+       const primitiveSnapshot=cleared?initialCombatantSnapshot([caster,afflicted,foe]):echoes?initialCombatantSnapshot([armed,ally,foe]):stabilizes?initialCombatantSnapshot([caster,dyingAlly,foe]):actionTargets?initialCombatantSnapshot([caster,...selectedAllies,foe]):closeArea?initialCombatantSnapshot([caster,{...foe,x:1},{...ally,x:0,y:1}]):vital?initialCombatantSnapshot([caster,vitalAlly,vitalFoe]):multi?initialCombatantSnapshot([caster,ally,foe,second]):primitiveProfile?.rangeFt===5?initialCombatantSnapshot([caster,ally,{...foe,x:0,y:1}]):primitiveProfile?.row.targetText==='1 creature that is undead or otherwise has void healing'?initialCombatantSnapshot([caster,ally,{...foe,voidHealing:true}]):snapshot;
        const areaIds=primitiveProfile?.emanation?primitiveEmanationTargets(primitiveSnapshot.state,caster,primitiveProfile,geometry):undefined;
        const plainRequest=primitiveProfile?.multiArea?compiledMultiAreaSpellRequest('greenlight:primitive:'+seed,selection,[{x:foe.x,y:foe.y}],primitiveSnapshot.state,resolved,geometry):primitiveProfile?.area?compiledAreaSpellRequest('greenlight:primitive:'+seed,selection,primitiveProfile.area.type==='emanation'?undefined:{x:foe.x,y:foe.y},primitiveSnapshot.state,resolved,geometry):primitiveProfile?.allocation?compiledAllocatedSpellRequest('greenlight:primitive:'+seed,selection,Array.from({length:primitiveProfile.allocation.count},(_,i)=>i%2?second.id:foe.id)):primitiveProfile?compiledEffectSpellRequest('greenlight:primitive:'+seed,selection,areaIds??(actionTargets?selectedAllies.map(a=>a.id):(bearer||primitiveProfile.row.target==='self')?caster.id:multi?[foe.id,second.id]:vital||primitiveProfile.row.target==='ally'?ally.id:foe.id)):undefined;
        const primitiveRequest=plainRequest&&anyBonusType(primitiveSnapshot.state,plainRequest,geometry,resolved);
@@ -237,7 +242,7 @@ export function probeCasterSpells(casterIn:Combatant,programChoice?:string,only?
         if(resolved.traits?.includes('attack')&&result.status==='completed'){
          // A caster with a Hero Point gets the fortune window: decline keeps
          // the roll, accept rerolls and spends exactly one Hero Point.
-         const heroCaster={...caster,heroPoints:1},heroState=primitiveSnapshot.state.map(c=>c.id===caster.id?heroCaster:c);
+         const heroState=primitiveSnapshot.state.map(c=>c.id===caster.id?{...c,heroPoints:1}:c);
          const heroSnapshot=initialCombatantSnapshot(heroState);
          const heroRequest={...primitiveRequest,id:'greenlight:hero:'+seed};
          const pending=executeCompiledEffectSpell(heroSnapshot,heroRequest,heroSnapshot.revision,geometry,new SeededRandom(seed),resolved);
