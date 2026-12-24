@@ -26,6 +26,11 @@ export function presentTacticalReceiptEvents(receipt:RuleSnapshot<Combatant[]>['
           }
           continue;
         }
+        if(change.type==='strike.unexpected-shift'){
+          const reactor=combatantSnapshot.state.find(c=>c.id===change.entityId);
+          if(reactor)pushLog({actorName:reactor.name,side:reactor.side,action:'Unexpected Shift',detail:'Flat check '+change.data.natural+' against DC 16: '+(Number(change.data.resistance)>0?'resistance '+change.data.resistance+' to this damage, and Dazzled for 1 round.':'no effect.')});
+          continue;
+        }
         if(change.type===ENTRY_DEFENSE_PAYMENT){
           const reactor=combatantSnapshot.state.find(c=>c.id===change.entityId);
           if(reactor)pushLog({actorName:reactor.name,side:reactor.side,action:change.source.name+' ↺',detail:'Harder to hit with the triggering attack.'});

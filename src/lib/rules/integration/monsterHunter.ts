@@ -1,3 +1,4 @@
+import {spendEsotericWarden} from './priorityClassDefenses';
 import type {Combatant,ConditionInstance,DegreeOfSuccess,DailyResources} from '../../../types/pf2e';
 import {hasRangerMonsterHunter,hasRangerMonsterWarden,rangerPreyActive} from '../../playerRules';
 import {acquiredClassFeat} from '../../playerClassFeatOwnership';
@@ -21,6 +22,11 @@ export function nextSaveModifiers(actor:Pick<Combatant,'conditions'>,againstId:s
 }
 export function consumeNextSaveModifiers(conditions:ConditionInstance[],againstId:string):ConditionInstance[]{
  return consumeMonsterHunterReward(conditions,'Monster Warden',againstId).map(c=>c.vsId===againstId&&c.nextSaveModifier?{...c,nextSaveModifier:undefined}:c);
+}
+/** A save against this creature has been rolled: every bonus to the next one is used. */
+export function spendNextSave(actor:Combatant,againstId:string):Combatant{
+ const spent=spendEsotericWarden(actor,againstId,'save');
+ return {...spent,conditions:consumeNextSaveModifiers(spent.conditions,againstId)};
 }
 /** Roll settlement, not preview or a failed visibility flat check, consumes the reward. */
 export function consumeMonsterHunterReward(conditions:ConditionInstance[],name:MonsterHunterReward,againstId:string):ConditionInstance[]{

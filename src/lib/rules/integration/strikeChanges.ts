@@ -1,3 +1,4 @@
+import {spendEsotericWarden} from './priorityClassDefenses';
 import {spendNextAttackHelp} from '../combat/nextAttack';
 import {applyVitalityRider,VITALITY_RIDER} from './vitalityRiders';
 import {planCastResources} from './spellCastResources';
@@ -11,7 +12,7 @@ import type {ResistanceIgnore} from '../resolution/damage';
 import {corrosiveShieldResult,corrosiveShieldDice,ownsCorrosiveShieldEffect} from './propertyRuneRiders';
 import {prepareAutomaticShieldBlock} from './automaticShieldBlock';
 import {strikeDamageInput} from './strikeDamageInput';
-import {payResilientChassis} from './ancestryDamageReactions';
+import {UNEXPECTED_SHIFT_PAYMENT,applyUnexpectedShiftPayment,payResilientChassis} from './ancestryDamageReactions';
 import {SPEAKERS_PRIVILEGE,applySpeakerPrivilegeChange} from './speakerPrivilege';
 import {AFFIXED_WEAPON_ACTIVATION,applyAffixedWeaponActivation} from './affixedWeaponActivation';
 import {INNER_FIRE_CONTACT,applyInnerFireStrike} from './innerFireContact';
@@ -120,6 +121,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
  if(change.type===RETREAT_STEP){if(!geometry)throw Error('Missing Retreating Finisher geometry');return applyRetreatStep(state,change,{encounter:geometry.encounter,tileMap:geometry.tileMap,strike:geometry});}
  if(change.type===FLASHY_DODGE_PAYMENT)return applyFlashyDodgePayment(state,change);
  if(change.type===GUARDIANS_DEFLECTION_PAYMENT)return applyGuardiansDeflectionPayment(state,change);
+ if(change.type===UNEXPECTED_SHIFT_PAYMENT)return applyUnexpectedShiftPayment(state,change);
  if(change.type===SCARS_OF_STEEL_PAYMENT)return applyScarsOfSteelPayment(state,change);
  if(change.type===ENTRY_DEFENSE_PAYMENT)return applyEntryDefensePayment(state,change);
  if(change.type===L4_DEFENSIVE_REACTION_PAYMENT)return applyL4DefensiveReactionPayment(state,change);
@@ -327,7 +329,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
        targetsAttackedThisTurn:d.ordinary===true?[...new Set([...(c.targetsAttackedThisTurn??[]),String(d.targetId)])]:c.targetsAttackedThisTurn,
        ...(c.side==='pc'&&d.ordinary===true?{lastActionStrike:{targetId:String(d.targetId),weaponId:String(d.weaponId),hit:d.hit===true,...(d.offGuard===true?{offGuard:true as const}:{})}}:{}),
        ...(c.side==='enemy'&&d.ordinary===true?{lastStrikeHit:d.hit===true?{targetId:String(d.targetId),weaponId:String(d.weaponId)}:undefined}:{})};
-     if(c.id===d.targetId){const next=consumeOverextendingFeint(c,change.entityId);const conditions=d.ranged===true?next.conditions:next.conditions.filter(k=>!(k.consumeOnAttack&&k.vsId===change.entityId));return {...next,conditions:consumeMonsterHunterReward(conditions,'Monster Warden',change.entityId)};}
+     if(c.id===d.targetId){const next=spendEsotericWarden(consumeOverextendingFeint(c,change.entityId),change.entityId,'ac');const conditions=d.ranged===true?next.conditions:next.conditions.filter(k=>!(k.consumeOnAttack&&k.vsId===change.entityId));return {...next,conditions:consumeMonsterHunterReward(conditions,'Monster Warden',change.entityId)};}
      return c;
    });
    const attacker=next.find(c=>c.id===change.entityId),target=next.find(c=>c.id===d.targetId);

@@ -70,7 +70,7 @@ function creatureEffectTarget(condition:ConditionInstance,recipient:Combatant,st
 }
 // Only condition-list-owned groups are admitted. Never fabricate a source DC
 // or remove a whole compiled, affliction, polymorph or resource effect.
-const ordinary=new Set(['Clumsy','Enfeebled','Frightened','Sickened','Stupefied','Stunned','Dazzled','Blinded','Deafened','Slowed','Off-Guard','Fatigued','Immobilized','Fleeing','Confused','Fascinated','Grabbed','Paralyzed']);
+const ordinary=new Set(['Clumsy','Enfeebled','Frightened','Sickened','Stupefied','Stunned','Dazzled','Blinded','Deafened','Slowed','Off-Guard','Fatigued','Immobilized','Fleeing','Confused','Fascinated','Grabbed','Paralyzed','Drained','Doomed']);
 function matchesDoseTarget(condition:ConditionInstance,row:DoseRow):boolean{
  if((condition.value??1)<=0)return false;
  if(row.conditions.some(name=>name===condition.name))return true;

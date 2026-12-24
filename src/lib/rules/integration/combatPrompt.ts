@@ -40,6 +40,7 @@ const labels:Record<string,string>={
  'reaction:magic-shield-block':'Shield spell — Block',
  'reaction:lifelink':'Lifelink (take all damage)',
  'reaction:phase-familiar':'Phase Familiar',
+ 'reaction:unexpected-shift':'Unexpected Shift — DC 16 flat check to resist this damage',
  'reaction:resilient-chassis':'Resilient Chassis — temporary HP (once per day)',
  'spells:rQYob0QMJ0I1U2sU':"Protector's Sacrifice — spend 1 Focus Point and reaction",
  'actions:vhO1f7oTD2s3Ncg9':'Intercept Attack — take physical damage instead',

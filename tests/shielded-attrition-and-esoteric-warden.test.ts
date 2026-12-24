@@ -1,11 +1,20 @@
 import assert from 'node:assert/strict';
-import type { Combatant, GridTile, ImportedFeat, WeaponAttack } from '../src/types/pf2e';
+import type { Combatant, CombatEncounterData, GridTile, ImportedFeat, WeaponAttack } from '../src/types/pf2e';
 import { GUARDIAN_FEAT_IDS, resolveShieldedAttrition } from '../src/lib/rules/integration/guardianFollowups';
 import { reactiveStrikeCandidates } from '../src/lib/rules/integration/legacyReactiveStrike';
-import { EXPLOIT_VULNERABILITY, applyExploitChange } from '../src/lib/rules/integration/thaumaturgeActions';
+import { EXPLOIT_VULNERABILITY, applyExploitChange, exploitRequest } from '../src/lib/rules/integration/thaumaturgeActions';
 import { THAUMATURGE_FEAT_IDS } from '../src/lib/rules/integration/thaumaturgeFollowups';
 import { esotericWardenBonusLeaf } from '../src/lib/rules/integration/priorityClassDefenses';
 import { getEffectiveAC } from '../src/lib/rules/combat/armorClass';
+import { createRecommendedDraft, buildCharacterSheetFromDraft } from '../src/lib/pf2eBuilderData';
+import { initializeCombatants } from '../src/lib/combatEngine';
+import { buildCastOptions } from '../src/lib/spellcasting';
+import type { RuleSnapshot } from '../src/lib/rules/core/transactions';
+import { compiledEffectSpellRequest, executeCompiledEffectSpell } from '../src/lib/rules/integration/atomicSpellEffect';
+import { dispatchCombatAction, initialCombatantSnapshot, resumeCombatAction, strikeRequest } from '../src/lib/rules/integration/basicCombatActions';
+import { ownedRecoveryCheckDC } from '../src/lib/rules/integration/dyingState';
+import { l4ClassFeatRequest } from '../src/lib/rules/integration/l4ClassFeatActions';
+import { authoredMonsterSaveId, publishedMonsterSaveCandidates, routePublishedMonsterSave } from '../src/lib/rules/integration/publishedMonsterSaveAbilities';
 
 function makeFeat(id: string, name: string, level = 2, category: ImportedFeat['category'] = 'Class'): ImportedFeat {
   return { id, publishedFeatSourceId: id, name, category, level, summary: '', ruleStatus: 'resolved' };
@@ -187,3 +196,102 @@ function makeActor(overrides: Partial<Combatant>): Combatant {
 }
 
 console.log('Shielded Attrition suppression & Esoteric Warden Exploit grant passed.');
+
+// A gnome built with the choices a player named: Wellspring Gnome (Daze), Unexpected
+// Shift, Toughness, Esoteric Warden, Instructive Strike and Dread Marshal Stance.
+{
+  const gnomeWith = (general: string) => buildCharacterSheetFromDraft({
+    ...createRecommendedDraft('Thaumaturge', 4), name: 'Fizz', ancestryName: 'Gnome', heritageName: 'Wellspring Gnome', heritageMagic: { tradition: 'occult', cantrip: 'Daze' },
+    ancestryFreeBoosts: ['dex'], backgroundFixedBoost: 'cha', backgroundFreeBoost: 'str', freeBoostsLvl1: ['cha', 'dex', 'str', 'wis'], subclassName: 'Mirror Implement', primaryWeaponId: 'shortsword',
+    trainedSkills: ['intimidation', 'diplomacy', 'athletics', 'stealth'], selectedFeats: ['Unexpected Shift', general, 'Divine Disharmony', 'Esoteric Warden', 'Instructive Strike'],
+    freeArchetypeFeats: ['Marshal Dedication', 'Dread Marshal Stance'],
+  });
+  const sheet = gnomeWith('Toughness');
+  assert.equal(sheet.maxHp, gnomeWith('Fleet').maxHp + 4, 'Toughness adds the level');
+  const flashbang = {
+    name: 'Flashbang', actions: 2, description: 'Loud.', type: 'aoe', areaShape: 'burst', rangeFt: 30, areaRadiusFt: 10, saveType: 'reflex', dc: 40, damageFormula: '3d6', damageType: 'force',
+    saveOutcomes: { criticalSuccess: { damageMultiplier: 0, conditions: [] }, success: { damageMultiplier: 0.5, conditions: [] }, failure: { damageMultiplier: 1, conditions: [] }, criticalFailure: { damageMultiplier: 2, conditions: [] } },
+  } as const;
+  const field = {
+    id: 'gnome-field', title: '', subtitle: '', description: '', severity: 'Low', xpReward: 0, gridWidth: 12, gridHeight: 12, terrainTiles: [], pcSpawns: [{ x: 3, y: 3 }], ambientLight: 'bright',
+    enemies: [{ id: 'brute', name: 'Brute', level: 4, role: 'Brute', maxHp: 90, ac: 12, perception: 8, speedFt: 25, saves: { fortitude: 8, reflex: 4, will: 4 }, traits: ['humanoid'], abilities: [flashbang], recallKnowledgeDC: 15, recallKnowledgeSkills: ['society'],
+      weapons: [{ id: 'maul', name: 'Maul', attackBonus: 30, damageDice: 2, damageDie: 6, damageBonus: 6, damageType: 'bludgeoning', propertyRunes: [], isRanged: false, reachFt: 5, reload: 0, traits: [] }], tactics: 'brute', spawnX: 4, spawnY: 3, spawnElevationFt: 0, tokenColor: '#000' }],
+  } as unknown as CombatEncounterData;
+  const start = initializeCombatants([sheet], field, []).map((c) => ({ ...c, actionsRemaining: 3, reactionAvailable: true, heroPoints: 0, ...(c.side === 'pc' ? { x: 3, y: 3 } : { x: 4, y: 3 }) }));
+  const gnome = start.find((c) => c.side === 'pc')!, brute = start.find((c) => c.side === 'enemy')!, thrower = { ...brute, x: 8 };
+  const geo = (turnOwnerId: string) => ({ encounter: field, tileMap: new Map(), strike: { encounter: field, tileMap: new Map(), lightSources: [], darknessZones: [], round: 1, turnOwnerId, nowSeconds: 1000, defensiveWindows: true, outcomeWindows: true } });
+  const dice = (...values: number[]) => { let i = 0; return { next: () => values[Math.min(i++, values.length - 1)] }; };
+  const of = (state: readonly Combatant[], id: string) => state.find((c) => c.id === id)!;
+
+  // Daze keeps the chosen tradition's list and uses Charisma.
+  const daze = buildCastOptions(gnome).find((o) => o.spell.name === 'Daze')!;
+  assert.equal(daze.spell.manualOnly, false);
+  const cast = executeCompiledEffectSpell(initialCombatantSnapshot(start), compiledEffectSpellRequest('daze', { actorId: gnome.id, optionKey: daze.key, rank: 0, actionCost: 2 }, brute.id), 0, geo(gnome.id).strike, dice(0));
+  assert.equal(cast.status, 'completed', JSON.stringify(cast));
+  if (cast.status !== 'completed') throw new Error('Missing Daze');
+  assert.ok(of(cast.snapshot.state, brute.id).currentHp < 90);
+  assert.equal(of(cast.snapshot.state, brute.id).conditions.find((c) => c.name === 'Stunned')?.value, 1, 'a critical failure stuns');
+
+  // Unexpected Shift answers a Strike and an area ability alike.
+  const answer = (snapshot: RuleSnapshot<Combatant[]>, id: string, accept: boolean) => {
+    const choice = snapshot.pending?.choices.find((c) => c.actionId === 'reaction:unexpected-shift');
+    return choice && { id: 'answer', transactionId: id, windowId: snapshot.pending!.windowId, choiceId: accept ? choice.id : null };
+  };
+  const strike = (actor: Combatant, accept: boolean, flat: number) => {
+    const g = geo(brute.id), begun = dispatchCombatAction(initialCombatantSnapshot([actor, brute]), strikeRequest('maul', brute.id, actor.id, 'maul'), 0, g, dice(0.5)).snapshot, reply = answer(begun, 'maul', accept);
+    return reply && of(resumeCombatAction(begun, reply, begun.revision, g, dice(flat)).snapshot.state, actor.id);
+  };
+  const blast = (actor: Combatant, accept: boolean, flat: number) => {
+    const g = geo(brute.id).strike, request = [...publishedMonsterSaveCandidates(initialCombatantSnapshot([actor, thrower]), brute.id, authoredMonsterSaveId('brute', 0), g)][0];
+    assert.ok(request, 'an aim that catches the gnome');
+    const begun = routePublishedMonsterSave(initialCombatantSnapshot([actor, thrower]), request, g, dice(0.2));
+    if (begun.kind !== 'native') throw new Error(begun.reason);
+    const reply = answer(begun.result.snapshot, request.id, accept);
+    if (!reply) return undefined;
+    const done = routePublishedMonsterSave(begun.result.snapshot, request, g, dice(flat), reply);
+    if (done.kind !== 'native') throw new Error(done.reason);
+    return of(done.result.snapshot.state, actor.id);
+  };
+  for (const harm of [strike, blast]) {
+    const hurt = harm(gnome, false, 0.99)!, shifted = harm(gnome, true, 0.99)!, unlucky = harm(gnome, true, 0.7)!;
+    assert.ok(hurt.currentHp < gnome.currentHp);
+    assert.equal(shifted.currentHp - hurt.currentHp, 4, 'resistance equal to level');
+    assert.equal(shifted.conditions.some((c) => c.name === 'Dazzled'), true);
+    assert.equal(shifted.reactionAvailable, false);
+    assert.equal(unlucky.currentHp, hurt.currentHp, 'a flat check of 15 fails');
+    assert.equal(unlucky.reactionAvailable, false, 'and still costs the reaction');
+    assert.equal(hurt.reactionAvailable, true);
+    assert.equal(harm({ ...gnome, reactionAvailable: false }, true, 0.99), undefined);
+  }
+
+  // Esoteric Warden covers one attack and one save, then runs out.
+  const exploited = dispatchCombatAction(initialCombatantSnapshot([gnome, brute]), exploitRequest('exploit', gnome.id, brute.id), 0, geo(gnome.id), dice(0.6)).snapshot.state;
+  const warded = { ...of(exploited, gnome.id), reactionAvailable: false }, bonus = esotericWardenBonusLeaf(warded, brute.id, 'ac');
+  assert.ok(bonus > 0, 'exploiting grants it');
+  assert.equal(getEffectiveAC(warded, brute, [warded, brute], new Map()).ac, getEffectiveAC(gnome, brute, [gnome, brute], new Map()).ac + bonus);
+  const struck = of(dispatchCombatAction(initialCombatantSnapshot([warded, brute]), strikeRequest('maul', brute.id, gnome.id, 'maul'), 0, geo(brute.id), dice(0.5)).snapshot.state, gnome.id);
+  assert.deepEqual([esotericWardenBonusLeaf(struck, brute.id, 'ac'), esotericWardenBonusLeaf(struck, brute.id, 'save')], [0, bonus]);
+  const saveGeo = geo(brute.id).strike, boom = [...publishedMonsterSaveCandidates(initialCombatantSnapshot([warded, thrower]), brute.id, authoredMonsterSaveId('brute', 0), saveGeo)][0];
+  const boomed = routePublishedMonsterSave(initialCombatantSnapshot([warded, thrower]), boom, saveGeo, dice(0.5));
+  if (boomed.kind !== 'native') throw new Error(boomed.reason);
+  const saved = of(boomed.result.snapshot.state, gnome.id);
+  assert.deepEqual([esotericWardenBonusLeaf(saved, brute.id, 'ac'), esotericWardenBonusLeaf(saved, brute.id, 'save')], [bonus, 0]);
+
+  // Dread Marshal Stance adds to damage, and a critical hit frightens. Instructive Strike offers Recall Knowledge.
+  const stanced = dispatchCombatAction(initialCombatantSnapshot([gnome, brute]), l4ClassFeatRequest('dread', gnome.id, 'feats:R7c4PyTNkZb0yvoT', []), 0, geo(gnome.id), dice(0.9)).snapshot.state;
+  const sword = gnome.weapons[0].id, swing = (state: readonly Combatant[], roll: number) => {
+    const g = geo(gnome.id);
+    let s = dispatchCombatAction(initialCombatantSnapshot([...state]), strikeRequest('sword', gnome.id, brute.id, sword), 0, g, dice(roll)).snapshot;
+    for (let n = 0; s.pending && n < 6; n++) s = resumeCombatAction(s, { id: 'no' + n, transactionId: 'sword', windowId: s.pending.windowId, choiceId: null }, s.revision, g, dice(roll)).snapshot;
+    return of(s.state, brute.id);
+  };
+  assert.equal(swing([gnome, brute], 0.4).currentHp - swing(stanced, 0.4).currentHp, Math.max(1, gnome.weapons[0].damageDice));
+  assert.equal(swing(stanced, 0.97).conditions.find((c) => c.name === 'Frightened')?.value, 1);
+  assert.equal(swing([gnome, brute], 0.97).conditions.some((c) => c.name === 'Frightened'), false);
+  let taught = dispatchCombatAction(initialCombatantSnapshot([gnome, brute]), { ...strikeRequest('teach', gnome.id, brute.id, sword), actionId: 'feats:6TlBZSPr18Y8WiNk' }, 0, geo(gnome.id), dice(0.5)).snapshot;
+  for (let n = 0; taught.pending && n < 6; n++) taught = resumeCombatAction(taught, { id: 'no' + n, transactionId: 'teach', windowId: taught.pending.windowId, choiceId: null }, taught.revision, geo(gnome.id), dice(0.5)).snapshot;
+  assert.equal(of(taught.state, gnome.id).combatAssessmentOffer?.targetId, brute.id);
+  // Toughness also makes recovery checks easier.
+  assert.equal(ownedRecoveryCheckDC(gnome, 1), 10);
+  console.log('A gnome with the named choices plays each of them.');
+}

@@ -7,6 +7,7 @@ import {strikeDamageInput} from './strikeDamageInput';
 import {EXPLOIT_BLUNDER_WINDOW} from './exploitBlunder';
 import {FLASHY_DODGE_PAYMENT} from './swashbucklerReactions';
 import {SCARS_OF_STEEL_PAYMENT} from './scarsOfSteel';
+import {UNEXPECTED_SHIFT_PAYMENT} from './ancestryDamageReactions';
 import {ENTRY_DEFENSE_PAYMENT,entryDefenseValues} from './entryDefenseReactions';
 import {L4_DEFENSIVE_REACTION_PAYMENT} from './l4DefensiveReactions';
 import {PUBLISHED_REACTION_PAYMENT} from './publishedReactions';
@@ -400,7 +401,8 @@ export function resumeStrikePhase(state:readonly Combatant[],saved:Json,trigger:
  if(scars.length>1||scars.length&&(scars[0].entityId!==t.id||scars[0].data.eventId!==trigger.id||trigger.data.critical!==true))throw Error('Invalid Scars of Steel receipt');
  const l4Dmg=reactionChanges.filter(c=>c.type===L4_DEFENSIVE_REACTION_PAYMENT||c.type===PUBLISHED_REACTION_PAYMENT);
  if(l4Dmg.length>1||l4Dmg.length&&(l4Dmg[0].entityId!==t.id||l4Dmg[0].data.eventId!==trigger.id))throw Error('Invalid L4 damage reaction receipt');
- const extraResistance=Math.max(phase.plan.reactionResistance??0,scars.length?Number(scars[0].data.resistance):0,l4Dmg.length?Number(l4Dmg[0].data.value??0):0);
+ const shift=reactionChanges.find(c=>c.type===UNEXPECTED_SHIFT_PAYMENT&&c.entityId===t.id&&c.data.eventId===trigger.id);
+ const extraResistance=Math.max(shift?Number(shift.data.resistance):0,phase.plan.reactionResistance??0,scars.length?Number(scars[0].data.resistance):0,l4Dmg.length?Number(l4Dmg[0].data.value??0):0);
  // Scars of Steel / Deflecting Wave / Void Siphon: resistance to the triggering attack.
  const plan=extraResistance>0?{...phase.plan,reactionResistance:extraResistance}:phase.plan;
  const link=reactionChanges.find(c=>c.type==='strike.lifelink'&&c.data.targetId===plan.targetId);

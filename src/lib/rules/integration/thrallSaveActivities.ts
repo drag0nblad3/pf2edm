@@ -19,7 +19,7 @@ import {reactiveStrikeCandidates} from './legacyReactiveStrike';
 import {unresolvedDamageReaction} from './damageReactionEligibility';
 import {resolveSpellArea,spellAreaTargets} from './spellTargeting';
 import {isImmuneToSpell} from './spellImmunity';
-import {consumeNextSaveModifiers} from './monsterHunter';
+import {spendNextSave} from './monsterHunter';
 import {dieRollerFromRandom,checkedDie} from '../resolution/checks';
 import type {GroundGeometry} from './groundMovement';
 import type {RandomSource} from '../core/contracts';
@@ -116,7 +116,7 @@ export function settleThrallSave(state:readonly Combatant[],actorId:string,actio
   if(actionId===LIFE_TAP){
    const value=check.degree==='criticalSuccess'?0:check.degree==='success'?1:check.degree==='failure'?2:3;
    const now=g.strike!.nowSeconds!;
-   combatants=combatants.map(c=>c.id===row.id?{...c,conditions:consumeNextSaveModifiers(c.conditions,actorId)}:c);
+   combatants=combatants.map(c=>c.id===row.id?spendNextSave(c,actorId):c);
    if(value){
     const before=combatants.find(c=>c.id===row.id)!;
     combatants=settleCombatConditionGrants(combatants,row.id,[{name:'Drained',value,sourceId:LIFE_TAP,applicationId:occurrenceId,expiresAtSeconds:now+60}]);
@@ -132,7 +132,7 @@ export function settleThrallSave(state:readonly Combatant[],actorId:string,actio
    checks.push({targetId:row.id,save:recipe.save,check,damage:0,hpDamage:0,damageType});continue;
   }
   if(actionId===BLOOD_INFUSION){
-   combatants=combatants.map(c=>c.id===row.id?{...c,conditions:consumeNextSaveModifiers(c.conditions,actorId)}:c);
+   combatants=combatants.map(c=>c.id===row.id?spendNextSave(c,actorId):c);
    if(check.degree!=='criticalSuccess'){
     // Grant the recipient-owned suppression BEFORE the existing persistent
     // damage admission checks immunity. No immediate damage or dice roll.
@@ -145,7 +145,7 @@ export function settleThrallSave(state:readonly Combatant[],actorId:string,actio
   // Vitality damage affects undead and creatures with void healing, not ordinary living targets.
   const targetPackets=damageType==='vitality'&&!receivesVoidHealing(target)?[]:packets.map(packet=>({...packet,type:damageType}));
   const outcome=resolveExplicitSaveOutcome(recipe.dice?basic:weight,check.degree,targetPackets,{originId:actorId,targetId:row.id,rank});
-  const consumed=combatants.map(c=>c.id===row.id?{...c,conditions:consumeNextSaveModifiers(c.conditions,actorId)}:c);
+  const consumed=combatants.map(c=>c.id===row.id?spendNextSave(c,actorId):c);
   const result=settleSaveOutcome(consumed,outcome,{originId:actorId,targetId:row.id,applicationId:occurrenceId,turnOwnerId:g.strike?.turnOwnerId,fallbackDamageType:damageType,criticalDamage:check.degree==='criticalFailure',magical:true,spell:true,damageSource:{magical:true,ghostTouch:false},tileMap:g.tileMap},roll);
   combatants=result.state;
   checks.push({targetId:row.id,save:recipe.save,check,damage:result.damage,hpDamage:result.hpDamage,damageType});

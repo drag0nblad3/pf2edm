@@ -1,3 +1,4 @@
+import {spendEsotericWarden} from './priorityClassDefenses';
 import {spendNextAttackHelp} from '../combat/nextAttack';
 import type {Combatant,AttributeKey} from '../../../types/pf2e';
 import type {ActionDefinition,Json,RuleEvent,RuleSource,StateChange} from '../core/contracts';
@@ -114,7 +115,7 @@ export function nativePrimitiveSpellAttack(lookup:(id:string)=>ActionDefinition|
     const used=consumeFeintAttackEffects(a,String(d.targetId),data.rangeMode==='melee');
     return {...used,conditions:consumeWhispersOfWeakness(consumeMonsterHunterReward(removeCondition(used.conditions,'Sure Strike'),'Monster Hunter',String(d.targetId)),String(d.targetId)),...(heroPoint?{heroPoints:a.heroPoints-1}:{})};
    }
-   if(a.id===d.targetId){const used=spendNextAttackHelp(consumeOverextendingFeint(a,change.entityId),attacker);return {...used,conditions:consumeMonsterHunterReward(used.conditions,'Monster Warden',change.entityId)};}
+   if(a.id===d.targetId){const used=spendEsotericWarden(spendNextAttackHelp(consumeOverextendingFeint(a,change.entityId),attacker),change.entityId,'ac');return {...used,conditions:consumeMonsterHunterReward(used.conditions,'Monster Warden',change.entityId)};}
    return a;
   });
  }};

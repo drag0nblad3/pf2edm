@@ -43,6 +43,13 @@ export function esotericWardenBonusLeaf(actor: Combatant, attackerId: string | u
   return bonus === 1 || bonus === 2 ? bonus : 0;
 }
 
+/** The bonus covers the creature's next attack and the next save against it, each once. */
+export function spendEsotericWarden(actor: Combatant, againstId: string, kind: 'ac' | 'save'): Combatant {
+  return esotericWardenBonusLeaf(actor, againstId, kind)
+    ? { ...actor, sourceScopedEffects: removeScopedSource(actor.sourceScopedEffects ?? [], actor.id, ESOTERIC_WARDEN_SOURCE + ':' + kind) }
+    : actor;
+}
+
 export function breachedDefenseForTargetLeaf(actor: Combatant, targetId: string): string | undefined {
   if (!ownsReviewedClassFeat(actor, { source: BREACHED_DEFENSE_SOURCE, name: 'Breached Defenses', className: 'thaumaturge', level: 4 }, true)) return undefined;
   const mark = exclusiveScopedEffect(actor.sourceScopedEffects ?? [], actor.id, BREACHED_DEFENSE_SOURCE);

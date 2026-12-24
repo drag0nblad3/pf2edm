@@ -3,7 +3,7 @@ import type {Combatant,DamagePacket,DegreeOfSuccess} from '../../../types/pf2e';
 import type {ActionRequest,ReactionChoice,ReactionDecision,RuleEvent,Json,RandomSource,ResolutionOutput,EventResolution} from '../core/contracts';
 import type {DieRoller} from '../resolution/checks';
 import {lifelinkOwner,payLifelink,damageReactionCandidate} from './damageReactionEligibility';
-import {RESILIENT_CHASSIS,resilientChassisEligible,payResilientChassis} from './ancestryDamageReactions';
+import {RESILIENT_CHASSIS,UNEXPECTED_SHIFT,applyUnexpectedShiftPayment,resilientChassisEligible,payResilientChassis,unexpectedShiftEligible,unexpectedShiftPayment} from './ancestryDamageReactions';
 import {phaseFamiliarReactionChange,applyPhaseFamiliarReactionChange} from './witchHexEffects';
 import {consumeMagicShieldBlock,magicShieldHardnessFor} from './magicShieldBlock';
 import {reduceDamagePackets} from '../../damagePackets';
@@ -100,6 +100,15 @@ export function createDamageWindows(request:ActionRequest,decisions:readonly Dam
       if(mitigatedAmount!==undefined)magicShieldHardness=hardness;
       else packets=reduceDamagePackets(packets,hardness,false);
      }
+    }
+   }
+   const shifter=working.find(c=>c.id===targetId);
+   if(phaseFamiliarResistance===undefined&&shifter&&unexpectedShiftEligible(shifter,amount)){
+    const windowId=prefix+':damage-window:'+(offset+index);
+    if(offer('damage',targetId,UNEXPECTED_SHIFT,targetId,'damage.before',{window:'unexpected-shift',amount,label})){
+     const change=unexpectedShiftPayment(windowId+':shift',shifter,windowId,amount,roll(20));
+     working=applyUnexpectedShiftPayment(working,change);
+     if(Number(change.data.resistance)>0)return {state:working,packets,phaseFamiliarResistance:Number(change.data.resistance)};
     }
    }
    // Survival reactions (Orc Ferocity, Ferocity Mimicry) and survival talismans: offered after any declined protection, on the actual post-IWR amount (as in Strikes).

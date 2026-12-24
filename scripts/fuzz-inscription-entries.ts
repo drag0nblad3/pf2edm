@@ -134,7 +134,7 @@ export function printedDeck(doc:SourceDoc){
  return {cards:n(/contains (\d+) cards/),single:/cards of a single common cantrip/.test(text),dc:n(/a DC of (\d+)/),attack:n(/attack modifier of \+(\d+)/)};
 }
 /** The cantrips of Player Core that the board plays, and whom each is cast on. */
-const cantripTargets:Readonly<Record<string,'foe'|'undead'|'friend'|'dying'>>={'Caustic Blast':'foe',Daze:'foe','Divine Lance':'foe','Electric Arc':'foe',Figment:'foe',Frostbite:'foe','Gouging Claw':'foe',Guidance:'friend',Ignition:'foe',Light:'friend',Stabilize:'dying','Tangle Vine':'foe','Telekinetic Projectile':'foe','Vitality Lash':'undead','Void Warp':'foe'};
+const cantripTargets:Readonly<Record<string,'foe'|'undead'|'friend'|'dying'>>={'Caustic Blast':'foe',Daze:'foe','Divine Lance':'foe','Electric Arc':'foe',Figment:'foe','Forbidding Ward':'friend',Frostbite:'foe','Gouging Claw':'foe',Guidance:'friend',Ignition:'foe',Light:'friend',Stabilize:'dying','Tangle Vine':'foe','Telekinetic Projectile':'foe','Vitality Lash':'undead','Void Warp':'foe'};
 /** A Fighter, who casts no spells, draws cards. A caster of the deck's own DC
  * and attack modifier casts the same cantrip with the same dice. */
 export function checkDeckEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,trials=96,expect:Partial<ReturnType<typeof printedDeck>>={}):ReactionResult{
@@ -163,9 +163,9 @@ export function checkDeckEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSo
    const other={id:'foe',name:'Foe',side:mark==='friend'||mark==='dying'?'pc':'enemy',size:'Medium',x:area?8:6,y:20,zFt:0,level:1,actionsRemaining:0,currentHp:mark==='dying'?0:health,maxHp:health,tempHp:0,conditions:mark==='dying'?[{name:'Dying',value:1},{name:'Unconscious'}]:[],weapons:[],attacksThisTurn:0,sneakAttackDice:0,feats:[],traits:mark==='undead'?['undead']:['humanoid'],skills:{},
     reactionAvailable:false,defeated:false,heroPoints:0,ac:15,speedFt:25,initiative:1,vision:'normal',saves:{fortitude:bonus,reflex:bonus,will:bonus},perception:0} as unknown as Combatant;
    const way=random.next(),cast=(actor:Combatant,find:(o:CastOption)=>boolean,id='cast')=>{
-    const people=[actor,other],start=initialCombatantSnapshot(people),option=buildCastOptions(actor).find(o=>o.spell.name===name&&find(o));
+    const people=name==='Forbidding Ward'?[actor,other,{...other,id:'warded',side:'enemy' as const,x:7}]:[actor,other],start=initialCombatantSnapshot(people),option=buildCastOptions(actor).find(o=>o.spell.name===name&&find(o));
     if(!option)return {option,after:undefined,start};
-    const forms=primitiveCastChoices(option.spell),selection={actorId:actor.id,optionKey:option.key,rank:option.defaultRank??option.spell.rank,actionCost:cost,...(forms?.length?{programChoice:forms[Math.floor(way*forms.length)].key}:{})};
+    const forms=primitiveCastChoices(option.spell),selection={actorId:actor.id,optionKey:option.key,rank:option.defaultRank??option.spell.rank,actionCost:cost,...(name==='Forbidding Ward'?{programChoice:'warded'}:{}),...(forms?.length?{programChoice:forms[Math.floor(way*forms.length)].key}:{})};
     const request=area?compiledAreaSpellRequest(id,selection,{x:other.x,y:other.y},people,option.spell,geometry):compiledEffectSpellRequest(id,selection,'foe');
     const result=request&&executeCompiledEffectSpell(start,request,start.revision,geometry,{next:()=>share},option.spell);
     return {option,start,after:result?.status==='completed'?result.snapshot.state:undefined,why:result&&'issues' in result?show(result.issues):result?.status};

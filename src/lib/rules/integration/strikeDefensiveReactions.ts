@@ -1,4 +1,4 @@
-import {RESILIENT_CHASSIS,resilientChassisEligible} from './ancestryDamageReactions';
+import {RESILIENT_CHASSIS,UNEXPECTED_SHIFT,resilientChassisEligible,unexpectedShiftEligible,unexpectedShiftPayment} from './ancestryDamageReactions';
 import {SPEAKERS_PRIVILEGE,speakerPrivilegeCandidates,speakerPrivilegeChange} from './speakerPrivilege';
 import {MISSILE_DEFLECTION_ACTION,missileDeflectionReady,missileDeflectionPayment} from './wornUses';
 import {reactiveStrikeCandidates} from './legacyReactiveStrike';
@@ -121,6 +121,8 @@ export function defensiveCandidates(state:readonly Combatant[],trigger:RuleEvent
  if(regular&&trigger.type==='damage.before'&&trigger.data.window==='damage'&&trigger.instance?.mode==='ordinary'&&
     !geometry.regeneration?.grants.length&&resilientChassisEligible(t,Number(trigger.data.amount)))
    choices.push({id:JSON.stringify([trigger.id,t.id,'resilient-chassis']),eventId:trigger.id,reactorId:t.id,actionId:RESILIENT_CHASSIS});
+ if(regular&&trigger.data.window==='damage'&&unexpectedShiftEligible(t,Number(trigger.data.amount)))
+   choices.push({id:JSON.stringify([trigger.id,t.id,'unexpected-shift']),eventId:trigger.id,reactorId:t.id,actionId:UNEXPECTED_SHIFT});
  const hit=['success','critical-success'].includes(String(trigger.data.degree)),shieldUsable=!!t.shield&&t.shieldHeld!==false&&!isShieldBroken(t.shield);
  const add=(ruleId:'nimble-dodge'|'reactive-shield'|'shield-block',facts:Partial<Record<keyof typeof o,boolean>>)=>{
    const options=[o.targetsSelf,...Object.entries(facts).flatMap(([k,v])=>v?[o[k as keyof typeof o]]:[])];
@@ -222,6 +224,10 @@ export function applyDefensiveReaction(state:readonly Combatant[],choice:Reactio
  if(choice.actionId==='reaction:phase-familiar'){
   if(!random)throw Error('Missing reaction RNG');
   return {status:'finished',changes:[phaseFamiliarReactionChange(state,trigger.targetIds[0],t.id,dieRollerFromRandom(random)(20),choice.id+':protect')],events:[],trace:[]};
+ }
+ if(choice.actionId===UNEXPECTED_SHIFT){
+  if(!random)throw Error('Missing Unexpected Shift RNG');
+  return {status:'finished',changes:[unexpectedShiftPayment(choice.id+':spend',t,trigger.id,Number(trigger.data.amount),dieRollerFromRandom(random)(20))],events:[],trace:[]};
  }
  if(choice.actionId===RESILIENT_CHASSIS)return {status:'finished',changes:[change(choice.id+':protect','strike.resilient-chassis',t.id,{amount:trigger.data.amount})],events:[],trace:[]};
  if(armorTalisman(choice.actionId)?.survive)return {status:'finished',changes:[change(choice.id+':choice','strike.ferocity-choice',t.id,{talisman:choice.actionId})],events:[],trace:[]};

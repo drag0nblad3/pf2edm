@@ -91,6 +91,13 @@ function ownedSpellStatistic(actor:Combatant,plan:Debit):{attackBonus:number;abi
  const devotion=championDevotionStatistic(actor.className,plan.spell.name,plan.spell.isFocus===true,actor.level,actor.playerAttributes?.cha);
  return devotion??actor.spellcasters?.[plan.casterIndex>=0?plan.casterIndex:plan.castKind==='focus'||plan.castKind==='cantrip'&&plan.spell.isFocus?0:-1];
 }
+/** A counteract modifier is the spell attack modifier. An item that states only a spell DC gives it as that DC minus 10. */
+function counteractModifier(origin:Combatant,plan:Debit):number|undefined{
+ const own=ownedSpellStatistic(origin,plan)?.attackBonus;
+ if(own!==undefined||!plan.spell.itemActivation)return own;
+ const dc=itemSpellDC(plan.spell,origin,true);
+ return dc===undefined?undefined:dc-10;
+}
 /** Unknown respiration is not equivalent to breathing or not breathing. */
 // A sanctified spell from a holy or unholy caster gains that trait. Only a recipient
 // with a weakness or resistance to the gained trait needs more than that.
@@ -226,7 +233,7 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
  const fortune=nativePrimitiveNextAttackFortune(lookup,eligible);
  const runes=nativePrimitiveWeaponRuneUpgrade(lookup,eligible);
  const terrain=nativePrimitiveTerrain(lookup,eligible,g,areaCells,castDC,chosen.aim);
- const conditionCounteract=nativePrimitiveConditionCounteract(lookup,eligible,rank,origin=>ownedSpellStatistic(origin,plan)?.attackBonus,profile.counteractEffectId);
+ const conditionCounteract=nativePrimitiveConditionCounteract(lookup,eligible,rank,origin=>counteractModifier(origin,plan),profile.counteractEffectId);
  const lightCounteract=nativePrimitiveLightCounteract(lookup,g,rank,origin=>{const sc=ownedSpellStatistic(origin,plan);return sc?sc.attackBonus+stackModifiers(combatConditionCandidates(origin,'attack-spell',sc.ability).filter(m=>m.source!=='baned')).total:undefined;});
  const immunity=nativePrimitiveSpellImmunity(lookup,eligible,{encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId});
  const modifier=nativePrimitiveTimedModifier(lookup,eligible,{encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId,nowSeconds:g.nowSeconds},!!profile.area||!!spell.saveType);

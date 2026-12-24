@@ -1,3 +1,4 @@
+import {esotericWardenBonusLeaf} from './priorityClassDefenses';
 import {originScopedCheckModifiers} from './combatConditionModifiers';
 import {auraSaveModifiers,type BannerGeometry} from './commanderBannerAura';
 import type {Combatant,SaveKey,SpellEntry} from '../../../types/pf2e';
@@ -126,7 +127,7 @@ function nativeSaveContract(lookup:(actionId:string)=>ActionDefinition|undefined
    })();return {...r,natural,dc:authority.dc};};
    const result=resolveNativeSaveResponses(recipient,responseContext,(subject,natural,extra)=>resolve(subject,natural,extra),roll,windows,enabled,state);
    windows?.finish();
-   const natural=result.natural,responses:Record<string,Json>={...saveResponseData(result),...(!environmental&&nextSaveModifiers(recipient,originId).length?{nextSaveSpentAgainst:originId}:{})};
+   const natural=result.natural,responses:Record<string,Json>={...saveResponseData(result),...(!environmental&&(nextSaveModifiers(recipient,originId).length||esotericWardenBonusLeaf(recipient,originId,'save'))?{nextSaveSpentAgainst:originId}:{})};
    if(!Number.isSafeInteger(result.rollTotal)||!degrees.includes(result.degree))throw Error('Unresolved native save');
    const changes:StateChange[]=Object.keys(responses).length?[{id:v.occurrenceId+':save-response',type:RESPONSE,entityId:recipient.id,source:v.action.definition.source,data:{statistic:data.statistic,traits:data.traits,magical:responseContext.magical,...(responseContext.spell?{spell:true}:{}),...(responses.rootMagicSpent&&responseContext.sourceKind?{sourceKind:responseContext.sourceKind}:{}),responses}}]:[];
    return {resolution:{status:'continue' as const,outcome:result.degree,changes,trace:[],events:[{
