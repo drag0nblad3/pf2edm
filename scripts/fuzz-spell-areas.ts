@@ -15,6 +15,7 @@ import {buildCastOptions} from '../src/lib/spellcasting';
 import type {Combatant,CombatEncounterData,SpellcasterProfile} from '../src/types/pf2e';
 import type {SourceDoc} from './compile-entries';
 import {person,type ReactionResult} from './fuzz-reaction-entries';
+import {checkMovedAreaEntry,movesArea} from './fuzz-moved-areas';
 import {degreeOf,penaltiesOf,published,type PublishedRank} from './fuzz-spell-saves';
 
 type Moment='enter'|'start'|'end';
@@ -47,8 +48,13 @@ function result(doc:SourceDoc,rank:number,level:number):PublishedRank{
 }
 const show=(v:unknown)=>JSON.stringify(v),labels=['criticalFailure','failure','success','criticalSuccess'],health=5000,row=20,meId='comb-pc-caster';
 
-/** The harness's own tests change the document, never the entry. */
+/** Everything a lasting area does: those who meet it, and where its caster moves it.
+ * The harness's own tests change the document, never the entry. */
 export function checkSpellAreaEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,trials=48):ReactionResult{
+ const met=timing(doc).on.length||!movesArea(doc)?checkMetArea(entry,doc,random,trials):undefined,moved=movesArea(doc)?checkMovedAreaEntry(entry,doc,random,Math.max(32,trials)):undefined;
+ return met&&moved?{trials:met.trials+moved.trials,accepted:met.accepted+moved.accepted,disrupted:0,gaps:[...met.gaps,...moved.gaps],failures:[...met.failures,...moved.failures].slice(0,4)}:(met??moved)!;
+}
+function checkMetArea(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,trials:number):ReactionResult{
  const {system}=doc,when=timing(doc),base=Number(system.level.value),traits:string[]=system.traits.value,focus=traits.includes('focus'),tradition=(system.traits.traditions?.[0]??'divine') as 'occult',cost=Number(system.time.value) as 1|2|3;
  const shape=system.area.type as 'burst'|'line'|'emanation',squares=system.area.value/5,reach=shape==='burst'?parseInt(system.range.value,10):0,save=system.defense?.save.statistic as 'fortitude'|'reflex'|'will'|undefined,dc=30,continues=CONTINUES.exec(system.description.value);
  const encounter={id:'fuzz',name:'Fuzz',gridWidth:140,gridHeight:41,ambientLight:'bright',enemies:[],pcSpawns:[],terrainTiles:[]} as unknown as CombatEncounterData,tileMap=new Map();

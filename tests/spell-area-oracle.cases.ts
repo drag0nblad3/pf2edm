@@ -8,7 +8,7 @@ import {findCompiledEntry} from '../src/lib/rules/imports/compiledEntries';
 
 export function spellAreaOracleCases(docs:readonly SourceDoc[]){
  const areas=docs.filter(d=>d.type==='spell'&&['spell.area','spell.ground'].includes(findCompiledEntry(d.id)?.actions[0]?.effects[0]?.type??'')),names=areas.map(d=>d.name).sort();
- assert.deepEqual(names,['500 Toads','Acid Storm','Ash Cloud','Conjured Clockwork','Diamond Dust','Dust Storm','Frozen Fog','Ice Storm','Mist','Mud Pit',"Nymph's Grace",'Petal Storm','Rust Cloud','Stagnate Time',"The Queen's Rainbow",'Veil of Spirits','Visions of Danger']);
+ assert.deepEqual(names,['500 Toads','Acid Storm','Ancestral Winds','Ash Cloud','Conjured Clockwork','Diamond Dust','Dust Storm','Freezing Rain','Frozen Fog','Ice Storm','Invoke Spirits','Mist','Mud Pit',"Nymph's Grace",'Petal Storm','Phantom Orchestra','Rouse Skeletons','Rust Cloud','Stagnate Time',"The Queen's Rainbow",'Veil of Spirits','Visions of Danger']);
  // Certification has already played each spell unchanged.
  const run=(name:string,edit:(d:SourceDoc)=>void,trials=16)=>{
   const doc=structuredClone(areas.find(d=>d.name===name)!),was=JSON.stringify(doc);edit(doc);
@@ -39,4 +39,13 @@ export function spellAreaOracleCases(docs:readonly SourceDoc[]){
  assert.match(run('Veil of Spirits',says(/but the weakness is equal to your level/,'and falls silent')),/weakness spirit/);
  assert.match(run('Veil of Spirits',says(/weakness to spirit damage equal to half your level until the beginning of its next turn/,'weakness to spirit damage equal to half your level until the start of your next turn')),/until its own turn/);
  assert.match(run('Veil of Spirits',says(/isn't immune to spirit/,"isn't immune to fire")),/had to save/);
+ // An area its caster moves: how far, how often, whom it then asks, and what the second save does.
+ for(const [name,from,to] of [
+  ['Rouse Skeletons',/up to 20 feet/,'up to 25 feet'],['Rouse Skeletons',/each creature in the new area/,'each creature on the ground in the new area'],['Rouse Skeletons',/The area they fill is difficult terrain\./,''],
+  ['Freezing Rain',/up to 20 feet/,'up to 10 feet'],['Freezing Rain',/\{Slowed 1\}/,'{Slowed 2}'],
+  ['Ancestral Winds',/\bLiving creatures/g,'Creatures'],['Ancestral Winds',/The first time each round/,'On subsequent rounds, the first time each round'],['Ancestral Winds',/\{Stunned 1\}/,'{Stunned 2}'],
+  ['Invoke Spirits',/, except that critically failing doesn't make them flee/,''],['Invoke Spirits',/within the range of the spell/,'in any direction'],
+  ['Frozen Fog',/up to 10 feet/,'up to 15 feet'],
+ ] as const)assert.notEqual(run(name,says(from,to),48),'',name+' '+from);
+ assert.notEqual(run('Phantom Orchestra',d=>{(Object.values(d.system.damage)[0] as {formula:string}).formula='9d6';}),'');
 }

@@ -5,7 +5,7 @@ import type {CombatDamageInput} from './combatDamageInput';
 import {settleContainmentDamageRupture,type ContainmentGeometry} from './internalContainment';
 import {reduceFixedConditionDurations} from '../effects/fixedConditionDuration';
 import {ancestryConditionDurationReductions} from '../../ancestryConditionDurations';
-import {avoidsSaveDamage} from '../resolution/damage';
+import {avoidsSaveDamage,scaleDamageRoll} from '../resolution/damage';
 import {sereneSpellDamageFormula} from './sereneMutagenRules';
 import {consumeNextSaveModifiers} from './monsterHunter';
 import {applyBurnItPersistentFire} from '../../ancestryFeatEffects';
@@ -125,6 +125,9 @@ export function settleSpellSaveOutcome(state:readonly Combatant[],spell:SpellEnt
  const caster=state.find(c=>c.id===casterId)!;
  const rawOutcome=resolveSpellSaveOutcome(spell,degree,base,{casterId,casterLevel:caster.level,targetId,spellDC});
  const outcome={...rawOutcome,persistent:applyBurnItPersistentFire(caster,rawOutcome.persistent.map(p=>({...p,formula:sereneSpellDamageFormula(caster.conditions,p.formula)})))};
+ // One roll of several types is halved as one number.
+ const multiplier=spell.saveOutcomes?.[degree]?.damageMultiplier;
+ if(base.length>1&&multiplier!==undefined)outcome.packets=scaleDamageRoll(base.map((p,i)=>({...p,source:String(i)})),multiplier,'whole-roll').components.map(({source:_source,...p})=>p).filter(p=>p.amount>0);
  if(avoidsSaveDamage(state.find(c=>c.id===targetId),spell.saveType,degree))outcome.packets=[];
  const consumed=state.map(c=>c.id===targetId?{...c,conditions:consumeNextSaveModifiers(c.conditions,casterId)}:c);
  const nonlethal=spell.traits?.some(t=>t.trim().toLowerCase()==='nonlethal')===true;

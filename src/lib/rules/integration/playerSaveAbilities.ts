@@ -22,6 +22,8 @@ import {validateSpellPoint} from './spellTargeting';
 import {getTileElevationFt,occupiedSquareKeys} from '../combat/gridGeometry';
 import {getBurstCells} from '../combat/areaGeometry';
 import {resolveSpellDC} from './spellChecks';
+import {areaMoves,terrainName} from './temporaryBattlefieldTerrain';
+import {movedAreaTargets,moveTerrain,sustainableTerrain,sustainIssue,type SustainChoice} from './terrainSustain';
 import {saveSummary} from '../effects/describeCompiled';
 import {planReviewedSaveAbilityTargets,saveAbilityArea,previewReviewedSaveAbility,executeReviewedSaveAbility,resumeReviewedSaveAbility,reviewedSaveAbilityRequest,type OwnedSaveAbility,type SaveAbilityGeometry,type PlayerAbilityBinder} from './reviewedSaveAbility';
 import {sameRequest,type RuleSnapshot} from '../core/transactions';
@@ -49,7 +51,7 @@ export function heldItemActivity(actor:Combatant,sourceId:string):OwnedSaveAbili
 }
 type Square={x:number;y:number};
 /** An area its user aims, or that surrounds them, before anything is spent. */
-export type AreaAbility={kind:'energy-mutagen'|'timber-sentinel'}|{kind:'class-feat-burst';actionId:string}|{kind:'lent-activity'|'item-activity';sourceId:string}|{kind:SaveImpulseKind;metalType?:SaveImpulseChoice['metalType']};
+export type AreaAbility={kind:'moved-area';grantId:string;asks?:true}|{kind:'energy-mutagen'|'timber-sentinel'}|{kind:'class-feat-burst';actionId:string}|{kind:'lent-activity'|'item-activity';sourceId:string}|{kind:SaveImpulseKind;metalType?:SaveImpulseChoice['metalType']};
 /** Where the player has pointed so far: one square, a first cone, or a path. */
 export interface AreaAim {aim?:Square|null;first?:Square;path?:readonly Square[]}
 export interface AreaAbilityAim {label:string;actions:number;summary:string;usesUp?:string;
@@ -57,6 +59,8 @@ export interface AreaAbilityAim {label:string;actions:number;summary:string;uses
  around:boolean;cells?:ReadonlySet<string>;targetIds:readonly string[];issue?:string;choice?:PlayerSaveChoice;
  /** A class feat action that takes the aimed square as its choice. */
  feat?:{actionId:string;mode:string};
+ /** A Sustain that moves an area already on the map to the aimed spot. */
+ sustain?:{grantId:string;choice:SustainChoice};
  /** The first of two cones is aimed and can be fixed in place. */
  canFixFirst?:true}
 export const FLIGHT_SQUARES=6;
@@ -70,6 +74,7 @@ export function drawFlight(actor:Square,path:readonly Square[],to:Square):readon
 export function aimAreaAbility(state:readonly Combatant[],actor:Combatant,ability:AreaAbility,aimed:AreaAim,g:SaveAbilityGeometry):AreaAbilityAim|undefined{
  const flight=ability.kind==='flying-flame',split=ability.kind==='tidal-hands-split',path=flight?aimed.path??[]:undefined;
  const pointed=flight?path!.at(-1):aimed.aim,at=pointed?{x:pointed.x,y:pointed.y}:undefined;
+ if(ability.kind==='moved-area')return aimMovedArea(state,actor,ability,at,g);
  if(ability.kind==='timber-sentinel'){
   const base={label:'Timber Sentinel',actions:2,summary:'Grows a tree in an empty square within 30 ft',around:false,targetIds:[]};
   if(!at)return {...base,issue:'Tap a square to aim'};
@@ -97,6 +102,18 @@ export function aimAreaAbility(state:readonly Combatant[],actor:Combatant,abilit
  const targets=planReviewedSaveAbilityTargets(state,actor,d,reviewedSaveAbilityRequest('preview:area-ability',actor.id,d.id,{kind:'area',...(spot?spots:{})}),g);
  if(!targets)return {...base,...(split?{cells}:{}),issue:split?'The second cone must not overlap the first':flight?'That path is blocked or longer than 30 ft':'That square is out of range or blocked'};
  return {...base,cells,targetIds:targets.map(t=>t.id),choice:(spot?{...ability,...spots}:{...ability}) as PlayerSaveChoice};
+}
+/** Where a Sustain would put an area and whom its save would reach there. */
+function aimMovedArea(state:readonly Combatant[],actor:Combatant,{grantId,asks}:Extract<AreaAbility,{kind:'moved-area'}>,at:Square|undefined,strike:SaveAbilityGeometry):AreaAbilityAim|undefined{
+ const g={encounter:strike.encounter,tileMap:strike.tileMap,strike},zone=sustainableTerrain(state,strike.encounter,actor.id).find(z=>z.id===grantId),moves=zone&&areaMoves(zone);
+ if(!zone||!moves)return;
+ const saves=asks||moves.asks==='moved',base={label:'Move '+(terrainName(actor,zone)??'area spell'),actions:1,around:false,targetIds:[],
+  summary:(moves.ft?'Up to '+moves.ft+' ft from where it is':'Anywhere in range')+(saves?', then everyone it affects there saves':moves.asks?', without a new save':'')};
+ if(!at)return {...base,issue:'Tap a square to aim'};
+ const move=moveTerrain(state,g,zone,at);
+ if(typeof move==='string')return {...base,issue:move};
+ const choice:SustainChoice={to:at,...(saves?{asks:true}:{})},targetIds=saves?movedAreaTargets(state,g,zone,move):[],refused=sustainIssue(state,g,actor.id,grantId,choice);
+ return {...base,cells:new Set(move.cells.map(c=>c.x+','+c.y)),targetIds,...(refused?{issue:refused}:{sustain:{grantId,choice}})};
 }
 /** A held item's area ability, or why it cannot be aimed now. */
 export function heldAreaAbility(actor:Combatant,itemId:string):AreaAbility|string{

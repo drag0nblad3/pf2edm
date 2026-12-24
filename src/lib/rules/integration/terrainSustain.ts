@@ -97,6 +97,8 @@ function issue(state:readonly Combatant[],g:GroundGeometry|undefined,actorId:str
    return target.name+' has a reaction or save response that needs reaction windows';
  }
 }
+/** Why this Sustain can't be used now, for the map. */
+export const sustainIssue=(state:readonly Combatant[],g:GroundGeometry,actorId:string,grantId:string,{to,asks}:SustainChoice)=>issue(state,g,actorId,grantId,to&&{x:to.x,y:to.y},asks);
 /** Renew the owner's window, spend the round's repeat and move the area. */
 function renew(state:readonly Combatant[],ownerId:string,grantId:string,move?:TerrainMove){
  return state.map(a=>a.id===ownerId?{...a,temporaryTerrain:a.temporaryTerrain!.map(z=>z.id===grantId?renewTerrainSustain(z,move):z)}:a);
