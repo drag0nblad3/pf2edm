@@ -91,10 +91,11 @@ console.log('Ranked enemy innate spell ownership, save degrees and daily stock p
 }
 // Probe every projected ranked occurrence against the actual ownership path.
 import {instantiateCreature,lookupCreature} from '../src/lib/bestiary';
-import innateRows from '../src/data/compendium/creature-innate-spells.json';
+import casting from '../src/data/compendium/creature-spells.json';
+import {publishedInnateSpellFacts} from '../src/lib/monsterSpells';
 let reviewed=0;
-for(const [rootId,rows] of Object.entries(innateRows.records)){
- const creature=lookupCreature(rootId)!;
+for(const rootId of Object.keys(casting.records)){
+ const creature=lookupCreature(rootId)!,rows=publishedInnateSpellFacts(rootId);
  for(const row of rows){
   if(!publishedEnemyInnateSaveSpell(rootId,row.name,creature.level))continue;
   const placed=instantiateCreature({compendiumId:rootId,id:'innate-probe',spawnX:1,spawnY:1});

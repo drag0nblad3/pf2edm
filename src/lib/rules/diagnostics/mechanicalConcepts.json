@@ -3584,7 +3584,7 @@
     "testCandidate": "tests/monster-rules.test.ts",
     "integrationEvidence": [
       "src/lib/rules/integration/reviewedSaveAbility.ts: enemy spell save windows carry the spell's casting tradition, targeting and caster",
-      "src/lib/monsterSpells.ts: publishedEnemySpellTradition reads the spellcasting entry tradition (creature-innate-spells.json tradition, cantrip notes)",
+      "src/lib/monsterSpells.ts: publishedEnemySpellTradition reads the spellcasting entry tradition (creature-spells.json tradition, cantrip notes)",
       "src/lib/rules/integration/sorcererBloodMagic.ts: settleBloodRising applies the chosen blood magic effect until the start of the sorcerer's next turn"
     ]
   },

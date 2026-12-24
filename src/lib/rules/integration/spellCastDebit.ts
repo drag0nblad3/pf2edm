@@ -3,6 +3,7 @@ import type {StrikeGeometry} from './atomicStrike';
 import type {AttributeKey} from '../../../types/pf2e';
 import {floodStanceRemaining} from '../../earlyClassFeatures';
 import {applySubmergedAirLoss} from './aquaticBreath';
+import {bespellAfterCast} from './bespellStrikes';
 import {isBardComposition} from './bardComposition';
 import {recordPsychicCast} from './psychicPsyche';
 import type {CastKind} from '../../spellcasting';
@@ -15,6 +16,10 @@ import {cannotAct,hasCondition} from '../../combatEngine';
 export type SpellCastDebitResult=
  | {ok:false;reason:string}
  | {ok:true;spell:SpellEntry;state:Combatant[];casterIndex:number;castKind:CastKind;publishedDamageAdjustment?:number;publishedStatistic?:{ability:AttributeKey;attackBonus:number;spellDC:number}};
+const dealt=(spell:SpellEntry):{damageTypes?:string[]}=>{
+ const damageTypes=[...new Set([spell.damageType,...(spell.damageComponents??[]).map(d=>d.type)].filter((t):t is string=>typeof t==='string'&&!!t).map(t=>t.toLowerCase()))];
+ return damageTypes.length?{damageTypes}:{};
+};
 /** Resource debit and action economy debit must succeed against the SAME
  * authoritative combatant snapshot. This is a pure pre-effect transition,
  * not a commit receipt or a completed spell. */
@@ -31,7 +36,7 @@ export function planSpellCastDebit(state:readonly Combatant[],selection:CastExec
   const issue=spellCastingIssue(actor,spell);if(issue)return {ok:false,reason:issue};
   const debit=planCombatActionDebit(state,actor.id,selection.actionCost,0,'cast-a-spell');
   if(!debit)return {ok:false,reason:'Action resources unavailable'};
-  return {ok:true,spell,state:applyCombatActionDebit(state,debit).map(c=>c.id===actor.id?{...c,abilityResources:prepared.abilityResources,mostRecentAction:{kind:'spell-cast' as const,spellRank:selection.rank,casterIndex:-1,cantrip:!!spell.isCantrip,grantedSelfBloodMagic:false}}:c),casterIndex:-1,castKind:spell.isCantrip?'cantrip':'prepared',publishedStatistic:prepared.statistic,publishedDamageAdjustment:prepared.damageAdjustment};
+  return {ok:true,spell,state:applyCombatActionDebit(state,debit).map(c=>c.id===actor.id?bespellAfterCast({...c,abilityResources:prepared.abilityResources,mostRecentAction:{kind:'spell-cast' as const,spellRank:selection.rank,casterIndex:-1,cantrip:!!spell.isCantrip,grantedSelfBloodMagic:false,...dealt(spell)}}):c),casterIndex:-1,castKind:spell.isCantrip?'cantrip':'prepared',publishedStatistic:prepared.statistic,publishedDamageAdjustment:prepared.damageAdjustment};
  }
  const plan=planCastExecution(actor,selection);
  if(!plan.ok)return plan;
@@ -48,8 +53,7 @@ export function planSpellCastDebit(state:readonly Combatant[],selection:CastExec
  const next=applyCombatActionDebit(state,debit).map(c=>{
    if(c.id!==actor.id)return c;
    // Every native cast is the caster's most recent action until the next paid action (Bespell Strikes, blood magic programs).
-   const damageTypes=[...new Set([spell.damageType,...(spell.damageComponents??[]).map(d=>d.type)].filter((t):t is string=>typeof t==='string'&&!!t).map(t=>t.toLowerCase()))];
-   const recent={kind:'spell-cast' as const,spellRank:selection.rank,casterIndex:plan.option.casterIndex,cantrip:!!spell.isCantrip,grantedSelfBloodMagic:false,...(composition?{composition:true as const}:{}),...(plan.option.kind==='prepared'||plan.option.kind==='spontaneous'?{fromSlot:true as const}:{}),...(damageTypes.length?{damageTypes}:{})};
+   const recent={kind:'spell-cast' as const,spellRank:selection.rank,casterIndex:plan.option.casterIndex,cantrip:!!spell.isCantrip,grantedSelfBloodMagic:false,...(composition?{composition:true as const}:{}),...(plan.option.kind==='prepared'||plan.option.kind==='spontaneous'?{fromSlot:true as const}:{}),...dealt(spell)};
    const cast=recordPsychicCast({...c,...plan.resources,...(composition?{compositionUsedThisTurn:true}:{}),mostRecentAction:recent});
    // Subtle spells explicitly require no speech. Ordinary verbal casting
    // ends Flood Stance even on dry ground, and spends submerged air.
