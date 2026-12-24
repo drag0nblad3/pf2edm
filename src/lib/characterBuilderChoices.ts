@@ -127,7 +127,7 @@ export function rangerFavoredTerrainGranted(draft:CharacterBuilderDraft):boolean
  const assigned=auditClassFeatSlots(draft).assigned;
  return draft.selectedFeats.some((name,i)=>assigned.has(i)&&canonicalFeatName(name)==='favored terrain');
 }
-export const INITIAL_WARDEN_SPELLS = ['Gravity Weapon', 'Heal Companion', 'Magic Hide'] as const;
+export const INITIAL_WARDEN_SPELLS = ['Gravity Weapon', 'Heal Companion', 'Magic Hide', 'Distracting Decoy', 'Keen Smell', 'Slime Spit'] as const;
 export const ADVANCED_WARDEN_SPELLS = ['Animal Feature','Enlarge Companion',"Hunter's Luck",'Soothing Mist'] as const;
 export function rangerWardenChoiceCount(draft: CharacterBuilderDraft): number {
   if (draft.className !== 'Ranger') return 0;

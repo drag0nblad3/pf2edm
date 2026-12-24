@@ -77,7 +77,7 @@ import { alchemistResearchField,hasAlchemicalSciences } from './alchemistClass';
 import { BUILDER_ANCESTRIES } from '../data/characterBuilder/ancestries';
 import { BUILDER_BACKGROUNDS, resolveBuilderBackground } from '../data/characterBuilder/backgrounds';
 import { BUILDER_CLASSES, psychicSubconscious, PSYCHIC_SUBCONSCIOUS } from '../data/characterBuilder/classes';
-import { WEAPON_CATALOG, ARMOR_CATALOG, SHIELD_CATALOG } from '../data/characterBuilder/equipment';
+import { PAIRED_WEAPON, WEAPON_CATALOG, ARMOR_CATALOG, SHIELD_CATALOG } from '../data/characterBuilder/equipment';
 import { SPELL_POOL_BY_TRADITION } from '../data/characterBuilder/spellPools';
 import { isArchetypeStance, isMonkStance, monkStanceAttack, MONK_STANCES } from './earlyClassFeatures';
 
@@ -224,7 +224,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   for (const [index,name] of draft.selectedFeats.entries()) {
     const hit = lookupCompendiumFeat(name);
     if (!hit) { addFeat(name, 'Class', lvl); continue; }
-    const kind = featKind(cls.name==='Gunslinger'?hit:additionalArchetypeFeat(hit));
+    const kind = featKind(additionalArchetypeFeat(hit,cls.name));
     // Until the draft records actual per-slot choices, preserve the published
     // minimum level, never an invented level 1 or 2 for a higher-level feat.
     if (hit.l > lvl || kind === 'class' && !hit.t.includes(cls.name.toLowerCase()) && hit.t.some(t => BUILDER_CLASSES.some(c => c.name.toLowerCase() === t))) continue;
@@ -516,9 +516,10 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     const innovationBase=cls.name==='Inventor'&&item&&record?.type==='weapon'&&record.l===0&&record.category===item.category&&record.group===item.group?{...w1,equipmentSourceId:record.id,sourceItemLevel:record.l}:w1;
     weapons.push(giant?{...innovationBase,titanMaulerOversized:true}:innovationBase);
   }
-  if (draft.secondaryWeaponId && draft.secondaryWeaponId !== draft.primaryWeaponId) {
-    const w2 = makeWeapon(draft.secondaryWeaponId);
-    if (w2) weapons.push(w2);
+  if (draft.secondaryWeaponId) {
+    // The same choice twice is a pair of that weapon, one for each hand.
+    const w2 = makeWeapon(draft.secondaryWeaponId),pair=draft.secondaryWeaponId === draft.primaryWeaponId;
+    if (w2&&!(pair&&w2.weaponCategory==='unarmed')) weapons.push(pair?{...w2,id:w2.id+PAIRED_WEAPON}:w2);
   }
   for(const id of new Set(draft.additionalWeaponIds??[])){
     if(id===draft.primaryWeaponId||id===draft.secondaryWeaponId)continue;
