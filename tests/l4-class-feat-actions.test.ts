@@ -29,6 +29,12 @@ import { getEnemyKnowledge } from '../src/lib/rules/combat/enemyDeduction';
 import { activeThermalNimbusMode } from '../src/lib/rules/integration/kineticistAuraJunctions';
 import { marshalAuraRadiusFt } from '../src/lib/rules/integration/marshalFollowups';
 import { renewPlantedBannerTempHp } from '../src/lib/rules/integration/classFeatsL4NonCoreMartial';
+import { IMPLEMENT_HAND_ID, implementHeld } from '../src/lib/rules/integration/thaumaturge';
+import { MIRRORS_REFLECTION, mirrorSettleSpace, mirrorSpace, settleReflection } from '../src/lib/rules/effects/mirrorSelf';
+import { canPlaceFootprint } from '../src/lib/rules/combat/gridGeometry';
+import { resolveSpellArea, spellAreaTargets } from '../src/lib/rules/integration/spellTargeting';
+import { applyLegacyMovementPlacement } from '../src/lib/rules/combat/legacyBoardMovement';
+import { settleTurnBoundary } from '../src/lib/rules/integration/turnBoundary';
 import { unleashPsyche } from '../src/lib/rules/integration/psychicPsyche';
 
 const specFor = (name: string) => L4_CLASS_FEAT_ACTION_SPECS.find((s) => s.name === name)!;
@@ -250,6 +256,37 @@ for (const s of L4_CLASS_FEAT_ACTION_SPECS) denied([actor({}), foe, ally], s.nam
   const scared = actor({ ...ally, conditions: [{ name: 'Frightened', value: 2, sourceId: 'foe', effectSave: { save: 'will', dc: 18, traits: ['mental', 'fear'] } }] });
   const roused = run([commander, scared], "Banner's Inspiration", [], { answer: 'Ally: no new save' });
   assert.equal(getConditionValue(roused.other('ally'), 'Frightened'), 1);
+}
+// Mirror implement: two spaces at once
+{
+  const gnome = actor({ className: 'Thaumaturge', thaumaturgeImplement: 'mirror', heldWeaponHands: { [IMPLEMENT_HAND_ID]: 1 }, freeHands: 1, weapons: [{ id: 'sword', name: 'Shortsword', attackBonus: 9, damage: '1d6', damageType: 'piercing', traits: [], isRanged: false } as never] });
+  const threatened = { ...foe, x: 6, y: 5 };
+  assert.ok(implementHeld(gnome));
+  denied([gnome, threatened, ally], "Mirror's Reflection", [], '6,5');
+  denied([gnome, threatened, ally], "Mirror's Reflection", [], '9,5');
+  assert.equal(isOffGuardAgainst(threatened, gnome, [gnome, threatened], true).flanked, false);
+  const both = run([gnome, threatened, ally], "Mirror's Reflection", [], { mode: '7,5' });
+  assert.deepEqual(mirrorSpace(both.me), { x: 7, y: 5, zFt: 0 });
+  assert.equal(isOffGuardAgainst(threatened, both.me, both.state, true).flanked, true, 'it flanks with itself');
+  assert.equal(canPlaceFootprint({ ...ally, x: 7, y: 5 }, encounter, tileMap, both.state), false, 'the reflection takes up its space');
+  // A burst over both images, or over only the reflection, affects its user once.
+  const area = (x: number, y: number) => spellAreaTargets(resolveSpellArea({ targetType: 'aoeBurst', rangeFt: 120, areaRadiusFt: 5 }, { x: 0, y: 0, zFt: 0 }, { x, y }, 120, encounter, tileMap)!, [both.me], 'foe');
+  assert.equal(area(8, 5).length, 1);
+  assert.equal(area(10, 10).length, 0);
+  const swap = dispatchCombatAction(initialCombatantSnapshot(both.state), l4ClassFeatRequest('swap', 'actor', MIRRORS_REFLECTION + ':swap'), 0, geometry('actor'), rolls(1)).snapshot.state;
+  assert.deepEqual([swap[0].x, mirrorSpace(swap[0])!.x, swap[0].actionsRemaining], [7, 5, 2]);
+  // Walking away ends it; the choice of which image was real survives its end until an action is paid for.
+  assert.equal(mirrorSpace(applyLegacyMovementPlacement(swap, swap[0], 8, 5, 0, ['7,5', '8,5'])[0]), undefined);
+  const auraGeometry = { encounter, tileMap, lightSources: [], darknessZones: [], reviewedAuras: [] } as never;
+  const pass = (state: Combatant[], id: string, round: number) => settleTurnBoundary(state, id, round, new Set([id]), { sizeGeometry: { encounter, tileMap } as never, auraGeometry }).state;
+  const far = { ...threatened, x: 9, y: 5 };
+  const foeTurn = pass(both.state.map((c) => (c.id === 'foe' ? far : c)).filter((c) => c.id !== 'ally'), 'actor', 1);
+  assert.equal(foeTurn.find((c) => c.id === 'actor')!.x, 7, 'a foe deals with the nearer image');
+  const again = pass(foeTurn, 'foe', 1).find((c) => c.id === 'actor')!;
+  assert.deepEqual([mirrorSpace(again), mirrorSettleSpace(again)], [undefined, { x: 5, y: 5, zFt: 0 }]);
+  const real = dispatchCombatAction(initialCombatantSnapshot([again, far]), l4ClassFeatRequest('real', 'actor', MIRRORS_REFLECTION + ':swap'), 0, geometry('actor', 2), rolls(1)).snapshot.state[0];
+  assert.deepEqual([real.x, mirrorSettleSpace(real)], [5, undefined]);
+  assert.equal(mirrorSettleSpace(settleReflection(again)), undefined);
 }
 // Kineticist
 {

@@ -1,3 +1,4 @@
+import {bodiesOf} from '../effects/mirrorSelf';
 import {nextAttackOffGuard} from './nextAttack';
 import {containedById} from '../effects/internalContainment';
 import {clingingHolderOffGuard} from '../integration/clingingAttachment';
@@ -39,10 +40,10 @@ export function isFlankedBy(
   // Tiny creatures have 0 reach, so they can flank only with a reach weapon (RAW: the target must be in reach).
   if (attacker.size === 'Tiny' && !tinyHasReach(attacker)) return false;
 
-  const allies = allCombatants.filter(
+  // A mirror self flanks from its second space, even with its own user.
+  const allies = allCombatants.flatMap((c) => bodiesOf(c).slice(c.id === attacker.id ? 1 : 0)).filter(
     (c) =>
       c.side === attacker.side &&
-      c.id !== attacker.id &&
       (c.size !== 'Tiny' || tinyHasReach(c) || c.companionKind==='familiar'&&hasCondition(c,'Familiar Flowing Script')) &&
       !cannotAct(c) &&
       !hasCondition(c, 'Restrained') &&

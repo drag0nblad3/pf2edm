@@ -1,3 +1,4 @@
+import {settleReflection} from '../effects/mirrorSelf';
 import {quickstrikeWeapons} from '../effects/compiledCoatings';
 import {expireGunslingerOpeningMove} from './gunslingerOpeningMove';
 import {constructDebitAllowed} from './constructCompanion';
@@ -65,6 +66,7 @@ export function applyCombatActionDebit(state:readonly Combatant[],debit:CombatAc
  return state.map(c=>{
   let next=c;
   if(c.id===debit.actorId){
+   next=settleReflection(next);
    if(debit.useTandem){if(!c.tandemBonusAction)throw Error('Tandem already spent');next={...next,tandemBonusAction:false};}
    if(debit.useQuickened){if(!c.quickenedAction)throw Error('Quickened already spent');next={...next,quickenedAction:false};}
    // Casting is an action consequence regardless of who submitted the request.
