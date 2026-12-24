@@ -1,6 +1,6 @@
 import {chooseNpcHealingDose} from './publishedNpcDoses';
 import {healingDoseReadiness} from './healingConsumableAdmission';
-import {choosePublishedPreparedCast} from './publishedPreparedCandidates';
+import {bestPublishedCast} from './publishedPreparedCandidates';
 import {executeCompiledEffectSpell,isCompiledEffectSpellAction,resumeCompiledEffectSpell} from './atomicSpellEffect';
 import {TIMBER_STRIKE,routeTimberStrike} from './nativeTimberStrike';
 import {TIMBER_SENTINEL} from './timberSentinelStock';
@@ -16,7 +16,7 @@ import {EXTRACT_ELEMENT} from './kineticistExtractElement';
 import {DRAGON_BREATH,DRAGON_EIDOLON} from './eidolonBreathChoice';
 import {ENEMY_MODIFIER_PREFIX,routeEnemyModifier,chooseEnemyModifier} from './enemyModifierActivity';
 import {STRIKE_SAVE_PREFIX,routeStrikeSave,chooseStrikeSave} from './strikeSaveActivity';
-import {PUBLISHED_MONSTER_SAVE_PREFIX,routePublishedMonsterSave,choosePublishedMonsterSave} from './publishedMonsterSaveAbilities';
+import {PUBLISHED_MONSTER_SAVE_PREFIX,routePublishedMonsterSave,bestPublishedMonsterSave} from './publishedMonsterSaveAbilities';
 import {ALLY_REACTION_STRIKE_PREFIX,routeAllyReactionStrike,chooseAllyReactionStrike} from './allyReactionStrike';
 import {AUTHORED_ENEMY_HEAL_PREFIX,routeAuthoredEnemyHealing,chooseAuthoredEnemyHealing} from './authoredEnemyHealing';
 import {routeNativeHealingConsumable,USE_HEALING_CONSUMABLE} from './nativeHealingConsumable';
@@ -44,8 +44,9 @@ export function chooseNativeEnemyActivity(snapshot:RuleSnapshot<Combatant[]>,act
  if(actor?.conditions.some(c=>c.name==='Sure Strike'))return;
  const dose=actor&&chooseNpcHealingDose(actor);
  if(actor&&dose&&actor.actionsRemaining>0&&healingDoseReadiness(actor,dose).held)return {id,actorId,actionId:USE_HEALING_CONSUMABLE,targetIds:[actorId],choices:{itemId:dose.id}};
- const save=choosePublishedMonsterSave(snapshot,actorId,id,g,known);
- return chooseAuthoredEnemyHealing(snapshot,actorId,id,g)??chooseEnemyModifier(snapshot,actorId,id,g)??(save?.choices?.deliveryWeaponId?save:undefined)??choosePublishedPreparedCast(snapshot,actorId,id,g)??save??chooseAllyReactionStrike(snapshot,actorId,id,g)??chooseStrikeSave(snapshot,actorId,id,g);
+ // Breaths, save spells and every other spell compete on one scale.
+ const save=bestPublishedMonsterSave(snapshot,actorId,id,g,known),cast=bestPublishedCast(snapshot,actorId,id,g,known);
+ return chooseAuthoredEnemyHealing(snapshot,actorId,id,g)??chooseEnemyModifier(snapshot,actorId,id,g)??(cast&&(!save||cast.turn>=save.turn)?cast:save)?.request??chooseAllyReactionStrike(snapshot,actorId,id,g)??chooseStrikeSave(snapshot,actorId,id,g);
 }
 
 /** Rebind an existing native action from authoritative owned state.
