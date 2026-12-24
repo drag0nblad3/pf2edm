@@ -24,24 +24,30 @@ import {actorVerifiedArmorClassBasis} from './stagedEquipmentModifiers';
  * and applies it, to an item within reach that no unwilling creature possesses. */
 export const APPLY_COATING='basic:apply-coating';
 export const APPLY_COATING_CHANGE='equipment.apply-coating';
+/** The same activity for an oil whose text prints three actions. */
+export const APPLY_SLOW_COATING='basic:apply-slow-coating';
+export const isApplyCoating=(id:string):boolean=>id===APPLY_COATING||id===APPLY_SLOW_COATING;
 const source={id:APPLY_COATING,kind:'item' as const,name:'Apply Oil'};
-export const applyCoatingDefinition:ActionDefinition={
- id:APPLY_COATING,source,automation:'automated',traits:{action:[{id:'manipulate'}]},
- costs:[{id:APPLY_COATING+':actions',resource:'actions',amount:1}],target:{min:0,max:0,kind:'self'},
- effects:[manipulateSequenceEffect(APPLY_COATING+':interact',['interact']),{id:APPLY_COATING+':apply',type:APPLY_COATING_CHANGE,data:{}}]
-};
+export const applyCoatingDefinitions:readonly ActionDefinition[]=([[APPLY_COATING,1],[APPLY_SLOW_COATING,3]] as const).map(([id,amount])=>({
+ id,source,automation:'automated',traits:{action:[{id:'manipulate'}]},
+ costs:[{id:id+':actions',resource:'actions',amount}],target:{min:0,max:0,kind:'self'},
+ effects:[manipulateSequenceEffect(id+':interact',['interact']),{id:id+':apply',type:APPLY_COATING_CHANGE,data:{}}]
+}));
+const activityFor=(coating:CompiledCoating|undefined)=>coating?.actions===3?APPLY_SLOW_COATING:APPLY_COATING;
 /** The coated item: a weapon by its ID; otherwise the owner's worn armor or
  * the owner, whichever the oil's own text says. */
 export interface CoatingTarget {ownerId:string;weaponId?:string}
-export function applyCoatingRequest(id:string,actorId:string,itemId:string,target:CoatingTarget):ActionRequest{
- return {id,actorId,actionId:APPLY_COATING,targetIds:[],choices:{itemId,ownerId:target.ownerId,...(target.weaponId===undefined?{}:{weaponId:target.weaponId})}};
+export function applyCoatingRequest(id:string,actorId:string,item:Pick<ConsumableItem,'id'|'equipmentSourceId'>,target:CoatingTarget):ActionRequest{
+ const itemId=item.id;
+ return {id,actorId,actionId:activityFor(compiledCoating(item.equipmentSourceId)),targetIds:[],choices:{itemId,ownerId:target.ownerId,...(target.weaponId===undefined?{}:{weaponId:target.weaponId})}};
 }
 const onArmor=(c:ConditionInstance)=>c.name==='Item Coating'&&!c.weaponId;
-function weaponIssue(owner:Combatant,w:WeaponAttack|undefined,item:ConsumableItem):string|undefined{
+function weaponIssue(owner:Combatant,w:WeaponAttack|undefined,item:ConsumableItem,actorId:string):string|undefined{
  const coating=boundCoating(item.equipmentSourceId,item.baneType);
  if(!coating)return 'Record this oil\'s creature type in the inventory first';
  if(!coating.weapon)return 'This oil does not go on a weapon';
  if(!w||!runicWeaponEligible(w)||w.weaponCategory==='unarmed')return 'Choose a weapon to coat';
+ if(coating.ownMelee&&(owner.id!==actorId||w.isRanged))return 'This oil works only on your own melee weapon';
  if(coating.edged&&!weaponAcceptsPropertyRune(w,lookupWeaponPropertyRune('keen')!))return 'This oil needs a melee weapon that deals piercing or slashing damage';
  const next=coatWeapon(w,coating);
  if(next===w||coating.tier&&next.attackBonus===w.attackBonus&&next.damageDice===w.damageDice)return 'The weapon already has at least these benefits';
@@ -64,17 +70,18 @@ function bodyIssue(owner:Combatant,item:ConsumableItem,actorId:string,state:read
  if(!owner.wornSaveAcquisition)return 'That creature has no verified saving throws';
  if(basis.potency>=coating.tier!&&(owner.wornSaveState?.resilient??0)>=coating.tier!)return 'The armor already has at least these benefits';
 }
-export function applyCoatingIssue(state:readonly Combatant[],actorId:string|undefined,itemId:unknown,target:{ownerId?:unknown;weaponId?:unknown},g:Pick<StrikeGeometry,'turnOwnerId'|'tileMap'>|undefined):string|undefined{
+export function applyCoatingIssue(state:readonly Combatant[],actorId:string|undefined,itemId:unknown,target:{ownerId?:unknown;weaponId?:unknown},g:Pick<StrikeGeometry,'turnOwnerId'|'tileMap'>|undefined,activity?:string):string|undefined{
  const a=state.find(c=>c.id===actorId);
  if(!a||!g||a.side!=='pc'||a.masterCombatantId||a.defeated||cannotAct(a)||a.id!==g.turnOwnerId)return 'Applying an oil needs an acting character';
  const items=(a.consumables??[]).filter(i=>i.id===itemId),item=items[0];
  if(items.length!==1||!isCoatingDose(item)||item.quantity<=item.usedThisSession)return 'Choose an owned, supported oil';
+ if(activity!==undefined&&activity!==activityFor(compiledCoating(item.equipmentSourceId)))return 'That is not how this oil is applied';
  if(!heldConsumableLink(a,item))return 'Draw the oil before applying it';
  if(availableHands(a)<1)return 'Applying an oil needs one hand for the jar and another free hand';
  const owner=state.find(c=>c.id===target.ownerId);
  if(!owner||owner.side!=='pc'||owner.defeated||owner.mergedFamiliar)return 'Choose a willing creature\'s item';
  if(owner.id!==a.id&&(!withinCreatureReach(a,owner,5)||checkCreatureLine(a,owner,g.tileMap,5,true).blocked))return 'The item must be within your reach';
- return target.weaponId===undefined?bodyIssue(owner,item,a.id,state):weaponIssue(owner,owner.weapons.find(w=>w.id===target.weaponId),item);
+ return target.weaponId===undefined?bodyIssue(owner,item,a.id,state):weaponIssue(owner,owner.weapons.find(w=>w.id===target.weaponId),item,a.id);
 }
 /** Every item this oil could coat right now, for the player to choose from. */
 export function coatingTargets(state:readonly Combatant[],actorId:string,itemId:string,g:Pick<StrikeGeometry,'turnOwnerId'|'tileMap'>|undefined):(CoatingTarget&{label:string})[]{
@@ -87,19 +94,20 @@ export function coatingTargets(state:readonly Combatant[],actorId:string,itemId:
 /** Offer those items; the choice is always shown, so no jar is spent on the
  * wrong one. Returns why nothing could be coated. */
 export function chooseCoatingTarget(state:readonly Combatant[],actorId:string,itemId:string,g:StrikeGeometry|undefined,
- show:(choice:{title:string;options:{label:string}[];onPick:(index:number)=>void})=>void,apply:(target:CoatingTarget)=>void):string|undefined{
- const targets=coatingTargets(state,actorId,itemId,g);
- if(!targets.length){
-  const own=state.find(c=>c.id===actorId),oil=compiledCoating(own?.consumables?.find(i=>i.id===itemId)?.equipmentSourceId);
+ show:(choice:{title:string;options:{label:string}[];onPick:(index:number)=>void})=>void,apply:(target:CoatingTarget,item:ConsumableItem)=>void):string|undefined{
+ const targets=coatingTargets(state,actorId,itemId,g),own=state.find(c=>c.id===actorId),item=own?.consumables?.find(i=>i.id===itemId);
+ if(compiledCoating(item?.equipmentSourceId)?.actions===3&&own!.actionsRemaining<3)return 'This oil takes three actions to apply';
+ if(!targets.length||!item){
+  const oil=compiledCoating(item?.equipmentSourceId);
   return applyCoatingIssue(state,actorId,itemId,{ownerId:actorId,...(oil?.weapon?{weaponId:own?.weapons[0]?.id}:{})},g)??'Nothing within reach can be coated';
  }
- show({title:'Apply the oil to what?',options:targets.map(t=>({label:t.label})),onPick:i=>apply(targets[i])});
+ show({title:'Apply the oil to what?',options:targets.map(t=>({label:t.label})),onPick:i=>apply(targets[i],item)});
 }
 export const coatingFacts=(facts:Readonly<Record<string,unknown>>)=>({itemId:facts['coating.itemId'],ownerId:facts['coating.ownerId'],weaponId:facts['coating.weaponId']});
 export function createApplyCoatingHandler(g?:StrikeGeometry):EffectHandler<Combatant[]>{
- const issue=(state:readonly Combatant[],i:EffectInvocation)=>{const f=coatingFacts(i.action.context.facts);return applyCoatingIssue(state,i.action.context.actorId,f.itemId,f,g);};
+ const issue=(state:readonly Combatant[],i:EffectInvocation)=>{const f=coatingFacts(i.action.context.facts);return applyCoatingIssue(state,i.action.context.actorId,f.itemId,f,g,i.action.definition.id);};
  return {type:APPLY_COATING_CHANGE,
-  validate(state,i){const m=i.action.definition.id===APPLY_COATING?issue(state,i):'Unbound oil';return m?[{code:'apply-coating-unavailable',ruleId:APPLY_COATING,message:m}]:[];},
+  validate(state,i){const m=isApplyCoating(i.action.definition.id)?issue(state,i):'Unbound oil';return m?[{code:'apply-coating-unavailable',ruleId:APPLY_COATING,message:m}]:[];},
   begin(state,i,random){
    const m=issue(state,i);if(m)throw Error(m);
    const {itemId,ownerId,weaponId}=coatingFacts(i.action.context.facts),dice:number[]=[],roll=dieRollerFromRandom(random),owner=state.find(c=>c.id===ownerId)!;
@@ -132,8 +140,9 @@ export function applyCoatingChange(state:readonly Combatant[],change:StateChange
   const rolled=rollReviewedFormula(coating.healing.formula,sides=>{const n=dice[cursor++];if(!Number.isSafeInteger(n)||n<1||n>sides)throw Error('Invalid salve die');return n;});
   const burned=owner.conditions.filter(c=>c.name==='Recent Fire Damage').reduce((n,c)=>n+(c.value??0),0);
   if(cursor!==dice.length)throw Error('Invalid salve dice');
+  // An oil without a duration heals and is gone.
   const healed=applyCombatHealing(paid,owner.id,rolled+Math.min(coating.healing.recentFire,burned),{magical:true}).state;
-  return healed.map(c=>c.id===ownerId?{...c,conditions:[...c.conditions.filter(k=>!same(k)),effect]}:c);
+  return coating.seconds?healed.map(c=>c.id===ownerId?{...c,conditions:[...c.conditions.filter(k=>!same(k)),effect]}:c):healed;
  }
  return paid.map(c=>c.id===ownerId?{...c,conditions:[...c.conditions.filter(k=>!same(k)),effect]}:c);
 }

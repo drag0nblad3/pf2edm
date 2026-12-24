@@ -22,21 +22,29 @@ import {computeReachableCells} from '../src/lib/rules/combat/reachability';
 import {counteract} from '../src/lib/rules/effects/counteract';
 import {evaluateCheckDegree} from '../src/lib/rules/resolution/checks';
 import type {GridTile} from '../src/types/pf2e';
+import {coatingSparesTarget} from '../src/lib/rules/effects/compiledCoatings';
 import {linkedEffect} from './fuzz-dose-grants';
 import type {ReactionResult} from './fuzz-reaction-entries';
 
 /** What the pinned effect item changes on the chosen weapon or armor. */
 export interface PinnedCoating {rounds:number;types:string[];potency?:number;striking?:number;resilient?:number;rune?:string;trait?:string;
  edged?:boolean;/** A bane oil's rune also names the jar's recorded type. */chosenType?:boolean;
- resistance?:[string,number];escape?:number;fastHealing?:number;
+ resistance?:[readonly string[],number];
+ /** Actions to apply it, when the text prints more than one. */ actions?:number;
+ /** Only the user's own melee weapon, which then harms only the incorporeal. */ spectral?:boolean;escape?:number;fastHealing?:number;
  skating?:number;ward?:[number,number];healing?:[string,number];paralysis?:[number,number,boolean]}
 /** The pinned rules still use the runes' names from before the remaster. */
-const renamed:Readonly<Record<string,string>>={disrupting:'vitalizing','greater-disrupting':'vitalizing (greater)'};
+const renamed:Readonly<Record<string,string>>={disrupting:'vitalizing','greater-disrupting':'vitalizing (greater)','ghost-touch':'ghost touch'};
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Raw=Record<string,any>;
+/** What the raw markup says about using the oil, apart from its effect item. */
+function printedUse(item:SourceDoc):Pick<PinnedCoating,'actions'|'spectral'>{
+ const raw=String(item.system.description.value),cost=Number(/Activate<\/strong>\s*<span class="action-glyph">([23])</.exec(raw)?.[1]);
+ return {...(cost?{actions:cost}:{}),...(/no effect when applied to another creature's weapon/.test(raw)&&/unable to harm corporeal/.test(raw)?{spectral:true}:{})};
+}
 export function pinnedCoating(item:SourceDoc,effect:SourceDoc):PinnedCoating{
  const slug=item.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''),{unit,value}=effect.system.duration as Raw;
- const out:PinnedCoating={rounds:value*({rounds:1,minutes:10,hours:600} as Record<string,number>)[unit],types:[]};
+ const out:PinnedCoating={rounds:value*({rounds:1,minutes:10,hours:600} as Record<string,number>)[unit],types:[],...printedUse(item)};
  for(const r of (effect.system.rules??[]) as Raw[]){
   if(r.key==='ChoiceSet'){if(r.choices?.types){out.types=r.choices.types;out.edged=JSON.stringify(r.choices.predicate)==='["item:melee",{"or":["item:damage:type:slashing","item:damage:type:piercing"]}]';}continue;}
   if(r.key==='AdjustModifier'||r.key==='AdjustDegreeOfSuccess'||r.selector==='land-speed')r.variant=true;
@@ -47,7 +55,7 @@ export function pinnedCoating(item:SourceDoc,effect:SourceDoc):PinnedCoating{
   else if(r.key==='ItemAlteration'&&r.mode==='upgrade'&&r.property==='runes-resilient')out.resilient=r.value;
   else if(r.key==='ItemAlteration'&&r.mode==='add'&&r.property==='traits')out.trait=r.value;
   else if(r.key==='AdjustStrike'&&r.mode==='add'&&r.property==='property-runes')out.rune=renamed[r.value]??r.value;
-  else if(r.key==='Resistance'&&typeof r.type==='string')out.resistance=[r.type,r.value];
+  else if(r.key==='Resistance')out.resistance=[[r.type].flat(),r.value];
   else if(r.key==='RollOption')continue;
   else if(r.key==='FlatModifier'&&r.selector==='ac'&&r.type==='circumstance')out.ward=[r.value,Number(/prevents (\d+) damage/.exec(String(item.system.description.value))?.[1])];
   else if(r.key==='FlatModifier'&&r.selector==='land-speed'&&r.type==='status'&&JSON.stringify(r.predicate)==='[{"not":"oil-of-skating:uneven"}]')out.skating=r.value;
@@ -62,7 +70,8 @@ export function pinnedCoating(item:SourceDoc,effect:SourceDoc):PinnedCoating{
 /** Salves that work at once have no effect item: their numbers are read here
  * from the raw markup, apart from the compiler's own grammar. */
 function pinnedSalve(item:SourceDoc):PinnedCoating|undefined{
- const raw=String(item.system.description.value),heal=/restores @Damage\[(\d+d\d+)\[healing\]\]/.exec(raw)?.[1],most=/maximum \+(\d+)/.exec(raw)?.[1],hours=/severe heat for (\d+) hour/.exec(raw)?.[1];
+ const raw=String(item.system.description.value),heal=/restores @Damage\[(\d+d\d+)\[healing\]\]/.exec(raw)?.[1],most=/maximum \+(\d+)/.exec(raw)?.[1],hours=/severe heat for (\d+) hour/.exec(raw)?.[1],plain=/restores (\d+d\d+\+\d+) Hit Points/.exec(raw)?.[1];
+ if(plain)return {rounds:0,types:[],healing:[plain,0]};
  if(heal&&most&&hours)return {rounds:Number(hours)*600,types:[],healing:[heal,Number(most)]};
  const modifier=/1d20\+(\d+) #Counteract/.exec(raw)?.[1],rank=/counteract rank (?:is )?(\d)/.exec(raw)?.[1];
  return modifier&&rank?{rounds:0,types:[],paralysis:[Number(rank),Number(modifier),/petrified, it returns to normal/.test(raw)]}:undefined;
@@ -96,20 +105,20 @@ export function checkCoatingEntry(entry:CompiledEntry,doc:SourceDoc,random:Rando
  const failures:string[]=[],pick=(n:number)=>Math.floor(random.next()*n);
  let ran=0,accepted=0;
  for(let trial=0;trial<trials;trial++){
-  const used=pick(3),held=random.next()<0.85,actions=pick(4),other=random.next()<0.5,near=random.next()<0.8,otherHand=random.next()<0.8,potency=pick(3),striking=potency?pick(2):0,resilient=pick(2),blunt=random.next()<0.2;
+  const used=pick(3),held=random.next()<0.85,actions=pick(4),other=random.next()<0.5,near=random.next()<0.8,otherHand=random.next()<0.8,potency=pick(3),striking=potency?pick(2):0,resilient=pick(2),blunt=random.next()<0.2,shot=!!pinned.spectral&&random.next()<0.2;
   const baneType=pinned.chosenType&&random.next()<0.85?BANE_TYPES[pick(BANE_TYPES.length)]:undefined;
   const armor=random.next()<0.4,unarmed=!armor&&random.next()<0.15,to=other?'ally':'owner',id='fuzz-'+trial;
-  const weapon={id:'blade',name:unarmed?'Fist':'Longsword',group:'sword',attackBonus:12+potency,potency,striking,damageDice:1+striking,damageDie:'d8',damageBonus:4,damageType:blunt?'bludgeoning':'slashing',traits:unarmed?['unarmed']:[],propertyRunes:[],isRanged:false,reachFt:5,reload:0,weaponCategory:unarmed?'unarmed':'martial'};
+  const weapon={id:'blade',name:unarmed?'Fist':'Longsword',group:'sword',attackBonus:12+potency,potency,striking,damageDice:1+striking,damageDie:'d8',damageBonus:4,damageType:blunt?'bludgeoning':'slashing',traits:unarmed?['unarmed']:[],propertyRunes:[],isRanged:shot,...(shot?{rangeIncrementFt:60}:{}),reachFt:5,reload:0,weaponCategory:unarmed?'unarmed':'martial'};
   const spare={...weapon,id:'spare',name:'Mace',traits:[]};
   const gear={weapons:[weapon,spare] as unknown as Combatant['weapons']};
   const owner=person({...armored('owner',potency,resilient),...gear,x:4,actionsRemaining:actions,consumables:[{...stock,usedThisSession:used,...(baneType?{baneType}:{})}],heldItemHands:held?{carry:1}:{},heldWeaponHands:otherHand?{}:{spare:1},
    carriedItems:[{id:'carry',name:stock.name,hands:1,drawAllowed:true,consumableId:stock.id}]}),ally=person({...armored('ally',potency,resilient),...gear,x:near?5:7,heldWeaponHands:{blade:1}});
   const better=armor?(pinned.potency??0)>potency||(pinned.resilient??0)>resilient:(pinned.potency??0)>potency||(pinned.striking??0)>striking||!!pinned.rune||!!pinned.trait;
-  const legal=used<2&&held&&otherHand&&actions>=1&&(!other||near)&&(armor?armorToo:!unarmed&&!(pinned.edged&&blunt)&&!(pinned.chosenType&&!baneType))&&better;
+  const legal=used<2&&held&&otherHand&&actions>=1&&(!other||near)&&(armor?armorToo:!unarmed&&!(pinned.edged&&blunt)&&!(pinned.chosenType&&!baneType)&&!(pinned.spectral&&(other||shot)))&&better;
   const rune=baneType?'bane ('+baneType.replace(/-/g,' ')+')':pinned.rune;
   const label=entry.sourceId+' #'+trial+' used '+used+(held?'':' not held')+(otherHand?'':' no free hand')+' actions '+actions+(other?near?' to ally':' to distant ally':'')+(armor?' armor':unarmed?' fist':' weapon')+' +'+potency+'/'+striking+'/'+resilient;
   try{
-   const run=dispatchCombatAction(initialCombatantSnapshot([owner,ally]),applyCoatingRequest(id,'owner','oil',{ownerId:to,...(armor?{}:{weaponId:'blade'})}),0,geometry,random);
+   const run=dispatchCombatAction(initialCombatantSnapshot([owner,ally]),applyCoatingRequest(id,'owner',stock,{ownerId:to,...(armor?{}:{weaponId:'blade'})}),0,geometry,random);
    ran++;
    const done=run.route.route==='resolver'&&run.route.result.status==='completed';
    if(done!==legal)throw Error(legal?'legal use was refused':'illegal use was allowed');
@@ -127,6 +136,8 @@ export function checkCoatingEntry(entry:CompiledEntry,doc:SourceDoc,random:Rando
     if(JSON.stringify(w.propertyRunes.map(r=>r.name.toLowerCase()))!==JSON.stringify(coated&&rune?[rune]:[]))throw Error('property runes are wrong');
     if(w.traits.includes('nonlethal')!==(coated&&pinned.trait==='nonlethal'))throw Error('traits are wrong');
    }
+   for(const [who,w] of [['owner','blade'],['owner','spare'],['ally','blade']])for(const traits of [[],['undead'],['incorporeal','undead']])
+    if(coatingSparesTarget(after(who),w,traits)!==(!!pinned.spectral&&who===to&&w==='blade'&&!traits.includes('incorporeal')))throw Error('it harms the wrong creatures');
    for(const who of ['owner','ally']){
     const c=after(who),coated=who===to&&armor,ac=21+(coated?Math.max(potency,pinned.potency??0):potency),save=9+(coated?Math.max(resilient,pinned.resilient??0):resilient);
     if(getEffectiveAC(c,null,state,tileMap).ac!==ac)throw Error('AC is '+getEffectiveAC(c,null,state,tileMap).ac+', published '+ac);
@@ -140,7 +151,7 @@ export function checkCoatingEntry(entry:CompiledEntry,doc:SourceDoc,random:Rando
 
 /** An oil for a creature's body or armor. Its published wording says whose. */
 function checkBodyOil(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,trials:number,pinned:PinnedCoating,stock:NonNullable<ReturnType<typeof reviewedOrdinaryDoseStock>>,geometry:Parameters<typeof dispatchCombatAction>[3]):ReactionResult{
- const text=String(doc.system.description.value),selfOnly=!/willing creature|applied to armor/.test(text),onArmor=/applied to armor/.test(text),hours=Number(/lasts only (\d+) hours/.exec(text)?.[1]??0);
+ const text=String(doc.system.description.value),selfOnly=!/willing creature|applied to armor|to the skin of a creature/.test(text),onArmor=/applied to armor/.test(text),hours=Number(/lasts only (\d+) hours/.exec(text)?.[1]??0);
  const rounds=hours?hours*600:pinned.rounds,failures:string[]=[];
  let ran=0,accepted=0;
  for(let trial=0;trial<trials;trial++){
@@ -148,9 +159,9 @@ function checkBodyOil(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,tria
   const clothes=(who:string)=>{const a=armored(who,0,0);return bare?{...a,armorClassBasis:undefined}:a;};
   const owner=person({...clothes('owner'),x:4,actionsRemaining:actions,consumables:[{...stock,usedThisSession:used}],heldItemHands:held?{carry:1}:{},heldWeaponHands:otherHand?{}:{club:1},
    carriedItems:[{id:'carry',name:stock.name,hands:1,drawAllowed:true,consumableId:stock.id}]}),ally=person({...clothes('ally'),x:near?5:7});
-  const legal=used<2&&held&&otherHand&&actions>=1&&(!other||near&&!selfOnly)&&!(onArmor&&bare);
+  const cost=pinned.actions??1,legal=used<2&&held&&otherHand&&actions>=cost&&(!other||near&&!selfOnly)&&!(onArmor&&bare);
   try{
-   const run=dispatchCombatAction(initialCombatantSnapshot([owner,ally]),applyCoatingRequest(id,'owner','oil',{ownerId:to}),0,geometry,random);
+   const run=dispatchCombatAction(initialCombatantSnapshot([owner,ally]),applyCoatingRequest(id,'owner',stock,{ownerId:to}),0,geometry,random);
    ran++;
    const done=run.route.route==='resolver'&&run.route.result.status==='completed';
    if(done!==legal)throw Error(legal?'legal use was refused':'illegal use was allowed');
@@ -159,9 +170,9 @@ function checkBodyOil(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,tria
    if(wearer.conditions.length!==1||(marker.expiresAtSeconds!-6)/6!==rounds)throw Error('duration is wrong');
    if(advanceElapsedConditions([marker],marker.expiresAtSeconds!).length||!advanceElapsedConditions([marker],marker.expiresAtSeconds!-1).length)throw Error('it does not end on time');
    if(after(other?'owner':'ally').conditions.length)throw Error('someone else gained the benefit');
-   if(after('owner').actionsRemaining!==actions-1||after('owner').consumables![0].usedThisSession!==used+1||after('owner').heldItemHands?.carry!==undefined)throw Error('the wrong cost was paid');
-   for(const type of ['mental','fire','slashing']){
-    const live=projectPacketDefenses(wearer).resistances.find(r=>r.type===type)?.value??0,published=pinned.resistance?.[0]===type?pinned.resistance[1]:0;
+   if(after('owner').actionsRemaining!==actions-cost||after('owner').consumables![0].usedThisSession!==used+1||after('owner').heldItemHands?.carry!==undefined)throw Error('the wrong cost was paid');
+   for(const type of ['mental','fire','slashing','piercing','bludgeoning']){
+    const live=projectPacketDefenses(wearer).resistances.find(r=>r.type===type)?.value??0,published=pinned.resistance?.[0].includes(type)?pinned.resistance[1]:0;
     if(live!==published)throw Error(type+' resistance is '+live+', published '+published);
    }
    for(const [skill,action] of [['acrobatics','escape'],['acrobatics','squeeze'],['acrobatics','balance'],['athletics','escape']] as const){
@@ -205,7 +216,7 @@ function checkSalve(entry:CompiledEntry,random:RandomSource,trials:number,pinned
   const helpless=!other&&!!pinned.paralysis&&state!==0;
   const legal=held&&otherHand&&actions>=1&&(!other||near&&!pinned.skating)&&(!pinned.paralysis||state!==0)&&!helpless;
   try{
-   const run=dispatchCombatAction(initialCombatantSnapshot([owner,ally]),applyCoatingRequest(id,'owner','oil',{ownerId:to}),0,geometry,random);
+   const run=dispatchCombatAction(initialCombatantSnapshot([owner,ally]),applyCoatingRequest(id,'owner',stock,{ownerId:to}),0,geometry,random);
    ran++;
    const done=run.route.route==='resolver'&&run.route.result.status==='completed';
    if(done!==legal)throw Error(legal?'legal use was refused':'illegal use was allowed');
@@ -219,7 +230,7 @@ function checkSalve(entry:CompiledEntry,random:RandomSource,trials:number,pinned
     if(die.length!==Number(!petrified)||wearer.conditions.length!==Number(!ended))throw Error((ended?'should have ended ':'should not have ended ')+conditions[0].name);
    }
    if(pinned.healing){
-    const [formula,most]=pinned.healing,[,count,sides]=/^(\d+)d(\d+)$/.exec(formula)!.map(Number),bonus=Math.min(most,burned),gained=wearer.currentHp-10;
+    const [formula,most]=pinned.healing,[,count,sides,flat]=/^(\d+)d(\d+)(?:\+(\d+))?$/.exec(formula)!.map(n=>Number(n??0)),bonus=Math.min(most,burned)+flat,gained=wearer.currentHp-10;
     if(gained<count+bonus||gained>count*sides+bonus)throw Error('healed '+gained+', published '+formula+' + '+bonus);
    }
    if(pinned.ward){

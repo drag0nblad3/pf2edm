@@ -119,7 +119,7 @@ import type {PreparedAction} from '../core/actionResolver';
 import {snareActionIssue,snareDefinitions,snareHandlers} from './snares';
 import {ACTIVATE_AFFIXED,ACTIVATE_AFFIXED_CHANGE,activateAffixedIssue,applyActivateAffixed,createActivateAffixedHandler} from './affixedArmorActivation';
 import {ACTIVATE_AMMUNITION_CHANGE,activateAmmunitionIssue,ammunitionFacts,applyActivateAmmunition,createActivateAmmunitionHandler,isAmmunitionActivation} from './ammunitionActivation';
-import {APPLY_COATING,APPLY_COATING_CHANGE,applyCoatingChange,applyCoatingIssue,coatingFacts,createApplyCoatingHandler} from './itemCoating';
+import {isApplyCoating,APPLY_COATING_CHANGE,applyCoatingChange,applyCoatingIssue,coatingFacts,createApplyCoatingHandler} from './itemCoating';
 import {isApplyPoison,APPLY_POISON_CHANGE,applyPoisonChange,applyPoisonIssue,createApplyPoisonHandler} from './injuryPoison';
 import { WISP_FEED, wispFeedIssue, createWispGoDarkHandler } from './wispAbilities';
 import { WISP_DARK } from './wispVisibility';
@@ -259,7 +259,7 @@ localEffects.register(createManipulateSequenceHandler(geometry,mutate,id=>regist
  if(combatRepairIds.includes(i.action.definition.id))return combatRepairEligible(state,i.action.context.actorId,i.action.context.targetIds[0],i.action.definition.id,i.action.context.facts['repair.assured']===true,g);
  if(i.action.definition.id===ACTIVATE_AFFIXED)return !activateAffixedIssue(state,i.action.context.actorId,i.action.context.facts['affixed.itemId'],g?.turnOwnerId,i.action.context.facts['affixed.material']);
  if(isAmmunitionActivation(i.action.definition.id)){const f=ammunitionFacts(i.action.context.facts);return !activateAmmunitionIssue(state,i.action.context.actorId,f.itemId,f.weaponId,g);}
- if(i.action.definition.id===APPLY_COATING){const f=coatingFacts(i.action.context.facts);return !applyCoatingIssue(state,i.action.context.actorId,f.itemId,f,g);}
+ if(isApplyCoating(i.action.definition.id)){const f=coatingFacts(i.action.context.facts);return !applyCoatingIssue(state,i.action.context.actorId,f.itemId,f,g,i.action.definition.id);}
  if(isApplyPoison(i.action.definition.id))return !applyPoisonIssue(actor,i.action.context.facts['poison.itemId'],i.action.context.facts['poison.weaponId'],g?.turnOwnerId,i.action.definition.id);
  const id=i.action.definition.id,groundId=i.action.context.facts['looseConsumable.id'];
  return (id===DOCKHAND_SWIG||id===DOCKHAND_SWIG_LOOSE&&typeof groundId==='string')&&!!actor&&!!g&&!dockhandSwigIssue(actor,state,{encounterId:g.encounter.id,round:g.round},g.tileMap,geometry,id===DOCKHAND_SWIG_LOOSE?groundId as string:undefined);

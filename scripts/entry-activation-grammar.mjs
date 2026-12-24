@@ -16,7 +16,7 @@ export function parseActivation(text,more=[]){
  if(!names.every(n=>traits.has(n)||more.includes(n)))return;
  return {kind:cost==='r'?'reaction':cost==='f'?'free':'action',amount:amounts[cost]??0,traits:[...new Set(names)].sort()};
 }
-/** Using a potion or lozenge is one Interact action even when its entry omits
- * the line, because its trait's own rules say how it is used.
+/** Using a potion, lozenge or oil is one Interact action even when its entry
+ * omits the line, because its trait's own rules say how it is used.
  * @param {readonly string[]} itemTraits */
-export const impliedActivation=itemTraits=>itemTraits.some(t=>t==='potion'||t==='lozenge')?{kind:'action',amount:1,traits:['manipulate']}:undefined;
+export const impliedActivation=itemTraits=>itemTraits.some(t=>t==='potion'||t==='lozenge'||t==='oil')?{kind:'action',amount:1,traits:['manipulate']}:undefined;
