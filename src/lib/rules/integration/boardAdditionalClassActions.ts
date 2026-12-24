@@ -109,7 +109,7 @@ function handleFeatActionOffer(feat:ImportedFeat,actor:Combatant,{boardStrikeGeo
     if(offer.target==='strike'){
       const uses=others.flatMap(t=>actor.weapons.map(w=>({t,w}))).filter(({t,w})=>!issue([t.id],{weaponId:w.id}));
       const aimed=uses.filter(u=>u.t.id===selectedTarget?.id),open=aimed.length?aimed:uses;
-      if(!open.length){refuse((selectedTarget&&actor.weapons.map(w=>issue([selectedTarget.id],{weaponId:w.id})).find(Boolean))??'No weapon and target that fit.');return true;}
+      if(!open.length){refuse(actor.actionsRemaining<2?'Not enough actions.':'No weapon that fits has a target in reach.');return true;}
       choose(feat.name,open.map(u=>u.w.name+' at '+u.t.name),i=>send([open[i].t.id],{weaponId:open[i].w.id}));
       return true;
     }

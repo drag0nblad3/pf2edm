@@ -2614,6 +2614,7 @@ import {
   assert.equal(clipped.asked.length, 0);
   assert.equal(clipped.me.actionsRemaining, 1);
   assert.ok(clipped.who('Close').currentHp < 30);
+  refused(click([hob, near], 'Leech-Clip', { target: 'Near' }), /target in reach/);
   assert.deepEqual([...FEAT_ACTION_OFFERS.map((r) => r.id)].filter((id) => !played.has(id)), [], 'every offered action is played here');
 
   // Breaths: aimed on the map as their printed cone or line.
