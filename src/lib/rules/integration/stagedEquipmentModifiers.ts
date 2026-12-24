@@ -45,10 +45,10 @@ export function coatedArmorModifiers(actor:Combatant):NumericModifier[]{
 /** Rebuild the entire item candidate pool, not a delta that could stack
  * with potency or other item bonuses. Unsupported alternative stat bases
  * are excluded at future activation admission. */
-export function stagedEquipmentArmorClass(actor:Combatant,candidates:readonly NumericModifier[],adjustments?:readonly NumericModifierAdjustment[],worn:{readonly competing:readonly NumericModifier[];readonly caps:readonly DexterityCap[]}={competing:[],caps:[]}){
- const caps=[...stagedEquipmentDexterityCaps(actor.conditions),...worn.caps],verified=actorVerifiedArmorClassBasis(actor);
- if(!caps.length&&!worn.competing.length||!verified)return;
- const basis={...verified,potency:Math.max(verified.potency,coatedArmorTier(actor))};
+export function stagedEquipmentArmorClass(actor:Combatant,candidates:readonly NumericModifier[],adjustments?:readonly NumericModifierAdjustment[],worn:{readonly competing:readonly NumericModifier[];readonly caps:readonly DexterityCap[]}={competing:[],caps:[]},live?:{readonly caps:readonly DexterityCap[];readonly unarmored:boolean}){
+ const caps=[...stagedEquipmentDexterityCaps(actor.conditions),...worn.caps,...live?.caps??[]],verified=actorVerifiedArmorClassBasis(actor);
+ if(!caps.length&&!worn.competing.length&&!live||!verified)return;
+ const basis={...verified,...(live?.unarmored&&verified.unarmoredRank!==undefined?{rank:verified.unarmoredRank}:{}),potency:Math.max(verified.potency,coatedArmorTier(actor))};
  const stance=activeClassStance(actor),def=stance&&isMonkStance(stance)?MONK_STANCES[stance]:undefined;
  const numeric=candidates.filter(m=>m.source!=='Stance (item AC, Dex cap)'&&m.source!==COATED_ARMOR);
  if(def?.acItemBonus!==undefined)numeric.push({source:def.sourceId,type:'item',value:def.acItemBonus});

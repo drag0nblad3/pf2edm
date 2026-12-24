@@ -2,6 +2,7 @@ import {portableElapsedScopedIssue,collectElapsedScopedEffects,ageElapsedScopedE
 import type {SourceScopedEffect} from '../effects/sourceScopedEffects';
 import type {CharacterSheet,Combatant,CompanionProfile} from '../../../types/pf2e';
 import {advanceCompiledEffects,removeCompiledEffect,emptyCompiledEffects,type CompiledEffectState} from '../effects/compiledEffects';
+import {endsAtPreparations} from '../../compendium/compiledSpells';
 import {liveCompiledModifiers,validateLiveCompiledEffects,withoutAuraChildren} from './liveCompiledEffects';
 
 export interface PortableCompiledEffects { settledAtSeconds:number; state:CompiledEffectState; scoped?:SourceScopedEffect[] }
@@ -76,6 +77,16 @@ export function restorePortableCompiledEffects(inventory:PartyCompiledEffects,pa
  const record=inventory[recipient];if(!record||!time(nowSeconds)||nowSeconds<record.settledAtSeconds)return;
  const state=advanceCompiledEffects(record.state,{kind:'time',nowSeconds}).state;
  return state.groups.length?structuredClone(state):undefined;
+}
+
+/** The party makes its daily preparations: what lasts until then is over. */
+export function endAtDailyPreparations(inventory:PartyCompiledEffects):PartyCompiledEffects{
+ return Object.fromEntries(Object.entries(inventory).flatMap(([id,record])=>{
+  const over=record.state.groups.filter(g=>endsAtPreparations(g.sourceId));
+  if(!over.length)return [[id,record]];
+  const state=over.reduce((s,g)=>removeCompiledEffect(s,g.id,g.ownerId).state,record.state);
+  return state.groups.length||record.scoped?.length?[[id,{...record,state}]]:[];
+ }));
 }
 
 /** Restore the exact recipient-owned scoped identity and original deadline. */

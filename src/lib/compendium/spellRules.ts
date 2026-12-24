@@ -5,11 +5,23 @@ import {basicDruidOrderSpell} from './basicDruidOrderSpell';
 import {basicRecoverySpell} from './basicRecoverySpells';
 import {reviewedWispExceptionSource} from '../rules/integration/wispSpellImmunity';
 import { isSizeSpell, sizeSpellPatch } from '../rules/combat/sizeEffects';
-import type { SpellEntry } from '../../types/pf2e';
-import { lookupCompendiumSpell, spellFromCompendium, hasReviewedPrimitiveSaveProfile } from '../pf2eRulesCompendium';
+import type { SpellCastVariant, SpellEntry } from '../../types/pf2e';
+import programs from '../../data/compendium/primitive-spell-actions.json';
+import { spellAtCost } from './actionCasts';
+import { type CompendiumSpell, lookupCompendiumSpell, spellFromCompendium, hasReviewedPrimitiveSaveProfile } from '../pf2eRulesCompendium';
 import { loadResolvedRulesCache } from './resolvedCache';
 import {linkSpellAcquisition} from './spellIdentity';
 
+/** A spell its caster can cast with several counts of actions, each with its own program. */
+function actionCastSpell(hit:CompendiumSpell|null,rank:number,tradition:SpellEntry['tradition'],isFocus:boolean,isInnate:boolean,effectiveRank:number):SpellEntry|undefined{
+  const row=hit&&programs.records.find(r=>r.sourceId===hit.sourceId&&r.actionCasts);
+  if(!hit||!row||isInnate||isFocus!==row.focus||!isFocus&&!row.traditions.includes(tradition)||rank===0!==row.cantrip||!Object.hasOwn(row.profiles,String(effectiveRank)))return;
+  const identity={id:`${tradition}-${rank}-${hit.n.toLowerCase().replace(/[^a-z0-9]/g,'_')}`,name:hit.n,rank:isFocus&&rank!==0?effectiveRank:rank,tradition:isFocus?'focus' as const:tradition,isFocus,isCantrip:row.cantrip,isInnate:false};
+  const casts=row.actionCasts!.map(cast=>{const at=spellAtCost(hit,cast,effectiveRank);return projectPrimitiveSaveSpell(spellFromCompendium(at,identity,effectiveRank),at,effectiveRank);});
+  if(casts.some(c=>c.manualOnly||!c.saveOutcomes))return;
+  const variants=casts.map(({actions,targetType,targetCount,rangeFt,areaRadiusFt,saveType,damageFormula,damageType,damageComponents,persistentDamage,saveOutcomes,traits})=>JSON.parse(JSON.stringify({actions,targetType,targetCount,rangeFt,areaRadiusFt,saveType,damageFormula,damageType,damageComponents,persistentDamage,saveOutcomes,traits})) as SpellCastVariant);
+  return {...casts[0],actions:'variable',traits:hit.t,castVariants:{rank:effectiveRank,variants}};
+}
 /**
  * Comprehensive PF2e Remastered + Splatbook Spell Resolver.
  * Checks local resolved cache first, then extensive built-in library (50+ spells including
@@ -31,6 +43,8 @@ export function resolveSpellEntry(
   if(timed)return timed;
   const shape=compiledFormSpell(hit,rank,tradition,isFocus,isInnate)??compiledAuraSpell(hit,rank,tradition,isFocus,isInnate,timedRank);
   if(shape)return shape;
+  const counted=actionCastSpell(hit,rank,tradition,isFocus,isInnate,timedRank);
+  if(counted)return counted;
   const display=linkSpellAcquisition(resolveSpellDisplay(rawName,rank,tradition,casterLevel,isFocus,isInnate),hit);
   const effectiveRank=rank===0||isFocus?Math.max(rank,Math.ceil(casterLevel/2),1):rank;
   if(!hit)return display;

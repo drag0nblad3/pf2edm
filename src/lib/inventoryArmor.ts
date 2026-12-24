@@ -89,12 +89,13 @@ function itemRunes(item:InventoryItemEntry|undefined):ArmorRunes|undefined {
  * worn armor or constrain Dexterity. A known total alone is insufficient. */
 export function verifiedWornArmorClassBasis(pc:CharacterSheet):ArmorClassBasis|undefined{
  const items=worn(ensureCharacterInventory(pc)),item=items[0];
- if(items.length>1||item&&!item.equipmentSourceId)return;
+ if(items.length>1)return;
  const armor=defensiveProfile(pc,catalogArmor(item)),runes=itemRunes(item);
  if(!armor||!runes||runes.potency!==pc.armorPotency||runes.resilient!==pc.armorResilient)return;
- const rank=pc.sheetDetails?.proficiencies?.armor?.[armor.category];
- if(rank===undefined||![0,2,4,6,8].includes(rank))return;
- return verifiedArmorClassBasis({ownerId:pc.id,level:pc.level,rank,dexterity:pc.attributes.dex,armorSource:item?.equipmentSourceId??'armor:unarmored',armorItemBonus:armor.acBonus,potency:runes.potency,dexterityCap:armor.dexCap},pc.ac);
+ const known=(category:ArmorCategory)=>{const r=pc.sheetDetails?.proficiencies?.armor?.[category];return r!==undefined&&[0,2,4,6,8].includes(r)?r:undefined;};
+ const rank=known(armor.category),unarmoredRank=known('unarmored');
+ if(rank===undefined)return;
+ return verifiedArmorClassBasis({ownerId:pc.id,level:pc.level,rank,dexterity:pc.attributes.dex,armorSource:item?.equipmentSourceId??'armor:'+armor.id,armorItemBonus:armor.acBonus,potency:runes.potency,dexterityCap:armor.dexCap,...(unarmoredRank===undefined?{}:{unarmoredRank}),resilient:explicitRuneTier(runes.resilient)},pc.ac);
 }
 export function verifiedWornRuneCarrier(pc:CharacterSheet):InventoryItemEntry|undefined {
  const entries=worn(ensureCharacterInventory(pc));

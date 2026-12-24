@@ -191,7 +191,9 @@ export function carriedItemCheckpointIssue(state:readonly Combatant[],authority:
   if(new Set(transient.map(i=>i.id)).size!==transient.length||transient.some(i=>trusted?.items.some(x=>x.id===i.id||x.consumableId===i.consumableId)))return 'Duplicate temporary healing dose identity.';
   const expected=trusted?[...trusted.items,...transient,...loanLinks(state,actor.id),...heldProduceLinks(actor)]:undefined;
   if(JSON.stringify(actor.armorCheck)!==JSON.stringify(trusted?.armorCheck))return 'Armor check profile differs from encounter-start inventory.';
-  if(actor.armorClassBasis!==undefined&&JSON.stringify(actor.armorClassBasis)!==JSON.stringify(trusted?.armorClassBasis))return 'Armor Class basis differs from encounter-start inventory.';
+  // A fight saved before these two were kept has every other part.
+  const {unarmoredRank:_unarmored,resilient:_resilient,...sameParts}=trusted?.armorClassBasis??{},saved=actor.armorClassBasis;
+  if(saved!==undefined&&JSON.stringify(saved)!==JSON.stringify(trusted&&saved.unarmoredRank===undefined&&saved.resilient===undefined?sameParts:trusted?.armorClassBasis))return 'Armor Class basis differs from encounter-start inventory.';
   if(stagedEquipmentProfile(actor.conditions)&&(!trusted?.armorClassBasis||!actorVerifiedArmorClassBasis(actor)))return 'Active equipment AC cap requires the independently verified armor basis.';
   if(JSON.stringify(actor.combatBulkBasis)!==JSON.stringify(trusted?.bulk))return 'Combat Bulk basis differs from encounter-start inventory.';
   if(trusted?.bulk){

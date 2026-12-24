@@ -2,7 +2,7 @@ import {ALL_SKILLS} from '../pf2eRules';
 import {projectPortableExplorationEffects,primaryCompiledInventory,type PartyCompiledEffects} from '../rules/integration/portableCompiledEffects';
 import type {CharacterSheet} from '../../types/pf2e';
 import {gameTimeTicks,type RestClock} from '../restTracking';
-import {advanceCompiledEffects,removeCompiledEffect} from '../rules/effects/compiledEffects';
+import {advanceCompiledEffects,removeCompiledEffect,DEXTERITY_CAP,UNARMORED_DEFENSE} from '../rules/effects/compiledEffects';
 
 /** The session controller supplies the completed-history offset, not a
  * guessed clock from a stale actor. Recompute at each committed boundary. */
@@ -19,7 +19,7 @@ export function projectHazardDefenses(pc:Pick<CharacterSheet,'id'|'explorationCo
  const p=pc.explorationCompiledEffects;
  if(!p||nowSeconds===undefined||!Number.isSafeInteger(nowSeconds)||nowSeconds<p.nowSeconds)return;
  let state=advanceCompiledEffects(p.state,{kind:'time',nowSeconds}).state;
- const selectors=new Set(['ac','fortitude','reflex','will',...(scope==='routine'?['perception','land-speed','all-speeds','base-fly-speed',...ALL_SKILLS.map(s=>s.key)]:[])]);
+ const selectors=new Set(['ac',DEXTERITY_CAP,UNARMORED_DEFENSE,'fortitude','reflex','will',...(scope==='routine'?['perception','land-speed','all-speeds','base-fly-speed',...ALL_SKILLS.map(s=>s.key)]:[])]);
  for(const g of state.groups){
   if(g.duration.kind!=='elapsed'||g.auraParent||g.members.some(m=>m.entityId!=='comb-pc-'+pc.id||m.kind!=='damage-defense'&&m.kind!=='modifier')||
     state.modifiers.some(m=>m.groupId===g.id&&m.member.selectors.some(s=>!selectors.has(s))))

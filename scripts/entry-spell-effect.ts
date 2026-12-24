@@ -40,7 +40,9 @@ function toRecipient(text:string):string|undefined{
  if(/\byou (?:also )?(?:gain|recover|regain|take|lose)\b/i.test(each))return;
  return each.replace(/\b(?:the|this) (?:targeted |touched )?(?:target|creature)(?:'s|’s)\b/gi,'your').replace(/\b(?:the|this) (?:targeted |touched )?(?:target|creature)\b/gi,'you').replace(/\bits (?=(?:land )?speed\b)/gi,'your ');
 }
-const seconds:Readonly<Record<string,number>>={round:6,minute:60,hour:3600,day:86400};
+const seconds:Readonly<Record<string,number>>={round:6,minute:60,hour:3600,preparation:86400};
+/** Whose proficiency the recipient's Armor Class uses while the spell lasts. Foundry's effect leaves it out. */
+const unarmoredWhileWarded=/\bWhile wearing [a-z ]+, you use your unarmored proficiency to calculate your AC\.\s*/;
 /** Words for a value a Heightened line raises, as the main text prints it. */
 const printed:readonly [RegExp,string][]=[
  [/^status bonus$|^bonus$/,'\\+(\\d+)(?=(?:-foot)? (?:status|circumstance|item) bonus)'],
@@ -64,7 +66,7 @@ function changesOf(line:string):Step['changes']|undefined{
   const clause=verb&&/^the .+ (?:to|by) \+?\d+$/.test(part)&&!/ increases? | is /.test(part)?part.replace(/ (to|by) (\+?\d+)$/,' '+verb+' $1 $2'):part;
   verb=/ (increases?) (?:to|by) /.exec(clause)?.[1]??'';
   // Foundry's own effect for this length runs 24 hours.
-  if(clause==='the duration is until the next time you make your daily preparations'){out.push({to:seconds.day});continue;}
+  if(clause==='the duration is until the next time you make your daily preparations'){out.push({to:seconds.preparation});continue;}
   const length=/^the (?:spell's )?duration (?:increases to|is) (\d+) (round|minute|hour)s?$/.exec(clause);
   if(length){out.push({to:Number(length[1])*seconds[length[2]]});continue;}
   const plainer=clause.replace(/^increase (the .+) by (\d+)$/,'$1 increases by $2');
@@ -139,12 +141,14 @@ const saying=({slug:_slug,img:_img,label:_label,...rule}:Rule)=>JSON.stringify(r
 /** What the spell grants at every rank the text settles, and what a reviewer
  * must accept by name: rules the words do not state in a form this file reads,
  * words no rule covers, and Heightened lines nobody could read. */
-export function readSpellEffect(spell:LinkedSource,effect:LinkedSource,text:string,accepted:readonly string[]=[]):{ranks:readonly SpellRank[];unplayed:readonly string[];differs:readonly string[]}|{refused:string}{
- const [main,...lines]=text.replace(/\bArmor Class\b/g,'AC').split(/(?=Heightened \()/).map(t=>t.trim()),lowest=Number(spell.system.level?.value),steps:Step[]=[],unplayed:string[]=[];
+export function readSpellEffect(spell:LinkedSource,effect:LinkedSource,text:string,accepted:readonly string[]=[]):{ranks:readonly SpellRank[];unarmored:boolean;unplayed:readonly string[];differs:readonly string[]}|{refused:string}{
+ const plainText=text.replace(/\bArmor Class\b/g,'AC'),unarmored=unarmoredWhileWarded.test(plainText);
+ const [main,...lines]=plainText.replace(unarmoredWhileWarded,'').split(/(?=Heightened \()/).map(t=>t.trim()),lowest=Number(spell.system.level?.value),steps:Step[]=[],unplayed:string[]=[];
  const base=Math.max(1,lowest),self=recipientOf(spell.system,main)?.target==='self',told=self?main:toRecipient(main);
  if(told===undefined)return {refused:'the caster gains something'};
- // A round that ends at the start of the caster's next turn is one round.
- const own=/^(\d+) (round|minute|hour)s?$/.exec(String(spell.system.duration?.value).replace(/^until the start of your next turn$/,'1 round'));
+ // A round that ends at the start of the caster's next turn is one round, and
+ // Foundry runs a benefit that lasts until daily preparations for a day.
+ const own=/^(\d+) (round|minute|hour|preparation)s?$/.exec(String(spell.system.duration?.value).replace(/^until the start of your next turn$/,'1 round').replace(/^until your next daily preparations$/,'1 preparation'));
  if(!own)return {refused:'duration'};
  const differs=new Set<string>();
  let last=10;
@@ -205,14 +209,16 @@ export function readSpellEffect(spell:LinkedSource,effect:LinkedSource,text:stri
   if(rank===base)for(const c of left.clauses)differs.add('says: '+c);
   ranks.push({rank,seconds:length,rules:shared,...(choices?{choices}:{}),...(reach?{reach}:{})});
  }
- return ranks.length?{ranks,unplayed,differs:[...differs]}:{refused:'no rank settled'};
+ return ranks.length?{ranks,unarmored,unplayed,differs:[...differs]}:{refused:'no rank settled'};
 }
 
 export type SpellGrant={readonly [key:string]:Json};
 const saves=['fortitude','reflex','will'];
-/** One rule as grants the live spell-effect owner knows, or undefined. */
-export function grantsOf({predicate,...rule}:Readonly<Record<string,unknown>>):SpellGrant[]|undefined{
+/** One rule as grants the live spell-effect owner knows, or undefined.
+ * `fromEquipment: false` says an item bonus is no worn armor's own, which holds for any spell. */
+export function grantsOf({predicate,fromEquipment,...rule}:Readonly<Record<string,unknown>>):SpellGrant[]|undefined{
  const {key,value,type,exceptions}=rule;
+ if(fromEquipment!==undefined&&fromEquipment!==false)return;
  if(rule.selector==='cha-based')return grantsOf({...rule,predicate,selector:['deception','diplomacy','intimidation','performance']});
  if(key==='Sense')return predicate===undefined&&rule.range===undefined&&rule.acuity===undefined&&rule.selector==='darkvision'?[{kind:'sense',sense:'darkvision'}]:undefined;
  if(key==='BaseSpeed'){
@@ -220,15 +226,17 @@ export function grantsOf({predicate,...rule}:Readonly<Record<string,unknown>>):S
   return speed&&!speed.atMost&&['climb','swim','fly'].includes(String(rule.selector))?[{kind:'speed',movement:String(rule.selector),...speed}]:undefined;
  }
  if(typeof value!=='number')return;
+ if(key==='DexterityModifierCap')return predicate===undefined&&rule.selector===undefined&&value>=0?[{kind:'dexterity-cap',value}]:undefined;
  if(key==='Resistance'||key==='Weakness')return predicate===undefined?[type].flat().map(damageType=>({kind:'damage-defense',defense:key.toLowerCase(),damageType:String(damageType),value,...(exceptions===undefined?{}:{exceptMaterials:exceptions as Json})})):undefined;
  if(key==='FastHealing')return predicate===undefined&&type===undefined?[{kind:'fast-healing',value}]:undefined;
- if(key!=='FlatModifier'||type!=='status'&&type!=='circumstance')return;
+ if(key!=='FlatModifier'||!['status','circumstance','item'].includes(String(type)))return;
  const selectors:readonly string[]|undefined=literalModifier(rule,undefined,['attack'])?.selectors;
- if(!selectors)return;
- if(predicate===undefined)return [{kind:'modifier',selectors:[...selectors],type,value}];
+ // An item bonus competes with the gear the live statistic can take apart: worn armor and its runes.
+ if(!selectors||type==='item'&&(predicate!==undefined||value<0||!selectors.every(s=>s==='ac'||saves.includes(s))))return;
+ if(predicate===undefined)return [{kind:'modifier',selectors:[...selectors],type:String(type),value}];
  const list=Array.isArray(predicate)&&predicate.length===1?predicate[0] as unknown:predicate,options=[list&&typeof list==='object'&&'or' in list?list.or:list].flat();
  const traits=options.map(o=>/^item:trait:([a-z-]+)$/.exec(String(o))?.[1]);
- return traits.includes(undefined)||!selectors.every(s=>saves.includes(s))?undefined:[{kind:'modifier',selectors:[...selectors],type,value,traits:traits as string[]}];
+ return traits.includes(undefined)||!selectors.every(s=>saves.includes(s))?undefined:[{kind:'modifier',selectors:[...selectors],type:String(type),value,traits:traits as string[]}];
 }
 /** Statistics whose conditional bonuses the owned check reader adds. */
 const checks=[...saves,...saves.map(s=>s+'-dc'),'saving-throw','perception','acrobatics','arcana','athletics','crafting','deception','diplomacy','intimidation','lore-skill-check','medicine','nature','occultism','performance','religion','society','stealth','survival','thievery'];
@@ -273,7 +281,7 @@ export function spellBenefit(spell:LinkedSource,effect:LinkedSource,text:string,
   return [];
  });
  for(const {rank,seconds:length,rules,choices,reach} of read.ranks)
-  ranks.push({rank,seconds:length,...(reach?{reach:{...reach}}:{}),grants:give(rules),...(choices?{choices:choices.map(c=>({key:c.key,label:c.label,grants:give(c.rules)}))}:{})});
+  ranks.push({rank,seconds:length,...(length===seconds.preparation?{untilPreparations:true}:{}),...(reach?{reach:{...reach}}:{}),grants:[...give(rules),...(read.unarmored?[{kind:'armor-proficiency',proficiency:'unarmored'}]:[])],...(choices?{choices:choices.map(c=>({key:c.key,label:c.label,grants:give(c.rules)}))}:{})});
  if(ranks.some(r=>{const at=r as unknown as {grants:[];choices?:{grants:[]}[]};return !at.grants.length&&!at.choices||at.choices?.some(c=>!c.grants.length&&!at.grants.length);}))return {refused:'grants nothing: '+[...differs].join(' ')};
  // The primitive spell programs already play a spell that only gives temporary Hit Points.
  if(ranks.every(r=>JSON.stringify(r).split('"kind":').slice(1).every(g=>g.startsWith('"rule","rule":{"key":"TempHP"'))))return {refused:'only temporary Hit Points'};

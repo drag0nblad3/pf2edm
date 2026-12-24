@@ -7,7 +7,7 @@ import {explicitRuneTier} from './equipmentProvenance';
 import {guardsWearer,wornItem,wornMatches,wornRevision} from './wornCatalog';
 import {flankedFact,movementReactionFact,wornOriginTraits} from './wornRules';
 
-type WornSaveOwner=Pick<Combatant,'id'|'side'|'sourceCharacterId'|'companionKind'|'masterCombatantId'|'wornSaveState'|'wornSaveAcquisition'>&Partial<Pick<Combatant,'conditions'>>;
+type WornSaveOwner=Pick<Combatant,'id'|'side'|'sourceCharacterId'|'companionKind'|'masterCombatantId'|'wornSaveState'|'wornSaveAcquisition'>&Partial<Pick<Combatant,'conditions'|'armorClassBasis'>>;
 function sourceSet(ids:unknown):string[]|undefined{
  if(!Array.isArray(ids)||ids.some(id=>typeof id!=='string'||!guardsWearer(wornItem(id))))return;
  return [...new Set(ids as string[])].sort();
@@ -42,7 +42,12 @@ export interface WornDefenseContext {forcedMovement?:boolean;inflictsProne?:bool
 export function wornSaveModifiers(actor:WornSaveOwner,save:SaveKey,traits?:readonly string[],context?:WornDefenseContext,originTraits?:readonly string[]){
  const state=actor.wornSaveState;
  const candidates:NumericModifier[]=[],issues:RuleIssue[]=[];
- if(!actor.wornSaveAcquisition)return {included:0,candidates,issues};
+ if(!actor.wornSaveAcquisition){
+  // The armor alone still says what its resilient rune adds.
+  const tier=actor.armorClassBasis?.resilient??0;
+  if(tier)candidates.push({source:'armor:resilient',type:'item',value:tier});
+  return {included:tier,candidates,issues};
+ }
  const ownershipIssue=wornSaveOwnershipIssue(actor);
  if(ownershipIssue){issues.push({code:'worn-save-ownership',ruleId:actor.id,message:ownershipIssue});return {included:0,candidates,issues};}
  const included=explicitRuneTier(state?.resilient);

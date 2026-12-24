@@ -15,6 +15,7 @@ import {checkUtilityEntry,publishedUtility} from '../scripts/fuzz-utility-entrie
 import {battleFormCases} from './battle-forms.cases';
 import {spellAuraOracleCases} from './spell-aura-oracle.cases';
 import {spellAreaOracleCases} from './spell-area-oracle.cases';
+import {spellCasts} from '../scripts/entry-spell-casts';
 import {savePenaltyCases,severalTargetSpellCases} from './several-target-spells.cases';
 import {publishedSpellRuleCases,timedSpellCases} from './published-spell-rules.cases';
 import {linkedEffect} from '../scripts/fuzz-dose-grants';
@@ -490,10 +491,10 @@ assert.throws(()=>sourcePredicate([{gte:['a',1]}],new Set()),/No oracle/);
  assert.ok(live.length>=30);
  for(const e of live){
   const spell=docs.find(d=>d.id===e.sourceId)!,base=spell.system,text=String(base.description.value);
-  const run=(edit:(system:SourceDoc['system'])=>void)=>{const d=structuredClone(spell);edit(d.system);return checkSpellSaveEntry(e,d,rng(),80).failures.length;};
+  const counted=/ to /.test(base.time.value),run=(edit:(system:SourceDoc['system'])=>void)=>{const d=structuredClone(spell);edit(d.system);return checkSpellSaveEntry(e,d,rng(),80).failures.length;};
   assert.equal(run(()=>{}),0,spell.name);
   const caught=(what:string,edit:(system:SourceDoc['system'])=>void)=>assert.ok(run(edit),spell.name+' '+what);
-  caught('cost',s=>{s.time.value=String(3-Number(s.time.value));});
+  caught('cost',s=>{s.time.value=counted?s.time.value.replace(/^./,(n:string)=>n==='1'?'2':'1'):String(3-Number(s.time.value));});
   caught('save',s=>{s.defense.save.statistic=s.defense.save.statistic==='will'?'reflex':'will';});
   for(const id of Object.keys(base.damage??{})){
    caught('damage',s=>{s.damage[id].formula=s.damage[id].formula.replace(/^\d+/,(n:string)=>String(Number(n)+1));});
@@ -504,10 +505,26 @@ assert.throws(()=>sourcePredicate([{gte:['a',1]}],new Set()),/No oracle/);
   reword('half damage',/half damage/,'full damage');
   reword('condition value',/(\{(?:Frightened|Stunned|Sickened|Drained|Slowed|Stupefied|Enfeebled) )1\}/,'$14}');
   // In the degrees, not in what the caster gains.
-  reword('duration',/for 1 minute(?![^]*Critical Success)/,'for 2 rounds');
+  if(!/Two Rounds/.test(text))reword('duration',/for 1 minute(?![^]*Critical Success)/,'for 2 rounds');
   reword('ground',/ and on solid ground/,'');
   reword('persistent rise',/(persistent fire damage a creature takes on a critical failure increases by) 1d4/,'$1 2d4');
   if(base.heightening?.area)caught('wider area',s=>{s.heightening.area+=5;});
+  // Each count of actions has numbers of its own, and the text has to agree with them.
+  if(counted){
+   const reads=(edit:(system:SourceDoc['system'])=>void)=>{const d=structuredClone(spell);edit(d.system);const r=spellCasts(d);return !!r&&'casts' in r;};
+   assert.ok(reads(()=>{}));
+   for(const [id,own] of Object.entries(base.overlays as Record<string,{name?:string;system:SourceDoc['system']}>)){
+    if(!/^\d(?: to \d)?$/.test(own.system.time?.value??''))continue;
+    for(const part of Object.keys(own.system.damage??{}))if(own.system.damage[part].formula)caught('damage for '+own.system.time.value,s=>{const p=s.overlays[id].system.damage[part];p.formula=p.formula.replace(/^\d+/,(n:string)=>String(Number(n)+1));});
+    if(own.system.area?.value){
+     caught('area for '+own.system.time.value,s=>{s.overlays[id].system.area.value=Number(own.system.area.value)+10;});
+     assert.ok(!reads(s=>{s.overlays[id].system.area.value=Number(own.system.area.value)+10;}),spell.name+' reads an area its text does not give');
+    }
+   }
+   if(base.heightening||/for each damage type/.test(text))assert.ok(!reads(s=>{s.description.value=text.replace(/(increases? by )\d(d\d+)(?!.*increases? by \dd)/,'$19$2');}),spell.name+' reads a rise its data does not give');
+   reword('push of one count',/pushed 10 feet away from you \(or 20/,'pushed 15 feet away from you (or 20');
+   reword('worse condition',/\{Sickened 2\}/,'{Sickened 3}');
+  }
   reword('push',/pushed 5 feet/,'pushed 10 feet');
   reword('targets',/up to (?:five|10) creatures/,'up to 3 creatures');
   reword('recipients',/\b(?:all enemies|[Ee]nemies|[Ee]ach enemy) in the area/g,'creatures in the area');

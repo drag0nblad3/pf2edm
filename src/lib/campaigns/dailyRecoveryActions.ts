@@ -4,6 +4,7 @@ import type {CharacterSheet} from '../../types/pf2e';
 import type {DailyPrepPatch} from '../../components/DailyPreparationsPanel';
 import type {SessionRecoveryContext} from './sessionRecovery';
 import {nightlyArmorOption} from '../inventoryArmor';
+import {endAtDailyPreparations} from '../rules/integration/portableCompiledEffects';
 import {settleNightlyVitality} from '../rules/integration/sessionVitality';
 import {nightlyRestHp,nightlyConditionReduction,takeDailyRest} from '../restTracking';
 import {recoverOwnedCompanion} from '../pf2eCompanions';
@@ -14,7 +15,7 @@ import {playSfx} from '../sfx';
 import {validCommanderDailyPrep} from '../commanderDrill';
 import {collectPrimaryApparitionChanges} from '../animistApparitions';
 
-export function createDailyRecoveryActions({party,partyHp,partyConditions,partyCasters,partyDaily,restClock,setPartyHp,setPartyConditions,setPartyCompanionHp,setBattleMedicineImmunity,setPartyFocus,setPartyCasters,setPartyDaily,setRestClock,setRecoveryLog,setConfirmDailyRest,setDailyPrep,onUpdateCharacter,eligible,dailyRestCheck}:Pick<SessionRecoveryContext,'party'|'partyHp'|'partyConditions'|'partyCasters'|'partyDaily'|'restClock'|'setPartyHp'|'setPartyConditions'|'setPartyCompanionHp'|'setBattleMedicineImmunity'|'setPartyFocus'|'setPartyCasters'|'setPartyDaily'|'setRestClock'|'setRecoveryLog'|'setConfirmDailyRest'|'setDailyPrep'|'onUpdateCharacter'>&{eligible:CharacterSheet[];dailyRestCheck:{allowed:boolean}}){
+export function createDailyRecoveryActions({party,partyHp,partyConditions,partyCasters,partyDaily,restClock,setPartyHp,setPartyConditions,setPartyCompiledEffects,setPartyCompanionHp,setBattleMedicineImmunity,setPartyFocus,setPartyCasters,setPartyDaily,setRestClock,setRecoveryLog,setConfirmDailyRest,setDailyPrep,onUpdateCharacter,eligible,dailyRestCheck}:Pick<SessionRecoveryContext,'party'|'partyHp'|'partyConditions'|'partyCasters'|'partyDaily'|'restClock'|'setPartyHp'|'setPartyConditions'|'setPartyCompiledEffects'|'setPartyCompanionHp'|'setBattleMedicineImmunity'|'setPartyFocus'|'setPartyCasters'|'setPartyDaily'|'setRestClock'|'setRecoveryLog'|'setConfirmDailyRest'|'setDailyPrep'|'onUpdateCharacter'>&{eligible:CharacterSheet[];dailyRestCheck:{allowed:boolean}}){
   /** Rest for the night (8 hours) and make daily preparations. */
   const handleDailyRest = (armoredSleepIds:readonly string[]=[]) => {
     if (!dailyRestCheck.allowed||!Array.isArray(armoredSleepIds)||new Set(armoredSleepIds).size!==armoredSleepIds.length) return;
@@ -30,6 +31,7 @@ export function createDailyRecoveryActions({party,partyHp,partyConditions,partyC
     for(const p of party){const result=rested.get(p.id)!;const gain=result.hp-(partyHp[p.id]??p.maxHp);if(gain>0)summary.push(`${p.name} regains ${gain} HP (${result.hp}/${result.maxHp}).`);}
     setPartyHp(prev=>({...prev,...Object.fromEntries([...rested].map(([id,result])=>[id,result.hp]))}));
     setPartyConditions(prev=>({...prev,...Object.fromEntries([...rested].map(([id,result])=>[id,result.conditions]))}));
+    setPartyCompiledEffects?.(endAtDailyPreparations);
     setPartyCompanionHp?.(prev=>companionVitality(party.map(pc=>{
       const live=projectCompanionVitality(pc,prev[pc.id]);
       return {...live,companions:live.companions?.map(c=>recoverOwnedCompanion(c,pc.level))};

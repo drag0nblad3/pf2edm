@@ -15,7 +15,9 @@ import {resolveCastVariant} from '../src/lib/rules/integration/spellCastVariants
 import {reconcileMutagenWeapons} from '../src/lib/rules/integration/mutagenWeapons';
 import {liveCompiledModifiers,tickCombatOwnedEffects} from '../src/lib/rules/integration/liveCompiledEffects';
 import {reconcileCompiledSustainTemporaryHp} from '../src/lib/rules/integration/compiledSustainTemporaryHp';
-import {collectPortableCompiledEffects,restorePortableCompiledEffects} from '../src/lib/rules/integration/portableCompiledEffects';
+import {collectPortableCompiledEffects,endAtDailyPreparations,restorePortableCompiledEffects} from '../src/lib/rules/integration/portableCompiledEffects';
+import {wornRevision} from '../src/lib/rules/imports/wornCatalog';
+import {getEffectiveAC,resolveEffectSave} from '../src/lib/rules/combat/statistics';
 import {stackModifiers} from '../src/lib/rules/resolution/modifiers';
 import {movementAllowanceFt,reviewedHorizontalFlightCells} from '../src/lib/rules/combat/reachability';
 import {reviewedClimbSpeed} from '../src/lib/rules/combat/movementTraversal';
@@ -54,6 +56,8 @@ function pinned(option:Option,rank:number,land:number):{table:Table;healing:numb
   if(isPublished(rule))continue;
   // Sight and light have no value, and a bare name grants nothing; what light a spell gives off or trait it adds to Strikes is listed as not played.
   if(rule.key==='TokenLight'||rule.key==='AdjustStrike'||rule.key==='RollOption'&&!(rule as {toggleable?:unknown}).toggleable)continue;
+  // Armor Class as a whole is worked out from the gear worn, in `defenses`.
+  if(rule.key==='DexterityModifierCap')continue;
   if(rule.key==='Sense'){if(rule.predicate!==undefined||!['darkvision','greater-darkvision'].includes(String(rule.selector)))return;best('darkvision',1);continue;}
   if(rule.key==='BaseSpeed'){
    const half=/^(?:floor|round)\((.+)\/2\)$/.exec(String(rule.value))?.[1],said=/^(?:max\((\d+),)?@actor\.system\.movement\.speeds\.land\.value\)?$/.exec(half??String(rule.value));
@@ -92,12 +96,33 @@ export const measured=(actor:Combatant,before:Combatant,clock?:CompiledEffectClo
   return ['damage '+type+' '+m,hit(before)-hit(actor)] as const;
  })),
 ]);
+/** What a body wears, in the parts its Armor Class and saves are made of. */
+interface Gear {readonly dexterity:number;readonly rank:2|4;readonly unarmored:2|4;readonly item:number;readonly potency:number;readonly cap:number;readonly resilient:0|1|2|3;/** Whether worn items are known too, or only the armor. */readonly proven:boolean}
+const geared=(id:string,level:number,g:Gear):Partial<Combatant>=>({ac:10+level+g.rank+Math.min(g.dexterity,g.cap)+g.item+g.potency,saves:{fortitude:10+g.resilient,reflex:10+g.resilient,will:10+g.resilient},
+ armorClassBasis:{ownerId:id,level,rank:g.rank,dexterity:g.dexterity,armorSource:'armor:fuzz',armorItemBonus:g.item,potency:g.potency,dexterityCap:g.cap,unarmoredRank:g.unarmored,resilient:g.resilient},
+ ...(g.proven?{wornSaveState:{resilient:g.resilient,sourceIds:[]},wornSaveAcquisition:{actorId:'comb-pc-'+id,characterId:id,revision:wornRevision,resilient:g.resilient,sourceIds:[]}}:{})});
+/** Armor Class and saves with a spell's item bonuses: only the highest item bonus
+ * counts, the lowest limit on Dexterity holds, and the text names the proficiency. */
+function defenses(option:Option|undefined,rank:number,level:number,g:Gear,words:string):Table{
+ const value=(v:unknown)=>{const r=typeof v==='number'?v:resolveFoundryFormula(String(v),{'item:level':rank});return typeof r==='number'?r:r.ok?r.value:NaN;};
+ const rules=(option?.rules??[]) as readonly PinnedRule[],item=(selector:string)=>Math.max(0,...rules.filter(r=>r.key==='FlatModifier'&&r.type==='item'&&r.selector===selector).map(r=>value(r.value)));
+ const cap=Math.min(g.cap,...rules.filter(r=>r.key==='DexterityModifierCap').map(r=>value(r.value))),trained=option&&/you use your unarmored proficiency to calculate your AC/.test(words)?g.unarmored:g.rank,save=10+Math.max(g.resilient,item('saving-throw'));
+ return {ac:10+level+trained+Math.min(g.dexterity,cap)+Math.max(g.item+g.potency,item('ac')),fortitude:save,reflex:save,will:save};
+}
+const defended=(actor:Combatant,effectClock?:CompiledEffectClockContext):Table=>({ac:getEffectiveAC(actor,null,[actor],new Map(),{effectClock}).ac,...Object.fromEntries((['fortitude','reflex','will'] as const).map(s=>[s,resolveEffectSave(actor,s,[],undefined,undefined,undefined,effectClock).total]))});
 /** The printed length at a rank: the Duration line, then "(Nth) The duration increases to …". */
+function lastsAt(doc:SourceDoc,rank:number):string{
+ let said=String(doc.system.duration.value);
+ for(const line of plain(doc.system.description.value).split('Heightened (').slice(1)){const at=/^(\d+)\w\w\)/.exec(line)?.[1],to=/\b[Tt]he (?:spell's )?duration (?:increases to |is )(\d+ \w+|until [a-z ]+)/.exec(line)?.[1];if(at&&to&&rank>=Number(at))said=to;}
+ return said;
+}
 function lengthAt(doc:SourceDoc,rank:number):number{
- const read=(text:string)=>{if(/^until the next time you make your daily preparations/.test(text))return 86400;if(/^until the start of your next turn$/.test(text))return 6;const m=/^(\d+) (round|minute|hour)s?/.exec(text);if(!m)throw Error('No oracle for '+text);return Number(m[1])*seconds[m[2]];};
- let length=read(doc.system.duration.value);
- for(const line of plain(doc.system.description.value).split('Heightened (').slice(1)){const at=/^(\d+)\w\w\)/.exec(line)?.[1],to=/\b[Tt]he (?:spell's )?duration (?:increases to |is )(\d+ \w+|until [a-z ]+)/.exec(line)?.[1];if(at&&to&&rank>=Number(at))length=read(to);}
- return length;
+ const text=lastsAt(doc,rank);
+ if(/^until (?:the next time you make your|your next) daily preparations/.test(text))return 86400;
+ if(/^until the start of your next turn$/.test(text))return 6;
+ const m=/^(\d+) (round|minute|hour)s?/.exec(text);
+ if(!m)throw Error('No oracle for '+text);
+ return Number(m[1])*seconds[m[2]];
 }
 export const same=(a:Table,b:Table)=>{const keys=new Set([...Object.keys(a),...Object.keys(b)]);return [...keys].filter(k=>(a[k]??0)!==(b[k]??0)).map(k=>k.trim()+' is '+(a[k]??0)+', not '+(b[k]??0));};
 
@@ -118,24 +143,28 @@ export function checkSpellEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomS
  const healsOnly=(effect.system.rules as PinnedRule[]).every(r=>r.key==='FastHealing');
  // A 10th-rank slot holds only a 10th-rank spell; a focus spell has no slot.
  const choices=optionsAt(effect,10);
+ // A spell that competes with worn armor is cast in all kinds of it.
+ const armored=(effect.system.rules as PinnedRule[]).some(r=>r.key==='DexterityModifierCap'||r.key==='FlatModifier'&&r.type==='item');
  const open10=focus||cantrip||base===10;
  let ran=0,accepted=0;
  for(let trial=0;trial<trials&&!(stopAtFirst&&failures.length);trial++){
   const rank=base+trial%(11-base),level=rank*2-1,toSelf=!wanted&&!around&&rank<others,reach=toSelf?0:around?around:!wanted||system.range.value==='touch'?5:parseInt(system.range.value,10),roll=(n:number)=>Math.floor(random.next()*n);
   const max=perAction?3:most(rank),count=max>1&&roll(4)?1+Math.floor(trial/7)%Math.min(max,6):1,crowd=max>1&&!perAction&&!roll(8),price=perAction?roll(4)?count:1+roll(3):cost,actions=roll(6)?3:roll(price),far=!toSelf&&!roll(6),undead=!roll(only==='undead'?1.2:4),spent=!cantrip&&!roll(8),land=[15,25,40,70][roll(4)],id='cast-'+trial,options=optionsAt(effect,rank),picked=options[Math.floor(trial/(11-base))%options.length],unpicked=!!picked.key&&!roll(8);
-  const label=entry.sourceId+' #'+trial+' rank '+rank+', '+actions+' actions'+(far?', far':'')+(max>1?', '+count+(crowd?' and too many':'')+' targets for '+price:'')+(undead?', undead':'')+(spent?', nothing left to cast with':'')+(picked.key?', '+picked.key:'')+(unpicked?' not chosen':'');
+  const worn:Gear={dexterity:roll(8),rank:roll(2)?4:2,unarmored:roll(2)?4:2,item:0,potency:roll(4),resilient:roll(4) as Gear['resilient'],proven:roll(2)===0,cap:5,...[{},{cap:99},{item:2,cap:3},{item:6,cap:0}][roll(4)]},unknown=armored&&!roll(8),garb=(id:string)=>!armored?{}:unknown?{...geared(id,level,worn),armorClassBasis:undefined}:geared(id,level,worn);
+  const label=entry.sourceId+' #'+trial+' rank '+rank+', '+actions+' actions'+(far?', far':'')+(max>1?', '+count+(crowd?' and too many':'')+' targets for '+price:'')+(undead?', undead':'')+(spent?', nothing left to cast with':'')+(picked.key?', '+picked.key:'')+(unpicked?' not chosen':'')+(armored?', '+(unknown?'unknown armor':JSON.stringify(worn)):'');
   try{
    ran++;
    const spell=resolveSpellEntry(doc.name,cantrip?0:focus?base:rank,focus?'focus':tradition,level,focus);
    if(spell.manualOnly)throw Error('the game has no live spell');
-   const caster=(over:Partial<Combatant>)=>person({id:'comb-pc-caster',sourceCharacterId:'caster',side:'pc',level,x:0,y:2,speedFt:land,actionsRemaining:actions,freeHands:2,attacksThisTurn:0,...fighter(level),
+   const dressed=(id:string):Partial<Combatant>=>{const base=fighter(level);return {...base,...garb(id),...(armored?{playerAttributes:{...base.playerAttributes!,dex:worn.dexterity}}:{})};};
+   const caster=(over:Partial<Combatant>)=>person({id:'comb-pc-caster',sourceCharacterId:'caster',side:'pc',level,x:0,y:2,speedFt:land,actionsRemaining:actions,freeHands:2,attacksThisTurn:0,...dressed('caster'),
     spellcasters:[{name:'Fuzz',tradition:tradition,castingType:'spontaneous',ability:'wis',attackBonus:10,spellDC:20,slotsMax:focus||cantrip?{}:{[rank]:2},slotsUsed:spent&&!focus?{[rank]:2}:{},spells:focus?[]:[spell]} as unknown as SpellcasterProfile],
     focusPointsCurrent:focus&&!spent?2:0,focusPointsMax:focus?2:0,focusSpells:focus?[spell]:[],...over});
-   const body=undead?{traits:['undead']}:{},owner=caster(toSelf?body:{}),ally=person({...fighter(level),id:'comb-pc-ally',sourceCharacterId:'ally',side:'pc',level,x:far?reach/5+2:1,y:2,speedFt:land,...(toSelf?{}:body)});
+   const body=undead?{traits:['undead']}:{},owner=caster(toSelf?body:{}),ally=person({...dressed('ally'),id:'comb-pc-ally',sourceCharacterId:'ally',side:'pc',level,x:far?reach/5+2:1,y:2,speedFt:land,...(toSelf?{}:body)});
    const others2=Array.from({length:crowd?max:count-1},(_,i)=>person({...fighter(level),id:'comb-pc-more'+i,sourceCharacterId:'more'+i,side:'pc',level,x:1+i%8,y:i<8?1:3,speedFt:land,...body}));
    // Around the caster stand an ally's animal companion, a foe, and an ally just outside.
    const bystanders=around?[person({...fighter(level),id:'comb-comp-wolf',name:'Wolf',side:'pc',level,x:2,y:3,speedFt:land,companionKind:'animal_companion',masterCombatantId:'comb-pc-ally'}),person({...fighter(level),id:'foe',side:'enemy',level,x:2,y:1,speedFt:land}),person({...fighter(level),id:'comb-pc-outside',sourceCharacterId:'outside',side:'pc',level,x:around/5+1,y:4,speedFt:land})]:[];
-   const before=toSelf?owner:ally,helped=healed==='any'||(healed==='undead')===undead,fits=(!only||(only==='undead')===undead)&&(helped||!healsOnly),top=rank===10&&!open10,legal=actions>=price&&(!far||around>0)&&!spent&&fits&&!top&&!unpicked&&!crowd&&(!perAction||price===count);
+   const before=toSelf?owner:ally,helped=healed==='any'||(healed==='undead')===undead,fits=(!only||(only==='undead')===undead)&&(helped||!healsOnly),top=rank===10&&!open10,legal=actions>=price&&(!far||around>0)&&!spent&&fits&&!top&&!unpicked&&!unknown&&!crowd&&(!perAction||price===count);
    const option=buildCastOptions(caster({focusPointsCurrent:focus?2:0})).find(o=>o.spell.name===doc.name);
    if(!option)throw Error('the spell cannot be chosen');
    if(String(effectChoices(option.spell.compiledEffect)?.map(c=>c.key)??'')!==String(options.map(o=>o.key)))throw Error('the caster is offered other choices');
@@ -143,7 +172,7 @@ export function checkSpellEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomS
    const cast=(from:ReturnType<typeof initialCombatantSnapshot>,name:string)=>{const choice={actorId:owner.id,optionKey:option.key,rank:cantrip?option.defaultRank??0:rank,actionCost:price as 1|2|3,...(picked.key&&!unpicked?{programChoice:picked.key}:unpicked&&roll(2)?{programChoice:'nothing the spell lists'}:{})},request=around?compiledAllySpellRequest(name,choice,from.state,chosenSpell,geometry):compiledEffectSpellRequest(name,choice,max>1?[before.id,...others2.map(o=>o.id)]:before.id);if(!request)throw Error('nobody to cast it on');return executeCompiledEffectSpell(from,request,from.revision,geometry,random,chosenSpell);};
    const start=initialCombatantSnapshot([owner,ally,...others2,...bystanders]),result=cast(start,id),find=(state:readonly Combatant[],who:string)=>state.find(c=>c.id===who)!;
    if((result.status==='completed')!==legal)throw Error(legal?'a legal cast was refused: '+JSON.stringify('issues' in result?result.issues:result.status):'an illegal cast went through');
-   for(const [is,name] of [[actions<price,'too few actions'],[far,'too far'],[crowd,'too many targets'],[perAction&&price!==count,'targets for other actions'],[count>1,'several targets'],[spent,'nothing left'],[top,'rank 10 slot'],[!fits,'wrong kind of creature'],[unpicked,'no choice made']] as const)if(is)seen.add(name);
+   for(const [is,name] of [[actions<price,'too few actions'],[far,'too far'],[crowd,'too many targets'],[perAction&&price!==count,'targets for other actions'],[count>1,'several targets'],[spent,'nothing left'],[top,'rank 10 slot'],[!fits,'wrong kind of creature'],[unpicked,'no choice made'],[unknown,'unknown armor']] as const)if(is)seen.add(name);
    if(result.status!=='completed'){if(JSON.stringify(result.snapshot.state)!==JSON.stringify(start.state))throw Error('a refused cast changed something');continue;}
    accepted++;
    const state=result.snapshot.state as Combatant[],after=find(state,before.id),paid=find(state,owner.id);
@@ -153,6 +182,8 @@ export function checkSpellEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomS
    if(!want)throw Error('no oracle for the pinned effect');
    const differs=(actor:Combatant,table:Table,clock?:CompiledEffectClockContext)=>same({...measured(actor,before,clock,[everySpeed]),...publishedChanges(actor,before,clock)},table);
    let wrong:string[]=[];
+   const defends=(actor:Combatant,on:boolean,clock?:CompiledEffectClockContext)=>{const off=armored?same(defended(actor,clock),defenses(on?picked:undefined,rank,level,worn,words)):[];if(off.length)throw Error((on?'':'without it, ')+off.join('; '));};
+   defends(before,false);defends(after,true);
    // Everyone it names gains it, and nobody else changes.
    const reached=around?[...(meToo?[owner]:[]),...(far?[]:[ally]),bystanders[0]]:[before,...others2];
    for(const was of start.state as Combatant[]){
@@ -193,22 +224,29 @@ export function checkSpellEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomS
    if(ended.compiledEffects)throw Error('outlasted '+length+' seconds');
    const stays=Object.keys(publishedChanges(reconcileCompiledSustainTemporaryHp(ended),before));
    if(stays.length)throw Error('left behind: '+stays.join('; '));
+   defends({...ended,actionsRemaining:0},false);
    // A second cast replaces the first.
    const again=cast({...result.snapshot,state:state.map(c=>c.id===owner.id?{...c,actionsRemaining:3,compositionUsedThisTurn:false}:c)} as typeof result.snapshot,id+'-again');
    if(again.status!=='completed')throw Error('a second cast was refused');
    const twice=find(again.snapshot.state,after.id);
-   wrong=differs(twice,want.table);
+   wrong=differs(twice,want.table);defends(twice,true);
    if(twice.compiledEffects?.groups.length!==1||wrong.length)throw Error('a second cast stacked: '+wrong.join('; '));
    // A benefit with time left goes on after the fight; healing over time does not yet.
    if(!want.healing&&!held){
     const party=[{id:'caster'},{id:'ally'}],key=after.sourceCharacterId!,left=(now:number)=>restorePortableCompiledEffects(collectPortableCompiledEffects(party,state,encounter.id,606),party,key,now);
     const later=length>6?left(600+length-1):undefined;
     if(length>6&&(!later||differs(reconcileMutagenWeapons({...after,compiledEffects:later}),want.table,{nowSeconds:600+length-1}).length))throw Error('lost at the end of the fight');
+    if(later)defends({...after,compiledEffects:later},true,{nowSeconds:600+length-1});
+    if(/^until (?:the next time you make your|your next) daily/.test(lastsAt(doc,rank))){
+     const kept=collectPortableCompiledEffects(party,state,encounter.id,606);
+     if(!kept[key]||endAtDailyPreparations(kept)[key])throw Error('goes on after daily preparations');
+     seen.add('ended by daily preparations');
+    }
     if(length>6&&left(600+length))throw Error('outlasted its time after the fight');
    }
    seen.add('rank '+rank);if(picked.key)seen.add('option '+picked.key);
   }catch(error){failures.push(label+': '+(error instanceof Error?error.message:String(error)));}
  }
- const must=[...Array.from({length:11-base},(_,i)=>'rank '+(base+i)+(base+i===10&&!open10?' slot':'')),'too few actions',...(cantrip?[]:['nothing left']),...(choices.length>1?['no choice made',...choices.map(o=>'option '+o.key)]:[]),...(!wanted&&others>10&&!around?[]:['too far']),...(around?['allies around']:[]),...(perAction?['targets for other actions','several targets']:Array.from({length:11-base},(_,i)=>base+i).some(r=>most(r)>1)?['too many targets','several targets']:[]),...(only||healsOnly&&healed!=='any'?['wrong kind of creature']:[])];
+ const must=[...Array.from({length:11-base},(_,i)=>'rank '+(base+i)+(base+i===10&&!open10?' slot':'')),'too few actions',...(cantrip?[]:['nothing left']),...(armored?['unknown armor']:[]),...(choices.length>1?['no choice made',...choices.map(o=>'option '+o.key)]:[]),...(!wanted&&others>10&&!around?[]:['too far']),...(around?['allies around']:[]),...(perAction?['targets for other actions','several targets']:Array.from({length:11-base},(_,i)=>base+i).some(r=>most(r)>1)?['too many targets','several targets']:[]),...(only||healsOnly&&healed!=='any'?['wrong kind of creature']:[])];
  return {trials:ran,accepted,disrupted:0,gaps:must.filter(k=>!seen.has(k)).map(k=>'case not exercised: '+k),failures};
 }

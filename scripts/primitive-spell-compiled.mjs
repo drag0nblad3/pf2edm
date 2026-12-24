@@ -61,11 +61,10 @@ const lingering=packets=>packets?.length?{persistent:packets.map(({persistentMul
  * area that stays is placed first; its entry says who meets it afterwards. */
 export function compiledSaveRows(entries,sources,conditions,fingerprint,checkProgram){
  const conditionIds=new Map([...conditions.values()].map(c=>[c.name,c.id]));
- return entries.flatMap(entry=>{
-  const effect=entry.actions?.[0]?.effects[0];
-  const stays=effect?.type==='spell.area';
-  if(effect?.type!=='spell.save'&&!stays)return [];
-  const {save,basic,target,hostileOnly,groundedOnly,livingOnly,ranks,initial,rounds,sustained,difficult,concealment}=effect.data,s=sources.get(entry.sourceId),sys=s.system,traits=sys.traits.value,cantrip=traits.includes('cantrip'),inArea=target.kind==='area',profiles={};
+ // Each action of the entry is the spell cast with that many actions.
+ const cast=(entry,action)=>{
+  const effect=action.effects[0],stays=effect.type==='spell.area';
+  const {save,basic,target,hostileOnly,groundedOnly,livingOnly,ranks,initial,rounds,sustained,difficult,concealment}=effect.data,s=sources.get(entry.sourceId),sys=s.system,traits=sys.traits.value,inArea=target.kind==='area',profiles={};
   const hurts=ranks.some(r=>r.damage.length),lasting=ranks.some(r=>degrees.some(d=>r.outcomes[d].persistent)),check={primitive:'check.roll',result:'save-degree',input:{kind:'save',statistic:save,actor:'recipient',basic}};
   // One basic packet, or none, leaves only conditions to tell apart by degree.
   const conditionsOnly=!hurts&&!lasting,plain=!inArea&&basic&&!lasting&&ranks.every(r=>r.damage.length===1);
@@ -88,9 +87,13 @@ export function compiledSaveRows(entries,sources,conditions,fingerprint,checkPro
    checkProgram(steps,entry.sourceId,rank);profiles[String(rank)]=steps;
   }
   const counts=ranks.filter(r=>r.targets).map(r=>[r.rank,r.targets]),raisedAt=counts[0]?.[0]>sys.level.value&&counts.every(([,n])=>n===counts[0][1])?{targetHeightening:{rank:counts[0][0],max:counts[0][1]}}:counts.length?{targetRanks:Object.fromEntries(ranks.map(r=>[String(r.rank),r.targets??1]))}:{};
-  const followups=entry.unresolvedClauses.filter(c=>c.startsWith('Not played: ')).map(c=>c.slice(12));
-  return [{sourceId:s.id,sourceFingerprint:fingerprint(s),name:s.name,publication:s.publication.title,baseRank:cantrip?0:sys.level.value,cost:entry.actions[0].costs[0].amount,rangeFt:target.rangeFt,cantrip,focus:traits.includes('focus'),traits,traditions:sys.traits.traditions,
-   target:inArea?'area':'enemy',targetText:sys.target.value,profiles,...(sys.range.value==='touch'?{rangeText:'touch'}:{}),...(inArea?{area:{type:target.shape,value:sys.area.value},...(!stays?{}:{areaTerrain:true,...(!initial?{delayedAreaSaves:true}:conditionsOnly?{}:{areaTerrainDamage:true})}),...(conditionsOnly&&(!stays||initial)?{areaConditionOnly:true}:{}),...(hostileOnly?{areaRecipients:'enemies'}:{}),...(groundedOnly?{areaGroundedOnly:true}:{}),...(livingOnly?{areaSparesNonliving:true}:{}),...grown(ranks)}:raisedAt),...(followups.length?{manualFollowups:followups}:{})}];
+  return {cost:action.costs[0].amount,rangeFt:target.rangeFt,...(entry.actions.length>1?{traits:[...new Set([...traits,...action.traits.action.map(t=>t.id)])]}:{}),target:inArea?'area':'enemy',targetText:inArea&&!sys.area?'':sys.target.value,profiles,...(sys.range.value==='touch'?{rangeText:'touch'}:{}),...(inArea?{area:{type:target.shape,value:entry.actions.length>1?ranks[0].sizeFt:sys.area.value},...(!stays?{}:{areaTerrain:true,...(!initial?{delayedAreaSaves:true}:conditionsOnly?{}:{areaTerrainDamage:true})}),...(conditionsOnly&&(!stays||initial)?{areaConditionOnly:true}:{}),...(hostileOnly?{areaRecipients:'enemies'}:{}),...(groundedOnly?{areaGroundedOnly:true}:{}),...(livingOnly?{areaSparesNonliving:true}:{}),...grown(ranks)}:raisedAt)};
+ };
+ return entries.flatMap(entry=>{
+  if(!['spell.save','spell.area'].includes(entry.actions?.[0]?.effects[0]?.type))return [];
+  const s=sources.get(entry.sourceId),sys=s.system,traits=sys.traits.value,cantrip=traits.includes('cantrip'),followups=entry.unresolvedClauses.filter(c=>c.startsWith('Not played: ')).map(c=>c.slice(12));
+  const [first,...more]=entry.actions.map(action=>cast(entry,action)),{cost,rangeFt,target,targetText,...rest}=first;
+  return [{sourceId:s.id,sourceFingerprint:fingerprint(s),name:s.name,publication:s.publication.title,baseRank:cantrip?0:sys.level.value,cost,rangeFt,cantrip,focus:traits.includes('focus'),traits,traditions:sys.traits.traditions,target,targetText,...rest,...(more.length?{traits,actionCasts:[first,...more]}:{}),...(followups.length?{manualFollowups:followups}:{})}];
  });
 }
 /** Programs of the spells that leave a cloud or ground behind and ask for no save. */

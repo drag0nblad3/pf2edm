@@ -9,7 +9,7 @@ import {compiledAllyArea} from '../src/lib/compendium/compiledSpells';
 import {compiledAllySpellRequest,compiledEffectSpellRequest,executeCompiledEffectSpell} from '../src/lib/rules/integration/atomicSpellEffect';
 import type {StrikeGeometry} from '../src/lib/rules/integration/atomicStrike';
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
-import {resolveCastVariant} from '../src/lib/rules/integration/spellCastVariants';
+import {availableCastCosts,resolveCastVariant} from '../src/lib/rules/integration/spellCastVariants';
 import {liveCompiledModifiers,tickLiveCompiledEffects} from '../src/lib/rules/integration/liveCompiledEffects';
 import {probeCasterSpells} from '../src/lib/rules/integration/spellGreenlight';
 import {compiledSustainChoices,refreshLiveCompiledSustain} from '../src/lib/rules/integration/combatSustain';
@@ -71,6 +71,18 @@ export function severalTargetSpellCases(){
  assert.equal(compiledSustainChoices(refreshLiveCompiledSustain(nextTurn,guard[0].id,choices[0])!,guard[0].id).length,0);
  const dropped=refreshLiveCompiledSustain(nextTurn,guard[0].id,choices[0],'disrupted')!;
  assert.deepEqual(['ally-1','ally-2','pet'].map(id=>dropped.find(c=>c.id===id)!.compiledEffects?.groups.length??0),[0,0,0]);
+ // The caster picks how many actions to spend, and only from the counts the spell has.
+ const blast=resolveSpellEntry('Qi Blast',3,'focus',level,true),burst=resolveSpellEntry('Psychic Outburst',5,'occult',level),rip=resolveSpellEntry('Rip the Spirit',5,'occult',level);
+ assert.deepEqual([blast,burst,rip].map(s=>availableCastCosts(s,level)),[[1,2,3],[2,3],[1,2,3]]);
+ assert.equal(resolveCastVariant(burst,1,level).ok,false);
+ assert.deepEqual(([1,2,3] as const).map(n=>{const at=resolveCastVariant(rip,n,level);return at.ok&&[at.spell.targetType,at.spell.traits!.includes('concentrate')];}),[['singleEnemy',false],['singleEnemy',true],['emanation',true]]);
+ const reaper=table('Bard',[rip]),torn=cast(reaper,'Rip the Spirit',5,['foe'],2);
+ assert.equal(torn.status,'completed',torn.why);
+ assert.equal(torn.find(reaper[0].id).actionsRemaining,1);
+ // A tradition that lacks the spell, or a rank below its own, has no program to cast.
+ assert.equal(resolveSpellEntry('Psychic Outburst',5,'arcane',level).manualOnly,true);
+ assert.equal(resolveSpellEntry('Qi Blast',1,'focus',3,true).manualOnly,true);
+ assert.deepEqual(probeCasterSpells(reaper[0],undefined,o=>o.spell.name===rip.name).map(p=>p.issues),[[]]);
  // The headless probe casts them the same way.
  assert.deepEqual(probeCasterSpells(bard[0],undefined,o=>anthems.some(a=>a.name===o.spell.name)).map(p=>p.issues.filter(i=>!i.startsWith('bind:'))),[[],[],[]]);
  assert.deepEqual(probeCasterSpells(cleric[0],undefined,o=>o.spell.name==='Infuse Vitality').map(p=>p.issues.filter(i=>!i.startsWith('bind:'))),[[]]);

@@ -112,6 +112,7 @@ export function take(rule:Rule,clauses:Clause[]):boolean{
   return cut([new RegExp('\\b'+word+' '+value+'(?: (?:to|against))?\\b'),...types.map(t=>new RegExp('\\b'+(t==='electricity'?stem(t):words(t))+'(?: damage)?\\b'))])||
    types.length===1&&cut([new RegExp('\\b'+words(types[0])+' '+word+' '+value+'\\b')]);
  }
+ if(key==='DexterityModifierCap')return rule.predicate===undefined&&rule.selector===undefined&&cut([new RegExp('\\bmaximum dexterity modifier of \\+'+value+'\\b')]);
  if(key==='FastHealing')return rule.predicate===undefined&&rule.type===undefined&&cut([new RegExp('\\bfast healing '+value+'\\b')]);
  if(key==='Sense'&&rule.range!==undefined)return rule.predicate===undefined&&rule.acuity==='imprecise'&&typeof rule.range==='number'&&
   cut([new RegExp('\\b'+words(String(rule.selector))+' (?:as an imprecise sense with a range of '+rule.range+' feet|'+rule.range+' feet \\(imprecise\\))')]);
