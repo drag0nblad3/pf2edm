@@ -80,6 +80,9 @@ export const L4_CLASS_FEAT_ACTION_SPECS: readonly L4ActionSpec[] = [
   { id: 'feats:JoFHG7NjJ6iUNnAY', name: 'Gossamer Blade', target: 'creature', traits: ['archetype'] },
   { id: 'feats:pKoW1X95LjmWn5Jq', name: "Poisoner's Twist", target: 'creature', traits: ['archetype'] },
   { id: 'feats:9gEVyUjYrDLUWieq', name: 'Rend Mimicry', target: 'creature', traits: ['archetype', 'flourish'] },
+  { id: 'feats:37uOb0iaWCfTCvBZ', name: 'Harsh Judgement', target: 'creature', traits: ['archetype', 'vigilante'] },
+  { id: 'feats:c2UuV5n5leFx9vlU', name: 'Inspiring Recitation', target: 'self', traits: ['archetype', 'concentrate', 'emotion', 'mental'] },
+  { id: 'feats:c2UuV5n5leFx9vlU:sustain', feat: 'feats:c2UuV5n5leFx9vlU', name: 'Sustain Inspiring Recitation', target: 'self', traits: ['concentrate'] },
   { id: 'feats:obGGzuPcgO5Xiz6P', name: 'Searing Restoration', target: 'self', traits: ['fire', 'healing', 'inventor', 'manipulate', 'unstable'] },
 ];
 export const l4ActionFeatId = (spec: L4ActionSpec) => spec.feat ?? spec.id;

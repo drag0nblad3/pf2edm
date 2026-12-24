@@ -23,6 +23,7 @@ const json=(v:unknown)=>JSON.parse(JSON.stringify(v)) as Json;
  * effect occurrence passes its own occurrence id so sibling recipients never collide. */
 export function createDamageWindows(request:ActionRequest,decisions:readonly DamageDecision[],offset=0,nowSeconds?:number,prefix=request.id){
  let index=0;
+ const rerolled=new Set<string>();
  const receipts=new Map<string,{offset:number;decisions:readonly DamageDecision[]}>();
  /** A save choice and a later damage reaction share one ordered cursor.
   * The caller supplies the actual resolved check, never a UI-provided total.
@@ -55,6 +56,13 @@ export function createDamageWindows(request:ActionRequest,decisions:readonly Dam
    return offer('save',target.id,actionId,target.id,'check.before',{window:'ancestry-save',kind:'save'});
   },
   chooseSaveAfterRoll:postCheck,
+  /** A reaction, the target's or an ally's, that rerolls this save. Each creature takes one per transaction. */
+  chooseSaveReroll(reactor:Combatant,target:Combatant,check:{natural:number;rollTotal:number;dc:number;degree:DegreeOfSuccess},actionId:string){
+   if(rerolled.has(reactor.id)||reactor.side!=='pc'||reactor.defeated||!actionId.startsWith('fortune:save-reroll:'))return false;
+   const taken=offer('save',reactor.id,actionId,target.id,'check.after',{window:'hero',kind:'save',natural:check.natural,total:check.rollTotal,dc:check.dc,degree:check.degree});
+   if(taken)rerolled.add(reactor.id);
+   return taken;
+  },
   chooseSaveHeroPoint(target:Combatant,check:{natural:number;rollTotal:number;dc:number;degree:DegreeOfSuccess},fortuneAvailable:boolean){
    if(!fortuneAvailable||target.side!=='pc'||target.defeated||!Number.isSafeInteger(target.heroPoints)||target.heroPoints<1)return false;
    return postCheck(target,check,['fortune:hero-point'])==='fortune:hero-point';
