@@ -13,6 +13,7 @@ import {creatureDistanceFt} from '../combat/gridGeometry';
  * equal to the spell rank to the (living) cleric. */
 export const HEAL_SOURCE='spells:rfZpqmj0AIIdkVIs',HARM_SOURCE='spells:wdA52JJnsuQWeyqz';
 export const VITALITY_RIDER='spell.vitality-rider';
+export const VITALITY_RIDER_NAMES:Readonly<Record<string,string>>={'communal-healing':'Communal Healing','sap-life':'Sap Life','restorative-strike':'Restorative Strike'};
 const owns=(a:Combatant,name:string)=>acquiredClassFeat(a,'cleric',name,2);
 
 export function communalHealingIssue(state:readonly Combatant[],casterId:string,spellSourceId:string|undefined,targetIds:readonly string[],recipientId:unknown,rangeFt:number,single:boolean):string|undefined{

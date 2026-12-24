@@ -1,3 +1,6 @@
+import {APPLY_POISON_CHANGE,POISON_WEAPON} from '../lib/rules/integration/injuryPoison';
+import {STRIKE_AFFLICTION} from '../lib/rules/integration/strikeAffliction';
+import {VITALITY_RIDER,VITALITY_RIDER_NAMES} from '../lib/rules/integration/vitalityRiders';
 import {ENTRY_DEFENSE_PAYMENT} from '../lib/rules/integration/entryDefenseReactions';
 import type {Combatant,CombatLogEntry,DegreeOfSuccess} from '../types/pf2e';
 import type {RuleSnapshot} from '../lib/rules/core/transactions';
@@ -24,6 +27,21 @@ export function presentTacticalReceiptEvents(receipt:RuleSnapshot<Combatant[]>['
         if(change.type===ENTRY_DEFENSE_PAYMENT){
           const reactor=combatantSnapshot.state.find(c=>c.id===change.entityId);
           if(reactor)pushLog({actorName:reactor.name,side:reactor.side,action:change.source.name+' ↺',detail:'Harder to hit with the triggering attack.'});
+          continue;
+        }
+        if(change.type===VITALITY_RIDER){
+          const giver=combatantSnapshot.state.find(c=>c.id===change.entityId),healed=combatantSnapshot.state.find(c=>c.id===change.data.recipientId);
+          if(giver&&healed)pushLog({actorName:giver.name,side:giver.side,action:VITALITY_RIDER_NAMES[String(change.data.kind)]??'Healing',detail:healed.name+' regains '+change.data.amount+' HP.'});
+          continue;
+        }
+        if(change.type===APPLY_POISON_CHANGE&&change.source.id===POISON_WEAPON){
+          const user=combatantSnapshot.state.find(c=>c.id===change.entityId),weapon=user?.weapons.find(w=>w.id===change.data.weaponId);
+          if(user)pushLog({actorName:user.name,side:user.side,action:change.source.name,detail:'Poisons '+(weapon?.name??'a weapon')+'.'});
+          continue;
+        }
+        if(change.type===STRIKE_AFFLICTION&&change.source.id===POISON_WEAPON){
+          const user=combatantSnapshot.state.find(c=>c.id===change.data.attackerId),hit=combatantSnapshot.state.find(c=>c.id===change.entityId);
+          if(user&&hit)pushLog({actorName:user.name,side:user.side,action:change.source.name,detail:hit.name+' takes '+String(receipt.events.find(e=>e.type==='damage.after'&&e.actionId===POISON_WEAPON&&e.targetIds[0]===change.entityId)?.data.amount??0)+' poison damage.'});
           continue;
         }
         if(change.type!=='strike.shield')continue;

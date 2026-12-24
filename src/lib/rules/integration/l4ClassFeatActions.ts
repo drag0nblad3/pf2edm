@@ -557,6 +557,8 @@ function execute(state: readonly Combatant[], actorId: string, actionId: string,
     },
   });
   if (answers.length) throw Error('Unused class feat choice');
+  // An action that rolls nothing still tells the table it was used.
+  if (!rows.length) rows.push({ detail: base.target && base.target.id !== base.actor.id ? `Used on ${base.target.name}.` : 'In effect.' });
   return { state: next, rows };
 }
 

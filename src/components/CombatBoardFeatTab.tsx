@@ -2,7 +2,7 @@ import {FanDancerFeintControls} from './FanDancerFeintControls';
 import {meddlingFuturesRequest} from '../lib/rules/integration/meddlingFutures';
 import {WingBounceControls} from './WingBounceControls';
 import {investigationCheckModifier} from '../lib/rules/integration/investigatorLead';
-import {EXTRACT_ELEMENT,ownsExtractElement,canExtractElement} from '../lib/rules/integration/kineticistExtractElement';
+import {ownsExtractElement,canExtractElement} from '../lib/rules/integration/kineticistExtractElement';
 import {DualThrowerControls} from './DualThrowerControls';
 import {BeastChargeControls} from './BeastChargeControls';
 import {DefensiveAdvanceControls} from './DefensiveAdvanceControls';
@@ -16,7 +16,6 @@ import {ExemplarSparkActions} from './ExemplarSparkActions';
 import {TAUNT,tauntModes,guardianTauntRange} from '../lib/rules/integration/guardianActions';
 import {tauntRequest} from '../lib/rules/integration/guardianTauntAction';
 import {previewBasicAction} from '../lib/rules/integration/basicCombatActions';
-import {SHIFT_IMMANENCE,NO_SCAR,MOMENT_UNENDING} from '../lib/rules/integration/exemplarSpark';
 import { AlchemistOracleActions } from './AlchemistOracleActions';
 import { spendArchetypeItem } from '../lib/dailyResources';
 import { ArchetypeItemCounters } from './ArchetypeItemCounters';
@@ -129,7 +128,7 @@ export function CombatBoardFeatTab({context}: {context:TacticalBoardViewContext}
                             ) : visibleFeats.length === 0 ? (
                               <p className="text-xs text-[#9CA3AF]">No feats match these filters.</p>
                             ) : (
-                              visibleFeats.filter(ft=>ft.publishedFeatSourceId!==EXTRACT_ELEMENT&&ft.publishedFeatSourceId!==TAUNT&&ft.publishedFeatSourceId!==SHIFT_IMMANENCE&&ft.publishedFeatSourceId!==NO_SCAR&&ft.publishedFeatSourceId!==MOMENT_UNENDING&&ft.publishedFeatSourceId!=='feats:HXjDDIannDMNxMIz').map((ft) => (
+                              visibleFeats.map((ft) => (
                                 <div key={ft.id} className="flex items-stretch gap-1">
                                   <button
                                     type="button"

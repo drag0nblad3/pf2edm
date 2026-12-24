@@ -543,11 +543,12 @@ export function createBoardClassActions({ setBoardChoice, startAreaAim, activeCo
       // next action is that Cast a Spell by construction. Choosing it again cancels.
       const choose=(mode:SpellshapeMode)=>{
         const name=spellshapeName(mode),kind=spellshapeKind(mode)!,cost=spellshapeCost(mode);
-        if(!canPay(activeCombatant,1+cost)||!ownsSpellshapeChoice(activeCombatant,mode)||combatActionRestrictions(activeCombatant,spellshapeAction(kind)).length)return;
-        const curse=cost?undefined:curseboundProblem(activeCombatant);
+        const healing=mode==='restorative-strike';
+        if(!canPay(activeCombatant,healing?2:1+cost)||!ownsSpellshapeChoice(activeCombatant,mode)||combatActionRestrictions(activeCombatant,spellshapeAction(kind)).length)return;
+        const curse=cost||healing?undefined:curseboundProblem(activeCombatant);
         if(curse){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:curse+'.'});return;}
         setSpellshapeActive(mode);
-        pushLog({actorName:activeCombatant.name,side:'pc',action:cost?name+' (1◆)':feat.name+' (free)',detail:cost?'Shapes the next spell you cast; its action is paid with the spell.':name+' shapes the next spell you cast at no action; your cursebound value rises when you cast it.'});
+        pushLog({actorName:activeCombatant.name,side:'pc',action:healing?name+' (2◆)':cost?name+' (1◆)':feat.name+' (free)',detail:healing?'Cast a 1-action Heal or Harm on yourself, then use Restorative Strike again to make its melee Strike.':cost?'Shapes the next spell you cast; its action is paid with the spell.':name+' shapes the next spell you cast at no action; your cursebound value rises when you cast it.'});
       };
       if(spellshapeActive&&(shapeMode?spellshapeActive===shapeMode:spellshapeActive.endsWith(':known'))){setSpellshapeActive(null);return;}
       if(spellshapeActive)return;
