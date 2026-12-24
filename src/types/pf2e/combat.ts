@@ -87,6 +87,9 @@ export type ConditionName =
   | 'Disarmed'
   | 'Aided'
   | 'Assisting Shot'
+  | 'Guiding Shot'
+  | 'Set-Up Strike'
+  | 'Unsteadying Strike'
   | 'Devoted Guardian'
   | 'Anointed'
   | 'Unimpeded'
@@ -356,6 +359,10 @@ export interface ConditionInstance {
   holdModifiers?: readonly import('../../lib/rules/integration/heldDamageDefinitions').HoldModifierGrant[];
   /** Off-Guard (etc.) that only applies against this creature's attacks. */
   vsId?: string;
+  /** Helps the next attack against this creature by someone other than `sourceId`, which spends it. */
+  nextAttack?: {bonus?:number;offGuard?:true;alliesOf?:import('./combatant').Combatant['side']};
+  /** Circumstance penalties to this creature's DCs against single Athletics maneuvers. */
+  maneuverPenalties?: Readonly<Partial<Record<'disarm'|'grapple'|'reposition'|'shove'|'trip',number>>>;
   /** Removed after `vsId` makes its next melee attack (Feint). */
   consumeOnAttack?: boolean;
   damageFormula?: string;

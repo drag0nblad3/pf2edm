@@ -337,6 +337,8 @@ export interface Combatant {
   combatAssessmentUsed?: boolean;
   /** Last positively identified paid Raise a Shield action, not a reactive raise. */
   lastRaiseShieldAction?: boolean;
+  /** The Strike that was this creature's most recent action; any later paid action clears it. */
+  lastActionStrike?: {readonly targetId:string;readonly weaponId:string;readonly hit:boolean};
   /** Deprecated compatibility field; current shield mode is source-owned. */
   shieldAgileGrip?: boolean;
   /** Distinct explicitly attributed damage sources since this creature's last turn ended. */
