@@ -222,7 +222,7 @@ export function probeCasterSpells(casterIn:Combatant,programChoice?:string,only?
          else if(!harm.receipt.events.some(e=>e.type==='check.degree'&&(e.data as {subjectId?:unknown;statistic?:unknown}).subjectId===opposite.id&&(e.data as {statistic?:unknown}).statistic==='fortitude'))modeIssues.add('probe:vitality-opposite-physiology-no-save');
         }
         const zones=primitiveProfile?.areaTerrain&&result.status==='completed'?combatTerrainRoster(result.snapshot.state,geometry.encounter):[];
-        if(primitiveProfile?.areaTerrain&&result.status==='completed'&&!zones.some(z=>z.difficult||!!z.balance||!!z.sustain))modeIssues.add('probe:terrain-not-settled');
+        if(primitiveProfile?.areaTerrain&&result.status==='completed'&&!zones.some(z=>z.difficult||!!z.balance||!!z.sustain||!!z.contact||!!z.damage||z.concealment===true))modeIssues.add('probe:terrain-not-settled');
         // A sustained zone must also be Sustainable through the native action.
         for(const zone of zones.filter(z=>z.sustain&&z.originId===caster.id)){
          const sustain=previewBasicAction(result.snapshot,sustainTerrainRequest('greenlight:sustain:'+seed,caster.id,zone.id),{encounter:geometry.encounter,tileMap:geometry.tileMap,strike:geometry});

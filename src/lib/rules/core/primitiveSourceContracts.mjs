@@ -38,12 +38,19 @@ export const sourceContracts={
  'effect.weapon-rune-upgrade':i=>exact(i,['recipient','potency','striking','durationRounds','expires'])&&i.recipient==='recipient'&&[1,2,3].includes(i.potency)&&[1,2,3].includes(i.striking)&&pos(i.durationRounds)&&i.expires==='origin-turn-start'?{scope:'target',operation:'effect.weapon-rune-upgrade',data:i,requires:['chosen-wielded-weapon','strike-rune-projection','owning-application']}:issue('Expected temporary fundamental runes on a chosen wielded weapon'),
  'effect.terrain-zone':i=>{
   const d=i.damage,clock=i.duration;
+  // A spell's entry says who meets its area and what follows; the step only places it.
+  if(i.contact!==undefined){
+   const timed=exact(clock,['value','unit'],['sustained'])&&clock.unit==='round'&&pos(clock.value)&&clock.value<=600&&(clock.sustained===undefined||clock.sustained===true);
+   if(!exact(i,['anchor','difficult','duration','contact'],['concealment'])||i.anchor!=='cast-area'||typeof i.difficult!=='boolean'||i.concealment!==undefined&&i.concealment!==true||!timed||
+    !exact(i.contact,['entry','rank'])||typeof i.contact.entry!=='string'||!i.contact.entry.startsWith('spells:')||!pos(i.contact.rank)||i.contact.rank>10)return issue('Expected a spell area placed by its cast, with its entry and finite duration');
+   return {scope:'action',operation:'terrain.zone',data:i,requires:['owning-application','authoritative-area-cells','duration-policy','terrain-contact-authority','original-save-dc']};
+  }
   const next=exact(clock,['boundary','owner','turn'])&&['start','end'].includes(clock.boundary)&&['origin','recipient'].includes(clock.owner)&&clock.turn==='next'&&(i.anchor==='target-space'||clock.owner==='origin');
   const rounds=exact(clock,['value','unit'])&&clock.unit==='round'&&pos(clock.value)&&clock.value<=600;
   // A sustained cast area (Animated Assault): its only trigger is the caster's Sustain, capped at the spell's rounds.
   const sustained=exact(clock,['sustained','value','unit'])&&clock.sustained===true&&clock.unit==='round'&&pos(clock.value)&&clock.value<=600&&i.anchor==='cast-area'&&!i.difficult&&!i.balance&&d?.trigger==='sustain';
   const b=i.balance;
-  if(!exact(i,['anchor','difficult','duration'],['damage','balance'])||!['target-space','target-and-adjacent','cast-area'].includes(i.anchor)||typeof i.difficult!=='boolean'||!i.difficult&&!d&&!b||!(next||rounds||sustained)||(d?.trigger==='sustain')!==sustained||
+  if(!exact(i,['anchor','difficult','duration'],['damage','balance','concealment'])||i.concealment!==undefined&&(i.concealment!==true||i.anchor!=='cast-area'||b||sustained)||!['target-space','target-and-adjacent','cast-area'].includes(i.anchor)||typeof i.difficult!=='boolean'||!i.difficult&&!d&&!b&&!i.concealment||!(next||rounds||sustained)||(d?.trigger==='sustain')!==sustained||
     b!==undefined&&(!exact(b,['statistic','alternativeSkill'])||b.statistic!=='reflex'||b.alternativeSkill!=='acrobatics'||i.anchor!=='cast-area')||
     d!==undefined&&(!exact(d,['formula','type','trigger'],['save'])||!incrementFormula(d.formula)||!['acid','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit','vitality','void'].includes(d.type)||!['enter-square','enter-area','start-turn','end-turn','enter-area-or-start-turn','sustain'].includes(d.trigger)||
     d.save!==undefined&&(!exact(d.save,['statistic','basic'])||!['fortitude','reflex','will'].includes(d.save.statistic)||d.save.basic!==true)))return issue('Expected bounded ground terrain, explicit trigger and finite turn duration');

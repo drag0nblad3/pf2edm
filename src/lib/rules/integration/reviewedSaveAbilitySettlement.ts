@@ -23,6 +23,7 @@ import {movementSaveContext} from './deadweightMutagenRules';
 import {classFeatSpatialSaveModifiers} from '../combat/classFeatPassives';
 import {checkCreatureLine} from '../combat/visibility';
 import {resolveRolledEffectSave} from '../combat/statistics';
+import {effectiveSpellRank} from './spellChecks';
 import {applyDegreeAdjustments} from '../resolution/checks';
 import type {NumericModifier} from '../resolution/modifiers';
 import type {StrikeGeometry} from './atomicStrike';
@@ -37,7 +38,8 @@ export const scaleAbilityDamage=(base:readonly DamagePacket[],multiplier:0|0.5|1
 export function resolveAbilitySave(state:readonly Combatant[],d:SaveAbility,origin:Combatant,subject:Combatant,natural:number,coverBonus:number,extra:readonly NumericModifier[],g:StrikeGeometry,effectClock:ReturnType<typeof combatEffectClock>){
  const clear=(a:Combatant,b:Combatant)=>!checkCreatureLine(a,b,g.tileMap).blocked;
  const check=resolveRolledEffectSave(subject,d.save,natural,d.dc,d.traits,[{source:'area:cover',type:'circumstance',value:coverBonus},...nextSaveModifiers(subject,origin.id),...(isOwnedSaveAbility(d)&&d.traits.includes('impulse')?extractedImpulseDefense(origin,subject):[]),...ancestryRecallSaveModifiers(subject,origin),...commanderBannerFearModifiers(state,subject,d.save,d.traits,g),...classFeatSpatialSaveModifiers(state,subject,d.save,d.traits,d.target.kind==='area',clear),...extra],origin.traits,{effectClock,damaging:d.damage.length>0||Object.values(d.outcomes).some(o=>!!o.persistent?.length),magical:d.magical,movement:movementSaveContext(d.outcomes)});
- return {...check,...applyDegreeAdjustments(check.degree,d.traits.includes('incapacitation')&&subject.level>origin.level?[{source:'trait:incapacitation',shift:1}]:[])};
+ // A spell is measured by twice its rank, anything else by the level of its creature.
+ return {...check,...applyDegreeAdjustments(check.degree,d.traits.includes('incapacitation')&&subject.level>(isEnemySaveSpell(d)?effectiveSpellRank(d.nativeAbility.spell,origin.level)*2:origin.level)?[{source:'trait:incapacitation',shift:1}]:[])};
 }
 export function settleReviewedSaveAbilityOutcome(state:readonly Combatant[],d:SaveAbility,r:ActionRequest,targetId:string,degree:DegreeOfSuccess,base:DamagePacket[],g:SaveAbilityGeometry,roll:DieRoller,windows?:ReturnType<typeof createDamageWindows>){
  if(isEnemySaveSpell(d))return {...settleSpellSaveOutcome(state,d.nativeAbility.spell,r.actorId,targetId,degree,base,g,roll,d.dc,r.id,windows),affliction:undefined};

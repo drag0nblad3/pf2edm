@@ -1325,14 +1325,6 @@
       "armedBonus": "Guidance"
     },
     {
-      "sourceId": "spells:yAiSNmz39qXOIlco",
-      "sourceFingerprint": "73418b220ff75dbf36cb7137cff84c07841c92ec1c6541a3b5b6acb0c5d8057a",
-      "target": "area",
-      "areaTerrain": {
-        "difficult": true
-      }
-    },
-    {
       "sourceId": "spells:sRfSBHWHdbIa0aGc",
       "sourceFingerprint": "9861a2d61a6089106c70d74e246b367e52d799ffbc9d2914ac587af5ecdb69a8",
       "target": "enemy",
@@ -6805,17 +6797,6 @@
       ],
       "manualFollowups": [
         "On a hit, manually apply the Ice variant's Speed penalty until the start of your next turn, the Liquid Water variant's optional Reposition, or Steam's concealment from the target until the start of your next turn or its Interact removal. Ice and Steam also add their cold or fire spell traits respectively; variant-specific trait interactions are not bound."
-      ]
-    },
-    {
-      "sourceId": "spells:w7BHU5rk5JKuIRCe",
-      "sourceFingerprint": "16a3312f3a62417bdd6b00f6e3d75302840e399d78b39e6027da3a574a3291ce",
-      "target": "area",
-      "areaTerrain": {
-        "difficult": true
-      },
-      "manualFollowups": [
-        "Manually trigger traps that react to the weight, movement or position of a Medium creature within the area, including subsequent triggering by regenerated toads. Trap triggering itself is not automated."
       ]
     },
     {

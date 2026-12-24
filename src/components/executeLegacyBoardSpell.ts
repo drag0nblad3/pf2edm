@@ -217,7 +217,7 @@ export function executeLegacyBoardSpell(ports:Ports,
     const areaShape=spellAreaShape(spell);
     const ordinaryArea=!!areaShape&&!spell.manualOnly&&!spell.summonSubtype&&!spell.lightEffect&&
       !['heal','harm','lay on hands','bless','bane'].includes(lowerSpellName)&&
-      !(spell.targetType==='emanation'&&!spell.saveType&&!spell.damageFormula);
+      !(spell.targetType==='emanation'&&!spell.saveType&&!spell.damageFormula&&!primitiveSpellRow(spell,activeCombatant,cost)?.areaTerrain);
     const preparedArea=ordinaryArea?resolveSpellArea(spell,activeCombatant,chosenTile??chosenTarget??undefined,effectiveRange,encounter,tileMap):undefined;
     if(preparedArea)areaCovered={cells:preparedArea.cells,origin:preparedArea.origin??activeCombatant};
     if(ordinaryArea&&!preparedArea){
