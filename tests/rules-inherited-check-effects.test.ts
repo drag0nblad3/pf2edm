@@ -288,6 +288,7 @@ assert.ok(validateSpellImmunity({...immuneSpell,isSpellAttack:true}));
 console.log('Temporary spell immunity: caster scope, canonical family, independent target clocks, checkpoint round-trip, elapsed expiry and malformed definitions passed.');
 
 
+import {resolveSpellEntry} from '../src/lib/compendium/spellRules';
 import {resolveSpellArea,spellAreaTargets,validateSpellPoint,spellAreaShape} from '../src/lib/rules/integration/spellTargeting';
 import type {CombatEncounterData,GridTile} from '../src/types/pf2e';
 const geometryBoard={gridWidth:12,gridHeight:12} as CombatEncounterData;
@@ -389,6 +390,15 @@ assert.equal(spellAreaShape({targetType:'singleEnemy',rangeFt:30}),undefined);
  for(const shape of ['aoeCone','aoeLine','emanation'] as const)assert.deepEqual(hits(shape,15,[foe(6,2.5),foe(7,2.5)],shape==='emanation'?undefined:{x:9,y:5}),['6@2.5','7@2.5'],shape);
  const plateau=new Map<string,GridTile>([['12,5',{x:12,y:5,terrain:'open',elevationFt:20} as GridTile]]);
  assert.deepEqual(hits('aoeBurst',5,[foe(11,20),foe(11,0)],{x:12,y:5},caster,60,plateau),['11@20']);
+ // A cylinder stands on the ground as tall as its text says, in its circle of squares.
+ for(const [name,tall] of [['Flame Strike',40],['Scouring Pulse',60]] as const){
+  const spell=resolveSpellEntry(name,5,'divine',9),strike=(foes:Foe[],aim={x:12,y:5})=>spellAreaTargets(resolveSpellArea(spell,caster,aim,120,big,openGeometry)!,foes,'c').map(f=>f.id);
+  assert.deepEqual([spell.manualOnly,spell.areaHeightFt,spell.areaRadiusFt],[false,tall,10],name);
+  assert.deepEqual(strike([foe(12,0),foe(13,tall-5),foe(13,tall),foe(14,0)]),['12@0','13@'+(tall-5)],name);
+  assert.deepEqual(strike([foe(12,0),foe(11,-5),foe(13,tall-5)]),['12@0','11@-5'],name+' reaches down, and is no taller for it');
+  assert.deepEqual(strike([foe(12,tall+20),foe(13,0),foe(13,30)]),['12@'+(tall+20),'13@30'],name+' is lifted only as far as its aim');
+ }
+ assert.equal(resolveSpellEntry('Fireball',3,'arcane',5).areaHeightFt,undefined);
  // An older actor without a height is caught by its squares, as before.
  assert.deepEqual(hits('aoeBurst',5,[{id:'plain',x:12,y:5,defeated:false}],{x:12,y:5},caster,60),['plain']);
 }

@@ -181,6 +181,8 @@ export interface AreaVolume {
   floorFt?: number;
   /** Farthest the center of a burst may be from its caster. */
   center?: { from: Footprint; rangeFt: number };
+  /** A burst that is a cylinder instead of a sphere: how tall it stands. */
+  tallFt?: number;
   /** A shape with a height of its own, judged by its owner. */
   anyHeight?: true;
 }
@@ -202,6 +204,7 @@ export function areaAimHeight(area: AreaVolume, actors: readonly AreaActor[]): n
 }
 /** Whether any part of a creature's space is inside the area, counting height.
  * - Burst: a sphere around the corner, at the height aimed at.
+ * - Cylinder: straight up from the ground, or from the lowest creature in it, but always as high as the aim.
  * - Emanation: from every side of the caster's space, up and down too.
  * - Cone: 45 degrees either side of level, or tilted by 45 degrees when the aim is above or below that.
  * - Line: 5 feet thick, straight at the aim. Going down it stops at the aimed height and runs on level. */
@@ -215,6 +218,11 @@ export function areaCatches(area: AreaVolume, c: AreaActor, actors: readonly Are
   if (area.anyHeight || c.zFt === undefined) return true;
   if (area.shape === 'emanation') return inside.some((p) => joinFt(stepsFromSpaceFt(origin.x, origin.y, n, p.x, p.y), Math.abs(up)) <= sizeFt);
   const height = areaAimHeight(area, actors);
+  if (area.shape === 'burst' && area.tallFt) {
+    const there = actors.filter((a) => !a.defeated && a.zFt !== undefined && footprintCells(a).some((p) => area.cells.has(tileKey(p.x, p.y))));
+    const foot = Math.max(Math.min(area.floorFt ?? height, height, ...there.map((a) => a.zFt!)), height + 5 - area.tallFt);
+    return c.zFt < foot + area.tallFt && c.zFt + 5 * footprintWidth(c) > foot;
+  }
   if (area.shape === 'burst') {
     const below = height - c.zFt - 5 * footprintWidth(c), gap = Math.max(0, c.zFt - height, below);
     return inside.some((p) => joinFt(stepsFromPointFt(aim.x, aim.y, p.x, p.y), 5 * (Math.floor(gap / 5) + 1)) <= sizeFt);

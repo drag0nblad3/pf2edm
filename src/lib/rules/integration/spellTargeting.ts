@@ -7,7 +7,7 @@ import {checkCreatureLine} from '../combat/visibility';
 import {areaCatches,type AreaVolume} from '../combat/areaGeometry';
 type Point={x:number;y:number;zFt?:number;size?:string;spaceSquares?:number}&ContainmentCarrier;
 type Shape='burst'|'cone'|'line'|'emanation';
-type GeometrySpell=Pick<SpellEntry,'targetType'|'rangeFt'|'areaRadiusFt'>;
+type GeometrySpell=Pick<SpellEntry,'targetType'|'rangeFt'|'areaRadiusFt'|'areaHeightFt'>;
 export interface SpellArea extends AreaVolume {origin:Point;aim:Point;cells:Set<string>}
 export function spellAreaShape(spell:GeometrySpell):Shape|undefined{
  switch(spell.targetType){
@@ -41,7 +41,7 @@ export function resolveSpellArea(spell:GeometrySpell,caster:Point,aim:Point|unde
  const floorFt=getTileElevationFt(aim.x,aim.y,tileMap);
  if(shape==='burst'){
    if(!validateSpellPoint(caster,aim,rangeFt,encounter,tileMap).ok)return;
-   return {shape,sizeFt,origin:aim,aim,floorFt,center:{from:placed(caster),rangeFt},cells:getBurstCells(aim.x,aim.y,sizeFt,encounter,tileMap)};
+   return {shape,sizeFt,origin:aim,aim,floorFt,center:{from:placed(caster),rangeFt},...(spell.areaHeightFt?{tallFt:spell.areaHeightFt}:{}),cells:getBurstCells(aim.x,aim.y,sizeFt,encounter,tileMap)};
  }
  const n=footprintWidth(caster);
  if(aim.x>=caster.x&&aim.x<caster.x+n&&aim.y>=caster.y&&aim.y<caster.y+n)return;
