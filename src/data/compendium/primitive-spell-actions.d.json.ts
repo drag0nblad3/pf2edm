@@ -42,6 +42,8 @@ export interface Program {
   focus: boolean;
   legacy?: boolean;
   lightCounteraction?: string;
+  /** A benefit that ties its recipient to one other creature. */
+  linkedCondition?: boolean;
   linkedRecipient?: string;
   livingRecipientOnly?: boolean;
   manualAreaSaves?: boolean;

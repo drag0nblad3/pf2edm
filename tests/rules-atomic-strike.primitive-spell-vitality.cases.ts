@@ -7,6 +7,10 @@ import {directCaster,spellHero,saveEnemy,spellGeometry} from './rules-atomic-str
 import {resolveSpellEntry as resolvePrimitiveSpell} from '../src/lib/pf2eCompendium';
 import {primitiveSpellRow} from '../src/lib/rules/integration/primitiveSpellBinding';
 import {primitiveCastChoices} from '../src/lib/compendium/primitiveSpellDisplay';
+import {getEffectiveAC} from '../src/lib/combatEngine';
+import {originScopedCheckModifiers} from '../src/lib/rules/integration/combatConditionModifiers';
+import {settlePainLinks} from '../src/lib/rules/integration/nativePrimitiveLinkedCondition';
+import {sustainConditionChoices} from '../src/lib/rules/integration/combatSustain';
 import {decideEnemyAction} from '../src/lib/rules/combat/enemyAI';
 import {creatureDistanceFt} from '../src/lib/rules/combat/gridGeometry';
 import {planGroundMovement} from '../src/lib/rules/integration/groundMovement';
@@ -241,6 +245,40 @@ import {resolvePsiAcquisition} from '../src/lib/rules/spellcasting/psychicAcquis
  const geometry={encounter:spellGeometry.encounter,tileMap:spellGeometry.tileMap,strike:{...spellGeometry,turnOwnerId:afraid.id}};
  assert.equal(planGroundMovement([caster,afraid],afraid.id,'stride',run.destX!,run.destY!,geometry).route,'resolver');
  assert.notEqual(planGroundMovement([caster,afraid],afraid.id,'stride',caster.x+1,caster.y,geometry).route,'resolver');
+}
+
+// Forbidding Ward names an ally and an enemy: +1 status to AC and saves against that enemy alone.
+// Spirit Link moves Hit Points from its caster now and at each of the caster's turns.
+{
+ const ward=resolvePrimitiveSpell('Forbidding Ward',0,'divine',4),link=resolvePrimitiveSpell('Spirit Link',2,'divine',4);
+ const caster={...spellHero,level:4,heroPoints:0,actionsRemaining:3,tempHp:5,currentHp:20,maxHp:20,conditions:[],resistances:[],spellcasters:[{...directCaster,tradition:'divine' as const,slotsMax:{2:2},slotsUsed:{},spells:[ward,link]}]};
+ const ally={...spellHero,id:'linked-ally',sourceCharacterId:'linked-ally',x:caster.x,y:caster.y+1,currentHp:7,maxHp:20,conditions:[],spellcasters:[]};
+ const foe={...saveEnemy,conditions:[]},other={...foe,id:'other-foe',x:foe.x+1};
+ const initial=initialCombatantSnapshot([caster,ally,foe,other]),options=buildCastOptions(caster);
+ const cast=(name:string,rank:number,targetId:string,programChoice?:string)=>{
+  const option=options.find(o=>o.spell.name===name)!;assert.equal(option.spell.manualOnly,false,name);
+  const request=compiledEffectSpellRequest('tie-'+name+targetId,{actorId:caster.id,optionKey:option.key,rank,actionCost:2,...(programChoice?{programChoice}:{})},targetId);
+  if(!previewCompiledEffectSpell(initial,request,spellGeometry).allowed)return;
+  const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>{throw Error(name+' rolled');}});
+  assert.equal(result.status,'completed',JSON.stringify(result));return result.status==='completed'?result.snapshot.state:undefined;
+ };
+ for(const wrong of [undefined,ally.id,'nobody'])assert.equal(cast('Forbidding Ward',0,ally.id,wrong),undefined,'an enemy must be named');
+ assert.equal(cast('Forbidding Ward',0,caster.id,foe.id),undefined,'the ward is for an ally');
+ const warded=cast('Forbidding Ward',0,ally.id,foe.id)!;
+ const ac=(state:readonly Combatant[],attacker:Combatant)=>getEffectiveAC(state[1],attacker,[...state],spellGeometry.tileMap).ac;
+ assert.equal(ac(warded,foe),ac(initial.state,foe)+1);assert.equal(ac(warded,other),ac(initial.state,other));
+ const save=(against:string)=>originScopedCheckModifiers(warded[1],'will',against).reduce((n,m)=>n+m.value,0);
+ assert.equal(save(foe.id),1);assert.equal(save(other.id),0);
+ const kept=sustainConditionChoices(tickConditionDurations([...warded],[caster.id],'end').combatants,caster.id);
+ assert.deepEqual(kept.map(k=>k.name),['Forbidding Ward']);
+ assert.equal(cast('Spirit Link',2,caster.id),undefined);
+ const linked=cast('Spirit Link',2,ally.id)!;
+ assert.deepEqual([linked[0].currentHp,linked[0].tempHp,linked[1].currentHp],[16,5,11],'4 Hit Points at rank 2, past temporary Hit Points');
+ const later=settlePainLinks([{...linked[0]},{...linked[1],currentHp:18},...linked.slice(2)],caster.id);
+ assert.deepEqual([later[0].currentHp,later[1].currentHp],[14,20],'never more than the ally is missing');
+ assert.equal(settlePainLinks([...linked],ally.id)[1].currentHp,11,"only at the caster's turn");
+ const spent=settlePainLinks([{...linked[0],currentHp:3},...linked.slice(1)],caster.id);
+ assert.equal(spent[0].currentHp,0);assert.equal(spent[1].conditions.some(c=>c.name==='Spirit Link'),false,'it ends when the caster falls');
 }
 
 // Explicit selected damage defense: one cast, one slot, two allied recipients.

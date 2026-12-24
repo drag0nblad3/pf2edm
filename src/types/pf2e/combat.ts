@@ -228,6 +228,8 @@ export type ConditionName =
   | 'Created Armor'
   | 'Suppressed Effect'
   | 'Spiritual Armament'
+  | 'Forbidding Ward'
+  | 'Spirit Link'
   /** A timed or Escape-bound effect of an item on a creature: its check modifiers
    * or Speed penalty are all it does. */
   | 'Item Effect'
@@ -266,6 +268,8 @@ export interface ConditionInstance {
   magicalSleep?:true;
   /** Conditions held back until this one ends; their own clocks stand still. */
   suppressed?: ConditionInstance[];
+  /** Its caster's Hit Points pass to the holder at the start of the caster's turns. */
+  painLink?: true;
   /** The spell attack its holder repeats by Sustaining this effect. */
   repeatCast?: {sourceId:string;rank:number;casterIndex:number;choice:string;tradition:import('./spells').SpellEntry['tradition']};
   attackWard?: import('../../lib/rules/integration/attackWard').AttackWard;

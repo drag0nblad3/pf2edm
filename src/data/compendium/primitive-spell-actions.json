@@ -175627,6 +175627,298 @@
    }
   },
   {
+   "sourceId": "spells:RA7VKcen3p56rVyZ",
+   "sourceFingerprint": "59921a2d100d71836219c3de15fe3ba6532ef9eb76fbd6e495c69cfcaf56c03d",
+   "name": "Forbidding Ward",
+   "publication": "Pathfinder Player Core",
+   "baseRank": 0,
+   "cost": 2,
+   "rangeFt": 30,
+   "cantrip": true,
+   "focus": false,
+   "traits": [
+    "cantrip",
+    "concentrate",
+    "manipulate"
+   ],
+   "traditions": [
+    "divine",
+    "occult"
+   ],
+   "target": "ally",
+   "targetText": "1 ally and 1 enemy",
+   "linkedCondition": true,
+   "secondaryRecipient": "enemy",
+   "profiles": {
+    "1": [
+     {
+      "primitive": "effect.linked-condition",
+      "input": {
+       "recipient": "recipient",
+       "kind": "foe-ward",
+       "value": 1,
+       "rounds": 10,
+       "sustained": true
+      }
+     }
+    ],
+    "2": [
+     {
+      "primitive": "effect.linked-condition",
+      "input": {
+       "recipient": "recipient",
+       "kind": "foe-ward",
+       "value": 1,
+       "rounds": 10,
+       "sustained": true
+      }
+     }
+    ],
+    "3": [
+     {
+      "primitive": "effect.linked-condition",
+      "input": {
+       "recipient": "recipient",
+       "kind": "foe-ward",
+       "value": 1,
+       "rounds": 10,
+       "sustained": true
+      }
+     }
+    ],
+    "4": [
+     {
+      "primitive": "effect.linked-condition",
+      "input": {
+       "recipient": "recipient",
+       "kind": "foe-ward",
+       "value": 1,
+       "rounds": 10,
+       "sustained": true
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "effect.linked-condition",
+      "input": {
+       "recipient": "recipient",
+       "kind": "foe-ward",
+       "value": 1,
+       "rounds": 10,
+       "sustained": true
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "effect.linked-condition",
+      "input": {
+       "recipient": "recipient",
+       "kind": "foe-ward",
+       "value": 2,
+       "rounds": 10,
+       "sustained": true
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "effect.linked-condition",
+      "input": {
+       "recipient": "recipient",
+       "kind": "foe-ward",
+       "value": 2,
+       "rounds": 10,
+       "sustained": true
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "effect.linked-condition",
+      "input": {
+       "recipient": "recipient",
+       "kind": "foe-ward",
+       "value": 2,
+       "rounds": 10,
+       "sustained": true
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "effect.linked-condition",
+      "input": {
+       "recipient": "recipient",
+       "kind": "foe-ward",
+       "value": 2,
+       "rounds": 10,
+       "sustained": true
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "effect.linked-condition",
+      "input": {
+       "recipient": "recipient",
+       "kind": "foe-ward",
+       "value": 2,
+       "rounds": 10,
+       "sustained": true
+      }
+     }
+    ]
+   }
+  },
+  {
+   "sourceId": "spells:yHujiDQPdtXW797e",
+   "sourceFingerprint": "7c1a338e20d5174b9332565dd14e3f05ea0327b1c1075089f06f335f41236484",
+   "name": "Spirit Link",
+   "publication": "Pathfinder Player Core",
+   "baseRank": 1,
+   "cost": 2,
+   "rangeFt": 30,
+   "cantrip": false,
+   "focus": false,
+   "traits": [
+    "concentrate",
+    "healing",
+    "manipulate",
+    "spirit"
+   ],
+   "traditions": [
+    "divine",
+    "occult"
+   ],
+   "target": "ally",
+   "targetText": "1 willing creature",
+   "linkedCondition": true,
+   "profiles": {
+    "1": [
+     {
+      "primitive": "effect.linked-condition",
+      "input": {
+       "recipient": "recipient",
+       "kind": "pain-link",
+       "value": 2,
+       "rounds": 100,
+       "sustained": false
+      }
+     }
+    ],
+    "2": [
+     {
+      "primitive": "effect.linked-condition",
+      "input": {
+       "recipient": "recipient",
+       "kind": "pain-link",
+       "value": 4,
+       "rounds": 100,
+       "sustained": false
+      }
+     }
+    ],
+    "3": [
+     {
+      "primitive": "effect.linked-condition",
+      "input": {
+       "recipient": "recipient",
+       "kind": "pain-link",
+       "value": 6,
+       "rounds": 100,
+       "sustained": false
+      }
+     }
+    ],
+    "4": [
+     {
+      "primitive": "effect.linked-condition",
+      "input": {
+       "recipient": "recipient",
+       "kind": "pain-link",
+       "value": 8,
+       "rounds": 100,
+       "sustained": false
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "effect.linked-condition",
+      "input": {
+       "recipient": "recipient",
+       "kind": "pain-link",
+       "value": 10,
+       "rounds": 100,
+       "sustained": false
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "effect.linked-condition",
+      "input": {
+       "recipient": "recipient",
+       "kind": "pain-link",
+       "value": 12,
+       "rounds": 100,
+       "sustained": false
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "effect.linked-condition",
+      "input": {
+       "recipient": "recipient",
+       "kind": "pain-link",
+       "value": 14,
+       "rounds": 100,
+       "sustained": false
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "effect.linked-condition",
+      "input": {
+       "recipient": "recipient",
+       "kind": "pain-link",
+       "value": 16,
+       "rounds": 100,
+       "sustained": false
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "effect.linked-condition",
+      "input": {
+       "recipient": "recipient",
+       "kind": "pain-link",
+       "value": 18,
+       "rounds": 100,
+       "sustained": false
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "effect.linked-condition",
+      "input": {
+       "recipient": "recipient",
+       "kind": "pain-link",
+       "value": 20,
+       "rounds": 100,
+       "sustained": false
+      }
+     }
+    ]
+   }
+  },
+  {
    "sourceId": "spells:WPu3UE3kTXSLqO40",
    "sourceFingerprint": "7a4ca9171ac9d3466579878b99aa09ad9065381717a10dd622507b8bf0b02eb6",
    "name": "Spiritual Armament",

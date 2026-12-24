@@ -153,3 +153,25 @@ export function sustainedAttackRows(sources,excluded,fingerprint,variantRow){
   return [{...variantRow(s,review,{cantrip:false,focus:sys.traits.value.includes('focus'),traits:sys.traits.value,cost:Number(sys.time.value),baseRank:sys.level.value,attack:true}),sustainRepeat:{rounds:10},weaponEcho:true}];
  });
 }
+
+/** Spells that tie their recipient to one other creature: Forbidding Ward's
+ * bonus against an enemy and Spirit Link's shared Hit Points. */
+export function linkedConditionRows(sources,excluded,fingerprint,checkProgram){
+ const ward=/^<p>[^.]+\.\s*The target ally gains a \+(\d+) status bonus to Armor Class and saving throws against the target enemy's attacks, spells, and other effects\.<\/p>\s*<p>@UUID\[[^\]]+\]<\/p>\s*<hr \/>\s*<p><strong>Heightened \((\d+)th\)<\/strong> The status bonus increases to \+(\d+)\.<\/p>$/;
+ const link=/^<p>[^.]+\. When you Cast this Spell and at the start of each of your turns, if the target is below maximum Hit Points, it regains (\d+) Hit Points \(or the difference between its current and maximum Hit Points, if that's lower\)\. You lose as many Hit Points as the target regained\.<\/p>\s*<p>This is a spiritual transfer, so no effects apply that would increase the Hit Points the target regains or decrease the Hit Points you lose\..*While the duration persists, you gain no benefit from regeneration or fast healing\. You can Dismiss this spell, and if you're ever at 0 Hit Points, <em>spirit link<\/em> ends automatically\.<\/p>\s*<hr \/>\s*<p><strong>Heightened \(\+1\)<\/strong> The number of Hit Points transferred each time increases by (\d+)\.<\/p>$/s;
+ return [...sources.values()].flatMap(s=>{
+  const sys=s.system,html=sys?.description?.value??'';
+  if(s.type!=='spell'||s.parentId!==null||excluded.has(s.id)||!s.publication.remaster)return [];
+  const w=ward.exec(html),l=link.exec(html);
+  if(!w&&!l)return [];
+  const cantrip=sys.traits.value.includes('cantrip'),baseRank=sys.level.value,range=/^(\d+) feet$/.exec(sys.range.value),rounds={'1 minute':10,'10 minutes':100}[sys.duration.value];
+  if(!range||!rounds||sys.defense||sys.area||!/^[123]$/.test(String(sys.time.value))||w&&(!sys.duration.sustained||sys.target.value!=='1 ally and 1 enemy')||l&&(sys.duration.sustained||sys.target.value!=='1 willing creature'||Object.values(sys.damage)[0].formula!==l[1]||Object.values(sys.heightening.damage)[0]!==l[2]))throw Error('Unread linked spell '+s.id);
+  const profiles={};
+  for(let rank=baseRank;rank<=10;rank++){
+   const program=[{primitive:'effect.linked-condition',input:{recipient:'recipient',kind:w?'foe-ward':'pain-link',value:w?Number(rank>=Number(w[2])?w[3]:w[1]):Number(l[1])+(rank-baseRank)*Number(l[2]),rounds,sustained:!!w}}];
+   checkProgram(program,s.id,rank);profiles[String(rank)]=program;
+  }
+  return [{sourceId:s.id,sourceFingerprint:fingerprint(s),name:s.name,publication:s.publication.title,baseRank:cantrip?0:baseRank,cost:Number(sys.time.value),rangeFt:Number(range[1]),cantrip,focus:false,traits:sys.traits.value,traditions:sys.traits.traditions,
+   target:'ally',targetText:sys.target.value,linkedCondition:true,...(w?{secondaryRecipient:'enemy'}:{}),profiles}];
+ });
+}
