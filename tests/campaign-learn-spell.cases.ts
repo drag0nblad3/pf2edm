@@ -27,6 +27,8 @@ assert.equal(failed.treasuryGp,99);
 assert.equal(prepareLearnSpell(failed,wizard.id,option.sourceId,()=>20,'2026-12-09'),undefined);
 assert.ok(spellLearningChoices({...failed.roster[0],level:4}).some(s=>s.sourceId===option.sourceId));
 assert.equal(spellLearningChoices({...wizard,className:'Sorcerer'}).length,0);
+// OGL spells can be learned unless an ORC spell replaced them.
+{const names=spellLearningChoices({...wizard,level:4}).map(s=>s.name);for(const legacy of ['Snowball','Negate Aroma'])assert.ok(names.includes(legacy),legacy);for(const replaced of ['Shocking Grasp','Ray of Frost','Acid Splash'])assert.ok(!names.includes(replaced),replaced);}
 assert.equal(prepareLearnSpell({...campaign,treasuryGp:0},wizard.id,option.sourceId,()=>{throw Error('unfunded attempt');},'2026-12-09'),undefined);
 
 import {createStarterRoster} from '../src/data/characterBuilder/iconics/roster/starter';

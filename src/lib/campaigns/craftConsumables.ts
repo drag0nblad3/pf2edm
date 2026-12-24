@@ -59,7 +59,7 @@ const potions=new Set([
  'equipment:e0vSAQfxhHauiAoD',
 ]);
 export function reviewedCraftConsumable(source:EquipmentRecord|undefined,id:string):ConsumableItem|undefined{
- if(!source||!source.rm||source.ra!=='common'||!['ORC','OGL'].includes(source.license)||source.l>5||
+ if(!source||source.ra!=='common'||!['ORC','OGL'].includes(source.license)||source.l>5||
   source.pricePer!==1||!source.t.includes('consumable')||source.t.includes('infused'))return;
  const base={id,name:source.n,quantity:1,usedThisSession:0,equipmentSourceId:source.id,itemLevel:source.l,traits:source.t,priceGp:equipmentUnitPrice(source)};
  if(bombs.has(source.id)&&source.t.includes('alchemical')){

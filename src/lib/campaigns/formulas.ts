@@ -47,7 +47,7 @@ export function ownsRunicCrafter(pc:CharacterSheet){
  const edge=classLevelFeatureRequirements('Runesmith',2)?.find(e=>e.identityResolved&&e.sourceId===RUNIC_CRAFTER);
  return !!edge&&pc.feats?.filter(f=>f.id==='class-edge:'+edge.classId+':'+edge.edge&&f.publishedFeatSourceId===RUNIC_CRAFTER&&f.category==='Feature'&&f.level===2&&f.actions==='passive'&&(!f.sourceLink||f.sourceLink.documentId===RUNIC_CRAFTER&&f.sourceLink.revision===characterSourceRevision)).length===1;
 }
-const admittedRune=(item:EquipmentRecord)=>item.type==='equipment'&&item.rm&&['ORC','OGL'].includes(item.license)&&item.t.includes('magical')&&!!item.usage?.startsWith('etched-onto-');
+const admittedRune=(item:EquipmentRecord)=>item.type==='equipment'&&['ORC','OGL'].includes(item.license)&&item.t.includes('magical')&&!!item.usage?.startsWith('etched-onto-');
 const propertyRune=(item:EquipmentRecord)=>admittedRune(item)&&!fundamentalRunes.has(item.id)&&/(armor|weapon)$|weapon-/.test(item.usage??'');
 /** Runic Crafter memorizes equipment rune formulas, not its separate runic repertoire. */
 export function memorizesRuneFormula(pc:CharacterSheet,item:EquipmentRecord):boolean{
@@ -80,7 +80,7 @@ function ownsGrantRow(pc:CharacterSheet,g:GrantRow){
 function automaticFormula(pc:CharacterSheet,item:EquipmentRecord){
  return GRANTS.some(g=>{const a=g.automatic;if(!a||!ownsGrantRow(pc,g))return false;
   if(a.items)return a.items.includes(item.id);
-  return item.rm&&item.ra==='common'&&(!a.sourceBook||item.src===a.sourceBook)&&(a.traits??[]).every(t=>item.t.includes(t))&&(!a.maxLevelIsCharacterLevel||item.l<=pc.level);});
+  return item.ra==='common'&&(!a.sourceBook||item.src===a.sourceBook)&&(a.traits??[]).every(t=>item.t.includes(t))&&(!a.maxLevelIsCharacterLevel||item.l<=pc.level);});
 }
 export type FormulaPool={key:string;source:string;count:number;chosen:string[];allowUncommon?:boolean;eligible:(item:EquipmentRecord)=>boolean};
 export function formulaGrantPools(pc:CharacterSheet):FormulaPool[]{
@@ -107,7 +107,7 @@ export function formulaGrantPools(pc:CharacterSheet):FormulaPool[]{
    for(const at of levels){
     const key=g.feat+'#'+spec.id+(at===undefined?'':'-'+at);
     const min=at!==undefined&&spec.exactLevel?at:spec.level,max=at??spec.maxLevel??spec.level;
-    pools.push({key,source:g.name,count:spec.count,chosen:pc.grantedFormulas?.[key]??[],allowUncommon:spec.allowUncommon,eligible:item=>item.rm&&['ORC','OGL'].includes(item.license)&&(item.ra==='common'||spec.allowUncommon===true&&item.ra==='uncommon')&&
+    pools.push({key,source:g.name,count:spec.count,chosen:pc.grantedFormulas?.[key]??[],allowUncommon:spec.allowUncommon,eligible:item=>['ORC','OGL'].includes(item.license)&&(item.ra==='common'||spec.allowUncommon===true&&item.ra==='uncommon')&&
      (spec.traits??[]).every(t=>item.t.includes(t))&&(!spec.anyTraits||spec.anyTraits.some(t=>item.t.includes(t)))&&
      (min===undefined||item.l>=min)&&(max===undefined||item.l<=max)});
    }
@@ -134,7 +134,7 @@ const mundane=new Set(['weapon','armor','shield','ammo','equipment','backpack'])
 const nonMundane=new Set(['magical','alchemical','arcane','divine','occult','primal','invested','precious','artifact']);
 /** Formulas a merchant sells: common published items the Craft activity can make. */
 function sellable(item:EquipmentRecord){
- return item.rm&&['ORC','OGL'].includes(item.license)&&item.ra==='common'&&formulaPriceCopper(item.l)!==undefined&&
+ return ['ORC','OGL'].includes(item.license)&&item.ra==='common'&&formulaPriceCopper(item.l)!==undefined&&
   (mundane.has(item.type)&&item.t.every(t=>!nonMundane.has(t))||!!reviewedCraftConsumable(item,'craft-preview'));
 }
 export type FormulaOffer={sourceId:string;name:string;level:number;priceCopper:number;memorized:boolean};

@@ -45,8 +45,7 @@ const item:ConsumableItem={id:'healing-elixir',name:'Test elixir',category:'elix
 const actor:Combatant={...hero,saves:{fortitude:5,reflex:4,will:3},currentHp:10,maxHp:30,tempHp:0,actionsRemaining:3,conditions:[],consumables:[item],heldWeaponHands:{},heldItemHands:{'owned-elixir':1},carriedItems:[{id:'owned-elixir',name:item.name,hands:1,drawAllowed:true,consumableId:item.id}],freeHands:1,attacksThisTurn:2};
 const geometry={...defensiveGeometry.strike!,turnOwnerId:actor.id};
 
-// Ordinary one-action tea effects use the owned drink route; the OGL-only
-// archive rows are not admitted in the playable equipment catalog.
+// Ordinary one-action tea effects use the owned drink route.
 for(const [suffix,seconds,kind] of [
  ['n5xlR7ApXgfJRkbF',3600,'sleep'],
  ['Cz0XxRVMma7cllCd',3600,'mental'],

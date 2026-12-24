@@ -230,9 +230,9 @@ export const nodes: Record<string, SessionNode> = {
         setsFlagOnSolve: 's2_vaelen_safe_opened',
         solveNarration: "The five chimes ring in sympathy with Vaelen’s ward. The mahogany panel opens, revealing Ghost Oil and the silver locket.",
         lootReward: {
-          name: 'Ghost Oil & Vaelen Heirloom Locket',
+          name: 'Ghost Oil',
           gpValue: 14,
-          description: 'Optional secret cache from House Vaelen’s foyer; Ghost Oil lets weapons strike incorporeal foes cleanly.',
+          description: 'Optional secret cache from House Vaelen’s foyer, wrapped around the Vaelen heirloom locket. For 1 minute, your melee weapon strikes incorporeal foes cleanly, but it cannot harm creatures that have a body.',
         },
       },
       nextNodeId: 'node-s2-upper-house-combat',
