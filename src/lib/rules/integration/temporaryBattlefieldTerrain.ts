@@ -7,6 +7,7 @@ import {advanceDuration,isValidDurationEvent,isValidEffectDuration,type Duration
 import {lowerReviewedDuration} from '../effects/reviewedDurationTranslation';
 import {isReviewedAmountFormula} from './reviewedPrimitiveValues';
 import {boundSpellArea,type SpellAreaBinding} from '../imports/compiledSpellAreas';
+import {compiledSnare} from '../effects/compiledSnares';
 import type {TransactionReceipt} from '../core/transactions';
 import {equalJson,isJson,isRecord} from '../core/predicates';
 
@@ -28,6 +29,8 @@ export interface TemporaryTerrainPolicy {
  readonly balance?:TerrainBalancePolicy;
  /** A cloud (smoke): creatures inside are concealed and everything is concealed to them. */
  readonly concealment?:true;
+ /** No light enters these squares, and the squares around them are dim. */
+ readonly darkness?:true;
  /** Creatures that meet the area save against this spell (creatureSaveAuras.ts). */
  readonly contact?:SpellAreaBinding;
  readonly duration:{readonly boundary:'start'|'end';readonly owner:'origin'|'recipient';readonly turn:'next'}|{readonly value:number;readonly unit:'round'};
@@ -49,6 +52,7 @@ export interface TemporaryTerrainGrant {
  readonly damage?:TerrainDamagePolicy;
  readonly balance?:TerrainBalancePolicy;
  readonly concealment?:true;
+ readonly darkness?:true;
  readonly contact?:SpellAreaBinding;
  readonly saveDC?:number;
  readonly sourceTraits?:readonly string[];
@@ -105,7 +109,7 @@ export function bindTemporaryTerrain(policy:TemporaryTerrainPolicy,owner:{id:str
  board:Board,tiles:Map<string,GridTile>,cells:readonly {x:number;y:number}[],context:DurationBindingContext):TemporaryTerrainGrant{
  if(!validId(owner.id)||!validId(owner.sourceId)||!validTraits(owner.sourceTraits)||!validId(board.id)||!int(board.gridWidth)||!int(board.gridHeight)||board.gridWidth<1||board.gridHeight<1||
   context.clock.kind!=='combat'||context.clock.encounterId!==board.id||!validId(context.originId)||!['target-space','target-and-adjacent','cast-area'].includes(policy.anchor)||typeof policy.difficult!=='boolean'||
-  !policy.difficult&&!policy.damage&&!policy.balance&&!policy.contact&&policy.concealment!==true||!validContact(policy.contact,owner.sourceId)||policy.contact&&policy.anchor!=='cast-area'||policy.concealment!==undefined&&policy.concealment!==true||!validDamage(policy.damage)||!validBalance(policy.balance)||(needsDC(policy)?!validDC(owner.saveDC):owner.saveDC!==undefined)||
+  !policy.difficult&&!policy.damage&&!policy.balance&&!policy.contact&&policy.concealment!==true&&policy.darkness!==true||!validContact(policy.contact,owner.sourceId)||policy.contact&&policy.anchor!=='cast-area'||policy.concealment!==undefined&&policy.concealment!==true||!validDamage(policy.damage)||!validBalance(policy.balance)||(needsDC(policy)?!validDC(owner.saveDC):owner.saveDC!==undefined)||
   !cells.length||cells.length>512||cells.some(c=>!inside(c,board)||tiles.get(tileKey(c.x,c.y))?.terrain==='wall')||
   new Set(cells.map(c=>tileKey(c.x,c.y))).size!==cells.length)throw Error('Invalid temporary terrain authority or geometry');
  if(policy.anchor==='cast-area'&&'owner' in policy.duration&&policy.duration.owner!=='origin')throw Error('Area clock requires origin or separately reviewed recipient');
@@ -119,7 +123,7 @@ export function bindTemporaryTerrain(policy:TemporaryTerrainPolicy,owner:{id:str
  const ground=terrainGround(cells,tiles),place=areaMoves(policy)&&owner.place?{place:{x:owner.place.x,y:owner.place.y}}:{};
  if(!validPlace({...policy,...place,cells:ground}))throw Error('An area that moves needs the point it was aimed at');
  return {id:owner.id,sourceId:owner.sourceId,originId:context.originId,encounterId:board.id,cells:ground,difficult:policy.difficult,
-  ...(policy.damage?{damage:policy.damage}:{}),...(policy.balance?{balance:{...policy.balance}}:{}),...(policy.concealment?{concealment:true as const}:{}),...(policy.contact?{contact:{...policy.contact}}:{}),...(owner.saveDC!==undefined?{saveDC:owner.saveDC}:{}),...(owner.sourceTraits?.length?{sourceTraits:[...owner.sourceTraits]}:{}),duration,...(sustain?{sustain}:{}),...place};
+  ...(policy.damage?{damage:policy.damage}:{}),...(policy.balance?{balance:{...policy.balance}}:{}),...(policy.concealment?{concealment:true as const}:{}),...(policy.darkness?{darkness:true as const}:{}),...(policy.contact?{contact:{...policy.contact}}:{}),...(owner.saveDC!==undefined?{saveDC:owner.saveDC}:{}),...(owner.sourceTraits?.length?{sourceTraits:[...owner.sourceTraits]}:{}),duration,...(sustain?{sustain}:{}),...place};
 }
 /** The cells of an area as they lie, in reading order. */
 export function terrainGround(cells:readonly {x:number;y:number}[],tiles:Map<string,GridTile>):TemporaryTerrainCell[]{
@@ -129,7 +133,7 @@ export function terrainGround(cells:readonly {x:number;y:number}[],tiles:Map<str
 }
 function validateRoster(grants:readonly TemporaryTerrainGrant[],board:Board){
  if(new Set(grants.map(g=>g.id)).size!==grants.length||grants.some(g=>!validId(g.id)||!validId(g.sourceId)||!validId(g.originId)||g.encounterId!==board.id||
-   !isValidEffectDuration(g.duration)||g.duration.kind!=='turns'||g.duration.remaining>600||typeof g.difficult!=='boolean'||!g.difficult&&!g.damage&&!g.balance&&!g.contact&&g.concealment!==true||!validContact(g.contact,g.sourceId)||g.concealment!==undefined&&g.concealment!==true||
+   !isValidEffectDuration(g.duration)||g.duration.kind!=='turns'||g.duration.remaining>600||typeof g.difficult!=='boolean'||!g.difficult&&!g.damage&&!g.balance&&!g.contact&&g.concealment!==true&&g.darkness!==true||g.darkness!==undefined&&g.darkness!==true||!validContact(g.contact,g.sourceId)||g.concealment!==undefined&&g.concealment!==true||
    !validDamage(g.damage)||!validBalance(g.balance)||!validSustain(g)||!validPlace(g)||g.heightFt!==undefined&&(g.sourceId!=='kineticist:scorching-column'||g.heightFt!==30)||g.snow!==undefined&&(g.snow!==true||g.sourceId!=='kineticist:winters-clutch'||!g.difficult||!!g.damage)||!validTraits(g.sourceTraits)||(needsDC(g)?!validDC(g.saveDC):g.saveDC!==undefined)||!g.cells.length||g.cells.length>512||
    g.cells.some(c=>!inside(c,board)||!Number.isFinite(c.elevationFt))||new Set(g.cells.map(c=>tileKey(c.x,c.y))).size!==g.cells.length))
   throw Error('Invalid temporary terrain roster');
@@ -253,7 +257,7 @@ export function hasMovementTerrain(state:readonly Combatant[]){
 }
 /** Concealing clouds as derived visibility zones (never stored with map darkness). */
 export function terrainConcealmentZones(state:readonly Combatant[]):DarknessZone[]{
- return state.flatMap(c=>(c.temporaryTerrain??[]).filter(g=>g.concealment&&g.cells.length).map(g=>({id:'terrain:'+g.id,x:g.cells[0].x,y:g.cells[0].y,radiusFt:0,level:'dim' as const,concealCells:g.cells.map(cell=>tileKey(cell.x,cell.y))})));
+ return state.flatMap(c=>[...(c.temporaryTerrain??[]).filter(g=>g.darkness).flatMap(g=>g.cells.flatMap(({x,y},i)=>[{id:'terrain:'+g.id+':dim:'+i,x,y,radiusFt:5,level:'dim' as const,reducesOnly:true as const},{id:'terrain:'+g.id+':dark:'+i,x,y,radiusFt:0,level:'dark' as const}])),...(c.temporaryTerrain??[]).filter(g=>g.concealment&&g.cells.length).map(g=>({id:'terrain:'+g.id,x:g.cells[0].x,y:g.cells[0].y,radiusFt:0,level:'dim' as const,concealCells:g.cells.map(cell=>tileKey(cell.x,cell.y))}))]);
 }
 /** A cast-owned roster lives in the actor snapshot, not a mutable tile map.
  * The zone stays at its original cells as its owner moves or is defeated. */
@@ -284,16 +288,23 @@ export function advanceCombatTerrain(state:Combatant[],board:Board,events:readon
  });
 }
 
+const snareGrounds=(v:unknown):TemporaryTerrainGrant[]=>Array.isArray(v)?v.flatMap(snareGrounds):isRecord(v)?Object.entries(v).flatMap(([k,x])=>k==='snareGround'?[x as TemporaryTerrainGrant]:snareGrounds(x)):[];
 /** Checkpoint authority: committed cast receipts introduce fixed applications;
  * turn receipts may only retain, decrement or expire those applications.
  * Pending damage windows cannot publish a terrain change. */
 export function validateCombatTerrainHistory(state:readonly Combatant[],receipts:readonly TransactionReceipt[],board:Board|undefined,pending?:readonly Combatant[]){
- const relevant=state.some(a=>a.temporaryTerrain!==undefined)||pending?.some(a=>a.temporaryTerrain!==undefined)||receipts.some(r=>r.changes.some(c=>c.type==='primitive.native-terrain'||c.type===TERRAIN_SUSTAIN_CHANGE||Object.hasOwn(c.data,'terrainAfter')||Object.hasOwn(c.data,'terrainGrant')));
+ const relevant=state.some(a=>a.temporaryTerrain!==undefined)||pending?.some(a=>a.temporaryTerrain!==undefined)||receipts.some(r=>r.changes.some(c=>c.type==='primitive.native-terrain'||c.type===TERRAIN_SUSTAIN_CHANGE||Object.hasOwn(c.data,'terrainAfter')||Object.hasOwn(c.data,'terrainGrant')||Object.hasOwn(c.data,'snareGround')));
  if(!relevant)return;
  if(!board)throw Error('Terrain checkpoint requires authoritative battlefield');
  let active:TemporaryTerrainGrant[]=[];
  const same=(a:unknown,b:unknown)=>isJson(a)&&isJson(b)&&equalJson(a,b);
  for(const receipt of receipts)for(const change of receipt.changes){
+  // A snare lays its ground during a walk or a push, wherever that is recorded.
+  for(const grant of snareGrounds(change.data)){
+   const rule=compiledSnare(grant.sourceId)?.ground;
+   if(!rule||grant.difficult!==!!rule.difficult||(grant.darkness===true)!==!!rule.darkness||grant.damage||grant.balance||grant.contact||grant.concealment||grant.sustain||grant.saveDC!==undefined||grant.duration.actorId!==grant.originId||grant.duration.remaining>10)throw Error('Invalid snare ground history');
+   active=[...active,grant];validateRoster(active,board);
+  }
   if(change.type==='primitive.native-terrain'){
    const d=change.data,grant=d.grant as unknown as TemporaryTerrainGrant;
    const area=d.anchor==='cast-area',aim=receipt.request.choices?.areaAim;
