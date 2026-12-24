@@ -222,6 +222,7 @@ export type ConditionName =
   | 'Terrifying Resistance'
   | 'Consumable Effect'
   | 'Created Armor'
+  | 'Suppressed Effect'
   /** A timed or Escape-bound effect of an item on a creature: its check modifiers
    * or Speed penalty are all it does. */
   | 'Item Effect'
@@ -258,6 +259,8 @@ export interface ConditionInstance {
   /** Spell ward that makes attackers attempt a save before attacking its holder (Sanctuary). */
   /** Timed magical sleep wakes on damage without altering other unconscious grants. */
   magicalSleep?:true;
+  /** Conditions held back until this one ends; their own clocks stand still. */
+  suppressed?: ConditionInstance[];
   attackWard?: import('../../lib/rules/integration/attackWard').AttackWard;
   illumination?: import('../../lib/rules/integration/illumination').IlluminationGrant;
   /** Persistent affliction occurrence; only the carrier owns the lifecycle. */

@@ -111,3 +111,28 @@ export function compiledGroundRows(entries,sources,fingerprint,checkProgram){
    target:'area',targetText:sys.target.value,profiles,area:{type:target.shape,value:sys.area.value},areaTerrain:true,...(followups.length?{manualFollowups:followups}:{})}];
  });
 }
+
+/** Spells that counteract one effect imposing a condition from their list
+ * (Clear Mind, Sound Body, Sure Footing), read whole from their own text. The
+ * condition is the cast's choice. Anything else in the text refuses the spell. */
+export function conditionCounteractRows(sources,excluded,fingerprint,checkProgram){
+ const link=/@UUID\[Compendium\.pf2e\.conditionitems\.Item\.([A-Z][a-z]+)\](?:\{[^}]*\})?/g;
+ const names=list=>list.replace(link,'$1').split(/,\s*(?:and |or )?|\s+(?:and|or)\s+/).filter(Boolean).map(n=>n[0].toUpperCase()+n.slice(1));
+ const body=/^<p>[^.@]+\. Attempt to counteract an effect of your choice imposing one of these conditions on the target: ([^.]+(?:\.[^.\s][^.]*)*)\. If you (?:didn't|failed to) counteract the effect,? but you would have if its counteract rank were 2 lower, instead suppress the effect until the beginning of your next turn\. The effect's duration doesn't elapse while it's suppressed\.(?:<\/p>\s*<p>| )This spell can't counteract or suppress (?:curses, diseases, or conditions that are part of the target's normal state|conditions that are part of curses, diseases, or a natural state of the target)\.<\/p>$/;
+ const raise=/^<p><strong>Heightened \((\d+)th\)<\/strong> (?:Add (.+) to the list of conditions\.|As 4th rank, plus add (.+?)\.?)<\/p>$/;
+ return [...sources.values()].flatMap(s=>{
+  const sys=s.system,html=sys?.description?.value??'';
+  if(s.type!=='spell'||s.parentId!==null||excluded.has(s.id)||!html.includes('Attempt to counteract an effect of your choice imposing one of these conditions'))return [];
+  const [text,more]=html.split(/\s*<hr \/>\s*/),base=body.exec(text??''),steps=(more??'').split(/(?<=<\/p>)\s*/).filter(Boolean).map(l=>raise.exec(l));
+  if(!base||steps.some(x=>!x)||sys.target.value!=='1 willing creature'||sys.range.value!=='touch'||!/^[123]$/.test(String(sys.time.value))||sys.defense||sys.area||Object.keys(sys.damage??{}).length)throw Error('Unread condition counteract spell '+s.id);
+  const first=names(base[1]),added=new Map(steps.map(x=>[Number(x[1]),names(x[2]??x[3])])),fourth=added.get(4)??[];
+  const at=rank=>{const last=Math.max(0,...[...added.keys()].filter(r=>r<=rank));return [...new Set([...first,...(last>=4?fourth:[]),...(last>4?added.get(last):[])])];};
+  const key=n=>n.toLowerCase(),profiles={},baseRank=sys.level.value;
+  for(let rank=baseRank;rank<=10;rank++)profiles[String(rank)]={alternatives:Object.fromEntries(at(rank).map(n=>{
+   const program=[{primitive:'effect.counteract-condition',input:{recipient:'recipient',condition:n,suppresses:true}}];
+   checkProgram(program,s.id,rank);return [key(n),program];
+  }))};
+  return [{sourceId:s.id,sourceFingerprint:fingerprint(s),name:s.name,publication:s.publication.title,baseRank,cost:Number(sys.time.value),rangeFt:5,cantrip:false,focus:sys.traits.value.includes('focus'),traits:sys.traits.value,traditions:sys.traits.traditions,
+   target:'ally',targetText:sys.target.value,rangeText:'touch',castChoice:{alternatives:at(10).map(n=>({key:key(n),sourceLabel:n}))},targetRanks:Object.fromEntries(Array.from({length:11-baseRank},(_,i)=>[String(baseRank+i),1])),profiles}];
+ });
+}

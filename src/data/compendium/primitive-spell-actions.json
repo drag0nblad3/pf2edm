@@ -173501,6 +173501,2129 @@
     "value": 15
    },
    "areaTerrain": true
+  },
+  {
+   "sourceId": "spells:BCuHKrDeJ4eq53M6",
+   "sourceFingerprint": "57e89206a2c583bb7548c5dd99f69e10b1f0570241f2134a030f99b8c590dbdf",
+   "name": "Sure Footing",
+   "publication": "Pathfinder Player Core",
+   "baseRank": 2,
+   "cost": 2,
+   "rangeFt": 5,
+   "cantrip": false,
+   "focus": false,
+   "traits": [
+    "concentrate",
+    "healing",
+    "manipulate"
+   ],
+   "traditions": [
+    "divine",
+    "occult",
+    "primal"
+   ],
+   "target": "ally",
+   "targetText": "1 willing creature",
+   "rangeText": "touch",
+   "castChoice": {
+    "alternatives": [
+     {
+      "key": "clumsy",
+      "sourceLabel": "Clumsy"
+     },
+     {
+      "key": "grabbed",
+      "sourceLabel": "Grabbed"
+     },
+     {
+      "key": "paralyzed",
+      "sourceLabel": "Paralyzed"
+     },
+     {
+      "key": "immobilized",
+      "sourceLabel": "Immobilized"
+     },
+     {
+      "key": "slowed",
+      "sourceLabel": "Slowed"
+     },
+     {
+      "key": "restrained",
+      "sourceLabel": "Restrained"
+     },
+     {
+      "key": "petrified",
+      "sourceLabel": "Petrified"
+     },
+     {
+      "key": "stunned",
+      "sourceLabel": "Stunned"
+     }
+    ]
+   },
+   "targetRanks": {
+    "2": 1,
+    "3": 1,
+    "4": 1,
+    "5": 1,
+    "6": 1,
+    "7": 1,
+    "8": 1,
+    "9": 1,
+    "10": 1
+   },
+   "profiles": {
+    "2": {
+     "alternatives": {
+      "clumsy": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Clumsy",
+         "suppresses": true
+        }
+       }
+      ],
+      "grabbed": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Grabbed",
+         "suppresses": true
+        }
+       }
+      ],
+      "paralyzed": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Paralyzed",
+         "suppresses": true
+        }
+       }
+      ]
+     }
+    },
+    "3": {
+     "alternatives": {
+      "clumsy": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Clumsy",
+         "suppresses": true
+        }
+       }
+      ],
+      "grabbed": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Grabbed",
+         "suppresses": true
+        }
+       }
+      ],
+      "paralyzed": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Paralyzed",
+         "suppresses": true
+        }
+       }
+      ]
+     }
+    },
+    "4": {
+     "alternatives": {
+      "clumsy": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Clumsy",
+         "suppresses": true
+        }
+       }
+      ],
+      "grabbed": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Grabbed",
+         "suppresses": true
+        }
+       }
+      ],
+      "paralyzed": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Paralyzed",
+         "suppresses": true
+        }
+       }
+      ],
+      "immobilized": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Immobilized",
+         "suppresses": true
+        }
+       }
+      ],
+      "slowed": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Slowed",
+         "suppresses": true
+        }
+       }
+      ],
+      "restrained": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Restrained",
+         "suppresses": true
+        }
+       }
+      ]
+     }
+    },
+    "5": {
+     "alternatives": {
+      "clumsy": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Clumsy",
+         "suppresses": true
+        }
+       }
+      ],
+      "grabbed": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Grabbed",
+         "suppresses": true
+        }
+       }
+      ],
+      "paralyzed": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Paralyzed",
+         "suppresses": true
+        }
+       }
+      ],
+      "immobilized": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Immobilized",
+         "suppresses": true
+        }
+       }
+      ],
+      "slowed": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Slowed",
+         "suppresses": true
+        }
+       }
+      ],
+      "restrained": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Restrained",
+         "suppresses": true
+        }
+       }
+      ]
+     }
+    },
+    "6": {
+     "alternatives": {
+      "clumsy": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Clumsy",
+         "suppresses": true
+        }
+       }
+      ],
+      "grabbed": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Grabbed",
+         "suppresses": true
+        }
+       }
+      ],
+      "paralyzed": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Paralyzed",
+         "suppresses": true
+        }
+       }
+      ],
+      "immobilized": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Immobilized",
+         "suppresses": true
+        }
+       }
+      ],
+      "slowed": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Slowed",
+         "suppresses": true
+        }
+       }
+      ],
+      "restrained": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Restrained",
+         "suppresses": true
+        }
+       }
+      ],
+      "petrified": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Petrified",
+         "suppresses": true
+        }
+       }
+      ]
+     }
+    },
+    "7": {
+     "alternatives": {
+      "clumsy": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Clumsy",
+         "suppresses": true
+        }
+       }
+      ],
+      "grabbed": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Grabbed",
+         "suppresses": true
+        }
+       }
+      ],
+      "paralyzed": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Paralyzed",
+         "suppresses": true
+        }
+       }
+      ],
+      "immobilized": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Immobilized",
+         "suppresses": true
+        }
+       }
+      ],
+      "slowed": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Slowed",
+         "suppresses": true
+        }
+       }
+      ],
+      "restrained": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Restrained",
+         "suppresses": true
+        }
+       }
+      ],
+      "petrified": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Petrified",
+         "suppresses": true
+        }
+       }
+      ]
+     }
+    },
+    "8": {
+     "alternatives": {
+      "clumsy": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Clumsy",
+         "suppresses": true
+        }
+       }
+      ],
+      "grabbed": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Grabbed",
+         "suppresses": true
+        }
+       }
+      ],
+      "paralyzed": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Paralyzed",
+         "suppresses": true
+        }
+       }
+      ],
+      "immobilized": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Immobilized",
+         "suppresses": true
+        }
+       }
+      ],
+      "slowed": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Slowed",
+         "suppresses": true
+        }
+       }
+      ],
+      "restrained": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Restrained",
+         "suppresses": true
+        }
+       }
+      ],
+      "petrified": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Petrified",
+         "suppresses": true
+        }
+       }
+      ],
+      "stunned": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Stunned",
+         "suppresses": true
+        }
+       }
+      ]
+     }
+    },
+    "9": {
+     "alternatives": {
+      "clumsy": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Clumsy",
+         "suppresses": true
+        }
+       }
+      ],
+      "grabbed": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Grabbed",
+         "suppresses": true
+        }
+       }
+      ],
+      "paralyzed": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Paralyzed",
+         "suppresses": true
+        }
+       }
+      ],
+      "immobilized": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Immobilized",
+         "suppresses": true
+        }
+       }
+      ],
+      "slowed": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Slowed",
+         "suppresses": true
+        }
+       }
+      ],
+      "restrained": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Restrained",
+         "suppresses": true
+        }
+       }
+      ],
+      "petrified": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Petrified",
+         "suppresses": true
+        }
+       }
+      ],
+      "stunned": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Stunned",
+         "suppresses": true
+        }
+       }
+      ]
+     }
+    },
+    "10": {
+     "alternatives": {
+      "clumsy": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Clumsy",
+         "suppresses": true
+        }
+       }
+      ],
+      "grabbed": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Grabbed",
+         "suppresses": true
+        }
+       }
+      ],
+      "paralyzed": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Paralyzed",
+         "suppresses": true
+        }
+       }
+      ],
+      "immobilized": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Immobilized",
+         "suppresses": true
+        }
+       }
+      ],
+      "slowed": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Slowed",
+         "suppresses": true
+        }
+       }
+      ],
+      "restrained": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Restrained",
+         "suppresses": true
+        }
+       }
+      ],
+      "petrified": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Petrified",
+         "suppresses": true
+        }
+       }
+      ],
+      "stunned": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Stunned",
+         "suppresses": true
+        }
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "sourceId": "spells:EfFMLVbmkBWmzoLF",
+   "sourceFingerprint": "18d219952bbc101a332d9274b24c1fb8aa8cb535f1a7a7323a7c39a4cbb1a02d",
+   "name": "Clear Mind",
+   "publication": "Pathfinder Player Core",
+   "baseRank": 2,
+   "cost": 2,
+   "rangeFt": 5,
+   "cantrip": false,
+   "focus": false,
+   "traits": [
+    "concentrate",
+    "healing",
+    "manipulate",
+    "mental"
+   ],
+   "traditions": [
+    "divine",
+    "occult",
+    "primal"
+   ],
+   "target": "ally",
+   "targetText": "1 willing creature",
+   "rangeText": "touch",
+   "castChoice": {
+    "alternatives": [
+     {
+      "key": "fleeing",
+      "sourceLabel": "Fleeing"
+     },
+     {
+      "key": "frightened",
+      "sourceLabel": "Frightened"
+     },
+     {
+      "key": "stupefied",
+      "sourceLabel": "Stupefied"
+     },
+     {
+      "key": "confused",
+      "sourceLabel": "Confused"
+     },
+     {
+      "key": "controlled",
+      "sourceLabel": "Controlled"
+     },
+     {
+      "key": "slowed",
+      "sourceLabel": "Slowed"
+     },
+     {
+      "key": "doomed",
+      "sourceLabel": "Doomed"
+     },
+     {
+      "key": "stunned",
+      "sourceLabel": "Stunned"
+     }
+    ]
+   },
+   "targetRanks": {
+    "2": 1,
+    "3": 1,
+    "4": 1,
+    "5": 1,
+    "6": 1,
+    "7": 1,
+    "8": 1,
+    "9": 1,
+    "10": 1
+   },
+   "profiles": {
+    "2": {
+     "alternatives": {
+      "fleeing": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Fleeing",
+         "suppresses": true
+        }
+       }
+      ],
+      "frightened": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Frightened",
+         "suppresses": true
+        }
+       }
+      ],
+      "stupefied": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Stupefied",
+         "suppresses": true
+        }
+       }
+      ]
+     }
+    },
+    "3": {
+     "alternatives": {
+      "fleeing": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Fleeing",
+         "suppresses": true
+        }
+       }
+      ],
+      "frightened": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Frightened",
+         "suppresses": true
+        }
+       }
+      ],
+      "stupefied": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Stupefied",
+         "suppresses": true
+        }
+       }
+      ]
+     }
+    },
+    "4": {
+     "alternatives": {
+      "fleeing": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Fleeing",
+         "suppresses": true
+        }
+       }
+      ],
+      "frightened": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Frightened",
+         "suppresses": true
+        }
+       }
+      ],
+      "stupefied": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Stupefied",
+         "suppresses": true
+        }
+       }
+      ],
+      "confused": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Confused",
+         "suppresses": true
+        }
+       }
+      ],
+      "controlled": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Controlled",
+         "suppresses": true
+        }
+       }
+      ],
+      "slowed": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Slowed",
+         "suppresses": true
+        }
+       }
+      ]
+     }
+    },
+    "5": {
+     "alternatives": {
+      "fleeing": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Fleeing",
+         "suppresses": true
+        }
+       }
+      ],
+      "frightened": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Frightened",
+         "suppresses": true
+        }
+       }
+      ],
+      "stupefied": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Stupefied",
+         "suppresses": true
+        }
+       }
+      ],
+      "confused": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Confused",
+         "suppresses": true
+        }
+       }
+      ],
+      "controlled": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Controlled",
+         "suppresses": true
+        }
+       }
+      ],
+      "slowed": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Slowed",
+         "suppresses": true
+        }
+       }
+      ]
+     }
+    },
+    "6": {
+     "alternatives": {
+      "fleeing": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Fleeing",
+         "suppresses": true
+        }
+       }
+      ],
+      "frightened": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Frightened",
+         "suppresses": true
+        }
+       }
+      ],
+      "stupefied": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Stupefied",
+         "suppresses": true
+        }
+       }
+      ],
+      "confused": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Confused",
+         "suppresses": true
+        }
+       }
+      ],
+      "controlled": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Controlled",
+         "suppresses": true
+        }
+       }
+      ],
+      "slowed": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Slowed",
+         "suppresses": true
+        }
+       }
+      ],
+      "doomed": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Doomed",
+         "suppresses": true
+        }
+       }
+      ]
+     }
+    },
+    "7": {
+     "alternatives": {
+      "fleeing": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Fleeing",
+         "suppresses": true
+        }
+       }
+      ],
+      "frightened": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Frightened",
+         "suppresses": true
+        }
+       }
+      ],
+      "stupefied": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Stupefied",
+         "suppresses": true
+        }
+       }
+      ],
+      "confused": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Confused",
+         "suppresses": true
+        }
+       }
+      ],
+      "controlled": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Controlled",
+         "suppresses": true
+        }
+       }
+      ],
+      "slowed": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Slowed",
+         "suppresses": true
+        }
+       }
+      ],
+      "doomed": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Doomed",
+         "suppresses": true
+        }
+       }
+      ]
+     }
+    },
+    "8": {
+     "alternatives": {
+      "fleeing": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Fleeing",
+         "suppresses": true
+        }
+       }
+      ],
+      "frightened": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Frightened",
+         "suppresses": true
+        }
+       }
+      ],
+      "stupefied": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Stupefied",
+         "suppresses": true
+        }
+       }
+      ],
+      "confused": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Confused",
+         "suppresses": true
+        }
+       }
+      ],
+      "controlled": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Controlled",
+         "suppresses": true
+        }
+       }
+      ],
+      "slowed": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Slowed",
+         "suppresses": true
+        }
+       }
+      ],
+      "doomed": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Doomed",
+         "suppresses": true
+        }
+       }
+      ],
+      "stunned": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Stunned",
+         "suppresses": true
+        }
+       }
+      ]
+     }
+    },
+    "9": {
+     "alternatives": {
+      "fleeing": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Fleeing",
+         "suppresses": true
+        }
+       }
+      ],
+      "frightened": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Frightened",
+         "suppresses": true
+        }
+       }
+      ],
+      "stupefied": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Stupefied",
+         "suppresses": true
+        }
+       }
+      ],
+      "confused": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Confused",
+         "suppresses": true
+        }
+       }
+      ],
+      "controlled": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Controlled",
+         "suppresses": true
+        }
+       }
+      ],
+      "slowed": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Slowed",
+         "suppresses": true
+        }
+       }
+      ],
+      "doomed": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Doomed",
+         "suppresses": true
+        }
+       }
+      ],
+      "stunned": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Stunned",
+         "suppresses": true
+        }
+       }
+      ]
+     }
+    },
+    "10": {
+     "alternatives": {
+      "fleeing": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Fleeing",
+         "suppresses": true
+        }
+       }
+      ],
+      "frightened": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Frightened",
+         "suppresses": true
+        }
+       }
+      ],
+      "stupefied": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Stupefied",
+         "suppresses": true
+        }
+       }
+      ],
+      "confused": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Confused",
+         "suppresses": true
+        }
+       }
+      ],
+      "controlled": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Controlled",
+         "suppresses": true
+        }
+       }
+      ],
+      "slowed": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Slowed",
+         "suppresses": true
+        }
+       }
+      ],
+      "doomed": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Doomed",
+         "suppresses": true
+        }
+       }
+      ],
+      "stunned": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Stunned",
+         "suppresses": true
+        }
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "sourceId": "spells:Et8RSCLx8w7uOLvo",
+   "sourceFingerprint": "c132640e3c38bb9bd785affed19a33256ae02a113e891cb4981cba2e0bbea53b",
+   "name": "Sound Body",
+   "publication": "Pathfinder Player Core",
+   "baseRank": 2,
+   "cost": 2,
+   "rangeFt": 5,
+   "cantrip": false,
+   "focus": false,
+   "traits": [
+    "concentrate",
+    "healing",
+    "manipulate",
+    "vitality"
+   ],
+   "traditions": [
+    "divine",
+    "occult",
+    "primal"
+   ],
+   "target": "ally",
+   "targetText": "1 willing creature",
+   "rangeText": "touch",
+   "castChoice": {
+    "alternatives": [
+     {
+      "key": "blinded",
+      "sourceLabel": "Blinded"
+     },
+     {
+      "key": "dazzled",
+      "sourceLabel": "Dazzled"
+     },
+     {
+      "key": "deafened",
+      "sourceLabel": "Deafened"
+     },
+     {
+      "key": "enfeebled",
+      "sourceLabel": "Enfeebled"
+     },
+     {
+      "key": "sickened",
+      "sourceLabel": "Sickened"
+     },
+     {
+      "key": "drained",
+      "sourceLabel": "Drained"
+     },
+     {
+      "key": "slowed",
+      "sourceLabel": "Slowed"
+     },
+     {
+      "key": "petrified",
+      "sourceLabel": "Petrified"
+     },
+     {
+      "key": "stunned",
+      "sourceLabel": "Stunned"
+     }
+    ]
+   },
+   "targetRanks": {
+    "2": 1,
+    "3": 1,
+    "4": 1,
+    "5": 1,
+    "6": 1,
+    "7": 1,
+    "8": 1,
+    "9": 1,
+    "10": 1
+   },
+   "profiles": {
+    "2": {
+     "alternatives": {
+      "blinded": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Blinded",
+         "suppresses": true
+        }
+       }
+      ],
+      "dazzled": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Dazzled",
+         "suppresses": true
+        }
+       }
+      ],
+      "deafened": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Deafened",
+         "suppresses": true
+        }
+       }
+      ],
+      "enfeebled": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Enfeebled",
+         "suppresses": true
+        }
+       }
+      ],
+      "sickened": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Sickened",
+         "suppresses": true
+        }
+       }
+      ]
+     }
+    },
+    "3": {
+     "alternatives": {
+      "blinded": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Blinded",
+         "suppresses": true
+        }
+       }
+      ],
+      "dazzled": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Dazzled",
+         "suppresses": true
+        }
+       }
+      ],
+      "deafened": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Deafened",
+         "suppresses": true
+        }
+       }
+      ],
+      "enfeebled": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Enfeebled",
+         "suppresses": true
+        }
+       }
+      ],
+      "sickened": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Sickened",
+         "suppresses": true
+        }
+       }
+      ]
+     }
+    },
+    "4": {
+     "alternatives": {
+      "blinded": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Blinded",
+         "suppresses": true
+        }
+       }
+      ],
+      "dazzled": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Dazzled",
+         "suppresses": true
+        }
+       }
+      ],
+      "deafened": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Deafened",
+         "suppresses": true
+        }
+       }
+      ],
+      "enfeebled": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Enfeebled",
+         "suppresses": true
+        }
+       }
+      ],
+      "sickened": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Sickened",
+         "suppresses": true
+        }
+       }
+      ],
+      "drained": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Drained",
+         "suppresses": true
+        }
+       }
+      ],
+      "slowed": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Slowed",
+         "suppresses": true
+        }
+       }
+      ]
+     }
+    },
+    "5": {
+     "alternatives": {
+      "blinded": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Blinded",
+         "suppresses": true
+        }
+       }
+      ],
+      "dazzled": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Dazzled",
+         "suppresses": true
+        }
+       }
+      ],
+      "deafened": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Deafened",
+         "suppresses": true
+        }
+       }
+      ],
+      "enfeebled": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Enfeebled",
+         "suppresses": true
+        }
+       }
+      ],
+      "sickened": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Sickened",
+         "suppresses": true
+        }
+       }
+      ],
+      "drained": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Drained",
+         "suppresses": true
+        }
+       }
+      ],
+      "slowed": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Slowed",
+         "suppresses": true
+        }
+       }
+      ]
+     }
+    },
+    "6": {
+     "alternatives": {
+      "blinded": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Blinded",
+         "suppresses": true
+        }
+       }
+      ],
+      "dazzled": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Dazzled",
+         "suppresses": true
+        }
+       }
+      ],
+      "deafened": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Deafened",
+         "suppresses": true
+        }
+       }
+      ],
+      "enfeebled": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Enfeebled",
+         "suppresses": true
+        }
+       }
+      ],
+      "sickened": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Sickened",
+         "suppresses": true
+        }
+       }
+      ],
+      "drained": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Drained",
+         "suppresses": true
+        }
+       }
+      ],
+      "slowed": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Slowed",
+         "suppresses": true
+        }
+       }
+      ],
+      "petrified": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Petrified",
+         "suppresses": true
+        }
+       }
+      ]
+     }
+    },
+    "7": {
+     "alternatives": {
+      "blinded": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Blinded",
+         "suppresses": true
+        }
+       }
+      ],
+      "dazzled": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Dazzled",
+         "suppresses": true
+        }
+       }
+      ],
+      "deafened": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Deafened",
+         "suppresses": true
+        }
+       }
+      ],
+      "enfeebled": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Enfeebled",
+         "suppresses": true
+        }
+       }
+      ],
+      "sickened": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Sickened",
+         "suppresses": true
+        }
+       }
+      ],
+      "drained": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Drained",
+         "suppresses": true
+        }
+       }
+      ],
+      "slowed": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Slowed",
+         "suppresses": true
+        }
+       }
+      ],
+      "petrified": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Petrified",
+         "suppresses": true
+        }
+       }
+      ]
+     }
+    },
+    "8": {
+     "alternatives": {
+      "blinded": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Blinded",
+         "suppresses": true
+        }
+       }
+      ],
+      "dazzled": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Dazzled",
+         "suppresses": true
+        }
+       }
+      ],
+      "deafened": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Deafened",
+         "suppresses": true
+        }
+       }
+      ],
+      "enfeebled": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Enfeebled",
+         "suppresses": true
+        }
+       }
+      ],
+      "sickened": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Sickened",
+         "suppresses": true
+        }
+       }
+      ],
+      "drained": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Drained",
+         "suppresses": true
+        }
+       }
+      ],
+      "slowed": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Slowed",
+         "suppresses": true
+        }
+       }
+      ],
+      "petrified": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Petrified",
+         "suppresses": true
+        }
+       }
+      ],
+      "stunned": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Stunned",
+         "suppresses": true
+        }
+       }
+      ]
+     }
+    },
+    "9": {
+     "alternatives": {
+      "blinded": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Blinded",
+         "suppresses": true
+        }
+       }
+      ],
+      "dazzled": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Dazzled",
+         "suppresses": true
+        }
+       }
+      ],
+      "deafened": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Deafened",
+         "suppresses": true
+        }
+       }
+      ],
+      "enfeebled": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Enfeebled",
+         "suppresses": true
+        }
+       }
+      ],
+      "sickened": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Sickened",
+         "suppresses": true
+        }
+       }
+      ],
+      "drained": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Drained",
+         "suppresses": true
+        }
+       }
+      ],
+      "slowed": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Slowed",
+         "suppresses": true
+        }
+       }
+      ],
+      "petrified": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Petrified",
+         "suppresses": true
+        }
+       }
+      ],
+      "stunned": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Stunned",
+         "suppresses": true
+        }
+       }
+      ]
+     }
+    },
+    "10": {
+     "alternatives": {
+      "blinded": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Blinded",
+         "suppresses": true
+        }
+       }
+      ],
+      "dazzled": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Dazzled",
+         "suppresses": true
+        }
+       }
+      ],
+      "deafened": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Deafened",
+         "suppresses": true
+        }
+       }
+      ],
+      "enfeebled": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Enfeebled",
+         "suppresses": true
+        }
+       }
+      ],
+      "sickened": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Sickened",
+         "suppresses": true
+        }
+       }
+      ],
+      "drained": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Drained",
+         "suppresses": true
+        }
+       }
+      ],
+      "slowed": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Slowed",
+         "suppresses": true
+        }
+       }
+      ],
+      "petrified": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Petrified",
+         "suppresses": true
+        }
+       }
+      ],
+      "stunned": [
+       {
+        "primitive": "effect.counteract-condition",
+        "input": {
+         "recipient": "recipient",
+         "condition": "Stunned",
+         "suppresses": true
+        }
+       }
+      ]
+     }
+    }
+   }
   }
  ]
 }

@@ -6,6 +6,9 @@ import {compiledEffectSpellRequest,previewCompiledEffectSpell,executeCompiledEff
 import {directCaster,spellHero,saveEnemy,spellGeometry} from './rules-atomic-strike.spell-transactions.cases';
 import {resolveSpellEntry as resolvePrimitiveSpell} from '../src/lib/pf2eCompendium';
 import {primitiveSpellRow} from '../src/lib/rules/integration/primitiveSpellBinding';
+import {primitiveCastChoices} from '../src/lib/compendium/primitiveSpellDisplay';
+import {tickConditionDurations} from '../src/lib/rules/combat/conditionState';
+import type {Combatant} from '../src/types/pf2e';
 
 // Published Drain Life uses one normal focus cast and the exact native damage
 // receipt. Cap the grant before overkill; temporary HP is not ordinary healing.
@@ -137,6 +140,36 @@ import {resolvePsiAcquisition} from '../src/lib/rules/spellcasting/psychicAcquis
  const packets=[{type:'fire',amount:10},{type:'cold',amount:10},{type:'force',amount:10}];
  assert.equal(resolveDamagePackets(after,packets).total,18);
  assert.equal(resolveDamagePackets(tickLiveCompiledEffects(after,[caster.id],'start'),packets).total,30);
+}
+
+// Clear Mind, Sound Body, Sure Footing: the caster picks a condition from the spell's
+// list, and an effect 2 ranks too strong waits out the caster's next turn instead.
+{
+ for(const [name,rank,choices,condition] of [['Clear Mind',2,['fleeing','frightened','stupefied'],'Frightened'],['Sound Body',4,['blinded','dazzled','deafened','enfeebled','sickened','drained','slowed'],'Sickened'],['Sure Footing',2,['clumsy','grabbed','paralyzed'],'Clumsy']] as const){
+  const spell=resolvePrimitiveSpell(name,rank,'divine',7);
+  const caster={...spellHero,level:7,heroPoints:0,spellcasters:[{...directCaster,tradition:'divine' as const,slotsMax:{[rank]:1},slotsUsed:{},spells:[spell]}]};
+  assert.deepEqual(primitiveCastChoices(spell)?.map(c=>c.key),[...choices],name);
+  const cast=(effectRank:number,natural:number,programChoice:string=condition.toLowerCase())=>{
+   const ally={...saveEnemy,id:'ailing-ally',side:'pc' as const,x:caster.x+1,y:caster.y,conditions:[{name:condition,value:2,durationRounds:3,sourceId:'hex',counteractTarget:{kind:'spell' as const,rank:effectRank,dc:20}},{name:'Prone' as const}]};
+   const initial=initialCombatantSnapshot([caster,ally]),option=buildCastOptions(caster).find(o=>o.spell.name===name)!;
+   assert.equal(option?.spell.manualOnly,false,name);
+   const request=compiledEffectSpellRequest('clear-'+name,{actorId:caster.id,optionKey:option.key,rank,actionCost:2,programChoice},ally.id);
+   if(!previewCompiledEffectSpell(initial,request,spellGeometry).allowed)return;
+   const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>(natural-.5)/20});
+   assert.equal(result.status,'completed',JSON.stringify(result));if(result.status!=='completed')throw Error(name);
+   return result.snapshot.state;
+  };
+  const names=(state:readonly Combatant[]|undefined)=>state?.find(c=>c.id==='ailing-ally')!.conditions.map(c=>c.name);
+  assert.deepEqual(names(cast(rank,20)),['Prone'],name+' removes it');
+  assert.deepEqual(names(cast(rank,1)),[condition,'Prone'],name+' critically fails');
+  assert.deepEqual(names(cast(rank,20,choices.find(c=>c!==condition.toLowerCase())!)),[condition,'Prone'],'only the chosen condition is cleared');
+  const held=cast(rank+4,20)!;
+  assert.deepEqual(names(held),['Prone','Suppressed Effect'],name+' is one step short');
+  assert.deepEqual(names(tickConditionDurations(held as Combatant[],['ailing-ally'],'end').combatants),['Prone','Suppressed Effect']);
+  const back=tickConditionDurations(held as Combatant[],[caster.id],'start').combatants.find(c=>c.id==='ailing-ally')!;
+  assert.deepEqual(back.conditions.find(c=>c.name===condition),{name:condition,value:2,durationRounds:3,sourceId:'hex',counteractTarget:{kind:'spell',rank:rank+4,dc:20}},'its duration stood still');
+  assert.deepEqual(names(cast(rank+6,20)),[condition,'Prone'],name+' is too weak to suppress it');
+ }
 }
 
 // Explicit selected damage defense: one cast, one slot, two allied recipients.

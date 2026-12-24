@@ -187,7 +187,7 @@ export function tickConditionDurations(
       changed = true;
       const remaining = advanceDuration({ kind: 'turns', actorId: clockId, boundary: at, remaining: cond.durationRounds },
         { kind: 'turn', actorId: clockId, boundary: phase });
-      if (!remaining) expired.push({ combatantId: c.id, name: cond.name });
+      if (!remaining) { expired.push({ combatantId: c.id, name: cond.name }); conds.push(...cond.suppressed ?? []); }
       else if (remaining.kind === 'turns') conds.push({ ...cond, durationRounds: remaining.remaining });
       else throw Error('Unexpected turn duration');
     }
