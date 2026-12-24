@@ -51,6 +51,7 @@ import {hasSuccessfulOverdrive} from '../integration/inventorOverdriveState';
 import {livingFortificationAC} from '../integration/gunslingerInitiativeDeeds';
 import {scopedClassModifiers,crashWeaponModifiers} from '../imports/scopedClassRules';
 import {armorSkillCandidates,armorSaveCandidates} from '../../armorCheckRules';
+import {coveringArmor} from '../effects/createdArmor';
 import {raisedShieldSkillCandidates} from '../../playerEquipmentRules';
 import {weaponParryAC} from '../traits/weaponParry';
 import type {CompiledEffectClockContext} from '../effects/compiledEffects';
@@ -135,7 +136,7 @@ export function resolveCombatSkillCheck(
     ...ancestrySkillActionModifiers(c,skill,actionScope??action),
     ...creatureSkillModifiers(c,skill,action||actionScope?target?.traits:undefined),
     ...(action?strixDefenderCheckModifiers(c,skill,target?.traits):[]),
-    ...(action?armorSkillCandidates(c.armorCheck,c.playerAttributes?.str,skill,tenaciousActive(c),{inWater:['swim','basic:swim'].includes(actionScope??action??'')}):[]),
+    ...(action?armorSkillCandidates(coveringArmor(c),c.playerAttributes?.str,skill,tenaciousActive(c),{inWater:['swim','basic:swim'].includes(actionScope??action??'')}):[]),
     ...(skill==='athletics'?[...practicedBrawn(c,actionScope??action),...stanceAthleticsModifiers(c,actionScope??action)]:[]),
     ...(['athletics','acrobatics'].includes(skill)?ancestryEscapeModifiers(c,actionScope??action):[]),
     ...(activeClassStance(c)==='Jellyfish Stance'&&(skill==='acrobatics'&&[
@@ -497,7 +498,7 @@ export function resolveRolledEffectSave(
  const fear=normalized?.includes('fear')??false;
  const mental=normalized?.includes('mental')??false;
  const result=resolveEffectSave(c,save,normalized,[...extra,...investigationSaveModifiers(c,contributions.originId),...deadweightSaveModifiers(c.conditions,contributions.movement),...mountainMovementDefense(activeClassStance(c),contributions.movement?.forcedMovement===true||contributions.movement?.inflictsProne===true),...earthbondSaveModifiers(c,contributions.movement?.forcedMovement),...(contributions.movement?.inflictsProne?classFeatGroundDefense(c,'prone-save'):[]),...armorSaveCandidates(
-   c.armorCheck,
+   coveringArmor(c),
    c.playerAttributes?.dex,
    save,
    contributions.damaging===true

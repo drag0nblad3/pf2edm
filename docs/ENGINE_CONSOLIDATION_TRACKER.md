@@ -100,6 +100,12 @@ Mark active → migrated → deleted. Require schema, headless and campaign pari
 
 ## Active Handoff Block
 
+**Main goal set by the user, 2026-12-24: one party playable through the level 4 sessions** (main campaign Sessions 1–4): gnome Mirror thaumaturge/marshal, leshy wood kineticist/champion, minotaur flurry ranger/wrestler, and human aiuvarin cloistered cleric (protection domain)/druid. Build rules still serve every character. Take slices that close a gap for this party before other work.
+- **A name in the code is not a route.** `classFeatsL4Kineticist.ts` listed 34 impulses and feats, and almost none were played. Check for a consumer of the entry before counting a feat as done.
+- **Checkpoint 1.** Tumbling Lumber is a save impulse on a 10-foot-wide line (`secondRow` in `getLineCells`), and `clearsArea` pushes whoever fails out by the shortest way (`settlePushOutOfArea`). Hardwood Armor uses `effects/createdArmor.ts`, the shared owner for armor and shields that an impulse makes; Armor in Earth and Metal Carapace fit its table next.
+- **Left out:** Tumbling Lumber does not flatten difficult terrain yet.
+- **Wood kineticist next:** Ravel of Thorns, Weapon Infusion, Safe Elements (whole text), Born to the Trees, Command Elemental, Extended Kinesis, Kinetic Activation.
+
 **Finished 2.4 (2026-12-23)** on `claude/project-thread-7wisz8` ([#1256](https://github.com/drag0nblad3/pf2edm/pull/1256)).
 - **Worth, not order.** `combat/activityUtility.ts` puts any activity on one scale, the creature's own best Strike: damage and conditions by save outcome, foes caught, allies caught. `choosePublishedMonsterSave` ranks every legal aim (now also between two foes) and adds the Strikes the leftover actions allow. A creature that does more with Strikes alone keeps Striking. `evaluateAbilityTacticalScore` uses the same scale. Before this the first listed ability was used at its first aim, and never after a Strike.
 - **Witnessed facts only.** Foes' saves, AC, Hit Points, resistances and immunities never enter the score; what the creature saw them shrug off does (`enemyBattleMemory`). Mindless creatures take the first usable activity.

@@ -1,3 +1,4 @@
+import {freeForImpulses} from '../effects/createdArmor';
 import {creatureDistanceFt} from '../combat/gridGeometry';
 import {nextAttackModifiers,spendNextAttackHelp} from '../combat/nextAttack';
 import {mayChooseSurvival} from '../effects/survivalReaction';
@@ -35,7 +36,7 @@ function issue(state:readonly Combatant[],r:ActionRequest,c:BlastActionChoice,g:
  if(!['melee','ranged'].includes(c.mode)||![1,2].includes(c.cost)||typeof c.channel!=='boolean'||!blastDamageTypes(a,c.element).includes(c.damageType)||!knownKineticElements([a.playerSubclass??'',...(a.playerSpecials??[])]).includes(c.element)||impulseAttackModifier(a)===undefined)return 'Invalid elemental choice or acquisition';
  if(c.criticalJunction!==undefined&&(!validCriticalBlastChoice(c.element,c.criticalJunction)||!ownsCriticalBlastJunction(a,c.element)))return 'Invalid critical junction selection';
  if(c.metalType!==undefined&&availableBlastJunction(a,c.element,c.damageType,c.cost,{encounterId:g.encounter.id,round:g.round},c.metalType)!=='metal')return 'Invalid Metal junction selection';
- if(c.channel!==!a.kineticAuraActive||c.channel&&c.cost!==1||a.finisherUsed||cannotAct(a)||hasCondition(a,'Grabbed')||hasCondition(a,'Restrained')||hasCondition(a,'Confused')||hasCondition(a,'Fleeing')||a.freeHands===0||!planCombatActionDebit(state,a.id,c.cost,1)||combatActionRestrictions(a,{id:ELEMENTAL_BLAST,traits:['attack','impulse','manipulate']}).length)return 'Impulse action unavailable';
+ if(c.channel!==!a.kineticAuraActive||c.channel&&c.cost!==1||a.finisherUsed||cannotAct(a)||hasCondition(a,'Grabbed')||hasCondition(a,'Restrained')||hasCondition(a,'Confused')||hasCondition(a,'Fleeing')||!freeForImpulses(a)||!planCombatActionDebit(state,a.id,c.cost,1)||combatActionRestrictions(a,{id:ELEMENTAL_BLAST,traits:['attack','impulse','manipulate']}).length)return 'Impulse action unavailable';
  if(c.criticalJunction!=='skip'&&c.element==='earth'&&ownsCriticalBlastJunction(a,'earth')&&t.zFt>getTileElevationFt(t.x,t.y,g.tileMap)&&!forcedDescentPoint(state,t,earthDescentFeet(c.criticalJunction),g.encounter,g.tileMap))return 'Earth critical descent requires supported vertical placement';
  const move=c.movementJunction;
  if(move){

@@ -1,3 +1,4 @@
+import {freeForImpulses} from '../effects/createdArmor';
 import type {Combatant,ImportedFeat} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,RandomSource,ReactionDecision,StateChange,RuleEvent} from '../core/contracts';
 import type {RuleSnapshot} from '../core/transactions';
@@ -36,7 +37,7 @@ export function routeTimberSentinel(snapshot:RuleSnapshot<Combatant[]>,id:string
  const clock={encounterId:g.encounter.id,round:g.round,nowSeconds:g.nowSeconds},key=aim.x+','+aim.y;
  const issue=(state:readonly Combatant[],paid=false):string|undefined=>{
   const a=state.find(c=>c.id===actorId),tile=g.tileMap.get(key);
-  if(!a||a.side!=='pc'||a.masterCombatantId||a.className!=='Kineticist'||a.id!==g.turnOwnerId||!a.kineticAuraActive||availableHands(a)<1||a.feats?.filter(isTimberSentinelFeat).length!==1||
+  if(!a||a.side!=='pc'||a.masterCombatantId||a.className!=='Kineticist'||a.id!==g.turnOwnerId||!a.kineticAuraActive||availableHands(a)<1&&!freeForImpulses(a)||a.feats?.filter(isTimberSentinelFeat).length!==1||
    !knownKineticElements([a.playerSubclass??'',...(a.playerSpecials??[])]).includes('wood')||combatActionRestrictions(a,{id:source.id,traits}).length||!paid&&!planCombatActionDebit(state,a.id,2))return 'Invalid Timber Sentinel owner or action cost';
   if(!Number.isSafeInteger(aim.x)||!Number.isSafeInteger(aim.y)||!validateSpellPoint(a,aim,30,g.encounter,g.tileMap).ok||tile?.terrain==='wall'||tile?.terrain==='water'||state.some(c=>!c.defeated&&occupiedSquareKeys(c).includes(key))||timberTrees(state).some(t=>t.tree.x===aim.x&&t.tree.y===aim.y))return 'Choose an unoccupied ground square within 30 feet';
   return nativeRegenerationIssue(state,g.encounter.id,g.regeneration);

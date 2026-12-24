@@ -971,3 +971,52 @@ import {applyCombatDamage} from '../src/lib/rules/integration/combatDamage';
  assert.equal(replay?.route.kind,'native');
  if(replay?.route.kind==='native')assert.equal(replay.route.result.status,'completed');
 }
+
+// Tumbling Lumber: a 10-foot-wide line that pushes whoever fails out of it. Hardwood Armor: created armor and shield.
+{
+ const lumber=versatileFeatRecord('Tumbling Lumber','Class',4),hardwood=versatileFeatRecord('Hardwood Armor','Class',1);
+ const base=buildCharacterSheetFromDraft({...createRecommendedDraft('Kineticist',4),subclassName:'Wood Gate'});
+ const pc={...base,feats:[...base.feats.filter(f=>![lumber,hardwood].some(x=>x.publishedFeatSourceId===f.publishedFeatSourceId)),lumber,hardwood]};
+ const actor={...initializeCombatants([pc],encounter,[]).find(c=>c.side==='pc')!,kineticAuraActive:true,actionsRemaining:3,heroPoints:0,x:0,y:2,zFt:0,conditions:[]};
+ const foe={...actor,id:'log-foe',side:'enemy' as const,className:'Fighter',feats:[],kineticAuraActive:false,x:2,y:2,currentHp:100,maxHp:100,tempHp:0,saves:{fortitude:0,reflex:0,will:0},resistances:[],weaknesses:[],immunities:[],reactionAvailable:false,traits:[]};
+ const second={...foe,id:'log-second-row',x:3,y:3},clear={...foe,id:'log-clear',x:3,y:1};
+ const g={encounter,tileMap:new Map(),lightSources:[],darknessZones:[],round:1,turnOwnerId:actor.id};
+ const aim={x:3,y:2},state=[actor,foe,second,clear];
+ const right=aimAreaAbility(state,actor,{kind:'tumbling-lumber'},{aim},g)!,left=aimAreaAbility(state,actor,{kind:'tumbling-lumber-left'},{aim},g)!;
+ assert.deepEqual([...right.targetIds].sort(),[foe.id,second.id].sort());
+ assert.deepEqual([...left.targetIds].sort(),[foe.id,clear.id].sort());
+ assert.ok([...right.cells!].every(k=>k.endsWith(',2')||k.endsWith(',3')));
+ const play=(d20:number)=>{
+  const result=routePlayerSaveAbility(initialCombatantSnapshot([actor,foe]),'logs-'+d20,actor.id,{kind:'tumbling-lumber',aim},g,{next:()=>(d20-0.5)/20});
+  if(result.kind!=='native')throw Error(result.reason);
+  assert.equal(result.result.status,'completed');
+  return result.result.snapshot.state;
+ };
+ const dc=actor.classDC!,failed=play(dc-5),pushed=failed.find(c=>c.id===foe.id)!;
+ assert.deepEqual([pushed.x,pushed.y],[2,1],'the shortest way out of the logs');
+ assert.ok(pushed.currentHp<100&&!pushed.conditions.some(k=>k.name==='Prone'));
+ const crushed=play(1).find(c=>c.id===foe.id)!;
+ assert.ok(crushed.conditions.some(k=>k.name==='Prone')&&crushed.x===2&&crushed.y===2);
+ assert.equal(failed.find(c=>c.id===actor.id)!.actionsRemaining,1);
+ assert.equal(saveImpulseDefinition({...actor,level:3},clock,{kind:'tumbling-lumber'}),undefined);
+
+ const ground={encounter,tileMap:new Map(),strike:{...g,nowSeconds:1000}} as import('../src/lib/rules/integration/groundMovement').GroundGeometry;
+ const act=(from:import('../src/types/pf2e').Combatant[],id:string,mode?:string)=>dispatchCombatAction(initialCombatantSnapshot(from),l4ClassFeatRequest('wear:'+id+mode,actor.id,id,[],mode?{mode}:undefined),0,ground,{next:()=>0.5}).snapshot;
+ const empty={...actor,shield:undefined,shieldHeld:false,heldWeaponHands:{},heldItemHands:{},freeHands:2,hasShieldBlock:false};
+ const worn=act([empty,foe],HARDWOOD_ARMOR,'shield');assert.equal(worn.receipts[0]?.status,'completed');
+ const armored=worn.state.find(c=>c.id===actor.id)!,ac=(c:import('../src/types/pf2e').Combatant)=>getEffectiveAC(c,foe,[c,foe],new Map()).ac;
+ const b=actor.armorClassBasis!;
+ assert.equal(ac(armored)-ac(empty),3+Math.min(b.dexterity,2)-(b.armorItemBonus+Math.min(b.dexterity,b.dexterityCap))+Math.max(b.rank,b.unarmoredRank!)-b.rank);
+ // One step of +3 levels: Hardness 4, 16 Hit Points, Broken Threshold 8.
+ assert.deepEqual([armored.shield?.hardness,armored.shield?.maxHp,armored.shield?.brokenThreshold,armored.hasShieldBlock,armored.freeHands],[4,16,8,true,1]);
+ assert.equal(freeForImpulses({...armored,freeHands:0}),true,'the shield hand counts as free for impulses');
+ assert.equal(freeForImpulses({...empty,freeHands:0}),false);
+ const broken=reconcileCreatedShield({...armored,shield:{...armored.shield!,currentHp:8}});
+ assert.deepEqual([broken.shield,broken.hasShieldBlock,broken.freeHands],[undefined,false,2]);
+ assert.equal(ac(broken),ac(armored),'the armor outlasts its shield');
+ const bare=act([{...armored,actionsRemaining:3},foe],HARDWOOD_ARMOR+':dismiss').state.find(c=>c.id===actor.id)!;
+ assert.deepEqual([ac(bare),bare.shield,bare.freeHands],[ac(empty),undefined,2]);
+ assert.equal(act([{...empty,kineticAuraActive:false},foe],HARDWOOD_ARMOR,'armor').receipts.length,0);
+}
+import {l4ClassFeatRequest} from '../src/lib/rules/integration/l4ClassFeatActions';
+import {HARDWOOD_ARMOR,freeForImpulses,reconcileCreatedShield} from '../src/lib/rules/effects/createdArmor';

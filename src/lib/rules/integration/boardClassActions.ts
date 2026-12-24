@@ -199,7 +199,7 @@ export function createBoardClassActions({ setBoardChoice, startAreaAim, activeCo
     const impulseKinds=saveImpulseKinds(feat);
     if(impulseKinds.length){
       if(!canPay(activeCombatant,impulseKinds.includes('scorching-column')?3:2)||!activeCombatant.kineticAuraActive){setAdjNote(feat.name+' needs an active kinetic aura and enough actions.');setShowAdjudicate(true);return;}
-      const clock={encounterId:encounter.id,round},labels:Partial<Record<SaveImpulseKind,string>>={'tidal-hands':'One 30-foot cone','tidal-hands-split':'Two separate 15-foot cones','shard-strike-shards':'A 15-foot cone of shards','shard-strike-spines':'A 30-foot line of spines'};
+      const clock={encounterId:encounter.id,round},labels:Partial<Record<SaveImpulseKind,string>>={'tidal-hands':'One 30-foot cone','tidal-hands-split':'Two separate 15-foot cones','shard-strike-shards':'A 15-foot cone of shards','shard-strike-spines':'A 30-foot line of spines','tumbling-lumber':'Second row of logs to the right','tumbling-lumber-left':'Second row of logs to the left'};
       const aimWith=(kind:SaveImpulseKind)=>{
         const metals=kind.startsWith('shard-strike-')?(['acid','electricity','piercing'] as const).filter(metalType=>!!saveImpulseDefinition(activeCombatant,clock,{kind,metalType})):[];
         if(!metals.length||!setBoardChoice){startAreaAim({kind});return;}
