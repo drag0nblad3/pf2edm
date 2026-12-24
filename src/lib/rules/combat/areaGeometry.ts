@@ -118,7 +118,9 @@ export function getLineCells(
   encounter: CombatEncounterData,
   tileMap?: Map<string, GridTile>,
   casterSize?: string,
-  spaceSquares?: number
+  spaceSquares?: number,
+  /** A 10-foot-wide line: its second row lies clockwise (1) or counterclockwise (-1) of the first. */
+  secondRow?: 1 | -1
 ): Set<string> {
   const cells = new Set<string>();
   const n = footprintWidth({x:0,y:0,size:casterSize,spaceSquares});
@@ -126,15 +128,21 @@ export function getLineCells(
   const { px, py, sx, sy } = directionalOrigin(ax, ay, n, bx, by);
   // The direction and origin must use the same octant, even for off-axis aims.
   const maxSteps = Math.ceil(maxRangeFt / 5);
-  for (let i = 0; i < maxSteps; i++) {
-    const x = Math.floor(px + sx * (i+0.5));
-    const y = Math.floor(py + sy * (i+0.5));
-    if (x >= ax && x < ax + n && y >= ay && y < ay + n) continue;
-    if (x < 0 || y < 0 || x >= encounter.gridWidth || y >= encounter.gridHeight) break;
-    if (stepsFromPointFt(px, py, x, y) > maxRangeFt) break;
-    if (tileMap && isWall(x, y, tileMap)) break; // Line stops at solid wall (LoE)!
-    cells.add(tileKey(x, y));
-  }
+  const roll = (ox: number, oy: number) => {
+    for (let i = 0; i < maxSteps; i++) {
+      const x = Math.floor(px + sx * (i+0.5)) + ox;
+      const y = Math.floor(py + sy * (i+0.5)) + oy;
+      if (x >= ax && x < ax + n && y >= ay && y < ay + n) continue;
+      if (x < 0 || y < 0 || x >= encounter.gridWidth || y >= encounter.gridHeight) break;
+      if (stepsFromPointFt(px, py, x, y) > maxRangeFt) break;
+      if (tileMap && isWall(x, y, tileMap)) break; // Line stops at solid wall (LoE)!
+      cells.add(tileKey(x, y));
+    }
+  };
+  roll(0, 0);
+  // The rows lie side by side across the line's shorter axis.
+  if (secondRow && Math.abs(sx) >= Math.abs(sy)) roll(0, secondRow * Math.sign(sx));
+  else if (secondRow) roll(-secondRow * Math.sign(sy), 0);
   return cells;
 }
 

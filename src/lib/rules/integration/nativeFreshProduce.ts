@@ -1,3 +1,4 @@
+import {freeForImpulses} from '../effects/createdArmor';
 import type {Combatant,ImportedFeat} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,RandomSource,ReactionDecision,StateChange,RuleEvent} from '../core/contracts';
 import type {RuleSnapshot} from '../core/transactions';
@@ -53,7 +54,7 @@ export function routeFreshProduce(snapshot:RuleSnapshot<Combatant[]>,id:string,a
   const a=state.find(c=>c.id===actorId),t=state.find(c=>c.id===targetId);
   if(!a||!t||a.side!=='pc'||a.masterCombatantId||a.id!==g.turnOwnerId||a.defeated||!a.heldWeaponHands||combatActionRestrictions(a,{id:actionId,traits}).length||!paid&&!planCombatActionDebit(state,a.id,1))return 'Invalid produce action owner or cost';
   if(creating){
-   if(a.className!=='Kineticist'||!a.kineticAuraActive||availableHands(a)<1||a.feats?.filter(isFreshProduceFeat).length!==1||!knownKineticElements([a.playerSubclass??'',...(a.playerSpecials??[])]).includes('wood')||t.defeated||t.mergedFamiliar||t.side!==a.side||creatureDistanceFt(a,t)>10||checkCreatureLine(a,t,g.tileMap).blocked)return 'Fresh Produce requires an active wood aura and recipient within 10 feet';
+   if(a.className!=='Kineticist'||!a.kineticAuraActive||availableHands(a)<1&&!freeForImpulses(a)||a.feats?.filter(isFreshProduceFeat).length!==1||!knownKineticElements([a.playerSubclass??'',...(a.playerSpecials??[])]).includes('wood')||t.defeated||t.mergedFamiliar||t.side!==a.side||creatureDistanceFt(a,t)>10||checkCreatureLine(a,t,g.tileMap).blocked)return 'Fresh Produce requires an active wood aura and recipient within 10 feet';
   }else if(!produceChoices(state,a,g).some(p=>p.kind===choice.kind&&p.targetId===targetId&&p.pieceId===choice.pieceId))return 'Produce is unavailable, out of reach, or eater is full';
   return nativeRegenerationIssue(state,g.encounter.id,g.regeneration)??(!paid&&!creating?rootManipulateReactionIssue(state,a,geometry):undefined);
  };

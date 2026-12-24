@@ -252,6 +252,10 @@ export interface ShieldProfile {
   temporaryPatch?: true;
   /** Explicit permanent reinforcing rune, when its physical tier is known. */
   reinforcingRuneTier?: 'minor'|'lesser'|'moderate'|'greater'|'major'|'supreme';
+  /** The effect that made this shield; it is gone when that effect ends. */
+  createdBy?: string;
+  /** The shield came with Shield Block for a wielder who lacks the feat. */
+  lendsShieldBlock?: true;
   /** Projection basis for the temporary Champion blessing; never an owned rune. */
   blessedShieldBase?: {hardness:number;maxHp:number;brokenThreshold?:number;level:number};
 }

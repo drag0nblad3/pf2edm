@@ -11,7 +11,7 @@ import {liveCompiledEffectIssue} from './liveCompiledEffects';
 import {publishedAfflictionByItem} from '../imports/publishedAfflictions';
 import type {DegreeOfSuccess} from '../../../types/pf2e';
 
-type TargetSpec={kind:'single-hostile';rangeFt:number}|{kind:'multi-hostile';rangeFt:number;min:number;max:number}|{kind:'area';shape:'burst'|'cone'|'line'|'emanation';rangeFt:number;sizeFt:number;includeOrigin:boolean};
+type TargetSpec={kind:'single-hostile';rangeFt:number}|{kind:'multi-hostile';rangeFt:number;min:number;max:number}|{kind:'area';shape:'burst'|'cone'|'line'|'emanation';rangeFt:number;sizeFt:number;includeOrigin:boolean;/** A 10-foot-wide line, and the side its second row lies on. */secondRow?:1|-1};
 /** Trusted, reviewed catalog input. Never deserialize a definition from an
  * ActionRequest. Exact native ability binding is a compatibility bridge
  * until Agent A's stable acquisition identity is available on monsters. */
@@ -75,7 +75,7 @@ const recipientLimits=['livingOnly','groundedOnly','sharesSpace'] as const;
 export const LENT_ACTIVITY='item:lent-activity:';
 /** Trusted player-derived definition; only a native ownership binder may supply one. */
 export type OwnedDoseConsumption={sourceId:string;applicationId:string;expiresAtSeconds:number};
-export type OwnedSaveAbility=Omit<ReviewedSaveAbility,'revision'|'fingerprint'|'creatureId'|'nativeAbility'|'review'|'authoredIndex'>&{owner:'player';/** Its damage meets a weakness to silver. */countsAsSilver?:true;consumeDose?:OwnedDoseConsumption;/** The held item that this use spends. */consumeItem?:{itemId:string;sourceId:string};impulseJunction?:'fire'|'earth'|'wood'|'metal';metalJunctionType?:MetalJunctionType};
+export type OwnedSaveAbility=Omit<ReviewedSaveAbility,'revision'|'fingerprint'|'creatureId'|'nativeAbility'|'review'|'authoredIndex'>&{owner:'player';/** Its damage meets a weakness to silver. */countsAsSilver?:true;consumeDose?:OwnedDoseConsumption;/** The held item that this use spends. */consumeItem?:{itemId:string;sourceId:string};impulseJunction?:'fire'|'earth'|'wood'|'metal';metalJunctionType?:MetalJunctionType;/** A creature that fails is pushed out of the area by the shortest way. */clearsArea?:true};
 export type SaveAbility=ReviewedSaveAbility|OwnedSaveAbility;
 export const isEnemySaveSpell=(d:SaveAbility):d is ReviewedSaveAbility & {nativeAbility:EnemyAbility & {type:'spell';spell:SpellEntry}}=>'nativeAbility' in d&&!!d.nativeAbility&&d.nativeAbility.type==='spell'&&!!d.nativeAbility.spell;
 /** Creature abilities may push or pull; of the player's, only Tidal Hands does. */
@@ -100,10 +100,11 @@ export function reviewedSaveAbilityIssue(d:SaveAbility):string|undefined{
  const raw:unknown=d;
  if(!record(raw))return 'Incomplete or unknown ability fields';
  const common=['id','source','frequency','actions','traits','save','dc','magical','target','damage','outcomes',...(Object.hasOwn(raw,'randomOutcomes')?['randomOutcomes']:[]),...(Object.hasOwn(raw,'immunity')?['immunity']:[]),...(Object.hasOwn(raw,'timedPenalty')?['timedPenalty']:[]),...(Object.hasOwn(raw,'exposure')?['exposure']:[]),...(Object.hasOwn(raw,'excludeSourceRoot')?['excludeSourceRoot']:[]),...(Object.hasOwn(raw,'requiresVisualOrigin')?['requiresVisualOrigin']:[]),...(Object.hasOwn(raw,'excludeRecipientTrait')?['excludeRecipientTrait']:[]),...['hostileOnly',...recipientLimits,'held','leaves','costOf'].filter(k=>Object.hasOwn(raw,k))];
- if(!exact(raw,isOwnedSaveAbility(d)?[...common,'owner',...['consumeDose','consumeItem','countsAsSilver'].filter(k=>Object.hasOwn(raw,k)),...(Object.hasOwn(raw,'impulseJunction')?['impulseJunction']:[]),...(Object.hasOwn(raw,'metalJunctionType')?['metalJunctionType']:[])]:[...common,'revision','fingerprint','creatureId','nativeAbility','review',...(Object.hasOwn(d,'authoredIndex')?['authoredIndex']:[])]))return 'Incomplete or unknown ability fields';
+ if(!exact(raw,isOwnedSaveAbility(d)?[...common,'owner',...['consumeDose','consumeItem','countsAsSilver'].filter(k=>Object.hasOwn(raw,k)),...(Object.hasOwn(raw,'impulseJunction')?['impulseJunction']:[]),...(Object.hasOwn(raw,'metalJunctionType')?['metalJunctionType']:[]),...(Object.hasOwn(raw,'clearsArea')?['clearsArea']:[])]:[...common,'revision','fingerprint','creatureId','nativeAbility','review',...(Object.hasOwn(d,'authoredIndex')?['authoredIndex']:[])]))return 'Incomplete or unknown ability fields';
  if(!str(d.id)||!d.source||!str(d.source.id)||!str(d.source.name)||d.id!==d.source.id)return 'Missing source provenance';
  if(isOwnedSaveAbility(d)?d.owner!=='player'||(d.consumeDose||d.consumeItem||d.id.startsWith(LENT_ACTIVITY)?d.source.kind!=='item'||d.id.startsWith(LENT_ACTIVITY)&&d.id!==LENT_ACTIVITY+d.source.origin:d.source.kind!=='feat'):!str(d.revision)||!str(d.fingerprint)||!str(d.creatureId)||d.source.kind!=='creature'||!str(d.source.origin)||d.review!=='complete')return 'Missing source provenance';
  if(Object.hasOwn(raw,'costOf')&&(isOwnedSaveAbility(d)||!str(d.costOf)||d.actions<2||d.id!==d.costOf+'@'+d.actions||isEnemySaveSpell(d)||d.authoredIndex!==undefined))return 'Unbound action cost';
+ if(isOwnedSaveAbility(d)&&Object.hasOwn(raw,'clearsArea')&&(d.clearsArea!==true||!d.traits?.includes('impulse')||d.target?.kind!=='area'||d.target.shape!=='line'))return 'Invalid cleared area';
  const spendsItem=isOwnedSaveAbility(d)&&d.consumeItem!==undefined;
  if(isOwnedSaveAbility(d)&&(spendsItem||d.id.startsWith(ITEM_ACTIVITY))){const p=d.consumeItem;if(!record(p)||!exact(p,['itemId','sourceId'])||!str(p.itemId)||!str(p.sourceId)||d.id!==ITEM_ACTIVITY+p.sourceId||d.source.origin!==p.sourceId||d.consumeDose||d.frequency!=='unlimited')return 'Invalid source-owned item use';}
  if(isOwnedSaveAbility(d)&&d.consumeDose){const p=d.consumeDose;if(!record(p)||!exact(p,['sourceId','applicationId','expiresAtSeconds'])||!str(p.sourceId)||!str(p.applicationId)||!Number.isSafeInteger(p.expiresAtSeconds)||p.expiresAtSeconds<0||d.frequency!=='unlimited')return 'Invalid source-owned dose consumption';}
@@ -125,7 +126,7 @@ export function reviewedSaveAbilityIssue(d:SaveAbility):string|undefined{
  if(d.target.kind==='single-hostile'){if(!exact(d.target,['kind','rangeFt']))return 'Unknown direct target fields';}
  else if(d.target.kind==='multi-hostile'){if(!isEnemySaveSpell(d)||!exact(d.target,['kind','rangeFt','min','max'])||d.target.min!==1||!positive(d.target.max)||d.target.max<2||d.target.max>5)return 'Unsupported multi-hostile geometry';}
  else if(d.target.kind==='area'){
-   if(!exact(d.target,['kind','shape','rangeFt','sizeFt','includeOrigin'])||!['burst','cone','line','emanation'].includes(d.target.shape)||!positive(d.target.sizeFt)||typeof d.target.includeOrigin!=='boolean'||d.target.shape!=='burst'&&d.target.rangeFt!==d.target.sizeFt&&!(spendsItem&&thrownEmanation(d.target)&&d.target.rangeFt>d.target.sizeFt)||['cone','line'].includes(d.target.shape)&&d.target.includeOrigin)return 'Unsupported area geometry';
+   if(!exact(d.target,['kind','shape','rangeFt','sizeFt','includeOrigin',...(Object.hasOwn(d.target,'secondRow')?['secondRow']:[])])||d.target.secondRow!==undefined&&(d.target.shape!=='line'||![1,-1].includes(d.target.secondRow))||!['burst','cone','line','emanation'].includes(d.target.shape)||!positive(d.target.sizeFt)||typeof d.target.includeOrigin!=='boolean'||d.target.shape!=='burst'&&d.target.rangeFt!==d.target.sizeFt&&!(spendsItem&&thrownEmanation(d.target)&&d.target.rangeFt>d.target.sizeFt)||['cone','line'].includes(d.target.shape)&&d.target.includeOrigin)return 'Unsupported area geometry';
  }else return 'Unsupported target kind';
  if(!Array.isArray(d.damage)||d.damage.length>8||d.damage.some(x=>!record(x)||!exact(x,['formula','type'])||!formula(x.formula)||!(types.has(x.type)||isOwnedSaveAbility(d)&&d.id===EXTRACT_ELEMENT&&x.type==='untyped'))||new Set(d.damage.map(x=>x.type)).size!==d.damage.length)return 'Unsupported damage component';
  if(Object.hasOwn(raw,'immunity')){

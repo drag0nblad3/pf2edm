@@ -139,6 +139,41 @@ export function settleForcedMovementPath(state:readonly Combatant[],targetId:str
  return working;
 }
 
+/** Push a creature out of an area by the shortest legal way, over level ground
+ * without a hazard. It stays where it is when every way out is blocked. */
+export function settlePushOutOfArea(state:readonly Combatant[],targetId:string,cells:ReadonlySet<string>,
+ encounter:Pick<CombatEncounterData,'gridWidth'|'gridHeight'>,tiles:Map<string,GridTile>):ForcedMovementResult{
+ const unchanged=(status:ForcedMovementResult['status'],reason?:string):ForcedMovementResult=>({state:[...state],status,distanceFt:0,...(reason?{reason}:{})});
+ const target=state.find(c=>c.id===targetId);
+ if(!target||target.defeated)return unchanged('absent');
+ const permission=forcedMovementPermission(state,target);
+ if(permission.status!=='allowed')return unchanged(permission.status,permission.reason);
+ const ground=getTileElevationFt(target.x,target.y,tiles),inside=(c:Combatant)=>occupiedSquareKeys(c).some(k=>cells.has(k));
+ if(Math.abs(target.zFt-ground)>0.001)return unchanged('manual','Resolve elevation or unsupported footprint');
+ const straightFirst=[[0,-1],[1,0],[0,1],[-1,0],[1,-1],[1,1],[-1,1],[-1,-1]];
+ const seen=new Set([tileKey(target.x,target.y)]);
+ let edge:{at:Combatant;path:ForcedMovementPoint[]}[]=[{at:target,path:[]}];
+ // The cheapest route wins; a line is only a few squares wide, so the search stays small.
+ while(edge.length){
+  edge.sort((a,b)=>(a.path.at(-1)?.cost??0)-(b.path.at(-1)?.cost??0));
+  const {at,path}=edge.shift()!;
+  if(path.length&&!inside(at)){
+   const cost=path.at(-1)!.cost,budget=heritageForcedMovementDistance(target,cost),taken=path.filter(p=>p.cost<=budget);
+   return taken.length?{state:settleForcedMovementPath(state,targetId,taken,encounter,tiles),status:'moved',distanceFt:taken.at(-1)!.cost,path:taken}:unchanged('blocked','No legal displacement within distance');
+  }
+  if(!inside(at)||path.length>=8)continue;
+  for(const [dx,dy] of straightFirst){
+   const x=at.x+dx,y=at.y+dy,next={...at,x,y},before=new Set(occupiedSquareKeys(at));
+   if(seen.has(tileKey(x,y))||!footprintStepFits(at,next,encounter,tiles)||!canPlaceFootprint(next,encounter,tiles,state)||
+    occupiedSquareKeys(next).some(k=>(tiles.get(k)?.elevationFt??0)!==ground||!before.has(k)&&tiles.get(k)?.terrain==='hazard'))continue;
+   seen.add(tileKey(x,y));
+   const diagonals=path.filter((p,i)=>{const from=i?path[i-1]:target;return p.x!==from.x&&p.y!==from.y;}).length;
+   edge.push({at:next,path:[...path,{x,y,zFt:target.zFt,cost:(path.at(-1)?.cost??0)+(dx&&dy&&diagonals%2===1?10:5)}]});
+  }
+ }
+ return unchanged('blocked','No way out of the area');
+}
+
 export function settleRadialForcedMovement(
  state:readonly Combatant[],originId:string,targetId:string,movement:SpellForcedMovement,
  encounter:Pick<CombatEncounterData,'gridWidth'|'gridHeight'>,tiles:Map<string,GridTile>,options:ForcedMovementOptions={}

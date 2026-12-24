@@ -3,6 +3,7 @@ import {composeArmorClass,verifiedArmorClassBasis,type DexterityCap} from '../re
 import type {NumericModifier,NumericModifierAdjustment} from '../resolution/modifiers';
 import {activeReviewedMutagens} from './reviewedMutagenLifecycle';
 import {activeClassStance,isMonkStance,MONK_STANCES} from '../../earlyClassFeatures';
+import {createdArmor,createdArmorBasis} from '../effects/createdArmor';
 import {coatedArmorTier} from '../effects/compiledCoatings';
 import {compiledMutagen} from '../effects/compiledMutagens';
 
@@ -47,8 +48,8 @@ export function coatedArmorModifiers(actor:Combatant):NumericModifier[]{
  * are excluded at future activation admission. */
 export function stagedEquipmentArmorClass(actor:Combatant,candidates:readonly NumericModifier[],adjustments?:readonly NumericModifierAdjustment[],worn:{readonly competing:readonly NumericModifier[];readonly caps:readonly DexterityCap[]}={competing:[],caps:[]},live?:{readonly caps:readonly DexterityCap[];readonly unarmored:boolean}){
  const caps=[...stagedEquipmentDexterityCaps(actor.conditions),...worn.caps,...live?.caps??[]],verified=actorVerifiedArmorClassBasis(actor);
- if(!caps.length&&!worn.competing.length&&!live||!verified)return;
- const basis={...verified,...(live?.unarmored&&verified.unarmoredRank!==undefined?{rank:verified.unarmoredRank}:{}),potency:Math.max(verified.potency,coatedArmorTier(actor))};
+ if(!caps.length&&!worn.competing.length&&!live&&!createdArmor(actor)||!verified)return;
+ const basis={...createdArmorBasis(actor,verified),...(live?.unarmored&&verified.unarmoredRank!==undefined?{rank:verified.unarmoredRank}:{}),potency:Math.max(verified.potency,coatedArmorTier(actor))};
  const stance=activeClassStance(actor),def=stance&&isMonkStance(stance)?MONK_STANCES[stance]:undefined;
  const numeric=candidates.filter(m=>m.source!=='Stance (item AC, Dex cap)'&&m.source!==COATED_ARMOR);
  if(def?.acItemBonus!==undefined)numeric.push({source:def.sourceId,type:'item',value:def.acItemBonus});

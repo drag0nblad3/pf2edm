@@ -17,6 +17,7 @@ import {ancestryFlight} from './ancestryFlight';
 import {tenaciousActive} from '../integration/fighterStances';
 import {hasDwarfFeat} from '../../ancestryFeatEffects';
 import {armorAdjustedBaseSpeed} from '../../armorCheckRules';
+import {coveringArmor,createdArmorSpeedChange} from '../effects/createdArmor';
 import {thrallOccupants} from '../integration/thrallLifecycle';
 import {staggeringFireSpeedModifiers} from '../integration/staggeringFire';
 import {ownedArchetypeGrant,scoutSpeedStatus} from '../imports/archetypeGrants';
@@ -141,10 +142,10 @@ export function movementAllowanceFt(actor:Combatant,allCombatants:readonly Comba
   if(derivedSpeed!==undefined&&alternate===undefined)return derivedSpeed;
   // Encounter speed already includes the Strength reduction. Restore only
   // that relief, preserving independent armor exceptions and alternate speeds.
-  const profile=actor.armorCheck;
+  const profile=coveringArmor(actor);
   const relief=profile&&tenaciousActive(actor)&&actor.playerAttributes!.str>=profile.strength&&!hasDwarfFeat(actor,'Unburdened Iron')
     ?Math.min(5,-profile.speedPenalty):0;
-  const baseSpeed = alternate===undefined?Math.max(0,actor.speedFt-relief):armorAdjustedBaseSpeed(alternate,profile,actor.playerAttributes?.str,hasDwarfFeat(actor,'Unburdened Iron'),tenaciousActive(actor));
+  const baseSpeed = alternate===undefined?Math.max(0,actor.speedFt+createdArmorSpeedChange(actor)-relief):armorAdjustedBaseSpeed(alternate,profile,actor.playerAttributes?.str,hasDwarfFeat(actor,'Unburdened Iron'),tenaciousActive(actor));
   const conditionPenalties=conditionSpeedModifiers(effects).map(m=>-Math.min(0,m.value));
   const speedMembers=[...liveCompiledModifiers(actor,'all-speeds',undefined,{nowSeconds}),...(alternate===undefined&&!isFlying?[...liveCompiledModifiers(actor,'land-speed',undefined,{nowSeconds}),...innovationArmorModifiers(actor,'land-speed',hasSuccessfulOverdrive(actor))]:[])];
   const compiled=[...new Map(speedMembers.map(m=>[m.source,m])).values()];

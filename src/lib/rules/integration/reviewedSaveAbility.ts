@@ -91,7 +91,7 @@ export function saveAbilityArea(t:Extract<SaveAbility['target'],{kind:'area'}>,a
   return floor&&validateSpellPoint(actor,floor,t.rangeFt,g.encounter,g.tileMap).ok?resolveSpellArea({targetType:'emanation',rangeFt:t.sizeFt,areaRadiusFt:t.sizeFt},floor,undefined,t.sizeFt,g.encounter,g.tileMap,true):undefined;
  }
  const shapes={burst:'aoeBurst',cone:'aoeCone',line:'aoeLine',emanation:'emanation'} as const;
- return resolveSpellArea({targetType:shapes[t.shape],rangeFt:t.rangeFt,areaRadiusFt:t.sizeFt},actor,aim,t.rangeFt,g.encounter,g.tileMap,t.includeOrigin);
+ return resolveSpellArea({targetType:shapes[t.shape],rangeFt:t.rangeFt,areaRadiusFt:t.sizeFt,...(t.secondRow?{secondRow:t.secondRow}:{})},actor,aim,t.rangeFt,g.encounter,g.tileMap,t.includeOrigin);
 }
 /** The smoke or ice an activity leaves over its own area. */
 function lingeringTerrainGrant(state:readonly Combatant[],d:SaveAbility,r:ActionRequest,g:SaveAbilityGeometry):TemporaryTerrainGrant|undefined{

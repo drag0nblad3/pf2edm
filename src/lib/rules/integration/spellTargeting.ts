@@ -7,7 +7,7 @@ import {checkCreatureLine} from '../combat/visibility';
 import {areaCatches,type AreaVolume} from '../combat/areaGeometry';
 type Point={x:number;y:number;zFt?:number;size?:string;spaceSquares?:number}&ContainmentCarrier;
 type Shape='burst'|'cone'|'line'|'emanation';
-type GeometrySpell=Pick<SpellEntry,'targetType'|'rangeFt'|'areaRadiusFt'|'areaHeightFt'>;
+type GeometrySpell=Pick<SpellEntry,'targetType'|'rangeFt'|'areaRadiusFt'|'areaHeightFt'>&{/** The side on which a 10-foot-wide line has its second row. */secondRow?:1|-1};
 export interface SpellArea extends AreaVolume {origin:Point;aim:Point;cells:Set<string>}
 export function spellAreaShape(spell:GeometrySpell):Shape|undefined{
  switch(spell.targetType){
@@ -45,7 +45,7 @@ export function resolveSpellArea(spell:GeometrySpell,caster:Point,aim:Point|unde
  }
  const n=footprintWidth(caster);
  if(aim.x>=caster.x&&aim.x<caster.x+n&&aim.y>=caster.y&&aim.y<caster.y+n)return;
- const cells=shape==='cone'?getConeCells(caster.x,caster.y,aim.x,aim.y,sizeFt,encounter,tileMap,caster.size,caster.spaceSquares):getLineCells(caster.x,caster.y,aim.x,aim.y,sizeFt,encounter,tileMap,caster.size,caster.spaceSquares);
+ const cells=shape==='cone'?getConeCells(caster.x,caster.y,aim.x,aim.y,sizeFt,encounter,tileMap,caster.size,caster.spaceSquares):getLineCells(caster.x,caster.y,aim.x,aim.y,sizeFt,encounter,tileMap,caster.size,caster.spaceSquares,spell.secondRow);
  return {shape,sizeFt,origin:placed(caster),aim,floorFt,cells};
 }
 export function spellAreaTargets<T extends Pick<Combatant,'id'|'x'|'y'|'defeated'>&{size?:string;zFt?:number}>(area:SpellArea,actors:readonly T[],casterId:string,includeCaster=false):T[]{
