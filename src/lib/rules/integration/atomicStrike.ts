@@ -543,6 +543,7 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
  const hit=check.degree==='success'||check.degree==='criticalSuccess';
  const splash=strikeSplashProjection(state,attacker,target,weapon,check.degree,geometry);
  const splashFollowup:StrikeSplashFollowup|undefined=splash?.recipients.length?{weaponId,primaryId:targetId,recipientIds:splash.recipients}:undefined;
+  if(hit&&strikeVariant(instance.actionId)?.recalls)append('strike.recall-offer',attacker.id,{targetId,bonus:check.degree==='criticalSuccess'?2:0});
   if(instance.actionId===COMBAT_ASSESSMENT)append('strike.assessment',attacker.id,{targetId,bonus:hit?(check.degree==='criticalSuccess'?2:0):-1});
  // A finisher always ends panache and locks further attack actions this turn.
  if(finisherIds.includes(instance.actionId)){const c=finisherSpentChange(instance.id+':finisher-spent',attacker.id,instance.actionId);working=applyStrikeChange(working,c,undefined,undefined,geometry);changes.push(c);}

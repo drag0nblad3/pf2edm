@@ -51,6 +51,8 @@ export interface StrikeVariant {
  version?:string;
  /** A condition of the attacker's own that a hit lowers by 1. */
  lowersOwn?:ConditionInstance['name'];
+ /** A hit offers a free Recall Knowledge about the target, with +2 on a critical hit. */
+ recalls?:true;
  /** Board key (characterRules combatActionKey) that dispatches this variant; without one, the feat's published id does. */
  boardKey?:string;
 }
