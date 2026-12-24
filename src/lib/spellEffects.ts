@@ -32,13 +32,15 @@ export function burnItSpellBonus(actor:Pick<Combatant,'feats'|'level'>&Partial<P
  if(!packets.length||!packets.some(p=>p.type.toLowerCase()==='fire'&&p.amount>(p.precision??0)))return 0;
  return Math.max(1,Math.floor(rank/2));
 }
-/** Add the best status bonus to spell damage (including fire-specific Burn It! on mixed packets). */
-export function addSpellStatusDamage(packets:readonly DamagePacket[],bonus:number,actor:Pick<Combatant,'feats'|'level'>&Partial<Pick<Combatant,'side'|'playerAncestry'|'playerHeritage'|'masterCombatantId'>>,rank:number):DamagePacket[]{
+/** Add the best status bonus to spell damage. On mixed packets it goes to the type the caster chose, unless Burn It! gives the fire more. */
+export function addSpellStatusDamage(packets:readonly DamagePacket[],bonus:number,actor:Pick<Combatant,'feats'|'level'>&Partial<Pick<Combatant,'side'|'playerAncestry'|'playerHeritage'|'masterCombatantId'>>,rank:number,type?:string):DamagePacket[]{
  const burnIt=burnItSpellBonus(actor,rank,packets);
  if(new Set(packets.map(p=>p.type.toLowerCase())).size===1)
    return addSorcerousPotency(packets,Math.max(bonus,burnIt));
  const result=packets.map(p=>({...p}));
- if(burnIt>0){
+ const chosen=bonus>0&&bonus>=burnIt?result.find(p=>p.type===type):undefined;
+ if(chosen)chosen.amount+=bonus;
+ else if(burnIt>0){
    const firePacket=result.find(p=>p.type.toLowerCase()==='fire'&&p.amount>(p.precision??0));
    if(firePacket)firePacket.amount+=burnIt;
  }
