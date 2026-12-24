@@ -117,7 +117,7 @@ export function advancementFeatCandidates(
   const identities=new Map<string,number>();
   for(const f of pool)if(f.sourceId)identities.set(f.sourceId,(identities.get(f.sourceId)??0)+1);
   return pool.flatMap(raw=>{
-    const feat=slot.kind==='free-archetype'||pc.className!=='Gunslinger'?additionalArchetypeFeat(raw):raw;
+    const feat=additionalArchetypeFeat(raw,slot.kind==='free-archetype'?undefined:pc.className);
     const offered=advancementParameterOptions(pc,feat);
     const parameter=offered?{options:offered.options.filter(extra=>fitsSlot(pc,slot,feat,extra)),
       allowNewLore:offered.allowNewLore&&fitsSlot(pc,slot,feat,'Specific Lore')}:undefined;

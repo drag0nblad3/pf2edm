@@ -29,7 +29,7 @@ export function arcaneSensePool(sc:SpellcasterProfile):boolean{
 /** Fixed-rank at-will grants do not participate in class spellbook or
  * repertoire choice counts. Exclude only the source-owned, identified grant,
  * leaving unrelated or unresolved spell pools subject to existing checks. */
-export function classAdvancementPools(pc:CharacterSheet):SpellcasterProfile[]{
+export function poolsWithoutArcaneSense(pc:CharacterSheet):SpellcasterProfile[]{
  const grants=pc.spellcasters.filter(arcaneSensePool);
  const spell=arcaneSenseSpell(pc);
  if(!spell||grants.length!==1)return pc.spellcasters;
