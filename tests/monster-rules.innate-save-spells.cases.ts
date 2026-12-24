@@ -337,6 +337,16 @@ import {WOLF_GULLY_ENCOUNTER} from '../src/data/campaigns/starstone/sessionFourE
  assert.equal(run(true,0.99,{...wizard,feats:base.feats}).offered,false,'requires the feat');
  const unprepared={...caster,preparedSlots:Object.fromEntries(Object.entries(caster.preparedSlots).map(([k,v])=>[k,(v??[]).map(x=>x.spellName==='Fear'?{...x,spellName:null}:x)]))};
  assert.equal(run(true,0.99,{...wizard,spellcasters:[unprepared]}).offered,false,'requires the same spell prepared');
+ // Counterspell (Spontaneous): a sorcerer spends the lowest slot that matches the spell's rank.
+ const born=initializeCombatants([buildCharacterSheetFromDraft({...createRecommendedDraft('Sorcerer',3),selectedFeats:[]})],enc,[]).find(c=>c.side==='pc')!,pool=born.spellcasters![0];
+ const known=resolveSpellEntry('Fear',1,pool.tradition as 'arcane',3,false);
+ const sorcerer:Combatant={...born,id:wizard.id,x:2,y:2,zFt:0,heroPoints:0,reactionAvailable:true,conditions:[],feats:[...(born.feats??[]),{...feat,name:'Counterspell (Spontaneous)'}],
+  spellcasters:[{...pool,signatureSpells:['Fear'],spells:[...pool.spells.filter(s=>s.name!=='Fear'),known]},...born.spellcasters!.slice(1)]};
+ const spent=run(true,0.99,sorcerer);
+ assert.ok(spent.offered&&!spent.target.conditions.some(c=>c.name==='Frightened')&&!spent.wizard.reactionAvailable,'the sorcerer counters it');
+ const used=(c:Combatant)=>Object.values(c.spellcasters![0].slotsUsed).reduce((n,v)=>n+v,0);
+ assert.equal(used(spent.wizard)-used(sorcerer),1,'for one slot');
+ assert.equal(run(true,0.99,{...sorcerer,spellcasters:[{...pool,spells:pool.spells.filter(s=>s.name!=='Fear')}]}).offered,false,'only a spell in the repertoire');
  console.log('Counterspell (Prepared): expends the matching preparation and counteracts an enemy save spell.');
 }
 import { RAW_CARAVAN_AMBUSH_ENCOUNTER } from '../src/data/campaigns/starstone/sessionFourEncounterPart01';

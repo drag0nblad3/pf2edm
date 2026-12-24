@@ -1,5 +1,6 @@
 import {spendNextAttackHelp} from '../combat/nextAttack';
 import {applyVitalityRider,VITALITY_RIDER} from './vitalityRiders';
+import {planCastResources} from './spellCastResources';
 import {settleEquipmentHp} from '../resolution/equipmentDurability';
 import {CHAMPION_REACTION_CHANGE,applyChampionReactionChange} from './championStrikeReaction';
 import {recordSharedStratagem} from './feintAttackEffects';
@@ -274,6 +275,11 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
   if(change.type===CHAMPION_REACTION_CHANGE)return applyChampionReactionChange(state,change,geometry);
   if(change.type===STRATEGIC_ASSESSMENT_CHANGE)return applyStrategicAssessment([...state],change);
   if(change.type===VITALITY_RIDER)return applyVitalityRider(state,change,geometry?.nowSeconds);
+  if(change.type==='strike.expend-slot'){
+    const a=state.find(c=>c.id===change.entityId),paid=a&&typeof d.optionKey==='string'&&typeof d.rank==='number'?planCastResources(a,{actorId:a.id,optionKey:d.optionKey,rank:d.rank}):undefined;
+    if(!paid?.ok||!paid.resources.spellcasters)throw Error('Spell slot unavailable');
+    return state.map(c=>c.id===change.entityId?{...c,...paid.resources}:c);
+  }
   if(change.type==='strike.shared-stratagem'){
     const targetId=d.targetId,investigatorId=d.investigatorId;
     if(typeof targetId!=='string'||typeof investigatorId!=='string')throw Error('Invalid Shared Stratagem receipt');
@@ -319,7 +325,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
      const c=original.id===change.entityId&&hitTarget?consumeSuccessfulStrikeRiders(original,hitTarget,original.weapons.find(w=>w.id===d.weaponId)):original;
      if(c.id===change.entityId)return {...c,conditions:consumeMonsterHunterReward(removeCondition(c.side==='pc'?consumeGuidance(consumeCriticalCooperation(c,String(d.targetId))):c.conditions,'Taking Cover'),'Monster Hunter',String(d.targetId)),
        targetsAttackedThisTurn:d.ordinary===true?[...new Set([...(c.targetsAttackedThisTurn??[]),String(d.targetId)])]:c.targetsAttackedThisTurn,
-       ...(c.side==='pc'&&d.ordinary===true?{lastActionStrike:{targetId:String(d.targetId),weaponId:String(d.weaponId),hit:d.hit===true}}:{}),
+       ...(c.side==='pc'&&d.ordinary===true?{lastActionStrike:{targetId:String(d.targetId),weaponId:String(d.weaponId),hit:d.hit===true,...(d.offGuard===true?{offGuard:true as const}:{})}}:{}),
        ...(c.side==='enemy'&&d.ordinary===true?{lastStrikeHit:d.hit===true?{targetId:String(d.targetId),weaponId:String(d.weaponId)}:undefined}:{})};
      if(c.id===d.targetId){const next=consumeOverextendingFeint(c,change.entityId);const conditions=d.ranged===true?next.conditions:next.conditions.filter(k=>!(k.consumeOnAttack&&k.vsId===change.entityId));return {...next,conditions:consumeMonsterHunterReward(conditions,'Monster Warden',change.entityId)};}
      return c;

@@ -2,6 +2,8 @@ import type {Combatant,ImportedFeat} from '../../../types/pf2e';
 import type {ActionRequest,Json} from '../core/contracts';
 import {CEREMONY_OF_PROTECTION,CRYSTAL_LUMINESCENCE,DANCE_OF_THE_MOUSEDEER,DECOMPOSE,ELEMENTAL_ASSAULT,EMIT_DEFENSIVE_ODOR,HOWLING_ASPECT,HYDRAULIC_DEFLECTION,INVIGORATING_MELODY,
  RADIANT_CIRCUITRY,SUDDEN_TERROR,TERRIFYING_CROAK,WARPED_REFLECTION,WATCHFUL_GAZE,goblinSongMaxTargets} from './ancestryActions';
+import {INVENTIVE_OFFENSIVE,INVENTIVE_OFFENSIVE_TRAITS,SAOC_ASTROLOGY} from './ancestryActionsBatch';
+import {weaponReady} from '../../playerEquipmentRules';
 import {initialCombatantSnapshot,previewBasicAction} from './basicCombatActions';
 import type {GroundGeometry} from './groundMovement';
 import {LEECH_CLIP} from './strikeFeatEligibility';
@@ -16,6 +18,8 @@ interface FeatActionOffer {
  readonly target:'self'|'creature'|'creatures'|'strike';
  /** The most creatures one use takes. */
  most?(actor:Combatant):number;
+ /** Every way its owner could use it now, when that depends on the owner. */
+ uses?(actor:Combatant):readonly {readonly label:string;readonly choices:Readonly<Record<string,Json>>}[];
  readonly choice?:{readonly key:string;readonly title:string;readonly options:readonly {readonly label:string;readonly value:Json}[]};
 }
 export const FEAT_ACTION_OFFERS:readonly FeatActionOffer[]=[
@@ -34,6 +38,10 @@ export const FEAT_ACTION_OFFERS:readonly FeatActionOffer[]=[
  {id:TERRIFYING_CROAK,target:'creature'},
  {id:DANCE_OF_THE_MOUSEDEER,target:'creatures',most:goblinSongMaxTargets},
  {id:LEECH_CLIP,target:'strike'},
+ {id:SAOC_ASTROLOGY,target:'self'},
+ // At legendary Crafting it may add two traits; the board adds one.
+ {id:INVENTIVE_OFFENSIVE,target:'self',uses:a=>a.weapons.filter(w=>!w.isRanged&&weaponReady(a,w)).flatMap(w=>INVENTIVE_OFFENSIVE_TRAITS.filter(t=>!w.traits.some(x=>x.trim().toLowerCase()===t))
+  .map(t=>({label:w.name+': '+t,choices:{weaponId:w.id,traits:[t]}})))},
 ];
 export const featActionOffer=(feat:Pick<ImportedFeat,'publishedFeatSourceId'>)=>FEAT_ACTION_OFFERS.find(o=>o.id===feat.publishedFeatSourceId);
 export function featActionRequest(id:string,actorId:string,offer:FeatActionOffer,targetIds:readonly string[]=[],choices?:Readonly<Record<string,Json>>):ActionRequest{

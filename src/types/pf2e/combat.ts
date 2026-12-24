@@ -90,6 +90,8 @@ export type ConditionName =
   | 'Banner Twirl' | 'Channeled Protection'
   | 'Guiding Shot'
   | 'Set-Up Strike'
+  | "Slayer's Strike"
+  | 'Distracting Pratfall'
   | 'Unsteadying Strike'
   | 'Devoted Guardian'
   | 'Anointed'
@@ -361,7 +363,7 @@ export interface ConditionInstance {
   /** Off-Guard (etc.) that only applies against this creature's attacks. */
   vsId?: string;
   /** Helps the next attack against this creature by someone other than `sourceId`, which spends it. */
-  nextAttack?: {bonus?:number;offGuard?:true;alliesOf?:import('./combatant').Combatant['side']};
+  nextAttack?: {bonus?:number;offGuard?:true;/** Helps every such attack while it lasts, not only the next. */lasting?:true;alliesOf?:import('./combatant').Combatant['side']};
   /** Circumstance penalties to this creature's DCs against single Athletics maneuvers. */
   maneuverPenalties?: Readonly<Partial<Record<'disarm'|'grapple'|'reposition'|'shove'|'trip',number>>>;
   /** Removed after `vsId` makes its next melee attack (Feint). */

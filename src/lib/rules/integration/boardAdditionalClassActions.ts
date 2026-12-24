@@ -98,10 +98,11 @@ function handleFeatActionOffer(feat:ImportedFeat,actor:Combatant,{boardStrikeGeo
     const issue=(targetIds:readonly string[],choices?:Record<string,Json>)=>featActionIssue(state,featActionRequest('preview:feat-action',actor.id,offer,targetIds,choices),geometry);
     const send=(targetIds:readonly string[],choices?:Record<string,Json>)=>{const refused=issue(targetIds,choices);if(refused)refuse(refused);else dispatchBoardTransaction(request(targetIds,choices),geometry);};
     if(offer.target==='self'){
-      const options=offer.choice?.options.map(o=>({label:o.label,choices:{[offer.choice!.key]:o.value}}));
+      const options=(offer.uses?.(actor)??offer.choice?.options.map(o=>({label:o.label,choices:{[offer.choice!.key]:o.value} as Record<string,Json>})))?.filter((o,_i,all)=>all.length===1||!offer.uses||!issue([],o.choices));
+      if(options&&!options.length){refuse(issue([],offer.uses?.(actor)[0]?.choices)??'Nothing to use it on.');return true;}
       const refused=issue([],options?.[0].choices);
       if(refused)refuse(refused);
-      else if(options)choose(offer.choice!.title,options.map(o=>o.label),i=>send([],options[i].choices));
+      else if(options)choose(offer.choice?.title??feat.name,options.map(o=>o.label),i=>send([],options[i].choices));
       else send([]);
       return true;
     }

@@ -322,4 +322,120 @@ for (const s of L4_CLASS_FEAT_ACTION_SPECS) denied([actor({}), foe, ally], s.nam
   assert.equal(attempt([{ ...bard, mostRecentAction: slotCast }, beside, reach], feintRequest, misdirect, 12).revision, 0, 'only right after a composition');
   assert.equal(attempt(opened.map((c) => (c.id === 'actor' ? { ...c, mostRecentAction: bard.mostRecentAction } : c)), feintRequest, misdirect, 12).revision, 0, 'once per hour');
 }
+// Archetype and skill feats, known by their published ids.
+{
+  const { reconcileCombatTemporaryHp } = await import('../src/lib/rules/integration/combatTemporaryHp');
+  const { nextAttackOffGuard, spendNextAttackHelp } = await import('../src/lib/rules/combat/nextAttack');
+  const { duelistDamage } = await import('../src/lib/rules/integration/bespellStrikes');
+  const { lookupCompendiumFeat } = await import('../src/lib/pf2eRulesCompendium');
+  const { classifyImportedFeat } = await import('../src/lib/pf2eCompendium');
+  const { liveCompiledModifiers } = await import('../src/lib/rules/integration/liveCompiledEffects');
+  const firstNew = L4_CLASS_FEAT_ACTION_SPECS.findIndex((s) => s.name === "Hellbreaker's Resolve");
+  for (const s of L4_CLASS_FEAT_ACTION_SPECS.slice(firstNew)) {
+    const published = lookupCompendiumFeat(s.name)!;
+    assert.deepEqual([published.sourceId, Number(published.a), [...published.t].sort()], [s.id, s.cost ?? 1, [...s.traits].sort()], s.name);
+    assert.equal(classifyImportedFeat(s.name, 'Archetype', 4).combatActionKey, 'custom_active', s.name + ' is offered on the board');
+  }
+  const owner = (name: string, o: Partial<Combatant> = {}, category: ImportedFeat['category'] = 'Archetype') => actor({ feats: [feat(name, 4, category)], ...o });
+  const blade = (o: object = {}) => ({ id: 'w', name: 'Longsword', damageDice: 2, damageDie: 8, damageBonus: 0, attackBonus: 10, damageType: 'slashing', isRanged: false, traits: [], propertyRunes: [], group: 'sword', reload: 0, reachFt: 5, ...o }) as unknown as NonNullable<Combatant['weapons']>[number];
+  const will = (c: Combatant) => resolveRolledEffectSave(c, 'will', 10, 20, []).rollTotal, fearful = (c: Combatant) => resolveRolledEffectSave(c, 'will', 10, 20, ['fear']).rollTotal;
+
+  const braced = run([owner("Hellbreaker's Resolve"), foe], "Hellbreaker's Resolve");
+  assert.deepEqual([braced.me.tempHp, will(braced.me) - will(actor({}))], [4, 1]);
+  const drained = reconcileCombatTemporaryHp({ ...braced.me, tempHp: 0, temporaryHpSource: undefined });
+  assert.equal(will(drained), will(actor({})), 'the bonus ends with the temporary Hit Points');
+  assert.equal(will(reconcileCombatTemporaryHp({ ...braced.me, tempHp: 2 })), will(braced.me));
+  denied(braced.state, "Hellbreaker's Resolve");
+  denied([owner("Hellbreaker's Resolve", { tempHp: 9 }), foe], "Hellbreaker's Resolve");
+
+  const tempo = run([owner('Fleet Tempo'), foe, ally, { ...ally, id: 'far', x: 11, y: 11, name: 'Far' }], 'Fleet Tempo');
+  assert.deepEqual(tempo.state.map((c) => liveCompiledModifiers(c, 'all-speeds').map((m) => m.value)), [[10], [], [10], []]);
+  denied(tempo.state, 'Fleet Tempo');
+
+  const calm = run([owner('Face Your Fears', { conditions: [{ name: 'Frightened', value: 1 }] })], 'Face Your Fears').me;
+  assert.deepEqual([getConditionValue(calm, 'Frightened'), fearful(calm) - fearful(actor({})), will(calm) - will(actor({}))], [0, 1, 0]);
+  const shaken = run([owner('Face Your Fears', { conditions: [{ name: 'Frightened', value: 2 }] })], 'Face Your Fears').me;
+  assert.deepEqual([getConditionValue(shaken, 'Frightened'), shaken.compiledEffects], [1, undefined]);
+  denied([owner('Face Your Fears')], 'Face Your Fears');
+
+  const { initializeCombatants } = await import('../src/lib/combatEngine');
+  const surgeon = owner('In Lightning, Life', { heldWeaponHands: {}, freeHands: 2, carriedItems: [{ id: 'kit', name: "Healer's Toolkit", hands: 2, toolkit: { kind: 'healing', bonus: 0, worn: true } }] as unknown as Combatant['carriedItems'] });
+  denied([owner('In Lightning, Life'), foe, ally], 'In Lightning, Life', ['ally']);
+  const jolted = run([surgeon, foe, ally], 'In Lightning, Life', ['ally'], { d20: 11 });
+  assert.equal(jolted.other('ally').tempHp, 6, '2d4');
+  denied([surgeon, foe, { ...ally, resistances: [{ type: 'electricity', value: 5 }] }], 'In Lightning, Life', ['ally']);
+
+  const scared = { ...ally, conditions: [{ name: 'Frightened', value: 3, spellDC: 20 }, { name: 'Clumsy', value: 1, spellDC: 20 }] } as Combatant;
+  const equal = [owner('Commitment to Equality', { skillRanks: { diplomacy: 4 } as Combatant['skillRanks'] }, 'Skill'), foe, scared];
+  assert.deepEqual(l4ActionModes(equal, 'actor', specFor('Commitment to Equality').id, 'ally', geometry('actor').strike).map((m) => m.key), ['Frightened'], 'an expert eases fear and stupor only');
+  for (const [d20, left] of [[20, 1], [12, 2], [5, 3], [1, 4]]) {
+    const r = run(equal, 'Commitment to Equality', ['ally'], { mode: 'Frightened', d20 });
+    assert.equal(getConditionValue(r.other('ally'), 'Frightened'), left, 'd20 ' + d20);
+    denied(r.state, 'Commitment to Equality', ['ally'], 'Frightened');
+  }
+
+  const sword = blade(), other = { ...foe, id: 'other', name: 'Other', x: 5, y: 4 };
+  const duelist = owner("Duelist's Challenge", { weapons: [sword], heldWeaponHands: { w: 1 }, freeHands: 1 });
+  const duel = run([duelist, foe, other], "Duelist's Challenge", ['foe']);
+  const extra = (a: Combatant, t: Combatant) => duelistDamage(a, sword, t)?.damageModifiers?.[0].value;
+  assert.deepEqual([extra(duel.me, foe), extra(duel.me, other), extra(duelist, foe), extra({ ...duel.me, freeHands: 0 }, foe), extra({ ...duel.me, freeHands: 0 }, other)], [2, -2, undefined, undefined, -2]);
+  denied(duel.state, "Duelist's Challenge", ['other']);
+  run(duel.state.map((c) => (c.id === 'foe' ? { ...c, defeated: true } : c)), "Duelist's Challenge", ['other']);
+
+  const speaker = owner('Fabricate Truth', { languages: ['Common'] });
+  for (const [d20, value] of [[20, 2], [10, 1], [3, 0]]) assert.equal(getConditionValue(run([speaker, foe], 'Fabricate Truth', ['foe'], { d20 }).other('foe'), 'Stupefied'), value);
+  denied(run([speaker, foe], 'Fabricate Truth', ['foe'], { d20: 3 }).state, 'Fabricate Truth', ['foe']);
+
+  const gun = blade({ id: 'g', name: 'Flintlock Pistol', group: 'firearm', isRanged: true, reload: 1, loaded: true, rangeIncrementFt: 40, handsRequired: 1 });
+  const phenom = owner('Gunpowder Gauntlet', { weapons: [gun], heldWeaponHands: { g: 1 }, freeHands: 1 });
+  const pinned = run([phenom, foe, ally], 'Gunpowder Gauntlet', ['foe'], { d20: 10 });
+  const against = (c: Combatant) => ['actor', 'ally'].map((id) => liveCompiledModifiers(c, 'attack-other-than-origin', undefined, undefined, id).map((m) => m.value));
+  assert.deepEqual(against(pinned.other('foe')), [[], [-1]], 'only attacks on others suffer');
+  assert.deepEqual(against(run(pinned.state, 'Gunpowder Gauntlet', ['foe'], { d20: 20 }).other('foe')), [[], [-2]], 'a new use replaces the old one');
+  denied([{ ...phenom, weapons: [{ ...gun, loaded: false }] }, foe], 'Gunpowder Gauntlet', ['foe']);
+
+  const clown = owner('Distracting Pratfall', {}, 'Skill'), sees = { ...foe, perception: 6 };
+  const pratfall = (d20: number) => run([clown, sees, ally], 'Distracting Pratfall', ['foe'], { d20 });
+  const great = pratfall(18), good = pratfall(10), bad = pratfall(1);
+  assert.ok([great, good, bad].every((r) => hasCondition(r.me, 'Prone')));
+  assert.deepEqual([nextAttackOffGuard(good.other('foe'), ally), nextAttackOffGuard(good.other('foe'), good.me), nextAttackOffGuard(spendNextAttackHelp(good.other('foe'), ally), ally)], [true, false, false], 'the next attack by someone else');
+  assert.ok(nextAttackOffGuard(spendNextAttackHelp(great.other('foe'), ally), ally), 'every attack after a critical success');
+  assert.ok(bad.me.currentHp < 40);
+
+  const ghost = owner('Frightful Moan', { classDC: 20 }), golem = { ...foe, id: 'golem', name: 'Golem', x: 5, y: 4, traits: ['construct'] }, deaf = { ...foe, id: 'deaf', name: 'Deaf', x: 4, y: 4, conditions: [{ name: 'Deafened' }] } as Combatant;
+  const moan = run([ghost, foe, ally, golem, deaf], 'Frightful Moan', [], { d20: 8 });
+  assert.deepEqual(moan.state.map((c) => getConditionValue(c, 'Frightened')), [0, 1, 1, 0, 0], 'allies hear it too');
+  assert.equal(getConditionValue(run([ghost, foe], 'Frightful Moan', [], { d20: 1 }).other('foe'), 'Frightened'), 2);
+  denied(moan.state, 'Frightful Moan');
+
+  const struck = (o: object = {}) => ({ weapons: [sword, blade({ id: 'c', name: 'Club', damageType: 'bludgeoning' })], heldWeaponHands: { w: 1, c: 1 }, lastActionStrike: { targetId: 'foe', weaponId: 'w', hit: true, ...o } });
+  const veil = run([owner('Gossamer Blade', struck({ offGuard: true })), foe], 'Gossamer Blade', ['foe']);
+  assert.deepEqual(veil.other('foe').conditions.map((c) => [c.name, c.damageType, c.damageFormula]), [['Persistent Damage', 'force', '2d6']]);
+  denied([owner('Gossamer Blade', struck()), foe], 'Gossamer Blade', ['foe']);
+  denied([owner('Gossamer Blade', struck({ offGuard: true, hit: false })), foe], 'Gossamer Blade', ['foe']);
+
+  const slashed = { ...struck(), strikeBeforeThisAction: { targetId: 'foe', weaponId: 'w', hit: true } }, tough = { ...foe, currentHp: 60, maxHp: 60 };
+  const rend = run([owner('Rend Mimicry', slashed), tough], 'Rend Mimicry', ['foe'], { d20: 11 });
+  assert.deepEqual([rend.other('foe').currentHp, rend.me.flourishUsed], [56, true]);
+  assert.equal(run([owner('Rend Mimicry', { ...slashed, level: 16 }), tough], 'Rend Mimicry', ['foe'], { d20: 11 }).other('foe').currentHp, 48);
+  for (const o of [{ strikeBeforeThisAction: undefined }, { strikeBeforeThisAction: { targetId: 'foe', weaponId: 'c', hit: true } }, { strikeBeforeThisAction: { targetId: 'other', weaponId: 'w', hit: true } }, { flourishUsed: true }]) denied([owner('Rend Mimicry', { ...slashed, ...o }), tough], 'Rend Mimicry', ['foe']);
+
+  denied([owner("Poisoner's Twist", struck()), tough], "Poisoner's Twist", ['foe']);
+  const { publishedAffliction } = await import('../src/lib/rules/imports/publishedAfflictions');
+  const { settlePersistentAfflictionExposure } = await import('../src/lib/rules/integration/afflictionConditions');
+  const venom = publishedAffliction('pathfinder-monster-core:1uVwkGlqYzyWaDMy')!;
+  const poisoned = settlePersistentAfflictionExposure([], venom.source.rootId + '/item:' + venom.source.itemId, { kind: 'expose', instanceId: 'venom', ownerId: 'actor', recipientId: 'foe', nowSeconds: 0 }, 'failure', (n) => n, (_d, conditions) => ({ conditions, dead: false })).conditions;
+  const twist = run([owner("Poisoner's Twist", struck()), { ...tough, conditions: poisoned }], "Poisoner's Twist", ['foe'], { d20: 11 });
+  assert.equal(twist.other('foe').currentHp, 52, '1d6 slashing and 1d6 poison');
+  const { BLUNT_SHOT, projectWeaponInnovation, weaponModificationChoices } = await import('../src/lib/rules/integration/inventorInnovation');
+  const forge = createRecommendedDraft('Inventor', 2), value = weaponModificationChoices.find((m) => m.id === BLUNT_SHOT)!.label;
+  const pc = buildCharacterSheetFromDraft({ ...forge, selectedFeats: ['Searing Restoration'], primaryWeaponId: 'shortbow', secondaryWeaponId: 'mace', taggedClassChoices: forge.taggedClassChoices?.map((c) => (c.flag === 'innovation' ? { ...c, value } : c)) });
+  const weaponInnovation = projectWeaponInnovation(pc)!;
+  const hurt = actor({ className: 'Inventor', level: 2, feats: pc.feats, weapons: pc.weapons, weaponInnovation, heldWeaponHands: { [weaponInnovation.weaponId]: 2 }, currentHp: 5, conditions: [{ name: 'Persistent Damage', damageType: 'bleed', damageFormula: '1d6' }] });
+  assert.ok(pc.feats.some((f) => f.name === 'Searing Restoration'));
+  const seared = run([hurt, foe, { ...ally, currentHp: 10 }], 'Searing Restoration', [], { mode: 'actor', d20: 15 });
+  assert.deepEqual([seared.me.currentHp, hasCondition(seared.me, 'Persistent Damage')], [13, false]);
+  assert.equal(run([hurt, foe, { ...ally, currentHp: 10 }], 'Searing Restoration', [], { mode: 'ally', d20: 15 }).other('ally').currentHp, 18);
+  denied([hurt, foe, { ...ally, x: 9 }], 'Searing Restoration', [], 'ally');
+}
 console.log(`Class feat actions passed (${L4_CLASS_FEAT_ACTION_SPECS.length} actions).`);

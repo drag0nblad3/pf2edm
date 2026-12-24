@@ -99,4 +99,57 @@ assert.equal(withVariantDamage({activatedDamage:[{category:'ordinary',damageType
  assert.ok(run.route.route==='resolver'&&run.route.result.status==='completed',JSON.stringify(run.route).slice(0,600));
  assert.ok(JSON.stringify(run.snapshot.receipts.at(-1)!.changes).includes('"mental"'));
 }
+// Ivy Playhouse Strike: weaker, nonlethal, and the target is clumsy.
+{
+ const a=who('Ivy Playhouse Strike','Fighter',4,'Archetype',{...sword,damageDice:2}),v=variant('Ivy Playhouse Strike');
+ assert.deepEqual(damage('Ivy Playhouse Strike',a,enemy,a.weapons[0]).damageModifiers?.map(m=>[m.type,m.value]),[['circumstance',-2]]);
+ assert.ok(v.weapon!(sword).traits.includes('Nonlethal')&&v.issue(a,enemy,bow));
+ assert.deepEqual(v.onHit!(a,true,a.id).map(c=>[c.name,c.value,c.durationRounds,c.expiresAt]),[['Clumsy',1,2,'end']]);
+}
+const strikeOnce=(a:Combatant,t:Combatant,id:string,d20:number,o:{slot?:string;die?:number}={})=>{
+ let first=true;
+ const run=dispatchCombatAction(initialCombatantSnapshot([a,t]),strikeVariantRequest('one'+id+d20,'hero',id,'enemy',a.weapons[0].id,undefined,o.slot),0,geometry,{next:()=>{if(first){first=false;return (d20-0.5)/20;}return o.die??0.5;}});
+ return {status:run.route.route==='resolver'?run.route.result.status:run.route.route,issues:JSON.stringify(run.route).slice(0,500),me:run.snapshot.state.find(c=>c.id==='hero')!,foe:run.snapshot.state.find(c=>c.id==='enemy')!};
+};
+// Slayer's Strike: an extra weapon die of vitality damage, and more on every later hit with that weapon.
+{
+ const zombie={...enemy,traits:['undead'],currentHp:300,maxHp:300,ac:25,weaknesses:[],resistances:[]},a=who("Slayer's Strike",'Fighter',4,'Archetype',{...sword,damageDice:2}),id=variant("Slayer's Strike").id;
+ assert.ok(variant("Slayer's Strike").issue(a,enemy,sword),'undead only');
+ assert.deepEqual(damage("Slayer's Strike",{...a,level:10},zombie,a.weapons[0]).activatedDamage,[{category:'ordinary',damageType:'vitality',formula:'2d8'}]);
+ const plain=strikeOnce(a,zombie,'basic:strike',10),slain=strikeOnce(a,zombie,id,10);
+ assert.equal(slain.status,'completed',slain.issues);
+ assert.equal(plain.foe.currentHp-slain.foe.currentHp,5,'one more d8');
+ assert.deepEqual([slain.me.actionsRemaining,slain.me.attacksThisTurn,slain.me.flourishUsed],[1,2,true]);
+ const again=strikeOnce(slain.me,slain.foe,'basic:strike',19),fresh=strikeOnce(slain.me,{...slain.foe,conditions:[]},'basic:strike',19);
+ assert.equal(fresh.foe.currentHp-again.foe.currentHp,2,'then one per weapon die');
+}
+// Channel Smite: spends a font or prepared slot hit or miss, and the spell rides the Strike.
+{
+ const {buildCharacterSheetFromDraft,createRecommendedDraft}=await import('../src/lib/pf2eBuilderData');
+ const {CHANNEL_SMITE,channelSmiteSlots}=await import('../src/lib/rules/integration/vitalityRiders');
+ const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Cleric',4),selectedFeats:['Channel Smite']});
+ assert.ok(sheet.feats.some(f=>f.publishedFeatSourceId===CHANNEL_SMITE&&f.combatActionKey==='custom_active'),'a cleric can take it');
+ const mace={...sword,name:'Mace',damageType:'bludgeoning'},cleric=(feats:string[]=[]):Combatant=>({...hero,className:'Cleric',level:4,spellcasters:sheet.spellcasters,weapons:[mace],feats:[...sheet.feats,...feats.map(n=>({...classifyImportedFeat(n,'Class',1),slot:'Test'}))]}) as Combatant;
+ const a=cleric(),slots=channelSmiteSlots(a),heal=slots.find(s=>s.spell==='heal')!;
+ assert.ok(heal,'the font gives Heal: '+JSON.stringify(slots));
+ const free=(c:Combatant)=>c.spellcasters!.flatMap(s=>Object.values(s.preparedSlots??{}).flat()).filter(s=>s&&!s.expended).length;
+ const zombie={...enemy,traits:['undead'],immunities:[],currentHp:300,maxHp:300,ac:25,weaknesses:[],resistances:[]},living={...zombie,traits:['humanoid']};
+ const plain=strikeOnce(a,zombie,'basic:strike',10),smite=strikeOnce(a,zombie,CHANNEL_SMITE,10,{slot:heal.key});
+ assert.equal(smite.status,'completed',smite.issues);
+ assert.equal(plain.foe.currentHp-smite.foe.currentHp,5*heal.rank,'a failed save against '+heal.rank+'d8');
+ assert.deepEqual([smite.me.actionsRemaining,smite.me.attacksThisTurn,free(a)-free(smite.me)],[1,1,1]);
+ const critPlain=strikeOnce(a,zombie,'basic:strike',20),crit=strikeOnce(a,zombie,CHANNEL_SMITE,20,{slot:heal.key});
+ assert.equal(critPlain.foe.currentHp-crit.foe.currentHp,10*heal.rank,'a critical hit is a critically failed save');
+ const miss=strikeOnce(a,zombie,CHANNEL_SMITE,1,{slot:heal.key});
+ assert.deepEqual([miss.foe.currentHp,free(a)-free(miss.me)],[300,1],'spent on a miss');
+ const wasted=strikeOnce(a,living,CHANNEL_SMITE,10,{slot:heal.key});
+ assert.deepEqual([wasted.foe.currentHp,free(a)-free(wasted.me)],[strikeOnce(a,living,'basic:strike',10).foe.currentHp,1],'Heal does not hurt the living');
+ assert.equal(new Set(slots.map(x=>x.spell+x.rank)).size,slots.length,'one line for each spell and rank');
+ const robot=strikeOnce({...a},{...zombie,traits:['Construct']},CHANNEL_SMITE,10,{slot:heal.key});
+ assert.equal(robot.foe.currentHp,plain.foe.currentHp,'a construct is neither living nor undead, however its trait is written');
+ const hands=strikeOnce(cleric(['Healing Hands']),zombie,CHANNEL_SMITE,10,{slot:heal.key,die:0.99});
+ assert.equal(strikeOnce(a,zombie,CHANNEL_SMITE,10,{slot:heal.key,die:0.99}).foe.currentHp-hands.foe.currentHp,2*heal.rank,'Healing Hands rolls d10s');
+ for(const slot of [undefined,'9|nothing'])assert.equal(strikeOnce(a,zombie,CHANNEL_SMITE,10,{slot}).status,'rejected','a slot must be chosen');
+ assert.equal(strikeOnce({...a,feats:a.feats!.filter(f=>f.publishedFeatSourceId!==CHANNEL_SMITE)},zombie,CHANNEL_SMITE,10,{slot:heal.key}).status,'rejected');
+}
 console.log('Published Strike variants: numbers, requirements, attacks counted and one payment passed');

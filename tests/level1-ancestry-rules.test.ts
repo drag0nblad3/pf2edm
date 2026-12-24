@@ -2446,13 +2446,13 @@ import {
   assert.equal(getEffectiveAC(dwarfAfter, ceFoeA, ceRes.snapshot.state, tiles).ac, 18, "Clan's Edge grants +1 circumstance AC parry");
 
   // Inventive Offensive (Gnome): Trained (3A, 1 trait), Expert (2A, 1 trait), Legendary (2A, 2 traits)
-  const gnomeTrained = makePc('gn-t', 'Gnome', 'Fey-Touched Gnome', ['Inventive Offensive'], { skillRanks: { crafting: 2 }, weapons: [makeWeapon({ id: 'w-io', traits: [] })] });
+  const gnomeTrained = makePc('gn-t', 'Gnome', 'Fey-Touched Gnome', ['Inventive Offensive'], { skillRanks: { crafting: 2 }, weapons: [makeWeapon({ id: 'w-io', traits: [] })], heldWeaponHands: { 'w-io': 1 } });
   const ioTrained = dispatchCombatAction(initialCombatantSnapshot([gnomeTrained]), inventiveOffensiveRequest('io-1', gnomeTrained.id, 'w-io', ['trip']), 0, geometryFor(tiles, gnomeTrained.id), seqRandom([]));
   assert.equal(ioTrained.route.route === 'resolver' && ioTrained.route.result.status, 'completed');
   assert.equal(ioTrained.snapshot.state[0].actionsRemaining, 0, 'Trained Crafting spends 3 actions for Inventive Offensive');
   assert.ok(ioTrained.snapshot.state[0].weapons[0].traits.includes('trip'));
 
-  const gnomeLegend = makePc('gn-l', 'Gnome', 'Fey-Touched Gnome', ['Inventive Offensive'], { skillRanks: { crafting: 8 }, weapons: [makeWeapon({ id: 'w-io2', traits: [] })] });
+  const gnomeLegend = makePc('gn-l', 'Gnome', 'Fey-Touched Gnome', ['Inventive Offensive'], { skillRanks: { crafting: 8 }, weapons: [makeWeapon({ id: 'w-io2', traits: [] })], heldWeaponHands: { 'w-io2': 1 } });
   const ioLegend = dispatchCombatAction(initialCombatantSnapshot([gnomeLegend]), inventiveOffensiveRequest('io-2', gnomeLegend.id, 'w-io2', ['trip', 'deadly d6']), 0, geometryFor(tiles, gnomeLegend.id), seqRandom([]));
   assert.equal(ioLegend.route.route === 'resolver' && ioLegend.route.result.status, 'completed');
   assert.equal(ioLegend.snapshot.state[0].actionsRemaining, 1, 'Expert+ Crafting spends 2 actions for Inventive Offensive');
@@ -2615,6 +2615,22 @@ import {
   assert.equal(clipped.me.actionsRemaining, 1);
   assert.ok(clipped.who('Close').currentHp < 30);
   refused(click([hob, near], 'Leech-Clip', { target: 'Near' }), /target in reach/);
+  // Inventive Offensive: any weapon and trait it could take; the trait goes once the weapon hurts someone, or leaves the hand.
+  const gnome = makePc('gnome', 'Gnome', 'Fey-Touched Gnome', ['Inventive Offensive'], { skillRanks: { crafting: 4 } as Combatant['skillRanks'] });
+  const rigged = use(gnome, [bandit('Close', 3)], { answers: ['Longsword: trip'] });
+  assert.ok(rigged.asked[0].length >= 6 && rigged.asked[0].every((l) => l.startsWith('Longsword: ')), rigged.asked[0].join());
+  assert.ok(rigged.me.weapons[0].traits.includes('trip'));
+  const { strikeVariantRequest } = await import('../src/lib/rules/integration/strikeVariants');
+  const swing = (me: Combatant, d20: number) => dispatchCombatAction(initialCombatantSnapshot([me, bandit('Close', 3)]), strikeVariantRequest('swing' + d20, me.id, 'basic:strike', 'Close', 'w-main'), 0, geometryFor(openTiles(), me.id), seqRandom([d20Roll(d20), 0.5])).snapshot.state[0];
+  assert.ok(swing(rigged.me, 1).weapons[0].traits.includes('trip'), 'a miss keeps it');
+  const spentTrait = swing(rigged.me, 15);
+  assert.ok(!spentTrait.weapons[0].traits.includes('trip') && !spentTrait.conditions.some((c) => c.name === 'Inventive Offensive'), 'a hit uses it up');
+  assert.ok(!reconcileMutagenWeapons({ ...rigged.me, heldWeaponHands: {} }).weapons[0].traits.includes('trip'), 'and so does letting go');
+  // Saoc Astrology: the next action's skill check, not the one after.
+  const { settleActionStart } = await import('../src/lib/rules/integration/combatActionDebit');
+  const seer = use(makePc('seer', 'Human', 'Skilled Human', ['Saoc Astrology'], { skills: { arcana: 6 } }), [], { rolls: [dRoll(8, 7)] }).me;
+  const next = settleActionStart(seer, true), after = settleActionStart(next, true);
+  assert.deepEqual([next, after].map((c) => resolveCombatSkillCheck(c, 'arcana').total), [8, 6]);
   assert.deepEqual([...FEAT_ACTION_OFFERS.map((r) => r.id)].filter((id) => !played.has(id)), [], 'every offered action is played here');
 
   // Breaths: aimed on the map as their printed cone or line.
