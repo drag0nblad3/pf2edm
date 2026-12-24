@@ -63,10 +63,12 @@ export function withCastigation<P extends {vitality?:{energy:'vitality'|'void';c
  * it failed the save, or critically failed on a critical hit. */
 export const CHANNEL_SMITE='feats:o5q9FBrPsAYqEl5w';
 export interface SmiteSlot {key:string;optionKey:string;rank:number;spell:'heal'|'harm'}
-/** Slots the smite may spend; `key` names one in a request. */
+/** Slots the smite may spend; `key` names one in a request. A font slot goes
+ * before an ordinary one of the same spell and rank, which can hold others. */
 export function channelSmiteSlots(a:Combatant):SmiteSlot[]{
- return buildCastOptions(a).filter(o=>(o.kind==='prepared'||o.kind==='spontaneous')&&o.usable&&!o.bondedRecall&&[HEAL_SOURCE,HARM_SOURCE].includes(o.spell.publishedSpellSourceId??''))
-  .flatMap(o=>o.ranks.filter(r=>r.free>0).map(r=>({key:r.rank+'|'+o.key,optionKey:o.key,rank:r.rank,spell:o.spell.publishedSpellSourceId===HEAL_SOURCE?'heal' as const:'harm' as const})));
+ const slots=buildCastOptions(a).filter(o=>(o.kind==='prepared'||o.kind==='spontaneous')&&o.usable&&!o.bondedRecall&&[HEAL_SOURCE,HARM_SOURCE].includes(o.spell.publishedSpellSourceId??''))
+  .flatMap(o=>o.ranks.filter(r=>r.free>0).map(r=>({key:r.rank+'|'+o.key,optionKey:o.key,rank:r.rank,spell:o.spell.publishedSpellSourceId===HEAL_SOURCE?'heal' as const:'harm' as const,font:o.preparedPool==='divine-font'})));
+ return slots.filter(s=>!slots.some(x=>x!==s&&x.spell===s.spell&&x.rank===s.rank&&(x.font&&!s.font||x.font===s.font&&slots.indexOf(x)<slots.indexOf(s)))).map(({font:_,...s})=>s);
 }
 export const channelSmiteSlot=(a:Combatant|undefined,key:unknown)=>a&&typeof key==='string'?channelSmiteSlots(a).find(s=>s.key===key):undefined;
 /** The spell's damage, or nothing for a creature that energy does not hurt. */

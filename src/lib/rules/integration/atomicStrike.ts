@@ -374,7 +374,7 @@ export function resolvePilotStrike(
  if(mode==='reaction'&&!options.reactionPaid)append('strike.reaction',attacker.id,grindylowReactionDebit(attacker,weapon,geometry.encounter.id));
  if((mode!=='reaction'||actsOnOwnerTurn(attacker,geometry.turnOwnerId))&&!options.deferMap&&!exacting)append('strike.debit',attacker.id,{cost:0,map:vicious?2:variant?.attacks??1,kind:'strike'});
  if(vicious||instance.actionId===UNITED_ASSAULT||instance.actionId===GORILLA_POUND||variant?.flourish)append('strike.flourish',attacker.id,{});
- {const slot=channelSmiteSlot(attacker,options.expendSlot);if(slot)append('strike.expend-slot',attacker.id,{optionKey:slot.optionKey,rank:slot.rank});}
+ {const slot=channelSmiteSlot(attacker,options.expendSlot);if(slot){append('strike.expend-slot',attacker.id,{optionKey:slot.optionKey,rank:slot.rank});events.push({...event(instance,'check.after',targetId,{kind:'class-feat',label:'Channel Smite',detail:'Expends '+(slot.spell==='heal'?'Heal':'Harm')+', rank '+slot.rank}),id:instance.id+':expend-slot'});}}
  if(variant?.oncePerTurn){const change:StateChange={id:instance.id+':turn-source-use',type:'strike.turn-source-use',entityId:attacker.id,source:variant.source,data:{}};working=applyStrikeChange(working,change,undefined,undefined,geometry);changes.push(change);}
  if(weaponId===GUARD_CROSSBOW_ID)append('strike.guard-bolt',attacker.id,{encounterId:geometry.encounter.id,round:geometry.round});
  if(publishedReloadBinding(attacker,weaponId))append('strike.carried-ammo',attacker.id,{weaponId,encounterId:geometry.encounter.id,round:geometry.round});

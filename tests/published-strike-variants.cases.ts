@@ -144,6 +144,9 @@ const strikeOnce=(a:Combatant,t:Combatant,id:string,d20:number,o:{slot?:string;d
  assert.deepEqual([miss.foe.currentHp,free(a)-free(miss.me)],[300,1],'spent on a miss');
  const wasted=strikeOnce(a,living,CHANNEL_SMITE,10,{slot:heal.key});
  assert.deepEqual([wasted.foe.currentHp,free(a)-free(wasted.me)],[strikeOnce(a,living,'basic:strike',10).foe.currentHp,1],'Heal does not hurt the living');
+ assert.equal(new Set(slots.map(x=>x.spell+x.rank)).size,slots.length,'one line for each spell and rank');
+ const robot=strikeOnce({...a},{...zombie,traits:['Construct']},CHANNEL_SMITE,10,{slot:heal.key});
+ assert.equal(robot.foe.currentHp,plain.foe.currentHp,'a construct is neither living nor undead, however its trait is written');
  const hands=strikeOnce(cleric(['Healing Hands']),zombie,CHANNEL_SMITE,10,{slot:heal.key,die:0.99});
  assert.equal(strikeOnce(a,zombie,CHANNEL_SMITE,10,{slot:heal.key,die:0.99}).foe.currentHp-hands.foe.currentHp,2*heal.rank,'Healing Hands rolls d10s');
  for(const slot of [undefined,'9|nothing'])assert.equal(strikeOnce(a,zombie,CHANNEL_SMITE,10,{slot}).status,'rejected','a slot must be chosen');

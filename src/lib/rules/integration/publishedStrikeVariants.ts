@@ -9,7 +9,7 @@ import {ownedActivatedRules,type OwnedCheck} from '../imports/ownedCheckRules';
 import type {NumericModifier} from '../resolution/modifiers';
 import type {StrikeDamageContributions} from './strikeContributions';
 import {PERFECT_FINISHER} from './swashbucklerFinishers';
-import {CHANNEL_SMITE,channelSmiteSlots} from './vitalityRiders';
+import {channelSmiteSlots} from './vitalityRiders';
 import type {StrikeVariant} from './strikeVariants';
 
 /** Feats that read "make a Strike" and publish what it gains behind a switch
@@ -78,7 +78,7 @@ const rows:readonly PublishedStrike[]=[
  {id:'feats:EDZ1MwbNM9EcdTsh',name:'Rip and Tear',cost:1,traits:['barbarian','druid'],needs:(a,t,w)=>formFollowUp(a,t,w,['piercing','slashing']),
   rest:{onHit:a=>[{name:'Persistent Damage',damageType:'bleed',damageFormula:a.level>=12?'2d6':'1d6',sourceId:a.id}]}},
  // Cleric: the choice of slot travels with the request (vitalityRiders.ts).
- {id:CHANNEL_SMITE,name:'Channel Smite',cost:2,traits:['cleric','divine'],needs:(a,_t,w)=>w.isRanged?'Channel Smite is a melee Strike':!channelSmiteSlots(a).length?'You need a Heal or Harm spell to expend':undefined},
+ {id:'feats:o5q9FBrPsAYqEl5w',name:'Channel Smite',cost:2,traits:['cleric','divine'],needs:(a,_t,w)=>w.isRanged?'Channel Smite is a melee Strike':!channelSmiteSlots(a).length?'You need a Heal or Harm spell to expend':undefined},
  {id:'feats:0VOzclP73W0txuvF',name:'Ivy Playhouse Strike',cost:1,traits:['archetype','flourish'],needs:(_a,_t,w)=>w.isRanged?'Ivy Playhouse Strike is a melee Strike':undefined,
   rest:{weapon:w=>has(w,'nonlethal')?w:{...w,traits:[...w.traits,'Nonlethal']},onHit:(a,_critical,turn)=>[{name:'Clumsy',value:1,sourceId:a.id,durationRounds:turn===a.id?2:1,expiresOnId:a.id,expiresAt:'end'}]}},
  {id:SLAYERS_STRIKE,name:"Slayer's Strike",cost:2,traits:['archetype','flourish','occult','vitality'],needs:(_a,t)=>targetIs(t,'undead')?undefined:'The target must be undead',
