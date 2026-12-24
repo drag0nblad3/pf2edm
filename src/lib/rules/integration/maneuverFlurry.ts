@@ -8,6 +8,8 @@ import { stanceStrikeProblem } from '../../earlyClassFeatures';
 import { ownsPublishedFeat } from '../imports/ownedRuleAdmission';
 import { hasActionGrant } from '../imports/actionGrants';
 import { cannotAct } from '../combat/conditionState';
+import { withinCreatureReach } from '../combat/gridGeometry';
+import { meleeReachFt } from '../combat/sizeEffects';
 import { activityChildInvocation } from './activityChild';
 import { STRIKE, strikePilotIssues, type StrikeGeometry } from './atomicStrike';
 import { runSequentialActivity, type SequentialContinuation } from './sequentialActivity';
@@ -45,7 +47,8 @@ export function maneuverFlurryIssue(state: readonly Combatant[], actorId: string
     if (isManeuver(s) ? !FLURRY_MANEUVERS.some((m) => m.actionId === s.maneuver) : !flurryWeapons(a).some((w) => w.id === s.weaponId)) return 'Choose a maneuver or an unarmed attack';
   }
   const first = steps[0];
-  return isManeuver(first) ? undefined : strikePilotIssues(state, a.id, first.targetId, first.weaponId, g, 'subordinate', 0, false, STRIKE, true).join('; ') || undefined;
+  if (isManeuver(first)) return withinCreatureReach(a, state.find((c) => c.id === first.targetId)!, meleeReachFt(a)) ? undefined : 'The foe is out of reach';
+  return strikePilotIssues(state, a.id, first.targetId, first.weaponId, g, 'subordinate', 0, false, STRIKE, true).join('; ') || undefined;
 }
 export const maneuverFlurryRequest = (id: string, actorId: string, steps: readonly FlurryStep[]): ActionRequest => ({ id, actorId, actionId: MANEUVER_FLURRY, targetIds: [...new Set(steps.map((s) => s.targetId))], choices: { flurry: steps.map((s) => ({ ...s })) } });
 
@@ -68,7 +71,7 @@ export function createManeuverFlurryHandler(g: StrikeGeometry | undefined, mutat
   function issue(state: readonly Combatant[], i: EffectInvocation): string | undefined {
     const steps = readSteps(i), first = steps[0], bad = maneuverFlurryIssue(state, i.action.context.actorId, steps, g);
     if (bad || !first || !isManeuver(first)) return bad;
-    return ports().effectSupport!(state as Combatant[], child(i, JSON.stringify([i.action.context.instance?.id ?? MANEUVER_FLURRY, 0]), first)).length ? 'That maneuver is not possible: check reach, size and a free hand' : undefined;
+    return ports().effectSupport!(state as Combatant[], child(i, JSON.stringify([i.action.context.instance?.id ?? MANEUVER_FLURRY, 0]), first)).length ? 'That maneuver is not possible: check reach, size, height and a free hand' : undefined;
   }
   function run(state: readonly Combatant[], i: EffectInvocation, saved: Saved, random: RandomSource, response?: ReactionDecision): EventResolution {
     const parent = i.action.context.instance!, effects = ports();

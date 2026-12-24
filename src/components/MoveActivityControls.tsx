@@ -4,6 +4,7 @@ import {
   activityFirearms, MANEUVERS, MOVE_ACTIVITIES, moveActivityRequest, moveActivityRoutes, moveActivityStrikes, ownsMoveActivity, planMoveActivity, graspable, swapPartners,
   type MoveActivity, type MoveActivitySelection,
 } from '../lib/rules/integration/moveActivities';
+import { creatureDistanceFt } from '../lib/rules/combat/gridGeometry';
 
 const select = 'w-full bg-black/30 text-xs';
 /** One feat: the player picks the move, where it ends, and the attack that follows. */
@@ -12,7 +13,9 @@ function MoveActivityPanel({ row, context }: { row: MoveActivity; context: Tacti
   const { activeCombatant: a, selectedTarget: t, storedCombatants: state, boardStrikeGeometry, dispatchBoardTransaction, pilotSequence, canPay } = context;
   if (!a) return null;
   const g = boardStrikeGeometry();
-  const routes = moveActivityRoutes(state, a.id, moveKind, g, row);
+  const all = moveActivityRoutes(state, a.id, moveKind, g, row);
+  // Interpose: only squares beside someone to trade places with.
+  const routes = !row.swaps ? all : all.filter((r) => { const [x, y] = r.path.at(-1)!.split(',').map(Number); return state.some((c) => c.id !== a.id && c.side === a.side && !c.defeated && creatureDistanceFt({ ...a, x, y }, c) <= 5); });
   const path = routes.find((r) => r.path.join(' ') === routeKey)?.path;
   const guns = row.fires ? activityFirearms(a) : [], firearmId = guns.length === 1 ? guns[0].id : guns.find((w) => w.id === gun)?.id;
   const moved: MoveActivitySelection | undefined = path ? { actorId: a.id, actionId: row.id, move: moveKind, path: [...path], ...(firearmId ? { firearmId } : {}) } : undefined;
