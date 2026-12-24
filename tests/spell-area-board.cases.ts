@@ -7,6 +7,8 @@ import {compiledAreaSpellRequest,executeCompiledEffectSpell} from '../src/lib/ru
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
 import {buildBoardEffectAreas} from '../src/lib/rules/integration/boardEffectPreview';
 import {settleForcedTerrainContacts} from '../src/lib/rules/integration/forcedTerrainContacts';
+import {endTurnRequest,executeEndTurn} from '../src/lib/rules/integration/nativeTurnBoundary';
+import {movementAllowanceFt} from '../src/lib/rules/combat/reachability';
 import {terrainConcealmentZones,validateCombatTerrainHistory} from '../src/lib/rules/integration/temporaryBattlefieldTerrain';
 import {sustainableTerrain} from '../src/lib/rules/integration/terrainSustain';
 import {person} from '../scripts/fuzz-reaction-entries';
@@ -41,6 +43,21 @@ export function spellAreaBoardCases(){
  assert.equal(pushed.hits.length,1);assert.equal(pushed.hits[0].check?.dc,30);assert.ok(pushed.state.find(c=>c.id==='foe')!.currentHp<500);
  assert.equal(push('Petal Storm',4,'primal',[19]).hits.length,0);
  assert.equal(push('Acid Storm',5,'arcane',[19,18,17,16]).hits.length,0);
+ // A storm rains on those who fly through it, too: its hail as it is cast, its sleet as their turn ends.
+ const later=(state:Combatant[],turns:number)=>{
+  for(let i=0;i<turns;i++){
+   const owner=state[i%2].id,done=executeEndTurn(initialCombatantSnapshot(state),endTurnRequest('end-'+i,owner),{turnOwnerId:owner,round:1+Math.floor(i/2),encounterId:encounter.id,encounterStartSeconds:600,sizeGeometry:{encounter,tileMap},auraGeometry:{encounter,lightSources:[],darknessZones:[]}} as never,0,{next:()=>.4});
+   assert.equal(done.status,'completed',JSON.stringify(done));state=done.snapshot.state as Combatant[];
+  }
+  return state;
+ };
+ const flier=later(cast('Ice Storm',8,'primal',{x:15,conditions:[{name:'Flying'}] as never}).state as Combatant[],1),hailed=flier[1].currentHp;
+ assert.ok(hailed<500);assert.equal(later([flier[1],flier[0]],1)[0].currentHp,hailed-4);
+ // What the fog leaves is held once for each turn, and only the worst counts.
+ const chilled=later(cast('Frozen Fog',6,'primal',{x:15,saves:{fortitude:15,reflex:0,will:0}} as never).state as Combatant[],5)[1];
+ assert.equal(chilled.compiledEffects!.modifiers.length,3);
+ assert.equal(movementAllowanceFt(chilled,[chilled],'stride',undefined,5,600),chilled.speedFt-10);
+ assert.equal(chilled.conditions.filter(c=>c.name==='Clumsy').length,1);
  // A saved fight restores the area only as it was cast.
  const saved=cast('Petal Storm',4,'primal'),state=saved.state as Combatant[];
  validateCombatTerrainHistory(state,saved.receipts,encounter);

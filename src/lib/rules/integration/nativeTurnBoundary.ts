@@ -117,8 +117,11 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:NativeTurnGeometry,
  };
  const terrain=(actorId:string,kind:'turn-start'|'turn-end',turnOwnerId:string,nowSeconds?:number)=>{
   const current=working.find(c=>c.id===actorId);
-  if(!current||current.defeated||isAirborne(current)||!g.auraGeometry||!g.sizeGeometry||!working.some(a=>a.temporaryTerrain?.length))return;
-  const zones=combatTerrainRoster(working,g.auraGeometry.encounter);
+  if(!current||current.defeated||!g.auraGeometry||!g.sizeGeometry||!working.some(a=>a.temporaryTerrain?.length))return;
+  // Ground is out of a flier's reach; the storm of a spell is not.
+  // An area its caster stopped sustaining ends with this turn, before anything its end would do.
+  const lapses=(z:{originId:string;sustain?:{remainingEnds:number}})=>kind==='turn-end'&&z.originId===turnOwnerId&&z.sustain?.remainingEnds===1;
+  const zones=combatTerrainRoster(working,g.auraGeometry.encounter).filter(z=>(z.contact||!isAirborne(current))&&!lapses(z));
   for(const hit of planTemporaryTerrainDamage(zones,g.auraGeometry.encounter,g.sizeGeometry.tileMap,{kind,actor:current})){
    if(working.find(a=>a.id===actorId)?.defeated)break;
    const contact=resolveTerrainContact(working,hit,roll,windows,nowSeconds),label=terrainLabel(working,hit);

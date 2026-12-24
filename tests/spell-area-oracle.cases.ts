@@ -8,7 +8,7 @@ import {findCompiledEntry} from '../src/lib/rules/imports/compiledEntries';
 
 export function spellAreaOracleCases(docs:readonly SourceDoc[]){
  const areas=docs.filter(d=>d.type==='spell'&&['spell.area','spell.ground'].includes(findCompiledEntry(d.id)?.actions[0]?.effects[0]?.type??'')),names=areas.map(d=>d.name).sort();
- assert.deepEqual(names,['500 Toads','Acid Storm','Ash Cloud','Conjured Clockwork','Diamond Dust','Dust Storm','Mist','Mud Pit',"Nymph's Grace",'Petal Storm','Rust Cloud','Stagnate Time',"The Queen's Rainbow",'Visions of Danger']);
+ assert.deepEqual(names,['500 Toads','Acid Storm','Ash Cloud','Conjured Clockwork','Diamond Dust','Dust Storm','Frozen Fog','Ice Storm','Mist','Mud Pit',"Nymph's Grace",'Petal Storm','Rust Cloud','Stagnate Time',"The Queen's Rainbow",'Veil of Spirits','Visions of Danger']);
  // Certification has already played each spell unchanged.
  const run=(name:string,edit:(d:SourceDoc)=>void)=>{
   const doc=structuredClone(areas.find(d=>d.name===name)!),was=JSON.stringify(doc);edit(doc);
@@ -29,4 +29,14 @@ export function spellAreaOracleCases(docs:readonly SourceDoc[]){
  assert.match(run('Dust Storm',d=>{Object.assign(d.system.heightening.damage,{0:'2d6'});}),/HP, published/);
  assert.match(run('Mist',says(/become/,'are not')),/it hides creatures/);
  assert.match(run('Mud Pit',says(/difficult terrain/,'easy going')),/ground is difficult/);
+ assert.match(run('Ice Storm',says(/item\.level\/2/,'item.level/1')),/HP, published/);
+ assert.match(run('Ice Storm',d=>{Object.assign(Object.values(d.system.damage)[1] as object,{formula:'3d8'});}),/the cast cost/);
+ assert.match(run('Ice Storm',says(/making the area difficult terrain/,'to no effect')),/ground is difficult/);
+ assert.match(run('Frozen Fog',says(/–10-foot/,'–5-foot')),/all-speeds status -10/);
+ assert.match(run('Frozen Fog',says(/\{Clumsy 2\}/,'{Clumsy 3}')),/published/);
+ assert.match(run('Frozen Fog',says(/for 1 minute/,'for 2 rounds')),/published/);
+ assert.match(run('Veil of Spirits',says(/equal to half your level/,'equal to your level')),/weakness spirit/);
+ assert.match(run('Veil of Spirits',says(/but the weakness is equal to your level/,'and falls silent')),/weakness spirit/);
+ assert.match(run('Veil of Spirits',says(/weakness to spirit damage equal to half your level until the beginning of its next turn/,'weakness to spirit damage equal to half your level until the start of your next turn')),/until its own turn/);
+ assert.match(run('Veil of Spirits',says(/that isn't immune to spirit damage /,'')),/had to save/);
 }

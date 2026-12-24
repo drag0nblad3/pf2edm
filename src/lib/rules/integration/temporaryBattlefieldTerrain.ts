@@ -68,8 +68,11 @@ const validDamage=(d:TerrainDamagePolicy|undefined)=>!d||isReviewedAmountFormula
 const validBalance=(b:TerrainBalancePolicy|undefined)=>!b||isRecord(b)&&Object.keys(b).length===2&&b.statistic==='reflex'&&b.alternativeSkill==='acrobatics';
 const validWindow=(w:unknown)=>exactKeys(w,['remainingEnds','spent'])&&isRecord(w)&&(w.remainingEnds===1||w.remainingEnds===2)&&typeof w.spent==='boolean';
 const validContact=(c:SpellAreaBinding|undefined,sourceId?:string)=>c===undefined||exactKeys(c,['entry','rank'])&&(sourceId===undefined||c.entry===sourceId)&&!!boundSpellArea(c);
+/** What a spell's own area deals to whoever is there, without a save. */
+export const contactDamage=(area:ReturnType<typeof boundSpellArea>):TerrainDamagePolicy|undefined=>area?.data.lingering&&area.rank.lingers?{formula:area.rank.lingers.formula,type:area.rank.lingers.type,trigger:area.data.lingering}:undefined;
+const sameDamage=(a:TerrainDamagePolicy|undefined,b:TerrainDamagePolicy|undefined)=>!a===!b&&(!a||!b||!a.save&&a.formula===b.formula&&a.type===b.type&&a.trigger===b.trigger);
 /** A spell's own area ends unless Sustained when its text says so. */
-const validSustain=(g:{damage?:TerrainDamagePolicy;contact?:SpellAreaBinding;sustain?:TerrainSustainWindow;difficult:boolean;balance?:TerrainBalancePolicy})=>g.contact?!g.damage&&!g.balance&&!!boundSpellArea(g.contact)?.data.sustained===!!g.sustain&&(!g.sustain||validWindow(g.sustain)):g.sustain===undefined?g.damage?.trigger!=='sustain':
+const validSustain=(g:{damage?:TerrainDamagePolicy;contact?:SpellAreaBinding;sustain?:TerrainSustainWindow;difficult:boolean;balance?:TerrainBalancePolicy})=>g.contact?sameDamage(g.damage,contactDamage(boundSpellArea(g.contact)))&&!g.balance&&!!boundSpellArea(g.contact)?.data.sustained===!!g.sustain&&(!g.sustain||validWindow(g.sustain)):g.sustain===undefined?g.damage?.trigger!=='sustain':
  (g.damage?.trigger==='sustain'&&!!g.damage.save||g.damage?.trigger==='enter-square'&&!g.damage.save)&&!g.difficult&&!g.balance&&validWindow(g.sustain);
 const needsDC=(p:{damage?:TerrainDamagePolicy;balance?:TerrainBalancePolicy;contact?:SpellAreaBinding})=>!!p.damage?.save||!!p.balance||!!p.contact;
 const inside=(c:{x:number;y:number},b:Board)=>int(c.x)&&int(c.y)&&c.x>=0&&c.y>=0&&c.x<b.gridWidth&&c.y<b.gridHeight;
@@ -122,9 +125,12 @@ export function insideTerrain(grant:TemporaryTerrainGrant,actor:Footprint,tiles:
  return grant.cells.some(c=>occupied.has(tileKey(c.x,c.y))&&elevation>=c.elevationFt&&elevation<c.elevationFt+heightFt);
 }
 function contacts(grant:TemporaryTerrainGrant,actor:Footprint,tiles:Map<string,GridTile>):TemporaryTerrainCell[]{
+ // A spell's own area is as high as it is wide, for those who fly in it too.
+ const area=grant.contact&&boundSpellArea(grant.contact);
+ if(area&&!insideTerrain(grant,actor,tiles,area.rank.sizeFt))return [];
  const occupied=new Set(footprintCells(actor).map(c=>tileKey(c.x,c.y)));
  const elevation=actor.zFt??getTileElevationFt(actor.x,actor.y,tiles);
- return grant.cells.filter(c=>occupied.has(tileKey(c.x,c.y))&&(grant.heightFt?elevation>=c.elevationFt&&elevation<c.elevationFt+grant.heightFt:c.elevationFt===elevation)&&getTileElevationFt(c.x,c.y,tiles)===c.elevationFt&&tiles.get(tileKey(c.x,c.y))?.terrain!=='wall');
+ return grant.cells.filter(c=>occupied.has(tileKey(c.x,c.y))&&(!!area||(grant.heightFt?elevation>=c.elevationFt&&elevation<c.elevationFt+grant.heightFt:c.elevationFt===elevation))&&getTileElevationFt(c.x,c.y,tiles)===c.elevationFt&&tiles.get(tileKey(c.x,c.y))?.terrain!=='wall');
 }
 export type TerrainContactEvent={readonly kind:'turn-end'|'turn-start'|'sustain';readonly actor:Footprint&{id:string}}|
  {readonly kind:'movement-entry';readonly actor:Footprint&{id:string};readonly previous:Footprint};

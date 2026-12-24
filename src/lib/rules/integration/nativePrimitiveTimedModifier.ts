@@ -12,7 +12,7 @@ const json=(v:unknown):Json=>{if(!isJson(v))throw Error('Invalid timed modifier 
 const exact=(v:unknown,keys:string[]):v is Record<string,unknown>=>isRecord(v)&&Object.keys(v).length===keys.length&&keys.every(k=>Object.hasOwn(v,k));
 export interface NativeTimedModifierReview {ordinaryTimedModifier:true}
 type Eligible=(state:readonly Combatant[],originId:string,recipientId:string,source:RuleSource)=>boolean;
-function definition(source:RuleSource,effect:EffectDefinition,memberId?:string):CompiledEffectDefinition|undefined{
+export function timedModifierDefinition(source:RuleSource,effect:EffectDefinition,memberId?:string):CompiledEffectDefinition|undefined{
  const d=effect.data;
  const nextEnd=d.nextOriginEnd===true,nextRecipientEnd=d.nextRecipientEnd===true;
  const relative=Array.isArray(d.selectors)&&d.selectors.length===1&&d.selectors[0]==='attack-other-than-origin';
@@ -27,7 +27,7 @@ function definition(source:RuleSource,effect:EffectDefinition,memberId?:string):
 export function nativePrimitiveTimedModifier(lookup:(id:string)=>ActionDefinition|undefined,eligible:Eligible,clock:{encounterId:string;turnOwnerId:string;nowSeconds?:number},finishPaidArea=false,linkedSource?:(action:ActionDefinition,effect:EffectDefinition)=>{source:RuleSource;memberId:string}|undefined):{contract:PrimitiveNativeContract<Combatant[],NativeTimedModifierReview>;mutate:MutationPort<Combatant[]>}{
  function transition(state:readonly Combatant[],action:ActionDefinition,effect:EffectDefinition,originId:string,recipientId:string,applicationId:string,settling=false){
   const linked=linkedSource?.(action,effect);
-  const def=definition(linked?.source??action.source,effect,linked?.memberId);
+  const def=timedModifierDefinition(linked?.source??action.source,effect,linked?.memberId);
   if(def&&finishPaidArea&&settling&&state.find(a=>a.id===recipientId)?.defeated)return [...state];
   if(!def||(effect.scope==='action'?originId!==recipientId||effect.data.recipient!=='origin'||!state.some(a=>a.id===originId&&!a.defeated):!eligible(state,originId,recipientId,action.source)))throw Error('Unbound timed modifier recipient');
   return applyLiveCompiledEffect(state,def,{id:applicationId,originId,recipientId,...clock,independentPenalty:finishPaidArea});
@@ -47,7 +47,7 @@ export function nativePrimitiveTimedModifier(lookup:(id:string)=>ActionDefinitio
  },bind(op,review,authority){
   const effect={id:op.id,type,data:op.data};
   if((op.scope==='action')!==(op.data.recipient==='origin'))return {ok:false,reason:'Mismatched timed modifier scope'};
-  if(!authority.ordinaryTimedModifier||!definition(review.action.source,effect))return {ok:false,reason:'Unsupported native timed modifier grant'};
+  if(!authority.ordinaryTimedModifier||!timedModifierDefinition(review.action.source,effect))return {ok:false,reason:'Unsupported native timed modifier grant'};
   return {ok:true,data:op.data};
  }},mutate(state,change){
   const d=change.data;
