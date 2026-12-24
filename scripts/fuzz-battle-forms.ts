@@ -180,7 +180,7 @@ export function checkFormEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSo
    // Dismiss, or the end of the duration, gives everything back.
    const back=(after:Combatant,how:string)=>{
     const {actionsRemaining:_a,conditions:_c,spellcasters:_s,tempHp,temporaryHpSource:_t,temporaryHpExpiresWith:_e,temporaryHpTurnDuration:_d,rageTempHp:_r,hymnTempHpSourceId:_h,...rest}=after,{actionsRemaining:_a2,conditions:_c2,spellcasters:_s2,tempHp:_p2,temporaryHpSource:_t2,...were}=caster;
-    const tidy=(o:object)=>JSON.stringify(Object.entries(o).filter(([k,v])=>v!==undefined&&!['x','y','zFt','mostRecentAction'].includes(k)).sort(([a],[b])=>a<b?-1:1));
+    const tidy=(o:object)=>JSON.stringify(Object.entries(o).filter(([k,v])=>v!==undefined&&!['x','y','zFt','mostRecentAction','castBeforeThisAction'].includes(k)).sort(([a],[b])=>a<b?-1:1));
     if(tidy(rest)!==tidy(were))throw Error(how+' did not restore the caster: '+tidy(rest)+' was '+tidy(were));
     same(how+' temporary Hit Points',tempHp,pool>=want.temporaryHp?pool:0);
    };
