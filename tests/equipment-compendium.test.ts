@@ -27,6 +27,7 @@ assert.ok(searchEquipment({includeDni:true}).length>4000);
  let calls=0;const upper=memoizeText(s=>{calls++;return s.toUpperCase();});
  assert.deepEqual([upper('a'),upper('a'),upper('b')],['A','A','B']);assert.equal(calls,2);
 }
+for(const name of ['Serpent Oil (Lesser)','Beetle Gel','Oil of Dynamism','Oil of Ownership (Lesser)','Oil of Corpse Restoration','Obfuscation Oil'])assert.equal(offeredEquipmentNamed(name).length,0,name);
 // OGL items are offered unless an ORC item took over or a removed rule is needed.
 {
  const orc=new Set(searchEquipment({includeDni:true}).filter(e=>e.license==='ORC').map(e=>e.id));
