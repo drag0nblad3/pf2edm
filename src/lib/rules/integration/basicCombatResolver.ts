@@ -1,3 +1,4 @@
+import { createManeuverFlurryHandler } from './maneuverFlurry';
 import {terrainConsumableHandler,terrainConsumableReady} from './terrainConsumables';
 import {TERRAIN_CONSUMABLE} from './terrainConsumableSources';
 import {createDiversionThenSneakHandler} from './diversionThenSneak';
@@ -440,6 +441,7 @@ localEffects.register(movementHandler);
 localEffects.register(createSwimTogetherHandler(geometry,mutate,registry.action('basic:swim')!,createBoardMovementHandler));
 if(geometry?.strike)localEffects.register(createEnemyEscapeActivity(geometry,mutate,movementHandler,registry.action(STRIDE)!));
 localEffects.register(createPartingShotHandler(geometry,mutate,movementHandler,registry.action(STEP)!));
+localEffects.register(createManeuverFlurryHandler(geometry?.strike,mutate,id=>registry.action(id),()=>localEffects.ports(mutate)));
 localEffects.register(createMoveActivityHandler(geometry,mutate,movementHandler,id=>registry.action(id),()=>localEffects.ports(mutate)));
 localEffects.register(createRunningReloadHandler(geometry,mutate,movementHandler,{step:registry.action(STEP)!,stride:registry.action(STRIDE)!}));
 localEffects.register(createSuddenChargeHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!));

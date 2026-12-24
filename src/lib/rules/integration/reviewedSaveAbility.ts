@@ -43,7 +43,7 @@ import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit'
 import {combatActionRestrictions} from './combatConditionProjection';
 import {dieRollerFromRandom,resolveFlatCheck} from '../resolution/checks';
 import {spellEffectImmunity,spellCastingIssue} from './spellDisruption';
-import {counterspellOptions,settleCounterspell,counterspellJson,COUNTERSPELL_CHANGE,COUNTERSPELL_REACTION,COUNTERSPELL_SOURCE,type CounterspellOutcome} from './counterspell';
+import {counterspellOptions,settleCounterspell,counterspellJson,COUNTERSPELL_CHANGE,counterReaction,COUNTERSPELL_SOURCE,type CounterspellOutcome} from './counterspell';
 import {resolveNativeSaveResponses,saveResponsePossible,saveResponseData,applyNativeSaveResponses,type SaveResponseReceipt,type SaveResponseContext} from './nativeSaveResponses';
 import {explicitEffectTraitImmunities} from './creatureImmunity';
 import {resolveSpellSave} from './spellChecks';
@@ -298,7 +298,7 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
     if(isEnemySaveSpell(d)&&windows&&!requestedWeaponDelivery(r)){
       const spell=d.nativeAbility.spell!;
       for(const option of counterspellOptions(state,r.actorId,spell,g)){
-        if(!windows.offerReaction(option.reactorId,COUNTERSPELL_REACTION,r.actorId,'damage.before',{window:'counterspell',spell:spell.name}))continue;
+        if(!windows.offerReaction(option.reactorId,counterReaction(state.find(a=>a.id===option.reactorId)),r.actorId,'damage.before',{window:'counterspell',spell:spell.name}))continue;
         const countered=settleCounterspell(state,option,spell,d.dc,dieRollerFromRandom(random));
         live=countered.state;
         changes.push({id:r.id+':counterspell',entityId:option.reactorId,type:COUNTERSPELL_CHANGE,source:COUNTERSPELL_SOURCE,data:{outcome:counterspellJson(countered.outcome)}});

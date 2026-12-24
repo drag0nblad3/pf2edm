@@ -33,6 +33,7 @@ const labels:Record<string,string>={
  'reaction:charmed-life':'Charmed Life (+2 save)',
  'reaction:divine-aegis':'Divine Aegis (+1 save vs nondivine magic)',
  'reaction:prepared-counteract':'Counter Escape — expend prepared slot',
+ 'reaction:counter-thought':'Counter Thought (expend a slot to counteract the mental spell)',
  'reaction:counterspell':'Counterspell (expend a slot of the same spell to counteract)',
  'reaction:sweeping-fan-block':'Sweeping Fan Block (+2 circumstance AC)',
  'reaction:shield-block':'Shield Block',

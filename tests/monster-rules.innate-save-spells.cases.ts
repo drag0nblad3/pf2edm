@@ -359,7 +359,7 @@ import {WOLF_GULLY_ENCOUNTER} from '../src/data/campaigns/starstone/sessionFourE
  const {createRecommendedDraft,buildCharacterSheetFromDraft}=await import('../src/lib/pf2eBuilderData');
  const {pendingCombatPrompt,combatPromptDecision}=await import('../src/lib/rules/integration/combatPrompt');
  const {resolveSpellEntry}=await import('../src/lib/pf2eCompendium');
- const {COUNTERSPELL_REACTION}=await import('../src/lib/rules/integration/counterspell');
+ const {COUNTERSPELL_REACTION,COUNTER_THOUGHT_REACTION}=await import('../src/lib/rules/integration/counterspell');
  const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Wizard',3),selectedFeats:[]});
  const base=initializeCombatants([sheet],enc,[]).find(c=>c.side==='pc')!;
  const fear=resolveSpellEntry('Fear',1,'arcane',3,false);
@@ -373,7 +373,7 @@ import {WOLF_GULLY_ENCOUNTER} from '../src/data/campaigns/starstone/sessionFourE
   assert.ok(offered.kind==='native',JSON.stringify(offered));
   if(offered.result.status!=='pending')return {offered:false as const};
   const prompt=pendingCombatPrompt(offered.result.snapshot)!;
-  const choice=prompt.choices.find(c=>c.actionId===COUNTERSPELL_REACTION);
+  const choice=prompt.choices.find(c=>c.actionId===COUNTERSPELL_REACTION||c.actionId===COUNTER_THOUGHT_REACTION);
   assert.ok(choice,JSON.stringify(prompt.choices.map(c=>c.actionId)));
   const done=routePublishedMonsterSave(offered.result.snapshot,req,g,{next:()=>die},combatPromptDecision(prompt,accept?choice.id:null));
   assert.ok(done.kind==='native'&&done.result.status==='completed',JSON.stringify(done.kind==='native'?done.result.status:done));
@@ -403,6 +403,15 @@ import {WOLF_GULLY_ENCOUNTER} from '../src/data/campaigns/starstone/sessionFourE
  const used=(c:Combatant)=>Object.values(c.spellcasters![0].slotsUsed).reduce((n,v)=>n+v,0);
  assert.equal(used(spent.wizard)-used(sorcerer),1,'for one slot');
  assert.equal(run(true,0.99,{...sorcerer,spellcasters:[{...pool,spells:pool.spells.filter(s=>s.name!=='Fear')}]}).offered,false,'only a spell in the repertoire');
+ // Counter Thought: a psychic needs no Fear, only a slot for some mental spell.
+ const mindful=initializeCombatants([buildCharacterSheetFromDraft({...createRecommendedDraft('Psychic',3),selectedFeats:[]})],enc,[]).find(c=>c.side==='pc')!,slots=mindful.spellcasters![0];
+ const daze={...resolveSpellEntry('Command',1,'occult',3,false),name:'Command'},plain=slots.spells.filter(s=>s.rank===0);
+ const psychic:Combatant={...mindful,id:wizard.id,x:2,y:2,zFt:0,heroPoints:0,reactionAvailable:true,conditions:[],feats:[...(mindful.feats??[]),{...feat,name:'Counter Thought'}],spellcasters:[{...slots,spells:[...plain,daze]},...mindful.spellcasters!.slice(1)]};
+ const thought=run(true,0.99,psychic);
+ assert.ok(thought.offered&&!thought.target.conditions.some(c=>c.name==='Frightened')&&!thought.wizard.reactionAvailable,'Fear is mental');
+ assert.equal(used(thought.wizard)-used(psychic),1);
+ assert.equal(run(true,0.99,{...psychic,spellcasters:[{...slots,spells:plain}]}).offered,false,'a slot that can cast no mental spell');
+ assert.equal(run(true,0.99,{...psychic,feats:mindful.feats}).offered,false);
  console.log('Counterspell (Prepared): expends the matching preparation and counteracts an enemy save spell.');
 }
 import { RAW_CARAVAN_AMBUSH_ENCOUNTER } from '../src/data/campaigns/starstone/sessionFourEncounterPart01';

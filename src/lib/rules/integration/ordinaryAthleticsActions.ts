@@ -104,7 +104,7 @@ function readManeuver(state:readonly Combatant[],actorId:string,targetId:string,
  // Preserve the existing interactive reroll, Aid and damage-reaction routes for PCs
  // until these windows are moved to the common native check handler.
  const devisedEarly=athleticStrategistRoll(actor,target.id,assured);
- // Inside Dastardly Dash or Ravenous Charge the check settles at once: no Hero Point reroll is offered yet.
+ // Inside Dastardly Dash, Ravenous Charge or Flurry of Maneuvers the check settles at once: no Hero Point reroll is offered yet.
  const rerollWindows=!partOfDash&&actor.side==='pc'&&!assured&&((actor.heroPoints??0)>0||ancestryLuckOptions(actor,{kind:'skill',skill:'athletics'},'failure').length||
  ancestryLuckOptions(actor,{kind:'skill',skill:'athletics'},'criticalFailure').length);
  if(actor.side==='pc'&&!assured&&findPreparedAider(state,actor,'athletics')||rerollWindows&&devisedEarly===undefined)return;
@@ -230,12 +230,12 @@ export function applyOrdinaryAthleticsChange(state:readonly Combatant[],change:S
 export function createOrdinaryAthleticsHandler(g:StrikeGeometry):EffectHandler<Combatant[]>{
  function read(state:readonly Combatant[],i:EffectInvocation){
   const c=i.action.context,d=ordinaryAthleticsDefinitions.find(d=>d.id===c.actionId);
-  if(!d||!isJson(d)||!isJson(i.action.definition)||!equalJson(d,i.action.definition)||!isJson(i.effect)||!isJson(d.effects[0])||!equalJson(i.effect,d.effects[0])||c.targetIds.length!==1||!c.instance||(c.instance.mode!=='ordinary'&&!(c.instance.mode==='subordinate'&&((c.parentActionId==='activity:wing-bounce'||c.parentActionId==='feats:5My8JBXkQru8m2n1')&&c.actionId==='basic:trip'||c.parentActionId==='feats:qpoE2KhsPbF1ZDsx'&&c.actionId==='basic:grapple'||c.parentActionId==='activity:published-strike-series'&&c.actionId==='basic:disarm'))))return;
+  if(!d||!isJson(d)||!isJson(i.action.definition)||!equalJson(d,i.action.definition)||!isJson(i.effect)||!isJson(d.effects[0])||!equalJson(i.effect,d.effects[0])||c.targetIds.length!==1||!c.instance||(c.instance.mode!=='ordinary'&&!(c.instance.mode==='subordinate'&&((c.parentActionId==='activity:wing-bounce'||c.parentActionId==='feats:5My8JBXkQru8m2n1')&&c.actionId==='basic:trip'||c.parentActionId==='feats:qpoE2KhsPbF1ZDsx'&&c.actionId==='basic:grapple'||c.parentActionId==='feats:wz2edbLFnDKDNWWZ'&&['basic:grapple','basic:shove','basic:trip'].includes(c.actionId)||c.parentActionId==='activity:published-strike-series'&&c.actionId==='basic:disarm'))))return;
   const kind=d.effects[0].data.kind as Maneuver,lunge=d.id===lungeId(kind),assured=c.facts['athletics.assured']===true;
   const selected=c.facts['athletics.weaponId'];if(selected!==undefined&&typeof selected!=='string')return;
   const crush=c.facts['athletics.crush'];
   const wingBounce=c.instance.mode==='subordinate'&&c.parentActionId==='activity:wing-bounce';
-  const partOfDash=c.parentActionId==='feats:5My8JBXkQru8m2n1'||c.parentActionId==='feats:qpoE2KhsPbF1ZDsx';
+  const partOfDash=c.parentActionId==='feats:5My8JBXkQru8m2n1'||c.parentActionId==='feats:qpoE2KhsPbF1ZDsx'||c.parentActionId==='feats:wz2edbLFnDKDNWWZ';
   const plan=readManeuver(state,c.actorId,c.targetIds[0],kind,assured,g,selected,crush,wingBounce,lunge,partOfDash);
   return plan&&{...plan,partOfDash,c,d,kind,assured,selected,wingBounce,lunge,crush:crush as GrappleDamageChoice|undefined};
  }

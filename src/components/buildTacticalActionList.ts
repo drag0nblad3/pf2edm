@@ -7,9 +7,10 @@ import { EXTRACT_ELEMENT } from '../lib/rules/integration/kineticistExtractEleme
 import { TAUNT } from '../lib/rules/integration/guardianActions';
 import { MOMENT_UNENDING, NO_SCAR, SHIFT_IMMANENCE } from '../lib/rules/integration/exemplarSpark';
 import { MOVE_ACTIVITIES } from '../lib/rules/integration/moveActivities';
+import { MANEUVER_FLURRY } from '../lib/rules/integration/maneuverFlurry';
 /** Feats played from a control of their own. The feat list would offer them a second time, as a manual ruling that only spends actions. */
 const OWN_CONTROL = new Set<string | undefined>([
-  EXTRACT_ELEMENT, TAUNT, SHIFT_IMMANENCE, NO_SCAR, MOMENT_UNENDING, ...MOVE_ACTIVITIES.map((row) => row.id),
+  EXTRACT_ELEMENT, TAUNT, SHIFT_IMMANENCE, NO_SCAR, MOMENT_UNENDING, MANEUVER_FLURRY, ...MOVE_ACTIVITIES.map((row) => row.id),
   'feats:HXjDDIannDMNxMIz', // Wing Bounce
   'feats:4PvmSnyp3URIqJUM', // Parting Shot
   'feats:zgljg4gVI6i1Fpb5', // Paired Shots

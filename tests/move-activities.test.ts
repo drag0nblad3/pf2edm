@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import type { Combatant, CombatEncounterData, GridTile, ImportedFeat, WeaponAttack } from '../src/types/pf2e';
 import { dispatchCombatAction, initialCombatantSnapshot, previewBasicAction, resumeCombatAction } from '../src/lib/rules/integration/basicCombatActions';
 import { pendingCombatPrompt, combatPromptDecision } from '../src/lib/rules/integration/combatPrompt';
+import { MANEUVER_FLURRY, maneuverFlurryRequest, ownsManeuverFlurry, type FlurryStep } from '../src/lib/rules/integration/maneuverFlurry';
 import { buildCharacterSheetFromDraft, createRecommendedDraft } from '../src/lib/pf2eBuilderData';
 import { BLUNT_SHOT, projectWeaponInnovation, weaponModificationChoices } from '../src/lib/rules/integration/inventorInnovation';
 import type { GroundGeometry } from '../src/lib/rules/integration/groundMovement';
@@ -173,5 +174,32 @@ const route = (state: Combatant[], kind: MoveKind, to: string, foes = 0) => { co
   assert.deepEqual([missed.hero.attacksThisTurn, missed.foe.currentHp], [1, 40], 'no bite without a hold');
   assert.equal(play(state, s).hero.attacksThisTurn, 0, 'the Grapple is optional');
   denied(state, { ...grab, maneuver: { targetId: 'foe', actionId: 'basic:trip' } });
+}
+// Flurry of Maneuvers: a maneuver for one or both Strikes of a Flurry of Blows, each counted as an attack.
+{
+  const sheet = buildCharacterSheetFromDraft(createRecommendedDraft('Monk', 4)), made = hero('Monk', 'Flying Kick');
+  const flurry = { ...made.feats![0], id: MANEUVER_FLURRY, publishedFeatSourceId: MANEUVER_FLURRY, name: 'Flurry of Maneuvers' };
+  const monk: Combatant = { ...made, x: 1, freeHands: 2, feats: [...sheet.feats.filter((f) => f.name === 'Flurry of Blows'), flurry] }, target = foe({ x: 2, y: 2 }), state = [monk, target];
+  assert.ok(ownsManeuverFlurry(monk), 'the feat and Flurry of Blows');
+  const go = (steps: FlurryStep[], d20 = 15, from: Combatant[] = state) => {
+    let r = dispatchCombatAction(initialCombatantSnapshot(from), maneuverFlurryRequest('flurry', 'hero', steps), 0, g, rolls(d20));
+    for (let n = 0, prompt = pendingCombatPrompt(r.snapshot); prompt && n < 10; n++, prompt = pendingCombatPrompt(r.snapshot)) r = resumeCombatAction(r.snapshot, combatPromptDecision(prompt, null), r.snapshot.revision, g, rolls(d20));
+    return { done: r.snapshot.receipts[0]?.status === 'completed', why: JSON.stringify(r.route).slice(0, 500), hero: r.snapshot.state[0], foe: r.snapshot.state[1] };
+  };
+  const trip: FlurryStep = { targetId: 'foe', maneuver: 'basic:trip' }, grapple: FlurryStep = { targetId: 'foe', maneuver: 'basic:grapple' }, punch: FlurryStep = { targetId: 'foe', weaponId: 'fist' };
+  const knocked = go([trip, punch]);
+  assert.ok(knocked.done, knocked.why);
+  assert.deepEqual([knocked.hero.actionsRemaining, knocked.hero.attacksThisTurn, knocked.hero.flourishUsed], [2, 2, true]);
+  assert.ok(knocked.foe.conditions.some((c) => c.name === 'Prone') && knocked.foe.currentHp < 40);
+  const both = go([grapple, trip]);
+  assert.ok(both.done && both.foe.currentHp === 40 && both.foe.conditions.some((c) => c.name === 'Grabbed' || c.name === 'Restrained') && both.foe.conditions.some((c) => c.name === 'Prone'), both.why);
+  // The second attack has the penalty of the first: Athletics 10 against Reflex DC 16.
+  assert.ok(go([trip, trip], 6).foe.conditions.some((c) => c.name === 'Prone'));
+  assert.ok(!go([punch, trip], 6).foe.conditions.some((c) => c.name === 'Prone'));
+  assert.ok(go([punch, trip], 15).foe.currentHp < 40, 'the Strike may come first');
+  const other = foe({ id: 'other', name: 'Orc', x: 1, y: 3 }), split = go([trip, { targetId: 'other', weaponId: 'fist' }], 15, [monk, target, other]);
+  assert.ok(split.done && split.foe.conditions.some((c) => c.name === 'Prone'), 'two foes');
+  for (const [steps, from] of [[[punch, punch], state], [[trip], state], [[{ targetId: 'foe', weaponId: 'sword' }, trip], state], [[trip, punch], [{ ...monk, flourishUsed: true }, target]], [[trip, punch], [{ ...monk, className: 'Fighter' }, target]],
+    [[trip, punch], [monk, { ...target, x: 8 }]], [[{ targetId: 'foe', maneuver: 'basic:disarm' }, punch], state]] as [FlurryStep[], Combatant[]][]) assert.ok(!go(steps, 15, from).done, JSON.stringify(steps) + from[0].feats?.map((f) => f.name));
 }
 console.log('Move activities: Flying Kick, Barreling Charge, Dastardly Dash, Running Recharge, Ghostly Stride, Explosive Leap and Black Powder Boost in play');
