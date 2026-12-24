@@ -21,12 +21,12 @@ const printedUsage:Readonly<Record<string,string>>={'equipment:Uzf9hqwec8fY2j4G'
 const usageOf=(source:EquipmentRecord)=>printedUsage[source.id]??source.usage;
 /** A talisman that is affixed to a weapon and played from its compiled entry. */
 export function weaponTalismanSource(source:EquipmentRecord|undefined):source is EquipmentRecord{
- return !!source&&lookupEquipment(source.id)===source&&!!affixedActivation(source.id)&&source.type==='consumable'&&source.license==='ORC'&&
+ return !!source&&lookupEquipment(source.id)===source&&!!affixedActivation(source.id)&&source.type==='consumable'&&['ORC','OGL'].includes(source.license)&&
   source.t.includes('talisman')&&typeof usageOf(source)==='string'&&Object.hasOwn(usages,usageOf(source)!);
 }
 /** A talisman that is affixed to a suit of armor and played from its entry. */
 export function armorTalismanSource(source:EquipmentRecord|undefined):boolean{
- return !!source&&lookupEquipment(source.id)===source&&!!armorTalisman(source.id)&&source.type==='consumable'&&source.license==='ORC'&&source.t.includes('talisman')&&source.usage==='affixed-to-armor';
+ return !!source&&lookupEquipment(source.id)===source&&!!armorTalisman(source.id)&&source.type==='consumable'&&['ORC','OGL'].includes(source.license)&&source.t.includes('talisman')&&source.usage==='affixed-to-armor';
 }
 /** Whether this item is attached to a weapon or a suit of armor. */
 export const isAffixed=(item:{affixedToWeaponId?:string;affixedToArmorId?:string})=>!!(item.affixedToWeaponId||item.affixedToArmorId);

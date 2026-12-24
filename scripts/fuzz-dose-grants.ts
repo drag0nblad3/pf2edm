@@ -19,7 +19,7 @@ const landSpeeds=[25,40] as const,landSpeed=landSpeeds[0];
 const outcomes=['sickened','fatigued','petrified'] as const,bleeds=['bleed','poison'] as const;
 /** A skill and what it is used for; '' is any other use. Foundry lists only
  * some Recall Knowledge skills, so two of those stand for all. */
-const uses:Readonly<Record<string,readonly string[]>>={athletics:['','climb','force-open','swim'],acrobatics:['','balance','maneuver-in-flight'],thievery:['','palm-an-object'],diplomacy:[''],arcana:['','recall-knowledge'],nature:['recall-knowledge']};
+const uses:Readonly<Record<string,readonly string[]>>={athletics:['','climb','force-open','swim'],acrobatics:['','balance','maneuver-in-flight'],thievery:['','palm-an-object'],diplomacy:[''],arcana:['','recall-knowledge'],nature:['recall-knowledge'],deception:['','lie','impersonate']};
 const checks=Object.entries(uses).flatMap(([name,actions])=>actions.map(action=>({name,action})));
 /** What only the prose states, never an effect item. */
 const proseOnly=['steps into difficult terrain'];

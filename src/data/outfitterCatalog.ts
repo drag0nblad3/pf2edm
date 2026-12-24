@@ -343,13 +343,15 @@ export const ABSALOM_OUTFITTER_CATALOG: OutfitterSupplyItem[] = [
  */
 /** Resolve an authored supply by its exact catalog ID. Legacy loot labels can
  * match an exact supply/template label; no partial name or rank guessing. */
+/** Rewards that saves still hold under an earlier authored name. */
+export const renamedRewards:Readonly<Record<string,string>>={'Ghost Oil & Vaelen Heirloom Locket':'Ghost Oil'};
 export function matchLootToConsumable(lootName:string,idPrefix:string,supplyCatalogId?:string):ConsumableItem|null {
   const normalize=(v:string)=>v.trim().toLowerCase().replace(/[’‘]/g,"'").replace(/\s+/g,' ');
   const suffix=lootName.match(/\s*\(?[×x]\s*(\d+)\)?\s*$/i);
   const prefix=lootName.match(/^\s*(\d+)\s*[×x]\s+/i);
   const quantity=Math.max(1,Number(suffix?.[1]??prefix?.[1]??1));
   if(!Number.isSafeInteger(quantity))return null;
-  const rawLabel=lootName.replace(/\s*\(?[×x]\s*\d+\)?\s*$/i,'').replace(/^\s*\d+\s*[×x]\s+/i,'').trim();
+  const written=lootName.replace(/\s*\(?[×x]\s*\d+\)?\s*$/i,'').replace(/^\s*\d+\s*[×x]\s+/i,'').trim(),rawLabel=renamedRewards[written]??written;
   const label=normalize(rawLabel);
   const matches=supplyCatalogId
     ? ABSALOM_OUTFITTER_CATALOG.filter(e=>e.catalogId===supplyCatalogId)

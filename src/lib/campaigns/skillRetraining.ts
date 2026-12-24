@@ -16,7 +16,7 @@ const checkOnly=new Set(['Note','AdjustDegreeOfSuccess','RollOption']);
  * Earlier slots require an independently recorded, contiguous native skill
  * progression ledger rather than today's proficiency projected backward. */
 function ordinarySkillFeat(f:CompendiumFeat|null|undefined):f is CompendiumFeat{
- if(!f||f.rm!==1||f.ra&&f.ra!=='common'||!f.sourceId||featKind(f)!=='skill'||featNeedsSelection(f)||
+ if(!f||f.ra&&f.ra!=='common'||!f.sourceId||featKind(f)!=='skill'||featNeedsSelection(f)||
    !/^(trained|expert|master|legendary) in (acrobatics|arcana|athletics|crafting|deception|diplomacy|intimidation|medicine|nature|occultism|performance|religion|society|stealth|survival|thievery)$/i.test(f.pre??''))return false;
  const archive=lookupArchivedFeatMechanics(f.sourceId);
  return !!archive&&archive.name===f.n&&Array.isArray(archive.system.rules)&&archive.system.rules.every(r=>r&&typeof r==='object'&&checkOnly.has(String(r.key)));
