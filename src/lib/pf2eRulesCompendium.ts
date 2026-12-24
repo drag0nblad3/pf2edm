@@ -22,6 +22,7 @@ import type { ImportedFeat, SpellEntry, SpellRankProfile } from '../types/pf2e';
 import {equalJson} from './rules/core/predicates';
 import {resolveSpellRankProfile} from './rules/integration/spellRankProfiles';
 import {isDniCompendiumFeat,isDniCompendiumSpell,isDniCompendiumStaff,isDniFamiliarAbility} from './compendium/contentDni';
+import {isReplacedLegacySpell} from './compendium/legacySpells';
 
 export interface CompendiumFeat {
   sourceId?:string; // explicit or unique exact pinned display projection
@@ -191,9 +192,10 @@ export function lookupTactic(name: string): CompendiumTactic | undefined {
   return (tacticsData as unknown as Record<string, CompendiumTactic>)[name.trim().toLowerCase()];
 }
 
-/** All compendium spells, for spell browsers. */
+/** The spells a character may newly choose. DNI spells and those an ORC spell
+ * replaced are left out; a sheet that already has one still looks it up. */
 export function listCompendiumSpells(filter?: (s: CompendiumSpell) => boolean, opts: { includeDni?: boolean } = {}): CompendiumSpell[] {
-  const all = opts.includeDni ? Object.values(SPELLS) : (offeredSpells ??= Object.values(SPELLS).filter((s) => !isDniCompendiumSpell(s)));
+  const all = opts.includeDni ? Object.values(SPELLS) : (offeredSpells ??= Object.values(SPELLS).filter((s) => !isDniCompendiumSpell(s) && !isReplacedLegacySpell(s.sourceId)));
   return filter ? all.filter(filter) : [...all];
 }
 

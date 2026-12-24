@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import {resolveLearnSpell} from '../src/lib/rules/exploration/learnSpell';
 import {prepareLearnSpell,settleLearnSpell,spellLearningChoices} from '../src/lib/campaigns/learnSpell';
 import {getDowntimeBudget} from '../src/lib/campaignDowntime';
+import {listCompendiumSpells} from '../src/lib/pf2eRulesCompendium';
+import {isDniSpell} from '../src/lib/compendium/contentDni';
 import type {CampaignState,CharacterSheet} from '../src/types/pf2e';
 assert.equal(resolveLearnSpell(1,8,()=>10).costCopper,200);
 assert.equal(resolveLearnSpell(1,8,()=>20).costCopper,100);
@@ -29,6 +31,8 @@ assert.ok(spellLearningChoices({...failed.roster[0],level:4}).some(s=>s.sourceId
 assert.equal(spellLearningChoices({...wizard,className:'Sorcerer'}).length,0);
 // OGL spells can be learned unless an ORC spell replaced them.
 {const names=spellLearningChoices({...wizard,level:4}).map(s=>s.name);for(const legacy of ['Snowball','Negate Aroma'])assert.ok(names.includes(legacy),legacy);for(const replaced of ['Shocking Grasp','Ray of Frost','Acid Splash'])assert.ok(!names.includes(replaced),replaced);}
+// The same spells are missing from every list of new choices, but a sheet that has one still resolves it.
+for(const replaced of ['Shocking Grasp','Ray of Frost','Restoration']){assert.ok(!listCompendiumSpells().some(s=>s.n===replaced),replaced);assert.equal(lookupCompendiumSpell(replaced)?.n,replaced);assert.equal(isDniSpell(replaced),false,'no rechoice is forced');}
 assert.equal(prepareLearnSpell({...campaign,treasuryGp:0},wizard.id,option.sourceId,()=>{throw Error('unfunded attempt');},'2026-12-09'),undefined);
 
 import {createStarterRoster} from '../src/data/characterBuilder/iconics/roster/starter';

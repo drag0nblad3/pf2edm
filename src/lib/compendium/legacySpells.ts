@@ -1,7 +1,7 @@
 /** Legacy (OGL) spells whose effect an ORC spell took over. OGL content is
  * allowed unless ORC content replaces it (user, 2026-12-24), so these are not
- * offered as new spells to learn. A character who already has one keeps it.
- * Only ranks that Learn a Spell reaches are reviewed. */
+ * offered in any spell list. A character who already has one keeps it, and a
+ * feat whose text names one still grants it. Reviewed up to rank 4. */
 const replaced=new Set([
  'spells:gISYsBFby1TiXfBt', // Acid Splash -> Caustic Blast
  'spells:atlgGNI1E1Ox3O3a', // Ghost Sound -> Figment
