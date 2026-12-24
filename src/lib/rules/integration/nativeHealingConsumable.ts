@@ -23,7 +23,7 @@ import {dieRollerFromRandom,resolveFlatCheck} from '../resolution/checks';
 import {isReviewedAmountFormula,rollReviewedFormula} from './reviewedPrimitiveValues';
 import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
 import {reconcileAquaticBreath} from './aquaticBreath';
-import {timedConsumableGrant,hasReviewedHealingDoseEffectSource,healingDoseEffect,preventiveDoseEffect,isPreventiveDoseSource,reviewedLozengeSource,activeReviewedLozenge} from './timedConsumableEffects';
+import {needsResistance,timedConsumableGrant,hasReviewedHealingDoseEffectSource,healingDoseEffect,preventiveDoseEffect,isPreventiveDoseSource,reviewedLozengeSource,activeReviewedLozenge} from './timedConsumableEffects';
 import {settleCombatConditionGrants,settleCombatConditionList} from './combatConditionGrants';
 import {applyCombatHealing} from './combatHealing';
 import {countFormulaDice} from '../combat/attackVfx';
@@ -73,6 +73,7 @@ export function routeNativeHealingConsumable(snapshot:RuleSnapshot<Combatant[]>,
   const item=itemFor(a,itemId),thrown=isHealingBomb(item);
   if(!item)return 'Drink consumable unavailable or unsupported';
   if(thrown?recipient.id!==a.id&&(creatureDistanceFt(a,recipient)>HEALING_BOMB_RANGE_FT||checkCreatureLine(a,recipient,g.tileMap).blocked):recipient.id!==a.id&&(!withinCreatureReach(a,recipient,5)||checkCreatureLine(a,recipient,g.tileMap,5,true).blocked))return thrown?'A Healing Bomb reaches a creature within 20 feet':'Healing recipient must be adjacent and reachable';
+  if(needsResistance(item))return 'Record which damage type this potion resists in the roster first';
   const timed=preventiveDoseEffect(item);
   if((timed?.retaliation||timed?.waterBreathing||timed?.flySpeed||timed?.stoneFist)&&!timedConsumableGrant(item,g.nowSeconds,recipientId))return 'Timed potion or elixir requires a trusted elapsed clock';
   const oil=isVoidHealingOilSource(item),remedy=externalRemedy(item);

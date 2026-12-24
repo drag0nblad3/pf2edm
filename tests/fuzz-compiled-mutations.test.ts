@@ -19,7 +19,7 @@ import {spellCasts} from '../scripts/entry-spell-casts';
 import {savePenaltyCases,severalTargetSpellCases} from './several-target-spells.cases';
 import {publishedSpellRuleCases,timedSpellCases} from './published-spell-rules.cases';
 import {linkedEffect} from '../scripts/fuzz-dose-grants';
-import {checkItemEntry} from '../scripts/fuzz-item-entries';
+import {checkItemEntry,checkResistancePotion} from '../scripts/fuzz-item-entries';
 import {checkCreatureBlock,checkDefenseEntry} from '../scripts/fuzz-defense-entries';
 import {lookupCreature} from '../src/lib/bestiary';
 import {afflictionStrikeEffects,publishedAffliction} from '../src/lib/rules/imports/publishedAfflictions';
@@ -566,6 +566,17 @@ assert.throws(()=>sourcePredicate([{gte:['a',1]}],new Set()),/No oracle/);
   assert.ok(run({daily:!said.daily}),item.name+' daily');
   if(said.spell)assert.ok(run({spell:'Breathe Fire'}),item.name+' spell');
   assert.ok(run({burn:said.burn?said.burn.replace(/^\d/,'9'):'1d6 fire'}),item.name+' persistent damage');
+ }
+}
+// Potions of Resistance: how much, against what and for how long.
+{
+ const live=runtime.filter(e=>(e.actions[0]?.effects[0]?.data.grants as {kind?:string}[]|undefined)?.[0]?.kind==='chosen-resistance');
+ assert.equal(live.length,3);
+ for(const e of live){
+  const item=docs.find(d=>d.id===e.sourceId)!,run=(expect:{value?:number;seconds?:number}={},text=item)=>checkResistancePotion(e,text,rng(),48,expect);
+  assert.deepEqual([run().failures,run().gaps],[[],[]],item.name);
+  assert.ok(run({value:7}).failures.length&&run({seconds:600}).failures.length,item.name+' strength and time');
+  assert.ok(run({},{...item,system:{...item.system,description:{value:String(item.system.description.value).replace('acid, cold','poison, cold')}}}).failures.length,item.name+' types');
  }
 }
 battleFormCases(runtime,docs,rng);
