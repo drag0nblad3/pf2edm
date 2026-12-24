@@ -1,4 +1,5 @@
 import {isDirgeHarm} from '../spellcasting/necromancerAcquisition';
+import {lowerCommandOrder} from '../effects/commandedTurn';
 import {lowerChosenDirection} from '../../compendium/primitiveDirectionChoice';
 import {hasPrimitiveOwnedConditionTiming} from '../../compendium/primitiveConditionTiming';
 import type {Combatant,SpellEntry} from '../../../types/pf2e';
@@ -60,10 +61,11 @@ export function primitiveSpellRow(spell:SpellEntry,caster:Combatant,cost:number,
  // A caster-declared push direction is lowered into the program before binding.
  const directionKey='directionChoice' in row&&row.directionChoice==='forced-movement'?programChoice:undefined;
  if('directionChoice' in row&&row.directionChoice&&!directionKey)return;
+ const ordered=row.orderChoice==='command';
  const spellEffectCounteract='spellEffectCounteract' in row&&row.spellEffectCounteract===true;
  const counteractEffectId=spellEffectCounteract&&typeof programChoice==='string'&&programChoice.length>0?programChoice:undefined;
- const template=selected?selectPrimitiveSpellProgram(row,rank,programChoice):(programChoice===undefined||secondaryRecipientId||chosenWeaponId||strikeWeaponId||directionKey||counteractEffectId)?((vital&&cost===3&&'areaProfiles' in row?row.areaProfiles:vital&&cost===2&&'rangedProfiles' in row?row.rangedProfiles:row.profiles) as Record<string,unknown>)[String(rank)]:undefined;
- const lowered='weaponStrike' in row&&row.weaponStrike==='spellcasting'?Array.isArray(template)?lowerWeaponStrikeSteps(template,caster,strikeWeaponId,caster.spellcasters?.find(sc=>sc.castingType!=='innate')?.ability):undefined:directionKey?lowerChosenDirection(template,directionKey):template;
+ const template=selected?selectPrimitiveSpellProgram(row,rank,programChoice):(programChoice===undefined||secondaryRecipientId||chosenWeaponId||strikeWeaponId||directionKey||counteractEffectId||ordered)?((vital&&cost===3&&'areaProfiles' in row?row.areaProfiles:vital&&cost===2&&'rangedProfiles' in row?row.rangedProfiles:row.profiles) as Record<string,unknown>)[String(rank)]:undefined;
+ const lowered='weaponStrike' in row&&row.weaponStrike==='spellcasting'?Array.isArray(template)?lowerWeaponStrikeSteps(template,caster,strikeWeaponId,caster.spellcasters?.find(sc=>sc.castingType!=='innate')?.ability):undefined:directionKey?lowerChosenDirection(template,directionKey):ordered?lowerCommandOrder(template,programChoice):template;
  const rider=inscriptionOf(spell.inscribedIn)?.rider;
  const steps=rider?withInscriptionRider(lowered,rider):activation?.seconds===undefined?lowered:withDuration(lowered,activation.seconds);
  // A hostile attack variant (Ignition melee/ranged) is chosen per cast and

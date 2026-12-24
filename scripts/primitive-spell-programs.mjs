@@ -198,7 +198,9 @@ export function generatePrimitiveSpellPrograms(sources,effects,reviews,entries=[
    continue;
   }
   const tail=review.linkedModifiers?compileLinkedModifiers(review,effects,sys,requireThat):review.after??[];
-  if(!packets.length){rows.push(conditionOnlyProgramRow(s,review,{baseRank,end,cantrip,cost,rangeFt,focus,traits,rangeMeta,th,save,increments},requireThat,checkProgram,saveProgram));continue;}
+  if(!packets.length){
+   requireThat(review.orderChoice===undefined||review.orderChoice==='command'&&sys.description.value.includes('You can command the target to approach you, run away (as if it had the ')&&sys.description.value.includes("release what it's holding, drop ")&&sys.description.value.includes('or stand in place'),'Unread orders');
+   rows.push({...conditionOnlyProgramRow(s,review,{baseRank,end,cantrip,cost,rangeFt,focus,traits,rangeMeta,th,save,increments},requireThat,checkProgram,saveProgram),...(review.orderChoice?{orderChoice:review.orderChoice}:{})});continue;}
   requireThat(packets.length===1&&increments.length===1&&Number.isSafeInteger(interval)&&interval>0,'Expected one structured scalable packet');
   const p=packets[0],healing=p.kinds.length===1&&p.kinds[0]==='healing';
   requireThat((healing||p.kinds.length===1&&p.kinds[0]==='damage')&&!p.category&&!p.applyMod&&!p.materials?.length&&!(healing&&attack),'Unsupported native packet');

@@ -7,7 +7,10 @@ import {directCaster,spellHero,saveEnemy,spellGeometry} from './rules-atomic-str
 import {resolveSpellEntry as resolvePrimitiveSpell} from '../src/lib/pf2eCompendium';
 import {primitiveSpellRow} from '../src/lib/rules/integration/primitiveSpellBinding';
 import {primitiveCastChoices} from '../src/lib/compendium/primitiveSpellDisplay';
-import {tickConditionDurations} from '../src/lib/rules/combat/conditionState';
+import {decideEnemyAction} from '../src/lib/rules/combat/enemyAI';
+import {creatureDistanceFt} from '../src/lib/rules/combat/gridGeometry';
+import {planGroundMovement} from '../src/lib/rules/integration/groundMovement';
+import {recoverLiveActorTurn,tickConditionDurations} from '../src/lib/rules/combat/conditionState';
 import {spellActionTraits} from '../src/lib/rules/integration/spellDisruption';
 import type {Combatant} from '../src/types/pf2e';
 
@@ -203,6 +206,41 @@ import {resolvePsiAcquisition} from '../src/lib/rules/spellcasting/psychicAcquis
  const renewed=again(ended.map(c=>c.id===caster.id?{...c,actionsRemaining:3,attacksThisTurn:0}:c),'armament-next-turn');
  assert.equal(renewed.status==='completed'&&renewed.snapshot.state[0].conditions.find(c=>c.name==='Spiritual Armament')?.durationRounds,2,'the repeat sustains it');
  assert.equal(tickConditionDurations(ended,[caster.id],'end').combatants[0].conditions.some(c=>c.name==='Spiritual Armament'),false,'unsustained it ends');
+}
+
+// Command: every published order, for the first action or the whole turn. The
+// creature's own turn then moves it, for this and for any other Fleeing.
+{
+ const spell=resolvePrimitiveSpell('Command',1,'divine',4);
+ const caster={...spellHero,level:4,heroPoints:0,actionsRemaining:3,conditions:[],spellcasters:[{...directCaster,tradition:'divine' as const,slotsMax:{1:1},slotsUsed:{},spells:[spell]}]};
+ const foe={...saveEnemy,x:caster.x+2,y:caster.y,currentHp:40,maxHp:40,immunities:[],conditions:[],weapons:[{...spellHero.weapons[0],id:'foe-sword',traits:[]}]};
+ const initial=initialCombatantSnapshot([caster,foe]),option=buildCastOptions(caster)[0];
+ assert.deepEqual(primitiveCastChoices(option.spell)?.map(c=>c.key),['approach','flee','release','prone','wait']);
+ const distance=(state:readonly Combatant[])=>creatureDistanceFt(state[0],state[1]);
+ for(const programChoice of ['approach','flee','release','prone','wait'])for(const [die,all] of [[.5,false],[0,true]] as const){
+  const request=compiledEffectSpellRequest('command-'+programChoice,{actorId:caster.id,optionKey:option.key,rank:1,actionCost:2,programChoice},foe.id);
+  const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>die});
+  assert.equal(result.status,'completed',JSON.stringify(result));if(result.status!=='completed')throw Error('Missing Command');
+  assert.equal(result.snapshot.state[1].reactionAvailable,false,'no reactions before obeying');
+  const turn=recoverLiveActorTurn(result.snapshot.state[1]),state=[result.snapshot.state[0],turn];
+  assert.equal(turn.reactionAvailable,true);
+  const has=(name:string)=>turn.conditions.some(c=>c.name===name),moves=programChoice==='flee'||programChoice==='approach';
+  assert.equal(turn.actionsRemaining,moves?3:all?0:2,programChoice);
+  assert.equal(has('Prone'),programChoice==='prone');assert.equal(has('Disarmed'),programChoice==='release');
+  if(!moves){assert.equal(turn.conditions.some(c=>c.name.startsWith('Compelled')),false);continue;}
+  const first=decideEnemyAction(turn,state,spellGeometry.encounter,spellGeometry.tileMap);assert.equal(first.type,'move',programChoice);
+  const there=[state[0],{...turn,x:first.destX!,y:first.destY!}];
+  assert.ok(programChoice==='flee'?distance(there)>distance(state):distance(there)<distance(state),programChoice);
+  assert.equal(turn.conditions.some(c=>c.firstActionWindow?.phase==='active'),!all,'one action, or the whole turn');
+  assert.equal(tickConditionDurations(state,[turn.id],'end').combatants[1].conditions.some(c=>c.name==='Fleeing'||c.name==='Compelled Approach'),false,'the order ends with the turn');
+ }
+ // Fear's Fleeing uses the same movement, and its native Stride is admitted only away from the source.
+ const afraid={...foe,actionsRemaining:3,conditions:[{name:'Fleeing' as const,sourceId:caster.id,durationRounds:1,expiresOnId:caster.id,expiresAt:'start' as const}]};
+ const run=decideEnemyAction(afraid,[caster,afraid],spellGeometry.encounter,spellGeometry.tileMap);
+ assert.equal(run.type,'move');assert.ok(distance([caster,{...afraid,x:run.destX!,y:run.destY!}])>distance([caster,afraid]));
+ const geometry={encounter:spellGeometry.encounter,tileMap:spellGeometry.tileMap,strike:{...spellGeometry,turnOwnerId:afraid.id}};
+ assert.equal(planGroundMovement([caster,afraid],afraid.id,'stride',run.destX!,run.destY!,geometry).route,'resolver');
+ assert.notEqual(planGroundMovement([caster,afraid],afraid.id,'stride',caster.x+1,caster.y,geometry).route,'resolver');
 }
 
 // Explicit selected damage defense: one cast, one slot, two allied recipients.

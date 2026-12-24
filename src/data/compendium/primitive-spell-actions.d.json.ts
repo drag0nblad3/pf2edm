@@ -50,6 +50,8 @@ export interface Program {
   multiArea?: { keys: Array<string>; minimum: number; overlap: string; };
   multiAreaRankCounts?: Record<string, number>;
   name: string;
+  /** The cast picks what the target is ordered to do. */
+  orderChoice?: 'command';
   publication: string;
   rangeFt: number;
   rangeText?: string;
@@ -58,6 +60,8 @@ export interface Program {
   sharedTargets?: number;
   skillDiversion?: boolean;
   sourceFingerprint: string;
+  /** Each Sustain repeats the attack, for up to this many rounds. */
+  sustainRepeat?: { rounds: number; };
   sourceId: string;
   spellEffectCounteract?: boolean;
   sustainedArea?: boolean;
@@ -69,6 +73,8 @@ export interface Program {
   traits: Array<string>;
   variantRanges?: Record<string, number>;
   vitality?: { energy: string; rangedBonus?: number; touch?: boolean; };
+  /** The attack deals the damage type of a weapon its caster has. */
+  weaponEcho?: boolean;
   weaponChoice?: string;
   weaponStrike?: string;
   profiles: Record<string, Step[] | { alternatives: Record<string, Step[]> }>;

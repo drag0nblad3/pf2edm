@@ -125508,8 +125508,9 @@
     ]
    },
    "manualFollowups": [
-    "The supported ordinary cast commands the target to stand in place; other commands and rank-five multi-target casting are not yet available."
-   ]
+    "Rank-five multi-target casting is not yet available."
+   ],
+   "orderChoice": "command"
   },
   {
    "sourceId": "spells:9HpwDN4MYQJnW0LG",

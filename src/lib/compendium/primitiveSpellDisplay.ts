@@ -1,6 +1,7 @@
 import {effectChoices} from '../rules/effects/compiledEffects';
 import {battleFormChoices} from '../rules/integration/battleFormState';
 import {FORCED_DIRECTION_CHOICES} from './primitiveDirectionChoice';
+import {COMMAND_CHOICES} from '../rules/effects/commandedTurn';
 import {projectGroupedSaveSpell} from './primitiveGroupedSaveDisplay';
 import {projectConditionTiming} from './primitiveConditionTiming';
 import type {SpellEntry,SpellSaveOutcomes,ConditionName} from '../../types/pf2e';
@@ -105,12 +106,16 @@ export function requiresPrimitiveCasterWeaponChoice(spell:ChoiceSpell):boolean{
 function directionRow(spell:ChoiceSpell){
  return programs.records.find(r=>'directionChoice' in r&&r.directionChoice==='forced-movement'&&r.sourceId===spell.publishedSpellSourceId&&r.name===spell.name&&r.publication===spell.sourceBook&&spell.ruleStatus!=='custom'&&!spell.isInnate);
 }
+/** Command's orders. A caster who names none has the target stand in place. */
+const orderRow=(spell:ChoiceSpell)=>programs.records.find(r=>r.orderChoice==='command'&&r.sourceId===spell.publishedSpellSourceId&&r.name===spell.name&&r.publication===spell.sourceBook&&spell.ruleStatus!=='custom');
+export const primitiveCastChoiceOptional=(spell:ChoiceSpell):boolean=>!!orderRow(spell);
 export function requiresPrimitiveDirectionChoice(spell:ChoiceSpell):boolean{return !!directionRow(spell);}
 /** What a spell's compiled entry lets its caster pick: a battle form or one of its benefits. */
 export const publishedCastChoices=(spell:ChoiceSpell)=>battleFormChoices(spell)??effectChoices(spell.compiledEffect);
-export function requiresPrimitiveCastChoice(spell:ChoiceSpell):boolean{return !!choiceRow(spell)||!!directionRow(spell)||!!publishedCastChoices(spell);}
+export function requiresPrimitiveCastChoice(spell:ChoiceSpell):boolean{return !!choiceRow(spell)||!!directionRow(spell)||!!orderRow(spell)||!!publishedCastChoices(spell);}
 export function primitiveCastChoices(spell:ChoiceSpell):{key:string;sourceLabel:string}[]|undefined{
  if(directionRow(spell))return FORCED_DIRECTION_CHOICES.map(({key,sourceLabel})=>({key,sourceLabel}));
+ if(orderRow(spell))return COMMAND_CHOICES.map(c=>({...c}));
  const published=publishedCastChoices(spell);
  if(published)return published;
  // A cantrip's variants are the same at every rank; its programs start at rank 1.
