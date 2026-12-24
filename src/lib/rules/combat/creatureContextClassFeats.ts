@@ -4,6 +4,12 @@ import {isDniFeat} from '../../compendium/contentDni';
 import links from '../../../data/compendium/feats-source-links.json';
 import {knownKineticElements} from '../../playerRules';
 import {sorcererBloodline} from '../spellcasting/sorcererAcquisition';
+/** Harsh Judgement (vigilante archetype): one condemned foe at a time. */
+export const HARSH_JUDGEMENT='feats:37uOb0iaWCfTCvBZ';
+export function harshJudgementModifiers(a:Pick<Combatant,'id'|'sourceScopedEffects'>,targetId:string|undefined):NumericModifier[]{
+ const condemned=(a.sourceScopedEffects??[]).find(e=>e.ownerId===a.id&&e.sourceId===HARSH_JUDGEMENT);
+ return condemned&&targetId!==undefined?[{source:HARSH_JUDGEMENT,type:'circumstance',value:condemned.targetId===targetId?2:-1}]:[];
+}
 import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
 
 const bindings={

@@ -21,7 +21,7 @@ export const mayTouchForced=(state:readonly Combatant[])=>state.some(c=>c.tempor
  * forced step is not a Move action, and never consumes movement counters. */
 export function settleForcedTerrainContacts(state:readonly Combatant[],targetId:string,path:readonly ForcedMovementPoint[],g:Geometry,roll?:DieRoller){
  let working=[...state];let traversed:ForcedMovementPoint[]=[];
- const hits:{grantId:string;sourceId:string;amount:number;hpLost:number;cells:readonly string[];damageType:string;check?:Omit<NonNullable<ReturnType<typeof resolveTerrainContact>['check']>,'saveType'>&{saveType:string};recipientId?:string;snareGround?:Json}[]=[];
+ const hits:{grantId:string;sourceId:string;amount:number;hpLost:number;cells:readonly string[];damageType:string;check?:Omit<NonNullable<ReturnType<typeof resolveTerrainContact>['check']>,'saveType'>&{saveType:string};recipientId?:string;laidGround?:Json}[]=[];
  const zones=combatTerrainRoster(state,g.encounter),field={lightSources:[],darknessZones:[],round:1,...g} as StrikeGeometry;
  // Being pushed into a spell's lasting area is entering it, on the ground or not.
  const areas=(actors:readonly Combatant[],from:Combatant,at:Combatant)=>auraContacts(actors,at,'enter',field,from).filter(c=>c.aura.source.kind==='spell');
@@ -59,7 +59,7 @@ export function settleForcedTerrainContacts(state:readonly Combatant[],targetId:
    if(!live||working.find(a=>a.id===targetId)!.defeated)break;
    const sprung=springSnare(working,targetId,live,{encounter:g.encounter,tileMap:g.tileMap,turnOwnerId:g.turnOwnerId!,nowSeconds:g.nowSeconds},'forced-snare:'+snare.id,roll);
    working=sprung.state;
-   const ground=sprung.ground?{snareGround:JSON.parse(JSON.stringify(sprung.ground)) as Json}:{};
+   const ground=sprung.ground?{laidGround:JSON.parse(JSON.stringify(sprung.ground)) as Json}:{};
    // Every snare sprung is recorded, also one that only changes the ground.
    if(!sprung.hits.length)hits.push({grantId:snare.id,sourceId:snare.sourceId,amount:0,hpLost:0,cells:[tileKey(snare.x,snare.y)],damageType:'untyped',recipientId:targetId,...ground});
    for(const h of sprung.hits)hits.push({grantId:snare.id,sourceId:snare.sourceId,amount:h.amount,hpLost:h.hpLost,cells:[tileKey(snare.x,snare.y)],damageType:h.damageType??'untyped',recipientId:h.recipientId,

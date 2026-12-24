@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import type {Combatant,CombatEncounterData,ConsumableItem} from '../src/types/pf2e';
+import {combatConditionCandidates,type CombatPenaltyTag} from '../src/lib/rules/integration/combatConditionModifiers';
+import {persistentRecoveryDC,planPersistentDamageBatch} from '../src/lib/rules/integration/persistentDamage';
 import {activateAmmunitionRequest,ammunitionWeapons,chooseAmmunitionWeapon} from '../src/lib/rules/integration/ammunitionActivation';
 import {dispatchCombatAction,initialCombatantSnapshot,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
 import {pendingCombatPrompt} from '../src/lib/rules/integration/combatPrompt';
@@ -99,4 +101,23 @@ for(const id of [FIRE,BLAST,VINE]){
  assert.deepEqual([probe.route,probe.activationVerified,probe.issues],['native-special-ammunition',true,[]]);
 }
 assert.equal(probePartyConsumables({...archer(piece(SLING_ONLY)),sourceCharacterId:'sheet'},(field()!.strike as {encounter:CombatEncounterData}).encounter)[0].activationVerified,false);
+// What a piece leaves behind reaches later rolls (2026-12-24).
+{
+ const OOZE='equipment:SfqfTak3o0cuSqhL',BLEED='equipment:c6HS4K7omXsmZiZT',DUST='equipment:G411ErUAIfMMlOMz',STORM='equipment:RpvH9EDquO0jS3Jz';
+ const hit=(id:string,roll=.6)=>find(shoot(activate(archer(piece(id))),field(),'later',roll),'foe'),modifier=(c:Combatant,tag:CombatPenaltyTag)=>combatConditionCandidates(c,tag,tag==='spell-dc'||tag==='attack-spell'?'cha':undefined).reduce((n,m)=>n+m.value,0);
+ const stuck=hit(OOZE),choices=escapeChoices(stuck,[stuck],()=>15);
+ assert.equal(choices.length,1,'one hold, one Escape');
+ assert.deepEqual(settleEscapeConditions(stuck,choices[0].condition,'success').conditions,[],'which ends the acid as well');
+ const bled={...hit(BLEED),conditions:[...hit(BLEED).conditions,{name:'Persistent Damage' as const,damageFormula:'1',damageType:'bleed'}]};
+ assert.equal(planPersistentDamageBatch(bled.conditions,()=>1)[0].rawDamage,6,'weakness 5 to persistent bleed');
+ assert.deepEqual([persistentRecoveryDC(bled,'bleed'),persistentRecoveryDC(bled,'bleed',true),persistentRecoveryDC(bled,'fire')],[17,12,15]);
+ const dusted=hit(DUST);
+ assert.deepEqual((['spell-dc','attack-spell','attack-ranged','attack-melee'] as const).map(t=>modifier(dusted,t)),[-2,-2,0,0]);
+ const blown={...foe,conditions:[{name:'Item Effect' as const,checkModifiers:[{kind:'check' as const,selector:'attack' as const,type:'circumstance' as const,value:-2,only:'ranged' as const}]}]} as Combatant;
+ assert.deepEqual((['attack-ranged','attack-melee','attack-spell'] as const).map(t=>modifier(blown,t)),[-2,0,0]);
+ // A shock weapon raises the save and loses its own spark for this Strike.
+ const bow=(runes:string[])=>{const a=archer(piece(STORM));return {...a,weapons:a.weapons.map(w=>({...w,propertyRunes:runes.map(name=>({name,damageFormula:'1d6',damageType:'electricity'}))}))} as Combatant;};
+ const dc=(runes:string[])=>shoot(activate(bow(runes)),field(),'storm',.6).snapshot.receipts.at(-1)!.events.find(e=>e.type==='check.degree'&&'saveType' in e.data)?.data.dc;
+ assert.deepEqual([dc([]),dc(['shock'])],[25,27]);
+}
 console.log('special ammunition: stock, time, refusals, corner and Escape passed');

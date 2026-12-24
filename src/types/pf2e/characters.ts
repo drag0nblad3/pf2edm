@@ -139,6 +139,7 @@ export interface ImportedFeat {
     | 'restorative_strike'
     | 'snowdrift_spell'
     | 'in_tune'
+    | 'tender_ministrations'
     | 'elemental_defense'
     | 'vampiric_spell'
     | 'widen_spell'
