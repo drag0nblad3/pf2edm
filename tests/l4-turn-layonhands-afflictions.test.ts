@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict';
 import type { Combatant, GridTile, ImportedFeat } from '../src/types/pf2e';
 import {
-  extendPoisonMaxDurationForTenaciousToxins,
-  TENACIOUS_TOXINS_FEAT_ID,
+  extendPoisonMaximum,
   type AfflictionDefinition,
 } from '../src/lib/rules/effects/afflictions';
 import { markThermalNimbus } from '../src/lib/rules/integration/kineticistAuraJunctions';
@@ -67,11 +66,7 @@ function makeActor(overrides: Partial<Combatant>): Combatant {
       { intervalSeconds: 6, effectIds: ['s2'] },
     ],
   };
-  const alchemist = {
-    level: 4,
-    feats: [makeFeat(TENACIOUS_TOXINS_FEAT_ID, 'Tenacious Toxins', 4)],
-  };
-  const extended = extendPoisonMaxDurationForTenaciousToxins(poison, alchemist);
+  const extended = extendPoisonMaximum(poison);
   assert.equal(extended.maximumSeconds, 42, '36s + 6s stage 1 interval = 42s');
 
   const shortPoison: AfflictionDefinition = {
@@ -80,11 +75,10 @@ function makeActor(overrides: Partial<Combatant>): Combatant {
     maximumSeconds: 6,
     stages: [{ intervalSeconds: 12, effectIds: ['s1'] }],
   };
-  assert.equal(extendPoisonMaxDurationForTenaciousToxins(shortPoison, alchemist).maximumSeconds, 12, 'capped at 2x base (12s)');
+  assert.equal(extendPoisonMaximum(shortPoison).maximumSeconds, 12, 'capped at 2x base (12s)');
 
   const disease: AfflictionDefinition = { ...poison, kind: 'disease' };
-  assert.equal(extendPoisonMaxDurationForTenaciousToxins(disease, alchemist).maximumSeconds, 36, 'diseases unchanged');
-  assert.equal(extendPoisonMaxDurationForTenaciousToxins(poison, { level: 4, feats: [] }).maximumSeconds, 36, 'unowned unchanged');
+  assert.equal(extendPoisonMaximum(disease).maximumSeconds, 36, 'diseases unchanged');
 }
 
 // 2. Thermal Nimbus turn-start damage settled via turnBoundary.advanceEncounterTurn

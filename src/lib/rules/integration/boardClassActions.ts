@@ -3,6 +3,7 @@ import {bespellDamageTypes,bespellIssue,bespellStrikesRequest} from './bespellSt
 import {strikeVariantByKey,strikeVariantIssue,strikeVariantRequest} from './strikeVariants';
 import {spellshapeName,spellshapeAction,spellshapeKind,spellshapeCost,ownsSpellshapeChoice} from './spellshapes';
 import {curseboundProblem} from '../../oracleClass';
+import {applicablePoisons,applyPoisonIssue,applyPoisonRequest,poisonableWeapons,POISON_WEAPON,SIMPLE_POISON,simplePoisonsLeft} from './injuryPoison';
 import {personOfInterestReady,personOfInterestRequest,personOfInterestMarked} from './personOfInterest';
 import {desperatePrayerReady,desperatePrayerRequest} from './desperatePrayer';
 import {evenTheOddsReady,evenTheOddsRequest} from './evenTheOdds';
@@ -514,6 +515,19 @@ export function createBoardClassActions({ setBoardChoice, startAreaAim, activeCo
       const stance=feat.name;
       if(!isClassStance(stance)||!canPay(activeCombatant,1))return;
       dispatchBoardTransaction(classStanceRequest('board:class-stance:'+(++pilotSequence.current),activeCombatant.id,stance),boardStrikeGeometry());
+      return;
+    }
+    if(key==='poison_weapon'){
+      const weapons=poisonableWeapons(activeCombatant),simple=simplePoisonsLeft(activeCombatant);
+      const poisons=[...(simple?[{id:SIMPLE_POISON,name:'Simple injury poison ('+simple+' left today)'}]:[]),...applicablePoisons(activeCombatant)];
+      const apply=(weaponId:string,itemId:string)=>{
+        const issue=applyPoisonIssue(activeCombatant,itemId,weaponId,boardStrikeGeometry().strike?.turnOwnerId,POISON_WEAPON);
+        if(issue)pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:issue+'.'});
+        else dispatchBoardTransaction(applyPoisonRequest('board:poison-weapon:'+(++pilotSequence.current),activeCombatant.id,itemId,weaponId,POISON_WEAPON),boardStrikeGeometry());
+      };
+      if(!weapons.length||!poisons.length||!canPay(activeCombatant,1)){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:!weapons.length?'Wield a weapon without a poison on it.':!poisons.length?'No injury poison left.':'No action left.'});return;}
+      const pairs=weapons.flatMap(w=>poisons.map(p=>({w,p})));
+      setBoardChoice?.({title:feat.name,options:pairs.map(({w,p})=>({label:p.name+(weapons.length>1?' on '+w.name:'')})),onPick:i=>apply(pairs[i].w.id,pairs[i].p.id)});
       return;
     }
     const shapeMode=key&&SPELLSHAPE_KEYS[key];

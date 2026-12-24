@@ -101,7 +101,7 @@ import { guardReloadDefinition } from './guardWeapons';
 import { publishedReloadDefinitions } from './publishedReloadStock';
 import { dockhandBottleDrawDefinition } from './dockhandBottle';
 import { dockhandSwigDefinition,dockhandLooseSwigDefinition } from './dockhandSwig';
-import { applyPoisonDefinition } from './injuryPoison';
+import { applyPoisonDefinition, poisonWeaponDefinition } from './injuryPoison';
 import {snareDefinitions} from './snares';
 import {activateAffixedDefinition} from './affixedArmorActivation';
 import { applyCoatingDefinition } from './itemCoating';
@@ -334,6 +334,7 @@ export function getBasicCombatRegistry():RuleRegistry{
  registry.registerAction(animalShieldDefinition);
  registry.registerAction(dockhandSwigDefinition);
  registry.registerAction(applyPoisonDefinition);
+ registry.registerAction(poisonWeaponDefinition);
  registry.registerAction(applyCoatingDefinition);
  for(const definition of activateAmmunitionDefinitions)registry.registerAction(definition);
  registry.registerAction(activateAffixedDefinition);

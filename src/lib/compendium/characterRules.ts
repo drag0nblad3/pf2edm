@@ -244,6 +244,7 @@ function classifyFeatDisplay(
     'reach spell': { actions: 1, summary: 'Spellshape: Increase the range of your next spell this turn by 30 ft.', combatActionKey: 'reach_spell' },
     'melodious spell': { actions: 1, summary: 'Spellshape: Your next spell gains subtle; its effects can still be noticed.', combatActionKey: 'melodious_spell' },
     'conceal spell': { actions: 1, summary: 'Spellshape: Your next spell gains subtle; its effects can still be noticed.', combatActionKey: 'conceal_spell' },
+    'poison weapon': { actions: 1, summary: 'Apply an injury poison to a wielded weapon, drawing it with a free hand. Each day you also have one simple injury poison per level: 1d4 poison damage, no save.', combatActionKey: 'poison_weapon' },
     'knowledge of shapes': { actions: 'free', summary: 'Cursebound: use Reach Spell or Widen Spell as a free action on your next spell.', combatActionKey: 'knowledge_of_shapes' },
     'divine infusion': { actions: 1, summary: 'Spellshape: the one creature your next Heal or Harm restores deals an extra 1d6 vitality (heal) or void (harm) damage with melee Strikes until the end of its next turn; 2d6 at spell rank 5, 3d6 at rank 8.', combatActionKey: 'divine_infusion' },
     'snowdrift spell': { actions: 1, summary: 'Spellshape: your next air, water or cold spell buries the ground under and around one creature it affects in snow: difficult terrain until your next turn starts.', combatActionKey: 'snowdrift_spell' },

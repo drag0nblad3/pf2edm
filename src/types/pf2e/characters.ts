@@ -134,6 +134,7 @@ export interface ImportedFeat {
     | 'champion_aura'
     | 'reach_spell'
     | 'knowledge_of_shapes'
+    | 'poison_weapon'
     | 'divine_infusion'
     | 'snowdrift_spell'
     | 'in_tune'

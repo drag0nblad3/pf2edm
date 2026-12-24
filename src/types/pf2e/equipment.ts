@@ -58,7 +58,7 @@ export interface WeaponAttack {
   /** An injury poison applied to this weapon (or its ammunition): the poison's
    * equipment id and any additive mixed into it. Spent by the next Strike that
    * hits, or wasted on a critical failure. */
-  appliedPoison?: { equipmentId: string; additive?: string };
+  appliedPoison?: { equipmentId: string; additive?: string; tenacious?: true };
   traits: string[];
   /** Stance attack (e.g. a monk's tiger claw): usable only while in this stance. */
   requiresStance?: string;

@@ -1,33 +1,12 @@
 /** Pure affliction lifecycle. Caller resolves saves, damage and stage effects
  * through shared resolver; elapsed seconds are campaign time, not wall time. */
 export type SaveDegree = 'criticalSuccess' | 'success' | 'failure' | 'criticalFailure';
-export const TENACIOUS_TOXINS_FEAT_ID = 'feats:FdP21jbjHHGpHut1';
-/**
- * Tenacious Toxins (Alchemist L4, feats:FdP21jbjHHGpHut1):
- * increases the maximum duration of any poison created by the owner by its
- * stage 1 interval, up to twice the poison's base maximum duration.
- */
-export function extendPoisonMaxDurationForTenaciousToxins(
-  def: AfflictionDefinition,
-  creator: { level?: number; feats?: ReadonlyArray<{ category?: string; level?: number; name: string; publishedFeatSourceId?: string }> },
-): AfflictionDefinition {
-  if (def.kind !== 'poison' || !def.maximumSeconds || def.maximumSeconds <= 0) return def;
+/** Tenacious Toxins (alchemist L4): a poison its owner made lasts longer by its
+ * stage 1 interval, up to twice its printed maximum duration. */
+export function extendPoisonMaximum(def: AfflictionDefinition): AfflictionDefinition {
   const stage1 = def.stages[0];
-  if (!stage1 || stage1.terminal || stage1.intervalDie !== undefined || stage1.intervalSeconds <= 0) return def;
-  const level = creator.level ?? 0;
-  const owns = !!creator.feats?.some(
-    (f) =>
-      f.category === 'Class' &&
-      (f.level ?? 0) >= 4 &&
-      (f.level ?? 0) <= level &&
-      f.name.trim().toLowerCase() === 'tenacious toxins' &&
-      (!f.publishedFeatSourceId || f.publishedFeatSourceId === TENACIOUS_TOXINS_FEAT_ID),
-  );
-  if (!owns) return def;
-  return {
-    ...def,
-    maximumSeconds: Math.min(def.maximumSeconds * 2, def.maximumSeconds + stage1.intervalSeconds),
-  };
+  if (def.kind !== 'poison' || !def.maximumSeconds || !stage1 || stage1.terminal || stage1.intervalDie !== undefined || stage1.intervalSeconds <= 0) return def;
+  return { ...def, maximumSeconds: Math.min(def.maximumSeconds * 2, def.maximumSeconds + stage1.intervalSeconds) };
 }
 export interface AfflictionStage {
   /** Fixed seconds, or seconds per die result for a rolled stage interval. */
