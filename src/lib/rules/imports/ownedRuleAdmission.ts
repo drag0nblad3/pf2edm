@@ -402,3 +402,9 @@ export function inspectOwnedFeat(owner:FeatOwner,feat:NonNullable<FeatOwner['fea
  });
  return {status:result.records.length?'admitted':'blocked',sourceId:id,blockers,ruleKeys};
 }
+/** Owns this class or archetype feat; `categories` widens it for skill and general feats. */
+export const ownsPublishedFeat=(a:Pick<import('../../../types/pf2e').Combatant,'side'|'masterCombatantId'|'feats'|'level'>&Parameters<typeof verifiedOwnedRecord>[0],id:string,categories:readonly string[]=['Class','Archetype'])=>a.side==='pc'&&!a.masterCombatantId&&!!a.feats?.some(f=>{
+ const found=verifiedOwnedRecord(a,f);
+ // The inventory lists only feats with rules of their own; the others are known by their published id.
+ return (found?!('code' in found)&&found.id===id:f.publishedFeatSourceId===id&&f.level<=a.level)&&categories.includes(f.category);
+});

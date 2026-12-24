@@ -1,3 +1,4 @@
+import { weaponReady } from '../../playerEquipmentRules';
 import type { Combatant, ConditionInstance, GridTile, WeaponAttack } from '../../../types/pf2e';
 import type { ActionDefinition, ActionRequest, EventResolution, RuleEvent, Json, RuleSource, StateChange } from '../core/contracts';
 import type { EffectHandler, RegisteredEffectResolution } from '../core/effectRegistry';
@@ -843,7 +844,7 @@ export function createInventiveOffensiveHandler(geometry: StrikeGeometry | undef
       return 'Inventive Offensive requires an eligible Gnome on their own turn';
     const rank = effectiveCombatSkillRank(actor, 'crafting') ?? 0;
     if (rank < 2) return 'Inventive Offensive requires trained Crafting';
-    const weapon = typeof weaponId === 'string' ? actor.weapons.find((w) => w.id === weaponId && !w.isRanged) : undefined;
+    const weapon = typeof weaponId === 'string' ? actor.weapons.find((w) => w.id === weaponId && !w.isRanged && w.weaponCategory !== 'unarmed' && !w.traits.some((t) => t.trim().toLowerCase() === 'unarmed') && weaponReady(actor, w)) : undefined;
     if (!weapon) return 'Inventive Offensive requires a wielded melee weapon';
     const list = Array.isArray(traits) ? traits.filter((t): t is string => typeof t === 'string') : [];
     const maxTraits = rank >= 8 ? 2 : 1;
@@ -986,7 +987,8 @@ export function createSaocAstrologyHandler(geometry: StrikeGeometry | undefined)
       const key = nextDailyKey(actor)!;
       const d8 = checkedDie(dieRollerFromRandom(random), 8);
       const bonus = d8 >= 6 ? 2 : d8 >= 3 ? 1 : d8 === 2 ? 0 : -1;
-      const cond: ConditionInstance = { name: 'Saoc Astrology', value: bonus, durationRounds: 1, expiresOnId: actor.id, expiresAt: 'end', sourceId: actor.id };
+      // Pending until the next action pays; that action's checks use it (settleActionStart).
+      const cond: ConditionInstance = { name: 'Saoc Astrology', value: bonus, note: 'pending', durationRounds: 1, expiresOnId: actor.id, expiresAt: 'end', sourceId: actor.id };
       return {
         status: 'continue',
         changes: [

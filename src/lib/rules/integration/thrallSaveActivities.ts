@@ -1,3 +1,4 @@
+import {receivesVoidHealing} from '../../spellEffects';
 import type {Combatant,DamagePacket,SaveKey,SpellEntry} from '../../../types/pf2e';
 import {DEAD_WEIGHT,NECROTIC_BOMB,BONE_SPEAR,LIFE_TAP,BLOOD_INFUSION} from './thrallSourceIds';
 import {selectedFascination,ownsLifeDeathMastery,thrallProfile,thrallCombatProjection,liveThrallSnapshot,liveThrallCheckpointIssue,planThrallSacrifice,settleThrallDestruction,storeThrallSnapshot,type ThrallSaveChoice} from './thrallLifecycle';
@@ -144,7 +145,7 @@ export function settleThrallSave(state:readonly Combatant[],actorId:string,actio
    checks.push({targetId:row.id,save:recipe.save,check,damage:0,hpDamage:0,damageType:'untyped'});continue;
   }
   // Vitality damage affects undead and creatures with void healing, not ordinary living targets.
-  const targetPackets=damageType==='vitality'&&!target.voidHealing&&!target.traits?.includes('undead')?[]:packets.map(packet=>({...packet,type:damageType}));
+  const targetPackets=damageType==='vitality'&&!receivesVoidHealing(target)?[]:packets.map(packet=>({...packet,type:damageType}));
   const outcome=resolveExplicitSaveOutcome(recipe.dice?basic:weight,check.degree,targetPackets,{originId:actorId,targetId:row.id,rank});
   const consumed=combatants.map(c=>c.id===row.id?{...c,conditions:consumeNextSaveModifiers(c.conditions,actorId)}:c);
   const result=settleSaveOutcome(consumed,outcome,{originId:actorId,targetId:row.id,applicationId:occurrenceId,turnOwnerId:g.strike?.turnOwnerId,fallbackDamageType:damageType,criticalDamage:check.degree==='criticalFailure',magical:true,spell:true,damageSource:{magical:true,ghostTouch:false},tileMap:g.tileMap},roll);

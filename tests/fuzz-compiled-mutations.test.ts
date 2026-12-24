@@ -361,6 +361,12 @@ assert.match(checkMovementTalisman(armored(scaleId),armorDoc(scaleId),rng(),60,p
  assert.match(wrong({degrees:table.degrees.map(d=>({...d,persistent:[]}))}),/persistent damage/);
  assert.match(wrong({degrees:table.degrees.map(d=>({...d,conditions:{}}))}),/has Deafened/);
 }
+// The later forms too: how far the jet pushes, and how much the weights hinder.
+for(const [id,change] of [['equipment:T1iRa7JuHAKqQNjd',{push:20}],['equipment:craWRj7jI2mLs1Ok',{attack:'-3 status 10'}],['equipment:mK3ScHbO28hlnSg8',{tied:3}],['equipment:9EZb1hmSKOGrU4Cf',{slow:5}]] as const){
+ const snare=armored(id),text=armorDoc(id),table=publishedSnare(text)!;
+ assert.deepEqual(checkSnareEntry(snare,text,rng(),40).failures,[]);
+ assert.notEqual(checkSnareEntry(snare,text,rng(),60,{...table,degrees:table.degrees.map((d,i)=>i===3?{...d,...change}:d)}).failures.length,0,id);
+}
 
 // Grab, Knockdown and Push: a wrong maneuver, cost or distance is caught on the board.
 {

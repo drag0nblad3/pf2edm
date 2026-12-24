@@ -1,4 +1,5 @@
 import type {Combatant,CombatEncounterData,GridTile} from '../../../types/pf2e';
+import type {Json} from '../core/contracts';
 import type {DieRoller} from '../resolution/checks';
 import {auraContacts,settleAuraContact} from './creatureSaveAuras';
 import type {StrikeGeometry} from './atomicStrike';
@@ -20,7 +21,7 @@ export const mayTouchForced=(state:readonly Combatant[])=>state.some(c=>c.tempor
  * forced step is not a Move action, and never consumes movement counters. */
 export function settleForcedTerrainContacts(state:readonly Combatant[],targetId:string,path:readonly ForcedMovementPoint[],g:Geometry,roll?:DieRoller){
  let working=[...state];let traversed:ForcedMovementPoint[]=[];
- const hits:{grantId:string;sourceId:string;amount:number;hpLost:number;cells:readonly string[];damageType:string;check?:ReturnType<typeof resolveTerrainContact>['check'];recipientId?:string}[]=[];
+ const hits:{grantId:string;sourceId:string;amount:number;hpLost:number;cells:readonly string[];damageType:string;check?:Omit<NonNullable<ReturnType<typeof resolveTerrainContact>['check']>,'saveType'>&{saveType:string};recipientId?:string;snareGround?:Json}[]=[];
  const zones=combatTerrainRoster(state,g.encounter),field={lightSources:[],darknessZones:[],round:1,...g} as StrikeGeometry;
  // Being pushed into a spell's lasting area is entering it, on the ground or not.
  const areas=(actors:readonly Combatant[],from:Combatant,at:Combatant)=>auraContacts(actors,at,'enter',field,from).filter(c=>c.aura.source.kind==='spell');
@@ -28,7 +29,7 @@ export function settleForcedTerrainContacts(state:readonly Combatant[],targetId:
   const previous=working.find(a=>a.id===targetId);
   if(!previous||previous.defeated)break;
   const contacts=contactsGroundDuringMove(previous,'forced')?planTemporaryTerrainDamage(zones,g.encounter,g.tileMap,{kind:'movement-entry',previous,actor:{...previous,...point}}):[];
-  const springs=(actors:readonly Combatant[],from:Combatant)=>contactsGroundDuringMove(from,'forced')?snaresSprung(actors,g.encounter,g.tileMap,from,from,{...from,...point}):[];
+  const springs=(actors:readonly Combatant[],from:Combatant)=>snaresSprung(actors,g.encounter,g.tileMap,from,from,{...from,...point},'forced',g.nowSeconds);
   const entered=areas(working,previous,{...previous,...point});
   if((contacts.length||entered.length||springs(working,previous).length)&&(!g.turnOwnerId||!working.some(a=>a.id===g.turnOwnerId)||working.some(a=>a.regenerationState)||previous.companionKind==='eidolon'||previous.mountedOnId||previous.mountedRiderId))throw Error('Forced terrain contact requires ordinary damage and clock authority');
   for(const hit of contacts){
@@ -58,8 +59,13 @@ export function settleForcedTerrainContacts(state:readonly Combatant[],targetId:
    if(!live||working.find(a=>a.id===targetId)!.defeated)break;
    const sprung=springSnare(working,targetId,live,{encounter:g.encounter,tileMap:g.tileMap,turnOwnerId:g.turnOwnerId!,nowSeconds:g.nowSeconds},'forced-snare:'+snare.id,roll);
    working=sprung.state;
-   for(const h of sprung.hits)hits.push({grantId:snare.id,sourceId:snare.sourceId,amount:h.amount,hpLost:h.hpLost,cells:[tileKey(snare.x,snare.y)],damageType:live.rule.damage[0]?.type??'untyped',recipientId:h.recipientId,
-    ...(h.degree==='immune'?{}:{check:{degree:h.degree,natural:h.natural!,total:h.total!,dc:snare.dc,saveType:live.rule.save}})});
+   const ground=sprung.ground?{snareGround:JSON.parse(JSON.stringify(sprung.ground)) as Json}:{};
+   // Every snare sprung is recorded, also one that only changes the ground.
+   if(!sprung.hits.length)hits.push({grantId:snare.id,sourceId:snare.sourceId,amount:0,hpLost:0,cells:[tileKey(snare.x,snare.y)],damageType:'untyped',recipientId:targetId,...ground});
+   for(const h of sprung.hits)hits.push({grantId:snare.id,sourceId:snare.sourceId,amount:h.amount,hpLost:h.hpLost,cells:[tileKey(snare.x,snare.y)],damageType:h.damageType??'untyped',recipientId:h.recipientId,
+    ...(h.degree==='immune'?{}:{check:{degree:h.degree,natural:h.natural!,total:h.total!,dc:h.dc!,saveType:h.check!}})});
+   const now=working.find(a=>a.id===targetId)!;
+   if(now.x!==point.x||now.y!==point.y)return {state:working,path:traversed,distanceFt:traversed.at(-1)?.cost??0,hits};
   }
  }
  return {state:working,path:traversed,distanceFt:traversed.at(-1)?.cost??0,hits};

@@ -11,32 +11,37 @@ import {acquiredClassFeat} from '../../playerClassFeatOwnership';
 import {getTargetVisibilityState} from '../combat/visibility';
 import type {StrikeGeometry} from './atomicStrike';
 
-/** Counterspell (Prepared), Player Core witch/wizard 1 (feats:EpBG4CFMNSZQx7vI).
- * Trigger: a foe Casts a Spell you have prepared and you can see its
- * manifestations. Expend that preparation (lose the slot as if you cast it),
+/** Counterspell, Player Core: Prepared for the witch and wizard
+ * (feats:EpBG4CFMNSZQx7vI), Spontaneous for the sorcerer (feats:deoHKUzpzT7iwWhL).
+ * Trigger: a foe Casts a Spell you have prepared, or in your repertoire, and you can see its
+ * manifestations. Expend a slot that could cast it,
  * then counteract the triggering spell with your spell attack modifier. */
 export const COUNTERSPELL='feats:EpBG4CFMNSZQx7vI';
 export const COUNTERSPELL_REACTION='reaction:counterspell';
 export const COUNTERSPELL_CHANGE='spell.counterspell';
-export const COUNTERSPELL_SOURCE={kind:'feat' as const,id:COUNTERSPELL,name:'Counterspell (Prepared)'};
+export const COUNTERSPELL_SOURCE={kind:'feat' as const,id:COUNTERSPELL,name:'Counterspell'};
 const norm=(s:string)=>s.trim().toLowerCase();
-const owns=(a:Combatant)=>['wizard','witch'].some(c=>acquiredClassFeat(a,c,'counterspell (prepared)',1)||acquiredClassFeat(a,c,'counterspell',1));
+const spontaneous=(a:Combatant)=>acquiredClassFeat(a,'sorcerer','counterspell (spontaneous)',1)||acquiredClassFeat(a,'sorcerer','counterspell',1);
+const owns=(a:Combatant)=>spontaneous(a)||['wizard','witch'].some(c=>acquiredClassFeat(a,c,'counterspell (prepared)',1)||acquiredClassFeat(a,c,'counterspell',1));
 
 export interface CounterspellOption {reactorId:string;optionKey:string;rank:number}
-/** The highest free prepared slot of the same spell; cantrips and bonded recall are not slots. */
-function preparedOption(a:Combatant,spell:Pick<SpellEntry,'name'>){
- const options=buildCastOptions(a).filter(o=>o.kind==='prepared'&&o.usable&&!o.bondedRecall&&norm(o.spell.name)===norm(spell.name));
+/** The slot spent on the same spell; cantrips and bonded recall are not slots.
+ * A preparation can do nothing else, so the highest goes. A repertoire slot
+ * could cast anything: the lowest that matches the spell's rank, else the highest. */
+function counterOption(a:Combatant,spell:Pick<SpellEntry,'name'|'rank'>){
+ const options=buildCastOptions(a).filter(o=>o.kind===(spontaneous(a)?'spontaneous':'prepared')&&o.usable&&!o.bondedRecall&&norm(o.spell.name)===norm(spell.name));
  const ranked=options.flatMap(o=>o.ranks.filter(r=>r.free>0).map(r=>({optionKey:o.key,rank:r.rank})));
- return ranked.sort((x,y)=>y.rank-x.rank)[0];
+ ranked.sort((x,y)=>y.rank-x.rank);
+ return (spontaneous(a)?ranked.filter(r=>r.rank>=spell.rank).at(-1):undefined)??ranked[0];
 }
 /** Reactors who could counter this casting, in board order. */
-export function counterspellOptions(state:readonly Combatant[],casterId:string,spell:Pick<SpellEntry,'name'>,g:Pick<StrikeGeometry,'encounter'|'tileMap'|'lightSources'|'darknessZones'>):CounterspellOption[]{
+export function counterspellOptions(state:readonly Combatant[],casterId:string,spell:Pick<SpellEntry,'name'|'rank'>,g:Pick<StrikeGeometry,'encounter'|'tileMap'|'lightSources'|'darknessZones'>):CounterspellOption[]{
  const caster=state.find(c=>c.id===casterId);
  if(!caster)return [];
  return state.flatMap(a=>{
   if(a.id===casterId||a.side==='enemy'===(caster.side==='enemy')||a.defeated||a.masterCombatantId||!owns(a)||!combatReactionEligible(a))return [];
   if(getTargetVisibilityState(a,caster,g.encounter,g.tileMap,g.lightSources,g.darknessZones).state==='hidden')return [];
-  const slot=preparedOption(a,spell);
+  const slot=counterOption(a,spell);
   return slot?[{reactorId:a.id,...slot}]:[];
  });
 }
@@ -45,7 +50,7 @@ export interface CounterspellOutcome {reactorId:string;optionKey:string;rank:num
 export function settleCounterspell(state:readonly Combatant[],option:CounterspellOption,spell:Pick<SpellEntry,'name'|'rank'>,dc:number,roll:DieRoller):{state:Combatant[];outcome:CounterspellOutcome}{
  const a=state.find(c=>c.id===option.reactorId);
  if(!a||!owns(a))throw Error('Counterspell reactor unavailable');
- const slot=preparedOption(a,spell);
+ const slot=counterOption(a,spell);
  if(!slot||slot.optionKey!==option.optionKey||slot.rank!==option.rank)throw Error('Counterspell preparation changed');
  const plan=planCastResources(a,{actorId:a.id,optionKey:option.optionKey,rank:option.rank});
  if(!plan.ok||!plan.resources.spellcasters)throw Error('Counterspell slot unavailable');

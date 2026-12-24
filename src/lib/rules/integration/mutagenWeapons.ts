@@ -1,3 +1,4 @@
+import {weaponReady} from '../../playerEquipmentRules';
 import type {Combatant,ConditionInstance,WeaponAttack} from '../../../types/pf2e';
 import {getClassWeaponRank,getWeaponSpecializationBonus} from '../../pf2eClassProgression';
 import {compiledMutagen} from '../effects/compiledMutagens';
@@ -7,6 +8,13 @@ import {activeReviewedMutagens} from './reviewedMutagenLifecycle';
 
 const prefix='mutagen-grant:';
 const spellPrefix='spell-strike:';
+/** Inventive Offensive: a trait added to one weapon until it next deals damage, or until you no longer wield it. */
+const juryRig=(a:Pick<Combatant,'conditions'>)=>a.conditions?.find(c=>c.name==='Inventive Offensive'&&c.vsId);
+export function endJuryRig(a:Combatant,weaponId?:string):Combatant{
+ const rig=juryRig(a),added=rig?.note?.split(',')??[];
+ if(!rig||weaponId!==undefined&&rig.vsId!==weaponId)return a;
+ return {...a,conditions:a.conditions.filter(c=>c!==rig),weapons:a.weapons.map(w=>w.id===rig.vsId?{...w,traits:w.traits.filter(t=>!added.includes(t))}:w)};
+}
 /** The attacks of Howling Aspect last only as long as its condition. */
 const isAspect=(w:WeaponAttack)=>w.id.startsWith('howling-aspect-');
 const isMutagen=(w:WeaponAttack)=>w.id.startsWith(prefix);
@@ -105,6 +113,8 @@ export function grantedStrikeIssue(a:Combatant):string|undefined{
 export function reconcileMutagenWeapons(a:Combatant):Combatant{
  if(!Array.isArray(a.weapons))return a;
  if(!a.conditions?.some(c=>c.name==='Howling Aspect')&&a.weapons.some(isAspect))a={...a,weapons:a.weapons.filter(w=>!isAspect(w))};
+ const rigged=juryRig(a);
+ if(rigged&&!a.weapons.some(w=>w.id===rigged.vsId&&weaponReady(a,w)))a=endJuryRig(a);
  // A battle form has only the Strikes it lists.
  if(a.battleForm)return a;
  const effect=bestialEffect(a.conditions??[]),strikes=liveEffectRules(a).some(r=>r.rule.key==='Strike')||improvesUnarmed(a);

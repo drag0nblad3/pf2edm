@@ -41,6 +41,8 @@ export function effectiveAfflictionSource<T extends {dc:number;sourceLevel:numbe
 type Carrier=ConditionInstance&{name:'Affliction';affliction:PersistentAffliction};
 const isCarrier=(c:ConditionInstance):c is Carrier=>c.name==='Affliction'&&!!c.affliction;
 export const persistentAfflictionCondition=(c:ConditionInstance)=>isCarrier(c)||!!c.afflictionGrant;
+/** Whether this condition carries a poison, a disease or another affliction. */
+export const afflictionKind=(c:ConditionInstance)=>isCarrier(c)?publishedAfflictionByItem(c.affliction.sourceItemId)?.review.definition.kind:undefined;
 export const afflictionRecoveryLocked=(c:ConditionInstance)=>c.afflictionGrant?.recoveryLocked===true;
 const penalty=(op:object):Pick<ConditionInstance,'conditionSpeedPenaltyFt'|'penalizesAllSpeeds'>=>'feet' in op?{conditionSpeedPenaltyFt:-Number(op.feet),...('speeds' in op&&op.speeds==='all'?{penalizesAllSpeeds:true as const}:{})}:{};
 const validId=(s:unknown):s is string=>typeof s==='string'&&s.trim().length>0&&s===s.trim();

@@ -23,7 +23,9 @@ export interface MovementWindowPorts<S>{
   start?(state:Readonly<S>,invocation:EffectInvocation,random:RandomSource):Extract<EventResolution,{status:'continue'|'disrupted'}>;
   beforeStep?(state:Readonly<S>,invocation:EffectInvocation,from:MovementPoint,to:MovementPoint,index:number,path:MovementPath,random:RandomSource,progress?:MovementProgress):Extract<EventResolution,{status:'continue'|'disrupted'}>&{destination?:MovementPoint;afterPlacement?:readonly StateChange[];budgetFt?:number;tumbleTerrainWaived?:boolean;balanceDegree?:'success'|'criticalSuccess'};
   finish?(state:Readonly<S>,invocation:EffectInvocation,path:MovementPath,status:'continue'|'disrupted',random:RandomSource):Extract<EventResolution,{status:'continue'|'disrupted'}>;
-  enter?(state:Readonly<S>,invocation:EffectInvocation,from:MovementPoint,to:MovementPoint,index:number,path:MovementPath,random:RandomSource):Extract<EventResolution,{status:'continue'|'disrupted'}>;
+  enter?(state:Readonly<S>,invocation:EffectInvocation,from:MovementPoint,to:MovementPoint,index:number,path:MovementPath,random:RandomSource):Extract<EventResolution,{status:'continue'|'disrupted'}>&{
+   /** Movement this square cost beyond what was paid to enter it. */
+   extraFt?:number};
   /** Optional arrival window, after a completed voluntary move, independent of departure suppression. */
   completionWindow?:boolean;
   /** Trusted completion facts freeze trigger-specific eligibility before opening a reaction window. */
@@ -140,7 +142,10 @@ export function createMovementWindowHandler<S>(ports:MovementWindowPorts<S>):Eff
      events.push(progress?{...entered,data:{...entered.data,spentFt:progress.spentFt}}:entered);
      if(before?.afterPlacement)append({changes:before.afterPlacement});
      const entry=ports.enter?.(working,invocation,from,to,index,path,random);
-     if(entry){append(entry);if(entry.status==='disrupted')return finish('disrupted');}
+     if(entry){
+       append(entry);if(entry.status==='disrupted')return finish('disrupted');
+       if(entry.extraFt&&progress)progress={...progress,spentFt:progress.spentFt+entry.extraFt};
+     }
      if(!same(ports.position(working,instance.actorId),to))return finish('disrupted');
    }
    return finish('continue');

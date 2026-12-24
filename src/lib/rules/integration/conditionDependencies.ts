@@ -36,14 +36,15 @@ export function reconcileConditionDependencies(conditions:ConditionInstance[]):C
 /** Rider data must belong to an actual positive, source-owned Sickened grant. */
 export function validConditionRecoveryRiders(c:ConditionInstance):boolean{
  if(c.escapeBound!==undefined||c.name==='Escape-bound Speed Penalty'){
-  const held=c.name==='Immobilized',timed=Number.isSafeInteger(c.durationRounds)&&c.durationRounds!>0&&!!c.expiresOnId&&!!c.expiresAt;
-  return c.escapeBound===true&&['Escape-bound Speed Penalty','Immobilized'].includes(c.name)&&!!c.sourceId&&!!c.applicationId&&Number.isSafeInteger(c.spellDC)&&c.spellDC!>0&&c.automaticRetch===undefined&&
-   // A snare's hold has no Speed penalty of its own, and may last until the Escape.
-   (timed||held&&c.durationRounds===undefined&&c.conditionSpeedPenaltyFt===undefined)&&([-5,-10,-15,-20,-25,-30].includes(c.conditionSpeedPenaltyFt!)||held&&c.conditionSpeedPenaltyFt===undefined);
+  const held=['Immobilized','Restrained','Slowed','Item Effect','Persistent Damage'].includes(c.name),timed=Number.isSafeInteger(c.durationRounds)&&c.durationRounds!>0&&!!c.expiresOnId&&!!c.expiresAt;
+  return c.escapeBound===true&&(held||c.name==='Escape-bound Speed Penalty')&&!!c.sourceId&&!!c.applicationId&&Number.isSafeInteger(c.spellDC)&&c.spellDC!>0&&c.automaticRetch===undefined&&
+   // A hold with no Speed penalty of its own may last until the Escape, and so may a slower Speed.
+   (timed||c.durationRounds===undefined)&&([-5,-10,-15,-20,-25,-30].includes(c.conditionSpeedPenaltyFt!)||held&&c.conditionSpeedPenaltyFt===undefined);
  }
  if(c.persistentRecoveryInteract!==undefined&&(c.name!=='Persistent Damage'||c.damageType!=='bleed'||!c.sourceId||!c.applicationId||c.conditionSpeedPenaltyFt!==-5||
   (c.persistentRecoveryInteract==='pending'?c.interactRecovery!=='self':c.persistentRecoveryInteract==='removed'?c.interactRecovery!==undefined:true)))return false;
  if(c.conditionSpeedPenaltyFt===undefined&&c.automaticRetch===undefined)return true;
+ if(c.name==='Item Effect')return c.automaticRetch===undefined&&!!c.sourceId&&!!c.applicationId&&[-5,-10,-15,-20,-25,-30].includes(c.conditionSpeedPenaltyFt!);
  if(c.name==='Speed Penalty')return !!c.afflictionGrant&&c.automaticRetch===undefined&&[-5,-10,-15,-20,-25,-30].includes(c.conditionSpeedPenaltyFt!);
  // A source-owned persistent damage grant can carry its own status Speed penalty.
  if(c.name==='Persistent Damage')return c.automaticRetch===undefined&&!!c.sourceId&&!!c.applicationId&&!!c.damageType&&Number.isSafeInteger(c.conditionSpeedPenaltyFt)&&c.conditionSpeedPenaltyFt!<0&&c.conditionSpeedPenaltyFt!>=-30&&c.conditionSpeedPenaltyFt!%5===0;

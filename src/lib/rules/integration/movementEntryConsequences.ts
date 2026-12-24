@@ -157,19 +157,23 @@ export function resolveMovementEntry(state:readonly Combatant[],invocation:Effec
    if(get()!.defeated||get()!.currentHp<=0)break;
   }
  }
+ let displaced=false,extraFt=0;
  // A snare is set by a creature, so the authored-hazard toggle does not reach it.
- if(board&&get()&&!get()!.defeated&&get()!.currentHp>0&&contactsGroundDuringMove(get()!,moveMode)){
+ if(board&&get()&&!get()!.defeated&&get()!.currentHp>0){
   const geometry={encounter:board,tileMap:tiles,turnOwnerId:authority.turnOwnerId,nowSeconds,regeneration};
-  for(const {snare} of snaresSprung(working,board,tiles,get()!,from,to)){
+  for(const {snare} of snaresSprung(working,board,tiles,get()!,from,to,moveMode,nowSeconds)){
    // An earlier snare may have changed whom this one can still reach.
-   const live=snaresSprung(working,board,tiles,get()!,from,to).find(s=>s.snare.id===snare.id);
+   const live=snaresSprung(working,board,tiles,get()!,from,to,moveMode,nowSeconds).find(s=>s.snare.id===snare.id);
    if(!live||get()!.defeated||get()!.currentHp<=0)break;
    const sprung=snareTransition(working,{id:actorId,mode:moveMode,from,to},live,geometry,{id:invocation.occurrenceId+':entry:'+index,transactionId:instance.rootId,source:invocation.action.definition.source,instance},roll);
+   // Difficult ground laid under a mover also costs it for the square it just entered.
+   if(sprung.ground?.difficult&&!working.some(a=>a.temporaryTerrain?.some(z=>z.difficult&&z.cells.some(c=>c.x===to.x&&c.y===to.y))))extraFt+=5;
    working=sprung.state;changes.push(sprung.change);events.push(...sprung.events);
+   const now=get()!;
+   if(now.x!==to.x||now.y!==to.y){displaced=true;break;}
   }
  }
  // An aura reaches a flier as well, and whoever rides along.
- let displaced=false;
  if(strike)for(const id of [actorId,climber?.mountedRiderId]){
   const a=working.find(c=>c.id===id);
   if(!a||a.defeated||id!==actorId&&a.mountedOnId!==actorId)continue;
@@ -182,5 +186,5 @@ export function resolveMovementEntry(state:readonly Combatant[],invocation:Effec
  const lostRider=passenger&&(passenger.defeated||passenger.currentHp<=0||passenger.conditions.some(k=>k.name==='Prone'||k.name==='Unconscious'));
  // Flight meets nothing here but auras, so only one of those can end it.
  if(moveMode==='fly'&&!changes.length)return {status:'continue' as const,changes,events,trace:[]};
- return {status:able()&&!lostRider&&!displaced?'continue' as const:'disrupted' as const,changes,events,trace:[]};
+ return {status:able()&&!lostRider&&!displaced?'continue' as const:'disrupted' as const,changes,events,trace:[],...(extraFt?{extraFt}:{})};
 }
