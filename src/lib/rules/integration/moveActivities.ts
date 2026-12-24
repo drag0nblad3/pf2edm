@@ -6,6 +6,7 @@ import { createActivity } from '../resolution/activities.mjs';
 import { dieRollerFromRandom, evaluateCheckDegree } from '../resolution/checks';
 import { acquiredClassFeat } from '../../playerClassFeatOwnership';
 import { weaponReady } from '../../playerEquipmentRules';
+import { ownsPublishedFeat } from '../imports/ownedRuleAdmission';
 import { EXPLOSIVE_LEAP, UNSTABLE_EFFECT } from './inventorInnovation';
 import { unstableBinding } from './inventorUnstable';
 import { cannotAct } from '../combat/conditionState';
@@ -35,6 +36,7 @@ export interface MoveActivity {
   name: string;
   /** The feat's name, when the button says something else. */
   featName?: string;
+  /** Empty for an archetype's feat, known by its published id. */
   classes: readonly string[];
   level: number;
   cost: 1 | 2;
@@ -46,6 +48,8 @@ export interface MoveActivity {
   leap?: { setFt?: number; bonusFt?: number };
   /** No reactions to the move, and foes' spaces don't stop it. */
   ghostly?: true;
+  /** No reactions to the move. */
+  unprovoked?: true;
   /** A loaded firearm goes off as you jump. */
   fires?: true;
   /** Recharges Spellstrike. */
@@ -78,9 +82,15 @@ export const MOVE_ACTIVITIES: readonly MoveActivity[] = [
   { id: 'feats:vPZxFpq7XkRmE3Uc:long-jump', feat: 'feats:vPZxFpq7XkRmE3Uc', name: 'Black Powder Boost (Long Jump)', featName: 'Black Powder Boost', classes: ['gunslinger'], level: 4, cost: 2, traits: [],
     moves: [{ kind: 'long-jump', label: 'Long Jump' }], then: { kind: 'nothing' }, leap: { bonusFt: 10 }, fires: true,
     text: 'Fire a loaded firearm to Long Jump 10 feet farther.' },
+  { id: 'feats:pKAjzKWH6ZH10wpb', name: 'For the Fallen!', classes: [], level: 4, cost: 1, traits: ['archetype', 'flourish', 'press'],
+    moves: [{ kind: 'step', label: 'Step' }], then: { kind: 'strike' },
+    text: 'After an earlier attack this turn, Step and then Strike.' },
+  { id: 'feats:VP2CWUTZ9Edg82uz', name: 'Swift Leap', classes: [], level: 4, cost: 1, traits: ['archetype'],
+    moves: [{ kind: 'leap', label: 'Leap' }], then: { kind: 'nothing' }, unprovoked: true,
+    text: 'Leap without triggering reactions.' },
 ];
 export const moveActivity = (id: string) => MOVE_ACTIVITIES.find((a) => a.id === id);
-export const ownsMoveActivity = (a: Combatant, row: MoveActivity) => row.classes.some((c) => acquiredClassFeat(a, c, (row.featName ?? row.name).toLowerCase(), row.level));
+export const ownsMoveActivity = (a: Combatant, row: MoveActivity) => row.classes.length === 0 ? ownsPublishedFeat(a, row.feat ?? row.id) : row.classes.some((c) => acquiredClassFeat(a, c, (row.featName ?? row.name).toLowerCase(), row.level));
 export const moveActivityDefinitions: readonly ActionDefinition[] = MOVE_ACTIVITIES.map((row) => ({
   id: row.id, source: { id: row.feat ?? row.id, kind: 'feat', name: row.featName ?? row.name }, automation: 'automated', traits: { action: row.traits.map((id) => ({ id })) },
   costs: [{ id: row.id + ':cost', resource: 'actions', amount: row.cost }], target: { min: 0, max: 1, kind: 'creature' },
@@ -162,6 +172,7 @@ export function planMoveActivity(state: readonly Combatant[], s: MoveActivitySel
   if (!row || !actor || actor.side !== 'pc' || !ownsMoveActivity(actor, row)) return no('Feat required');
   if (!g?.strike || g.strike.turnOwnerId !== actor.id || cannotAct(actor)) return no('Requires your turn');
   if (row.traits.includes('flourish') && actor.flourishUsed) return no('Flourish already used this turn');
+  if (row.traits.includes('press') && actor.attacksThisTurn < 1) return no('You need an earlier attack this turn');
   if (!row.moves.some((m) => m.kind === s.move) || s.path.length < 2 || s.path[0] !== tileKey(actor.x, actor.y)) return no('Choose where to move');
   if (row.fires ? !activityFirearms(actor).some((w) => w.id === s.firearmId) : s.firearmId !== undefined) return no('You need a loaded firearm');
   if (row.traits.includes('unstable') && !unstableBinding(state, actor, g.strike.turnOwnerId)) return no('Your innovation is not working');
@@ -176,7 +187,7 @@ export function planMoveActivity(state: readonly Combatant[], s: MoveActivitySel
     moves.push(undefined);
   } else for (const part of halves(s)) {
     const to = part && point(part.at(-1)!);
-    const move = !part ? undefined : s.move === 'leap' ? planGroundMovement(projected, actor.id, 'leap', to!.x, to!.y, g) : stridePlan(projected, s, part, g);
+    const move = !part ? undefined : s.move === 'leap' ? planGroundMovement(projected, actor.id, 'leap', to!.x, to!.y, g, undefined, false, false, 5, !!row.unprovoked) : stridePlan(projected, s, part, g);
     if (move && move.route !== 'resolver') return no(move.reason);
     moves.push(move);
     if (moves.length === 1 && s.maneuver) {
@@ -296,7 +307,7 @@ export function createMoveActivityHandler(g: GroundGeometry | undefined, mutate:
         if (!part) return 'skip';
         const to = point(part.at(-1)!), actor = working.find((c) => c.id === s.actorId);
         if (!actor || tileKey(actor.x, actor.y) !== part[0]) return 'interrupt';
-        const move = s.move === 'leap' ? planGroundMovement(working, s.actorId, 'leap', to.x, to.y, g) : stridePlan(working, s, part, g);
+        const move = s.move === 'leap' ? planGroundMovement(working, s.actorId, 'leap', to.x, to.y, g, undefined, false, false, 5, !!row.unprovoked) : stridePlan(working, s, part, g);
         if (move.route !== 'resolver') return 'interrupt';
         saved.move = move;
         return 'ready';

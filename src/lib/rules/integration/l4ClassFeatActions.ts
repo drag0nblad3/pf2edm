@@ -13,9 +13,9 @@ import {
   resolveRolledEffectSave,
   resolveTargetedCombatSkillCheck,
 } from '../combat/statistics';
-import { creatureDistanceFt } from '../combat/gridGeometry';
+import { creatureDistanceFt, withinCreatureReach } from '../combat/gridGeometry';
 import { checkCreatureLine, getTargetVisibilityState } from '../combat/visibility';
-import { cannotAct, getConditionValue, reduceLiveCondition } from '../combat/conditionState';
+import { cannotAct, getConditionValue, hasCondition, reduceLiveCondition } from '../combat/conditionState';
 import { forcedMovementPermission, settleForcedMovementPath } from '../combat/legacyBoardMovement';
 import { updateCombatantsWithEnemyIntel } from '../combat/enemyDeduction';
 import { exclusiveScopedEffect, hasScopedEffect, refreshScopedEffect, replaceExclusiveScopedEffect } from '../effects/sourceScopedEffects';
@@ -27,7 +27,7 @@ import { curseboundProblem, raiseCursebound } from '../../oracleClass';
 import { combatActionRestrictions } from './combatConditionProjection';
 import { explicitEffectTraitImmunities } from './creatureImmunity';
 import { settleCombatConditionGrants, settleCombatConditionList } from './combatConditionGrants';
-import { grantCombatTemporaryHp } from './combatTemporaryHp';
+import { HELLBREAKERS_RESOLVE, grantCombatTemporaryHp } from './combatTemporaryHp';
 import { applyCombatDamage } from './combatDamage';
 import { settleOrdinaryStabilization } from './dyingState';
 import { recordDivineDisharmony } from './feintAttackEffects';
@@ -55,6 +55,17 @@ import {
 import { NONCORE_MARTIAL_FEAT_SPECS, ownsNonCoreMartialFeat, plantedBannerContains, plantBannerTempHp } from './classFeatsL4NonCoreMartial';
 import { NONCORE_CASTER_FEAT_SPECS, ownsNonCoreCasterFeat } from './classFeatsL4NonCoreCasters';
 import { applyCombatHealing } from './combatHealing';
+import { applyLiveCompiledEffect } from './liveCompiledEffects';
+import { removeCompiledEffect } from '../effects/compiledEffects';
+import { membersOf, type TimedGrant } from '../../compendium/compiledSpells';
+import { spendTimedAction, timedActionReady } from './timedActionCooldown';
+import { battleMedicineToolkit } from './combatToolkits';
+import { DUELISTS_CHALLENGE } from './bespellStrikes';
+import { ownsPublishedFeat } from '../imports/ownedRuleAdmission';
+import { afflictionKind } from './afflictionConditions';
+import { resolveSpellDC } from './spellChecks';
+import { isLiving } from '../../spellEffects';
+import { strikeRangeIncrement, weaponReady } from '../../playerRules';
 import { UNSTABLE_EFFECT } from './inventorInnovation';
 import { MORTAL_VOW } from './bespellStrikes';
 import { availableHands, equipWeapon } from '../../playerEquipmentRules';
@@ -118,6 +129,10 @@ interface Run {
   readonly afterSlotRank?: number;
   /** Violent Unleash: the actor's previous action was Unleash Psyche. */
   readonly afterUnleash: boolean;
+  /** The Strike that was the actor's previous action. */
+  readonly lastStrike?: Combatant['lastActionStrike'];
+  /** Paid for: what only the preflight can still see was checked there. */
+  readonly started: boolean;
   /** A choice made after a roll. */
   ask(key: string, options: readonly ActionOption<string>[]): string;
   note(row: ResultRow): void;
@@ -596,7 +611,234 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
       return markThermalNimbus(enterFeatStance(r), r.actor.id, r.mode as 'fire' | 'cold');
     },
   },
+  [HELLBREAKERS_RESOLVE]: {
+    run(r) {
+      once(r, 3600);
+      need(r.actor.level > r.actor.tempHp, 'You already have as many temporary Hit Points');
+      const braced = patch(r.state, r.actor.id, (c) => grantCombatTemporaryHp(c, c.level, HELLBREAKERS_RESOLVE, true, undefined, undefined, { kind: 'turns', actorId: c.id, boundary: 'start', remaining: 10 }));
+      r.note({ detail: `${r.actor.level} temporary Hit Points, and +1 to Will saves while they last` });
+      return spendOnce(r, timed(r, braced, r.actor.id, [{ kind: 'modifier', selectors: ['will'], type: 'status', value: 1 }], 10), 3600);
+    },
+  },
+  'feats:SVdYJW5JsOMhAYd0': {
+    run(r) {
+      once(r, 3600);
+      const near = r.state.filter((c) => c.id === r.actor.id || (c.side === r.actor.side && !c.defeated && !c.mergedFamiliar && creatureDistanceFt(r.actor, c) <= 30 && !explicitEffectTraitImmunities(c, r.spec.traits, 'area', r.actor).length));
+      r.note({ detail: `+10 feet to all Speeds for 1 minute: ${near.map((c) => c.name).join(', ')}` });
+      return spendOnce(r, near.reduce<Combatant[]>((state, c) => timed(r, state, c.id, [{ kind: 'modifier', selectors: ['all-speeds'], type: 'status', value: 10 }], 10), [...r.state]), 3600);
+    },
+  },
+  'feats:tFoInIrUkGlWeNFF': {
+    run(r) {
+      once(r, 3600);
+      const value = getConditionValue(r.actor, 'Frightened');
+      need(value > 0, 'You are not frightened');
+      const calmer = patch(r.state, r.actor.id, (c) => ({ ...c, conditions: reduceLiveCondition(c.conditions, 'Frightened', 1) }));
+      const free = getConditionValue(calmer.find((c) => c.id === r.actor.id)!, 'Frightened') === 0;
+      r.note({ detail: free ? 'No longer frightened; +1 to saves against fear for 1 minute' : `Frightened ${value - 1}` });
+      return spendOnce(r, free ? timed(r, calmer, r.actor.id, [{ kind: 'modifier', selectors: ['fortitude', 'reflex', 'will'], type: 'circumstance', value: 1, traits: ['fear'] }], 10) : calmer, 3600);
+    },
+  },
+  'feats:1RQLf09kpOO6ljmb': {
+    run(r) {
+      const target = targetOf(r);
+      once(r, TEN_MINUTES);
+      need(battleMedicineToolkit(r.actor), 'You need a healer’s toolkit you can reach');
+      need(withinCreatureReach(r.actor, target, 5) && !lineBlocked(r), 'Choose an ally within reach');
+      const shielded = (list: readonly { type: string }[] | undefined) => !!list?.some((x) => x.type.trim().toLowerCase() === 'electricity');
+      need(!shielded(target.resistances) && !target.immunities?.some((x) => ['electricity', 'healing'].includes(x.trim().toLowerCase())), `${target.name} is immune`);
+      need(!marked(r.actor, r.spec.id, target.id, 'immune'), `${target.name} is immune for a day`);
+      const dice = 2 + Math.max(0, Math.floor((r.actor.level - 4) / 4));
+      let amount = 0;
+      for (let i = 0; i < dice; i++) amount += r.roll(4);
+      r.note({ detail: `${target.name} gains ${amount} temporary Hit Points${target.tempHp >= amount ? `, but keeps the ${target.tempHp} it has` : ''}`, targetId: target.id });
+      // Temporary Hit Points do not add up; the higher pool stays.
+      const given = patch(r.state, target.id, (c) => grantCombatTemporaryHp(c, amount, r.spec.id, amount > c.tempHp, undefined, undefined, { kind: 'turns', actorId: r.actor.id, boundary: 'start', remaining: 10 }));
+      return spendOnce(r, patch(given, r.actor.id, (c) => mark(c, r.spec.id, target.id, 'immune', immunity(r, 86400))), TEN_MINUTES);
+    },
+  },
+  'feats:TMwqXqqggiblvEGZ': {
+    modes: (r) => (r.target ? rallied(r.actor, r.target).map((k) => ({ key: k.name, label: `${k.name} ${k.value ?? 1}` })) : []),
+    run(r) {
+      const target = targetOf(r), kind = rallied(r.actor, target).find((k) => k.name === r.mode);
+      owned(r, 'Skill');
+      need(kind, `${target.name} has no condition you can ease`);
+      need(creatureDistanceFt(r.actor, target) <= 30 && !lineBlocked(r), 'Choose an ally within 30 feet');
+      need(!explicitEffectTraitImmunities(target, r.spec.traits, undefined, r.actor).length, `${target.name} is immune`);
+      need(!marked(r.actor, r.spec.id, target.id, 'immune'), `${target.name} cannot be helped again for an hour`);
+      const cause = r.state.find((c) => c.id === kind!.sourceId), dc = kind!.spellDC ?? (cause ? levelBasedDC(Math.max(0, cause.level)) + 2 : undefined);
+      need(dc, 'The effect behind this condition has no known DC');
+      const { degree } = rollSkill(r, target, 'diplomacy', dc!, 'commitment-to-equality');
+      const by = degree === 'criticalSuccess' ? 2 : degree === 'success' ? 1 : 0;
+      const eased = by ? patch(r.state, target.id, (c) => ({ ...c, conditions: reduceLiveCondition(c.conditions, kind!.name, by) }))
+        : degree === 'criticalFailure' ? patch(r.state, target.id, (c) => settleCombatConditionList(c, c.conditions.map((k) => (k === kind ? { ...k, value: (k.value ?? 1) + 1 } : k)))) : [...r.state];
+      return patch(eased, r.actor.id, (c) => mark(c, r.spec.id, target.id, 'immune', immunity(r, 3600)));
+    },
+  },
+  [DUELISTS_CHALLENGE]: {
+    run(r) {
+      const target = targetOf(r), id = DUELISTS_CHALLENGE;
+      owned(r);
+      requireSight(r, target, Infinity);
+      const current = r.actor.sourceScopedEffects?.find((e) => e.ownerId === r.actor.id && e.sourceId === id);
+      const rival = current && r.state.find((c) => c.id === current.targetId);
+      need(!rival || rival.defeated, rival?.id === target.id ? `${target.name} is already your dueling opponent` : `Your duel with ${rival?.name} is not over`);
+      return patch(r.state, r.actor.id, (c) => ({ ...c, sourceScopedEffects: replaceExclusiveScopedEffect(c.sourceScopedEffects ?? [], c.id, id, { targetId: target.id, option: 'duel', duration: { kind: 'encounter', encounterId: r.g.encounter.id } }) }));
+    },
+  },
+  'feats:p2McwseYbPZrL5G3': {
+    run(r) {
+      const target = targetOf(r);
+      owned(r);
+      need(target.side !== r.actor.side && creatureDistanceFt(r.actor, target) <= 30 && !lineBlocked(r), 'Choose a foe within 30 feet');
+      need(!marked(r.actor, r.spec.id, target.id, 'immune'), `${target.name} is immune to your Fabricate Truth for now`);
+      need(!explicitEffectTraitImmunities(target, r.spec.traits, undefined, r.actor).length && !target.conditions.some((k) => k.name === 'Deafened'), `${target.name} is not affected by words`);
+      const { degree } = rollSkill(r, target, 'deception', 10 + getEffectiveSave(target, 'will'), 'fabricate-truth');
+      const state = succeeded(degree) ? settleCombatConditionGrants(r.state, target.id, [{ name: 'Stupefied', value: degree === 'criticalSuccess' ? 2 : 1, sourceId: r.actor.id, durationRounds: 1, expiresOnId: r.actor.id, expiresAt: 'start' }]) : [...r.state];
+      return patch(state, r.actor.id, (c) => mark(c, r.spec.id, target.id, 'immune', immunity(r, TEN_MINUTES)));
+    },
+  },
+  'feats:FbzbZc4LGUTcz9tA': {
+    run(r) {
+      const target = targetOf(r), distance = creatureDistanceFt(r.actor, target);
+      owned(r);
+      const guns = r.actor.weapons.filter((w) => w.isRanged && w.group === 'firearm' && w.loaded !== false && (w.attackHands ?? w.handsRequired ?? 1) === 1 && weaponReady(r.actor, w));
+      need(guns.length, 'Wield a loaded one-handed firearm');
+      requireSight(r, target, Infinity);
+      need(guns.some((w) => distance <= (strikeRangeIncrement(r.actor, w) ?? 0)), 'The target is beyond your firearm’s first range increment');
+      const { degree } = rollSkill(r, target, 'performance', 10 + getEffectiveSave(target, 'will'), 'gunpowder-gauntlet');
+      return succeeded(degree) ? timed(r, r.state, target.id, [{ kind: 'modifier', selectors: ['attack-other-than-origin'], type: 'status', value: degree === 'criticalSuccess' ? -2 : -1 }], 1) : [...r.state];
+    },
+  },
+  'feats:81QUajz7ztbVayKK': {
+    run(r) {
+      const target = targetOf(r);
+      owned(r, 'Skill', 'General');
+      need(!hasCondition(r.actor, 'Prone'), 'You are already prone');
+      need(target.side !== r.actor.side && creatureDistanceFt(r.actor, target) <= 30, 'Choose a foe within 30 feet');
+      need(getTargetVisibilityState(target, r.actor, r.g.encounter, r.g.tileMap, [...r.g.lightSources], [...r.g.darknessZones]).state !== 'hidden', `${target.name} cannot see you`);
+      need(!explicitEffectTraitImmunities(target, r.spec.traits, undefined, r.actor).length, `${target.name} is immune`);
+      const fallen = settleCombatConditionGrants(r.state, r.actor.id, [{ name: 'Prone' }]);
+      const { degree } = rollSkill(r, target, 'deception', 10 + resolveCombatPerceptionCheck(target, { againstActorId: r.actor.id, targetTraits: r.actor.traits }).total, 'distracting-pratfall');
+      if (degree === 'criticalFailure') return applyCombatDamage(fallen, { targetId: r.actor.id, rawDamage: r.roll(6), damageType: 'bludgeoning', isCrit: false }, r.g.turnOwnerId, r.roll).state;
+      return succeeded(degree) ? settleCombatConditionGrants(fallen, target.id, [{ name: 'Distracting Pratfall', sourceId: r.actor.id, nextAttack: { offGuard: true, ...(degree === 'criticalSuccess' ? { lasting: true as const } : {}) }, durationRounds: 1, expiresOnId: r.actor.id, expiresAt: 'start' }]) : fallen;
+    },
+  },
+  'feats:xUaEpnfd1FMGNG1z': {
+    run(r) {
+      once(r, TEN_MINUTES);
+      const dc = Math.max(r.actor.classDC ?? 0, ...(r.actor.spellcasters ?? []).map((s) => resolveSpellDC(r.actor, s.spellDC, s.ability).total));
+      need(dc > 0, 'No class DC or spell DC');
+      const heard = r.state.filter((c) => c.id !== r.actor.id && !c.defeated && !c.mergedFamiliar && isLiving(c) && creatureDistanceFt(r.actor, c) <= 30 && !checkCreatureLine(r.actor, c, r.g.tileMap).blocked && !marked(r.actor, r.spec.id, c.id, 'immune'));
+      need(heard.length, 'No living creature within 30 feet');
+      let next = [...r.state];
+      for (const c of heard) {
+        if (explicitEffectTraitImmunities(c, r.spec.traits, 'area', r.actor).length || c.conditions.some((k) => k.name === 'Deafened')) { r.note({ detail: `${c.name} is not affected`, targetId: c.id }); continue; }
+        const save = resolveRolledEffectSave(c, 'will', r.roll(20), dc, r.spec.traits, [], r.actor.traits, { magical: true, allCombatants: r.state });
+        r.note({ detail: `${c.name}: Will ${save.rollTotal} vs DC ${dc}`, degree: save.degree, targetId: c.id });
+        if (succeeded(save.degree)) next = patch(next, r.actor.id, (a) => mark(a, r.spec.id, c.id, 'immune', immunity(r, 60)));
+        else next = settleCombatConditionGrants(next, c.id, [{ name: 'Frightened', value: save.degree === 'criticalFailure' ? 2 : 1, sourceId: r.actor.id }]);
+      }
+      return spendOnce(r, next, TEN_MINUTES);
+    },
+  },
+  'feats:JoFHG7NjJ6iUNnAY': {
+    run(r) {
+      const target = targetOf(r);
+      owned(r);
+      const weapon = followUp(r, target);
+      need(r.lastStrike?.offGuard, 'That Strike must have hit an off-guard creature');
+      const damageFormula = `${weapon!.damageDice}d6`;
+      r.note({ detail: `${target.name}: ${damageFormula} persistent force damage`, targetId: target.id });
+      return settleCombatConditionGrants(r.state, target.id, [{ name: 'Persistent Damage', damageType: 'force', damageFormula, sourceId: r.actor.id }]);
+    },
+  },
+  'feats:pKoW1X95LjmWn5Jq': {
+    run(r) {
+      const target = targetOf(r);
+      owned(r);
+      const weapon = followUp(r, target);
+      need(!weapon!.isRanged, 'Your last action must be a melee Strike');
+      need(target.conditions.some((k) => afflictionKind(k) === 'poison'), `${target.name} is not poisoned`);
+      const dice = r.actor.level >= 18 ? 2 : 1;
+      return [weapon!.damageType, 'poison'].reduce<Combatant[]>((state, damageType) => {
+        let amount = 0;
+        for (let i = 0; i < dice; i++) amount += r.roll(6);
+        r.note({ detail: `${target.name}: ${amount} ${damageType} damage`, targetId: target.id });
+        return applyCombatDamage(state, { targetId: target.id, rawDamage: amount, damageType, isCrit: false }, r.g.turnOwnerId, r.roll).state;
+      }, [...r.state]);
+    },
+  },
+  'feats:9gEVyUjYrDLUWieq': {
+    run(r) {
+      const target = targetOf(r);
+      owned(r);
+      need(!r.actor.flourishUsed, 'Flourish already used this turn');
+      const slashes = (s: Run['lastStrike']) => { const w = r.actor.weapons.find((x) => x.id === s?.weaponId); return !!s?.hit && s.targetId === target.id && !!w && !w.isRanged && w.damageType.toLowerCase() === 'slashing'; };
+      need(slashes(r.lastStrike) && (r.started || slashes(r.actor.strikeBeforeThisAction)), 'Hit this foe with two melee Strikes in a row that deal slashing damage');
+      let amount = 0;
+      for (let i = r.actor.level >= 16 ? 3 : r.actor.level >= 10 ? 2 : 1; i > 0; i--) amount += r.roll(6);
+      r.note({ detail: `${target.name}: ${amount} slashing damage`, targetId: target.id });
+      return patch(applyCombatDamage([...r.state], { targetId: target.id, rawDamage: amount, damageType: 'slashing', isCrit: false }, r.g.turnOwnerId, r.roll).state, r.actor.id, (c) => ({ ...c, flourishUsed: true }));
+    },
+  },
+  'feats:obGGzuPcgO5Xiz6P': {
+    modes: (r) => seared(r).map((c) => ({ key: c.id, label: `${c.id === r.actor.id ? 'Yourself' : c.name} (${c.currentHp}/${c.maxHp} HP)` })),
+    run(r) {
+      need(acquiredClassFeat(r.actor, 'inventor', 'searing restoration', 2), 'Searing Restoration is not acquired');
+      const target = seared(r).find((c) => c.id === r.mode);
+      need(target, 'Choose yourself or an adjacent living creature');
+      let amount = 0;
+      for (let i = Math.max(1, Math.ceil(r.actor.level / 2)); i > 0; i--) amount += r.roll(10);
+      const healed = applyCombatHealing([...r.state], target!.id, amount, { nowSeconds: r.g.nowSeconds });
+      r.note({ detail: `${target!.name} regains ${healed.restored} Hit Points`, targetId: target!.id });
+      const bleed = healed.state.find((c) => c.id === target!.id)!.conditions.find((k) => k.name === 'Persistent Damage' && k.damageType === 'bleed');
+      if (!bleed) return healed.state;
+      const check = resolveFlatCheck(10, r.roll);
+      r.note({ detail: `Flat check ${check.natural} vs DC 10 to stop the bleeding`, degree: check.success ? 'success' : 'failure', targetId: target!.id });
+      return check.success ? patch(healed.state, target!.id, (c) => settleCombatConditionList(c, c.conditions.filter((k) => k !== bleed))) : healed.state;
+    },
+  },
 });
+
+/** Ownership of a feat known only by its published id. */
+const owned = (r: Run, ...categories: string[]) => need(ownsPublishedFeat(r.actor, r.spec.id, ['Class', 'Archetype', ...categories]), `${r.spec.name} is not acquired`);
+const abilityClock = (r: Run) => ({ encounterId: r.g.encounter.id, round: r.g.round ?? 1, ...(r.g.nowSeconds === undefined ? {} : { nowSeconds: r.g.nowSeconds }) });
+/** Ownership and "Frequency once per ..."; spendOnce() records the use. */
+const once = (r: Run, seconds: number) => {
+  owned(r);
+  need(timedActionReady(r.actor, r.spec.id, abilityClock(r), seconds), `${r.spec.name} is not ready again yet`);
+};
+const spendOnce = (r: Run, state: readonly Combatant[], seconds: number) => patch(state, r.actor.id, (c) => spendTimedAction(c, r.spec.id, abilityClock(r), seconds));
+/** A benefit or penalty for some rounds, through the shared timed-effect owner. */
+function timed(r: Run, state: readonly Combatant[], recipientId: string, grants: readonly TimedGrant[], rounds: number): Combatant[] {
+  const id = r.spec.id;
+  // Using the action again replaces what it left on this creature.
+  const cleared = patch(state, recipientId, (c) => {
+    const old = c.compiledEffects?.groups.filter((g) => g.sourceId === id && g.ownerId === r.actor.id) ?? [];
+    if (!old.length) return c;
+    const left = old.reduce((effects, g) => removeCompiledEffect(effects, g.id, g.ownerId).state, c.compiledEffects!);
+    return { ...c, compiledEffects: left.groups.length ? left : undefined };
+  });
+  return applyLiveCompiledEffect(cleared, { source: { id, kind: 'feat', name: r.spec.name, origin: 'feat' }, duration: { kind: 'origin-start-or-elapsed', seconds: rounds * 6, rounds }, members: grants.flatMap((g, i) => membersOf(id, g, i)) },
+    { id: JSON.stringify([id, r.actor.id, recipientId, r.g.round ?? 1, r.actor.actionsRemaining]), originId: r.actor.id, recipientId, encounterId: r.g.encounter.id, turnOwnerId: r.g.turnOwnerId ?? r.actor.id, nowSeconds: r.g.nowSeconds, ...(grants.some((g) => g.kind === 'modifier' && g.value < 0) ? { independentPenalty: true } : {}) });
+}
+/** Actions that read the Strike before them; their receipt keeps it. */
+const FOLLOW_UPS: ReadonlySet<string> = new Set(['feats:JoFHG7NjJ6iUNnAY', 'feats:pKoW1X95LjmWn5Jq', 'feats:9gEVyUjYrDLUWieq']);
+/** The weapon of your last action, when that was a Strike that hit this creature. */
+function followUp(r: Run, target: Combatant) {
+  need(r.lastStrike?.hit && r.lastStrike.targetId === target.id, 'Your last action must be a Strike that hit this creature');
+  const weapon = r.actor.weapons.find((w) => w.id === r.lastStrike!.weaponId);
+  need(weapon, 'The weapon of that Strike is gone');
+  return weapon;
+}
+/** Conditions Commitment to Equality can ease at this Diplomacy rank. */
+function rallied(actor: Combatant, target: Combatant): ConditionInstance[] {
+  const rank = actor.skillRanks?.diplomacy ?? 0;
+  const names = ['Frightened', 'Stupefied', ...(rank >= 6 ? ['Clumsy', 'Enfeebled'] : []), ...(rank >= 8 ? ['Stunned'] : [])];
+  return target.conditions.filter((k) => names.includes(k.name) && (k.value ?? 0) > 0 && !k.affliction && !k.afflictionGrant && !(k.name === 'Stunned' && k.durationRounds !== undefined));
+}
+const seared = (r: { state: readonly Combatant[]; actor: Combatant }) => r.state.filter((c) => !c.defeated && !c.mergedFamiliar && isLiving(c) && c.side === r.actor.side && (c.id === r.actor.id || creatureDistanceFt(r.actor, c) <= 5));
 
 function rootToLife(r: Run, blessing: boolean): Combatant[] {
   const target = targetOf(r);
@@ -627,6 +869,8 @@ interface Inputs {
   readonly targetId?: string;
   readonly mode?: string;
   readonly afterUnleash: boolean;
+  readonly started?: boolean;
+  readonly lastStrike?: Run['lastStrike'];
   readonly afterSlotRank?: number;
   readonly answers: readonly string[];
 }
@@ -638,7 +882,8 @@ function execute(state: readonly Combatant[], actorId: string, actionId: string,
   const target = inputs.targetId === undefined ? undefined : state.find((c) => c.id === inputs.targetId);
   if (spec.target === 'creature') need(target && !target.defeated, 'Choose a target');
   if (spec.ally) need(target!.side === actor.side && target!.id !== actor.id, 'Choose an ally');
-  const base = { state, actor, spec, target, g, afterUnleash: inputs.afterUnleash, afterSlotRank: inputs.afterSlotRank };
+  const started = inputs.started === true;
+  const base = { state, actor, spec, target, g, afterUnleash: inputs.afterUnleash, afterSlotRank: inputs.afterSlotRank, started, lastStrike: inputs.lastStrike ?? (started ? actor.strikeBeforeThisAction : actor.lastActionStrike) };
   if (behaviour.modes) {
     const options = behaviour.modes(base);
     need(options.length, 'Nothing to choose for ' + spec.name);
@@ -666,7 +911,7 @@ function execute(state: readonly Combatant[], actorId: string, actionId: string,
 /** Choices to make before the action starts, such as a damage type or which skill to roll. */
 export function l4ActionModes(state: readonly Combatant[], actorId: string, actionId: string, targetId: string | undefined, g: StrikeGeometry | undefined): readonly { key: string; label: string }[] {
   const spec = SPEC_BY_ID.get(actionId), actor = state.find((c) => c.id === actorId);
-  return spec && actor && g ? behaviourOf(actionId)?.modes?.({ state, actor, spec, target: state.find((c) => c.id === targetId), g, afterUnleash: false }) ?? [] : [];
+  return spec && actor && g ? behaviourOf(actionId)?.modes?.({ state, actor, spec, target: state.find((c) => c.id === targetId), g, afterUnleash: false, started: false }) ?? [] : [];
 }
 /** True when the player picks a map square for the action. */
 export const l4ActionNeedsSquare = (actionId: string) => behaviourOf(actionId)?.freeMode === true;
@@ -713,10 +958,10 @@ function replayRoll(tape: number[]) {
 }
 
 export function applyL4ClassFeatChange(state: readonly Combatant[], change: StateChange, g: StrikeGeometry | undefined): Combatant[] {
-  const { actionId, targetId, dice, mode, answers, afterSlotRank } = change.data;
+  const { actionId, targetId, dice, mode, answers, afterSlotRank, lastStrike } = change.data;
   if (change.type !== L4_CLASS_FEAT_EFFECT || typeof actionId !== 'string' || !SPEC_BY_ID.has(actionId)) throw Error('Invalid class feat action receipt');
   const tape = [...numbers(dice)];
-  const result = execute(state, change.entityId, actionId, { targetId: text(targetId), mode: text(mode), afterUnleash: true, afterSlotRank: typeof afterSlotRank === 'number' ? afterSlotRank : undefined, answers: strings(answers) }, g, replayRoll(tape));
+  const result = execute(state, change.entityId, actionId, { targetId: text(targetId), mode: text(mode), afterUnleash: true, started: true, ...(lastStrike ? { lastStrike: lastStrike as unknown as Run['lastStrike'] } : {}), afterSlotRank: typeof afterSlotRank === 'number' ? afterSlotRank : undefined, answers: strings(answers) }, g, replayRoll(tape));
   if (tape.length) throw Error('Unused class feat dice');
   return result.state;
 }
@@ -732,7 +977,8 @@ export function createL4ClassFeatHandler(g: StrikeGeometry | undefined): EffectH
    * preflight checks it and the running effect relies on that. */
   const inputsOf = (state: readonly Combatant[], i: EffectInvocation, answers: readonly string[], started = true): Inputs => {
     const { facts, targetIds, actorId } = i.action.context, actor = state.find((c) => c.id === actorId), cast = started ? actor?.castBeforeThisAction : actor?.mostRecentAction;
-    return { targetId: targetIds[0], mode: text(facts['l4.mode']), afterUnleash: started || facts['l4.afterUnleash'] === true, ...(cast?.fromSlot ? { afterSlotRank: cast.spellRank } : {}), answers };
+    const lastStrike = started ? actor?.strikeBeforeThisAction : actor?.lastActionStrike;
+    return { targetId: targetIds[0], started, ...(lastStrike ? { lastStrike } : {}), mode: text(facts['l4.mode']), afterUnleash: started || facts['l4.afterUnleash'] === true, ...(cast?.fromSlot ? { afterSlotRank: cast.spellRank } : {}), answers };
   };
   const decision = (i: EffectInvocation, choice: ChoiceNeeded, dice: readonly number[], answers: readonly string[]): ActionDecision<string> => {
     const instance = i.action.context.instance!;
@@ -760,7 +1006,7 @@ export function createL4ClassFeatHandler(g: StrikeGeometry | undefined): EffectH
             type: L4_CLASS_FEAT_EFFECT,
             source: i.action.definition.source,
             entityId: ctx.actorId,
-            data: { actionId: spec.id, ...(inputs.targetId ? { targetId: inputs.targetId } : {}), ...(inputs.mode ? { mode: inputs.mode } : {}), ...(answers.length ? { answers } : {}), ...(inputs.afterSlotRank === undefined ? {} : { afterSlotRank: inputs.afterSlotRank }), dice: rolled },
+            data: { actionId: spec.id, ...(inputs.targetId ? { targetId: inputs.targetId } : {}), ...(inputs.mode ? { mode: inputs.mode } : {}), ...(answers.length ? { answers } : {}), ...(inputs.afterSlotRank === undefined ? {} : { afterSlotRank: inputs.afterSlotRank }), ...(inputs.lastStrike && FOLLOW_UPS.has(spec.id) ? { lastStrike: { ...inputs.lastStrike } } : {}), dice: rolled },
           },
         ],
         events: rows.map((row, n): RuleEvent => ({

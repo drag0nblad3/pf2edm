@@ -38,7 +38,7 @@ export interface StrikeVariant {
  /** The weapon as this one Strike uses it. */
  weapon?(weapon:WeaponAttack):WeaponAttack;
  /** Conditions placed on the target by a hit (critical when the Strike crits). */
- onHit?(attacker:Combatant,critical:boolean,turnOwnerId:string):ConditionInstance[];
+ onHit?(attacker:Combatant,critical:boolean,turnOwnerId:string,weapon?:WeaponAttack):ConditionInstance[];
  /** Roll the attack twice and keep the better result. */
  rollTwice?:true;
  /** Reach for this one Strike, when the feat sets it. */
@@ -147,8 +147,8 @@ export function strikeVariantIssue(id:string,attacker:Combatant,target:Combatant
 export const strikeVariantDefinitions:readonly ActionDefinition[]=STRIKE_VARIANTS.map(v=>({id:v.id,source:v.source,automation:'automated',
  traits:{action:v.traits.map(id=>({id}))},costs:[{id:v.id+':action',resource:'actions',amount:v.cost}],target:{min:1,max:1,kind:'creature'},
  effects:[{id:v.id+':resolve',type:'strike.resolve',data:{}},...(v.unstable?[{id:v.id+':unstable',type:UNSTABLE_EFFECT,data:{}}]:[])]}));
-export function strikeVariantRequest(id:string,actorId:string,actionId:string,targetId:string,weaponId:string,sharedAllyId?:string):ActionRequest{
- return {id,actorId,actionId,targetIds:[targetId],choices:{weaponId,...(sharedAllyId?{sharedAllyId}:{})}};
+export function strikeVariantRequest(id:string,actorId:string,actionId:string,targetId:string,weaponId:string,sharedAllyId?:string,expendSlot?:string):ActionRequest{
+ return {id,actorId,actionId,targetIds:[targetId],choices:{weaponId,...(sharedAllyId?{sharedAllyId}:{}),...(expendSlot?{expendSlot}:{})}};
 }
 /** Merge a variant's damage contributions into the activity's. */
 /** Extra damage from what was activated for this Strike, on top of any before it. */
