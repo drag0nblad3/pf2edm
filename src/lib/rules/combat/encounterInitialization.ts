@@ -1,3 +1,4 @@
+import {thrallSanctification} from '../integration/thrallLifecycle';
 import {pilgrimTokenInitiativePriority} from '../exploration/pilgrimToken';
 import {applyAfterYou} from '../integration/swashbucklerReactions';
 import {chosenInitiativeCircumstance,applyHappenedBefore,applySwaggeringPanache,applyFavoredPrey} from '../integration/initiativeFreeActions';
@@ -83,6 +84,11 @@ export type {EncounterInitResult} from './encounterInitResult';
 
 export { attackProfRankFor, hasCritSpecializationFor } from './encounterPartyFacts';
 
+/** Sanctification chosen with the class, or granted by The Hallowed Dead or The Unholy Dead. */
+const characterSanctification=(pc:CharacterSheet):string[]=>{
+ const dead=thrallSanctification({side:'pc',className:pc.className,level:pc.level,feats:pc.feats});
+ return pc.sanctification==='Holy'?['holy']:pc.sanctification==='Unholy'?['unholy']:dead?[dead]:[];
+};
 export function initializeEncounterWithExploration(
   party: CharacterSheet[],
   encounter: CombatEncounterData,
@@ -328,7 +334,7 @@ export function initializeEncounterWithExploration(
       playerAncestry: pc.ancestry,
       playerHeritage: pc.heritage,
       // A sanctified character gains the holy or unholy trait (Player Core).
-      traits:[...versatileActorTraits(pc.ancestry,pc.heritage,pc.ancestryTraits??ancestrySourceFacts(pc.ancestry)?.traits??[]),...(pc.sanctification==='Holy'?['holy']:pc.sanctification==='Unholy'?['unholy']:[])],
+      traits:[...versatileActorTraits(pc.ancestry,pc.heritage,pc.ancestryTraits??ancestrySourceFacts(pc.ancestry)?.traits??[]),...characterSanctification(pc)],
       voidHealing:versatileHeritage(pc.heritage)?.voidHealing===true&&versatileHeritageAllowed(pc.ancestry,pc.heritage),
       ...(pc.ancestryManualReview?.length?{manualReview:[...pc.ancestryManualReview]}:{}),
       versatileChoices:resolveVersatileChoices(pc.heritage,pc.feats,pc.versatileChoices).choices,

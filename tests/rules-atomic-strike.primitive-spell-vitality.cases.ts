@@ -1,3 +1,4 @@
+import {necromancerInitialDirge} from '../src/lib/rules/spellcasting/necromancerAcquisition';
 import assert from 'node:assert/strict';
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
 import {buildCastOptions} from '../src/lib/spellcasting';
@@ -235,6 +236,19 @@ for(const name of ['Heal','Harm']){
  assert.ok(result.snapshot.state.find(c=>c.id===far.id)!.currentHp>5,'the far ally in the cone is healed');
  assert.equal(result.snapshot.state.find(c=>c.id===near.id)!.currentHp,5);
  console.log('Directed Channel: 60-ft cone Heal recipients, cast through the native spell program');
+ // Overwhelming Harm: the same choice, for a 60-foot emanation of Harm.
+ const {WIDE_HARM}=await import('../src/lib/rules/integration/primitiveSpellRecipients');
+ const reaper={...caster,className:'Necromancer',side:'pc' as const,feats:[classifyImportedFeat('Overwhelming Harm','Class',4)],spellcasters:[{...caster.spellcasters![0],tradition:'occult' as const,spells:necromancerInitialDirge([],[],4)}]};
+ const foes=[{...far,side:'enemy' as const,currentHp:40},{...near,side:'enemy' as const,currentHp:40}],field=[reaper,...foes],harm=buildCastOptions(reaper).find(o=>o.spell.name==='Harm')!;
+ const pick={actorId:reaper.id,optionKey:harm.key,rank:1,actionCost:3 as const};
+ assert.ok(!compiledEmanationSpellRequest('harm-30',pick,field,harm.spell,spellGeometry)!.targetIds.includes(far.id));
+ const wide=compiledEmanationSpellRequest('harm-60',pick,field,harm.spell,spellGeometry,undefined,WIDE_HARM)!;
+ assert.ok([far.id,near.id].every(id=>wide.targetIds.includes(id)),'60 feet: '+wide.targetIds);
+ assert.equal(compiledEmanationSpellRequest('no-feat',pick,[{...reaper,feats:[]},...foes],harm.spell,spellGeometry,undefined,WIDE_HARM),undefined);
+ const harmed=executeCompiledEffectSpell(initialCombatantSnapshot(field),wide,0,spellGeometry,{next:()=>.5});
+ assert.equal(harmed.status,'completed',harmed.status==='rejected'?JSON.stringify(harmed.issues):harmed.status);
+ assert.ok(harmed.snapshot.state.filter(c=>c.side==='enemy').every(c=>c.currentHp<40),'near and far foes are harmed');
+ console.log('Overwhelming Harm: 60-ft emanation');
 }
 
 import {canReceiveVitalDamage,vitalityEffectMode,isLiving,receivesVoidHealing} from '../src/lib/spellEffects';

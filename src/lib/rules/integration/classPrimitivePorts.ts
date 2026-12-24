@@ -1,4 +1,4 @@
-import {EXPLODE} from './inventorInnovation';
+import {EXPLODE,innovationCoreType} from './inventorInnovation';
 import {explodeRecipient,explodeCover,explodeOwner} from './inventorExplode';
 import {nativePrimitiveSharedRoll} from './nativePrimitiveSharedRoll';
 import {nativePrimitiveDamage} from './nativePrimitiveDamage';
@@ -47,6 +47,6 @@ export function classPrimitivePorts(lookup:(id:string)=>ActionDefinition|undefin
  const condition=nativePrimitiveCondition(lookup,(state,origin,target,source)=>isPairedSaveRiderSource(source)?pairedSaveRiderEligible(state,origin,target,source,g):source.id===REGURGITATE_MUTAGEN?regurgitateOk(state,origin,target):source.id===BLOOD_NOURISHMENT?bloodNourishmentEligible(state,origin,target,g):eligible(state,origin,target,source),(_state,originId)=>g&&g.turnOwnerId===originId&&g.encounter.id?
   {kind:'combat',encounterId:g.encounter.id,turnOwnerId:originId,phase:'during-turn',turnCapOnly:true}:undefined);
  const sharedRoll=nativePrimitiveSharedRoll(lookup,(state,originId,source,formula)=>{const a=state.find(c=>c.id===originId);const owner=a&&explodeOwner(state,a,g);if(source.id===REGURGITATE_MUTAGEN&&formula==='1d6'&&a)return regurgitateMutagenFormula(a);return source.id===EXPLODE&&formula==='2d6'&&owner?Math.max(2,owner.level)+'d6':undefined;});
- const damage=nativePrimitiveDamage(lookup,(state,origin,target,source)=>source.id===REGURGITATE_MUTAGEN&&g&&regurgitateOk(state,origin.id,target.id)?{ordinarySettlementAuthorized:true,turnOwnerId:g.turnOwnerId,nowSeconds:g.nowSeconds}:source.id===EXPLODE&&g&&explodeRecipient(state,origin,target,g)?{ordinarySettlementAuthorized:true,turnOwnerId:g.turnOwnerId,nowSeconds:g.nowSeconds,independentConstructLinks:true}:undefined);
+ const damage=nativePrimitiveDamage(lookup,(state,origin,target,source)=>source.id===REGURGITATE_MUTAGEN&&g&&regurgitateOk(state,origin.id,target.id)?{ordinarySettlementAuthorized:true,turnOwnerId:g.turnOwnerId,nowSeconds:g.nowSeconds}:source.id===EXPLODE&&g&&explodeRecipient(state,origin,target,g)?{ordinarySettlementAuthorized:true,turnOwnerId:g.turnOwnerId,nowSeconds:g.nowSeconds,damageType:innovationCoreType(explodeOwner(state,origin,g)!),independentConstructLinks:true}:undefined);
  return {save,condition,sharedRoll,damage};
 }

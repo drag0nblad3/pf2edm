@@ -1,3 +1,4 @@
+import {VARIABLE_CORE,VARIABLE_CORE_TYPES} from './rules/integration/inventorInnovation';
 import {COMMON_LANGUAGES,UNCOMMON_LANGUAGE_CHOICES,languageIdentity} from '../data/characterBuilder/languages';
 import {ownedArchetypeGrant} from './rules/imports/archetypeGrants';
 import {ancestryIdentity} from './characterSourceFacts';
@@ -223,6 +224,7 @@ const classFeatOptionTable:readonly {source:string;name:string;level:number;clas
   const traditions=new Set(pc.spellcasters.filter(sc=>sc.name.startsWith('Witch (')).map(sc=>sc.tradition));
   return listCompendiumSpells(s=>s.r>=1&&!s.fo&&!s.ra&&s.t.includes('summon')&&s.tr.some(t=>[...traditions].some(x=>x===t))).map(s=>s.n).sort();
  }},
+ {source:VARIABLE_CORE,name:'Variable Core',level:1,className:'inventor',options:VARIABLE_CORE_TYPES},
  {source:'feats:zilwynzk8lIujgZo',name:'Mercy',level:4,className:'champion',options:Object.keys(MERCY_OPTIONS),repeatable:true},
 ];
 function classFeatOption(feat:CompendiumFeat){return classFeatOptionTable.find(e=>e.source===feat.sourceId&&e.name===feat.n&&feat.l===e.level&&!isDniFeat(e.name,e.source));}

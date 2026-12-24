@@ -57,6 +57,8 @@ export interface NativeDamageAuthority {
  readonly finishSharedArea?:true;
  /** Explicitly reviewed independent construct/owner vitality settlement. */
  readonly independentConstructLinks?:true;
+ /** The origin's own choice of damage type (Variable Core). */
+ readonly damageType?:string;
  readonly allocatedCount?:number;
  readonly formulaOverride?:{from:string;to:string};
  /** Exact source formula of the shared roll, before damage-only modifiers. */
@@ -156,19 +158,21 @@ export function nativePrimitiveDamage(lookup:(actionId:string)=>ActionDefinition
   const authority=target(state,originId,recipientId,action.source,data.shared);
   const traits=[...(action.traits.action??[]),...(action.traits.spell??[]),...(action.traits.effect??[])].map(t=>t.id);
   const recipient=state.find(a=>a.id===recipientId)!;
-  const selected=activePackets(data.packets,recipient),selectedPersistent=activePersistent(data.persistent,recipient);
-  const damageTypes=[...new Set(selected.map(p=>p.type))];
+  if(authority.damageType!==undefined&&!damageTypes.includes(authority.damageType))throw Error('Invalid chosen damage type');
+  const chosen=<P extends {type:string}>(p:P):P=>authority.damageType?{...p,type:authority.damageType}:p;
+  const selected=activePackets(data.packets,recipient).map(chosen),selectedPersistent=activePersistent(data.persistent,recipient);
+  const dealtTypes=[...new Set(selected.map(p=>p.type))];
   if([...selected,...selectedPersistent].some(p=>p.type==='vitality')&&!canReceiveVitalDamage('vitality',recipient))throw Error('Native vitality damage requires an undead or void-healing recipient');
   if([...selected,...selectedPersistent].some(p=>p.type==='void')&&!canReceiveVitalDamage('void',recipient))throw Error('Native void damage requires a living recipient');
   const dice:{sides:number;value:number}[]=[];
   const recorded:DieRoller=sides=>{const value=checkedDie(roll,sides);dice.push({sides,value});return value;};
-  if(data.degree==='criticalSuccess'||(data.degree!==null&&avoidsSaveDamage(recipient,authority.saveType,data.degree))||explicitEffectTraitImmunities(recipient,traits,actionEffectTargeting(action),state.find(a=>a.id===originId)).length)return {state:[...state],raw:0,scaled:0,damage:0,hpDamage:0,hpLost:0,cappedDamage:0,dice,damageTypes};
+  if(data.degree==='criticalSuccess'||(data.degree!==null&&avoidsSaveDamage(recipient,authority.saveType,data.degree))||explicitEffectTraitImmunities(recipient,traits,actionEffectTargeting(action),state.find(a=>a.id===originId)).length)return {state:[...state],raw:0,scaled:0,damage:0,hpDamage:0,hpLost:0,cappedDamage:0,dice,damageTypes:dealtTypes};
   const count=repetition(data,authority);
   if(data.shared&&(sharedAmounts===undefined||sharedAmounts.length!==data.packets.length||!sharedAmounts.every(n=>Number.isSafeInteger(n)&&n>=0)))throw Error('Missing shared damage roll');
   const origin=state.find(a=>a.id===originId)!;
   const spellConditions=action.source.kind==='spell'?origin.conditions:[];
   const formula=(f:string)=>sereneSpellDamageFormula(spellConditions,authority.formulaOverride?.from===f?authority.formulaOverride.to:f);
-  const rolled=data.shared?data.packets.map((p,i)=>({type:p.type,amount:sereneSharedSpellDamage(spellConditions,sharedAmounts![i],authority.sharedFormula?.[i])})):selected.map(p=>({type:p.type,amount:Array.from({length:count},()=>rollReviewedFormula(formula(p.formula),recorded)).reduce((sum,n)=>sum+n,0)}));
+  const rolled=data.shared?data.packets.map(chosen).map((p,i)=>({type:p.type,amount:sereneSharedSpellDamage(spellConditions,sharedAmounts![i],authority.sharedFormula?.[i])})):selected.map(p=>({type:p.type,amount:Array.from({length:count},()=>rollReviewedFormula(formula(p.formula),recorded)).reduce((sum,n)=>sum+n,0)}));
   if(authority.templateDamageAdjustment!==undefined){
    const delta=authority.templateDamageAdjustment;
    if(![-4,-2,0,2,4].includes(delta)||origin.side!=='enemy'||action.source.kind!=='spell')throw Error('Invalid creature spell template adjustment');
@@ -198,7 +202,7 @@ export function nativePrimitiveDamage(lookup:(actionId:string)=>ActionDefinition
   const hpLost=Math.max(0,recipient.currentHp-after.currentHp);
   const cappedDamage=Math.min(result.damage,recipient.currentHp);
   const marked=authority.damageHealingMark?grantDamageHealingMark(result.state,originId,recipientId,authority.damageHealingMark,authority.turnOwnerId):result.state;
-  return {...result,state:marked,raw,scaled,hpLost,cappedDamage,dice,damageTypes,...(sharedAmounts&&sharedAmounts.length>1?{amounts:[...sharedAmounts]}:{})};
+  return {...result,state:marked,raw,scaled,hpLost,cappedDamage,dice,damageTypes:dealtTypes,...(sharedAmounts&&sharedAmounts.length>1?{amounts:[...sharedAmounts]}:{})};
  }
  function run(state:readonly Combatant[],v:EffectInvocation,random:RandomSource,decisions?:readonly DamageDecision[]):{status:'continue';trace:[];events:RuleEvent[];changes:StateChange[]}{
     const {data,recipientId,instance}=invoke(state,v);

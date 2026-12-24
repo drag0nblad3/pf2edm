@@ -2,7 +2,7 @@ import type {Combatant} from '../../../types/pf2e';
 import type {EffectHandler} from '../core/effectRegistry';
 import type {StateChange,RuleEvent} from '../core/contracts';
 import type {StrikeGeometry} from './atomicStrike';
-import {activeInnovationItemId,activeConstructInnovation,EXPLODE,UNSTABLE_EFFECT,UNSTABLE_FEATS} from './inventorInnovation';
+import {innovationCoreType,activeInnovationItemId,activeConstructInnovation,EXPLODE,UNSTABLE_EFFECT,UNSTABLE_FEATS} from './inventorInnovation';
 import {checkedDie,dieRollerFromRandom,evaluateCheckDegree} from '../resolution/checks';
 import {applyCombatDamage} from './combatDamage';
 
@@ -32,7 +32,7 @@ export function applyUnstableChange(state:readonly Combatant[],change:StateChang
  const tape=[...d.dice] as number[],roll=(sides:number)=>checkedDie(()=>tape.shift()!,sides),nat=roll(20),degree=evaluateCheckDegree(nat,nat,unstableDC(binding.owner));
  let working=[...state];
  if(degree==='failure'||degree==='criticalFailure')working=working.map(c=>c.id===binding.owner.id?{...c,daily:{...c.daily,unstableInnovationItemId:binding.itemId}}:c);
- if(degree==='criticalFailure'&&Math.floor(binding.owner.level/2)>0)working=applyCombatDamage(working,{targetId:a.id,rawDamage:Math.floor(binding.owner.level/2),damageType:'fire'},g.turnOwnerId,roll).state;
+ if(degree==='criticalFailure'&&Math.floor(binding.owner.level/2)>0)working=applyCombatDamage(working,{targetId:a.id,rawDamage:Math.floor(binding.owner.level/2),damageType:innovationCoreType(binding.owner)},g.turnOwnerId,roll).state;
  if(tape.length)throw Error('Unexpected unstable dice');
  return working;
 }
@@ -46,7 +46,7 @@ export function createUnstableHandler(g:StrikeGeometry|undefined):EffectHandler<
   if(!g||!binding)throw Error('Unstable innovation unavailable');
   const die=dieRollerFromRandom(rng),dice:number[]=[],roll=(sides:number)=>{const n=checkedDie(die,sides);dice.push(n);return n;};
   const natural=roll(20),dc=unstableDC(binding.owner),degree=evaluateCheckDegree(natural,natural,dc);
-  if(degree==='criticalFailure'&&Math.floor(binding.owner.level/2)>0)applyCombatDamage([...state],{targetId:a.id,rawDamage:Math.floor(binding.owner.level/2),damageType:'fire'},g.turnOwnerId,roll);
+  if(degree==='criticalFailure'&&Math.floor(binding.owner.level/2)>0)applyCombatDamage([...state],{targetId:a.id,rawDamage:Math.floor(binding.owner.level/2),damageType:innovationCoreType(binding.owner)},g.turnOwnerId,roll);
   const instance=i.action.context.instance!;
   const event:RuleEvent={id:i.occurrenceId+':check',transactionId:instance.rootId,type:'check.after',actorId:a.id,actionId:instance.actionId,instance,targetIds:[],data:{kind:'flat',natural,total:natural,dc,degree}};
   return {status:'continue',trace:[],events:[event],changes:[{id:i.occurrenceId,type:UNSTABLE_EFFECT,source:i.action.definition.source,entityId:a.id,data:{itemId:binding.itemId,dice}}]};

@@ -4,7 +4,7 @@ import type {CastExecutionSelection} from './spellCastResources';
 import type {StrikeGeometry} from './atomicStrike';
 import {primitiveSpellRow} from './primitiveSpellBinding';
 import {resolveSpellArea} from './spellTargeting';
-import {compiledAllyTargets,primitiveEmanationTargets,withDirectedChannel} from './primitiveSpellRecipients';
+import {compiledAllyTargets,primitiveEmanationTargets,withDirectedChannel,type ChannelShape} from './primitiveSpellRecipients';
 import {planAtomicSaveTargets,planReviewedMultiAreaCast} from './atomicSpellTargetPlan';
 import {inTuneOrigin} from './spellshapeRiders';
 import {shapeSpell,spellshapeKind,type SpellshapeChoice} from './spellshapes';
@@ -45,14 +45,14 @@ export function compiledMultiAreaSpellRequest(id:string,selection:CastExecutionS
  return {...request,choices:{...request.choices,areaAims:aims.map(a=>({x:a.x,y:a.y}))}};
 }
 /** Rebuild the affected roster from geometry and an optional owned exclusion policy. */
-export function compiledEmanationSpellRequest(id:string,selection:CastExecutionSelection,state:readonly Combatant[],spell:SpellEntry,g:StrikeGeometry,excluded?:readonly string[],directedChannel?:{x:number;y:number}):ActionRequest|undefined{
+export function compiledEmanationSpellRequest(id:string,selection:CastExecutionSelection,state:readonly Combatant[],spell:SpellEntry,g:StrikeGeometry,excluded?:readonly string[],directedChannel?:ChannelShape):ActionRequest|undefined{
  const caster=state.find(a=>a.id===selection.actorId),raw=caster&&primitiveSpellRow(spell,caster,selection.actionCost,selection.programChoice);
  const profile=raw&&caster&&directedChannel?withDirectedChannel(raw,caster,directedChannel):raw;
  if(!caster||!profile?.emanation)return;
  const ids=primitiveEmanationTargets(state,caster,profile,g,excluded);
  if(!ids?.length)return;
  const base=compiledEffectSpellRequest(id,selection,ids);
- const request=directedChannel?{...base,choices:{...base.choices,directedChannel:{x:directedChannel.x,y:directedChannel.y}}}:base;
+ const request=directedChannel?{...base,choices:{...base.choices,directedChannel:typeof directedChannel==='string'?directedChannel:{x:directedChannel.x,y:directedChannel.y}}}:base;
  return excluded===undefined?request:{...request,choices:{...request.choices,areaExcludedIds:[...excluded]}};
 }
 /** Every ally the benefit reaches. The caster chooses only a cone's direction. */
