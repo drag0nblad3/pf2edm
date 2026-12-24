@@ -1,3 +1,4 @@
+import {isDirgeHarm} from '../spellcasting/necromancerAcquisition';
 import {lowerChosenDirection} from '../../compendium/primitiveDirectionChoice';
 import {hasPrimitiveOwnedConditionTiming} from '../../compendium/primitiveConditionTiming';
 import type {Combatant,SpellEntry} from '../../../types/pf2e';
@@ -44,7 +45,7 @@ export function primitiveSpellRow(spell:SpellEntry,caster:Combatant,cost:number,
  if(!row||!hit||hit.sourceId!==row.sourceId||spell.name!==row.name||spell.sourceBook!==row.publication||hit.src!==row.publication||hit.rm!==('legacy' in row&&row.legacy===true?0:1)||
   hit.r!==row.baseRank||(activation?cost!==activation.cost||spell.actions!==activation.cost:vital&&!touch?hit.a!=='1 to 3'||spell.actions!=='variable'||![1,2,3].includes(cost):allocated?hit.a!=='1 to 3'||spell.actions!=='variable'||![1,2,3].includes(cost):actionTargets?hit.a!=='1 to 3'||spell.actions!==cost:cost!==row.cost||String(cost)!==hit.a)||(vital?hit.rng!==(touch?'touch':'varies'):baseArea?(textualCone?!!hit.ar&&(hit.ar.t!==baseArea.type||hit.ar.v!==baseArea.value)||hit.rng!==row.rangeText:('contiguousSquares' in row&&row.contiguousSquares===4?!!hit.ar||baseArea.type!=='burst'||baseArea.value!==5:hit.ar?.t!==baseArea.type||hit.ar?.v!==baseArea.value)||(hit.rng??'')!==(baseArea.type==='burst'?row.rangeFt+' feet':'')):(hit.rng??'')!==('rangeText' in row?row.rangeText:row.rangeFt+' feet'))||(hit.tg??'')!==row.targetText||
   spell.ruleStatus==='custom'||spell.compiledEffect||spell.summonSubtype||spell.lightEffect&&!illuminationRow(row)||spell.conditionApplied&&!fortuneRow(row,spell.conditionApplied.name)||
-  !!spell.isFocus!==row.focus||!!spell.isCantrip!==row.cantrip||!row.focus&&!(row.traditions as readonly string[]).includes(spell.tradition)&&!grantOwned&&!innate||
+  !!spell.isFocus!==row.focus||!!spell.isCantrip!==row.cantrip||!row.focus&&!(row.traditions as readonly string[]).includes(spell.tradition)&&!grantOwned&&!innate&&!isDirgeHarm(caster,spell)||
   !Array.isArray(spell.traits)||[...spell.traits].sort().join('|')!==[...new Set([...row.traits,...(row.castTraits??[])])].sort().join('|')||[...hit.t].sort().join('|')!==[...row.traits].sort().join('|'))return;
  const rank=effectiveSpellRank(spell,caster.level),sized=baseArea&&primitiveAreaSize({...row,area:baseArea},rank),area=baseArea&&sized&&{...baseArea,value:sized.value},selected='castChoice' in row&&row.castChoice!==undefined;
  const secondaryRecipientId='secondaryRecipient' in row&&row.secondaryRecipient==='willing-ally'?programChoice:undefined;

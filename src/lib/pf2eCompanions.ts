@@ -526,15 +526,42 @@ const eidolonEvolutionRows=[
  {name:'Expanded Senses',id:'feats:rPzEnABFjkbOARiB',level:1},
  {name:'Amphibious Form',id:'feats:U6lS758rtYGR6aw9',level:2},
  {name:'Vibration Sense',id:'feats:TgYs2m9scSyEJwdr',level:4},
+ {name:'Energy Heart',id:'feats:0PCDkVnRxVqxsp9j',level:1},
+ {name:'Dual Energy Heart',id:'feats:XGZUjc9I3sjfniDg',level:4},
+ {name:'Ranged Combatant',id:'feats:oVSlTmdmho8ZQo2k',level:2},
+ {name:'Bloodletting Claws',id:'feats:lpG7ZXFDZygmkbH4',level:4},
 ] as const;
-export function nativeEidolonEvolutionStats(pc:CharacterSheet,comp:CompanionProfile):Pick<CompanionProfile,'speedFt'|'vision'>&Pick<Combatant,'senseRanges'|'alternateSpeeds'|'aquaticBreathing'|'traits'>{
+/** The player's saved choice when taking the feat. */
+export const ENERGY_HEART_TYPES=['Acid','Cold','Electricity','Fire'] as const;
+export const ENERGY_HEART_OPTIONS=['Primary','Secondary'].flatMap(a=>ENERGY_HEART_TYPES.map(t=>a+' attack: '+t));
+export const RANGED_COMBATANT_TYPES=['Acid','Bludgeoning','Cold','Electricity','Fire','Piercing','Slashing','Spirit','Vitality','Void'] as const;
+/** Energy Heart, Dual Energy Heart, Ranged Combatant and Bloodletting Claws. */
+function evolvedEidolonAttacks(level:number,comp:CompanionProfile,heart:string|undefined,second:string|undefined,ranged:string|undefined,claws:boolean):{weapons?:WeaponAttack[];resistances?:Combatant['resistances']}{
+ const [slot,type]=ENERGY_HEART_OPTIONS.some(o=>o===heart)?heart!.toLowerCase().split(' attack: '):[],other=type&&ENERGY_HEART_TYPES.some(t=>t===second&&t.toLowerCase()!==type)?second!.toLowerCase():undefined;
+ const shot=RANGED_COMBATANT_TYPES.some(t=>t===ranged)?ranged!.toLowerCase():undefined,preset=EIDOLON_PRESETS.find(p=>p.subtype.toLowerCase()===comp.subtype.toLowerCase());
+ if(!type&&!shot&&!claws)return {};
+ const weapons=comp.weapons.map((w,i)=>type&&i===(slot==='primary'?0:1)?{...w,damageType:type,traits:[...w.traits,...(other?['Versatile '+other]:[])]}:w).map(w=>{
+  if(!claws||w.isRanged||!['slashing','piercing'].includes(w.damageType))return w;
+  const item=level>=10?2:level>=2?1:0;
+  return {...w,critPersistentDamage:{formula:'1d6'+(item?'+'+item:''),type:'bleed'}};
+ });
+ const primary=comp.weapons[0];
+ if(shot&&preset&&primary)weapons.push({...primary,id:primary.id.replace(/-1$/,'-ranged'),name:'Ranged '+shot+' attack',attackBonus:primary.attackBonus-preset.strMod+preset.dexMod,damageDie:4,damageType:shot,
+  damageBonus:primary.damageBonus-preset.strMod+(preset.strMod>0?Math.floor(preset.strMod/2):preset.strMod),isRanged:true,rangeIncrementFt:30,traits:['Magical','Propulsive','Unarmed']});
+ const half=Math.max(1,Math.floor(level/2));
+ return {weapons,...(type?{resistances:[type,...(other?[other]:[])].map(t=>({type:t,value:half}))}:{})};
+}
+export function nativeEidolonEvolutionStats(pc:CharacterSheet,comp:CompanionProfile):Pick<CompanionProfile,'speedFt'|'vision'>&Pick<Combatant,'senseRanges'|'alternateSpeeds'|'aquaticBreathing'|'traits'|'resistances'>&{weapons?:WeaponAttack[]}{
  const base={speedFt:comp.speedFt,vision:comp.vision};
  if(pc.source!=='builder'||pc.className!=='Summoner'||comp.kind!=='eidolon'||comp.eidolonArmorBase?.version!=='native-eidolon-ac-v1'||pc.companions?.filter(c=>c.kind==='eidolon').length!==1)return base;
- const has=(row:typeof eidolonEvolutionRows[number])=>pc.level>=row.level&&!isDniFeat(row.name,row.id)&&pc.feats.some(f=>f.category==='Class'&&!!f.slot&&f.level>=row.level&&f.level<=pc.level&&
- f.name.trim().toLowerCase()===row.name.toLowerCase()&&(!f.publishedFeatSourceId||f.publishedFeatSourceId===row.id)&&(!f.sourceLink||f.sourceLink.documentId===row.id));
+ const owned=(row:typeof eidolonEvolutionRows[number])=>pc.level>=row.level&&!isDniFeat(row.name,row.id)?pc.feats.find(f=>f.category==='Class'&&!!f.slot&&f.level>=row.level&&f.level<=pc.level&&
+ f.name.trim().toLowerCase()===row.name.toLowerCase()&&(!f.publishedFeatSourceId||f.publishedFeatSourceId===row.id)&&(!f.sourceLink||f.sourceLink.documentId===row.id)):undefined;
+ const has=(row:typeof eidolonEvolutionRows[number])=>!!owned(row);
+ const attacks=evolvedEidolonAttacks(pc.level,comp,owned(eidolonEvolutionRows[4])?.extra,owned(eidolonEvolutionRows[5])?.extra,owned(eidolonEvolutionRows[6])?.extra,has(eidolonEvolutionRows[7]));
  const speedFt=base.speedFt+(has(eidolonEvolutionRows[0])?10:0),expanded=has(eidolonEvolutionRows[1]),amphibious=has(eidolonEvolutionRows[2]),vibration=has(eidolonEvolutionRows[3]);
  // The native land-based presets have no independent aquatic base form.
  return {speedFt,vision:expanded?'darkvision':base.vision,
+  ...attacks,
   ...(expanded||vibration?{senseRanges:{...(expanded?{scent:30}:{}),...(vibration?{tremorsense:30,...(amphibious?{wavesense:30}:{})}:{})}}:{}),
   ...(amphibious?{alternateSpeeds:{swim:Math.min(speedFt,25)},aquaticBreathing:'amphibious' as const,traits:['amphibious']}: {})};
 }

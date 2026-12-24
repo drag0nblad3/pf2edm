@@ -42,6 +42,7 @@ import {
   type SocialKind,
   type SocialPlan,
 } from './nativeSocialChecks';
+import { afterComposition, socialStyle, socialStyleIssue } from './socialStyles';
 import { selectAncestryLuckRoll } from '../../ancestryReactions';
 import { AID_ASSURANCE_SKILLS } from './preparedAid';
 import { assuranceResult } from '../exploration/medicineFeats';
@@ -181,8 +182,17 @@ export function ordinaryEnjoyTheShowAvailable(state: readonly Combatant[], actor
   if (!shareCreatureLanguage(actor,target)) return false;
   return creatureDistanceFt(actor, target) <= 30 && !checkCreatureLine(actor, target, g!.tileMap, 30).blocked;
 }
-function socialAvailable(state: readonly Combatant[], kind: SocialKind, actorId: string, targetId: string, g: StrikeGeometry): boolean {
-  return kind === 'demoralize' ? ordinaryDemoralizeAvailable(state, actorId, targetId, g) : kind === 'feint' ? ordinaryFeintAvailable(state, actorId, targetId, g) : ordinaryEnjoyTheShowAvailable(state, actorId, targetId, g);
+/** How far a feat lets this Feint or Demoralize reach; undefined is the ordinary range. */
+const styleRangeFt = (actor: Combatant, choice?: SocialChoice) => (choice?.style === undefined ? undefined : socialStyle(choice.style)?.rangeFt(actor.weapons.find((w) => w.id === choice.weaponId)));
+/** Whether the board may offer this Feint or Demoralize now. */
+export function socialStyleAvailable(state: readonly Combatant[], actorId: string, targetId: string, choice: SocialChoice, g?: StrikeGeometry): string | undefined {
+  const actor = state.find((c) => c.id === actorId), target = state.find((c) => c.id === targetId), style = socialStyle(choice.style ?? '');
+  if (!actor || !target || !style || !g) return 'Choose an enemy';
+  if (style.afterComposition && !afterComposition(actor)) return 'Your most recent action must be casting a composition';
+  return socialStyleIssue(state, actor, target, style.kind, choice, g) ?? (socialAvailable(state, style.kind, actorId, targetId, g, choice) ? undefined : `You can't use ${style.name} on ${target.name} now`);
+}
+function socialAvailable(state: readonly Combatant[], kind: SocialKind, actorId: string, targetId: string, g: StrikeGeometry, choice?: SocialChoice): boolean {
+  return kind === 'demoralize' ? ordinaryDemoralizeAvailable(state, actorId, targetId, g, choice) : kind === 'feint' ? ordinaryFeintAvailable(state, actorId, targetId, g, choice) : ordinaryEnjoyTheShowAvailable(state, actorId, targetId, g);
 }
 export function ownsOneForAll(actor: Combatant): boolean {
   return actor.side === 'pc' && !actor.masterCombatantId && !!actor.feats?.some((f) => f.category === 'Class' && f.level <= actor.level && f.name.trim().toLowerCase() === 'one for all');
@@ -300,11 +310,12 @@ export function ordinaryDemoralizeAvailable(
   actorId: string,
   targetId: string,
   g?: StrikeGeometry,
+  choice?: SocialChoice,
 ): boolean {
   const actor = state.find((c) => c.id === actorId);
   const target = state.find((c) => c.id === targetId);
   if (!commonActorReady(actor, g) || !target) return false;
-  return ordinaryDemoralizeTarget(actor, target, g!.tileMap);
+  return ordinaryDemoralizeTarget(actor, target, g!.tileMap, actor ? styleRangeFt(actor, choice) : undefined);
 }
 
 export function ordinaryFeintAvailable(
@@ -312,6 +323,7 @@ export function ordinaryFeintAvailable(
   actorId: string,
   targetId: string,
   g?: StrikeGeometry,
+  choice?: SocialChoice,
 ): boolean {
   const actor = state.find((c) => c.id === actorId);
   const target = state.find((c) => c.id === targetId);
@@ -321,6 +333,8 @@ export function ordinaryFeintAvailable(
   if (!Number.isFinite(actor.skills?.deception) && enemyUnlistedSkillBase(actor, 'deception') === undefined) return false;
   if (!Number.isFinite(target.perception)) return false;
   if (unseenStateFor(target, actor) === 'undetected') return false;
+  const styled = styleRangeFt(actor, choice);
+  if (styled !== undefined) return creatureDistanceFt(actor, target) <= styled && !checkCreatureLine(actor, target, g!.tileMap, styled).blocked;
   const reach = bestMeleeReachFt(actor);
   return withinCreatureReach(actor, target, reach) && !checkCreatureLine(actor, target, g!.tileMap, reach, true).blocked;
 }
@@ -411,7 +425,7 @@ export function applyOrdinaryTacticalChange(
       const natural = data.natural;
       const fortune = data.fortune;
       if (!target || !choice || (fortune !== undefined && !validFortune(fortune))) throw Error('Invalid ' + kind + ' receipt');
-      const available = socialAvailable(state, kind, actor.id, target.id, g);
+      const available = socialAvailable(state, kind, actor.id, target.id, g, choice);
       const recordedAid = data.aid as { aiderId?: unknown; natural?: unknown } | undefined;
       const plan = available ? planSocialCheck(state, actor, target, kind, choice, g, recordedAidDie(recordedAid?.natural)) : undefined;
       if (!plan || !sameAid(plan, data.aid)) throw Error(kind + ' eligibility changed');
@@ -583,7 +597,7 @@ function socialResult(i: EffectInvocation, plan: SocialPlan, natural: number | n
 }
 
 export function createOrdinaryTacticalHandler(g: StrikeGeometry): EffectHandler<Combatant[]> {
-  function read(state: readonly Combatant[], i: EffectInvocation) {
+  function read(state: readonly Combatant[], i: EffectInvocation, paid = true) {
     const c = i.action.context;
     const d = ordinaryTacticalDefinitions.find((def) => def.id === c.actionId);
     if (
@@ -602,7 +616,7 @@ export function createOrdinaryTacticalHandler(g: StrikeGeometry): EffectHandler<
     const targetId = c.targetIds[0];
     const ok =
       kind === 'demoralize' || kind === 'feint' || kind === 'enjoy-the-show'
-        ? Boolean(targetId && socialAvailable(state, kind, c.actorId, targetId, g))
+        ? Boolean(targetId && socialAvailable(state, kind, c.actorId, targetId, g, readSocialChoice(c.facts['social.choice'])))
           : kind === 'take-cover'
             ? ordinaryTakeCoverAvailable(state, c.actorId, g)
             : kind === 'hide'
@@ -614,6 +628,7 @@ export function createOrdinaryTacticalHandler(g: StrikeGeometry): EffectHandler<
     const actor = state.find((u) => u.id === c.actorId)!;
     const target = targetId ? state.find((u) => u.id === targetId) : undefined;
     if (isSocial(kind) && (!target || !socialPlanFor(state, c, kind, actor, target, g))) return undefined;
+    if (isSocial(kind) && socialStyle(readSocialChoice(c.facts['social.choice'])?.style ?? '')?.afterComposition && !afterComposition(actor, paid)) return undefined;
     if (kind === 'aid' && (d.id === ONE_FOR_ALL ? !ownsOneForAll(actor) || c.facts['aid.assurance'] !== undefined : aidAssuranceChoice(actor, c.facts['aid.assurance']) === false)) return undefined;
     return { c, d, kind, actor, target };
   }
@@ -621,7 +636,7 @@ export function createOrdinaryTacticalHandler(g: StrikeGeometry): EffectHandler<
   return {
     type: ORDINARY_TACTICAL,
     validate(state, i) {
-      return read(state, i)
+      return read(state, i, false)
         ? []
         : [{ code: 'ordinary-tactical-unavailable', ruleId: i.effect.id, message: 'Tactical action or target unavailable' }];
     },

@@ -1,3 +1,4 @@
+import {spendNextAttackHelp} from '../combat/nextAttack';
 import {applyVitalityRider,VITALITY_RIDER} from './vitalityRiders';
 import {settleEquipmentHp} from '../resolution/equipmentDurability';
 import {CHAMPION_REACTION_CHANGE,applyChampionReactionChange} from './championStrikeReaction';
@@ -76,7 +77,7 @@ import {WORN_REACTION_SPEND,applyWornReactionSpend} from './wornUses';
 import {spendCombatReaction} from './combatReactionDebit';
 import {ownedStrikeFocusReroll} from '../imports/archetypeGrants';
 import {consumeWhispersOfWeakness} from '../../oracleClass';
-import {consumeFeintAttackEffects,consumeOverextendingFeint} from './feintAttackEffects';
+import {recordSwordAndPistol,consumeFeintAttackEffects,consumeOverextendingFeint} from './feintAttackEffects';
 import {FORCED_STEP_EFFECT,applyPikeForcedStep} from './bosunPike';
 import {spendGuardBolt} from './guardWeapons';
 import {spendPublishedReloadRound} from './publishedReloadStock';
@@ -212,6 +213,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
    if(!a||a.turnSourceUses?.includes(change.source.id))throw Error('Already used this turn');
    return state.map(c=>c.id===a.id?{...c,turnSourceUses:[...c.turnSourceUses??[],change.source.id]}:c);
  }
+ if(change.type==='strike.recharge-spellstrike')return state.map(c=>c.id===change.entityId?{...c,spellstrikeSpent:false}:c);
  if(change.type==='strike.flourish'){
    const a=state.find(c=>c.id===change.entityId);
    if(!a||a.flourishUsed)throw Error('Flourish already used');
@@ -277,6 +279,11 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
     if(typeof targetId!=='string'||typeof investigatorId!=='string')throw Error('Invalid Shared Stratagem receipt');
     return state.map(c=>c.id===change.entityId?recordSharedStratagem(c,targetId,investigatorId):c);
   }
+  if(change.type==='strike.sword-and-pistol'){
+    const {targetId,opening}=d;
+    if(typeof targetId!=='string'||opening!=='next-melee'&&opening!=='next-ranged')throw Error('Invalid Sword and Pistol receipt');
+    return state.map(c=>c.id===change.entityId?recordSwordAndPistol(c,targetId,opening):c);
+  }
   if(change.type==='strike.consume'){
    return state.map(c=>c.id===change.entityId?{...consumeStumblingOpening(consumeFeintAttackEffects(c,String(d.targetId),d.ranged===false),String(d.targetId),c.weapons.find(w=>w.id===d.weaponId)),...(c.chargeStrike?{chargeStrike:undefined}:{}),...(c.lastRideFt?{lastRideFt:0}:{}),
      conditions:consumeWhispersOfWeakness((c.weapons.some(w=>w.id===d.weaponId&&isReviewedWispShock(c,w))?revealWispShock(c,removeCondition(removeCondition(c.conditions,'Sure Strike'),'Aided').filter(k=>k.name!=='Hidden'&&k.name!=='Undetected')):removeCondition(removeCondition(c.conditions,'Sure Strike'),'Aided').filter(k=>k.name!=='Hidden'&&k.name!=='Undetected')),String(d.targetId)),
@@ -312,6 +319,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
      const c=original.id===change.entityId&&hitTarget?consumeSuccessfulStrikeRiders(original,hitTarget,original.weapons.find(w=>w.id===d.weaponId)):original;
      if(c.id===change.entityId)return {...c,conditions:consumeMonsterHunterReward(removeCondition(c.side==='pc'?consumeGuidance(consumeCriticalCooperation(c,String(d.targetId))):c.conditions,'Taking Cover'),'Monster Hunter',String(d.targetId)),
        targetsAttackedThisTurn:d.ordinary===true?[...new Set([...(c.targetsAttackedThisTurn??[]),String(d.targetId)])]:c.targetsAttackedThisTurn,
+       ...(c.side==='pc'&&d.ordinary===true?{lastActionStrike:{targetId:String(d.targetId),weaponId:String(d.weaponId),hit:d.hit===true}}:{}),
        ...(c.side==='enemy'&&d.ordinary===true?{lastStrikeHit:d.hit===true?{targetId:String(d.targetId),weaponId:String(d.weaponId)}:undefined}:{})};
      if(c.id===d.targetId){const next=consumeOverextendingFeint(c,change.entityId);const conditions=d.ranged===true?next.conditions:next.conditions.filter(k=>!(k.consumeOnAttack&&k.vsId===change.entityId));return {...next,conditions:consumeMonsterHunterReward(conditions,'Monster Warden',change.entityId)};}
      return c;
@@ -377,8 +385,10 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
   }
   if(change.type==='strike.consume-draft-assist')return state.map(c=>c.id===change.entityId&&c.supportEffectKey==='draft_assist'?{...c,supportBenefitActive:false}:c);
   if(change.type==='strike.consume-defense')return state.map(c=>c.id===change.entityId?consumeArmedDefense(c,'magical-attack'):c);
-  if(change.type==='strike.assisting-shot-consume'){
-    return state.map(c=>c.id===change.entityId?{...c,conditions:c.conditions.filter(k=>k.name!=='Assisting Shot'||k.sourceId===d.actorId)}:c);
+  if(change.type==='strike.next-attack-spent'){
+    const attacker=state.find(c=>c.id===d.actorId);
+    if(!attacker)throw Error('Invalid next attack receipt');
+    return state.map(c=>c.id===change.entityId?spendNextAttackHelp(c,attacker):c);
   }
   if(change.type==='strike.condition'){
    const condition=d.condition as unknown as ConditionInstance;

@@ -1,3 +1,4 @@
+import {thrallSanctification} from '../integration/thrallLifecycle';
 import {pilgrimTokenInitiativePriority} from '../exploration/pilgrimToken';
 import {applyAfterYou} from '../integration/swashbucklerReactions';
 import {chosenInitiativeCircumstance,applyHappenedBefore,applySwaggeringPanache,applyFavoredPrey} from '../integration/initiativeFreeActions';
@@ -83,6 +84,11 @@ export type {EncounterInitResult} from './encounterInitResult';
 
 export { attackProfRankFor, hasCritSpecializationFor } from './encounterPartyFacts';
 
+/** Sanctification chosen with the class, or granted by The Hallowed Dead or The Unholy Dead. */
+const characterSanctification=(pc:CharacterSheet):string[]=>{
+ const dead=thrallSanctification({side:'pc',className:pc.className,level:pc.level,feats:pc.feats});
+ return pc.sanctification==='Holy'?['holy']:pc.sanctification==='Unholy'?['unholy']:dead?[dead]:[];
+};
 export function initializeEncounterWithExploration(
   party: CharacterSheet[],
   encounter: CombatEncounterData,
@@ -328,7 +334,7 @@ export function initializeEncounterWithExploration(
       playerAncestry: pc.ancestry,
       playerHeritage: pc.heritage,
       // A sanctified character gains the holy or unholy trait (Player Core).
-      traits:[...versatileActorTraits(pc.ancestry,pc.heritage,pc.ancestryTraits??ancestrySourceFacts(pc.ancestry)?.traits??[]),...(pc.sanctification==='Holy'?['holy']:pc.sanctification==='Unholy'?['unholy']:[])],
+      traits:[...versatileActorTraits(pc.ancestry,pc.heritage,pc.ancestryTraits??ancestrySourceFacts(pc.ancestry)?.traits??[]),...characterSanctification(pc)],
       voidHealing:versatileHeritage(pc.heritage)?.voidHealing===true&&versatileHeritageAllowed(pc.ancestry,pc.heritage),
       ...(pc.ancestryManualReview?.length?{manualReview:[...pc.ancestryManualReview]}:{}),
       versatileChoices:resolveVersatileChoices(pc.heritage,pc.feats,pc.versatileChoices).choices,
@@ -453,7 +459,7 @@ export function initializeEncounterWithExploration(
         if(comp.stabled&&comp.kind==='animal_companion')continue;
         const pos = findOpenTileNear(spawn.x, spawn.y, encounter, tileMap, combatants, Math.max(encounter.gridWidth,encounter.gridHeight), comp.size);
         const isEidolon = comp.kind === 'eidolon';
-        const evolution=nativeEidolonEvolutionStats(pc,comp);
+        const {weapons:evolvedWeapons,...evolution}=nativeEidolonEvolutionStats(pc,comp);
         const familiarStats=comp.kind==='familiar'?familiarOwnerStatistics(comp,pc):undefined;
         const sharedSaveProof=wornSaveAcquisitions.get(`comb-comp-${comp.id}`);
         const sharedResilient=sharedSaveProof?.resilient??0;
@@ -485,7 +491,7 @@ export function initializeEncounterWithExploration(
           wornSaveState:sharedSaveProof?{resilient:sharedResilient,sourceIds:[]}:undefined,
           wornSaveAcquisition:sharedSaveProof,
           skills: familiarStats?.skills ?? Object.fromEntries(Object.entries(comp.skills).map(([key,value])=>[key,value+(sharedSkills?.included[key as SkillKey]??0)])),
-          weapons: comp.weapons.map((w) => ({ ...w, loaded: true, ...(steedTrait&&!w.traits.includes(steedTrait)?{traits:[...w.traits,steedTrait]}:{}) })),
+          weapons: (evolvedWeapons??comp.weapons).map((w) => ({ ...w, loaded: true, ...(steedTrait&&!w.traits.includes(steedTrait)?{traits:[...w.traits,steedTrait]}:{}) })),
           ...(steedTrait?{traits:[steedTrait]}:{}),
           hasReactiveStrike: false,
           hasShieldBlock: false,

@@ -29,6 +29,7 @@ import {actsOnOwnerTurn} from './constructCompanion';
 import {versatileStrikeDamageType} from '../traits/weaponProfile';
 import {EXPLODE} from './inventorInnovation';
 import {explodeIssue} from './inventorExplode';
+import {unstableBinding} from './inventorUnstable';
 import {TAUNT} from './guardianActions';
 import {CIRCLE_OF_SPIRITS} from './animistCircle';
 import {commanderTacticIds, commanderPrepared, commanderTacticBannerReady} from './commanderTactics';
@@ -79,7 +80,7 @@ import {WISP_DARK} from './wispVisibility';
 import {pairedActivityIds, pairedActionId} from './pairedActivities';
 import {STRIKE, EXACTING_STRIKE, HUNTERS_AIM, UNITED_ASSAULT, COMBAT_ASSESSMENT, BRUTISH_SHOVE, DRAGGING_STRIKE, SLEEK_REPOSITION, COMBAT_GRAB, ASSISTING_SHOT, VICIOUS_SWING, INTIMIDATING_STRIKE, LEECH_CLIP, SNAGGING_STRIKE, LUNGE_STRIKE} from './atomicStrike';
 import {RESTORATIVE_STRIKE,strikeVariantIds} from './strikeVariants';
-import {BESPELL_STRIKES} from './bespellStrikes';
+import {isBespellAction} from './bespellStrikes';
 import {finisherIds,RETREATING_FINISHER,retreatStepChoice} from './swashbucklerFinishers';
 import {openingMoveProfile, openingMoveDestination} from './gunslingerOpeningMove';
 import {TAP_INTO_BLOOD,tapIntoBloodStepFt} from './sorcererTapIntoBlood';
@@ -105,7 +106,7 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
     if(d.id===MOUNT&&typeof r.choices?.down==='boolean')facts.down=r.choices.down;
     if(d.id===RECOVER_CONDITION_INTERACT&&typeof r.choices?.applicationId==='string')facts['condition.interactApplicationId']=r.choices.applicationId;
     if(r.choices?.thrall!==undefined)facts['thrall.choice']=r.choices.thrall;
-    if(d.id===BESPELL_STRIKES){facts['bespell.weaponId']=r.choices?.weaponId??null;facts['bespell.damageType']=r.choices?.damageType??null;}
+    if(isBespellAction(d.id)){facts['bespell.weaponId']=r.choices?.weaponId??null;facts['bespell.damageType']=r.choices?.damageType??null;}
     if(combatRepairIds.includes(d.id))facts['repair.assured']=r.choices?.assured===true;
     if((d.id===BATTLE_MEDICINE||d.id===DOCTORS_VISITATION)&&typeof r.choices?.dc==='number'&&(r.choices?.assured===undefined||typeof r.choices.assured==='boolean')){facts['medicine.dc']=r.choices.dc;facts['medicine.assured']=r.choices?.assured===true;}
     if((d.id===TREAT_CONDITION||d.id===DOCTORS_CONDITION_VISIT||d.id===PREPARE_CONDITION)&&typeof r.choices?.conditionId==='string')facts['medicine.conditionId']=r.choices.conditionId;
@@ -178,6 +179,7 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
     if(d.id===CLEAR_DEBRIS){for(const k of ['x','y'] as const){const v=r.choices?.[k];if(typeof v==='number')facts['debris.'+k]=v;}}
     if(d.id===HEFT_CRATE){for(const key of ['crateX','crateY','x','y'] as const){const v=r.choices?.[key];if(typeof v==='number')facts['crate.'+key]=v;}}
     if(d.id===EXPLODE)facts['trait.unstableAvailable']=!explodeIssue(state,r.actorId,r.targetIds,geometry?.strike);
+    else if(d.traits.action?.some(t=>t.id==='unstable')){const user=state.find(c=>c.id===r.actorId);facts['trait.unstableAvailable']=!!user&&!!unstableBinding(state,user,geometry?.strike?.turnOwnerId);}
     if(d.id===TAUNT){if(r.choices?.tauntMode!==undefined)facts['guardian.tauntMode']=r.choices.tauntMode;const actor=actorFor(state,r.actorId);if(actor)facts['trait.raging']=hasCondition(actor,'Raging')&&!hasCondition(actor,'Moment of Clarity');}
     if(d.id===CIRCLE_OF_SPIRITS){
       if(typeof r.choices?.primaryApparition==='string')facts['animist.primary']=r.choices.primaryApparition;

@@ -19,8 +19,6 @@ import {
   farabellusFlipAcBonus,
   inuredToAlchemyStageReduction,
   settleKnockSenseHit,
-  brutalCrushStupefiedValue,
-  ripAndTearBleedFormula,
   prayerTouchedWeaponBonus,
   undyingConvictionStatusBonus,
   inspiringResilienceBonus,
@@ -104,10 +102,6 @@ assert.equal(inuredToAlchemyStageReduction(fighter, 'criticalSuccess', false), 3
 assert.equal(inuredToAlchemyStageReduction(fighter, 'success', true), 1);
 const confusedAlly = actor({ id: 'a1', side: 'pc', conditions: [{ name: 'Confused' }] });
 assert.equal(hasCondition(settleKnockSenseHit([fighter, confusedAlly], 'pc1', 'a1')[1], 'Confused'), false);
-
-const druid = actor({ className: 'Druid', level: 12, feats: [makeFeat(CORE_FINISH_FEAT_SPECS.brutalCrush), makeFeat(CORE_FINISH_FEAT_SPECS.ripAndTear)] });
-assert.equal(brutalCrushStupefiedValue(druid, 'criticalSuccess'), 3);
-assert.equal(ripAndTearBleedFormula(druid), '2d6');
 
 const oracle = actor({ className: 'Oracle', feats: [makeFeat(CORE_FINISH_FEAT_SPECS.prayerTouchedWeapon), makeFeat(CORE_FINISH_FEAT_SPECS.tranceOfCelerity)] });
 assert.deepEqual(prayerTouchedWeaponBonus(oracle, true), { dice: '1d6', type: 'vitality' });

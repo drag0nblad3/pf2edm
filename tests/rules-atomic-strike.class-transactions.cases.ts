@@ -1,3 +1,4 @@
+import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
 import {activateCompiledEffect as activateClassSaveClock,emptyCompiledEffects as emptyClassSaveClock,type CompiledEffectDefinition as ClassSaveClockDefinition} from '../src/lib/rules/effects/compiledEffects';
 import assert from 'node:assert/strict';
 import {hero,defensiveGeometry} from './rules-atomic-strike.core-reactions-checkpoints.cases';
@@ -194,6 +195,10 @@ for(const armor of [false,true]){
  assert.equal(dispatchCombatAction(start,{...request,targetIds:[foe.id]},0,g,{next:()=>.45}).snapshot.revision,0);
  const result=dispatchCombatAction(start,request,0,g,{next:()=>.45});
  assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route));
+ // Variable Core: the chosen type replaces fire, so a fire-immune foe is still hurt.
+ const cold={...inventor,feats:[...pc.feats,{...classifyImportedFeat('Variable Core','Class',1),extra:'Cold'}]},blast=(who:Combatant,immunity:string)=>dispatchCombatAction(initialCombatantSnapshot([who,{...foe,immunities:[immunity]},ally]),request,0,g,{next:()=>.45}).snapshot.state[1].currentHp;
+ assert.deepEqual([blast(inventor,'fire'),blast(cold,'cold')],[foe.currentHp,foe.currentHp]);
+ assert.ok(blast(cold,'fire')<foe.currentHp);
  assert.equal(result.snapshot.state[0].actionsRemaining,1);
  assert.ok(result.snapshot.state[1].currentHp<foe.currentHp&&result.snapshot.state[2].currentHp<ally.currentHp);
  assert.equal(result.snapshot.state[0].daily?.unstableInnovationItemId,itemId);

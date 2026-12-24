@@ -5,6 +5,9 @@ import {ownedBluntShot} from './inventorInnovation';
 import {normalizeTraits} from '../traits/traitRegistry';
 import {ownedPublishedRangedAuthority} from './strikeTraitAdmission';
 import {lookupEquipment} from '../../equipmentCompendium';
+import {strikeVariant} from './strikeVariants';
+
+const singleStrike=(actionId:string)=>actionId==='basic:strike'||!!strikeVariant(actionId);
 
 /** Positive owner-bound capability. No effect on unrelated packets, aliases
  * with unresolved parameters, property-rune damage or on-hit riders. The
@@ -39,11 +42,11 @@ export function concussiveAdmissionTraits(a:Combatant,w:WeaponAttack):readonly s
 }
 export function concussiveContextIssue(a:Combatant,w:WeaponAttack,mode:string,actionId:string,g:{legacyDynamicStrike?:boolean;reviewedStrikeRiders?:unknown;reviewedAuras?:unknown},individualDamageWindow=false):string|undefined{
  if(!normalizeTraits(w.traits,'weapon').inputs.some(t=>t.id==='concussive'))return;
- if(!ownedAlternative(a,w,[])||(mode!=='ordinary'&&!(mode==='subordinate'&&individualDamageWindow))||actionId!=='basic:strike'||g.legacyDynamicStrike||g.reviewedStrikeRiders||g.reviewedAuras)
+ if(!ownedAlternative(a,w,[])||(mode!=='ordinary'&&!(mode==='subordinate'&&individualDamageWindow))||!singleStrike(actionId)||g.legacyDynamicStrike||g.reviewedStrikeRiders||g.reviewedAuras)
   return 'Concussive requires an owned ordinary physical Strike';
 }
 export function bindStrikePhysicalDefense(actor:Combatant,w:WeaponAttack,packets:readonly DamagePacket[],context:DamageSourceContext|undefined,mode:string,actionId:string):DamageSourceContext|undefined{
- if((mode!=='ordinary'&&mode!=='subordinate')||actionId!=='basic:strike')return context;
+ if((mode!=='ordinary'&&mode!=='subordinate')||!singleStrike(actionId))return context;
  const alternate=ownedAlternative(actor,w,packets);
  return alternate?{...context,physicalDefenseAlternative:alternate,physicalDefenseWeaponId:w.id}:context;
 }
@@ -53,7 +56,8 @@ export function bindStrikePhysicalDefense(actor:Combatant,w:WeaponAttack,packets
 export function validateStrikePhysicalDefenseReceipt(state:readonly Combatant[],actorId:string,targetId:string,packets:readonly DamagePacket[],context?:DamageSourceContext){
  if(context?.physicalDefenseAlternative===undefined&&context?.physicalDefenseWeaponId===undefined)return;
  const a=state.find(c=>c.id===actorId),w=a?.weapons.find(v=>v.id===context?.physicalDefenseWeaponId);
- if(!a||!w||a.lastStrikeHit?.targetId!==targetId||a.lastStrikeHit.weaponId!==w.id||
+ const hit=a?.side==='pc'?a.lastActionStrike?.hit?a.lastActionStrike:undefined:a?.lastStrikeHit;
+ if(!a||!w||hit?.targetId!==targetId||hit.weaponId!==w.id||
     context?.physicalDefenseAlternative===undefined||ownedAlternative(a,w,packets)!==context.physicalDefenseAlternative)
   throw Error('Invalid Strike physical defense authority');
 }

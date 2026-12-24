@@ -1,3 +1,4 @@
+import {nextAttackOffGuard} from './nextAttack';
 import {containedById} from '../effects/internalContainment';
 import {clingingHolderOffGuard} from '../integration/clingingAttachment';
 import {publishedAllAroundVision} from '../integration/monsterAllAroundVision';
@@ -136,7 +137,7 @@ export function isOffGuardAgainst(target: Combatant, attacker: Combatant | null,
   // only the archetype grant and legacy class sheets resolve natively here.
   const surprise=!!attacker&&!denies&&(!hasLinkedSurpriseAttack(attacker)||!!ownedArchetypeGrant(attacker,'assassinSurprise'))&&surpriseAttackApplies(attacker,target);
   const screech=allCombatants.some(c=>c.supportBenefitActive && c.screechTargetIds?.includes(target.id));
-  const offGuard=!!attacker&&containedById(attacker)===target.id||screech||clingingHolderOffGuard(target,allCombatants)||flanked||hidden||surprise||!!attacker&&soloDancerOffGuard(attacker,target,allCombatants)||!!attacker&&meleeAttack&&pincerAttackOffGuard(target,attacker,allCombatants)||!!attacker&&publishedEnemyOffGuard(attacker,target,allCombatants,names,denies)||!!attacker&&callowMayOffGuard(attacker,target)||!!attacker&&(mastermindOffGuard(attacker,target.id)||unbalancingBlowOffGuard(attacker,target.id))||!!attacker&&meleeAttack&&scoundrelFeintOffGuard(target.id,attacker,allCombatants)||!!attacker&&feintAttackOffGuard(target,attacker,meleeAttack)||!!attacker&&ownedAttackTargetOffGuard(attacker,target.id,names,undefined,{owner:attacker,target,initiativeOrder:allCombatants,deniesSurprise:denies,nativeSoloDancerAuthority:true,nativeAssassinSurpriseAuthority:true})||names.has('off-guard')||names.has('climbing')&&!ownsSureFeet(target);
+  const offGuard=!!attacker&&!denies&&nextAttackOffGuard(target,attacker)||!!attacker&&containedById(attacker)===target.id||screech||clingingHolderOffGuard(target,allCombatants)||flanked||hidden||surprise||!!attacker&&soloDancerOffGuard(attacker,target,allCombatants)||!!attacker&&meleeAttack&&pincerAttackOffGuard(target,attacker,allCombatants)||!!attacker&&publishedEnemyOffGuard(attacker,target,allCombatants,names,denies)||!!attacker&&callowMayOffGuard(attacker,target)||!!attacker&&(mastermindOffGuard(attacker,target.id)||unbalancingBlowOffGuard(attacker,target.id))||!!attacker&&meleeAttack&&scoundrelFeintOffGuard(target.id,attacker,allCombatants)||!!attacker&&feintAttackOffGuard(target,attacker,meleeAttack)||!!attacker&&ownedAttackTargetOffGuard(attacker,target.id,names,undefined,{owner:attacker,target,initiativeOrder:allCombatants,deniesSurprise:denies,nativeSoloDancerAuthority:true,nativeAssassinSurpriseAuthority:true})||names.has('off-guard')||names.has('climbing')&&!ownsSureFeet(target);
   return { offGuard, flanked };
 }
 

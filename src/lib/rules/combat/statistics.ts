@@ -387,9 +387,14 @@ export function getEffectiveAttackBonus(
 export function songOfStrengthModifiers(c:Pick<Combatant,'conditions'>):NumericModifier[]{
  return c.conditions.some(e=>e.name==='Song of Strength')?[{source:'song-of-strength',type:'status',value:1}]:[];
 }
+const maneuverPenalties=(c:Combatant,action:'disarm'|'grapple'|'reposition'|'shove'|'trip'):NumericModifier[]=>c.conditions.flatMap(k=>{
+ const value=k.maneuverPenalties?.[action];
+ return value?[{source:k.name,type:'circumstance' as const,value}]:[];
+});
 export function resolveAthleticsDefenseDC(c:Combatant,save:'fortitude'|'reflex',action?:'grapple'):number{
  return 10+resolveEffectiveSave(c,save,[
    ...heritageManeuverDefense(c,action??''),
+   ...(action?maneuverPenalties(c,action):[]),
    ...(action?ownedCheckModifiers(c,{kind:'defense',statistic:save,action}):[]),
    ...songOfStrengthModifiers(c),
    ...(save==='fortitude'&&ownedArchetypeGrant(c,'wrestler')?[{source:'feats:5npovgLMUlvtot2J',type:'circumstance' as const,value:2}]:[])
@@ -408,6 +413,7 @@ export function maneuverDefenseDC(c:Combatant,save:'fortitude'|'reflex',action:'
    ...stanceManeuverDefense(c,save,action),
    ...timedConsumableManeuverDefense(c.conditions,save,action),
    ...heritageManeuverDefense(c,action),
+   ...maneuverPenalties(c,action),
    ...ownedCheckModifiers(c,{kind:'defense',statistic:save,action}),
    ...songOfStrengthModifiers(c)
  ],undefined,undefined,undefined,{defenseDC:true,forcedMovement:action==='shove'||action==='reposition',inflictsProne:action==='trip'}).total;

@@ -4,6 +4,7 @@ import type {EffectInvocation} from '../core/effectRegistry';
 import type {MovementPath} from './movementWindows';
 import {planGroundMovement,projectGroundMove,type GroundGeometry} from './groundMovement';
 import {combatReactionEligible,spendCombatReaction} from './combatReactionDebit';
+import {rangerPreyActive} from '../../playerRules';
 import {acquiredClassFeat} from '../../playerClassFeatOwnership';
 import {withinCreatureReach} from '../combat/gridGeometry';
 import {meleeReachFt} from '../combat/sizeEffects';
@@ -24,7 +25,7 @@ export const NO_ESCAPE='movement.no-escape-stride';
  * One table: trigger start (within reach or adjacent), where the Stride must
  * end, and whether the Stride ignores the triggering creature's reactions. */
 type PursuitProfile={actionId:string;source:{id:string;kind:'feat';name:string};action:{id:string;traits:string[]};
- owns:(a:Combatant)=>boolean;ready:(a:Combatant)=>boolean;rangeFt:(a:Combatant)=>number;ignoreMoverReactions?:boolean};
+ owns:(a:Combatant)=>boolean;ready:(a:Combatant)=>boolean;rangeFt:(a:Combatant)=>number;/** A limit on whose movement triggers it. */against?:(a:Combatant,mover:Combatant)=>boolean;ignoreMoverReactions?:boolean};
 const ordinary=(a:Combatant)=>!a.defeated&&a.currentHp>0&&!a.mountedOnId&&!a.mountedRiderId&&!a.masterCombatantId&&!a.companionKind;
 export const ownsNoEscape=(a:Combatant)=>acquiredClassFeat(a,'barbarian','no escape',2);
 export function noEscapeReachFt(a:Combatant){
@@ -38,11 +39,14 @@ export const PURSUIT_PROFILES:readonly PursuitProfile[]=[
  // Stride, ending adjacent to it; the move doesn't trigger that foe's reactions.
  {actionId:'reaction:reactive-pursuit',source:{id:'feats:VVsYBmVi2E1u9E5Z',kind:'feat',name:'Reactive Pursuit'},action:{id:'stride',traits:['move']},
   owns:a=>acquiredClassFeat(a,'rogue','reactive pursuit',4),ready:()=>true,rangeFt:()=>5,ignoreMoverReactions:true},
+ // Relentless Stalker (ranger 2): hunted prey next to you moves away; Stride, staying adjacent.
+ {actionId:'reaction:relentless-stalker',source:{id:'feats:e9NcDk6ds5YebGvb',kind:'feat',name:'Relentless Stalker'},action:{id:'stride',traits:['move']},
+  owns:a=>acquiredClassFeat(a,'ranger','relentless stalker',2),ready:()=>true,against:(a,mover)=>rangerPreyActive(a,mover.id),rangeFt:()=>5},
 ];
 const profileFor=(actionId:string)=>PURSUIT_PROFILES.find(p=>p.actionId===actionId);
 const profileBySource=(id:string)=>PURSUIT_PROFILES.find(p=>p.source.id===id);
 function eligible(p:PursuitProfile,a:Combatant,mover:Combatant){
- return a.id!==mover.id&&a.side!==mover.side&&ordinary(a)&&ordinary(mover)&&p.owns(a)&&p.ready(a)&&combatReactionEligible(a,p.action);
+ return a.id!==mover.id&&a.side!==mover.side&&ordinary(a)&&ordinary(mover)&&p.owns(a)&&p.ready(a)&&(!p.against||p.against(a,mover))&&combatReactionEligible(a,p.action);
 }
 function options(p:PursuitProfile,state:readonly Combatant[],moverId:string,reactorId:string,g:GroundGeometry){
  const mover=state.find(a=>a.id===moverId),a=state.find(c=>c.id===reactorId);
