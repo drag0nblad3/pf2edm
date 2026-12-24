@@ -22,7 +22,7 @@ export function applyOverdriveChange(state:readonly Combatant[],change:StateChan
 export function createOverdriveHandler(g:StrikeGeometry|undefined):EffectHandler<Combatant[]>{
  return {type:OVERDRIVE_EFFECT,validate(state,i){
   const ctx=i.action.context;
-  const issue=!g||ctx.instance?.mode!=='ordinary'||g.regeneration?.grants.length||g.legacyDynamicStrike?'Requires supported ordinary Overdrive transaction':overdriveIssue(state,ctx.actorId,g.turnOwnerId,{encounterId:g.encounter.id,round:g.round},g.tileMap);
+  const issue=!g||ctx.instance?.mode!=='ordinary'||g.regeneration?.grants.length?'Requires supported ordinary Overdrive transaction':overdriveIssue(state,ctx.actorId,g.turnOwnerId,{encounterId:g.encounter.id,round:g.round},g.tileMap);
   return issue?[{code:'overdrive-unavailable',ruleId:OVERDRIVE,message:issue,source}]:[];
  },begin(state,i,random){
   if(!g)throw Error('Missing Overdrive geometry');

@@ -46,7 +46,7 @@ export function applyWeaponParryChange(state:readonly Combatant[],change:StateCh
  * synthesize held hands or inspect hidden target defenses. */
 export function chooseEnemyWeaponParry(a:Combatant,distanceFt:number,geometry:GroundGeometry|undefined,mindless:boolean){
  const g=geometry?.strike;
- if(a.side!=='enemy'||mindless||!g||g.turnOwnerId!==a.id||g.legacyDynamicStrike||
+ if(a.side!=='enemy'||mindless||!g||g.turnOwnerId!==a.id||
     g.regeneration?.grants.length||a.actionsRemaining!==1||a.attacksThisTurn<2||
     !Number.isFinite(distanceFt)||distanceFt>15||weaponParryAC(a).length)return;
  return a.weapons.find(w=>permitted(a,w.id));

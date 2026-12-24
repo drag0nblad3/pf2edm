@@ -477,7 +477,7 @@ export function createStrikeWindows(geometry:StrikeGeometry){
      if(!instance||instance.mode!=='ordinary'||action.definition.source.kind!=='spell'||!action.context.targetIds.includes(targetId))throw Error('Invalid spell attack response owner');
      const input:StrikeInput={instance,targetId,weaponId:''};
      const trigger:RuleEvent={id:occurrenceId+':ally-attacked',transactionId:instance.rootId,type:'check.after',actorId:instance.actorId,actionId:instance.actionId,targetIds:[targetId],instance,data:{window:'ally-attacked',kind:'spell-attack',responsePolicy:'first-accepted'}};
-     const available=geometry.defensiveWindows&&!geometry.legacyDynamicStrike&&!geometry.reviewedAuras&&!geometry.reviewedStrikeRiders&&!geometry.regeneration?.grants.length&&defensiveCandidates(state,trigger,geometry).length;
+     const available=geometry.defensiveWindows&&!geometry.reviewedAuras&&!geometry.reviewedStrikeRiders&&!geometry.regeneration?.grants.length&&defensiveCandidates(state,trigger,geometry).length;
      return available?run(state,action,random,{status:'window',event:trigger,continuation:json({kind:'dutiful-retaliation',input}),changes:[],events:[],trace:[]}):{status:'continue' as const,changes:[],events:[],trace:[]};
    },
    /** Parent-owned combined damage: never re-enter attack checks or payment. */

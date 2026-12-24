@@ -27,7 +27,7 @@ import { hamperingStanceDifficultKeys } from '../src/lib/rules/combat/hamperingS
 import { consumeNextSaveModifiers, nextSaveModifiers } from '../src/lib/rules/integration/monsterHunter';
 import { getEnemyKnowledge } from '../src/lib/rules/combat/enemyDeduction';
 import { activeThermalNimbusMode } from '../src/lib/rules/integration/kineticistAuraJunctions';
-import { marshalAuraRadiusFt } from '../src/lib/rules/integration/marshalFollowups';
+import { INSPIRING_STANCE_ACTION_ID, marshalAuraRadiusFt } from '../src/lib/rules/integration/marshalFollowups';
 import { renewPlantedBannerTempHp } from '../src/lib/rules/integration/classFeatsL4NonCoreMartial';
 import { IMPLEMENT_HAND_ID, implementHeld } from '../src/lib/rules/integration/thaumaturge';
 import { MIRRORS_REFLECTION, mirrorSettleSpace, mirrorSpace, settleReflection } from '../src/lib/rules/effects/mirrorSelf';
@@ -35,6 +35,8 @@ import { canPlaceFootprint } from '../src/lib/rules/combat/gridGeometry';
 import { resolveSpellArea, spellAreaTargets } from '../src/lib/rules/integration/spellTargeting';
 import { applyLegacyMovementPlacement } from '../src/lib/rules/combat/legacyBoardMovement';
 import { settleTurnBoundary } from '../src/lib/rules/integration/turnBoundary';
+import { projectStrikeState } from '../src/lib/rules/integration/combatReadProjection';
+import { auraSaveModifiers } from '../src/lib/rules/integration/commanderBannerAura';
 import { unleashPsyche } from '../src/lib/rules/integration/psychicPsyche';
 
 const specFor = (name: string) => L4_CLASS_FEAT_ACTION_SPECS.find((s) => s.name === name)!;
@@ -256,6 +258,25 @@ for (const s of L4_CLASS_FEAT_ACTION_SPECS) denied([actor({}), foe, ally], s.nam
   const scared = actor({ ...ally, conditions: [{ name: 'Frightened', value: 2, sourceId: 'foe', effectSave: { save: 'will', dc: 18, traits: ['mental', 'fear'] } }] });
   const roused = run([commander, scared], "Banner's Inspiration", [], { answer: 'Ally: no new save' });
   assert.equal(getConditionValue(roused.other('ally'), 'Frightened'), 1);
+}
+// A marshal's aura and Bless reach every native roll, not only the board's old Strike.
+{
+  const blade = { id: 'blade', name: 'Longsword', attackBonus: 12, damageDice: 1, damageDie: 8, damageBonus: 4, damageType: 'slashing', traits: [], isRanged: false, weaponCategory: 'martial' } as never;
+  const marshal = actor({ id: 'marshal', x: 5, y: 6, feats: [{ id: 'm', name: 'Marshal Dedication', category: 'Archetype', level: 2, summary: '', ruleStatus: 'resolved', publishedFeatSourceId: 'feats:MYzRfNExDYp25rro' }] });
+  const inspiring = { ...marshal, stanceState: { active: { id: INSPIRING_STANCE_ACTION_ID, effectIds: [] } } } as unknown as Combatant;
+  const striker = actor({ weapons: [blade] });
+  const bonus = (others: Combatant[]) => {
+    const g = geometry('actor');
+    const attacker = projectStrikeState([striker, foe, ...others], g.tileMap)[0];
+    return attacker.conditions.map((c) => c.name).sort().join();
+  };
+  const caster = { ...ally, id: 'caster', conditions: [{ name: 'Bless Aura' as const, durationRounds: 10 }] };
+  assert.equal(bonus([marshal]), 'Marshal Aura');
+  assert.equal(bonus([inspiring, caster]), 'Blessed,Inspiring Marshal Aura,Marshal Aura');
+  assert.equal(bonus([{ ...inspiring, x: 11, y: 11 }]), '');
+  const view = { encounter, tileMap, lightSources: [], darknessZones: [] };
+  const saves = (source: Combatant, traits: string[]) => auraSaveModifiers([striker, source], striker, 'will', traits, view).length;
+  assert.deepEqual([saves(marshal, ['fear', 'mental']), saves(marshal, ['mental']), saves(inspiring, ['mental']), saves(inspiring, ['fire'])], [1, 0, 1, 0]);
 }
 // Mirror implement: two spaces at once
 {

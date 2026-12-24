@@ -40,9 +40,9 @@ export function concussiveAdmissionTraits(a:Combatant,w:WeaponAttack):readonly s
  if(!ownedAlternative(a,w,[]))return w.traits;
  return w.traits.filter(raw=>!normalizeTraits([raw],'weapon').inputs.some(t=>t.id==='concussive'&&t.status==='recognized'));
 }
-export function concussiveContextIssue(a:Combatant,w:WeaponAttack,mode:string,actionId:string,g:{legacyDynamicStrike?:boolean;reviewedStrikeRiders?:unknown;reviewedAuras?:unknown},individualDamageWindow=false):string|undefined{
+export function concussiveContextIssue(a:Combatant,w:WeaponAttack,mode:string,actionId:string,g:{reviewedStrikeRiders?:unknown;reviewedAuras?:unknown},individualDamageWindow=false):string|undefined{
  if(!normalizeTraits(w.traits,'weapon').inputs.some(t=>t.id==='concussive'))return;
- if(!ownedAlternative(a,w,[])||(mode!=='ordinary'&&!(mode==='subordinate'&&individualDamageWindow))||!singleStrike(actionId)||g.legacyDynamicStrike||g.reviewedStrikeRiders||g.reviewedAuras)
+ if(!ownedAlternative(a,w,[])||(mode!=='ordinary'&&!(mode==='subordinate'&&individualDamageWindow))||!singleStrike(actionId)||g.reviewedStrikeRiders||g.reviewedAuras)
   return 'Concussive requires an owned ordinary physical Strike';
 }
 export function bindStrikePhysicalDefense(actor:Combatant,w:WeaponAttack,packets:readonly DamagePacket[],context:DamageSourceContext|undefined,mode:string,actionId:string):DamageSourceContext|undefined{

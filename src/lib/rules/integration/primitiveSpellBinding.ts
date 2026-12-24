@@ -65,7 +65,7 @@ import {combatLightsForState} from './wispAbilities';
 import {validateSpellPoint} from './spellTargeting';
 import {primitiveLinkedRecipient} from './primitiveSpellRecipients';
 export {primitiveEmanationTargets,primitiveLinkedRecipient} from './primitiveSpellRecipients';
-import {hasLegacyDynamicEffects} from './combatReadProjection';
+import {blessAttackModifiers} from './combatReadProjection';
 import {nativeRegenerationIssue} from './nativeRegenerationAuthority';
 import {unresolvedDamageReaction} from './damageReactionEligibility';
 import {sorcerousPotency,vitalityRecipientMode,isLiving,receivesVoidHealing,vitalSpellDice,canReceiveVitalDamage} from '../../spellEffects';
@@ -137,7 +137,6 @@ export function primitiveSpellIssue(state:readonly Combatant[],caster:Combatant,
  if(state.some(a=>a.compiledEffects?.groups.some(k=>k.auraParent))&&!g.reviewedAuras)return 'Missing reviewed aura authority';
  // Regeneration runs through the damage owner when the encounter supplies its grants.
  const regen=nativeRegenerationIssue(state,g.encounter?.id,g.regeneration);if(regen)return regen;
- if(hasLegacyDynamicEffects(state,false))return 'Dynamic encounter authority not migrated';
  const damaging=profile.vitality?vitalityRecipientMode(profile.vitality.energy,target,target.side===caster.side,profile.emanation,profile.vitality.castigation)==='damage':profile.row.target==='enemy'&&!profile.spellEffectCounteract||!!profile.area;
  if(profile.vitality&&!profile.vitality.touch&&damaging&&caster.feats?.some(f=>f.name.toLowerCase()==='panic the dead')&&profile.vitality.energy==='vitality')return 'Owned damage rider not migrated';
  // Before-damage reactions and Orc Ferocity open the ordinary damage windows when the board offers them.
@@ -174,7 +173,7 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
   const sc=ownedSpellStatistic(origin,plan);if(!sc)return;
   const effectClock=g.reviewedAuras?reviewedAuraCheckClock(state,g.encounter,g.tileMap,g.reviewedAuras):{encounterId:g.encounter.id,nowSeconds:g.nowSeconds};
   const ac=spellAttackAC(target,origin,[...state],g.tileMap,spell,effectClock,rangeMode==='ranged',armedDefenseModifiers(target,'targeted-spell'));
-  return {ordinaryRollAuthorized:true,attackBonus:sc.attackBonus,...(sc.ability?{attribute:sc.ability}:{}),ac:ac.ac,circumstanceBonus:ac.circumstanceBonus,context:{onOwnTurn:true,effectClock,extra:elementalResonanceModifiers(origin,state,traits,g.tileMap)}};
+  return {ordinaryRollAuthorized:true,attackBonus:sc.attackBonus,...(sc.ability?{attribute:sc.ability}:{}),ac:ac.ac,circumstanceBonus:ac.circumstanceBonus,context:{onOwnTurn:true,effectClock,extra:[...elementalResonanceModifiers(origin,state,traits,g.tileMap),...blessAttackModifiers(state,origin,g.tileMap)]}};
  });
  const damage=nativePrimitiveDamage(lookup,(state,origin,target)=>{
   if(!eligible(state,origin.id,target.id))return;

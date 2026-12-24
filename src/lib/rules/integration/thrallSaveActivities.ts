@@ -43,7 +43,7 @@ const weight={criticalSuccess:{damageMultiplier:0,conditions:[]},success:{damage
 
 export function planThrallSave(state:readonly Combatant[],actorId:string,actionId:string,choice:ThrallSaveChoice,g?:GroundGeometry){
  const recipe=recipeFor(actionId),owner=state.find(c=>c.id===actorId),strike=g?.strike;
- if(!recipe||!g||!strike||!owner||owner.id!==strike.turnOwnerId||strike.reviewedAuras||strike.reviewedStrikeRiders||strike.legacyDynamicStrike||strike.regeneration?.grants.length||liveThrallCheckpointIssue(state,g.encounter,g.tileMap)||cannotAct(owner)||hasCondition(owner,'Confused')||hasCondition(owner,'Fleeing'))return;
+ if(!recipe||!g||!strike||!owner||owner.id!==strike.turnOwnerId||strike.reviewedAuras||strike.reviewedStrikeRiders||strike.regeneration?.grants.length||liveThrallCheckpointIssue(state,g.encounter,g.tileMap)||cannotAct(owner)||hasCondition(owner,'Confused')||hasCondition(owner,'Fleeing'))return;
  if(!thrallProfile(owner)||recipe.fascination&&selectedFascination(owner)!==recipe.fascination)return;
  const spells=owner.focusSpells?.filter(s=>s.publishedSpellSourceId===actionId&&s.isFocus&&!s.isCantrip);
  const spell=spells?.[0],caster=owner.spellcasters?.filter(c=>c.castingSource==='class'&&c.tradition==='occult'&&c.ability==='int');

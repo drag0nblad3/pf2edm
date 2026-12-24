@@ -1,20 +1,13 @@
 import {projectOwnedLengthMode} from '../../weaponEquipmentFacts';
 import {projectWeaponCoatings} from '../effects/compiledCoatings';
-import {isAffixedMarker,activeAffixedMarker,withAffixedTraits} from './affixedWeaponActivation';
+import type {NumericModifier} from '../resolution/modifiers';
+import {isAffixedMarker,activeAffixedMarker,withAffixedTraits,projectAffixedWeaponRunes} from './affixedWeaponActivation';
 import type { Combatant, GridTile } from '../../../types/pf2e';
 import { hasCondition, creatureDistanceFt, checkCreatureLine } from '../../combatEngine';
 import { effectiveRunicWeapon, withinSpellAura } from '../../playerRules';
 import { withMarshalAura } from './dedicationCombatEffects';
 import {explicitEffectTraitImmunities} from './creatureImmunity';
 import {actorHandwrapsRunes,applyHandwrapsToUnarmedWeapon,projectWornFundamentalMirror} from './handwrapsRunes';
-
-/** Transitional legacy effects still need source-owned lifetime migration.
- * This predicate is an admission boundary, not a new effect registry.
- * Paths that never read weapons pass weapons=false: Runic Weapon changes
- * only the projected weapon of a Strike. */
-export function hasLegacyDynamicEffects(state:readonly Combatant[],weapons=true):boolean {
-  return state.some(c=>c.conditions.some(k=>['Bless Aura','Bane Aura',...(weapons?['Runic Weapon']:[])].includes(k.name)&&!isAffixedMarker(k)));
-}
 
 /** Shared read-only selection for the existing fixed-duration moving spell
  * auras. The source marker owns lifetime and radius, while the recipient
@@ -31,6 +24,29 @@ function projectedSpellAura(state:readonly Combatant[],recipient:Combatant,name:
     const radius=k.auraRadiusFt??(name==='Bless Aura'?15:10);
     return Number.isSafeInteger(radius)&&radius>0&&inAura(a,radius);
    }));
+}
+
+const spellAuraReach=(tileMap:Map<string,GridTile>,c:Combatant)=>(a:Combatant,r:number)=>withinSpellAura(r,creatureDistanceFt(a,c),checkCreatureLine(a,c,tileMap).blocked);
+/** What standing in a moving aura adds to one creature: Blessed or Baned, and the marshal's aura. */
+export function withAuras(state:readonly Combatant[],c:Combatant,tileMap:Map<string,GridTile>):Combatant{
+ if(c.defeated)return c;
+ const inAura=spellAuraReach(tileMap,c),pc=c.side==='pc',name=pc?'Blessed' as const:'Baned' as const;
+ const source=!hasCondition(c,name)&&projectedSpellAura(state,c,pc?'Bless Aura':'Bane Aura',inAura);
+ const lit=source?{...c,conditions:[...c.conditions,{name,...(pc?{}:{value:1}),sourceId:source.id}]}:c;
+ return pc?withMarshalAura(lit,state,inAura):lit;
+}
+/** Read-only view of who stands in which aura, for checks that never read a weapon. */
+export const projectSpellAuras=(state:readonly Combatant[],tileMap:Map<string,GridTile>):Combatant[]=>state.map(c=>withAuras(state,c,tileMap));
+/** Bless on a spell attack roll. */
+export const blessAttackModifiers=(state:readonly Combatant[],caster:Combatant,tileMap:Map<string,GridTile>):NumericModifier[]=>
+ !hasCondition(caster,'Blessed')&&hasCondition(withAuras(state,caster,tileMap),'Blessed')?[{source:'Blessed',type:'status',value:1}]:[];
+/** Everything a Strike reads: runes and coatings on the weapon, Runic Weapon, and the auras. */
+export function projectStrikeState(state:readonly Combatant[],tileMap:Map<string,GridTile>):Combatant[]{
+ return projectAffixedWeaponRunes(state).map(c=>{
+  const runic=c.conditions.filter(k=>k.name==='Runic Weapon'&&k.weaponId&&!isAffixedMarker(k));
+  const armed=runic.length?{...c,weapons:c.weapons.map(w=>{const own=runic.filter(k=>k.weaponId===w.id);return own.length?effectiveRunicWeapon(w,Math.max(...own.map(k=>k.value??1))):w;})}:c;
+  return withAuras(state,armed,tileMap);
+ });
 }
 
 /** Read-only view of existing board effects. Always project from raw combatant

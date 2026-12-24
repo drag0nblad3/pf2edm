@@ -15,7 +15,7 @@ export const maskTransformDefinition:ActionDefinition={id:MASK_TRANSFORM,source,
 export function maskTransformRequest(id:string,ownerId:string):ActionRequest{return {id,actorId:ownerId,actionId:MASK_TRANSFORM,targetIds:[]};}
 function plan(state:readonly Combatant[],ownerId:string,g?:StrikeGeometry){
  const owner=state.find(c=>c.id===ownerId);
- if(!g||!owner||owner.id!==g.turnOwnerId||!maskFamiliarOwned(owner)||cannotAct(owner)||hasCondition(owner,'Confused')||hasCondition(owner,'Fleeing')||g.regeneration?.grants.length||g.legacyDynamicStrike)return;
+ if(!g||!owner||owner.id!==g.turnOwnerId||!maskFamiliarOwned(owner)||cannotAct(owner)||hasCondition(owner,'Confused')||hasCondition(owner,'Fleeing')||g.regeneration?.grants.length)return;
  const familiars=state.filter(c=>c.masterCombatantId===ownerId&&c.companionKind==='familiar'&&!c.isSummoned);
  if(familiars.length!==1)return;
  const copy=[...state],next=transitionFamiliarSpace(copy,ownerId,familiars[0].id,g.encounter,g.tileMap);

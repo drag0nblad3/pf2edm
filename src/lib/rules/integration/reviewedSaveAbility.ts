@@ -17,9 +17,8 @@ import {planHostileSaveActionExpiry} from './hostileConditionExpiry';
 import {checkCreatureLine} from '../combat/visibility';
 import {isAirborne} from '../combat/groundContact';
 import {reviewedHeldTarget} from './monsterGrab';
-import {commanderBannerFearModifiers} from './commanderBannerAura';
+import {auraSaveModifiers} from './commanderBannerAura';
 import {combatEffectClock} from './reviewedAuraBoundary';
-import {hasLegacyDynamicEffects} from './combatReadProjection';
 import {visualOriginVisible} from './visualAreaRecipients';
 import {DRAGON_BREATH} from './eidolonBreathChoice';
 import {dragonBreathMaster} from './eidolonDragonBreath';
@@ -249,7 +248,6 @@ function capabilityIssue(state:readonly Combatant[],d:SaveAbility,r:ActionReques
  // admission below still requires every actual Reactive Strike threat to
  // pass the native Strike capability gate (including dynamic projection).
  // Player abilities keep their existing conservative boundary.
- if(hasLegacyDynamicEffects(state,false)&&isOwnedSaveAbility(d))return 'Dynamic combat projection not migrated';
  try{combatEffectClock(state,g);}catch(e){return e instanceof Error?e.message:String(e);}
  if(saveAbilityReactionIssue(state,actor,d,g))return 'Unresolved reaction window';
  const targets=planReviewedSaveAbilityTargets(state,actor,d,r,g);
@@ -329,7 +327,7 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
         // An auditory effect works only on a creature that can hear it.
         if(d.traits.includes('auditory')&&hasCondition(target,'Deafened'))return {kind:'skipped',detail:'cannot-hear'};
         return {kind:'resolved',check:resolveNativeSaveResponses(target,responseContext(d,state,origin,target,g),(subject,natural,extra)=>{
-          if(isEnemySaveSpell(d))return resolveSpellSave(origin,subject,d.nativeAbility.spell,d.save,natural,d.dc,[{source:'area:cover',type:'circumstance',value:recipient.coverBonus},...commanderBannerFearModifiers(state,subject,d.save,d.traits,g),...classFeatSpatialSaveModifiers(state,subject,d.save,d.traits,false,(a,b)=>!checkCreatureLine(a,b,g.tileMap).blocked),...extra],{effectClock});
+          if(isEnemySaveSpell(d))return resolveSpellSave(origin,subject,d.nativeAbility.spell,d.save,natural,d.dc,[{source:'area:cover',type:'circumstance',value:recipient.coverBonus},...auraSaveModifiers(state,subject,d.save,d.traits,g),...classFeatSpatialSaveModifiers(state,subject,d.save,d.traits,false,(a,b)=>!checkCreatureLine(a,b,g.tileMap).blocked),...extra],{effectClock});
           return resolveAbilitySave(state,d,origin,subject,natural,recipient.coverBonus,extra,g,effectClock);
         },roll,windows,fortuneEnabled,around)};
       },

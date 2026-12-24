@@ -142,7 +142,7 @@ export function executeLegacyBoardStrike(ports:Ports,
     if(assault){attacker=assault.actor;weapon=assault.weapon;combatants=assault.moved;}
     const ammoTracking=ammunitionTracked(encounter);
     if((firearmSpellstrike||boomingBlast||rangedSpellstrike||shootingStar)&&actionCost>0){const issue=playerAmmunitionIssue(attacker,weapon,ammoTracking);if(issue){pushLog({actorName:attacker.name,side:'pc',action:'Spellstrike',detail:issue});return false;}}
-    const legality=validateStrike(attacker,target,weapon,combatants,tileMap,actionCost,basic,0,undefined,boardStrikeGeometry(true).strike?.nowSeconds);
+    const legality=validateStrike(attacker,target,weapon,combatants,tileMap,actionCost,basic,0,undefined,boardStrikeGeometry().strike?.nowSeconds);
     if(!legality.allowed){
       if(legality.message)pushLog({actorName:attacker.name,side:attacker.side,action:weapon.name,detail:legality.message});
       return false;
@@ -150,14 +150,14 @@ export function executeLegacyBoardStrike(ports:Ports,
     const dist=legality.distance;
     const historyTurn=weaponTurnId(attacker,pilotOwnerRef.current??turnOwner?.id,round);
     if((!options||lethalityOnly)&&!pendingReaction&&!pendingHeroReroll){
-      const geometry=boardStrikeGeometry(true);
+      const geometry=boardStrikeGeometry();
       if(geometry.strike&&!strikePilotIssues(storedCombatants,attacker.id,target.id,weapon.id,geometry.strike,'ordinary',1).length){
         return dispatchBoardTransaction(strikeRequest('board:strike:'+(++pilotSequence.current),attacker.id,target.id,weapon.id,options?.nonlethal),geometry);
       }
     }
     if(spiritCompanionBlessed(storedCombatants,attacker)){pushLog({actorName:attacker.name,side:attacker.side,action:'Strike unavailable',detail:'Spirit Companion blessing requires native Strike settlement.'});return false;}
     if(isPrototypeConstruct(attacker)){pushLog({actorName:attacker.name,side:attacker.side,action:'Strike unavailable',detail:'Construct Strike requires native settlement.'});return false;}
-    if(boardStrikeGeometry(true).strike?.regeneration?.grants.length){pushLog({actorName:attacker.name,side:attacker.side,action:'Strike unavailable',detail:'Legacy Strike is disabled in a native regeneration encounter.'});return false;}
+    if(boardStrikeGeometry().strike?.regeneration?.grants.length){pushLog({actorName:attacker.name,side:attacker.side,action:'Strike unavailable',detail:'Legacy Strike is disabled in a native regeneration encounter.'});return false;}
     if(isReviewedThrownWeaponId(weapon.id)||weapon.id===GUARD_CROSSBOW_ID||attacker.side==='enemy'&&isPublishedReloadWeaponId(weapon.id))return false;
     if(attacker.side==='enemy'&&target.side==='pc'&&actionCost>0&&options?.dodgeDecision===undefined&&target.hasNimbleDodge&&canOfferReaction(target)&&!cannotAct(target)&&!unseenStateFor(attacker,target)){
       const currentAC=getEffectiveAC(target,attacker,combatants,tileMap,{ranged:weapon.isRanged,shootingStar});
@@ -224,7 +224,7 @@ export function executeLegacyBoardStrike(ports:Ports,
     focusActionAndReturn([{ x: attacker.x, y: attacker.y }, { x: target.x, y: target.y }], 900);
     const wpnVfxColors = vfxColorForDamageType(weapon.damageType);
     const hasSureStrike = hasCondition(attacker, 'Sure Strike');
-    const vis = getStrikeVisibilityState(attacker, target, encounter, tileMap, lightSources, darknessZones,weapon.isRanged,false,boardStrikeGeometry(true).strike?.nowSeconds);
+    const vis = getStrikeVisibilityState(attacker, target, encounter, tileMap, lightSources, darknessZones,weapon.isRanged,false,boardStrikeGeometry().strike?.nowSeconds);
     if (vis.flatCheckDC > 0 && !hasSureStrike&&!shootingStarIgnoresConcealment(combatants,target.id,vis,shootingStar)) {
       const flatRoll = rollD20();
       if (flatRoll < vis.flatCheckDC) {
@@ -530,7 +530,7 @@ export function executeLegacyBoardStrike(ports:Ports,
         if(hasCondition(target,'Magic Shield'))choices.push({type:'magic_shield_block',reactorId:target.id,label:target.name+' — magic Shield ('+getConditionValue(target,'Magic Shield')+' Hardness)'});
         if(target.hasShieldBlock&&target.shield&&target.shieldHeld!==false&&hasCondition(target,'Shield Raised')&&!isShieldBroken(target.shield))choices.push({type:'shield_block',reactorId:target.id,label:target.name+' — Shield Block ('+effectiveShieldHardness(target)+' Hardness)'});
       }
-      choices.push(...championDamageChoices(combatants,target,attacker,damagePackets,tileMap,{nowSeconds:boardStrikeGeometry(true).strike?.nowSeconds,physicalAttack:true,strike:true,criticalAttack:isCrit,damageSource},isCrit));
+      choices.push(...championDamageChoices(combatants,target,attacker,damagePackets,tileMap,{nowSeconds:boardStrikeGeometry().strike?.nowSeconds,physicalAttack:true,strike:true,criticalAttack:isCrit,damageSource},isCrit));
       const phase=phaseFamiliarCandidate(combatants,target.id);
       if(phase&&totalRawDmg>0)choices.push({type:'phase_familiar',reactorId:phase.caster.id,label:phase.caster.name+' — Phase Familiar ('+phase.resistance+' resistance)'});
       if(choices.length){

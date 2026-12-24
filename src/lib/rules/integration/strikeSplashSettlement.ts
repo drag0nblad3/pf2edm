@@ -35,7 +35,7 @@ function binding(actor:Combatant,w:WeaponAttack,g:StrikeGeometry){
  * responses until the driver can suspend independently for each recipient. */
 export function strikeSplashContextIssue(state:readonly Combatant[],a:Combatant,t:Combatant,w:WeaponAttack,g:StrikeGeometry,mode:string,actionId:string):string|undefined{
  if(!hasStrikeSplash(w))return;
- if(mode!=='ordinary'||actionId!==source.id||g.turnOwnerId!==a.id||g.legacyDynamicStrike||g.reviewedAuras||g.reviewedStrikeRiders||g.regeneration?.grants.length||state.some(c=>c.companionKind==='eidolon'))
+ if(mode!=='ordinary'||actionId!==source.id||g.turnOwnerId!==a.id||g.reviewedAuras||g.reviewedStrikeRiders||g.regeneration?.grants.length||state.some(c=>c.companionKind==='eidolon'))
   return 'Splash requires an ordinary unlinked Strike';
  const recipients=splashRecipients(state,t,'success',false,g.tileMap).filter(v=>!weaponParrySplashImmune(v)||v.id===t.id);
  const packets=binding(a,w,g);

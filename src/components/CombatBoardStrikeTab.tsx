@@ -183,12 +183,12 @@ export function CombatBoardStrikeTab({context}: {context:TacticalBoardViewContex
                                 </div>
                                   {alternatives.length>0&&<div className="flex flex-wrap gap-1 text-xs" aria-label={w.name+' alternate Strike damage'}>
                                     {alternatives.map(type=>{
-                                      const geometry=boardStrikeGeometry(true);
+                                      const geometry=boardStrikeGeometry();
                                       const request=selectedTarget?strikeRequest('preview:versatile:'+w.id+':'+type,activeCombatant.id,selectedTarget.id,w.id,lethality?.nonlethal,type):undefined;
                                       const preview=request&&selectedTarget?.side==='enemy'&&ready&&!needsReload&&!activeCombatant.finisherUsed&&!stanceStrikeProblem(activeCombatant,w)&&canPay(activeCombatant,1,'strike')?previewBasicAction(combatantSnapshot,request,geometry):undefined;
                                       const allowed=preview?.route==='resolver'&&preview.result.allowed;
                                       return <button key={type} type="button" className="min-h-[36px] rounded border border-white/20 px-2 disabled:opacity-40" disabled={!allowed}
-                                        onClick={()=>selectedTarget&&dispatchBoardTransaction(strikeRequest('board:strike:'+(++pilotSequence.current),activeCombatant.id,selectedTarget.id,w.id,lethality?.nonlethal,type),boardStrikeGeometry(true))}>Strike · {type} (1◆)</button>;
+                                        onClick={()=>selectedTarget&&dispatchBoardTransaction(strikeRequest('board:strike:'+(++pilotSequence.current),activeCombatant.id,selectedTarget.id,w.id,lethality?.nonlethal,type),boardStrikeGeometry())}>Strike · {type} (1◆)</button>;
                                     })}
                                   </div>}
                                 </div>

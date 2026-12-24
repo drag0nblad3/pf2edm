@@ -12,7 +12,7 @@ import {staffAcrobatWaivesHand} from '../lib/rules/integration/staffAcrobat';
 import {elbowGripCondition} from '../lib/rules/integration/enemyEquipmentRecovery';
 import {effectiveCombatSkillRank,temporaryMutagenRolledDegree} from '../lib/rules/integration/temporaryMutagenSkills';
 import {isPrototypeConstruct} from '../lib/rules/integration/constructCompanion';
-import {commanderBannerFearModifiers} from '../lib/rules/integration/commanderBannerAura';
+import {auraSaveModifiers} from '../lib/rules/integration/commanderBannerAura';
 import {executeBoardShove} from './executeBoardShove';
 import {ordinaryAthleticsAvailable,ordinaryAthleticsRequest} from '../lib/rules/integration/ordinaryAthleticsActions';
 import {demoralizeRequest,feintRequest,ordinaryDemoralizeAvailable,ordinaryFeintAvailable,ordinaryPrepareAidAvailable,prepareAidRequest} from '../lib/rules/integration/ordinaryTacticalActions';
@@ -419,7 +419,7 @@ export function executeLegacyBoardSkill(ports:Ports,
     );
 
     const skillMap = {
-      demoralize: { dc: resolveWillDefenseDC(target,'demoralize',commanderBannerFearModifiers(storedCombatants,target,'will',['fear'],strikeGeometry)), stat: 'will' as const, label: maneuverSkill==='performance'?'Demoralize (Performance)':'Demoralize' },
+      demoralize: { dc: resolveWillDefenseDC(target,'demoralize',auraSaveModifiers(storedCombatants,target,'will',['fear'],strikeGeometry)), stat: 'will' as const, label: maneuverSkill==='performance'?'Demoralize (Performance)':'Demoralize' },
       trip: { dc: maneuverDefenseDC(target,'reflex','trip'), stat: 'reflex' as const, label: 'Trip' },
       shove: { dc: maneuverDefenseDC(target,'fortitude','shove'), stat: 'fortitude' as const, label: 'Shove' },
       reposition:{dc:maneuverDefenseDC(target,'fortitude','reposition'),stat:'fortitude' as const,label:'Reposition'},

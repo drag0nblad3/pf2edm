@@ -9,7 +9,7 @@ import {recoverLiveActorTurn} from '../src/lib/rules/combat/conditionState';
 import {removePersistentDamageType} from '../src/lib/rules/integration/persistentDamage';
 import {isCoatingDose,recordBaneType} from '../src/lib/rules/effects/compiledCoatings';
 import {ownedDrinkStack} from '../src/lib/inventoryContainers';
-import {hasLegacyDynamicEffects,projectCombatReadState} from '../src/lib/rules/integration/combatReadProjection';
+import {projectCombatReadState} from '../src/lib/rules/integration/combatReadProjection';
 import {projectAffixedWeaponRunes} from '../src/lib/rules/integration/affixedWeaponActivation';
 import {actorVerifiedArmorClassBasis,stagedEquipmentArmorClass} from '../src/lib/rules/integration/stagedEquipmentModifiers';
 import {persistentElapsedCondition,advanceElapsedConditions} from '../src/lib/rules/integration/elapsedConditions';
@@ -34,7 +34,6 @@ const find=(state:readonly Combatant[],id:string)=>state.find(c=>c.id===id)!;
 const strike=(id:string,target:Partial<Combatant>,roll:number)=>{
  const coated=coat(id);assert.ok(completed(coated),JSON.stringify(coated.route));
  const state=[{...find(coated.snapshot.state,'hero'),heldWeaponHands:{[w.id]:1},actionsRemaining:3},{...enemy,currentHp:200,maxHp:200,ac:20,...target}];
- assert.equal(hasLegacyDynamicEffects(state),false,'an oil never needs the legacy Strike path');
  const run=dispatchCombatAction(initialCombatantSnapshot(state),strikeRequest('coated-strike','hero','enemy',w.id),0,g,{next:()=>roll});
  assert.ok(completed(run),JSON.stringify(run.route));
  return {run,target:find(run.snapshot.state,'enemy')};
