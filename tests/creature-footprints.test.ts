@@ -31,6 +31,16 @@ assert.equal(creatureDistanceFt(large,{...actor('target',5,4),zFt:10}),5,'a Larg
 assert.equal(creatureDistanceFt(large,{...actor('target',5,4),zFt:15}),10);
 assert.equal(oppositeSides(actor('west',2,4),actor('east',5,4),large),true);
 assert.equal(oppositeSides(actor('west',2,3),actor('north',3,2),large),false);
+{
+ const at=(x:number,y:number,zFt=0,size='Medium')=>({x,y,zFt,size}),foe=at(5,5);
+ for(const [a,b,flanks,why] of [
+  [at(4,5),at(6,5),true,'level'],[at(4,5,2.5),at(6,5),true,'a low step'],[at(4,5),at(6,5,5),true,'one on a 5-foot ledge'],
+  [at(4,5,5),at(6,5,5),false,'both pass overhead'],[at(4,5),at(6,5,10),false,'too steep'],
+  [at(5,5,5),at(5,5,-5),true,'above and below'],[at(4,5,5),at(6,5,-5),true,'diagonally above and below'],[at(5,5,5),at(6,5),false,'above and beside'],
+  [at(2,4,0,'Huge'),at(6,4,0,'Huge'),true,'tall flankers on the ground'],
+ ] as const)assert.equal(oppositeSides(a,b,foe),flanks,why);
+ assert.equal(oppositeSides(at(4,5,5),at(7,5,5),at(5,5,0,'Large')),true,'both level with the upper half of a Large creature');
+}
 assert.equal(canPlaceFootprint(actor('small',4,4),encounter,tiles,[large]),false);
 assert.equal(canPlaceFootprint(large,encounter,tiles,[large]),true);
 assert.equal(canPlaceFootprint({...large,x:6,y:6},encounter,tiles,[huge]),false);

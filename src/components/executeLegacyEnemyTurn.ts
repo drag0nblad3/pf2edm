@@ -1,3 +1,4 @@
+import {areaCatches} from '../lib/rules/combat/areaGeometry';
 import {ENEMY_PACE_SCALE,isEnemyPace,readMapPreference} from '../lib/battleMapPreferences';
 import {looseItemGeometry} from '../lib/rules/integration/basicCombatActions';
 import {chooseInnateAuraAction} from '../lib/rules/integration/reviewedInnateAuraAI';
@@ -58,7 +59,6 @@ import {
   hasCondition,
   removeCondition,
   tileKey,
-  occupiedSquareKeys,
   creatureDistanceFt, withinCreatureReach, checkCreatureLine,
 } from '../lib/combatEngine';
 import {
@@ -529,7 +529,7 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
               : getBurstCells(origin.x, origin.y, radiusFt, encounter, tileMap);
 
           const victims = combatants.filter(
-            (c) => c.side === 'pc' && !c.defeated && occupiedSquareKeys(c).some((k) => affectedCells.has(k))
+            (c) => c.side === 'pc' && !c.defeated && areaCatches({shape,sizeFt:shape==='line'?ab.rangeFt??30:radiusFt,origin:shape==='burst'?origin:activeCombatant,aim:aimPoint,cells:affectedCells},c,combatants)
           );
           const abDmgType = resolveMainDamageType(ab.damageType ?? 'fire');
           const abCol = vfxColorForDamageType(abDmgType);

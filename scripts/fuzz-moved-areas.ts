@@ -34,6 +34,10 @@ const feet=(a:Point,b:Point)=>{const dx=Math.abs(a.x-b.x),dy=Math.abs(a.y-b.y);r
 /** Whether a square is in a burst around the corner at the top left of `at`. */
 const within=(at:Point,c:Point,size:number)=>{const dx=c.x>=at.x?c.x-at.x+1:at.x-c.x,dy=c.y>=at.y?c.y-at.y+1:at.y-c.y;return 5*(Math.max(dx,dy)+Math.floor(Math.min(dx,dy)/2))<=size;};
 
+/** Whether the cast reaches the flier, one square up: ten feet of height from a point on
+ * the ground, and five feet more of slant once it is two squares out. Lifted when aimed at. */
+const reachesFlier=(at:Point,c:Point,size:number)=>c.x===at.x&&c.y===at.y||(within(at,c,5)?10<=size:within(at,c,size-5));
+
 /** The harness's own tests change the document, never the entry. */
 export function checkMovedAreaEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,trials=48):ReactionResult{
  const {system}=doc,text=words(system.description.value),told=moving(doc),base=Number(system.level.value),traits:string[]=system.traits.value,tradition=(system.traits.traditions?.[0]??'occult') as 'occult',cost=Number(system.time.value) as 1|2|3,save=system.defense.save.statistic as 'fortitude'|'reflex'|'will';
@@ -68,7 +72,7 @@ export function checkMovedAreaEntry(entry:CompiledEntry,doc:SourceDoc,random:Ran
    /** Everyone the area costs what the save says, and nobody else anything. */
    const verify=(now:readonly Combatant[],asks:boolean,later:boolean,when:string)=>{
     for(const c of now){
-     const met=asks&&within(at,c,size)&&!(living&&c.id==='bones')&&!((later?movedGrounded:grounded)&&c.id==='flier');
+     const inside=c.id==='flier'&&!later?reachesFlier(at,c,size):within(at,c,size),met=asks&&inside&&!(living&&c.id==='bones')&&!((later?movedGrounded:grounded)&&c.id==='flier');
      if(health-c.currentHp!==(met?dealt:0))throw Error(when+': '+labels[degree]+' cost '+c.id+' '+(health-c.currentHp)+' HP, published '+(met?dealt:0));
      const has=Object.fromEntries(c.conditions.filter(x=>x.name!=='Flying').map(x=>[x.name,(x.value??'')+'/'+(x.durationRounds??'')])),want=met?{...outcome.conditions}:{};
      // Stunned in their own turn, the caster loses the action there and then.

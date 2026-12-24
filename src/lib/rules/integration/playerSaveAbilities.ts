@@ -1,3 +1,4 @@
+import {areaCatches} from '../combat/areaGeometry';
 import {routeTimberStrike,type TimberStrikeChoice} from './nativeTimberStrike';
 import {routeTimberSentinel} from './nativeTimberSentinel';
 import {routeFreshProduce,type ProduceChoice} from './nativeFreshProduce';
@@ -19,7 +20,7 @@ import {DRAGONBLOOD_BREATH_KEY,DRAGONBLOOD_BREATH_FREQUENCY} from './ancestryAut
 import {canPsiBurst,type PsiBurstMode} from './psychicFeats';
 import {isPsychicMainCaster} from '../spellcasting/psychicCantrips';
 import {validateSpellPoint} from './spellTargeting';
-import {getTileElevationFt,occupiedSquareKeys} from '../combat/gridGeometry';
+import {getTileElevationFt} from '../combat/gridGeometry';
 import {getBurstCells} from '../combat/areaGeometry';
 import {resolveSpellDC} from './spellChecks';
 import {areaMoves,terrainName} from './temporaryBattlefieldTerrain';
@@ -86,7 +87,7 @@ export function aimAreaAbility(state:readonly Combatant[],actor:Combatant,abilit
   if(!at)return {...base,issue:'Tap a square to aim'};
   if(!validateSpellPoint(actor,at,30,g.encounter,g.tileMap).ok)return {...base,issue:'That square is out of range or blocked'};
   const cells=getBurstCells(at.x,at.y,5,g.encounter,g.tileMap);
-  return {...base,cells,targetIds:state.filter(c=>!c.defeated&&occupiedSquareKeys(c).some(k=>cells.has(k))).map(c=>c.id),feat:{actionId:ability.actionId,mode:at.x+','+at.y}};
+  return {...base,cells,targetIds:state.filter(c=>!c.defeated&&areaCatches({shape:'burst',sizeFt:5,origin:at,aim:{...at,zFt:getTileElevationFt(at.x,at.y,g.tileMap)},cells},c,[])).map(c=>c.id),feat:{actionId:ability.actionId,mode:at.x+','+at.y}};
  }
  const d=binderFor({...ability,aim:at??{x:actor.x,y:actor.y}} as PlayerSaveChoice,g)(actor,state);
  if(!d||d.target.kind!=='area')return;

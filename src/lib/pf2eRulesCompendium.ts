@@ -472,6 +472,9 @@ export function spellFromCompendium(
     targetType = 'utility';
   }
 
+  // Only the text says how tall a cylinder is.
+  const cylinderFt = hit.ar?.t === 'cylinder' ? Number(/(\d+)-foot[- ]tall/.exec(`${hit.rng ?? ''}\n${hit.d}`)?.[1] ?? 0) : 0;
+
   const notes: string[] = [];
   if (hit.dm?.some((d) => d.m)) notes.push('Add your spellcasting attribute modifier to the damage/healing.');
   const description = `${hit.d}${notes.length ? `\n${notes.join(' ')}` : ''}`;
@@ -483,6 +486,7 @@ export function spellFromCompendium(
     targetType,
     rangeFt: rangeFt || (targetType === 'self' ? 0 : 30),
     areaRadiusFt,
+    ...(cylinderFt ? { areaHeightFt: cylinderFt } : {}),
     saveType: hit.sv,
     isSpellAttack: Boolean(hit.atk),
     damageFormula: isHealing && healIdx < 0 && !hit.sv ? undefined : damageFormula,

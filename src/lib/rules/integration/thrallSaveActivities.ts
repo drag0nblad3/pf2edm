@@ -74,11 +74,9 @@ export function planThrallSave(state:readonly Combatant[],actorId:string,actionI
   const area=resolveSpellArea({targetType:recipe.shape,rangeFt:recipe.distance,areaRadiusFt:recipe.distance},origin,choice.aim,recipe.distance,g.encounter,g.tileMap,false);
   if(!area)return;
   // Other owned entities do not yet have an incoming damage/save authority.
-  // Never silently omit one from an area effect. Likewise avoid inventing
-  // a vertical volume for the current planar geometry.
+  // Never silently omit one from an area effect.
   if(snapshot.thralls.some(t=>t.id!==origin.id&&occupiedSquareKeys(t).some(k=>area.cells.has(k))))return;
   const hit=spellAreaTargets(area,state,origin.id,true);
-  if(hit.some(t=>(t.zFt??0)!==origin.zFt))return;
   targets=hit.map(t=>({id:t.id,cover:recipe.save==='reflex'?getAreaCoverBonus(t,origin.x,origin.y,g.tileMap):0}));
  }
  const switched='vitalityTargetIds' in choice?choice.vitalityTargetIds:undefined;

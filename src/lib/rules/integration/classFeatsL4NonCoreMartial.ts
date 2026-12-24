@@ -1,6 +1,8 @@
+import {areaCatches} from '../combat/areaGeometry';
+import {getTileElevationFt} from '../combat/gridGeometry';
 import type { Combatant, CombatEncounterData, DegreeOfSuccess, GridTile } from '../../../types/pf2e';
 import { isDniFeat } from '../../compendium/contentDni';
-import { occupiedSquareKeys } from '../combat/gridGeometry';
+
 import { getBurstCells } from '../combat/areaGeometry';
 import { exclusiveScopedEffect } from '../effects/sourceScopedEffects';
 import { planCombatActionDebit, applyCombatActionDebit } from './combatActionDebit';
@@ -101,7 +103,8 @@ export function plantedBannerContains(commander: Combatant, c: Combatant, radius
   const at = plantedBannerCorner(commander);
   if (!at) return false;
   const cells = getBurstCells(at.x, at.y, radiusFt, g.encounter, g.tileMap);
-  return occupiedSquareKeys(c).some((k) => cells.has(k));
+  const corner = { ...at, zFt: getTileElevationFt(at.x, at.y, g.tileMap) };
+  return areaCatches({ shape: 'burst', sizeFt: radiusFt, origin: corner, aim: corner, cells }, c, []);
 }
 /** 4 temporary Hit Points, plus 4 at 4th level and every 4 levels after, for 1 round. */
 export function plantBannerTempHp(commander: Combatant, ally: Combatant): Combatant {
