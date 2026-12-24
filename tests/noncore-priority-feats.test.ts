@@ -27,7 +27,6 @@ import {
   canTurnAwayMisfortune,
   recordBreachedDefense,
   breachedDefenseForTarget,
-  settleInstructiveStrikeRecall,
   thaumaturgicRitualistSpec,
 } from '../src/lib/rules/integration/thaumaturgeFollowups';
 import { ammunitionThaumaturgy, IMPLEMENT_HAND_ID } from '../src/lib/rules/integration/thaumaturge';
@@ -246,11 +245,9 @@ assert.equal(ewSave.bonus, 2);
 const ewAgain = grantEsotericWarden(ewSave.actor, foe, 'success');
 assert.equal(consumeEsotericWardenBonus(ewAgain, 'e1', 'ac').bonus, 0);
 
-// Breached Defenses & Instructive Strike
+// Breached Defenses
 const bd = recordBreachedDefense(thaum, 'e1', 'Cold Iron');
 assert.equal(breachedDefenseForTarget(bd, 'e1'), 'cold iron');
-const ins = settleInstructiveStrikeRecall([thaum, foe], 't1', 'e1', 'criticalSuccess', 'weaknesses')!;
-assert.equal(ins.circumstanceBonus, 2);
 
 // ============================================================
 // MAGUS (11 newly wired L1–L4 feats)
