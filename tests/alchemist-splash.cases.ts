@@ -226,12 +226,13 @@ export function checkSplashRecipients(withFire:Combatant[],fum:Combatant,ally:Co
  const primary={id:'large',x:1,y:1,size:'Large'};
  const adjacent={id:'corner',x:3,y:3,size:'Medium'};
  const distant={id:'distant',x:4,y:3,size:'Medium'};
- const elevated={id:'elevated',x:2,y:2,zFt:10,size:'Medium'};
- const actors=[primary,adjacent,distant,elevated,adjacent];
+ // A Large creature is 10 feet tall: 10 feet up is right above it, 15 is out of the splash.
+ const above={id:'above',x:2,y:2,zFt:10,size:'Medium'},elevated={id:'elevated',x:2,y:2,zFt:15,size:'Medium'};
+ const actors=[primary,adjacent,distant,elevated,above,adjacent];
  for(const degree of ['success','criticalSuccess','failure'] as const)
-  assert.deepEqual(splashRecipients(actors,primary,degree,false).map(a=>a.id),['large','corner']);
+  assert.deepEqual(splashRecipients(actors,primary,degree,false,new Map()).map(a=>a.id),['large','corner','above']);
  assert.deepEqual(splashRecipients(actors,primary,'failure',true).map(a=>a.id),['large']);
  assert.deepEqual(splashRecipients(actors,primary,'criticalFailure',false),[]);
  const blocked=new Map<string,GridTile>([['3,3',{x:3,y:3,terrain:'wall'} as GridTile]]);
- assert.deepEqual(splashRecipients(actors,primary,'success',false,blocked).map(a=>a.id),['large']);
+ assert.deepEqual(splashRecipients(actors,primary,'success',false,blocked).map(a=>a.id),['large','above']);
 }
