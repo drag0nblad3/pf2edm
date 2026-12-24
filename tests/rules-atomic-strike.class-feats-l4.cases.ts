@@ -490,3 +490,26 @@ const feat=(name:string,level=4)=>classifyImportedFeat(name,'Class',level);
  assert.ok(mortal.snapshot.state.find(c=>c.id==='hero')!.conditions.some(c=>c.name==='Panache'),'Finishing Follow-Through gives panache back');
  console.log('Impaling Finisher: one attack and one damage roll against two foes in a line');
 }
+
+// Oversized Throw: a raging barbarian with a free hand hurls a piece of the surroundings.
+{
+ const {OVERSIZED_THROW,classFeatAttacks}=await import('../src/lib/rules/integration/classFeatAttacks');
+ const {strikeVariantRequest}=await import('../src/lib/rules/integration/strikeVariants');
+ const sheet=(level:number)=>({className:'Barbarian',level,subclass:'Fury Instinct',feats:[feat('Oversized Throw')],attributes:{str:4,dex:1,con:2,int:0,wis:1,cha:0}}) as unknown as CharacterSheet;
+ assert.deepEqual([4,7,15].map(l=>classFeatAttacks(sheet(l)).map(w=>[w.damageDice,w.damageDie])),[[[1,10]],[[2,10]],[[3,10]]],'grows with weapon specialization');
+ assert.deepEqual(classFeatAttacks({...sheet(4),feats:[]}),[]);
+ const boulder=classFeatAttacks(sheet(4))[0];
+ const barb={...hero,className:'Barbarian',level:4,x:0,y:2,feats:[feat('Oversized Throw')],weapons:[hero.weapons[0],boulder],freeHands:1,conditions:[{name:'Raging'}]} as Combatant;
+ const foe={...enemy,id:'e1',x:4,y:2} as Combatant;
+ const allowed=(a:Combatant,actionId:string,weaponId=boulder.id)=>{const p=previewBasicAction(initialCombatantSnapshot([a,foe]),strikeVariantRequest('ot0','hero',actionId,'e1',weaponId),geometry);return p.route==='resolver'&&p.result.allowed;};
+ assert.ok(allowed(barb,OVERSIZED_THROW));
+ assert.ok(!allowed({...barb,conditions:[]},OVERSIZED_THROW),'needs rage');
+ assert.ok(!allowed({...barb,freeHands:0,heldWeaponHands:{[hero.weapons[0].id]:2}} as Combatant,OVERSIZED_THROW),'needs a free hand');
+ assert.ok(!allowed(barb,'basic:strike'),'only this action throws it');
+ const done=dispatchCombatAction(initialCombatantSnapshot([barb,foe]),strikeVariantRequest('ot','hero',OVERSIZED_THROW,'e1',boulder.id),0,geometry,{next:()=>.8});
+ assert.ok(done.route.route==='resolver'&&done.route.result.status==='completed',JSON.stringify(done.route).slice(0,600));
+ const me=done.snapshot.state.find(c=>c.id==='hero')!,hit=done.snapshot.state.find(c=>c.id==='e1')!;
+ assert.deepEqual([me.actionsRemaining,me.attacksThisTurn],[1,1]);
+ assert.ok(hit.currentHp<foe.currentHp,'the boulder lands');
+ console.log('Oversized Throw: raging, free hand, 1d10 growing with weapon specialization');
+}

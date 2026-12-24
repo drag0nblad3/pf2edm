@@ -53,6 +53,8 @@ export const SYMPATHETIC_STRIKE='feat:sympathetic-strike';
 export const DUAL_HANDED_ASSAULT='feat:dual-handed-assault';
 import {TWIRLING_THROW} from './swashbucklerFinishers';
 export {TWIRLING_THROW};
+import {OVERSIZED_THROW} from './classFeatAttacks';
+import {availableHands} from '../../playerEquipmentRules';
 import {PUBLISHED_STRIKE_VARIANTS} from './publishedStrikeVariants';
 export const STRIKE_VARIANTS:readonly StrikeVariant[]=[
  // Head Stomp (PC1 rogue L4): unarmed melee Strike against a prone target;
@@ -91,6 +93,10 @@ export const STRIKE_VARIANTS:readonly StrikeVariant[]=[
   issue:(a,_t,w)=>!acquiredClassFeat(a,'witch','sympathetic strike',4)?'Acquired Sympathetic Strike required':!w.id.startsWith('witch-armament-')?"Sympathetic Strike uses one of your witch's armaments":undefined,
   onHit:(a,critical)=>{const value=critical?-2:-1;return [{name:'Sympathetic Strike',value:-value,vsId:a.id,sourceId:a.id,durationRounds:1,expiresOnId:a.id,expiresAt:'start',
    checkModifiers:(['save','reflex'] as const).map(selector=>({kind:'check' as const,selector,type:'circumstance' as const,value,anyEffectTraits:['hex']}))}];}},
+ // Oversized Throw (PC2 barbarian L4, rage): the seized object is the feat's own attack (classFeatAttacks).
+ {id:OVERSIZED_THROW,source:{id:OVERSIZED_THROW,kind:'feat',name:'Oversized Throw'},cost:2,traits:['attack','barbarian','rage'],boardKey:'oversized_throw',
+  issue:(a,_t,w)=>!acquiredClassFeat(a,'barbarian','oversized throw',4)?'Acquired Oversized Throw required':w.onlyForAction!==OVERSIZED_THROW?'Oversized Throw hurls a piece of the surroundings':
+   !hasCondition(a,'Raging')?'You must be raging':availableHands(a)<1?'You need a free hand':undefined},
  ...PUBLISHED_STRIKE_VARIANTS,
 ];
 export const strikeVariantIds:readonly string[]=STRIKE_VARIANTS.map(v=>v.id);

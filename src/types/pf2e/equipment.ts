@@ -22,6 +22,8 @@ export interface WeaponAttack {
   titanMaulerOversized?:true;
   /** Temporary Animal Instinct Strike; never a held piece of equipment. */
   bestialRageAttack?:true;
+  /** An attack that exists only inside one action (Oversized Throw's boulder); never held or Struck with otherwise. */
+  onlyForAction?:string;
   /** Explicitly closed source inventories; absent fields are unknown. */
   damageSourceInventory?: {materials?: string[]; propertyRunesKnown?: true};
   /** Explicit item level from the originating equipment record/export, not actor level. */

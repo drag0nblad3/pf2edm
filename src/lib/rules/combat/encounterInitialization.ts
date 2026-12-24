@@ -53,6 +53,7 @@ import { projectWornItemStatistics, projectWornSaveState, projectWornSkillState,
 import { resolveInitiativeModifier, type InitiativeStatistic, type NativeInitiativeObservation } from '../imports/runtimeModifiers';
 import {alwaysReadyInitiative} from '../imports/archetypeGrants';
 import { selectReviewedInitiative, type ReviewedInitiativeAuthority, type InitiativeSelection } from '../integration/reviewedInitiativeReplacement';
+import { classFeatAttacks } from '../integration/classFeatAttacks';
 import { bestialRageWeapons } from '../integration/bestialRage';
 import { playerClassFeatures, canQuickTemper } from '../../playerRules';
 import { initialHeldEquipmentFromSheet as initHeld } from '../../inventoryState';
@@ -301,7 +302,7 @@ export function initializeEncounterWithExploration(
       return {...w,handsRequired:w.handsRequired??hands,attackHands:w.attackHands??(usage==='held-in-one-plus-hands'?2:hands),loaded:true} as WeaponAttack;
     });
     const bestial=bestialRageWeapons(pc);
-    playerWeapons.push(...bestial);
+    playerWeapons.push(...bestial,...classFeatAttacks(pc));
     const thaumaturgeImplement=pc.className.trim().toLowerCase()==='thaumaturge'?selectedImplement([pc.subclass??'',...(pc.specials??[])]):undefined;
     const thaumaturgeImplementWeaponId=thaumaturgeImplement==='weapon'?resolveImplementWeapon(playerWeapons,pc.thaumaturgeImplementWeaponId):undefined;
     const held=initHeld(pc,playerWeapons);
