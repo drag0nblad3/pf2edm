@@ -155,7 +155,7 @@ export function primitiveSpellIssue(state:readonly Combatant[],caster:Combatant,
  if(saveType&&!g.outcomeWindows&&saveResponsePossible(target,{save:saveType,traits:spell.traits??[],magical:true,spell:true}))return 'Save response needs reaction windows';
 }
 /** The compiled ActionResolver owns payment and publication. */
-export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,profile:BoundPlan,plan:Debit,owner:Combatant,g:StrikeGeometry,allocatedCounts?:ReadonlyMap<string,number>,areaCover?:ReadonlyMap<string,number>,areaCells?:NativeTerrainArea,deliveryId?:string,gustingTail?:EffectDefinition,areaGroupCover?:ReadonlyMap<string,ReadonlyMap<string,number>>,extraActions=0,bonusType?:string){
+export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,profile:BoundPlan,plan:Debit,owner:Combatant,g:StrikeGeometry,allocatedCounts?:ReadonlyMap<string,number>,areaCover?:ReadonlyMap<string,number>,areaCells?:NativeTerrainArea,deliveryId?:string,gustingTail?:EffectDefinition,areaGroupCover?:ReadonlyMap<string,ReadonlyMap<string,number>>,extraActions=0,chosen:{bonusType?:string;aim?:{x:number;y:number}}={}){
  const {row,rank,steps}=profile,spell=plan.spell;
  const statistic=spell.itemActivation?undefined:ownedSpellStatistic(owner,plan);
  const castDC=spell.itemActivation?itemSpellDC(spell,owner,row.target==='enemy'||!!profile.area&&!profile.vitality):statistic?.spellDC!==undefined?resolveSpellDC(owner,statistic.spellDC,statistic.ability,[],row.target==='enemy'||!!profile.area&&!profile.vitality).total:undefined;
@@ -180,7 +180,7 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
   if(!eligible(state,origin.id,target.id))return;
   const amount=spellStatusBonus(state,origin,spell,plan,rank,traits,g.tileMap);
   const damageHealingMark=reviewedDamageHealingMark(row.sourceId,row.sourceFingerprint,rank);
-  return {ordinarySettlementAuthorized:true,responseWindows:g.defensiveWindows===true,...(supportsNativeSpellAttackWard(profile,deliveryId)&&!spell.saveType?{automaticShieldAttack:g}:{}),...(g.regeneration?.grants.length?{regeneration:g.regeneration}:{}),...(damageHealingMark?{damageHealingMark}:{}),saveType:profile.vitality?'fortitude':spell.saveType,turnOwnerId:g.turnOwnerId,nowSeconds:g.nowSeconds,spellDamageBonus:{amount,rank,...(bonusType?{type:bonusType}:{})},...(plan.publishedStatistic?{templateDamageAdjustment:plan.publishedDamageAdjustment}:{}),...(castDC!==undefined?{persistentSource:{kind:'spell' as const,rank,dc:castDC}}:{}),...(sharedFormula?{sharedFormula:sharedFormula.map(f=>profile.vitality&&f===rank+'d8'?vitalSpellDice(origin,row.name,rank):f)}:{}),...(profile.emanation||profile.area?{finishSharedArea:true as const}:{}),...(profile.vitality&&!profile.vitality.touch?{formulaOverride:{from:rank+'d8',to:vitalSpellDice(origin,row.name,rank)}}:{}),...(allocatedCounts?{allocatedCount:allocatedCounts.get(target.id)}:{})};
+  return {ordinarySettlementAuthorized:true,responseWindows:g.defensiveWindows===true,...(supportsNativeSpellAttackWard(profile,deliveryId)&&!spell.saveType?{automaticShieldAttack:g}:{}),...(g.regeneration?.grants.length?{regeneration:g.regeneration}:{}),...(damageHealingMark?{damageHealingMark}:{}),saveType:profile.vitality?'fortitude':spell.saveType,turnOwnerId:g.turnOwnerId,nowSeconds:g.nowSeconds,spellDamageBonus:{amount,rank,...(chosen.bonusType?{type:chosen.bonusType}:{})},...(plan.publishedStatistic?{templateDamageAdjustment:plan.publishedDamageAdjustment}:{}),...(castDC!==undefined?{persistentSource:{kind:'spell' as const,rank,dc:castDC}}:{}),...(sharedFormula?{sharedFormula:sharedFormula.map(f=>profile.vitality&&f===rank+'d8'?vitalSpellDice(origin,row.name,rank):f)}:{}),...(profile.emanation||profile.area?{finishSharedArea:true as const}:{}),...(profile.vitality&&!profile.vitality.touch?{formulaOverride:{from:rank+'d8',to:vitalSpellDice(origin,row.name,rank)}}:{}),...(allocatedCounts?{allocatedCount:allocatedCounts.get(target.id)}:{})};
  },undefined,g.defensiveWindows?g:undefined,g);
  const healing=nativePrimitiveHealing(lookup,eligible,undefined,(state,originId,recipientId,source)=>{
   const target=state.find(a=>a.id===recipientId);
@@ -216,7 +216,7 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
  const weaponDamage=nativePrimitiveWeaponStrikeDamage(lookup,eligible,g,caster=>ownedSpellStatistic(caster,plan)?.ability);
  const fortune=nativePrimitiveNextAttackFortune(lookup,eligible);
  const runes=nativePrimitiveWeaponRuneUpgrade(lookup,eligible);
- const terrain=nativePrimitiveTerrain(lookup,eligible,g,areaCells,castDC);
+ const terrain=nativePrimitiveTerrain(lookup,eligible,g,areaCells,castDC,chosen.aim);
  const conditionCounteract=nativePrimitiveConditionCounteract(lookup,eligible,rank,origin=>ownedSpellStatistic(origin,plan)?.attackBonus,profile.counteractEffectId);
  const lightCounteract=nativePrimitiveLightCounteract(lookup,g,rank,origin=>{const sc=ownedSpellStatistic(origin,plan);return sc?sc.attackBonus+stackModifiers(combatConditionCandidates(origin,'attack-spell',sc.ability).filter(m=>m.source!=='baned')).total:undefined;});
  const immunity=nativePrimitiveSpellImmunity(lookup,eligible,{encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId});

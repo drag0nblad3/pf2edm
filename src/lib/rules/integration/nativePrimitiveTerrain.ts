@@ -47,13 +47,13 @@ function policy(d:unknown):TemporaryTerrainPolicy|undefined{
  if(sustainedClock(d)){const c=d.duration as {value:number;unit:'round'};return {...(d as unknown as TemporaryTerrainPolicy),duration:{value:c.value,unit:'round'},sustained:true};}
  return d as unknown as TemporaryTerrainPolicy;
 }
-export function nativePrimitiveTerrain(lookup:(id:string)=>ActionDefinition|undefined,eligible:Eligible,g:Geometry,areaCells?:NativeTerrainArea,castDC?:number):{contract:PrimitiveNativeContract<Combatant[],NativeTerrainReview>;mutate:MutationPort<Combatant[]>}{
+export function nativePrimitiveTerrain(lookup:(id:string)=>ActionDefinition|undefined,eligible:Eligible,g:Geometry,areaCells?:NativeTerrainArea,castDC?:number,aim?:{x:number;y:number}):{contract:PrimitiveNativeContract<Combatant[],NativeTerrainReview>;mutate:MutationPort<Combatant[]>}{
  function grant(state:readonly Combatant[],action:ActionDefinition,effect:EffectDefinition,originId:string,recipientId:string,applicationId:string){
   const reviewed=policy(effect.data),target=state.find(a=>a.id===recipientId),area=reviewed?.anchor==='cast-area';
   if(!reviewed||!target||!state.some(a=>a.id===originId&&!a.defeated)|| (area?effect.scope!=='action'||recipientId!==originId:effect.scope!=='target'||!eligible(state,originId,recipientId,action.source)))throw Error('Unbound terrain placement');
   const cells=area?areaCells?.(state):reviewed.anchor==='target-and-adjacent'?adjacentTerrainCells(target,g.encounter,g.tileMap):footprintCells(target);
   if(!cells)throw Error('Missing authoritative terrain area');
-  return bindTemporaryTerrain(reviewed,{id:applicationId,sourceId:action.source.id,...(reviewed.damage?.save||reviewed.balance||reviewed.contact?{saveDC:castDC,sourceTraits:[...new Set((action.traits.spell??[]).map(t=>t.id))]}:{})},g.encounter,g.tileMap,cells,
+  return bindTemporaryTerrain(reviewed,{id:applicationId,sourceId:action.source.id,...(reviewed.damage?.save||reviewed.balance||reviewed.contact?{saveDC:castDC,sourceTraits:[...new Set((action.traits.spell??[]).map(t=>t.id))]}:{}),...(area&&aim?{place:aim}:{})},g.encounter,g.tileMap,cells,
    {originId,recipientId,clock:{kind:'combat',encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId,phase:'during-turn',turnCapOnly:true}});
  }
  function invoke(state:readonly Combatant[],v:EffectInvocation){
