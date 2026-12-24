@@ -77,7 +77,7 @@ import {WORN_REACTION_SPEND,applyWornReactionSpend} from './wornUses';
 import {spendCombatReaction} from './combatReactionDebit';
 import {ownedStrikeFocusReroll} from '../imports/archetypeGrants';
 import {consumeWhispersOfWeakness} from '../../oracleClass';
-import {consumeFeintAttackEffects,consumeOverextendingFeint} from './feintAttackEffects';
+import {recordSwordAndPistol,consumeFeintAttackEffects,consumeOverextendingFeint} from './feintAttackEffects';
 import {FORCED_STEP_EFFECT,applyPikeForcedStep} from './bosunPike';
 import {spendGuardBolt} from './guardWeapons';
 import {spendPublishedReloadRound} from './publishedReloadStock';
@@ -277,6 +277,11 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
     const targetId=d.targetId,investigatorId=d.investigatorId;
     if(typeof targetId!=='string'||typeof investigatorId!=='string')throw Error('Invalid Shared Stratagem receipt');
     return state.map(c=>c.id===change.entityId?recordSharedStratagem(c,targetId,investigatorId):c);
+  }
+  if(change.type==='strike.sword-and-pistol'){
+    const {targetId,opening}=d;
+    if(typeof targetId!=='string'||opening!=='next-melee'&&opening!=='next-ranged')throw Error('Invalid Sword and Pistol receipt');
+    return state.map(c=>c.id===change.entityId?recordSwordAndPistol(c,targetId,opening):c);
   }
   if(change.type==='strike.consume'){
    return state.map(c=>c.id===change.entityId?{...consumeStumblingOpening(consumeFeintAttackEffects(c,String(d.targetId),d.ranged===false),String(d.targetId),c.weapons.find(w=>w.id===d.weaponId)),...(c.chargeStrike?{chargeStrike:undefined}:{}),...(c.lastRideFt?{lastRideFt:0}:{}),

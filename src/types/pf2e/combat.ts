@@ -87,6 +87,7 @@ export type ConditionName =
   | 'Disarmed'
   | 'Aided'
   | 'Assisting Shot'
+  | 'Banner Twirl' | 'Channeled Protection'
   | 'Guiding Shot'
   | 'Set-Up Strike'
   | 'Unsteadying Strike'

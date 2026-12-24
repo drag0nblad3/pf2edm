@@ -22,6 +22,8 @@ export type SpellshapeKind=typeof SPELLSHAPE_KINDS[number];
 export const SPELLSHAPE_DEBIT='spell.spellshape-debit';
 export const VAMPIRIC_SPELL_TEMP_HP='spell.vampiric-temp-hp';
 const names:Record<SpellshapeKind,SpellshapeFeatName>={reach:'Reach Spell',widen:'Widen Spell',conceal:'Conceal Spell',nonlethal:'Nonlethal Spell','energy-ablation':'Energy Ablation',melodious:'Melodious Spell','elemental-defense':'Elemental Defense','vampiric-spell':'Vampiric Spell','divine-infusion':'Divine Infusion',snowdrift:'Snowdrift Spell','in-tune':'In Tune','restorative-strike':'Restorative Strike'};
+/** Another class's feat with the same rules as a shape above. */
+const SAME_SHAPE:Partial<Record<SpellshapeKind,SpellshapeFeatName>>={widen:'Spiritual Expansion Spell'};
 const KNOWLEDGE_OF_SHAPES='Knowledge of Shapes';
 /** Energy Ablation's energy types (Player Core). */
 export const ABLATION_ENERGY=['acid','cold','electricity','fire','force','sonic','vitality','void'] as const;
@@ -56,7 +58,7 @@ export function ablationEnergy(choice:unknown,spell:SpellEntry):AblationEnergy|u
 }
 export const spellshapeName=(kind:SpellshapeMode)=>names[spellshapeKind(kind)!];
 /** Whether the caster can use this shape: their own feat, or Knowledge of Shapes. */
-export const ownsSpellshapeChoice=(caster:Combatant,choice:unknown)=>{const kind=spellshapeKind(choice);return !!kind&&ownsSpellshape(caster,isKnownShape(choice)?KNOWLEDGE_OF_SHAPES:names[kind]);};
+export const ownsSpellshapeChoice=(caster:Combatant,choice:unknown)=>{const kind=spellshapeKind(choice);return !!kind&&(isKnownShape(choice)?ownsSpellshape(caster,KNOWLEDGE_OF_SHAPES):ownsSpellshape(caster,names[kind])||!!SAME_SHAPE[kind]&&ownsSpellshape(caster,SAME_SHAPE[kind]!));};
 export function spellshapeKind(value:unknown):SpellshapeKind|undefined{
  if(typeof value==='string'&&value.startsWith('energy-ablation:'))return (ABLATION_ENERGY as readonly string[]).includes(value.slice(16))?'energy-ablation':undefined;
  if(value==='reach:known')return 'reach';

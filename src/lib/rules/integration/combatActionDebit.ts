@@ -44,7 +44,7 @@ export function settleActionStart(actor:Combatant,paid:boolean,preserveStrikeHit
  if(next.lastRaiseShieldAction||next.combatAssessmentOffer)next={...next,lastRaiseShieldAction:false,combatAssessmentOffer:undefined};
  if(next.quickTemperAvailable)next={...next,quickTemperAvailable:false};
  if(paid&&next.lastActionStrike)next={...next,lastActionStrike:undefined};
- if(paid&&next.mostRecentAction)next={...next,mostRecentAction:undefined};
+ if(paid&&(next.mostRecentAction||next.castBeforeThisAction))next={...next,castBeforeThisAction:next.mostRecentAction,mostRecentAction:undefined};
  if(paid){
   next=closePsychicWindow(next);
   if(next.witchPatronTriggerRound!==undefined)next={...next,witchPatronTriggerRound:undefined};

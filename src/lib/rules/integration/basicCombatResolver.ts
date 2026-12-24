@@ -2,7 +2,7 @@ import {terrainConsumableHandler,terrainConsumableReady} from './terrainConsumab
 import {TERRAIN_CONSUMABLE} from './terrainConsumableSources';
 import {createDiversionThenSneakHandler} from './diversionThenSneak';
 import { createPartingShotHandler } from './partingShot';
-import { BARREL_CHANGE,applyBarrelChange,createMoveActivityHandler } from './moveActivities';
+import { MOVE_RIDER,applyMoveRider,BARREL_CHANGE,applyBarrelChange,createMoveActivityHandler } from './moveActivities';
 import {createBattlefieldObjectStrikeHandler} from './battlefieldObjectStrike';
 import {createInnateSelfSizeHandler,INNATE_SELF_SIZE,innateSizeCast,innateSizeStock} from './reviewedInnateSizeSpell';
 import {clearDebrisReady,createClearDebrisHandler} from './clearDebris';
@@ -180,6 +180,7 @@ export function createResolver(geometry?:GroundGeometry){
  )
   :c.type===THRALL_EFFECT?applyNativeThrallChange(s,c,geometry)
   :c.type===TAUNT_EFFECT?applyTauntChange(s,c,geometry?.strike)
+  :c.type===MOVE_RIDER?applyMoveRider(s,c)
   :c.type===BARREL_CHANGE?applyBarrelChange(s,c)
   :c.type===L4_CLASS_FEAT_EFFECT?applyL4ClassFeatChange(s,c,geometry?.strike)
   :c.type==='tactic.swap'?applyPassageOfLines(s,c,geometry?.strike)

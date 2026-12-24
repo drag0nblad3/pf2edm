@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import type { Combatant, CombatEncounterData, GridTile, ImportedFeat, WeaponAttack } from '../src/types/pf2e';
 import { dispatchCombatAction, initialCombatantSnapshot, previewBasicAction, resumeCombatAction } from '../src/lib/rules/integration/basicCombatActions';
 import { pendingCombatPrompt, combatPromptDecision } from '../src/lib/rules/integration/combatPrompt';
+import { buildCharacterSheetFromDraft, createRecommendedDraft } from '../src/lib/pf2eBuilderData';
+import { BLUNT_SHOT, projectWeaponInnovation, weaponModificationChoices } from '../src/lib/rules/integration/inventorInnovation';
 import type { GroundGeometry } from '../src/lib/rules/integration/groundMovement';
 import { MOVE_ACTIVITIES, moveActivityRequest, moveActivityRoutes, moveActivityStrikes, type MoveActivitySelection, type MoveKind } from '../src/lib/rules/integration/moveActivities';
 
@@ -72,4 +74,51 @@ const route = (state: Combatant[], kind: MoveKind, to: string, foes = 0) => { co
   assert.equal(play(state, { ...s, at: undefined, maneuver: undefined }).hero.attacksThisTurn, 0);
   denied(state, { ...s, maneuver: { targetId: 'foe', actionId: 'feat:dirty-trick' } });
 }
-console.log('Move activities: Flying Kick, Barreling Charge and Dastardly Dash in play');
+// Running Recharge: half Speed or a Step, and Spellstrike is ready again.
+{
+  const id = row('Running Recharge').id, state = [hero('Magus', 'Running Recharge', { spellstrikeSpent: true }), foe({ x: 9, y: 2 })];
+  assert.ok(!moveActivityRoutes(state, 'hero', 'half-stride', g).some((r) => r.path.at(-1) === '4,2'), 'half Speed only');
+  assert.ok(!moveActivityRoutes(state, 'hero', 'step', g).some((r) => r.path.at(-1) === '3,2'), 'one square');
+  for (const [move, to, x] of [['half-stride', '3,2', 3], ['step', '2,2', 2]] as const) {
+    const done = play(state, { actorId: 'hero', actionId: id, move, path: route(state, move, to) }).hero;
+    assert.deepEqual([done.x, done.actionsRemaining, done.spellstrikeSpent], [x, 2, false]);
+  }
+}
+// Ghostly Stride: through a wall of foes with nobody reacting.
+{
+  const r = row('Ghostly Stride'), wall = [0, 1, 3, 4].map((y) => foe({ id: 'w' + y, name: 'Wall', x: 3, y }));
+  const state = [hero('Necromancer', 'Ghostly Stride', { speedFt: 40 }), foe({ x: 3, y: 2 }), ...wall];
+  const path = moveActivityRoutes(state, 'hero', 'half-stride', g, r).find((p) => p.path.at(-1) === '4,2');
+  assert.ok(path && !moveActivityRoutes(state, 'hero', 'half-stride', g).some((p) => p.path.at(-1) === '4,2'), 'only this feat passes foes');
+  const done = play(state, { actorId: 'hero', actionId: r.id, move: 'half-stride', path: [...path.path] }).hero;
+  assert.deepEqual([done.x, done.actionsRemaining, done.barrelsThroughIds], [4, 2, undefined]);
+}
+// Explosive Leap: 30 feet, then the unstable flat check.
+{
+  const draft = createRecommendedDraft('Inventor', 1), value = weaponModificationChoices.find((m) => m.id === BLUNT_SHOT)!.label;
+  const pc = buildCharacterSheetFromDraft({ ...draft, primaryWeaponId: 'shortbow', secondaryWeaponId: 'mace', taggedClassChoices: draft.taggedClassChoices?.map((c) => (c.flag === 'innovation' ? { ...c, value } : c)) });
+  const weaponInnovation = projectWeaponInnovation(pc)!, made = hero('Inventor', 'Explosive Leap');
+  const inventor = { ...made, feats: [...pc.feats, ...made.feats!], weapons: pc.weapons, weaponInnovation, heldWeaponHands: { [weaponInnovation.weaponId]: 2 } };
+  const r = row('Explosive Leap'), state = [inventor, foe({ x: 11, y: 4 })];
+  const path = moveActivityRoutes(state, 'hero', 'leap', g, r).find((p) => p.path.at(-1) === '7,2');
+  assert.ok(path && !moveActivityRoutes(state, 'hero', 'leap', g, r).some((p) => p.path.at(-1) === '8,2'), '30 feet and no farther');
+  const done = play(state, { actorId: 'hero', actionId: r.id, move: 'leap', path: [...path.path] }, 5);
+  assert.deepEqual([done.hero.x, done.hero.actionsRemaining, done.hero.activityLeap, done.hero.daily?.unstableInnovationItemId], [7, 2, undefined, weaponInnovation.itemId], 'a failed check stops unstable actions');
+  denied(done.state, { actorId: 'hero', actionId: r.id, move: 'leap', path: ['7,2', '8,2'] });
+  denied([{ ...inventor, heldWeaponHands: {} }, state[1]], { actorId: 'hero', actionId: r.id, move: 'leap', path: [...path.path] });
+}
+// Black Powder Boost: the chosen loaded firearm goes off and the jump is 10 feet longer.
+{
+  const pistol = weapon({ id: 'pistol', name: 'Flintlock Pistol', group: 'firearm', isRanged: true, reload: 1, loaded: true, rangeIncrementFt: 40 });
+  const state = [hero('Gunslinger', 'Black Powder Boost', { weapons: [pistol, fist] }), foe({ x: 11, y: 4 })];
+  const r = row('Black Powder Boost'), usual = Math.max(...moveActivityRoutes(state, 'hero', 'leap', g).map((p) => +p.path.at(-1)!.split(',')[0]));
+  const path = moveActivityRoutes(state, 'hero', 'leap', g, r).find((p) => p.path.at(-1) === `${usual + 2},2`)!;
+  const s: MoveActivitySelection = { actorId: 'hero', actionId: r.id, move: 'leap', path: [...path.path], firearmId: 'pistol' };
+  const done = play(state, s).hero;
+  assert.deepEqual([done.x, done.actionsRemaining, done.weapons[0].loaded], [usual + 2, 2, false]);
+  denied(state, { ...s, firearmId: undefined }); denied([{ ...state[0], weapons: [{ ...pistol, loaded: false }, fist] }, state[1]], s);
+  const long = row('Black Powder Boost (Long Jump)'), far = moveActivityRoutes(state, 'hero', 'long-jump', g, long).find((p) => p.path.at(-1) === '6,2')!;
+  const jumped = play(state, { actorId: 'hero', actionId: long.id, move: 'long-jump', path: [...far.path], firearmId: 'pistol' }, 18).hero;
+  assert.deepEqual([jumped.x, jumped.actionsRemaining, jumped.weapons[0].loaded], [6, 1, false]);
+}
+console.log('Move activities: Flying Kick, Barreling Charge, Dastardly Dash, Running Recharge, Ghostly Stride, Explosive Leap and Black Powder Boost in play');

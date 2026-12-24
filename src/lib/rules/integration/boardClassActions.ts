@@ -1,6 +1,6 @@
 import {ownsKnownWeaknesses,withStratagemRoll} from './monsterHunter';
 import {isFlankedBy} from '../combat/defensiveGeometry';
-import {bespellDamageTypes,bespellIssue,bespellStrikesRequest} from './bespellStrikes';
+import {bespellRow,bespellDamageTypes,bespellIssue,bespellStrikesRequest} from './bespellStrikes';
 import {RESTORATIVE_STRIKE,restorativeAllies,strikeVariantsOf,strikeVariantIssue,strikeVariantRequest} from './strikeVariants';
 import {spellshapeName,spellshapeAction,spellshapeKind,spellshapeCost,ownsSpellshapeChoice} from './spellshapes';
 import {curseboundProblem} from '../../oracleClass';
@@ -251,14 +251,15 @@ export function createBoardClassActions({ setBoardChoice, startAreaAim, activeCo
       else setBoardChoice({title:feat.name,options:variants.map(v=>({label:v.version??v.source.name})),onPick:i=>playVariant(variants[i])});
       return;
     }
-    if(key==='bespell_strikes'){
-      const turnOwnerId=boardStrikeGeometry().strike?.turnOwnerId,types=bespellDamageTypes(activeCombatant);
-      const weapons=activeCombatant.weapons.filter(w=>!bespellIssue(activeCombatant,w.id,types[0],turnOwnerId));
-      if(!weapons.length){setAdjNote('Bespell Strikes: '+(bespellIssue(activeCombatant,activeCombatant.weapons[0]?.id,types[0],turnOwnerId)??'no weapon available')+'.');setShowAdjudicate(true);return;}
-      const go=(w:WeaponAttack,type:string)=>dispatchBoardTransaction(bespellStrikesRequest('board:bespell:'+(++pilotSequence.current),activeCombatant.id,w.id,type),boardStrikeGeometry());
-      const pickType=(w:WeaponAttack)=>types.length===1||!setBoardChoice?go(w,types[0]):setBoardChoice({title:'Bespell Strikes',text:'Choose the damage type.',options:types.map(t=>({label:t})),onPick:i=>go(w,types[i])});
+    const bespell=bespellRow(feat.name);
+    if(bespell){
+      const turnOwnerId=boardStrikeGeometry().strike?.turnOwnerId,types=bespellDamageTypes(activeCombatant,bespell);
+      const weapons=activeCombatant.weapons.filter(w=>!bespellIssue(activeCombatant,w.id,types[0],turnOwnerId,bespell));
+      if(!weapons.length){setAdjNote(bespell.source.name+': '+(bespellIssue(activeCombatant,activeCombatant.weapons[0]?.id,types[0],turnOwnerId,bespell)??'no weapon available')+'.');setShowAdjudicate(true);return;}
+      const go=(w:WeaponAttack,type:string)=>dispatchBoardTransaction(bespellStrikesRequest('board:bespell:'+(++pilotSequence.current),activeCombatant.id,w.id,type,bespell),boardStrikeGeometry());
+      const pickType=(w:WeaponAttack)=>types.length===1||!setBoardChoice?go(w,types[0]):setBoardChoice({title:bespell.source.name,text:'Choose the damage type.',options:types.map(t=>({label:t})),onPick:i=>go(w,types[i])});
       if(weapons.length===1||!setBoardChoice)pickType(weapons[0]);
-      else setBoardChoice({title:'Bespell Strikes',text:'Choose the weapon or unarmed attack.',options:weapons.map(w=>({label:w.name})),onPick:i=>pickType(weapons[i])});
+      else setBoardChoice({title:bespell.source.name,text:'Choose the weapon or unarmed attack.',options:weapons.map(w=>({label:w.name})),onPick:i=>pickType(weapons[i])});
       return;
     }
     if(key==='raise_symbol'){

@@ -1,3 +1,4 @@
+import {swordAndPistolOpening} from './feintAttackEffects';
 import {nextAttackHelp,nextAttackModifiers} from '../combat/nextAttack';
 import {ownedCriticalOn19} from '../imports/ownedStrikeRules';
 import {weaponCriticalOn19} from './propertyRuneRiders';
@@ -15,6 +16,7 @@ import {flashyDodgePanacheChange,extravagantParryPanacheChange} from './swashbuc
 import {VITALITY_RIDER} from './vitalityRiders';
 import {RESTORATIVE_STRIKE,restorativeAllies,strikeVariant,strikeVariantIssue,variantFlatCheckDC,variantIgnoresLesserCover,withActivatedDamage,withVariantDamage} from './strikeVariants';
 import {bespellStrikeDamage} from './bespellStrikes';
+import {MORTAL_VOW_SOURCE,mortalVowDamage} from './bespellStrikes';
 import {divineInfusionDamage} from './spellshapeRiders';
 import {preciseStrikeWeaponEligible} from '../../playerRules';
 import {finisherIds,finisherIssue,finisherPrecisionDice,confidentFailureDice,finisherSpentChange,planRetreatStep} from './swashbucklerFinishers';
@@ -500,7 +502,7 @@ export function resolvePilotStrike(
    ...(options.damageTypeChoice===undefined?{}:{damageTypeChoice:options.damageTypeChoice}),
    ...(chosenCritical?{criticalChoice:chosenCritical}:{}),
    degreeAdjustments:degreeAdjustments?.map(d=>({...d})),
-   damageContributions:withActivatedDamage(withVariantDamage(withVariantDamage(damageContributions,variant?.damage?.(attacker,weapon,target)),bespellStrikeDamage(attacker,weapon)),[...ammunitionStrikeDamage(attacker,weaponId,target),...divineInfusionDamage(attacker,weapon)]),
+   damageContributions:withActivatedDamage(withVariantDamage(withVariantDamage(damageContributions,variant?.damage?.(attacker,weapon,target)),bespellStrikeDamage(attacker,weapon)),[...ammunitionStrikeDamage(attacker,weaponId,target),...divineInfusionDamage(attacker,weapon),...mortalVowDamage(attacker,target)]),
    ...(mode==='ordinary'&&instance.actionId===STRIKE&&geometry.turnOwnerId===attacker.id&&geometry.previousMovementEvidence?.actorId===attacker.id?{previousMovementEvidence:{...geometry.previousMovementEvidence}}:{})
  };
  if(options.deferCheck)return {status:'continue' as const,changes,events,trace:[],state:working,checkPlan:plan};
@@ -549,6 +551,9 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
  if(plan.flashyDodge&&!hit){const c=flashyDodgePanacheChange(instance.id+':flashy-dodge-panache',targetId,geometry.turnOwnerId);working=applyStrikeChange(working,c,undefined,undefined,geometry);changes.push(c);}
  // Extravagant Parry: a Strike that misses while the parry bonus applies grants temporary panache.
  if(!hit&&extravagantParryBonus(target)>0){const c=extravagantParryPanacheChange(instance.id+':extravagant-parry-panache',targetId,geometry.turnOwnerId);working=applyStrikeChange(working,c,undefined,undefined,geometry);changes.push(c);}
+ if(hit&&mortalVowDamage(attacker,target).length){const c:StateChange={id:instance.id+':mortal-vow',type:'strike.turn-source-use',entityId:attacker.id,source:MORTAL_VOW_SOURCE,data:{}};working=applyStrikeChange(working,c,undefined,undefined,geometry);changes.push(c);}
+ const opening=hit?swordAndPistolOpening(attacker,original,withinCreatureReach(attacker,target,Math.max(5,...attacker.weapons.filter(w=>!w.isRanged).map(w=>meleeReachFt(attacker,w))))):undefined;
+ if(opening)append('strike.sword-and-pistol',attacker.id,{targetId,opening});
  // Shared Stratagem: a hit using the Devise a Stratagem roll marks the target for one ally.
  if(hit&&devisedForStrike(attacker,targetId,original)!==undefined&&ownsSharedStratagem(attacker)){
    const allyId=sharedStratagemAlly(working,attacker,target,plan.sharedAllyId);

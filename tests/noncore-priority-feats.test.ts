@@ -44,7 +44,6 @@ import {
   devastatingSpellstrikeSplash,
   settleDevastatingSpellstrikeSplash,
   distractingSpellstrikeFeintBonus,
-  resolveRunningRecharge,
   projectStudentOfTheStaffWeapon,
 } from '../src/lib/rules/integration/magusFollowups';
 import { applyLegacyMovementPlacement } from '../src/lib/rules/combat/legacyBoardMovement';
@@ -332,11 +331,6 @@ assert.equal(ds.find((c) => c.id === 'e3')!.currentHp, 37);
 const lsMagus = { ...magus, playerSubclass: 'Laughing Shadow', spellstrikeSpent: false };
 assert.deepEqual(distractingSpellstrikeFeintBonus(lsMagus), { allowed: true, statusBonus: 1 });
 assert.equal(distractingSpellstrikeFeintBonus(magus).allowed, false);
-
-// Running Recharge
-const rr = resolveRunningRecharge([magus], 'm1')!;
-assert.equal(rr[0].spellstrikeSpent, false);
-assert.equal(rr[0].actionsRemaining, 2);
 
 // Student of the Staff (Twisting Tree)
 const ttStaff: WeaponAttack = {

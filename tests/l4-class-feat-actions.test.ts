@@ -15,11 +15,14 @@ import {
 import { l4ActionFeatId } from '../src/lib/rules/integration/l4ClassFeatActionSpecs';
 import { createRecommendedDraft, buildCharacterSheetFromDraft } from '../src/lib/pf2eBuilderData';
 import { getEffectiveAC } from '../src/lib/rules/combat/armorClass';
-import { resolveRolledEffectSave } from '../src/lib/rules/combat/statistics';
+import { getEffectiveSave, resolveRolledEffectSave } from '../src/lib/rules/combat/statistics';
 import { getTargetVisibilityState } from '../src/lib/rules/combat/visibility';
 import { isOffGuardAgainst } from '../src/lib/rules/combat/defensiveGeometry';
 import { getConditionValue, hasCondition } from '../src/lib/rules/combat/conditionState';
-import { feintAttackOffGuard } from '../src/lib/rules/integration/feintAttackEffects';
+import { demoralizeRequest, feintRequest } from '../src/lib/rules/integration/ordinaryTacticalActions';
+import type { SocialChoice } from '../src/lib/rules/integration/nativeSocialChecks';
+import { mortalVowDamage } from '../src/lib/rules/integration/bespellStrikes';
+import { consumeFeintAttackEffects, feintAttackOffGuard } from '../src/lib/rules/integration/feintAttackEffects';
 import { hamperingStanceDifficultKeys } from '../src/lib/rules/combat/hamperingStanceTerrain';
 import { consumeNextSaveModifiers, nextSaveModifiers } from '../src/lib/rules/integration/monsterHunter';
 import { getEnemyKnowledge } from '../src/lib/rules/combat/enemyDeduction';
@@ -254,5 +257,69 @@ for (const s of L4_CLASS_FEAT_ACTION_SPECS) denied([actor({}), foe, ally], s.nam
   const { me } = run([kin, foe], 'Thermal Nimbus', [], { mode: 'cold' });
   assert.equal(activeThermalNimbusMode(me), 'cold');
   assert.equal(activeThermalNimbusMode({ ...me, stanceState: {} }), undefined, 'ends with the stance');
+}
+// Other books
+{
+  const brewer = actor({ className: 'Alchemist', freeHands: 1, feats: [feat('Fermenting Liquors')] });
+  const served = run([brewer, { ...ally, currentHp: 20 }], 'Fermenting Liquors', ['ally']);
+  assert.equal(served.other('ally').currentHp, 28);
+  denied(served.state, 'Fermenting Liquors', ['ally']);
+  const rogue = actor({ className: 'Rogue', feats: [feat('Battle Assessment')] });
+  const seen = run([rogue, foe], 'Battle Assessment', ['foe'], { d20: 15 });
+  assert.deepEqual([seen.events[0].data.secret, String(seen.events[0].data.detail).startsWith('Perception')], [true, true]);
+  denied(seen.state, 'Battle Assessment', ['foe']);
+  const slotCast = { kind: 'spell-cast', spellRank: 2, casterIndex: 0, cantrip: false, grantedSelfBloodMagic: false, fromSlot: true } as const;
+  const animist = actor({ className: 'Animist', feats: [feat("Channeler's Stance", 1), feat('Channeled Protection')] });
+  const channeling = run([animist, ally], "Channeler's Stance").state;
+  denied(channeling, 'Channeled Protection');
+  const ready = channeling.map((c) => (c.id === 'actor' ? { ...c, mostRecentAction: slotCast } : c));
+  const guarded = run(ready, 'Channeled Protection');
+  for (const [now, before] of [[guarded.me, animist], [guarded.other('ally'), ally]]) {
+    assert.equal(getEffectiveAC(now, foe, guarded.state, tileMap).ac, getEffectiveAC(before, foe, [animist, ally], tileMap).ac + 1);
+    assert.equal(getEffectiveSave(now, 'reflex'), getEffectiveSave(before, 'reflex') + 1);
+  }
+  denied([{ ...animist, mostRecentAction: slotCast }, ally], 'Channeled Protection');
+  const sheet = buildCharacterSheetFromDraft(createRecommendedDraft('Commander', 1));
+  const commander = actor({ className: 'Commander', heldItemHands: { 'class-commander-banner': 1 }, carriedItems: [{ id: 'class-commander-banner', hands: 1 }] as unknown as Combatant['carriedItems'], commanderBanner: { itemId: 'class-commander-banner' } as Combatant['commanderBanner'], feats: [...sheet.feats.filter((f) => f.category === 'Feature'), feat('Banner Twirl')] });
+  const twirled = run([commander, ally, foe], 'Banner Twirl');
+  const sight = (ranged: boolean) => getTargetVisibilityState(foe, twirled.other('ally'), encounter, tileMap, [], [], ranged).state;
+  assert.deepEqual([sight(true), sight(false)], ['concealed', 'observed'], 'only ranged attacks');
+  const exemplar = actor({ className: 'Exemplar', feats: [feat('Vow of Mortal Defiance', 1)] });
+  denied([exemplar, foe], 'Vow of Mortal Defiance', ['foe']);
+  const fiend = { ...foe, traits: ['fiend', 'unholy'] };
+  const sworn = run([exemplar, fiend], 'Vow of Mortal Defiance', ['foe']);
+  assert.equal(mortalVowDamage(sworn.me, fiend)[0].damageType, 'spirit');
+  assert.equal(mortalVowDamage({ ...sworn.me, turnSourceUses: ['feats:KFM6XeDnQoYQsIM5'] }, fiend).length, 0, 'once per round');
+  denied(sworn.state, 'Vow of Mortal Defiance', ['foe']);
+  const pistol = (id: string, loaded: boolean) => ({ id, name: id, group: 'firearm', attackBonus: 10, handsRequired: 1, attackHands: 1, damageDice: 1, damageDie: 4, damageBonus: 0, damageType: 'piercing', propertyRunes: [], isRanged: true, rangeIncrementFt: 40, reachFt: 5, reload: 1, loaded, traits: [] }) as Combatant['weapons'][number];
+  const slinger = actor({ className: 'Gunslinger', feats: [feat('Ostentatious Reload')], weapons: [pistol('a', false), pistol('b', false)], heldWeaponHands: { a: 1, b: 1 }, freeHands: 0 });
+  // Easy DC for level 4 is 17; Performance +11.
+  assert.deepEqual(run([slinger, foe], 'Ostentatious Reload', [], { d20: 10, answer: 'Reload b' }).me.weapons.map((w) => w.loaded), [false, true]);
+  assert.deepEqual(run([slinger, foe], 'Ostentatious Reload', [], { d20: 20 }).me.weapons.map((w) => w.loaded), [true, true]);
+  assert.deepEqual(run([slinger, foe], 'Ostentatious Reload', [], { d20: 4, answer: 'Drop a' }).me.heldWeaponHands, { b: 1 });
+
+  // A Feint or Demoralize made another way runs through the ordinary check.
+  const social = (id: string, name: string, level: number): ImportedFeat => ({ id, publishedFeatSourceId: id, name, category: 'Class', level, summary: '', ruleStatus: 'resolved' });
+  const far = { ...foe, x: 11, y: 5, perception: 6 };
+  const attempt = (state: Combatant[], request: typeof feintRequest, choice: SocialChoice, d20: number) => dispatchCombatAction(initialCombatantSnapshot(state), request('s', 'actor', 'foe', choice), 0, geometry('actor'), rolls(d20)).snapshot;
+  const pistoleer = actor({ className: 'Gunslinger', feats: [social('feats:A2EBy2L4acrehiAA', 'Pistol Twirl', 2), social('feats:XQEoKoFtq8n3wgA3', 'Warning Shot', 2)], weapons: [pistol('a', true)], heldWeaponHands: { a: 1 }, freeHands: 1 });
+  const twirl = { style: 'feats:A2EBy2L4acrehiAA', weaponId: 'a' };
+  assert.equal(attempt([pistoleer, far], feintRequest, {}, 15).revision, 0, 'an ordinary Feint needs melee reach');
+  const fooled = attempt([pistoleer, far], feintRequest, twirl, 12).state;
+  assert.deepEqual([true, false].map((melee) => feintAttackOffGuard(fooled[1], fooled[0], melee)), [true, true]);
+  const shot = consumeFeintAttackEffects(fooled[0], 'foe', false);
+  assert.ok(!feintAttackOffGuard(fooled[1], shot, true), 'one attack uses it up');
+  const clumsy = attempt([pistoleer, far], feintRequest, twirl, 1).state;
+  assert.ok(feintAttackOffGuard(clumsy[0], clumsy[1], false), 'a critical failure turns it around');
+  assert.equal(attempt([{ ...pistoleer, weapons: [pistol('a', false)] }, far], feintRequest, twirl, 12).revision, 0, 'the pistol must be loaded');
+  const warned = attempt([pistoleer, far], demoralizeRequest, { style: 'feats:XQEoKoFtq8n3wgA3', weaponId: 'a' }, 12).state;
+  assert.deepEqual([getConditionValue(warned[1], 'Frightened'), warned[0].weapons[0].loaded], [1, false]);
+  const bard = actor({ className: 'Bard', feats: [social('feats:0HoViOwAXOAb6uBy', 'Misdirecting Composition', 4)], mostRecentAction: { ...slotCast, composition: true } });
+  const beside = { ...foe, x: 5, y: 7, perception: 6 }, reach = { ...ally, weapons: [{ ...pistol('sword', true), group: 'sword', isRanged: false, reload: 0 }] as Combatant['weapons'] };
+  const misdirect = { style: 'feats:0HoViOwAXOAb6uBy', allyId: 'ally' };
+  const opened = attempt([bard, beside, reach], feintRequest, misdirect, 12).state;
+  assert.deepEqual([feintAttackOffGuard(opened[1], opened[2], true), feintAttackOffGuard(opened[1], opened[0], true)], [true, false], 'the ally gets the opening');
+  assert.equal(attempt([{ ...bard, mostRecentAction: slotCast }, beside, reach], feintRequest, misdirect, 12).revision, 0, 'only right after a composition');
+  assert.equal(attempt(opened.map((c) => (c.id === 'actor' ? { ...c, mostRecentAction: bard.mostRecentAction } : c)), feintRequest, misdirect, 12).revision, 0, 'once per hour');
 }
 console.log(`Class feat actions passed (${L4_CLASS_FEAT_ACTION_SPECS.length} actions).`);

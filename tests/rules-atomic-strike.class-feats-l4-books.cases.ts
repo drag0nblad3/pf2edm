@@ -1,12 +1,19 @@
+import {scopedEffectId} from '../src/lib/rules/effects/sourceScopedEffects';
 import assert from 'node:assert/strict';
 import type {Combatant,WeaponAttack} from '../src/types/pf2e';
 import {dispatchCombatAction,initialCombatantSnapshot,previewBasicAction} from '../src/lib/rules/integration/basicCombatActions';
 import {strikeVariantRequest,strikeVariantsOf} from '../src/lib/rules/integration/strikeVariants';
-import {MEGATON_STRIKE,WUKONG_EXTENSION} from '../src/lib/rules/integration/inventorInnovation';
+import {buildCharacterSheetFromDraft,createRecommendedDraft} from '../src/lib/pf2eBuilderData';
+import {BLUNT_SHOT,MEGATON_STRIKE,WUKONG_EXTENSION,projectWeaponInnovation,weaponModificationChoices} from '../src/lib/rules/integration/inventorInnovation';
 import {strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
 import {getEffectiveAC} from '../src/lib/rules/combat/armorClass';
 import {maneuverDefenseDC,resolveAthleticsDefenseDC} from '../src/lib/rules/combat/statistics';
 import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
+import {feintAttackOffGuard,shotIgnoresReactions} from '../src/lib/rules/integration/feintAttackEffects';
+import {bespellRow,bespellStrikeDamage,bespellStrikesRequest} from '../src/lib/rules/integration/bespellStrikes';
+import {feintRequest} from '../src/lib/rules/integration/ordinaryTacticalActions';
+import {MORTAL_VOW} from '../src/lib/rules/integration/bespellStrikes';
+import {PURSUIT_PROFILES} from '../src/lib/rules/integration/noEscape';
 import {enemy,geometry,hero} from './rules-atomic-strike.core-reactions-checkpoints.cases';
 
 // Class feats of level 4 and under from books other than Player Core.
@@ -68,4 +75,73 @@ const blade=hero.weapons[0];
  const first=dispatchCombatAction(initialCombatantSnapshot([{...druid,battleForm:undefined},foe]),strikeRequest('s','hero','e1','claw'),0,geometry,{next:()=>.8}).snapshot.state.find(c=>c.id==='hero')!;
  assert.deepEqual(first.lastActionStrike,{targetId:'e1',weaponId:'claw',hit:true});
  console.log('Brutal Crush');
+}
+
+// Sword and Pistol: each weapon's hit helps the other's next attack against that foe.
+{
+ const pistol={...blade,id:'pistol',name:'Pistol',group:'firearm',isRanged:true,rangeIncrementFt:40,reload:1,loaded:true,handsRequired:1,attackHands:1,traits:[]} as WeaponAttack,sword={...blade,handsRequired:1,attackHands:1} as WeaponAttack;
+ const slinger=base('Gunslinger',['Sword and Pistol'],{weapons:[pistol,sword]});
+ const near={...foe,x:0,y:3} as Combatant;
+ const hit=(state:Combatant[],weapon:string,roll=.8)=>{const d=dispatchCombatAction(initialCombatantSnapshot(state),strikeRequest('sp'+weapon,'hero','e1',weapon),0,geometry,{next:()=>roll});assert.ok(d.route.route==='resolver'&&d.route.result.status==='completed',JSON.stringify(d.route).slice(0,400));return d.snapshot.state;};
+ const shot=hit([slinger,near],'pistol'),after=shot.find(c=>c.id==='hero')!,open=(a:Combatant,melee:boolean)=>feintAttackOffGuard(near,a,melee);
+ assert.deepEqual([open(after,true),open(after,false)],[true,false],'off-guard to the next melee attack');
+ const cut=hit(shot,sword.id).find(c=>c.id==='hero')!;
+ assert.equal(open(cut,true),false,'one attack spends it');
+ assert.deepEqual([shotIgnoresReactions(cut,'e1',pistol),shotIgnoresReactions(cut,'other',pistol),shotIgnoresReactions(slinger,'e1',pistol)],[true,false,false]);
+ assert.equal(open(hit([slinger,{...near,y:6}],'pistol').find(c=>c.id==='hero')!,true),false,'the foe must be within reach');
+ console.log('Sword and Pistol');
+}
+// Vow of Mortal Defiance: 1d6 spirit on the first hit each round.
+{
+ const vowScope={ownerId:'hero',targetId:'e1',sourceId:MORTAL_VOW,option:'vow'};
+ const sworn=base('Exemplar',['Vow of Mortal Defiance'],{sourceScopedEffects:[{...vowScope,id:scopedEffectId(vowScope),duration:{kind:'until-removed'}}]});
+ const strike=(a:Combatant)=>dispatchCombatAction(initialCombatantSnapshot([a,foe]),strikeRequest('vow','hero','e1',blade.id),0,geometry,{next:()=>.8}).snapshot.state;
+ const first=strike(sworn),me=first.find(c=>c.id==='hero')!,left=(s:Combatant[])=>s.find(c=>c.id==='e1')!.currentHp;
+ assert.ok(me.turnSourceUses?.includes(MORTAL_VOW));
+ assert.equal(left(strike({...sworn,turnSourceUses:[MORTAL_VOW]}))-left(first),10,'the die shows 5, doubled on a critical hit');
+ console.log('Vow of Mortal Defiance');
+}
+// Apparition's Enhancement: Bespell Strikes with spirit damage.
+{
+ const row=bespellRow("Apparition's Enhancement")!;
+ const animist=base('Animist',["Apparition's Enhancement"],{mostRecentAction:{kind:'spell-cast',spellRank:2,casterIndex:0,cantrip:false,grantedSelfBloodMagic:false,damageTypes:['fire']}});
+ const done=dispatchCombatAction(initialCombatantSnapshot([animist,foe]),bespellStrikesRequest('ae','hero',blade.id,'spirit',row),0,geometry,{next:()=>.5}).snapshot.state.find(c=>c.id==='hero')!;
+ assert.deepEqual([done.actionsRemaining,bespellStrikeDamage(done,blade)?.extraSpellDamage],[animist.actionsRemaining,{formula:'1d6',type:'spirit',label:"Apparition's Enhancement"}]);
+ console.log("Apparition's Enhancement");
+}
+// Devrin's Dazzling Diversion: a successful Feint also dazzles.
+{
+ const rogue=base('Rogue',["Devrin's Dazzling Diversion"],{skills:{deception:20},skillRanks:{deception:4}} as Partial<Combatant>);
+ const near={...foe,x:0,y:3,perception:5} as Combatant;
+ const feint=(roll:number)=>dispatchCombatAction(initialCombatantSnapshot([rogue,near]),feintRequest('ft','hero','e1'),0,geometry,{next:()=>roll}).snapshot.state.find(c=>c.id==='e1')!.conditions.find(c=>c.name==='Dazzled');
+ assert.equal(feint(.95)?.expiresAt,'start','a critical success lasts until your next turn');
+ assert.equal(feint(.01)?.expiresAt,undefined);
+ console.log("Devrin's Dazzling Diversion");
+}
+// Relentless Stalker: only for the hunted prey.
+{
+ const prey={...foe,x:0,y:3} as Combatant,gone={...prey,x:0,y:6} as Combatant;
+ const ranger=base('Ranger',['Relentless Stalker'],{huntedPreyId:'e1'});
+ const profile=PURSUIT_PROFILES.find(p=>p.source.name==='Relentless Stalker')!;
+ assert.equal(profile.source.id,idOf('Relentless Stalker'));
+ assert.deepEqual([profile.owns(ranger),profile.against!(ranger,gone),profile.against!({...ranger,huntedPreyId:undefined},gone)],[true,true,false]);
+}
+// Unstable Strikes and Wukong Extension with a real weapon innovation.
+{
+ const draft=createRecommendedDraft('Inventor',1),mod=weaponModificationChoices.find(m=>m.id===BLUNT_SHOT)!.label;
+ const pc=buildCharacterSheetFromDraft({...draft,primaryWeaponId:'shortbow',secondaryWeaponId:'mace',taggedClassChoices:draft.taggedClassChoices?.map(c=>c.flag==='innovation'?{...c,value:mod}:c)});
+ const weaponInnovation=projectWeaponInnovation(pc)!,made=base('Inventor',['Megaton Strike']);
+ const inventor={...made,feats:[...pc.feats,...made.feats!],weapons:pc.weapons,weaponInnovation,heldWeaponHands:{[weaponInnovation.weaponId]:2}} as Combatant;
+ const swing=(id:string)=>play([inventor,{...foe,x:4}],id,weaponInnovation.weaponId,.6),plain=swing(MEGATON_STRIKE),wild=swing(MEGATON_STRIKE+':unstable');
+ assert.ok(wild.foe.currentHp<plain.foe.currentHp,'one more die when unstable');
+ assert.deepEqual([plain,wild].map(s=>s.me.daily?.unstableInnovationItemId),[undefined,weaponInnovation.itemId],'a 13 fails the DC 15 flat check');
+ console.log('Megaton Strike, unstable');
+}
+// Guiding Shot: +1 (critical: +2) to the next attack by someone else.
+{
+ const bow={...blade,id:'bow',name:'Shortbow',group:'bow',isRanged:true,rangeIncrementFt:60,reload:0,traits:[]} as WeaponAttack;
+ const {me,foe:hit}=play([base('Commander',['Guiding Shot'],{weapons:[bow]}),{...foe,x:4}],idOf('Guiding Shot'),'bow');
+ assert.ok(me.flourishUsed!==undefined);
+ assert.ok(hit.conditions.some(c=>c.nextAttack),JSON.stringify(hit.conditions));
+ console.log('Guiding Shot');
 }
