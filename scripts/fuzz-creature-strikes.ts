@@ -20,11 +20,11 @@ import {person,placementGap,type ReactionResult} from './fuzz-reaction-entries';
 const none=()=>({trials:0,accepted:0,disrupted:0,gaps:[] as string[],failures:[] as string[]});
 const textOf=(d:SourceDoc)=>String(d.system.description?.value).replace(/<[^>]*>/g,' ').replace(/[–—−]/g,'-').replace(/\s+/g,' ').trim();
 const words=['','one','two','three','four'],show=(v:unknown)=>JSON.stringify(v);
-export interface PublishedSeries {names:string[];upTo:boolean;penalty:number;apart:boolean;later:boolean;asOne:boolean}
+export interface PublishedSeries {/** Once per turn, for one action. */quick?:true;names:string[];upTo:boolean;penalty:number;apart:boolean;later:boolean;asOne:boolean}
 export function publishedSeries(d:SourceDoc):PublishedSeries{
- const text=textOf(d),first=text.split('.')[0],names=[...first.matchAll(/\b(one|two|three|four) ([a-z ]+?) strikes?\b/gi)].flatMap(m=>Array<string>(words.indexOf(m[1].toLowerCase())).fill(m[2].toLowerCase()));
+ const text=textOf(d).replace(/^Frequency once per turn Effect /,''),first=text.split('.')[0],names=[...first.matchAll(/\b(one|two|three|four) ([a-z ]+?) strikes?\b/gi)].flatMap(m=>Array<string>(words.indexOf(m[1].toLowerCase())).fill(m[2].toLowerCase()));
  const listed=/Strike with (?:its|their) ([a-z, ]+?), each/.exec(first)?.[1].split(/,(?: and)? | and /);
- return {names:names.length?names:listed??[],upTo:/\bup to\b/.test(first),penalty:-Number(/at a -(\d) penalty/.exec(first)?.[1]??0),apart:/\bdiff?erent (?:target|creature)/.test(first),later:/penalty doesn['’]t increase until/.test(text),asOne:/as (?:only )?one attack/.test(text)};
+ return {names:names.length?names:listed??[],upTo:/\bup to\b/.test(first),penalty:-Number(/at a -(\d) penalty/.exec(first)?.[1]??0),apart:/\bdiff?erent (?:target|creature)/.test(first),later:/penalty doesn['’]t increase until/.test(text),...(/once per turn/i.test(textOf(d))&&d.system.actions?.value===1?{quick:true as const}:{}),asOne:/as (?:only )?one attack/.test(text)};
 }
 /** The creature alone on a board, and four people in reach around it. */
 function board(root:string){
@@ -43,7 +43,7 @@ export function checkSeriesEntry(entry:CompiledEntry,doc:SourceDoc,random:Random
  const root=entry.sourceId.split('/item:')[0],published=lookupCreature(root),gap=placementGap(root);
  if(!published||gap)return {...none(),gaps:[gap??'creature is not in the runtime bestiary']};
  const {brute,geometry,foe,encounter}=board(root),bare=(s:string)=>s.toLowerCase().replace(/s$/,'');
- const strikes=expect.names.map(n=>published.strikes.filter(s=>bare(s.name)===bare(n)));
+ const strikes=expect.names.map(n=>published.strikes.filter(s=>n==='melee'?!s.isRanged&&!s.traits.some(t=>/^thrown/i.test(t)):bare(s.name)===bare(n))),cost=expect.quick?1:2;
  if(strikes.some(s=>s.length!==1))return {...none(),gaps:['a named Strike is not in the stat block']};
  const rows=strikes.map(s=>s[0]),weapons=rows.map(s=>brute.weapons.find(w=>w.id===s.id)!);
  if(weapons.some(w=>strikeWeaponTraitIssue(brute,w,encounter)||strikeWeaponEffectIssue(brute,w))||weapons.some(w=>strikePilotIssues([brute,foe(0,1)],brute.id,'foe-0',w.id,geometry().strike,'subordinate',0,false,STRIKE,true).length))return {...none(),gaps:['a Strike it makes is not native']};
@@ -55,7 +55,7 @@ export function checkSeriesEntry(entry:CompiledEntry,doc:SourceDoc,random:Random
   const start=(over:Partial<Combatant>={})=>initialCombatantSnapshot([{...brute,actionsRemaining:3,attacksThisTurn:before,...over} as Combatant,...foes]);
   const order=expect.apart?ids.slice(0,count):[...ids].sort(()=>random.next()-.5),shared=!expect.apart&&roll(2)===0;
   const steps=order.map((_,i)=>expect.apart?'foe-'+i:shared?'foe-0':'foe-'+roll(4)),targets=[...new Set(steps)];
-  const pick:StrikeSeriesSelection={targetIds:targets,weaponIds:order,...(expect.apart||targets.length===1?{}:{stepTargetIds:steps})};
+  const pick:StrikeSeriesSelection={targetIds:targets,weaponIds:order,...(expect.quick?{quick:true as const}:{}),...(expect.apart||targets.length===1?{}:{stepTargetIds:steps})};
   const label=entry.sourceId+' #'+trial+' '+order.length+' Strikes after '+before,go=(s:StrikeSeriesSelection,from=start(),g=geometry())=>dispatchCombatAction(from,publishedStrikeSeriesRequest('series-'+trial,brute.id,s),0,g,random);
   try{
    ran++;
@@ -64,7 +64,7 @@ export function checkSeriesEntry(entry:CompiledEntry,doc:SourceDoc,random:Random
    const events=run.snapshot.receipts.at(-1)!.events,attacks=events.filter(e=>e.type==='check.after'&&e.data.kind==='attack'),after=run.snapshot.state.find(c=>c.id===brute.id)!;
    if(show(attacks.map(e=>e.data.weaponId))!==show(order)||show(attacks.map(e=>e.targetIds[0]))!==show(steps))throw Error('struck '+show(attacks.map(e=>[e.data.weaponId,e.targetIds[0]])));
    attacks.forEach((e,i)=>{
-    const row=rows.find(r=>r.id===order[i])!,made=Math.min(2,expect.later?before:before+i),map=-made*(row.traits.some(t=>/^agile$/i.test(t))?4:5),want=Number(e.data.natural)+row.attackBonus+expect.penalty+map;
+    const row=rows.find(r=>r.id===order[i])!,made=Math.min(2,expect.later?before:before+i),map=-made*(row.traits.some(t=>/^agile$/i.test(t))?4:5),sweep=Number(row.traits.some(t=>/^sweep$/i.test(t))&&order.slice(0,i).some((w,k)=>w===order[i]&&steps[k]!==steps[i])),want=Number(e.data.natural)+row.attackBonus+expect.penalty+map+sweep;
     if(e.data.total!==want)throw Error('Strike '+(i+1)+' totals '+e.data.total+', by the rules '+want);
    });
    for(const f of foes){
@@ -72,9 +72,13 @@ export function checkSeriesEntry(entry:CompiledEntry,doc:SourceDoc,random:Random
     if(!hit&&lost)throw Error(f.id+' lost '+lost+' HP to a miss');
     if(hit&&!lost)throw Error(f.id+' was hit for nothing');
    }
-   if(after.actionsRemaining!==1||after.attacksThisTurn!==before+(expect.asOne?1:order.length))throw Error('left '+after.actionsRemaining+' actions and '+after.attacksThisTurn+' attacks');
+   if(after.actionsRemaining!==3-cost||after.attacksThisTurn!==before+(expect.asOne?1:order.length))throw Error('left '+after.actionsRemaining+' actions and '+after.attacksThisTurn+' attacks');
    // Each of these breaks one stated limit.
-   const wrong:Record<string,Run>={'one action':go(pick,start({actionsRemaining:1})),'another turn':go(pick,start(),geometry(1,'foe-0')),'a Strike too many':go({...pick,weaponIds:[...order,ids[0]]})};
+   const wrong:Record<string,Run>={'too few actions':go(pick,start({actionsRemaining:cost-1})),'the other cost':go({...pick,quick:expect.quick?undefined:true}),'another turn':go(pick,start(),geometry(1,'foe-0')),'a Strike too many':go({...pick,weaponIds:[...order,ids[0]]})};
+   if(expect.quick){
+    wrong['a second use this turn']=dispatchCombatAction(run.snapshot,publishedStrikeSeriesRequest('again-'+trial,brute.id,pick),run.snapshot.revision,geometry(),random);
+    if(/if it['’]s flying/.test(textOf(doc)))wrong['its feet off the ground']=go(pick,start({zFt:5}));
+   }
    if(expect.apart)wrong['the same target twice']=go({targetIds:steps.map(()=>'foe-0'),weaponIds:order});
    if(!expect.upTo&&order.length>1)wrong['a Strike too few']=go({targetIds:targets.slice(0,order.length-1),weaponIds:order.slice(1)});
    for(const [name,r] of Object.entries(wrong))if(settled(r))throw Error('was allowed with '+name);
@@ -88,6 +92,32 @@ export function checkSeriesEntry(entry:CompiledEntry,doc:SourceDoc,random:Random
  return {...none(),trials:ran,accepted,failures};
 }
 
+/** Addling Strike: extra damage on a Strike made right after a spell. */
+export const publishedAfterCast=(d:SourceDoc)=>{const m=/additional (\d)d(\d+) (\w+) damage/.exec(textOf(d));return {count:Number(m?.[1]),sides:Number(m?.[2]),type:m?.[3]};};
+export function checkAfterCastEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,trials=48,expect=publishedAfterCast(doc)):ReactionResult{
+ const root=entry.sourceId.split('/item:')[0],gap=placementGap(root);
+ if(gap)return {...none(),gaps:[gap]};
+ const {brute,geometry,foe}=board(root),weapon=brute.weapons.find(w=>!w.isRanged)!,failures:string[]=[],seen=new Set<string>();
+ let accepted=0;
+ for(let trial=0;trial<trials;trial++){
+  const pick=<T,>(...all:T[])=>all[Math.floor(random.next()*all.length)],way=pick('cast','cast','nothing','walked','twice'),label=entry.sourceId+' #'+trial+' '+way+': ';
+  try{
+   const foes=[foe(0,1),foe(1,1)],cast={kind:'spell-cast' as const,spellRank:0,casterIndex:-1,cantrip:true,grantedSelfBloodMagic:false};
+   const actor={...brute,actionsRemaining:3,attacksThisTurn:0,...(way==='cast'||way==='twice'?{mostRecentAction:cast}:way==='walked'?{castBeforeThisAction:cast}:{})} as Combatant;
+   const strike=(from:ReturnType<typeof initialCombatantSnapshot>,id:string,share:number)=>dispatchCombatAction(from,strikeRequest(id,brute.id,'foe-0',weapon.id),from.revision,geometry(),{next:()=>share});
+   const share=pick(.5,.6,.7),plain=strike(initialCombatantSnapshot([{...actor,mostRecentAction:undefined,castBeforeThisAction:undefined} as Combatant,...foes]),'plain',share);
+   let start=initialCombatantSnapshot([actor,...foes]);
+   if(way==='twice'){const first=strike(start,'first',share);if(!settled(first))throw Error('the first Strike was refused');start=initialCombatantSnapshot([{...first.snapshot.state.find(c=>c.id===brute.id)!,mostRecentAction:cast,attacksThisTurn:0,actionsRemaining:3} as Combatant,...foes]);}
+   const run=strike(start,'strike',share);
+   if(!settled(run)||!settled(plain))throw Error('was refused: '+refusal(run));
+   const lost=(r:Run)=>5000-r.snapshot.state.find(c=>c.id==='foe-0')!.currentHp,degree=String(run.snapshot.receipts.at(-1)!.events.find(e=>e.type==='check.after'&&e.data.kind==='attack')?.data.degree);
+   const more=lost(run)-lost(plain),by=degree==='criticalSuccess'?2:1,want=way==='cast'?expect.count*(Math.floor(share*expect.sides)+1)*by:0;
+   if(more!==want)throw Error('dealt '+more+' more, published '+want+' ('+degree+')');
+   seen.add(way);accepted++;
+  }catch(error){failures.push(label+(error instanceof Error?error.message:String(error)));}
+ }
+ return {...none(),trials,accepted,gaps:failures.length?[]:['cast','nothing','walked','twice'].filter(w=>!seen.has(w)).map(w=>'not exercised: '+w),failures};
+}
 /** The ability a critical hit makes ready, as the text names it. */
 export const publishedRecharge=(d:SourceDoc)=>/recharges? (?:their )?((?:[A-Z][\w']* ?)+)/.exec(textOf(d))?.[1].trim();
 export function checkRechargeEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,trials=32,expect=publishedRecharge(doc)):ReactionResult{

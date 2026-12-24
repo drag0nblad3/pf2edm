@@ -386,7 +386,9 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
     if(change.type==='ability.debit'){
       const debit=planCombatActionDebit(state,r.actorId,rootCost,0,requestedWeaponDelivery(r)?'ordinary':isEnemySaveSpell(d)?'cast-a-spell':'ordinary');
       if(!debit)throw Error('Ability debit unavailable');
-      return applyCombatActionDebit(state,debit);
+      const paid=applyCombatActionDebit(state,debit);
+      // A creature's spell is its most recent action too, for what follows a cast.
+      return isEnemySaveSpell(d)&&!requestedWeaponDelivery(r)?paid.map(c=>c.id===r.actorId?{...c,mostRecentAction:{kind:'spell-cast' as const,spellRank:d.nativeAbility.spell.rank,casterIndex:-1,cantrip:!!d.nativeAbility.spell.isCantrip,grantedSelfBloodMagic:false}}:c):paid;
     }
     if(change.type==='ability.overflow-use'){
       if(!isOwnedSaveAbility(d)||!d.traits.includes('overflow')||change.entityId!==r.actorId||change.source.id!==d.id||!equalJson(json(change.data),json({key:OVERFLOW_USE})))throw Error('Unbound overflow use');

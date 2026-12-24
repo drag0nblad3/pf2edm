@@ -3,7 +3,9 @@ import type {Combatant,CombatEncounterData} from '../src/types/pf2e';
 import {instantiateCreature} from '../src/lib/bestiary';
 import {initializeCombatants,buildTileMap} from '../src/lib/combatEngine';
 import {bindPublishedStrikeSeries,choosePublishedStrikeSeries,publishedStrikeSeriesRequest,publishedSeriesTargets} from '../src/lib/rules/integration/publishedStrikeSeries';
-import {initialCombatantSnapshot,dispatchCombatAction} from '../src/lib/rules/integration/basicCombatActions';
+import {choosePublishedMonsterSave} from '../src/lib/rules/integration/publishedMonsterSaveAbilities';
+import {routeNativeDamageRequest} from '../src/lib/rules/integration/nativeDamageRequest';
+import {initialCombatantSnapshot,dispatchCombatAction,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
 import {hero} from './rules-atomic-strike.core-reactions-checkpoints.cases';
 for(const [root,count,map] of [['pathfinder-monster-core:vRAdYovWcy2euwuL',2,2],['pathfinder-monster-core-2:RcUtyItT8AAKVpXM',4,4],['pathfinder-monster-core:bVn0EUj4xrOWjtna',3,1]] as const){
  const placed=instantiateCreature({compendiumId:root,id:'series-monster',spawnX:2,spawnY:2});
@@ -162,4 +164,20 @@ for(const [root,item] of [["pathfinder-monster-core:7Uf4Q9w3dCDEV30e","aJ5Jw0ozW
   const rejected=dispatchCombatAction(start,{...request,id:'invalid-allocation',choices:{...request.choices,stepTargetIds:invalid}},0,g,{next:()=>{throw Error('Invalid target allocation rolled');}});
   assert.equal(rejected.snapshot.revision,0);
  }
+}
+// Addling Strike: the Strike right after a spell the creature really cast deals more, once.
+{
+ const placed=instantiateCreature({compendiumId:'pathfinder-monster-core-2:iUa0h6JPrGosE7qi',id:'spellblade',spawnX:2,spawnY:2});
+ const encounter={id:'after-cast',title:'After a spell',subtitle:'Test',description:'Test',severity:'Moderate',xpReward:80,gridWidth:12,gridHeight:12,ambientLight:'bright',enemies:[placed],terrainTiles:[],pcSpawns:[]} satisfies CombatEncounterData;
+ const a=initializeCombatants([],encounter,[]).find(c=>c.side==='enemy')!,foe={...hero,id:'victim',x:a.x-1,y:a.y,currentHp:999,maxHp:999,ac:1,reactionAvailable:false,heroPoints:0,conditions:[],weapons:[],saves:{fortitude:0,reflex:0,will:99}} as unknown as Combatant;
+ const tileMap=buildTileMap([]),g={encounter,tileMap,strike:{encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:a.id,defensiveWindows:true,outcomeWindows:true}},half={next:()=>.5};
+ // Out of reach, it casts Daze; then its foe steps up to it.
+ const start=initialCombatantSnapshot([{...a,actionsRemaining:3},foe]),away=initialCombatantSnapshot([{...a,actionsRemaining:3},{...foe,x:a.x+6}]),cast=choosePublishedMonsterSave(away,a.id,'daze',g.strike);
+ assert.equal(cast?.targetIds[0],foe.id);
+ const spent=routeNativeDamageRequest(away,cast!,g.strike,half)!.route;
+ assert.ok(spent.kind==='native'&&spent.result.status==='completed',JSON.stringify(spent));
+ const sword=a.weapons.find(w=>!w.isRanged)!.id,hit=(from:typeof start,id:string)=>{const r=dispatchCombatAction(from,strikeRequest(id,a.id,foe.id,sword),from.revision,g,half),lost=(s:typeof start)=>s.state.find(c=>c.id===foe.id)!.currentHp;assert.ok(r.route.route==='resolver'&&r.route.result.status==='completed',JSON.stringify(r.route));return {snapshot:r.snapshot,lost:lost(from)-lost(r.snapshot)};};
+ const after=hit(initialCombatantSnapshot(spent.result.snapshot.state.map(c=>c.id===foe.id?{...c,x:foe.x}:c)),'after'),plain=hit(start,'plain'),critical=plain.snapshot.receipts.at(-1)!.events.some(e=>e.data.degree==='criticalSuccess')?2:1;
+ assert.equal(after.lost-plain.lost,3*critical);
+ assert.equal(after.snapshot.state.find(c=>c.id===a.id)!.turnSourceUses?.length,1);
 }

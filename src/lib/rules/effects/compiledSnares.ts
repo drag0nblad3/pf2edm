@@ -53,18 +53,20 @@ export interface CompiledSnare {
  readonly scatters?:'caltrops';
  /** It lies in the open and is ruined by the first creature it hurts. */
  readonly scattered?:true;
+ /** A mine: anyone can prime it, and it lies in the open until it explodes. */
+ readonly mine?:true;
  readonly bleeds?:{readonly formula:string;readonly type:'bleed';readonly speedPenaltyFt:number;readonly recoveryInteract:true};
  readonly alert?:'noise'|'flare'|'mark';
 }
-const facts=['trigger','largest','needs','wide','aim','choices','bombs','save','skill','dc','radiusFt','area','damage','outcomes','holds','leaves','ground','again','scatters','scattered','bleeds','alert'],magic=['arcane','divine','magical','occult','primal'];
+const facts=['trigger','largest','needs','wide','aim','choices','bombs','save','skill','dc','radiusFt','area','damage','outcomes','holds','leaves','ground','again','scatters','scattered','mine','bleeds','alert'],magic=['arcane','divine','magical','occult','primal'];
 const positive=(v:unknown):v is number=>Number.isSafeInteger(v)&&Number(v)>0,one=(v:unknown,...list:unknown[])=>v===undefined||list.includes(v);
 const validHold=(h:SnareHold)=>positive(h.dc)&&(h.rounds===undefined||positive(h.rounds))&&[h.name,h.speedFt,h.attack].filter(v=>v!==undefined).length===1&&(h.name?['Immobilized','Restrained'].includes(h.name)&&!h.penalty:['status','circumstance'].includes(h.penalty!)&&positive(h.rounds)&&(h.speedFt??h.attack)!<0);
 const leafFacts=['pushFt','slowsUntilHealed','saves','powder','bombEffects','whilePersistent'];
 function valid(d:Omit<CompiledSnare,'name'|'traits'|'magical'>):boolean{
- if(Object.keys(d).some(k=>!facts.includes(k))||!['enter','adjacent'].includes(d.trigger)||!one(d.largest,'medium')||!one(d.needs,'incorporeal','spirit')||!one(d.aim,'direction','corner','square')||!one(d.wide,true)||!one(d.bombs,3)||!one(d.scatters,'caltrops')||!one(d.scattered,true)||!one(d.alert,'noise','flare','mark'))return false;
+ if(Object.keys(d).some(k=>!facts.includes(k))||!['enter','adjacent'].includes(d.trigger)||!one(d.largest,'medium')||!one(d.needs,'incorporeal','spirit')||!one(d.aim,'direction','corner','square')||!one(d.wide,true)||!one(d.bombs,3)||!one(d.scatters,'caltrops')||!one(d.scattered,true)||!one(d.mine,true)||!one(d.alert,'noise','flare','mark'))return false;
  const rolls=!!d.outcomes;
  if(rolls!==positive(d.dc)||rolls!==((d.save!==undefined)!==(d.skill!==undefined))||rolls&&!!validateExplicitSaveOutcomes(d.outcomes!)||!rolls&&!d.alert&&!d.ground&&!d.scatters)return false;
- if(d.wide&&d.aim!=='corner'||d.ground&&(!/^(?:\d+|\d+d\d+)$/.test(d.ground.rounds)||!d.ground.difficult===!d.ground.darkness||d.ground.difficult&&d.aim!=='corner')||d.scatters&&d.aim!=='square'||d.scattered&&!d.bleeds)return false;
+ if(d.wide&&d.aim!=='corner'||d.ground&&(!/^(?:\d+|\d+d\d+)$/.test(d.ground.rounds)||!d.ground.difficult===!d.ground.darkness||d.ground.difficult&&d.aim!=='corner')||d.scatters&&d.aim!=='square'||d.scattered&&!d.bleeds||d.mine&&(d.scattered||!d.radiusFt||!d.damage.length))return false;
  if(d.area&&(!['line','cone'].includes(d.area.shape)||!positive(d.area.feet))||d.again&&(!positive(d.again.seconds)||!d.again.on.every(m=>['enter','end'].includes(m))))return false;
  return Object.values(d.holds??{}).flat().every(validHold)&&Object.values(d.leaves??{}).every(l=>Object.keys(l).every(k=>leafFacts.includes(k))&&(!l.pushFt||d.aim==='direction'&&l.pushFt%5===0)&&(!l.bombEffects||!!d.bombs)&&(!l.whilePersistent||l.whilePersistent.name==='Clumsy'&&positive(l.whilePersistent.value)));
 }
@@ -99,5 +101,6 @@ export function compiledSnareStock(source:EquipmentRecord|undefined,id:string,qu
  if(!source||!snare||!id||!Number.isSafeInteger(quantity)||quantity<1)return;
  return {id,name:source.n,equipmentSourceId:source.id,category:'other',quantity,usedThisSession:0,itemLevel:source.l,priceGp:source.priceGp,traits:[...source.t],
   effectNote:snare.scattered?'Scatter them in an empty square next to you (Interact). The first creature to enter must succeed at an Acrobatics check (DC '+snare.dc+') or is hurt and bleeds.':
+   snare.mine?'Place and prime it in your own or an adjacent square (2 actions). It explodes when a '+springs(snare)+': '+snare.damage.map(p=>p.formula+' '+p.type).join(' and ')+' within '+snare.radiusFt+' ft, DC '+snare.dc+' basic '+snare.save+'.':
    'Set it in your own or an adjacent square with Quick Snares, Snarecrafter Dedication, Snare Genius (3 actions) or Lightning Snares (1 action). It springs when a '+springs(snare)+(snare.save?': DC '+snare.dc+' '+snare.save:'')+'.'};
 }

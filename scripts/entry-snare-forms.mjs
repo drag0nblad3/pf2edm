@@ -65,8 +65,15 @@ const forms=[
  [/^When a creature enters the snare's square, several strands of strong wires ending in jagged hooks latch onto it before hauling it to the ground\.$/,()=>({say:"When a creature enters the snare's square, it activates.",facts:{}})],
  [/^The first creature to enter the snare's square crushes the statuette, releasing an incorporeal figure of chilly mist that grabs at the triggering creature, dealing (@Damage\[[^\]]*\]\]) damage\.$/,m=>({say:"When the first creature enters the snare's square, it deals "+m[1]+' damage.',facts:{}})],
 ];
+/** Explosive mines: anyone can prime one, and it lies in the open. */
+const mine=[
+ [/^When you Activate an explosive mine, you place it on the ground in a square within your reach, priming it to explode when a creature steps on that square\.$/,()=>({facts:{mine:true}})],
+ [/^If you don't Conceal the mine, its position is obvious at a glance\.$/,()=>({facts:{}})],
+ [/^Once activated, the mine is primed to explode when enough pressure is placed on the square where it's located\.$/,()=>({say:"When a creature enters the snare's square, it activates.",facts:{}})],
+ [/^Once triggered, the mine explodes, dealing (@Damage\[[^\]]*\]\|options:area-damage\]) damage to any creatures in (?:a|an) (@Template\[type:emanation\|distance:\d+\]) with a (@Check\[[^\]]*\]) save\.$/,m=>({say:'Creatures in a '+m[2]+' take '+m[1]+' damage with a '+m[3]+' save.',facts:{}})],
+];
 /** Take every form out of a snare's paragraphs.
  * @param {string} s @returns {{say?:string,facts:Record<string,any>}|undefined} */
 export function readForm(s){
- for(const [pattern,build] of forms){const m=pattern.exec(s);if(m)return build(m);}
+ for(const [pattern,build] of [...forms,...mine]){const m=pattern.exec(s);if(m)return build(m);}
 }
