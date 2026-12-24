@@ -293,17 +293,17 @@ export function snareTransition(state:readonly Combatant[],mover:{id:string;mode
  const dice:{sides:number;value:number}[]=[],{snare}=sprung,id=base.id+':snare:'+snare.id;
  const result=springSnare(state,mover.id,sprung,g,id,sides=>{const value=roll(sides);dice.push({sides,value});return value;});
  const place=(p:Footprint)=>({x:p.x,y:p.y,zFt:p.zFt??0});
- const change:StateChange={id,type:SNARE_SPRUNG,entityId:mover.id,source:base.source,data:{snareId:snare.id,mode:mover.mode,from:place(mover.from),to:place(mover.to),turnOwnerId:g.turnOwnerId,dice,hits:json(result.hits),...(result.gone?{}:{stays:true}),...(result.ground?{snareGround:json(result.ground)}:{}),...(g.regeneration?{regenerationBound:true}:{})}};
+ const change:StateChange={id,type:SNARE_SPRUNG,entityId:mover.id,source:base.source,data:{snareId:snare.id,mode:mover.mode,from:place(mover.from),to:place(mover.to),turnOwnerId:g.turnOwnerId,dice,hits:json(result.hits),...(result.gone?{}:{stays:true}),...(result.ground?{laidGround:json(result.ground)}:{}),...(g.regeneration?{regenerationBound:true}:{})}};
  return {state:result.state,change,ground:result.ground,events:snareEvents(sprung,result,mover.id,{...base,id,actionId:'movement:entry-consequence'})};
 }
 export function applySprungSnare(state:readonly Combatant[],change:StateChange,g:SpringGeometry):Combatant[]{
- const d=change.data as unknown as {snareId:string;mode:string;from:Footprint;to:Footprint;turnOwnerId:string;dice:{sides:number;value:number}[];hits:Json;stays?:true;snareGround?:Json},mover=state.find(c=>c.id===change.entityId);
+ const d=change.data as unknown as {snareId:string;mode:string;from:Footprint;to:Footprint;turnOwnerId:string;dice:{sides:number;value:number}[];hits:Json;stays?:true;laidGround?:Json},mover=state.find(c=>c.id===change.entityId);
  if(!mover||d.turnOwnerId!==g.turnOwnerId||!Array.isArray(d.dice)||mover.x!==d.to.x||mover.y!==d.to.y)throw Error('Invalid sprung snare');
  const sprung=snaresSprung(state,g.encounter,g.tileMap,mover,d.from,d.to,d.mode,g.nowSeconds).find(s=>s.snare.id===d.snareId);
  if(!sprung)throw Error('Unbound sprung snare');
  let used=0;
  const result=springSnare(state,mover.id,sprung,g,change.id,sides=>{const die=d.dice[used++];if(die?.sides!==sides)throw Error('Invalid snare die');return checkedDie(()=>die.value,sides);});
- if(used!==d.dice.length||!equalJson(json(result.hits),d.hits)||result.gone===(d.stays===true)||!!result.ground!==!!d.snareGround||result.ground&&!equalJson(json(result.ground),d.snareGround!))throw Error('Snare result differs from its receipt');
+ if(used!==d.dice.length||!equalJson(json(result.hits),d.hits)||result.gone===(d.stays===true)||!!result.ground!==!!d.laidGround||result.ground&&!equalJson(json(result.ground),d.laidGround!))throw Error('Snare result differs from its receipt');
  return result.state;
 }
 /** A saved fight may only hold snares that its own receipts set. */

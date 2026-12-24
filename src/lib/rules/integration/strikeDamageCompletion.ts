@@ -134,7 +134,7 @@ export function finishStrikeDamage(state:readonly Combatant[],instance:ActionIns
  }
  if(plan.ammunition&&geometry){
   const vitality=!!preview.mitigation?.mitigatedPackets?.some(p=>p.type==='vitality'&&p.amount>0);
-  const shot=settleStrikeAmmunition(settled,instance,plan.ammunition,vitality,geometry,random);
+  const shot=settleStrikeAmmunition(settled,instance,plan.ammunition,{vitality,damage:preview.damage>0},geometry,random);
   changes.push(...shot.changes);events.push(...shot.events);settled=shot.state;
  }
  if(plan.saveRider){const rider=settleStrikeSaveRider(settled,instance,plan.targetId,plan.saveRider,random,plan.turnOwnerId,preview.damage);return complete([...changes,...rider.changes],[...events,...rider.events],rider.state);}

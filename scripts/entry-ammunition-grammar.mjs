@@ -38,6 +38,51 @@ const rows=[
   ([,feet,type,dc,push,worse])=>({blast:{shape:'emanation',feet:n(feet),excludesTarget:true,push:{failure:n(push),criticalFailure:n(worse)}},blastSave:{save:type,dc:n(dc)}})],
  [held,([,feet,rounds,dc])=>({hold:{speedPenaltyFt:n(feet),rounds,escapeDC:n(dc)}})],
  ['on a critical hit, the target is also immobilized until it escapes',()=>({holdCritical:'Immobilized'})],
+ // Pieces that do one thing of their own (2026-12-24).
+ [`(?:in addition, )?the target takes @damage\\[(${dice})\\[persistent,([a-z]+)\\]\\] damage (?:from the vibrations|in addition to the damage normally dealt by the attack)`,([,formula,damageType])=>({damage:[{category:'persistent',damageType,formula}]})],
+ [`when the activated ammunition hits a target, it transforms into a silvery garrote that wraps around one of the target's appendages, dealing @damage\\[(${dice})\\[persistent,(slashing)\\]\\]`,([,formula,damageType])=>({damage:[{category:'persistent',damageType,formula}]})],
+ [`when the activated ammunition hits a target, it exudes tendrils that encase the target, which must attempt a ${save} saving throw`,([,type,dc])=>({check:{save:type,dc:n(dc)}})],
+ ["the ammunition's effects last until the target escapes",()=>({escapable:true})],
+ ['critical success (?:the (?:target|creature|foe) is unaffected)',()=>({criticalSuccess:{}})],
+ ['success the target is (slowed) ([12]) but gains a \\+([1-4]) circumstance bonus to escape the ammunition\'s effect',([,,value,easier])=>({success:{held:{name:'Slowed',value:n(value),easier:n(easier)}}})],
+ ['failure the target is slowed ([12])',([,value])=>({failure:{held:{name:'Slowed',value:n(value)}}})],
+ ['critical failure the target is slowed ([12])',([,value])=>({criticalFailure:{held:{name:'Slowed',value:n(value)}}})],
+ ['when activated, the shot is more effective against a target wearing metal armor or made of metal',()=>({})],
+ ['the activated ammunition grants a \\+([12]) circumstance bonus to attack rolls against such targets',([,value])=>({attackAgainst:{trait:'metal',value:n(value)}})],
+ ['due to magnetic acceleration, the ammunition deals (two|three|four) additional weapon damage dice and is deadly d(8|10|12)',([,count,die])=>({extraDice:{two:2,three:3,four:4}[count],deadly:n(die)})],
+ [`if you hit a creature with activated ooze ammunition, it deals (acid) damage instead of its normal damage type, and the creature then takes a -(5|10|15|20)-foot penalty to speed and @damage\\[(${dice})\\[persistent,acid\\]\\] damage until it ends the effects`,([,damageType,feet,formula])=>({damageType,hold:{speedPenaltyFt:n(feet),persistent:{formula,type:'acid'}}})],
+ ['on a critical hit, the creature is immobilized for 1 round in addition to the other effects',()=>({holdCritical:'Immobilized',holdCriticalRounds:1})],
+ ['the target can end the effects by escaping \\(dc ([1-9][0-9]*)\\) the sticky foam',([,dc])=>({holdDC:n(dc)})],
+ ["a creature hit by activated freeze ammunition takes (cold) damage instead of the weapon's normal damage type, plus ([1-9]) cold splash damage",([,damageType,amount])=>({damageType,splash:{amount:n(amount),type:'cold'}})],
+ ['when an activated bola shot hits a target, it deals nonlethal (bludgeoning) damage',([,damageType])=>({damageType,nonlethal:true})],
+ ["compare the attack roll to the target's reflex dc to determine the shot's other effects",()=>({versus:'reflex'})],
+ ['critical success the target falls prone and is stunned 1',()=>({criticalSuccess:{conditions:[{name:'Prone'},{name:'Stunned',value:1}]}})],
+ ['success the target falls prone',()=>({success:{conditions:[{name:'Prone'}]}})],['failure no additional effect',()=>({failure:{}})],
+ [`when an activated storm arrow hits a target, it is buffeted by raging winds and struck by a bolt of lightning that deals @damage\\[(${dice})\\[(electricity)\\]\\] damage and the target must attempt a ${save} saving throw`,([,formula,damageType,type,dc])=>({check:{save:type,dc:n(dc),damage:{formula,type:damageType}}})],
+ ["if this arrow is shot from a weapon with a (shock) property rune, the save dc increases to ([1-9][0-9]*), though the attack doesn't benefit from the shock property rune itself",([,rune,dc])=>({runeDC:{rune,dc:n(dc)}})],
+ ["success the foe takes half damage and isn't affected by the wind",()=>({success:{times:.5}})],
+ ['failure the foe takes full damage and is buffeted by winds for 1 round, taking a -([1-4]) circumstance penalty to ranged attack rolls and a -10-foot circumstance penalty to its fly speed',([,value])=>({failure:{times:1,effects:[{attack:{type:'circumstance',value:-n(value),only:'ranged'},rounds:1}]},unplayed:['The wind also gives a –10-foot circumstance penalty to its fly Speed.']})],
+ ['critical failure as failure, but the foe takes double damage',()=>({worse:{times:2}})],
+ ["when activated terrifying ammunition damages a creature, it fills the creature's mind with visions of their own failures, tragedies, and eventually, their own death",()=>({requires:'damage'})],
+ [`the creature must attempt a ${save} save`,([,type,dc])=>({check:{save:type,dc:n(dc)}})],
+ ['success the creature is frightened ([1-4])',([,value])=>({success:{conditions:[{name:'Frightened',value:n(value)}]}})],
+ ["failure the creature is frightened ([1-4]) and can't reduce its frightened value below 1 until it spends an action, which has the concentrate trait, to calm itself down",([,value])=>({failure:{conditions:[{name:'Frightened',value:n(value)}]},unplayed:["It can't reduce its frightened value below 1 until it spends an action, which has the concentrate trait, to calm itself down."]})],
+ ['critical failure as failure, but the creature is frightened ([1-4])',([,value])=>({criticalFailure:{conditions:[{name:'Frightened',value:n(value)}]}})],
+ [`an activated sleep arrow deals no damage, but a living creature hit by it grows lethargic and must attempt a ${save} saving throw`,([,type,dc])=>({noDamage:true,livingOnly:true,check:{save:type,dc:n(dc)}})],
+ ['on a failure, it takes a -(5|10)-foot status penalty to its speeds for 1 round, and is also slowed 1 for 1 round on a critical failure',([,feet])=>{const effects=[{speedsFt:-n(feet),rounds:1}];return {criticalSuccess:{},success:{},failure:{effects},criticalFailure:{effects,conditions:[{name:'Slowed',value:1,rounds:1}]}};}],
+ ['when activated daybreak ammunition hits a target, the missile flares with an aura of bright light in a @template\\[type:emanation\\|distance:([1-9]*[05])\\] from the target for 1 round',([,feet])=>({blast:{shape:'emanation',feet:n(feet)}})],
+ [`each creature in the area must attempt a ${save} save`,([,type,dc])=>({blastSave:{save:type,dc:n(dc)}})],
+ ['creatures with darkvision take a -([1-4]) circumstance penalty to this save',([,value])=>({darkvisionPenalty:n(value)})],
+ ['success the target is unaffected',()=>({success:{}})],
+ ...[['failure','Dazzled'],['critical failure','Blinded']].map(([degree,name])=>[degree+' the target is '+name.toLowerCase()+' for 1 round',()=>({[degree==='failure'?'failure':'criticalFailure']:{conditions:[{name,rounds:1}]}})]),
+ ['for 1 minute after you deal damage to a creature with an activated exsanguinating ammunition that creature gains weakness ([1-9]) to persistent bleed damage',([,value])=>({effects:[{bleedWeakness:n(value),rounds:10}],requires:'damage'})],
+ ['in addition, the dc of any flat checks to end persistent bleed damage increases from 15 to 17 \\(from 10 to 12 when receiving particularly effective assistance\\) for the duration',()=>({bleedDC:2})],
+ ['until the beginning of your next turn, the target takes a -([1-4]) status penalty to spell attack rolls and spell dcs',([,value])=>({effects:[{spells:{type:'status',value:-n(value)},rounds:1}]})],
+ ['when an activated beacon shot hits a target, it embeds itself into that target and spews sparks for 1 minute',()=>({sparks:10})],
+ ['if the target is invisible, it becomes merely hidden to creatures who would otherwise be unable to see it',()=>({reveals:'hidden'})],
+ ["in addition to the weapon's normal damage, the meteor shot deals fire damage and the ground in the area becomes difficult terrain",()=>({difficult:true})],
+ ['when you fire an activated meteor shot, it explodes into a small swarm of meteors as it reaches its target, scorching nearby creatures and littering the ground with rubble',()=>({onMiss:true})],
+ [`the ammunition deals ${area} damage in a @template\\[emanation\\|distance:([1-9]*[05])\\] around the target \\(${basic}\\)`,([,formula,type,feet,check,dc])=>({blast:{shape:'emanation',feet:n(feet),damage:{formula,type}},blastSave:{save:check,dc:n(dc)}})],
 ].map(([source,build])=>[new RegExp('^'+source+'$'),build]);
 
 /** Which loaded weapons take it: the printed line, or the item's own name when
@@ -56,10 +101,20 @@ export function parseAmmunition(sentences){
  for(const sentence of sentences){
   let part;
   for(const [pattern,build] of rows){const match=pattern.exec(sentence);if(match){part=build(match);break;}}
-  if(!part||Object.keys(part).some(k=>Object.hasOwn(facts,k)))return;
+  if(!part||Object.keys(part).some(k=>k!=='unplayed'&&Object.hasOwn(facts,k)))return;
+  if(part.unplayed)part.unplayed=[...facts.unplayed??[],...part.unplayed];
   Object.assign(facts,part);
  }
- const {blast,blastSave,hold,holdCritical,...rest}=facts;
- if(!blast!==!blastSave||holdCritical&&!hold||!Object.keys(rest).length&&!blast&&!hold)return;
- return {...rest,...(blast?{area:{...blast,...blastSave}}:{}),...(hold?{hold:{...hold,...(holdCritical?{critical:holdCritical}:{})}}:{})};
+ const {blast,blastSave,hold,holdCritical,holdCriticalRounds,holdDC,check,escapable,versus,runeDC,worse,criticalSuccess,success,failure,criticalFailure,livingOnly,requires,darkvisionPenalty,difficult,onMiss,effects,bleedDC,sparks,reveals,...rest}=facts;
+ const open=!!blast&&!blast.damage&&!blast.push,table=[criticalSuccess,success,failure,criticalFailure??(worse&&{...failure,...worse})],printed=table.some(Boolean),none={};
+ if(!blast!==!blastSave||holdCritical&&!hold||!!holdDC!==!!hold?.persistent||!Object.keys(rest).length&&!blast&&!hold&&!check&&!effects&&!sparks)return;
+ // A table of results belongs to one save, one blast, or the attack roll itself.
+ if(printed!==(!!check||versus!==undefined||open)||printed&&[check,versus,open].filter(Boolean).length!==1&&!rest.save)return;
+ if(escapable!==(table.some(t=>t?.held)||undefined)||runeDC&&!check||darkvisionPenalty&&(!blast||blast.damage)||!!difficult!==!!onMiss||difficult&&!blast||!!sparks!==!!reveals||!!bleedDC!==!!effects?.some(e=>e.bleedWeakness)||requires&&!check&&!effects||livingOnly&&!check)return;
+ if(check&&(rest.save||!table.every(Boolean))||versus&&!(criticalSuccess&&success&&failure))return;
+ const degrees4={criticalSuccess:criticalSuccess??none,success:success??none,failure:failure??none,criticalFailure:table[3]??none};
+ return {...rest,...(check?{save:{...check,...degrees4,...(runeDC?{runeDC}:{}),...(requires?{requires}:{}),...(livingOnly?{livingOnly}:{})}}:{}),...(versus?{versus:{defense:versus,criticalSuccess,success}}:{}),
+  ...(blast?{area:{...blast,...blastSave,...(blast.damage||blast.push?{}:degrees4),...(darkvisionPenalty?{darkvisionPenalty}:{}),...(difficult?{difficult,onMiss}:{})}}:{}),
+  ...(hold?{hold:{...hold,...(holdDC?{escapeDC:holdDC}:{}),...(holdCritical?{critical:holdCritical,...(holdCriticalRounds?{criticalRounds:holdCriticalRounds}:{})}:{})}}:{}),
+  ...(effects?{effects:effects.map(e=>({...e,...(requires&&!check?{requires}:{}),...(e.bleedWeakness?{bleedDC}:{})}))}:{}),...(sparks?{sparks:{rounds:sparks,reveals}}:{})};
 }
