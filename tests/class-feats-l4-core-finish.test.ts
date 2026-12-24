@@ -1,11 +1,16 @@
 import assert from 'node:assert/strict';
-import type { CharacterSheet, Combatant, ImportedFeat } from '../src/types/pf2e';
+import type { CharacterSheet, CombatEncounterData, Combatant, ImportedFeat, SessionNode } from '../src/types/pf2e';
 import {buildCharacterSheetFromDraft,createRecommendedDraft} from '../src/lib/pf2eBuilderData';
 import {buildCastOptions} from '../src/lib/spellcasting';
 import {planCastResources} from '../src/lib/rules/integration/spellCastResources';
 import {slotReplacements,planSlotReplacement} from '../src/lib/rules/spellcasting/preparedSlotReplacement';
 import {swapSignature,versatileSignatureSwaps} from '../src/lib/rules/spellcasting/bardAcquisition';
-import {refreshDailyResources} from '../src/lib/dailyResources';
+import {refreshDailyResources,sacredGroundHealing} from '../src/lib/dailyResources';
+import {createSessionRecoveryActions} from '../src/lib/campaigns/sessionRecovery';
+import {newRestClock} from '../src/lib/restTracking';
+import {initializeCombatants} from '../src/lib/combatEngine';
+import {instantiateCreature,searchCreatures} from '../src/lib/bestiary';
+import {applyPostSpawnExploration} from '../src/lib/rules/combat/encounterEnemies';
 import {advancementParameterOptions} from '../src/lib/advancementFeatParameters';
 import {lookupCompendiumFeat,lookupCompendiumSpell} from '../src/lib/pf2eRulesCompendium';
 import {
@@ -180,6 +185,38 @@ assert.equal(magicalTricksterSneakAttackAllowed(rogue, true), true);
   assert.ok(changes.length&&changes.every(c=>c.from===first.name&&c.rank===1&&c.to!==first.name));
   assert.deepEqual(swapSignature(held,changes[0]),[changes[0].to]);assert.deepEqual(swapSignature(held,undefined),[first.name]);
   assert.equal(versatileSignatureSwaps({...bard,feats:[]},held).length,0);
+}
+
+// Exploration feats: Sacred Ground heals over a 10-minute stay, and Ongoing Investigation runs beside another activity.
+{
+  const feat=(name:string,sourceId:string,level=4):ImportedFeat=>({id:sourceId+':owned',name,category:'Class',level,slot:'Level 4 class feat',summary:'',ruleStatus:'resolved',publishedFeatSourceId:sourceId});
+  const base=buildCharacterSheetFromDraft(createRecommendedDraft('Cleric',4)),pool=base.spellcasters.findIndex(sc=>sc.fontSpell);
+  assert.ok(pool>=0);
+  const priest:CharacterSheet={...base,id:'priest',feats:[...base.feats.filter(f=>!['Sacred Ground','Versatile Font'].includes(f.name)),feat('Sacred Ground','feats:cnTPUQS7zRiZMUdI')],spellcasters:base.spellcasters.map((sc,i)=>i===pool?{...sc,fontSpell:'heal' as const}:sc)};
+  const friend:CharacterSheet={...buildCharacterSheetFromDraft(createRecommendedDraft('Fighter',4)),id:'friend'},risen:CharacterSheet={...friend,id:'risen',ancestryTraits:['undead']};
+  assert.deepEqual([sacredGroundHealing(priest,friend),sacredGroundHealing(priest,risen),sacredGroundHealing({...priest,feats:base.feats.filter(f=>f.name!=='Sacred Ground')},friend)],[4,0,0]);
+  const harmful={...priest,spellcasters:priest.spellcasters.map((sc,i)=>i===pool?{...sc,fontSpell:'harm' as const}:sc)};
+  assert.deepEqual([sacredGroundHealing(harmful,friend),sacredGroundHealing(harmful,risen)],[0,4]);
+  const both={...priest,feats:[...priest.feats,feat('Versatile Font','feats:yZ7EcM9CLddZz8Hl',2)]};
+  assert.deepEqual([sacredGroundHealing(both,friend),sacredGroundHealing(both,risen)],[4,4]);
+  type Update<T>=T|((old:T)=>T);
+  let clock=newRestClock(),hp:Record<string,number>={priest:priest.maxHp,friend:3},rests:Record<string,number>={};
+  const noop=()=>{};
+  createSessionRecoveryActions({party:[priest,friend],currentNode:{id:'shrine',type:'exploration',restAvailability:'short_only'} as SessionNode,restClock:clock,shortRestsAtNode:rests,partyHp:hp,partyFocus:{},partyDaily:{},partyConditions:{},partyShieldHp:{},partyCasters:{},
+    setRestClock:(f:Update<typeof clock>)=>{clock=typeof f==='function'?f(clock):f;},setPartyHp:(f:Update<typeof hp>)=>{hp=typeof f==='function'?f(hp):f;},setPartyFocus:noop,setPartyDaily:noop,setPartyConditions:noop,setPartyShieldHp:noop,setPartyCasters:noop,setShortRestsAtNode:(f:Update<typeof rests>)=>{rests=typeof f==='function'?f(rests):f;},setBattleMedicineImmunity:noop,setRecoveryLog:noop,setConfirmDailyRest:noop,setDailyPrep:noop,onUpdateCharacter:noop} as unknown as Parameters<typeof createSessionRecoveryActions>[0]).handleSacredGround('priest');
+  assert.deepEqual([hp.friend,hp.priest,clock.totalMinutes,rests.shrine],[7,priest.maxHp,11,1]);
+
+  const sleuthBase=buildCharacterSheetFromDraft(createRecommendedDraft('Investigator',4));
+  const scout:CharacterSheet={...sleuthBase,explorationActivity:'Scout',feats:sleuthBase.feats.filter(f=>f.name!=='Ongoing Investigation')};
+  const wolf=instantiateCreature({compendiumId:searchCreatures({query:'Wolf'}).find(c=>c.name==='Wolf')!.id,id:'wolf',spawnX:5,spawnY:1});
+  const encounter={title:'Trail',id:'trail',encounterType:'moderate',gridWidth:12,gridHeight:12,terrainTiles:[],pcSpawns:[{x:1,y:1}],enemies:[wolf]} as unknown as CombatEncounterData;
+  const investigated=(pc:CharacterSheet)=>{
+    const logs:{actorName:string;summary:string;detail:string}[]=[];
+    applyPostSpawnExploration(initializeCombatants([pc],encounter,[]),[pc],encounter,[],logs);
+    return logs.some(l=>l.summary.startsWith('Exploration · Investigate'));
+  };
+  assert.equal(investigated(scout),false);
+  assert.equal(investigated({...scout,feats:[...scout.feats,feat('Ongoing Investigation','feats:KWXoo738KuddWMOB')]}),true,'Investigate runs beside Scout');
 }
 
 console.log(`Core finish L1-L4 class feats passed (${Object.keys(CORE_FINISH_FEAT_SPECS).length + Object.keys(CORE_REST_FEAT_SPECS).length} feats).`);

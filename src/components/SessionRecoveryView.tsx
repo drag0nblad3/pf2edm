@@ -3,7 +3,7 @@ import {SessionRecoveryClock} from './SessionRecoveryClock';
 import {SessionRecoveredLoot} from './SessionRecoveredLoot';
 import {useState} from 'react';
 import {nightlyArmorOption} from '../lib/inventoryArmor';
-import {restorativeFamiliarDice,familiarMedicDice} from '../lib/dailyResources';
+import {restorativeFamiliarDice,familiarMedicDice,sacredGroundHealing} from '../lib/dailyResources';
 import {projectCompanionVitality,companionVitalityEntry,constructVitalityValid} from '../lib/campaigns/companionVitality';
 import {CommanderDrillPanel} from './CommanderDrillPanel';
 import {animistApparitions,validApparitions} from '../lib/animistApparitions';
@@ -25,7 +25,7 @@ import { buildCharacterInspect } from './InspectOverlay';
 import type { SessionRunnerViewContext } from './SessionRunner';
 
 export function SessionRecoveryView({context}: {context:SessionRunnerViewContext}) {
-  const { party, liveParty, consumablesUsedByPc, purchasedConsumablesByPc, longPressProps, lootFound, setLootFound, partyHp, partyCompanionHp, partyFocus, partyCasters, partyDaily, partyConditions, partyShieldHp,partyShieldPatches, restClock, dailyPrep, confirmDailyRest, setConfirmDailyRest, showRecoveryBar, setShowRecoveryBar, recoveryLog, currentNode, currentRestRules, shortRestCheck, dailyRestCheck, handleTreatWounds, handleRepairShield,handlePatchShield, handleRepairConstruct, handleShortRest, handleRestorativeFamiliar, handleFamiliarFocus, handleDailyRest, handleSlotReplacement, handleAnimistRefocus,handleCommanderDrill } = context;
+  const { party, liveParty, consumablesUsedByPc, purchasedConsumablesByPc, longPressProps, lootFound, setLootFound, partyHp, partyCompanionHp, partyFocus, partyCasters, partyDaily, partyConditions, partyShieldHp,partyShieldPatches, restClock, dailyPrep, confirmDailyRest, setConfirmDailyRest, showRecoveryBar, setShowRecoveryBar, recoveryLog, currentNode, currentRestRules, shortRestCheck, dailyRestCheck, handleTreatWounds, handleRepairShield,handlePatchShield, handleRepairConstruct, handleShortRest, handleSacredGround, handleRestorativeFamiliar, handleFamiliarFocus, handleDailyRest, handleSlotReplacement, handleAnimistRefocus,handleCommanderDrill } = context;
   const eligible=liveParty.filter(canParticipate);
   const [armoredSleepIds,setArmoredSleepIds]=useState<string[]>([]);
   const sleepOptions=eligible.flatMap(pc=>{const option=nightlyArmorOption(pc);return option?[{id:pc.id,pcName:pc.name,...option}]:[];});
@@ -60,6 +60,11 @@ export function SessionRecoveryView({context}: {context:SessionRunnerViewContext
               >
                 10-minute rest (Refocus +1)
               </button>
+              {eligible.filter(p=>sacredGroundHealing(p,p)||party.some(o=>sacredGroundHealing(p,o))).map(p=><button key={p.id} type="button" disabled={!shortRestCheck.allowed} onClick={()=>handleSacredGround(p.id)}
+                title={'One minute of prayer, then everyone who stays for the 10 minutes regains '+p.level+' HP'}
+                className="px-3 py-2 min-h-[38px] rounded-md bg-[#62C38E]/20 border border-[#62C38E]/40 text-xs font-semibold text-[#62C38E] cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed">
+                {p.name}: Sacred Ground (+{p.level} HP, 11 min)
+              </button>)}
               {confirmDailyRest && dailyRestCheck.allowed ? (
                 <div className="flex flex-wrap items-center gap-1.5 rounded-md border border-[#7C8CF0]/40 bg-[#7C8CF0]/10 px-2 py-1">
                   {sleepOptions.length>0&&<div className="basis-full space-y-1">

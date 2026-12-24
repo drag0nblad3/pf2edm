@@ -11,7 +11,7 @@ import {companionVitality,resizeCompanionVitality,projectCompanionVitality,type 
 import {canParticipate,projectSessionParty,challengeModifier,challengePerceptionDC} from './challengeChecks';
 import {nightlyArmorOption} from '../inventoryArmor';
 import {resolveEquipmentReference} from '../equipmentCompendium';
-import {restClearsWounded,settleNightlyVitality,settleTreatmentVitality,sessionDeathMaximum} from '../rules/integration/sessionVitality';
+import {restClearsWounded,projectSessionVitality,sessionVitality,settleSessionHealing,settleNightlyVitality,settleTreatmentVitality,sessionDeathMaximum} from '../rules/integration/sessionVitality';
 import { medicHealingBonus } from '../rules/integration/dedicationCombatEffects';
 import {planSlotReplacement,type SlotReplacementSelection} from '../rules/spellcasting/preparedSlotReplacement';
 import type { Dispatch, SetStateAction } from 'react';
@@ -23,11 +23,12 @@ import {recoverRageFatigue} from '../playerRules';
 import { advanceMinutes, canTakeDailyRestNow, canTakeShortRestNow, isFatiguedFromAwakeTime, logTreatWounds, nightlyRestHp, nightlyConditionReduction, hillockTreatWoundsBonus, resolveNodeRestRules, takeDailyRest, takeShortRest, canTreatWoundsTargets, treatWoundsImmunityMinutes, unusualTreatmentAvailable,recordUnusualTreatment,type RestClock } from '../restTracking';
 import { chooseMedicineTier, degreeLabel, getLevelDC, rollD20, rollFormula } from '../pf2eRules';
 import { refocusCursebound } from '../oracleClass';
-import { restorativeFamiliarDice, hasFamiliarAbility, familiarFocusAvailable, isAlchemist, refreshDailyResources, regainVials } from '../dailyResources';
+import { restorativeFamiliarDice, hasFamiliarAbility, familiarFocusAvailable, isAlchemist, refreshDailyResources, regainVials, sacredGroundHealing } from '../dailyResources';
 import { refreshSlots } from '../spellcasting';
 import { playSfx } from '../sfx';
 import { assuranceResult, canUseRiskySurgery, medicineHealingBonus, treatWoundsDegree,canUseVasodilation,unusualTreatmentChoices,settleUnusualTreatment,performerTreatmentDegree,type UnusualTreatmentCondition,type TreatWoundsMode } from '../rules/exploration/medicineFeats';
 
+import {ordinaryCombatItems} from '../combatCarriedItems';
 import {canAttemptSkillAction} from '../rules/exploration/skillActionAccess';
 import {repairMinutes,repairCheck,repairHpDelta} from '../rules/exploration/repairFeats';
 
@@ -325,7 +326,7 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
   };
 
   /** 10-minute rest: each character with a focus pool Refocuses (+1 Focus Point). Shields need the Repair action. */
-  const performShortRest = (extraNote?:string,busyPcId?:string) => {
+  const performShortRest = (extraNote?:string,busyPcId?:string,leadMinutes=0) => {
     if (!shortRestCheck.allowed) return;
     const parallelNotes = runParallel10MinRecovery(busyPcId);
     playSfx('heal');
@@ -333,7 +334,7 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
     const line = parallelNotes.length ? `10-minute rest: ${parallelNotes.join('; ')}.` : '10-minute rest (clock +10 min).';
     setShortRestsAtNode((prev) => ({ ...prev, [currentNode.id]: (prev[currentNode.id] ?? 0) + 1 }));
 
-    const nextClock = takeShortRest(restClock, line);
+    const nextClock = takeShortRest(leadMinutes?advanceMinutes(restClock,leadMinutes):restClock, line);
     setRestClock(nextClock);
     setPartyConditions(prev=>Object.fromEntries(Object.entries(prev).map(([id,conditions])=>[id,recoverRageFatigue(conditions,isFatiguedFromAwakeTime(nextClock,id))])));
     applyAwakeFatigue(restClock,nextClock);
@@ -341,6 +342,20 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
   };
 
   const handleShortRest=()=>performShortRest();
+
+  /** Sacred Ground: the party stays in the prayed-over area for its full 10 minutes. */
+  const handleSacredGround=(pcId:string)=>{
+    const cleric=eligible.find(p=>p.id===pcId);
+    if(!shortRestCheck.allowed||!cleric)return;
+    const healed=party.flatMap(pc=>{
+      const amount=sacredGroundHealing(cleric,pc),before=sessionVitality(pc,partyHp[pc.id]??pc.currentHp,partyConditions[pc.id]??[]);
+      if(!amount||before.dead||before.hp>=before.maxHp)return [];
+      return [{pc,before,after:settleSessionHealing(before,amount,{side:'pc',carriedItems:ordinaryCombatItems(pc)})}];
+    });
+    setPartyHp(prev=>({...prev,...Object.fromEntries(healed.map(h=>[h.pc.id,h.after.hp]))}));
+    setPartyConditions(prev=>({...prev,...Object.fromEntries(healed.map(h=>[h.pc.id,projectSessionVitality(prev[h.pc.id]??[],h.after)]))}));
+    performShortRest(cleric.name+' prays for Sacred Ground (1 min)'+(healed.length?': '+healed.map(h=>h.pc.name+' +'+(h.after.hp-h.before.hp)+' HP').join(', '):''),undefined,1);
+  };
 
   /** Refocus permits selecting a different already attuned primary even at
    * full Focus. Keep live HP, spell expenditure and unrelated roster fields
@@ -382,5 +397,5 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
   const {handleRestorativeFamiliar,handleFamiliarFocus}=createFamiliarRecoveryActions({eligible,partyCompanionHp,partyDaily,partyFocus,restClock,setPartyHp,setPartyDaily,setPartyFocus,setRecoveryLog,setRestClock});
 
   const {handleDailyRest,handleSaveDailyPrep}=createDailyRecoveryActions({party,partyHp,partyConditions,partyCasters,partyDaily,restClock,setPartyHp,setPartyConditions,setPartyCompanionHp,setBattleMedicineImmunity,setPartyFocus,setPartyCasters,setPartyDaily,setRestClock,setRecoveryLog,setConfirmDailyRest,setDailyPrep,onUpdateCharacter,eligible,dailyRestCheck});
-  return { currentRestRules, shortRestsHere, shortRestCheck, dailyRestCheck, clockNow:()=>clockCursor.totalMinutes, advanceClockWithFatigue, handleTreatWounds, handleRepairShield,handlePatchShield, handleRepairConstruct, handleShortRest, handleRestorativeFamiliar, handleFamiliarFocus, handleDailyRest, handleSaveDailyPrep, handleSlotReplacement, handleAnimistRefocus, handleCommanderDrill };
+  return { currentRestRules, shortRestsHere, shortRestCheck, dailyRestCheck, clockNow:()=>clockCursor.totalMinutes, advanceClockWithFatigue, handleTreatWounds, handleRepairShield,handlePatchShield, handleRepairConstruct, handleShortRest, handleSacredGround, handleRestorativeFamiliar, handleFamiliarFocus, handleDailyRest, handleSaveDailyPrep, handleSlotReplacement, handleAnimistRefocus, handleCommanderDrill };
 }
