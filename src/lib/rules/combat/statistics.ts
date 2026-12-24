@@ -1,3 +1,4 @@
+import {ammunitionAttackModifiers} from '../effects/compiledAmmunition';
 import {formModifiers,isBattleFormWeapon} from '../integration/battleFormState';
 import {constantSaveDegree} from '../imports/creatureConstants';
 import {coatingSkillModifiers} from '../effects/compiledCoatings';
@@ -339,6 +340,7 @@ export function getEffectiveAttackBonus(
     ...(target&&opts?.tileMap?aquaticAttackModifiers(attacker,target,weapon,opts.tileMap,opts.damageTypeChoice):[]),
     ...(includedPotency?[{source:'baked-weapon-potency',type:'item' as const,value:includedPotency}]:[]),
     ...tauntAttackModifiers(attacker,target),
+    ...ammunitionAttackModifiers(attacker,weapon.id,target??undefined),
     ...crashWeaponModifiers(attacker,weapon.id),
     ...ancestryWeaponAttackModifiers(attacker,weapon.id),
     {source:'MAP',type:'untyped',value:mapPenalty},
