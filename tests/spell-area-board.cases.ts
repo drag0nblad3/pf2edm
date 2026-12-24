@@ -8,6 +8,7 @@ import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombat
 import {buildBoardEffectAreas} from '../src/lib/rules/integration/boardEffectPreview';
 import {settleForcedTerrainContacts} from '../src/lib/rules/integration/forcedTerrainContacts';
 import {endTurnRequest,executeEndTurn} from '../src/lib/rules/integration/nativeTurnBoundary';
+import {getConditionValue} from '../src/lib/rules/combat/conditionState';
 import {movementAllowanceFt} from '../src/lib/rules/combat/reachability';
 import {terrainConcealmentZones,validateCombatTerrainHistory} from '../src/lib/rules/integration/temporaryBattlefieldTerrain';
 import {sustainableTerrain} from '../src/lib/rules/integration/terrainSustain';
@@ -57,7 +58,7 @@ export function spellAreaBoardCases(){
  const chilled=later(cast('Frozen Fog',6,'primal',{x:15,saves:{fortitude:15,reflex:0,will:0}} as never).state as Combatant[],5)[1];
  assert.equal(chilled.compiledEffects!.modifiers.length,3);
  assert.equal(movementAllowanceFt(chilled,[chilled],'stride',undefined,5,600),chilled.speedFt-10);
- assert.equal(chilled.conditions.filter(c=>c.name==='Clumsy').length,1);
+ assert.equal(getConditionValue(chilled,'Clumsy'),1);
  // A saved fight restores the area only as it was cast.
  const saved=cast('Petal Storm',4,'primal'),state=saved.state as Combatant[];
  validateCombatTerrainHistory(state,saved.receipts,encounter);

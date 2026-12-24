@@ -101,8 +101,8 @@ export function checkSpellSaveEntry(entry:CompiledEntry,doc:SourceDoc,random:Ran
  let ran=0,accepted=0;
  for(let trial=0;trial<trials;trial++){
   const roll=(n:number)=>Math.floor(random.next()*n),span=11-base,rank=base+trial%span,wanted=Math.floor(trial/span)%4,level=rank*2-(psi?0:1),face=roll(20),natural=face+1,bonus=dc-10+[-15,-5,5,15][wanted]-roll(3);
-  const fixed:RandomSource={next:()=>(face+.5)/20},rolled=(sides:number)=>Math.floor((face+.5)/20*sides)+1,squares=((area?.value??0)+(wider?wider*Math.floor((rank-base)/system.heightening.interval):0))/5,flies=grounded&&!roll(3);
-  const actions=roll(6)?3:roll(cost),far=(!area||burst)&&!roll(8),undead=living&&!roll(6),slow=chases&&!roll(6),spent=!cantrip&&!roll(8),higher=!roll(4),want=published(doc,rank),split=want.damage.length>1&&!roll(3),/* Poison is a whole effect one can be immune to. */kept=want.damage[1]?.[1]==='poison'?1:0,crowd=area?1:roll(want.targets>1?3:8)?1+roll(want.targets):want.targets+1;
+  const fixed:RandomSource={next:()=>(face+.5)/20},rolled=(sides:number)=>Math.floor((face+.5)/20*sides)+1,squares=((area?.value??0)+(wider?wider*Math.floor((rank-base)/system.heightening.interval):0))/5,want=published(doc,rank),/* The game refuses to push a flier. */flies=!!area&&!foes&&!want.degrees.some(d=>d.pushed)&&!roll(3),spares=flies&&grounded;
+  const actions=roll(6)?3:roll(cost),far=(!area||burst)&&!roll(8),undead=living&&!roll(6),slow=chases&&!roll(6),spent=!cantrip&&!roll(8),higher=!roll(4),split=want.damage.length>1&&!roll(3),/* Poison is a whole effect one can be immune to. */kept=want.damage[1]?.[1]==='poison'?1:0,crowd=area?1:roll(want.targets>1?3:8)?1+roll(want.targets):want.targets+1;
   const label=entry.sourceId+' #'+trial+' rank '+rank+', '+natural+'+'+bonus+(actions<3?', '+actions+' actions':'')+(far?', far':'')+(undead?', undead':'')+(slow?', no faster':'')+(spent?', nothing left to cast with':'')+(crowd>1?', '+crowd+' targets':'');
   try{
    ran++;
@@ -131,10 +131,10 @@ export function checkSpellSaveEntry(entry:CompiledEntry,doc:SourceDoc,random:Ran
    const degree=Math.min(3,degreeOf(natural,natural+bonus,dc)+(traits.includes('incapacitation')&&higher?1:0)),table=want.degrees[degree];
    if(!untouched(find('outside')))throw Error('it reached a creature it was not cast at');
    if((!area||foes)&&!untouched(find('ally')))throw Error('it affected an ally');
-   if(flies&&(find('ally').currentHp!==health||find('ally').conditions.length!==1))throw Error('it reached a creature in the air');
-   if(flies)seen.add('in the air');
+   if(spares&&(find('ally').currentHp!==health||find('ally').conditions.length!==1))throw Error('it reached a creature in the air');
+   if(spares)seen.add('in the air');
    const sum=(formula:string)=>formula.split('+').reduce((m,t)=>{const [a,b]=t.split('d').map(Number);return m+(b?a*rolled(b):a);},0),total=want.damage.reduce((n,[formula])=>n+sum(formula),0),whole=!total||!table.half?0:table.half===1?Math.max(1,Math.floor(total/2)):total*table.half/2;
-   for(const id of [...hit.map(h=>h.id),...(area&&!foes&&!flies?['ally']:[])]){
+   for(const id of [...hit.map(h=>h.id),...(area&&!foes&&!spares?['ally']:[])]){
     // One immune to one type loses what the other does; a half of an odd roll may round either way.
     const first=split?sum(want.damage[kept][0])*table.half/2:0,lost=health-find(id).currentHp,dealt=!split||id==='ally'?whole:lost===Math.ceil(first)?lost:Math.floor(first);
     if(split&&id!=='ally')seen.add('immune to one type');
@@ -142,7 +142,7 @@ export function checkSpellSaveEntry(entry:CompiledEntry,doc:SourceDoc,random:Ran
     if(health-now.currentHp!==dealt+drained*before.level!)throw Error(labels[degree]+' cost '+id+' '+(health-now.currentHp)+' HP, published '+dealt+(drained?' and drained':''));
     // Counted in starts of the caster's turn; nothing else is allowed to pass.
     const lasts=(name:string)=>{let on:Combatant[]=[owner,now];for(let n=1;n<=12;n++){on=tickConditionDurations(tickConditionDurations(on,[owner.id],'end').combatants,[owner.id],'start').combatants;if(!on[1].conditions.some(c=>c.name===name))return n;}return '';};
-    const got=Object.fromEntries(now.conditions.filter(c=>c.name!=='Persistent Damage').map(c=>[c.name,(c.value??'')+'/'+(c.expiresWhileCondition?'while '+c.expiresWhileCondition:lasts(c.name))])),sorted=(o:Record<string,string>)=>show(Object.entries(o).sort());
+    const got=Object.fromEntries(now.conditions.filter(c=>c.name!=='Persistent Damage'&&!(flies&&id==='ally'&&c.name==='Flying')).map(c=>[c.name,(c.value??'')+'/'+(c.expiresWhileCondition?'while '+c.expiresWhileCondition:lasts(c.name))])),sorted=(o:Record<string,string>)=>show(Object.entries(o).sort());
     if(sorted(got)!==sorted(table.conditions))throw Error(labels[degree]+' gave '+id+' '+sorted(got)+', published '+sorted(table.conditions));
     const burning=now.conditions.filter(c=>c.name==='Persistent Damage').map(c=>c.damageFormula+' '+c.damageType?.toLowerCase()+(c.persistentMultiplier?' x'+c.persistentMultiplier:''));
     if(show(burning)!==show(table.persistent))throw Error(labels[degree]+' left '+id+' persistent '+show(burning)+', published '+show(table.persistent));

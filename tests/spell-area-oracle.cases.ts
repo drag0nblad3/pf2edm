@@ -10,10 +10,10 @@ export function spellAreaOracleCases(docs:readonly SourceDoc[]){
  const areas=docs.filter(d=>d.type==='spell'&&['spell.area','spell.ground'].includes(findCompiledEntry(d.id)?.actions[0]?.effects[0]?.type??'')),names=areas.map(d=>d.name).sort();
  assert.deepEqual(names,['500 Toads','Acid Storm','Ash Cloud','Conjured Clockwork','Diamond Dust','Dust Storm','Frozen Fog','Ice Storm','Mist','Mud Pit',"Nymph's Grace",'Petal Storm','Rust Cloud','Stagnate Time',"The Queen's Rainbow",'Veil of Spirits','Visions of Danger']);
  // Certification has already played each spell unchanged.
- const run=(name:string,edit:(d:SourceDoc)=>void)=>{
+ const run=(name:string,edit:(d:SourceDoc)=>void,trials=16)=>{
   const doc=structuredClone(areas.find(d=>d.name===name)!),was=JSON.stringify(doc);edit(doc);
   assert.notEqual(JSON.stringify(doc),was,name+': the change found nothing');
-  return checkSpellAreaEntry(findCompiledEntry(doc.id)!,doc,new SeededRandom(7),16).failures.join('\n');
+  return checkSpellAreaEntry(findCompiledEntry(doc.id)!,doc,new SeededRandom(7),trials).failures.join('\n');
  };
  const says=(from:RegExp,to:string)=>(d:SourceDoc)=>{d.system.description.value=d.system.description.value.replace(from,to);};
  for(const name of ['Acid Storm',"The Queen's Rainbow","Nymph's Grace",'Mist'])for(const edit of [(d:SourceDoc)=>{d.system.area.value+=5;},(d:SourceDoc)=>{d.system.time.value=String(Number(d.system.time.value)%3+1);}])assert.notEqual(run(name,edit),'',name+' '+edit);
@@ -33,10 +33,10 @@ export function spellAreaOracleCases(docs:readonly SourceDoc[]){
  assert.match(run('Ice Storm',d=>{Object.assign(Object.values(d.system.damage)[1] as object,{formula:'3d8'});}),/the cast cost/);
  assert.match(run('Ice Storm',says(/making the area difficult terrain/,'to no effect')),/ground is difficult/);
  assert.match(run('Frozen Fog',says(/–10-foot/,'–5-foot')),/all-speeds status -10/);
- assert.match(run('Frozen Fog',says(/\{Clumsy 2\}/,'{Clumsy 3}')),/published/);
+ assert.match(run('Frozen Fog',says(/\{Clumsy 2\}/,'{Clumsy 3}'),32),/published/);
  assert.match(run('Frozen Fog',says(/for 1 minute/,'for 2 rounds')),/published/);
  assert.match(run('Veil of Spirits',says(/equal to half your level/,'equal to your level')),/weakness spirit/);
  assert.match(run('Veil of Spirits',says(/but the weakness is equal to your level/,'and falls silent')),/weakness spirit/);
  assert.match(run('Veil of Spirits',says(/weakness to spirit damage equal to half your level until the beginning of its next turn/,'weakness to spirit damage equal to half your level until the start of your next turn')),/until its own turn/);
- assert.match(run('Veil of Spirits',says(/that isn't immune to spirit damage /,'')),/had to save/);
+ assert.match(run('Veil of Spirits',says(/isn't immune to spirit/,"isn't immune to fire")),/had to save/);
 }
