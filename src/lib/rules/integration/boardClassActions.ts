@@ -1,7 +1,10 @@
+import {ownsKnownWeaknesses,withStratagemRoll} from './monsterHunter';
 import {isFlankedBy} from '../combat/defensiveGeometry';
 import {bespellDamageTypes,bespellIssue,bespellStrikesRequest} from './bespellStrikes';
-import {strikeVariantByKey,strikeVariantIssue,strikeVariantRequest} from './strikeVariants';
-import {spellshapeName,spellshapeAction} from './spellshapes';
+import {RESTORATIVE_STRIKE,restorativeAllies,strikeVariantByKey,strikeVariantIssue,strikeVariantRequest} from './strikeVariants';
+import {spellshapeName,spellshapeAction,spellshapeKind,spellshapeCost,ownsSpellshapeChoice} from './spellshapes';
+import {curseboundProblem} from '../../oracleClass';
+import {applicablePoisons,applyPoisonIssue,applyPoisonRequest,poisonableWeapons,POISON_WEAPON,SIMPLE_POISON,simplePoisonsLeft} from './injuryPoison';
 import {personOfInterestReady,personOfInterestRequest,personOfInterestMarked} from './personOfInterest';
 import {desperatePrayerReady,desperatePrayerRequest} from './desperatePrayer';
 import {evenTheOddsReady,evenTheOddsRequest} from './evenTheOdds';
@@ -52,6 +55,7 @@ import {heldMeleePair,heldSlicePair} from './pairedHandOwnership';
 import {pairedActivityIssues,type PairedActivityId} from './pairedActivities';
 import {extravagantParryRequest} from './basicCombatRegistry';
 import {finisherRequest,reboundingTossRequest,twoTargetStrikesRequest} from './basicCombatActions';
+import {directlyBehind} from './pairedActivities';
 import {sleekRepositionAvailable} from './strikeFeatEligibility';
 import {CONFIDENT_FINISHER,UNBALANCING_FINISHER,RETREATING_FINISHER} from './swashbucklerFinishers';
 import {BLEED_OUT,featSpellProgramReady,featSpellProgramRequest} from './featSpellProgram';
@@ -148,6 +152,7 @@ export interface BoardClassContext {
 }
 
 /** Existing active class features; prefer resolver transactions when supported. */
+const SPELLSHAPE_KEYS:Readonly<Record<string,SpellshapeMode|undefined>>={reach_spell:'reach',widen_spell:'widen',conceal_spell:'conceal',nonlethal_spell:'nonlethal',energy_ablation:'energy-ablation',melodious_spell:'melodious',elemental_defense:'elemental-defense',vampiric_spell:'vampiric-spell',divine_infusion:'divine-infusion',snowdrift_spell:'snowdrift',in_tune:'in-tune',restorative_strike:'restorative-strike'};
 export function createBoardClassActions({ setBoardChoice, startAreaAim, activeCombatant, blastChoice, tryNativeBlast, tryNativeDamageFeat, tryNativeAbility, canPay, combatants, tileMap, setAdjNote, setShowAdjudicate, spendActions, setCombatants, setBlastChoice, encounter, lightSources, darknessZones, applyDamageToCombatant, pushLog, setRageChoice, pendingHeroReroll, initiateSpellCast, selectedTarget, activeActionsRemaining, boardStrikeGeometry, setChargeDraft, setMoveMode, spellshapeActive, setSpellshapeActive, medicineChoice, setMedicineChoice, healCombatant, storedCombatants, dispatchBoardTransaction, pilotSequence, executeStrike, round, nowSeconds, setSpellstrikeTarget, setActionQuery, setActionTab, openHuntRecall, spawnVfx }: BoardClassContext) {
   const castElementalBlast=createBoardBlast({activeCombatant,blastChoice,tryNativeBlast,canPay,combatants,tileMap,setAdjNote,setShowAdjudicate,spendActions,setCombatants,setBlastChoice,encounter,lightSources,darknessZones,applyDamageToCombatant,pushLog,spawnVfx,round});
   const startRage=(mode:'normal'|'spirit'|'dragon'|'giant'|'elemental'='normal',damageType?:string,free=false,secondWind=false)=>{
@@ -203,7 +208,7 @@ export function createBoardClassActions({ setBoardChoice, startAreaAim, activeCo
       else aimWith(impulseKinds[0]);
       return;
     }
-    if(handleAdditionalClassAction(feat,activeCombatant,{boardStrikeGeometry,selectedTarget,encounter,tileMap,lightSources,darknessZones,storedCombatants,setCombatants,pushLog,round,dispatchBoardTransaction,pilotSequence}))return;
+    if(handleAdditionalClassAction(feat,activeCombatant,{boardStrikeGeometry,selectedTarget,encounter,tileMap,lightSources,darknessZones,storedCombatants,setCombatants,pushLog,round,dispatchBoardTransaction,pilotSequence,setBoardChoice,startAreaAim}))return;
     if(key==='champion_aura'){
       if(activeCombatant.className?.toLowerCase()!=='champion'||!canPay(activeCombatant,1)||combatActionRestrictions(activeCombatant,{id:'champion:aura',traits:['concentrate']}).length)return;
       const suppressed=!activeCombatant.championAuraSuppressed;
@@ -227,10 +232,16 @@ export function createBoardClassActions({ setBoardChoice, startAreaAim, activeCo
         dispatchBoardTransaction(desperatePrayerRequest('board:desperate-prayer:'+(++pilotSequence.current),activeCombatant.id),boardStrikeGeometry());
       return;
     }
-    {const variant=key?strikeVariantByKey(key):undefined;if(variant){
+    // Restorative Strike heals first (chosen like a spellshape below), then makes its Strike.
+    {const variant=key?strikeVariantByKey(key):undefined;if(variant&&(variant.id!==RESTORATIVE_STRIKE||hasCondition(activeCombatant,'Restorative Strike'))){
       const turnOwnerId=boardStrikeGeometry().strike?.turnOwnerId;
       const weapons=selectedTarget&&canPay(activeCombatant,variant.cost)?activeCombatant.weapons.filter(w=>!strikeVariantIssue(variant.id,activeCombatant,selectedTarget,w,'ordinary',turnOwnerId)&&validateStrike(activeCombatant,selectedTarget,w,combatants,tileMap,variant.cost,false).allowed):[];
-      const strike=(w:WeaponAttack)=>{if(selectedTarget)dispatchBoardTransaction(strikeVariantRequest('board:'+key+':'+(++pilotSequence.current),activeCombatant.id,variant.id,selectedTarget.id,w.id),boardStrikeGeometry());};
+      const go=(w:WeaponAttack,ally?:string)=>{if(selectedTarget)dispatchBoardTransaction(strikeVariantRequest('board:'+key+':'+(++pilotSequence.current),activeCombatant.id,variant.id,selectedTarget.id,w.id,ally),boardStrikeGeometry());};
+      const strike=(w:WeaponAttack)=>{
+        const allies=variant.id===RESTORATIVE_STRIKE&&selectedTarget?restorativeAllies(combatants,activeCombatant,selectedTarget):[];
+        if(!allies.length||!setBoardChoice){go(w);return;}
+        setBoardChoice({title:variant.source.name,text:'If the Strike hits, who else regains the same Hit Points?',options:[...allies.map(a=>({label:a.name+' ('+a.currentHp+'/'+a.maxHp+' HP)'})),{label:'No one'}],onPick:i=>go(w,allies[i]?.id)});
+      };
       if(!weapons.length){setAdjNote(variant.source.name+': '+(selectedTarget?activeCombatant.weapons.map(w=>strikeVariantIssue(variant.id,activeCombatant,selectedTarget,w,'ordinary',turnOwnerId)).find(Boolean)??'no weapon can make this Strike now':'select a target first')+'.');setShowAdjudicate(true);}
       else if(weapons.length===1||!setBoardChoice)strike(weapons[0]);
       else setBoardChoice({title:variant.source.name,text:'Choose the weapon for this Strike.',options:weapons.map(w=>({label:w.name})),onPick:i=>strike(weapons[i])});
@@ -437,14 +448,14 @@ export function createBoardClassActions({ setBoardChoice, startAreaAim, activeCo
          dispatchBoardTransaction(combatAssessmentRequest('board:assessment:'+(++pilotSequence.current),activeCombatant.id,target.id,weapon.id),boardStrikeGeometry());
        return;
      }
-     if(key==='double_shot'||key==='quick_reversal'||key==='swipe'){
-       const activity=key==='double_shot'?'double-shot' as const:key==='swipe'?'swipe' as const:'quick-reversal' as const,cost=activity==='quick-reversal'?1:2;
-       const fits=(w:WeaponAttack)=>activity==='double-shot'?w.isRanged&&w.reload===0:!w.isRanged;
+     if(key==='double_shot'||key==='quick_reversal'||key==='swipe'||key==='impaling_finisher'){
+       const activity=key==='double_shot'?'double-shot' as const:key==='swipe'?'swipe' as const:key==='impaling_finisher'?'impaling-finisher' as const:'quick-reversal' as const,impaling=activity==='impaling-finisher',cost=impaling||activity==='quick-reversal'?1:2;
+       const fits=(w:WeaponAttack)=>activity==='double-shot'?w.isRanged&&w.reload===0:!w.isRanged&&(!impaling||['bludgeoning','piercing'].includes(w.damageType.toLowerCase())&&preciseStrikeWeaponEligible(activeCombatant,w,5));
        const reachable=(w:WeaponAttack,t:Combatant)=>!t.defeated&&t.side!==activeCombatant.side&&validateStrike(activeCombatant,t,w,combatants,tileMap,cost,false).allowed&&(activity!=='quick-reversal'||isFlankedBy(activeCombatant,t,combatants));
        const weapons=target?activeCombatant.weapons.filter(w=>fits(w)&&reachable(w,target)):[];
-       if(!target||!weapons.length||!canPay(activeCombatant,cost)||activeCombatant.flourishUsed){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:activity==='double-shot'?'Requires a reload 0 ranged weapon, a target in range, two actions and an unused flourish.':activity==='swipe'?'Requires a melee weapon, an enemy in reach, two actions and an unused flourish.':'Requires a prior attack this turn, two enemies flanking you, a melee weapon and an unused flourish.'});return;}
+       if(!target||!weapons.length||!canPay(activeCombatant,cost)||(impaling?!hasCondition(activeCombatant,'Panache')||activeCombatant.finisherUsed:activeCombatant.flourishUsed)){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:impaling?'Requires panache, a bludgeoning or piercing Precise Strike weapon, an adjacent foe and an action.':activity==='double-shot'?'Requires a reload 0 ranged weapon, a target in range, two actions and an unused flourish.':activity==='swipe'?'Requires a melee weapon, an enemy in reach, two actions and an unused flourish.':'Requires a prior attack this turn, two enemies flanking you, a melee weapon and an unused flourish.'});return;}
        const second=(w:WeaponAttack)=>{
-         const others=combatants.filter(c=>c.id!==target.id&&reachable(w,c)&&(activity!=='swipe'||creatureDistanceFt(c,target)<=5));
+         const others=combatants.filter(c=>c.id!==target.id&&(impaling?!c.defeated&&c.side!==activeCombatant.side&&directlyBehind(activeCombatant,target,c):reachable(w,c))&&(activity!=='swipe'||creatureDistanceFt(c,target)<=5));
          const go=(other:Combatant)=>dispatchBoardTransaction(twoTargetStrikesRequest('board:'+activity+':'+(++pilotSequence.current),activity,activeCombatant.id,[target.id,other.id],w.id),boardStrikeGeometry());
          if(!others.length){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'No second enemy can be targeted.'});return;}
          if(others.length===1||!setBoardChoice)go(others[0]);
@@ -513,15 +524,38 @@ export function createBoardClassActions({ setBoardChoice, startAreaAim, activeCo
       dispatchBoardTransaction(classStanceRequest('board:class-stance:'+(++pilotSequence.current),activeCombatant.id,stance),boardStrikeGeometry());
       return;
     }
-    if(key==='reach_spell'||key==='widen_spell'||key==='conceal_spell'||key==='nonlethal_spell'||key==='energy_ablation'||key==='melodious_spell'){
+    if(key==='poison_weapon'){
+      const weapons=poisonableWeapons(activeCombatant),simple=simplePoisonsLeft(activeCombatant);
+      const poisons=[...(simple?[{id:SIMPLE_POISON,name:'Simple injury poison ('+simple+' left today)'}]:[]),...applicablePoisons(activeCombatant)];
+      const apply=(weaponId:string,itemId:string)=>{
+        const issue=applyPoisonIssue(activeCombatant,itemId,weaponId,boardStrikeGeometry().strike?.turnOwnerId,POISON_WEAPON);
+        if(issue)pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:issue+'.'});
+        else dispatchBoardTransaction(applyPoisonRequest('board:poison-weapon:'+(++pilotSequence.current),activeCombatant.id,itemId,weaponId,POISON_WEAPON),boardStrikeGeometry());
+      };
+      if(!weapons.length||!poisons.length||!canPay(activeCombatant,1)){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:!weapons.length?'Wield a weapon without a poison on it.':!poisons.length?'No injury poison left.':'No action left.'});return;}
+      const pairs=weapons.flatMap(w=>poisons.map(p=>({w,p})));
+      setBoardChoice?.({title:feat.name,options:pairs.map(({w,p})=>({label:p.name+(weapons.length>1?' on '+w.name:'')})),onPick:i=>apply(pairs[i].w.id,pairs[i].p.id)});
+      return;
+    }
+    const shapeMode=key&&SPELLSHAPE_KEYS[key];
+    if(shapeMode||key==='knowledge_of_shapes'){
       // The shape is chosen here and paid with the spell it shapes, so the
       // next action is that Cast a Spell by construction. Choosing it again cancels.
-      const mode=key==='reach_spell'?'reach':key==='widen_spell'?'widen':key==='conceal_spell'?'conceal':key==='nonlethal_spell'?'nonlethal':key==='melodious_spell'?'melodious':'energy-ablation';
-      const name=spellshapeName(mode);
-      if(spellshapeActive===mode){setSpellshapeActive(null);return;}
-      if(activeActionsRemaining<2||spellshapeActive||!canPay(activeCombatant,2)||!ownsSpellshape(activeCombatant,name)||combatActionRestrictions(activeCombatant,spellshapeAction(mode)).length)return;
-      setSpellshapeActive(mode);
-      pushLog({actorName:activeCombatant.name,side:'pc',action:name+' (1◆)',detail:'Shapes the next spell you cast; its action is paid with the spell.'});
+      const choose=(mode:SpellshapeMode)=>{
+        const name=spellshapeName(mode),kind=spellshapeKind(mode)!,cost=spellshapeCost(mode);
+        const healing=mode==='restorative-strike';
+        if(!canPay(activeCombatant,healing?2:1+cost)||!ownsSpellshapeChoice(activeCombatant,mode)||combatActionRestrictions(activeCombatant,spellshapeAction(kind)).length)return;
+        const curse=cost||healing?undefined:curseboundProblem(activeCombatant);
+        if(curse){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:curse+'.'});return;}
+        setSpellshapeActive(mode);
+        pushLog({actorName:activeCombatant.name,side:'pc',action:healing?name+' (2◆)':cost?name+' (1◆)':feat.name+' (free)',detail:healing?'Cast a 1-action Heal or Harm on yourself, then use Restorative Strike again to make its melee Strike.':cost?'Shapes the next spell you cast; its action is paid with the spell.':name+' shapes the next spell you cast at no action; your cursebound value rises when you cast it.'});
+      };
+      if(spellshapeActive&&(shapeMode?spellshapeActive===shapeMode:spellshapeActive.endsWith(':known'))){setSpellshapeActive(null);return;}
+      if(spellshapeActive)return;
+      if(shapeMode){choose(shapeMode);return;}
+      // Knowledge of Shapes: the player picks which shape is free.
+      const free=['reach:known','widen:known'] as const;
+      setBoardChoice?.({title:feat.name,options:free.map(mode=>({label:spellshapeName(mode)})),onPick:i=>choose(free[i])});
       return;
     }
     if (key === 'battle_medicine') {
@@ -664,9 +698,15 @@ export function createBoardClassActions({ setBoardChoice, startAreaAim, activeCo
       const cost=investigationCheckModifier(activeCombatant,target.id)>0||personOfInterestMarked(activeCombatant,target)?0:1;
       if(boardStrikeGeometry().strike?.turnOwnerId!==activeCombatant.id||activeCombatant.devisedRound===round||activeActionsRemaining<cost||!canPay(activeCombatant,cost)||combatActionRestrictions(activeCombatant,{id:'devise-stratagem',traits:['concentrate']}).length)return;
       if(checkCreatureLine(activeCombatant,target,tileMap).blocked||getTargetVisibilityState(activeCombatant,target,encounter,tileMap,lightSources,darknessZones).state==='hidden')return;
-      const preRoll = rollD20();
       if(cost)spendActions(activeCombatant.id, cost);
-      setCombatants((prev) => prev.map((c) => (c.id === activeCombatant.id ? { ...c, devisedRoll: preRoll,devisedTargetId:target.id,stratagemTargetId:target.id,devisedThisTurn:true,devisedRound:round,stratagemMode:activeCombatant.className?.toLowerCase()==='investigator'?'pending':'attack',stratagemUseInt:true } : c)));
+      if(ownsKnownWeaknesses(activeCombatant)){
+        // The Recall Knowledge check comes first; closing its dialog rolls the d20.
+        setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,devisedRound:round,combatAssessmentOffer:{id:'known-weaknesses:'+target.id+':'+round,targetId:target.id,bonus:0,stratagem:true}}:c));
+        pushLog({actorName:activeCombatant.name,side:'pc',action:cost?'Devise a Stratagem (1◆)':'Devise a Stratagem (Free · Investigation)',detail:'Known Weaknesses: attempt to Recall Knowledge about '+target.name+' first.'});
+        return;
+      }
+      const preRoll = rollD20();
+      setCombatants((prev) => prev.map((c) => (c.id === activeCombatant.id ? withStratagemRoll(c,target.id,preRoll,round) : c)));
       pushLog({ actorName: activeCombatant.name, side: 'pc', action: cost?'Devise a Stratagem (1◆)':'Devise a Stratagem (Free · Investigation)', detail: `Pre-rolled d20 = ${preRoll} for your next Strike against ${target.name}!` });
     } else if (key === 'exploit_vulnerability' && activeActionsRemaining >= 1) {
       dispatchBoardTransaction(exploitRequest('board:exploit:'+(++pilotSequence.current),activeCombatant.id,target.id),boardStrikeGeometry());

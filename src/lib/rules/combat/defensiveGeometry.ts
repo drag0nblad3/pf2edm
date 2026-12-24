@@ -1,7 +1,7 @@
 import {containedById} from '../effects/internalContainment';
 import {clingingHolderOffGuard} from '../integration/clingingAttachment';
 import {publishedAllAroundVision} from '../integration/monsterAllAroundVision';
-import {ignoresAlliedLesserCover} from './classFeatPassives';
+import {ignoresAlliedLesserCover,thousandVisionsReach} from './classFeatPassives';
 import {timedConsumableAllAroundVision} from '../integration/timedConsumableEffects';
 import {pincerAttackOffGuard} from '../integration/commanderTacticAuthority';
 import {publishedEnemyOffGuard} from '../imports/enemyEphemeralOffGuard';
@@ -131,7 +131,7 @@ export function isOffGuardAgainst(target: Combatant, attacker: Combatant | null,
   // Player Core: a flanked creature is off-guard only to melee attacks from its flankers.
   const deniesHiddenOrFlank=denies||!!attacker&&alwaysReadyProtects(target,attacker);
   const flanked = attacker&&meleeAttack ? !deniesHiddenOrFlank&&isFlankedBy(target, attacker, allCombatants) : false;
-  const hidden=!!attacker&&!deniesHiddenOrFlank&&unseenStateFor(attacker,target)!==null;
+  const hidden=!!attacker&&!deniesHiddenOrFlank&&thousandVisionsReach(target,attacker)!=='inside'&&unseenStateFor(attacker,target)!==null;
   // Source-linked class Surprise Attack settles through the owned registry;
   // only the archetype grant and legacy class sheets resolve natively here.
   const surprise=!!attacker&&!denies&&(!hasLinkedSurpriseAttack(attacker)||!!ownedArchetypeGrant(attacker,'assassinSurprise'))&&surpriseAttackApplies(attacker,target);

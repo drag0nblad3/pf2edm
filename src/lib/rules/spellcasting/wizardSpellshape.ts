@@ -11,10 +11,10 @@ function reviewedSpell(spell:SpellEntry){
     spell.manualOnly||spell.ruleStatus==='custom')return;
  return source;
 }
-export type SpellshapeFeatName='Reach Spell'|'Widen Spell'|'Conceal Spell'|'Nonlethal Spell'|'Energy Ablation'|'Melodious Spell'|'Elemental Defense'|'Vampiric Spell';
+export type SpellshapeFeatName='Reach Spell'|'Widen Spell'|'Conceal Spell'|'Nonlethal Spell'|'Energy Ablation'|'Melodious Spell'|'Elemental Defense'|'Vampiric Spell'|'Divine Infusion'|'Snowdrift Spell'|'In Tune'|'Knowledge of Shapes'|'Restorative Strike';
 export function ownsSpellshape(owner:{level:number;feats?:readonly ImportedFeat[]},name:SpellshapeFeatName){
  const source=lookupCompendiumFeat(name);
- if(!source?.sourceId||!source.t.includes('spellshape'))return false;
+ if(!source?.sourceId||!source.t.includes('spellshape')&&name!=='Restorative Strike')return false;
  return owner.feats?.some(f=>f.level>=source.l&&f.level<=owner.level&&normalizeRulesName(f.name)===normalizeRulesName(name)&&
   (f.category==='Class'||f.category==='Feature')&&
   (f.publishedFeatSourceId===source.sourceId||!f.publishedFeatSourceId&&!f.sourceLink&&f.sourceBook===source.src))===true;
@@ -53,7 +53,7 @@ export function applyWidenSpell(spell:SpellEntry):SpellEntry {
   return spell;
 }
 
-export type SpellshapeMode='reach'|'widen'|'conceal'|'nonlethal'|'energy-ablation'|'melodious'|'elemental-defense'|'vampiric-spell';
+export type SpellshapeMode='reach'|'widen'|'conceal'|'nonlethal'|'energy-ablation'|'melodious'|'elemental-defense'|'vampiric-spell'|'divine-infusion'|'snowdrift'|'in-tune'|'restorative-strike'|'reach:known'|'widen:known';
 export function applyConcealSpell(spell:SpellEntry):SpellEntry {
   const source=reviewedSpell(spell);
   if(!source)return spell;

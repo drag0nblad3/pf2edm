@@ -13,7 +13,7 @@ import {resolveSpellSave,type ScopedSpellCheckAdjustments} from './spellChecks';
 import type {NumericModifier} from '../resolution/modifiers';
 import {actionEffectTargeting,explicitEffectTraitImmunities} from './creatureImmunity';
 import {resolveRolledEffectSave} from '../combat/statistics';
-import {monsterHunterCandidates} from './monsterHunter';
+import {nextSaveModifiers} from './monsterHunter';
 import type {CompiledEffectClockContext} from '../effects/compiledEffects';
 
 const json=(v:unknown):Json=>{if(!isJson(v))throw Error('Invalid save evidence');return v;};
@@ -117,7 +117,7 @@ function nativeSaveContract(lookup:(actionId:string)=>ActionDefinition|undefined
      const skill=getEffectiveSkill(recipient,data.alternativeSkill,adjustments?.effectClock),total=natural+skill;
      return total>save.rollTotal?{...save,rollTotal:total,degree:evaluateCheckDegree(natural,total,authority.dc),statistic:data.alternativeSkill}:save;
     }
-    const check=resolveRolledEffectSave(recipient,data.statistic,natural,authority.dc,data.traits,[...extra,...monsterHunterCandidates(recipient,'Monster Warden',origin.id),...originScopedCheckModifiers(recipient,data.statistic,origin.id,data.traits)],origin.traits,{...adjustments,originId:origin.id,damaging:data.damaging,magical:data.traits.includes('magical')});
+    const check=resolveRolledEffectSave(recipient,data.statistic,natural,authority.dc,data.traits,[...extra,...nextSaveModifiers(recipient,origin.id),...originScopedCheckModifiers(recipient,data.statistic,origin.id,data.traits)],origin.traits,{...adjustments,originId:origin.id,damaging:data.damaging,magical:data.traits.includes('magical')});
     // Nonspell incapacitation uses the generating creature's level, not a
     // synthetic spell rank. Only the explicit trait governs this step.
     const adjusted=applyIncapacitation({traits:data.traits.includes('incapacitation')?['incapacitation']:[],source:{kind:'non-spell',generatingLevel:origin.level},targetLevel:recipient.level,checkRole:'target-resisting'},check.degree);
@@ -126,7 +126,7 @@ function nativeSaveContract(lookup:(actionId:string)=>ActionDefinition|undefined
    })();return {...r,natural,dc:authority.dc};};
    const result=resolveNativeSaveResponses(recipient,responseContext,(subject,natural,extra)=>resolve(subject,natural,extra),roll,windows,enabled);
    windows?.finish();
-   const natural=result.natural,responses=saveResponseData(result);
+   const natural=result.natural,responses:Record<string,Json>={...saveResponseData(result),...(!environmental&&nextSaveModifiers(recipient,originId).length?{nextSaveSpentAgainst:originId}:{})};
    if(!Number.isSafeInteger(result.rollTotal)||!degrees.includes(result.degree))throw Error('Unresolved native save');
    const changes:StateChange[]=Object.keys(responses).length?[{id:v.occurrenceId+':save-response',type:RESPONSE,entityId:recipient.id,source:v.action.definition.source,data:{statistic:data.statistic,traits:data.traits,magical:responseContext.magical,...(responseContext.spell?{spell:true}:{}),...(responses.rootMagicSpent&&responseContext.sourceKind?{sourceKind:responseContext.sourceKind}:{}),responses}}]:[];
    return {resolution:{status:'continue' as const,outcome:result.degree,changes,trace:[],events:[{

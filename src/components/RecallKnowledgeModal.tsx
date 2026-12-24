@@ -16,6 +16,8 @@ interface RecallKnowledgeModalProps {
   tileMap?:Map<string,import('../types/pf2e').GridTile>;
   actor: Combatant;
   assessmentBonus?: number;
+  /** Known Weaknesses: the check is part of Devise a Stratagem. */
+  stratagem?: boolean;
   target: Combatant;
   combatants?: readonly Combatant[];
   freeCheck?: boolean;
@@ -40,6 +42,7 @@ interface RecallKnowledgeModalProps {
 export const RecallKnowledgeModal: React.FC<RecallKnowledgeModalProps> = ({
   actor,tileMap,
   assessmentBonus,
+  stratagem,
   target,
   combatants,
   freeCheck=false,
@@ -105,7 +108,7 @@ export const RecallKnowledgeModal: React.FC<RecallKnowledgeModalProps> = ({
           <div className="min-w-0">
             <div className="flex items-center gap-1.5 text-[11px] text-[#E5B85C] font-medium">
               <EyeOff className="w-3.5 h-3.5 shrink-0" />
-              <span>{assessmentBonus!==undefined?'Combat Assessment · No extra action':freeCheck?'Secret Check (included in Hunt Prey)':'Secret Check (1◆)'} · Organized Play Rules</span>
+              <span>{stratagem?'Known Weaknesses · Part of Devise a Stratagem':assessmentBonus!==undefined?'Combat Assessment · No extra action':freeCheck?'Secret Check (included in Hunt Prey)':'Secret Check (1◆)'} · Organized Play Rules</span>
             </div>
             <h2 className="font-display text-base font-bold text-[#F3F4F6] truncate mt-0.5">
               Recall Knowledge: {target.name}
@@ -269,7 +272,7 @@ export const RecallKnowledgeModal: React.FC<RecallKnowledgeModalProps> = ({
             </select>
           </label>}
           {!blocked&&tellableAllies.length>0&&<div className="space-y-1 pt-2 border-t border-white/10">
-            <div className="text-xs font-semibold">Monster Hunter — tell allies if critically successful</div>
+            <div className="text-xs font-semibold">{stratagem?'Known Weaknesses':'Monster Hunter'} — tell allies if critically successful</div>
             {tellableAllies.map(ally=><label key={ally.id} className="flex items-center gap-2 text-xs min-h-[32px]"><input type="checkbox" checked={toldIds.includes(ally.id)} onChange={e=>setToldIds(prev=>e.target.checked?[...prev,ally.id]:prev.filter(id=>id!==ally.id))}/>{ally.name}</label>)}
           </div>}
           {/* Previous Recalled Facts */}

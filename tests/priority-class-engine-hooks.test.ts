@@ -5,7 +5,6 @@ import { resolveRolledEffectSave } from '../src/lib/rules/combat/statistics';
 import { resolveCombatDamageMitigation } from '../src/lib/rules/integration/combatDamageMitigation';
 import {
   GUARDIAN_FEAT_IDS,
-  enterCoveringStance,
   chooseCoveringStanceAlly,
 } from '../src/lib/rules/integration/guardianFollowups';
 import {
@@ -66,8 +65,8 @@ const foe = base({ id: 'e1', name: 'Foe', side: 'enemy', className: '', x: 4, y:
 const guardian = base({ id: 'g1', className: 'Guardian', x: 1, y: 1, feats: [mkFeat('Covering Stance', GUARDIAN_FEAT_IDS.coveringStance, 2)] });
 const ally = base({ id: 'a1', className: 'Wizard', x: 2, y: 1, ac: 18 });
 const covBase = getEffectiveAC(ally, foe, [guardian, ally, foe], tileMap).ac;
-let covState = enterCoveringStance([guardian, ally, foe], 'g1')!;
-covState = chooseCoveringStanceAlly(covState, 'g1', 'a1');
+const covering = { ...guardian, stanceState: { active: { id: GUARDIAN_FEAT_IDS.coveringStance, effectIds: [GUARDIAN_FEAT_IDS.coveringStance] } } };
+const covState = chooseCoveringStanceAlly([covering, ally, foe], 'g1', 'a1')!;
 const covAfter = getEffectiveAC(covState[1], foe, covState, tileMap).ac;
 assert.equal(covAfter, covBase + 1);
 

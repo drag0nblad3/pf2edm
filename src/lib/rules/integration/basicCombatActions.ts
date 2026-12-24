@@ -187,7 +187,7 @@ export function reboundingTossRequest(id:string,actorId:string,targetId:string,w
  return {id,actorId,actionId:pairedActionId('rebounding-toss'),targetIds:targets,choices:{weaponIds:targets.map(()=>weaponId)}};
 }
 /** Double Shot / Quick Reversal: one weapon, two different enemies in order. */
-export function twoTargetStrikesRequest(id:string,activity:'double-shot'|'quick-reversal'|'swipe',actorId:string,targetIds:readonly [string,string],weaponId:string):ActionRequest{
+export function twoTargetStrikesRequest(id:string,activity:'double-shot'|'quick-reversal'|'swipe'|'impaling-finisher',actorId:string,targetIds:readonly [string,string],weaponId:string):ActionRequest{
  return {id,actorId,actionId:pairedActionId(activity),targetIds:[...targetIds],choices:{weaponIds:[weaponId,weaponId]}};
 }
 export function equipmentRequest(id:string,actorId:string,actionId:EquipmentActionId,selection:EquipmentSelection):ActionRequest{

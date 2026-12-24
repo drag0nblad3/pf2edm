@@ -462,7 +462,8 @@ console.log('alchemist-oracle: Smoke Bomb additive ok');
 // exposes the target. A failure keeps it; a critical failure wastes it.
 // Pernicious Poison deals the poison's level on a successful save; Blowgun
 // Poisoner worsens the save after a critical blowgun hit.
-import {applyPoisonRequest,POISON_SPENT,BLOWGUN_POISONER} from '../src/lib/rules/integration/injuryPoison';
+import {applyPoisonRequest,POISON_SPENT,BLOWGUN_POISONER,POISON_WEAPON,SIMPLE_POISON,simplePoisonsLeft,TENACIOUS_TOXINS} from '../src/lib/rules/integration/injuryPoison';
+import {publishedAfflictionByItem} from '../src/lib/rules/imports/publishedAfflictions';
 import {STRIKE_AFFLICTION} from '../src/lib/rules/integration/strikeAffliction';
 import {dispatchCombatAction,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
 import {PERNICIOUS_POISON_ADDITIVE} from '../src/lib/rules/integration/alchemistActions';
@@ -521,6 +522,31 @@ import {PERNICIOUS_POISON_ADDITIVE} from '../src/lib/rules/integration/alchemist
  const withFeat=crit([...(after.feats??[]),feat] as Combatant['feats']),without=crit(after.feats);
  const degree=(r:typeof withFeat)=>r.snapshot.receipts.flatMap(x=>x.changes).find(c=>c.type===STRIKE_AFFLICTION)?.data.degree;
  assert.equal(degree(without),'success',JSON.stringify(without.route).slice(0,400));assert.equal(degree(withFeat),'failure','one degree worse');
+ // Poison Weapon (rogue L4): one action; the day's simple poisons deal 1d4 with no save.
+ const rogue=poisoner({className:'Rogue',level:4,heroPoints:0,freeHands:1,feats:[{name:'Poison Weapon',level:4,category:'Class',publishedFeatSourceId:POISON_WEAPON}] as Combatant['feats']});
+ assert.equal(simplePoisonsLeft(rogue),4);
+ const coat=(a:Combatant,item:string)=>dispatchCombatAction(initialCombatantSnapshot([a,target]),applyPoisonRequest('coat-'+item,fum.id,item,dagger.id,POISON_WEAPON),0,g(fum.id),rng(0.5));
+ const coated=coat(rogue,SIMPLE_POISON),ready=coated.snapshot.state.find(c=>c.id===fum.id)!;
+ assert.equal(status(coated),'completed',JSON.stringify(coated.route));
+ assert.deepEqual([ready.actionsRemaining,simplePoisonsLeft(ready),ready.weapons[0].appliedPoison?.equipmentId],[2,3,POISON_WEAPON]);
+ assert.equal(status(coat(rogue,'adder')),'completed','an owned injury poison takes one action too');
+ assert.notEqual(status(coat({...rogue,feats:[]},SIMPLE_POISON)),'completed','the feat is required');
+ assert.notEqual(status(coat({...rogue,daily:{...rogue.daily!,classFeatureDailyUses:Array(4).fill(POISON_WEAPON)}},SIMPLE_POISON)),'completed','one per level each day');
+ const stab=dispatchCombatAction(initialCombatantSnapshot([ready,foe({x:2,y:1,weaknesses:[]})]),strikeRequest('simple-hit',fum.id,'foe',dagger.id),0,g(fum.id),rng(0.7,0.5,0.6,0.6,0.6,0.6));
+ assert.equal(status(stab),'completed',JSON.stringify(stab.route));
+ const dealt=stab.snapshot.receipts.flatMap(r=>r.changes).find(c=>c.type===STRIKE_AFFLICTION)!;
+ assert.equal(dealt.source.id,POISON_WEAPON);assert.ok(Number(dealt.data.amount)>=1&&Number(dealt.data.amount)<=4);
+ assert.ok(stab.snapshot.receipts.flatMap(r=>r.events).some(e=>e.type==='damage.after'&&e.data.damageType==='poison'&&e.data.amount===dealt.data.amount));
+ assert.equal(stab.snapshot.state.find(c=>c.id===fum.id)!.weapons[0].appliedPoison,undefined);
+ // Tenacious Toxins: the alchemist's own venom keeps its longer clock on the victim.
+ const tenacious=poisoner({className:'Alchemist',level:4,heroPoints:0,feats:[{name:'Tenacious Toxins',level:4,category:'Class',publishedFeatSourceId:TENACIOUS_TOXINS}] as Combatant['feats']});
+ const long=dispatchCombatAction(initialCombatantSnapshot([tenacious,target]),applyPoisonRequest('apply-long',fum.id,'adder',dagger.id),0,g(fum.id),rng(0.5)).snapshot.state.find(c=>c.id===fum.id)!;
+ assert.equal(long.weapons[0].appliedPoison?.tenacious,true);
+ const bitten=dispatchCombatAction(initialCombatantSnapshot([{...long,actionsRemaining:3},target]),strikeRequest('long-hit',fum.id,'foe',dagger.id),0,g(fum.id),rng(0.7,0.5,0.5,0.05,0.5));
+ assert.equal(status(bitten),'completed',JSON.stringify(bitten.route));
+ const carrier=bitten.snapshot.state.find(c=>c.id==='foe')!.conditions.find(c=>c.affliction)!.affliction!;
+ const lasts=(id:string)=>publishedAfflictionByItem(id)!.review.definition.maximumSeconds!;
+ assert.ok(lasts(carrier.sourceItemId)>lasts('equipment:ScclzFrjyB0YJlrb')&&lasts(carrier.sourceItemId)<=2*lasts('equipment:ScclzFrjyB0YJlrb'));
 }
 console.log('alchemist-oracle: injury poisons ok');
 

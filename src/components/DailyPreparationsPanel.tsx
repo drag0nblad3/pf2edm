@@ -24,6 +24,7 @@ import {
   slotRanks,
 } from '../lib/spellcasting';
 import { hasEsotericPolymath, polymathChoices, recordPolymathLearned, preparePolymathSpell } from '../lib/rules/spellcasting/bardPolymath';
+import { swapSignature, versatileSignatureSwaps } from '../lib/rules/spellcasting/bardAcquisition';
 import { editLegacyFontChoice } from '../lib/rules/integration/fontChoice';
 import {clericDeitySpells,approvedClericPreparation} from '../lib/rules/integration/clericDomains';
 import { curriculumChoices, prepareCurriculumSpell, editPreparedSlot, fillUnspentOrdinaryPreparations, clearUnspentPreparations } from '../lib/rules/integration/curriculumResources';
@@ -599,6 +600,8 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
         const owner={...pc,feats:draft.feats,spellcasters:draft.spellcasters};
         const poly=hasEsotericPolymath(owner,sc);
         const polyChoices=poly?polymathChoices(owner,sc):[];
+        const before=pc.spellcasters[ci],swaps=mode==='daily'&&before?versatileSignatureSwaps({...pc,feats:draft.feats},before):[];
+        const swapped=swaps.findIndex(w=>sigs.has(normalizeRulesName(w.to))&&!sigs.has(normalizeRulesName(w.from)));
         const canPrepare=mode==='daily'||!Object.values(sc.slotsUsed??{}).some(n=>n>0);
         return (
           <div key={ci} className="space-y-2 rounded-lg border border-white/10 bg-[#11141B]/60 p-2.5">
@@ -631,6 +634,13 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
                 );
               })}
             </div>
+            {swaps.length>0&&<label className="block text-xs text-[#E5B85C]">Versatile Signature · change one signature spell
+              <select className="block w-full mt-1 bg-[#11141B] border border-white/15 text-[#F3F4F6] rounded p-2" value={swapped}
+                onChange={e=>updateCaster(ci,s=>({...s,signatureSpells:swapSignature(before,swaps[Number(e.target.value)])}))}>
+                <option value={-1}>Keep my signature spells</option>
+                {swaps.map((w,i)=><option key={w.from+w.to} value={i}>{w.from} becomes {w.to} (R{w.rank})</option>)}
+              </select>
+            </label>}
             {poly&&<div className="rounded border border-[#D4A24C]/30 p-2 space-y-2 text-xs">
               <div className="font-semibold text-[#E5B85C]">Esoteric Polymath · daily spellbook choice</div>
               <p className="text-[#9CA3AF]">Repertoire spells are in your book automatically. Choose one additional signature spell or a learned spell for today; no extra slots.</p>

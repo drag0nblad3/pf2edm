@@ -86,7 +86,7 @@ function shoveMovement(state:readonly Combatant[],actorId:string,targetId:string
  return touched.hits.length?{...moved,...touched}:{...moved,hits:[]};
 }
 type ShoveContacts=ReturnType<typeof shoveMovement>['hits'];
-function readManeuver(state:readonly Combatant[],actorId:string,targetId:string,kind:Maneuver,assured:boolean,g?:StrikeGeometry,weaponId?:string,crush?:unknown,wingBounce=false,lunge=false){
+function readManeuver(state:readonly Combatant[],actorId:string,targetId:string,kind:Maneuver,assured:boolean,g?:StrikeGeometry,weaponId?:string,crush?:unknown,wingBounce=false,lunge=false,partOfDash=false){
  const actor=state.find(c=>c.id===actorId),target=state.find(c=>c.id===targetId);
  const construct=!!actor&&isPrototypeConstruct(actor);
  const owner=construct&&state.find(c=>c.id===actor!.masterCombatantId&&!c.defeated);
@@ -103,7 +103,8 @@ function readManeuver(state:readonly Combatant[],actorId:string,targetId:string,
  // Preserve the existing interactive reroll, Aid and damage-reaction routes for PCs
  // until these windows are moved to the common native check handler.
  const devisedEarly=athleticStrategistRoll(actor,target.id,assured);
- const rerollWindows=actor.side==='pc'&&!assured&&((actor.heroPoints??0)>0||ancestryLuckOptions(actor,{kind:'skill',skill:'athletics'},'failure').length||
+ // Inside Dastardly Dash the check settles at once: no Hero Point reroll is offered yet.
+ const rerollWindows=!partOfDash&&actor.side==='pc'&&!assured&&((actor.heroPoints??0)>0||ancestryLuckOptions(actor,{kind:'skill',skill:'athletics'},'failure').length||
  ancestryLuckOptions(actor,{kind:'skill',skill:'athletics'},'criticalFailure').length);
  if(actor.side==='pc'&&!assured&&findPreparedAider(state,actor,'athletics')||rerollWindows&&devisedEarly===undefined)return;
  if(crush!==undefined&&(kind!=='grapple'||(crush!=='lethal'&&crush!=='nonlethal')||!classFeatCrushingGrabDamage(actor,'success',crush)))return;
@@ -168,7 +169,7 @@ export function applyOrdinaryAthleticsChange(state:readonly Combatant[],change:S
  if(!definition)throw Error('Invalid Athletics action');
  if(!isJson(change.source)||!isJson(definition.source)||!equalJson(change.source,definition.source))throw Error('Invalid Athletics source');
  if(data.weaponId!==undefined&&typeof data.weaponId!=='string')throw Error('Invalid ranged Trip weapon');
- const plan=readManeuver(state,change.entityId,data.targetId,kind,data.assured,g,data.weaponId as string|undefined,data.crush,data.wingBounce===true,lunge);
+ const plan=readManeuver(state,change.entityId,data.targetId,kind,data.assured,g,data.weaponId as string|undefined,data.crush,data.wingBounce===true,lunge,data.partOfDash===true);
  if(!plan)throw Error('Athletics eligibility changed');
  const {actor,target,reach,freeHand,dc,fixed,modifier,bravado,ranged,harderFall,devised}=plan;
  const natural=data.natural;
@@ -228,18 +229,19 @@ export function applyOrdinaryAthleticsChange(state:readonly Combatant[],change:S
 export function createOrdinaryAthleticsHandler(g:StrikeGeometry):EffectHandler<Combatant[]>{
  function read(state:readonly Combatant[],i:EffectInvocation){
   const c=i.action.context,d=ordinaryAthleticsDefinitions.find(d=>d.id===c.actionId);
-  if(!d||!isJson(d)||!isJson(i.action.definition)||!equalJson(d,i.action.definition)||!isJson(i.effect)||!isJson(d.effects[0])||!equalJson(i.effect,d.effects[0])||c.targetIds.length!==1||!c.instance||(c.instance.mode!=='ordinary'&&!(c.instance.mode==='subordinate'&&(c.parentActionId==='activity:wing-bounce'&&c.actionId==='basic:trip'||c.parentActionId==='activity:published-strike-series'&&c.actionId==='basic:disarm'))))return;
+  if(!d||!isJson(d)||!isJson(i.action.definition)||!equalJson(d,i.action.definition)||!isJson(i.effect)||!isJson(d.effects[0])||!equalJson(i.effect,d.effects[0])||c.targetIds.length!==1||!c.instance||(c.instance.mode!=='ordinary'&&!(c.instance.mode==='subordinate'&&((c.parentActionId==='activity:wing-bounce'||c.parentActionId==='feats:5My8JBXkQru8m2n1')&&c.actionId==='basic:trip'||c.parentActionId==='activity:published-strike-series'&&c.actionId==='basic:disarm'))))return;
   const kind=d.effects[0].data.kind as Maneuver,lunge=d.id===lungeId(kind),assured=c.facts['athletics.assured']===true;
   const selected=c.facts['athletics.weaponId'];if(selected!==undefined&&typeof selected!=='string')return;
   const crush=c.facts['athletics.crush'];
   const wingBounce=c.instance.mode==='subordinate'&&c.parentActionId==='activity:wing-bounce';
-  const plan=readManeuver(state,c.actorId,c.targetIds[0],kind,assured,g,selected,crush,wingBounce,lunge);
-  return plan&&{...plan,c,d,kind,assured,selected,wingBounce,lunge,crush:crush as GrappleDamageChoice|undefined};
+  const partOfDash=c.parentActionId==='feats:5My8JBXkQru8m2n1';
+  const plan=readManeuver(state,c.actorId,c.targetIds[0],kind,assured,g,selected,crush,wingBounce,lunge,partOfDash);
+  return plan&&{...plan,partOfDash,c,d,kind,assured,selected,wingBounce,lunge,crush:crush as GrappleDamageChoice|undefined};
  }
  return {type:ORDINARY_ATHLETICS,validate(state,i){return read(state,i)?[]:[{code:'ordinary-athletics-unavailable',ruleId:i.effect.id,message:'Ordinary native Athletics check or target unavailable'}];},
  begin(state,i,random){
   const plan=read(state,i);if(!plan)throw Error('Unavailable Athletics action');
-  const {actor,target,c,d,kind,assured,dc,fixed,modifier,ranged,selected,harderFall,crush,wingBounce,lunge,devised}=plan,roll=dieRollerFromRandom(random),source=d.source;
+  const {actor,target,c,d,kind,assured,dc,fixed,modifier,ranged,selected,harderFall,crush,wingBounce,lunge,partOfDash,devised}=plan,roll=dieRollerFromRandom(random),source=d.source;
   const visibility=getTargetVisibilityState(actor,target,g.encounter,g.tileMap,g.lightSources,g.darknessZones);
   const flat=visibility.flatCheckDC?resolveFlatCheck(visibility.flatCheckDC,roll):undefined;
   const blocked=flat&&!flat.success,natural=blocked||fixed?null:devised??roll(20);
@@ -252,7 +254,7 @@ export function createOrdinaryAthleticsHandler(g:StrikeGeometry):EffectHandler<C
   if(amount)damage(state,actor.id,target.id,amount,sides=>{const n=roll(sides);recoveryDice.push(n);return n;},g!.turnOwnerId,precision,crush==='nonlethal');
   const event:RuleEvent={id:i.occurrenceId+':check',transactionId:c.instance!.rootId,actorId:actor.id,actionId:d.id,targetIds:[target.id],instance:c.instance,type:'check.after',
    data:blocked?{kind:'flat',natural:flat!.natural,dc:flat!.dc,success:false}:{kind:'skill',skill:'athletics',natural,total,dc,degree,assured}};
-  let settle:StateChange={id:i.occurrenceId+':settle',type:ORDINARY_ATHLETICS,entityId:actor.id,source,data:{kind,targetId:target.id,assured,natural,total,dc,degree,amount,...(precision?{precision}:{}),recoveryDice,...(wingBounce?{wingBounce:true}:{}),...(lunge?{lunge:true}:{}),...(selected===undefined?{}:{weaponId:selected}),...(crush===undefined?{}:{crush})}};
+  let settle:StateChange={id:i.occurrenceId+':settle',type:ORDINARY_ATHLETICS,entityId:actor.id,source,data:{kind,targetId:target.id,assured,natural,total,dc,degree,amount,...(precision?{precision}:{}),recoveryDice,...(wingBounce?{wingBounce:true}:{}),...(lunge?{lunge:true}:{}),...(partOfDash?{partOfDash:true}:{}),...(selected===undefined?{}:{weaponId:selected}),...(crush===undefined?{}:{crush})}};
   const events=[event];
   if(kind==='shove'&&(degree==='success'||degree==='criticalSuccess')&&mayTouchForced(state)){
    const dice:{sides:number;value:number}[]=[],record={roll:(sides:number)=>{const value=checkedDie(roll,sides);dice.push({sides,value});return value;},hits:[] as ShoveContacts};

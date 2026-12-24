@@ -19,18 +19,22 @@ export const RETREATING_FINISHER='feat:retreating-finisher';
 export const TWIRLING_THROW='feat:twirling-throw';
 /** Perfect Finisher (publishedStrikeVariants row): the attack roll is made twice. */
 export const PERFECT_FINISHER='feats:BuaTJxALqxM5EZav';
+/** Impaling Finisher is a paired activity: one attack compared to two foes in a line. */
+export const IMPALING_FINISHER='activity:impaling-finisher';
+export const impalingFinisherSource={id:'feats:Qfn7lmOeXfBtpG4O',kind:'feat' as const,name:'Impaling Finisher'};
 export const finisherIds:readonly string[]=[CONFIDENT_FINISHER,UNBALANCING_FINISHER,RETREATING_FINISHER,TWIRLING_THROW,PERFECT_FINISHER];
+const anyFinisher=(id:string)=>id===IMPALING_FINISHER||finisherIds.includes(id);
 export const confidentFinisherSource={id:'actions:K878asDgf1EF0B9S',kind:'class' as const,name:'Confident Finisher'};
 export const unbalancingFinisherSource={id:'feats:VXA50vhIRCBt4vvP',kind:'feat' as const,name:'Unbalancing Finisher'};
 export const retreatingFinisherSource={id:'feats:HxMkvkxd8QMXcQ67',kind:'feat' as const,name:'Retreating Finisher'};
 const twirlingThrowSource={id:'feats:WGGLlrhV8cKFn1v0',kind:'feat' as const,name:'Twirling Throw'};
-const finisherSource=(id:string)=>id===CONFIDENT_FINISHER?confidentFinisherSource:id===UNBALANCING_FINISHER?unbalancingFinisherSource:id===TWIRLING_THROW?twirlingThrowSource:id===PERFECT_FINISHER?{id:PERFECT_FINISHER,kind:'feat' as const,name:'Perfect Finisher'}:retreatingFinisherSource;
+const finisherSource=(id:string)=>id===CONFIDENT_FINISHER?confidentFinisherSource:id===UNBALANCING_FINISHER?unbalancingFinisherSource:id===TWIRLING_THROW?twirlingThrowSource:id===IMPALING_FINISHER?impalingFinisherSource:id===PERFECT_FINISHER?{id:PERFECT_FINISHER,kind:'feat' as const,name:'Perfect Finisher'}:retreatingFinisherSource;
 export const FINISHER_SPENT='strike.finisher-spent';
 export const FINISHER_AFTERMATH='strike.finisher-aftermath';
 const isSwashbuckler=(a:Combatant)=>a.side==='pc'&&a.className?.trim().toLowerCase()==='swashbuckler';
 
 export function finisherIssue(a:Combatant,t:Combatant,w:WeaponAttack,actionId:string,mode:string,turnOwnerId:string|undefined):string|undefined{
- if(!finisherIds.includes(actionId))return;
+ if(!anyFinisher(actionId))return;
  // A subordinate finisher only arises from Brandishing Draw (draw, then a finisher).
  if(mode!=='ordinary'&&mode!=='subordinate'||turnOwnerId!==a.id)return 'Finishers are your own actions on your turn';
  if(!isSwashbuckler(a)||!hasCondition(a,'Panache'))return 'Finishers require panache';
@@ -51,7 +55,7 @@ export function finisherSpentChange(id:string,actorId:string,actionId:string):St
 }
 export function applyFinisherSpent(state:readonly Combatant[],change:StateChange):Combatant[]{
  const a=state.find(c=>c.id===change.entityId);
- if(change.type!==FINISHER_SPENT||!a||typeof change.data.actionId!=='string'||!finisherIds.includes(change.data.actionId)||!isSwashbuckler(a))throw Error('Invalid finisher receipt');
+ if(change.type!==FINISHER_SPENT||!a||typeof change.data.actionId!=='string'||!anyFinisher(change.data.actionId)||!isSwashbuckler(a))throw Error('Invalid finisher receipt');
  return state.map(c=>c===a?{...c,finisherUsed:true,conditions:c.conditions.filter(k=>k.name!=='Panache')}:c);
 }
 
@@ -60,7 +64,7 @@ export function applyFinisherSpent(state:readonly Combatant[],change:StateChange
  * Follow-Through (feats:DY6pNO3GzHeKSxmQ) regains panache when the finisher
  * brings the target to 0 HP. */
 export function planFinisherAftermath(id:string,actionId:string,before:Combatant|undefined,after:Combatant|undefined,owner:Combatant|undefined,turnOwnerId:string|undefined):StateChange|undefined{
- if(!finisherIds.includes(actionId)||!before||!after||!owner||before.id!==after.id)return;
+ if(!anyFinisher(actionId)||!before||!after||!owner||before.id!==after.id)return;
  const damaged=after.currentHp+(after.tempHp??0)<before.currentHp+(before.tempHp??0);
  const offGuard=actionId===UNBALANCING_FINISHER&&damaged&&!explicitConditionImmunity(after,{name:'Off-Guard'});
  const panache=before.currentHp>0&&after.currentHp<=0&&acquiredClassFeat(owner,'swashbuckler','finishing follow-through',2);
@@ -70,7 +74,7 @@ export function planFinisherAftermath(id:string,actionId:string,before:Combatant
 }
 export function applyFinisherAftermath(state:readonly Combatant[],change:StateChange):Combatant[]{
  const d=change.data,owner=state.find(c=>c.id===change.entityId),t=state.find(c=>c.id===d.targetId);
- if(change.type!==FINISHER_AFTERMATH||!owner||!t||typeof d.actionId!=='string'||!finisherIds.includes(d.actionId)||(d.offGuard!==undefined&&(d.offGuard!==true||d.actionId!==UNBALANCING_FINISHER))||(d.panache!==undefined&&(d.panache!==true||!acquiredClassFeat(owner,'swashbuckler','finishing follow-through',2))))throw Error('Invalid finisher aftermath');
+ if(change.type!==FINISHER_AFTERMATH||!owner||!t||typeof d.actionId!=='string'||!anyFinisher(d.actionId)||(d.offGuard!==undefined&&(d.offGuard!==true||d.actionId!==UNBALANCING_FINISHER))||(d.panache!==undefined&&(d.panache!==true||!acquiredClassFeat(owner,'swashbuckler','finishing follow-through',2))))throw Error('Invalid finisher aftermath');
  const offGuard:ConditionInstance={name:'Off-Guard',sourceId:owner.id,durationRounds:d.turnOwnerId===owner.id?2:1,expiresOnId:owner.id,expiresAt:'end'};
  return state.map(c=>{
   let next=c;

@@ -3,10 +3,28 @@ import { Combatant } from '../types/pf2e';
 import { CastOption, buildCastOptions } from '../lib/spellcasting';
 import { ActionListQuery, matchesActionQuery } from '../lib/rulesFilter';
 import { savePinnedActions } from './CombatActionFilter';
+import { EXTRACT_ELEMENT } from '../lib/rules/integration/kineticistExtractElement';
+import { TAUNT } from '../lib/rules/integration/guardianActions';
+import { MOMENT_UNENDING, NO_SCAR, SHIFT_IMMANENCE } from '../lib/rules/integration/exemplarSpark';
+import { MOVE_ACTIVITIES } from '../lib/rules/integration/moveActivities';
+/** Feats played from a control of their own. The feat list would offer them a second time, as a manual ruling that only spends actions. */
+const OWN_CONTROL = new Set<string | undefined>([
+  EXTRACT_ELEMENT, TAUNT, SHIFT_IMMANENCE, NO_SCAR, MOMENT_UNENDING, ...MOVE_ACTIVITIES.map((row) => row.id),
+  'feats:HXjDDIannDMNxMIz', // Wing Bounce
+  'feats:4PvmSnyp3URIqJUM', // Parting Shot
+  'feats:117d4Me9nAn1GMry', // Defensive Advance
+  'feats:eoDDjIGAA67Z7rQt', // Underhanded Assault
+  'feats:6CE1nVGxt192AUGk', // Scout's Charge
+  'feats:E25gWBCsDm3DbJdO', // Brandishing Draw (Strike tab)
+  'feats:meQJfsKVar9tm6c9', // Running Reload (Strike tab)
+  'feats:nA1yG3NJFK6pFE0a', // Tap into Blood (Tactics tab)
+  'feats:bCizH4ByTwbLcYA1', // One for All (Tactics tab)
+]);
+export const hasOwnControl = (feat: { publishedFeatSourceId?: string }) => OWN_CONTROL.has(feat.publishedFeatSourceId);
 export function buildTacticalActionList(activeCombatant:Combatant|undefined,activeActionsRemaining:number,actionQuery:ActionListQuery,pinnedActions:Record<string,string[]>,setPinnedActions:React.Dispatch<React.SetStateAction<Record<string,string[]>>>){
   const castOptions: CastOption[] = activeCombatant && activeCombatant.side === 'pc' ? buildCastOptions(activeCombatant) : [];
   const activeFeats = (activeCombatant?.feats ?? []).filter(
-    (f) => f.combatActionKey && !['reactive_strike', 'shield_block', 'nimble_dodge', 'champions_reaction'].includes(f.combatActionKey)
+    (f) => f.combatActionKey && !['reactive_strike', 'shield_block', 'nimble_dodge', 'champions_reaction'].includes(f.combatActionKey) && !hasOwnControl(f)
   );
   const pinKey = activeCombatant?.sourceCharacterId ?? activeCombatant?.name ?? '';
   const pinnedSet = new Set(pinnedActions[pinKey] ?? []);

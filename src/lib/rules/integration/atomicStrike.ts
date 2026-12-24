@@ -11,8 +11,10 @@ import {planPropertyRuneCriticalEffects,propertyRuneDamageSource,ownsCorrosiveSh
 import {weaponRuneGrants} from './propertyRuneCatalog';
 import {DEFLECT_PROJECTILE_AC} from './deflectProjectile';
 import {flashyDodgePanacheChange,extravagantParryPanacheChange} from './swashbucklerReactions';
-import {strikeVariant,strikeVariantIssue,variantFlatCheckDC,variantIgnoresLesserCover,withActivatedDamage,withVariantDamage} from './strikeVariants';
+import {VITALITY_RIDER} from './vitalityRiders';
+import {RESTORATIVE_STRIKE,restorativeAllies,strikeVariant,strikeVariantIssue,variantFlatCheckDC,variantIgnoresLesserCover,withActivatedDamage,withVariantDamage} from './strikeVariants';
 import {bespellStrikeDamage} from './bespellStrikes';
+import {divineInfusionDamage} from './spellshapeRiders';
 import {preciseStrikeWeaponEligible} from '../../playerRules';
 import {finisherIds,finisherIssue,finisherPrecisionDice,confidentFailureDice,finisherSpentChange,planRetreatStep} from './swashbucklerFinishers';
 import {extravagantParryBonus} from '../../playerRules';
@@ -227,6 +229,7 @@ export function strikePilotIssues(state:readonly Combatant[],actorId:string,targ
  if(isSedacthyJaws(w.id)&&!reviewedSedacthyJaws(a,w))return ['Exact Sedacthy Jaws source unavailable'];
  if(monkStrikeIds.includes(actionId)&&(mode!=='ordinary'||geometry.turnOwnerId!==a.id||!monkStrikeAvailable(a,w,actionId)))return ['Requires acquired Monk feat and eligible attack on own turn'];
  {const finisher=finisherIssue(a,t,w,actionId,mode,geometry.turnOwnerId);if(finisher)return [finisher];}
+ if(w.onlyForAction&&w.onlyForAction!==actionId)return ['That attack belongs to another action'];
  {const variant=strikeVariantIssue(actionId,a,t,w,mode,geometry.turnOwnerId);if(variant)return [variant];}
  if(actionId===LUNGE_STRIKE&&(mode!=='ordinary'||!lungeStrikeAvailable(a,w)||geometry.turnOwnerId!==a.id))return ['Lunge requires an acquired feat and a wielded melee weapon on own turn'];
  if(actionId===UNITED_ASSAULT&&(mode!=='ordinary'||!unitedAssaultAvailable(a)||geometry.turnOwnerId!==a.id))return ['United Assault requires acquired feat and unused Flourish on own turn'];
@@ -496,7 +499,7 @@ export function resolvePilotStrike(
    ...(options.damageTypeChoice===undefined?{}:{damageTypeChoice:options.damageTypeChoice}),
    ...(chosenCritical?{criticalChoice:chosenCritical}:{}),
    degreeAdjustments:degreeAdjustments?.map(d=>({...d})),
-   damageContributions:withActivatedDamage(withVariantDamage(withVariantDamage(damageContributions,variant?.damage?.(attacker,weapon,target)),bespellStrikeDamage(attacker,weapon)),ammunitionStrikeDamage(attacker,weaponId,target)),
+   damageContributions:withActivatedDamage(withVariantDamage(withVariantDamage(damageContributions,variant?.damage?.(attacker,weapon,target)),bespellStrikeDamage(attacker,weapon)),[...ammunitionStrikeDamage(attacker,weaponId,target),...divineInfusionDamage(attacker,weapon)]),
    ...(mode==='ordinary'&&instance.actionId===STRIKE&&geometry.turnOwnerId===attacker.id&&geometry.previousMovementEvidence?.actorId===attacker.id?{previousMovementEvidence:{...geometry.previousMovementEvidence}}:{})
  };
  if(options.deferCheck)return {status:'continue' as const,changes,events,trace:[],state:working,checkPlan:plan};
@@ -549,6 +552,11 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
  if(hit&&devisedForStrike(attacker,targetId,original)!==undefined&&ownsSharedStratagem(attacker)){
    const allyId=sharedStratagemAlly(working,attacker,target,plan.sharedAllyId);
    if(allyId)append('strike.shared-stratagem',allyId,{targetId,investigatorId:attacker.id});
+ }
+ // Restorative Strike: a hit also heals a second willing creature beside the target by the spell's amount.
+ if(hit&&instance.actionId===RESTORATIVE_STRIKE&&plan.sharedAllyId){
+   const spent=attacker.conditions.find(c=>c.name==='Restorative Strike'),ally=restorativeAllies(working,attacker,target).find(a=>a.id===plan.sharedAllyId);
+   if(spent?.value&&ally)append(VITALITY_RIDER,attacker.id,{kind:'restorative-strike',recipientId:ally.id,amount:spent.value,healingPolarity:spent.damageType!});
  }
  // Strategic Assessment: the first stratagem hit on a creature reveals one fact.
  if(hit&&devisedForStrike(attacker,targetId,original)!==undefined){const c=planStrategicAssessment(instance.id+':strategic-assessment',attacker,target,roll);if(c){working=applyStrikeChange(working,c,undefined,undefined,geometry);changes.push(c);}}

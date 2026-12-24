@@ -1,16 +1,30 @@
 import type {Combatant,ConditionInstance,DegreeOfSuccess,DailyResources} from '../../../types/pf2e';
 import {hasRangerMonsterHunter,hasRangerMonsterWarden,rangerPreyActive} from '../../playerRules';
+import {acquiredClassFeat} from '../../playerClassFeatOwnership';
 import type {NumericModifier} from '../resolution/modifiers';
 
 export type MonsterHunterReward='Monster Hunter'|'Monster Warden';
-export function monsterHunterCandidates(actor:Pick<Combatant,'conditions'>,name:MonsterHunterReward,againstId:string|undefined):NumericModifier[]{
+/** Known Weaknesses' +1 is the investigator's own only on an attack stratagem. */
+const weaknessKnown=(actor:Pick<Combatant,'conditions'>&Partial<Pick<Combatant,'id'|'stratagemMode'>>,againstId:string)=>
+ actor.conditions.some(c=>c.name==='Known Weaknesses'&&c.vsId===againstId&&!(c.sourceId===actor.id&&actor.stratagemMode!=='attack'));
+export function monsterHunterCandidates(actor:Pick<Combatant,'conditions'>&Partial<Pick<Combatant,'id'|'stratagemMode'>>,name:MonsterHunterReward,againstId:string|undefined):NumericModifier[]{
  if(!againstId)return [];
+ if(name==='Monster Hunter'&&!actor.conditions.some(c=>c.name===name&&c.vsId===againstId)&&weaknessKnown(actor,againstId))return [{source:'Known Weaknesses',type:'circumstance',value:1}];
  return actor.conditions.some(c=>c.name===name&&c.vsId===againstId)
    ?[{source:name,type:'circumstance',value:name==='Monster Hunter'?1:2}]:[];
 }
+/** Modifiers to the next saving throw against one creature: Monster Warden and
+ * Predictable!. Both are spent by that save (consumeNextSaveModifiers). */
+export function nextSaveModifiers(actor:Pick<Combatant,'conditions'>,againstId:string|undefined):NumericModifier[]{
+ return [...monsterHunterCandidates(actor,'Monster Warden',againstId),
+  ...actor.conditions.flatMap((c):NumericModifier[]=>againstId&&c.vsId===againstId&&c.nextSaveModifier?[{source:c.name,type:'circumstance',value:c.nextSaveModifier}]:[])];
+}
+export function consumeNextSaveModifiers(conditions:ConditionInstance[],againstId:string):ConditionInstance[]{
+ return consumeMonsterHunterReward(conditions,'Monster Warden',againstId).map(c=>c.vsId===againstId&&c.nextSaveModifier?{...c,nextSaveModifier:undefined}:c);
+}
 /** Roll settlement, not preview or a failed visibility flat check, consumes the reward. */
 export function consumeMonsterHunterReward(conditions:ConditionInstance[],name:MonsterHunterReward,againstId:string):ConditionInstance[]{
- return conditions.filter(c=>!(c.name===name&&c.vsId===againstId));
+ return conditions.filter(c=>!((c.name===name||name==='Monster Hunter'&&c.name==='Known Weaknesses')&&c.vsId===againstId));
 }
 /** A stable key identifies an individual, never an entire monster type.
  * Legacy/checkpoint-only creatures retain the encounter-local fallback. */
@@ -41,6 +55,22 @@ export function grantMonsterHunterRewards(state:readonly Combatant[],hunterId:st
    const attack=grant('Monster Hunter',c.conditions);
    return {...c,conditions:warden?grant('Monster Warden',attack):attack,...(c.id===hunterId?{monsterHunterGrantedIds:[...(c.monsterHunterGrantedIds??[]),targetId],...(monsterHunterCreatureKey(target)?{daily:{...c.daily,monsterHunterDailyGrants:[...new Set([...(c.daily?.monsterHunterDailyGrants??[]),monsterHunterCreatureKey(target)!])]}}:{})}:{})};
  });
+}
+
+/** Known Weaknesses (investigator L1, feats:iWvpq3uDZcXvBJj8): Devise a
+ * Stratagem includes a Recall Knowledge check. On a critical success the
+ * allies told gain +1 circumstance to their next attack roll against the
+ * subject before the investigator's next turn. */
+export const ownsKnownWeaknesses=(a:Combatant)=>a.side==='pc'&&acquiredClassFeat(a,'investigator','known weaknesses',1);
+export function grantKnownWeaknesses(state:readonly Combatant[],investigatorId:string,targetId:string,degree:DegreeOfSuccess|undefined,toldIds:readonly string[]):Combatant[]{
+ const teller=state.find(c=>c.id===investigatorId);
+ if(!teller||degree!=='criticalSuccess'||!ownsKnownWeaknesses(teller))return [...state];
+ return state.map(c=>c.id!==investigatorId&&!toldIds.includes(c.id)||!canTellMonsterHunter(teller,c)?c:{...c,conditions:[...c.conditions.filter(k=>!(k.name==='Known Weaknesses'&&k.vsId===targetId)),
+  {name:'Known Weaknesses' as const,vsId:targetId,sourceId:investigatorId,durationRounds:1,expiresAt:'start' as const,expiresOnId:investigatorId}]});
+}
+/** Devise a Stratagem's d20, rolled once any Recall Knowledge check with it is done. */
+export function withStratagemRoll(a:Combatant,targetId:string,d20:number,round:number):Combatant{
+ return {...a,combatAssessmentOffer:undefined,devisedRoll:d20,devisedTargetId:targetId,stratagemTargetId:targetId,devisedThisTurn:true,devisedRound:round,stratagemMode:a.className?.toLowerCase()==='investigator'?'pending':'attack',stratagemUseInt:true};
 }
 
 /** Materialize only a uniquely identified living individual. Unmatched

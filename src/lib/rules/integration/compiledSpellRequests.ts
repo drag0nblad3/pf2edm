@@ -6,6 +6,7 @@ import {primitiveSpellRow} from './primitiveSpellBinding';
 import {resolveSpellArea} from './spellTargeting';
 import {compiledAllyTargets,primitiveEmanationTargets,withDirectedChannel} from './primitiveSpellRecipients';
 import {planAtomicSaveTargets,planReviewedMultiAreaCast} from './atomicSpellTargetPlan';
+import {inTuneOrigin} from './spellshapeRiders';
 import {shapeSpell,spellshapeKind,type SpellshapeChoice} from './spellshapes';
 export const costs=[1,2,3] as const;
 export const actionId=(cost:number)=>'spell:compiled-effect:'+cost;
@@ -55,10 +56,10 @@ export function compiledEmanationSpellRequest(id:string,selection:CastExecutionS
  return excluded===undefined?request:{...request,choices:{...request.choices,areaExcludedIds:[...excluded]}};
 }
 /** Every ally the benefit reaches. The caster chooses only a cone's direction. */
-export function compiledAllySpellRequest(id:string,selection:CastExecutionSelection,state:readonly Combatant[],spell:SpellEntry,g:StrikeGeometry,cone?:{x:number;y:number}):ActionRequest|undefined{
- const caster=state.find(a=>a.id===selection.actorId),ids=caster&&compiledAllyTargets(state,caster,spell,g,cone);
+export function compiledAllySpellRequest(id:string,selection:CastExecutionSelection,state:readonly Combatant[],spell:SpellEntry,g:StrikeGeometry,cone?:{x:number;y:number},shape?:SpellshapeChoice):ActionRequest|undefined{
+ const caster=state.find(a=>a.id===selection.actorId),from=caster&&inTuneOrigin(state,caster,shape),ids=caster&&(!shape||from)?compiledAllyTargets(state,caster,spell,g,cone,from):undefined;
  if(!ids?.length)return;
- const request=compiledEffectSpellRequest(id,selection,ids);
+ const plain=compiledEffectSpellRequest(id,selection,ids),request=shape?withSpellshape(plain,shape):plain;
  return cone?{...request,choices:{...request.choices,areaAim:{x:cone.x,y:cone.y}}}:request;
 }
 export function selectionFor(request:ActionRequest):CastExecutionSelection|undefined{

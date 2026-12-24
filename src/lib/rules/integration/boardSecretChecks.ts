@@ -4,7 +4,7 @@ import {inspectionAvailable,spendInspection} from './investigatorInspection';
 import {settleRecallAid} from './familiarAid';
 import {impreciseArchetypeSense,checkCreatureLine} from '../combat/visibility';
 import {applyRecallResult,trainingAvailable,spendTraining} from '../combat/recallKnowledge';
-import type { Combatant, CombatLogEntry, PendingHeroReroll, RecallQuestionKey, GridTile } from '../../../types/pf2e';
+import type { Combatant, CombatLogEntry, DegreeOfSuccess, PendingHeroReroll, RecallQuestionKey, GridTile } from '../../../types/pf2e';
 import type { CombatResultBanner } from '../../../components/CombatVfxLayer';
 import { getEnemyKnowledge, getRecallEscalationInfo, getRecallSkillOptions, resolveOrganizedPlayRecallKnowledge, type RecallSkillOption, automaticRecallOptions,automaticRecallOption,spendAutomaticRecall } from '../../enemyIntel';
 import { cannotAct, getEffectiveSkill, getPf2eDistanceFt3D, checkLineAndCover } from '../../combatEngine';
@@ -15,7 +15,7 @@ import {resolveSeekPerception,resolveCombatSkillCheck,resolveCombatPerceptionDC}
 import {resolveSkillAssurance} from '../exploration/medicineFeats';
 import {detectionFor,seekOutcome,setDetectionFor,type StealthShelter} from '../combat/stealthDetection';
 import {recordMastermindIdentification,consumeSkillStratagem,activeSkillStratagem,hasRangerMonsterHunter,hasRangerMonsterWarden,rangerPreyActive} from '../../playerRules';
-import {grantMonsterHunterRewards,alreadyGrantedMonsterHunter,canTellMonsterHunter} from './monsterHunter';
+import {grantMonsterHunterRewards,alreadyGrantedMonsterHunter,canTellMonsterHunter,grantKnownWeaknesses,withStratagemRoll} from './monsterHunter';
 import {hideObservers,resolveCombatHide} from './combatHide';
 import { playSfx } from '../../sfx';
 import { planLoremasterEtude } from './bardReactions';
@@ -46,6 +46,13 @@ interface BoardSecretContext {
 
 /** Recall Knowledge and secret visibility checks retain separate player and GM detail. */
 export function createBoardSecretChecks({ preciseSight,canSeeTarget,activeCombatant, activeActionsRemaining, encounterClock,turnOwnerId,recallModalTargetId, huntRecallActorId, combatants, tileMap, setRecallModalTargetId, spendActions, setCombatants, showResultBanner, pushLog, pendingHeroReroll, selectedTarget, stealthShelterFrom }: BoardSecretContext) {
+  /** Known Weaknesses: the Recall Knowledge check is over (or skipped), so Devise a Stratagem rolls its d20. */
+  const finishStratagem=(targetId:string,degree?:DegreeOfSuccess,toldIds:readonly string[]=[])=>{
+    if(!activeCombatant)return;
+    const d20=rollD20(),name=combatants.find(c=>c.id===targetId)?.name??'the target',told=combatants.filter(c=>toldIds.includes(c.id)&&c.id!==activeCombatant.id&&canTellMonsterHunter(activeCombatant,c));
+    setCombatants(prev=>grantKnownWeaknesses(prev,activeCombatant.id,targetId,degree,toldIds).map(c=>c.id===activeCombatant.id?withStratagemRoll(c,targetId,d20,encounterClock?.round??c.devisedRound??1):c));
+    pushLog({actorName:activeCombatant.name,side:'pc',action:'Devise a Stratagem',detail:'Pre-rolled d20 = '+d20+' for your next Strike against '+name+'!'+(degree==='criticalSuccess'?' Known Weaknesses: +1 to the next attack roll against it for '+[...told.map(c=>c.name),'your attack stratagem'].join(', ')+'.':'')});
+  };
   const handleConfirmRecallKnowledge = (
     primaryQuestion: RecallQuestionKey,
     bonusQuestion: RecallQuestionKey | null,
@@ -114,6 +121,7 @@ export function createBoardSecretChecks({ preciseSight,canSeeTarget,activeCombat
     setCombatants((prev) =>
       offer&&!prev.some(c=>c.id===activeCombatant.id&&c.combatAssessmentOffer?.id===offer.id)?prev:grantMonsterHunterRewards(applyRecallResult(settleRecallAid(prev,activeCombatant.id,currentSkill.id,!!res.settledDegree),activeCombatant.id,target,res).map(c=>c.id===activeCombatant.id?recordMastermindIdentification((()=>{const rewarded=settleAncestryRecallRewards(c,target,currentSkill.id,res.settledDegree,encounterClock);const next=res.settledDegree?consumeSkillStratagem(rewarded,target.id):rewarded;const spent=training?spendTraining(next):automatic?spendAutomaticRecall(next,currentSkill,encounterClock!):inspection?spendInspection(next,encounterClock!):next;return offer?{...spent,combatAssessmentOffer:undefined}:spent})(),target.id,res.settledDegree):c),activeCombatant.id,target.id,res.settledDegree,toldIds)
     );
+    if(offer?.stratagem)finishStratagem(offer.targetId,res.settledDegree,toldIds);
 
     const eligible=res.settledDegree==='criticalSuccess'&&hasRangerMonsterHunter(activeCombatant)&&rangerPreyActive(activeCombatant,target.id)&&!alreadyGrantedMonsterHunter(activeCombatant,target);
     const recipients=combatants.filter(c=>canTellMonsterHunter(activeCombatant,c)&&(c.id===activeCombatant.id||toldIds.includes(c.id)));
@@ -257,5 +265,5 @@ export function createBoardSecretChecks({ preciseSight,canSeeTarget,activeCombat
       });
     }
   };
-  return { handleConfirmRecallKnowledge, handleSecretCombatCheck };
+  return { handleConfirmRecallKnowledge,finishStratagem, handleSecretCombatCheck };
 }

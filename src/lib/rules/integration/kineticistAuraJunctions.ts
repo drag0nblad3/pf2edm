@@ -57,10 +57,12 @@ function auraGeometryContains(owner:Combatant,target:Combatant,tiles:Map<string,
 }
 export function activeThermalNimbusMode(owner:Combatant):'fire'|'cold'|undefined{
  if(owner.defeated||owner.currentHp<=0||!owner.kineticAuraActive||owner.conditions.some(c=>c.name==='Unconscious'))return;
+ if(owner.stanceState?.active?.id!==THERMAL_NIMBUS_SOURCE)return;
  const mark=exclusiveScopedEffect(owner.sourceScopedEffects??[],owner.id,THERMAL_NIMBUS_SOURCE);
  return mark?.option==='fire'||mark?.option==='cold'?mark.option:undefined;
 }
-export function enterThermalNimbus(state:readonly Combatant[],ownerId:string,mode:'fire'|'cold'):Combatant[]{
+/** The fire or cold choice; the stance itself lives in stanceState. */
+export function markThermalNimbus(state:readonly Combatant[],ownerId:string,mode:'fire'|'cold'):Combatant[]{
  return state.map(c=>c.id!==ownerId?c:{...c,sourceScopedEffects:replaceExclusiveScopedEffect(c.sourceScopedEffects??[],c.id,THERMAL_NIMBUS_SOURCE,{targetId:c.id,option:mode,duration:{kind:'until-removed'}})});
 }
 /** Thermal Nimbus turn-start damage (floor(level/2) chosen fire/cold) for creatures in the aura.

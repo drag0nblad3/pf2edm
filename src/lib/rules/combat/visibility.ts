@@ -3,7 +3,7 @@ import {preciseWavesenseReaches} from '../integration/impreciseWaterSense';
 import {groundSenseReaches,preciseTremorsenseReaches} from '../integration/impreciseGroundSense';
 import {ownedRuleSenseRange} from '../imports/ownedSenseRules';
 import {ancestryEcholocationRange,ancestryScentRange} from '../../ancestryCombatPassives';
-import {classFeatRangedStrikeTargetDC} from './classFeatPassives';
+import {classFeatRangedStrikeTargetDC,thousandVisionsReach} from './classFeatPassives';
 import {compiledSeeUnseen,hasCompiledTargetingConcealment} from '../effects/compiledEffects';
 import {nocturnalScentRange} from './levelSixClassFeats';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
@@ -191,7 +191,7 @@ export function preciseSightPossible(a:Combatant,t:Combatant,encounter:CombatEnc
  return getTargetVisibilityState(a,visible,encounter,tiles,lights,zones,false,false,nowSeconds).state!=='hidden';
 }
 
-export function getTargetVisibilityState(
+function sensedVisibilityState(
   attacker: Combatant,
   target: Combatant,
   encounter: CombatEncounterData,
@@ -277,6 +277,14 @@ export function getTargetVisibilityState(
     return {state:'concealed',flatCheckDC:concealedDC,reason:'Targeting-only concealment'};
   }
   return { state: 'observed', flatCheckDC: 0 };
+}
+/** What the attacker perceives of the target. Thousand Visions, when active,
+ * replaces the flat checks within 30 feet and blurs everything beyond it. */
+export function getTargetVisibilityState(...args:Parameters<typeof sensedVisibilityState>):ReturnType<typeof sensedVisibilityState>{
+  const seen=sensedVisibilityState(...args),visions=thousandVisionsReach(args[0],args[1]);
+  if(!visions)return seen;
+  if(visions==='outside')return seen.state==='hidden'?seen:{state:'hidden',flatCheckDC:11,reason:'Beyond the 30-foot reach of Thousand Visions (DC 11 flat check)'};
+  return seen.state==='hidden'?{...seen,flatCheckDC:5,reason:(seen.reason??'Hidden')+' · DC 5 with Thousand Visions'}:seen.state==='concealed'?{...seen,flatCheckDC:0,reason:'Thousand Visions ignores concealment'}:seen;
 }
 
 /** Trace occupied squares instead of treating a large creature as a point. */

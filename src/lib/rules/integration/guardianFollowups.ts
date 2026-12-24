@@ -97,35 +97,16 @@ export function settleShoulderCheck(
   return [...state];
 }
 
-// --- Covering Stance (L2, 1 action stance) ---
-export function enterCoveringStance(state: readonly Combatant[], guardianId: string): Combatant[] | undefined {
-  const guardian = state.find((c) => c.id === guardianId);
-  if (!guardian || !ownsGuardian(guardian, GUARDIAN_FEAT_IDS.coveringStance, 'Covering Stance', 2)) return undefined;
-  const debit = planCombatActionDebit(state, guardianId, 1);
-  if (!debit) return undefined;
-  return applyCombatActionDebit(state, debit).map((c) =>
-    c.id === guardianId
-      ? {
-          ...c,
-          sourceScopedEffects: replaceExclusiveScopedEffect(c.sourceScopedEffects ?? [], c.id, COVERING_STANCE_SOURCE, {
-            targetId: c.id,
-            option: 'active',
-            duration: { kind: 'until-removed' },
-          }),
-        }
-      : c,
-  );
-}
-
+// --- Covering Stance (L2, stance; entered through the shared stance slot) ---
 export function isCoveringStanceActive(guardian: Combatant): boolean {
-  return !!exclusiveScopedEffect(guardian.sourceScopedEffects ?? [], guardian.id, COVERING_STANCE_SOURCE);
+  return guardian.stanceState?.active?.id === COVERING_STANCE_SOURCE;
 }
 
-export function chooseCoveringStanceAlly(state: readonly Combatant[], guardianId: string, allyId: string): Combatant[] {
+export function chooseCoveringStanceAlly(state: readonly Combatant[], guardianId: string, allyId: string): Combatant[] | undefined {
   const guardian = state.find((c) => c.id === guardianId);
   const ally = state.find((c) => c.id === allyId);
-  if (!guardian || !ally || ally.id === guardian.id || ally.side !== guardian.side || !isCoveringStanceActive(guardian)) return [...state];
-  if (creatureDistanceFt(guardian, ally) > 5) return [...state];
+  if (!guardian || !ally || ally.id === guardian.id || ally.side !== guardian.side || !isCoveringStanceActive(guardian)) return undefined;
+  if (ally.defeated || creatureDistanceFt(guardian, ally) > 5) return undefined;
   return state.map((c) =>
     c.id === guardianId
       ? {
@@ -150,38 +131,9 @@ export function coveringStanceAcBonus(state: readonly Combatant[], ally: Combata
   return 0;
 }
 
-export function clearCoveringStanceAllyIfNotAdjacent(state: readonly Combatant[], allyId: string): Combatant[] {
-  const ally = state.find((c) => c.id === allyId);
-  if (!ally) return [...state];
-  return state.map((c) => {
-    const mark = exclusiveScopedEffect(c.sourceScopedEffects ?? [], c.id, COVERED_ALLY_SOURCE);
-    if (mark?.targetId !== allyId || creatureDistanceFt(c, ally) <= 5) return c;
-    return { ...c, sourceScopedEffects: removeScopedSource(c.sourceScopedEffects ?? [], c.id, COVERED_ALLY_SOURCE) };
-  });
-}
-
-// --- Hampering Stance (L2, 1 action stance) ---
-export function enterHamperingStance(state: readonly Combatant[], guardianId: string): Combatant[] | undefined {
-  const guardian = state.find((c) => c.id === guardianId);
-  if (!guardian || !ownsGuardian(guardian, GUARDIAN_FEAT_IDS.hamperingStance, 'Hampering Stance', 2)) return undefined;
-  const debit = planCombatActionDebit(state, guardianId, 1);
-  if (!debit) return undefined;
-  return applyCombatActionDebit(state, debit).map((c) =>
-    c.id === guardianId
-      ? {
-          ...c,
-          sourceScopedEffects: replaceExclusiveScopedEffect(c.sourceScopedEffects ?? [], c.id, HAMPERING_STANCE_SOURCE, {
-            targetId: c.id,
-            option: 'active',
-            duration: { kind: 'until-removed' },
-          }),
-        }
-      : c,
-  );
-}
-
+// --- Hampering Stance (L2, stance; entered through the shared stance slot) ---
 export function isHamperingStanceActive(guardian: Combatant): boolean {
-  return !!exclusiveScopedEffect(guardian.sourceScopedEffects ?? [], guardian.id, HAMPERING_STANCE_SOURCE);
+  return guardian.stanceState?.active?.id === HAMPERING_STANCE_SOURCE;
 }
 
 export function isHamperedDifficultTerrain(state: readonly Combatant[], mover: Combatant, x: number, y: number, zFt = mover.zFt ?? 0): boolean {
@@ -252,7 +204,7 @@ export function resolveArmoredCourage(
       : ({ kind: 'encounter', encounterId: clock.encounterId } as const);
   return applyCombatActionDebit(state, debit).map((c) => {
     if (c.id !== guardianId) return c;
-    const withHp = grantCombatTemporaryHp(c, c.level, 'Armored Courage', true, undefined, undefined, {
+    const withHp = grantCombatTemporaryHp(c, c.level, 'Armored Courage', undefined, undefined, undefined, {
       kind: 'turns',
       actorId: c.id,
       boundary: 'start',

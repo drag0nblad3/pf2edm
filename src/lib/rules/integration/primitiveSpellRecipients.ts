@@ -52,11 +52,13 @@ export function primitiveEmanationTargets(state:readonly Combatant[],caster:Comb
 }
 /** The allies a compiled benefit's emanation reaches, or its Directed Audience
  * cone. Geometry owns the list; the caster comes last. */
-export function compiledAllyTargets(state:readonly Combatant[],caster:Combatant,spell:SpellEntry,g:Pick<StrikeGeometry,'encounter'|'tileMap'>,cone?:{x:number;y:number}):string[]|undefined{
+export function compiledAllyTargets(state:readonly Combatant[],caster:Combatant,spell:SpellEntry,g:Pick<StrikeGeometry,'encounter'|'tileMap'>,cone?:{x:number;y:number},from:Combatant=caster):string[]|undefined{
  const reach=compiledAllyArea(spell),coneFt=cone&&directedAudienceConeFt(caster,spell,spell.rangeFt);
  if(!reach||cone&&!coneFt)return;
- const area=resolveSpellArea(coneFt?{targetType:'aoeCone',rangeFt:coneFt,areaRadiusFt:coneFt}:{targetType:'emanation',rangeFt:spell.rangeFt},caster,cone,coneFt??spell.rangeFt,g.encounter,g.tileMap,true);
+ const area=resolveSpellArea(coneFt?{targetType:'aoeCone',rangeFt:coneFt,areaRadiusFt:coneFt}:{targetType:'emanation',rangeFt:spell.rangeFt},from,cone,coneFt??spell.rangeFt,g.encounter,g.tileMap,true);
  if(!area)return;
+ // In Tune: from an ally, the caster benefits only when standing in the area.
+ if(from.id!==caster.id)return spellAreaTargets(area,state,from.id,true).filter(t=>t.side===caster.side&&!t.mergedFamiliar&&(t.id!==caster.id||reach.withSelf)).map(t=>t.id);
  return [...spellAreaTargets(area,state,caster.id).filter(t=>t.id!==caster.id&&t.side===caster.side&&!t.mergedFamiliar).map(t=>t.id),...(reach.withSelf?[caster.id]:[])];
 }
 /** Exact owned linked recipient; a cast cannot nominate a different creature. */

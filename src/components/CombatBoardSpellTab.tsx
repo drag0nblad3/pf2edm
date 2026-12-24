@@ -90,6 +90,7 @@ export function CombatBoardSpellTab({context}: {context:TacticalBoardViewContext
                                 const canCast = opt.ranks.length ? (chosen?.free ?? 0) > 0 : opt.usable;
                                 const badge =
                                   opt.bondedRecall ? `R${opt.defaultRank} · ${activeCombatant.daily?.arcaneBond?.familiarId?'Drain Familiar':'Drain Bonded Item'}` :
+                                  opt.extraSlotSource ? `R${opt.defaultRank} · Bonus slot · ${opt.remaining} left` :
                                   opt.psiAmp ? `Amp · ${opt.remaining} FP` : opt.kind === 'cantrip'
                                     ? 'C'
                                     : opt.kind === 'focus'

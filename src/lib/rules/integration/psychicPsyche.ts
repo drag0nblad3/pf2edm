@@ -10,6 +10,8 @@ export interface PsychicPsycheState {
  window:boolean;
  activeTurns:number;
  recoveryTurns:number;
+ /** Actions left when the psyche was unleashed: Violent Unleash must come next. */
+ unleashedAtActions?:number;
 }
 const initial=():PsychicPsycheState=>({castThisTurn:false,window:false,activeTurns:0,recoveryTurns:0});
 const psychic=(a:Combatant)=>a.side==='pc'&&a.className?.trim().toLowerCase()==='psychic';
@@ -43,7 +45,7 @@ export function canUnleashPsyche(a:Combatant):boolean{
  return psychic(a)&&p.window&&!p.activeTurns&&!p.recoveryTurns&&!cannotAct(a)&&!hasCondition(a,'Stupefied')&&!hasCondition(a,'Confused')&&!hasCondition(a,'Fleeing');
 }
 export function unleashPsyche(a:Combatant):Combatant{
- return canUnleashPsyche(a)?{...a,psychicPsyche:{...psyche(a),activeTurns:2,window:false}}:a;
+ return canUnleashPsyche(a)?{...a,psychicPsyche:{...psyche(a),activeTurns:2,window:false,unleashedAtActions:a.actionsRemaining}}:a;
 }
 export function psycheDamageBonus(a:Combatant,spell:SpellEntry,kind:string|undefined,caster:SpellcasterProfile|undefined):number{
  if(!psychic(a)||!psyche(a).activeTurns||hasCondition(a,'Unconscious')||a.defeated||spell.manualOnly||

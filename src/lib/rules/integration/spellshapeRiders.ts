@@ -1,0 +1,113 @@
+import type {Combatant,ConditionInstance,SpellEntry,WeaponAttack} from '../../../types/pf2e';
+import type {ActionRequest,Json,RuleEvent,StateChange} from '../core/contracts';
+import {vitalityEffectMode} from '../../spellEffects';
+import {weaponReady} from '../../playerRules';
+import {isAirborne} from '../combat/groundContact';
+import {creatureDistanceFt} from '../combat/gridGeometry';
+import {adjacentTerrainCells,bindTemporaryTerrain,grantCombatTerrain,type TemporaryTerrainGrant} from './temporaryBattlefieldTerrain';
+import {HARM_SOURCE,HEAL_SOURCE} from './vitalityRiders';
+import {spellshapeCreatureId,spellshapeKind,spellshapeSource,VAMPIRIC_SPELL_TEMP_HP} from './spellshapes';
+import type {StrikeGeometry} from './atomicStrike';
+import type {ActivatedStrikeDamage} from '../effects/compiledTalismans';
+import {equalJson,isJson} from '../core/predicates';
+
+/** What a spellshape adds once its spell has resolved. Both casting routes
+ * (saves, and spells run from their effects) settle the same riders. */
+export const SPELLSHAPE_RIDER='spell.spellshape-rider';
+const IN_TUNE_RANGE_FT=60;
+const alive=(state:readonly Combatant[],id:string|undefined)=>state.find(a=>a.id===id&&!a.defeated&&!a.mergedFamiliar);
+/** The ally In Tune's emanation spreads from. */
+export function inTuneOrigin(state:readonly Combatant[],caster:Combatant,choice:unknown):Combatant|undefined{
+ const ally=spellshapeKind(choice)==='in-tune'?alive(state,spellshapeCreatureId(choice)):undefined;
+ return ally&&ally.id!==caster.id&&ally.side===caster.side&&creatureDistanceFt(caster,ally)<=IN_TUNE_RANGE_FT?ally:undefined;
+}
+export const inTuneAllies=(state:readonly Combatant[],caster:Combatant)=>state.filter(a=>inTuneOrigin(state,caster,'in-tune:'+a.id));
+/** Creatures of the cast Snowdrift Spell can bury in snow: on the ground, not in the air. */
+export const snowdriftTargets=(state:readonly Combatant[],targetIds:readonly string[])=>state.filter(a=>targetIds.includes(a.id)&&!a.defeated&&!isAirborne(a));
+const healed=(state:readonly Combatant[],casterId:string,spell:SpellEntry|undefined,targetIds:readonly string[])=>{
+ const caster=alive(state,casterId),target=targetIds.length===1?alive(state,targetIds[0]):undefined;
+ const polarity=spell?.publishedSpellSourceId===HEAL_SOURCE?'vitality' as const:spell?.publishedSpellSourceId===HARM_SOURCE?'void' as const:undefined;
+ return caster&&target&&polarity&&vitalityEffectMode(polarity,target,target.side===caster.side)==='heal'?{target,polarity}:undefined;
+};
+/** Restorative Strike: a melee weapon that can reach some foe right after the healing. */
+const meleeFoe=(state:readonly Combatant[],caster:Combatant)=>state.some(t=>t.side!==caster.side&&!t.defeated&&caster.weapons.some(w=>!w.isRanged&&weaponReady(caster,w)&&creatureDistanceFt(caster,t)<=Math.max(5,w.reachFt??5)));
+/** Why this cast's creatures don't suit the shape. */
+export function spellshapeTargetIssue(state:readonly Combatant[],request:ActionRequest,spell:SpellEntry):string|undefined{
+ const choice=request.choices?.spellshape,kind=spellshapeKind(choice),caster=alive(state,request.actorId);
+ if(kind==='divine-infusion')return healed(state,request.actorId,spell,request.targetIds)?undefined:'Divine Infusion needs a Heal or Harm that restores Hit Points to a single creature';
+ if(kind==='restorative-strike'){
+  if(healed(state,request.actorId,spell,request.targetIds)?.target.id!==request.actorId)return 'Restorative Strike heals yourself';
+  return caster&&meleeFoe(state,caster)?undefined:'Restorative Strike needs a foe within reach of a melee attack';
+ }
+ if(kind==='snowdrift')return snowdriftTargets(state,request.targetIds).some(a=>a.id===spellshapeCreatureId(choice))?undefined:'Choose a creature on the ground that the spell affects for Snowdrift Spell';
+ if(kind==='in-tune')return caster&&inTuneOrigin(state,caster,choice)?undefined:'In Tune needs a willing ally within 60 feet';
+}
+function snow(state:readonly Combatant[],request:ActionRequest,g:StrikeGeometry):TemporaryTerrainGrant|undefined{
+ const target=snowdriftTargets(state,request.targetIds).find(a=>a.id===spellshapeCreatureId(request.choices?.spellshape));
+ return target&&bindTemporaryTerrain({anchor:'target-and-adjacent',difficult:true,duration:{boundary:'start',owner:'origin',turn:'next'}},{id:JSON.stringify([request.id,SPELLSHAPE_RIDER]),sourceId:spellshapeSource('snowdrift').id},
+  g.encounter,g.tileMap,adjacentTerrainCells(target,g.encounter,g.tileMap),{originId:request.actorId,recipientId:request.actorId,clock:{kind:'combat',encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId,phase:'during-turn',turnCapOnly:true}});
+}
+/** A miss, a failed targeting check, an immunity or a critical success on the save leaves the creature untouched. */
+const affected=(events:readonly RuleEvent[],id:string)=>{
+ const mine=events.filter(e=>e.targetIds.includes(id));
+ // A rerolled attack or save leaves its first result in the record.
+ const attack=mine.findLast(e=>e.type==='check.after'&&e.data.kind==='attack'),save=mine.findLast(e=>e.type==='check.degree');
+ return !(attack&&['failure','criticalFailure'].includes(String(attack.data.degree)))&&save?.data.degree!=='criticalSuccess'&&
+  !mine.some(e=>e.data.immune===true||e.id.includes(':target-flat')&&e.data.success===false);
+};
+/** `before` is the state the spell was cast in, so a creature the spell dropped still counts as affected. */
+export function planSpellshapeRiders(before:readonly Combatant[],request:ActionRequest,spell:SpellEntry,rank:number,events:readonly RuleEvent[],g:StrikeGeometry,changes:readonly StateChange[]=[]):StateChange[]{
+ const choice=request.choices?.spellshape,kind=spellshapeKind(choice);
+ if(!kind)return [];
+ const change=(entityId:string,data:StateChange['data']):StateChange=>({id:request.id+':spellshape-rider',type:SPELLSHAPE_RIDER,entityId,source:spellshapeSource(kind),data});
+ if(kind==='divine-infusion'){
+  const done=healed(before,request.actorId,spell,request.targetIds);
+  return done?[change(done.target.id,{kind,dice:rank>=8?3:rank>=5?2:1,damageType:done.polarity})]:[];
+ }
+ if(kind==='restorative-strike'){
+  const done=healed(before,request.actorId,spell,request.targetIds),amount=changes.find(c=>c.type==='primitive.native-healing'&&c.entityId===request.actorId)?.data.amount;
+  return done&&typeof amount==='number'&&amount>0?[change(request.actorId,{kind,amount,damageType:done.polarity})]:[];
+ }
+ if(kind==='snowdrift'){
+  const grant=affected(events,spellshapeCreatureId(choice)!)?snow(before,request,g):undefined;
+  return grant?[change(request.actorId,{kind,terrainGrant:JSON.parse(JSON.stringify(grant)) as Json})]:[];
+ }
+ if(kind==='vampiric-spell'){
+  // Half the initial damage the most damaged creature took.
+  const taken=new Map<string,number>();
+  for(const e of events)if(e.type==='damage.after'&&e.actorId===request.actorId&&e.actionId===request.actionId&&typeof e.data.amount==='number')for(const id of e.targetIds)if(id!==request.actorId)taken.set(id,(taken.get(id)??0)+e.data.amount);
+  const amount=Math.floor(Math.max(0,...taken.values())/2);
+  return amount>0?[{...change(request.actorId,{amount}),id:request.id+':vampiric-temp-hp',type:VAMPIRIC_SPELL_TEMP_HP}]:[];
+ }
+ return [];
+}
+export function applySpellshapeRider(state:readonly Combatant[],change:StateChange,request:ActionRequest,g:StrikeGeometry):Combatant[]{
+ const kind=spellshapeKind(request.choices?.spellshape),{data}=change;
+ if(!kind||data.kind!==kind||change.id!==request.id+':spellshape-rider'||change.source.id!==spellshapeSource(kind).id)throw Error('Unbound spellshape rider');
+ if(kind==='snowdrift'){
+  const grant=data.terrainGrant as unknown as TemporaryTerrainGrant;
+  if(change.entityId!==request.actorId||!grant||grant.originId!==request.actorId)throw Error('Invalid Snowdrift Spell snow');
+  return grantCombatTerrain(state,g.encounter,grant);
+ }
+ if(kind==='restorative-strike'){
+  if(change.entityId!==request.actorId||typeof data.amount!=='number'||!['vitality','void'].includes(String(data.damageType)))throw Error('Invalid Restorative Strike');
+  const ready:ConditionInstance={name:'Restorative Strike',value:data.amount,damageType:String(data.damageType),sourceId:request.actorId,applicationId:change.id,firstActionWindow:{phase:'active',condition:'Restorative Strike'}};
+  return state.map(a=>a.id!==request.actorId?a:{...a,conditions:[...a.conditions.filter(c=>c.name!=='Restorative Strike'),ready]});
+ }
+ if(kind!=='divine-infusion'||!request.targetIds.includes(change.entityId)||![1,2,3].includes(Number(data.dice))||typeof data.damageType!=='string')throw Error('Invalid spellshape rider');
+ const mark:ConditionInstance={name:'Divine Infusion',value:Number(data.dice),damageType:data.damageType,sourceId:request.actorId,durationRounds:g.turnOwnerId===change.entityId?2:1,expiresAt:'end',expiresOnId:change.entityId};
+ return state.map(a=>a.id!==change.entityId?a:{...a,conditions:[...a.conditions.filter(c=>c.name!=='Divine Infusion'),mark]});
+}
+/** The snow a completed Snowdrift Spell leaves, for terrain history. */
+export function snowdriftGrant(request:ActionRequest,change:StateChange,completed:boolean):TemporaryTerrainGrant{
+ const grant=change.data.terrainGrant as unknown as TemporaryTerrainGrant;
+ if(!completed||spellshapeKind(request.choices?.spellshape)!=='snowdrift'||change.id!==request.id+':spellshape-rider'||change.source.id!==spellshapeSource('snowdrift').id||change.entityId!==request.actorId||!grant||
+  !isJson(grant.id)||!equalJson(grant.id,JSON.stringify([request.id,SPELLSHAPE_RIDER]))||grant.sourceId!==change.source.id||grant.originId!==request.actorId||!grant.difficult||grant.damage!==undefined||grant.contact!==undefined||grant.sustain!==undefined||
+  grant.duration.actorId!==request.actorId||grant.duration.boundary!=='start'||grant.duration.remaining!==1)throw Error('Invalid Snowdrift Spell history');
+ return grant;
+}
+/** Divine Infusion's extra dice on the subject's melee weapons and unarmed attacks. */
+export function divineInfusionDamage(attacker:Combatant,weapon:WeaponAttack):ActivatedStrikeDamage[]{
+ if(weapon.isRanged)return [];
+ return attacker.conditions.filter(c=>c.name==='Divine Infusion'&&c.damageType&&c.value).map(c=>({category:'ordinary' as const,formula:c.value+'d6',damageType:c.damageType!}));
+}

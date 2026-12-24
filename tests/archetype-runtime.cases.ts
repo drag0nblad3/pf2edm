@@ -1,3 +1,4 @@
+import { mentalEffects } from '../src/lib/rules/integration/soothingVials';
 import {authoredSkillModifiers} from '../src/lib/rules/exploration/authoredSkillActions';
 import {archetypeCheckModifiers,archetypeSocialCheckModifiers} from '../src/lib/rules/imports/archetypeGrants';
 import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
@@ -255,10 +256,10 @@ export function runArchetypeRuntimeCases(build:(cls:string,level:number,patch:Pa
       effectSave: { save: 'will', dc: 18, traits: ['mental', 'emotion', 'fear'] },
     }],
   });
-  const snRes = resolveSnapOutOfItMarshal(snBase, frightenedAlly, undefined, () => 15);
+  const snRes = resolveSnapOutOfItMarshal(snBase, frightenedAlly, mentalEffects(frightenedAlly)[0].key, () => 15);
   assert.ok(snRes.ok && snRes.ended);
   assert.ok(!snRes.ally.conditions.some((c) => c.name === 'Frightened'));
-  assert.equal(resolveSnapOutOfItMarshal(snBase, snRes.ally, undefined, () => 15).ok, false);
+  assert.equal(resolveSnapOutOfItMarshal(snBase, snRes.ally, mentalEffects(frightenedAlly)[0].key, () => 15).ok, false);
 
   // Push Back the Dead!: +2 circ vs undead effects and floor(Cha/2) = 1 resistance to undead Strikes
   const pbdBase = makeMarshal([{ name: 'Push Back the Dead!', publishedFeatSourceId: PUSH_BACK_THE_DEAD_ID }]);

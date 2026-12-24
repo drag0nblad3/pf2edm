@@ -28,7 +28,7 @@ import {additionalLoreRank,projectNamedLoreRankFloor,additionalLoreChoice,builde
 import {knowTheBeatChoice,KNOW_THE_BEAT_LORES,projectKnowTheBeatLore} from './rules/exploration/skillTrainingFeats';
 import {performanceChoice,performanceSpecialties,wildernessSpotterChoice,ownsLowLevelSource,lowLevelSkillSources} from './rules/exploration/lowLevelSkillFeats';
 import {assuranceSkill,hasSkillAssurance} from './rules/exploration/medicineFeats';
-import type {CompendiumFeat} from './pf2eRulesCompendium';
+import {listCompendiumSpells,type CompendiumFeat} from './pf2eRulesCompendium';
 import {isWardenFeatChoice,wardenFeatOptions,acquireWardenFeatChoice} from './rules/spellcasting/classFeatFocusGrants';
 import {domainFeat,domainFeatOptions,acquireDomainFeat} from './rules/spellcasting/domainFeats';
 import {sorcererBloodline} from './rules/spellcasting/sorcererAcquisition';
@@ -216,9 +216,13 @@ function evolutionSkillOptions(pc:CharacterSheet,feat:CompendiumFeat):string[]{
 }
 /** Class feats whose only choice is a fixed published option list read by
  * the runtime from the feat's recorded choice (ImportedFeat.extra). */
-const classFeatOptionTable:readonly {source:string;name:string;level:number;className:string;options:readonly string[];repeatable?:true}[]=[
+const classFeatOptionTable:readonly {source:string;name:string;level:number;className:string;options:readonly string[]|((pc:CharacterSheet)=>string[]);repeatable?:true}[]=[
  {source:'feats:oGu9AtUAx0SpRXy8',name:'Favored Prey',level:4,className:'ranger',options:Object.keys(FAVORED_PREY_OPTIONS)},
  // Special: selectable up to three times, a different mercy each time.
+ {source:'feats:j01dM0ZAC7KzShx0',name:'Rites of Convocation',level:4,className:'witch',options:pc=>{
+  const traditions=new Set(pc.spellcasters.filter(sc=>sc.name.startsWith('Witch (')).map(sc=>sc.tradition));
+  return listCompendiumSpells(s=>s.r>=1&&!s.fo&&!s.ra&&s.t.includes('summon')&&s.tr.some(t=>[...traditions].some(x=>x===t))).map(s=>s.n).sort();
+ }},
  {source:'feats:zilwynzk8lIujgZo',name:'Mercy',level:4,className:'champion',options:Object.keys(MERCY_OPTIONS),repeatable:true},
 ];
 function classFeatOption(feat:CompendiumFeat){return classFeatOptionTable.find(e=>e.source===feat.sourceId&&e.name===feat.n&&feat.l===e.level&&!isDniFeat(e.name,e.source));}
@@ -226,8 +230,9 @@ function classFeatOptionOptions(pc:CharacterSheet,feat:CompendiumFeat):string[]{
  const e=classFeatOption(feat);
  if(!e||pc.className?.trim().toLowerCase()!==e.className||pc.level<e.level)return [];
  const owned=pc.feats.filter(f=>f.publishedFeatSourceId===e.source||f.name===e.name);
- if(!e.repeatable)return owned.length?[]:[...e.options];
- return e.options.filter(o=>!owned.some(f=>f.extra===o));
+ const options=typeof e.options==='function'?e.options(pc):e.options;
+ if(!e.repeatable)return owned.length?[]:[...options];
+ return options.filter(o=>!owned.some(f=>f.extra===o));
 }
 const settlementSource='feats:R7BO8br4BjCmpjit';
 function settlementLanguages(pc:CharacterSheet){

@@ -44,12 +44,11 @@ export const AlchemistOracleActions: React.FC<{ actor: Combatant; assistant?:Com
   const cbMax = maxCursebound(actor.level);
   const helper=assistant&&canAssistAlchemy(actor,assistant)&&assistant.actionsRemaining>0?assistant:undefined;
   const none = actionsRemaining < 1;
-  const additives=availableAdditives(actor,'bomb');
+  const additives=availableAdditives(actor,'bomb'),mixes=[...additives,...availableAdditives(actor,'poison'),...availableAdditives(actor,'healing-elixir')];
   const [additiveChoice,setAdditive]=useState('');
   const additive=additives.some(x=>x.sourceId===additiveChoice)?{additive:additiveChoice}:{};
-  const formulaKind=chosen?additiveKind(bestItemForFormula(chosen,actor.level)):undefined;
-  const poisonAdditives=availableAdditives(actor,'poison');
-  const formulaAdditive=formulaKind==='bomb'?additive:formulaKind==='poison'&&poisonAdditives.some(x=>x.sourceId===additiveChoice)?{additive:additiveChoice}:{};
+  const formulaItem=chosen?bestItemForFormula(chosen,actor.level):undefined;
+  const formulaAdditive=availableAdditives(actor,additiveKind(formulaItem),formulaItem?.name).some(x=>x.sourceId===additiveChoice)?{additive:additiveChoice}:{};
   if (!quick && !mystery && !tincture) return null;
   return (
     <div className="space-y-1.5">
@@ -64,10 +63,10 @@ export const AlchemistOracleActions: React.FC<{ actor: Combatant; assistant?:Com
                 {types.map(t => <option key={t} value={t}>{t}</option>)}
               </select>
             )}
-            {additives.length+poisonAdditives.length>0&&(
-              <select aria-label="Bomb additive" className={sel} value={additiveChoice} onChange={e=>setAdditive(e.target.value)}>
+            {mixes.length>0&&(
+              <select aria-label="Additive" className={sel} value={additiveChoice} onChange={e=>setAdditive(e.target.value)}>
                 <option value="">No additive</option>
-                {[...additives,...poisonAdditives].map(x=><option key={x.sourceId} value={x.sourceId}>{x.name}</option>)}
+                {mixes.map(x=><option key={x.sourceId} value={x.sourceId}>{x.name}</option>)}
               </select>
             )}
             <button type="button" className={btn} disabled={none} onClick={() => onQuickAlchemy({ mode: 'quick-vial', damageType, ...additive })}>Quick Vial</button>

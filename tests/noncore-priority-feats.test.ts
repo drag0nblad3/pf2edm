@@ -6,11 +6,8 @@ import {
   bodyguardChargeId,
   guardianTauntPenaltyForTargets,
   settleShoulderCheck,
-  enterCoveringStance,
   chooseCoveringStanceAlly,
   coveringStanceAcBonus,
-  clearCoveringStanceAllyIfNotAdjacent,
-  enterHamperingStance,
   isHamperedDifficultTerrain,
   resolveShieldingTaunt,
   settleTauntingStrikeTaunt,
@@ -23,10 +20,7 @@ import {
 import { TAUNT, guardianTauntContributions, settlePaidTaunt } from '../src/lib/rules/integration/guardianActions';
 import {
   THAUMATURGE_FEAT_IDS,
-  resolveDivineDisharmony,
-  resolveRootToLife,
   thaumaturgeScrollAuthority,
-  resolveCallImplement,
   grantEsotericWarden,
   consumeEsotericWardenBonus,
   talismanEsotericaDailySpec,
@@ -41,7 +35,6 @@ import {
   MAGUS_FEAT_IDS,
   projectArcaneFistsWeapon,
   arcaneFistsRemovesLethalPenalty,
-  resolveMagusAnalysis,
   raiseATomeStats,
   canExpansiveSpellstrike,
   spiritSheathSpec,
@@ -54,6 +47,7 @@ import {
   resolveRunningRecharge,
   projectStudentOfTheStaffWeapon,
 } from '../src/lib/rules/integration/magusFollowups';
+import { applyLegacyMovementPlacement } from '../src/lib/rules/combat/legacyBoardMovement';
 import { classStanceState } from '../src/lib/earlyClassFeatures';
 import { hasCondition, getConditionValue } from '../src/lib/rules/combat/conditionState';
 import { buildCharacterSheetFromDraft, createRecommendedDraft } from '../src/lib/pf2eBuilderData';
@@ -162,15 +156,15 @@ assert.ok(hasCondition(scCf.find((c) => c.id === 'g1')!, 'Off-Guard'));
 assert.equal(settleShoulderCheck([{ ...guardian, wornArmorCategory: 'light' }, foe], 'g1', 'e1', 'success').find((c) => c.id === 'e1')!.conditions.length, 0);
 
 // Covering Stance: +1 lesser cover while adjacent, clears when leaving adjacency
-let cov = enterCoveringStance([guardian, ally], 'g1')!;
-assert.equal(cov[0].actionsRemaining, 2);
-cov = chooseCoveringStanceAlly(cov, 'g1', 'a1');
+const inStance = (id: string) => ({ ...guardian, stanceState: { active: { id, effectIds: [id] } } });
+const cov = chooseCoveringStanceAlly([inStance(GUARDIAN_FEAT_IDS.coveringStance), ally], 'g1', 'a1')!;
 assert.equal(coveringStanceAcBonus(cov, cov[1]), 1);
-const movedCov = clearCoveringStanceAllyIfNotAdjacent(cov.map((c) => (c.id === 'a1' ? { ...c, x: 5, y: 5 } : c)), 'a1');
+const movedCov = applyLegacyMovementPlacement(cov, cov[1], 5, 5, 0);
 assert.equal(coveringStanceAcBonus(movedCov, movedCov[1]), 0);
+assert.equal(coveringStanceAcBonus(applyLegacyMovementPlacement(movedCov, movedCov[1], 2, 1, 0), { ...movedCov[1], x: 2, y: 1 }), 0, 'Coming back does not restore the cover');
 
 // Hampering Stance & Not So Fast!
-const hamp = enterHamperingStance([guardian, foe], 'g1')!;
+const hamp = [inStance(GUARDIAN_FEAT_IDS.hamperingStance), foe];
 assert.equal(isHamperedDifficultTerrain(hamp, foe, 2, 2), true);
 assert.equal(isHamperedDifficultTerrain(hamp, ally, 2, 2), false);
 assert.deepEqual(notSoFastOutcome(hamp[0], 'criticalSuccess'), { disrupted: true, speedPenaltyFt: 0 });
@@ -236,42 +230,12 @@ const thaum = makeActor({
 assert.equal(ammunitionThaumaturgy(thaum), true);
 assert.equal(ammunitionThaumaturgy({ ...thaum, feats: [feat('Ammunition Thaumaturgy', 'feats:wrong', 1)] }), false);
 
-// Divine Disharmony: +2 vs divine-devoted foe
-const fiend = makeActor({ id: 'f1', name: 'Imp', side: 'enemy', x: 3, y: 1, saves: { fortitude: 6, reflex: 8, will: 8 }, traits: ['fiend'] });
-const dd = resolveDivineDisharmony([thaum, fiend], 't1', 'f1', 8, 10)!;
-assert.equal(dd.total, 20); // 10 + 8 + 2 circumstance
-assert.equal(dd.degree, 'success');
-assert.ok(hasCondition(dd.state[1], 'Off-Guard'));
-
-// Root to Life: stabilizes adjacent Dying ally; 2 actions attempts DC 10 persistent removal
-const dyingAlly = makeActor({
-  id: 'd1',
-  name: 'Fallen',
-  side: 'pc',
-  x: 2,
-  y: 1,
-  currentHp: 0,
-  conditions: [{ name: 'Dying', value: 2 }, { name: 'Persistent Damage', damageType: 'fire', damageFormula: '1d6' }],
-});
-const rtl = resolveRootToLife([thaum, dyingAlly], 't1', 'd1', 2, { next: () => 0.95 })!;
-assert.equal(rtl.stabilized, true);
-assert.equal(rtl.persistentCleared, 1);
-assert.equal(hasCondition(rtl.state[1], 'Dying'), false);
-assert.equal(hasCondition(rtl.state[1], 'Unconscious'), true);
-
 // Scroll Thaumaturgy, Talisman Esoterica, Turn Away Misfortune, Thaumaturgic Ritualist
 assert.deepEqual(thaumaturgeScrollAuthority(thaum), { anyTradition: true, dc: 20, usesImplementHand: true });
 assert.deepEqual(talismanEsotericaDailySpec(thaum), { count: 2, maxItemLevel: 2 });
 assert.equal(canTurnAwayMisfortune(thaum, true, false), true);
 assert.equal(canTurnAwayMisfortune(thaum, true, true), false);
 assert.deepEqual(thaumaturgicRitualistSpec(thaum), { primaryCheckCircumstanceBonus: 2, ritualCount: 2, maxRitualRank: 2 });
-
-// Call Implement: unattended succeeds; attended save success blocks until midnight
-assert.equal(resolveCallImplement([thaum], 't1')?.retrieved, true);
-const ciBlocked = resolveCallImplement([thaum, foe], 't1', 'e1', 18)!;
-assert.equal(ciBlocked.retrieved, false);
-assert.equal(ciBlocked.blockedUntilMidnight, true);
-assert.equal(resolveCallImplement(ciBlocked.state, 't1', 'e1', 1), undefined);
 
 // Esoteric Warden: +2 AC & save on crit, consumes independently, once/day per creature
 const ew = grantEsotericWarden(thaum, foe, 'criticalSuccess');
@@ -338,13 +302,6 @@ const af = projectArcaneFistsWeapon(magus, fist);
 assert.equal(af.damageDie, 6);
 assert.ok(af.traits.includes('Arcane'));
 assert.equal(arcaneFistsRemovesLethalPenalty(magus), true);
-
-// Magus's Analysis: recharges Spellstrike, +1 if hit this turn, 1-day immunity
-const ma = resolveMagusAnalysis([magus, foe], 'm1', 'e1', true)!;
-assert.equal(ma.recharged, true);
-assert.equal(ma.circumstanceBonus, 1);
-assert.equal(ma.state[0].spellstrikeSpent, false);
-assert.equal(resolveMagusAnalysis(ma.state, 'm1', 'e1', false), undefined);
 
 // Raise a Tome, Expansive Spellstrike, Spirit Sheath
 assert.deepEqual(raiseATomeStats(magus, true), { acBonus: 2, recallBonus: 1, hardness: 3, maxHp: 12, brokenThreshold: 6 });

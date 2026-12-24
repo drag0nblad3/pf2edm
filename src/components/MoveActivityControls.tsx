@@ -1,0 +1,58 @@
+import { useState } from 'react';
+import type { TacticalBoardViewContext } from './TacticalCombatBoard';
+import {
+  MANEUVERS, MOVE_ACTIVITIES, moveActivityRequest, moveActivityRoutes, moveActivityStrikes, ownsMoveActivity, planMoveActivity,
+  type MoveActivity, type MoveActivitySelection,
+} from '../lib/rules/integration/moveActivities';
+
+const select = 'w-full bg-black/30 text-xs';
+/** One feat: the player picks the move, where it ends, and the attack that follows. */
+function MoveActivityPanel({ row, context }: { row: MoveActivity; context: TacticalBoardViewContext }) {
+  const [moveKind, setMoveKind] = useState(row.moves[0].kind), [routeKey, setRouteKey] = useState(''), [followKey, setFollowKey] = useState(''), [at, setAt] = useState('');
+  const { activeCombatant: a, selectedTarget: t, storedCombatants: state, boardStrikeGeometry, dispatchBoardTransaction, pilotSequence, canPay } = context;
+  if (!a) return null;
+  const g = boardStrikeGeometry();
+  const routes = moveActivityRoutes(state, a.id, moveKind, g);
+  const path = routes.find((r) => r.path.join(' ') === routeKey)?.path;
+  const base: MoveActivitySelection | undefined = path ? { actorId: a.id, actionId: row.id, move: moveKind, path: [...path] } : undefined;
+  const strikes = base ? moveActivityStrikes(state, base, g) : [];
+  const strike = strikes.find((s) => s.targetId + '|' + s.weaponId === followKey);
+  const maneuver = row.then.kind === 'maneuver' && t && at !== '' ? MANEUVERS.find((m) => m.actionId === followKey) : undefined;
+  const selection = base && { ...base, ...(strike ? { strike: { targetId: strike.targetId, weaponId: strike.weaponId } } : {}), ...(maneuver ? { at: Number(at), maneuver: { targetId: t!.id, actionId: maneuver.actionId } } : {}) };
+  const plan = selection && planMoveActivity(state, selection, g);
+  const ready = !!plan?.ok && canPay(a, row.cost);
+  const pickRoute = (key: string) => { setRouteKey(key); setFollowKey(''); setAt(''); };
+  const run = () => {
+    if (ready && selection && dispatchBoardTransaction(moveActivityRequest('board:move-activity:' + ++pilotSequence.current, selection), g)) pickRoute('');
+  };
+  return <div className="rounded border border-white/15 p-2 space-y-1">
+    <div className="text-xs font-semibold">{row.name} · {row.cost} {row.cost === 1 ? 'action' : 'actions'}</div>
+    <div className="text-[10px] text-[#9CA3AF]">{row.text}{plan && !plan.ok ? ' ' + plan.reason : ''}</div>
+    {row.moves.length > 1 && <select aria-label={row.name + ' move'} className={select} value={moveKind} onChange={(e) => { setMoveKind(e.target.value as typeof moveKind); pickRoute(''); }}>
+      {row.moves.map((m) => <option key={m.kind} value={m.kind}>{m.label}</option>)}</select>}
+    <select aria-label={row.name + ' destination'} className={select} value={routeKey} onChange={(e) => pickRoute(e.target.value)}>
+      <option value="">Move to</option>
+      {routes.map((r) => <option key={r.path.join(' ')} value={r.path.join(' ')}>Square {r.path.at(-1)}{r.foes.length ? ' through ' + r.foes.map((f) => f.name).join(', ') : ''}</option>)}
+    </select>
+    {path && row.then.kind === 'strike' && <select aria-label={row.name + ' Strike'} className={select} value={followKey} onChange={(e) => setFollowKey(e.target.value)}>
+      <option value="">No Strike</option>
+      {strikes.map((s) => <option key={s.targetId + '|' + s.weaponId} value={s.targetId + '|' + s.weaponId}>{s.label}</option>)}
+    </select>}
+    {path && row.then.kind === 'maneuver' && <>
+      <select aria-label={row.name + ' attack'} className={select} value={followKey} onChange={(e) => setFollowKey(e.target.value)}>
+        <option value="">No attack</option>
+        {t && MANEUVERS.map((m) => <option key={m.actionId} value={m.actionId}>{m.label} {t.name}</option>)}
+      </select>
+      {followKey && <select aria-label={row.name + ' attack from'} className={select} value={at} onChange={(e) => setAt(e.target.value)}>
+        <option value="">Attack from</option>
+        {path.map((key, n) => <option key={key} value={n}>Square {key}</option>)}
+      </select>}
+    </>}
+    <button type="button" disabled={!ready || (!!followKey && !strike && !maneuver)} className="min-h-[44px] px-2 rounded border border-white/20 text-xs disabled:opacity-40" onClick={run}>{row.name}</button>
+  </div>;
+}
+export function MoveActivityControls({ context }: { context: TacticalBoardViewContext }) {
+  const a = context.activeCombatant;
+  if (!a || a.side !== 'pc') return null;
+  return <>{MOVE_ACTIVITIES.filter((row) => ownsMoveActivity(a, row)).map((row) => <MoveActivityPanel key={row.id + a.id} row={row} context={context} />)}</>;
+}

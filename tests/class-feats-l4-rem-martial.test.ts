@@ -5,8 +5,6 @@ import {
   ownsNonCoreMartialFeat,
   flyingTackleTripDegree,
   resolveRechargingFlurry,
-  resolveBannersInspiration,
-  plantBannerTempHp,
   tacticalExpansionExtraTactics,
   settleSetUpStrike,
   hurlAtTheHorizonRangeFt,
@@ -66,8 +64,6 @@ assert.equal(resolveRechargingFlurry([magus], 'pc1')![0].spellstrikeSpent, false
 const cmd = mkActor({ className: 'Commander', feats: [mkFeat(NONCORE_MARTIAL_FEAT_SPECS.bannersInspiration), mkFeat(NONCORE_MARTIAL_FEAT_SPECS.plantBanner), mkFeat(NONCORE_MARTIAL_FEAT_SPECS.tacticalExpansion), mkFeat(NONCORE_MARTIAL_FEAT_SPECS.setUpStrike)] });
 const ally = mkActor({ id: 'a1', x: 2, y: 1, conditions: [{ name: 'Frightened', value: 2 }] });
 const foe = mkActor({ id: 'e1', side: 'enemy', x: 2, y: 2 });
-assert.equal(getConditionValue(resolveBannersInspiration([cmd, ally], 'pc1')![1], 'Frightened'), 1);
-assert.equal(plantBannerTempHp([cmd, ally], 'pc1')![1].tempHp, 4);
 assert.equal(tacticalExpansionExtraTactics(cmd), 2);
 assert.ok(hasCondition(settleSetUpStrike([cmd, foe], 'pc1', 'e1', true)[1], 'Off-Guard'));
 

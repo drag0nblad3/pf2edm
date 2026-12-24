@@ -1,7 +1,7 @@
 import type { Combatant } from '../../../types/pf2e';
 import { isDniFeat } from '../../compendium/contentDni';
 import { exclusiveScopedEffect } from '../effects/sourceScopedEffects';
-import { creatureDistanceFt } from '../combat/gridGeometry';
+import { creatureDistanceFt, occupiedSquareKeys } from '../combat/gridGeometry';
 
 /** Leaf-only aura readers for L1–L4 class feat save bonuses so statistics.ts
  * never imports action/debit modules (avoiding ESM circular initialization). */
@@ -32,7 +32,13 @@ export function spellProtectionArraySaveBonus(
   if (!magical || !allCombatants) return 0;
   return allCombatants.some((c) => {
     const mark = exclusiveScopedEffect(c.sourceScopedEffects ?? [], c.id, SPELL_PROTECTION_ARRAY_ID);
-    return !!mark && (mark.targetId === target.id || creatureDistanceFt(c, target) <= 5);
+    if (!mark) return false;
+    // A 5-foot burst: the four squares around the recorded corner.
+    const [x, y] = mark.option.split(',').map(Number);
+    return occupiedSquareKeys(target).some((k) => {
+      const [sx, sy] = k.split(',').map(Number);
+      return (sx === x || sx === x - 1) && (sy === y || sy === y - 1);
+    });
   })
     ? 1
     : 0;

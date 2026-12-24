@@ -8,6 +8,7 @@ import type {SpellEntry} from '../../../types/pf2e';
 import {buildCastOptions,expendSlot,heightenSpell,type CastOption,type CasterLike} from '../../spellcasting';
 import {spendStaffCharges} from '../../dailyResources';
 import {spendArcaneBond} from '../spellcasting/wizardArcaneBond';
+import {spendExtraSlot} from '../spellcasting/extraSlotCasting';
 import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
 import {curriculumChoices} from './curriculumResources';
 import {spendScrollDose,wandUseKey} from '../spellcasting/scrollCasting';
@@ -64,6 +65,10 @@ export function planCastResources(actor:Actor,selection:CastSelection):CastResou
       caster.spells.some(s=>s.name===spell.name&&s.rank<=rank&&curriculumChoices(caster,s.rank).some(([name])=>name===s.name))&&
       typeof current==='number'&&typeof max==='number'&&Number.isSafeInteger(current)&&Number.isSafeInteger(max)&&current>=0&&max<=3&&current<max)
      resources.focusPointsCurrent=current+1;
+ }else if(option.extraSlotSource){
+   const daily=spendExtraSlot(actor,option.extraSlotSource);
+   if(!daily)return {ok:false,reason:'resource-mismatch'};
+   resources.daily=daily;
  }else if(slotted){
    const casters=actor.spellcasters??[];
    const next=expendSlot(casters,option,rank);

@@ -27,6 +27,7 @@ import { isLegacyCodeArtUrl, resolveGeneratedTokenUrl } from '../../../data/toke
 import { createInitialEnemyKnowledge, getRecallSkillOptions, resolveOrganizedPlayRecallKnowledge, updateCombatantsWithEnemyIntel } from '../../enemyIntel';
 import { hasCondition } from './conditionState';
 import type {RandomSource} from '../core/contracts';
+import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
 import {dieRollerFromRandom} from '../resolution/checks';
 import {projectEnemyAttributes} from './actorAttributes';
 import {resolveCombatPerceptionCheck,resolveCombatPerceptionDC,resolveStealthPerceptionDC} from './statistics';
@@ -156,6 +157,9 @@ export function spawnEncounterEnemies(
   });
 }
 
+/** Ongoing Investigation (investigator L4, feats:KWXoo738KuddWMOB): Investigate
+ * runs alongside whatever other exploration activity is chosen. */
+const ownsOngoingInvestigation=(pc:CharacterSheet)=>ownsReviewedClassFeat({...pc,side:'pc'},{source:'feats:KWXoo738KuddWMOB',name:'Ongoing Investigation',className:'investigator',level:4},true);
 export function applyPostSpawnExploration(
   combatants: Combatant[], party: CharacterSheet[], encounter: CombatEncounterData,
   avoidNoticeRolls: Array<{ combatantId: string; pcName: string; stealthTotal: number }>,
@@ -267,7 +271,7 @@ export function applyPostSpawnExploration(
   // 2. Investigate: Free Round-0 Organized Play Recall Knowledge check against highest-level enemy!
   const leadEnemy = [...spawnedEnemies].sort((a, b) => b.level - a.level)[0];
   if (leadEnemy) {
-    for (const pc of party.filter((p) => p.explorationActivity === 'Investigate')) {
+    for (const pc of party.filter((p) => p.explorationActivity === 'Investigate' || ownsOngoingInvestigation(p))) {
       const pcComb = combatants.find((c) => c.id === `comb-pc-${pc.id}`);
       const targetComb = combatants.find((c) => c.id === leadEnemy.id);
       if (!pcComb || !targetComb) continue;

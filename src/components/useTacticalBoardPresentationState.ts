@@ -1,3 +1,4 @@
+import {spellshapeKind} from '../lib/rules/integration/spellshapes';
 import type {AreaAbility} from '../lib/rules/integration/playerSaveAbilities';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 export type BoardChoice={title:string;text?:string;options:readonly {label:string}[];onPick:(index:number)=>void};
@@ -43,7 +44,7 @@ export function useTacticalBoardPresentationState(encounter: CombatEncounterData
   const [reloadMoveChoice,setReloadMoveChoice]=useState<{actorId:string;weaponId:string}|null>(null);
   const [actionTab, setActionTab] = useState<ActionTab>('strikes');
   const [spellshapeActive,setSpellshapeActive]=useState<import('../lib/rules/spellcasting/wizardSpellshape').SpellshapeMode|null>(null);
-  const reachSpellActive=spellshapeActive==='reach',widenSpellActive=spellshapeActive==='widen';
+  const reachSpellActive=spellshapeKind(spellshapeActive)==='reach',widenSpellActive=spellshapeKind(spellshapeActive)==='widen';
   const setReachSpellActive=(active:boolean)=>setSpellshapeActive(active?'reach':null);
   const setWidenSpellActive=(active:boolean)=>setSpellshapeActive(active?'widen':null);
   const [rageChoice,setRageChoice]=useState<{actorId:string;free:boolean}|null>(null);

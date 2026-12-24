@@ -1,20 +1,21 @@
 import {useState} from 'react';
 import type {CharacterSheet,SpellcasterProfile} from '../types/pf2e';
-import {wizardSubstitutionSlots,type WizardSubstitutionSelection} from '../lib/rules/spellcasting/wizardSubstitution';
+import {slotReplacementRule,slotReplacements,type SlotReplacementSelection} from '../lib/rules/spellcasting/preparedSlotReplacement';
 interface Props{
  pc:CharacterSheet;spellcasters:SpellcasterProfile[];allowed:boolean;
- onComplete:(selection:WizardSubstitutionSelection)=>void;
+ onComplete:(selection:SlotReplacementSelection)=>void;
 }
-export function WizardSubstitutionPanel({pc,spellcasters,allowed,onComplete}:Props){
- const slots=wizardSubstitutionSlots({...pc,spellcasters});
+export function SlotReplacementPanel({pc,spellcasters,allowed,onComplete}:Props){
+ const slots=slotReplacements({...pc,spellcasters});
  const [selected,setSelected]=useState('');
  const [newName,setNewName]=useState('');
  const key=(s:typeof slots[number])=>JSON.stringify([s.casterIndex,s.rank,s.slotIndex,s.oldName]);
  const slot=slots.find(s=>key(s)===selected);
- if(pc.className!=='Wizard'||pc.wizardThesis!=='Spell Substitution')return null;
+ const rule=slotReplacementRule(pc);
+ if(!rule)return null;
  return <details className="rounded border border-[#7C8CF0]/30 p-2 text-[11px]">
-  <summary className="cursor-pointer text-[#9DB4FF]">Spell Substitution (10 min)</summary>
-  <p className="text-[#9CA3AF] mt-1">Replace one uncast prepared spell. Confirm only after an uninterrupted ten-minute activity; the wizard cannot Refocus during it.</p>
+  <summary className="cursor-pointer text-[#9DB4FF]">{rule.title} (10 min)</summary>
+  <p className="text-[#9CA3AF] mt-1">{rule.text} Confirm only after an uninterrupted ten-minute activity; you cannot Refocus during it.</p>
   {!slots.length?<p className="text-[#9CA3AF] mt-1">No eligible unspent preparation.</p>:<>
    <select value={slot?selected:''} onChange={e=>{setSelected(e.target.value);setNewName('');}} className="w-full mt-1 p-1 rounded bg-[#1A1F2B] border border-white/15">
     <option value="">Choose preparation</option>
