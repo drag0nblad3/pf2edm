@@ -13,7 +13,6 @@ import {actionDisruption} from '../effects/conditionChecks';
 import {reactiveStrikeCandidates} from './legacyReactiveStrike';
 import {saveResponsePossible} from './nativeSaveResponses';
 import {unresolvedDamageReaction} from './damageReactionEligibility';
-import {hasLegacyDynamicEffects} from './combatReadProjection';
 
 const source={id:EXPLODE,kind:'class',name:'Explode'} as const;
 const traits=['fire','inventor','manipulate','unstable'];
@@ -46,7 +45,7 @@ export function explodeIssue(state:readonly Combatant[],actorId:string,targetIds
  const a=state.find(c=>c.id===actorId);
  if(!g||!a||!explodeOwner(state,a,g)||!unstableBinding(state,a,g.turnOwnerId))return 'Requires owned Explode and a functioning equipped or commanded innovation';
  if(combatActionRestrictions(a,{id:EXPLODE,traits}).length||actionDisruption(projectCombatConditions(a),{id:EXPLODE,traits})||a.conditions.some(c=>['Confused','Fleeing','Controlled'].includes(c.name)))return 'Explode manipulation is restricted';
- if(g.legacyDynamicStrike||g.reviewedAuras||g.regeneration?.grants.length||state.some(c=>c.regenerationState||c.compiledEffects?.groups.some(k=>k.auraParent))||hasLegacyDynamicEffects(state))return 'Dynamic encounter authority not migrated';
+ if(g.reviewedAuras||g.regeneration?.grants.length||state.some(c=>c.regenerationState||c.compiledEffects?.groups.some(k=>k.auraParent)))return 'Dynamic encounter authority not migrated';
  if(reactiveStrikeCandidates(a,a,state,'manipulate',(r,p)=>!checkCreatureLine(r,{...a,...p},g.tileMap).blocked).length)return 'Explode needs a manipulation reaction window';
  if(a.mountedOnId||a.mountedRiderId||state.some(c=>c.masterCombatantId===a.id)||unresolvedDamageReaction(state,a.id,false,false))return 'Unsupported inventor damage response';
  const targets=explodeTargets(state,a,g);

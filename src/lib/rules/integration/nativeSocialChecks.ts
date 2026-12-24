@@ -23,7 +23,7 @@ import {skillActionContributions} from '../combat/skillActionContributions';
 import {recallSubjectCheckModifiers,consumeRecallSubjectCheck} from './ancestryRecallRewards';
 import {consumeCriticalCooperation} from '../imports/archetypeGrants';
 import {accompanist,threatDisplay} from './familiarSupport';
-import {commanderBannerFearModifiers} from './commanderBannerAura';
+import {auraSaveModifiers} from './commanderBannerAura';
 import {temporaryMutagenRolledDegree} from './temporaryMutagenSkills';
 import {bardSkillForAction,bestBamboozlingSkill} from './bardFeatures';
 import {resolveSkillAssurance} from '../exploration/medicineFeats';
@@ -91,7 +91,7 @@ export function planSocialCheck(state:readonly Combatant[],actor:Combatant,targe
  if(choice.tapIntoBlood&&(kind!=='demoralize'||choice.assured||choice.performance||tapIntoBloodTradition(actor)!=='primal'))return;
  const skill=choice.tapIntoBlood?'nature':style?.skill?style.skill:choice.assured||kind==='enjoy-the-show'?ordinary:bestBamboozlingSkill(actor,kind,bardSkillForAction(actor,kind,ordinary,!!choice.performance));
  if(choice.performance&&skill!=='performance')return;
- const banner=kind==='demoralize'?commanderBannerFearModifiers(state,target,'will',['fear'],g):[];
+ const banner=kind==='demoralize'?auraSaveModifiers(state,target,'will',['fear'],g):[];
  const dc=kind==='demoralize'?resolveWillDefenseDC(target,'demoralize',banner):kind==='feint'?resolveCombatPerceptionDC(target,actor.id,stanceFeintDefense(target),'deception').dc:10+resolveEffectiveSave(target,'will').total;
  if(!Number.isSafeInteger(dc))return;
  const fixed=choice.assured?resolveSkillAssurance(actor,skill,dc):undefined;

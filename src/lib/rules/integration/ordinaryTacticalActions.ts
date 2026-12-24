@@ -294,7 +294,6 @@ function commonActorReady(actor: Combatant | undefined, g: StrikeGeometry | unde
   return Boolean(
     actor &&
       g &&
-      !g.legacyDynamicStrike &&
       !g.regeneration?.grants.length &&
       g.turnOwnerId === actor.id &&
       !actor.defeated &&

@@ -995,6 +995,12 @@ import {applyCombatDamage} from '../src/lib/rules/integration/combatDamage';
  const dc=actor.classDC!,failed=play(dc-5),pushed=failed.find(c=>c.id===foe.id)!;
  assert.deepEqual([pushed.x,pushed.y],[2,1],'the shortest way out of the logs');
  assert.ok(pushed.currentHp<100&&!pushed.conditions.some(k=>k.name==='Prone'));
+ // An ally's Bless or Runic Weapon does not stop an impulse.
+ for(const aura of [{name:'Bless Aura' as const,durationRounds:10},{name:'Runic Weapon' as const,durationRounds:10}]){
+  const helper={...actor,id:'log-helper',x:0,y:5,conditions:[aura]};
+  const result=routePlayerSaveAbility(initialCombatantSnapshot([actor,foe,helper]),'logs-'+aura.name,actor.id,{kind:'tumbling-lumber',aim},g,{next:()=>0.5});
+  assert.ok(result.kind==='native'&&result.result.status==='completed');
+ }
  const crushed=play(1).find(c=>c.id===foe.id)!;
  assert.ok(crushed.conditions.some(k=>k.name==='Prone')&&crushed.x===2&&crushed.y===2);
  assert.equal(failed.find(c=>c.id===actor.id)!.actionsRemaining,1);

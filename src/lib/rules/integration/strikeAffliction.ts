@@ -83,13 +83,13 @@ export function planStrikeAffliction(a:Combatant,w:WeaponAttack,t:Combatant,g:St
  if(a.side==='pc'){
   // Any ordinary or reaction Strike with the poisoned weapon carries the poison.
   const p=appliedPoisonFor(a,w)??(carriesSimplePoison(w)?{sourceItemId:POISON_WEAPON}:undefined);
-  if(!p||mode!=='ordinary'&&mode!=='reaction'||actionId!=='basic:strike'||g.legacyDynamicStrike||t.side!=='enemy'||t.masterCombatantId||t.companionKind||t.mountedOnId||t.mountedRiderId||
+  if(!p||mode!=='ordinary'&&mode!=='reaction'||actionId!=='basic:strike'||t.side!=='enemy'||t.masterCombatantId||t.companionKind||t.mountedOnId||t.mountedRiderId||
    !Number.isSafeInteger(g.nowSeconds)||g.nowSeconds!<0||persistentAfflictionIssue(t.conditions,t.id))return;
   return {sourceItemId:p.sourceItemId,weaponId:w.id,nowSeconds:g.nowSeconds!};
  }
  const b=sourceFor(a,w);
  if(!b||!ownedStrikeAfflictionWeapon(a,w,g.encounter)||
-    mode!=='reaction'&&(mode!=='ordinary'||g.turnOwnerId!==a.id)||actionId!=='basic:strike'||g.legacyDynamicStrike||
+    mode!=='reaction'&&(mode!=='ordinary'||g.turnOwnerId!==a.id)||actionId!=='basic:strike'||
     t.side!=='pc'||t.masterCombatantId||t.companionKind||t.mountedOnId||t.mountedRiderId||
     !Number.isSafeInteger(g.nowSeconds)||g.nowSeconds!<0||persistentAfflictionIssue(t.conditions,t.id))return;
  return {sourceItemId:b.sourceItemId,weaponId:w.id,nowSeconds:g.nowSeconds!};

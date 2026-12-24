@@ -59,7 +59,7 @@ function readyDefense(a:Combatant,p:Choice){
 }
 export function commanderTacticIssue(state:readonly Combatant[],s:Selection,g:StrikeGeometry|undefined){
  const a=state.find(b=>b.id===s.commanderId);
- if(!g||!a||g.turnOwnerId!==a.id||!owns(a,s.actionId)||!commanderTacticBannerReady(a,s.actionId)||!s.bannerConfirmed||g.legacyDynamicStrike||g.reviewedAuras)return 'Requires the prepared tactic and confirmed visible banner on the Commander’s turn';
+ if(!g||!a||g.turnOwnerId!==a.id||!owns(a,s.actionId)||!commanderTacticBannerReady(a,s.actionId)||!s.bannerConfirmed||g.reviewedAuras)return 'Requires the prepared tactic and confirmed visible banner on the Commander’s turn';
  const traits=definitions.find(d=>d.id===s.actionId)!.traits.action.map(t=>t.id);
  if(combatActionRestrictions(a,{id:s.actionId,traits}).length||a.conditions.some(c=>['Confused','Fleeing','Controlled'].includes(c.name)))return 'Commander cannot signal';
  if(!s.recipients.length||new Set(s.recipients.map(p=>p.recipientId)).size!==s.recipients.length||(s.actionId===STRIKE_HARD||s.actionId===COORDINATING_MANEUVERS)&&s.recipients.length!==1||s.recipients.filter(p=>p.drilled).length>1)return 'Select eligible consenting squadmates';

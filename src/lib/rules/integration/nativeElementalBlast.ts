@@ -1,3 +1,4 @@
+import {projectSpellAuras} from './combatReadProjection';
 import {freeForImpulses} from '../effects/createdArmor';
 import {creatureDistanceFt} from '../combat/gridGeometry';
 import {nextAttackModifiers,spendNextAttackHelp} from '../combat/nextAttack';
@@ -47,7 +48,6 @@ function issue(state:readonly Combatant[],r:ActionRequest,c:BlastActionChoice,g:
   }else if(!move.destination||!waterJunctionPaths(state,t,g).has(move.destination.x+','+move.destination.y))return 'Water junction destination unavailable';
  }
  if(creatureDistanceFt(a,t)>(c.mode==='melee'?5:profile.range)||checkLineAndCover(a.x,a.y,t.x,t.y,g.tileMap).blocked)return 'Impulse target out of reach';
- if(state.some(x=>x.conditions.some(k=>['Bless Aura','Bane Aura','Runic Weapon'].includes(k.name))))return 'Dynamic effect authority not available';
  if(c.criticalJunction!=='skip'&&c.element==='water'&&ownsCriticalBlastJunction(a,c.element)&&splashRecipients(state,t,'criticalSuccess',false,g.tileMap).some(v=>v.id!==t.id&&!v.mergedFamiliar&&!weaponParrySplashImmune(v)&&(v.companionKind==='eidolon'||!!v.masterCombatantId||mayChooseSurvival(v)||!g.defensiveWindows&&attackDamageReactionIssue(state,v,true))))return 'Splash recipient needs supported damage response';
  if(!g.defensiveWindows&&attackDamageReactionIssue(state,t,true))return 'Impulse damage reaction not migrated';
  const line=(reactor:Combatant,p:Pick<Combatant,'x'|'y'|'zFt'>)=>!checkLineAndCover(reactor.x,reactor.y,p.x,p.y,g.tileMap).blocked;
@@ -56,7 +56,7 @@ function issue(state:readonly Combatant[],r:ActionRequest,c:BlastActionChoice,g:
 function plan(state:readonly Combatant[],r:ActionRequest,c:BlastActionChoice,g:StrikeGeometry,random:RandomSource):PlannedAttackOutcome{
  const move=c.movementJunction;
  if(move?.kind==='air'&&move.timing==='before')state=applyAirJunction(state,state.find(a=>a.id===r.actorId)!,move,g)!;
- const a=state.find(a=>a.id===r.actorId)!,t=state.find(a=>a.id===r.targetIds[0])!,profile=blastElements[c.element];
+ const a=projectSpellAuras(state,g.tileMap).find(a=>a.id===r.actorId)!,t=state.find(a=>a.id===r.targetIds[0])!,profile=blastElements[c.element];
  const debit=planCombatActionDebit(state,a.id,c.cost,1);if(!debit)throw Error('Impulse debit unavailable');
  const clock={encounterId:g.encounter.id,round:g.round},junction=availableBlastJunction(a,c.element,c.damageType,c.cost,clock,c.metalType,move?.kind==='air'&&move.timing==='before'?'air':undefined);
  let working=applyCombatActionDebit(state,debit).map(x=>x.id===a.id?settleBlastJunction({...reconcileExtractElement(x),kineticAuraActive:true,conditions:consumeGuidance(x.conditions.filter(k=>k.name!=='Hidden'&&k.name!=='Undetected'))},junction,clock,c.metalType):x);

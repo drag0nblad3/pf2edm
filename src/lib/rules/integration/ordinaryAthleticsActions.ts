@@ -92,7 +92,7 @@ function readManeuver(state:readonly Combatant[],actorId:string,targetId:string,
  const construct=!!actor&&isPrototypeConstruct(actor);
  const owner=construct&&state.find(c=>c.id===actor!.masterCombatantId&&!c.defeated);
  if(construct&&(!owner||!actor!.commandedThisTurn||!isOwnedConstructInnovation(state,owner,actor!)))return;
- if(!g||g.legacyDynamicStrike||g.regeneration?.grants.length||!actor||!target||(actor.side==='enemy')===(target.side==='enemy')||!actsOnOwnerTurn(actor,g.turnOwnerId)||
+ if(!g||g.regeneration?.grants.length||!actor||!target||(actor.side==='enemy')===(target.side==='enemy')||!actsOnOwnerTurn(actor,g.turnOwnerId)||
  actor.defeated||target.defeated||actor.currentHp<=0||target.currentHp<=0||cannotAct(actor)||actor.finisherUsed||hasCondition(actor,'Confused')||hasCondition(actor,'Fleeing')||
  actor.mountedOnId||actor.mountedRiderId||target.mountedOnId||target.mountedRiderId||actor.companionKind&&!construct||target.companionKind||
  state.some(c=>c.masterCombatantId===actor.id&&c.companionKind==='eidolon')||

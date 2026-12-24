@@ -71,7 +71,6 @@ export function validateBasicAction(state:Readonly<Combatant[]>,action:PreparedA
     const regen=geometry?.strike?.regeneration;
     const issue=nativeRegenerationIssue(state,geometry?.encounter.id,regen);
     if(issue||regen?.grants.length&&(!regenerationBasicActionSupported(action.definition)||action.context.actorId!==geometry?.strike?.turnOwnerId))errors.push({code:'regeneration-authority',ruleId:action.definition.id,message:issue??'Action has not been bound to regeneration settlement'});
-    if(geometry?.strike?.legacyDynamicStrike&&action.definition.id!==STRIKE)errors.push({code:'dynamic-strike-only',ruleId:action.definition.id,source:action.definition.source,message:'Dynamic projection authority only admits ordinary Strike'});
     if(action.definition.id===KIP_UP&&(geometry?.strike?.turnOwnerId??geometry?.movementConsequences?.turnOwnerId)!==action.context.actorId)errors.push({code:'not-turn-owner',ruleId:KIP_UP,source:kipUpSource,message:'Kip Up requires your turn'});
     if(openingMoveProfile(action.definition.id)&&(!actor||!openingMoveReady(actor,action.definition.id,geometry?.strike)||action.context.facts['movement.route']!=='resolver'))errors.push({code:'opening-move-unavailable',ruleId:action.definition.id,message:'Requires legal first-action movement from your initiative deed'});
     if(id===TWISTING_TREE_REGRIP&&(!actor||!twistingTreeRegripOwner(actor)||action.costs.length!==0))errors.push({code:'twisting-tree-regrip-unavailable',ruleId:id,message:'Requires an owned free regrip in Arcane Cascade'});

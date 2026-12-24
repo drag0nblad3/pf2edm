@@ -316,7 +316,10 @@ import {publishedMonsterSaveCandidates} from '../src/lib/rules/integration/publi
   const threat={...target,x:2,y:1,hasReactiveStrike:true,reactionAvailable:true};
   const guarded=initialCombatantSnapshot([actor,threat]);
   const defensive={...g,defensiveWindows:true};
-  assert.equal([...publishedMonsterSaveCandidates(guarded,actor.id,'aura-threat',defensive)].some(r=>r.actionId===enemySaveCantripId(placement.id,'Frostbite')),false);
+  const provoking=[...publishedMonsterSaveCandidates(guarded,actor.id,'aura-threat',defensive)].find(r=>r.actionId===enemySaveCantripId(placement.id,'Frostbite'));
+  assert.ok(provoking);
+  const offered=routeNativeDamageRequest(guarded,provoking,defensive,{next:()=>.5});
+  assert.ok(offered?.route.kind==='native'&&offered.route.result.snapshot.pending?.choices.some(c=>c.reactorId===threat.id),JSON.stringify(offered?.route));
  }
 }
 // The enemy native chooser uses active hostile creatures, not only PCs.
