@@ -36,11 +36,11 @@ export interface PlacedSnare {readonly id:string;readonly sourceId:string;readon
  readonly choice?:string;readonly toward?:readonly [number,number];
  /** Sprung, and still working until then. */
  readonly untilSeconds?:number}
-export const SET_SNARE='basic:set-snare',SET_SNARE_FAST='basic:set-snare-fast',SCATTER='basic:scatter-caltrops',DISARM_SNARE='basic:disarm-own-snare';
+export const SET_SNARE='basic:set-snare',SET_SNARE_FAST='basic:set-snare-fast',SCATTER='basic:scatter-caltrops',PRIME_MINE='basic:prime-mine',DISARM_SNARE='basic:disarm-own-snare';
 export const SNARE_PLACE='snare.place',SNARE_REMOVE='snare.disarm',SNARE_SPRUNG='snare.sprung';
 const definition=(id:string,name:string,amount:number,effect:string):ActionDefinition=>({id,source:{id,kind:'basic',name},automation:'automated',traits:{action:[{id:'manipulate'}]},
  costs:[{id:id+':cost',resource:'actions',amount}],target:{min:0,max:0,kind:'self'},effects:[{id:id+':effect',type:effect,data:{}}]});
-export const snareDefinitions:readonly ActionDefinition[]=[definition(SET_SNARE,'Set Snare',3,SNARE_PLACE),definition(SET_SNARE_FAST,'Set Snare',1,SNARE_PLACE),definition(SCATTER,'Scatter Caltrops',1,SNARE_PLACE),definition(DISARM_SNARE,'Disarm Own Snare',1,SNARE_REMOVE)];
+export const snareDefinitions:readonly ActionDefinition[]=[definition(SET_SNARE,'Set Snare',3,SNARE_PLACE),definition(SET_SNARE_FAST,'Set Snare',1,SNARE_PLACE),definition(SCATTER,'Scatter Caltrops',1,SNARE_PLACE),definition(PRIME_MINE,'Prime Mine',2,SNARE_PLACE),definition(DISARM_SNARE,'Disarm Own Snare',1,SNARE_REMOVE)];
 type Board=Pick<CombatEncounterData,'id'|'gridWidth'|'gridHeight'>;
 export type SnareGeometry=Pick<StrikeGeometry,'encounter'|'tileMap'|'turnOwnerId'|'nowSeconds'>;
 
@@ -48,15 +48,17 @@ const owns=(a:Combatant,...names:string[])=>!!a.feats?.some(f=>f.level<=a.level&
 /** Crafting a snare takes a minute, so in a fight only these feats can do it. */
 export const snareSetAction=(a:Combatant):string|undefined=>owns(a,'Lightning Snares')?SET_SNARE_FAST:owns(a,'Quick Snares','Snarecrafter Dedication','Snare Genius')?SET_SNARE:undefined;
 /** The published DC, or the setter's class DC when a feat lets them use it. */
-export const snareDC=(a:Combatant,snare:CompiledSnare)=>snare.save&&owns(a,'Snarecrafter Dedication','Powerful Snares')?Math.max(snare.dc!,a.classDC??0):snare.dc??0;
-/** Caltrops are scattered by anyone; a snare is set by those who can do it in a fight. */
-export const placingAction=(a:Combatant,rule:CompiledSnare)=>rule.scattered?SCATTER:snareSetAction(a);
+export const snareDC=(a:Combatant,snare:CompiledSnare)=>snare.save&&!snare.mine&&owns(a,'Snarecrafter Dedication','Powerful Snares')?Math.max(snare.dc!,a.classDC??0):snare.dc??0;
+/** Caltrops and mines are laid by anyone; a snare is set by those who can do it in a fight. */
+export const placingAction=(a:Combatant,rule:CompiledSnare)=>rule.scattered?SCATTER:rule.mine?PRIME_MINE:snareSetAction(a);
+/** What laying it costs in a fight. */
+export const placingCost=(actionId:string|undefined)=>snareDefinitions.find(d=>d.id===(actionId??SET_SNARE))!.costs[0].amount as number;
 /** The squares it covers. */
 export const snareCells=(s:Pick<PlacedSnare,'x'|'y'|'toward'>,rule:CompiledSnare):{x:number;y:number}[]=>rule.wide?corner(s):[{x:s.x,y:s.y}];
 /** The 10-foot square that this square and the one it points at make up. */
 const corner=({x,y,toward}:Pick<PlacedSnare,'x'|'y'|'toward'>)=>[0,1].flatMap(j=>[0,1].map(i=>({x:x+i*(toward?.[0]??1),y:y+j*(toward?.[1]??1)})));
 /** Whether everyone can see it: it lies in the open, or has already gone off. */
-export const snareInOpen=(s:PlacedSnare)=>s.untilSeconds!==undefined||!!compiledSnare(s.sourceId)?.scattered;
+export const snareInOpen=(s:PlacedSnare)=>s.untilSeconds!==undefined||!!compiledSnare(s.sourceId)?.scattered||!!compiledSnare(s.sourceId)?.mine;
 const catches=(rule:CompiledSnare,c:Pick<Combatant,'size'|'traits'>)=>{
  const rank=creatureSizeRank(c.size);
  return rank>=creatureSizeRank('Small')&&(!rule.largest||rank<=creatureSizeRank(rule.largest))&&(!rule.needs||!!c.traits?.some(t=>t.trim().toLowerCase()===rule.needs));
@@ -110,7 +112,7 @@ export function disarmSnareIssue(state:readonly Combatant[],actorId:string|undef
  const a=state.find(c=>c.id===actorId),acting=actingIssue(a,g,DISARM_SNARE);
  if(!a||acting)return acting;
  const snare=a.snares?.find(s=>s.id===snareId&&s.encounterId===g.encounter.id);
- if(!snare)return 'You can only disarm a snare you set this way';
+ if(!snare||compiledSnare(snare.sourceId)?.mine)return 'You can only disarm a snare you set this way';
  return creatureDistanceFt(a,square(snare.x,snare.y,g.tileMap))>5?'Move next to the snare first':undefined;
 }
 export const setSnareRequest=(id:string,actor:Combatant,itemId:string,x:number,y:number,form:{choice?:string;dx?:number;dy?:number}={}):ActionRequest=>{
@@ -119,7 +121,7 @@ export const setSnareRequest=(id:string,actor:Combatant,itemId:string,x:number,y
 };
 export const disarmSnareRequest=(id:string,actorId:string,snareId:string):ActionRequest=>({id,actorId,actionId:DISARM_SNARE,targetIds:[],choices:{snareId}});
 export function snareFacts(actionId:string,choices:ActionRequest['choices'],facts:Record<string,unknown>){
- if([SET_SNARE,SET_SNARE_FAST,SCATTER,DISARM_SNARE].includes(actionId))for(const k of ['itemId','x','y','snareId','choice','dx','dy'])if(typeof choices?.[k]==='string'||typeof choices?.[k]==='number')facts['snare.'+k]=choices[k];
+ if([SET_SNARE,SET_SNARE_FAST,SCATTER,PRIME_MINE,DISARM_SNARE].includes(actionId))for(const k of ['itemId','x','y','snareId','choice','dx','dy'])if(typeof choices?.[k]==='string'||typeof choices?.[k]==='number')facts['snare.'+k]=choices[k];
 }
 type Facts=Readonly<Record<string,unknown>>;
 const formOf=(f:Facts):SnareForm=>({choice:f['snare.choice'],dx:f['snare.dx'],dy:f['snare.dy']});

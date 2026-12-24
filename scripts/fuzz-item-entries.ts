@@ -5,6 +5,8 @@ import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombat
 import {reviewedOrdinaryDoseStock} from '../src/lib/rules/integration/healingConsumableAdmission';
 import {routeNativeHealingConsumable} from '../src/lib/rules/integration/nativeHealingConsumable';
 import type {StrikeGeometry} from '../src/lib/rules/integration/atomicStrike';
+import {recordResistance} from '../src/lib/rules/integration/timedConsumableEffects';
+import {applyCombatDamage} from '../src/lib/rules/integration/combatDamage';
 import {lookupEquipment} from '../src/lib/equipmentCompendium';
 import type {CompiledEntry,EffectDefinition,RandomSource,StateChange} from '../src/lib/rules/core/contracts';
 import type {Combatant,CombatEncounterData} from '../src/types/pf2e';
@@ -86,4 +88,38 @@ export function checkItemEntry(entry:CompiledEntry,doc:SourceDoc,random:RandomSo
  }
  if(!accepted)gaps.add('never used');
  return {trials:ran,accepted,disrupted:0,gaps:[...gaps],failures};
+}
+
+/** A potion made against one type of damage. It works only once its type is
+ * recorded, resists that type alone, and ends when the printed time is up. */
+export function checkResistancePotion(entry:CompiledEntry,doc:SourceDoc,random:RandomSource,trials=96,expect:{value?:number;seconds?:number}={}):ReactionResult{
+ const out={trials:0,accepted:0,disrupted:0,gaps:[] as string[],failures:[] as string[]},stock=reviewedOrdinaryDoseStock(lookupEquipment(entry.sourceId),'dose',1),text=String(doc.system.description.value);
+ if(!stock)return {...out,gaps:['item has no live stock']};
+ const said=/grants (\d+) resistance against a single damage type for (\d+) hour/.exec(text),listed=/defend against ([a-z, ]+) damage/.exec(text)?.[1].split(/, or |, /)??[],value=expect.value??Number(said?.[1]),seconds=expect.seconds??Number(said?.[2])*3600,all=['acid','cold','electricity','fire','sonic','poison','slashing'],seen=new Set<string>();
+ const encounter={id:'fuzz',name:'Fuzz',gridWidth:9,gridHeight:9,ambientLight:'bright',enemies:[],pcSpawns:[],terrainTiles:[]} as unknown as CombatEncounterData;
+ const geometry={encounter,tileMap:new Map(),lightSources:[],darknessZones:[],round:1,turnOwnerId:'owner',defensiveWindows:true,outcomeWindows:true,nowSeconds:6} as unknown as StrikeGeometry;
+ for(let trial=0;trial<trials;trial++){
+  const type=[...all,undefined][trial%(all.length+1)],legal=!!type&&listed.includes(type),label=entry.sourceId+' #'+trial+' '+(type??'unrecorded')+': ';
+  try{
+   out.trials++;
+   const dose={...stock,...(type?{resists:type}:{})},owner=person({id:'owner',currentHp:300,actionsRemaining:3,freeHands:1,consumables:[dose],heldItemHands:{carry:1},carriedItems:[{id:'carry',name:stock.name,hands:1,drawAllowed:true,consumableId:stock.id}]});
+   const recorded=type?recordResistance([stock],stock.id,type)[0].resists:undefined;
+   if(recorded!==(legal?type:undefined)||type&&legal&&recordResistance([dose],stock.id,'acid')[0].resists!==type)throw Error('records '+recorded);
+   const run=routeNativeHealingConsumable(initialCombatantSnapshot([owner]),'drink-'+trial,'owner','dose',geometry,random);
+   const done=run.kind==='native'&&run.result.status==='completed'?run.result.snapshot.state[0]:undefined;
+   if(!!done!==legal)throw Error(legal?'was refused':'was allowed');
+   seen.add(type??'unrecorded');
+   if(!done)continue;
+   if(done.actionsRemaining!==2||done.consumables![0].usedThisSession!==1)throw Error('was not used up for one action');
+   for(const hit of all){
+    const raw=value+1+Math.floor(random.next()*20),lost=300-applyCombatDamage([done],{targetId:'owner',rawDamage:raw,damageType:hit},'owner',()=>1).state[0].currentHp,want=raw-(hit===type?value:0);
+    if(lost!==want)throw Error(raw+' '+hit+' dealt '+lost+', published '+want);
+   }
+   const left=done.conditions.find(c=>c.sourceId===entry.sourceId)?.expiresAtSeconds;
+   if(left!==6+seconds)throw Error('lasts '+(Number(left)-6)+' seconds, published '+seconds);
+   out.accepted++;
+  }catch(error){out.failures.push(label+(error instanceof Error?error.message:String(error)));}
+ }
+ if(!out.failures.length)out.gaps=[...listed,'poison','unrecorded'].filter(t=>!seen.has(t)).map(t=>'not exercised: '+t);
+ return out;
 }

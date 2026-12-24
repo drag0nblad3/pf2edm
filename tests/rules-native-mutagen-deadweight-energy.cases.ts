@@ -152,10 +152,10 @@ console.log('Deadweight and Energy: eight paid tiers, scoped modifiers, size and
 
 import {quickJumpAvailable} from '../src/lib/rules/combat/jumping';
 {
- // Pinned Leaper's Elixir (Lesser) is OGL-only; the ORC runtime catalog
- // deliberately excludes it. Exercise rejection rather than fabricate a dose.
+ // Leaper's Elixir (Lesser) can be owned, but its text has no compiled effect.
+ // Exercise rejection rather than fabricate a dose.
  const sourceId='equipment:uG3xtNrs26scOVgW';
- assert.equal(lookupEquipment(sourceId),undefined);
+ assert.equal(lookupEquipment(sourceId)?.license,'OGL');
  const item:ConsumableItem={id:'dose:'+sourceId,name:"Leaper's Elixir (Lesser)",equipmentSourceId:sourceId,category:'elixir',quantity:1,usedThisSession:0};
  const actor=owner(item),snapshot=initialCombatantSnapshot([actor]);
  assert.equal(isNativeDrinkConsumable(item),false);
@@ -165,12 +165,10 @@ import {quickJumpAvailable} from '../src/lib/rules/combat/jumping';
  assert.equal(quickJumpAvailable(actor),false);
 }
 {
- // The exact pinned Antivenom Potion is OGL (Troubles in Otari), while the
- // admitted runtime equipment snapshot is ORC-only. No fabricated dose or
- // saved grant may acquire its mechanics; keep positive activation blocked
- // until an independently admitted published source is available.
+ // The Antivenom Potion can be owned, but its text has no compiled effect. No
+ // fabricated dose or saved grant may acquire its mechanics.
  const sourceId='equipment:N3jcmW5XzEJZQVtJ';
- assert.equal(lookupEquipment(sourceId),undefined);
+ assert.equal(lookupEquipment(sourceId)?.license,'OGL');
  const item:ConsumableItem={id:'dose:'+sourceId,name:'Antivenom Potion',equipmentSourceId:sourceId,category:'potion',quantity:1,usedThisSession:0};
  const poison:ConditionInstance={name:'Persistent Damage',damageType:'poison',damageFormula:'1d6',sourceId:'poison'};
  const actor={...owner(item),conditions:[poison]};

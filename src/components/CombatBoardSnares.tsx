@@ -2,7 +2,7 @@ import {useState} from 'react';
 import {buildConsumableInspect} from './InspectOverlay';
 import type {TacticalBoardViewContext} from './TacticalCombatBoard';
 import {compiledSnare,snareChoices} from '../lib/rules/effects/compiledSnares';
-import {disarmSnareIssue,disarmSnareRequest,placingAction,setSnareIssue,setSnareRequest,SET_SNARE} from '../lib/rules/integration/snares';
+import {disarmSnareIssue,disarmSnareRequest,placingAction,placingCost,setSnareIssue,setSnareRequest} from '../lib/rules/integration/snares';
 
 const arrows=[[-1,-1,'↖'],[0,-1,'↑'],[1,-1,'↗'],[-1,0,'←'],[0,0,'•'],[1,0,'→'],[-1,1,'↙'],[0,1,'↓'],[1,1,'↘']] as const;
 const ask={direction:'Which way it points',corner:'Which way its 10-foot square extends',square:'Where it throws'};
@@ -20,7 +20,7 @@ export function CombatBoardSnares({context}:{context:TacticalBoardViewContext}){
  return <div className="space-y-1">
   <div className="text-[10px] font-semibold text-[#9CA3AF]">Snares (tap your own or an adjacent square, then set)</div>
   {stock.map(item=>{
-   const rule=compiledSnare(item.equipmentSourceId)!,choices=snareChoices(rule),form=forms[item.id]??{},cost=(placingAction(actor,rule)??SET_SNARE)===SET_SNARE?3:1;
+   const rule=compiledSnare(item.equipmentSourceId)!,choices=snareChoices(rule),form=forms[item.id]??{},cost=placingCost(placingAction(actor,rule));
    const change=(next:typeof form)=>setForms({...forms,[item.id]:{...form,...next}});
    const issue=inspectedTile?setSnareIssue(storedCombatants,actor.id,item.id,inspectedTile.x,inspectedTile.y,strike,undefined,form):'Tap a square on the map first';
    return <div key={item.id} className="space-y-1">
@@ -36,7 +36,7 @@ export function CombatBoardSnares({context}:{context:TacticalBoardViewContext}){
     </div>}
     <button type="button" {...longPressProps(()=>buildConsumableInspect(item))} disabled={!!issue||!canPay(actor,cost)} className={row}
      onClick={()=>{if(inspectedTile)send(setSnareRequest('board:set-snare:'+crypto.randomUUID(),actor,item.id,inspectedTile.x,inspectedTile.y,form));}}>
-     <span className="truncate">{rule.scattered?'Scatter':'Set'} {item.name} {'◆'.repeat(cost)}</span><span className="font-mono shrink-0">×{item.quantity-item.usedThisSession}</span>
+     <span className="truncate">{rule.scattered?'Scatter':rule.mine?'Prime':'Set'} {item.name} {'◆'.repeat(cost)}</span><span className="font-mono shrink-0">×{item.quantity-item.usedThisSession}</span>
     </button>
     {issue&&<div className="text-[11px] text-[#9CA3AF]">{issue}</div>}
    </div>;

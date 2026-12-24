@@ -31,6 +31,8 @@ const rows=[
   ([,f,value,a,b,n,unit])=>[heal(f),...dose(span(n,unit),save('all',value,plural[a],plural[b]))]],
  ['for the next hour after drinking this elixir, you gain an? \\+([1-9]) item bonus to will saves, or \\+([1-9]) when attempting will saves against fear',
   ([,value,fear])=>dose(3600,save('will',value),save('will',fear,'fear'))],
+ // One type, fixed when it is made; the next sentence lists the types.
+ [`drinking this thick, fortifying potion grants ([1-9][0-9]*) resistance against a single damage type for ${time}`,([,value,n,unit])=>dose(span(n,unit),{kind:'chosen-resistance',damageTypes:[],value:Number(value)})],
  [`you gain fast healing ([1-9][0-9]*) for ${time}`,([,value,n,unit])=>dose(span(n,unit),{kind:'fast-healing',value:Number(value)})],
  ['for the next hour, you gain an? \\+([1-9]) item bonus to perception checks, or \\+([1-9]) when attempting to find secret doors and traps',
   ([,value,hidden])=>dose(3600,{kind:'perception-modifier',type:'item',value:Number(value)},{kind:'perception-modifier',type:'item',value:Number(hidden),finding:'secret-doors-and-traps'})],
@@ -70,6 +72,7 @@ const rows=[
 /** A later sentence that adds to the grants before it, or settles one of them. */
 const riders=[
  ['if you roll a success on a save against fear, you get a critical success instead',(_,{grants})=>grants.push({kind:'save-degree',from:'success',to:'criticalSuccess',traits:['fear']})],
+ ['each potion of resistance is created to defend against (acid), (cold), (electricity), (fire), or (sonic) damage (?:and is called|\\(and is called) a lesser potion of fire resistance or the like\\)?',([,...types],{grants})=>grants[0].kind==='chosen-resistance'&&!grants[0].damageTypes.length&&!!grants[0].damageTypes.push(...types)],
  [`(?:these effects|these benefits) last for ${time}`,([,n,unit],data)=>data.seconds===0&&(data.seconds=span(n,unit))],
  ["as usual being concealed when your position is still obvious, you can't use this concealment to hide or sneak",(_,{grants})=>settle(grants,'concealed',{hide:false})],
  ["unlike with an antiplague, this suppressant isn't long-lasting enough to apply to a daily save against the progression of a disease, curse, or other long-lasting affliction",(_,{grants})=>settle(grants,'save-modifier',{dailySaves:false})],

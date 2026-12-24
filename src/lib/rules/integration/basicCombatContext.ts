@@ -51,7 +51,7 @@ import {SUSTAIN_TERRAIN} from './terrainSustain';
 import {isApplyPoison} from './injuryPoison';
 import {snareFacts} from './snares';
 import {ACTIVATE_AFFIXED} from './affixedArmorActivation';
-import {APPLY_COATING} from './itemCoating';
+import {isApplyCoating} from './itemCoating';
 import {isAmmunitionActivation} from './ammunitionActivation';
 import {STAGGERING_FIRE} from './staggeringFire';
 import {ELBOW_BREAKER} from './wrestlerElbowBreaker';
@@ -218,7 +218,7 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
     if(d.id===SUSTAIN_TERRAIN&&typeof r.choices?.grantId==='string')for(const key of ['grantId','to','asks'])if(r.choices[key]!==undefined)facts['sustain.'+key]=r.choices[key];
     if(d.id===ACTIVATE_AFFIXED&&r.choices?.itemId!==undefined){facts['affixed.itemId']=r.choices.itemId;if(r.choices.material!==undefined)facts['affixed.material']=r.choices.material;}
     if(isAmmunitionActivation(d.id))for(const key of ['itemId','weaponId'])if(r.choices?.[key]!==undefined)facts['ammunition.'+key]=r.choices[key];
-    if(d.id===APPLY_COATING)for(const key of ['itemId','ownerId','weaponId'])if(r.choices?.[key]!==undefined)facts['coating.'+key]=r.choices[key];
+    if(isApplyCoating(d.id))for(const key of ['itemId','ownerId','weaponId'])if(r.choices?.[key]!==undefined)facts['coating.'+key]=r.choices[key];
     if(isApplyPoison(d.id)){if(typeof r.choices?.itemId==='string')facts['poison.itemId']=r.choices.itemId;if(typeof r.choices?.weaponId==='string')facts['poison.weaponId']=r.choices.weaponId;}
     if(d.id===SCAMPER||d.id===MONSTER_SCAMPER){
       if(typeof r.choices?.x==='number')facts['scamper.x']=r.choices.x;
@@ -259,7 +259,7 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
       if(r.choices?.upheaval!==undefined)facts['activity.upheaval']=r.choices.upheaval;
       if(r.choices?.stunningBlows===true)facts['activity.stunningBlows']=true;
       if(r.choices?.stumblingFeint===true)facts['activity.stumblingFeint']=true;
-      if(paired==='published-strike-series'&&r.choices?.stepTargetIds!==undefined)facts['activity.stepTargets']=r.choices.stepTargetIds;
+      if((paired==='published-strike-series'||paired==='published-flurry')&&r.choices?.stepTargetIds!==undefined)facts['activity.stepTargets']=r.choices.stepTargetIds;
       facts['trait.flourishAvailable']=!!actorFor(state,r.actorId)&&!actorFor(state,r.actorId)?.flourishUsed;
       facts['trait.inEncounter']=true;
     }

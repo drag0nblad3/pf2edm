@@ -16,6 +16,8 @@ import type {RuleSnapshot} from '../lib/rules/core/transactions';
 import type {GroundGeometry} from '../lib/rules/integration/groundMovement';
 import {SeededRandom} from '../lib/rules/core/transactionSupport';
 import {isCompiledEffectSpellAction,resumeCompiledEffectSpell} from '../lib/rules/integration/atomicSpellEffect';
+import {routeNativeSpellgun,spellgunIssue} from '../lib/rules/integration/nativeSpellgun';
+import {compiledSpellgun} from '../lib/rules/effects/compiledSpellguns';
 import {routeNativeBomb,type BombChoice} from '../lib/rules/integration/nativeBomb';
 import {routePlayerSaveAbility,type PlayerSaveChoice} from '../lib/rules/integration/playerSaveAbilities';
 import {isAlchemistInfusion} from '../lib/rules/integration/boardConsumableActions';
@@ -85,6 +87,19 @@ export function createNativeDamageRoutes({activeCombatant,turnOwner,combatantSna
     if(route.kind==='unsupported')return false;
     publishNativeActivity(route.result);return true;
  };
+ /** Shoot a spellgun; a string says why it cannot be shot. */
+ const tryFireSpellgun=(itemId:string,targetId:string|undefined,night?:boolean):string|undefined=>{
+    const g=boardStrikeGeometry().strike,item=activeCombatant?.consumables?.find(i=>i.id===itemId);
+    if(!g||!activeCombatant||!item||blocked())return 'Finish the current choice first';
+    const reason=spellgunIssue(combatantSnapshot.state,activeCombatant.id,targetId,itemId,g);
+    if(reason||!targetId)return reason;
+    if(compiledSpellgun(item.equipmentSourceId)?.night&&night===undefined&&setBoardChoice){setBoardChoice({title:item.name,text:'Moonlight is stronger at night. Is it night?',options:[{label:'Night'},{label:'Any other time'}],onPick:i=>{const late=tryFireSpellgun(itemId,targetId,i===0);if(late)setPilotError(late);}});return;}
+    const route=routeNativeSpellgun(combatantSnapshot,'board:spellgun:'+(++pilotSequence.current),activeCombatant.id,targetId,{itemId,...(night?{night}:{})},g,new SeededRandom(Math.floor(Math.random()*0x100000000)));
+    if(route.kind==='unsupported')return route.reason;
+    const pc=activeCombatant.sourceCharacterId;
+    if(publishNativeActivity(route.result)&&route.result.status==='completed'&&pc)setConsumablesUsedByPc(prev=>({...prev,[pc]:[...(prev[pc]??[]),item.name]}));
+    return;
+ };
  const tryNativeDamageItem=(itemId:string,targetId:string)=>{
     const g=boardStrikeGeometry().strike;if(!g||!activeCombatant||blocked())return false;
     const route=routeNativeAuthoredDamageItem(combatantSnapshot,'board:item:'+(++pilotSequence.current),activeCombatant.id,targetId,itemId,g,new SeededRandom(Math.floor(Math.random()*0x100000000)));
@@ -129,7 +144,7 @@ export function createNativeDamageRoutes({activeCombatant,turnOwner,combatantSna
     if(native?.route.kind!=='native')return false;
     return publishNativeActivity(native.route.result);
  };
- return {tryNativeBomb,tryNativeAbility,tryNativeBlast,tryNativeForceFling,tryNativeThunderousStrike,tryNativeForceFang,tryNativeDamageItem,tryNativeHealingItem,tryNativeDamageFeat,tryNativeMonsterAbility};
+ return {tryFireSpellgun,tryNativeBomb,tryNativeAbility,tryNativeBlast,tryNativeForceFling,tryNativeThunderousStrike,tryNativeForceFang,tryNativeDamageItem,tryNativeHealingItem,tryNativeDamageFeat,tryNativeMonsterAbility};
 }
 
 /** Reconstruct only known native binders from the original committed state

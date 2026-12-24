@@ -76,7 +76,7 @@ export function hasAlchemicalSciences(a:{className?:string;subclass?:string;play
   !isDniFeat('Alchemical Sciences Methodology',ALCHEMICAL_SCIENCES)&&!isDniFeat('Quick Tincture',QUICK_TINCTURE);
 }
 export function tinctureFormulaEligible(r:EquipmentRecord,maxLevel:number):boolean{
- return r.rm&&r.ra==='common'&&['ORC','OGL'].includes(r.license)&&r.l<=maxLevel&&r.t.includes('alchemical')&&
+ return r.ra==='common'&&['ORC','OGL'].includes(r.license)&&r.l<=maxLevel&&r.t.includes('alchemical')&&
   !r.t.includes('infused')&&(r.t.includes('elixir')||r.category==='tool'||r.t.includes('tool')||!!reviewedLightTincture(r));
 }
 /** Use the existing item projection, not a parallel consumable implementation. */
@@ -189,9 +189,9 @@ export function alchemicalItemByName(name: string): AlchemicalItem | undefined {
   return r ? alchemicalItemFromRecord(r) : undefined;
 }
 
-/** Common Remaster alchemical consumables of the given kind, lowest level first. */
+/** Common alchemical consumables of the given kind, lowest level first. */
 export function commonFormulas(kind: FieldFormulaKind | 'any', maxLevel: number): EquipmentRecord[] {
-  return searchEquipment({ maxLevel, commonOnly: true }).filter(r => r.rm && r.t.includes('alchemical') && r.t.includes('consumable') && !r.t.includes('infused') &&
+  return searchEquipment({ maxLevel, commonOnly: true }).filter(r => r.t.includes('alchemical') && r.t.includes('consumable') && !r.t.includes('infused') &&
     (kind === 'any' ? ['bomb', 'elixir', 'mutagen', 'poison'].some(t => r.t.includes(t))
       : kind === 'healing-elixir' ? r.t.includes('elixir') && r.t.includes('healing') : r.t.includes(kind)))
     .sort((a, b) => a.l - b.l || a.n.localeCompare(b.n));
@@ -231,7 +231,7 @@ export function defaultFormulaBook(field: ResearchFieldName, level: number): { f
 /** The highest type of a formula family the alchemist can make at their level. */
 export function bestItemForFormula(formula: string, level: number): AlchemicalItem | undefined {
   const fam = norm(family(formula));
-  const options = searchEquipment({ maxLevel: level }).filter(r => r.rm && norm(family(r.n)) === fam && r.t.includes('alchemical') && r.t.includes('consumable'))
+  const options = searchEquipment({ maxLevel: level }).filter(r => norm(family(r.n)) === fam && r.t.includes('alchemical') && r.t.includes('consumable'))
     .sort((a, b) => b.l - a.l);
   for (const r of options) { const item = alchemicalItemFromRecord(r); if (item) return item; }
   return undefined;

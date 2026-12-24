@@ -1,7 +1,9 @@
 import type {CharacterSheet} from '../src/types/pf2e';
 import {lookupCompendiumFeat} from '../src/lib/pf2eRulesCompendium';
 import assert from 'node:assert/strict';
-import {searchEquipment,lookupEquipmentByName,lookupEquipment,offeredEquipmentNamed} from '../src/lib/equipmentCompendium';
+import {searchEquipment,lookupEquipmentByName,lookupEquipment,lookupEquipmentSourceMechanics,offeredEquipmentNamed} from '../src/lib/equipmentCompendium';
+import {ADVENTURERS_KIT} from '../src/data/campaigns/adventurersKit';
+import {equipmentExclusion,removedRule,replacedByOrc} from '../scripts/equipment-admission.mjs';
 import {isDniCompendiumEquipment} from '../src/lib/compendium/contentDni';
 import {memoizeText} from '../src/lib/textKeys';
 const sword=lookupEquipmentByName('Longsword')!;
@@ -24,6 +26,21 @@ assert.ok(searchEquipment({includeDni:true}).length>4000);
  assert.deepEqual(searchEquipment().map(e=>e.id),first);
  let calls=0;const upper=memoizeText(s=>{calls++;return s.toUpperCase();});
  assert.deepEqual([upper('a'),upper('a'),upper('b')],['A','A','B']);assert.equal(calls,2);
+}
+for(const name of ['Serpent Oil (Lesser)','Beetle Gel','Oil of Dynamism','Oil of Ownership (Lesser)','Oil of Corpse Restoration','Obfuscation Oil'])assert.equal(offeredEquipmentNamed(name).length,0,name);
+// OGL items are offered unless an ORC item took over or a removed rule is needed.
+{
+ const orc=new Set(searchEquipment({includeDni:true}).filter(e=>e.license==='ORC').map(e=>e.id));
+ for(const name of ['Ghost Oil','Repeating Crossbow','Potion of Fire Resistance (Moderate)'])assert.equal(lookupEquipmentByName(name)?.license,'OGL',name);
+ for(const [old,now] of replacedByOrc){assert.equal(lookupEquipment('equipment:'+old),undefined,old);assert.ok(orc.has('equipment:'+now),now);}
+ for(const id of removedRule.keys())assert.equal(lookupEquipment('equipment:'+id),undefined,id);
+ assert.equal(equipmentExclusion('anything',undefined),'license');
+ // Every record keeps the mechanics its archive entry has.
+ assert.ok(searchEquipment({includeDni:true}).every(e=>e.id.startsWith('equipment:')===false||e.id===ADVENTURERS_KIT.id||lookupEquipmentSourceMechanics(e.id)),'a facts shard is not loaded');
+ // Base gear: OGL additions never displace an ORC choice.
+ assert.ok(WEAPON_CATALOG.some(w=>w.name==='Throwing Knife')&&ARMOR_CATALOG.some(a=>a.name==='Armored Cloak'));
+ for(const row of [...WEAPON_CATALOG,...ARMOR_CATALOG,...SHIELD_CATALOG]){const e=row.sourceId?lookupEquipment(row.sourceId):undefined;
+  if(e?.license==='OGL')assert.ok(!searchEquipment({type:e.type,maxLevel:0,commonOnly:true}).some(o=>o.license==='ORC'&&o.baseItem===e.baseItem&&!o.t.includes('magical')&&o.n===e.n),e.n);}
 }
 console.log('Equipment catalog tests passed');
 

@@ -21,6 +21,17 @@ function read(entry:CompiledEntry):[string,Inscription][]{
 }
 const inscriptions=new Map(itemEntries.flatMap(read));
 export const inscriptionOf=(sourceId:string|undefined):Inscription|undefined=>sourceId===undefined?undefined:inscriptions.get(sourceId);
+export const SPELL_CARDS='item.spell-cards';
+/** A deck whose cards each cast one cantrip, with the deck's own statistics. */
+export interface SpellCards {readonly cards:number;readonly holds:'one-cantrip'|'each-cantrip';readonly rank:number;readonly dc:number;readonly attack:number;readonly traits:readonly string[]}
+const decks=new Map(itemEntries.flatMap((entry):[string,SpellCards][]=>{
+ const [action]=entry.actions,[effect]=action?.effects??[];
+ if(effect?.type!==SPELL_CARDS)return [];
+ const d=effect.data as unknown as SpellCards;
+ if(!['one-cantrip','each-cantrip'].includes(d.holds)||[d.cards,d.rank,d.dc,d.attack].some(n=>!Number.isSafeInteger(n)||n<1)||entry.resources[0]?.max!==d.cards)throw Error('Unsupported compiled deck: '+entry.sourceId);
+ return [[entry.sourceId,{...d,traits:['manipulate']}]];
+}));
+export const spellCards=(sourceId:string|undefined):SpellCards|undefined=>sourceId===undefined?undefined:decks.get(sourceId);
 /** The blank scroll of each rank. */
 export const scrollOfRank=(rank:number):string|undefined=>[...inscriptions].find(([,i])=>!i.daily&&i.rank===rank)?.[0];
 

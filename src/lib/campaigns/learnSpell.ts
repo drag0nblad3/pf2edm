@@ -76,7 +76,7 @@ function mayRetry(pc:CharacterSheet,sourceId:string,skill:SkillKey,c?:CampaignSt
 }
 function choicesFor(pc:CharacterSheet,b:NonNullable<ReturnType<typeof book>>,c?:CampaignState):LearningOption[]{
  const known=new Set(b.caster.spells.map(s=>normalizeRulesName(s.name)));
- return listCompendiumSpells(s=>s.rm===1&&!!s.sourceId?.startsWith('spells:')&&(s.tr.includes(b.caster.tradition)||dragonArcanaAccess(pc,b.caster,s))&&!s.fo&&!s.t.includes('focus')&&(!s.ra||s.ra==='common')&&s.r>=0&&s.r<=Math.min(b.highest,4)&&!known.has(normalizeRulesName(s.n))&&mayRetry(pc,s.sourceId!,b.skill,c))
+ return listCompendiumSpells(s=>!!s.sourceId?.startsWith('spells:')&&(s.tr.includes(b.caster.tradition)||dragonArcanaAccess(pc,b.caster,s))&&!s.fo&&!s.t.includes('focus')&&(!s.ra||s.ra==='common')&&s.r>=0&&s.r<=Math.min(b.highest,4)&&!known.has(normalizeRulesName(s.n))&&mayRetry(pc,s.sourceId!,b.skill,c))
  .flatMap(s=>{const material=learnSpellMaterials(s.r);return material?[{sourceId:s.sourceId!,name:s.n,rank:s.r,...material}]:[];})
  .sort((a,b)=>a.rank-b.rank||a.name.localeCompare(b.name));
 }

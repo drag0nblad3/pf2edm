@@ -19,7 +19,7 @@ import {spellCasts} from '../scripts/entry-spell-casts';
 import {savePenaltyCases,severalTargetSpellCases} from './several-target-spells.cases';
 import {publishedSpellRuleCases,timedSpellCases} from './published-spell-rules.cases';
 import {linkedEffect} from '../scripts/fuzz-dose-grants';
-import {checkItemEntry} from '../scripts/fuzz-item-entries';
+import {checkItemEntry,checkResistancePotion} from '../scripts/fuzz-item-entries';
 import {checkCreatureBlock,checkDefenseEntry} from '../scripts/fuzz-defense-entries';
 import {lookupCreature} from '../src/lib/bestiary';
 import {afflictionStrikeEffects,publishedAffliction} from '../src/lib/rules/imports/publishedAfflictions';
@@ -33,7 +33,9 @@ import {checkManeuverEntry,publishedManeuver} from '../scripts/fuzz-maneuver-ent
 import {checkSnareEntry,publishedSnare} from '../scripts/fuzz-snare-entries';
 import {checkMovementTalisman,checkSurvivalTalisman} from '../scripts/fuzz-armor-talisman-entries';
 import {checkItemActivity} from '../scripts/fuzz-item-activities';
-import {checkInscriptionEntry,printedInscription} from '../scripts/fuzz-inscription-entries';
+import {checkAfterCastEntry,checkSeriesEntry,publishedSeries} from '../scripts/fuzz-creature-strikes';
+import {checkSpellgunEntry} from '../scripts/fuzz-spellgun-entries';
+import {checkDeckEntry,checkInscriptionEntry,printedInscription} from '../scripts/fuzz-inscription-entries';
 import {INSCRIBED_SPELL} from '../src/lib/rules/effects/inscribedItems';
 import {checkAmmunitionEntry} from '../scripts/fuzz-ammunition-entries';
 import {checkLastingTalisman,type PinnedLasting} from '../scripts/fuzz-lasting-talisman-entries';
@@ -369,6 +371,20 @@ for(const [id,change] of [['equipment:T1iRa7JuHAKqQNjd',{push:20}],['equipment:c
  assert.notEqual(checkSnareEntry(snare,text,rng(),60,{...table,degrees:table.degrees.map((d,i)=>i===3?{...d,...change}:d)}).failures.length,0,id);
 }
 
+// Mines, spellguns, cantrip decks and once-per-turn Strikes: a wrong number is caught.
+{
+ const doc=(id:string)=>docs.flatMap(x=>[x,...x.items??[]]).find(x=>x.id===id)!,mine='equipment:7e57yUVtRgYLOFwT',table=publishedSnare(doc(mine))!;
+ assert.deepEqual([checkSnareEntry(armored(mine),doc(mine),rng(),200).failures,checkSnareEntry(armored(mine),doc(mine),rng(),60,{...table,dc:16}).failures.length>0],[[],true]);
+ for(const [id,change] of [['equipment:6UoPcaXO70MNyU6W',{burning:false}],['equipment:7VjM9vjBMxhukiTf',{silver:false}],['equipment:0rxTsnAGYWYaQaMl',{dice:{count:9,sides:6,lasting:false,type:'bludgeoning'}}],['equipment:vjwdfXDWSe7L3zwl',{range:60}]] as const)
+  assert.deepEqual([checkSpellgunEntry(armored(id),doc(id),rng(),120).failures,checkSpellgunEntry(armored(id),doc(id),rng(),120,change).failures.length>0],[[],true],id);
+ const pack='equipment:tLa4bewBhyqzi6Ow';
+ assert.deepEqual(checkDeckEntry(armored(pack),doc(pack),rng(),32).failures,[]);
+ for(const change of [{dc:16},{attack:6},{cards:6}])assert.ok(checkDeckEntry(armored(pack),doc(pack),rng(),32,change).failures.length,JSON.stringify(change));
+ const tug='pathfinder-monster-core-2:iUa0h6JPrGosE7qi/item:UV7kZXo4HzANJZvK',kicks='pathfinder-monster-core-2:ko19XnS66DM8Pjr9/item:m28qbb8336wXcWVN',live=(id:string)=>(runtimeFile as unknown as CompiledEntry[]).find(e=>e.sourceId===id)!;
+ assert.deepEqual([checkAfterCastEntry(live(tug),doc(tug),rng(),32).failures,checkAfterCastEntry(live(tug),doc(tug),rng(),32,{count:2,sides:4,type:'mental'}).failures.length>0],[[],true]);
+ assert.deepEqual([checkSeriesEntry(live(kicks),doc(kicks),rng(),16).failures,checkSeriesEntry(live(kicks),doc(kicks),rng(),16,{...publishedSeries(doc(kicks)),quick:undefined}).failures.length>0],[[],true]);
+}
+
 // Grab, Knockdown and Push: a wrong maneuver, cost or distance is caught on the board.
 {
  const id='pathfinder-monster-core-2:BV71Dm2SSAObPp0W/item:B3ruyvS6l8vioWPg',d=docs.flatMap(x=>[x,...x.items??[]]).find(x=>x.id===id)!,live=(runtimeFile as unknown as CompiledEntry[]).find(e=>e.sourceId===id)!,real=publishedManeuver(d);
@@ -550,6 +566,17 @@ assert.throws(()=>sourcePredicate([{gte:['a',1]}],new Set()),/No oracle/);
   assert.ok(run({daily:!said.daily}),item.name+' daily');
   if(said.spell)assert.ok(run({spell:'Breathe Fire'}),item.name+' spell');
   assert.ok(run({burn:said.burn?said.burn.replace(/^\d/,'9'):'1d6 fire'}),item.name+' persistent damage');
+ }
+}
+// Potions of Resistance: how much, against what and for how long.
+{
+ const live=runtime.filter(e=>(e.actions[0]?.effects[0]?.data.grants as {kind?:string}[]|undefined)?.[0]?.kind==='chosen-resistance');
+ assert.equal(live.length,3);
+ for(const e of live){
+  const item=docs.find(d=>d.id===e.sourceId)!,run=(expect:{value?:number;seconds?:number}={},text=item)=>checkResistancePotion(e,text,rng(),48,expect);
+  assert.deepEqual([run().failures,run().gaps],[[],[]],item.name);
+  assert.ok(run({value:7}).failures.length&&run({seconds:600}).failures.length,item.name+' strength and time');
+  assert.ok(run({},{...item,system:{...item.system,description:{value:String(item.system.description.value).replace('acid, cold','poison, cold')}}}).failures.length,item.name+' types');
  }
 }
 battleFormCases(runtime,docs,rng);

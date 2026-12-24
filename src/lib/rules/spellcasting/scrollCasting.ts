@@ -3,6 +3,7 @@ import {dragonArcanaAccess} from './dragonArcana';
 import {inscriptionOf,scrollOfRank} from '../effects/inscribedItems';
 import type {Combatant,ConsumableItem,InventoryItemEntry,SpellEntry} from '../../../types/pf2e';
 import type {CasterLike,CastOption} from './castOptions';
+import {deckCantrips} from './itemSpellActivation';
 import {lookupEquipment} from '../../equipmentCompendium';
 import {listCompendiumSpells,lookupCompendiumSpell,normalizeRulesName} from '../../pf2eRulesCompendium';
 import {isDniCompendiumSpell} from '../../compendium/contentDni';
@@ -48,10 +49,14 @@ export function wandInscription(item:Pick<InventoryItemEntry,'equipmentSourceId'
  const wand=inscriptionOf(item.equipmentSourceId),spell=wand?.daily?inscribable(wand.spell??item.madeFor,wand.rank):undefined;
  return wand&&spell?{equipmentSourceId:item.equipmentSourceId!,sourceId:spell.sourceId,name:spell.n,rank:wand.rank}:undefined;
 }
-/** A wand whose spell has not been recorded yet. */
-export const needsWandSpell=(item:InventoryItemEntry):boolean=>{const wand=inscriptionOf(item.equipmentSourceId);return !!wand?.daily&&!wand.spell&&!wandInscription(item);};
-/** Every spell this wand could have been made with. */
+/** The cantrip on every card of this deck. */
+export const deckInscription=(item:Pick<InventoryItemEntry,'equipmentSourceId'|'madeFor'>):string|undefined=>deckCantrips(item.equipmentSourceId).find(s=>s===item.madeFor);
+/** A wand or deck whose spell has not been recorded yet. */
+export const needsWandSpell=(item:InventoryItemEntry):boolean=>{if(deckCantrips(item.equipmentSourceId).length)return !deckInscription(item);const wand=inscriptionOf(item.equipmentSourceId);return !!wand?.daily&&!wand.spell&&!wandInscription(item);};
+/** Every spell this wand or deck could have been made with. */
 export function wandSpellChoices(item:InventoryItemEntry):string[]{
+ const cards=deckCantrips(item.equipmentSourceId);
+ if(cards.length)return deckInscription(item)?[]:cards.sort((a,b)=>a.localeCompare(b));
  const rank=needsWandSpell(item)?inscriptionOf(item.equipmentSourceId)!.rank:0;
  return rank?[...new Set(listCompendiumSpells().flatMap(s=>inscribable(s.n,rank)?.n??[]))].sort((a,b)=>a.localeCompare(b)):[];
 }

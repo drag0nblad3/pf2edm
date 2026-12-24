@@ -95,7 +95,7 @@ export function parseItemEffects(text,{flavor=[],unplayed:reviewed=[]}={}){
  const mutagen=reviewed.length?undefined:parseMutagen(text,flavor);
  if(mutagen)return {effects:[{id:'mutagen',type:'item.mutagen',data:{target:'drinker',...mutagen}}],unplayed:[]};
  const whole=flavor.length||reviewed.length?undefined:coatingEffects(normal(text));
- if(whole)return {effects:whole,unplayed:[]};
+ if(whole)return {effects:whole.filter(e=>!e.unplayed),unplayed:whole.flatMap(e=>e.unplayed??[])};
  const unused=new Set([...flavor,...reviewed]),effects=[],unplayed=[];
  const keep=part=>part.unplayed?unplayed.push(part.unplayed):effects.push(part);
  for(const sentence of sentences(text)){
@@ -109,7 +109,7 @@ export function parseItemEffects(text,{flavor=[],unplayed:reviewed=[]}={}){
   }
  }
  // A length or amount that no sentence stated leaves the item uncompiled.
- return unused.size||!effects.length||effects.some(e=>e.data.seconds===0&&e.type==='item.timed-effect'||e.data.grants?.some(g=>g.kind==='retaliation'&&!g.formula))?undefined:{effects,unplayed};
+ return unused.size||!effects.length||effects.some(e=>e.data.seconds===0&&e.type==='item.timed-effect'||e.data.grants?.some(g=>g.kind==='retaliation'&&!g.formula||g.kind==='chosen-resistance'&&!g.damageTypes.length))?undefined:{effects,unplayed};
 }
 /** An item that states facts rather than an activity: a bomb's Strike, a
  * rune's grant, a light or a piece of ammunition. The whole text or nothing, as above.

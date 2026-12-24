@@ -16,6 +16,8 @@ export interface StrikeSeries {
  count:'each'|'one';
  /** `deferred`: the penalty grows only once every Strike is made, each at another creature. */
  timing:'sequential'|'deferred';
+ /** Only while it is not flying: in the air it would fall afterwards. */
+ grounded?:true;
 }
 const stem=(s:string)=>s.toLowerCase().replace(/s$/,'');
 /** The Strike a text means: "claw" is the one named Claw or Claws. */
@@ -33,8 +35,9 @@ function agrees(series:StrikeSeries|undefined,rules:readonly Rule[]){
  return toggle.key==='RollOption'&&toggle.toggleable===true&&modifiers.every(m=>m.key==='FlatModifier'&&m.value===series.penalty&&JSON.stringify(m.predicate)===JSON.stringify([toggle.option]))&&
   JSON.stringify(modifiers.map(m=>m.selector).sort())===JSON.stringify([...new Set(series.weapons.map(slug))].sort())?series:undefined;
 }
-export const readStrikeSeries=(text:string,strikes:readonly string[],rules:readonly unknown[]=[])=>agrees(readSeries(text,strikes),rules as readonly Rule[]);
-function readSeries(text:string,strikes:readonly string[]):StrikeSeries|undefined{
+/** `melee` names the Strikes that are never thrown or shot. */
+export const readStrikeSeries=(text:string,strikes:readonly string[],rules:readonly unknown[]=[],melee:readonly string[]=[])=>agrees(readSeries(text,strikes,melee),rules as readonly Rule[]);
+function readSeries(text:string,strikes:readonly string[],melee:readonly string[]):StrikeSeries|undefined{
  const s=text.replace(/\s+/g,' ').replace(/[–—−]/g,'-').trim();
  // "Makes two claw Strikes and one tail Strike in any order."
  const mixed=new RegExp('^(?:'+who+') makes? ((?:'+n+' [\\w ]+? strikes?(?:,? and |, )?)+) in any order\\.$','i').exec(s);
@@ -48,6 +51,12 @@ function readSeries(text:string,strikes:readonly string[]):StrikeSeries|undefine
  if(same){
   const weapons=repeated(named(same[2],strikes),COUNT[same[1]]);
   return weapons&&weapons.length>1?{weapons,min:weapons.length,penalty:0,count:'each',timing:'sequential'}:undefined;
+ }
+ // "Makes two melee Strikes", with the only one it has; "makes two wing Strikes, then falls if it's flying".
+ const quick=new RegExp('^(?:'+who+') makes (two) ([\\w ]+?) Strikes(?:\\. (?:'+who+") applies their multiple attack penalty to these Strikes normally\\.|(, then falls if it['’]s flying\\. It can['’]t Fly until the end of its turn\\.))$").exec(s);
+ if(quick){
+  const weapons=repeated(quick[2]==='melee'?melee.length===1?melee[0]:undefined:named(quick[2],strikes),2);
+  return weapons&&{weapons,min:2,penalty:0,count:'each',timing:'sequential',...(quick[3]?{grounded:true as const}:{})};
  }
  const later="(?:, but|,? and) (?:the|its|their) (?:multiple attack )?penalty doesn['’]t increase until after [^.]+\\.";
  const mapEach=new RegExp('^(?:These|Both|All) (?:(?:four )?(?:attacks|Strikes) )?(?:all |both )?count toward '+map+'multiple attack penalty'+later+'$');
@@ -88,4 +97,11 @@ export function readSpellSlots(items:readonly SourceDoc[]):SpellSlots|undefined{
   return i.type==='spell'&&id&&at?.value===entry.sourceId&&(at.heightenedLevel??i.system.level?.value)===rank&&!i.system.traits?.value?.includes('cantrip')?[{name:i.name,itemId:i.sourceId,spellSourceId:'spells:'+id}]:[];
  });
  return spells.length?{entryId:entry.sourceId,rank,count:count!,dc:spelldc.dc,attack:spelldc.value,tradition:tradition.value,spells}:undefined;
+}
+
+/** Extra damage on a Strike made right after casting a spell (Addling Strike).
+ * Foundry's own die must be the one the sentence states. */
+export function readAfterCast(text:string,rules:readonly unknown[]):{formula:string;type:string;trait:string}|undefined{
+ const said=/^Requirements The [\w' -]+['’]s most recent action was to Cast a Spell Effect The [\w' -]+ Strikes\. This Strike gains the ([a-z]+) trait and deals an additional (\d)(d\d+) ([a-z]+) damage\.$/.exec(text.replace(/\s+/g,' ').trim()),dice=rules.filter(r=>(r as {key?:unknown}).key==='DamageDice') as {diceNumber?:unknown;dieSize?:unknown;damageType?:unknown}[];
+ return said&&dice.length===1&&dice[0].diceNumber===Number(said[2])&&dice[0].dieSize===said[3]&&dice[0].damageType===said[4]?{formula:said[2]+said[3],type:said[4],trait:said[1]}:undefined;
 }

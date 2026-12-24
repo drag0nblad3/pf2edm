@@ -318,6 +318,8 @@ export interface ConditionInstance {
   applicationId?: string;
   /** The creature type of a bane oil on this weapon. */
   baneType?: import('../../lib/rules/integration/propertyRuneCatalog').BaneType;
+  /** The damage type of the Potion of Resistance that was drunk. */
+  resists?: string;
   /** The precious material an alloy orb gives this weapon. */
   weaponMaterial?: import('../../lib/rules/effects/compiledTalismans').PreciousMetal;
   /** Source-reviewed grant removable by its recipient's one-action Interact.

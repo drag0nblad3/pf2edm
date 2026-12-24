@@ -1,7 +1,7 @@
 import type { WeaponCatalogItem, ArmorCatalogItem, ShieldCatalogItem } from './types';
 import {additionalBaseWeapons,favoredDeityWeapons} from './publishedBaseWeapons';
 import inventory from '../compendium/owned-rule-inventory.json';
-import {lookupEquipmentSourceMechanics,mundaneArmorRecord,resolveEquipmentReference,searchEquipment} from '../../lib/equipmentCompendium';
+import {lookupEquipmentSourceMechanics,mundaneArmorRecord,orcFirst,resolveEquipmentReference,searchEquipment} from '../../lib/equipmentCompendium';
 
 const LEGACY_WEAPON_CATALOG: WeaponCatalogItem[] = [
   // Mundane favored weapons verified against the pinned equipment compendium.
@@ -77,8 +77,8 @@ function additionalBaseArmor(existing:readonly ArmorCatalogItem[]):ArmorCatalogI
  const nameKey=(name:string)=>name.toLowerCase().replace(/ armor$/,'');
  const ids=new Set(existing.map(a=>a.id)),names=new Set(existing.map(a=>nameKey(a.name)));
  const result:ArmorCatalogItem[]=[];
- for(const record of searchEquipment({type:'armor',maxLevel:1,commonOnly:true})){
-  if(record.license!=='ORC'||!record.baseItem||!record.t.every(t=>ordinaryArmorTraits.has(t)))continue;
+ for(const record of orcFirst(searchEquipment({type:'armor',maxLevel:1,commonOnly:true}))){
+  if(!record.baseItem||!record.t.every(t=>ordinaryArmorTraits.has(t)))continue;
   if(record.t.includes('adjusted')&&!['equipment:Hg7btiITMu6Zf2EU','equipment:bZHqPBdQjPS02Rd4'].includes(record.id))continue;
   const armor=mundaneArmorRecord(record),source=lookupEquipmentSourceMechanics(record.id);
   if(!armor||!source||!Array.isArray(source.system.rules)||source.system.rules.length)continue;
@@ -114,14 +114,14 @@ const LEGACY_SHIELD_CATALOG: ShieldCatalogItem[] = [
 function additionalBaseShields(existing:readonly ShieldCatalogItem[]):ShieldCatalogItem[]{
  const ids=new Set(existing.map(s=>s.id)),names=new Set(existing.map(s=>s.name.toLowerCase()));
  const result:ShieldCatalogItem[]=[];
- for(const record of searchEquipment({type:'shield',maxLevel:1,commonOnly:true})){
+ for(const record of orcFirst(searchEquipment({type:'shield',maxLevel:1,commonOnly:true}))){
   const {acBonus,hardness,hp,runes,material,speedPenalty}=record.stats as {acBonus?:number;hardness?:number;hp?:{max?:number};runes?:{reinforcing?:number};material?:{grade?:unknown;type?:unknown};speedPenalty?:number};
   const source=lookupEquipmentSourceMechanics(record.id);
   const cover=source?.sourceReferences?.length===1&&source.sourceReferences[0]==='@UUID[Compendium.pf2e.actionspf2e.Item.Take Cover]';
   const hefty=record.t.length===1&&/^hefty-\d+$/.test(record.t[0]);
   const ordinary=record.l===0&&record.t.every(t=>['deflecting-bludgeoning','deflecting-slashing','deflecting-physical-ranged','inscribed'].includes(t))&&speedPenalty===0&&!source?.sourceReferences?.length;
   const heavy=hefty&&cover&&typeof speedPenalty==='number'&&Number.isSafeInteger(speedPenalty)&&speedPenalty<0;
-  if(record.license!=='ORC'||!record.baseItem||!ordinary&&!heavy||runes?.reinforcing!==0||material?.grade!=null||material?.type!=null||!source||!Array.isArray(source.system.rules)||source.system.rules.length)continue;
+  if(!record.baseItem||!ordinary&&!heavy||runes?.reinforcing!==0||material?.grade!=null||material?.type!=null||!source||!Array.isArray(source.system.rules)||source.system.rules.length)continue;
   if(typeof acBonus!=='number'||!Number.isSafeInteger(acBonus)||acBonus<=0||typeof hardness!=='number'||!Number.isSafeInteger(hardness)||hardness<0||typeof hp?.max!=='number'||!Number.isSafeInteger(hp.max)||hp.max<=0)continue;
   if(resolveEquipmentReference(undefined,[record.n],'shield')?.id!==record.id||ids.has(record.baseItem)||names.has(record.n.toLowerCase()))continue;
   ids.add(record.baseItem);names.add(record.n.toLowerCase());result.push({id:record.baseItem,sourceId:record.id,name:record.n,acBonus,hardness,maxHp:hp.max});

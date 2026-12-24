@@ -1,3 +1,4 @@
+import {routeNativeSpellgun} from './nativeSpellgun';
 import {applyCoatingRequest,coatingTargets} from './itemCoating';
 import {itemSaveActivity,thrownEmanation} from '../effects/compiledItemActivities';
 import {routePlayerSaveAbility} from './playerSaveAbilities';
@@ -8,6 +9,7 @@ import {weaponAttackHands} from '../../playerEquipmentRules';
 import {dispatchCombatAction,initialCombatantSnapshot,resumeCombatAction,strikeRequest} from './basicCombatActions';
 import {combatPromptDecision,pendingCombatPrompt} from './combatPrompt';
 import {activateAmmunitionRequest,ammunitionWeapons} from './ammunitionActivation';
+import {compiledCoating} from '../effects/compiledCoatings';
 import {projectBattlefieldTiles} from './battlefieldObjects';
 import {ladderClimbDc,objectItemRequest,objectItemReview,LADDER_CLIMB_DC} from './transformedObjectItems';
 import {tileKey} from '../combat/gridGeometry';
@@ -45,6 +47,18 @@ export function probeObjectItem(actor:Combatant,target:Combatant,item:NonNullabl
   if(again.route.route==='resolver'&&again.route.result.status==='completed')issues.push('probe:object-item-exhaustion');
   return issues.length===0;
  }catch(e){issues.push('probe:object-item:'+(e instanceof Error?e.message:String(e)));return false;}
+}
+/** Draw the spellgun, shoot the foe, and see it spent. */
+export function probeSpellgun(actor:Combatant,target:Combatant,item:NonNullable<Combatant['consumables']>[number],g:StrikeGeometry,issues:string[],draw:Draw,rng:RandomSource){
+ const links=actor.carriedItems?.filter(i=>i.consumableId===item.id)??[];
+ if(links.length!==1){issues.push('bind:spellgun-physical-stock-unverified');return false;}
+ const start=actor.heldItemHands?.[links[0].id]?initialCombatantSnapshot([actor,target]):draw(initialCombatantSnapshot([actor,target]),actor,links[0],g,issues,'spellgun');
+ if(!start)return false;
+ const run=routeNativeSpellgun(initialCombatantSnapshot(start.state.map(c=>c.id===actor.id?{...c,actionsRemaining:3}:c)),'spellgun-probe',actor.id,target.id,{itemId:item.id},g,rng);
+ if(run.kind!=='native'||run.result.status!=='completed'){issues.push('probe:spellgun:'+(run.kind==='native'?run.result.status:run.reason));return false;}
+ const after=run.result.snapshot.state.find(c=>c.id===actor.id)!;
+ if(after.actionsRemaining!==1||after.consumables?.find(i=>i.id===item.id)?.usedThisSession!==item.usedThisSession+1||after.heldItemHands?.[links[0].id])issues.push('probe:spellgun-debit');
+ return !issues.length;
 }
 /** Draw the item, use it where its area reaches a foe, and see it spent. */
 export function probeItemActivity(actor:Combatant,target:Combatant,item:NonNullable<Combatant['consumables']>[number],g:StrikeGeometry,issues:string[],draw:Draw,rng:RandomSource){
@@ -88,9 +102,9 @@ export function probeCoating(actor:Combatant,item:NonNullable<Combatant['consuma
  const ready={...actor,heldWeaponHands:{},heldItemHands:{[links[0].id]:1},shieldHeld:false,freeHands:1,...(links[0].initialContainerId?{unpackedItemIds:[links[0].id]}:{})};
  const start=initialCombatantSnapshot([ready]),[target]=coatingTargets(start.state,actor.id,item.id,g);
  if(!target){issues.push('probe:oil-has-nothing-to-coat');return false;}
- const run=dispatchCombatAction(start,applyCoatingRequest('oil-probe',actor.id,item.id,target),0,geometry,{next:()=>0.999999}),after=run.snapshot.state[0];
+ const coating=compiledCoating(item.equipmentSourceId),run=dispatchCombatAction(start,applyCoatingRequest('oil-probe',actor.id,item,target),0,geometry,{next:()=>0.999999}),after=run.snapshot.state[0];
  if(run.route.route!=='resolver'||run.route.result.status!=='completed'){issues.push('probe:oil-activation-unavailable');return false;}
- if(after.actionsRemaining!==ready.actionsRemaining-1||after.consumables?.find(i=>i.id===item.id)?.usedThisSession!==item.usedThisSession+1||after.heldItemHands?.[links[0].id])issues.push('probe:oil-debit');
- if(!after.conditions.some(c=>c.name==='Item Coating'&&c.sourceId===item.equipmentSourceId&&c.weaponId===target.weaponId))issues.push('probe:oil-not-applied');
+ if(after.actionsRemaining!==ready.actionsRemaining-(coating?.actions??1)||after.consumables?.find(i=>i.id===item.id)?.usedThisSession!==item.usedThisSession+1||after.heldItemHands?.[links[0].id])issues.push('probe:oil-debit');
+ if(coating?.seconds&&!after.conditions.some(c=>c.name==='Item Coating'&&c.sourceId===item.equipmentSourceId&&c.weaponId===target.weaponId))issues.push('probe:oil-not-applied');
  return !issues.length;
 }

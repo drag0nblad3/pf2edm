@@ -29,6 +29,11 @@ export function preventiveDoseEffect(item:ConsumableItem){
  // A preventive source must be available in the admitted equipment catalog.
  return def&&id&&lookupEquipment(id)&&(def.category!=='other'||lookupEquipment(id)?.n===item.name)&&(!def.energy||!!storedEnergyChoice(item))&&(!def.choice||(mutagenSkillRule(id)?.phase==='creation'?!!storedMutagenChoice(item):item.mutagenSkillChoice===undefined))&&!def.formula&&item.category===(def.category??'elixir')&&item.healFormula===undefined&&(!item.infused&&!item.quickAlchemyExpiry||isReviewedTemporaryTincture(item))?def:undefined;
 }
+/** The damage types a potion like this can be made against. */
+export const resistanceChoices=(item:ConsumableItem|undefined):readonly string[]=>item?.equipmentSourceId&&Object.hasOwn(definitions,item.equipmentSourceId)?definitions[item.equipmentSourceId].chosenResistance?.types??[]:[];
+/** Shops and loot do not say which, so its owner records the type once. */
+export const needsResistance=(item:ConsumableItem|undefined):boolean=>{const types=resistanceChoices(item);return types.length>0&&!types.includes(item!.resists??'');};
+export const recordResistance=(items:readonly ConsumableItem[],id:string,type:string):ConsumableItem[]=>items.map(i=>i.id===id&&needsResistance(i)&&resistanceChoices(i).includes(type)?{...i,resists:type}:i);
 export function isPreventiveDoseSource(item:ConsumableItem){
  const id=item.equipmentSourceId;
  // Major variants have an additional immediate poison/disease cure save;
@@ -61,7 +66,8 @@ export function timedConsumableGrant(item:ConsumableItem,nowSeconds:number|undef
  if(def.energy&&!energy)return;
  const grant=grantFrom(def,item.equipmentSourceId!,nowSeconds,recipientId);
  if(!grant)return;
- const result:ConditionInstance={...grant,...(choice?{temporaryMutagenSkill:choice}:{}),...(energy?{mutagenEnergy:energy}:{})};
+ if(def.chosenResistance&&!def.chosenResistance.types.includes(item.resists??''))return;
+ const result:ConditionInstance={...grant,...(def.chosenResistance?{resists:item.resists}:{}),...(choice?{temporaryMutagenSkill:choice}:{}),...(energy?{mutagenEnergy:energy}:{})};
  return !def.choice||validTemporaryMutagenGrant(result)?result:undefined;
 }
 function reviewedGrant(c:ConditionInstance){
@@ -70,6 +76,7 @@ function reviewedGrant(c:ConditionInstance){
  if(c.name!==(def.quickenedActions?'Quickened':'Consumable Effect')||def.quickenedActions&&JSON.stringify(c.extraActions)!==JSON.stringify(def.quickenedActions))return;
  if(!def.formula&&!lookupEquipment(c.sourceId))return;
  if(def.choice&&!validTemporaryMutagenGrant(c)||def.energy&&!validEnergyGrant(c))return;
+ if(def.chosenResistance?!def.chosenResistance.types.includes(c.resists??''):c.resists!==undefined)return;
  if(c.value!==def.bonus||c.applicationId!==doseApplication(def))return;
  const absolute=Number.isSafeInteger(c.expiresAtSeconds)&&c.expiresAtSeconds!>=0&&c.durationRounds===undefined&&c.expiresAt===undefined&&c.expiresOnId===undefined;
  const rounds=c.expiresAtSeconds===undefined&&Number.isSafeInteger(c.durationRounds)&&c.durationRounds!>0&&c.durationRounds!<=def.seconds/6&&c.expiresAt==='start'&&!!c.expiresOnId;
@@ -111,7 +118,7 @@ export function timedConsumableSpeedModifiers(conditions:readonly ConditionInsta
  return conditions.flatMap(c=>{const def=reviewedGrant(c),bonus=def?.quicksilverSpeed?{type:'status' as const,value:def.quicksilverSpeed}:def?.landSpeed;return bonus?[{source:c.sourceId!,...bonus}]:[];});
 }
 export function timedConsumableResistances(conditions:readonly ConditionInstance[]){
- return conditions.flatMap(c=>{const def=reviewedGrant(c);return def?.stoneBody?['piercing','slashing','bleed'].map(type=>({type,value:def.bonus})):[...def?.damageResistances??[]];});
+ return conditions.flatMap(c=>{const def=reviewedGrant(c);return def?.stoneBody?['piercing','slashing','bleed'].map(type=>({type,value:def.bonus})):[...def?.damageResistances??[],...(def?.chosenResistance?[{type:c.resists!,value:def.chosenResistance.value}]:[])];});
 }
 
 /** Printed weaknesses are projected through the same ordinary IWR stack. */
