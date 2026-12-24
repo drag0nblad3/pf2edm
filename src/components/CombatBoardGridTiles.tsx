@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { isActiveMapObjective } from '../lib/battleMapSpriteResolver';
 import { tileKey } from '../lib/combatEngine';
-import { placedSnares } from '../lib/rules/integration/snares';
+import { placedSnares, snareCells, snareInOpen } from '../lib/rules/integration/snares';
 import { compiledSnare } from '../lib/rules/effects/compiledSnares';
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
@@ -9,7 +9,7 @@ export function CombatBoardGridTiles({context}: {context:TacticalBoardViewContex
   const { encounter, longPressProps, visibleTileMap:tileMap, moveMode, chargeDraft, completedObjectiveIds, hazardsDisabled, tilePx, mapLayerMode, inspectedTile, pendingSpellCast, setSpellHoverTile, activeCombatant, spellTargetingInfo, movementAim, movementPreview, drawnPath, abilityAimDraft, abilityAimPreview, abilityAimReady, boardAim, reachableCells, lightGrid, handleTileClick, inspectTileDetail } = context;
   const completedObjectives = useMemo(() => new Set(completedObjectiveIds), [completedObjectiveIds]);
   // The party sees its own snares; an enemy's would stay hidden.
-  const snares = useMemo(() => new Map(placedSnares(context.combatants, encounter.id).filter(s => s.owner.side !== 'enemy').map(s => [tileKey(s.snare.x, s.snare.y), compiledSnare(s.snare.sourceId)?.name ?? 'Snare'])), [context.combatants, encounter.id]);
+  const snares = useMemo(() => new Map(placedSnares(context.combatants, encounter.id).filter(s => s.owner.side !== 'enemy' || snareInOpen(s.snare)).flatMap(s => { const rule = compiledSnare(s.snare.sourceId); return (rule ? snareCells(s.snare, rule) : [s.snare]).map(c => [tileKey(c.x, c.y), rule?.name ?? 'Snare'] as const); })), [context.combatants, encounter.id]);
   return (<>
               {/* Grid Tiles (24x30) with Functional Terrain Recognition & Long-Press Inspect */}
               <div

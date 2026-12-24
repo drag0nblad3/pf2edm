@@ -5,7 +5,7 @@ import {PART_OF_DYING,activeEffects,conditionIsHelpful,conditionIsShown} from '.
 const GLYPHS:Record<string,LucideIcon>={
   'Dying':Skull,'Wounded':HeartCrack,'Doomed':Skull,'Unconscious':Skull,'Frightened':Ghost,'Fleeing':Ghost,'Baned':Ghost,
   'Prone':ArrowDownToLine,'Grabbed':Hand,'Restrained':Link2,'Immobilized':Link2,'Paralyzed':Link2,'Petrified':BrickWall,
-  'Sickened':Biohazard,'Slowed':Snail,'Encumbered':Snail,'Frost Vial':Snail,'Speed Penalty':Snail,'No Reactions':ShieldOff,'Stunned':Zap,'Confused':Zap,'Stupefied':Zap,
+  'Sickened':Biohazard,'Slowed':Snail,'Encumbered':Snail,'Frost Vial':Snail,'Speed Penalty':Snail,'Item Effect':Snail,'Clinging Powder':Biohazard,'No Reactions':ShieldOff,'Stunned':Zap,'Confused':Zap,'Stupefied':Zap,
   'Clumsy':Wind,'Enfeebled':ChevronsDown,'Drained':ChevronsDown,'Fatigued':ChevronsDown,'Off-Guard':ShieldOff,
   'Dazzled':Sparkles,'Blinded':EyeOff,'Hidden':EyeOff,'Invisible':EyeOff,'Undetected':EyeOff,'Unnoticed':EyeOff,'Concealed':CloudFog,
   'Disarmed':Sword,'Quickened':Rabbit,'Raging':BicepsFlexed,'Boosted':BicepsFlexed,'Shield Raised':Shield,'Magic Shield':Shield,

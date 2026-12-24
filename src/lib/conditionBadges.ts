@@ -4,7 +4,7 @@ export type ModifierKind = 'status' | 'circumstance' | 'item' | 'untyped';
 
 export interface StatBadgeItem {
   id: string;
-  stat: 'AC' | 'ATK' | 'SAVE' | 'ALL' | 'DMG' | 'ACT' | 'VIS' | 'HP' | 'ATH';
+  stat: 'AC' | 'ATK' | 'SAVE' | 'ALL' | 'DMG' | 'ACT' | 'VIS' | 'HP' | 'ATH' | 'SPD' | 'SKILL';
   deltaLabel: string;
   polarity: 'debuff' | 'buff' | 'warning';
   modType?: ModifierKind;
@@ -320,6 +320,27 @@ function describeCondition(c: ConditionInstance): StatBadgeItem[] {
           sourceName: 'Aided',
           tooltip: `Aided: +${val} circumstance bonus to your next attack roll or skill check this round.`,
         },
+      ];
+    case 'Item Effect':
+      return [
+        ...(c.checkModifiers ?? []).filter((m, i, all) => all.findIndex(o => o.value === m.value) === i).map((m): StatBadgeItem => ({
+          id: `item-effect-${m.selector}-${m.value}`,
+          stat: m.selector === 'attack' ? 'ATK' : m.selector === 'skill' ? 'SKILL' : 'SAVE',
+          deltaLabel: String(m.value),
+          polarity: m.value < 0 ? 'debuff' : 'buff',
+          modType: m.type,
+          sourceName: 'Item effect',
+          tooltip: `${m.value} ${m.type} penalty to ${m.selector === 'attack' ? 'attack rolls' : m.selector === 'skill' ? 'skill checks' : 'saves'}${m.anyEffectTraits ? ` against ${m.anyEffectTraits.join(', ')}` : ''}${c.escapeBound ? ` until it Escapes (DC ${c.spellDC})` : ''}.`,
+        })),
+        ...(c.conditionSpeedPenaltyFt ? [{
+          id: 'item-effect-speed',
+          stat: 'SPD' as const,
+          deltaLabel: String(c.conditionSpeedPenaltyFt),
+          polarity: 'debuff' as const,
+          modType: 'status' as const,
+          sourceName: 'Item effect',
+          tooltip: `${c.conditionSpeedPenaltyFt} ft status penalty to Speed${c.endsWhenHealed ? ' until it regains a Hit Point' : ''}.`,
+        }] : []),
       ];
     default:
       return [];

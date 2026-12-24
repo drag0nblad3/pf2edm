@@ -8,7 +8,12 @@ import {dispatchCombatAction,initialCombatantSnapshot,moveRequest} from '../src/
 import {ordinaryAthleticsRequest} from '../src/lib/rules/integration/ordinaryAthleticsActions';
 import {enemyEscapeRequest} from '../src/lib/rules/integration/enemyEscape';
 import {compiledSnareStock} from '../src/lib/rules/effects/compiledSnares';
-import {applySprungSnare,setSnareIssue,setSnareRequest,validateSnareHistory,type PlacedSnare} from '../src/lib/rules/integration/snares';
+import {validateCombatTerrainHistory,terrainConcealmentZones} from '../src/lib/rules/integration/temporaryBattlefieldTerrain';
+import {computeSquareLightLevel,getTargetVisibilityState} from '../src/lib/rules/combat/visibility';
+import {applyCombatHealing} from '../src/lib/rules/integration/combatHealing';
+import {combatConditionCandidates} from '../src/lib/rules/integration/combatConditionModifiers';
+import {endTurnRequest,executeEndTurn} from '../src/lib/rules/integration/nativeTurnBoundary';
+import {applySprungSnare,expireSnares,setSnareIssue,setSnareRequest,validateSnareHistory,type PlacedSnare} from '../src/lib/rules/integration/snares';
 
 const SPIKE='equipment:3V2U720YhW2nyGVx',HOBBLING='equipment:0lhh2l4kh3QrwYH9',HOOK='equipment:j9G3tnrKQ1N1dLzN',SPITTER='equipment:1Cj3rG1ugNPcWaPA';
 const encounter={id:'yard',name:'Yard',gridWidth:12,gridHeight:9,ambientLight:'bright',enemies:[],pcSpawns:[],terrainTiles:[]} as unknown as CombatEncounterData,tileMap:GroundGeometry['tileMap']=new Map();
@@ -74,4 +79,61 @@ for(const [source,dc,held] of [[HOBBLING,20,false],[HOOK,29,true]] as const){
  assert.throws(()=>replay({hits:[]}),/differs/);
  assert.throws(()=>replay({dice:[]}),/die/);
  assert.throws(()=>replay({from:{x:3,y:5,zFt:0}}),/Unbound/);
+}
+
+// Snares that do more than a save (2026-12-24).
+const HAMPERING='equipment:Km4lSOsyrip5q6iD',SPINES='equipment:9Kk6P7idLGRhZJ2q',BITING='equipment:9EZb1hmSKOGrU4Cf',GRASPING='equipment:TFnr9Gq7VXPJu0GQ',DEADWEIGHT='equipment:craWRj7jI2mLs1Ok',CLOAK='equipment:zCQE3SMDejlGWZKw',STALKER='equipment:s9dtRS2SRTqzGdOF',CANISTER='equipment:kF761P3ibBIFmLm9',PUDDLE='equipment:T1iRa7JuHAKqQNjd';
+const walkInto=(snare:PlacedSnare,over:Partial<Combatant>={},x=5,roll=.3,others:Combatant[]=[])=>done(dispatchCombatAction(initialCombatantSnapshot([crafter({x:0,y:0,snares:[snare]}),foe(over),...others]),moveRequest('walk','foe','stride',x,4),0,board('foe'),{next:()=>roll}));
+{
+ // Hampering ground costs a creature the square it entered and every one after it.
+ const slow=walkInto({...at(HAMPERING,0),toward:[1,1]},{speedFt:20},8);
+ assert.equal(of(slow,'foe').x,6,'20 feet: 10 into the snare, 10 to the next square, nothing left');
+ assert.equal(of(walkInto({...at(HAMPERING,0),toward:[-1,1]},{speedFt:20},8),'foe').x,7,'ground behind it costs only the square it entered');
+ validateCombatTerrainHistory(slow.state,slow.receipts,encounter);
+ assert.throws(()=>validateCombatTerrainHistory(slow.state.map(c=>({...c,temporaryTerrain:c.temporaryTerrain?.map(z=>({...z,cells:z.cells.slice(1)}))})),slow.receipts,encounter));
+ // The same ground laid by a push is known from the push's own receipt.
+ const pushed=done(dispatchCombatAction(initialCombatantSnapshot([crafter({snares:[{...at(HAMPERING,0),toward:[1,1]}]}),foe()]),ordinaryAthleticsRequest('push','crafter','foe','shove'),0,board('crafter'),{next:()=>.9}));
+ assert.equal(of(pushed,'crafter').temporaryTerrain?.length,1);
+ validateCombatTerrainHistory(pushed.state,pushed.receipts,encounter);
+}
+{
+ // Spines strike again when a creature ends its turn on them, and when another enters.
+ const strong={saves:{fortitude:-20,reflex:-20,will:-20},currentHp:999,maxHp:999},first=walkInto(at(SPINES,31),strong),stays=of(first,'crafter').snares![0];
+ assert.equal(stays.untilSeconds,60);
+ const ended=executeEndTurn(first,endTurnRequest('end','foe'),{turnOwnerId:'foe',round:1,encounterStartSeconds:0,encounterId:'yard',auraGeometry:board('foe').strike!,sizeGeometry:{encounter,tileMap}} as unknown as Parameters<typeof executeEndTurn>[2],first.revision,{next:()=>.3});
+ assert.equal(ended.status,'completed',JSON.stringify(ended).slice(0,600));
+ assert.ok(ended.snapshot.receipts.at(-1)!.events.some(e=>e.data.label==='Bleeding Spines Snare'&&e.type==='check.degree'),'saves again at the end of its turn');
+ assert.ok(of(ended.snapshot,'crafter').snares?.length,'and they stay for a minute');
+ assert.ok(!expireSnares([...ended.snapshot.state],60).some(c=>c.snares));
+}
+{
+ const bitten=of(walkInto(at(BITING,60)),'foe'),reach=(c:Combatant)=>computeReachableCells({...c,actionsRemaining:3},encounter,tileMap,[c],'stride').size;
+ const healed=applyCombatHealing([bitten],'foe',1).state[0];
+ assert.ok(reach(bitten)<reach(healed)&&!healed.conditions.some(c=>c.endsWhenHealed),'one Hit Point ends the limp');
+ const free=(c:Combatant)=>done(dispatchCombatAction(initialCombatantSnapshot([crafter({x:9}),{...c,actionsRemaining:3,skills:{athletics:60}} as Combatant]),enemyEscapeRequest('escape','foe'),0,board('foe'),{next:()=>.95}));
+ const held=of(walkInto(at(GRASPING,-4)),'foe');
+ assert.deepEqual(held.conditions.filter(c=>c.escapeBound).map(c=>c.name).sort(),['Escape-bound Speed Penalty','Immobilized']);
+ assert.ok(!of(free(held),'foe').conditions.some(c=>c.escapeBound),'one Escape ends both');
+ const weighed=of(walkInto(at(DEADWEIGHT,60)),'foe'),attack=(c:Combatant)=>combatConditionCandidates(c,'attack-melee').reduce((n,m)=>n+m.value,0);
+ assert.equal(attack(weighed),-2);
+ assert.equal(attack(of(free(weighed),'foe')),0);
+}
+{
+ // Darkness in one square, dim light around it, and nothing brighter where it was dark already.
+ const dark=walkInto(at(CLOAK,0)),zones=terrainConcealmentZones(dark.state),light=(x:number,ambient='bright')=>computeSquareLightLevel(x,4,{...encounter,ambientLight:ambient} as CombatEncounterData,tileMap,[],zones);
+ assert.deepEqual([light(5),light(6),light(7),light(6,'dark')],['dark','dim','bright','dark']);
+ validateCombatTerrainHistory(dark.state,dark.receipts,encounter);
+}
+{
+ const unseen={conditions:[{name:'Invisible' as const,value:1,sourceId:'spell',applicationId:'cast'}]},look=(c:Combatant)=>getTargetVisibilityState(person({id:'watcher',side:'pc',x:9,y:4}),c,encounter,tileMap,[],[]);
+ assert.match(look(foe(unseen)).reason!,/Undetected/);
+ assert.equal(look(of(walkInto(at(STALKER,12),unseen),'foe')).state,'concealed','caked in powder');
+ assert.match(look(of(walkInto(at(STALKER,-10),{...unseen,saves:{fortitude:0,reflex:-15,will:0}}),'foe')).reason!,/is Hidden/);
+}
+{
+ // Thrown caltrops wait for the next creature; a jet carries its victim into other snares.
+ const thrown=walkInto({...at(CANISTER,0),toward:[1,0]}),lying=of(thrown,'crafter').snares!;
+ assert.deepEqual(lying.map(s=>[s.x,s.y,s.dc]),[[6,4,14]]);
+ const carried=done(dispatchCombatAction(initialCombatantSnapshot([crafter({x:0,y:0,snares:[{...at(PUDDLE,24),toward:[0,1]},{...at(SPIKE,17,5,5),id:'second'}]}),foe()]),moveRequest('walk','foe','stride',5,4),0,board('foe'),{next:()=>.3}));
+ assert.ok(of(carried,'foe').y>4&&!of(carried,'crafter').snares,'the second snare goes off as well');
 }
