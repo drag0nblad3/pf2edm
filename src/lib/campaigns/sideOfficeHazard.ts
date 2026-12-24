@@ -17,7 +17,7 @@ import {projectWornSaveState,expectedWornSaveAcquisitions,projectWornSkillState}
 import {resolveVersatileChoices} from '../versatileHeritageChoices';
 import {nativeDiehardAcquisition} from '../rules/integration/dyingState';
 import {projectHeritageDiehard} from '../rules/integration/ancestryAuthority';
-import {wornArmorCategories} from '../inventoryArmor';
+import {verifiedWornArmorClassBasis,wornArmorCategories} from '../inventoryArmor';
 import {nativeArmorCheckProfile} from '../armorCheckRules';
 import {canParticipate} from './challengeChecks';
 import {conditionRestrictions} from '../rules/effects/conditions';
@@ -85,7 +85,7 @@ function projectHazardActor(progress:SavedSessionProgress,pc:CharacterSheet,hp:n
   battleMedicineUsedOn:[],sneakAttackDice:pc.sneakAttackDice,actionsRemaining:3,reactionAvailable:false,attacksThisTurn:0,
   heroPoints:progress.partyHeroPoints?.[pc.id]??0,tokenColor:pc.portraitColor,subtitle:pc.className,
   className:pc.className,playerAncestry:pc.ancestry,playerHeritage:pc.heritage,playerAttributes:pc.attributes,
-  playerSpecials:pc.specials,playerSubclass:pc.subclass,feats:pc.feats,heavyArmor:armor.includes('heavy'),wearingArmor:armor.some(a=>a!=='unarmored'),armorCheck:nativeArmorCheckProfile(pc),
+  playerSpecials:pc.specials,playerSubclass:pc.subclass,feats:pc.feats,heavyArmor:armor.includes('heavy'),wearingArmor:armor.some(a=>a!=='unarmored'),armorClassBasis:verifiedWornArmorClassBasis(pc),armorCheck:nativeArmorCheckProfile(pc),
   traits:versatileActorTraits(pc.ancestry,pc.heritage,pc.ancestryTraits??ancestrySourceFacts(pc.ancestry)?.traits??[]),
   voidHealing:versatileHeritage(pc.heritage)?.voidHealing===true&&versatileHeritageAllowed(pc.ancestry,pc.heritage),
   heritageDiehard:projectHeritageDiehard(pc),diehardAcquisition:nativeDiehardAcquisition(pc),

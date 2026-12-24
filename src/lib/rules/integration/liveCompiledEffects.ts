@@ -13,23 +13,25 @@ import {THICKET_SOURCE} from '../../compendium/basicTimedBuffSpells';
 import {isTimedBuffSource} from '../../compendium/compiledSpells';
 import {advanceElapsedConditions} from './elapsedConditions';
 import type {Combatant} from '../../../types/pf2e';
-import {baseSpeedSelector,baseSpeedSelectors,grantedFactSelectors,isCompiledGrantedFactMember,landSpeedShareSelector,DARKVISION_GRANT,type GrantedMovement,removeCompiledEffect,activateCompiledEffect,advanceCompiledEffects,compiledEffectModifiers,isCompiledBaseSpeedMember,isCompiledSpeedPenaltyMember,independentPenaltyGroup,independentWeaknessGroup,independentRelativeAttackGroup,isCompiledRelativeAttackMember,independentTimedPropertyGroup,isCompiledTimedPropertyMember,timedPropertySelectors,type TimedProperty,emptyCompiledEffects,validateCompiledEffect,chosenEffect,settleCompiledEffectAction,type CompiledEffectDefinition,type CompiledEffectState,type CompiledEffectClockContext,isCompiledSpellEventValueMember,INVISIBILITY_SIGHT,MAGIC_HIDE_SOURCE,BIT_OF_LUCK_SOURCE,SAVE_FORTUNE_GRANT,SOUND_SUPPRESSION,VEIL_OF_CONFIDENCE_SOURCE,VITALITY_HEALING_INCREMENT,FRIGHTENED_ACQUISITION_REDUCTION,isCompiledTargetingConcealmentMember,TARGETING_CONCEALMENT_DC} from '../effects/compiledEffects';
+import {baseSpeedSelector,baseSpeedSelectors,grantedFactSelectors,isCompiledGrantedFactMember,isCompiledItemDefenseMember,DEXTERITY_CAP,UNARMORED_DEFENSE,landSpeedShareSelector,DARKVISION_GRANT,type GrantedMovement,removeCompiledEffect,activateCompiledEffect,advanceCompiledEffects,compiledEffectModifiers,isCompiledBaseSpeedMember,isCompiledSpeedPenaltyMember,independentPenaltyGroup,independentWeaknessGroup,independentRelativeAttackGroup,isCompiledRelativeAttackMember,independentTimedPropertyGroup,isCompiledTimedPropertyMember,timedPropertySelectors,type TimedProperty,emptyCompiledEffects,validateCompiledEffect,chosenEffect,settleCompiledEffectAction,type CompiledEffectDefinition,type CompiledEffectState,type CompiledEffectClockContext,isCompiledSpellEventValueMember,INVISIBILITY_SIGHT,MAGIC_HIDE_SOURCE,BIT_OF_LUCK_SOURCE,SAVE_FORTUNE_GRANT,SOUND_SUPPRESSION,VEIL_OF_CONFIDENCE_SOURCE,VITALITY_HEALING_INCREMENT,FRIGHTENED_ACQUISITION_REDUCTION,isCompiledTargetingConcealmentMember,TARGETING_CONCEALMENT_DC} from '../effects/compiledEffects';
 import {validCompiledRegenerationSuppression} from '../effects/compiledRecurringHealing';
 import {validateEffectGroups} from '../effects/effectGroups';
 import {advanceScopedEffects} from '../effects/sourceScopedEffects';
 import {isValidDurationEvent,type DurationEvent} from '../effects/durations';
 import type {EffectActionBinding,EffectActionRequest} from '../effects/effectActions';
 import type {NumericModifier} from '../resolution/modifiers';
+import type {DexterityCap} from '../resolution/armorClass';
+import {actorVerifiedArmorClassBasis} from './stagedEquipmentModifiers';
 
 const liveSelectors=new Set([...timedPropertySelectors,'attack-other-than-origin',INVISIBILITY_SIGHT,SAVE_FORTUNE_GRANT,SOUND_SUPPRESSION,VITALITY_HEALING_INCREMENT,FRIGHTENED_ACQUISITION_REDUCTION,TARGETING_CONCEALMENT_DC,...baseSpeedSelectors,...grantedFactSelectors,'land-speed','all-speeds','ac','attack','damage','fortitude','reflex','will','perception','acrobatics','arcana','athletics','crafting','deception','diplomacy','intimidation','medicine','nature','occultism','performance','religion','society','stealth','survival','thievery']);
-/** No item or proficiency changes until base provenance is known; bounded untyped Speed penalties are supported;
+/** An item bonus only where the gear it competes with is known; bounded untyped Speed penalties are supported;
  * no conditions until legacy condition ownership is unified. */
 export function liveCompiledEffectIssue(def:CompiledEffectDefinition):string|undefined{
  if(def.choices)return validateCompiledEffect(def)??def.choices.map(c=>liveCompiledEffectIssue(chosenEffect(def,c.key)!)).find(issue=>issue);
  const issue=validateCompiledEffect(def);
  if(issue)return issue;
  if(def.duration.kind!=='origin-start-or-elapsed'&&!(def.duration.kind==='next-turn-boundary'&&def.duration.subject==='origin'&&def.duration.boundary==='end')&&!(def.duration.kind==='next-turn-boundary'&&def.duration.subject==='recipient'&&def.duration.boundary==='start'&&def.members.every(m=>m.kind==='damage-defense'))&&!(def.duration.kind==='next-turn-boundary'&&def.duration.subject==='recipient'&&def.duration.boundary==='end'&&def.members.length===1&&isCompiledRelativeAttackMember(def.members[0]))&&!(def.duration.kind==='sustained'&&Number.isSafeInteger(def.duration.maximumSeconds/6))&&!(def.duration.kind==='actor-boundary'&&def.duration.subject==='origin'&&def.duration.boundary==='end'&&def.members.every(m=>m.kind==='recurring-healing'&&m.family==='regeneration')))return 'Only finite origin-start or encounter-round sustained durations are migrated';
- if(def.members.some(m=>m.kind!=='damage-defense'&&m.kind!=='recurring-healing'&&(m.kind!=='modifier'||!['status','circumstance'].includes(m.type)&&!isCompiledSpeedPenaltyMember(m)&&!isCompiledBaseSpeedMember(m)&&!isCompiledGrantedFactMember(m)&&!isCompiledTimedPropertyMember(m)&&!isCompiledTargetingConcealmentMember(m)&&!isCompiledSpellEventValueMember(m)||!m.selectors.every(s=>liveSelectors.has(s)))))return 'Unsupported live effect member';
+ if(def.members.some(m=>m.kind!=='damage-defense'&&m.kind!=='recurring-healing'&&(m.kind!=='modifier'||!['status','circumstance'].includes(m.type)&&!isCompiledSpeedPenaltyMember(m)&&!isCompiledBaseSpeedMember(m)&&!isCompiledGrantedFactMember(m)&&!isCompiledItemDefenseMember(m)&&!isCompiledTimedPropertyMember(m)&&!isCompiledTargetingConcealmentMember(m)&&!isCompiledSpellEventValueMember(m)||!m.selectors.every(s=>liveSelectors.has(s)))))return 'Unsupported live effect member';
 }
 /** Validate checkpoint state as a closed set of exact group/member bindings.
  * The recipient owns persistence, the origin owns expiration. */
@@ -80,6 +82,9 @@ export function applyLiveCompiledEffect(actors:readonly Combatant[],definition:C
  const ownAnimal=definition.source.id===MAGIC_HIDE_SOURCE&&recipient.masterCombatantId===origin.id&&recipient.companionKind==='animal_companion'&&recipient.side===origin.side;
  if(origin.defeated&&!(application.allowDefeatedOrigin&&definition.members.every(m=>m.kind==='damage-defense'||m.kind==='modifier'&&m.value<0))||recipient.defeated||origin.masterCombatantId||definition.source.id===MAGIC_HIDE_SOURCE&&!ownAnimal)throw Error('Unsupported activation recipient or origin');
  if(definition.recipient&&!(definition.recipient==='living'?isLiving(recipient):recipient.traits?.some(t=>t.toLowerCase()==='undead')))throw Error(definition.source.name+' requires '+(definition.recipient==='living'?'a living':'an undead')+' recipient');
+ // What competes with worn armor and its runes needs to know them.
+ const touches=(selectors:readonly string[])=>definition.members.some(m=>m.kind==='modifier'&&(m.type==='item'||[DEXTERITY_CAP,UNARMORED_DEFENSE].includes(m.selectors[0]))&&m.selectors.some(s=>selectors.includes(s)));
+ if(touches(['ac',DEXTERITY_CAP,UNARMORED_DEFENSE])&&(actorVerifiedArmorClassBasis(recipient)?.unarmoredRank===undefined||recipient.battleForm)||touches(['fortitude','reflex','will'])&&!recipient.wornSaveAcquisition&&actorVerifiedArmorClassBasis(recipient)?.resilient===undefined)throw Error(definition.source.name+' requires verified armor and saving throws');
  if(definition.source.id===VEIL_OF_CONFIDENCE_SOURCE&&origin.id!==recipient.id)throw Error('Veil of Confidence requires self');
  const bitOfLuck=definition.source.id===BIT_OF_LUCK_SOURCE;
  const immunityBinding={sourceId:BIT_OF_LUCK_SOURCE,scope:'all-casters' as const};
@@ -124,6 +129,13 @@ export const liveGrantedSpeed=(actor:Granted,mode:GrantedMovement,nowSeconds?:nu
 /** Whether a live spell makes this Speed equal to the land Speed. */
 export const liveSpeedEqualsLand=(actor:Granted,mode:GrantedMovement,nowSeconds?:number):boolean=>granted(actor,landSpeedShareSelector(mode),nowSeconds).length>0;
 export const hasLiveDarkvision=(actor:Granted):boolean=>granted(actor,DARKVISION_GRANT).length>0;
+/** What live spells do to Armor Class beside a plain bonus: the most Dexterity
+ * may add, whose proficiency counts, and whether an item bonus must compete
+ * with the armor's own. Undefined when they do none of these. */
+export function liveArmorChanges(actor:Pick<Combatant,'id'|'compiledEffects'>,clock?:CompiledEffectClockContext):{readonly caps:readonly DexterityCap[];readonly unarmored:boolean}|undefined{
+ const read=(selector:string)=>liveCompiledModifiers(actor,selector,undefined,clock).filter(m=>m.applicable!==false),caps=read(DEXTERITY_CAP).map(({source,value})=>({source,value})),unarmored=read(UNARMORED_DEFENSE).length>0;
+ return caps.length||unarmored||read('ac').some(m=>m.type==='item')?{caps,unarmored}:undefined;
+}
 export function hasLiveTimedProperty(actor:{id?:string;compiledEffects?:CompiledEffectState},property:TimedProperty,clock?:CompiledEffectClockContext):boolean{
  return !!actor.id&&liveCompiledModifiers({id:actor.id,compiledEffects:actor.compiledEffects},property,undefined,clock).some(m=>m.applicable!==false&&m.value===1);
 }

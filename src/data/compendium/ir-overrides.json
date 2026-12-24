@@ -3048,6 +3048,16 @@
     "Ragged apparitions of the dead rise to stalk the living."
    ]
   },
+  "spells:aAbfKn8maGjJjk2W": {
+   "printed": [
+    "Heightened (4th) You gain a +1 item bonus to saving throws.",
+    "Heightened (6th) The item bonus to AC increases to +2, and you gain a +1 item bonus to saving throws.",
+    "Heightened (8th) The item bonus to AC increases to +2, and you gain a +2 item bonus to saving throws.",
+    "Heightened (10th) The item bonus to AC increases to +3, and you gain a +3 item bonus to saving throws.",
+    "{\"fromEquipment\":false,\"key\":\"FlatModifier\",\"predicate\":[{\"gte\":[\"parent:level\",4]}],\"selector\":\"saving-throw\",\"type\":\"item\",\"value\":\"ternary(gte(@item.level,10),3,ternary(gte(@item.level,8),2,1))\"}",
+    "{\"fromEquipment\":false,\"key\":\"FlatModifier\",\"selector\":\"ac\",\"type\":\"item\",\"value\":\"ternary(gte(@item.level,10),3,ternary(gte(@item.level,6),2,1))\"}"
+   ]
+  },
   "spells:nOVSmPZsCm1C1sI3": {
    "flavor": [
     "You conjure a chilling mist that settles into the bones and makes it difficult to move."

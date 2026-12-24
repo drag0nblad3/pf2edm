@@ -3,7 +3,7 @@ import type {CompendiumSpell} from '../pf2eRulesCompendium';
 import type {SaveKey,SpellEntry,SpellRankProfile} from '../../types/pf2e';
 import type {Json} from '../rules/core/contracts';
 import type {CompiledDefenseMember} from '../rules/effects/compiledDamageDefenses';
-import {PUBLISHED_RULE,baseSpeedSelector,landSpeedShareSelector,DARKVISION_GRANT,type CompiledEffectDefinition,type CompiledMember,type GrantedMovement} from '../rules/effects/compiledEffects';
+import {PUBLISHED_RULE,baseSpeedSelector,landSpeedShareSelector,DARKVISION_GRANT,DEXTERITY_CAP,UNARMORED_DEFENSE,type CompiledEffectDefinition,type CompiledMember,type GrantedMovement} from '../rules/effects/compiledEffects';
 import type {CompiledRecurringHealingMember} from '../rules/effects/compiledRecurringHealing';
 import {findCompiledEntry} from '../rules/imports/compiledEntries';
 import {resolveSpellRankProfile} from '../rules/integration/spellRankProfiles';
@@ -12,17 +12,20 @@ import {isBasicTimedBuffSource} from './basicTimedBuffSpells';
 
 /** One thing a timed benefit gives, from a spell or an activated item. */
 export type TimedGrant=
- |{readonly kind:'modifier';readonly selectors:readonly string[];readonly type:'status'|'circumstance';readonly value:number;readonly traits?:readonly string[]}
+ |{readonly kind:'modifier';readonly selectors:readonly string[];readonly type:'status'|'circumstance'|'item';readonly value:number;readonly traits?:readonly string[]}
  |{readonly kind:'damage-defense';readonly defense:'resistance'|'weakness';readonly damageType:string;readonly value:number;readonly exceptMaterials?:readonly string[]}
  |{readonly kind:'speed';readonly movement:GrantedMovement;readonly feet:number|'land-speed';readonly atLeast?:'land-speed'}
  |{readonly kind:'sense';readonly sense:'darkvision'}
+ /** The most Dexterity adds to Armor Class, and whose proficiency Armor Class uses. */
+ |{readonly kind:'dexterity-cap';readonly value:number}
+ |{readonly kind:'armor-proficiency';readonly proficiency:'unarmored'}
  |{readonly kind:'fast-healing';readonly value:number;readonly heals:CompiledRecurringHealingMember['eligibility']}
  /** A rule of the published effect, played by the readers of owned feat rules. */
  |{readonly kind:'rule';readonly rule:Readonly<Record<string,unknown>>};
 export interface GrantChoice {readonly key:string;readonly label:string;readonly grants:readonly TimedGrant[]}
 interface Benefit {readonly target:'self'|'creature'|'allies';/** Of an ally emanation, its radius. */readonly rangeFt:number;readonly only?:'living'|'undead';
  /** How many creatures the caster may pick, or one for each action spent. */readonly count?:number|'actions';/** Whether an ally emanation reaches the caster too. */readonly withSelf?:boolean;/** Lasts while the caster Sustains it. */readonly sustained?:true;
- readonly ranks:readonly {readonly rank:number;readonly seconds:number;/** Who this rank reaches, where that differs from the spell's own Target line. */readonly reach?:{readonly target:'creature';readonly rangeFt:number;readonly count?:number};readonly grants:readonly TimedGrant[];/** What the caster picks one of. */readonly choices?:readonly GrantChoice[]}[]}
+ readonly ranks:readonly {readonly rank:number;readonly seconds:number;/** Ends at the next daily preparations, however soon. */readonly untilPreparations?:true;/** Who this rank reaches, where that differs from the spell's own Target line. */readonly reach?:{readonly target:'creature';readonly rangeFt:number;readonly count?:number};readonly grants:readonly TimedGrant[];/** What the caster picks one of. */readonly choices?:readonly GrantChoice[]}[]}
 
 /** Entries the primitive spell programs play; the rest carry their timed effect on the spell. */
 const played=new Set(programs.records.map(r=>r.sourceId));
@@ -58,6 +61,8 @@ export const compiledAllyArea=(spell:Pick<SpellEntry,'publishedSpellSourceId'|'c
  const data=spell?.compiledEffect&&benefitOf(spell.publishedSpellSourceId)?.data;
  return data?.target==='allies'?{withSelf:data.withSelf===true}:undefined;
 };
+/** Whether a cast of this spell ends when the party next makes daily preparations. */
+export const endsAtPreparations=(sourceId:string):boolean=>benefitOf(sourceId)?.data.ranks.some(r=>r.untilPreparations)===true;
 /** Whether this timed benefit comes from a bard's composition, which ends when that bard casts another. */
 export const isCompositionSource=(sourceId:string):boolean=>benefitOf(sourceId)?.action.traits.action?.some(t=>t.id==='composition')===true;
 
@@ -65,6 +70,8 @@ export function membersOf(sourceId:string,grant:TimedGrant,index:number,rank?:nu
  const id=sourceId+'/rule:'+index,fact=(selector:string,value=1):CompiledMember=>({id:id+'/'+selector,kind:'modifier',selectors:[selector],type:'untyped',value,predicate:{all:[]},requiresEffectTraits:false});
  if(grant.kind==='rule'){if(!rank)throw Error('A published rule needs the rank of its cast');return [fact(PUBLISHED_RULE,rank)];}
  if(grant.kind==='sense')return [fact(DARKVISION_GRANT)];
+ if(grant.kind==='dexterity-cap')return [fact(DEXTERITY_CAP,grant.value)];
+ if(grant.kind==='armor-proficiency')return [fact(UNARMORED_DEFENSE)];
  // Whichever is greater: the movement owner takes the best of the two.
  if(grant.kind==='speed')return [...(grant.feet==='land-speed'?[]:[fact(baseSpeedSelector(grant.movement),grant.feet)]),...(grant.feet==='land-speed'||grant.atLeast?[fact(landSpeedShareSelector(grant.movement))]:[])];
  if(grant.kind==='damage-defense')return [{id,...grant} satisfies CompiledDefenseMember];
