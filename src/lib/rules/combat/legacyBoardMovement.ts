@@ -1,3 +1,4 @@
+import {endReflection} from '../effects/mirrorSelf';
 import {dropLapsedCover} from '../integration/priorityClassDefenses';
 import {reconcileWaterbound} from '../integration/monsterWaterbound';
 import {clingingFollowers,clingingStepFits} from '../integration/clingingAttachment';
@@ -23,7 +24,7 @@ export function applyLegacyMovementPlacement(combatants: Combatant[], activeComb
         if(followers.has(c.id))return {...c,x:c.x+x-activeCombatant.x,y:c.y+y-activeCombatant.y,zFt:c.zFt+nextZ-activeCombatant.zFt,conditions:removeCondition(c.conditions,'Taking Cover')};
         if (c.id === activeCombatant.id || (riderId && c.id === riderId)) {
           // Moving ends Take Cover.
-          return { ...c, x, y, zFt: nextZ, ...(c.id===riderId?{lastRideFt:voluntaryPath?(c.lastRideFt??0)+5*Math.max(0,voluntaryPath.length-1):0}:{}), ...(riderId&&voluntaryPath&&c.id===activeCombatant.id?{carriedDistanceFt:(c.carriedDistanceFt??0)+5*Math.max(0,voluntaryPath.length-1)}:{}), ...(c.id===activeCombatant.id&&voluntaryPath?{diagonalStepsThisTurn:diagonalSteps(c)+countPathDiagonals(voluntaryPath)}:{}), conditions: removeCondition(c.conditions, 'Taking Cover') };
+          return { ...(voluntaryPath&&c.id===activeCombatant.id?endReflection(c):c), x, y, zFt: nextZ, ...(c.id===riderId?{lastRideFt:voluntaryPath?(c.lastRideFt??0)+5*Math.max(0,voluntaryPath.length-1):0}:{}), ...(riderId&&voluntaryPath&&c.id===activeCombatant.id?{carriedDistanceFt:(c.carriedDistanceFt??0)+5*Math.max(0,voluntaryPath.length-1)}:{}), ...(c.id===activeCombatant.id&&voluntaryPath?{diagonalStepsThisTurn:diagonalSteps(c)+countPathDiagonals(voluntaryPath)}:{}), conditions: removeCondition(c.conditions, 'Taking Cover') };
         }
         // A grappler that moves away releases its hold (Grabbed/Restrained end).
         if (c.conditions.some((k) => (k.name === 'Grabbed' || k.name === 'Restrained') && k.sourceId === activeCombatant.id)) {

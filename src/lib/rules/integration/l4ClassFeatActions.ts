@@ -13,7 +13,8 @@ import {
   resolveRolledEffectSave,
   resolveTargetedCombatSkillCheck,
 } from '../combat/statistics';
-import { creatureDistanceFt, withinCreatureReach } from '../combat/gridGeometry';
+import { canPlaceFootprint, creatureDistanceFt, footprintsOverlap, getTileElevationFt, withinCreatureReach } from '../combat/gridGeometry';
+import { MIRRORS_REFLECTION, actFromReflection, mirrorSettleSpace, mirrorSpace, reflectInto } from '../effects/mirrorSelf';
 import { checkCreatureLine, getTargetVisibilityState } from '../combat/visibility';
 import { cannotAct, getConditionValue, hasCondition, reduceLiveCondition } from '../combat/conditionState';
 import { forcedMovementPermission, settleForcedMovementPath } from '../combat/legacyBoardMovement';
@@ -612,6 +613,26 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
       need(acquiredClassFeat(r.actor, 'kineticist', 'thermal nimbus', 4), 'Thermal Nimbus is not acquired');
       need(r.actor.kineticAuraActive, 'Your kinetic aura must be active');
       return markThermalNimbus(enterFeatStance(r), r.actor.id, r.mode as 'fire' | 'cold');
+    },
+  },
+  [MIRRORS_REFLECTION]: {
+    freeMode: true,
+    run(r) {
+      need(isThaumaturge(r.actor) && r.actor.thaumaturgeImplement === 'mirror' && implementHeld(r.actor), 'You must be holding your mirror implement');
+      const at = /^(\d+),(\d+)$/.exec(r.mode ?? '');
+      need(at, 'Choose where your reflection appears');
+      const [x, y] = [Number(at![1]), Number(at![2])], spot = { x, y, zFt: getTileElevationFt(x, y, r.g.tileMap) };
+      need(!r.actor.mountedOnId && validateSpellPoint(r.actor, spot, 15, r.g.encounter, r.g.tileMap).ok && canPlaceFootprint({ ...r.actor, ...spot }, r.g.encounter, r.g.tileMap, r.state) && !footprintsOverlap(r.actor, { ...r.actor, ...spot }), 'Choose an unoccupied space you can see within 15 feet');
+      r.note({ detail: 'You are in both spaces until the start of your next turn' });
+      return patch(r.state, r.actor.id, (c) => reflectInto(c, spot));
+    },
+  },
+  [MIRRORS_REFLECTION + ':swap']: {
+    run(r) {
+      need(mirrorSpace(r.actor) || mirrorSettleSpace(r.actor), 'You have no reflection');
+      const at = mirrorSpace(r.actor) ?? mirrorSettleSpace(r.actor)!;
+      need(canPlaceFootprint({ ...r.actor, ...at }, r.g.encounter, r.g.tileMap, r.state), 'That space is taken');
+      return patch(r.state, r.actor.id, (c) => actFromReflection(c));
     },
   },
   [HARDWOOD_ARMOR]: {

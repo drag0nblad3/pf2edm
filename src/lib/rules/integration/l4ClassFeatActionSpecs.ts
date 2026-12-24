@@ -36,6 +36,9 @@ export const L4_CLASS_FEAT_ACTION_SPECS: readonly L4ActionSpec[] = [
   { id: 'feats:oQVp2UhXVBcELma5', name: 'Root to Life', target: 'creature', ally: true, traits: ['manipulate', 'thaumaturge'] },
   { id: 'feats:oQVp2UhXVBcELma5:blessing', feat: 'feats:oQVp2UhXVBcELma5', name: 'Root to Life (2 actions)', target: 'creature', ally: true, traits: ['auditory', 'manipulate', 'thaumaturge'], cost: 2 },
   { id: 'feats:bPMYOiiqhrb098s6', name: 'Call Implement', target: 'self', traits: ['concentrate', 'esoterica', 'manipulate', 'thaumaturge'] },
+  // The Mirror implement's initiate benefit; its buttons sit with the other implements.
+  { id: 'actions:Mh4Vdg6gu8g8RAjh', name: "Mirror's Reflection", target: 'self', traits: ['illusion', 'magical', 'manipulate', 'thaumaturge'] },
+  { id: 'actions:Mh4Vdg6gu8g8RAjh:swap', feat: 'actions:Mh4Vdg6gu8g8RAjh', name: 'Act from the other image', target: 'self', traits: [], cost: 0, triggered: true },
   // Core L1-L4
   { id: 'feats:3CPKbiweBRzXAJA9', name: 'Spell Protection Array', target: 'self', traits: ['arcane', 'manipulate', 'wizard'] },
   { id: 'feats:3CPKbiweBRzXAJA9:sustain', feat: 'feats:3CPKbiweBRzXAJA9', name: 'Sustain Spell Protection Array', target: 'self', traits: ['concentrate'] },

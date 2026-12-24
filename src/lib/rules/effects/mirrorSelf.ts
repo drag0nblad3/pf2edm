@@ -1,0 +1,54 @@
+import type {Combatant} from '../../../types/pf2e';
+import type {EffectDuration} from './durations';
+
+/** Mirror's Reflection: its user stands in two spaces at once. The user's own
+ * position is the space it acts from; the other is kept here. Both trade places
+ * whenever the user acts from the other one, so range, reach, cover and areas
+ * need no second rule. */
+export const MIRRORS_REFLECTION='actions:Mh4Vdg6gu8g8RAjh';
+/** Outlives the reflection by one turn: until its user acts, it decides which image was real. */
+const SETTLE=MIRRORS_REFLECTION+':settle';
+interface Spot {x:number;y:number;zFt:number}
+type Holder=Pick<Combatant,'id'>&Partial<Pick<Combatant,'sourceScopedEffects'|'defeated'>>&{conditions?:readonly {name:string}[]};
+const spotOf=(c:Holder,sourceId:string):Spot|undefined=>{
+ const option=c.sourceScopedEffects?.find(e=>e.ownerId===c.id&&e.sourceId===sourceId)?.option,at=option?.split(',').map(Number);
+ return at?.length===3&&at.every(Number.isFinite)?{x:at[0],y:at[1],zFt:at[2]}:undefined;
+};
+/** The second space, while the reflection lasts. */
+export function mirrorSpace(c:Holder):Spot|undefined{
+ if(!c.sourceScopedEffects?.length||c.defeated||c.conditions?.some(k=>k.name==='Unconscious'))return;
+ return spotOf(c,MIRRORS_REFLECTION);
+}
+/** Every body a creature has on the board, its own space first. */
+export function bodiesOf<T extends Holder&{x:number;y:number;zFt?:number}>(c:T):T[]{
+ const at=mirrorSpace(c);
+ return at?[c,{...c,...at}]:[c];
+}
+/** After the reflection has ended: the space its user may still say it was in. */
+export function mirrorSettleSpace(c:Holder):Spot|undefined{
+ return mirrorSpace(c)?undefined:spotOf(c,SETTLE);
+}
+const withSpots=<T extends Combatant>(c:T,at:Spot|undefined,settle:Spot|undefined):T=>{
+ const kept=(c.sourceScopedEffects??[]).filter(e=>e.sourceId!==MIRRORS_REFLECTION&&e.sourceId!==SETTLE);
+ const row=(sourceId:string,p:Spot,duration:EffectDuration)=>{
+  const option=[p.x,p.y,p.zFt].join(',');
+  return {id:JSON.stringify([c.id,sourceId,c.id,option]),ownerId:c.id,sourceId,targetId:c.id,option,duration};
+ };
+ return {...c,sourceScopedEffects:[...kept,...(at?[row(MIRRORS_REFLECTION,at,{kind:'turns',actorId:c.id,boundary:'start',remaining:1})]:[]),
+  ...(settle?[row(SETTLE,settle,{kind:'turns',actorId:c.id,boundary:'end',remaining:2})]:[])]};
+};
+export const reflectInto=<T extends Combatant>(c:T,at:Spot):T=>withSpots(c,at,at);
+/** Voluntary movement ends the reflection; the user is where it moved. */
+export const endReflection=<T extends Combatant>(c:T):T=>c.sourceScopedEffects?.some(e=>e.sourceId===MIRRORS_REFLECTION||e.sourceId===SETTLE)?withSpots(c,undefined,undefined):c;
+/** Paying for an action settles which image was real. */
+export const settleReflection=<T extends Combatant>(c:T):T=>mirrorSettleSpace(c)?endReflection(c):c;
+/** Trade places: the user now acts from the other space. The clocks run on. */
+export function actFromReflection<T extends Combatant>(c:T):T{
+ const at=mirrorSpace(c);
+ if(at){
+  const option=[c.x,c.y,c.zFt].join(',');
+  return {...c,...at,sourceScopedEffects:c.sourceScopedEffects!.map(e=>e.sourceId===MIRRORS_REFLECTION||e.sourceId===SETTLE?{...e,option,id:JSON.stringify([c.id,e.sourceId,c.id,option])}:e)};
+ }
+ const real=mirrorSettleSpace(c);
+ return real?endReflection({...c,...real}):c;
+}

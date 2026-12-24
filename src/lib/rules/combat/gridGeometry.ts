@@ -1,3 +1,4 @@
+import {bodiesOf} from '../effects/mirrorSelf';
 import {containedById,type ContainmentCarrier} from '../effects/internalContainment';
 import type { GridTile, Combatant, CombatEncounterData } from '../../../types/pf2e';
 import { ancestrySourceFacts } from '../../characterSourceFacts';
@@ -168,7 +169,7 @@ export function nearestLegalAnchor(c:Footprint&{id?:string},grid:{gridWidth:numb
 }
 export function creatureSizeRank(size?:string):number{return ['Tiny','Small','Medium','Large','Huge','Gargantuan'].indexOf(normalizeCreatureSize(size)??'Medium');}
 
-export type OccupancyActor=Footprint&Partial<Pick<Combatant,'id'|'side'|'defeated'|'mountedOnId'|'traits'|'barrelsThroughIds'>>;
+export type OccupancyActor=Footprint&Partial<Pick<Combatant,'id'|'side'|'defeated'|'mountedOnId'|'traits'|'barrelsThroughIds'|'sourceScopedEffects'>>;
 /** Same-faction prone actors are assumed willing; unconscious actors cannot oppose transit.
  * Defeated tokens are removed by the encounter board, not treated as persistent corpses. */
 const isSwarm=(a:OccupancyActor)=>a.traits?.includes('swarm')===true;
@@ -183,7 +184,7 @@ export function canTransitCreature(mover:OccupancyActor,other:OccupancyActor):bo
 }
 export function canShareFootprint(c:OccupancyActor,actors:readonly (OccupancyActor&{id:string})[]):boolean {
   if(isSwarm(c))return true;
-  const overlaps=actors.filter(a=>!a.defeated&&!a.mountedOnId&&!isSwarm(a)&&a.id!==c.id&&footprintsOverlap(a,c));
+  const overlaps=actors.filter(a=>!a.defeated&&!a.mountedOnId&&!isSwarm(a)&&a.id!==c.id&&bodiesOf(a).some(b=>footprintsOverlap(b,c)));
   if(normalizeCreatureSize(c.size)==='Tiny')return overlaps.filter(a=>normalizeCreatureSize(a.size)==='Tiny').length<4;
   return overlaps.every(a=>normalizeCreatureSize(a.size)==='Tiny'||(isProne(a)&&(friendly(c,a)||isUnconscious(a))&&creatureSizeRank(a.size)<=creatureSizeRank(c.size)));
 }

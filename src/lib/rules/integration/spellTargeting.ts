@@ -1,3 +1,4 @@
+import {bodiesOf} from '../effects/mirrorSelf';
 import {containedById,type ContainmentCarrier} from '../effects/internalContainment';
 import type {Combatant,CombatEncounterData,GridTile,SpellEntry} from '../../../types/pf2e';
 import {getBurstCells,getConeCells,getLineCells,getEmanationCells,getTileElevationFt} from '../../combatEngine';
@@ -51,7 +52,7 @@ export function resolveSpellArea(spell:GeometrySpell,caster:Point,aim:Point|unde
 export function spellAreaTargets<T extends Pick<Combatant,'id'|'x'|'y'|'defeated'>&{size?:string;zFt?:number}>(area:SpellArea,actors:readonly T[],casterId:string,includeCaster=false):T[]{
  const seen=new Set<string>();
  return actors.filter(a=>{
-   if(a.defeated||seen.has(a.id)||(!includeCaster&&area.shape!=='burst'&&a.id===casterId)||!areaCatches(area,a,actors))return false;
+   if(a.defeated||seen.has(a.id)||(!includeCaster&&area.shape!=='burst'&&a.id===casterId)||!bodiesOf(a).some(b=>areaCatches(area,b,actors)))return false;
    seen.add(a.id);return true;
  });
 }
