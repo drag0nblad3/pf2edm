@@ -27,4 +27,7 @@ for(let i=0;i<facts.length;i+=500){
  const file='equipment-'+String(i/500+1).padStart(2,'0')+'.json',dest=path.join(output,file),value=JSON.stringify({revision:manifest.revision,records:Object.fromEntries(facts.slice(i,i+500))});
  if(check){if(fs.readFileSync(dest,'utf8')!==value)throw Error('Stale equipment facts '+file);}else fs.writeFileSync(dest,value);
 }
+// A shard the index does not load would silently drop its records.
+const shards=Math.ceil(facts.length/500),index=fs.readFileSync(path.join(output,'index.ts'),'utf8');
+for(let i=0;i<shards;i++)if(!index.includes("import shard"+i+" from './equipment-"+String(i+1).padStart(2,'0')+".json'")||!new RegExp('\\bshard'+i+'\\.records\\b').test(index))throw Error('equipment-facts/index.ts does not load shard '+(i+1)+' of '+shards);
 console.log((check?'Verified':'Generated')+' '+facts.length+' equipment source supplements.');
