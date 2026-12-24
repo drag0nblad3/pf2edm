@@ -12,7 +12,7 @@ import {dieRollerFromRandom} from '../resolution/checks';
 import {basicSaveMultiplier,scaleDamage} from '../resolution/damage';
 import {resolveRolledEffectSave} from '../combat/statistics';
 import {isAirborne} from '../combat/groundContact';
-import {areaMoves,combatTerrainRoster,planTemporaryTerrainDamage,renewTerrainSustain,TERRAIN_SUSTAIN_CHANGE,terrainGround,type TerrainMove,type TemporaryTerrainGrant,type TerrainDamageContact} from './temporaryBattlefieldTerrain';
+import {areaMoves,combatTerrainRoster,planTemporaryTerrainDamage,renewTerrainSustain,TERRAIN_SUSTAIN_CHANGE,terrainGround,terrainLabel,type TerrainMove,type TemporaryTerrainGrant,type TerrainDamageContact} from './temporaryBattlefieldTerrain';
 import {terrainContactDamageContext,terrainContactImmune} from './terrainContactResolution';
 import {rollReviewedFormula} from './reviewedPrimitiveValues';
 import {canSustainCombatEffect} from './combatSustain';
@@ -127,7 +127,7 @@ function settle(state:readonly Combatant[],g:GroundGeometry,request:ActionReques
   windows.finish();
  }
  if(!grant.sustain||grant.sustain.spent||grant.damage?.trigger!=='sustain')return {state:working,events,move:plan.move,asks:plan.asks};
- const windows=createDamageWindows(request,decisions,0,nowSeconds),roll=dieRollerFromRandom(random),label='Sustain: '+grant.sourceId;
+ const windows=createDamageWindows(request,decisions,0,nowSeconds),roll=dieRollerFromRandom(random),label=terrainLabel(state,grant);
  const hits=sustainContacts(state,g,grant);
  // Area spells roll damage once for every creature in the area.
  const shared=hits.length?rollReviewedFormula(hits[0].formula,roll):0;
