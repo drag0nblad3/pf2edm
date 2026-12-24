@@ -4,6 +4,7 @@ import {talismanActivationLabel} from './talismanStock';
 import type { RuleSnapshot } from '../core/transactions';
 import type { ReactionDecision, StateChange } from '../core/contracts';
 import {publishedReactionLabel} from './publishedReactions';
+import {SAVE_REROLLS} from './nativeSaveResponses';
 const labels:Record<string,string>={
  'actions:KyKXp599tK9BgodC':'Dutiful Retaliation',
  'reaction:approach-strike:moray':'Ambush — Swim and jaws Strike',
@@ -67,6 +68,8 @@ const labels:Record<string,string>={
 /** Decode only the server-created Intercept choice for display. The
  * authoritative reaction window still validates the opaque ID on resume. */
 function reactionLabel(choice:{id:string;actionId:string;reactorId:string},state:readonly Combatant[]){
+ const reroll=SAVE_REROLLS.find(r=>choice.actionId==='fortune:save-reroll:'+r.id);
+ if(reroll)return reroll.name+' (reaction) — reroll the save with +1'+(reroll.keepsHigher?', keep the higher result':'');
  const base=labels[choice.actionId]??publishedReactionLabel(choice.actionId)??talismanActivationLabel(choice.actionId)??choice.actionId;
  if(['reaction:no-escape','reaction:reactive-pursuit','reaction:relentless-stalker'].includes(choice.actionId)){
   try{const [, ,x,y]=JSON.parse(choice.id) as unknown[];if(typeof x==='number'&&typeof y==='number')return base+' to square '+(x+1)+', '+(y+1);}catch{}

@@ -31,6 +31,7 @@ import { HELLBREAKERS_RESOLVE, grantCombatTemporaryHp } from './combatTemporaryH
 import { applyCombatDamage } from './combatDamage';
 import { settleOrdinaryStabilization } from './dyingState';
 import { recordDivineDisharmony } from './feintAttackEffects';
+import { HARSH_JUDGEMENT } from '../combat/creatureContextClassFeats';
 import { mentalEffects } from './soothingVials';
 import { applyAssessmentFacts, assessmentFacts } from './strategicAssessment';
 import { stepAlong } from './strikePressMovement';
@@ -686,6 +687,33 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
       return patch(r.state, r.actor.id, (c) => ({ ...c, sourceScopedEffects: replaceExclusiveScopedEffect(c.sourceScopedEffects ?? [], c.id, id, { targetId: target.id, option: 'duel', duration: { kind: 'encounter', encounterId: r.g.encounter.id } }) }));
     },
   },
+  [HARSH_JUDGEMENT]: {
+    run(r) {
+      const target = targetOf(r);
+      owned(r);
+      requireSight(r, target, Infinity);
+      need(exclusiveScopedEffect(r.actor.sourceScopedEffects ?? [], r.actor.id, HARSH_JUDGEMENT)?.targetId !== target.id, `${target.name} is already your condemned foe`);
+      r.note({ detail: `${target.name} is condemned: +2 to Demoralize or Seek it, -1 for anyone else`, targetId: target.id });
+      return patch(r.state, r.actor.id, (c) => ({ ...c, sourceScopedEffects: replaceExclusiveScopedEffect(c.sourceScopedEffects ?? [], c.id, HARSH_JUDGEMENT, { targetId: target.id, option: 'condemned', duration: { kind: 'encounter', encounterId: r.g.encounter.id } }) }));
+    },
+  },
+  [RECITATION]: {
+    modes: (r) => skillModes(RECITED_SKILLS.filter((s) => r.actor.skills?.[s] !== undefined))(r),
+    run(r) {
+      once(r, 3600);
+      return spendOnce(r, recite(r, r.mode as SkillKey, r.g.round ?? 1), 3600);
+    },
+  },
+  [RECITATION + ':sustain']: {
+    run(r) {
+      need(ownsPublishedFeat(r.actor, RECITATION, ['Class', 'Archetype']), 'Inspiring Recitation is not acquired');
+      const [skill, from] = exclusiveScopedEffect(r.actor.sourceScopedEffects ?? [], r.actor.id, RECITATION)?.option.split(',') ?? [], round = r.g.round ?? 1;
+      need(skill, 'Nothing to Sustain');
+      need(round > Number(from), 'Sustain it from your next turn on');
+      need(round < Number(from) + 10, 'It has reached its maximum of 1 minute');
+      return recite(r, skill as SkillKey, Number(from));
+    },
+  },
   'feats:p2McwseYbPZrL5G3': {
     run(r) {
       const target = targetOf(r);
@@ -812,7 +840,7 @@ const once = (r: Run, seconds: number) => {
 const spendOnce = (r: Run, state: readonly Combatant[], seconds: number) => patch(state, r.actor.id, (c) => spendTimedAction(c, r.spec.id, abilityClock(r), seconds));
 /** A benefit or penalty for some rounds, through the shared timed-effect owner. */
 function timed(r: Run, state: readonly Combatant[], recipientId: string, grants: readonly TimedGrant[], rounds: number): Combatant[] {
-  const id = r.spec.id;
+  const id = l4ActionFeatId(r.spec);
   // Using the action again replaces what it left on this creature.
   const cleared = patch(state, recipientId, (c) => {
     const old = c.compiledEffects?.groups.filter((g) => g.sourceId === id && g.ownerId === r.actor.id) ?? [];
@@ -822,6 +850,15 @@ function timed(r: Run, state: readonly Combatant[], recipientId: string, grants:
   });
   return applyLiveCompiledEffect(cleared, { source: { id, kind: 'feat', name: r.spec.name, origin: 'feat' }, duration: { kind: 'origin-start-or-elapsed', seconds: rounds * 6, rounds }, members: grants.flatMap((g, i) => membersOf(id, g, i)) },
     { id: JSON.stringify([id, r.actor.id, recipientId, r.g.round ?? 1, r.actor.actionsRemaining]), originId: r.actor.id, recipientId, encounterId: r.g.encounter.id, turnOwnerId: r.g.turnOwnerId ?? r.actor.id, nowSeconds: r.g.nowSeconds, ...(grants.some((g) => g.kind === 'modifier' && g.value < 0) ? { independentPenalty: true } : {}) });
+}
+const RECITATION = 'feats:c2UuV5n5leFx9vlU';
+const RECITED_SKILLS: readonly SkillKey[] = ['acrobatics', 'arcana', 'athletics', 'crafting', 'deception', 'diplomacy', 'intimidation', 'medicine', 'nature', 'occultism', 'performance', 'religion', 'society', 'stealth', 'survival', 'thievery'];
+/** The bonus ends as your next turn begins; the mark lets you Sustain it during that turn. */
+function recite(r: Run, skill: SkillKey, from: number): Combatant[] {
+  const value = Math.max(1, Math.floor((r.actor.skillRanks?.performance ?? 0) / 2));
+  r.note({ detail: `+${value} status bonus to ${skill[0].toUpperCase()}${skill.slice(1)} until the start of your next turn` });
+  const marked = patch(r.state, r.actor.id, (c) => ({ ...c, sourceScopedEffects: replaceExclusiveScopedEffect(c.sourceScopedEffects ?? [], c.id, RECITATION, { targetId: c.id, option: `${skill},${from}`, duration: turns(c.id, 'end', 2) }) }));
+  return timed(r, marked, r.actor.id, [{ kind: 'modifier', selectors: [skill], type: 'status', value }], 1);
 }
 /** Actions that read the Strike before them; their receipt keeps it. */
 const FOLLOW_UPS: ReadonlySet<string> = new Set(['feats:JoFHG7NjJ6iUNnAY', 'feats:pKoW1X95LjmWn5Jq', 'feats:9gEVyUjYrDLUWieq']);

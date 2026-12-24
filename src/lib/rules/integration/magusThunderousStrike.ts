@@ -95,7 +95,7 @@ function resolver(snapshot:RuleSnapshot<Combatant[]>,r:ActionRequest,g:StrikeGeo
   const targets=cone(owner,spell,aim,g,state);
   const checks=targets.flatMap(t=>{
    if(spellEffectImmunity(t,spell).length){emit(t.id,'check.after',{immune:true});return [];}
-   const result=resolveNativeSaveResponses(t,saveContext,(subject,natural,extra)=>resolveSpellSave(owner,subject,spell,'fortitude',natural,binding!.dc,extra),roll,responses,g.outcomeWindows===true);
+   const result=resolveNativeSaveResponses(t,saveContext,(subject,natural,extra)=>resolveSpellSave(owner,subject,spell,'fortitude',natural,binding!.dc,extra),roll,responses,g.outcomeWindows===true,state);
    emit(t.id,'check.degree',{degree:result.degree,saveType:'fortitude',label:source.name});return [{id:t.id,result}];
   });
   let working=[...state];

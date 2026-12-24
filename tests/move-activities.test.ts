@@ -5,7 +5,7 @@ import { pendingCombatPrompt, combatPromptDecision } from '../src/lib/rules/inte
 import { buildCharacterSheetFromDraft, createRecommendedDraft } from '../src/lib/pf2eBuilderData';
 import { BLUNT_SHOT, projectWeaponInnovation, weaponModificationChoices } from '../src/lib/rules/integration/inventorInnovation';
 import type { GroundGeometry } from '../src/lib/rules/integration/groundMovement';
-import { MOVE_ACTIVITIES, moveActivityRequest, moveActivityRoutes, moveActivityStrikes, type MoveActivitySelection, type MoveKind } from '../src/lib/rules/integration/moveActivities';
+import { graspable, MOVE_ACTIVITIES, moveActivityRequest, moveActivityRoutes, moveActivityStrikes, swapPartners, type MoveActivitySelection, type MoveKind } from '../src/lib/rules/integration/moveActivities';
 
 const row = (name: string) => MOVE_ACTIVITIES.find((a) => a.name === name)!;
 const tileMap = new Map<string, GridTile>();
@@ -136,5 +136,42 @@ const route = (state: Combatant[], kind: MoveKind, to: string, foes = 0) => { co
   assert.deepEqual([away.hero.y, away.hero.actionsRemaining, away.hero.currentHp, away.foe.reactionAvailable], [4, 2, 40, true]);
   const pauses = (state: Combatant[], s: MoveActivitySelection) => !!dispatchCombatAction(initialCombatantSnapshot(state), moveActivityRequest('past', s), 0, g, rolls(15)).snapshot.pending;
   assert.deepEqual([pauses(ghoul, leap), pauses([hero('Monk', 'Flying Kick'), guard], { ...leap, actionId: row('Flying Kick').id })], [false, true], 'an ordinary leap past it offers a Reactive Strike');
+}
+// Interpose: Stride next to an ally, trade places, then an optional melee Strike.
+{
+  const id = row('Interpose').id, friend = { ...hero('Monk', 'Flying Kick'), id: 'friend', name: 'Friend', feats: [], x: 5, y: 2 } as Combatant;
+  for (const [key, tile] of tileMap) tileMap.set(key, { ...tile, terrain: 'normal' as GridTile['terrain'] });
+  const guard = hero('Fighter', 'Interpose', { feats: [{ ...hero('Fighter', 'Interpose').feats![0], category: 'Archetype' }] });
+  const state = [guard, foe({ x: 6, y: 2 }), friend], path = route(state, 'stride', '4,2');
+  const s: MoveActivitySelection = { actorId: 'hero', actionId: id, move: 'stride', path };
+  assert.deepEqual(swapPartners(state, s, g).map((c) => c.id), ['friend']);
+  denied(state, s);
+  denied(state, { ...s, swapWithId: 'foe' });
+  const swapped = { ...s, swapWithId: 'friend' };
+  assert.deepEqual(moveActivityStrikes(state, swapped, g).map((x) => x.targetId + x.weaponId), ['foesword', 'foefist'], 'in reach only after the swap');
+  const done = play(state, { ...swapped, strike: { targetId: 'foe', weaponId: 'sword' } });
+  assert.deepEqual([done.hero.x, done.state.find((c) => c.id === 'friend')!.x, done.hero.actionsRemaining, done.hero.attacksThisTurn, done.hero.flourishUsed], [5, 4, 1, 1, true]);
+  assert.ok(done.foe.currentHp < 40);
+  assert.equal(play(state, swapped).hero.attacksThisTurn, 0, 'the Strike is optional');
+  const far = [guard, state[1], { ...friend, x: 9 }];
+  denied(far, { ...swapped, strike: undefined });
+}
+// Ravenous Charge: Stride, Grapple a living creature, and bite only when the hold succeeds.
+{
+  const id = row('Ravenous Charge').id, bite = weapon({ id: 'bite', name: 'Jaws', damageDie: 6, damageType: 'piercing', traits: ['unarmed'] });
+  const ghoul = hero('Fighter', 'Ravenous Charge', { feats: [{ ...hero('Fighter', 'Ravenous Charge').feats![0], category: 'Archetype' }], weapons: [weapon({}), bite] });
+  const state = [ghoul, foe({ x: 6, y: 2 })], path = route(state, 'stride', '5,2');
+  const s: MoveActivitySelection = { actorId: 'hero', actionId: id, move: 'stride', path };
+  assert.deepEqual(graspable(state, s, g).map((c) => c.id), ['foe']);
+  assert.deepEqual(graspable([ghoul, foe({ x: 6, y: 2, traits: ['undead'] })], s, g), [], 'living only');
+  assert.deepEqual(graspable([{ ...ghoul, weapons: [weapon({})] }, state[1]], s, g), [], 'jaws needed');
+  const grab: MoveActivitySelection = { ...s, at: path.length - 1, maneuver: { targetId: 'foe', actionId: 'basic:grapple' } };
+  const held = play(state, grab);
+  assert.deepEqual([held.hero.x, held.hero.actionsRemaining, held.hero.attacksThisTurn], [5, 1, 2], 'the Grapple and the Strike');
+  assert.ok(held.foe.currentHp < 40 && held.foe.conditions.some((c) => c.name === 'Grabbed' || c.name === 'Restrained'));
+  const missed = play(state, grab, 3);
+  assert.deepEqual([missed.hero.attacksThisTurn, missed.foe.currentHp], [1, 40], 'no bite without a hold');
+  assert.equal(play(state, s).hero.attacksThisTurn, 0, 'the Grapple is optional');
+  denied(state, { ...grab, maneuver: { targetId: 'foe', actionId: 'basic:trip' } });
 }
 console.log('Move activities: Flying Kick, Barreling Charge, Dastardly Dash, Running Recharge, Ghostly Stride, Explosive Leap and Black Powder Boost in play');

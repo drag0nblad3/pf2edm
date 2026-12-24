@@ -181,7 +181,7 @@ export function createResolver(geometry?:GroundGeometry){
   :c.type===THRALL_EFFECT?applyNativeThrallChange(s,c,geometry)
   :c.type===TAUNT_EFFECT?applyTauntChange(s,c,geometry?.strike)
   :c.type===BURNING_CASCADE_EFFECT?applyBurningCascade(s,c)
-  :c.type===MOVE_RIDER?applyMoveRider(s,c)
+  :c.type===MOVE_RIDER?applyMoveRider(s,c,geometry)
   :c.type===BARREL_CHANGE?applyBarrelChange(s,c)
   :c.type===L4_CLASS_FEAT_EFFECT?applyL4ClassFeatChange(s,c,geometry?.strike)
   :c.type==='tactic.swap'?applyPassageOfLines(s,c,geometry?.strike)

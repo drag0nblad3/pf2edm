@@ -1,3 +1,4 @@
+import {criticalShoveFt} from '../../earlyClassFeatures';
 import {ownedSkillDegree} from '../imports/ownedCheckRules';
 import {publishedRangedTrip} from '../../weaponEquipmentFacts';
 import {recallSubjectCheckModifiers,consumeRecallSubjectCheck} from './ancestryRecallRewards';
@@ -99,11 +100,11 @@ function readManeuver(state:readonly Combatant[],actorId:string,targetId:string,
  if(actor.conditions.some(c=>c.name==='Charmed'&&c.sourceId===target.id))return;
  if(kind!=='disarm'&&!athleticsTargetSizeAllowed(actor,target,kind))return;
  if(kind==='disarm'&&!targetHasDisarmableWeapon(target))return;
- if(kind==='shove')try{if(shoveMovement(state,actor.id,target.id,10,g).status==='manual')return;}catch{return;}
+ if(kind==='shove')try{if(shoveMovement(state,actor.id,target.id,criticalShoveFt(actor),g).status==='manual')return;}catch{return;}
  // Preserve the existing interactive reroll, Aid and damage-reaction routes for PCs
  // until these windows are moved to the common native check handler.
  const devisedEarly=athleticStrategistRoll(actor,target.id,assured);
- // Inside Dastardly Dash the check settles at once: no Hero Point reroll is offered yet.
+ // Inside Dastardly Dash or Ravenous Charge the check settles at once: no Hero Point reroll is offered yet.
  const rerollWindows=!partOfDash&&actor.side==='pc'&&!assured&&((actor.heroPoints??0)>0||ancestryLuckOptions(actor,{kind:'skill',skill:'athletics'},'failure').length||
  ancestryLuckOptions(actor,{kind:'skill',skill:'athletics'},'criticalFailure').length);
  if(actor.side==='pc'&&!assured&&findPreparedAider(state,actor,'athletics')||rerollWindows&&devisedEarly===undefined)return;
@@ -205,7 +206,7 @@ export function applyOrdinaryAthleticsChange(state:readonly Combatant[],change:S
   if(degree==='criticalFailure')next=settleCombatConditionGrants(next,actor.id,[{name:'Prone'}],{sourceId:actor.id,applicationId:change.id});
   else if(degree==='success'||degree==='criticalSuccess'){
    const dice=[...(isRecord(data.terrain)&&Array.isArray(data.terrain.dice)?data.terrain.dice:[])];
-   const push=shoveMovement(next,actor.id,target.id,degree==='criticalSuccess'?10:5,g!,record?.roll??(sides=>{
+   const push=shoveMovement(next,actor.id,target.id,degree==='criticalSuccess'?criticalShoveFt(actor):5,g!,record?.roll??(sides=>{
     const die=dice.shift();
     if(!isRecord(die)||die.sides!==sides||typeof die.value!=='number')throw Error('Invalid Shove terrain die');
     return checkedDie(()=>Number(die.value),sides);
@@ -229,12 +230,12 @@ export function applyOrdinaryAthleticsChange(state:readonly Combatant[],change:S
 export function createOrdinaryAthleticsHandler(g:StrikeGeometry):EffectHandler<Combatant[]>{
  function read(state:readonly Combatant[],i:EffectInvocation){
   const c=i.action.context,d=ordinaryAthleticsDefinitions.find(d=>d.id===c.actionId);
-  if(!d||!isJson(d)||!isJson(i.action.definition)||!equalJson(d,i.action.definition)||!isJson(i.effect)||!isJson(d.effects[0])||!equalJson(i.effect,d.effects[0])||c.targetIds.length!==1||!c.instance||(c.instance.mode!=='ordinary'&&!(c.instance.mode==='subordinate'&&((c.parentActionId==='activity:wing-bounce'||c.parentActionId==='feats:5My8JBXkQru8m2n1')&&c.actionId==='basic:trip'||c.parentActionId==='activity:published-strike-series'&&c.actionId==='basic:disarm'))))return;
+  if(!d||!isJson(d)||!isJson(i.action.definition)||!equalJson(d,i.action.definition)||!isJson(i.effect)||!isJson(d.effects[0])||!equalJson(i.effect,d.effects[0])||c.targetIds.length!==1||!c.instance||(c.instance.mode!=='ordinary'&&!(c.instance.mode==='subordinate'&&((c.parentActionId==='activity:wing-bounce'||c.parentActionId==='feats:5My8JBXkQru8m2n1')&&c.actionId==='basic:trip'||c.parentActionId==='feats:qpoE2KhsPbF1ZDsx'&&c.actionId==='basic:grapple'||c.parentActionId==='activity:published-strike-series'&&c.actionId==='basic:disarm'))))return;
   const kind=d.effects[0].data.kind as Maneuver,lunge=d.id===lungeId(kind),assured=c.facts['athletics.assured']===true;
   const selected=c.facts['athletics.weaponId'];if(selected!==undefined&&typeof selected!=='string')return;
   const crush=c.facts['athletics.crush'];
   const wingBounce=c.instance.mode==='subordinate'&&c.parentActionId==='activity:wing-bounce';
-  const partOfDash=c.parentActionId==='feats:5My8JBXkQru8m2n1';
+  const partOfDash=c.parentActionId==='feats:5My8JBXkQru8m2n1'||c.parentActionId==='feats:qpoE2KhsPbF1ZDsx';
   const plan=readManeuver(state,c.actorId,c.targetIds[0],kind,assured,g,selected,crush,wingBounce,lunge,partOfDash);
   return plan&&{...plan,partOfDash,c,d,kind,assured,selected,wingBounce,lunge,crush:crush as GrappleDamageChoice|undefined};
  }

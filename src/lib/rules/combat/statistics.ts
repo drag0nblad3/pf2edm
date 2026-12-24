@@ -9,7 +9,7 @@ import {kineticistSkillJunctionModifiers} from '../integration/kineticistSkillJu
 import {metalAuraAttackModifiers} from '../integration/kineticistAuraJunctions';
 import {lowHpSkillModifiers,unnaturalWildernessStealthDefense} from '../exploration/lowLevelSkillFeats';
 import {investigationCheckModifier,investigationSaveModifiers} from '../integration/investigatorLead';
-import {creatureSkillModifiers,forebearModifiers,feyTrackerModifiers} from './creatureContextClassFeats';
+import {harshJudgementModifiers,creatureSkillModifiers,forebearModifiers,feyTrackerModifiers} from './creatureContextClassFeats';
 import {mediumAwareness,farThrowPenalty,levelSixSaveModifiers} from './levelSixClassFeats';
 import {entreatSkillModifiers,entreatSaveModifiers} from '../integration/entreatSpirit';
 import {chargeBonus,ridingFeat} from '../integration/mountedCombat';
@@ -255,6 +255,7 @@ export function resolveSeekPerception(c:Combatant,targetId:string,sought?:{dista
   {source:'guidance',type:'status',value:guidanceBonus(c.conditions)},
   {source:'Hunt Prey',type:'circumstance',value:hunting?2:0},
   {source:'Clue In',type:'circumstance',value:clueBonus},
+  ...harshJudgementModifiers(c,targetId),
   {source:investigation?'Pursue a Lead':'Skill Stratagem',type:'circumstance',value:investigation+(activeSkillStratagem(c,targetId)?1:0)},
  ]);
 }
@@ -519,5 +520,5 @@ export function resolveTargetedCombatSkillCheck(
  extra:readonly NumericModifier[]=[],effectClock?:CompiledEffectClockContext
 ){
  const bonus=kind==='demoralize'&&skill==='intimidation'?dragonsPresenceDemoralizeModifier(actor,target):undefined;
- return resolveCombatSkillCheck(actor,skill,[...extra,...cooperationModifiers(actor,target.id,kind,skill),...(bonus?[bonus]:[]),...targetScopedRollModifiers(actor,'skill',target.id)],'rolled-skill',kind,{traits:target.traits},effectClock);
+ return resolveCombatSkillCheck(actor,skill,[...extra,...cooperationModifiers(actor,target.id,kind,skill),...(bonus?[bonus]:[]),...(kind==='demoralize'&&skill==='intimidation'?harshJudgementModifiers(actor,target.id):[]),...targetScopedRollModifiers(actor,'skill',target.id)],'rolled-skill',kind,{traits:target.traits},effectClock);
 }
