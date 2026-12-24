@@ -341,6 +341,8 @@ export interface Combatant {
   lastRaiseShieldAction?: boolean;
   /** The Strike that was this creature's most recent action; any later paid action clears it. */
   lastActionStrike?: {readonly targetId:string;readonly weaponId:string;readonly hit:boolean};
+  /** What lastActionStrike held when the current action was paid for. */
+  strikeBeforeThisAction?: Combatant['lastActionStrike'];
   /** Deprecated compatibility field; current shield mode is source-owned. */
   shieldAgileGrip?: boolean;
   /** Distinct explicitly attributed damage sources since this creature's last turn ended. */

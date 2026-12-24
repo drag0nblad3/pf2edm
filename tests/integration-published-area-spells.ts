@@ -223,6 +223,12 @@ export function checkPublishedAreaSpells(source:ReturnType<typeof readSourcePack
  assert.equal(done.status,'completed',JSON.stringify(done).slice(0,400));
  assert.equal(done.snapshot.state.find(a=>a.id===wide.caster.id)!.actionsRemaining,0,'shape action plus two-action cast');
  assert.ok(done.snapshot.receipts[0].changes.some(c=>c.type==='spell.spellshape-debit'));
+ // An animist's Spiritual Expansion Spell is the same shape.
+ const spirit=setup(['Spiritual Expansion Spell']);
+ const expanded=shapedSaveSpellRequest('g-expand',spirit.selection,'widen',{aim:{x:5,y:1},state:spirit.actors,spell:spirit.option.spell,g:spirit.g})!;
+ const grown=executeDirectSaveSpell(initialCombatantSnapshot(spirit.actors),expanded,0,spirit.g,tape());
+ assert.equal(grown.status,'completed',JSON.stringify(grown).slice(0,400));
+ assert.ok(grown.snapshot.state.find(a=>a.side==='enemy'&&a.x===5)!.defeated,'the far wolf is burned');
  // Without the feat, or with Reach Spell (cones have no range), the shape is refused.
  const none=setup([]);
  const unowned=shapedSaveSpellRequest('g-unowned',none.selection,'widen',{aim:{x:5,y:1},state:none.actors,spell:none.option.spell,g:none.g})!;

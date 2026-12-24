@@ -234,7 +234,7 @@ export function strikePilotIssues(state:readonly Combatant[],actorId:string,targ
  if(monkStrikeIds.includes(actionId)&&(mode!=='ordinary'||geometry.turnOwnerId!==a.id||!monkStrikeAvailable(a,w,actionId)))return ['Requires acquired Monk feat and eligible attack on own turn'];
  {const finisher=finisherIssue(a,t,w,actionId,mode,geometry.turnOwnerId);if(finisher)return [finisher];}
  if(w.onlyForAction&&w.onlyForAction!==actionId)return ['That attack belongs to another action'];
- {const variant=strikeVariantIssue(actionId,a,t,w,mode,geometry.turnOwnerId);if(variant)return [variant];}
+ {const variant=strikeVariantIssue(actionId,a,t,w,mode,geometry.turnOwnerId,cost===0);if(variant)return [variant];}
  if(actionId===LUNGE_STRIKE&&(mode!=='ordinary'||!lungeStrikeAvailable(a,w)||geometry.turnOwnerId!==a.id))return ['Lunge requires an acquired feat and a wielded melee weapon on own turn'];
  if(actionId===UNITED_ASSAULT&&(mode!=='ordinary'||!unitedAssaultAvailable(a)||geometry.turnOwnerId!==a.id))return ['United Assault requires acquired feat and unused Flourish on own turn'];
  if(actionId===COMBAT_ASSESSMENT&&(mode!=='ordinary'||!combatAssessmentAvailable(a,t,w)||geometry.turnOwnerId!==a.id))return ['Combat Assessment requires acquired feat, melee weapon, own turn and a target not yet assessed'];

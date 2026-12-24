@@ -17,6 +17,8 @@ import {bespellRow,bespellStrikeDamage,bespellStrikesRequest} from '../src/lib/r
 import {feintRequest} from '../src/lib/rules/integration/ordinaryTacticalActions';
 import {MORTAL_VOW} from '../src/lib/rules/integration/bespellStrikes';
 import {PURSUIT_PROFILES} from '../src/lib/rules/integration/noEscape';
+import {l4ClassFeatRequest} from '../src/lib/rules/integration/l4ClassFeatActions';
+import {fighterShieldGripRequest} from '../src/lib/rules/integration/basicCombatActions';
 import {enemy,geometry,hero} from './rules-atomic-strike.core-reactions-checkpoints.cases';
 
 // Class feats of level 4 and under from books other than Player Core.
@@ -31,6 +33,8 @@ const play=(state:Combatant[],id:string,weaponId:string,roll=.8)=>{
  return {snapshot:done.snapshot,me:done.snapshot.state.find(c=>c.id==='hero')!,foe:done.snapshot.state.find(c=>c.id==='e1')!};
 };
 const blade=hero.weapons[0];
+/** In a battle form, as far as its follow-up feats look. */
+const shifted={battleForm:{applicationId:'form',before:{}} as never,conditions:[{name:'Battle Form',applicationId:'form'}]} as Partial<Combatant>;
 
 // Set-Up Strike, Guiding Shot: the next attack by someone else is helped, and spends the help.
 {
@@ -68,15 +72,17 @@ const blade=hero.weapons[0];
 // Brutal Crush: directly after an unarmed Strike that hit the same foe in a battle form.
 {
  const claw={...blade,id:'claw',name:'Claw',weaponCategory:'unarmed',damageType:'bludgeoning',traits:['Unarmed']} as WeaponAttack;
- const druid=base('Druid',['Brutal Crush'],{weapons:[claw],battleForm:{} as never});
+ const druid=base('Druid',['Brutal Crush'],{weapons:[claw],...shifted});
  const id=idOf('Brutal Crush');
  assert.ok(!allowed([druid,foe],id,'claw'),'nothing to follow');
  const after={...druid,attacksThisTurn:1,lastActionStrike:{targetId:'e1',weaponId:'claw',hit:true}} as Combatant;
- assert.ok(allowed([after,foe],id,'claw'));
- assert.ok(!allowed([{...after,battleForm:undefined},foe],id,'claw'),'needs the form');
+ assert.deepEqual([.99,.3].map(roll=>play([after,foe],id,'claw',roll).foe.conditions.find(c=>c.name==='Stupefied')?.value),[3,2],'a critical hit stupefies more');
+ assert.ok(!allowed([{...after,battleForm:undefined,conditions:[]},foe],id,'claw'),'needs the form');
  assert.ok(!allowed([{...after,lastActionStrike:{...after.lastActionStrike!,hit:false}},foe],id,'claw'),'needs a hit');
- const first=dispatchCombatAction(initialCombatantSnapshot([{...druid,battleForm:undefined},foe]),strikeRequest('s','hero','e1','claw'),0,geometry,{next:()=>.8}).snapshot.state.find(c=>c.id==='hero')!;
+ const first=dispatchCombatAction(initialCombatantSnapshot([{...druid,battleForm:undefined,conditions:[]},foe]),strikeRequest('s','hero','e1','claw'),0,geometry,{next:()=>.8}).snapshot.state.find(c=>c.id==='hero')!;
  assert.deepEqual(first.lastActionStrike,{targetId:'e1',weaponId:'claw',hit:true});
+ const opened=dispatchCombatAction(initialCombatantSnapshot([druid,foe]),strikeRequest('s','hero','e1','claw'),0,geometry,{next:()=>.8}).snapshot.state;
+ assert.ok(play(opened,id,'claw').foe.conditions.some(c=>c.name==='Stupefied'),'one Strike, then the follow-up');
  console.log('Brutal Crush');
 }
 
@@ -139,6 +145,51 @@ const blade=hero.weapons[0];
  assert.ok(wild.foe.currentHp<plain.foe.currentHp,'one more die when unstable');
  assert.deepEqual([plain,wild].map(s=>s.me.daily?.unstableInnovationItemId),[undefined,weaponInnovation.itemId],'a 13 fails the DC 15 flat check');
  console.log('Megaton Strike, unstable');
+}
+// Wukong Extension and Oil Fire: the weapon innovation, then the unstable flat check.
+{
+ const draft=createRecommendedDraft('Inventor',1),melee=weaponModificationChoices.find(m=>m.name==='Entangling Form')!.label;
+ const pc=buildCharacterSheetFromDraft({...draft,primaryWeaponId:'mace',taggedClassChoices:draft.taggedClassChoices?.map(c=>c.flag==='innovation'?{...c,value:melee}:c)});
+ const weaponInnovation=projectWeaponInnovation(pc)!,made=base('Inventor',['Wukong Extension','Oil Fire']);
+ const inventor={...made,feats:[...pc.feats,...made.feats!],weapons:pc.weapons,weaponInnovation,classDC:20,heldWeaponHands:{[weaponInnovation.weaponId]:1}} as Combatant;
+ const away={...foe,x:6} as Combatant,far={...foe,x:7} as Combatant,weapon=weaponInnovation.weaponId;
+ assert.ok(!dispatchCombatAction(initialCombatantSnapshot([inventor,away]),strikeRequest('far','hero','e1',weapon),0,geometry,{next:()=>.8}).snapshot.state.some(c=>c.currentHp<200&&c.id==='e1'),'an ordinary Strike falls short');
+ const long=play([inventor,away],WUKONG_EXTENSION,weapon,.6);
+ assert.ok(long.foe.currentHp<200,'hits 30 feet away');
+ assert.equal(long.me.daily?.unstableInnovationItemId,weaponInnovation.itemId);
+ assert.ok(!allowed([inventor,far],WUKONG_EXTENSION,weapon),'not 35 feet');
+ assert.ok(!allowed([long.me,away],WUKONG_EXTENSION,weapon),'the innovation is spent');
+ const held={...foe,x:0,y:3,conditions:[{name:'Grabbed',sourceId:'hero'}]} as Combatant,oil=idOf('Oil Fire');
+ const burn=(target:Combatant,roll:number)=>dispatchCombatAction(initialCombatantSnapshot([inventor,target]),l4ClassFeatRequest('of','hero',oil,['e1']),0,geometry,{next:()=>roll}).snapshot.state;
+ const flames=(s:Combatant[])=>s[1].conditions.find(c=>c.name==='Persistent Damage')?.damageFormula,grabbed=(s:Combatant[])=>s[1].conditions.some(c=>c.name==='Grabbed');
+ const [worst,poor,good]=[.01,.4,.7].map(roll=>burn(held,roll));
+ assert.deepEqual([worst,poor,good].map(flames),['4','2','1']);
+ assert.deepEqual([worst,poor,good].map(grabbed),[true,true,false],'a success escapes');
+ assert.equal(worst[0].daily?.unstableInnovationItemId,weaponInnovation.itemId);
+ assert.equal(flames(burn({...held,conditions:[]},.01)),undefined,'the foe must be grabbed');
+ console.log('Wukong Extension and Oil Fire');
+}
+// Everstand Strike: a press with the two-handed shield that raises it on a hit.
+{
+ const boss={...blade,id:'boss',name:'Shield Boss',traits:[],damageDie:6} as WeaponAttack;
+ const fighter=base('Fighter',['Everstand Stance','Everstand Strike'],{heldWeaponHands:{},shieldHeld:true,shield:{name:'Steel Shield',acBonus:2,hardness:5,maxHp:20,currentHp:20},weapons:[boss],attacksThisTurn:1} as Partial<Combatant>);
+ const id=idOf('Everstand Strike');
+ assert.ok(!allowed([fighter,foe],id,'boss'),'needs the stance');
+ const braced=dispatchCombatAction(initialCombatantSnapshot([fighter,foe]),fighterShieldGripRequest('es','hero',true),0,geometry,{next:()=>.5}).snapshot.state.find(c=>c.id==='hero')!;
+ assert.ok(!allowed([{...braced,attacksThisTurn:0},foe],id,'boss'),'a press follows another attack');
+ const raised=(roll?:number)=>play([braced,foe],id,'boss',roll).me.conditions.some(c=>c.name==='Shield Raised');
+ assert.equal(raised(),true);
+ assert.equal(raised(.01),false,'not on a miss');
+ console.log('Everstand Strike');
+}
+// Rip and Tear: bleeding after a cutting Strike in a battle form.
+{
+ const claw={...blade,id:'claw',name:'Claw',weaponCategory:'unarmed',damageType:'slashing',traits:['Unarmed']} as WeaponAttack;
+ const druid=base('Druid',['Rip and Tear'],{weapons:[claw],...shifted,attacksThisTurn:1,lastActionStrike:{targetId:'e1',weaponId:'claw',hit:true}});
+ const id=idOf('Rip and Tear'),bleed=(a:Combatant,roll=.8)=>play([a,foe],id,'claw',roll).foe.conditions.find(c=>c.damageType==='bleed')?.damageFormula;
+ assert.deepEqual([bleed(druid),bleed({...druid,level:12}),bleed(druid,.01)],['1d6','2d6',undefined]);
+ assert.ok(!allowed([{...druid,weapons:[{...claw,damageType:'bludgeoning'}]},foe],id,'claw'));
+ console.log('Rip and Tear');
 }
 // Guiding Shot: +1 (critical: +2) to the next attack by someone else.
 {

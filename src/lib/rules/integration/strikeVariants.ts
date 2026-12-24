@@ -133,7 +133,7 @@ export const variantIgnoresLesserCover=(id:string)=>strikeVariant(id)?.ignores?.
 /** Every version of the Strike a feat's button offers. */
 export const strikeVariantsOf=(feat:{combatActionKey?:string;publishedFeatSourceId?:string})=>
  STRIKE_VARIANTS.filter(v=>v.boardKey?v.boardKey===feat.combatActionKey:v.source.id===feat.publishedFeatSourceId);
-export function strikeVariantIssue(id:string,attacker:Combatant,target:Combatant,weapon:WeaponAttack,mode:string,turnOwnerId:string|undefined):string|undefined{
+export function strikeVariantIssue(id:string,attacker:Combatant,target:Combatant,weapon:WeaponAttack,mode:string,turnOwnerId:string|undefined,paid=false):string|undefined{
  const v=strikeVariant(id);
  if(!v)return;
  if(mode!=='ordinary'||turnOwnerId!==attacker.id)return v.source.name+' is an action on your own turn';
@@ -141,7 +141,8 @@ export function strikeVariantIssue(id:string,attacker:Combatant,target:Combatant
  if(v.traits.includes('press')&&attacker.attacksThisTurn<1)return v.source.name+' needs an earlier attack this turn';
  if(v.unstable&&!unstableReady(attacker))return 'Your innovation cannot take an unstable action now';
  if(v.oncePerTurn&&attacker.turnSourceUses?.includes(v.source.id))return v.source.name+' was already used this round';
- return v.issue(attacker,target,weapon);
+ // Paying for this Strike moved the record of the action before it.
+ return v.issue(paid?{...attacker,lastActionStrike:attacker.strikeBeforeThisAction}:attacker,target,weapon);
 }
 export const strikeVariantDefinitions:readonly ActionDefinition[]=STRIKE_VARIANTS.map(v=>({id:v.id,source:v.source,automation:'automated',
  traits:{action:v.traits.map(id=>({id}))},costs:[{id:v.id+':action',resource:'actions',amount:v.cost}],target:{min:1,max:1,kind:'creature'},
