@@ -20176,6 +20176,104 @@
       "status": "DNI",
       "reason": "intelligent-item",
       "note": "An intelligent item with its own personality and will, which the game does not model."
+    },
+    {
+      "id": "equipment:1DmcPUZERWeKpiMM",
+      "name": "Serpent Oil (True)",
+      "status": "DNI",
+      "reason": "campaign-suitability",
+      "note": "Turns an object into a creature with the minion trait; set aside by the user on 2026-12-24."
+    },
+    {
+      "id": "equipment:BnYABzPAgdU89nLk",
+      "name": "Serpent Oil (Greater)",
+      "status": "DNI",
+      "reason": "campaign-suitability",
+      "note": "Turns an object into a creature with the minion trait; set aside by the user on 2026-12-24."
+    },
+    {
+      "id": "equipment:K6D2Ld8Md6PVsAaV",
+      "name": "Serpent Oil (Lesser)",
+      "status": "DNI",
+      "reason": "campaign-suitability",
+      "note": "Turns an object into a creature with the minion trait; set aside by the user on 2026-12-24."
+    },
+    {
+      "id": "equipment:VTuKWBEGuBS3HqF4",
+      "name": "Serpent Oil (Major)",
+      "status": "DNI",
+      "reason": "campaign-suitability",
+      "note": "Turns an object into a creature with the minion trait; set aside by the user on 2026-12-24."
+    },
+    {
+      "id": "equipment:l2M9P6kI3z3xPBOa",
+      "name": "Serpent Oil (Moderate)",
+      "status": "DNI",
+      "reason": "campaign-suitability",
+      "note": "Turns an object into a creature with the minion trait; set aside by the user on 2026-12-24."
+    },
+    {
+      "id": "equipment:twoixuegpjAwbjld",
+      "name": "Beetle Gel (Greater)",
+      "status": "DNI",
+      "reason": "campaign-suitability",
+      "note": "Turns an object into a creature with the minion trait; set aside by the user on 2026-12-24."
+    },
+    {
+      "id": "equipment:xBNg6XqMUM9jCuCN",
+      "name": "Beetle Gel",
+      "status": "DNI",
+      "reason": "campaign-suitability",
+      "note": "Turns an object into a creature with the minion trait; set aside by the user on 2026-12-24."
+    },
+    {
+      "id": "equipment:C0kSU5KWMzLngvTa",
+      "name": "Oil of Dynamism",
+      "status": "DNI",
+      "reason": "campaign-suitability",
+      "note": "Turns an object into a creature with the minion trait; set aside by the user on 2026-12-24."
+    },
+    {
+      "id": "equipment:EP8f2NL28vPlmX7k",
+      "name": "Oil of Dynamism (Greater)",
+      "status": "DNI",
+      "reason": "campaign-suitability",
+      "note": "Turns an object into a creature with the minion trait; set aside by the user on 2026-12-24."
+    },
+    {
+      "id": "equipment:3TxupnJlz7qXfdIr",
+      "name": "Oil of Ownership (Greater)",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Leaves a red stain on whoever touches the coated object; nothing in play reads it."
+    },
+    {
+      "id": "equipment:6XMuLT5QKkoznKz9",
+      "name": "Oil of Ownership (Lesser)",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Leaves a red stain on whoever touches the coated object; nothing in play reads it."
+    },
+    {
+      "id": "equipment:dUREATQUwEOGiV13",
+      "name": "Oil of Ownership (Moderate)",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Leaves a red stain on whoever touches the coated object; nothing in play reads it."
+    },
+    {
+      "id": "equipment:Ja0KlgXV8DsOEkif",
+      "name": "Oil of Corpse Restoration",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Cosmetically restores a dead body for a ceremony."
+    },
+    {
+      "id": "equipment:QD5rDuk0OHadPGuh",
+      "name": "Obfuscation Oil",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "Wards an item against magical detection such as Locate, which has no use in play."
     }
   ],
   "clauseExclusions": [

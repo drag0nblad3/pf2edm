@@ -100,8 +100,12 @@ User-directed: "allow OGL content globally where it does not conflict or get rep
 - **Replaced:** 62 OGL items whose effect an ORC item took over, each paired with that item. Foundry's Remaster Changes journal names some; the rest were matched by text.
 - **Removed rule:** 17 OGL items that cannot work without alignment or the old spell schools.
 
-A leftover drawback, name or trait from the old rules does not exclude an item. The "remastered" flag is no longer required to craft, buy formulas for, or choose an item, or to learn a spell, retrain or take a bonus skill feat. Learn a Spell leaves out ten spells that ORC spells replaced (`src/lib/compendium/legacySpells.ts`). DNI, including rare by default, applies to OGL content as before.
+A leftover drawback, name or trait from the old rules does not exclude an item. The "remastered" flag is no longer required to craft, buy formulas for, or choose an item, or to learn a spell, retrain or take a bonus skill feat. Ten spells that ORC spells replaced are left out of every spell list, character creation included (`src/lib/compendium/legacySpells.ts`); characters who have one keep it. DNI, including rare by default, applies to OGL content as before.
 
 Admission is the end of the OGL work for now (user, same day): automating OGL-only content comes after all eligible ORC content.
 
 Creatures: the generator accepts either license, but its three source books are all ORC, so the roster is unchanged. Adding older bestiaries is a separate choice of books.
+
+## 2026-12-24 — Summoning and story oils are DNI
+
+User-directed. Serpent Oil (5), Beetle Gel (2), Oil of Dynamism (2), Oil of Ownership (3), Oil of Corpse Restoration and Obfuscation Oil are recorded DNI by exact source ID with no replacement. Other summoning content stays eligible.
