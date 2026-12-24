@@ -90,6 +90,8 @@ export type ConditionName =
   | 'Banner Twirl' | 'Channeled Protection'
   | 'Guiding Shot'
   | 'Set-Up Strike'
+  | "Slayer's Strike"
+  | 'Distracting Pratfall'
   | 'Unsteadying Strike'
   | 'Devoted Guardian'
   | 'Anointed'
@@ -219,6 +221,11 @@ export type ConditionName =
   | 'Deferred Condition'
   | 'Terrifying Resistance'
   | 'Consumable Effect'
+  /** A timed or Escape-bound effect of an item on a creature: its check modifiers
+   * or Speed penalty are all it does. */
+  | 'Item Effect'
+  /** Powder that gives an invisible creature away: 1 only hidden, 2 only concealed. */
+  | 'Clinging Powder'
   /** An oil on a weapon (weaponId) or on worn armor; sourceId names the oil. */
   | 'Item Coating'
   /** What a spellheart gives after a spell; sourceId names the heart, applicationId the carried item. */
@@ -269,6 +276,8 @@ export interface ConditionInstance {
   /** Source-owned persistent injury whose recovery DC is lowered by a self Interact. */
   persistentRecoveryInteract?: 'pending'|'removed';
   escapeBound?: true;
+  /** Ends as soon as the creature regains a Hit Point. */
+  endsWhenHealed?: true;
   /** The printed type of an Escape-bound Speed penalty; circumstance when absent. */
   speedPenaltyType?: 'status';
   /** This particular Sickened grant automatically ends on its paid Retch action. */
@@ -361,7 +370,7 @@ export interface ConditionInstance {
   /** Off-Guard (etc.) that only applies against this creature's attacks. */
   vsId?: string;
   /** Helps the next attack against this creature by someone other than `sourceId`, which spends it. */
-  nextAttack?: {bonus?:number;offGuard?:true;alliesOf?:import('./combatant').Combatant['side']};
+  nextAttack?: {bonus?:number;offGuard?:true;/** Helps every such attack while it lasts, not only the next. */lasting?:true;alliesOf?:import('./combatant').Combatant['side']};
   /** Circumstance penalties to this creature's DCs against single Athletics maneuvers. */
   maneuverPenalties?: Readonly<Partial<Record<'disarm'|'grapple'|'reposition'|'shove'|'trip',number>>>;
   /** Removed after `vsId` makes its next melee attack (Feint). */
@@ -468,6 +477,8 @@ export interface DarknessZone {
    * these tile keys conceal creatures in them and everything seen from them,
    * and leave light levels alone. */
   concealCells?: readonly string[];
+  /** Never brightens: dim light over darkness stays dark. */
+  reducesOnly?: true;
 }
 
 export interface EnemyAbility {

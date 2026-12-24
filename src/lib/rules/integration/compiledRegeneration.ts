@@ -1,10 +1,11 @@
+import {isLiving} from '../../spellEffects';
 import type {Combatant,DamagePacket} from '../../../types/pf2e';
 import {compiledRecurringHealing} from '../effects/compiledRecurringHealing';
 import {regenerationPreventsDeath,suppressRegenerationFromDamage,type RegenerationGrant} from './regeneration';
 
 function rows(actor:Combatant){
  return compiledRecurringHealing(actor.compiledEffects,actor.id).filter(r=>r.member.family==='regeneration'&&
-  (r.member.eligibility==='any'||r.member.eligibility==='living'&&!actor.voidHealing&&!actor.traits?.includes('undead')&&!actor.traits?.includes('construct')));
+  (r.member.eligibility==='any'||r.member.eligibility==='living'&&isLiving(actor)));
 }
 export function compiledRegenerationGrants(actor:Combatant):RegenerationGrant[]{
  return rows(actor).map(r=>({recipientId:actor.id,sourceId:r.id,amount:r.member.amount,deactivationTypes:r.member.deactivationTypes!,activation:'active'}));

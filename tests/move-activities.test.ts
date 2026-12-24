@@ -121,4 +121,20 @@ const route = (state: Combatant[], kind: MoveKind, to: string, foes = 0) => { co
   const jumped = play(state, { actorId: 'hero', actionId: long.id, move: 'long-jump', path: [...far.path], firearmId: 'pistol' }, 18).hero;
   assert.deepEqual([jumped.x, jumped.actionsRemaining, jumped.weapons[0].loaded], [6, 1, false]);
 }
+// Archetype feats: For the Fallen! needs an earlier attack; Swift Leap provokes nothing.
+{
+  const fallen = row('For the Fallen!'), swift = row('Swift Leap');
+  const press = [hero('Fighter', 'For the Fallen!', { attacksThisTurn: 1 }), foe({ x: 3, y: 2 })];
+  const s: MoveActivitySelection = { actorId: 'hero', actionId: fallen.id, move: 'step', path: route(press, 'step', '2,2'), strike: { targetId: 'foe', weaponId: 'sword' } };
+  denied([{ ...press[0], attacksThisTurn: 0 }, press[1]], s); denied([{ ...press[0], flourishUsed: true }, press[1]], s); denied([{ ...press[0], feats: [] }, press[1]], s);
+  const done = play(press, s, 18);
+  assert.deepEqual([done.hero.x, done.hero.actionsRemaining, done.hero.attacksThisTurn, done.hero.flourishUsed], [2, 2, 2, true]);
+  assert.ok(done.foe.currentHp < 40);
+  const jaws = weapon({ id: 'jaws', name: 'Jaws' }), guard = foe({ x: 2, y: 2, reactionAvailable: true, actionsRemaining: 0, weapons: [jaws], hasReactiveStrike: true });
+  const ghoul = [hero('Fighter', 'Swift Leap'), guard], leap: MoveActivitySelection = { actorId: 'hero', actionId: swift.id, move: 'leap', path: [...moveActivityRoutes(ghoul, 'hero', 'leap', g, swift).find((r) => r.path.at(-1) === '1,4')!.path] };
+  const away = play(ghoul, leap);
+  assert.deepEqual([away.hero.y, away.hero.actionsRemaining, away.hero.currentHp, away.foe.reactionAvailable], [4, 2, 40, true]);
+  const pauses = (state: Combatant[], s: MoveActivitySelection) => !!dispatchCombatAction(initialCombatantSnapshot(state), moveActivityRequest('past', s), 0, g, rolls(15)).snapshot.pending;
+  assert.deepEqual([pauses(ghoul, leap), pauses([hero('Monk', 'Flying Kick'), guard], { ...leap, actionId: row('Flying Kick').id })], [false, true], 'an ordinary leap past it offers a Reactive Strike');
+}
 console.log('Move activities: Flying Kick, Barreling Charge, Dastardly Dash, Running Recharge, Ghostly Stride, Explosive Leap and Black Powder Boost in play');

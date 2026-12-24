@@ -12,7 +12,7 @@ export const ENTANGLING_FORM='class-features:Z1au5zxYcjZvdQpd';
 export const UNSTABLE_EFFECT='innovation.unstable-check';
 /** Feats whose action has the unstable trait. */
 export const MEGATON_STRIKE='feats:BEqXsP6UqARzpEFD',WUKONG_EXTENSION='feats:aJBnBvbwqxQRhNZF',OIL_FIRE='feats:cexPKeX0kBKGd2TR',EXPLOSIVE_LEAP='feats:UVsMJwHpQHjVZLTK';
-export const UNSTABLE_FEATS:ReadonlySet<string>=new Set([MEGATON_STRIKE,WUKONG_EXTENSION,OIL_FIRE,EXPLOSIVE_LEAP]);
+export const UNSTABLE_FEATS:ReadonlySet<string>=new Set(['feats:obGGzuPcgO5Xiz6P',MEGATON_STRIKE,WUKONG_EXTENSION,OIL_FIRE,EXPLOSIVE_LEAP]);
 export const EXPLODE='actions:naKVqd8POxcnGclz';
 export const DYNAMIC_WEIGHTING='class-features:O9wpXEKtKYJOMIlK';
 export const COMPLEX_SIMPLICITY='class-features:qIOKqT93h6CX6V4k';
