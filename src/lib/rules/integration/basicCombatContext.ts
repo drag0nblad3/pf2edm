@@ -235,7 +235,6 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
       const actor=actorFor(state,r.actorId);
       if(d.id===DRAGONET_BREATH){
         if(r.choices?.luckMode==='good'||r.choices?.luckMode==='bad')facts['dragonet.luckMode']=r.choices.luckMode;
-        if(typeof r.choices?.underwater==='boolean')facts['dragonet.underwater']=r.choices.underwater;
       }
       if(d.id===INVENTIVE_OFFENSIVE&&actor){
         facts['batch.inventiveExpert']=(effectiveCombatSkillRank(actor,'crafting')??0)>=4;
