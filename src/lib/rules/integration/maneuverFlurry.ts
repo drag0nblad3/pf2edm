@@ -71,7 +71,7 @@ export function createManeuverFlurryHandler(g: StrikeGeometry | undefined, mutat
   function issue(state: readonly Combatant[], i: EffectInvocation): string | undefined {
     const steps = readSteps(i), first = steps[0], bad = maneuverFlurryIssue(state, i.action.context.actorId, steps, g);
     if (bad || !first || !isManeuver(first)) return bad;
-    return ports().effectSupport!(state as Combatant[], child(i, JSON.stringify([i.action.context.instance?.id ?? MANEUVER_FLURRY, 0]), first)).length ? 'That maneuver is not possible: check reach, size, height and a free hand' : undefined;
+    return ports().effectSupport!(state as Combatant[], child(i, JSON.stringify([i.action.context.instance?.id ?? MANEUVER_FLURRY, 0]), first)).length ? 'That maneuver is not possible: check reach, size and a free hand' : undefined;
   }
   function run(state: readonly Combatant[], i: EffectInvocation, saved: Saved, random: RandomSource, response?: ReactionDecision): EventResolution {
     const parent = i.action.context.instance!, effects = ports();

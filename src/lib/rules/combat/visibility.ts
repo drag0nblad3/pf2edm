@@ -12,7 +12,7 @@ import {timedConsumableTargetingDC,timedConsumableTargetingConcealment} from '..
 import {targetingRequirement,type Detection} from '../effects/conditionChecks';
 import { clingingPowder,invisibleState,invisibleUnseenFor } from '../integration/wispVisibility';
 import type { Combatant, CombatEncounterData, GridTile, MapLightSource, DarknessZone, LightLevel } from '../../../types/pf2e';
-import { tileKey, getPf2eDistanceFt, getPf2eDistanceFt3D, withinCreatureReach, footprintCells, creatureDistanceFt, type Footprint } from './gridGeometry';
+import {verticalDistanceFt, tileKey, getPf2eDistanceFt, getPf2eDistanceFt3D, withinCreatureReach, footprintCells, creatureDistanceFt, type Footprint } from './gridGeometry';
 import { hasCondition, unseenStateFor } from './conditionState';
 import {effectiveRageVision,elementalRageConceals} from '../../playerRules';
 import {keenEyesTargetDC,type TargetingFlatDC} from '../integration/keenEyes';
@@ -294,8 +294,9 @@ export function checkCreatureLine(a:Footprint,b:Footprint,tileMap:Map<string,Gri
   const internal=interiorLine(a,b);
   if(internal!==undefined)return {blocked:!internal,coverBonus:0};
   let best=Infinity;
+  const height=verticalDistanceFt(a,b);
   for(const p of footprintCells(a))for(const q of footprintCells(b)){
-    if((melee?!withinCreatureReach({...p,zFt:a.zFt},{...q,zFt:b.zFt},maxRangeFt):getPf2eDistanceFt3D(p.x,p.y,a.zFt??0,q.x,q.y,b.zFt??0)>maxRangeFt)||isWall(p.x,p.y,tileMap)||isWall(q.x,q.y,tileMap))continue;
+    if((melee?!withinCreatureReach({...p,zFt:0},{...q,zFt:height},maxRangeFt):getPf2eDistanceFt3D(p.x,p.y,0,q.x,q.y,height)>maxRangeFt)||isWall(p.x,p.y,tileMap)||isWall(q.x,q.y,tileMap))continue;
     const result=checkLineAndCover(p.x,p.y,q.x,q.y,tileMap);
     if(!result.blocked){best=Math.min(best,result.coverBonus);if(best===0)return {blocked:false,coverBonus:0};}
   }

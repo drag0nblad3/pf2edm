@@ -85,7 +85,7 @@ export function wolfKnockdownIssue(state:readonly Combatant[],actorId:string,tar
  if(!a||!t||!w||!(free?publishedManeuverWeapon(a,w,'improved-knockdown'):reviewedWolfJaws(a,w))||a.lastStrikeHit?.targetId!==t.id||g.turnOwnerId!==a.id||t.side==='enemy'||t.defeated||t.currentHp<=0||hasCondition(t,'Prone'))return 'Requires an exact reviewed preceding successful Knockdown Strike';
  if(cannotAct(a)||combatActionRestrictions(a,{id:'trip',traits:['attack']}).length||!Number.isFinite(a.skills.athletics)||a.conditions.some(c=>['Confused','Fleeing','Controlled'].includes(c.name)))return 'Creature cannot attempt Knockdown';
  // Knockdown uses Trip, including its maximum target-size restriction.
- if(creatureSizeRank(t.size)>creatureSizeRank(a.size)+1||a.zFt!==t.zFt||a.mountedOnId||a.mountedRiderId||t.mountedOnId||t.mountedRiderId||t.companionKind==='eidolon'||state.some(c=>c.masterCombatantId===t.id&&c.companionKind==='eidolon'))return 'Unsupported Knockdown geometry or linked HP';
+ if(creatureSizeRank(t.size)>creatureSizeRank(a.size)+1||a.mountedOnId||a.mountedRiderId||t.mountedOnId||t.mountedRiderId||t.companionKind==='eidolon'||state.some(c=>c.masterCombatantId===t.id&&c.companionKind==='eidolon'))return 'Unsupported Knockdown geometry or linked HP';
  if(!withinCreatureReach(a,t,meleeReachFt(a,w))||checkCreatureLine(a,t,g.tileMap,meleeReachFt(a,w),true).blocked||explicitConditionImmunity(t,{name:'Prone'}))return 'Target cannot be tripped';
  if(canOfferReaction(t)&&(hasActionGrant(t,'reaction:shield-block')||hasCondition(t,'Magic Shield'))||state.some(c=>c.side==='pc'&&c.hasChampionsReaction&&canOfferReaction(c)))return 'Knockdown damage reaction window not migrated';
 }

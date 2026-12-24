@@ -1,3 +1,4 @@
+import {withinCreatureReach} from '../combat/gridGeometry';
 import { weaponReady } from '../../playerEquipmentRules';
 import type { Combatant, ConditionInstance, GridTile, WeaponAttack } from '../../../types/pf2e';
 import type { ActionDefinition, ActionRequest, EventResolution, RuleEvent, Json, RuleSource, StateChange } from '../core/contracts';
@@ -692,7 +693,7 @@ export function createInternalCompartmentStrikeHandler(geometry: StrikeGeometry 
     if (!target || target.id === actor.id || target.defeated || target.currentHp <= 0) return 'Invalid target';
     const weapon = typeof weaponId === 'string' ? actor.weapons.find((w) => w.id === weaponId) : undefined;
     if (!weapon) return 'Stored weapon not found';
-    if (!weapon.isRanged && creatureDistanceFt(actor, target) > (weapon.reachFt ?? 5)) return 'Target out of reach';
+    if (!weapon.isRanged && !withinCreatureReach(actor, target, weapon.reachFt ?? 5)) return 'Target out of reach';
     return undefined;
   };
   return {
@@ -796,7 +797,7 @@ export function createClansEdgeHandler(geometry: StrikeGeometry | undefined): Ef
     if (targetIds.length !== 2 || targetIds[0] === targetIds[1]) return "Clan's Edge requires two different targets";
     for (const tid of targetIds) {
       const t = find(state, tid);
-      if (!t || t.id === actor.id || t.defeated || t.currentHp <= 0 || creatureDistanceFt(actor, t) > (dagger.reachFt ?? 5))
+      if (!t || t.id === actor.id || t.defeated || t.currentHp <= 0 || !withinCreatureReach(actor, t, dagger.reachFt ?? 5))
         return "Invalid Clan's Edge target";
     }
     return undefined;

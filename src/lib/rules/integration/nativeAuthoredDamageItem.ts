@@ -1,3 +1,4 @@
+import {creatureDistanceFt} from '../combat/gridGeometry';
 import {spendItemUse} from '../resolution/itemUses';
 import type {Combatant,WeaponAttack} from '../../../types/pf2e';
 import type {ActionRequest,RandomSource,ReactionDecision} from '../core/contracts';
@@ -5,7 +6,7 @@ import type {RuleSnapshot} from '../core/transactions';
 import {dieRollerFromRandom} from '../resolution/checks';
 import {rollFormula,evaluateDegreeOfSuccess} from '../../pf2eRules';
 import {burnItSpellBonus} from '../../spellEffects';
-import {cannotAct,hasCondition,checkLineAndCover,getTargetVisibilityState,getPf2eDistanceFt3D,getEffectiveAttackBonus,getEffectiveAC} from '../../combatEngine';
+import {cannotAct,hasCondition,checkLineAndCover,getTargetVisibilityState,getEffectiveAttackBonus,getEffectiveAC} from '../../combatEngine';
 import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {splashRecipients} from '../combat/splashTargets';
@@ -25,7 +26,7 @@ function issue(state:readonly Combatant[],r:ActionRequest,itemId:string,g:Strike
  const item=itemFor(a,itemId);
  if(!item?.damageFormula||item.scrollSpell||item.category==='bomb'||item.appliesConditionToSelf||item.healFormula||item.partyBuffCondition||item.removesConditions?.length||item.autoHit&&(item.persistentDamage||item.appliesConditionToTarget||item.splashDamage))return 'Unsupported authored damage item';
  if(cannotAct(a)||hasCondition(a,'Grabbed')||hasCondition(a,'Restrained')||hasCondition(a,'Confused')||hasCondition(a,'Fleeing')||!planCombatActionDebit(state,a.id,1,item.autoHit?0:1)||!item.autoHit&&a.finisherUsed||combatActionRestrictions(a,{id:r.actionId,traits:item.autoHit?['manipulate']:['attack','manipulate']}).length)return 'Consumable action unavailable';
- if(getPf2eDistanceFt3D(a.x,a.y,a.zFt,t.x,t.y,t.zFt)>(item.autoHit?60:25)||checkLineAndCover(a.x,a.y,t.x,t.y,g.tileMap).blocked)return 'Consumable target out of reach';
+ if(creatureDistanceFt(a,t)>(item.autoHit?60:25)||checkLineAndCover(a.x,a.y,t.x,t.y,g.tileMap).blocked)return 'Consumable target out of reach';
  const visibility=getTargetVisibilityState(a,t,g.encounter,g.tileMap,g.lightSources,g.darknessZones);
  if(visibility.state==='hidden'||visibility.flatCheckDC)return 'Consumable targeting not migrated';
  if(state.some(x=>x.conditions.some(k=>['Bless Aura','Bane Aura','Runic Weapon'].includes(k.name))))return 'Dynamic effects not migrated';

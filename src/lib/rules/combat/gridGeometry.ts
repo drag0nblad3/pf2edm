@@ -113,21 +113,32 @@ export function canPlaceFootprint(c:OccupancyActor,grid:{gridWidth:number;gridHe
   return footprintFits(c,grid,tiles)&&canShareFootprint(c,actors);
 }
 /** Distance between closest squares, not the top-left anchors. */
-export function creatureDistanceFt(a:Footprint,b:Footprint):number {
+/** Squares between two spaces along each axis. A creature fills a cube as tall
+ * as its space is wide, so height counts from the top of the lower creature. */
+function squaresApart(a:Footprint,b:Footprint):{dx:number;dy:number}{
   const na=footprintWidth(a),nb=footprintWidth(b);
-  const dx=Math.max(0,b.x-(a.x+na-1),a.x-(b.x+nb-1));
-  const dy=Math.max(0,b.y-(a.y+na-1),a.y-(b.y+nb-1));
-  return getPf2eDistanceFt3D(0,0,a.zFt??0,dx,dy,b.zFt??0);
+  return {dx:Math.max(0,b.x-(a.x+na-1),a.x-(b.x+nb-1)),dy:Math.max(0,b.y-(a.y+na-1),a.y-(b.y+nb-1))};
 }
-/** Melee reach (not ranged distance or movement): 10 feet also reaches two diagonal squares. */
+/** Height between two spaces: 0 on a level, 5 for the square directly above. */
+export function verticalDistanceFt(a:Footprint,b:Footprint):number{
+  const za=a.zFt??0,zb=b.zFt??0;
+  return Math.max(0,zb-za-5*(footprintWidth(a)-1),za-zb-5*(footprintWidth(b)-1));
+}
+export function creatureDistanceFt(a:Footprint,b:Footprint):number {
+  const {dx,dy}=squaresApart(a,b);
+  return getPf2eDistanceFt3D(0,0,0,dx,dy,verticalDistanceFt(a,b));
+}
+/** The one melee reach rule, up and down as well as sideways: every Strike,
+ * maneuver, touch and hold takes the attacker's reach and asks here. Never add
+ * a same-height check beside it. (Not ranged distance or movement: 10 feet
+ * also reaches the second square of a diagonal.) */
 export function withinCreatureReach(a:Footprint,b:Footprint,reachFt:number):boolean {
   if(a.mountedOnId&&(a.mountedWidth===2||a.mountedWidth===3)&&reachFt>=5)reachFt=Math.max(5,reachFt-5);
   if(creatureDistanceFt(a,b)<=reachFt)return true;
-  if(reachFt!==10||Math.abs((a.zFt??0)-(b.zFt??0))>2.5)return false;
-  const na=footprintWidth(a),nb=footprintWidth(b);
-  const dx=Math.max(0,b.x-(a.x+na-1),a.x-(b.x+nb-1));
-  const dy=Math.max(0,b.y-(a.y+na-1),a.y-(b.y+nb-1));
-  return dx===2&&dy===2;
+  if(reachFt!==10)return false;
+  const {dx,dy}=squaresApart(a,b),height=verticalDistanceFt(a,b),dz=height<=2.5?0:height/5;
+  const [near,middle,far]=[dx,dy,dz].sort((x,y)=>x-y);
+  return near===0&&middle===2&&far===2;
 }
 export function footprintCenter(c:Footprint){const half=footprintWidth(c)/2;return {x:c.x+half,y:c.y+half};}
 /** Centers must be joined by a line crossing opposite target sides or corners. */

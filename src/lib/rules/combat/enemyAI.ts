@@ -74,7 +74,7 @@ import {
   MapLightSource,
   WeaponAttack,
 } from '../../../types/pf2e';
-import { tileKey, getTileElevationFt, getPf2eDistanceFt3D } from './gridGeometry';
+import { tileKey, getTileElevationFt } from './gridGeometry';
 import { hasCondition, getConditionValue, cannotAct,liveQuickenedActions } from './conditionState';
 import { checkLineAndCover, getTargetVisibilityState } from './visibility';
 import {cavalryMount} from './enemyCavalry';
@@ -342,7 +342,7 @@ export function decideEnemyAction(
       (nativeActivityAvailable && reviewedBosunPike(enemy) && enemy.actionsRemaining >= 2 && enemy.attacksThisTurn === 0 && sortedByDist.some((pc) => withinCreatureReach(enemy, pc, meleeReachFt(enemy, reviewedBosunPike(enemy)!)) && !checkCreatureLine(enemy, pc, tileMap, meleeReachFt(enemy, reviewedBosunPike(enemy)!), true).blocked)) ||
       (nativeGeometry?.strike && (!canAttack || (enemy.actionsRemaining === 1 && distToNearest <= 20)) && (chooseDrench(enemy, allCombatants, nativeGeometry.strike) || chooseAnimalShield(enemy, allCombatants, nativeGeometry.strike) || chooseClockworkDefense(enemy, allCombatants, nativeGeometry.strike))) ||
       (nativeGeometry && chooseAstralPounce(enemy, allCombatants, nearestPc, nativeGeometry)) ||
-      enemy.weapons.some((w) => reviewedSedacthyJaws(enemy, w) && enemy.attacksThisTurn === 0 && sortedByDist.some((pc) => creatureDistanceFt(enemy, pc) <= meleeReachFt(enemy, w) && !checkCreatureLine(enemy, pc, tileMap).blocked && !pc.immunities?.some((i) => i.toLowerCase() === 'bleed') && !pc.conditions.some((c) => c.name === 'Persistent Damage' && c.damageType === 'bleed'))),
+      enemy.weapons.some((w) => reviewedSedacthyJaws(enemy, w) && enemy.attacksThisTurn === 0 && sortedByDist.some((pc) => withinCreatureReach(enemy, pc, meleeReachFt(enemy, w)) && !checkCreatureLine(enemy, pc, tileMap).blocked && !pc.immunities?.some((i) => i.toLowerCase() === 'bleed') && !pc.conditions.some((c) => c.name === 'Persistent Damage' && c.damageType === 'bleed'))),
     );
     const hasMeleeInReach =
       canAttack &&
@@ -540,7 +540,7 @@ export function decideEnemyAction(
   if(pounce)return {type:'astral-pounce',pounce};
 
   const bleedingJaws=enemy.weapons.find(w=>reviewedSedacthyJaws(enemy,w));
-  if(bleedingJaws&&enemy.attacksThisTurn===0){const prey=sortedByDist.find(pc=>creatureDistanceFt(enemy,pc)<=meleeReachFt(enemy,bleedingJaws)&&!checkCreatureLine(enemy,pc,tileMap).blocked&&!pc.immunities?.some(i=>i.toLowerCase()==='bleed')&&!pc.conditions.some(c=>c.name==='Persistent Damage'&&c.damageType==='bleed'));if(prey)return {type:'strike',targetId:prey.id,weapon:bleedingJaws};}
+  if(bleedingJaws&&enemy.attacksThisTurn===0){const prey=sortedByDist.find(pc=>withinCreatureReach(enemy,pc,meleeReachFt(enemy,bleedingJaws))&&!checkCreatureLine(enemy,pc,tileMap).blocked&&!pc.immunities?.some(i=>i.toLowerCase()==='bleed')&&!pc.conditions.some(c=>c.name==='Persistent Damage'&&c.damageType==='bleed'));if(prey)return {type:'strike',targetId:prey.id,weapon:bleedingJaws};}
   if (canAttack && meleeWeapons.length > 0) {
     const pack=reviewedPackAttack(enemy);
     const inReachAny = sortedByDist.filter((pc) =>
@@ -594,7 +594,7 @@ export function decideEnemyAction(
   const crossbow=reviewedGuardCrossbow(enemy);
   if(crossbow&&round!==undefined&&canAttack&&!npcRangedThreat(enemy,allCombatants,tileMap)){
     const clock={encounterId:encounter.id,round};
-    const target=sortedByDist.find(pc=>getPf2eDistanceFt3D(enemy.x,enemy.y,enemy.zFt,pc.x,pc.y,pc.zFt)<=crossbow.rangeIncrementFt!*2&&!checkLineAndCover(enemy.x,enemy.y,pc.x,pc.y,tileMap).blocked);
+    const target=sortedByDist.find(pc=>creatureDistanceFt(enemy,pc)<=crossbow.rangeIncrementFt!*2&&!checkLineAndCover(enemy.x,enemy.y,pc.x,pc.y,tileMap).blocked);
     if(target&&!guardBoltIssue(enemy,clock)){
       if(crossbow.loaded===true)return {type:'strike',targetId:target.id,weapon:crossbow};
       if(!guardReloadIssue(enemy,allCombatants,clock,tileMap))return {type:'reload',weapon:crossbow};
@@ -603,7 +603,7 @@ export function decideEnemyAction(
   const bottle=reviewedCarriedThrow(enemy);
   if(bottle&&round!==undefined&&canAttack&&!bottleRangedWindowUnsupported(enemy,allCombatants,tileMap)){
     const clock={encounterId:encounter.id,round};
-    const target=sortedByDist.find(pc=>getPf2eDistanceFt3D(enemy.x,enemy.y,enemy.zFt,pc.x,pc.y,pc.zFt)<=bottle.rangeIncrementFt!*2&&!checkCreatureLine(enemy,pc,tileMap).blocked);
+    const target=sortedByDist.find(pc=>creatureDistanceFt(enemy,pc)<=bottle.rangeIncrementFt!*2&&!checkCreatureLine(enemy,pc,tileMap).blocked);
     if(target&&!carriedThrowStockIssue(enemy,clock,bottle.id)){
       const pair=publishedPhysicalThrowBinding(enemy,bottle.id);
       if(pair){

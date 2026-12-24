@@ -1,3 +1,4 @@
+import {withinCreatureReach} from '../combat/gridGeometry';
 import type { Combatant } from '../../../types/pf2e';
 import type { ActionDefinition, ActionInstance, ActionRequest, EventResolution, Json, RandomSource, ReactionDecision, RuleEvent, StateChange } from '../core/contracts';
 import type { EffectHandler, EffectInvocation, EffectRegistry } from '../core/effectRegistry';
@@ -250,7 +251,7 @@ function maneuverIssue(state: readonly Combatant[], s: MoveActivitySelection): s
     const bite = jaws(a);
     if (!bite) return 'You need a jaws attack';
     if (!isLiving(t)) return 'The creature must be living';
-    if (creatureDistanceFt(a, t) > (bite.reachFt ?? 5)) return 'The creature is out of reach';
+    if (!withinCreatureReach(a, t, bite.reachFt ?? 5)) return 'The creature is out of reach';
     return a.finisherUsed || combatActionRestrictions(a, { id: 'grapple', traits: ['attack'] }).length ? 'You cannot make that attack now' : undefined;
   }
   if (!MANEUVERS.some((m) => m.actionId === s.maneuver!.actionId) || s.maneuver!.actionId === DIRTY_TRICK && !ownsDirtyTrick(a)) return 'Choose Trip, or Dirty Trick if you have it';
