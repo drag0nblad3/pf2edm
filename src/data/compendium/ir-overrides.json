@@ -1981,6 +1981,21 @@
     "These talismans have saved the lives of many a soldier on the field of battle."
    ]
   },
+  "spells:ku2MHKUoFlKQ0Bv7": {
+   "flavor": [
+    "You reach up to the stars and create a temporary portal that allows a blast of plasma to pass through the battlefield."
+   ]
+  },
+  "spells:1bw6XJMOERcbC5Iq": {
+   "flavor": [
+    "You supernaturally rip the spirit from a living creature's body, dooming the target to pain and death."
+   ]
+  },
+  "spells:eSEmqOBuywoJ6tYd": {
+   "unplayed": [
+    "If the line passes through an area of magical darkness or targets a creature affected by magical darkness, inner radiance torrent attempts to counteract the darkness."
+   ]
+  },
   "spells:KcLVELhCUcKXxiKE": {
    "flavor": [
     "The wind at your back pushes you to find new horizons."
@@ -3046,6 +3061,16 @@
   "spells:hghGRzOSzEl4UXdS": {
    "flavor": [
     "Ragged apparitions of the dead rise to stalk the living."
+   ]
+  },
+  "spells:aAbfKn8maGjJjk2W": {
+   "printed": [
+    "Heightened (4th) You gain a +1 item bonus to saving throws.",
+    "Heightened (6th) The item bonus to AC increases to +2, and you gain a +1 item bonus to saving throws.",
+    "Heightened (8th) The item bonus to AC increases to +2, and you gain a +2 item bonus to saving throws.",
+    "Heightened (10th) The item bonus to AC increases to +3, and you gain a +3 item bonus to saving throws.",
+    "{\"fromEquipment\":false,\"key\":\"FlatModifier\",\"predicate\":[{\"gte\":[\"parent:level\",4]}],\"selector\":\"saving-throw\",\"type\":\"item\",\"value\":\"ternary(gte(@item.level,10),3,ternary(gte(@item.level,8),2,1))\"}",
+    "{\"fromEquipment\":false,\"key\":\"FlatModifier\",\"selector\":\"ac\",\"type\":\"item\",\"value\":\"ternary(gte(@item.level,10),3,ternary(gte(@item.level,6),2,1))\"}"
    ]
   },
   "spells:nOVSmPZsCm1C1sI3": {

@@ -146,6 +146,7 @@ const grants:Record<string,(g:Data)=>string|string[]>={
  'skill-rank':g=>'One '+(g.skills?list(g.skills.map(words),'or')+' ':'')+'skill counts as '+(g.rank==='untrained'?'untrained':'at least trained')+', chosen at '+g.chosen,
  'attack-modifier':g=>amount(g.type,g.value)+' to '+every(g.attacks)+(g.attacks==='strike'?' attack':'')+' attack rolls'.replace(' attack',g.attacks==='strike'?'':' attack'),
  'ac-modifier':g=>amount(g.type,g.value)+' to AC, using your '+words(g.proficiency)+' proficiency',
+ 'armor-proficiency':g=>'AC uses your '+words(g.proficiency)+' proficiency, whatever you wear',
  'dexterity-cap':g=>'Dexterity adds at most +'+g.value+' to AC',
  'modifier':g=>amount(g.type,g.value)+(g.selectors.some((s:string)=>/speed/.test(s))?' ft':'')+' to '+list(g.selectors.map((s:string)=>/^(attack|damage|.*speeds?)$/.test(s)?words(s):upper(words(s))))+against(g),
  'speed':g=>upper(g.movement)+' Speed '+(typeof g.feet==='number'?'':'equal to ')+speedValue(g.feet)+(g.atMost?', at most '+speedValue(g.atMost):'')+(g.atLeast?', or '+speedValue(g.atLeast)+' if faster':''),
@@ -221,7 +222,7 @@ export const effectText:Record<string,(d:Data,rank?:number)=>Lines>={
  'spell.timed-benefit':(d,rank)=>{
   const r=atRank(d.ranks,rank),range=r.reach?.rangeFt??d.rangeFt,who=r.reach?.target??d.target,count=r.reach?.count??d.count;
   const many=count>1?'up to '+count+' ':'',one=(d.only?d.only+' ':'')+words(who),reached=count==='actions'?'1 '+one+' per action spent':count?many+(who==='allies'?one:one+'s'):who==='allies'?'allies':'1 '+one;
-  return ['Rank '+r.rank+' · '+(who==='self'||!range?'yourself':reached+' within '+range+' ft'+(d.withSelf===undefined?'':d.withSelf?', yourself included':', not yourself'))+' · '+(d.sustained?'sustained up to ':'')+spanText(r.seconds),...grantLines(r.grants),
+  return ['Rank '+r.rank+' · '+(who==='self'||!range?'yourself':reached+' within '+range+' ft'+(d.withSelf===undefined?'':d.withSelf?', yourself included':', not yourself'))+' · '+(d.sustained?'sustained up to ':'')+(r.untilPreparations?'until your next daily preparations':spanText(r.seconds)),...grantLines(r.grants),
    ...(r.choices?.length?['Choose one',...r.choices.map((c:Data)=>'• '+(c.label??c.key)+': '+grantLines(c.grants).join('; '))]:[])];
  },
  'spell.aura':(d,rank)=>{

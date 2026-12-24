@@ -9,7 +9,7 @@ import {studentWaterCover,aquaticOffGuard} from './waterMovement';
 import {metalAuraACModifiers} from '../integration/kineticistAuraJunctions';
 import {earthJunctionAC} from '../integration/kineticistJunctions';
 import type {Combatant,GridTile} from '../../../types/pf2e';
-import {coatedArmorModifiers,stagedEquipmentArmorClass} from '../integration/stagedEquipmentModifiers';
+import {actorVerifiedArmorClassBasis,coatedArmorModifiers,stagedEquipmentArmorClass} from '../integration/stagedEquipmentModifiers';
 import {timedConsumableBombCoverReduction} from '../integration/timedConsumableEffects';
 import {wornBombs} from '../imports/wornBombs';
 import {lookupEquipment,isPublishedBomb} from '../../equipmentCompendium';
@@ -30,7 +30,7 @@ import {monsterHunterCandidates} from '../integration/monsterHunter';
 import {duelingParryBonus,twinParryBonus,extravagantParryBonus,outwitAgainst,raisedShieldACBonus,shieldTakeCoverAC} from '../../playerRules';
 import {checkCreatureLine} from './visibility';
 import {spiritShieldProtection} from './spiritShields';
-import {liveCompiledModifiers} from '../integration/liveCompiledEffects';
+import {liveArmorChanges,liveCompiledModifiers} from '../integration/liveCompiledEffects';
 import {stackModifiers,type NumericModifierAdjustment,type NumericModifier} from '../resolution/modifiers';
 import {combatConditionCandidates} from '../integration/combatConditionModifiers';
 import {ownedCombatFlatModifiers} from '../imports/runtimeModifiers';
@@ -52,6 +52,8 @@ export function getEffectiveAC(
   const isOffGuard=offGuard||opts?.activityOffGuard===true||aquaticOffGuard(target,tileMap)||
     (!!attacker&&!opts?.area&&!opts?.trapAttack&&publishedTerrainAdvantageOffGuard(attacker,target,tileMap));
   const worn=wornArmorClass(target,{flanked,movementReaction:opts?.movementReaction,originTraits:attacker?.traits,effectTraits:opts?.effectTraits});
+  // An item bonus from a spell competes with the armor's, so it needs the parts of this Armor Class.
+  const live=liveArmorChanges(target,opts?.effectClock),known=live&&actorVerifiedArmorClassBasis(target);
   // Geometry and legacy effect adapters contribute candidates; C owns the
   // sign-specific typed stacking. Do not count inherited Off-Guard twice.
   const candidates:NumericModifier[]=[
@@ -60,7 +62,7 @@ export function getEffectiveAC(
     ...worn.candidates,...coatedArmorModifiers(target),{source:'Item Coating (ward)',type:'circumstance',value:coatingWard(target.conditions)?.ac??0},...livingFortificationAC(target),...earthJunctionAC(target),...metalAuraACModifiers(target,allCombatants,tileMap),
     ...(target.side==='enemy'?ownedCheckModifiers(target,{kind:'ac',statistic:'ac',originTraits:opts?.trapAttack===true?[...(attacker?.traits??[]),'trap']:attacker?.traits,effectTraits:opts?.trapAttack===true?['trap']:opts?.effectTraits}):[]),
     ...combatConditionCandidates(target,'ac',undefined,attacker?.id).filter(m=>m.source!=='off-guard'),
-    ...liveCompiledModifiers(target,'ac',undefined,opts?.effectClock),
+    ...liveCompiledModifiers(target,'ac',undefined,opts?.effectClock).filter(m=>m.type!=='item'||!!known),
     ...(!opts?.area?monsterHunterCandidates(target,'Monster Warden',attacker?.id):[]),
     ...(!opts?.area&&attacker?avowedInsightDefenseModifiers(target,attacker):[]),
     ...trapFinderModifiers(target,opts?.trapAttack&&!opts?.area),
@@ -139,7 +141,7 @@ export function getEffectiveAC(
   candidates.unshift(...owned.candidates);
   if(coverBonus>0)candidates.push({source:'Cover',type:'circumstance',value:coverBonus});
   const allowed=formModifiers(target,[...candidates,...(opts?.extraModifiers??[])]);
-  const composed=target.battleForm?undefined:stagedEquipmentArmorClass(target,allowed,opts?.modifierAdjustments,worn);
+  const composed=target.battleForm?undefined:stagedEquipmentArmorClass(target,allowed,opts?.modifierAdjustments,worn,live);
   const resolved=composed??stackModifiers(allowed,opts?.modifierAdjustments);
   const applied=resolved.trace.filter(t=>t.applied).map(t=>t.modifier);
   const circumstanceBonus=applied.filter(m=>m.type==='circumstance'&&m.value>0).reduce((n,m)=>n+m.value,0);

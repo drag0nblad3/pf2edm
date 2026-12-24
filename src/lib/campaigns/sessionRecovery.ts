@@ -32,6 +32,7 @@ import {ordinaryCombatItems} from '../combatCarriedItems';
 import {canAttemptSkillAction} from '../rules/exploration/skillActionAccess';
 import {repairMinutes,repairCheck,repairHpDelta} from '../rules/exploration/repairFeats';
 
+import type {PartyCompiledEffects} from '../rules/integration/portableCompiledEffects';
 import {createDailyRecoveryActions} from './dailyRecoveryActions';
 
 type Setter<T> = Dispatch<SetStateAction<T>>;
@@ -58,6 +59,7 @@ export interface SessionRecoveryContext {
   setPartyFocus: Setter<ByPc<number>>;
   setPartyDaily: Setter<ByPc<DailyResources>>;
   setPartyConditions: Setter<ByPc<ConditionInstance[]>>;
+  setPartyCompiledEffects?:Setter<PartyCompiledEffects>;
   setPartyShieldHp: Setter<ByPc<number>>;
   setPartyCasters: Setter<ByPc<SpellcasterProfile[]>>;
   setShortRestsAtNode: Setter<ByPc<number>>;
@@ -69,7 +71,7 @@ export interface SessionRecoveryContext {
 }
 
 /** Session-scoped recovery actions; state remains owned by the session controller. */
-export function createSessionRecoveryActions({ party, currentNode, restClock, shortRestsAtNode, partyHp, partyFocus, partyDaily, partyConditions, partyShieldHp,partyShieldPatches,setPartyShieldPatches, partyCasters, partyCompanionHp, campaignNowSeconds, setRestClock, setPartyHp, setPartyCompanionHp, setPartyFocus, setPartyDaily, setPartyConditions, setPartyShieldHp, setPartyCasters, setShortRestsAtNode, setBattleMedicineImmunity, setRecoveryLog, setConfirmDailyRest, setDailyPrep, onUpdateCharacter }: SessionRecoveryContext) {
+export function createSessionRecoveryActions({ party, currentNode, restClock, shortRestsAtNode, partyHp, partyFocus, partyDaily, partyConditions, partyShieldHp,partyShieldPatches,setPartyShieldPatches, partyCasters, partyCompanionHp, campaignNowSeconds, setRestClock, setPartyHp, setPartyCompanionHp, setPartyFocus, setPartyDaily, setPartyConditions,setPartyCompiledEffects, setPartyShieldHp, setPartyCasters, setShortRestsAtNode, setBattleMedicineImmunity, setRecoveryLog, setConfirmDailyRest, setDailyPrep, onUpdateCharacter }: SessionRecoveryContext) {
   const liveParty=projectSessionParty(party,partyHp,partyConditions);
   const eligible=liveParty.filter(canParticipate);
   const currentRestRules = resolveNodeRestRules(currentNode);
@@ -396,6 +398,6 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
 
   const {handleRestorativeFamiliar,handleFamiliarFocus}=createFamiliarRecoveryActions({eligible,partyCompanionHp,partyDaily,partyFocus,restClock,setPartyHp,setPartyDaily,setPartyFocus,setRecoveryLog,setRestClock});
 
-  const {handleDailyRest,handleSaveDailyPrep}=createDailyRecoveryActions({party,partyHp,partyConditions,partyCasters,partyDaily,restClock,setPartyHp,setPartyConditions,setPartyCompanionHp,setBattleMedicineImmunity,setPartyFocus,setPartyCasters,setPartyDaily,setRestClock,setRecoveryLog,setConfirmDailyRest,setDailyPrep,onUpdateCharacter,eligible,dailyRestCheck});
+  const {handleDailyRest,handleSaveDailyPrep}=createDailyRecoveryActions({party,partyHp,partyConditions,partyCasters,partyDaily,restClock,setPartyHp,setPartyConditions,setPartyCompiledEffects,setPartyCompanionHp,setBattleMedicineImmunity,setPartyFocus,setPartyCasters,setPartyDaily,setRestClock,setRecoveryLog,setConfirmDailyRest,setDailyPrep,onUpdateCharacter,eligible,dailyRestCheck});
   return { currentRestRules, shortRestsHere, shortRestCheck, dailyRestCheck, clockNow:()=>clockCursor.totalMinutes, advanceClockWithFatigue, handleTreatWounds, handleRepairShield,handlePatchShield, handleRepairConstruct, handleShortRest, handleSacredGround, handleRestorativeFamiliar, handleFamiliarFocus, handleDailyRest, handleSaveDailyPrep, handleSlotReplacement, handleAnimistRefocus, handleCommanderDrill };
 }

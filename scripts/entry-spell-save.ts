@@ -198,6 +198,12 @@ function weaknessStep(line:string):{line:string;every?:number;by?:number}{
  const m=/^(Heightened \(\+(\d+)\) .+?),? and (?:the )?weakness(?: to [a-z]+)?(?: on a critical failure)? increases by (\d+)\.$/.exec(line);
  return m?{line:m[1]+'.',every:Number(m[2]),by:Number(m[3])}:{line};
 }
+/** Whether the spell's own rules all wait for an effect that something else
+ * gives, as Heaven's Thunder changes a monk's qi spells. */
+function onlyElsewhere(rules:readonly Record<string,any>[]=[]):boolean{
+ const [first,...rest]=rules;
+ return !first||first.key==='RollOption'&&first.predicate?.length===1&&/^self:effect:/.test(String(first.predicate[0]))&&rest.every(r=>r.predicate?.length===1&&r.predicate[0]===first.option);
+}
 /** The spell as one save at every rank the text settles, or why not. */
 export function readSpellSave(spell:LinkedSource,flavor:readonly string[]=[],left:readonly string[]=[],effects:readonly LinkedSource[]=[],met=false):{data:SpellSave;unplayed:readonly string[]}|{refused:string}{
  const {system}=spell,save=system.defense?.save,traits:readonly string[]=system.traits?.value??[],height=(system.heightening&&{...system.heightening}) as {-readonly [K in keyof Heightening]:Heightening[K]}|undefined;
@@ -205,7 +211,7 @@ export function readSpellSave(spell:LinkedSource,flavor:readonly string[]=[],lef
  if(![1,2,3].includes(Number(system.time?.value)))return {refused:'cost'};
  if(system.publication?.remaster!==true)return {refused:'not a Remaster spell'};
  if(system.duration?.sustained)return {refused:'sustained'};
- if(system.requirements||system.ritual||system.counteraction||system.rules?.length||Object.keys(system.overlays??{}).length||system.defense.passive)return {refused:'more than one save'};
+ if(system.requirements||system.ritual||system.counteraction&&!left.some(l=>/ counteract /.test(l))||!onlyElsewhere(system.rules)||Object.keys(system.overlays??{}).length||system.defense.passive)return {refused:'more than one save'};
  const odd=traits.find(t=>refusedTraits.has(t)||!SAVE_TRAITS.has(t)&&!plainTraits.has(t));
  if(odd)return {refused:'trait '+odd};
  const lasts=/^(1 round|\d+ rounds|1 minute)$/.exec(String(system.duration?.value??''))?.[1];

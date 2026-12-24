@@ -17,7 +17,12 @@ import {planStrikeDamage} from '../src/lib/rules/integration/strikeDamage';
 import type {StrikeGeometry} from '../src/lib/rules/integration/atomicStrike';
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
 import {decodeEncounterCheckpoint,encounterCheckpointIdentity,type EncounterCheckpoint} from '../src/lib/rules/integration/encounterCheckpoint';
-import {collectPortableCompiledEffects,projectPortableExplorationEffects} from '../src/lib/rules/integration/portableCompiledEffects';
+import {collectPortableCompiledEffects,endAtDailyPreparations,projectPortableExplorationEffects,type PartyCompiledEffects} from '../src/lib/rules/integration/portableCompiledEffects';
+import {getEffectiveAC,resolveEffectSave} from '../src/lib/rules/combat/statistics';
+import {ordinaryHazardActor} from '../src/lib/campaigns/sideOfficeHazard';
+import type {SavedSessionProgress} from '../src/lib/campaigns/sessionProgress';
+import {newRestClock} from '../src/lib/restTracking';
+import {carriedItemCheckpointIssue,expectedCarriedItems} from '../src/lib/combatCarriedItems';
 import {probeCasterSpells} from '../src/lib/rules/integration/spellGreenlight';
 import type {CompiledEntry,RandomSource} from '../src/lib/rules/core/contracts';
 import type {Combatant,CombatEncounterData,SpellEntry} from '../src/types/pf2e';
@@ -36,6 +41,11 @@ function cast(spell:SpellEntry,rank:number,programChoice?:string){
  const state=result.snapshot.state as Combatant[];
  return {me,result,state,after:state.find(c=>c.id===me.id)!};
 }
+/** The fight after a cast, saved and loaded again. */
+function loaded(done:ReturnType<typeof cast>,edit:(c:Combatant)=>Combatant){
+ const identity=encounterCheckpointIdentity('fixture',encounter.id,'none',party,[]);
+ return decodeEncounterCheckpoint(JSON.stringify({version:1,identity,snapshot:initialCombatantSnapshot(done.state.map(c=>c.id===done.me.id?edit(c):c)),ownerId:done.me.id,round:1,sequence:0,presentedReceipts:0,lightSources:[],darknessZones:[],logs:[],consumablesUsedByPc:{},adjudicationNotes:[],outcome:'active'} satisfies EncounterCheckpoint),identity,expectedMonsterSaveRoots(encounter.enemies),expectedWornSaveAcquisitions(party),expectedSharedEidolonSkills(party),expectedEidolonWeaponLinks(party),expectedEidolonArmor(party)).snapshot.state as Combatant[];
+}
 export function publishedSpellRuleCases(){
  // New claws are a real attack: the cold damage is on them and on nothing else.
  const claws=cast(resolveSpellEntry('Claws of the Otter',5,'primal',level),5);
@@ -47,8 +57,7 @@ export function publishedSpellRuleCases(){
  assert.match(dice(claw),/"extraPackets":\[{"amount":6,"type":"cold"}\]/);
  assert.doesNotMatch(dice(staff),/"type":"cold"/);
  // The fight loads with them, and a made-up set does not.
- const identity=encounterCheckpointIdentity('fixture',encounter.id,'none',party,[]);
- const load=(edit:(c:Combatant)=>Combatant)=>decodeEncounterCheckpoint(JSON.stringify({version:1,identity,snapshot:initialCombatantSnapshot(claws.state.map(c=>c.id===claws.me.id?edit(c):c)),ownerId:claws.me.id,round:1,sequence:0,presentedReceipts:0,lightSources:[],darknessZones:[],logs:[],consumablesUsedByPc:{},adjudicationNotes:[],outcome:'active'} satisfies EncounterCheckpoint),identity,expectedMonsterSaveRoots(encounter.enemies),expectedWornSaveAcquisitions(party),expectedSharedEidolonSkills(party),expectedEidolonWeaponLinks(party),expectedEidolonArmor(party)).snapshot.state as Combatant[];
+ const load=(edit:(c:Combatant)=>Combatant)=>loaded(claws,edit);
  assert.deepEqual(load(c=>c).find(c=>c.id===claws.me.id)!.weapons.map(w=>w.id),claws.after.weapons.map(w=>w.id));
  // The caster chooses; the game never does.
  const form=resolveSpellEntry('Shifting Form',4,'focus',level,true);
@@ -66,6 +75,26 @@ export function publishedSpellRuleCases(){
  assert.equal(explorationSkillModifier(liar(700),'deception','lie')-plain,4+(untrained?level:0));
  assert.equal(explorationSkillModifier(liar(700),'deception','feint'),explorationSkillModifier(party[0],'deception','feint'));
  assert.equal(explorationSkillModifier(liar(600+601),'deception','lie'),plain);
+ // Mystic Armor competes with the armor worn, counts against a trap after the
+ // fight and ends when the party prepares for the next day.
+ const warded=cast(resolveSpellEntry('Mystic Armor',6,'primal',level),6);
+ assert.equal(warded.result.status,'completed',JSON.stringify('issues' in warded.result?warded.result.issues:''));
+ const basis=warded.me.armorClassBasis!,armorClass=(c:Combatant)=>getEffectiveAC(c,null,[c],new Map()).ac;
+ const wanted=10+level+basis.unarmoredRank!+Math.min(basis.dexterity,basis.dexterityCap,5)+Math.max(basis.armorItemBonus+basis.potency,2);
+ assert.equal(armorClass(warded.after),wanted);
+ const will=(c:Combatant)=>resolveEffectSave(c,'will').total,resilient=basis.resilient!;
+ assert.equal(will(warded.after)-will(warded.me),Math.max(1,resilient)-resilient);
+ assert.ok(loaded(warded,c=>c).length);
+ // A fight saved before the armor kept these parts still loads; one with made-up parts does not.
+ const gear=(parts:object)=>carriedItemCheckpointIssue([{...warded.after,armorClassBasis:{...basis,...parts}}],expectedCarriedItems(party));
+ assert.deepEqual([gear({}),gear({unarmoredRank:undefined,resilient:undefined}),gear({unarmoredRank:8})],[undefined,undefined,'Armor Class basis differs from encounter-start inventory.']);
+ const worn=collectPortableCompiledEffects(party,warded.state,encounter.id,606),restClock=newRestClock();
+ const trap=(kept:PartyCompiledEffects)=>{const pc={...party[0],explorationCompiledEffects:projectPortableExplorationEffects(kept,party,700).druid};return ordinaryHazardActor({restClock,partyHp:{druid:pc.maxHp}} as unknown as SavedSessionProgress,pc,700)!.actor;};
+ assert.equal(armorClass(trap(worn)),wanted);
+ assert.deepEqual(endAtDailyPreparations(worn),{});
+ assert.equal(armorClass(trap({})),armorClass(warded.me));
+ const lying=collectPortableCompiledEffects(party,honeyed.state,encounter.id,606);
+ assert.deepEqual(endAtDailyPreparations(lying),lying);
  // The headless probe tries every benefit the caster may pick.
  for(const [name,rank] of [['Shifting Form',4],['Augmented Body',3],['Elemental Sheath',4]] as const){
   const {me}=cast(resolveSpellEntry(name,rank,'focus',level,true),rank);
@@ -85,6 +114,7 @@ export function timedSpellCases(runtime:readonly CompiledEntry[],docs:readonly S
   const edited=(edit:(system:SourceDoc['system'])=>void)=>{const d=structuredClone(spell);edit(d.system);return d;};
   assert.ok(run(edited(s=>{s.duration.value='7 hours';})),spell.name+' duration');
   assert.ok(run(edited(s=>{s.time.value=String(3-(Number.parseInt(s.time.value)||0));})),spell.name+' cost');
+  if(/unarmored proficiency/.test(spell.system.description.value))assert.ok(run(edited(s=>{s.description.value=s.description.value.replace('unarmored proficiency','armor proficiency');})),spell.name+' proficiency');
   const effect=all.find(d=>d.name===linked)!;
   // A sense and a Speed differ by what they are, not by a bonus; light is listed as not played.
   interface Changed {key:string;value?:unknown;selector?:string;diceNumber?:unknown;property?:string;choices?:unknown[];fist?:boolean;damage?:object}
