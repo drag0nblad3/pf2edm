@@ -164,6 +164,8 @@ export function readLinkedEffect(item:LinkedSource,effect:LinkedSource,text:stri
  if(!rules.length)return {refused:'no rules'};
  const at=text.search(separate),open=unstated(rules,seconds,at<0?text:text.slice(0,at));
  if(!open.timed)return {refused:'length not stated'};
+ // The effect items know no topics, so a bonus for one kind of lie would help every lie.
+ if(/\blie to convince others that\b/i.test(text))return {refused:'a bonus for one topic only'};
  if(open.rules.length)return {refused:'not stated: '+JSON.stringify(open.rules[0])};
  if(open.clauses.length)return {refused:'unread: '+(mechanical.exec(open.clauses[0])?.[0])+' in '+open.clauses[0]};
  return {effect:{seconds,rules},...(at<0?{}:{unplayed:[text.slice(at)]})};

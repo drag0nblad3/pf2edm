@@ -8,6 +8,7 @@ import {weaponAttackHands} from '../../playerEquipmentRules';
 import {dispatchCombatAction,initialCombatantSnapshot,resumeCombatAction,strikeRequest} from './basicCombatActions';
 import {combatPromptDecision,pendingCombatPrompt} from './combatPrompt';
 import {activateAmmunitionRequest,ammunitionWeapons} from './ammunitionActivation';
+import {compiledCoating} from '../effects/compiledCoatings';
 import {projectBattlefieldTiles} from './battlefieldObjects';
 import {ladderClimbDc,objectItemRequest,objectItemReview,LADDER_CLIMB_DC} from './transformedObjectItems';
 import {tileKey} from '../combat/gridGeometry';
@@ -88,9 +89,9 @@ export function probeCoating(actor:Combatant,item:NonNullable<Combatant['consuma
  const ready={...actor,heldWeaponHands:{},heldItemHands:{[links[0].id]:1},shieldHeld:false,freeHands:1,...(links[0].initialContainerId?{unpackedItemIds:[links[0].id]}:{})};
  const start=initialCombatantSnapshot([ready]),[target]=coatingTargets(start.state,actor.id,item.id,g);
  if(!target){issues.push('probe:oil-has-nothing-to-coat');return false;}
- const run=dispatchCombatAction(start,applyCoatingRequest('oil-probe',actor.id,item.id,target),0,geometry,{next:()=>0.999999}),after=run.snapshot.state[0];
+ const coating=compiledCoating(item.equipmentSourceId),run=dispatchCombatAction(start,applyCoatingRequest('oil-probe',actor.id,item,target),0,geometry,{next:()=>0.999999}),after=run.snapshot.state[0];
  if(run.route.route!=='resolver'||run.route.result.status!=='completed'){issues.push('probe:oil-activation-unavailable');return false;}
- if(after.actionsRemaining!==ready.actionsRemaining-1||after.consumables?.find(i=>i.id===item.id)?.usedThisSession!==item.usedThisSession+1||after.heldItemHands?.[links[0].id])issues.push('probe:oil-debit');
- if(!after.conditions.some(c=>c.name==='Item Coating'&&c.sourceId===item.equipmentSourceId&&c.weaponId===target.weaponId))issues.push('probe:oil-not-applied');
+ if(after.actionsRemaining!==ready.actionsRemaining-(coating?.actions??1)||after.consumables?.find(i=>i.id===item.id)?.usedThisSession!==item.usedThisSession+1||after.heldItemHands?.[links[0].id])issues.push('probe:oil-debit');
+ if(coating?.seconds&&!after.conditions.some(c=>c.name==='Item Coating'&&c.sourceId===item.equipmentSourceId&&c.weaponId===target.weaponId))issues.push('probe:oil-not-applied');
  return !issues.length;
 }

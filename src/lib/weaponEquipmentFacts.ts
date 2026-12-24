@@ -43,7 +43,7 @@ export function ownedRazingWeapon(actor:Combatant,w:WeaponAttack):boolean{
  if(actor.side!=='pc'||w.isRanged||!w.equipmentSourceId||w.reload!==0)return false;
  const source=lookupEquipment(w.equipmentSourceId),owned=actor.weapons.filter(v=>v.id===w.id);
  const razing=(v:WeaponAttack)=>v.traits.filter(t=>t.trim().toLowerCase()==='razing').length===1;
- return !!source&&source.type==='weapon'&&source.l===0&&source.license==='ORC'&&source.t.includes('razing')&&
+ return !!source&&source.type==='weapon'&&source.l===0&&['ORC','OGL'].includes(source.license)&&source.t.includes('razing')&&
   !source.t.includes('combination')&&source.group===w.group&&source.category===w.weaponCategory&&
   owned.length===1&&owned[0].equipmentSourceId===source.id&&owned[0].group===w.group&&owned[0].weaponCategory===w.weaponCategory&&
   !owned[0].isRanged&&razing(w)&&razing(owned[0])&&Number.isSafeInteger(w.damageDice)&&w.damageDice>=1&&w.damageDice<=4&&owned[0].damageDice===w.damageDice;

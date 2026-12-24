@@ -149,11 +149,11 @@ function useCharacterBuilderController({ startingLevel = 1, onCreate, onCreateRe
       additionalWeaponIds:d.additionalWeaponIds?.filter(keep)};
   });},[chosenDeity]);
   const builderCtx = useMemo(() => contextFromCharacter(livePreview), [livePreview]);
-  // Rogue Dedication's bonus skill feat: common, remastered skill feats you qualify for.
+  // Rogue Dedication's bonus skill feat: common skill feats you qualify for.
   const bonusSkillFeatOptions = useMemo(() => {
     if (!dedicationPreview?.applied.some((a) => a.def.bonusSkillFeat)) return [];
     return listCompendiumFeats()
-      .filter((f) => featKind(f) === 'skill' && !f.ra && f.rm === 1 && f.l <= draft.level && checkFeatEligibility(f, builderCtx).status !== 'blocked')
+      .filter((f) => featKind(f) === 'skill' && !f.ra && f.l <= draft.level && checkFeatEligibility(f, builderCtx).status !== 'blocked')
       .map((f) => f.n)
       .sort();
   }, [dedicationPreview, builderCtx, draft.level]);

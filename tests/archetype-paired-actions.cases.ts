@@ -227,7 +227,7 @@ import {fanFeintRequest,hasHeldDancerFan,planFanFeint} from '../src/lib/rules/in
  assert.ok(planFanFeint([magicFan,target],stationary,g).ok);
  // Every fan is read from its published record: weapons, magic fans, and no
  // consumable, treasure or shield that shares the name.
- assert.deepEqual(searchEquipment({query:'fan',includeDni:true}).filter(e=>publishedHandFan(e.id)).map(e=>e.n).sort(),["Alisendra's Fan",'Fan of Falling Words','Fan of the Four Winds','Fighting Fan','Spirit Fan','Tengu Feather Fan']);
+ assert.deepEqual(searchEquipment({query:'fan',includeDni:true}).filter(e=>publishedHandFan(e.id)).map(e=>e.n).sort(),["Alisendra's Fan",'Fan of Falling Words','Fan of Soothing Winds','Fan of Soothing Winds (Greater)','Fan of the Four Winds','Fighting Fan','Phoenix Fighting Fan','Sandalwood Fan','Spirit Fan','Tengu Feather Fan']);
 
 }
 

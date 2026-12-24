@@ -70,8 +70,8 @@ function unknownNames(p:Predicate|undefined):string[]{
 }
 /** A consumable's Activate line, read without the compiler's grammar. */
 function publishedUse(system:SourceDoc['system'],explodes=false):{actions:number;reaction:number;traits:string[]}{
- // A potion or lozenge without the line is used with one Interact action.
- if(!/<strong>\s*Activat/.test(String(system.description?.value??''))&&system.traits?.value?.some((t:string)=>t==='potion'||t==='lozenge'))return {actions:1,reaction:0,traits:['manipulate']};
+ // A potion, lozenge or oil without the line is used with one Interact action.
+ if(!/<strong>\s*Activat/.test(String(system.description?.value??''))&&system.traits?.value?.some((t:string)=>t==='potion'||t==='lozenge'||t==='oil'))return {actions:1,reaction:0,traits:['manipulate']};
  const line=/<strong>\s*Activate\s*<\/strong>(.*?)<\/p>/s.exec(String(system.description?.value??''))?.[1].replace(/<[^>]*>/g,' ').toLowerCase()??'';
  // The spell in a wand or scroll sets the actions and traits.
  if(line.trim()==='cast a spell')return {actions:0,reaction:0,traits:[]};

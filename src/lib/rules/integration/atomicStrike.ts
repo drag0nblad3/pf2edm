@@ -40,8 +40,9 @@ import {spiritCompanionBlessed} from './spiritCompanion';
 import {armedDefenseModifiers} from './armedDefense';
 import {PLAYER_AMMUNITION_CHANGE,ammunitionTracked,playerAmmunitionIssue,playerAmmunitionReceipt} from './playerAmmunition';
 import {readyAmmunitionIssue} from './ammunitionActivation';
-import {ammunitionStrikeDamage,readyAmmunition} from '../effects/compiledAmmunition';
-import {planStrikeAmmunition,settleStrikeAmmunition} from './strikeAmmunition';
+import { ammunitionStrikeDamage, readyAmmunition } from '../effects/compiledAmmunition';
+import {coatingSparesTarget} from '../effects/compiledCoatings';
+import { planStrikeAmmunition, settleStrikeAmmunition } from './strikeAmmunition';
 import {commonerMobModifiers,elementalResonanceModifiers} from './lowLevelMonsterPassives';
 import {springTrapActive} from './gunslingerInitiativeDeeds';
 import {STRIKE_CRITICAL_RECHARGE,planPublishedCriticalRecharge} from './publishedCriticalRecharge';
@@ -780,6 +781,7 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
        geometry.darknessZones
      )})),mode,instance.actionId)
    };
+   if(coatingSparesTarget(attacker,weaponId,target.traits)){damagePlan.packets=packets.map(p=>({type:p.type,amount:0}));damagePlan.persistent=[];}
    events.push(event(instance,'damage.before',targetId,{amount,packets:json(packets),critical,weaponDiceOverrideIds:json(damage.weaponDiceOverrideIds),damageAlterationTrace:json(damage.damageAlterationTrace??[])}));
    if(deferDamage)return {status:'continue' as const,changes,events,trace:[],state:working,damagePlan};
    const finished=finishStrikeDamage(working,instance,damagePlan,random,geometry.regeneration,geometry);
@@ -794,7 +796,7 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
  // Failure effects that deal half of a precision dice pool: Certain
  // Stratagem and Confident Finisher (each halved separately).
  const missPools=[certainStratagemDice(attacker,useInt,check.degree),confidentFailureDice(attacker,instance.actionId,check.degree)].filter(n=>n>0);
- if(missPools.length&&(!splash||attacker.side==='pc')){
+ if(missPools.length&&!coatingSparesTarget(attacker,weaponId,target.traits)&&(!splash||attacker.side==='pc')){
    const amount=missPools.reduce((sum,dice)=>sum+Math.floor(Array.from({length:dice},()=>roll(6)).reduce((n,v)=>n+v,0)/2),0);
    if(amount>0){
      const packets:DamagePacket[]=[{type:weapon.damageType,amount,precision:amount}];

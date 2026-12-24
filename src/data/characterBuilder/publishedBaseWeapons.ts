@@ -1,4 +1,4 @@
-import {equipmentWeaponRange,equipmentWeaponReload,lookupEquipmentSourceMechanics,searchEquipment,resolveEquipmentReference,type EquipmentRecord} from '../../lib/equipmentCompendium';
+import {equipmentWeaponRange,equipmentWeaponReload,lookupEquipmentSourceMechanics,orcFirst,searchEquipment,resolveEquipmentReference,type EquipmentRecord} from '../../lib/equipmentCompendium';
 import {weaponAncestryTags} from '../../lib/rules/traits/traitRegistry';
 import type {WeaponGroup} from '../../types/pf2e';
 import type {WeaponCatalogItem} from './types';
@@ -29,7 +29,7 @@ function projectBaseWeapon(record:EquipmentRecord,allowAcquired:boolean,favored=
   record.id==='equipment:Kx6FQS5GyVB6jlrW'&&record.d.includes("extend or shorten the trident's haft")||
   record.id==='equipment:q6ZvspNDkzJSP6dg'&&record.d.includes("creature that damaged you most recently"));
  const levelOne=allowAcquired&&record.l===1&&(record.group==='bow'&&record.t.includes('propulsive')||record.t.includes('tethered')&&record.t.includes('ranged-trip'));
- if(record.type!=='weapon'||(record.l!==0&&!levelOne&&!specific)||(record.ra!=='common'&&!(allowAcquired&&record.ra==='uncommon'))||record.license!=='ORC'||
+ if(record.type!=='weapon'||(record.l!==0&&!levelOne&&!specific)||(record.ra!=='common'&&!(allowAcquired&&record.ra==='uncommon'))||
     !record.baseItem||!['simple','martial','advanced'].includes(record.category??'')||
     !groups.includes(record.group as WeaponGroup)||!record.t.every(t=>ordinaryTraits.test(t)||weaponAncestryTags.has(t)||favored&&inertFavoredTraits.has(t))||
     damage?.dice!==1||!(/^d(?:4|6|8|10|12)$/.test(damage.die??'')||damage.die===''&&record.group==='dart'&&record.t.includes('nonlethal'))||
@@ -85,7 +85,7 @@ export function acquiredPublishedBaseWeapon(record:EquipmentRecord):WeaponCatalo
 export function additionalBaseWeapons(existing:readonly WeaponCatalogItem[]):WeaponCatalogItem[]{
  const ids=new Set(existing.map(w=>w.id)),names=new Set(existing.map(w=>w.name.toLowerCase()));
  const result:WeaponCatalogItem[]=[];
- for(const source of searchEquipment({type:'weapon',maxLevel:0,commonOnly:true})){
+ for(const source of orcFirst(searchEquipment({type:'weapon',maxLevel:0,commonOnly:true}))){
   const weapon=publishedBaseWeapon(source);
   if(!weapon||ids.has(weapon.id)||names.has(weapon.name.toLowerCase()))continue;
   ids.add(weapon.id);names.add(weapon.name.toLowerCase());result.push(weapon);
@@ -103,7 +103,7 @@ export function favoredBaseWeapon(record:EquipmentRecord):WeaponCatalogItem|unde
 export function favoredDeityWeapons(existing:readonly WeaponCatalogItem[],slugs:readonly string[]):WeaponCatalogItem[]{
  const key=(s:string)=>s.replace(/[-_]/g,'');
  const have=new Set(existing.map(w=>key(w.id))),wanted=new Set(slugs.map(key)),result:WeaponCatalogItem[]=[];
- for(const source of searchEquipment({type:'weapon',maxLevel:0})){
+ for(const source of orcFirst(searchEquipment({type:'weapon',maxLevel:0}))){
   const weapon=favoredBaseWeapon(source);
   if(!weapon||weapon.category==='advanced'||weapon.group==='firearm'||!wanted.has(key(weapon.id))||have.has(key(weapon.id)))continue;
   have.add(key(weapon.id));result.push(source.ra==='uncommon'?{...weapon,favoredOnly:true}:weapon);
