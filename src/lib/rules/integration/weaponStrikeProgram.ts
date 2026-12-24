@@ -76,3 +76,8 @@ export function lowerWeaponStrikeSteps(steps:readonly unknown[],a:Combatant,weap
 export function weaponStrikeChoices(a:Combatant){
  return a.weapons.filter(w=>heldTrainedMeleeWeapon(a,w.id)&&pushLeaves(a,w)).map(w=>({key:w.id,sourceLabel:w.name}));
 }
+
+/** Every damage type of the caster's own weapons, versatile ones included. */
+export function wieldedDamageTypes(caster:Pick<Combatant,'weapons'>):string[]{
+ return [...new Set(caster.weapons.filter(w=>!w.traits.some(t=>t.toLowerCase()==='unarmed')).flatMap(w=>[w.damageType.toLowerCase(),...w.traits.flatMap(t=>({b:'bludgeoning',p:'piercing',s:'slashing'} as Record<string,string>)[/^versatile[ -]([bps])$/i.exec(t)?.[1].toLowerCase()??'']??[])]))];
+}

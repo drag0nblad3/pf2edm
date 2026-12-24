@@ -1,3 +1,4 @@
+import {fleeingFrom} from '../combat/compelledMovement';
 import {independentPassenger} from '../combat/mountedPair';
 import {combatEffectClock} from './reviewedAuraBoundary';
 import {gustingFlightChild} from './gustingSpell';
@@ -54,7 +55,7 @@ return createMovementWindowHandler<Combatant[]>({
   position:(state,id)=>actorFor(state,id),
   canContinue:(state,invocation,next)=>{
     const actor=actorFor(state,invocation.action.context.actorId);
-    if(!actor||!geometry||combatActionRestrictions(actor,{id:movementMode(invocation.action.definition.id),traits:['move']}).length||hasCondition(actor,'Confused')||hasCondition(actor,'Fleeing'))return false;
+    if(!actor||!geometry||combatActionRestrictions(actor,{id:movementMode(invocation.action.definition.id),traits:['move']}).length||hasCondition(actor,'Confused')||hasCondition(actor,'Fleeing')&&!fleeingFrom(state,actor))return false;
     if(invocation.action.definition.id===FLY&&((reviewedFlySpeed(actor,geometry.strike?.nowSeconds??geometry.nowSeconds)===undefined&&!gustingFlightChild(actor,invocation))||!movementTurnAllowed(state,actor,geometry,'fly')||
       actor.mountedOnId||actor.mountedRiderId&&!actor.isMount||
       actor.conditions.some(c=>['Flying','Blinded','Controlled'].includes(c.name))))return false;

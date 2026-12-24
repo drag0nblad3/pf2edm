@@ -1,3 +1,5 @@
+import {creatureDistanceFt} from '../combat/gridGeometry';
+import {fleeingFrom} from '../combat/compelledMovement';
 import {independentPassenger} from '../combat/mountedPair';
 import {ownsAstralPounce} from './astralBlink';
 import {clingingFollowers} from './clingingAttachment';
@@ -112,7 +114,8 @@ function classifyGroundMovement(state:readonly Combatant[],actorId:string,mode:B
   const preserveHidden=mode==='stride'&&geometry.preserveHiddenMovementActorId===actor.id&&ownsAstralPounce(actor);
   if(!preserveHidden&&mode!=='step'&&mode!=='sneak'&&(hasCondition(actor,'Hidden')||hasCondition(actor,'Undetected'))&&!geometry.movementConsequences)return fallback('Stealth movement requires detection handling');
   if(rider&&!geometry.movementConsequences)return fallback('Mounted movement requires encounter authority');
-  if(hasCondition(actor,'Fleeing')||hasCondition(actor,'Confused')||hasCondition(actor,'Flying')&&mode!=='fly')return fallback('Special movement requires legacy handling');
+  const feared=fleeingFrom(state,actor);
+  if(hasCondition(actor,'Fleeing')&&!(feared&&mode==='stride'&&creatureDistanceFt({...actor,x,y,zFt:getTileElevationFt(x,y,tileMap)},feared)>creatureDistanceFt(actor,feared))||hasCondition(actor,'Confused')||hasCondition(actor,'Flying')&&mode!=='fly')return fallback('Special movement requires legacy handling');
   if(groundConsequences){
     if(mode==='fly'||!geometry.movementConsequences)return {route:'rejected',reason:'Path requires native falling or hazard handling'};
     if(rider&&(cell.dropFt||points.slice(1).some((to,i)=>points[i].zFt-to.zFt>=5))){

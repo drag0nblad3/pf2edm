@@ -46,8 +46,10 @@ export function planSpellCastDebit(state:readonly Combatant[],selection:CastExec
  if(expectedSpell&&JSON.stringify(spell)!==JSON.stringify(expectedSpell))return {ok:false,reason:'Casting definition changed'};
  const issue=spellCastingIssue(actor,spell);
  if(issue)return {ok:false,reason:issue};
- const debit=planCombatActionDebit(state,actor.id,selection.actionCost,0,'cast-a-spell');
+ const debit=planCombatActionDebit(state,actor.id,selection.actionCost,0,spell.sustainedRepeat?'basic:sustain':'cast-a-spell');
  if(!debit)return {ok:false,reason:'Action resources unavailable'};
+ // Sustaining an earlier cast is no new casting; nothing that follows a cast applies.
+ if(spell.sustainedRepeat)return {ok:true,spell,state:applyCombatActionDebit(state,debit),casterIndex:plan.option.casterIndex,castKind:plan.option.kind};
  // Apply both changes to a new state, without mutating the source. MAP is
  // charged at the spell attack attempt, not merely starting a spell.
  const next=applyCombatActionDebit(state,debit).map(c=>{

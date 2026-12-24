@@ -25,6 +25,7 @@ import {creatureDistanceFt} from '../combat/gridGeometry';
 import {getTargetVisibilityState,checkCreatureLine} from '../combat/visibility';
 import type {CombatEncounterData,MapLightSource,DarknessZone} from '../../../types/pf2e';
 import { inexorableIronTempHp } from '../../earlyClassFeatures';
+import {settlePainLinks,sharesPain} from './nativePrimitiveLinkedCondition';
 import {projectCompiledRecurringHealing} from './compiledRecurringHealing';
 import {projectConditionRecurringHealing} from './conditionRecurringHealing';
 import {selectRecurringHealingGrants,settleSelectedRecurringHealing} from './combatHealing';
@@ -205,6 +206,8 @@ export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,rou
         ...projectCompiledRecurringHealing(startInput,startIds,startClock),
         ...projectConditionRecurringHealing(startInput,startIds,'before-duration').map(g=>({...g,familyId:'fast-healing'})),
       ],startClock);
+      const suffering=sharesPain(startInput,nextActor.id);
+      if(suffering)beforeGrants.delete(nextActor.id);
       const startHealed=settleSelectedRecurringHealing(startInput,beforeGrants,undefined,startClock).map(c=>{
         if(c.id!==nextActor.id||c.defeated||c.currentHp<=0)return c;
         const pyro=c.conditions.find(k=>k.name==='Pyrophilic Recovery');
@@ -215,7 +218,8 @@ export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,rou
       const startState=terrainBoundary(startTick.combatants,[nextActor.id,...nextLinkedIds],'start').map(c=>advanceSummonSustain(c,nextActor.id,'start'));
       const afterExpiry=expireHymnTurnGrants(advanceLiveThralls(startState,nextActor.id,auraGeometry?.encounter.id??encounterId),startIds);
       const afterGrants=selectRecurringHealingGrants(afterExpiry,startIds,projectConditionRecurringHealing(afterExpiry,startIds,'after-duration').map(g=>({...g,familyId:'fast-healing'})),startClock);
-      const healedState=settleSelectedRecurringHealing(afterExpiry,afterGrants,beforeGrants,startClock);
+      if(suffering)afterGrants.delete(nextActor.id);
+      const healedState=settlePainLinks(settleSelectedRecurringHealing(afterExpiry,afterGrants,beforeGrants,startClock),nextActor.id);
       const contacts=startContacts?startContacts(healedState,nextActor.id,startIds,encounterRoundSeconds(encounterStartSeconds,wrapped?round+1:round)):healedState;
       let contactState=sizeGeometry?grantKineticAuraTurnStart(contacts,startIds,sizeGeometry.tileMap):contacts;
       if(sizeGeometry){

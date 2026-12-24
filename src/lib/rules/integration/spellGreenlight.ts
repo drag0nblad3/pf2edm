@@ -1,6 +1,6 @@
 import {combatTerrainRoster} from './temporaryBattlefieldTerrain';
 import {DEFAULT_FORCED_DIRECTION} from '../../compendium/primitiveDirectionChoice';
-import {requiresPrimitiveDirectionChoice,requiresPrimitiveSecondaryRecipient,requiresPrimitiveActionTargets,requiresPrimitiveWeaponChoice,requiresPrimitiveCasterWeaponChoice,publishedCastChoices} from '../../compendium/primitiveSpellDisplay';
+import {namesPrimitiveFoe,requiresPrimitiveDirectionChoice,requiresPrimitiveSecondaryRecipient,requiresPrimitiveActionTargets,requiresPrimitiveWeaponChoice,requiresPrimitiveCasterWeaponChoice,publishedCastChoices} from '../../compendium/primitiveSpellDisplay';
 import {weaponStrikeChoices} from './weaponStrikeProgram';
 import {basicTimedBuffCoverageIssues} from '../../compendium/basicTimedBuffSpells';
 import {compiledAllyArea,compiledSpellCoverageIssues} from '../../compendium/compiledSpells';
@@ -83,7 +83,7 @@ export function probeCasterSpells(casterIn:Combatant,programChoice?:string,only?
    if(!costs.length){issues.add('bind:no-supported-action-cost');continue;}
    for(const cost of costs){
     const forms=publishedCastChoices(resources.spell),secondary=requiresPrimitiveSecondaryRecipient(resources.spell);
-    const selection={actorId:caster.id,optionKey:option.key,rank:actualRank,actionCost:cost,...(secondary?{programChoice:ally.id}:programChoice?{programChoice}:forms?{programChoice:forms[0].key}:requiresPrimitiveWeaponChoice(resources.spell)?{programChoice:PROBE_WEAPON.id}:requiresPrimitiveDirectionChoice(resources.spell)?{programChoice:DEFAULT_FORCED_DIRECTION}:requiresPrimitiveCasterWeaponChoice(resources.spell)&&weaponStrikeChoices(caster).length?{programChoice:weaponStrikeChoices(caster)[0].key}:{})};
+    const selection={actorId:caster.id,optionKey:option.key,rank:actualRank,actionCost:cost,...(namesPrimitiveFoe(resources.spell)?{programChoice:foe.id}:secondary?{programChoice:ally.id}:programChoice?{programChoice}:forms?{programChoice:forms[0].key}:requiresPrimitiveWeaponChoice(resources.spell)?{programChoice:PROBE_WEAPON.id}:requiresPrimitiveDirectionChoice(resources.spell)?{programChoice:DEFAULT_FORCED_DIRECTION}:requiresPrimitiveCasterWeaponChoice(resources.spell)&&weaponStrikeChoices(caster).length?{programChoice:weaponStrikeChoices(caster)[0].key}:{})};
     const plan=planCastExecution(caster,selection);
     const modeIssues=new Set<string>();let route:SpellProbe['route'];
     if(!plan.ok)modeIssues.add('bind:'+plan.reason);

@@ -6,6 +6,17 @@ import {compiledEffectSpellRequest,previewCompiledEffectSpell,executeCompiledEff
 import {directCaster,spellHero,saveEnemy,spellGeometry} from './rules-atomic-strike.spell-transactions.cases';
 import {resolveSpellEntry as resolvePrimitiveSpell} from '../src/lib/pf2eCompendium';
 import {primitiveSpellRow} from '../src/lib/rules/integration/primitiveSpellBinding';
+import {primitiveCastChoices} from '../src/lib/compendium/primitiveSpellDisplay';
+import {getEffectiveAC} from '../src/lib/combatEngine';
+import {originScopedCheckModifiers} from '../src/lib/rules/integration/combatConditionModifiers';
+import {settlePainLinks} from '../src/lib/rules/integration/nativePrimitiveLinkedCondition';
+import {sustainConditionChoices} from '../src/lib/rules/integration/combatSustain';
+import {decideEnemyAction} from '../src/lib/rules/combat/enemyAI';
+import {creatureDistanceFt} from '../src/lib/rules/combat/gridGeometry';
+import {planGroundMovement} from '../src/lib/rules/integration/groundMovement';
+import {recoverLiveActorTurn,tickConditionDurations} from '../src/lib/rules/combat/conditionState';
+import {spellActionTraits} from '../src/lib/rules/integration/spellDisruption';
+import type {Combatant} from '../src/types/pf2e';
 
 // Published Drain Life uses one normal focus cast and the exact native damage
 // receipt. Cap the grant before overkill; temporary HP is not ordinary healing.
@@ -137,6 +148,137 @@ import {resolvePsiAcquisition} from '../src/lib/rules/spellcasting/psychicAcquis
  const packets=[{type:'fire',amount:10},{type:'cold',amount:10},{type:'force',amount:10}];
  assert.equal(resolveDamagePackets(after,packets).total,18);
  assert.equal(resolveDamagePackets(tickLiveCompiledEffects(after,[caster.id],'start'),packets).total,30);
+}
+
+// Clear Mind, Sound Body, Sure Footing: the caster picks a condition from the spell's
+// list, and an effect 2 ranks too strong waits out the caster's next turn instead.
+{
+ for(const [name,rank,choices,condition] of [['Clear Mind',2,['fleeing','frightened','stupefied'],'Frightened'],['Sound Body',4,['blinded','dazzled','deafened','enfeebled','sickened','drained','slowed'],'Sickened'],['Sure Footing',2,['clumsy','grabbed','paralyzed'],'Clumsy']] as const){
+  const spell=resolvePrimitiveSpell(name,rank,'divine',7);
+  const caster={...spellHero,level:7,heroPoints:0,spellcasters:[{...directCaster,tradition:'divine' as const,slotsMax:{[rank]:1},slotsUsed:{},spells:[spell]}]};
+  assert.deepEqual(primitiveCastChoices(spell)?.map(c=>c.key),[...choices],name);
+  const cast=(effectRank:number,natural:number,programChoice:string=condition.toLowerCase())=>{
+   const ally={...saveEnemy,id:'ailing-ally',side:'pc' as const,x:caster.x+1,y:caster.y,conditions:[{name:condition,value:2,durationRounds:3,sourceId:'hex',counteractTarget:{kind:'spell' as const,rank:effectRank,dc:20}},{name:'Prone' as const}]};
+   const initial=initialCombatantSnapshot([caster,ally]),option=buildCastOptions(caster).find(o=>o.spell.name===name)!;
+   assert.equal(option?.spell.manualOnly,false,name);
+   const request=compiledEffectSpellRequest('clear-'+name,{actorId:caster.id,optionKey:option.key,rank,actionCost:2,programChoice},ally.id);
+   if(!previewCompiledEffectSpell(initial,request,spellGeometry).allowed)return;
+   const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>(natural-.5)/20});
+   assert.equal(result.status,'completed',JSON.stringify(result));if(result.status!=='completed')throw Error(name);
+   return result.snapshot.state;
+  };
+  const names=(state:readonly Combatant[]|undefined)=>state?.find(c=>c.id==='ailing-ally')!.conditions.map(c=>c.name);
+  assert.deepEqual(names(cast(rank,20)),['Prone'],name+' removes it');
+  assert.deepEqual(names(cast(rank,1)),[condition,'Prone'],name+' critically fails');
+  assert.deepEqual(names(cast(rank,20,choices.find(c=>c!==condition.toLowerCase())!)),[condition,'Prone'],'only the chosen condition is cleared');
+  const held=cast(rank+4,20)!;
+  assert.deepEqual(names(held),['Prone','Suppressed Effect'],name+' is one step short');
+  assert.deepEqual(names(tickConditionDurations(held as Combatant[],['ailing-ally'],'end').combatants),['Prone','Suppressed Effect']);
+  const back=tickConditionDurations(held as Combatant[],[caster.id],'start').combatants.find(c=>c.id==='ailing-ally')!;
+  assert.deepEqual(back.conditions.find(c=>c.name===condition),{name:condition,value:2,durationRounds:3,sourceId:'hex',counteractTarget:{kind:'spell',rank:rank+4,dc:20}},'its duration stood still');
+  assert.deepEqual(names(cast(rank+6,20)),[condition,'Prone'],name+' is too weak to suppress it');
+ }
+}
+
+// Spiritual Armament: the echo has its weapon's damage type (or spirit), and each
+// Sustain repeats the attack for one action, without a slot or a new casting.
+{
+ const spell=resolvePrimitiveSpell('Spiritual Armament',2,'divine',4),mace={...spellHero.weapons[0],damageType:'bludgeoning',traits:['versatile s']};
+ const caster={...spellHero,level:4,heroPoints:0,actionsRemaining:3,attacksThisTurn:0,weapons:[mace],conditions:[],spellcasters:[{...directCaster,tradition:'divine' as const,slotsMax:{2:1},slotsUsed:{},spells:[spell]}]};
+ const foe={...saveEnemy,currentHp:90,maxHp:90,resistances:[],weaknesses:[],immunities:[],conditions:[]};
+ const initial=initialCombatantSnapshot([caster,foe]),options=buildCastOptions(caster);
+ assert.equal(options.length,1);assert.equal(options[0].spell.manualOnly,false);
+ assert.deepEqual(primitiveCastChoices(options[0].spell)?.map(c=>c.key).sort(),['bludgeoning','piercing','slashing','spirit']);
+ const roll={next:()=>.95};
+ const cast=(programChoice:string)=>compiledEffectSpellRequest('armament-'+programChoice,{actorId:caster.id,optionKey:options[0].key,rank:2,actionCost:2,programChoice},foe.id);
+ assert.equal(previewCompiledEffectSpell(initial,cast('piercing'),spellGeometry).allowed,false,'no piercing weapon');
+ assert.equal(previewCompiledEffectSpell(initial,cast('spirit'),spellGeometry).allowed,true);
+ const first=executeCompiledEffectSpell(initial,cast('slashing'),0,spellGeometry,roll);
+ assert.equal(first.status,'completed',JSON.stringify(first));if(first.status!=='completed')throw Error('Missing armament');
+ const [after,hurt]=first.snapshot.state,echo=after.conditions.find(c=>c.name==='Spiritual Armament');
+ assert.ok(hurt.currentHp<90);assert.equal(after.actionsRemaining,1);assert.equal(after.attacksThisTurn,1);assert.equal(after.spellcasters![0].slotsUsed[2],1);
+ assert.equal(echo?.durationRounds,2);
+ const repeat=buildCastOptions(after).find(o=>o.kind==='repeat')!;
+ assert.deepEqual(primitiveCastChoices(repeat.spell)?.map(c=>c.key),['slashing']);
+ assert.deepEqual(spellActionTraits(repeat.spell).includes('manipulate'),false,'Sustain only needs concentration');
+ const again=(state:readonly Combatant[],id:string)=>executeCompiledEffectSpell(initialCombatantSnapshot([...state]),compiledEffectSpellRequest(id,{actorId:caster.id,optionKey:repeat.key,rank:2,actionCost:1,programChoice:'slashing'},foe.id),0,spellGeometry,roll);
+ const same=again(first.snapshot.state,'armament-again');
+ assert.equal(same.status,'completed',JSON.stringify(same));if(same.status!=='completed')throw Error('Missing repeat');
+ assert.ok(same.snapshot.state[1].currentHp<hurt.currentHp);assert.equal(same.snapshot.state[0].attacksThisTurn,2);assert.equal(same.snapshot.state[0].actionsRemaining,0);assert.equal(same.snapshot.state[0].spellcasters![0].slotsUsed[2],1);
+ const ended=tickConditionDurations(first.snapshot.state as Combatant[],[caster.id],'end').combatants;
+ assert.equal(ended[0].conditions.find(c=>c.name==='Spiritual Armament')?.durationRounds,1);
+ const renewed=again(ended.map(c=>c.id===caster.id?{...c,actionsRemaining:3,attacksThisTurn:0}:c),'armament-next-turn');
+ assert.equal(renewed.status==='completed'&&renewed.snapshot.state[0].conditions.find(c=>c.name==='Spiritual Armament')?.durationRounds,2,'the repeat sustains it');
+ assert.equal(tickConditionDurations(ended,[caster.id],'end').combatants[0].conditions.some(c=>c.name==='Spiritual Armament'),false,'unsustained it ends');
+}
+
+// Command: every published order, for the first action or the whole turn. The
+// creature's own turn then moves it, for this and for any other Fleeing.
+{
+ const spell=resolvePrimitiveSpell('Command',1,'divine',4);
+ const caster={...spellHero,level:4,heroPoints:0,actionsRemaining:3,conditions:[],spellcasters:[{...directCaster,tradition:'divine' as const,slotsMax:{1:1},slotsUsed:{},spells:[spell]}]};
+ const foe={...saveEnemy,x:caster.x+2,y:caster.y,currentHp:40,maxHp:40,immunities:[],conditions:[],weapons:[{...spellHero.weapons[0],id:'foe-sword',traits:[]}]};
+ const initial=initialCombatantSnapshot([caster,foe]),option=buildCastOptions(caster)[0];
+ assert.deepEqual(primitiveCastChoices(option.spell)?.map(c=>c.key),['approach','flee','release','prone','wait']);
+ const distance=(state:readonly Combatant[])=>creatureDistanceFt(state[0],state[1]);
+ for(const programChoice of ['approach','flee','release','prone','wait'])for(const [die,all] of [[.5,false],[0,true]] as const){
+  const request=compiledEffectSpellRequest('command-'+programChoice,{actorId:caster.id,optionKey:option.key,rank:1,actionCost:2,programChoice},foe.id);
+  const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>die});
+  assert.equal(result.status,'completed',JSON.stringify(result));if(result.status!=='completed')throw Error('Missing Command');
+  assert.equal(result.snapshot.state[1].reactionAvailable,false,'no reactions before obeying');
+  const turn=recoverLiveActorTurn(result.snapshot.state[1]),state=[result.snapshot.state[0],turn];
+  assert.equal(turn.reactionAvailable,true);
+  const has=(name:string)=>turn.conditions.some(c=>c.name===name),moves=programChoice==='flee'||programChoice==='approach';
+  assert.equal(turn.actionsRemaining,moves?3:all?0:2,programChoice);
+  assert.equal(has('Prone'),programChoice==='prone');assert.equal(has('Disarmed'),programChoice==='release');
+  if(!moves){assert.equal(turn.conditions.some(c=>c.name.startsWith('Compelled')),false);continue;}
+  const first=decideEnemyAction(turn,state,spellGeometry.encounter,spellGeometry.tileMap);assert.equal(first.type,'move',programChoice);
+  const there=[state[0],{...turn,x:first.destX!,y:first.destY!}];
+  assert.ok(programChoice==='flee'?distance(there)>distance(state):distance(there)<distance(state),programChoice);
+  assert.equal(turn.conditions.some(c=>c.firstActionWindow?.phase==='active'),!all,'one action, or the whole turn');
+  assert.equal(tickConditionDurations(state,[turn.id],'end').combatants[1].conditions.some(c=>c.name==='Fleeing'||c.name==='Compelled Approach'),false,'the order ends with the turn');
+ }
+ // Fear's Fleeing uses the same movement, and its native Stride is admitted only away from the source.
+ const afraid={...foe,actionsRemaining:3,conditions:[{name:'Fleeing' as const,sourceId:caster.id,durationRounds:1,expiresOnId:caster.id,expiresAt:'start' as const}]};
+ const run=decideEnemyAction(afraid,[caster,afraid],spellGeometry.encounter,spellGeometry.tileMap);
+ assert.equal(run.type,'move');assert.ok(distance([caster,{...afraid,x:run.destX!,y:run.destY!}])>distance([caster,afraid]));
+ const geometry={encounter:spellGeometry.encounter,tileMap:spellGeometry.tileMap,strike:{...spellGeometry,turnOwnerId:afraid.id}};
+ assert.equal(planGroundMovement([caster,afraid],afraid.id,'stride',run.destX!,run.destY!,geometry).route,'resolver');
+ assert.notEqual(planGroundMovement([caster,afraid],afraid.id,'stride',caster.x+1,caster.y,geometry).route,'resolver');
+}
+
+// Forbidding Ward names an ally and an enemy: +1 status to AC and saves against that enemy alone.
+// Spirit Link moves Hit Points from its caster now and at each of the caster's turns.
+{
+ const ward=resolvePrimitiveSpell('Forbidding Ward',0,'divine',4),link=resolvePrimitiveSpell('Spirit Link',2,'divine',4);
+ const caster={...spellHero,level:4,heroPoints:0,actionsRemaining:3,tempHp:5,currentHp:20,maxHp:20,conditions:[],resistances:[],spellcasters:[{...directCaster,tradition:'divine' as const,slotsMax:{2:2},slotsUsed:{},spells:[ward,link]}]};
+ const ally={...spellHero,id:'linked-ally',sourceCharacterId:'linked-ally',x:caster.x,y:caster.y+1,currentHp:7,maxHp:20,conditions:[],spellcasters:[]};
+ const foe={...saveEnemy,conditions:[]},other={...foe,id:'other-foe',x:foe.x+1};
+ const initial=initialCombatantSnapshot([caster,ally,foe,other]),options=buildCastOptions(caster);
+ const cast=(name:string,rank:number,targetId:string,programChoice?:string)=>{
+  const option=options.find(o=>o.spell.name===name)!;assert.equal(option.spell.manualOnly,false,name);
+  const request=compiledEffectSpellRequest('tie-'+name+targetId,{actorId:caster.id,optionKey:option.key,rank,actionCost:2,...(programChoice?{programChoice}:{})},targetId);
+  if(!previewCompiledEffectSpell(initial,request,spellGeometry).allowed)return;
+  const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>{throw Error(name+' rolled');}});
+  assert.equal(result.status,'completed',JSON.stringify(result));return result.status==='completed'?result.snapshot.state:undefined;
+ };
+ for(const wrong of [undefined,ally.id,'nobody'])assert.equal(cast('Forbidding Ward',0,ally.id,wrong),undefined,'an enemy must be named');
+ assert.equal(cast('Forbidding Ward',0,caster.id,foe.id),undefined,'the ward is for an ally');
+ const warded=cast('Forbidding Ward',0,ally.id,foe.id)!;
+ const ac=(state:readonly Combatant[],attacker:Combatant)=>getEffectiveAC(state[1],attacker,[...state],spellGeometry.tileMap).ac;
+ assert.equal(ac(warded,foe),ac(initial.state,foe)+1);assert.equal(ac(warded,other),ac(initial.state,other));
+ const save=(against:string)=>originScopedCheckModifiers(warded[1],'will',against).reduce((n,m)=>n+m.value,0);
+ assert.equal(save(foe.id),1);assert.equal(save(other.id),0);
+ const kept=sustainConditionChoices(tickConditionDurations([...warded],[caster.id],'end').combatants,caster.id);
+ assert.deepEqual(kept.map(k=>k.name),['Forbidding Ward']);
+ assert.equal(cast('Spirit Link',2,caster.id),undefined);
+ const linked=cast('Spirit Link',2,ally.id)!;
+ assert.deepEqual([linked[0].currentHp,linked[0].tempHp,linked[1].currentHp],[16,5,11],'4 Hit Points at rank 2, past temporary Hit Points');
+ const later=settlePainLinks([{...linked[0]},{...linked[1],currentHp:18},...linked.slice(2)],caster.id);
+ assert.deepEqual([later[0].currentHp,later[1].currentHp],[14,20],'never more than the ally is missing');
+ assert.equal(settlePainLinks([...linked],ally.id)[1].currentHp,11,"only at the caster's turn");
+ const spent=settlePainLinks([{...linked[0],currentHp:3},...linked.slice(1)],caster.id);
+ assert.equal(spent[0].currentHp,0);assert.equal(spent[1].conditions.some(c=>c.name==='Spirit Link'),false,'it ends when the caster falls');
 }
 
 // Explicit selected damage defense: one cast, one slot, two allied recipients.

@@ -1,3 +1,4 @@
+import {compelledStride} from './compelledMovement';
 import {npcPocketGrip,publishedNpcDoseStockValid} from '../integration/publishedNpcDoses';
 import {smokeBallRadius} from '../integration/terrainConsumableSources';
 import {weaponHeld,weaponHands} from '../../playerEquipmentRules';
@@ -185,6 +186,15 @@ export function decideEnemyAction(
     const dest=choices.find(([x,y])=>canStandInFootprint({...enemy,x,y},allCombatants));
     if(dest)return {type:'move',moveMode:'crawl',destX:dest[0],destY:dest[1]};
     return {type:'end'};
+  }
+
+  if(hasCondition(enemy,'Calmed')||hasCondition(enemy,'Deeply Calmed'))return {type:'end'};
+  // Fear and commands come before its own plans; a creature held in place tries to get free.
+  const compelled=compelledStride(enemy,allCombatants,encounter,tileMap);
+  if(compelled){
+    if(hasCondition(enemy,'Grabbed')&&hasCondition(enemy,'Fleeing'))return enemy.escapeLockedThisTurn?{type:'end'}:{type:'escape',escapeStride:true};
+    if(compelled!=='none')return {type:'move',moveMode:'stride',destX:compelled.x,destY:compelled.y};
+    if(hasCondition(enemy,'Fleeing')||!enemy.conditions.some(c=>c.name==='Compelled Approach'&&c.firstActionWindow))return {type:'end'};
   }
 
   if ((getConditionValue(enemy, 'Disarmed') >= 2||enemy.conditions.some(elbowGripCondition)&&!!enemyRegripWeapon(enemy)) && enemy.actionsRemaining >= 1) {

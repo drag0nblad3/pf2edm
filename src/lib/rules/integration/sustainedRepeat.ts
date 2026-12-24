@@ -1,0 +1,35 @@
+import type {Combatant,ConditionInstance,ConditionName,SpellEntry} from '../../../types/pf2e';
+import type {StateChange,RuleSource} from '../core/contracts';
+import {isRecord,isNonemptyString} from '../core/predicates';
+import {startTurnSustainClock} from '../effects/durations';
+import {renewConditionSustain} from './combatSustain';
+
+/** A sustained spell attack: each Sustain can repeat it (Spiritual Armament).
+ * The cast leaves this on its caster; the repeat is offered as a one-action
+ * cast of the same program (`castOptions.ts`) that pays no slot. */
+export const SUSTAINED_REPEAT_CHANGE='primitive.native-sustained-repeat';
+type Row={readonly name:string;readonly sourceId:string;readonly sustainRepeat?:{readonly rounds:number}};
+const held=(actor:Combatant,applicationId:string)=>actor.conditions.filter(c=>c.repeatCast&&c.applicationId===applicationId);
+export const canRepeatCast=(actor:Pick<Combatant,'conditions'>,spell:SpellEntry):boolean=>!!spell.sustainedRepeat&&
+ actor.conditions.filter(c=>c.repeatCast?.sourceId===spell.publishedSpellSourceId&&c.repeatCast?.rank===spell.rank&&c.repeatCast?.choice===spell.sustainedRepeat!.choice&&c.applicationId===spell.sustainedRepeat!.applicationId).length===1;
+export function sustainedRepeatChange(caster:Combatant,row:Row,spell:SpellEntry,rank:number,casterIndex:number,choice:string|undefined,occurrenceId:string,source:RuleSource):StateChange|undefined{
+ if(!row.sustainRepeat||!choice||spell.itemActivation)return;
+ return {id:occurrenceId+':sustained-repeat',type:SUSTAINED_REPEAT_CHANGE,entityId:caster.id,source,
+  data:spell.sustainedRepeat?{renews:spell.sustainedRepeat.applicationId}:{rank,casterIndex,choice,tradition:spell.tradition}};
+}
+export function applySustainedRepeat(state:readonly Combatant[],change:StateChange,row:Row):Combatant[]{
+ const actor=state.find(c=>c.id===change.entityId),d=change.data;
+ if(change.type!==SUSTAINED_REPEAT_CHANGE||!row.sustainRepeat||change.source.id!==row.sourceId||!actor||!isRecord(d))throw Error('Unbound sustained repeat');
+ let conditions:ConditionInstance[];
+ if(d.renews!==undefined){
+  const [prior,...others]=held(actor,String(d.renews)),renewed=prior&&!others.length?renewConditionSustain({...prior,durationRounds:1,sustainClock:prior.sustainClock&&{...prior.sustainClock,remainingEnds:1}},actor.id):null;
+  if(!renewed)throw Error('The sustained spell has ended');
+  conditions=actor.conditions.map(c=>c===prior?renewed:c);
+ }else{
+  if(!Number.isSafeInteger(d.rank)||!Number.isSafeInteger(d.casterIndex)||!isNonemptyString(d.choice)||!isNonemptyString(d.tradition))throw Error('Invalid sustained repeat');
+  const clock=startTurnSustainClock(actor.id,row.sustainRepeat.rounds);
+  conditions=[...actor.conditions,{name:row.name as ConditionName,note:d.choice,sourceId:actor.id,applicationId:change.id,sustainSourceKind:'spell',sustainClock:clock,durationRounds:clock.remainingEnds,expiresOnId:actor.id,expiresAt:'end',dismissibleBy:'source',
+   repeatCast:{sourceId:row.sourceId,rank:Number(d.rank),casterIndex:Number(d.casterIndex),choice:d.choice,tradition:d.tradition as SpellEntry['tradition']}}];
+ }
+ return state.map(c=>c===actor?{...actor,conditions}:c);
+}

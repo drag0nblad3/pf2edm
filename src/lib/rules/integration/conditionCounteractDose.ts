@@ -112,13 +112,19 @@ export function settleConditionCounteractDose(item:ConsumableItem,recipient:Comb
  if(!row)throw Error('Unbound counteract dose');
  return settleConditionCounteract(row,recipient,dice,chosen,state);
 }
-export function settleConditionCounteract(row:DoseRow,recipient:Combatant,dice:readonly number[],chosen?:string,state?:readonly Combatant[]):Combatant{
+/** `suppressorId`: whoever's next turn ends the suppression of an effect that was 2 ranks too strong. */
+export function settleConditionCounteract(row:DoseRow,recipient:Combatant,dice:readonly number[],chosen?:string,state?:readonly Combatant[],suppressorId?:string):Combatant{
  const plan=planConditionCounteract(row,recipient,chosen,state);
  if(!plan.groups||dice.length!==plan.groups.length)throw Error(plan.issue??'Invalid counteract dose dice');
+ const suppressed:Group[]=[];
  const removed=plan.groups.filter((g,i)=>{
   const natural=dice[i];
   if(!Number.isSafeInteger(natural)||natural<1||natural>20)throw Error('Invalid counteract die');
-  return counteract(row.rank,g.target,evaluateDegreeOfSuccess(natural,natural+row.modifier,g.target.dc)).counteracted;
+  const result=counteract(row.rank,g.target,evaluateDegreeOfSuccess(natural,natural+row.modifier,g.target.dc));
+  if(suppressorId&&!result.counteracted&&result.maxRank!==null&&result.targetRank-2<=result.maxRank)suppressed.push(g);
+  return result.counteracted;
  });
- return settleCombatConditionList(recipient,recipient.conditions.filter(c=>!removed.some(g=>sameGroup(c,g))));
+ const held=recipient.conditions.filter(c=>suppressed.some(g=>sameGroup(c,g)));
+ return settleCombatConditionList(recipient,[...recipient.conditions.filter(c=>!held.includes(c)&&!removed.some(g=>sameGroup(c,g))),
+  ...(held.length?[{name:'Suppressed Effect' as const,suppressed:held,note:held.map(c=>c.name).join(', '),sourceId:suppressorId!,durationRounds:1,expiresOnId:suppressorId!,expiresAt:'start' as const}]:[])]);
 }

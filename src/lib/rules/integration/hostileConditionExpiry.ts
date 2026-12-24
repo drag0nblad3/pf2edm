@@ -7,6 +7,7 @@ import {endsWardOnHolderHostility} from './attackWard';
 import {antagonizeEndsOnHostility} from './antagonize';
 export const HOSTILE_CONDITION_EXPIRY='strike.hostile-condition-expiry';
 const key=(c:ConditionInstance)=>JSON.stringify([c.name,c.sourceId,c.applicationId,c.sourceHostilityExpiry]);
+/** Hostility from anyone but the casting itself ends Calm on a creature that only failed its save. */
 /** The native action owner establishes that a real hostile action was used.
  * Do not infer hostility from a name, target faction or arbitrary UI choice.
  * Explicit source/recipient policy distinguishes Captivating Charm from the
@@ -16,7 +17,7 @@ export function planHostileConditionExpiry(state:readonly Combatant[],occurrence
  if(!occurrenceId||!actorId||!targetIds.length||new Set(targetIds).size!==targetIds.length||new Set(state.map(c=>c.id)).size!==state.length||!state.some(c=>c.id===actorId)||targetIds.some(id=>!state.some(c=>c.id===id)))return [];
  const targets=state.filter(c=>targetIds.includes(c.id));
  return state.flatMap(recipient=>{
-  const keys=recipient.conditions.filter(c=>after?recipient.id===actorId&&c.name==='Invisible'&&c.value===1&&!!c.sourceId&&!!c.applicationId:c.sourceId===actorId&&!!c.applicationId&&((c.sourceHostilityExpiry==='recipient'||c.sourceHostilityExpiry==='recipient-at-origin-end'||c.sourceHostilityExpiry==='recipient-next-start-save')&&targetIds.includes(recipient.id)||c.sourceHostilityExpiry==='recipient-or-allies'&&targets.some(t=>t.side===recipient.side))||endsWardOnHolderHostility(c,recipient.id,actorId)||antagonizeEndsOnHostility(c,recipient.id,actorId,targetIds)).map(key);
+  const keys=recipient.conditions.filter(c=>after?recipient.id===actorId&&c.name==='Invisible'&&c.value===1&&!!c.sourceId&&!!c.applicationId:c.name==='Calmed'&&!!c.applicationId&&!c.applicationId.includes(JSON.stringify(occurrenceId))&&recipient.id!==actorId&&targetIds.includes(recipient.id)||c.sourceId===actorId&&!!c.applicationId&&((c.sourceHostilityExpiry==='recipient'||c.sourceHostilityExpiry==='recipient-at-origin-end'||c.sourceHostilityExpiry==='recipient-next-start-save')&&targetIds.includes(recipient.id)||c.sourceHostilityExpiry==='recipient-or-allies'&&targets.some(t=>t.side===recipient.side))||endsWardOnHolderHostility(c,recipient.id,actorId)||antagonizeEndsOnHostility(c,recipient.id,actorId,targetIds)).map(key);
   if(!keys.length)return [];
   return [{id:JSON.stringify([occurrenceId,recipient.id])+':hostile-expiry'+(after?':after':''),type:HOSTILE_CONDITION_EXPIRY,entityId:recipient.id,source,data:{occurrenceId,actorId,targetIds:[...targetIds],keys,...(after?{after:true}:{})}}];
  });

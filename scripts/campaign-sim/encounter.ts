@@ -1,3 +1,4 @@
+import {nativeSaveAbilityIndices} from '../../src/lib/rules/integration/publishedMonsterSaveAbilities';
 import {encounterOutcome} from '../../src/lib/rules/combat/encounterOutcome';
 import {defaultHeadlessDecision} from '../../src/lib/rules/core/actionDecision';
 import {applyObjectiveAttempt,applyObjectiveReward,objectiveAttemptIssue,objectiveRequiredSuccesses,rollObjective} from '../../src/lib/combatObjectives';
@@ -111,7 +112,7 @@ export function simulateEncounter(campaign:CampaignState,party:CharacterSheet[],
       if(routed?.kind!=='native'||!['completed','disrupted'].includes(routed.result.status)||routed.result.snapshot.pending)return report('blocked','Enemy activity '+candidate.actionId+': '+(routed?.kind==='native'?routed.result.status:routed?.reason??'unsupported'));
       snapshot=routed.result.snapshot;actions++;continue;
      }
-     const d=decideEnemyAction(actor,snapshot.state,encounter,tileMap,round,lightSources,darknessZones,geometry,()=>rng.next());
+     const d=decideEnemyAction(actor,snapshot.state,encounter,tileMap,round,lightSources,darknessZones,{...geometry,nativeSaveAbilityIndices:nativeSaveAbilityIndices(actor,geometry.strike!)},()=>rng.next());
      if(d.type==='move'||d.type==='fly'){
       if(d.destX===undefined||d.destY===undefined)return report('blocked','Enemy movement lacks destination');
       const mode=d.type==='fly'?'fly':d.moveMode??'stride';
