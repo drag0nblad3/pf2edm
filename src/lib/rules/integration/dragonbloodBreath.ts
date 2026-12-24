@@ -1,7 +1,11 @@
-import type {Combatant,CombatEncounterData,GridTile} from '../../../types/pf2e';
+import type {Combatant,CombatEncounterData,GridTile,SaveKey,SpellSaveOutcomes} from '../../../types/pf2e';
+import {ownedFixedAncestrySource} from '../../ancestryAcquisition';
+import {matchesAncestryFeat} from '../../ancestryFeatSlots';
 import {ownsAncestryFeat} from '../../ancestryFeatEffects';
 import {allowedExemplars,resolveVersatileChoices} from '../../versatileHeritageChoices';
 import {cannotAct,hasCondition} from '../combat/conditionState';
+import {submergedWaterFootprint} from '../combat/waterMovement';
+import type {OwnedSaveAbility} from './reviewedSaveAbilityDefinition';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
 import {resolveSpellArea,spellAreaTargets} from './spellTargeting';
@@ -36,4 +40,46 @@ export function spendDragonbloodBreath(state:readonly Combatant[],plan:NonNullab
  if(!actor||plan.clock.round!==round||!canDragonbloodBreath(actor,round,plan.clock.encounterId))throw Error('Breath unavailable');
  const abilityResources=spendAbilityResource(actor.abilityResources,actor.id,breathKey,breathFrequency,plan.clock,recharge);
  return applyCombatActionDebit(state,plan.debit).map(c=>c.id===actor.id?{...c,abilityResources}:c);
+}
+
+/** Breaths that an ancestry feat gives. Each is an ordinary save activity: the
+ * shared area aim, saves, damage and recharge play it. A row says only what the
+ * feat's text makes depend on the heritage or its draconic benefactor. */
+export const KOBOLD_BREATH='feats:PPUNMjRLQYnmwQvF',DRAGONET_BREATH='feats:RaqjaXp2miOq4Bis';
+export const ancestryBreathIds:readonly string[]=[KOBOLD_BREATH,DRAGONET_BREATH];
+const revision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
+interface Breath {shape:'cone'|'line';feet:number;save:SaveKey;/** Without one, a failed save stupefies. */damageType?:string;silver?:true;traits:readonly string[]}
+const basic:SpellSaveOutcomes={criticalSuccess:{damageMultiplier:0,conditions:[]},success:{damageMultiplier:0.5,conditions:[]},failure:{damageMultiplier:1,conditions:[]},criticalFailure:{damageMultiplier:2,conditions:[]}};
+const physical=['bludgeoning','piercing','slashing'];
+const lower=(s:string|undefined)=>(s??'').trim().toLowerCase();
+function breathOf(a:Combatant,id:string,tiles?:Map<string,GridTile>):Breath|string{
+ if(id===KOBOLD_BREATH){
+  const b=a.versatileChoices?.koboldBreathBenefactor;
+  if(lower(a.playerHeritage)!=='dragonscaled kobold')return 'Kobold Breath needs the dragonscaled kobold heritage.';
+  if(!b)return 'Choose a draconic benefactor for Kobold Breath on the character sheet first.';
+  return {shape:b.shape==='line'?'line':'cone',feet:b.shape==='line'?30:15,save:b.save as SaveKey,damageType:b.damageType,traits:['magical',b.tradition,...(physical.includes(b.damageType)?[]:[b.damageType])]};
+ }
+ const heritage=lower(a.playerHeritage);
+ if(heritage.includes('fey'))return {shape:'cone',feet:15,save:'fortitude',traits:['arcane','poison']};
+ if(heritage.includes('homing'))return {shape:'line',feet:30,save:'reflex',damageType:'acid',traits:['acid']};
+ if(heritage.includes('house'))return {shape:'cone',feet:15,save:'will',damageType:'mental',silver:true,traits:['arcane','mental']};
+ if(heritage.includes('tidepool'))return !!tiles&&submergedWaterFootprint(a,tiles)?{shape:'cone',feet:20,save:'reflex',damageType:'fire',traits:['fire','water']}:{shape:'line',feet:15,save:'reflex',damageType:'fire',traits:['fire']};
+ return 'This heritage’s breath changes luck, which has no automatic rule yet.';
+}
+/** The breath as its owner can use it now, or why not. */
+export function ancestryBreath(a:Combatant,id:string,clock:AbilityClock,tiles?:Map<string,GridTile>):OwnedSaveAbility|string{
+ const [trait,name]=id===KOBOLD_BREATH?['kobold','Kobold Breath']:['dragonet','Dragonet Breath'];
+ if(!ancestryBreathIds.includes(id)||a.side!=='pc'||a.masterCombatantId||!a.playerAncestry||!a.playerHeritage||!matchesAncestryFeat([trait],a.playerAncestry,a.playerHeritage)||
+  !ownedFixedAncestrySource(a.feats??[],a.level,{feat:name,sourceId:id},revision))return name+' requires the feat.';
+ const breath=breathOf(a,id,tiles);
+ if(typeof breath==='string')return breath;
+ if(cannotAct(a)||hasCondition(a,'Confused')||hasCondition(a,'Fleeing')||combatActionRestrictions(a,{id,traits:[...breath.traits]}).length)return "You can't use "+name+' now.';
+ if(abilityResourceIssue(a.abilityResources,a.id,id,breathFrequency,clock))return name+' is recharging.';
+ const dc=Math.max(a.classDC??0,...(a.spellcasters??[]).map(s=>resolveSpellDC(a,s.spellDC,s.ability).total));
+ if(!Number.isSafeInteger(dc)||dc<=0)return name+' needs a class DC or spell DC.';
+ const stupefied:SpellSaveOutcomes['failure']={damageMultiplier:0,conditions:[{name:'Stupefied',value:1,durationRounds:1}]},none:SpellSaveOutcomes['success']={damageMultiplier:0,conditions:[]};
+ return {owner:'player',id,source:{id,kind:'feat',name},frequency:breathFrequency,actions:2,traits:[...breath.traits],save:breath.save,dc,magical:breath.traits.some(t=>['magical','arcane'].includes(t)),
+  target:{kind:'area',shape:breath.shape,rangeFt:breath.feet,sizeFt:breath.feet,includeOrigin:false},
+  ...(breath.silver?{countsAsSilver:true as const}:{}),
+  damage:breath.damageType?[{formula:Math.ceil(a.level/2)+'d4',type:breath.damageType}]:[],outcomes:breath.damageType?basic:{criticalSuccess:none,success:none,failure:stupefied,criticalFailure:stupefied}};
 }
