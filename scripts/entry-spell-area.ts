@@ -4,6 +4,8 @@
 // reads. The auras creatures give off are read the same way (entry-save-aura.ts).
 import type {LinkedSource} from './entry-linked-effect';
 import type {AuraMoment} from './entry-save-aura';
+import {readAreaMoves,readFreeMove} from './entry-area-moves';
+import type {AreaMoves} from '../src/lib/rules/imports/compiledSpellAreas';
 import {atRank,readSpellSave,story,type SpellSave,type SpellSaveRank} from './entry-spell-save';
 
 /** One save, asked again of whoever meets the area later. */
@@ -15,7 +17,8 @@ export interface SpellArea extends SpellSave {
  readonly difficult?:true;readonly concealment?:true;readonly excludeCaster?:true;
  /** Damage without a save for whoever is there at that moment: the amounts are `lingers` of each rank. */readonly lingering?:'start-turn'|'end-turn';
  /** Who has an immunity to this damage type is left alone. */readonly unlessImmune?:string;
- readonly ranks:readonly (SpellSaveRank&{/** At this rank. */readonly lingers?:{readonly formula:string;readonly type:string}})[];
+ /** What Sustaining it does to the area. */readonly moves?:AreaMoves;
+ readonly ranks:readonly (SpellSaveRank&{/** At this rank. */readonly lingers?:{readonly formula:string;readonly type:string};/** A save asked when it moves has these results. */readonly again?:SpellSaveRank['outcomes']})[];
 }
 const AREA='(?:the|this)(?: (?:spell|area|cloud|pattern|rainbow|burst)[\'’]s)? (?:area|aura|emanation|burst|storm|cloud|pattern|rainbow|space|mist|fog|zone|field|veil|swarm|current)(?: of the spell)?';
 const TURN='(?:its|their) turn',IN='(?:in|within|inside|into)';
@@ -35,6 +38,9 @@ function lingersAt(said:RegExpExecArray,rank:number):{formula:string;type:string
  return formula?{formula,type:said[2]}:undefined;
 }
 const alsoFails=/ A creature that fails its save is also (@UUID\[[^\]]*\](?:\{[^}]*\})?|\w+ \d) for (\d+ (?:round|minute)s?) \((@UUID\[[^\]]*\](?:\{[^}]*\})?|\w+ \d) on a critical failure\)( and takes [^.]*)?\./;
+const without=(outcomes:SpellSaveRank['outcomes'],name:string)=>Object.fromEntries(Object.entries(outcomes as unknown as Record<string,{conditions:{name:string}[]}>).map(([degree,o])=>[degree,{...o,conditions:o.conditions.filter((c:{name:string})=>c.name!==name)}])) as unknown as SpellSaveRank['outcomes'];
+/** "Additionally, creatures that critically fail the save are Frightened 2 and are Fleeing for 1 round." */
+const alsoCritical=/ Additionally, creatures that critically fail the save are ([^.]*@UUID[^.]*(?:\.(?! |<)[^.]*)*?)\.(?=<| )/;
 export function readSpellArea(spell:LinkedSource,flavor:readonly string[]=[],left:readonly string[]=[],effects:readonly LinkedSource[]=[]):{data:SpellArea;unplayed:readonly string[]}|{refused:string}{
  const {system}=spell,length=/^(\d+) (round|minute)s?$/.exec(String(system.duration?.value??'')),area=system.area as {type:string;value:number;details?:string}|null;
  if(!length||!area)return {refused:'no lasting area'};
@@ -42,15 +48,20 @@ export function readSpellArea(spell:LinkedSource,flavor:readonly string[]=[],lef
  let html=plainHtml(String(system.description?.value??''));
  for(const sentence of [...flavor,...left])html=html.replace(sentence,'');
  const unplayed:string[]=[],take=(form:RegExp)=>{const found=form.exec(html);if(found)html=html.replace(found[0],'');return found;};
+ const moved=readAreaMoves(html,area.value);
+ if(moved&&'refused' in moved)return moved;
+ if(moved)html=moved.html;
  // "Any creature that ends its turn in the storm takes 2 cold damage", beside a save asked only at the cast.
  const stay=take(lingers),raise=stay&&lingersMore.exec(html);
  if(raise)html=html.replace(raise[2],'.');
  const unless=/ that isn['’]t immune to (\w+) damage(?= (?:start|begin|end))/.exec(html)?.[1];
  if(unless)html=html.replace(" that isn't immune to "+unless+' damage','').replace(' that isn’t immune to '+unless+' damage','');
  const mist=take(asMist);
- if(mist?.[1])unplayed.push('Y'+mist[1].slice(1)+'.');
+ const free=readFreeMove(mist?.[1]);
+ if(mist?.[1]&&!free)return {refused:'an unread move'};
  // "A creature that fails its save is also Clumsy 1 for 1 minute (Clumsy 2 on a critical failure) and takes a –10-foot status penalty to Speeds for as long as it's clumsy."
- const rider=take(alsoFails);
+ const critical=moved&&take(alsoCritical),rider=take(alsoFails);
+ if(critical)html=html.replace(/,? with a basic (\w+ save)\./,' with a $1.').replace('</p>','</p><p><strong>Critical Success</strong> The creature is unaffected.</p><p><strong>Success</strong> The creature takes half damage.</p><p><strong>Failure</strong> The creature takes full damage.</p><p><strong>Critical Failure</strong> The creature takes double damage and is '+critical[1].replace(/^(.+?) and are (.+ for \d+ rounds?)$/,'$2 and $1')+'.</p>');
  if(rider){
   const [,plain,span,worse,rest='']=rider,also=rest.replace(/ for as long as it['’]s [a-z-]+$/,' for '+span);
   // A basic save whose failures do more is told by its four results.
@@ -62,12 +73,12 @@ export function readSpellArea(spell:LinkedSource,flavor:readonly string[]=[],lef
   // "A burst of magical hail deals 2d8 damage to each creature in the area below the cloud (basic Reflex save)."
   html=html.replace(casting[0],'').replace(/\ban? [\w ]+? deals (?=\d)/,'The spell deals ').replace(/(creature in the area) below the \w+/,'$1');
  }
- const told=stay?['','creature','','when it’s created',''] as const:met.exec(html);
+ const told=stay||moved?['','creature','',moved&&!moved.initial?'':'when it’s created',''] as const:met.exec(html);
  if(!told)return {refused:'no meeting with the area'};
- const [whole,who,apart,when,first]=told,on=moments(when),initial=!!stay||/ when /.test(when);
+ const [whole,who,apart,when,first]=told,on=moments(when),initial=!!stay||!!moved?.initial||/ when /.test(when);
  let once:SpellArea['once']=/^the first time/i.test(whole)&&/ each round/.test(when+(first??''))?'entry':undefined;
- if(!on.length&&!stay||!!first&&!once)return {refused:'timing'};
- const stands=!!stay,enemy=/^(?:enem|foe)/i.test(who),capital=/^[A-Z]/.test(whole);
+ if(!on.length&&!stay&&!moved||!!first&&!once)return {refused:'timing'};
+ const stands=!!stay||!!moved,enemy=/^(?:enem|foe)/i.test(who),capital=/^[A-Z]/.test(whole);
  const each=(/^living/i.test(who)?'living ':'')+(enemy?'enemy':'creature')+' in the area';
  if(!stands)html=html.replace(whole,(capital?'Each ':'each ')+each+(/ (?:it|they) $/i.test(whole)?' ':''))
   // "Creatures that start their turn within the cloud take 2d4 fire damage as their lungs fill, with a Fortitude save."
@@ -88,15 +99,16 @@ export function readSpellArea(spell:LinkedSource,flavor:readonly string[]=[],lef
  if(on.join()==='start'&&!initial)html=html.replace(/ this turn\.<\/p>/g,' until the end of its next turn.</p>');
  const limit=take(/ ?(?:A|Each) creature can (?:take (?:this )?damage(?: from the \w+)?|be damaged(?: this way)?|attempt this save) only once (?:per|each) (turn|round)\./i);
  if(limit){if(once)return {refused:'two limits'};once=limit[1] as 'turn'|'round';}
- const difficult=!!(take(/ ?(?:The|This) (?:spell['’]s )?area is difficult terrain\./i)??take(/ ?[^.<>@\d]*, making the area difficult terrain\./)),concealment=!!mist||!!take(concealing);
+ const heavy=take(/ ?(?:The|This) (?:spell['’]s )?area(?: they fill)? is difficult terrain\./i)??take(/ ?[^.<>@\d]*(?:, making| make) the area difficult terrain(?: and (extinguish non-magical fires))?\./),difficult=!!heavy,concealment=!!mist||!!take(concealing);
+ if(heavy?.[1])unplayed.push('It can '+heavy[1]+'.');
  for(const said of [take(/ ?You can Dismiss (?:the|this) \w+\./)])if(said)unplayed.push(said[0].trim());
- const read=readSpellSave({...spell,system:{...system,...(rider?{defense:{save:{...system.defense?.save,basic:false}}}:{}),traits:{...system.traits,value:(system.traits?.value??[]).filter((t:string)=>t!=='aura')},duration:{value:'',sustained:false},area:{type:area.type,value:area.value},description:{...system.description,value:html}}},flavor,left,effects,true);
+ const read=readSpellSave({...spell,system:{...system,...(rider||critical?{defense:{save:{...system.defense?.save,basic:false}}}:{}),traits:{...system.traits,value:(system.traits?.value??[]).filter((t:string)=>t!=='aura')},duration:{value:'',sustained:false},area:{type:area.type,value:area.value},description:{...system.description,value:html}}},flavor,left,effects,true);
  if('refused' in read)return read;
  if(read.data.ranks.some(r=>r.escapes||on.length&&r.damage.length>1||r.penalties&&initial))return {refused:'a result the area cannot give yet'};
  const base=read.data.ranks[0].rank,ranks=stay?read.data.ranks.map(r=>({...r,lingers:lingersAt(stay,r.rank)})):read.data.ranks;
  // What stays grows with the formula its text gives; the Heightened line has to say the same.
  if(ranks.some(r=>'lingers' in r&&!r.lingers)||stay&&read.data.ranks.length>1&&(!raise||'lingers' in ranks[0]&&Number((ranks.find(r=>r.rank===base+Number(raise[1])) as {lingers?:{formula:string}}|undefined)?.lingers?.formula)-Number((ranks[0] as {lingers:{formula:string}}).lingers.formula)!==Number(raise[3])))return {refused:'damage that stays'};
- return {unplayed:[...unplayed,...read.unplayed],data:{...read.data,...(rider?{basic:!!system.defense?.save?.basic}:{}),ranks:ranks as SpellArea['ranks'],on,initial,rounds:Number(length[1])*(length[2]==='minute'?10:1),...(system.duration.sustained?{sustained:true as const}:{}),
+ return {unplayed:[...unplayed,...read.unplayed],data:{...read.data,...(rider||critical?{basic:!!system.defense?.save?.basic}:{}),ranks:(moved?.spares?ranks.map(r=>({...r,again:without(r.outcomes,moved.spares!)})):ranks) as SpellArea['ranks'],...(moved||free?{moves:moved?.moves??free}:{}),on,initial,rounds:Number(length[1])*(length[2]==='minute'?10:1),...(system.duration.sustained?{sustained:true as const}:{}),
   ...(once?{once}:{}),...(difficult?{difficult:true as const}:{}),...(concealment?{concealment:true as const}:{}),...(apart?{excludeCaster:true as const}:{}),...(stay?{lingering:/^ ?\w+ creature that end/.test(stay[0])?'end-turn' as const:'start-turn' as const}:{}),...(unless?{unlessImmune:unless}:{})}};
 }
 

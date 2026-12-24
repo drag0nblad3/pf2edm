@@ -16,7 +16,7 @@ import {availableCastCosts} from './spellCastVariants';
 import {planCastResources,planCastExecution} from './spellCastResources';
 import {primitiveSpellRow,primitiveEmanationTargets} from './primitiveSpellBinding';
 import {isBattleFormSpell} from './battleFormState';
-import {compiledAllySpellRequest,compiledMultiAreaSpellRequest,compiledAreaSpellRequest,compiledAllocatedSpellRequest,compiledEffectSpellRequest,executeCompiledEffectSpell,previewCompiledEffectSpell,resumeCompiledEffectSpell} from './atomicSpellEffect';
+import {anyBonusType,compiledAllySpellRequest,compiledMultiAreaSpellRequest,compiledAreaSpellRequest,compiledAllocatedSpellRequest,compiledEffectSpellRequest,executeCompiledEffectSpell,previewCompiledEffectSpell,resumeCompiledEffectSpell} from './atomicSpellEffect';
 import {HERO_POINT} from './nativePrimitiveSpellAttack';
 import {hasSelfConditionSpellSource,selfConditionSpellBinding} from './selfConditionSpell';
 import {magicShieldHardnessFor} from './magicShieldBlock';
@@ -165,7 +165,8 @@ export function probeCasterSpells(casterIn:Combatant,programChoice?:string,only?
        const dyingAlly={...ally,currentHp:0,conditions:[{name:'Dying',value:2},{name:'Unconscious'}]} as Combatant;
        const primitiveSnapshot=stabilizes?initialCombatantSnapshot([caster,dyingAlly,foe]):actionTargets?initialCombatantSnapshot([caster,...selectedAllies,foe]):closeArea?initialCombatantSnapshot([caster,{...foe,x:1},{...ally,x:0,y:1}]):vital?initialCombatantSnapshot([caster,vitalAlly,vitalFoe]):multi?initialCombatantSnapshot([caster,ally,foe,second]):primitiveProfile?.rangeFt===5?initialCombatantSnapshot([caster,ally,{...foe,x:0,y:1}]):primitiveProfile?.row.targetText==='1 creature that is undead or otherwise has void healing'?initialCombatantSnapshot([caster,ally,{...foe,voidHealing:true}]):snapshot;
        const areaIds=primitiveProfile?.emanation?primitiveEmanationTargets(primitiveSnapshot.state,caster,primitiveProfile,geometry):undefined;
-       const primitiveRequest=primitiveProfile?.multiArea?compiledMultiAreaSpellRequest('greenlight:primitive:'+seed,selection,[{x:foe.x,y:foe.y}],primitiveSnapshot.state,resolved,geometry):primitiveProfile?.area?compiledAreaSpellRequest('greenlight:primitive:'+seed,selection,primitiveProfile.area.type==='emanation'?undefined:{x:foe.x,y:foe.y},primitiveSnapshot.state,resolved,geometry):primitiveProfile?.allocation?compiledAllocatedSpellRequest('greenlight:primitive:'+seed,selection,Array.from({length:primitiveProfile.allocation.count},(_,i)=>i%2?second.id:foe.id)):primitiveProfile?compiledEffectSpellRequest('greenlight:primitive:'+seed,selection,areaIds??(actionTargets?selectedAllies.map(a=>a.id):(bearer||primitiveProfile.row.target==='self')?caster.id:multi?[foe.id,second.id]:vital||primitiveProfile.row.target==='ally'?ally.id:foe.id)):undefined;
+       const plainRequest=primitiveProfile?.multiArea?compiledMultiAreaSpellRequest('greenlight:primitive:'+seed,selection,[{x:foe.x,y:foe.y}],primitiveSnapshot.state,resolved,geometry):primitiveProfile?.area?compiledAreaSpellRequest('greenlight:primitive:'+seed,selection,primitiveProfile.area.type==='emanation'?undefined:{x:foe.x,y:foe.y},primitiveSnapshot.state,resolved,geometry):primitiveProfile?.allocation?compiledAllocatedSpellRequest('greenlight:primitive:'+seed,selection,Array.from({length:primitiveProfile.allocation.count},(_,i)=>i%2?second.id:foe.id)):primitiveProfile?compiledEffectSpellRequest('greenlight:primitive:'+seed,selection,areaIds??(actionTargets?selectedAllies.map(a=>a.id):(bearer||primitiveProfile.row.target==='self')?caster.id:multi?[foe.id,second.id]:vital||primitiveProfile.row.target==='ally'?ally.id:foe.id)):undefined;
+       const primitiveRequest=plainRequest&&anyBonusType(primitiveSnapshot.state,plainRequest,geometry,resolved);
        if(primitiveRequest&&previewCompiledEffectSpell(primitiveSnapshot,primitiveRequest,geometry,resolved).allowed){
         route='compiled-effect';
         const result=settleRequiredChoices(executeCompiledEffectSpell(primitiveSnapshot,primitiveRequest,primitiveSnapshot.revision,geometry,random,resolved),geometry,random);
@@ -224,9 +225,10 @@ export function probeCasterSpells(casterIn:Combatant,programChoice?:string,only?
         const zones=primitiveProfile?.areaTerrain&&result.status==='completed'?combatTerrainRoster(result.snapshot.state,geometry.encounter):[];
         if(primitiveProfile?.areaTerrain&&result.status==='completed'&&!zones.some(z=>z.difficult||!!z.balance||!!z.sustain||!!z.contact||!!z.damage||z.concealment===true))modeIssues.add('probe:terrain-not-settled');
         // A sustained zone must also be Sustainable through the native action: a
-        // spell's own area on the next turn, since the cast has sustained it for this one.
+        // spell's own area on the next turn, since the cast has sustained it for this one. What the
+        // area did to its own caster (Fleeing, say) is not what is asked here.
         for(const zone of zones.filter(z=>z.sustain&&z.originId===caster.id)){
-         const later=result.snapshot.state.map(c=>c.temporaryTerrain?{...c,actionsRemaining:3,temporaryTerrain:c.temporaryTerrain.map(z=>z.contact&&z.sustain?{...z,sustain:{remainingEnds:1 as const,spent:false}}:z)}:c);
+         const later=result.snapshot.state.map(c=>c.temporaryTerrain?{...c,actionsRemaining:3,conditions:caster.conditions,temporaryTerrain:c.temporaryTerrain.map(z=>z.contact&&z.sustain?{...z,sustain:{remainingEnds:1 as const,spent:false}}:z)}:c);
          const sustain=previewBasicAction({...result.snapshot,state:later},sustainTerrainRequest('greenlight:sustain:'+seed,caster.id,zone.id),{encounter:geometry.encounter,tileMap:geometry.tileMap,strike:geometry});
          if(sustain.route!=='resolver'||!sustain.result.allowed)modeIssues.add('probe:sustain-terrain-preflight-rejected');
         }

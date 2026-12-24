@@ -17,8 +17,17 @@ export interface SpellArea {
  readonly difficult?:true;readonly concealment?:true;
  /** Damage without a save, `lingers` of each rank, for whoever is there at that moment. */readonly lingering?:'start-turn'|'end-turn';
  /** Leaves alone who is immune to this damage type. */readonly unlessImmune?:string;
+ readonly moves?:AreaMoves;
  readonly ranks:readonly {readonly rank:number;readonly sizeFt:number;readonly damage:readonly {readonly formula:string;readonly type:string}[];readonly outcomes:SpellSaveOutcomes;
-  readonly penalties?:Readonly<Partial<Record<keyof SpellSaveOutcomes,readonly SavePenalty[]>>>;readonly lingers?:{readonly formula:string;readonly type:string}}[];
+  readonly penalties?:Readonly<Partial<Record<keyof SpellSaveOutcomes,readonly SavePenalty[]>>>;readonly lingers?:{readonly formula:string;readonly type:string};/** The results of a save asked when it moves, if they differ. */readonly again?:SpellSaveOutcomes}[];
+}
+/** What Sustaining the spell does to its area, the first time each round (scripts/entry-area-moves.ts). */
+export interface AreaMoves {
+ /** How far it can go. Without a number, anywhere in range. */readonly ft?:number;
+ /** It has to stay within the spell's range of its caster. */readonly inRange?:true;
+ /** The save it asks again of everyone where it now is: whenever it's moved, or only when its caster wants. */readonly asks?:'moved'|'chosen';
+ /** Creatures above the ground are asked then, though the cast spares them. */readonly everyone?:true;
+ /** Already in the round it's cast. */readonly soon?:true;
 }
 /** Which spell and rank a lasting area on the board belongs to. */
 export interface SpellAreaBinding {readonly entry:string;readonly rank:number}

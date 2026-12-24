@@ -52,8 +52,8 @@ const clean=(tale:string)=>story(tale.replace(/\b(?:each|all) (?:nearby )?(?:cre
 function clause(sentence:string):{damage?:string;save?:string;who?:string}|undefined{
  const D='@Damage\\[((?:[^[\\]]|\\[[^\\]]*\\])*)\\](?: damage)?',S='(basic )?(Fortitude|Reflex|Will) (?:save|saving throw)',
   tail='(?:[,;]? ?\\(?(?:(?:with|and must attempt|and attempts?|and can attempt|depending on|based on|modified by) )?(?:an? |its |their |the results? of (?:its|their|an?) )?'+S+'\\)?)?',
-  who='(?:(?:to )?((?:[Ee]ach|[Aa]ll|[Aa]ny)?(?: ?living)? ?(?:creatures?|enem(?:y|ies)|foes?)) (?:(?:in|within|caught in) the (?:area|cone|line|burst|emanation)|within an? \\d+-foot (?:burst|cone|line|emanation)|along the line(?: and on solid ground)?)|(?:to )?(?:the|your) (?:target|creature)|it|them)?';
- const whose=(said?:string)=>said?{who:'each '+(/living/.test(said)?'living ':'')+(/enem|foe/i.test(said)?'enemy':'creature')+(ground.test(sentence)?' on the ground':'')}:{},ground=/ and on solid ground\b/;
+  who='(?:(?:to )?((?:[Ee]ach|[Aa]ll|[Aa]ny)?(?: ?living)? ?(?:creatures?|enem(?:y|ies)|foes?)) (?:(?:in|within|caught in) the (?:area|cone|line|burst|emanation)(?: and on solid ground)?|within an? \\d+-foot (?:burst|cone|line|emanation)|along the line(?: and on solid ground)?)|(?:to )?(?:the|your) (?:target|creature)|it|them)?';
+ const whose=(said?:string)=>said?{who:'each '+(/living/i.test(said)?'living ':'')+(/enem|foe/i.test(said)?'enemy':'creature')+(ground.test(sentence)?' on the ground':'')}:{},ground=/ and on solid ground\b/;
  const kind=(basic?:string,name?:string)=>name?{save:name.toLowerCase()+(basic?' basic':'')}:{};
  const said=sentence.trim().replace(/; they must each (attempt an? [^.]+)\.$/,' and must $1.').replace(/, with the following (?:results|effects)\.$/,'.');
  // "You ..., dealing 6d6 fire damage to creatures in the area (basic Reflex save)."
@@ -180,6 +180,8 @@ function repeated(line:string,said:ReadonlyMap<string,string>):string{
  const whole=/^((?:Critical )?(?:Success|Failure)) As (success|failure|critical failure), but the weakness is equal to your level\.$/i.exec(line),half=whole&&said.get(whole[2].toLowerCase());
  if(half?.includes(' equal to half your level'))return whole![1]+' '+half.replace(' equal to half your level',' equal to your level');
  const m=/^((?:Critical )?(?:Success|Failure)) As (success|failure|critical failure), (?:but|except) (?:that )?(?:the (?:target|creature)|it) takes double damage\.$/i.exec(line),also=/^((?:Critical )?(?:Success|Failure)) As (success|failure|critical failure), (?:but|except|and) ((?:the (?:target|creature)|it) also (?:takes|has|gains) .+)$/i.exec(line),from=m&&said.get(m[2].toLowerCase());
+ const worse=/^((?:Critical )?(?:Success|Failure)) As (failure), but (?:the (?:target|creature)|it) takes double damage and is ([^.]+(?:\.\w[^.]*)*)\.$/i.exec(line),base=worse&&said.get('failure');
+ if(base&&/\btakes full damage and is [^,]+\.$/.test(base))return worse![1]+' '+base.replace('takes full damage','takes double damage').replace(/\.$/,' and '+worse![3]+'.');
  return from&&/\btakes full damage\b/.test(from)?m![1]+' '+from.replace(/\btakes full damage\b/,'takes double damage'):also&&said.get(also[2].toLowerCase())?also[1]+' '+said.get(also[2].toLowerCase())!.replace(/\.$/,'')+', and '+also[3]:line;
 }
 
@@ -282,6 +284,7 @@ export function readSpellSave(spell:LinkedSource,flavor:readonly string[]=[],lef
     const taken=takePenalties(held?s:full,lasts?Number(/\d+/.exec(lasts)![0])*(lasts.endsWith('minute')?10:1):undefined);
     if(!taken)lostPenalty=true;
     else if(taken.penalties.length){penalties[DEGREE_KEYS[label]]=taken.penalties;s=taken.line;}
+    else if(/^As failure/i.test(s.slice(label.length+1))&&/ takes double damage and is /.test(full))s=full;
    }
    if(degree.test(s))return [s.replace(/ for (?:the spell['’]s duration|the duration(?: of the spell)?)\b/g,lasts?' for '+lasts:'$&').replace(/\bThe (?:affected )?enemy\b/g,'The creature').replace(/, and it (?=falls|is|becomes)/g,' and ')
      // "The target takes no damage, with a brief sensation of pain"; "babbles incoherently and is stunned 1".

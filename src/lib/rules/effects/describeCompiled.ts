@@ -188,6 +188,9 @@ const grantLines=(gs:readonly Data[]):string[]=>[...new Set(gs.flatMap(g=>(grant
 const atRank=(ranks:readonly Data[],rank?:number)=>ranks.filter(r=>rank===undefined||r.rank<=rank).at(rank===undefined?0:-1)??ranks[0];
 const bombOutcomes=(o:Data)=>Object.keys(degrees).filter(k=>o[k]?.length).map(k=>upper(degrees[k])+': '+o[k].map(condition).join(', '));
 
+/** Where Sustaining a spell can put its area, and whom it asks to save there. */
+const moveLines=(m?:Data):string[]=>m?['Once per round, Sustain it to move it '+[m.ft&&'up to '+m.ft+' ft',m.inRange&&'within its range of you'].filter(Boolean).join(', ')+(m.soon?', even in the round it is cast':''),
+ ...(m.asks?[(m.asks==='chosen'?'Then you can have creatures there save':'Creatures there then save')+(m.everyone?', in the air too':'')]:[])]:[];
 /** What a lasting area is like to move and see in. */
 const leaves=(d:Data)=>[d.difficult&&'Difficult terrain',d.concealment&&'Conceals those inside, and everyone else from them'];
 
@@ -206,8 +209,8 @@ export const effectText:Record<string,(d:Data,rank?:number)=>Lines>={
  },
  'spell.area':(d,rank)=>{
   const r=atRank(d.ranks,rank),when=[...d.on.map((o:string)=>o==='enter'?'enters':o+'s a turn there'),d.initial&&'is there when it is cast'].filter(Boolean);
-  return ['Rank '+r.rank+' · stays '+(d.sustained?'while sustained, up to ':'')+spanText(d.rounds*6),...leaves(d),'Saves when a creature '+list(when,'or')+(d.once?', '+({turn:'once per turn',round:'once per round',entry:'entering counts once per round'} as Record<string,string>)[d.once]:''),
-   ...saveLines({save:d.save,target:{...d.target,sizeFt:r.sizeFt},livingOnly:d.livingOnly,hostileOnly:d.hostileOnly,groundedOnly:d.groundedOnly,damage:r.damage,outcomes:r.outcomes,immunity:d.immunity}),...penaltyLines(r),
+  return ['Rank '+r.rank+' · stays '+(d.sustained?'while sustained, up to ':'')+spanText(d.rounds*6),...leaves(d),when.length>0&&'Saves when a creature '+list(when,'or')+(d.once?', '+({turn:'once per turn',round:'once per round',entry:'entering counts once per round'} as Record<string,string>)[d.once]:''),...moveLines(d.moves),
+   ...saveLines({save:d.save,target:{...d.target,sizeFt:r.sizeFt},livingOnly:d.livingOnly,hostileOnly:d.hostileOnly,groundedOnly:d.groundedOnly,damage:r.damage,outcomes:r.outcomes,immunity:d.immunity}),...penaltyLines(r),...(r.again?['Once it has moved, instead',...outcomes(r.again,r.damage)]:[]),
    r.lingers&&r.lingers.formula+' '+r.lingers.type+' damage to a creature that '+(d.lingering==='end-turn'?'ends':'starts')+' its turn there',d.unlessImmune&&'No effect on creatures immune to '+d.unlessImmune+' damage',d.excludeCaster&&'Not you',d.basic&&!r.damage.length&&'Basic save'];
  },
  'spell.ground':(d,rank)=>{

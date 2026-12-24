@@ -5,7 +5,7 @@ import {planCastExecution} from '../lib/rules/integration/spellCastResources';
 import {availableCastCosts} from '../lib/rules/integration/spellCastVariants';
 import {primitiveSpellRow,primitiveEmanationTargets} from '../lib/rules/integration/primitiveSpellBinding';
 import {gustingSpellRequest,planGustingFlight} from '../lib/rules/integration/gustingSpell';
-import {compiledEffectSpellRequest,compiledAreaSpellRequest,previewCompiledEffectSpell} from '../lib/rules/integration/atomicSpellEffect';
+import {anyBonusType,compiledEffectSpellRequest,compiledAreaSpellRequest,previewCompiledEffectSpell} from '../lib/rules/integration/atomicSpellEffect';
 
 export function GustingSpellControls({context}:{context:TacticalBoardViewContext}){
  const [key,setKey]=useState(''),[landing,setLanding]=useState(''),[secondId,setSecondId]=useState('');
@@ -32,7 +32,7 @@ export function GustingSpellControls({context}:{context:TacticalBoardViewContext
  const landings=g&&chosen?Array.from({length:25},(_,i)=>({x:a.x+i%5-2,y:a.y+Math.floor(i/5)-2})).filter(p=>!!planGustingFlight(storedCombatants,a.id,p,ground)):[];
  const point=landings.find(p=>landing===p.x+','+p.y);
  const base=chosen&&g?(area?compiledAreaSpellRequest('preview:gusting-spell',chosen.selection,aim,combatantSnapshot.state,chosen.spell,g):ids?.length?compiledEffectSpellRequest('preview:gusting-spell',chosen.selection,ids):undefined):undefined;
- const preview=base&&point&&g&&chosen?previewCompiledEffectSpell(combatantSnapshot,gustingSpellRequest(base,point),g,chosen.spell):undefined;
+ const preview=base&&point&&g&&chosen?previewCompiledEffectSpell(combatantSnapshot,gustingSpellRequest(anyBonusType(combatantSnapshot.state,base,g,chosen.spell),point),g,chosen.spell):undefined;
  const allowed=!!preview?.allowed&&!!chosen&&!!point&&canPay(a,chosen.selection.actionCost+1)&&!spellshapeActive&&!spellstrikeTarget&&!pendingSpellCast&&!bloodMagicSelection;
  return <div className="rounded border border-white/15 p-2 space-y-1">
   <div className="text-xs font-semibold">Gusting Spell · 1 action + spell</div>

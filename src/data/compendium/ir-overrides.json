@@ -3025,6 +3025,29 @@
     "The vast quantity of hopping toads provides enough weight and height for the creatures to trigger any potential trap in the area that could be triggered by the weight, movement, or position of a Medium creature."
    ]
   },
+  "spells:0JWyMwVnLxX9CDYQ": {
+   "flavor": [
+    "Misshapen skeletal forms erupt from a solid surface, such as a stone floor, and fill the burst.",
+    "Damaging or destroying the skeletons is irrelevant, as new bones pull forth from the ground to repair and replace any that are obliterated."
+   ]
+  },
+  "spells:7idCEYHnPpVNL9vX": {
+   "flavor": [
+    "You orchestrate an invisible ensemble of lost sounds captured inside errant breezes across the Plane of Air, and you can direct this symphony to attack foes within range.",
+    "When you Cast the Spell, a captured breath of ephemeral music explodes in a great crescendo, appearing in a space you choose within range.",
+    "The phantom orchestra doesn't take up space, grant flanking, or have any other attributes a creature would."
+   ]
+  },
+  "spells:9AZEObUdLI2fwmPl": {
+   "flavor": [
+    "Intense cold rain comes from nowhere, a microcosm of a sudden downpour, and a magical tweak can turn the rain to freezing sleet."
+   ]
+  },
+  "spells:hghGRzOSzEl4UXdS": {
+   "flavor": [
+    "Ragged apparitions of the dead rise to stalk the living."
+   ]
+  },
   "spells:nOVSmPZsCm1C1sI3": {
    "flavor": [
     "You conjure a chilling mist that settles into the bones and makes it difficult to move."

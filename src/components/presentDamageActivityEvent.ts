@@ -3,6 +3,7 @@ import {USE_AUTHORED_DAMAGE_ITEM} from '../lib/rules/integration/nativeAuthoredD
 import {ELEMENTAL_BLAST} from '../lib/rules/integration/nativeElementalBlast';
 import {THROW_BOMB,QUICK_BOMBER} from '../lib/rules/integration/nativeBomb';
 import {END_TURN} from '../lib/rules/integration/nativeTurnBoundary';
+import {SUSTAIN_TERRAIN} from '../lib/rules/integration/terrainSustain';
 import type {Combatant,CombatLogEntry,DegreeOfSuccess} from '../types/pf2e';
 import type {RuleEvent} from '../lib/rules/core/contracts';
 import type {createTacticalVfxActions} from './createTacticalVfxActions';
@@ -18,17 +19,19 @@ export function presentDamageActivityEvent(event:RuleEvent,a:Combatant|undefined
     if(event.type==='check.degree')pushLog({actorName:a.name,side:a.side,action:String(event.data.label),detail:t.name+' '+String(event.data.saveType)+' save — '+degreeLabel(event.data.degree as DegreeOfSuccess),degree:event.data.degree as DegreeOfSuccess});
     if(event.type==='condition.apply'){spawnFloat(t.x,t.y,String(event.data.condition)+' '+String(event.data.value),'condition');pushLog({actorName:a.name,side:a.side,action:String(event.data.label),detail:t.name+' gains '+String(event.data.condition)+' '+String(event.data.value)+'.'});}
   }
-  if(event.actionId===END_TURN&&a){
+  // A turn's events belong to whoever's turn it is; a Sustained area's belong to whom it reaches.
+  const met=event.actionId===END_TURN?a:event.actionId===SUSTAIN_TERRAIN?t:undefined;
+  if(met){
     if(event.type==='damage.after'){
       const amount=Number(event.data.amount);
-      spawnFloat(a.x,a.y,'-'+amount,amount?'hit':'miss');
-      pushLog({actorName:a.name,side:a.side,action:String(event.data.label),detail:amount+' damage after mitigation.'});
-    }else if(event.type==='check.degree'&&event.data.aura){
-      pushLog({actorName:a.name,side:a.side,action:String(event.data.label),detail:String(event.data.saveType)+' '+String(event.data.total)+' — '+degreeLabel(event.data.degree as DegreeOfSuccess)+(event.data.gained?' · gains '+String(event.data.gained):''),degree:event.data.degree as DegreeOfSuccess});
+      spawnFloat(met.x,met.y,'-'+amount,amount?'hit':'miss');
+      pushLog({actorName:met.name,side:met.side,action:String(event.data.label),detail:amount+' damage after mitigation.'});
+    }else if(event.type==='check.degree'&&(event.data.aura||event.actionId===SUSTAIN_TERRAIN)){
+      pushLog({actorName:met.name,side:met.side,action:String(event.data.label),detail:String(event.data.saveType)+' '+String(event.data.total)+' — '+degreeLabel(event.data.degree as DegreeOfSuccess)+(event.data.gained?' · gains '+String(event.data.gained):''),degree:event.data.degree as DegreeOfSuccess});
     }else if(event.type==='check.after'&&event.data.label){
-      pushLog({actorName:a.name,side:a.side,action:String(event.data.label),detail:'Flat check '+event.data.natural+' vs DC '+event.data.dc+': '+(event.data.success?'Stopped':'Continues')+'.'});
-    }else if(event.type==='creature.dying')pushLog({actorName:a.name,side:'system',action:String(event.data.label),detail:String(event.data.detail)});
-    else if(event.type==='turn.recover')pushLog({actorName:a.name,side:a.side,action:String(event.data.label),detail:String(event.data.detail),degree:event.data.degree as DegreeOfSuccess|undefined});
+      pushLog({actorName:met.name,side:met.side,action:String(event.data.label),detail:'Flat check '+event.data.natural+' vs DC '+event.data.dc+': '+(event.data.success?'Stopped':'Continues')+'.'});
+    }else if(event.type==='creature.dying')pushLog({actorName:met.name,side:'system',action:String(event.data.label),detail:String(event.data.detail)});
+    else if(event.type==='turn.recover')pushLog({actorName:met.name,side:met.side,action:String(event.data.label),detail:String(event.data.detail),degree:event.data.degree as DegreeOfSuccess|undefined});
     else if(event.data.log)pushLog(event.data.log as unknown as Omit<CombatLogEntry,'id'|'round'>);
   }
 }

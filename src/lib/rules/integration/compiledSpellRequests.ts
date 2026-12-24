@@ -64,7 +64,7 @@ export function compiledAllySpellRequest(id:string,selection:CastExecutionSelect
 }
 export function selectionFor(request:ActionRequest):CastExecutionSelection|undefined{
  const cost=costs.find(c=>actionId(c)===request.actionId),key=request.choices?.optionKey,rank=request.choices?.rank,programChoice=request.choices?.programChoice;
- if(!cost||typeof key!=='string'||typeof rank!=='number'||Object.keys(request.choices??{}).some(k=>k!=='optionKey'&&k!=='rank'&&k!=='projectileTargets'&&k!=='areaAim'&&k!=='areaAims'&&k!=='areaExcludedIds'&&k!=='deliveryId'&&k!=='programChoice'&&k!=='gustingAfter'&&k!=='spellshape'&&k!=='bloodMagic'&&k!=='bloodMove'&&k!=='communalHealingId'&&k!=='castigation'&&k!=='directedChannel'&&k!=='devotionFeat')||programChoice!==undefined&&typeof programChoice!=='string')return;
+ if(!cost||typeof key!=='string'||typeof rank!=='number'||Object.keys(request.choices??{}).some(k=>k!=='optionKey'&&k!=='rank'&&k!=='projectileTargets'&&k!=='areaAim'&&k!=='areaAims'&&k!=='areaExcludedIds'&&k!=='deliveryId'&&k!=='programChoice'&&k!=='gustingAfter'&&k!=='spellshape'&&k!=='bloodMagic'&&k!=='bloodMove'&&k!=='communalHealingId'&&k!=='castigation'&&k!=='directedChannel'&&k!=='devotionFeat'&&k!=='bonusType')||programChoice!==undefined&&typeof programChoice!=='string')return;
  return {actorId:request.actorId,optionKey:key,rank,actionCost:cost,...(typeof programChoice==='string'?{programChoice}:{})};
 }
 /** Compose a spellshape with a compiled cast. Area recipients are planned
@@ -75,4 +75,8 @@ export function withBloodMagic(request:ActionRequest,id:string,move?:{x:number;y
 }
 export function withSpellshape(request:ActionRequest,kind:SpellshapeChoice):ActionRequest{
  return {...request,choices:{...request.choices,spellshape:kind}};
+}
+/** The damage type a status bonus goes to, when the spell's one roll deals several. */
+export function withBonusType(request:ActionRequest,type:string):ActionRequest{
+ return {...request,choices:{...request.choices,bonusType:type}};
 }

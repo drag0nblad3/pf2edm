@@ -24,10 +24,11 @@ import {requiresPrimitiveCastChoice,requiresPrimitiveSecondaryRecipient,requires
 import {devotionFeatsFor,mercyConditions,securityAllies} from '../lib/rules/integration/devotionFeats';
 import {primitiveSpellRow,primitiveEmanationTargets,primitiveLinkedRecipient} from '../lib/rules/integration/primitiveSpellBinding';
 import {directedChannelAvailable,withDirectedChannel} from '../lib/rules/integration/primitiveSpellRecipients';
-import {compiledAllySpellRequest,compiledEmanationSpellRequest,compiledMultiAreaSpellRequest,compiledAreaSpellRequest,compiledAllocatedSpellRequest,compiledEffectSpellRequest,executeCompiledEffectSpell,previewCompiledEffectSpell} from '../lib/rules/integration/atomicSpellEffect';
+import {compiledAllySpellRequest,compiledEmanationSpellRequest,compiledMultiAreaSpellRequest,compiledAreaSpellRequest,compiledAllocatedSpellRequest,compiledEffectSpellRequest,executeCompiledEffectSpell,previewCompiledEffectSpell,spellBonusTypeOptions,withBonusType} from '../lib/rules/integration/atomicSpellEffect';
 import {shapeSpell,spellshapeKind,spellshapeCost,isNativeOnlySpellshape} from '../lib/rules/integration/spellshapes';
 import {inTuneAllies,snowdriftTargets} from '../lib/rules/integration/spellshapeRiders';
 import type {ActionRequest} from '../lib/rules/core/contracts';
+import type {StrikeGeometry} from '../lib/rules/integration/atomicStrike';
 import {compiledAllyArea} from '../lib/compendium/compiledSpells';
 import {hasSelfConditionSpellSource} from '../lib/rules/integration/selfConditionSpell';
 import { consumeFeintAttackEffects, consumeOverextendingFeint } from '../lib/rules/integration/feintAttackEffects';
@@ -64,7 +65,7 @@ import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
 type Ports = Pick<TacticalBoardViewContext,"encounter"|"restored"|"combatantSnapshot"|"setCombatantSnapshot"|"tileMap"|"setCombatants"|"pilotSequence"|"pilotBusyRef"|"pilotOwnerRef"|"setPilotError"|"resolverPending"|"combatants"|"round"|"spellshapeActive"|"reachSpellActive"|"widenSpellActive"|"setReachSpellActive"|"setRunicTargetId"|"multiSpellTargetIds"|"setMultiSpellTargetIds"|"setLightSources"|"lightSources"|"darknessZones"|"setDarknessZones"|"focusActionAndReturn"|"overtureSkill"|"setPendingSpellCast"|"bloodMagicSelection"|"castChoiceRef"|"setSpellHoverTile"|"pendingReaction"|"pendingHeroReroll"|"setShowAdjudicate"|"setAdjNote"|"setControlledUnitId"|"battleOutcome"|"turnOwner"|"checkpointBlocked"|"activeCombatant"|"canPay"|"pushLog"|"boardStrikeGeometry"|"spawnFloat"|"spawnVfx"|"spawnSaveOverlay"|"spawnImmunityOverlay"|"showResultBanner"|"recordEnemyAcDeduction"|"forcedMoveAway"|"applyDamageToCombatant"|"healCombatant"|"spendActions"|"runChecksWithHeroPoints"|"triggerReactiveStrikes"|"rollBaneSaves"|"reviewedAuras"|"setReviewedAuras"|"setBoardChoice"> & {setConsumablesUsedByPc: React.Dispatch<React.SetStateAction<Record<string,string[]>>>;recastSpell:(spell:SpellEntry,cost:1|2|3,target?:Combatant|null,tile?:{x:number;y:number}|null,selection?:CastPicksSelection)=>void};
 /** Player picks gathered before the cast is dispatched (asked one at a time). */
-export type CastPicks={shapeCreature?:string;bloodMove?:BloodMove|null;communalHealingId?:string|null;castigation?:boolean;directedAim?:{x:number;y:number}|null;channelAim?:{x:number;y:number}|null;devotionFeat?:{kind:'cruelty'}|{kind:'mercy';condition:string}|{kind:'security';allyId:string}|null};
+export type CastPicks={bonusType?:string;shapeCreature?:string;bloodMove?:BloodMove|null;communalHealingId?:string|null;castigation?:boolean;directedAim?:{x:number;y:number}|null;channelAim?:{x:number;y:number}|null;devotionFeat?:{kind:'cruelty'}|{kind:'mercy';condition:string}|{kind:'security';allyId:string}|null};
 type CastPicksSelection=Parameters<typeof executeLegacyBoardSpell>[5];
 export function executeLegacyBoardSpell(ports:Ports,
     spell: SpellEntry,
@@ -123,6 +124,13 @@ export function executeLegacyBoardSpell(ports:Ports,
       setCombatantSnapshot(previous=>previous.revision===expected?result.snapshot:previous);
       castChoiceRef.current=null;setPendingSpellCast(null);setSpellHoverTile(null);setRunicTargetId(null);setMultiSpellTargetIds([]);setReachSpellActive(false);
     };
+    // One roll of several damage types: the player says which one gets a status bonus such as Sorcerous Potency.
+    const typedBonus=(request:ActionRequest,geometry:StrikeGeometry):ActionRequest|undefined=>{
+      const {amount,types}=spellBonusTypeOptions(combatantSnapshot.state,request,geometry,spell);
+      if(!types.length)return request;
+      if(picks.bonusType!==undefined)return withBonusType(request,picks.bonusType);
+      ask('Add your +'+amount+' damage bonus to',types.map(type=>({label:type[0].toUpperCase()+type.slice(1)+' damage',value:type})),bonusType=>({bonusType}));
+    };
     const atomicRandom=()=>new SeededRandom(Math.floor(Math.random()*0x100000000));
     // Reviewed multi-area casts are exclusive native requests; never fall through.
     const multiAreaProfile=castChoice&&castPlan?.ok?primitiveSpellRow(spell,activeCombatant,cost,castChoice.programChoice):undefined;
@@ -131,9 +139,10 @@ export function executeLegacyBoardSpell(ports:Ports,
       if(!castChoice||!castPlan?.ok||!geometry||!multiAreaProfile?.emanation||spellshapeActive||reachSpellActive||widenSpellActive||bloodMagicSelection||selection.deliveryId||selection.areaAims||selection.targetIds||selection.weaponId||selection.gusting||selection.gustingAfter)return;
       const request=compiledEmanationSpellRequest('board:selective-area:'+(pilotSequence.current+1),{...castChoice,actionCost:cost},combatantSnapshot.state,spell,geometry,selection.areaExcludedIds);
       if(!request){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Invalid exclusions or no remaining targets.'});return;}
+      const typed=typedBonus(request,geometry);if(!typed)return;
       ++pilotSequence.current;
       const expected=combatantSnapshot.revision;
-      publishAtomic(executeCompiledEffectSpell(combatantSnapshot,request,expected,geometry,atomicRandom(),spell),expected);return;
+      publishAtomic(executeCompiledEffectSpell(combatantSnapshot,typed,expected,geometry,atomicRandom(),spell),expected);return;
     }
     if(selection?.areaAims!==undefined||multiAreaProfile?.multiArea){
       const geometry=boardStrikeGeometry().strike;
@@ -142,9 +151,10 @@ export function executeLegacyBoardSpell(ports:Ports,
       }
       const request=compiledMultiAreaSpellRequest('board:multi-area:'+(pilotSequence.current+1),{...castChoice,actionCost:cost},selection.areaAims,combatantSnapshot.state,spell,geometry);
       if(!request){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Invalid or incomplete area placements.'});return;}
+      const typed=typedBonus(request,geometry);if(!typed)return;
       ++pilotSequence.current;
       const expected=combatantSnapshot.revision;
-      publishAtomic(executeCompiledEffectSpell(combatantSnapshot,request,expected,geometry,atomicRandom(),spell),expected);return;
+      publishAtomic(executeCompiledEffectSpell(combatantSnapshot,typed,expected,geometry,atomicRandom(),spell),expected);return;
     }
     // Exclusive native Gusting Spell composition. The shared request builders
     // own target count and area recipients before the authoritative preview.
@@ -158,7 +168,8 @@ export function executeLegacyBoardSpell(ports:Ports,
       const targets=profile.emanation?primitiveEmanationTargets(state,activeCombatant,profile,geometry):selection.targetIds??(chosenTarget?[chosenTarget.id]:[]);
       const base=profile.area?compiledAreaSpellRequest(id,cast,profile.area.type==='emanation'?undefined:chosenTile??undefined,state,spell,geometry):targets?.length?compiledEffectSpellRequest(id,cast,targets):undefined;
       if(!base)return;
-      const request=gustingSpellRequest(base,selection.gustingAfter),expected=combatantSnapshot.revision;
+      const typed=typedBonus(base,geometry);if(!typed)return;
+      const request=gustingSpellRequest(typed,selection.gustingAfter),expected=combatantSnapshot.revision;
       publishAtomic(executeCompiledEffectSpell(combatantSnapshot,request,expected,geometry,atomicRandom(),spell),expected);
       return;
     }
@@ -308,7 +319,8 @@ export function executeLegacyBoardSpell(ports:Ports,
       const geometry=boardStrikeGeometry().strike;
       if(!castChoice||!castPlan?.ok||!chosenTarget||!geometry||spellshapeActive||bloodMagicSelection)return;
       const base=compiledEffectSpellRequest('board:spell-delivery:'+(++pilotSequence.current),{...castChoice,actionCost:cost},chosenTarget.id);
-      const request={...base,choices:{...base.choices,deliveryId:selection.deliveryId}};
+      const typed=typedBonus({...base,choices:{...base.choices,deliveryId:selection.deliveryId}},geometry);if(!typed)return;
+      const request=typed;
       const expected=combatantSnapshot.revision;
       publishAtomic(executeCompiledEffectSpell(combatantSnapshot,request,expected,geometry,atomicRandom(),spell),expected);
       return;
@@ -376,8 +388,10 @@ export function executeLegacyBoardSpell(ports:Ports,
        if(options.length>1){ask(spell.name,options,devotionFeat=>({devotionFeat}));return;}
       }
       const devoted=castigated&&picks.devotionFeat?{...castigated,choices:{...castigated.choices,devotionFeat:picks.devotionFeat}}:castigated;
-      const request=devoted&&snowOn(devoted);
-      if(devoted&&!request)return;
+      const snowed=devoted&&snowOn(devoted);
+      if(devoted&&!snowed)return;
+      const request=snowed&&geometry?typedBonus(snowed,geometry):snowed;
+      if(snowed&&!request)return;
       if(request&&geometry&&previewCompiledEffectSpell(combatantSnapshot,request,geometry,spell).allowed){
         ++pilotSequence.current;
         const expected=combatantSnapshot.revision;
