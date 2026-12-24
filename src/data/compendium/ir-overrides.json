@@ -147,6 +147,12 @@
     "After you drink this elixir, you notice subtle visual details."
    ]
   },
+  "equipment:7e57yUVtRgYLOFwT": {
+   "unplayed": [
+    "If you have time in advance to prepare, you can place the mine on the ground before activating it, and you or an ally can try to use Stealth to Conceal an Object before you Activate the mine.",
+    "Typically, this occurs when a Small or larger creature moves onto the square, though it could happen if a creature intentionally places pressure on the square from a distance to safely trigger the mine."
+   ]
+  },
   "equipment:7fS4k3K3p6SFLxKe": {
    "flavor": [
     "Freeze ammunition carries chilling reagents that activate on contact with the target."
@@ -365,6 +371,12 @@
    "flavor": [
     "First created using the same principles as the antiplague and antivenom elixirs, an affliction suppressant is a broadly useful medicine, but sacrifices potency.",
     "It applies to a wide variety of afflictions, but lasts a much shorter time."
+   ]
+  },
+  "equipment:FBS2dhoOfSlcuPt6": {
+   "unplayed": [
+    "If you have time in advance to prepare, you can place the mine on the ground before activating it, and you or an ally can try to use Stealth to Conceal an Object before you Activate the mine.",
+    "Typically, this occurs when a Small or larger creature moves onto the square, though it could happen if a creature intentionally places pressure on the square from a distance to safely trigger the mine."
    ]
   },
   "equipment:G411ErUAIfMMlOMz": {
@@ -963,6 +975,12 @@
     "This thick substance is distilled from the mind-robbing cytillesh fungus, though it lacks memory-altering capabilities."
    ]
   },
+  "equipment:aiL53pkt0wFrsAQb": {
+   "unplayed": [
+    "If you have time in advance to prepare, you can place the mine on the ground before activating it, and you or an ally can try to use Stealth to Conceal an Object before you Activate the mine.",
+    "Typically, this occurs when a Small or larger creature moves onto the square, though it could happen if a creature intentionally places pressure on the square from a distance to safely trigger the mine."
+   ]
+  },
   "equipment:bQPRKEpnLakJBAAh": {
    "flavor": [
     "After you consume this elixir, your vision sharpens and you become sensitive to even the most minute movements."
@@ -1023,6 +1041,12 @@
   "equipment:e0vSAQfxhHauiAoD": {
    "flavor": [
     "A healing potion is a vial of a ruby-red liquid that imparts a tingling sensation as the drinker's wounds heal rapidly."
+   ]
+  },
+  "equipment:e2Von0aDHB03Iz3f": {
+   "unplayed": [
+    "If you have time in advance to prepare, you can place the mine on the ground before activating it, and you or an ally can try to use Stealth to Conceal an Object before you Activate the mine.",
+    "Typically, this occurs when a Small or larger creature moves onto the square, though it could happen if a creature intentionally places pressure on the square from a distance to safely trigger the mine."
    ]
   },
   "equipment:fSO6mFltCGuSapsi": {

@@ -7,7 +7,7 @@
 import {spellheartUsage} from '../src/lib/rules/imports/spellheartRules';
 import fs from 'node:fs';
 import path from 'node:path';
-import {OVERCHARGE,inscriptionEffect,readInscription} from './entry-inscription';
+import {OVERCHARGE,inscriptionEffect,OFF_BOARD,readInscription,readSpellCards} from './entry-inscription';
 import {fileURLToPath} from 'node:url';
 import dni from '../src/data/compendium/content-dni.json';
 import type {ActionDefinition,CompiledEntry,CompiledResource,CompiledTrigger,EffectDefinition,Json,Predicate,RuleCost,RuleElement,RuleSource,SourceKind} from '../src/lib/rules/core/contracts';
@@ -18,6 +18,7 @@ import {hasSentence,onlyFlavor,parseAfflictionEffects,parseEffects,parseItemEffe
 import overrideFile from '../src/data/compendium/ir-overrides.json';
 import {readGrantedActivity} from './entry-granted-activity';
 import {readItemActivity} from './entry-item-activity';
+import {readSpellgun} from './entry-spellgun';
 import {linkedGrants} from './entry-linked-effect';
 import {ammunitionFits} from './entry-ammunition-grammar.mjs';
 import {spellBenefit} from './entry-spell-effect';
@@ -30,7 +31,7 @@ import {listedDistance,parseManeuver} from './entry-maneuver-grammar.mjs';
 import {maneuverAbility,STRIKE_MANEUVER} from '../src/lib/rules/imports/maneuverAbility';
 import {readSaveActivity} from './extract-prose-ir.mjs';
 import {readSaveAura} from './entry-save-aura';
-import {readCriticalRecharge,readSpellSlots,readStrikeSeries} from './entry-creature-strikes';
+import {readAfterCast,readCriticalRecharge,readSpellSlots,readStrikeSeries} from './entry-creature-strikes';
 import {degreeCheck,passiveParts} from './literal-passive-rules.mjs';
 import {parseCreaturePassive} from './entry-passive-grammar.mjs';
 import {settledForms} from './entry-battle-form';
@@ -201,6 +202,18 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
   return {...base,...empty,status:'partial',unresolvedClauses:[awaitingVerification,...(daily?[notPlayed+OVERCHARGE]:[])],resources:[pool],
    actions:[{id:d.id+'/action',source,traits:{action:[...new Set<string>(system.traits?.value??[])].sort().map(id=>({id}))},costs:[{id:pool.id+'-cost',resource:pool.id,amount:1}],target:{min:0,max:0,kind:'inscribed-spell'},effects:[{id:d.id+'/spell',type:'item.inscribed-spell',data:inscriptionEffect(held)}],automation:'automated'}]};
  }
+ const deck=!root&&!override&&!clauses.has(d.id)?readSpellCards(d):undefined;
+ if(deck){
+  const pool:CompiledResource={id:d.id+'/uses',scope:'source',max:deck.cards,recovery:{kind:'never'}};
+  return {...base,...empty,status:'partial',unresolvedClauses:[awaitingVerification,notPlayed+OFF_BOARD],resources:[pool],
+   actions:[{id:d.id+'/action',source,traits:{action:[...new Set<string>([...system.traits?.value??[],'manipulate'])].sort().map(id=>({id}))},costs:[{id:pool.id+'-cost',resource:pool.id,amount:1}],target:{min:0,max:0,kind:'inscribed-spell'},effects:[{id:d.id+'/cards',type:'item.spell-cards',data:{...deck}}],automation:'automated'}]};
+ }
+ const gun=!root&&!override&&!clauses.has(d.id)?readSpellgun(d):undefined;
+ if(gun){
+  const pool:CompiledResource={id:d.id+'/uses',scope:'source',max:1,recovery:{kind:'never'}};
+  return {...base,...empty,status:'partial',unresolvedClauses:[awaitingVerification,...gun.unplayed.map(c=>notPlayed+c)],resources:[pool],
+   actions:[{id:d.id+'/action',source,traits:{action:[...new Set<string>([...system.traits.value,'attack'])].sort().map(id=>({id}))},costs:[{id:d.id+'/cost',resource:'actions',amount:2},{id:pool.id+'-cost',resource:pool.id,amount:1}],target:{min:1,max:1,kind:'creature'},effects:[{id:d.id+'/shot',type:'item.spellgun',data:JSON.parse(JSON.stringify(gun.facts))}],automation:'automated'}]};
+ }
  const f=system.frequency;
  if(f){
   const line=section(html,'Frequency'),text=line&&plain(line[1]),max=f.max;
@@ -304,7 +317,7 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
  const onlyToggle=!!toggled&&JSON.stringify(unresolved)===JSON.stringify(pair);
  // A linked Foundry effect restates the text; the verifier compares the two.
  const itemText=plain(html.replace(linkOnly,''));
- const factual=root?undefined:fits&&use?.kind==='action'?'ammunition':d.type==='ammo'?undefined:bomb?'bomb':d.type==='equipment'&&String(system.usage?.value).startsWith('etched-onto-')?'rune':traitIds.includes('snare')||/\bYou can scatter [a-z]+ in an empty square adjacent to you with an Interact action\./.test(itemText)?'snare':stock&&!triggers.length&&!later&&(!use||use.kind==='action')?'light':undefined;
+ const factual=root?undefined:fits&&use?.kind==='action'?'ammunition':d.type==='ammo'?undefined:bomb?'bomb':d.type==='equipment'&&String(system.usage?.value).startsWith('etched-onto-')?'rune':traitIds.includes('snare')||/\bYou can scatter [a-z]+ in an empty square adjacent to you with an Interact action\.|\byou place it on the ground in a square within your reach, priming it to explode\b/.test(itemText)?'snare':stock&&!triggers.length&&!later&&(!use||use.kind==='action')?'light':undefined;
  const facts=factual&&!clauses.has(d.id)?parseItemFacts(factual,itemText,override,html):undefined;
  if(facts){
   const [action={id:d.id+'/action',source,traits:{action:[...new Set<string>(system.traits?.value??[])].sort().map(id=>({id}))},costs:stock?[{id:d.id+'/uses-cost',resource:stock.id,amount:1}]:[]}]=actions;
@@ -347,9 +360,15 @@ export function compileEntry(d:SourceDoc,root?:SourceDoc,override?:EntryOverride
   parseCreaturePassive(text,root.name,(root.items??[]).filter(i=>i.type==='melee').map(i=>i.name),published) as Pick<RuleElement,'type'|'data'|'predicate'>[]|undefined:undefined;
  // Several of the creature's own Strikes in one activity, or what its critical hits recharge.
  const bare=root?.type==='npc'&&!override&&!traitIds.length&&JSON.stringify(unresolved)===JSON.stringify(pair)&&!resources.length&&!rules.length;
+ // "Frequency once per turn" on a one-action ability.
+ const turnly=root?.type==='npc'&&!override&&!traitIds.length&&!rules.length&&activation==='action'&&actions.length===1&&actions[0].costs.length===2&&actions[0].costs[0].amount===1&&resources.length===1&&resources[0].max===1&&resources[0].recovery.kind==='turn'&&JSON.stringify(unresolved)===JSON.stringify(pair);
+ const flurry=turnly?readStrikeSeries(text.replace(/^Effect /,''),(root.items??[]).filter(i=>i.type==='melee').map(i=>i.name),published,(root.items??[]).filter(i=>i.type==='melee'&&!i.system.range&&!(i.system.traits?.value??[]).some((t:string)=>/^(?:thrown|range)/.test(t))).map(i=>i.name)):undefined,afterCast=turnly?readAfterCast(text,published):undefined;
  const series=bare&&activation==='action'&&actions.length===1&&actions[0].costs.length===1&&actions[0].costs[0].amount===2?readStrikeSeries(text,(root.items??[]).filter(i=>i.type==='melee').map(i=>i.name),published):undefined;
  const recharge=bare&&activation==='passive'&&!actions.length?readCriticalRecharge(text,(root.items??[]).filter(i=>i.type==='action').map(i=>i.name),published,readSpellSlots(root.items??[])):undefined;
- if(series){
+ if(flurry||afterCast){
+  actions[0]={...actions[0],automation:'automated',target:{min:1,max:flurry?2:1,kind:'hostile-creature'},effects:[flurry?{id:d.id+'/strikes',type:'strike.series',data:{...flurry,cost:1,oncePerTurn:true} as unknown as Readonly<Record<string,Json>>}:{id:d.id+'/after-cast',type:'strike.after-cast',data:{formula:afterCast!.formula,type:afterCast!.type}}]};
+  unresolved.splice(0,unresolved.length,awaitingVerification,...(afterCast?[notPlayed+'This Strike gains the '+afterCast.trait+' trait.']:[]),...(flurry?.grounded?[notPlayed+"It can't Fly until the end of its turn, and it uses this only on the ground."]:[]));
+ }else if(series){
   actions[0]={...actions[0],automation:'automated',target:{min:1,max:series.weapons.length,kind:'hostile-creature'},effects:[{id:d.id+'/strikes',type:'strike.series',data:{...series}}]};
   unresolved.splice(0,unresolved.length,awaitingVerification);
  }else if(recharge){
@@ -605,7 +624,7 @@ const carried=new Set(equipmentCatalog.map(e=>e.id)),placed=new Set(creatureCata
 /** An embedded ability plays from its own entry only when no shared action owns
  * all its mechanics (a restricted Reactive Strike adds its weapon), and only for creatures the game can place. */
 /** A stat block's save activity is chosen on its turn, by its unique name. */
-const savesOnTurn=(e:CompiledEntry)=>['save.activity','save.aura','strike.series','strike.critical-recharge'].includes(e.actions[0]?.effects[0]?.type)&&creatureRows.get(e.sourceId.split('/item:')[0])?.abilities.filter(a=>a.name===e.actions[0].source.name).length===1;
+const savesOnTurn=(e:CompiledEntry)=>['save.activity','save.aura','strike.series','strike.after-cast','strike.critical-recharge'].includes(e.actions[0]?.effects[0]?.type)&&creatureRows.get(e.sourceId.split('/item:')[0])?.abilities.filter(a=>a.name===e.actions[0].source.name).length===1;
 const exposureOf=(e:CompiledEntry)=>(e.actions[0]?.effects[0]?.data.exposure as {sourceItemId?:string}|undefined)?.sourceItemId;
 const playsEmbedded=(e:CompiledEntry,exposed:ReadonlySet<string>)=>placed.has(e.sourceId.split('/item:')[0])&&(savesOnTurn(e)||listsManeuver(e)||e.actions.some(a=>a.effects.some(f=>['reaction.check-modifier','reaction.shield-block'].includes(f.type)||f.type==='reaction.melee-strike'&&f.data.weapon!==undefined))||deliversVenom(e,exposed));
 /** A maneuver plays when one of the creature's melee Strikes lists it. */

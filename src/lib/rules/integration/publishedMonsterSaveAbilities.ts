@@ -299,5 +299,5 @@ function seriesWorth(actor:Combatant,state:readonly Combatant[],g:SaveAbilityGeo
  const series=choosePublishedStrikeSeries(actor,state,g),bound=series&&bindPublishedStrikeSeries(actor,g);
  if(!series||!bound)return;
  const weapons=series.weaponIds.map(id=>actor.weapons.find(w=>w.id===id)!);
- return {cost:2,attacks:weapons.length,worth:weapons.reduce((sum,w,i)=>sum+strikeWorth(actor,w,bound.mapTiming==='sequential'?i:0),0)};
+ return {cost:bound.cost,attacks:weapons.length,worth:weapons.reduce((sum,w,i)=>sum+strikeWorth(actor,w,bound.mapTiming==='sequential'?i:0),0)};
 }

@@ -1,3 +1,4 @@
+import {routeNativeSpellgun} from './nativeSpellgun';
 import {applyCoatingRequest,coatingTargets} from './itemCoating';
 import {itemSaveActivity,thrownEmanation} from '../effects/compiledItemActivities';
 import {routePlayerSaveAbility} from './playerSaveAbilities';
@@ -45,6 +46,18 @@ export function probeObjectItem(actor:Combatant,target:Combatant,item:NonNullabl
   if(again.route.route==='resolver'&&again.route.result.status==='completed')issues.push('probe:object-item-exhaustion');
   return issues.length===0;
  }catch(e){issues.push('probe:object-item:'+(e instanceof Error?e.message:String(e)));return false;}
+}
+/** Draw the spellgun, shoot the foe, and see it spent. */
+export function probeSpellgun(actor:Combatant,target:Combatant,item:NonNullable<Combatant['consumables']>[number],g:StrikeGeometry,issues:string[],draw:Draw,rng:RandomSource){
+ const links=actor.carriedItems?.filter(i=>i.consumableId===item.id)??[];
+ if(links.length!==1){issues.push('bind:spellgun-physical-stock-unverified');return false;}
+ const start=actor.heldItemHands?.[links[0].id]?initialCombatantSnapshot([actor,target]):draw(initialCombatantSnapshot([actor,target]),actor,links[0],g,issues,'spellgun');
+ if(!start)return false;
+ const run=routeNativeSpellgun(initialCombatantSnapshot(start.state.map(c=>c.id===actor.id?{...c,actionsRemaining:3}:c)),'spellgun-probe',actor.id,target.id,{itemId:item.id},g,rng);
+ if(run.kind!=='native'||run.result.status!=='completed'){issues.push('probe:spellgun:'+(run.kind==='native'?run.result.status:run.reason));return false;}
+ const after=run.result.snapshot.state.find(c=>c.id===actor.id)!;
+ if(after.actionsRemaining!==1||after.consumables?.find(i=>i.id===item.id)?.usedThisSession!==item.usedThisSession+1||after.heldItemHands?.[links[0].id])issues.push('probe:spellgun-debit');
+ return !issues.length;
 }
 /** Draw the item, use it where its area reaches a foe, and see it spent. */
 export function probeItemActivity(actor:Combatant,target:Combatant,item:NonNullable<Combatant['consumables']>[number],g:StrikeGeometry,issues:string[],draw:Draw,rng:RandomSource){

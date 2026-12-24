@@ -33,7 +33,9 @@ import {checkManeuverEntry,publishedManeuver} from '../scripts/fuzz-maneuver-ent
 import {checkSnareEntry,publishedSnare} from '../scripts/fuzz-snare-entries';
 import {checkMovementTalisman,checkSurvivalTalisman} from '../scripts/fuzz-armor-talisman-entries';
 import {checkItemActivity} from '../scripts/fuzz-item-activities';
-import {checkInscriptionEntry,printedInscription} from '../scripts/fuzz-inscription-entries';
+import {checkAfterCastEntry,checkSeriesEntry,publishedSeries} from '../scripts/fuzz-creature-strikes';
+import {checkSpellgunEntry} from '../scripts/fuzz-spellgun-entries';
+import {checkDeckEntry,checkInscriptionEntry,printedInscription} from '../scripts/fuzz-inscription-entries';
 import {INSCRIBED_SPELL} from '../src/lib/rules/effects/inscribedItems';
 import {checkAmmunitionEntry} from '../scripts/fuzz-ammunition-entries';
 import {checkLastingTalisman,type PinnedLasting} from '../scripts/fuzz-lasting-talisman-entries';
@@ -367,6 +369,20 @@ for(const [id,change] of [['equipment:T1iRa7JuHAKqQNjd',{push:20}],['equipment:c
  const snare=armored(id),text=armorDoc(id),table=publishedSnare(text)!;
  assert.deepEqual(checkSnareEntry(snare,text,rng(),40).failures,[]);
  assert.notEqual(checkSnareEntry(snare,text,rng(),60,{...table,degrees:table.degrees.map((d,i)=>i===3?{...d,...change}:d)}).failures.length,0,id);
+}
+
+// Mines, spellguns, cantrip decks and once-per-turn Strikes: a wrong number is caught.
+{
+ const doc=(id:string)=>docs.flatMap(x=>[x,...x.items??[]]).find(x=>x.id===id)!,mine='equipment:7e57yUVtRgYLOFwT',table=publishedSnare(doc(mine))!;
+ assert.deepEqual([checkSnareEntry(armored(mine),doc(mine),rng(),200).failures,checkSnareEntry(armored(mine),doc(mine),rng(),60,{...table,dc:16}).failures.length>0],[[],true]);
+ for(const [id,change] of [['equipment:6UoPcaXO70MNyU6W',{burning:false}],['equipment:7VjM9vjBMxhukiTf',{silver:false}],['equipment:0rxTsnAGYWYaQaMl',{dice:{count:9,sides:6,lasting:false,type:'bludgeoning'}}],['equipment:vjwdfXDWSe7L3zwl',{range:60}]] as const)
+  assert.deepEqual([checkSpellgunEntry(armored(id),doc(id),rng(),120).failures,checkSpellgunEntry(armored(id),doc(id),rng(),120,change).failures.length>0],[[],true],id);
+ const pack='equipment:tLa4bewBhyqzi6Ow';
+ assert.deepEqual(checkDeckEntry(armored(pack),doc(pack),rng(),32).failures,[]);
+ for(const change of [{dc:16},{attack:6},{cards:6}])assert.ok(checkDeckEntry(armored(pack),doc(pack),rng(),32,change).failures.length,JSON.stringify(change));
+ const tug='pathfinder-monster-core-2:iUa0h6JPrGosE7qi/item:UV7kZXo4HzANJZvK',kicks='pathfinder-monster-core-2:ko19XnS66DM8Pjr9/item:m28qbb8336wXcWVN',live=(id:string)=>(runtimeFile as unknown as CompiledEntry[]).find(e=>e.sourceId===id)!;
+ assert.deepEqual([checkAfterCastEntry(live(tug),doc(tug),rng(),32).failures,checkAfterCastEntry(live(tug),doc(tug),rng(),32,{count:2,sides:4,type:'mental'}).failures.length>0],[[],true]);
+ assert.deepEqual([checkSeriesEntry(live(kicks),doc(kicks),rng(),16).failures,checkSeriesEntry(live(kicks),doc(kicks),rng(),16,{...publishedSeries(doc(kicks)),quick:undefined}).failures.length>0],[[],true]);
 }
 
 // Grab, Knockdown and Push: a wrong maneuver, cost or distance is caught on the board.
