@@ -15,7 +15,8 @@ export type SaveBatchEntry<C,S,T>=
 export interface SaveBatchPorts<C extends {degree:DegreeOfSuccess},S,T extends {state:Combatant[]}> {
  /** Check against the paid pre-effect snapshot, never previously settled targets.
   * Owning resolver supplies actual save DC, visibility, immunity and roll context. */
- check(snapshot:readonly Combatant[],origin:Combatant,target:Combatant,recipient:SaveBatchRecipient,roll:DieRoller):SaveBatchCheck<C,S>;
+ check(snapshot:readonly Combatant[],origin:Combatant,target:Combatant,recipient:SaveBatchRecipient,roll:DieRoller,
+  /** After the recipients settled before this one: who still has a reaction. */working:readonly Combatant[]):SaveBatchCheck<C,S>;
  /** Shared by default, or once per eligible recipient when explicitly reviewed.
   * Always lazy: skipped targets never consume damage dice. */
  rollDamage(roll:DieRoller,recipient:SaveBatchRecipient):DamagePacket[];
@@ -42,7 +43,7 @@ export function composeSaveBatch<C extends {degree:DegreeOfSuccess},S,T extends 
  let working=[...snapshot],base:DamagePacket[]|undefined;
  for(const recipient of recipients){
    const target=actors.get(recipient.id)!;
-   const result=ports.check(snapshot,origin,target,recipient,roll);
+   const result=ports.check(snapshot,origin,target,recipient,roll,working);
    if(result.kind==='skipped'){entries.push({kind:'skipped',recipient,detail:result.detail});continue;}
    if(!degrees.has(result.check.degree))throw Error('Invalid resolved save degree');
    if(base===undefined||policy==='per-recipient'){

@@ -171,7 +171,7 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
      const defensiveEnabled=g.defensiveWindows===true&&!g.reviewedAuras;
      const windows=defensiveEnabled||fortuneEnabled?createDamageWindows(request,decisions,0,g.nowSeconds):undefined;
      const batch=composeSaveBatch<ReturnType<typeof resolveSpellSave>&SaveResponseReceipt,'immune'|'visibility',ReturnType<typeof settle>>(state,caster.id,planned.plan.targets,{
-       check:(preEffect,origin,recipient,_plan,die)=>{
+       check:(preEffect,origin,recipient,_plan,die,around)=>{
          const immune=spellEffectImmunity(recipient,spell,origin);
          if(immune.length||isImmuneToSpell(recipient,spell,origin.id,g.encounter.id)){
            events.push(perTarget(recipient.id,'immune','check.after',{immune:true}));
@@ -184,7 +184,7 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
            events.push(perTarget(recipient.id,'target-flat','check.after',{natural:flat.natural,dc:visibility.flatCheckDC,success:flat.success}));
            if(!flat.success)return {kind:'skipped',detail:'visibility'};
          }
-         return {kind:'resolved',check:resolveNativeSaveResponses(recipient,{save,traits:(cast??spell).traits??[],magical:true,spell:true,turnOwnerId:g.turnOwnerId},(subject,natural,extra)=>resolveSpellSave(origin,subject,spell,save,natural,dc,[...(area?[]:armedDefenseModifiers(subject,'targeted-spell')),...(_plan.coverBonus?[{source:'area:cover',type:'circumstance' as const,value:_plan.coverBonus}]:[]),...extra,...commanderBannerFearModifiers(preEffect,subject,save,spell.traits,g),...classFeatSpatialSaveModifiers(preEffect,subject,save,spell.traits,area,(a,b)=>!classFeatAuraLine(a,b,g.tileMap).blocked)],{effectClock}),die,windows,fortuneEnabled)};
+         return {kind:'resolved',check:resolveNativeSaveResponses(recipient,{save,traits:(cast??spell).traits??[],magical:true,spell:true,turnOwnerId:g.turnOwnerId},(subject,natural,extra)=>resolveSpellSave(origin,subject,spell,save,natural,dc,[...(area?[]:armedDefenseModifiers(subject,'targeted-spell')),...(_plan.coverBonus?[{source:'area:cover',type:'circumstance' as const,value:_plan.coverBonus}]:[]),...extra,...commanderBannerFearModifiers(preEffect,subject,save,spell.traits,g),...classFeatSpatialSaveModifiers(preEffect,subject,save,spell.traits,area,(a,b)=>!classFeatAuraLine(a,b,g.tileMap).blocked)],{effectClock}),die,windows,fortuneEnabled,around)};
        },
        rollDamage:die=>addSpellStatusDamage(rollSpellDamagePackets(spell,f=>rollFormula(f,die).total,caster),Math.max(sorcerousPotency(caster,plan.castKind,spell.rank),witchConditionValue(caster,'Stoke the Heart'),psycheDamageBonus(caster,spell,plan.castKind,sc),channelersStanceActiveSpellDamageBonus(caster,(cast??spell).traits,spell.rank)),caster,spell.rank),
        settle:(working,recipient,result,base,die)=>{

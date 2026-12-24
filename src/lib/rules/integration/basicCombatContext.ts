@@ -1,3 +1,4 @@
+import {MANEUVER_FLURRY} from './maneuverFlurry';
 import {wornUseActionIds} from './wornUses';
 import {TERRAIN_CONSUMABLE} from './terrainConsumableSources';
 import {DIVERSION_THEN_SNEAK} from './diversionThenSneak';
@@ -292,6 +293,11 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
     if(d.id===AUTHORED_CHARGE||d.id===DEFENSIVE_ADVANCE||d.id===SUDDEN_CHARGE||d.id===BEAST_CHARGE||d.id===FINAL_SURGE||d.id===WRIGGLING_RUSH||d.id===SWIM_TOGETHER){
       for(const key of ['firstX','firstY','secondX','secondY'] as const){const v=r.choices?.[key];if(typeof v==='number')facts['activity.'+key]=v;}
       if(typeof r.choices?.weaponId==='string')facts['activity.weaponId']=r.choices.weaponId;
+      facts['trait.flourishAvailable']=!!actorFor(state,r.actorId)&&!actorFor(state,r.actorId)?.flourishUsed;
+      facts['trait.inEncounter']=true;
+    }
+    if(d.id===MANEUVER_FLURRY){
+      facts['activity.flurry']=r.choices?.flurry??null;
       facts['trait.flourishAvailable']=!!actorFor(state,r.actorId)&&!actorFor(state,r.actorId)?.flourishUsed;
       facts['trait.inEncounter']=true;
     }

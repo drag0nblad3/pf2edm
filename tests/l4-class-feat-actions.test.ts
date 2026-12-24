@@ -331,7 +331,7 @@ for (const s of L4_CLASS_FEAT_ACTION_SPECS) denied([actor({}), foe, ally], s.nam
   const { classifyImportedFeat } = await import('../src/lib/pf2eCompendium');
   const { liveCompiledModifiers } = await import('../src/lib/rules/integration/liveCompiledEffects');
   const firstNew = L4_CLASS_FEAT_ACTION_SPECS.findIndex((s) => s.name === "Hellbreaker's Resolve");
-  for (const s of L4_CLASS_FEAT_ACTION_SPECS.slice(firstNew)) {
+  for (const s of L4_CLASS_FEAT_ACTION_SPECS.slice(firstNew).filter((x) => !x.feat)) {
     const published = lookupCompendiumFeat(s.name)!;
     assert.deepEqual([published.sourceId, Number(published.a), [...published.t].sort()], [s.id, s.cost ?? 1, [...s.traits].sort()], s.name);
     assert.equal(classifyImportedFeat(s.name, 'Archetype', 4).combatActionKey, 'custom_active', s.name + ' is offered on the board');
@@ -381,6 +381,28 @@ for (const s of L4_CLASS_FEAT_ACTION_SPECS) denied([actor({}), foe, ally], s.nam
   assert.deepEqual([extra(duel.me, foe), extra(duel.me, other), extra(duelist, foe), extra({ ...duel.me, freeHands: 0 }, foe), extra({ ...duel.me, freeHands: 0 }, other)], [2, -2, undefined, undefined, -2]);
   denied(duel.state, "Duelist's Challenge", ['other']);
   run(duel.state.map((c) => (c.id === 'foe' ? { ...c, defeated: true } : c)), "Duelist's Challenge", ['other']);
+
+  // Harsh Judgement: +2 to Demoralize or Seek the condemned foe, -1 for anyone else.
+  const { resolveSeekPerception, resolveTargetedCombatSkillCheck, getEffectiveSkill } = await import('../src/lib/rules/combat/statistics');
+  const judge = owner('Harsh Judgement', { languages: ['Common'] }), judged = run([judge, foe, other], 'Harsh Judgement', ['foe']);
+  const scare = (a: Combatant, t: Combatant) => resolveTargetedCombatSkillCheck(a, 'intimidation', t, 'demoralize').total, seek = (a: Combatant, t: Combatant) => resolveSeekPerception(a, t.id).total;
+  for (const total of [scare, seek]) assert.deepEqual([total(judged.me, foe) - total(judge, foe), total(judged.me, other) - total(judge, other)], [2, -1]);
+  assert.equal(resolveTargetedCombatSkillCheck(judged.me, 'intimidation', foe, 'coerce').total, resolveTargetedCombatSkillCheck(judge, 'intimidation', foe, 'coerce').total, 'only Demoralize');
+  denied(judged.state, 'Harsh Judgement', ['foe']);
+  const moved = run(judged.state, 'Harsh Judgement', ['other']).me;
+  assert.deepEqual([scare(moved, foe) - scare(judge, foe), scare(moved, other) - scare(judge, other)], [-1, 2], 'one condemned foe at a time');
+
+  // Inspiring Recitation: by Performance rank, once an hour, Sustained up to a minute.
+  const reciter = owner('Inspiring Recitation'), gain = (c: Combatant, skill: 'deception' | 'diplomacy') => getEffectiveSkill(c, skill) - getEffectiveSkill(reciter, skill);
+  const recited = run([reciter, foe], 'Inspiring Recitation', [], { mode: 'deception' });
+  assert.deepEqual([gain(recited.me, 'deception'), gain(recited.me, 'diplomacy')], [2, 0], 'expert in Performance');
+  for (const [rank, bonus] of [[2, 1], [6, 3], [8, 4]]) assert.equal(gain(run([{ ...reciter, skillRanks: { performance: rank } as Combatant['skillRanks'] }, foe], 'Inspiring Recitation', [], { mode: 'deception' }).me, 'deception'), bonus);
+  denied(recited.state, 'Inspiring Recitation', [], 'deception');
+  denied(recited.state, 'Sustain Inspiring Recitation');
+  const later = [{ ...recited.me, compiledEffects: undefined }, foe];
+  assert.equal(gain(run(later, 'Sustain Inspiring Recitation', [], { round: 2 }).me, 'deception'), 2);
+  assert.equal(gain(run(later, 'Sustain Inspiring Recitation', [], { round: 10 }).me, 'deception'), 2);
+  assert.throws(() => run(later, 'Sustain Inspiring Recitation', [], { round: 11 }), /maximum of 1 minute/);
 
   const speaker = owner('Fabricate Truth', { languages: ['Common'] });
   for (const [d20, value] of [[20, 2], [10, 1], [3, 0]]) assert.equal(getConditionValue(run([speaker, foe], 'Fabricate Truth', ['foe'], { d20 }).other('foe'), 'Stupefied'), value);

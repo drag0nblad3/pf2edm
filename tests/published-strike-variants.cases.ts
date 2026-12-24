@@ -7,6 +7,8 @@ import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
 import {dispatchCombatAction,initialCombatantSnapshot,previewBasicAction} from '../src/lib/rules/integration/basicCombatActions';
 import {PUBLISHED_STRIKE_VARIANTS} from '../src/lib/rules/integration/publishedStrikeVariants';
 import {strikeVariantRequest,variantFlatCheckDC,withVariantDamage} from '../src/lib/rules/integration/strikeVariants';
+import {classStanceRequest} from '../src/lib/rules/integration/classStanceActions';
+import {criticalShoveFt} from '../src/lib/earlyClassFeatures';
 import {geometry,hero,enemy} from './rules-atomic-strike.core-reactions-checkpoints.cases';
 
 for(const v of PUBLISHED_STRIKE_VARIANTS){
@@ -151,5 +153,34 @@ const strikeOnce=(a:Combatant,t:Combatant,id:string,d20:number,o:{slot?:string;d
  assert.equal(strikeOnce(a,zombie,CHANNEL_SMITE,10,{slot:heal.key,die:0.99}).foe.currentHp-hands.foe.currentHp,2*heal.rank,'Healing Hands rolls d10s');
  for(const slot of [undefined,'9|nothing'])assert.equal(strikeOnce(a,zombie,CHANNEL_SMITE,10,{slot}).status,'rejected','a slot must be chosen');
  assert.equal(strikeOnce({...a,feats:a.feats!.filter(f=>f.publishedFeatSourceId!==CHANNEL_SMITE)},zombie,CHANNEL_SMITE,10,{slot:heal.key}).status,'rejected');
+}
+// Archetype stances, for any class and in armor.
+{
+ const enter=(a:Combatant,stance:'Golden Erinys Stance'|'Powder Punch Stance')=>dispatchCombatAction(initialCombatantSnapshot([a,enemy]),classStanceRequest('stance',a.id,stance),0,geometry,new SeededRandom(1));
+ const hit=(state:Combatant[],weaponId:string,natural:number,id='hit')=>{
+  const r=dispatchCombatAction(initialCombatantSnapshot(state),{id,actorId:hero.id,actionId:'basic:strike',targetIds:[enemy.id],choices:{weaponId}},0,geometry,{next:()=>(natural-.5)/20});
+  assert.ok(r.snapshot.receipts[0]?.status==='completed',JSON.stringify(r.route).slice(0,500));return r.snapshot.state;
+ };
+ const foe={...enemy,ac:15,currentHp:200,maxHp:200},hurt=(s:Combatant[])=>200-s.find(c=>c.id===enemy.id)!.currentHp;
+ const fang=w({id:'fang',name:"Fury's Fang",group:'brawling',isRanged:false,damageDie:6,weaponCategory:'unarmed',traits:['Agile','Backstabber','Finesse','Forceful','Nonlethal','Unarmed'],requiresStance:'Golden Erinys Stance'});
+ const knight=who('Golden Erinys Stance','Fighter',4,'Archetype',fang,{weapons:[fang,sword],wearingArmor:true,classDC:19,actionsRemaining:3,attacksThisTurn:0});
+ assert.equal(enter({...knight,feats:[]},'Golden Erinys Stance').snapshot.revision,0,'the feat is required');
+ const inStance=enter(knight,'Golden Erinys Stance');
+ assert.equal(inStance.snapshot.receipts[0]?.status,'completed',JSON.stringify(inStance.route).slice(0,400));
+ const me=inStance.snapshot.state.find(c=>c.id===hero.id)!,sick=(s:Combatant[])=>s.find(c=>c.id===enemy.id)!.conditions.find(c=>c.name==='Sickened');
+ assert.deepEqual([sick(hit([me,foe],'fang',20))?.value,sick(hit([me,foe],'fang',20))?.spellDC],[1,19]);
+ assert.equal(sick(hit([{...me,weapons:[{...fang,attackBonus:8},sword]},foe],'fang',10)),undefined,'critical hits only');
+ assert.equal(sick(hit([me,foe],'w',20)),undefined,'piercing damage only');
+ const fist=w({id:'fist',name:'Fist',group:'brawling',isRanged:false,damageType:'bludgeoning',damageDie:4,attackBonus:8,traits:['Agile','Finesse','Unarmed']}),blade={...sword,attackBonus:8};
+ const puncher=who('Powder Punch Stance','Fighter',4,'Archetype',fist,{weapons:[fist,blade],actionsRemaining:3,attacksThisTurn:0});
+ const lit=enter(puncher,'Powder Punch Stance').snapshot.state.find(c=>c.id===hero.id)!;
+ const plain=hurt(hit([puncher,foe],'fist',10)),first=hit([lit,foe],'fist',10);
+ assert.equal(hurt(first)-plain,1,'1 fire damage');
+ const next=hit(first.map(c=>c.id===hero.id?{...c,attacksThisTurn:0}:c),'fist',10,'again');
+ assert.equal(hurt(next)-hurt(first),plain,'only the first Strike');
+ assert.equal(hurt(hit([lit,foe],'w',10)),hurt(hit([puncher,foe],'w',10)),'not with a sword');
+ const after=hit([lit,foe],'w',10).map(c=>c.id===hero.id?{...c,attacksThisTurn:0}:c);
+ assert.equal(hurt(hit(after,'fist',10,'then'))-hurt(after),plain+1,'a sword Strike before it does not count');
+ assert.deepEqual([criticalShoveFt(lit),criticalShoveFt(puncher)],[15,10]);
 }
 console.log('Published Strike variants: numbers, requirements, attacks counted and one payment passed');
