@@ -1,0 +1,234 @@
+import {classStanceRequest} from '../src/lib/rules/integration/classStanceActions';
+import {equipmentWeaponRange,equipmentWeaponReload,lookupEquipmentByName} from '../src/lib/equipmentCompendium';
+import type {ActionRequest} from '../src/lib/rules/core/contracts';
+import {scopedEffectId} from '../src/lib/rules/effects/sourceScopedEffects';
+import assert from 'node:assert/strict';
+import type {Combatant,WeaponAttack} from '../src/types/pf2e';
+import {dispatchCombatAction,initialCombatantSnapshot,previewBasicAction} from '../src/lib/rules/integration/basicCombatActions';
+import {strikeVariantRequest,strikeVariantsOf} from '../src/lib/rules/integration/strikeVariants';
+import {buildCharacterSheetFromDraft,createRecommendedDraft} from '../src/lib/pf2eBuilderData';
+import {BLUNT_SHOT,MEGATON_STRIKE,WUKONG_EXTENSION,projectWeaponInnovation,weaponModificationChoices} from '../src/lib/rules/integration/inventorInnovation';
+import {pairedActivityRequest,rechargingFlurryRequest,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
+import {getEffectiveAC} from '../src/lib/rules/combat/armorClass';
+import {maneuverDefenseDC,resolveAthleticsDefenseDC} from '../src/lib/rules/combat/statistics';
+import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
+import {feintAttackOffGuard,shotIgnoresReactions} from '../src/lib/rules/integration/feintAttackEffects';
+import {bespellRow,bespellStrikeDamage,bespellStrikesRequest} from '../src/lib/rules/integration/bespellStrikes';
+import {feintRequest} from '../src/lib/rules/integration/ordinaryTacticalActions';
+import {MORTAL_VOW} from '../src/lib/rules/integration/bespellStrikes';
+import {PURSUIT_PROFILES} from '../src/lib/rules/integration/noEscape';
+import {l4ClassFeatRequest} from '../src/lib/rules/integration/l4ClassFeatActions';
+import {fighterShieldGripRequest} from '../src/lib/rules/integration/basicCombatActions';
+import {enemy,geometry,hero} from './rules-atomic-strike.core-reactions-checkpoints.cases';
+
+// Class feats of level 4 and under from books other than Player Core.
+const feat=(name:string,level=4)=>classifyImportedFeat(name,'Class',level);
+const idOf=(name:string)=>feat(name).publishedFeatSourceId!;
+const foe={...enemy,saves:{fortitude:8,reflex:8,will:8},id:'e1',x:1,y:2,maxHp:200,currentHp:200} as Combatant;
+const base=(className:string,feats:string[],extra:Partial<Combatant>={})=>({...hero,className,level:4,x:0,y:2,feats:feats.map(f=>feat(f)),...extra}) as Combatant;
+const allowed=(state:Combatant[],id:string,weaponId:string)=>{const p=previewBasicAction(initialCombatantSnapshot(state),strikeVariantRequest('p','hero',id,'e1',weaponId),geometry);return p.route==='resolver'&&p.result.allowed;};
+const play=(state:Combatant[],id:string,weaponId:string,roll=.8)=>{
+ const done=dispatchCombatAction(initialCombatantSnapshot(state),strikeVariantRequest('v:'+id,'hero',id,'e1',weaponId),0,geometry,{next:()=>roll});
+ assert.ok(done.route.route==='resolver'&&done.route.result.status==='completed',id+' '+JSON.stringify('result' in done.route&&'issues' in done.route.result?done.route.result.issues:done.route).slice(0,700));
+ return {snapshot:done.snapshot,me:done.snapshot.state.find(c=>c.id==='hero')!,foe:done.snapshot.state.find(c=>c.id==='e1')!};
+};
+const blade=hero.weapons[0];
+/** In a battle form, as far as its follow-up feats look. */
+const shifted={battleForm:{applicationId:'form',before:{}} as never,conditions:[{name:'Battle Form',applicationId:'form'}]} as Partial<Combatant>;
+
+// Set-Up Strike, Guiding Shot: the next attack by someone else is helped, and spends the help.
+{
+ const ally={...hero,id:'ally',name:'Ally',x:1,y:1,feats:[],actionsRemaining:3,attacksThisTurn:0} as Combatant;
+ const commander=base('Commander',['Set-Up Strike','Unsteadying Strike']);
+ const {me,foe:hit}=play([commander,ally,foe],idOf('Set-Up Strike'),blade.id);
+ assert.ok(me.flourishUsed);
+ const ac=(a:Combatant)=>getEffectiveAC(hit,a,[me,ally,hit],new Map(),{ranged:true});
+ assert.equal(ac(ally).isOffGuard,true,'an ally finds the foe off-guard');
+ assert.equal(ac(me).isOffGuard,false,'the commander does not');
+ const allyTurn={...geometry,strike:{...geometry.strike!,turnOwnerId:'ally'}};
+ const followed=dispatchCombatAction(initialCombatantSnapshot([me,ally,hit]),strikeRequest('f','ally','e1',blade.id),0,allyTurn,{next:()=>.01});
+ assert.ok(followed.route.route==='resolver'&&followed.route.result.status==='completed',JSON.stringify(followed.route).slice(0,400));
+ assert.ok(!followed.snapshot.state.find(c=>c.id==='e1')!.conditions.some(c=>c.nextAttack),'even a miss spends it');
+ // Unsteadying Strike lowers four DCs and leaves Trip alone.
+ const steady=play([commander,foe],idOf('Unsteadying Strike'),blade.id).foe;
+ for(const [action,save] of [['shove','fortitude'],['reposition','fortitude'],['disarm','reflex']] as const)assert.equal(maneuverDefenseDC(steady,save,action),maneuverDefenseDC(foe,save,action)-2,action);
+ assert.equal(resolveAthleticsDefenseDC(steady,'fortitude','grapple'),resolveAthleticsDefenseDC(foe,'fortitude','grapple')-2);
+ assert.equal(maneuverDefenseDC(steady,'reflex','trip'),maneuverDefenseDC(foe,'reflex','trip'));
+ console.log('Set-Up Strike and Unsteadying Strike');
+}
+// Megaton Strike: more dice, and the unstable version rolls the flat check.
+{
+ const fist={...blade,id:'fist',name:'Fist',weaponCategory:'unarmed',traits:['Unarmed','Agile']} as WeaponAttack;
+ const inventor=base('Inventor',['Megaton Strike'],{weapons:[fist]});
+ assert.equal(strikeVariantsOf(inventor.feats![0]).length,2,'both versions are offered');
+ const plain=play([inventor,foe],MEGATON_STRIKE,'fist');
+ assert.equal(plain.me.actionsRemaining,1);
+ const usual=dispatchCombatAction(initialCombatantSnapshot([inventor,foe]),strikeRequest('s','hero','e1','fist'),0,geometry,{next:()=>.8}).snapshot.state.find(c=>c.id==='e1')!;
+ assert.ok(plain.foe.currentHp<usual.currentHp,'an extra die');
+ assert.ok(!allowed([inventor,foe],MEGATON_STRIKE+':unstable','fist'),'no innovation to destabilize');
+ assert.ok(!allowed([{...inventor,feats:[feat('Wukong Extension')]},foe],WUKONG_EXTENSION,'fist'),'needs the weapon innovation');
+ console.log('Megaton Strike');
+}
+// Brutal Crush: directly after an unarmed Strike that hit the same foe in a battle form.
+{
+ const claw={...blade,id:'claw',name:'Claw',weaponCategory:'unarmed',damageType:'bludgeoning',traits:['Unarmed']} as WeaponAttack;
+ const druid=base('Druid',['Brutal Crush'],{weapons:[claw],...shifted});
+ const id=idOf('Brutal Crush');
+ assert.ok(!allowed([druid,foe],id,'claw'),'nothing to follow');
+ const after={...druid,attacksThisTurn:1,lastActionStrike:{targetId:'e1',weaponId:'claw',hit:true}} as Combatant;
+ assert.deepEqual([.99,.3].map(roll=>play([after,foe],id,'claw',roll).foe.conditions.find(c=>c.name==='Stupefied')?.value),[3,2],'a critical hit stupefies more');
+ assert.ok(!allowed([{...after,battleForm:undefined,conditions:[]},foe],id,'claw'),'needs the form');
+ assert.ok(!allowed([{...after,lastActionStrike:{...after.lastActionStrike!,hit:false}},foe],id,'claw'),'needs a hit');
+ const first=dispatchCombatAction(initialCombatantSnapshot([{...druid,battleForm:undefined,conditions:[]},foe]),strikeRequest('s','hero','e1','claw'),0,geometry,{next:()=>.8}).snapshot.state.find(c=>c.id==='hero')!;
+ assert.deepEqual(first.lastActionStrike,{targetId:'e1',weaponId:'claw',hit:true});
+ const opened=dispatchCombatAction(initialCombatantSnapshot([druid,foe]),strikeRequest('s','hero','e1','claw'),0,geometry,{next:()=>.8}).snapshot.state;
+ assert.ok(play(opened,id,'claw').foe.conditions.some(c=>c.name==='Stupefied'),'one Strike, then the follow-up');
+ console.log('Brutal Crush');
+}
+
+// Sword and Pistol: each weapon's hit helps the other's next attack against that foe.
+{
+ const pistol={...blade,id:'pistol',name:'Pistol',group:'firearm',isRanged:true,rangeIncrementFt:40,reload:1,loaded:true,handsRequired:1,attackHands:1,traits:[]} as WeaponAttack,sword={...blade,handsRequired:1,attackHands:1} as WeaponAttack;
+ const slinger=base('Gunslinger',['Sword and Pistol'],{weapons:[pistol,sword]});
+ const near={...foe,x:0,y:3} as Combatant;
+ const hit=(state:Combatant[],weapon:string,roll=.8)=>{const d=dispatchCombatAction(initialCombatantSnapshot(state),strikeRequest('sp'+weapon,'hero','e1',weapon),0,geometry,{next:()=>roll});assert.ok(d.route.route==='resolver'&&d.route.result.status==='completed',JSON.stringify(d.route).slice(0,400));return d.snapshot.state;};
+ const shot=hit([slinger,near],'pistol'),after=shot.find(c=>c.id==='hero')!,open=(a:Combatant,melee:boolean)=>feintAttackOffGuard(near,a,melee);
+ assert.deepEqual([open(after,true),open(after,false)],[true,false],'off-guard to the next melee attack');
+ const cut=hit(shot,sword.id).find(c=>c.id==='hero')!;
+ assert.equal(open(cut,true),false,'one attack spends it');
+ assert.deepEqual([shotIgnoresReactions(cut,'e1',pistol),shotIgnoresReactions(cut,'other',pistol),shotIgnoresReactions(slinger,'e1',pistol)],[true,false,false]);
+ assert.equal(open(hit([slinger,{...near,y:6}],'pistol').find(c=>c.id==='hero')!,true),false,'the foe must be within reach');
+ console.log('Sword and Pistol');
+}
+// Vow of Mortal Defiance: 1d6 spirit on the first hit each round.
+{
+ const vowScope={ownerId:'hero',targetId:'e1',sourceId:MORTAL_VOW,option:'vow'};
+ const sworn=base('Exemplar',['Vow of Mortal Defiance'],{sourceScopedEffects:[{...vowScope,id:scopedEffectId(vowScope),duration:{kind:'until-removed'}}]});
+ const strike=(a:Combatant)=>dispatchCombatAction(initialCombatantSnapshot([a,foe]),strikeRequest('vow','hero','e1',blade.id),0,geometry,{next:()=>.8}).snapshot.state;
+ const first=strike(sworn),me=first.find(c=>c.id==='hero')!,left=(s:Combatant[])=>s.find(c=>c.id==='e1')!.currentHp;
+ assert.ok(me.turnSourceUses?.includes(MORTAL_VOW));
+ assert.equal(left(strike({...sworn,turnSourceUses:[MORTAL_VOW]}))-left(first),10,'the die shows 5, doubled on a critical hit');
+ console.log('Vow of Mortal Defiance');
+}
+// Apparition's Enhancement: Bespell Strikes with spirit damage.
+{
+ const row=bespellRow("Apparition's Enhancement")!;
+ const animist=base('Animist',["Apparition's Enhancement"],{mostRecentAction:{kind:'spell-cast',spellRank:2,casterIndex:0,cantrip:false,grantedSelfBloodMagic:false,damageTypes:['fire']}});
+ const done=dispatchCombatAction(initialCombatantSnapshot([animist,foe]),bespellStrikesRequest('ae','hero',blade.id,'spirit',row),0,geometry,{next:()=>.5}).snapshot.state.find(c=>c.id==='hero')!;
+ assert.deepEqual([done.actionsRemaining,bespellStrikeDamage(done,blade)?.extraSpellDamage],[animist.actionsRemaining,{formula:'1d6',type:'spirit',label:"Apparition's Enhancement"}]);
+ console.log("Apparition's Enhancement");
+}
+// Devrin's Dazzling Diversion: a successful Feint also dazzles.
+{
+ const rogue=base('Rogue',["Devrin's Dazzling Diversion"],{skills:{deception:20},skillRanks:{deception:4}} as Partial<Combatant>);
+ const near={...foe,x:0,y:3,perception:5} as Combatant;
+ const feint=(roll:number)=>dispatchCombatAction(initialCombatantSnapshot([rogue,near]),feintRequest('ft','hero','e1'),0,geometry,{next:()=>roll}).snapshot.state.find(c=>c.id==='e1')!.conditions.find(c=>c.name==='Dazzled');
+ assert.equal(feint(.95)?.expiresAt,'start','a critical success lasts until your next turn');
+ assert.equal(feint(.01)?.expiresAt,undefined);
+ console.log("Devrin's Dazzling Diversion");
+}
+// Relentless Stalker: only for the hunted prey.
+{
+ const prey={...foe,x:0,y:3} as Combatant,gone={...prey,x:0,y:6} as Combatant;
+ const ranger=base('Ranger',['Relentless Stalker'],{huntedPreyId:'e1'});
+ const profile=PURSUIT_PROFILES.find(p=>p.source.name==='Relentless Stalker')!;
+ assert.equal(profile.source.id,idOf('Relentless Stalker'));
+ assert.deepEqual([profile.owns(ranger),profile.against!(ranger,gone),profile.against!({...ranger,huntedPreyId:undefined},gone)],[true,true,false]);
+}
+// Unstable Strikes and Wukong Extension with a real weapon innovation.
+{
+ const draft=createRecommendedDraft('Inventor',1),mod=weaponModificationChoices.find(m=>m.id===BLUNT_SHOT)!.label;
+ const pc=buildCharacterSheetFromDraft({...draft,primaryWeaponId:'shortbow',secondaryWeaponId:'mace',taggedClassChoices:draft.taggedClassChoices?.map(c=>c.flag==='innovation'?{...c,value:mod}:c)});
+ const weaponInnovation=projectWeaponInnovation(pc)!,made=base('Inventor',['Megaton Strike']);
+ const inventor={...made,feats:[...pc.feats,...made.feats!],weapons:pc.weapons,weaponInnovation,heldWeaponHands:{[weaponInnovation.weaponId]:2}} as Combatant;
+ const swing=(id:string)=>play([inventor,{...foe,x:4}],id,weaponInnovation.weaponId,.6),plain=swing(MEGATON_STRIKE),wild=swing(MEGATON_STRIKE+':unstable');
+ assert.ok(wild.foe.currentHp<plain.foe.currentHp,'one more die when unstable');
+ assert.deepEqual([plain,wild].map(s=>s.me.daily?.unstableInnovationItemId),[undefined,weaponInnovation.itemId],'a 13 fails the DC 15 flat check');
+ console.log('Megaton Strike, unstable');
+}
+// Wukong Extension and Oil Fire: the weapon innovation, then the unstable flat check.
+{
+ const draft=createRecommendedDraft('Inventor',1),melee=weaponModificationChoices.find(m=>m.name==='Entangling Form')!.label;
+ const pc=buildCharacterSheetFromDraft({...draft,primaryWeaponId:'mace',taggedClassChoices:draft.taggedClassChoices?.map(c=>c.flag==='innovation'?{...c,value:melee}:c)});
+ const weaponInnovation=projectWeaponInnovation(pc)!,made=base('Inventor',['Wukong Extension','Oil Fire']);
+ const inventor={...made,feats:[...pc.feats,...made.feats!],weapons:pc.weapons,weaponInnovation,classDC:20,heldWeaponHands:{[weaponInnovation.weaponId]:1}} as Combatant;
+ const away={...foe,x:6} as Combatant,far={...foe,x:7} as Combatant,weapon=weaponInnovation.weaponId;
+ assert.ok(!dispatchCombatAction(initialCombatantSnapshot([inventor,away]),strikeRequest('far','hero','e1',weapon),0,geometry,{next:()=>.8}).snapshot.state.some(c=>c.currentHp<200&&c.id==='e1'),'an ordinary Strike falls short');
+ const long=play([inventor,away],WUKONG_EXTENSION,weapon,.6);
+ assert.ok(long.foe.currentHp<200,'hits 30 feet away');
+ assert.equal(long.me.daily?.unstableInnovationItemId,weaponInnovation.itemId);
+ assert.ok(!allowed([inventor,far],WUKONG_EXTENSION,weapon),'not 35 feet');
+ assert.ok(!allowed([long.me,away],WUKONG_EXTENSION,weapon),'the innovation is spent');
+ const held={...foe,x:0,y:3,conditions:[{name:'Grabbed',sourceId:'hero'}]} as Combatant,oil=idOf('Oil Fire');
+ const burn=(target:Combatant,roll:number)=>dispatchCombatAction(initialCombatantSnapshot([inventor,target]),l4ClassFeatRequest('of','hero',oil,['e1']),0,geometry,{next:()=>roll}).snapshot.state;
+ const flames=(s:Combatant[])=>s[1].conditions.find(c=>c.name==='Persistent Damage')?.damageFormula,grabbed=(s:Combatant[])=>s[1].conditions.some(c=>c.name==='Grabbed');
+ const [worst,poor,good]=[.01,.4,.7].map(roll=>burn(held,roll));
+ assert.deepEqual([worst,poor,good].map(flames),['4','2','1']);
+ assert.deepEqual([worst,poor,good].map(grabbed),[true,true,false],'a success escapes');
+ assert.equal(worst[0].daily?.unstableInnovationItemId,weaponInnovation.itemId);
+ assert.equal(flames(burn({...held,conditions:[]},.01)),undefined,'the foe must be grabbed');
+ console.log('Wukong Extension and Oil Fire');
+}
+// Everstand Strike: a press with the two-handed shield that raises it on a hit.
+{
+ const boss={...blade,id:'boss',name:'Shield Boss',traits:[],damageDie:6} as WeaponAttack;
+ const fighter=base('Fighter',['Everstand Stance','Everstand Strike'],{heldWeaponHands:{},shieldHeld:true,shield:{name:'Steel Shield',acBonus:2,hardness:5,maxHp:20,currentHp:20},weapons:[boss],attacksThisTurn:1} as Partial<Combatant>);
+ const id=idOf('Everstand Strike');
+ assert.ok(!allowed([fighter,foe],id,'boss'),'needs the stance');
+ const braced=dispatchCombatAction(initialCombatantSnapshot([fighter,foe]),fighterShieldGripRequest('es','hero',true),0,geometry,{next:()=>.5}).snapshot.state.find(c=>c.id==='hero')!;
+ assert.ok(!allowed([{...braced,attacksThisTurn:0},foe],id,'boss'),'a press follows another attack');
+ const raised=(roll?:number)=>play([braced,foe],id,'boss',roll).me.conditions.some(c=>c.name==='Shield Raised');
+ assert.equal(raised(),true);
+ assert.equal(raised(.01),false,'not on a miss');
+ console.log('Everstand Strike');
+}
+// Rip and Tear: bleeding after a cutting Strike in a battle form.
+{
+ const claw={...blade,id:'claw',name:'Claw',weaponCategory:'unarmed',damageType:'slashing',traits:['Unarmed']} as WeaponAttack;
+ const druid=base('Druid',['Rip and Tear'],{weapons:[claw],...shifted,attacksThisTurn:1,lastActionStrike:{targetId:'e1',weaponId:'claw',hit:true}});
+ const id=idOf('Rip and Tear'),bleed=(a:Combatant,roll=.8)=>play([a,foe],id,'claw',roll).foe.conditions.find(c=>c.damageType==='bleed')?.damageFormula;
+ assert.deepEqual([bleed(druid),bleed({...druid,level:12}),bleed(druid,.01)],['1d6','2d6',undefined]);
+ assert.ok(!allowed([{...druid,weapons:[{...claw,damageType:'bludgeoning'}]},foe],id,'claw'));
+ console.log('Rip and Tear');
+}
+// Guiding Shot: +1 (critical: +2) to the next attack by someone else.
+{
+ const bow={...blade,id:'bow',name:'Shortbow',group:'bow',isRanged:true,rangeIncrementFt:60,reload:0,traits:[]} as WeaponAttack;
+ const {me,foe:hit}=play([base('Commander',['Guiding Shot'],{weapons:[bow]}),{...foe,x:4}],idOf('Guiding Shot'),'bow');
+ assert.ok(me.flourishUsed!==undefined);
+ assert.ok(hit.conditions.some(c=>c.nextAttack),JSON.stringify(hit.conditions));
+ console.log('Guiding Shot');
+}
+// Paired Shots: both at the same penalty, one lot of damage, two attacks spent.
+// Recharging Flurry: one Strike each, a gentler second at a fresh foe, Spellstrike ready.
+{
+ const arm=(name:string,id:string)=>{const item=lookupEquipmentByName(name)!;return {...blade,id,name,equipmentSourceId:item.id,group:item.group,weaponCategory:item.category,isRanged:true,rangeIncrementFt:equipmentWeaponRange(item),reload:equipmentWeaponReload(item),loaded:true,handsRequired:1,attackHands:1,traits:[],damageType:'piercing'} as WeaponAttack;};
+ const guns=[arm('Hand Crossbow','left'),arm('Hand Crossbow','right')];
+ const slinger=base('Gunslinger',['Paired Shots'],{weapons:guns,heldWeaponHands:{left:1,right:1}});
+ const run=(state:Combatant[],r:ActionRequest,roll=.6)=>{const d=dispatchCombatAction(initialCombatantSnapshot(state),r,0,geometry,{next:()=>roll});return {route:d.route,me:d.snapshot.state.find(c=>c.id==='hero')!,events:d.route.route==='resolver'&&d.route.result.status==='completed'?d.route.result.receipt.events:[]};};
+ const shots=run([slinger,{...foe,x:4}],pairedActivityRequest('ps','paired-shots','hero','e1',['left','right']));
+ assert.ok(shots.events.length,JSON.stringify(shots.route).slice(-500));
+ assert.deepEqual(shots.events.filter(e=>e.type==='check.after').map(e=>e.data.total),[33,33]);
+ assert.equal(shots.events.filter(e=>e.type==='damage.after').length,1,'damage is combined');
+ assert.deepEqual([shots.me.actionsRemaining,shots.me.attacksThisTurn,shots.me.weapons.map(w=>w.loaded)],[1,2,[false,false]]);
+ assert.equal(run([{...slinger,weapons:[guns[0],{...guns[1],loaded:false}]},{...foe,x:4}],pairedActivityRequest('ps','paired-shots','hero','e1',['left','right'])).events.length,0,'both must be loaded');
+ const swords=['one','two'].map(id=>({...blade,id,traits:[],handsRequired:1,attackHands:1}) as WeaponAttack);
+ const magus=base('Magus',['Recharging Flurry'],{weapons:swords,heldWeaponHands:{one:1,two:1},spellstrikeSpent:true}),second={...foe,id:'e2',x:1,y:1} as Combatant;
+ const attacks=(targets:string[],a:Combatant)=>{const r=run([a,foe,second],rechargingFlurryRequest('rf','hero',targets,['one','two']),.1);assert.ok(r.events.length,JSON.stringify(r.route).slice(-500));return {me:r.me,totals:r.events.filter(e=>e.type==='check.after').map(e=>Number(e.data.total))};};
+ const same=attacks(['e1'],magus),split=attacks(['e1','e2'],magus),third=attacks(['e1','e2'],{...magus,attacksThisTurn:1});
+ assert.deepEqual([same.me.spellstrikeSpent,same.me.actionsRemaining,same.me.attacksThisTurn],[false,1,2],'recharged though both missed');
+ assert.deepEqual([same,split,third].map(r=>r.totals[1]-same.totals[0]),[-5,-4,-8]);
+ console.log('Paired Shots and Recharging Flurry');
+}
+// Burning Cascade: entering Arcane Cascade burns adjacent foes, once a minute each.
+{
+ const cascade={...feat('Burning Cascade',1),id:'cascade',name:'Arcane Cascade',publishedFeatSourceId:undefined,sourceLink:undefined},magus={...base('Magus',[]),feats:[cascade,feat('Burning Cascade')]} as Combatant,ally={...hero,id:'ally',x:0,y:1} as Combatant,far={...foe,id:'e2',x:5} as Combatant;
+ const cast=(state:Combatant[],id:string)=>{const d=dispatchCombatAction(initialCombatantSnapshot(state),classStanceRequest(id,'hero','Arcane Cascade'),0,geometry,{next:()=>.5});assert.ok(d.route.route==='resolver'&&d.route.result.status==='completed',JSON.stringify(d.route).slice(-400));return d.snapshot.state;};
+ const lost=(before:Combatant[],after:Combatant[])=>before.map((c,i)=>c.currentHp-after[i].currentHp);
+ const first=[magus,ally,foe,far],burned=cast(first,'bc');
+ assert.deepEqual(lost(first,burned),[0,0,1,0]);
+ const again=burned.map(c=>c.id==='hero'?{...c,stanceState:undefined,stanceTurnSequence:9}:c);
+ assert.deepEqual(lost(again,cast(again,'bc2')),[0,0,0,0],'immune for a minute');
+ const plain=[{...magus,feats:[cascade]} as Combatant,foe];assert.deepEqual(lost(plain,cast(plain,'bc3')),[0,0]);
+ console.log('Burning Cascade');
+}

@@ -1,3 +1,5 @@
+import {MAGUS_FEAT_IDS,settleBurningCascade} from './magusFollowups';
+import {checkedDie,dieRollerFromRandom} from '../resolution/checks';
 import {extendBreathCapacity} from '../effects/breath';
 import {RELOADING_CASCADE,reloadingCascadeSource,ownsVolatileSpark} from './magusVolatileSpark';
 import {TENACIOUS,tenaciousSource,tenaciousRequirements,exitTenacious} from './fighterStances';
@@ -96,12 +98,22 @@ export function createStanceEnterHandler(turnOwnerId:string|undefined):EffectHan
      return plan?.ok?[]:fail(plan&&!plan.ok?plan.reason:'Actor unavailable');
    }catch{return fail('Unknown or mismatched stance source');}
  };
- return {type:STANCE_ENTER_EFFECT,validate,begin(state,i){
+ return {type:STANCE_ENTER_EFFECT,validate,begin(state,i,random){
    const issues=validate(state,i);if(issues.length)throw Error(issues[0].message);
    const {id,binding}=bindingFor(i.effect.data,i.action.definition.source,i.action.definition.id);
-   return {status:'continue',changes:[{id:i.occurrenceId,entityId:i.action.context.actorId,
-     type:STANCE_ENTER_EFFECT,source:binding.source,data:{stanceId:id}}],events:[],trace:[]};
+   const actorId=i.action.context.actorId,dice:number[]=[],die=dieRollerFromRandom(random),roll=(sides:number)=>{const n=checkedDie(die,sides);dice.push(n);return n;};
+   // Burning Cascade: entering Arcane Cascade also burns the foes beside you.
+   const burned=id===classStanceActionId('Arcane Cascade')?settleBurningCascade(state,actorId,'force',roll).hitTargetIds.length:0;
+   const changes:StateChange[]=[{id:i.occurrenceId,entityId:actorId,
+     type:STANCE_ENTER_EFFECT,source:binding.source,data:{stanceId:id}},
+     ...(burned?[{id:i.occurrenceId+':burning-cascade',entityId:actorId,type:BURNING_CASCADE_EFFECT,source:{id:MAGUS_FEAT_IDS.burningCascade,kind:'feat' as const,name:'Burning Cascade'},data:{dice}}]:[])];
+   return {status:'continue',changes,events:[],trace:[]};
  }};
+}
+export const BURNING_CASCADE_EFFECT='stance.burning-cascade';
+export function applyBurningCascade(state:readonly Combatant[],change:StateChange):Combatant[]{
+ const tape=Array.isArray(change.data.dice)?[...change.data.dice] as number[]:[];
+ return settleBurningCascade(state,change.entityId,'force',sides=>checkedDie(()=>tape.shift()!,sides)).state;
 }
 export function applyStanceEnterChange(actor:Combatant,change:StateChange):Combatant{
  if(change.type!==STANCE_ENTER_EFFECT||change.entityId!==actor.id)throw Error('Invalid stance entry change');

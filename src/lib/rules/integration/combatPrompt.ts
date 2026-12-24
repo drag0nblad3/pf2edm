@@ -19,6 +19,7 @@ const labels:Record<string,string>={
  'reaction:exploit-blunder':'Exploit Blunder (Step)',
  'reaction:no-escape':'No Escape (Stride)',
  'reaction:reactive-pursuit':'Reactive Pursuit (Stride)',
+ 'reaction:relentless-stalker':'Relentless Stalker (Stride)',
  'reaction:flashy-dodge':'Flashy Dodge (+2 AC)',
  'reaction:deflect-projectile':'Deflect Projectile (+4 AC)',
  'reaction:guardians-deflection':"Guardian's Deflection (+2 AC for your ally)",
@@ -67,7 +68,7 @@ const labels:Record<string,string>={
  * authoritative reaction window still validates the opaque ID on resume. */
 function reactionLabel(choice:{id:string;actionId:string;reactorId:string},state:readonly Combatant[]){
  const base=labels[choice.actionId]??publishedReactionLabel(choice.actionId)??talismanActivationLabel(choice.actionId)??choice.actionId;
- if(choice.actionId==='reaction:no-escape'||choice.actionId==='reaction:reactive-pursuit'){
+ if(['reaction:no-escape','reaction:reactive-pursuit','reaction:relentless-stalker'].includes(choice.actionId)){
   try{const [, ,x,y]=JSON.parse(choice.id) as unknown[];if(typeof x==='number'&&typeof y==='number')return base+' to square '+(x+1)+', '+(y+1);}catch{}
  }
  if(choice.actionId==='reaction:rapid-response'){

@@ -27,6 +27,9 @@ export function recommendedNecromancerDirge(){
  const list=(rank:0|1)=>necromancerDirgeChoices(listCompendiumSpells(s=>s.r===rank&&s.tr.includes('occult')&&!!s.sourceId&&!s.fo&&(!s.ra||s.ra==='common')).map(s=>s.n),rank);
  return {selectedCantrips:list(0),selectedRank1Spells:list(1)};
 }
+/** A necromancer casts the Harm in their dirge as an occult spell, though it isn't on the occult list. */
+export const isDirgeHarm=(caster:{className?:string},spell:Pick<SpellEntry,'publishedSpellSourceId'|'tradition'>)=>
+ caster.className==='Necromancer'&&spell.publishedSpellSourceId==='spells:wdA52JJnsuQWeyqz'&&spell.tradition==='occult';
 export function necromancerInitialDirge(cantrips:readonly string[],ranked:readonly string[],level:number):SpellEntry[]{
  const harm=lookupCompendiumSpell('Harm');
  return [...necromancerDirgeChoices(cantrips,0).map(n=>resolveSpellEntry(n,0,'occult',level)),

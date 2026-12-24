@@ -1,4 +1,4 @@
-import type { Combatant, DegreeOfSuccess, SkillKey } from '../../../types/pf2e';
+import type { Combatant, ConditionInstance, DegreeOfSuccess, SkillKey } from '../../../types/pf2e';
 import type { ActionDefinition, ActionRequest, Json, RuleEvent, RuleIssue, StateChange } from '../core/contracts';
 import type { EffectHandler, EffectInvocation } from '../core/effectRegistry';
 import { openActionDecision, resolveActionDecision, type ActionDecision, type ActionOption } from '../core/actionDecision';
@@ -53,6 +53,11 @@ import {
   resolvePushBackTheDead,
 } from './marshalFollowups';
 import { NONCORE_MARTIAL_FEAT_SPECS, ownsNonCoreMartialFeat, plantedBannerContains, plantBannerTempHp } from './classFeatsL4NonCoreMartial';
+import { NONCORE_CASTER_FEAT_SPECS, ownsNonCoreCasterFeat } from './classFeatsL4NonCoreCasters';
+import { applyCombatHealing } from './combatHealing';
+import { UNSTABLE_EFFECT } from './inventorInnovation';
+import { MORTAL_VOW } from './bespellStrikes';
+import { availableHands, equipWeapon } from '../../playerEquipmentRules';
 import { commanderBannerReady } from './commanderBanner';
 import { THERMAL_NIMBUS_SOURCE, markThermalNimbus } from './kineticistAuraJunctions';
 import { THOUSAND_VISIONS_SOURCE, thousandVisionsActive } from '../combat/classFeatPassives';
@@ -70,7 +75,7 @@ export const l4ClassFeatActionDefinitions: readonly ActionDefinition[] = L4_CLAS
   traits: { action: spec.traits.map((id) => ({ id })) },
   costs: spec.cost === 0 ? [] : [{ id: spec.id + ':cost', resource: 'actions' as const, amount: spec.cost ?? 1 }],
   target: spec.target === 'self' ? { kind: 'self' as const, min: 0, max: 0 } : { kind: 'creature' as const, min: 1, max: 1 },
-  effects: [{ id: spec.id + ':effect', type: L4_CLASS_FEAT_EFFECT, data: {} }],
+  effects: [{ id: spec.id + ':effect', type: L4_CLASS_FEAT_EFFECT, data: {} }, ...(spec.traits.includes('unstable') ? [{ id: spec.id + ':unstable', type: UNSTABLE_EFFECT, data: {} }] : [])],
 }));
 
 export function l4ClassFeatRequest(
@@ -109,6 +114,8 @@ interface Run {
   readonly roll: (sides: number) => number;
   /** Chosen before the action starts; always one of modeOptions(). */
   readonly mode?: string;
+  /** The rank of the slot spell that was the actor's previous action. */
+  readonly afterSlotRank?: number;
   /** Violent Unleash: the actor's previous action was Unleash Psyche. */
   readonly afterUnleash: boolean;
   /** A choice made after a roll. */
@@ -215,6 +222,32 @@ const marshalAlly = (r: Run, res: { ok: true; ally: Combatant; detail: string } 
   r.note({ detail: res.detail, targetId: res.ally.id });
   return patch(r.state, res.ally.id, () => res.ally);
 };
+/** A secret check that tells the player what a foe is weak or strong against (Combat Reading, Battle Assessment). */
+function assessFoe(r: Run, key: 'combatReading' | 'battleAssessment'): Combatant[] {
+  const target = targetOf(r), { id, name } = CORE_REST_FEAT_SPECS[key];
+  need(ownsCoreRestFeat(r.actor, key), `${name} is not acquired`);
+  requireSight(r, target, Infinity, true);
+  need(!marked(r.actor, id, target.id, 'immune'), `${target.name} is immune to your ${name} today`);
+  const dc = 10 + Math.max(getEffectiveSkill(target, 'deception'), getEffectiveSkill(target, 'stealth'));
+  let degree: DegreeOfSuccess;
+  if (key === 'combatReading') degree = rollSkill(r, target, 'occultism', dc, 'combat-reading', 0, true).degree;
+  else {
+    const natural = r.roll(20), total = natural + resolveCombatPerceptionCheck(r.actor, { againstActorId: target.id, targetTraits: target.traits }).total;
+    degree = evaluateCheckDegree(natural, total, dc);
+    r.note({ detail: `Perception ${total} vs DC ${dc} (${target.name})`, degree, targetId: target.id, secret: true });
+  }
+  const state = patch(r.state, r.actor.id, (c) => mark(c, id, target.id, 'immune', { kind: 'daily-preparations', actorId: c.id }));
+  const facts = assessmentFacts(target), learned: typeof facts = [];
+  for (let n = degree === 'criticalSuccess' ? 2 : degree === 'success' ? 1 : 0; n > 0 && facts.length; n--) learned.push(...facts.splice(r.roll(facts.length) - 1, 1));
+  return learned.length ? updateCombatantsWithEnemyIntel(state, target.id, (intel) => applyAssessmentFacts(intel, learned), (intel) => intel) : state;
+}
+/** You and the allies next to you, until the start of your next turn. */
+function protectAdjacent(r: Run, condition: Omit<ConditionInstance, 'sourceId'>): Combatant[] {
+  return r.state
+    .filter((c) => c.id === r.actor.id || (c.side === r.actor.side && !c.defeated && creatureDistanceFt(r.actor, c) <= 5))
+    .reduce<Combatant[]>((state, c) => settleCombatConditionGrants(patch(state, c.id, (x) => ({ ...x, conditions: x.conditions.filter((k) => k.name !== condition.name || k.sourceId !== r.actor.id) })), c.id,
+      [{ ...condition, sourceId: r.actor.id, durationRounds: 1, expiresOnId: r.actor.id, expiresAt: 'start' }]), [...r.state]);
+}
 const lineBlocked = (r: Run) => checkCreatureLine(r.actor, targetOf(r), r.g.tileMap).blocked;
 const willModes = (target: Combatant | undefined) =>
   target
@@ -418,18 +451,85 @@ const behaviours = (): Readonly<Record<string, Behaviour>> => ({
       });
     },
   },
-  [CORE_REST_FEAT_SPECS.combatReading.id]: {
+  [CORE_REST_FEAT_SPECS.combatReading.id]: { run: (r) => assessFoe(r, 'combatReading') },
+  [CORE_REST_FEAT_SPECS.battleAssessment.id]: { run: (r) => assessFoe(r, 'battleAssessment') },
+  [CORE_REST_FEAT_SPECS.fermentingLiquors.id]: {
     run(r) {
-      const target = targetOf(r), feat = CORE_REST_FEAT_SPECS.combatReading.id;
-      need(ownsCoreRestFeat(r.actor, 'combatReading'), 'Combat Reading is not acquired');
-      requireSight(r, target, Infinity, true);
-      need(!marked(r.actor, feat, target.id, 'immune'), `${target.name} is immune to your Combat Reading today`);
-      const dc = 10 + Math.max(getEffectiveSkill(target, 'deception'), getEffectiveSkill(target, 'stealth'));
-      const { degree } = rollSkill(r, target, 'occultism', dc, 'combat-reading', 0, true);
-      const state = patch(r.state, r.actor.id, (c) => mark(c, feat, target.id, 'immune', { kind: 'daily-preparations', actorId: c.id }));
-      const facts = assessmentFacts(target), learned: typeof facts = [];
-      for (let n = degree === 'criticalSuccess' ? 2 : degree === 'success' ? 1 : 0; n > 0 && facts.length; n--) learned.push(...facts.splice(r.roll(facts.length) - 1, 1));
-      return learned.length ? updateCombatantsWithEnemyIntel(state, target.id, (intel) => applyAssessmentFacts(intel, learned), (intel) => intel) : state;
+      const target = targetOf(r), id = CORE_REST_FEAT_SPECS.fermentingLiquors.id;
+      need(ownsCoreRestFeat(r.actor, 'fermentingLiquors'), 'Fermenting Liquors is not acquired');
+      need(r.actor.daily?.actionReadyAt?.[id] === undefined, 'Today’s liquor is already served');
+      need(availableHands(r.actor) > 0, 'You need a free hand');
+      need(creatureDistanceFt(r.actor, target) <= 5, 'Choose an adjacent creature');
+      const healed = applyCombatHealing([...r.state], target.id, 2 * r.actor.level, { nowSeconds: r.g.nowSeconds });
+      r.note({ detail: `${target.name} recovers ${healed.restored} Hit Points`, targetId: target.id });
+      return patch(healed.state, r.actor.id, (c) => ({ ...c, daily: { ...c.daily, actionReadyAt: { ...c.daily?.actionReadyAt, [id]: Number.MAX_SAFE_INTEGER } } }));
+    },
+  },
+  [NONCORE_CASTER_FEAT_SPECS.channelersStance.id]: {
+    run(r) {
+      need(ownsNonCoreCasterFeat(r.actor, 'channelersStance'), "Channeler's Stance is not acquired");
+      return enterFeatStance(r);
+    },
+  },
+  [NONCORE_CASTER_FEAT_SPECS.channeledProtection.id]: {
+    run(r) {
+      need(ownsNonCoreCasterFeat(r.actor, 'channeledProtection'), 'Channeled Protection is not acquired');
+      need(r.actor.stanceState?.active?.id === NONCORE_CASTER_FEAT_SPECS.channelersStance.id, "You must be in Channeler's Stance");
+      need(r.afterSlotRank !== undefined, 'Your last action must be casting a spell from your spell slots');
+      return protectAdjacent(r, { name: 'Channeled Protection', checkModifiers: [{ kind: 'dc', selector: 'ac', type: 'status', value: r.afterSlotRank! >= 7 ? 2 : 1 }, { kind: 'check', selector: 'reflex', type: 'status', value: r.afterSlotRank! >= 7 ? 2 : 1 }] });
+    },
+  },
+  [NONCORE_MARTIAL_FEAT_SPECS.bannerTwirl.id]: {
+    run(r) {
+      need(ownsNonCoreMartialFeat(r.actor, 'bannerTwirl'), 'Banner Twirl is not acquired');
+      need(commanderBannerReady(r.actor, true), 'You need your banner in hand');
+      return protectAdjacent(r, { name: 'Banner Twirl' });
+    },
+  },
+  [MORTAL_VOW]: {
+    run(r) {
+      const target = targetOf(r);
+      need(ownsNonCoreMartialFeat(r.actor, 'vowOfMortalDefiance'), 'Vow of Mortal Defiance is not acquired');
+      requireSight(r, target, 60);
+      need(target.traits?.some((t) => /^(holy|unholy)$/i.test(t.trim())), 'Choose a creature with the holy or unholy trait');
+      need(!r.state.some((c) => !c.defeated && marked(r.actor, MORTAL_VOW, c.id, 'vow')), 'Your current vow still stands');
+      return patch(r.state, r.actor.id, (c) => mark(c, MORTAL_VOW, target.id, 'vow', { kind: 'encounter', encounterId: r.g.encounter.id }));
+    },
+  },
+  [NONCORE_MARTIAL_FEAT_SPECS.oilFire.id]: {
+    run(r) {
+      const target = targetOf(r);
+      need(ownsNonCoreMartialFeat(r.actor, 'oilFire'), 'Oil Fire is not acquired');
+      const held = (k: { name: string; sourceId?: string }) => (k.name === 'Grabbed' || k.name === 'Restrained') && k.sourceId === r.actor.id;
+      need(target.side !== r.actor.side && target.conditions.some(held), 'You must have the foe Grabbed');
+      const dc = r.actor.classDC ?? 0;
+      need(dc > 0, 'No class DC');
+      const save = resolveRolledEffectSave(target, 'reflex', r.roll(20), dc, r.spec.traits, [], r.actor.traits, { damaging: true, allCombatants: r.state });
+      const amount = save.degree === 'criticalFailure' ? r.actor.level : save.degree === 'failure' ? Math.floor(r.actor.level / 2) : save.degree === 'success' ? 1 : 0;
+      r.note({ detail: `${target.name}: Reflex ${save.rollTotal} vs DC ${dc}${amount ? `, ${amount} persistent fire damage` : ''}${succeeded(save.degree) ? ', the grab ends' : ''}`, degree: save.degree, targetId: target.id });
+      const freed = succeeded(save.degree) ? patch(r.state, target.id, (c) => ({ ...c, conditions: c.conditions.filter((k) => !held(k)) })) : [...r.state];
+      return amount ? settleCombatConditionGrants(freed, target.id, [{ name: 'Persistent Damage', damageType: 'fire', damageFormula: String(amount), sourceId: r.actor.id }]) : freed;
+    },
+  },
+  [NONCORE_MARTIAL_FEAT_SPECS.ostentatiousReload.id]: {
+    run(r) {
+      need(ownsNonCoreMartialFeat(r.actor, 'ostentatiousReload'), 'Ostentatious Reload is not acquired');
+      const pistols = r.actor.weapons.filter((w) => w.group === 'firearm' && (w.attackHands ?? w.handsRequired ?? 1) === 1 && (r.actor.heldWeaponHands?.[w.id] ?? 0) > 0);
+      need(pistols.length === 2, 'Wield two one-handed firearms');
+      const empty = pistols.filter((w) => w.loaded === false && w.reload > 0);
+      need(empty.length, 'Both firearms are loaded');
+      const dc = levelBasedDC(r.actor.level) - 2, natural = r.roll(20), total = natural + getEffectiveSkill(r.actor, 'performance'), degree = evaluateCheckDegree(natural, total, dc);
+      r.note({ detail: `Performance ${total} vs DC ${dc}`, degree });
+      const choose = (key: string, list: typeof pistols, verb: string) => (list.length === 1 ? list[0].id : r.ask(key, list.map((w) => ({ key: w.id, label: `${verb} ${w.name}`, value: w.id }))));
+      if (succeeded(degree)) {
+        // An Interact to reload one weapon is one step; a weapon that needs more keeps the ordinary reload.
+        const ids = degree === 'criticalSuccess' ? empty.map((w) => w.id) : [choose('reload', empty, 'Reload')];
+        return patch(r.state, r.actor.id, (c) => ({ ...c, weapons: c.weapons.map((w) => (ids.includes(w.id) ? { ...w, loaded: true } : w)) }));
+      }
+      // Picking the gun up again is the ordinary Interact to take a weapon in hand.
+      const dropped = degree === 'criticalFailure' ? pistols.map((w) => w.id) : [choose('drop', pistols, 'Drop')];
+      r.note({ detail: `Drops ${pistols.filter((w) => dropped.includes(w.id)).map((w) => w.name).join(' and ')}` });
+      return patch(r.state, r.actor.id, (c) => pistols.filter((w) => dropped.includes(w.id)).reduce((a, w) => ({ ...a, ...equipWeapon(a, w, false)! }), c));
     },
   },
   [THOUSAND_VISIONS_SOURCE]: {
@@ -527,6 +627,7 @@ interface Inputs {
   readonly targetId?: string;
   readonly mode?: string;
   readonly afterUnleash: boolean;
+  readonly afterSlotRank?: number;
   readonly answers: readonly string[];
 }
 function execute(state: readonly Combatant[], actorId: string, actionId: string, inputs: Inputs, g: StrikeGeometry | undefined, roll: (sides: number) => number): { state: Combatant[]; rows: ResultRow[] } {
@@ -537,7 +638,7 @@ function execute(state: readonly Combatant[], actorId: string, actionId: string,
   const target = inputs.targetId === undefined ? undefined : state.find((c) => c.id === inputs.targetId);
   if (spec.target === 'creature') need(target && !target.defeated, 'Choose a target');
   if (spec.ally) need(target!.side === actor.side && target!.id !== actor.id, 'Choose an ally');
-  const base = { state, actor, spec, target, g, afterUnleash: inputs.afterUnleash };
+  const base = { state, actor, spec, target, g, afterUnleash: inputs.afterUnleash, afterSlotRank: inputs.afterSlotRank };
   if (behaviour.modes) {
     const options = behaviour.modes(base);
     need(options.length, 'Nothing to choose for ' + spec.name);
@@ -570,12 +671,13 @@ export function l4ActionModes(state: readonly Combatant[], actorId: string, acti
 /** True when the player picks a map square for the action. */
 export const l4ActionNeedsSquare = (actionId: string) => behaviourOf(actionId)?.freeMode === true;
 export const unleashedLastAction = (actor: Combatant) => actor.psychicPsyche?.activeTurns === 2 && actor.psychicPsyche.unleashedAtActions === actor.actionsRemaining;
+export const slotRankLastAction = (actor: Combatant) => (actor.mostRecentAction?.fromSlot ? actor.mostRecentAction.spellRank : undefined);
 /** Why the action cannot be used now, or undefined. Costs are checked by the resolver. */
 export function l4ActionIssue(state: readonly Combatant[], actorId: string, actionId: string, targetId: string | undefined, mode: string | undefined, g: StrikeGeometry | undefined): string | undefined {
   const actor = state.find((c) => c.id === actorId), spec = SPEC_BY_ID.get(actionId);
   if (!actor || !spec) return 'Action unavailable';
   if (combatActionRestrictions(actor, { id: spec.id, traits: [...spec.traits] }).length) return `You can't use ${spec.name} now`;
-  return probe(state, actorId, actionId, { targetId, mode, afterUnleash: unleashedLastAction(actor), answers: [] }, g);
+  return probe(state, actorId, actionId, { targetId, mode, afterUnleash: unleashedLastAction(actor), afterSlotRank: slotRankLastAction(actor), answers: [] }, g);
 }
 /** Creatures the action could target now, before any mode is chosen. */
 export function l4ActionTargets(state: readonly Combatant[], actorId: string, actionId: string, g: StrikeGeometry | undefined): Combatant[] {
@@ -611,10 +713,10 @@ function replayRoll(tape: number[]) {
 }
 
 export function applyL4ClassFeatChange(state: readonly Combatant[], change: StateChange, g: StrikeGeometry | undefined): Combatant[] {
-  const { actionId, targetId, dice, mode, answers } = change.data;
+  const { actionId, targetId, dice, mode, answers, afterSlotRank } = change.data;
   if (change.type !== L4_CLASS_FEAT_EFFECT || typeof actionId !== 'string' || !SPEC_BY_ID.has(actionId)) throw Error('Invalid class feat action receipt');
   const tape = [...numbers(dice)];
-  const result = execute(state, change.entityId, actionId, { targetId: text(targetId), mode: text(mode), afterUnleash: true, answers: strings(answers) }, g, replayRoll(tape));
+  const result = execute(state, change.entityId, actionId, { targetId: text(targetId), mode: text(mode), afterUnleash: true, afterSlotRank: typeof afterSlotRank === 'number' ? afterSlotRank : undefined, answers: strings(answers) }, g, replayRoll(tape));
   if (tape.length) throw Error('Unused class feat dice');
   return result.state;
 }
@@ -628,9 +730,9 @@ interface Suspended {
 export function createL4ClassFeatHandler(g: StrikeGeometry | undefined): EffectHandler<Combatant[]> {
   /** "Your previous action" can only be read before this action is paid, so the
    * preflight checks it and the running effect relies on that. */
-  const inputsOf = (i: EffectInvocation, answers: readonly string[], started = true): Inputs => {
-    const { facts, targetIds } = i.action.context;
-    return { targetId: targetIds[0], mode: text(facts['l4.mode']), afterUnleash: started || facts['l4.afterUnleash'] === true, answers };
+  const inputsOf = (state: readonly Combatant[], i: EffectInvocation, answers: readonly string[], started = true): Inputs => {
+    const { facts, targetIds, actorId } = i.action.context, actor = state.find((c) => c.id === actorId), cast = started ? actor?.castBeforeThisAction : actor?.mostRecentAction;
+    return { targetId: targetIds[0], mode: text(facts['l4.mode']), afterUnleash: started || facts['l4.afterUnleash'] === true, ...(cast?.fromSlot ? { afterSlotRank: cast.spellRank } : {}), answers };
   };
   const decision = (i: EffectInvocation, choice: ChoiceNeeded, dice: readonly number[], answers: readonly string[]): ActionDecision<string> => {
     const instance = i.action.context.instance!;
@@ -638,7 +740,7 @@ export function createL4ClassFeatHandler(g: StrikeGeometry | undefined): EffectH
     return { event, actorId: instance.actorId, purpose: 'class-feat:' + choice.key, options: choice.options };
   };
   const advance = (state: readonly Combatant[], i: EffectInvocation, dice: number[], answers: string[], random: Parameters<typeof dieRollerFromRandom>[0]) => {
-    const ctx = i.action.context, spec = SPEC_BY_ID.get(ctx.actionId)!, inputs = inputsOf(i, answers);
+    const ctx = i.action.context, spec = SPEC_BY_ID.get(ctx.actionId)!, inputs = inputsOf(state, i, answers);
     const taped = [...dice], live = dieRollerFromRandom(random), rolled = [...dice];
     const roll = (sides: number) => {
       const old = taped.shift();
@@ -658,7 +760,7 @@ export function createL4ClassFeatHandler(g: StrikeGeometry | undefined): EffectH
             type: L4_CLASS_FEAT_EFFECT,
             source: i.action.definition.source,
             entityId: ctx.actorId,
-            data: { actionId: spec.id, ...(inputs.targetId ? { targetId: inputs.targetId } : {}), ...(inputs.mode ? { mode: inputs.mode } : {}), ...(answers.length ? { answers } : {}), dice: rolled },
+            data: { actionId: spec.id, ...(inputs.targetId ? { targetId: inputs.targetId } : {}), ...(inputs.mode ? { mode: inputs.mode } : {}), ...(answers.length ? { answers } : {}), ...(inputs.afterSlotRank === undefined ? {} : { afterSlotRank: inputs.afterSlotRank }), dice: rolled },
           },
         ],
         events: rows.map((row, n): RuleEvent => ({
@@ -684,7 +786,7 @@ export function createL4ClassFeatHandler(g: StrikeGeometry | undefined): EffectH
     const fail = (message: string): RuleIssue[] => [{ code: 'l4-action-unavailable', ruleId: ctx.actionId, message, source }];
     if (!spec) return fail('Unknown class feat action');
     if (spec.target === 'creature' && ctx.targetIds.length !== 1) return fail('Requires one target');
-    const issue = probe(state, ctx.actorId, spec.id, inputsOf(i, [], false), g);
+    const issue = probe(state, ctx.actorId, spec.id, inputsOf(state, i, [], false), g);
     return issue ? fail(issue) : [];
   };
   return {
@@ -698,7 +800,7 @@ export function createL4ClassFeatHandler(g: StrikeGeometry | undefined): EffectH
       const taped = numbers(dice), given = strings(answers);
       // Rebuild the offered options from the recorded dice, then read the answer.
       try {
-        execute(state, i.action.context.actorId, i.action.context.actionId, inputsOf(i, given), g, replayRoll([...taped]));
+        execute(state, i.action.context.actorId, i.action.context.actionId, inputsOf(state, i, given), g, replayRoll([...taped]));
       } catch (e) {
         if (!(e instanceof ChoiceNeeded)) throw e;
         const value = resolveActionDecision(decision(i, e, taped, given), inner, response);

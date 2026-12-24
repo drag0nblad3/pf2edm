@@ -1,3 +1,5 @@
+import {UNSTABLE_EFFECT} from './inventorInnovation';
+import {unstableReady} from './inventorUnstable';
 import type {Combatant,ConditionInstance,WeaponAttack} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,RuleSource} from '../core/contracts';
 import type {NumericModifier} from '../resolution/modifiers';
@@ -39,10 +41,18 @@ export interface StrikeVariant {
  onHit?(attacker:Combatant,critical:boolean,turnOwnerId:string):ConditionInstance[];
  /** Roll the attack twice and keep the better result. */
  rollTwice?:true;
+ /** Reach for this one Strike, when the feat sets it. */
+ reachFt?:number;
+ /** A hit also raises the attacker's shield. */
+ raisesShield?:true;
+ /** An inventor's unstable action: the flat check follows the Strike. */
+ unstable?:true;
+ /** What tells this version from the feat's other one, when the player picks between them. */
+ version?:string;
  /** A condition of the attacker's own that a hit lowers by 1. */
  lowersOwn?:ConditionInstance['name'];
- /** Board key (characterRules combatActionKey) that dispatches this variant. */
- boardKey:string;
+ /** Board key (characterRules combatActionKey) that dispatches this variant; without one, the feat's published id does. */
+ boardKey?:string;
 }
 const unarmed=(w:WeaponAttack)=>w.traits.some(t=>t.trim().toLowerCase()==='unarmed');
 const thrown=(w:WeaponAttack)=>w.isRanged&&w.traits.some(t=>/^thrown\b/i.test(t.trim()));
@@ -120,18 +130,23 @@ export function variantFlatCheckDC(id:string,state:string,dc:number):number{
  return state==='concealed'&&ignores?.concealed?0:state==='hidden'&&dc>5&&ignores?.hiddenDC?ignores.hiddenDC:dc;
 }
 export const variantIgnoresLesserCover=(id:string)=>strikeVariant(id)?.ignores?.lesserCover===true;
-export const strikeVariantByKey=(key:string)=>STRIKE_VARIANTS.find(v=>v.boardKey===key);
-export function strikeVariantIssue(id:string,attacker:Combatant,target:Combatant,weapon:WeaponAttack,mode:string,turnOwnerId:string|undefined):string|undefined{
+/** Every version of the Strike a feat's button offers. */
+export const strikeVariantsOf=(feat:{combatActionKey?:string;publishedFeatSourceId?:string})=>
+ STRIKE_VARIANTS.filter(v=>v.boardKey?v.boardKey===feat.combatActionKey:v.source.id===feat.publishedFeatSourceId);
+export function strikeVariantIssue(id:string,attacker:Combatant,target:Combatant,weapon:WeaponAttack,mode:string,turnOwnerId:string|undefined,paid=false):string|undefined{
  const v=strikeVariant(id);
  if(!v)return;
  if(mode!=='ordinary'||turnOwnerId!==attacker.id)return v.source.name+' is an action on your own turn';
  if(v.flourish&&attacker.flourishUsed)return 'Flourish already used this turn';
+ if(v.traits.includes('press')&&attacker.attacksThisTurn<1)return v.source.name+' needs an earlier attack this turn';
+ if(v.unstable&&!unstableReady(attacker))return 'Your innovation cannot take an unstable action now';
  if(v.oncePerTurn&&attacker.turnSourceUses?.includes(v.source.id))return v.source.name+' was already used this round';
- return v.issue(attacker,target,weapon);
+ // Paying for this Strike moved the record of the action before it.
+ return v.issue(paid?{...attacker,lastActionStrike:attacker.strikeBeforeThisAction}:attacker,target,weapon);
 }
 export const strikeVariantDefinitions:readonly ActionDefinition[]=STRIKE_VARIANTS.map(v=>({id:v.id,source:v.source,automation:'automated',
  traits:{action:v.traits.map(id=>({id}))},costs:[{id:v.id+':action',resource:'actions',amount:v.cost}],target:{min:1,max:1,kind:'creature'},
- effects:[{id:v.id+':resolve',type:'strike.resolve',data:{}}]}));
+ effects:[{id:v.id+':resolve',type:'strike.resolve',data:{}},...(v.unstable?[{id:v.id+':unstable',type:UNSTABLE_EFFECT,data:{}}]:[])]}));
 export function strikeVariantRequest(id:string,actorId:string,actionId:string,targetId:string,weaponId:string,sharedAllyId?:string):ActionRequest{
  return {id,actorId,actionId,targetIds:[targetId],choices:{weaponId,...(sharedAllyId?{sharedAllyId}:{})}};
 }

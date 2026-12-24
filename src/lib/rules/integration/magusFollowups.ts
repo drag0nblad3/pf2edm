@@ -18,7 +18,6 @@ export const MAGUS_FEAT_IDS = {
   burningCascade: 'feats:WtZ5I3ZSERE3hiW0',
   devastatingSpellstrike: 'feats:amPQHO9O86G6AC4P',
   distractingSpellstrike: 'feats:tIeVe9jOmxW7NgCK',
-  runningRecharge: 'feats:Q47qXtK2cevjYUXe',
   studentOfTheStaff: 'feats:3R9l2t1ycN8iwmdU',
 } as const;
 
@@ -180,15 +179,6 @@ export function distractingSpellstrikeFeintBonus(actor: Combatant): { allowed: b
   if (!allowed) return { allowed: false, statusBonus: 0 };
   const statusBonus = activeClassStance(actor) === 'Arcane Cascade' ? arcaneCascadeAmount(actor.level) : 0;
   return { allowed: true, statusBonus };
-}
-
-// --- Running Recharge (L4, 1 action) ---
-export function resolveRunningRecharge(state: readonly Combatant[], actorId: string): Combatant[] | undefined {
-  const actor = state.find((c) => c.id === actorId);
-  if (!actor || !ownsMagus(actor, MAGUS_FEAT_IDS.runningRecharge, 'Running Recharge', 4)) return undefined;
-  const debit = planCombatActionDebit(state, actorId, 1);
-  if (!debit) return undefined;
-  return applyCombatActionDebit(state, debit).map((c) => (c.id === actorId ? { ...c, spellstrikeSpent: false } : c));
 }
 
 // --- Student of the Staff (L4, passive, Twisting Tree) ---

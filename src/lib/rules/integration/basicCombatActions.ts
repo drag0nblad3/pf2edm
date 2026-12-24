@@ -181,6 +181,10 @@ export function pairedActivityRequest(id:string,activity:PairedActivityId,actorI
  return {id,actorId,actionId:pairedActionId(activity),targetIds:[targetId],choices:{weaponIds:[...weaponIds],...(stunningBlows?{stunningBlows:true}:{}),...(stumblingFeint?{stumblingFeint:true}:{})}};
 }
 
+/** Recharging Flurry: a second target when the second Strike goes elsewhere. */
+export function rechargingFlurryRequest(id:string,actorId:string,targetIds:readonly string[],weaponIds:readonly string[]):ActionRequest{
+ return {id,actorId,actionId:pairedActionId('recharging-flurry'),targetIds:[...new Set(targetIds)],choices:{weaponIds:[...weaponIds]}};
+}
 /** Rebounding Toss: one thrown weapon, the first target, then an optional rebound target. */
 export function reboundingTossRequest(id:string,actorId:string,targetId:string,weaponId:string,reboundId?:string):ActionRequest{
  const targets=reboundId?[targetId,reboundId]:[targetId];

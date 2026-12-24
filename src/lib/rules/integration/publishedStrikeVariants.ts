@@ -1,3 +1,5 @@
+import {everstandGrip,isShieldAttachment} from '../../playerRules';
+import {MEGATON_STRIKE,WUKONG_EXTENSION,wieldedInnovation} from './inventorInnovation';
 import type {Combatant,WeaponAttack} from '../../../types/pf2e';
 import {animistApparitions} from '../../animistApparitions';
 import {rangerPreyActive} from '../../playerRules';
@@ -14,16 +16,23 @@ import type {StrikeVariant} from './strikeVariants';
  * numbers come from the feat's own rules and nobody sets anything. A row
  * holds only what the text says and the rules leave out. */
 interface PublishedStrike {
- id:string;name:string;boardKey:string;cost:1|2;traits:readonly string[];
+ id:string;/** The feat that grants it, when it offers more than one Strike. */feat?:string;name:string;boardKey?:string;cost:1|2;traits:readonly string[];
  /** What the text requires of the weapon and target; undefined when met. */
  needs(attacker:Combatant,target:Combatant,weapon:WeaponAttack):string|undefined;
- rest?:Partial<Pick<StrikeVariant,'attacks'|'ignores'|'suppresses'|'weapon'|'onHit'|'rollTwice'|'lowersOwn'>>;
+ rest?:Partial<Pick<StrikeVariant,'attacks'|'ignores'|'suppresses'|'weapon'|'onHit'|'rollTwice'|'lowersOwn'|'damage'|'reachFt'|'raisesShield'|'unstable'|'version'>>;
 }
 const has=(w:WeaponAttack,trait:string)=>w.traits.some(t=>t.trim().toLowerCase()===trait);
 const unarmed=(w:WeaponAttack)=>w.weaponCategory==='unarmed'||has(w,'unarmed');
 const rangedWeapon=(w:WeaponAttack)=>w.isRanged&&!unarmed(w);
 const bow=(w:WeaponAttack)=>w.isRanged&&(w.group==='bow'||w.group==='crossbow');
 const targetIs=(t:Combatant,trait:string)=>!!t.traits?.some(x=>x.trim().toLowerCase()===trait);
+const untilYourNextTurn=(a:Combatant)=>({durationRounds:1,expiresOnId:a.id,expiresAt:'start' as const});
+const megatonWeapon=(a:Combatant,_t:Combatant,w:WeaponAttack)=>a.weaponInnovation?wieldedInnovation(a)?.id===w.id?undefined:'Strike with your weapon innovation':
+ !w.isRanged&&unarmed(w)?undefined:'Strike with a melee unarmed attack';
+const formFollowUp=(a:Combatant,t:Combatant,w:WeaponAttack,types:readonly string[])=>{
+ const last=a.lastActionStrike,used=last&&a.weapons.find(x=>x.id===last.weaponId),deals=(x:WeaponAttack|undefined)=>!!x&&unarmed(x)&&types.includes(x.damageType.toLowerCase());
+ return !a.battleForm?'You must be in a battle form':!last?.hit||last.targetId!==t.id||!deals(used)?'Your last action must be a Strike that dealt '+types.join(' or ')+' damage to this creature':deals(w)?undefined:'Use an unarmed attack that deals '+types.join(' or ')+' damage';
+};
 const rows:readonly PublishedStrike[]=[
  {id:'feats:DGO6kyjw2bQG7dbY',name:'Incredible Aim',boardKey:'incredible_aim',cost:2,traits:['concentrate','fighter'],rest:{ignores:{concealed:true}},
   needs:(_a,_t,w)=>rangedWeapon(w)?undefined:'Incredible Aim is a ranged weapon Strike'},
@@ -49,6 +58,23 @@ const rows:readonly PublishedStrike[]=[
   needs:(a,_t,w)=>w.isRanged?'Piercing Doom is a melee Strike':(a.conditions.find(c=>c.name==='Doomed')?.value??0)<2?'You must be doomed 2 or greater':undefined},
  // The finisher rules (panache, a Precise Strike weapon, the dice, the lost panache) are the shared ones.
  {id:PERFECT_FINISHER,name:'Perfect Finisher',boardKey:'perfect_finisher',cost:1,traits:['finisher','fortune','swashbuckler'],rest:{rollTwice:true},needs:()=>undefined},
+ // A commander's Strikes that open the target to allies.
+ {id:'feats:f0fpsr8ZSNrWlfAt',name:'Set-Up Strike',cost:1,traits:['commander','flourish'],needs:()=>undefined,
+  rest:{onHit:a=>[{name:'Set-Up Strike',sourceId:a.id,nextAttack:{offGuard:true,alliesOf:a.side},...untilYourNextTurn(a)}]}},
+ {id:'feats:3OHdjgDGn4yzMD9b',name:'Guiding Shot',cost:1,traits:['commander','flourish'],needs:(_a,_t,w)=>rangedWeapon(w)?undefined:'Guiding Shot uses a ranged weapon',
+  rest:{onHit:(a,critical)=>[{name:'Guiding Shot',sourceId:a.id,nextAttack:{bonus:critical?2:1},...untilYourNextTurn(a)}]}},
+ {id:'feats:1rbB6bYDqjR4gVTH',name:'Unsteadying Strike',cost:1,traits:['commander','flourish'],needs:(_a,_t,w)=>w.isRanged?'Unsteadying Strike is a melee Strike':undefined,
+  rest:{onHit:a=>[{name:'Unsteadying Strike',sourceId:a.id,maneuverPenalties:{grapple:-2,reposition:-2,shove:-2,disarm:-2},...untilYourNextTurn(a)}]}},
+ // Inventor: the Strike comes from the innovation itself.
+ ...([undefined,'unstable'] as const).map((version):PublishedStrike=>({id:MEGATON_STRIKE+(version?':'+version:''),feat:MEGATON_STRIKE,name:'Megaton Strike',cost:2,traits:version?['inventor','unstable']:['inventor'],needs:megatonWeapon,
+  rest:{version:version?'Unstable: one more damage die, then a flat check':'Megaton Strike',...(version?{unstable:true as const}:{}),damage:a=>({extraDice:(a.level>=18?3:a.level>=10?2:1)+(version?1:0)})}})),
+ {id:WUKONG_EXTENSION,name:'Wukong Extension',cost:1,traits:['inventor','manipulate','unstable'],needs:(a,_t,w)=>w.isRanged||wieldedInnovation(a)?.id!==w.id?'Strike with your melee weapon innovation':undefined,rest:{reachFt:30,unstable:true}},
+ {id:'feats:3y459uK2qfWtS9q4',name:'Everstand Strike',cost:1,traits:['champion','fighter','press'],needs:(a,_t,w)=>!everstandGrip(a)?'Hold your shield in two hands':!isShieldAttachment(w)?'Strike with your shield':undefined,rest:{raisesShield:true}},
+ // Follow-ups in a battle form: the same foe, right after a Strike that hurt it.
+ {id:'feats:OIrBqz2nIdyu5NKR',name:'Brutal Crush',cost:1,traits:['barbarian','druid','mental'],needs:(a,t,w)=>formFollowUp(a,t,w,['bludgeoning']),
+  rest:{onHit:(a,critical)=>[{name:'Stupefied',value:critical?3:2,sourceId:a.id,durationRounds:1,expiresOnId:a.id,expiresAt:'start'}]}},
+ {id:'feats:EDZ1MwbNM9EcdTsh',name:'Rip and Tear',cost:1,traits:['barbarian','druid'],needs:(a,t,w)=>formFollowUp(a,t,w,['piercing','slashing']),
+  rest:{onHit:a=>[{name:'Persistent Damage',damageType:'bleed',damageFormula:a.level>=12?'2d6':'1d6',sourceId:a.id}]}},
 ];
 const slugged=(s:string)=>s.toLowerCase().replace(/['’]/g,'').replace(/[^a-z0-9]+/g,'-');
 const checkOf=(w:WeaponAttack,t:Combatant):OwnedCheck=>({kind:'skill',statistic:'athletics',body:true,weapon:w,weaponDice:w.damageDice,targetTraits:t.traits??[],targetVoidHealing:receivesVoidHealing(t)});
@@ -88,8 +114,9 @@ export function publishedStrikeDamage(id:string,a:Combatant,t:Combatant,w:Weapon
 }
 const owns=(a:Combatant,id:string)=>a.side==='pc'&&!a.masterCombatantId&&!!a.feats?.some(f=>{
  const found=verifiedOwnedRecord(a,f);
- return !!found&&!('code' in found)&&found.id===id&&(f.category==='Class'||f.category==='Archetype');
+ // The inventory lists only feats with rules of their own; the others are known by their published id.
+ return (found?!('code' in found)&&found.id===id:f.publishedFeatSourceId===id&&f.level<=a.level)&&(f.category==='Class'||f.category==='Archetype');
 });
-export const PUBLISHED_STRIKE_VARIANTS:readonly StrikeVariant[]=rows.map(row=>({id:row.id,source:{id:row.id,kind:'feat',name:row.name},cost:row.cost,traits:['attack',...row.traits],flourish:row.traits.includes('flourish'),boardKey:row.boardKey,
-  issue:(a,t,w)=>owns(a,row.id)?row.needs(a,t,w):'Acquired '+row.name+' required',
-  attackModifiers:(a,t,w)=>publishedStrikeAttack(row.id,a,t,w),damage:(a,w,t)=>publishedStrikeDamage(row.id,a,t,w),...row.rest}));
+export const PUBLISHED_STRIKE_VARIANTS:readonly StrikeVariant[]=rows.map(row=>({id:row.id,source:{id:row.feat??row.id,kind:'feat',name:row.name},cost:row.cost,traits:['attack',...row.traits],flourish:row.traits.includes('flourish'),boardKey:row.boardKey,
+  issue:(a,t,w)=>owns(a,row.feat??row.id)?row.needs(a,t,w):'Acquired '+row.name+' required',
+  attackModifiers:(a,t,w)=>publishedStrikeAttack(row.feat??row.id,a,t,w),damage:(a,w,t)=>publishedStrikeDamage(row.feat??row.id,a,t,w),...row.rest}));

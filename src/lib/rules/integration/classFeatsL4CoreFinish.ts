@@ -28,16 +28,12 @@ export const CORE_FINISH_FEAT_SPECS = {
   farabellusFlip: { id: 'feats:PH5b61x3iJSKP3Xi', name: 'Farabellus Flip', level: 4, classes: ['barbarian', 'fighter', 'ranger'] },
   inuredToAlchemy: { id: 'feats:gL7QZsSMldjwE6te', name: 'Inured to Alchemy', level: 4, classes: ['alchemist', 'barbarian', 'fighter'] },
   knockSense: { id: 'feats:gVXefUaMzg7S1vpm', name: 'Knock Sense', level: 4, classes: ['champion', 'fighter'] },
-  everstandStrike: { id: 'feats:3y459uK2qfWtS9q4', name: 'Everstand Strike', level: 4, classes: ['champion', 'fighter'] },
-  brutalCrush: { id: 'feats:OIrBqz2nIdyu5NKR', name: 'Brutal Crush', level: 4, classes: ['barbarian', 'druid'] },
   creatureComforts: { id: 'feats:E6fkmjX6b8Nz5B0y', name: 'Creature Comforts', level: 4, classes: ['barbarian', 'druid'] },
-  ripAndTear: { id: 'feats:EDZ1MwbNM9EcdTsh', name: 'Rip and Tear', level: 4, classes: ['barbarian', 'druid'] },
   splinterFaith: { id: 'feats:dGFQvkDRmyvvf4IQ', name: 'Splinter Faith', level: 1, classes: ['champion', 'cleric'] },
   prayerTouchedWeapon: { id: 'feats:2qR4QAgJVArv63Z2', name: 'Prayer-Touched Weapon', level: 4, classes: ['cleric', 'oracle'] },
   undyingConviction: { id: 'feats:xSYkYRKlSyLzPrH1', name: 'Undying Conviction', level: 4, classes: ['cleric', 'oracle', 'wizard'] },
   inspiringResilience: { id: 'feats:AbsqV1P8OAhChcRl', name: 'Inspiring Resilience', level: 4, classes: ['bard', 'champion'] },
   fanesFourberie: { id: 'feats:80CEAB05TP5ki9iW', name: "Fane's Fourberie", level: 2, classes: ['rogue', 'swashbuckler'] },
-  devrinsDazzlingDiversion: { id: 'feats:woQhda2ZoO1GMYNz', name: "Devrin's Dazzling Diversion", level: 4, classes: ['rogue', 'swashbuckler'] },
   // Investigator (5)
   knownWeaknesses: { id: 'feats:iWvpq3uDZcXvBJj8', name: 'Known Weaknesses', level: 1, classes: ['investigator'] },
   personalizedPoisoning: { id: 'feats:ppKEt8flkNJM7n0r', name: 'Personalized Poisoning', level: 2, classes: ['investigator'] },
@@ -122,16 +118,6 @@ export function settleKnockSenseHit(state: readonly Combatant[], actorId: string
   const ally = state.find((c) => c.id === allyId);
   if (!actor || !ally || ally.side !== actor.side || !hasCondition(ally, 'Confused') || !ownsCoreFinishFeat(actor, 'knockSense')) return [...state];
   return state.map((c) => (c.id === allyId ? { ...c, conditions: c.conditions.filter((cond) => cond.name !== 'Confused') } : c));
-}
-
-export function brutalCrushStupefiedValue(actor: Combatant, degree: DegreeOfSuccess): number {
-  if (!ownsCoreFinishFeat(actor, 'brutalCrush')) return 0;
-  return degree === 'criticalSuccess' ? 3 : degree === 'success' ? 2 : 0;
-}
-
-export function ripAndTearBleedFormula(actor: Combatant): '1d6' | '2d6' | undefined {
-  if (!ownsCoreFinishFeat(actor, 'ripAndTear')) return undefined;
-  return actor.level >= 12 ? '2d6' : '1d6';
 }
 
 export function prayerTouchedWeaponBonus(actor: Combatant, castNonCantripDivineLastAction: boolean): { dice: '1d6'; type: 'vitality' } | undefined {
