@@ -11,12 +11,12 @@ function reviewedSpell(spell:SpellEntry){
     spell.manualOnly||spell.ruleStatus==='custom')return;
  return source;
 }
-export type SpellshapeFeatName='Spiritual Expansion Spell'|'Reach Spell'|'Widen Spell'|'Conceal Spell'|'Nonlethal Spell'|'Energy Ablation'|'Melodious Spell'|'Elemental Defense'|'Vampiric Spell'|'Divine Infusion'|'Snowdrift Spell'|'In Tune'|'Knowledge of Shapes'|'Restorative Strike';
+export type SpellshapeFeatName='Spiritual Expansion Spell'|'Reach Spell'|'Widen Spell'|'Conceal Spell'|'Nonlethal Spell'|'Energy Ablation'|'Melodious Spell'|'Elemental Defense'|'Vampiric Spell'|'Divine Infusion'|'Snowdrift Spell'|'In Tune'|'Knowledge of Shapes'|'Restorative Strike'|'Tender Ministrations';
 export function ownsSpellshape(owner:{level:number;feats?:readonly ImportedFeat[]},name:SpellshapeFeatName){
  const source=lookupCompendiumFeat(name);
  if(!source?.sourceId||!source.t.includes('spellshape')&&name!=='Restorative Strike')return false;
  return owner.feats?.some(f=>f.level>=source.l&&f.level<=owner.level&&normalizeRulesName(f.name)===normalizeRulesName(name)&&
-  (f.category==='Class'||f.category==='Feature')&&
+  (f.category==='Class'||f.category==='Feature'||f.category==='Archetype')&&
   (f.publishedFeatSourceId===source.sourceId||!f.publishedFeatSourceId&&!f.sourceLink&&f.sourceBook===source.src))===true;
 }
 /** Same range calculation for targeting preview and actual cast. A cone/line
@@ -53,7 +53,7 @@ export function applyWidenSpell(spell:SpellEntry):SpellEntry {
   return spell;
 }
 
-export type SpellshapeMode='reach'|'widen'|'conceal'|'nonlethal'|'energy-ablation'|'melodious'|'elemental-defense'|'vampiric-spell'|'divine-infusion'|'snowdrift'|'in-tune'|'restorative-strike'|'reach:known'|'widen:known';
+export type SpellshapeMode='reach'|'widen'|'conceal'|'nonlethal'|'energy-ablation'|'melodious'|'elemental-defense'|'vampiric-spell'|'divine-infusion'|'snowdrift'|'in-tune'|'restorative-strike'|'tender-ministrations'|'reach:known'|'widen:known';
 export function applyConcealSpell(spell:SpellEntry):SpellEntry {
   const source=reviewedSpell(spell);
   if(!source)return spell;

@@ -1,4 +1,4 @@
-import {MONK_STANCES} from '../earlyClassFeatures';
+import {MONK_STANCES,isArchetypeStance} from '../earlyClassFeatures';
 import type { ConditionName, ImportedFeat, WeaponGroup } from '../../types/pf2e';
 import { featFromCompendium, lookupCompendiumFeat } from '../pf2eRulesCompendium';
 import { loadResolvedRulesCache } from './resolvedCache';
@@ -106,6 +106,10 @@ function classifyFeatDisplay(
   if(stance){
     const source=lookupCompendiumFeat(name),attack=stance[1].attack!;
     return {id,name,category,level,extra,actions:1,summary:`Enter stance to use ${attack.name} (1d${attack.die} ${attack.damageType}); see stance rules for additional benefits.`,rulesText:source?.d,traits:source?.t,prerequisites:source?.pre,sourceBook:source?.src,combatActionKey:'class_stance',ruleStatus:'resolved'};
+  }
+  if((category==='Class'||category==='Archetype')&&isArchetypeStance(name)){
+    const source=lookupCompendiumFeat(name);
+    return {id,name,category,level,extra,actions:1,summary:name==='Golden Erinys Stance'?"Stance: fury's fang Strikes (1d6 P, agile, backstabber, finesse, forceful); critical melee piercing Strikes leave the target sickened 1.":'Stance: +1 fire damage on your first unarmed or knuckle duster Strike each turn; a critical Shove pushes 5 feet farther.',rulesText:source?.d,traits:source?.t,prerequisites:source?.pre,sourceBook:source?.src,combatActionKey:'class_stance',ruleStatus:'resolved'};
   }
   if(category==='Class'&&['wolf drag','one-inch punch','tiger slash','gorilla pound'].includes(norm)){
     const source=lookupCompendiumFeat(name);
@@ -250,6 +254,7 @@ function classifyFeatDisplay(
     'restorative strike': { actions: 2, summary: 'Heal yourself with a 1-action Heal or Harm that has no manipulate trait, then make a melee Strike (+1 status with your deity’s favored weapon). On a hit, a second willing creature next to the target regains the same Hit Points.', combatActionKey: 'restorative_strike' },
     'divine infusion': { actions: 1, summary: 'Spellshape: the one creature your next Heal or Harm restores deals an extra 1d6 vitality (heal) or void (harm) damage with melee Strikes until the end of its next turn; 2d6 at spell rank 5, 3d6 at rank 8.', combatActionKey: 'divine_infusion' },
     'snowdrift spell': { actions: 1, summary: 'Spellshape: your next air, water or cold spell buries the ground under and around one creature it affects in snow: difficult terrain until your next turn starts.', combatActionKey: 'snowdrift_spell' },
+    'tender ministrations': { actions: 1, summary: 'Spellshape: your next non-cantrip spell on a single creature also lowers its frightened value by 1.', combatActionKey: 'tender_ministrations' },
     'in tune': { actions: 1, summary: 'Spellshape: the emanation of your next composition spreads from a willing ally within 60 feet instead of you.', combatActionKey: 'in_tune' },
     'elemental defense': { actions: 1, summary: 'Spellshape: your next spell with an element trait gives you resistance to that element equal to twice its rank until your next turn starts.', combatActionKey: 'elemental_defense' },
     'vampiric spell': { actions: 1, summary: 'Spellshape: your next damaging spell gives you temporary Hit Points equal to half the damage its most damaged creature takes.', combatActionKey: 'vampiric_spell' },

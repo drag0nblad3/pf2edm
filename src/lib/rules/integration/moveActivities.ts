@@ -24,6 +24,9 @@ import { runSequentialActivity, type SequentialContinuation } from './sequential
 import { LONG_JUMP, runUpJumpCells } from './runUpJump';
 import { DIRTY_TRICK, ownsDirtyTrick } from './socialSkillActions';
 import { createStrikeWindows } from './strikeWindows';
+import { projectAdjacentSwap } from './delegatedTacticMovement';
+import { isLiving } from '../../spellEffects';
+import { stanceStrikeProblem } from '../../earlyClassFeatures';
 
 /** Class feats that are one move plus one attack, as data. The move, the
  * Strike and the skill action are the ordinary registered ones; a row only
@@ -43,7 +46,11 @@ export interface MoveActivity {
   traits: readonly string[];
   moves: readonly { kind: MoveKind; label: string }[];
   /** What follows. A maneuver happens at any one square of the move. */
-  then: { kind: 'strike'; unarmed?: true; adjacent?: true } | { kind: 'maneuver' } | { kind: 'nothing' };
+  then: { kind: 'strike'; unarmed?: true; adjacent?: true; melee?: true } | { kind: 'maneuver' } | { kind: 'nothing' }
+    /** Where the move ends: a Grapple of a living creature and, if it holds, a jaws Strike. */
+    | { kind: 'grapple-bite' };
+  /** You must end next to an ally, and trade places before what follows. */
+  swaps?: true;
   /** The jump covers a set distance, or more than usual. */
   leap?: { setFt?: number; bonusFt?: number };
   /** No reactions to the move, and foes' spaces don't stop it. */
@@ -88,6 +95,12 @@ export const MOVE_ACTIVITIES: readonly MoveActivity[] = [
   { id: 'feats:VP2CWUTZ9Edg82uz', name: 'Swift Leap', classes: [], level: 4, cost: 1, traits: ['archetype'],
     moves: [{ kind: 'leap', label: 'Leap' }], then: { kind: 'nothing' }, unprovoked: true,
     text: 'Leap without triggering reactions.' },
+  { id: 'feats:wnV0H8GB0FlpdCGo', name: 'Interpose', classes: [], level: 4, cost: 2, traits: ['archetype', 'flourish'],
+    moves: [{ kind: 'stride', label: 'Stride' }], then: { kind: 'strike', melee: true }, swaps: true,
+    text: 'Stride next to an ally and trade places with them, then you may make a melee Strike.' },
+  { id: 'feats:qpoE2KhsPbF1ZDsx', name: 'Ravenous Charge', classes: [], level: 4, cost: 2, traits: ['archetype'],
+    moves: [{ kind: 'stride', label: 'Stride' }], then: { kind: 'grapple-bite' },
+    text: 'Stride, then you may Grapple a living creature in reach. If that succeeds, Strike it with your jaws.' },
 ];
 export const moveActivity = (id: string) => MOVE_ACTIVITIES.find((a) => a.id === id);
 export const ownsMoveActivity = (a: Combatant, row: MoveActivity) => row.classes.length === 0 ? ownsPublishedFeat(a, row.feat ?? row.id) : row.classes.some((c) => acquiredClassFeat(a, c, (row.featName ?? row.name).toLowerCase(), row.level));
@@ -106,12 +119,28 @@ export type MoveActivitySelection = {
   maneuver?: { targetId: string; actionId: string };
   /** The firearm that goes off. */
   firearmId?: string;
+  /** The ally you trade places with. */
+  swapWithId?: string;
 };
 type Move = Extract<GroundPlan, { route: 'resolver' }>;
 type Plan = { ok: false; reason: string } | { ok: true; moves: (Move | undefined)[]; projected: Combatant[] };
 const point = (key: string): Point => { const [x, y] = key.split(',').map(Number); return { x, y }; };
 const no = (reason: string) => ({ ok: false as const, reason });
 const json = (x: unknown) => JSON.stringify(x);
+const GRAPPLE = 'basic:grapple';
+const SWAP = 'activity.move-swap';
+const jaws = (a: Combatant | undefined) => a?.weapons.find((w) => !w.isRanged && /\bjaws\b/i.test(w.name) && !strikeStance(a, w));
+const strikeStance = (a: Combatant, w: Combatant['weapons'][number]) => !!w.requiresStance && stanceStrikeProblem(a, w);
+const holds = (a: Combatant, t: Combatant) => t.conditions.some((c) => (c.name === 'Grabbed' || c.name === 'Restrained') && c.sourceId === a.id);
+/** Creatures you could Grapple where this route ends. */
+export function graspable(state: readonly Combatant[], s: MoveActivitySelection, g: GroundGeometry): Combatant[] {
+  const plan = planMoveActivity(state, { ...s, at: undefined, maneuver: undefined }, g), actor = plan.ok ? plan.projected.find((c) => c.id === s.actorId) : undefined;
+  return plan.ok && actor ? plan.projected.filter((t) => t.side !== actor.side && !t.defeated && !maneuverIssue(plan.projected, { ...s, maneuver: { targetId: t.id, actionId: GRAPPLE } })) : [];
+}
+/** Allies you could trade places with where this route ends. */
+export function swapPartners(state: readonly Combatant[], s: MoveActivitySelection, g: GroundGeometry): Combatant[] {
+  return state.filter((c) => c.id !== s.actorId && planMoveActivity(state, { ...s, strike: undefined, swapWithId: c.id }, g).ok);
+}
 export const MANEUVERS = [{ actionId: 'basic:trip', label: 'Trip' }, { actionId: DIRTY_TRICK, label: 'Dirty Trick' }] as const;
 
 /** Foes whose spaces a route enters, in order. */
@@ -153,6 +182,7 @@ export function moveActivityRoutes(from: readonly Combatant[], actorId: string, 
 function strikeIssue(state: readonly Combatant[], s: MoveActivitySelection, row: MoveActivity, g: GroundGeometry): string | undefined {
   const a = state.find((c) => c.id === s.actorId), t = state.find((c) => c.id === s.strike?.targetId), w = a?.weapons.find((x) => x.id === s.strike?.weaponId);
   if (row.then.kind !== 'strike' || !a || !t || !w || !g.strike || a.finisherUsed) return 'Strike unavailable';
+  if (row.then.melee && w.isRanged) return `${row.name} is a melee Strike`;
   if (row.then.unarmed && (w.isRanged || !w.traits.some((x) => x.trim().toLowerCase() === 'unarmed'))) return `${row.name} uses an unarmed attack`;
   if (row.then.adjacent && creatureDistanceFt(a, t) > 5) return 'You must land adjacent to the foe';
   return strikePilotIssues(state, a.id, t.id, w.id, g.strike, 'subordinate', 0, false, STRIKE, true).join('; ') || undefined;
@@ -176,7 +206,7 @@ export function planMoveActivity(state: readonly Combatant[], s: MoveActivitySel
   if (!row.moves.some((m) => m.kind === s.move) || s.path.length < 2 || s.path[0] !== tileKey(actor.x, actor.y)) return no('Choose where to move');
   if (row.fires ? !activityFirearms(actor).some((w) => w.id === s.firearmId) : s.firearmId !== undefined) return no('You need a loaded firearm');
   if (row.traits.includes('unstable') && !unstableBinding(state, actor, g.strike.turnOwnerId)) return no('Your innovation is not working');
-  if (row.then.kind === 'nothing' ? s.strike || s.maneuver || s.at !== undefined : row.then.kind === 'strike' ? s.maneuver || s.at !== undefined : s.strike || !s.maneuver !== (s.at === undefined)) return no('Invalid follow-up');
+  if (row.then.kind === 'nothing' ? s.strike || s.maneuver || s.at !== undefined : row.then.kind === 'strike' ? s.maneuver || s.at !== undefined : row.then.kind === 'grapple-bite' ? s.strike || !s.maneuver !== (s.at === undefined) || s.maneuver && (s.at !== s.path.length - 1 || s.maneuver.actionId !== GRAPPLE) : s.strike || !s.maneuver !== (s.at === undefined)) return no('Invalid follow-up');
   const route = moveActivityRoutes(state, actor.id, s.move, g, row).find((r) => json(r.path) === json(s.path));
   if (!route) return no('That route is not reachable');
   let projected = row.ghostly || row.leap ? ridden(state, actor.id, row) : passing(state, actor.id, route.foes.map((c) => c.id));
@@ -198,13 +228,31 @@ export function planMoveActivity(state: readonly Combatant[], s: MoveActivitySel
     if (move) projected = projectGroundMove(projected, actor.id, move, g);
   }
   projected = passing(projected, actor.id);
+  if (!row.swaps !== (s.swapWithId === undefined)) return no(row.swaps ? 'Choose the ally you trade places with' : 'Invalid follow-up');
+  if (s.swapWithId !== undefined) {
+    const swapped = tradePlaces(projected, s, g);
+    if (!swapped) return no('You must end next to an ally you can trade places with');
+    projected = swapped;
+  }
   // With a check still to roll, the end of the Stride is not known: the Strike is tested again there.
   const issue = s.strike && !route.foes.length ? strikeIssue(projected, s, row, g) : undefined;
   return issue ? no(issue) : { ok: true, moves, projected };
 }
+function tradePlaces(state: readonly Combatant[], s: MoveActivitySelection, g: GroundGeometry): Combatant[] | undefined {
+  const actor = state.find((c) => c.id === s.actorId), ally = state.find((c) => c.id === s.swapWithId);
+  if (!actor || !ally || !g.strike || ally.side !== actor.side || ally.defeated || ally.id === actor.id || creatureDistanceFt(actor, ally) > 5) return undefined;
+  return projectAdjacentSwap(state, actor.id, ally.id, g.strike) ?? undefined;
+}
 function maneuverIssue(state: readonly Combatant[], s: MoveActivitySelection): string | undefined {
   const a = state.find((c) => c.id === s.actorId), t = state.find((c) => c.id === s.maneuver?.targetId);
   if (!a || !t || t.side === a.side || t.defeated) return 'Choose an opponent';
+  if (s.maneuver!.actionId === GRAPPLE) {
+    const bite = jaws(a);
+    if (!bite) return 'You need a jaws attack';
+    if (!isLiving(t)) return 'The creature must be living';
+    if (creatureDistanceFt(a, t) > (bite.reachFt ?? 5)) return 'The creature is out of reach';
+    return a.finisherUsed || combatActionRestrictions(a, { id: 'grapple', traits: ['attack'] }).length ? 'You cannot make that attack now' : undefined;
+  }
   if (!MANEUVERS.some((m) => m.actionId === s.maneuver!.actionId) || s.maneuver!.actionId === DIRTY_TRICK && !ownsDirtyTrick(a)) return 'Choose Trip, or Dirty Trick if you have it';
   if (a.finisherUsed || combatActionRestrictions(a, { id: s.maneuver!.actionId, traits: ['attack'] }).length) return 'You cannot make that attack now';
   return undefined;
@@ -221,7 +269,7 @@ export function moveActivityStrikes(state: readonly Combatant[], s: MoveActivity
 export function moveActivityRequest(id: string, s: MoveActivitySelection): ActionRequest {
   const target = s.strike?.targetId ?? s.maneuver?.targetId;
   return { id, actorId: s.actorId, actionId: s.actionId, targetIds: target ? [target] : [],
-    choices: { moveActivity: { move: s.move, path: s.path, ...(s.at === undefined ? {} : { at: s.at }), ...(s.strike ? { weaponId: s.strike.weaponId } : {}), ...(s.maneuver ? { maneuver: s.maneuver.actionId } : {}), ...(s.firearmId ? { firearmId: s.firearmId } : {}) } } };
+    choices: { moveActivity: { move: s.move, path: s.path, ...(s.at === undefined ? {} : { at: s.at }), ...(s.strike ? { weaponId: s.strike.weaponId } : {}), ...(s.maneuver ? { maneuver: s.maneuver.actionId } : {}), ...(s.firearmId ? { firearmId: s.firearmId } : {}), ...(s.swapWithId ? { swapWithId: s.swapWithId } : {}) } } };
 }
 
 export const BARREL_CHANGE = 'activity.barrel';
@@ -232,8 +280,13 @@ export function applyBarrelChange(state: readonly Combatant[], change: StateChan
 }
 /** What the feat does besides moving you, before (`start`) and after the move. */
 export const MOVE_RIDER = 'activity.move-rider';
-export function applyMoveRider(state: readonly Combatant[], change: StateChange): Combatant[] {
+export function applyMoveRider(state: readonly Combatant[], change: StateChange, g?: GroundGeometry): Combatant[] {
   const { actionId, phase, firearmId } = change.data, row = typeof actionId === 'string' ? moveActivity(actionId) : undefined, actor = state.find((c) => c.id === change.entityId);
+  if (phase === 'swap' && row?.swaps && actor && g && typeof change.data.swapWithId === 'string') {
+    const swapped = tradePlaces(state, { actorId: actor.id, actionId: row.id, move: 'stride', path: [], swapWithId: change.data.swapWithId }, g);
+    if (!swapped) throw Error('Invalid Interpose receipt');
+    return swapped;
+  }
   if (!row || !actor || (phase !== 'start' && phase !== 'end')) throw Error('Invalid move activity rider');
   if (phase === 'end') return passing(state, actor.id).map((c) => { if (c.id !== actor.id) return c; const { activityLeap: _, ...rest } = c; return rest; });
   return ridden(state, actor.id, row).map((c) => c.id !== actor.id ? c : { ...c, ...(row.recharges ? { spellstrikeSpent: false } : {}), ...(row.fires ? { weapons: c.weapons.map((w) => (w.id === firearmId && w.reload > 0 ? { ...w, loaded: false } : w)) } : {}) });
@@ -250,15 +303,15 @@ export function createMoveActivityHandler(g: GroundGeometry | undefined, mutate:
     if (f.at !== undefined && (!Number.isSafeInteger(f.at) || Number(f.at) < 0 || Number(f.at) >= f.path.length)) return;
     return { actorId: c.actorId, actionId: i.action.definition.id, move: f.move as MoveKind, path: f.path as string[], ...(f.at === undefined ? {} : { at: Number(f.at) }),
       ...(targetId && typeof f.weaponId === 'string' ? { strike: { targetId, weaponId: f.weaponId } } : {}),
-      ...(targetId && typeof f.maneuver === 'string' ? { maneuver: { targetId, actionId: f.maneuver } } : {}), ...(typeof f.firearmId === 'string' ? { firearmId: f.firearmId } : {}) };
+      ...(targetId && typeof f.maneuver === 'string' ? { maneuver: { targetId, actionId: f.maneuver } } : {}), ...(typeof f.firearmId === 'string' ? { firearmId: f.firearmId } : {}), ...(typeof f.swapWithId === 'string' ? { swapWithId: f.swapWithId } : {}) };
   };
   const issue = (state: readonly Combatant[], i: EffectInvocation): string | undefined => {
     const s = select(i), p = s ? planMoveActivity(state, s, g) : no('Choose where to move');
     return p.ok ? undefined : p.reason;
   };
-  const steps = (s: MoveActivitySelection) => moveActivity(s.actionId)?.then.kind === 'nothing' ? ['move'] : s.maneuver ? ['move', 'maneuver', 'move'] : ['move', 'strike'];
+  const steps = (s: MoveActivitySelection) => moveActivity(s.actionId)?.then.kind === 'nothing' ? ['move'] : moveActivity(s.actionId)?.then.kind === 'grapple-bite' ? ['move', 'maneuver', 'bite'] : s.swapWithId ? ['move', 'swap', 'strike'] : s.maneuver ? ['move', 'maneuver', 'move'] : ['move', 'strike'];
   const program = (s: MoveActivitySelection) => ({ id: s.actionId, mapTiming: 'sequential' as const,
-    steps: steps(s).map((step) => ({ actionId: step === 'strike' ? STRIKE : step === 'maneuver' ? s.maneuver!.actionId : s.move === 'leap' ? 'basic:leap' : s.move === 'long-jump' ? LONG_JUMP : s.move === 'step' ? 'basic:step' : 'basic:stride', optional: true })) });
+    steps: steps(s).map((step) => ({ actionId: step === 'strike' || step === 'bite' ? STRIKE : step === 'swap' ? SWAP : step === 'maneuver' ? s.maneuver?.actionId ?? GRAPPLE : s.move === 'leap' ? 'basic:leap' : s.move === 'long-jump' ? LONG_JUMP : s.move === 'step' ? 'basic:step' : 'basic:stride', optional: true })) });
   function run(state: readonly Combatant[], i: EffectInvocation, saved: Saved, random: RandomSource, response?: ReactionDecision): EventResolution {
     const parent = i.action.context.instance, s = select(i), row = s && moveActivity(s.actionId);
     if (!parent || !s || !row || !g?.strike || !windows || saved.activity.instanceId !== parent.id || json(s) !== json(saved.selection) || json(saved.activity.plan) !== json(program(s))) throw Error('Invalid move activity continuation');
@@ -301,6 +354,12 @@ export function createMoveActivityHandler(g: GroundGeometry | undefined, mutate:
       prepare(working, _saved, index) {
         const step = steps(s)[index];
         if (step === 'strike') return !s.strike || strikeIssue(working, s, row, g) ? 'skip' : 'ready';
+        if (step === 'swap') return tradePlaces(working, s, g) ? 'ready' : 'interrupt';
+        if (step === 'bite') {
+          const a = working.find((c) => c.id === s.actorId), t = working.find((c) => c.id === s.maneuver?.targetId), bite = jaws(a);
+          return a && t && bite && !a.finisherUsed && holds(a, t) && !t.defeated && !strikePilotIssues(working, a.id, t.id, bite.id, g.strike!, 'subordinate', 0, false, STRIKE, true).length ? 'ready' : 'skip';
+        }
+        if (step === 'maneuver' && !s.maneuver) return 'skip';
         if (step === 'maneuver') return effects.effectSupport!(working, invocation(json([parent.id, index]), index).action).length ? 'skip' : 'ready';
         if (s.move === 'long-jump') return 'ready';
         const part = s.move === 'barrel' ? (saved.route.length > 1 ? saved.route : undefined) : halves(s)[index === 0 ? 0 : 1];
@@ -314,15 +373,16 @@ export function createMoveActivityHandler(g: GroundGeometry | undefined, mutate:
       },
       begin(working, _saved, index, id, rng) {
         const step = steps(s)[index];
-        if (step === 'strike') {
+        if (step === 'swap') return { status: 'continue', changes: [{ id: parent.id + ':rider-swap', type: MOVE_RIDER, entityId: s.actorId, source, data: { actionId: row.id, phase: 'swap', swapWithId: s.swapWithId! } }], events: [], trace: [] };
+        if (step === 'strike' || step === 'bite') {
           const instance: ActionInstance = { id, rootId: parent.rootId, parentId: parent.id, actorId: s.actorId, actionId: STRIKE, mode: 'subordinate' };
-          return windows.begin(working, i.action, { instance, ...s.strike!, activity: { map: working.find((c) => c.id === s.actorId)!.attacksThisTurn, deferMap: false, penalty: 0, collectDamage: false } }, rng);
+          return windows.begin(working, i.action, { instance, ...(step === 'bite' ? { targetId: s.maneuver!.targetId, weaponId: jaws(working.find((c) => c.id === s.actorId))!.id } : s.strike!), activity: { map: working.find((c) => c.id === s.actorId)!.attacksThisTurn, deferMap: false, penalty: 0, collectDamage: false } }, rng);
         }
         return step === 'maneuver' || s.move === 'long-jump' ? effects.resolvePhased!(working, invocation(id, index).action, rng) : movement.begin(working, invocation(id, index), rng);
       },
       resume(working, _saved, index, id, continuation, decision, rng) {
         const step = steps(s)[index];
-        if (step === 'strike') return windows.resume(working, i.action, continuation, decision, rng);
+        if (step === 'strike' || step === 'bite') return windows.resume(working, i.action, continuation, decision, rng);
         return step === 'maneuver' || s.move === 'long-jump' ? effects.resumeResolution!(working, invocation(id, index).action, continuation, decision, rng)
           : movement.resume!(working, invocation(id, index), continuation, decision, rng);
       },
