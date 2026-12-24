@@ -19,7 +19,7 @@ if(!check)fs.mkdirSync(output,{recursive:true});
 const records=new Map(packs.map(p=>[p,[]])),innate=[];
 for(const r of current){
  const source=byId.get(r.id);
- if(!source||source.name!==r.name||source.license!=='ORC'||source.type!=='npc')throw Error('Creature source mismatch '+r.id);
+ if(!source||source.name!==r.name||source.license!==r.license||source.type!=='npc')throw Error('Creature source mismatch '+r.id);
  const facts=creatureFacts(source);
  if(!['str','dex','con','int','wis','cha'].every(k=>Number.isFinite(facts.attributes[k])))throw Error('Missing creature ability modifier '+r.id);
  if(Number.isFinite(r.intelligenceMod)&&r.intelligenceMod!==facts.attributes.int)throw Error('Creature Intelligence drift '+r.id);

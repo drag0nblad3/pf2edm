@@ -54,7 +54,7 @@ export default defineConfig(() => {
           // silently downloading hundreds of MB over cellular connections.
           globPatterns: ['**/*.{js,css,html,ico,svg,woff,woff2,webmanifest}', 'pwa-*.png', 'apple-touch-icon.png'],
           cleanupOutdatedCaches: true,
-          maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
+          maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
           navigateFallbackDenylist: [/\/api\//, /\/creature-browser(?:\/|$)/],
           runtimeCaching: [
             {

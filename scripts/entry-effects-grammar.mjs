@@ -95,7 +95,7 @@ export function parseItemEffects(text,{flavor=[],unplayed:reviewed=[]}={}){
  const mutagen=reviewed.length?undefined:parseMutagen(text,flavor);
  if(mutagen)return {effects:[{id:'mutagen',type:'item.mutagen',data:{target:'drinker',...mutagen}}],unplayed:[]};
  const whole=flavor.length||reviewed.length?undefined:coatingEffects(normal(text));
- if(whole)return {effects:whole,unplayed:[]};
+ if(whole)return {effects:whole.filter(e=>!e.unplayed),unplayed:whole.flatMap(e=>e.unplayed??[])};
  const unused=new Set([...flavor,...reviewed]),effects=[],unplayed=[];
  const keep=part=>part.unplayed?unplayed.push(part.unplayed):effects.push(part);
  for(const sentence of sentences(text)){

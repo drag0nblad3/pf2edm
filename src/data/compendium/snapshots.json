@@ -33,8 +33,8 @@
       "upstreamRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7"
     },
     "equipment.json": {
-      "count": 4274,
-      "sha256": "157f661c8f4a1faf7f3ab4855a3dce28cc250cd4caf8f00079b693129df089ac",
+      "count": 5924,
+      "sha256": "82b5a1832054b27fea9ef5771111c013e82686700c279751efdd483626263fcd",
       "upstreamRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7"
     }
   }

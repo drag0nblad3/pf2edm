@@ -92,3 +92,16 @@ The grants omitted while these were DNI are back (2026-12-22): Voice of Nature o
 ## 2026-12-22 — Rare worn items within normal scope are allowed
 
 User-directed. Rare content stays DNI by default, but 38 rare worn items with ordinary bonuses are listed in `rareAllowed`. Rare items stay DNI when they are cursed, intelligent, or only work under a story requirement the game does not track; seven are recorded with that reason.
+
+## 2026-12-24 — OGL content is allowed unless ORC content replaces or contradicts it
+
+User-directed: "allow OGL content globally where it does not conflict or get replaced by ORC content." This ends the ORC-only equipment catalog. The rule is the license and the two lists in `scripts/equipment-admission.mjs`:
+
+- **Replaced:** 62 OGL items whose effect an ORC item took over, each paired with that item. Foundry's Remaster Changes journal names some; the rest were matched by text.
+- **Removed rule:** 17 OGL items that cannot work without alignment or the old spell schools.
+
+A leftover drawback, name or trait from the old rules does not exclude an item. The "remastered" flag is no longer required to craft, buy formulas for, or choose an item, or to learn a spell, retrain or take a bonus skill feat. Learn a Spell leaves out ten spells that ORC spells replaced (`src/lib/compendium/legacySpells.ts`). DNI, including rare by default, applies to OGL content as before.
+
+Admission is the end of the OGL work for now (user, same day): automating OGL-only content comes after all eligible ORC content.
+
+Creatures: the generator accepts either license, but its three source books are all ORC, so the roster is unchanged. Adding older bestiaries is a separate choice of books.

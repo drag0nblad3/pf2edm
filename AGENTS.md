@@ -16,7 +16,7 @@ Never load generated compendiums, whole diffs, archives, or giant JSON registrie
 
 ## 2. Stage 1 execution order
 - Follow the [tracker](docs/ENGINE_CONSOLIDATION_TRACKER.md) in order. Check main and open PRs, take one unblocked slice and update its metrics, evidence, retirement ledger and handoff every PR. Report exact census and deletion deltas.
-- Use only manifest-pinned `data/pf2e-source` and stable IDs. See the [data map](docs/FOUNDRY_DATA_MAP.md). Rebuild compiled IR via the offline compiler and verify via schema + headless fuzzer + census before replacing outputs.
+- Use only manifest-pinned `data/pf2e-source` and stable IDs. ORC and OGL content are both eligible; ORC wins where it replaces or contradicts OGL (`scripts/equipment-admission.mjs`; user, 2026-12-24). See the [data map](docs/FOUNDRY_DATA_MAP.md). Rebuild compiled IR via the offline compiler and verify via schema + headless fuzzer + census before replacing outputs.
 - Apply DNI first, including rare defaults. Empty rules never prove completeness. Queue eligible mechanical prose as uncompiled and preserve partial clauses. No GM fallback. Preserve Pathbuilder 2e import, RAW stacking, degrees and ownership. Gameplay stays offline. Run affected tests, lint, `node scripts/check-no-live-ai.mjs` and `bun run census` each slice.
 
 ## 3. Content suitability gate — DNI (Do Not Implement)

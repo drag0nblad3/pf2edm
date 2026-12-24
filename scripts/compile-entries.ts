@@ -648,29 +648,32 @@ function deliversVenom(e:CompiledEntry,exposed:ReadonlySet<string>):boolean{
  * full and that has its own live owner, and every item in the
  * equipment catalog whose use did. */
 /** A spell that an item casts needs the item's own statistic. An innate cantrip
- * whose attack or save needs one its text never gives stays unplayed. */
-const spellRows=new Map((Object.values(spellCatalog) as unknown as readonly {n:string;t:string[];sv?:string;fo?:number}[]).map(s=>[s.n,s]));
+ * whose attack or save needs one its text never gives stays unplayed, and so
+ * does one that takes longer than a turn to cast. */
+const spellRows=new Map((Object.values(spellCatalog) as unknown as readonly {n:string;a:string;t:string[];sv?:string;fo?:number}[]).map(s=>[s.n,s]));
 const castable=(a:ActionDefinition)=>a.effects.every(f=>{
  const s=f.type==='item.spell'?spellRows.get(String(f.data.spell)):undefined;
   // An item sets no rank for a focus spell, which has none of its own.
- return f.type!=='item.spell'||!!s&&!(s.fo&&f.data.rank===undefined)&&(f.data.innate?!s.t.includes('attack')&&!s.sv:!s.t.includes('attack')||f.data.attack!==undefined);
+ return f.type!=='item.spell'||!!s&&!(s.fo&&f.data.rank===undefined)&&(f.data.innate?/^[123]$/.test(s.a)&&!s.t.includes('attack')&&!s.sv:!s.t.includes('attack')||f.data.attack!==undefined);
 });
 const wornLive=new Set<string>(wornSelectors),wornKinds=new Set(['Resistance','BaseSpeed','DexterityModifierCap',ignoresBombCover,bombSplashOnFailure,afterItemSpell]);
+/** In the catalog, and not both held and invested, which no live owner tracks. */
+const usableItem=(e:CompiledEntry)=>carried.has(e.sourceId)&&!(e.worn?.invested&&/^held-/.test(e.worn.usage));
 /** A worn item plays its constant bonuses, Speeds and resistances, and the
  * activations read whole. Everything else it does stays
  * listed, so it is never mistaken for a complete item. */
 function runtimeWorn(e:CompiledEntry):CompiledEntry{
  const played=(r:RuleElement)=>wornKinds.has(r.type)||r.type!=='AdjustDegreeOfSuccess'&&(wornLive.has(String(r.data.selector))||isLoreSelector(String(r.data.selector))),other=e.rules.filter(r=>!played(r));
- const actions=carried.has(e.sourceId)?e.actions.filter(castable):[],idle=e.actions.filter(a=>!actions.includes(a)),kept=new Set(actions.map(a=>a.id));
+ const actions=usableItem(e)?e.actions.filter(castable):[],idle=e.actions.filter(a=>!actions.includes(a)),kept=new Set(actions.map(a=>a.id));
  return {...e,status:'partial',rules:e.rules.filter(played),actions,triggers:e.triggers.filter(t=>kept.has(t.actionId)),resources:e.resources.filter(r=>actions.some(a=>a.costs.some(c=>c.resource===r.id))),
-  unresolvedClauses:[...e.unresolvedClauses.filter(c=>/^(?:Rule |Excluded clause)/.test(c)||isUnplayedClause(c)),...idle.map(a=>notPlayed+a.source.name+(carried.has(e.sourceId)?' needs a spell attack or DC that the item never states.':' belongs to an item the game does not stock.')),...other.map(r=>'Rule '+/\/rule:(\d+)/.exec(r.id)![1]+' not applied while worn: '+(r.data.selector??r.type+' '+r.data.type)),'Remaining text not compiled']};
+  unresolvedClauses:[...e.unresolvedClauses.filter(c=>/^(?:Rule |Excluded clause)/.test(c)||isUnplayedClause(c)),...idle.map(a=>notPlayed+a.source.name+(!carried.has(e.sourceId)?' belongs to an item the game does not stock.':usableItem(e)?' needs a spell attack or DC that the item never states, or longer than a turn.':' needs an item that is both held and invested.')),...other.map(r=>'Rule '+/\/rule:(\d+)/.exec(r.id)![1]+' not applied while worn: '+(r.data.selector??r.type+' '+r.data.type)),'Remaining text not compiled']};
 }
 export function runtimeEntries(entries:readonly CompiledEntry[]):CompiledEntry[]{
  // Without its live disease, an activity would silently leave half its text out.
  const venoms=new Set(entries.filter(e=>e.actions[0]?.effects[0]?.type==='affliction.expose').map(e=>e.sourceId));
  const carries=(e:CompiledEntry)=>{const id=exposureOf(e);return id===undefined||venoms.has(id)||publishedAfflictionByItem(id)?.review.definition.kind==='disease';};
  const exposed=new Set(entries.filter(savesOnTurn).map(exposureOf).filter(id=>id!==undefined));
- return entries.flatMap(e=>e.worn?spellheartUsage(e.worn.usage)&&!carried.has(e.sourceId)?[]:playsWhileWorn(e)||e.actions.some(castable)&&carried.has(e.sourceId)?[runtimeWorn(e)]:[]:playsConstantly(e)||playsFromUse(e,exposed)&&carries(e)?[e]:[]);
+ return entries.flatMap(e=>e.worn?spellheartUsage(e.worn.usage)&&!carried.has(e.sourceId)?[]:playsWhileWorn(e)||e.actions.some(castable)&&usableItem(e)?[runtimeWorn(e)]:[]:playsConstantly(e)||playsFromUse(e,exposed)&&carries(e)?[e]:[]);
 }
 /** A creature's constant ability, for a creature the game can place. */
 export const playsConstantly=(e:CompiledEntry)=>!e.actions.length&&e.rules.some(r=>r.id.startsWith(e.sourceId+'/constant:'))&&placed.has(e.sourceId.split('/item:')[0]);
