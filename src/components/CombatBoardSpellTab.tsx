@@ -103,6 +103,8 @@ export function CombatBoardSpellTab({context}: {context:TacticalBoardViewContext
                                     ? `Wand · ${opt.remaining?opt.usable?'1 today':'Draw first':'Used today'}`
                                     : opt.kind === 'item'
                                     ? `Item · Activate ${opt.spell.itemActivation?.activationName ?? ''}`
+                                    : opt.kind === 'repeat'
+                                    ? 'Sustain to repeat'
                                     : opt.kind === 'staff'
                                     ? `Staff${opt.staffCost ? ` · ${opt.staffCost} ch` : ''}`
                                     : opt.kind === 'prepared'

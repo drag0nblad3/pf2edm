@@ -102,6 +102,8 @@ export interface SpellEntry {
   inscribedIn?: string;
   /** Fixed-rank spell produced by a reviewed item activation (not Cast a Spell). */
   itemActivation?: {equipmentId:string;useId:string;carriedItemId:string;activationName:string;rank:number;cost:1|2|3;traits:string[];recipient:'bearer'|'ally'|'enemy'|'area'|'utility';mode?:'innate-cantrip'|'spellheart';seconds?:number};
+  /** Repeats a sustained spell already cast, for the Sustain action alone. */
+  sustainedRepeat?: {applicationId:string;choice:string};
   /** Exclusive reviewed effect-only casting path; never execute as a legacy buff. */
   compiledEffect?: CompiledEffectDefinition;
   id: string;

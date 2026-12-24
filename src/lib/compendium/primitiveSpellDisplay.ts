@@ -76,7 +76,7 @@ export function primitiveAreaSize(row:SizedRow,rank:number):{rangeFt:number;valu
  const h=row.areaHeightening,value=!h?row.area.value:'every' in h?row.area.value+Math.floor(Math.max(0,rank-row.baseRank)/h.every)*h.by:rank>=h.rank?h.value:row.area.value;
  return {value,rangeFt:!h||row.area.type==='burst'?row.rangeFt:value};
 }
-type ChoiceSpell=Pick<SpellEntry,'name'>&Partial<Pick<SpellEntry,'publishedSpellSourceId'|'sourceBook'|'rank'|'ruleStatus'|'isInnate'|'isFocus'|'isCantrip'|'actions'|'compiledEffect'>>;
+type ChoiceSpell=Pick<SpellEntry,'name'>&Partial<Pick<SpellEntry,'publishedSpellSourceId'|'sourceBook'|'rank'|'ruleStatus'|'isInnate'|'isFocus'|'isCantrip'|'actions'|'compiledEffect'|'sustainedRepeat'>>;
 function actionTargetsRow(spell:ChoiceSpell){
  return programs.records.find(r=>'actionTargets' in r&&r.actionTargets===true&&r.sourceId===spell.publishedSpellSourceId&&r.name===spell.name&&r.publication===spell.sourceBook&&spell.ruleStatus!=='custom'&&!spell.isInnate&&!!spell.isFocus===r.focus&&!!spell.isCantrip===r.cantrip);
 }
@@ -114,7 +114,8 @@ export function primitiveCastChoices(spell:ChoiceSpell):{key:string;sourceLabel:
  const published=publishedCastChoices(spell);
  if(published)return published;
  // A cantrip's variants are the same at every rank; its programs start at rank 1.
- const row=choiceRow(spell);return row&&primitiveProgramChoices(row,spell.isCantrip?Math.max(1,spell.rank??0):spell.rank!);
+ const row=choiceRow(spell),choices=row&&primitiveProgramChoices(row,spell.isCantrip?Math.max(1,spell.rank??0):spell.rank!);
+ return spell.sustainedRepeat?choices?.filter(c=>c.key===spell.sustainedRepeat!.choice):choices;
 }
 export function reviewedPrimitiveAllyMaximum(spell:ChoiceSpell):number|undefined{
  const row=choiceRow(spell);return row&&row.target==='ally'?primitiveRankTargetMaximum(row,spell.rank):undefined;

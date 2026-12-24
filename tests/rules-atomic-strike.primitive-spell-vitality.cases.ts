@@ -8,6 +8,7 @@ import {resolveSpellEntry as resolvePrimitiveSpell} from '../src/lib/pf2eCompend
 import {primitiveSpellRow} from '../src/lib/rules/integration/primitiveSpellBinding';
 import {primitiveCastChoices} from '../src/lib/compendium/primitiveSpellDisplay';
 import {tickConditionDurations} from '../src/lib/rules/combat/conditionState';
+import {spellActionTraits} from '../src/lib/rules/integration/spellDisruption';
 import type {Combatant} from '../src/types/pf2e';
 
 // Published Drain Life uses one normal focus cast and the exact native damage
@@ -170,6 +171,38 @@ import {resolvePsiAcquisition} from '../src/lib/rules/spellcasting/psychicAcquis
   assert.deepEqual(back.conditions.find(c=>c.name===condition),{name:condition,value:2,durationRounds:3,sourceId:'hex',counteractTarget:{kind:'spell',rank:rank+4,dc:20}},'its duration stood still');
   assert.deepEqual(names(cast(rank+6,20)),[condition,'Prone'],name+' is too weak to suppress it');
  }
+}
+
+// Spiritual Armament: the echo has its weapon's damage type (or spirit), and each
+// Sustain repeats the attack for one action, without a slot or a new casting.
+{
+ const spell=resolvePrimitiveSpell('Spiritual Armament',2,'divine',4),mace={...spellHero.weapons[0],damageType:'bludgeoning',traits:['versatile s']};
+ const caster={...spellHero,level:4,heroPoints:0,actionsRemaining:3,attacksThisTurn:0,weapons:[mace],conditions:[],spellcasters:[{...directCaster,tradition:'divine' as const,slotsMax:{2:1},slotsUsed:{},spells:[spell]}]};
+ const foe={...saveEnemy,currentHp:90,maxHp:90,resistances:[],weaknesses:[],immunities:[],conditions:[]};
+ const initial=initialCombatantSnapshot([caster,foe]),options=buildCastOptions(caster);
+ assert.equal(options.length,1);assert.equal(options[0].spell.manualOnly,false);
+ assert.deepEqual(primitiveCastChoices(options[0].spell)?.map(c=>c.key).sort(),['bludgeoning','piercing','slashing','spirit']);
+ const roll={next:()=>.95};
+ const cast=(programChoice:string)=>compiledEffectSpellRequest('armament-'+programChoice,{actorId:caster.id,optionKey:options[0].key,rank:2,actionCost:2,programChoice},foe.id);
+ assert.equal(previewCompiledEffectSpell(initial,cast('piercing'),spellGeometry).allowed,false,'no piercing weapon');
+ assert.equal(previewCompiledEffectSpell(initial,cast('spirit'),spellGeometry).allowed,true);
+ const first=executeCompiledEffectSpell(initial,cast('slashing'),0,spellGeometry,roll);
+ assert.equal(first.status,'completed',JSON.stringify(first));if(first.status!=='completed')throw Error('Missing armament');
+ const [after,hurt]=first.snapshot.state,echo=after.conditions.find(c=>c.name==='Spiritual Armament');
+ assert.ok(hurt.currentHp<90);assert.equal(after.actionsRemaining,1);assert.equal(after.attacksThisTurn,1);assert.equal(after.spellcasters![0].slotsUsed[2],1);
+ assert.equal(echo?.durationRounds,2);
+ const repeat=buildCastOptions(after).find(o=>o.kind==='repeat')!;
+ assert.deepEqual(primitiveCastChoices(repeat.spell)?.map(c=>c.key),['slashing']);
+ assert.deepEqual(spellActionTraits(repeat.spell).includes('manipulate'),false,'Sustain only needs concentration');
+ const again=(state:readonly Combatant[],id:string)=>executeCompiledEffectSpell(initialCombatantSnapshot([...state]),compiledEffectSpellRequest(id,{actorId:caster.id,optionKey:repeat.key,rank:2,actionCost:1,programChoice:'slashing'},foe.id),0,spellGeometry,roll);
+ const same=again(first.snapshot.state,'armament-again');
+ assert.equal(same.status,'completed',JSON.stringify(same));if(same.status!=='completed')throw Error('Missing repeat');
+ assert.ok(same.snapshot.state[1].currentHp<hurt.currentHp);assert.equal(same.snapshot.state[0].attacksThisTurn,2);assert.equal(same.snapshot.state[0].actionsRemaining,0);assert.equal(same.snapshot.state[0].spellcasters![0].slotsUsed[2],1);
+ const ended=tickConditionDurations(first.snapshot.state as Combatant[],[caster.id],'end').combatants;
+ assert.equal(ended[0].conditions.find(c=>c.name==='Spiritual Armament')?.durationRounds,1);
+ const renewed=again(ended.map(c=>c.id===caster.id?{...c,actionsRemaining:3,attacksThisTurn:0}:c),'armament-next-turn');
+ assert.equal(renewed.status==='completed'&&renewed.snapshot.state[0].conditions.find(c=>c.name==='Spiritual Armament')?.durationRounds,2,'the repeat sustains it');
+ assert.equal(tickConditionDurations(ended,[caster.id],'end').combatants[0].conditions.some(c=>c.name==='Spiritual Armament'),false,'unsustained it ends');
 }
 
 // Explicit selected damage defense: one cast, one slot, two allied recipients.

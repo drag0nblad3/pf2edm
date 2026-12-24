@@ -3,7 +3,7 @@ import {conditionOnlyProgramRow} from './primitive-spell-condition-only.mjs';
 import {specialSpellProgramRow} from './primitive-spell-special-modes.mjs';
 import {compileLinkedModifiers} from './primitive-spell-linked-modifiers.mjs';
 import {combinedVitalityDefenseRow,actionTargetHealingRow} from './primitive-spell-combined-vitality.mjs';
-import {compiledBenefitRows,compiledGroundRows,compiledSaveRows,conditionCounteractRows} from './primitive-spell-compiled.mjs';
+import {compiledBenefitRows,compiledGroundRows,compiledSaveRows,conditionCounteractRows,sustainedAttackRows} from './primitive-spell-compiled.mjs';
 import {recurringHealingSpellRow} from './primitive-spell-recurring.mjs';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
@@ -32,7 +32,7 @@ function saveProgram(save,branches,packet){
 }
 const sharedSaveSteps=(formula,type,statistic,riders,basic=true)=>buildSharedSaveSteps(formula,type,statistic,riders,basic,requireThat);
 export function generatePrimitiveSpellPrograms(sources,effects,reviews,entries=[],conditions=new Map(),dni=new Set()){
- const rows=[],compiledRows=[...compiledBenefitRows(entries,sources,hash,checkProgram),...compiledSaveRows(entries,sources,conditions,hash,checkProgram),...compiledGroundRows(entries,sources,hash,checkProgram),...conditionCounteractRows(sources,dni,hash,checkProgram)],compiled=new Set(compiledRows.map(r=>r.sourceId));
+ const rows=[],compiledRows=[...compiledBenefitRows(entries,sources,hash,checkProgram),...compiledSaveRows(entries,sources,conditions,hash,checkProgram),...compiledGroundRows(entries,sources,hash,checkProgram),...conditionCounteractRows(sources,dni,hash,checkProgram),...sustainedAttackRows(sources,dni,hash,(s,review,ctx)=>variantAttackRow(s,review,ctx,requireThat,formulaParts,degrees,checkProgram))],compiled=new Set(compiledRows.map(r=>r.sourceId));
  requireThat(reviews.schemaVersion===1&&Array.isArray(reviews.records)&&new Set(reviews.records.map(r=>r.sourceId)).size===reviews.records.length,'Invalid review inventory');
  requireThat(!reviews.records.some(r=>compiled.has(r.sourceId)),'A compiled entry already supplies a reviewed spell');
  for(const review of reviews.records){

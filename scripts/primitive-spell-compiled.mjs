@@ -136,3 +136,20 @@ export function conditionCounteractRows(sources,excluded,fingerprint,checkProgra
    target:'ally',targetText:sys.target.value,rangeText:'touch',castChoice:{alternatives:at(10).map(n=>({key:key(n),sourceLabel:n}))},targetRanks:Object.fromEntries(Array.from({length:11-baseRank},(_,i)=>[String(baseRank+i),1])),profiles}];
  });
 }
+
+/** Spells whose Sustain repeats their attack with an echo of the caster's weapon
+ * (Spiritual Armament). Its overlays are the weapon's damage types; the shared
+ * variant compiler turns each into a program. */
+export function sustainedAttackRows(sources,excluded,fingerprint,variantRow){
+ const said=/^<p>[^.]+ echo of one weapon you're wielding or wearing and fling it\. Attempt a spell attack roll against the target's AC, dealing (\d+d\d+) damage on a hit \(or double damage on a critical hit\)\. The damage type is the same as the chosen weapon \(or any of its types for a versatile weapon\)\. The attack deals spirit damage instead if that would be more detrimental to the creature \(as determined by the GM\)\. This attack uses and contributes to your multiple attack penalty\. After the attack, the weapon returns to your side\. If you sanctify the spell, the attacks are sanctified as well\. Each time you Sustain the spell, you can repeat the attack against any creature within (\d+) feet\.<\/p>\s*<hr \/>\s*<p><strong>Heightened \(\+(\d+)\)<\/strong> The damage increases by (\d+d\d+)\.<\/p>$/;
+ return [...sources.values()].flatMap(s=>{
+  const sys=s.system,html=sys?.description?.value??'';
+  if(s.type!=='spell'||s.parentId!==null||excluded.has(s.id)||!s.publication.remaster||!html.includes('Each time you Sustain the spell, you can repeat the attack'))return [];
+  const m=said.exec(html),[[id,part]=[],...others]=Object.entries(sys.damage??{});
+  if(!m||others.length||part.formula!==m[1]||sys.heightening?.damage?.[id]!==m[4]||sys.heightening.interval!==Number(m[3])||sys.range.value!==m[2]+' feet'||sys.duration?.value!=='1 minute'||sys.duration.sustained!==true)throw Error('Unread sustained attack spell '+s.id);
+  const branch=multiplier=>({packets:[id],multiplier}),damageBranches={criticalFailure:null,failure:null,success:branch(1),criticalSuccess:branch(2)};
+  const review={sourceId:s.id,sourceFingerprint:fingerprint(s),target:'enemy',check:{primitive:'check.roll',result:'attack-degree',input:{kind:'attack',statistic:'spell-attack',actor:'origin',rangeMode:'ranged'}},
+   variants:Object.entries(sys.overlays).sort(([,a],[,b])=>a.sort-b.sort).map(([overlay,o])=>({key:o.system.damage[id].type,label:o.name,overlay,rangeMode:'ranged',damageBranches}))};
+  return [{...variantRow(s,review,{cantrip:false,focus:sys.traits.value.includes('focus'),traits:sys.traits.value,cost:Number(sys.time.value),baseRank:sys.level.value,attack:true}),sustainRepeat:{rounds:10},weaponEcho:true}];
+ });
+}

@@ -159,7 +159,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
   if(gustingRequested&&(!gusting||!primitive||!profile||!owner||deliveryId!==undefined||spell.itemActivation||!profile.row.traits.some(t=>t==='air'||t==='electricity')||!gustingCastDebit(state,selection,spell,ground)||!planGustingFlight(state,request.actorId,gusting,ground)))return 'Gusting Spell requires an eligible native air or electricity cast and legal short flight';
   if(shapeRequested){
    const caster=state.find(c=>c.id===request.actorId);
-   if(!shape||!shaped||!primitive&&!(shape==='in-tune'&&allyArea)||!caster||gustingRequested||deliveryId!==undefined||profile?.multiArea||spell.itemActivation)return 'Spellshape unavailable for this cast';
+   if(!shape||!shaped||!primitive&&!(shape==='in-tune'&&allyArea)||!caster||gustingRequested||deliveryId!==undefined||profile?.multiArea||spell.itemActivation||spell.sustainedRepeat)return 'Spellshape unavailable for this cast';
    const issue=spellshapeIssue(state,caster,shape,spell,selection.actionCost,g,request.choices?.spellshape)??spellshapeTargetIssue(state,request,spell)??(planCombatActionDebit(state,caster.id,selection.actionCost+shapeActions)?undefined:'Not enough actions for the spellshape and the spell');
    if(issue)return issue;
   }
