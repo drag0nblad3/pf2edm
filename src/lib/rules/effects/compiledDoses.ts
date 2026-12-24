@@ -8,6 +8,8 @@ export interface CompiledDose {
  formula?:string;bonus:number;seconds:number;traits:readonly string[];category:'potion'|'elixir'|'other'|'worn';
  fortitudeOnly?:true;willBonus?:true;fearBonus?:number;fearSuccessUpgrade?:true;afflictionSave?:true;devilSave?:true;
  saveConditions?:readonly string[];conditionSave?:'fortitude'|'reflex'|'will';
+ /** One of these types, fixed when the potion was made. */
+ chosenResistance?:{readonly types:readonly string[];readonly value:number};
  damageResistances?:readonly DamageRow[];damageWeaknesses?:readonly DamageRow[];bloodBooster?:true;retaliation?:{readonly element:string;readonly formula:string;readonly adjacentMeleeHits:boolean};
  landSpeed?:{readonly type:'status'|'item';readonly value:number};climbSpeed?:number;swimSpeed?:number;swimEqualsLand?:true;flySpeed?:number;flySpeedCappedByLand?:true;leapDistance?:number;stepIntoDifficult?:true;
  darkvision?:true;waterBreathing?:true;targetingRange?:number;targetingConcealment?:true;bombCoverReduction?:true;stoneFist?:true;
@@ -54,6 +56,7 @@ function benefit(g:Grant):Benefit|undefined{
   case 'save-modifier':return saveBenefit(g,value);
   case 'save-degree':return g.from==='success'&&g.to==='criticalSuccess'&&JSON.stringify(g.traits)==='["fear"]'?{fearSuccessUpgrade:true}:undefined;
   case 'resistance':return {damageResistances:[{type:String(g.damageType),value}]};
+  case 'chosen-resistance':return {bonus:value,chosenResistance:{types:g.damageTypes as readonly string[],value}};
   case 'weakness':return {damageWeaknesses:[{type:String(g.damageType),value}]};
   case 'persistent-damage-defense':return JSON.stringify(g.damageTypes)==='["bleed","poison"]'&&g.recovery==='appropriate-aid'?{bonus:value,bloodBooster:true}:undefined;
   case 'retaliation':return {retaliation:{element:String(g.damageType),formula:String(g.formula),adjacentMeleeHits:g.adjacentMeleeHits===true}};
