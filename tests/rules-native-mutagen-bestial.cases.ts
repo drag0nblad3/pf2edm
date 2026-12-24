@@ -167,5 +167,20 @@ console.log('Regurgitate Mutagen: class-DC basic Reflex acid, Sickened with clas
  assert.equal(drink('Frightened').kind,'unsupported','not one of the listed conditions');
  const plain=routeNativeHealingConsumable(initialCombatantSnapshot([{...alchemist,consumables:[{...dose,additive:undefined}]}]),'plain-sick',alchemist.id,dose.id,g,{next:()=>0.9});
  assert.equal(plain.kind,'unsupported','a plain elixir cannot be drunk while sickened');
+ // Healing Bomb: thrown 20 feet, it also heals the living creatures beside its target.
+ const {HEALING_BOMB_ADDITIVE}=await import('../src/lib/rules/integration/alchemistActions');
+ const bomber:Combatant={...alchemist,conditions:[],feats:[{...feat,name:'Healing Bomb'}],consumables:[{...dose,additive:HEALING_BOMB_ADDITIVE}]};
+ assert.deepEqual(availableAdditives(bomber,'healing-elixir',medicine.name).map(x=>x.sourceId),[HEALING_BOMB_ADDITIVE]);
+ assert.deepEqual(availableAdditives(bomber,'healing-elixir','Soothing Tonic (Minor)'),[],'only an elixir of life');
+ const at=(id:string,dx:number,over:Partial<Combatant>={})=>({...bomber,id,sourceCharacterId:id,x:bomber.x+dx,consumables:[],carriedItems:[],heldItemHands:{},...over});
+ const far=at('bomb-target',4),beside=at('bomb-beside',5),dead=at('bomb-undead',3,{traits:['undead'],voidHealing:true}),away=at('bomb-away',7);
+ const lob=(actor:Combatant,target:string)=>routeNativeHealingConsumable(initialCombatantSnapshot([actor,far,beside,dead,away]),'lob-'+target,actor.id,dose.id,{...g,encounter:{...g.encounter,gridWidth:30}},{next:()=>0.9},undefined,target);
+ const lobbed=lob(bomber,far.id);
+ if(lobbed.kind!=='native'||lobbed.result.status!=='completed')throw Error('Healing Bomb refused: '+JSON.stringify(lobbed));
+ const hpOf=(id:string)=>lobbed.result.snapshot.state.find(c=>c.id===id)!.currentHp;
+ const dice=Number(/^(\d+)d/.exec(medicine.healFormula!)![1]);
+ assert.ok(hpOf(far.id)>5);assert.deepEqual([hpOf(beside.id),hpOf(dead.id),hpOf(away.id)],[5+dice,5,5]);
+ assert.equal(lob(bomber,away.id).kind,'unsupported','beyond 20 feet');
+ assert.equal(lob({...bomber,consumables:[{...dose,additive:undefined}]},far.id).kind,'unsupported','a plain elixir is not thrown');
  console.log('Invigorating Elixir: drink while sickened, counteract the chosen condition');
 }

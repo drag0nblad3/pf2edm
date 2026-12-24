@@ -48,11 +48,16 @@ const unarmed=(w:WeaponAttack)=>w.traits.some(t=>t.trim().toLowerCase()==='unarm
 const thrown=(w:WeaponAttack)=>w.isRanged&&w.traits.some(t=>/^thrown\b/i.test(t.trim()));
 /** "Until the end of your next turn" from your own turn: two turn ends. */
 const untilEndOfNextTurn=(a:Combatant,turnOwnerId:string)=>({durationRounds:turnOwnerId===a.id?2:1,expiresOnId:a.id,expiresAt:'end' as const});
+export const RESTORATIVE_STRIKE='feats:xUlRLkWnfZ7reej6';
 export const HEAD_STOMP='feat:head-stomp';
 export const SYMPATHETIC_STRIKE='feat:sympathetic-strike';
 export const DUAL_HANDED_ASSAULT='feat:dual-handed-assault';
 import {TWIRLING_THROW} from './swashbucklerFinishers';
 export {TWIRLING_THROW};
+import {OVERSIZED_THROW} from './classFeatAttacks';
+import {availableHands} from '../../playerEquipmentRules';
+import {creatureCanBeHealedBy} from './vitalityRiders';
+import {isFavoredWeapon} from '../imports/ownedCheckFacts';
 import {PUBLISHED_STRIKE_VARIANTS} from './publishedStrikeVariants';
 export const STRIKE_VARIANTS:readonly StrikeVariant[]=[
  // Head Stomp (PC1 rogue L4): unarmed melee Strike against a prone target;
@@ -91,8 +96,22 @@ export const STRIKE_VARIANTS:readonly StrikeVariant[]=[
   issue:(a,_t,w)=>!acquiredClassFeat(a,'witch','sympathetic strike',4)?'Acquired Sympathetic Strike required':!w.id.startsWith('witch-armament-')?"Sympathetic Strike uses one of your witch's armaments":undefined,
   onHit:(a,critical)=>{const value=critical?-2:-1;return [{name:'Sympathetic Strike',value:-value,vsId:a.id,sourceId:a.id,durationRounds:1,expiresOnId:a.id,expiresAt:'start',
    checkModifiers:(['save','reflex'] as const).map(selector=>({kind:'check' as const,selector,type:'circumstance' as const,value,anyEffectTraits:['hex']}))}];}},
+ // Oversized Throw (PC2 barbarian L4, rage): the seized object is the feat's own attack (classFeatAttacks).
+ {id:OVERSIZED_THROW,source:{id:OVERSIZED_THROW,kind:'feat',name:'Oversized Throw'},cost:2,traits:['attack','barbarian','rage'],boardKey:'oversized_throw',
+  issue:(a,_t,w)=>!acquiredClassFeat(a,'barbarian','oversized throw',4)?'Acquired Oversized Throw required':w.onlyForAction!==OVERSIZED_THROW?'Oversized Throw hurls a piece of the surroundings':
+   !hasCondition(a,'Raging')?'You must be raging':availableHands(a)<1?'You need a free hand':undefined},
+ // Restorative Strike (PC1 cleric L4): the melee Strike that must directly
+ // follow its own healing spell (a spellshape-style rider on that cast).
+ {id:RESTORATIVE_STRIKE,source:{id:RESTORATIVE_STRIKE,kind:'feat',name:'Restorative Strike'},cost:1,traits:['attack','cleric'],boardKey:'restorative_strike',
+  issue:(a,_t,w)=>!acquiredClassFeat(a,'cleric','restorative strike',4)?'Acquired Restorative Strike required':!hasCondition(a,'Restorative Strike')?'Heal yourself with Restorative Strike first':w.isRanged?'Restorative Strike is a melee Strike':undefined,
+  attackModifiers:(a,_t,w)=>isFavoredWeapon(a,w)===true?[{source:'Restorative Strike (favored weapon)',type:'status',value:1}]:[]},
  ...PUBLISHED_STRIKE_VARIANTS,
 ];
+/** Willing creatures a Restorative Strike hit on this foe can also heal. */
+export const restorativeAllies=(state:readonly Combatant[],attacker:Combatant,target:Combatant)=>{
+ const energy=attacker.conditions.find(c=>c.name==='Restorative Strike')?.damageType;
+ return state.filter(a=>a.id!==attacker.id&&a.side===attacker.side&&!a.defeated&&creatureDistanceFt(a,target)<=5&&creatureCanBeHealedBy(energy,a));
+};
 export const strikeVariantIds:readonly string[]=STRIKE_VARIANTS.map(v=>v.id);
 export const strikeVariant=(id:string)=>STRIKE_VARIANTS.find(v=>v.id===id);
 /** The flat check a Strike needs once the variant's aim is taken into account. */
@@ -113,8 +132,8 @@ export function strikeVariantIssue(id:string,attacker:Combatant,target:Combatant
 export const strikeVariantDefinitions:readonly ActionDefinition[]=STRIKE_VARIANTS.map(v=>({id:v.id,source:v.source,automation:'automated',
  traits:{action:v.traits.map(id=>({id}))},costs:[{id:v.id+':action',resource:'actions',amount:v.cost}],target:{min:1,max:1,kind:'creature'},
  effects:[{id:v.id+':resolve',type:'strike.resolve',data:{}}]}));
-export function strikeVariantRequest(id:string,actorId:string,actionId:string,targetId:string,weaponId:string):ActionRequest{
- return {id,actorId,actionId,targetIds:[targetId],choices:{weaponId}};
+export function strikeVariantRequest(id:string,actorId:string,actionId:string,targetId:string,weaponId:string,sharedAllyId?:string):ActionRequest{
+ return {id,actorId,actionId,targetIds:[targetId],choices:{weaponId,...(sharedAllyId?{sharedAllyId}:{})}};
 }
 /** Merge a variant's damage contributions into the activity's. */
 /** Extra damage from what was activated for this Strike, on top of any before it. */

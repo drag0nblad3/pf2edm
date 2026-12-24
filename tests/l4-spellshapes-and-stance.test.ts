@@ -4,7 +4,7 @@ import { initializeCombatants } from '../src/lib/combatEngine';
 import { searchCreatures, instantiateCreature } from '../src/lib/bestiary';
 import { lookupCompendiumFeat } from '../src/lib/pf2eRulesCompendium';
 import { buildCastOptions } from '../src/lib/spellcasting';
-import { initialCombatantSnapshot } from '../src/lib/rules/integration/basicCombatActions';
+import { dispatchCombatAction, initialCombatantSnapshot } from '../src/lib/rules/integration/basicCombatActions';
 import {
   shapedSaveSpellRequest,
   executeDirectSaveSpell,
@@ -21,6 +21,13 @@ import {
   NONCORE_CASTER_FEAT_SPECS,
   channelersStanceActiveSpellDamageBonus,
 } from '../src/lib/rules/integration/classFeatsL4NonCoreCasters';
+import { compiledAllySpellRequest, compiledEffectSpellRequest, executeCompiledEffectSpell, previewCompiledEffectSpell } from '../src/lib/rules/integration/atomicSpellEffect';
+import { withSpellshape } from '../src/lib/rules/integration/compiledSpellRequests';
+import { divineInfusionDamage } from '../src/lib/rules/integration/spellshapeRiders';
+import { combatTerrainRoster, validateCombatTerrainHistory } from '../src/lib/rules/integration/temporaryBattlefieldTerrain';
+import { RESTORATIVE_STRIKE, restorativeAllies, strikeVariant, strikeVariantRequest } from '../src/lib/rules/integration/strikeVariants';
+import { curseboundValue } from '../src/lib/oracleClass';
+import { resolveSpellEntry } from '../src/lib/pf2eCompendium';
 import type { CombatEncounterData, Combatant, ImportedFeat, SpellEntry } from '../src/types/pf2e';
 
 const wolf = searchCreatures({ query: 'wolf' }).find((c) => c.name.toLowerCase() === 'wolf') ?? searchCreatures({ query: 'wolf' })[0];
@@ -169,6 +176,161 @@ function makeEncounter(): CombatEncounterData {
   assert.equal(channelersStanceActiveSpellDamageBonus(animist, ['arcane', 'fire'], 2), 0, 'non-apparition/vessel spell must not gain bonus');
   assert.equal(channelersStanceActiveSpellDamageBonus({ ...animist, stanceState: {} }, ['apparition'], 2), 0, 'inactive stance must not gain bonus');
   assert.equal(channelersStanceActiveSpellDamageBonus({ ...animist, feats: [] }, ['apparition'], 2), 0, 'unowned feat must not gain bonus');
+}
+
+// 4. Spellshapes of the Player Core classes, cast through the shared routes.
+{
+  const spells = {
+    arcane: ['Breathe Fire', 'Snowball', 'Ignition'],
+    divine: ['Heal', 'Harm'],
+    occult: ['Rallying Anthem'],
+  };
+  const setup = (className: string, feat: string, tradition: keyof typeof spells, allies: { x: number; y: number }[] = []) => {
+    const encounter = makeEncounter();
+    const sheet = buildCharacterSheetFromDraft({ ...createRecommendedDraft(className, 4), attachCompanion: false });
+    const actors = initializeCombatants([sheet], encounter, []);
+    const base = actors.find((a) => a.side === 'pc')!;
+    const caster: Combatant = {
+      ...base,
+      heroPoints: 0,
+      feats: [...(base.feats ?? []).filter((f) => ![feat, 'Widen Spell', 'Reach Spell'].includes(f.name)), featFromCompendium(feat)],
+      spellcasters: [{ ...base.spellcasters![0], name: 'Shapes', castingType: 'spontaneous', tradition, slotsMax: { 1: 4 }, slotsUsed: {}, preparedSlots: undefined, spells: spells[tradition].map((n) => resolveSpellEntry(n, n === 'Rallying Anthem' ? 0 : 1, tradition, 4)!) }],
+    };
+    const friends = allies.map((at, i) => ({ ...base, id: 'friend-' + i, name: 'Friend ' + i, spellcasters: [], focusSpells: [], feats: [], ...at }));
+    const state = [caster, ...friends, ...actors.filter((a) => a.side === 'enemy').map((a) => ({ ...a, id: 'wolf-' + (a.id.includes('wolf-1') ? 1 : 2), currentHp: 60, maxHp: 60 }))];
+    const g = { encounter, tileMap: new Map(), lightSources: [], darknessZones: [], round: 1, turnOwnerId: caster.id };
+    const pick = (name: string) => buildCastOptions(caster).find((o) => o.spell.name === name && o.usable)!;
+    return { caster, friends, state, g, pick, encounter };
+  };
+
+  // Divine Infusion: Heal gives the healed creature vitality dice on melee Strikes.
+  {
+    const { caster, friends, state, g, pick } = setup('Cleric', 'Divine Infusion', 'divine', [{ x: 1, y: 2 }]);
+    const cast = (spell: string, target: string, from = state) => {
+      const option = pick(spell);
+      const request = withSpellshape(compiledEffectSpellRequest('infuse:' + spell, { actorId: caster.id, optionKey: option.key, rank: 1, actionCost: 2 }, target), 'divine-infusion');
+      const start = initialCombatantSnapshot(from);
+      const preview = previewCompiledEffectSpell(start, request, g);
+      return preview.allowed ? executeCompiledEffectSpell(start, request, 0, g, { next: () => 0.4 }) : preview;
+    };
+    const done = cast('Heal', friends[0].id);
+    assert.ok('status' in done && done.status === 'completed', JSON.stringify(done).slice(0, 400));
+    const healed = done.snapshot.state.find((a) => a.id === friends[0].id)!;
+    const mark = healed.conditions.find((c) => c.name === 'Divine Infusion');
+    assert.deepEqual([mark?.value, mark?.damageType, mark?.expiresAt, mark?.expiresOnId], [1, 'vitality', 'end', healed.id]);
+    assert.equal(done.snapshot.state[0].actionsRemaining, 0, 'the shape costs one action and Heal two');
+    const melee = healed.weapons.find((w) => !w.isRanged)!;
+    assert.deepEqual(divineInfusionDamage(healed, melee), [{ category: 'ordinary', formula: '1d6', damageType: 'vitality' }]);
+    assert.deepEqual(divineInfusionDamage(healed, { ...melee, isRanged: true }), [], 'only melee weapons and unarmed attacks');
+    assert.ok(!('status' in cast('Harm', friends[0].id)), 'Harm does not restore a living creature');
+    assert.ok(!('status' in cast('Heal', friends[0].id, state.map((a) => (a.id === caster.id ? { ...a, feats: [] } : a)))), 'the feat is required');
+  }
+
+  // Restorative Strike: a 1-action Heal on yourself without manipulate, then a melee Strike whose hit heals a second creature.
+  {
+    const { caster, friends, state: opening, g, pick } = setup('Cleric', 'Restorative Strike', 'divine', [{ x: 2, y: 2 }]);
+    const state = opening.map((a) => (a.id === caster.id ? { ...a, currentHp: 5, playerSpecials: ['Deity: Iomedae'] } : a.id === friends[0].id ? { ...a, currentHp: 5 } : a.id === 'wolf-1' ? { ...a, x: caster.x + 1, y: caster.y, ac: 5 } : a))
+      .map((a) => (a.id === friends[0].id ? { ...a, x: caster.x + 2, y: caster.y } : a));
+    const cast = (target: string, from = state, actionCost: 1 | 2 = 1) => {
+      const request = withSpellshape(compiledEffectSpellRequest('restore', { actorId: caster.id, optionKey: pick('Heal').key, rank: 1, actionCost }, target), 'restorative-strike');
+      const start = initialCombatantSnapshot(from);
+      const preview = previewCompiledEffectSpell(start, request, g);
+      return preview.allowed ? executeCompiledEffectSpell(start, request, 0, g, { next: () => 0.4 }) : preview;
+    };
+    assert.ok(!shapeSpell({ ...pick('Heal').spell, traits: ['healing', 'manipulate'] }, 'restorative-strike', 1)!.traits!.includes('manipulate'));
+    assert.ok(!('status' in cast(friends[0].id)), 'the spell heals the cleric');
+    assert.ok(!('status' in cast(caster.id, state, 2)), 'only the 1-action form');
+    assert.ok(!('status' in cast(caster.id, state.filter((a) => a.side === 'pc'))), 'a foe must be in reach');
+    const healed = cast(caster.id);
+    assert.ok('status' in healed && healed.status === 'completed', JSON.stringify(healed).slice(0, 400));
+    const after = healed.snapshot.state.find((a) => a.id === caster.id)!, gained = after.currentHp - 5;
+    assert.equal(after.actionsRemaining, 2, 'the healing costs one action');
+    assert.equal(after.conditions.find((c) => c.name === 'Restorative Strike')?.value, gained);
+    const weapon = after.weapons.find((w) => !w.isRanged && w.traits.includes('unarmed')) ?? after.weapons.find((w) => !w.isRanged)!, foe = healed.snapshot.state.find((a) => a.id === 'wolf-1')!;
+    assert.deepEqual(restorativeAllies(healed.snapshot.state, after, foe).map((a) => a.id), [friends[0].id]);
+    const strike = dispatchCombatAction(healed.snapshot, strikeVariantRequest('restore-hit', caster.id, RESTORATIVE_STRIKE, 'wolf-1', weapon.id, friends[0].id), healed.snapshot.revision, { encounter: g.encounter, tileMap: g.tileMap, strike: g }, { next: () => 0.8 });
+    assert.ok(strike.route.route === 'resolver' && strike.route.result.status === 'completed', JSON.stringify('result' in strike.route && 'issues' in strike.route.result ? strike.route.result.issues : strike.route).slice(0, 600));
+    const end = strike.snapshot.state;
+    assert.equal(end.find((a) => a.id === friends[0].id)!.currentHp, 5 + gained, 'the hit heals the chosen creature by the same amount');
+    assert.ok(!end.find((a) => a.id === caster.id)!.conditions.some((c) => c.name === 'Restorative Strike'), 'the Strike uses it up');
+    const row = strikeVariant(RESTORATIVE_STRIKE)!;
+    assert.equal(row.attackModifiers!(after, foe, { ...weapon, name: 'Longsword', traits: [], baseItem: 'longsword' } as never).length, 1, 'Iomedae favors the longsword');
+    assert.equal(row.attackModifiers!(after, foe, { ...weapon, name: 'Fist', traits: ['Unarmed'] }).length, 0);
+    assert.ok(row.issue(caster, foe, weapon)!.includes('Heal yourself'));
+  }
+
+  // Snowdrift Spell: the chosen creature's square and those around it become difficult terrain.
+  {
+    const { caster, state, g, pick, encounter } = setup('Druid', 'Snowdrift Spell', 'arcane');
+    const cast = (name: string, choice: `snowdrift:${string}`, roll = 0.8) => {
+      const option = pick(name);
+      const request = withSpellshape(compiledEffectSpellRequest('snow:' + name, { actorId: caster.id, optionKey: option.key, rank: option.defaultRank ?? 1, actionCost: 2 }, 'wolf-2'), choice);
+      const start = initialCombatantSnapshot(state);
+      const preview = previewCompiledEffectSpell(start, request, g);
+      return preview.allowed ? executeCompiledEffectSpell(start, request, 0, g, { next: () => roll }) : preview;
+    };
+    const missed = cast('Snowball', 'snowdrift:wolf-2', 0.05);
+    assert.ok('status' in missed && missed.status === 'completed' && !combatTerrainRoster(missed.snapshot.state, encounter).length, 'a miss leaves no snow');
+    const done = cast('Snowball', 'snowdrift:wolf-2');
+    assert.ok('status' in done && done.status === 'completed', JSON.stringify(done).slice(0, 400));
+    const [snow, ...more] = combatTerrainRoster(done.snapshot.state, encounter);
+    assert.ok(snow && !more.length);
+    assert.deepEqual([snow.cells.length, snow.difficult, snow.duration.boundary, snow.duration.remaining], [9, true, 'start', 1]);
+    validateCombatTerrainHistory(done.snapshot.state, done.snapshot.receipts, encounter);
+    assert.ok(!('status' in cast('Snowball', 'snowdrift:wolf-1')), 'the creature must be affected by the spell');
+    assert.equal(shapeSpell(pick('Ignition').spell, 'snowdrift', 2), undefined, 'fire spells melt the snow');
+  }
+
+  // Knowledge of Shapes: Widen Spell for no action, raising cursebound.
+  {
+    const { caster, state, g, pick } = setup('Oracle', 'Knowledge of Shapes', 'arcane');
+    const option = pick('Breathe Fire'), selection = { actorId: caster.id, optionKey: option.key, rank: 1, actionCost: 2 as const };
+    const build = (from: Combatant[], choice: 'widen' | 'widen:known') => shapedSaveSpellRequest('known:' + choice, selection, choice, { aim: { x: 2, y: 1 }, state: from, spell: option.spell, g })!;
+    const start = initialCombatantSnapshot(state), request = build(state, 'widen:known');
+    const preview = previewDirectSaveSpell(start, request, g);
+    assert.ok(preview.allowed, JSON.stringify(preview));
+    const done = executeDirectSaveSpell(start, request, 0, g, { next: () => 0.4 });
+    assert.equal(done.status, 'completed');
+    assert.equal(done.snapshot.state[0].actionsRemaining, 1, 'only the spell costs actions');
+    assert.equal(curseboundValue(done.snapshot.state[0]), curseboundValue(caster) + 1);
+    assert.equal(previewDirectSaveSpell(start, build(state, 'widen'), g).allowed, false, 'without Widen Spell the ordinary shape stays unavailable');
+    const cursed = state.map((a) => (a.id === caster.id ? { ...a, conditions: [{ name: 'Cursebound' as const, value: 4 }] } : a));
+    assert.equal(previewDirectSaveSpell(initialCombatantSnapshot(cursed), build(cursed, 'widen:known'), g).allowed, false, 'not past the highest cursebound value');
+    assert.equal(previewDirectSaveSpell(start, { ...request, actionId: request.actionId.replace('free-shaped', 'shaped') }, g).allowed, false, 'the free shape and its action cost must agree');
+  }
+
+  // In Tune: the anthem spreads from an ally 55 feet away and reaches that ally's neighbour.
+  {
+    const wide = setup('Bard', 'In Tune', 'occult', [{ x: 11, y: 1 }, { x: 11, y: 11 }]);
+    const { caster, friends, g, pick } = wide;
+    const state = wide.state.map((a) => (a.id === caster.id ? { ...a, x: 0, y: 1 } : a));
+    const option = pick('Rallying Anthem'), selection = { actorId: caster.id, optionKey: option.key, rank: option.defaultRank ?? 0, actionCost: 1 as const };
+    const spell = option.spell;
+    const request = compiledAllySpellRequest('tune', selection, state, spell, g, undefined, `in-tune:${friends[0].id}`)!;
+    assert.deepEqual([...request.targetIds].sort(), [caster.id, ...friends.map((f) => f.id)].sort(), 'everyone within 60 feet of the ally');
+    assert.deepEqual(compiledAllySpellRequest('tune-off', selection, state, spell, g)?.targetIds.includes(friends[1].id), false, 'cast normally, the far friend is out of reach');
+    const start = initialCombatantSnapshot(state), preview = previewCompiledEffectSpell(start, request, g);
+    assert.ok(preview.allowed, JSON.stringify(preview));
+    const done = executeCompiledEffectSpell(start, request, 0, g, { next: () => 0.4 });
+    assert.equal(done.status, 'completed', JSON.stringify(done).slice(0, 400));
+    assert.equal(done.snapshot.state[0].actionsRemaining, 1);
+    assert.ok(friends.every((f) => done.snapshot.state.find((a) => a.id === f.id)!.compiledEffects?.groups.length));
+    assert.equal(compiledAllySpellRequest('tune-foe', selection, state, spell, g, undefined, 'in-tune:wolf-1'), undefined, 'willing ally only');
+  }
+
+  // Vampiric Spell also counts a spell attack's damage.
+  {
+    const { caster, state, g, pick } = setup('Wizard', 'Vampiric Spell', 'arcane');
+    const option = pick('Snowball');
+    const request = withSpellshape(compiledEffectSpellRequest('drain', { actorId: caster.id, optionKey: option.key, rank: option.defaultRank ?? 1, actionCost: 2 }, 'wolf-2'), 'vampiric-spell');
+    const start = initialCombatantSnapshot(state), preview = previewCompiledEffectSpell(start, request, g);
+    assert.ok(preview.allowed, JSON.stringify(preview));
+    const done = executeCompiledEffectSpell(start, request, 0, g, { next: () => 0.8 });
+    assert.equal(done.status, 'completed', JSON.stringify(done).slice(0, 400));
+    const lost = 60 - done.snapshot.state.find((a) => a.id === 'wolf-2')!.currentHp;
+    assert.ok(lost > 1);
+    assert.equal(done.snapshot.state[0].tempHp, Math.floor(lost / 2));
+  }
 }
 
 console.log("L4 spellshapes (Elemental Defense, Vampiric Spell) and Channeler's Stance passed.");

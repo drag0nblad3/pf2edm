@@ -16,7 +16,7 @@ export function preparePaidHazardDispel(actor:Caster,key:string,rank:number){
  const plan=planCastExecution(actor,{actorId:actor.id,optionKey:key,rank,actionCost:2});
  if(!plan.ok||!plan.resources.spellcasters)return;
  const {option,spell}=plan,sc=actor.spellcasters?.[option.casterIndex];
- if(!sc||!['prepared','spontaneous'].includes(option.kind)||option.bondedRecall||
+ if(!sc||!['prepared','spontaneous'].includes(option.kind)||option.bondedRecall||option.extraSlotSource||
     option.preparedPool==='divine-font'||option.preparedPool==='curriculum'||
     spell.publishedSpellSourceId!==dispelSource||canonical(spell.name)!=='dispel magic'||spell.ruleStatus==='custom'||
     spell.rank!==rank||spell.isCantrip||spell.isFocus||spell.isInnate||spell.actions!==2||

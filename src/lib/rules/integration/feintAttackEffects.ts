@@ -49,13 +49,21 @@ export function recordContortionistEscape(actor:Combatant,targetId:string,degree
  return skill==='acrobatics'&&(degree==='success'||degree==='criticalSuccess')&&ownedArchetypeGrant(actor,'contortionist')?
   mark(actor,targetId,contortionistSource,'next-attack',2):actor;
 }
+/** Divine Disharmony (thaumaturge L1, feats:fUR72e3t7p2IcqqG): the target is
+ * off-guard to the thaumaturge's attacks, not to anyone else's, until the end
+ * of this turn (success) or of the next one (critical success). */
+export const DIVINE_DISHARMONY_SOURCE='feats:fUR72e3t7p2IcqqG';
+export function recordDivineDisharmony(actor:Combatant,targetId:string,degree:DegreeOfSuccess):Combatant{
+ return degree==='success'||degree==='criticalSuccess'?mark(actor,targetId,DIVINE_DISHARMONY_SOURCE,'attacks',degree==='success'?1:2):actor;
+}
 /** Off-Guard is one typed circumstance penalty even if effects overlap. */
 export function feintAttackOffGuard(target:Combatant,attacker:Combatant,melee:boolean):boolean{
  return melee&&(has(attacker,target.id,feintSource,'success')||has(attacker,target.id,feintSource,'criticalSuccess')||has(target,attacker.id,feintSource,'criticalFailure'))||
   ownsTumbleBehind(attacker)&&has(attacker,target.id,tumbleSource,'next-attack')||
   !!ownedArchetypeGrant(attacker,'contortionist')&&has(attacker,target.id,contortionistSource,'next-attack')||
   ownsEmotionalPush(attacker)&&has(attacker,target.id,EMOTIONAL_PUSH_SOURCE,'next-attack')||
-  has(attacker,target.id,SHARED_STRATAGEM_SOURCE,'next-attack');
+  has(attacker,target.id,SHARED_STRATAGEM_SOURCE,'next-attack')||
+  has(attacker,target.id,DIVINE_DISHARMONY_SOURCE,'attacks');
 }
 /** Consume an attempted attack, including an unsuccessful targeting check.
  * Tumble Behind is for the next attack, whereas Feint requires a melee

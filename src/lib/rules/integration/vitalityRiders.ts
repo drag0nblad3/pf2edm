@@ -1,7 +1,7 @@
 import type {Combatant} from '../../../types/pf2e';
 import type {RuleEvent,RuleSource,StateChange} from '../core/contracts';
 import {acquiredClassFeat} from '../../playerClassFeatOwnership';
-import {isLiving} from '../../spellEffects';
+import {isLiving,vitalityEffectMode} from '../../spellEffects';
 import {applyCombatHealing} from './combatHealing';
 import {creatureDistanceFt} from '../combat/gridGeometry';
 
@@ -13,6 +13,7 @@ import {creatureDistanceFt} from '../combat/gridGeometry';
  * equal to the spell rank to the (living) cleric. */
 export const HEAL_SOURCE='spells:rfZpqmj0AIIdkVIs',HARM_SOURCE='spells:wdA52JJnsuQWeyqz';
 export const VITALITY_RIDER='spell.vitality-rider';
+export const VITALITY_RIDER_NAMES:Readonly<Record<string,string>>={'communal-healing':'Communal Healing','sap-life':'Sap Life','restorative-strike':'Restorative Strike'};
 const owns=(a:Combatant,name:string)=>acquiredClassFeat(a,'cleric',name,2);
 
 export function communalHealingIssue(state:readonly Combatant[],casterId:string,spellSourceId:string|undefined,targetIds:readonly string[],recipientId:unknown,rangeFt:number,single:boolean):string|undefined{
@@ -33,9 +34,9 @@ export function planVitalityRiders(initial:readonly Combatant[],casterId:string,
  return out;
 }
 export function applyVitalityRider(state:readonly Combatant[],change:StateChange,nowSeconds?:number):Combatant[]{
- const {recipientId,amount}=change.data;
+ const {recipientId,amount}=change.data,polarity=change.data.healingPolarity==='void'?'void':'vitality';
  if(typeof recipientId!=='string'||typeof amount!=='number')throw Error('Invalid vitality rider');
- return applyCombatHealing([...state],recipientId,amount,{magical:true,healingPolarity:'vitality',nowSeconds}).state;
+ return applyCombatHealing([...state],recipientId,amount,{magical:true,healingPolarity:polarity,nowSeconds}).state;
 }
 /** Every creature Communal Healing may heal; the player picks. */
 export function communalHealingOptions(state:readonly Combatant[],casterId:string,spellSourceId:string|undefined,targetIds:readonly string[],rangeFt:number):Combatant[]{
@@ -54,3 +55,5 @@ export function withCastigation<P extends {vitality?:{energy:'vitality'|'void';c
  if(!profile.vitality)return profile;
  return {...profile,vitality:{...profile.vitality,castigation:kind},row:{...profile.row,traits:[...new Set([...profile.row.traits,kind])]},steps:spiritSteps(profile.steps)};
 }
+/** Whether healing of this energy restores the creature. */
+export const creatureCanBeHealedBy=(energy:string|undefined,a:Combatant)=>(energy==='vitality'||energy==='void')&&vitalityEffectMode(energy,a,true)==='heal';

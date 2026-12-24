@@ -1,44 +1,46 @@
-import type { Combatant } from '../../../types/pf2e';
-import type { ActionDefinition, ActionRequest, RuleIssue, StateChange } from '../core/contracts';
+import type { Combatant, DegreeOfSuccess, SkillKey } from '../../../types/pf2e';
+import type { ActionDefinition, ActionRequest, Json, RuleEvent, RuleIssue, StateChange } from '../core/contracts';
 import type { EffectHandler, EffectInvocation } from '../core/effectRegistry';
-import { dieRollerFromRandom } from '../resolution/checks';
+import { openActionDecision, resolveActionDecision, type ActionDecision, type ActionOption } from '../core/actionDecision';
+import { dieRollerFromRandom, evaluateCheckDegree, resolveFlatCheck } from '../resolution/checks';
+import { basicSaveMultiplier, scaleDamage } from '../resolution/damage';
+import { levelBasedDC } from '../resolution/levelBasedDC';
 import type { StrikeGeometry } from './atomicStrike';
-import { getEffectiveSkill } from '../combat/statistics';
+import {
+  getEffectiveSave,
+  getEffectiveSkill,
+  resolveCombatPerceptionCheck,
+  resolveRolledEffectSave,
+  resolveTargetedCombatSkillCheck,
+} from '../combat/statistics';
 import { creatureDistanceFt } from '../combat/gridGeometry';
-import { activeClassStance } from '../../earlyClassFeatures';
-import {
-  GUARDIAN_FEAT_IDS,
-  setBodyguardCharge,
-  enterCoveringStance,
-  enterHamperingStance,
-  resolveShieldingTaunt,
-  resolveArmoredCourage,
-  resolveShieldedAttrition,
-} from './guardianFollowups';
-import {
-  MAGUS_FEAT_IDS,
-  resolveSpellParry,
-  resolveRunningRecharge,
-  resolveMagusAnalysis,
-  settleBurningCascade,
-} from './magusFollowups';
-import {
-  THAUMATURGE_FEAT_IDS,
-  resolveDivineDisharmony,
-  resolveRootToLife,
-  resolveCallImplement,
-} from './thaumaturgeFollowups';
-import {
-  CORE_FINISH_FEAT_SPECS,
-  placeSpellProtectionArray,
-  resolveViolentUnleash,
-  resolveLeadingDance,
-  resolveScatterSwarm,
-} from './classFeatsL4CoreFinish';
-import {
-  CORE_REST_FEAT_SPECS,
-  resolveBestialSnarling,
-} from './classFeatsL4CoreRest';
+import { checkCreatureLine, getTargetVisibilityState } from '../combat/visibility';
+import { cannotAct, getConditionValue, reduceLiveCondition } from '../combat/conditionState';
+import { forcedMovementPermission, settleForcedMovementPath } from '../combat/legacyBoardMovement';
+import { updateCombatantsWithEnemyIntel } from '../combat/enemyDeduction';
+import { exclusiveScopedEffect, hasScopedEffect, refreshScopedEffect, replaceExclusiveScopedEffect } from '../effects/sourceScopedEffects';
+import type { EffectDuration } from '../effects/durations';
+import { enterStance } from '../effects/stances';
+import { acquiredClassFeat } from '../../playerClassFeatOwnership';
+import { panacheAfterBravado } from '../../playerRules';
+import { curseboundProblem, raiseCursebound } from '../../oracleClass';
+import { combatActionRestrictions } from './combatConditionProjection';
+import { explicitEffectTraitImmunities } from './creatureImmunity';
+import { settleCombatConditionGrants, settleCombatConditionList } from './combatConditionGrants';
+import { grantCombatTemporaryHp } from './combatTemporaryHp';
+import { applyCombatDamage } from './combatDamage';
+import { settleOrdinaryStabilization } from './dyingState';
+import { recordDivineDisharmony } from './feintAttackEffects';
+import { mentalEffects } from './soothingVials';
+import { applyAssessmentFacts, assessmentFacts } from './strategicAssessment';
+import { stepAlong } from './strikePressMovement';
+import { equipImplement, implementHeld, isThaumaturge } from './thaumaturge';
+import { validateSpellPoint } from './spellTargeting';
+import { GUARDIAN_FEAT_IDS, chooseCoveringStanceAlly, resolveArmoredCourage, resolveShieldingTaunt } from './guardianFollowups';
+import { MAGUS_FEAT_IDS, resolveSpellParry } from './magusFollowups';
+import { THAUMATURGE_FEAT_IDS, isDevotedToDeity } from './thaumaturgeFollowups';
+import { CORE_FINISH_FEAT_SPECS, ownsCoreFinishFeat } from './classFeatsL4CoreFinish';
+import { CORE_REST_FEAT_SPECS, ownsCoreRestFeat } from './classFeatsL4CoreRest';
 import {
   INSPIRING_MARSHAL_STANCE_ID,
   DREAD_MARSHAL_STANCE_ID,
@@ -50,33 +52,23 @@ import {
   resolveSnapOutOfItMarshal,
   resolvePushBackTheDead,
 } from './marshalFollowups';
-import {
-  NONCORE_MARTIAL_FEAT_SPECS,
-  resolveRechargingFlurry,
-  plantBannerTempHp,
-  resolveBannersInspiration,
-} from './classFeatsL4NonCoreMartial';
-import {
-  THERMAL_NIMBUS_SOURCE,
-  enterThermalNimbus,
-} from './kineticistAuraJunctions';
-
-import {
-  L4_CLASS_FEAT_EFFECT,
-  L4_CLASS_FEAT_ACTION_SPECS,
-  type L4ActionSpec,
-} from './l4ClassFeatActionSpecs';
+import { NONCORE_MARTIAL_FEAT_SPECS, ownsNonCoreMartialFeat, plantedBannerContains, plantBannerTempHp } from './classFeatsL4NonCoreMartial';
+import { commanderBannerReady } from './commanderBanner';
+import { THERMAL_NIMBUS_SOURCE, markThermalNimbus } from './kineticistAuraJunctions';
+import { THOUSAND_VISIONS_SOURCE, thousandVisionsActive } from '../combat/classFeatPassives';
+import { L4_CLASS_FEAT_EFFECT, L4_CLASS_FEAT_ACTION_SPECS, l4ActionFeatId, type L4ActionSpec } from './l4ClassFeatActionSpecs';
 
 export { L4_CLASS_FEAT_EFFECT, L4_CLASS_FEAT_ACTION_SPECS, type L4ActionSpec };
 
+const COVER = 'feats:sMKUJQ29CYYoB7b0:cover';
 const SPEC_BY_ID = new Map(L4_CLASS_FEAT_ACTION_SPECS.map((s) => [s.id, s]));
 
 export const l4ClassFeatActionDefinitions: readonly ActionDefinition[] = L4_CLASS_FEAT_ACTION_SPECS.map((spec) => ({
   id: spec.id,
-  source: { id: spec.id, kind: 'feat' as const, name: spec.name },
+  source: { id: l4ActionFeatId(spec), kind: 'feat' as const, name: spec.name },
   automation: 'automated' as const,
   traits: { action: spec.traits.map((id) => ({ id })) },
-  costs: [{ id: spec.id + ':cost', resource: 'actions' as const, amount: spec.cost ?? 1 }],
+  costs: spec.cost === 0 ? [] : [{ id: spec.id + ':cost', resource: 'actions' as const, amount: spec.cost ?? 1 }],
   target: spec.target === 'self' ? { kind: 'self' as const, min: 0, max: 0 } : { kind: 'creature' as const, min: 1, max: 1 },
   effects: [{ id: spec.id + ':effect', type: L4_CLASS_FEAT_EFFECT, data: {} }],
 }));
@@ -91,249 +83,628 @@ export function l4ClassFeatRequest(
   return { id, actorId, actionId, targetIds, ...(choices ? { choices } : {}) };
 }
 
-/** Run a pure settlement helper while preserving the ActionResolver's already-debited action pool. */
-function runPaid(
-  state: readonly Combatant[],
-  actorId: string,
-  fn: (withTempAction: readonly Combatant[]) => Combatant[] | undefined,
-  cost: number = 1,
-): Combatant[] | undefined {
-  const actor = state.find((c) => c.id === actorId);
-  if (!actor) return undefined;
-  const savedRemaining = actor.actionsRemaining;
-  const temp = state.map((c) => (c.id === actorId ? { ...c, actionsRemaining: Math.max(cost, savedRemaining) } : c));
-  const settled = fn(temp);
-  if (!settled) return undefined;
-  return settled.map((c) => (c.id === actorId ? { ...c, actionsRemaining: savedRemaining } : c));
+// ---------------------------------------------------------------- execution
+
+/** One line of the action's result, shown in the combat log. */
+interface ResultRow {
+  readonly detail: string;
+  readonly degree?: DegreeOfSuccess;
+  readonly targetId?: string;
+  readonly secret?: true;
+}
+/** Thrown when the action reaches a choice the player has not made yet. */
+class ChoiceNeeded extends Error {
+  constructor(readonly key: string, readonly options: readonly ActionOption<string>[]) {
+    super('Choice needed: ' + key);
+  }
+}
+class Unavailable extends Error {}
+
+interface Run {
+  readonly state: readonly Combatant[];
+  readonly actor: Combatant;
+  readonly spec: L4ActionSpec;
+  readonly target?: Combatant;
+  readonly g: StrikeGeometry;
+  readonly roll: (sides: number) => number;
+  /** Chosen before the action starts; always one of modeOptions(). */
+  readonly mode?: string;
+  /** Violent Unleash: the actor's previous action was Unleash Psyche. */
+  readonly afterUnleash: boolean;
+  /** A choice made after a roll. */
+  ask(key: string, options: readonly ActionOption<string>[]): string;
+  note(row: ResultRow): void;
+}
+type Execute = (r: Run) => Combatant[];
+interface Behaviour {
+  readonly run: Execute;
+  /** Choices the player makes before paying, in the order offered. */
+  readonly modes?: (r: Omit<Run, 'ask' | 'note' | 'roll' | 'mode'>) => readonly { key: string; label: string }[];
+  /** The choice is a map square, checked by run(). */
+  readonly freeMode?: true;
 }
 
-function executeL4Action(
-  state: readonly Combatant[],
-  actorId: string,
-  actionId: string,
-  targetId: string | undefined,
-  g: StrikeGeometry | undefined,
-  roll: (sides: number) => number,
-  mode?: string,
-): Combatant[] | undefined {
-  const turnOwnerId = g?.turnOwnerId ?? actorId;
-  const encounterId = g?.encounter.id ?? 'combat';
-  const round = g?.round ?? 1;
-  switch (actionId) {
-    case GUARDIAN_FEAT_IDS.coveringStance:
-      return runPaid(state, actorId, (s) => enterCoveringStance(s, actorId));
-    case GUARDIAN_FEAT_IDS.hamperingStance:
-      return runPaid(state, actorId, (s) => enterHamperingStance(s, actorId));
-    case GUARDIAN_FEAT_IDS.shieldingTaunt:
-      return g && targetId ? runPaid(state, actorId, (s) => resolveShieldingTaunt(s, actorId, targetId, turnOwnerId, g)) : undefined;
-    case GUARDIAN_FEAT_IDS.armoredCourage:
-      return runPaid(state, actorId, (s) => resolveArmoredCourage(s, actorId, { encounterId, round, ...(g?.nowSeconds !== undefined ? { nowSeconds: g.nowSeconds } : {}) }));
-    case MAGUS_FEAT_IDS.spellParry:
-      return runPaid(state, actorId, (s) => resolveSpellParry(s, actorId));
-    case MAGUS_FEAT_IDS.runningRecharge:
-      return runPaid(state, actorId, (s) => resolveRunningRecharge(s, actorId));
-    case MAGUS_FEAT_IDS.magusAnalysis:
-      return targetId ? runPaid(state, actorId, (s) => resolveMagusAnalysis(s, actorId, targetId, false)?.state) : undefined;
-    case NONCORE_MARTIAL_FEAT_SPECS.rechargingFlurry.id:
-      return runPaid(state, actorId, (s) => resolveRechargingFlurry(s, actorId), 2);
-    case THAUMATURGE_FEAT_IDS.divineDisharmony:
-      return targetId
-        ? runPaid(state, actorId, (s) => {
-            const actor = s.find((c) => c.id === actorId);
-            if (!actor) return undefined;
-            const mod = Math.max(getEffectiveSkill(actor, 'deception'), getEffectiveSkill(actor, 'intimidation'));
-            return resolveDivineDisharmony(s, actorId, targetId, mod, roll(20))?.state;
-          })
-        : undefined;
-    case THAUMATURGE_FEAT_IDS.rootToLife:
-      return targetId ? runPaid(state, actorId, (s) => resolveRootToLife(s, actorId, targetId, 1)?.state) : undefined;
-    case CORE_FINISH_FEAT_SPECS.spellProtectionArray.id:
-      return targetId ? runPaid(state, actorId, (s) => placeSpellProtectionArray(s, actorId, targetId)) : undefined;
-    case CORE_FINISH_FEAT_SPECS.violentUnleash.id:
-      return runPaid(state, actorId, (s) => {
-        const actor = s.find((c) => c.id === actorId);
-        return resolveViolentUnleash(s, actorId, (actor?.psychicPsyche?.activeTurns ?? 0) > 0, roll)?.state;
-      });
-    case CORE_FINISH_FEAT_SPECS.leadingDance.id:
-      return targetId
-        ? runPaid(state, actorId, (s) => {
-            const actor = s.find((c) => c.id === actorId);
-            if (!actor) return undefined;
-            return resolveLeadingDance(s, actorId, targetId, getEffectiveSkill(actor, 'performance'), roll(20))?.state;
-          })
-        : undefined;
-    case CORE_REST_FEAT_SPECS.bestialSnarling.id:
-      return targetId
-        ? runPaid(state, actorId, (s) => {
-            const actor = s.find((c) => c.id === actorId);
-            if (!actor) return undefined;
-            const mod = Math.max(getEffectiveSkill(actor, 'nature'), getEffectiveSkill(actor, 'performance'));
-            return resolveBestialSnarling(s, actorId, targetId, mod, roll(20))?.state;
-          })
-        : undefined;
-    case INSPIRING_MARSHAL_STANCE_ID:
-    case DREAD_MARSHAL_STANCE_ID: {
-      const actor = state.find((c) => c.id === actorId);
-      if (!actor) return undefined;
-      const res = resolveMarshalStance(actor, actionId === INSPIRING_MARSHAL_STANCE_ID ? 'inspiring' : 'dread', !!g, roll);
-      return res.ok ? state.map((c) => (c.id === actorId ? res.actor : c)) : undefined;
-    }
-    case STEEL_YOURSELF_ID: {
-      const actor = state.find((c) => c.id === actorId);
-      const ally = targetId ? state.find((c) => c.id === targetId) : undefined;
-      if (!actor || !ally) return undefined;
-      const res = resolveSteelYourself(actor, ally);
-      return res.ok ? state.map((c) => (c.id === ally.id ? res.ally : c)) : undefined;
-    }
-    case SNAP_OUT_OF_IT_MARSHAL_ID: {
-      const actor = state.find((c) => c.id === actorId);
-      const ally = targetId ? state.find((c) => c.id === targetId) : undefined;
-      if (!actor || !ally) return undefined;
-      const res = resolveSnapOutOfItMarshal(actor, ally, undefined, roll);
-      return res.ok ? state.map((c) => (c.id === ally.id ? res.ally : c)) : undefined;
-    }
-    case PUSH_BACK_THE_DEAD_ID: {
-      const actor = state.find((c) => c.id === actorId);
-      const ally = targetId ? state.find((c) => c.id === targetId) : undefined;
-      if (!actor || !ally) return undefined;
-      const res = resolvePushBackTheDead(actor, ally);
-      return res.ok ? state.map((c) => (c.id === ally.id ? res.ally : c)) : undefined;
-    }
-    case NONCORE_MARTIAL_FEAT_SPECS.plantBanner.id:
-      return runPaid(state, actorId, (s) => plantBannerTempHp(s, actorId));
-    case NONCORE_MARTIAL_FEAT_SPECS.bannersInspiration.id:
-      return runPaid(state, actorId, (s) => resolveBannersInspiration(s, actorId));
-    case THERMAL_NIMBUS_SOURCE: {
-      const actor = state.find((c) => c.id === actorId);
-      const owns =
-        actor?.side === 'pc' &&
-        actor.className?.trim().toLowerCase() === 'kineticist' &&
-        actor.level >= 4 &&
-        actor.kineticAuraActive &&
-        actor.feats?.some(
-          (f) =>
-            f.category === 'Class' &&
-            f.level >= 4 &&
-            f.level <= actor.level &&
-            f.name.trim().toLowerCase() === 'thermal nimbus' &&
-            (!f.publishedFeatSourceId || f.publishedFeatSourceId === THERMAL_NIMBUS_SOURCE),
-        );
-      if (!owns) return undefined;
-      return enterThermalNimbus(state, actorId, mode === 'cold' ? 'cold' : 'fire');
-    }
-    case GUARDIAN_FEAT_IDS.bodyguard: {
-      if (!targetId) return undefined;
-      return runPaid(state, actorId, (s) => {
-        const actor = s.find((c) => c.id === actorId);
-        const ally = s.find((c) => c.id === targetId);
-        if (!actor || !ally || ally.id === actorId || ally.side !== actor.side) return undefined;
-        const next = setBodyguardCharge(s, actorId, targetId);
-        const nextActor = next.find((c) => c.id === actorId);
-        return nextActor?.sourceScopedEffects !== actor.sourceScopedEffects ? next : undefined;
-      });
-    }
-    case GUARDIAN_FEAT_IDS.shieldedAttrition:
-      return runPaid(state, actorId, (s) => {
-        const guardian = s.find((c) => c.id === actorId);
-        if (!guardian) return undefined;
-        const threateningEnemyIds = s
-          .filter((e) => !e.defeated && e.side !== guardian.side && creatureDistanceFt(guardian, e) <= 5)
-          .map((e) => e.id);
-        return resolveShieldedAttrition(s, actorId, threateningEnemyIds);
-      });
-    case THAUMATURGE_FEAT_IDS.callImplement:
-      return runPaid(state, actorId, (s) => resolveCallImplement(s, actorId)?.state);
-    case CORE_FINISH_FEAT_SPECS.scatterSwarm.id:
-      return targetId
-        ? runPaid(state, actorId, (s) => {
-            const swarm = s.find((c) => c.id === targetId);
-            if (!swarm || swarm.defeated) return undefined;
-            const familiarSharesSpace = s.some(
-              (f) => f.masterCombatantId === actorId && !f.defeated && f.x === swarm.x && f.y === swarm.y,
-            );
-            return resolveScatterSwarm(s, actorId, targetId, familiarSharesSpace, roll);
-          })
-        : undefined;
-    case MAGUS_FEAT_IDS.burningCascade: {
-      const actor = state.find((c) => c.id === actorId);
-      if (!actor || activeClassStance(actor) !== 'Arcane Cascade') return undefined;
-      const damageType = mode?.trim() ? mode.trim().toLowerCase() : 'force';
-      const settled = settleBurningCascade(state, actorId, damageType, roll);
-      return settled.damagePerTarget > 0 ? settled.state : undefined;
-    }
-    default:
-      return undefined;
+const need = (ok: unknown, reason: string): void => {
+  if (!ok) throw new Unavailable(reason);
+};
+const targetOf = (r: Run): Combatant => {
+  if (!r.target) throw new Unavailable('Choose a target');
+  return r.target;
+};
+const patch = (state: readonly Combatant[], id: string, fn: (c: Combatant) => Combatant) => state.map((c) => (c.id === id ? fn(c) : c));
+const turns = (actorId: string, boundary: 'start' | 'end', remaining: number): EffectDuration => ({ kind: 'turns', actorId, boundary, remaining });
+const mark = (c: Combatant, sourceId: string, targetId: string, option: string, duration: EffectDuration): Combatant => ({
+  ...c,
+  sourceScopedEffects: refreshScopedEffect(c.sourceScopedEffects ?? [], { ownerId: c.id, targetId, sourceId, option }, duration),
+});
+const marked = (c: Combatant, sourceId: string, targetId: string, option: string) =>
+  hasScopedEffect(c.sourceScopedEffects ?? [], { ownerId: c.id, targetId, sourceId, option });
+/** Temporary immunity lasting `seconds` of game time, recorded on the feat's owner. */
+const immunity = (r: Run, seconds: number): EffectDuration =>
+  r.g.nowSeconds === undefined ? { kind: 'encounter', encounterId: r.g.encounter.id } : { kind: 'elapsed', expiresAtSeconds: r.g.nowSeconds + seconds };
+const TEN_MINUTES = 600;
+
+/** The shared helpers of the older class modules charge the action themselves;
+ * the resolver has already done so here, so the pool is restored after them. */
+function alreadyPaid(r: Run, fn: (state: readonly Combatant[]) => Combatant[] | undefined): Combatant[] {
+  const saved = r.actor.actionsRemaining;
+  const settled = fn(patch(r.state, r.actor.id, (c) => ({ ...c, actionsRemaining: Math.max(1, saved) })));
+  if (!settled) throw new Unavailable(r.spec.name + ' requirements not met');
+  return patch(settled, r.actor.id, (c) => ({ ...c, actionsRemaining: saved }));
+}
+/** Seen within range and not hidden from the actor. */
+function requireSight(r: Run, target: Combatant, rangeFt: number, needObserved = false) {
+  need(target.side !== r.actor.side && !target.defeated, 'Choose an enemy');
+  need(creatureDistanceFt(r.actor, target) <= rangeFt && !checkCreatureLine(r.actor, target, r.g.tileMap).blocked, 'The target is out of range or not in line of effect');
+  const seen = getTargetVisibilityState(r.actor, target, r.g.encounter, r.g.tileMap, [...r.g.lightSources], [...r.g.darknessZones]).state;
+  need(needObserved ? seen === 'observed' : seen !== 'hidden', needObserved ? 'The target is concealed or hidden from you' : 'You cannot see the target');
+}
+function rollSkill(r: Run, target: Combatant, skill: SkillKey, dc: number, kind: string, bonus = 0, secret?: true) {
+  const natural = r.roll(20);
+  const total = natural + resolveTargetedCombatSkillCheck(r.actor, skill, target, kind, bonus ? [{ source: r.spec.name, type: 'circumstance', value: bonus }] : []).total;
+  const degree = evaluateCheckDegree(natural, total, dc);
+  r.note({ detail: `${skill[0].toUpperCase()}${skill.slice(1)} ${total} vs DC ${dc} (${target.name})`, degree, targetId: target.id, ...(secret ? { secret } : {}) });
+  return { natural, total, degree };
+}
+const succeeded = (d: DegreeOfSuccess) => d === 'success' || d === 'criticalSuccess';
+const skillModes = (skills: readonly SkillKey[]) => (r: { actor: Combatant }) =>
+  skills.map((s) => ({ key: s, label: `${s[0].toUpperCase()}${s.slice(1)} (${getEffectiveSkill(r.actor, s) >= 0 ? '+' : ''}${getEffectiveSkill(r.actor, s)})` }));
+/** Stance entry through the shared stance slot, so only one stance is ever active. */
+function enterFeatStance(r: Run): Combatant[] {
+  const id = l4ActionFeatId(r.spec);
+  const plan = enterStance(r.actor.stanceState ?? {}, id, [id], r.actor.stanceTurnSequence ?? 0, r.g.turnOwnerId === r.actor.id, r.actor.stanceState?.active?.id !== id);
+  if (!plan.ok) throw new Unavailable(plan.reason);
+  return patch(r.state, r.actor.id, (c) => ({ ...c, stanceState: plan.state }));
+}
+const guardianFeat = (r: Run, name: string, level: number) => need(acquiredClassFeat(r.actor, 'guardian', name, level), `${r.spec.name} is not acquired`);
+
+// ---------------------------------------------------------------- behaviours
+
+const RAY = [-1, 0, 1].flatMap((x) => [-1, 0, 1].map((y) => ({ x, y }))).filter((v) => v.x || v.y);
+const COMPASS: Record<string, string> = { '0,-1': 'north', '1,-1': 'northeast', '1,0': 'east', '1,1': 'southeast', '0,1': 'south', '-1,1': 'southwest', '-1,0': 'west', '-1,-1': 'northwest' };
+
+/** Both dancers move the same way. Null when either cannot make the whole move. */
+function danceTogether(r: Run, state: readonly Combatant[], v: { x: number; y: number }, squares: number): Combatant[] | null {
+  const me = r.actor.id, foe = r.target!.id;
+  let working = [...state];
+  for (let step = 0; step < squares; step++) {
+    const actor = working.find((c) => c.id === me)!, target = working.find((c) => c.id === foe)!;
+    if (forcedMovementPermission(working, target).status !== 'allowed') return null;
+    const moveFoe = (s: Combatant[]) => settleForcedMovementPath(s, foe, [{ x: target.x + v.x, y: target.y + v.y, zFt: target.zFt ?? 0, cost: 5 }], r.g.encounter, r.g.tileMap);
+    // Whoever is in front moves first, so the square behind it is free.
+    const foeLeads = (target.x - actor.x) * v.x + (target.y - actor.y) * v.y > 0;
+    const first = foeLeads ? moveFoe(working) : stepAlong(working, me, [v], r.g);
+    const both = first && (foeLeads ? stepAlong(first, me, [v], r.g) : moveFoe(first));
+    const a = both?.find((c) => c.id === me), t = both?.find((c) => c.id === foe);
+    if (!both || a!.x !== actor.x + v.x || a!.y !== actor.y + v.y || t!.x !== target.x + v.x || t!.y !== target.y + v.y) return null;
+    working = both;
   }
+  return working;
+}
+/** 5-foot burst centred on the top-left corner of the aimed square. */
+const ARRAY = 'feats:3CPKbiweBRzXAJA9';
+const ARRAY_ROUNDS = 10;
+const snarlingIds = (r: Pick<Run, 'state' | 'actor'>): string[] => {
+  const packs = [r.actor, ...r.state.filter((c) => !c.defeated && c.masterCombatantId === r.actor.id && c.traits?.some((t) => t.trim().toLowerCase() === 'animal'))];
+  return r.state
+    .filter((c) => c.side !== r.actor.side && !c.defeated && packs.some((p) => creatureDistanceFt(p, c) <= 5) && !marked(r.actor, CORE_REST_FEAT_SPECS.bestialSnarling.id, c.id, 'immune'))
+    .map((c) => c.id);
+};
+const marshalAlly = (r: Run, res: { ok: true; ally: Combatant; detail: string } | { ok: false; reason: string }): Combatant[] => {
+  if (!res.ok) throw new Unavailable(res.reason);
+  r.note({ detail: res.detail, targetId: res.ally.id });
+  return patch(r.state, res.ally.id, () => res.ally);
+};
+const lineBlocked = (r: Run) => checkCreatureLine(r.actor, targetOf(r), r.g.tileMap).blocked;
+const willModes = (target: Combatant | undefined) =>
+  target
+    ? mentalEffects(target)
+        .filter((e) => e.origin.save === 'will' && e.conditions.every((c) => c.durationRounds === undefined || c.durationRounds <= 10))
+        .map((e) => ({ key: e.key, label: e.label }))
+    : [];
+
+/** Built on first use: the class modules it reads form import cycles with this one. */
+let table: Readonly<Record<string, Behaviour>> | undefined;
+const behaviourOf = (id: string): Behaviour | undefined => (table ??= behaviours())[id];
+const behaviours = (): Readonly<Record<string, Behaviour>> => ({
+  [GUARDIAN_FEAT_IDS.coveringStance]: {
+    run(r) {
+      guardianFeat(r, 'covering stance', 2);
+      return enterFeatStance(r);
+    },
+  },
+  [COVER]: {
+    run(r) {
+      const next = chooseCoveringStanceAlly(r.state, r.actor.id, targetOf(r).id);
+      need(next, 'Covering Stance protects one adjacent ally');
+      r.note({ detail: `Covers ${targetOf(r).name} (lesser cover until the start of your next turn)`, targetId: targetOf(r).id });
+      return next!;
+    },
+  },
+  [GUARDIAN_FEAT_IDS.hamperingStance]: {
+    run(r) {
+      guardianFeat(r, 'hampering stance', 2);
+      return enterFeatStance(r);
+    },
+  },
+  [GUARDIAN_FEAT_IDS.shieldingTaunt]: { run: (r) => alreadyPaid(r, (s) => resolveShieldingTaunt(s, r.actor.id, targetOf(r).id, r.g.turnOwnerId ?? r.actor.id, r.g)) },
+  [GUARDIAN_FEAT_IDS.armoredCourage]: {
+    run: (r) => alreadyPaid(r, (s) => resolveArmoredCourage(s, r.actor.id, { encounterId: r.g.encounter.id, round: r.g.round ?? 1, ...(r.g.nowSeconds === undefined ? {} : { nowSeconds: r.g.nowSeconds }) })),
+  },
+  [MAGUS_FEAT_IDS.spellParry]: { run: (r) => alreadyPaid(r, (s) => resolveSpellParry(s, r.actor.id)) },
+  [MAGUS_FEAT_IDS.magusAnalysis]: {
+    // The Recall Knowledge check itself opens from the offer, like Combat Assessment.
+    run(r) {
+      const target = targetOf(r);
+      need(acquiredClassFeat(r.actor, 'magus', "magus's analysis", 1), "Magus's Analysis is not acquired");
+      need(target.side !== r.actor.side, 'Choose an enemy');
+      need(!marked(r.actor, MAGUS_FEAT_IDS.magusAnalysis, target.id, 'immune'), `${target.name} is immune to Magus's Analysis today`);
+      const hit = r.actor.weaponAttemptsThisTurn?.some((a) => a.targetId === target.id && succeeded(a.outcome as DegreeOfSuccess));
+      r.note({ detail: `Spellstrike recharged; Recall Knowledge about ${target.name}${hit ? ' with a +1 circumstance bonus' : ''}`, targetId: target.id });
+      return patch(r.state, r.actor.id, (c) => ({
+        ...mark(c, MAGUS_FEAT_IDS.magusAnalysis, target.id, 'immune', { kind: 'daily-preparations', actorId: c.id }),
+        spellstrikeSpent: false,
+        combatAssessmentOffer: { id: `magus-analysis:${target.id}:${r.g.round ?? 1}`, targetId: target.id, bonus: hit ? 1 : 0 },
+      }));
+    },
+  },
+  [THAUMATURGE_FEAT_IDS.divineDisharmony]: {
+    modes: skillModes(['deception', 'intimidation']),
+    run(r) {
+      const target = targetOf(r);
+      need(acquiredClassFeat(r.actor, 'thaumaturge', 'divine disharmony', 1), 'Divine Disharmony is not acquired');
+      requireSight(r, target, 60);
+      const { degree } = rollSkill(r, target, r.mode as SkillKey, 10 + getEffectiveSave(target, 'will'), 'divine-disharmony', isDevotedToDeity(target) ? 2 : 0);
+      return patch(r.state, r.actor.id, (c) => recordDivineDisharmony(c, target.id, degree));
+    },
+  },
+  [THAUMATURGE_FEAT_IDS.rootToLife]: { run: (r) => rootToLife(r, false) },
+  [THAUMATURGE_FEAT_IDS.rootToLife + ':blessing']: { run: (r) => rootToLife(r, true) },
+  [THAUMATURGE_FEAT_IDS.callImplement]: {
+    // An implement in play is always stowed or held by its owner, so it simply
+    // appears in a free hand.
+    run(r) {
+      need(isThaumaturge(r.actor) && acquiredClassFeat(r.actor, 'thaumaturge', 'call implement', 2), 'Call Implement is not acquired');
+      need(!implementHeld(r.actor), 'You already hold your implement');
+      const hands = equipImplement(r.actor, true);
+      need(hands, 'You need a free hand and an implement');
+      return patch(r.state, r.actor.id, (c) => ({ ...c, ...hands! }));
+    },
+  },
+  [ARRAY]: {
+    freeMode: true,
+    run(r) {
+      need(ownsCoreFinishFeat(r.actor, 'spellProtectionArray'), 'Spell Protection Array is not acquired');
+      const at = /^(\d+),(\d+)$/.exec(r.mode ?? '');
+      need(at, 'Choose where the circle goes');
+      const [x, y] = [Number(at![1]), Number(at![2])];
+      need(validateSpellPoint(r.actor, { x, y }, 30, r.g.encounter, r.g.tileMap).ok, 'That spot is out of range or blocked');
+      return patch(r.state, r.actor.id, (c) => ({
+        ...c,
+        sourceScopedEffects: replaceExclusiveScopedEffect(c.sourceScopedEffects ?? [], c.id, ARRAY, { targetId: c.id, option: `${x},${y},${r.g.round ?? 1}`, duration: turns(c.id, 'end', 2) }),
+      }));
+    },
+  },
+  [ARRAY + ':sustain']: {
+    run(r) {
+      const active = exclusiveScopedEffect(r.actor.sourceScopedEffects ?? [], r.actor.id, ARRAY);
+      need(active && active.duration.kind === 'turns' && active.duration.remaining === 1, 'No circle to Sustain this turn');
+      need((r.g.round ?? 1) < Number(active!.option.split(',')[2]) + ARRAY_ROUNDS, 'The circle has reached its maximum of 1 minute');
+      return patch(r.state, r.actor.id, (c) => ({
+        ...c,
+        sourceScopedEffects: replaceExclusiveScopedEffect(c.sourceScopedEffects ?? [], c.id, ARRAY, { targetId: c.id, option: active!.option, duration: turns(c.id, 'end', 2) }),
+      }));
+    },
+  },
+  [CORE_FINISH_FEAT_SPECS.violentUnleash.id]: {
+    run(r) {
+      need(ownsCoreFinishFeat(r.actor, 'violentUnleash'), 'Violent Unleash is not acquired');
+      need(r.afterUnleash, 'Your previous action must be Unleash Psyche');
+      const traits = ['force', 'mindshift', 'occult', 'psychic'];
+      const caster = r.actor.spellcasters?.find((s) => /psychic/i.test(s.name)) ?? r.actor.spellcasters?.[0];
+      const dc = Math.max(caster?.spellDC ?? 0, r.actor.classDC ?? 0);
+      need(dc > 0, 'No spell DC');
+      const dice = Math.ceil(r.actor.level / 2);
+      let raw = 0;
+      for (let i = 0; i < dice; i++) raw += r.roll(6);
+      let next = [...r.state];
+      for (const foe of r.state) {
+        if (foe.id === r.actor.id || foe.defeated || creatureDistanceFt(r.actor, foe) > 20 || checkCreatureLine(r.actor, foe, r.g.tileMap).blocked) continue;
+        const save = resolveRolledEffectSave(foe, 'reflex', r.roll(20), dc, traits, [], r.actor.traits, { damaging: true, magical: true, allCombatants: r.state });
+        const amount = scaleDamage(raw, basicSaveMultiplier(save.degree, foe, 'reflex'));
+        r.note({ detail: `${foe.name}: Reflex ${save.rollTotal} vs DC ${dc}, ${amount} force damage`, degree: save.degree, targetId: foe.id });
+        if (amount > 0) next = applyCombatDamage(next, { targetId: foe.id, rawDamage: amount, damageType: 'force', isCrit: false }, r.g.turnOwnerId, r.roll).state;
+      }
+      return next;
+    },
+  },
+  [CORE_FINISH_FEAT_SPECS.leadingDance.id]: {
+    run(r) {
+      const target = targetOf(r), { actor } = r;
+      need(ownsCoreFinishFeat(actor, 'leadingDance'), 'Leading Dance is not acquired');
+      need(target.side !== actor.side && creatureDistanceFt(actor, target) <= 5, 'Choose an adjacent enemy');
+      const { degree } = rollSkill(r, target, 'performance', 10 + getEffectiveSave(target, 'will'), 'leading-dance');
+      const state = patch(r.state, actor.id, (c) => settleCombatConditionList(c, panacheAfterBravado(c.conditions, degree, c.id)));
+      if (degree === 'criticalFailure') return settleCombatConditionGrants(state, actor.id, [{ name: 'Prone' }]);
+      const options: ActionOption<string>[] = [];
+      for (const v of RAY) {
+        const name = COMPASS[v.x + ',' + v.y];
+        // A failed dance moves only the swashbuckler; a successful one moves both.
+        for (const squares of degree === 'criticalSuccess' ? [2, 1] : [1]) {
+          const legal = degree === 'failure' ? stepAlong(state, actor.id, [v], r.g) : danceTogether(r, state, v, squares);
+          if (legal) options.push({ key: `${name}:${squares}`, label: `${degree === 'failure' ? 'Move' : 'Both move'} ${squares * 5} feet ${name}`, value: `${v.x},${v.y},${squares}` });
+        }
+      }
+      if (!options.length) return state;
+      const picked = r.ask('direction', [...options, { key: 'stay', label: "Don't move", value: 'stay' }]);
+      if (picked === 'stay') return state;
+      const [x, y, squares] = picked.split(',').map(Number);
+      return (degree === 'failure' ? stepAlong(state, actor.id, [{ x, y }], r.g) : danceTogether(r, state, { x, y }, squares)) ?? state;
+    },
+  },
+  [CORE_REST_FEAT_SPECS.bestialSnarling.id]: {
+    modes: skillModes(['nature', 'performance']),
+    run(r) {
+      need(ownsCoreRestFeat(r.actor, 'bestialSnarling'), 'Bestial Snarling is not acquired');
+      const ids = snarlingIds(r), feat = CORE_REST_FEAT_SPECS.bestialSnarling.id;
+      need(ids.length, 'No adjacent enemy that is not immune');
+      const natural = r.roll(20);
+      let next = [...r.state];
+      for (const id of ids) {
+        const foe = next.find((c) => c.id === id)!;
+        const total = natural + resolveTargetedCombatSkillCheck(r.actor, r.mode as SkillKey, foe, 'bestial-snarling').total;
+        const dc = 10 + getEffectiveSave(foe, 'will'), degree = evaluateCheckDegree(natural, total, dc);
+        const immune = explicitEffectTraitImmunities(foe, r.spec.traits, 'area', r.actor).length > 0;
+        r.note({ detail: `${total} vs DC ${dc} (${foe.name}${immune ? ', immune' : ''})`, degree, targetId: id });
+        if (succeeded(degree) && !immune) {
+          const animal = foe.traits?.some((t) => t.trim().toLowerCase() === 'animal');
+          next = settleCombatConditionGrants(next, id, [{ name: 'Frightened', value: animal ? 2 : 1 }]);
+        }
+      }
+      return patch(next, r.actor.id, (c) => ids.reduce((a, id) => mark(a, feat, id, 'immune', immunity(r, TEN_MINUTES)), c));
+    },
+  },
+  [CORE_FINISH_FEAT_SPECS.scatterSwarm.id]: {
+    modes: () => ['acid', 'cold', 'electricity', 'fire'].map((t) => ({ key: t, label: t[0].toUpperCase() + t.slice(1) })),
+    run(r) {
+      const swarm = targetOf(r);
+      need(ownsCoreFinishFeat(r.actor, 'scatterSwarm'), 'Scatter Swarm is not acquired');
+      need(swarm.side !== r.actor.side && swarm.traits?.some((t) => t.trim().toLowerCase() === 'swarm'), 'Choose a swarm');
+      const near = r.state.some((f) => f.masterCombatantId === r.actor.id && !f.defeated && creatureDistanceFt(f, swarm) === 0);
+      need(near, 'Your familiar must share the swarm’s space');
+      const amount = Math.max(0, ...(swarm.weaknesses ?? []).filter((w) => /\barea\b/i.test(w.type)).map((w) => w.value));
+      need(amount > 0, 'The swarm has no weakness to area damage');
+      r.note({ detail: `${swarm.name} takes ${amount} ${r.mode} damage`, targetId: swarm.id });
+      return applyCombatDamage([...r.state], { targetId: swarm.id, rawDamage: amount, damageType: r.mode!, isCrit: false }, r.g.turnOwnerId, r.roll).state;
+    },
+  },
+  [CORE_REST_FEAT_SPECS.predictable.id]: {
+    run(r) {
+      const target = targetOf(r);
+      need(ownsCoreRestFeat(r.actor, 'predictable'), 'Predictable! is not acquired');
+      requireSight(r, target, Infinity);
+      const dc = Math.max(10 + getEffectiveSkill(target, 'deception'), levelBasedDC(target.level) + 2);
+      const natural = r.roll(20);
+      const total = natural + resolveCombatPerceptionCheck(r.actor, { againstActorId: target.id, targetTraits: target.traits }).total;
+      const degree = evaluateCheckDegree(natural, total, dc);
+      r.note({ detail: `Perception ${total} vs DC ${dc} (${target.name})`, degree, targetId: target.id });
+      const value = degree === 'criticalSuccess' ? 2 : degree === 'success' ? 1 : degree === 'criticalFailure' ? -1 : 0;
+      return patch(r.state, r.actor.id, (c) => {
+        const others = c.conditions.filter((k) => !(k.name === 'Predictable!' && k.vsId === target.id));
+        return settleCombatConditionList(c, value === 0 ? others : [
+          ...others,
+          { name: 'Predictable!', vsId: target.id, sourceId: c.id, durationRounds: 1, expiresAt: 'start', expiresOnId: c.id, nextSaveModifier: value, checkModifiers: [{ kind: 'dc', selector: 'ac', type: 'circumstance', value }] },
+        ]);
+      });
+    },
+  },
+  [CORE_REST_FEAT_SPECS.combatReading.id]: {
+    run(r) {
+      const target = targetOf(r), feat = CORE_REST_FEAT_SPECS.combatReading.id;
+      need(ownsCoreRestFeat(r.actor, 'combatReading'), 'Combat Reading is not acquired');
+      requireSight(r, target, Infinity, true);
+      need(!marked(r.actor, feat, target.id, 'immune'), `${target.name} is immune to your Combat Reading today`);
+      const dc = 10 + Math.max(getEffectiveSkill(target, 'deception'), getEffectiveSkill(target, 'stealth'));
+      const { degree } = rollSkill(r, target, 'occultism', dc, 'combat-reading', 0, true);
+      const state = patch(r.state, r.actor.id, (c) => mark(c, feat, target.id, 'immune', { kind: 'daily-preparations', actorId: c.id }));
+      const facts = assessmentFacts(target), learned: typeof facts = [];
+      for (let n = degree === 'criticalSuccess' ? 2 : degree === 'success' ? 1 : 0; n > 0 && facts.length; n--) learned.push(...facts.splice(r.roll(facts.length) - 1, 1));
+      return learned.length ? updateCombatantsWithEnemyIntel(state, target.id, (intel) => applyAssessmentFacts(intel, learned), (intel) => intel) : state;
+    },
+  },
+  [THOUSAND_VISIONS_SOURCE]: {
+    run(r) {
+      need(acquiredClassFeat(r.actor, 'oracle', 'thousand visions', 4), 'Thousand Visions is not acquired');
+      need(!thousandVisionsActive(r.actor), 'The visions are already with you');
+      const problem = curseboundProblem(r.actor);
+      need(!problem, problem ?? '');
+      return patch(r.state, r.actor.id, (c) => mark(raiseCursebound(c), THOUSAND_VISIONS_SOURCE, c.id, 'active', turns(c.id, 'start', 10)));
+    },
+  },
+  [INSPIRING_MARSHAL_STANCE_ID]: { run: (r) => marshalStance(r, 'inspiring') },
+  [DREAD_MARSHAL_STANCE_ID]: { run: (r) => marshalStance(r, 'dread') },
+  [STEEL_YOURSELF_ID]: { run: (r) => marshalAlly(r, resolveSteelYourself(r.actor, targetOf(r), lineBlocked(r))) },
+  [SNAP_OUT_OF_IT_MARSHAL_ID]: {
+    modes: (r) => willModes(r.target),
+    run: (r) => marshalAlly(r, resolveSnapOutOfItMarshal(r.actor, targetOf(r), r.mode, r.roll, lineBlocked(r))),
+  },
+  [PUSH_BACK_THE_DEAD_ID]: { run: (r) => marshalAlly(r, resolvePushBackTheDead(r.actor, targetOf(r), lineBlocked(r))) },
+  [NONCORE_MARTIAL_FEAT_SPECS.plantBanner.id]: {
+    // The four corners of the commander's own square.
+    modes: (r) => [[0, 0, 'northwest'], [1, 0, 'northeast'], [0, 1, 'southwest'], [1, 1, 'southeast']].map(([x, y, label]) => ({ key: `${r.actor.x + Number(x)},${r.actor.y + Number(y)}`, label: `Plant it in the ${label} corner` })),
+    run(r) {
+      need(ownsNonCoreMartialFeat(r.actor, 'plantBanner'), 'Plant Banner is not acquired');
+      need(commanderBannerReady(r.actor), 'You need your banner');
+      const id = NONCORE_MARTIAL_FEAT_SPECS.plantBanner.id;
+      const planted = patch(r.state, r.actor.id, (c) => ({ ...c, sourceScopedEffects: replaceExclusiveScopedEffect(c.sourceScopedEffects ?? [], c.id, id, { targetId: c.id, option: r.mode!, duration: { kind: 'until-removed' } }) }));
+      const owner = planted.find((c) => c.id === r.actor.id)!;
+      return planted.map((c) => (c.id !== owner.id && c.side === owner.side && !c.defeated && plantedBannerContains(owner, c, 30, r.g) ? plantBannerTempHp(owner, c) : c));
+    },
+  },
+  [NONCORE_MARTIAL_FEAT_SPECS.bannersInspiration.id]: {
+    run(r) {
+      const id = NONCORE_MARTIAL_FEAT_SPECS.bannersInspiration.id;
+      need(ownsNonCoreMartialFeat(r.actor, 'bannersInspiration'), "Banner's Inspiration is not acquired");
+      need(commanderBannerReady(r.actor), 'You need your banner');
+      const allies = r.state.filter((c) => c.id !== r.actor.id && c.side === r.actor.side && !c.defeated && creatureDistanceFt(r.actor, c) <= 30 && !explicitEffectTraitImmunities(c, r.spec.traits, 'area', r.actor).length);
+      need(allies.some((c) => getConditionValue(c, 'Frightened') > 0 || (mentalEffects(c).length && !marked(r.actor, id, c.id, 'immune'))), 'No ally in your banner’s aura would benefit');
+      let next = [...r.state];
+      for (const ally of allies) {
+        next = patch(next, ally.id, (c) => (getConditionValue(c, 'Frightened') > 0 ? { ...c, conditions: reduceLiveCondition(c.conditions, 'Frightened', 1) } : c));
+        const current = next.find((c) => c.id === ally.id)!;
+        const effects = marked(r.actor, id, ally.id, 'immune') ? [] : mentalEffects(current);
+        if (!effects.length) continue;
+        const key = r.ask('save:' + ally.id, [
+          ...effects.map((e, i) => ({ key: 'effect-' + i, label: `${ally.name}: new save against ${e.label}`, value: e.key, targetId: ally.id })),
+          { key: 'none', label: `${ally.name}: no new save`, value: 'none', targetId: ally.id },
+        ]);
+        const effect = effects.find((e) => e.key === key);
+        if (!effect) continue;
+        const save = resolveRolledEffectSave(current, effect.origin.save, r.roll(20), effect.origin.dc, effect.origin.traits);
+        r.note({ detail: `${ally.name}: ${effect.origin.save} ${save.rollTotal} vs DC ${effect.origin.dc}${succeeded(save.degree) ? ', the effect ends' : ''}`, degree: save.degree, targetId: ally.id });
+        if (succeeded(save.degree)) next = patch(next, ally.id, (c) => settleCombatConditionList(c, c.conditions.filter((k) => !effect.conditions.includes(k))));
+        next = patch(next, r.actor.id, (c) => mark(c, id, ally.id, 'immune', immunity(r, TEN_MINUTES)));
+      }
+      return next;
+    },
+  },
+  [THERMAL_NIMBUS_SOURCE]: {
+    modes: () => [{ key: 'fire', label: 'Fire' }, { key: 'cold', label: 'Cold' }],
+    run(r) {
+      need(acquiredClassFeat(r.actor, 'kineticist', 'thermal nimbus', 4), 'Thermal Nimbus is not acquired');
+      need(r.actor.kineticAuraActive, 'Your kinetic aura must be active');
+      return markThermalNimbus(enterFeatStance(r), r.actor.id, r.mode as 'fire' | 'cold');
+    },
+  },
+});
+
+function rootToLife(r: Run, blessing: boolean): Combatant[] {
+  const target = targetOf(r);
+  need(acquiredClassFeat(r.actor, 'thaumaturge', 'root to life', 1), 'Root to Life is not acquired');
+  need(target.id !== r.actor.id && creatureDistanceFt(r.actor, target) <= 5, 'Choose an adjacent creature');
+  const stable = settleOrdinaryStabilization(target);
+  need(stable, 'The target must be dying');
+  let conditions = stable!.conditions;
+  if (blessing)
+    for (const bleeding of conditions.filter((c) => c.name === 'Persistent Damage')) {
+      const check = resolveFlatCheck(10, r.roll);
+      r.note({ detail: `Flat check ${check.natural} vs DC 10 to end ${bleeding.damageType ?? ''} persistent damage`.replace('  ', ' '), degree: check.success ? 'success' : 'failure', targetId: target.id });
+      if (check.success) conditions = conditions.filter((c) => c !== bleeding);
+    }
+  r.note({ detail: `${target.name} is stable at 0 Hit Points`, targetId: target.id });
+  return patch(r.state, target.id, () => settleCombatConditionList(stable!, conditions));
+}
+function marshalStance(r: Run, stance: 'inspiring' | 'dread'): Combatant[] {
+  const res = resolveMarshalStance(r.actor, stance, r.g.turnOwnerId === r.actor.id, r.roll);
+  if (!res.ok) throw new Unavailable(res.reason);
+  r.note({ detail: res.detail, degree: res.degree });
+  return patch(r.state, r.actor.id, () => res.actor);
+}
+
+// ---------------------------------------------------------------- resolver ports
+
+interface Inputs {
+  readonly targetId?: string;
+  readonly mode?: string;
+  readonly afterUnleash: boolean;
+  readonly answers: readonly string[];
+}
+function execute(state: readonly Combatant[], actorId: string, actionId: string, inputs: Inputs, g: StrikeGeometry | undefined, roll: (sides: number) => number): { state: Combatant[]; rows: ResultRow[] } {
+  const spec = SPEC_BY_ID.get(actionId), behaviour = behaviourOf(actionId);
+  const actor = state.find((c) => c.id === actorId);
+  if (!spec || !behaviour || !actor || !g) throw new Unavailable('Action unavailable');
+  need(!actor.defeated && !cannotAct(actor), 'You cannot act');
+  const target = inputs.targetId === undefined ? undefined : state.find((c) => c.id === inputs.targetId);
+  if (spec.target === 'creature') need(target && !target.defeated, 'Choose a target');
+  if (spec.ally) need(target!.side === actor.side && target!.id !== actor.id, 'Choose an ally');
+  const base = { state, actor, spec, target, g, afterUnleash: inputs.afterUnleash };
+  if (behaviour.modes) {
+    const options = behaviour.modes(base);
+    need(options.length, 'Nothing to choose for ' + spec.name);
+    need(options.some((o) => o.key === inputs.mode), 'Choose an option for ' + spec.name);
+  }
+  const rows: ResultRow[] = [], answers = [...inputs.answers];
+  const next = behaviour.run({
+    ...base,
+    roll,
+    mode: inputs.mode,
+    note: (row) => void rows.push(row),
+    ask(key, options) {
+      const value = answers.shift();
+      if (value === undefined) throw new ChoiceNeeded(key, options);
+      if (!options.some((o) => o.value === value)) throw Error('Invalid class feat choice');
+      return value;
+    },
+  });
+  if (answers.length) throw Error('Unused class feat choice');
+  // An action that rolls nothing still tells the table it was used.
+  if (!rows.length) rows.push({ detail: base.target && base.target.id !== base.actor.id ? `Used on ${base.target.name}.` : 'In effect.' });
+  return { state: next, rows };
+}
+
+/** Choices to make before the action starts, such as a damage type or which skill to roll. */
+export function l4ActionModes(state: readonly Combatant[], actorId: string, actionId: string, targetId: string | undefined, g: StrikeGeometry | undefined): readonly { key: string; label: string }[] {
+  const spec = SPEC_BY_ID.get(actionId), actor = state.find((c) => c.id === actorId);
+  return spec && actor && g ? behaviourOf(actionId)?.modes?.({ state, actor, spec, target: state.find((c) => c.id === targetId), g, afterUnleash: false }) ?? [] : [];
+}
+/** True when the player picks a map square for the action. */
+export const l4ActionNeedsSquare = (actionId: string) => behaviourOf(actionId)?.freeMode === true;
+export const unleashedLastAction = (actor: Combatant) => actor.psychicPsyche?.activeTurns === 2 && actor.psychicPsyche.unleashedAtActions === actor.actionsRemaining;
+/** Why the action cannot be used now, or undefined. Costs are checked by the resolver. */
+export function l4ActionIssue(state: readonly Combatant[], actorId: string, actionId: string, targetId: string | undefined, mode: string | undefined, g: StrikeGeometry | undefined): string | undefined {
+  const actor = state.find((c) => c.id === actorId), spec = SPEC_BY_ID.get(actionId);
+  if (!actor || !spec) return 'Action unavailable';
+  if (combatActionRestrictions(actor, { id: spec.id, traits: [...spec.traits] }).length) return `You can't use ${spec.name} now`;
+  return probe(state, actorId, actionId, { targetId, mode, afterUnleash: unleashedLastAction(actor), answers: [] }, g);
+}
+/** Creatures the action could target now, before any mode is chosen. */
+export function l4ActionTargets(state: readonly Combatant[], actorId: string, actionId: string, g: StrikeGeometry | undefined): Combatant[] {
+  return state.filter((c) => {
+    const modes = l4ActionModes(state, actorId, actionId, c.id, g);
+    return !l4ActionIssue(state, actorId, actionId, c.id, modes[0]?.key, g);
+  });
+}
+function probe(state: readonly Combatant[], actorId: string, actionId: string, inputs: Inputs, g: StrikeGeometry | undefined): string | undefined {
+  try {
+    execute(state, actorId, actionId, inputs, g, () => 1);
+    return undefined;
+  } catch (e) {
+    if (e instanceof ChoiceNeeded) return undefined;
+    if (e instanceof Unavailable) return e.message;
+    throw e;
+  }
+}
+
+/** Allies a guardian in Covering Stance can choose at the end of the turn. */
+export const coverableAllies = (state: readonly Combatant[], guardianId: string): Combatant[] => state.filter((c) => c.side === 'pc' && !!chooseCoveringStanceAlly(state, guardianId, c.id));
+export const coverAllyRequest = (id: string, guardianId: string, allyId: string) => l4ClassFeatRequest(id, guardianId, COVER, [allyId]);
+
+const strings = (v: unknown): string[] => (Array.isArray(v) && v.every((x) => typeof x === 'string') ? (v as string[]) : []);
+const numbers = (v: unknown): number[] => (Array.isArray(v) ? (v as number[]) : []);
+const text = (v: unknown) => (typeof v === 'string' ? v : undefined);
+function replayRoll(tape: number[]) {
+  return (sides: number) => {
+    const v = tape.shift();
+    if (typeof v !== 'number' || !Number.isInteger(v) || v < 1 || v > sides) throw Error('Invalid replayed class feat die');
+    return v;
+  };
 }
 
 export function applyL4ClassFeatChange(state: readonly Combatant[], change: StateChange, g: StrikeGeometry | undefined): Combatant[] {
-  const { actionId, targetId, dice, mode } = change.data;
-  if (change.type !== L4_CLASS_FEAT_EFFECT || typeof actionId !== 'string' || !SPEC_BY_ID.has(actionId)) {
-    throw Error('Invalid L4 class feat action receipt');
-  }
-  const tape = Array.isArray(dice) ? [...dice] : [];
-  const roll = (sides: number) => {
-    const v = tape.shift();
-    if (typeof v !== 'number' || !Number.isInteger(v) || v < 1 || v > sides) throw Error('Invalid replayed L4 die');
-    return v;
-  };
-  const next = executeL4Action(
-    state,
-    change.entityId,
-    actionId,
-    typeof targetId === 'string' ? targetId : undefined,
-    g,
-    roll,
-    typeof mode === 'string' ? mode : undefined,
-  );
-  if (!next) throw Error('L4 class feat action unavailable');
-  if (tape.length) throw Error('Unused L4 class feat dice');
-  return next;
+  const { actionId, targetId, dice, mode, answers } = change.data;
+  if (change.type !== L4_CLASS_FEAT_EFFECT || typeof actionId !== 'string' || !SPEC_BY_ID.has(actionId)) throw Error('Invalid class feat action receipt');
+  const tape = [...numbers(dice)];
+  const result = execute(state, change.entityId, actionId, { targetId: text(targetId), mode: text(mode), afterUnleash: true, answers: strings(answers) }, g, replayRoll(tape));
+  if (tape.length) throw Error('Unused class feat dice');
+  return result.state;
 }
 
+interface Suspended {
+  [key: string]: Json;
+  dice: number[];
+  answers: string[];
+  inner: Json;
+}
 export function createL4ClassFeatHandler(g: StrikeGeometry | undefined): EffectHandler<Combatant[]> {
+  /** "Your previous action" can only be read before this action is paid, so the
+   * preflight checks it and the running effect relies on that. */
+  const inputsOf = (i: EffectInvocation, answers: readonly string[], started = true): Inputs => {
+    const { facts, targetIds } = i.action.context;
+    return { targetId: targetIds[0], mode: text(facts['l4.mode']), afterUnleash: started || facts['l4.afterUnleash'] === true, answers };
+  };
+  const decision = (i: EffectInvocation, choice: ChoiceNeeded, dice: readonly number[], answers: readonly string[]): ActionDecision<string> => {
+    const instance = i.action.context.instance!;
+    const event: RuleEvent = { id: `${i.occurrenceId}:choice:${answers.length}`, type: 'action.choice', transactionId: instance.rootId, actorId: instance.actorId, actionId: instance.actionId, targetIds: i.action.context.targetIds, instance, data: { key: choice.key, dice: [...dice] } };
+    return { event, actorId: instance.actorId, purpose: 'class-feat:' + choice.key, options: choice.options };
+  };
+  const advance = (state: readonly Combatant[], i: EffectInvocation, dice: number[], answers: string[], random: Parameters<typeof dieRollerFromRandom>[0]) => {
+    const ctx = i.action.context, spec = SPEC_BY_ID.get(ctx.actionId)!, inputs = inputsOf(i, answers);
+    const taped = [...dice], live = dieRollerFromRandom(random), rolled = [...dice];
+    const roll = (sides: number) => {
+      const old = taped.shift();
+      if (old !== undefined) return old;
+      const v = live(sides);
+      rolled.push(v);
+      return v;
+    };
+    try {
+      const { rows } = execute(state, ctx.actorId, spec.id, inputs, g, roll);
+      const instance = ctx.instance!;
+      return {
+        status: 'continue' as const,
+        changes: [
+          {
+            id: i.occurrenceId,
+            type: L4_CLASS_FEAT_EFFECT,
+            source: i.action.definition.source,
+            entityId: ctx.actorId,
+            data: { actionId: spec.id, ...(inputs.targetId ? { targetId: inputs.targetId } : {}), ...(inputs.mode ? { mode: inputs.mode } : {}), ...(answers.length ? { answers } : {}), dice: rolled },
+          },
+        ],
+        events: rows.map((row, n): RuleEvent => ({
+          id: `${i.occurrenceId}:result:${n}`,
+          type: 'check.after',
+          transactionId: instance.rootId,
+          actorId: ctx.actorId,
+          actionId: spec.id,
+          targetIds: row.targetId ? [row.targetId] : [],
+          data: { kind: 'class-feat', label: spec.name, detail: row.detail, ...(row.degree ? { degree: row.degree } : {}), ...(row.secret ? { secret: true } : {}) },
+        })),
+        trace: [],
+      };
+    } catch (e) {
+      if (!(e instanceof ChoiceNeeded)) throw e;
+      const d = decision(i, e, rolled, answers), offer = openActionDecision(d);
+      const continuation: Suspended = { dice: rolled, answers, inner: offer.continuation };
+      return { ...offer, continuation, events: [d.event] };
+    }
+  };
   const validate = (state: readonly Combatant[], i: EffectInvocation): RuleIssue[] => {
-    const ctx = i.action.context;
-    const spec = SPEC_BY_ID.get(ctx.actionId);
-    if (!spec) return [{ code: 'unknown-l4-action', ruleId: ctx.actionId, message: 'Unknown L4 class feat action', source: i.action.definition.source }];
-    const actor = state.find((c) => c.id === ctx.actorId);
-    if (!actor || actor.defeated) return [{ code: 'missing-actor', ruleId: spec.id, message: 'Actor unavailable', source: i.action.definition.source }];
-    if (spec.target === 'creature' && ctx.targetIds.length !== 1) return [{ code: 'bad-target', ruleId: spec.id, message: 'Requires one target', source: i.action.definition.source }];
-    const mode = typeof ctx.facts['l4.mode'] === 'string' ? (ctx.facts['l4.mode'] as string) : undefined;
-    const probe = executeL4Action(state, ctx.actorId, spec.id, ctx.targetIds[0], g, () => 1, mode);
-    return probe ? [] : [{ code: 'l4-action-unavailable', ruleId: spec.id, message: `${spec.name} requirements not met`, source: i.action.definition.source }];
+    const ctx = i.action.context, spec = SPEC_BY_ID.get(ctx.actionId), source = i.action.definition.source;
+    const fail = (message: string): RuleIssue[] => [{ code: 'l4-action-unavailable', ruleId: ctx.actionId, message, source }];
+    if (!spec) return fail('Unknown class feat action');
+    if (spec.target === 'creature' && ctx.targetIds.length !== 1) return fail('Requires one target');
+    const issue = probe(state, ctx.actorId, spec.id, inputsOf(i, [], false), g);
+    return issue ? fail(issue) : [];
   };
   return {
     type: L4_CLASS_FEAT_EFFECT,
     validate,
     begin(state, i, random) {
-      const issues = validate(state, i);
-      if (issues.length) throw Error(issues[0].message);
-      const ctx = i.action.context;
-      const spec = SPEC_BY_ID.get(ctx.actionId)!;
-      const mode = typeof ctx.facts['l4.mode'] === 'string' ? (ctx.facts['l4.mode'] as string) : undefined;
-      const roller = dieRollerFromRandom(random);
-      const dice: number[] = [];
-      const recordingRoll = (sides: number) => {
-        const v = roller(sides);
-        dice.push(v);
-        return v;
-      };
-      executeL4Action(state, ctx.actorId, spec.id, ctx.targetIds[0], g, recordingRoll, mode);
-      return {
-        status: 'continue',
-        changes: [
-          {
-            id: i.occurrenceId,
-            type: L4_CLASS_FEAT_EFFECT,
-            source: { id: spec.id, kind: 'feat', name: spec.name },
-            entityId: ctx.actorId,
-            data: { actionId: spec.id, ...(ctx.targetIds[0] ? { targetId: ctx.targetIds[0] } : {}), ...(mode ? { mode } : {}), dice },
-          },
-        ],
-        events: [],
-        trace: [],
-      };
+      return advance(state, i, [], [], random);
+    },
+    resume(state, i, saved, response, random) {
+      const { dice, answers, inner } = saved as unknown as Suspended;
+      const taped = numbers(dice), given = strings(answers);
+      // Rebuild the offered options from the recorded dice, then read the answer.
+      try {
+        execute(state, i.action.context.actorId, i.action.context.actionId, inputsOf(i, given), g, replayRoll([...taped]));
+      } catch (e) {
+        if (!(e instanceof ChoiceNeeded)) throw e;
+        const value = resolveActionDecision(decision(i, e, taped, given), inner, response);
+        return advance(state, i, taped, [...given, value], random);
+      }
+      throw Error('No class feat choice is open');
     },
   };
 }

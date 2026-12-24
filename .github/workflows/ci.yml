@@ -2213,12 +2213,11 @@ jobs:
         bun tests/defend-summoner-and-devastating-spellstrike.test.ts
         bun tests/l4-aura-engine-hooks.test.ts
         bun tests/l4-class-feat-actions.test.ts
+        bun tests/move-activities.test.ts
         bun tests/l4-defensive-reactions-triggers.test.ts
         bun tests/l4-defensive-reactions.test.ts
         bun tests/l4-hampering-and-hurl.test.ts
         bun tests/l4-mitigation-and-save-reactions.test.ts
-        bun tests/l4-resolver-actions-batch2.test.ts
-        bun tests/l4-resolver-actions-batch3.test.ts
         bun tests/l4-spellshapes-and-stance.test.ts
         bun tests/l4-thermal-nimbus-and-speed.test.ts
         bun tests/l4-turn-layonhands-afflictions.test.ts

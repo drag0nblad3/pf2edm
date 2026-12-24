@@ -4656,5 +4656,65 @@
     "integrationEvidence": [
       "Every rule and choice of a running compiled spell is checked against the pinned data by scripts/fuzz-published-rules.ts"
     ]
+  },
+  {
+    "id": "activity.move-then-attack",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/moveActivities.ts",
+      "symbol": "planMoveActivity"
+    },
+    "testCandidate": "tests/class-feats-l4-core-finish.test.ts",
+    "integrationEvidence": [
+      "MoveActivityControls dispatches one transaction for the move and its Strike or maneuver"
+    ]
+  },
+  {
+    "id": "spell.spellshape-rider",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/spellshapeRiders.ts",
+      "symbol": "planSpellshapeRiders"
+    },
+    "testCandidate": "tests/l4-spellshapes-and-stance.test.ts",
+    "integrationEvidence": [
+      "Shared casting routes apply riders after the shaped cast"
+    ]
+  },
+  {
+    "id": "spell.restricted-extra-slot",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/spellcasting/extraSlotCasting.ts",
+      "symbol": "extraSlotOf"
+    },
+    "testCandidate": "tests/class-feats-l4-core-finish.test.ts",
+    "integrationEvidence": [
+      "Spell tab bonus slot rows spend a daily class feature use"
+    ]
+  },
+  {
+    "id": "spell.prepared-slot-replacement",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/spellcasting/preparedSlotReplacement.ts",
+      "symbol": "planSlotReplacement"
+    },
+    "testCandidate": "tests/integration-early-wizard.test.ts",
+    "integrationEvidence": [
+      "SlotReplacementPanel runs the ten-minute activity"
+    ]
+  },
+  {
+    "id": "feat.table-driven-class-action",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/l4ClassFeatActions.ts",
+      "symbol": "l4ClassFeatRequest"
+    },
+    "testCandidate": "tests/l4-class-feat-actions.test.ts",
+    "integrationEvidence": [
+      "Board class actions dispatch every row of the shared feat table"
+    ]
   }
 ]

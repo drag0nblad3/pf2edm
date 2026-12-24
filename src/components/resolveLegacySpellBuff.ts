@@ -10,9 +10,11 @@ import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
 type Ports=Pick<TacticalBoardViewContext,"encounter"|"tileMap"|"lightSources"|"darknessZones"|"pushLog"|"setCombatants"|"combatants"|"turnOwner"|"spawnVfx"|"spawnFloat"|"showResultBanner">;
 /** Called only after the parent cast commits costs and disruption checks. True means handled. */
-export function resolveLegacySpellBuff(ports:Ports,activeCombatant:Combatant,spell:SpellEntry,cost:1|2|3,chosenTarget:Combatant|null|undefined,chosenTile:{x:number;y:number}|null|undefined,details:{lowerSpellName:string;effectiveRange:number;composition:boolean;lingeringReady:boolean;directedCone?:{aim:{x:number;y:number};lengthFt:number}}):boolean {
+export function resolveLegacySpellBuff(ports:Ports,activeCombatant:Combatant,spell:SpellEntry,cost:1|2|3,chosenTarget:Combatant|null|undefined,chosenTile:{x:number;y:number}|null|undefined,details:{lowerSpellName:string;effectiveRange:number;composition:boolean;lingeringReady:boolean;directedCone?:{aim:{x:number;y:number};lengthFt:number};origin?:Combatant}):boolean {
   const {encounter,tileMap,lightSources,darknessZones,pushLog,setCombatants,combatants,turnOwner,spawnVfx,spawnFloat,showResultBanner}=ports;
   const {lowerSpellName,composition,lingeringReady,directedCone}=details;
+  // In Tune: a composition spreads from an ally instead of the bard.
+  const center=details.origin??activeCombatant;
   const effectiveRange=directedCone?.lengthFt??details.effectiveRange;
     // Self / Ally / Friendly Emanation Buff Spells
     if (
@@ -34,14 +36,14 @@ export function resolveLegacySpellBuff(ports:Ports,activeCombatant:Combatant,spe
           : undefined;
         const emanationCells =
           spell.targetType === 'emanation'
-            ? directedCone?getConeCells(activeCombatant.x,activeCombatant.y,directedCone.aim.x,directedCone.aim.y,directedCone.lengthFt,encounter,tileMap,activeCombatant.size,activeCombatant.spaceSquares):getEmanationCells(activeCombatant.x, activeCombatant.y, effectiveRange, encounter, tileMap, true, activeCombatant.size,activeCombatant.spaceSquares)
+            ? directedCone?getConeCells(center.x,center.y,directedCone.aim.x,directedCone.aim.y,directedCone.lengthFt,encounter,tileMap,center.size,center.spaceSquares):getEmanationCells(center.x, center.y, effectiveRange, encounter, tileMap, true, center.size,center.spaceSquares)
             : null;
         const candidateTargets = linkedEidolon
           ? [linkedEidolon]
           : emanationCells
           ? combatants.filter((c) => c.side === 'pc' && !c.defeated && occupiedSquareKeys(c).some(k=>emanationCells.has(k)))
           : [spell.targetType === 'singleAlly' && chosenTarget?.side === 'pc' ? chosenTarget : activeCombatant];
-        const targets=composition?candidateTargets.filter(c=>creatureDistanceFt(activeCombatant,c)<=effectiveRange&&!checkCreatureLine(activeCombatant,c,tileMap).blocked&&!spellEffectImmunity(c,spell,activeCombatant).length):candidateTargets;
+        const targets=composition?candidateTargets.filter(c=>creatureDistanceFt(center,c)<=effectiveRange&&!checkCreatureLine(center,c,tileMap).blocked&&!spellEffectImmunity(c,spell,activeCombatant).length):candidateTargets;
         const targetIds = new Set(targets.map((t) => t.id));
         let appliedCondition=spell.conditionApplied;
         if(lingeringReady){

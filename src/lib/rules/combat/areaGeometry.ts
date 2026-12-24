@@ -52,7 +52,7 @@ export function getBurstCells(
   centerX: number,
   centerY: number,
   radiusFt: number,
-  encounter: CombatEncounterData,
+  encounter: Pick<CombatEncounterData, 'gridWidth' | 'gridHeight'>,
   tileMap?: Map<string, GridTile>
 ): Set<string> {
   const cells = new Set<string>();

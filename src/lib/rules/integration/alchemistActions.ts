@@ -93,19 +93,22 @@ export type QuickAlchemyChoice = { mode: 'quick-vial'; damageType?: string; addi
  * Quick Alchemy creates the item, only into the listed item category. */
 export const SMOKE_BOMB_ADDITIVE='feats:ODnXQHvFoK7tIVpu';
 export const PERNICIOUS_POISON_ADDITIVE='feats:cZED3aBrjCgO0dPC';
+/** Healing Bomb (alchemist L4): an elixir of life thrown up to 20 feet that also heals creatures next to its target. */
+export const HEALING_BOMB_ADDITIVE='feats:xXHwktc9SymSY8d6',HEALING_BOMB_RANGE_FT=20;
+export const isHealingBomb=(item:Pick<ConsumableItem,'additive'|'healFormula'>|undefined)=>item?.additive===HEALING_BOMB_ADDITIVE&&!!item.healFormula;
 type AdditiveKind='bomb'|'poison'|'healing-elixir';
-const ADDITIVES:readonly {sourceId:string;feat:string;category:AdditiveKind}[]=[{sourceId:SMOKE_BOMB_ADDITIVE,feat:'Smoke Bomb',category:'bomb'},{sourceId:PERNICIOUS_POISON_ADDITIVE,feat:'Pernicious Poison',category:'poison'},{sourceId:'feats:AhrF360kZt0QJIub',feat:'Invigorating Elixir',category:'healing-elixir'}];
+const ADDITIVES:readonly {sourceId:string;feat:string;category:AdditiveKind}[]=[{sourceId:SMOKE_BOMB_ADDITIVE,feat:'Smoke Bomb',category:'bomb'},{sourceId:PERNICIOUS_POISON_ADDITIVE,feat:'Pernicious Poison',category:'poison'},{sourceId:'feats:AhrF360kZt0QJIub',feat:'Invigorating Elixir',category:'healing-elixir'},{sourceId:HEALING_BOMB_ADDITIVE,feat:'Healing Bomb',category:'healing-elixir'}];
 /** The additive slot an alchemical item offers: bombs, or poisons. */
 export function additiveKind(item:Pick<ConsumableItem,'category'|'traits'>|undefined):AdditiveKind|undefined{
   return item?.category==='bomb'?'bomb':item?.traits?.includes('poison')?'poison':item?.category==='elixir'&&item.traits?.includes('healing')?'healing-elixir':undefined;
 }
 /** Additives this alchemist can mix into a Quick Alchemy item of this kind. */
-export function availableAdditives(a:Pick<Combatant,'feats'>,category:string|undefined){
-  return ADDITIVES.filter(x=>x.category===category&&hasFeat(a,x.feat)).map(x=>({sourceId:x.sourceId,name:x.feat}));
+export function availableAdditives(a:Pick<Combatant,'feats'>,category:string|undefined,itemName?:string){
+  return ADDITIVES.filter(x=>x.category===category&&hasFeat(a,x.feat)&&(itemName===undefined||x.sourceId!==HEALING_BOMB_ADDITIVE||/^elixir of life\b/i.test(itemName))).map(x=>({sourceId:x.sourceId,name:x.feat}));
 }
 function withAdditive(a:Combatant,item:ConsumableItem,additive:string|undefined):ConsumableItem|undefined{
   if(additive===undefined)return item;
-  return availableAdditives(a,additiveKind(item)).some(x=>x.sourceId===additive)&&item.traits?.includes('alchemical')?{...item,additive}:undefined;
+  return availableAdditives(a,additiveKind(item),item.name).some(x=>x.sourceId===additive)&&item.traits?.includes('alchemical')?{...item,additive}:undefined;
 }
 
 /** The item Quick Alchemy would make, or why it can't. */

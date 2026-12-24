@@ -1,7 +1,8 @@
+import {IMPALING_FINISHER,finisherIssue,finisherPrecisionDice,finisherSpentChange,impalingFinisherSource,planFinisherAftermath} from './swashbucklerFinishers';
 import {activityChildInvocation} from './activityChild';
 import {ORDINARY_ATHLETICS,applyOrdinaryAthleticsChange,createOrdinaryAthleticsHandler,ordinaryAthleticsDefinitions} from './ordinaryAthleticsActions';
 import {PAIRED_RIDER_OUTCOMES,pairedSaveRiderEffects,pairedSaveRiderOutcome,pairedSaveRiderPossible,dealtDamageTo} from './pairedSaveRiders';
-import {creatureDistanceFt} from '../combat/gridGeometry';
+import {creatureDistanceFt,occupiedSquareKeys,tileKey} from '../combat/gridGeometry';
 import {openActionDecision,resolveActionDecision,type ActionDecision} from '../core/actionDecision';
 import {stumblingFeintAvailable,settleMonkPrelude} from './monkSkillPrelude';
 import {stunningBlowsAvailable} from './stunningBlows';
@@ -33,16 +34,20 @@ import {criticalSpecializationActive} from './criticalSpecialization';
 import {getEffectiveAC} from '../../combatEngine';
 import {isFlankedBy} from '../combat/defensiveGeometry';
 
-export const pairedActivityIds=['overwhelming-combination','double-slice','flurry-of-blows','hunted-shot','twin-takedown','twin-feint','pike-and-strike','published-strike-series','spinning-staff','rebounding-toss','inner-upheaval','double-shot','quick-reversal','swipe'] as const;
+export const pairedActivityIds=['overwhelming-combination','double-slice','flurry-of-blows','hunted-shot','twin-takedown','twin-feint','pike-and-strike','published-strike-series','spinning-staff','rebounding-toss','inner-upheaval','double-shot','quick-reversal','swipe','impaling-finisher'] as const;
 export type PairedActivityId=typeof pairedActivityIds[number];
 export const pairedActionId=(id:PairedActivityId)=>'activity:'+id;
+/** One weapon against two different enemies. */
+export const twoTargetActivity=(id:PairedActivityId)=>id==='double-shot'||id==='quick-reversal'||id==='swipe'||id==='impaling-finisher';
+/** One attack roll compared to both. */
+const sharedAttack=(id:PairedActivityId)=>id==='swipe'||id==='impaling-finisher';
 const title=(id:PairedActivityId)=>id.split('-').map(p=>p[0].toUpperCase()+p.slice(1)).join(' ');
 export const pairedActivityCost=(id:PairedActivityId)=>id==='double-slice'||id==='rebounding-toss'||id==='double-shot'||id==='swipe'||id==='pike-and-strike'||id==='twin-feint'||id==='published-strike-series'?2:1;
-export const pairedActivityFlourish=(id:PairedActivityId)=>id!=='double-slice'&&id!=='inner-upheaval'&&id!=='pike-and-strike'&&id!=='twin-feint'&&id!=='published-strike-series'&&id!=='spinning-staff';
+export const pairedActivityFlourish=(id:PairedActivityId)=>id!=='double-slice'&&id!=='inner-upheaval'&&id!=='pike-and-strike'&&id!=='twin-feint'&&id!=='published-strike-series'&&id!=='spinning-staff'&&id!=='impaling-finisher';
 export function pairedActivityDefinition(id:PairedActivityId):ActionDefinition{
- const actionId=pairedActionId(id),source=id==='spinning-staff'?spinningStaffSource:id==='inner-upheaval'?innerUpheavalSource:{id:actionId,kind:id==='pike-and-strike'||id==='published-strike-series'?'creature' as const:'feat' as const,name:title(id)};
- return {id:actionId,source,automation:'automated',traits:{action:id==='spinning-staff'?[{id:'concentrate'},{id:'focus'},{id:'magus'}]:id==='inner-upheaval'?[{id:'concentrate'},{id:'focus'},{id:'monk'}]:pairedActivityFlourish(id)?[{id:'flourish'}]:[]},
-   costs:[{id:actionId+':cost',resource:'actions',amount:pairedActivityCost(id)}],target:{min:id==='spinning-staff'||id==='double-shot'||id==='quick-reversal'||id==='swipe'?2:1,max:id==='spinning-staff'||id==='rebounding-toss'||id==='double-shot'||id==='quick-reversal'||id==='swipe'?2:id==='published-strike-series'?4:1,kind:'creature'},
+ const actionId=pairedActionId(id),source=id==='impaling-finisher'?impalingFinisherSource:id==='spinning-staff'?spinningStaffSource:id==='inner-upheaval'?innerUpheavalSource:{id:actionId,kind:id==='pike-and-strike'||id==='published-strike-series'?'creature' as const:'feat' as const,name:title(id)};
+ return {id:actionId,source,automation:'automated',traits:{action:id==='spinning-staff'?[{id:'concentrate'},{id:'focus'},{id:'magus'}]:id==='inner-upheaval'?[{id:'concentrate'},{id:'focus'},{id:'monk'}]:pairedActivityFlourish(id)?[{id:'flourish'}]:id==='impaling-finisher'?[{id:'finisher'}]:[]},
+   costs:[{id:actionId+':cost',resource:'actions',amount:pairedActivityCost(id)}],target:{min:id==='spinning-staff'||twoTargetActivity(id)?2:1,max:id==='spinning-staff'||id==='rebounding-toss'||twoTargetActivity(id)?2:id==='published-strike-series'?4:1,kind:'creature'},
    effects:[{id:actionId+':resolve',type:'activity.paired-strikes',data:{activity:id}},...pairedSaveRiderEffects(id,actionId,actionId+':resolve')]};
 }
 const find=(state:readonly Combatant[],id:string)=>state.find(c=>c.id===id);
@@ -109,10 +114,29 @@ function reboundingIssues(state:readonly Combatant[],s:{actorId:string;targetIds
  * MAP increases after both) and Quick Reversal (PC1 fighter L4,
  * feats:SnIx3FhBuuq6AZD0, press: two enemies flanking you, melee; the second
  * Strike uses the first's MAP and does not count toward it). */
-const twoTargetLabel=(id:PairedActivityId)=>id==='double-shot'?'Double Shot':id==='swipe'?'Swipe':'Quick Reversal';
+const twoTargetLabel=title;
+/** Impaling Finisher reaches the foe directly behind the first, in a straight line from your space. */
+export function directlyBehind(a:Combatant,first:Combatant,second:Combatant):boolean{
+ if(creatureDistanceFt(a,first)>5||creatureDistanceFt(first,second)>5)return false;
+ const near=new Set(occupiedSquareKeys(first)),far=new Set(occupiedSquareKeys(second));
+ return occupiedSquareKeys(a).some(key=>{
+  const [x,y]=key.split(',').map(Number);
+  return [-1,0,1].some(dx=>[-1,0,1].some(dy=>{
+   if(!dx&&!dy)return false;
+   let n=1;
+   while(near.has(tileKey(x+dx*n,y+dy*n)))n++;
+   return n>1&&far.has(tileKey(x+dx*n,y+dy*n));
+  }));
+ });
+}
+/** The one attack also reaches the foe behind the first. */
+const impalingReach=(state:readonly Combatant[],id:PairedActivityId,actorId:string,targetId:string,weaponId:string,index:number):Combatant[]=>{
+ const target=find(state,targetId);
+ return id!=='impaling-finisher'||index!==1||!target?[...state]:state.map(a=>a.id===actorId?{...a,weapons:a.weapons.map(w=>w.id===weaponId?{...w,reachFt:Math.max(w.reachFt??5,creatureDistanceFt(a,target))}:w)}:a);
+};
 function twoTargetIssues(state:readonly Combatant[],id:PairedActivityId,s:{actorId:string;targetIds:string[];weapons:string[]},g:StrikeGeometry):string[]{
  const a=find(state,s.actorId),targets=s.targetIds.map(t=>find(state,t)),w=a?.weapons.find(x=>x.id===s.weapons[0]);
- if(!a||a.side!=='pc'||a.id!==g.turnOwnerId||!hasActionGrant(a,pairedActionId(id))||a.finisherUsed||a.flourishUsed||cannotAct(a)||hasCondition(a,'Stunned'))return [twoTargetLabel(id)+' requires the feat and an unused flourish on your turn'];
+ if(!a||a.side!=='pc'||a.id!==g.turnOwnerId||!hasActionGrant(a,pairedActionId(id))||a.finisherUsed||pairedActivityFlourish(id)&&a.flourishUsed||cannotAct(a)||hasCondition(a,'Stunned'))return [twoTargetLabel(id)+' requires the feat, on your turn, with no '+(id==='impaling-finisher'?'finisher':'flourish')+' used yet'];
  if(targets.length!==2||targets.some(t=>!t||t.side===a.side||t.defeated||t.mergedFamiliar)||s.targetIds[0]===s.targetIds[1])return [twoTargetLabel(id)+' requires two different enemies'];
  if(!w||!weaponReady(a,w)||s.weapons.length!==2||s.weapons.some(x=>x!==w.id))return [twoTargetLabel(id)+' uses the same ready weapon for both Strikes'];
  if(id==='double-shot'&&(!w.isRanged||w.reload!==0))return ['Double Shot requires a ranged weapon with reload 0'];
@@ -122,12 +146,18 @@ function twoTargetIssues(state:readonly Combatant[],id:PairedActivityId,s:{actor
   if(w.isRanged)return ['Swipe requires a melee Strike'];
   if(creatureDistanceFt(targets[0]!,targets[1]!)>5)return ['The two Swipe targets must be adjacent to each other'];
  }
+ if(id==='impaling-finisher'){
+  if(w.isRanged||!['bludgeoning','piercing'].includes(w.damageType.toLowerCase()))return ['Impaling Finisher requires a bludgeoning or piercing melee Strike'];
+  if(!directlyBehind(a,targets[0]!,targets[1]!))return ['The second foe must be directly behind the first, in a straight line from you'];
+  const issue=finisherIssue(a,targets[0]!,w,IMPALING_FINISHER,'ordinary',g.turnOwnerId);
+  if(issue)return [issue];
+ }
  if(id==='quick-reversal'){
   if(w.isRanged)return ['Quick Reversal requires a melee Strike'];
   if(a.attacksThisTurn<1)return ['Quick Reversal has the press trait: you must already have attacked this turn'];
   if(targets.some(t=>!isFlankedBy(a,t!,[...state])))return ['Both targets must be enemies flanking you'];
  }
- return s.targetIds.flatMap(t=>strikePilotIssues(state,a.id,t,w.id,g,'subordinate',0,false,STRIKE,true));
+ return s.targetIds.flatMap((t,i)=>strikePilotIssues(impalingReach(state,id,a.id,t,w.id,i),a.id,t,w.id,g,'subordinate',0,false,STRIKE,true));
 }
 function spinningIssues(state:readonly Combatant[],s:{actorId:string;targetIds:string[];weapons:string[];optionKey?:string;rank?:number},g:StrikeGeometry):string[]{
  const a=find(state,s.actorId),targets=s.targetIds.map(id=>find(state,id));
@@ -137,7 +167,7 @@ function spinningIssues(state:readonly Combatant[],s:{actorId:string;targetIds:s
  return targets.flatMap(t=>strikePilotIssues(state,a.id,t!.id,w.id,g,'subordinate',0,false,STRIKE,true));
 }
 type ActivityState=ReturnType<typeof createActivity>;
-type Saved={sharedDamageRolls?:number[];seriesHitSteps?:number[];sharedNatural?:number;damagedStrikes?:number;reboundOffer?:Json;reboundEvent?:RuleEvent;kind:'paired-activity-v1';activity:ActivityState;id:PairedActivityId;actorId:string;targetId:string;targetIds?:string[];stepTargets?:Json;optionKey?:string;rank?:number;weapons:string[];initialMap:number;hits:PendingStrikeDamage[];stunningBlows?:boolean;stumblingFeint?:boolean;upheaval?:InnerUpheavalChoice;feintOffGuard?:boolean;regenerationKey?:string;pikeHit?:boolean;child?:{id:string;continuation:Json};combined?:Json};
+type Saved={targetHp?:number[];sharedDamageRolls?:number[];seriesHitSteps?:number[];sharedNatural?:number;damagedStrikes?:number;reboundOffer?:Json;reboundEvent?:RuleEvent;kind:'paired-activity-v1';activity:ActivityState;id:PairedActivityId;actorId:string;targetId:string;targetIds?:string[];stepTargets?:Json;optionKey?:string;rank?:number;weapons:string[];initialMap:number;hits:PendingStrikeDamage[];stunningBlows?:boolean;stumblingFeint?:boolean;upheaval?:InnerUpheavalChoice;feintOffGuard?:boolean;regenerationKey?:string;pikeHit?:boolean;child?:{id:string;continuation:Json};combined?:Json};
 export function createPairedActivityHandler(geometry:StrikeGeometry):EffectHandler<Combatant[]>{
  const windows=createStrikeWindows(geometry);
  const regenerationKey=staticRegenerationAuthorityKey(geometry.regeneration);
@@ -155,7 +185,7 @@ export function createPairedActivityHandler(geometry:StrikeGeometry):EffectHandl
      spellCastingIssue(a,innerUpheavalCast(a,{actorId:a.id,optionKey:s.upheaval.optionKey,rank:s.upheaval.rank})!.spell,geometry.tileMap);
     if(issue)return [{code:'unsupported-activity',ruleId:invocation.action.definition.id,message:issue}];
    }
-   return (s.id==='rebounding-toss'?reboundingIssues(state,s,geometry):s.id==='double-shot'||s.id==='quick-reversal'||s.id==='swipe'?twoTargetIssues(state,s.id,s,geometry):s.id==='spinning-staff'?spinningIssues(state,s,geometry):s.id==='published-strike-series'?publishedStrikeSeriesIssues(state,s.actorId,s.targetIds,s.weapons,geometry,s.stepTargets):pairedActivityIssues(state,s.id,s.actorId,s.targetId,s.weapons,geometry)).map(message=>({code:'unsupported-activity',ruleId:invocation.action.definition.id,source:invocation.action.definition.source,message}));
+   return (s.id==='rebounding-toss'?reboundingIssues(state,s,geometry):twoTargetActivity(s.id)?twoTargetIssues(state,s.id,s,geometry):s.id==='spinning-staff'?spinningIssues(state,s,geometry):s.id==='published-strike-series'?publishedStrikeSeriesIssues(state,s.actorId,s.targetIds,s.weapons,geometry,s.stepTargets):pairedActivityIssues(state,s.id,s.actorId,s.targetId,s.weapons,geometry)).map(message=>({code:'unsupported-activity',ruleId:invocation.action.definition.id,source:invocation.action.definition.source,message}));
  };
  function run(state:readonly Combatant[],invocation:EffectInvocation,saved:Saved,random:RandomSource,response?:ReactionDecision):RegisteredEffectResolution{
    const parent=invocation.action.context.instance!;
@@ -164,7 +194,7 @@ export function createPairedActivityHandler(geometry:StrikeGeometry):EffectHandl
    if(saved.activity.instanceId!==parent.id||saved.actorId!==parent.actorId||saved.id!==invocation.effect.data.activity||!!saved.stunningBlows!==selections(invocation).stunningBlows||!!saved.stumblingFeint!==selections(invocation).stumblingFeint||JSON.stringify(saved.upheaval??null)!==JSON.stringify(selections(invocation).upheaval??null))throw Error('Activity continuation identity mismatch');
    const series=saved.id==='published-strike-series'?bindPublishedStrikeSeries(find(state,saved.actorId)!,geometry):undefined;
    const stepTargets=series&&publishedSeriesTargets(series,saved.targetIds??[],saved.weapons,saved.stepTargets);
-   const shotReadState=(s:readonly Combatant[],index:number)=>series?.sharedShot&&index===1?s.map(a=>a.id===saved.actorId?{...a,weapons:a.weapons.map(w=>w.id===saved.weapons[0]?{...w,loaded:true}:w)}:a):s;
+   const shotReadState=(s:readonly Combatant[],index:number)=>series?.sharedShot&&index===1?s.map(a=>a.id===saved.actorId?{...a,weapons:a.weapons.map(w=>w.id===saved.weapons[0]?{...w,loaded:true}:w)}:a):impalingReach(s,saved.id,saved.actorId,saved.targetIds?.[index]??'',saved.weapons[0],index);
    if(saved.id==='published-strike-series'&&(!series||!stepTargets||saved.activity.plan.mapTiming!==series.mapTiming||JSON.stringify(saved.targetIds)!==JSON.stringify(invocation.action.context.targetIds)||JSON.stringify(saved.weapons)!==JSON.stringify(selections(invocation).weapons)||JSON.stringify(saved.stepTargets)!==JSON.stringify(selections(invocation).stepTargets)))throw Error('Invalid published Strike series continuation');
    if(saved.id==='spinning-staff'&&(JSON.stringify(saved.targetIds)!==JSON.stringify(invocation.action.context.targetIds)||JSON.stringify(saved.weapons)!==JSON.stringify(selections(invocation).weapons)||saved.optionKey!==selections(invocation).optionKey||saved.rank!==selections(invocation).rank||saved.activity.plan.mapTiming!=='sequential'))throw Error('Invalid Spinning Staff continuation');
    let working=[...state];
@@ -183,7 +213,7 @@ export function createPairedActivityHandler(geometry:StrikeGeometry):EffectHandl
    const settleChild=(r:StrikeWindowResult,childId:string):EventResolution|undefined=>{
      append(r);
      if(series?.followup==='disarm'&&(r.changes??[]).some(c=>c.type==='strike.check'&&c.entityId===saved.actorId&&c.data.targetId===saved.targetId&&c.data.hit===true))saved.seriesHitSteps=[...new Set([...(saved.seriesHitSteps??[]),saved.activity.index])];
-     if((saved.id==='swipe'||series?.sharedShot)&&saved.activity.index===0){const attack=(r.events??[]).filter(e=>e.type==='check.after'&&e.data.kind==='attack'&&e.instance?.id===childId).at(-1);if(attack)saved.sharedNatural=Number(attack.data.natural);}
+     if((sharedAttack(saved.id)||series?.sharedShot)&&saved.activity.index===0){const attack=(r.events??[]).filter(e=>e.type==='check.after'&&e.data.kind==='attack'&&e.instance?.id===childId).at(-1);if(attack)saved.sharedNatural=Number(attack.data.natural);}
      if(dealtDamageTo(r.events??[],childId,saved.targetId))saved.damagedStrikes=(saved.damagedStrikes??0)+1;
      if(saved.id==='pike-and-strike'||saved.id==='rebounding-toss'&&saved.activity.index===0){
        const check=r.changes?.find(c=>c.type==='strike.check'&&c.entityId===saved.actorId&&c.data.targetId===saved.targetId&&c.data.weaponId===saved.weapons[0]);
@@ -209,6 +239,14 @@ export function createPairedActivityHandler(geometry:StrikeGeometry):EffectHandl
      const natural=checkedDie(dieRollerFromRandom(random),20),outcome=tricksterbaneOutcome(plan,natural);
      delta(parent.id+':tricksterbane',TRICKSTERBANE_COUNTERACT,{targetId:saved.targetId,weaponIds:saved.weapons,natural});
      events.push({id:parent.id+':tricksterbane:check',type:'check.after',transactionId:parent.rootId,actorId:saved.actorId,actionId:parent.actionId,targetIds:[saved.targetId],instance:parent,data:{kind:'counteract',sourceId:'feats:VT94b8incDrn91ga',weaponId:plan.weaponId,modifier:plan.modifier,sourceRank:plan.rank,...outcome}});
+   };
+   /** Panache ends with the finisher; a foe it dropped may give it back. */
+   const settleFinisher=()=>{
+     if(saved.id!=='impaling-finisher')return;
+     append({changes:[finisherSpentChange(parent.id+':finisher-spent',saved.actorId,IMPALING_FINISHER)]});
+     const dropped=saved.targetIds!.map(id=>find(working,id)).find((t,i)=>t&&t.currentHp<=0&&(saved.targetHp?.[i]??0)>0);
+     const aftermath=dropped&&planFinisherAftermath(parent.id+':finisher-aftermath',IMPALING_FINISHER,{...dropped,currentHp:1},dropped,find(working,saved.actorId),geometry.turnOwnerId);
+     if(aftermath)append({changes:[aftermath]});
    };
    const finishCombined=(r:StrikeWindowResult):RegisteredEffectResolution=>{
      append(r);
@@ -243,6 +281,8 @@ export function createPairedActivityHandler(geometry:StrikeGeometry):EffectHandl
    }else{
      const actor=find(working,saved.actorId)!;
      if(series?.sharedShot&&!saved.sharedDamageRolls)saved.sharedDamageRolls=[random.next(),random.next()];
+     // One damage roll for both foes: enough dice for the weapon, its runes and Precise Strike.
+     if(saved.id==='impaling-finisher')saved.sharedDamageRolls=Array.from({length:40},()=>random.next());
      if(saved.id==='spinning-staff'){
        const cast=spinningStaffCast(actor,{actorId:actor.id,optionKey:saved.optionKey!,rank:saved.rank!});
        if(!cast)throw Error('Spinning Staff cast unavailable');
@@ -263,7 +303,7 @@ export function createPairedActivityHandler(geometry:StrikeGeometry):EffectHandl
      if(saved.stumblingFeint){const prelude=settleMonkPrelude(working,parent,saved.targetId,'feint',random);append(prelude);saved.feintOffGuard=prelude.offGuard;}
    }
    while(saved.activity.status==='running'){
-     const index=saved.activity.index,actor=find(working,saved.actorId),target=find(working,saved.id==='spinning-staff'||saved.id==='rebounding-toss'||saved.id==='double-shot'||saved.id==='quick-reversal'||saved.id==='swipe'?saved.targetIds![index]:series?stepTargets![index]:saved.targetId);
+     const index=saved.activity.index,actor=find(working,saved.actorId),target=find(working,saved.id==='spinning-staff'||saved.id==='rebounding-toss'||twoTargetActivity(saved.id)?saved.targetIds![index]:series?stepTargets![index]:saved.targetId);
      if(series?.followup==='disarm'&&index===saved.weapons.length){
        const started=startActivityStep(saved.activity,saved.activity.revision);saved.activity=started.activity;
        const definition=ordinaryAthleticsDefinitions.find(d=>d.id==='basic:disarm')!;
@@ -300,7 +340,7 @@ export function createPairedActivityHandler(geometry:StrikeGeometry):EffectHandl
      const child:ActionInstance={id:started.child.instanceId,rootId:parent.rootId,parentId:parent.id,actionId:STRIKE,actorId:actor.id,mode:'subordinate'};
      const r=windows.begin(shotReadState(working,index),invocation.action,{instance:child,targetId:target.id,weaponId:weapon.id,activity:{
        combination:saved.id==='overwhelming-combination',
-       map:saved.activity.plan.mapTiming==='deferred'?saved.initialMap:actor.attacksThisTurn,deferMap:true,penalty:series?.penalty??(saved.id==='double-shot'?-2:saved.id==='double-slice'&&index===1?scopedModifierValue(actor,'double-slice-second',weapon):0),collectDamage:!series&&saved.id!=='inner-upheaval'&&saved.id!=='pike-and-strike'&&saved.id!=='twin-feint'&&saved.id!=='spinning-staff'&&saved.id!=='rebounding-toss'&&saved.id!=='double-shot'&&saved.id!=='quick-reversal'&&saved.id!=='swipe',combinedDamageWindow:saved.id!=='spinning-staff'&&saved.id!=='rebounding-toss'&&saved.id!=='double-shot'&&saved.id!=='quick-reversal'&&saved.id!=='swipe',...((saved.id==='swipe'||series?.sharedShot)&&index===1&&saved.sharedNatural!==undefined?{presetNatural:saved.sharedNatural}:{}),...(series?.sharedShot?{sharedDamageRolls:saved.sharedDamageRolls,ignoreLesserCoverActorId:saved.targetIds![1-index]}:{}),offGuard:saved.id==='twin-feint'&&index===1||saved.stumblingFeint===true&&saved.feintOffGuard===true,...(saved.upheaval?innerUpheavalContributions(saved.upheaval):{})}},random);
+       map:saved.activity.plan.mapTiming==='deferred'?saved.initialMap:actor.attacksThisTurn,deferMap:true,penalty:series?.penalty??(saved.id==='double-shot'?-2:saved.id==='double-slice'&&index===1?scopedModifierValue(actor,'double-slice-second',weapon):0),collectDamage:!series&&saved.id!=='inner-upheaval'&&saved.id!=='pike-and-strike'&&saved.id!=='twin-feint'&&saved.id!=='spinning-staff'&&saved.id!=='rebounding-toss'&&!twoTargetActivity(saved.id),combinedDamageWindow:saved.id!=='spinning-staff'&&saved.id!=='rebounding-toss'&&!twoTargetActivity(saved.id),...((sharedAttack(saved.id)||series?.sharedShot)&&index===1&&saved.sharedNatural!==undefined?{presetNatural:saved.sharedNatural}:{}),...(saved.id==='impaling-finisher'?{sharedDamageRolls:saved.sharedDamageRolls,damageContributions:{bonusPrecisionDice:finisherPrecisionDice(actor)}}:{}),...(series?.sharedShot?{sharedDamageRolls:saved.sharedDamageRolls,ignoreLesserCoverActorId:saved.targetIds![1-index]}:{}),offGuard:saved.id==='twin-feint'&&index===1||saved.stumblingFeint===true&&saved.feintOffGuard===true,...(saved.upheaval?innerUpheavalContributions(saved.upheaval):{})}},random);
      const pending=settleChild(r,child.id);
      if(pending)return pending;
    }
@@ -316,6 +356,7 @@ export function createPairedActivityHandler(geometry:StrikeGeometry):EffectHandl
      return finishCombined(windows.combinedDamage(working,invocation.action,parent,plan,random));
    }
    settleOath();
+   settleFinisher();
    return finish(saved.activity.status==='disrupted');
  }
  return {type:'activity.paired-strikes',outcomes:[...PAIRED_RIDER_OUTCOMES],validate,
@@ -327,8 +368,8 @@ export function createPairedActivityHandler(geometry:StrikeGeometry):EffectHandl
      const s=selections(invocation),parent=invocation.action.context.instance!;
      // Parent has paid. No second validation of the ordinary resource cost.
      if(validate(state,invocation).length)throw Error('Paired activity no longer legal');
-     const plan=s.id==='inner-upheaval'?{id:s.id,mapTiming:'sequential' as const,steps:[{actionId:STRIKE}]}:s.id==='spinning-staff'?{id:s.id,mapTiming:'sequential' as const,steps:s.weapons.map(()=>({actionId:STRIKE}))}:s.id==='rebounding-toss'?{id:s.id,mapTiming:'deferred' as const,steps:[{actionId:STRIKE},{actionId:STRIKE,optional:true}]}:s.id==='double-shot'||s.id==='quick-reversal'||s.id==='swipe'?{id:s.id,mapTiming:'deferred' as const,steps:[{actionId:STRIKE},{actionId:STRIKE}]}:s.id==='published-strike-series'?{id:s.id,mapTiming:bindPublishedStrikeSeries(find(state,s.actorId)!,geometry)!.mapTiming,steps:[...s.weapons.map(()=>({actionId:STRIKE})),...(bindPublishedStrikeSeries(find(state,s.actorId)!,geometry)!.followup==='disarm'?[{actionId:'basic:disarm',optional:true}]:[])]}:buildBaselineActivityPlan(s.id,()=>STRIKE,{followup:s.id==='pike-and-strike'&&s.weapons.length===2?'fist':undefined});
-     const saved:Saved={kind:'paired-activity-v1',activity:createActivity(plan,parent.id),...s,initialMap:find(state,s.actorId)!.attacksThisTurn,hits:[],...(regenerationKey?{regenerationKey}:{})};
+     const plan=s.id==='inner-upheaval'?{id:s.id,mapTiming:'sequential' as const,steps:[{actionId:STRIKE}]}:s.id==='spinning-staff'?{id:s.id,mapTiming:'sequential' as const,steps:s.weapons.map(()=>({actionId:STRIKE}))}:s.id==='rebounding-toss'?{id:s.id,mapTiming:'deferred' as const,steps:[{actionId:STRIKE},{actionId:STRIKE,optional:true}]}:twoTargetActivity(s.id)?{id:s.id,mapTiming:'deferred' as const,steps:[{actionId:STRIKE},{actionId:STRIKE}]}:s.id==='published-strike-series'?{id:s.id,mapTiming:bindPublishedStrikeSeries(find(state,s.actorId)!,geometry)!.mapTiming,steps:[...s.weapons.map(()=>({actionId:STRIKE})),...(bindPublishedStrikeSeries(find(state,s.actorId)!,geometry)!.followup==='disarm'?[{actionId:'basic:disarm',optional:true}]:[])]}:buildBaselineActivityPlan(s.id,()=>STRIKE,{followup:s.id==='pike-and-strike'&&s.weapons.length===2?'fist':undefined});
+     const saved:Saved={kind:'paired-activity-v1',activity:createActivity(plan,parent.id),...s,initialMap:find(state,s.actorId)!.attacksThisTurn,hits:[],...(s.id==='impaling-finisher'?{targetHp:s.targetIds.map(id=>find(state,id)!.currentHp)}:{}),...(regenerationKey?{regenerationKey}:{})};
      return run(state,invocation,saved,random);
    },
    resume(state,invocation,value,decision,random){

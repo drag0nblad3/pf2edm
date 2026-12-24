@@ -1,3 +1,4 @@
+import {ownsVersatileFont} from './rules/integration/fontChoice';
 import {ownsReviewedClassFeat} from './rules/imports/reviewedClassFeatOwnership';
 import {emblazonArmamentOptions} from './rules/integration/emblazonArmament';
 import {validAncestryPreparationChoices,refreshAncestryPreparationChoices} from './ancestryPreparedChoices';
@@ -88,12 +89,25 @@ export function applyFamiliarAbilities(pc: CharacterSheet): CharacterSheet {
   return { ...pc, spellcasters, ...(companions ? { companions } : {}) };
 }
 
+/** Whether a character is healed by void energy instead of vitality. */
+export const sheetVoidHealing=(pc:Pick<CharacterSheet,'ancestry'|'heritage'|'ancestryTraits'>)=>
+  !!versatileHeritage(pc.heritage)?.voidHealing&&versatileHeritageAllowed(pc.ancestry,pc.heritage)||!!pc.ancestryTraits?.some(t=>t.toLowerCase()==='undead');
+
+/** Sacred Ground (cleric L4, feats:cnTPUQS7zRiZMUdI): a minute of prayer, then
+ * whoever stays in the area for its 10 minutes regains HP equal to the
+ * cleric's level. A healing font heals the living and a harmful font those
+ * with void healing; Versatile Font does both. */
+export function sacredGroundHealing(pc:CharacterSheet,recipient:CharacterSheet):number{
+  const font=pc.spellcasters.find(sc=>sc.fontSpell)?.fontSpell;
+  if(!font||pc.currentHp<=0||!ownsReviewedClassFeat({...pc,side:'pc'},{source:'feats:cnTPUQS7zRiZMUdI',name:'Sacred Ground',className:'cleric',level:4},true)||recipient.ancestryTraits?.some(t=>t.toLowerCase()==='construct'))return 0;
+  return ownsVersatileFont(pc)||(font==='harm')===sheetVoidHealing(recipient)?pc.level:0;
+}
+
 export function familiarMedicDice(pc:CharacterSheet,daily:DailyResources|undefined){
   const familiar=familiarOf(pc);
   if(!familiar||companionHp(familiar)<=0||!hasFamiliarAbility(pc,'Medic')||
      (daily??pc.daily)?.familiarMedicUsed||pc.currentHp<=0||pc.currentHp>=pc.maxHp||
-     versatileHeritage(pc.heritage)?.voidHealing&&versatileHeritageAllowed(pc.ancestry,pc.heritage)||
-     pc.ancestryTraits?.some(t=>['undead','construct'].includes(t.toLowerCase())))return 0;
+     sheetVoidHealing(pc)||pc.ancestryTraits?.some(t=>t.toLowerCase()==='construct'))return 0;
   return Math.max(0,highestSlotRank(pc)-2);
 }
 

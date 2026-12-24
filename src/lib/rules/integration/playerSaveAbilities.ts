@@ -19,7 +19,8 @@ import {DRAGONBLOOD_BREATH_KEY,DRAGONBLOOD_BREATH_FREQUENCY} from './ancestryAut
 import {canPsiBurst,type PsiBurstMode} from './psychicFeats';
 import {isPsychicMainCaster} from '../spellcasting/psychicCantrips';
 import {validateSpellPoint} from './spellTargeting';
-import {getTileElevationFt} from '../combat/gridGeometry';
+import {getTileElevationFt,occupiedSquareKeys} from '../combat/gridGeometry';
+import {getBurstCells} from '../combat/areaGeometry';
 import {resolveSpellDC} from './spellChecks';
 import {saveSummary} from '../effects/describeCompiled';
 import {planReviewedSaveAbilityTargets,saveAbilityArea,previewReviewedSaveAbility,executeReviewedSaveAbility,resumeReviewedSaveAbility,reviewedSaveAbilityRequest,type OwnedSaveAbility,type SaveAbilityGeometry,type PlayerAbilityBinder} from './reviewedSaveAbility';
@@ -48,12 +49,14 @@ export function heldItemActivity(actor:Combatant,sourceId:string):OwnedSaveAbili
 }
 type Square={x:number;y:number};
 /** An area its user aims, or that surrounds them, before anything is spent. */
-export type AreaAbility={kind:'energy-mutagen'|'timber-sentinel'}|{kind:'lent-activity'|'item-activity';sourceId:string}|{kind:SaveImpulseKind;metalType?:SaveImpulseChoice['metalType']};
+export type AreaAbility={kind:'energy-mutagen'|'timber-sentinel'}|{kind:'class-feat-burst';actionId:string}|{kind:'lent-activity'|'item-activity';sourceId:string}|{kind:SaveImpulseKind;metalType?:SaveImpulseChoice['metalType']};
 /** Where the player has pointed so far: one square, a first cone, or a path. */
 export interface AreaAim {aim?:Square|null;first?:Square;path?:readonly Square[]}
 export interface AreaAbilityAim {label:string;actions:number;summary:string;usesUp?:string;
  /** It surrounds its user, so there is nothing to aim. */
  around:boolean;cells?:ReadonlySet<string>;targetIds:readonly string[];issue?:string;choice?:PlayerSaveChoice;
+ /** A class feat action that takes the aimed square as its choice. */
+ feat?:{actionId:string;mode:string};
  /** The first of two cones is aimed and can be fixed in place. */
  canFixFirst?:true}
 export const FLIGHT_SQUARES=6;
@@ -72,6 +75,13 @@ export function aimAreaAbility(state:readonly Combatant[],actor:Combatant,abilit
   if(!at)return {...base,issue:'Tap a square to aim'};
   const open=validateSpellPoint(actor,{...at,zFt:getTileElevationFt(at.x,at.y,g.tileMap)},30,g.encounter,g.tileMap).ok;
   return open?{...base,cells:new Set([at.x+','+at.y]),choice:{kind:'timber-sentinel',aim:at}}:{...base,issue:'That square is out of range or blocked'};
+ }
+ if(ability.kind==='class-feat-burst'){
+  const base={label:'Spell Protection Array',actions:1,summary:'A 5-foot burst within 30 ft: +1 status to saves against magic',around:false,targetIds:[]};
+  if(!at)return {...base,issue:'Tap a square to aim'};
+  if(!validateSpellPoint(actor,at,30,g.encounter,g.tileMap).ok)return {...base,issue:'That square is out of range or blocked'};
+  const cells=getBurstCells(at.x,at.y,5,g.encounter,g.tileMap);
+  return {...base,cells,targetIds:state.filter(c=>!c.defeated&&occupiedSquareKeys(c).some(k=>cells.has(k))).map(c=>c.id),feat:{actionId:ability.actionId,mode:at.x+','+at.y}};
  }
  const d=binderFor({...ability,aim:at??{x:actor.x,y:actor.y}} as PlayerSaveChoice,g)(actor,state);
  if(!d||d.target.kind!=='area')return;

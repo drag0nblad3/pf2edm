@@ -40,6 +40,11 @@ function favoredWeapons(owner:FactOwner):readonly string[]|undefined{
  const label=(owner.playerSpecials??owner.specials??[]).flatMap(s=>/^Deity: (.+)$/.exec(s)?.[1]??[])[0],font=owner.spellcasting?.fontAcquisition?.deityId;
  return inventory.deities.find(d=>d.id===font||label!==undefined&&(label===d.name||label.startsWith(d.name+' (')||label.startsWith(d.name+' · ')))?.weapons;
 }
+/** Whether this is a weapon the owner's deity favors; undefined when the sheet doesn't say. */
+export function isFavoredWeapon(owner:FactOwner,w:CheckedWeapon):Truth{
+ const favored=favoredWeapons(owner),base=weaponBase(w);
+ return !favored||base===undefined?undefined:favored.includes(base);
+}
 export function factTruth(option:string,owner:FactOwner,check:OwnedCheck&CheckFacts):Truth{
  const [head,second,third]=option.split(':');
  const ancestry=owner.playerAncestry??owner.ancestry,heritage=owner.playerHeritage??owner.heritage;
@@ -67,9 +72,9 @@ export function factTruth(option:string,owner:FactOwner,check:OwnedCheck&CheckFa
  if(option==='target:audible')return (owner.conditions??owner.persistentConditions)?.every(c=>c.name!=='Deafened');
  if(head==='self'&&second==='size'){const size=sizeRank(owner.size);return size===undefined?undefined:size===Number(third);}
  if(head==='item'&&check.weapon){
-  const w=check.weapon as CheckedWeapon,base=second==='base'||option==='item:deity-favored'?weaponBase(w):undefined;
+  const w=check.weapon as CheckedWeapon,base=second==='base'?weaponBase(w):undefined;
   if(second==='base')return base===undefined?undefined:base===third;
-  if(option==='item:deity-favored'){const favored=favoredWeapons(owner);return !favored||base===undefined?undefined:favored.includes(base);}
+  if(option==='item:deity-favored')return isFavoredWeapon(owner,w);
   if(second==='usage'&&third==='hands'){const hands=weaponUsageHands(w as WeaponAttack)?.held;return hands===undefined?undefined:hands===Number(option.at(-1));}
  }
  if(['plant','wood','dream','nightmare','haunt','pain','misfortune','morph','radiation','metal','earth'].includes(option))return check.effectTraits?.some(t=>slug(t)===option);

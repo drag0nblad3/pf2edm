@@ -106,7 +106,7 @@ export function inferHandsFromUsage(usage: string | undefined): 0 | 1 | 2 {
 }
 
 function isPhysicalCarriedWeapon(w: WeaponAttack): boolean {
-  if (w.bestialRageAttack || w.requiresStance) return false;
+  if (w.bestialRageAttack || w.requiresStance || w.onlyForAction) return false;
   if (w.id.startsWith('ancestry-heritage-') || w.id.startsWith('ancestry-feat-') || w.id.startsWith('witch-armament-')) return false;
   return weaponHands(w) > 0;
 }

@@ -216,6 +216,8 @@ export interface Combatant {
   reserveReactiveStrike?: boolean;
   reserveAid?: boolean;
   attacksThisTurn: number;
+  /** Foes whose spaces this creature may move through until its current activity ends (Barreling Charge). */
+  barrelsThroughIds?: string[];
   /** Voluntary diagonal movement count; reset at the turn boundary. */
   diagonalStepsThisTurn?: number;
   conditions: ConditionInstance[];
@@ -328,7 +330,9 @@ export interface Combatant {
   /** Cached count derived from live Combat Grab condition records. */
   combatGrabHands?: number;
   /** Single immediate optional Recall Knowledge, granted by a settled Combat Assessment Strike. */
-  combatAssessmentOffer?: {id:string;targetId:string;bonus:number};
+  /** A Recall Knowledge check that is part of another action. `stratagem` is the
+   * investigator's Known Weaknesses: Devise a Stratagem rolls its d20 afterwards. */
+  combatAssessmentOffer?: {id:string;targetId:string;bonus:number;stratagem?:true};
   /** Encounter-local immunity marker; cross-encounter one-day clock is not yet available. */
   combatAssessmentUsed?: boolean;
   /** Last positively identified paid Raise a Shield action, not a reactive raise. */

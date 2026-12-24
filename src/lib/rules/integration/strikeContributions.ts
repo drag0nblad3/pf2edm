@@ -9,14 +9,14 @@ import {bindCombatRuntimeContext} from './combatRuntimeContext';
 import {projectBeforeRollContributions} from '../core/beforeRollContributions';
 
 const strikeSource={id:'basic:strike',kind:'basic' as const,name:'Strike'};
-export type StrikeDamageContributions=Pick<StrikeDamageOptions,'diceOverrides'|'riderAlterations'|'extraDice'|'statusDamageBonus'|'baseDamageAdjustment'|'extraSpellDamage'|'activatedDamage'|'damageModifiers'>;
+export type StrikeDamageContributions=Pick<StrikeDamageOptions,'diceOverrides'|'riderAlterations'|'extraDice'|'statusDamageBonus'|'baseDamageAdjustment'|'extraSpellDamage'|'activatedDamage'|'damageModifiers'|'bonusPrecisionDice'>;
 export function snapshotStrikeDamageContributions(input?:StrikeDamageContributions):StrikeDamageContributions|undefined{
  if(!input)return;
- for(const n of [input.extraDice,input.statusDamageBonus])if(n!==undefined&&(!Number.isSafeInteger(n)||n<0||n>20))throw Error('Invalid activity damage contribution');
+ for(const n of [input.extraDice,input.statusDamageBonus,input.bonusPrecisionDice])if(n!==undefined&&(!Number.isSafeInteger(n)||n<0||n>20))throw Error('Invalid activity damage contribution');
  if(input.baseDamageAdjustment!==undefined&&(!Number.isSafeInteger(input.baseDamageAdjustment)||Math.abs(input.baseDamageAdjustment)>20))throw Error('Invalid base damage adjustment');
  const extra=input.extraSpellDamage;
  if(extra&&(typeof extra.formula!=='string'||!/^\d{1,2}d(4|6|8|10|12)$/.test(extra.formula)||typeof extra.type!=='string'||extra.persistent!==undefined))throw Error('Invalid activity spell damage contribution');
- return {...(extra?{extraSpellDamage:{formula:extra.formula,type:extra.type,...(extra.label?{label:extra.label}:{})}}:{}),...(input.baseDamageAdjustment===undefined?{}:{baseDamageAdjustment:input.baseDamageAdjustment}),diceOverrides:input.diceOverrides?.map(d=>({...d})),riderAlterations:input.riderAlterations?.map(d=>({...d})),...(input.extraDice===undefined?{}:{extraDice:input.extraDice}),...(input.statusDamageBonus===undefined?{}:{statusDamageBonus:input.statusDamageBonus}),...(input.damageModifiers?.length?{damageModifiers:input.damageModifiers.map(m=>({...m}))}:{})};
+ return {...(input.bonusPrecisionDice?{bonusPrecisionDice:input.bonusPrecisionDice}:{}),...(extra?{extraSpellDamage:{formula:extra.formula,type:extra.type,...(extra.label?{label:extra.label}:{})}}:{}),...(input.baseDamageAdjustment===undefined?{}:{baseDamageAdjustment:input.baseDamageAdjustment}),diceOverrides:input.diceOverrides?.map(d=>({...d})),riderAlterations:input.riderAlterations?.map(d=>({...d})),...(input.extraDice===undefined?{}:{extraDice:input.extraDice}),...(input.statusDamageBonus===undefined?{}:{statusDamageBonus:input.statusDamageBonus}),...(input.damageModifiers?.length?{damageModifiers:input.damageModifiers.map(m=>({...m}))}:{})};
 }
 /** Complete reviewed acquisition census, supplied by the trusted transaction owner. */
 export interface StrikeBeforeRollInput {

@@ -1,51 +1,61 @@
 export const L4_CLASS_FEAT_EFFECT = 'class.l4-feat-action';
 
 export interface L4ActionSpec {
+  /** Registered action id: the published feat id, or that id plus a variant suffix. */
   readonly id: string;
+  /** Published feat that grants the action (defaults to id). */
+  readonly feat?: string;
   readonly name: string;
+  /** creature: an enemy unless `ally` is set. */
   readonly target: 'self' | 'creature';
+  readonly ally?: true;
   readonly traits: readonly string[];
-  readonly cost?: 1 | 2;
+  /** 0 is a free action. */
+  readonly cost?: 0 | 1 | 2;
+  /** Dispatched by its own trigger (end of turn), not by the feat's button. */
+  readonly triggered?: true;
 }
 
 /**
  * Leaf-only manifest of L1-L4 class and archetype feat actions registered through ActionResolver.
  * Keep exact published IDs and zero imports so context/registry modules never form ESM cycles.
+ * The board offers every row that is not `triggered` from the feat's own button.
  */
 export const L4_CLASS_FEAT_ACTION_SPECS: readonly L4ActionSpec[] = [
   // Guardian
   { id: 'feats:sMKUJQ29CYYoB7b0', name: 'Covering Stance', target: 'self', traits: ['guardian', 'stance'] },
+  { id: 'feats:sMKUJQ29CYYoB7b0:cover', feat: 'feats:sMKUJQ29CYYoB7b0', name: 'Covering Stance (cover an ally)', target: 'creature', ally: true, traits: ['guardian'], cost: 0, triggered: true },
   { id: 'feats:UKXaMhb9qlPYw1HD', name: 'Hampering Stance', target: 'self', traits: ['guardian', 'stance'] },
   { id: 'feats:qD5At83TIxznCwPg', name: 'Shielding Taunt', target: 'creature', traits: ['auditory', 'concentrate', 'guardian'] },
   { id: 'feats:eje2BkIpxCrf39E9', name: 'Armored Courage', target: 'self', traits: ['concentrate', 'guardian'] },
   // Magus
   { id: 'feats:X9AkydrMdFwg7qIn', name: 'Spell Parry', target: 'self', traits: ['magus'] },
-  { id: 'feats:Q47qXtK2cevjYUXe', name: 'Running Recharge', target: 'self', traits: ['magus'] },
   { id: 'feats:0yPbPVEESwB6Bdfw', name: "Magus's Analysis", target: 'creature', traits: ['concentrate', 'magus'] },
-  { id: 'feats:8uyo7y5zqRUT1kbt', name: 'Recharging Flurry', target: 'self', traits: ['magus'], cost: 2 },
   // Thaumaturge
   { id: 'feats:fUR72e3t7p2IcqqG', name: 'Divine Disharmony', target: 'creature', traits: ['esoterica', 'manipulate', 'thaumaturge'] },
-  { id: 'feats:oQVp2UhXVBcELma5', name: 'Root to Life', target: 'creature', traits: ['manipulate', 'thaumaturge'] },
+  { id: 'feats:oQVp2UhXVBcELma5', name: 'Root to Life', target: 'creature', ally: true, traits: ['manipulate', 'thaumaturge'] },
+  { id: 'feats:oQVp2UhXVBcELma5:blessing', feat: 'feats:oQVp2UhXVBcELma5', name: 'Root to Life (2 actions)', target: 'creature', ally: true, traits: ['auditory', 'manipulate', 'thaumaturge'], cost: 2 },
+  { id: 'feats:bPMYOiiqhrb098s6', name: 'Call Implement', target: 'self', traits: ['concentrate', 'esoterica', 'manipulate', 'thaumaturge'] },
   // Core L1-L4
-  { id: 'feats:3CPKbiweBRzXAJA9', name: 'Spell Protection Array', target: 'creature', traits: ['arcane', 'manipulate', 'wizard'] },
+  { id: 'feats:3CPKbiweBRzXAJA9', name: 'Spell Protection Array', target: 'self', traits: ['arcane', 'manipulate', 'wizard'] },
+  { id: 'feats:3CPKbiweBRzXAJA9:sustain', feat: 'feats:3CPKbiweBRzXAJA9', name: 'Sustain Spell Protection Array', target: 'self', traits: ['concentrate'] },
   { id: 'feats:N8mhYbr5xBI8jydb', name: 'Violent Unleash', target: 'self', traits: ['mindshift', 'occult', 'psychic'] },
   { id: 'feats:ZHPSASbvbbshq1zG', name: 'Leading Dance', target: 'creature', traits: ['bravado', 'move', 'swashbuckler'] },
-  { id: 'feats:nCmsylaV144Pr4TZ', name: 'Bestial Snarling', target: 'creature', traits: ['auditory', 'bard', 'emotion', 'fear', 'mental'] },
+  { id: 'feats:nCmsylaV144Pr4TZ', name: 'Bestial Snarling', target: 'self', traits: ['auditory', 'bard', 'emotion', 'fear', 'mental'] },
+  { id: 'feats:uWGpR5hfYS9znnxr', name: 'Scatter Swarm', target: 'creature', traits: ['manipulate', 'witch'] },
+  { id: 'feats:cErltcAC7OVnIyO1', name: 'Predictable!', target: 'creature', traits: ['rogue'] },
+  { id: 'feats:kqW6d3Dfk4nApd7y', name: 'Combat Reading', target: 'creature', traits: ['bard', 'secret'] },
+  { id: 'feats:kYccIlNIDYFlJdSf', name: 'Thousand Visions', target: 'self', traits: ['cursebound', 'oracle', 'prediction'], cost: 0 },
   // Marshal (#1132)
   { id: 'feats:bvOsJNeI0ewvQsFa', name: 'Inspiring Marshal Stance', target: 'self', traits: ['archetype', 'aura', 'concentrate', 'stance'] },
   { id: 'feats:R7c4PyTNkZb0yvoT', name: 'Dread Marshal Stance', target: 'self', traits: ['archetype', 'aura', 'concentrate', 'stance'] },
-  { id: 'feats:4Y7wKFogGB0LZ5ZA', name: 'Steel Yourself!', target: 'creature', traits: ['archetype', 'auditory', 'concentrate', 'emotion', 'mental'] },
-  { id: 'feats:zbnL5OP4zVaNFcq8', name: 'Snap Out of It! (Marshal)', target: 'creature', traits: ['archetype', 'auditory', 'concentrate', 'emotion', 'mental'] },
-  { id: 'feats:BtZJJClWCpc31Ven', name: 'Push Back the Dead!', target: 'creature', traits: ['archetype', 'auditory', 'concentrate', 'emotion', 'mental'] },
+  { id: 'feats:4Y7wKFogGB0LZ5ZA', name: 'Steel Yourself!', target: 'creature', ally: true, traits: ['archetype', 'auditory', 'concentrate', 'emotion', 'mental'] },
+  { id: 'feats:zbnL5OP4zVaNFcq8', name: 'Snap Out of It! (Marshal)', target: 'creature', ally: true, traits: ['archetype', 'auditory', 'concentrate', 'emotion', 'mental'] },
+  { id: 'feats:BtZJJClWCpc31Ven', name: 'Push Back the Dead!', target: 'creature', ally: true, traits: ['archetype', 'auditory', 'concentrate', 'emotion', 'mental'] },
   // Commander (#1138)
   { id: 'feats:xEeCaJsQeDtRAVk1', name: 'Plant Banner', target: 'self', traits: ['commander', 'manipulate'] },
   { id: 'feats:L2mQO4q8nPdUDVjO', name: "Banner's Inspiration", target: 'self', traits: ['auditory', 'commander', 'concentrate', 'emotion', 'mental'] },
   // Kineticist (#1140)
   { id: 'feats:XJCsa3UbQtsKcqve', name: 'Thermal Nimbus', target: 'self', traits: ['fire', 'impulse', 'kineticist', 'primal', 'stance'] },
-  // Batch 3 (#1136/#1137)
-  { id: 'feats:hLchognQOno3KWr1', name: 'Bodyguard', target: 'creature', traits: ['guardian'] },
-  { id: 'feats:IQGx2nSNsyPGtzYt', name: 'Shielded Attrition', target: 'self', traits: ['guardian'] },
-  { id: 'feats:bPMYOiiqhrb098s6', name: 'Call Implement', target: 'self', traits: ['concentrate', 'esoterica', 'manipulate', 'thaumaturge'] },
-  { id: 'feats:uWGpR5hfYS9znnxr', name: 'Scatter Swarm', target: 'creature', traits: ['manipulate', 'witch'] },
-  { id: 'feats:WtZ5I3ZSERE3hiW0', name: 'Burning Cascade', target: 'self', traits: ['arcane', 'magus'] },
 ];
+export const l4ActionFeatId = (spec: L4ActionSpec) => spec.feat ?? spec.id;
